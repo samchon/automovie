@@ -1,16 +1,20 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { GROUND_TOP } from "./GROUND_TOP";
+import { staysOn } from "./staysOn";
 
-/** A person stands in balance on the places that both feet have at the begin, to the end of the staging. */
-export function standsStill(person: string, location: IAutoMovieCompilerLocation): IAutoMovieStagingGroup {
-  const bears = (end: string) => ({ a: onPart("ground", "top"), b: onPart(person, end), hold: keptFrom(STAGE_START) });
+/**
+ * A person stands in balance on the places that both feet have at the begin: the act `<person> stands` to the end of the staging, or `<person> waits` until a moment.
+ *
+ * @param from When it begins, for one who stood there before by another act.
+ */
+export function standsStill(person: string, location: IAutoMovieCompilerLocation | undefined, lasts: IAutoMovieInstantReference | null = null, from: IAutoMovieInstantReference = STAGE_START): IAutoMovieStagingGroup {
+  const bears = (end: string) => staysOn(GROUND_TOP, end, person);
   return AutoMovieMotionContact.bear({
-    id: `${person} stands`, location, from: STAGE_START, lasts: null, balanced: [person], pose: UNSTATED,
+    id: `${person} ${lasts === null ? "stands" : "waits"}`, location, from, lasts, balanced: [person], pose: UNSTATED,
     ends: [bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")],
   });
 }

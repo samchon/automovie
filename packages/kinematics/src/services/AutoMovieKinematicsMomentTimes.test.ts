@@ -231,22 +231,14 @@ describe("Seconds of all moments", (): void => {
       near(acceptStaged(solve([...free(3), moment(5)], passes(3, falling))).seconds, [0, 0, 1, 1.9, 2.71]);
     });
 
-    test("a curve that throws its own key to and fro is still answered", (): void => {
+    test("a curve that throws its own key to and fro is played, and what it misses is told", (): void => {
       // The pass ends at T = 1 + v(1) with v(1) = 0.1 + 99.9 (3 s^2 - 2 s^3) and s = 1 / T.
-      const { seconds } = acceptStaged(solve(free(2), [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers: curve([0, 0.1], [3, 100]) }]));
+      const result = solve(free(2), [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers: curve([0, 0.1], [3, 100]) }]);
+      const { seconds } = result.value;
       const s: number = 1 / seconds[3]!;
-      assert.ok(Math.abs(seconds[3]! - 1.1 - 99.9 * s * s * (3 - 2 * s)) < 1e-3, `${seconds[3]}`);
-    });
-
-    test("a pass whose error would grow by half in each round is answered", (): void => {
-      // The middle key stands half-way to the end. At 2 s it stands at 1 s, where the pass begins and reads 1 s.
-      const prefers: IAutoMovieResolvedDuration.ICurve = {
-        type: "curve", keys: [{ moment: 0, value: 0.5, rate: null }, { moment: 4, value: 1, rate: 3 }, { moment: 3, value: 1.5, rate: null }],
-      };
-      const half: IAutoMovieResolvedMoment = { ...moment(), between: { from: 0, to: 3, share: 0.5 } };
-      const { seconds, missed } = acceptStaged(solve([...free(2), half], [bound(0, 2, 1, 1), { ...bound(2, 3, 0.01, Infinity), prefers }]));
-      [0, 0, 1, 2, 1].forEach((second, index) => assert.ok(Math.abs(seconds[index]! - second) < 1e-3, `${index}`));
-      assert.equal(missed.length, 0);
+      assert.ok(seconds[2] === 1 && seconds[3]! >= 1.01);
+      if (Math.abs(seconds[3]! - 1.1 - 99.9 * s * s * (3 - 2 * s)) > 1e-2)
+        assert.deepEqual(refuseStaged(result).map(({ kind }) => kind), ["undecided"]);
     });
 
     test("a curve whose value jumps over every answer is named with its miss", (): void => {

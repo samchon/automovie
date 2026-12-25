@@ -13,14 +13,6 @@ import type { IBvhScale } from "./IBvhScale";
 import type { IReadBvhRowsProps } from "./IReadBvhRowsProps";
 import { convertBvhScale } from "./convertBvhScale";
 
-/** One joint and the values of what its channels move. */
-interface IMovedJoint {
-  joint: IBvhJoint;
-  translation: number[] | null;
-  rotation: number[] | null;
-  scale: number[] | null;
-}
-
 /**
  * Reads the motion rows as one linear track for each moved part of a joint.
  *
@@ -40,7 +32,8 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
     kind: IBvhChannel["kind"],
     path: IAutoMovieNodeChannel["path"],
   ): number[] | null {
-    if (channels.every((channel): boolean => channel?.kind !== kind)) return null;
+    if (channels.every((channel): boolean => channel?.kind !== kind))
+      return null;
     const track: IAutoMovieTrack = {
       channel: { kind: "node", node: node.id, path },
       interpolation: "linear",
@@ -66,7 +59,9 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
       0,
     ),
   );
-  const turn: Record<IBvhChannel["axis"], (angle: number) => IAutoMovieQuaternion> = {
+  const turn: Record<IBvhChannel["axis"], (
+    angle: number,
+  ) => IAutoMovieQuaternion> = {
     x: Quaternion.prepareAxisAngle(axes[0]),
     y: Quaternion.prepareAxisAngle(axes[1]),
     z: Quaternion.prepareAxisAngle(axes[2]),
@@ -88,7 +83,10 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
       points.push(translation === null ? null : point(at));
     }
     column = 0;
-    moved.forEach(({ joint, translation, rotation, scale }, place: number): void => {
+    moved.forEach((
+      { joint, translation, rotation, scale },
+      place: number,
+    ): void => {
       let turned: IAutoMovieQuaternion | null = null;
       const factors: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
       for (const channel of joint.channels) {
@@ -145,4 +143,12 @@ export function readBvhRows(props: IReadBvhRowsProps): IAutoMovieTrack[] {
   if (times.length === 0) return [];
   for (const track of tracks) track.times = times.slice();
   return tracks;
+}
+
+/** One joint and the values of what its channels move. */
+interface IMovedJoint {
+  joint: IBvhJoint;
+  translation: number[] | null;
+  rotation: number[] | null;
+  scale: number[] | null;
 }

@@ -11,7 +11,7 @@ import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/A
 import { BREACHING } from "./internal/BREACHING";
 import { WALL_INPUTS } from "./internal/WALL_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -210,7 +210,7 @@ describe("a wall", (): void => {
 
   const reports = (
     params: AutoMovieArchetypeWall.IParams,
-    axis: string,
+    ...axes: string[]
   ): void => {
     const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
     const faults = requireDrawnFaults(faulty, JSON.stringify(params));
@@ -220,7 +220,7 @@ describe("a wall", (): void => {
       (stated.length === 0 ? faults : stated).map((error) =>
         error.segments.at(-1),
       ),
-      [axis],
+      axes,
       JSON.stringify(params),
     );
   };
@@ -230,20 +230,33 @@ describe("a wall", (): void => {
       reports({ ...BREACHING, fractureEnergy: energy }, "fractureEnergy");
   });
 
-  test("reports a breach without its calibration and one off the face or holding no block", (): void => {
+  test("a breach that reaches past the wall takes the blocks it meets", (): void => {
+    const { height, length, breach, fractureEnergy } = BREACHING;
+    const right = length / 2;
+    for (const [past, within] of [
+      [{ ...breach, bottom: -0.1 }, { ...breach, bottom: 0, height: breach.height - 0.1 }],
+      [{ ...breach, bottom: 2, height: 0.6 }, { ...breach, bottom: 2, height: height - 2 }],
+      [{ ...breach, centre: 1, width: 0.5 }, { ...breach, centre: (0.75 + right) / 2, width: right - 0.75 }],
+    ] as const) {
+      const [taken, held] = [past, within].map((breach) =>
+        impact(build({ ...BREACHING, breach }), fractureEnergy)?.fragments.length);
+      assert.ok(taken !== undefined && taken > 0);
+      assert.equal(taken, held);
+    }
+  });
+
+  test("reports a breach without its calibration, without an area or holding no block", (): void => {
     const { breach, fractureEnergy, ...whole } = BREACHING;
     reports({ ...whole, breach }, "fractureEnergy");
     reports({ ...whole, fractureEnergy }, "fragments");
     for (const off of [
-      { ...breach, bottom: -0.1 },
-      { ...breach, bottom: 2, height: 0.6 },
-      { ...breach, centre: 1, width: 0.5 },
       { ...breach, width: 0 },
-      { ...breach, height: NaN },
       // Below the first course's middle, so no block's centre lies inside.
       { ...breach, bottom: 0, height: 0.05 },
     ])
       reports({ ...BREACHING, breach: off }, "loose");
+    // Both upper corners of its outline.
+    reports({ ...BREACHING, breach: { ...breach, height: NaN } }, "y", "y");
   });
 });
 
@@ -265,7 +278,7 @@ describe("a crosstie", (): void => {
   test("lies on the ground before the origin with its top and front ledge on its upper face", (): void => {
     for (const seed of [1, 2, 3]) {
       const tie = requireArchetypeFixture(
-        obstacleCompiler.model.compile(AutoMovieArchetypeCrosstie.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 247, column: 40 }, ...OBSTACLE_INPUTS.crosstie }, seed)),
+        obstacleCompiler.model.compile(AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie }, seed)),
       );
       const { length, height, width } = tie.model.dimensions;
       const [left, right] = obstacleSpan(tie, "x");
@@ -296,7 +309,7 @@ describe("rope stanchions", (): void => {
 
   test("stand their posts on their bases and grip each shaft at mid height", (): void => {
     const stanchions = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 278, column: 38 }, ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
+      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
     );
     const thickness: number = OBSTACLE_INPUTS.ropeAndPosts.plate;
     for (const [id, x] of [
@@ -325,7 +338,7 @@ describe("rope stanchions", (): void => {
 
   test("hang the rope with its top at the post tops between the shafts", (): void => {
     const stanchions = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 307, column: 38 }, ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
+      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
     );
     const [left, right] = obstacleSpan(stanchions, "x", ["rope"]);
     near(right - left, LENGTH - POST, "rope run");
@@ -340,7 +353,6 @@ describe("rope stanchions", (): void => {
 
   const slack = (change: Partial<Record<AutoMovieArchetypeRopeStanchions.Dimension, number>>) =>
     obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({
-      location: { file: "src/executable/cases/fixtureModels.test.ts", line: 325, column: 36 },
       ...OBSTACLE_INPUTS.ropeAndPosts,
       ...change,
     }, 3));
@@ -382,7 +394,7 @@ describe("a sandbag", (): void => {
   test("lies on the ground with a carrying handle across each end's top", (): void => {
     for (const seed of [1, 2]) {
       const bag = requireArchetypeFixture(
-        obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 325, column: 40 }, ...OBSTACLE_INPUTS.sandbag }, seed)),
+        obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({ ...OBSTACLE_INPUTS.sandbag }, seed)),
       );
       const { length, height, width } = bag.model.dimensions;
       near(obstacleSpan(bag, "y")[0], 0, "ground");
@@ -404,7 +416,6 @@ describe("a sandbag", (): void => {
 
   const own = (change: Partial<Record<AutoMovieArchetypeSandbag.Dimension, number>>) =>
     obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({
-      location: { file: "src/executable/cases/fixtureModels.test.ts", line: 385, column: 36 },
       length: 0.55, height: 0.14, width: 0.33, edge: 0.04, mass: 22,
       ...change,
     }));

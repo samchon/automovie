@@ -8,7 +8,11 @@ export function buildTriangleHierarchy(
   for (let k = 0; k < count; ++k)
     for (let a = 0; a < 3; ++a)
       centres[3 * k + a] = positions[3 * source[3 * k]! + a]!
-        + positions[3 * source[3 * k + 1]! + a]! + positions[3 * source[3 * k + 2]! + a]!;
+        + positions[3 * source[3 * k +
+          1]! +
+          a]! + positions[3 * source[3 * k +
+          2]! +
+          a]!;
   const order: Int32Array = Int32Array.from({ length: count }, (_, k) => k);
   // Every node but a leaf has two children, and a leaf keeps two triangles or
   // more unless it is the only one.
@@ -57,16 +61,28 @@ export function buildTriangleHierarchy(
     nodes[2 * node] = first;
     nodes[2 * node + 1] = second;
     for (let a = 0; a < 3; ++a) {
-      bounds[box + a] = Math.min(bounds[6 * first + a]!, bounds[6 * second + a]!);
-      bounds[box + a + 3] = Math.max(bounds[6 * first + a + 3]!, bounds[6 * second + a + 3]!);
+      bounds[box +
+        a] =
+        Math.min(bounds[6 * first + a]!, bounds[6 * second + a]!);
+      bounds[box +
+        a +
+        3] =
+        Math.max(bounds[6 * first + a + 3]!, bounds[6 * second + a + 3]!);
     }
     return node;
   }
   split(0, count);
   const triangles: Int32Array = new Int32Array(3 * count);
   for (let i = 0; i < count; ++i)
-    for (let k = 0; k < 3; ++k) triangles[3 * i + k] = source[3 * order[i]! + k]!;
-  return { triangles, bounds: bounds.slice(0, 6 * made), nodes: nodes.slice(0, 2 * made) };
+    for (let k = 0; k < 3; ++k)
+      triangles[3 * i +
+      k] = source[3 * order[i]! +
+      k]!;
+  return {
+    triangles,
+    bounds: bounds.slice(0, 6 * made),
+    nodes: nodes.slice(0, 2 * made),
+  };
 }
 
 /**

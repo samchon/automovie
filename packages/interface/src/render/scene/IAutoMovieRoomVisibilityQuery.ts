@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieRoomVisibilityView } from "./IAutoMovieRoomVisibilityView";
 
@@ -44,7 +44,7 @@ import type { IAutoMovieRoomVisibilityView } from "./IAutoMovieRoomVisibilityVie
  */
 export interface IAutoMovieRoomVisibilityQuery {
   /** Building whose spaces are being culled. */
-  environment: IAutoMovieBuiltEnvironment;
+  environment: IAutoMovieSpaceLayer;
   /** World-space camera position. */
   camera: IAutoMovieVector3;
   /** What the picture shows. Omitted, the camera may turn anywhere. */

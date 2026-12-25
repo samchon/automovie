@@ -1,12 +1,18 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 
-// Three.js 7817146e973c src/math/Ray.js:449-511 and Ray.tests.js:347-387.
-// Clip against each supporting half-space. Keep both signed limits and the
-// limiting normals so an interior origin never becomes a new entry.
+/**
+ * Where a line enters and leaves a solid, clipped at each of its half-spaces. Both ways are
+ * signed, so a line that begins inside enters behind its origin.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): a ray against a box
+ */
 export function solidInterval(
   shape: IAutoMoviePhysicalShape, origin: IAutoMovieVector3, direction: IAutoMovieVector3,
 ): { enter: number; exit: number; entryNormal: IAutoMovieVector3; exitNormal: IAutoMovieVector3 } | null {
@@ -21,7 +27,11 @@ export function solidInterval(
     for (const axis of ["x", "y", "z"] as const) {
       const normal = { x: 0, y: 0, z: 0 };
       normal[axis] = 1;
-      if (!clip(normal, shape.halfExtents[axis]) || !clip(scale(normal, -1), shape.halfExtents[axis])) return null;
+      if (
+        !clip(normal, shape.halfExtents[axis]) ||
+        !clip(scale(normal, -1), shape.halfExtents[axis])
+      )
+        return null;
     }
   } else {
     const half = shape.kind === "sphere" ? 0 : shape.halfLength;
@@ -30,21 +40,33 @@ export function solidInterval(
     exit = -Infinity;
     if (half) {
       const { x, z } = direction;
-      for (const t of quadraticRoots(x * x + z * z, 2 * (origin.x * x + origin.z * z),
-        origin.x ** 2 + origin.z ** 2 - radius2)) {
+      for (const t of quadraticRoots(
+        x * x + z * z,
+        2 * (origin.x * x + origin.z * z),
+        origin.x ** 2 + origin.z ** 2 - radius2,
+      )) {
         const p = add(origin, scale(direction, t));
         if (Math.abs(p.y) <= half) keep(t, { ...p, y: 0 });
       }
     }
     for (const end of half ? [-half, half] : [0]) {
       const p = { ...origin, y: origin.y - end };
-      for (const t of quadraticRoots(dot(direction, direction), 2 * dot(p, direction), dot(p, p) - radius2)) {
+      for (
+        const t of
+        quadraticRoots(
+          dot(direction, direction),
+          2 * dot(p, direction),
+          dot(p, p) - radius2,
+        )
+      ) {
         const offset = add(p, scale(direction, t));
         if (end * offset.y >= 0) keep(t, offset);
       }
     }
   }
-  return enter < exit && exit >= 0 ? { enter, exit, entryNormal, exitNormal } : null;
+  return enter < exit && exit >= 0
+    ? { enter, exit, entryNormal, exitNormal }
+    : null;
 
   function clip(normal: IAutoMovieVector3, offset: number): boolean {
     const slope: number = dot(normal, direction);

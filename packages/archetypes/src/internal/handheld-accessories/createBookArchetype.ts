@@ -3,15 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
+import { BOOK_COLORS } from "./BOOK_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
-
-/** Authored thickness of a paperback's cover, metres. */
-const COVER: number = 0.0003;
-
-const CARD: string = "#8d4636";
-const PAPER: string = "#f4f2ec";
 
 /**
  * A closed book resting on its back, its spine at `-X`. Between two covers lie
@@ -29,24 +24,30 @@ export function createBookArchetype(
   const thickness = { dimension: "thickness" } as const;
   const leaf = { dimension: "leaf" } as const;
   const cover = { dimension: "cover" } as const;
-  const { location, id, ...fixed } = params;
+  const { location, id, colors: own, ...fixed } = params;
+  const colors = { ...BOOK_COLORS, ...own };
   // Both halves of the pages close around the turning leaf.
   const pages = {
     operator: "-",
-    left: { operator: "*", left: 0.5, right: { operator: "-", left: thickness, right: leaf } },
+    left: {
+      operator: "*",
+      left: 0.5,
+      right: { operator: "-", left: thickness, right: leaf },
+    },
     right: cover,
   } as const;
   const spine = {
-    part: "back", align: { x: "min", y: "max" },
+    part: "back",
+    align: { x: "min", y: "max" },
     offset: { y: { operator: "*", left: 0.5, right: leaf } },
   } as const;
   const upright = { out: { x: 0, y: 0, z: 1 } } as const;
   const sheets = [
-    boxPart<StationeryDrawDimension>("backCover", width, cover, length, CARD),
-    boxPart<StationeryDrawDimension>("back", width, pages, length, PAPER),
-    boxPart<StationeryDrawDimension>("leaf", width, leaf, length, PAPER),
-    boxPart<StationeryDrawDimension>("front", width, pages, length, PAPER),
-    boxPart<StationeryDrawDimension>("frontCover", width, cover, length, CARD),
+    boxPart<StationeryDrawDimension>("backCover", width, cover, length, colors.cover),
+    boxPart<StationeryDrawDimension>("back", width, pages, length, colors.pages),
+    boxPart<StationeryDrawDimension>("leaf", width, leaf, length, colors.pages),
+    boxPart<StationeryDrawDimension>("front", width, pages, length, colors.pages),
+    boxPart<StationeryDrawDimension>("frontCover", width, cover, length, colors.cover),
   ];
   return {
     type: "model", location, id: id ?? "stationery",
@@ -97,59 +98,49 @@ export function createBookArchetype(
     sites: touching([
       {
         id: "page-edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "leaf",
           align: { x: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: leaf,
       },
       {
         // The spine edge stays where it is when the book opens.
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           ...spine,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: thickness,
         length,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: "frontCover", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "front",
           align: { x: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         length,
       },
       {
         id: "cover-edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "frontCover",
           align: { x: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: cover,
         length,
       },
@@ -159,3 +150,6 @@ export function createBookArchetype(
     },
   };
 }
+
+/** Estimated thickness of a paperback's cover, metres. */
+const COVER: number = 0.0003;

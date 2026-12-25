@@ -8,5 +8,12 @@ export const TRAP_BAR_UNITS: Readonly<
   Record<AutoMovieArchetypeTrapBar.Dimension, AutoMovieModelUnit>
 > = {
   ...BAR_SLEEVE_UNITS,
-  mass: "kg", width: "m", flat: "m", tube: "m", spacing: "m", handleDiameter: "m", raise: "m", reach: "m",
+  mass: "kg",
+  width: "m",
+  flat: "m",
+  tube: "m",
+  spacing: "m",
+  handleDiameter: "m",
+  raise: "m",
+  reach: "m",
 };

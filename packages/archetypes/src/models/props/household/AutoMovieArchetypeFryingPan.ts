@@ -7,6 +7,7 @@ import type {
 
 import { FRYING_PAN_BANDS } from "../../../internal/frying-pan/FRYING_PAN_BANDS";
 import { FRYING_PAN_BUILD } from "../../../internal/frying-pan/FRYING_PAN_BUILD";
+import { FRYING_PAN_COLORS } from "../../../internal/frying-pan/FRYING_PAN_COLORS";
 import { FRYING_PAN_REFERENCE } from "../../../internal/frying-pan/FRYING_PAN_REFERENCE";
 import { FRYING_PAN_UNITS } from "../../../internal/frying-pan/FRYING_PAN_UNITS";
 import { createFryingPanArchetype } from "../../../internal/frying-pan/createFryingPanArchetype";
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypeFryingPan {
    * The pan has a flat cooking floor and a wall that widens to the rim. The
    * long handle leaves a bracket on the wall below the rim by a short metal
    * tang and rises by `handleRise`; `handleLength` is its reach from the wall.
-   * With `helperHandle`, a short round loop leaves the opposite side of the
+   * With `helperGrip`, a short round loop leaves the opposite side of the
    * wall.
    *
    * @param params Source location, optional scene ID, the authored dimensions
@@ -41,18 +42,18 @@ export namespace AutoMovieArchetypeFryingPan {
   /**
    * Places and controls of the skillet:
    *
-   * - `handle`: the long grip along the `+Z` handle bar, taken from above. Its
+   * - `grip`: the long grip along the `+Z` handle bar, taken from above. Its
    *   `+Z` axis lies across the handle, along the model's `-X`.
-   * - `helperHandle`: the hook grip on the outer run of the `-Z` helper loop,
+   * - `helperGrip`: the hook grip on the outer run of the `-Z` helper loop,
    *   present only when the helper handle is requested.
-   * - `cookingSurface`: the flat inner floor, facing up.
-   * - `rim`: the open mouth over the rim, facing up.
+   * - `inside`: the flat inner floor, facing up.
+   * - `edge`: the open mouth over the rim, facing up.
    */
   export type Affordance =
-    | "handle"
-    | "helperHandle"
-    | "cookingSurface"
-    | "rim";
+    | "grip"
+    | "helperGrip"
+    | "inside"
+    | "edge";
 
   /**
    * Authored measurements of the skillet, metres except `mass` in kilograms:
@@ -95,13 +96,13 @@ export namespace AutoMovieArchetypeFryingPan {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FRYING_PAN_UNITS;
 
-  /** No dimension has a measured range; every value is authored. */
+  /** No dimension has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> =
     FRYING_PAN_BANDS;
 
   /**
-   * One authored skillet layout for display and for callers without a measured
-   * pan. No product was measured for it. Pass it, or your own, to
+   * One skillet layout for display and for callers without a measured pan. Its
+   * sizes are estimates that an author can state over. Pass it, or your own, to
    * {@link create}.
    */
   export const REFERENCE: Readonly<Record<PrimaryDimension, number>> =
@@ -122,7 +123,7 @@ export namespace AutoMovieArchetypeFryingPan {
   /** Source location, optional scene ID, authored dimensions and the helper handle. */
   export interface IParams extends Record<PrimaryDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `fryingPan`. */
     id?: string;
@@ -132,12 +133,24 @@ export namespace AutoMovieArchetypeFryingPan {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Where the pan's handles are fixed, and its colors. */
+  /** Where the pan's handles are fixed. */
   export interface IBuild {
     /** The share of the long handle that its metal tang takes. */
     tang: number;
+
+    /** Width of the tang, of the handle's. */
+    tangWidth: number;
+
+    /** Thickness of the tang, of the handle's. */
+    tangThickness: number;
+
+    /** How far the handle rounds off at its tang and at its far end, of its thickness. */
+    ends: { tang: number; tip: number };
 
     /** Height of the long handle's root, a share of `depth`. */
     root: number;
@@ -145,22 +158,31 @@ export namespace AutoMovieArchetypeFryingPan {
     /** The bracket's lower and upper end on the wall, shares of `depth`. */
     bracket: { from: number; to: number };
 
+    /** How thick the bracket is, in thicknesses of the wall. */
+    bracketDepth: number;
+
     /** Height of the helper loop, a share of `depth`. */
     helper: number;
 
-    /** The least length beyond the tang, metres: the hand that is to hold it. */
-    hold: number;
-
-    /** Color of the floor and the wall, as `#rrggbb`. */
-    panColor: string;
-
-    /** Color of the long handle. */
-    handleColor: string;
-
-    /** Color of the bracket, the tang and the helper loop. */
-    fittingColor: string;
+    /**
+     * Breadth of the hand that is to hold the handle beyond its tang, metres. A shorter
+     * handle is told; absent, no hand is compared.
+     */
+    hold?: number;
   }
 
-  /** The stock places and colors: all of it is authored. */
+  /** The stock places. They are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = FRYING_PAN_BUILD;
+
+  /**
+   * What of a pan has a color of its own:
+   *
+   * - `pan`: the floor and the wall.
+   * - `handle`: the long handle.
+   * - `fitting`: the bracket, the tang and the helper loop.
+   */
+  export type Colored = "pan" | "handle" | "fitting";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = FRYING_PAN_COLORS;
 }

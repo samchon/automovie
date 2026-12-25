@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieBodySet,
@@ -6,40 +7,56 @@ import type {
   IAutoMovieFrameBody,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieStagingCouplingMember,
+  IAutoMovieStagingCycle,
   IAutoMovieStagingMeasure,
   IAutoMovieStagingValue,
+  IAutoMovieSurfacePlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMirror } from "./IMirror";
 import type { IMirroredCoordinate } from "./IMirroredCoordinate";
+import type { IMirroredMember } from "./IMirroredMember";
 import type { IReading } from "./IReading";
+import type { IReadingEntry } from "./IReadingEntry";
 import type { IStatementAtom } from "./IStatementAtom";
 import type { PlainFrame } from "./PlainFrame";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
+import { directionSigns } from "./directionSigns";
+import { findStatements } from "./findStatements";
 import { mapStatement } from "./mapStatement";
 import { mirrorBodyFrame } from "./mirrorBodyFrame";
 import { mirrorCoordinate } from "./mirrorCoordinate";
 import { mirrorDirections } from "./mirrorDirections";
 import { mirrorFrame } from "./mirrorFrame";
+import { mirrorLean } from "./mirrorLean";
+import { mirrorLegs } from "./mirrorLegs";
+import { mirrorTie } from "./mirrorTie";
 import { mirrorTransform } from "./mirrorTransform";
 import { mirrorVector } from "./mirrorVector";
-import { openReport } from "./openReport";
 import { scaleScalar } from "./scaleScalar";
-
-/** A record around a field, whose own fields are only known by name here. */
-type Owner = IStatementAtom["owners"][number];
-
-/** The value and the rate of a coordinate at its image. */
-type Factors = Pick<IMirroredCoordinate, "factor" | "offset">;
 
 /**
  * Read a statement through a symmetry of one body: names of its parts become those of their
  * images, and numbers in mirrored axes change with them.
+ *
+ * @param symmetry The one of `entry` that is read. A relation that a tie names is mirrored too
+ * where it is read through the same one.
  */
-export function mirrorStatement(reading: IReading, mirror: IMirror, segments: ReadingPath, statement: PlainStatement): PlainStatement {
+export function mirrorStatement(
+  reading: IReading,
+  mirror: IMirror,
+  segments: Reading.ReadingPath,
+  statement: PlainStatement,
+  { entry, symmetry }: {
+    readonly entry: IReadingEntry;
+    readonly symmetry: IAutoMovieStagingCycle.ISymmetry;
+  },
+): PlainStatement {
+  if (statement.type === "coupling")
+    return { ...statement, tie: mirrorTie(statement.tie, imageOfMember) };
   return mapStatement(statement, segments, (atom: IStatementAtom): unknown => {
     const { field, value, owners } = atom;
     const holder: Owner = owners[owners.length - 1]!;
@@ -66,7 +83,10 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
         return { body, ...image };
       }
       case "values":
-        return owners[0]!["body"] !== mirror.id ? value : (value as readonly AutoMovieResolvedNumbers<IAutoMovieStagingValue>[]).map((one, index: number) => {
+        return owners[0]!["body"] !== mirror.id ? value : (value as readonly AutoMovieResolvedNumbers<IAutoMovieStagingValue>[]).map((
+          one,
+          index: number,
+        ) => {
           const { factor, offset, ...image } = mirrorCoordinate(mirror, one);
           const side: number = known(factor, [...atom.segments, index]);
           return { ...image, value: side * one.value + offset, ...(one.rate === undefined ? {} : { rate: side * one.rate }) };
@@ -86,14 +106,23 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
       }
       case "set": {
         const { only, ...rest } = value as IAutoMovieBodySet;
-        return only === undefined ? value : { ...rest, only: only.map((part, index: number) => mirrorPart(part, [...atom.segments, "only", index])) };
+        return only === undefined ? value : { ...rest, only: only.map((
+          part,
+          index: number,
+        ) => mirrorPart(part, [...atom.segments, "only", index])) };
       }
       case "part":
         return mirrorPart(value as IAutoMovieBodySet.IPart, atom.segments);
-      case "value":
-        if (field.sided && mirror.hand < 0 && ("on" in owners[1]! ? (owners[1]!["on"] as IAutoMovieFrameBody).body === mirror.id : turns("in", owners)))
-          refuse(atom.segments, "The way turns to one side, and its image is not written yet.", "State the way of each side.");
-        return value;
+      case "value": {
+        if (field.sided !== true) return value;
+        const on = owners[1]!["on"] as IAutoMovieFrameBody | undefined;
+        if (on === undefined)
+          return turns("in", owners) ? mirrorLegs(mirror.signs, value as readonly IAutoMovieMotionTrajectory.ILeg[]) : value;
+        const place = value as IAutoMovieSurfacePlace;
+        return on.body === mirror.id
+          ? mirrorBodyFrame(reading, mirror, atom.segments, { ...on, at: place }).image.at ?? place
+          : place;
+      }
       case "body":
       case "duration":
       case "interval":
@@ -111,61 +140,145 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
     }
   });
 
-  function mirrorNumber({ segments: place, owners }: IStatementAtom, value: number): number {
+  function imageOfMember(
+    member: IAutoMovieStagingCouplingMember,
+    path: Reading.ReadingPath,
+  ): IMirroredMember<IAutoMovieStagingCouplingMember> {
+    if (member.type === "direction")
+      return {
+        member,
+        factor: isMirrored(member.relation) ? directionSigns(mirror)[member.direction] : 1,
+        offset: 0,
+      };
+    const { body, of, axis } = member.coordinate;
+    if (body !== mirror.id) return { member, factor: 1, offset: 0 };
+    const { factor, offset, ...image } = mirrorCoordinate(mirror, axis === undefined ? { of } : { of, axis });
+    return {
+      member: { ...member, coordinate: { body, ...image } },
+      factor: known(factor, [...segments, "tie", ...path]),
+      offset,
+    };
+  }
+
+  /** Whether the directions of a relation are read in axes that this symmetry turns over. */
+  function isMirrored(id: string): boolean {
+    // An unknown name is reported where the names are resolved.
+    const quiet: IReading = { ...reading, report: Reading.openReport() };
+    const [number] = findStatements(quiet, entry, segments, id);
+    const relation: IReadingEntry | undefined = reading.entries.find(
+      (one: IReadingEntry): boolean => one.number === number,
+    );
+    return relation?.node.type === "relation" &&
+      relation.symmetries.includes(symmetry) &&
+      mirrorFrame(quiet, mirror, [], relation.node.a as PlainFrame).turned;
+  }
+
+  function mirrorNumber(
+    { segments: place, owners }: IStatementAtom,
+    value: number,
+  ): number {
     const name: string | number = place[place.length - 1]!;
     const holder: Owner = owners[owners.length - 1]!;
-    if (name === "change") return times(owners[owners.length - 2]!["coordinate"], value, place);
+    if (name === "change")
+      return times(owners[owners.length - 2]!["coordinate"], value, place);
     if (name === "factor" && holder["type"] === "coordinate") {
       const { law } = owners[0]! as Extract<PlainStatement, { readonly type: "addition" }>;
-      return times(holder["coordinate"], law.type === "lag" ? times(law.of, value, place) : value, place);
+      return times(
+        holder["coordinate"],
+        law.type === "lag" ? times(law.of, value, place) : value,
+        place,
+      );
     }
-    const rate: Owner | undefined = owners.find((one: Owner): boolean => one["type"] === "rate" && one["coordinate"] !== undefined);
+    const rate: Owner | undefined = owners.find(
+      (one: Owner): boolean => one["type"] === "rate" && one["coordinate"] !== undefined,
+    );
     if (rate !== undefined) return times(rate["coordinate"], value, place);
     if (name === "at" && owners[1]?.["factors"] !== undefined) {
-      const { factor, offset } = measured(owners[1]!["measure"] as IAutoMovieStagingMeasure);
-      if (factor !== 1 || offset !== 0) refuse(place, "The measured value changes its sign in the image.", "State the addition for each side.");
+      const { factor, offset } = measured(
+        owners[1]!["measure"] as IAutoMovieStagingMeasure,
+      );
+      if (factor !== 1 || offset !== 0)
+        refuse(place, "The measured value changes its sign in the image.", "State the addition for each side.");
     }
-    if (value !== 0 && mirror.hand < 0 && owners.some((one: Owner): boolean => one["type"] === "along") && turns("frame", owners))
-      refuse(place, "It is counted to one side of the way, and its image is not written yet.", "State the way of each side.");
+    if (
+      owners.some((one: Owner): boolean => one["type"] === "along") &&
+      turns("frame", owners)
+    )
+      return mirrorLean(mirror, place) * value;
     return value;
   }
 
   function turns(axes: string, owners: readonly Owner[]): boolean {
-    const owner: Owner | undefined = [...owners].reverse().find((one: Owner): boolean => one[axes] !== undefined);
+    const owner: Owner | undefined = [...owners].reverse().find(
+      (one: Owner): boolean => one[axes] !== undefined,
+    );
     // Without a frame of its own the root of a base is stated in that of its way.
     if (owner === undefined) return owners[0]!["body"] === mirror.id;
-    return mirrorFrame({ ...reading, report: openReport() }, mirror, [], owner[axes] as PlainFrame).turned;
+    return mirrorFrame(
+      { ...reading, report: Reading.openReport() },
+      mirror,
+      [],
+      owner[axes] as PlainFrame,
+    ).turned;
   }
 
   function measured(measure: IAutoMovieStagingMeasure): Factors {
-    if (measure.type === "rate") return { factor: measured(measure.of).factor, offset: 0 };
-    return measure.type === "coordinate" ? factorsOf(measure.coordinate) : { factor: 1, offset: 0 };
+    if (measure.type === "rate")
+      return { factor: measured(measure.of).factor, offset: 0 };
+    return measure.type === "coordinate"
+      ? factorsOf(measure.coordinate)
+      : { factor: 1, offset: 0 };
   }
 
   function factorsOf(coordinate: unknown): Factors {
     const one = coordinate as IAutoMovieCoordinateReference;
-    return one.body === mirror.id ? mirrorCoordinate(mirror, one) : { factor: 1, offset: 0 };
+    return one.body === mirror.id
+      ? mirrorCoordinate(mirror, one)
+      : { factor: 1, offset: 0 };
   }
 
-  function times(coordinate: unknown, value: number, place: ReadingPath): number {
+  function times(
+    coordinate: unknown,
+    value: number,
+    place: Reading.ReadingPath,
+  ): number {
     return known(factorsOf(coordinate).factor, place) * value;
   }
 
-  function known(factor: number | null, place: ReadingPath): number {
-    if (factor === null) refuse(place, "The parts of this share change in unlike ways in the image.", "Name the joints one by one.");
+  function known(factor: number | null, place: Reading.ReadingPath): number {
+    if (factor === null)
+      refuse(place, "The parts of this share change in unlike ways in the image.", "Name the joints one by one.");
     return factor ?? 1;
   }
 
-  function mirrorPart({ body, part }: IAutoMovieBodySet.IPart, place: ReadingPath): IAutoMovieBodySet.IPart {
+  function mirrorPart(
+    { body, part }: IAutoMovieBodySet.IPart,
+    place: Reading.ReadingPath,
+  ): IAutoMovieBodySet.IPart {
     if (body !== mirror.id) return { body, part };
     const { names, places, links } = mirror.layout;
     const found = names.frames.get(part);
-    if (found?.kind === "link") return { body, part: links[mirror.images.links[places[found.index]!]!]!.id };
-    if (names.solids.has(part)) refuse(place, "A symmetry tells the image of a link and not of a single solid.", "Name the link.");
+    if (found?.kind === "link")
+      return { body, part: links[mirror.images.links[places[found.index]!]!]!.id };
+    if (names.solids.has(part))
+      refuse(place, "A symmetry tells the image of a link and not of a single solid.", "Name the link.");
     return { body, part };
   }
 
-  function refuse(place: ReadingPath, reason: string, fix: string): void {
-    addFinding(reading.report, { kind: "unsupported", segments: place, value: mirror.declared.id, expected: "A statement with an image", reason, fix });
+  function refuse(place: Reading.ReadingPath, reason: string, fix: string): void {
+    Reading.addFinding(reading.report, {
+      kind: "unsupported",
+      segments: place,
+      value: mirror.declared.id,
+      expected: "A statement with an image",
+      reason,
+      fix,
+    });
   }
 }
+
+/** A record around a field, whose own fields are only known by name here. */
+type Owner = IStatementAtom["owners"][number];
+
+/** The value and the rate of a coordinate at its image. */
+type Factors = Pick<IMirroredCoordinate, "factor" | "offset">;

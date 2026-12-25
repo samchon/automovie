@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
 import { touching } from "../contact-surfaces/touching";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
+import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
 
@@ -14,10 +15,10 @@ export function createVaseArchetype(
   AutoMovieArchetypeVase.Affordance,
   AutoMovieArchetypeVase.Dimension
 > {
-  const well = declareVesselWell({
-    ...VESSEL_BUILDS.vase,
-    ...params.build,
-  });
+  const well = declareVesselWell(
+    { ...VESSEL_BUILDS.vase, ...params.build },
+    { ...VESSEL_COLORS.vase, ...params.colors }.body,
+  );
   return {
     type: "model",
     location: params.location,
@@ -30,7 +31,6 @@ export function createVaseArchetype(
       ...well.sites,
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -43,7 +43,6 @@ export function createVaseArchetype(
           },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: { dimension: "diameter" },
       },
     ]),

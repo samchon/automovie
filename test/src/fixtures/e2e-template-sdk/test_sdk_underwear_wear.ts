@@ -3,11 +3,8 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDressing,
   IAutoMovieGarmentStretchFit,
-  IAutoMovieGarmentStretchSet,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-
-import { F_AVERAGE_PARAMETERS } from "./internal/F_AVERAGE_PARAMETERS";
 
 /** Cut both garments to the same wearer's measured neutral surface. */
 export function test_sdk_underwear_wear(): void {
@@ -16,22 +13,21 @@ export function test_sdk_underwear_wear(): void {
     const dressing: IAutoMovieDressing = {
       type: "dressing",
       id: "underwear",
-      location: { file: "test_sdk_underwear_wear.ts", line: 16, column: 5 },
-      // On M_AVERAGE the default underarm drop puts the armhole below the
+      // On an average man the default underarm drop puts the armhole below the
       // fullest chest. The Human suite checks that cut's range refusal.
       wearer: {
         type: "human",
         id: "wearer",
-        location: { file: "internal/F_AVERAGE_PARAMETERS.ts", line: 8, column: 1 },
-        parameters: F_AVERAGE_PARAMETERS,
-        massKg: 61.95270373127933,
+        parameters: { body: { anatomy: { sex: "female" } } },
       },
       layers: [],
     };
-    const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });
+    const taken = compiler.model.product(dressing, {
+      type: "garmentMeasurements",
+    });
     if (!taken.success) assert.fail(JSON.stringify(taken.errors));
-    const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(
-      dressing.location,
+    const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(
+      undefined,
       {
         fit: "close",
         measures: { ...taken.value.measures, waistToUnderbust: "block" },
@@ -62,17 +58,10 @@ export function test_sdk_underwear_wear(): void {
       ...dressing,
       // Measure the relaxed wearer, then open both legs for fitting.
       stance: [
-        { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
-        { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+        { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 10 },
+        { coordinate: { of: "rightUpperLeg", axis: "abduction" }, value: 10 },
       ],
-      layers: set.layers.map(({ name, garment, color, support }): IAutoMovieDressing.ILayer => ({
-        id: name,
-        location: dressing.location,
-        garment,
-        color,
-        ...support,
-      })),
-      coverage: set.coverage,
+      ...set,
     }, { type: "dressed", pose: {} });
     if (!fit.success) assert.fail(JSON.stringify(fit.errors));
     assert.deepEqual(

@@ -1,4 +1,7 @@
-import type { AutoMovieModelMaterial, IAutoMovieModelSubstance } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelSubstance,
+} from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
@@ -12,7 +15,9 @@ import type { ModelIssues } from "./ModelIssues";
  * and names them all.
  */
 export function checkModelLooks(
-  input: IModelInput, made: (material: AutoMovieModelMaterial | undefined) => IAutoMovieModelSubstance | undefined,
+  input: IModelInput, made: (
+    material: AutoMovieModelMaterial | undefined,
+  ) => IAutoMovieModelSubstance | undefined,
   issues: ModelIssues,
 ): void {
   interface IRow {
@@ -25,13 +30,21 @@ export function checkModelLooks(
   for (const [i, part] of input.parts.entries()) {
     // A nested model answers for its own parts, and a named material for its look.
     if (part.shape.type === "assembly" || part.material !== undefined) continue;
-    const surface: AutoMovieModelMaterial | undefined = part.surface ?? input.physics?.material;
+    const surface: AutoMovieModelMaterial | undefined = part.surface ??
+      input.physics?.material;
     const look = made(surface)?.appearance;
-    const material: string | null = surface === undefined ? null : materialId(surface);
-    const at: readonly (string | number)[] = ["parts", input.partIndices?.[i] ?? i];
+    const material: string | null = surface === undefined
+      ? null
+      : materialId(surface);
+    const at: readonly (string | number)[] = [
+      "parts",
+      input.partIndices?.[i] ?? i,
+    ];
     // An image shows its own colours.
-    if (part.color === undefined && !part.texture && look?.color === undefined) add("color", material, at, part.id);
-    if (part.roughness === undefined && look?.roughness === undefined) add("roughness", material, at, part.id);
+    if (part.color === undefined && !part.texture && look?.color === undefined)
+      add("color", material, at, part.id);
+    if (part.roughness === undefined && look?.roughness === undefined)
+      add("roughness", material, at, part.id);
   }
   for (const [i, line] of input.lines.entries())
     for (const field of ["color", "roughness"] as const)
@@ -47,8 +60,15 @@ export function checkModelLooks(
     });
   }
 
-  function add(field: IRow["field"], material: string | null, at: readonly (string | number)[], name: string): void {
-    const row: IRow | undefined = rows.find((r) => r.field === field && r.material === material);
+  function add(
+    field: IRow["field"],
+    material: string | null,
+    at: readonly (string | number)[],
+    name: string,
+  ): void {
+    const row: IRow | undefined = rows.find(
+      (r) => r.field === field && r.material === material,
+    );
     if (row) row.names.push(name);
     else rows.push({ field, material, segments: [...at, field], names: [name] });
   }

@@ -51,24 +51,24 @@ const params: AutoMovieArchetypeTrousers.IParams = {
 
 describe("AutoMovieArchetypeTrousers", (): void => {
   it("cuts a pair from a wearer's measures", (): void => {
-    assert.equal(cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 52, column: 29 }, params)).success, true);
+    assert.equal(cutGarment(AutoMovieArchetypeTrousers.draft(undefined, params)).success, true);
   });
 
   it("cuts the same pair whichever leg is longer, one quarter changed apart", (): void => {
     const longer = { ...leg, inseam: 0.78 };
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 58, column: 18 }, { ...params, left: longer })).success,
+      cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, left: longer })).success,
       true,
     );
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 62, column: 18 }, { ...params, right: longer })).success,
+      cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, right: longer })).success,
       true,
     );
   });
 
   it("cuts the outseam above the seat as long as the wearer's side", (): void => {
     for (const side of [0.175, 0.185]) {
-      const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 70, column: 30 }, { ...params, side }));
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, side }));
       assert.ok(cut.success, JSON.stringify(cut));
       for (const id of ["leftBack", "rightBack"]) {
         const { points } = cut.value.pattern.panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "outseam.hip")!;
@@ -80,7 +80,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
 
   it("refuses a leg whose inseam is shorter than the rise below the fork", (): void => {
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 69, column: 18 }, {
+      cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {
         ...params,
         left: { ...leg, inseam: -0.1 },
       })).success,
@@ -96,14 +96,14 @@ describe("AutoMovieArchetypeTrousers", (): void => {
           spacing: 0.05,
           levels: [{ drop: 0.1, arcs: even(0.21), ease: even(0.01) }],
         },
-        (changed) => AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 86, column: 22 }, changed),
+        (changed) => AutoMovieArchetypeTrousers.draft(undefined, changed),
       ),
       [],
     );
   });
 
   it("refuses a dart below the full seat with the depth it was given", (): void => {
-    const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 93, column: 28 }, {
+    const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {
       ...params,
       darts: [{ quarter: "backLeft", intake: 0.02, depth: 0.2, centre: 0.08 }],
     }));
@@ -116,14 +116,14 @@ describe("AutoMovieArchetypeTrousers", (): void => {
 
   it("refuses a seat ease that takes the seat narrower than the waist", (): void => {
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 106, column: 18 }, { ...params, seatEase: even(-0.2) }))
+      cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, seatEase: even(-0.2) }))
         .success,
       false,
     );
   });
 
   it("opens the front's centre seam by a fly whose teeth meet", (): void => {
-    const draft = (fly?: readonly number[]) => cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 126, column: 70 }, { ...params, fly }));
+    const draft = (fly?: readonly number[]) => cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly }));
     const [sewn, cut] = [draft(), draft([0.3, 0.65])];
     assert.ok(sewn.success && cut.success, JSON.stringify([sewn, cut]));
     const { closures, seams, topology } = cut.value;
@@ -135,8 +135,13 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.ok(heights[0]! < heights[1]! && heights[1]! < heights[2]!, `${heights}`);
     assert.deepEqual(seams.find(({ id }) => id === "FrontRise")!.a.map(({ edge }) => edge), ["crotch"]);
     // The fly and the waist bound one opening, and each hem its own.
-    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort(),
+    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).filter(([name]) => !name!.startsWith("pocket")).sort(),
       [["fly", "waist"], ["left.cuff"], ["right.cuff"]]);
+    // A button on the band and a slider under the teeth, or a button in place of each tooth.
+    assert.deepEqual([sewn.value.solids, cut.value.solids!.map(({ id }) => id)], [undefined, ["waistButton", "zipPull"]]);
+    const buttoned = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.3, 0.65], slider: null }));
+    assert.ok(buttoned.success, JSON.stringify(buttoned));
+    assert.deepEqual(buttoned.value.solids!.map(({ id }) => id), ["waistButton", "flyButton0", "flyButton1"]);
     // It takes nothing from the cut.
     assert.equal(cut.value.solution["left.front.turn"], sewn.value.solution["left.front.turn"]);
     const refused = draft([0.5, 0.5]);
@@ -147,12 +152,63 @@ describe("AutoMovieArchetypeTrousers", (): void => {
   it("names where hands take the waistband, the hems and the pockets it has", (): void => {
     const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
     const sites = (pockets: AutoMovieArchetypeTrousers.IPockets): string[] => {
-      const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 115, column: 30 }, { ...params, pockets }));
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
       assert.ok(cut.success, JSON.stringify(cut));
       return cut.value.sites.map(({ id }) => id).sort();
     };
     assert.deepEqual(sites({ front: true, back: true }), [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort());
     assert.deepEqual(sites({ front: false, back: true }), [...plain, "pocketBackLeft", "pocketBackRight"].sort());
     assert.deepEqual(sites({ front: false, back: false }), plain);
+  });
+
+  it("hangs bags as long as the author states", (): void => {
+    const depths = (pockets: AutoMovieArchetypeTrousers.IPockets): (number | null)[] => {
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
+      assert.ok(cut.success, JSON.stringify(cut));
+      return ["pocketFrontLeft", "pocketBackLeft"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
+    };
+    assert.deepEqual(depths({ front: 0.15, back: 0.12 }), [0.15, 0.12]);
+    // From half the way between the waistband and the seat down to the fork, and from the waistband to the seat.
+    const [front, back] = depths({ front: true, back: true });
+    assert.ok(Math.abs(front! - 0.2175) < 1e-12 && Math.abs(back! - 0.135) < 1e-12);
+    const refused = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets: { front: 0, back: false } }));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$.pockets.front"]);
+  });
+
+  it("draws the quarters by the author's own shares", (): void => {
+    const { BLOCK } = AutoMovieArchetypeTrousers;
+    const cut = (block?: Partial<AutoMovieArchetypeTrousers.IBlock>) => {
+      const result = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, block }));
+      assert.ok(result.success, JSON.stringify(result));
+      return result.value;
+    };
+    const hem = ({ pattern }: ReturnType<typeof cut>, id: string): number => {
+      const { points } = pattern.panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "hem")!;
+      return Math.abs(points.at(-1)!.x - points[0]!.x);
+    };
+    const [usual, own] = [cut(), cut({ leg: 0.45, raise: 0.08 })];
+    assert.ok(Math.abs(usual.solution.corner! - 0.17 * BLOCK.raise) < 1e-12);
+    assert.ok(Math.abs(own.solution.corner! - 0.17 * 0.08) < 1e-12);
+    // Both faces share the hem of 0.4 m as they share the leg.
+    assert.ok(Math.abs(hem(usual, "leftFront") - 0.4 * BLOCK.leg) < 1e-9);
+    assert.ok(Math.abs(hem(own, "leftFront") - 0.4 * 0.45) < 1e-9);
+    assert.ok(Math.abs(hem(own, "leftBack") - 0.4 * 0.55) < 1e-9);
+  });
+
+  it("names a share of the block or of a pocket's place that is no number by its public field", (): void => {
+    const { BLOCK, MOUTHS } = AutoMovieArchetypeTrousers;
+    assert.deepEqual(
+      listUnnamedMeasures({ block: BLOCK, mouths: MOUTHS }, (changed) =>
+        AutoMovieArchetypeTrousers.draft(undefined, { ...params, ...changed })),
+      [],
+    );
+  });
+
+  it("turns the waist, the fly and the hems over as many cloths as the author states", (): void => {
+    const plies = (own?: Partial<AutoMovieArchetypeTrousers.IPlies>) =>
+      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.5], plies: own }).finishes!.filter(({ opening }) => !opening.startsWith("pocket")).map(({ plies: count }) => count);
+    assert.deepEqual(plies(), [2, 2, 3, 3]);
+    assert.deepEqual(plies({ waist: 3, hem: 2 }), [3, 2, 2, 2]);
   });
 });

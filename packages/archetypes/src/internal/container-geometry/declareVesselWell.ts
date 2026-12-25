@@ -5,51 +5,24 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundFace } from "../contact-surfaces/roundFace";
-
-type Dimension = AutoMovieArchetypeVessel.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Flat sides of a whole wall. */
-const SIDES: number = 32;
-
-/** An open vessel's round floor and wall, its rim and its supported inside. */
-interface IVesselWell {
-  parts: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelElement,
-    Dimension
-  >[];
-  connections: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelConnection,
-    Dimension
-  >[];
-  sites: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<"rim" | "inside">,
-    Dimension
-  >[];
-
-  /** The bottoms of the notches, from `+X` toward `+Z`. */
-  rests: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<`rest-${number}`>,
-    Dimension
-  >[];
-}
+import type { IVesselInputs } from "./IVesselInputs";
 
 /**
  * The floor, wall, rim and inside every vessel shares. The wall flares straight
  * from the floor to the rim, and notches cut its rim into arcs.
  */
 export function declareVesselWell(
-  build:AutoMovieArchetypeVessel.IWellBuild & {
-    notches?: AutoMovieArchetypeVessel.INotches;
+  build: IVesselInputs.IWellBuild & {
+    notches?: IVesselInputs.INotches;
   },
+  color: string,
 ): IVesselWell {
-  const { wall, floor, foot, color } = build;
+  const { wall, floor, foot } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const height = quantity<Dimension>("height");
   const tall = difference<Dimension>(height, floor);
@@ -118,15 +91,13 @@ export function declareVesselWell(
     ],
     sites: [
       {
-        id: "rim",
-        kind: "surface",
+        id: "edge",
         at: { part: null, offset: { y: height } },
         width: quantity("diameter"),
         depth: quantity("diameter"),
       },
       {
         id: "inside",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         materialPart: "floor",
         // The rim's arcs stand on the wall, not on the floor.
@@ -145,7 +116,6 @@ export function declareVesselWell(
         Dimension
       > => ({
         id: `rest-${index}`,
-        kind: "surface",
         at: {
           part: null,
           offset: { y: sum<Dimension>(floor, scaled(1 - cut, tall)) },
@@ -166,4 +136,32 @@ export function declareVesselWell(
       }),
     ),
   };
+}
+type Dimension = IVesselInputs.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Flat sides of a whole wall. */
+const SIDES: number = 32;
+
+/** An open vessel's round floor and wall, its rim and its supported inside. */
+interface IVesselWell {
+  parts: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[];
+  connections: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[];
+  sites: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<"edge" | "inside">,
+    Dimension
+  >[];
+
+  /** The bottoms of the notches, from `+X` toward `+Z`. */
+  rests: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<`rest-${number}`>,
+    Dimension
+  >[];
 }

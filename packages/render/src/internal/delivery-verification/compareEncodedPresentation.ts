@@ -17,17 +17,26 @@ export function compareEncodedPresentation(
   expected: IAutoMovieAuditEncodedPresentationExpected,
 ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] {
   const kinds: ReadonlySet<string> = new Set([
-    ...expected.streams.map(({ kind }: IAutoMovieAuditEncodedPresentationExpected.IStream): string => kind),
+    ...expected.streams.map((
+      { kind }: IAutoMovieAuditEncodedPresentationExpected.IStream,
+    ): string => kind),
     ...probe.streams.map(({ codec_type }: IProbedEncodedStream): string => codec_type),
   ]);
-  return [...kinds].flatMap((kind: string): IAutoMovieAuditEncodedPresentationExpected.IDifference[] => {
+  return [...kinds].flatMap((
+    kind: string,
+  ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] => {
     const orders: IAutoMovieAuditEncodedPresentationExpected.IStream[] =
-      expected.streams.filter((order: IAutoMovieAuditEncodedPresentationExpected.IStream): boolean => order.kind === kind);
+      expected.streams.filter((
+        order: IAutoMovieAuditEncodedPresentationExpected.IStream,
+      ): boolean => order.kind === kind);
     const streams: IProbedEncodedStream[] =
       probe.streams.filter((stream: IProbedEncodedStream): boolean => stream.codec_type === kind);
     return Array.from(
       { length: Math.max(orders.length, streams.length) },
-      (_: unknown, i: number): IAutoMovieAuditEncodedPresentationExpected.IDifference[] => {
+      (
+        _: unknown,
+        i: number,
+      ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] => {
         const path: string = `${kind}[${i}]`;
         const order: IAutoMovieAuditEncodedPresentationExpected.IStream | undefined = orders[i];
         const stream: IProbedEncodedStream | undefined = streams[i];

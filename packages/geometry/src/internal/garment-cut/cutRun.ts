@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieGarmentDart, IAutoMovieGarmentEdge, IAutoMovieGarmentPanel, IAutoMovieVector2,
+  IAutoMovieGarmentDart,
+  IAutoMovieGarmentEdge,
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import type { ICutRun } from "./ICutRun";
@@ -36,11 +39,24 @@ export function cutRun(
   }
   let previous: number = -1;
   for (const dart of darts) {
-    if (dart.from < previous) throw new RangeError(`Overlapping darts on ${edge.id}`);
+    if (dart.from < previous)
+      throw new RangeError(`Overlapping darts on ${edge.id}`);
     stations.set(dart.from, { index: -1 });
     stations.set(dart.to, { index: -1 });
     previous = dart.to;
   }
-  for (const mark of marks) cutMark({ stations, length, near }, mark);
-  return { panel: panel.id, edge, length, near, spacing, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
+  const loose = edge.loose ?? [];
+  for (const mark of [...marks, ...loose.flatMap(({ from, to }) => [from, to])])
+    cutMark({ stations, length, near }, mark);
+  return {
+    panel: panel.id,
+    edge,
+    length,
+    near,
+    spacing,
+    darts,
+    stations,
+    notches: [...(edge.notches ?? [])],
+    covered: loose.map(({ from, to }) => [from, to]),
+  };
 }

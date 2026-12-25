@@ -1,17 +1,5 @@
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 
-/** Factor of a tolerance at which cubics take half as many pieces. */
-const HALF: number = 16;
-
-/** Pieces with the tolerance that they keep. */
-interface IReached<Pieces> {
-  /** What was written, or `null` when it does not fit a curve at all. */
-  readonly pieces: Pieces | null;
-
-  /** The tolerance that it keeps. */
-  readonly tolerance: number;
-}
-
 /**
  * Write a curve within a tolerance, or as near to it as a curve can hold.
  *
@@ -29,9 +17,22 @@ export function reachPieces<Pieces extends object>(
 ): IReached<Pieces> {
   for (let allowed: number = tolerance; ; ) {
     const written: Pieces | number = write(allowed);
-    if (typeof written !== "number") return { pieces: written, tolerance: allowed };
+    if (typeof written !== "number")
+      return { pieces: written, tolerance: allowed };
     if (allowed >= size / 2) return { pieces: null, tolerance: allowed };
     const over: number = (written / MOST_PIECES) * (written / MOST_PIECES);
     allowed = Math.min(size / 2, allowed * Math.max(HALF, over * over));
   }
+}
+
+/** Factor of a tolerance at which cubics take half as many pieces. */
+const HALF: number = 16;
+
+/** Pieces with the tolerance that they keep. */
+interface IReached<Pieces> {
+  /** What was written, or `null` when it does not fit a curve at all. */
+  readonly pieces: Pieces | null;
+
+  /** The tolerance that it keeps. */
+  readonly tolerance: number;
 }

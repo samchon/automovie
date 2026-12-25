@@ -11,11 +11,13 @@ import { cutGarment } from "./cutGarment";
 
 /** Standalone cuts and dressing requests share the same registered definition. */
 export const CUT_QUERY: IAutoMovieCompilerRegistry.IDefinition<
-  ICutInput, IAutoMovieGarmentCut, IAutoMovieModelReader.Finding, "content"
+  ICutInput, IAutoMovieGarmentCut, IAutoMovieModelReader.Finding, IAutoMovieGarmentCut | null
 > = {
   name: "garment.cut",
-  keying: "content",
-  execute(context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<ICutInput>): ReturnType<typeof cutGarment> {
+  execute(
+    context: IAutoMovieCompilerQueryContext,
+    key: IAutoMovieCompilerContentKey<ICutInput>,
+  ): ReturnType<typeof cutGarment> {
     return context.service("garment.draft", cutGarment, key.input);
   },
 };

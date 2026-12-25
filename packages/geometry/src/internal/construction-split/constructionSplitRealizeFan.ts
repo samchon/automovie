@@ -1,11 +1,3 @@
-import type { AutoMovieGeometryConstructionSplitSeam } from "../../geometry/construction/AutoMovieGeometryConstructionSplitSeam";
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import { AutoMovieGeometryLoftFrame } from "../../geometry/loft/AutoMovieGeometryLoftFrame";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
@@ -15,38 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryConstructionSplitEdge } from "../../geometry/construction/AutoMovieGeometryConstructionSplitEdge";
-
-import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
-
-import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
-import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
-
-import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
-import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
-import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
-import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
-import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
-import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
-
-import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
-import type { IConstructionSplitRealizeFanChildrenItem } from "./IConstructionSplitRealizeFanChildrenItem";
-import type { IConstructionSplitRealizeFanOrderedItem } from "./IConstructionSplitRealizeFanOrderedItem";
-import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
-import type { ISplitRailVertices } from "./ISplitRailVertices";
-import { bandRailCycle } from "./bandRailCycle";
-
-import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
-import { constructionSplitRealizeAdmit } from "./constructionSplitRealizeAdmit";
-import { constructionSplitRealizeCompose } from "./constructionSplitRealizeCompose";
-import { constructionSplitRealizeFanLoop } from "./constructionSplitRealizeFanLoop";
-import { constructionSplitRealizeGraded } from "./constructionSplitRealizeGraded";
-import { constructionSplitRealizeRailJet } from "./constructionSplitRealizeRailJet";
-import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
-
-import { fanConstructionSplitBand } from "./fanConstructionSplitBand";
-import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
-import { profileKnotFromValley } from "./profileKnotFromValley";
-import { publishChildRail } from "./publishChildRail";
+import type { AutoMovieGeometryConstructionSplitSeam } from "../../geometry/construction/AutoMovieGeometryConstructionSplitSeam";
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
 import type {
   IAutoMovieConstructionSplitBand,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";
@@ -57,15 +22,44 @@ import type {
   IAutoMovieConstructionSplitSeam,
 } from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
+import { AutoMovieGeometryLoftFrame } from "../../geometry/loft/AutoMovieGeometryLoftFrame";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import type {
-  IAutoMovieConstructionBandEdge,
-} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
 import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
+import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryConstructionSplitOperations from "../../operations/AutoMovieGeometryConstructionSplitOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryScalarArithmeticOperations from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
+import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
+import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
+import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
+import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
+import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
+import type { IConstructionSplitRealizeFanChildrenItem } from "./IConstructionSplitRealizeFanChildrenItem";
+import type { IConstructionSplitRealizeFanOrderedItem } from "./IConstructionSplitRealizeFanOrderedItem";
+import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
+import type { ISplitRailVertices } from "./ISplitRailVertices";
+import { bandRailCycle } from "./bandRailCycle";
+import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
+import { constructionSplitRealizeAdmit } from "./constructionSplitRealizeAdmit";
+import { constructionSplitRealizeCompose } from "./constructionSplitRealizeCompose";
+import { constructionSplitRealizeFanLoop } from "./constructionSplitRealizeFanLoop";
+import { constructionSplitRealizeGraded } from "./constructionSplitRealizeGraded";
+import { constructionSplitRealizeRailJet } from "./constructionSplitRealizeRailJet";
+import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
+import { fanConstructionSplitBand } from "./fanConstructionSplitBand";
+import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
+import { profileKnotFromValley } from "./profileKnotFromValley";
+import { publishChildRail } from "./publishChildRail";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;

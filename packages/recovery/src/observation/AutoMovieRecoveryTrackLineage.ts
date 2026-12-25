@@ -26,7 +26,11 @@ import {
   triangulateRecoverySceneTrack,
 } from "../internal/camera-tracks/triangulateRecoverySceneTrack";
 
-/** Links features and triangulates tracks across registered views. */
+/**
+ * Links features and triangulates tracks across registered views.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryTrackLineage {
   /**
    * Triangulate a track from observations in already registered views. The

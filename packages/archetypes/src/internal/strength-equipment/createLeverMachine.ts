@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -10,21 +11,17 @@ import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieA
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareMachineSeat } from "./declareMachineSeat";
-
-type Affordance = AutoMovieArchetypeLeverMachine.Affordance;
-type Dimension = AutoMovieArchetypeLeverMachine.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * Two arms on one axis beside a seat, which a limb swings against a weight stack
@@ -36,14 +33,15 @@ export function createLeverMachine(
   params: AutoMovieArchetypeLeverMachine.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STEEL = "#3a3d42";
-  const BRIGHT = "#b8bcc2";
-  const PAD = "#1f2124";
+  const colors = { ...STRENGTH_COLORS.leverMachine, ...params.colors };
   const q = quantity<Dimension>;
   const { seat, back, holds, pivot, lever, end, lap, stack } = params;
   const raises = lever.way === "raise";
   const whole = stack.selected === stack.mass;
-  const form = declareMachineSeat({ back: back !== undefined, holds: holds !== undefined });
+  const form = declareMachineSeat({
+    back: back !== undefined,
+    holds: holds !== undefined,
+  }, colors);
   const tube = q("tube");
   const half = scaled(0.5, tube);
   const middle = scaled(-0.5, q("seatDepth"));
@@ -56,16 +54,25 @@ export function createLeverMachine(
     { name: "left", side: 1, grip: "leftGrip" },
     { name: "right", side: -1, grip: "rightGrip" },
   ] as const;
-  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({ part: null, offset: { x, y, z } });
+  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const beam = (
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
-    id, color: STEEL, shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
+    id,
+    color: colors.frame,
+    shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
   });
   const round = (
     id: string, color: string, radius: Length,
     from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
-  ): Node<IAutoMovieModelElement> => ({ id, color, shape: { type: "strut", radius, from, to } });
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    color,
+    shape: { type: "strut", radius, from, to },
+  });
   /** The end of an arm, `x` across the machine, before the lever is moved. */
   const tip = (x: Length): Node<IAutoMovieModelAnchor> => ({
     part: null,
@@ -81,38 +88,42 @@ export function createLeverMachine(
     reach: { z: scaled(raises ? -1 : 1, q("arm")) },
   });
   const plates = (id: string, tall: Length): Node<IAutoMovieModelElement> => ({
-    id, color: "#55595f", shape: { type: "box", width: q("stackWidth"), height: tall, depth: q("stackDepth") },
+    id,
+    color: colors.stack,
+    shape: {
+      type: "box",
+      width: q("stackWidth"),
+      height: tall,
+      depth: q("stackDepth"),
+    },
   });
   const held = difference(inner, scaled(0.5, q("handleLength")));
   const lapY = sum(q("seatHeight"), q("lapRise"));
   const lapZ = scaled(-1, q("lapBehind"));
   const lapX = sum(scaled(0.5, q("seatWidth")), scaled(0.5, q("lapPost")));
   /** The lesser sizes, which follow the frame where the author states none. */
-  const lesser = { axle: pivot.axle, rodSpacing: stack.rodSpacing, lapPost: lap?.post };
+  const lesser = {
+    axle: pivot.axle,
+    rodSpacing: stack.rodSpacing,
+    lapPost: lap?.post,
+  };
 
   const moved: Node<IAutoMovieModelElement>[] = [
     ...sides.map(({ name, side }) => beam(
       `arm-${name}`, at(scaled(side, inner), q("pivotHeight"), q("pivotAhead")), tip(scaled(side, inner)),
     )),
     ...(end.type === "roller"
-      ? [round("roller", PAD, scaled(0.5, q("roller")), tip(scaled(-1, inner)), tip(inner))]
+      ? [round("roller", colors.pads, scaled(0.5, q("roller")), tip(scaled(-1, inner)), tip(inner))]
       : sides.map(({ name, side }) => round(
-          `handle-${name}`, PAD, scaled(0.5, q("handleDiameter")),
+          `handle-${name}`, colors.pads, scaled(0.5, q("handleDiameter")),
           tip(scaled(side, difference(inner, q("handleLength")))), tip(scaled(side, inner)),
         ))),
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
-    {
-      terms: { seatWidth: 1, tube: 1, armSpacing: -1, ...(lap === undefined ? {} : { lapPost: 2 }) },
-      maximum: 0, reason: "The arms swing beside the seat.",
-    },
     { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    { terms: { rod: 1, rodSpacing: -1 }, maximum: 0, reason: "The two guide rods stand apart." },
+    // A relation reads only some places of the way, between which a thin stack could pass the beam.
     { terms: { stackHeight: 1, rise: 1, tube: 2, top: -1 }, maximum: 0, reason: "The stack stays under its beam at the full swing." },
     { terms: { stackMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stack." },
-    ...(end.type === "handles"
-      ? [{ terms: { handleLength: 2, armSpacing: -1 }, maximum: 0, reason: "Both handles fit between the arms." }]
-      : []),
   ];
 
   return {
@@ -179,7 +190,7 @@ export function createLeverMachine(
                 lap: "The roller is round.",
               }),
         }),
-        ...statedLimits<Dimension>(lesser, LEVER_MACHINE_UNITS, {
+        ...authoredLimits<Dimension>(LEVER_MACHINE_UNITS, {
           axle: "The lever turns on a round axle.",
           rodSpacing: "The two guide rods stand apart.",
           lapPost: "The roller's post is a round bar.",
@@ -212,7 +223,7 @@ export function createLeverMachine(
       laws: {
         ...(back === undefined
           ? {}
-          : { backRise: { type: "projection" as const, length: "backLength" as const, angle: "lean" as const } }),
+          : { backRise: projected("backLength", "lean") }),
         front: { operator: "max", left: q("pivotAhead"), right: 0 },
         lifted: {
           operator: "*",
@@ -220,11 +231,10 @@ export function createLeverMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
-        ...openLaws<Dimension>(lesser, {
-          axle: scaled(0.6, tube),
-          rodSpacing: scaled(0.5, q("stackWidth")),
-          ...(lap === undefined ? {} : { lapPost: scaled(0.5, tube) }),
-        }),
+        // Estimated: the axle runs inside a bearing as wide as the frame's tube.
+        axle: scaled(0.6, tube),
+        rodSpacing: scaled(0.5, q("stackWidth")),
+        ...(lap === undefined ? {} : { lapPost: scaled(0.5, tube) }),
       },
       constraints,
     }, { rod: STACK_GUIDE.rod, cable: STACK_GUIDE.cable }),
@@ -237,13 +247,13 @@ export function createLeverMachine(
           at(scaled(side, outer), half, q("pivotAhead")), at(scaled(side, outer), q("pivotHeight"), q("pivotAhead")),
         ),
         round(
-          `axle-${name}`, BRIGHT, scaled(0.5, q("axle")),
+          `axle-${name}`, colors.metal, scaled(0.5, q("axle")),
           at(scaled(side, difference(inner, half)), q("pivotHeight"), q("pivotAhead")),
           at(scaled(side, sum(outer, half)), q("pivotHeight"), q("pivotAhead")),
         ),
         beam(`upright-${name}`, at(scaled(side, upright), half, rear), at(scaled(side, upright), beamed, rear)),
         round(
-          `rod-${name}`, BRIGHT, scaled(0.5, q("rod")),
+          `rod-${name}`, colors.metal, scaled(0.5, q("rod")),
           at(scaled(side * 0.5, q("rodSpacing")), tube, rear),
           at(scaled(side * 0.5, q("rodSpacing")), difference(q("top"), tube), rear),
         ),
@@ -256,13 +266,51 @@ export function createLeverMachine(
       ...(lap === undefined
         ? []
         : [
-            round("lap-roller", PAD, scaled(0.5, q("lap")), at(scaled(-1, lapX), lapY, lapZ), at(lapX, lapY, lapZ)),
+            round("lap-roller", colors.pads, scaled(0.5, q("lap")), at(scaled(-1, lapX), lapY, lapZ), at(lapX, lapY, lapZ)),
             ...sides.map(({ name, side }) => round(
-              `lap-post-${name}`, STEEL, scaled(0.5, q("lapPost")),
+              `lap-post-${name}`, colors.frame, scaled(0.5, q("lapPost")),
               at(scaled(side, lapX), 0, lapZ), at(scaled(side, lapX), lapY, lapZ),
             )),
           ]),
       ...moved,
+    ],
+    fits: [
+      ...form.fits,
+      {
+        // The beams are welded into each other's axes, and the axles go through the arms.
+        // The cables run over the top beam to the stack and to one axle.
+        parts: [
+          "seat-post", ...(back === undefined ? [] : ["spine", "back-post"]), "cross-seat", "cross-rear", "top",
+          ...sides.flatMap(({ name }) => [
+            `skid-${name}`, `pillar-${name}`, `axle-${name}`, `arm-${name}`, `upright-${name}`,
+          ]),
+          "cable-stack", "cable-lever",
+        ],
+        depth: half,
+      },
+      {
+        // What the user pushes ends in the arms.
+        parts: [
+          ...sides.map(({ name }) => `arm-${name}`),
+          ...(end.type === "roller" ? ["roller"] : sides.map(({ name }) => `handle-${name}`)),
+        ],
+        depth: {
+          operator: "max",
+          left: half,
+          right: scaled(0.5, q(end.type === "roller" ? "roller" : "handleDiameter")),
+        },
+      },
+      {
+        // The plates have no bores for the rods they slide on.
+        parts: [...sides.map(({ name }) => `rod-${name}`), "stack-lifted", ...(whole ? [] : ["stack-resting"])],
+        depth: scaled(0.5, q("stackDepth")),
+      },
+      ...(lap === undefined
+        ? []
+        : [{
+            parts: ["lap-roller", ...sides.map(({ name }) => `lap-post-${name}`)],
+            depth: scaled(0.5, q("lap")),
+          }]),
     ],
     connections: [
       ...form.connections,
@@ -276,6 +324,21 @@ export function createLeverMachine(
         parent: { part: null, offset: { y: whole ? tube : sum(tube, q("resting")), z: rear } },
         child: { part: "stack-lifted", align: { y: "min" } },
       },
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: ["arm-left", "arm-right"],
+        from: [
+          "seat",
+          ...(back === undefined ? [] : ["back-pad"]),
+          ...(lap === undefined ? [] : ["lap-roller", "lap-post-left", "lap-post-right"]),
+        ],
+      },
+      { type: "apart", things: ["rod-left"], from: ["rod-right"] },
+      ...(end.type === "handles"
+        ? [{ type: "apart", things: ["handle-left"], from: ["handle-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]
+        : []),
     ],
     joints: [
       {
@@ -295,21 +358,19 @@ export function createLeverMachine(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: q("rise"),
-        follows: { type: "stroke", id: "lever" },
         carries: ["stack-lifted"],
         rides: null,
       },
     ],
-    // @todo The stack does not pull the lever back, and its cable is drawn
-    // straight. The engine's line that runs over round parts with one tension
-    // along its way replaces both pieces and the coupling of `stack`.
+    rig: { couplings: [stroked<Dimension>("stack", "lever")] },
+    // The cable is straight between its ends.
     lines: [
       {
-        id: "cable-stack", color: BRIGHT, radius: scaled(0.5, q("cable")),
+        id: "cable-stack", color: colors.metal, radius: scaled(0.5, q("cable")),
         from: { part: "stack-lifted", align: { y: "max" } }, to: at(0, beamed, rear),
       },
       {
-        id: "cable-lever", color: BRIGHT, radius: scaled(0.5, q("cable")),
+        id: "cable-lever", color: colors.metal, radius: scaled(0.5, q("cable")),
         from: at(scaled(0.5, q("stackWidth")), beamed, rear), to: { part: "axle-left" },
       },
     ],
@@ -318,18 +379,20 @@ export function createLeverMachine(
       ...form.sites,
       ...(end.type === "roller"
         ? [{
-            id: "roller", kind: "bar", symmetry: "round", materialPart: "roller", at: pushed(0),
+            id: "roller", symmetry: "round", materialPart: "roller", at: pushed(0),
             radius: scaled(0.5, q("roller")), length: difference(q("armSpacing"), tube), rides: "lever",
           } satisfies Node<IAutoMovieModelSite<Affordance>>]
-        : sides.map(({ name, side, grip }): Node<IAutoMovieModelSite<Affordance>> => ({
-            id: grip, kind: "handle", symmetry: "round", materialPart: `handle-${name}`, at: pushed(scaled(side, held)),
-            grip: "power", aperture: q("handleDiameter"), length: q("handleLength"), rides: "lever",
+        : sides.map((
+          { name, side, grip },
+        ): Node<IAutoMovieModelSite<Affordance>> => ({
+            id: grip, symmetry: "round", materialPart: `handle-${name}`, at: pushed(scaled(side, held)),
+            aperture: q("handleDiameter"), length: q("handleLength"), rides: "lever",
           }))),
       ...(lap === undefined
         ? []
         : [{
             // The thighs press up against the roller's underside.
-            id: "lapHold", kind: "bar", symmetry: "round", materialPart: "lap-roller",
+            id: "lapHold", symmetry: "round", materialPart: "lap-roller",
             at: {
               part: null, offset: { y: lapY, z: lapZ },
               facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -348,3 +411,8 @@ export function createLeverMachine(
     },
   };
 }
+type Affordance = AutoMovieArchetypeLeverMachine.Affordance;
+type Dimension = AutoMovieArchetypeLeverMachine.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

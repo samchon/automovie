@@ -1,5 +1,13 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipAngles } from "./IClipAngles";
@@ -36,7 +44,9 @@ export function solveJointAngles(
     free.push(index);
     axes.push(Q.rotateVector(behind, axis));
   });
-  return solveAxisAngles(Q.multiply(wanted, Q.inverse(behind)), axes, free.map((index) => M.radians(before[index]!)))
+  return solveAxisAngles(Q.multiply(wanted, Q.inverse(behind)), axes, free.map((
+    index,
+  ) => M.radians(before[index]!)))
     .map((solution) => {
       const angles: number[] = [...before];
       const open: boolean[] = motion.turns.map(() => true);
@@ -49,14 +59,28 @@ export function solveJointAngles(
 }
 
 /** The twist about the ball's axis, then the shortest way of that axis. */
-function solveBall(motion: IClipMotion, wanted: IAutoMovieQuaternion, before: readonly number[]): IClipAngles {
-  const [side, across, axis] = motion.turns.map((turn) => turn.axis) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+function solveBall(
+  motion: IClipMotion,
+  wanted: IAutoMovieQuaternion,
+  before: readonly number[],
+): IClipAngles {
+  const [side, across, axis] = motion.turns.map(
+    (turn) => turn.axis,
+  ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
   const sine: number = V.dot(wanted, axis);
   const open: boolean = M.hypot(sine, wanted.w) < CLIP_DEGENERATE;
-  const twist: number = open ? M.radians(before[2]!) : 2 * M.atan2(sine, wanted.w);
-  const swing: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(Q.multiply(wanted, turnAbout(axis, -twist)));
+  const twist: number = open
+    ? M.radians(before[2]!)
+    : 2 * M.atan2(sine, wanted.w);
+  const swing: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(
+    Q.multiply(wanted, turnAbout(axis, -twist)),
+  );
   return {
-    angles: [M.degrees(V.dot(swing, side)), M.degrees(V.dot(swing, across)), open ? before[2]! : M.degrees(twist)],
+    angles: [
+      M.degrees(V.dot(swing, side)),
+      M.degrees(V.dot(swing, across)),
+      open ? before[2]! : M.degrees(twist),
+    ],
     open: [false, false, open],
   };
 }

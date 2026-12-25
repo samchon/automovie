@@ -5,8 +5,6 @@ import { scaled } from "../authored-measures/scaled";
 import type { IBoxRow } from "./IBoxRow";
 import { declareBoxes } from "./declareBoxes";
 
-type Bind<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
-
 /**
  * The four walls of an open tray, standing on the edges of its floor. The side
  * walls run the whole depth and the end walls close between them.
@@ -56,3 +54,5 @@ export function declareTrayWalls<D extends string>(tray: {
     })),
   ]);
 }
+
+type Bind<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;

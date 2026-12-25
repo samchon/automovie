@@ -1,28 +1,28 @@
 import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
+import { AutoMoviePhysicsContinuousContact } from "@automovie/physics";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
+import { boxSize } from "./boxSize";
+import { boxesOverlap } from "./boxesOverlap";
 import { queryEntry } from "./queryEntry";
-import { tightInclusionEdgeEdgeCcd } from "./tightInclusionEdgeEdgeCcd";
-import { tightInclusionVertexFaceCcd } from "./tightInclusionVertexFaceCcd";
 
 /**
  * Prove that two deforming, skinned, or non-rigidly moving triangle
- * surfaces with matching endpoint topologies cannot cross over `[t0, t1]` using
- * Tight-Inclusion continuous collision detection.
+ * surfaces with matching endpoint topologies cannot cross over `[t0, t1]`.
  *
  * Builds swept-triangle BVHs over each surface's `[t0, t1]` vertex motion and
- * tests every overlapping swept triangle pair with exact conservative interval
- * arithmetic (`tightInclusionVertexFaceCcd` and `tightInclusionEdgeEdgeCcd`,
- * Wang et al. SIGGRAPH 2021, commit `6f84001a790a`, MIT license). To remain
+ * asks the proofs of `AutoMoviePhysicsContinuousContact` about every overlapping
+ * pair of swept triangles, each corner against the other face and each edge
+ * against each other edge. To remain
  * conservative under non-linear (rotational or dual-quaternion skinning) arc
  * deviation, callers supply `nonLinearMargin` (such as half the maximum chord
  * deviation or joint arc sagitta), which is added to both surfaces' pose errors
- * as Tight-Inclusion's minimum separation `ms`.
+ * as the distance that both have to keep.
  *
  * @returns `true` only when every triangle pair is mathematically proven to
  *   stay strictly separated over `[t0, t1]`; `false` otherwise.
@@ -76,7 +76,7 @@ export function isDeformingPairSeparatedOverSpan(
     Math.max(a0.error, a1.error) +
     Math.max(b0.error, b1.error) +
     Math.max(0, nonLinearMargin);
-  const halfPad: number = 0.5 * minSeparation + 1e-9;
+  const halfPad: number = 0.5 * minSeparation;
 
   // Quick swept-surface AABB rejection before building triangle BVHs.
   const aMinX: number = Math.min(a0.bounds.min.x, a1.bounds.min.x) - halfPad;
@@ -106,15 +106,6 @@ export function isDeformingPairSeparatedOverSpan(
   const trisA: Uint32Array = a0.triangles;
   const trisB: Uint32Array = b0.triangles;
 
-  function boxSize(node: Pick<IHierarchy, "low" | "high">): number {
-    return (
-      node.high[0]! -
-      node.low[0]! +
-      (node.high[1]! - node.low[1]!) +
-      (node.high[2]! - node.low[2]!)
-    );
-  }
-
   function recurse(nodeA: IHierarchy, nodeB: IHierarchy): boolean {
     if (!boxesOverlap(nodeA, nodeB)) return true;
     if (nodeA.type === "leaf" && nodeB.type === "leaf") {
@@ -130,19 +121,11 @@ export function isDeformingPairSeparatedOverSpan(
           const bIdx1: number = trisB[ib + 1]!;
           const bIdx2: number = trisB[ib + 2]!;
           if (
-            trianglePairImpacts(
-              a0.values[aIdx0]!,
-              a0.values[aIdx1]!,
-              a0.values[aIdx2]!,
-              a1.values[aIdx0]!,
-              a1.values[aIdx1]!,
-              a1.values[aIdx2]!,
-              b0.values[bIdx0]!,
-              b0.values[bIdx1]!,
-              b0.values[bIdx2]!,
-              b1.values[bIdx0]!,
-              b1.values[bIdx1]!,
-              b1.values[bIdx2]!,
+            !isTriangleApart(
+              [a0.values[aIdx0]!, a0.values[aIdx1]!, a0.values[aIdx2]!],
+              [a1.values[aIdx0]!, a1.values[aIdx1]!, a1.values[aIdx2]!],
+              [b0.values[bIdx0]!, b0.values[bIdx1]!, b0.values[bIdx2]!],
+              [b1.values[bIdx0]!, b1.values[bIdx1]!, b1.values[bIdx2]!],
               minSeparation,
             )
           )
@@ -201,151 +184,36 @@ function buildSweptTriangleHierarchy(
       ],
     );
   }
-  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
-}
-
-function boxesOverlap(
-  a: Pick<IHierarchy, "low" | "high">,
-  b: Pick<IHierarchy, "low" | "high">,
-): boolean {
-  return (
-    a.low[0]! <= b.high[0]! &&
-    b.low[0]! <= a.high[0]! &&
-    a.low[1]! <= b.high[1]! &&
-    b.low[1]! <= a.high[1]! &&
-    a.low[2]! <= b.high[2]! &&
-    b.low[2]! <= a.high[2]!
+  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
+    entries,
   );
 }
 
-function trianglePairImpacts(
-  a0T0: THREE.Vector3,
-  a1T0: THREE.Vector3,
-  a2T0: THREE.Vector3,
-  a0T1: THREE.Vector3,
-  a1T1: THREE.Vector3,
-  a2T1: THREE.Vector3,
-  b0T0: THREE.Vector3,
-  b1T0: THREE.Vector3,
-  b2T0: THREE.Vector3,
-  b0T1: THREE.Vector3,
-  b1T1: THREE.Vector3,
-  b2T1: THREE.Vector3,
+type Corners = readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+
+/** Whether two triangles are proven to keep a distance, given the corners of each at both ends. */
+function isTriangleApart(
+  aT0: Corners,
+  aT1: Corners,
+  bT0: Corners,
+  bT1: Corners,
   minSeparation: number,
 ): boolean {
-  // 6 vertex-face pairs (each vertex of A vs face B, each vertex of B vs face A).
-  if (
-    tightInclusionVertexFaceCcd(
-      a0T0,
-      b0T0,
-      b1T0,
-      b2T0,
-      a0T1,
-      b0T1,
-      b1T1,
-      b2T1,
-      minSeparation,
-    ) ||
-    tightInclusionVertexFaceCcd(
-      a1T0,
-      b0T0,
-      b1T0,
-      b2T0,
-      a1T1,
-      b0T1,
-      b1T1,
-      b2T1,
-      minSeparation,
-    ) ||
-    tightInclusionVertexFaceCcd(
-      a2T0,
-      b0T0,
-      b1T0,
-      b2T0,
-      a2T1,
-      b0T1,
-      b1T1,
-      b2T1,
-      minSeparation,
-    ) ||
-    tightInclusionVertexFaceCcd(
-      b0T0,
-      a0T0,
-      a1T0,
-      a2T0,
-      b0T1,
-      a0T1,
-      a1T1,
-      a2T1,
-      minSeparation,
-    ) ||
-    tightInclusionVertexFaceCcd(
-      b1T0,
-      a0T0,
-      a1T0,
-      a2T0,
-      b1T1,
-      a0T1,
-      a1T1,
-      a2T1,
-      minSeparation,
-    ) ||
-    tightInclusionVertexFaceCcd(
-      b2T0,
-      a0T0,
-      a1T0,
-      a2T0,
-      b2T1,
-      a0T1,
-      a1T1,
-      a2T1,
-      minSeparation,
-    )
-  )
-    return true;
-
-  // 9 edge-edge pairs (3 edges of A against 3 edges of B).
-  const edgesAT0: readonly [THREE.Vector3, THREE.Vector3][] = [
-    [a0T0, a1T0],
-    [a1T0, a2T0],
-    [a2T0, a0T0],
-  ];
-  const edgesAT1: readonly [THREE.Vector3, THREE.Vector3][] = [
-    [a0T1, a1T1],
-    [a1T1, a2T1],
-    [a2T1, a0T1],
-  ];
-  const edgesBT0: readonly [THREE.Vector3, THREE.Vector3][] = [
-    [b0T0, b1T0],
-    [b1T0, b2T0],
-    [b2T0, b0T0],
-  ];
-  const edgesBT1: readonly [THREE.Vector3, THREE.Vector3][] = [
-    [b0T1, b1T1],
-    [b1T1, b2T1],
-    [b2T1, b0T1],
-  ];
-  for (let i: number = 0; i < 3; ++i) {
-    const [ea00, ea10] = edgesAT0[i]!;
-    const [ea01, ea11] = edgesAT1[i]!;
-    for (let j: number = 0; j < 3; ++j) {
-      const [eb00, eb10] = edgesBT0[j]!;
-      const [eb01, eb11] = edgesBT1[j]!;
-      if (
-        tightInclusionEdgeEdgeCcd(
-          ea00,
-          ea10,
-          eb00,
-          eb10,
-          ea01,
-          ea11,
-          eb01,
-          eb11,
+  const { isCornerApartFromFace, isEdgeApartFromEdge } = AutoMoviePhysicsContinuousContact;
+  return (
+    EDGES.every(([i]) =>
+      isCornerApartFromFace([aT0[i], ...bT0], [aT1[i], ...bT1], minSeparation)) &&
+    EDGES.every(([i]) =>
+      isCornerApartFromFace([bT0[i], ...aT0], [bT1[i], ...aT1], minSeparation)) &&
+    EDGES.every(([i, j]) =>
+      EDGES.every(([k, l]) =>
+        isEdgeApartFromEdge(
+          [aT0[i], aT0[j], bT0[k], bT0[l]],
+          [aT1[i], aT1[j], bT1[k], bT1[l]],
           minSeparation,
-        )
-      )
-        return true;
-    }
-  }
-  return false;
+        )))
+  );
 }
+
+/** The corners at which each edge of a triangle begins and ends. */
+const EDGES = [[0, 1], [1, 2], [2, 0]] as const;

@@ -8,11 +8,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
+import { PAYMENT_COLORS } from "./PAYMENT_COLORS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
@@ -50,6 +52,7 @@ export function declareCardTerminal(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
+  const colors = { ...PAYMENT_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
@@ -58,13 +61,24 @@ export function declareCardTerminal(
   const travel = quantity<Dimension>("travel");
   const slotWidth = quantity<Dimension>("slotWidth");
 
-  const { base, chipGap, deck, swipeGap, rail, cover, paperGap, screen } = build;
+  const {
+    base,
+    chipGap,
+    deck,
+    swipeGap,
+    rail,
+    cover,
+    paperGap,
+    screen,
+    screenRise,
+    tearBar,
+  } = build;
   const front = scaled(0.5, depth);
   const deckWidth = scaled(deck, width);
   const deckX = scaled((deck - 1) / 2, width);
   const deckBase = scaled(base + chipGap, height);
   const deckHeight = scaled(1 - base - chipGap, height);
-  const bevel = scaled(0.05, height);
+  const bevel = scaled(build.bevel, height);
   const screenWidth = scaled(screen.width, width);
   const screenDepth = scaled(screen.height, depth);
   const keyHeight = scaled(build.keyHeight, travel);
@@ -90,7 +104,6 @@ export function declareCardTerminal(
         type: "apart",
         things: ["pin1Cap"],
         from: ["pin2Cap", "pin4Cap"],
-        distance: scaled(build.keyGap, keySize),
       },
     ],
     parts: [
@@ -98,59 +111,63 @@ export function declareCardTerminal(
         "base",
         { x: width, y: scaled(base, height), z: depth },
         bevel,
-        "#26282c",
+        colors.housing,
       ),
       extrudedPart(
         "chipGuide",
         pocketOutline(width, depth, scaled(0.5, difference(width, slotWidth))),
         scaled(chipGap, height),
-        "#101113",
+        colors.slot,
       ),
       bevelledBlock(
         "deck",
         { x: deckWidth, y: deckHeight, z: scaled(1 - cover - paperGap, depth) },
         bevel,
-        "#2e3136",
+        colors.deck,
       ),
       bevelledBlock(
         "paperCover",
         { x: deckWidth, y: deckHeight, z: scaled(cover, depth) },
         bevel,
-        "#26282c",
+        colors.housing,
       ),
       bevelledBlock(
         "swipeRail",
         { x: scaled(1 - deck - swipeGap, width), y: scaled(rail, height), z: depth },
-        scaled(0.01, width),
-        "#26282c",
+        bevel,
+        colors.housing,
       ),
       bevelledBlock(
         "screen",
-        { x: screenWidth, y: scaled(0.06, height), z: screenDepth },
-        scaled(0.012, height),
-        "#1d4a5c",
+        { x: screenWidth, y: scaled(screenRise, height), z: screenDepth },
+        scaled(build.screenBevel * screenRise, height),
+        colors.screen,
       ),
       bevelledBlock(
         "tearBar",
-        { x: slotWidth, y: scaled(0.12, height), z: scaled(0.04, height) },
-        scaled(0.009, height),
-        "#b9bcc2",
+        {
+          x: slotWidth,
+          y: scaled(tearBar.height, height),
+          z: scaled(tearBar.depth, height),
+        },
+        scaled(tearBar.bevel * tearBar.depth, height),
+        colors.tearBar,
       ),
       {
         id: "keypad",
         shape: { type: "box", width: plate(3), height: travel, depth: plate(4) },
-        color: "#1b1d20",
+        color: colors.keypad,
       },
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
           `${id}Cap`,
           { x: keySize, y: keyHeight, z: keySize },
-          scaled(0.5, travel),
+          scaled(build.keyBevel, travel),
           id === "pinCancel"
-            ? "#b8433d"
+            ? colors.cancel
             : id === "pinEnter"
-              ? "#4f9a5b"
-              : "#c9ccd0",
+              ? colors.enter
+              : colors.keys,
         ),
       ),
     ],
@@ -181,7 +198,7 @@ export function declareCardTerminal(
         "tearBar",
         {
           x: deckX,
-          y: scaled(1.05, height),
+          y: scaled(1 + tearBar.rise, height),
           z: scaled(cover - 0.5, depth),
         },
         { y: "max", z: "max" },
@@ -205,7 +222,9 @@ export function declareCardTerminal(
     ],
     joints: KEYS.map(({ id }) => ({
       id,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: { part: `${id}Cap`, align: { y: "max" as const }, facing: up },
       travel,
       carries: [`${id}Cap`],
@@ -214,29 +233,23 @@ export function declareCardTerminal(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "base",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: width,
-        length: scaled(0.6, depth),
+        length: depth,
       },
       {
         id: "tapZone",
-        kind: "surface",
-        direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: up },
         width: screenWidth,
         depth: screenDepth,
       },
       {
         id: "pinKeys",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -250,8 +263,7 @@ export function declareCardTerminal(
         depth: sum(scaled(3, keyPitch), keySize),
       },
       {
-        id: "chipSlot",
-        kind: "socket",
+        id: "chipMouth",
         at: {
           part: null,
           offset: { y: scaled(base + chipGap / 2, height), z: front },
@@ -259,8 +271,7 @@ export function declareCardTerminal(
         },
       },
       {
-        id: "swipeSlot",
-        kind: "socket",
+        id: "swipeMouth",
         at: {
           part: null,
           offset: {
@@ -271,12 +282,9 @@ export function declareCardTerminal(
         },
       },
       {
-        // @todo The compiler has no strip that lengthens off a roll. One then
-        //   comes up here; until then the receipt is a sheet of its own that a
-        //   scene stands in the slot.
-        id: "receiptSlot",
-        kind: "socket",
-        direction: "along",
+        // The receipt is a sheet of its own, which a staging slides up out of the
+        // slot.
+        id: "receiptMouth",
         at: {
           part: null,
           offset: {
@@ -289,11 +297,9 @@ export function declareCardTerminal(
       },
       {
         id: "tearBar",
-        kind: "bar",
         symmetry: "none",
         at: { part: "tearBar", align: { y: "max" }, facing: up },
-        grip: "precision",
-        aperture: scaled(0.04, height),
+        aperture: scaled(tearBar.depth, height),
         length: slotWidth,
       },
     ]),

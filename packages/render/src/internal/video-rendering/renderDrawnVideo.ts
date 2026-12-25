@@ -1,11 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
+  IAutoMovieDrawnSurfacePoint,
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
@@ -13,17 +11,14 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
-  IAutoMovieDrawnSurfacePoint,
   IAutoMovieTrackSeed,
   IAutoMovieTrackedPoint,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
-  IAutoMovieWholeBodyLandmark,
-  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
@@ -35,33 +30,28 @@ import { finishControlChannels } from "../delivery-verification/finishControlCha
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
 import { readControlDepth } from "../delivery-verification/readControlDepth";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
-import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
-import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
-import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
-import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
+import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
-import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
+import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { DEPTH_PASS } from "../render-passes/DEPTH_PASS";
 import { POSE_PASS } from "../render-passes/POSE_PASS";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import { readPassSettings } from "../render-passes/readPassSettings";
-import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
-import type { ISpeech } from "./ISpeech";
 import { findFrozenFrames } from "./findFrozenFrames";
 import { measureControlDepth } from "./measureControlDepth";
-import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
@@ -129,6 +119,9 @@ export async function renderDrawnVideo(
     : filmSound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
+  // A film gives one track: its mix.
+  const audio: IAutoMovieVideoEncodingPlan["audio"] =
+    soundtrack === null ? [] : [{ source: soundtrack }];
   const { schedule } = subject;
   if ((subject.cut !== undefined && schedule === undefined) ||
       (schedule !== undefined && (
@@ -167,14 +160,14 @@ export async function renderDrawnVideo(
         durationSeconds,
         frameDir: props.frameDir,
         outputPath: props.outputPath,
-        audio: soundtrack,
+        audio,
       })
     : planVideoEncoding({
         spec,
         durationSeconds,
         frameDir: props.frameDir,
         outputPath: props.outputPath,
-        audio: soundtrack,
+        audio,
       });
 
   if (!planned.success) return planned;
@@ -205,7 +198,9 @@ export async function renderDrawnVideo(
       readPassSettings(pass, text);
     } catch (cause: unknown) {
       return refuseVideoEncoding(
-        "controls", `$input.controls.settings.${id}`, text,
+        "controls",
+        `$input.controls.settings.${id}`,
+        text,
         "Settings of a pass drawn beside the film, in the text of a request.",
         cause instanceof Error ? cause.message : String(cause),
         "Request the pass and give each setting a value it takes.",
@@ -213,9 +208,8 @@ export async function renderDrawnVideo(
     }
   }
 
-  // The sound list is mixed before any frame is drawn, because the drawn mouths
-  // follow the lines that sound. A silent delivery writes no
-  // soundtrack, but its figures still speak, so its lines are admitted alone.
+  // The sound list is mixed before any frame is drawn, so a sound that cannot be
+  // written costs no drawing. A silent delivery reads none of it.
   const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
   const warnings: IAutoMovieVideoEncodingError[] = [
     ...(planned.warnings ?? []),
@@ -229,57 +223,31 @@ export async function renderDrawnVideo(
       : { ...finding, domain: "video-encoding", kind: "audio", source: finding };
   }
   let mixed: IAutoMovieMixFilmSound.IResult | undefined;
-  let speech: ISpeech | undefined;
-  if (filmSound !== undefined) {
+  if (filmSound !== undefined && soundtrack !== null) {
     let soundPath: string = "$input.session.subject.sound";
     try {
-      let lines: IAutoMovieMixFilmSound.ILine[];
-      if (soundtrack !== null) {
-        const mixing: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
-          sound: filmSound,
-          frameRate,
-          totalFrames: plan.frameCount,
-          read: props.read,
-          // A stated format rounds the sound itself, to the depth it keeps.
-          ...(spec.delivery === undefined ? {} : { samples: "float32" }),
-          ...(subject.delivery?.loudness === undefined
-            ? {}
-            : { loudness: subject.delivery.loudness }),
-          ...(subject.soundEvents === undefined
-            ? {}
-            : { events: subject.soundEvents }),
-          ...(subject.soundEventPreparation === undefined
-            ? {}
-            : { eventPreparation: subject.soundEventPreparation }),
-        });
-        warnings.push(...(mixing.warnings ?? []).map(audioFinding));
-        if (!mixing.success) lacking.push(...mixing.errors.map(audioFinding));
-        mixed = mixing.value;
-        lines = mixed.lines;
-        soundPath = "$input.write";
-        await props.write(soundtrack, mixed.wav);
-        soundPath = "$input.session.subject.sound";
-      } else {
-        const dialogue: Awaited<ReturnType<typeof admitFilmDialogue>> = await admitFilmDialogue(
-          {
-            sound: filmSound,
-            frameRate,
-            totalFrames: plan.frameCount,
-            read: props.read,
-          },
-        );
-        warnings.push(...(dialogue.warnings ?? []));
-        if (!dialogue.success) lacking.push(...dialogue.errors);
-        lines = dialogue.value;
-      }
-      const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
-        lines,
-        speakers: filmSound.speakers,
+      const mixing: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+        sound: filmSound,
         frameRate,
+        totalFrames: plan.frameCount,
+        read: props.read,
+        // A stated format rounds the sound itself, to the depth it keeps.
+        ...(spec.delivery === undefined ? {} : { samples: "float32" }),
+        ...(subject.delivery?.loudness === undefined
+          ? {}
+          : { loudness: subject.delivery.loudness }),
+        ...(subject.soundEvents === undefined
+          ? {}
+          : { events: subject.soundEvents }),
+        ...(subject.soundEventPreparation === undefined
+          ? {}
+          : { eventPreparation: subject.soundEventPreparation }),
       });
-      soundPath = "$input.session.speak";
-      await props.session.speak(track);
-      speech = { lines, track };
+      warnings.push(...(mixing.warnings ?? []).map(audioFinding));
+      if (!mixing.success) lacking.push(...mixing.errors.map(audioFinding));
+      mixed = mixing.value;
+      soundPath = "$input.write";
+      await props.write(soundtrack, mixed.wav);
     } catch (cause: unknown) {
       return {
         success: false,
@@ -328,9 +296,6 @@ export async function renderDrawnVideo(
           ...(transparent ? { transparent } : {}),
           ...(depth === undefined ? {} : { depth }),
           settings,
-          ...(props.controls.landmarks === undefined
-            ? {}
-            : { landmarks: props.controls.landmarks }),
         });
 
   // Tracks are bound before the film is drawn, so a seed over nothing costs at
@@ -350,44 +315,21 @@ export async function renderDrawnVideo(
       `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
       "Request the control pass the flow conditions.",
     );
-  // The subject may have added landmark sets of its own to the pose pass.
-  let binds: boolean;
   try {
     const pose: IAutoMovieInspectionPass = (
       subject.passes ?? describeRenderPasses()
     ).find(({ id }: IAutoMovieInspectionPass): boolean => id === POSE_PASS.id)!;
-    binds =
-      POSE_PASS.binds!(readPassSettings(pose, props.controls?.pose)) &&
-      passes.includes(POSE_PASS.id);
+    readPassSettings(pose, props.controls?.pose);
   } catch (cause: unknown) {
     return refuseVideoEncoding(
-      "controls", "$input.controls.pose", props.controls?.pose,
+      "controls",
+      "$input.controls.pose",
+      props.controls?.pose,
       "Settings the pose pass takes.",
       cause instanceof Error ? cause.message : String(cause),
       "Name a keypoint set of the pose pass, or leave it out.",
     );
   }
-  // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
-  const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
-    props.controls?.landmarks ?? [];
-  if (landmarks.length !== 0 && !binds)
-    return refuseVideoEncoding(
-      "controls", "$input.controls.landmarks", landmarks.length,
-      "Landmarks drawn by a pose pass with the coco-wholebody preset.",
-      `Subject "${subject.name}" binds ${landmarks.length} landmarks without a coco-wholebody pose pass to draw them`,
-      "Request the pose pass with pose coco-wholebody.",
-    );
-  try {
-    checkPoseLandmarks(landmarks);
-  } catch (cause: unknown) {
-    return refuseVideoEncoding(
-      "controls", "$input.controls.landmarks", landmarks.length,
-      "Landmarks the whole-body pose pass can draw.",
-      cause instanceof Error ? cause.message : String(cause),
-      "Bind the feet (17 to 22) and the inner face (40 to 90), each once per skin.",
-    );
-  }
-  const poseSlot: number = 1 + passes.indexOf(POSE_PASS.id);
   const flows: IFlowChannelWriter | undefined =
     props.controls?.flow === true && channels !== undefined
       ? { files: channels.files, write: props.write, frames: [] }
@@ -403,22 +345,14 @@ export async function renderDrawnVideo(
     count: times.length,
   });
   if (transparent) {
-    if (streaming)
-      args = planVideoAlphaPipeWrap({
-          outputPath: props.outputPath,
-          frameRate,
-          frameCount: plan.frameCount,
-        });
-    else {
-      const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
-        frameDir: props.frameDir,
-        outputPath: props.outputPath,
-        frameRate,
-        frameCount: plan.frameCount,
-      });
-      if (!alpha.success) return alpha;
-      args = alpha.value;
-    }
+    const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
+      frameDir: props.frameDir,
+      outputPath: props.outputPath,
+      frameRate,
+      frameCount: plan.frameCount,
+    }, streaming ? "pipe" : "files");
+    if (!alpha.success) return alpha;
+    args = alpha.value;
   }
 
   let stream: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;
@@ -446,8 +380,7 @@ export async function renderDrawnVideo(
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const cameras: IAutoMovieControlRecordCamera[] = [];
   const placed: (readonly IAutoMovieTrackedPoint[])[] = [];
-  const drawnLandmarks: (readonly IAutoMovieWholeBodyLandmarkState[])[] = [];
-  const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
+  const voices: IAutoMovieDrawnPass["voices"][] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
   let refused: boolean = false;
@@ -479,7 +412,6 @@ export async function renderDrawnVideo(
                   ...(range === null ? {} : { [DEPTH_PASS.id]: range }),
                 },
                 ...(surfaces.length === 0 ? {} : { track: surfaces }),
-                ...(landmarks.length === 0 ? {} : { landmarks }),
               },
         ),
     );
@@ -542,7 +474,7 @@ export async function renderDrawnVideo(
       // The refused frame is already queued, so the loop reaches it first.
       fill();
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
-      mouths.push(pictures[0]!.mouths);
+      voices.push(pictures[0]!.voices);
       if (channels !== undefined)
         cameras.push(
           recordControlCamera(
@@ -559,15 +491,6 @@ export async function renderDrawnVideo(
             `Control frame ${index} places ${tracked?.length ?? 0} of ${surfaces.length} tracked points`,
           );
         placed.push(tracked);
-      }
-      if (landmarks.length !== 0) {
-        const states: IAutoMovieDrawnPass["landmarks"] =
-          pictures[poseSlot]!.landmarks;
-        if (states?.length !== landmarks.length)
-          throw new Error(
-            `Control frame ${index} reports ${states?.length ?? 0} of ${landmarks.length} landmarks`,
-          );
-        drawnLandmarks.push(states);
       }
       if (diagnostics !== undefined) {
         const { time } = diagnostics;
@@ -685,6 +608,7 @@ export async function renderDrawnVideo(
             frames,
             args,
             frameRate,
+            audio: plan.audio,
             ...(diagnostics === undefined ? {} : { diagnostics }),
           },
       errors,
@@ -699,9 +623,9 @@ export async function renderDrawnVideo(
       : reduceInspectionEpisodes(packets, times.length);
 
   // The soundtrack's record, with each line's lip sync measured against the
-  // mouths the subject read on the drawn frames.
+  // bodies on the drawn frames.
   const sound: IAutoMovieDrawnVideoResult["sound"] =
-    mixed === undefined || speech === undefined || soundtrack === null
+    mixed === undefined || filmSound === undefined || soundtrack === null
       ? undefined
       : {
           file: soundtrack,
@@ -717,10 +641,10 @@ export async function renderDrawnVideo(
           analysis: mixed.analysis,
           loudness: mixed.loudness,
           lipSync: measureDialogueLipSync({
-            lines: speech.lines,
-            track: speech.track,
+            lines: mixed.lines,
+            speakers: filmSound.speakers,
             plan: mixed.plan,
-            drawn: mouths,
+            drawn: voices,
           }),
         };
   const drawn: Pick<
@@ -732,7 +656,6 @@ export async function renderDrawnVideo(
     | "controls"
     | "cameras"
     | "tracks"
-    | "landmarks"
     | "flow"
   > = {
     frames,
@@ -745,12 +668,14 @@ export async function renderDrawnVideo(
     ...(surfaces.length === 0
       ? {}
       : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
-    ...(landmarks.length === 0
-      ? {}
-      : { landmarks: recordControlLandmarks(landmarks, drawnLandmarks) }),
     ...(flows === undefined ? {} : { flow: finishFlowChannel(flows) }),
   };
-  const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
+  const value: IAutoMovieDrawnVideoResult = {
+    ...drawn,
+    args,
+    frameRate,
+    audio: plan.audio,
+  };
   try {
     if (stream !== undefined) await stream.end(drawn);
     // Without a stream the first check has found this one.

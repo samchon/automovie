@@ -6,6 +6,9 @@ import type { IMomentGroups } from "./IMomentGroups";
  *
  * In a staging whose end is its begin nothing has a length, and none is without one.
  */
-export function isWithoutLength({ names }: IMomentGroups, { from, to, single }: IGroupSpan): boolean {
+export function isWithoutLength(
+  { names }: IMomentGroups,
+  { from, to, single }: IGroupSpan,
+): boolean {
   return names.length > 1 && !single && to <= from;
 }

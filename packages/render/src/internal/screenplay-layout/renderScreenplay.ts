@@ -8,7 +8,7 @@ import { renderTreeScreenplay } from "./renderTreeScreenplay";
 
 /**
  * Serialize a validated script into plain screenplay text with one terminal
- * newline. A script with no beats throws before serialization.
+ * newline. A script without beats gives what it states besides them.
  *
  * A tree supplies the intent header and is walked depth-first in declared child
  * order. Script commit must already have validated its single intent,
@@ -22,9 +22,6 @@ import { renderTreeScreenplay } from "./renderTreeScreenplay";
  * preserved; the serializer does not strip whitespace inside authored fields.
  */
 export function renderScreenplay(script: IAutoMovieScript): string {
-  if (script.beats.length === 0)
-    throw new Error("script has no beats: there is no screenplay to render");
-
   const tree: IAutoMovieScriptNode[] | null = script.tree ?? null;
   if (tree === null) return renderFlatScreenplay(script);
   return renderTreeScreenplay(script, tree);

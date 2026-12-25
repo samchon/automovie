@@ -1,15 +1,15 @@
-import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
+import type { IAutoMovieRenderFigureSkeleton } from "../../scene/skeletal/IAutoMovieRenderFigureSkeleton";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 
 /**
- * Build a rigid polygon drawing from Human-frame rest bones and placements.
+ * Build a rigid polygon drawing from rest bones and placements, left/up/forward in metres.
  *
  * Every module is procedural and comes from the skeleton alone: joint
  * positions, tips and skin girth radii, never the Human's skin surfaces, so the
  * polygon figure keeps working however the realistic skin is built. The
- * engine's `resolveHumanoidRingModules` owns the rings and their
+ * human package's `AutoMovieHumanModel.rings` owns the rings and their
  * points, which the physical profile also takes its colliders from. Modules use
  * eight-sided sections at their selected levels. Joint spans set torso, palm
  * and foot breadth; girth radii set thickness. Stock chin and heel landmarks
@@ -20,8 +20,8 @@ import { buildHumanPolygon } from "./buildHumanPolygon";
  *
  * The shoulder section and hinge bevels preserve the octagonal module style.
  *
- * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
- * left. Its bounds describe the emitted polygon, before the posed transform.
+ * The head attachment uses the head joint's rest axes: +X to the left, +Y up and
+ * +Z ahead. Its bounds describe the emitted polygon, before the posed transform.
  * The caller may attach a face to `head.object` in that same local frame.
  *
  * @param output Generated bones and placements.
@@ -35,7 +35,7 @@ import { buildHumanPolygon } from "./buildHumanPolygon";
  * @throws {Error} When required bones, placements or dimensions are invalid.
  */
 export const buildRenderHumanPolygon = function build(
-  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
+  output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed">,
   options: AutoMovieRenderHumanPolygon.IBuildOptions = {},
 ): AutoMovieRenderHumanPolygon.IDrawing {
   return buildHumanPolygon(output, options);

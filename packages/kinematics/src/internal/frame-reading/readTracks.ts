@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { IPlaceState } from "../least-work/IPlaceState";
@@ -18,7 +22,9 @@ export function readTracks(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsFrameReading.IKept[] {
-  return basedFrames(frames).flatMap((frame): readonly AutoMovieKinematicsFrameReading.IKept[] => {
+  return basedFrames(frames).flatMap((
+    frame,
+  ): readonly AutoMovieKinematicsFrameReading.IKept[] => {
     const track: AutoMovieKinematicsFrameReading.ITrack | undefined = findTrack(tracks, frame, { start: second, end: second });
     if (track === undefined) return [];
     const { start, end }: IAutoMovieMotionInterval = track.interval;

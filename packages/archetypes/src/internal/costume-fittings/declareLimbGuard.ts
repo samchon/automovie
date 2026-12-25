@@ -6,25 +6,27 @@ import { armourSleeve } from "./armourSleeve";
  * An open-ended forearm or shin plate centred on the selected segment, in a
  * front and a back half. The back one swings from the limb's outer side.
  *
+ * No strap is drawn on the inner side, where the halves meet when shut.
+ *
  * @param right Whether it is a right limb's, whose outer side is `-X`.
- * @todo No band bends closed. Once a joint can be held by a strap, straps on the
- *   inner side close the halves.
  */
 export function declareLimbGuard(
   fitted: boolean,
   right: boolean,
   build: AutoMovieArchetypeArmour.IBuild,
+  color: string,
 ): IArmourShell {
   const height = { dimension: "height" } as const;
   const half = (id: string, from: number): IArmourShell.Part => ({
     id,
-    color: build.plateColor,
+    color,
     surface: "steel",
     shape: armourSleeve(
       height,
       { operator: "*", left: 0.5, right: { dimension: "width" } },
       { operator: "*", left: 0.5, right: { dimension: "depth" } },
       { dimension: "thickness" },
+      build.facet,
       fitted,
       { from, to: from + 180 },
     ),
@@ -33,7 +35,10 @@ export function declareLimbGuard(
     parts: [half("guard", 0), half("guard-back", 180)],
     connections: [
       {
-        parent: { part: null, offset: { y: { operator: "*", left: -0.5, right: height } } },
+        parent: {
+          part: null,
+          offset: { y: { operator: "*", left: -0.5, right: height } },
+        },
         child: { part: "guard" },
       },
       { parent: { part: "guard" }, child: { part: "guard-back" } },

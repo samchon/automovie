@@ -1,10 +1,9 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-
-import type { IAskedDuration } from "./IAskedDuration";
-import type { IPassState } from "./IPassState";
-import { addressKey } from "./addressKey";
-import { durationKeys } from "./durationKeys";
-import { momentKeys } from "./momentKeys";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+  type AutoMovieKinematicsTimeSetting,
+} from "@automovie/kinematics";
 
 /**
  * Write what earlier rounds have found in the numbers of a new reading.
@@ -21,29 +20,43 @@ import { momentKeys } from "./momentKeys";
 export function carryState(props: {
   readonly from: IAutoMovieResolvedStaging;
   readonly to: IAutoMovieResolvedStaging;
-  readonly state: IPassState;
+  readonly state: AutoMovieKinematicsStepPlaying.IPassState;
   readonly passed: Pick<ReadonlySet<string>, "has">;
   readonly begin: number;
-}): IPassState {
+}): AutoMovieKinematicsStepPlaying.IPassState {
   const { from, to, state, passed, begin } = props;
-  const old: readonly string[] = momentKeys(from);
-  const keys: readonly string[] = momentKeys(to);
-  const moments: ReadonlyMap<string, number> = new Map(keys.map((key, moment) => [key, moment]));
-  const statements: ReadonlyMap<string, number> = new Map(to.statements.map(({ address }, statement) => [addressKey(address), statement]));
-  const bodies: ReadonlyMap<string, number> = new Map(to.bodies.map(({ id }, body) => [id, body]));
+  const old: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(from);
+  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(to);
+  const moments: ReadonlyMap<string, number> = new Map(
+    keys.map((key, moment) => [key, moment]),
+  );
+  const statements: ReadonlyMap<string, number> = new Map(
+    to.statements.map(({ address }, statement) => [
+      AutoMovieKinematicsStagingNaming.nameAddress(address),
+      statement,
+    ]),
+  );
+  const bodies: ReadonlyMap<string, number> = new Map(
+    to.bodies.map(({ id }, body) => [id, body]),
+  );
 
-  const limits: Map<string, readonly IAskedDuration[]> = new Map();
+  const limits: Map<string, readonly AutoMovieKinematicsTimeSetting.IAskedDuration[]> = new Map();
   for (const [step, asked] of state.limits) {
     const [body, moment] = step.split("/").map(Number) as [number, number];
     const mover: number | undefined = bodies.get(from.bodies[body]!.id);
-    const start: number | undefined = passed.has(old[moment]!) ? begin : moments.get(old[moment]!);
-    const kept: readonly IAskedDuration[] = asked.flatMap(carry);
-    if (mover === undefined || start === undefined || kept.length === 0) continue;
+    const start: number | undefined = passed.has(old[moment]!)
+      ? begin
+      : moments.get(old[moment]!);
+    const kept: readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] = asked.flatMap(carry);
+    if (mover === undefined || start === undefined || kept.length === 0)
+      continue;
     const name: string = `${mover}/${start}`;
     limits.set(name, [...(limits.get(name) ?? []), ...kept]);
   }
-  const named: readonly string[] = durationKeys(from, old);
-  const durations: ReadonlyMap<string, number> = new Map(durationKeys(to, keys).map((key, duration) => [key, duration]));
+  const named: readonly string[] = AutoMovieKinematicsStagingNaming.nameDurations(from, old);
+  const durations: ReadonlyMap<string, number> = new Map(
+    AutoMovieKinematicsStagingNaming.nameDurations(to, keys).map((key, duration) => [key, duration]),
+  );
   return {
     durations: state.durations.flatMap(carry),
     limits,
@@ -54,13 +67,32 @@ export function carryState(props: {
     counts: new Map(),
   };
 
-  function carry(one: IAskedDuration): readonly IAskedDuration[] {
-    const { bound, statement }: IAskedDuration = one;
-    const [first, last]: readonly [string, string] = [old[bound.from]!, old[bound.to]!];
+  function carry(one: AutoMovieKinematicsTimeSetting.IAskedDuration): readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] {
+    const { bound, statement }: AutoMovieKinematicsTimeSetting.IAskedDuration = one;
+    const [first, last]: readonly [string, string] = [
+      old[bound.from]!,
+      old[bound.to]!,
+    ];
     const start: number | undefined = moments.get(first);
     const end: number | undefined = moments.get(last);
-    if (start === undefined || end === undefined || (passed.has(first) && passed.has(last))) return [];
-    const number: number | undefined = statement === -1 ? -1 : statements.get(addressKey(from.statements[statement]!.address));
-    return number === undefined ? [] : [{ ...one, bound: { ...bound, from: start, to: end }, statement: number }];
+    if (
+      start === undefined ||
+      end === undefined ||
+      (passed.has(first) &&
+      passed.has(last))
+    )
+      return [];
+    const number: number | undefined = statement === -1
+      ? -1
+      : statements.get(AutoMovieKinematicsStagingNaming.nameAddress(from.statements[statement]!.address));
+    return number === undefined
+      ? []
+      : [
+          {
+            ...one,
+            bound: { ...bound, from: start, to: end },
+            statement: number,
+          },
+        ];
   }
 }

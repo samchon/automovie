@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-
 import { nameUnplacedShot } from "./nameUnplacedShot";
 import { pictureLayers } from "./pictureLayers";
 import { readLayerTime } from "./readLayerTime";
@@ -24,7 +23,10 @@ export async function placeDrawLayer(
 ): Promise<void> {
   if (layer === null) return scene.seek(seconds);
   const { production } = scene;
-  const entryId: string | undefined = production?.playId(layer.entry, layer.shot);
+  const entryId: string | undefined = production?.playId(
+    layer.entry,
+    layer.shot,
+  );
   if (!production || entryId === undefined) {
     nameUnplacedShot(scene, layer.shot, production
       ? `The film of "${name}" has no entry ${layer.entry} that plays the shot "${layer.shot}". What the film shows at that second is drawn instead.`
@@ -34,12 +36,18 @@ export async function placeDrawLayer(
   if (seconds >= 0 && seconds <= production.duration) {
     const { live, picture } = readProductionPicture(production, seconds);
     if (live === entryId) return scene.seek(seconds);
-    const other = pictureLayers(picture).find((one): boolean => one.entryId === entryId);
+    const other = pictureLayers(picture).find(
+      (one): boolean => one.entryId === entryId,
+    );
     if (scene.seekShot && other)
       return scene.seekShot(layer.shot, other.view.shotSecond, seconds);
   }
   if (scene.seekShot)
     return scene.seekShot(layer.shot, readLayerTime(production, entryId, seconds), seconds);
-  nameUnplacedShot(scene, layer.shot, `"${name}" supplies no seekShot, so the shot "${layer.shot}" is not drawn outside its live span. What the film shows there is drawn instead.`);
+  nameUnplacedShot(
+    scene,
+    layer.shot,
+    `"${name}" supplies no seekShot, so the shot "${layer.shot}" is not drawn outside its live span. What the film shows there is drawn instead.`,
+  );
   return scene.seek(seconds);
 }

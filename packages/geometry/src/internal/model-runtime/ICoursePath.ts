@@ -1,0 +1,19 @@
+import type { IAutoMovieTransform } from "@automovie/interface";
+
+/** A course of straights and arcs, read by the way along it. */
+export interface ICoursePath {
+  /** Metres from its start to its end. */
+  readonly length: number;
+
+  /** Whether its end is its start. */
+  readonly closed: boolean;
+
+  /**
+   * Ways, rising from 0 to `length`, between which the path is straight or so little bent
+   * that a straight way stands for it.
+   */
+  readonly ways: readonly number[];
+
+  /** The frame at a way, in the frame of the course. */
+  readonly at: (way: number) => IAutoMovieTransform;
+}

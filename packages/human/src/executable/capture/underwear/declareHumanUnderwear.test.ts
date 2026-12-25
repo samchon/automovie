@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 
 import type { IAutoMovieDressing, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
-import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { declareHumanUnderwear } from "./declareHumanUnderwear";
-import { fitHumanUnderwear } from "./fitHumanUnderwear";
+
+let skin: IAutoMovieHumanPreparedSkin;
+beforeAll((): void => {
+  skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+}, 900_000);
 
 test("capture declares the selected lower and upper garments over the original skin rows", (): void => {
-  const skin: IAutoMovieHumanPreparedSkin = prepareHumanGarmentTube();
   const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, {
     top: "bra", bottom: "boxerBriefs", color: "#124155",
   });
@@ -21,11 +25,9 @@ test("capture declares the selected lower and upper garments over the original s
   assert.doesNotThrow((): void => { structuredClone(dressing); });
 });
 
-test("the capture SDK reports every region with no eligible garment", (): void => {
-  const skin: IAutoMovieHumanPreparedSkin = prepareHumanGarmentTube();
-  assert.throws((): void => {
-    fitHumanUnderwear(skin, { top: "none", bottom: "none", color: "#124155" });
-  }, (error: unknown): boolean => error instanceof Error &&
-    /chest: No layer .*pelvis: No layer/u.test(error.message) &&
-    Array.isArray(error.cause) && error.cause.length === 2);
+test("a garment that is left out has nothing to cover", (): void => {
+  for (const [top, bottom, regions] of [
+    ["bra", "briefs", ["chest", "pelvis"]], ["bra", "none", ["chest"]], ["none", "boxerBriefs", ["pelvis"]],
+  ] as const)
+    assert.deepEqual(declareHumanUnderwear(skin, { top, bottom, color: "#124155" }).coverage?.regions.map(({ name }) => name), regions);
 });

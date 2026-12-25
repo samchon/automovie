@@ -13,6 +13,12 @@ import { dotAcross } from "./dotAcross";
  * @param normal Unit normal of the touch.
  * @param least Square of the speed below which a slip is none.
  */
-export function countsSliding({ friction, sliding }: Pick<ILooseRule, "friction" | "sliding">, slid: boolean | null, slip: ArrayLike<number>, normal: ArrayLike<number>, least: number): boolean {
+export function countsSliding(
+  { friction, sliding }: Pick<ILooseRule, "friction" | "sliding">,
+  slid: boolean | null,
+  slip: ArrayLike<number>,
+  normal: ArrayLike<number>,
+  least: number,
+): boolean {
   return sliding < friction && (slid ?? dotAcross(slip, slip, normal) > least);
 }

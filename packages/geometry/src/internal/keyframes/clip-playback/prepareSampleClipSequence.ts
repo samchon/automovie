@@ -19,6 +19,9 @@ import { prepareClipSequence } from "./prepareClipSequence";
  * time share the segment, as SciPy evaluates several local polynomials after
  * one interval search (e29dcb6, BSD-3-Clause,
  * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): one interval search for several
+ * local polynomials
  */
 export function prepareSampleClipSequence(
   clips: readonly IAutoMovieClip[],

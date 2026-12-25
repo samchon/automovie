@@ -8,16 +8,14 @@ import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
- * Prepare the common lip paths for speech and jaw opening.
+ * Prepare the paths of the lips as the jaw opens.
  *
- * Use the carried central and corner displacements for speech. Model
- * the two free edges together by their centres and corners, as in Birkholz
+ * Model the two free edges together by their centres and corners, as in Birkholz
  * 2013 (doi:10.1371/journal.pone.0060603).
  *
  * An opening turns the centre of the lower lip with the mandible and sinks it
  * past that turn, leaves the centre of the upper lip on the maxilla and moves
- * the corners by their shares of the lower lip's travel (`HUMAN_LIP_OPENING`). Speech without carried lips interpolates from the
- * maxilla to the mandible, meeting halfway at the commissures.
+ * the corners by their shares of the lower lip's travel (`HUMAN_LIP_OPENING`).
  *
  * From centre to corner each half-lip follows one cubic Hermite in its
  * resting lateral share. It leaves the centre with zero slope, so the two
@@ -25,8 +23,8 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  *
  * ESTIMATE: narrowing is odd and linear in the lateral share.
  * What the lower lip sinks past the mandible changes linearly from the free
- * edge to the vermilion border and stays the same below it. The influence fades to the donor by the subnasale
- * and menton and over a half-width into each cheek, with zero end slopes.
+ * edge to the vermilion border and stays the same below it. The influence fades to nothing
+ * by the subnasale and menton and over a half-width into each cheek, with zero end slopes.
  * These ranges do not model individual lip stiffness.
  *
  * Inputs use metres except for the mouth's dimensions in millimetres.
@@ -44,10 +42,7 @@ export function prepareHumanLipOpening(
   include: (v: number) => void,
   pivot: readonly number[] = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
   near: Int8Array = sides,
-): (
-  motion: IHumanJawRig.IMotion,
-  carried: Float64Array,
-) => (
+): (motion: IHumanJawRig.IMotion) => (
   v: number,
   rest: readonly number[],
   turned: readonly number[],
@@ -158,18 +153,23 @@ export function prepareHumanLipOpening(
   const pivotX: number = pivot[0]!;
   const pivotY: number = pivot[1]!;
   const centreX: number = lowerCentre >= 0 ? positions[3 * lowerCentre]! : 0;
-  const centreY: number = lowerCentre >= 0 ? positions[3 * lowerCentre + 1]! : 0;
+  const centreY: number = lowerCentre >= 0
+    ? positions[3 * lowerCentre + 1]!
+    : 0;
   type Apply = ReturnType<ReturnType<typeof prepareHumanLipOpening>>;
-  return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
+  return (motion: IHumanJawRig.IMotion): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
-    const opening: boolean = motion.channel === "jawOpen";
     const { corner: [forward, up, outward], edge, border } = HUMAN_LIP_OPENING;
-    const rad: number = opening ? (motion.flexion * Math.PI) / 180 : 0;
+    const rad: number = (motion.flexion * Math.PI) / 180;
     const rotSin: number = Math.sin(rad);
     const rotCos: number = Math.cos(rad) - 1;
     const travel: number = Math.hypot(retreat, fall);
-    /** Shift of the opening lower lip in the median plane, from its place. */
-    function sink(x: number, y: number, depth: number): [forward: number, up: number] {
+    /** Shift of the lower lip in the median plane, from its place. */
+    function sink(
+      x: number,
+      y: number,
+      depth: number,
+    ): [forward: number, up: number] {
       // The mandible flexes about -Z through `pivot` and slides with its condyles.
       const rx: number = x - pivotX;
       const ry: number = y - pivotY;
@@ -178,24 +178,12 @@ export function prepareHumanLipOpening(
         ry * rotCos - rx * rotSin + motion.residual[1] + travel * (edge[1] + depth * (border[1] - edge[1])),
       ];
     }
-    let [lowerX, lowerY]: [number, number] = opening && lowerCentre >= 0
-      ? sink(centreX, centreY, 0) : [retreat, fall];
-    let upperX: number = 0;
-    let upperY: number = 0;
-    let cornerX: number = (opening ? forward : 1 / 2) * lowerX;
-    let cornerY: number = (opening ? up : 1 / 2) * lowerY;
-    let cornerZ: number = opening ? outward * Math.hypot(lowerX, lowerY) : 0;
-    if (paired && !opening) {
-      lowerX = carried[3 * lowerCentre]!;
-      lowerY = carried[3 * lowerCentre + 1]!;
-      upperX = carried[3 * upperCentre]!;
-      upperY = carried[3 * upperCentre + 1]!;
-      cornerX = (carried[3 * right]! + carried[3 * left]!) / 2;
-      cornerY = (carried[3 * right + 1]! + carried[3 * left + 1]!) / 2;
-      cornerZ = (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
-    }
-    const upperDX: number = cornerX - upperX;
-    const upperDY: number = cornerY - upperY;
+    const [lowerX, lowerY]: [number, number] = lowerCentre >= 0
+      ? sink(centreX, centreY, 0)
+      : [retreat, fall];
+    const cornerX: number = forward * lowerX;
+    const cornerY: number = up * lowerY;
+    const cornerZ: number = outward * Math.hypot(lowerX, lowerY);
 
     return (
       v: number,
@@ -211,12 +199,10 @@ export function prepareHumanLipOpening(
       let dx: number;
       let dy: number;
       if (isUpper) {
-        dx = upperX + c * upperDX;
-        dy = upperY + c * upperDY;
+        dx = c * cornerX;
+        dy = c * cornerY;
       } else {
-        let baseX: number = lowerX;
-        let baseY: number = lowerY;
-        if (opening) [baseX, baseY] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
+        const [baseX, baseY]: [number, number] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
         dx = baseX + c * (cornerX - baseX);
         dy = baseY + c * (cornerY - baseY);
       }

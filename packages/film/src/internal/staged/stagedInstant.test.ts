@@ -62,7 +62,7 @@ test("a wrong path is refused with the moments of the same last id, and never an
 
 test("an instant that was not reached is refused with the answer of its statement", (): void => {
   const reason: number | string = read({ path: ["miss"], passes: [], side: "at" }, { statements: [{
-    statement: { path: ["miss"], passes: [] }, location: { file: "scene.ts", line: 1, column: 1 }, unread: [], assumed: [], removed: null,
+    statement: { path: ["miss"], passes: [] }, unread: [], assumed: [], removed: null,
     answers: [{ interval: { start: 0, end: 1 }, part: null, outcome: { type: "untested", missing: "mass" }, worst: null }],
   }] });
   assert.ok(typeof reason === "string" && reason.includes("not reached") && reason.includes("untested"));

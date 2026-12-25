@@ -73,7 +73,10 @@ export function readPicturePoints(
     }
     objects.set(
       object.uuid,
-      Array.from({ length: 8 }, (_: unknown, corner: number): [number, number] =>
+      Array.from({ length: 8 }, (
+        _: unknown,
+        corner: number,
+      ): [number, number] =>
         place(
           point
             .set(

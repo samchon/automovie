@@ -2,14 +2,14 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
+import { BICYCLE_BUILD } from "../../../internal/vehicle-structures/BICYCLE_BUILD";
+import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
 import { createBicycleArchetype } from "../../../internal/vehicle-structures/createBicycleArchetype";
 
-/** The canonical producer and authoring contract. */
+/** Declares a bicycle whose pedals drive its rear wheel. */
 export namespace AutoMovieArchetypeBicycle {
   /**
    * A bicycle: two spoked wheels, a diamond frame, a fork that steers, a saddle,
@@ -18,13 +18,13 @@ export namespace AutoMovieArchetypeBicycle {
    * The bicycle stands upright with its bottom bracket over the origin and its
    * front toward `+Z`. The `crank` turns both arms: at travel 0 the left arm
    * (`+X`) points straight up, at top dead centre, and a positive travel pedals
-   * forward. Each pedal rides the crank and stays level. The rider sits on the
+   * forward. Each pedal rides the crank and stays level, and the links of the chain
+   * run with the crank round its two wheels. The rider sits on the
    * `saddle`, whose height along the seat tube from the bottom bracket is the
    * `saddleHeight` dimension, and holds the two grips.
    *
    * The fork turns on `steering` in the frame's head tube and takes the front
-   * wheel and the handlebar with it. The running gear reads both axles, the fork
-   * and the chain. The author states the drive's gears.
+   * wheel and the handlebar with it. The author states the drive's gears.
    *
    * @param params The gears, and any size of the frame and of the rider's fit.
    * @param seed Draw a stock stem when the author supplies no stem length.
@@ -41,7 +41,8 @@ export namespace AutoMovieArchetypeBicycle {
   }
 
   /**
-   * The stem's rise from the steering axis's perpendicular, degrees: the
+   * The stem's rise where its author's build states none, from the steering axis's
+   * perpendicular, degrees: the
    * common road stem's -6 degrees, so the stem climbs from the head of the fork
    * to the handlebar at `90 - headAngle + STEM_RISE` degrees above the
    * horizontal (BikeRadar, Bike stems explained,
@@ -49,7 +50,7 @@ export namespace AutoMovieArchetypeBicycle {
    * road stem, 70 to 130 mm at -6 degrees,
    * https://bike-components.de/en/Syncros/RR-2-0-31-8-Stem-p87132).
    */
-  export const STEM_RISE: number = BICYCLE_STEM_RISE;
+  export const STEM_RISE: number = BICYCLE_BUILD.stemRise;
 
   /**
    * The affordance ids:
@@ -99,7 +100,7 @@ export namespace AutoMovieArchetypeBicycle {
    * - `reach`: the handlebar's middle ahead of the saddle's front, the fit's
    *   saddle-to-bar distance.
    * - `stem`: the stem's length, steering axis to handlebar clamp, rising at
-   *   `STEM_RISE`.
+   *   `stemRise` of {@link IBuild}.
    * - `handlebarWidth`: end to end.
    * - `gripDiameter`: the bar where the hands hold it.
    * - `chainstay`: the rear axle from the bottom bracket's centre.
@@ -108,8 +109,8 @@ export namespace AutoMovieArchetypeBicycle {
    * - `lean`: the most the bicycle leans into a bend, degrees.
    * - `mass`: kilograms.
    * - `seatTube`: the frame's seat tube from the bottom bracket's centre to its
-   *   top, where the top tube and the seat stays meet it; 0.72 of the saddle's
-   *   height when left out, which leaves a seat post above it.
+   *   top, where the top tube and the seat stays meet it; `seatTube`
+   *   of {@link IBuild} when left out, which leaves a seat post above it.
    * - `frameTube`, `frameWall`: the frame's tubes and their wall; `stayTube` the
    *   thinner stays, fork blades and seat post.
    * - `tyreWidth`, `tyreDepth`, `wheelRim`: a tyre along the axle and from its
@@ -120,7 +121,7 @@ export namespace AutoMovieArchetypeBicycle {
    * - `chainLine`: the chain's middle from the frame's, on the right.
    * - `steeringLock`: how far the fork turns to either side, degrees.
    *
-   * Each holds an authored road bicycle's size until the author states another.
+   * Each holds an estimated road bicycle's size until the author states another.
    */
   export type Dimension =
     | "wheelDiameter"
@@ -161,9 +162,50 @@ export namespace AutoMovieArchetypeBicycle {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BICYCLE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the frame and the fork.
+   * - `metal`: the axles, the rims, the seat post, the stem and the cranks.
+   * - `handlebar`, `spokes`, `tyres`, `saddle`, `pedals`: each its own.
+   * - `chain`: the chain, the chainring and the sprocket.
+   */
+  export type Colored =
+    | "frame"
+    | "metal"
+    | "handlebar"
+    | "spokes"
+    | "tyres"
+    | "saddle"
+    | "pedals"
+    | "chain";
+
+  /** The authored colors of a bicycle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    BICYCLE_COLORS;
+
+  /** One gear of the chain drive. */
+  export interface IGear {
+    /**
+     * Teeth of the chainring.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly chainring: number;
+
+    /**
+     * Teeth of the sprocket.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly sprocket: number;
+  }
+
   /** Authored geometry in metres, angles in degrees and mass in kilograms. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "stem">, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     readonly id?: string;
     /** Stem length in metres. Omit for the Syncros stock sizes. */
     readonly stem?: number;
@@ -173,7 +215,7 @@ export namespace AutoMovieArchetypeBicycle {
      *
      * @minItems 1
      */
-    readonly gears: readonly IAutoMovieVehicle.IGear[];
+    readonly gears: readonly IGear[];
     /**
      * How many spokes each wheel has.
      *
@@ -182,5 +224,124 @@ export namespace AutoMovieArchetypeBicycle {
      * @default 28
      */
     readonly spokes?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How it is built, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a bicycle is built where its dimensions say no more, metres unless stated. */
+  export interface IBuild {
+    /** Thickness of a crank arm. */
+    crank: number;
+
+    /** Diameter of a wheel's axle and radius of the crank's spindle. */
+    axle: number;
+
+    /** Thickness of a pedal. */
+    pedal: number;
+
+    /** Length of either grip along the handlebar, from its end. */
+    grip: number;
+
+    /**
+     * How far the stem rises from square to the steering axis, degrees, negative for
+     * one that drops.
+     */
+    stemRise: number;
+
+    /** Length of the seat tube where its author states none, of the saddle's height. */
+    seatTube: number;
+
+    /** The saddle. */
+    saddle: ISaddle;
+
+    /** The frame's joints. */
+    tubes: ITubes;
+
+    /** The drive. */
+    chain: IChain;
+  }
+
+  /** The saddle, wide under the sitting bones and narrow between the thighs. */
+  export interface ISaddle {
+    /** Its thickness, metres. */
+    thick: number;
+
+    /** How far from its rear it keeps its full width, of its length. */
+    wide: number;
+
+    /** Width of its nose, of its own. */
+    nose: number;
+  }
+
+  /** The thicker and thinner places of the frame, of the frame's tube unless stated. */
+  export interface ITubes {
+    /** Diameter of the bottom bracket's shell. */
+    bracket: number;
+
+    /** Diameter of the head tube. */
+    head: number;
+
+    /** Diameter of the steerer inside it. */
+    steerer: number;
+
+    /** Where the top tube meets the head tube, of its height. */
+    top: number;
+
+    /** How far apart the chain stays leave the bracket, of the tyre's clear way. */
+    stays: number;
+
+    /** How far over the fork's crown the head tube begins, in diameters of a stay. */
+    foot: number;
+
+    /** How far below the stem the head tube ends, in radii of the frame's tube. */
+    neck: number;
+
+    /**
+     * How far up the head tube the down tube meets it, over the front tyre, in radii of
+     * the frame's tube.
+     */
+    down: number;
+  }
+
+  /** The chain and its two wheels. */
+  export interface IChain {
+    /**
+     * From one link to the next, metres. A wheel of so many teeth has about that many
+     * pitches round it.
+     */
+    pitch: number;
+
+    /** Thickness of the chainring and the sprocket, metres. */
+    plate: number;
+
+    /** Half the height of the links, metres. */
+    link: number;
+
+    /** Width of the links across the bicycle, metres. */
+    width: number;
+
+    /** Height of a link in its middle, of its height at the pins. */
+    waist: number;
+
+    /**
+     * How many arms hold the chainring to its crank.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    arms: number;
+
+    /** Radius of the opening inside the chainring, of its own. */
+    ring: number;
+
+    /** Length of an arm, of the chainring's radius. */
+    reach: number;
+  }
+
+  /** The build of a bicycle whose author states none. */
+  export const BUILD: Readonly<IBuild> = BICYCLE_BUILD;
 }

@@ -27,10 +27,19 @@ export function serviceSegmentClashes(
   );
   const runs: IServiceRun[] = measurable.map(
     (segment: IAutoMovieServiceSegment): IServiceRun =>
-      prepareServiceRun(segment, bounds(segment), [owner.get(segment.from)?.id, owner.get(segment.to)?.id]),
+      prepareServiceRun(segment, bounds(segment), [
+        owner.get(segment.from)?.id,
+        owner.get(segment.to)?.id,
+      ]),
   );
   const work: ISurfaceGapWorkspace =
-    createSurfaceGapWorkspace(runs.flatMap(({ spans, joints, places }) => [...spans, ...joints, ...places]));
+    createSurfaceGapWorkspace(
+      runs.flatMap(({ spans, joints, places }) => [
+        ...spans,
+        ...joints,
+        ...places,
+      ]),
+    );
   const clashes: IAutoMovieServiceClash[] = [];
   for (let left: number = 0; left < measurable.length; ++left)
     for (let right: number = left + 1; right < measurable.length; ++right)

@@ -6,13 +6,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { streamsOf } from "../vessel-contents/streamsOf";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
+import { BAR_HOSPITALITY_COLORS } from "./BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
-
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
 
 /**
  * An espresso machine facing `+Z`: a plinth with its cup tray, a back column, an
@@ -24,8 +24,18 @@ export function createEspressoMachine(
   params: AutoMovieArchetypeBarHospitality.IEspressoParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    build,
+    colors: chosen,
+    stream,
+    ...fixed
+  } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.espressoMachine, ...build };
+  const colors = { ...BAR_HOSPITALITY_COLORS.espressoMachine, ...chosen };
+  const { basketFoot: foot, portafilterNeck: neck } = made;
   const tamped: boolean =
     params.tamperDiameter !== undefined || params.tamperHeight !== undefined;
   const width = quantity<Dimension>("width");
@@ -47,6 +57,7 @@ export function createEspressoMachine(
   const tamper = declareTamper({
     on: { part: null, offset: { y: height } },
     build: made,
+    colors,
   });
   const halfDepth = scaled(0.5, depth);
   const back = scaled(-1, halfDepth);
@@ -74,6 +85,18 @@ export function createEspressoMachine(
   const wandX = scaled(-made.wandPlace, width);
   const pivot = difference<Dimension>(under, scaled(2, wandRadius));
   const headMid = sum<Dimension>(under, scaled(0.5, head));
+  const coffee =
+    stream === undefined
+      ? null
+      : streamsOf<Dimension>({
+          ...stream,
+          id: "coffee",
+          at: ["spoutLeft", "spoutRight"].map((part) => ({
+            part,
+            align: { y: "min" as const },
+            turn: { x: 180 },
+          })),
+        });
   return {
     type: "model",
     location,
@@ -123,11 +146,11 @@ export function createEspressoMachine(
       constraints: [
         {
           terms: { handleLength: 1, groupDiameter: -0.5 * made.gripStart },
-          minimum: made.gripRoom,
+          minimum: made.gripRoom ?? 0,
           reason: "A whole hand fits on the handle in front of the group.",
         },
-        // @todo A relation that rests a thing on a face reports a button as soon as
-        // it is pressed in. One that reads the thing at rest replaces this row.
+        // This row keeps the buttons on their panel, read from the sizes, since a
+        // pressed button no longer rests on the face.
         {
           terms: { headHeight: 1, buttonDiameter: -1 },
           minimum: 0,
@@ -139,7 +162,7 @@ export function createEspressoMachine(
       {
         id: "plinth",
         shape: { type: "box", width, height: plinth, depth },
-        color: made.bodyColor,
+        color: colors.body,
         surface: "steel",
       },
       {
@@ -150,13 +173,13 @@ export function createEspressoMachine(
           height: difference(under, plinth),
           depth: column,
         },
-        color: made.bodyColor,
+        color: colors.body,
         surface: "steel",
       },
       {
         id: "head",
         shape: { type: "box", width, height: head, depth },
-        color: made.bodyColor,
+        color: colors.body,
         surface: "steel",
       },
       {
@@ -167,7 +190,7 @@ export function createEspressoMachine(
           height: difference(trayHeight, gridHeight),
           depth: trayDepth,
         },
-        color: made.darkColor,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -195,13 +218,13 @@ export function createEspressoMachine(
           ),
           depth: gridHeight,
         },
-        color: made.brightColor,
+        color: colors.bright,
         surface: "steel",
       },
       {
         id: "group",
         shape: { type: "cylinder", radius: group, height: drop },
-        color: made.darkColor,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -209,11 +232,11 @@ export function createEspressoMachine(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.8, group) },
-            { y: scaled(0.12, cupHeight), outer: cupWall },
+            { y: 0, outer: scaled(foot.wide, group) },
+            { y: scaled(foot.high, cupHeight), outer: cupWall },
           ],
         },
-        color: made.filterColor,
+        color: colors.filter,
         surface: "steel",
       },
       {
@@ -223,13 +246,13 @@ export function createEspressoMachine(
           stations: [
             { y: 0, outer: cupWall, inner: cupInner },
             {
-              y: scaled(0.88, cupHeight),
+              y: scaled(1 - foot.high, cupHeight),
               outer: cupWall,
               inner: cupInner,
             },
           ],
         },
-        color: made.filterColor,
+        color: colors.filter,
         surface: "steel",
       },
       {
@@ -247,7 +270,7 @@ export function createEspressoMachine(
             offset: { x: spoutLeft, y: pipeLevel, z: spout },
           },
         },
-        color: made.filterColor,
+        color: colors.filter,
         surface: "steel",
       },
       {
@@ -257,7 +280,7 @@ export function createEspressoMachine(
           radius: pipe,
           height: spoutLength,
         },
-        color: made.filterColor,
+        color: colors.filter,
         surface: "steel",
       },
       {
@@ -267,21 +290,21 @@ export function createEspressoMachine(
           radius: pipe,
           height: spoutLength,
         },
-        color: made.filterColor,
+        color: colors.filter,
         surface: "steel",
       },
       {
         id: "portafilterNeck",
         shape: {
           type: "strut",
-          radius: scaled(0.4, handleRadius),
+          radius: scaled(neck.thick, handleRadius),
           from: {
             part: null,
-            offset: { y: cupMid, z: sum(spout, scaled(0.85, group)) },
+            offset: { y: cupMid, z: sum(spout, scaled(neck.from, group)) },
           },
           to: { part: null, offset: { y: cupMid, z: sum(spout, gripStart) } },
         },
-        color: made.filterColor,
+        color: colors.filter,
         surface: "steel",
       },
       {
@@ -295,7 +318,7 @@ export function createEspressoMachine(
             offset: { y: cupMid, z: sum(spout, handleLength) },
           },
         },
-        color: made.darkColor,
+        color: colors.dark,
         surface: "plastic",
       },
       {
@@ -306,7 +329,7 @@ export function createEspressoMachine(
           from: { part: null, offset: { x: wandX, y: under, z: spout } },
           to: { part: null, offset: { x: wandX, y: pivot, z: spout } },
         },
-        color: made.darkColor,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -314,12 +337,12 @@ export function createEspressoMachine(
         shape: {
           type: "ellipsoid",
           radii: {
-            x: scaled(1.5, wandRadius),
-            y: scaled(1.5, wandRadius),
-            z: scaled(1.5, wandRadius),
+            x: scaled(made.wandBall, wandRadius),
+            y: scaled(made.wandBall, wandRadius),
+            z: scaled(made.wandBall, wandRadius),
           },
         },
-        color: made.darkColor,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -338,7 +361,7 @@ export function createEspressoMachine(
             },
           ],
         },
-        color: made.brightColor,
+        color: colors.bright,
         surface: "steel",
       },
       {
@@ -346,12 +369,13 @@ export function createEspressoMachine(
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity<Dimension>("buttonDiameter")),
-          height: scaled(2, travel),
+          height: scaled(made.buttonStand, travel),
         },
-        color: made.buttonColor,
+        color: colors.button,
         surface: "plastic",
       },
       ...(tamped ? tamper.parts : []),
+      ...(coffee?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "plinth", align: { y: "min" } } },
@@ -417,7 +441,9 @@ export function createEspressoMachine(
         child: { part: "brewButton", align: { y: "min" } },
       },
       ...(tamped ? tamper.connections : []),
+      ...(coffee?.connections ?? []),
     ],
+    ...(coffee && { outputs: coffee.outputs, rig: { channels: coffee.channels } }),
     relations: [
       // A cup fits under the spouts, locked in and turned out.
       {
@@ -449,6 +475,7 @@ export function createEspressoMachine(
           "spoutRight",
           "portafilterNeck",
           "portafilterHandle",
+          ...(coffee?.parts.map((part) => part.id) ?? []),
         ],
         rides: null,
       },
@@ -466,10 +493,12 @@ export function createEspressoMachine(
       },
       {
         id: "brewButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: null,
-          offset: { y: headMid, z: sum(halfDepth, scaled(2, travel)) },
+          offset: { y: headMid, z: sum(halfDepth, scaled(made.buttonStand, travel)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         travel,
@@ -479,10 +508,9 @@ export function createEspressoMachine(
       ...(tamped
         ? [
             {
-              // @todo The tamper lies loose on the machine and a hand takes it
-              // away. The compiler has no part that leaves its model; one
-              // replaces this slider, which only lifts the tamper off. The kind
-              // `tamper` is a loose one, which no machine carries.
+              // Lifts the tamper off its place. A tamper that a hand carries away
+              // is the kind `tamper`, a model of its own, which no machine
+              // carries.
               id: "tamperLift",
               kind: "slider",
               at: {
@@ -500,7 +528,6 @@ export function createEspressoMachine(
     sites: touching([
       {
         id: "groupHead",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: groupBottom, z: spout },
@@ -512,7 +539,6 @@ export function createEspressoMachine(
       },
       {
         id: "portafilterGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -522,14 +548,12 @@ export function createEspressoMachine(
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: scaled(2, handleRadius),
         length: difference<Dimension>(handleLength, gripStart),
         rides: "portafilter",
       },
       {
         id: "cupTray",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: trayTop, z: difference(halfDepth, halfTray) },
@@ -547,3 +571,6 @@ export function createEspressoMachine(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+
+type Affordance = AutoMovieArchetypeBarHospitality.Affordance;

@@ -1,10 +1,10 @@
 import type {
   IAutoMovieBoundaryFace,
   IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltOpening,
-  IAutoMovieVector2,
   IAutoMovieServicePenetration,
+  IAutoMovieVector2,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -21,7 +21,7 @@ import { sleeveCorners } from "./sleeveCorners";
 
 /** Check the placement and footprint of a penetration sleeve. */
 export function appendServiceSleeveOnFace(
-  environment: IAutoMovieBuiltEnvironment,
+  environment: IAutoMovieSpaceLayer,
   sleeve: IAutoMovieServicePenetration,
   path: string,
   out: IAutoMovieViolationAppendSink,
@@ -41,7 +41,10 @@ export function appendServiceSleeveOnFace(
     z: sleeve.position.z - face.origin.z,
   };
   const local: IAutoMovieVector3 = rotateVector(inverse(face.rotation), offset);
-  if (Math.abs(local.z) > face.thickness / 2 + placeWeldDistance([sleeve.position, face.origin]))
+  if (
+    Math.abs(local.z) >
+    face.thickness / 2 + placeWeldDistance([sleeve.position, face.origin])
+  )
     out.push(
       "range",
       `${path}.position`,

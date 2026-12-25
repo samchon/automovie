@@ -16,5 +16,9 @@ export function readShadowLightSource(
   const kind: ILightKind | null = readLightKind(object);
   return kind === null || kind.filters.length === 0
     ? null
-    : { id, type: kind.type, castShadow: kind.caster(object as THREE.Light)?.castShadow ?? false };
+    : {
+        id,
+        type: kind.type,
+        castShadow: kind.caster(object as THREE.Light)?.castShadow ?? false,
+      };
 }

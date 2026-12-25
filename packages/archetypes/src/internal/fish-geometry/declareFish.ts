@@ -10,33 +10,32 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_BUILD } from "./FISH_BUILD";
+import { FISH_COLORS } from "./FISH_COLORS";
 import { FISH_UNITS } from "./FISH_UNITS";
-
-type Dimension = AutoMovieArchetypeFish.Dimension;
+import { TROUT_MASS } from "./TROUT_MASS";
 
 /**
- * A straight fish: a chain of eight-sided links between its sections, each on a
+ * A straight fish: a chain of links between its sections, each on a
  * hinge at its joint with the link ahead, with the fins on the links under them.
+ * Each pectoral fin beats about its root as a stiff blade. A dorsal fin that is
+ * stated off the hinged links stands on the nearest one, and the draw reports it.
  */
 export function declareFish(
   params: AutoMovieArchetypeFish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> {
   const build = { ...FISH_BUILD, ...params.build };
-  const { dorsal } = build;
-  const links: number = params.widths.length - 1;
-  if (params.depths.length !== links + 1)
-    throw new RangeError("A fish has one width and one depth at each section.");
-  if (dorsal < 1 || dorsal >= links)
-    throw new RangeError("The dorsal fin stands on a link behind the head's.");
+  const colors = { ...FISH_COLORS, ...params.colors };
+  const links: number = params.sections.length - 1;
+  const dorsal: number = Math.max(1, Math.min(build.dorsal, links - 1));
   const length = { dimension: "length" } as const;
   const step = {
     operator: "/",
     left: { dimension: "peduncle" },
     right: links,
   } as const;
-  const depths = params.depths.map((depth: number): number => depth / 2);
-  const widths = params.widths.map((width: number): number => width / 2);
+  const depths = params.sections.map(({ depth }): number => depth / 2);
+  const widths = params.sections.map(({ width }): number => width / 2);
   // The deepest section touches the floor.
   const axis: number = Math.max(...depths);
   const thickness = params.finThickness;
@@ -46,12 +45,16 @@ export function declareFish(
   for (let i: number = 0; i < links; i++) {
     parts.push({
       id: `segment-${i}`,
-      color: i === 0 ? build.headColor : build.flankColor,
+      color: i === 0 ? colors.head : colors.flanks,
       shape: {
         type: "loft",
         outer: [
-          { y: 0, radius: { x: widths[i]!, z: depths[i]! }, segments: 8 },
-          { y: step, radius: { x: widths[i + 1]!, z: depths[i + 1]! }, segments: 8 },
+          { y: 0, radius: { x: widths[i]!, z: depths[i]! }, segments: build.sides },
+          {
+            y: step,
+            radius: { x: widths[i + 1]!, z: depths[i + 1]! },
+            segments: build.sides,
+          },
         ],
       },
     });
@@ -85,12 +88,16 @@ export function declareFish(
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[links]!;
-  const tail = { operator: "-", left: length, right: { dimension: "peduncle" } } as const;
+  const tail = {
+    operator: "-",
+    left: length,
+    right: { dimension: "peduncle" },
+  } as const;
   const spread: number = params.caudalSpread / 2;
   parts.push(
     {
       id: "dorsal-fin",
-      color: build.finColor,
+      color: colors.fins,
       shape: {
         type: "extrusion",
         outer: [
@@ -107,7 +114,7 @@ export function declareFish(
     },
     {
       id: "caudal-fin",
-      color: build.finColor,
+      color: colors.fins,
       shape: {
         type: "extrusion",
         outer: [
@@ -144,7 +151,7 @@ export function declareFish(
     const out: number = x * pectoral;
     parts.push({
       id: `${side}-pectoral-fin`,
-      color: build.finColor,
+      color: colors.fins,
       shape: {
         type: "loft",
         outer: [0, thickness].map((y: number) => [
@@ -164,11 +171,24 @@ export function declareFish(
       },
       child: { part: `${side}-pectoral-fin` },
     });
+    joints.push({
+      id: `${side}Pectoral`,
+      kind: "hinge",
+      at: {
+        part: "segment-0",
+        align: { y: "max" },
+        axes: "model",
+        offset: { x: x * widths[1]!, y: down },
+        // Along the root, so that a positive turn raises the fin's edge.
+        facing: { out: { x: 0, y: 0, z: x }, along: { x, y: 0, z: 0 } },
+      },
+      travel: build.finBeat,
+      reverse: build.finBeat,
+      carries: [`${side}-pectoral-fin`],
+    });
   }
 
-  // The relation of length and weight is the trout's own.
-  const weighed: boolean =
-    params.mass !== undefined || params.sizes === "specimen";
+  const sizes = specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS);
   return {
     type: "model",
     location: params.location,
@@ -179,7 +199,17 @@ export function declareFish(
       seed,
       units: FISH_UNITS,
       choices: {
-        sizes: specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS),
+        sizes: {
+          ...sizes,
+          options: {
+            ...sizes.options,
+            published: {
+              ...sizes.options.published,
+              // The relation of length and weight is the trout's own.
+              laws: { mass: TROUT_MASS },
+            },
+          },
+        },
       },
       fixed: {
         length: params.length,
@@ -191,27 +221,26 @@ export function declareFish(
           required: true, minimum: 0, maximum: "length", open: "both",
           unit: "m", source: "The caudal fin starts between the snout and tail tip.",
         },
-        ...(weighed
-          ? { mass: authoredLimit<Dimension>("kg", "The fish weighs something.") }
-          : {}),
+        mass: authoredLimit<Dimension>("kg", "The fish weighs something."),
       },
-      laws: weighed
-        ? undefined
-        : {
-            // FishBase species 239, Bayesian length-weight estimate, Ref. 93245.
-            mass: {
-              source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
-              inputs: [{ variable: "totalLength", dimension: "length" }],
-            },
-          },
+      constraints: [
+        {
+          terms: {},
+          minimum: 1 - build.dorsal,
+          maximum: links - 1 - build.dorsal,
+          reason: "The dorsal fin stands on a link behind the head's.",
+        },
+      ],
+
     },
     parts,
     connections,
     joints,
-    entity: { effectors: [] },
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFish.Dimension;
 
 /** The two sides, left at +X. */
 const SIDES = [

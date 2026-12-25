@@ -17,7 +17,12 @@ export function readLever(
   scratch: Float64Array,
 ): number {
   const at: number = 7 * link;
-  const dx: number = x - places[at]!, dy: number = y - places[at + 1]!, dz: number = z - places[at + 2]!;
+  const dx: number = x -
+    places[at]!, dy: number = y -
+    places[at +
+    1]!, dz: number = z -
+    places[at +
+    2]!;
   if (line === null) return Math.hypot(dx, dy, dz);
   turnDirection(places, at, 1, line.x, line.y, line.z, scratch);
   const ax: number = scratch[0]!, ay: number = scratch[1]!, az: number = scratch[2]!;

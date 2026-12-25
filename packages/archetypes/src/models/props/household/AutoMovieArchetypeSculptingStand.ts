@@ -7,6 +7,7 @@ import type {
 import { SCULPTING_STAND_REFERENCE } from "../../../internal/sculpting-stand/SCULPTING_STAND_REFERENCE";
 import { SCULPTING_STAND_UNITS } from "../../../internal/sculpting-stand/SCULPTING_STAND_UNITS";
 import { createSculptingStandArchetype } from "../../../internal/sculpting-stand/createSculptingStandArchetype";
+import { SCULPTING_STAND_COLORS } from "../../../internal/sculpting-stand/SCULPTING_STAND_COLORS";
 
 /** Declares a sculptor's stand with a turning disc. */
 export namespace AutoMovieArchetypeSculptingStand {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeSculptingStand {
    * only where the scene lets it ride.
    *
    * @param params Source location, optional scene ID and the measurements.
-   * @param seed Compiler seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -37,16 +38,17 @@ export namespace AutoMovieArchetypeSculptingStand {
    *
    * - `turn`: the disc's turn about `+Y`, without limit.
    * - `top`: the disc's upper face, where the work stands. It rides `turn`.
-   * - `rim`: the disc's edge on its `+Z` side, pinched to turn it. It rides
+   * - `edge`: the disc's edge on its `+Z` side, pinched to turn it. It rides
    *   `turn`.
    */
-  export type Affordance = "turn" | "top" | "rim";
+  export type Affordance = "turn" | "top" | "edge";
 
   /**
    * The measurements, metres except `mass` in kilograms: `height` of the disc's
    * top above the floor, the disc's, the column's and the base's sizes, the
-   * `rimLength` of the disc's edge that the turning fingers take, and the `mass`
-   * of the whole stand. Left out, `rimLength` is an authored share of the disc.
+   * `rimLength` of the disc's edge that the turning fingers take, and the
+   * `mass` of the whole stand. Left out, `rimLength` is an estimated share of
+   * the disc.
    */
   export type Dimension =
     | "height"
@@ -67,19 +69,28 @@ export namespace AutoMovieArchetypeSculptingStand {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends IMeasures {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `sculptingStand`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What of the stand has a colour of its own. */
+  export type Colored = keyof typeof SCULPTING_STAND_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCULPTING_STAND_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SCULPTING_STAND_UNITS;
 
   /**
-   * One authored layout to work at standing. No stand was measured. Pass it, or
-   * your own values, to {@link create}.
+   * One layout to work at standing. Its sizes are estimates that an author can
+   * state over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: IMeasures = SCULPTING_STAND_REFERENCE;
 }

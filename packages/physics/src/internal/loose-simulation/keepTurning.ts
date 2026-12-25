@@ -1,10 +1,10 @@
 import { STATE } from "../free-flight/STATE";
 import { solveInertia } from "../free-flight/solveInertia";
 import { turnInertia } from "../free-flight/turnInertia";
+import { FRAME } from "../influence/FRAME";
 import { listJumps } from "../influence/listJumps";
 import { turnVector } from "../influence/turnVector";
 import { writeAttitude } from "../influence/writeAttitude";
-import { FRAME } from "../influence/FRAME";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
@@ -19,8 +19,20 @@ import { SAME } from "./SAME";
  * @param state The state with the momenta from before that second.
  * @returns The thirteen numbers of each body, the same list when nothing jumps.
  */
-export function keepTurning({ rigids, shifts }: ILooseCase, state: ILooseState, second: number): Float64Array {
-  const jumping: ReadonlySet<number> = new Set(shifts.flatMap(({ rigid, move }) => (listJumps(move).some((jump) => Math.abs(jump - second) <= SAME) ? [rigid] : [])));
+export function keepTurning(
+  { rigids, shifts }: ILooseCase,
+  state: ILooseState,
+  second: number,
+): Float64Array {
+  const jumping: ReadonlySet<number> = new Set(
+    shifts.flatMap(
+      ({ rigid, move }) => (listJumps(move).some(
+        (jump) => Math.abs(jump - second) <= SAME,
+      )
+        ? [rigid]
+        : []),
+    ),
+  );
   if (jumping.size === 0) return state.rigids;
   const out: Float64Array = state.rigids.slice();
   for (const number of jumping) {
@@ -29,8 +41,20 @@ export function keepTurning({ rigids, shifts }: ILooseCase, state: ILooseState, 
     const frame: Float64Array = new Float64Array(FRAME);
     rigids[number].shape.read(second, own);
     writeAttitude(out[at + 3], out[at + 4], out[at + 5], out[at + 6], frame, 3);
-    const inner: readonly number[] = turnVector(frame, { x: own[12], y: own[13], z: own[14] }, 1);
-    out.set(solveInertia(turnInertia(own, 6, frame.subarray(3, 12)), inner.map((value, axis) => state.momenta[MOMENTA * number + axis] - value)), at + 10);
+    const inner: readonly number[] = turnVector(
+      frame,
+      { x: own[12], y: own[13], z: own[14] },
+      1,
+    );
+    out.set(
+      solveInertia(
+        turnInertia(own, 6, frame.subarray(3, 12)),
+        inner.map(
+          (value, axis) => state.momenta[MOMENTA * number + axis] - value,
+        ),
+      ),
+      at + 10,
+    );
   }
   return out;
 }

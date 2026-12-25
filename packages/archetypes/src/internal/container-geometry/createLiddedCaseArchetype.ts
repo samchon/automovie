@@ -6,9 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
+import { LIDDED_CASE_COLORS } from "./LIDDED_CASE_COLORS";
+import { LIDDED_CASE_MODELS } from "./LIDDED_CASE_MODELS";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 import { declareCaseFittings } from "./declareCaseFittings";
 
@@ -33,9 +36,10 @@ export function createLiddedCaseArchetype(
   AutoMovieArchetypeLiddedCase.Dimension
 > {
   type Dimension = AutoMovieArchetypeLiddedCase.Dimension;
-  const { location, id: named, model, build: made, ...fixed } = params;
+  const { location, id: named, model, build: made, colors: chosen, ...fixed } = params;
   const build = { ...LIDDED_CASE_BUILD, ...made };
-  const fittings = declareCaseFittings(build);
+  const colors = { ...LIDDED_CASE_COLORS, ...chosen };
+  const fittings = declareCaseFittings(build, colors.fittings);
   type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -43,25 +47,22 @@ export function createLiddedCaseArchetype(
   const wall = { dimension: "wall" } as const;
   const mass = { dimension: "mass" } as const;
   const within = (size: Value): Value => ({
-    operator: "-", left: size, right: { operator: "*", left: 2, right: wall },
+    operator: "-",
+    left: size,
+    right: { operator: "*", left: 2, right: wall },
   });
-  const inner = { width: within(width), depth: within(depth), height: within(height) };
+  const inner = {
+    width: within(width),
+    depth: within(depth),
+    height: within(height),
+  };
   const board = (
     id: string,
     size: { width: Value; height: Value; depth: Value },
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     shape: { type: "box", ...size },
-    color: build.boardColor,
-  });
-  // Keep board gauge, clear sizes and empty mass together on each stock case.
-  const row = (inside: number, gauge: number, kilograms: number) => ({
-    figures: {
-      width: inside + 2 * gauge,
-      height: 0.4 + 2 * gauge,
-      depth: 0.4 + 2 * gauge,
-      wall: gauge, mass: kilograms,
-    },
+    color: colors.boards,
   });
   return {
     type: "model",
@@ -77,8 +78,8 @@ export function createLiddedCaseArchetype(
         model: {
           value: model,
           options: {
-            thon60: row(0.6, 0.007, 10.5),
-            flyht120: row(1.2, 0.01, 25.6),
+            thon60: { figures: LIDDED_CASE_MODELS.thon60 },
+            flyht120: { figures: LIDDED_CASE_MODELS.flyht120 },
             specimen: {
               limits: authoredLimits(LIDDED_CASE_UNITS, {
                 width: "The case has a width.",
@@ -130,7 +131,7 @@ export function createLiddedCaseArchetype(
     ],
     joints: [
       {
-        id: "hinge",
+        id: "lid",
         kind: "hinge",
         at: {
           part: "back",
@@ -145,38 +146,35 @@ export function createLiddedCaseArchetype(
     sites: touching([
       {
         id: "inside",
-        kind: "cavity",
         at: { part: "floor", align: { y: "max" } },
         ...inner,
-        gate: "hinge",
+        gate: "lid",
         retention: "lid-closed",
       },
-      { id: "top", kind: "stack-top", at: { part: "lid", align: { y: "max" } } },
+      { id: "top", outline: "face", at: { part: "lid", align: { y: "max" } } },
       {
         id: "label",
-        kind: "surface",
         at: { part: "lid", align: { y: "max" } },
         width,
         depth,
       },
       {
-        id: "lid",
-        kind: "handle",
+        id: "lidGrip",
         symmetry: "none",
         at: {
           part: "lid",
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: wall,
         length: width,
       },
       ...fittings.sites,
       ...SIDES.map(
-        (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
-          id: side.id,
-          kind: "handle",
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
+          id: `${side.id}Grip`,
           symmetry: "none",
           at: {
             part: side.id,
@@ -186,11 +184,18 @@ export function createLiddedCaseArchetype(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          grip: "two-hand",
           length: depth,
         }),
       ),
     ]),
+    rig: {
+      ...fittings.rig,
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ["leftLatch", "rightLatch"],
+        ["leftLatchGrip", "rightLatchGrip"],
+      ]),
+    },
     physics: { mass, material: "wood" },
   };
 }

@@ -28,11 +28,6 @@ export const batCases: Readonly<Record<string, IArchetypeCase>> =
         {
           create: () =>
             AutoMovieArchetypeClub.create({
-              location: {
-                file: "src/executable/cases/batCases.ts",
-                line: 29,
-                column: 13,
-              },
               kind: "bat",
               model,
               ...SPORT_INPUTS.baseballBat,

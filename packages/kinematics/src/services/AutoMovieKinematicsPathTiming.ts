@@ -123,15 +123,12 @@ export namespace AutoMovieKinematicsPathTiming {
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;
 
-    /** What limits the speed, by interval. The rest of the time nothing does. */
-    readonly limited: readonly ILimited[];
+    /** The limit that forbids less time than `least`, or `null` when none does. */
+    readonly tight: ITight | null;
   }
 
-  /** A stretch in which one limit is reached. */
-  export interface ILimited {
-    /** Seconds since the begin. */
-    readonly interval: IAutoMovieMotionInterval;
-
+  /** The limit that makes a way slow. */
+  export interface ITight {
     /** Number of the curve in `along`. */
     readonly track: number;
 
@@ -142,9 +139,10 @@ export namespace AutoMovieKinematicsPathTiming {
   /**
    * Find how the parameter runs over time.
    *
-   * The way itself is never changed. An answer without an error keeps every limit at any
-   * time between begin and end, not only at samples. A limit counts as kept while one part in
-   * ten thousand more time would keep it, which is 1 ms in 10 s. The speed at the begin is the one that
+   * The way itself is never changed. An answer without an error keeps every limit. The limits
+   * of a stated pace, and those of the change of acceleration on a way that bends, are
+   * sampled: read at even steps of each piece and at the top between them. A limit counts as
+   * kept while one part in ten thousand more time would keep it, which is 1 ms in 10 s. The speed at the begin is the one that
    * is there, so a way that starts out of a motion does not jump. At every place
    * in `rests` the speed is 0. Marks are passed with the least squared acceleration,
    * as long as the parameter does not run back. Where it would, its rate is bounded
@@ -167,10 +165,9 @@ export namespace AutoMovieKinematicsPathTiming {
    *
    * `missed` tells of a duration, a mark or a speed that the limits forbid, with the least
    * duration and the limit. `undecided` tells of a duration below that of the shortest course
-   * that was found, where no proof forbids a shorter one. With a limit of jerk and a speed at
-   * both ends a way may have no course for some durations: it is over before, or it nearly
-   * stops and takes longer. The error names the seconds at both sides, and a caller that is
-   * free takes the later ones.
+   * that was found, where no proof forbids a shorter one. With a limit of
+   * jerk and a speed at an end, a way with more time than the least takes one ramp to a speed
+   * between both and one from it, and an error names the limit that they exceed.
    *
    * A limit of jerk holds between begin and end. Where the bend of a curve jumps, and beside
    * marks at which the acceleration has to step, it bounds nothing, which is told as
@@ -183,7 +180,9 @@ export namespace AutoMovieKinematicsPathTiming {
    * before the moments are solved, and is timed again for the duration that it
    * was given. The cost grows with the pieces of the curves.
    */
-  export function time(props: IProps): IAutoMovieStagingResult<ITiming, ITiming | null> {
+  export function time(
+    props: IProps,
+  ): IAutoMovieStagingResult<ITiming, ITiming | null> {
     return timePath(props);
   }
 

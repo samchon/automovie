@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingBase, IAutoMovieStagingValue } from "@automovie/interface";
+import type {
+  IAutoMovieStagingBase,
+  IAutoMovieStagingValue,
+} from "@automovie/interface";
 
 /**
  * Joints of one body on the way to a meeting and at it, from which the body departs as
@@ -8,7 +11,10 @@ import type { IAutoMovieStagingBase, IAutoMovieStagingValue } from "@automovie/i
  * a solved pose when the target moves writes it back here. A joint that needs moments of
  * its own stands in a base of its own.
  */
-export interface IAutoMovieMotionBase extends Pick<IAutoMovieStagingBase, "body" | "pace" | "symmetry" | "correction"> {
+export interface IAutoMovieMotionBase extends Pick<
+  IAutoMovieStagingBase,
+  "body" | "pace" | "symmetry" | "correction"
+> {
   /**
    * The values in order of time. The last one is held until the meeting.
    *

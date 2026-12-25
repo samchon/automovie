@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { assignTextureColorSpace } from "./assignTextureColorSpace";
 import { decodeImage } from "./decodeImage";
 
@@ -62,6 +63,40 @@ function texels(texture: THREE.DataTexture): number[] {
 }
 
 describe("decodeImage", (): void => {
+  test("names a profile that is not sRGB and draws the image as it is", async (): Promise<void> => {
+    const letters = (text: string): number[] => [...text].map((c: string): number => c.charCodeAt(0));
+    async function read(type: string, data: number[]): Promise<THREE.DataTexture> {
+      return decodeImage(image([
+        ...SIGNATURE, ...header(1, 1, 2), ...chunk(type, data), ...chunk("IDAT", stored([0, 1, 2, 3])), ...chunk("IEND", []),
+      ]));
+    }
+    const wide: THREE.DataTexture = await read("iCCP", [...letters("Display P3"), 0, 0]);
+    assert.deepEqual(texels(wide), [1, 2, 3, 255]);
+    const [fault] = readDrawFaults(wide);
+    assert.equal(fault?.code, "texture-profile");
+    assert.match(fault.message, /"tile" states the profile "Display P3"/u);
+    assert.equal(readDrawFaults(await read("cICP", [9, 16, 0, 1])).length, 1);
+    assert.deepEqual(readDrawFaults(await read("cICP", [1, 13, 0, 1])), []);
+    assert.deepEqual(readDrawFaults(await read("iCCP", [...letters("sRGB IEC61966-2.1"), 0, 0])), []);
+  });
+
+  test("reads Radiance as linear light with its rows from the top", async (): Promise<void> => {
+    const head: number[] = [..."#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 1\n"].map(
+      (c: string): number => c.charCodeAt(0),
+    );
+    // A mantissa of 128 at the exponent 129 is one, at 130 two; three.js divides a
+    // mantissa by 255, not by 256.
+    const texture: THREE.DataTexture = await decodeImage(image([...head, 128, 0, 0, 129, 0, 128, 0, 130]));
+    assignTextureColorSpace(texture, THREE.SRGBColorSpace);
+    assert.equal(texture.colorSpace, THREE.LinearSRGBColorSpace);
+    const read: number[] = texels(texture).map(
+      (half: number): number => THREE.DataUtils.fromHalfFloat(half),
+    );
+    assert.equal(read.length, 8);
+    for (const [i, value] of [1, 0, 0, 1, 0, 2, 0, 1].entries())
+      assert.ok(Math.abs(read[i]! - value) <= value / 200, `${i}: ${read[i]}`);
+  });
+
   test("expands RGB to opaque RGBA in file row order with loaded-image sampling", async (): Promise<void> => {
     const texture: THREE.DataTexture = await decodeImage(image(png(2, 1, 2, [[0, 255, 0, 0, 0, 128, 255]])));
     assert.deepEqual(texels(texture), [255, 0, 0, 255, 0, 128, 255, 255]);

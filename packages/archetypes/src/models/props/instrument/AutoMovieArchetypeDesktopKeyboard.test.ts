@@ -23,11 +23,64 @@ const PITCH: number = 0.01905;
 const ROWS: number = 5;
 const HOME_KEYS: number = 10;
 
+/** The keys of a full-size ANSI keyboard. */
+const FULL: number = 104;
+
+const { BLOCKS } = AutoMovieArchetypeDesktopKeyboard;
+
+/** Every block closed up to its neighbours. The places and the pitch are authored for this test. */
+const CLOSE = {
+  build: { pitch: 0.0185 },
+  blocks: [
+    ...BLOCKS.main,
+    ...[...BLOCKS.functions, ...BLOCKS.system.map((block) => ({ ...block, left: 15.05 }))].map((block) => ({
+      ...block, rows: block.rows.map((row) => ({ ...row, row: -3.05 })),
+    })),
+    ...[...BLOCKS.navigation, ...BLOCKS.arrows].map((block) => ({ ...block, left: 15.05 })),
+    ...BLOCKS.keypad.map((block) => ({ ...block, left: 18.1 })),
+  ],
+} as const;
+
 describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
+  test("bears the blocks that its author chooses, each key with a cap that presses", (): void => {
+    const board = { sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008 } as const;
+    for (const [label, count, params] of [
+      ["all blocks", FULL, { ...board, blocks: Object.values(BLOCKS).flat() }],
+      ["no keypad", FULL - 17, { ...board, blocks: [
+        ...BLOCKS.main, ...BLOCKS.functions, ...BLOCKS.system, ...BLOCKS.navigation, ...BLOCKS.arrows,
+      ] }],
+      ["the main block and the arrows", 65, { ...board, blocks: [...BLOCKS.main, ...BLOCKS.arrows] }],
+      ["the main block", 61, board],
+      ["a keypad alone", 17, { ...board, blocks: BLOCKS.keypad }],
+      ["a Magic Keyboard with all blocks", FULL, { model: "touchId", margin: 0.0027, ...CLOSE }],
+    ] satisfies [string, number, AutoMovieArchetypeDesktopKeyboard.IParams][]) {
+      const { model, reader } = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create(params));
+      const caps = model.parts.filter(({ id }) => id.endsWith("Cap")).map(({ id }) => id);
+      assert.equal(caps.length, count, label);
+      assert.equal(model.affordances.filter((site) => site.kind === "slider" && site.label === "button").length, count, label);
+      const [plate, keys] = [archetypeExtent(reader, "x", ["bottom"]), archetypeExtent(reader, "x", caps)];
+      assert.ok(Math.abs(keys.low - plate.low - (plate.high - keys.high)) <= 1e-12, `${label} centred across`);
+      assert.equal(model.affordances.some(({ id }) => id === "homeRow"), caps.includes("aCap"), label);
+    }
+  });
+
+  test("opens the frame along the keys of a block, an inverted T round the arrows", (): void => {
+    const board = { sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008 } as const;
+    for (const [label, corners, blocks] of [
+      ["the arrows", 8, BLOCKS.arrows],
+      ["the main block", 4, BLOCKS.main],
+      ["the keypad", 4, BLOCKS.keypad],
+    ] as const) {
+      const base = AutoMovieArchetypeDesktopKeyboard.create({ ...board, blocks }).parts!.find(({ id }) => id === "base")!;
+      assert.ok(base.shape?.type === "extrusion", label);
+      assert.deepEqual(base.shape.holes!.map((hole) => hole.length), [corners], label);
+    }
+  });
+
   test("builds each Magic Keyboard whole at Apple's size and weight, whatever the seed", (): void => {
     for (const [model, mass] of MODELS)
       for (const seed of [undefined, 9]) {
-        const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.test.ts", line: 30, column: 44 }, ...KEYBOARD_INPUTS.keyboard, model }, seed));
+        const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model }, seed));
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(Math.abs(archetypeExtent(keyboard.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
         assert.ok(Math.abs(keyboard.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
@@ -36,7 +89,7 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
 
   test("lays the five key rows on the top behind an even margin at the front and sides, the home row centred in the third", (): void => {
     for (const [model] of MODELS) {
-      const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.test.ts", line: 39, column: 42 }, ...KEYBOARD_INPUTS.keyboard, model }, 2));
+      const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ ...KEYBOARD_INPUTS.keyboard, model }, 2));
       const x = archetypeExtent(keyboard.reader, "x");
       const y = archetypeExtent(keyboard.reader, "y");
       const z = archetypeExtent(keyboard.reader, "z");
@@ -49,7 +102,7 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
       assert.ok(side > 0 && Math.abs(front - side) <= 1e-12, `${model} the same margin at the front and the sides`);
       const caps = keyboard.model.parts.filter(({ id }) => id.endsWith("Cap")).map(({ id }) => id);
       assert.equal(caps.length, 61, `${model} a cap for every key of the ANSI block`);
-      assert.equal(keyboard.model.affordances.filter(({ kind }) => kind === "button").length, caps.length, `${model} each presses`);
+      assert.equal(keyboard.model.affordances.filter((site) => site.kind === "slider" && site.label === "button").length, caps.length, `${model} each presses`);
       assert.ok(archetypeExtent(keyboard.reader, "z", caps).high < z.high - front && archetypeExtent(keyboard.reader, "x", caps).size < 15 * PITCH, `${model} the caps inside the block`);
       const home = stationerySite(keyboard.model, "homeRow");
       assert.ok(Math.abs(home.frame.translation.z - keys.frame.translation.z) <= 1e-12, `${model} the third of five rows`);

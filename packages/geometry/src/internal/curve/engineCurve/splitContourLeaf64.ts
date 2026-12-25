@@ -1,10 +1,10 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { clone as clone64 } from "../engineCurveMath64/clone";
-import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /**
  * Split a source restriction at an interior phase.

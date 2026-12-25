@@ -1,13 +1,13 @@
 import type { IAutoMovieDeliveryFormat } from "@automovie/interface";
 
 /** The sound of the formats for playback: stereo AAC-LC at 48 kHz. */
-const AAC: IAutoMovieDeliveryFormat.IAudio = {
+const AAC = {
   encoder: "aac",
   codec: "aac",
   sampleRate: 48_000,
   channels: 2,
   bitRate: 192_000,
-};
+} as const satisfies IAutoMovieDeliveryFormat.IAudio;
 
 /**
  * The delivery formats that ship.

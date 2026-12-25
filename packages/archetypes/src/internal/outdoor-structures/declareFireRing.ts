@@ -10,17 +10,16 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeFireRing.Dimension;
-
 /**
- * A wall of flat plates whose outer faces touch the outside circle, the middle
- * of the first of them toward `+Z`.
+ * A round wall, or one of flat plates whose outer faces touch the outside
+ * circle, the middle of the first of them toward `+Z`.
  */
 export function declareFireRing(
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
-  plates: number,
+  plates: number | undefined,
+  colors: Readonly<Record<AutoMovieArchetypeFireRing.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
   Dimension
@@ -28,8 +27,6 @@ export function declareFireRing(
   const wall = quantity<Dimension>("wall");
   const outer = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const inner = difference<Dimension>(outer, wall);
-  /** Where the first plate begins, half its share of the circle before `+Z`. */
-  const from: number = 90 - 180 / plates;
   return {
     type: "model",
     location,
@@ -39,7 +36,7 @@ export function declareFireRing(
     parts: [
       {
         id: "plate",
-        color: "#3a3a3a",
+        color: colors.wall,
         surface: "steel",
         shape: {
           type: "tube",
@@ -47,18 +44,14 @@ export function declareFireRing(
             { y: 0, outer, inner },
             { y: quantity<Dimension>("height"), outer, inner },
           ],
-          segments: plates,
-          arc: { from, to: from + 360 },
-          radii: "face",
+          ...(plates === undefined ? {} : flat(plates)),
         },
       },
     ],
     connections: [{ parent: { part: null }, child: { part: "plate" } }],
     sites: touching([
       {
-        id: "rim",
-        kind: "ledge",
-        direction: "normal",
+        id: "edge",
         at: {
           part: "plate",
           align: { y: "max" },
@@ -67,11 +60,21 @@ export function declareFireRing(
       },
       {
         id: "fire",
-        kind: "socket",
-        direction: "along",
         at: { part: null },
       },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
+}
+
+type Dimension = AutoMovieArchetypeFireRing.Dimension;
+
+/** Plates of equal width, the first beginning half its share before `+Z`. */
+function flat(plates: number) {
+  const from: number = 90 - 180 / plates;
+  return {
+    segments: plates,
+    arc: { from, to: from + 360 },
+    radii: "face",
+  } as const;
 }

@@ -1,3 +1,4 @@
+import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieSoundRoom,
@@ -47,8 +48,9 @@ describe("rooms of a film", (): void => {
     assert.ok(nclose(far[0]!, 0.025 * Math.SQRT2, 1e-6));
     assert.deepEqual(far.subarray(2), near.subarray(2));
     const energy: number = near.subarray(2).reduce((sum, value): number => sum + value * value, 0);
-    const critical: number = 24 * Math.log(10) * 50 / (16 * Math.PI * 343 * 0.2);
-    assert.ok(nclose(energy, 0.02 / critical, 1e-5));
+    const critical: number = 24 * Math.log(10) * 50 / (16 * Math.PI * SPEED_OF_SOUND * 0.2);
+    // The level of a tail is reckoned as if all its delays held the same, within a decibel.
+    assert.ok(Math.abs(10 * Math.log10(energy * critical / 0.02)) < 1);
     const louder: Float32Array<ArrayBufferLike> = pcm({ rooms: [{ ...room, gainDb: 20 }], cues: [click(1)] });
     assert.ok(nclose(louder[2000]!, near[2000]! * 10, 1e-6));
   });

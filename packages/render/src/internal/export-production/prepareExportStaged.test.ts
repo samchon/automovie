@@ -35,18 +35,18 @@ function press(): AutoMovieRenderExport.IStaged {
     return [id as string, part];
   }));
   const model = {
-    id: "press", origin: "generated", skeleton: null,
+    id: "press", origin: "generated",
     parts: [...parts.keys()].map((id) => ({ id, attachedBone: null, transform: null, geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } } }) as unknown as IAutoMovieModelPart),
   } as unknown as IAutoMovieModel;
   return {
     id: "stroke", source: ["model", "press"], model, target: { object, bones: new Map(), parts },
-    body: { rig: MOTION.bodies[0]!.rig, joints: [{ id: "ram", parts: ["ram"], axes: [] }] },
+    body: { rig: MOTION.bodies[0]!.rig, joints: [{ id: "ram", parts: ["ram"] }] },
     motion: { motion: MOTION, body: 0, interval: { start: 2, end: 6 }, read },
   };
 }
 
 describe("prepareExportStaged", (): void => {
-  test("exports a body without a skeleton on the clock of its interval, and hides it while it does not exist", (): void => {
+  test("exports a body whose model has no rig on the clock of its interval, and hides it while it does not exist", (): void => {
     const result: ReturnType<typeof AutoMovieRenderExport.prepareStaged> = AutoMovieRenderExport.prepareStaged(press());
     assert.ok(result.success, JSON.stringify(result));
     const { bare, channels, duration, loose, sample, silent }: AutoMovieRenderExport.IStagedClip = result.value;
@@ -114,5 +114,9 @@ describe("prepareExportStaged", (): void => {
       ...MOTION, bodies: [], curves: [{ ...curve!, times: Float64Array.of(2, 2.5, 3), repeats: { count: 3, rise: Float64Array.of(0) } }, ...others.slice(2)],
     };
     assert.deepEqual(stagedSeconds(motion, { start: 2, end: 4.75 }), [2, 2.5, 3, 3.5, 4, 4.5, 4.75]);
+    // A declared moment is a key, and one that never came is none.
+    const statement = { path: ["ring"], passes: [] };
+    const told: IAutoMovieStagedMotion = { ...motion, instants: [{ statement, second: 2.25 }, { statement, second: null }] };
+    assert.deepEqual(stagedSeconds(told, { start: 2, end: 3 }), [2, 2.25, 2.5, 3]);
   });
 });

@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { CART_LINE_LENGTH } from "./CART_LINE_LENGTH";
+import { CART_READINGS } from "./CART_READINGS";
 import type { ICartHarnessLine } from "./ICartHarnessLine";
 
 /**
@@ -8,7 +7,9 @@ import type { ICartHarnessLine } from "./ICartHarnessLine";
  * the rings on the breastplate's neck strap, then the saddle's terrets, to the
  * cart's line grip (Harness Stuff).
  */
-export function cartHarnessLines(traceRadius: number): readonly Readonly<ICartHarnessLine>[] {
+export function cartHarnessLines(
+  traceRadius: number,
+): readonly Readonly<ICartHarnessLine>[] {
   return [
     {
       id: "trace-left",
@@ -24,15 +25,15 @@ export function cartHarnessLines(traceRadius: number): readonly Readonly<ICartHa
     },
     {
       id: "line-left",
-      radius: (3 / 8) * AutoMovieArchetypeUnits.INCH,
-      length: CART_LINE_LENGTH,
+      radius: CART_READINGS.line / 2,
+      length: CART_READINGS.lineLength,
       horse: ["leftBit", "leftRing", "leftTerret"],
       cart: "leftLineGrip",
     },
     {
       id: "line-right",
-      radius: (3 / 8) * AutoMovieArchetypeUnits.INCH,
-      length: CART_LINE_LENGTH,
+      radius: CART_READINGS.line / 2,
+      length: CART_READINGS.lineLength,
       horse: ["rightBit", "rightRing", "rightTerret"],
       cart: "rightLineGrip",
     },

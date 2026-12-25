@@ -1,15 +1,10 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypePattern } from "../../models/garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
-
-/** A share of a declared figure, as a coordinate. */
-function share(
-  figure: string,
-  times: number,
-): IAutoMovieGarmentDeclaration.Coordinate {
-  return { at: 0, plus: { [figure]: times } };
-}
 
 /**
  * Unsewn blocks, each a trapezoid centred on its grain with the hem along `X`
@@ -19,7 +14,7 @@ function share(
  * intake, as figures the compiler computes before it places the corners.
  */
 export function declareBlocks(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
 ): IAutoMovieGarmentDeclaration {
   return {
@@ -29,7 +24,9 @@ export function declareBlocks(
     name: "blocks",
     density: null,
     seams: [],
-    figures: blocks.flatMap(({ id, hem, waist, ease, dart }): IAutoMovieGarmentDeclaration.IFigure[] => [
+    figures: blocks.flatMap((
+      { id, hem, waist, ease, dart },
+    ): IAutoMovieGarmentDeclaration.IFigure[] => [
       { id: `${id}.waist`, value: waist },
       { id: `${id}.hem`, value: hem },
       { id: `${id}.easeFloor`, value: { type: "product", values: [-1, `${id}.waist`] } },
@@ -114,4 +111,12 @@ export function declareBlocks(
           ]),
     ]),
   };
+}
+
+/** A share of a declared figure, as a coordinate. */
+function share(
+  figure: string,
+  times: number,
+): IAutoMovieGarmentDeclaration.Coordinate {
+  return { at: 0, plus: { [figure]: times } };
 }

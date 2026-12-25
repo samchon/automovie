@@ -6,12 +6,10 @@ import { isProcessAlive } from "../file/isProcessAlive";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
-import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import type { IPageArchiveStore } from "./IPageArchiveStore";
 import type { IStoredPageArchive } from "./IStoredPageArchive";
 import { hasPageArchiveForm } from "./hasPageArchiveForm";
-import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
+import { isPageArchiveProducer } from "./isPageArchiveProducer";
 
 /**
  * List the archives of every producer and the results of the compiler in a
@@ -31,13 +29,12 @@ export async function listPageArchives(
   const cache: IProductionLayout["cache"] = readProductionLayout(
     path.resolve(root),
   ).cache;
-  const producers: IPageArchiveProducer[] = [HUMAN_SKIN_PRODUCER];
-  for (const entry of await list(cache("archive"))) {
-    const producer: IPageArchiveProducer | null = entry.isDirectory()
-      ? resolvePageArchiveProducer(entry.name)
-      : null;
-    if (producer?.folder[0] === "archive") producers.push(producer);
-  }
+  const producers: string[] = (await list(cache("archive")))
+    .filter(
+      (entry: Dirent): boolean =>
+        entry.isDirectory() && isPageArchiveProducer(entry.name),
+    )
+    .map(({ name }: Dirent): string => name);
 
   const archives: IStoredPageArchive[] = [];
   const leftovers: { file: string; bytes: number }[] = [];
@@ -54,32 +51,19 @@ export async function listPageArchives(
   }
 
   for (const producer of producers) {
-    const folder: string = path.join(
-      cache(producer.folder[0]),
-      ...producer.folder.slice(1),
-    );
-    for (const { name: version } of (await list(folder)).filter(
-      (entry: Dirent): boolean =>
-        entry.isDirectory() && /^v[1-9]\d{0,8}$/u.test(entry.name),
-    ))
-      for (const { name } of (await list(path.join(folder, version))).filter(
-        (entry: Dirent): boolean => entry.isFile(),
-      )) {
-        const file: string = path.join(folder, version, name);
-        await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
-          if (/^[0-9a-f]{64}$/u.test(name)) {
-            if (await hasPageArchiveForm(file, size, producer, version))
-              archives.push({
-                file,
-                producer: producer.name,
-                version,
-                bytes: size,
-                usedAt: mtimeMs,
-              });
-          } else if (isLeftover(name, now - mtimeMs))
-            leftovers.push({ file, bytes: size });
-        });
-      }
+    const folder: string = path.join(cache("archive"), producer);
+    for (const { name } of (await list(folder)).filter(
+      (entry: Dirent): boolean => entry.isFile(),
+    )) {
+      const file: string = path.join(folder, name);
+      await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
+        if (/^[0-9a-f]{64}$/u.test(name)) {
+          if (await hasPageArchiveForm(file, size, producer))
+            archives.push({ file, producer, bytes: size, usedAt: mtimeMs });
+        } else if (isLeftover(name, now - mtimeMs))
+          leftovers.push({ file, bytes: size });
+      });
+    }
   }
 
   const compiler: string = cache("compiler");
@@ -90,13 +74,15 @@ export async function listPageArchives(
         archives.push({
           file,
           producer: "compiler",
-          version: null,
           bytes: size,
           usedAt: mtimeMs,
         });
       });
     // The folder in which a write that never ended staged its bytes.
-    else if (entry.isDirectory() && /^\.render-[A-Za-z0-9]{6}$/u.test(entry.name))
+    else if (
+      entry.isDirectory() &&
+      /^\.render-[A-Za-z0-9]{6}$/u.test(entry.name)
+    )
       await visit(file, async ({ mtimeMs }: Stats): Promise<void> => {
         if (now - mtimeMs <= STAGED_MS) return;
         let bytes: number = 0;

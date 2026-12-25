@@ -1,19 +1,15 @@
-import type {
-  AutoMovieSkinHelperBone,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
-} from "@automovie/interface";
-
+import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
 
 /** The bound eyes' lid helpers, their channel rows and their skin shares. */
 export interface IHumanLidRig {
   /** Each bound pair of helpers, upper lid before lower lid. */
-  helpers: IAutoMovieHelperBone[];
+  helpers: IHumanHelper[];
 
   /** The lid channels' rows on the helpers. */
-  expressionJoints: IAutoMovieExpressionJoint[];
+  expressionJoints: IHumanChannelMotion[];
 
   /** The bound eyes' lids in input order. */
   sides: IHumanLidRig.ISide[];
@@ -27,7 +23,7 @@ export interface IHumanLidRig {
   /** Each vertex's share of the head weight its eye's lower lid takes. */
   lower: Float64Array;
 
-  /** Fraction of the donor expression replaced by the lid binding. */
+  /** Part of a carried face shift that the lid binding takes over, 0 to 1. */
   influence: Map<number, number>;
 }
 export namespace IHumanLidRig {
@@ -37,10 +33,10 @@ export namespace IHumanLidRig {
     eye: "leftEye" | "rightEye";
 
     /** The upper lid's helper. */
-    upper: AutoMovieSkinHelperBone;
+    upper: string;
 
     /** The lower lid's helper. */
-    lower: AutoMovieSkinHelperBone;
+    lower: string;
 
     /** The globe centre, the eye's rest origin, metres. */
     centre: readonly [number, number, number];
@@ -57,7 +53,7 @@ export namespace IHumanLidRig {
     /** Upper then lower posterior edge, each from minimum to maximum Z. */
     margins: readonly [readonly number[], readonly number[]] | undefined;
 
-    /** Project a port's lining, shelf and face at one pose-space key. */
+    /** Project the lining and the face at one pose-space key. */
     surface?: IHumanLidSurface;
 
     /** The angle between the margins over the pupil, degrees. */

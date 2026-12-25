@@ -1,13 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 import { listCurveKnots } from "./listCurveKnots";
+import { listMovingPieces } from "./listMovingPieces";
+import { listPieceCurves } from "./listPieceCurves";
 
 /** Share of a second below which two knots are one. */
 const ROUNDING: number = AutoMovieGeometryMath.pow(2, -48);
@@ -29,24 +30,26 @@ export function listMovementKnots(
   { start, end }: IAutoMovieMotionInterval,
   others: readonly number[] = [],
 ): readonly number[] {
-  const asked: Set<number> = new Set(bodies);
-  const curves: IAutoMovieStagedCurve[] = [...more];
-  const seconds: number[] = [...others];
-  // A set is read on while it grows, so every holder is reached.
-  for (const body of asked)
-    for (const { interval, holder, place, attitude, coordinates } of pieces.filter((one) => one.body === body)) {
-      seconds.push(interval.start, interval.end);
-      curves.push(...[place, attitude, ...coordinates].filter((curve) => curve !== null));
-      if (holder < 0) continue;
-      for (const frame of staging.statements[holder]!.frames.slice(0, 2)) {
-        let base: IAutoMovieResolvedFrame = frame;
-        while (base.type === "derived" && base.of.length) base = base.of[0]!;
-        if (base.type !== "derived" && base.body >= 0) asked.add(base.body);
-      }
-    }
+  const own: readonly IAutoMovieResolvedPieces[] = listMovingPieces(
+    staging,
+    pieces,
+    bodies,
+  );
+  const curves: readonly IAutoMovieStagedCurve[] = [
+    ...more,
+    ...own.flatMap(listPieceCurves),
+  ];
+  const seconds: readonly number[] = [
+    ...others,
+    ...own.flatMap(({ interval }) => [interval.start, interval.end]),
+  ];
   const near: number = ROUNDING * Math.max(1, Math.abs(start), Math.abs(end));
   const inside: readonly number[] = [...seconds, ...curves.flatMap(listCurveKnots)]
     .filter((second) => second > start + near && second < end - near)
     .sort((a, b) => a - b);
-  return [start, ...inside.filter((second, index) => index === 0 || second - inside[index - 1]! > near), end];
+  return [
+    start,
+    ...inside.filter((second, index) => index === 0 || second - inside[index - 1]! > near),
+    end,
+  ];
 }

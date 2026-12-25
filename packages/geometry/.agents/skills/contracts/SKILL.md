@@ -5,8 +5,4 @@ description: Defines what every geometry service must prove about its source.
 
 # Geometry contracts
 
-Answer the [clauses](clauses.md) before writing a service, and again after changing anything it reaches. A service is the function behind a query that this package installs. Every calculation, selection and check of this package lies in one, exported from its own file in `src/services/`, with every input explicit.
-
-Each service has a statement below `predicate/` with one `##` section for each clause. A public function that is no service needs none. End a section with `- satisfied: true` only when the source it reaches, also in other packages, keeps the whole clause. Otherwise name the broken or unproven part, its place and the repair, and end with `- satisfied: false`.
-
-Repair the source, never the wording. `pnpm evidence` lists every open section but cannot detect a `true` that the source contradicts.
+Answer the [clauses](clauses.md) before writing a [service](../../../../compiler/.agents/skills/contracts/SKILL.md#services), and again after changing anything it reaches. Write its [statement](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) below `predicate/`. A public function that is no service needs none.

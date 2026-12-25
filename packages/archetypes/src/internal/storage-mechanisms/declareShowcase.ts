@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { SHOWCASE_COLORS } from "./SHOWCASE_COLORS";
 import { touching } from "../contact-surfaces/touching";
 
 type Dimension = AutoMovieArchetypeShowcase.Dimension;
@@ -33,8 +34,20 @@ const POSTS = [
  * sees them, and each goes toward the other's side.
  */
 const PANES = [
-  { part: "door-left", joint: "leftDoor", grasp: "leftPull", sign: 1, edge: "max" },
-  { part: "door-right", joint: "rightDoor", grasp: "rightPull", sign: -1, edge: "min" },
+  {
+    part: "door-left",
+    joint: "leftDoor",
+    grasp: "leftPull",
+    sign: 1,
+    edge: "max",
+  },
+  {
+    part: "door-right",
+    joint: "rightDoor",
+    grasp: "rightPull",
+    sign: -1,
+    edge: "min",
+  },
 ] as const;
 
 /**
@@ -47,6 +60,7 @@ export function declareShowcase(
   params: AutoMovieArchetypeShowcase.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<Id, Dimension> {
+  const colors = { ...SHOWCASE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const depth = quantity<Dimension>("depth");
   const base = quantity<Dimension>("base");
@@ -60,10 +74,7 @@ export function declareShowcase(
     glass,
   );
   const clear: Value = difference(length, scaled(2, post));
-  const pane: Value = scaled(
-    0.5,
-    sum(clear, quantity<Dimension>("overlap")),
-  );
+  const pane: Value = scaled(0.5, sum(clear, quantity<Dimension>("overlap")));
   const slide: Value = scaled(
     0.5,
     difference(clear, quantity<Dimension>("overlap")),
@@ -81,7 +92,7 @@ export function declareShowcase(
   ): Node<IAutoMovieModelElement> => ({
     id,
     shape: { type: "box", width, height, depth: deep },
-    color: "#d9e4e8",
+    color: colors.glass,
     surface: "glass",
     density: MATERIAL_DENSITIES.glass,
   });
@@ -102,16 +113,13 @@ export function declareShowcase(
     type: "model",
     location: params.location,
     id: params.id ?? "showcase",
-    name:
-      params.model === undefined || params.model === "specimen"
-        ? "glass showcase"
-        : `glass showcase ${params.model}`,
+    name: "glass showcase",
     draw,
     parts: [
       {
         id: "base",
         shape: { type: "box", width: length, height: base, depth },
-        color: "#5a4a3c",
+        color: colors.base,
         surface: "wood",
         density: MATERIAL_DENSITIES.birch,
       },
@@ -119,7 +127,7 @@ export function declareShowcase(
         ([id]): Node<IAutoMovieModelElement> => ({
           id,
           shape: { type: "box", width: post, height: tall, depth: post },
-          color: "#b9bcc2",
+          color: colors.frame,
           surface: "aluminium",
           density: MATERIAL_DENSITIES.aluminium,
         }),
@@ -138,7 +146,7 @@ export function declareShowcase(
             outer: rectangle(0, pane, tall),
             holes: [rectangle(scaled(sign, slot), slotWidth, slotHeight)],
           },
-          color: "#d9e4e8",
+          color: colors.glass,
           surface: "glass",
           density: MATERIAL_DENSITIES.glass,
         }),
@@ -161,7 +169,7 @@ export function declareShowcase(
         sites: touching([
           {
             id: "shelf",
-            kind: "stack-top",
+            outline: "face",
             at: { part: "shelf", align: { y: "max" } },
           },
         ]),
@@ -233,20 +241,17 @@ export function declareShowcase(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "top", align: { y: "max" } },
         width: length,
         depth,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "top", align: { y: "max", z: "max" } },
         length,
       },
       {
         id: "deck",
-        kind: "surface",
         at: { part: "base", align: { y: "max" } },
         width: clear,
         depth: difference(depth, scaled(2, post)),
@@ -254,7 +259,6 @@ export function declareShowcase(
       ...PANES.map(
         ({ part, grasp, sign }): Node<IAutoMovieModelSite<Id>> => ({
           id: grasp,
-          kind: "handle",
           symmetry: "none",
           at: {
             part,
@@ -262,7 +266,6 @@ export function declareShowcase(
             offset: { x: scaled(sign, slot) },
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "precision",
           aperture: glass,
           length: slotHeight,
         }),

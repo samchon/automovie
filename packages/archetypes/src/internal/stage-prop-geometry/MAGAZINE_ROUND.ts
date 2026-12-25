@@ -3,8 +3,8 @@ import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
 
 /**
  * What a full magazine shows and weighs more where its author says nothing, by
- * kind, metres and kilograms: the inert round under its lips, authored, and the
- * mass of all its rounds.
+ * kind, metres and kilograms: the inert round under its lips, estimated, and
+ * the mass of all its rounds.
  */
 export const MAGAZINE_ROUND = {
   pistol: {

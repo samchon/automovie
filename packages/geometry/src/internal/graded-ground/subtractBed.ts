@@ -1,5 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IGroundDivision } from "./IGroundDivision";
 
 /**
@@ -10,6 +11,8 @@ import type { IGroundDivision } from "./IGroundDivision";
  * plane: a corner within the clip distance of the edge's line belongs to both
  * parts. A polygon that shares no area with the other one comes back whole.
  *
+ * @reference [csg.js](https://github.com/evanw/csg.js): the division of a polygon by a
+ * plane
  * @param area Corners, counterclockwise as points of `x` and `z`.
  * @param clip Clip distance in metres, from `groundClipDistance`.
  */
@@ -24,7 +27,7 @@ export function subtractBed(
   for (let i: number = 0; i < area.length; ++i) {
     const from: IAutoMovieHeightRule.IBedCorner = area[i]!;
     const to: IAutoMovieHeightRule.IBedCorner = area[(i + 1) % area.length]!;
-    const length: number = Math.hypot(to.x - from.x, to.z - from.z);
+    const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
     const nx: number = (to.z - from.z) / length;
     const nz: number = (from.x - to.x) / length;
     const distances: readonly number[] = left.map(

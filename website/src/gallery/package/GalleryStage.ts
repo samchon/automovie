@@ -15,8 +15,11 @@ import * as THREE from "three";
 import type { IGalleryAdapter } from "../IGalleryAdapter";
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
-import { NamedView } from "../../stage/NamedView";
+import type { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
+import { lightSubject } from "../../stage/lightSubject";
+import { tokenColor } from "../../stage/tokenColor";
+import { viewAngles } from "../../stage/viewAngles";
 import { GalleryArchetype } from "./GalleryArchetype";
 
 /**
@@ -30,26 +33,17 @@ import { GalleryArchetype } from "./GalleryArchetype";
  * the affordance ids are placed over the canvas.
  */
 export namespace GalleryStage {
-  /** Maximum affordance mark arrow length, metres, matching the geometry default. */
-  const LONGEST_MARK_ARROW: number = 0.12;
+  /** An affordance id over the canvas, with its size as the page's styles draw it. */
+  interface ITag {
+    /** The element that shows the id. */
+    element: HTMLElement;
 
-  /**
-   * The camera's distance from a subject, in diagonals of the subject's box:
-   * far enough that the whole box and its marks fit the view.
-   */
-  const DISTANCE: number = 2.2;
+    /** Its width, pixels. */
+    width: number;
 
-  /**
-   * Pixels one character of an affordance id advances, at the tag's 12 px
-   * monospaced face.
-   */
-  const TAG_ADVANCE: number = 7.3;
-
-  /** Pixels of padding and margin around an affordance id. */
-  const TAG_PADDING: number = 14;
-
-  /** Pixels from one line of affordance ids to the next. */
-  const TAG_LINE: number = 19;
+    /** Its height, pixels. */
+    height: number;
+  }
 
   /** What is drawn now, and how to release it. */
   interface IContent {
@@ -78,24 +72,13 @@ export namespace GalleryStage {
     labels: HTMLElement,
   ): IGalleryAdapter.IStage {
     const scene: THREE.Scene = new THREE.Scene();
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const key: THREE.DirectionalLight = new THREE.DirectionalLight(
-      0xffffff,
-      1.8,
-    );
-    key.position.set(1.5, 3, 2.5);
-    scene.add(key, key.target);
+    lightSubject(scene);
 
     // The viewport's colours follow the page's theme through two custom
     // properties, read again whenever the theme changes.
     function paint(): void {
-      const style: CSSStyleDeclaration = getComputedStyle(canvas);
-      scene.background = new THREE.Color(
-        style.getPropertyValue("--am-viewport").trim() || "#eef1f5",
-      );
-      gridColor.set(
-        style.getPropertyValue("--am-viewport-grid").trim() || "#c3c8d0",
-      );
+      scene.background = tokenColor(canvas, "--am-viewport");
+      gridColor.copy(tokenColor(canvas, "--am-viewport-grid"));
     }
     const gridColor: THREE.Color = new THREE.Color();
     const gridMaterial: THREE.LineBasicMaterial = new THREE.LineBasicMaterial({
@@ -118,14 +101,14 @@ export namespace GalleryStage {
     // subject drawn sets the target, its radius and the distance.
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
     const target: THREE.Vector3 = new THREE.Vector3();
-    let { azimuth, elevation }: NamedView.IAngles = NamedView.ANGLES["three-quarter"];
+    let { azimuth, elevation }: viewAngles.IAngles = viewAngles("three-quarter");
     let radius: number = 1;
-    let distance: number = 2 * DISTANCE;
+    let distance: number = ViewReach.whole(camera, radius);
 
     let gridCell: number = ViewReach.cell(radius);
     let content: IContent | null = null;
     let inspection: IAutoMovieRenderInspectionHandle | null = null;
-    const tags: Map<string, HTMLElement> = new Map();
+    const tags: Map<string, ITag> = new Map();
     const projected: THREE.Vector3 = new THREE.Vector3();
 
     const viewer: AutoMovieViewer.IHandle = AutoMovieViewer.mount(
@@ -133,51 +116,44 @@ export namespace GalleryStage {
       scene,
       camera,
       (): AutoMovieViewer.FrameOutcome => {
-        const a: number = THREE.MathUtils.degToRad(azimuth);
-        const e: number = THREE.MathUtils.degToRad(elevation);
-        camera.position.set(
-          target.x + distance * Math.cos(e) * Math.sin(a),
-          target.y + distance * Math.sin(e),
-          target.z + distance * Math.cos(e) * Math.cos(a),
-        );
-        camera.lookAt(target);
+        ViewReach.stand(camera, target, { azimuth, elevation }, distance);
         camera.updateMatrixWorld(true);
 
         // Each affordance id sits over its contact, hidden when the contact
         // is behind the camera.
         const width: number = canvas.clientWidth;
         const height: number = canvas.clientHeight;
-        const placed: { x: number; y: number; w: number }[] = [];
+        const placed: { x: number; y: number; tag: ITag }[] = [];
         for (const anchor of content?.anchors ?? []) {
-          const tag: HTMLElement | undefined = tags.get(anchor.id);
+          const tag: ITag | undefined = tags.get(anchor.id);
           if (tag === undefined) continue;
+          const { style }: HTMLElement = tag.element;
           projected.copy(anchor.at).project(camera);
-          tag.style.display = projected.z > 1 || projected.z < -1 ? "none" : "";
-          if (tag.style.display === "none") continue;
+          style.display = projected.z > 1 || projected.z < -1 ? "none" : "";
+          if (style.display === "none") continue;
 
           // Contacts that project onto one place would stack their ids on
           // top of each other, so an id moves down a line until it is clear
           // of the ones placed before it.
-          const w: number = anchor.id.length * TAG_ADVANCE + TAG_PADDING;
           const x: number = ((projected.x + 1) / 2) * width;
           let y: number = ((1 - projected.y) / 2) * height;
           const natural: number = y;
           for (let tries: number = 1; tries <= 10; tries++) {
             const hit: boolean = placed.some(
-              (other: { x: number; y: number; w: number }): boolean =>
-                x < other.x + other.w &&
-                other.x < x + w &&
-                Math.abs(y - other.y) < TAG_LINE,
+              (other: { x: number; y: number; tag: ITag }): boolean =>
+                x < other.x + other.tag.width &&
+                other.x < x + tag.width &&
+                Math.abs(y - other.y) < tag.height,
             );
             if (!hit) break;
 
             // One line down, one up, two down, two up: the nearest free line.
             y =
               natural +
-              (tries % 2 === 1 ? 1 : -1) * Math.ceil(tries / 2) * TAG_LINE;
+              (tries % 2 === 1 ? 1 : -1) * Math.ceil(tries / 2) * tag.height;
           }
-          placed.push({ x, y, w });
-          tag.style.transform = `translate(${x}px, ${y}px)`;
+          placed.push({ x, y, tag });
+          style.transform = `translate(${x}px, ${y}px)`;
         }
         // The stage only moves the camera and its tags; the mount draws.
         return false;
@@ -229,8 +205,8 @@ export namespace GalleryStage {
 
     /** Put the camera where the whole subject fits the view. */
     function whole(view: NamedView.Name): void {
-      ({ azimuth, elevation } = NamedView.ANGLES[view]);
-      distance = 2 * radius * DISTANCE;
+      ({ azimuth, elevation } = viewAngles(view));
+      distance = ViewReach.whole(camera, radius);
       ViewReach.fitDepth(camera, radius, distance);
     }
 
@@ -267,7 +243,7 @@ export namespace GalleryStage {
       content?.object.removeFromParent();
       content?.release();
       content = null;
-      for (const tag of tags.values()) tag.remove();
+      for (const { element } of tags.values()) element.remove();
       tags.clear();
     }
 
@@ -301,11 +277,11 @@ export namespace GalleryStage {
             marks: content.marks,
           });
           for (const anchor of content.anchors) {
-            const tag: HTMLElement = document.createElement("span");
-            tag.className = "am-viewport-tag";
-            tag.textContent = anchor.id;
-            labels.append(tag);
-            tags.set(anchor.id, tag);
+            const element: HTMLElement = document.createElement("span");
+            element.className = "am-viewport-tag";
+            element.textContent = anchor.id;
+            labels.append(element);
+            tags.set(anchor.id, { element, width: element.offsetWidth, height: element.offsetHeight });
           }
         }
         return { ...prepared, value: { ...made.view, grid: gridCell } };
@@ -343,23 +319,13 @@ export namespace GalleryStage {
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";
-    const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
-    // An arrow a fifth of the model's diagonal, never longer than
-    // 0.12 m, so a mug's contacts are not drawn larger than the mug.
-    const arrow: number = Math.max(
-      0.01,
-      Math.min(
-        LONGEST_MARK_ARROW,
-        0.2 * box.getSize(new THREE.Vector3()).length(),
-      ),
-    );
     const value: IArchetypeView = {
       content: {
         object: model.object,
         marks: AutoMovieGeometryAffordanceMarks.of({
           path: "subject",
           affordances: built.archetype.affordances,
-          arrow,
+          bounds: new THREE.Box3().setFromObject(model.object),
         }),
         anchors: built.archetype.affordances.map((affordance) => ({
           id: affordance.id,

@@ -1,6 +1,4 @@
-import { prepareRenderRig } from "../skeletal-pose/prepareRenderRig";
-import { readRenderRig } from "../skeletal-pose/readRenderRig";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { type Material, Vector3 } from "three";
@@ -8,12 +6,15 @@ import { type Material, Vector3 } from "three";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieSkeleton,
-  IAutoMovieTransform,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigAxis,
+  IAutoMovieRigidTransform,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { bendTube } from "../test/render/bendTube";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
@@ -21,22 +22,72 @@ import { buildSceneModel } from "./buildSceneModel";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
 
-const IDENTITY: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
+const at = (x: number, y: number, z: number): IAutoMovieRigidTransform => ({
+  position: { x, y, z },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
+});
 
-function fixtureModel(): { model: IAutoMovieModel; skeleton: IAutoMovieSkeleton; mesh: IAutoMovieMesh } {
-  const skeleton: IAutoMovieSkeleton = {
-    id: "shared-rig",
-    bones: [
-      { bone: "hips", parent: null, constraint: null, rest: IDENTITY },
+const turn = (id: string, x: number, y: number, z: number): IAutoMovieRigAxis => ({
+  id,
+  motion: "turn",
+  direction: { x, y, z },
+  range: null,
+  rest: 0,
+});
+
+/** The arm turned about its three axes. */
+function turnArm(flexion: number, abduction: number, twist: number): IAutoMovieRigPose {
+  return {
+    root: null,
+    values: Object.entries({ flexion, abduction, twist }).map(([axis, value]) => ({
+      coordinate: { of: "leftUpperArm", axis },
+      value,
+    })),
+  };
+}
+
+/** What the geometry package places for the links of a rig, at rest and in a pose. */
+function readBones(rig: IAutoMovieSkinRig, pose?: IAutoMovieRigPose): readonly IAutoMovieResolvedBone[] {
+  const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
+  const { frames } = pose === undefined ? poser.rest : poser.pose(pose);
+  return AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, frames);
+}
+
+/** An arm whose skin also follows a link that takes half of the arm's twist back. */
+function fixtureModel(): { model: IAutoMovieModel; rig: IAutoMovieSkinRig; mesh: IAutoMovieMesh } {
+  const rig: IAutoMovieSkinRig = {
+    root: at(0, 0, 0),
+    rig: {
+      type: "rig",
+      id: "shared-rig",
+      links: ["hips", "leftUpperArm", "leftUpperArmTwist"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        {
+          id: "leftUpperArm",
+          parent: "hips",
+          child: "leftUpperArm",
+          frame: at(0, 1, 0.2),
+          motion: {
+            type: "axes",
+            axes: [turn("flexion", 1, 0, 0), turn("abduction", 0, 0, 1), turn("twist", 0, 1, 0)],
+          },
+        },
+        {
+          id: "leftUpperArmTwist",
+          parent: "leftUpperArm",
+          child: "leftUpperArmTwist",
+          frame: at(0, 0, 0),
+          motion: { type: "axes", axes: [turn("roll", 0, 1, 0)] },
+        },
+      ],
+    },
+    twists: [
       {
-        bone: "leftUpperArm",
+        follower: { of: "leftUpperArmTwist", axis: "roll" },
+        segment: "leftUpperArm",
         parent: "hips",
-        constraint: null,
-        rest: { ...IDENTITY, translation: { x: 0, y: 1, z: 0.2 } },
+        end: null,
+        fraction: 0.5,
       },
     ],
   };
@@ -47,16 +98,6 @@ function fixtureModel(): { model: IAutoMovieModel; skeleton: IAutoMovieSkeleton;
     indices: [0, 1, 2],
     skin: {
       joints: ["leftUpperArm", "leftUpperArmTwist"],
-      rollHelpers: [
-        {
-          name: "leftUpperArmTwist",
-          parent: "leftUpperArm",
-          source: "leftUpperArm",
-          rest: IDENTITY,
-          rollAxis: "y",
-          weight: -0.5,
-        },
-      ],
       boneIndices: [1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0],
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0],
       method: "dual-quaternion",
@@ -77,16 +118,16 @@ function fixtureModel(): { model: IAutoMovieModel; skeleton: IAutoMovieSkeleton;
         transform: null,
       },
     ],
-    skeleton,
+    rig,
     body: null,
     materials: [],
   };
-  return { model, skeleton, mesh };
+  return { model, rig, mesh };
 }
 
 describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): void => {
   test("shares immutable geometry and material across instances while isolating skeletons and poses", (): void => {
-    const { model, skeleton, mesh } = fixtureModel();
+    const { model, rig, mesh } = fixtureModel();
     const template = prepareSceneModel(model);
     const a = template.instantiate();
     const b = template.instantiate();
@@ -99,29 +140,19 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     assert.strictEqual(meshA.material, meshB.material);
     assert.notStrictEqual(meshA.skeleton, meshB.skeleton);
 
-    const poseA: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [{ bone: "leftUpperArm", flexion: 45, abduction: 30, twist: 60 }],
-    };
-    const poseB: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [{ bone: "leftUpperArm", flexion: -20, abduction: 90, twist: -40 }],
-    };
+    const poseA: IAutoMovieRigPose = turnArm(45, 30, 60);
+    const poseB: IAutoMovieRigPose = turnArm(-20, 90, -40);
     a.applyPose(poseA);
     b.applyPose(poseB);
     a.model.object.updateMatrixWorld(true);
     b.model.object.updateMatrixWorld(true);
 
     // Verify CPU/GPU parity on both independent instances simultaneously.
-    const rig = prepareRenderRig({ skeleton: skeleton });
-    const rest = readRenderRig(rig, { pose: { skeleton: skeleton.id, root: null, joints: [] } }).bones;
-    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
+    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, readBones(rig));
     const outA = new Float64Array(mesh.positions.length);
     const outB = new Float64Array(mesh.positions.length);
-    skinInto(readRenderRig(rig, { pose: poseA }).bones, outA);
-    skinInto(readRenderRig(rig, { pose: poseB }).bones, outB);
+    skinInto(readBones(rig, poseA), outA);
+    skinInto(readBones(rig, poseB), outB);
 
     const ptA = new Vector3();
     const ptB = new Vector3();
@@ -149,63 +180,6 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     template.dispose();
     assert.equal(template.disposed, true);
     assert.throws(() => template.instantiate(), /disposed/);
-  });
-
-  test("a sample moves the joints its visemes, its expression and its gaze are bound to, and a pose only its own", (): void => {
-    const rest: IAutoMovieTransform = { ...IDENTITY, translation: { x: 0, y: 0.1, z: 0 } };
-    const { model, skeleton } = fixtureModel();
-    const template = prepareSceneModel({
-      ...model,
-      skeleton: {
-        ...skeleton,
-        bones: [
-          ...skeleton.bones,
-          { bone: "jaw", parent: "hips", constraint: null, rest },
-          { bone: "leftEye", parent: "hips", constraint: null, rest },
-        ],
-      },
-      visemeJoints: [{ viseme: "aa", joint: "jaw", flexion: 20, abduction: 0, twist: 0 }],
-      expressionJoints: [{ channel: "jawLeft", joint: "jaw", flexion: 0, abduction: 0, twist: 4 }],
-      lookAt: { type: "bone", horizontalInner: 30, horizontalOuter: 30, verticalDown: 30, verticalUp: 30 },
-    });
-    const instance = template.instantiate();
-    const pose: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [{ bone: "leftUpperArm", flexion: 45, abduction: 0, twist: 0 }],
-    };
-    function turn(bone: "jaw" | "leftEye" | "leftUpperArm"): number {
-      return 2 * Math.acos(Math.min(1, Math.abs(instance.model.bones.get(bone)!.quaternion.w))) * 180 / Math.PI;
-    }
-    const near = (value: number, expected: number): void => assert.ok(Math.abs(value - expected) < 1e-4, `${value}`);
-
-    instance.applySample({ pose, expression: null, visemes: { aa: 1 } });
-    near(turn("jaw"), 20);
-    near(turn("leftUpperArm"), 45);
-    near(turn("leftEye"), 0);
-
-    // A soft voice opens the jaw less, and a gaze turns the eye.
-    instance.applySample({
-      pose,
-      expression: { preset: "neutral", intensity: 1, blendshapes: [{ channel: "eyeLookDownLeft", weight: 1 }] },
-      visemes: { aa: 1 },
-      voiceEffort: 0.5,
-    });
-    near(turn("jaw"), 10);
-    near(turn("leftEye"), 30);
-
-    instance.applySample({
-      pose, expression: { preset: "neutral", intensity: 1, blendshapes: [{ channel: "jawLeft", weight: 1 }] },
-    });
-    near(turn("jaw"), 4);
-    near(turn("leftEye"), 0);
-
-    instance.applyPose(pose);
-    near(turn("jaw"), 0);
-    near(turn("leftUpperArm"), 45);
-    instance.dispose();
-    assert.throws(() => instance.applySample({ pose, expression: null }), /disposed/);
-    template.dispose();
   });
 
   test("draws a model placed once as one placed many times", (): void => {
@@ -253,12 +227,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     });
     assert.notStrictEqual(first[0]!.skeleton, second[0]!.skeleton);
 
-    const pose: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [{ bone: "spine", flexion: 30, abduction: null, twist: null }],
-    };
-    a.applyPose(pose);
+    a.applyPose(bendTube(30));
     assert.deepEqual(
       [first, second].map((meshes: PosedSkinnedMesh[]): number[] =>
         meshes.slice(1).map((piece: PosedSkinnedMesh): number => piece.morphTargetInfluences![0]!),
@@ -274,7 +243,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
   });
 
   test("normalizes unnormalized 4-slot and 8-slot skin weights to match buildSceneModel without mutating caller buffers", (): void => {
-    const { model: baseModel, skeleton } = fixtureModel();
+    const { model: baseModel, rig } = fixtureModel();
     const callerWeights4: Float32Array = new Float32Array([
       2, 0, 0, 0,
       0, 4, 0, 0,
@@ -321,16 +290,10 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
         assert.ok(Math.abs(wPrep.getZ(i) - wBuilt.getZ(i)) < 1e-6);
         assert.ok(Math.abs(wPrep.getW(i) - wBuilt.getW(i)) < 1e-6);
       }
-      const pose: IAutoMoviePose = {
-        skeleton: skeleton.id,
-        root: null,
-        joints: [{ bone: "leftUpperArm", flexion: 40, abduction: 25, twist: 50 }],
-      };
+      const pose: IAutoMovieRigPose = turnArm(40, 25, 50);
       inst4.applyPose(pose);
       inst4.model.object.updateMatrixWorld(true);
       const pt: Vector3 = pMesh.getVertexPosition(2, new Vector3());
-      const rig4 = prepareRenderRig({ skeleton: skeleton });
-      const rest4 = readRenderRig(rig4, { pose: { skeleton: skeleton.id, root: null, joints: [] } }).bones;
       const normalizedMesh4: IAutoMovieMesh = {
         ...mesh4,
         skin: {
@@ -339,8 +302,8 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
         },
       };
       const out4 = new Float64Array(normalizedMesh4.positions.length);
-      AutoMovieGeometrySkinning.prepareSkinMeshInto(normalizedMesh4, rest4)(
-        readRenderRig(rig4, { pose: pose }).bones,
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(normalizedMesh4, readBones(rig))(
+        readBones(rig, pose),
         out4,
       );
       assert.ok(

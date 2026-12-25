@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeSkateboard.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -31,6 +32,7 @@ export function declareSkateboard(
   AutoMovieArchetypeSkateboard.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.skateboard, ...params.colors };
   const width = quantity<Dimension>("width");
   const wheelbase = quantity<Dimension>("wheelbase");
   const thickness = quantity<Dimension>("thickness");
@@ -65,7 +67,7 @@ export function declareSkateboard(
     run: Bind<number>,
   ): Bind<IAutoMovieModelElement> => ({
     id,
-    color: "#c8a77a",
+    color: colors.deck,
     shape: {
       type: "extrusion",
       outer: [
@@ -105,14 +107,14 @@ export function declareSkateboard(
     parts: [
       {
         id: "deck",
-        color: "#c8a77a",
+        color: colors.deck,
         shape: { type: "box", width, height: thickness, depth: flat },
       },
       kicked("nose-kick", quantity<Dimension>("nose")),
       kicked("tail-kick", quantity<Dimension>("tail")),
       ...trucks.map(({ end }) => ({
         id: `truck-${end}`,
-        color: "#9aa1a8",
+        color: colors.trucks,
         shape: {
           type: "box" as const,
           width: difference(width, scaled(2, tread)),
@@ -123,7 +125,7 @@ export function declareSkateboard(
       // Each axle runs from its truck's end out through the wheel's tread.
       ...wheels.map(({ end, side, at, out }) => ({
         id: `wheel-${end}-${side}`,
-        color: "#f2efe6",
+        color: colors.wheels,
         shape: {
           type: "strut" as const,
           radius: scaled(0.5, wheel),
@@ -169,7 +171,7 @@ export function declareSkateboard(
       // the board, so a deck leaned to one side steers both axles to that side.
       ...trucks.map(({ end }) => ({
         id: `${end}Lean` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at: {
           part: `truck-${end}`,
           turn: {
@@ -183,7 +185,7 @@ export function declareSkateboard(
       })),
       ...wheels.map(({ end, side }) => ({
         id: `${end}-${side}-spin` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at: { part: `wheel-${end}-${side}`, ...AXIS },
         travel: 360,
         rollingRadius: scaled(0.5, wheel),
@@ -195,7 +197,6 @@ export function declareSkateboard(
     sites: touching([
       ...wheels.map(({ end, side }) => ({
         id: `wheel-${end}-${side}` as const,
-        kind: "ledge" as const,
         at: {
           part: `truck-${end}`,
           align: {
@@ -211,21 +212,18 @@ export function declareSkateboard(
       })),
       ...trucks.map(({ stance, z }) => ({
         id: stance,
-        kind: "surface" as const,
         at: { part: "deck", align: { y: "max" as const }, offset: { z } },
         width,
         depth: baseplate,
       })),
       {
-        id: "deck",
-        kind: "surface",
+        id: "top",
         at: { part: "deck", align: { y: "max" } },
         width,
         depth: flat,
       },
       {
         id: "nose",
-        kind: "ledge",
         at: {
           part: "nose-kick",
           align: { y: "max", z: "max" },
@@ -235,7 +233,6 @@ export function declareSkateboard(
       },
       {
         id: "tail",
-        kind: "ledge",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "min" },
@@ -245,7 +242,6 @@ export function declareSkateboard(
       },
       {
         id: "tailStrike",
-        kind: "ledge",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "max" },
@@ -255,7 +251,6 @@ export function declareSkateboard(
       },
       {
         id: "tailStance",
-        kind: "surface",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "min" },

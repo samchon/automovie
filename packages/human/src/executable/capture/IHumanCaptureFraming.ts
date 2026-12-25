@@ -1,7 +1,12 @@
 import type * as THREE from "three";
 
-/** Fixed world-space framing for a comparison, in metres. */
+/** Where a camera looks and from how far, in metres of the world. */
 export interface IHumanCaptureFraming {
-  centre: THREE.Vector3;
-  distance: number;
+  readonly centre: THREE.Vector3;
+
+  /** Distance at which the lens shows what is asked. */
+  readonly distance: number;
+
+  /** Distance at which the camera stands and zooms instead. Absent, it stands at `distance`. */
+  readonly overview?: number;
 }

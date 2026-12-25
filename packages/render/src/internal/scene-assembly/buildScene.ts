@@ -15,10 +15,10 @@ import { applyShadowParticipation } from "../environment-lighting/applyShadowPar
 import { buildLight } from "../environment-lighting/buildLight";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
-import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
-import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
+import { applySceneMedia } from "../volumetric-lighting/applySceneMedia";
 import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";
 import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
@@ -99,12 +99,12 @@ export function buildScene(
 
   // The atmosphere is a scene property, not an object.
   applySceneFog(root, scene.fog);
-  applySceneMedium(root, scene.medium);
+  applySceneMedia(root, scene.media);
   applySceneEnvironment(root, scene.environment, environmentTexture);
 
   applyShadowParticipation(root);
 
-  const cameras: THREE.PerspectiveCamera[] = scene.cameras.map(buildCamera);
+  const cameras: THREE.Camera[] = scene.cameras.map(buildCamera);
   if (softFrame === undefined) return { scene: root, cameras, lights };
   const softProps: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(root);
   try {

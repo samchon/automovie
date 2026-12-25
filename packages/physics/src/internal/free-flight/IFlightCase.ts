@@ -26,6 +26,15 @@ export interface IFlightCase {
   /** Radius of the ball that it is, or `null` when it is no ball around its centre of mass. */
   readonly ball: number | null;
 
+  /** Metres from the middle of its thickest part to the nearest side. No step may pass over more. */
+  readonly thick: number;
+
+  /**
+   * Radians per second at which the axis of its turning is itself turned until it is pushed. Absent, that axis
+   * stays.
+   */
+  readonly sway?: readonly [number, number, number] | undefined;
+
   /** Whether its inertia is the same about every axis. */
   readonly equal: boolean;
 

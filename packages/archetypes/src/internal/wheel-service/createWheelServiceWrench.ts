@@ -12,9 +12,6 @@ import { createWheelServiceHub } from "./createWheelServiceHub";
 import { createWheelServiceWheel } from "./createWheelServiceWheel";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.WrenchAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
 /**
  * A socket with a hexagonal recess on a cranked bar.
  *
@@ -54,13 +51,9 @@ export function createWheelServiceWrench(
     constraints: [
       {
         terms: { socketOuterRadius: 1, fastenerRadius: -1, socketClearance: -1 },
-        minimum: 0.001,
-        reason: "The socket has a wall round its recess.",
-      },
-      {
-        terms: { socketOuterRadius: 1, extensionRadius: -1 },
         minimum: 0,
-        reason: "The extension stands on the socket's bottom.",
+        open: "minimum",
+        reason: "The socket has a wall round its recess.",
       },
       {
         terms: { barLength: 1, gripPlace: -1, gripLength: -0.5 },
@@ -183,13 +176,11 @@ export function createWheelServiceWrench(
     sites: touching([
       {
         id: "drive",
-        kind: "socket",
         at: { part: "socket-back", ...AXLE },
         radius: bore,
       },
       {
         id: "grip",
-        kind: "handle",
         materialPart: "bar",
         at: {
           part: "extension",
@@ -198,7 +189,6 @@ export function createWheelServiceWrench(
           offset: { y: quantity("gripPlace") },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         symmetry: "round",
         aperture: scaled(2, barRadius),
         length: quantity("gripLength"),
@@ -206,3 +196,6 @@ export function createWheelServiceWrench(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.WrenchAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;

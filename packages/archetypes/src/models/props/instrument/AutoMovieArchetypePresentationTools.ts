@@ -5,9 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
+import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
+import { PRESENTATION_COLORS } from "../../../internal/presentation-tools/PRESENTATION_COLORS";
 
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
 export namespace AutoMovieArchetypePresentationTools {
@@ -16,7 +18,7 @@ export namespace AutoMovieArchetypePresentationTools {
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -43,7 +45,7 @@ export namespace AutoMovieArchetypePresentationTools {
    *   its `seat` coincides with a seat of the marker.
    * - Eraser: `grip`, `feltFace`.
    * - Laser pointer: `grip`, `emitterAxis`, the `thumbButton` button and its
-   *   top `thumbButtonPad`, which moves with it.
+   *   top `thumbButtonPush`, which moves with it.
    */
   export type Affordance =
     | "grip"
@@ -54,7 +56,7 @@ export namespace AutoMovieArchetypePresentationTools {
     | "feltFace"
     | "emitterAxis"
     | "thumbButton"
-    | "thumbButtonPad";
+    | "thumbButtonPush";
 
   /**
    * Sizes and button travel in metres and the mass in kilograms. A cap takes the
@@ -74,12 +76,15 @@ export namespace AutoMovieArchetypePresentationTools {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How the tools are made. Each kind reads its own rows. */
@@ -108,6 +113,9 @@ export namespace AutoMovieArchetypePresentationTools {
     /** The round of an eraser's corners, of its width. */
     corner: number;
 
+    /** The cut of the ridge's edges, of the body's height. */
+    edge: number;
+
     /** The flat plate over the felt, of the body's height; the ridge has the rest. */
     backing: number;
 
@@ -122,6 +130,9 @@ export namespace AutoMovieArchetypePresentationTools {
 
     /** The thumb button's place before the middle, of the pointer's length. */
     button: number;
+
+    /** The thumb button's key. */
+    key: IKey;
   }
 
   /** The ridge on an eraser's back. */
@@ -136,14 +147,29 @@ export namespace AutoMovieArchetypePresentationTools {
     length: number;
   }
 
-  /** The authored build. */
+  /** The key under a pointer's thumb. */
+  export interface IKey {
+    /** How far it stands out of the body while it is up, of its travel. */
+    proud: number;
+
+    /** How deep its foot stands in the body while it is up, of the radius. */
+    foot: number;
+  }
+
+  /** What of the tools has a colour of its own. */
+  export type Colored = keyof typeof PRESENTATION_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PRESENTATION_COLORS;
+
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PRESENTATION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PRESENTATION_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
@@ -153,7 +179,7 @@ export namespace AutoMovieArchetypePresentationTools {
     laserPointer: {},
   };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
+  /** One size of each kind, in metres and kilograms; an estimate. */
   export const REFERENCE = {
     whiteboardMarker: {
       length: 0.11,
@@ -184,4 +210,14 @@ export namespace AutoMovieArchetypePresentationTools {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      whiteboardMarker: true,
+      whiteboardMarkerCap: true,
+      boardEraser: true,
+      laserPointer: true,
+    }),
+  } as const;
 }

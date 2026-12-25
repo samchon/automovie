@@ -1,4 +1,5 @@
 import type { IAutoMovieLoudnessIntent } from "../../production/delivery/IAutoMovieLoudnessIntent";
+import type { IAutoMovieVideoSoundTrack } from "../capture/IAutoMovieVideoSoundTrack";
 import type { IAutoMovieDeliveryContentAuditContentFinding } from "./IAutoMovieDeliveryContentAuditContentFinding";
 import type { IAutoMovieDeliveryContentAuditLoudnessFinding } from "./IAutoMovieDeliveryContentAuditLoudnessFinding";
 import type { IAutoMovieDeliveryContentAuditStreamFinding } from "./IAutoMovieDeliveryContentAuditStreamFinding";
@@ -20,7 +21,7 @@ export namespace IAutoMovieDeliveryContentAudit {
     timeBase: Ratio;
   }
 
-  /** The selected primary stream under inspection. */
+  /** The medium of a stream under inspection. */
   export type Media = "video" | "audio";
 
   /**
@@ -157,6 +158,15 @@ export namespace IAutoMovieDeliveryContentAudit {
    */
   export type IStream = IMissingStream | IUncoveredStream | IDecodedStream;
 
+  /** The streams of one file, or the inputs they were encoded from. */
+  export interface IStreams {
+    /** The first picture stream. */
+    video: IStream;
+
+    /** Every sound stream in the order of the file; empty when it has none. */
+    audio: readonly IStream[];
+  }
+
   /** The file has no stream of the chosen medium. */
   export interface IMissingStream {
     /** The stream gave no evidence. */
@@ -185,6 +195,12 @@ export namespace IAutoMovieDeliveryContentAudit {
 
     /** The stream's index in the file. */
     index: number;
+
+    /** The role the file states for a sound track, when it states one. */
+    role?: string;
+
+    /** The ISO 639-2 language the file states for a sound track, when it states one. */
+    language?: string;
 
     /** The first decoded frame or sample. */
     start: ITimestamp;
@@ -282,16 +298,17 @@ export namespace IAutoMovieDeliveryContentAudit {
      * with.
      */
     thresholds: IThresholds;
-    /** Decoded evidence of the delivered file's primary video and audio streams. */
-    streams: Readonly<Record<Media, IStream>>;
+    /** Decoded evidence of the delivered file's picture and of each sound stream. */
+    streams: Readonly<IStreams>;
     /**
      * The encoder's own inputs measured by the same detectors and thresholds:
-     * the drawn frame sequence and the padded soundtrack. An interval they also
-     * show was drawn rather than introduced by encoding. A medium whose
-     * reference is incomplete leaves all its intervals unclassified, allowed or
-     * not. A medium without a reference leaves its unallowed ones unclassified.
+     * the drawn frame sequence and each padded sound track, in the order the
+     * encoder got them. An interval they also show was drawn rather than
+     * introduced by encoding. A stream whose reference is incomplete leaves all
+     * its intervals unclassified, allowed or not. A stream without a reference
+     * leaves its unallowed ones unclassified.
      */
-    reference?: Readonly<Partial<Record<Media, IStream>>>;
+    reference?: Readonly<Partial<IStreams>>;
   }
 
   /** The expected object of {@link IProps}. */
@@ -306,6 +323,13 @@ export namespace IAutoMovieDeliveryContentAudit {
     audioRequired: boolean;
 
     /**
+     * The sound tracks the encoder was given, in the order of the file. Each
+     * one that is absent, stands in another place or was never ordered is a
+     * finding. Absent, the file is not compared with an order.
+     */
+    sounds?: readonly Pick<IAutoMovieVideoSoundTrack, "role" | "language">[];
+
+    /**
      * Whether an interval the drawn source also shows still needs an authored
      * allowance. Defaults to true; a production without declared delivery intent
      * passes false.
@@ -316,7 +340,7 @@ export namespace IAutoMovieDeliveryContentAudit {
     allowances?: readonly IAllowance[];
 
     /**
-     * Loudness targets the decoded audio must meet; absent, loudness and true
+     * Loudness targets each decoded sound track must meet; absent, loudness and true
      * peak are reported with the stream but not checked. With them, a decoded audio
      * stream without a `loudness` measurement is a finding.
      */

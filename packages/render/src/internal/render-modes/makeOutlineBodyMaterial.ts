@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { GRADIENT_NOISE_GLSL } from "../raster-processing/GRADIENT_NOISE_GLSL";
 import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
 
 /**
@@ -17,8 +18,6 @@ import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVe
  *
  * `uCover` is the share of its pixels a see-through surface takes, spread
  * evenly over the picture, so that a count of pixels weighs it by what it hides.
- *
- * @reference J. Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014 course, interleaved gradient noise
  */
 export function makeOutlineBodyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -50,11 +49,12 @@ export function makeOutlineBodyMaterial(): THREE.ShaderMaterial {
       varying vec3 vTurn;
       flat varying float vBody;
       #include <clipping_planes_pars_fragment>
+      ${GRADIENT_NOISE_GLSL}
       void main() {
         #include <clipping_planes_fragment>
         if ( uCover < 1.0 ) {
           vec2 grain = gl_FragCoord.xy + 5.588238 * mod( vBody, 64.0 );
-          if ( fract( 52.9829189 * fract( dot( grain, vec2( 0.06711056, 0.00583715 ) ) ) ) >= uCover ) discard;
+          if ( gradientNoise( grain ) >= uCover ) discard;
         }
         vec3 face = normalize( cross( dFdx( vPlace ), dFdy( vPlace ) ) );
         vec3 turn = dot( vTurn, vTurn ) > 0.0 ? normalize( vTurn ) : face;

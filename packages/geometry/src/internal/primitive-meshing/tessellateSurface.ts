@@ -1,4 +1,3 @@
-import { AutoMovieGeometrySpace } from "../../space/AutoMovieGeometrySpace";
 import type {
   IAutoMovieFootprint,
   IAutoMovieGeometryError,
@@ -9,9 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
+import { AutoMovieGeometrySpace } from "../../space/AutoMovieGeometrySpace";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../graded-ground/tessellateGround";
 import { latticeCuts } from "./latticeCuts";
@@ -41,16 +41,28 @@ export function tessellateSurface(
   if (surface.height.kind === "graded") {
     const { ground, triangles }: IGroundDrawing =
       drawing ?? prepareGroundTriangles(surface.height);
-    const value: IAutoMovieTessellation | null = tessellateGround(ground, triangles, [{ pieces, drawn: true }])[0]!;
+    const value: IAutoMovieTessellation | null = tessellateGround(
+      ground,
+      triangles,
+      [{ pieces, drawn: true }],
+    )[0]!;
     if (value === null) return beside();
     if (triangles.miss === null) return { success: true, value };
     return {
-      success: false, value,
-      errors: [missGeometry("surface",
-        `The ground may miss its rule by ${triangles.miss} m. A tolerance of ${ground.tolerance} m takes more triangles than there is room for.`, {
-          path: "$input.height.tolerance", value: triangles.miss, expected: `A miss of at most ${ground.tolerance} m`,
-          fix: `Give a tolerance of ${triangles.miss} m, or a smaller or smoother ground.`,
-        })],
+      success: false,
+      value,
+      errors: [
+        missGeometry(
+          "surface",
+          `The ground may miss its rule by ${triangles.miss} m. A tolerance of ${ground.tolerance} m takes more triangles than there is room for.`,
+          {
+            path: "$input.height.tolerance",
+            value: triangles.miss,
+            expected: `A miss of at most ${ground.tolerance} m`,
+            fix: `Give a tolerance of ${triangles.miss} m, or a smaller or smoother ground.`,
+          },
+        ),
+      ],
     };
   }
   if (surface.height.kind !== "heightfield")
@@ -86,11 +98,20 @@ export function tessellateSurface(
         if (clipped.length >= 3) cells.push(clipped);
       }
   }
-  return cells.length === 0 ? beside() : { success: true, value: tessellatePolygons(surface, cells) };
+  return cells.length === 0
+    ? beside()
+    : { success: true, value: tessellatePolygons(surface, cells) };
 
   function beside(): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-    return refuseGeometry("surface", "The footprint lies beside everything that the height rule covers, so nothing is drawn.", {
-      path: "$input.height", value: surface.height.kind, expected: "A height rule that covers the footprint", fix: "Move the footprint into the extent of the rule.",
-    });
+    return refuseGeometry(
+      "surface",
+      "The footprint lies beside everything that the height rule covers, so nothing is drawn.",
+      {
+        path: "$input.height",
+        value: surface.height.kind,
+        expected: "A height rule that covers the footprint",
+        fix: "Move the footprint into the extent of the rule.",
+      },
+    );
   }
 }

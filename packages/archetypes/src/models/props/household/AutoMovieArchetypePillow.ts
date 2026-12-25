@@ -6,11 +6,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PILLOW_BUILD } from "../../../internal/pillow/PILLOW_BUILD";
 import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "../../../internal/pillow/PILLOW_UNITS";
 import { createPillowArchetype } from "../../../internal/pillow/createPillowArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a bed pillow or a throw cushion. */
 export namespace AutoMovieArchetypePillow {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypePillow {
    *
    * @param params Source location, required `kind`, optional scene ID and any
    *   measurement other than the kind's own.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -67,10 +67,16 @@ export namespace AutoMovieArchetypePillow {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
-    /** Which pillow: it gives every size left out, the name and the colour. */
+    /** Which pillow: it gives every size, the name and the color left out. */
     kind: Kind;
+
+    /** What it is called, such as a bolster; the kind's name when absent. */
+    name?: string;
+
+    /** Color of the cover, as `#rrggbb`; the kind's when absent. */
+    color?: string;
 
     /** Scene object ID, defaulting to `pillow`. */
     id?: string;
@@ -115,7 +121,7 @@ export namespace AutoMovieArchetypePillow {
     rise: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PILLOW_BUILD;
 
   /**
@@ -127,7 +133,10 @@ export namespace AutoMovieArchetypePillow {
   export type Kind = "bed" | "throwCushion";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bed: true, throwCushion: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bed: true,
+    throwCushion: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<
@@ -135,10 +144,13 @@ export namespace AutoMovieArchetypePillow {
   > = { bed: {}, throwCushion: {} };
 
   /**
-   * What each kind measures where its author says nothing. All of it is
-   * authored: no product was measured for it.
+   * What each kind measures where its author says nothing. The sizes are
+   * estimates that an author can state over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
   > = PILLOW_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

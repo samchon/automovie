@@ -1,5 +1,8 @@
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerJobRequest, IAutoMovieCompilerStorage } from "../../session";
+import type {
+  IAutoMovieCompilerJobRequest,
+  IAutoMovieCompilerStorage,
+} from "../../session";
 import { finding } from "../diagnostics";
 import type { IDatabase } from "../records/IDatabase";
 import type { IPendingJob } from "./IPendingJob";
@@ -8,7 +11,10 @@ import { jobAddress } from "./jobAddress";
 /** Join equal jobs of a session, and put a forced one behind the work before it. */
 export function createJobQueue(
   database: IDatabase,
-): (entry: string, request: IAutoMovieCompilerJobRequest) => ReturnType<AutoMovieCompiler["runJob"]> {
+): (
+  entry: string,
+  request: IAutoMovieCompilerJobRequest,
+) => ReturnType<AutoMovieCompiler["runJob"]> {
   const queues: WeakMap<IAutoMovieCompilerStorage, Map<string, IPendingJob>> = new WeakMap();
   return async function enqueue(
     entry: string,
@@ -20,9 +26,23 @@ export function createJobQueue(
       kind: IAutoMovieCompilerJobRequest.FindingKind,
       reason: string,
     ): Awaited<ReturnType<AutoMovieCompiler["runJob"]>> {
-      return { success: false, value: null, errors: [finding(kind, [name], [], identity,
-        `A verified result of ${name} for this identity`, reason,
-        kind === "stale" ? "Ask again in an open session." : "Correct the request or its job before asking again.")] };
+      return {
+        success: false,
+        value: null,
+        errors: [
+          finding(
+            kind,
+            [name],
+            [],
+            identity,
+            `A verified result of ${name} for this identity`,
+            reason,
+            kind === "stale"
+              ? "Ask again in an open session."
+              : "Correct the request or its job before asking again.",
+          ),
+        ],
+      };
     }
     function stale(): boolean {
       return signal.aborted || !database.snapshot(entry);
@@ -40,8 +60,14 @@ export function createJobQueue(
       } catch (error) {
         return failure(stale() ? "stale" : "storage", String(error));
       }
-      if (stale()) return failure("stale", "The session closed during the read of the store.");
-      if (!replace && stored && stored.size === stored.bytes.length && await refusal(stored.bytes) === null)
+      if (stale())
+        return failure("stale", "The session closed during the read of the store.");
+      if (
+        !replace &&
+        stored &&
+        stored.size === stored.bytes.length &&
+        await refusal(stored.bytes) === null
+      )
         return { success: true, value: { identity, bytes: new Uint8Array(stored.bytes) } };
       let result: IAutoMovieCompilerJobRequest.IResult | IAutoMovieCompilerJobRequest.IFailure;
       try {
@@ -49,8 +75,10 @@ export function createJobQueue(
       } catch (error) {
         return failure(stale() ? "stale" : "run", String(error));
       }
-      if (stale()) return failure("stale", "The session closed while the job ran.");
-      if ("stage" in result) return failure("run", `${result.stage}: ${result.message}`);
+      if (stale())
+        return failure("stale", "The session closed while the job ran.");
+      if ("stage" in result)
+        return failure("run", `${result.stage}: ${result.message}`);
       if (result.identity !== identity)
         return failure("result", `The job reported the identity ${result.identity}.`);
       const refused: string | null = await refusal(result.bytes);
@@ -58,9 +86,12 @@ export function createJobQueue(
       const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(result.bytes);
       try {
         const accepted: boolean = await storage.store({
-          address, bytes: bytes.slice(), expected: stored?.generation ?? null,
+          address,
+          bytes: bytes.slice(),
+          expected: stored?.generation ?? null,
         });
-        if (!accepted || stale()) return failure("stale", "The session closed or another process stored a result.");
+        if (!accepted || stale())
+          return failure("stale", "The session closed or another process stored a result.");
       } catch (error) {
         return failure(stale() ? "stale" : "storage", String(error));
       }
@@ -77,7 +108,9 @@ export function createJobQueue(
     if (prior && (!replace || prior.replace) && prior.limit === maximumBytes)
       return structuredClone(await prior.work);
     // Wait for either outcome of the prior job. Only its own caller receives its failure.
-    const ready: Promise<unknown> = prior ? prior.work.catch(() => undefined) : Promise.resolve();
+    const ready: Promise<unknown> = prior
+      ? prior.work.catch(() => undefined)
+      : Promise.resolve();
     const work: ReturnType<AutoMovieCompiler["runJob"]> = ready.then(produce);
     queue.set(address, { work, limit: maximumBytes, replace: !!replace });
     try {

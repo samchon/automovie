@@ -1,6 +1,7 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieDeclaration,
   IAutoMovieLandmarkSet,
   IAutoMovieModelDeclaration,
@@ -16,14 +17,12 @@ import { describe, test } from "vitest";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { createAdult } from "../internal/test/createAdult";
-import { filmSequence } from "../internal/test/filmSequence";
+import { stillFilm } from "../internal/test/stillFilm";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
 
-const location = { file: "crate.ts", line: 1, column: 1 };
-
 const lever: IAutoMovieRig = {
-  type: "rig", id: "lever", location, links: [{ id: "post", mass: null, solids: [] }, { id: "arm", mass: null, solids: [] }],
+  type: "rig", id: "lever", links: [{ id: "post", mass: null, solids: [] }, { id: "arm", mass: null, solids: [] }],
   joints: [{
     id: "pivot", parent: "post", child: "arm",
     frame: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -33,7 +32,7 @@ const lever: IAutoMovieRig = {
 
 /** 2 kg in a box of 0.2 by 0.4 by 0.6 m, with its middle 1 m above the ground. */
 const crate: IAutoMovieModelDeclaration = {
-  type: "model", id: "crate", name: "Crate", location, draw: { family: "crate", units: {} },
+  type: "model", id: "crate", name: "Crate", draw: { family: "crate", units: {} },
   physics: { material: "wood" },
   parts: [{ id: "block", mass: 2, shape: { type: "box", width: 0.2, height: 0.4, depth: 0.6 } }],
   connections: [{ parent: { part: null, offset: { y: 1 } }, child: { part: "block" } }],
@@ -44,8 +43,8 @@ const flap: IAutoMovieModelDeclaration = {
   ...crate, id: "flap",
   joints: [{ id: "swing", kind: "hinge", at: { part: null, offset: { x: 0.5, y: 1 }, turn: { z: 90 } }, carries: ["block"], travel: 80, reverse: 10 }],
   sites: [
-    { id: "grip", kind: "surface", at: { part: "block", align: { x: "max" }, turn: { z: -90 } }, surface: { type: "rectangle", width: 0.1, depth: 0.2 } },
-    { id: "foot", kind: "surface", at: { part: null, offset: { z: 2 } }, surface: { type: "point" } },
+    { id: "grip", at: { part: "block", align: { x: "max" }, turn: { z: -90 } }, surface: { type: "rectangle", width: 0.1, depth: 0.2 } },
+    { id: "foot", at: { part: null, offset: { z: 2 } }, surface: { type: "point" } },
   ],
 };
 
@@ -53,15 +52,16 @@ const still = { x: 0, y: 0, z: 0, w: 1 };
 
 /** 6 kg that turn about a post, 0.5 m from it, as a rig that comes from outside. */
 const gate: IAutoMovieSuppliedModel = {
-  type: "supplied-model", id: "gate", location,
+  type: "supplied-model", id: "gate",
   source: { type: "rig", entity: {
-    profile: null, sites: [], slots: [], effectors: [],
-    rig: { id: "gate", bones: [
-      { bone: "post", parent: null, rest: { translation: { x: 0, y: 0, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: { type: "fixed" } },
-      { bone: "wing", parent: "post", rest: { translation: { x: 0, y: 1, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: {
-        type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: -15, max: 90 },
-      } },
-    ] },
+    sites: [],
+    root: { id: "post", frame: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+    joints: [{
+      parent: "post", child: "wing", frame: { position: { x: 0, y: 1, z: 0 }, rotation: still },
+      motion: { type: "axes", axes: [
+        { id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -15, most: 90 }, rest: 0, damping: 2 },
+      ] },
+    }],
     bodies: [{
       link: "wing", parts: [], body: { mass: 6, centerOfMass: { x: 0.5, y: 0, z: 0 } }, inertia: { x: 0.2, y: 0.3, z: 0.4 },
       shapes: [{
@@ -74,22 +74,27 @@ const gate: IAutoMovieSuppliedModel = {
 
 /** A session with the reading installed in it. */
 interface IReading {
-  /** One entry for each rig that was made. */
+  /** The names of what the reading computed, one entry for each run. */
   readonly made: readonly string[];
   submit(node: IAutoMovieDeclaration): void;
-  read(target: IAutoMovieDeclaration["type"], id: string, line?: number): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
+  read(target: IAutoMovieDeclaration["type"], id: string, location?: IAutoMovieCompilerLocation): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
   close(): void;
 }
 
 function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
   const made: string[] = [];
-  const session = createSession({
-    observe(event): void {
-      if (event.type === "execute" && event.name === "rigReading.rig") made.push(event.name);
-    },
-  }, productionServices);
+  const session = createSession({}, productionServices);
+  const records = AutoMovieCompilerRecording.create({ registry: session.database });
   const run = AutoMovieCompilerRigReading.install({
-    records: AutoMovieCompilerRecording.create({ registry: session.database }),
+    records: {
+      record: (definition) => records.record({
+        ...definition,
+        compute(context, input) {
+          made.push(definition.name);
+          return definition.compute(context, input);
+        },
+      }),
+    },
   });
   const submit = (...all: readonly IAutoMovieDeclaration[]): void => {
     assert.ok(session.database.submit("", all).success);
@@ -98,10 +103,10 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
   return {
     made,
     submit,
-    read(target, id, line = 1) {
+    read(target, id, location) {
       const result = session.open("").run<ReturnType<typeof run>, never>({}, (context) => ({
         success: true,
-        value: run(context, { type: "reference", target, id, location: { ...location, line } }),
+        value: run(context, { type: "reference", target, id, location }),
       }));
       assert.ok(result.success);
       return result.value;
@@ -146,7 +151,7 @@ describe("The rig of a declaration", (): void => {
       layers: [[{ type: "disc", at: "tip", radius: 4, color: [1, 0, 0] }]],
     });
     assert.deepEqual(rigOf({ ...lever, landmarks: [picture("arm")] }).landmarks, [picture("arm")]);
-    assert.deepEqual(rigOf({ ...flap, entity: { effectors: [], rig: { landmarks: [picture("swing")] } } }).landmarks, [picture("swing")]);
+    assert.deepEqual(rigOf({ ...flap, rig: { landmarks: [picture("swing")] } }).landmarks, [picture("swing")]);
   });
 
   test("a model without a joint is one link with its mass about its own centre", (): void => {
@@ -206,25 +211,28 @@ describe("The rig of a declaration", (): void => {
   });
 
   test("a wheel of 20 teeth turns one of 40 half as far the other way", (): void => {
+    const mesh = {
+      type: "sum", id: "mesh", range: { least: 0, most: 0 },
+      terms: [{ coordinate: { of: "large" }, factor: 40 }, { coordinate: { of: "small" }, factor: 20 }],
+    } as const;
     const rig = rigOf({ ...crate, id: "gears", joints: [
-      { id: "small", kind: "knob", at: { part: null }, carries: ["block"], travel: 360 },
-      { id: "large", kind: "knob", at: { part: null, offset: { x: 3 } }, carries: [], follows: { type: "ratio", id: "small", ratio: -20 / 40 } },
-    ] });
-    assert.deepEqual(rig.couplings, [{
-      type: "sum", id: "large#follows",
-      terms: [{ coordinate: { of: "large" }, factor: 1 }, { coordinate: { of: "small" }, factor: 0.5 }],
-      range: { least: 0, most: 0 },
-    }]);
+      { id: "small", kind: "hinge", at: { part: null }, carries: ["block"], travel: 360 },
+      { id: "large", kind: "hinge", at: { part: null, offset: { x: 3 } }, carries: [] },
+    ], rig: { couplings: [mesh] } });
+    assert.deepEqual(rig.couplings, [mesh]);
+    const { motion } = rig.joints!.find(({ id }) => id === "large")!;
+    assert.ok(motion.type === "axes");
+    assert.deepEqual(motion.axes[0]!.range, { least: -180, most: 0 });
   });
 
   test("what the declaration states for its rig is laid over what is made", (): void => {
     const stated = (least: number): IAutoMovieModelDeclaration => ({
       ...flap,
-      entity: { effectors: [], rig: {
+      rig: {
         coordinates: [{ coordinate: { of: "swing" }, range: { least, most: 20 } }],
         sites: [{ id: "edge", at: { part: "block", align: { x: "min" } }, surface: { type: "point" } }],
         ends: [{ id: "reach", from: "root", site: "edge" }],
-      } },
+      },
     });
     const rig = rigOf(stated(-5));
     const { motion } = rig.joints![0]!;
@@ -236,7 +244,7 @@ describe("The rig of a declaration", (): void => {
     const wider = reading.read("model", "flap");
     reading.close();
     assert.ok(!wider.success);
-    assert.deepEqual(wider.errors.map((error) => [error.kind, error.segments]), [["range", ["entity", "rig", "coordinates", 0, "range"]]]);
+    assert.deepEqual(wider.errors.map((error) => [error.kind, error.segments]), [["range", ["rig", "coordinates", 0, "range"]]]);
     // The rig comes all the same, with the measured end of the range.
     const kept = wider.value!.joints![0]!.motion;
     assert.ok(kept.type === "axes");
@@ -293,7 +301,10 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual([parent, child], ["post", "wing"]);
     near(frame.position, { x: 0, y: 1, z: 0 });
     assert.ok(motion.type === "axes");
-    assert.deepEqual(motion.axes.map(({ direction, range }) => [direction, range]), [[{ x: 0, y: 1, z: 0 }, { least: -15, most: 90 }]]);
+    // The joint comes with all that is stated for it.
+    assert.deepEqual(motion.axes, [{
+      id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -15, most: 90 }, rest: 0, damping: 2,
+    }]);
     const { mass, solids } = rig.links[1]!;
     assert.ok(mass !== null && nclose(mass.mass, 6, 0.001));
     near(mass.centre, { x: 0.5, y: 0, z: 0 });
@@ -305,31 +316,31 @@ describe("The rig of a declaration", (): void => {
   });
 
   test("a figure and its skin have the one rig that the figure makes", (): void => {
-    const adult = createAdult("adult", location);
+    const adult = createAdult("adult");
     const rig = rigOf(adult);
     assert.equal(rig.id, "adult");
     assert.ok(nclose(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0), 75, 0.001));
-    const skin = rigOf({ type: "skin", id: "suit", location, human: adult, detail: "draw", piecesChord: 0.001 });
+    const skin = rigOf({ type: "skin", id: "suit", human: adult, detail: "draw" });
     assert.deepEqual(skin, { ...rig, id: "suit" });
   });
 
   test("a figure whose weight cannot be is moved without one, and that is told", (): void => {
-    const reading = open({ ...createAdult("sketch", location), massKg: -1 });
+    const reading = open({ ...createAdult("sketch"), massKg: -1 });
     const result = reading.read("human", "sketch");
     reading.close();
     assert.ok(result.success);
     assert.ok(result.value.links.length > 0 && result.value.links.every(({ mass }) => mass === null));
-    assert.ok(result.warnings?.some(({ producer }) => producer === "human.humanSegments"));
+    assert.ok(result.warnings?.some(({ producer }) => producer === "human.segments"));
   });
 
   test("an environment is one link that never moves", (): void => {
-    const rig = rigOf({ type: "environment", id: "yard", location, seed: 1, entries: [] });
+    const rig = rigOf({ type: "environment", id: "yard", seed: 1, entries: [] });
     assert.deepEqual(rig.links, [{ id: "ground", mass: null, solids: [] }]);
     assert.equal(rig.joints, undefined);
   });
 
   test("a name that is not declared and a declaration that is no body have no rig", (): void => {
-    const reading = open(lever, filmSequence(100, 0));
+    const reading = open(lever, stillFilm(100, 0));
     const absent = reading.read("rig", "winch");
     const film = reading.read("sequence", "film");
     reading.close();
@@ -342,21 +353,23 @@ describe("The rig of a declaration", (): void => {
 
   test("a rig is made once for all who name it and again only when it changes", (): void => {
     const reading = open(crate);
-    const first = reading.read("model", "crate", 3);
-    const second = reading.read("model", "crate", 8);
+    const [here, there] = [3, 8].map((line): IAutoMovieCompilerLocation => ({ file: "crate.ts", line, column: 1 }));
+    const first = reading.read("model", "crate", here);
+    const second = reading.read("model", "crate", there);
     assert.ok(first.success && second.success);
-    assert.equal(first.value.location.line, 3);
-    assert.equal(second.value.location.line, 8);
-    assert.deepEqual({ ...second.value, location }, { ...first.value, location });
-    assert.equal(reading.made.length, 1);
+    const once: number = reading.made.length;
+    assert.equal(new Set(reading.made).size, once);
+    assert.deepEqual(first.value.location, here);
+    assert.deepEqual(second.value.location, there);
+    assert.deepEqual({ ...second.value, location: here }, first.value);
     const block = crate.parts[0]!;
     reading.submit({ ...crate, parts: [{ ...block, color: "#ff0000" }] });
     assert.ok(reading.read("model", "crate").success);
-    assert.equal(reading.made.length, 1);
+    assert.equal(reading.made.length, once);
     reading.submit({ ...crate, parts: [{ ...block, mass: 3 }] });
     const heavier = reading.read("model", "crate");
     reading.close();
     assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
-    assert.equal(reading.made.length, 2);
+    assert.ok(reading.made.length > once);
   });
 });

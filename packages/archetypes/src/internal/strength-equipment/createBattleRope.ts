@@ -15,10 +15,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
 import { declareSwivel } from "./declareSwivel";
-
-type Affordance = AutoMovieArchetypeBattleRope.Affordance;
-type Dimension = AutoMovieArchetypeBattleRope.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * One rope round an anchor, its two halves lying on the floor toward `-Z` with a
@@ -28,7 +25,7 @@ export function createBattleRope(
   params: AutoMovieArchetypeBattleRope.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const ROPE = params.color ?? "#1f2124";
+  const colors = { ...STRENGTH_COLORS.battleRope, ...params.colors };
   const height = quantity<Dimension>("height");
   const reach = quantity<Dimension>("reach");
   const hand = quantity<Dimension>("hand");
@@ -39,8 +36,24 @@ export function createBattleRope(
   const apart = scaled(0.5, quantity<Dimension>("spread"));
   const front = scaled(-1, reach);
   const sides = [
-    { name: "left", side: 1, draw: "leftDraw", grip: "leftGrip", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
-    { name: "right", side: -1, draw: "rightDraw", grip: "rightGrip", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
+    {
+      name: "left",
+      side: 1,
+      draw: "leftDraw",
+      grip: "leftGrip",
+      swing: "leftSwing",
+      aim: "leftAim",
+      twist: "leftTwist",
+    },
+    {
+      name: "right",
+      side: -1,
+      draw: "rightDraw",
+      grip: "rightGrip",
+      swing: "rightSwing",
+      aim: "rightAim",
+      twist: "rightTwist",
+    },
   ] as const;
 
   return {
@@ -86,16 +99,13 @@ export function createBattleRope(
         gather: difference(reach, hand),
       },
       constraints: [
-        { terms: { diameter: 0.5, height: -1 }, maximum: 0, reason: "The rope lies on the floor at its anchor or over it." },
-        { terms: { handleDiameter: 0.5, height: -1 }, maximum: 0, reason: "The anchor is no lower than the handles." },
-        { terms: { handleDiameter: 1, spread: -1 }, maximum: 0, reason: "The two handles lie clear of each other." },
         { terms: { hand: 1, reach: -1 }, maximum: 0, reason: "The handles lie before the anchor." },
         { terms: { taut: 1, hand: 1, half: -1 }, maximum: 0, reason: "Each half reaches its handle from the anchor." },
       ],
     },
     parts: [
       {
-        id: "bight", color: ROPE,
+        id: "bight", color: colors.rope,
         shape: {
           type: "strut", radius,
           from: { part: null, offset: { x: scaled(-1, round), y: height } },
@@ -103,7 +113,7 @@ export function createBattleRope(
         },
       },
       ...sides.map(({ name, side }): Node<IAutoMovieModelElement> => ({
-        id: `handle-${name}`, color: "#3a3d42", surface: "rubber",
+        id: `handle-${name}`, color: colors.handles, surface: "rubber",
         shape: {
           type: "strut", radius: level,
           from: { part: null, offset: { x: scaled(side, apart), y: level, z: front } },
@@ -111,7 +121,9 @@ export function createBattleRope(
         },
       })),
     ],
-    joints: sides.flatMap(({ name, side, draw, ...turns }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+    joints: sides.flatMap((
+      { name, side, draw, ...turns },
+    ): Node<IAutoMovieModelJoint<Affordance>>[] => [
       ...declareSwivel<Affordance>(turns, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, null).map(
         ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
           ...hinge, kind: "hinge",
@@ -130,29 +142,37 @@ export function createBattleRope(
         rides: turns.twist,
       },
     ]),
-    // @todo A half is one straight cord that is only shown as slack. The engine's
-    // loose cord, which yields to its own weight, to the floor and to a hand,
-    // replaces `rope-left` and `rope-right`.
+    relations: [
+      { type: "above", things: ["bight"] },
+      // Hands cross the two halves while they swing them.
+      { type: "apart", things: ["handle-left"], from: ["handle-right"], poses: [[]] },
+    ],
+    // Without its matter a half is one straight cord, which is only shown as slack.
     lines: sides.map(({ name, side }): Node<IAutoMovieModelLine> => ({
-      id: `rope-${name}`, color: ROPE, radius,
+      id: `rope-${name}`, color: colors.rope, radius,
       length: difference(quantity<Dimension>("half"), hand),
+      ...(params.matter === undefined ? {} : { matter: params.matter }),
       from: { part: null, offset: { x: scaled(side, round), y: height } },
       to: { part: `handle-${name}`, align: { y: "min" } },
     })),
     sites: touching([
       {
-        id: "anchor", kind: "hook",
+        id: "anchor", 
         at: { part: "bight", axes: "model", facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } } },
       },
       ...sides.map(({ name, grip }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id: grip, kind: "handle", symmetry: "round",
+        id: grip, symmetry: "round",
         at: {
           part: `handle-${name}`, axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power", aperture: handleDiameter, length: hand,
+        aperture: handleDiameter, length: hand,
       })),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+type Affordance = AutoMovieArchetypeBattleRope.Affordance;
+type Dimension = AutoMovieArchetypeBattleRope.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

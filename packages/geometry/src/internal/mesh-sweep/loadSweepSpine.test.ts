@@ -58,12 +58,12 @@ describe("loadSweepSpine", () => {
     );
   });
 
-  test("refuses a zero authored end tangent", () => {
+  test("keeps the spline's own direction for an authored end tangent of no length", () => {
     for (const [tangents, what] of [
       [{ start: { x: 0, y: 0, z: 0 } }, "start"],
       [{ end: { x: 0, y: 0, z: 0 } }, "end"],
     ] as const) {
-      const rejected = loadSweepSpine(
+      const loaded = loadSweepSpine(
             {
               points: [
                 { x: 0, y: 0, z: 0 },
@@ -74,10 +74,11 @@ describe("loadSweepSpine", () => {
             },
             true,
       );
-      assert.ok(!rejected.success);
-      assert.equal(rejected.value, null);
-      assert.equal(rejected.errors[0]?.path, `$input.spine.tangents.${what}`);
-      assert.equal(rejected.errors[0]?.reason, `sweep spine ${what} tangent must not be zero`);
+      assert.ok(loaded.success);
+      assert.deepEqual(loaded.warnings?.map(({ path }) => path), [`$input.spine.tangents.${what}`]);
+      const out: Float64Array = new Float64Array(3);
+      loaded.value.tangent(what === "start" ? 0 : 1, out, 0);
+      assert.deepEqual([...out], [1, 0, 0]);
     }
   });
 });

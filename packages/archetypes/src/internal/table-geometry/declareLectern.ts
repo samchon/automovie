@@ -9,10 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeLectern.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;
+import { LECTERN_COLORS } from "./LECTERN_COLORS";
 
 /**
  * A hollow cabinet whose top slopes down toward the speaker on `+Z`, and the
@@ -22,6 +19,7 @@ export function declareLectern(
   params: AutoMovieArchetypeLectern.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLectern.Affordance, Dimension> {
+  const colors = { ...LECTERN_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const run = quantity<Dimension>("run");
@@ -52,12 +50,12 @@ export function declareLectern(
           }),
         },
         hollow: quantity<Dimension>("panel"),
-        color: "#6b4a2f",
+        color: colors.cabinet,
       },
       {
         id: "surface",
         shape: { type: "box", width, height: quantity<Dimension>("slab"), depth },
-        color: "#7d5a3c",
+        color: colors.surface,
       },
     ],
     connections: [
@@ -78,14 +76,12 @@ export function declareLectern(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "surface", align: { y: "max" } },
         width,
         depth,
       },
       {
-        id: "front",
-        kind: "ledge",
+        id: "face",
         at: { part: "surface", align: { y: "max", z: "max" } },
         length: width,
       },
@@ -93,3 +89,7 @@ export function declareLectern(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeLectern.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;

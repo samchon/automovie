@@ -1,7 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
+
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { MOLDED_CRATE_BUILD } from "../../../internal/container-geometry/MOLDED_CRATE_BUILD";
+import { MOLDED_CRATE_COLORS } from "../../../internal/container-geometry/MOLDED_CRATE_COLORS";
+import { SCENIC_CONTAINER_BANDS } from "../../../internal/container-geometry/SCENIC_CONTAINER_BANDS";
+import { SCENIC_CONTAINER_UNITS } from "../../../internal/container-geometry/SCENIC_CONTAINER_UNITS";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /**
  * Constructs an open molded crate with a supported floor inside its ribbed
@@ -33,16 +41,16 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
   /**
    * `inside` is the upward rectangle supported by the crate floor within its
-   * walls. With `handHolds`, `frontLeftLift`, `frontRightLift`, `rearLeftLift`
-   * and `rearRightLift` are hook grips on the side rims over their openings,
+   * walls. With `handHolds`, `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`
+   * and `rearRightGrip` are hook grips on the side rims over their openings,
    * `+Y` down, left `+X`, front `+Z`, the hand closing along `+Z`.
    */
   export type Affordance =
     | "inside"
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift";
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip";
 
   /** How a crate is made; shares are of its outside sizes. */
   export interface IBuild {
@@ -61,9 +69,6 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
     /** The openings of the side walls, which {@link IParams.handHolds} makes. */
     hold: IHold;
-
-    /** Color of the crate, as `#rrggbb`. */
-    color: string;
   }
 
   /** An opening under a side rim for two hands, metres. */
@@ -81,11 +86,17 @@ export namespace AutoMovieArchetypeMoldedCrate {
     breadth?: number;
   }
 
-  /** The build of a crate whose author states none; all of it is authored. */
+  /** The build of a crate whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MOLDED_CRATE_BUILD;
 
+  /** What has a color of its own: the whole `crate`. */
+  export type Colored = "crate";
+
+  /** The color where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MOLDED_CRATE_COLORS;
+
   /** Optional scene ID, outside sizes, mass and build. */
-  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IParams extends IScenicContainerInputs {
     /**
      * Whose sizes these are. `published` is the crate of the measured bands. A
      * `specimen` states its own width, depth, height and mass.
@@ -97,10 +108,21 @@ export namespace AutoMovieArchetypeMoldedCrate {
     /** What the crate is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Opens each side wall under its rim for two hands, over a sill, and adds
      * the corner lift grips. Absent, the side ribs leave no room for a hand.
      */
     handHolds?: true;
   }
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SCENIC_CONTAINER_UNITS;
+
+  /** The published crate's outside sizes and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    SCENIC_CONTAINER_BANDS.moldedCrate;
 }

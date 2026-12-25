@@ -12,7 +12,7 @@ For long work with passes, extract identities, choices, states, chronology, spac
 
 ## Beats
 
-- Write one beat per exchange, and end it when intent or initiative changes.
+- Write one beat per exchange, and end it when intent or initiative changes. Make each beat playable in time and check that it changes the situation or the audience's understanding.
 - Specify a gesture, view, sound or transition only when the audience's reading or a fixed requirement depends on it.
 - Carry visible background groups through each beat.
 - For silent 3D motion hints, pair dialogue with physical and facial acting that conveys it without speech.

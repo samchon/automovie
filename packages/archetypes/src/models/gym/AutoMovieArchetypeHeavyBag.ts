@@ -7,8 +7,9 @@ import type {
 
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the heavy bag archetype from its recipe. */
+/** A hanging heavy bag, also called a punching bag or sandbag. */
 export namespace AutoMovieArchetypeHeavyBag {
   /**
    * A hanging heavy bag: a cylinder of the drawn height and diameter hanging
@@ -58,19 +59,40 @@ export namespace AutoMovieArchetypeHeavyBag {
    * - `chain`: from the hook down to the bag's top.
    * - `chainDiameter`: one strand's.
    * - `chainMass`: all strands together, kilograms.
+   * - `swingTravel`: how far the bag swings to any side, degrees; 90 when absent, where
+   *   it lies level with its hook.
+   * - `twistTravel`: how far it turns round itself either way, degrees; half a turn when
+   *   absent.
    */
   export type Dimension =
     | "height" | "diameter" | "mass"
-    | "chain" | "chainDiameter" | "chainMass";
+    | "chain" | "chainDiameter" | "chainMass"
+    | "swingTravel" | "twistTravel";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = HEAVY_BAG_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bag`, `chain`: each its own.
+   */
+  export type Colored = "chain" | "bag";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.heavyBag;
+
   /** Measurements of the installed apparatus. */
-  export interface IParams extends Record<"height" | "diameter" | "mass", number> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Record<
+    "height" | "diameter" | "mass",
+    number
+  >, Partial<Record<"swingTravel" | "twistTravel", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** The chain it hangs on; hung straight from its top when absent. */
     chain?: IChain;

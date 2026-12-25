@@ -2,9 +2,9 @@ import type { IAutoMovieFrameOffset } from "@automovie/interface";
 
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * A surface of one person flat on the skin of another one, as frames that agree: `a` is what comes

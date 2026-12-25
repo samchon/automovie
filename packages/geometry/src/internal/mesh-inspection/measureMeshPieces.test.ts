@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "../../operations/AutoMovieGeometryMeshInspectionOperations";
+import * as AutoMovieGeometryMeshInspectionOperations from "../../operations/AutoMovieGeometryMeshInspectionOperations";
 import { measureMeshPieces } from "./measureMeshPieces";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -109,6 +109,34 @@ describe("measureMeshPieces", () => {
     const flipped: number[] = [0, 3, 2, ...CUBE_INDICES.slice(3)];
     const [piece] = measureMeshPieces(mesh(CUBE, flipped), true);
     assert.deepEqual([piece!.consistentlyWound, piece!.orientable, piece!.boundaryCycles], [false, true, null]);
+  });
+
+  test("reads genus and sides from the edges of a tube, a torus and a Moebius band", () => {
+    /** Five quads round, joined end to end, and turned over at the join when twisted. */
+    const band = (rows: number, closed: boolean, twisted: boolean) => {
+      const at = (column: number, row: number): number =>
+        5 * (twisted && column === 5 ? rows - 1 - row : row % rows) + (column % 5);
+      const indices: number[] = [];
+      for (let row: number = 0; row < (closed ? rows : rows - 1); ++row)
+        for (let column: number = 0; column < 5; ++column) {
+          const [a, b, c, d] = [at(column, row), at(column + 1, row), at(column, row + 1), at(column + 1, row + 1)];
+          indices.push(a, c, b, b, c, d);
+        }
+      // No three points of this curve lie on one line.
+      return mesh(Array.from({ length: 5 * rows }, (_: unknown, i: number) => [i, i * i, i * i * i]).flat(), indices);
+    };
+    const read = (rows: number, closed: boolean, twisted: boolean) => {
+      const [piece] = measureMeshPieces(band(rows, closed, twisted));
+      return [piece!.euler, piece!.boundaryLoops, piece!.orientable, piece!.genus];
+    };
+    assert.deepEqual(read(2, false, false), [0, 2, true, 0]);
+    assert.deepEqual(read(5, true, false), [0, 0, true, 1]);
+    assert.deepEqual(read(2, false, true), [0, 1, false, null]);
+  });
+
+  test("gives no sides and no genus to triangles that meet three at an edge", () => {
+    const [piece] = measureMeshPieces(mesh([0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, -1, -1, 0], [0, 1, 2, 0, 1, 3, 0, 1, 4]));
+    assert.deepEqual([piece!.edges, piece!.manifold, piece!.orientable, piece!.genus], [7, false, null, null]);
   });
 
   test("summarizes a 20,000-triangle planar sheet as one orientable genus-zero piece", () => {

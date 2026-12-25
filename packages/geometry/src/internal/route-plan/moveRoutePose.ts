@@ -3,12 +3,20 @@ import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 
 /** Carry a pose over a share of a piece. */
-export function moveRoutePose({ x, z, heading }: IRoutePose, piece: IRoutePiece, share: number = 1): IRoutePose {
+export function moveRoutePose(
+  { x, z, heading }: IRoutePose,
+  piece: IRoutePiece,
+  share: number = 1,
+): IRoutePose {
   const turn: number = piece.turn * share;
   const from: number = heading + piece.course;
   if (turn === 0) {
     const length: number = piece.length * share;
-    return { x: x + length * sinBinary64(from), z: z + length * cosBinary64(from), heading };
+    return {
+      x: x + length * sinBinary64(from),
+      z: z + length * cosBinary64(from),
+      heading,
+    };
   }
   const radius: number = piece.length / piece.turn;
   return {

@@ -6,12 +6,12 @@ import type {
   IAutoMovieStagingReportCorrection,
 } from "@automovie/interface";
 
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import type { IReportBasis } from "./IReportBasis";
 import { addOpponents } from "./addOpponents";
 import { clipTimes } from "./clipTimes";
 import { compareCoordinate } from "./compareCoordinate";
 import { compareRoot } from "./compareRoot";
-import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { rigCoordinate } from "./rigCoordinate";
 
 /**
@@ -24,14 +24,22 @@ import { rigCoordinate } from "./rigCoordinate";
  *
  * @param reads What each statement reads.
  */
-export function reportCorrections({ context, held }: IReportBasis, reads: IAutoMovieResolvedReads): readonly IAutoMovieStagingReportCorrection[] {
+export function reportCorrections(
+  { context, held }: IReportBasis,
+  reads: IAutoMovieResolvedReads,
+): readonly IAutoMovieStagingReportCorrection[] {
   const { laid, motion, staging } = context;
   if (laid === null) return [];
   const { tolerance } = staging.staging;
   return motion.bodies.flatMap((body, number) => {
     const { rig } = body;
-    const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((one) => clipTimes(laid.bodies[number]!.exists, one));
-    const coordinates: readonly IAutoMovieStagingReportCorrection[] = rig.coordinates.flatMap(({ unit }, coordinate) => {
+    const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((
+      one,
+    ) => clipTimes(laid.bodies[number]!.exists, one));
+    const coordinates: readonly IAutoMovieStagingReportCorrection[] = rig.coordinates.flatMap((
+      { unit },
+      coordinate,
+    ) => {
       if (isSameNumber(motion, laid, number, coordinate)) return [];
       const near: number = coordinateTolerance(rig, coordinate, tolerance);
       return times
@@ -42,22 +50,36 @@ export function reportCorrections({ context, held }: IReportBasis, reads: IAutoM
     });
     const roots: readonly IAutoMovieStagingReportCorrection[] = times
       .flatMap((interval) => compareRoot(context, laid, number, interval))
-      .map(({ interval, most, turn, worst }): IAutoMovieStagingReportCorrection => ({
+      .map((
+        { interval, most, turn, worst },
+      ): IAutoMovieStagingReportCorrection => ({
         body: body.id, coordinate: null, interval, most: { value: most, unit: "m" }, turn, worst, for: causes(number, interval),
       }));
     return [...roots, ...coordinates];
   });
 
-  function causes(number: number, { start, end }: IAutoMovieMotionInterval): readonly IAutoMovieStagingOpponent[] {
+  function causes(
+    number: number,
+    { start, end }: IAutoMovieMotionInterval,
+  ): readonly IAutoMovieStagingOpponent[] {
     return held
-      .filter(({ second, statement }) => second >= start && second <= end && reads.statements[statement]!.unknowns.some(({ body }) => body === number))
+      .filter(({ second, statement }) => second >= start && second <= end && reads.statements[statement]!.unknowns.some((
+        { body },
+      ) => body === number))
       .reduce<readonly IAutoMovieStagingOpponent[]>(
         (found, { against, statement }) => addOpponents(found, [{ type: "statement", statement: staging.statements[statement]!.address }, ...against]), []);
   }
 }
 
 /** Whether a coordinate keeps one number in both motions. */
-function isSameNumber(played: IAutoMovieStagedMotion, laid: IAutoMovieStagedMotion, number: number, coordinate: number): boolean {
+function isSameNumber(
+  played: IAutoMovieStagedMotion,
+  laid: IAutoMovieStagedMotion,
+  number: number,
+  coordinate: number,
+): boolean {
   const [a, b] = [played.bodies[number]!, laid.bodies[number]!];
-  return a.coordinates[coordinate]! < 0 && b.coordinates[coordinate]! < 0 && a.still[coordinate] === b.still[coordinate];
+  return a.coordinates[coordinate]! < 0 &&
+    b.coordinates[coordinate]! < 0 &&
+    a.still[coordinate] === b.still[coordinate];
 }

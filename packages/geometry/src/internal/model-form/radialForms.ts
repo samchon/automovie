@@ -1,9 +1,14 @@
 import type {
-  IAutoMovieModelShapeDome, IAutoMovieModelShapeEllipsoid, IAutoMovieModelShapeRing,
-  IAutoMovieModelShapeTorus, IAutoMovieModelShapeTube, IAutoMovieVector2, IAutoMovieVector3,
+  IAutoMovieModelShapeDome,
+  IAutoMovieModelShapeEllipsoid,
+  IAutoMovieModelShapeRing,
+  IAutoMovieModelShapeTorus,
+  IAutoMovieModelShapeTube,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { planarCross } from "../planar-intersection/planarCross";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
 import type { IModelForm } from "./IModelForm";
@@ -15,10 +20,13 @@ import { roundSegments } from "./roundSegments";
 import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
 
-// OpenJSCAD 4375468d31b1 packages/modeling/src/primitives/ellipsoid.js:44-92
-// and ellipsoid.test.js:18. Manifold 84d02588223e src/constructors.cpp:307-440.
-// A sector owns both radial end planes. Never fill the empty central hole.
-// A stretch without a volume is left out and told.
+/**
+ * The convex sectors of a round form. Each has both of its radial end planes, and a hole in
+ * the middle stays open. A stretch without a volume is left out and told.
+ *
+ * @reference [OpenJSCAD](https://github.com/jscad/OpenJSCAD.org): the rings of an ellipsoid
+ * @reference [Manifold](https://github.com/elalish/manifold): a profile turned in sectors
+ */
 export function radialForms(
   shape: IAutoMovieModelShapeDome | IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeRing |
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,
@@ -28,21 +36,34 @@ export function radialForms(
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
   const around: number = shape.arc ? shape.arc.to - shape.arc.from : 360;
   const start: number = shape.arc?.from ?? 0;
-  const segments: number = shape.type === "torus" ? plan!.count
-    : shape.type === "tube" ? shape.segments ?? roundSegments(Math.max(...shape.stations.map(({ outer }) => outer)), around, { from: start, touch: shape.radii })
-    : shape.type === "ring" ? shape.segments ?? roundSegments(Math.max(...shape.profile.map(({ x }) => x)), around, { from: start, touch: shape.radii })
-    : shape.longitudes ?? bands(around, start);
-  const directions: IAutoMovieVector2[] = radialDirections(segments, shape.arc,
-    "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex");
+  const segments: number = shape.type === "torus"
+    ? plan!.count
+    : shape.type === "tube"
+      ? (shape.segments ?? roundSegments(Math.max(...shape.stations.map((
+        { outer },
+      ) => outer)), around, { from: start, touch: shape.radii }))
+      : shape.type === "ring"
+        ? (shape.segments ?? roundSegments(Math.max(...shape.profile.map((
+          { x },
+        ) => x)), around, { from: start, touch: shape.radii }))
+        : (shape.longitudes ?? bands(around, start));
+  const directions: IAutoMovieVector2[] = radialDirections(
+    segments,
+    shape.arc,
+    "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex",
+  );
   const full: boolean = directions.length === segments;
   switch (shape.type) {
     case "tube": {
-      if (segments < 3 || shape.stations.length < 2) throw new RangeError("A tube needs stations and three sectors");
+      if (segments < 3 || shape.stations.length < 2)
+        throw new RangeError("A tube needs stations and three sectors");
       for (const station of shape.stations)
         if ((station.inner ?? 0) < 0 || station.outer < (station.inner ?? 0))
           throw new RangeError("Inner radius exceeds tube wall");
       for (let i: number = 1; i < shape.stations.length; ++i)
-        if (shape.stations[i - 1]!.y >= shape.stations[i]!.y) throw new RangeError("Tube station heights must increase");
+        if (shape.stations[i -
+          1]!.y >= shape.stations[i]!.y)
+          throw new RangeError("Tube station heights must increase");
       const stations = roundTube(shape.stations);
       for (let i: number = 1; i < stations.length; ++i) {
         const a = stations[i - 1]!;
@@ -59,7 +80,8 @@ export function radialForms(
           { x: a.inner ?? 0, y: a.y }, { x: a.outer, y: a.y },
           { x: b.outer, y: b.y }, { x: b.inner ?? 0, y: b.y },
         ]);
-        if (result.length === before) tell("stations", `The tube has no volume between ${a.y} m and ${b.y} m`);
+        if (result.length === before)
+          tell("stations", `The tube has no volume between ${a.y} m and ${b.y} m`);
       }
       break;
     }
@@ -69,8 +91,15 @@ export function radialForms(
       let sign: number = 0;
       for (const [i, p] of shape.profile.entries()) {
         const n: number = shape.profile.length;
-        const corner: number = Math.sign(planarCross(p, shape.profile[(i + 1) % n]!, shape.profile[(i + 2) % n]!));
-        if (p.x < 0 || corner * sign < 0) throw new RangeError("A ring needs a convex nonnegative radial profile");
+        const corner: number = Math.sign(
+          planarCross(
+            p,
+            shape.profile[(i + 1) % n]!,
+            shape.profile[(i + 2) % n]!,
+          ),
+        );
+        if (p.x < 0 || corner * sign < 0)
+          throw new RangeError("A ring needs a convex nonnegative radial profile");
         if (corner) sign = corner;
       }
       sectors(shape.profile);
@@ -78,19 +107,30 @@ export function radialForms(
       break;
     }
     case "torus": {
-      if (shape.winds && (shape.winds.after?.length || plan!.length > shape.winds.length))
+      if (
+        shape.winds &&
+        (shape.winds.after?.length ||
+        plan!.length > shape.winds.length)
+      )
         throw new RangeError("Resolve remaining rope length before winding the coil");
       const turns: number = plan!.turns;
       const profile: IAutoMovieVector2[] | undefined = shape.sides === undefined
-        ? undefined : radialDirections(shape.sides);
+        ? undefined
+        : radialDirections(shape.sides);
       for (let turn: number = 0; turn < turns; ++turn) {
         const y: number = turn * 2 * shape.tube;
         if (!profile) for (let i: number = 0; i < segments; ++i) {
           const a: IAutoMovieVector3 = place(directions[i]!, shape.radius, y);
-          const b: IAutoMovieVector3 = place(directions[(i + 1) % directions.length]!, shape.radius, y);
+          const b: IAutoMovieVector3 = place(
+            directions[(i + 1) % directions.length]!,
+            shape.radius,
+            y,
+          );
           result.push(betweenForm(a, b, shape.tube, shape.round));
         }
-        if (profile) sectors(profile.map((p: IAutoMovieVector2): IAutoMovieVector2 => ({
+        if (profile) sectors(profile.map((
+          p: IAutoMovieVector2,
+        ): IAutoMovieVector2 => ({
           x: shape.radius + p.x * shape.tube, y: y + p.y * shape.tube,
         })));
       }
@@ -99,30 +139,52 @@ export function radialForms(
     case "ellipsoid":
     case "dome": {
       const { x, y, z } = shape.radii;
-      const { from, to } = shape.type === "dome" ? shape.latitude : { from: -90, to: 90 };
-      const rows: number = shape.latitudes ?? (shape.type === "dome" ? bands(to - from, from) : 2 * bands(90, 0));
+      const { from, to } = shape.type === "dome"
+        ? shape.latitude
+        : { from: -90, to: 90 };
+      const rows: number = shape.latitudes ??
+        (shape.type === "dome" ? bands(to - from, from) : 2 * bands(90, 0));
       if (Math.min(x, y, z) <= 0 || from < -90 || to > 90 || from >= to ||
         !Number.isSafeInteger(rows) || rows < (shape.type === "dome" ? 1 : 2) ||
         (rows + 1) * directions.length * 3 > 0xffffffff)
         throw new RangeError("Invalid ellipsoid dimensions or latitudes");
-      if (shape.type === "ellipsoid" && shape.arc && !full && shape.arc.to - shape.arc.from > 180)
+      if (
+        shape.type === "ellipsoid" &&
+        shape.arc &&
+        !full &&
+        shape.arc.to - shape.arc.from > 180
+      )
         throw new RangeError("A partial ellipsoid cannot be more than half a turn");
       const rowsOfPoints: IAutoMovieVector3[][] = [];
       for (let j: number = 0; j <= rows; ++j) {
         const angle: number = from + (to - from) * (j / rows);
-        const radial: number = Math.abs(angle) === 90 ? 0 : Math.cos(angle * Math.PI / 180);
+        const radial: number = Math.abs(angle) === 90
+          ? 0
+          : Math.cos(angle * Math.PI / 180);
         const height: number = y * Math.sin(angle * Math.PI / 180);
-        rowsOfPoints.push(directions.map((p: IAutoMovieVector2): IAutoMovieVector3 => ({
-          x: p.x * x * radial, y: height, z: p.y * z * radial,
-        })));
+        rowsOfPoints.push(
+          directions.map(
+            (p: IAutoMovieVector2): IAutoMovieVector3 => ({
+              x: p.x * x * radial,
+              y: height,
+              z: p.y * z * radial,
+            }),
+          ),
+        );
       }
       if (shape.type === "ellipsoid") return [convexForm(rowsOfPoints.flat())];
       const half: number = (to - from) * Math.PI / (360 * rows);
-      const sector: number = ((shape.arc?.to ?? 360) - (shape.arc?.from ?? 0)) * Math.PI / (360 * segments);
+      const sector: number = ((shape.arc?.to ??
+        360) -
+        (shape.arc?.from ??
+        0)) * Math.PI /
+        (360 *
+        segments);
       const apothem: number = Math.cos(half) * Math.cos(sector);
       const outer: number = shape.touch === "face" ? 1 / apothem : 1;
       const inner: number = outer - shape.wall / (Math.min(x, y, z) * apothem);
-      if (inner <= 0 || inner >= outer) throw new RangeError("Dome wall exceeds the inner clearance");
+      if (inner <= 0 || inner >= outer)
+        throw new RangeError("Dome wall exceeds the inner clearance");
       for (let j: number = 0; j < rows; ++j)
         for (let i: number = 0; i < segments; ++i) {
           const corners: IAutoMovieVector3[] = [];
@@ -143,7 +205,11 @@ export function radialForms(
   /** A facet leaves a surface curved both ways by the sum of its two errors. */
   function bands(degrees: number, least: number): number {
     const { x, y, z } = (shape as IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeDome).radii;
-    return roundSegments(Math.max(x, y, z), degrees, { from: least, within: FILM_REFINEMENT / 2, touch: shape.type === "dome" ? shape.touch : "vertex" });
+    return roundSegments(Math.max(x, y, z), degrees, {
+      from: least,
+      within: DRAWN_DEVIATION / 2,
+      touch: shape.type === "dome" ? shape.touch : "vertex",
+    });
   }
 
   function sectors(profile: readonly IAutoMovieVector2[]): void {
@@ -151,7 +217,8 @@ export function radialForms(
       const points: IAutoMovieVector3[] = [];
       for (const p of profile) {
         points.push(place(directions[i]!, p.x, p.y));
-        if (p.x) points.push(place(directions[(i + 1) % directions.length]!, p.x, p.y));
+        if (p.x)
+          points.push(place(directions[(i + 1) % directions.length]!, p.x, p.y));
       }
       keep(points);
     }
@@ -162,7 +229,11 @@ export function radialForms(
     if (cell !== null) result.push(cell);
   }
 
-  function place(d: IAutoMovieVector2, radius: number, y: number): IAutoMovieVector3 {
+  function place(
+    d: IAutoMovieVector2,
+    radius: number,
+    y: number,
+  ): IAutoMovieVector3 {
     return { x: d.x * radius, y, z: d.y * radius };
   }
 }

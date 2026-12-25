@@ -1,1 +1,1 @@
-export * from "./AutoMovieMotionHumanMusic";
+export * from "./AutoMovieMotionDance";

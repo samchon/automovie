@@ -11,7 +11,7 @@ import type {
 export interface IHumanSkinAppearanceSkin
   extends Pick<
     IAutoMovieHumanPreparedSkin,
-    "bodyMesh" | "coordinates" | "lidMargins" | "owners" | "eyeMeshes" | "restBones" | "revision"
+    "bodyMesh" | "coordinates" | "owners" | "eyeMeshes" | "restBones" | "revision"
   > {
   /**
    * Vermilion heights and border in millimetres, and the places that register
@@ -20,6 +20,6 @@ export interface IHumanSkinAppearanceSkin
   readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "lower" | "upper" | "vermilion"> &
     Partial<Pick<IAutoMovieHumanOralAnatomy, "stomion" | "width" | "subnasale" | "menton">>;
 
-  /** Prepared materials, read for the default skin base colour. */
+  /** Prepared materials, read for the colour of the lining, `human.mucosa`. Without it the lining takes the usual one. */
   readonly model: Pick<IAutoMovieModel, "materials">;
 }

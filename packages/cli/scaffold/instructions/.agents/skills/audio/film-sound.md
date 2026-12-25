@@ -12,7 +12,7 @@ Keep usable native sound. For a failed cue, record whether to retake, repair loc
 
 ## Effects
 
-Look for a recorded sound first. Where the required material or movement is missing, record Foley or generate it with an [effects model](models.md#effects-and-ambience), and audition a short result before expanding. Use dry takes when the mix builds the acoustic space. Keep close effects, ambience, dialogue and music on separate tracks, and lower what masks a required cue.
+Match the event, material, action, intensity, distance and space with recorded sound, Foley or generation. Record Foley when the required material or movement is missing. For generation, choose an [effects model](models.md#effects-and-ambience) and audition a short result before expanding. Use dry takes when the mix builds the acoustic space. Keep close effects, ambience, dialogue and music on separate tracks, and lower what masks a required cue.
 
 ## Across cuts
 

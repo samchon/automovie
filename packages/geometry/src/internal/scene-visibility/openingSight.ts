@@ -8,11 +8,12 @@ import type {
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { outlineHull } from "../planar-outline/outlineHull";
-import { buildSightCone } from "./buildSightCone";
 import type { ISightCone } from "./ISightCone";
 import { SIGHT_SLACK } from "./SIGHT_SLACK";
+import { buildSightCone } from "./buildSightCone";
 
 const ring = prepareVertices("x", "y");
 
@@ -45,7 +46,7 @@ export function openingSight(
   let axis: IAutoMovieVector3 = { x: 0, y: 0, z: eye.z > 0 ? -1 : 1 };
   outline.forEach((from, index) => {
     const to: IAutoMovieVector2 = outline[(index + 1) % outline.length]!;
-    const length: number = Math.hypot(to.x - from.x, to.y - from.y);
+    const length: number = hypotBinary64(to.x - from.x, to.y - from.y);
     const inward = {
       x: (from.y - to.y) / length,
       y: (to.x - from.x) / length,

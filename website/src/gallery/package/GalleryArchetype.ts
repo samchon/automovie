@@ -1,16 +1,17 @@
-import { ArchetypeRegistry } from "@automovie/gallery";
 import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieError,
-  IAutoMovieMark,
   IAutoMovieModelBand,
   IAutoMovieModelProducts,
+  IAutoMovieModelSource,
   IAutoMovieResult,
+  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
+import { ArchetypeRegistry } from "./ArchetypeRegistry";
 import { GalleryCatalogue } from "./GalleryCatalogue";
 
 /**
@@ -20,13 +21,32 @@ import { GalleryCatalogue } from "./GalleryCatalogue";
  * moves through.
  */
 export namespace GalleryArchetype {
-  /** Read a reference recipe only when the gallery needs its subject. */
+  /** The example of a producer: one for all variants, or one under the name of each. It is read only when the gallery needs its subject. */
   function referenceOf(
     producer: GalleryCatalogue.IProducer | undefined,
+    variant: string,
   ): GalleryCatalogue.ReferenceParams | undefined {
-    const reference: GalleryCatalogue.Reference | undefined =
+    const published: GalleryCatalogue.Reference | undefined =
       producer?.reference;
-    return typeof reference === "function" ? reference() : reference;
+    const reference: GalleryCatalogue.ReferenceParams | undefined = typeof published === "function" ? published() : published;
+    const own: unknown = reference !== undefined && Object.hasOwn(reference, variant) ? reference[variant] : undefined;
+    return typeof own === "object" && own !== null ? { ...own } : reference;
+  }
+
+  /** A source as the page shows it: what it is, what it says and where to open it. */
+  function cited(source: IAutoMovieModelSource): string {
+    const read = (name: string, reads: string | undefined): string =>
+      reads === undefined ? name : `${name}: ${reads}`;
+    switch (source.type) {
+      case "web":
+        return `${read(source.title, source.reads)} (${source.address})`;
+      case "document":
+        return read(`${source.title}, ${source.place}`, source.reads);
+      case "estimate":
+        return `An estimate: ${source.reason}`;
+      case "several":
+        return read(source.sources.map(cited).join("; "), source.reads);
+    }
   }
 
   /** One built archetype. */
@@ -54,8 +74,8 @@ export namespace GalleryArchetype {
     // A dispatcher inherits the selected factory's reference only. A dog's
     // authored specimen mass therefore cannot override an equid's derived mass.
     const params: Record<string, unknown> = {
-      ...referenceOf(producer),
-      ...referenceOf(producer.producers[request.variant]),
+      ...referenceOf(producer, request.variant),
+      ...referenceOf(producer.producers[request.variant], request.variant),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
     const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined);
@@ -105,8 +125,7 @@ export namespace GalleryArchetype {
                   minimum: band.minimum,
                   maximum: band.maximum,
                   unit: band.unit,
-                  source: band.source,
-                  provisional: false,
+                  source: cited(band.source),
                 },
               ];
             const axis: string | undefined = provenance.figures[name];
@@ -121,14 +140,17 @@ export namespace GalleryArchetype {
                   axis === undefined
                     ? "Derived by the archetype"
                     : `${axis} ${provenance.models[axis]}`,
-                provisional: false,
               },
             ];
           },
         ),
 
         affordances: rest.affordances.map(
-          ({ id, kind }): IGalleryView.IAffordance => ({ id, kind, color: color(kind) }),
+          (place): IGalleryView.IAffordance => ({
+            id: place.id,
+            kind: place.kind === undefined ? null : place.label ?? place.kind,
+            color: `#${AutoMovieGeometryAffordanceMarks.color(place.kind).toString(16).padStart(6, "0")}`,
+          }),
         ),
         joints: [...joints],
       },
@@ -139,29 +161,43 @@ export namespace GalleryArchetype {
       : { success: false, value, errors, warnings };
   }
 
+  /** The joint that follows by a coupling, with the names of those that lead it, which are several where it adds up their travels. */
+  function followed(coupling: IAutoMovieRigCoupling): [string, string][] {
+    if (coupling.type === "table") return [[coupling.follower.of, coupling.leader.of]];
+    const [first, ...others] = coupling.type === "sum" ? coupling.terms : [];
+    if (first === undefined || others.length === 0) return [];
+    const ids: readonly string[] = others.flatMap(({ coordinate, times }): string[] =>
+      times === undefined ? [coordinate.of] : [coordinate.of, times.of]);
+    return [[first.coordinate.of, [...new Set(ids)].join(", ")]];
+  }
+
   /**
    * The joints of a model that move, each with every axis the compiled joint
-   * table states. A follower lists none, and an axis without travel stays out
-   * with a joint that has no other.
+   * table states. A turn without a range is free, so it is offered half a turn
+   * either way. A slide without one states no travel and is offered none. A
+   * follower lists none, and an axis without travel stays out with a joint that
+   * has no other.
    */
   function jointsOf(model: GalleryCatalogue.Model): IGalleryView.IJoint[] {
     const leaders: ReadonlyMap<string, string> = new Map(
-      model.affordances.flatMap(({ id, follows }): [string, string][] =>
-        follows === undefined ? [] : [[id, follows.id]],
-      ),
+      model.couplings.flatMap(followed).reverse().filter(([id]) => !model.freedoms[id]),
     );
     return model.reader.joints.flatMap(
       ({ id, kind, axes }: IAutoMovieModelProducts.IJoint): IGalleryView.IJoint[] => {
         const follows: string | null = leaders.get(id) ?? null;
         if (follows !== null) return [{ id, kind, follows, axes: [] }];
         const free: IGalleryView.IAxis[] = axes.map(
-          ({ channel, range, unit }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => ({
-            key: k === 0 ? id : `${id}:${channel}`,
-            name: axes.length === 1 ? null : channel,
-            minimum: range?.[0] ?? -180,
-            maximum: range?.[1] ?? 180,
-            unit: unit === "deg" ? "degrees" : "m",
-          }),
+          ({ channel, range, unit }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => {
+            const [minimum, maximum]: readonly [number, number] =
+              range ?? (unit === "deg" ? [-180, 180] : [0, 0]);
+            return {
+              key: k === 0 ? id : `${id}:${channel}`,
+              name: axes.length === 1 ? null : channel,
+              minimum,
+              maximum,
+              unit: unit === "deg" ? "degrees" : "m",
+            };
+          },
         );
         return free.some(({ minimum, maximum }): boolean => maximum > minimum)
           ? [{ id, kind, follows, axes: free }]
@@ -169,43 +205,4 @@ export namespace GalleryArchetype {
       },
     );
   }
-
-  /**
-   * The colour the package draws an affordance kind in.
-   *
-   * @todo Read it from `geometry`, once it publishes the colour with each
-   *   affordance kind. The invented contact and the stored colours then go.
-   *
-   * @param kind The affordance kind.
-   * @returns The colour as `#rrggbb`.
-   */
-  export function color(kind: string): string {
-    const known: string | undefined = COLORS.get(kind);
-    if (known !== undefined) return known;
-
-    // The package keeps its palette to itself, so the colour is read from
-    // the mark it makes for a contact of that kind.
-    const mark: IAutoMovieMark | undefined = AutoMovieGeometryAffordanceMarks.of({
-      path: "probe",
-      arrow: 1,
-      affordances: [
-        {
-          id: "probe",
-          kind: kind as never,
-          frame: {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          extent: null,
-        },
-      ],
-    })[0];
-    const hex: string = `#${(mark?.color ?? 0x808080).toString(16).padStart(6, "0")}`;
-    COLORS.set(kind, hex);
-    return hex;
-  }
-
-  /** The colours read so far, by affordance kind. */
-  const COLORS: Map<string, string> = new Map();
 }

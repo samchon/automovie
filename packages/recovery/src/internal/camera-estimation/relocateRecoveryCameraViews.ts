@@ -17,8 +17,10 @@ export function relocateRecoveryCameraViews<Finding extends IAutoMovieRecoveryEr
       `$input.views[${from}]`,
     ]),
   );
-  return findings.map((finding: Finding): Finding => ({
-    ...finding,
-    path: relocateRecoveryPath(finding.path, places),
-  }));
+  return findings.map(
+    (finding: Finding): Finding => ({
+      ...finding,
+      path: relocateRecoveryPath(finding.path, places),
+    }),
+  );
 }

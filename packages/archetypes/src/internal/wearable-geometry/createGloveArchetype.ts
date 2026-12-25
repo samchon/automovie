@@ -7,24 +7,13 @@ import type {
 import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
+import { GLOVE_FORMS } from "./GLOVE_FORMS";
 import { GLOVE_LAWS } from "./GLOVE_LAWS";
 import { GLOVE_REFERENCE } from "./GLOVE_REFERENCE";
 import { GLOVE_RULES } from "./GLOVE_RULES";
 import { GLOVE_UNITS } from "./GLOVE_UNITS";
 import { declareGlove } from "./declareGlove";
-
-type Dimension = AutoMovieArchetypeGlove.Dimension;
-type Constraint = IAutoMovieModelConstraint<Dimension>;
-
-/** Every stall ends in a tip past the palm. */
-const reaches = (finger: Dimension): Constraint => ({
-  terms: { [finger]: 1, fingerRoot: -1, tipLength: -1 },
-  minimum: 0,
-  reason: "A finger reaches past the palm by more than its tip.",
-});
 
 /**
  * Declare a fielder's glove or a catcher's mitt, within the baseball rules or
@@ -34,7 +23,23 @@ export function createGloveArchetype(
   params: AutoMovieArchetypeGlove.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGlove.Affordance, Dimension> {
-  const { kind, rules = "official" } = params;
+  const {
+    kind,
+    rules = "official",
+    location,
+    id,
+    stalls: joined,
+    hand,
+    webStraps,
+    colors,
+    ...fixed
+  } = params;
+  const { name, stalls } = GLOVE_FORMS[kind];
+  const worn = joined ?? stalls;
+  const lengths: ReadonlySet<Dimension> = new Set(
+    worn.map(({ length }) => length),
+  );
+  const absent = FINGERS.filter((length) => !lengths.has(length));
   const bounded: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> =
     {};
   if (rules === "official")
@@ -53,12 +58,15 @@ export function createGloveArchetype(
         family: "glove",
         units: GLOVE_UNITS,
         seed,
-        fixed: params,
-        laws: openLaws<Dimension>(params, GLOVE_LAWS),
+        fixed,
+        laws: GLOVE_LAWS,
         limits: {
-          ...statedLimits<Dimension>(params, GLOVE_UNITS, {
+          ...authoredLimits<Dimension>(GLOVE_UNITS, {
             pocketWidth: "The pocket has a width.",
             pocketLength: "The pocket has a length.",
+            ...Object.fromEntries(
+              [...lengths].map((key) => [key, "The finger has a length."]),
+            ),
           }),
           thickness: authoredLimit(
             "m",
@@ -88,14 +96,7 @@ export function createGloveArchetype(
           ...bounded,
         },
         constraints: [
-          reaches("length"),
-          ...(kind === "fielder"
-            ? [
-                reaches("middleLength"),
-                reaches("ringLength"),
-                reaches("littleLength"),
-              ]
-            : []),
+          ...[...lengths].map(reaches),
           {
             terms: {
               thumbLength: 1,
@@ -128,7 +129,7 @@ export function createGloveArchetype(
           },
           {
             terms: {
-              width: kind === "fielder" ? 1 / 8 : 1 / 2,
+              width: 0.5 / worn.length,
               leather: -1,
               corner: -1,
             },
@@ -142,21 +143,20 @@ export function createGloveArchetype(
           },
         ],
         choices: {
-          kind: {
-            value: kind,
+          kind: { value: kind, options: { fielder: {}, catcher: {} } },
+          // The length of a finger that this glove has no stall for is reported.
+          stalls: {
+            value: "worn",
             options: {
-              // A mitt has no single fingers to measure.
-              fielder:
-                kind === "fielder"
-                  ? {}
-                  : {
-                      limits: authoredLimits<Dimension>(GLOVE_UNITS, {
-                        middleLength: "A fielder's glove has a second finger.",
-                        ringLength: "A fielder's glove has a third finger.",
-                        littleLength: "A fielder's glove has a fourth finger.",
-                      }),
-                    },
-              catcher: {},
+              worn: {},
+              absent: {
+                limits: authoredLimits<Dimension>(
+                  GLOVE_UNITS,
+                  Object.fromEntries(
+                    absent.map((key) => [key, "Another glove has this finger."]),
+                  ),
+                ),
+              },
             },
           },
         },
@@ -164,5 +164,19 @@ export function createGloveArchetype(
       GLOVE_REFERENCE[kind],
     ),
     params,
+    { name, stalls: worn },
   );
 }
+type Dimension = AutoMovieArchetypeGlove.Dimension;
+
+/** The fingers that a glove may have beside its first. */
+const FINGERS = ["middleLength", "ringLength", "littleLength"] as const;
+
+type Constraint = IAutoMovieModelConstraint<Dimension>;
+
+/** Every stall ends in a tip past the palm. */
+const reaches = (finger: Dimension): Constraint => ({
+  terms: { [finger]: 1, fingerRoot: -1, tipLength: -1 },
+  minimum: 0,
+  reason: "A finger reaches past the palm by more than its tip.",
+});

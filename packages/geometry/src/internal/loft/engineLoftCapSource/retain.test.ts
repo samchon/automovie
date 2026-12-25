@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftCapSourceOperations } from "../../../operations/AutoMovieGeometryLoftCapSourceOperations";
+import * as AutoMovieGeometryLoftCapSourceOperations from "../../../operations/AutoMovieGeometryLoftCapSourceOperations";
 import { AutoMovieGeometryViewAxis } from "../../../geometry/surface/AutoMovieGeometryViewAxis";
 import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";

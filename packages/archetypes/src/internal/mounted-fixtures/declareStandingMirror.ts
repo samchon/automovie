@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -14,14 +13,10 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { rodPart } from "../device-parts/rodPart";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import { MIRROR_BUILD } from "./MIRROR_BUILD";
 
 type Dimension = AutoMovieArchetypeMirror.Dimension;
-
-/** Authored: the room between a post and the panel beside it, metres. */
-const PLAY: number = 0.003;
-
-const WOOD: string = "#a9825a";
-const IRON: string = "#5c5c5e";
 
 const SIDES = [
   { name: "left", side: 1, x: "max" },
@@ -34,14 +29,10 @@ const SIDES = [
  */
 export function declareStandingMirror(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: {
-    location: IAutoMovieCompilerLocation;
-    id?: string;
-    post?: number;
-    pivot?: number;
-    tilt?: number;
-  },
+  params: AutoMovieArchetypeMirror.IKindParams<"cheval">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMirror.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.chevalMirror, ...params.colors };
+  const build = { ...MIRROR_BUILD, ...params.build };
   const panel = quantity<Dimension>("panel");
   const foot = quantity<Dimension>("foot");
   const glass = quantity<Dimension>("glass");
@@ -54,7 +45,7 @@ export function declareStandingMirror(
     params.pivot === undefined
       ? scaled(0.5, sum(quantity<Dimension>("height"), foot))
       : quantity<Dimension>("pivot");
-  const edge = difference(difference(half, post), PLAY);
+  const edge = difference(difference(half, post), build.play);
   const across = scaled(2, edge);
   const feet = SIDES.flatMap(({ name }) => [`post-${name}`, `foot-${name}`]);
   return {
@@ -67,10 +58,16 @@ export function declareStandingMirror(
       { type: "apart", things: ["panel", "glass"], from: [...feet, "rail"] },
     ],
     parts: [
-      boxPart<Dimension>("panel", across, height, difference(panel, glass), WOOD),
+      boxPart<Dimension>(
+        "panel",
+        across,
+        height,
+        difference(panel, glass),
+        colors.wood,
+      ),
       {
         id: "glass",
-        color: "#dfe6ea",
+        color: colors.glass,
         roughness: 0.05,
         shape: { type: "box", width: across, height, depth: glass },
       },
@@ -87,7 +84,7 @@ export function declareStandingMirror(
             post,
             foot,
             quantity<Dimension>("depth"),
-            WOOD,
+            colors.wood,
           ),
           boxPart<Dimension>(
             `post-${name}`,
@@ -95,24 +92,24 @@ export function declareStandingMirror(
             // Over the pin by half the post's own width.
             difference(sum(pivot, scaled(0.5, post)), foot),
             panel,
-            WOOD,
+            colors.wood,
           ),
           rodPart<Dimension>(
             `pin-${name}`,
-            scaled(1 / 6, panel),
+            scaled(0.5 * build.pin, panel),
             { x: scaled(side, difference(half, scaled(0.5, post))), y: pivot },
             { x: scaled(side, edge), y: pivot },
-            IRON,
+            colors.iron,
             false,
           ),
         ],
       ),
       rodPart<Dimension>(
         "rail",
-        scaled(0.25, foot),
+        scaled(0.5 * build.rail, foot),
         { x: scaled(-1, difference(half, post)), y: scaled(0.5, foot) },
         { x: difference(half, post), y: scaled(0.5, foot) },
-        WOOD,
+        colors.wood,
         false,
       ),
     ],
@@ -168,7 +165,6 @@ export function declareStandingMirror(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "glass",
           align: { z: "max" },

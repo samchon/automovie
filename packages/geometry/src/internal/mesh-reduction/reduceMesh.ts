@@ -1,17 +1,15 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { planarRounding } from "../planar-area/planarRounding";
 import { isEar } from "../planar-region/isEar";
-import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
+import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { QUADRIC } from "./QUADRIC";
 import { chainStar } from "./chainStar";
 import { fillQuadrics } from "./fillQuadrics";
 import { findOpenVertices } from "./findOpenVertices";
-import { QUADRIC } from "./QUADRIC";
 import { readQuadric } from "./readQuadric";
-
-/** Cosine of the greatest turn of a face, about 75 degrees. */
-const TURN: number = 0.25;
 
 /**
  * Take vertices away from a triangle mesh while each of them stays within an error
@@ -43,7 +41,11 @@ const TURN: number = 0.25;
  * @reference libigl fef4d6da, `include/igl/edge_collapse_is_valid.cpp`: the link
  *   condition, read for its method alone.
  */
-export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<number>, error: number): number[] {
+export function reduceMesh(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  error: number,
+): number[] {
   const count: number = positions.length / 3;
   const limit: number = error * error;
   // A face that was taken away starts with -1.
@@ -55,7 +57,9 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
 
   // The source's own faces, around each vertex.
   const source: Int32Array = faces.slice();
-  const roots: readonly (readonly number[])[] = stars.map((star) => star.slice());
+  const roots: readonly (readonly number[])[] = stars.map((star) =>
+    star.slice(),
+  );
 
   // The vertices taken from under each face, as lists.
   const heads: Int32Array = new Int32Array(faces.length / 3).fill(-1);
@@ -128,9 +132,17 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
     if (shared !== 2 || own === 3 && others === 3) return null;
     const fresh: number[] = [];
     for (const f of stars[from]!) {
-      const [a, b, c]: [number, number, number] = [faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!];
+      const [a, b, c]: [number, number, number] = [
+        faces[3 * f]!,
+        faces[3 * f + 1]!,
+        faces[3 * f + 2]!,
+      ];
       if (a === to || b === to || c === to) continue;
-      const [p, q, r]: [number, number, number] = [a === from ? to : a, b === from ? to : b, c === from ? to : c];
+      const [p, q, r]: [number, number, number] = [
+        a === from ? to : a,
+        b === from ? to : b,
+        c === from ? to : c,
+      ];
       if (turns(normal(a, b, c), normal(p, q, r))) return null;
       fresh.push(p, q, r);
     }
@@ -143,41 +155,73 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
     const ring: number[] | null = chainStar(faces, star, from);
     if (ring === null) return null;
     const sum: [number, number, number] = [0, 0, 0];
-    const sides: (readonly [number, number, number])[] = star.map((f) => normal(faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!));
-    for (const side of sides) for (let k: number = 0; k < 3; ++k) sum[k]! += side[k]!;
+    const sides: (readonly [number, number, number])[] = star.map((f) =>
+      normal(faces[3 * f]!, faces[3 * f + 1]!, faces[3 * f + 2]!),
+    );
+    for (const side of sides)
+      for (let k: number = 0; k < 3; ++k) sum[k]! += side[k]!;
     // Seen along the mean normal, no face turns its back, so the ring runs once around the vertex.
     if (sides.some((side) => turns(sum, side))) return null;
     // Two of the coordinates, which keeps points on one line there.
-    const drop: number = [0, 1, 2].reduce((most, k) => Math.abs(sum[k]!) > Math.abs(sum[most]!) ? k : most);
-    const [across, along]: [number, number] = sum[drop]! > 0 ? [(drop + 1) % 3, (drop + 2) % 3] : [(drop + 2) % 3, (drop + 1) % 3];
-    const flat: IAutoMovieVector2[] = ring.map((v) => ({ x: positions[3 * v + across]!, y: positions[3 * v + along]! }));
+    const drop: number = [0, 1, 2].reduce((most, k) =>
+      Math.abs(sum[k]!) > Math.abs(sum[most]!) ? k : most,
+    );
+    const [across, along]: [number, number] = sum[drop]! > 0
+      ? [(drop + 1) % 3, (drop + 2) % 3]
+      : [(drop + 2) % 3, (drop + 1) % 3];
+    const flat: IAutoMovieVector2[] = ring.map((v) => ({
+      x: positions[3 * v + across]!,
+      y: positions[3 * v + along]!,
+    }));
+    const rounding: number = planarRounding(flat, "x", "y");
     const left: number[] = ring.map((_, i) => i);
     const fresh: number[] = [];
     while (left.length > 2) {
       const at: number = left.findIndex((_, i) => {
         const [one, two]: [number, number] = [ring[left[(i + left.length - 1) % left.length]!]!, ring[left[(i + 1) % left.length]!]!];
-        return isEar(flat, left, i) && !turns(sum, normal(one, ring[left[i]!]!, two)) &&
+        return isEar(flat, left, i, rounding) && !turns(sum, normal(one, ring[left[i]!]!, two)) &&
           // The last face closes on edges that stand, and any other opens a new one.
-          (left.length === 3 ? !stars[one]!.some((f) => !star.includes(f) && [ring[left[i]!]!, two].every((v) => has(f, v)))
+          (left.length === 3 ? !stars[one]!.some((f) => !star.includes(f) && [ring[left[i]!]!, two].every((
+            v,
+          ) => has(f, v)))
             : !stars[one]!.some((f) => has(f, two)));
       });
       if (at < 0) return null;
-      fresh.push(ring[left[(at + left.length - 1) % left.length]!]!, ring[left[at]!]!, ring[left[(at + 1) % left.length]!]!);
+      fresh.push(
+        ring[left[(at + left.length - 1) % left.length]!]!,
+        ring[left[at]!]!,
+        ring[left[(at + 1) % left.length]!]!,
+      );
       left.splice(at, 1);
     }
     return fresh;
   }
 
   function has(face: number, v: number): boolean {
-    return faces[3 * face] === v || faces[3 * face + 1] === v || faces[3 * face + 2] === v;
+    return faces[3 *
+      face] === v ||
+      faces[3 * face +
+      1] === v ||
+      faces[3 * face +
+      2] === v;
   }
 
   /** Whether new faces in the place of a vertex and the source's surface under them keep within the error of each other. */
   function holds(from: number, fresh: readonly number[]): boolean {
     const points: number[] = [from];
-    for (const f of stars[from]!) for (let v: number = heads[f]!; v >= 0; v = nexts[v]!) points.push(v);
+    for (const f of stars[from]!)
+      for (
+      let v: number = heads[f]!;
+      v >= 0;
+      v = nexts[v]!
+    )
+      points.push(v);
     if (!points.every((v) => {
-      for (let i: number = 0; i < fresh.length; i += 3) if (measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!) <= limit) return true;
+      for (let i: number = 0; i < fresh.length; i += 3)
+        if (
+        measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!) <= limit
+      )
+        return true;
       return false;
     })) return false;
     for (let i: number = 0; i < fresh.length; i += 3) {
@@ -186,27 +230,46 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
       for (let k: number = 0; k < 3; ++k) {
         const [a, b]: [number, number] = [corners[k]!, corners[(k + 1) % 3]!];
         // An edge around the hole stood before.
-        if (a < b && fresh.some((v, at) => v === b && fresh[at % 3 === 2 ? at - 2 : at + 1] === a) && !meets([a, b], points)) return false;
+        if (
+          a < b &&
+          fresh.some((v, at) => v === b && fresh[at % 3 === 2 ? at - 2 : at + 1] === a) &&
+          !meets([a, b], points)
+        )
+          return false;
       }
     }
     return true;
   }
 
   /** Whether the middle of some vertices lies within the error of the source's faces around the nearest vertex. */
-  function meets(corners: readonly number[], points: readonly number[]): boolean {
-    const middle = (axis: number): number => corners.reduce((sum, v) => sum + positions[3 * v + axis]!, 0) / corners.length;
-    const [x, y, z]: [number, number, number] = [middle(0), middle(1), middle(2)];
+  function meets(
+    corners: readonly number[],
+    points: readonly number[],
+  ): boolean {
+    const middle = (axis: number): number => corners.reduce((sum, v) => sum + positions[3 * v + axis]!, 0) /
+      corners.length;
+    const [x, y, z]: [number, number, number] = [
+      middle(0),
+      middle(1),
+      middle(2),
+    ];
     let least: number = Infinity;
     let nearest: number = -1;
     for (const list of [corners, points])
       for (const v of list) {
-        const [dx, dy, dz]: [number, number, number] = [positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z];
+        const [dx, dy, dz]: [number, number, number] = [
+          positions[3 * v]! - x,
+          positions[3 * v + 1]! - y,
+          positions[3 * v + 2]! - z,
+        ];
         const square: number = dx * dx + dy * dy + dz * dz;
         if (square >= least) continue;
         least = square;
         nearest = v;
       }
-    return roots[nearest]!.some((f) => distance(x, y, z, source[3 * f]!, source[3 * f + 1]!, source[3 * f + 2]!) <= limit);
+    return roots[nearest]!.some(
+      (f) => distance(x, y, z, source[3 * f]!, source[3 * f + 1]!, source[3 * f + 2]!) <= limit,
+    );
   }
 
   /** Put new faces in the place of a vertex. */
@@ -235,7 +298,12 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
       let least: number = Infinity;
       let face: number = -1;
       for (let i: number = 0; i < fresh.length; i += 3) {
-        const square: number = measure(v, fresh[i]!, fresh[i + 1]!, fresh[i + 2]!);
+        const square: number = measure(
+          v,
+          fresh[i]!,
+          fresh[i + 1]!,
+          fresh[i + 2]!,
+        );
         if (square >= least) continue;
         least = square;
         face = star[i / 3]!;
@@ -246,7 +314,10 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
     // The vertex's planes go to the one it stands on, or in equal parts to those around its hole.
     const heirs: readonly number[] = to < 0 ? [...ring] : [to];
     for (const v of heirs)
-      for (let k: number = 0; k < QUADRIC; ++k) quadrics[QUADRIC * v + k]! += quadrics[QUADRIC * from + k]! / heirs.length;
+      for (let k: number = 0; k < QUADRIC; ++k)
+        quadrics[QUADRIC * v +
+        k]! += quadrics[QUADRIC * from +
+        k]! / heirs.length;
     for (const v of ring) {
       ++changes[v]!;
       wait(v, -Infinity, -1);
@@ -255,29 +326,75 @@ export function reduceMesh(positions: ArrayLike<number>, indices: ArrayLike<numb
 
   /** Squared distance of a vertex from a face. */
   function measure(v: number, a: number, b: number, c: number): number {
-    return distance(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, a, b, c);
+    return distance(
+      positions[3 * v]!,
+      positions[3 * v + 1]!,
+      positions[3 * v + 2]!,
+      a,
+      b,
+      c,
+    );
   }
 
   /** Squared distance of a place from a face. */
-  function distance(x: number, y: number, z: number, a: number, b: number, c: number): number {
+  function distance(
+    x: number,
+    y: number,
+    z: number,
+    a: number,
+    b: number,
+    c: number,
+  ): number {
     return closestPointOnTriangle(
-      x, y, z,
-      positions[3 * a]!, positions[3 * a + 1]!, positions[3 * a + 2]!,
-      positions[3 * b]!, positions[3 * b + 1]!, positions[3 * b + 2]!,
-      positions[3 * c]!, positions[3 * c + 1]!, positions[3 * c + 2]!, weights);
+      x,
+      y,
+      z,
+      positions[3 * a]!,
+      positions[3 * a + 1]!,
+      positions[3 * a + 2]!,
+      positions[3 * b]!,
+      positions[3 * b + 1]!,
+      positions[3 * b + 2]!,
+      positions[3 * c]!,
+      positions[3 * c + 1]!,
+      positions[3 * c + 2]!,
+      weights,
+    );
   }
 
   /** Normal of a face, as long as twice its area. */
-  function normal(a: number, b: number, c: number): readonly [number, number, number] {
-    const [x, y, z]: [number, number, number] = [positions[3 * a]!, positions[3 * a + 1]!, positions[3 * a + 2]!];
-    const [ux, uy, uz]: [number, number, number] = [positions[3 * b]! - x, positions[3 * b + 1]! - y, positions[3 * b + 2]! - z];
-    const [vx, vy, vz]: [number, number, number] = [positions[3 * c]! - x, positions[3 * c + 1]! - y, positions[3 * c + 2]! - z];
+  function normal(
+    a: number,
+    b: number,
+    c: number,
+  ): readonly [number, number, number] {
+    const [x, y, z]: [number, number, number] = [
+      positions[3 * a]!,
+      positions[3 * a + 1]!,
+      positions[3 * a + 2]!,
+    ];
+    const [ux, uy, uz]: [number, number, number] = [
+      positions[3 * b]! - x,
+      positions[3 * b + 1]! - y,
+      positions[3 * b + 2]! - z,
+    ];
+    const [vx, vy, vz]: [number, number, number] = [
+      positions[3 * c]! - x,
+      positions[3 * c + 1]! - y,
+      positions[3 * c + 2]! - z,
+    ];
     return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
   }
 }
 
+/** Cosine of the greatest turn of a face, about 75 degrees. */
+const TURN: number = 0.25;
+
 /** Whether two normals stand farther apart than a face may turn, or one has no length. */
-function turns(a: readonly [number, number, number], b: readonly [number, number, number]): boolean {
+function turns(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+): boolean {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] <=
     TURN * Math.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]));
 }

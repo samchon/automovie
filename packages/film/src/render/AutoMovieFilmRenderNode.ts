@@ -1,4 +1,11 @@
-/** Public operations for Auto Movie Engine Render Node. */
+import type {
+  IAutoMovieCompiledEffect,
+  IAutoMovieFlameCue,
+  IAutoMovieRenderDrawable,
+  IAutoMovieSurfaceGraphicTrack,
+} from "@automovie/interface";
+
+/** Names of what a film draws outside the nodes of its scene, and what the semantic mask reads of it. */
 export namespace AutoMovieFilmRenderNode {
   /**
    * Name of the viewer mesh drawing one flame cue, which also serves as its
@@ -9,35 +16,53 @@ export namespace AutoMovieFilmRenderNode {
   }
 
   /** Name of the viewer mesh drawing the particles of one effect. */
-  export function autoMovieEffectNodeName(zone: string, effect: string): string {
+  export function autoMovieEffectNodeName(
+    zone: string,
+    effect: string,
+  ): string {
     return `effect:${zone}:${effect}`;
   }
 
-  /** Name of the viewer group drawing the members of one formation. */
-  export function autoMovieFormationNodeName(formation: string): string {
-    return `formation:${formation}`;
+  /** One flame as a drawable that belongs to the thing that burns. */
+  export function flame(
+    { id, node }: Pick<IAutoMovieFlameCue, "id" | "node">,
+  ): IAutoMovieRenderDrawable {
+    const name: string = autoMovieFlameNodeName(node, id);
+    return { id: name, kind: "flame", label: null, owner: `node:${node}`, nodes: [name] };
+  }
+
+  /**
+   * The picture on one face as a drawable that belongs to the thing with the face. It is
+   * the whole face, whatever its layers hold.
+   */
+  export function surfaceGraphic(
+    { node, surface }: Pick<IAutoMovieSurfaceGraphicTrack, "node" | "surface">,
+  ): IAutoMovieRenderDrawable {
+    const name: string = autoMovieSurfaceGraphicNodeName(node, surface);
+    return { id: name, kind: "surface-graphic", label: null, owner: `node:${node}`, nodes: [name] };
+  }
+
+  /**
+   * The particles of one effect as a drawable. In a mask its mesh draws only the particles
+   * that hide most of what is behind them.
+   */
+  export function effect(
+    { id, zone, kind }: Pick<IAutoMovieCompiledEffect, "id" | "zone" | "kind">,
+  ): IAutoMovieRenderDrawable {
+    return { id: `effect:${id}`, kind: "effect", label: kind, owner: null, nodes: [autoMovieEffectNodeName(zone, id)] };
   }
 
   /** Name of the viewer object drawing one fluid domain's free surface. */
   export function autoMovieFluidSurfaceNodeName(domain: string): string {
-    return `water:${domain}`;
-  }
-
-  /** Name of the viewer group drawing one planting cluster's batches. */
-  export function autoMoviePlantingNodeName(cluster: string): string {
-    return `planting:${cluster}`;
+    return `fluid:${domain}`;
   }
 
   /**
-   * Name of the viewer object drawing one soft-body panel.
-   *
-   * Mirrors `buildSoftBodyObject`. The engine cannot import the viewer and the
-   * mask has to be derivable without a renderer, so the names both sides agree
-   * on live here and are asserted by the test suite, exactly as the standable
-   * ground's group name is.
+   * Name of the viewer group drawing the members of one population, which is also
+   * its semantic mask id.
    */
-  export function autoMovieSoftBodyNodeName(domain: string): string {
-    return `soft:${domain}`;
+  export function autoMoviePopulationNodeName(population: string): string {
+    return `population:${population}`;
   }
 
   /**

@@ -14,7 +14,7 @@ const panel = difference(
   quantity<Dimension>("sleeveLength"),
 );
 
-/** How the panels and pockets follow the jacket; every share is authored. */
+/** How the panels and pockets follow the jacket; every share is an estimate. */
 export const STAGE_JACKET_LAWS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>
 > = {

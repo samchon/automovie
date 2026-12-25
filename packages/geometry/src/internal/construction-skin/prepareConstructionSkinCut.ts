@@ -1,7 +1,15 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
@@ -10,20 +18,6 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 import type { IPreparedConstructionSkinCut } from "./IPreparedConstructionSkinCut";
-import type {
-  IAutoMovieConstructionSkinCut,
-} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-
-interface ISkinCutJet1Sample {
-  readonly u: number;
-  readonly jet1: ISolidSurfaceJet1;
-  readonly fullJet: IAutoMovieSolidSurface.IJet | null;
-  readonly weights: number[];
-  readonly gradient: AutoMovieVector3Tuple;
-  readonly F: number;
-  readonly Fu: number;
-}
 
 /**
  * Prepare a skin cut with both the public second-order station-jet reader and
@@ -468,4 +462,14 @@ export function prepareConstructionSkinCut(
   }
 
   return { success: true, value: { cut, pointAt, jet1At } };
+}
+
+interface ISkinCutJet1Sample {
+  readonly u: number;
+  readonly jet1: ISolidSurfaceJet1;
+  readonly fullJet: IAutoMovieSolidSurface.IJet | null;
+  readonly weights: number[];
+  readonly gradient: AutoMovieVector3Tuple;
+  readonly F: number;
+  readonly Fu: number;
 }

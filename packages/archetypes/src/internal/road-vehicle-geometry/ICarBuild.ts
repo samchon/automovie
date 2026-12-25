@@ -1,8 +1,10 @@
+import type { IVehicleBeam } from "../vehicle-structures/IVehicleBeam";
+import type { IVehicleLenses } from "../vehicle-structures/IVehicleLenses";
 import type { ICarRecipeHandle } from "./ICarRecipeHandle";
 
 /**
  * What a car is built to where neither its model nor its dimensions say more:
- * thicknesses, fittings, controls and colours. Metres unless stated.
+ * thicknesses, fittings and controls. Metres unless stated.
  */
 export interface ICarBuild {
   /** The body's sheets. */
@@ -28,17 +30,41 @@ export interface ICarBuild {
     /** The windscreen's glass. */
     pane: number;
 
-    /** A van's side walls. */
+    /** A load room's side walls. */
     wall: number;
 
-    /** The rear panel, a van's rear doors and a pickup's tailgate. */
+    /** The rear panel, a load room's rear doors and a bed's tailgate. */
     rear: number;
 
-    /** The partition behind a van's or a pickup's last seat. */
+    /** The partition before a load room or a bed. */
     partition: number;
 
-    /** A pickup bed's floor. */
+    /** A bed's floor. */
     bed: number;
+  };
+
+  /** The lamps' lenses and the head lamps' beams. */
+  lamps: {
+    /** A lens's outer edge inside the body's side, and its face off what it is set in. */
+    margin: number;
+    proud: number;
+
+    /** A head lamp's width, and its height as a share of the room over the bumper. */
+    head: { width: number; height: number };
+
+    /** A front indicator's width, outside its head lamp. */
+    front: number;
+
+    /**
+     * A tail lamp's width, which a bed's side limits instead, its height, its top below the
+     * belt line, and the height of the indicator under it.
+     */
+    rear: { width: number; height: number; below: number; indicator: number };
+
+    beam: IVehicleBeam;
+
+    /** The lenses' colours, unlit and lit. */
+    lenses: IVehicleLenses;
   };
 
   /** The bonnet's lid: its thickness, its inset from each side, its front edge's depth as a seat. */
@@ -53,6 +79,32 @@ export interface ICarBuild {
 
   /** The roof's pillars: radius, middle inside the body's side, and the windscreen's lean back. */
   pillar: { radius: number; inset: number; lean: number };
+
+  /** The windscreen's two wipers. */
+  wiper: {
+    /** Where each turns: its share of the screen's half width toward the driver's side. */
+    pivots: { driver: number; passenger: number };
+
+    /** Its turning point above the screen's foot, along the glass. */
+    foot: number;
+
+    /** The longest it is, as a share of the screen's half width and of its height. */
+    wide: number;
+    high: number;
+
+    /** The radii of its spindle and its arm. */
+    spindle: number;
+    arm: number;
+
+    /**
+     * The blade's radius and its gap to the glass, the share of the wiper's length
+     * at which it begins, and the share at which the arm holds it.
+     */
+    blade: { radius: number; gap: number; from: number; held: number };
+
+    /** How far it swings up from the screen's foot, degrees. */
+    sweep: number;
+  };
 
   /** A wheel's hub cap outside its tyre: thickness, height as a share of the radius, width. */
   hub: { cap: number; share: number; width: number };
@@ -197,6 +249,9 @@ export interface ICarBuild {
 
     /** The button's width, height and depth. */
     button: readonly [number, number, number];
+
+    /** The share of the lever's swing past which the brake holds. */
+    holds: number;
   };
 
   /** The rear-view mirror under the roof. */
@@ -254,6 +309,9 @@ export interface ICarBuild {
     foot: number;
     held: number;
     off: number;
+
+    /** The share of the pull past which the door is free. */
+    release: number;
   };
 
   /** What holds a belt beside a seat. */
@@ -294,25 +352,9 @@ export interface ICarBuild {
     rear: { apart: number; ahead: number; above: number; sunk: number };
   };
 
-  /** How dense the windows and the seats are beside the body, whose density is 1. */
-  density: { glass: number; cloth: number };
-
-  bodyColor: string;
-  doorColor: string;
-  glassColor: string;
-  seatColor: string;
-
-  /** The handles, hub caps, levers and the steering wheel's spoke. */
-  metalColor: string;
-
-  /** The steering wheel, the pedals, the console and the wheelhouses. */
-  trimColor: string;
-
-  /** The steering column and the pedals' guides. */
-  columnColor: string;
-  tyreColor: string;
-  engineColor: string;
-
-  /** The button that opens a belt's buckle. */
-  buckleButtonColor: string;
+  /**
+   * How dense the windows, the seats, the bright metal, the wheels with their tyres and the engine
+   * are beside the body, whose density is 1.
+   */
+  density: { glass: number; cloth: number; metal: number; tyre: number; engine: number };
 }

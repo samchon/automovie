@@ -268,21 +268,10 @@ export namespace AutoMoviePhysicsFlight {
     readonly chosen: readonly ("speed" | "time" | "turning")[];
 
     /**
-     * How many times as much a small error of the turning at the begin shifts the attitude
-     * at its wanted second as it does for a body that turns evenly. Near 1 the turn is
-     * steady. Far above it no holder lets go so exactly. It is that of the flight under the
-     * weight alone, and `null` when no attitude asked for the turning.
-     */
-    readonly sensitivity: number | null;
-
-    /**
      * The touch at which the other side answers too, or `null` when it was flown to
      * the end.
      */
     readonly stopped: ITouched | null;
-
-    /** Greatest measured error of the pieces between their knots. */
-    readonly error: Pick<IAutoMovieTolerance, "distance" | "angle">;
   }
 
   /** A part of the time in which one law holds. */
@@ -346,16 +335,20 @@ export namespace AutoMoviePhysicsFlight {
    * do, and so is each number that nobody stated and that was assumed for it. Only the
    * latter leaves the answer a success.
    *
-   * Under weight alone the way is a formula, and so is a slide or a roll on an even
-   * face. The turning of a body whose shape changes, and forces that depend on
-   * speed, are followed in time with a measured error. Between two touches nothing
-   * is sampled for a meeting: the first one is proven. Where no proof is found, it is
-   * looked for in steps of 1/960 second, and that is told.
+   * Under its weight alone the body runs a parabola, and it turns evenly from its attitude at the begin to
+   * the wanted one, by the stated whole turns. So one that draws itself in turns no faster. Forces that
+   * depend on place, speed or time are followed from picture to picture, and what they carry the end off is
+   * added to the aim, for at most sixteen flights. What is missed then is told.
    *
-   * The same request gives the same flight to the last bit. The cost grows with the
-   * touches and with the turns, and not with a frame rate.
+   * It looks for a touch in steps as long as the gap allows. A ball bounces with the stated share of its speed, and slides,
+   * rolls and comes to rest on whatever bears it, also on an edge, a round ground or a floor that moves.
+   *
+   * The same request gives the same flight to the last bit. The cost grows with the touches, and with the pictures
+   * in which such a force acts or a ball lies on something.
    */
-  export function fly(props: IProps): IAutoMovieStagingResult<IFlight, IFlight> {
+  export function fly(
+    props: IProps,
+  ): IAutoMovieStagingResult<IFlight, IFlight> {
     return flyBody(props);
   }
 }

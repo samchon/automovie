@@ -2,12 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
 
 /** Each listed Flexible Flyer sled's length, width and height, metres, and its mass, kilograms. */
-export const RUNNER_SLED_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeRunnerSled.Model,
-    Readonly<Record<AutoMovieArchetypeRunnerSled.Listed, number>>
-  >
-> = {
+export const RUNNER_SLED_MODELS = {
   flexibleFlyer54: {
     length: 54 * AutoMovieArchetypeUnits.INCH,
     width: 20.5 * AutoMovieArchetypeUnits.INCH,
@@ -26,4 +21,9 @@ export const RUNNER_SLED_MODELS: Readonly<
     height: 6.5 * AutoMovieArchetypeUnits.INCH,
     mass: 14 * AutoMovieArchetypeUnits.POUND,
   },
-};
+} satisfies Readonly<
+  Record<
+    string,
+    Readonly<Record<AutoMovieArchetypeRunnerSled.Listed, number>>
+  >
+>;

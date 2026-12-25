@@ -1,41 +1,60 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHostInspect } from "@automovie/host";
-import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import { listDifferences } from "./listDifferences";
 import { loadPlainVite } from "./loadPlainVite";
+import moving from "./motion-tracks/moving";
+import { recordMotion } from "./recordMotion";
 
-/** Resolve each form of a prepared motion module through Vite and read it in a page, twice. */
+/**
+ * Resolve a staged motion module through Vite and read it in a page, twice.
+ *
+ * A ball, a walking person and the wheels of a car have the same state to the last bit in
+ * Chromium and in Node.
+ */
 export async function test_e2e_motion_archive(): Promise<void> {
-  for (const { file, reader, expected } of [
-    { file: "track.ts", reader: "readMotionArchive", expected: [2, true, true, true, 1, -1, 1] },
-    { file: "staging.ts", reader: "readMotionStaging", expected: [0, 2, 3, 3, 3] },
-  ])
-    await readArchive(file, reader, expected);
+  await readArchive("staging.ts", "readMotionStaging", (read) => assert.deepEqual(read, [0, 2, 3, 3, 3]));
+
+  const here: readonly unknown[] = recordHere();
+  await readArchive("moving.ts", "readMotionRecord", (read) => {
+    const differences: readonly string[] = listDifferences(here, read);
+    assert.equal(differences.length, 0, `Node and Chromium differ in ${differences.length} values: ${differences.slice(0, 20).join("; ")}`);
+  });
 }
 
-/** Serve one module two times, and compare what a page reads from it each time. */
+/** Record in this process the motion that the module declares. */
+function recordHere(): readonly unknown[] {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const declared = compiler.replace(moving.declarations);
+    if (!declared.success) assert.fail(JSON.stringify(declared.errors));
+    const compiled = compiler.staging.compile({ staging: moving.staging });
+    if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
+    return recordMotion(compiled.value.motion);
+  } finally {
+    compiler.close();
+  }
+}
+
+/** Serve one module two times, and check what a page reads from it each time. */
 async function readArchive(
   file: string,
   reader: string,
-  expected: readonly (boolean | number)[],
+  check: (read: unknown) => void,
 ): Promise<void> {
   const repo: string = repositoryRoot();
   const root: string = path.join(repo, "test");
   const vite: loadPlainVite.IVite = loadPlainVite("host");
   const module: string = path.join(__dirname, "motion-tracks", file);
-  const script: string = (
-    await build({
-      entryPoints: [path.join(__dirname, `${reader}.ts`)],
-      bundle: true,
-      platform: "browser",
-      format: "iife",
-      globalName: "Motion",
-      write: false,
-    })
-  ).outputFiles[0]!.text;
+  const script: string = await bundleForBrowser(
+    path.join(__dirname, `${reader}.ts`),
+    "Motion",
+  );
   let address: string | undefined;
   for (let i: number = 0; i < 2; i++) {
     const host: AutoMovieHostInspect.IServedPage =
@@ -76,12 +95,7 @@ async function readArchive(
         );
         await page.goto(host.url);
         await page.addScriptTag({ content: script });
-        assert.deepEqual(
-          await page.evaluate(
-            `Motion.${reader}(${JSON.stringify(url.href)})`,
-          ),
-          expected,
-        );
+        check(await page.evaluate(`Motion.${reader}(${JSON.stringify(url.href)})`));
       } finally {
         await browser.close();
       }

@@ -10,5 +10,12 @@ export interface IFrameLoad {
    * @param place Metres in the world.
    * @param out Six numbers in world axes for each link of the body, the moment about the origin of the link.
    */
-  readonly add: (second: number, links: readonly Float64Array[], place: ArrayLike<number>, force: ArrayLike<number>, moment: ArrayLike<number>, out: Float64Array) => void;
+  readonly add: (
+    second: number,
+    links: readonly Float64Array[],
+    place: ArrayLike<number>,
+    force: ArrayLike<number>,
+    moment: ArrayLike<number>,
+    out: Float64Array,
+  ) => void;
 }

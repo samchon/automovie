@@ -7,6 +7,9 @@ import type { ITightInclusionTolerances } from "./ITightInclusionTolerances";
  *
  * Adapted from Continuous-Collision-Detection/Tight-Inclusion@6f84001a79
  * `src/tight_inclusion/ccd.cpp:36-135` (MIT License).
+ *
+ * @reference [Tight-Inclusion](https://github.com/Continuous-Collision-Detection/Tight-Inclusion):
+ * the tolerances of its interval search
  */
 function linfDiff(a: Vector, b: Vector): number {
   const dx: number = Math.abs(b.x - a.x);
@@ -38,7 +41,11 @@ function sub(a: Vector, b: Vector): Vector {
   return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
 }
 
-function clampDiv(numerator: number, denominator: number, maxVal: number): number {
+function clampDiv(
+  numerator: number,
+  denominator: number,
+  maxVal: number,
+): number {
   if (denominator <= 0) return maxVal;
   const ratio: number = numerator / denominator;
   return ratio < maxVal ? ratio : maxVal;
@@ -75,9 +82,12 @@ function computeVertexFaceTolerances(
   };
   const p110: Vector = sub(v1, f11);
 
-  const dl: number = 3 * maxLinf4(p000, p001, p011, p010, p100, p101, p111, p110);
-  const edge0: number = 3 * maxLinf4(p000, p100, p101, p001, p010, p110, p111, p011);
-  const edge1: number = 3 * maxLinf4(p000, p100, p110, p010, p001, p101, p111, p011);
+  const dl: number = 3 *
+    maxLinf4(p000, p001, p011, p010, p100, p101, p111, p110);
+  const edge0: number = 3 *
+    maxLinf4(p000, p100, p101, p001, p010, p110, p111, p011);
+  const edge1: number = 3 *
+    maxLinf4(p000, p100, p110, p010, p001, p101, p111, p011);
 
   return {
     time: clampDiv(distanceTolerance, dl, maxTimeTolerance),
@@ -109,9 +119,12 @@ function computeEdgeEdgeTolerances(
   const p110: Vector = sub(ea11, eb01);
   const p111: Vector = sub(ea11, eb11);
 
-  const dl: number = 3 * maxLinf4(p000, p001, p011, p010, p100, p101, p111, p110);
-  const edge0: number = 3 * maxLinf4(p000, p100, p101, p001, p010, p110, p111, p011);
-  const edge1: number = 3 * maxLinf4(p000, p100, p110, p010, p001, p101, p111, p011);
+  const dl: number = 3 *
+    maxLinf4(p000, p001, p011, p010, p100, p101, p111, p110);
+  const edge0: number = 3 *
+    maxLinf4(p000, p100, p101, p001, p010, p110, p111, p011);
+  const edge1: number = 3 *
+    maxLinf4(p000, p100, p110, p010, p001, p101, p111, p011);
 
   return {
     time: clampDiv(distanceTolerance, dl, maxTimeTolerance),
@@ -123,6 +136,9 @@ function computeEdgeEdgeTolerances(
 /**
  * Scale-normalized vertex-face and edge-edge tolerances for Tight-Inclusion
  * interval CCD (`Continuous-Collision-Detection/Tight-Inclusion@6f84001a79`, MIT).
+ *
+ * @reference [Tight-Inclusion](https://github.com/Continuous-Collision-Detection/Tight-Inclusion):
+ * the tolerances of its interval search
  */
 export const tightInclusionTolerances = {
   vertexFace: computeVertexFaceTolerances,

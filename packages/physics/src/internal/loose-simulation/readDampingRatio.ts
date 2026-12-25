@@ -3,9 +3,6 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 /** Least share of the speed that is told apart from none. A body then rises again by a thousandth of its fall. */
 const LEAST: number = 1 / 32;
 
-/** Damping ratio at which less than that share is left. */
-const MOST: number = 4;
-
 /**
  * Find how strongly a spring has to be damped so that a body leaves it with a share of the speed
  * with which it came.
@@ -31,10 +28,15 @@ export function readDampingRatio(restitution: number): number {
   return restitution >= 1 ? 0 : (low + high) / 2;
 }
 
+/** Damping ratio at which less than that share is left. */
+const MOST: number = 4;
+
 /** Share of the speed that a damping ratio leaves. */
 function shareOf(ratio: number): number {
   const square: number = Math.abs(1 - ratio * ratio);
   if (square < 1e-12) return Math3.exp(-2);
   const root: number = Math.sqrt(square);
-  return Math3.exp((-2 * ratio * (ratio < 1 ? Math3.acos(ratio) : Math3.log(ratio + root))) / root);
+  return Math3.exp(
+    (-2 * ratio * (ratio < 1 ? Math3.acos(ratio) : Math3.log(ratio + root))) / root,
+  );
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { CARTOON_LINE_SHADERS } from "./CARTOON_LINE_SHADERS";
 import { CARTOON_STAGES } from "./CARTOON_STAGES";
 import type { ICartoonStage } from "./ICartoonStage";
@@ -14,7 +14,8 @@ export function prepareCartoonStage(
 ): ICartoonStage {
   const held: ICartoonStage | undefined = CARTOON_STAGES.get(renderer);
   if (held !== undefined) {
-    for (const target of [held.bodies, ...held.marks]) target.setSize(width, height);
+    for (const target of [held.bodies, ...held.marks])
+      target.setSize(width, height);
     return held;
   }
   // A half float holds a depth of two metres only to a millimetre.
@@ -49,18 +50,11 @@ export function prepareCartoonStage(
         uniforms,
       }),
   );
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("uv"), materials[0]);
-  quad.frustumCulled = false;
-  const frame: THREE.Scene = new THREE.Scene();
-  frame.add(quad);
   const stage: ICartoonStage = {
     bodies,
     marks,
     materials,
-    frame,
-    quad,
-    camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    ...createFullFrame("uv", materials[0]!),
   };
   CARTOON_STAGES.set(renderer, stage);
   return stage;

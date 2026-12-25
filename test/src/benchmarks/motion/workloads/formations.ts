@@ -3,10 +3,10 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Geometry from "@automovie/geometry";
 import type {
-  IAutoMovieFormationDesign,
   IAutoMovieFormationSlotMotion,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMoviePopulationDesign,
 } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import assert from "node:assert/strict";
@@ -32,7 +32,7 @@ interface ISource {
 const FPS = 60;
 const DURATION = 3;
 
-/** One instanced formation of a rigid model, in which one member steps aside. */
+/** One instanced population of a rigid model, in which one member steps aside. */
 export const formations: IMotionWorkload<ISource> = {
   name: "formations",
   inputs: [{ count: ["12", "100", "300"] }],
@@ -43,21 +43,22 @@ export const formations: IMotionWorkload<ISource> = {
     render: read<typeof Render>("@automovie/render"),
     three: read<typeof THREE>("three"),
   }),
-  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    source: ISource,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const count: number = Number(input.count);
-    const model: IAutoMovieModel = createProxy(source, seed);
+    const model: IAutoMovieModel = createProxy(source, seed, observe);
     const origin = { x: 0, y: 0, z: 0 };
-    const files: number = Math.min(20, count);
-    const design: IAutoMovieFormationDesign = {
+    const columns: number = Math.min(20, count);
+    const design: IAutoMoviePopulationDesign = {
       id: "crowd",
       model: model.id,
       count,
-      layout: { kind: "line", files, ranks: Math.ceil(count / files), spacing: { lateral: 1, depth: 1 } },
+      layout: { kind: "grid", columns, rows: Math.ceil(count / columns), spacing: { x: 1, z: 1 } },
       anchor: origin,
       facingDeg: 0,
       seed,
-      capabilities: [],
-      heroOverrides: [],
     };
     const before = { present: true, offset: origin, facingOffsetDeg: 0 };
     const slotMotions: IAutoMovieFormationSlotMotion[] = [{
@@ -71,11 +72,11 @@ export const formations: IMotionWorkload<ISource> = {
       easing: "linear",
     }];
     const compile = measure(() =>
-      source.geometry.AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
-        formation: design, models: new Map([[model.id, model]]),
+      source.geometry.AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+        population: design, models: new Map([[model.id, model]]),
       }));
-    const build = measure(() => source.render.AutoMovieRenderFormation.buildInstancedFormation({
-      formation: compile.value,
+    const build = measure(() => source.render.AutoMovieRenderPopulation.buildPopulation({
+      population: compile.value,
       slotMotions,
       models: new Map(compile.value.lod.map(({ runtimeModel }) => [runtimeModel, model])),
     }));
@@ -87,13 +88,16 @@ export const formations: IMotionWorkload<ISource> = {
     const update = (time: number): void => runtime.update(camera, 1080, time);
     try {
       const meshes: THREE.InstancedMesh[] = runtime.object.children.filter(isInstancedMesh);
-      assert.ok(meshes.length > 0, "The formation has no instance batch");
+      assert.ok(meshes.length > 0, "The population has no instance batch");
       const sample: measureFrames.IFrameTiming = measureFrames(update, playbackTimes(DURATION, FPS));
       const verify = measure(() => verifySeekOrder(
         (time: number): string => {
           update(time);
           const { visible, culled, removed } = runtime.stats;
-          assert.equal(visible.near + visible.far + culled + removed, count);
+          assert.equal(
+            Object.values(visible).reduce((sum: number, shown: number): number => sum + shown, culled + removed),
+            count,
+          );
           return digest([
             runtime.stats,
             meshes.map(({ name, visible: shown, instanceMatrix }) => [name, shown, digest(instanceMatrix.array)]),
@@ -130,13 +134,25 @@ export const formations: IMotionWorkload<ISource> = {
 };
 
 /** The rigid model that every member shows. */
-function createProxy({ archetypes, compiler: source }: ISource, seed: number): IAutoMovieModel {
-  const box: IAutoMovieModelDeclaration = archetypes.AutoMovieArchetypeBox.create({
-    id: "crowd-proxy",
-    location: { file: "test/src/benchmarks/motion/workloads/formations.ts", line: 1, column: 1 },
-    width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
-  }, seed);
-  const result = withCompiler(source, (compiler: AutoMovieCompiler) => compiler.model.product(box, { type: "scene" }));
+function createProxy(
+  { archetypes, compiler: source }: ISource,
+  seed: number,
+  observe: IMotionWorkload.ITrial["observe"],
+): IAutoMovieModel {
+  const box: IAutoMovieModelDeclaration = archetypes.AutoMovieArchetypeBox.create(
+    {
+      id: "crowd-proxy",
+      width: 0.4,
+      height: 0.3,
+      depth: 0.3,
+      mass: 0.6,
+    },
+    seed,
+  );
+  const result = withCompiler(source, (compiler: AutoMovieCompiler) =>
+    compiler.model.product(box, { type: "scene" }),
+    observe,
+  );
   if (!result.success) throw new Error(JSON.stringify(result.errors));
   return result.value;
 }

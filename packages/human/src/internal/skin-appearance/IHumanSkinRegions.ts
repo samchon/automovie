@@ -1,7 +1,7 @@
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 
-/** Rest-surface regions of one generation, independent of pigmentation. */
+/** Parts of one rest skin that its own surface tells, independent of the person's colours. */
 export interface IHumanSkinRegions {
   /** Oral lining vertices, strictly increasing. Their drawn colour is preserved beyond the wet lip. */
   readonly lining: Uint32Array;
@@ -17,19 +17,6 @@ export interface IHumanSkinRegions {
 
   /** Glabrous palms, volar fingers and soles. */
   readonly palm: IHumanSkinMask;
-
-  /**
-   * Blood over the ordinary skin: the face, the ears and the joints of the
-   * fingers, with the unevenness of the whole skin, which can fall below zero.
-   * Empty without facial landmarks.
-   */
-  readonly flush: IHumanSkinMask;
-
-  /** Unevenness of the melanin on both sides of zero. Empty without facial landmarks. */
-  readonly tan: IHumanSkinMask;
-
-  /** Darkness under the eyes. Empty without facial landmarks. */
-  readonly shade: IHumanSkinMask;
 
   /** Nail beds. */
   readonly nail: IHumanSkinMask;

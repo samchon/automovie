@@ -11,19 +11,19 @@ import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovi
  * The type asks for every member, so a new one cannot be left out.
  */
 export const INSPECTION_EFFECTS: {
-  readonly [Key in keyof IAutoMovieInspectionRequest]: (
+  readonly [Key in InspectionMember]: (
     value: IAutoMovieInspectionRequest[Key],
   ) => number;
 } = {
-  parts: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.VISIBILITY),
+  parts: (patterns) =>
+    some(patterns, AutoMovieRenderInspectionEffect.VISIBILITY),
   hide: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.VISIBILITY),
   shade: () => 0,
   settings: () => 0,
   surface: (drawn) => (drawn ? 0 : AutoMovieRenderInspectionEffect.VISIBILITY),
   marks: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.ADDED),
   sliver: () => 0,
-  section: (cut) =>
-    cut === null ? 0 : AutoMovieRenderInspectionEffect.GEOMETRY,
+  section: (cut) => cut === null ? 0 : AutoMovieRenderInspectionEffect.GEOMETRY,
   layers: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.ADDED),
   xray: () => 0,
   stroke: () => 0,
@@ -36,7 +36,11 @@ export const INSPECTION_EFFECTS: {
   underlay: (image) =>
     image === null ? 0 : AutoMovieRenderInspectionEffect.ADDED,
   pick: () => 0,
+  collisions: () => 0,
 };
+
+/** A member of a request, also one that a request may leave out. */
+type InspectionMember = keyof IAutoMovieInspectionRequest;
 
 /** The effect of a list that asks for something, and none of an empty one. */
 function some(list: readonly unknown[], effect: number): number {

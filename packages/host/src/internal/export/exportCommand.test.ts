@@ -193,7 +193,6 @@ describe("export through the production executable", (): void => {
       };
       const timeline: Omit<IAutoMovieExportTimeline, "media"> = {
         name: "Cut",
-        schema: "0.18.1",
         frameRate: { numerator: 24, denominator: 1 },
         cut: [{ ...entry, liveFrames: [0, 24] }],
         sequence: {

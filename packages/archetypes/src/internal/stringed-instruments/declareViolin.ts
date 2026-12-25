@@ -12,10 +12,9 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
 import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
+import { VIOLIN_COLORS } from "./VIOLIN_COLORS";
 import { buildBowed } from "./buildBowed";
 import { declareStrings } from "./declareStrings";
-
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
 
 /**
  * A violin lying on its back, its belly up: the hollow body from its tail at
@@ -30,6 +29,7 @@ export function declareViolin(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeViolin.Affordance, Dimension> {
   const build = { ...VIOLIN_BUILD, ...params.build };
+  const colors = { ...VIOLIN_COLORS, ...params.colors };
   const bodyLength = quantity<Dimension>("bodyLength");
   const rib = quantity<Dimension>("rib");
   const neck = quantity<Dimension>("neck");
@@ -47,6 +47,7 @@ export function declareViolin(
   const high = params.handed === "left" ? -1 : 1;
   const body = buildBowed<Dimension>({
     ...build,
+    colors,
     bodyLength,
     lowerBout: quantity<Dimension>("lowerBout"),
     waist: quantity<Dimension>("waist"),
@@ -65,7 +66,6 @@ export function declareViolin(
     nutSpacing: scaled(1 / 3, nutSpacing),
     pegboxLength,
     pegs: build.pegs.along.map((beyond) => scaled(beyond, pegboxLength)),
-    turn: build.pegs.turn,
     high,
     // Across is +Z, along +X and out of the belly +Y.
     lay: (x, y, z) => ({
@@ -73,6 +73,7 @@ export function declareViolin(
       y: sum(scaled(0.5, depth), z),
       z: x,
     }),
+    out: { x: 0, y: 1, z: 0 },
     facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
   });
   const height = (z: typeof body.nutTop) => sum(scaled(0.5, depth), z);
@@ -89,7 +90,7 @@ export function declareViolin(
         scaled(build.endButton[0], bridgeSpacing),
         { x: scaled(-1 - build.endButton[1], bodyLength), y: scaled(0.5, depth) },
         { x: scaled(build.endButton[2] - 1, bodyLength), y: scaled(0.5, depth) },
-        build.endButtonColor,
+        colors.endButton,
         false,
       ),
     ],
@@ -109,9 +110,9 @@ export function declareViolin(
         },
         params.handed,
       ),
+      ...body.places,
       {
         id: "neck",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "neck",
@@ -119,7 +120,6 @@ export function declareViolin(
           offset: { z: scaled(0.5, boardThickness) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: neckThickness,
         length: neck,
       },
@@ -127,3 +127,5 @@ export function declareViolin(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeInstrument.Dimension;

@@ -24,14 +24,6 @@ describe("compileRecoverySupportLoft", (): void => {
       frame: "fixture",
       dimensions: { widthScale: 1, depthScale: 1, heightScale: 1.5 },
       family: "finite-view-convex-support",
-      coverage: {
-        endCaps: "unobserved",
-        interior: "unobserved",
-        cameras: "supplied",
-        lateralSurface: "inferred-finite-view-convex-support",
-        hiddenConcavities: "unobserved",
-        enclosure: "not-certified",
-      },
       loft: {
         planes: [
           { id: "right", normal: [1, 0] },
@@ -105,7 +97,6 @@ describe("compileRecoverySupportLoft", (): void => {
 
 
       [{ ...recipe, dimensions: { ...recipe.dimensions, widthScale: 0 } }, budget, /independent scales/u],
-      [recipe, { ...budget, maxPlanes: 2 }, /plane budget required/u],
       [recipe, { ...budget, maxPlanes: 3 }, /plane budget required/u],
       [
         { ...recipe, loft: { ...recipe.loft, planes: [...recipe.loft.planes.slice(1), { id: "none", normal: [0, 0] }] } },
@@ -118,6 +109,17 @@ describe("compileRecoverySupportLoft", (): void => {
       assert.equal(refusal.success, false);
       assert.equal(refusal.type, "refused");
       assert.match(recoveryReasons(refusal)[0]!, diagnostic);
+    }
+  });
+
+  test("compiles without a cap that has no meaning and names it", (): void => {
+    const sound = compileRecoverySupportLoft(supportLoft(), budget);
+    assert.ok(sound.success, recoveryReasons(sound).join(" "));
+    for (const [name, stated] of [["maxPlanes", 2], ["maxEvents", -1], ["maxCells", 0], ["maxVertices", 2]] as const) {
+      const outcome = compileRecoverySupportLoft(supportLoft(), { ...budget, [name]: stated });
+      assert.ok(!outcome.success && outcome.type === "partial", name);
+      assert.deepEqual(outcome.errors.map(({ path }) => path), [`$input.budget.${name}`]);
+      assert.deepEqual(outcome.value, sound.value, name);
     }
   });
 });

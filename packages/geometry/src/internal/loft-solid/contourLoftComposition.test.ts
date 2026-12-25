@@ -4,15 +4,16 @@ import { test } from "vitest";
 
 import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
 /** A ball of radius 10 around a place on the x axis. */
-function ball(x: number): ILoftSolid {
+function ball(x: number, detail: number = 1.5): ILoftSolid {
   return prepareLoftSolid({
-    detail: 1.5,
+    detail,
     rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
       const level: number = Math.PI * i / 8;
       return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
@@ -26,15 +27,18 @@ function ball(x: number): ILoftSolid {
   });
 }
 
-const part = (name: string, solid: ILoftSolid, mirrored: boolean = false): ILoftComposition.IPart =>
-  ({ type: "part", name, solid, mirrored, root: 0 });
+/** The place of a part that is reflected across x = 0. */
+const REFLECTED: ILoftFrame = { axes: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [0, 0, 0] };
+
+const part = (name: string, solid: ILoftSolid, frame: ILoftFrame | null = null): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, frame, root: 0 });
 
 test("a symmetric composition keeps each half on its own side of the plane, however narrow its crease", () => {
   // The balls meet in a circle of the radius sqrt(100 - x * x), from 6 down to 2.
   for (const x of [8, 9, 9.5, 9.8]) {
     const solid: ILoftSolid = ball(x);
     const mesh: ILoftMesh = contourLoftComposition({
-      type: "union", radius: 0.2, children: [part("ball", solid), part("ball.right", solid, true)],
+      type: "union", radius: 0.2, children: [part("ball", solid), part("ball.right", solid, REFLECTED)],
     }, true);
     const half: number = mesh.positions.length / 2;
     for (let i = 0; i < half; i += 3) {
@@ -49,4 +53,33 @@ test("a symmetric composition keeps each half on its own side of the plane, howe
     }, { boundary: "closed" });
     assert.ok(query);
   }
+});
+
+test("no face lies turned over where cells of very different sizes meet, and the crease stays", () => {
+  // A coarse ball and a fine one cross in a circle on the plane x = 0.
+  const mesh: ILoftMesh = contourLoftComposition({
+    type: "union",
+    radius: 0,
+    children: [part("coarse", ball(-6, 3)), part("fine", ball(6, 0.4))],
+  });
+  assert.deepEqual(mesh.turned, { count: 0, at: null });
+  const edges: Map<string, number> = new Map();
+  for (let i = 0; i < mesh.indices.length; i += 3)
+    for (let k = 0; k < 3; ++k) {
+      const [a, b] = [mesh.indices[i + k]!, mesh.indices[i + (k + 1) % 3]!];
+      edges.set(`${a},${b}`, (edges.get(`${a},${b}`) ?? 0) + 1);
+    }
+  for (const [edge, times] of edges) {
+    const [a, b] = edge.split(",");
+    assert.equal(edges.get(`${b},${a}`), times, `edge ${edge} is open`);
+  }
+  // The circle has the radius 8, and both balls reach it.
+  let least: number = Infinity;
+  for (let i = 0; i < mesh.positions.length; i += 3)
+    if (Math.abs(mesh.positions[i]!) < 0.4)
+      least = Math.min(
+        least,
+        Math.hypot(mesh.positions[i + 1]!, mesh.positions[i + 2]!),
+      );
+  assert.ok(Math.abs(least - 8) < 0.4, `the crease lies at ${least}`);
 });

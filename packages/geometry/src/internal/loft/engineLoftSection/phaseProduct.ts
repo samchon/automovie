@@ -1,6 +1,5 @@
-
-import type { Weight } from "./Weight";
 import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { Weight } from "./Weight";
 
 /** Blend two phase readings by a station-only weight with the product rule. */
 export function phaseProduct(

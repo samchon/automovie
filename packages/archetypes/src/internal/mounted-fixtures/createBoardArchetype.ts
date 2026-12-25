@@ -1,16 +1,18 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
-  IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BOARD_BANDS } from "./BOARD_BANDS";
+import { BOARD_FORMS } from "./BOARD_FORMS";
 import { BOARD_SIZES } from "./BOARD_SIZES";
-import { BOARD_TRAY_HEIGHT } from "./BOARD_TRAY_HEIGHT";
 import { BOARD_UNITS } from "./BOARD_UNITS";
+import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
 import { declareBoard } from "./declareBoard";
 
 type Dimension = AutoMovieArchetypeBoard.Dimension;
@@ -24,63 +26,61 @@ const MOUNT: IAutoMovieModelLimit<Dimension> = {
   source: "The board's bottom edge hangs at or above the floor.",
 };
 
-/** Declare a whiteboard, a blackboard or a notice board. */
+/** Declare a board on a wall, with a tray along its foot or without one. */
 export function createBoardArchetype(
   params: AutoMovieArchetypeBoard.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoard.Affordance, Dimension> {
-  const { kind, location, id, size, source, ...given } = params;
-  const option = (
-    name: AutoMovieArchetypeBoard.Kind,
-  ): IAutoMovieModelOption<Dimension> => ({
-    limits: {
-      mass: authoredLimit("kg", "The board has a weight."),
-      ...(name === "whiteboard" ? {} : { mount: MOUNT }),
-      ...(name === "noticeBoard"
-        ? {}
-        : { trayHeight: authoredLimit("m", "The tray has a front.") }),
-    },
-    choices: {
-      source: specimenChoice<Dimension>(
-        source,
-        BOARD_BANDS[name],
-        BOARD_UNITS,
-        { mount: MOUNT },
-        {
-          fixes: ["width", "height"],
-          choices: {
-            size: {
-              value: size,
-              options: Object.fromEntries(
-                Object.entries(BOARD_SIZES[name]).map(([row, figures]) => [
-                  row,
-                  { figures },
-                ]),
-              ),
-            },
-          },
-        },
-      ),
-    },
-  });
-
-  return declareBoard(kind, location, id, {
+  const form: AutoMovieArchetypeBoard.IForm =
+    params.form ?? BOARD_FORMS[params.kind];
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    params.form === undefined ? BOARD_BANDS[params.kind] : {};
+  const sheet: readonly Dimension[] =
+    params.form === undefined ? ["width", "height"] : [];
+  const own: readonly Dimension[] = [
+    "width", "height", "depth", "mount", "mass",
+    ...(form.tray ? (["tray", "trayHeight"] as const) : []),
+  ];
+  const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};
+  for (const size of own)
+    if (published[size] === undefined && !sheet.includes(size))
+      limits[size] =
+        size === "mount"
+          ? MOUNT
+          : authoredLimit(BOARD_UNITS[size], `The board has a ${size}.`);
+  return declareBoard(form, params, {
     family: "board",
     units: BOARD_UNITS,
     seed,
-    fixed:
-      kind === "noticeBoard"
-        ? given
-        : { trayHeight: BOARD_TRAY_HEIGHT, ...given },
+    fixed: form.tray
+      ? { ...params, trayHeight: params.trayHeight ?? FIXTURE_SIZES.board.trayHeight }
+      : params,
+    limits,
     choices: {
-      kind: {
-        value: kind,
-        options: {
-          whiteboard: option("whiteboard"),
-          blackboard: option("blackboard"),
-          noticeBoard: option("noticeBoard"),
-        },
-      },
+      ...(params.form === undefined
+        ? {
+            source: specimenChoice<Dimension>(
+              params.source,
+              published,
+              BOARD_UNITS,
+              { mount: MOUNT },
+              {
+                fixes: sheet,
+                choices: {
+                  size: {
+                    value: params.size,
+                    options: Object.fromEntries(
+                      Object.entries(BOARD_SIZES[params.kind]).map(
+                        ([row, figures]) => [row, { figures }],
+                      ),
+                    ),
+                  },
+                },
+              },
+            ),
+          }
+        : {}),
+      parts: foreignSizes(BOARD_UNITS, own),
     },
   });
 }

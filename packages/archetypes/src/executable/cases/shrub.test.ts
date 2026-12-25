@@ -4,12 +4,6 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
-const location = {
-  file: "src/executable/cases/shrub.test.ts",
-  line: 7,
-  column: 18,
-} as const;
-
 /**
  * A shrub of any height and width its bands allow stands: the crown's cover
  * never reports an input the SDK admits. The three inputs are those that once
@@ -25,7 +19,7 @@ describe("a shrub", (): void => {
   for (const [name, params, seed] of inputs)
     test(`stands when ${name}`, (): void => {
       const built = compiler.model.compile(
-        AutoMovieArchetypeShrub.create({ location, ...params }, seed),
+        AutoMovieArchetypeShrub.create({ ...params }, seed),
       );
       assert.ok(
         built.success,

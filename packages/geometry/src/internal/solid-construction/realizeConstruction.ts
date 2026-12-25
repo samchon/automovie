@@ -1,7 +1,3 @@
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstruction,
@@ -19,59 +15,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
-import { AutoMovieGeometrySolidIntersection } from "../../geometry/solid/AutoMovieGeometrySolidIntersection";
-import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
-import { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieGeometrySolidTrim";
-import { constructionPortRealize } from "../construction-port/constructionPortRealize";
-import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
-import { realizeConstructionPatch } from "../construction-patch/realizeConstructionPatch";
-import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
-import { realizeProfileSource } from "../construction-profile/realizeProfileSource";
-import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";
-import { closeConstructionSkin } from "../construction-skin/closeConstructionSkin";
-import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin";
-import { constructionSplitRealize } from "../construction-split/constructionSplitRealize";
-
-import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
-import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect";
-import { solidBodyDraw } from "../solid-body/solidBodyDraw";
-import type { ISolidBodyMerged } from "../solid-body/ISolidBodyMerged";
-import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
-import { solidBodyPublish } from "../solid-body/solidBodyPublish";
-import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
-import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
-import { solidChainSurface } from "../solid-join/solidChainSurface";
-
-import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
-import type { IConstructionSelection } from "./IConstructionSelection";
-
-import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
-import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
-import type { IRealizationProfiler } from "./IRealizationProfiler";
-import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
-import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
-import type { IRealizeConstructionWithSkinProps } from "./IRealizeConstructionWithSkinProps";
-import type { IRealizeConstructionWithoutSkinProps } from "./IRealizeConstructionWithoutSkinProps";
-
-import { admitConstructionGrid } from "./admitConstructionGrid";
-import { constructionContactPort } from "./constructionContactPort";
-import { constructionContinuationRealize } from "./constructionContinuationRealize";
-import { createConstructionSeeds } from "./createConstructionSeeds";
-import { createConstructionSharedLoop } from "./createConstructionSharedLoop";
-import { createConstructionWidths } from "./createConstructionWidths";
-import { createRealizationProfiler } from "./createRealizationProfiler";
-import { detachConstructionFinding } from "./detachConstructionFinding";
-import { extendConstructionPoleGrid } from "./extendConstructionPoleGrid";
-
-import { prepareConstructionTriangleReader } from "./prepareConstructionTriangleReader";
-import { prepareConstructionVertexReader } from "./prepareConstructionVertexReader";
-import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
-import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases";
-import { resolveConstructionLoft } from "./resolveConstructionLoft";
-
-import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
-import { tracedConstructionWidths } from "./tracedConstructionWidths";
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionSharedLoop,
 } from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
@@ -81,15 +25,66 @@ import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
+import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
+import { AutoMovieGeometrySolidIntersection } from "../../geometry/solid/AutoMovieGeometrySolidIntersection";
+import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
+import { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieGeometrySolidTrim";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
-import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { realizeConstructionPatch } from "../construction-patch/realizeConstructionPatch";
+import { constructionPortRealize } from "../construction-port/constructionPortRealize";
+import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
+import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";
+import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
+import { extendProfilePole } from "../construction-profile/extendProfilePole";
+import { realizeProfileSource } from "../construction-profile/realizeProfileSource";
+import { closeConstructionSkin } from "../construction-skin/closeConstructionSkin";
+import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin";
+import { constructionSplitRealize } from "../construction-split/constructionSplitRealize";
+import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
+import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect";
+import type { ISolidBodyMerged } from "../solid-body/ISolidBodyMerged";
+import { solidBodyDraw } from "../solid-body/solidBodyDraw";
+import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
+import { solidBodyPublish } from "../solid-body/solidBodyPublish";
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
+import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
+import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
+import type { IConstructionSelection } from "./IConstructionSelection";
+import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
+import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
+import type { IRealizationProfiler } from "./IRealizationProfiler";
+import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
+import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
+import type { IRealizeConstructionWithSkinProps } from "./IRealizeConstructionWithSkinProps";
+import type { IRealizeConstructionWithoutSkinProps } from "./IRealizeConstructionWithoutSkinProps";
+import { admitConstructionGrid } from "./admitConstructionGrid";
+import { constructionContactPort } from "./constructionContactPort";
+import { constructionContinuationRealize } from "./constructionContinuationRealize";
+import { createConstructionSeeds } from "./createConstructionSeeds";
+import { createConstructionSharedLoop } from "./createConstructionSharedLoop";
+import { createConstructionWidths } from "./createConstructionWidths";
+import { createRealizationProfiler } from "./createRealizationProfiler";
+import { detachConstructionFinding } from "./detachConstructionFinding";
+import { extendConstructionPoleGrid } from "./extendConstructionPoleGrid";
+import { prepareConstructionTriangleReader } from "./prepareConstructionTriangleReader";
+import { prepareConstructionVertexReader } from "./prepareConstructionVertexReader";
+import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
+import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases";
+import { resolveConstructionLoft } from "./resolveConstructionLoft";
+import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
+import { tracedConstructionWidths } from "./tracedConstructionWidths";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -744,12 +739,7 @@ export function realizeConstruction(
         : { interiorGuide: node.interiorGuide }),
     };
       const attempted: ReturnType<typeof solidBodyMergeMerge> =
-      solidBodyMergeMerge(
-        body,
-        mergeInput,
-        profiler,
-        { atlas, index },
-      );
+      solidBodyMergeMerge(body, mergeInput, profiler, { atlas, index });
       if (attempted.warnings !== undefined)
       for (const warning of attempted.warnings)
         report(node.name, "merge", warning.reason, [warning]);
@@ -1064,6 +1054,8 @@ export function realizeConstruction(
     }
 
     walk(construction.root);
+    // Every trim is known now, and the grid bounds are published below.
+    for (const end of state.profileEnds ?? []) extendProfilePole(body, end, report);
     function publish(): IAutoMovieSolidBody.IPublished {
       return profiler === undefined
         ? solidBodyPublish(body, trace?.boundary)

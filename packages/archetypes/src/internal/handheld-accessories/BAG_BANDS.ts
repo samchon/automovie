@@ -10,14 +10,14 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
   suitcase: {},
   briefcase: {},
   toolbox: {
-    width: AutoMovieArchetypeBand.metres(0.482, 0.482, BAG_TOOLBOX_SOURCE),
-    height: AutoMovieArchetypeBand.metres(0.25, 0.25, BAG_TOOLBOX_SOURCE),
-    depth: AutoMovieArchetypeBand.metres(0.254, 0.254, BAG_TOOLBOX_SOURCE),
+    width: AutoMovieArchetypeBand.value("m", 0.482, BAG_TOOLBOX_SOURCE),
+    height: AutoMovieArchetypeBand.value("m", 0.25, BAG_TOOLBOX_SOURCE),
+    depth: AutoMovieArchetypeBand.value("m", 0.254, BAG_TOOLBOX_SOURCE),
   },
   handbag: {
-    width: AutoMovieArchetypeBand.metres(0.3, 0.3, BAG_HANDBAG_SOURCE),
-    height: AutoMovieArchetypeBand.metres(0.28, 0.28, BAG_HANDBAG_SOURCE),
-    depth: AutoMovieArchetypeBand.metres(0.2, 0.2, BAG_HANDBAG_SOURCE),
+    width: AutoMovieArchetypeBand.value("m", 0.3, BAG_HANDBAG_SOURCE),
+    height: AutoMovieArchetypeBand.value("m", 0.28, BAG_HANDBAG_SOURCE),
+    depth: AutoMovieArchetypeBand.value("m", 0.2, BAG_HANDBAG_SOURCE),
   },
   duffel: {},
 };

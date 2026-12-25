@@ -1,18 +1,20 @@
+import { AutoMovieGeometryTypography } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieLayoutText,
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ISystemText } from "./ISystemText";
-import type { ITextLine } from "./ITextLine";
 import { SYSTEM_TEXT_EM } from "./SYSTEM_TEXT_EM";
-import { breakTextLines } from "./breakTextLines";
 
 /**
- * Set a text in the current browser's system UI font and script fallback, in
- * the layer's colour. A coloured glyph such as an emoji keeps its own colours.
+ * Set a text by the text engine of the browser in the layer's colour: in the
+ * families that the browser holds of the shot's fonts, or without any in its
+ * system UI font and script fallback. A coloured glyph such as an emoji keeps its
+ * own colours.
  *
  * The text is measured in a 96 px em, so its lines are the same at every size
  * it is drawn in. Lines break by the rules of their writing, and each paragraph
@@ -21,15 +23,15 @@ import { breakTextLines } from "./breakTextLines";
  * that exceeds the box is drawn small enough to fit, with a finding beside it.
  * The pictures keep the canvas's first row at the top of the face.
  *
- * A host without a 2D OffscreenCanvas gives a finding and no text. Font choices
- * and pixels depend on the browser host. An explicit shot font gives the
- * portable glyph geometry path instead.
+ * A host without a 2D OffscreenCanvas gives a finding and no text. The letters
+ * of the system UI font depend on the host, and the pixels always do.
  */
 export function createSystemText(
   faceWidth: number,
   faceDepth: number,
   layer: IAutoMovieSurfaceGraphicLayerText,
   path: string,
+  families: readonly string[] = [],
 ): IAutoMovieResult<ISystemText, IAutoMovieConstraintError, ISystemText | null> {
   function refuse(
     field: string,
@@ -55,6 +57,9 @@ export function createSystemText(
       ],
     };
   }
+  const fontFamily: string = families.length === 0
+    ? "system-ui"
+    : families.map((family: string): string => `"${family}"`).join(", ");
   const em: number = layer.size * faceDepth;
   const boxWidth: number = (layer.width * faceWidth * SYSTEM_TEXT_EM) / em;
   const boxHeight: number = (layer.height * faceDepth * SYSTEM_TEXT_EM) / em;
@@ -73,16 +78,25 @@ export function createSystemText(
         "System surface text needs positive box and font sizes",
         "Give the text box and the line spacing a size.",
       );
-  const measuring: OffscreenCanvasRenderingContext2D | null = createContext(1, 1);
+  const measuring: OffscreenCanvasRenderingContext2D | null = createContext(
+    1,
+    1,
+    fontFamily,
+  );
   if (measuring === null)
     return refuse("text", layer.text, "A browser with a 2D OffscreenCanvas.",
       "System surface text is left out, because this host has no canvas to draw it on",
-      "Draw in a browser, or name a font of the shot, whose glyphs need no canvas.",
+      "Draw in a browser. A font of the shot needs no canvas for letters that stand side by side in reading order.",
     );
 
   // A wider box in the measuring em is a smaller letter on the face.
   let shrink: number = 1;
-  let laid: ISystemTextLines = layLines(layer.text, boxWidth, lineHeight, measuring);
+  let laid: ISystemTextLines = layLines(
+    layer.text,
+    boxWidth,
+    lineHeight,
+    measuring,
+  );
   while (laid.widest > boxWidth * shrink || laid.height > boxHeight * shrink) {
     shrink *= SHRINK_STEP;
     laid = layLines(layer.text, boxWidth * shrink, lineHeight, measuring);
@@ -98,6 +112,7 @@ export function createSystemText(
     const context: OffscreenCanvasRenderingContext2D = createContext(
       Math.max(1, Math.ceil(boxWidth * scale)),
       Math.max(1, Math.ceil(boxHeight * scale)),
+      fontFamily,
     )!;
     const { canvas }: typeof context = context;
     const { lines, ascent, pitch }: ISystemTextLines = laid;
@@ -105,9 +120,13 @@ export function createSystemText(
     const align: "start" | "center" | "end" = layer.align ?? "start";
     context.textAlign =
       align === "start" ? "left" : align === "end" ? "right" : "center";
-    const x: number = align === "start" ? 0 : align === "end" ? width : width / 2;
+    const x: number = align === "start"
+      ? 0
+      : align === "end"
+        ? width
+        : width / 2;
     context.fillStyle = ink;
-    lines.forEach(({ text, direction }: ITextLine, index: number): void => {
+    lines.forEach(({ text, direction }: IAutoMovieLayoutText.ITextLine, index: number): void => {
       context.direction = direction;
       context.fillText(text, x, ascent + index * pitch);
     });
@@ -133,7 +152,7 @@ export function createSystemText(
     ? { success: true, value: text }
     : {
         ...refuse("text", layer.text, "Text that fits its box at the stated size.",
-          `System text does not fit its box and is drawn ${shrink.toFixed(2)} times smaller`,
+          `The text does not fit its box and is drawn ${shrink.toFixed(2)} times smaller`,
           "Widen the box, reduce the font size or line spacing, or shorten the text.",
         ),
         value: text,
@@ -145,7 +164,7 @@ const SHRINK_STEP: number = 1.05;
 
 /** Text broken into lines, in pixels of the measuring em. */
 interface ISystemTextLines {
-  readonly lines: readonly ITextLine[];
+  readonly lines: readonly IAutoMovieLayoutText.ITextLine[];
   readonly ascent: number;
   readonly pitch: number;
   /** Width of the widest line, which only a single long word takes past the box. */
@@ -153,12 +172,16 @@ interface ISystemTextLines {
   readonly height: number;
 }
 
-function createContext(width: number, height: number): OffscreenCanvasRenderingContext2D | null {
+function createContext(
+  width: number,
+  height: number,
+  fontFamily: string,
+): OffscreenCanvasRenderingContext2D | null {
   if (typeof OffscreenCanvas === "undefined") return null;
   const context: OffscreenCanvasRenderingContext2D | null =
     new OffscreenCanvas(width, height).getContext("2d");
   if (context === null) return null;
-  context.font = `${SYSTEM_TEXT_EM}px system-ui`;
+  context.font = `${SYSTEM_TEXT_EM}px ${fontFamily}`;
   context.textBaseline = "alphabetic";
   return context;
 }
@@ -170,14 +193,16 @@ function layLines(
   lineHeight: number,
   context: OffscreenCanvasRenderingContext2D,
 ): ISystemTextLines {
-  function measure({ text: line, direction }: ITextLine): TextMetrics {
+  function measure({ text: line, direction }: IAutoMovieLayoutText.ITextLine): TextMetrics {
     context.direction = direction;
     return context.measureText(line);
   }
-  const lines: readonly ITextLine[] = breakTextLines(
-    text,
-    (line: ITextLine): boolean => measure(line).width <= width,
-  );
+  const lines: readonly IAutoMovieLayoutText.ITextLine[] =
+    AutoMovieGeometryTypography.breakTextLines(
+      text,
+      (line: IAutoMovieLayoutText.ITextLine): boolean =>
+        measure(line).width <= width,
+    );
   const primary: TextMetrics = measure({ text: "M", direction: "ltr" });
   let ascent: number = primary.fontBoundingBoxAscent;
   let descent: number = primary.fontBoundingBoxDescent;
@@ -190,5 +215,11 @@ function layLines(
   }
   const lineSize: number = ascent + descent;
   const pitch: number = lineSize * lineHeight;
-  return { lines, ascent, pitch, widest, height: lineSize + (lines.length - 1) * pitch };
+  return {
+    lines,
+    ascent,
+    pitch,
+    widest,
+    height: lineSize + (lines.length - 1) * pitch,
+  };
 }

@@ -1,11 +1,11 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_BANDS } from "../../../internal/practical-lighting/LIGHT_BANDS";
-
 import { LIGHT_UNITS } from "../../../internal/practical-lighting/LIGHT_UNITS";
 import { createLightArchetype } from "../../../internal/practical-lighting/createLightArchetype";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
@@ -13,7 +13,6 @@ import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLanter
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares practical-light props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {
@@ -132,7 +131,7 @@ export namespace AutoMovieArchetypeLight {
     | "floorLamp"
     | "lantern";
 
-  /** The six practical-light choices in gallery order. */
+  /** The six practical-light choices. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     candle: true,
     fireTorch: true,
@@ -173,10 +172,9 @@ export namespace AutoMovieArchetypeLight {
    * - `wall` is the thickness of a shade or globe and `shadeMass` a standing
    *   lamp's shade within `mass`.
    * - Pendant `cord` and `wire` measure the cord's length from its hook to the
-   *   shade and its diameter. `sway` is an author's farthest swing in degrees.
-   *   Of it follow `swayRest`, what is left to a right angle, `swayDrop`, the
-   *   depth of the shade's upper end under the hook, and `swayRise`, the height
-   *   the shade's width then spans.
+   *   shade and its diameter. `sway` is its farthest swing in degrees.
+   *   Of it follow `swayDrop`, the depth of the shade's upper end under the
+   *   hook, and `swayRise`, the height the shade's width then spans.
    * - Standing lamp `overall`, `stem` and `base` measure overall height, socket
    *   height and base diameter, `plate` and `post` the base's thickness and the
    *   stem's diameter, and `spoke` the diameter of the wires under its shade.
@@ -209,7 +207,6 @@ export namespace AutoMovieArchetypeLight {
     | "tube"
     | "lift"
     | "sway"
-    | "swayRest"
     | "swayDrop"
     | "swayRise"
     | "shadeMass"
@@ -224,7 +221,7 @@ export namespace AutoMovieArchetypeLight {
     | ({ kind: "candle" } & AutoMovieArchetypeCandle.IParams)
     | ({ kind: "fireTorch" } & AutoMovieArchetypeFireTorch.IParams)
     | ({ kind: "pendant" } & AutoMovieArchetypePendantLamp.IParams)
-    | AutoMovieArchetypeStandingLamp.IParams
+    | AutoMovieArchetypeStandingLamp.IKindParams
     | ({ kind: "lantern" } & AutoMovieArchetypeLantern.IParams);
 
   /**
@@ -232,6 +229,9 @@ export namespace AutoMovieArchetypeLight {
    * which a `specimen` replaces.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = LIGHT_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

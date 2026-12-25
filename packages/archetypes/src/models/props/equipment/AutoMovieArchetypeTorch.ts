@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
 import { TORCH_UNITS } from "../../../internal/practical-lighting/TORCH_UNITS";
@@ -38,7 +39,6 @@ export namespace AutoMovieArchetypeTorch {
   > {
     return createTorchArchetype(params, seed);
   }
-
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
   export type Affordance = "grip" | "lens" | "switch";
@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeTorch {
     Record<"length" | "diameter" | "headDiameter" | "mass", number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Where its sizes come from; `published` when absent. */
     source?: Source;
@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeTorch {
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /** Maglite 2-cell and 3-cell D LED models, `twoCellD` and `threeCellD`. */
-  export type Model = "twoCellD" | "threeCellD";
+  export type Model = keyof typeof TORCH_MODELS;
 
   /**
    * Whole flashlight dimensions and masses with batteries. The models share the
@@ -129,4 +129,9 @@ export namespace AutoMovieArchetypeTorch {
    * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
   export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(TORCH_MODELS),
+  } as const;
 }

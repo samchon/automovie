@@ -12,8 +12,6 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A foot pedal and its floor frame, toe toward `+Z`: the parts `<id>Plate`, on
  * its hinge at the heel, `<id>Heel` behind the hinge, `<id>RailLeft` and
@@ -23,7 +21,7 @@ type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
  * @param size Length of the plate and height of its middle.
  * @param at The hinge's place on the floor plan.
  * @param form Its plate and its frame.
- * @param paint The kit's colours.
+ * @param colors The kit's colors.
  * @returns Its parts and their places.
  */
 export function declareFootPedal<D extends string>(
@@ -31,7 +29,7 @@ export function declareFootPedal<D extends string>(
   size: Readonly<Record<"length" | "height", Bind<D>>>,
   at: Readonly<Record<"x" | "z", Bind<D>>>,
   form: AutoMovieArchetypeDrumKit.IPedal,
-  paint: AutoMovieArchetypeDrumKit.IPaint,
+  colors: Readonly<Record<AutoMovieArchetypeDrumKit.Colored, string>>,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -49,16 +47,29 @@ export function declareFootPedal<D extends string>(
         `${id}Plate`,
         { x: share(form.plate), y: share(form.thickness), z: size.length },
         share(form.bevel),
-        paint.plate,
+        colors.plate,
       ),
-      boxPart(`${id}Heel`, share(form.frame + form.rail), size.height, share(form.heel), paint.heel),
-      rodPart(`${id}RailLeft`, radius, corner(1, -form.behind), corner(1, form.toe), paint.steel, false),
+      boxPart(
+        `${id}Heel`,
+        share(form.frame + form.rail),
+        size.height,
+        share(form.heel),
+        colors.heel,
+      ),
+      rodPart(
+        `${id}RailLeft`,
+        radius,
+        corner(1, -form.behind),
+        corner(1, form.toe),
+        colors.steel,
+        false,
+      ),
       rodPart(
         `${id}RailRight`,
         radius,
         corner(-1, -form.behind),
         corner(-1, form.toe),
-        paint.steel,
+        colors.steel,
         false,
       ),
       rodPart(
@@ -66,7 +77,7 @@ export function declareFootPedal<D extends string>(
         radius,
         corner(-1, form.toe),
         corner(1, form.toe),
-        paint.steel,
+        colors.steel,
         true,
       ),
     ],
@@ -80,3 +91,5 @@ export function declareFootPedal<D extends string>(
     ],
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

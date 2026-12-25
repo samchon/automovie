@@ -1,7 +1,3 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-
-import type { ConstructionKnownPortVector } from "./ConstructionKnownPortVector";
-import { constructionKnownPortChartPoint } from "./constructionKnownPortChartPoint";
 import type {
   IAutoMovieConstructionKnownPortSide,
 } from "../../geometry/construction/IAutoMovieConstructionKnownPortSide";
@@ -9,6 +5,9 @@ import type {
   IAutoMovieConstructionKnownPortSource,
 } from "../../geometry/construction/IAutoMovieConstructionKnownPortSource";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import type { ConstructionKnownPortVector } from "./ConstructionKnownPortVector";
+import { constructionKnownPortChartPoint } from "./constructionKnownPortChartPoint";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

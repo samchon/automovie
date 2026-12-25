@@ -16,8 +16,6 @@ Follow [model choice](../production/model-choice.md) and check rights under [sou
 | An exchange | One request that binds each speaker to a voice and takes turns |
 | A performance already recorded | Voice conversion that keeps its timing |
 
-A model that recognizes speech, or offers only its own speakers, cannot clone a reference.
-
 ### Voice cloning
 
 | Model | Offers | Terms |

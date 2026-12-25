@@ -1,9 +1,9 @@
 import { AutoMovieHostMotionTake } from "@automovie/host";
 import type {
-  IAutoMovieCompilerMotion,
-  IAutoMoviePerformanceReader,
   IAutoMovieMotionTake,
+  IAutoMovieStagedMotion,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -12,7 +12,6 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 
 /**
  * `automovie motion-take` loads a production's authored source natively with
@@ -24,16 +23,12 @@ import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
  *
  * 1. `save` records the take at the retimed boundary (entry 1, source 0.5 s)
  *    with its provider and its authored files.
- * 2. `open` reopens the saved take with the performer's pose.
- * 3. `branch` keeps the first stand and its timing and replaces the tail from
- *    1 s.
+ * 2. `open` reopens the saved take with the ball where its staging holds it.
+ * 3. `branch` goes on from the saved second: the original lets the ball fall,
+ *    and the branch holds it to the end.
  * 4. A second `save` to the same destination is refused. `open` after an
  *    installed package or an authored file changed still plays the take and
  *    names the change.
- *
- * @todo Waits for `AutoMovieHostMotionTake` to branch a scene that names a staging: a
- *   branch names a performer, its action and further actions. Then the source declares
- *   a staging whose tail differs, and the performance goes.
  */
 export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";
@@ -58,21 +53,22 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       'import motions from "@automovie/motions";',
       'import rig from "./rig.json" with { type: "json" };',
       'import { production } from "./identity";',
-      'import { timeline } from "@test/timeline";',
+      'import { stage, timeline } from "@test/timeline";',
       "export default function () {",
       '  const location = { file: "' + (branch ? BRANCH : ORIGINAL) + '", line: 5, column: 1 };',
-      "  const template = motions.AutoMovieMotionHumanEveryday.stand;",
-      '  const bindings = [{ id: "fixture:stand", version: "1", value: template }];',
-      '  const actor = motions.AutoMovieMotionHumanChain.subject("actor");',
-      '  const first = actor.play({ id: "first", location, ...template({ hold: 1, sway: 0 }) });',
-      branch
-        ? '  const tail = { id: "new-tail", location, ...template({ hold: 1, sway: 0.04 }) };'
-        : '  const tail = { id: "old-tail", location, ...template({ hold: 1, sway: 0 }) };',
-      '  const actions = first.play(tail).actions;',
-      '  const declarations = timeline(rig, actions);',
+      "  const template = motions.AutoMovieMotionContact.hold;",
+      '  const bindings = [{ id: "fixture:hold", version: "1", value: template }];',
+      '  const at = (value) => ({ type: "held", value });',
+      "  const holds = (lasts) => template({",
+      '    id: "holds", location, from: { type: "instant", id: "start" }, lasts,',
+      '    a: { type: "world" }, b: { type: "body", body: "ball" },',
+      "    hold: { x: at(0), y: at(rig.height), z: at(0), turnX: at(0), turnY: at(0), turnZ: at(0) },",
+      "    stance: { bearings: [], balanced: [], root: null, named: [], joints: [], free: [] },",
+      "  });",
+      "  const declarations = timeline(rig, holds(1));",
       '  return { production, sequence: "edit", declarations, assets: [], bindings, seeds: [],',
       branch
-        ? '    take: "replacement", branch: { artifact: "saved.json", source: "authoring/source.ts", edit: { after: { performer: "actor", action: "first" }, suffix: [{ performer: "actor", actions: actor.play(tail).actions }] } },'
+        ? '    take: "replacement", branch: { artifact: "saved.json", source: "authoring/source.ts", staging: stage(rig, holds(null), 1.5, false) },'
         : '    take: "original",',
       "  };",
       "}",
@@ -115,7 +111,21 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       ),
       fs.writeFile(
         path.join(authoring, "rig.json"),
-        JSON.stringify(M_AVERAGE),
+        JSON.stringify({
+          height: HEIGHT,
+          links: [
+            {
+              id: "ball",
+              solids: [],
+              mass: {
+                mass: 0.4,
+                centre: { x: 0, y: 0, z: 0 },
+                moments: { x: 0.002, y: 0.002, z: 0.002 },
+                products: { x: 0, y: 0, z: 0 },
+              },
+            },
+          ],
+        }),
       ),
       fs.writeFile(
         path.join(authoring, "identity.ts"),
@@ -123,27 +133,32 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       ),
       fs.writeFile(
         path.join(authoring, "timeline.ts"),
-        `export function timeline(rig, actions) {
-          const location = { file: "authoring/timeline.ts", line: 1, column: 1 };
-          const rotation = { x: 0, y: 0, z: 0, w: 1 };
-          const performance = {
-            type: "performance", id: "standing", location,
-            performers: [{
-              id: "actor", location, seed: "standing", actions,
-              profile: { proficiency: { type: "level", level: "trained" } },
-              source: {
-                type: "spawn",
-                frame: { position: { x: 0, y: 0, z: 0 }, rotation },
-                subject: {
-                  type: "human", id: "body", location,
-                  parameters: rig.params, massKg: rig.mass,
-                },
-              },
+        `const location = { file: "authoring/timeline.ts", line: 1, column: 1 };
+        const rotation = { x: 0, y: 0, z: 0, w: 1 };
+        export function stage(rig, act, seconds, isFirst) {
+          return {
+            type: "staging", id: isFirst ? "falls" : "stays", location,
+            tolerance: { distance: ${TOLERANCE}, angle: 0.1, time: 0.001 },
+            gravity: { x: 0, y: -${GRAVITY}, z: 0 }, clearance: null,
+            end: { type: "instant", id: "stop" },
+            bodies: [{
+              id: "ball", location,
+              rig: { type: "rig", id: "ball", location, links: rig.links },
+              ...(isFirst
+                ? { start: { in: { type: "world" }, place: { position: { x: 0, y: rig.height, z: 0 }, rotation } } }
+                : {}),
             }],
+            statements: [
+              { type: "instant", id: "start", location, at: { type: "second", second: 0 } },
+              { type: "instant", id: "stop", location, at: { type: "second", second: seconds } },
+              act,
+            ],
           };
+        }
+        export function timeline(rig, act) {
           const shot = {
             type: "shot", id: "shot", location, name: null,
-            scene: { type: "scene", id: "stage", name: null, location, performance },
+            scene: { type: "scene", id: "stage", name: null, location, staging: stage(rig, act, 2, true), environment: null },
             source: {
               start: { type: "second", seconds: 0, location },
               end: { type: "second", seconds: 2, location },
@@ -184,16 +199,28 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     path.join(os.tmpdir(), "automovie-take-"),
   );
 
-  /** Reopen the take after one input changed: it plays, and one warning names that input. */
-  async function reopenChanged(input: string): Promise<void> {
+  /**
+   * Reopen the take after one input changed: it plays, and two warnings name that input. This
+   * process loaded it before, and the take was saved with it.
+   */
+  async function reopenChanged(loaded: string, input: string): Promise<void> {
     const changed: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
       await AutoMovieHostMotionTake.open({ root, ...REOPEN });
     assert(changed.success);
-    assert.deepEqual(changed.value.replay.sample.performers.map(({ id }) => id), ["actor"]);
+    assert.equal(changed.value.replay.staged?.sample.bodies.length, 1);
     const reasons: string[] = (changed.warnings ?? []).map(({ reason }) => reason)
       .filter((reason) => reason.startsWith("take-provenance: "));
-    assert.equal(reasons.length, 1, JSON.stringify(reasons));
-    assert.ok(reasons[0]!.startsWith(`take-provenance: ${input} changed since save from `), reasons[0]);
+    assert.equal(reasons.length, 2, JSON.stringify(reasons));
+    assert.equal(
+      reasons[0],
+      `take-provenance: ${loaded}; reopen in a fresh process`,
+    );
+    assert.ok(
+      reasons[1]!.startsWith(
+        `take-provenance: ${input} changed since save from `,
+      ),
+      reasons[1],
+    );
   }
 
   try {
@@ -208,8 +235,8 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     assert.equal(saved.anchor.entry, 1);
     assert.ok(Math.abs(saved.anchor.sourceSeconds - 0.5) <= 1e-12);
     assert.deepEqual(
-      saved.provenance.providers.find(({ id }) => id === "fixture:stand"),
-      { id: "fixture:stand", version: "1" },
+      saved.provenance.providers.find(({ id }) => id === "fixture:hold"),
+      { id: "fixture:hold", version: "1" },
     );
     assert.deepEqual(
       saved.provenance.files.map((file) => file.path),
@@ -222,7 +249,7 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       ],
     );
 
-    // Reopens the saved take with the performer's pose.
+    // Reopens the saved take with the ball in its place.
     const reopenedResult: Awaited<
       ReturnType<typeof AutoMovieHostMotionTake.open>
     > = await AutoMovieHostMotionTake.open({ root, ...REOPEN });
@@ -230,12 +257,12 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const { take, replay }: AutoMovieHostMotionTake.IOpenResult =
       reopenedResult.value;
     assert.equal(take.take, "original");
-    assert.equal(replay.sample.filmSecond, take.anchor.sourceSeconds);
-    assert.deepEqual(replay.sample.performers.map(({ id }) => id), ["actor"]);
-    const actor: IAutoMoviePerformanceReader.ISubject = replay.sample.performers[0]!;
-    assert.ok(actor.motion || actor.clinical);
+    assert.ok(replay.staged);
+    const [body] = replay.staged.sample.bodies;
+    assert.ok(body?.type === "present");
+    assert.ok(Math.abs(body.frames[1]! - HEIGHT) <= TOLERANCE);
 
-    // Branches a replacement tail while retaining the first stand and its timing.
+    // Goes on from the saved second with another tail, and the original keeps its own.
     const branch: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
       await AutoMovieHostMotionTake.open({
         root,
@@ -255,23 +282,28 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const alternative: AutoMovieHostMotionTake.IOpenResult =
       alternativeResult.value;
     assert.equal(alternative.take.parent?.path, "saved.json");
-    const continuation: IAutoMovieCompilerMotion.IBranch | undefined =
-      alternative.replay.continuation;
-    assert.ok(continuation);
-    assert.ok(Math.abs(continuation.branchStart - 1) <= 1e-12);
-    assert.deepEqual(continuation.source.actions.map(({ action }) => action), ["first", "old-tail"]);
-    assert.deepEqual(continuation.branch.actions.map(({ action }) => action), ["first", "new-tail"]);
-    assert.equal(continuation.branch.actions[1]!.entry, continuation.branchStart);
-    const prefix: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 0.5 });
-    const original: ReturnType<typeof continuation.source.read> = continuation.source.read({ filmSecond: 0.5 });
-    assert.ok(prefix.success && original.success);
-    assert.deepEqual(prefix.value, original.value);
-    const joined: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 1 });
-    assert.ok(joined.success);
+    const { restaged } = alternative.replay;
+    assert.ok(restaged, JSON.stringify(alternativeResult.warnings));
+    // The original lets go after one second, half a second after the saved one.
+    const fallen: number = HEIGHT - GRAVITY / 2;
+    for (const [motion, second, height] of [
+      [replay.staged.motion, 0.5, HEIGHT],
+      [replay.staged.motion, 2, fallen],
+      [restaged.motion, 0, HEIGHT],
+      [restaged.motion, 1.5, HEIGHT],
+    ] as const)
+      assert.ok(
+        Math.abs(heightAt(motion, second) - height) <= TOLERANCE,
+        `${heightAt(motion, second)} m at ${second} s`,
+      );
 
     // Refuses a duplicate destination, and names a changed install or source when reopened.
     const installed: string = path.join(
-      root, "node_modules", "@automovie", "motions", "index.cjs",
+      root,
+      "node_modules",
+      "@automovie",
+      "motions",
+      "index.cjs",
     );
     const motions: string = await fs.readFile(installed, "utf8");
     const identity: string = path.join(root, "authoring", "identity.ts");
@@ -282,10 +314,16 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     );
     try {
       await fs.appendFile(installed, "\n// changed install\n");
-      await reopenChanged("provenance.providers[npm:@automovie/motions].version");
+      await reopenChanged(
+        "installed dependency changed in this process at npm:@automovie/motions",
+        "provenance.providers[npm:@automovie/motions].version",
+      );
       await fs.writeFile(installed, motions);
       await fs.appendFile(identity, "\n// changed\n");
-      await reopenChanged("provenance.files[authoring/identity.ts].sha256");
+      await reopenChanged(
+        "source changed in this process at authoring/identity.ts",
+        "provenance.files[authoring/identity.ts].sha256",
+      );
     } finally {
       await fs.writeFile(installed, motions);
       await fs.writeFile(identity, authored);
@@ -293,4 +331,21 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   } finally {
     await fs.rm(root, { recursive: true });
   }
+}
+
+/** Metres above the floor at which the ball is held. */
+const HEIGHT: number = 10;
+
+/** Metres per second squared at which it falls. */
+const GRAVITY: number = 9.81;
+
+/** The error of a place that the staging counts as met, metres. */
+const TOLERANCE: number = 0.001;
+
+function heightAt(motion: IAutoMovieStagedMotion, second: number): number {
+  const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  assert(reader.success);
+  const [body] = reader.value.read({ second }).bodies;
+  assert(body?.type === "present");
+  return body.frames[1]!;
 }

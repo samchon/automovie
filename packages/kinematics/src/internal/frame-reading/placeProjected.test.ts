@@ -25,7 +25,7 @@ const ALONG: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(at(0.1, -1, 
 
 const rigOf = (id: string, solids: readonly IAutoMovieRigSolid[]): IAutoMovieResolvedRig => acceptStaged(AutoMovieKinematicsRigAdmission.admit({
   rig: {
-    type: "rig", id, location: { file: "rigs.ts", line: 1, column: 1 }, materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    type: "rig", id, materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
     links: [{ id: "one", mass: null, solids }],
   },
 }));

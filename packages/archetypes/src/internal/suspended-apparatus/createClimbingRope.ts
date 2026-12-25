@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { CLIMBING_ROPE_UNITS } from "./CLIMBING_ROPE_UNITS";
@@ -13,16 +14,19 @@ export function createClimbingRope(
   AutoMovieArchetypeClimbingRope.Dimension
 > {
   const { anchor, length, diameter, mass } = params;
-  return declareClimbingRope({
-    family: "climbingRope",
-    units: CLIMBING_ROPE_UNITS,
-    seed,
-    fixed: { anchor, length, diameter, mass },
-    limits: authoredLimits(CLIMBING_ROPE_UNITS, {
-      anchor: "Measured anchor of the installed apparatus.",
-      length: "Measured length of the installed apparatus.",
-      diameter: "Measured diameter of the installed apparatus.",
-      mass: "Measured mass of the installed apparatus.",
-    }),
-  }, params);
+  return declareClimbingRope(
+    {
+      family: "climbingRope",
+      units: CLIMBING_ROPE_UNITS,
+      seed,
+      fixed: { anchor, length, diameter, mass },
+      limits: authoredLimits(CLIMBING_ROPE_UNITS, {
+        anchor: "The rope hangs from over the floor.",
+        length: "The rope has a length.",
+        diameter: "The hands close round the rope.",
+        mass: "The rope has a weight.",
+      }),
+    },
+    params,
+  );
 }

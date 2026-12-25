@@ -14,5 +14,5 @@ export function frameSweepSpine(
 ): IAutoMovieResult<IAutoMovieSweepPath, IAutoMovieGeometryError, null> {
   const loaded = loadSweepSpine(spine, true);
   if (!loaded.success) return loaded;
-  return { success: true, value: pathSweepTransport(loaded.value) };
+  return { ...loaded, value: pathSweepTransport(loaded.value) };
 }

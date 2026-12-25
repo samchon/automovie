@@ -1,0 +1,242 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { IRollingPlan } from "../contact-resting/IRollingPlan";
+import { layRolling } from "../contact-resting/layRolling";
+import type { IAddedLayer } from "../frame-adding/IAddedLayer";
+import { layAdded } from "../frame-adding/layAdded";
+import { endReleases } from "../joint-keeping/endReleases";
+import { keepLocks } from "../joint-keeping/keepLocks";
+import { keepRanges } from "../joint-keeping/keepRanges";
+import { layJoints } from "../loose-running/layJoints";
+import { isSameList } from "../piece-joining/isSameList";
+import { layRuns } from "../piece-joining/layRuns";
+import { standParted } from "../piece-joining/standParted";
+import { carryRoots } from "../root-carrying/carryRoots";
+import { keepHolders } from "../root-carrying/keepHolders";
+import type { IMadeMovement } from "./IMadeMovement";
+import type { IMovement } from "./IMovement";
+import type { ITimed } from "./ITimed";
+import { foldAll } from "./foldAll";
+import { layByBody } from "./layByBody";
+import { overlayAdded } from "./overlayAdded";
+
+/**
+ * Put what is stated and what was solved together as it is played.
+ *
+ * The joints come first, because a held thing hangs on those of its holder, and what is locked stands
+ * at the value to which all of this has led it. Then each
+ * root gets its place and its own correction, and the places at a change of holder are made
+ * one. Last comes what rolls, because it follows from the finished ways of both sides.
+ *
+ * What a run of loose things has moved takes the place of all this over its seconds. Its joints lie there
+ * before anything hangs on them, and its roots before and behind the seams of the holders, so that who
+ * takes a body over meets it where the run has left it. Behind a release the body goes back to its
+ * statements from there.
+ *
+ * It is the one place that lays the additions, between what is stated and what was solved. So who
+ * writes a new stated curve has to know of none.
+ *
+ * It costs what has changed. Each part remembers what it was made from, by the
+ * identity of the curves. A body from which nothing is made otherwise keeps its
+ * curves, and a root is placed again only where it, what bears it or what it
+ * follows moves otherwise in that time.
+ *
+ * @param movement What is put together, with the parts of an earlier movement in
+ *   `made`. They count only at the same staging and seconds.
+ */
+export function playMovement(
+  timed: ITimed,
+  movement: Omit<IMovement, "pieces" | "slips">,
+): IAutoMovieStagingResult<IMovement> {
+  const { passes, staging } = timed;
+  const { tolerance } = staging.staging;
+  const of: readonly unknown[] = [
+    staging, timed.schedule, timed.reads, timed.opened, timed.ways, timed.holders,
+  ];
+  const made: IMadeMovement | undefined =
+    movement.made !== undefined && isSameList(movement.made.of, of)
+      ? movement.made
+      : undefined;
+  const added: IAddedLayer = layAdded(
+    timed,
+    movement.stated,
+    movement.added,
+    movement,
+  );
+  const solved: readonly IAutoMovieResolvedPieces[] = [
+    ...movement.corrections,
+    ...movement.raised,
+  ];
+  const inner: readonly IAutoMovieResolvedPieces[] = solved.filter(
+    (one) => one.place === null,
+  );
+  const outer: readonly IAutoMovieResolvedPieces[] = solved.filter(
+    (one) => one.place !== null,
+  );
+  const moved: readonly IAutoMovieResolvedPieces[] = movement.runs.flatMap(
+    ({ run }) => run.pieces,
+  );
+  const free: readonly IAutoMovieResolvedPieces[] = moved.filter(
+    (one) => one.place !== null,
+  );
+
+  const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
+    listInputs(movement.stated, added.pieces, inner, moved),
+    made?.joints,
+    (bodies) => {
+      const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
+        passes,
+        only(overlayAdded(movement.stated, added), bodies),
+        only(inner, bodies),
+        tolerance,
+      );
+      if (!folded.success) return folded;
+      const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
+        timed,
+        keepRanges(timed, folded.value),
+      );
+      return stood.success
+        ? endReleases(
+            timed,
+            layJoints(standParted(staging, stood.value), movement.runs),
+            movement.runs,
+            false,
+          )
+        : stood;
+    },
+  );
+  if (!joints.success) return joints;
+  const carried: ReturnType<typeof carryRoots> = carryRoots(
+    timed,
+    listPieces(joints.value),
+    movement.led,
+    made?.carried,
+  );
+  if (!carried.success) return carried;
+  const rooted: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
+    listInputs(carried.value.pieces, outer, free),
+    made?.rooted,
+    (bodies) => {
+      const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
+        passes,
+        only(carried.value.pieces, bodies),
+        only(outer, bodies),
+        tolerance,
+      );
+      return folded.success
+        ? { success: true, value: layRuns(folded.value, [{ pieces: free }]) }
+        : folded;
+    },
+  );
+  if (!rooted.success) return rooted;
+  const kept: ReturnType<typeof keepHolders> = keepHolders(
+    timed,
+    listPieces(rooted.value),
+    movement.led,
+    made?.kept,
+  );
+  if (!kept.success) return kept;
+  const laid: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
+    listInputs(kept.value.pieces, free),
+    made?.laid,
+    (bodies) =>
+      endReleases(
+        timed,
+        layRuns(only(kept.value.pieces, bodies), [{ pieces: free }]),
+        movement.runs,
+        true,
+      ),
+  );
+  if (!laid.success) return laid;
+  const rolled: ReturnType<typeof layRolling> = layRolling(
+    timed,
+    listPieces(laid.value),
+    handOver(timed.rolling, movement),
+    made?.rolled,
+  );
+  if (!rolled.success) return rolled;
+  return {
+    success: true,
+    value: {
+      ...movement,
+      added,
+      pieces: rolled.value.pieces,
+      slips: rolled.value.findings,
+      made: {
+        of,
+        joints: joints.value,
+        carried: carried.value,
+        rooted: rooted.value,
+        kept: kept.value,
+        laid: laid.value,
+        rolled: rolled.value,
+      },
+    },
+  };
+}
+
+/** What the curves of each body are made from, one list after the other. */
+function listInputs(
+  below: readonly IAutoMovieResolvedPieces[],
+  ...above: readonly (readonly IAutoMovieResolvedPieces[])[]
+): ReadonlyMap<number, readonly unknown[]> {
+  return new Map(
+    [...new Set(below.map(({ body }) => body))].map((body) => [
+      body,
+      [below, ...above].flatMap((list) => [
+        ...list.filter((one) => one.body === body),
+        // Else a thing at the end of one list would count as the first of the next.
+        null,
+      ]),
+    ]),
+  );
+}
+
+function listPieces(
+  parts: IMadeMovement.IParts,
+): readonly IAutoMovieResolvedPieces[] {
+  return [...parts.values()].flatMap(({ pieces }) => pieces);
+}
+
+function only(
+  pieces: readonly IAutoMovieResolvedPieces[],
+  bodies: ReadonlySet<number>,
+): readonly IAutoMovieResolvedPieces[] {
+  return pieces.filter(({ body }) => bodies.has(body));
+}
+
+/**
+ * Let a mass, or a way to a target, take over what rolling has moved.
+ *
+ * Their curves begin at what is there, rolling included, so nothing of it may lie on them again.
+ */
+function handOver(
+  plan: IRollingPlan,
+  { led, taken }: Pick<IMovement, "led" | "taken">,
+): IRollingPlan {
+  if (plan.layers.length === 0) return plan;
+  return {
+    ...plan,
+    layers: plan.layers.map((layer): IRollingPlan.ILayer => {
+      const begin: number = Math.min(
+        Infinity,
+        ...layer.leads.filter(({ shifts, turns }) => shifts || turns).map((
+          { interval },
+        ) => interval.start),
+      );
+      return {
+        ...layer,
+        taken: [
+          ...layer.taken,
+          ...led.flatMap(({ body, interval: { start } }) => (body === layer.body && start > begin ? [{ coordinate: -1, second: start }] : [])),
+          ...taken.flatMap(({ body, coordinate, second }) =>
+            body === layer.body && layer.leads.some(({ coordinates }) => coordinates.includes(coordinate)) ? [{ coordinate, second }] : [],
+          ),
+        ],
+      };
+    }),
+  };
+}

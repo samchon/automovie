@@ -9,6 +9,11 @@ const NONE: number = 1 / 1_048_576;
  * @param first Metres by which the first side gives way.
  * @param depth Metres of both sides together.
  */
-export function isEased(sides: readonly [ILooseSide, ILooseSide] | null, first: number, depth: number): sides is readonly [ILooseSide, ILooseSide] {
-  return sides !== null && [first, depth - first].every((own, side) => own <= NONE * depth || sides[side].damping !== null);
+export function isEased(
+  sides: readonly [ILooseSide, ILooseSide] | null,
+  first: number,
+  depth: number,
+): sides is readonly [ILooseSide, ILooseSide] {
+  return sides !== null &&
+    [first, depth - first].every((own, side) => own <= NONE * depth || sides[side].damping !== null);
 }

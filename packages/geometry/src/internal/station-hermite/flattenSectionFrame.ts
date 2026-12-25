@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
-
 /** A plane, or a plane derivative, as nine fresh `[origin, u, v]` numbers. */
 export function flattenSectionFrame(
   frame: IAutoMovieLoftSectionFrame,

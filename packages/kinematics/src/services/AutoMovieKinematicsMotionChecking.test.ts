@@ -66,8 +66,7 @@ describe("The form of a motion", (): void => {
         faults(change(motion, 1, { placements: [{ ...placement, [name]: wrong }] }));
       for (const name of ["place", "attitude", "relation", "body", "link"] as const)
         assert.deepEqual(place(name), [`damaged bodies.1.placements.0.${name}`]);
-      for (const name of ["lead", "point", "force", "moment"] as const)
-        assert.deepEqual(faults({ ...motion, relations: [{ ...relation, [name]: wrong }] }), [`damaged relations.0.${name}`]);
+      assert.deepEqual(faults({ ...motion, relations: [{ ...relation, lead: wrong }] }), ["damaged relations.0.lead"]);
       for (const name of ["body", "link", "site"] as const)
         assert.deepEqual(faults({ ...motion, relations: [{ ...relation, b: { ...relation.b, [name]: wrong } as typeof relation.b }] }), [`damaged relations.0.b.${name}`]);
       assert.deepEqual(faults({ ...motion, events: motion.events.map((event) => ({ ...event, relation: wrong })) }), ["damaged events.0.relation"]);
@@ -107,6 +106,33 @@ describe("The form of a motion", (): void => {
     for (const [end, middle] of [[1, 1], [1, 0.51], [1 + 0.9e-6, 1]] as const) assert.ok(check(attitude(end, middle)).success);
     for (const [end, middle] of [[1.001, 1], [1, 0.49], [1 + 1.1e-6, 1]] as const)
       assert.deepEqual(faults(attitude(end, middle)), [`damaged curves.${number}.coefficients.0`]);
+  });
+
+  test("a knot inside a cubic may leave the unit sphere as far as the chord between the next unit knots, and no knot else", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion();
+    const number: number = motion.curves.findIndex((one) => one.kind === "attitude");
+    // From rest to rest over an angle of 1 in the four numbers, which passes the middle of the chord at half of the time.
+    const angle: number = 1;
+    const way: readonly number[] = [Math.sin(angle), 0, 0, Math.cos(angle) - 1];
+    const cut = (scale: number, pieces: number = 2): IAutoMovieStagedMotion => {
+      const coefficients: Float64Array = Float64Array.of(
+        ...way.flatMap((d, c) => [c === 3 ? 1 : 0, 0, 3 * d, -2 * d]),
+        ...way.flatMap((d, c) => {
+          // What the knot is shorter is gained again up to the end, which keeps its length.
+          const middle: number = (c === 3 ? 1 : 0) + d / 2;
+          return [scale * middle, 1.5 * d + 2 * (1 - scale) * middle, 0, -2 * d];
+        }),
+      );
+      const curve = { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 0.5, 1).slice(0, pieces + 1), coefficients: coefficients.slice(0, 16 * pieces) };
+      return { ...motion, curves: motion.curves.map((one, index) => (index === number ? curve : one)) };
+    };
+    assert.ok(check(cut(1)).success);
+    // The knot has the length cos(angle / 2). Shorter than that it is none of the cubic.
+    const [error] = refuseStaged(check(cut(1 - 1e-5)));
+    assert.deepEqual([error?.kind, error?.segments], ["damaged", ["curves", number, "coefficients", 16]]);
+    assert.ok(Math.abs(Number(error?.value) - (1 - 1e-5) * Math.cos(angle / 2)) < 1e-12);
+    // A curve that ends there has no knot behind it that tells how far it may be.
+    assert.deepEqual(faults(cut(1, 1)), [`damaged curves.${number}.coefficients.0`]);
   });
 
   test("a body outside its time, a gap, an overlap and a wrong order are found", (): void => {

@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFind
 import type { IAutoMovieErrorBase } from "../errors/IAutoMovieErrorBase";
 
 /**
- * Report a native refusal at its current use.
+ * A native finding, told at its current use.
  *
  * Resolve sources and nested solver findings from their own relative paths
  * on every read, including a reused physical result.

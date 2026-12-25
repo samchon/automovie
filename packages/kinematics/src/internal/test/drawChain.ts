@@ -15,7 +15,7 @@ import type {
 export function drawChain(id: string, joints: readonly drawChain.IJoint[], { sites = [], ...more }: Partial<IAutoMovieRig> = {}): IAutoMovieRig {
   const still = { x: 0, y: 0, z: 0, w: 1 } as const;
   return {
-    type: "rig", id, location: { file: "drawn.ts", line: 1, column: 1 }, materials: [{ id: "steel", friction: 0.4 }], ...more,
+    type: "rig", id, materials: [{ id: "steel", friction: 0.4 }], ...more,
     links: [{ id: "base", mass: null, solids: [] }, ...joints.map(({ solids = [] }, index) => ({ id: `link-${index + 1}`, mass: null, solids }))],
     joints: joints.map(({ direction = { x: 1, y: 0, z: 0 }, motion, freedom }, index) => ({
       id: `joint-${index + 1}`, parent: index === 0 ? "base" : `link-${index}`, child: `link-${index + 1}`,

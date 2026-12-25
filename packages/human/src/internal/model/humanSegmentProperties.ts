@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPhysics as Physics, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics as Physics,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieCompilerRegistry,
@@ -10,19 +13,12 @@ import type {
 import { humanFinding } from "./humanFinding";
 import type { humanSegmentGeometry } from "./humanSegmentGeometry";
 
-type Part = IAutoMovieCombinePhysicalMassProperties.IPart;
-type Geometry = Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
-
-type CarrierGeometry = Geometry[number];
-
-interface ISolid extends CarrierGeometry {
-  readonly properties: Part;
-}
-
-// MuJoCo da8449a12f4c src/user/user_mesh.cc:1249-1302,1688-1753 and
-// test/user/user_mesh_test.cc:1198-1211. Integrate each convex band once at
-// unit density, before applying the measured mass of its carrier.
+// Integrate each convex band once at unit density, as MuJoCo integrates a mesh, before
+// applying the measured mass of its carrier.
+/**
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the integration of a
+ * mesh's mass
+ */
 export function humanSegmentProperties(
   geometry: Geometry,
 ): IAutoMovieResult<readonly ISolid[], Finding, null> {
@@ -32,21 +28,29 @@ export function humanSegmentProperties(
     try {
       const first: IAutoMoviePhysicalShape | undefined = shapes[0];
       if (shapes.length === 1 && first?.kind === "capsule") {
-        const solid: Physics.ICapsuleMass = Physics.capsuleMass(first.radius, first.halfLength);
+        const solid: Physics.ICapsuleMass = Physics.capsuleMass(
+          first.radius,
+          first.halfLength,
+        );
         solids.push({
-          carrier, shapes,
+          carrier,
+          shapes,
           properties: {
-            mass: solid.volume, centerOfMass: first.transform.position,
-            inertia: V.scale(solid.inertia, solid.volume), inertiaRotation: first.transform.rotation,
+            mass: solid.volume,
+            centerOfMass: first.transform.position,
+            inertia: V.scale(solid.inertia, solid.volume),
+            inertiaRotation: first.transform.rotation,
           },
         });
         continue;
       }
       const parts: Part[] = shapes.map((shape): Part => {
-        if (shape.kind !== "hull" || !shape.hull) throw new Error(`Missing ring hull for ${shape.id}.`);
+        if (shape.kind !== "hull" || !shape.hull)
+          throw new Error(`Missing ring hull for ${shape.id}.`);
         const solid = Physics.hullFacesMass(shape.hull);
         // Detects degenerate or overflowing hull solid volume.
-        if (solid.volume <= 0 || solid.volume === Infinity) throw new Error("Invalid volume.");
+        if (solid.volume <= 0 || solid.volume === Infinity)
+          throw new Error("Invalid volume.");
         return {
           mass: solid.volume, centerOfMass: solid.centerOfMass,
           inertia: V.scale(solid.inertia, solid.volume), inertiaRotation: solid.inertiaRotation,
@@ -54,12 +58,32 @@ export function humanSegmentProperties(
       });
       const properties = Physics.combineMassProperties(parts);
       // Detects degenerate or overflowing combined segment volume.
-      if (properties.mass <= 0 || properties.mass === Infinity) throw new Error("Invalid compound volume.");
+      if (properties.mass <= 0 || properties.mass === Infinity)
+        throw new Error("Invalid compound volume.");
       solids.push({ carrier, shapes, properties });
     } catch (error) {
-      errors.push(humanFinding("human.segmentProperties", "unsupported", ["observations"],
-        `registered solids for ${carrier.bone}`, error instanceof Error ? error.message : "Invalid inertia."));
+      errors.push(
+        humanFinding(
+          "human.segmentProperties",
+          "unsupported",
+          ["observations"],
+          `registered solids for ${carrier.bone}`,
+          error instanceof Error ? error.message : "Invalid inertia.",
+        ),
+      );
     }
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: solids };
+  return errors.length
+    ? { success: false, value: null, errors }
+    : { success: true, value: solids };
+}
+type Part = IAutoMovieCombinePhysicalMassProperties.IPart;
+type Geometry = Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+type CarrierGeometry = Geometry[number];
+
+interface ISolid extends CarrierGeometry {
+  readonly properties: Part;
 }

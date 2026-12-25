@@ -1,12 +1,12 @@
 import { type IAutoMovieContourLoft64 } from "@automovie/interface";
 
+import type {
+  IAutoMoviePlanContourSlabs64Props,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type { AdmitContourIntervals64Ring } from "./AdmitContourIntervals64Ring";
 import type { IAdmitContourIntervals64Group } from "./IAdmitContourIntervals64Group";
 import { admitContourBrackets64 } from "./admitContourBrackets64";
-import type {
-  IAutoMoviePlanContourSlabs64Props,
-} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
 
 /** Admit explicit adjacent intervals, keeping independent usable groups. */
 export function admitContourIntervals64(

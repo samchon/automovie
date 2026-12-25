@@ -1,17 +1,13 @@
 import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
-import type {
-  AutoMovieHumanSex,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanFootBones,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootHeads,
-  IAutoMovieHumanFootToeLines,
-} from "@automovie/interface";
+import type { AutoMovieHumanSex, AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { humanFootToeJointsOf } from "../../digit/foot-toe-joints/humanFootToeJointsOf";
 import { humanFootToeLinesOf } from "../../digit/foot-toe-lines/humanFootToeLinesOf";
-import { humanFootHeadsOf } from "../../head/foot-heads/humanFootHeadsOf";
+import type { IHumanFootBones } from "../IHumanFootBones";
+import type { IHumanFootHeads } from "../IHumanFootHeads";
 import { humanFootFrameOf } from "../foot-frame/humanFootFrameOf";
+import { humanFootHeadsOf } from "../foot-heads/humanFootHeadsOf";
 import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
@@ -34,47 +30,30 @@ const CALCANEUS: Record<AutoMovieHumanSex, number> = {
  * @param sex The resolved anatomical sex.
  */
 export function humanFootBonesOf(
-  d: IAutoMovieHumanFootFrame.IDimensions,
+  d: IHumanFootFrame.IDimensions,
   sign: 1 | -1,
   sex: AutoMovieHumanSex,
-): IAutoMovieHumanFootBones.ICentres {
-  const frame: IAutoMovieHumanFootFrame.IFrame =
+): IHumanFootBones.IBones {
+  const frame: IHumanFootFrame.IFrame =
     humanFootFrameOf(d);
-  const heads: IAutoMovieHumanFootHeads.IHeads =
+  const heads: IHumanFootHeads.IHeads =
     humanFootHeadsOf(frame);
-  const lines: IAutoMovieHumanFootToeLines.ILine[] =
-    humanFootToeLinesOf(frame, heads.heads);
   const ankle: AutoMovieVector3Tuple = [0, frame.H, 0];
   function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return humanFootGeometrySided(p, sign);
   }
-  function malleolus(which: "lateral" | "medial"): AutoMovieVector3Tuple {
-    return sided(frame.at(...HUMAN_FOOT_PRIOR_PRIOR.malleoli[which], frame.H));
-  }
-  // The joint crosses the ankle-to-ball line at the calcaneus' front. The
-  // foot's axis is level and square to its lateral direction.
-  const ballAhead: number =
-    heads.ball[0] * frame.lateral[2] - heads.ball[2] * frame.lateral[0];
-  const jointAhead: number = (CALCANEUS[sex] - frame.ankleSite[0]) * frame.L;
+  // The joint crosses the ankle-to-ball line at the calcaneus' front.
+  const ahead: number = (CALCANEUS[sex] - HUMAN_FOOT_PRIOR_PRIOR.ankle[0]) * frame.L;
 
   return {
-    frame,
-    lines,
-    bones: {
-      ankle,
-      malleoli: {
-        lateral: malleolus("lateral"),
-        medial: malleolus("medial"),
-      },
-      transverse: sided(AutoMovieGeometryCurveMath64.mix(
-        ankle, heads.ball, jointAhead / ballAhead,
-      )),
-      heads: heads.heads.map(sided),
-      ball: sided(heads.ball),
-      toes: humanFootToeJointsOf(lines).map(
-        (joints: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] =>
-          joints.map(sided),
-      ),
-    },
+    ankle,
+    transverse: sided(
+      AutoMovieGeometryCurveMath64.mix(ankle, heads.ball, ahead / heads.ball[0]),
+    ),
+    ball: sided(heads.ball),
+    toes: humanFootToeJointsOf(humanFootToeLinesOf(frame, heads.heads)).map(
+      (joints: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] =>
+        joints.map(sided),
+    ),
   };
 }

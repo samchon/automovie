@@ -1,6 +1,5 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-
 /**
  * Give a chord between two outline vertices its own midpoint when sewing would
  * lay it on another edge, keeping separate folds independent.
@@ -47,10 +46,16 @@ export function splitSharedChords(
       flat.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) - 1;
     panels.push(panels[u]!);
     for (const edges of lines) {
-      const at: number = edges.findIndex(([from, to]) => (from === u && to === v) || (from === v && to === u));
-      if (at >= 0) edges.splice(at, 1, [edges[at]![0], middle], [middle, edges[at]![1]]);
+      const at: number = edges.findIndex(
+        ([from, to]) => (from === u && to === v) || (from === v && to === u),
+      );
+      if (at >= 0)
+        edges.splice(at, 1, [edges[at]![0], middle], [middle, edges[at]![1]]);
     }
-    for (const [from, to] of [[u, v], [v, u]] as const) {
+    for (const [from, to] of [
+      [u, v],
+      [v, u],
+    ] as const) {
       const i: number = faces.get(`${from}:${to}`)!;
       const tip: number = [0, 1, 2].map((k) => indices[i + k]!)
         .find((w) => w !== from && w !== to)!;

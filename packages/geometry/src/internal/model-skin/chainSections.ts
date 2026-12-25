@@ -1,15 +1,27 @@
-import type { IAutoMovieModelShapeSkin, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelShapeSkin,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ovalSection } from "../model-form/ovalSection";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations";
-import { addScaled, distance, equals, normalize, subtract } from "../vectors/vector3";
+import {
+  addScaled,
+  distance,
+  equals,
+  normalize,
+  subtract,
+} from "../vectors/vector3";
 import type { ISkinSection } from "./ISkinSection";
 import { skinBar } from "./skinBar";
 
-// Blender 93044e114a5b source/blender/modifiers/intern/MOD_skin.cc:1029-1051
-// interpolates both radii and vertex groups at the same station. IBlend
-// supplies equal distances and the two groups meet at half weight.
+/**
+ * The sections of a skin along a chain of bars. Two bars meet at a joint in equal steps, and
+ * each has half of the weight in the middle.
+ *
+ * @reference [Blender](https://github.com/blender/blender): radii and weights blended at one station, the method alone
+ */
 export function chainSections(
   chain: IAutoMovieModelShapeSkin.IChain,
   part: (id: string) => IModelPlacement,
@@ -35,11 +47,22 @@ export function chainSections(
   if (before?.within) {
     const { part: body, depth } = before.within;
     const [a, b] = skinBar(part(body));
-    const { pointA, distance: gap } = closestPointsBetweenSegments(a, b, first[0], first[0]);
+    const { pointA, distance: gap } = closestPointsBetweenSegments(
+      a,
+      b,
+      first[0],
+      first[0],
+    );
     if (gap <= 0 || depth <= 0)
       throw new RangeError("A buried section needs a positive depth and a joint off the body axis");
-    const center = depth >= gap ? pointA : addScaled(first[0], subtract(pointA, first[0]), depth / gap);
-    rows.push({ center, ...sections[0]!, influences: [{ part: body, weight: 1 }] });
+    const center = depth >= gap
+      ? pointA
+      : addScaled(first[0], subtract(pointA, first[0]), depth / gap);
+    rows.push({
+      center,
+      ...sections[0]!,
+      influences: [{ part: body, weight: 1 }],
+    });
   }
   for (const [i, bar] of bars.entries()) {
     const [a, b] = ends[i]!;
@@ -48,16 +71,23 @@ export function chainSections(
     const right = i === bars.length - 1 ? after : joints[i];
     const span: number = distance(a, b);
     const spent: number = (left?.reach ?? 0) + (right?.reach ?? 0);
-    if (span < spent) throw new RangeError(`Skin blend reaches overlap on ${bar.part}`);
+    if (span < spent)
+      throw new RangeError(`Skin blend reaches overlap on ${bar.part}`);
     const direction: IAutoMovieVector3 = normalize(subtract(b, a));
-    const rigid: IAutoMovieModelShapeSkin.IInfluence[] = [{ part: bar.part, weight: 1 }];
+    const rigid: IAutoMovieModelShapeSkin.IInfluence[] = [
+      { part: bar.part, weight: 1 },
+    ];
     if (!left) rows.push({ center: a, ...section, influences: rigid });
     else blend(left, i === 0 ? before!.part : bars[i - 1]!.part, true);
     if (!right) {
       if (span > spent) rows.push({ center: b, ...section, influences: rigid });
     } else blend(right, i === bars.length - 1 ? after!.part : bars[i + 1]!.part, false);
 
-    function blend(spec: IAutoMovieModelShapeSkin.IBlend, other: string, start: boolean): void {
+    function blend(
+      spec: IAutoMovieModelShapeSkin.IBlend,
+      other: string,
+      start: boolean,
+    ): void {
       const { reach, steps } = spec;
       if (reach <= 0 || steps < 1 || !Number.isSafeInteger(steps) ||
         (rows.length + steps) * (chain.sides ?? 4) * 6 > 0xffffffff)
@@ -70,15 +100,22 @@ export function chainSections(
         const t: number = (start ? k : steps - k) / steps;
         const weight: number = (1 - t) / 2;
         const end: IAutoMovieVector3 = start ? a : b;
-        const center: IAutoMovieVector3 = t === 0 ? end
-          : t === 1 && spent === span && !right ? b
-          : addScaled(end, direction, (start ? reach : -reach) * t);
+        const center: IAutoMovieVector3 = t === 0
+          ? end
+          : t === 1 && spent === span && !right
+            ? b
+            : addScaled(end, direction, (start ? reach : -reach) * t);
         rows.push({
           center,
           ...(start && i === 0 && k === 0 && before?.within ? { normal: direction } : {}),
           across: joint.across * (1 - t) + section.across * t,
           along: joint.along * (1 - t) + section.along * t,
-          influences: weight ? [{ part: bar.part, weight: 1 - weight }, { part: other, weight }] : rigid,
+          influences: weight
+            ? [
+                { part: bar.part, weight: 1 - weight },
+                { part: other, weight },
+              ]
+            : rigid,
         });
       }
     }

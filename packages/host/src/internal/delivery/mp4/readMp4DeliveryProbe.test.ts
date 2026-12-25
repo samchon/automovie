@@ -24,7 +24,7 @@ describe("readMp4DeliveryProbe", () => {
       { fileType, movie: movie(video("avc1")) },
       SRGB,
     );
-    assert.equal(result.audio, null);
+    assert.equal(result.audio.length, 0);
     assert(result.video !== null);
     assert.deepEqual(result.video.brands, {
       major: "isom",
@@ -138,7 +138,7 @@ describe("readMp4DeliveryProbe of a written header", () => {
         resolved: { kind: "srgb", source: "container" },
       },
     });
-    assert.equal(conforming.audio, null);
+    assert.equal(conforming.audio.length, 0);
   });
 
   test("reads an absent colour, a stored matrix, an edit, composition offsets and an explicit pixel aspect", () => {
@@ -217,7 +217,8 @@ describe("readMp4DeliveryProbe of a written header", () => {
       ),
       SRGB,
     );
-    assert.deepEqual(sound.audio, {
+    assert.equal(sound.audio.length, 1);
+    assert.deepEqual(sound.audio[0], {
       kind: "audio",
       container: "mp4",
       codec: "mp4a.40.2",

@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { addScaled, cross, dot, normalize } from "../vectors/vector3";
 
@@ -18,32 +21,51 @@ export function insetHull(
     const { normal } = face;
     const offset: number = face.offset - distance;
     // A square about the centre's foot that covers the whole hull.
-    const foot: IAutoMovieVector3 = addScaled(centre, normal, offset - dot(normal, centre));
-    const u: IAutoMovieVector3 = normalize(cross(normal, Math.abs(normal.x) < 0.5 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }));
+    const foot: IAutoMovieVector3 = addScaled(
+      centre,
+      normal,
+      offset - dot(normal, centre),
+    );
+    const u: IAutoMovieVector3 = normalize(
+      cross(
+        normal,
+        Math.abs(normal.x) < 0.5 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
+      ),
+    );
     const v: IAutoMovieVector3 = cross(normal, u);
-    let loop: IAutoMovieVector3[] = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]): IAutoMovieVector3 =>
-      addScaled(addScaled(foot, u, 2 * a! * radius), v, 2 * b! * radius));
+    let loop: IAutoMovieVector3[] = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(
+      ([a, b]): IAutoMovieVector3 =>
+        addScaled(addScaled(foot, u, 2 * a! * radius), v, 2 * b! * radius),
+    );
     for (const other of faces) {
-      if (other !== face) loop = behind(loop, other.normal, other.offset - distance);
+      if (other !== face)
+        loop = behind(loop, other.normal, other.offset - distance);
       if (loop.length < 3) break;
     }
     if (loop.length < 3) continue;
     inset.push({ ...face, offset, loop });
     for (let i: number = 1; i + 1 < loop.length; ++i)
-      volume += (offset - dot(normal, centre)) * dot(normal, cross(addScaled(loop[i]!, loop[0]!, -1), addScaled(loop[i + 1]!, loop[0]!, -1)));
+      volume +=
+        (offset -
+        dot(normal, centre)) * dot(normal, cross(addScaled(loop[i]!, loop[0]!, -1), addScaled(loop[i + 1]!, loop[0]!, -1)));
   }
   return volume > 0 ? { centre, faces: inset } : null;
 }
 
 /** The part of a planar polygon behind a plane. */
-function behind(loop: readonly IAutoMovieVector3[], normal: IAutoMovieVector3, offset: number): IAutoMovieVector3[] {
+function behind(
+  loop: readonly IAutoMovieVector3[],
+  normal: IAutoMovieVector3,
+  offset: number,
+): IAutoMovieVector3[] {
   const kept: IAutoMovieVector3[] = [];
   for (const [i, point] of loop.entries()) {
     const next: IAutoMovieVector3 = loop[(i + 1) % loop.length]!;
     const here: number = dot(normal, point) - offset;
     const there: number = dot(normal, next) - offset;
     if (here <= 0) kept.push(point);
-    if (here * there < 0) kept.push(addScaled(point, addScaled(next, point, -1), here / (here - there)));
+    if (here * there < 0)
+      kept.push(addScaled(point, addScaled(next, point, -1), here / (here - there)));
   }
   return kept;
 }

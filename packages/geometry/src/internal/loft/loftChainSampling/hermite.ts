@@ -1,13 +1,12 @@
-
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import type { Pick } from "./Pick";
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 import { sectionArrays } from "./sectionArrays";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 
 /**
  * Interpolate layer arrays at a station by cubic Hermite.

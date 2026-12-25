@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanOwnSkinMark } from "./IAutoMovieHumanOwnSkinMark";
 import type { IAutoMovieHumanSkinMark } from "./IAutoMovieHumanSkinMark";
 
 /**
@@ -38,4 +39,7 @@ export interface IAutoMovieHumanSkinMarks {
 
   /** Blotchy redness of uneven blood flow. */
   mottling?: IAutoMovieHumanSkinMark;
+
+  /** Kinds that no word above names. The place in the list belongs to a kind's pattern. */
+  own?: readonly IAutoMovieHumanOwnSkinMark[];
 }

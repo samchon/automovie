@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
 import { createBattleRope } from "../../internal/strength-equipment/createBattleRope";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A heavy rope round an anchor, whose two ends are whipped by the hands. */
 export namespace AutoMovieArchetypeBattleRope {
@@ -66,9 +68,22 @@ export namespace AutoMovieArchetypeBattleRope {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `rope`, `handles`: each its own.
+   */
+  export type Colored = "handles" | "rope";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.battleRope;
+
   /** One rope. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `battleRope` when absent. */
     id?: string;
@@ -100,7 +115,10 @@ export namespace AutoMovieArchetypeBattleRope {
     /** Diameter of a handle. */
     handleDiameter: number;
 
-    /** Flat sRGB swatch of the rope; black when absent. */
-    color?: string;
+    /**
+     * What was measured of the rope. With it each half is a limp cord that lies on
+     * the floor and carries the waves of its handle; without it, a straight one.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 }

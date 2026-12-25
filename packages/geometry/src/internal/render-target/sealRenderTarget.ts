@@ -6,9 +6,9 @@ import {
   type IAutoMovieSealRenderTarget,
 } from "@automovie/interface";
 
+import { canonicalize } from "../canonical-json/canonicalize";
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
-import { canonicalize } from "../canonical-json/canonicalize";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function sealRenderTarget(

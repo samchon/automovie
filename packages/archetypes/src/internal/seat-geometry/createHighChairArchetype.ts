@@ -48,7 +48,8 @@ export function createHighChairArchetype(
   AutoMovieArchetypeHighChair.Affordance,
   Dimension
 > {
-  const tray: boolean = params.tray === true;
+  const { colors: _colors, tray: trayed, ...fixed } = params;
+  const tray: boolean = trayed === true;
   return declareHighChair(
     params,
     withReference<Dimension>(
@@ -56,7 +57,7 @@ export function createHighChairArchetype(
         family: "highChair",
         units: HIGH_CHAIR_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: authoredLimits<Dimension>(HIGH_CHAIR_UNITS, {
           mass: "Weigh the empty high chair.",
         }),

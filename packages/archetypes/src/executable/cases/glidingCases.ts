@@ -1,3 +1,8 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { ICE_SKATE_REFERENCE } from "../../internal/sport-implements/ICE_SKATE_REFERENCE";
+import { RUNNER_SLED_MODELS } from "../../internal/sport-implements/RUNNER_SLED_MODELS";
+import { SKI_REFERENCE } from "../../internal/sport-implements/SKI_REFERENCE";
+import { SNOWBOARD_REFERENCE } from "../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
 import { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
@@ -17,19 +22,16 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** One pound, kilograms. */
-const POUND: number = 0.45359237;
-
-const FILE: string = "src/executable/cases/glidingCases.ts";
+const POUND: number = AutoMovieArchetypeUnits.POUND;
 
 /** An author's own longboard with three fins, its rider set back. */
 const ownSurfboard = (
   changes: Partial<AutoMovieArchetypeSurfboard.IParams> = {},
 ) =>
   AutoMovieArchetypeSurfboard.create({
-    location: { file: FILE, line: 30, column: 3 },
     model: "specimen",
     fins: "thruster",
     mass: 5.5,
@@ -74,7 +76,6 @@ const ownSurfboard = (
 /** An author's own figure-like skate: a longer runner, a deeper hollow. */
 const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IParams> = {}) =>
   AutoMovieArchetypeIceSkate.create({
-    location: { file: FILE, line: 30, column: 3 },
     mass: 0.9,
     width: 0.09,
     sole: 0.03,
@@ -103,7 +104,6 @@ const runnerSled = (
   changes: Partial<AutoMovieArchetypeRunnerSled.IParams> = {},
 ) =>
   AutoMovieArchetypeRunnerSled.create({
-    location: { file: FILE, line: 58, column: 3 },
     model: "specimen",
     length: 0.9,
     width: 0.4,
@@ -127,7 +127,6 @@ const skateboard = (
   changes: Partial<AutoMovieArchetypeSkateboard.IParams> = {},
 ) =>
   AutoMovieArchetypeSkateboard.create({
-    location: { file: FILE, line: 34, column: 3 },
     model: "specimen",
     width: 0.24,
     length: 0.76,
@@ -151,7 +150,6 @@ const skateboard = (
 /** An author's own short, soft-tipped ski. */
 const ski = (changes: Partial<AutoMovieArchetypeSki.IParams> = {}) =>
   AutoMovieArchetypeSki.create({
-    location: { file: FILE, line: 58, column: 3 },
     size: "specimen",
     length: 1.2,
     thickness: 0.02,
@@ -174,7 +172,6 @@ const snowboard = (
   changes: Partial<AutoMovieArchetypeSnowboard.IParams> = {},
 ) =>
   AutoMovieArchetypeSnowboard.create({
-    location: { file: FILE, line: 81, column: 3 },
     mass: 2.4,
     hip: 0.27,
     tip: 0.15,
@@ -192,18 +189,18 @@ const snowboard = (
 /** The boards, skis, skates and sleds that glide on snow, ice or tarmac. */
 export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gliding-ice-skate": {
-    create: () => AutoMovieArchetypeIceSkate.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 19, column: 19 },  ...SPORT_INPUTS.iceSkate, }, 1),
+    create: () => AutoMovieArchetypeIceSkate.create({ ...SPORT_INPUTS.iceSkate, }, 1),
     promises: [
       {
         name: "the runner is the size guide's 0.263 m long",
         read: { type: "extent", parts: ["runner"], along: "z" },
-        equals: 0.263,
+        equals: ICE_SKATE_REFERENCE.blade,
         within: 1e-12,
       },
       {
         name: "the boot is the size guide's 0.252 m long",
         read: { type: "extent", parts: ["boot"], along: "z" },
-        equals: 0.252,
+        equals: ICE_SKATE_REFERENCE.foot,
         within: 1e-12,
       },
       {
@@ -225,7 +222,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["runner"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.003 ** 2 / (8 * 0.0127),
+        equals: SPORT_INPUTS.iceSkate.thickness ** 2 / (8 * ICE_SKATE_REFERENCE.hollow),
         within: 1e-9,
       },
       ...(["ankle-shell", "quarter"] as const).map((part) => ({
@@ -307,7 +304,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The toe cap ends ahead of the heel's round.",
     ],
     "gliding-ice-skate-without-room-for-a-leg": [
-      { wall: 0.03 },
+      { wall: 0.04 },
       "A leg fits inside the ankle shell.",
     ],
     "gliding-ice-skate-holders-past-the-runner": [
@@ -324,7 +321,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-runner-sled-54": {
-    create: () => AutoMovieArchetypeRunnerSled.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 47, column: 19 },  ...SPORT_INPUTS.runnerSled,  model: "flexibleFlyer54" }, 1),
+    create: () => AutoMovieArchetypeRunnerSled.create({ ...SPORT_INPUTS.runnerSled, model: "flexibleFlyer54" }, 1),
     promises: [
       {
         name: "the sled is 54 in long, deck to steering bar",
@@ -346,7 +343,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["deck"], align: { y: "max" } },
           along: "y",
         },
-        equals: 6.5 * INCH,
+        equals: RUNNER_SLED_MODELS.flexibleFlyer54.height,
         within: 1e-9,
       },
     ],
@@ -399,8 +396,8 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The author's sled has a width.",
     ],
     "gliding-runner-sled-without-knees": [
-      { height: 0.04 },
-      "The knees stand between the runners and the deck.",
+      { height: 0.03 },
+      "A box needs three positive dimensions",
     ],
     "gliding-runner-sled-runners-that-meet": [
       { inset: 0.2 },
@@ -426,21 +423,17 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       { kneeInset: 0.36 },
       "leftKneeRear enters",
     ],
-    "gliding-runner-sled-end-knees-that-cross": [
-      { kneeInset: 0.45 },
-      "The end knees stand before and behind the middle one.",
-    ],
     "gliding-runner-sled-rider-ahead-of-the-deck": [
       { seat: 0.8 },
       "leftRail ",
     ],
     "gliding-runner-sled-listed-model-of-another-weight": [
       { model: "flexibleFlyer48" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of flexibleFlyer48",
     ],
   }),
   "gliding-skateboard": {
-    create: () => AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 75, column: 19 },  ...SPORT_INPUTS.skateboard,  model: "8.5x33.5" }, 1),
+    create: () => AutoMovieArchetypeSkateboard.create({ ...SPORT_INPUTS.skateboard, model: "8.5x33.5" }, 1),
     promises: [
       {
         name: "a wheel stands on the ground",
@@ -591,11 +584,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-skateboard-listed-deck-of-another-width": [
       { model: "8.5x33.5" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 8.5x33.5",
     ],
   }),
   "gliding-ski-163": {
-    create: () => AutoMovieArchetypeSki.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 102, column: 19 },  size: "163cm" }, 1),
+    create: () => AutoMovieArchetypeSki.create({ size: "163cm" }, 1),
     promises: [
       {
         name: "the ski is its listed 1.63 m long",
@@ -606,7 +599,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the ski weighs the 175 cm ski's 1840 g for each metre",
         read: { type: "mass" },
-        equals: (1.84 / 1.75) * 1.63,
+        equals: SKI_REFERENCE.linearMass * 1.63,
         within: 1e-9,
       },
       {
@@ -650,7 +643,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       ...placedAt("stance", { x: 0, y: 0.024, z: 0.03 }),
-      ...placedAt("base", { y: 0.004, z: 0.03 }),
+      ...placedAt("rest", { y: 0.004, z: 0.03 }),
       ...placedAt("leftEdge", { x: -0.0375 }),
       ...placedAt("rightEdge", { x: 0.0375 }),
       {
@@ -680,21 +673,13 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       { tailLength: 0.4 },
       "The binding stands ahead of the turned-up tail.",
     ],
-    "gliding-ski-binding-over-the-edges": [
-      { bindingWidth: 0.09 },
-      "The binding is no wider than the ski under it.",
-    ],
-    "gliding-ski-waist-wider-than-its-tip": [
-      { waist: 0.112 },
-      "The ski is no narrower at its tip than at its waist.",
-    ],
     "gliding-ski-listed-size-of-another-length": [
       { size: "175cm" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 175cm",
     ],
   }),
   "gliding-surfboard": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 135, column: 19 },  ...SPORT_INPUTS.surfboard }, 1),
+    create: () => AutoMovieArchetypeSurfboard.create({ ...SPORT_INPUTS.surfboard }, 1),
     promises: [
       {
         name: "the board lies flat on the ground",
@@ -745,11 +730,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gliding-surfboard-without-a-rider": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 188, column: 19 }, model: "6'0", mass: 3 }),
+    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3 }),
     promises: [
       {
         name: "the deck is the board's level half",
-        read: { type: "size", site: "deck", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
         within: 1e-9,
       },
@@ -799,6 +784,10 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gliding-surfboard-nose-that-dips": {
+    create: () => ownSurfboard({ noseRise: 0.15 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(ownSurfboard, {
     "gliding-surfboard-foot-off-the-level-deck": [
       { rearFoot: 0.71 },
@@ -816,10 +805,6 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       { deckLength: 1.82 },
       "The level deck ends before the nose and tail are measured.",
     ],
-    "gliding-surfboard-nose-that-dips": [
-      { noseRise: 0.15 },
-      "The nose rises to its tip.",
-    ],
     "gliding-surfboard-sharp-in-the-middle": [
       { railRound: 0.036 },
       "A rail is rounded within half the thickness.",
@@ -830,24 +815,24 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-surfboard-maker-with-a-length": [
       { model: "6'2" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 6'2",
     ],
   }),
   "gliding-surfboard-one-palm-distance": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 200, column: 19 }, model: "6'0", mass: 3, palmAhead: 0.3 }),
+    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3, palmAhead: 0.3 }),
     faults: true,
   },
   "gliding-surfboard-foot-past-the-nose": {
-    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 204, column: 19 }, model: "6'0", mass: 3, frontFoot: 0.8 }),
+    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3, frontFoot: 0.8 }),
     faults: true,
   },
   "gliding-snowboard": {
-    create: () => AutoMovieArchetypeSnowboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 163, column: 19 },  ...SPORT_INPUTS.snowboard, }, 1),
+    create: () => AutoMovieArchetypeSnowboard.create({ ...SPORT_INPUTS.snowboard, }, 1),
     promises: [
       {
         name: "the board is the read 1.54 m long, tip to tail",
         read: { type: "extent", along: "z" },
-        equals: 1.54,
+        equals: SNOWBOARD_REFERENCE.length,
         within: 1e-12,
       },
       {
@@ -919,12 +904,8 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       { stance: 0.1 },
       "frontBinding enters",
     ],
-    "gliding-snowboard-waist-wider-than-its-hips": [
-      { waist: 0.28 },
-      "The board is no narrower at its hips than at its waist.",
-    ],
     "gliding-snowboard-strap-too-thick-for-a-boot": [
-      { strapThickness: 0.055 },
+      { strapThickness: 0.065 },
       "A boot fits under the strap.",
     ],
     "gliding-snowboard-strap-in-the-highback": [

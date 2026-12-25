@@ -1,0 +1,154 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
+
+import { isRolled } from "../contact-resting/isRolled";
+import { activeAt } from "../frame-moving/activeAt";
+import type { IStated } from "../joint-keeping/IStated";
+import { freedBy } from "../joint-keeping/freedBy";
+import { isRated } from "../joint-keeping/isRated";
+import { keyedAt } from "../joint-keeping/keyedAt";
+import { listKeys } from "../joint-keeping/listKeys";
+import { openTied } from "../joint-keeping/openTied";
+import { statedBy } from "../joint-keeping/statedBy";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IRootSection } from "../root-carrying/IRootSection";
+import { basesAt } from "../root-carrying/basesAt";
+import { rootGiver } from "../root-carrying/rootGiver";
+import { rootSections } from "../root-carrying/rootSections";
+import { statementInterval } from "../schedule-setting/statementInterval";
+import { uniteUnknowns } from "../span-correcting/uniteUnknowns";
+import type { ITarget } from "./ITarget";
+
+/**
+ * Find the seconds at which one step needs a pose that no base states.
+ *
+ * Such a second is the moment of a wish or of a key, or the begin or the end of a relation, a
+ * coupling or a path, when it reads a joint without a base there. A wish asks for a pose also when it reads a
+ * root that nothing places. A relation or a path does not do so by the root alone, because
+ * the mass places that root and the joints follow. A coordinate that runs at a rate arrives
+ * nowhere, so its path asks for none.
+ *
+ * What opens for such a pose takes along what the couplings of its rig tie to it (`openTied`).
+ *
+ * @param step Number of the step. A second that an earlier one has finished is not asked again.
+ */
+export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
+  const { staging, reads, schedule, steps } = timed;
+  const { seconds } = schedule;
+  const sections: readonly IRootSection[] = rootSections(timed, true);
+  const isNow = (body: number, second: number): boolean => {
+    const begin: number = seconds[staging.bodies[body]!.from]!;
+    return steps[step]!.stretches.some((one) => {
+      const from: number = seconds[one.from]!;
+      return one.body === body && (from < second || (from === second && second === begin)) && second <= seconds[one.to]!;
+    });
+  };
+
+  const asked: Map<number, number[]> = new Map();
+  for (const [number, resolved] of staging.statements.entries()) {
+    const { type } = resolved.statement;
+    if (
+      type !== "goal" &&
+      type !== "relation" &&
+      type !== "coupling" &&
+      type !== "path" &&
+      type !== "keys"
+    )
+      continue;
+    if (isRun(resolved)) continue;
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      number,
+    );
+    const moments: readonly number[] =
+      type === "keys"
+        ? listKeys(resolved).map(({ moment }) => seconds[moment]!).filter(
+            (second) => !Number.isNaN(second),
+          )
+        : [start, end];
+    for (const second of new Set(moments))
+      asked.set(second, [...(asked.get(second) ?? []), number]);
+  }
+
+  return [...asked]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([second, statements]): readonly ITarget[] => {
+      const bases: readonly number[] = basesAt(staging, seconds, second);
+      const stated: IStated = statedBy(staging, bases);
+      const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
+      const active: readonly number[] = [...activeAt(staging, seconds, second)];
+
+      const giver = (body: number): IRootSection["by"] | null => rootGiver(timed, sections, body, second);
+      const isUnplaced = (body: number): boolean =>
+        staging.bodies[body]!.start === null && second === seconds[staging.bodies[body]!.from]!;
+      const isWished = (body: number): boolean =>
+        active.some(
+          (number) =>
+            staging.statements[number]!.statement.type === "goal" &&
+            reads.statements[number]!.may.some((one) => one.body === body && one.root),
+        );
+      const isFree = (body: number): boolean =>
+        !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
+
+      /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
+      const isDecided = (body: number, one: number): boolean =>
+        isRolled(timed, body, one, second) || isRated(timed, body, one, second) || !freed(body, one);
+      const movable = (
+        number: number,
+      ): readonly IAutoMovieResolvedPart.IUnknown[] =>
+        isRun(staging.statements[number]!) ? [] : reads.statements[number]!.may.flatMap((
+          { body, root, coordinates },
+        ): readonly IAutoMovieResolvedPart.IUnknown[] => {
+          if (!isNow(body, second)) return [];
+          const { rig } = staging.bodies[body]!;
+          const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
+          return [
+            {
+              body,
+              // A body that a relation holds whole follows its holder, and the order has to know it.
+              root: root && (typeof giver(body) === "number" || isFree(body)),
+              coordinates: coordinates.filter(
+                (one) =>
+                  !waits.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+              ),
+            },
+          ];
+        });
+      const needs: readonly number[] = statements.filter((number) =>
+        movable(number).some(
+          ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((
+            one,
+          ) => !stated(body, one)),
+        ),
+      );
+      if (needs.length === 0) return [];
+      const open: ITarget["open"] = openTied(staging, uniteUnknowns(active.flatMap(movable)), isDecided).filter(
+        ({ root, coordinates }) => root || coordinates.length > 0,
+      );
+      const roots: ITarget["roots"] = open.flatMap(({ body, root }) => (root && isFree(body) ? [body] : []));
+      return [{ second, statements: needs, open, roots }];
+    });
+}
+
+/** Whether a statement lets a coordinate run at a rate. */
+function isRun({ statement }: IAutoMovieResolvedStatement): boolean {
+  return statement.type === "path" && statement.course.type === "rate";
+}
+
+/** Coordinates that a row of keys names and does not want at a second, so it moves none of them. */
+function waitingAt(
+  resolved: IAutoMovieResolvedStatement,
+  seconds: Float64Array,
+  second: number,
+): ReadonlySet<number> {
+  const wanted: ReturnType<typeof keyedAt> = keyedAt(resolved, seconds, second);
+  return new Set(
+    listKeys(resolved).flatMap(({ use }) =>
+      [...use.coordinates].filter((one) => !wanted.has(one)),
+    ),
+  );
+}

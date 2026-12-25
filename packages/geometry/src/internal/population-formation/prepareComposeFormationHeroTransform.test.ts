@@ -33,6 +33,16 @@ describe("prepareComposeFormationHeroTransform", () => {
     assert.ok(close(placed.rotation.x, 0) && close(placed.rotation.z, 0));
   });
 
+  test("keeps the lean of its slot while the unit turns", () => {
+    // Laid back a quarter turn about +X, its up axis is +Z; the unit's yaw takes that to +X.
+    const leaning: IAutoMovieTransform = { ...base, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } };
+    const { rotation } = prepareComposeFormationHeroTransform(leaning, { x: 0, y: 0, z: 0 })(leaning, motion(90));
+    assert.ok(
+      close(rotation.x, 0.5) && close(rotation.y, 0.5) && close(rotation.z, -0.5) && close(rotation.w, 0.5),
+      JSON.stringify(rotation),
+    );
+  });
+
   test("adds the authored displacement in world axes and copies the scale", () => {
     const source: IAutoMovieTransform = { ...base, translation: { x: 2, y: 0, z: 1 }, scale: { x: 2, y: 2, z: 2 } };
     const placed = compose(source, motion(90));

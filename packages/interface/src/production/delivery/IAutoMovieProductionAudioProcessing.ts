@@ -2,10 +2,6 @@
  * The deterministic conversion `AutoMovieIngestAudio.decodeAsset` applied to
  * turn a WAVE source into mono mixer input. A render plan checks it against the
  * source format it claims.
- *
- * `IAutoMovieProductionAudioProcessingMono` and
- * `IAutoMovieProductionAudioProcessingStereo` are its forms without a mix from the
- * caller.
  */
 export interface IAutoMovieProductionAudioProcessing
   extends IAutoMovieProductionAudioProcessing.IOutput {

@@ -18,18 +18,13 @@
 import { highWord } from "./highWord";
 import { reduceGreatAngle } from "./reduceGreatAngle";
 
-const TWO_OVER_PI: number = 6.36619772367581382433e-1; // 0x3FE45F30, 0x6DC9C883
-/** Half of pi in three pieces of 33 bits, each with all that follows it. */
-const FIRST: number = 1.57079632673412561417; // 0x3FF921FB, 0x54400000
-const FIRST_TAIL: number = 6.07710050650619224932e-11; // 0x3DD0B461, 0x1A626331
-const SECOND: number = 6.07710050630396597660e-11; // 0x3DD0B461, 0x1A600000
-const SECOND_TAIL: number = 2.02226624879595063154e-21; // 0x3BA3198A, 0x2E037073
-const THIRD: number = 2.02226624871116645580e-21; // 0x3BA3198A, 0x2E000000
-const THIRD_TAIL: number = 8.47842766036889956997e-32; // 0x397B839A, 0x252049C1
-
 /**
  * Take the nearest multiple of half of pi out of an angle.
  *
+ * @reference [V8](https://github.com/v8/v8): the reduction of an angle by quarter turns
+ * as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the reduction of an angle by
+ * quarter turns
  * @param x Angle in radians, finite.
  * @param out Receives the remainder, at most about a quarter of pi, and what
  *   rounding took from it.
@@ -72,3 +67,12 @@ export function reduceAngle(x: number, out: Float64Array): number {
   out[1] = -out[1]!;
   return -multiple & 3;
 }
+const TWO_OVER_PI: number = 6.36619772367581382433e-1; // 0x3FE45F30, 0x6DC9C883
+/** Half of pi in three pieces of 33 bits, each with all that follows it. */
+const FIRST: number = 1.57079632673412561417; // 0x3FF921FB, 0x54400000
+const FIRST_TAIL: number = 6.07710050650619224932e-11; // 0x3DD0B461, 0x1A626331
+const SECOND: number = 6.07710050630396597660e-11; // 0x3DD0B461, 0x1A600000
+const SECOND_TAIL: number = 2.02226624879595063154e-21; // 0x3BA3198A, 0x2E037073
+const THIRD: number = 2.02226624871116645580e-21; // 0x3BA3198A, 0x2E000000
+
+const THIRD_TAIL: number = 8.47842766036889956997e-32; // 0x397B839A, 0x252049C1

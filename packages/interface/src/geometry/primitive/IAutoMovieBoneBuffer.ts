@@ -1,22 +1,17 @@
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Each bone's rigid motion from rest to the current pose in arrays, from
  * `bufferBones`, refreshed per pose without allocation.
  *
  * Bone `b` carries a point `p` to `P_b + Q_b R_b^-1 (p - O_b)` and a direction
- * by `Q_b R_b^-1` alone. This is the rigid point transform used when\n * posing a sweep.
+ * by `Q_b R_b^-1` alone. This is how a sweep is posed.
  * Before the first `update`, and after `reset`, every motion is the identity,
  * applied as an exact copy.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieBoneBuffer {
   /** The rest bones' names, in the order `update` expects the posed list. */
-  bones: readonly AutoMovieHumanoidBone[];
+  bones: readonly string[];
 
   /**
    * Index of a bone in the rest list.
@@ -25,7 +20,7 @@ export interface IAutoMovieBoneBuffer {
    * @returns Its index
    * @throws Error when the rest list lacks the bone
    */
-  index(bone: AutoMovieHumanoidBone): number;
+  index(bone: string): number;
 
   /**
    * Take each bone's motion from rest to `posed`.

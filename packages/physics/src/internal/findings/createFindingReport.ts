@@ -9,18 +9,28 @@ import { takeAnswer } from "./takeAnswer";
  * @param producer The operation that is asked.
  * @param above The report from which it is opened, or `null`.
  */
-export function createFindingReport(producer: string, above: IFindingReport | null = null): IFindingReport {
+export function createFindingReport(
+  producer: string,
+  above: IFindingReport | null = null,
+): IFindingReport {
   const findings: IFinding[] = [];
   const left: Set<number> = new Set();
   const keys: Set<string> = new Set();
   function add(told: readonly IFinding[]): void {
-    for (const one of told) if (!findings.some(({ reason }) => reason === one.reason)) findings.push(one);
+    for (const one of told)
+      if (
+      !findings.some(({ reason }) => reason === one.reason)
+    )
+      findings.push(one);
   }
   function knows(key: string): boolean {
     return keys.has(key) || (above?.knows(key) ?? false);
   }
   const report: IFindingReport = {
-    findings, left, keys, knows,
+    findings,
+    left,
+    keys,
+    knows,
     tell: (kind, value, expected, reason, fix, unmet): void => {
       add([createFinding(producer, kind, value, expected, reason, fix)]);
       for (const statement of unmet ?? []) left.add(statement);

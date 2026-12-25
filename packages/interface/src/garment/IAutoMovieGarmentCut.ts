@@ -1,10 +1,13 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieGeometry } from "../model/IAutoMovieGeometry";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 import type { IAutoMovieGarmentPattern } from "./IAutoMovieGarmentPattern";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
+import type { IAutoMovieGarmentSolid } from "./IAutoMovieGarmentSolid";
 import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
 import type { IAutoMovieGarmentTopology } from "./IAutoMovieGarmentTopology";
 
@@ -21,7 +24,7 @@ export interface IAutoMovieGarmentCut {
   /** Value of each figure and each unknown. */
   readonly solution: Readonly<Record<string, number>>;
 
-  /** The declared seams. The sewn surface also lists a stitch for each dart. */
+  /** The declared seams that this cut sews. The sewn surface also lists a stitch for each dart. */
   readonly seams: readonly IAutoMovieGarmentSeam[];
 
   readonly closures: readonly IAutoMovieGarmentClosure[];
@@ -35,14 +38,20 @@ export interface IAutoMovieGarmentCut {
   /** Areal density in kg/m², or `null` for pieces that are never sewn. */
   readonly density: number | null;
 
-  /** The sewn mid-surface, or `null` without a density. */
+  /** What the garment states of its cloth beside its density. Absent: nothing was measured. */
+  readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+
+  /** The sewn mid-surface, or `null` without a density or where the pieces cannot be sewn, which a finding tells. */
   readonly topology: IAutoMovieGarmentTopology | null;
 
-  /** The declared supports, in declared order. */
+  /** The declared supports that this cut has, in declared order. */
   readonly holds: readonly IAutoMovieGarmentCut.IHold[];
 
   /** The declared sites this cut has, in declared order. */
   readonly sites: readonly IAutoMovieGarmentCut.ISite[];
+
+  /** The declared solids that lie on these sites, in declared order. Absent: none. */
+  readonly solids?: readonly IAutoMovieGarmentCut.ISolid[];
 
   /** Start of each panel by its id, for those that declare one. */
   readonly placements: Readonly<
@@ -51,7 +60,10 @@ export interface IAutoMovieGarmentCut {
 }
 export namespace IAutoMovieGarmentCut {
   /** An opening held at its level on the support. */
-  export interface IHold extends Omit<IAutoMovieGarmentDeclaration.IHold, "level"> {
+  export interface IHold extends Omit<
+    IAutoMovieGarmentDeclaration.IHold,
+    "level"
+  > {
     /** Metres above the support's point. Absent: at that point. */
     readonly level?: number;
   }
@@ -66,8 +78,8 @@ export namespace IAutoMovieGarmentCut {
     /** Degrees about the garment's `Y` axis, then about its `X` axis (absent: none), then about its `Z` axis. */
     readonly turn: { readonly x?: number; readonly y: number; readonly z: number };
 
-    /** The part of the body the piece is wrapped around. Absent: it stands flat. */
-    readonly around?: IAutoMovieGarmentDeclaration.Around;
+    /** The ring of the wearer that the piece goes round, by its name. Absent: it stands flat. */
+    readonly around?: string;
 
     /** Cloths between the wrapped piece and the body. Absent: none. */
     readonly layer?: number;
@@ -121,6 +133,35 @@ export namespace IAutoMovieGarmentCut {
     readonly place: ILine | IAutoMovieGarmentSite.IOpening;
   }
 
+  /** A solid part in the frame of the site that it follows, metres. */
+  export interface ISolid {
+    readonly id: string;
+
+    /** Id of the site. */
+    readonly site: string;
+
+    /** Kilograms of all its forms together. */
+    readonly mass: number;
+
+    /** Absent: none is stated. */
+    readonly material?: IAutoMovieGarmentSolid.Material;
+
+    /** @minItems 1 */
+    readonly forms: readonly ISolidForm[];
+
+    /** Both ends of the round line inside it by which a hand takes it. */
+    readonly line: readonly [IAutoMovieVector3, IAutoMovieVector3];
+
+    /** Radius around that line. */
+    readonly radius: number;
+  }
+
+  /** One form of a solid, in the frame of its site. */
+  export interface ISolidForm {
+    readonly geometry: IAutoMovieGeometry;
+    readonly transform: IAutoMovieTransform;
+  }
+
   /**
    * The line of an edge or a mouth, or the outline of a surface, whose last
    * point joins the first. Its cloth lies to its left seen from the panel's
@@ -142,10 +183,16 @@ export namespace IAutoMovieGarmentCut {
     /** Counterclockwise cut line. */
     readonly points: readonly IAutoMovieVector2[];
 
-    /** Area inside the stitch line in m². */
+    /**
+     * Stitch lines of the openings inside the panel, then of the darts that reach no edge,
+     * each a closed loop. Their allowance lies inside the loop. Absent: none.
+     */
+    readonly holes?: readonly (readonly IAutoMovieVector2[])[];
+
+    /** Area inside the stitch line in m², with the cloth of `holes` counted in. */
     readonly grossArea: number;
 
-    /** Area inside the cut line in m². */
+    /** Area inside the cut line in m², with the cloth of `holes` counted in. */
     readonly cutArea: number;
   }
 }

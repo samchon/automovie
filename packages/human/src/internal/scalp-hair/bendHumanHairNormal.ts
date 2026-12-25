@@ -6,8 +6,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * It points out of the head, below the eyes level from its axis, and bends
  * toward the open side of the lock.
  *
- * @reference Humanoit src/hair-studio/strand-detail.js at ab8ca9cf (MIT), `bent` of
- *   `shadeFiber`: the bend by the slope of the density.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the bend by the slope of the
+ *   density
  *
  * @param x Place forward of the middle of the head, metres.
  * @param y Place above it.

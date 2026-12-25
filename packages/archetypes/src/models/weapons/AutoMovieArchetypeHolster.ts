@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
 import { HOLSTER_COLORS } from "../../internal/costume-fittings/HOLSTER_COLORS";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
@@ -12,19 +14,17 @@ import { HOLSTER_SCABBARD_BLADES } from "../../internal/costume-fittings/HOLSTER
 import { HOLSTER_SHEATH_BLADES } from "../../internal/costume-fittings/HOLSTER_SHEATH_BLADES";
 import { HOLSTER_SLOTS } from "../../internal/costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_STRAP } from "../../internal/costume-fittings/HOLSTER_STRAP";
-import { HOLSTER_THROAT_COLOR } from "../../internal/costume-fittings/HOLSTER_THROAT_COLOR";
 import { HOLSTER_UNITS } from "../../internal/costume-fittings/HOLSTER_UNITS";
 import { createHolsterArchetype } from "../../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../../internal/wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_BLADE_BANDS } from "../../internal/wearable-geometry/HOLSTER_BLADE_BANDS";
-import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
-import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
-import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
-import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Constructs the holster archetype declaration from its authored parameters. */
+/**
+ * Declares what carries a weapon or its ammunition on the body, also as a stage
+ * prop: a holster on a belt, a scabbard or a sheath for a blade, a quiver with a
+ * place for each arrow, or a pouch that is a cartridge box with its lid.
+ */
 export namespace AutoMovieArchetypeHolster {
   /**
    * A container worn on the body that a weapon or its ammunition is drawn from
@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeHolster {
    * the act takes it. How each kind stands:
    *
    * - A holster hangs with the middle of its belt loop at the origin. Its
-   *   `socket` is the mouth the pistol is drawn from and returned to, facing
+   *   `mount` is the mouth the pistol is drawn from and returned to, facing
    *   up. The pistol's butt stands at the `ride` above or below the belt line,
    *   and the mouth lies `exposed` lower. The pouch is open at both ends: a
    *   holstered pistol lies muzzle down in it, which the holstering act places,
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeHolster {
    *   point down in it with its shoulder (`AutoMovieArchetypeSword`'s origin)
    *   on the mouth. `belt` is the hanger on the metal throat below the mouth.
    *   It hangs straight.
-   * - A quiver stands on its bottom at the origin, a tube open upward. `socket`
+   * - A quiver stands on its bottom at the origin, a tube open upward. `mount`
    *   is the mouth, facing up, and `slot1` to `slot<slots>` the places the
    *   arrows stand in it, each facing up on its bottom; `belt` hangs it
    *   at a hip from its rim, and `strap` slings it across the back at its
@@ -80,64 +80,14 @@ export namespace AutoMovieArchetypeHolster {
     return createHolsterArchetype(params, seed);
   }
 
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get holster(): (
-      params: AutoMovieArchetypeStageHolster.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHolster.Affordance,
-      AutoMovieArchetypeStageHolster.Dimension
-    > {
-      return AutoMovieArchetypeStageHolster.create;
-    },
-    get scabbard(): (
-      params: AutoMovieArchetypeStageBladeCarrier.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageBladeCarrier.Affordance,
-      AutoMovieArchetypeStageBladeCarrier.Dimension
-    > {
-      return AutoMovieArchetypeStageBladeCarrier.create;
-    },
-    get sheath(): (
-      params: AutoMovieArchetypeStageBladeCarrier.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageBladeCarrier.Affordance,
-      AutoMovieArchetypeStageBladeCarrier.Dimension
-    > {
-      return AutoMovieArchetypeStageBladeCarrier.create;
-    },
-    get quiver(): (
-      params: AutoMovieArchetypeStageQuiver.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageQuiver.Affordance,
-      AutoMovieArchetypeStageQuiver.Dimension
-    > {
-      return AutoMovieArchetypeStageQuiver.create;
-    },
-    get pouch(): (
-      params: AutoMovieArchetypeStagePouch.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePouch.Affordance,
-      AutoMovieArchetypeStagePouch.Dimension
-    > {
-      return AutoMovieArchetypeStagePouch.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /**
-   * The kinds, each built by its own producer:
+   * The kinds:
    *
-   * - `holster`: a handgun's belt holster, `AutoMovieArchetypeStageHolster`.
-   * - `scabbard`: a sword's scabbard, `AutoMovieArchetypeStageBladeCarrier`.
-   * - `sheath`: a knife's or a dagger's sheath,
-   *   `AutoMovieArchetypeStageBladeCarrier`.
-   * - `quiver`: an archer's quiver, `AutoMovieArchetypeStageQuiver`.
-   * - `pouch`: a worn pouch with a lid and slots, `AutoMovieArchetypeStagePouch`.
+   * - `holster`: a handgun's belt holster.
+   * - `scabbard`: a sword's scabbard.
+   * - `sheath`: a knife's or a dagger's sheath.
+   * - `quiver`: an archer's quiver.
+   * - `pouch`: a soldier's cartridge box, with a lid and slots.
    */
   export type Kind = "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
 
@@ -171,7 +121,7 @@ export namespace AutoMovieArchetypeHolster {
   /**
    * The affordance ids:
    *
-   * - `socket`: a holster's or a quiver's mouth, facing up.
+   * - `mount`: a holster's or a quiver's mouth, facing up.
    * - `mouth`: a scabbard's or a sheath's opening, facing up.
    * - `belt`: the hanger, facing the wearer on `-X`.
    * - `strap`: a quiver's or cartridge box's sling, facing the wearer.
@@ -183,7 +133,7 @@ export namespace AutoMovieArchetypeHolster {
    *   from the wearer.
    */
   export type Affordance =
-    | "socket"
+    | "mount"
     | "mouth"
     | "belt"
     | "strap"
@@ -305,7 +255,7 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The range of a scabbard's length for a blade whose source gives a range. */
   export const BLADE_BANDS: Readonly<
-    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand>>>
+    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand | IAutoMovieModelValue>>>
   > = HOLSTER_BLADE_BANDS;
 
   /**
@@ -330,6 +280,9 @@ export namespace AutoMovieArchetypeHolster {
     /** A retention strap over {@link STRAP}; an open top when absent. */
     strap?: Partial<IStrap>;
 
+    /** Color of the leather, as `#rrggbb`; that of {@link COLORS} when absent. */
+    color?: string;
+
     /** Never present: a holster is not made to a blade. */
     blade?: never;
 
@@ -345,8 +298,8 @@ export namespace AutoMovieArchetypeHolster {
     /** The blade the scabbard is made to; picked from the seed when absent. */
     blade?: ScabbardBlade;
 
-    /** Color of the metal throat; {@link THROAT_COLOR} when absent. */
-    throatColor?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BladeCarrierColored, string>>>;
 
     /** Never present: a scabbard has no ride. */
     model?: never;
@@ -363,8 +316,8 @@ export namespace AutoMovieArchetypeHolster {
     /** The blade the sheath is made to; picked from the seed when absent. */
     blade?: SheathBlade;
 
-    /** Color of the metal throat; {@link THROAT_COLOR} when absent. */
-    throatColor?: string;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BladeCarrierColored, string>>>;
 
     /** Never present: a sheath has no ride. */
     model?: never;
@@ -385,6 +338,9 @@ export namespace AutoMovieArchetypeHolster {
      * @multipleOf 1
      */
     slots?: number;
+
+    /** Color of the tube, as `#rrggbb`; that of {@link COLORS} when absent. */
+    color?: string;
 
     /** Never present: a quiver has no ride. */
     model?: never;
@@ -415,6 +371,9 @@ export namespace AutoMovieArchetypeHolster {
     /** The inside and back of the box, over {@link BOX_BUILD}. */
     build?: Partial<IBoxBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<PouchColored, string>>>;
+
     /** Never present: a cartridge box has no ride. */
     model?: never;
 
@@ -440,7 +399,7 @@ export namespace AutoMovieArchetypeHolster {
     open: number;
   }
 
-  /** The strap of a holster that asks for one; all of it is authored. */
+  /** The strap of a holster that asks for one; the sizes are estimates. */
   export const STRAP: Readonly<IStrap> = HOLSTER_STRAP;
 
   /** What a cartridge box holds and hangs by. */
@@ -459,9 +418,6 @@ export namespace AutoMovieArchetypeHolster {
 
     /** Height of the middle of the shoulder belt's loops, metres. */
     strap: number;
-
-    /** Color of the tins, as `#rrggbb`. */
-    tinColor: string;
   }
 
   /** The upper parts of the tins, which hold the loose cartridges. */
@@ -517,18 +473,39 @@ export namespace AutoMovieArchetypeHolster {
     apart: number;
   }
 
-  /** The authored color of each kind. */
-  export const COLORS: Readonly<Record<Kind, string>> = HOLSTER_COLORS;
+  /** What of a scabbard and a sheath has a color of its own: the body with its tip, and the metal `throat`. */
+  export type BladeCarrierColored = "body" | "throat";
 
-  /** The authored color of a blade carrier's metal throat. */
-  export const THROAT_COLOR: string = HOLSTER_THROAT_COLOR;
+  /** What of a cartridge box has a color of its own. */
+  export type PouchColored = "leather" | "tins";
 
-  /** The tins of the 1841 manual in an authored sheet, and authored loops. */
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A holster's leather. */
+    holster: string;
+
+    /** A scabbard's. */
+    scabbard: Readonly<Record<BladeCarrierColored, string>>;
+
+    /** A sheath's. */
+    sheath: Readonly<Record<BladeCarrierColored, string>>;
+
+    /** A quiver's tube. */
+    quiver: string;
+
+    /** A cartridge box's. */
+    pouch: Readonly<Record<PouchColored, string>>;
+  }
+
+  /** The colors of each kind whose author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = HOLSTER_COLORS;
+
+  /** The tins of the 1841 manual in an estimated sheet, and estimated loops. */
   export const BOX_BUILD: Readonly<IBoxBuild> = CARTRIDGE_BOX_BUILD;
 
   /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = HOLSTER_BANDS;
 
   /** The fitted blades of scabbards and sheaths, the shape of `BLADES`. */
@@ -546,15 +523,12 @@ export namespace AutoMovieArchetypeHolster {
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `holster` when absent. */
     id?: string;
-
-    /**
-     * Color of the leather, wood or tube, as `#rrggbb`; that of {@link COLORS}
-     * when absent.
-     */
-    color?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

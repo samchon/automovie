@@ -2,7 +2,7 @@ import type { IAutoMovieEnvironmentRoomReference } from "./IAutoMovieEnvironment
 import type { IAutoMovieEnvironmentStairRun } from "./IAutoMovieEnvironmentStairRun";
 import type { IAutoMovieEnvironmentSteps } from "./IAutoMovieEnvironmentSteps";
 
-/** One straight flight inside a building, between two neighbouring storeys. */
+/** One flight inside a building, between two neighbouring storeys. */
 export interface IAutoMovieEnvironmentStair {
   /** Id, unique among the building's stairs. */
   id: string;
@@ -25,6 +25,15 @@ export interface IAutoMovieEnvironmentStair {
 
   /** Its steps. */
   steps: IAutoMovieEnvironmentSteps;
+
+  /**
+   * Height from the underside of each step to its top, metres. A flight whose steps
+   * touch needs more than one riser. Absent, it is solid down to the lower floor,
+   * so it cannot wind over itself.
+   *
+   * @exclusiveMinimum 0
+   */
+  thickness?: number;
 
   /**
    * Least clear height above every step, metres. Absent, none is asked and the

@@ -1,15 +1,14 @@
+import { WET_FLOOR_FRICTION } from "../../../internal/floor-hazard-patch/WET_FLOOR_FRICTION";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFloorHazardPatch } from "./AutoMovieArchetypeFloorHazardPatch";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const FILE =
-  "src/models/architecture/structure/AutoMovieArchetypeFloorHazardPatch.test.ts";
 const REFERENCE = AutoMovieArchetypeFloorHazardPatch.REFERENCE;
 
 const idsOf = (declaration: IAutoMovieModelDeclaration): readonly string[] =>
@@ -21,14 +20,12 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
   test("gives water its outline and a sign its carrying bar", (): void => {
     const water = idsOf(
       AutoMovieArchetypeFloorHazardPatch.create({
-        location: { file: FILE, line: 21, column: 7 },
         kind: "puddle",
         ...REFERENCE.puddle,
       }),
     );
     const sign = idsOf(
       AutoMovieArchetypeFloorHazardPatch.create({
-        location: { file: FILE, line: 28, column: 7 },
         kind: "wetFloorSign",
         ...REFERENCE.wetFloorSign,
       }),
@@ -48,7 +45,6 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
       const model = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeFloorHazardPatch.create({
-            location: { file: FILE, line: 48, column: 11 },
             kind,
             ...REFERENCE[kind],
             friction: [...REFERENCE[kind].friction, friction],
@@ -59,8 +55,8 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
         const read = (against: "rubber" | "leather" | "wood") =>
           compiler.model.product(model, { type: "friction", part, against });
         const rubber = requireArchetypeFixture(read("rubber"));
-        assert.equal(rubber.static, 0.7);
-        assert.equal(rubber.kinetic, 0.5);
+        assert.equal(rubber.static, WET_FLOOR_FRICTION[0]!.static);
+        assert.equal(rubber.kinetic, WET_FLOOR_FRICTION[0]!.kinetic);
         const leather = requireArchetypeFixture(read("leather"));
         assert.equal(leather.static, friction.static);
         assert.equal(leather.kinetic, friction.kinetic);
@@ -72,7 +68,6 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
   test("names the measurement that is not positive", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeFloorHazardPatch.create({
-        location: { file: FILE, line: 40, column: 7 },
         kind: "puddle",
         ...REFERENCE.puddle,
         thickness: 0,

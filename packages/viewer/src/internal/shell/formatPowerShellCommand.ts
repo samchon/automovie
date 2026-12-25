@@ -1,12 +1,6 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 
 /**
- * A word that also stays one argument to a PowerShell script, to which a comma
- * would pass a list.
- */
-const PLAIN: RegExp = /^[\w+./:=-]+$/u;
-
-/**
  * Write a command for PowerShell. Single quotes, which it also takes in their
  * typographic forms, hold everything but themselves, and `&` runs a quoted
  * program.
@@ -28,3 +22,9 @@ export function formatPowerShellCommand(
       : null,
   };
 }
+
+/**
+ * A word that also stays one argument to a PowerShell script, to which a comma
+ * would pass a list.
+ */
+const PLAIN: RegExp = /^[\w+./:=-]+$/u;

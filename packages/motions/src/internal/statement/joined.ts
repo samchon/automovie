@@ -1,4 +1,8 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingInterval, IAutoMovieStagingRelation } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingRelation,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import { stated } from "./stated";
@@ -9,8 +13,24 @@ export function joined(
   interval: IAutoMovieStagingInterval,
   a: IAutoMovieFrameReference,
   b: IAutoMovieFrameReference,
-  { hold, begin, end, lead, load, stiffness, friction, tolerance }: Omit<IAutoMovieMotionJoin, "a" | "b"> = {},
+  { hold, begin, end, lead, load, friction, tolerance, closes, cord }: Omit<IAutoMovieMotionJoin, "a" | "b"> = {},
   meet: "frames" | "surfaces" = "frames",
 ): Omit<IAutoMovieStagingRelation, "location"> {
-  return stated({ type: "relation" as const, id, during: interval, a, b, meet, hold, begin, end, lead, load, stiffness, friction, tolerance });
+  return stated({
+    type: "relation" as const,
+    id,
+    during: interval,
+    a,
+    b,
+    meet,
+    hold,
+    begin,
+    end,
+    lead,
+    load,
+    friction,
+    tolerance,
+    closes,
+    cord,
+  });
 }

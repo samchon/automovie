@@ -1,8 +1,14 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
+import { CLOTH_COLORS } from "./CLOTH_COLORS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
+import { FLAG_COLORS } from "./FLAG_COLORS";
 
 /** A loose cloth's corners, by the side along X and the end along Z. */
 const CORNERS = [
@@ -12,7 +18,12 @@ const CORNERS = [
   { id: "backRightCorner", x: "min", z: "min", out: -1 },
 ] as const;
 
-/** A towel or a sheet flat on the floor, or a flag on its staff. */
+/**
+ * A towel or a sheet flat on the floor, or a flag on its staff.
+ *
+ * A measured cloth is limp. A flag is fast to its staff along its hoist, and
+ * nothing holds a towel or a sheet.
+ */
 export function createCloth(
   params: AutoMovieArchetypeCloth.IParams,
   seed?: number,
@@ -20,7 +31,7 @@ export function createCloth(
   AutoMovieArchetypeCloth.Affordance,
   AutoMovieArchetypeCloth.Dimension
 > {
-  const { location, id, model } = params;
+  const { location, id, model, name = model } = params;
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -53,17 +64,18 @@ export function createCloth(
     },
     choices: { model: { value: model, options: { towel: {}, sheet: {}, flag: {} } } },
   };
-  if (model !== "flag") return {
+  if (params.model !== "flag") return {
     type: "model",
     location,
     id,
-    name: model,
+    name,
     draw,
     parts: [
       {
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: model === "towel" ? "#d9ccb4" : "#e9edf2",
+        color: params.color ?? CLOTH_COLORS[params.model],
+        ...sheetOf(params.sheet, "z", [CORNERS[0].id]),
       },
     ],
     connections: [
@@ -71,14 +83,12 @@ export function createCloth(
     ],
     sites: touching(CORNERS.map(({ id: corner, x, z, out }) => ({
       id: corner,
-      kind: "handle" as const,
       symmetry: "none" as const,
       at: {
         part: "panel",
         align: { x, y: "max" as const, z },
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: out, y: 0, z: 0 } },
       },
-      grip: "precision" as const,
       aperture: thickness,
     }))),
     physics: {
@@ -87,6 +97,7 @@ export function createCloth(
     },
   };
 
+  const colors = { ...FLAG_COLORS, ...params.colors };
   const staffLength = { dimension: "staffLength" } as const;
   const staffDiameter = { dimension: "staffDiameter" } as const;
   const clear = { operator: "-", left: staffLength, right: width } as const;
@@ -95,7 +106,7 @@ export function createCloth(
     type: "model",
     location,
     id,
-    name: model,
+    name,
     draw,
     parts: [
       {
@@ -107,13 +118,14 @@ export function createCloth(
           from: { part: null },
           to: { part: null, offset: { y: staffLength } },
         },
-        color: "#8a6a45",
+        color: colors.staff,
       },
       {
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#b8322a",
+        color: colors.cloth,
         massPer: { squareMetre: arealMass, across: "y" },
+        ...sheetOf(params.sheet, "z", ["hoist"]),
       },
     ],
     connections: [
@@ -129,16 +141,24 @@ export function createCloth(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
           offset: { y: { operator: "*", left: 0.5, right: clear } },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: staffDiameter,
         length: clear,
+      },
+      {
+        id: "hoist",
+        at: {
+          part: "panel",
+          align: { y: "min", z: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width,
+        depth: staffDiameter,
       },
     ]),
     physics: { material: "fabric" },

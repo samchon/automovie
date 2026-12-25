@@ -5,13 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../../../internal/sport-implements/createVaultingTableArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the vaulting table archetype from its recipe. */
+/** The vaulting table or horse a gymnast's hands push off from. */
 export namespace AutoMovieArchetypeVaultingTable {
   /**
    * The kinds:
@@ -21,8 +22,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    */
   export type Kind = "men" | "women";
 
-  /** The affordance ids: `surface`, the level top the hands come down on. */
-  export type Affordance = "surface";
+  /** The affordance ids: `top`, the level top the hands come down on. */
+  export type Affordance = "top";
 
   /**
    * The free dimensions, metres unless stated:
@@ -49,21 +50,35 @@ export namespace AutoMovieArchetypeVaultingTable {
     | "mass";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `top`: the padded top.
+   * - `frame`: the column and the base.
+   */
+  export type Colored = "top" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.vaultingTable;
+
+  /**
    * The parameters: the kind, and any free dimension stated in place of a drawn
    * one, inside the norm's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     frameDensity: number;
     mass: number;
     baseThickness: number;
     columnDiameter: number;
     topThickness: number;
-    /** Which table. */
-    kind: Kind;
-    /** The top's colour, `#rrggbb`; an authored blue when absent. */
-    color?: string;
+    /** Whose norms it keeps; its author's own where absent, who then states its top. */
+    kind?: Kind;
+
+
 
     /** The model's id, unique in a scene; `vaultingTable` when absent. */
     id?: string;
@@ -75,7 +90,7 @@ export namespace AutoMovieArchetypeVaultingTable {
    *
    * It stands on the floor with the middle of its base at the origin, the
    * gymnast running in from `-Z`. The top is a padded block whose long side
-   * runs along `Z` and whose nose curves down toward the run; `surface` is the
+   * runs along `Z` and whose nose curves down toward the run; `top` is the
    * level rest of it, where the hands come down.
    *
    * @param params The kind and any dimension the author fixes.
@@ -92,9 +107,6 @@ export namespace AutoMovieArchetypeVaultingTable {
     return createVaultingTableArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -107,4 +119,12 @@ export namespace AutoMovieArchetypeVaultingTable {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = VAULTING_TABLE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

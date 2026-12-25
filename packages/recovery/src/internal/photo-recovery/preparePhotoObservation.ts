@@ -27,15 +27,24 @@ export function preparePhotoObservation(
       (confidence >= 0 &&
       confidence <= 1))
     ) {
-      errors.push(recoveryFinding(path, "refused", "Check the site name and optional detector score."));
+      errors.push(
+        recoveryFinding(
+          path,
+          "refused",
+          "Check the site name and optional detector score.",
+        ),
+      );
       continue;
     }
     const corrected: ReturnType<Calibration.IPrepared["correct"]> = prepared.correct(
       input.capture,
       pixel,
     );
-    if (corrected.success) visible.set(id, { pixel: corrected.value, confidence });
-    else errors.push(...corrected.errors.map((error: IAutoMovieRecoveryError): IAutoMovieRecoveryError => ({ ...error, path })));
+    if (corrected.success)
+      visible.set(id, { pixel: corrected.value, confidence });
+    else errors.push(...corrected.errors.map((
+      error: IAutoMovieRecoveryError,
+    ): IAutoMovieRecoveryError => ({ ...error, path })));
   }
   const view: Photo.IProjectionView = {
     width: prepared.width,
@@ -52,5 +61,7 @@ export function preparePhotoObservation(
     if (mask.value !== null) view.mask = mask.value;
     if (!mask.success) errors.push(...mask.errors);
   }
-  return errors.length === 0 ? { success: true, value: view } : { success: false, value: view, errors };
+  return errors.length === 0
+    ? { success: true, value: view }
+    : { success: false, value: view, errors };
 }

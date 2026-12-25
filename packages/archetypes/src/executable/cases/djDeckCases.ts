@@ -8,7 +8,7 @@ import { placedAt } from "./internal/placedAt";
 import { siteOnTop } from "./internal/siteOnTop";
 import { travelEndState } from "./internal/travelEndState";
 
-const D = AutoMovieArchetypeDjDeck.REFERENCE;
+const { BUILD, REFERENCE: D } = AutoMovieArchetypeDjDeck;
 
 type Changes = Partial<Record<AutoMovieArchetypeDjDeck.Dimension, number>>;
 type End = "travel" | "reverse";
@@ -17,7 +17,6 @@ const deck = (
   changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build"> = {},
 ) =>
   AutoMovieArchetypeDjDeck.create({
-    location: { file: "src/executable/cases/djDeckCases.ts", line: 17, column: 3 },
     ...D,
     ...changes,
   });
@@ -27,8 +26,10 @@ const fault = (changes: Changes, reason: string): IArchetypeCase => ({
   faults: reason,
 });
 
-const MIXER = 0.06 * D.width;
-const PLATTER = 0.32 * D.width;
+const MIXER = BUILD.layout.mixer * D.width;
+const PLATTER = BUILD.layout.platter.x * D.width;
+const PLATTER_Z = BUILD.layout.platter.z * D.depth;
+const [HIGH, MID, LOW] = BUILD.layout.knobs;
 
 /** Controls placed into one another. */
 const meeting = (
@@ -46,7 +47,7 @@ const turned = (
 ): IArchetypeCase => {
   const angle =
     ((end === "travel" ? D.knobTravel : -D.knobTravel) * Math.PI) / 180;
-  const radius = 0.24 * D.knobDiameter;
+  const radius = BUILD.knobMarkBehind * D.knobDiameter;
   return {
     create: () => deck(),
     state: travelEndState(`eq${band}Left`, end),
@@ -84,7 +85,7 @@ const slid = (
         `${fader}Cap`,
         sideways ? "x" : "z",
         "center",
-        sideways ? shift : 0.15 * D.depth - shift,
+        sideways ? shift : BUILD.layout.channel * D.depth - shift,
       ),
       {
         name: `the ${fader}'s stem clears the end of its slot`,
@@ -100,7 +101,7 @@ const pressed = (cue: "cueLeft" | "cueRight"): IArchetypeCase => ({
   state: travelEndState(cue),
   promises: [
     partReaches(`${cue}Cap`, "y", "max", D.height + 0.5 * D.buttonTravel),
-    partReaches(`${cue}Cap`, "y", "min", 0.9 * D.height),
+    partReaches(`${cue}Cap`, "y", "min", (1 - BUILD.deck) * D.height),
   ],
 });
 
@@ -113,8 +114,8 @@ const spun = (
   create: () => deck(),
   state: { [platter]: 90 },
   promises: [
-    partReaches(part, "x", "center", x - 0.36 * D.platterDiameter, 1e-6),
-    partReaches(part, "z", "center", -0.1 * D.depth, 1e-6),
+    partReaches(part, "x", "center", x - BUILD.platterMarkBehind * D.platterDiameter, 1e-6),
+    partReaches(part, "z", "center", PLATTER_Z, 1e-6),
   ],
 });
 
@@ -136,8 +137,8 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("cueButtons", "y", 0),
       siteOnTop("eqKnobs", "eqMidLeftKnob"),
       siteOnTop("cueButtons", "cueLeftCap"),
-      ...placedAt("leftPlatter", { x: -PLATTER, z: -0.1 * D.depth }),
-      ...placedAt("rightPlatter", { x: PLATTER, z: -0.1 * D.depth }),
+      ...placedAt("leftPlatter", { x: -PLATTER, z: PLATTER_Z }),
+      ...placedAt("rightPlatter", { x: PLATTER, z: PLATTER_Z }),
       apart("eqHighLeftKnob", "eqMidLeftKnob", 0.015),
       apart("eqLowLeftKnob", "eqLowRightKnob", 0.015),
       apart("platterRimLeft", "cueLeftCap", 0.015),
@@ -156,12 +157,12 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
   "djDeck-left-channel-down": slid("channelFaderLeft", "reverse"),
   "djDeck-right-channel-up": slid("channelFaderRight", "travel"),
   "djDeck-right-channel-down": slid("channelFaderRight", "reverse"),
-  "djDeck-high-turned": turned("High", -0.36, "travel"),
-  "djDeck-high-turned-back": turned("High", -0.36, "reverse"),
-  "djDeck-mid-turned": turned("Mid", -0.24, "travel"),
-  "djDeck-mid-turned-back": turned("Mid", -0.24, "reverse"),
-  "djDeck-low-turned": turned("Low", -0.12, "travel"),
-  "djDeck-low-turned-back": turned("Low", -0.12, "reverse"),
+  "djDeck-high-turned": turned("High", HIGH, "travel"),
+  "djDeck-high-turned-back": turned("High", HIGH, "reverse"),
+  "djDeck-mid-turned": turned("Mid", MID, "travel"),
+  "djDeck-mid-turned-back": turned("Mid", MID, "reverse"),
+  "djDeck-low-turned": turned("Low", LOW, "travel"),
+  "djDeck-low-turned-back": turned("Low", LOW, "reverse"),
   "djDeck-cue": pressed("cueLeft"),
   "djDeck-right-cue": pressed("cueRight"),
   "djDeck-large": {
@@ -210,8 +211,8 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
   "djDeck-long-faders": meeting({ faderTravel: 0.15 }),
   "djDeck-channel-meets-crossfader": meeting({ faderTravel: 0.13 }),
   "djDeck-deep-button": fault(
-    { buttonTravel: 0.005 },
-    "A pressed button stays in the deck.",
+    { buttonTravel: 0.006 },
+    "A button at rest still stands in its opening.",
   ),
   "djDeck-endless-knob": fault(
     { knobTravel: 180 },

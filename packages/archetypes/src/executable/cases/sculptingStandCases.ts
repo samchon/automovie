@@ -11,11 +11,6 @@ const stand = (
   > = {},
 ) =>
   AutoMovieArchetypeSculptingStand.create({
-    location: {
-      file: "src/executable/cases/sculptingStandCases.ts",
-      line: 13,
-      column: 3,
-    },
     ...REFERENCE,
     ...changes,
   });
@@ -56,13 +51,13 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => stand(),
     state: { turn: 90 },
     promises: [
-      facingPromise("rim", "x", 0),
+      facingPromise("edge", "x", 0),
       {
         name: "the rim goes round the axis",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "x",
         },
         equals: { read: { type: "dimension", id: "discDiameter" }, times: 0.5 },
@@ -74,10 +69,10 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { turn: 180 },
     promises: [
       MASS_PROMISE,
-      facingPromise("rim", "z", 180),
+      facingPromise("edge", "z", 180),
       {
         name: "the fingers take the author's own run of the edge",
-        read: { type: "size", site: "rim", of: "length" },
+        read: { type: "size", site: "edge", of: "length" },
         equals: { read: { type: "dimension", id: "rimLength" } },
       },
       {
@@ -92,11 +87,11 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sculpting-stand-narrow-disc": {
+    create: () => stand({ discDiameter: 0.04 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(stand, {
-    "sculpting-stand-narrow-disc": [
-      { discDiameter: 0.04 },
-      "The disc's edge lies clear of the column.",
-    ],
     "sculpting-stand-without-a-column": [
       { height: 0.05 },
       "The column rises between the base and the disc.",
@@ -104,7 +99,7 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
     "sculpting-stand-narrow-base": [{ baseDiameter: 0.04 }, "column"],
     "sculpting-stand-rim-longer-than-its-disc": [
       { rimLength: 0.4 },
-      "The run for the fingers is no longer than the disc is wide.",
+      "The fingers' run lies on the disc's edge.",
     ],
   }),
 };

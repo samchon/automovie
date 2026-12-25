@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieViolationAppendSink } from "../validation/IAutoMovieViolationAppendSink";
 
@@ -30,7 +30,7 @@ export namespace IAutoMovieAppendServiceInsideSpace {
      * Borrowed building whose logical-space geometry supplies containment; it
      * must agree with spaceIds.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /**
      * Borrowed declared logical-space ids; an absent id skips this check

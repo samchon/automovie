@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairChart } from "./IHumanHairChart";
@@ -10,7 +11,6 @@ import { HUMAN_HAIR_FULL_COVER as FULL } from "./HUMAN_HAIR_FULL_COVER";
 import { blurHumanHairField } from "./blurHumanHairField";
 import { chartHumanHairCover } from "./chartHumanHairCover";
 import { createHumanHairRandom } from "./createHumanHairRandom";
-import { easeHumanHair } from "./easeHumanHair";
 import { pickHumanHairRoots } from "./pickHumanHairRoots";
 
 /**
@@ -29,12 +29,11 @@ import { pickHumanHairRoots } from "./pickHumanHairRoots";
  * is followed as seldom as the scalp there is to be covered. The cover is
  * measured again after each sixteenth of them.
  *
- * @reference Humanoit src/hair-studio/surface-flow.js at ab8ca9cf (MIT), `surfaceFibers`:
- *   a surface of 65 of 100 hairs whose measured cover places the others. The ways
- *   and the repeated measure are ours.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): a surface of 65 of 100 hairs
+ *   whose measured cover places the others. The ways and the repeated measure are ours
  *
  * @param roots Follicles of the whole scalp.
- * @param count Hairs to draw.
+ * @param count Hairs that a full head would draw. Thin hair draws fewer.
  * @param shown Share of a follicle's place that shows, from zero to one.
  * @param centre Middle of the head, figure metres.
  * @param part Share of a full head that the follicles are, one or less. Thin
@@ -50,7 +49,8 @@ export function fillHumanHair(
   part: number,
   grow: (roots: IHumanPickedHairRoots) => IHumanHairStrands,
 ): IHumanHairStrands {
-  const main: number = Math.ceil(SURFACE * count);
+  const surfaced: number = Math.ceil(SURFACE * count);
+  const main: number = Math.min(roots.count, surfaced);
   const first: IHumanPickedHairRoots = pickHumanHairRoots(roots, main, shown);
   const surface: IHumanHairStrands = grow(first);
   const { points, positions, radii }: IHumanHairStrands = surface;
@@ -75,7 +75,7 @@ export function fillHumanHair(
   const scalp: Float32Array = chart.field();
   for (let i: number = 0; i < roots.count; ++i) {
     const at: number = chart.locate(roots.positions[3 * i]!, roots.positions[3 * i + 1]!, roots.positions[3 * i + 2]!);
-    scalp[at] = Math.max(scalp[at]!, easeHumanHair(0, EDGE, roots.edges[i]!));
+    scalp[at] = Math.max(scalp[at]!, U.smoothstepBetween(0, EDGE, roots.edges[i]!));
   }
   const inside: Float32Array = blurHumanHairField(scalp, chart.width, 2);
   const wide: Float32Array = blurHumanHairField(cover, chart.width, 10);
@@ -83,7 +83,7 @@ export function fillHumanHair(
     Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)));
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
-  const extra: number = Math.round(part * (count - main));
+  const extra: number = Math.round(part * (count - surfaced));
   const chosen: Uint32Array = new Uint32Array(extra);
   const weights: Float64Array = new Float64Array(extra);
   const ladder: Float64Array = new Float64Array(main);
@@ -95,7 +95,7 @@ export function fillHumanHair(
     let total: number = 0;
     let filled: number = 0;
     for (let hair: number = 0; hair < main; ++hair) {
-      const inner: number = easeHumanHair(0, EDGE, first.edges[hair]!);
+      const inner: number = U.smoothstepBetween(0, EDGE, first.edges[hair]!);
       let gain: number = 0;
       let useful: number = 0;
       for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) {

@@ -9,10 +9,7 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Shape> = IAutoMovieModelDeclaration.INode<Shape, Dimension>;
+import { PRESSED } from "../contact-surfaces/PRESSED";
 
 /**
  * One square button in a hole through a flat plate on a wall.
@@ -20,8 +17,8 @@ type Node<Shape> = IAutoMovieModelDeclaration.INode<Shape, Dimension>;
  * The button stands out of its hole by its stroke and goes that far in, until it
  * reaches the wall behind it.
  *
- * @param props The ids, the wall's place, the way out of the wall along `Z` and the
- *   sizes, metres.
+ * @param props The ids, the wall's place, the way out of the wall along `Z`, the
+ *   sizes, metres, and the lift's colours.
  */
 export function declareElevatorButton(props: {
   plate: string;
@@ -37,6 +34,7 @@ export function declareElevatorButton(props: {
   depth: Value;
   button: Value;
   travel: Value;
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>;
 }): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -44,7 +42,7 @@ export function declareElevatorButton(props: {
   /** The button's joint, which its caller names. */
   joint: Node<Omit<IAutoMovieModelJointTravel, "id" | "rides">> & { rides: null };
 } {
-  const { at, button, depth, height, key, out, plate, travel, width } = props;
+  const { at, button, colors, depth, height, key, out, plate, travel, width } = props;
   const back = out === 1 ? "min" : "max";
   return {
     parts: [
@@ -53,26 +51,34 @@ export function declareElevatorButton(props: {
         shape: {
           type: "extrusion",
           outer: outline(width, height),
-          holes: [side(sum(button, scaled(2, quantity<Dimension>("buttonGap"))))],
+          holes: [
+            side(sum(button, scaled(2, quantity<Dimension>("buttonGap")))),
+          ],
           depth,
         },
-        color: "#b9bec4",
+        color: colors.plates,
       },
       {
         id: key,
         shape: { type: "box", width: button, height: button, depth },
-        color: "#e6e8ea",
+        color: colors.buttons,
       },
     ],
     connections: [
       { parent: at, child: { part: plate, align: { z: back } } },
       {
-        parent: { part: plate, align: { z: back }, offset: { z: scaled<Dimension>(out, travel) } },
+        parent: {
+          part: plate,
+          align: { z: back },
+          offset: { z: scaled<Dimension>(out, travel) },
+        },
         child: { part: key, align: { z: back } },
       },
     ],
     joint: {
-      kind: "button",
+      kind: "slider",
+      axis: PRESSED,
+      label: "button",
       at: {
         part: key,
         align: { z: out === 1 ? "max" : "min" },
@@ -84,6 +90,10 @@ export function declareElevatorButton(props: {
     },
   };
 }
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Shape> = IAutoMovieModelDeclaration.INode<Shape, Dimension>;
 
 /** The corners of a square hole. */
 function side(size: Value) {

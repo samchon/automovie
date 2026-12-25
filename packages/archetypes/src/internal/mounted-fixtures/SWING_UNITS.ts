@@ -18,4 +18,5 @@ export const SWING_UNITS: Readonly<
   postDiameter: "m",
   beamDiameter: "m",
   mass: "kg",
+  seatMass: "kg",
 };

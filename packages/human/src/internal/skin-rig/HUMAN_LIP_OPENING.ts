@@ -3,22 +3,18 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 /**
  * How the free edge of the lips follows the opening jaw.
  *
- * Derived by `convertHumanFaceLaws` from the lip rim. `corner` is the shift of a mouth corner, forward and up as shares of
- * the lower lip's own shift and sideways as a share of its sagittal length,
- * where a negative share narrows the mouth. `slope` ends the cubic Hermite
- * profile from the centre of a lip to its corner. Least squares over both lips
- * leave 0.12 of the span. A slope between 0 and 3 keeps the profile monotone.
+ * `corner` is the shift of a mouth corner, forward and up as shares of the lower
+ * lip's own shift and sideways as a share of its sagittal length. `slope` ends the
+ * cubic from the centre of a lip to its corner. At 2 it is the parabola `s²`.
  *
  * `edge` and `border` are how far the free edge and the vermilion border of the
- * lower lip leave the mandible's turn at their own places in the median plane,
- * forward and up as shares of the incisors' travel. The lip sinks past the
- * mandible, which uncovers the lower teeth.
+ * lower lip leave the mandible's turn in the median plane, forward and up as shares
+ * of the incisors' way. The lip sinks past the mandible, which uncovers the lower
+ * teeth.
  *
- * ESTIMATE: the centre of the upper lip stays on the maxilla, which HM08's rim
- * leaves by 0.4 mm. Neither lip has a stiffness of its own.
- *
- * @reference MakeHuman HM08, `faceunits01` target `jawOpen`, CC0: the lip rim's
- *   motion.
+ * ESTIMATE: a corner joins a lip that stays and one that goes, so it takes the mean
+ * of the two. The centre of the upper lip stays on the maxilla. The lower lip sinks
+ * by a tenth of the way at its border and by half as much again at its edge.
  */
 export const HUMAN_LIP_OPENING: {
   readonly corner: Readonly<AutoMovieVector3Tuple>;
@@ -26,8 +22,8 @@ export const HUMAN_LIP_OPENING: {
   readonly edge: readonly [forward: number, up: number];
   readonly border: readonly [forward: number, up: number];
 } = {
-  corner: [0.592, 0.417, -0.031],
-  slope: 1.973,
-  edge: [-0.106, -0.158],
-  border: [-0.093, -0.09],
+  corner: [0.5, 0.5, 0],
+  slope: 2,
+  edge: [-0.1, -0.15],
+  border: [-0.1, -0.1],
 };

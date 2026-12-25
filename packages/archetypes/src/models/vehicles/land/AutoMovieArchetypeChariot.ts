@@ -1,4 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { createChariotArchetype } from "../../../internal/wheeled-carriages/createChariotArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -7,13 +10,13 @@ export namespace AutoMovieArchetypeChariot {
   /**
    * Two-wheeled standing chariot.
    *
-   * The pole rises along `+Z` from the axle to the yoke at the horses' withers.
+   * The pole rises along `+Z` from the axle to the yoke at the animals' withers.
    * The crew stands on the floor behind a siding round its front.
    *
-   * @param params The model's id, which read chariot, and any free dimension
-   *   the author fixes.
+   * @param params The model's id, one of the animals or the height of the pole's
+   *   end, which read chariot, and any free dimension the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeChariot.IParams,
@@ -37,7 +40,11 @@ export namespace AutoMovieArchetypeChariot {
     | "railHeight"
     | "track"
     | "wheelDiameter"
-    | "withersHeight"
+    | "tongueHeight"
+    | "floorBoard"
+    | "siding"
+    | "railDiameter"
+    | "poleDiameter"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**
@@ -47,11 +54,13 @@ export namespace AutoMovieArchetypeChariot {
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model's id, its free dimensions and which chariot. */
+  /** The model's id, its animal, its free dimensions and which chariot. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
     | "location"
+    | "animal"
     | "id"
+    | "colors"
     | "spokes"
     | Dimension
   > {
@@ -59,13 +68,14 @@ export namespace AutoMovieArchetypeChariot {
      * Which read chariot, by Carter's object number, whose own sizes stay, or a
      * `specimen`, whose author states them all; drawn from the seed when absent.
      */
-    model?:
-      | "carter120"
-      | "carter121"
-      | "carter122"
-      | "carter161"
-      | "carter332"
-      | "carter333"
-      | "specimen";
+    model?: keyof typeof CART_MODELS.figures.chariot | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf(CART_MODELS.figures.chariot),
+  } as const;
 }

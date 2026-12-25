@@ -2,8 +2,8 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 /** A cannon's radius, metres. */
@@ -14,7 +14,7 @@ afterAll(() => compiler.close());
 
 function fit(cannon: number, strap: number) {
   return compiler.model.compile(AutoMovieArchetypeHobble.create(cannon, {
-    location: { file: "src/executable/cases/hobble.test.ts", line: 15, column: 33 }, strap,
+    strap,
   }));
 }
 
@@ -47,7 +47,7 @@ describe("a fore hobble", (): void => {
 
   test("takes its cannon with its fitting", (): void => {
     const saved = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeHobble.create({ location: { file: "src/executable/cases/hobble.test.ts", line: 45, column: 30 }, cannon: CANNON, strap: 0.4 })),
+      compiler.model.compile(AutoMovieArchetypeHobble.create({ cannon: CANNON, strap: 0.4 })),
     );
     const given = requireArchetypeFixture(
       fit(CANNON, 0.4),
@@ -57,7 +57,6 @@ describe("a fore hobble", (): void => {
 
   test("closes the author's own cuffs round a heavier leg", (): void => {
     const hobble = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeHobble.create({
-      location: { file: "src/executable/cases/hobble.test.ts", line: 54, column: 68 },
       cannon: 0.045, strap: 0.5, build: { width: 0.08, thickness: 0.012, cord: 0.01, mass: 0.6 },
     })));
     const reader = requireArchetypeFixture(

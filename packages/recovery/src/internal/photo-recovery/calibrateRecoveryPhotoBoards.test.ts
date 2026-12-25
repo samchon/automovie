@@ -219,12 +219,22 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       assert.ok(score.rmsPx !== null && score.rmsPx < policy.tolerancePx);
     }
     // Without an inverse the lens still comes back and claims no corrected pixel.
-    const forward: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, maxIterations: 0 });
-    assert.ok(!forward.success && forward.value !== null && forward.errors[0]!.path === "$input");
+    const forward: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, tolerancePx: Number.MIN_VALUE });
+    assert.ok(!forward.success && forward.value !== null && forward.errors[0]!.path === "$input.boards");
     assert.deepEqual(forward.value.camera, prepared.camera);
     assert.ok(!forward.value.correct(input, [645, 473]).success);
     const excluded: Uint8Array = requireRecoveryValue(forward.value.mask(input, new Uint8Array(input.width * input.height)));
     assert.ok(excluded.every((label: number): boolean => label === 255));
+    const assumed: ReturnType<typeof Calibration.prepare> = Calibration.prepare({
+      ...input, maxIterations: 0, budget: { ...budget, maxObservations: 0 }, policy: { ...input.policy, lossPx: 0 },
+    });
+    assert.ok(!assumed.success && assumed.value !== null);
+    assert.deepEqual(
+      assumed.errors.map(({ path }) => path),
+      ["$input.maxIterations", "$input.budget.maxObservations", "$input.policy.lossPx"],
+    );
+    assert.deepEqual(assumed.value.camera, prepared.camera);
+    assert.ok(assumed.value.correct(input, [645, 473]).success);
     const unchecked: ReturnType<typeof Calibration.prepare> = Calibration.prepare({ ...input, boards: input.boards.slice(0, 4) });
     assert.ok(!unchecked.success && unchecked.value?.evidence.heldOutErrorPx === null);
     // At (945,473) the normalized ray is (0.25,0). The Brown model

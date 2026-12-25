@@ -124,11 +124,17 @@ describe("compileRecoveryEventDomain", (): void => {
     });
   });
 
-  test("refuses empty budgets, unnamed charts, vanishing tolerance and open corners", (): void => {
-    assert.throws(() => compileRecoveryEventDomain(square(false), { ...policy, maxCells: 0 }), /^Error: Positive chart compilation budgets are required$/u);
-    assert.throws(() => compileRecoveryEventDomain({ ...square(false), id: " " }, policy), /named oriented chart/u);
+  test("compiles with an assumed limit and tolerance where the given one has no meaning", (): void => {
     // 1e-321 mm is subnormal and its metre value underflows to zero.
-    assert.throws(() => compileRecoveryEventDomain(square(false), { ...policy, toleranceMm: 1e-321 }), /positive physical tolerance/u);
+    const result = compileRecoveryEventDomain(square(false), { ...policy, maxCells: 0, toleranceMm: 1e-321 });
+    assert.ok(result.complete);
+    assert.equal(result.recipe.tolerance, 0.001);
+    assert.deepEqual(result.findings?.map((finding) => [finding.path, finding.value]), [["$policy.maxCells", 0], ["$policy.toleranceMm", 1e-321]]);
+    assert.deepEqual(result.recipe.patches, (compileRecoveryEventDomain(square(false), policy) as typeof result).recipe.patches);
+  });
+
+  test("refuses unnamed charts and open corners", (): void => {
+    assert.throws(() => compileRecoveryEventDomain({ ...square(false), id: " " }, policy), /named oriented chart/u);
     const chart = square(false);
     const open: IAutoMovieRecoveryEventChartInput = {
       ...chart,

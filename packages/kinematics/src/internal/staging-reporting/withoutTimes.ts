@@ -6,11 +6,13 @@ export function withoutTimes(
   taken: readonly IAutoMovieMotionInterval[],
 ): readonly IAutoMovieMotionInterval[] {
   const { start, end } = interval;
-  if (start === end) return taken.some((one) => one.start <= start && start <= one.end) ? [] : [interval];
+  if (start === end)
+    return taken.some((one) => one.start <= start && start <= one.end) ? [] : [interval];
   const left: IAutoMovieMotionInterval[] = [];
   let from: number = start;
   for (const one of [...taken].sort((a, b) => a.start - b.start)) {
-    if (one.start > from) left.push({ start: from, end: Math.min(one.start, end) });
+    if (one.start > from)
+      left.push({ start: from, end: Math.min(one.start, end) });
     from = Math.max(from, one.end);
     if (from >= end || one.start >= end) return left;
   }

@@ -2,7 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 
-/** No kind has a sourced measurement range; every measurement is authored. */
+/** No source gives a tool a range, so its sizes are estimates that an author can state over. */
 export const GARDEN_TOOLS_BANDS: Readonly<
   Record<
     AutoMovieArchetypeGardenTool.Kind,

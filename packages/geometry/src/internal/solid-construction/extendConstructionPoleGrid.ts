@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
-
 /**
  * A loft's singular pole cannot be a regular grid row. A trim may enter
  * the gap between that pole and the last regular row after bisection.

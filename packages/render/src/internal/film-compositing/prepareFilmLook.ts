@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmLook, IAutoMovieFilmOptics } from "@automovie/interface";
+import type {
+  IAutoMovieFilmLook,
+  IAutoMovieFilmOptics,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IFilmResponseStage } from "./IFilmResponseStage";
@@ -15,15 +18,20 @@ export function prepareFilmLook(
   look: IAutoMovieFilmLook | undefined,
 ): void {
   const uniforms: Record<string, THREE.IUniform> = stage.final.uniforms;
-  uniforms.uLook!.value = look === undefined ? 0 : look.input === "picture" ? 1 : 2;
+  uniforms.uLook!.value =
+    look === undefined ? 0 : look.input === "picture" ? 1 : 2;
   if (look === undefined) return;
   if (stage.look?.look !== look) {
     releaseFilmLookTextures(stage);
     stage.look = createFilmLookTextures(look);
   }
   if (look.input !== "picture")
-    uniforms.uLookStops!.value = new THREE.Vector2(look.input.minimum, look.input.maximum);
-  const range = (channels: IAutoMovieFilmOptics.IChannels | undefined, absent: number): THREE.Vector3 =>
+    uniforms.uLookStops!.value =
+      new THREE.Vector2(look.input.minimum, look.input.maximum);
+  const range = (
+    channels: IAutoMovieFilmOptics.IChannels | undefined,
+    absent: number,
+  ): THREE.Vector3 =>
     channels === undefined
       ? new THREE.Vector3(absent, absent, absent)
       : new THREE.Vector3(channels.r, channels.g, channels.b);

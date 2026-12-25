@@ -14,9 +14,11 @@ import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovi
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
+import { UPRIGHT_PIANO_COLORS } from "./UPRIGHT_PIANO_COLORS";
 import { listPianoKeys } from "./listPianoKeys";
 
 type Dimension = AutoMovieArchetypeInstrument.Dimension;
@@ -57,6 +59,7 @@ export function declareUprightPiano(
     ...params.build,
   };
   const { white, blackWidth, gap, cheek, fallboard, pedal } = params;
+  const colors = { ...UPRIGHT_PIANO_COLORS, ...params.colors };
   const { panel } = build;
 
   const width = { dimension: "width" } as const;
@@ -67,7 +70,11 @@ export function declareUprightPiano(
   const keyHeight = { dimension: "keyHeight" } as const;
   const blackRise = { dimension: "blackRise" } as const;
 
-  const step = { operator: "/", left: { dimension: "octave" }, right: 7 } as const;
+  const step = {
+    operator: "/",
+    left: { dimension: "octave" },
+    right: 7,
+  } as const;
   const body = difference<Dimension>({ dimension: "depth" }, keyLength);
   const between = difference<Dimension>(width, 2 * panel);
   const wall = difference<Dimension>(height, panel);
@@ -98,8 +105,12 @@ export function declareUprightPiano(
   const box = (
     id: string,
     size: Node<{ width: number; height: number; depth: number }>,
-    color: string = build.caseColor,
-  ): Node<IAutoMovieModelElement> => ({ id, shape: { type: "box", ...size }, color });
+    color: string = colors.case,
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    shape: { type: "box", ...size },
+    color,
+  });
 
   return {
     type: "model",
@@ -133,7 +144,7 @@ export function declareUprightPiano(
           ),
           depth: panel,
         },
-        color: build.caseColor,
+        color: colors.case,
       },
       box("upper-panel", {
         width: between,
@@ -162,12 +173,12 @@ export function declareUprightPiano(
             height: pedal.thickness,
             depth: pedal.projection + pedal.thickness - pedal.depth / 2,
           },
-          build.pedalColor,
+          colors.pedal,
         ),
         box(
           plate,
           { width: pedal.width, height: pedal.thickness, depth: pedal.depth },
-          build.pedalColor,
+          colors.pedal,
         ),
       ]),
       ...groups.map(({ id, cut }) =>
@@ -179,7 +190,7 @@ export function declareUprightPiano(
                 height: sum<Dimension>(blackRise, white),
                 depth: blackLength,
               },
-              build.blackColor,
+              colors.black,
             )
           : whiteKey(id, cut),
       ),
@@ -251,7 +262,9 @@ export function declareUprightPiano(
         parent: { ...front, offset: hinged },
         child: { part: "fallboard", align: { y: "min", z: "min" } },
       },
-      ...pedals.flatMap(({ neck, plate, x }): Node<IAutoMovieModelConnection>[] => [
+      ...pedals.flatMap((
+        { neck, plate, x },
+      ): Node<IAutoMovieModelConnection>[] => [
         {
           parent: {
             ...front,
@@ -300,7 +313,9 @@ export function declareUprightPiano(
           },
           {
             id: button,
-            kind: "pedal",
+            kind: "slider",
+            axis: PRESSED,
+            label: "pedal",
             at: { part: plate, align: { y: "max" } },
             width: pedal.width,
             depth: pedal.depth,
@@ -347,7 +362,6 @@ export function declareUprightPiano(
     sites: touching([
       {
         id: "keybed",
-        kind: "surface",
         at: {
           part: "key-bed",
           align: { y: "max" },
@@ -372,7 +386,8 @@ export function declareUprightPiano(
       joints: [
         {
           id: "key",
-          kind: "button",
+          kind: "slider",
+          axis: PRESSED,
           at:
             cut === null
               ? { part: id, align: { y: "max" } }
@@ -413,7 +428,10 @@ export function declareUprightPiano(
     const edge = (side: 1 | -1) =>
       scaled<Dimension>(side / 2, difference<Dimension>(step, gap));
     const beside = (side: 1 | -1) =>
-      scaled<Dimension>(side / 2, difference<Dimension>(step, blackWidth + 2 * gap));
+      scaled<Dimension>(
+        side / 2,
+        difference<Dimension>(step, blackWidth + 2 * gap),
+      );
     const near = scaled<Dimension>(0.5, keyLength);
     const far = scaled<Dimension>(-0.5, keyLength);
     const end = difference<Dimension>(sum<Dimension>(blackLength, gap), near);
@@ -438,7 +456,7 @@ export function declareUprightPiano(
     return {
       id,
       shape: { type: "extrusion", outer, depth: white },
-      color: build.whiteColor,
+      color: colors.white,
     };
   }
 }

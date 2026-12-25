@@ -1,7 +1,10 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import type { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
@@ -18,9 +21,13 @@ export function siteFace(
   if (!solid || (solid.kind !== "box" && solid.kind !== "hull"))
     throw new RangeError("A support or wall needs a flat contact face");
   const world = compose(placement, form.frame);
-  const frame = local({ position: world.translation, rotation: world.rotation });
+  const frame = local({
+    position: world.translation,
+    rotation: world.rotation,
+  });
   const project = preparePoint(frame);
-  const vertices = solid.kind === "box" ? boxCorners(scale(solid.halfExtents, -1), solid.halfExtents)
+  const vertices = solid.kind === "box"
+    ? boxCorners(scale(solid.halfExtents, -1), solid.halfExtents)
     : readPhysicalShapeHull(solid).vertices;
   const points: IAutoMovieVector3[] = [];
   let highest = -Infinity;
@@ -28,13 +35,18 @@ export function siteFace(
   for (const vertex of vertices) {
     const point = project(vertex);
     highest = Math.max(highest, wall ? -point.y : point.y);
-    magnitude = Math.max(magnitude, Math.abs(vertex.x), Math.abs(vertex.y), Math.abs(vertex.z));
+    magnitude =
+      Math.max(magnitude, Math.abs(vertex.x), Math.abs(vertex.y), Math.abs(vertex.z));
     points.push(point);
   }
   // Only absorb roundoff in the two frame products and the quaternion rotation.
   const error = 64 * Number.EPSILON * magnitude;
-  if (Math.abs(highest) > error + originError) throw new RangeError("The site plane must coincide with a face");
-  const ring = prepareVertices("x", "z")(points.filter((p) => highest - (wall ? -p.y : p.y) <= error));
-  if (ring.length < 3) throw new RangeError("A corner or edge cannot support an area");
+  if (Math.abs(highest) > error + originError)
+    throw new RangeError("The site plane must coincide with a face");
+  const ring = prepareVertices("x", "z")(
+    points.filter((p) => highest - (wall ? -p.y : p.y) <= error),
+  );
+  if (ring.length < 3)
+    throw new RangeError("A corner or edge cannot support an area");
   return ring.map(({ x, z }) => ({ x, y: 0, z }));
 }

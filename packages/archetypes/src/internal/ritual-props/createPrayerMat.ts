@@ -9,8 +9,9 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
+import { RITUAL_PROPS_BUILDS } from "./RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
@@ -19,13 +20,6 @@ type Dimension = AutoMovieArchetypeRitualProps.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-/** How many tassels hang on each end. */
-const TASSELS: number = 24;
-
-/** A tassel's width as a share of its step, and its length of the mat's. */
-const TASSEL: number = 0.6;
-const FRINGE: number = 0.03;
 
 /** Why the size that the places share is above zero. */
 const SPREAD = {
@@ -44,7 +38,12 @@ export function createPrayerMat(
   params: AutoMovieArchetypeRitualProps.IPrayerMatParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, build: made, ...fixed } = params;
+  const { border, arch: niche, tassels } = {
+    ...RITUAL_PROPS_BUILDS.prayerMat,
+    ...made,
+  };
+  const painted = { ...RITUAL_PROPS_COLORS, ...colors };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -64,19 +63,7 @@ export function createPrayerMat(
       { x: scaled(-1, x), y },
     ];
   };
-  const arch: readonly Corner[] = (
-    [
-      [-0.3, -0.42],
-      [0.3, -0.42],
-      [0.3, 0.2],
-      [0.27, 0.27],
-      [0.17, 0.34],
-      [0, 0.42],
-      [-0.17, 0.34],
-      [-0.27, 0.27],
-      [-0.3, 0.2],
-    ] as const
-  ).map(([across, along]) => ({
+  const arch: readonly Corner[] = niche.map(({ across, along }) => ({
     x: scaled(across, width),
     y: scaled(along, length),
   }));
@@ -84,12 +71,12 @@ export function createPrayerMat(
   const comb: readonly Corner[] = [
     { x: scaled(-0.5, width), y: 0 },
     { x: scaled(0.5, width), y: 0 },
-    ...Array.from({ length: TASSELS }, (_, i) => i).flatMap(
+    ...Array.from({ length: tassels.count }, (_, i) => i).flatMap(
       (i): readonly Corner[] => {
-        const middle: number = 0.5 - (i + 0.5) / TASSELS;
-        const half: number = (0.5 * TASSEL) / TASSELS;
-        const root = scaled(0.2 * FRINGE, length);
-        const tip = scaled(FRINGE, length);
+        const middle: number = 0.5 - (i + 0.5) / tassels.count;
+        const half: number = (0.5 * tassels.width) / tassels.count;
+        const root = scaled(tassels.root * tassels.length, length);
+        const tip = scaled(tassels.length, length);
         return [
           { x: scaled(middle + half, width), y: root },
           { x: scaled(middle + half, width), y: tip },
@@ -101,8 +88,12 @@ export function createPrayerMat(
   ];
   const fringe = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
-    shape: { type: "extrusion", outer: comb, depth: scaled(0.5, thickness) },
-    color: "#e6d9b8",
+    shape: {
+      type: "extrusion",
+      outer: comb,
+      depth: scaled(tassels.thickness, thickness),
+    },
+    color: painted.tassels,
   });
   const hem = (
     name: string,
@@ -134,10 +125,10 @@ export function createPrayerMat(
       { name: "foreheadZone", distance: "foreheadDistance", reason: "The forehead zone lies on the mat." },
     ] as const
   ).filter(({ distance }) => fixed[distance] !== undefined);
-  const zone = ({ name, distance }: (typeof zones)[number]): Node<IAutoMovieModelSite<Affordance>> => ({
+  const zone = (
+    { name, distance }: (typeof zones)[number],
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    kind: "surface",
-    direction: "normal",
     symmetry: "none",
     at: {
       part: "mat",
@@ -166,25 +157,18 @@ export function createPrayerMat(
             prayerMat: {
               limits: {
                 ...RITUAL_PROPS_OPTIONS.prayerMat.limits,
-                ...statedLimits<Dimension>(fixed, RITUAL_PROPS_UNITS, {
+                ...authoredLimits<Dimension>(RITUAL_PROPS_UNITS, {
                   kneeDistance: "The knee zone lies ahead of the near end.",
                   palmDistance: "The palm zone lies ahead of the near end.",
                   foreheadDistance: "The forehead zone lies ahead of the near end.",
                 }),
-                ...(zones.length === 0
-                  ? statedLimits<Dimension>(fixed, RITUAL_PROPS_UNITS, SPREAD)
-                  : authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD)),
+                ...authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD),
               },
             },
           },
         },
       },
       constraints: [
-        {
-          terms: { length: 1, width: -1 },
-          minimum: 0,
-          reason: "The mat runs longer than it is wide.",
-        },
         ...zones.flatMap(({ distance, reason }) => [
           { terms: { [distance]: 1, zoneDepth: -0.5 }, minimum: 0, reason },
           { terms: { length: 1, [distance]: -1, zoneDepth: -0.5 }, minimum: 0, reason },
@@ -200,17 +184,17 @@ export function createPrayerMat(
       {
         id: "mat",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#2e6b5e",
+        color: painted.mat,
       },
       {
         id: "border",
-        shape: { type: "sheet", outline: inset(0.04), holes: [inset(0.08)] },
-        color: "#b8952f",
+        shape: { type: "sheet", outline: inset(border.from), holes: [inset(border.to)] },
+        color: painted.border,
       },
       {
         id: "arch",
         shape: { type: "sheet", outline: arch },
-        color: "#7c2f2a",
+        color: painted.arch,
       },
       fringe("fringeNear"),
       fringe("fringeFar"),
@@ -228,8 +212,6 @@ export function createPrayerMat(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: { part: "mat", align: { y: "max" } },
         width,

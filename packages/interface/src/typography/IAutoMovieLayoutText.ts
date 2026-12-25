@@ -10,15 +10,26 @@ export namespace IAutoMovieLayoutText {
   /**
    * A text run to set in a box.
    *
-   * `engine` refuses, each with its own diagnostic: an unmapped code point,
-   * named and never replaced; a word wider than the box; lines overflowing its
-   * height; a nonpositive or non-finite size, box edge or line height.
+   * Each of these has its own finding: a code point that no font maps, which is
+   * left out; a word wider than the box and lines higher than it, which are set
+   * past it; a text that needs shaping; and a nonpositive size, box edge or line
+   * height, which gives no layout.
    */
   export interface IProps {
     /** The decoded font; `engine` never reads font bytes. */
     font: IAutoMovieFont;
 
-    /** The text; `\n` breaks a line, and U+0020 is the only wrap opportunity. */
+    /**
+     * Fonts asked in this order for a code point that `font` does not map; default
+     * none. Lines keep the ascent, descent and gap of `font`.
+     */
+    fallbacks?: readonly IAutoMovieFont[];
+
+    /**
+     * The text; `\n` breaks a line, and a line also breaks where its writing
+     * allows, by Unicode Standard Annex #14: at spaces, after hyphens and between
+     * ideographs and kana.
+     */
     text: string;
 
     /**
@@ -30,7 +41,7 @@ export namespace IAutoMovieLayoutText {
 
     /**
      * The box the text is set in, in metres, both edges positive. A line wider
-     * than `width` wraps at its last U+0020 before the limit.
+     * than `width` wraps at the last place before the limit where it may break.
      */
     box: IPropsBox;
 
@@ -55,10 +66,22 @@ export namespace IAutoMovieLayoutText {
     height: number;
   }
 
+  /** One line of a broken text. */
+  export interface ITextLine {
+    /** The characters in reading order, without the spaces it was broken at. */
+    readonly text: string;
+
+    /** The direction of its paragraph. */
+    readonly direction: "ltr" | "rtl";
+  }
+
   /** One glyph placed on its line. */
   export interface IGlyph {
     /** The code point drawn. */
     codePoint: number;
+
+    /** The font it comes from: 0 for `font`, then the fallbacks from 1. */
+    font: number;
 
     /** Box-local x of the glyph's origin on its baseline, metres. */
     x: number;
@@ -81,7 +104,10 @@ export namespace IAutoMovieLayoutText {
 
   /** The laid-out run. */
   export interface IResult {
-    /** Placed glyphs in reading order, spaces included, line breaks omitted. */
+    /**
+     * Placed glyphs in reading order, spaces included; the spaces a line was
+     * broken at are omitted.
+     */
     glyphs: IGlyph[];
 
     /**
@@ -90,7 +116,7 @@ export namespace IAutoMovieLayoutText {
      */
     lines: ILine[];
 
-    /** Metres per font unit, `size / unitsPerEm`. */
-    scale: number;
+    /** Metres per font unit, `size / unitsPerEm`, of `font` and each fallback. */
+    scales: number[];
   }
 }

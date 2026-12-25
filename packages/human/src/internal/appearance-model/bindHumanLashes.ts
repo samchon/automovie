@@ -33,18 +33,30 @@ export function bindHumanLashes(
   draw: IHumanLashMesh = prepareHumanLashMesh(set, "tube"),
 ): IHumanAttachmentPart {
   const count: number = draw.positions.length / 3 / set.count;
-  return bindHumanAttachment(body, {
-    vertices: set.vertices,
-    roots: set.rows.flatMap((row: IHumanLashRow): IHumanAttachment["roots"] =>
-      row.roots.map((root: IHumanLashRoot): IHumanAttachment["roots"][number] => ({
-        count,
-        shares: root.corners.map((corner: number, k: number): [number, number] => [corner, root.weights[k]!]),
-      }))),
-    uvs: draw.uvs,
-    indices: draw.indices,
-    draw,
-    write(positions: ArrayLike<number>): void {
-      draw.write(set.sample(positions));
+  return bindHumanAttachment(
+    body,
+    {
+      vertices: set.vertices,
+      roots: set.rows.flatMap((row: IHumanLashRow): IHumanAttachment["roots"] =>
+        row.roots.map(
+          (root: IHumanLashRoot): IHumanAttachment["roots"][number] => ({
+            count,
+            shares: root.corners.map(
+              (corner: number, k: number): [number, number] => [
+                corner,
+                root.weights[k]!,
+              ],
+            ),
+          }),
+        ),
+      ),
+      uvs: draw.uvs,
+      indices: draw.indices,
+      draw,
+      write(positions: ArrayLike<number>): void {
+        draw.write(set.sample(positions));
+      },
     },
-  }, skin === undefined ? undefined : { skin, poses: listHumanLidKeys(set.side) });
+    skin === undefined ? undefined : { skin, poses: listHumanLidKeys(set.side, skin) },
+  );
 }

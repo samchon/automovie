@@ -4,12 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { GLOVE_COLORS } from "../../../internal/wearable-geometry/GLOVE_COLORS";
 import { GLOVE_KINDS } from "../../../internal/wearable-geometry/GLOVE_KINDS";
 import { GLOVE_REFERENCE } from "../../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
 import { createGloveArchetype } from "../../../internal/wearable-geometry/createGloveArchetype";
 
-/** Public operations for Auto Movie Archetype Glove. */
+/** Declares a fielder's glove or a catcher's mitt of baseball. */
 export namespace AutoMovieArchetypeGlove {
   /**
    * The kinds of baseball glove:
@@ -18,6 +19,15 @@ export namespace AutoMovieArchetypeGlove {
    * - `catcher`: a catcher's mitt.
    */
   export type Kind = "fielder" | "catcher";
+
+  /** One stall that a finger, or several together, lies in. */
+  export interface IStall {
+    /** The stall's part; its tip is this id followed by `Tip`. */
+    readonly id: string;
+
+    /** The dimension that measures it from the wrist's end to its tip. */
+    readonly length: "length" | "middleLength" | "ringLength" | "littleLength";
+  }
 
   /**
    * The affordance ids:
@@ -37,8 +47,8 @@ export namespace AutoMovieArchetypeGlove {
    * - `width`: across the palm at the fingers' base.
    * - `thickness`: the closed glove on its back; open, it lies half as high.
    * - `mass`: kilograms.
-   * - `middleLength`, `ringLength`, `littleLength`: a fielder's other fingers,
-   *   each from the wrist's end to its tip.
+   * - `middleLength`, `ringLength`, `littleLength`: the other stalls of a glove
+   *   with more than one, as a fielder's has, each from the wrist's end to its tip.
    * - `thumbLength`, `thumbWidth`: the thumb, from the wrist's end and across.
    * - `heelLength`: from the wrist's end to the crotch, where the web begins.
    * - `fingerRoot`: from the wrist's end to where the fingers leave the palm.
@@ -84,15 +94,35 @@ export namespace AutoMovieArchetypeGlove {
     | "foldAngle";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `leather`: the palm, the back, the stalls and the strap.
+   * - `web`: the straps between the thumb and the first finger.
+   */
+  export type Colored = "leather" | "web";
+
+  /** The authored colors of a ball glove whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = GLOVE_COLORS;
+
+  /**
    * The parameters: the kind, the closed thickness, the mass, and any other
    * dimension the author measures. A mitt also needs its width.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     thickness: number;
     /** Which glove. */
     kind: Kind;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * The stalls from the thumb's side on, which share the width equally; those of
+     * its kind when absent. So a glove may join two fingers or leave one out.
+     */
+    stalls?: readonly IStall[];
 
     /** The hand that wears it, the left when absent. */
     hand?: "left" | "right";
@@ -151,4 +181,7 @@ export namespace AutoMovieArchetypeGlove {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = GLOVE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

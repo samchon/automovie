@@ -1,16 +1,21 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieColor,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MAKEUP_ITEM_REFERENCE } from "../../../internal/makeup-item/MAKEUP_ITEM_REFERENCE";
 import { MAKEUP_ITEM_UNITS } from "../../../internal/makeup-item/MAKEUP_ITEM_UNITS";
 import { createMakeupBrush } from "../../../internal/makeup-item/createMakeupBrush";
 import { createMakeupCompact } from "../../../internal/makeup-item/createMakeupCompact";
 import { createMascaraTube } from "../../../internal/makeup-item/createMascaraTube";
 import { createMascaraWand } from "../../../internal/makeup-item/createMascaraWand";
+import { MAKEUP_ITEM_BUILDS } from "../../../internal/makeup-item/MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "../../../internal/makeup-item/MAKEUP_ITEM_COLORS";
+import type { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
 
 /** Declares a powder compact, a makeup brush, and a mascara tube and its wand. */
 export namespace AutoMovieArchetypeMakeupItem {
@@ -20,12 +25,12 @@ export namespace AutoMovieArchetypeMakeupItem {
    * The `compactMirror` kind is a shut powder compact with a mirrored lid; the
    * `makeupBrush` kind lies along `+Z` on its butt and its bristles; the
    * `mascaraTube` kind stands open on its foot; the `mascaraWand` kind lies along
-   * `+Z` on its cap and its brush. Both brushes are rigid, and no powder or
-   * mascara is present.
+   * `+Z` on its cap and its brush. Either brush bends to a stated `give`. A stated
+   * colour puts powder or mascara on them, which a channel brings on or wears off.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -201,11 +206,59 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /**
    * One layout for each kind, for display and for callers without a measured
-   * specimen. The compact's diameter and thickness, the brush's whole length and
-   * mass and the mascara's diameter and whole length are makers'; every other
-   * figure is authored. Pass it, or your own, to {@link create}.
+   * specimen. The compact's diameter and thickness, the brush's whole length
+   * and mass and the mascara's diameter and whole length are makers'; every
+   * other figure is an estimate. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
+
+  /** What of a brush, a tube with its mascara and a wand has a colour of its own. */
+  export type Colored = keyof typeof MAKEUP_ITEM_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = MAKEUP_ITEM_COLORS;
+
+  /** How a brush is made. */
+  export interface IBrushBuild {
+    /** Where its handle is thickest, of the handle's length from the butt. */
+    belly: number;
+  }
+
+  /** How a mascara wand is made. */
+  export interface IWandBuild {
+    /** Where the brush is widest, of its length from the rod. */
+    belly: number;
+
+    /** Radius of the brush at its end, of its widest. */
+    tip: number;
+
+    /** The rounded closed end of the cap. */
+    end: ICapEnd;
+
+    /** How far the rod runs into the cap beyond the skirt, of the cap's length. */
+    root: number;
+  }
+
+  /** The closed end of a cap. */
+  export interface ICapEnd {
+    /** Radius of its flat, of the cap's. */
+    radius: number;
+
+    /** Length of its round, of the cap's. */
+    length: number;
+  }
+
+  /** The builds of a brush and a wand. */
+  export interface IBuilds {
+    /** A brush. */
+    makeupBrush: IBrushBuild;
+
+    /** A mascara wand. */
+    mascaraWand: IWandBuild;
+  }
+
+  /** The builds of items whose author states none; all of it is an estimate. */
+  export const BUILDS: Readonly<IBuilds> = MAKEUP_ITEM_BUILDS;
 
   /** Any kind's parameters. */
   export type IParams =
@@ -219,8 +272,25 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** Selects the compact. */
     kind: "compactMirror";
 
+    /** What the case is made to, over the clamshell of {@link AutoMovieArchetypeCompactMirror.BUILDS}. */
+    build?: Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>;
+
+    /**
+     * What differs from the clamshell of
+     * {@link AutoMovieArchetypeCompactMirror.COLORS}, as `#rrggbb`.
+     */
+    colors?: Readonly<
+      Partial<Record<AutoMovieArchetypeCompactMirror.ClamshellColored, string>>
+    >;
+
+    /**
+     * Linear colour of the powder that covers the pan. The channel `worn` then bares the
+     * pan again, from 0 to 1. The pan is bare when absent.
+     */
+    powder?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
@@ -228,13 +298,32 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /** The brush's parameters. */
   export interface IBrushParams
-    extends Record<BrushDimension, number>,
+    extends
+      Record<BrushDimension, number>,
       Partial<Record<BrushOpenDimension, number>> {
     /** Selects the brush. */
     kind: "makeupBrush";
 
+    /** What the brush is made to, over {@link BUILDS}. */
+    build?: Partial<IBrushBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * How far the ends of the bristles go aside at the most, metres. The channel `lean` then
+     * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
+     */
+    give?: number;
+
+    /**
+     * Linear colour of the powder that the brush takes up. The channel `powder` then
+     * brings it on the bristles, from 0, clean, to 1. They stay clean when absent.
+     */
+    powder?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
@@ -242,29 +331,80 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /** The mascara tube's parameters. */
   export interface IMascaraTubeParams
-    extends Record<MascaraTubeDimension, number>,
+    extends
+      Record<MascaraTubeDimension, number>,
       Partial<Record<MascaraTubeOpenDimension, number>> {
     /** Selects the mascara tube. */
     kind: "mascaraTube";
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** The mascara in it. The tube looks empty when absent. */
+    mascara?: IMascara;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
+  }
+
+  /** What stands in a mascara tube. */
+  export interface IMascara {
+    /**
+     * How much of the tube's hollow it fills, from zero to one. The channel `filling`
+     * takes from it: minus `level` is used up.
+     */
+    level: number;
+
+    /**
+     * Its density, kilograms per cubic metre. The tube's `mass` is then that of the
+     * empty tube; when absent it includes the mascara.
+     */
+    density?: number;
   }
 
   /** The mascara wand's parameters. */
   export interface IMascaraWandParams
-    extends Record<MascaraWandDimension, number>,
+    extends
+      Record<MascaraWandDimension, number>,
       Partial<Record<MascaraWandOpenDimension, number>> {
     /** Selects the mascara wand. */
     kind: "mascaraWand";
 
+    /** What the wand is made to, over {@link BUILDS}. */
+    build?: Partial<IWandBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * How far the ends of the brush go aside at the most, metres. The channel `lean` then
+     * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
+     */
+    give?: number;
+
+    /**
+     * Linear colour of the mascara that the brush takes up. The channel `mascara` then
+     * brings it on, from 0, clean, to 1. The brush stays clean when absent.
+     */
+    mascara?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `makeupItem`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      compactMirror: true,
+      makeupBrush: true,
+      mascaraTube: true,
+      mascaraWand: true,
+    }),
+  } as const;
 }

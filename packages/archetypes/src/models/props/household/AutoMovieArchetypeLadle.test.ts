@@ -8,17 +8,11 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeLadle } from "./AutoMovieArchetypeLadle";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeLadle.test.ts",
-  line: 15,
-  column: 1,
-} as const;
 
 /** Rösle's hook ladle: 320 mm overall, a 9 cm bowl and 0.218 kg (roesle.com). */
 const LENGTH: number = 0.32;
@@ -41,7 +35,6 @@ describe("AutoMovieArchetypeLadle", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLadle.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         }),
       ),
@@ -83,7 +76,6 @@ describe("AutoMovieArchetypeLadle", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLadle.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         }),
       ),
@@ -105,8 +97,6 @@ describe("AutoMovieArchetypeLadle", (): void => {
       { x: 0, y: 0, z: 1 },
       "opening along +Z",
     );
-    assert.equal(face.direction, "normal");
-    assert.equal(grip.grip, "precision");
     near(
       AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, {
         x: 0,
@@ -132,7 +122,6 @@ describe("AutoMovieArchetypeLadle", (): void => {
       },
     ]) {
       const declaration = AutoMovieArchetypeLadle.create({
-        location: LOCATION,
         gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         ...own,
       });
@@ -172,7 +161,6 @@ describe("AutoMovieArchetypeLadle", (): void => {
     ] as const) {
       const faulty = compiler.model.compile(
         AutoMovieArchetypeLadle.create({
-          location: LOCATION,
           gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
           ...change,
         }),

@@ -2,7 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
+
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { createInstrumentArchetype } from "../../internal/instrument-construction/createInstrumentArchetype";
@@ -17,9 +20,8 @@ import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 import type { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Constructs the instrument archetype from its recipe. */
+/** Declares any musical instrument by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeInstrument {
   /**
    * Reads a saved instrument recipe using its canonical producer.
@@ -127,11 +129,13 @@ export namespace AutoMovieArchetypeInstrument {
    *   `keybed` (surface), `lid`, `topLid` and one hinge for each pedal, such as
    *   `damperPedalHinge` (hinges), `damperPedal`, `softPedal` and `middlePedal`
    *   (pedals);
-   * - Guitar: `fret1` to its last fret and `string1` to `string6` (bars), `neck`
+   * - Guitar: `fret1` to its last fret and `string1` to `string6` (bars),
+   *   `string1Fret1` to the last fret of `string6` (places on one string), `neck`
    *   (bar), `body` and `lap` (surfaces), `strapTail` and `strapHeel` (hooks),
    *   `string1Peg` to `string6Peg` (knobs);
-   * - Violin: `string1` to `string4` (bars), `neck` (bar), `string1Peg` to
-   *   `string4Peg` (knobs);
+   * - Violin: `string1` to `string4` (bars), `string1Stop1` to the last stop of
+   *   `string4` and `string1Bow` to `string4Bow` (places on one string), `neck`
+   *   (bar), `string1Peg` to `string4Peg` (knobs);
    * - SideDrum: `head` (surface), `sling` (hook);
    * - Bugle: `grip` (handle), `mouthpiece` (socket).
    */
@@ -144,6 +148,9 @@ export namespace AutoMovieArchetypeInstrument {
     | `${"damper" | "middle" | "soft"}PedalHinge`
     | `fret${number}`
     | `string${number}`
+    | `string${number}Fret${number}`
+    | `string${number}Stop${number}`
+    | `string${number}Bow`
     | `string${number}Peg`
     | "neck"
     | "body"
@@ -231,9 +238,9 @@ export namespace AutoMovieArchetypeInstrument {
     | (AutoMovieArchetypeBugle.IParams & { kind: "bugle" })
     | (AutoMovieArchetypeSideDrum.IParams & { kind: "sideDrum" });
 
-  /** The band of each free dimension, by kind. */
+  /** The published range or single size of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = INSTRUMENT_BANDS;
 
   /** Each saved selector's named producer. */
@@ -301,4 +308,7 @@ export namespace AutoMovieArchetypeInstrument {
 
   /** What `AutoMovieArchetypeViolinBow.create` takes. */
   export type ICreateViolinBowParams = AutoMovieArchetypeViolinBow.IParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

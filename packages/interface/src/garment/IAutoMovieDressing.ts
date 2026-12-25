@@ -1,33 +1,57 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+  IAutoMovieGeneratorInputs,
+} from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
-import type { IAutoMovieHumanConstructionInput } from "../human/IAutoMovieHumanConstructionInput";
-import type { IAutoMovieHumanInput } from "../human/IAutoMovieHumanInput";
-import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../model";
-import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieSuppliedModel,
+} from "../model";
+import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieDressingSurface } from "./IAutoMovieDressingSurface";
+import type { IAutoMovieGarmentCoverage } from "./IAutoMovieGarmentCoverage";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
-import type { IAutoMovieGarmentStretchSet } from "./IAutoMovieGarmentStretchSet";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
 /**
  * An ordered dressing on one wearer. Reuse a cut through distinct layer ids.
- *
- * @todo Waits for the engine to place cloth around a closed curve that any
- *   wearer declares. Then that curve replaces the named parts here.
  */
 export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   readonly type: "dressing";
-  readonly wearer: IAutoMovieDressingSurface | IAutoMovieCompilerUse<IAutoMovieHumanInput | IAutoMovieHumanConstructionInput | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel>;
   /**
-   * Registered Human articulation for fitting. A sparse set of joint angles
-   * opens the space needed for a garment without changing skin or cloth
-   * thickness. Omit for bind rest. A supplied surface already fixes the stance.
+   * A stated surface, or a body whose product `wearer` gives one. Every generator may give it
+   * of its bodies.
    */
-  readonly stance?: readonly IAutoMovieJointPose[];
+  readonly wearer:
+    | IAutoMovieDressingSurface
+    | IAutoMovieCompilerUse<
+        | IAutoMovieGeneratorInputs[Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">]
+        | IAutoMovieModelDeclaration
+        | IAutoMovieSuppliedModel
+      >;
+  /**
+   * Articulation of the wearer for fitting, by the rig of its skin. A few values
+   * open the space needed for a garment without changing skin or cloth
+   * thickness. Omit for bind rest. Only a person and a skin take one: a stated surface, and
+   * that of any other body, are dressed as they stand, and a warning tells it.
+   */
+  readonly stance?: readonly IAutoMovieRigPose.IValue[];
+  /**
+   * Largest metres by which the skin that bears cloth may leave the drawn one, both where a sewn
+   * garment settles and in the product `wearerSkin`, for cloth on a moving wearer. That skin has
+   * fewer vertices, and a garment settles this distance outside its clearance, so a smaller value
+   * lets it lie closer and takes longer. At 0 it keeps the shape that is drawn. Absent: 0.0005,
+   * which is less than the thickness of most cloth. A value below 0 or without end is told and
+   * read as absent.
+   *
+   * @minimum 0
+   */
+  readonly deviation?: number;
   /** Innermost first. Empty removes all layers. */
   readonly layers: readonly IAutoMovieDressing.ILayer[];
   /** Regions and permitted standoff on this wearer. Omission requests no coverage judgement. */
-  readonly coverage?: IAutoMovieGarmentStretchSet.ICoverage;
+  readonly coverage?: IAutoMovieGarmentCoverage;
 }
 
 export namespace IAutoMovieDressing {
@@ -39,9 +63,12 @@ export namespace IAutoMovieDressing {
   }
 
   /** Support geometry and attachment are resolved against this dressing's wearer. */
-  export interface ILayer extends IAutoMovieCompilerNode, Omit<IAutoMovieGarmentSupport, "wearer" | "at"> {
-    /** Opaque sRGB colour, if the pattern carries a display material. */
-    readonly color?: IAutoMovieGarmentStretchSet.ILayer["color"];
+  export interface ILayer
+    extends
+      IAutoMovieCompilerNode,
+      Omit<IAutoMovieGarmentSupport, "wearer" | "at"> {
+    /** Opaque sRGB colour, such as `#124155`, if the pattern carries a display material. */
+    readonly color?: string;
     readonly garment: IAutoMovieCompilerUse<IAutoMovieGarmentDeclaration>;
     /** Cut to this subject once. Omit to use the dressing's own wearer. */
     readonly cutFor?: IAutoMovieDressing["wearer"];

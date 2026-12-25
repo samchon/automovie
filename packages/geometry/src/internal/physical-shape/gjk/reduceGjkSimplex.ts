@@ -50,7 +50,7 @@ export function reduceGjkSimplex(
       bz = simplex.closestZ;
       bestCount = simplex.keptCount;
       simplex.bestKept.set(simplex.kept);
-      simplex.proof?.bestWeights.set(simplex.proof.weights);
+      simplex.bestWeights.set(simplex.weights);
     }
   }
   if (!found) return false;
@@ -59,7 +59,7 @@ export function reduceGjkSimplex(
   simplex.closestZ = bz;
   simplex.keptCount = bestCount;
   simplex.kept.set(simplex.bestKept);
-  simplex.proof?.weights.set(simplex.proof.bestWeights);
+  simplex.weights.set(simplex.bestWeights);
   cut(simplex);
   return true;
 }
@@ -82,17 +82,9 @@ function cut(simplex: IGjkSimplex): void {
     simplex.staged[3 * i] = points[from]!;
     simplex.staged[3 * i + 1] = points[from + 1]!;
     simplex.staged[3 * i + 2] = points[from + 2]!;
-    simplex.stagedSources[i] = simplex.sources[simplex.kept[i]!];
-    if (simplex.proof !== undefined)
-      simplex.proof.staged[i] = simplex.proof.pairs[simplex.kept[i]!]!;
   }
   for (let i: number = 0; i < 3 * simplex.keptCount; ++i)
     points[i] = simplex.staged[i]!;
-  for (let i: number = 0; i < simplex.keptCount; ++i) {
-    simplex.sources[i] = simplex.stagedSources[i];
-    if (simplex.proof !== undefined)
-      simplex.proof.pairs[i] = simplex.proof.staged[i]!;
-  }
   simplex.count = simplex.keptCount;
 }
 
@@ -221,7 +213,7 @@ function triangle(
         first = simplex.kept[0]!;
         second = simplex.kept[1]!;
         count = simplex.keptCount;
-        weight = simplex.proof?.weights[1] ?? 0;
+        weight = simplex.weights[1]!;
       }
     }
     if (count === 0) return segment(simplex, points, a, b);
@@ -242,11 +234,9 @@ function triangle(
   simplex.kept[0] = a;
   simplex.kept[1] = b;
   simplex.kept[2] = c;
-  if (simplex.proof !== undefined) {
-    simplex.proof.weights[0] = 1 - v - w;
-    simplex.proof.weights[1] = v;
-    simplex.proof.weights[2] = w;
-  }
+  simplex.weights[0] = 1 - v - w;
+  simplex.weights[1] = v;
+  simplex.weights[2] = w;
   simplex.keptCount = 3;
 }
 
@@ -284,11 +274,10 @@ function edge(
   simplex.keptCount = 2;
 }
 
-/** Write an edge's barycentric proof weights, when proof is kept. */
+/** Write an edge's barycentric weights. */
 function edgeWeights(simplex: IGjkSimplex, weight: number): void {
-  if (simplex.proof === undefined) return;
-  simplex.proof.weights[0] = 1 - weight;
-  simplex.proof.weights[1] = weight;
+  simplex.weights[0] = 1 - weight;
+  simplex.weights[1] = weight;
 }
 
 /**

@@ -1,4 +1,9 @@
-/** Cephes `ellpk` numerator coefficients. */
+/**
+ * Cephes `ellpk` numerator coefficients.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the coefficients of its Cephes
+ * sources
+ */
 export const ELLPK_P: readonly number[] = [
   0.00013798286460627325, 0.002280257240058756, 0.007974040132204152,
   0.00985821379021226, 0.006874896874499499, 0.006189010336376876,

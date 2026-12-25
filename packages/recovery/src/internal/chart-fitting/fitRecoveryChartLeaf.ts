@@ -16,6 +16,7 @@ import {
 } from "../chart-boundaries/prepareRecoveryChartLeafBoundary";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import {
   collectRecoveryChartAreaObservations,
 } from "./collectRecoveryChartAreaObservations";
@@ -40,6 +41,19 @@ const LEAF_PLACES: Readonly<Record<string, string>> = {
  * tolerance and why.
  */
 export function fitRecoveryChartLeaf(
+  input: IAutoMovieRecoveryChartLeafFit.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
+  return settleRecoveryInput(input, [
+    "toleranceMm",
+    "maxPatches",
+    "maxIterations",
+    "maxObservationRows",
+    "maxRefinements",
+    "physicalGradientLengthMm",
+  ], fit);
+}
+
+function fit(
   input: IAutoMovieRecoveryChartLeafFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
   const splits: NonNullable<
@@ -107,7 +121,10 @@ export function fitRecoveryChartLeaf(
     reasons?: ReturnType<typeof planRecoveryChartRefinement>["reasons"],
   ): IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell[] {
     return joint.patchFreeSupportMaximumMm
-      .flatMap((maximumMm: number, index: number): IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell[] => {
+      .flatMap((
+        maximumMm: number,
+        index: number,
+      ): IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell[] => {
         const leaf: string = leafLayout.leaves[index]!.id;
         return maximumMm > input.toleranceMm
           ? [{ leaf, maximumMm, reason: reasons?.get(leaf) ?? reason }]
@@ -124,13 +141,15 @@ export function fitRecoveryChartLeaf(
   function advance(
     from: IAutoMovieRecoveryChartLeafFit.IResult,
   ): IAutoMovieResult.ISuccess<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError> | undefined {
-    const plan: ReturnType<typeof planRecoveryChartRefinement> = planRecoveryChartRefinement({
-      leaves: from.leafLayout.leaves,
-      maximumMm: from.joint.patchFreeSupportMaximumMm,
-      toleranceMm: input.toleranceMm,
-      maxPatches: input.maxPatches,
-      resting,
-    });
+    const plan: ReturnType<typeof planRecoveryChartRefinement> = planRecoveryChartRefinement(
+      {
+        leaves: from.leafLayout.leaves,
+        maximumMm: from.joint.patchFreeSupportMaximumMm,
+        toleranceMm: input.toleranceMm,
+        maxPatches: input.maxPatches,
+        resting,
+      },
+    );
     for (const finding of plan.refusals) {
       refinementWarnings.push({
         ...finding,
@@ -297,7 +316,12 @@ export function fitRecoveryChartLeaf(
     function locate(uCoord: number, vCoord: number): number {
       for (let i: number = 0; i < leafCount; i++) {
         const b = leaves[i]!.bounds;
-        if (uCoord >= b[0] && uCoord <= b[1] && vCoord >= b[2] && vCoord <= b[3])
+        if (
+          uCoord >= b[0] &&
+          uCoord <= b[1] &&
+          vCoord >= b[2] &&
+          vCoord <= b[3]
+        )
           return i;
       }
       throw new Error(
@@ -398,8 +422,10 @@ export function fitRecoveryChartLeaf(
     for (const points of [input.verticesMm, controls, initialControlsMm ?? []])
       for (const point of points)
         if (point !== null) {
-          lower = [Math.min(lower[0], point[0]), Math.min(lower[1], point[1]), Math.min(lower[2], point[2])];
-          upper = [Math.max(upper[0], point[0]), Math.max(upper[1], point[1]), Math.max(upper[2], point[2])];
+          lower =
+            [Math.min(lower[0], point[0]), Math.min(lower[1], point[1]), Math.min(lower[2], point[2])];
+          upper =
+            [Math.max(upper[0], point[0]), Math.max(upper[1], point[1]), Math.max(upper[2], point[2])];
         }
     const quadrature: ReturnType<typeof collectRecoveryChartAreaObservations> = collectRecoveryChartAreaObservations({
       verticesMm: input.verticesMm,
@@ -445,23 +471,45 @@ export function fitRecoveryChartLeaf(
       toleranceMm: input.toleranceMm,
       maxIterations: input.maxIterations,
     };
-    const assembled: ReturnType<typeof prepareRecoveryChartFitSystem> = prepareRecoveryChartFitSystem(problem);
-    if (previous && assembled.success && assembled.value.system.observationRank < assembled.value.prepared.unknowns) {
+    const assembled: ReturnType<typeof prepareRecoveryChartFitSystem> = prepareRecoveryChartFitSystem(
+      problem,
+    );
+    if (
+      previous &&
+      assembled.success &&
+      assembled.value.system.observationRank < assembled.value.prepared.unknowns
+    ) {
       // Take the divisions back whose cells hold too few data, and go on without them.
-      const open: Set<number> = new Set(assembled.value.system.unresolvedControls);
-      const cells: string[] = patches.flatMap((patch: IRecoveryChartLeafFitPatch, index: number): string[] =>
-        patch.controlIds.some((id: number): boolean => open.has(id)) ? [layout.leaves[index]!.id] : []);
-      const causes: typeof requests = requests.filter(({ touched }: (typeof requests)[number]): boolean =>
-        touched.some((divided: string): boolean =>
-          cells.some((cell: string): boolean => cell.startsWith(`${divided}.`))));
-      for (const { leaf } of causes.length > 0 ? causes : requests) resting.add(leaf);
+      const open: Set<number> = new Set(
+        assembled.value.system.unresolvedControls,
+      );
+      const cells: string[] = patches.flatMap(
+        (patch: IRecoveryChartLeafFitPatch, index: number): string[] =>
+          patch.controlIds.some((id: number): boolean => open.has(id))
+            ? [layout.leaves[index]!.id]
+            : [],
+      );
+      const causes: typeof requests = requests.filter(
+        ({ touched }: (typeof requests)[number]): boolean =>
+          touched.some((divided: string): boolean =>
+            cells.some((cell: string): boolean =>
+              cell.startsWith(`${divided}.`),
+            ),
+          ),
+      );
+      for (const { leaf } of causes.length > 0 ? causes : requests)
+        resting.add(leaf);
       splits.length = committed;
       const ended: ReturnType<typeof advance> = advance(previous);
       if (ended) return ended;
       continue;
     }
     const fitted: ReturnType<typeof completeRecoveryChartFit> = assembled.success
-      ? completeRecoveryChartFit(problem, assembled.value.prepared, assembled.value.system)
+      ? completeRecoveryChartFit(
+          problem,
+          assembled.value.prepared,
+          assembled.value.system,
+        )
       : assembled;
     if (!fitted.success && (previous !== undefined || fitted.value === null))
       return retainFailure({ ...fitted, errors: [...findings, ...fitted.errors] }, round);
@@ -551,7 +599,8 @@ export function fitRecoveryChartLeaf(
             ? "rounds"
             : null;
     if (joint.freeSupportMaximumMm <= input.toleranceMm || stopped !== null) {
-      candidate.refinement.unresolved = listUnresolved(candidate, stopped ?? "solver");
+      candidate.refinement.unresolved =
+        listUnresolved(candidate, stopped ?? "solver");
       return accept(candidate);
     }
     committed = splits.length;

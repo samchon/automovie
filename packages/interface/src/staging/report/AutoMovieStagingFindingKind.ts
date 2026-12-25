@@ -5,8 +5,9 @@ import type { AutoMovieCompilerFindingKind } from "../../compiler/AutoMovieCompi
  *
  * Beside the faults that every part of the compiler shares:
  *
- * - `uncalculated`: the declaration is sound, and no part of the engine calculates this
- *   piece of it yet. What is played does without it.
+ * - `uncalculated`: this piece of a sound declaration is not calculated, because two things wait
+ *   for each other or because what it needs is stated nowhere. What is played does without it, and
+ *   the reason names what to state.
  * - `missing`: a rig or a staging does not state a value that this request needs. When a
  *   value was assumed in its place, the reason names it.
  * - `conflict`: conditions that cannot hold together, all of them named.

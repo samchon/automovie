@@ -1,4 +1,4 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Share of a nail's bed at a place of `placeHumanNails`. The rest is the free
@@ -9,7 +9,8 @@ import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
  * @param side Square of the place across the nail.
  */
 export function weighHumanNailBed(place: number, side: number): number {
-  return 1 - smoothHumanRelief(FREE - BLEND, FREE + BLEND, place - (1 - FREE) * side);
+  return 1 -
+    U.smoothstepBetween(FREE - BLEND, FREE + BLEND, place - (1 - FREE) * side);
 }
 
 /** ESTIMATE: place at which a nail kept short leaves its bed, in its middle. */

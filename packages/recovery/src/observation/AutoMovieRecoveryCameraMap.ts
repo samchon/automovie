@@ -13,11 +13,22 @@ import type {
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryError,
+  IAutoMovieRecoveryFeasibleArithmetic,
+  IAutoMovieRecoveryFeasibleDiagnostics,
+  IAutoMovieRecoveryFeasibleDirection,
+  IAutoMovieRecoveryFeasibleFit,
+  IAutoMovieRecoveryFeasibleMapLinearization,
+  IAutoMovieRecoveryFeasibleModel,
+  IAutoMovieRecoveryFeasibleProblem,
+  IAutoMovieRecoveryFeasibleTrialSelection,
+  IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoveryImageDirectionSolverCreation,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryLimitedFit,
   IAutoMovieRecoveryLimitedProblem,
+  IAutoMovieRecoveryMapCurvatureBlocks,
+  IAutoMovieRecoveryMapCurvatureFit,
   IAutoMovieRecoveryMapDesignFactor,
   IAutoMovieRecoveryMapDesignFit,
   IAutoMovieRecoveryMapJointBlock,
@@ -45,10 +56,16 @@ import type {
   IAutoMovieRecoveryScenePointEvaluation,
   IAutoMovieRecoverySceneRegistration,
   IAutoMovieRecoverySceneWork,
+  IAutoMovieRecoverySqpArc,
+  IAutoMovieRecoverySqpMix,
+  IAutoMovieRecoverySqpOptions,
+  IAutoMovieRecoverySqpTightening,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
+  IAutoMovieRecoveryUntiltedEstimate,
   IAutoMovieResult,
   IAutoMovieSimplexAtom,
+  IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
 
 import type {
@@ -92,6 +109,33 @@ import {
   stepRecoveryRelativePose,
 } from "../internal/camera-calibration/stepRecoveryRelativePose";
 import {
+  chooseRecoverySqpTightening,
+} from "../internal/camera-constraints/chooseRecoverySqpTightening";
+import {
+  createRecoveryFeasibleDiagnostics,
+} from "../internal/camera-constraints/createRecoveryFeasibleDiagnostics";
+import {
+  createRecoveryFeasibleSqpArc,
+} from "../internal/camera-constraints/createRecoveryFeasibleSqpArc";
+import {
+  measureRecoveryFeasibleArithmetic,
+} from "../internal/camera-constraints/measureRecoveryFeasibleArithmetic";
+import {
+  mixRecoveryFeasibleSqpStep,
+} from "../internal/camera-constraints/mixRecoveryFeasibleSqpStep";
+import {
+  predictRecoveryMapDecrease,
+} from "../internal/camera-constraints/predictRecoveryMapDecrease";
+import {
+  refineRecoveryFeasibleState,
+} from "../internal/camera-constraints/refineRecoveryFeasibleState";
+import {
+  selectRecoveryFeasibleTrial,
+} from "../internal/camera-constraints/selectRecoveryFeasibleTrial";
+import {
+  solveRecoveryFeasibleDirection,
+} from "../internal/camera-constraints/solveRecoveryFeasibleDirection";
+import {
   admitRecoveryCameraMap,
 } from "../internal/camera-estimation/admitRecoveryCameraMap";
 import {
@@ -127,6 +171,9 @@ import {
 import type { IRecoveryMapSize } from "../internal/camera-sparse-fit/IRecoveryMapSize";
 import type { IRecoveryMapStorage } from "../internal/camera-sparse-fit/IRecoveryMapStorage";
 import {
+  assembleRecoveryMapCurvature,
+} from "../internal/camera-sparse-fit/assembleRecoveryMapCurvature";
+import {
   createRecoveryMapMetric,
 } from "../internal/camera-sparse-fit/createRecoveryMapMetric";
 import {
@@ -134,11 +181,17 @@ import {
 } from "../internal/camera-sparse-fit/createRecoveryMapTriangularMetric";
 import { estimateRecoveryMapStorage } from "../internal/camera-sparse-fit/estimateRecoveryMapStorage";
 import {
+  factorRecoveryMapCurvature,
+} from "../internal/camera-sparse-fit/factorRecoveryMapCurvature";
+import {
   factorRecoveryMapDesign,
 } from "../internal/camera-sparse-fit/factorRecoveryMapDesign";
 import {
   factorRecoveryMapMetric,
 } from "../internal/camera-sparse-fit/factorRecoveryMapMetric";
+import {
+  linearizeRecoveryFeasibleMap,
+} from "../internal/camera-sparse-fit/linearizeRecoveryFeasibleMap";
 import {
   linearizeRecoveryPoseResiduals,
 } from "../internal/camera-sparse-fit/linearizeRecoveryPoseResiduals";
@@ -164,22 +217,27 @@ import {
 import {
   validateRecoveryMapMetricScaleSet,
 } from "../internal/camera-sparse-fit/validateRecoveryMapMetricScaleSet";
-import { readRecoverySolverRefusal } from "../internal/operation-results/readRecoverySolverRefusal";
 import { refineRecoveryLimitedState } from "../internal/least-squares/refineRecoveryLimitedState";
+import { readRecoverySolverRefusal } from "../internal/operation-results/readRecoverySolverRefusal";
 
-/** Estimates and refines calibrated camera maps. */
+/**
+ * Estimates and refines calibrated camera maps.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryCameraMap {
   /**
    * Admits two or more fixed RGB8 views with unique identities and corrected
    * calibration.
    *
    * Returns charts in input order. Any two views have a seed cap within the
-   * total pixel cap. Invalid inputs or unrepresentable chart arithmetic
-   * return an admission finding before extraction.
+   * total pixel cap. Invalid views or unrepresentable chart arithmetic
+   * return an admission finding before extraction. A setting without a meaning
+   * is assumed and named beside the charts.
    */
   export function admitCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraChartCreation.IResult[] | null> {
     return admitRecoveryCameraMap(input);
   }
 
@@ -187,11 +245,12 @@ export namespace AutoMovieRecoveryCameraMap {
    * Admit exactly two fixed RGB8 views with unique identities under one
    * asserted scene. Return their row-major pinhole matrices and analytic
    * inverses in source order, with the total pixel count. Invalid provenance,
-   * raster size, policy, budgets or chart arithmetic prevent extraction and return an admission finding.
+   * raster size or chart arithmetic prevent extraction and return an admission
+   * finding. A setting without a meaning is assumed and named beside the charts.
    */
   export function admitCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraPairAdmission.IResult | null> {
     return admitRecoveryCameraPair(input);
   }
 
@@ -199,11 +258,13 @@ export namespace AutoMovieRecoveryCameraMap {
    * Admit at least two fixed RGB8 views within the scene's view cap, and return
    * supplied corrected pinhole charts in source order. The named seed pair, or
    * any two views, have a separate pixel cap. Invalid view metadata,
-   * controls, aggregate pixels or chart arithmetic prevent extraction and return an admission finding.
+   * aggregate pixels or chart arithmetic prevent extraction and return an
+   * admission finding. A setting without a meaning is assumed and named beside
+   * the charts.
    */
   export function admitCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraChartCreation.IResult[] | null> {
     return admitRecoveryCameraScene(input);
   }
 
@@ -363,7 +424,10 @@ export namespace AutoMovieRecoveryCameraMap {
    * Without `freedoms` keep the first pose at identity and the second at unit
    * distance. Known cameras are `fixed` and may stand in any frame. Outliers
    * are left to the soft loss of the policy. `withinPixelLimit` keeps every
-   * observation within the pixel limit of the policy instead. The checkpoint is
+   * observation within the pixel limit of the policy instead, and every landmark
+   * accepted that the first map within the limit has accepted. A fit that ends
+   * without convergence returns the best map it reached, and its report says
+   * why it ended. The checkpoint is
    * asked before every model and trial and can cancel the fit. A fit above the
    * memory limits of the budget is refused before it allocates. Invalid population and gauge throw.
    */
@@ -394,7 +458,9 @@ export namespace AutoMovieRecoveryCameraMap {
    *
    * Ask it before a run to know whether a scene fits into memory.
    */
-  export function estimateMapStorage(size: IRecoveryMapSize): IRecoveryMapStorage {
+  export function estimateMapStorage(
+    size: IRecoveryMapSize,
+  ): IRecoveryMapStorage {
     return estimateRecoveryMapStorage(size);
   }
 
@@ -818,7 +884,8 @@ export namespace AutoMovieRecoveryCameraMap {
    * Refines a caller's own state by its residuals while its limits hold.
    *
    * The start must lie strictly within every limit, and so does every accepted
-   * state. `indifference` is a gain of the objective that does not matter. The
+   * state. `indifference` is a gain of the objective that does not matter. Zero
+   * leaves only the relative tolerance of the objective. The
    * checkpoint is asked before every model and trial and can cancel the fit.
    */
   export function refineWithinLimits<State>(
@@ -827,7 +894,254 @@ export namespace AutoMovieRecoveryCameraMap {
     maxIterations: number,
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   ): IAutoMovieResult<IAutoMovieRecoveryLimitedFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
-    return refineRecoveryLimitedState(problem, indifference, maxIterations, checkpoint);
+    return refineRecoveryLimitedState(
+      problem,
+      indifference,
+      maxIterations,
+      checkpoint,
+    );
   }
 
+  /**
+   * Refines a caller's own state by any objective while its limits hold.
+   *
+   * It follows feasible directions with halved trials. Use it instead of
+   * {@link refineWithinLimits} when the objective is no sum of squares, the
+   * start lies on a limit, or the multipliers and stationarity of the end are
+   * needed. `acceleration` adds curved steps when the problem states its
+   * `constraintValues`. The checkpoint can cancel the fit. The termination
+   * tells a stationary point from a spent or stalled search.
+   */
+  export function refineFeasibleState<State>(
+    problem: IAutoMovieRecoveryFeasibleProblem<State>,
+    maxTrials: number,
+    tolerance: number,
+    maxDirectionIterations: number,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+    acceleration?: IAutoMovieRecoverySqpOptions,
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
+    return refineRecoveryFeasibleState<State>(
+      problem,
+      maxTrials,
+      tolerance,
+      maxDirectionIterations,
+      checkpoint,
+      acceleration,
+    );
+  }
+
+  /**
+   * Copy the fixed diagnostic fields of a fit by {@link refineFeasibleState}
+   * into an owned JSON-safe report. Preserve unavailable fields as null.
+   * Represent each computed nonfinite value with its own string sentinel.
+   */
+  export function createFeasibleDiagnostics(
+    fit: IAutoMovieRecoveryFeasibleFit<unknown>,
+  ): IAutoMovieRecoveryFeasibleDiagnostics {
+    return createRecoveryFeasibleDiagnostics(fit);
+  }
+
+  /**
+   * Linearizes the robust objective and retained pixel-error disks.
+   *
+   * Camera coordinates come before three per landmark. The objective uses
+   * squared pixels and constraints are dimensionless. Nonpositive depth,
+   * unresolved seed tangent or an already infeasible observation throws.
+   */
+  export function linearizeFeasibleMap(
+    state: IAutoMovieRecoveryMapState,
+    intrinsics: readonly (readonly number[])[],
+    policy: IAutoMovieRecoveryCameraMapPolicy,
+  ): IAutoMovieRecoveryFeasibleMapLinearization {
+    return linearizeRecoveryFeasibleMap(state, intrinsics, policy);
+  }
+
+  /**
+   * Assemble the lagged fixed-dual curvature blocks in the original-design
+   * scaled coordinates. Supply the retained point population and the qualified
+   * prior row multipliers. A nonrepresentable local second derivative returns
+   * `null`; mismatched diagnostics or row addresses throw.
+   */
+  export function assembleMapCurvature(
+    state: IAutoMovieRecoveryMapState,
+    intrinsics: readonly (readonly number[])[],
+    policy: IAutoMovieRecoveryCameraMapPolicy,
+    seed: IAutoMovieRecoveryUntiltedEstimate,
+    scales: IAutoMovieRecoveryMapMetricScales,
+    damping: number,
+  ): IAutoMovieRecoveryMapCurvatureBlocks | null {
+    return assembleRecoveryMapCurvature(
+      state,
+      intrinsics,
+      policy,
+      seed,
+      scales,
+      damping,
+    );
+  }
+
+  /**
+   * Factor a scaled camera/point arrowhead and check whether its fixed physical
+   * rows can be whitened. The result reports an admitted metric and rows, or
+   * the unresolved point pivot, camera pivot or row action. The blocks are
+   * overwritten by their factors. Malformed shapes throw.
+   */
+  export function factorMapCurvature(
+    blocks: IAutoMovieRecoveryMapCurvatureBlocks,
+    cameraScales: readonly number[],
+    pointScales: readonly (readonly number[])[],
+    physicalRows: readonly IAutoMovieSimplexAtom[],
+  ): IAutoMovieRecoveryMapCurvatureFit {
+    return factorRecoveryMapCurvature(
+      blocks,
+      cameraScales,
+      pointScales,
+      physicalRows,
+    );
+  }
+
+  /**
+   * Predicts the negative change of the undamped robust model in squared
+   * pixels.
+   *
+   * The increment lists camera coordinates before three per landmark. Invalid
+   * design dimensions throw. Unrepresentable arithmetic returns `null` .
+   */
+  export function predictMapDecrease(
+    blocks: readonly IAutoMovieRecoveryMapJointBlock[],
+    gradient: readonly number[],
+    increment: readonly number[],
+  ): number | null {
+    return predictRecoveryMapDecrease(blocks, gradient, increment);
+  }
+
+  /**
+   * Solve the tilted direction model in a common metric chart. The first sparse
+   * row is the objective gradient with zero offset. Each other row supplies an
+   * inequality gradient and its original feasible slack. Return the step and
+   * multipliers within the iteration limit, unless the checkpoint cancels.
+   */
+  export function solveFeasibleDirection(
+    width: number,
+    rows: readonly IAutoMovieSimplexAtom[],
+    tolerance: number,
+    maxIterations: number,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint | undefined = undefined,
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleDirection, IAutoMovieRecoveryError.ICancelled, null> {
+    return solveRecoveryFeasibleDirection(
+      width,
+      rows,
+      tolerance,
+      maxIterations,
+      checkpoint,
+    );
+  }
+
+  /**
+   * Bound how much stored binary64 dual weights can change the reconstructed
+   * physical step and row prices. Supply validated sparse rows, their actual
+   * stored weights and the returned direction. The result gives the outward
+   * aggregate, minimum price and gap. A nonpositive exact simplex mass throws.
+   */
+  export function measureFeasibleArithmetic(
+    rows: readonly IAutoMovieSimplexAtom[],
+    solution: IAutoMovieSimplexMinimum,
+  ): IAutoMovieRecoveryFeasibleArithmetic {
+    return measureRecoveryFeasibleArithmetic(rows, solution);
+  }
+
+  /**
+   * Tries an affine-QP direction and at most one same-base curvature
+   * correction.
+   *
+   * Positive baseline weights nominate the working set. All original
+   * constraints and physical stationarity checks qualify the result. Unresolved
+   * actions or gates remain visible in the receipt.
+   */
+  export function createFeasibleSqpArc(
+    model: IAutoMovieRecoveryFeasibleModel,
+    weights: readonly number[],
+    tilted: readonly number[],
+    tolerance: number,
+    options: IAutoMovieRecoverySqpOptions,
+  ): IAutoMovieRecoverySqpArc {
+    return createRecoveryFeasibleSqpArc(
+      model,
+      weights,
+      tilted,
+      tolerance,
+      options,
+    );
+  }
+
+  /**
+   * Try the nominal physical blend of the untilted and tilted steps. If it
+   * violates an original row, try a larger weight supported by all rows and
+   * return the resulting step or a refusal. Use the objective descent and each
+   * original constraint offset in the caller's chart.
+   */
+  export function mixFeasibleSqpStep(
+    rows: readonly IAutoMovieSimplexAtom[],
+    sqp: readonly number[],
+    tilted: readonly number[],
+    nominal: number,
+  ): IAutoMovieRecoverySqpMix {
+    return mixRecoveryFeasibleSqpStep(rows, sqp, tilted, nominal);
+  }
+
+  /**
+   * Choose strict inward margin for selected affine constraints against the
+   * mixed step's physical objective descent. Return the capped value, row price
+   * and nominal power ceiling. The supplied SQP norm must lie strictly between
+   * zero and one.
+   */
+  export function chooseSqpTightening(
+    rows: readonly IAutoMovieSimplexAtom[],
+    selected: readonly number[],
+    multipliers: readonly number[],
+    mixed: readonly number[],
+    sqpNorm: number,
+    mixedNorm: number,
+  ): IAutoMovieRecoverySqpTightening {
+    return chooseRecoverySqpTightening(
+      rows,
+      selected,
+      multipliers,
+      mixed,
+      sqpNorm,
+      mixedNorm,
+    );
+  }
+
+  /**
+   * Select a qualified trial from one unchanged optimization base. Try the
+   * permitted baseline, mixed, corrected and half candidates under the
+   * remaining trial limit. Return the actual chosen increment and gate report.
+   * A selected trial alone carries no convergence claim.
+   */
+  export function selectFeasibleTrial<State>(
+    problem: IAutoMovieRecoveryFeasibleProblem<State>,
+    state: State,
+    cost: number,
+    baseline: readonly number[],
+    baselineSlope: number,
+    arc: IAutoMovieRecoverySqpArc | null,
+    mixedSlope: number,
+    remaining: number,
+    trials: IAutoMovieRecoveryFeasibleTrials,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.ICancelled, null> {
+    return selectRecoveryFeasibleTrial<State>(
+      problem,
+      state,
+      cost,
+      baseline,
+      baselineSlope,
+      arc,
+      mixedSlope,
+      remaining,
+      trials,
+      checkpoint,
+    );
+  }
 }

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelOutlinePoint,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -9,20 +6,19 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
+import { DIVE_MASK_COLORS } from "./DIVE_MASK_COLORS";
 import { DIVE_MASK_REFERENCE } from "./DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
-
-type Dimension = AutoMovieArchetypeDiveMask.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
 /**
  * A diving mask over the eyes and nose, its lens on the origin: a hollow skirt
  * behind the lens and a strap from one side of it round the head to the other.
  *
- * @todo The strap is stiff and keeps its stated reach. The compiler has no
- *   elastic band that stretches round a head and pulls; one replaces it with its
- *   measured stiffness and slack length.
+ * The author sets the strap's reach to the head. With its `matter` it is limp between the
+ * skirt's two sides. Without, it is stiff.
  */
 export function createDiveMaskArchetype(
   params: AutoMovieArchetypeDiveMask.IParams,
@@ -38,21 +34,11 @@ export function createDiveMaskArchetype(
   const skirt = quantity<Dimension>("skirtThickness");
   const reach = quantity<Dimension>("strapReach");
   const strap = quantity<Dimension>("strapThickness");
-  const { location, id, ...stated } = params;
+  const { location, id, matter, colors: chosen, ...stated } = params;
+  const colors = { ...DIVE_MASK_COLORS, ...chosen };
   const half = scaled(0.5, width);
-  const dark = { color: "#1f2a36" };
-  // Half an ellipse round the head, from one side past the back to the other.
-  const round = (
-    grown: Bind<number>,
-    from: number,
-    to: number,
-  ): Bind<IAutoMovieModelOutlinePoint> => ({
-    center: { x: 0, y: 0 },
-    radii: { x: sum(half, grown), y: sum(reach, grown) },
-    from,
-    to,
-    segments: 24,
-  });
+  // The middle of the strap runs half its thickness outside of what it goes round.
+  const beside = sum(half, scaled(0.5, strap));
   return {
     type: "model",
     location,
@@ -101,12 +87,12 @@ export function createDiveMaskArchetype(
       {
         id: "lens",
         shape: { type: "box", width, height, depth: lensDepth },
-        color: "#9fd3e8",
+        color: colors.lens,
       },
       ...(["top", "bottom"] as const).map((name) => ({
         id: `skirt-${name}`,
         shape: { type: "box" as const, width, height: skirt, depth: skirtDepth },
-        ...dark,
+        color: colors.skirt,
       })),
       ...(["left", "right"] as const).map((name) => ({
         id: `skirt-${name}`,
@@ -116,18 +102,34 @@ export function createDiveMaskArchetype(
           height: difference(height, scaled(2, skirt)),
           depth: skirtDepth,
         },
-        ...dark,
+        color: colors.skirt,
       })),
       {
         id: "strap",
         shape: {
-          type: "extrusion",
-          outer: [round(strap, 0, 180), round(0, 180, 0)],
-          depth: quantity<Dimension>("strapHeight"),
+          type: "path",
+          section: {
+            width: quantity<Dimension>("strapHeight"),
+            thickness: strap,
+            across: { x: 0, y: 0, z: 1 },
+          },
+          // Half an ellipse round the head, from one side past the back to the other.
+          points: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: beside, y: sum(reach, scaled(0.5, strap)) },
+              from: 0,
+              to: 180,
+              segments: 24,
+            },
+          ],
         },
-        ...dark,
+        color: colors.strap,
+        ...cordOf(matter, ["leftStrapMount", "rightStrapMount"]),
       },
     ],
+    // The strap draws in round the skirt's sides.
+    fits: [{ parts: ["skirt-left", "skirt-right", "strap"], depth: scaled(0.5, strap) }],
     connections: [
       ...(
         [
@@ -152,9 +154,20 @@ export function createDiveMaskArchetype(
       },
     ],
     sites: touching([
+      ...([
+        ["leftStrapMount", 1],
+        ["rightStrapMount", -1],
+      ] as const).map(([id, side]) => ({
+        id,
+        at: {
+          part: "lens",
+          align: { z: "min" as const },
+          offset: { x: scaled(side, beside), z: scaled(-0.5, skirtDepth) },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+      })),
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "lens",
           align: { z: "min" },
@@ -164,7 +177,6 @@ export function createDiveMaskArchetype(
       },
       {
         id: "nose",
-        kind: "socket",
         at: {
           part: "lens",
           align: { y: "min" },
@@ -172,6 +184,11 @@ export function createDiveMaskArchetype(
         },
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([["leftStrapMount", "rightStrapMount"]]),
+    },
     physics: { mass: { dimension: "mass" }, material: "rubber" },
   };
 }
+type Dimension = AutoMovieArchetypeDiveMask.Dimension;
+

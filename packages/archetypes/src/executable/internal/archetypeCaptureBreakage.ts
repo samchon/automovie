@@ -17,7 +17,6 @@ export function archetypeCaptureBreakage(): Readonly<
   return {
     "fracture-beer-bottle": (compiler: AutoMovieCompilerModel) => captureBreakage(compiler,
       AutoMovieArchetypeDrinkware.create({
-        location: { file: "src/executable/internal/archetypeCaptureBreakage.ts", line: 19, column: 7 },
         ...impactBottle(0),
       }),
       { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },

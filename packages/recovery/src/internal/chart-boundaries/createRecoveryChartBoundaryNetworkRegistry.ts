@@ -172,7 +172,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
     )
       return refuse(
         `${path}.sides`, chart.sides,
-        "The four ordered private sides do not share their quarter-corner occurrences",
+        "The four ordered private sides do not share their corner occurrences",
       );
     charts.push({
       name: chart.name,

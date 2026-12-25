@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieModelUnit,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerLocation,
@@ -7,25 +6,26 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapeTube,
+  IAutoMovieModelYieldSheet,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "../../internal/costume-fittings/ARMOUR_BUILD";
+import { ARMOUR_COLORS } from "../../internal/costume-fittings/ARMOUR_COLORS";
 import { ARMOUR_KINDS } from "../../internal/costume-fittings/ARMOUR_KINDS";
 import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { ARMOUR_UNITS } from "../../internal/costume-fittings/ARMOUR_UNITS";
 import { GAUNTLET_FINGER_BONES } from "../../internal/costume-fittings/GAUNTLET_FINGER_BONES";
 import { boneArmourArchetype } from "../../internal/costume-fittings/boneArmourArchetype";
 import { createWornArmour } from "../../internal/costume-fittings/createWornArmour";
-import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
-import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
-import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
-import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
-import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
-import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
+import { declareWornArmour } from "../../internal/costume-fittings/declareWornArmour";
 
-/** Creates catalogue armour pieces, or pieces fitted to a wearer's measures. */
+/**
+ * Declares a piece of armour, worn as costume or lying by itself: a helmet, a
+ * cuirass, a mail shirt, a gauntlet, a vambrace or a greave from a museum's
+ * record, one fitted to a wearer's measures, or one of the author's own form.
+ */
 export namespace AutoMovieArchetypeArmour {
   /**
    * The piece of armour, which selects its shell, its catalogue models and the
@@ -44,27 +44,80 @@ export namespace AutoMovieArchetypeArmour {
     | "greave";
 
   /**
+   * What a piece is made as. A named kind states it, and an author states it for a
+   * piece that has no name here, such as a cuisse on the `upperLeg`.
+   */
+  export type IForm = IHeadForm | ITrunkForm | ILimbForm;
+
+  /** A shell round the head. */
+  export interface IHeadForm {
+    /** A `dome` closed down past its middle, or a bowl with a brim round it. */
+    shell: "dome" | "brimmed";
+  }
+
+  /** A front and a back over the shoulders. */
+  export interface ITrunkForm {
+    shell: "trunk";
+
+    /**
+     * What the wall is of. `plate` has a stated thickness and opens at one side.
+     * `mail` has the thickness of its mass as one sheet, does not open, and is
+     * measured across its sleeves.
+     */
+    wall: "plate" | "mail";
+  }
+
+  /** A piece closed round one segment of a limb. */
+  export interface ILimbForm {
+    shell: "limb";
+
+    /** The segment; on the `hand`, a cuff with a back, a mitten and a thumb. */
+    segment: Segment;
+  }
+
+  /** The segments a limb piece covers. */
+  export type Segment = "hand" | "lowerArm" | "upperArm" | "lowerLeg" | "upperLeg";
+
+  /**
    * The affordance ids.
    *
    * - `wear`: the centre of the body part the piece covers, `+Y` up the segment,
    *   where it rides its bone.
    * - `visor`: raises the visor of sallet 25388 or close-helmet 26508.
    * - `open`: swings a cuirass's breast from its left side, or the back half of a
-   *   vambrace or greave from the limb's outer side.
+   *   limb piece from the limb's outer side.
    * - `fingers`, `thumb`: bend a gauntlet's mitten at the knuckles and its thumb
    *   at the root toward the palm.
+   * - `frontYoke`, `backYoke`: the lower edges of what rests on the shoulders of a
+   *   mail shirt, from which the rest hangs.
    */
-  export type Affordance = "wear" | "visor" | "open" | "fingers" | "thumb";
+  export type Affordance =
+    | "wear"
+    | "visor"
+    | "open"
+    | "fingers"
+    | "thumb"
+    | "frontYoke"
+    | "backYoke";
 
   /** What the museum records do not give of a piece's build. */
   export interface IBuild {
+    /**
+     * Turn of one flat face of a round shell, degrees, a divisor of 90. A smaller
+     * one draws the shell rounder.
+     */
+    facet: number;
+
     /** Angle of a domed helmet's rim from straight down at its centre, degrees. */
     rim: number;
 
     /** Latitude where a domed helmet's `upper` course ends, degrees. */
     brow: number;
 
-    /** The openings and visor of a domed helmet; those of its model when absent. */
+    /**
+     * The openings and visor of a domed helmet. When absent they are those of its
+     * model, and a dome of the author's own form is closed all round.
+     */
     cover?: ICover;
 
     /** Radius of an unfitted brimmed helmet's crown, of the brim's breadth. */
@@ -79,20 +132,20 @@ export namespace AutoMovieArchetypeArmour {
     /** The openings of a cuirass or a mail shirt. */
     torso: ITorso;
 
+    /**
+     * The cloth of mail that is to be simulated below the arm openings, for a
+     * picture in which its folds are seen. Absent, the shirt keeps its form and
+     * moves with the trunk. No source for the cloth of mail was read. An
+     * estimate from the play of linked rings is a `bending` of 0.01 and a
+     * `shear` of 70.
+     */
+    mail?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** The lengths and bends of a gauntlet. */
     hand: IHand;
 
     /** How far `open` swings a cuirass's breast and a limb piece's back, degrees. */
     opening: Readonly<Record<"cuirass" | "limb", number>>;
-
-    /** Color of the plate, as `#rrggbb`. */
-    plateColor: string;
-
-    /** Color of a mail shirt. */
-    mailColor: string;
-
-    /** Color of a fitted helmet's lining. */
-    paddingColor: string;
   }
 
   /** What of the head a domed helmet covers below its bowl. */
@@ -133,7 +186,7 @@ export namespace AutoMovieArchetypeArmour {
     /** Height of the neck opening. */
     shoulder: number;
 
-    /** Height of the arm openings. */
+    /** Height of the arm openings; on a mail shirt more than that of the neck. */
     arm: number;
 
     /** A mail shirt's trunk, of its recorded width with the sleeves. */
@@ -195,9 +248,28 @@ export namespace AutoMovieArchetypeArmour {
     | "forearmRadius"
     | "forearm"
     | "hand"
+    | "upperArmRadius"
+    | "upperArm"
+    | "thighRadius"
+    | "thigh"
     | "shankRadius"
     | "shank"
     | "sheetWidth";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `plate`: the plate of any piece.
+   * - `mail`: a mail shirt.
+   * - `padding`: a fitted helmet's lining.
+   */
+  export type Colored =
+    | "plate"
+    | "mail"
+    | "padding";
+
+  /** The authored colors of a piece whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = ARMOUR_COLORS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -205,39 +277,45 @@ export namespace AutoMovieArchetypeArmour {
    */
   export interface IKindModels {
     /** The open helmets, by Metropolitan Museum object ID. */
-    openHelmet: "met26453" | "met25388";
+    openHelmet: keyof typeof ARMOUR_MODELS.openHelmet;
 
     /** The closed helmets, by Metropolitan Museum object ID. */
-    closedHelmet: "met23232" | "met26508";
+    closedHelmet: keyof typeof ARMOUR_MODELS.closedHelmet;
 
     /** The brimmed helmets, by Metropolitan Museum object ID. */
-    brimmedHelmet: "met26512" | "met21972";
+    brimmedHelmet: keyof typeof ARMOUR_MODELS.brimmedHelmet;
 
     /** The cuirasses, by Metropolitan Museum object ID. */
-    cuirass: "met22359" | "met23084";
+    cuirass: keyof typeof ARMOUR_MODELS.cuirass;
 
     /** The mail pieces, by Metropolitan Museum object ID. */
-    mail: "met34324" | "met22415" | "met633538" | "met27635";
+    mail: keyof typeof ARMOUR_MODELS.mail;
 
     /** The gauntlets, by Metropolitan Museum object ID. */
-    gauntlet: "met23255" | "met23256" | "met23199";
+    gauntlet: keyof typeof ARMOUR_MODELS.gauntlet;
 
     /** The vambraces, by Metropolitan Museum object ID. */
-    vambrace: "met24896" | "met35850";
+    vambrace: keyof typeof ARMOUR_MODELS.vambrace;
 
     /** The greaves, by Metropolitan Museum object ID. */
-    greave: "met22970" | "met22276";
+    greave: keyof typeof ARMOUR_MODELS.greave;
   }
 
   /** Identifies a catalogue piece by its Metropolitan Museum object ID. */
   export type Model = IKindModels[Kind];
 
-  /** Selects a piece, its optional fit, and fixed dimensions for its profile. */
-  export type IParams = {
-    [K in Kind]: K extends LimbKind
-      ? IKindParams<K> & ILimbWear
-      : IKindParams<K>;
-  }[Kind];
+  /**
+   * Selects a piece by its kind or by its form, its optional fit, and fixed
+   * dimensions for its profile.
+   */
+  export type IParams =
+    | {
+        [K in Kind]: K extends LimbKind
+          ? IKindParams<K> & ILimbWear
+          : IKindParams<K>;
+      }[Kind]
+    | IFormParams<IHeadForm | ITrunkForm>
+    | (IFormParams<ILimbForm> & ILimbWear);
 
   /** The kinds that cover one of two limbs. */
   export type LimbKind = "gauntlet" | "vambrace" | "greave";
@@ -251,26 +329,43 @@ export namespace AutoMovieArchetypeArmour {
       };
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<"height" | "width" | "depth" | "mass" | "pad" | "thickness", number>
-  > {
+  export interface IKindParams<K extends Kind> extends IPieceParams {
     /** The silhouette and body segment to cover. */
     kind: K;
-    location: IAutoMovieCompilerLocation;
-
-    /** Attach to a named wearer, with the shell centre expressed in bone space. */
-    wearer?: IAutoMovieCompilerReference<"human">;
-    frame?: IAutoMovieTransform;
-    /** The limb a gauntlet, vambrace or greave is worn on; required with `wearer`. */
-    side?: "left" | "right";
-
-    /** Measured glancing threshold for the stated plate and projectile, degrees. */
-    glance?: number;
+    form?: undefined;
 
     /**
      * Choose the record explicitly or supply a seed.
      */
     model?: IKindModels[K];
+  }
+
+  /**
+   * A piece of the author's own form. No record stands behind it, so its author
+   * states its mass and every size that the wearer does not give.
+   */
+  export interface IFormParams<F extends IForm> extends IPieceParams {
+    kind?: undefined;
+    model?: undefined;
+
+    /** What the piece is made as. */
+    form: F;
+  }
+
+  /** What any piece states. */
+  export interface IPieceParams extends Partial<
+    Record<"height" | "width" | "depth" | "mass" | "pad" | "thickness", number>
+  > {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Attach to a named wearer, with the shell centre expressed in bone space. */
+    wearer?: IAutoMovieCompilerReference<"human">;
+    frame?: IAutoMovieTransform;
+    /** The limb a limb piece is worn on; required with `wearer`. */
+    side?: "left" | "right";
+
+    /** Measured glancing threshold for the stated plate and projectile, degrees. */
+    glance?: number;
 
     /**
      * Measurements in metres used by the selected profile. Leave this unset for
@@ -283,6 +378,9 @@ export namespace AutoMovieArchetypeArmour {
 
     /** What the piece is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene model ID. Defaults to `armour`. */
     id?: string;
@@ -310,9 +408,10 @@ export namespace AutoMovieArchetypeArmour {
    * least gauge, which claims no uniform historical plate. The share of each
    * opening tells the kinds apart and is calibrated to no artifact.
    *
-   * - A mail shirt covers the torso only, since one rigid shell on the chest
-   *   cannot move sleeves with the arms. Its wall is the solid steel sheet of
-   *   its recorded mass, not a measure of wire, weave or historical alloy.
+   * - A mail shirt covers the torso only and has no sleeves. It rests on the
+   *   shoulders and keeps its form below the arm openings, unless `build.mail` states
+   *   its cloth. Its wall is the solid steel sheet of its recorded mass, not a
+   *   measure of wire, weave or historical alloy.
    * - The back, mitten fingers and thumb of a gauntlet are coarse envelopes, not
    *   a measured hand. The fingers part from the back at ANSUR II's palm share
    *   of the hand's length, and the thumb is on the `+Z` side, as a hand lies
@@ -332,86 +431,12 @@ export namespace AutoMovieArchetypeArmour {
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWornArmour(params.kind, params, seed);
+    return params.form === undefined
+      ? createWornArmour(params.kind, params, seed)
+      : declareWornArmour(params.form, params, {}, seed);
   }
 
-  /** Resolves the kind-specific public factory when its key is read. */
-  export const PRODUCERS = {
-    get openHelmet(): (
-      params: AutoMovieArchetypeCostumeHelmet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeHelmet.Affordance,
-      AutoMovieArchetypeCostumeHelmet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeHelmet.create;
-    },
-    get closedHelmet(): (
-      params: AutoMovieArchetypeCostumeHelmet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeHelmet.Affordance,
-      AutoMovieArchetypeCostumeHelmet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeHelmet.create;
-    },
-    get brimmedHelmet(): (
-      params: AutoMovieArchetypeCostumeHelmet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeHelmet.Affordance,
-      AutoMovieArchetypeCostumeHelmet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeHelmet.create;
-    },
-    get cuirass(): (
-      params: AutoMovieArchetypeCostumeCuirass.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeCuirass.Affordance,
-      AutoMovieArchetypeCostumeCuirass.Dimension
-    > {
-      return AutoMovieArchetypeCostumeCuirass.create;
-    },
-    get mail(): (
-      params: AutoMovieArchetypeCostumeMail.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeMail.Affordance,
-      AutoMovieArchetypeCostumeMail.Dimension
-    > {
-      return AutoMovieArchetypeCostumeMail.create;
-    },
-    get gauntlet(): (
-      params: AutoMovieArchetypeCostumeGauntlet.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeGauntlet.Affordance,
-      AutoMovieArchetypeCostumeGauntlet.Dimension
-    > {
-      return AutoMovieArchetypeCostumeGauntlet.create;
-    },
-    get vambrace(): (
-      params: AutoMovieArchetypeCostumeVambrace.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeVambrace.Affordance,
-      AutoMovieArchetypeCostumeVambrace.Dimension
-    > {
-      return AutoMovieArchetypeCostumeVambrace.create;
-    },
-    get greave(): (
-      params: AutoMovieArchetypeCostumeGreave.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeCostumeGreave.Affordance,
-      AutoMovieArchetypeCostumeGreave.Dimension
-    > {
-      return AutoMovieArchetypeCostumeGreave.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
-  /** What `build` changes. All of it is authored but the palm's share. */
+  /** What `build` changes. All of it is an estimate but the palm's share. */
   export const BUILD: Readonly<IBuild> = ARMOUR_BUILD;
 
   /** Lists the kind IDs accepted by `create`, for runtime selection. */
@@ -476,7 +501,10 @@ export namespace AutoMovieArchetypeArmour {
     ...piece:
       | [kind: LimbKind, side: "left" | "right"]
       | [kind: Exclude<Kind, LimbKind>]
-  ): AutoMovieHumanoidBone {
+  ): string {
     return boneArmourArchetype(...piece);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

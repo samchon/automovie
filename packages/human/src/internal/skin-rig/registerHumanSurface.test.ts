@@ -72,6 +72,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     endocanthion: mark(side - 15, -1, 8), exocanthion: mark(side + 15, 1, 2), cheilion: mark(25, -65, 12),
     tragion: mark(70, -10, -90), gonion: mark(50, -85, -70), vertex: mark(0, 115, -70),
   };
+  const right: IHumanFace["right"] = { endocanthion: mark(15 - side, -1, 8), exocanthion: mark(-15 - side, 1, 2) };
   const vermilion: IHumanFace["vermilion"] = {
     upper: [mark(-25, -65, 12), mark(0, -57, 27), mark(25, -65, 12)], lower: [mark(-25, -65, 12), mark(0, -74, 25), mark(25, -65, 12)],
   };
@@ -93,7 +94,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   }
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
-    face: registerHumanSkinFace({ landmarks, vermilion }, { ...joints, jaw: joint("jaw") }, "female"),
+    face: registerHumanSkinFace({ landmarks, right, vermilion }, { ...joints, jaw: joint("jaw") }, "female", 1e-4),
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   });
@@ -105,7 +106,9 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   assert.deepEqual([...built.mesh.coordinates.subarray(1, 3)], [0.25, Math.PI / 2]);
   const { eyePieces, faceLandmarks, revision, contact } = built.options;
   assert.deepEqual([revision, contact], ["synthetic", false]);
-  assert.deepEqual(eyePieces!.map(({ name }) => name), ["eye.globe.mirror", "eye.globe"]);
+  assert.deepEqual(eyePieces!.map(({ name, joint, iris }) => [name, joint, iris?.side]), [
+    ["eye.globe.mirror", "leftEye", "left"], ["eye.globe", "rightEye", "right"],
+  ]);
   for (const [i, name] of ["leftEye", "rightEye"].entries()) {
     const [x, y, z] = joints[name]!;
     const lateral: number[] = eyePieces![i]!.positions.filter((_, k) => k % 3 === 2);
@@ -115,12 +118,19 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     assert.ok(Math.abs((Math.max(...height) + Math.min(...height)) / 2 - y / 1000) < 1e-9);
     assert.ok(Math.max(...eyePieces![i]!.positions.filter((_, k) => k % 3 === 0)) > z / 1000);
   }
-  // The teeth, the gums and the tongue lie behind the lips, in the surface's metres.
-  assert.equal(built.options.mouthPieces!.length, 5);
+  // The teeth, the gums and the tongue lie in the head behind the lips: ahead of the ears,
+  // between the root of the nose and the chin, and between both angles of the jaw.
+  assert.deepEqual(built.options.mouthPieces!.map(({ name, joint, chain }) => [name, joint, chain]), [
+    ["mouth.teeth.upper", "head", undefined], ["mouth.gum.upper", "head", undefined],
+    ["mouth.teeth.lower", "jaw", undefined], ["mouth.gum.lower", "jaw", undefined],
+    ["mouth.tongue", "jaw", "tongue"],
+  ]);
+  const { labraleSuperius, tragion, nasion, menton, gonion } = landmarks;
   for (const { name, positions: places } of built.options.mouthPieces!)
     for (let i = 0; i < places.length; i += 3) {
-      const [ahead, above] = [1000 * places[i]! - forward - 23, 1000 * places[i + 1]! - up + 65];
-      assert.ok(ahead < 4 && ahead > -110 && Math.abs(above) < 45, `${name}: ${ahead}, ${above} mm from the stomion`);
+      const [ahead, above, aside] = [places[i]!, places[i + 1]!, places[i + 2]!].map((v) => 1000 * v) as AutoMovieVector3Tuple;
+      assert.ok(ahead < labraleSuperius[2] && ahead > tragion[2] && above < nasion[1] && above > menton[1] && Math.abs(aside) < gonion[0],
+        `${name}: ${ahead}, ${above}, ${aside} mm`);
     }
   assert.deepEqual(faceLandmarks.stomion, [forward + 23, up - 65, 0]);
   // The borders of the lips run from the left corner to the right one.

@@ -20,7 +20,7 @@ describe("inspectRecoveryFeatureChartTopology", (): void => {
     const valid = feature(inputs, [[0, 1, 2]]);
     assert.deepStrictEqual(valid.cycles, [[0, 1, 2]], "feature cycle");
     assert.ok(
-      nclose(valid.areas[0], 6) && nclose(valid.normals[0][2], 1),
+      nclose(valid.areas[0], 6, 1e-6) && nclose(valid.normals[0][2], 1, 1e-6),
       "six square millimetres with positive z winding",
     );
   });

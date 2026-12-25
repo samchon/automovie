@@ -1,16 +1,11 @@
+import { SMOKING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeLighter.test.ts",
-  line: 9,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeLighter", (): void => {
   test("stands BIC's lighter to its read height with the wheel on top of the body", (): void => {
@@ -20,7 +15,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
     ] satisfies ["J26" | "J25", number, number][]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeLighter.create({ location: LOCATION, model }),
+          AutoMovieArchetypeLighter.create({ model }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -61,7 +56,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
   test("grips the body over its height and thumbs the wheel a quarter turn", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeLighter.create({ location: LOCATION, model: "J26" }),
+        AutoMovieArchetypeLighter.create({ model: "J26" }),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -75,7 +70,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
     assert.ok(grip !== undefined && wheel !== undefined);
     assert.ok(Math.abs((grip.length ?? 0) - body.size) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.y - body.size / 2) <= 1e-12);
-    assert.equal(grip.aperture, 0.015);
+    assert.equal(grip.aperture, SMOKING_PROP_DRAW_MODELS.lighter.J26.diameter);
     assert.equal(wheel.travel, 90);
   });
 });

@@ -1,10 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IEasedStep } from "./IEasedStep";
+import { ROOT_CLOSENESS } from "./ROOT_CLOSENESS";
 import { easedProduct } from "./easedProduct";
-
-/** Width to which a share is located, a few steps of a double below 1. */
-const SHARE_TOLERANCE = 1e-15;
 
 /**
  * The share at which a step has a product.
@@ -20,7 +18,7 @@ export function easedShare(step: IEasedStep, product: number): number {
     (share: number): boolean => easedProduct(step, share) >= product,
     step.bends[0],
     1,
-    SHARE_TOLERANCE,
+    ROOT_CLOSENESS,
     "lower",
   );
 }

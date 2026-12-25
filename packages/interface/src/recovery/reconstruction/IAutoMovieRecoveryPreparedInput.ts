@@ -6,14 +6,15 @@ import type {
 /** Admitted observation input coupled to its declared registration. */
 export interface IAutoMovieRecoveryPreparedInput {
   /**
-   * Observation wrapper borrowing the registered geometry and policy fields;
-   * keep arrays stable during observation.
+   * Observation wrapper with the registered geometry in millimetres and the
+   * policy fields; it borrows the supplied arrays that need no conversion, so
+   * keep them stable during observation.
    */
   observation: IAutoMovieRecoveryInput;
 
   /**
-   * Borrowed frame, evaluated pose and already applied transform; admission
-   * performs no coordinate conversion.
+   * Declared frame, evaluated pose, already applied transform and unit of the
+   * source.
    */
   registration: IAutoMovieRecoveryRegistration;
 }

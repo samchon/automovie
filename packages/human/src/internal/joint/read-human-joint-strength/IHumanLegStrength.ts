@@ -1,12 +1,24 @@
 /** The greatest torque of one motion of the leg as a law of angle and speed. */
 export interface IHumanLegStrength {
-  /** The law of men of 18 to 25 years. */
-  readonly male: IHumanLegStrength.ILaw;
+  /** The laws of men. */
+  readonly male: IHumanLegStrength.IAges;
 
-  /** The same of women. */
-  readonly female: IHumanLegStrength.ILaw;
+  /** The laws of women. */
+  readonly female: IHumanLegStrength.IAges;
 }
 export namespace IHumanLegStrength {
+  /** One law for each age group that was measured. */
+  export interface IAges {
+    /** People of 18 to 25 years. */
+    readonly from18to25: ILaw;
+
+    /** People of 55 to 65 years. */
+    readonly from55to65: ILaw;
+
+    /** People of more than 65 years. */
+    readonly over65: ILaw;
+  }
+
   /** How the torque falls from its greatest value. */
   export interface ILaw {
     /** Greatest held torque over body weight times height. */

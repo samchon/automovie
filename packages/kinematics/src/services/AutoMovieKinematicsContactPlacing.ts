@@ -73,7 +73,9 @@ export namespace AutoMovieKinematicsContactPlacing {
    * The cost grows with the relations that rest, and with the others on the same surface at
    * the same time.
    */
-  export function place(props: IProps): IAutoMovieStagingResult<readonly IPlace[], readonly IPlace[]> {
+  export function place(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IPlace[], readonly IPlace[]> {
     return placeContacts(props);
   }
 }

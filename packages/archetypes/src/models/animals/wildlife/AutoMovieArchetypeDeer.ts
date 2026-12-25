@@ -1,4 +1,11 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { DEER_COHORTS_MEASURES } from "../../../internal/quadruped-anatomy/DEER_COHORTS_MEASURES";
+import { DEER_COLORS } from "../../../internal/quadruped-anatomy/DEER_COLORS";
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_ANTLER_FORM } from "../../../internal/quadruped-anatomy/DEER_ANTLER_FORM";
 import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONSTRUCTION";
@@ -45,7 +52,7 @@ export namespace AutoMovieArchetypeDeer {
    * complete mass.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Fix male4+ or female2+; seeded omission draws between them. */
     cohort?: DeerCohortsName;
 
@@ -53,8 +60,7 @@ export namespace AutoMovieArchetypeDeer {
     mass?: number;
     /**
      * Whether the deer bears antlers. Absent, it bears what its sex bears: a
-     * male has them and a female none. True with an explicit female cohort is
-     * reported.
+     * male has them and a female none. True without a `cohort` makes it the male.
      */
     antlers?: boolean;
 
@@ -64,16 +70,22 @@ export namespace AutoMovieArchetypeDeer {
      * does.
      */
     antlerForm?: Readonly<Partial<IAntlerForm>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the `coat`, the `tail` and the `antlers`. */
+  export type Colored = keyof typeof DEER_COLORS;
+
+  /** The authored colors of a deer whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DEER_COLORS;
 
   /** The stock antlers. Their stock sizes grow with the animal. */
   export const ANTLER_FORM: Readonly<IAntlerForm> = DEER_ANTLER_FORM;
 
-  /** A pair of antlers: the beams, their tines and the colour of both. */
-  export interface IAntlerForm extends IAntlers, IConstruction {
-    /** The antlers' colour. */
-    color: string;
-  }
+  /** A pair of antlers: the beams and their tines. */
+  export type IAntlerForm = IAntlers & IConstruction;
 
   /**
    * Ochiai and Asada 1995, Chiba 3(2):223-232, Table 7, printed p. 227 (PDF p.
@@ -89,8 +101,8 @@ export namespace AutoMovieArchetypeDeer {
   export const ANTLERS: Readonly<IAntlers> = DEER_ANTLERS;
 
   /**
-   * Authored tines per beam and their length/main-beam and radius/main-beam
-   * ratios.
+   * Estimated lean of the beams' roots, tines per beam, their length/main-beam and
+   * radius/main-beam ratios and their own lean.
    */
   export const CONSTRUCTION: Readonly<IConstruction> = DEER_CONSTRUCTION;
 
@@ -109,8 +121,14 @@ export namespace AutoMovieArchetypeDeer {
     baseShort: number;
   }
 
-  /** The antlers' authored tine layout, the shape of `CONSTRUCTION`. */
+  /** The antlers' estimated tine layout, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
+    /**
+     * How far each beam's root lies out on the skull from straight above the poll,
+     * degrees.
+     */
+    rootLean: number;
+
     /** How many tines branch from each main beam. */
     tines: number;
 
@@ -119,5 +137,13 @@ export namespace AutoMovieArchetypeDeer {
 
     /** Each tine's radius over the main beam's radius, a ratio. */
     tineRadius: number;
+
+    /** How far each tine leans forward from straight up, degrees. */
+    tineLean: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    cohort: kindsOf<DeerCohortsName>(DEER_COHORTS_MEASURES),
+  } as const;
 }

@@ -1,6 +1,5 @@
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
-
 /** Locate a refusal on the authored outline or its closing station. */
 export function readViewOutlineError(
   contract: IAutoMovieViewOutline.IError["contract"],

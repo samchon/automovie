@@ -29,13 +29,11 @@ import type {
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineCurve";
-import type {
-  IAutoMoviePrepareContourDocument64Document,
-} from "./IAutoMoviePrepareContourDocument64Document";
-import type { IAutoMovieAdmitContourEvents64 } from "./IAutoMovieAdmitContourEvents64";
 import type { IAutoMovieBicubicAtlasPlan64 } from "../surface/IAutoMovieBicubicAtlasPlan64";
 import type { IAutoMovieBicubicAtlasRegistry64 } from "../surface/IAutoMovieBicubicAtlasRegistry64";
 import type { IAutoMovieBicubicAtlasVertex64 } from "../surface/IAutoMovieBicubicAtlasVertex64";
+import type { IAutoMovieAdmitContourEvents64 } from "./IAutoMovieAdmitContourEvents64";
+import type { IAutoMovieContourLoftCurves64 } from "./IAutoMovieContourLoftCurves64";
 import type { IAutoMovieMeasureContourFace64 } from "./IAutoMovieMeasureContourFace64";
 import type { IAutoMovieObservation } from "./IAutoMovieObservation";
 import type { IAutoMoviePlanContourSlabs64Props } from "./IAutoMoviePlanContourSlabs64Props";
@@ -45,11 +43,13 @@ import type { IAutoMoviePlanContourWalks64Ring } from "./IAutoMoviePlanContourWa
 import type { IAutoMoviePrepareContourBoundaries64 } from "./IAutoMoviePrepareContourBoundaries64";
 import type { IAutoMoviePrepareContourBoundaries64Group } from "./IAutoMoviePrepareContourBoundaries64Group";
 import type { IAutoMoviePrepareContourBoundaries64Ring } from "./IAutoMoviePrepareContourBoundaries64Ring";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "./IAutoMoviePrepareContourDocument64Document";
 import type { IAutoMovieRefineContourInteractions64 } from "./IAutoMovieRefineContourInteractions64";
 import type { IAutoMovieRefineContourInteractions64Ring } from "./IAutoMovieRefineContourInteractions64Ring";
-import type { IAutoMovieSplitContourLeaf64 } from "./IAutoMovieSplitContourLeaf64";
-import type { IAutoMovieContourLoftCurves64 } from "./IAutoMovieContourLoftCurves64";
 import type { IAutoMovieSampleContourRing64 } from "./IAutoMovieSampleContourRing64";
+import type { IAutoMovieSplitContourLeaf64 } from "./IAutoMovieSplitContourLeaf64";
 
 /** Public operations for Auto Movie Engine Curve. */
 export namespace AutoMovieGeometryCurve {
@@ -125,7 +125,6 @@ export namespace AutoMovieGeometryCurve {
    *   Patch and authority coefficient IDs are safe in-range registry indices.
    *   Supply Boolean retention flags when requesting optional output buffers.
    * @param SIDES Control slots for each oriented patch side.
-   * @param CORNERS Unit chart coordinates and control slot for each corner.
    * @returns Prepared boundary data and retained plans with diagnostics.
    * @throws Error for malformed global policy, registry addresses or boundary
    *   declarations. A nonfinite arithmetic estimate leaves an empty local plan
@@ -134,27 +133,19 @@ export namespace AutoMovieGeometryCurve {
   export function bicubicAtlasPlan64(
     input: IAutoMovieBicubicAtlasTessellation64.IInput,
     SIDES: readonly (readonly number[])[],
-    CORNERS: readonly (readonly [number, number, number])[],
   ): IAutoMovieBicubicAtlasPlan64.IResult {
-    return implementation.bicubicAtlasPlan64(input, SIDES, CORNERS);
+    return implementation.bicubicAtlasPlan64(input, SIDES);
   }
 
   /**
-   * Register shared corners, exact edge phases and incidence before atlas
-   * emission.
+   * Register exact edge phases, incidence and the last use of each boundary
+   * point before atlas emission.
    */
   export function bicubicAtlasRegistry64(
     input: IAutoMovieBicubicAtlasTessellation64.IInput,
     prepared: IAutoMovieBicubicAtlasPlan64.IResult,
-    SIDES: readonly (readonly number[])[],
-    CORNERS: readonly (readonly [number, number, number])[],
   ): IAutoMovieBicubicAtlasRegistry64.IResult {
-    return implementation.bicubicAtlasRegistry64(
-      input,
-      prepared,
-      SIDES,
-      CORNERS,
-    );
+    return implementation.bicubicAtlasRegistry64(input, prepared);
   }
 
   /**
@@ -172,8 +163,6 @@ export namespace AutoMovieGeometryCurve {
     cursor: IAutoMovieBicubicAtlasVertex64.ICursor,
     currentChunk: () => IAutoMovieBicubicAtlasTessellation64.IChunk,
     jet: IAutoMovieBicubicAtlasVertex64.Jet,
-    edgeUV: (side: number, t: number) => [number, number],
-    SIDES: readonly (readonly number[])[],
   ): (
     sample: IAutoMovieBicubicAtlas64.ISample,
   ) => IAutoMovieBicubicAtlas64.IVertex {
@@ -188,8 +177,6 @@ export namespace AutoMovieGeometryCurve {
       cursor,
       currentChunk,
       jet,
-      edgeUV,
-      SIDES,
     );
   }
 
@@ -350,50 +337,53 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Estimate the millimetre length of an admitted cubic curve.
+   * Measure the millimetre length of an admitted cubic curve to a permitted
+   * deviation.
    *
-   * Use a whole panel count from 1 to 1024, with one by default. Integrate each
-   * span's local speed at eight interior Gauss–Legendre nodes per panel and
-   * repeat at twice the panel count. Return the finer length and the absolute
-   * difference of the two estimates. The comparison is a sampling diagnostic.
-   * Only interior nodes contribute to this cubic measurement. An integrated
-   * length that overflows raises an error.
+   * Integrate each span's local speed at eight interior Gauss–Legendre nodes and
+   * halve the span until halving moves its length by no more than its share of
+   * the deviation. Return the finer length and the remaining difference. Only
+   * interior nodes contribute to this cubic measurement. An integrated length
+   * that overflows and a deviation that is not positive raise an error.
+   *
+   * @param curve Admitted curve in millimetres.
+   * @param deviationMm Permitted deviation of the length, millimetres.
    */
   export function measureCubicCurveLength64(
     curve: IAutoMovieCubicBezierCurve64,
-    subdivisions: number = 1,
+    deviationMm: number,
   ): IAutoMovieCurveLengthMeasurement64 {
-    return implementation.measureCubicCurveLength64(curve, subdivisions);
+    return implementation.measureCubicCurveLength64(curve, deviationMm);
   }
 
   /**
-   * Estimate curve length and panel discrepancy in millimetres.
+   * Measure a curve length in millimetres to a permitted deviation.
    *
    * Use pure derivatives in millimetres per chart unit on finite increasing
-   * charts. Panels range from 1 to 1024, defaulting to 1. The caller sets
-   * convergence criteria. A checked derivative returns its findings at the
+   * charts. Each piece is halved until halving moves the length by no more than
+   * its share of the deviation. A checked derivative returns its findings at the
    * first refused sample and preserves the same quadrature on admitted inputs.
    *
    * @param pieces Original derivative readers with finite closed domains.
-   * @param subdivisions Panels per piece in the coarse estimate.
-   * @returns Finite finer length and observed difference in millimetres, or the
+   * @param deviationMm Permitted deviation over all pieces, millimetres.
+   * @returns Finite finer length and remaining difference in millimetres, or the
    * findings from a refused original derivative, chart or quadrature step.
    */
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
-    subdivisions: number,
+    deviationMm: number,
     checked: true,
   ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
   export function measureCurveLength64(
     pieces: IAutoMovieMeasureCurveLength64.IPieces,
-    subdivisions?: number,
+    deviationMm: number,
   ): IAutoMovieCurveLengthMeasurement64;
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-    subdivisions: number = 1,
+    deviationMm: number,
     checked?: true,
   ): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-    const result = implementation.measureCurveLength64(pieces, subdivisions);
+    const result = implementation.measureCurveLength64(pieces, deviationMm);
     if (checked === true) return result;
     if (!result.success)
       throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
@@ -467,10 +457,10 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Prepare declared canonical curves, coefficient identities and complete edge
-   * uses. Matching four-ID tuples transport one explicit oriented interval to
-   * unbound incident sides. Their render-normal owner remains separate from
-   * explicit normal fans. Every constructed coefficient is shared by its
+   * Prepare canonical curves, coefficient identities and one binding for every
+   * side of every patch. A side without a stated binding takes the interval
+   * stated for a side with the same four control IDs, or the whole of the cubic
+   * of its own four. Every constructed coefficient is shared by its
    * declared ID before tessellation; independently evaluated conflicting
    * assignments omit only incident patches. Exact positions validate existing
    * relations and never create identities. Equal restricted nets with different

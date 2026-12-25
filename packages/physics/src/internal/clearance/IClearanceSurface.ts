@@ -1,8 +1,11 @@
-import type { IAutoMovieRigSolidGround, IAutoMovieRigSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieRigSolidGround,
+  IAutoMovieRigSolidMesh,
+} from "@automovie/interface";
 
 import type { IClearanceCorners } from "./IClearanceCorners";
 
-/** A surface of triangles of a link, or the triangles of a ground that is no plane. */
+/** A surface of triangles of a link, or the triangles of a ground that is no plane or ends below. */
 export interface IClearanceSurface {
   readonly type: "surface";
   readonly solid: IAutoMovieRigSolidMesh | IAutoMovieRigSolidGround;
@@ -12,12 +15,17 @@ export interface IClearanceSurface {
   /** Whether it bounds a volume. */
   readonly closed: boolean;
   /** Whether a point in the frame of the triangles lies in that volume. */
-  readonly holds: (tree: Float64Array, x: number, y: number, z: number) => boolean;
+  readonly holds: (
+    tree: Float64Array,
+    x: number,
+    y: number,
+    z: number,
+  ) => boolean;
   /** Metres between the triangles and the surface they stand for at most. */
   readonly spread: number;
   /**
    * World height at which the triangles of a ground end. The ground itself goes on below.
-   * `null` for a mesh.
+   * `null` for a mesh and for a ground that ends with its triangles.
    */
   readonly floor: number | null;
 }

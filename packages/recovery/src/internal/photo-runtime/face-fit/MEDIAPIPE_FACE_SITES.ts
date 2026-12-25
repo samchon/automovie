@@ -15,6 +15,9 @@ import type { IFaceSiteTable } from "./IFaceSiteTable";
  * [3D Facial Normotypes](https://pmc.ncbi.nlm.nih.gov/articles/PMC13666107/).
  * Stomion averages both inner lip margins and an eye's centre its two corners.
  * These are detector proxies, with no observed depth or confidence of their own.
+ *
+ * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe): the points of
+ * its face contours
  */
 export const MEDIAPIPE_FACE_SITES: IFaceSiteTable = {
   outerLeft: [263],

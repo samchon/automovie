@@ -1,6 +1,5 @@
 import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
-
 /** Data and callback contracts shared by the LoftCapSource operations. */
 export namespace IAutoMovieLoftCapSource {
   /**

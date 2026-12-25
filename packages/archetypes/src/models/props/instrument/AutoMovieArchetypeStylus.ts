@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STYLUS_BANDS } from "../../../internal/digital-stylus/STYLUS_BANDS";
 import { STYLUS_COLORS } from "../../../internal/digital-stylus/STYLUS_COLORS";
 import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
@@ -46,14 +47,14 @@ export namespace AutoMovieArchetypeStylus {
    * - `tip`: the drawing point, facing `+Z`.
    * - `eraserEnd`: the erasing face at the other end, facing `-Z`.
    * - `sideButton`: the button on the barrel, pressed along `-Y`.
-   * - `sideButtonPad`: the button's top, which a finger presses, moving with it.
+   * - `sideButtonPush`: the button's top, which a finger presses, moving with it.
    */
   export type Affordance =
     | "grip"
     | "tip"
     | "eraserEnd"
     | "sideButton"
-    | "sideButtonPad";
+    | "sideButtonPush";
 
   /**
    * A read pen, whose length, diameter and mass belong together:
@@ -61,7 +62,7 @@ export namespace AutoMovieArchetypeStylus {
    * - `surfacePen`: Microsoft's Surface Pen.
    * - `proPen2`: Wacom's Pro Pen 2.
    */
-  export type Model = "surfacePen" | "proPen2";
+  export type Model = keyof typeof STYLUS_MODELS;
 
   /**
    * Measurements one pen's maker publishes: the whole length and the barrel
@@ -102,10 +103,9 @@ export namespace AutoMovieArchetypeStylus {
 
   /** Source location, optional scene ID, the layout and any fixed measurement. */
   export interface IParams
-    extends Record<Authored, number>,
-      Partial<Record<Drawn, number>> {
+    extends Record<Authored, number>, Partial<Record<Drawn, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `stylus`. */
     id?: string;
@@ -139,8 +139,14 @@ export namespace AutoMovieArchetypeStylus {
     STYLUS_BANDS;
 
   /**
-   * One authored layout for display and for callers without a measured stylus.
-   * No product was measured for it. Pass it, or your own, to {@link create}.
+   * One layout for display and for callers without a measured stylus. Its sizes
+   * are estimates that an author can state over. Pass it, or your own, to
+   * {@link create}.
    */
   export const REFERENCE: Readonly<Record<Authored, number>> = STYLUS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(STYLUS_MODELS),
+  } as const;
 }

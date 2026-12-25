@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieStagingOpponentLimit } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieStagingOpponentLimit,
+} from "@automovie/interface";
 
 /** One compared number over the unknowns. An error of 1 is just met, whatever its unit is. */
 export interface IPoseRow {

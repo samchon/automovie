@@ -31,8 +31,7 @@ export interface IGltfAsset {
 
   /**
    * Properties that a clip may move on a joint's node. Any other node moves in all.
-   * A scale on a rigid joint would stretch its descendants, so a stretched joint has
-   * a node of its own that only scales.
+   * A scale on a joint would also stretch what hangs from it.
    */
   readonly movable: Map<number, readonly IAutoMovieNodeChannel["path"][]>;
 

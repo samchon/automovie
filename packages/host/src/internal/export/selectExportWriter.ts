@@ -8,7 +8,9 @@ export function selectExportWriter(
   const selected: AutoMovieExport.IWriter | undefined =
     format === undefined
       ? writers[0]
-      : writers.find((writer: AutoMovieExport.IWriter): boolean => writer.format === format);
+      : writers.find(
+          (writer: AutoMovieExport.IWriter): boolean => writer.format === format,
+        );
   if (selected === undefined)
     throw new Error(
       `The module cannot be written as ${JSON.stringify(format)}. Select one with --format: ${writers

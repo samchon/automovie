@@ -1,14 +1,15 @@
 import type {
-  IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagedBody,
   IAutoMovieStagedEvent,
   IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { draftStagedMotion } from "../internal/staged-motion/draftStagedMotion";
 import { writeStagedMotion } from "../internal/staged-motion/writeStagedMotion";
 
 /** Put everything that was found into the form that is played. */
@@ -27,9 +28,6 @@ export namespace AutoMovieKinematicsMotionWriting {
      */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
-    /** The movements of the common masses, whose loads the relations report. */
-    readonly masses: readonly IAutoMovieResolvedMass[];
-
     /** Stored states of loose parts, by body. */
     readonly loose: readonly ILoose[];
 
@@ -40,10 +38,22 @@ export namespace AutoMovieKinematicsMotionWriting {
     readonly events: readonly IAutoMovieStagedEvent[];
 
     /**
+     * Closed loops of joints that let go for good, by body, in order of time. Absent, none
+     * does.
+     */
+    readonly opened?: readonly IOpened[];
+
+    /**
      * Second at which the written motion ends, for one that is judged before what follows
      * is known. Absent, the end of the staging.
      */
     readonly end?: number;
+  }
+
+  /** A closed loop of joints of one body that lets go. */
+  export interface IOpened extends IAutoMovieStagedBody.IOpened {
+    /** Number of the body. */
+    readonly body: number;
   }
 
   /** The loose parts of one body. */
@@ -76,7 +86,23 @@ export namespace AutoMovieKinematicsMotionWriting {
    * The digest covers everything that a player reads, so equal motions have equal digests.
    * The cost grows with the size of the curves.
    */
-  export function write(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
+  export function write(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
     return writeStagedMotion(props);
+  }
+
+  /**
+   * Write a movement that is read once more while it is solved, and that nobody keeps.
+   *
+   * Its curves, placements, relations and seconds are those of {@link write}. It has no
+   * digest and no groups, its events tell no place and no normal, and neither its form nor its
+   * jumps are tested. The movement that is given out goes through {@link write}, which tells all of
+   * that once.
+   */
+  export function draft(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
+    return draftStagedMotion(props);
   }
 }

@@ -1,6 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
+
+import { GROOMING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
+import { LIPSTICK_COLORS } from "../../../internal/handheld-accessories/LIPSTICK_COLORS";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
-import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {
@@ -21,7 +31,7 @@ export namespace AutoMovieArchetypeLipstick {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLipstick.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createLipstickArchetype(params, seed);
   }
@@ -54,9 +64,16 @@ export namespace AutoMovieArchetypeLipstick {
     | "bore"
     | "turn"
     | "capLength";
+
+  /** What of a lipstick has a colour of its own. */
+  export type Colored = keyof typeof LIPSTICK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIPSTICK_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;
     exposure: number;
@@ -70,5 +87,18 @@ export namespace AutoMovieArchetypeLipstick {
     turn?: number;
     /** Length of the cap, no less than the exposure; no cap when absent. */
     capLength?: number;
+    /** Share of the room round the bullet that the wall of case and cap takes; half when absent. */
+    wall?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
+
+  /** The published lipstick's case. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    GROOMING_PROP_DRAW_BANDS.lipstick;
 }

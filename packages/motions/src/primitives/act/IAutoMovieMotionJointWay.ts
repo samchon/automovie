@@ -1,4 +1,7 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 /** The one movement with which a joint goes through a contact. */
 export interface IAutoMovieMotionJointWay {

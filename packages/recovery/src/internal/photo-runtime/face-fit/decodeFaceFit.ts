@@ -22,7 +22,14 @@ export async function decodeFaceFit(
       "model" in data && valid(data.model, data.inputs.length, data.axes.length)) {
     const { mean, scale, intercept, weights, maximum, enabled } = data.model;
     return {
-      inputs: data.inputs, axes: data.axes, mean, scale, intercept, weights, maximum, enabled,
+      inputs: data.inputs,
+      axes: data.axes,
+      mean,
+      scale,
+      intercept,
+      weights,
+      maximum,
+      enabled,
     };
   }
   throw new Error("Invalid or incompatible face coefficients.");
@@ -41,16 +48,28 @@ function vector(row: unknown, length: number): row is number[] {
 }
 
 /** The unpenalized intercept is the mean fractional loss over the same training faces. */
-function validLoss(intercept: unknown, maximum: unknown, axes: number): boolean {
+function validLoss(
+  intercept: unknown,
+  maximum: unknown,
+  axes: number,
+): boolean {
   return vector(intercept, axes) && vector(maximum, axes) &&
     intercept.every((mean: number, i: number): boolean =>
       mean >= 0 && mean <= maximum[i]! && maximum[i]! < 1);
 }
 
-function valid(model: unknown, n: number, m: number): model is IFaceCoefficients {
+function valid(
+  model: unknown,
+  n: number,
+  m: number,
+): model is IFaceCoefficients {
   return !!model && typeof model === "object" &&
-    "mean" in model && vector(model.mean, n) && model.mean.every((x: number): boolean => x > 0) &&
-    "scale" in model && vector(model.scale, n) && model.scale.every((x: number): boolean => x > 0) &&
+    "mean" in model && vector(model.mean, n) && model.mean.every((
+      x: number,
+    ): boolean => x > 0) &&
+    "scale" in model && vector(model.scale, n) && model.scale.every((
+      x: number,
+    ): boolean => x > 0) &&
     "intercept" in model && "maximum" in model && validLoss(model.intercept, model.maximum, m) &&
     "weights" in model && Array.isArray(model.weights) && model.weights.length === m &&
     model.weights.every((row: unknown): boolean => vector(row, n)) &&

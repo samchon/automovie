@@ -10,9 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 import { FOLDER_COLOR } from "./FOLDER_COLOR";
 
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-
 /**
  * A file folder lying flat, its spine at `-X`, its front cover opening from the
  * spine's top until its edge lies on the desk, and a tab on the back cover's
@@ -161,7 +158,6 @@ export function createFileFolder(
     sites: touching([
       {
         id: "spine",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: null,
@@ -175,20 +171,17 @@ export function createFileFolder(
       },
       {
         id: "coverEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "frontCover",
           align: { x: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: cover,
         length: scaled(0.5, depth),
       },
       {
         id: "tabGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -198,7 +191,6 @@ export function createFileFolder(
           },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: cover,
         length: tabLength,
         rides: null,
@@ -211,3 +203,6 @@ export function createFileFolder(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;

@@ -1,11 +1,10 @@
-import type { AutoMovieHumanHairColor } from "@automovie/interface";
-
+import type { HumanHairColor } from "../hair-material/HumanHairColor";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 
 /**
  * One side's brow.
  *
- * The skin and the authored thickness and density shape the hairs. A colour
+ * The skin and every authored field but the colour shape the hairs. A colour
  * edit returns a new set sharing the same hairs and sampler.
  */
 export interface IHumanBrowSet extends IHumanBrowHairs {
@@ -13,5 +12,5 @@ export interface IHumanBrowSet extends IHumanBrowHairs {
   readonly side: "left" | "right";
 
   /** Authored colour of the hair. */
-  readonly color: AutoMovieHumanHairColor;
+  readonly color: HumanHairColor;
 }

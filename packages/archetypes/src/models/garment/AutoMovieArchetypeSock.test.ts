@@ -19,7 +19,7 @@ const PARAMS: AutoMovieArchetypeSock.IParams = {
 };
 
 function cut(change: Partial<AutoMovieArchetypeSock.IParams> = {}): ReturnType<typeof cutGarment> {
-  return cutGarment(AutoMovieArchetypeSock.draft({ file: "src/models/garment/AutoMovieArchetypeSock.test.ts", line: 22, column: 21 }, { ...PARAMS, ...change }));
+  return cutGarment(AutoMovieArchetypeSock.draft(undefined, { ...PARAMS, ...change }));
 }
 
 describe("AutoMovieArchetypeSock", (): void => {
@@ -55,7 +55,7 @@ describe("AutoMovieArchetypeSock", (): void => {
   it("names each measure that is no number by its public field", (): void => {
     assert.deepEqual(
       listUnnamedMeasures({ ...PARAMS, spacing: 0.02 }, (changed) =>
-        AutoMovieArchetypeSock.draft({ file: "src/models/garment/AutoMovieArchetypeSock.test.ts", line: 40, column: 9 }, changed),
+        AutoMovieArchetypeSock.draft(undefined, changed),
       ),
       [],
     );

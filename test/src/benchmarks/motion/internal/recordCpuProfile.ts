@@ -1,7 +1,9 @@
-import { type Profiler, Session } from "node:inspector/promises";
+import { Session, type Profiler } from "node:inspector/promises";
 
 /** Record a processor profile of some work, sampled every 0.25 ms. */
-export async function recordCpuProfile(work: () => Promise<void>): Promise<Profiler.Profile> {
+export async function recordCpuProfile(
+  work: () => Promise<void>,
+): Promise<Profiler.Profile> {
   const session: Session = new Session();
   session.connect();
   try {

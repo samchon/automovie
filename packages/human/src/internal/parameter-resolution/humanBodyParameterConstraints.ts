@@ -9,9 +9,12 @@ import { humanParameterError } from "./humanParameterError";
 /**
  * Compare taut tapes with their own light-contact calipers.
  *
- * The natural waist and stylion wrist each have a shared section. A bony
+ * The natural waist, the stylion wrist and the forearm, whose calipers lie at its
+ * largest girth, each have a shared section. A bony
  * wrist caliper uses a different pressure and landmarks. Hip breadth and
- * buttock depth need not share a plane, so no such bound applies there.
+ * buttock depth need not share a plane, so no such bound applies there. The chest
+ * breadth bounds its tape alone, since a survey may take the depth at another breath.
+ * A place on the body lies below every place that stands above it.
  *
  * @returns For every contradiction its fields, in the order of the group.
  */
@@ -33,30 +36,60 @@ export function humanBodyParameterConstraints(
     "wristDepth",
     "wristSkinBreadth and wristDepth over stylion",
   );
+  section(
+    "forearmCircumference",
+    "forearmBreadth",
+    "forearmDepth",
+    "forearmBreadth and forearmDepth at the largest girth of the forearm",
+  );
+  section("chestCircumference", "chestBreadth", null, "chestBreadth at the chest");
+  for (const places of PLACES_DOWNWARD) {
+    const stated: HeightField[] = places.filter((key) => body[key] !== undefined);
+    stated.slice(1).forEach((below: HeightField, i: number): void => {
+      const above: HeightField = stated[i]!;
+      if (body[below]! < body[above]!) return;
+      contradictions.push([above, below]);
+      errors.push(
+        humanParameterError(
+          "constraint",
+          `${path}.${below}`,
+          `a height below ${above}, ${body[above]} mm`,
+          `The place of ${below} lies below that of ${above}.`,
+          body[below],
+        ),
+      );
+    });
+  }
   if (
     body.crotchLength !== undefined &&
     body.posteriorCrotchLength !== undefined &&
     body.posteriorCrotchLength >= body.crotchLength
   ) {
     contradictions.push(["crotchLength", "posteriorCrotchLength"]);
-    errors.push(humanParameterError(
-      "constraint",
-      `${path}.posteriorCrotchLength`,
-      "a length below crotchLength",
-      "The posterior arc is only part of crotchLength.",
-      body.posteriorCrotchLength,
-    ));
+    errors.push(
+      humanParameterError(
+        "constraint",
+        `${path}.posteriorCrotchLength`,
+        "a length below crotchLength",
+        "The posterior arc is only part of crotchLength.",
+        body.posteriorCrotchLength,
+      ),
+    );
   }
   return contradictions;
 
   /** Total variation bounds constrain the tape in a single plane. */
   function section(
-    key: "waistCircumference" | "wristCircumference",
-    across: "waistBreadth" | "wristSkinBreadth",
-    through: "waistDepth" | "wristDepth",
+    key: "waistCircumference" | "wristCircumference" | "forearmCircumference" | "chestCircumference",
+    across: "waistBreadth" | "wristSkinBreadth" | "forearmBreadth" | "chestBreadth",
+    through: "waistDepth" | "wristDepth" | "forearmDepth" | null,
     protocol: string,
   ): void {
-    const [girth, width, depth]: (number | undefined)[] = [body[key], body[across], body[through]];
+    const [girth, width, depth]: (number | undefined)[] = [
+      body[key],
+      body[across],
+      through === null ? undefined : body[through],
+    ];
     if (girth === undefined || (width === undefined &&
       depth === undefined))
       return;
@@ -66,14 +99,35 @@ export function humanBodyParameterConstraints(
       depth ?? 0,
     );
     if (complete ? girth < min || girth > max : girth <= min) {
-      contradictions.push([key, ...(width === undefined ? [] : [across]), ...(depth === undefined ? [] : [through])]);
-      errors.push(humanParameterError(
-        "constraint",
-        `${path}.${key}`,
-        complete ? `a girth in [${min}, ${max}] mm` : `a girth above ${min} mm`,
-        `The tape must enclose ${protocol}.`,
-        girth,
-      ));
+      contradictions.push([
+        key,
+        ...(width === undefined ? [] : [across]),
+        ...(through === null || depth === undefined ? [] : [through]),
+      ]);
+      errors.push(
+        humanParameterError(
+          "constraint",
+          `${path}.${key}`,
+          complete
+            ? `a girth in [${min}, ${max}] mm`
+            : `a girth above ${min} mm`,
+          `The tape must enclose ${protocol}.`,
+          girth,
+        ),
+      );
     }
   }
 }
+
+type HeightField =
+  | "stature" | "cervicaleHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "acromialHeight" | "axillaHeight"
+  | "waistHeight" | "glutealFurrowHeight" | "midpatellaHeight" | "calfHeight" | "inseam";
+
+/** Places of the standing body, each list from above to below. */
+const PLACES_DOWNWARD: readonly (readonly HeightField[])[] = [
+  ["stature", "acromialHeight", "axillaHeight", "waistHeight", "glutealFurrowHeight", "midpatellaHeight", "calfHeight"],
+  ["stature", "cervicaleHeight"],
+  ["stature", "sideNeckPointHeight"],
+  ["stature", "suprasternaleHeight"],
+  ["stature", "inseam"],
+];

@@ -110,13 +110,9 @@ export function collectExportResources(
       if (selection !== null && !selection.has(partId)) continue;
       selectedParts?.push(part);
       if (part.geometry.type === "mesh") {
-        const { skin, partSkin } = part.geometry.mesh;
-        if (
-          Number(skin !== null) + Number(partSkin !== undefined) + Number(part.attachedBone !== null) >
-          1
-        )
+        if (part.geometry.mesh.skin !== null && part.attachedBone !== null)
           errors.push(exportError("binding", path + ".parts", partId, "One deformation binding",
-            "Rigid attachment and skinning compete. The skin is delivered.", "Choose one attachment or one skin."));
+            "Rigid attachment and skinning compete. The skin is delivered.", "Choose the attachment or the skin."));
       }
       if (part.material !== null) used.add(part.material);
     }
@@ -137,7 +133,9 @@ export function collectExportResources(
       }
       for (
         const { reference } of
-        AutoMovieGeometryModelValidationOperations.materialTextureSlots(material)
+        AutoMovieGeometryModelValidationOperations.materialTextureSlots(
+          material,
+        )
       ) {
         const asset: string = reference.asset;
         const image: IAutoMovieImage | undefined = images.get(asset);

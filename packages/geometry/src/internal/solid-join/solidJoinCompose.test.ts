@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
-import { HumanSolidShapes } from "../test/engine/HumanSolidShapes";
+import { AnalyticSolidShapes } from "../test/engine/AnalyticSolidShapes";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidJoinCompose } from "./solidJoinCompose";
 import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
@@ -11,8 +11,8 @@ import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSoli
 
 // A column of radius 20 standing on the floor plane z = 0, seeded at phase 0.
 const RADIUS: number = 20;
-const COLUMN: IAutoMovieSolidSurface = HumanSolidShapes.cylinder("column", [0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], RADIUS);
-const FLOOR: IAutoMovieSolidSurface = HumanSolidShapes.plane("floor", [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+const COLUMN: IAutoMovieSolidSurface = AnalyticSolidShapes.cylinder("column", [0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], RADIUS);
+const FLOOR: IAutoMovieSolidSurface = AnalyticSolidShapes.plane("floor", [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
 
 function merge(width: IAutoMovieSolidJoin.IInput["width"]): IAutoMovieSolidJoin.IResult {
   return solidJoinCompose(

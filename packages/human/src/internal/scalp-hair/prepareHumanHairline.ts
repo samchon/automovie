@@ -1,12 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieHumanHairline,
   AutoMovieVector3Tuple,
+  IAutoMovieMesh,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
-import { HUMAN_HAIRLINE } from "./HUMAN_HAIRLINE";
+import { listLinkParents } from "../skin-rig/listLinkParents";
+import { HUMAN_DEFAULT_HAIRLINES } from "./HUMAN_DEFAULT_HAIRLINES";
 import type { IHumanHairline } from "./IHumanHairline";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 
@@ -17,18 +19,12 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  * The ear is a surface of its own and is read directly. Without one the source's
  * default ear applies. The scalp is where the source's probability reaches 0.35.
  *
- * `bellShaped` is the round line with its midline raised by the measured height
- * in the band of a widow's peak.
- *
- * @reference charbaby src/charbaby/hair/canonical_scalp.py at 047e164d (MIT),
- *   `build_anatomical_6zone_scalp_prior` and the frame and ear extents of
- *   `extract_topological_ear_pinna`, ported. It finds the ear by how far it stands
- *   off the head.
- * @reference charbaby src/charbaby/hair/procedural_corpus.py at 047e164d (MIT),
- *   `generate_procedural_groom`: the band of the widow's peak.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the scalp of six zones,
+ *   and the frame and the extents of the ear, ported. It finds the ear by how far it stands
+ *   off the head. Also the band in which the middle of the hairline rises
  *
  * @param skin Rest skin, +X forward and +Y up.
- * @param shape Hairline with a sourced boundary.
+ * @param shape Label of the hairline.
  * @param eyes Height of the scalp's equator, in metres. The canonical head
  *   places it midway between chin and vertex.
  * @param raised Height by which the forehead's line has moved up, metres.
@@ -37,13 +33,13 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  */
 export function prepareHumanHairline(
   skin: IHumanHairlineSkin,
-  shape: "bellShaped" | "mShaped" | "round",
+  shape: AutoMovieHumanHairline,
   eyes?: number,
   raised: number = 0,
 ): (point: AutoMovieVector3Tuple) => number {
-  const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped" ? "mShaped" : "round"];
+  const line: IHumanHairline = HUMAN_DEFAULT_HAIRLINES[shape];
   const { centre, half, ear }: IFrame = frameHead(skin);
-  const bell: number = shape === "bellShaped" ? BELL / half[1] : 0;
+  const bell: number = line.bell / half[1];
   // Register the frontal rise to the same eye plane as the scalp meridians.
   // The source's temple blend returns to the measured ear frame at the corner.
   const offset: number = ((eyes ?? centre[1]) - centre[1]) / half[1];
@@ -54,31 +50,53 @@ export function prepareHumanHairline(
     const axn: number = Math.abs(point[2] - centre[2]) / half[2];
     const yn: number = (centre[0] - point[0]) / half[0];
     const zn: number = (point[1] - centre[1]) / half[1];
-    const recession: number = line.recession * band((axn - 0.56) / 0.18) * clip((-0.12 - yn) / 0.3);
-    const corner: number = clip(pow(axn / 0.78, 1.75));
-    const front: number = line.front + offset * (1 - corner) - line.corner * corner + recession + retreat +
+    const recession: number = line.recession *
+      band((axn - 0.56) / 0.18) *
+      clip((-0.12 - yn) / 0.3);
+    const corner: number = clip(pow(axn / 0.78, line.arch));
+    const front: number = line.front + offset * (1 -
+      corner) - line.corner * corner + recession + retreat +
       bell * band(axn / 0.16);
     const anterior: number = front -
       line.peakDepth * band((yn - ear.front - line.peak) / 0.22) * clip((axn - 0.52) / 0.18);
 
-    const bottom: number = ear.bottom + line.sideburnEnd * (ear.top - ear.bottom);
-    const down: number = clip((ear.top + 0.18 - zn) / Math.max(ear.top + 0.18 - bottom, 0.05));
-    const fore: number = ear.front - line.sideburn + line.sideburnTaper * pow(down, 1.15);
+    const bottom: number = ear.bottom +
+      line.sideburnEnd * (ear.top -
+      ear.bottom);
+    const down: number = clip(
+      (ear.top + 0.18 - zn) / Math.max(ear.top + 0.18 - bottom, 0.05),
+    );
+    const fore: number = ear.front - line.sideburn +
+      line.sideburnTaper * pow(down, 1.15);
     const sideburn: number = clip((yn - fore) / 0.065) * clip((ear.front + 0.04 - yn) / 0.045) *
       clip((axn - 0.54) / 0.12) * clip((ear.top + 0.26 - zn) / 0.14);
 
     const back: number = ear.back + line.behindEar;
-    const round: number = pow(clip((yn - back) / Math.max(0.92 - back, 0.2)), 0.75);
-    const nape: number = line.nape + line.napeTaper * clip(pow(axn / 0.65, 1.5));
-    const posterior: number = (1 - round) * (0.35 * ear.top + 0.65 * line.mastoid) + round * nape;
+    const round: number = pow(
+      clip((yn - back) / Math.max(0.92 - back, 0.2)),
+      0.75,
+    );
+    const nape: number = line.nape +
+      line.napeTaper * clip(pow(axn / 0.65, 1.5));
+    const posterior: number = (1 -
+      round) * (0.35 * ear.top +
+      0.65 * line.mastoid) +
+      round * nape;
     const behind: number = clip((yn - ear.back + 0.02) / 0.11);
     const over: number = clip((yn - ear.front + 0.08) / 0.12) * (1 - behind);
 
-    const floor: number = (1 - over - behind) * anterior + over * (ear.top + line.overEar) + behind * posterior;
+    const floor: number = (1 -
+      over -
+      behind) * anterior +
+      over * (ear.top +
+      line.overEar) +
+      behind * posterior;
     return zn - floor * (1 - sideburn) - Math.min(floor, bottom) * sideburn;
   }
 
-  return (point: AutoMovieVector3Tuple): number => half[1] * (rise(point) - EDGE);
+  return (point: AutoMovieVector3Tuple): number => half[1] *
+    (rise(point) -
+    EDGE);
 }
 
 /** The head's box and its ears in that box. */
@@ -100,13 +118,19 @@ interface IFrame {
  * neck, so the box ends at the menton.
  */
 function frameHead(skin: IHumanHairlineSkin): IFrame {
-  const { positions }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
+  const { positions }: IAutoMovieMesh = skin.bodyMesh;
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(skin.model.rig!.rig);
+  /** Whether a joint is the head or one that it carries. */
+  function hangs(joint: string): boolean {
+    const parent: string | null | undefined = parents.get(joint);
+    return joint === "head" || (typeof parent === "string" && hangs(parent));
+  }
   const carried: Uint8Array = Uint8Array.from(
     binding.joints,
-    (joint: string): number => (HEAD.test(joint) ? 1 : 0),
+    (joint: string): number => (hangs(joint) ? 1 : 0),
   );
   const boneIndices: ArrayLike<number> = binding.boneIndices;
   const weights: ArrayLike<number> = binding.weights;
@@ -175,13 +199,19 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
     centre,
     half,
     ear: {
-      front: quantile(backs, 0.02), back: quantile(backs, 0.98),
-      top: quantile(heights, 0.985), bottom: quantile(heights, 0.015),
+      front: quantile(backs, 0.02),
+      back: quantile(backs, 0.98),
+      top: quantile(heights, 0.985),
+      bottom: quantile(heights, 0.015),
     },
   };
 }
 
-/** Quantile by linear interpolation, as `numpy.percentile` takes it. */
+/**
+ * Quantile by linear interpolation, as `numpy.percentile` takes it.
+ *
+ * @reference [NumPy](https://github.com/numpy/numpy): the percentile
+ */
 function quantile(values: number[], share: number): number {
   values.sort((a: number, b: number): number => a - b);
   const at: number = share * (values.length - 1);
@@ -201,17 +231,7 @@ function clip(value: number): number {
 }
 
 /**
- * Rise of a bell-shaped midline above the average hairline, metres.
- * Source: Zhang et al. 2026, PMC13597767, figure 1: "approximately 2 cm higher
- * than the population average".
- */
-const BELL: number = 0.02;
-
-/**
  * Lowest rise of the scalp. The source's probability is a logistic 0.065 wide,
  * and its `build_canonical_scalp_map` admits it from 0.35.
  */
 const EDGE: number = 0.065 * Math.log(0.35 / 0.65);
-
-/** The head joint and the joints it carries. */
-const HEAD: RegExp = /^(head|jaw|tongue\w*|(left|right)(Eye|UpperLid|LowerLid))$/u;

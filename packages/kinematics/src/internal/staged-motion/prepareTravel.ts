@@ -24,8 +24,6 @@ import { trackCurve } from "./trackCurve";
 import { trackJumps } from "./trackJumps";
 import { varyLinks } from "./varyLinks";
 
-const PRODUCER: string = "AutoMovieKinematicsLinkTravel.prepare";
-
 /**
  * Number the links of bodies and of what holds them, and prepare their places and bounds.
  *
@@ -65,21 +63,32 @@ export function prepareTravel(
     let isKnown: boolean = true;
     let next: number = body;
     while (next >= 0 && !found.has(next)) {
-      const curves: IBodyCurves | null = curvesOf(movement, next, interval, report);
+      const curves: IBodyCurves | null = curvesOf(
+        movement,
+        next,
+        interval,
+        report,
+      );
       found.set(next, curves);
       chain.push(next);
       isKnown = curves !== null;
       next = curves ? curves.carrier : -1;
       if (chain.includes(next)) {
         report({
-          kind: "cycle", segments: ["bodies"], value: chain.slice(chain.indexOf(next)), expected: "A holder that is not held by what it holds",
-          reason: `The body ${next} is held by a body that it holds.`, fix: "Let one of these bodies stand in the world.",
+          kind: "cycle",
+          segments: ["bodies"],
+          value: chain.slice(chain.indexOf(next)),
+          expected: "A holder that is not held by what it holds",
+          reason: `The body ${next} is held by a body that it holds.`,
+          fix: "Let one of these bodies stand in the world.",
         });
         isKnown = false;
         next = -1;
       }
     }
-    if (isKnown && (next < 0 || found.get(next))) order.push(...chain.reverse());
+    if (isKnown && (next < 0 ||
+      found.get(next)))
+      order.push(...chain.reverse());
     else for (const one of chain) found.set(one, null);
   }
 
@@ -91,26 +100,72 @@ export function prepareTravel(
     first[body] = count;
     count += rig.links.length;
     return {
-      rig, curves, first: first[body]!, place: trackCurve(curves.place, interval), attitude: trackCurve(curves.attitude, interval),
-      coordinates: curves.coordinates.map((curve, index) => (curve && rig.coordinates[index]!.link >= 0 ? trackCurve(curve, interval) : null)),
+      rig,
+      curves,
+      first: first[body]!,
+      place: trackCurve(curves.place, interval),
+      attitude: trackCurve(curves.attitude, interval),
+      coordinates: curves.coordinates.map(
+        (curve, index) => (curve && rig.coordinates[index]!.link >= 0
+          ? trackCurve(curve, interval)
+          : null),
+      ),
+      parted: new Map(
+        curves.parted?.map(({ link, place, attitude }) => [
+          link,
+          {
+            place: trackCurve(place, interval),
+            attitude: trackCurve(attitude, interval),
+          },
+        ]),
+      ),
     };
   });
-  const tracks: readonly ICurveTrack[] = bodies.flatMap(({ place, attitude, coordinates }) => [place, attitude, ...coordinates.filter((track) => track !== null)]);
-  return answerWith<AutoMovieKinematicsLinkTravel.ITravel>({
-    links: numberLinks(bodies, first), first,
-    knots: rising(start < end ? [start, end, ...tracks.flatMap((track) => [...track.knots])] : [start]),
-    jumps: rising(tracks.flatMap(trackJumps)),
-    place: (at, out) => placeLinks(bodies, at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
-    vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
-    bend: (from, to, out) => bendLinks(bodies, from, to, out),
-  }, errors);
+  const tracks: readonly ICurveTrack[] = bodies.flatMap(
+    ({ place, attitude, coordinates, parted }) => [
+      place,
+      attitude,
+      ...Array.from(parted.values()).flatMap((one) => [one.place, one.attitude]),
+      ...coordinates.filter((track) => track !== null),
+    ],
+  );
+  return answerWith<AutoMovieKinematicsLinkTravel.ITravel>(
+    {
+      links: numberLinks(bodies, first),
+      first,
+      knots: rising(
+        start < end
+          ? [start, end, ...tracks.flatMap((track) => [...track.knots])]
+          : [start],
+      ),
+      jumps: rising(tracks.flatMap(trackJumps)),
+      place: (at, out) =>
+        placeLinks(
+          bodies,
+          at[0]!,
+          start < end && at[0]! >= end ? "left" : "right",
+          out,
+        ),
+      vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
+      bend: (from, to, out) => bendLinks(bodies, from, to, out),
+    },
+    errors,
+  );
 }
 
+const PRODUCER: string = "AutoMovieKinematicsLinkTravel.prepare";
+
 /** An interval that ends behind its begin. An end that is no number is the other one. */
-function orderInterval(stated: IAutoMovieMotionInterval): IAutoMovieMotionInterval {
+function orderInterval(
+  stated: IAutoMovieMotionInterval,
+): IAutoMovieMotionInterval {
   if (stated.start <= stated.end) return stated;
-  const ends: readonly number[] = [stated.start, stated.end].filter((second) => !Number.isNaN(second));
-  return ends.length > 0 ? { start: Math.min(...ends), end: Math.max(...ends) } : { start: 0, end: 0 };
+  const ends: readonly number[] = [stated.start, stated.end].filter(
+    (second) => !Number.isNaN(second),
+  );
+  return ends.length > 0
+    ? { start: Math.min(...ends), end: Math.max(...ends) }
+    : { start: 0, end: 0 };
 }
 
 function curvesOf(
@@ -122,10 +177,22 @@ function curvesOf(
 }
 
 /** Write the frames of all links at one second. A holder is placed before what it holds. */
-function placeLinks(bodies: readonly ITravelBody[], second: number, side: AutoMovieCompilerSide, out: Float64Array): void {
+function placeLinks(
+  bodies: readonly ITravelBody[],
+  second: number,
+  side: AutoMovieCompilerSide,
+  out: Float64Array,
+): void {
   const placed: Map<number, AutoMovieKinematicsTreeSweep.ISweep> = new Map();
   for (const { rig, curves, first } of bodies) {
-    const sweep = placeBody(rig, curves, second, side, false, curves.carrier < 0 ? null : placed.get(curves.carrier)!);
+    const sweep = placeBody(
+      rig,
+      curves,
+      second,
+      side,
+      false,
+      curves.carrier < 0 ? null : placed.get(curves.carrier)!,
+    );
     placed.set(curves.body, sweep);
     out.set(sweep.frames, 7 * first);
   }

@@ -23,7 +23,9 @@ export function findRecoveryPathCorners(
   const count: number = points.length;
   const inset: number = closed ? 0 : 1;
   for (let i: number = inset; i < count - inset; i++) {
-    const before: Readonly<AutoMovieVector3Tuple> = points[(i + count - 1) % count]!,
+    const before: Readonly<AutoMovieVector3Tuple> = points[(i + count -
+      1) %
+      count]!,
       at: Readonly<AutoMovieVector3Tuple> = points[i]!,
       after: Readonly<AutoMovieVector3Tuple> = points[(i + 1) % count]!;
     const turn: number | null = measureRecoveryTurnDegrees(

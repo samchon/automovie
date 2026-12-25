@@ -1,13 +1,17 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { correspondenceConstructionPortCurveLengths } from "./correspondenceConstructionPortCurveLengths";
 import { correspondenceConstructionPortCurvePhases } from "./correspondenceConstructionPortCurvePhases";
-import type {
-  IAutoMovieConstructionSplitBand,
-} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 
 /** Match each loop point to its rail phase, retaining findings in probe order. */
 export function correspondenceConstructionPortCurve(

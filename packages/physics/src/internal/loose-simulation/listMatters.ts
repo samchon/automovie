@@ -1,34 +1,37 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieRigLooseCord, IAutoMovieRigLooseSheet, IAutoMovieRigLooseVolume } from "@automovie/interface";
+import type {
+  IAutoMovieRigLooseCord,
+  IAutoMovieRigLooseSheet,
+  IAutoMovieRigLooseVolume,
+  IAutoMovieRigMaterial,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseMaterial } from "./ILooseMaterial";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMesh } from "./ILooseMesh";
 import type { IPartMesh } from "./IPartMesh";
 import { blendPoints } from "./blendPoints";
 import { createMesh } from "./createMesh";
+import { fillDensity } from "./fillDensity";
 import { prepareSheet } from "./prepareSheet";
 import { prepareVolume } from "./prepareVolume";
+import { spreadPoints } from "./spreadPoints";
 import { weighMatter } from "./weighMatter";
 
 /** Share of the tolerance around the surface of a volume at which it is met, since its points have no size. */
 const SKIN: number = 1 / 10;
 
-/** The loose parts that are made of points. */
-interface IListed {
-  /** What is moved: the cords, then sheets and volumes. */
-  readonly matters: readonly ILooseMatter[];
-
-  /** What is only carried by the root of its body, in its rest shape. */
-  readonly carried: readonly ILooseMatter[];
-}
+/** Share of the tolerance by which points of a cord that lie in one place are set apart. Nobody sees less. */
+const APART: number = 1 / 10;
 
 /**
  * List the loose parts that are made of points.
  *
- * A cord with a piece without a mass, and a sheet or a volume without any mass at all, keep their rest shape and go
- * with the root of their body.
+ * Matter without a density counts as water. Neighbours of a cord that lie in one place are set apart by less than
+ * the tolerance. Only what has no extent at all, such as a sheet without an area, has nothing that could move by itself.
+ * It keeps its rest shape and goes with the root of its body.
  *
  * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out.
  */
@@ -43,59 +46,157 @@ export function listMatters(
     for (const part of loose) {
       const found = rig.loose?.[part];
       if (!found) {
-        report.tell("reference", [body, part], "the number of a loose part of the rig", `Body ${body} has no loose part ${part}. It is left out.`, "Name a part that the rig declares.");
+        report.tell(
+          "reference",
+          [body, part],
+          "the number of a loose part of the rig",
+          `Body ${body} has no loose part ${part}. It is left out.`,
+          "Name a part that the rig declares.",
+        );
         continue;
       }
       if (found.type === "joints") continue;
       if (found.rest.some((value) => !Number.isFinite(value))) {
-        report.tell("range", [body, part], "finite rest places", `A rest place of loose part "${found.id}" of body ${body} is no number. The part is left out.`, "State three numbers for each point.");
+        report.tell(
+          "range",
+          [body, part],
+          "finite rest places",
+          `A rest place of loose part "${found.id}" of body ${body} is no number. The part is left out.`,
+          "State three numbers for each point.",
+        );
         continue;
       }
-      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = keepLoss(report, body, found);
+      const dense: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = fillDensity(
+        report,
+        body,
+        keepLoss(report, body, found),
+      );
+      const rest: Float64Array = dense.type === "cord"
+        ? spreadPoints(dense.rest, dense.closed, APART * tolerance.distance)
+        : dense.rest;
+      if (rest !== dense.rest)
+        report.tell("range", [body, part], "points of a cord that lie apart", `Neighbouring points of loose part "${dense.id}" of body ${body} lie in one place. They are set apart by up to ${APART * tolerance.distance} metres along it.`, "Leave out points that lie in one place.");
+      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = { ...dense, rest };
       const whole: ILooseMesh = createMesh(declared);
-      const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ?? whole;
+      const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ??
+        whole;
       const matter: ILooseMatter = {
-        index, part: { body, link: null, loose: part }, declared, material: rig.materials?.find(({ id }) => id === declared.material) ?? null,
-        first: 0, count: mesh.count, mesh, rest: blendPoints(mesh, declared.rest),
-        radius: declared.type === "cord" ? declared.radius : declared.type === "sheet" ? declared.thickness / 2 : SKIN * tolerance.distance,
+        index,
+        part: { body, link: null, loose: part },
+        declared,
+        materials: listMaterials(rig.materials ?? [], declared),
+        first: 0,
+        count: mesh.count,
+        mesh,
+        rest: blendPoints(mesh, declared.rest),
+        radius: declared.type === "cord"
+          ? (declared.flat?.thickness === undefined ? declared.radius : declared.flat.thickness / 2)
+          : declared.type === "sheet"
+            ? declared.thickness / 2
+            : SKIN * tolerance.distance,
       };
       if (declared.type !== "cord") {
-        const own: ILooseMatter = declared.type === "sheet" ? prepareSheet(report, matter, declared) : prepareVolume(report, matter, declared);
+        const own: ILooseMatter = declared.type === "sheet"
+          ? prepareSheet(report, matter, declared)
+          : prepareVolume(report, matter, declared);
         const weights: Float64Array = weighMatter(own);
-        const heavy: boolean = weights.some((weight) => weight > 0) && weights.every((weight) => weight >= 0 && weight < Infinity);
+        const heavy: boolean = weights.some((weight) => weight > 0) &&
+          weights.every((
+          weight,
+        ) => weight >= 0 && weight < Infinity);
         if (!heavy)
-          report.tell("range", [body, part], "cells with an extent and a density above 0", `Loose part "${declared.id}" of body ${body} has no mass that can be moved. It keeps its rest shape, goes with the root of its body and touches nothing.`, "State a density above 0, and keep the points of its cells apart.");
+          report.tell("range", [body, part], "cells with an extent", `Loose part "${declared.id}" of body ${body} has no extent that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Keep the points of its cells apart.");
         (heavy ? moved : carried).push(own);
         continue;
       }
-      const flat: number = mesh.parents.length === 0 ? 0 : weighMatter(matter).findIndex((weight) => !(weight > 0 && weight < Infinity));
+      const flat: number = mesh.parents.length === 0
+        ? 0
+        : weighMatter(matter).findIndex(
+            (weight) => !(weight > 0 && weight < Infinity),
+          );
       if (flat >= 0) {
-        report.tell("range", [body, part, flat], "pieces with a length and a density above 0", `Piece ${flat} of loose part "${declared.id}" of body ${body} has no mass at rest. The part keeps its rest shape, goes with the root of its body and touches nothing.`, "Leave the piece out, or keep its points apart.");
+        report.tell(
+          "range",
+          [body, part, flat],
+          "a cord with a length",
+          `Loose part "${declared.id}" of body ${body} has no length that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`,
+          "State two points that lie apart, and a radius above 0.",
+        );
         carried.push(matter);
         continue;
       }
       moved.push(matter);
     }
   let first: number = 0;
-  const matters: readonly ILooseMatter[] = [true, false].flatMap((strung) => moved.filter(({ declared: { type } }) => (type === "cord") === strung)).map((matter) => {
-    const own: ILooseMatter = { ...matter, first };
-    first += matter.count;
-    return own;
-  });
+  const matters: readonly ILooseMatter[] = [true, false].flatMap((strung) => moved.filter((
+    { declared: { type } },
+  ) => (type === "cord") === strung)).map(
+    (matter) => {
+      const own: ILooseMatter = { ...matter, first };
+      first += matter.count;
+      return own;
+    },
+  );
   return { matters, carried };
 }
 
+/** List the materials that a part names, each once. */
+function listMaterials(
+  known: readonly IAutoMovieRigMaterial[],
+  declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume,
+): readonly ILooseMaterial[] {
+  const runs: readonly IAutoMovieRigLooseSheet.IPanel[] = declared.type === "sheet"
+    ? (declared.panels ?? [])
+    : [];
+  const ids: ReadonlySet<string> = new Set([
+    declared.material,
+    ...runs.map(({ material }) => material ?? declared.material),
+  ]);
+  return Array.from(ids, (id) => ({
+    id,
+    material: known.find((one) => one.id === id) ?? null,
+  }));
+}
+
+/** The loose parts that are made of points. */
+interface IListed {
+  /** What is moved: the cords, then sheets and volumes. */
+  readonly matters: readonly ILooseMatter[];
+
+  /** What is only carried by the root of its body, in its rest shape. */
+  readonly carried: readonly ILooseMatter[];
+}
+
 /** Whether a mesh can come from the points and cells that a rig declares. */
-function fits({ count, cells, parents, points, sides }: ILooseMesh, whole: ILooseMesh): boolean {
-  return cells.length * whole.parents.length === whole.cells.length * parents.length && points.length === 3 * count && cells.every((point) => point < count)
-    && parents.every((cell) => cell < whole.parents.length) && points.every((point) => point < whole.count) && sides.every(({ a, b }) => a < count && b < count);
+function fits(
+  { count, cells, parents, points, sides }: ILooseMesh,
+  whole: ILooseMesh,
+): boolean {
+  return cells.length * whole.parents.length === whole.cells.length * parents.length && points.length === 3 * count && cells.every((
+    point,
+  ) => point < count)
+    && parents.every((cell) => cell < whole.parents.length) && points.every((
+      point,
+    ) => point < whole.count) && sides.every((
+      { a, b, c = 0 },
+    ) => a < count && b < count && c < count);
 }
 
 /** Keep the share of its speed that a part loses in a second below 1. */
-function keepLoss<Matter extends { readonly id: string; readonly damping?: number }>(report: IFindingReport, body: number, matter: Matter): Matter {
+function keepLoss<Matter extends { readonly id: string; readonly damping?: number }>(
+  report: IFindingReport,
+  body: number,
+  matter: Matter,
+): Matter {
   const { id, damping } = matter;
   if (damping === undefined || (damping >= 0 && damping < 1)) return matter;
   const nearest: number = damping >= 1 ? Math3.adjacentFloat64(1, false) : 0;
-  report.tell("range", [damping, nearest], "a share from 0 up to, but not, 1", `Loose part "${id}" of body ${body} loses ${damping} of its speed in a second. ${nearest} is taken.`, "State a share below 1.");
+  report.tell(
+    "range",
+    [damping, nearest],
+    "a share from 0 up to, but not, 1",
+    `Loose part "${id}" of body ${body} loses ${damping} of its speed in a second. ${nearest} is taken.`,
+    "State a share below 1.",
+  );
   return { ...matter, damping: nearest };
 }

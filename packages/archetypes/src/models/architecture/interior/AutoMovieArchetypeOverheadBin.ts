@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { OVERHEAD_BIN_BUILD } from "../../../internal/overhead-bin/OVERHEAD_BIN_BUILD";
+import { OVERHEAD_BIN_COLORS } from "../../../internal/overhead-bin/OVERHEAD_BIN_COLORS";
 import { OVERHEAD_BIN_REFERENCE } from "../../../internal/overhead-bin/OVERHEAD_BIN_REFERENCE";
 import { OVERHEAD_BIN_UNITS } from "../../../internal/overhead-bin/OVERHEAD_BIN_UNITS";
 import { createOverheadBinArchetype } from "../../../internal/overhead-bin/createOverheadBinArchetype";
@@ -37,12 +39,12 @@ export namespace AutoMovieArchetypeOverheadBin {
    * - `doorHinge`: the door's hinge along `-X` at its top edge, `doorTravel` up
    *   and out.
    * - `latch`: the push button on the door face, pressed along `-Y` of its
-   *   frame.
-   * - `opening`: the shell's front opening inside its walls, `+Z` through.
+   *   frame. It holds the shut door until it is pressed.
+   * - `mouth`: the shell's front opening inside its walls, `+Z` through.
    * - `shelfSurface`: the level floor of the bin where luggage rests, from the
    *   opening back to the rounded rear corner, `+Y` up.
    */
-  export type Affordance = "doorHinge" | "latch" | "opening" | "shelfSurface";
+  export type Affordance = "doorHinge" | "latch" | "mouth" | "shelfSurface";
 
   /**
    * What the author states, and what the compiler reads from it for the latch's
@@ -85,18 +87,46 @@ export namespace AutoMovieArchetypeOverheadBin {
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `overheadBin`. */
     id?: string;
+
+    /** What differs from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** How the latch is made. */
+  export interface IBuild {
+    /** The share of the latch's travel after which it lets the door go. */
+    release: number;
+  }
+
+  /** The build of a bin whose author states none; the sizes are estimates. */
+  export const BUILD: Readonly<IBuild> = OVERHEAD_BIN_BUILD;
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `shell`: the shell and its two ends.
+   * - `door`: the door and its cheeks.
+   * - `latch`: the push button.
+   */
+  export type Colored = "shell" | "door" | "latch";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    OVERHEAD_BIN_COLORS;
 
   /** No measured range was read; every dimension is stated. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored layout, not measured from any aircraft. */
+  /** One layout. Its sizes are estimates that an author can state over. */
   export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     OVERHEAD_BIN_REFERENCE;
 }

@@ -1,8 +1,11 @@
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IHermiteField } from "./IHermiteField";
+import { centreSpacing } from "./centreSpacing";
 import { fitHermiteField } from "./fitHermiteField";
+import { spreadCap } from "./spreadCap";
 
 /**
  * Fit one region's compactly supported field to its rest vertices.
@@ -11,16 +14,17 @@ import { fitHermiteField } from "./fitHermiteField";
  * region's vertices; at each end of the carrying bone segment that is a joint
  * with a neighbouring region, the region drops vertices whose projection on
  * the segment falls within `h = 0.05` of that end or beyond it, where the
- * neighbour's field takes over, and closes the end by one centre on the
- * segment's line, past the joint by the distance from the joint to the
- * region's nearest vertex, its normal along the segment outward. A free end,
+ * neighbour's field takes over, and closes the end by a flat cap on that plane,
+ * its normals along the segment outward. A free end,
  * such as a limb's tip, keeps its vertices and needs no closure. The support
  * radius is the largest distance from the segment, or from the centres' mean
  * without one, to a sampled centre.
  *
  * Own: farthest-point sampling stands for the paper's Poisson disk sampling;
  * both spread the centres evenly, and farthest-point sampling is
- * deterministic.
+ * deterministic. The paper closes an end by one point past the joint. The cap
+ * holds points as far apart as the samples, so it follows the size and the
+ * density of any region.
  *
  * @param positions Rest positions, `[x, y, z, ...]`, metres.
  * @param normals Rest unit vertex normals, laid out as `positions`.
@@ -86,8 +90,10 @@ export function fitImplicitRegion(
   let lastIdx: number = 0;
   let farthest: number = -1;
   for (let at: number = 0; at < keptCount; ++at) {
-    const distance: number = Math.hypot(
-      keptPos[3 * at]! - middle[0]!, keptPos[3 * at + 1]! - middle[1]!, keptPos[3 * at + 2]! - middle[2]!,
+    const distance: number = hypotBinary64(
+      keptPos[3 * at]! - middle[0]!,
+      keptPos[3 * at + 1]! - middle[1]!,
+      keptPos[3 * at + 2]! - middle[2]!,
     );
     if (distance > farthest + slack) [farthest, lastIdx] = [distance, at];
   }
@@ -145,142 +151,40 @@ export function fitImplicitRegion(
     const ux: number = axis[0]! / length;
     const uy: number = axis[1]! / length;
     const uz: number = axis[2]! / length;
-    // Build an orthonormal basis (t1, t2) perpendicular to the segment axis.
-    const refX: number = Math.abs(ux) < 0.9 ? 1 : 0;
-    const refY: number = Math.abs(ux) < 0.9 ? 0 : 1;
-    const t1RawX: number = uy * 0 - uz * refY;
-    const t1RawY: number = uz * refX - ux * 0;
-    const t1RawZ: number = ux * refY - uy * refX;
-    const t1Len: number = Math.hypot(t1RawX, t1RawY, t1RawZ);
-    const t1x: number = t1RawX / t1Len;
-    const t1y: number = t1RawY / t1Len;
-    const t1z: number = t1RawZ / t1Len;
-    const t2x: number = uy * t1z - uz * t1y;
-    const t2y: number = uz * t1x - ux * t1z;
-    const t2z: number = ux * t1y - uy * t1x;
-
     // Close each joined cut end on its cut plane (Vaillant et al. 2013,
-    // section 4.1): place a cap centre at the cut rim's centroid plus an
-    // inner ring sampled from the cut-boundary loop sectors, all with outward
-    // normal along the bone axis. A single axial point leaves an open annulus
-    // that balloons past the joint cut; closing the loop bounds the field
-    // cleanly at the cut plane.
-    for (const [end, sign, cutAlong] of [
+    // section 4.1) by a flat cap, sampled as densely as the surface. A single
+    // point there would leave an open annulus that balloons past the cut.
+    const spacing: number = centreSpacing(centres);
+    for (const [end, sign, cut] of [
       [0, -1, CULL],
-      [3, 1, 1 - CULL],
+      [1, 1, 1 - CULL],
     ] as const) {
-      if (!joined[end === 0 ? 0 : 1]) continue;
-      const ox: number = sign * ux;
-      const oy: number = sign * uy;
-      const oz: number = sign * uz;
-      const planeX: number = segment[0]! + cutAlong * axis[0]!;
-      const planeY: number = segment[1]! + cutAlong * axis[1]!;
-      const planeZ: number = segment[2]! + cutAlong * axis[2]!;
-
-      // Collect cut-boundary kept vertices near `cutAlong` (within 0.08 or
-      // closest band if sparse) to find the cap centroid and radial profile.
-      let minDelta: number = Infinity;
-      for (const v of kept) {
-        const along: number =
-          ((positions[3 * v]! - segment[0]!) * axis[0]! +
-            (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
-            (positions[3 * v + 2]! - segment[2]!) * axis[2]!) /
-          length2;
-        const delta: number = Math.abs(along - cutAlong);
-        if (delta < minDelta) minDelta = delta;
-      }
-      const band: number = Math.max(0.08, minDelta + 0.04);
-      let cx: number = 0;
-      let cy: number = 0;
-      let cz: number = 0;
-      let rimCount: number = 0;
+      if (!joined[end]) continue;
+      // How far each kept vertex lies past the cut plane.
+      const past: number[] = kept.map(
+        (v: number): number =>
+          (positions[3 * v]! - segment[0]!) * ux +
+          (positions[3 * v + 1]! - segment[1]!) * uy +
+          (positions[3 * v + 2]! - segment[2]!) * uz -
+          cut * length,
+      );
+      const least: number = past.reduce(
+        (near: number, far: number): number => Math.min(near, Math.abs(far)),
+        Infinity,
+      );
       const rim: number[] = [];
-      for (const v of kept) {
-        const along: number =
-          ((positions[3 * v]! - segment[0]!) * axis[0]! +
-            (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
-            (positions[3 * v + 2]! - segment[2]!) * axis[2]!) /
-          length2;
-        if (Math.abs(along - cutAlong) > band) continue;
-        // Project onto the cut plane.
-        const proj: number = (along - cutAlong) * length;
-        const rx: number = positions[3 * v]! - proj * ux;
-        const ry: number = positions[3 * v + 1]! - proj * uy;
-        const rz: number = positions[3 * v + 2]! - proj * uz;
-        cx += rx;
-        cy += ry;
-        cz += rz;
-        rim.push(rx, ry, rz);
-        ++rimCount;
-      }
-      if (rimCount === 0) {
-        cx = planeX;
-        cy = planeY;
-        cz = planeZ;
-      } else {
-        cx /= rimCount;
-        cy /= rimCount;
-        cz /= rimCount;
-      }
-
-      const capPoints: [number, number, number][] = [[cx, cy, cz]];
-      // Divide the cut-boundary loop into 6 angular sectors and place one
-      // half-radius cap centre per populated sector.
-      const SECTORS: number = 6;
-      const sectorR: Float64Array = new Float64Array(SECTORS);
-      const sectorN: Int32Array = new Int32Array(SECTORS);
-      let meanR: number = 0;
-      for (let i: number = 0; i < rim.length; i += 3) {
-        const dx: number = rim[i]! - cx;
-        const dy: number = rim[i + 1]! - cy;
-        const dz: number = rim[i + 2]! - cz;
-        const uCoord: number = dx * t1x + dy * t1y + dz * t1z;
-        const vCoord: number = dx * t2x + dy * t2y + dz * t2z;
-        const r: number = Math.hypot(uCoord, vCoord);
-        meanR += r;
-        if (r > 1e-5) {
-          let angle: number = Math.atan2(vCoord, uCoord);
-          if (angle < 0) angle += 2 * Math.PI;
-          const s: number = Math.min(
-            SECTORS - 1,
-            Math.floor((angle / (2 * Math.PI)) * SECTORS),
+      kept.forEach((v: number, at: number): void => {
+        const far: number = past[at]!;
+        if (Math.abs(far) <= least + spacing)
+          rim.push(
+            positions[3 * v]! - far * ux,
+            positions[3 * v + 1]! - far * uy,
+            positions[3 * v + 2]! - far * uz,
           );
-          sectorR[s] = sectorR[s]! + r;
-          sectorN[s] = sectorN[s]! + 1;
-        }
-      }
-      if (rimCount > 0) meanR /= rimCount;
-      const minSep2: number = (0.2 * meanR) ** 2;
-      if (meanR > 1e-4) {
-        for (let s: number = 0; s < SECTORS; ++s) {
-          const r: number =
-            sectorN[s]! > 0 ? sectorR[s]! / sectorN[s]! : meanR;
-          const angle: number = ((s + 0.5) / SECTORS) * 2 * Math.PI;
-          const halfR: number = 0.5 * r;
-          const px: number =
-            cx + halfR * (Math.cos(angle) * t1x + Math.sin(angle) * t2x);
-          const py: number =
-            cy + halfR * (Math.cos(angle) * t1y + Math.sin(angle) * t2y);
-          const pz: number =
-            cz + halfR * (Math.cos(angle) * t1z + Math.sin(angle) * t2z);
-          let clear: boolean = true;
-          for (let j: number = 0; j < centres.length; j += 3) {
-            const d2: number =
-              (px - centres[j]!) ** 2 +
-              (py - centres[j + 1]!) ** 2 +
-              (pz - centres[j + 2]!) ** 2;
-            if (d2 < minSep2) {
-              clear = false;
-              break;
-            }
-          }
-          if (clear) capPoints.push([px, py, pz]);
-        }
-      }
-      for (const [px, py, pz] of capPoints) {
-        centres.push(px, py, pz);
-        centreNormals.push(ox, oy, oz);
-      }
+      });
+      for (const place of spreadCap(rim, centres, spacing)) centres.push(place);
+      while (centreNormals.length < centres.length)
+        centreNormals.push(sign * ux, sign * uy, sign * uz);
     }
   }
   const field: IHermiteField | null = fitHermiteField(centres, centreNormals);
@@ -315,7 +219,7 @@ export function fitImplicitRegion(
     }
     radius = Math.max(
       radius,
-      Math.hypot(
+      hypotBinary64(
         positions[3 * v]! - ox,
         positions[3 * v + 1]! - oy,
         positions[3 * v + 2]! - oz,

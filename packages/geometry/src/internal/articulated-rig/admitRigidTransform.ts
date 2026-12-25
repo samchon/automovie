@@ -1,14 +1,17 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
+
 const normalize = AutoMovieGeometryQuaternion.normalize;
 
 /**
  * Admit source or composed rigid data before normalizing its nonzero
- * quaternion.
+ * quaternion. A scale that frames were composed into is one within the
+ * tolerance of a unit, and is given back as one.
  */
 export function admitRigidTransform(
   raw: IAutoMovieTransform,
@@ -27,7 +30,7 @@ export function admitRigidTransform(
     w: turn.w,
   };
   for (const axis of ["x", "y", "z"] as const)
-    if (raw.scale[axis] !== 1)
+    if (!(Math.abs(raw.scale[axis] - 1) <= UNIT_TOLERANCE))
       throw new RangeError("Articulated transforms need unit scale");
   if (
     Math.max(

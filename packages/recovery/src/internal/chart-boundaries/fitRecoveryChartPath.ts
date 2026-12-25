@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
 import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
-import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
 import type { IRecoveryChartPath } from "./IRecoveryChartPath";
 
 /**
@@ -47,25 +47,40 @@ export function fitRecoveryChartPath(
       maxSpans: input.maxSpans,
       parameterization: "chord",
     },
-    (span: number, first: number, last: number, parameters: readonly number[]): void => {
+    (
+      span: number,
+      first: number,
+      last: number,
+      parameters: readonly number[],
+    ): void => {
       accepted.push({ span, first, last, parameters });
     },
   );
   if (!fitted.success) return { ...fitted, value: null };
   const widths: readonly number[] = fitted.value.curve.phaseIntervals;
-  const total: number = widths.reduce((sum: number, width: number): number => sum + width, 0);
+  const total: number = widths.reduce(
+    (sum: number, width: number): number => sum + width,
+    0,
+  );
   const knots: number[] = [0];
   for (const width of widths) knots.push(knots.at(-1)! + width / total);
   knots[knots.length - 1] = 1;
-  const parameters: number[] = new Array<number>(input.pointsMm.length).fill(NaN);
+  const parameters: number[] = new Array<number>(input.pointsMm.length).fill(
+    NaN,
+  );
   for (const row of accepted)
     for (let i: number = row.first; i <= row.last; i++)
       parameters[i] =
         knots[row.span]! +
-        (knots[row.span + 1]! - knots[row.span]!) * row.parameters[i - row.first]!;
+        (knots[row.span +
+          1]! -
+          knots[row.span]!) * row.parameters[i -
+          row.first]!;
   parameters[0] = 0;
   parameters[parameters.length - 1] = 1;
-  if (parameters.some((x: number, i: number): boolean => i > 0 && x <= parameters[i - 1]!))
+  if (
+    parameters.some((x: number, i: number): boolean => i > 0 && x <= parameters[i - 1]!)
+  )
     return refuseRecoveryAdmission(
       "$input.pointsMm",
       parameters,

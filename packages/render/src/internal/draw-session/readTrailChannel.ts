@@ -41,9 +41,7 @@ export function readTrailChannel(
     numbers: readonly number[],
   ): ITrailChannelRead {
     // A comparison with infinity is false for a NaN too.
-    return numbers.every(
-      (entry: number): boolean => Math.abs(entry) < Infinity,
-    )
+    return numbers.every((entry: number): boolean => Math.abs(entry) < Infinity)
       ? { channel, value, invalid: false }
       : { channel, value: null, invalid: true };
   }

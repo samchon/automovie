@@ -1,4 +1,4 @@
-import type { deliverPlayed } from "../../internal/export/deliverPlayed";
+import type { IExportPlay } from "./IExportPlay";
 
 /** A driven vehicle, where its parts are, and its files. */
 export interface IExportVehicle {
@@ -14,13 +14,14 @@ export interface IExportVehicle {
   /** World matrix of each part at each second, column by column. */
   readonly nodes: readonly (readonly number[])[][];
 
-  /** The wheels, in the order of the running gear. */
+  /** The wheels, in the order of the model's joints. */
   readonly wheels: readonly IExportVehicle.IWheel[];
 
   /** Write the files, with the node of each part in the order of `parts`. */
-  deliver(format: "glb" | "gltf"): ReturnType<typeof deliverPlayed>;
+  deliver(format: "glb" | "gltf"): ReturnType<IExportPlay["deliver"]>;
 }
 
+/** The parts of {@link IExportVehicle}. */
 export declare namespace IExportVehicle {
   /** One wheel that rolls on the ground. */
   export interface IWheel {

@@ -12,7 +12,10 @@ export interface IAutoMovieEnvironmentRelationNext {
   /** Distance between the two boxes along the wall, metres; 0 when absent. */
   gap?: number;
 
-  /** Refuse a smaller gap in metres. Omit when intentional overlap is allowed. */
+  /**
+   * Least gap in metres. A smaller `gap` is an error, and the piece then stands at this
+   * one. An absent `gap` counts as 0. Omit when intentional overlap is allowed.
+   */
   minimumGap?: number;
 
   /**

@@ -1,0 +1,179 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedPieces,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IRootCurves } from "../curve-writing/IRootCurves";
+import { cutCurve } from "../curve-writing/cutCurve";
+import { moveCurve } from "../curve-writing/moveCurve";
+import { readFrameCurves } from "../curve-writing/readFrameCurves";
+import { standCurve } from "../curve-writing/standCurve";
+import type { IMoving } from "../frame-moving/IMoving";
+import { carryMotion } from "../frame-moving/carryMotion";
+import { isStanding } from "../frame-moving/isStanding";
+import { standingFrame } from "../frame-moving/standingFrame";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IPlayedWay } from "../way-playing/IPlayedWay";
+import type { IRootSection } from "./IRootSection";
+import { fitRoot } from "./fitRoot";
+
+const STILL: IMoving["velocity"] = {
+  linear: { x: 0, y: 0, z: 0 },
+  angular: { x: 0, y: 0, z: 0 },
+};
+
+/**
+ * Give a root its curves while a way leads it or another frame of its link.
+ *
+ * A way that rests in the axes of the bearer stays its own cubic there. One that is stated on
+ * something else that moves is fitted. A way without an attitude leaves the root turned on
+ * its bearer as it was.
+ *
+ * @param props.holder The link that bears the root, or a frame of the world.
+ * @param props.bearer Where that link is at the begin.
+ * @param props.turned How the root is turned in the axes of its bearer at the begin.
+ * @param props.sections What gives each root its place, with the bases.
+ * @param props.done The finished movement of the bodies before this one.
+ */
+export function rootOnWay(props: {
+  readonly timed: ITimed;
+  readonly sections: readonly IRootSection[];
+  readonly body: number;
+  readonly interval: IAutoMovieMotionInterval;
+  readonly way: IPlayedWay;
+  readonly holder: IAutoMovieResolvedFrameFixed;
+  readonly bearer: IAutoMovieRigidTransform;
+  readonly turned: IAutoMovieQuaternion;
+  readonly done: readonly IAutoMovieResolvedPieces[];
+}): IAutoMovieStagingResult<IRootCurves> {
+  const { interval, way, holder, turned } = props;
+  const frame: IAutoMovieResolvedFrame = way.way.frame;
+  const point: IAutoMovieRigidTransform = frame.type === "fixed"
+    ? frame.transform
+    : holder.transform;
+  const offset: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
+    point,
+  );
+  const { position: beside, rotation: twisted } = offset;
+  const isRoot: boolean =
+    Math.max(...[beside.x, beside.y, beside.z, twisted.x, twisted.y, twisted.z].map((
+      number,
+    ) => Math.abs(number))) ===
+      0;
+
+  const resting: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = restIn(
+    props,
+  );
+  if (!resting.success) return resting;
+  if (resting.value !== null && (way.attitude === null || isRoot)) {
+    const within: IAutoMovieRigidTransform = resting.value;
+    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+      moveCurve(
+        interval.end > interval.start
+          ? cutCurve(curve, interval.start, interval.end)
+          : curve,
+        within,
+      );
+    if (way.attitude !== null)
+      return { success: true, value: { place: write(way.place), attitude: write(way.attitude) } };
+    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      turned,
+      point.position,
+    );
+    return {
+      success: true,
+      value: {
+        place: moveCurve(write(way.place), {
+          position: AutoMovieGeometryVector3.scale(arm, -1),
+          rotation: AutoMovieGeometryQuaternion.identity(),
+        }),
+        attitude: standCurve(
+          "attitude",
+          [turned.x, turned.y, turned.z, turned.w],
+          interval,
+        ),
+      },
+    };
+  }
+
+  return fitRoot({
+    ...props,
+    within: way.way.in,
+    bends: way.bends,
+    own: (second, side, bearer, within) => {
+      const led: IMoving = carryMotion(
+        within,
+        readFrameCurves(way.place, way.attitude, second, side),
+      );
+      if (way.attitude !== null)
+        return carryMotion(led, { at: offset, velocity: STILL });
+      return carryMotion(
+        {
+          at: {
+            position: led.at.position,
+            rotation: AutoMovieGeometryQuaternion.multiply(
+              bearer.at.rotation,
+              turned,
+            ),
+          },
+          velocity: {
+            linear: led.velocity.linear,
+            angular: bearer.velocity.angular,
+          },
+        },
+        {
+          at: {
+            position: AutoMovieGeometryVector3.scale(point.position, -1),
+            rotation: AutoMovieGeometryQuaternion.identity(),
+          },
+          velocity: STILL,
+        },
+      );
+    },
+  });
+}
+
+/** The frame of a way in the axes of the bearer, or `null` when one moves against the other. */
+function restIn({
+  timed,
+  sections,
+  interval,
+  way,
+  holder,
+  bearer,
+}: Parameters<typeof rootOnWay>[0]): IAutoMovieStagingResult<IAutoMovieRigidTransform | null> {
+  const within: IAutoMovieResolvedFrame = way.way.in;
+  if (
+    within.type === "fixed" &&
+    within.body === holder.body &&
+    within.link === holder.link
+  )
+    return { success: true, value: within.transform };
+  if (
+    holder.link > 0 ||
+    !isStanding(timed.staging, sections, holder.body, interval)
+  )
+    return { success: true, value: null };
+  const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
+    { timed, sections, frame: within, interval },
+  );
+  if (!standing.success || standing.value === null) return standing;
+  return {
+    success: true,
+    value: AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.inverse(bearer))(
+      standing.value,
+    ),
+  };
+}

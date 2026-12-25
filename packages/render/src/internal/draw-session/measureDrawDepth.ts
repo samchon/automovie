@@ -34,7 +34,10 @@ export function measureDrawDepth(
         seconds,
         width,
         height,
-        (camera: THREE.Camera, shot: string | null): IAutoMovieDrawDepthResult => ({
+        (
+          camera: THREE.Camera,
+          shot: string | null,
+        ): IAutoMovieDrawDepthResult => ({
           shot,
           extent: readDepthExtent(
             drawFlowDepth(

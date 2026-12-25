@@ -29,7 +29,8 @@ export function groupLoftSheets(
   let total: number = 0;
   const corners: number[][] = crossings.map(({ cells: around }) => {
     const own: Map<number, number> = new Map();
-    for (const { cell, mirrored } of around) if (!mirrored) own.set(cell, total++);
+    for (const { cell, mirrored } of around)
+      if (!mirrored) own.set(cell, total++);
     return around.map(({ cell }) => own.get(cell)!);
   });
   // Lines of the surface on every side between two cells.
@@ -43,7 +44,8 @@ export function groupLoftSheets(
       const [low, high] = one.cell < two.cell ? [i, j] : [j, i];
       const key: number = around[low]!.cell * cells.length + around[high]!.cell;
       let side: ISide | undefined = sides.get(key);
-      if (!side) sides.set(key, (side = { cells: [around[low]!.cell, around[high]!.cell], ends: [], turned: false }));
+      if (!side)
+        sides.set(key, (side = { cells: [around[low]!.cell, around[high]!.cell], ends: [], turned: false }));
       side.ends.push({ crossing, corners: [corners[crossing]![low]!, corners[crossing]![high]!] });
     }));
   const parted: ISide[] = [];
@@ -67,7 +69,9 @@ export function groupLoftSheets(
     for (let corner = 0; corner < total; ++corner) parent[corner] = corner;
     for (const { ends } of sides.values())
       for (let i = 0; i + 1 < ends.length; i += 2)
-        for (const k of [0, 1] as const) parent[find(ends[i]!.corners[k])] = find(ends[i + 1]!.corners[k]);
+        for (const k of [0, 1] as const)
+          parent[find(ends[i]!.corners[k])] =
+          find(ends[i + 1]!.corners[k]);
     // Turning a side parts one sheet of each of its cells in two. What the
     // cell's other sides need is known after that only.
     const touched: Set<number> = new Set();
@@ -91,7 +95,8 @@ export function groupLoftSheets(
       let sheet: number | undefined = numbers.get(root);
       if (sheet === undefined) numbers.set(root, (sheet = numbers.size));
       return sheet;
-    }));
+    }),
+  );
   return { sheets, count: numbers.size };
 }
 
@@ -111,25 +116,34 @@ function order(
   crossings: readonly ILoftCrossing[],
   filled: (cell: ILoftCell, x: number, y: number, z: number) => boolean,
 ): void {
-  const [one, two] = side.cells.map((cell) => cells[cell]!) as [ILoftCell, ILoftCell];
+  const [one, two] = side.cells.map(
+    (cell) => cells[cell]!,
+  ) as [ILoftCell, ILoftCell];
   const [small, large] = one.size <= two.size ? [one, two] : [two, one];
   // Cells lie on the upper side of the plane that reflects them.
   const across: number = one === two ? 0 : [0, 1, 2].findIndex((a) =>
     small.corner[a]! + small.size === large.corner[a]! || large.corner[a]! + large.size === small.corner[a]!);
   const middle: [number, number, number] = [0, 1, 2].map((a) =>
-    a !== across ? small.corner[a]! + small.size / 2
-    : small.corner[a]! < large.corner[a]! ? large.corner[a]! : small.corner[a]!) as [number, number, number];
+    a !== across
+      ? small.corner[a]! + small.size / 2
+      : small.corner[a]! < large.corner[a]!
+        ? large.corner[a]!
+        : small.corner[a]!,
+  ) as [number, number, number];
   const [u, v] = [(across + 1) % 3, (across + 2) % 3];
   const angle = (crossing: number): number => {
     const { from, axis, size } = crossings[crossing]!;
     return Math.atan2(
-      from[v]! + (axis === v ? size / 2 : 0) - middle[v]!, from[u]! + (axis === u ? size / 2 : 0) - middle[u]!,
+      from[v]! + (axis === v ? size / 2 : 0) - middle[v]!,
+      from[u]! + (axis === u ? size / 2 : 0) - middle[u]!,
     );
   };
   side.ends.sort((a, b) => angle(a.crossing) - angle(b.crossing));
   // The rim after the first crossing, turning from u to v.
   const { from, axis, inside } = crossings[side.ends[0]!.crossing]!;
-  const rising: boolean = axis === v ? from[u]! > middle[u]! : from[v]! < middle[v]!;
+  const rising: boolean = axis === v
+    ? from[u]! > middle[u]!
+    : from[v]! < middle[v]!;
   const after: boolean = rising ? !inside : inside;
   if (after === filled(small, ...middle)) side.ends.push(side.ends.shift()!);
 }

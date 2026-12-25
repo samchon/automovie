@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -53,7 +56,13 @@ export function readMassContacts(
   const { interval, relations }: { readonly interval: IAutoMovieMotionInterval; readonly relations: Int32Array } = schedule.phases[phase]!;
   const second: number = props.second ?? interval.start;
   const { tolerance } = staging.staging;
-  const placing: IBodyPlacing = prepareBodyPlacing(SERVICE, staging, pieces, interval, second);
+  const placing: IBodyPlacing = prepareBodyPlacing(
+    SERVICE,
+    staging,
+    pieces,
+    interval,
+    second,
+  );
   const contacts: AutoMovieKinematicsMassMovement.IContact[] = [];
   const findings: StagedFinding[] = [];
 
@@ -61,33 +70,74 @@ export function readMassContacts(
     const resolved: IAutoMovieResolvedStatement = staging.statements[relation]!;
     const { statement, frames }: IAutoMovieResolvedStatement = resolved;
     if (statement.type !== "relation") continue;
-    const a: IRelationSide | null = takeStaged(takeRelationSide(staging, frames[0]!), findings);
-    const b: IRelationSide | null = takeStaged(takeRelationSide(staging, frames[1]!), findings);
+    const a: IRelationSide | null = takeStaged(
+      takeRelationSide(staging, frames[0]!),
+      findings,
+    );
+    const b: IRelationSide | null = takeStaged(
+      takeRelationSide(staging, frames[1]!),
+      findings,
+    );
     if (!a || !b) continue;
     const sides: readonly [IRelationSide, IRelationSide] = [a, b];
-    const [first, last]: readonly boolean[] = sides.map((side) => side.bodies.some((body) => bodies.includes(body)));
+    const [first, last]: readonly boolean[] = sides.map((side) =>
+      side.bodies.some((body) => bodies.includes(body)),
+    );
     if (first === last) continue;
     const borne: 0 | 1 = first ? 0 : 1;
     if (sides[borne].bodies.some((body) => !bodies.includes(body))) {
-      findings.push(...refuseMass(SERVICE, "conflict", relation, "Two sides that belong to different bodies", `One frame of relation ${relation} is placed by bodies that are borne and by others that are not, so no side of it is the one that bears, and it bears nothing.`, "Name frames of the one side by the bodies that are borne alone.").errors);
+      findings.push(
+        ...refuseMass(SERVICE, "conflict", relation, "Two sides that belong to different bodies", `One frame of relation ${relation} is placed by bodies that are borne and by others that are not, so no side of it is the one that bears, and it bears nothing.`, "Name frames of the one side by the bodies that are borne alone.").errors,
+      );
       continue;
     }
 
-    const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(placeRelationSites(SERVICE, props, interval, placing, relation, sides, borne), findings);
+    const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(
+      placeRelationSites(
+        SERVICE,
+        props,
+        interval,
+        placing,
+        second,
+        relation,
+        sides,
+        borne,
+      ),
+      findings,
+    );
     if (!placed) continue;
     const [bearer, other] = placed;
-    const found = outlineContactArea(bearer, other, statement.tolerance?.distance ?? tolerance.distance);
+    const found = outlineContactArea(
+      bearer,
+      other,
+      statement.tolerance?.distance ?? tolerance.distance,
+    );
     if (typeof found === "string")
       findings.push(...refuseMass(SERVICE, "conflict", relation, "Two surfaces that lie on each other", `Relation ${relation} states a contact that its sides do not have: ${found} It is taken to press at the place of the borne side.`, "Place the one side on the other, within its outline.").errors);
-    const area = typeof found === "string" ? { corners: [other.at.position], habit: null, normal: readNormal(bearer, other) } : found;
+    const area = typeof found === "string"
+      ? {
+          corners: [other.at.position],
+          habit: null,
+          normal: readNormal(bearer, other),
+        }
+      : found;
 
-    const [near, far]: readonly (IAutoMovieRigSite | null)[] = borne ? [bearer.site, other.site] : [other.site, bearer.site];
-    const [one, two]: readonly (IAutoMovieRigMaterial | undefined)[] = [near, far].map((site, side) =>
-      (site ? staging.bodies[sides[side]!.body]!.rig.rig.materials?.find(({ id }) => id === site.material) : undefined));
+    const [near, far]: readonly (IAutoMovieRigSite | null)[] = borne
+      ? [bearer.site, other.site]
+      : [other.site, bearer.site];
+    const [one, two]: readonly (IAutoMovieRigMaterial | undefined)[] = [near, far].map((
+      site,
+      side,
+    ) =>
+      (site ? staging.bodies[sides[side]!.body]!.rig.rig.materials?.find((
+        { id },
+      ) => id === site.material) : undefined));
     const paired: number | undefined = pairFriction(one, two);
     const friction: number | null = statement.friction ?? paired ?? null;
     const least = (name: "load" | "pull"): number | null => {
-      const limits: readonly number[] = [bearer, other].flatMap(({ site }) => site?.[name] ?? []);
+      const limits: readonly number[] = [bearer, other].flatMap(
+        ({ site }) => site?.[name] ?? [],
+      );
       return limits.length ? Math.min(...limits) : null;
     };
     const load = readContactLoad(resolved, schedule.seconds, interval, second);
@@ -95,31 +145,82 @@ export function readMassContacts(
     if (load === null && statement.load?.type === "force")
       findings.push({ ...refuseMass(SERVICE, "missing", relation, "A force that is stated at some second", `No key of the force of relation ${relation} ever comes, so its load is taken as open.`, "Key the force at a moment that comes, or state one number.").errors[0]!, severity: "warning" });
 
-    const order: readonly [IRelationSide, IRelationSide] = borne ? sides : [sides[1], sides[0]];
+    const order: readonly [IRelationSide, IRelationSide] = borne
+      ? sides
+      : [sides[1], sides[0]];
     const lasts: boolean = interval.end > interval.start;
-    const pair: IRollingPair | string | null = statement.meet === "surfaces" && area.normal && area.corners.length < 3 ? seePair(staging, frames[0]!, frames[1]!) : null;
-    const round: IContactRound | null = pair && typeof pair !== "string" ? { pair, borne: pair.first === (borne === 0) } : null;
+    const pair: IRollingPair | string | null = statement.meet === "surfaces" && area.normal && area.corners.length < 3
+      ? seePair(staging, frames[0]!, frames[1]!)
+      : null;
+    const round: IContactRound | null = pair && typeof pair !== "string"
+      ? { pair, borne: pair.first === (borne === 0) }
+      : null;
     const known: boolean = slips && lasts && area.normal !== null;
-    const knots: readonly number[] = known ? listMovementKnots(staging, pieces, Int32Array.from(new Set(sides.flatMap((side) => side.bodies))), [], interval) : [];
+    const knots: readonly number[] = known
+      ? listMovementKnots(
+          staging,
+          pieces,
+          Int32Array.from(new Set(sides.flatMap((side) => side.bodies))),
+          [],
+          interval,
+        )
+      : [];
     let slides: readonly AutoMovieKinematicsMassMovement.ISlide[] = [];
     if (known && friction !== null && friction < Infinity) {
       const middle: Vector = V.mean(area.corners);
-      const slip: ContactSlip | null = prepareContactSlip(SERVICE, props, interval, second, order, middle, area.normal!, round);
+      const slip: ContactSlip | null = prepareContactSlip(
+        SERVICE,
+        props,
+        interval,
+        second,
+        order,
+        middle,
+        area.normal!,
+        round,
+      );
       // What the relation states of its own counts for both cases. The reading of the staging fills it with that of the pair.
-      const own: number | null = statement.friction === undefined || statement.friction === paired ? readContactSliding(one, two) : statement.friction;
-      if (slip) slides = traceContactSlides(slip, knots, Math.min(friction, own ?? friction), tolerance);
+      const own: number | null = statement.friction === undefined || statement.friction === paired
+        ? readContactSliding(one, two)
+        : statement.friction;
+      if (slip)
+        slides =
+          traceContactSlides(slip, knots, Math.min(friction, own ?? friction), tolerance);
     }
-    const passes: AutoMovieKinematicsMassMovement.IPass | undefined = known && round ? readContactPass(props, interval, relation, round.borne, knots) : undefined;
+    const passes: AutoMovieKinematicsMassMovement.IPass | undefined = known && round
+      ? readContactPass(props, interval, relation, round.borne, knots)
+      : undefined;
     const moves: IAutoMovieResolvedPieces | null =
-      takeStaged(followContact(SERVICE, props, interval, second, order, placed, area.corners, lasts ? round : null, slides.length > 0), findings);
+      takeStaged(
+        followContact(
+          SERVICE,
+          props,
+          interval,
+          second,
+          order,
+          placed,
+          area.corners,
+          lasts ? round : null,
+          slides.length > 0,
+        ),
+        findings,
+      );
 
     contacts.push({
       at: {
-        relation, corners: area.corners, habit: area.habit, normal: area.normal, friction, most: least("load"), pull: least("pull"),
-        share: load?.type === "share" ? load.value : null, force: load?.type === "force" ? load.value : null,
+        relation,
+        corners: area.corners,
+        habit: area.habit,
+        normal: area.normal,
+        friction,
+        most: least("load"),
+        pull: least("pull"),
+        share: load?.type === "share" ? load.value : null,
+        force: load?.type === "force" ? load.value : null,
       },
       moves,
-      ...(load?.curve ? { load: load.curve } : {}), ...(slides.length ? { slides } : {}), ...(passes ? { passes } : {}),
+      ...(load?.curve ? { load: load.curve } : {}),
+      ...(slides.length ? { slides } : {}),
+      ...(passes ? { passes } : {}),
     });
   }
   return answerWith(contacts, findings);

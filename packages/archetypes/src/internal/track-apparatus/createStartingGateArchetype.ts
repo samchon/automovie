@@ -9,8 +9,6 @@ import { STARTING_GATE_REFERENCE } from "./STARTING_GATE_REFERENCE";
 import { STARTING_GATE_UNITS } from "./STARTING_GATE_UNITS";
 import { declareStartingGate } from "./declareStartingGate";
 
-type Dimension = AutoMovieArchetypeStartingGate.Dimension;
-
 /** Declare a horse-racing starting gate. */
 export function createStartingGateArchetype(
   params: AutoMovieArchetypeStartingGate.IParams,
@@ -48,3 +46,5 @@ export function createStartingGateArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeStartingGate.Dimension;

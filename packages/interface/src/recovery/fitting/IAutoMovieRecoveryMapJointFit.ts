@@ -9,12 +9,24 @@ export interface IAutoMovieRecoveryMapJointFit {
   /** Whether the fit reached its local numerical convergence rule. */
   converged: boolean;
 
-  /** Why the fit stopped. `iteration-budget` is the only one that is no convergence. */
+  /**
+   * Why the fit stopped. `gradient`, `step` and `cost` are convergence. After any
+   * other end the result is the best map that was reached, and a fit can go on from it.
+   *
+   * - `iteration-budget`: The trials were spent.
+   * - `stalled`: No damped step lowers the cost.
+   * - `nonfinite`: A step left the range of the numbers.
+   * - `pixel-limit`: No map was found that keeps every observation within the pixel
+   *   limit. The result is the closest one, and its slack is negative.
+   */
   termination:
     | "gradient"
     | "step"
     | "cost"
-    | "iteration-budget";
+    | "iteration-budget"
+    | "stalled"
+    | "nonfinite"
+    | "pixel-limit";
 
   /** Number of evaluated trials. */
   iterations: number;

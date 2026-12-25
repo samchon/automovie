@@ -30,7 +30,9 @@ export namespace AutoMovieKinematicsStatementReads {
    * staging that was read always has an answer. The cost grows with the frames of
    * the statements and the depth of their links.
    */
-  export function find(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedReads> {
+  export function find(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedReads> {
     return { success: true, value: findReads(props.staging) };
   }
 }

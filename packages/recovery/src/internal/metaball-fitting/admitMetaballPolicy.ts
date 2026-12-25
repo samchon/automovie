@@ -1,19 +1,46 @@
-import type { IAutoMovieRecoveryMetaball as Artifact } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryError,
+} from "@automovie/interface";
+
+import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
+import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { describeRecoverySettings } from "../operation-settings/describeRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+
+/** The saved policy is JSON, which holds no infinite number. */
+const COUNT = { least: 1, most: Number.MAX_SAFE_INTEGER } as const;
+
+const RULES = {
+  ...RECOVERY_METRE_TOLERANCE,
+  maxElements: { ...COUNT, assumed: 16 },
+  maxIterations: { ...COUNT, assumed: 128 },
+  maxSamples: { ...COUNT, assumed: 2048 },
+} as const satisfies Readonly<Record<string, IRecoverySettingRule>>;
 
 /**
  * Project the saved fit policy so caller extensions cannot retain geometry.
  *
  * A ball that is not harder than one shows no surface of its own, so such a
- * hardness is left out and the fit chooses one.
+ * hardness is left out and the fit chooses one. A tolerance or limit without a
+ * meaning is assumed.
+ *
+ * @param diagnostics Takes a line about each replaced setting.
  */
 export function admitMetaballPolicy(
   policy: Artifact.IPolicy,
+  diagnostics: string[],
 ): Artifact.IPolicy {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const { toleranceMm, maxElements, maxIterations, maxSamples,
-    sourceOrientationSign, exactCoordinateAliases, hardness } = policy;
-  if (toleranceMm / 1000 <= 0 ||
-      [maxElements, maxIterations, maxSamples].some((n: number): boolean => !Number.isSafeInteger(n) || n < 1))
-    throw new RangeError("Invalid tolerance or fit limits.");
+    sourceOrientationSign, exactCoordinateAliases, hardness } = settleRecoverySettings(
+    policy,
+    "policy",
+    ["toleranceMm", "maxElements", "maxIterations", "maxSamples"],
+    found,
+    RULES,
+  );
+  diagnostics.push(...describeRecoverySettings(found));
   return {
     toleranceMm,
     maxElements,

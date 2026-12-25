@@ -91,6 +91,31 @@ describe("withProductionImports", () => {
     });
   });
 
+  test("tells each declaration where it stands when the production has Vite", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}\n');
+      fs.mkdirSync(path.join(root, "node_modules"));
+      fs.symlinkSync(
+        path.dirname(createRequire(__filename).resolve("vite/package.json")),
+        path.join(root, "node_modules", "vite"),
+        "junction",
+      );
+      const entry: string = path.join(root, "beat.ts");
+      fs.writeFileSync(
+        entry,
+        'const declare = (value: object): object => value;\nexport const walk: object = declare({ id: "walk" });\n',
+      );
+      const loaded = (await withProductionImports(
+        root,
+        (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(entry).href),
+      )) as { walk: object };
+      assert.deepEqual(loaded.walk, {
+        id: "walk",
+        location: { file: "beat.ts", line: 2, column: 37 },
+      });
+    });
+  });
+
   test("removes its hook when the load rejects", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await assert.rejects(

@@ -1,11 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
-
-const SAFE_SQ_MIN: number = powBinary64(2, -900);
 
 /**
  * Solve the closest pair's parameters along two segments.
@@ -66,12 +64,12 @@ export function solveClosestSegmentParameters(
   // shortest residual wins, breaking ties toward lower s, then lower t.
   let bestS: number = 0;
   let bestT: number = 0;
-  let bestDist: number = residualNorm(rx, ry, rz);
+  let bestDist: number = hypotBinary64(rx, ry, rz);
 
   if (A > 0 || E > 0) {
     if (E > 0) {
       const t0: number = clampUnitInterval(F / E);
-      const d0: number = residualNorm(rx - vx * t0, ry - vy * t0, rz - vz * t0);
+      const d0: number = hypotBinary64(rx - vx * t0, ry - vy * t0, rz - vz * t0);
       if (
         d0 < bestDist ||
         (d0 === bestDist &&
@@ -84,7 +82,7 @@ export function solveClosestSegmentParameters(
         bestDist = d0;
       }
       const t1: number = clampUnitInterval((F + B) / E);
-      const d1: number = residualNorm(
+      const d1: number = hypotBinary64(
         rx + ux - vx * t1,
         ry + uy - vy * t1,
         rz + uz - vz * t1,
@@ -103,7 +101,7 @@ export function solveClosestSegmentParameters(
     }
     if (A > 0) {
       const s0: number = clampUnitInterval(-C / A);
-      const d2: number = residualNorm(rx + ux * s0, ry + uy * s0, rz + uz * s0);
+      const d2: number = hypotBinary64(rx + ux * s0, ry + uy * s0, rz + uz * s0);
       if (
         d2 < bestDist ||
         (d2 === bestDist &&
@@ -116,7 +114,7 @@ export function solveClosestSegmentParameters(
         bestDist = d2;
       }
       const s1: number = clampUnitInterval((B - C) / A);
-      const d3: number = residualNorm(
+      const d3: number = hypotBinary64(
         rx + ux * s1 - vx,
         ry + uy * s1 - vy,
         rz + uz * s1 - vz,
@@ -137,7 +135,7 @@ export function solveClosestSegmentParameters(
       if (B === 0) {
         const sc: number = clampUnitInterval(-C / A);
         const tc: number = clampUnitInterval(F / E);
-        const dc: number = residualNorm(
+        const dc: number = hypotBinary64(
           rx + ux * sc - vx * tc,
           ry + uy * sc - vy * tc,
           rz + uz * sc - vz * tc,
@@ -169,7 +167,7 @@ export function solveClosestSegmentParameters(
           const dx: number = ux * ds - vx * dt;
           const dy: number = uy * ds - vy * dt;
           const dz: number = uz * ds - vz * dt;
-          const length: number = residualNorm(dx, dy, dz);
+          const length: number = hypotBinary64(dx, dy, dz);
           if (length > 0) {
             const ex: number = dx / length;
             const ey: number = dy / length;
@@ -179,7 +177,7 @@ export function solveClosestSegmentParameters(
             );
             const sc: number = s0 + fraction * ds;
             const tc: number = low + fraction * dt;
-            const dc: number = residualNorm(
+            const dc: number = hypotBinary64(
               rx + ux * sc - vx * tc,
               ry + uy * sc - vy * tc,
               rz + uz * sc - vz * tc,
@@ -201,9 +199,4 @@ export function solveClosestSegmentParameters(
     }
   }
   return { s: bestS, t: bestT };
-}
-
-function residualNorm(x: number, y: number, z: number): number {
-  const sq: number = x * x + y * y + z * z;
-  return sq >= SAFE_SQ_MIN ? Math.sqrt(sq) : Math.hypot(x, y, z);
 }

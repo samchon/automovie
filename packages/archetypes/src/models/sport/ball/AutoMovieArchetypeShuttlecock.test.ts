@@ -10,15 +10,13 @@ import assert from "node:assert/strict";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeShuttlecock } from "./AutoMovieArchetypeShuttlecock";
 
-const LOCATION = { file: "src/models/sport/ball/AutoMovieArchetypeShuttlecock.test.ts", line: 1, column: 1 } as const;
-
 function declare(params: Partial<AutoMovieArchetypeShuttlecock.IParams>, seed: number) {
-  return AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, ...params, location: LOCATION }, seed);
+  return AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, ...params }, seed);
 }
 
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
@@ -112,7 +110,7 @@ test("reports a cork, quills and vanes that do not fit each other", (): void => 
 
 test("points the grip and the strike face down through the cork, which leads in flight", (): void => {
   const shuttle = requireArchetypeFixture(compiler.model.compile(declare({ corkHeight: 0.022 }, 1)));
-  for (const [id, height] of [["grip", shuttle.model.dimensions.corkDiameter! / 2], ["strike", 0]] as const) {
+  for (const [id, height] of [["grip", shuttle.model.dimensions.corkDiameter! / 2], ["face", 0]] as const) {
     const { frame } = shuttle.model.affordances.find((site) => site.id === id)!;
     assert.ok(Math.abs(AutoMovieGeometryTransform.axis(frame, "y").y + 1) <= 1e-12, `${id} faces down`);
     assert.ok(Math.abs(frame.translation.y - height) <= 1e-12, `${id} height`);

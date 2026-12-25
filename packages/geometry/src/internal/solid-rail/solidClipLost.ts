@@ -1,8 +1,11 @@
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 
 const solidCycleRead = AutoMovieGeometrySolidCycleOperations.solidCycleRead;
 const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;

@@ -1,15 +1,18 @@
 import type {
+  AutoMovieAcousticMaterial,
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
+import { DRINKWARE_FORMS } from "../../../internal/tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
 import { DRINKWARE_REFERENCE } from "../../../internal/tableware-geometry/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/createDrinkwareArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
@@ -25,12 +28,24 @@ export namespace AutoMovieArchetypeDrinkware {
    * aperture measures the bar or cylinder diameter. On a hook, length measures
    * the clear loop height.
    *
-   * A vessel without a fill is empty. A fill puts the drink into the body as a
-   * part of its own, `fill` times `fullContents` heavy. It stands still: the
-   * author states its `level`, and it neither flows nor pours. Mugs and cups are
-   * of ceramic, water bottles of plastic and the other vessels of glass.
+   * A vessel without a fill is empty. A fill puts a drink into the body, `fill`
+   * times `fullContents` heavy, which stands at `level`.
+   * It is seen level however the vessel tilts, and the channel `filling` adds to it
+   * or takes from it as a share of the whole inside, up to the mouth: 0 is the stated
+   * drink. Its weight goes with it, while the model's own `mass` stays that of the empty
+   * vessel. Mugs and cups are of ceramic, water bottles of plastic and the other vessels
+   * of glass.
    *
-   * @param params The kind, the empty mass, a beer bottle's catalogue record,
+   * @example
+   *   // A glass beer mug, by its parts: a clear tumbler with a loop.
+   *   const stein = AutoMovieArchetypeDrinkware.create({
+   *     location,
+   *     form: { ...AutoMovieArchetypeDrinkware.FORMS.glass, name: "beer mug", handle: true },
+   *     ...AutoMovieArchetypeDrinkware.REFERENCE.mug,
+   *     mass: 0.6,
+   *   });
+   *
+   * @param params The kind or the parts, the empty mass, a beer bottle's catalogue record,
    *   the fill and any other size.
    * @param seed Picks a beer bottle's catalogue record where none is named.
    * @returns The vessel declaration with grips and optional breakage.
@@ -78,11 +93,73 @@ export namespace AutoMovieArchetypeDrinkware {
     wineBottle: true,
   });
 
+  /** The parts, matter and look of each named kind, to state another from. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = DRINKWARE_FORMS;
+
   /**
-   * The affordance ids:
+   * The parts a vessel has, its matter and its look. Its sizes, limits, grips and
+   * openings follow from them, whether or not it has a name among the kinds.
+   */
+  export interface IForm {
+    /** What the vessel is called. */
+    name: string;
+
+    /**
+     * The body: `straight` from floor to rim, `opening` to its rim, widest at its
+     * `belly` and closing to its rim, or upright to its `shoulder` and closing to
+     * a neck.
+     */
+    outline: "straight" | "opening" | "belly" | "shoulder";
+
+    /**
+     * How steeply an opening body leaves its floor, degrees from level along the
+     * ellipse of its bowl; 30 when absent.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 90
+     */
+    opens?: number;
+
+    /**
+     * How far a belly or a shoulder closes toward level, degrees from upright along
+     * its ellipse; 60 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 90
+     */
+    closes?: number;
+
+    /** Whether a loop stands off the body at `+X`. */
+    handle: boolean;
+
+    /** Whether the body stands on a stem over a foot. */
+    stem: boolean;
+
+    /** What the vessel is of. */
+    material: AutoMovieModelMaterial;
+
+    /** What it sounds like when it is set down. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /** Color of the vessel, as `#rrggbb`. */
+    color: string;
+
+    /** How much its wall hides what stands behind it, picture only. */
+    opacity: number;
+
+    /** Color of what stands in it, picture only. */
+    drinkColor: string;
+
+    /** Where a full charge stands, as a share of the height inside the body. */
+    full: number;
+  }
+
+  /**
+   * The affordance ids. Which a vessel has follows from its parts; the kinds
+   * named here are those that have the part:
    *
    * - `body`: a power grip round the body, taken from the `-X` side; every kind.
-   * - `handle`: the centre of a mug's or a cup's hook bar.
+   * - `grip`: the centre of a mug's or a cup's hook bar.
    * - `stem`: a wine glass's stem, pinched.
    * - `neck`: a bottle's neck.
    * - `mouth`: a bottle's opening, a socket facing up.
@@ -90,7 +167,7 @@ export namespace AutoMovieArchetypeDrinkware {
    */
   export type Affordance =
     | "body"
-    | "handle"
+    | "grip"
     | "stem"
     | "neck"
     | "mouth"
@@ -146,14 +223,49 @@ export namespace AutoMovieArchetypeDrinkware {
     | "fill"
     | "level";
 
+  /** What has a color of its own: the `vessel` and the `drink` in it. */
+  export type Colored = "vessel" | "drink";
+
   /** Each dimension's unit, which its reference and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRINKWARE_UNITS;
 
   /** The parameters: the kind, the fill and any size other than the reference. */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams =
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind]
+    | IFormedParams;
+
+  /**
+   * A vessel by its own parts. It has no reference sizes, so its author states
+   * each one the parts need, or takes them from {@link REFERENCE}.
+   */
+  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the vessel has. */
+    form: IForm;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** An impact threshold measured on this vessel at this fill, joules. */
+    fracture?: number;
+
+    /** Never present: the author states the sizes. */
+    model?: never;
+
+    /** The model's id, unique in a scene; `drinkware` when absent. */
+    id?: string;
+
+    /** Finite fraction of the full contents, from zero to one; empty when absent. */
+    fill?: number;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -161,8 +273,15 @@ export namespace AutoMovieArchetypeDrinkware {
   > {
     /** Which vessel. */
     kind: K;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** An impact threshold measured on this beer bottle at this fill, joules. */
     fracture?: K extends "beerBottle" ? number : never;
 
@@ -203,7 +322,7 @@ export namespace AutoMovieArchetypeDrinkware {
      * The longneck beer bottles read: O-I's 30416, 30242 and 30001, and Berlin
      * Packaging's Long Neck SE 330 ml.
      */
-    beerBottle: "specimen" | "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
+    beerBottle: keyof typeof DRINKWARE_MODELS.beerBottle | "specimen";
 
     /** None: a water bottle has no read models. */
     waterBottle: never;
@@ -228,11 +347,16 @@ export namespace AutoMovieArchetypeDrinkware {
    * (https://berlinpackaging.eu/en-international/products/long-neck-se-330ml-cr-26-flint).
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<IKindModels[K], "specimen">, Figures>
+    >;
   }> = DRINKWARE_MODELS;
 
   /** What each kind measures where its author says nothing. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = DRINKWARE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

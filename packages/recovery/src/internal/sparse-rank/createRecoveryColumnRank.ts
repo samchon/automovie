@@ -27,13 +27,22 @@ export function createRecoveryColumnRank(
   rounding: number,
 ): IRecoveryColumnRankReader {
   const count: number = lengths.length;
-  const { columns, positions, patterns }: IRecoveryColumnElimination = orderRecoveryColumns(count, cliques);
+  const { columns, positions, patterns }: IRecoveryColumnElimination = orderRecoveryColumns(
+    count,
+    cliques,
+  );
   // Each row of R holds its pivot first and then the values of its pattern.
-  const rows: (Float64Array | null)[] = new Array<Float64Array | null>(count).fill(null);
+  const rows: (Float64Array | null)[] = new Array<Float64Array | null>(count).fill(
+    null,
+  );
   const work: Float64Array = new Float64Array(count);
 
   /** Rotate one row of the matrix into the triangle. */
-  function add(ids: ArrayLike<number>, values: ArrayLike<number>, terms: number): void {
+  function add(
+    ids: ArrayLike<number>,
+    values: ArrayLike<number>,
+    terms: number,
+  ): void {
     let first: number = count;
     for (let i: number = 0; i < terms; i++) {
       const column: number = ids[i]!;
@@ -42,7 +51,11 @@ export function createRecoveryColumnRank(
       work[position] = work[position]! + values[i]! / lengths[column]!;
       if (position < first) first = position;
     }
-    for (let at: number = first; at < count; at = patterns[at]!.length ? patterns[at]![0]! : count) {
+    for (
+      let at: number = first;
+      at < count;
+      at = patterns[at]!.length ? patterns[at]![0]! : count
+    ) {
       const lead: number = work[at]!;
       if (lead === 0) continue;
       const pattern: Int32Array = patterns[at]!;
@@ -80,7 +93,9 @@ export function createRecoveryColumnRank(
       if (row === null) continue;
       const pattern: Int32Array = patterns[at]!;
       let value: number = x[at]!;
-      for (let k: number = 0; k < pattern.length; k++) value -= row[k + 1]! * x[pattern[k]!]!;
+      for (let k: number = 0; k < pattern.length; k++)
+        value -= row[k +
+        1]! * x[pattern[k]!]!;
       x[at] = value / row[0]!;
     }
   }
@@ -104,7 +119,9 @@ export function createRecoveryColumnRank(
       const row: Float64Array = rows[at]!,
         pattern: Int32Array = patterns[at]!;
       let value: number = row[0]! * x[at]!;
-      for (let k: number = 0; k < pattern.length; k++) value += row[k + 1]! * x[pattern[k]!]!;
+      for (let k: number = 0; k < pattern.length; k++)
+        value += row[k +
+        1]! * x[pattern[k]!]!;
       y[at] = y[at]! + row[0]! * value;
       for (let k: number = 0; k < pattern.length; k++)
         y[pattern[k]!] = y[pattern[k]!]! + row[k + 1]! * value;
@@ -156,7 +173,9 @@ export function createRecoveryColumnRank(
     let ratio: number = weak.length > 0 ? 0 : 1;
     while (weak.length < count) {
       // Alternating signs grow in the solution where equal ones could cancel.
-      for (let at: number = 0; at < count; at++) direction[at] = (at % 2 === 0 ? 1 : -1) * (1 + at / count);
+      for (let at: number = 0; at < count; at++)
+        direction[at] = (at % 2 === 0 ? 1 : -1) * (1 +
+        at / count);
       const inverse: number = iterate(direction, (x: Float64Array): void => {
         removeRecoveryDirections(x, found);
         solveLower(x);
@@ -168,10 +187,19 @@ export function createRecoveryColumnRank(
       if (!(next <= tolerance)) break;
       weak.push(next);
       for (const column of name(direction)) unresolved.add(column);
-      const length: number = Math.sqrt(direction.reduce((sum: number, value: number): number => sum + value * value, 0));
+      const length: number = Math.sqrt(
+        direction.reduce(
+          (sum: number, value: number): number => sum + value * value,
+          0,
+        ),
+      );
       found.push(direction.map((value: number): number => value / length));
     }
-    return { weak, ratio, unresolved: [...unresolved].sort((a: number, b: number): number => a - b) };
+    return {
+      weak,
+      ratio,
+      unresolved: [...unresolved].sort((a: number, b: number): number => a - b),
+    };
   }
 
   return { add, measure };
@@ -201,7 +229,10 @@ function iterate(x: Float64Array, map: (x: Float64Array) => void): number {
 }
 
 /** Take the parts along perpendicular unit directions out of `x`. */
-function removeRecoveryDirections(x: Float64Array, directions: readonly Float64Array[]): void {
+function removeRecoveryDirections(
+  x: Float64Array,
+  directions: readonly Float64Array[],
+): void {
   for (const unit of directions) {
     let share: number = 0;
     for (let i: number = 0; i < x.length; i++) share += unit[i]! * x[i]!;
@@ -213,6 +244,10 @@ function removeRecoveryDirections(x: Float64Array, directions: readonly Float64A
 const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
 
 interface IRecoveryColumnRankReader {
-  add: (ids: ArrayLike<number>, values: ArrayLike<number>, terms: number) => void;
+  add: (
+    ids: ArrayLike<number>,
+    values: ArrayLike<number>,
+    terms: number,
+  ) => void;
   measure: (tolerance: number) => IRecoveryColumnRank;
 }

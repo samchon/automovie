@@ -16,6 +16,9 @@ export function listUndrawnInspectorParts(
     ...(sampling.kind === "at" && sampling.seconds.length > 1
       ? [`${sampling.seconds.length} seconds`]
       : []),
+    ...(sampling.kind === "movement"
+      ? ["the frames chosen by their movement"]
+      : []),
     ...(events.length === 0
       ? []
       : [`the frames around ${events.length} event${events.length === 1 ? "" : "s"}`]),

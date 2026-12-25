@@ -9,11 +9,6 @@ const compiles = (
 ): boolean =>
   compiler.model.compile(
     AutoMovieArchetypeDrumKit.create({
-      location: {
-        file: "src/models/music/AutoMovieArchetypeDrumKit.test.ts",
-        line: 11,
-        column: 5,
-      },
       ...AutoMovieArchetypeDrumKit.REFERENCE,
       ...changes,
     }),

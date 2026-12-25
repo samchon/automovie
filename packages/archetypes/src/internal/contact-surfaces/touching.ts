@@ -8,17 +8,14 @@ import type {
 import { contactSurface } from "./contactSurface";
 import { jointSurface } from "./jointSurface";
 
-type Joint = IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint, string>;
-type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
-
 /**
  * The contacts of a model, each with the `surface` at which it touches and what
  * it `holds`, read from the sizes and the symmetry its author states.
  *
- * What a contact states itself stays as it is. A round handle, bar or rein lets
- * the hand turn about its length, and a round face lets it turn about its
- * normal. Every other contact with a surface holds all six directions. A joint
- * that touches at a point stays as it is.
+ * What a contact states itself stays as it is. A round body lets the hand turn
+ * about its length, and a round face, which has a width or a radius alone, lets it
+ * turn about its normal. Every other contact with a surface holds all six
+ * directions. A joint that touches at a point stays as it is.
  *
  * @param contacts The sites or joints of one model.
  * @returns The same contacts in the same order.
@@ -30,7 +27,8 @@ export function touching(
   contacts: readonly (Joint | Site)[],
 ): readonly (Joint | Site)[] {
   return contacts.map((contact): Joint | Site => {
-    if (contact.kind === "ball" || contact.surface !== undefined) return contact;
+    if (("kind" in contact && contact.kind === "ball") || contact.surface !== undefined)
+      return contact;
     if (isJoint(contact)) {
       // The link that a joint moves is the frame of its point already.
       const surface = jointSurface(contact);
@@ -44,6 +42,9 @@ export function touching(
     };
   });
 }
+type Joint = IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint, string>;
+
+type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
 
 /** Whether a contact is itself a joint that moves parts. */
 function isJoint(
@@ -54,11 +55,13 @@ function isJoint(
 
 /** The one direction that a round contact leaves open. */
 function turning({
-  kind,
   symmetry,
-}: Pick<Site, "kind" | "symmetry">): IAutoMovieDirections | undefined {
+  width,
+  length,
+  radius,
+}: Site): IAutoMovieDirections | undefined {
   if (symmetry !== "round") return undefined;
-  return kind === "surface"
+  return width !== undefined || (radius !== undefined && length === undefined)
     ? { turnY: { type: "open" } }
     : { turnX: { type: "open" } };
 }

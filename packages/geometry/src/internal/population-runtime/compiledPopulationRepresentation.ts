@@ -1,4 +1,3 @@
-import { AutoMovieGeometryProductionModelOperations } from "../../operations/AutoMovieGeometryProductionModelOperations";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledPopulationRepresentation,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieModelLod,
 } from "@automovie/interface";
 
+import * as AutoMovieGeometryProductionModelOperations from "../../operations/AutoMovieGeometryProductionModelOperations";
 import type { TellPopulation } from "./TellPopulation";
 import { compiledLodModelDigest } from "./compiledLodModelDigest";
 import { modelRootRadius } from "./modelRootRadius";
@@ -72,7 +72,9 @@ export function compiledPopulationRepresentation(
       ...lod.map((item: IAutoMovieCompiledFormationLod): number => {
         const radius: number | null =
           radiusOf(item.model) ?? radiusOf(props.model);
-        if (radius === null && !wrong.has(item.model) && !wrong.has(props.model))
+        if (
+          radius === null && !wrong.has(item.model) && !wrong.has(props.model)
+        )
           tell({
             kind: "coverage",
             path: `projectionRadii[${JSON.stringify(item.model)}]`,

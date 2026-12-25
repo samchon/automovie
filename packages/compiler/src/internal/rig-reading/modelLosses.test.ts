@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieAffordance, IAutoMovieRigSolid } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,20 +10,22 @@ import { modelMaterials } from "./modelMaterials";
 
 const frame = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
-function contact(id: string, given: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
-  return { id, kind: "knob", frame, extent: null, ...given };
+function contact(id: string, given: Partial<IAutoMovieModelPlace>): IAutoMovieModelPlace {
+  return { id, kind: "hinge", frame, extent: null, ...given };
 }
 
 describe("What a rig cannot carry of a model", (): void => {
   test("is named once for each kind of statement, as a warning", (): void => {
     const found = modelLosses(modelSource({
       affordances: [
-        contact("dial", { follows: { type: "ratio", id: "shaft", ratio: 2, reversible: false } }),
+        contact("dial", {}),
         contact("latch", { travel: 30 }),
         contact("bolt", { travel: 2 }),
-        contact("rail", { kind: "bar", symmetry: "half" }),
+        contact("rail", { symmetry: "half" }),
         contact("strap", {
-          kind: "handle", symmetry: "half", surface: { type: "point" }, surfaceFrame: { position: { x: 0, y: 0.1, z: 0 }, rotation: frame.rotation },
+          symmetry: "half", aperture: 0.2, surface: {
+            type: "point", frame: { position: { x: 0, y: 0.1, z: 0 }, rotation: frame.rotation },
+          },
         }),
       ],
     }), []);
@@ -37,7 +39,7 @@ describe("What a rig cannot carry of a model", (): void => {
     assert.deepEqual(modelLosses(modelSource({
       affordances: [contact("dial", { travel: 30 })],
       joints: [{
-        id: "dial", kind: "knob", parent: null, rest: frame, parts: [],
+        id: "dial", kind: "hinge", parent: null, rest: frame, parts: [],
         axes: [{ channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 30] }],
       }],
     }), []), []);
@@ -54,20 +56,9 @@ describe("What a rig cannot carry of a model", (): void => {
     assert.deepEqual(named(ball), ["embed"]);
     assert.deepEqual(named(ball, { ...ball, id: "twin" }), ["drag", "rolling, embed"]);
     // The same numbers in the terms of a rig: over the disc of the ball, and as a length ahead of its touch.
-    const links = modelFlow(source, [{ id: "root", mass: null, solids: [ball] }], { frames: new Map() });
-    assert.ok(nclose(links[0]!.flow!.round! * Math.PI * 0.01, 0.5 * 0.02, 0.00001));
+    const links = modelFlow(source, [{ id: "root", mass: null, solids: [ball] }], { frames: new Map([["root", ball.transform]]) });
+    assert.ok(nclose(links[0]!.flow!.drag! * Math.PI * 0.01, 0.5 * 0.02, 0.00001));
     assert.ok(nclose(modelMaterials({ ...source, substances: {} }, links, [], [])[0]!.rolling!, 0.003, 0.000003));
-  });
-
-  test("is what drives the wheels of a running gear", (): void => {
-    const source = modelSource({
-      gear: {
-        type: "tracked", rear: 1, track: 2,
-        belts: [{ path: [{ x: 1, y: 0, z: 0 }], shoes: [] }, { path: [{ x: -1, y: 0, z: 0 }], shoes: [] }],
-        wheels: [{ spin: "left", radius: 0.4 }, { spin: "right", radius: 0.4 }],
-      },
-    });
-    assert.deepEqual(modelLosses(source, []).map(({ severity, value }) => [severity, value]), [["warning", "belts"]]);
   });
 
   test("leaves out a part that the rig of the model states as loose", (): void => {

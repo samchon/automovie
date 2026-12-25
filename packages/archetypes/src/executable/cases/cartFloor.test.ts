@@ -3,7 +3,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
@@ -54,7 +54,7 @@ describe("a cart's wheels rest on the floor", (): void => {
   for (const params of FORMS)
     test(`${params.kind} ${params.model ?? ""}`, (): void => {
       const publication = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartFloor.test.ts", line: 51, column: 32 },
+        compiler.model.compile(AutoMovieArchetypeCart.create({
           ...params,
           ...CART_INPUTS[params.kind],
           measurements: CART_SPECIMENS,

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
@@ -16,57 +17,21 @@ type Dimension = AutoMovieArchetypeChessPiece.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Head = {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+  fits?: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
   repeats?: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
 };
 
-/** A horse's head from the side, in head lengths ahead and head heights up. */
-const HORSE: readonly (readonly [ahead: number, up: number])[] = [
-  [-0.35, 0],
-  [0.3, 0],
-  [0.3, 0.15],
-  [0.12, 0.42],
-  [0.4, 0.4],
-  [0.5, 0.5],
-  [0.45, 0.62],
-  [0.15, 0.85],
-  [0.1, 1],
-  [-0.05, 0.9],
-  [-0.3, 0.7],
-  [-0.5, 0.4],
-];
-
-/** The king's cross from the front, in its own heights. */
-const CROSS: readonly (readonly [across: number, up: number])[] = [
-  [-0.15, 0],
-  [0.15, 0],
-  [0.15, 0.45],
-  [0.4, 0.45],
-  [0.4, 0.75],
-  [0.15, 0.75],
-  [0.15, 1],
-  [-0.15, 1],
-  [-0.15, 0.75],
-  [-0.4, 0.75],
-  [-0.4, 0.45],
-  [-0.15, 0.45],
-];
-
-/** Points round the queen's coronet and merlons round the rook's tower. */
-const POINTS: number = 8;
-const MERLONS: number = 6;
-
 /**
- * What stands on a piece's stem, by which its kind is known: a cross on a
- * crown, a ball in a coronet, a mitre, a horse's head, a tower or a ball.
+ * What stands on a piece's stem, by which its kind is known.
  *
- * @param kind The piece.
- * @param side Its side; a knight looks toward the other one.
+ * @param head What it is.
+ * @param side The piece's side; a carved head looks toward the other one.
  * @param color Its flat colour.
  * @returns The part `head` with what it carries, standing on the part `body`.
  */
 export function declareChessHead(
-  kind: AutoMovieArchetypeChessPiece.Kind,
+  head: Readonly<AutoMovieArchetypeChessPiece.Head>,
   side: AutoMovieArchetypeChessPiece.Side,
   color: string,
 ): Head {
@@ -103,76 +68,77 @@ export function declareChessHead(
       x: scaled<Dimension>(x, across),
       y: scaled<Dimension>(y, up),
     }));
-  if (kind === "king")
+  if (head.type === "turned") {
+    const { finial: top, points } = head;
+    const onTop = top.type === "cut" ? "cross" : "ball";
     return {
       parts: [
-        turned([[0.7, 0], [1, 0.8], [0.45, 1]]),
-        extrudedPart<Dimension>(
-          "cross",
-          profile(CROSS, finial, finial),
-          scaled(0.3, finial),
-          color,
-        ),
+        turned(head.profile),
+        ...(points === undefined
+          ? []
+          : [
+              {
+                id: "point",
+                shape: { type: "sphere", radius: scaled(points.radius, radius) },
+                color,
+              } as const,
+            ]),
+        top.type === "cut"
+          ? extrudedPart<Dimension>(
+              onTop,
+              profile(top.outline, finial, finial),
+              scaled(top.thickness, finial),
+              color,
+            )
+          : {
+              id: onTop,
+              shape: { type: "sphere", radius: scaled(0.5, finial) },
+              color,
+            },
       ],
-      connections: [on("body", "head"), on("head", "cross")],
-    };
-  if (kind === "queen")
-    return {
-      parts: [
-        turned([[0.6, 0], [0.75, 0.6], [1, 1]]),
-        {
-          id: "point",
-          shape: { type: "sphere", radius: scaled(0.12, radius) },
-          color,
-        },
-        {
-          id: "ball",
-          shape: { type: "sphere", radius: scaled(0.5, finial) },
-          color,
-        },
-      ],
-      repeats: [
-        {
-          parts: ["point"],
-          at: { part: "head", align: { y: "max" } },
-          course: { type: "circle" },
-          count: POINTS,
-        },
-      ],
+      // The points are balls half sunk in the head's top.
+      fits:
+        points === undefined
+          ? undefined
+          : [{ parts: ["head", "point"], depth: scaled(points.radius, radius) }],
+      repeats:
+        points === undefined
+          ? undefined
+          : [
+              {
+                parts: ["point"],
+                at: { part: "head", align: { y: "max" } },
+                course: { type: "circle" },
+                count: points.count,
+              },
+            ],
       connections: [
         on("body", "head"),
-        on("head", "ball"),
-        {
-          parent: { part: null, offset: { x: scaled(0.86, radius) } },
-          child: { part: "point" },
-        },
+        on("head", onTop),
+        ...(points === undefined
+          ? []
+          : [
+              {
+                parent: { part: null, offset: { x: scaled(points.out, radius) } },
+                child: { part: "point" },
+              } as const,
+            ]),
       ],
     };
-  if (kind === "bishop")
-    return {
-      parts: [
-        turned([[0.6, 0], [1, 0.35], [0.85, 0.65], [0.2, 1]]),
-        {
-          id: "ball",
-          shape: { type: "sphere", radius: scaled(0.5, finial) },
-          color,
-        },
-      ],
-      connections: [on("body", "head"), on("head", "ball")],
-    };
-  if (kind === "knight")
+  }
+  if (head.type === "carved")
     return {
       parts: [
         extrudedPart<Dimension>(
           "head",
-          profile(HORSE, quantity("head"), headHeight),
+          profile(head.outline, quantity("head"), headHeight),
           quantity("headThickness"),
           color,
         ),
       ],
       connections: [on("body", "head", { y: side === "white" ? -90 : 90 })],
     };
-  if (kind === "rook")
+  if (head.type === "tower")
     return {
       parts: [
         roundPart<Dimension>(
@@ -186,7 +152,7 @@ export function declareChessHead(
           shape: {
             type: "tube",
             segments: 3,
-            arc: { from: 0, to: 210 / MERLONS },
+            arc: { from: 0, to: head.merlons.arc },
             stations: [0, quantity<Dimension>("merlon")].map((y) => ({
               y,
               outer: radius,
@@ -201,7 +167,7 @@ export function declareChessHead(
           parts: ["merlon"],
           at: { part: "head", align: { y: "max" } },
           course: { type: "circle" },
-          count: MERLONS,
+          count: head.merlons.count,
         },
       ],
       connections: [on("body", "head")],

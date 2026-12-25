@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 

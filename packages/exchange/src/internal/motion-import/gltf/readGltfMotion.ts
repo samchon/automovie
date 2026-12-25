@@ -29,7 +29,6 @@ export function readGltfMotion(
   const { nodes, takes }: IMotionParts = readMotionParts(
     structure,
     findings,
-    "turned",
   );
   return {
     reading: recordMotionReading(format, bytes, null, resources, findings),

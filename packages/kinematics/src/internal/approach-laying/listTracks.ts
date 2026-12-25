@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPieces,
@@ -25,18 +28,6 @@ const WORLD: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
 const REST: Float64Array = new Float64Array(6);
 
 /**
- * Turn between two targets up to which the straight way of the four numbers of an attitude
- * is taken, in degrees. There the root lags or leads an even turn by at most 0.92 degrees.
- */
-const MOST_TURN = 90;
-
-/** Degrees below half a turn from which nothing says which way round is the shorter one. */
-const HALF_TURN = 1e-6;
-
-/** Part of a unit axis below which a component counts as none. */
-const NO_PART = 1e-9;
-
-/**
  * The tracks of one body: the place and the attitude of its root, then its coordinates.
  *
  * What of a target contradicts itself or lacks is told, and the nearest that can be laid
@@ -56,20 +47,44 @@ export function listTracks(
   stepOf: (peak: number) => IUnitStep,
   findings: StagedFinding[],
 ): readonly ITrack[] {
-  const bodyOf = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose.IBody | null => pose.bodies.find((one) => one.body === unknown.body) ?? null;
-  const poses: readonly IAutoMovieResolvedPose.IBody[] = [from, ...targets.map((target) => bodyOf(target.pose)!)];
-  const passed = targets.map(({ through, number, second }) => through.flatMap((one) => {
-    const body: IAutoMovieResolvedPose.IBody | null = bodyOf(one.pose);
-    if (body !== null) return [{ second: one.second, body }];
-    findings.push(tellApproach({
-      kind: "missing", value: unknown.body, expected: `Body ${unknown.body} in each pose on the way`,
-      reason: `Body ${unknown.body} moves, and the pose at ${one.second} s on the way to the target at ${second} s does not hold it. It passes that second without one.`, fix: "Hand on solved poses with all bodies that move.",
-    }, number));
-    return [];
-  }));
+  const bodyOf = (
+    pose: IAutoMovieResolvedPose,
+  ): IAutoMovieResolvedPose.IBody | null => pose.bodies.find((
+    one,
+  ) => one.body === unknown.body) ??
+    null;
+  const poses: readonly IAutoMovieResolvedPose.IBody[] = [
+    from,
+    ...targets.map((target) => bodyOf(target.pose)!),
+  ];
+  const passed = targets.map(({ through, number, second }) =>
+    through.flatMap((one) => {
+      const body: IAutoMovieResolvedPose.IBody | null = bodyOf(one.pose);
+      if (body !== null) return [{ second: one.second, body }];
+      findings.push(
+        tellApproach(
+          {
+            kind: "missing",
+            value: unknown.body,
+            expected: `Body ${unknown.body} in each pose on the way`,
+            reason: `Body ${unknown.body} moves, and the pose at ${one.second} s on the way to the target at ${second} s does not hold it. It passes that second without one.`,
+            fix: "Hand on solved poses with all bodies that move.",
+          },
+          number,
+        ),
+      );
+      return [];
+    }),
+  );
   const roots = (body: IAutoMovieResolvedPose.IBody): IPoseState => {
-    const state: IPoseState = { values: new Float64Array(7), rates: new Float64Array(7) };
-    const still = { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
+    const state: IPoseState = {
+      values: new Float64Array(7),
+      rates: new Float64Array(7),
+    };
+    const still = {
+      linear: { x: 0, y: 0, z: 0 },
+      angular: { x: 0, y: 0, z: 0 },
+    };
     localizeRoot(body.root, body.velocity ?? still, WORLD, REST, state);
     return state;
   };
@@ -78,7 +93,9 @@ export function listTracks(
     name: string,
     kind: ITrack["kind"],
     curve: IAutoMovieStagedCurve | null,
-    read: (body: IAutoMovieResolvedPose.IBody) => { readonly value: Float64Array; readonly rate: Float64Array | null },
+    read: (
+      body: IAutoMovieResolvedPose.IBody,
+    ) => { readonly value: Float64Array; readonly rate: Float64Array | null },
     time: (target: INumberedTarget) => AutoMovieKinematicsApproachLaying.ITime,
     beside: (target: INumberedTarget) => readonly ICurveTerm[],
     unit: number,
@@ -86,29 +103,59 @@ export function listTracks(
     const begin = read(poses[0]!);
     let over: readonly ICurveTerm[] = curve ? listOverTerms(curve) : [];
     // The numbers of a running attitude are not brought to unit length, so it goes on in its own.
-    let value: Float64Array = curve ? sumTerms(over, curve.width, start, "right").values : begin.value;
-    const same: number = kind === "attitude" && begin.value.reduce((sum, one, c) => sum + one * value[c]!, 0) < 0 ? -1 : 1;
-    const length: number = kind === "attitude" ? Math.sqrt(value.reduce((sum, one) => sum + one * one, 0)) : 1;
-    if (begin.value.some((one, c) => Math.abs(same * one - value[c]! / length) > unit)) {
-      findings.push(tellApproach({
-        kind: "conflict", value: start, expected: `The state of ${name} on the curve that still runs, at ${start} s`,
-        reason: `${name} is elsewhere at ${start} s than the curve that shall go on below its movement. It sets off from its state, without that curve.`, fix: "Read the begin from this curve.",
-      }, "from"));
+    let value: Float64Array = curve
+      ? sumTerms(over, curve.width, start, "right").values
+      : begin.value;
+    const same: number = kind === "attitude" && begin.value.reduce((
+      sum,
+      one,
+      c,
+    ) => sum + one * value[c]!, 0) < 0
+      ? -1
+      : 1;
+    const length: number = kind === "attitude"
+      ? Math.sqrt(value.reduce((sum, one) => sum + one * one, 0))
+      : 1;
+    if (
+      begin.value.some(
+        (one, c) => Math.abs(same * one - value[c]! / length) > unit,
+      )
+    ) {
+      findings.push(
+        tellApproach(
+          {
+            kind: "conflict",
+            value: start,
+            expected: `The state of ${name} on the curve that still runs, at ${start} s`,
+            reason: `${name} is elsewhere at ${start} s than the curve that shall go on below its movement. It sets off from its state, without that curve.`,
+            fix: "Read the begin from this curve.",
+          },
+          "from",
+        ),
+      );
       [over, value] = [[], begin.value];
     }
     const list: ITrack.ITarget[] = [];
     let near: Float64Array = value;
     for (const [k, target] of targets.entries()) {
       const { value: met, rate } = read(poses[k + 1]!);
-      let through: readonly ITrack.IThrough[] = passed[k]!.map(({ second, body }) => ({ second, value: read(body).value }));
+      let through: readonly ITrack.IThrough[] = passed[k]!.map(
+        ({ second, body }) => ({ second, value: read(body).value }),
+      );
       let sign: number = 1;
       let bows: boolean = false;
       if (kind === "attitude") {
         const cosine = (a: Float64Array, b: Float64Array): number =>
-          a.reduce((sum, one, c) => sum + one * b[c]!, 0) / Math.sqrt(a.reduce((sum, one) => sum + one * one, 0));
+          a.reduce((sum, one, c) => sum + one * b[c]!, 0) /
+            Math.sqrt(a.reduce((
+            sum,
+            one,
+          ) => sum + one * one, 0));
         const turn: number = cosine(near, met);
-        const angle: number = 2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)));
-        sign = angle < 180 - HALF_TURN ? (turn < 0 ? -1 : 1) : halfTurn(near, met);
+        const angle: number = 2 *
+          AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)));
+        sign =
+          angle < 180 - HALF_TURN ? (turn < 0 ? -1 : 1) : halfTurn(near, met);
         if (angle >= 180 - HALF_TURN)
           findings.push(tellApproach({
             kind: "missing", value: angle, expected: "A way round for half a turn",
@@ -126,16 +173,38 @@ export function listTracks(
       }
       near = met.map((one) => sign * one);
       const own: AutoMovieKinematicsApproachLaying.ITime = settleTime(
-        time(target), target, { start, before: targets[k - 1]?.second ?? start, last: k === targets.length - 1 }, findings,
+        time(target),
+        target,
+        {
+          start,
+          before: targets[k - 1]?.second ?? start,
+          last: k === targets.length - 1,
+        },
+        findings,
       );
       list.push({
-        number: target.number, second: target.second, value: near, rate: rate && rate.map((one) => sign * one),
-        time: own, step: stepOf(own.peak), through, bows, beside: beside(target),
+        number: target.number,
+        second: target.second,
+        value: near,
+        rate: rate && rate.map((one) => sign * one),
+        time: own,
+        step: stepOf(own.peak),
+        through,
+        bows,
+        beside: beside(target),
       });
     }
     return {
-      name, kind, start, value, over, targets: list, tolerance: unit,
-      rate: over.length > 0 || !begin.rate ? new Float64Array(value.length) : begin.rate,
+      name,
+      kind,
+      start,
+      value,
+      over,
+      targets: list,
+      tolerance: unit,
+      rate: over.length > 0 || !begin.rate
+        ? new Float64Array(value.length)
+        : begin.rate,
     };
   };
 
@@ -154,7 +223,9 @@ export function listTracks(
         (target) => target.time, () => [], unit,
       ));
   for (const [index, coordinate] of unknown.coordinates.entries()) {
-    const mine = (one: { readonly body: number; readonly coordinate: number }): boolean =>
+    const mine = (
+      one: { readonly body: number; readonly coordinate: number },
+    ): boolean =>
       one.body === unknown.body && one.coordinate === coordinate;
     tracks.push(build(
       `coordinate ${coordinate} of body ${unknown.body}`, "scalar", under?.coordinates[coordinate] ?? null,
@@ -175,9 +246,26 @@ export function listTracks(
   return tracks;
 }
 
+/**
+ * Turn between two targets up to which the straight way of the four numbers of an attitude
+ * is taken, in degrees. There the root lags or leads an even turn by at most 0.92 degrees.
+ */
+const MOST_TURN = 90;
+
+/** Degrees below half a turn from which nothing says which way round is the shorter one. */
+const HALF_TURN = 1e-6;
+
+/** Part of a unit axis below which a component counts as none. */
+const NO_PART = 1e-9;
+
 /** The sign of the second attitude with which half a turn goes by the right hand about the positive side of its axis. */
 function halfTurn(near: Float64Array, met: Float64Array): 1 | -1 {
-  const [one, other] = [near, met].map(([x, y, z, w]): IAutoMovieQuaternion => ({ x: x!, y: y!, z: z!, w: w! }));
-  const { x, y, z } = AutoMovieGeometryQuaternion.multiply(other!, AutoMovieGeometryQuaternion.inverse(one!));
+  const [one, other] = [near, met].map(
+    ([x, y, z, w]): IAutoMovieQuaternion => ({ x: x!, y: y!, z: z!, w: w! }),
+  );
+  const { x, y, z } = AutoMovieGeometryQuaternion.multiply(
+    other!,
+    AutoMovieGeometryQuaternion.inverse(one!),
+  );
   return ([x, y, z].find((part) => Math.abs(part) > NO_PART) ?? 1) > 0 ? 1 : -1;
 }

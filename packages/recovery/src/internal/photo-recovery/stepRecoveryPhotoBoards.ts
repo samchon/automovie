@@ -17,7 +17,9 @@ export function stepRecoveryPhotoBoards(
   let lens: IRecoveryPhotoLens = state.lens;
   if (shared > 0) {
     const src: readonly number[] = lens.matrix;
-    const change: number[] = new Array<number>(5 + (lens.distortion?.length ?? 0)).fill(0);
+    const change: number[] = new Array<number>(5 + (lens.distortion?.length ?? 0)).fill(
+      0,
+    );
     for (const [column, parameters] of columns.entries())
       for (const parameter of parameters) change[parameter] = step[column]!;
     const m0: number = src[0]! * Math.exp(change[0]!);
@@ -44,7 +46,10 @@ export function stepRecoveryPhotoBoards(
       (value: number, k: number): number => value + change[5 + k]!,
     ) ?? null;
     // Detects arithmetic overflow in the updated distortion coefficients.
-    if (distortion?.some((value: number): boolean => Math.abs(value) === Infinity)) return null;
+    if (
+      distortion?.some((value: number): boolean => Math.abs(value) === Infinity)
+    )
+      return null;
     lens = { ...lens, matrix, distortion };
   }
   const poseCount: number = state.poses.length;

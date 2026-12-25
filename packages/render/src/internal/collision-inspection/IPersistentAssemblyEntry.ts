@@ -1,7 +1,5 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 
 /**
@@ -11,15 +9,15 @@ import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
  * splits and hinged contacts are recomputed only when a member moves relative
  * to its root (MuJoCo `body_weldid`, `da8449a12f4c`,
  * `src/engine/engine_collision_driver.c:517-523`).
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the bodies welded to
+ * one root
  */
 export interface IPersistentAssemblyEntry {
   readonly root: THREE.Object3D;
-  readonly path: string;
-  readonly record: readonly IAssemblyPart[];
   readonly bound: readonly IBoundAssemblyPart[] | undefined;
-  readonly memberProxyIndices: readonly number[];
   readonly rootElements: Float64Array;
   readonly memberElements: Float64Array;
-  groupsByObject: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
-  hinged: boolean;
+  /** Whether some of its parts moved apart since build. */
+  readonly hinged: boolean;
 }

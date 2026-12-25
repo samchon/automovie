@@ -46,7 +46,9 @@ export function prepareContactSampler(
         stateIm[m] = level * Math.sin(phase);
       }
     }
-    let value: number = burst > 0 ? seededNoise(stream, index) * CONTACT_MODES.noiseShare * burst : 0;
+    let value: number = burst > 0
+      ? seededNoise(stream, index) * CONTACT_MODES.noiseShare * burst
+      : 0;
     for (let m: number = 0; m < count; ++m) {
       const re: number = stateRe[m]!;
       const im: number = stateIm[m]!;

@@ -6,23 +6,24 @@ import type {
 import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SCENIC_PARADE_BANNER_COLORS } from "./SCENIC_PARADE_BANNER_COLORS";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
 /**
  * A panel between two upright poles, one centred on each of its sides. A
- * measured cloth hangs limp between its two seams.
- *
- * @todo Waits for the engine to let two rigid rests of one model move apart,
- *   joined by a limp part. Then each carrier moves one pole by itself.
+ * measured cloth hangs limp between its two seams, so its right pole comes
+ * nearer to the left one while the cloth sags. A stiff panel keeps the poles
+ * its width apart.
  */
 export function declareScenicParadeBanner(
   draw: IAutoMovieModelDraw<ScenicParadeBannerDimension>,
-  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location" | "sheet">,
+  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location" | "sheet" | "colors">,
 ): IAutoMovieModelDeclaration<
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
+  const { panel, poles: wood } = { ...SCENIC_PARADE_BANNER_COLORS, poles: undefined, ...params.colors };
   const width = { dimension: "width" } as const;
   const panelHeight = { dimension: "panelHeight" } as const;
   const depth = { dimension: "depth" } as const;
@@ -32,9 +33,10 @@ export function declareScenicParadeBanner(
   const bare = { operator: "-", left: poleHeight, right: panelHeight } as const;
   const radius = { operator: "*", left: 0.5, right: poleDiameter } as const;
   const center = { operator: "*", left: 0.5, right: bare } as const;
+  const limp = params.sheet !== undefined;
   const poles = [
-    { id: "leftPole", grip: "leftGrip", seam: "leftSeam", side: "min" },
-    { id: "rightPole", grip: "rightGrip", seam: "rightSeam", side: "max" },
+    { id: "leftPole", grip: "leftGrip", seam: "leftSeam", side: "min", rides: null },
+    { id: "rightPole", grip: "rightGrip", seam: "rightSeam", side: "max", rides: limp ? "poleGap" : null },
   ] as const;
   return {
     type: "model", id: params.id ?? "scenicParadeBanner", location: params.location,
@@ -43,7 +45,7 @@ export function declareScenicParadeBanner(
     parts: [
       {
         id: "panel",
-        color: "#885149",
+        color: panel,
         shape: { type: "box", width, height: panelHeight, depth },
         ...sheetOf(params.sheet, "x", poles.map(({ seam }) => seam)),
       },
@@ -56,6 +58,7 @@ export function declareScenicParadeBanner(
               radius,
               height: poleHeight,
             },
+            ...(wood === undefined ? {} : { color: wood }),
           }) as const,
       ),
     ],
@@ -73,12 +76,32 @@ export function declareScenicParadeBanner(
           }) as const,
       ),
     ],
+    joints: limp
+      ? [
+          {
+            id: "poleGap",
+            kind: "slider",
+            at: {
+              part: "rightPole",
+              align: { y: "min" },
+              facing: {
+                out: { x: 0, y: 0, z: 1 },
+                along: { x: -1, y: 0, z: 0 },
+              },
+            },
+            // Until the poles touch.
+            travel: { operator: "-", left: width, right: poleDiameter },
+            carries: ["rightPole"],
+            rides: null,
+          },
+        ]
+      : [],
     sites: touching([
       ...poles.map(
-        ({ id: pole, grip }) =>
+        ({ id: pole, grip, rides }) =>
           ({
             id: grip,
-            kind: "handle",
+            ...(rides === null ? {} : { rides }),
             symmetry: "round",
             at: {
               part: pole,
@@ -89,16 +112,15 @@ export function declareScenicParadeBanner(
                 along: { x: 0, y: 1, z: 0 },
               },
             },
-            grip: "power",
             aperture: poleDiameter,
             length: bare,
           }) as const,
       ),
       ...poles.map(
-        ({ seam, side }) =>
+        ({ seam, side, rides }) =>
           ({
             id: seam,
-            kind: "surface",
+            ...(rides === null ? {} : { rides }),
             at: {
               part: "panel",
               align: { x: side, z: "min" },
@@ -113,7 +135,6 @@ export function declareScenicParadeBanner(
       ),
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "panel",
           align: { z: "max" },

@@ -2,15 +2,10 @@ import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchet
 
 /**
  * The form of the wooden body, neck, bridge, strings and pegs of a violin or a
- * cello whose author states none. All of it is authored: none was measured.
+ * cello whose author states none. The sizes are estimates that an author can
+ * state over.
  */
 export const BOWED_FORM: AutoMovieArchetypeCello.IBowedForm = {
-  backColor: "#8a3d12",
-  ribColor: "#74310d",
-  bellyColor: "#a34e1a",
-  boardColor: "#17110d",
-  bridgeColor: "#d8b98a",
-  stringColor: "#d8dbe0",
   ribs: [0.97, 0.94],
   sectionChamfer: 0.4,
   boardRise: 0.1,
@@ -36,4 +31,5 @@ export const BOWED_FORM: AutoMovieArchetypeCello.IBowedForm = {
   pegHead: [0.5, 0.45, 0.16],
   pegHeadBevel: 0.035,
   pegHeadAt: 1.4,
+  stops: 24,
 };

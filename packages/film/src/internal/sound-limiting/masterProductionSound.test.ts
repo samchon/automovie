@@ -8,8 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
-import { masterProductionSound } from "./masterProductionSound";
+import { masterProductionSound as masterOf } from "./masterProductionSound";
 import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+
+/** The master of a mix that meets its target. */
+function masterProductionSound(
+  props: Parameters<typeof masterOf>[0],
+): IAutoMovieRenderedProductionSound {
+  const master: ReturnType<typeof masterOf> = masterOf(props);
+  assert.ok(master.success);
+  return master.value;
+}
 
 describe("masterProductionSound", (): void => {
   test("the master stage brings a mix to its integrated target and holds its true peak under the limiter ceiling", (): void => {
@@ -110,7 +119,7 @@ describe("masterProductionSound", (): void => {
         plan,
         rendered: { ...loud, pcm: quiet },
       });
-    assert.ok(Math.abs(lifted.analysis.integratedLoudness! + 23) <= 0.01 &&
+    assert.ok(Math.abs(lifted.analysis.integratedLoudness! + 23) <= lifted.loudness.intent.toleranceLu &&
         lifted.analysis.truePeakDbtp! <= -2 &&
         lifted.loudness.master!.limiterGainDb < -20, "quiet speech under loud clicks reaches the target below the ceiling");
 

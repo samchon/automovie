@@ -1,11 +1,9 @@
 import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 
+import { lengthOf } from "../least-work/lengthOf";
+import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import type { ILoopMeasure } from "./ILoopMeasure";
 import type { IRigBox } from "./IRigBox";
-import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
-
-/** Share of the stiffness of all directions that is added to each, so that a direction that is always kept asks for nothing. */
-const DAMPING: number = 1e-12;
 
 /**
  * Bring all loops of a rig together near a point of a box, by the least change of its
@@ -46,19 +44,28 @@ export function closeLoops(
       // Taken for one resolution, which is how a parameter is weighed.
       return after.map((value, row) => (value - before[row]!) / 2);
     });
-    const stiffness: readonly (readonly number[])[] = miss.map((_, row) => miss.map((__, other) => slopes.reduce((sum, slope) => sum + slope[row]! * slope[other]!, 0)));
-    const damping: number = DAMPING * stiffness.reduce((sum, line, row) => sum + line[row]!, 0);
+    const stiffness: readonly (readonly number[])[] = miss.map((_, row) =>
+      miss.map((__, other) =>
+        slopes.reduce((sum, slope) => sum + slope[row]! * slope[other]!, 0),
+      ),
+    );
+    const damping: number = DAMPING *
+      stiffness.reduce((sum, line, row) => sum + line[row]!, 0);
     const pulls: readonly number[] | null = AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(
-      stiffness.map((line, row) => line.map((value, other) => row === other ? value + damping : value)),
+      stiffness.map((line, row) =>
+        line.map((value, other) => row === other ? value + damping : value),
+      ),
       miss.map((value) => -value),
     );
     if (pulls === null) break;
     const next: Float64Array = at.map((value, k) => {
-      const change: number = resolution[k] === Infinity ? 0 : resolution[k]! * pulls.reduce((sum, pull, row) => sum + pull * slopes[k]![row]!, 0);
+      const change: number = resolution[k] === Infinity
+        ? 0
+        : resolution[k]! * pulls.reduce((sum, pull, row) => sum + pull * slopes[k]![row]!, 0);
       return Math.min(Math.max(value + change, domain[k]!.from), domain[k]!.to);
     });
     const left: readonly number[] = read(next);
-    if (!(Math.hypot(...left) < Math.hypot(...miss))) break;
+    if (!(lengthOf(left) < lengthOf(miss))) break;
     at = next;
     miss = left;
     closed = areClosed();
@@ -74,3 +81,6 @@ export function closeLoops(
     return loops.flatMap((loop) => loop.miss(places));
   }
 }
+
+/** Share of the stiffness of all directions that is added to each, so that a direction that is always kept asks for nothing. */
+const DAMPING: number = 1e-12;

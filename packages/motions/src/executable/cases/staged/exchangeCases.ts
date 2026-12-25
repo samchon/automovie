@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -8,12 +7,14 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -21,10 +22,11 @@ import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
-import { promised } from "./promised";
 import { tableAt } from "./tableAt";
-import { tilted } from "./tilted";
+import { vesselOf } from "./vesselOf";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 type IName = IStagedCase.PersonName;
 
@@ -45,7 +47,7 @@ export function exchangeCases(): readonly IStagedCase[] {
 
 /** Two persons who face each other clasp hands, shake them and let go. */
 function shaken(name: string, { one, other, side = "right", pumps = 2, seconds = PUMP, amplitude = 0.03 }: {
-  readonly one?: IName | undefined; readonly other?: IName | undefined; readonly side?: AutoMovieHumanSide; readonly pumps?: number; readonly seconds?: number; readonly amplitude?: number;
+  readonly one?: IName | undefined; readonly other?: IName | undefined; readonly side?: AutoMovieBodySide; readonly pumps?: number; readonly seconds?: number; readonly amplitude?: number;
 }): IStagedCase {
   const palms = (["a", "b"] as const).map((person) => onPart(person, `${side}Palm`));
   return companyCase(`exchange-handshake-${name}`, {
@@ -60,7 +62,7 @@ function shaken(name: string, { one, other, side = "right", pumps = 2, seconds =
         },
         returns: [goesHome({ person: "a", side, arrives: 0.45 }), goesHome({ person: "b", side, arrives: 0.45 })],
       }),
-      promised("the hands meet between the hips and the chins", here(), at("shakes/contact"), { type: "distance", from: onPart("a"), to: palms[0]!, along: AXES.up }, { least: -0.1, most: 0.45 }),
+      seen.past(palms[0]!, onPart("a"), AXES.up, "shakes/contact", { least: limbs.metre(-0.1), most: limbs.metre(0.45) }),
     ],
   });
 }
@@ -75,7 +77,7 @@ function refused(): IStagedCase {
         offers: { end: onPart("a", "rightPalm"), target: gripOf({ on: worldAt({ x: -0.03, y: 1, z: 0.42 }), out: AXES.right, fingers: AXES.ahead }).b, arrives: 0.45, hold: tilted(15), stance: UNSTATED },
         returns: [goesHome({ arrives: 0.45 })],
       }),
-      promised("the partner does not answer", here(), at("shakes/leaves"), { type: "distance", from: held(onPart("b", "rightPalm"), STAGE_START), to: onPart("b", "rightPalm") }, { most: 0.05 }),
+      seen.moved(onPart("b", "rightPalm"), STAGE_START.id, "shakes/leaves", { most: 0.05 }),
     ],
   });
 }
@@ -90,7 +92,7 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
   const high = gripOf({ person: "b", on: bottle, at: { x: 0, y: HIGH, z: 0 }, out: AXES.left, fingers: AXES.back, before: ROUND });
   const chest = held(onPart("a", "chest"), STAGE_START);
   const takes = (): IAutoMovieStagingGroup => AutoMovieMotionHandling.pickUp({
-    id: "picks", location: here(), from: at(STAGE_START.id, 0.3), support: { a: tableAt.spot(), b: facing(bottle), clear: 0.05 }, grip: low, arrives: 0.45, loads: 0.15,
+    id: "picks", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(bottle), clear: 0.05 }, grip: low, arrives: 0.45, loads: 0.15,
     closes: graspOf({ on: "bottle" }), holds: answer === "takes" ? at("hands/leaves") : null, carry: null, stays: null, stance: UNSTATED,
   });
   const answers = (): AutoMovieMotionExchange.IHandOver["answer"] => {
@@ -102,8 +104,8 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
     }
   };
   return companyCase(`exchange-handover-${name}`, {
-    seconds: 3.4, persons: facingEachOther(one, other), boxes: [tableAt(place, { x: 0.12, z: 0.08 })],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.42 }, 1), at: place })],
+    seconds: 3.4, persons: facingEachOther(one, other), tables: [tableAt(place, { x: 0.12, z: 0.08, kind: "counter" })],
+    things: () => [placeModel({ declaration: vesselOf("waterBottle", "bottle", 0.42), at: place })],
     does: () => [
       takes(),
       AutoMovieMotionExchange.handOver({
@@ -114,8 +116,8 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
         },
         returns: answer === "takes" ? [goesHome({ arrives: 0.6 })] : [comesTo(bottle, worldAt({ x: -0.15, y: 1, z: 0.3 }), 0.6)],
       }),
-      ...(answer === "takes" ? [] : [promised("the giver keeps it", here(), at("hands/end"), { type: "distance", from: onPart("a", "rightPalm"), to: shifted(bottle, { y: LOW }) }, { most: 0.05 })]),
-      ...(bows ? [promised("the giver bows", here(), at("hands/offered"), { type: "distance", from: chest, to: onPart("a", "chest"), along: AXES.ahead }, { least: 0.05 })] : []),
+      ...(answer === "takes" ? [] : [seen.apart(shifted(bottle, { y: LOW }), "rightPalm", "hands/end", { most: 0.05 })]),
+      ...(bows ? [seen.past("chest", chest, AXES.ahead, "hands/offered", { least: limbs.metre(0.05) })] : []),
     ],
   });
 }
@@ -136,4 +138,4 @@ const PUMP: number = 0.41;
 /** Metres up the bottle to each hand, and from a palm to the middle line of it. */
 const LOW: number = 0.05;
 const HIGH: number = 0.14;
-const ROUND = { y: 0.035 } as const;
+const ROUND = { y: vesselOf.radius("waterBottle") } as const;

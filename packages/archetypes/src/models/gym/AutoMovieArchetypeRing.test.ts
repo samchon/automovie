@@ -9,7 +9,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRing } from "./AutoMovieArchetypeRing";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeRing.test.ts", line: 13, column: 18 };
 const gym = GYM_INPUTS.ring;
 /** An author's own low training ring of three thin ropes, the highest named first. */
 const training = {
@@ -31,7 +30,7 @@ function above(reader: IAutoMovieModelReader, rope: string, platform: number): n
 describe("AutoMovieArchetypeRing", (): void => {
   test("ropes the guide's four levels and spreads them with a stated top rope", (): void => {
     for (const topRope of [undefined, 1.56]) {
-      const ring = prepareArchetype(AutoMovieArchetypeRing.create({ location, ...gym, topRope }, 1));
+      const ring = prepareArchetype(AutoMovieArchetypeRing.create({ ...gym, topRope }, 1));
       const { platform, topRope: top } = ring.model.dimensions as Record<string, number>;
       if (topRope !== undefined) assertNear(top!, topRope, "the stated top rope");
       assertNear(ring.site("northRope").y, platform! + top!, "the top rope is the held one");
@@ -41,7 +40,7 @@ describe("AutoMovieArchetypeRing", (): void => {
   });
 
   test("stands the guide's posts outside the ropes and ties the ropes to them", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeRing.create({ location, ...gym }, 1));
+    const { reader } = prepareArchetype(AutoMovieArchetypeRing.create({ ...gym }, 1));
     // The deck is 7.8 m square, its posts 0.35 m inside the edge, its ropes 0.85 m.
     for (const axis of ["x", "z"] as const) {
       assertNear(middle(reader, axis, "corner1Post"), 3.55, `post along ${axis}`);
@@ -53,7 +52,7 @@ describe("AutoMovieArchetypeRing", (): void => {
   });
 
   test("builds a ring of an author's own size, ropes, apron and posts", (): void => {
-    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRing.create({ location, ...training }));
+    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRing.create({ ...training }));
     assertNear(archetypeExtent(reader, "x", ["platform"]).size, 4.2 + 2 * 0.45, "the deck with both aprons");
     assertNear(site("canvas").y, 0.3, "canvas");
     assert.equal(model.parts.filter(({ id }) => /Rope\d$/.test(id)).length, 12);
@@ -70,11 +69,11 @@ describe("AutoMovieArchetypeRing", (): void => {
 
   test("reports a post inside the ropes or beyond the deck", (): void => {
     assertArchetypeFault(
-      AutoMovieArchetypeRing.create({ location, ...training, postInset: 0.5 }),
+      AutoMovieArchetypeRing.create({ ...training, postInset: 0.5 }),
       /posts stand at the ropes' corners or outside them/,
     );
     assertArchetypeFault(
-      AutoMovieArchetypeRing.create({ location, ...training, postDiameter: 1 }),
+      AutoMovieArchetypeRing.create({ ...training, postDiameter: 1 }),
       /corner\dPost reaches .* over the edge of a face of platform/,
     );
   });

@@ -19,6 +19,9 @@ export function settleHumanValue(
 ): number {
   if (value >= least && value <= most) return value;
   const drawn: number = value > most ? most : least;
-  findings.push({ path, reason: `${value} is outside ${least} to ${most}, and ${drawn} is drawn.` });
+  findings.push({
+    path,
+    reason: `${value} is outside ${least} to ${most}, and ${drawn} is drawn.`,
+  });
   return drawn;
 }

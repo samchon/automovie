@@ -12,7 +12,15 @@ export function slopeAt(
   piece: number,
   place: number,
 ): readonly [slope: number, change: number, bend: number] {
-  const at: number = Math.max(0, Math.min(track.knots[piece + 1], place) - track.knots[piece]);
-  const { first, second, third }: ITrackRanges = trackRanges(track, piece, at, at);
+  const at: number = Math.max(
+    0,
+    Math.min(track.knots[piece + 1], place) - track.knots[piece],
+  );
+  const { first, second, third }: ITrackRanges = trackRanges(
+    track,
+    piece,
+    at,
+    at,
+  );
   return [first.least, second.least, third.least];
 }

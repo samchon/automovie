@@ -1,7 +1,5 @@
 /**
- * Specimen-agnostic WebGL2 verification report returned by
- * `checkWarmArchiveWebGL2` for any pre-prepared warm human skin archive
- * (#5149, #5152).
+ * What `checkWarmArchiveWebGL2` measures of a prepared skin archive.
  *
  * Separates CPU staging, WebGL2 GPU submission (`renderer.render` consuming
  * every edited step), and float32 readback boundaries, and reports both mean
@@ -32,14 +30,14 @@ export interface IWarmArchiveWebGL2Report {
   /** Number of morph targets declared on the decoded body mesh. */
   readonly morphTargetCount: number;
 
+  /** Names of the targets that were weighed. */
+  readonly weightedTargets: readonly string[];
+
   /** `prepared.morphBytes` reported on the prepared render model. */
   readonly preparedMorphBytes: number;
 
   /** `group.userData.automovieMorphBytes` reported on the live render instance. */
   readonly groupMorphBytes: number;
-
-  /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the decoded model. */
-  readonly inventoryMorphBytes: number;
 
   /** Total accumulated WebGL2 error codes across all passes. */
   readonly glErrorCount: number;
@@ -56,13 +54,13 @@ export interface IWarmArchiveWebGL2Report {
   /** Wall-clock milliseconds spent in initial float32 GPU readback (`AutoMovieRenderSkinReadback`). */
   readonly initialReadbackMs: number;
 
-  /** Maximum GPU-vs-CPU vertex error in metres across all pieces in initial posed + expressed state. */
+  /** Maximum GPU-vs-CPU vertex error in metres across all pieces in initial posed + weighted state. */
   readonly maxInitialGpuError: number;
 
-  /** Average wall-clock milliseconds per warm `applyExpression + applyPose` frame (10 frames). */
+  /** Average wall-clock milliseconds per warm `applyWeights + applyPose` frame (10 frames). */
   readonly applyPoseAvgMs: number;
 
-  /** Worst single-frame milliseconds per warm `applyExpression + applyPose` frame (10 frames). */
+  /** Worst single-frame milliseconds per warm `applyWeights + applyPose` frame (10 frames). */
   readonly applyPoseMaxMs: number;
 
   /** Average CPU milliseconds (`applyShape + applyPose`) across steady-state standalone drag steps (`step >= 1`). */

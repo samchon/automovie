@@ -15,6 +15,15 @@ export const MICROPHONE_INPUTS = {
     clipWidth: 0.03,
     tilt: 60,
   },
+  straightStand: {
+    kind: "straightStand",
+    lower: 0.025,
+    upper: 0.019,
+    overlap: 0.08,
+    baseHeight: 0.03,
+    clip: 0.04,
+    clipWidth: 0.03,
+  },
   lavalier: { kind: "lavalier", ...LAVALIER_REFERENCE },
   deskStand: { kind: "deskStand", ...DESK_STAND_REFERENCE },
 } as const;

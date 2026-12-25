@@ -14,12 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
-
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const ORANGE: string = "#ff6a13";
-const WHITE: string = "#f2f2f2";
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
  * A tapered shell with white collars round it, open below through its square
@@ -28,14 +23,19 @@ const WHITE: string = "#f2f2f2";
 export function declareTrafficCone(
   draw: IAutoMovieModelDraw<Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     collars?: readonly AutoMovieArchetypeTrafficCone.ICollar[];
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeTrafficCone.Colored, string>>>;
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTrafficCone.Affordance,
   Dimension
 > {
+  const colors: Readonly<Record<AutoMovieArchetypeTrafficCone.Colored, string>> = {
+    ...STREET_COLORS.trafficCone,
+    ...params.colors,
+  };
   const height = quantity<Dimension>("height");
   const baseHeight = quantity<Dimension>("baseHeight");
   const foot = quantity<Dimension>("foot");
@@ -67,12 +67,13 @@ export function declareTrafficCone(
   const bands: { from: Value; to: Value; color: string }[] = [];
   let reached: Value = 0;
   for (const [from, to] of collars) {
-    // Two collars that meet, or one at the tip, leave no orange between.
-    if (from !== reached) bands.push({ from: reached, to: from, color: ORANGE });
-    bands.push({ from, to, color: WHITE });
+    // Two collars that meet, or one at the tip, leave nothing of the cone between.
+    if (from !== reached)
+      bands.push({ from: reached, to: from, color: colors.cone });
+    bands.push({ from, to, color: colors.collar });
     reached = to;
   }
-  bands.push({ from: reached, to: taper, color: ORANGE });
+  bands.push({ from: reached, to: taper, color: colors.cone });
   // Numbered from the foot up.
   const pieces = bands.map(
     (
@@ -105,7 +106,7 @@ export function declareTrafficCone(
           { x: scaled(-1, half), y: half },
         ],
         baseHeight,
-        "#1d1d1d",
+        colors.base,
         [circleOutline(difference(scaled(0.5, foot), wall))],
       ),
       ...pieces,
@@ -121,14 +122,12 @@ export function declareTrafficCone(
     sites: touching([
       {
         id: "top",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: `cone-${bands.length}`,
           align: { y: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: tip,
       },
     ]),
@@ -139,3 +138,6 @@ export function declareTrafficCone(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

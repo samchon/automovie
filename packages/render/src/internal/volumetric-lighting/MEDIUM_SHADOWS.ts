@@ -23,14 +23,18 @@ function flatUniforms(views: number): string {
 
 function flatValues({ views }: IMediumLightShadow): Record<string, unknown> {
   return {
-    uShadowMatrix: views.map(({ matrix }: IMediumLightShadow.IView): THREE.Matrix4 => matrix),
-    uShadowTile: views.map(({ tile }: IMediumLightShadow.IView): THREE.Vector4 => tile),
+    uShadowMatrix: views.map(
+      ({ matrix }: IMediumLightShadow.IView): THREE.Matrix4 => matrix,
+    ),
+    uShadowTile: views.map(
+      ({ tile }: IMediumLightShadow.IView): THREE.Vector4 => tile,
+    ),
   };
 }
 
 /** Find the place `x` in a cube: its direction from the light and its depth there. */
 function around(visible: string): () => string {
-  return (): string => `vec3 v = x - uPosition#;
+  return (): string => `vec3 v = x - uShadowFrom#;
   vec3 a = abs(v);
   float z = max(max(a.x, a.y), a.z);
   float near = uNearFar#.x;
@@ -41,11 +45,13 @@ function around(visible: string): () => string {
 }
 
 function aroundUniforms(): string {
-  return "uniform vec2 uNearFar#;";
+  return "uniform vec2 uNearFar#;\nuniform vec3 uShadowFrom#;";
 }
 
-function aroundValues({ near, far }: IMediumLightShadow): Record<string, unknown> {
-  return { uNearFar: new THREE.Vector2(near, far) };
+function aroundValues(
+  { near, far, position }: IMediumLightShadow,
+): Record<string, unknown> {
+  return { uNearFar: new THREE.Vector2(near, far), uShadowFrom: position };
 }
 
 /**

@@ -56,13 +56,24 @@ describe("fitRecoveryScalarProfiles", (): void => {
     close(fit.spans[0]!.profiles[1]!, [0.3, 0.2, 0.1, 0], 1e-12);
   });
 
-  test("refuses invalid policies, rows, support and charts", (): void => {
+  test("fits one span, or up to the common condition, where the policy has no meaning", (): void => {
+    const plain = fitRecoveryScalarProfiles(linearSamples(), 1, 1e-10);
+    for (const [spans, ratio, path] of [
+      [0, 1e-10, "$policy.spans"],
+      [1.5, 1e-10, "$policy.spans"],
+      [1, 1, "$policy.minimumRankRatio"],
+      [1, 0, "$policy.minimumRankRatio"],
+    ] as const) {
+      const { findings, ...rest } = fitRecoveryScalarProfiles(linearSamples(), spans, ratio);
+      assert.deepEqual(rest, plain);
+      assert.deepEqual(findings?.map((finding) => finding.path), [path]);
+    }
+  });
+
+  test("refuses invalid rows, support and charts", (): void => {
     const outsideChart: Sample[] = linearSamples();
     outsideChart[1] = { yMm: -1, values: [200] };
     const invalid: readonly [Sample[], number, number, RegExp | { termination: string }][] = [
-      [linearSamples(), 0, 1e-10, /invalid-fit-policy/u],
-      [linearSamples(), 1, 1, /invalid-fit-policy/u],
-      [linearSamples(), 1, 0, /invalid-fit-policy/u],
       [[], 1, 1e-10, /Complete scalar profile rows required/u],
       [[...linearSamples(), { yMm: 400, values: [1, 2] }], 1, 1e-10, /Complete scalar profile rows required/u],
       [linearSamples().slice(1), 1, 1e-10, { termination: "missingEvidence" }],

@@ -25,7 +25,7 @@ function pond(bed: number[], depth: number[]): IAutoMovieFluidDomain {
     solid: [false, false],
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
   };
 }
 

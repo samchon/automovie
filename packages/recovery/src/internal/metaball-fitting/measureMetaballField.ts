@@ -25,7 +25,8 @@ export function measureMetaballField(
   const { probes, tolerance, bound, hardness }: IMetaballObjective = objective;
   let field: AutoMovieGeometryMetaball.IPrepared;
   try {
-    field = AutoMovieGeometryMetaball.prepare({ version: 1, balls: [...balls] });
+    field =
+      AutoMovieGeometryMetaball.prepare({ version: 1, balls: [...balls] });
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
@@ -33,13 +34,20 @@ export function measureMetaballField(
   let sum: number = 0;
   const distances: IMetaballDistance[] = probes.map(
     ({ centroid, weight }: IMetaballProbe): IMetaballDistance => {
-      const distance: IMetaballDistance = readMetaballDistance(balls, field, centroid, bound);
+      const distance: IMetaballDistance = readMetaballDistance(
+        balls,
+        field,
+        centroid,
+        bound,
+      );
       sum += weight * (distance.value / tolerance) ** 2;
       return distance;
     },
   );
   let cost: number = (probes.length * sum) / 2;
   if (hardness === null)
-    for (const { strength } of balls) cost += shiftMetaballHardness(strength) ** 2 / 2;
+    for (const { strength } of balls)
+      cost +=
+      shiftMetaballHardness(strength) ** 2 / 2;
   return cost < Infinity ? { cost, distances } : null;
 }

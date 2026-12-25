@@ -1,4 +1,4 @@
-import type { IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMoviePreparationHost, IAutoMovieStagingAddress } from "@automovie/interface";
 
 import type { IPreparationReport } from "./IPreparationReport";
 import { reportMotionFindings } from "./reportMotionFindings";
@@ -9,15 +9,11 @@ import { reportMotionFindings } from "./reportMotionFindings";
  *
  * A preparation that runs inside another one is timed on its own. Its time is
  * taken from the one around it, so all own times add up to the time of the
- * outermost ones. No line is marked unless the caller gives a budget.
+ * outermost ones. No line is marked unless the caller gives a budget. Work is named by
+ * the staging, the path of its statement and the part of the work.
  *
  * @param write Receives each line.
  * @param budget Milliseconds of own time above which a line is marked.
- * @todo Waits for the compiler to send an
- *   `IAutoMoviePreparationHost.IEvent` with the path and the kind of each
- *   declaration it prepares; it reports only actions of a performer today. Then
- *   that path replaces `performer` and `act`, and a contact, a camera or a
- *   simulation has its own line.
  */
 export function observeDoctorPreparation(
   write: (line: string) => void,
@@ -34,8 +30,12 @@ export function observeDoctorPreparation(
   function observe(event: IAutoMoviePreparationHost.IEvent): void {
     if (event.type === "findings") {
       findings.push(event);
-    } else if (event.type === "action") {
-      const name: string = `${event.performer} ${event.act}`;
+    } else if (event.type === "statement") {
+      const name: string = [
+        event.staging,
+        ...(event.address === null ? [] : [describeAddress(event.address)]),
+        event.part,
+      ].join(" ");
       if (event.milliseconds === undefined) {
         open.push({ name, inner: 0 });
         return;
@@ -77,4 +77,9 @@ export function observeDoctorPreparation(
     return success;
   }
   return { observe, finish };
+}
+
+/** A statement by its path and, inside cycles, the pass of each. */
+function describeAddress({ path, passes }: IAutoMovieStagingAddress): string {
+  return path.join("/") + (passes.length === 0 ? "" : `#${passes.join(".")}`);
 }

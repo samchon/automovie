@@ -20,13 +20,19 @@ export async function importNatively(
   files: readonly IAutoMovieExportFile[],
   inspect: (imported: INativeImport) => Promise<void>,
 ): Promise<void> {
-  let directory: string = await mkdtemp(path.join(tmpdir(), "automovie-recipient-"));
+  let directory: string = await mkdtemp(
+    path.join(tmpdir(), "automovie-recipient-"),
+  );
   try {
     for (const { name, bytes } of files) {
       const target: string = path.join(directory, name);
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, bytes, { flag: "wx" });
-      console.log(name, bytes.length, createHash("sha256").update(bytes).digest("hex"));
+      console.log(
+        name,
+        bytes.length,
+        createHash("sha256").update(bytes).digest("hex"),
+      );
     }
     const moved: string = directory + "-moved";
     await rename(directory, moved);
@@ -37,10 +43,14 @@ export async function importNatively(
       files,
       blender: <T>(args?: readonly string[], file: string = main): Promise<T> =>
         openInBlender(blender, path.join(moved, file), args),
-      godot: <T, O>(args?: readonly string[], file: string = main): Promise<IGodotScene<T, O>> =>
+      godot: <T, O>(
+        args?: readonly string[],
+        file: string = main,
+      ): Promise<IGodotScene<T, O>> =>
         openInGodot(godot, path.join(moved, file), args),
       async replace(changed: readonly IAutoMovieExportFile[]): Promise<void> {
-        for (const { name, bytes } of changed) await writeFile(path.join(moved, name), bytes);
+        for (const { name, bytes } of changed)
+          await writeFile(path.join(moved, name), bytes);
       },
     });
   } finally {

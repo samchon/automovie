@@ -6,8 +6,6 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * The rim of a pocket as one ring of an extrusion: a wall down both sides and
  * across the bottom, open at `+Y`, centred on the origin.
@@ -40,3 +38,5 @@ export function pocketOutline<D extends string>(
     { x: scaled(-1, x), y },
   ];
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

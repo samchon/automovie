@@ -1,6 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { noted } from "../authored-measures/noted";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { TOOL_PRIMING_SOURCE } from "./TOOL_PRIMING_SOURCE";
 
@@ -9,11 +10,11 @@ const LENGTH: number = PRIMING_WIRE.ring + PRIMING_WIRE.field;
 
 /** The field wire's read length. */
 export const PRIMING_WIRE_BANDS: Readonly<
-  Record<"length", IAutoMovieModelBand>
+  Record<"length", IAutoMovieModelValue>
 > = {
-  length: AutoMovieArchetypeBand.metres(
+  length: AutoMovieArchetypeBand.value(
+    "m",
     LENGTH,
-    LENGTH,
-    `${TOOL_PRIMING_SOURCE}: the 2 in ring and the 8 in field stem`,
+    noted(TOOL_PRIMING_SOURCE, "the 2 in ring and the 8 in field stem"),
   ),
 };

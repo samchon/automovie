@@ -1,25 +1,28 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieCompilerFilm, IAutoMovieStagedSample, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieStagedSample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { ICameraLinks } from "./ICameraLinks";
-import { earliestSweep } from "./earliestSweep";
 import { placeCameraLinks } from "./placeCameraLinks";
-
-/** Places of the ball that a proof may try before it gives up. */
-const MOST_PLACES: number = 100_000;
+import { prepareLooseObstacles } from "./prepareLooseObstacles";
 
 /**
  * Move a ball of the camera along a straight line past the bodies of one
- * instant.
+ * instant and past all that stands still.
  *
- * The parameter of the proof is the way along the line, and the bodies rest. A
- * thing that is thinner than any step is therefore not passed through.
+ * The ball goes on by its distance to the nearest solid or loose part, since nothing can
+ * be met sooner. It goes at least the slack, by which it is too large, so a thin thing
+ * is not passed through. What a line of sight only touches at its end is what the looked
+ * at point stands on, and does not hide it.
  *
  * @param ball Which ball of the links moves: the camera's own or a line of sight.
- * @param excluded Number of a body that does not count, or -1.
- * @param allowed Links that may stand in the way, as `body/link`. Absent, none.
- * @returns The first thing in the way. An obstacle is a link, `body/link`.
+ * @param excluded Numbers of the bodies that do not count. Absent, all count.
+ * @param allowed Ids of the solids and loose parts that may stand in the way. Absent, none.
+ * @returns The first thing in the way, by its id.
  */
 export function sweepStagedCamera(
   links: ICameraLinks,
@@ -28,38 +31,63 @@ export function sweepStagedCamera(
     readonly from: IAutoMovieVector3;
     readonly to: IAutoMovieVector3;
     readonly ball: "camera" | "sight";
-    readonly excluded: number;
+    readonly excluded?: ReadonlySet<number>;
     readonly allowed?: ReadonlySet<string>;
   },
 ): IAutoMovieCompilerFilm.ISweep {
-  const asked: ICameraLinks["solids"] = links.solids.filter(({ body, id }): boolean =>
-    body !== excluded && bodies[body]!.type === "present" && !allowed?.has(id));
-  if (!asked.length) return { type: "clear" };
+  const { slack } = links;
+  const places: Float64Array = new Float64Array(7 * links.bodies.links.length);
+  placeCameraLinks(links, from, bodies, places);
+  function distances(
+    { x, y, z }: IAutoMovieVector3,
+    solids: ICameraLinks["solids"],
+  ): readonly number[] {
+    places.set([x, y, z], 7 * links[ball]);
+    return AutoMoviePhysicsClearanceReading.read({
+      bodies: links.bodies,
+      pairs: solids.map(({ link }) => ({ type: "apart", a: links[ball], b: link, gap: 0 })),
+      places,
+      near: slack,
+    }).value.map((reading) => reading?.distance ?? Infinity);
+  }
+  const near: ICameraLinks["solids"] = links.solids.filter(({ of, id }): boolean =>
+    !allowed?.has(id) && (typeof of === "number"
+      ? !excluded?.has(of) && bodies[of]!.type === "present"
+      : (["x", "y", "z"] as const).every((axis): boolean =>
+          of.min[axis] <= Math.max(from[axis], to[axis]) && of.max[axis] >= Math.min(from[axis], to[axis]))));
+  const loose: ReturnType<typeof prepareLooseObstacles> = prepareLooseObstacles(links, { bodies },
+    { from, to, ball: slack + (ball === "camera" ? links.radius : 0) })
+    .filter(({ id, of }): boolean => !allowed?.has(id) && !excluded?.has(of));
+  if (!near.length && !loose.length) return { type: "clear" };
+  // What is touched at the end alone lies less than twice the slack inside the ball.
+  function stands(distance: number): boolean {
+    return distance < 0 && distance > -2 * slack;
+  }
+  const last: readonly number[] = ball === "sight" && near.length ? distances(to, near) : [];
+  const met: ICameraLinks["solids"] = near.filter((_, i): boolean => !stands(last[i]!));
+  const soft: typeof loose = loose.filter(({ distance }): boolean => ball === "camera" || !stands(distance(to)));
   const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
   const length: number = AutoMovieGeometryVector3.length(way);
-  const moving: number = links[ball];
-  const answers: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
-    bodies: links.bodies, domain: [{ from: 0, to: length }],
-    pairs: asked.map(({ link }): AutoMoviePhysicsClearanceProof.IPair => ({ type: "apart", a: moving, b: link, gap: 0 })),
-    slack: links.slack, resolution: Float64Array.of(links.slack), until: "first", most: MOST_PLACES,
-    place: ([metres], out): void => placeCameraLinks(links,
-      metres === 0 ? from : AutoMovieGeometryVector3.addScaled(from, way, metres! / length), bodies, out),
-    vary: ([begin], [finish], out): void => {
-      out.fill(0);
-      out[3 * moving] = finish! - begin!;
-    },
-  });
-  if (!answers.success) return { type: "uncertain", interval: [0, 1], reason: answers.errors[0]!.reason };
   function share(metres: number): number {
-    return length === 0 ? 0 : Math.min(1, metres / length);
+    return length === 0 ? 0 : metres / length;
   }
-  return earliestSweep(answers.value.map(({ type, spans, reason }, i): IAutoMovieCompilerFilm.ISweep => {
-    if (type === "clear") return { type };
-    const obstacle: string = asked[i]!.id;
-    const [span] = spans;
-    if (!span?.worst) return { type: "uncertain", interval: span ? [share(span.from[0]!), share(span.to[0]!)] : [0, 1],
-      reason: `${obstacle}: ${reason ?? "The distance is not decided within the tolerance."}` };
-    return span.from[0] === 0 ? { type: "initial-overlap", obstacle } :
-      { type: "hit", obstacle, safeFraction: share(span.from[0]!), unsafeFraction: share(span.worst.at[0]!) };
-  }));
+  let free: number = 0;
+  for (let metres: number = 0;;) {
+    let distance: number = Infinity;
+    let obstacle: string = "";
+    const at: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(from, way, share(metres));
+    for (const [i, one] of (met.length ? distances(at, met) : []).entries())
+      if (one < distance) [distance, obstacle] = [one, met[i]!.id];
+    for (const { id, distance: read } of soft) {
+      const one: number = read(at);
+      if (one < distance) [distance, obstacle] = [one, id];
+    }
+    if (distance < 0)
+      return metres === 0
+        ? { type: "initial-overlap", obstacle }
+        : { type: "hit", obstacle, safeFraction: share(free), unsafeFraction: share(metres) };
+    if (metres >= length) return { type: "clear" };
+    free = metres;
+    metres = Math.min(length, metres + Math.max(distance, slack));
+  }
 }

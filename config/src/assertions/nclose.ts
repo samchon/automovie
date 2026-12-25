@@ -5,6 +5,6 @@ import { isWithinTolerance } from "../internal/comparison/isWithinTolerance.ts";
  * NaN or an infinite difference is never within a tolerance, so a non-finite
  * observation fails without a separate check.
  */
-export function nclose(a: number, b: number, eps: number = 1e-6): boolean {
+export function nclose(a: number, b: number, eps: number): boolean {
   return isWithinTolerance(a, b, eps);
 }

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
-import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieCompilerBundle } from "../../session";
 import { finding } from "../diagnostics";
@@ -15,11 +18,31 @@ export async function refresh(
   try {
     bytes = new Uint8Array(await build());
   } catch (error) {
-    return { success: false, value: null, errors: [finding("storage", ["bundle"], [], identity,
-      "A readable SDK bundle", String(error), "Repair the build and retry.")] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        finding(
+          "storage",
+          ["bundle"],
+          [],
+          identity,
+          "A readable SDK bundle",
+          String(error),
+          "Repair the build and retry.",
+        ),
+      ],
+    };
   }
-  const compilerDigest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
-  return { success: true, value: {
-    identity, compilerDigest, bytes: compilerDigest === previous?.compilerDigest ? null : bytes,
-  } };
+  const compilerDigest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    bytes,
+  );
+  return {
+    success: true,
+    value: {
+      identity,
+      compilerDigest,
+      bytes: compilerDigest === previous?.compilerDigest ? null : bytes,
+    },
+  };
 }

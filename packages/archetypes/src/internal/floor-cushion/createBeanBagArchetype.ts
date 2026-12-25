@@ -6,22 +6,15 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
+import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
-
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/** Place of the back's contact, as a share of the bolster above the seat. */
-const BACK = 0.25;
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
- * A bean bag: a slumped round bag with a raised back bolster.
- *
- * @todo A filled bag takes its shape by its own weight. The compiler has no
- *   cloth shell that settles round a loose filling of a stated volume and density;
- *   one replaces the stated profile, so that a half-empty bag sags further than a
- *   full one.
+ * A bean bag: a slumped round bag with a raised back bolster. With a `laden` outline the
+ * channel `load` lets the bag, its `seat` and the bolster down from the empty one's.
  */
 export function createBeanBagArchetype(
   params: AutoMovieArchetypeFloorCushion.IBeanBagParams,
@@ -35,10 +28,22 @@ export function createBeanBagArchetype(
   const bolsterDepth = { dimension: "bolsterDepth" } as const;
   const radius = mul<Dimension>(0.5, { dimension: "diameter" });
   const slump = params.slump ?? BEAN_BAG_SLUMP;
+  const { laden } = params;
   const top = mul<Dimension>(slump.at(-1)!.out, radius);
   const halfDepth = mul<Dimension>(0.5, bolsterDepth);
   const colors = { ...FLOOR_CUSHION_COLORS.beanBag, ...params.colors };
-  const handle = carryHandle(colors.handle);
+  const { handleFree, back } = { ...FLOOR_CUSHION_BUILD, ...params.build };
+  const handle = carryHandle(colors.handle, handleFree);
+  const bag = (outline: readonly AutoMovieArchetypeFloorCushion.ISlump[]) =>
+    ({
+      type: "tube",
+      stations: outline.map(({ up, out }) => ({
+        y: mul<Dimension>(up, height),
+        outer: mul<Dimension>(out, radius),
+      })),
+    }) as const;
+  /** How far the seat goes down under its whole load. */
+  const sunk = mul<Dimension>(1 - (laden?.at(-1)?.up ?? 1), height);
   return {
     type: "model",
     location: params.location,
@@ -48,13 +53,7 @@ export function createBeanBagArchetype(
     parts: [
       {
         id: "body",
-        shape: {
-          type: "tube",
-          stations: slump.map(({ up, out }) => ({
-            y: mul<Dimension>(up, height),
-            outer: mul<Dimension>(out, radius),
-          })),
-        },
+        shape: bag(slump),
         color: colors.cover,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
@@ -77,11 +76,70 @@ export function createBeanBagArchetype(
         child: { part: "bolster" },
       },
     ],
+    ...(laden === undefined
+      ? {}
+      : {
+          formings: [
+            {
+              id: "sitting",
+              part: "body",
+              by: { of: "load" },
+              rows: [
+                { at: 0 },
+                {
+                  at: 1,
+                  shape: bag(laden),
+                  sites: [
+                    {
+                      site: "seat",
+                      at: { part: null, offset: { y: sub(height, sunk), z: top } },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          joints: [
+            {
+              id: "bolsterSink" as const,
+              kind: "slider" as const,
+              at: {
+                part: null,
+                offset: { y: height },
+                facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+              },
+              travel: sunk,
+              carries: ["bolster"],
+              rides: null,
+            },
+          ],
+          rig: {
+            channels: [
+              {
+                id: "load",
+                unit: "share" as const,
+                range: { least: 0, most: 1 },
+                rest: 0,
+              },
+            ],
+            couplings: [
+              {
+                type: "table" as const,
+                id: "settling",
+                leader: { of: "load" },
+                follower: { of: "bolsterSink" },
+                rows: [
+                  { leader: 0, follower: 0 },
+                  { leader: 1, follower: sunk },
+                ],
+              },
+            ],
+          },
+        }),
     stands: true,
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "body",
           axes: "model",
@@ -90,10 +148,9 @@ export function createBeanBagArchetype(
         },
         width: mul(2, top),
         depth: sub(add(top, radius), bolsterDepth),
-      },
+      }),
       {
         id: "backBolster",
-        kind: "surface",
         // The compiler finds the sloping face; its frame looks up along +X.
         at: {
           part: "bolster",
@@ -101,7 +158,7 @@ export function createBeanBagArchetype(
             from: {
               part: null,
               offset: {
-                y: add<Dimension>(height, mul(BACK, bolsterHeight)),
+                y: add<Dimension>(height, mul(back, bolsterHeight)),
                 z: radius,
               },
             },
@@ -111,10 +168,12 @@ export function createBeanBagArchetype(
           turn: { y: -90 },
         },
         width: top,
-        depth: mul(BACK, bolsterHeight),
+        depth: mul(back, bolsterHeight),
       },
       handle.site,
     ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;

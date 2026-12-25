@@ -1,3 +1,5 @@
+import type { IAutoMovieFluidWavesGerstner } from "../../fluid/IAutoMovieFluidWavesGerstner";
+import type { IAutoMovieFluidWavesSea } from "../../fluid/IAutoMovieFluidWavesSea";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
@@ -5,7 +7,7 @@ import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 
 /**
  * A fluid that surrounds bodies: it bears them by the volume below its surface
- * and resists and lifts every moving surface.
+ * and pushes them by their speed against it.
  */
 export interface IAutoMovieStagingInfluenceFluid {
   /** The variant. */
@@ -22,6 +24,13 @@ export interface IAutoMovieStagingInfluenceFluid {
 
   /** Whether the fluid ends at that surface or fills all space. */
   readonly bounded: boolean;
+
+  /**
+   * Waves that run over the surface, in its axes and with their level above its XZ plane. What
+   * floats rises, leans and goes along with them. Each solid is borne at eight points, so waves
+   * much shorter than a solid are not felt by it. Absent, the surface is that XZ plane.
+   */
+  readonly waves?: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea;
 
   /**
    * Kilograms per cubic metre.

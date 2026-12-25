@@ -10,17 +10,26 @@ import type { IModelRecord } from "./IModelRecord";
  * An envelope is only measured at rest, so its lines and fractures do not matter. In any
  * other child they are told, and stay as they lie at rest.
  */
-export function nestedForms(child: IModelRecord, envelope: true | undefined, tell: (reason: string) => void): IModelForm[] {
-  if (!child.model.parts.length) throw new RangeError("An assembly requires at least one member that can be drawn");
+export function nestedForms(
+  child: IModelRecord,
+  envelope: true | undefined,
+  tell: (reason: string) => void,
+): IModelForm[] {
+  if (!child.model.parts.length)
+    throw new RangeError("An assembly requires at least one member that can be drawn");
   if (!envelope && (child.model.spans.length || child.model.fractures.length))
     tell("An assembly requires rigid members without independent lines or fractures");
   return child.model.parts.map((part: IAutoMovieModelPart): IModelForm => {
     const { geometry } = part;
-    if (part.attachedBone || (geometry.type === "mesh" && (geometry.mesh.skin || geometry.mesh.partSkin)))
+    if (
+      part.attachedBone || (geometry.type === "mesh" && geometry.mesh.skin)
+    )
       throw new RangeError(`Nested part ${part.id} requires its own skinning rig`);
     const frame = part.transform ?? identity();
     const cell = child.model.cells.get(part.id);
-    if (!cell && geometry.type === "primitive" && geometry.shape.type !== "plane")
+    if (
+      !cell && geometry.type === "primitive" && geometry.shape.type !== "plane"
+    )
       return primitiveForm(geometry.shape, frame);
     const local = identity();
     const solid = Object.hasOwn(child.solids, part.id) ? child.solids[part.id] : undefined;

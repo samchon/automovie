@@ -255,10 +255,15 @@ import {
   observeRecoveryPolyline,
 } from "../internal/polyline-fitting/observeRecoveryPolyline";
 
-/** Observes calibrated images, registered meshes and contours. */
+/**
+ * Observes calibrated images, registered meshes and contours.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryObservation {
   /**
-   * Fit independent closed components from registered millimetre triples.
+   * Fit independent closed components from registered triples in the unit that
+   * their registration states.
    *
    * Cancellation is polled per component and local step. A usable partial
    * artifact names unresolved IDs. Check both surfaces after extraction.
@@ -272,14 +277,18 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Copy an indexed replay surface into registered millimetre triples.
-   * Use outward orientation and recompute incidence with observeMesh.
-   * Throws if the extraction supplied no indexed surface.
+   * Copy an indexed replay surface into triples of the given unit, such as that
+   * of the registration beside which it goes on. Use outward orientation and
+   * recompute incidence with observeMesh. Throws if the extraction supplied no
+   * indexed surface.
+   *
+   * @param metresPerUnit Length of the unit in metres, such as 0.001.
    */
   export function metaballComponent(
     surface: IAutoMovieRecoveryMetaball.ISurface,
+    metresPerUnit: number,
   ): IAutoMovieRecoveryMetaball.IComponent {
-    return registerMetaballMesh(surface);
+    return registerMetaballMesh(surface, metresPerUnit);
   }
 
   /**
@@ -450,8 +459,10 @@ export namespace AutoMovieRecoveryObservation {
    *
    * A scalar window selects entire intersecting intervals before the work
    * prefix. Keep source geometry and selection unchanged throughout the call.
-   * Coverage, fit and continuity are qualified separately. Invalid source
-   * admission throws.
+   * Coverage, fit and continuity are qualified separately. An order of work, a
+   * window or a priority that has no meaning as given is read with the one it
+   * can have, and told. Fewer than two different levels, a blank domain or an
+   * axis without a length throw.
    */
   export function observeAtlas(
     input: IAutoMovieRecoveryAtlasObservationInput,
@@ -547,9 +558,9 @@ export namespace AutoMovieRecoveryObservation {
 
   /**
    * Borrow an already evaluated triangle mesh with its declared applied
-   * registration and observation policy. The complete result refers to the
-   * supplied input and geometry arrays. Load, transform and verify the asset
-   * before calling.
+   * registration and observation policy. Positions in another unit than
+   * millimetres are converted once here; the other arrays are the supplied
+   * ones. Load, transform and verify the asset before calling.
    */
   export function prepareInput(
     input: IAutoMovieRecoveryRegisteredInput,
@@ -578,26 +589,26 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Transports closed contour phase through at least three ordered persistent
-   * anchors.
+   * Transports the phase of a closed contour onto the next one.
    *
-   * Supply finite millimetre points and an `ordinary-ordered` relation. Omitted
-   * phase uses normalized observed arclength. Conflicts or an unresolved seam
-   * return diagnostics and preserve the path. Invalid chart structure throws.
+   * Supply finite millimetre points and any number of marks that both contours
+   * carry. Where the marks leave the start or the direction open, the nearest
+   * one is taken. Omitted phase uses normalized observed arclength. Conflicts or
+   * an unresolved seam return findings. Invalid chart structure throws.
    */
   export function transportChart(
     previous: IAutoMovieRecoveryObservationChartSeed,
     current: IAutoMovieRecoveryObservationChart,
-    relation: string,
   ): IAutoMovieRecoveryObservationTransport {
-    return transportRecoveryChart(previous, current, relation);
+    return transportRecoveryChart(previous, current);
   }
 
   /**
    * Prepare the scalar frame and interval index for an immutable registered
    * millimetre mesh. Omit interval order to use source order. A supplied scalar
-   * window selects intersecting saved intervals. Invalid levels, sweep axis or
-   * observation and realization budgets throw before chart work.
+   * window selects intersecting saved intervals. Fewer than two different
+   * levels, a blank domain or a sweep axis without a length throw before chart
+   * work.
    */
   export function prepareAtlasObservationSource(
     input: IAutoMovieRecoveryAtlasObservationInput,
@@ -676,7 +687,8 @@ export namespace AutoMovieRecoveryObservation {
    * along existing source edges. Supply two disjoint oriented boundary cycles
    * and their endpoint identities in the millimetre chart. Return the resulting
    * bottom and top cycles and duplicated left and right seam. Invalid
-   * incidence, collapsed edges or an intervening boundary contact throw.
+   * incidence, collapsed edges or an intervening boundary contact come back as
+   * findings without a value.
    */
   export function prepareAnnularChart(
     input: IAutoMovieRecoveryAnnularChartPreparation.IInput,
@@ -689,11 +701,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Divides an oriented millimetre disk into four equal-arclength sides.
+   * Divides the border of an oriented millimetre disk into four sides.
    *
    * Supply physical vertex keys and the complete boundary. The greatest
    * qualified turn anchors the chart, or the least key if no turn qualifies.
-   * Quarter positions may split faces. Top and left sides reverse for
+   * The other corners are the next sharpest turns that qualify; where fewer than
+   * four do, the longest side is halved, which may split a face. Top and left sides reverse for
    * increasing chart parameter. Invalid topology, ambiguous anchors or
    * unrepresentable geometry throw.
    */
@@ -704,11 +717,10 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Prepare a private disk from an orientable genus-zero component with
-   * multiple boundaries by choosing cuts between its observed cycles. Positions
-   * and measured cut lengths are in millimetres. Preserve source keys across
-   * duplicated cut banks. An invalid topology or incomplete safe cut throws
-   * through the supplied diagnostic policy.
+   * Opens one orientable surface into a disk along its own edges, with any
+   * number of handles and borders, or none. Positions and lengths are in
+   * millimetres. Both banks of a cut keep the source keys. Whatever is no
+   * connected orientable surface throws with its code.
    */
   export function analyzeMultiBoundaryChart(
     input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
@@ -720,8 +732,8 @@ export namespace AutoMovieRecoveryObservation {
    * Partition the unit UV square into a rectangular boundary collar and local
    * leaves. Supply side knots in bottom, right, top and left order, increasing
    * along chart u or v. Optional splits address an existing leaf with a global
-   * UV position. Invalid coverage, collapsed bounds or exhausted leaf budget
-   * throw.
+   * UV position. Invalid coverage, collapsed bounds or an exhausted leaf budget
+   * come back as findings, beside the collar where one could be made.
    */
   export function prepareChartCollar(
     input: IAutoMovieRecoveryChartCollar.IInput,
@@ -734,7 +746,8 @@ export namespace AutoMovieRecoveryObservation {
    * over a bounded, nonoverlapping unit-chart partition. Supply millimetre
    * positions, UV triangles and tensor knots or explicit leaves. Optional
    * physical-gradient observations carry the supplied exchange length in
-   * millimetres. Invalid coverage or unresolved observation limits throw.
+   * millimetres. Invalid coverage returns no rows, and a limit without a meaning
+   * is assumed and named.
    */
   export function collectChartAreaObservations(
     input: IAutoMovieRecoveryChartAreaObservations.IInput,
@@ -956,7 +969,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function createChartLeafControls(
     input: IAutoMovieRecoveryChartLeafControls.IInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartLeafControls.IResult | null> {
     return createRecoveryChartLeafControls(input);
   }
 
@@ -996,7 +1009,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function closeChartRefinement(
     input: IAutoMovieRecoveryChartRefinementClosure.IInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartRefinementClosure.IResult | null> {
     return closeRecoveryChartRefinement(input);
   }
 
@@ -1215,7 +1228,7 @@ export namespace AutoMovieRecoveryObservation {
    * outward. `minimumDistanceMm` is approximate, while `infeasibleAtTolerance`
    * uses an exact strict comparison. Joint feasibility requires a separate fit.
    *
-   * @throws On unordered bounds, negative IDs or nonpositive tolerance.
+   * @throws On unordered bounds or negative IDs.
    */
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,

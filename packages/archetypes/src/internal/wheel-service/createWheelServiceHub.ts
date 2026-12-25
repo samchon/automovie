@@ -8,9 +8,6 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.HubAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
 /** A carrier with the flange and pilot a wheel seats on, turning in its bearing. */
 export function createWheelServiceHub(
   params: AutoMovieArchetypeWheelService.IParams,
@@ -48,7 +45,8 @@ export function createWheelServiceHub(
       },
       {
         terms: { flangeRadius: 1, boreRadius: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The flange bears on the wheel round its bore.",
       },
       {
@@ -113,7 +111,8 @@ export function createWheelServiceHub(
     joints: [
       {
         id: "spin",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...axle, ...AXLE },
         carries: ["flange", "pilot"],
       },
@@ -121,18 +120,15 @@ export function createWheelServiceHub(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: "flange", align: { y: "max" }, ...AXLE },
         radius: pilotRadius,
       },
       {
         id: "fastenerMount",
-        kind: "socket",
         at: { part: "pilot", align: { y: "max" }, ...AXLE },
       },
       {
         id: "liftPoint",
-        kind: "socket",
         at: {
           part: "carrier",
           align: { y: "min" },
@@ -142,3 +138,6 @@ export function createWheelServiceHub(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.HubAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;

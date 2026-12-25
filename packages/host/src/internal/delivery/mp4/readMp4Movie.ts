@@ -10,6 +10,7 @@ import { readMp4SampleEntry } from "./readMp4SampleEntry";
 import { readMp4SampleTable } from "./readMp4SampleTable";
 import { readMp4TrackClock } from "./readMp4TrackClock";
 import { readMp4TrackEdits } from "./readMp4TrackEdits";
+import { readMp4TrackName } from "./readMp4TrackName";
 import { toSafeMp4Number } from "./toSafeMp4Number";
 
 /**
@@ -64,10 +65,12 @@ function readTrack(movie: Buffer, track: IMp4Box): IMp4Track {
   // group, volume and a reserved half-word; width and height follow it.
   const wide: boolean = movie[readMp4Field(header, 0, 1)] === 1;
   const matrixAt: number = readMp4Field(header, wide ? 52 : 40, 44);
+  const name: string | undefined = readMp4TrackName(movie, track);
   return {
     id: movie.readUInt32BE(readMp4Field(header, wide ? 20 : 12, 4)),
     handler,
     language: readLanguage(movie, mediaHeader),
+    ...(name === undefined ? {} : { name }),
     timescale: clock.timescale,
     mediaDuration: toSafeMp4Number(clock.duration),
     movieDuration: toSafeMp4Number(readMp4TrackClock(movie, header).duration),

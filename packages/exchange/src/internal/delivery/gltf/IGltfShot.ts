@@ -26,4 +26,6 @@ export interface IGltfShot {
   readonly begin: number;
   /** Last displayed sample, held for the final frame period. */
   readonly last: number;
+  /** Frames in which a file of several shots shows this one, null for never. */
+  readonly shown?: readonly [first: number, end: number] | null;
 }

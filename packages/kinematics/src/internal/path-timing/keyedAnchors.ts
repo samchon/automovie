@@ -1,10 +1,10 @@
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
-import type { IKeyedAnchor } from "./IKeyedAnchor";
+import type { stagedFinding } from "../staged-motion/stagedFinding";
 import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
+import type { IKeyedAnchor } from "./IKeyedAnchor";
 import { PLACE_ROUNDING } from "./PLACE_ROUNDING";
 import { keyedPart } from "./keyedPart";
 import { refusePath } from "./refusePath";
-import type { timesFinding } from "./timesFinding";
 
 /**
  * The begin of a keyed way and its marks, each with the pause that is stated there.
@@ -20,14 +20,20 @@ export function keyedAnchors({
   end,
 }: Pick<AutoMovieKinematicsPathTiming.IProps, "marks" | "rests" | "start" | "end">): {
   readonly anchors: readonly IKeyedAnchor[];
-  readonly told: readonly ReturnType<typeof timesFinding>[];
+  readonly told: readonly ReturnType<typeof stagedFinding>[];
 } {
-  const told: ReturnType<typeof timesFinding>[] = [];
+  const told: ReturnType<typeof stagedFinding>[] = [];
   const pauseAt = (place: number): number | null => {
-    const here: readonly AutoMovieKinematicsPathTiming.IRest[] = rests.filter(({ at }): boolean => Math.abs(at - place) <= PLACE_ROUNDING);
-    return here.length === 0 ? null : here.reduce((sum: number, { seconds }): number => sum + seconds, 0);
+    const here: readonly AutoMovieKinematicsPathTiming.IRest[] = rests.filter(
+      ({ at }): boolean => Math.abs(at - place) <= PLACE_ROUNDING,
+    );
+    return here.length === 0
+      ? null
+      : here.reduce((sum: number, { seconds }): number => sum + seconds, 0);
   };
-  const anchors: IKeyedAnchor[] = [{ at: 0, second: 0, rate: start, wait: pauseAt(0) ?? 0 }];
+  const anchors: IKeyedAnchor[] = [
+    { at: 0, second: 0, rate: start, wait: pauseAt(0) ?? 0 },
+  ];
   for (const { at: stated, second, rate } of marks) {
     // The begin itself may be among the marks.
     if (stated <= PLACE_ROUNDING && second === 0) continue;
@@ -45,7 +51,11 @@ export function keyedAnchors({
     }
     const pause: number | null = pauseAt(at);
     const own: number | null = pause !== null ? 0 : at >= 1 ? end : null;
-    if (own !== null && rate !== null && Math.abs(rate - own) > DURATION_CLOSENESS * Math.max(rate, own))
+    if (
+      own !== null &&
+      rate !== null &&
+      Math.abs(rate - own) > DURATION_CLOSENESS * Math.max(rate, own)
+    )
       told.push(...refusePath({
         kind: "conflict",
         value: rate,

@@ -15,6 +15,9 @@ export interface ILoadOutcome {
   readonly x: number;
   readonly z: number;
 
+  /** Sum of the forces, as a share of the demanded vertical one. */
+  readonly held: number;
+
   /**
    * What a unit of any further contact force may add to the goal at most. No
    * loads whose forces sum to `s` pass the value by more than `s` times this.

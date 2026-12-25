@@ -1,11 +1,11 @@
-import type { INumberBounds } from "./INumberBounds";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { StatementFields } from "./StatementFields";
 
 /**
  * What one field of a statement holds.
  *
- * - `value`: text, a choice or plain data that nothing looks up. With `sided` it tells left
- *   from right in a way that no symmetry can turn over.
+ * - `value`: text, a choice or plain data that nothing looks up. With `sided` it is the
+ *   pieces of a route or a place on a surface, which tell left from right.
  * - `number`: a number or what it depends on. `scalar` may also be a curve, and `duration`
  *   also a reach. Text and `null` in their place are left alone.
  * - `until`: the moment at which something is over, or the seconds that it takes.
@@ -18,7 +18,7 @@ import type { StatementFields } from "./StatementFields";
  */
 export type StatementField =
   | { readonly type: "value"; readonly sided?: boolean }
-  | { readonly type: "number" | "scalar" | "duration" | "until"; readonly bounds: INumberBounds }
+  | { readonly type: "number" | "scalar" | "duration" | "until"; readonly bounds: Reading.INumberBounds }
   | { readonly type: "vector"; readonly holds: "place" | "direction" | "spin"; readonly axes: string; readonly unit?: boolean }
   | { readonly type: "rotation"; readonly axes: string; readonly of: string }
   | { readonly type: "transform"; readonly axes: string }

@@ -21,26 +21,37 @@ export function classifyRows(
     wanted.map((entry): [number, number] => [entry.duration, entry.seconds]),
   );
   const rows: IMomentRow[] = [];
-  durations.forEach((duration: IAutoMovieResolvedDuration, index: number): void => {
-    const { from, to, least, most, limit } = duration;
-    if (never[from] || never[to]) return;
-    const own: boolean = isOwnDuration(moments, duration);
-    const stated: number | null = wishSeconds(duration.prefers, seconds.get(index));
-    const layer: number = stated !== null ? 1 : limit !== null && least > -Infinity ? 2 : own && most <= 0 ? 3 : 0;
-    const wish: number = stated !== null ? stated : layer === 3 ? most : least;
-    const target: number = Math.min(most, Math.max(least, wish));
-    rows.push({
-      duration: index,
-      from,
-      to,
-      least,
-      most,
-      own,
-      layer,
-      wish,
-      target,
-      weight: Math.max(Math.abs(target), tolerance),
-    });
-  });
+  durations.forEach(
+    (duration: IAutoMovieResolvedDuration, index: number): void => {
+      const { from, to, least, most, limit } = duration;
+      if (never[from] || never[to]) return;
+      const own: boolean = isOwnDuration(moments, duration);
+      const stated: number | null = wishSeconds(
+        duration.prefers,
+        seconds.get(index),
+      );
+      const layer: number = stated !== null
+        ? 1
+        : limit !== null && least > -Infinity
+          ? 2
+          : own && most <= 0
+            ? 3
+            : 0;
+      const wish: number = stated !== null ? stated : layer === 3 ? most : least;
+      const target: number = Math.min(most, Math.max(least, wish));
+      rows.push({
+        duration: index,
+        from,
+        to,
+        least,
+        most,
+        own,
+        layer,
+        wish,
+        target,
+        weight: Math.max(Math.abs(target), tolerance),
+      });
+    },
+  );
   return rows;
 }

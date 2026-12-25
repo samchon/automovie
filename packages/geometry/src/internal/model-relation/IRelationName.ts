@@ -1,4 +1,7 @@
-import type { IAutoMovieModelRelation, IAutoMovieModelRepeat } from "@automovie/interface";
+import type {
+  IAutoMovieModelRelation,
+  IAutoMovieModelRepeat,
+} from "@automovie/interface";
 
 /** A name after its repeat is expanded. */
 export interface IRelationName {

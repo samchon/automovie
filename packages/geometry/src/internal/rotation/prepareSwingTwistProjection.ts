@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { normalize } from "../vectors/vector3/normalize";
 
 /**
@@ -21,7 +22,7 @@ export function prepareSwingTwistProjection(
   return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion | null => {
     const along: number =
       rotation.x * unit.x + rotation.y * unit.y + rotation.z * unit.z;
-    const length: number = Math.hypot(along, rotation.w);
+    const length: number = hypotBinary64(along, rotation.w);
     if (length < 1e-12) return null;
     return {
       x: (unit.x * along) / length,

@@ -1,17 +1,25 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISkinEnvelopeInput } from "./ISkinEnvelopeInput";
 import type { ISkinEnvelopeResult } from "./ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
 
 const DEFAULT_JOINT_STRIDE: number = 24;
-const DEFAULT_STRETCH_STRIDE: number = 12;
-const DEFAULT_MINIMUM_ALIGNMENT: number = 0.25;
 const DEFAULT_GPU_RELATIVE_ERROR: number = 1 / 262144;
 
 /**
  * Compute the posed joint-only culling sphere from weighted joints' images of
  * the rest sphere's centre using caller-owned scratch arrays (`workspace`), or
- * return `null` when no useful bound follows (empty joint set or dual-quaternion
- * pairwise alignment `<= minimumAlignment`).
+ * return `null` for a skin without joints.
+ *
+ * A blend of dual quaternions divides by the length of its rotation `b`, so a
+ * vertex goes at most `spread / |b|` from the image of the anchor joint. With `m`
+ * the least product of two rotations that one vertex blends, `n` the most joints
+ * of a vertex and weights that sum to one, `|b|^2 >= m + (1 - m) / n`, because the
+ * squares of `n` weights sum to at least `1 / n`. Where that is not above zero the
+ * rotations can cancel, so the radius is infinite. The rotations keep the signs of
+ * the palette, as the blend does.
+ *
+ * @reference L. Kavan, S. Collins, J. Zara and C. O'Sullivan, "Geometric Skinning with Approximate Dual Quaternion Blending", ACM Transactions on Graphics 27(4), 2008: the blend. The bound of its divisor is derived here.
  */
 export function computePoseEnvelope(
   input: ISkinEnvelopeInput,
@@ -23,49 +31,28 @@ export function computePoseEnvelope(
 
   const t: Float64Array = input.palette;
   const jointStride: number = input.jointStride ?? DEFAULT_JOINT_STRIDE;
-  const stretchStride: number = input.stretchStride ?? DEFAULT_STRETCH_STRIDE;
-  const minAlign: number = input.minimumAlignment ?? DEFAULT_MINIMUM_ALIGNMENT;
   const relError: number = input.relativeError ?? DEFAULT_GPU_RELATIVE_ERROR;
   const morphMargin: number = input.morphMargin ?? 0;
 
   let least: number = 1;
+  let growth: number = 1;
+  function meet(first: number, second: number): void {
+    const a: number = first * jointStride + 16;
+    const b: number = second * jointStride + 16;
+    least = Math.min(
+      least,
+      t[a]! * t[b]! + t[a + 1]! * t[b + 1]! + t[a + 2]! * t[b + 2]! + t[a + 3]! * t[b + 3]!,
+    );
+  }
   if (input.paletteMethod === "dual-quaternion") {
-    if (workspace.rotations.length < usedCount)
-      workspace.rotations = new Uint32Array(usedCount);
-    const rotations: Uint32Array = workspace.rotations;
-    let count: number = 0;
-    let px: number = 0;
-    let py: number = 0;
-    let pz: number = 0;
-    let pw: number = 0;
-    for (let i: number = 0; i < usedCount; ++i) {
-      const a: number = used[i]! * jointStride + 16;
-      const x: number = t[a]!;
-      const y: number = t[a + 1]!;
-      const z: number = t[a + 2]!;
-      const w: number = t[a + 3]!;
-      if (
-        count !== 0 &&
-        ((x === px && y === py && z === pz && w === pw) ||
-          (x === -px && y === -py && z === -pz && w === -pw))
-      )
-        continue;
-      px = x;
-      py = y;
-      pz = z;
-      pw = w;
-      rotations[count++] = a;
-      for (let j: number = 0; j < count; ++j) {
-        const b: number = rotations[j]!;
-        const dot: number = Math.abs(
-          x * t[b]! + y * t[b + 1]! + z * t[b + 2]! + w * t[b + 3]!,
-        );
-        if (dot < least) {
-          if (dot <= minAlign) return null;
-          least = dot;
-        }
-      }
-    }
+    const pairs: Int32Array | undefined = input.pairs;
+    if (pairs !== undefined)
+      for (let i: number = 0; i < pairs.length; i += 2) meet(pairs[i]!, pairs[i + 1]!);
+    else
+      for (let i: number = 1; i < usedCount; ++i)
+        for (let j: number = 0; j < i; ++j) meet(used[i]!, used[j]!);
+    const square: number = least + (1 - least) / (input.widest ?? usedCount);
+    growth = square > 0 ? 1 / Math.sqrt(square) : Infinity;
   }
 
   if (workspace.reaches.length < usedCount) {
@@ -120,35 +107,8 @@ export function computePoseEnvelope(
   }
 
   const r: number = input.restSphere.radius + morphMargin;
-  let localReach: number;
-  if (input.paletteMethod === "dual-quaternion") {
-    const s: Float64Array | null = input.stretch;
-    if (s === null) {
-      localReach = r;
-    } else {
-      let grow: number = 0;
-      let shift: number = 0;
-      for (let i: number = 0; i < usedCount; ++i) {
-        const o: number = used[i]! * stretchStride;
-        let frobenius: number = 0;
-        for (let row: number = 0; row < 3; ++row)
-          for (let col: number = 0; col < 3; ++col) {
-            const departure: number =
-              s[o + row * 4 + col]! - (row === col ? 1 : 0);
-            frobenius += departure * departure;
-          }
-        const g: number = Math.sqrt(frobenius);
-        if (g > grow) grow = g;
-        const sh: number = Math.hypot(
-          s[o]! * cx + s[o + 1]! * cy + s[o + 2]! * cz + s[o + 3]! - cx,
-          s[o + 4]! * cx + s[o + 5]! * cy + s[o + 6]! * cz + s[o + 7]! - cy,
-          s[o + 8]! * cx + s[o + 9]! * cy + s[o + 10]! * cz + s[o + 11]! - cz,
-        );
-        if (sh > shift) shift = sh;
-      }
-      localReach = r * (1 + grow) + shift;
-    }
-  } else {
+  let localReach: number = r;
+  if (input.paletteMethod === "linear") {
     let norm: number = 1;
     for (let i: number = 0; i < usedCount; ++i) {
       const o: number = used[i]! * jointStride;
@@ -171,9 +131,11 @@ export function computePoseEnvelope(
   const envX: number = imageX[anchor]!;
   const envY: number = imageY[anchor]!;
   const envZ: number = imageZ[anchor]!;
-  const baseRadius: number = localReach + spread / least;
-  const centerNorm: number = Math.hypot(envX, envY, envZ);
-  const radius: number = baseRadius + (centerNorm + baseRadius) * relError;
+  const baseRadius: number = growth < Infinity ? localReach + spread * growth : 0;
+  const centerNorm: number = hypotBinary64(envX, envY, envZ);
+  const radius: number = growth < Infinity
+    ? baseRadius + (centerNorm + baseRadius) * relError
+    : Infinity;
 
   return {
     center: { x: envX, y: envY, z: envZ },

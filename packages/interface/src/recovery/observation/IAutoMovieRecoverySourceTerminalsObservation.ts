@@ -33,7 +33,10 @@ export namespace IAutoMovieRecoverySourceTerminalsObservation {
   }
 
   /** One element of `seeds` of `IInput`. */
-  export interface IInputSeed extends Pick<IAutoMovieRecoveryTerminalSeed, "direction"> {
+  export interface IInputSeed extends Pick<
+    IAutoMovieRecoveryTerminalSeed,
+    "direction"
+  > {
     /** Original signed physical station of this seed in millimetres. */
     coordinateMm: number;
 

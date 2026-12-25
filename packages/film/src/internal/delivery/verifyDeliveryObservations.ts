@@ -6,11 +6,11 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { deliveryTrackError } from "./deliveryTrackError";
-import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import { trackResidual } from "./trackResidual";
+import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { deliveryTrackError } from "./deliveryTrackError";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
+import { trackResidual } from "./trackResidual";
 
 /**
  * Replay the packed curve at every additional observed source instant.
@@ -87,14 +87,21 @@ export function verifyDeliveryObservations(
     let scale: number = 0;
     if (channel.interpolation === "STEP") {
       const held: number[] = track.keys.get(ordered[floorKey(ordered, time)]!)!;
-      if (trackResidual(track.channel.path, held, observed) !== 0) contradiction ??= time;
+      if (trackResidual(track.channel.path, held, observed) !== 0)
+        contradiction ??= time;
       for (let k: number = 0; k < width; ++k)
         actual[k] = data[width * left +
         k]!;
     } else if (channel.interpolation === "CUBICSPLINE") {
       const first: number = 3 * width * left;
       const second: number = 3 * width * right;
-      hermite(actual, data.subarray(first, first + 3 * width), data.subarray(second, second + 3 * width), duration, u);
+      hermite(
+        actual,
+        data.subarray(first, first + 3 * width),
+        data.subarray(second, second + 3 * width),
+        duration,
+        u,
+      );
       const lo: number = floorKey(spline!.times, seconds);
       const hi: number = Math.min(lo + 1, spline!.times.length - 1);
       const span: number = spline!.times[hi]! - spline!.times[lo]!;
@@ -130,7 +137,11 @@ export function verifyDeliveryObservations(
     if (adaptive < 0 && channel.interpolation !== "STEP" &&
       trackResidual(track.channel.path, declared, observed) > 64 * Number.EPSILON * scale)
       contradiction ??= time;
-    const residual: number = trackResidual(track.channel.path, actual, observed);
+    const residual: number = trackResidual(
+      track.channel.path,
+      actual,
+      observed,
+    );
     // Two exact evaluations of the same packed affine segment can round
     // differently in binary64. Preserve the encoding status only on exact
     // agreement with an equivalent evaluation order. Keep every residual
@@ -153,7 +164,13 @@ export function verifyDeliveryObservations(
   }
 
   /** Evaluate a cubic between two keys of tangent, value and tangent, and answer with the scale of its terms. */
-  function hermite(target: number[], a: ArrayLike<number>, b: ArrayLike<number>, duration: number, u: number): number {
+  function hermite(
+    target: number[],
+    a: ArrayLike<number>,
+    b: ArrayLike<number>,
+    duration: number,
+    u: number,
+  ): number {
     let scale: number = 0;
     const v: number = 1 - u;
     for (let k: number = 0; k < width; ++k) {
@@ -161,8 +178,14 @@ export function verifyDeliveryObservations(
       const y: number = b[width + k]!;
       const m: number = duration * a[2 * width + k]!;
       const n: number = duration * b[k]!;
-      scale = Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
-      target[k] = v * v * ((1 + 2 * u) * x + u * m) + u * u * ((1 + 2 * v) * y - v * n);
+      scale =
+        Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
+      target[k] =
+        v * v * ((1 +
+        2 * u) * x +
+        u * m) + u * u * ((1 +
+        2 * v) * y -
+        v * n);
     }
     return scale;
   }

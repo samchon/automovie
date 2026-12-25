@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
@@ -8,8 +11,9 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
+import { bentTube } from "../wind-instrument/bentTube";
 import { BUGLE_BUILD } from "./BUGLE_BUILD";
+import { BUGLE_COLORS } from "./BUGLE_COLORS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 
@@ -30,7 +34,12 @@ export function createBugleArchetype(
   params: AutoMovieArchetypeBugle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBugle.Affordance, Dimension> {
-  const build: AutoMovieArchetypeBugle.IBuild = { ...BUGLE_BUILD, ...params.build };
+  const build: AutoMovieArchetypeBugle.IBuild = {
+    ...BUGLE_BUILD,
+    ...params.build,
+  };
+  const colors = { ...BUGLE_COLORS, ...params.colors };
+  const { mouthpiece } = build;
   const bell = quantity<Dimension>("bell");
   const rim: Size = scaled(0.5, bell);
   const bellZ: Size = scaled(-0.5, bell);
@@ -48,7 +57,7 @@ export function createBugleArchetype(
   // Both bends stay between the mouthpiece's rim and the bell's throat.
   const backX: Size = sum(back, sum(backBend, outer));
   const frontX: Size = difference(throat, sum(frontBend, outer));
-  const cup: number = build.mouthpiece.length * params.tube;
+  const cup: number = mouthpiece.length * params.tube;
   const lipX: Size = sum(back, cup);
   const run = (id: string, from: Size, to: Size): Part => ({
     id,
@@ -59,17 +68,28 @@ export function createBugleArchetype(
         { y: difference(to, from), outer, inner },
       ],
     },
-    color: BUGLE_MARCHING_BRASS,
+    color: colors.tube,
   });
-  // @todo No engine function sweeps a hollow section along a curve. Once one can,
-  // the bends are as hollow as the runs; a torus is a solid bar.
-  const bend = (id: string, radius: Size, from: number): Part => ({
-    id,
-    shape: { type: "torus", radius, tube: outer, arc: { from, to: from + 180 }, round: true },
-    color: BUGLE_MARCHING_BRASS,
-  });
+  /** A bend from one run toward the bell's side into the next one. */
+  const bend = (id: string, radius: Size, x: Size, z: Size, ahead: 1 | -1) =>
+    bentTube<Dimension>({
+      id,
+      from: { x, y: rim, z },
+      middle: { x: 0, y: 0, z: -1 },
+      side: { x: 0, y: ahead, z: 0 },
+      radius,
+      turn: 180,
+      tube: outer,
+      bore: build.bore,
+      color: colors.tube,
+    });
+  const bendFront = bend("bend-front", frontBend, frontX, rim, 1);
+  const bendBack = bend("bend-back", backBend, backX, foldZ, -1);
   /** The bell's radius where it has opened by this share. */
-  const opened = (share: number): Size => sum((1 - share) * outer, scaled(share / 2, bell));
+  const opened = (share: number): Size => sum(
+    (1 - share) * outer,
+    scaled(share / 2, bell),
+  );
   const rows = [{ along: 0, open: 0 }, ...build.bell, { along: 1, open: 1 }];
   return {
     type: "model",
@@ -93,13 +113,23 @@ export function createBugleArchetype(
           minimum: params.tube,
           reason: "The folded run lies beside the mouthpiece's.",
         },
+        {
+          terms: { length: 1, bell: -(1 - build.fold) / 2 },
+          minimum: params.flare + outer + cup,
+          reason: "The mouthpiece's run reaches the front bend.",
+        },
+        {
+          terms: { length: 1, bell: -0.5 },
+          minimum: params.flare + params.tube,
+          reason: "The folded run reaches from bend to bend.",
+        },
       ],
     },
     parts: [
       run("run-upper", lipX, frontX),
-      bend("bend-front", frontBend, -90),
+      bendFront.part,
       run("run-middle", backX, frontX),
-      bend("bend-back", backBend, 90),
+      bendBack.part,
       run("run-lower", backX, throat),
       {
         id: "bell",
@@ -111,31 +141,39 @@ export function createBugleArchetype(
             inner: difference(opened(open), wall),
           })),
         },
-        color: BUGLE_MARCHING_BRASS,
+        color: colors.tube,
       },
       {
         id: "mouthpiece",
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: 1.15 * outer, inner },
-            { y: 0.65 * cup, outer: 0.9 * outer, inner: 0.35 * outer },
-            { y: 0.8 * cup, outer: 0.9 * build.mouthpiece.wide * outer, inner: 0.35 * outer },
+            { y: 0, outer: mouthpiece.shank * outer, inner },
+            {
+              y: mouthpiece.narrows * cup,
+              outer: mouthpiece.throat * outer,
+              inner: mouthpiece.bore * outer,
+            },
+            {
+              y: mouthpiece.opens * cup,
+              outer: mouthpiece.back * outer,
+              inner: mouthpiece.bore * outer,
+            },
             {
               y: cup,
-              outer: build.mouthpiece.wide * outer,
-              inner: build.mouthpiece.cup * outer,
+              outer: mouthpiece.wide * outer,
+              inner: mouthpiece.cup * outer,
             },
           ],
         },
-        color: "#e8e9ec",
+        color: colors.mouthpiece,
       },
     ],
     connections: [
       placeAt<Dimension>("run-upper", { x: lipX, y: rim, z: rim }, undefined, FORWARD),
-      placeAt<Dimension>("bend-front", { x: frontX, y: rim, z: scaled(0.5, fold) }),
+      bendFront.connection,
       placeAt<Dimension>("run-middle", { x: backX, y: rim, z: foldZ }, undefined, FORWARD),
-      placeAt<Dimension>("bend-back", { x: backX, y: rim, z: sum(bellZ, backBend) }),
+      bendBack.connection,
       placeAt<Dimension>("run-lower", { x: backX, y: rim, z: bellZ }, undefined, FORWARD),
       placeAt<Dimension>("bell", { x: throat, y: rim, z: bellZ }, undefined, FORWARD),
       placeAt<Dimension>("mouthpiece", { x: lipX, y: rim, z: rim }, undefined, BACKWARD),
@@ -149,7 +187,6 @@ export function createBugleArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "run-upper",
@@ -157,13 +194,11 @@ export function createBugleArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
           axes: "model",
         },
-        grip: "power",
         aperture: params.tube,
         length: difference(frontX, lipX),
       },
       {
         id: "mouthpiece",
-        kind: "socket",
         at: {
           part: "mouthpiece",
           align: { y: "max" },

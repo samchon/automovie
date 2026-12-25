@@ -7,6 +7,7 @@ import type {
 import { CABLE_CAR_BUILD } from "../../../internal/cable-car/CABLE_CAR_BUILD";
 import { CABLE_CAR_REFERENCE } from "../../../internal/cable-car/CABLE_CAR_REFERENCE";
 import { CABLE_CAR_UNITS } from "../../../internal/cable-car/CABLE_CAR_UNITS";
+import { CABLE_CAR_COLORS } from "../../../internal/cable-car/CABLE_CAR_COLORS";
 import { createCableCarArchetype } from "../../../internal/cable-car/createCableCarArchetype";
 
 /** Declares a cable car cabin hung from its cable. */
@@ -82,6 +83,9 @@ export namespace AutoMovieArchetypeCableCar {
     /** The grip on the cable, in hanger diameters. */
     grip: IGrip;
 
+    /** Opacity of the windows and the leaves of the door. */
+    glazing: number;
+
     /** Weight of a bench by volume beside the walls: a hollow box of seats. */
     bench: number;
   }
@@ -93,26 +97,50 @@ export namespace AutoMovieArchetypeCableCar {
     depth: number;
   }
 
-  /** The build of a car whose author states none; all of it is authored. */
+  /** The build of a car whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CABLE_CAR_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `paint`: the roof and the panels under the windows.
+   * - `frame`: the corner posts.
+   * - `glass`: the windows and the leaves of the door.
+   * - `hanger`: the hanger and its grip.
+   * - `floor`, `benches`: each its own.
+   */
+  export type Colored =
+    | "paint"
+    | "frame"
+    | "glass"
+    | "hanger"
+    | "floor"
+    | "benches";
+
+  /** The authored colors of a car whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    CABLE_CAR_COLORS;
 
   /** Source location, optional scene ID, the measurements and the build. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `cableCar`. */
     id?: string;
 
     /** What the car is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CABLE_CAR_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CABLE_CAR_REFERENCE;
 }

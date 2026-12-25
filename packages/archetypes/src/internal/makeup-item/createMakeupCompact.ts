@@ -6,28 +6,32 @@ import { quantity } from "../authored-measures/quantity";
 import { declareClamshell } from "../compact-mirror/declareClamshell";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
-
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
+import { makeupCoat } from "./makeupCoat";
 
 /**
- * A shut powder compact with a mirrored lid and a pan.
- *
- * @todo Waits for a stuff of the engine that passes from one thing to another.
- *   Then the pan holds powder that a brush takes up.
+ * A shut powder compact with a mirrored lid and a pan. With a stated `powder` the pan is
+ * covered with it, and the channel `worn` bares the pan again.
  */
 export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const shell = declareClamshell<Affordance>({
-    hinge: "lid",
-    grip: "grip",
-    face: "mirrorFace",
-    tab: "lidTab",
-    pan: "pan",
-  });
+  const { kind: _kind, location, id, powder, build, colors, ...fixed } = params;
+  const shell = declareClamshell<Affordance>(
+    {
+      hinge: "lid",
+      grip: "grip",
+      face: "mirrorFace",
+      tab: "lidTab",
+      pan: "pan",
+    },
+    build,
+    colors,
+  );
+  const coat =
+    powder === undefined
+      ? null
+      : makeupCoat({ channel: "worn", material: "powderCoat", color: powder, worn: true });
   return {
     type: "model",
     location,
@@ -57,8 +61,32 @@ export function createMakeupCompact(
       },
       constraints: shell.constraints,
     },
-    parts: shell.parts,
-    connections: shell.connections,
+    parts: [
+      ...shell.parts,
+      ...(coat === null
+        ? []
+        : shell.parts
+            .filter(({ id: part }) => part === "pan")
+            .map(({ shape }) => ({
+              id: "powderCoat",
+              shape,
+              material: "powderCoat",
+              drawn: true as const,
+            }))),
+    ],
+    connections: [
+      ...shell.connections,
+      ...(coat === null
+        ? []
+        : [{ parent: { part: "pan" }, child: { part: "powderCoat" } }]),
+    ],
+    ...(coat === null
+      ? {}
+      : {
+          materials: coat.materials,
+          outputs: coat.outputs,
+          rig: { channels: coat.channels },
+        }),
     joints: shell.joints,
     sites: touching(shell.sites),
     physics: {
@@ -69,3 +97,6 @@ export function createMakeupCompact(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;

@@ -1,10 +1,10 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
-import { clipPlaceAt } from "./clipPlaceAt";
 import { placeClipSpot } from "./placeClipSpot";
 
 /**
@@ -24,7 +24,7 @@ export function measureSourceChain(
   let length: number = 0;
   for (let link: number = tip.link; link >= 0; link = links[link]!.parent) {
     if (link === carrier && link !== tip.link) break;
-    const joint: IAutoMovieVector3 = clipPlaceAt(compared.places, 3 * link);
+    const joint: IAutoMovieVector3 = vectorAt(compared.places, 3 * link);
     length += V.distance(joint, place);
     place = joint;
     first = link;

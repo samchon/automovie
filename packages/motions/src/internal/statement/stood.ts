@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantNamed, IAutoMovieStagingInterval } from "@automovie/interface";
+import type {
+  IAutoMovieInstantNamed,
+  IAutoMovieStagingInterval,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionPose } from "../../primitives/act/IAutoMovieMotionPose";
 import type { StatementDraft } from "./StatementDraft";
@@ -12,8 +15,16 @@ import { posed } from "./posed";
  * @param interval When its base counts, which ends at the meeting or lasts from there on.
  * @param tag Ending of the ids, where one act states several poses.
  */
-export function stood(interval: IAutoMovieStagingInterval, moment: IAutoMovieInstantNamed, pose: IAutoMovieMotionPose, tag: string = ""): readonly StatementDraft[] {
+export function stood(
+  interval: IAutoMovieStagingInterval,
+  moment: IAutoMovieInstantNamed,
+  pose: IAutoMovieMotionPose,
+  tag: string = "",
+): readonly StatementDraft[] {
   const { from } = interval;
   const stands: boolean = from.type === "instant" && from.id === moment.id;
-  return [...based(interval, moment, pose.joints, tag), ...posed(moment, pose, tag, stands ? undefined : from)];
+  return [
+    ...based(interval, moment, pose.joints, tag),
+    ...posed(moment, pose, tag, stands ? undefined : from),
+  ];
 }

@@ -16,22 +16,35 @@ import type { ISourceLocator } from "./ISourceLocator";
  */
 export function locateSources(filter: RegExp): ISourceLocator {
   // This only passes over sources. esbuild finds the names that are read.
-  const names: RegExp = new RegExp(Object.keys(LOCATION_MARKERS).map(escapePattern).join("|"), "u");
+  const names: RegExp = new RegExp(
+    Object.keys(LOCATION_MARKERS).map(escapePattern).join("|"),
+    "u",
+  );
   // esbuild matches with Go, which always reads whole characters and refuses the
   // flag that asks for it.
-  const matched: RegExp = new RegExp(filter.source, filter.flags.replace("u", ""));
+  const matched: RegExp = new RegExp(
+    filter.source,
+    filter.flags.replace("u", ""),
+  );
   return {
     name: "automovie:locate-sources",
     setup(build: ISourceLocator.IBuild): void {
-      build.onLoad({ filter: matched }, async (args: { path: string }): Promise<ISourceLocator.ILoaded | undefined> => {
-        if (args.path.split(/[\\/]/u).includes("node_modules")) return undefined;
-        if (!names.test(await fs.promises.readFile(args.path, "utf8"))) return undefined;
-        return {
-          contents: await sourceLocation(build.esbuild, args.path),
-          loader: "js",
-          resolveDir: path.dirname(args.path),
-        };
-      });
+      build.onLoad(
+        { filter: matched },
+        async (
+          args: { path: string },
+        ): Promise<ISourceLocator.ILoaded | undefined> => {
+          if (args.path.split(/[\\/]/u).includes("node_modules"))
+            return undefined;
+          if (!names.test(await fs.promises.readFile(args.path, "utf8")))
+            return undefined;
+          return {
+            contents: await sourceLocation(build.esbuild, args.path),
+            loader: "js",
+            resolveDir: path.dirname(args.path),
+          };
+        },
+      );
     },
   };
 }

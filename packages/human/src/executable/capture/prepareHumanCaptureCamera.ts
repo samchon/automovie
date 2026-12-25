@@ -11,8 +11,7 @@ import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
  * is distance times the half-angle tangent. Preserve that product
  * and restore the original angle when switching back to a wide view.
  *
- * The perspective fit follows VTK 318b4a35 vtkRenderer::ResetCamera
- * and Three r187 PerspectiveCamera.updateProjectionMatrix.
+ * The perspective fit follows how VTK resets a camera and how three.js projects one.
  *
  * @param camera Shared square perspective camera.
  * @returns Placement that zooms when given `overview`, the whole-figure

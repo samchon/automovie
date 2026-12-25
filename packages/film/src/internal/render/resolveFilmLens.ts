@@ -19,7 +19,9 @@ export function resolveFilmLens(
   let target: IAutoMovieVector3 = intent.focus;
   if (intent.focusPull !== undefined) {
     const { start, end, to, easing } = intent.focusPull;
-    const ease: ReturnType<typeof prepareShotEasing> = prepareShotEasing(easing);
+    const ease: ReturnType<typeof prepareShotEasing> = prepareShotEasing(
+      easing,
+    );
     if (!ease) return null;
     if (shotSecond >= end) target = to;
     else if (shotSecond > start) {

@@ -6,7 +6,7 @@ import type { IAutoMovieRig, IAutoMovieRigFreedom, IAutoMovieRigJoint, IAutoMovi
  */
 export function drawRig(parents: readonly number[], freedom: (link: number) => Partial<IAutoMovieRigFreedom> = () => ({})): IAutoMovieRig {
   return {
-    type: "rig", id: "drawn", location: { file: "drawn.ts", line: 1, column: 1 },
+    type: "rig", id: "drawn",
     links: parents.map((_, link): IAutoMovieRigLink => ({ id: `l${link}`, mass: null, solids: [] })),
     joints: parents.flatMap((parent, link): readonly IAutoMovieRigJoint[] => (parent < 0 ? [] : [{
       id: `j${link}`, parent: `l${parent}`, child: `l${link}`,

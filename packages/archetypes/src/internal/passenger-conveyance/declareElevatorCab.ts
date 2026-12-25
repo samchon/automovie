@@ -1,25 +1,57 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
-const GREY = { color: "#9aa1a8" };
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+type Door = AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf;
 
-/** A lift car without its door leaves, and the places its riders use. */
-export function declareElevatorCab(wall: number): {
-  rows: IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[];
-  sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"entrance" | "floor">, AutoMovieArchetypeElevator.Dimension>[];
+/** A lift car with its doors, and the places its riders use. */
+export function declareElevatorCab(
+  params: Pick<AutoMovieArchetypeElevator.IParams, "wall" | "leaf" | "leaves" | "aside" | "rear">,
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>,
+): {
+  rows: Row[];
+  joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Door>, Dimension>[];
+  sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"entrance" | "rearEntrance" | "floor">, Dimension>[];
 } {
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const height = { dimension: "height" } as const;
-  const door = { dimension: "door" } as const;
-  const doorHeight = { dimension: "doorHeight" } as const;
-  const returns = { operator: "-", left: { dimension: "returnDepth" }, right: depth } as const;
-  const outer = { operator: "+", left: width, right: 2 * wall } as const;
-  const header = { operator: "-", left: height, right: doorHeight } as const;
-  const jamb = { operator: "/", left: { operator: "-", left: width, right: door }, right: 2 } as const;
-  const behind = { operator: "*", left: -1, right: depth } as const;
+  const { wall, aside = 0, rear = false } = params;
+  const [width, depth, height] = [quantity<Dimension>("width"), quantity<Dimension>("depth"), quantity<Dimension>("height")];
+  const [door, doorHeight] = [quantity<Dimension>("door"), quantity<Dimension>("doorHeight")];
+  const outer = sum(width, 2 * wall);
+  const behind = scaled(-1, depth);
+  /** The wall on both sides of a door and over it, whose inner face stands at a place along `Z`. */
+  const front = (names: readonly [header: string, returns: string], z: Length, by: "min" | "max"): readonly Row[] => [
+    {
+      id: names[0],
+      size: [door, difference(height, doorHeight), wall],
+      on: { part: null, offset: { x: aside, y: doorHeight, z } },
+      by: { y: "min", z: by },
+      color: colors.walls,
+    },
+    ...SIDES.map(([side, sign, inner]): Row => ({
+      id: `${names[1]}-${side}`,
+      size: [difference(scaled(0.5, difference(width, door)), sign * aside), height, wall],
+      on: { part: null, offset: { x: sum(scaled(sign * 0.5, door), aside), z } },
+      by: { x: inner, y: "min", z: by },
+      color: colors.walls,
+    })),
+  ];
+  const doors = [
+    declareElevatorLeaves(params, { z: 0, into: 1 }, 1, colors.doors),
+    ...(rear ? [declareElevatorLeaves(params, { z: behind, into: -1 }, -1, colors.doors)] : []),
+  ];
   return {
     rows: [
       {
@@ -27,77 +59,63 @@ export function declareElevatorCab(wall: number): {
         size: [outer, wall, depth],
         on: { part: null },
         by: { y: "max", z: "max" },
-        color: "#5d6166",
+        color: colors.floor,
       },
       {
         id: "roof",
         size: [outer, wall, depth],
         on: { part: null, offset: { y: height } },
         by: { y: "min", z: "max" },
-        ...GREY,
+        color: colors.walls,
       },
-      {
-        id: "back",
-        size: [outer, height, wall],
-        on: { part: null, offset: { z: behind } },
-        by: { y: "min", z: "max" },
-        ...GREY,
-      },
-      {
-        id: "header",
-        size: [door, header, wall],
-        on: { part: null, offset: { y: doorHeight, z: returns } },
-        by: { y: "min", z: "min" },
-        ...GREY,
-      },
-      ...(
-        [
-          ["left", 1, "min"],
-          ["right", -1, "max"],
-        ] as const
-      ).flatMap(([side, sign, inner]): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[] => [
-        {
-          id: `side-${side}`,
-          size: [wall, height, depth],
-          on: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: sign * 0.5, right: width },
-            },
-          },
-          by: { x: inner, y: "min", z: "max" },
-          ...GREY,
-        },
-        {
-          id: `return-${side}`,
-          size: [jamb, height, wall],
-          on: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: sign * 0.5, right: door },
-              z: returns,
-            },
-          },
-          by: { x: inner, y: "min", z: "min" },
-          ...GREY,
-        },
-      ]),
+      ...SIDES.map(([side, sign, inner]): Row => ({
+        id: `side-${side}`,
+        size: [wall, height, depth],
+        on: { part: null, offset: { x: scaled(sign * 0.5, width) } },
+        by: { x: inner, y: "min", z: "max" },
+        color: colors.walls,
+      })),
+      ...front(["header", "return"], difference(quantity<Dimension>("returnDepth"), depth), "min"),
+      ...(rear
+        // As far behind the rear door as the front one is behind its own.
+        ? front(["rear-header", "rear-return"], scaled(-1, quantity<Dimension>("returnDepth")), "max")
+        : [{
+            id: "back",
+            size: [outer, height, wall],
+            on: { part: null, offset: { z: behind } },
+            by: { y: "min", z: "max" },
+            color: colors.walls,
+          } satisfies Row]),
+      ...doors.flatMap(({ rows }) => rows),
     ],
+    joints: doors.flatMap(({ joints }) => joints),
     sites: [
       {
         id: "entrance",
-        kind: "aperture",
-        at: { part: null },
+        at: { part: null, offset: { x: aside } },
         width: door,
         height: doorHeight,
       },
+      ...(rear
+        ? [{
+            id: "rearEntrance" as const,
+            at: { part: null, offset: { x: aside, z: behind }, facing: { out: { x: 0, y: 0, z: -1 } } },
+            width: door,
+            height: doorHeight,
+          }]
+        : []),
       {
         id: "floor",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
-        width: width,
-        depth: depth,
+        width,
+        depth,
       },
     ],
   };
 }
+
+/** Each side with its way along `X` and the edge of a part there that looks inward. */
+const SIDES = [
+  ["left", 1, "min"],
+  ["right", -1, "max"],
+] as const;

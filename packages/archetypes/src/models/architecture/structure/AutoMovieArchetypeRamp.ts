@@ -1,8 +1,13 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
 import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
-import { RAMP_LANDING } from "../../../internal/building-access/RAMP_LANDING";
+import { RAMP_COLORS } from "../../../internal/building-access/RAMP_COLORS";
 import { RAMP_UNITS } from "../../../internal/building-access/RAMP_UNITS";
 import { createRampArchetype } from "../../../internal/building-access/createRampArchetype";
 
@@ -36,7 +41,7 @@ export namespace AutoMovieArchetypeRamp {
    * Depth of the top landing along `+Z` where the author states none, 1.525 m,
    * the least the accessibility standard takes.
    */
-  export const LANDING: number = RAMP_LANDING;
+  export const LANDING: number = RAMP_BUILD.landing;
 
   /** Handrail selection seen while facing uphill along `+Z`. */
   export type Rail = "left" | "right" | "both" | "none";
@@ -51,16 +56,21 @@ export namespace AutoMovieArchetypeRamp {
 
     /** The farthest one post stands from the next, along the slope. */
     posts: number;
-
-    /** Colour of the ramp and its landings, as `#rrggbb`. */
-    color: string;
-
-    /** Colour of its rails and posts, as `#rrggbb`. */
-    railColor: string;
   }
 
   /** The build a ramp takes where the author states none. */
   export const BUILD: Readonly<IBuild> = RAMP_BUILD;
+
+  /**
+   * What of a ramp has a color of its own:
+   *
+   * - `ramp`: the ramp and its landings.
+   * - `rail`: the rails and posts.
+   */
+  export type Colored = "ramp" | "rail";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = RAMP_COLORS;
 
   /**
    * Names the contacts for staging travel up the ramp.
@@ -115,7 +125,7 @@ export namespace AutoMovieArchetypeRamp {
    * 0.915 m (405.5). An author may state others.
    */
   export interface IParams extends Partial<Record<Exclude<Dimension, "run" | "length">, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     width: number;
     mass: number;
 
@@ -127,6 +137,9 @@ export namespace AutoMovieArchetypeRamp {
 
     /** What the ramp is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

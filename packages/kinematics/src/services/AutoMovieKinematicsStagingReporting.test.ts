@@ -15,7 +15,8 @@ describe("What a motion shows of its staging", (): void => {
     highest: number, laid: IAutoMovieStagedMotion | null = null, assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[] = [],
   ): IAutoMovieStagingReport => {
     const { staging, schedule, motion } = writeBoom(highest);
-    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [], assumed }));
+    const asking: typeof staging = { ...staging, staging: { ...staging.staging, report: ["corrections", "comfort", "removed"] } };
+    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging: asking, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [], assumed }));
   };
 
   test("a range that is left between two knots stands in it", (): void => {
@@ -40,7 +41,7 @@ describe("What a motion shows of its staging", (): void => {
         { from: 0, to: 4, keys: [[0, [{ of: "crank", value: 0 }, ...more.map((one) => ({ ...one, value: 0 }))]], [4, [{ of: "crank", value: 400 }, ...more]]] },
       ], 5);
       const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, ...rest, carried: [] }));
-      const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events: [] }));
+      const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events: [] }));
       return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [] }))
         .limits.filter(({ answer }) => answer.outcome.type !== "met").map(({ limit }) => `${limit.part}.${limit.field}`);
     };
@@ -74,10 +75,40 @@ describe("What a motion shows of its staging", (): void => {
 
   test("the difference to the motion before is measured at its greatest", (): void => {
     const { corrections } = report(33, writeBoom(30).motion);
-    assert.equal(corrections.length, 1);
+    assert.ok(corrections?.length === 1);
     const [only] = corrections;
     assert.equal(only?.coordinate?.of, "boom");
     assert.ok(only && Math.abs(Math.abs(only.most.value) - 3) < 0.01 && Math.abs(only.worst - 3) < 0.1);
-    assert.equal(report(30, writeBoom(30).motion).corrections.length, 0);
+    assert.deepEqual(report(30, writeBoom(30).motion).corrections, []);
+  });
+
+  test("the strength of a coordinate is told only when effort is asked for", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const ask = (effort: boolean): readonly string[] => acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: { ...staging, staging: { ...staging.staging, report: effort ? ["effort"] : [] } }, schedule, motion, laid: null, masses: [], held: [], rounds: [], assumed: [],
+      untested: [{ of: { type: "limit", body: "excavator", part: "winch", field: "strength", limit: { value: 1, unit: "share" } }, interval: motion.interval, missing: "a mass" }],
+    })).limits.filter(({ limit }) => limit.field === "strength").map(({ limit }) => limit.part);
+    assert.deepEqual(ask(false), []);
+    assert.ok(ask(true).includes("winch"));
+  });
+
+  test("a balance that the last check found missed is a limit of the report", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const of = { type: "limit", body: "excavator", part: "undercarriage", field: "support", limit: { value: 0, unit: "m" } } as const;
+    const found = { interval: motion.interval, worst: motion.interval.end, remains: { value: -0.2, unit: "m" } } as const;
+    const { limits } = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [], violations: [{ of, statement: -1, bodies: Int32Array.of(0), ...found }],
+    }));
+    assert.deepEqual(limits.filter(({ limit }) => limit.field === "support"), [
+      { limit: of, answer: { interval: found.interval, part: null, outcome: { type: "nearest", remains: found.remains, against: [] }, worst: found.worst } },
+    ]);
+  });
+
+  test("a part that nobody asked for is named as such and not as empty", (): void => {
+    const { staging, schedule, motion } = writeBoom(33);
+    const told = acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: writeBoom(30).motion, masses: [], held: [], rounds: [], untested: [], assumed: [] }));
+    assert.deepEqual([told.asked, told.corrections, told.comfort], [[], null, null]);
+    assert.ok(told.statements.every(({ removed }) => removed === null));
+    assert.deepEqual(report(33, writeBoom(30).motion).asked, ["corrections", "comfort", "removed"]);
   });
 });

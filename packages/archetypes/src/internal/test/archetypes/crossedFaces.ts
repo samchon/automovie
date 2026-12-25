@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /**
  * How many faces of the named parts a straight line passes: two for each convex

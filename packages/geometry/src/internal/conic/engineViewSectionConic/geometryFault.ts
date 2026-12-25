@@ -1,11 +1,10 @@
-
-import { radialJet } from "../engineConicArc/radialJet";
-import { locate as hermiteLocate } from "../engineConicHermite/locate";
-import { read } from "../engineViewConic/read";
 import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { radialJet } from "../engineConicArc/radialJet";
+import { locate as hermiteLocate } from "../engineConicHermite/locate";
+import { read } from "../engineViewConic/read";
 
 const QUARTER: number = Math.PI / 2;
 const SAMPLES_PER_QUARTER: number = 96;

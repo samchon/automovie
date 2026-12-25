@@ -70,6 +70,23 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
       }
   });
 
+  test("reads the directions of a frame that was saved with six digits", (): void => {
+    // The plane stands upright. The ends are 2u + 3v and 5u - v.
+    const n: AutoMovieVector3Tuple = [0.119615, 0.99282, 0];
+    const u: AutoMovieVector3Tuple = [-0.99282, 0.119615, 0];
+    const length: number = Math.hypot(...n);
+    const exact: AutoMovieVector3Tuple = [-n[1] / length, n[0] / length, 0];
+    const at = (x: number, y: number): AutoMovieVector3Tuple => [x * exact[0], x * exact[1], y];
+    const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
+      AutoMovieRecoveryConicApproximation.fromSection({
+        ...profile, phaseIntervals: [1],
+        spans: [[at(2, 3), at(3, 1), at(4, 0), at(5, -1)]],
+      }, { originMm: [0, 0, 0], n, u, v: [0, 0, 1] }, 0, 64 * Number.EPSILON),
+    );
+    check(source.evaluate(0), 2, 3);
+    check(source.evaluate(1), 5, -1);
+  });
+
   test("separates the two bends of a cubic and detaches from the caller's storage", (): void => {
     // x = 3q, y = (2q − 1)³ + 3q, q = t/2.
     const start: AutoMovieVector3Tuple = [105, -40, 49];

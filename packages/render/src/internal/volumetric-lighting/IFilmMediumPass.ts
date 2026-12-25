@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import type { IFilmHaze } from "./IFilmHaze";
+
 /**
  * The film response stage's participating-medium pass: what it keeps between
  * draws, which is only its compiled programs and its march target.
@@ -15,9 +17,12 @@ export interface IFilmMediumPass {
   target: THREE.WebGLRenderTarget | null;
 
   /**
-   * March programs by light signature.
+   * March programs by count of media and light signature.
    */
   readonly programs: Map<string, THREE.RawShaderMaterial>;
+
+  /** What surfaces drawn after a march read, by count of media. */
+  readonly hazes: Map<number, IFilmHaze>;
 
   /**
    * The copy program writing the march back over the linear colour.

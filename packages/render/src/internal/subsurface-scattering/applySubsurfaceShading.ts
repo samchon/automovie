@@ -4,6 +4,7 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { editShader } from "../shader-program/editShader";
 import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";
+import { SUBSURFACE_THROUGH_GLSL } from "./SUBSURFACE_THROUGH_GLSL";
 import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
 
 /**
@@ -14,6 +15,11 @@ import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
  * and draws the material with the spread light under its own colour. The radii
  * are nonnegative metres, checked by model validation.
  *
+ * Light also passes through thin parts, as `SUBSURFACE_THROUGH_GLSL` says, by the
+ * thickness and its texture that the material has now. For that a closed body
+ * casts its shadow by the side that faces the lamp, where three.js would take the
+ * far one.
+ *
  * @throws {Error} While compiling, when three's program lost the replaced line.
  */
 export function applySubsurfaceShading(
@@ -23,14 +29,38 @@ export function applySubsurfaceShading(
   const own: THREE.IUniform<THREE.Vector3> = {
     value: new THREE.Vector3(radius.r, radius.g, radius.b),
   };
+  const map: THREE.Texture | null = material.thicknessMap;
+  map?.updateMatrix();
+  const uniforms: IAutoMovieRenderMaterialShaderSource["uniforms"] = {
+    ...SUBSURFACE_UNIFORMS,
+    subsurfaceRadius: own,
+    subsurfaceThickness: { value: material.thickness },
+    ...(map && {
+      subsurfaceThicknessMap: { value: map },
+      subsurfaceThicknessTransform: { value: map.matrix.clone() },
+    }),
+  };
   material.userData.subsurfaceRadius = { ...radius };
+  material.shadowSide ??= material.side;
   addReadableVertexPatch(material, {
     key: "automovie-subsurface",
-    uniforms: { ...SUBSURFACE_UNIFORMS, subsurfaceRadius: own },
+    ...(map && { revision: "thickness-map" }),
+    uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-      Object.assign(shader.uniforms, SUBSURFACE_UNIFORMS, {
-        subsurfaceRadius: own,
-      });
+      Object.assign(shader.uniforms, uniforms);
+      if (map)
+        shader.vertexShader = editShader(shader.vertexShader, [
+          {
+            place: "common",
+            after:
+              "uniform mat3 subsurfaceThicknessTransform;\nvarying vec2 vSubsurfaceThicknessUv;",
+          },
+          {
+            place: "uv_vertex",
+            after:
+              "vSubsurfaceThicknessUv = ( subsurfaceThicknessTransform * vec3( uv, 1.0 ) ).xy;",
+          },
+        ]);
       shader.fragmentShader = editShader(shader.fragmentShader, [
         {
           place: "main",
@@ -39,6 +69,8 @@ export function applySubsurfaceShading(
             "uniform int subsurfaceMode;",
             "uniform highp sampler2D subsurfaceLight;",
             "layout( location = 1 ) out highp vec4 subsurfaceSpread;",
+            ...(map ? ["#define USE_SUBSURFACE_THICKNESSMAP"] : []),
+            SUBSURFACE_THROUGH_GLSL.functions,
           ].join("\n"),
         },
         {
@@ -48,6 +80,7 @@ export function applySubsurfaceShading(
             "if ( subsurfaceMode == 1 ) diffuseColor.rgb = vec3( 1.0 );",
           ].join("\n"),
         },
+        { place: "lights_fragment_end", before: SUBSURFACE_THROUGH_GLSL.sum },
         {
           place: "diffuseSum",
           after: [

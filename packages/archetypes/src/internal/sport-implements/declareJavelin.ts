@@ -9,11 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeJavelin.Dimension;
-
-/** How far from either end the rule gauges the taper, metres. */
-const GAUGE: number = 0.15;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
@@ -28,7 +24,7 @@ export function declareJavelin(
   AutoMovieArchetypeJavelin.Affordance,
   Dimension
 > {
-  const { kind } = params;
+  const colors = { ...SPORT_COLORS.javelin, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const balance = quantity<Dimension>("balance");
@@ -49,12 +45,12 @@ export function declareJavelin(
     type: "model",
     location: params.location,
     id: params.id ?? "javelin",
-    name: `${kind}'s javelin`,
+    name: params.kind === undefined ? "javelin" : `${params.kind}'s javelin`,
     draw,
     parts: [
       {
         id: "head",
-        color: "#8d9197",
+        color: colors.head,
         surface: "steel",
         shape: {
           type: "tube",
@@ -67,7 +63,7 @@ export function declareJavelin(
       },
       {
         id: "shaft",
-        color: "#c9ccd1",
+        color: colors.shaft,
         shape: {
           type: "tube",
           stations: [
@@ -79,7 +75,7 @@ export function declareJavelin(
       },
       {
         id: "tail",
-        color: "#c9ccd1",
+        color: colors.shaft,
         shape: {
           type: "tube",
           stations: [
@@ -92,7 +88,7 @@ export function declareJavelin(
       },
       {
         id: "cord",
-        color: "#2c2f33",
+        color: colors.cord,
         density: 0,
         shape: {
           type: "strut",
@@ -105,6 +101,8 @@ export function declareJavelin(
         },
       },
     ],
+    // The cord is wound round the shaft where its halves meet.
+    fits: [{ parts: ["shaft", "tail", "cord"], depth: scaled(0.5, cord) }],
     connections: [
       { parent: { part: null }, child: { part: "head" } },
       { parent: { part: null }, child: { part: "shaft" } },
@@ -116,21 +114,17 @@ export function declareJavelin(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "cord",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: cord,
         length: width,
       },
       {
-        id: "point",
-        kind: "surface",
-        direction: "along",
+        id: "tip",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
@@ -145,3 +139,14 @@ export function declareJavelin(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeJavelin.Dimension;
+
+/**
+ * How far from either end the rule gauges the taper, metres. The author states the
+ * diameters there.
+ *
+ * @reference World Athletics Competition and Technical Rules, 2020 edition,
+ *   https://athletics.lv/file/download/61151, Technical Rule 38.7 to 38.13.
+ */
+const GAUGE: number = 0.15;

@@ -13,5 +13,9 @@ export interface IHumanSkinHeadroom {
    * @param triangle Triangle number.
    * @param weights Barycentric weights. A gutter texel's may be negative.
    */
-  read(triangle: number, weights: readonly [number, number, number], out: [number, number, number]): void;
+  read(
+    triangle: number,
+    weights: readonly [number, number, number],
+    out: [number, number, number],
+  ): void;
 }

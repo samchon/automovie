@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import { cartAnimal } from "./cartAnimal";
 
 /**
  * Author inputs for the test vehicles. The catalogue does not specify these
@@ -15,20 +16,15 @@ export const CART_INPUTS = {
   },
   wheelbarrow: { handleHeight: 0.62, handleSpacing: 0.59, gripDiameter: 0.038 },
   cart: {
-    mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
-    saddleBehind: 0.45,
-    terretX: 0.08,
-    terretHeight: 1.54,
-    tugHeight: 1.12,
-    draftHeight: 1.016,
-    buttockLength: 1.72,
-    halfWidthPerGirth: 0.125735,
+    animal: cartAnimal(),
+    mass: 98,
+    seatHeight: 1.2954,
     lineGripHeight: 1.55,
     lineGripAhead: 0.35,
     singleTreeAhead: 0.9,
   },
   rickshaw: { mass: 50, seatHeight: 0.9, gripHeight: 0.82, gripLength: 0.12, shaftSpacing: 0.55 },
-  chariot: { withersHeight: 1.6 },
+  chariot: { animal: cartAnimal() },
   wagon: {},
   limber: {},
   carriage: {

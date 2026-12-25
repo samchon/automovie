@@ -1,4 +1,5 @@
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
+
 import type {
   IAutoMoviePlanContourSlabs64Group,
 } from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Group";

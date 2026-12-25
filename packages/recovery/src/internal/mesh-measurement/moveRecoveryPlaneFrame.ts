@@ -7,6 +7,10 @@ export function moveRecoveryPlaneFrame(
 ): IAutoMoviePlaneFrame {
   return {
     ...frame,
-    origin: [frame.n[0] * coordinate, frame.n[1] * coordinate, frame.n[2] * coordinate],
+    origin: [
+      frame.n[0] * coordinate,
+      frame.n[1] * coordinate,
+      frame.n[2] * coordinate,
+    ],
   };
 }

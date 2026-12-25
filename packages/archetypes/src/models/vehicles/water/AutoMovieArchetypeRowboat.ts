@@ -1,9 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
-/** Public operations for Auto Movie Archetype Rowboat. */
+/** Declares a rowboat with a fixed seat and two oars. */
 export namespace AutoMovieArchetypeRowboat {
   /**
    * Fixed-seat rowboat.
@@ -33,7 +35,7 @@ export namespace AutoMovieArchetypeRowboat {
    * `whitehallSkiff`, a Whitehall skiff, and `whitehall17`, the Glen-L 17 ft
    * Whitehall.
    */
-  export type Model = "thamesSkiff" | "whitehallSkiff" | "whitehall17";
+  export type Model = keyof typeof BOAT_MODELS.rowboat;
 
   /**
    * The boats' shared dimensions, documented on
@@ -74,4 +76,12 @@ export namespace AutoMovieArchetypeRowboat {
      */
     model?: Model | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(BOAT_MODELS.rowboat),
+  } as const;
 }

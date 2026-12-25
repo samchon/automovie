@@ -1,5 +1,8 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
 import type { IHumanBrowCards } from "./IHumanBrowCards";
@@ -53,11 +56,22 @@ export function coverHumanBrow(
 
   // Hairs from the skin outward, and the card of each.
   const stands: Float64Array = new Float64Array(hairs);
-  for (let i: number = 0; i < rest.length; i += 3) stands[Math.floor(i / span)]! += offsets[i]! / (2 * rows);
-  const order: number[] = Array.from(stands, (_: number, hair: number): number => hair)
+  for (let i: number = 0; i < rest.length; i += 3)
+    stands[Math.floor(i / span)]! += offsets[i]! / (2 *
+    rows);
+  const order: number[] = Array.from(stands, (
+    _: number,
+    hair: number,
+  ): number => hair)
     .sort((a: number, b: number): number => stands[a]! - stands[b]! || a - b);
-  const layers: number[][] = Array.from({ length: LAYERS }, (_: unknown, layer: number): number[] =>
-    order.slice(Math.round(layer * hairs / LAYERS), Math.round((layer + 1) * hairs / LAYERS)));
+  const layers: number[][] = Array.from(
+    { length: LAYERS },
+    (_: unknown, layer: number): number[] =>
+      order.slice(
+        Math.round(layer * hairs / LAYERS),
+        Math.round((layer + 1) * hairs / LAYERS),
+      ),
+  );
 
   /** Edges of the hairs in the picture, texels: across and down, two per row. */
   const paths: Float64Array = new Float64Array(2 * rest.length / 3);
@@ -73,26 +87,46 @@ export function coverHumanBrow(
   function draw(colors: ArrayLike<number>): IHumanHairPicture {
     return drawHumanBrowHairs(paths, rows, order, colors, WIDTH, height);
   }
-  const { shade }: IHumanHairPicture = draw(new Float32Array(3 * hairs).fill(1));
+  const { shade }: IHumanHairPicture = draw(
+    new Float32Array(3 * hairs).fill(1),
+  );
 
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
   const middles: number[] = [];
   for (let offset: number = 0; offset < indices.length; offset += 3) {
-    const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => 3 * indices[offset + k]!);
+    const [a, b, c]: number[] = [0, 1, 2].map(
+      (k: number): number => 3 * indices[offset + k]!,
+    );
     const depths: number[] = [positions[a!]!, positions[b!]!, positions[c!]!];
-    const laterals: number[] = [a!, b!, c!].map((at: number): number => sign * positions[at + 2]!);
-    const heights: number[] = [a!, b!, c!].map((at: number): number => positions[at + 1]!);
+    const laterals: number[] = [a!, b!, c!].map(
+      (at: number): number => sign * positions[at + 2]!,
+    );
+    const heights: number[] = [a!, b!, c!].map(
+      (at: number): number => positions[at + 1]!,
+    );
     if (
       Math.max(...depths) < back || Math.max(...laterals) < left || Math.min(...laterals) > right ||
       Math.max(...heights) < low || Math.min(...heights) > high
     ) continue;
     near.push(offset);
-    middles.push(laterals.reduce((x: number, y: number): number => x + y) / 3, heights.reduce((x: number, y: number): number => x + y) / 3, 0);
+    middles.push(
+      laterals.reduce((x: number, y: number): number => x + y) / 3,
+      heights.reduce((x: number, y: number): number => x + y) / 3,
+      0,
+    );
   }
-  const seen: IHumanBrowSupport = bindHumanBrowHairs(surface, Float64Array.from(middles), sign, front);
+  const seen: IHumanBrowSupport = bindHumanBrowHairs(
+    surface,
+    Float64Array.from(middles),
+    sign,
+    front,
+  );
   const faces: number[] = near.filter((offset: number, i: number): boolean =>
-    [0, 1, 2].every((k: number): boolean => seen.corners[3 * i + k] === indices[offset + k]));
+    [0, 1, 2].every(
+      (k: number): boolean => seen.corners[3 * i + k] === indices[offset + k],
+    ),
+  );
 
   const sources: number[] = [];
   const lifts: number[] = [];
@@ -162,7 +196,8 @@ export function coverHumanBrow(
         out.positions[3 * i + 1] = posed[at + 1]! + lifts[i]! * forward.y;
         out.positions[3 * i + 2] = posed[at + 2]! + lifts[i]! * forward.z;
         const size: number = Math.hypot(normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!) || 1;
-        for (let axis: number = 0; axis < 3; ++axis) normals[3 * i + axis]! /= size;
+        for (let axis: number = 0; axis < 3; ++axis)
+          normals[3 * i + axis]! /= size;
       }
       return out;
     },
@@ -173,9 +208,21 @@ export function coverHumanBrow(
     const [ax, ay, bx, by, cx, cy]: readonly number[] = flat;
     const whole: number = area(flat);
     if (whole === 0) return false;
-    for (let row: number = Math.max(0, Math.floor(Math.min(ay!, by!, cy!))); row < Math.min(shelf, Math.max(ay!, by!, cy!)); ++row)
-      for (let column: number = Math.max(0, Math.floor(Math.min(ax!, bx!, cx!))); column < Math.min(WIDTH, Math.max(ax!, bx!, cx!)); ++column) {
-        if (shade[4 * (WIDTH * (shelf * layer + row) + column) + 3] === 0) continue;
+    for (
+      let row: number = Math.max(0, Math.floor(Math.min(ay!, by!, cy!)));
+      row < Math.min(shelf, Math.max(ay!, by!, cy!));
+      ++row
+    )
+      for (
+        let column: number = Math.max(0, Math.floor(Math.min(ax!, bx!, cx!)));
+        column < Math.min(WIDTH, Math.max(ax!, bx!, cx!));
+        ++column
+      ) {
+        if (shade[4 * (WIDTH * (shelf * layer +
+          row) +
+          column) +
+          3] === 0)
+          continue;
         const x: number = column + 0.5;
         const y: number = row + 0.5;
         const r: number = area([ax!, ay!, x, y, cx!, cy!]) / whole;

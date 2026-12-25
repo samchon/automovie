@@ -55,4 +55,47 @@ describe("resolvePhotoParameters", (): void => {
         success: false, value: null, errors: [finding],
       });
   });
+
+  test("keeps the proportions of unscaled photos at the height Human expects", (): void => {
+    const known: Photo.IHuman<never> = {
+      AutoMovieHumanParameters: {
+        admit: (parameters: IAutoMovieHumanParameters): Admission => ({
+          success: true, value: { parameters, identity: JSON.stringify(parameters.body.anatomy) },
+        }),
+        decode: (): never => assert.fail("The input is no document."),
+        resolve: (): never => assert.fail("No prior was given."),
+      },
+      AutoMovieHumanBodyAnatomy: {
+        resolve: ({ body }: IAutoMovieHumanParameters): IAutoMovieHumanBodyMeasures =>
+          ({ stature: 1600, waistHeight: 990, ...body.anatomy }) as IAutoMovieHumanBodyMeasures,
+      },
+    };
+    const input: Photo.IResolution = {
+      baseline: { head },
+      measurement: {
+        anatomy: {},
+        fields: [
+          {
+            type: "relative", field: "waistHeight",
+            ratios: [
+              { view: 0, to: "stature", ratio: 0.5, source: "detected" },
+              { view: 1, to: "stature", ratio: 0.75, source: "detected" },
+            ],
+          },
+          { type: "unresolved", field: "stature", reason: "unscaled" },
+        ],
+        defaulted: [],
+      },
+    };
+    const result = resolvePhotoParameters(input, known);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.assumed, { stature: 1600, fields: ["waistHeight"] });
+    assert.deepEqual(result.value.parameters.body.anatomy, { stature: 1600, waistHeight: 1000 });
+    assert.equal(result.value.measures.waistHeight, 1000);
+    // What is saved as told by the photos holds no height.
+    assert.deepEqual(result.value.author.parameters.body.anatomy, {});
+
+    const scaled: Photo.IResolution = { ...input, measurement: { ...input.measurement!, anatomy: { stature: 1700 } } };
+    assert.equal(resolvePhotoParameters(scaled, known).value?.assumed, undefined);
+  });
 });

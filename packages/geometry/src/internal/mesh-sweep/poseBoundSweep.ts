@@ -1,20 +1,20 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
+  IAutoMovieOrientedPlane,
   IAutoMoviePoseSweep,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
-  IAutoMovieOrientedPlane,
+  IAutoMovieSweepBinding,
   IAutoMovieSweepSpine,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { blendQuaternionRows } from "../quaternion-rows/blendQuaternionRows";
 import {
   multiply,
   normalize,
-  prepareSlerp,
   rotateVector,
 } from "../rotation/quaternion";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
@@ -24,10 +24,11 @@ import { measureSweepVolumeChanges } from "../sweep-volume/measureSweepVolumeCha
 import { missSweepVolume } from "../sweep-volume/missSweepVolume";
 import { momentSweepSections } from "../sweep-volume/momentSweepSections";
 import { prepareJointScale } from "../sweep-volume/prepareJointScale";
+import { prepareSweepVolumeGrid } from "../sweep-volume/prepareSweepVolumeGrid";
 import { readSweepVolumeScales } from "../sweep-volume/readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "../sweep-volume/settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "../sweep-volume/sumSweepVolume";
-import type { IPoseSweepMotionResult } from "./IPoseSweepMotionResult";
+import type { IBoneMotion } from "./IBoneMotion";
 import { compileSweep } from "./compileSweep";
 import { compileSweepProfile } from "./compileSweepProfile";
 import { createBoneMotion } from "./createBoneMotion";
@@ -40,16 +41,16 @@ import { createBoneMotion } from "./createBoneMotion";
  */
 export function poseBoundSweep(
   props: IAutoMoviePoseSweep.IProps,
-  networkMotion?: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult,
+  networkMotion?: (joint: string) => IBoneMotion,
 ): IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> {
   const { sweep, binding }: typeof props = props;
   if (binding.points.length !== sweep.spine.points.length)
-    throw new Error("sweep binding needs one bone per spine point");
+    throw new Error("sweep binding needs one joint per spine point");
   if (binding.stations.length !== sweep.stations.length)
-    throw new Error("sweep binding needs one bone or joint per station");
-  const motion: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult =
+    throw new Error("sweep binding needs the joints of every station");
+  const motion: (joint: string) => IBoneMotion =
     networkMotion ?? createBoneMotion({ rest: props.rest, posed: props.posed });
-  // declared end tangents turn with the bones of the first and last points
+  // declared end tangents turn with the joints of the first and last points
   function turnTangents(
     t: NonNullable<IAutoMovieSweepSpine["tangents"]>,
   ): NonNullable<IAutoMovieSweepSpine["tangents"]> {
@@ -75,21 +76,17 @@ export function poseBoundSweep(
     k: number,
   ): Station {
     const f: IAutoMovieOrientedPlane = rest.frame(station.at);
-    const plane: IAutoMovieQuaternion = quaternionFromBasis(
-      f.x,
-      f.y,
-      f.normal,
-    );
-    const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
-        normalize(multiply(motion(bone).rotation, plane)),
-    );
+    const plane: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
+    const shares: readonly IAutoMovieSweepBinding.IShare[] = binding.stations[k]!;
+    const turned: number[] = shares.flatMap(({ joint }): number[] => {
+      const q: IAutoMovieQuaternion = normalize(multiply(motion(joint).rotation, plane));
+      return [q.x, q.y, q.z, q.w];
+    });
+    const blended: number[] = [0, 0, 0, 1];
+    blendQuaternionRows(turned, shares.map(({ weight }): number => weight), blended, 0);
     return {
       ...station,
-      rotation:
-        turned.length === 1
-          ? turned[0]!
-          : prepareSlerp(turned[0]!, turned[1]!)(0.5),
+      rotation: { x: blended[0]!, y: blended[1]!, z: blended[2]!, w: blended[3]! },
     };
   }
   const posed: IAutoMovieSweep = {
@@ -110,26 +107,16 @@ export function poseBoundSweep(
         : { tangents: turnTangents(sweep.spine.tangents) }),
     },
   };
-  const joints: boolean[] = binding.stations.map(
-    (
-      b:
-        | [AutoMovieHumanoidBone, AutoMovieHumanoidBone]
-        | [AutoMovieHumanoidBone],
-    ): boolean => b.length === 2,
-  );
+  const joints: boolean[] = binding.stations.map(({ length }): boolean => length > 1);
+  const { volumeDeviation }: typeof props = props;
   if (
-    !(props.preserveVolume ?? false) ||
+    volumeDeviation === undefined ||
     !joints.some((j: boolean): boolean => j)
   )
     return { success: true, value: posed };
-  const restMoments: Float64Array = momentSweepSections(rest);
-  const scales: Float64Array = new Float64Array(restMoments.length / 3);
-  readSweepVolumeScales((u: number): number => rest.scale(u), scales);
-  const target: number = sumSweepVolume(
-    restMoments,
-    scales,
-    measureSweepVolumeChanges(rest),
-  );
+  const { steps, directions, moments: restMoments, volume: target } =
+    prepareSweepVolumeGrid(rest, volumeDeviation);
+  const scales: Float64Array = new Float64Array(steps);
   const { knots, scaleAtKnot }: IPreparedJointScale = prepareJointScale(
     sweep,
     joints,
@@ -154,9 +141,9 @@ export function poseBoundSweep(
   const moments: Float64Array =
     (sweep.features?.length ?? 0) === 0
       ? restMoments
-      : momentSweepSections(first);
+      : momentSweepSections(first, steps, directions);
   readSweepVolumeScales((u: number): number => first.scale(u), scales);
-  const changes: Float64Array = measureSweepVolumeChanges(first);
+  const changes: Float64Array = measureSweepVolumeChanges(first, steps);
   const unitVolume: number = sumSweepVolume(moments, scales, changes);
   function volume(factor: number): number {
     const scale: (u: number) => number = compileSweepProfile(
@@ -166,9 +153,18 @@ export function poseBoundSweep(
     readSweepVolumeScales(scale, scales);
     return sumSweepVolume(moments, scales, changes);
   }
-  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(target, unitVolume, volume);
+  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(
+    target,
+    unitVolume,
+    volume,
+    volumeDeviation,
+  );
   const value: IAutoMovieSweep = { ...posed, scale: scaleKnots(found.factor) };
   return found.kept
     ? { success: true, value }
-    : { success: false, value, errors: [missSweepVolume("sweep", found.volume / target)] };
+    : {
+        success: false,
+        value,
+        errors: [missSweepVolume("sweep", found.volume / target)],
+      };
 }

@@ -86,13 +86,26 @@ describe("meshSweep", () => {
     assert.ok(Math.abs(Math.max(...v) - 3) <= 1e-9);
   });
 
+  test("draws a path that turns back and one with a doubled point, and tells the point", () => {
+    const place = (z: number): IAutoMovieVector3 => ({ x: 0, y: 0, z });
+    for (const [points, at] of [
+      [[place(0), place(3), place(1)], 1],
+      [[place(0), place(1), place(1), place(3)], 2],
+    ] satisfies [IAutoMovieVector3[], number][]) {
+      const drawn = sweep(square, points, { x: 1, y: 0, z: 0 });
+      assert.ok(drawn.success);
+      assert.deepEqual(drawn.warnings?.map(({ path }) => path), [`$input.spine.points[${at}]`]);
+      assert.ok([...drawn.value.positions, ...drawn.value.normals!].every(Number.isFinite));
+    }
+  });
+
   test("refuses a spine of one point and one of coincident points", () => {
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const up: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     refuses(sweep(square, [origin], up), /sweep spine needs at least two points/);
     refuses(
       sweep(square, [origin, { ...origin }], up),
-      /sweep spine points 0 and 1 coincide/,
+      /sweep spine points all coincide/,
     );
   });
 
@@ -125,6 +138,27 @@ describe("meshSweep", () => {
       meshSweep({ sweep: { ...base.sweep, correspondence: "direction" } }),
       /needs columns/,
     );
+  });
+
+  test("tells what a section, a scale or a guide lacks at its own place", () => {
+    const base = {
+      spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }], normal: { x: 1, y: 0, z: 0 } },
+      stations: [{ at: 0, section: { type: "polygon" as const, points: square } }],
+      correspondence: "direction" as const,
+    };
+    for (const [sweep, path, reason] of [
+      [{ ...base, scale: [{ at: 0, value: 1 }, { at: 1, value: 0 }] }, "$input.sweep.scale", /values must be positive/],
+      [{ ...base, guides: [{ angle: 0, radii: [{ at: 0, value: 1 }] }] }, "$input.sweep.guides[0]", /must span the spine/],
+      [
+        { ...base, stations: [{ at: 0, section: { type: "polygon" as const, points: square.slice(0, 2) } }] },
+        "$input.sweep.stations[0].section", /at least three points/,
+      ],
+    ] as const) {
+      const result = meshSweep({ sweep: { ...sweep, stations: [...sweep.stations] } as never, columns: 8 });
+      refuses(result, reason);
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]!.path, path);
+    }
   });
 });
 

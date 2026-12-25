@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 /**
  * The build of a light aircraft. The propeller's 76 in diameter, its 11.25 in
  * ground clearance and the 65 in wheelbase are those of the Cessna 172S
- * (Textron Aviation, 172S Pilot's Operating Handbook, section 1). The cabin, its
- * controls and the moving surfaces are authored; none was measured.
+ * (Textron Aviation, 172S Pilot's Operating Handbook, section 1). The cabin,
+ * its controls and the moving surfaces are estimates.
  */
 export const AIRCRAFT_BUILD: AutoMovieArchetypeAircraft.IBuild = {
   propeller: {
@@ -45,7 +45,13 @@ export const AIRCRAFT_BUILD: AutoMovieArchetypeAircraft.IBuild = {
   fittings: {
     leaf: { play: 0.005, rail: 0.06 },
     glass: { windshield: 0.006, window: 0.004 },
-    handle: { proud: 0.03, height: 0.025, length: 0.12, below: 0.04, ahead: 0.14 },
+    handle: {
+      proud: 0.03,
+      height: 0.025,
+      length: 0.12,
+      below: 0.04,
+      ahead: 0.14,
+    },
     seat: { cushion: 0.12, back: 0.08, base: { width: 0.294, depth: 0.315 } },
     yoke: {
       column: 0.024,
@@ -66,13 +72,4 @@ export const AIRCRAFT_BUILD: AutoMovieArchetypeAircraft.IBuild = {
       turn: 45,
     },
   },
-  bodyColor: "#ecebe6",
-  strutColor: "#b9b9b4",
-  tyreColor: "#1d1d1d",
-  bladeColor: "#2b2b2b",
-  spinnerColor: "#9b2328",
-  glassColor: "#a9c4d6",
-  trimColor: "#55595f",
-  seatColor: "#7d7468",
-  controlColor: "#26282b",
 };

@@ -141,7 +141,10 @@ function asObject(
 
 /** Both containers hold the ISO base media boxes the delivery audits read. */
 function readSuffix(at: string, value: unknown): string {
-  if (typeof value !== "string" || !/^(?:\.[a-z0-9-]+)*\.(?:mp4|mov)$/u.test(value))
+  if (
+    typeof value !== "string" ||
+    !/^(?:\.[a-z0-9-]+)*\.(?:mp4|mov)$/u.test(value)
+  )
     throw new Error(
       `${at}.suffix must end in .mp4 or .mov, such as ".web.mp4", in lowercase letters, digits and hyphens.`,
     );

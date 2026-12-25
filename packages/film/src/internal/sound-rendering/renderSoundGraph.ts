@@ -1,4 +1,8 @@
-import type { AutoMovieSoundNode, IAutoMovieEventSoundGraph, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  AutoMovieSoundNode,
+  IAutoMovieEventSoundGraph,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
 import { filterSound } from "./filterSound";
 import { noiseStream } from "./noiseStream";
@@ -26,7 +30,11 @@ export function renderSoundGraph(
     switch (node.type) {
       case "noise": {
         const start: number = whole * noises++;
-        return Float64Array.from({ length }, (_: unknown, index: number): number => seededNoise(stream, start + index));
+        return Float64Array.from(
+          { length },
+          (_: unknown, index: number): number =>
+            seededNoise(stream, start + index),
+        );
       }
       case "oscillator": {
         const samples: Float64Array = new Float64Array(length);
@@ -36,8 +44,14 @@ export function renderSoundGraph(
         let now: number = hz(0);
         for (let index: number = 0; index < length; ++index) {
           let value: number = 0;
-          for (let order: number = 1; order <= harmonics.length && order * now < sampleRate / 2; ++order)
-            value += harmonics[order - 1]! * Math.sin(2 * Math.PI * order * turns);
+          for (
+            let order: number = 1;
+            order <= harmonics.length && order * now < sampleRate / 2;
+            ++order
+          )
+            value +=
+              harmonics[order -
+              1]! * Math.sin(2 * Math.PI * order * turns);
           samples[index] = value;
           const next: number = hz(index + 1);
           turns = (turns + (now + next) / 2 / sampleRate) % 1;
@@ -46,15 +60,27 @@ export function renderSoundGraph(
         return samples;
       }
       case "filter":
-        return filterSound(render(node.input), node, soundCurve(node.hz, sampleRate), sampleRate);
+        return filterSound(
+          render(node.input),
+          node,
+          soundCurve(node.hz, sampleRate),
+          sampleRate,
+        );
       case "gain": {
-        const gain: (index: number) => number = soundCurve(node.gain, sampleRate);
-        return render(node.input).map((value: number, index: number): number => value * gain(index));
+        const gain: (index: number) => number = soundCurve(
+          node.gain,
+          sampleRate,
+        );
+        return render(node.input).map(
+          (value: number, index: number): number => value * gain(index),
+        );
       }
       case "sum": {
         const total: Float64Array = new Float64Array(length);
         for (const input of node.inputs)
-          for (const [index, value] of render(input).entries()) total[index] = total[index]! + value;
+          for (const [index, value] of render(input).entries())
+            total[index] =
+            total[index]! + value;
         return total;
       }
     }

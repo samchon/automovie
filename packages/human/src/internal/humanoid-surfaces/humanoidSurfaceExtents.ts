@@ -1,44 +1,50 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceExtents,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { CONTACT } from "./CONTACT";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
+import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
 import type { IPlaced } from "./IPlaced";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const distanceVector3 = AutoMovieGeometryVector3.distance;
 const dot = AutoMovieGeometryVector3.dot;
 
+/**
+ * Radius about the point of each region that still belongs to it, metres: half the way to the
+ * nearest one that faces alike and half of the thinnest breadth of the bone, and no less than
+ * pressed skin gives.
+ */
 export function humanoidSurfaceExtents(
   regions: Readonly<
-    Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
+    Record<string, IHumanoidSurfaceFrame>
   >,
-  at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone,
-  bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds,
-): Record<AutoMovieHumanoidRegion, number> {
+  at: (bone: string) => IAutoMovieRigidTransform,
+  bounds: (bone: string) => IAutoMovieSubjectBox,
+): Record<string, number> {
   const placed: IPlaced[] = Object.entries(regions).map(
-    ([name, frame]: [string, IAutoMovieHumanoidSurfaces.IFrame]): IPlaced => {
-      const bone: IAutoMovieResolvedBone = at(frame.bone);
-      const frameBone: AutoMovieHumanoidBone = frame.bone;
-      const origin: IAutoMovieVector3 = bone.worldPosition;
+    ([name, frame]: [string, IHumanoidSurfaceFrame]): IPlaced => {
+      const bone: IAutoMovieRigidTransform = at(frame.bone);
+      const frameBone: string = frame.bone;
+      const origin: IAutoMovieVector3 = bone.position;
       const point: IAutoMovieVector3 = rotateVector(
-        bone.worldRotation,
+        bone.rotation,
         frame.point,
       );
       point.x = origin.x + point.x;
       point.y = origin.y + point.y;
       point.z = origin.z + point.z;
       return {
-        name: name as AutoMovieHumanoidRegion,
+        name,
         bone: frameBone,
         point,
-        normal: rotateVector(bone.worldRotation, frame.normal),
+        normal: rotateVector(bone.rotation, frame.normal),
       };
     },
   );
@@ -57,13 +63,13 @@ export function humanoidSurfaceExtents(
       }
     }
   }
-  const out: Record<AutoMovieHumanoidRegion, number> = {} as Record<
-    AutoMovieHumanoidRegion,
+  const out: Record<string, number> = {} as Record<
+    string,
     number
   >;
   for (let i: number = 0; i < placed.length; i++) {
     const region: IPlaced = placed[i]!;
-    const box: IAutoMovieHumanoidSurfaceExtents.IReadBoundsResult = bounds(
+    const box: IAutoMovieSubjectBox = bounds(
       region.bone,
     );
     const breadth: number = Math.min(
@@ -72,7 +78,7 @@ export function humanoidSurfaceExtents(
       box.max.z - box.min.z,
     );
     out[region.name] = Math.max(
-      CONTACT,
+      HUMANOID_SKIN_GIVE,
       Math.min(nearest[i]! / 2, breadth / 2),
     );
   }

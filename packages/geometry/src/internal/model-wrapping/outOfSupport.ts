@@ -19,11 +19,15 @@ export function outOfSupport(
   const out: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(touches.length);
   for (let i: number = touches.length - 1; i >= 0; --i) {
     if (touches[i]) after = i;
-    const a: IAutoMovieVector3 | null = known[i]! < 0 ? null : touches[known[i]!]!;
+    const a: IAutoMovieVector3 | null = known[i]! < 0
+      ? null
+      : touches[known[i]!]!;
     const b: IAutoMovieVector3 | null = after < 0 ? null : touches[after]!;
     if (!a || !b) out[i] = a ?? b ?? otherwise;
     else {
-      const share: number = after === known[i] ? 0 : (i - known[i]!) / (after - known[i]!);
+      const share: number = after === known[i]
+        ? 0
+        : (i - known[i]!) / (after - known[i]!);
       out[i] = addScaled(scale(a, 1 - share), b, share);
     }
   }

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { IHandgunActionsHammer } from "./IHandgunActionsHammer";
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 
 /**
  * A single action revolver's hammer travel at its spur, metres.
@@ -9,7 +9,9 @@ import type { IHandgunActionsHammer } from "./IHandgunActionsHammer";
  *   notch about a quarter inch back, half cock about three quarters beyond it
  *   and full cock about an inch and three quarters back.
  */
-export const HANDGUN_ACTIONS_HAMMER: Readonly<IHandgunActionsHammer> = {
+export const HANDGUN_ACTIONS_HAMMER: Readonly<
+  AutoMovieArchetypeHandgun.IBuild["hammerTravel"]
+> = {
   half: (0.25 + 0.75) * AutoMovieArchetypeUnits.INCH,
   full: 1.75 * AutoMovieArchetypeUnits.INCH,
 };

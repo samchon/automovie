@@ -15,8 +15,12 @@ export function findCross(
   b: number,
 ): ILooseCross | null {
   if (a === b) return null;
-  const [one, other]: readonly number[] = [owners[pieces[2 * a]], owners[pieces[2 * b]]].sort((x, y) => x - y);
-  const cross: ILooseCross | undefined = crosses.get(one * cords.length + other);
+  const [one, other]: readonly number[] = [owners[pieces[2 * a]], owners[pieces[2 * b]]].sort(
+    (x, y) => x - y,
+  );
+  const cross: ILooseCross | undefined = crosses.get(
+    one * cords.length + other,
+  );
   if (!cross) return null;
   if (chains[a] !== chains[b]) return cross;
   const [low, high]: [number, number] = along[a] < along[b] ? [a, b] : [b, a];

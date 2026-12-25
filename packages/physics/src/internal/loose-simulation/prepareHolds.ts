@@ -1,147 +1,168 @@
-import { AutoMovieGeometryLooseSiteOperations, AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
-
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
-import { FRAME } from "../influence/FRAME";
-import { carryFrame } from "../influence/carryFrame";
-import { writeStillFrame } from "../influence/writeStillFrame";
-import type { ILooseCarrier } from "./ILooseCarrier";
+import { HELD } from "./HELD";
+import type { IEndReader } from "./IEndReader";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
-import type { ILooseMatter } from "./ILooseMatter";
-import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRow } from "./ILooseRow";
 import type { ILooseSeat } from "./ILooseSeat";
-import { HELD } from "./HELD";
-import { findCarrier } from "./findCarrier";
+import { boundCurve } from "./boundCurve";
 import { leavesOf } from "./leavesOf";
-
-/** The place of the points itself, in the axes of the part. */
-const HERE: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-
-/** An end of which nothing is known yet. */
-const NONE: ILooseEnd = { points: [], weights: [], mover: -1, rigid: -1, shift: -1, own: null, index: -1 };
 
 /**
  * Prepare the holds of a request that have an end on something that is moved here.
  *
- * An end on a part that is only carried is a place on the root of its body. An end on points has the axes that
- * the matter around them tells, and those are read only where a hold asks for them. The points of a cord do
- * not tell how it is twisted. So where no rigid body is held to it, its turn about its own line stays free.
+ * The points of a cord do not tell how it is twisted, so its axes there have the twist that it had at rest. Where no rigid
+ * body is held to it, nothing answers a turn about its own line, which stays free. An end that a rule places turns with
+ * what carries it as the rule says.
  *
- * A way that is never longer than a length is a hold with one bound, on that length.
+ * A way that is never longer than a length is a hold with one bound, on that length. One that stretches is the same with
+ * its pull.
  *
- * @param movers What leads so far. The led ends are added.
+ * @param stretched Ties with an end on the points of a loose part.
  */
 export function prepareHolds(
   report: IFindingReport,
   props: AutoMoviePhysicsLooseSimulation.IProps,
-  { matters, carried }: { readonly matters: readonly ILooseMatter[]; readonly carried: readonly ILooseMatter[] },
-  movers: ILooseMover[],
+  stretched: readonly AutoMoviePhysicsInfluencePreparing.ILaw.ITie[],
+  readEnd: IEndReader,
   seatOf: (body: number, link: number) => ILooseSeat | null,
 ): readonly ILooseHold[] {
-  function place(body: number, link: number, at: Float64Array): { readonly end: ILooseEnd; readonly known: boolean } {
-    const { mover, rigid, shift, frame, known }: ILooseCarrier = findCarrier(props, movers, seatOf, body, link);
-    const own: Float64Array = new Float64Array(FRAME);
-    carryFrame(frame, 0, at, 0, own, 0);
-    return { end: { ...NONE, mover, rigid, shift, own }, known };
-  }
-  /** @param framed Whether the hold asks for the axes of this end. */
-  function readEnd(statement: number, end: AutoMoviePhysicsLooseSimulation.IEnd, framed: boolean): ILooseEnd | null {
-    const at: Float64Array = new Float64Array(FRAME);
-    if (end.type === "link") {
-      writeStillFrame(end.at, at, 0);
-      const { end: own, known } = place(end.body, end.link, at);
-      return known ? own : null;
-    }
-    if (end.type === "made") {
-      const counted = end.members.filter(({ weight }) => weight > 0);
-      const whole: number = counted.reduce((sum, { weight }) => sum + weight, 0);
-      const { x, y, z } = end.at.position;
-      const members: { readonly end: ILooseEnd; readonly weight: number }[] = [];
-      for (const { end: inner, weight } of counted) {
-        // A place beside the mean goes with its attitude, and that needs those of all.
-        const own: ILooseEnd | null = readEnd(statement, inner, framed || x !== 0 || y !== 0 || z !== 0);
-        if (!own) return null;
-        members.push({ end: own, weight: weight / whole });
-      }
-      if (members.length === 0) return null;
-      writeStillFrame(end.at, at, 0);
-      return { ...NONE, own: at, made: { statement, members } };
-    }
-    const matter: ILooseMatter | undefined = [...matters, ...carried].find(({ part }) => part.body === end.body && part.loose === end.part);
-    if (!matter || end.points.some((point) => point >= matter.declared.rest.length / 3)) return null;
-    const { position, rotation } = end.at ?? HERE;
-    if (!matters.includes(matter)) {
-      const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => end.points.reduce((sum, point, k) => sum + end.weights[k] * matter.rest[3 * point + axis], 0));
-      writeStillFrame({ position: { x: x + position.x, y: y + position.y, z: z + position.z }, rotation }, at, 0);
-      return place(end.body, 0, at).end;
-    }
-    const { declared, mesh, first, index } = matter;
-    // Whatever parts makes a copy of a point.
-    const whole: boolean = mesh.count === declared.rest.length / 3;
-    const [site] = AutoMovieGeometryLooseSiteOperations.followLooseSite(
-      declared, Array.from(end.points, (point, k) => ({ index: point, weight: end.weights[k] })),
-      [whole ? { points: mesh.count } : { points: mesh.count, from: { points: mesh.points, weights: mesh.weights }, cells: mesh.cells }], rotation);
-    // Nothing there was left.
-    if (!site) return null;
-    const read: readonly number[] = Array.from(site.points, (point) => first + point);
-    const own: readonly number[] = [...site.weights.keys()].filter((k) => site.weights[k] !== 0);
-    const bare: ILooseEnd = { ...NONE, index, points: own.map((k) => read[k]), weights: own.map((k) => site.weights[k]) };
-    const beside: boolean = position.x !== 0 || position.y !== 0 || position.z !== 0;
-    if (!framed && !beside) return bare;
-    writeStillFrame(HERE, at, 0);
-    return { ...bare, site: { statement, site, points: read, offset: beside ? Quaternion.rotateVector(Quaternion.inverse(rotation), position) : null, root: place(end.body, 0, at).end } };
-  }
-
   /** Whether nothing between some ends can change: all are led, or one rigid body carries them. */
   function isFirm(ends: readonly ILooseEnd[]): boolean {
-    const leaves: readonly ILooseEnd[] = ends.flatMap(leavesOf);
-    return leaves.every(({ points, rigid }) => points.length === 0 && rigid === leaves[0].rigid);
+    const leaves: readonly ILooseEnd[] = ends.flatMap((end) => leavesOf(end));
+    return leaves.every(
+      ({ points, rigid }) => points.length === 0 && rigid === leaves[0].rigid,
+    );
+  }
+  /** Whether something that is moved here turns an end. That of a common mass keeps the axes of the world. */
+  function isTurned(end: ILooseEnd): boolean {
+    const { made, mover } = end;
+    if (!made) return mover < 0;
+    if (made.rule.axes === "all")
+      return made.members.some(({ end, weight }) => weight > 0 && isTurned(end));
+    return made.rule.axes === "first" &&
+      leavesOf(end, true).some(({ mover }) => mover < 0);
   }
   function lack(statement: number): void {
-    report.tell("reference", statement, "two ends that are moved here or whose movement is given", `An end of relation ${statement} is neither on a part of this request nor on a link with a known movement. Nothing is held.`, "Name the link among the led ones, or the part among the loose ones.", [statement]);
+    report.tell(
+      "reference",
+      statement,
+      "two ends that are moved here or whose movement is given",
+      `An end of statement ${statement} is neither on a part of this request nor on a link with a known movement. Nothing is held.`,
+      "Name the link among the led ones, or the part among the loose ones.",
+      [statement],
+    );
   }
 
   const holds: ILooseHold[] = [];
-  for (const { statement, during, a, b, directions, turns, rows = [], breaks } of props.holds) {
+  for (
+    const { statement, during, a, b, directions, turns, rows = [], breaks, closes } of
+    props.holds
+  ) {
     // A hold between two led links, or inside of one body, is no matter of what is loose.
-    const seats: readonly (ILooseSeat | null)[] = [a, b].map((end) => (end.type === "link" ? seatOf(end.body, end.link) : null));
-    if (a.type === "link" && b.type === "link" && seats[0]?.rigid === seats[1]?.rigid) continue;
+    const seats: readonly (ILooseSeat | null)[] = [a, b].map(
+      (end) => (end.type === "link" ? seatOf(end.body, end.link) : null),
+    );
+    if (
+      a.type === "link" &&
+      b.type === "link" &&
+      seats[0]?.rigid === seats[1]?.rigid
+    )
+      continue;
     // The axes of the directions are those of the second end, and a turn needs both.
-    const asked: readonly ILooseRow[] = rows.filter(({ least, most }) => least !== null || most !== null);
+    const asked: readonly ILooseRow[] = rows.filter(
+      ({ least, most }) => least !== null || most !== null,
+    );
     const turned: boolean = turns || asked.some(({ axis }) => axis > 2);
-    const placed: boolean = (directions.length > 0 && directions.length < 9) || asked.some(({ axis }) => axis < 3);
-    const [one, other]: readonly (ILooseEnd | null)[] = [readEnd(statement, a, turned), readEnd(statement, b, turned || placed)];
+    const placed: boolean = (directions.length > 0 &&
+      directions.length < 9) ||
+      asked.some((
+      { axis },
+    ) => axis < 3);
+    const [one, other]: readonly (ILooseEnd | null)[] = [
+      readEnd(statement, a, turned),
+      readEnd(statement, b, turned || placed),
+    ];
     if (!one || !other) {
       lack(statement);
       continue;
     }
-    const leaves: readonly ILooseEnd[] = [one, other].flatMap(leavesOf);
+    const leaves: readonly ILooseEnd[] = [one, other].flatMap((end) => leavesOf(end));
     if (isFirm(leaves)) continue;
-    if (turned && leaves.every(({ rigid }) => rigid < 0) && [one, other].some(({ site }) => site?.site.tangent))
-      report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Hold the place and the direction of the cord alone.", [statement]);
+    if (
+      turned &&
+      leaves.every(({ rigid }) => rigid < 0) &&
+      [one, other].some((
+      { site, along },
+    ) => site?.site.tangent || along?.axes)
+    )
+      report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Fix two neighbouring points of the cord to the link, which holds its twist too, or hold the place and the direction alone.", [statement]);
+    const firm: boolean = turned && ![one, other].some(isTurned);
+    if (firm)
+      report.tell("conflict", statement, "an end that something moved here turns", `Relation ${statement} holds the turn between two ends, and nothing that is moved here turns one of them: a frame at a common mass keeps the axes of the world. Their turn stays as it is.`, "Hold the turn of the thing itself.", [statement]);
     // Two conditions on one number have no single answer, and three directions leave no fourth.
-    const ways: number = directions.length / 3;
+    const held: number = directions.length / 3;
     const kept: readonly ILooseRow[] = asked.filter(({ axis }, at) =>
-      (axis > 2 ? !turns : ways + asked.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && asked.findIndex((row) => row.axis === axis) === at);
-    if (kept.length < asked.length)
+      (axis > 2 ? !turns && !firm : held + asked.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && asked.findIndex((
+        row,
+      ) => row.axis === axis) === at);
+    if (kept.length < asked.length && !firm)
       report.tell("conflict", statement, "one condition for each number between both ends", `Relation ${statement} states ${asked.length - kept.length} conditions more than there are free numbers between its ends. The first ones count.`, "State each direction once.", [statement]);
-    const hold: ILooseHold = { statement, a: one, b: other, directions, turns, rows: kept, breaks, during };
-    if (hold.directions.length > 0 || hold.turns || kept.length > 0) holds.push(hold);
+    const hold: ILooseHold = {
+      statement,
+      a: one,
+      b: other,
+      directions,
+      turns: turns && !firm,
+      rows: kept,
+      closes,
+      breaks: breaks === null ? null : { force: breaks, moment: Infinity },
+      during,
+    };
+    if (hold.directions.length > 0 || hold.turns || kept.length > 0)
+      holds.push(hold);
   }
-  for (const { statement, during, a, b, over, length, breaks } of props.strands ?? []) {
-    const [one, other]: readonly (ILooseEnd | null)[] = [readEnd(statement, a, false), readEnd(statement, b, false)];
-    const between: readonly (ILooseEnd | null)[] = over.map((end) => readEnd(statement, end, false));
-    const known: readonly ILooseEnd[] = between.flatMap((end) => (end ? [end] : []));
+  for (
+    const { statement, during, a, b, over, length, breaks, ...tie } of
+    [...(props.strands ?? []), ...stretched]
+  ) {
+    const [shortest] = boundCurve(length, length.times[0], length.times[length.times.length - 1]);
+    if ("stretch" in tie && !(shortest > 0)) {
+      report.tell("range", [statement, shortest], "a length above 0 metres", `The tie of statement ${statement} has no length at some second, so its strain has no size. It is left out.`, "Give it a length, or join the two frames by a relation.", [statement]);
+      continue;
+    }
+    const [one, other]: readonly (ILooseEnd | null)[] = [
+      readEnd(statement, a, false),
+      readEnd(statement, b, false),
+    ];
+    const between: readonly (ILooseEnd | null)[] = over.map((end) =>
+      readEnd(statement, end, false),
+    );
+    const known: readonly ILooseEnd[] = between.flatMap((end) => (end
+      ? [end]
+      : []));
     if (!one || !other || known.length < between.length) {
       lack(statement);
       continue;
     }
     const ends: readonly ILooseEnd[] = [one, ...known, other];
     if (isFirm(ends)) continue;
-    holds.push({ statement, a: one, b: other, over: known, directions: new Float64Array(0), turns: false, rows: [{ axis: 0, least: null, most: length }], breaks, during });
+    holds.push({
+      statement,
+      a: one,
+      b: other,
+      over: known,
+      directions: new Float64Array(0),
+      turns: false,
+      rows: [{ axis: 0, least: null, most: length }],
+      ...("stretch" in tie
+        ? { yields: { stretch: tie.stretch, damping: tie.damping, size: tie.size } }
+        : {}),
+      breaks: breaks === null ? null : { force: breaks, moment: Infinity },
+      during,
+    });
   }
   return holds;
 }

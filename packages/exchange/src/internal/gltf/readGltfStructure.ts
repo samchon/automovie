@@ -91,16 +91,17 @@ export function readGltfStructure(
     "It was ignored.",
   );
   const extensions: Record<string, unknown> = Object.fromEntries(
-    Object.entries(declared).filter(([name, value]: [string, unknown]): boolean =>
-      takePart(
-        findings,
-        (): boolean => {
-          object(value, `extensions.${name}`);
-          return true;
-        },
-        false,
-        "The extension was ignored.",
-      ),
+    Object.entries(declared).filter(
+      ([name, value]: [string, unknown]): boolean =>
+        takePart(
+          findings,
+          (): boolean => {
+            object(value, `extensions.${name}`);
+            return true;
+          },
+          false,
+          "The extension was ignored.",
+        ),
     ),
   );
   return {

@@ -1,14 +1,13 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigMass } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import { ROUNDING } from "./ROUNDING";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkNumber } from "./checkNumber";
 import { leastPrincipalValue } from "./leastPrincipalValue";
 
 /** Moments and products of what is gathered in one point. */
-const NOTHING = { moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } } as const;
+const NOTHING = {
+  moments: { x: 0, y: 0, z: 0 },
+  products: { x: 0, y: 0, z: 0 },
+} as const;
 
 /**
  * Test whether some matter can have this mass and this inertia. Where none can, the link is
@@ -20,13 +19,32 @@ const NOTHING = { moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } 
  *
  * @reference Drake a09e1934 `multibody/tree/rotational_inertia.cc` lines 185-216 (BSD-3-Clause), the rule and its rounding.
  */
-export function checkRigMass(report: IReadingReport, segments: ReadingPath, declared: IAutoMovieRigMass): void {
+export function checkRigMass(
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
+  declared: IAutoMovieRigMass,
+): void {
   const { mass, moments, products } = declared;
-  const remedy = { at: segments, to: { ...declared, ...NOTHING }, note: "Its mass is read as gathered in its centre." };
-  if (checkNumber(report, [...segments, "mass"], mass, { least: 0, unit: "kg" }) === false) return;
-  const inertia: readonly number[] = [moments.x, moments.y, moments.z, products.x, products.y, products.z];
+  const remedy = {
+    at: segments,
+    to: { ...declared, ...NOTHING },
+    note: "Its mass is read as gathered in its centre.",
+  };
+  if (
+    Reading.checkNumber(report, [...segments, "mass"], mass, { least: 0, unit: "kg" }) ===
+    false
+  )
+    return;
+  const inertia: readonly number[] = [
+    moments.x,
+    moments.y,
+    moments.z,
+    products.x,
+    products.y,
+    products.z,
+  ];
   if (mass === 0 && inertia.some((entry: number): boolean => entry !== 0)) {
-    addFinding(report, {
+    Reading.addFinding(report, {
       kind: "range",
       segments: [...segments, "moments"],
       value: inertia,
@@ -40,14 +58,18 @@ export function checkRigMass(report: IReadingReport, segments: ReadingPath, decl
   const half: number = (moments.x + moments.y + moments.z) / 2;
   const [xx, yy, zz] = [half - moments.x, half - moments.y, half - moments.z];
   const [yz, zx, xy] = [-products.x, -products.y, -products.z];
-  const slack: number = ROUNDING * Math.max(1, half);
+  const slack: number = Reading.ROUNDING * Math.max(1, half);
   const first: number = xx + slack;
   const second: number = yy + slack - (xy * xy) / first;
   const cross: number = yz - (xy * zx) / first;
-  const third: number = zz + slack - (zx * zx) / first - (cross * cross) / second;
+  const third: number = zz + slack -
+    (zx *
+    zx) / first -
+    (cross *
+    cross) / second;
   if (first > 0 && second > 0 && third > 0) return;
   const miss: number = -2 * leastPrincipalValue([xx, yy, zz, yz, zx, xy]);
-  addFinding(report, {
+  Reading.addFinding(report, {
     kind: "range",
     segments: [...segments, "moments"],
     value: inertia,

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieExportError,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
@@ -29,19 +28,19 @@ import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 export function planGltfInfluences(
   buffer: IGltfBuffer,
   attributes: Record<string, number>,
-  skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin,
+  skin: IAutoMovieMeshSkin,
   vertices: number,
   limit: number,
   path: string,
   tell: (error: IAutoMovieExportError) => void,
 ): IGltfInfluencePlan | IAutoMovieExportError {
   const width: number = skin.boneIndices.length / vertices;
-  const declared: number | undefined =
-    "influences" in skin ? skin.influences : undefined;
+  const declared: number | undefined = skin.influences;
   const palette: number = skin.joints.length;
   if (!Number.isSafeInteger(vertices) || vertices <= 0 ||
     !Number.isInteger(width) || width < 1 || !Number.isInteger(limit) || limit < 1 ||
-    (declared !== undefined && declared !== width) || palette < 1 || palette > 65536 ||
+    (declared !== undefined &&
+      declared !== width) || palette < 1 || palette > 65536 ||
     skin.weights.length !== width * vertices)
     return invalid(0, "The source skin has no complete palette and one row per vertex. The surface is written without it.");
   let told: boolean = false;
@@ -220,14 +219,25 @@ export function planGltfInfluences(
   }
 
   function capacity(): IAutoMovieExportError {
-    return exportError("capacity", path, vertices, "Influences within the binary budget",
-      "The skin exceeds the available space.", "Reduce the selection or increase the byte budget.");
+    return exportError(
+      "capacity",
+      path,
+      vertices,
+      "Influences within the binary budget",
+      "The skin exceeds the available space.",
+      "Reduce the selection or increase the byte budget.",
+    );
   }
 
   function incomplete(vertex: number): void {
     if (told) return;
     told = true;
-    tell(invalid(vertex, "The influences of a vertex are not complete. Those that name a joint are brought to a sum of one."));
+    tell(
+      invalid(
+        vertex,
+        "The influences of a vertex are not complete. Those that name a joint are brought to a sum of one.",
+      ),
+    );
   }
 
   function invalid(vertex: number, reason: string): IAutoMovieExportError {

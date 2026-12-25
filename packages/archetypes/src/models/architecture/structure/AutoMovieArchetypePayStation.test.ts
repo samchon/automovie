@@ -1,17 +1,12 @@
+import { PAY_STATION_BUILD } from "../../../internal/cabinet-and-appliance/PAY_STATION_BUILD";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { MACHINE_INPUTS } from "../../../executable/cases/internal/MACHINE_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
-
-const location = {
-  file: "src/models/architecture/structure/AutoMovieArchetypePayStation.test.ts",
-  line: 10,
-  column: 18,
-} as const;
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(
@@ -24,7 +19,7 @@ function build() {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypePayStation.create(
-        { location, mass: MACHINE_INPUTS.payStation.mass },
+        { mass: MACHINE_INPUTS.payStation.mass },
         5,
       ),
     ),
@@ -46,13 +41,13 @@ test("raises the StradaPAL's 475 by 226 by 379 mm head on a 90 mm spacer over it
   near(body.size, 1.488, "body height");
   const spacer = archetypeExtent(reader, "y", ["spacer"]);
   near(spacer.low, body.high, "spacer on the body");
-  near(spacer.size, 0.09, "spacer height");
+  near(spacer.size, PAY_STATION_BUILD.spacer, "spacer height");
   const head = archetypeExtent(reader, "y", ["head"]);
   near(head.low, spacer.high, "head on the spacer");
   const top = ["head", "head-front"] as const;
-  near(archetypeExtent(reader, "x", top).size, 0.475, "head width");
-  near(head.size, 0.226, "head height");
-  near(archetypeExtent(reader, "z", top).size, 0.379, "head depth");
+  near(archetypeExtent(reader, "x", top).size, PAY_STATION_BUILD.head.width, "head width");
+  near(head.size, PAY_STATION_BUILD.head.height, "head height");
+  near(archetypeExtent(reader, "z", top).size, PAY_STATION_BUILD.head.depth, "head depth");
 });
 
 test("faces the body's front and side, not the head's", (): void => {

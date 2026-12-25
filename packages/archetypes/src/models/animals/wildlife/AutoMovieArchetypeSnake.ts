@@ -1,8 +1,13 @@
-import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
 import { SNAKE_BUILD } from "../../../internal/snake-geometry/SNAKE_BUILD";
-import { SNAKE_SEGMENTS } from "../../../internal/snake-geometry/SNAKE_SEGMENTS";
+import { SNAKE_COLORS } from "../../../internal/snake-geometry/SNAKE_COLORS";
 import { SNAKE_UNITS } from "../../../internal/snake-geometry/SNAKE_UNITS";
 import { declareSnake } from "../../../internal/snake-geometry/declareSnake";
 
@@ -13,8 +18,8 @@ export namespace AutoMovieArchetypeSnake {
    * snout at the origin and its body along `-Z`, as the chain wave laws read
    * a body: head at the origin, `+Z` ahead.
    *
-   * The body is one link between each two of the stated `radii`, all of equal
-   * length. The head's link rides the model's root; each later link hangs on a
+   * The body is one link between each two of the stated `radii`, so one fewer than
+   * there are radii, all of equal length. The head's link rides the model's root; each later link hangs on a
    * hinge, `segment1` on, at its joint with the link ahead, about `+Y`, riding
    * the hinge ahead of it. The author supplies the mass, and `sizes: "specimen"`
    * declares a snake of another length than the corn snake's.
@@ -38,12 +43,6 @@ export namespace AutoMovieArchetypeSnake {
   }
 
   /**
-   * The links of a body of thirteen radii, head to tail. A body of other radii
-   * has one link fewer than it has radii.
-   */
-  export const SEGMENTS: number = SNAKE_SEGMENTS;
-
-  /**
    * The hinge ahead of each link but the head's, `segment1` behind the head to
    * the one at the tail's link; each bends the body behind it the build's `bend`
    * either way.
@@ -59,7 +58,7 @@ export namespace AutoMovieArchetypeSnake {
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** The source location and scene model id, which defaults to snake. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * Whether the length is the corn snake's published one or a specimen's,
@@ -78,19 +77,30 @@ export namespace AutoMovieArchetypeSnake {
     radii: readonly number[];
     /** What the snake is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `head`: the head.
+   * - `body`: the body behind it.
+   */
+  export type Colored = "head" | "body";
 
   /** What a snake is made to, beside its measures. */
   export interface IBuild {
     /** The turn of each hinge to either side, degrees. */
     bend: number;
-
-    /** The snake's colour. */
-    color: string;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = SNAKE_BUILD;
+
+  /** The authored colors of the snake whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SNAKE_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<

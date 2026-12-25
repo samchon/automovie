@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 /**
- * The declared parts, connections, joints and sites of a mechanism that several
- * guns carry.
+ * The declared parts, connections, joints, sites and ties of a mechanism that
+ * several guns carry.
  *
  * @template Id The mechanism's joint and site ids.
  * @template Dimension The enclosing gun's dimension ids.
@@ -15,4 +15,5 @@ export type IFirearmMechanism<
     IAutoMovieModelDeclaration<Id, Dimension>,
     "parts" | "connections" | "joints" | "sites"
   >
->;
+> &
+  Pick<IAutoMovieModelDeclaration<Id, Dimension>, "rig">;

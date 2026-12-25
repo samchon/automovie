@@ -1,2 +1,2 @@
-/** A filled sack's looks where the author states none: the radius of its long edges, metres, and its colour. Authored. */
-export const LOAD_SACK_BUILD = { edge: 0.04, color: "#c9bfa5" } as const;
+/** The radius of a filled sack's long edges where the author states none, metres. An estimate. */
+export const LOAD_SACK_BUILD = { edge: 0.04 } as const;

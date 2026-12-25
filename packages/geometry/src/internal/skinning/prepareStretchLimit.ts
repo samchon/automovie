@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
 import type { ISkinMiss } from "./ISkinMiss";
@@ -21,6 +22,11 @@ import { projectSkinInclination } from "./projectSkinInclination";
  * O. Fercoq and Z. Qu, arXiv:1709.02300, Algorithm 3, for the restarts;
  * SupPy at 8926ae59, `_projection_methods.py` L282-L355, for the simultaneous
  * projection.
+ *
+ * @reference [SupPy](https://github.com/DKFZ-OpenMedPhys/SupPy): the weights of
+ * simultaneous projections
+ * @reference [PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics):
+ * the strain constraint of a triangle
  */
 export function prepareStretchLimit(
   faces: Int32Array,
@@ -58,7 +64,7 @@ export function prepareStretchLimit(
       const r: number = inverse[t + 2]!;
       const x: number = free === t ? -h : free === t + 1 ? h : 0;
       const y: number = free === t ? -q - r : free === t + 1 ? q : r;
-      const length: number = Math.hypot(x, y);
+      const length: number = hypotBinary64(x, y);
       anchors.set(t / 3, {
         vertex: faces[free]!,
         x: x / length,
@@ -206,12 +212,7 @@ export function prepareStretchLimit(
             for (let d: number = 0; d < 3; ++d)
               previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
           interpolate(
-            bracketedBisection(
-              violates,
-              0,
-              1,
-              Math.sqrt(Number.EPSILON),
-            ),
+            bracketedBisection(violates, 0, 1, Math.sqrt(Number.EPSILON)),
           );
         }
 

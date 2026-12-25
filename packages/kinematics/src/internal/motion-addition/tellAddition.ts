@@ -7,6 +7,9 @@ export function tellAddition(
   finding: Parameters<typeof refuseWay>[1],
   severity: StagedFinding["severity"] = "error",
 ): StagedFinding {
-  const [told] = refuseWay("AutoMovieKinematicsMotionAddition.add", finding, ["statements", statement]).errors;
+  const [told] = refuseWay("AutoMovieKinematicsMotionAddition.add", finding, [
+    "statements",
+    statement,
+  ]).errors;
   return { ...told!, severity };
 }

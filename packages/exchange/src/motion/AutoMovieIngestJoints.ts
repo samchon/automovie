@@ -1,11 +1,12 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieExternalMotionNodeInspection,
 } from "@automovie/interface";
 
 import { HUMANOID_RIG } from "../internal/gltf/rig/HUMANOID_RIG";
+import { humanoidBoneOfName } from "../internal/gltf/rig/humanoidBoneOfName";
 import { bindJointNames } from "../internal/joint-names/bindJointNames";
 import { proposeJoints } from "../internal/joint-names/proposeJoints";
+import { resolveJointName } from "../internal/joint-names/resolveJointName";
 import type { IAutoMovieJointMapping } from "./IAutoMovieJointMapping";
 import type { IAutoMovieJointRig } from "./IAutoMovieJointRig";
 
@@ -46,6 +47,23 @@ export namespace AutoMovieIngestJoints {
     return proposeJoints(nodes, rig);
   }
 
+  /**
+   * Matches single node names to joints, for a loaded model of which no tree is at hand.
+   *
+   * A requested joint's own name comes first, then what `jointOf` reads.
+   *
+   * @param joints Joints of the target rig, of any body, in priority order.
+   * @param jointOf Reads other names of the joints. Common names of human bones by
+   *   default, which another body replaces with its own.
+   * @returns A resolver restricted to the requested joints.
+   */
+  export function resolver<Joint extends string>(
+    joints: readonly Joint[],
+    jointOf: (name: string) => string | undefined = humanoidBoneOfName,
+  ): (name: string) => Joint | undefined {
+    return resolveJointName(joints, jointOf);
+  }
+
   /** The human body with the names that common authoring tools give it. */
-  export const humanoid: IAutoMovieJointRig<AutoMovieHumanoidBone> = HUMANOID_RIG;
+  export const humanoid: IAutoMovieJointRig = HUMANOID_RIG;
 }

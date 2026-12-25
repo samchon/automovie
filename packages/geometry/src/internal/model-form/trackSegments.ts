@@ -1,14 +1,14 @@
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { addScaled, distance, dot, scale } from "../vectors/vector3";
-
-/** Most degrees from one straight length to the next, as `roundSegments` takes it. */
-const TURN: number = 20;
 
 /**
  * The fewest equal lengths for every span of a path at which no corner of the
@@ -17,24 +17,39 @@ const TURN: number = 20;
  *
  * The error falls with the square of the count, so each trial measures it and
  * names the next count. Three places in every length are measured, because a
- * length that bends both ways has its middle on the line.
+ * length that bends both ways has its middle on the line. A corner between two spans
+ * belongs to neither of them, so each is read to its own end.
  */
-export function trackSegments(track: ISpatialPathTable, section: readonly IAutoMovieVector2[]): number {
+export function trackSegments(
+  track: ISpatialPathTable,
+  section: readonly IAutoMovieVector2[],
+): number {
   let count: number = 1;
   for (;;) {
     let factor: number = 0;
     let start: number = 0;
     for (const end of track.ends) {
-      let before = read(start);
+      let before = read(start, false);
       for (let i: number = 1; i <= count; ++i) {
         const from: number = start + (end - start) * ((i - 1) / count);
-        const to: number = start + (end - start) * (i / count);
-        const after = read(to);
-        factor = Math.max(factor, Math.acos(Math.min(1, dot(before.along, after.along))) * (180 / Math.PI) / TURN);
+        const to: number = i === count
+          ? end
+          : start + (end - start) * (i / count);
+        const after = read(to, true);
+        factor =
+          Math.max(factor, Math.acos(Math.min(1, dot(before.along, after.along))) * (180 / Math.PI) / TURN);
         for (const share of [0.25, 0.5, 0.75])
-          for (const [j, point] of read(from + (to - from) * share).corners.entries()) {
-            const line: IAutoMovieVector3 = addScaled(scale(before.corners[j]!, 1 - share), after.corners[j]!, share);
-            factor = Math.max(factor, Math.sqrt(distance(point, line) / FILM_REFINEMENT));
+          for (
+            const [j, point] of
+            read(from + (to - from) * share, false).corners.entries()
+          ) {
+            const line: IAutoMovieVector3 = addScaled(
+              scale(before.corners[j]!, 1 - share),
+              after.corners[j]!,
+              share,
+            );
+            factor =
+              Math.max(factor, Math.sqrt(distance(point, line) / DRAWN_DEVIATION));
           }
         before = after;
       }
@@ -44,12 +59,20 @@ export function trackSegments(track: ISpatialPathTable, section: readonly IAutoM
     count = Math.max(count + 1, Math.floor(count * factor));
   }
 
-  function read(at: number): { readonly along: IAutoMovieVector3; readonly corners: readonly IAutoMovieVector3[] } {
-    const frame = spatialFrame(track, at);
+  function read(
+    at: number,
+    coming: boolean,
+  ): { readonly along: IAutoMovieVector3; readonly corners: readonly IAutoMovieVector3[] } {
+    const frame = spatialFrame(track, at, coming);
     const locate = preparePoint(frame);
     return {
       along: rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }),
-      corners: section.map(({ x, y }: IAutoMovieVector2): IAutoMovieVector3 => locate({ x, y, z: 0 })),
+      corners: section.map(({ x, y }: IAutoMovieVector2): IAutoMovieVector3 =>
+        locate({ x, y, z: 0 }),
+      ),
     };
   }
 }
+
+/** Most degrees from one straight length to the next, as `roundSegments` takes it. */
+const TURN: number = 20;

@@ -4,14 +4,13 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
 export function registeredSkinMesh(
   part: string,
   mesh: IAutoMovieMesh,
   rawToRetained: Int32Array | null,
 ): IAutoMovieModelProducts.IBindMesh {
-  const count: number = viewPreparedMesh(mesh).positions.length / 3;
+  const count: number = mesh.positions.length / 3;
   const rows: number[] = new Array<number>(count);
   if (rawToRetained === null) {
     for (let v: number = 0; v < count; ++v) rows[v] = v;
@@ -31,7 +30,8 @@ export function registeredSkinMesh(
       const reference: number | null = aliases.vertices[v]!;
       if (reference === null) return raw;
       const source: IAutoMovieMeshPhysicalSource | undefined = aliases.sources[reference];
-      if (!source) throw new Error(`Missing physical source for ${part} row ${raw}.`);
+      if (!source)
+        throw new Error(`Missing physical source for ${part} row ${raw}.`);
       let first: Map<number, number> | undefined = domains.get(source.domain);
       if (!first) {
         first = new Map();
@@ -44,7 +44,10 @@ export function registeredSkinMesh(
     });
   }
   return {
-    mesh: part, part, rows, physicalVertices,
+    mesh: part,
+    part,
+    rows,
+    physicalVertices,
     corrections: mesh.targets?.map((target): string => target.name) ?? [],
   };
 }

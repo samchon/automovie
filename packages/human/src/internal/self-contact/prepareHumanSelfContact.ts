@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -8,15 +9,19 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
+import { listLinkParents } from "../skin-rig/listLinkParents";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
-import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
-import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
+import type { IHumanTissue } from "./IHumanTissue";
+import type { IHumanTissuePlace } from "./IHumanTissuePlace";
+import { carryHumanLinks } from "./carryHumanLinks";
+import { humanContactClearance } from "./humanContactClearance";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
-import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
+import { placeHumanPress } from "./placeHumanPress";
+import { prepareHumanTissue } from "./prepareHumanTissue";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
@@ -38,7 +43,7 @@ export function prepareHumanSelfContact(
     ...prepared.mouthMeshes,
   ].map((part) => ({ name: part.name, mesh: part.mesh }));
   const meshPositionsLength = (mesh: IAutoMovieMesh): number =>
-    (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length;
+    mesh.positions.length;
   const bodyLength: number = meshPositionsLength(body);
   const bodyCount: number = bodyLength / 3;
   if (prepared.coordinates.length !== bodyLength)
@@ -80,7 +85,6 @@ export function prepareHumanSelfContact(
   }
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles = (mesh: IAutoMovieMesh): ArrayLike<number> =>
-    readPreparedMeshBuffers(mesh)?.indices ??
     mesh.indices ??
     Int32Array.from(
       { length: meshPositionsLength(mesh) / 3 },
@@ -112,15 +116,19 @@ export function prepareHumanSelfContact(
   });
   // Geometry interns (domain, id) across parts. Only the references into
   // the concatenated source table change, including for rigid eye pieces.
-  const physicalVertices: IAutoMovieMeshPhysicalVertices = { sources: [], vertices: [] };
+  const physicalVertices: IAutoMovieMeshPhysicalVertices = {
+    sources: [],
+    vertices: [],
+  };
   humanSkinPhysicalRows(prepared, (_mesh, rows): void => {
     const offset: number = physicalVertices.sources.length;
     for (const source of rows.sources) physicalVertices.sources.push(source);
-    for (const row of rows.vertices) physicalVertices.vertices.push(offset + row!);
+    for (const row of rows.vertices)
+      physicalVertices.vertices.push(offset + row!);
   });
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,
-    helpers: prepared.skeleton.helpers,
+    carriers: carryHumanLinks(listLinkParents(prepared.model.rig!.rig)),
     owners: prepared.owners,
     coordinates: prepared.coordinates,
     lining: HUMAN_MOUTH_LINING_OWNERS,
@@ -129,7 +137,7 @@ export function prepareHumanSelfContact(
       vertexCount: meshPositionsLength(part.mesh) / 3,
     })),
   });
-  const surface: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(
+  const surface: AutoMovieGeometryMeshInspectionOperations.IMeshRegionContact = AutoMovieGeometryMeshInspectionOperations.prepareMeshRegionContact(
     {
       positions,
       indices,
@@ -137,11 +145,29 @@ export function prepareHumanSelfContact(
       regions,
       vertexRegions,
     },
+    // Each side stops at the clearance, so two of them lie between faces that touch.
+    2 * (body.contact?.clearance ?? humanContactClearance(HUMAN_SKIN_ACCURACY)),
   );
+  const tissueOf: (region: string, vertex: number) => IHumanTissue | null =
+    prepareHumanTissue(prepared, positions, regions, vertexRegions);
   return {
     ...surface,
     parts: partNames,
     place,
+    tissue(
+      pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair,
+      posed: ArrayLike<number>,
+    ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null {
+      const vertices: readonly [number, number] | null = placeHumanPress(
+        pair, posed, surface, vertexRegions,
+      );
+      if (vertices === null) return null;
+      const [first, second] = vertices;
+      return [
+        { vertex: first, tissue: tissueOf(pair.regions[0], first) },
+        { vertex: second, tissue: tissueOf(pair.regions[1], second) },
+      ];
+    },
     inspect(
       instance: IAutoMovieHumanSkinInstance,
     ): IHumanContactInspection | { readonly kind: "unknown" } {
@@ -150,15 +176,14 @@ export function prepareHumanSelfContact(
       const posed: Float64Array = place(instance);
       const placement: number = performance.now() - start;
       const snapshot: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
-      const measurement: IHumanSelfContactMeasurement = surface.measure(posed);
+      const measurement: AutoMovieGeometryMeshInspectionOperations.IRegionContactMeasurement = surface.measure(posed);
       return {
         kind: "placed",
         positions: posed,
         placement,
         measurement,
         model: {
-          pose: JSON.stringify([snapshot.pose, Object.entries(snapshot.expressionWeights)
-            .sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0)]),
+          pose: JSON.stringify(snapshot.pose),
           parts: paths.map((
             path: string,
           ): IAutoMovieInspectionDiagnostics.IPart => ({
@@ -206,7 +231,7 @@ export function prepareHumanSelfContact(
             }),
             normalOnly: part === 0 && bodyNormals !== undefined
               ? inspectHumanContactNormals(vertices, positions, posed,
-                  readPreparedMeshBuffers(body)?.normals ?? body.normals, bodyNormals)
+                  body.normals, bodyNormals)
               : null,
           };
         },

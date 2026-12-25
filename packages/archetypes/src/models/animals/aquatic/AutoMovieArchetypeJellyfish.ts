@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { JELLYFISH_BUILD } from "../../../internal/jellyfish-geometry/JELLYFISH_BUILD";
+import { JELLYFISH_COLORS } from "../../../internal/jellyfish-geometry/JELLYFISH_COLORS";
 import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYFISH_REFERENCE";
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
@@ -17,8 +18,9 @@ export namespace AutoMovieArchetypeJellyfish {
    *
    * The origin is the centre of the margin and the bell points to `+Z`, the
    * way a pulse drives it. `build` states how many tentacles, arms and links
-   * there are and their shares. The bell keeps its resting shape: the motion
-   * moves the body by its pulses, while the drawn margin does not close.
+   * there are and their shares. The rig's channel `contraction` closes the bell
+   * from 0 at rest to 1, where it is narrower by the build's `pulse` and higher
+   * by its `rise`; the tentacles' roots follow its margin.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the animal is made to.
@@ -42,11 +44,16 @@ export namespace AutoMovieArchetypeJellyfish {
    *   from `+X` toward `+Y`; `tentacle1Link2` is the joint between its first
    *   two links.
    * - `arm1`, `arm2` and so on: a mouth arm's, named alike.
+   * - `margin1`, `margin2` and so on: the slide that carries `tentacle1` and so on
+   *   inward with the bell. It follows `contraction` and takes no motion of its
+   *   own.
    *
-   * Each swings and twists without a limit: a tentacle is soft and has no joint
-   * that would stop it. Positive flexion spreads it outward.
+   * Each limb swings and twists without a limit: a tentacle is soft and has no
+   * joint that would stop it. Positive flexion spreads it outward.
    */
-  export type Affordance = `${"tentacle" | "arm"}${number}${"" | `Link${number}`}`;
+  export type Affordance =
+    | `margin${number}`
+    | `${"tentacle" | "arm"}${number}${"" | `Link${number}`}`;
 
   /**
    * The measurements, metres except where stated:
@@ -67,17 +74,44 @@ export namespace AutoMovieArchetypeJellyfish {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `jellyfish`. */
     id?: string;
 
     /** What the animal is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `bell`: the bell.
+   * - `tentacles`: the tentacles.
+   * - `arms`: the mouth arms.
+   */
+  export type Colored = "bell" | "tentacles" | "arms";
 
   /** What a jellyfish is made to, beside its measurements. */
   export interface IBuild {
+    /**
+     * How much narrower the bell is when it is closed, a share of its diameter.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    pulse: number;
+
+    /**
+     * How high the closed bell is, over its height at rest.
+     *
+     * @exclusiveMinimum 0
+     */
+    rise: number;
+
     /**
      * Its tentacles.
      *
@@ -131,19 +165,19 @@ export namespace AutoMovieArchetypeJellyfish {
 
     /** The bell's opacity, from 0 to 1. */
     opacity: number;
-
-    /** The animal's colour. */
-    color: string;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = JELLYFISH_BUILD;
+
+  /** The authored colors of the jellyfish whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = JELLYFISH_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     JELLYFISH_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     JELLYFISH_REFERENCE;
 }

@@ -14,7 +14,6 @@ type Changes = Partial<Omit<AutoMovieArchetypeSelfieStick.IParams, "location" | 
 
 const stick = (changes: Changes = {}) =>
   AutoMovieArchetypeSelfieStick.create({
-    location: { file: "src/executable/cases/selfieStickCases.ts", line: 16, column: 3 },
     ...R,
     ...changes,
   });
@@ -127,7 +126,7 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("shutterButton", {
         z: R.gripDiameter / 2 + 0.3 * R.buttonDiameter - R.buttonTravel,
       }),
-      ...padPromises("shutterButtonPad", "shutterCap", "z", "max"),
+      ...padPromises("shutterButtonPush", "shutterCap", "z", "max"),
     ],
   },
   "selfieStick-of-an-own-size": {
@@ -160,7 +159,7 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "selfieStick-more-tubes-than-fit": [
       { tubes: 12 },
-      "The innermost tube is thicker than a wall.",
+      "The innermost tube has a thickness.",
     ],
     "selfieStick-tubes-lost-in-grip": [
       { gripLength: 0.17 },

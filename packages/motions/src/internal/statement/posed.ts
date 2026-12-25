@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingInterval } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingInterval,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionPose } from "../../primitives/act/IAutoMovieMotionPose";
@@ -20,7 +23,10 @@ export function posed(
 ): readonly StatementDraft[] {
   return [
     ...(root === null ? [] : [settled(`root${tag}`, when, root, from)]),
-    ...named.map((placing: IAutoMovieMotionPlacing, index: number): StatementDraft => settled(`named${index}${tag}`, when, placing, from)),
+    ...named.map((
+      placing: IAutoMovieMotionPlacing,
+      index: number,
+    ): StatementDraft => settled(`named${index}${tag}`, when, placing, from)),
     ...free,
   ];
 }

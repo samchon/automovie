@@ -1,7 +1,12 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { EASEL_COLORS } from "../../../internal/handheld-accessories/EASEL_COLORS";
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
 
-/** Public operations for Auto Movie Archetype Easel. */
+/** Declares an easel with a canvas on it. */
 export namespace AutoMovieArchetypeEasel {
   /**
    * An easel standing on the floor with a canvas upright on it.
@@ -42,11 +47,20 @@ export namespace AutoMovieArchetypeEasel {
    */
   export type Dimension = keyof ISize | "folded";
 
+  /** What of an easel has a colour of its own. */
+  export type Colored = keyof typeof EASEL_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = EASEL_COLORS;
+
   /** The scene id. */
   export interface IParams extends ISize {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `easel` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The easel's size, metres and kilograms. */
@@ -66,28 +80,28 @@ export namespace AutoMovieArchetypeEasel {
     /** The easel's and canvas' mass together, kilograms. */
     mass: number;
 
-    /** The canvas' own share of that mass, kilograms; an authored 0.6. */
+    /** The canvas' own share of that mass, kilograms; an estimated 0.6. */
     canvasMass?: number;
 
-    /** How far the front legs rise above the canvas, metres; an authored 0.2. */
+    /** How far the front legs rise above the canvas, metres; an estimated 0.2. */
     rise?: number;
 
     /**
      * The side of the square bars and the diameter of the third leg, metres; an
-     * authored 0.03.
+     * estimated 0.03.
      */
     bar?: number;
 
-    /** The ledge from its front edge to the legs, metres; an authored 0.06. */
+    /** The ledge from its front edge to the legs, metres; an estimated 0.06. */
     ledge?: number;
 
     /**
      * How far the third leg's foot stands behind the canvas' middle, metres; an
-     * authored 0.5.
+     * estimated 0.5.
      */
     back?: number;
 
-    /** The canvas' thickness on its stretcher, metres; an authored 0.02. */
+    /** The canvas' thickness on its stretcher, metres; an estimated 0.02. */
     depth?: number;
   }
 }

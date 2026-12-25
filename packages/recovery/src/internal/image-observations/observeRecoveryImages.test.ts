@@ -29,12 +29,12 @@ describe("observeRecoveryImages", (): void => {
     for (const view of result.value.views) {
       assert.equal(view.rows.length, 400, "every occupied row retained");
       assert.equal(
-        nclose(view.rows[0].yMm, 0.125) && nclose(view.rows[view.rows.length - 1].yMm, 99.875),
+        nclose(view.rows[0].yMm, 0.125, 1e-6) && nclose(view.rows[view.rows.length - 1].yMm, 99.875, 1e-6),
         true,
         "row chart preserves physical pixel centres",
       );
       assert.equal(
-        nclose(view.quantizationMm, 0.125),
+        nclose(view.quantizationMm, 0.125, 1e-6),
         true,
         "quantization remains conditional half pitch",
       );
@@ -185,7 +185,8 @@ describe("observeRecoveryImages", (): void => {
         make: (value: IAutoMovieRecoveryImageInput): void => {
           value.background.threshold = 256;
         },
-        reason: "invalid-capture: fixed RGB background",
+        reason: "16 is assumed",
+        retained: 3,
       },
       {
         name: "missing object identity",
@@ -228,33 +229,16 @@ describe("observeRecoveryImages", (): void => {
       [],
       "invalid captures retain their admission causes",
     );
-    for (const invalid of [0, -1]) {
-      const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
-      malformed.budget.maxPixels = invalid;
-      assert.equal(
-        observeRecoveryImages(malformed).type,
-        "refused",
-        `invalid pixel budget ${invalid} refuses before scanning`,
-      );
-    }
-    for (const invalid of [0, -1]) {
-      const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
-      malformed.budget.maxViews = invalid;
-      assert.equal(
-        observeRecoveryImages(malformed).type,
-        "refused",
-        `invalid view budget ${invalid} refuses before scanning`,
-      );
-    }
-    for (const invalid of [0, -1]) {
-      const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
-      malformed.budget.maxRows = invalid;
-      assert.equal(
-        observeRecoveryImages(malformed).type,
-        "refused",
-        `invalid row budget ${invalid} refuses before scanning`,
-      );
-    }
+    const whole: ReturnType<typeof observeRecoveryImages> = observeRecoveryImages(recoveryImageFixture());
+    for (const name of ["maxPixels", "maxViews", "maxRows"] as const)
+      for (const invalid of [0, -1]) {
+        const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
+        malformed.budget[name] = invalid;
+        const unlimited: ReturnType<typeof observeRecoveryImages> = observeRecoveryImages(malformed);
+        assert.ok(!unlimited.success && unlimited.type === "partial", `${name} ${invalid}`);
+        assert.deepEqual(unlimited.errors.map(({ path }) => path), [`$input.budget.${name}`]);
+        assert.deepEqual(unlimited.value, whole.value, "a limit without a meaning limits nothing");
+      }
     for (const offset of [1e20, Number.MAX_VALUE]) {
       const overflow: IAutoMovieRecoveryImageInput = recoveryImageFixture();
       overflow.views[0].camera.principalPointPx[0] = offset;

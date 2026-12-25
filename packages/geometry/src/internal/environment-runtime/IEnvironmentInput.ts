@@ -1,8 +1,14 @@
 import type {
-  IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext, IAutoMovieEnvironmentDeclaration,
-  IAutoMovieModel, IAutoMovieModelProducts, IAutoMovieModelPublication,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
 
 export interface IEnvironmentInput {
@@ -20,7 +26,11 @@ export namespace IEnvironmentInput {
     readonly scene: IAutoMovieModel;
     readonly fixed: IAutoMovieModelProducts["fixedParts"];
     readonly joints: IAutoMovieModelProducts["joints"];
+    /** How a pose sets those of them that follow others. */
+    readonly laws: readonly IJointLaw[];
     readonly solids: IAutoMovieModelProducts["solids"];
+    /** The joint values it stands at, in a pose. */
+    readonly state?: IAutoMovieModelReader.IState;
     readonly poses?: ReadonlyMap<string, IModel>;
   }
 }

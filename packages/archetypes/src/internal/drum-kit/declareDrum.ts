@@ -10,11 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
-/** Authored thickness of a skin whose author states none, of the drum's depth. */
-const SKIN_SHARE = 0.03;
-
 /**
  * A drum with a hollow shell, a skin over either end and a hoop round each:
  * the parts `<id>`, `<id>Head`, `<id>Resonant`, `<id>Hoop` and
@@ -26,7 +21,7 @@ const SKIN_SHARE = 0.03;
  * @param laid Whether its axis lies along `+Z`, struck from the rear, instead
  *   of standing up, struck from above.
  * @param form Its shell, skins and hoops.
- * @param paint The colours of its shell, its skins and its hoops.
+ * @param colors The colors of its shell, its skins and its hoops.
  * @returns Its parts and their places.
  */
 export function declareDrum<D extends string>(
@@ -34,8 +29,8 @@ export function declareDrum<D extends string>(
   size: Readonly<{ diameter: Bind<D>; depth: Bind<D> }>,
   at: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   laid: boolean,
-  { shell, skin = SKIN_SHARE, hoop }: AutoMovieArchetypeDrumKit.IDrum,
-  paint: Pick<AutoMovieArchetypeDrumKit.IPaint, "chrome" | "shell" | "skin">,
+  { shell, skin, hoop }: AutoMovieArchetypeDrumKit.IDrum,
+  colors: Readonly<Record<"chrome" | "shell" | "skin", string>>,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -57,14 +52,20 @@ export function declareDrum<D extends string>(
       part,
       scaled(hoop.wide / 2, size.diameter),
       share(hoop.height),
-      paint.chrome,
+      colors.chrome,
       radius,
     );
   return {
     parts: [
-      roundPart(id, radius, share(1 - 2 * skin), paint.shell, scaled(0.5 - shell, size.diameter)),
-      roundPart(near, radius, share(skin), paint.skin),
-      roundPart(far, radius, share(skin), paint.skin),
+      roundPart(
+        id,
+        radius,
+        share(1 - 2 * skin),
+        colors.shell,
+        scaled(0.5 - shell, size.diameter),
+      ),
+      roundPart(near, radius, share(skin), colors.skin),
+      roundPart(far, radius, share(skin), colors.skin),
       hooped(nearHoop),
       hooped(farHoop),
     ],
@@ -77,3 +78,5 @@ export function declareDrum<D extends string>(
     ],
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

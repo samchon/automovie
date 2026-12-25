@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,7 +13,7 @@ const upright = { x: 0, y: 0, z: 0, w: 1 };
 /** Two wheels on each side, whose axes point along X and which are 0.2 m wide. */
 const radii = { frontLeft: 0.3, rearLeft: 0.5, frontRight: 0.3, rearRight: 0.5 };
 const joints = Object.keys(radii).map((id): IAutoMovieModelProducts.IJoint => ({
-  id, kind: "wheel", parent: null, parts: [id],
+  id, kind: "hinge", parent: null, parts: [id],
   rest: {
     translation: { x: id.endsWith("Left") ? 1 : -1, y: 0.5, z: id.startsWith("front") ? 1 : -1 },
     rotation: upright, scale: { x: 1, y: 1, z: 1 },
@@ -26,8 +26,8 @@ const links = (solids: boolean): readonly IAutoMovieRigLink[] => ["root", ...Obj
     transform: { position: { x: 0.05, y: 0, z: 0 }, rotation: upright },
   }],
 }));
-const affordances: readonly IAutoMovieAffordance[] = joints.map(({ id, rest }) => ({
-  id, kind: "wheel", frame: rest, extent: null, rollingRadius: radii[id as keyof typeof radii],
+const affordances: readonly IAutoMovieModelPlace[] = joints.map(({ id, rest }) => ({
+  id, kind: "hinge", frame: rest, extent: null, rollingRadius: radii[id as keyof typeof radii],
 }));
 
 describe("The wheels of a model", (): void => {

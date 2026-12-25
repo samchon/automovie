@@ -8,6 +8,9 @@ import { preparePivotGate } from "./preparePivotGate";
  * Matches `solveDenseSystem` bit for bit (`Object.is`) with identical pivot
  * selection, singularity gate, row elimination order, and
  * back-substitution while avoiding `number[][]` indirection and row copies.
+ *
+ * @reference [BLASFEO](https://github.com/giaf/blasfeo): the panel of four columns and
+ * its trailing update
  */
 export function solveFlatDenseSystem(
   matrix: Float64Array,

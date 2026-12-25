@@ -12,7 +12,6 @@ const ROWBOAT_APART: number = 32 * AutoMovieArchetypeUnits.INCH;
 
 /** A pulling boat long enough for more thwarts than the Peake boat's. */
 const LONG_LAUNCH = {
-  location: { file: "src/executable/cases/boatSeatCases.ts", line: 14, column: 1 },
   kind: "launch",
   length: 16,
 } as const;
@@ -51,11 +50,6 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeBoat.create(
         {
-          location: {
-            file: "src/executable/cases/boatSeatCases.ts",
-            line: 27,
-            column: 7,
-          },
           kind: "launch",
         },
         1,
@@ -114,11 +108,6 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   "canoe-sides-rise-to-its-end-posts": {
     create: () =>
       AutoMovieArchetypeBoat.create({
-        location: {
-          file: "src/executable/cases/boatSeatCases.ts",
-          line: 96,
-          column: 7,
-        },
         kind: "canoe",
         model: "prospector16",
         layup: "fiberglass",
@@ -148,11 +137,6 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeBoat.create(
         {
-          location: {
-            file: "src/executable/cases/boatSeatCases.ts",
-            line: 55,
-            column: 7,
-          },
           kind: "rowboat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
         },
@@ -186,5 +170,14 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       ...OAR_CLEARANCES,
     ],
+  },
+  "rowboat-lock-sunk-into-its-rail": {
+    create: () =>
+      AutoMovieArchetypeBoat.create({
+        kind: "rowboat",
+        measurements: WATERCRAFT_INPUTS.boatMeasurements,
+        lock: 0.045,
+      }),
+    faults: "lock-right-saddle enters",
   },
 };

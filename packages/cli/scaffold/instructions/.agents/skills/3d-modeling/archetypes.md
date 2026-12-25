@@ -6,7 +6,7 @@
 
 Search the [installed declarations](../development/sdk.md) of `@automovie/archetypes` by family. Match a variant's affordances, its named interaction sites, to the reach, support and travel the staged action requires. Fix known dimensions and options, seed only permitted variation, and keep these choices across shots.
 
-[Measure](inspection.md#measures) clearance and contact through the full travel of a moving part, such as a hand that follows a drawer.
+[Measure](inspection.md#measures) clearance and contact at the drawn frames of a moving part's travel, such as a hand that follows a drawer. Seek into the hold and back to the start, and compare the visible contacts with continuous playback.
 
 ## Write a model
 
@@ -16,7 +16,7 @@ Write a model only when no installed variant supplies the geometry, controls or 
 
 1. List the dimensions and required views from the subject's record, and the contact sites, moving parts and their travel from the actions that use it.
 2. Choose which parts to keep under [coarse forms](coarse-forms.md), and each part's [representation](crafting/construction.md#representation) for commissioned detail.
-3. Declare dimensions, parts, connections, joints, materials, physical inputs and contact sites. Leave the calculations to the compiler.
+3. Declare dimensions, parts, connections, joints, materials, contact sites and the physical inputs a use needs. Leave the calculations to the compiler.
 4. Vary a dimension or placement, and check form, support and contacts in the intended place. Then [test](../development/testing.md) and [inspect](inspection.md) it.
 
 A model holds no motion. Write anything that takes a time, a phase, a speed or a clock as an [action](../motion/custom-actions.md).

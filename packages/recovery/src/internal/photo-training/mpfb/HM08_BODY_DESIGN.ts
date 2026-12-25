@@ -6,6 +6,9 @@ import type { IMpfbDesign } from "./IMpfbDesign";
  * Source: https://github.com/makehumancommunity/mpfb2/tree/d9648f3257a0b9712281d466245f30d656250154/src/mpfb/data
  * Base ancestry and universal targets come first, then height, then non-infant
  * proportions. Each ancestry channel retains its default weight.
+ *
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the body and its
+ * macro targets
  */
 export const HM08_BODY_DESIGN: IMpfbDesign = {
   group: "body",

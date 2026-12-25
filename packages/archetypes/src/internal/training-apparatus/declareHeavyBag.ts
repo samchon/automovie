@@ -10,13 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Affordance = AutoMovieArchetypeHeavyBag.Affordance;
-type Dimension = AutoMovieArchetypeHeavyBag.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Strands of a chain whose author counts none. */
-const STRANDS: number = 4;
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A cylinder hanging from its hook at the origin, straight or on the strands of
@@ -27,8 +21,9 @@ const STRANDS: number = 4;
  */
 export function declareHeavyBag(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: Pick<AutoMovieArchetypeHeavyBag.IParams, "id" | "location" | "chain" | "squeeze">,
+  params: Pick<AutoMovieArchetypeHeavyBag.IParams, "id" | "location" | "chain" | "squeeze" | "colors">,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.heavyBag, ...params.colors };
   const { chain, squeeze } = params;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
@@ -38,7 +33,7 @@ export function declareHeavyBag(
     ? []
     : Array.from({ length: count }, (_, index): Node<IAutoMovieModelElement> => ({
         id: `chain-${index + 1}`,
-        color: "#a9adb3",
+        color: colors.chain,
         surface: "steel",
         shape: {
           type: "strut",
@@ -54,9 +49,27 @@ export function declareHeavyBag(
         },
       }));
   const hinges = [
-    { id: "swing", out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 }, travel: 90, rides: null },
-    { id: "sway", out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 }, travel: 90, rides: "swing" },
-    { id: "twist", out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 }, travel: 180, rides: "sway" },
+    {
+      id: "swing",
+      out: { x: 1, y: 0, z: 0 },
+      along: { x: 0, y: 1, z: 0 },
+      travel: quantity<Dimension>("swingTravel"),
+      rides: null,
+    },
+    {
+      id: "sway",
+      out: { x: 0, y: 0, z: 1 },
+      along: { x: 0, y: 1, z: 0 },
+      travel: quantity<Dimension>("swingTravel"),
+      rides: "swing",
+    },
+    {
+      id: "twist",
+      out: { x: 0, y: 1, z: 0 },
+      along: { x: 1, y: 0, z: 0 },
+      travel: quantity<Dimension>("twistTravel"),
+      rides: "sway",
+    },
   ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "heavyBag",
@@ -65,7 +78,7 @@ export function declareHeavyBag(
     parts: [
       {
         id: "bag",
-        color: "#2b2b2e",
+        color: colors.bag,
         shape: { type: "cylinder", radius: scaled(0.5, diameter), height },
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
@@ -79,7 +92,9 @@ export function declareHeavyBag(
         child: { part: "bag", align: { y: "max" } },
       },
     ],
-    joints: hinges.map(({ id, out, along, travel, rides }): Node<IAutoMovieModelJoint<Affordance>> => ({
+    joints: hinges.map((
+      { id, out, along, travel, rides },
+    ): Node<IAutoMovieModelJoint<Affordance>> => ({
       id, kind: "hinge",
       at: { part: null, facing: { out, along } },
       travel, reverse: travel,
@@ -89,7 +104,6 @@ export function declareHeavyBag(
     sites: touching([
       {
         id: "target",
-        kind: "surface",
         at: {
           part: "bag",
           align: { z: "max" },
@@ -98,7 +112,7 @@ export function declareHeavyBag(
         width: diameter,
         depth: height,
       },
-      { id: "hook", kind: "hook", at: { part: null }, rides: null },
+      { id: "hook", at: { part: null }, rides: null },
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),
@@ -109,3 +123,10 @@ export function declareHeavyBag(
     },
   };
 }
+type Affordance = AutoMovieArchetypeHeavyBag.Affordance;
+type Dimension = AutoMovieArchetypeHeavyBag.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Strands of a chain whose author counts none. */
+const STRANDS: number = 4;

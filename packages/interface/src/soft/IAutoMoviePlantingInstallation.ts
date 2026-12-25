@@ -14,7 +14,7 @@ export interface IAutoMoviePlantingInstallation {
   /** Stable installation identity within the production. */
   id: string;
 
-  /** Id of the `IAutoMovieBuiltEnvironment` that owns the installation. */
+  /** Id of the `IAutoMovieSpaceLayer` that owns the installation. */
   environment: string;
 
   /** Id of the logical space inside that environment holding the planting. */
@@ -34,25 +34,14 @@ export interface IAutoMoviePlantingInstallation {
   support: IAutoMoviePlantingSupport;
 
   /**
-   * Id of the material every branch instance is drawn with, or `null` for the
-   * renderer's default.
+   * Material ids of the plant's parts, by `wood` or the id of an organ. A part
+   * without one is drawn with the renderer's neutral material, which tells that
+   * it is missing.
    *
-   * Stated on the binding rather than on the recipe, exactly as a soft
-   * furnishing states its own (see {@link IAutoMovieSoftFurnishing.material}):
-   * the recipe is the parametric law, and the same law is a copper beech in one
-   * production and a bare wire armature in another. It is also what lets a
-   * render budget attribute texture bytes to the planting at all, instead of
-   * reporting the whole fold as unmeasured.
+   * Stated on the binding rather than on the recipe: the recipe is the parametric law, and the same law is a copper beech in one
+   * production and a bare wire armature in another.
    */
-  branchMaterial: string | null;
-
-  /**
-   * Id of the material every leaf instance is drawn with, or `null` for the
-   * renderer's default. The leaf batch can choose a different material from
-   * {@link branchMaterial}; both fields may also cite the same shared material
-   * without duplicating its resource identity.
-   */
-  leafMaterial: string | null;
+  materials?: Readonly<Record<string, string>>;
 
   /**
    * How the planting is watered, or `null` for a planting nobody has bound a

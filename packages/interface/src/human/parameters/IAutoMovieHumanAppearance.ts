@@ -9,9 +9,8 @@ import type { IAutoMovieHumanUnderwear } from "../skin/IAutoMovieHumanUnderwear"
  * How a person looks on the surface beyond who they are: skin finish, scalp
  * hair, brows, lashes and underwear.
  *
- * Appearance is separate from {@link IAutoMovieHumanIdentity} because it changes
- * without changing the person: hair is cut and dyed, underwear is changed.
- * Constitutive pigmentation and anatomical form stay in the identity. These
+ * It changes without changing the person: hair is cut and dyed, underwear is
+ * changed. Constitutive pigmentation and anatomical form stand elsewhere. These
  * fields describe surface choices and quantities rather than textures, strand
  * curves or card layouts.
  *

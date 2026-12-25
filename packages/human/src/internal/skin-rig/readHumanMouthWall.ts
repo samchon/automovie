@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { humanCrownReach } from "../head/mouth-construction/humanCrownReach";
 import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_LIP_THICKNESS";
 
 /**
@@ -26,29 +27,41 @@ import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../head/mouth-prior/HUMAN_MOUTH
  */
 export function readHumanMouthWall(
   mouth: Pick<
-    IAutoMovieHumanOralAnatomy, "teeth" | "stomion" | "slit" | "front" | "width" | "upper" | "lower" | "vermilion"
+    IAutoMovieHumanOralAnatomy, "teeth" | "stomion" | "front" | "width" | "upper" | "lower" | "vermilion"
   >,
   jaw: IAutoMovieHumanToothPlacement["jaw"],
 ): (x: number, z: number) => number | null {
   const side: 1 | -1 = jaw === "lower" ? 1 : -1;
-  const crowns: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter((tooth) => tooth.jaw === jaw);
-  const contact: number = mouth.stomion - side * mouth.slit;
-  const reach: number = jaw === "lower" ? mouth.stomion - mouth.lower : mouth.stomion + mouth.upper;
+  const crowns: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
+    (tooth) => tooth.jaw === jaw && !tooth.crown.missing,
+  );
+  const contact: number = mouth.stomion;
+  const reach: number = jaw === "lower"
+    ? mouth.stomion - mouth.lower
+    : mouth.stomion + mouth.upper;
   const border: readonly AutoMovieVector3Tuple[] = mouth.vermilion?.[jaw] ?? [
     [mouth.front, reach, -mouth.width], [mouth.front, reach, mouth.width],
   ];
   const corner: number = Math.min(mouth.front, border[0]![0]);
 
-  function crown({ neck, axis, along, out, crown: size }: IAutoMovieHumanToothPlacement, x: number, z: number): number | null {
+  function crown(
+    { neck, axis, along, out, crown: size }: IAutoMovieHumanToothPlacement,
+    x: number,
+    z: number,
+  ): number | null {
     const [dx, dz]: [number, number] = [x - neck[0], z - neck[2]];
     if (Math.abs(dx * along[0] + dz * along[2]) > size.width / 2) return null;
     const across: number = dx * out[0] + dz * out[2];
     const half: number = size.depth / 2;
     if (Math.abs(across) > half) return null;
-    const rise: number = axis[1] * size.height;
-    if (size.kind === "molar" || size.kind === "premolar") return neck[1] + rise;
-    const edge: number = (axis[0] * out[0] + axis[2] * out[2]) * size.height;
-    return neck[1] + rise * Math.min((across + half) / (edge + half), (half - across) / (half - edge), 1);
+    const reach: number = humanCrownReach(size);
+    const rise: number = axis[1] * reach;
+    if (size.kind === "molar" || size.kind === "premolar")
+      return neck[1] +
+      rise;
+    const edge: number = (axis[0] * out[0] + axis[2] * out[2]) * reach;
+    return neck[1] +
+      rise * Math.min((across + half) / (edge + half), (half - across) / (half - edge), 1);
   }
 
   function lip(x: number, z: number): number | null {
@@ -56,20 +69,37 @@ export function readHumanMouthWall(
     if (share > 1) return null;
     let k: number = 0;
     while (k + 2 < border.length && border[k + 1]![2] < z) ++k;
-    const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [border[k]!, border[k + 1]!];
-    const t: number = Math.max(0, Math.min(1, (z - from[2]) / (to[2] - from[2])));
-    const [front, low]: [number, number] = [from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1])];
-    const seam: number = Math.min(front, mouth.front + share * (corner - mouth.front));
+    const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
+      border[k]!,
+      border[k + 1]!,
+    ];
+    const t: number = Math.max(
+      0,
+      Math.min(1, (z - from[2]) / (to[2] - from[2])),
+    );
+    const [front, low]: [number, number] = [
+      from[0] + t * (to[0] - from[0]),
+      from[1] + t * (to[1] - from[1]),
+    ];
+    const seam: number = Math.min(
+      front,
+      mouth.front + share * (corner - mouth.front),
+    );
     if (x > front || x < front - HUMAN_MOUTH_PRIOR_LIP_THICKNESS) return null;
     if (x <= seam) return contact;
-    return low + (contact - low) * Math.sqrt(1 - ((x - seam) / (front - seam)) ** 2);
+    return low +
+      (contact -
+      low) * Math.sqrt(1 - ((x - seam) / (front - seam)) ** 2);
   }
 
   return (x: number, z: number): number | null => {
     let wall: number | null = lip(x, z);
     for (const tooth of crowns) {
       const height: number | null = crown(tooth, x, z);
-      if (height !== null && (wall === null || side * (height - wall) > 0)) wall = height;
+      if (height !== null && (wall === null ||
+        side * (height -
+        wall) > 0))
+        wall = height;
     }
     return wall;
   };

@@ -12,8 +12,9 @@ export interface IAutoMovieDecodedScore {
 
   /**
    * Ticks per quarter note, a whole number from 1: the MIDI file's division,
-   * or the least common multiple of every MusicXML `divisions` value, so
-   * every MusicXML duration lands on a whole tick.
+   * or a multiple of every MusicXML `divisions` value, so every MusicXML
+   * duration lands on a whole tick. It is at least 960 where grace notes or
+   * ornaments are played out.
    *
    * @type uint
    * @minimum 1
@@ -163,8 +164,8 @@ export namespace IAutoMovieDecodedScore {
     readonly onset: number;
 
     /**
-     * Ticks it sounds for; zero when it is released at its onset, as a grace
-     * note is.
+     * Ticks it sounds for; zero when it is released at its onset. In a score as
+     * written, a grace note has zero.
      *
      * @type uint
      */
@@ -203,11 +204,12 @@ export namespace IAutoMovieDecodedScore {
   export interface IUnsupported {
     /**
      * What it is: a MIDI note-on never released; no tempo at tick 0; a
-     * MusicXML repeat or ending, which is not expanded; a grace, cue or
-     * unpitched note, or one with a microtonal alteration, which is left out;
-     * an ornament or a fermata, which is not played out, so a fermata adds no
-     * time and its pause is the author's to give; a fingering that is not one finger
-     * from 1 to 5, or a note with none written; a tempo given as a metric
+     * MusicXML repeat or ending, which is not expanded; a cue or unpitched
+     * note, or one with a microtonal alteration, which is left out; a grace
+     * note or an ornament whose playing the file leaves open, which is played
+     * by the convention in the reason; a fermata, which adds no time, so its
+     * pause is the author's to give; a fingering that is not one finger from 1
+     * to 5, or a note with none written; a tempo given as a metric
      * modulation; a meter that is not one fraction; or a direction moved by an
      * `offset`, which is placed without it.
      */

@@ -10,14 +10,13 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { circlePoints } from "../contact-surfaces/circlePoints";
 import { touching } from "../contact-surfaces/touching";
+import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 type Affordance = AutoMovieArchetypePetBowl.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const COLORS = { shell: "#5d7f8c", foot: "#2c2f33" };
 
 /** A hollow weighted floor bowl on a separate rubber foot ring. */
 export function createBowlArchetype(
@@ -31,7 +30,7 @@ export function createBowlArchetype(
     colors,
     ...fixed
   } = params;
-  const { shell, foot } = { ...COLORS, ...colors };
+  const { shell, foot } = { ...PET_BOWL_COLORS.bowl, ...colors };
   const baseDiameter = { dimension: "baseDiameter" } as const;
   const rimDiameter = { dimension: "rimDiameter" } as const;
   const floorDiameter = { dimension: "floorDiameter" } as const;
@@ -154,7 +153,6 @@ export function createBowlArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "rimGrip",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "rim",
@@ -166,7 +164,6 @@ export function createBowlArchetype(
           along: { x: 1, y: 0, z: 0 },
         },
       },
-      grip: "precision",
       aperture: wallThickness,
       // The whole rim, whose middle lies behind this place on it.
       surface: {
@@ -182,16 +179,12 @@ export function createBowlArchetype(
     },
     {
       id: "inside",
-      kind: "surface",
-      direction: "normal",
       at: { part: "floor", align: { y: "max" } },
       width: floorDiameter,
       depth: floorDiameter,
     },
     {
-      id: "base",
-      kind: "surface",
-      direction: "normal",
+      id: "rest",
       at: {
         part: "foot",
         align: { y: "min" },
@@ -223,19 +216,9 @@ export function createBowlArchetype(
       },
       constraints: [
         {
-          terms: { baseDiameter: 1, rimDiameter: -1, wallThickness: -2 },
-          minimum: 0,
-          reason: "The base is wider than the outer rim of the bowl.",
-        },
-        {
           terms: { floorDiameter: 1, baseDiameter: -1 },
           maximum: 0,
           reason: "The inner floor is narrower than the base.",
-        },
-        {
-          terms: { rimDiameter: 1, floorDiameter: -1 },
-          minimum: 0,
-          reason: "The inner wall narrows from the rim opening down to the flat floor.",
         },
         {
           terms: {

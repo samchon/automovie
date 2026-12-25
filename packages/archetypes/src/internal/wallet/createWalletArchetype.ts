@@ -5,23 +5,29 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
-import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { pocketOutline } from "../device-parts/pocketOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { geared } from "../rig-ties/geared";
+import { WALLET_COLORS } from "./WALLET_COLORS";
 import { WALLET_LAWS } from "./WALLET_LAWS";
 import { WALLET_UNITS } from "./WALLET_UNITS";
 
 type Dimension = AutoMovieArchetypeWallet.Dimension;
 type Affordance = AutoMovieArchetypeWallet.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Where the spine's bow is stated, in shares of half its height: a parabola. */
+const SPINE = [-0.5, 0, 0.5] as const;
 
 /** Nominal length and thickness of an ISO/IEC 7810 ID-1 bank card, metres. */
 const CARD = { length: 0.0856, thickness: 0.00076 } as const;
@@ -30,8 +36,20 @@ const CARD = { length: 0.0856, thickness: 0.00076 } as const;
 const LEVEL = { x: 90 } as const;
 
 /** The layers of each leaf, from its hide inward. */
-const LOWER = ["lowerLeaf", "billHem", "liner", "cardHem", "cardPocket"] as const;
-const UPPER = ["upperLeaf", "upperHem", "upperLiner", "upperCardHem", "upperCardPocket"] as const;
+const LOWER = [
+  "lowerLeaf",
+  "billHem",
+  "liner",
+  "cardHem",
+  "cardPocket",
+] as const;
+const UPPER = [
+  "upperLeaf",
+  "upperHem",
+  "upperLiner",
+  "upperCardHem",
+  "upperCardPocket",
+] as const;
 
 /** The fold's axis along the spine, positive as the upper leaf opens. */
 const FOLD = {
@@ -40,7 +58,10 @@ const FOLD = {
 } as const;
 
 /** Out of a compartment's mouth. */
-const MOUTH = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } as const;
+const MOUTH = {
+  out: { x: 0, y: 1, z: 0 },
+  along: { x: 1, y: 0, z: 0 },
+} as const;
 
 /**
  * A bi-fold wallet lying shut on its lower leaf, its spine on `-X`. Each leaf is an
@@ -51,14 +72,14 @@ const MOUTH = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } as cons
  * inner edge and the upper leaf about its upper inner edge, each by half of the
  * opening, so that both hides and the spine end in one plane at 180 degrees.
  *
- * @todo Hide, spine and liners are stiff plates. When the engine has a shell that
- *   creases along a line, one hide runs through both leaves and bends at the
- *   spine.
+ * The spine's leather bows out by `spineBulge` while the wallet is shut and draws flat as
+ * it opens. The hides and the liners are stiff plates.
  */
 export function createWalletArchetype(
-  { location, id, ...stated }: AutoMovieArchetypeWallet.IParams,
+  { location, id, colors, ...stated }: AutoMovieArchetypeWallet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const painted = { ...WALLET_COLORS, ...colors };
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
   const leather = quantity<Dimension>("leather");
@@ -69,21 +90,38 @@ export function createWalletArchetype(
   const leafWidth = difference<Dimension>(quantity("width"), leather);
   // The two closed leaves share the thickness.
   const leaf = scaled<Dimension>(0.5, thickness);
-  const edge = difference<Dimension>(difference<Dimension>(leaf, leather), cardGap);
+  const edge = difference<Dimension>(
+    difference<Dimension>(leaf, leather),
+    cardGap,
+  );
   const billGap = difference<Dimension>(edge, scaled<Dimension>(2, leather));
   /** From the middle of the hide to the middle of the leaf's edge. */
   const inward = scaled<Dimension>(0.5, difference<Dimension>(edge, leather));
 
-  const outline = roundedOutline<Dimension>(leafWidth, height, quantity("corner"));
+  const outline = roundedOutline<Dimension>(
+    leafWidth,
+    height,
+    quantity("corner"),
+  );
   const pocket = roundedOutline<Dimension>(pocketWidth, pocketHeight, seam);
   const layers = (
     [hide, hem, liner, cardHem, card]: typeof LOWER | typeof UPPER,
   ): Node<IAutoMovieModelElement>[] => [
-    extrudedPart(hide, outline, leather, "#5a3a22"),
-    extrudedPart(hem, pocketOutline<Dimension>(leafWidth, height, seam), billGap, "#4a2f1b"),
-    extrudedPart(liner, outline, leather, "#6b4729"),
-    extrudedPart(cardHem, pocketOutline<Dimension>(pocketWidth, pocketHeight, seam), cardGap, "#4a2f1b"),
-    extrudedPart(card, pocket, leather, "#7a5231"),
+    extrudedPart(hide, outline, leather, painted.hide),
+    extrudedPart(
+      hem,
+      pocketOutline<Dimension>(leafWidth, height, seam),
+      billGap,
+      painted.hem,
+    ),
+    extrudedPart(liner, outline, leather, painted.liner),
+    extrudedPart(
+      cardHem,
+      pocketOutline<Dimension>(pocketWidth, pocketHeight, seam),
+      cardGap,
+      painted.hem,
+    ),
+    extrudedPart(card, pocket, leather, painted.pocket),
   ];
   /** Each layer on the one before it; `in` is the side of a plate that faces in. */
   const stacked = (
@@ -99,6 +137,34 @@ export function createWalletArchetype(
       },
       child: { part: child, align: { z: inner === "min" ? "max" : "min" } },
     }));
+  const halfSpine = difference<Dimension>(leaf, leather);
+  const bevel = quantity<Dimension>("bevel");
+  const spineBulge = quantity<Dimension>("spineBulge");
+  /** The spine with its middle this far out of the plane of its edges. */
+  const spine = (out: Value | null) => {
+    const x = scaled<Dimension>(0.5, leather);
+    const z = scaled<Dimension>(0.5, height);
+    const inner = difference<Dimension>(halfSpine, bevel);
+    const cut = (y: Value, short: boolean, bow: number) =>
+      chamferedSection<Dimension>(
+        "xz",
+        y,
+        short ? difference(x, bevel) : x,
+        short ? difference(z, bevel) : z,
+        bevel,
+        out === null || bow === 0 ? undefined : { x: scaled(-bow, out), other: 0 },
+      );
+    return {
+      type: "loft",
+      outer: [
+        cut(scaled(-1, halfSpine), true, 0),
+        cut(scaled(-1, inner), false, 0),
+        ...SPINE.map((at) => cut(scaled(at, inner), false, 1 - at * at)),
+        cut(inner, false, 0),
+        cut(halfSpine, true, 0),
+      ],
+    } as const;
+  };
   return {
     type: "model",
     location,
@@ -121,6 +187,7 @@ export function createWalletArchetype(
           reason: "A bank card slides into the card pocket.",
         },
         {
+          // A leaf less its hide, its liner, its card pocket and the pocket's room.
           terms: { thickness: 0.5, leather: -3, cardGap: -1 },
           minimum: 0,
           reason: "A banknote lies between the hide and the liner.",
@@ -140,7 +207,6 @@ export function createWalletArchetype(
           minimum: 0,
           reason: "The leaf keeps a straight edge between its corners.",
         },
-
         {
           terms: { foldTravel: 1 },
           maximum: 180,
@@ -148,22 +214,39 @@ export function createWalletArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(stated, WALLET_LAWS),
+      WALLET_LAWS,
     ),
     stands: true,
     parts: [
       ...layers(LOWER),
       ...layers(UPPER),
-      bevelledBlock<Dimension>(
-        "spineHide",
-        {
-          x: leather,
-          y: difference<Dimension>(thickness, scaled<Dimension>(2, leather)),
-          z: height,
-        },
-        quantity("bevel"),
-        "#52341e",
-      ),
+      { id: "spineHide", shape: spine(null), color: painted.spine },
+    ],
+    formings: [
+      {
+        id: "spineDrawn",
+        part: "spineHide",
+        by: { of: "foldHinge" },
+        rows: [
+          {
+            at: 0,
+            shape: spine(spineBulge),
+            sites: [
+              {
+                site: "spine",
+                at: {
+                  part: null,
+                  offset: {
+                    x: scaled(-1, sum(scaled<Dimension>(0.5, quantity("width")), spineBulge)),
+                    y: leaf,
+                  },
+                },
+              },
+            ],
+          },
+          { at: scaled<Dimension>(0.5, quantity("foldTravel")) },
+        ],
+      },
     ],
     connections: [
       placeAt<Dimension>("lowerLeaf", { x: scaled<Dimension>(0.5, leather) }, { z: "max" }, LEVEL),
@@ -196,7 +279,6 @@ export function createWalletArchetype(
         id: "spineTurn",
         kind: "hinge",
         at: { part: "lowerLeaf", align: { x: "min", z: "min" }, ...FOLD },
-        follows: { type: "ratio", id: "foldHinge", ratio: 1 },
         carries: ["spineHide"],
         rides: null,
       },
@@ -204,25 +286,22 @@ export function createWalletArchetype(
     sites: touching([
       {
         id: "spine",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "spineHide",
           align: { x: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: height,
       },
       ...(
         [
-          ["flapLeft", "lowerLeaf", -1],
-          ["flapRight", "upperLeaf", 1],
+          ["leftFlap", "lowerLeaf", -1],
+          ["rightFlap", "upperLeaf", 1],
         ] as const
       ).map(([site, part, down]) => ({
         id: site,
-        kind: "handle" as const,
         symmetry: "none" as const,
         at: {
           part,
@@ -230,23 +309,22 @@ export function createWalletArchetype(
           offset: { z: scaled<Dimension>(down, inward) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision" as const,
         aperture: edge,
         length: height,
       })),
       ...(
         [
-          ["billSlot", "billHem"],
-          ["cardSlot", "cardHem"],
-          ["upperBillSlot", "upperHem"],
-          ["upperCardSlot", "upperCardHem"],
+          ["billMouth", "billHem"],
+          ["cardMouth", "cardHem"],
+          ["upperBillMouth", "upperHem"],
+          ["upperCardMouth", "upperCardHem"],
         ] as const
       ).map(([site, part]) => ({
         id: site,
-        kind: "socket" as const,
         at: { part, align: { y: "max" as const }, facing: MOUTH },
       })),
     ]),
+    rig: { couplings: [geared<Dimension>("spineTurn", "foldHinge")] },
     physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }

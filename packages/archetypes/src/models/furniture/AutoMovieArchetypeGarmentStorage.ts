@@ -5,11 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_STORAGE_BANDS";
 import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
 import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
 import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { CLOTHES_HANGER_BUILD } from "../../internal/garment-storage/CLOTHES_HANGER_BUILD";
+import { GARMENT_STORAGE_COLORS } from "../../internal/garment-storage/GARMENT_STORAGE_COLORS";
 
 /** Declares a clothes hanger or a freestanding garment rack. */
 export namespace AutoMovieArchetypeGarmentStorage {
@@ -23,7 +25,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -41,7 +43,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
    *
    * - `hook`: the inside top of a clothes hanger's bent hook, facing down onto
    *   the rail it hangs from.
-   * - `shoulderLeft`, `shoulderRight`: the middle of a hanger's two sloping arms
+   * - `leftShoulder`, `rightShoulder`: the middle of a hanger's two sloping arms
    *   toward `+X` and `-X`, each a surface facing up and outward.
    * - `trouserBar`: the horizontal bar of a hanger, a round bar along `X`.
    * - `rail`: the top rail of a rack, a round bar along `X`.
@@ -50,8 +52,8 @@ export namespace AutoMovieArchetypeGarmentStorage {
    */
   export type Affordance =
     | "hook"
-    | "shoulderLeft"
-    | "shoulderRight"
+    | "leftShoulder"
+    | "rightShoulder"
     | "trouserBar"
     | "rail"
     | "leftPost"
@@ -99,14 +101,65 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GARMENT_STORAGE_UNITS;
 
-  /** Authored layout of a clothes hanger. */
-  export interface IClothesHangerParams
-    extends Record<ClothesHangerDimension, number> {
+  /** What of garment storage has a colour of its own. */
+  export type Colored = keyof typeof GARMENT_STORAGE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = GARMENT_STORAGE_COLORS;
+
+  /** How the arms of a hanger are shaped. */
+  export interface IHangerBuild {
+    /** The sections of an arm from the joint to its tip. */
+    arm: readonly IArmSection[];
+
+    /** The flat of an arm's sides, the rest of which is cut round. */
+    flat: IFlat;
+  }
+
+  /** One section of a hanger's arm. */
+  export interface IArmSection {
+    /** Its place on the way out to the tip, from 0 to 1. */
+    out: number;
+
+    /** How far the arm has fallen there, of its whole fall. */
+    fall: number;
+
+    /** What its height takes of the arm's height at the joint. */
+    joint: number;
+
+    /** What its height takes of the arm's height at the tip. */
+    tip: number;
+  }
+
+  /** The flat of an arm's sides. */
+  export interface IFlat {
+    /** Of the upper and the lower side, of the arm's thickness. */
+    across: number;
+
+    /** Of the front and the back, of the arm's height. */
+    up: number;
+  }
+
+  /** The build of a hanger whose author states none; the sizes are estimates. */
+  export const BUILD: Readonly<IHangerBuild> = CLOTHES_HANGER_BUILD;
+
+  /** Measurements of a clothes hanger. */
+  export interface IClothesHangerParams extends Record<
+    ClothesHangerDimension,
+    number
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the shaped clothes hanger. */
     kind: "clothesHanger";
+
+    /** How the arms are shaped, over {@link BUILD}. */
+    build?: Partial<IHangerBuild>;
+
     /** Height of the arms at their joint, metres; 1.7 of `stock` by default. */
     shoulderStock?: number;
 
@@ -117,11 +170,16 @@ export namespace AutoMovieArchetypeGarmentStorage {
     id?: string;
   }
 
-  /** Authored layout of a garment rack. */
-  export interface IGarmentRackParams
-    extends Record<GarmentRackDimension, number> {
+  /** Measurements of a garment rack. */
+  export interface IGarmentRackParams extends Record<
+    GarmentRackDimension,
+    number
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the freestanding garment rack. */
     kind: "garmentRack";
@@ -133,7 +191,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     id?: string;
   }
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = IClothesHangerParams | IGarmentRackParams;
 
   /**
@@ -145,7 +203,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export type Kind = "clothesHanger" | "garmentRack";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ clothesHanger: true, garmentRack: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    clothesHanger: true,
+    garmentRack: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{
@@ -154,12 +215,15 @@ export namespace AutoMovieArchetypeGarmentStorage {
   }> = GARMENT_STORAGE_BANDS;
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     clothesHanger: Readonly<Record<ClothesHangerDimension | "mass", number>>;
     garmentRack: Readonly<Record<GarmentRackDimension | "mass", number>>;
   }> = GARMENT_STORAGE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -7,9 +7,8 @@ import type { IHumanSkinFacets } from "./IHumanSkinFacets";
  * stays within {@link DEVIATION} of the facet's first triangle, which also bounds a
  * long gentle bend.
  *
- * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp,
- *   `PlanarCharts::compute`: the regions. It joins neighbours with equal normals;
- *   https://github.com/jpcy/xatlas
+ * @reference [xatlas](https://github.com/jpcy/xatlas): the regions of its planar charts. It
+ *   joins neighbours with equal normals
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.

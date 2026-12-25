@@ -5,13 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
+import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
+import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
+import { HAIR_CARE_COLORS } from "../../../internal/hair-care/HAIR_CARE_COLORS";
 import { HAIR_CARE_REFERENCE } from "../../../internal/hair-care/HAIR_CARE_REFERENCE";
 import { HAIR_CARE_UNITS } from "../../../internal/hair-care/HAIR_CARE_UNITS";
 import { createHairbrush } from "../../../internal/hair-care/createHairbrush";
 import { createHairdryer } from "../../../internal/hair-care/createHairdryer";
-import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
-import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
-import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
 
 /** Declares a paddle or round hairbrush and a pistol-grip hairdryer. */
 export namespace AutoMovieArchetypeHairCare {
@@ -24,7 +26,7 @@ export namespace AutoMovieArchetypeHairCare {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions; a brush also states its `head`.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -53,7 +55,7 @@ export namespace AutoMovieArchetypeHairCare {
    * - `grip`: the handle.
    * - `bristleFace`: the brush's working face, facing up.
    * - `powerSwitch`: the dryer's switch, sliding up the front of its handle.
-   * - `powerSwitchPad`: the switch's front face, which the thumb pushes, moving
+   * - `powerSwitchPush`: the switch's front face, which the thumb pushes, moving
    *   with it.
    * - `nozzle`: the air outlet, pointing along `+Z`.
    * - `cordTail`: where the cord leaves the handle's foot.
@@ -62,7 +64,7 @@ export namespace AutoMovieArchetypeHairCare {
     | "grip"
     | "bristleFace"
     | "powerSwitch"
-    | "powerSwitchPad"
+    | "powerSwitchPush"
     | "nozzle"
     | "cordTail";
 
@@ -142,22 +144,22 @@ export namespace AutoMovieArchetypeHairCare {
       readonly head: "round";
     };
 
-    /** One authored dryer. */
+    /** One dryer. */
     readonly hairdryer: Readonly<Record<DryerDimension, number>>;
   }
 
   /**
    * One layout for each, for display and for callers without a measured
    * specimen. The paddle brush's length, head and width and the round brush's
-   * barrel are makers'; every other figure is authored. Pass it, or your own, to
-   * {@link create}.
+   * barrel are makers'; every other figure is an estimate. Pass it, or your
+   * own, to {@link create}.
    */
   export const REFERENCE: IReference = HAIR_CARE_REFERENCE;
 
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hairCare`. */
     id?: string;
@@ -165,10 +167,12 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** A paddle brush's parameters. */
   export interface IPaddleParams
-    extends IShared,
-      Record<PaddleDimension, number> {
+    extends IShared, Record<PaddleDimension, number> {
     /** How it is made, over {@link PADDLE_BUILD}. */
     build?: Partial<IPaddleBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<PaddleColored, string>>>;
 
     /** Selects the brush. */
     kind: "hairbrush";
@@ -190,10 +194,12 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** A round brush's parameters. */
   export interface IRoundParams
-    extends IShared,
-      Record<RoundBrushDimension, number> {
+    extends IShared, Record<RoundBrushDimension, number> {
     /** How it is made, over {@link ROUND_BUILD}. */
     build?: Partial<IRoundBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<RoundColored, string>>>;
 
     /** Selects the brush. */
     kind: "hairbrush";
@@ -222,9 +228,13 @@ export namespace AutoMovieArchetypeHairCare {
   export type IBrushParams = IPaddleParams | IRoundParams;
 
   /** The dryer's parameters. */
-  export interface IDryerParams extends IShared, Record<DryerDimension, number> {
+  export interface IDryerParams
+    extends IShared, Record<DryerDimension, number> {
     /** How it is made, over {@link DRYER_BUILD}. */
     build?: Partial<IDryerBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<DryerColored, string>>>;
 
     /** Selects the dryer. */
     kind: "hairdryer";
@@ -239,7 +249,6 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** How a dryer is made: shares of the named size, and colours. */
   export interface IDryerBuild {
-
     /** Diameter of the housing at its intake, of its greatest. */
     intake: number;
 
@@ -305,48 +314,34 @@ export namespace AutoMovieArchetypeHairCare {
 
     /** How far the switch stands out, of the handle's depth. */
     switchDepth: number;
-
-    /** Colour of the housing and the handle. */
-    color: string;
-
-    /** Colour of the nozzle, the motor and the grille. */
-    dark: string;
-
-    /** Colour of the switch. */
-    switchColor: string;
   }
 
-  /** The making of a dryer whose author states none. All of it is authored: none was measured. */
+  /** The making of a dryer whose author states none. The sizes are estimates that an author can state over. */
   export const DRYER_BUILD: Readonly<IDryerBuild> = HAIRDRYER_BUILD;
 
-  /** How a paddle brush is made: shares of the named size, and colours. */
+  /** How a paddle brush is made, in shares of the named size. */
   export interface IPaddleBuild {
-
     /** How far the handle goes into the head, of the head's length. */
     neck: number;
 
     /** The cushion's width and length, of the head's. */
     cushion: number;
 
+    /** How high the cushion rises over the head, of the head's thickness. */
+    dome: number;
+
     /** Distance between the outer columns of bristles, of the head's width. */
     field: number;
 
     /** Length of the working face, of the head's. */
     face: number;
-
-    /** Colour of the head. */
-    headColor: string;
-
-    /** Colour of the cushion. */
-    cushionColor: string;
   }
 
-  /** The making of a paddle brush whose author states none. All of it is authored: none was measured. */
+  /** The making of a paddle brush whose author states none. The sizes are estimates that an author can state over. */
   export const PADDLE_BUILD: Readonly<IPaddleBuild> = HAIRBRUSH_PADDLE_BUILD;
 
-  /** How a round brush is made: shares of the named size, and colours. */
+  /** How a round brush is made, in shares of the named size. */
   export interface IRoundBuild {
-
     /** Where the first ring of bristles stands along the barrel, of its length. */
     first: number;
 
@@ -355,11 +350,59 @@ export namespace AutoMovieArchetypeHairCare {
 
     /** Where a bristle begins inside the barrel, of its radius. */
     root: number;
-
-    /** Colour of the barrel. */
-    barrelColor: string;
   }
 
-  /** The making of a round brush whose author states none. All of it is authored: none was measured. */
+  /** The making of a round brush whose author states none. The sizes are estimates that an author can state over. */
   export const ROUND_BUILD: Readonly<IRoundBuild> = HAIRBRUSH_ROUND_BUILD;
+
+  /**
+   * What of a paddle brush has a color of its own:
+   *
+   * - `handle`: the handle.
+   * - `bristle`: the bristles.
+   * - `head`: the head.
+   * - `cushion`: the cushion.
+   */
+  export type PaddleColored = "handle" | "bristle" | "head" | "cushion";
+
+  /**
+   * What of a round brush has a color of its own:
+   *
+   * - `handle`: the handle.
+   * - `bristle`: the bristles.
+   * - `barrel`: the barrel.
+   */
+  export type RoundColored = "handle" | "bristle" | "barrel";
+
+  /**
+   * What of a dryer has a color of its own:
+   *
+   * - `body`: the housing and the handle.
+   * - `dark`: the nozzle, the motor and the grille.
+   * - `switch`: the switch.
+   */
+  export type DryerColored = "body" | "dark" | "switch";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A paddle brush. */
+    paddle: Readonly<Record<PaddleColored, string>>;
+
+    /** A round brush. */
+    round: Readonly<Record<RoundColored, string>>;
+
+    /** A dryer. */
+    hairdryer: Readonly<Record<DryerColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = HAIR_CARE_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      hairbrush: true,
+      hairdryer: true,
+    }),
+  } as const;
 }

@@ -1,23 +1,30 @@
-import { AutoMovieArchetypeBed } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import { AutoMovieArchetypePlatformBed } from "@automovie/archetypes";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
+import { GIVES } from "./GIVES";
+import { limbs } from "./limbs";
 import { placeSitter } from "./placeSitter";
 import { rollWay } from "./rollWay";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -35,12 +42,10 @@ export function bedRestCases(): readonly IStagedCase[] {
     rests("floor-lie-on-surface-side", 1.6 + RISES, () => [rises(at("lies/end")), ...back()], 1),
     rests("floor-turn-over-on-surface", 0.6 + ROLLS + 0.5 + 2 * ROLLS + 1, () => [
       rolls("rolls", at("lies/held"), [-90, 0], [ASIDE, MIDDLE], 0.5, false), rolls("turns", at("rolls/end"), [0, 180], [MIDDLE, MIDDLE + 0.12], 1, true), rollWay.onSide("left", "turns/on90"), rollWay.level("turns/rested"), rollWay.faces("down", "turns/rested"),
-      seen.past("hips", BED, seen.LEFT, "turns/rested", { least: -0.35, most: 0.35 }),
+      seen.past("hips", BED, AXES.left, "turns/rested", { least: limbs.metre(-0.35), most: limbs.metre(0.35) }),
     ]),
   ];
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Metres of the mattress over the ground, and of the bed and the person on it. The person sits on its right edge and looks to `-X`, with the head end to the right. */
 const HEIGHT: number = 0.39;
@@ -55,19 +60,17 @@ const LIES: number = 1.9;
 const ROLLS: number = 0.9;
 const RISES: number = 2.2;
 
-const BED: IAutoMovieFrameReference = onPart("bed", "surface");
-const OPEN = { type: "open" } as const;
-const NONE = { type: "held", value: 0 } as const;
+const BED: IAutoMovieFrameReference = onPart("bed", "top");
 
 /** Down on the right side, `held` for a while, and then what follows. */
 function rests(name: string, seconds: number, does: companyCase.ICompany["does"], stays: number = 0): IStagedCase {
   return companyCase(name, {
     seconds: LIES + seconds, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2 }, 1), at: { x: CENTRE, y: 0, z: 0 }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypePlatformBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), at: { x: CENTRE, y: 0, z: 0 }, fixed: true }),
       placeSitter({ id: "a", person, on: { x: EDGE, y: HEIGHT, z: Z }, facing: -90 }),
     ],
-    does: () => [lies(stays), rollWay.onSide("right", "lies/aside"), rollWay.level("lies/held", 25), seen.past("hips", "neck", seen.AHEAD, "lies/held", { least: 0.35 }), ...does()],
+    does: () => [lies(stays), rollWay.onSide("right", "lies/aside"), rollWay.level("lies/held", 25), seen.past("hips", "neck", AXES.ahead, "lies/held", { least: limbs.leg(0.377) }), ...does()],
   });
 }
 
@@ -106,17 +109,17 @@ function rises(from: IAutoMovieInstantReference): IAutoMovieStagingGroup {
 }
 
 function back(): IStagedCase.IStage["statements"] {
-  return [seen.moved("hips", STAGE_START.id, "rises/quiet", { most: 0.05 }), seen.leans("hips", "neck", seen.UP, "rises/quiet", { most: 15 })];
+  return [seen.moved("hips", STAGE_START.id, "rises/quiet", { most: limbs.leg(0.053) }), seen.leans("hips", "neck", AXES.up, "rises/quiet", { most: 15 })];
 }
 
 /** A region lies on the mattress. The seat slides over it, and the others stay where they came down. */
 function on(part: string, act: string, span: Pick<IContact, "from" | "to" | "sets">): IContact {
-  const place: IAutoMovieDirections = part === "seat" ? { x: OPEN, y: NONE, z: OPEN, turnX: OPEN } : { x: { type: "kept", at: at(`${act}/${span.from}`) }, y: NONE, z: { type: "kept", at: at(`${act}/${span.from}`) } };
+  const place: IAutoMovieDirections = part === "seat" ? { ...ON_FACE, turnX: OPEN } : { x: { type: "kept", at: at(`${act}/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`${act}/${span.from}`) } };
   return { a: BED, b: onPart("a", part), hold: { ...tilted(60), ...place }, ...span };
 }
 
 /** The right palm bears the trunk wherever it comes down beside it. */
 function props(act: string, span: Pick<IContact, "from" | "to" | "sets">): IContact {
   const kept = { type: "kept", at: at(`${act}/${span.from}`) } as const;
-  return { a: BED, b: onPart("a", "rightPalm"), hold: { ...tilted(40), x: kept, y: NONE, z: kept }, ...span };
+  return { a: BED, b: onPart("a", "rightPalm"), hold: { ...tilted(40), x: kept, y: ZERO, z: kept }, ...span };
 }

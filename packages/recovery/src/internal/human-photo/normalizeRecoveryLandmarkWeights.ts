@@ -23,6 +23,8 @@ import type { ILandmarkWeightNormalizationResult } from "./ILandmarkWeightNormal
  *
  * Keep unweighted reprojection reporting in `AutoMovieRecoveryHumanPhoto.project`
  * separate from these fitting weights.
+ *
+ * @reference [GNM](https://github.com/google/GNM): the weights of landmarks
  */
 export function normalizeRecoveryLandmarkWeights(
   input: ILandmarkWeightNormalizationInput,
@@ -45,8 +47,25 @@ export function normalizeRecoveryLandmarkWeights(
   ): IAutoMovieResult.IFailure<ILandmarkWeightNormalizationResult, IAutoMovieRecoveryError.IUndecided> {
     return {
       success: false,
-      value: { normalized: normalized.fill(0), validCount, diagSq, errorPx: 0, degenerate: true },
-      errors: [{ domain: "recovery", kind: "undecided", severity: "error", path, value, expected, reason, fix }],
+      value: {
+        normalized: normalized.fill(0),
+        validCount,
+        diagSq,
+        errorPx: 0,
+        degenerate: true,
+      },
+      errors: [
+        {
+          domain: "recovery",
+          kind: "undecided",
+          severity: "error",
+          path,
+          value,
+          expected,
+          reason,
+          fix,
+        },
+      ],
     };
   }
   if (!(relativeError > 0) || !(power >= 0) || points2d.length !== 2 * count)
@@ -81,7 +100,9 @@ export function normalizeRecoveryLandmarkWeights(
     );
   diagSq = (maxX - minX) ** 2 + (maxY - minY) ** 2;
   // A box no larger than the rounding of its coordinates has no measured size.
-  const rounding: number = (Number.EPSILON * Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY))) ** 2;
+  const rounding: number = (Number.EPSILON *
+    Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY))) **
+    2;
   if (!(diagSq > rounding) || diagSq === Infinity)
     return undecided(
       "$input.points2d",
@@ -91,13 +112,17 @@ export function normalizeRecoveryLandmarkWeights(
       "Supply landmarks that are apart in the picture.",
     );
   // log((low + high) / 2) without a sum that could overflow.
-  const sorted: number[] = valid.map((i: number): number => weights[i]!).sort((a: number, b: number): number => a - b);
+  const sorted: number[] = valid.map((i: number): number => weights[i]!).sort(
+    (a: number, b: number): number => a - b,
+  );
   const low: number = sorted[Math.floor((validCount - 1) / 2)]!;
   const high: number = sorted[Math.floor(validCount / 2)]!;
   const logMedian: number = Math.log(high) + Math.log(0.5 * (1 + low / high));
   const logScale: number = -2 * Math.log(relativeError) - Math.log(diagSq);
   for (const i of valid) {
-    const weight: number = Math.exp(logScale + power * (Math.log(weights[i]!) - logMedian));
+    const weight: number = Math.exp(
+      logScale + power * (Math.log(weights[i]!) - logMedian),
+    );
     if (weight === Infinity)
       return undecided(
         `$input.weights[${i}]`,
@@ -110,6 +135,12 @@ export function normalizeRecoveryLandmarkWeights(
   }
   return {
     success: true,
-    value: { normalized, validCount, diagSq, errorPx: relativeError * Math.sqrt(diagSq), degenerate: false },
+    value: {
+      normalized,
+      validCount,
+      diagSq,
+      errorPx: relativeError * Math.sqrt(diagSq),
+      degenerate: false,
+    },
   };
 }

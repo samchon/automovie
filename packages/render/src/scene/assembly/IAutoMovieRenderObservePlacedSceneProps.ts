@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieInspectionDiagnostics,
-  IAutoMoviePhysicalFrame,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { Camera, Scene } from "three";
 
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../inspection/IAutoMovieRenderObservePlacedSceneCheck";
@@ -14,8 +11,6 @@ export interface IAutoMovieRenderObservePlacedSceneProps {
   readonly camera: Camera;
   /** The clock of this observation when supplied by the host. */
   readonly time?: IAutoMovieInspectionDiagnostics.ITime;
-  /** Physical snapshot already applied by the caller's placement. */
-  readonly physicalFrame?: IAutoMoviePhysicalFrame;
   /** Authoritative checks selected for the placed occurrence by its owner. */
   readonly checks?: readonly IAutoMovieRenderObservePlacedSceneCheck[];
 }

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanThinPlateSpline } from "./IHumanThinPlateSpline";
 
 /**
@@ -59,11 +60,13 @@ export function prepareHumanThinPlateSpline(
     const rowI: number[] = rows[i]!;
     for (let j: number = i + 1; j < n; ++j) {
       const oj: number = 3 * j;
-      const d: number = kernel(Math.hypot(
-        ix - sourceCoords[oj]!,
-        iy - sourceCoords[oj + 1]!,
-        iz - sourceCoords[oj + 2]!,
-      ));
+      const d: number = kernel(
+        Math.hypot(
+          ix - sourceCoords[oj]!,
+          iy - sourceCoords[oj + 1]!,
+          iz - sourceCoords[oj + 2]!,
+        ),
+      );
       rowI[j] = d;
       rows[j]![i] = d;
     }
@@ -139,11 +142,13 @@ export function prepareHumanThinPlateSpline(
       let v2: number = a20 + a21 * px + a22 * py + a23 * pz;
       for (let i: number = 0; i < n; ++i) {
         const o: number = 3 * i;
-        const r: number = kernel(Math.hypot(
-          px - sourceCoords[o]!,
-          py - sourceCoords[o + 1]!,
-          pz - sourceCoords[o + 2]!,
-        ));
+        const r: number = kernel(
+          Math.hypot(
+            px - sourceCoords[o]!,
+            py - sourceCoords[o + 1]!,
+            pz - sourceCoords[o + 2]!,
+          ),
+        );
         v0 += weights[o]! * r;
         v1 += weights[o + 1]! * r;
         v2 += weights[o + 2]! * r;

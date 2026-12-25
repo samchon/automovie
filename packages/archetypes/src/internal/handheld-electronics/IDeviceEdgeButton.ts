@@ -5,9 +5,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 
 /** A key sunk in a case's edge: the recess it needs and the parts that fill it. */
 export interface IDeviceEdgeButton {
@@ -29,3 +27,5 @@ export interface IDeviceEdgeButton {
     Dimension
   >[];
 }
+
+type Dimension = AutoMovieArchetypePhone.Dimension;

@@ -1,6 +1,6 @@
-import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
-import type { IAutoMovieJointFollow, IAutoMovieRigCouplingSwing } from "@automovie/interface";
+import type { IAutoMovieRigCouplingSwing } from "@automovie/interface";
 
+import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import { ROW_MISS } from "./ROW_MISS";
 import { sampleLaw } from "./sampleLaw";
 
@@ -12,12 +12,19 @@ import { sampleLaw } from "./sampleLaw";
  * turns across the raise and the angle beside it is another one: in the middle between level and
  * overhead the girdle of the rig turns some two degrees more than the law, and at both ends as much.
  */
-export function girdleRows(follow: IAutoMovieJointFollow): readonly IAutoMovieRigCouplingSwing.IRow[] {
+export function girdleRows(
+  follow: IHumanJointFollow,
+): readonly IAutoMovieRigCouplingSwing.IRow[] {
   // A miss of the turn also moves the angle beside the girdle, which is steeper by this much.
   const miss: number = ROW_MISS * (1 - follow.share);
-  const law = (raise: number): number => AutoMovieGeometryPoseResolutionOperations.jointFollowTurn(follow, raise);
+  const law = (raise: number): number => {
+    const over: number = Math.max(0, raise - follow.after);
+    return (follow.share * over * over) / (over + follow.ease);
+  };
   return [
     ...(follow.after > 0 ? [{ angle: 0, follower: 0 }] : []),
-    ...sampleLaw(Math.max(0, follow.after), 180, law, miss).map(({ at, value }) => ({ angle: at - value, follower: value })),
+    ...sampleLaw(Math.max(0, follow.after), 180, law, miss).map((
+      { at, value },
+    ) => ({ angle: at - value, follower: value })),
   ];
 }

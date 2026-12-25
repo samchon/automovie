@@ -8,13 +8,22 @@ import type { ITimingRow } from "./ITimingRow";
  *
  * @param squares The five Bernstein coefficients of the squared slope in the cell.
  */
-export function speedRows(track: number, squares: readonly number[], speed: number): readonly ITimingRow[] {
+export function speedRows(
+  track: number,
+  squares: readonly number[],
+  speed: number,
+): readonly ITimingRow[] {
   if (speed === Infinity) return [];
-  const shares: readonly number[] = squares.map((square: number): number => square / speed ** 2);
-  return Array.from({ length: 6 }, (_, j: number): ITimingRow => ({
-    left: j < 5 ? ((5 - j) * shares[j]) / 5 : 0,
-    right: j > 0 ? (j * shares[j - 1]) / 5 : 0,
-    track,
-    by: "speed",
-  }));
+  const shares: readonly number[] = squares.map(
+    (square: number): number => square / speed ** 2,
+  );
+  return Array.from(
+    { length: 6 },
+    (_, j: number): ITimingRow => ({
+      left: j < 5 ? ((5 - j) * shares[j]) / 5 : 0,
+      right: j > 0 ? (j * shares[j - 1]) / 5 : 0,
+      track,
+      by: "speed",
+    }),
+  );
 }

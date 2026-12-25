@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
 import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
 import { createWoodworkingToolArchetype } from "../../../internal/woodworking-tools/createWoodworkingToolArchetype";
+import { WOODWORKING_TOOLS_BUILDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BUILDS";
+import { WOODWORKING_TOOLS_COLORS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_COLORS";
 
 /**
  * Declares woodworking tools: a sanding block, a retractable measuring tape
@@ -27,7 +30,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -54,10 +57,11 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    *   `+Z`.
    * - `leaf0` and on: the blade's leaves, counted from the case, which follow
    *   `bladeExtension`; the last one is carried by it.
-   * - `bladeLock`: the button on the case top, pressed along `-Y`.
-   * - `bladeLockPad`: the button's top, which the thumb presses, moving with it.
+   * - `bladeLock`: the button on the case top, pressed along `-Y`. While it is
+   *   down the blade stays at its length.
+   * - `bladeLockPush`: the button's top, which the thumb presses, moving with it.
    * - `hookTip`: the measuring tape hook's inner face at its tip, facing `-Z`.
-   * - `handle`: the chisel's turned handle, a power grip across its diameter.
+   * - `grip`: the chisel's turned handle, a power grip across its diameter.
    * - `strikeButt`: the chisel handle's butt face, facing `-Y`.
    * - `bladeEdge`: the chisel cutting edge, facing `+Y` along `+X`.
    */
@@ -68,9 +72,8 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     | "bladeExtension"
     | `leaf${number}`
     | "bladeLock"
-    | "bladeLockPad"
+    | "bladeLockPush"
     | "hookTip"
-    | "handle"
     | "strikeButt"
     | "bladeEdge";
 
@@ -129,11 +132,79 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     | MeasuringTapeDimension
     | ChiselDimension;
 
+  /** What of the tools has a colour of its own. */
+  export type Colored = keyof typeof WOODWORKING_TOOLS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WOODWORKING_TOOLS_COLORS;
+
+  /** How a measuring tape is made. */
+  export interface ITapeBuild {
+    /** The round back of its case, from the flat bottom to the flat top. */
+    back: readonly ICaseCorner[];
+
+    /** Its lock button. */
+    button: ILockButton;
+  }
+
+  /** A corner of the case's side view. */
+  export interface ICaseCorner {
+    /** Its place from the back, of the case's length. */
+    along: number;
+
+    /** Its height, of the case's. */
+    up: number;
+  }
+
+  /** A lock button in its slot. */
+  export interface ILockButton {
+    /** Length of the slot, of the button's. */
+    slot: number;
+
+    /** Width of the button, of the case's inside. */
+    width: number;
+
+    /** Width of its top, of its own. */
+    topWidth: number;
+
+    /** Length of its top, of its own. */
+    topLength: number;
+
+    /** Its cut corners, of its length. */
+    edge: number;
+  }
+
+  /** The turned handle of a chisel, in lengths of the handle from the butt. */
+  export interface IChiselBuild {
+    /** Where it has its whole width. */
+    butt: number;
+
+    /** Where its waist lies. */
+    waist: number;
+  }
+
+  /** The build of each kind that has one. */
+  export interface IBuilds {
+    /** A measuring tape. */
+    measuringTape: ITapeBuild;
+
+    /** A chisel. */
+    chisel: IChiselBuild;
+  }
+
+  /** The builds of tools whose author states none; the sizes are estimates. */
+  export const BUILDS: Readonly<IBuilds> = WOODWORKING_TOOLS_BUILDS;
+
   /** Source location, optional scene ID and sanding-block measurements. */
-  export interface ISandingBlockParams
-    extends Record<SandingBlockDimension, number> {
+  export interface ISandingBlockParams extends Record<
+    SandingBlockDimension,
+    number
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "sandingBlock";
@@ -143,13 +214,21 @@ export namespace AutoMovieArchetypeWoodworkingTool {
   }
 
   /** Source location, optional scene ID and measuring-tape measurements. */
-  export interface IMeasuringTapeParams
-    extends Record<MeasuringTapeDimension, number> {
+  export interface IMeasuringTapeParams extends Record<
+    MeasuringTapeDimension,
+    number
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "measuringTape";
+
+    /** What the tape is made to, over {@link BUILDS}. */
+    build?: Partial<ITapeBuild>;
 
     /** How many leaves the blade is drawn as. */
     leaves: number;
@@ -160,11 +239,17 @@ export namespace AutoMovieArchetypeWoodworkingTool {
 
   /** Source location, optional scene ID and chisel measurements. */
   export interface IChiselParams extends Record<ChiselDimension, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which woodworking tool. */
     kind: "chisel";
+
+    /** What the chisel is made to, over {@link BUILDS}. */
+    build?: Partial<IChiselBuild>;
 
     /** Scene object ID, defaulting to `chisel`. */
     id?: string;
@@ -180,14 +265,14 @@ export namespace AutoMovieArchetypeWoodworkingTool {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WOODWORKING_TOOLS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No kind has a sourced range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WOODWORKING_TOOLS_BANDS;
 
   /**
-   * One authored layout for each kind. No product was measured for any.
-   * Pass it, or your own values, to {@link create}.
+   * One layout for each kind. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     sandingBlock: Readonly<Record<SandingBlockDimension, number>>;
@@ -195,4 +280,13 @@ export namespace AutoMovieArchetypeWoodworkingTool {
       Readonly<{ leaves: number }>;
     chisel: Readonly<Record<ChiselDimension, number>>;
   }> = WOODWORKING_TOOLS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      sandingBlock: true,
+      measuringTape: true,
+      chisel: true,
+    }),
+  } as const;
 }

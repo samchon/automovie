@@ -11,7 +11,7 @@ export function createChain(lengths: readonly number[], motion: (joint: number) 
   const still = { x: 0, y: 0, z: 0, w: 1 };
   const down = { x: 1, y: 0, z: 0, w: 0 };
   return {
-    type: "rig", id: "chain", location: { file: "chain.ts", line: 1, column: 1 }, materials: [],
+    type: "rig", id: "chain", materials: [],
     links: ["base", ...lengths.map((_, index) => `part-${index}`)].map((id) => ({ id, mass: null, solids: [] })),
     joints: lengths.map((_, index) => ({
       id: `part-${index}`, parent: index ? `part-${index - 1}` : "base", child: `part-${index}`,

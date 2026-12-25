@@ -1,7 +1,7 @@
+import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
-import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
-import type { IAutoMovieWholeBodyLandmark } from "../inspection/IAutoMovieWholeBodyLandmark";
+import type { IAutoMovieRasterLabelFont } from "../scene/IAutoMovieRasterLabelFont";
 
 /**
  * One picture a host asks a draw page for: the second, the view, the inspection
@@ -52,6 +52,9 @@ export interface IAutoMovieDrawCall {
    */
   scale: number;
 
+  /** The font the host stamps the labels in. Absent, the built-in set of ASCII letters. */
+  labelFont?: IAutoMovieRasterLabelFont;
+
   /**
    * An ordered delivery sample. The page still reports diagnostics and leaves
    * the delivered picture free of review overlays.
@@ -67,12 +70,6 @@ export interface IAutoMovieDrawCall {
    */
   track?: readonly IAutoMovieDrawnSurfacePoint[];
 
-  /**
-   * Whole-body keypoints bound to the figures' skins, which the `pose` shade
-   * draws with its `coco-wholebody` preset. Other shades and presets ignore
-   * them.
-   */
-  landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
   /** Draw the review witnesses also over a pass whose picture leaves them out. */
   drawInspectionDiagnostics?: true;

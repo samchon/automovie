@@ -1,10 +1,9 @@
+import { readSha256Hex } from "../delivery-verification/readSha256Hex";
 import { digestRasterBytes } from "../raster-processing/digestRasterBytes";
 
 /** The short digest that keeps two texts apart when their file names meet. */
 export function fileNameDigest(text: string): string {
-  const prefix: string = "sha256:";
-  return digestRasterBytes(new TextEncoder().encode(text)).slice(
-    prefix.length,
-    prefix.length + 8,
-  );
+  return readSha256Hex(
+    digestRasterBytes(new TextEncoder().encode(text)),
+  ).slice(0, 8);
 }

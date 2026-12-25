@@ -3,8 +3,8 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
 /**
  * Write the 2-component exact product `[lo, hi]` of `a * b` into `out[0..1]`.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `compile.js:31-35`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * operation, `compile.js:31-35` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function shewchukTwoProduct(
   a: number,

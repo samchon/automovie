@@ -3,11 +3,13 @@ import type { AutoMovieRecoveryPhoto as Photo } from "@automovie/recovery";
 /**
  * Frontal landmark observation at 2 mm per pixel and 12 degrees of roll.
  *
- * The paired camera landmarks are the frontal coordinates in centimetres
- * of MediaPipe's canonical mesh, geometry_pipeline_metadata_landmarks.pbtxt
- * at google-ai-edge/mediapipe c2dfc22bda174386a193cb22a4db8145df602454
- * (Copyright 2020 The MediaPipe Authors, Apache License 2.0).
- * The synthetic cheek chord is 140 mm and the jaw is occluded on the right.
+ * The paired camera landmarks are the frontal coordinates in centimetres of an
+ * average face. The synthetic cheek chord is 140 mm and the jaw is occluded on
+ * the right.
+ *
+ * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe) at
+ *   c2dfc22bda174386a193cb22a4db8145df602454: the vertices of its canonical face,
+ *   `geometry_pipeline_metadata_landmarks.pbtxt`
  */
 export function createRecoveryPortrait(): Photo.IPhotoFace {
   const points: Photo.IPhotoFacePoint[] = Array.from(

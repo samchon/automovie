@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCreateBoneMotion,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -22,24 +21,25 @@ import type { IBoneMotion } from "./IBoneMotion";
  * origin `O_b` and rotation `R_b` and posed origin `P_b` and rotation `Q_b` in
  * model space, the rigid transform `skinMesh` applies per joint.
  * Directions take the rotation `Q_b R_b^-1` alone.
- * Parameter props.rest: Bones at rest, from `resolvePose` of an empty pose.
- * Parameter props.posed: The same bones in the pose.
- * Returns: A lookup giving a bone's rotation and point map.
- * Error from the lookup when a bone is missing from either list.
+ *
+ * @param props.rest Bones at rest, from `resolvePose` of an empty pose.
+ * @param props.posed The same bones in the pose.
+ * @returns A lookup of a bone's rotation and point map, which throws for a bone that is
+ *   missing from either list.
  */
 export function createBoneMotion(
   props: IAutoMovieCreateBoneMotion.IProps,
-): (bone: AutoMovieHumanoidBone) => IBoneMotion {
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
+): (bone: string) => IBoneMotion {
+  const rest: Map<string, IAutoMovieResolvedBone> = new Map(
     props.rest.map(
       (
         b: IAutoMovieResolvedBone,
-      ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
+      ): [string, IAutoMovieResolvedBone] => [b.bone, b],
     ),
   );
   // Every bone posed and at rest moves by one rotation, fixed by the two
   // poses, so preparation computes each once for all later reads.
-  const motions: Map<AutoMovieHumanoidBone, IBoneMotion> =
+  const motions: Map<string, IBoneMotion> =
     new Map();
   for (const p of props.posed) {
     const r: IAutoMovieResolvedBone | undefined = rest.get(p.bone);
@@ -53,7 +53,7 @@ export function createBoneMotion(
         add(p.worldPosition, rotateVector(q, subtract(point, r.worldPosition))),
     });
   }
-  return (bone: AutoMovieHumanoidBone): IBoneMotion => {
+  return (bone: string): IBoneMotion => {
     const motion: IBoneMotion | undefined = motions.get(bone);
     if (motion === undefined)
       throw new Error(`bone ${bone} is missing from the rest or posed bones`);

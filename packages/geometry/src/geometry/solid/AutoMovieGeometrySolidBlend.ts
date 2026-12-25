@@ -1,4 +1,3 @@
-
 import { solidBlendBasis } from "../../internal/solid-join/solidBlendBasis";
 import { solidBlendJet } from "../../internal/solid-join/solidBlendJet";
 import type { IAutoMovieBlendCrossJet } from "./IAutoMovieBlendCrossJet";

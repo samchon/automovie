@@ -29,7 +29,9 @@ export function readSolidDistance(
 ): boolean {
   const { trial, found } = work;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
-    if (!AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found))
+    if (
+      !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found)
+    )
       return false;
     trial.near = found.distance;
     trial.far = trial.near + a.spread + b.spread;
@@ -37,13 +39,26 @@ export function readSolidDistance(
     return true;
   }
   if (a.type !== "ground" && b.type === "convex" && type === "inside") {
-    readWithinConvex(a.corners, a.type === "convex" ? a.spread : 0, atA, b, atB, places, work, trial);
+    readWithinConvex(
+      a.corners,
+      a.type === "convex" ? a.spread : 0,
+      atA,
+      b,
+      atB,
+      places,
+      work,
+      trial,
+    );
     return trial.near < within;
   }
-  if (a.type !== "ground" && b.type === "surface" && b.floor !== null) return readReliefDistance(a, atA, b, places, within, work, trial);
-  if (a.type === "surface" && a.floor !== null && b.type !== "ground") return turned(readReliefDistance(b, atB, a, places, within, work, trial));
-  if (a.type !== "ground" && b.type === "surface") return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial);
-  if (a.type === "surface" && b.type === "convex") return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial));
+  if (a.type !== "ground" && b.type === "surface" && b.solid.kind === "terrain")
+    return readReliefDistance(a, atA, b, places, within, work, trial);
+  if (a.type === "surface" && a.solid.kind === "terrain" && b.type !== "ground")
+    return turned(readReliefDistance(b, atB, a, places, within, work, trial));
+  if (a.type !== "ground" && b.type === "surface")
+    return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial);
+  if (a.type === "surface" && b.type === "convex")
+    return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial));
   if (a.type !== "ground" && b.type === "ground")
     return readGroundDistance(a.corners, a.type === "convex" ? a.spread : 0, atA, b, places, within, work, trial);
   if (a.type === "ground" && b.type !== "ground")

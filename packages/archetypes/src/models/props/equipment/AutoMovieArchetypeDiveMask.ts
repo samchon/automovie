@@ -2,13 +2,15 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { DIVE_MASK_COLORS } from "../../../internal/wearable-geometry/DIVE_MASK_COLORS";
 import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
 
-/** Constructs the dive mask archetype from its recipe. */
+/** Declares a diving mask over the eyes and the nose. */
 export namespace AutoMovieArchetypeDiveMask {
   /**
    * A diving mask over the eyes and nose. Its origin is the lens' centre, `+Z`
@@ -42,8 +44,10 @@ export namespace AutoMovieArchetypeDiveMask {
    *   `X`. It seats on the wearer's face over the eyes and nose.
    * - `nose`: the nose pocket at the lens's bottom edge, `noseReach` forward, an
    *   unrotated socket a hand pinches to equalize.
+   * - `leftStrapMount`, `rightStrapMount`: the strap's ends on the skirt's sides, at `+X` and
+   *   `-X`.
    */
-  export type Affordance = "wear" | "nose";
+  export type Affordance = "wear" | "nose" | "leftStrapMount" | "rightStrapMount";
 
   /** The lens' width and height, and the mask's mass. */
   export type LensDimension = "width" | "height" | "mass";
@@ -72,19 +76,41 @@ export namespace AutoMovieArchetypeDiveMask {
   /** Every dimension of a mask. */
   export type Dimension = LensDimension | ShapeDimension;
 
-  /** The authored skirt, strap and lens depth of a mask that states none. */
+  /** The estimated skirt, strap and lens depth of a mask that states none. */
   export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
     DIVE_MASK_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `lens`: the lens in its frame.
+   * - `skirt`: the skirt behind it.
+   * - `strap`: the strap.
+   */
+  export type Colored = "lens" | "skirt" | "strap";
+
+  /** The authored colors of a diving mask whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DIVE_MASK_COLORS;
+
   /** Source location, optional scene identity and positive dimensions. */
   export interface IParams
-    extends Record<LensDimension, number>,
+    extends
+      Record<LensDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * What was measured of the strap's whole cross section, its `bend` over the flat
+     * side; stiff when absent.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Units of each dimension. */

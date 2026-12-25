@@ -5,6 +5,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
 import type { ReadWorldVertex } from "./ReadWorldVertex";
 import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
+import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { hasStockPositions } from "./hasStockPositions";
 
 /**
@@ -15,7 +16,7 @@ import { hasStockPositions } from "./hasStockPositions";
 export function prepareCameraWorldVertices(
   mesh: Mesh,
   index: BufferAttribute | null,
-  shared?: (vertexCount?: number) => Map<number, Vector3> | ICameraWorldVertexCache,
+  shared?: (vertexCount: number) => ICameraWorldVertexCache,
 ): ReadWorldVertex {
   function read(vertex: number, target: Vector3): void {
     mesh.getVertexPosition(vertex, target).applyMatrix4(mesh.matrixWorld);
@@ -68,26 +69,9 @@ export function prepareCameraWorldVertices(
             );
           }
         : read;
-  const vertexCount: number = positionAttr.count;
-  const cache: Map<number, Vector3> | ICameraWorldVertexCache =
-    shared !== undefined
-      ? shared(vertexCount)
-      : {
-          coords: new Float64Array(vertexCount * 3),
-          seen: new Uint8Array(vertexCount),
-        };
-  if (cache instanceof Map) {
-    return (vertex: number, target: Vector3): void => {
-      let point: Vector3 | undefined = cache.get(vertex);
-      if (point === undefined) {
-        point = new Vector3();
-        place(vertex, point);
-        cache.set(vertex, point);
-      }
-      target.copy(point);
-    };
-  }
-  const { coords, seen }: ICameraWorldVertexCache = cache;
+  const { coords, seen }: ICameraWorldVertexCache = (
+    shared ?? createCameraWorldVertexCache
+  )(positionAttr.count);
   return (vertex: number, target: Vector3): void => {
     const o: number = vertex * 3;
     if (seen[vertex] === 0) {

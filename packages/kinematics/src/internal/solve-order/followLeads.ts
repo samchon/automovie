@@ -13,16 +13,25 @@ import type { ILeadSpan } from "./ILeadSpan";
  *
  * @returns The part of each, or `null` for one that never leads.
  */
-export function followLeads(spans: readonly ILeadSpan[]): readonly (ILeadPart | null)[] {
-  const isSame = (one: ILeadSpan, other: ILeadSpan): boolean => one.begin === other.begin && one.end === other.end;
+export function followLeads(
+  spans: readonly ILeadSpan[],
+): readonly (ILeadPart | null)[] {
+  const isSame = (one: ILeadSpan, other: ILeadSpan): boolean => one.begin === other.begin &&
+    one.end === other.end;
   const isWithin = (one: ILeadSpan, other: ILeadSpan): boolean =>
-    one.begin >= other.begin && one.end <= other.end && isSame(one, other) === false;
+    one.begin >= other.begin &&
+      one.end <= other.end &&
+      isSame(one, other) === false;
   const row: readonly ILeadSpan[] = spans
     .filter((one: ILeadSpan, at: number): boolean =>
-      spans.some((other): boolean => isWithin(one, other)) === false && spans.findIndex((other): boolean => isSame(one, other)) === at)
+      spans.some((other): boolean => isWithin(one, other)) === false && spans.findIndex((
+        other,
+      ): boolean => isSame(one, other)) === at)
     .sort((one: ILeadSpan, other: ILeadSpan): number => one.begin - other.begin);
   return spans.map((one: ILeadSpan): ILeadPart | null => {
-    const at: number = row.findIndex((other: ILeadSpan): boolean => isSame(one, other));
+    const at: number = row.findIndex((other: ILeadSpan): boolean =>
+      isSame(one, other),
+    );
     if (at < 0) return null;
     const before: ILeadSpan | undefined = row[at - 1];
     const behind: ILeadSpan | undefined = row[at + 1];

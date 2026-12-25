@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { BEVERAGE_CAN_COLORS } from "../../../internal/beverage-single-use/BEVERAGE_CAN_COLORS";
 import { BEVERAGE_SINGLE_USE_BUILD } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
 import { BEVERAGE_SINGLE_USE_UNITS } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_UNITS";
@@ -12,6 +14,7 @@ import { TAKEAWAY_CUP_COLORS } from "../../../internal/beverage-single-use/TAKEA
 import { createBeverageCan } from "../../../internal/beverage-single-use/createBeverageCan";
 import { createTakeawayCup } from "../../../internal/beverage-single-use/createTakeawayCup";
 import { createTakeawayLid } from "../../../internal/beverage-single-use/createTakeawayLid";
+import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
 /** Declares a takeaway cup, its lid and a drink can with a pull tab. */
 export namespace AutoMovieArchetypeBeverageSingleUse {
@@ -28,7 +31,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -64,7 +67,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * - `lip`: where the mouth drinks, facing up: the lid's spout, an open cup's
    *   rim or the can's rim beside its opening.
    * - `lidRim`: the top of the lid or the can's rim, facing up.
-   * - `opening`: an open cup's mouth, level with its rim, where a drink is poured
+   * - `mouth`: an open cup's mouth, level with its rim, where a drink is poured
    *   in and the lid goes on.
    * - `strawTip`: a cup's straw end, present with a straw.
    * - `pullTab`: a can's tab, a hinge that lifts its finger end.
@@ -75,7 +78,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     | "body"
     | "lip"
     | "lidRim"
-    | "opening"
+    | "mouth"
     | "strawTip"
     | "pullTab"
     | "tabEdge"
@@ -127,7 +130,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * - `wallThickness`: the wall's thickness.
    * - `sleeveBase`, `sleeveHeight`, `sleeveThickness`: the sleeve.
    * - `lidHeight`, `sipDiameter`: the lid and its sip hole.
-   * - `strawLength`, `strawDiameter`: the optional straw.
+   * - `strawLength`, `strawDiameter`, `strawWall`: the optional straw.
    * - `diameter`, `neckDiameter`: the can's body and its narrowed ends.
    * - `shoulderHeight`: the height of each taper of the can.
    * - `recessDepth`: the lid below the can's rim.
@@ -138,13 +141,14 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     | CupDimension
     | CanDimension
     | "strawLength"
-    | "strawDiameter";
+    | "strawDiameter"
+    | "strawWall";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BEVERAGE_SINGLE_USE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { takeawayCup: {}, takeawayLid: {}, beverageCan: {} };
@@ -157,39 +161,71 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     /** How far its spout stands up from its plate. */
     spout: number;
 
-    /** Colour of the lid, as `#rrggbb`. */
-    color: string;
+    /** The spout's middle in from the plate's edge, in sip holes. */
+    spoutInset: number;
+
+    /** Radius of the spout at its foot, in sip holes. */
+    spoutRoot: number;
+
+    /** Radius of the spout at its top, in sip holes. */
+    spoutTop: number;
+
+    /** Diameter of the hole for a straw, of the straw's. */
+    strawHole: number;
   }
 
   /** What a can's end is made to. */
   export interface ICanBuild {
-    /**
-     * The opening, as shares of the end's radius: its centre from the rivet, and
-     * its half sizes across and along.
-     */
-    mouth: {
-      centre: number;
-      across: number;
-      along: number;
-    };
+    /** The opening in the end. */
+    mouth: ICanMouth;
+
+    /** The rivet that holds the tab. */
+    rivet: IRivet;
+
+    /** Thickness of the opening's flap, of the end's. */
+    sheet: number;
+
+    /** Radius of the tab's finger hole, of the tab's width. */
+    finger: number;
 
     /** Degrees the tab lifts. */
     lift: number;
 
     /** Degrees the flap has folded down when the tab is lifted whole. */
     fold: number;
+  }
 
-    /** Colour of the wall and the floor, as `#rrggbb`. */
-    bodyColor: string;
+  /** A can's opening, in radii of the end. */
+  export interface ICanMouth {
+    /** Its centre, from the rivet. */
+    centre: number;
 
-    /** Colour of the end and the rivet, as `#rrggbb`. */
-    endColor: string;
+    /** Half its size across. */
+    across: number;
 
-    /** Colour of the flap in its opening, as `#rrggbb`. */
-    flapColor: string;
+    /** Half its size along. */
+    along: number;
 
-    /** Colour of the tab, as `#rrggbb`. */
-    tabColor: string;
+    /** The flap's size, of the opening's, so that a scored line shows round it. */
+    flap: number;
+  }
+
+  /** The rivet of a can, in widths of the tab unless stated. */
+  export interface IRivet {
+    /** Its radius. */
+    radius: number;
+
+    /** Its height, of the tab's thickness. */
+    height: number;
+
+    /** Radius of the plate it holds on the end. */
+    plate: number;
+
+    /** That plate's thickness, of the tab's. */
+    thickness: number;
+
+    /** Radius of the hole round it in the tab. */
+    hole: number;
   }
 
   /** What each is made to where the author states nothing. */
@@ -204,21 +240,35 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   /** The build of a lid and of a can where the author states none. */
   export const BUILD: Readonly<IBuilds> = BEVERAGE_SINGLE_USE_BUILD;
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /**
+   * What of a can has a color of its own:
+   *
+   * - `body`: the wall and the floor.
+   * - `end`: the end and the rivet.
+   * - `flap`: the flap in its opening.
+   * - `tab`: the tab.
+   */
+  export type CanColored = "body" | "end" | "flap" | "tab";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const CAN_COLORS: Readonly<Record<CanColored, string>> =
+    BEVERAGE_CAN_COLORS;
+
+  /** One layout of each kind; its sizes are estimates. */
   export interface IReference {
-    /** One authored layout of the cup. */
+    /** One layout of the cup. */
     readonly takeawayCup: Readonly<Record<CupDimension, number>>;
 
-    /** One authored layout of the cup's lid by itself. */
+    /** One layout of the cup's lid by itself. */
     readonly takeawayLid: Readonly<Record<LidDimension, number>>;
 
-    /** One authored layout of the can. */
+    /** One layout of the can. */
     readonly beverageCan: Readonly<Record<CanDimension, number>>;
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = BEVERAGE_SINGLE_USE_REFERENCE;
 
@@ -229,6 +279,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Outer diameter, metres. */
     diameter: number;
+
+    /** Thickness of its wall, metres; 0.075 of the diameter when left out. */
+    wall?: number;
   }
 
   /** The cup's, its lid's or the can's parameters. */
@@ -255,7 +308,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "takeawayCup";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `takeawayCup`. */
     id?: string;
@@ -282,7 +335,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "takeawayCup";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `takeawayCup`. */
     id?: string;
@@ -297,7 +350,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     kind: "takeawayLid";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `takeawayLid`. */
     id?: string;
@@ -307,6 +360,15 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** What the lid is made to, over {@link BUILD}. */
     build?: Partial<ILidBuild>;
+
+    /** Color of the lid, as `#rrggbb`; the `lid` of {@link COLORS} when absent. */
+    color?: string;
+  }
+
+  /** What runs out of a can over its rim, by the channel `pouring`, 0 at rest. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
   }
 
   /** The beverage can's parameters. */
@@ -314,13 +376,28 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     /** What the can's end is made to, over {@link BUILD}. */
     build?: Partial<ICanBuild>;
 
+    /** What differs from {@link CAN_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CanColored, string>>>;
+
+    /** The drink that runs out beside the opening. Absent, nothing pours. */
+    stream?: IStream;
+
     /** Selects the beverage can. */
     kind: "beverageCan";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `beverageCan`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      takeawayCup: true,
+      takeawayLid: true,
+      beverageCan: true,
+    }),
+  } as const;
 }

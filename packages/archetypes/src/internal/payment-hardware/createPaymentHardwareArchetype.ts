@@ -7,8 +7,6 @@ import { PAYMENT_UNITS } from "./PAYMENT_UNITS";
 import { declareCardTerminal } from "./declareCardTerminal";
 import { declarePaymentCard } from "./declarePaymentCard";
 
-type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
-
 /** A payment card or a card terminal. */
 export function createPaymentHardwareArchetype(
   params: AutoMovieArchetypePaymentHardware.IParams,
@@ -17,6 +15,14 @@ export function createPaymentHardwareArchetype(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
+  const {
+    location: _location,
+    id: _id,
+    kind,
+    build: stated,
+    colors: _colors,
+    ...sizes
+  } = params;
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypePaymentHardware.Kind
@@ -36,12 +42,12 @@ export function createPaymentHardwareArchetype(
         "mass",
       ],
     },
-    params.kind,
-    params,
+    kind,
+    sizes,
     seed,
     [
       {
-        terms: { width: 1, slotWidth: -1.1 },
+        terms: { width: 1, slotWidth: -1 },
         minimum: 0,
         reason: "The chip slot has a wall on each side.",
       },
@@ -55,9 +61,11 @@ export function createPaymentHardwareArchetype(
   );
   const build: AutoMovieArchetypePaymentHardware.IBuild = {
     ...PAYMENT_BUILD,
-    ...params.build,
+    ...stated,
   };
-  return params.kind === "paymentCard"
+  return kind === "paymentCard"
     ? declarePaymentCard(params, draw, build)
     : declareCardTerminal(params, draw, build);
 }
+
+type Dimension = AutoMovieArchetypePaymentHardware.Dimension;

@@ -75,6 +75,8 @@ export function createCartoonPatch(
   };
 }
 
+const SOFT: typeof TONES.soft = TONES.soft;
+
 /** A mass is shaded as the ellipsoid of its bounds, turned with its mesh. */
 const MASS_VERTEX: string = `  vec3 cartoonPlace = ( position - automovieCartoonCentre ) / automovieCartoonHalf;
   vCartoonHeight = cartoonPlace.y;
@@ -145,7 +147,7 @@ const HIGHLIGHT: string = `
     // A lobe of roughness r falls to half near the angle r squared.
     float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );
     float cartoonHalf = dot( normalize( normal ), normalize( cartoonKey + normalize( vViewPosition ) ) );
-    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, 0.95 * cartoonGloss * cartoonStep( cartoonSpot, cartoonHalf, 0.0015 ) );
+    outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, ${glsl(TONES.shine)} * cartoonGloss * cartoonStep( cartoonSpot, cartoonHalf, ${glsl(SOFT.spot)} ) );
   }
   #endif`;
 
@@ -156,27 +158,26 @@ const SHADES: Readonly<
   >
 > = {
   surface: (steps) => `
-  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, 0.01 ), cartoonStep( 0.5, cartoonOpen, 0.06 ) );
+  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, ${glsl(SOFT.edge)} ), cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.shadow)} ) );
   ${steps === 3
-    ? `cartoonLit *= mix( ${glsl(TONES.steps[0])}, ${glsl(TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, 0.01 ) ) );`
+    ? `cartoonLit *= mix( ${glsl(TONES.steps[0])}, ${glsl(TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, ${glsl(SOFT.edge)} ) ) );`
     : ""}
   outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );
-  // The rim starts where the surface has turned 78 degrees from the camera.
   float cartoonSide = 1.0 - saturate( dot( cartoonNormal, normalize( vViewPosition ) ) );
-  outgoingLight += ${glsl(TONES.rim)} * cartoonLit * cartoonStep( 0.8, cartoonSide, 0.02 ) * cartoonStep( 0.3, cartoonRim, 0.03 );
+  outgoingLight += ${glsl(TONES.rim.light)} * cartoonLit * cartoonStep( ${glsl(TONES.rim.from)}, cartoonSide, ${glsl(SOFT.turn)} ) * cartoonStep( ${glsl(TONES.rim.lamp)}, cartoonRim, ${glsl(SOFT.lamp)} );
   ${HIGHLIGHT}`,
   mass: () => `
-  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${glsl(TONES.locks)} * cartoonLock, 0.01 );
+  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${glsl(TONES.locks)} * cartoonLock, ${glsl(SOFT.edge)} );
   outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );
   // Fibres, whose highlight is stretched, show a band of light around the mass
   // where its crown turns down, and a few hairs drawn between their locks.
   #ifdef USE_ANISOTROPY
   float cartoonBand = vCartoonHeight + ${glsl(TONES.locks)} * cartoonLock;
-  outgoingLight *= 1.0 + ${glsl(TONES.band.light - 1)} * cartoonStep( ${glsl(TONES.band.from)}, cartoonBand, 0.01 ) * ( 1.0 - cartoonStep( ${glsl(TONES.band.to)}, cartoonBand, 0.01 ) ) * cartoonShare;
-  outgoingLight *= mix( 1.0, ${glsl(TONES.strand.tone)}, cartoonStep( ${glsl(TONES.strand.depth)}, - cartoonLock, 0.01 ) );
+  outgoingLight *= 1.0 + ${glsl(TONES.band.light - 1)} * cartoonStep( ${glsl(TONES.band.from)}, cartoonBand, ${glsl(SOFT.edge)} ) * ( 1.0 - cartoonStep( ${glsl(TONES.band.to)}, cartoonBand, ${glsl(SOFT.edge)} ) ) * cartoonShare;
+  outgoingLight *= mix( 1.0, ${glsl(TONES.strand.tone)}, cartoonStep( ${glsl(TONES.strand.depth)}, - cartoonLock, ${glsl(SOFT.edge)} ) );
   #endif`,
   flat: () => `
-  outgoingLight += mix( cartoonDark, cartoonLit, ${glsl(TONES.flat)} + ${glsl(1 - TONES.flat)} * cartoonStep( 0.5, cartoonOpen, 0.12 ) );
+  outgoingLight += mix( cartoonDark, cartoonLit, ${glsl(TONES.flat)} + ${glsl(1 - TONES.flat)} * cartoonStep( 0.5, cartoonOpen, ${glsl(SOFT.flat)} ) );
   ${HIGHLIGHT}`,
   ink: () => `
   outgoingLight += ${glsl(TONES.ink)} * cartoonLit;`,

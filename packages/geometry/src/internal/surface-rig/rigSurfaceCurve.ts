@@ -1,43 +1,44 @@
-import type { IAutoMovieSurfaceCurveRig, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSurfaceCurveRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
+import type { IAutoMovieRigSurfaceCurve } from "../../geometry/sweep/IAutoMovieRigSurfaceCurve";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { transportSweepSpine } from "../mesh-sweep/transportSweepSpine";
 import { RIG_SURFACE_CURVE_FLAT } from "./RIG_SURFACE_CURVE_FLAT";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
-import type { IAutoMovieRigSurfaceCurve } from "../../geometry/sweep/IAutoMovieRigSurfaceCurve";
-import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
 
 /** Compile a network curve for per-pose evaluation. */
 export function rigSurfaceCurve(
   props: IAutoMovieRigSurfaceCurve.IProps,
 ): IAutoMovieSurfaceCurveRig {
   const { name, curve, from, to, bone, bones } = props;
-  const through: IAutoMovieVector3[] = curve.through ?? [];
+  const through: IAutoMovieVector3[] = curve.through;
   const n: number = through.length + 2;
   const transport: IAutoMovieSweepTransport = transportSweepSpine(n, false);
   const rest: Float64Array = Float64Array.from(
     through.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]),
   );
-  // the declared normal and direction at rest, then as turned for the current pose
-  const declared: Float64Array = new Float64Array(6);
-  if (curve.normal !== undefined)
-    declared.set([curve.normal.x, curve.normal.y, curve.normal.z], 0);
-  if (curve.direction !== undefined)
-    declared.set([curve.direction.x, curve.direction.y, curve.direction.z], 3);
+  // the vector the curve's rule declares, at rest, then as turned for the current pose
+  const vector: IAutoMovieVector3 | null = curve.type === "across"
+    ? curve.normal
+    : curve.type === "along"
+      ? curve.direction
+      : null;
+  const declared: Float64Array = new Float64Array(3);
+  if (vector !== null) declared.set([vector.x, vector.y, vector.z]);
   const turned: Float64Array = declared.slice();
-  const unit: Float64Array = new Float64Array(6);
+  const unit: Float64Array = new Float64Array(3);
   const scratch: Float64Array = new Float64Array(9);
   const moving: boolean = bone >= 0 && bones !== null;
 
-  function normalize(at: number): void {
-    const size: number = Math.hypot(
-      turned[at]!,
-      turned[at + 1]!,
-      turned[at + 2]!,
-    );
-    for (let a: number = 0; a < 3; ++a) unit[at + a] = turned[at + a]! / size;
+  function normalize(): void {
+    const size: number = hypotBinary64(turned[0]!, turned[1]!, turned[2]!);
+    for (let a: number = 0; a < 3; ++a) unit[a] = turned[a]! / size;
   }
-  if (curve.normal !== undefined) normalize(0);
-  if (curve.direction !== undefined) normalize(3);
+  if (vector !== null) normalize();
 
   // an end on a sweep: the spline's own direction there less its part along the sweep's normal
   function flatten(
@@ -56,7 +57,7 @@ export function rigSurfaceCurve(
     for (let a: number = 0; a < 3; ++a)
       target[a] = scratch[a]! - normal[p + a]! * dot;
     if (
-      Math.hypot(target[0]!, target[1]!, target[2]!) <= RIG_SURFACE_CURVE_FLAT
+      hypotBinary64(target[0]!, target[1]!, target[2]!) <= RIG_SURFACE_CURVE_FLAT
     )
       throw new Error(`curve ${name} meets a sweep along its normal`);
   }
@@ -69,11 +70,9 @@ export function rigSurfaceCurve(
       else
         for (let a: number = 0; a < 3; ++a)
           transport.points[3 * (k + 1) + a] = rest[3 * k + a]!;
-    if (moving) {
+    if (moving && vector !== null) {
       bones!.turn(bone, declared, 0, turned, 0);
-      bones!.turn(bone, declared, 3, turned, 3);
-      if (curve.normal !== undefined) normalize(0);
-      if (curve.direction !== undefined) normalize(3);
+      normalize();
     }
     transport.start.fill(0);
     transport.end.fill(0);
@@ -92,9 +91,9 @@ export function rigSurfaceCurve(
         scratch[at + a] = end.probe.rig.probes[6 * end.probe.slot + a]!;
   }
   function normal(t: number, out: Float64Array, at: number): void {
-    if (curve.normal === undefined)
+    if (curve.type !== "across")
       throw new Error(
-        `curve ${name} needs a normal to be part of this bridge loop`,
+        `curve ${name} must be an across curve to be part of this bridge loop`,
       );
     // the declared normal holds at mid-curve; toward an end on a sweep it turns to that sweep's own normal there
     for (let a: number = 0; a < 3; ++a) scratch[a] = unit[a]!;
@@ -109,15 +108,15 @@ export function rigSurfaceCurve(
         t < 0.5
           ? scratch[3 + a]! + (scratch[a]! - scratch[3 + a]!) * w
           : scratch[a]! + (scratch[3 + a]! - scratch[a]!) * w;
-    const length: number = Math.hypot(out[at]!, out[at + 1]!, out[at + 2]!);
+    const length: number = hypotBinary64(out[at]!, out[at + 1]!, out[at + 2]!);
     for (let a: number = 0; a < 3; ++a) out[at + a] = out[at + a]! / length;
   }
   function direction(out: Float64Array, at: number): void {
-    if (curve.direction === undefined)
+    if (curve.type !== "along")
       throw new Error(
-        `curve ${name} needs a direction to be part of this bridge loop`,
+        `curve ${name} must be an along curve to be part of this bridge loop`,
       );
-    for (let a: number = 0; a < 3; ++a) out[at + a] = unit[3 + a]!;
+    for (let a: number = 0; a < 3; ++a) out[at + a] = unit[a]!;
   }
   return {
     update,

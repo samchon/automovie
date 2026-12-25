@@ -1,6 +1,10 @@
-import type { IAutoMovieModelBand, IAutoMovieModelConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelConstraint,
+} from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { sourceText } from "./sourceText";
 
 /** Bound a row by summing each unsampled term at its two extrema. */
 export function constrainDraw(
@@ -33,7 +37,7 @@ export function constrainDraw(
       minimum = Math.ceil(minimum);
       maximum = Math.floor(maximum);
     }
-    if (minimum > maximum) throw new RangeError(row.reason);
+    if (minimum > maximum) throw new RangeError(sourceText(row.reason));
   }
   return [minimum, maximum];
 }

@@ -63,7 +63,26 @@ export namespace AutoMovieKinematicsPathLaying {
     readonly keys?: Float64Array | null;
 
     /** Heights that it follows, or `null` when its own rise decides. */
-    readonly heights: IAutoMovieEnvironmentGroundGeometry | null;
+    readonly heights: IHeights | null;
+  }
+
+  /** The grounds under a way, as a body of some length feels them. */
+  export interface IHeights {
+    /**
+     * The grounds, such as a road beside a field. Where two of them lie over each other,
+     * the earlier one is met.
+     *
+     * @minItems 1
+     */
+    readonly grounds: readonly IAutoMovieEnvironmentGroundGeometry[];
+
+    /**
+     * Metres along the way on which the body stands, between its outermost contacts. It
+     * bridges a form of the ground that is shorter.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly span: number;
   }
 
   /** The way of a free end from one place to another. */
@@ -156,7 +175,8 @@ export namespace AutoMovieKinematicsPathLaying {
    * stretch of its parameter while a frame that follows it turns. It begins with the
    * direction and the bend that are there, so that a new way continues a motion
    * instead of kinking it. Over a ground it keeps the height that it has at the
-   * begin. A way for a free end is the smoothest one that keeps its straight pieces.
+   * begin. A way for a free end is eased from place to place, and its straight pieces lift
+   * it over what they clear.
    *
    * A bank that balances weight and turning depends on the speed. It is returned
    * upright here and is added when time runs along the way.
@@ -171,15 +191,18 @@ export namespace AutoMovieKinematicsPathLaying {
    *   first point behind the begin, for opposite places on a ball and for half a turn
    *   between two keys.
    * - A surface that does not unroll is taken for the plane of its site, a place outside
-   *   of a border is passed all the same, and a ground goes on by its own rule.
+   *   of a border is passed all the same, and the first ground goes on by its own rule where none is.
    * - A tolerance of 0 becomes that of the engine, and one that asks for too much is
    *   met as nearly as the most pieces allow.
    * - A course on which nothing leads away from the begin is a way that stands: its length
    *   is 0 and all points are passed at 1.
    *
-   * The cost grows with the points, the pieces and the cells of the ground under the way.
+   * The cost grows with the points and the pieces, and over a ground with the length of the
+   * way over that of the body.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<ILaid, ILaid | null> {
+  export function lay(
+    props: IProps,
+  ): IAutoMovieStagingResult<ILaid, ILaid | null> {
     return layWay(props);
   }
 }

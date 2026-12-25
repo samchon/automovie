@@ -27,7 +27,6 @@ import { poseArm } from "./poseArm";
 import { spanOf } from "./spanOf";
 import { standFeet } from "./standFeet";
 import { standUpright } from "./standUpright";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_WORLD } from "./TRIAL_WORLD";
@@ -72,7 +71,7 @@ export function createLacedHands(stature: number, first: "a" | "b"): IAutoMovieS
   const open = { type: "open" } as const;
   const gap = (id: string, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference): readonly IAutoMovieStagingGoal[] =>
     row.map(({ digit, before, after }) => ({
-      type: "goal", id: `${id}-${digit.links[0].body}${digit.name}`, location: TRIAL_LOCATION, when: spanOf(from, to), by: [digit.spread, ...digit.bends],
+      type: "goal", id: `${id}-${digit.links[0].body}${digit.name}`, when: spanOf(from, to), by: [digit.spread, ...digit.bends],
       aim: {
         type: "frame", frame: meanOf(digit), in: meanOf(...[before, after].filter((one) => one !== undefined)),
         hold: {
@@ -94,20 +93,20 @@ export function createLacedHands(stature: number, first: "a" | "b"): IAutoMovieS
       ...Object.entries(SECONDS).map(([id, second]) => momentAt(id, second)),
       ...people.flatMap(({ body, under }) => standFeet(h, 0, { prefix: `${body}-`, body, under })),
       {
-        type: "goal", id: "nears", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("entered") }, approach: { from: atMoment("begin") },
+        type: "goal", id: "nears", when: { type: "moment", at: atMoment("entered") }, approach: { from: atMoment("begin") },
         aim: {
           type: "frame", in: onBody("a", "leftWeb"), frame: facingInto(onBody("b", "rightWeb")),
           hold: { ...clasped, y: { type: "held", value: 0.045 * h } },
         },
       },
       {
-        type: "relation", id: "clasp", location: TRIAL_LOCATION, during: spanOf(atMoment("touch"), atMoment("apart")), meet: "frames",
+        type: "relation", id: "clasp", during: spanOf(atMoment("touch"), atMoment("apart")), meet: "frames",
         a: onBody("a", "leftWeb"), b: facingInto(onBody("b", "rightWeb")), hold: clasped,
         begin: { over: 0, approach: { from: atMoment("entered") } }, end: { over: 0 },
       },
       {
         // The palm of `a` looks back, so that of `b` looks ahead and both thumbs point to `a`.
-        type: "goal", id: "looksBack", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("touch") },
+        type: "goal", id: "looksBack", when: { type: "moment", at: atMoment("touch") },
         aim: {
           type: "measure", within: { least: 0, most: 30 },
           measure: { type: "angle", a: TRIAL_WORLD, axisA: { x: 0, y: 0, z: -1 }, b: onBody("a", "leftWeb"), axisB: { x: 0, y: 1, z: 0 } },
@@ -133,7 +132,7 @@ export function createLacedHands(stature: number, first: "a" | "b"): IAutoMovieS
         ...hangArm(`${body}-hangs`, atMoment("end"), body, side),
       ]),
       {
-        type: "meeting", id: "skin", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")),
+        type: "meeting", id: "skin", during: spanOf(atMoment("begin"), atMoment("end")),
         a: handOf("a", "left"), b: handOf("b", "right"), law: { type: "solid", depth: 0.003 },
       },
       askBalance("a", "b"),

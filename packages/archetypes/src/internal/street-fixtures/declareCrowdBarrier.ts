@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -6,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { touching } from "../contact-surfaces/touching";
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
  * A foot under each end post, two rails between the posts and pickets between
@@ -28,9 +29,13 @@ export function declareCrowdBarrier(
   const bottomRail = { dimension: "bottomRail" } as const;
   const picket = { dimension: "picket" } as const;
   const radius = { operator: "*", left: 0.5, right: tube } as const;
-  const span = { operator: "-", left: length, right: { operator: "*", left: 2, right: tube } } as const;
+  const span = {
+    operator: "-",
+    left: length,
+    right: { operator: "*", left: 2, right: tube },
+  } as const;
   const track = { operator: "-", left: length, right: tube } as const;
-  const color: string = "#a7abb0";
+  const color: string = params.colors?.frame ?? STREET_COLORS.crowdBarrier.frame;
   return {
     type: "model",
     location: params.location,
@@ -41,7 +46,9 @@ export function declareCrowdBarrier(
       ...[
         { side: "left", x: { operator: "*", left: 0.5, right: track } as const },
         { side: "right", x: { operator: "*", left: -0.5, right: track } as const },
-      ].flatMap(({ side, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
+      ].flatMap((
+        { side, x },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
         {
           id: `foot-${side}`,
           color,
@@ -114,6 +121,8 @@ export function declareCrowdBarrier(
         },
       },
     ],
+    // The tubes are welded into each other's axes.
+    fits: [{ parts: ["post-left", "post-right", "rail-top", "rail-bottom", "picket"], depth: radius }],
     repeats: [
       {
         parts: ["picket"],
@@ -138,14 +147,12 @@ export function declareCrowdBarrier(
     sites: touching([
       {
         id: "rail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rail-top",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: tube,
         length: span,
       },

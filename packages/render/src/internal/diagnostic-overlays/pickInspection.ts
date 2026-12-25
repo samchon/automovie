@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshRayQueryOperations,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,

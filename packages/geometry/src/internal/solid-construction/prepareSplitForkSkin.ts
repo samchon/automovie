@@ -1,7 +1,14 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
@@ -15,12 +22,17 @@ import { prepareSplitForkSkinMultiply } from "./prepareSplitForkSkinMultiply";
 import { prepareSplitForkSkinPlaneWindow } from "./prepareSplitForkSkinPlaneWindow";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { stationWindow } from "./stationWindow";
-import type {
-  IAutoMovieConstructionSplitSeam,
-} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+
+/** Radius of the window round a fork, as a share of the length of its seam, chosen. */
+const RADIUS_SHARE: number = 1 / 32;
+
+/**
+ * How far up the band the window reaches, in radii. It is chosen, longer than the
+ * radius, so that the window has faded round the fork before the band ends it.
+ */
+const BAND_REACH: number = 1.65;
 
 /**
  * Carry the actual host skin across the fork in its chart, then change its
@@ -38,7 +50,7 @@ export function prepareSplitForkSkin(
 ): IAutoMovieResult<IPreparedSplitForkSkin, IAutoMovieGeometryError, null> {
   // Limit the continuation to the junction. The rest of the band uses its
   // authored strip. Use the length of this seam to scale the window.
-  const radius: number = seam.length / 32;
+  const radius: number = RADIUS_SHARE * seam.length;
   const forks: IPrepareSplitForkSkinFork[] = [];
   for (const [index, phase] of phases.entries()) {
     const fork = prepareSplitForkSkinFork(
@@ -60,7 +72,7 @@ export function prepareSplitForkSkin(
       reverse: boolean,
     ): IAutoMovieSolidSurface {
       const arc: PrepareSplitForkSkinPair = reverse ? [phases[1], phases[0] + PREPARE_SPLIT_FORK_SKIN_TURN] : phases;
-      const limit: number = Math.min(1.65 * radius, length);
+      const limit: number = Math.min(BAND_REACH * radius, length);
       const jet = (
         u: number,
         v: number,

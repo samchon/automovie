@@ -1,19 +1,22 @@
 import { AutoMovieArchetypeAccessHardware, AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type { IAutoMovieFrameReference } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -21,6 +24,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
+import { withJoints } from "./withJoints";
 
 const { REFERENCE, create } = AutoMovieArchetypeAccessHardware;
 
@@ -37,10 +41,10 @@ export function accessCases(): readonly IStagedCase[] {
 /** The key comes to the axis of the lock, goes in, turns the bolt back, turns back itself and comes out. */
 function key(): IStagedCase {
   const [gap, depth, turn] = [0.05, -0.025, 90];
-  const tip = facing(onPart("key", "bladeTip"));
+  const tip = facing(onPart("key", "tip"));
   const hole = onPart("door", "keyhole");
   const over = (y: number, degrees: number = 0): IAutoMovieFrameReference => shifted(hole, { y }, turnedBy("y", degrees));
-  const beside = { type: "distance", from: hole, to: onPart("key", "bladeTip") } as const;
+  const beside = { type: "distance", from: hole, to: onPart("key", "tip") } as const;
   return companyCase("access-key", {
     seconds: 4.2,
     things: () => [door([{ of: "deadboltThumbturn", value: turn }]), inHand.placed(hardware("key"))],
@@ -97,7 +101,7 @@ function knock(): IStagedCase {
     seconds: 3.2, things: () => [door()],
     does: () => [
       propAct.shapes("fist", BEGIN, "right", FINGERS.fist, 0.5, 1.4),
-      propAct.presses("raps", BEGIN, knuckles, [[leaf, 0.8, 0.06], [leaf, 0.22, 0.06], [leaf, 0.22, 0.06]], { clear: 0.06, hold: { ...propAct.nearly(35), x: { type: "open" } } }),
+      propAct.presses("raps", BEGIN, knuckles, [[leaf, 0.8, 0.06], [leaf, 0.22, 0.06], [leaf, 0.22, 0.06]], { clear: 0.06, hold: { ...propAct.nearly(35), x: OPEN } }),
       propAct.home(at("raps/end"), "right", 0.6),
     ],
   });
@@ -121,13 +125,12 @@ function ring(): IStagedCase {
 
 /** A shut door whose outside and lock look at the person. */
 function door(values: NonNullable<Parameters<typeof companyCase>[1]["persons"]>[number]["values"] = []): IPlacedModel {
-  const { body, ...placed } = placeModel({
+  return withJoints(placeModel({
     declaration: AutoMovieArchetypeDoor.create({
       location: here(), kind: "hinged", hinge: "right", id: "door", hardware: "lever",
       deadbolt: { rise: 0.08, cylinderDiameter: 0.022, cylinderProjection: 0.008, thumbturnLength: 0.045, turn: 90 },
     }, 31), at: { x: -0.55, y: 0, z: 0.55 }, facing: 180, fixed: true,
-  });
-  return { ...placed, body: { ...body, ...(body.start === undefined ? {} : { start: { ...body.start, values } }) } };
+  }), values);
 }
 
 /** A reader with its keys, on the wall before the right shoulder. */
@@ -136,7 +139,7 @@ function pad(): IPlacedModel {
 }
 
 function hardware(kind: "key" | "keycard", id: string = kind): IPlacedModel {
-  return placeModel({ declaration: kind === "key" ? create({ location: here(), id, kind, ...REFERENCE.key }) : create({ location: here(), id, kind, ...REFERENCE.keycard }), at: { x: 0, y: 0, z: 0 } });
+  return placeModel({ declaration: kind === "key" ? create({ location: here(), id, kind, ...REFERENCE.key }) : create({ location: here(), id, kind, ...REFERENCE.keycard }), at: ORIGIN });
 }
 
 /** The index points out of the hand. */
@@ -148,5 +151,3 @@ function points() {
 function worked(thing: string, button: string): IAutoMovieFrameReference {
   return onPart(thing, `${button}#contact`);
 }
-
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

@@ -8,7 +8,5 @@ export function findInspectorCamera(
   viewed: ReadonlyMap<string, IAutoMovieInspectionCamera> | undefined,
   view: string | undefined,
 ): IAutoMovieInspectionCamera | undefined {
-  return view === undefined
-    ? viewed?.values().next().value
-    : viewed?.get(view);
+  return view === undefined ? viewed?.values().next().value : viewed?.get(view);
 }

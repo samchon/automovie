@@ -24,7 +24,9 @@ export function prepareHumanLipTexels(
 ): IHumanLipTexels {
   const owned = (corner: number): number => {
     const vertex: number = corners[corner]!;
-    return reader.owners[coordinates[3 * vertex]!] === 1 ? 1 : reader.wet[vertex]!;
+    return reader.owners[coordinates[3 * vertex]!] === 1
+      ? 1
+      : reader.wet[vertex]!;
   };
   return {
     triangles: Uint8Array.from({ length: corners.length / 3 }, (_, t): number =>
@@ -36,7 +38,8 @@ export function prepareHumanLipTexels(
       for (let k: number = 0; k < 3; ++k) {
         const weight: number = weights[k]!;
         const at: number = 3 * corners[3 * triangle + k]!;
-        for (let d: number = 0; d < 3; ++d) point[d] = point[d]! + weight * positions[at + d]!;
+        for (let d: number = 0; d < 3; ++d)
+          point[d] = point[d]! + weight * positions[at + d]!;
         // A gutter texel continues the place, and not the share of an owner.
         if (weight <= 0) continue;
         whole += weight;

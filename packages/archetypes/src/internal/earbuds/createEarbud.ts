@@ -6,6 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
+import { EARBUDS_COLORS } from "./EARBUDS_COLORS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -18,6 +19,7 @@ export function createEarbud(
   AutoMovieArchetypeEarbuds.Dimension
 > {
   const build = { ...EARBUDS_BUILDS.earbud, ...params.build };
+  const colors = { ...EARBUDS_COLORS.earbud, ...params.colors };
   const headDiameter = quantity("headDiameter");
   const stemDiameter = quantity("stemDiameter");
   const stemLength = quantity("stemLength");
@@ -55,7 +57,7 @@ export function createEarbud(
           from: { part: null },
           to: { part: null, offset: { y: stemLength } },
         },
-        color: build.shellColor,
+        color: colors.shell,
         surface: "plastic",
       },
       {
@@ -64,7 +66,7 @@ export function createEarbud(
           type: "ellipsoid",
           radii: { x: head, y: head, z: head },
         },
-        color: build.shellColor,
+        color: colors.shell,
         surface: "plastic",
       },
       {
@@ -73,10 +75,15 @@ export function createEarbud(
           type: "ellipsoid",
           radii: { x: scaled(build.tip.depth, tip), y: tip, z: tip },
         },
-        color: build.tipColor,
+        color: colors.tip,
         surface: "rubber",
         density: build.tip.density,
       },
+    ],
+    // The stem ends inside the head, and the tip is seated on it.
+    fits: [
+      { parts: ["stem", "head"], depth: scaled(build.neck, head) },
+      { parts: ["head", "tip"], depth: scaled(Math.max(0, build.tip.depth - build.tip.seat), tip) },
     ],
     connections: [
       {
@@ -97,20 +104,17 @@ export function createEarbud(
     sites: touching([
       {
         id: "stemGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "stem",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: stemDiameter,
         length: stemLength,
       },
       {
-        id: "earWear",
-        kind: "socket",
+        id: "wear",
         at: {
           part: null,
           offset: {
@@ -127,9 +131,7 @@ export function createEarbud(
         },
       },
       {
-        id: "touchTap",
-        kind: "surface",
-        direction: "normal",
+        id: "touchPush",
         at: {
           part: null,
           offset: { x: scaled(-medial, head), y: center },

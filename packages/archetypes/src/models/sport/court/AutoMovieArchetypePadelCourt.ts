@@ -4,16 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { PADEL_COURT_LENGTH } from "../../../internal/sport-implements/PADEL_COURT_LENGTH";
-import { PADEL_COURT_NET } from "../../../internal/sport-implements/PADEL_COURT_NET";
 import { PADEL_COURT_REFERENCE } from "../../../internal/sport-implements/PADEL_COURT_REFERENCE";
-import { PADEL_COURT_STEP } from "../../../internal/sport-implements/PADEL_COURT_STEP";
 import { PADEL_COURT_UNITS } from "../../../internal/sport-implements/PADEL_COURT_UNITS";
-import { PADEL_COURT_WALL } from "../../../internal/sport-implements/PADEL_COURT_WALL";
-import { PADEL_COURT_WIDTH } from "../../../internal/sport-implements/PADEL_COURT_WIDTH";
 import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the padel court archetype from its recipe. */
+/** A padel court with its glass walls, mesh fences and net. */
 export namespace AutoMovieArchetypePadelCourt {
   /**
    * A padel court, the International Padel Federation's unless the author states
@@ -108,9 +104,24 @@ export namespace AutoMovieArchetypePadelCourt {
   export const REFERENCE: Readonly<Record<Shape, number>> =
     PADEL_COURT_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `net`, `band`: the net and the tape along its top.
+   * - `glass`: the walls.
+   * - `steel`: the frame, the fence and the net's posts.
+   */
+  export type Colored = "net" | "band" | "glass" | "steel";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.padelCourt;
+
   /** The author states the mass, and any size other than the rule's. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole mass of walls, fence, frame and net, kilograms. */
     mass: number;
@@ -118,22 +129,4 @@ export namespace AutoMovieArchetypePadelCourt {
     /** The model's id, unique in a scene; `padelCourt` when absent. */
     id?: string;
   }
-
-  /** The playing area's length, metres: FIP Rules of Padel, 20 m. */
-  export const LENGTH: number = PADEL_COURT_LENGTH;
-
-  /** The playing area's width, metres: FIP Rules of Padel, 10 m. */
-  export const WIDTH: number = PADEL_COURT_WIDTH;
-
-  /** The net's height at its centre, metres: FIP Rules of Padel, 0.88 m. */
-  export const NET: number = PADEL_COURT_NET;
-
-  /**
-   * The back walls' and the first side panels' height, metres: FIP Rules of
-   * Padel, 3 m.
-   */
-  export const WALL: number = PADEL_COURT_WALL;
-
-  /** The second side panels' height, metres: FIP Rules of Padel, 2 m. */
-  export const STEP: number = PADEL_COURT_STEP;
 }

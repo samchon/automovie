@@ -1,11 +1,10 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
+import type { IAutoMovieHumanHeadAnatomy } from "./head/IAutoMovieHumanHeadAnatomy";
+import type { IAutoMovieHumanExtremityDimensions } from "./limb/IAutoMovieHumanExtremityDimensions";
 import type { IAutoMovieHumanParameters } from "./parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSurveyPrior } from "./parameters/IAutoMovieHumanSurveyPrior";
-import type { IAutoMovieHumanPose } from "./rig/IAutoMovieHumanPose";
-import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPreparedSkinJaw";
 
 /** Shared identity for the polygon figure, fitted garments and detailed skin. */
 export type IAutoMovieHumanInput = IIdentity & (
@@ -27,8 +26,8 @@ interface IIdentity extends IAutoMovieCompilerNode {
    */
   readonly massKg?: number;
   /**
-   * Same-person observations for the humanSegments product, one for each
-   * physical rig carrier, including the articulated digits. Exclude
+   * Masses of the parts of the same person, one for each
+   * link of the rig that has solids, including the articulated digits. Exclude
    * descendants from parent masses. The observations are never rescaled. Parts
    * without one share what the weight of the person leaves by a prior. Where
    * the weight leaves nothing for them, or differs from the sum of all parts,
@@ -46,8 +45,6 @@ interface IIdentity extends IAutoMovieCompilerNode {
    * of the same joint record independent stations for registration.
    */
   readonly observations?: readonly IAutoMovieHumanInput.IObservation[];
-  /** Registered condyles and incisor observations belong to the neutral subject. */
-  readonly jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 }
 
 export namespace IAutoMovieHumanInput {
@@ -97,7 +94,7 @@ export namespace IAutoMovieHumanInput {
 
   /** Mass of one carrier, with uniform density within its registered solids. */
   export interface ISegmentMass {
-    readonly bone: AutoMovieHumanoidBone;
+    readonly bone: string;
     /**
      * Finite measured kilograms belonging to this carrier alone.
      *
@@ -108,20 +105,16 @@ export namespace IAutoMovieHumanInput {
     readonly source: string;
   }
 
-  export interface IParameters extends Omit<IAutoMovieHumanParameters, "pose"> {
-    readonly pose?: IAutoMovieHumanInput.IPose;
-  }
-
   /**
-   * Sparse clinical pose.
-   *
-   * An omitted side selects clinical zero, exactly as
-   * an empty side does. A rig coordinate left at bind rest is a separate
-   * request expressed by a null axis of a joint pose.
+   * Measures of the person. State those that were taken and leave out the rest,
+   * at any depth. The body is drawn with the likeliest value of every absent
+   * measure, given all the stated ones.
    */
-  export interface IPose extends Omit<IAutoMovieHumanPose, "arms" | "legs"> {
-    readonly arms?: Partial<NonNullable<IAutoMovieHumanPose["arms"]>>;
-    readonly legs?: Partial<NonNullable<IAutoMovieHumanPose["legs"]>>;
+  export interface IParameters extends Omit<IAutoMovieHumanParameters, "head" | "extremities"> {
+    /** Cranial and facial dimensions. An absent size of the skull is estimated from all stated measures, an absent feature of the face from the sex. */
+    readonly head?: IAutoMovieHumanHeadAnatomy.IInput;
+    /** Dimensions of each hand, arm, foot and leg. An absent one is estimated from all stated measures, an absent thumb from the length of its hand, and an absent arm or leg is that of the body. */
+    readonly extremities?: IAutoMovieHumanHeadAnatomy.Partially<IAutoMovieHumanExtremityDimensions>;
   }
 
   /** One measured datum. Do not mirror the other side or derive pivots from skin. */

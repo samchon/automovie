@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelSweepRequest,
-  IAutoMovieModelSweepSample, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBox, IAutoMovieTransform,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMovieModelSweepRequest,
+  IAutoMovieModelSweepSample,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
@@ -12,8 +17,8 @@ import type { modelState } from "../model-runtime/modelState";
 import type { poseModel } from "../model-runtime/poseModel";
 import { posedSolids } from "../model-runtime/posedSolids";
 import { compose } from "../rigid-transforms/transform/compose";
-import type { ISweepRoot } from "./ISweepRoot";
 import type { ISweepPair } from "./ISweepPair";
+import type { ISweepRoot } from "./ISweepRoot";
 import { advanceSweep } from "./advanceSweep";
 import { compareSweepRoots } from "./compareSweepRoots";
 import { prepareBoxSweep } from "./prepareBoxSweep";
@@ -51,7 +56,11 @@ export function modelSweep(
     if (read) obstacles.push([i, read.box]);
     cores.push(read?.core ?? { points: [], radius: 0 });
   }
-  const clear: IAutoMovieModelSweepSample = { type: "sweep", phase: null, part: null };
+  const clear: IAutoMovieModelSweepSample = {
+    type: "sweep",
+    phase: null,
+    part: null,
+  };
   if (!obstacles.length) return clear;
 
   const moments = sweepPieces(record, start, end, state);
@@ -68,17 +77,29 @@ export function modelSweep(
   let moves: boolean = false;
   for (const joint of record.joints) {
     const { id, parent, rest } = joint;
-    const carrier: string | null | undefined = parent === null ? undefined : carriers.get(parent);
+    const carrier: string | null | undefined = parent === null
+      ? undefined
+      : carriers.get(parent);
     const row: readonly number[] = start[id]!;
-    const changed: boolean = moments.some((moment) => moment.state[id]!.some((value, i) => value !== row[i]));
+    const changed: boolean = moments.some((moment) =>
+      moment.state[id]!.some((value, i) => value !== row[i]),
+    );
     moves ||= changed;
     if (changed) {
-      const single: boolean = !bent && carrier === undefined && joint.axes.length === 1;
+      const single: boolean = !bent &&
+        carrier === undefined &&
+        joint.axes.length === 1;
       carriers.set(id, single ? id : null);
       if (single) driven.push(joint);
     } else if (carrier !== undefined) carriers.set(id, carrier);
     fixed[id] = changed ? row.map(() => 0) : row;
-    if ((parent !== null && held.has(parent)) || (!changed && row.some(Boolean))) held.add(id);
+    if (
+      (parent !== null &&
+      held.has(parent)) ||
+      (!changed &&
+      row.some(Boolean))
+    )
+      held.add(id);
     frames.set(id, parent === null ? rest : compose(frames.get(parent)!, rest));
   }
   if (!moves) return clear;
@@ -114,29 +135,49 @@ export function modelSweep(
   const pending: [ISweepPair, ISweepRoot | null][] = [];
   for (const [index, part] of record.model.parts.entries()) {
     if (!Object.hasOwn(record.links, part.id)) continue;
-    const carrier: string | null | undefined = carriers.get(record.links[part.id]!);
+    const carrier: string | null | undefined = carriers.get(
+      record.links[part.id]!,
+    );
     if (carrier === undefined) continue;
     const shapes: readonly IAutoMoviePhysicalShape[] = base.parts[index] === part
-      ? Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []
+      ? Object.hasOwn(record.solids, part.id)
+        ? record.solids[part.id]!
+        : []
       : posedSolids(record, base.parts, [part.id]);
     if (!shapes.length) {
-      issues.tell(producer, "reference", ["parts", index],
-        `The moving part ${part.id} has no collider, so nothing is swept for it.`, part.id);
+      issues.tell(
+        producer,
+        "reference",
+        ["parts", index],
+        `The moving part ${part.id} has no collider, so nothing is swept for it.`,
+        part.id,
+      );
       continue;
     }
-    const sweep: Sweep | undefined = carrier === null ? undefined : sweeps.get(carrier);
+    const sweep: Sweep | undefined = carrier === null
+      ? undefined
+      : sweeps.get(carrier);
     for (const [k, shape] of shapes.entries()) {
-      const box: IAutoMoviePhysicalShapeBox | undefined = sweep && attempt(() => sweepEnclosure(shape));
+      const box: IAutoMoviePhysicalShapeBox | undefined = sweep &&
+        attempt(() => sweepEnclosure(shape));
       for (const [i, obstacle] of obstacles) {
         const pair: ISweepPair = { part: index, shape: k, obstacle: i };
         every.push(pair);
-        const entry: ISweepRoot | null | undefined = sweep && box ? attempt(() => sweep(box, obstacle)) : undefined;
+        const entry: ISweepRoot | null | undefined = sweep && box
+          ? attempt(() => sweep(box, obstacle))
+          : undefined;
         if (entry === null) continue;
-        if (!entry || shape.kind !== "box" || request.obstacles[i]!.kind !== "box") {
+        if (
+          !entry ||
+          shape.kind !== "box" ||
+          request.obstacles[i]!.kind !== "box"
+        ) {
           pending.push([pair, entry ?? null]);
           continue;
         }
-        const order: number | undefined = first ? attempt(() => compareSweepRoots(entry, first!)) : -1;
+        const order: number | undefined = first
+          ? attempt(() => compareSweepRoots(entry, first!))
+          : -1;
         // Two exact roots that cannot be told apart are both advanced.
         if (order === undefined) pending.push([pair, null]);
         else if (order < 0) {
@@ -146,16 +187,26 @@ export function modelSweep(
       }
     }
   }
-  const phase: number | null | undefined = first && attempt(() => sweepFraction(first!));
-  const exact: { phase: number; part: number } | null = typeof phase === "number" ? { phase, part: winner } : null;
+  const phase: number | null | undefined = first &&
+    attempt(() => sweepFraction(first!));
+  const exact: { phase: number; part: number } | null = typeof phase === "number"
+    ? { phase, part: winner }
+    : null;
   // A pair whose boxes meet no earlier than the first exact contact cannot come before it.
-  const rest: ISweepPair[] = phase === undefined ? every : pending.filter(([pair, entry]) => {
+  const rest: ISweepPair[] = phase === undefined ? every : pending.filter((
+    [pair, entry],
+  ) => {
     if (!entry || !first) return true;
     const order: number | undefined = attempt(() => compareSweepRoots(entry, first!));
     return order === undefined || order < 0 || (order === 0 && pair.part < winner);
   }).map(([pair]) => pair);
-  const met = rest.length ? advanceSweep(record, pose, moments, rest, cores, exact?.phase ?? 1) : null;
-  if (!met || exact && exact.part < met.pair.part && met.phase >= exact.phase - met.slack)
+  const met = rest.length
+    ? advanceSweep(record, pose, moments, rest, cores, exact?.phase ?? 1)
+    : null;
+  if (
+    !met ||
+    exact && exact.part < met.pair.part && met.phase >= exact.phase - met.slack
+  )
     return exact ? { type: "sweep", phase: exact.phase, part: record.model.parts[exact.part]!.id } : clear;
   const part: string = record.model.parts[met.pair.part]!.id;
   if (!met.certain) issues.tell(producer, "uncertain", ["obstacles", met.pair.obstacle],
@@ -165,7 +216,8 @@ export function modelSweep(
 
   function resolve(key: "start" | "end"): State {
     return state(request[key], (segments, reason, value) =>
-      issues.tell(producer, "range", [key, ...segments], reason, value));
+      issues.tell(producer, "range", [key, ...segments], reason, value),
+    );
   }
 
   /** Read an exact answer, or nothing where the arithmetic cannot certify one. */

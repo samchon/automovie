@@ -5,13 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Canonical producer and authoring contract for Discus. */
+/** Declares a discus for competition. */
 export namespace AutoMovieArchetypeDiscus {
   /**
    * The categories:
@@ -25,9 +26,9 @@ export namespace AutoMovieArchetypeDiscus {
    * The affordance ids:
    *
    * - `grip`: the disc held flat from above, its thickness the aperture.
-   * - `rim`: the top of the rim toward `+Z`, where the fingertips hook.
+   * - `edge`: the top of the rim toward `+Z`, where the fingertips hook.
    */
-  export type Affordance = "grip" | "rim";
+  export type Affordance = "grip" | "edge";
 
   /**
    * The free dimensions, metres unless stated:
@@ -55,20 +56,31 @@ export namespace AutoMovieArchetypeDiscus {
   > = DISCUS_REFERENCE;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `disc`: the body.
+   * - `rim`: the edge round it.
+   */
+  export type Colored = "disc" | "rim";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.discus;
+
+  /**
    * The parameters: the category, and any free dimension the author states, inside
    * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
-    /** Which category. */
-    kind: Kind;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+    /** Whose rules it keeps; its author's own where absent, who then states its sizes. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `discus` when absent. */
     id?: string;
   }
-
-  /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -85,7 +97,7 @@ export namespace AutoMovieArchetypeDiscus {
    *
    * It lies on the level middle of its side, its centre over the origin. `grip` is the
    * disc as the throwing hand holds it, laid flat on its top with the fingertips
-   * over the rim, its thickness the aperture; `rim` is the top of the rim the
+   * over the rim, its thickness the aperture; `edge` is the top of the rim the
    * fingertips hook, toward `+Z`.
    *
    * @param params The category and any dimension the author fixes.
@@ -101,4 +113,12 @@ export namespace AutoMovieArchetypeDiscus {
   > {
     return createDiscusArchetype(params, seed);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

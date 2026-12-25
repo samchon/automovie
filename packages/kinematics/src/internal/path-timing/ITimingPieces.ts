@@ -1,5 +1,3 @@
-import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
-
 /** A part of a timing with its own clock, which begins at 0. */
 export interface ITimingPieces {
   /** Seconds of the knots. */
@@ -7,7 +5,4 @@ export interface ITimingPieces {
 
   /** Four coefficients of the parameter for each piece. */
   readonly coefficients: readonly number[];
-
-  /** Stretches in which a limit is reached. */
-  readonly limited: readonly AutoMovieKinematicsPathTiming.ILimited[];
 }

@@ -9,7 +9,7 @@ import type { IAutoMovieFontKerning } from "./IAutoMovieFontKerning";
  *
  * Kerning is the horizontal pair adjustment of `GPOS`, or of `kern` format 0 when
  * `GPOS` states none. Other positioning, `GSUB` and complex-script shaping are not
- * applied, so scripts needing them cannot be set.
+ * applied, so the browser sets a text whose script needs them, from the same file.
  */
 export interface IAutoMovieFont {
   /**

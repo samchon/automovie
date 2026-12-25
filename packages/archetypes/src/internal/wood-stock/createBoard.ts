@@ -1,66 +1,82 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { WOOD_STOCK_COLORS } from "./WOOD_STOCK_COLORS";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
-
-type Affordance = AutoMovieArchetypeWoodStock.Affordance;
-type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 
 /**
  * A plank lying flat along X, measured from its `+X` end. The line to cut and the
  * place to hold stand only where their author states how far in they lie.
+ *
+ * With a line it is two pieces that a joint without travel holds together on it, so
+ * that a cut there parts them.
  */
 export function createBoard(
   params: AutoMovieArchetypeWoodStock.IBoardParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const width = { dimension: "width" } as const;
-  const thickness = { dimension: "thickness" } as const;
+  const { kind: _kind, location, id, color = WOOD_STOCK_COLORS.board, ...fixed } = params;
+  const { cut: line, hold } = fixed;
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const thickness = quantity<Dimension>("thickness");
+  const cut = quantity<Dimension>("cut");
   const across = { x: 0, y: 0, z: 1 };
+  const lined: boolean = line !== undefined;
+  const kept = lined ? difference<Dimension>(length, cut) : length;
+  const measured = lined ? "offcut" : "board";
+  const piece = (
+    name: "board" | "offcut",
+    along: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id: name,
+    shape: { type: "box", width: along, height: thickness, depth: width },
+    color,
+  });
   const end = (
     name: "measureEnd" | "farEnd",
+    part: "board" | "offcut",
     side: 1 | -1,
-  ): IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<Affordance>,
-    Dimension
-  > => ({
+  ): Site => ({
     id: name,
-    kind: "surface",
-    direction: "normal",
     at: {
-      part: "board",
+      part,
       align: { x: side === 1 ? "max" : "min" },
       facing: { out: { x: side, y: 0, z: 0 }, along: across },
     },
     width,
     depth: thickness,
   });
+  /** A place on a piece's top, so far in from its `+X` end. */
+  const inward = (
+    name: "cutLine" | "grip",
+    part: "board" | "offcut",
+    from: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ): Site => ({
+    id: name,
+    at: {
+      part,
+      align: { x: "max", y: "max" },
+      offset: { x: scaled(-1, from) },
+      facing: { out: { x: 0, y: 1, z: 0 }, along: across },
+    },
+    width,
+  });
   const places = (
     [
-      { name: "cutLine", from: "cut", reason: "The line lies on the board." },
-      { name: "hold", from: "hold", reason: "The hand holds the board itself." },
+      { from: "cut", reason: "The line lies on the board." },
+      { from: "hold", reason: "The hand holds the board itself." },
     ] as const
   ).filter(({ from }) => fixed[from] !== undefined);
-  const inward = ({ name, from }: (typeof places)[number]) =>
-    ({
-      id: name,
-      kind: "surface",
-      direction: "normal",
-      at: {
-        part: "board",
-        align: { x: "max", y: "max" },
-        offset: { x: scaled<Dimension>(-1, { dimension: from }) },
-        facing: { out: { x: 0, y: 1, z: 0 }, along: across },
-      },
-      width,
-    }) as const;
   return {
     type: "model",
     location,
@@ -71,55 +87,80 @@ export function createBoard(
       units: WOOD_STOCK_UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "board", options: woodStockOptions(fixed) } },
+      choices: { kind: { value: "board", options: woodStockOptions } },
       constraints: places.map(({ from, reason }) => ({
         terms: { length: 1, [from]: -1 },
         minimum: 0,
         reason,
       })),
     },
-    parts: [
-      {
-        id: "board",
-        shape: {
-          type: "box",
-          width: { dimension: "length" },
-          height: thickness,
-          depth: width,
-        },
-        color: "#c89f6a",
-      },
-    ],
+    parts: [piece("board", kept), ...(lined ? [piece("offcut", cut)] : [])],
     connections: [
       {
-        parent: { part: null },
-        child: { part: "board", align: { y: "min" } },
+        parent: { part: null, offset: { x: scaled(-0.5, length) } },
+        child: { part: "board", align: { x: "min", y: "min" } },
       },
+      ...(lined
+        ? [
+            {
+              parent: { part: null, offset: { x: scaled(0.5, length) } },
+              child: { part: "offcut", align: { x: "max", y: "min" } },
+            } as const,
+          ]
+        : []),
     ],
+    ...(lined
+      ? {
+          joints: [
+            {
+              id: "cut",
+              kind: "hinge",
+              at: { part: "board", align: { x: "max" } },
+              carries: ["offcut"],
+              rides: null,
+            } as const,
+          ],
+          rig: {
+            loose: [{ type: "joints", id: "wood", joints: ["cut"] } as const],
+          },
+        }
+      : {}),
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "board", align: { y: "max" } },
       },
-      end("measureEnd", 1),
-      end("farEnd", -1),
-      ...places.map(inward),
+      end("measureEnd", measured, 1),
+      end("farEnd", "board", -1),
+      ...(lined ? [inward("cutLine", "board", 0)] : []),
+      ...(hold === undefined
+        ? []
+        : [
+            line !== undefined && hold > line
+              ? inward("grip", "board", difference<Dimension>(quantity("hold"), cut))
+              : inward("grip", measured, quantity("hold")),
+          ]),
       {
         id: "edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "board",
           align: { z: "max" },
           facing: { out: across, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
-        length: { dimension: "length" },
+        length: kept,
       },
     ]),
     stands: true,
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeWoodStock.Affordance;
+
+type Dimension = AutoMovieArchetypeWoodStock.Dimension;
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<Affordance>,
+  Dimension
+>;

@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingBound, IAutoMovieStagingScalar } from "@automovie/interface";
+import type {
+  IAutoMovieStagingBound,
+  IAutoMovieStagingScalar,
+} from "@automovie/interface";
 
 import type { IMeasureBound } from "./IMeasureBound";
 import type { IMeasureBounds } from "./IMeasureBounds";
@@ -14,13 +17,29 @@ import { sameValue } from "./sameValue";
  * statement knows, so a curve is read where the statement states the same bounds for this
  * measure.
  */
-export function questionBounds(measures: IStatementMeasures, measure: number | string, within: IAutoMovieStagingBound): IMeasureBounds | null {
-  const plain = (scalar: IAutoMovieStagingScalar | undefined): scalar is number | undefined => scalar === undefined || typeof scalar === "number";
-  const bound = (value: number | undefined): IMeasureBound | null => (value === undefined ? null : boundNumber(value));
+export function questionBounds(
+  measures: IStatementMeasures,
+  measure: number | string,
+  within: IAutoMovieStagingBound,
+): IMeasureBounds | null {
+  const plain = (
+    scalar: IAutoMovieStagingScalar | undefined,
+  ): scalar is number | undefined => scalar === undefined ||
+    typeof scalar === "number";
+  const bound = (value: number | undefined): IMeasureBound | null => (value === undefined
+    ? null
+    : boundNumber(value));
   const { least, most } = within;
-  if (plain(least) && plain(most)) return { least: bound(least), most: bound(most) };
-  if (measures.aim && measure === 0 && sameValue(measures.aim.stated, within)) return measures.aim;
+  if (plain(least) && plain(most))
+    return { least: bound(least), most: bound(most) };
+  if (measures.aim && measure === 0 && sameValue(measures.aim.stated, within))
+    return measures.aim;
   for (const leaf of measures.predicate ? listLeaves(measures.predicate) : [])
-    if (leaf.type === "within" && leaf.measure === measure && sameValue(leaf.stated, within)) return leaf.bounds;
+    if (
+      leaf.type === "within" &&
+      leaf.measure === measure &&
+      sameValue(leaf.stated, within)
+    )
+      return leaf.bounds;
   return null;
 }

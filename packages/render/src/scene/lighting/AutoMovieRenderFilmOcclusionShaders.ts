@@ -1,3 +1,6 @@
+import type { IAutoMovieFilmShading } from "@automovie/interface";
+
+import { FILM_OCCLUSION_DEFAULTS } from "../../internal/film-compositing/FILM_OCCLUSION_DEFAULTS";
 import { FILM_OCCLUSION_SHADERS } from "../../internal/film-compositing/FILM_OCCLUSION_SHADERS";
 
 /**
@@ -29,12 +32,20 @@ import { FILM_OCCLUSION_SHADERS } from "../../internal/film-compositing/FILM_OCC
  * pixels away, `r` being the projected radius in pixels, and is snapped to the
  * centre of a depth texel. The number of steps that meet a surface therefore
  * depends on its size over its distance, and not on how far away it lies.
+ *
+ * `DEFAULTS` are the settings of a film that states only its radius.
  */
-export const AutoMovieRenderFilmOcclusionShaders: AutoMovieRenderFilmOcclusionShaders.ISources =
-  FILM_OCCLUSION_SHADERS;
+export const AutoMovieRenderFilmOcclusionShaders: AutoMovieRenderFilmOcclusionShaders.IPublished =
+  { ...FILM_OCCLUSION_SHADERS, DEFAULTS: FILM_OCCLUSION_DEFAULTS };
 
 /** Named shapes and data of `AutoMovieRenderFilmOcclusionShaders`. */
 export namespace AutoMovieRenderFilmOcclusionShaders {
+  /** The programs with the settings of a film that states only its radius. */
+  export interface IPublished extends ISources {
+    /** Falloff, thin-surface compensation, directions and steps. */
+    readonly DEFAULTS: Readonly<Required<Omit<IAutoMovieFilmShading.IOcclusion, "radius">>>;
+  }
+
   /** The GLSL ES 3.00 sources of the ambient occlusion's two passes. */
   export interface ISources {
     /** The horizon search, writing visibility in red. */

@@ -6,7 +6,7 @@ import type { IHumanHairBody } from "./IHumanHairBody";
 import { dropHumanHair } from "./dropHumanHair";
 
 /** A head that is out of the way. */
-const shell: IHumanHairShell = { radius: (): number => 0.05, clear: (): void => {} };
+const shell: IHumanHairShell = { base: -0.13, radius: (): number => 0.05, clear: (): void => {} };
 
 /** A shoulder with square edges, 12 cm deep, whose top lies 18 cm under the middle of the head. */
 const TOP: number = -0.18;
@@ -36,7 +36,7 @@ test("hair that lands on a shoulder goes over it without a corner", (): void => 
     for (let k: number = 1; k < count; ++k) {
       assert.ok(Math.abs(Math.hypot(...way(k - 1, k)) - step) < 1e-9, `${x} keeps its length at ${k}`);
       const inside: number = Math.min(TOP - path[3 * k + 1]!, EDGE - Math.abs(path[3 * k]!));
-      assert.ok(inside < 1e-3, `${x} goes ${inside} into the shoulder at ${k}`);
+      assert.ok(inside < 0, `${x} goes ${inside} into the shoulder at ${k}`);
     }
     // It hangs before the shoulder at its end.
     assert.ok(path[3 * count - 2]! < TOP - 0.05 && side * path[3 * count - 3]! > EDGE, `${x} ends at ${path.slice(-3)}`);

@@ -17,7 +17,12 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * @param z Rightward rest place, metres.
  * @param seed Pattern, an unsigned 32-bit integer.
  */
-export function mottleHumanSkin(x: number, y: number, z: number, seed: number): number {
+export function mottleHumanSkin(
+  x: number,
+  y: number,
+  z: number,
+  seed: number,
+): number {
   let sum: number = 0;
   for (let i: number = 0; i < FIELDS.length; ++i) {
     const [size, share]: readonly [number, number] = FIELDS[i]!;
@@ -35,7 +40,11 @@ export function mottleHumanSkin(x: number, y: number, z: number, seed: number): 
 }
 
 /** Size of a patch in metres and its share of the whole. */
-const FIELDS: readonly (readonly [number, number])[] = [[0.043, 0.45], [0.017, 0.33], [0.0071, 0.22]];
+const FIELDS: readonly (readonly [number, number])[] = [
+  [0.043, 0.45],
+  [0.017, 0.33],
+  [0.0071, 0.22],
+];
 
 /** Own: step of the stream between two layers of the field. */
 const LAYER: number = 104729;

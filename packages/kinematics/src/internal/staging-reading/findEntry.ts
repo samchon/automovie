@@ -1,10 +1,8 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IPassChoice } from "./IPassChoice";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { refuseName } from "./refuseName";
 
 /**
  * Find what an id means in a scope: in the scope itself first and then outward. A slash
@@ -17,7 +15,7 @@ import { refuseName } from "./refuseName";
  */
 export function findEntry(
   { report }: IReading,
-  segments: ReadingPath,
+  segments: Reading.ReadingPath,
   scope: IReadingScope,
   name: string,
   { pass, later }: IPassChoice = {},
@@ -30,19 +28,35 @@ export function findEntry(
   }
   const [id, ...inner] = steps as [string, ...string[]];
   const chain: IReadingScope[] = [];
-  for (let at: IReadingScope | null = start; at !== null; at = at.parent) chain.push(at);
-  if (chain.length === 0) return lost("a statement in reach: nothing lies outside the staging");
+  for (let at: IReadingScope | null = start; at !== null; at = at.parent)
+    chain.push(at);
+  if (chain.length === 0)
+    return lost("a statement in reach: nothing lies outside the staging");
   if (pass !== undefined && later !== undefined) {
-    refusePass("later", later, "Either pass or later", "Both state a pass.", "Remove one of both.");
+    refusePass(
+      "later",
+      later,
+      "Either pass or later",
+      "Both state a pass.",
+      "Remove one of both.",
+    );
     return null;
   }
   if (pass !== undefined) {
-    const cycles: readonly IReadingEntry[] = chain.flatMap(({ entries }): readonly IReadingEntry[] =>
-      Array.from(entries.values()).filter(({ inside, cycle }): boolean => cycle !== null && (inside[0]?.entries.has(id) ?? false)));
+    const cycles: readonly IReadingEntry[] = chain.flatMap(
+      ({ entries }): readonly IReadingEntry[] =>
+        Array.from(entries.values()).filter(
+          ({ inside, cycle }): boolean => cycle !== null && (inside[0]?.entries.has(id) ?? false),
+        ),
+    );
     if (cycles.length > 1) {
-      addFinding(report, {
-        kind: "ambiguous", segments, value: name, expected: "An id that one cycle in reach has",
-        reason: `The cycles ${cycles.map(({ node }): string => `"${node.id}"`).join(" and ")} both have "${id}".`, fix: "Give one of both another id.",
+      Reading.addFinding(report, {
+        kind: "ambiguous",
+        segments,
+        value: name,
+        expected: "An id that one cycle in reach has",
+        reason: `The cycles ${cycles.map(({ node }): string => `"${node.id}"`).join(" and ")} both have "${id}".`,
+        fix: "Give one of both another id.",
       });
       return null;
     }
@@ -51,19 +65,39 @@ export function findEntry(
     const number: number = pass < 0 ? passes.length + pass : pass;
     const found: IReadingScope | undefined = passes[number];
     if (found === undefined) {
-      addFinding(report, {
-        kind: "range", segments: [...segments.slice(0, -1), "pass"], value: pass, expected: `A pass from ${-passes.length} to ${passes.length - 1}`,
-        reason: `The cycle runs for ${passes.length} passes.`, fix: "Name a pass that runs.",
-        feasible: { kind: "range", minimum: -passes.length, maximum: passes.length - 1, unit: "", whole: true },
+      Reading.addFinding(report, {
+        kind: "range",
+        segments: [...segments.slice(0, -1), "pass"],
+        value: pass,
+        expected: `A pass from ${-passes.length} to ${passes.length - 1}`,
+        reason: `The cycle runs for ${passes.length} passes.`,
+        fix: "Name a pass that runs.",
+        feasible: {
+          kind: "range",
+          minimum: -passes.length,
+          maximum: passes.length - 1,
+          unit: "",
+          whole: true,
+        },
       });
       return null;
     }
     return descend(found);
   }
-  const own: IReadingScope | undefined = chain.find(({ entries }): boolean => entries.has(id));
+  const own: IReadingScope | undefined = chain.find(({ entries }): boolean =>
+    entries.has(id),
+  );
   if (own === undefined) {
-    const inside: boolean = chain.some(({ entries }): boolean => Array.from(entries.values()).some(({ inside: scopes }): boolean => scopes[0]?.entries.has(id) ?? false));
-    return lost(inside ? "a statement in reach: one of a group stands behind its id and a slash, one of a cycle needs its pass" : "a statement in reach");
+    const inside: boolean = chain.some(({ entries }): boolean =>
+      Array.from(entries.values()).some(
+        ({ inside: scopes }): boolean => scopes[0]?.entries.has(id) ?? false,
+      ),
+    );
+    return lost(
+      inside
+        ? "a statement in reach: one of a group stands behind its id and a slash, one of a cycle needs its pass"
+        : "a statement in reach",
+    );
   }
   if (later === undefined || later === 0) return descend(own);
   const way: string[] = [];
@@ -73,41 +107,85 @@ export function findEntry(
     at = at.parent;
   }
   if (at.cycle === null) {
-    refusePass("later", later, "A statement of a cycle around the reader", `"${name}" stands in no cycle.`, "Remove later.");
+    refusePass(
+      "later",
+      later,
+      "A statement of a cycle around the reader",
+      `"${name}" stands in no cycle.`,
+      "Remove later.",
+    );
     return null;
   }
   const next: IReadingScope | undefined = at.cycle.passes[at.pass + later];
-  if (next === undefined) return { entry: at.cycle.entry, beyond: later < 0 ? "begin" : "end" };
+  if (next === undefined)
+    return { entry: at.cycle.entry, beyond: later < 0 ? "begin" : "end" };
   let target: IReadingScope = next;
   for (const step of way) {
-    const inside: IReadingScope | undefined = target.entries.get(step)!.inside[0];
+    const inside: IReadingScope | undefined = target.entries.get(
+      step,
+    )!.inside[0];
     if (inside === undefined) return chosen(later);
     target = inside;
   }
   return target.entries.has(id) ? descend(target) : chosen(later);
 
   function chosen(value: number): null {
-    refusePass("later", value, "A statement that the other pass has", `A choice decides whether the other pass has "${name}".`, "Name a statement outside the choice.");
+    refusePass(
+      "later",
+      value,
+      "A statement that the other pass has",
+      `A choice decides whether the other pass has "${name}".`,
+      "Name a statement outside the choice.",
+    );
     return null;
   }
 
-  function descend(from: IReadingScope): { readonly entry: IReadingEntry; readonly beyond: null } | null {
+  function descend(
+    from: IReadingScope,
+  ): { readonly entry: IReadingEntry; readonly beyond: null } | null {
     let entry: IReadingEntry = from.entries.get(id)!;
     for (const step of inner) {
-      const next: IReadingEntry | undefined = entry.node.type === "group" ? entry.inside[0]!.entries.get(step) : undefined;
-      if (next === undefined) return lost(`a statement of the group "${entry.node.id}"`);
+      const next: IReadingEntry | undefined = entry.node.type === "group"
+        ? entry.inside[0]!.entries.get(step)
+        : undefined;
+      if (next === undefined)
+        return lost(`a statement of the group "${entry.node.id}"`);
       entry = next;
     }
     return { entry, beyond: null };
   }
 
   function lost(what: string): null {
-    refuseName(report, segments, name, what, new Set(chain.flatMap(({ entries }): readonly string[] => Array.from(entries.keys()))));
+    Reading.refuseName(
+      report,
+      segments,
+      name,
+      what,
+      new Set(
+        chain.flatMap(({ entries }): readonly string[] =>
+          Array.from(entries.keys()),
+        ),
+      ),
+    );
     return null;
   }
 
-  function refusePass(field: string, value: number, expected: string, reason: string, fix: string): void {
-    const place: ReadingPath = [...segments.slice(0, -1), field];
-    addFinding(report, { kind: "unsupported", segments: place, value, expected, reason, fix, remedy: { at: place } });
+  function refusePass(
+    field: string,
+    value: number,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    const place: Reading.ReadingPath = [...segments.slice(0, -1), field];
+    Reading.addFinding(report, {
+      kind: "unsupported",
+      segments: place,
+      value,
+      expected,
+      reason,
+      fix,
+      remedy: { at: place },
+    });
   }
 }

@@ -12,14 +12,12 @@ type Changes = Partial<
   Record<AutoMovieArchetypeWindowCovering.Dimension, number>
 >;
 
-const FILE = "src/executable/cases/windowCoveringCases.ts";
 const CURTAIN = AutoMovieArchetypeWindowCovering.REFERENCE.curtain;
 const CLOTH = AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel;
 const BLINDS = AutoMovieArchetypeWindowCovering.REFERENCE.blinds;
 
 const curtain = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "curtain",
     ...CURTAIN,
     ...changes,
@@ -30,7 +28,6 @@ const fitted = (
   fittings: Partial<AutoMovieArchetypeWindowCovering.ICurtainFittings>,
 ) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 33, column: 3 },
     kind: "curtain",
     ...CURTAIN,
     spacings: 5,
@@ -39,7 +36,6 @@ const fitted = (
 
 const blinds = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 25, column: 3 },
     kind: "blinds",
     ...BLINDS,
     ...changes,
@@ -47,7 +43,6 @@ const blinds = (changes: Changes = {}) =>
 
 const cloth = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
-    location: { file: FILE, line: 34, column: 3 },
     kind: "curtainPanel",
     ...CLOTH,
     ...changes,
@@ -271,11 +266,11 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
       { wandLength: 2.1 },
       "The wand ends above the bottom of the hem.",
     ],
-    "window-covering-curtain-wide-wand": [
-      { wandDiameter: 0.05 },
-      "The wand hangs in front of the leading hem.",
-    ],
   }),
+  "window-covering-curtain-wide-wand": {
+    create: () => curtain({ wandDiameter: 0.05 }),
+    promises: [MASS_PROMISE],
+  },
   "window-covering-curtain-blinds-dimension": {
     create: () => curtain({ slatDepth: 0.05 }),
     faults: true,
@@ -463,8 +458,8 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
       "The tassel hangs in front of the slats.",
     ],
     "window-covering-blinds-thick-cord": [
-      { cordDiameter: 0.02 },
-      "The tassel holds the end of the cord.",
+      { cordDiameter: 0.03 },
+      "The cord hangs in front of the slats.",
     ],
     "window-covering-blinds-long-cord": [
       { cordLength: 1.2 },

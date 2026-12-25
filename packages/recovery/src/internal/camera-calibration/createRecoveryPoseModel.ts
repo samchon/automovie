@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 
-import { createRecoveryMapTangent } from "./createRecoveryMapTangent";
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";
 import type { IRecoveryPoseModel } from "./IRecoveryPoseModel";
 import type { IRecoveryPoseModelPose } from "./IRecoveryPoseModelPose";
+import { createRecoveryMapTangent } from "./createRecoveryMapTangent";
 
 /**
  * Build the pixel epipolar matrix and five local derivatives from the
@@ -14,7 +14,9 @@ export function createRecoveryPoseModel(
   first: IRecoveryInverseCameraChart,
   second: IRecoveryInverseCameraChart,
 ): IRecoveryPoseModel {
-  const tangent: [number, number, number][] = createRecoveryMapTangent(pose.translation);
+  const tangent: [number, number, number][] = createRecoveryMapTangent(
+    pose.translation,
+  );
   const length: number = Math.hypot(...pose.translation);
   const tx: number[] = AutoMovieGeometryMatrix3.skew(
     pose.translation.map((value: number): number => value / length),

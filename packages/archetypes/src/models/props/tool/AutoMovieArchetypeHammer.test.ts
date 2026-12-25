@@ -13,17 +13,10 @@ import {
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeHammer.test.ts",
-  line: 17,
-  column: 1,
-} as const;
-
 /** The reference hammer, and an engineer's hammer of authored sizes. */
 const HAMMERS: readonly AutoMovieArchetypeHammer.IParams[] = [
-  { ...TOOL_INPUTS.hammer, location: LOCATION },
+  { ...TOOL_INPUTS.hammer },
   {
-    location: LOCATION,
     length: 0.36,
     gripDiameter: 0.032,
     mass: 0.95,
@@ -68,7 +61,6 @@ describe("AutoMovieArchetypeHammer", (): void => {
           `${peen} strikes with its front`,
         );
         const grip = stationerySite(model, "grip");
-        assert.equal(grip.grip, "power");
         assert.ok(Math.abs(grip.length! - (hammer.gripLength ?? 0.12)) <= 1e-9);
       }
   });

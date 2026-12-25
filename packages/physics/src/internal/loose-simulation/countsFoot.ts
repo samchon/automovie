@@ -22,8 +22,11 @@ export function countsFoot(
 ): boolean {
   const { around, befores, behinds } = weave.chains;
   function meets(other: number): boolean {
-    return other >= 0 && around[point].some((own) => findCross(one, weave, own, other) !== null);
+    return other >= 0 &&
+      around[point].some((own) => findCross(one, weave, own, other) !== null);
   }
   if (share === 0) return !meets(befores[piece]);
-  return share < 1 || !meets(behinds[piece]) || readFoot(one, point, behinds[piece], places).feet[1] === 0;
+  return share < 1 ||
+    !meets(behinds[piece]) ||
+    readFoot(one, point, behinds[piece], places).feet[1] === 0;
 }

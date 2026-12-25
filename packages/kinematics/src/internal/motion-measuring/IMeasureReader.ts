@@ -43,6 +43,13 @@ export type IMeasureReader =
   | { readonly type: "load"; readonly relation: number; readonly part: "normal" | "across" }
   | { readonly type: "slip"; readonly relation: number }
   | {
+      readonly type: "travel";
+      readonly frame: IAutoMovieResolvedFrame;
+      readonly in: IAutoMovieResolvedFrame;
+      /** Number of the moment from which the way counts. */
+      readonly since: number;
+    }
+  | {
       readonly type: "solids";
       readonly a: IAutoMovieResolvedSet;
       readonly b: IAutoMovieResolvedSet;

@@ -3,6 +3,7 @@ import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@au
 
 import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { readHumanFingerGirths } from "../internal/digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../internal/profile-loft/IHumanSkinNode";
@@ -35,7 +36,9 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
 
 function sketchPerson(): ISketches {
   const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F1_PARAMETERS);
-  return sketchHumanSkin(humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body)).sketches;
+  return sketchHumanSkin(
+    humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body), readHumanFingerGirths(F1_PARAMETERS.extremities),
+  ).sketches;
 }
 
 const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nostril", "lips", "lipSlit"];
@@ -95,7 +98,7 @@ function modelOf(id: string, { positions, normals, indices, owners, parts }: IHu
     }] : [];
   });
   return {
-    id, name: null, origin: "generated", asset: null, body: null, skeleton: null, parts: drawn,
+    id, name: null, origin: "generated", asset: null, body: null, parts: drawn,
     materials: [{
       id: "clay", name: null, baseColor: { r: 0.62, g: 0.58, b: 0.55, a: 1, hex: null },
       opacity: 1, metallic: 0, roughness: 0.8, emissive: null, baseColorTexture: null,

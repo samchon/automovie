@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { GroomingPropDrawFigures } from "./GroomingPropDrawFigures";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
-import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
 
 /**
  * Tubes by width, and razors by length and mass.
@@ -18,9 +17,7 @@ import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels"
  * @reference [Tools of Men](https://www.toolsofmen.com/?p=46812): the length of
  *   about 5.4 in and the 35 g of `gilletteMach3`.
  */
-export const GROOMING_PROP_DRAW_MODELS: Readonly<{
-  [K in GroomingPropDrawKind]?: Readonly<Record<IGroomingPropDrawKindModels[K], GroomingPropDrawFigures>>;
-}> = {
+export const GROOMING_PROP_DRAW_MODELS = {
   tube: {
     alltub13_5: { width: 0.0135 },
     alltub19: { width: 0.019 },
@@ -40,4 +37,11 @@ export const GROOMING_PROP_DRAW_MODELS: Readonly<{
       mass: 0.035,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      GroomingPropDrawKind,
+      Readonly<Record<string, GroomingPropDrawFigures>>
+    >
+  >
+>;

@@ -10,7 +10,11 @@ import assert from "node:assert/strict";
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { exportSource } from "../../fixtures/e2e-template-sdk/internal/exportSource";
 
-/** Two NTSC holds on one stage, trimmed two frames into its first occurrence. */
+/**
+ * Two NTSC holds on one stage, trimmed two frames into its first occurrence.
+ *
+ * Without a grant for the lights the delivery goes on, and tells the loss of each occurrence.
+ */
 export async function createExportTimeline(
   format: "glb" | "gltf",
   recipient: string,
@@ -72,7 +76,6 @@ export async function createExportTimeline(
           name: null,
           origin: "generated",
           body: null,
-          skeleton: null,
           asset: null,
           materials: [],
           parts: [
@@ -160,10 +163,11 @@ export async function createExportTimeline(
     },
   );
   assert.ok(strict.success, JSON.stringify(strict));
-  const refused: Awaited<ReturnType<typeof strict.value.prepare>> = await strict.value.prepare();
-  assert.ok(!refused.success);
+  const told: Awaited<ReturnType<typeof strict.value.prepare>> = await strict.value.prepare();
+  assert.ok(told.success, JSON.stringify(told));
+  told.value.dispose();
   assert.deepEqual(
-    refused.errors.map((error: IAutoMovieExportError): unknown[] => [
+    (told.warnings ?? []).map((error: IAutoMovieExportError): unknown[] => [
       error.kind,
       error.path,
       error.value,

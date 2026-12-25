@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import { cutSeconds } from "../least-work/cutSeconds";
 import { wayCurves } from "../least-work/wayCurves";
@@ -15,10 +19,20 @@ export function rollingCuts(
   interval: IAutoMovieMotionInterval,
 ): readonly number[] | string {
   if (interval.end <= interval.start) return [interval.start];
-  const seams: readonly number[] = cutSeconds([], interval, pieces.flatMap((piece): number[] => [piece.interval.start, piece.interval.end]));
+  const seams: readonly number[] = cutSeconds(
+    [],
+    interval,
+    pieces.flatMap((piece): number[] => [
+      piece.interval.start,
+      piece.interval.end,
+    ]),
+  );
   const cuts: number[] = [seams[0]!];
   for (let index: number = 1; index < seams.length; ++index) {
-    const part: IAutoMovieMotionInterval = { start: seams[index - 1]!, end: seams[index]! };
+    const part: IAutoMovieMotionInterval = {
+      start: seams[index - 1]!,
+      end: seams[index]!,
+    };
     const curves = wayCurves(staging, pieces, null, [flat, round], part);
     if (typeof curves === "string") return curves;
     cuts.push(...cutSeconds(curves, part, []).slice(1));

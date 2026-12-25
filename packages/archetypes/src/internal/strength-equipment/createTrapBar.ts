@@ -15,11 +15,7 @@ import { touching } from "../contact-surfaces/touching";
 import { TRAP_BAR_UNITS } from "./TRAP_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
-
-type Affordance = AutoMovieArchetypeTrapBar.Affordance;
-type Dimension = AutoMovieArchetypeTrapBar.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A hexagon to stand in, with a sleeve on either point and a handle across it at
@@ -32,8 +28,8 @@ export function createTrapBar(
   params: AutoMovieArchetypeTrapBar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const STEEL = "#2f3236";
-  const sleeves = declareBarSleeves(params.discs !== undefined);
+  const colors = { ...STRENGTH_COLORS.trapBar, ...params.colors };
+  const sleeves = declareBarSleeves(params.discs !== undefined, colors);
   const drawn = drawBarSleeves(params);
   const raised = params.raise !== undefined;
   const point = scaled(0.5, quantity<Dimension>("between"));
@@ -43,11 +39,16 @@ export function createTrapBar(
   const reach = quantity<Dimension>("reach");
   const raise = quantity<Dimension>("raise");
   const handleDiameter = quantity<Dimension>("handleDiameter");
-  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({ part: null, offset: { x, y, z } });
+  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const rod = (
     id: string, radius: Length, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
-    id, color: STEEL, shape: { type: "strut", radius, from, to, round: true },
+    id,
+    color: colors.frame,
+    shape: { type: "strut", radius, from, to, round: true },
   });
   const ends = [
     { name: "front", side: 1 },
@@ -83,10 +84,20 @@ export function createTrapBar(
       ];
     }),
   ];
-  const grip = (id: Affordance, part: string, side: 1 | -1): Node<IAutoMovieModelSite<Affordance>> => ({
-    id, kind: "handle", symmetry: "round",
-    at: { part, axes: "model", facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
-    grip: "power", aperture: handleDiameter, length: scaled(2, reach),
+  const grip = (
+    id: Affordance,
+    part: string,
+    side: 1 | -1,
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
+    id,
+    symmetry: "round",
+    at: {
+      part,
+      axes: "model",
+      facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+    },
+    aperture: handleDiameter,
+    length: scaled(2, reach),
   });
 
   return {
@@ -140,6 +151,14 @@ export function createTrapBar(
       constraints: drawn.constraints,
     },
     parts: [...frame, ...sleeves.parts],
+    fits: [
+      ...sleeves.fits,
+      // The frame's tubes and its handles are welded into each other's axes.
+      {
+        parts: [...frame.map(({ id }) => id), "sleeve-left", "sleeve-right"],
+        depth: { operator: "max", left: tube, right: thin },
+      },
+    ],
     connections: sleeves.connections,
     joints: sleeves.joints,
     sites: touching([
@@ -157,3 +176,8 @@ export function createTrapBar(
     },
   };
 }
+type Affordance = AutoMovieArchetypeTrapBar.Affordance;
+type Dimension = AutoMovieArchetypeTrapBar.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

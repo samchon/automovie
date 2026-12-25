@@ -6,25 +6,24 @@ import type {
 } from "@automovie/interface";
 
 import { MOVING_WALKWAY_BANDS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
+import { MOVING_WALKWAY_BUILD } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BUILD";
+import { MOVING_WALKWAY_COLORS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_COLORS";
+import { MOVING_WALKWAY_SIDES } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_SIDES";
 import { MOVING_WALKWAY_UNITS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
-import { beltMovingWalkwayArchetype } from "../../../internal/passenger-conveyance/beltMovingWalkwayArchetype";
 import { createMovingWalkwayArchetype } from "../../../internal/passenger-conveyance/createMovingWalkwayArchetype";
+import type { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 
-/**
- * Creates a deterministic moving walkway fixture and exposes its construction
- * parameters.
- */
+/** Declares a level moving walkway between two landings. */
 export namespace AutoMovieArchetypeMovingWalkway {
   /**
    * A horizontal moving walkway (autowalk): a level pallet band between two
    * combs, flush with the landings at `y = 0`.
    *
    * The entry comb lies across `x` at `z = 0` and the band runs toward `+Z` to
-   * the exit comb at `z = length`. The model draws the fixed structure: the
-   * landing plates, the band's coarse top surface and the two handrails. The
-   * pallet band that moves along `Z` is a separate rigid model,
-   * `AutoMovieArchetypeMovingWalkway.belt`, and `moving` clears its place in this
-   * one.
+   * the exit comb at `z = length`. The channel `run` states how many metres the
+   * band has gone: its pallets go to the exit comb, turn down and come back below
+   * without end, and a negative value runs them the other way. The two handrails
+   * are drawn still, since a smooth rail looks the same while it runs.
    *
    * @param params Fixed dimensions.
    * @param seed The seed for any unfixed dimension.
@@ -49,20 +48,30 @@ export namespace AutoMovieArchetypeMovingWalkway {
    *   where a rider waits and steps on.
    * - `exitLanding`: the fixed plate past the exit comb, the landing depth along `+Z`,
    *   where a rider steps off.
-   * - `band`: the pallet band's top between the combs at its middle, the band's
-   *   `length` deep, where a rider stands or walks while carried.
+   * - `band`: the place between the combs at its middle, the band's `length`
+   *   deep. It stays where it is while the pallets run through it.
+   * - `pallet0`, `pallet1` and so on: the tops of the pallets, numbered from the
+   *   entry comb along the way they run, each one `pitch` deep. A rider stands on
+   *   one and is carried. At rest `pallet0` comes up at the comb, the next ones
+   *   lie level and the last ones hang below.
+   * - `leftGrip0`, `rightGrip0` and so on: the stretch of each handrail beside the
+   *   pallet of that number, one `pitch` long, which runs with it. It is taken as
+   *   the handrails are.
    * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, the
    *   `railOffset` outside the band's edges at the `handrail` height. Each
    *   is a handle the band's `length` long that a hand grips in a power grip
    *   round its specified diameter, framed at the middle with `+Y` up and `+X` along `+Z`;
-   *   any turn about it is the same grasp.
+   *   its panel stands below it, so the hand closes from above.
    */
   export type Affordance =
     | "entryLanding"
     | "exitLanding"
     | "band"
+    | `pallet${number}`
     | "leftHandrail"
-    | "rightHandrail";
+    | "rightHandrail"
+    | `leftGrip${number}`
+    | `rightGrip${number}`;
 
   /**
    * Length and pallet width and handrail height in metres, and mass in
@@ -70,13 +79,51 @@ export namespace AutoMovieArchetypeMovingWalkway {
    */
   export type Dimension = "length" | "width" | "handrail" | "mass";
 
-  /** The moving band's width and length in metres and mass in kilograms. */
-  export type BeltDimension = "width" | "length" | "mass";
+  /** The pallets of the band and the way they turn back, metres. */
+  export interface IPallets {
+    /**
+     * From one pallet to the next, each as deep as this.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch: number;
+
+    /**
+     * Radius on which the band turns down behind each comb.
+     *
+     * @exclusiveMinimum 0
+     */
+    turn: number;
+  }
+
+  /** What stands beside the pallets: the skirts and the panels that carry the handrails. */
+  export type ISides = Pick<AutoMovieArchetypeEscalator.IBuild, "skirt" | "balustrade">;
+
+  /** The estimated sides of a walkway whose author states none. */
+  export const SIDES: Readonly<ISides> = MOVING_WALKWAY_SIDES;
+
+  /** The estimated pallets of a walkway whose author states none. */
+  export const PALLETS: Readonly<IPallets> = MOVING_WALKWAY_BUILD;
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `landings`: the two floor plates.
+   * - `pallets`: the pallets.
+   * - `skirts`: the skirts beside the pallets, the decks and the outer cladding.
+   * - `panels`: the panels under the handrails.
+   * - `rails`: the handrails.
+   */
+  export type Colored = "landings" | "pallets" | "skirts" | "panels" | "rails";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    MOVING_WALKWAY_COLORS;
 
   /** The dimensions the author states; a seed draws the rest from their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source of the builder call. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Installed mass in kilograms. */
     mass: number;
@@ -87,11 +134,14 @@ export namespace AutoMovieArchetypeMovingWalkway {
     railOffset: number;
     railDiameter: number;
 
-    /**
-     * Whether the band is a model of its own, the `belt`. The fixed structure's
-     * slab then lies under it instead of in its place. Absent, it stands for it.
-     */
-    moving?: boolean;
+    /** What differs from {@link PALLETS}. */
+    pallets?: Partial<IPallets>;
+
+    /** What differs from {@link SIDES}. */
+    sides?: Partial<ISides>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The scene's model identifier, `movingWalkway` when omitted. */
     id?: string;
@@ -104,23 +154,4 @@ export namespace AutoMovieArchetypeMovingWalkway {
   /** The dimensions' bands. */
   export const BANDS: Readonly<Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>> =
     MOVING_WALKWAY_BANDS;
-
-  /**
-   * The moving pallet band as its own rigid model, the size of the walkway's
-   * band, whose `band` surface lies at the same local point as the walkway's,
-   * so at rest the two coincide.
-   *
-   * @param params Fixed pallet geometry with the mass of the moving band alone.
-   */
-  export function belt(
-    params: IBelt,
-  ): IAutoMovieModelDeclaration<"band", BeltDimension> {
-    return beltMovingWalkwayArchetype(params);
-  }
-
-  /** Fixed band geometry shared with the walkway, with its own mass and id. */
-  export interface IBelt extends Pick<IParams, "location" | "id" | "mass" | "plate"> {
-    width: number;
-    length: number;
-  }
 }

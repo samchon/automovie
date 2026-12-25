@@ -155,6 +155,12 @@ test("outlines alone return the size of a box, and a gross mark is held back", (
   });
   const fit: IPhotoSubjectFit = requireRecoveryValue(fitSubject(model, views));
   for (const [j, expected] of [0.42, 0.4, 0.45].entries()) assert.ok(nclose(fit.values[j]!, expected, 1e-6), String(fit.values));
+  // A model that lists its triangles anew for each shape is compared alike.
+  const anew: IPhotoSubjectModel = {
+    ...model,
+    evaluate: ([w, d, h]) => ({ landmarks: new Map(), surface: { ...box([w!, d!, 0, h!]), indices: [...BOX] } }),
+  };
+  assert.deepEqual(requireRecoveryValue(fitSubject(anew, views)), fit);
 
   const marked: IPhotoSubjectView[] = [see(camera(30)), see(camera(-50))];
   const wrong: IPhotoSubjectView[] = marked.map((view, i) => (i === 0

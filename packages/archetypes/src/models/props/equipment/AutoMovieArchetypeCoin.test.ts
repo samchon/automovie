@@ -11,11 +11,6 @@ const coin = (
   sizes: Readonly<Record<AutoMovieArchetypeCoin.Dimension, number>>,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeCoin.create({
-    location: {
-      file: "src/models/props/equipment/AutoMovieArchetypeCoin.test.ts",
-      line: 13,
-      column: 3,
-    },
     ...sizes,
   });
 

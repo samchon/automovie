@@ -6,8 +6,9 @@ import type {
 
 import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
 import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 
-/** Public operations for Auto Movie Archetype Tightrope. */
+/** A tightrope, high wire or slackline between two posts. */
 export namespace AutoMovieArchetypeTightrope {
   /**
    * A tightrope or slackline: a wire stretched level between two anchor posts.
@@ -16,6 +17,10 @@ export namespace AutoMovieArchetypeTightrope {
    * along `X`. `bar` is the wire's middle, on its axis, `+Y` up: a walker
    * stands on it anywhere along its length (`lineWalk`, which also takes the
    * sag its load gives it).
+   *
+   * With a stated `sag`, the channel `wireSag` says how many metres the middle of
+   * the wire lies below its place at rest. The staging sets it. The lowest place is
+   * always the middle, wherever the walker stands.
    *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
@@ -46,17 +51,33 @@ export namespace AutoMovieArchetypeTightrope {
    * - `postRadius`: a post's radius.
    * - `overhang`: a post's head above the wire.
    * - `mass`: kilograms.
+   * - `sag`: how far the wire's middle goes down at most under its walker.
    */
-  export type Dimension = "height" | "span" | "diameter" | "postRadius" | "overhang" | "mass";
+  export type Dimension = "height" | "span" | "diameter" | "postRadius" | "overhang" | "mass" | "sag";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = TIGHTROPE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wire`, `posts`: each its own.
+   */
+  export type Colored = "wire" | "posts";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.tightrope;
+
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Record<Exclude<Dimension, "sag">, number> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+    /** Greatest sag of the wire's middle, metres; absent, the wire stays straight. */
+    sag?: number;
     /** The model's id, unique in a scene; `tightrope` when absent. */
     id?: string;
   }

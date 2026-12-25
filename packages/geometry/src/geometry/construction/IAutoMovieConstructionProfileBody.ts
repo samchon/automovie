@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
-
 /** Collapsed profile ends retained between face publication and skin closure. */
 export namespace IAutoMovieConstructionProfileBody {
   /**

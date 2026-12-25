@@ -1,9 +1,11 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagingManner } from "@automovie/interface";
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingManner,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { admitManner } from "./admitManner";
 import { findManners } from "./findManners";
 import { readNumber } from "./readNumber";
@@ -16,50 +18,95 @@ import { readNumber } from "./readNumber";
  * draw belongs to whoever owns the moment, so two statements that begin at one instant move
  * it once.
  */
-export function shiftTimes(reading: IReading, statements: readonly IAutoMovieResolvedStatement[]): void {
+export function shiftTimes(
+  reading: IReading,
+  statements: readonly IAutoMovieResolvedStatement[],
+): void {
   const { report, entries, moments, bases, named } = reading;
-  const events: ReadonlySet<number> = new Set(entries.flatMap(({ node, moment }): readonly number[] => (node.type === "instant" && node.at?.type === "event" ? [moment] : [])));
+  const events: ReadonlySet<number> = new Set(
+    entries.flatMap(
+      ({ node, moment }): readonly number[] => (node.type === "instant" && node.at?.type === "event"
+        ? [moment]
+        : []),
+    ),
+  );
   const shifts: Map<number, readonly [seconds: number, manner: IReadingEntry]> = new Map();
   for (const entry of entries) {
     const { node, number } = entry;
-    if (number < 0 || node.type === "manner" || node.type === "condition") continue;
-    const manner: IReadingEntry | null = admitManner(reading, entry, entry.segments, "a shift in time", findManners(reading, entry, ({ shift }): boolean => shift?.time !== undefined));
+    if (number < 0 || node.type === "manner" || node.type === "condition")
+      continue;
+    const manner: IReadingEntry | null = admitManner(
+      reading,
+      entry,
+      entry.segments,
+      "a shift in time",
+      findManners(
+        reading,
+        entry,
+        ({ shift }): boolean => shift?.time !== undefined,
+      ),
+    );
     if (manner === null) continue;
     const { from, to } = statements[number]!;
-    for (const moment of new Set([rootOf(from), rootOf(to)])) shift(entry, manner, moment);
+    for (const moment of new Set([rootOf(from), rootOf(to)]))
+      shift(entry, manner, moment);
   }
-  for (const [moment, [seconds]] of shifts) moments[moment] = { ...moments[moment]!, shift: seconds };
+  for (const [moment, [seconds]] of shifts)
+    moments[moment] =
+    { ...moments[moment]!, shift: seconds };
 
   function rootOf(moment: number): number {
     const source: number | undefined = named.get(moment) ?? bases.get(moment);
     return source === undefined ? moment : rootOf(source);
   }
 
-  function shift(entry: IReadingEntry, manner: IReadingEntry, moment: number): void {
+  function shift(
+    entry: IReadingEntry,
+    manner: IReadingEntry,
+    moment: number,
+  ): void {
     const { statement: owner, second, between } = moments[moment]!;
     if (owner === null || between !== null) return;
-    const segments: ReadingPath = [...manner.segments, "shift", "time"];
+    const segments: Reading.ReadingPath = [...manner.segments, "shift", "time"];
     const name: string = owner.path.join("/");
     if (second !== null) {
-      addFinding(report, {
-        warning: true, kind: "conflict", segments, value: name, expected: "A moment without a stated second",
-        reason: `The second of "${name}" is stated, so "${manner.node.id}" does not move it.`, fix: "State bounds in place of the second, or leave the instant out of the manner.",
+      Reading.addFinding(report, {
+        warning: true,
+        kind: "conflict",
+        segments,
+        value: name,
+        expected: "A moment without a stated second",
+        reason: `The second of "${name}" is stated, so "${manner.node.id}" does not move it.`,
+        fix: "State bounds in place of the second, or leave the instant out of the manner.",
       });
       return;
     }
     if (events.has(moment)) {
-      addFinding(report, {
-        told: true, kind: "unsupported", segments, value: name, expected: "A moment that is no event", reason: `"${name}" comes when its condition becomes true, so nothing can move it.`,
+      Reading.addFinding(report, {
+        told: true,
+        kind: "unsupported",
+        segments,
+        value: name,
+        expected: "A moment that is no event",
+        reason: `"${name}" comes when its condition becomes true, so nothing can move it.`,
         fix: "Let the manner bear on an instant that follows the event.",
       });
       return;
     }
     const { time } = (manner.node as IAutoMovieStagingManner).shift!;
-    const seconds: number = readNumber(reading, { ...entry, address: owner }, segments, time!, { unit: "s" });
-    const known: readonly [seconds: number, manner: IReadingEntry] | undefined = shifts.get(moment);
+    const seconds: number = readNumber(
+      reading,
+      { ...entry, address: owner },
+      segments,
+      time!,
+      { unit: "s" },
+    );
+    const known: readonly [seconds: number, manner: IReadingEntry] | undefined = shifts.get(
+      moment,
+    );
     if (known === undefined) shifts.set(moment, [seconds, manner]);
     else if (known[0] !== seconds)
-      addFinding(report, {
+      Reading.addFinding(report, {
         told: true, kind: "conflict", segments, value: name, expected: `One shift of "${name}"`,
         reason: `"${known[1].node.id}" moves "${name}" by ${known[0]} s and "${manner.node.id}" by ${seconds} s. The first one counts.`, fix: "Let one of both leave the statement out, or state equal shifts.",
       });

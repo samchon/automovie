@@ -5,12 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
+import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
+import { IRONING_SET_COLORS } from "../../../internal/ironing-set/IRONING_SET_COLORS";
 import { IRONING_SET_REFERENCE } from "../../../internal/ironing-set/IRONING_SET_REFERENCE";
 import { IRONING_SET_UNITS } from "../../../internal/ironing-set/IRONING_SET_UNITS";
 import { createClothesIron } from "../../../internal/ironing-set/createClothesIron";
 import { createIroningBoard } from "../../../internal/ironing-set/createIroningBoard";
-import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
-import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 
 /** Declares a hand iron and a standing ironing board. */
 export namespace AutoMovieArchetypeIroningSet {
@@ -20,7 +22,7 @@ export namespace AutoMovieArchetypeIroningSet {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -47,11 +49,11 @@ export namespace AutoMovieArchetypeIroningSet {
   /**
    * Places and controls:
    *
-   * - `handle`: the iron's carrying bar.
+   * - `grip`: the iron's carrying bar.
    * - `soleplate`: the iron's ironing face, facing down.
    * - `heelRest`: the back face the iron stands on when set down upright.
    * - `steamButton`, `dial`: the button on the bar and the heat knob.
-   * - `steamButtonPad`: the button's top, which the thumb presses, moving with it.
+   * - `steamButtonPush`: the button's top, which the thumb presses, moving with it.
    * - `boardTop`, `taperedNose`: the board's ironing faces.
    * - `ironRest`: the plate the iron is set on.
    * - `boardHeight`: lowers the board from its stated height, in metres, until
@@ -60,11 +62,11 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `outerFrame`, `innerFrame`: the crossed legs, which follow the board.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "soleplate"
     | "heelRest"
     | "steamButton"
-    | "steamButtonPad"
+    | "steamButtonPush"
     | "dial"
     | "boardTop"
     | "taperedNose"
@@ -99,7 +101,7 @@ export namespace AutoMovieArchetypeIroningSet {
 
   /**
    * Every measurement of either kind. Those after `mass` may be left out and
-   * then take an authored default or follow the others by authored shares:
+   * then take an estimated default or follow the others by estimated shares:
    *
    * - `soleLength`, `soleWidth`, `soleThickness`, `bodyHeight`: the iron.
    * - `handleHeight`, `handleDiameter`: the bar above the body and its girth.
@@ -111,7 +113,8 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `heelWidth`: the iron's heel plate, metres.
    * - `buttonAhead`, `dialBehind`: the button's place ahead of the sole's middle
    *   and the dial's behind it, metres.
-   * - `gripRoom`: the room under the bar over the dial that fingers need, metres.
+   * - `gripRoom`: the room under the bar over the dial that fingers need, metres; not
+   *   checked when left out.
    * - `dialTurn`: the heat dial's whole turn, degrees.
    * - `noseWidth`, `restWidth`: the board's narrow end and the iron rest, metres.
    * - `rearFoot`, `frontFoot`: the feet's distances behind and ahead of the
@@ -140,30 +143,30 @@ export namespace AutoMovieArchetypeIroningSet {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     IRONING_SET_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clothesIron: {}, ironingBoard: {} };
 
-  /** One authored layout of each kind. */
+  /** One layout of each kind. */
   export interface IReference {
-    /** One authored iron. */
+    /** The iron. */
     readonly clothesIron: Readonly<Record<IronDimension, number>>;
 
-    /** One authored board. */
+    /** The board. */
     readonly ironingBoard: Readonly<Record<BoardDimension, number>>;
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = IRONING_SET_REFERENCE;
 
   /** Source position and optional scene ID of either kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `ironingSet`. */
     id?: string;
@@ -174,6 +177,9 @@ export namespace AutoMovieArchetypeIroningSet {
     /** How it is made, over {@link IRON_BUILD}. */
     build?: Partial<IIronBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<IronColored, string>>>;
+
     /** Selects the iron. */
     kind: "clothesIron";
     /** The heel plate's width; 0.72 of `soleWidth` when left out. */
@@ -182,16 +188,20 @@ export namespace AutoMovieArchetypeIroningSet {
     buttonAhead?: number;
     /** The dial behind the middle; 0.08 of `soleLength` when left out. */
     dialBehind?: number;
-    /** Finger room between the bar and the dial; 0.035 m when left out. */
+    /** Finger room between the bar and the dial; not checked when left out. */
     gripRoom?: number;
     /** The dial's turn; 270 degrees when left out. */
     dialTurn?: number;
   }
 
   /** The board's parameters. */
-  export interface IBoardParams extends IShared, Record<BoardDimension, number> {
+  export interface IBoardParams
+    extends IShared, Record<BoardDimension, number> {
     /** How it is made, over {@link BOARD_BUILD}. */
     build?: Partial<IBoardBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BoardColored, string>>>;
 
     /** Selects the board. */
     kind: "ironingBoard";
@@ -243,9 +253,6 @@ export namespace AutoMovieArchetypeIroningSet {
 
     /** The mark on the dial, of its diameter. */
     mark: IIronMark;
-
-    /** The colours. */
-    paint: IIronPaint;
   }
 
   /** A point of the sole's edge on one side. */
@@ -311,28 +318,7 @@ export namespace AutoMovieArchetypeIroningSet {
     long: number;
   }
 
-  /** The colours. */
-  export interface IIronPaint {
-    /** Of the body and the heel plate. */
-    shell: string;
-
-    /** Of the soleplate. */
-    sole: string;
-
-    /** Of the handle. */
-    grip: string;
-
-    /** Of the steam button. */
-    button: string;
-
-    /** Of the dial. */
-    dial: string;
-
-    /** Of the mark on the dial. */
-    mark: string;
-  }
-
-  /** The making of an iron whose author states none. All of it is authored: none was measured. */
+  /** The making of an iron whose author states none. The sizes are estimates that an author can state over. */
   export const IRON_BUILD: Readonly<IIronBuild> = CLOTHES_IRON_BUILD;
 
   /** How an ironing board is made. A share is of the size that its text names. */
@@ -340,16 +326,60 @@ export namespace AutoMovieArchetypeIroningSet {
     /** Thickness of the iron's rest, of the board's. */
     rest: number;
 
-    /** Colour of the frames and of the iron's rest. */
-    frame: string;
-
-    /** Colour of the board's cover. */
-    cloth: string;
-
-    /** Colour of the feet. */
-    foot: string;
+    /** Height of the outer frame's top bar when the board is folded, of a leg's diameter. */
+    folded: number;
   }
 
-  /** The making of an ironing board whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of an ironing board whose author states none. The sizes are
+   * estimates that an author can state over.
+   */
   export const BOARD_BUILD: Readonly<IBoardBuild> = IRONING_BOARD_BUILD;
+
+  /**
+   * What of an iron has a color of its own:
+   *
+   * - `shell`: the body and the heel plate.
+   * - `sole`: the soleplate.
+   * - `grip`: the handle.
+   * - `button`: the steam button.
+   * - `dial`: the dial.
+   * - `mark`: the mark on the dial.
+   */
+  export type IronColored =
+    | "shell"
+    | "sole"
+    | "grip"
+    | "button"
+    | "dial"
+    | "mark";
+
+  /**
+   * What of an ironing board has a color of its own:
+   *
+   * - `frame`: the frames and the iron's rest.
+   * - `cloth`: the board's cover.
+   * - `foot`: the feet.
+   */
+  export type BoardColored = "frame" | "cloth" | "foot";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** An iron. */
+    clothesIron: Readonly<Record<IronColored, string>>;
+
+    /** An ironing board. */
+    ironingBoard: Readonly<Record<BoardColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = IRONING_SET_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clothesIron: true,
+      ironingBoard: true,
+    }),
+  } as const;
 }

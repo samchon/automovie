@@ -17,7 +17,7 @@ describe("runDeliveryReferenceDecode", () => {
   };
   const plan: IAutoMovieHostDeliveryReferencePlan = {
     picture: "src-plain/frame_%05d.png",
-    soundtrack: null,
+    audio: [],
   };
 
   test("decodes the drawn pictures on the film's clock and reports no soundtrack", async () => {
@@ -38,20 +38,22 @@ describe("runDeliveryReferenceDecode", () => {
         continuous: true,
         observations: [],
       },
-      audio: { success: false, type: "missing" },
+      audio: [],
     });
   });
 
-  test("cuts the soundtrack at the film's length", async () => {
+  test("cuts each sound track at the film's length, in the plan's order", async () => {
     const calls: (readonly string[])[] = [];
-    await runDeliveryReferenceDecode("ffmpeg", { ...plan, soundtrack: "voice.wav", soundFormat: { sampleRate: 48_000, channels: 2 } }, expected, thresholds, async (_binary, args) => {
+    const { audio } = await runDeliveryReferenceDecode("ffmpeg", { ...plan, audio: [{ source: "voice.wav", role: "mix" }, { source: "effects.wav" }], soundFormat: { sampleRate: 48_000, channels: 2 } }, expected, thresholds, async (_binary, args) => {
       calls.push(args);
       return deliveryDecodeRecordings.sourcePlain;
     });
-    const sound: readonly string[] = calls[1]!;
-    assert.equal(sound[sound.indexOf("-i") + 1], "voice.wav");
+    const sounds: (readonly string[])[] = calls.slice(1);
+    assert.equal(audio.length, 2);
+    assert.deepEqual(sounds.map((args) => args[args.indexOf("-i") + 1]), ["voice.wav", "effects.wav"]);
     // 12 frames at 10 fps are 1.2 s, 57,600 samples at 48 kHz.
-    assert.match(sound[sound.indexOf("-af") + 1]!, /apad=whole_len=57600,atrim=end_sample=57600,/u);
+    for (const args of sounds)
+      assert.match(args[args.indexOf("-af") + 1]!, /apad=whole_len=57600,atrim=end_sample=57600,/u);
   });
 
   test("leaves the picture uncovered with the reason a lost input gives", async () => {
@@ -60,7 +62,7 @@ describe("runDeliveryReferenceDecode", () => {
     });
     assert.deepEqual(lost, {
       video: { success: false, type: "uncovered", reason: "The drawn frames were already removed" },
-      audio: { success: false, type: "missing" },
+      audio: [],
     });
   });
 });

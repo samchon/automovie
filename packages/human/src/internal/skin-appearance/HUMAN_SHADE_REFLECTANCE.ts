@@ -8,9 +8,8 @@
  * measurement names no illuminant, taken here as D65, and saw only women with dark
  * circles.
  *
- * @reference Humanoit src/skin/material.js at ab8ca9cf (MIT), `sampleSkin`: the
- *   absorption `exp(-0.24 (0.39, 0.53, 0.27))` at its own default, for the darkness
- *   alone; https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the absorption `exp(-0.24
+ *   (0.39, 0.53, 0.27))` at its own default, for the darkness alone
  * @reference Tan et al. 2021, Skin Res Technol 27:1023-1028, tables 1 and 2, mean of all
  *   grades of both types: under the eyes of 269 Chinese women the skin was 7 to 17 units
  *   darker than the cheek, and for each unit 0.21 redder and 0.01 bluer.

@@ -9,13 +9,16 @@ import type { AutoMovieArchetypeMachine } from "../../models/architecture/interi
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
+import { PAY_STATION_COLORS } from "./PAY_STATION_COLORS";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
+import { ofDensity } from "./ofDensity";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -34,11 +37,21 @@ export function createPayStationArchetype(
   AutoMovieArchetypePayStation.Affordance,
   Dimension
 > {
-  const { density, spacer, head, pocket, display, button, ...build } = {
+  const {
+    density,
+    fittingDensity,
+    spacer,
+    head,
+    pocket,
+    display,
+    button,
+    ...build
+  } = {
     ...PAY_STATION_BUILD,
     ...params.build,
   };
-  const cabinet = declareServiceCabinet(build.cabinetColor, density);
+  const colors = { ...PAY_STATION_COLORS, ...params.colors };
+  const cabinet = declareServiceCabinet(colors.cabinet, density);
   const buttons = BUTTONS.map((id) => ({ id, ...build.buttons[id] }));
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
   const face: number = head.depth / 2;
@@ -53,63 +66,65 @@ export function createPayStationArchetype(
     draw: drawMachine("payStation", params, seed),
     parts: [
       ...cabinet.parts,
-      {
-        id: "spacer",
-        shape: {
-          type: "box",
-          width: quantity("width"),
-          height: spacer,
-          depth: quantity("depth"),
-        },
-        color: build.cabinetColor,
-      },
-      {
-        id: "head",
-        shape: {
-          type: "box",
-          width: head.width,
-          height: head.height,
-          depth: head.depth - pocket,
-        },
-        color: build.cabinetColor,
-      },
-      {
-        id: "head-front",
-        shape: {
-          type: "extrusion",
-          outer: rectangleOutline<Dimension>(head.width, head.height),
-          holes: [display, ...slots].map(({ x, y, width, height }) =>
-            rectangleOutline<Dimension>(width, height, { x, y }),
-          ),
-          depth: pocket,
-        },
-        color: build.cabinetColor,
-      },
-      {
-        id: "display",
-        shape: {
-          type: "box",
-          width: display.width,
-          height: display.height,
-          depth: pocket - display.recess,
-        },
-        color: build.displayColor,
-      },
-      ...buttons.map(
-        ({ id, x, y }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-cap`,
+      ...ofDensity<Dimension>(fittingDensity, [
+        {
+          id: "spacer",
           shape: {
-            type: "strut",
-            radius: button.radius,
-            from: { part: null, offset: { x, y: middle(y), z: face } },
-            to: {
-              part: null,
-              offset: { x, y: middle(y), z: face + button.proud },
-            },
+            type: "box",
+            width: quantity("width"),
+            height: spacer,
+            depth: quantity("depth"),
           },
-          color: build.buttonColor,
-        }),
-      ),
+          color: colors.cabinet,
+        },
+        {
+          id: "head",
+          shape: {
+            type: "box",
+            width: head.width,
+            height: head.height,
+            depth: head.depth - pocket,
+          },
+          color: colors.cabinet,
+        },
+        {
+          id: "head-front",
+          shape: {
+            type: "extrusion",
+            outer: rectangleOutline<Dimension>(head.width, head.height),
+            holes: [display, ...slots].map(({ x, y, width, height }) =>
+              rectangleOutline<Dimension>(width, height, { x, y }),
+            ),
+            depth: pocket,
+          },
+          color: colors.cabinet,
+        },
+        {
+          id: "display",
+          shape: {
+            type: "box",
+            width: display.width,
+            height: display.height,
+            depth: pocket - display.recess,
+          },
+          color: colors.display,
+        },
+        ...buttons.map(
+          ({ id, x, y }): Node<IAutoMovieModelElement> => ({
+            id: `${id}-cap`,
+            shape: {
+              type: "strut",
+              radius: button.radius,
+              from: { part: null, offset: { x, y: middle(y), z: face } },
+              to: {
+                part: null,
+                offset: { x, y: middle(y), z: face + button.proud },
+              },
+            },
+            color: colors.button,
+          }),
+        ),
+      ]),
     ],
     connections: [
       ...cabinet.connections,
@@ -131,7 +146,9 @@ export function createPayStationArchetype(
         IAutoMovieModelJoint<AutoMovieArchetypePayStation.Affordance>
       > => ({
         id,
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: null,
           offset: { x, y: middle(y), z: face + button.proud },
@@ -145,8 +162,7 @@ export function createPayStationArchetype(
     sites: touching([
       ...declareServiceSides(),
       {
-        id: "display",
-        kind: "surface",
+        id: "face",
         at: { part: "display", align: { z: "max" }, facing: { out } },
         width: display.width,
         depth: display.height,
@@ -160,7 +176,6 @@ export function createPayStationArchetype(
           IAutoMovieModelSite<AutoMovieArchetypePayStation.Affordance>
         > => ({
           id,
-          kind: "socket",
           at: {
             part: null,
             offset: { x, y: middle(y), z: face },

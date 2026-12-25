@@ -1,11 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { STILT_UNITS } from "./STILT_UNITS";
 import { declareStilt } from "./declareStilt";
-
-/** Authored part of the circle that a cuff leaves open where its author states none, degrees. */
-const CUFF_OPENING: number = 100;
 
 /** Declare a walking stilt. */
 export function createStilt(
@@ -15,7 +14,7 @@ export function createStilt(
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
-  const { id, location, strap, brace, ...sizes } = params;
+  const { id, location, colors, strap, brace, ...sizes } = params;
   return declareStilt({
     family: "stilt",
     units: STILT_UNITS,
@@ -25,10 +24,15 @@ export function createStilt(
       strapWidth: strap?.width, strapRise: strap?.rise, strapThickness: strap?.thickness,
       brace: brace?.height, braceDiameter: brace?.diameter,
       cuff: brace?.cuff, cuffHeight: brace?.cuffHeight, cuffWall: brace?.wall,
-      cuffOpening: brace === undefined ? undefined : brace.opening ?? CUFF_OPENING,
+      cuffOpening: brace === undefined ? undefined : (brace.opening ?? CUFF_OPENING),
     },
     limits: {
       ...authoredLimits<AutoMovieArchetypeStilt.Dimension>(STILT_UNITS, {
+        length: "The foot plate has a length.",
+        width: "The foot plate has a width.",
+        platform: "The foot plate has a thickness.",
+        poleDiameter: "The pole is round.",
+        mass: "The stilt has a weight.",
         ...(strap === undefined ? {} : {
           strapWidth: "The strap is a band.",
           strapRise: "The strap passes over a foot.",
@@ -48,17 +52,17 @@ export function createStilt(
           source: "The calf enters the cuff in front, and the cuff holds it on both sides.",
         },
       }),
-      height: { required: true, minimum: "platform", maximum: null, open: "minimum", unit: "m", source: "Measured height of the installed apparatus." },
-      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
-      width: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured width of the installed apparatus." },
-      platform: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured platform of the installed apparatus." },
-      poleDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured poleDiameter of the installed apparatus." },
+      height: {
+        ...authoredLimit<AutoMovieArchetypeStilt.Dimension>("m", "The foot plate stands clear of the floor."), minimum: "platform",
+      },
     },
     constraints: [
       ...(strap === undefined ? [] : [
         { terms: { width: 1, strapThickness: -2 }, minimum: 0, reason: "A foot fits between the strap's two ends." },
       ]),
     ],
-  }, { id, location, strap, brace });
+  }, { id, location, colors, strap, brace });
 }
+
+/** Estimated part of the circle that a cuff leaves open where its author states none, degrees. */
+const CUFF_OPENING: number = 100;

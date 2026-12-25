@@ -13,8 +13,9 @@ import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
 /**
  * Write a safe posed sphere from the joints and cached per-target morph
  * displacement bounds, without skinning vertices on the CPU; returns false
- * when no useful finite bound follows (active absolute stock morphs, or
- * weighted rotations too far apart), and the caller takes the exact sphere.
+ * when no bound follows (active absolute stock morphs, or no weighted joint),
+ * and the caller takes the exact sphere. The sphere is infinite where rotations
+ * that one vertex blends can cancel, so the mesh counts as in view.
  * A mesh without vertices writes an empty sphere.
  */
 export function encloseSkinPose(

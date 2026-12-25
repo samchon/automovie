@@ -3,7 +3,7 @@ import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
@@ -23,6 +23,10 @@ function x(value: number): IAutoMovieVector3 {
 }
 
 void test("permits overlap only at its named allowance and defers a sweep across its boundary", async () => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const ball: IAutoMovieRigSolid = {
+    kind: "sphere", id: "ball", material: "stone", radius: 0.1, transform: { position: x(0), rotation: still },
+  };
   const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
   const root = new THREE.Scene();
   const box = new THREE.BoxGeometry();
@@ -57,10 +61,11 @@ void test("permits overlap only at its named allowance and defers a sweep across
           paths,
           filmOffset: 0,
           props: {
-            first: { a0: x(-1), b0: x(-1), a1: x(1), b1: x(1), radius: 0.1, basis: "displayed" },
-            second: { a0: x(0), b0: x(0), a1: x(0), b1: x(0), radius: 0.1, basis: "displayed" },
+            first: { solids: [ball], place: { position: x(-1), rotation: still }, shift: x(2), turn: x(0), basis: "displayed" },
+            second: { solids: [ball], place: { position: x(0), rotation: still }, shift: x(0), turn: x(0), basis: "displayed" },
             startSeconds: 0.45,
             endSeconds: 0.5,
+            tolerance: 0.001,
             maxIntervals: 20,
           },
         }],
@@ -157,7 +162,7 @@ void test("keeps exact drawn contact within its authored depth visible without r
   }
 });
 
-void test("checks a valid transform without claiming missing solver contact", () => {
+void test("checks a valid transform and names its own coverage", () => {
   const present = observePlacedScene({
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(),
@@ -178,13 +183,11 @@ void test("checks a valid transform without claiming missing solver contact", ()
           },
         },
       },
-      observedContact: { success: false, seconds: 2, reason: "solver receipt missing" },
     }],
   });
   assert.deepEqual(present.findings, []);
   const addressed = present.coverage.filter((row) => row.paths?.includes("dancer/hand"));
   assert.deepEqual(addressed.map((row) => [row.check, row.success ? "checked" : row.type]), [
-    ["received-contact", "unsupported"],
     ["authored-transform", "checked"],
   ]);
   assert.ok(present.coverage.some((row) =>

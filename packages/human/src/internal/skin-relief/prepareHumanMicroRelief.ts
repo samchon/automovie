@@ -1,8 +1,9 @@
+import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 
 /**
  * Lay the fine furrows and grain of skin over a rest surface as a height
- * and the depth of its hollows.
+ * in depths of a full furrow, and the share of its hollows.
  *
  * A seamless tile is drawn without any scan or photograph: two nets of broken furrows
  * between irregular islands, four fields of noise and pits with a raised lip, over a
@@ -11,40 +12,44 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
  * Both fields are averaged over `texel` so that a coarse image takes nothing it cannot
  * hold.
  *
- * @reference Humanoit scripts/skin/micro.mjs and src/skin/micro.js, `skinNormals`, at
- *   ab8ca9cf (MIT), ported: the tile and its projection with every value and the order of
- *   the random draws. It stores slopes, cavity and variance and filters them in the
- *   renderer, and here the height is kept, since the skin bakes one normal image;
- *   https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): ported: the tile and its
+ *   projection with every value and the order of the random draws. It stores slopes, cavity
+ *   and variance and filters them in the renderer, and here the height is kept, since the
+ *   skin bakes one normal image
  *
  * @param texel Texel of the image it is baked into, metres.
+ * @param seed Pattern of the person, an unsigned 32-bit integer.
  */
 export function prepareHumanMicroRelief(
   texel: number,
+  seed: number,
 ): IHumanMicroRelief {
-  const tile: ITile = drawTile();
+  const tile: ITile = drawTile(seed);
   const width: number = Math.max(1, Math.round(texel / PIXEL));
   const height: Float32Array = average(tile.height, width);
   // The source stores the cavity in one byte.
-  const cavity: Float32Array = average(
-    tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))), width,
+  const hollows: Float32Array = tile.cavity.map(
+    (value: number): number => Math.min(1, Math.max(0, value)),
   );
+  const mean: number = hollows.reduce((sum: number, value: number): number => sum + value, 0) /
+    hollows.length;
+  const cavity: Float32Array = average(hollows, width);
   return {
-    tile: { size: N, edge: EDGE, draw: (): Uint8Array => drawNormals(tile.height) },
+    tile: { size: N, edge: EDGE, draw: (depth: number): Uint8Array => drawNormals(tile.height, depth / (FURROW * PIXEL)) },
     height: (point: readonly number[], normal: readonly number[]): number =>
-      PIXEL * project(height, point, normal),
+      project(height, point, normal) / FURROW,
     cavity: (point: readonly number[], normal: readonly number[]): number =>
-      project(cavity, point, normal) - HOLLOW,
+      project(cavity, point, normal) - mean,
   };
 }
 
-/** Slopes of the tile's height as unit normals in bytes. Height and place share the unit of a pixel. */
-function drawNormals(height: Float32Array): Uint8Array {
+/** Slopes of the tile's height times `gain` as unit normals in bytes. Height and place share the unit of a pixel. */
+function drawNormals(height: Float32Array, gain: number): Uint8Array {
   const pixels: Uint8Array = new Uint8Array(3 * height.length);
   for (let y: number = 0, i: number = 0; y < N; ++y)
     for (let x: number = 0; x < N; ++x, i += 3) {
-      const along: number = (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
-      const down: number = (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
+      const along: number = gain * (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
+      const down: number = gain * (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
       const length: number = Math.sqrt(along * along + down * down + 1);
       pixels[i] = Math.round((1 - along / length) * 127.5);
       pixels[i + 1] = Math.round((1 - down / length) * 127.5);
@@ -54,7 +59,11 @@ function drawNormals(height: Float32Array): Uint8Array {
 }
 
 /** Read a field of the tile along the three axes at a rest point. */
-function project(field: Float32Array, point: readonly number[], normal: readonly number[]): number {
+function project(
+  field: Float32Array,
+  point: readonly number[],
+  normal: readonly number[],
+): number {
   function read(u: number, v: number): number {
     const x: number = u / PIXEL;
     const y: number = v / PIXEL;
@@ -87,12 +96,12 @@ interface ITile {
   readonly cavity: Float32Array;
 }
 
-function drawTile(): ITile {
-  const random: () => number = createRandom(912811);
+function drawTile(seed: number): ITile {
+  const random: () => number = streamHumanPattern(seed);
   const height: Float32Array = new Float32Array(N * N);
   const cavity: Float32Array = new Float32Array(N * N);
   const tile: ITile = { height, cavity };
-  cutFurrows(tile, random, 66, 98, 2.8, 0.165);
+  cutFurrows(tile, random, 66, 98, 2.8, FURROW);
   cutFurrows(tile, random, 141, 117, 1.65, 0.068);
   const field: INoise = createNoise(random, 46);
   const coarse: INoise = createNoise(random, 19);
@@ -106,8 +115,8 @@ function drawTile(): ITile {
   return tile;
 }
 
-/** Mean cavity of the tile, `skinNormals`' own. */
-const HOLLOW: number = 0.12783;
+/** Depth of a full furrow of the wider net, pixels of the tile. */
+const FURROW: number = 0.165;
 
 /** Mean over a square of `width` pixels around every pixel. */
 function average(height: Float32Array, width: number): Float32Array {
@@ -118,7 +127,8 @@ function average(height: Float32Array, width: number): Float32Array {
   for (let y: number = 0; y < N; ++y)
     for (let x: number = 0; x < N; ++x) {
       let sum: number = 0;
-      for (let i: number = 0; i < width; ++i) sum += height[at(x + from + i, y)]!;
+      for (let i: number = 0; i < width; ++i)
+        sum += height[at(x + from + i, y)]!;
       rows[at(x, y)] = sum / width;
     }
   for (let y: number = 0; y < N; ++y)
@@ -142,15 +152,6 @@ const PIXEL: number = 0.00005;
 /** Edge of the tile on the skin, metres. */
 const EDGE: number = N * PIXEL;
 
-/** The source's linear congruential generator, from zero up to one. */
-function createRandom(seed: number): () => number {
-  let state: number = seed;
-  return (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
 /** Pixel of a place wrapped around the tile. */
 function at(x: number, y: number): number {
   return (x & (N - 1)) + N * (y & (N - 1));
@@ -158,7 +159,8 @@ function at(x: number, y: number): number {
 
 function createNoise(random: () => number, cells: number): INoise {
   const points: Float32Array = Float32Array.from(
-    { length: cells * cells }, (): number => random() - 0.5,
+    { length: cells * cells },
+    (): number => random() - 0.5,
   );
   function read(i: number, j: number): number {
     return points[((i + cells) % cells) + cells * ((j + cells) % cells)]!;

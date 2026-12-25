@@ -30,15 +30,6 @@ import { spanPieces } from "./spanPieces";
 import { sumPieces } from "./sumPieces";
 import { tellAddition } from "./tellAddition";
 
-type IPart = AutoMovieKinematicsMotionAddition.IPart;
-
-
-/** The greatest jump that an addition makes where it begins or ends. */
-interface IJump {
-  readonly size: number;
-  readonly of: string;
-}
-
 /**
  * Add all laws and draws to the coordinates below them, each coordinate after those that it
  * trails, and write what moves a frame over time.
@@ -54,43 +45,64 @@ export function addLaws(
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
   const findings: StagedFinding[] = [];
   const draws: IDrawnPart[] = [];
-  let works: readonly IAdditionWork[] = Array.from(props.additions).flatMap((statement): readonly IAdditionWork[] => {
-    if (staging.statements[statement]!.statement.type !== "manner") {
-      const work: IAdditionWork | null = readAddition(props, statement, findings);
-      return work === null ? [] : [work];
-    }
-    draws.push(...drawManner(props, statement, movementOf, findings).map((one) => ({ ...one, statement })));
-    return [];
-  });
+  let works: readonly IAdditionWork[] = Array.from(props.additions).flatMap(
+    (statement): readonly IAdditionWork[] => {
+      if (staging.statements[statement]!.statement.type !== "manner") {
+        const work: IAdditionWork | null = readAddition(
+          props,
+          statement,
+          findings,
+        );
+        return work === null ? [] : [work];
+      }
+      draws.push(
+        ...drawManner(props, statement, movementOf, findings).map((one) => ({ ...one, statement })),
+      );
+      return [];
+    },
+  );
   let slots: readonly IAdditionSlot[] = gatherSlots(works, draws);
   let { order, rings } = orderLags(works, slots);
   // Each time at least one addition gives way, so this ends.
   while (rings.length > 0) {
     for (const { slots: ring, yields } of rings) {
-      const names: string = ring.map((slot) => coordinateName(staging, slots[slot]!.body, slots[slot]!.coordinate)).join(", then ");
+      const names: string = ring.map((slot) => coordinateName(staging, slots[slot]!.body, slots[slot]!.coordinate)).join(
+        ", then ",
+      );
       findings.push(tellAddition(yields.statement, {
         kind: "cycle", value: names, expected: "Coordinates of which one is ahead of all others",
         reason: `Each of these trails the next one: ${names}. This addition is the last one in the text that closes the ring, so it is left out.`,
         fix: "Leave out one of these additions, or name another coordinate that is ahead.",
       }));
     }
-    const left: ReadonlySet<IAdditionWork> = new Set(rings.map(({ yields }) => yields));
+    const left: ReadonlySet<IAdditionWork> = new Set(
+      rings.map(({ yields }) => yields),
+    );
     works = works.filter((work) => !left.has(work));
     slots = gatherSlots(works, draws);
     ({ order, rings } = orderLags(works, slots));
   }
 
   // The greatest error of a law of 1 that every target of an addition allows.
-  const allowed: Map<IAdditionWork, number> = new Map(works.map((work) => [work, Infinity]));
+  const allowed: Map<IAdditionWork, number> = new Map(
+    works.map((work) => [work, Infinity]),
+  );
   for (const { body, coordinate, uses } of slots) {
     const share: number = uses.filter(({ work }) => work.steps > 0).length;
     if (share === 0) continue;
-    const most: number = coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance);
+    const most: number = coordinateTolerance(
+      staging.bodies[body]!.rig,
+      coordinate,
+      tolerance,
+    );
     if (most === 0) {
       for (const { work, weight } of uses) {
         if (work.steps === 0) continue;
-        const size: number = work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) || 1;
-        allowed.set(work, Math.min(allowed.get(work)!, (UNTOLD * size) / share));
+        const size: number = sizeOf(work);
+        allowed.set(
+          work,
+          Math.min(allowed.get(work)!, (UNTOLD * size) / share),
+        );
         findings.push(tellAddition(work.statement, {
           kind: "missing", value: UNTOLD * size * Math.abs(weight), expected: "A channel with a tolerance or a range",
           reason: `${coordinateName(staging, body, coordinate)} states neither, so nothing tells how near its curve has to come. A thousandth of the size of the addition is taken.`,
@@ -99,12 +111,23 @@ export function addLaws(
       }
       continue;
     }
-    for (const { work, weight } of uses) if (work.steps > 0) allowed.set(work, Math.min(allowed.get(work)!, most / share / Math.abs(weight)));
+    for (const { work, weight } of uses)
+      if (work.steps > 0)
+      allowed.set(work, Math.min(allowed.get(work)!, most / share / Math.abs(weight)));
   }
   for (const work of works)
     for (const target of work.frames) {
       const { move, turn } = frameTarget(work, target);
-      allowed.set(work, Math.min(allowed.get(work)!, tolerance.distance / lengthOf(move), tolerance.angle / lengthOf(turn)));
+      allowed.set(
+        work,
+        Math.min(
+          allowed.get(work)!,
+          tolerance.distance / lengthOf(move),
+          tolerance.angle / lengthOf(turn),
+          // How fast the frame moves is not known yet, so the error is a share of the size.
+          movingFrom(work) === null ? Infinity : UNTOLD * sizeOf(work),
+        ),
+      );
     }
 
   const laid: Map<IAdditionWork, LaidAddition | null> = new Map();
@@ -114,30 +137,81 @@ export function addLaws(
   for (const number of order) {
     const { body, coordinate, uses, drawn } = slots[number]!;
     const track: IAutoMovieStagedCurve = readTrack(pieces, body, coordinate)!;
-    const own: IPart[] = drawn.map(({ statement, curve }) => ({ statement, body, coordinate, curve }));
+    const own: IPart[] = drawn.map(({ statement, curve }) => ({
+      statement,
+      body,
+      coordinate,
+      curve,
+    }));
     for (const { work, weight, delay } of uses) {
       const term: IAutoMovieStagedCurve | null = readTerm(work, delay);
       if (term === null) continue;
-      own.push({ statement: work.statement, body, coordinate, curve: scalePieces(term, weight) });
-      noteJump(work, term, Math.abs(weight), coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
-        { start: track.times[0]!, end: track.times[track.times.length - 1]! }, coordinateName(staging, body, coordinate));
+      own.push({
+        statement: work.statement,
+        body,
+        coordinate,
+        curve: scalePieces(term, weight),
+      });
+      noteJump(
+        work,
+        term,
+        Math.abs(weight),
+        coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
+        { start: track.times[0]!, end: track.times[track.times.length - 1]! },
+        coordinateName(staging, body, coordinate),
+      );
     }
-    if (own.length > 0) sums.set(`${body} ${coordinate}`, sumPieces([track, ...own.map(({ curve }) => curve)], [...track.times, ...seconds]));
+    if (own.length > 0)
+      sums.set(`${body} ${coordinate}`, sumPieces([track, ...own.map((
+      { curve },
+    ) => curve)], [...track.times, ...seconds]));
     parts.push(...own);
   }
 
   const frames: AutoMovieKinematicsMotionAddition.IFrame[] = [];
-  for (const work of works)
+  for (const work of works) {
+    const moving: number | null = movingFrom(work);
     for (const target of work.frames) {
       const { move, turn, delay } = frameTarget(work, target);
-      const term: IAutoMovieStagedCurve | null = lengthOf(move) === 0 && lengthOf(turn) === 0 ? null : readTerm(work, delay);
+      const term: IAutoMovieStagedCurve | null = lengthOf(move) === 0 && lengthOf(turn) === 0
+        ? null
+        : readTerm(work, delay);
       if (term === null) continue;
-      const over: IAutoMovieStagedCurve = sumPieces([constantPieces(0, seconds[0]!, seconds[1]!), term], seconds);
-      frames.push({ addition: work.statement, target, move: spread(over, move), turn: spread(over, turn) });
-      const film: IAutoMovieMotionInterval = { start: seconds[0]!, end: seconds[1]! };
-      noteJump(work, term, lengthOf(move), tolerance.distance, film, `the place of target ${target}`);
-      noteJump(work, term, lengthOf(turn), tolerance.angle, film, `the turn of target ${target}`);
+      const over: IAutoMovieStagedCurve = sumPieces(
+        [constantPieces(0, seconds[0]!, seconds[1]!), term],
+        seconds,
+      );
+      frames.push({
+        addition: work.statement,
+        target,
+        move: spread(over, move),
+        turn: spread(over, turn),
+        ...(moving === null ? {} : { moving }),
+      });
+      // How far it jumps shows with the speed.
+      if (moving !== null) continue;
+      const film: IAutoMovieMotionInterval = {
+        start: seconds[0]!,
+        end: seconds[1]!,
+      };
+      noteJump(
+        work,
+        term,
+        lengthOf(move),
+        tolerance.distance,
+        film,
+        `the place of target ${target}`,
+      );
+      noteJump(
+        work,
+        term,
+        lengthOf(turn),
+        tolerance.angle,
+        film,
+        `the turn of target ${target}`,
+      );
     }
+  }
 
   for (const [work, { size, of }] of jumps)
     findings.push(tellAddition(work.statement, {
@@ -145,39 +219,76 @@ export function addLaws(
       reason: `Without a ramp the addition jumps by ${size} at ${of}.`, fix: "State a ramp.",
     }, "warning"));
 
-  return answerWith({
-    pieces: pieces.filter(({ body }) => slots.some((slot) => slot.body === body && sums.has(`${body} ${slot.coordinate}`))).map((one) => ({
-      ...one,
-      coordinates: one.coordinates.map((curve, coordinate) => {
-        const sum: IAutoMovieStagedCurve | undefined = sums.get(`${one.body} ${coordinate}`);
-        return sum && one.interval.start < one.interval.end ? spanPieces(sum, one.interval.start, one.interval.end) : curve;
-      }),
-    })),
-    frames,
-    parts,
-  }, findings);
+  return answerWith(
+    {
+      pieces: pieces.filter(({ body }) => slots.some((slot) => slot.body === body && sums.has(`${body} ${slot.coordinate}`))).map(
+        (one) => ({
+          ...one,
+          coordinates: one.coordinates.map((curve, coordinate) => {
+            const sum: IAutoMovieStagedCurve | undefined = sums.get(
+              `${one.body} ${coordinate}`,
+            );
+            return sum && one.interval.start < one.interval.end
+              ? spanPieces(sum, one.interval.start, one.interval.end)
+              : curve;
+          }),
+        }),
+      ),
+      frames,
+      parts,
+    },
+    findings,
+  );
 
   function movementOf(body: number): IAutoMovieMotionInterval | null {
-    const own: readonly IAutoMovieMotionInterval[] = pieces.filter((one) => one.body === body).map(({ interval }) => interval);
+    const own: readonly IAutoMovieMotionInterval[] = pieces.filter((one) => one.body === body).map(
+      ({ interval }) => interval,
+    );
     const start: number = Math.min(...own.map((one) => one.start));
     const end: number = Math.max(...own.map((one) => one.end));
     return start < end ? { start, end } : null;
   }
 
+  /** The greatest size of an addition before the factor of its target, or 1 where it has none. */
+  function sizeOf(work: IAdditionWork): number {
+    return work.scales.reduce((product, scale) => product * greatestSize(scale), lawSize(work, leadersOf(work, () => undefined))) || 1;
+  }
+
+  /** The second just before which the speed of a target counts, or `null` where none does. */
+  function movingFrom(
+    { addition: { law }, given }: IAdditionWork,
+  ): number | null {
+    return law.type === "decay" && law.start === "motion" ? (given as number) : null;
+  }
+
   /** One addition for a target with a delay. It is written when the first one asks for it. */
-  function readTerm(work: IAdditionWork, delay: number): IAutoMovieStagedCurve | null {
+  function readTerm(
+    work: IAdditionWork,
+    delay: number,
+  ): IAutoMovieStagedCurve | null {
     let answer: LaidAddition | null | undefined = laid.get(work);
     if (answer === undefined) {
-      const leaders: readonly IAutoMovieStagedCurve[] = leadersOf(work, (key) => sums.get(key));
-      answer = layAddition(work, allowed.get(work)!, leaders.length === 0 ? null : sumPieces(leaders, seconds), findings);
+      const leaders: readonly IAutoMovieStagedCurve[] = leadersOf(work, (key) =>
+        sums.get(key),
+      );
+      answer =
+        layAddition(work, allowed.get(work)!, leaders.length === 0 ? null : sumPieces(leaders, seconds), findings);
       laid.set(work, answer);
     }
     return answer === null ? null : answer(delay);
   }
 
   /** The curves that a law trails, finished ones where they are known. */
-  function leadersOf({ ahead }: IAdditionWork, finished: (key: string) => IAutoMovieStagedCurve | undefined): readonly IAutoMovieStagedCurve[] {
-    return ahead === null ? [] : Array.from(ahead.coordinates, (one) => (finished(`${ahead.body} ${one}`) ?? readTrack(pieces, ahead.body, one))!);
+  function leadersOf(
+    { ahead }: IAdditionWork,
+    finished: (key: string) => IAutoMovieStagedCurve | undefined,
+  ): readonly IAutoMovieStagedCurve[] {
+    return ahead === null
+      ? []
+      : Array.from(
+          ahead.coordinates,
+          (one) => (finished(`${ahead.body} ${one}`) ?? readTrack(pieces, ahead.body, one))!,
+        );
   }
 
   /**
@@ -188,17 +299,37 @@ export function addLaws(
     work: IAdditionWork, { times, coefficients }: IAutoMovieStagedCurve, weight: number, least: number, movement: IAutoMovieMotionInterval, of: string,
   ): void {
     const last: number = times.length - 1;
-    const begun: number = work.begin > movement.start && work.addition.law.type !== "decay" ? Math.abs(coefficients[0]!) : 0;
+    const begun: number = work.begin > movement.start && work.addition.law.type !== "decay"
+      ? Math.abs(coefficients[0]!)
+      : 0;
     const ended: number = work.end < movement.end
-      ? Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * (last - 1), times[last]! - times[last - 1]!)) : 0;
+      ? Math.abs(
+          AutoMovieGeometryCubicPieceOperations.cubicValue(
+            coefficients,
+            4 * (last - 1),
+            times[last]! - times[last - 1]!,
+          ),
+        )
+      : 0;
     const size: number = weight * Math.max(begun, ended);
-    if (size > least && size > (jumps.get(work)?.size ?? 0)) jumps.set(work, { size, of });
+    if (size > least && size > (jumps.get(work)?.size ??
+      0))
+      jumps.set(work, { size, of });
   }
 
-  function frameTarget({ addition }: IAdditionWork, target: number): { readonly move: IAutoMovieVector3; readonly turn: IAutoMovieVector3; readonly delay: number } {
+  function frameTarget(
+    { addition }: IAdditionWork,
+    target: number,
+  ): { readonly move: IAutoMovieVector3; readonly turn: IAutoMovieVector3; readonly delay: number } {
     const none: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const stated = addition.on[target]!;
-    return stated.type === "frame" ? { move: stated.move ?? none, turn: stated.turn ?? none, delay: stated.delay ?? 0 } : { move: none, turn: none, delay: 0 };
+    return stated.type === "frame"
+      ? {
+          move: stated.move ?? none,
+          turn: stated.turn ?? none,
+          delay: stated.delay ?? 0,
+        }
+      : { move: none, turn: none, delay: 0 };
   }
 
   function lengthOf({ x, y, z }: IAutoMovieVector3): number {
@@ -206,11 +337,26 @@ export function addLaws(
   }
 
   /** A curve of one number along a direction. */
-  function spread({ times, coefficients }: IAutoMovieStagedCurve, { x, y, z }: IAutoMovieVector3): IAutoMovieStagedCurve {
+  function spread(
+    { times, coefficients }: IAutoMovieStagedCurve,
+    { x, y, z }: IAutoMovieVector3,
+  ): IAutoMovieStagedCurve {
     const along: Float64Array = new Float64Array(3 * coefficients.length);
     for (let piece: number = 0; piece < times.length - 1; ++piece)
       for (const [axis, size] of [x, y, z].entries())
-        for (let power: number = 0; power < 4; ++power) along[4 * (3 * piece + axis) + power] = size * coefficients[4 * piece + power]!;
+        for (let power: number = 0; power < 4; ++power)
+          along[4 * (3 * piece +
+          axis) +
+          power] = size * coefficients[4 * piece +
+          power]!;
     return { kind: "place", width: 3, times, coefficients: along };
   }
+}
+
+type IPart = AutoMovieKinematicsMotionAddition.IPart;
+
+/** The greatest jump that an addition makes where it begins or ends. */
+interface IJump {
+  readonly size: number;
+  readonly of: string;
 }

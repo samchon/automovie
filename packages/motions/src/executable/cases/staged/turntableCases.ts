@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDjDeck, AutoMovieArchetypeHeadphones } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -7,17 +7,18 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { pulsed } from "./pulsed";
 
@@ -36,7 +37,7 @@ function deck(): IPlacedModel {
 }
 
 /** A fingertip works a control of the deck from a second on. */
-function works(side: AutoMovieHumanSide, control: string, from: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
+function works(side: AutoMovieBodySide, control: string, from: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
   return propAct.drives({ id: `${side} works ${control}`, from: at(STAGE_START.id, from - 0.4), join: { a: onPart("deck", control), b: facing(onPart("a", `${side}IndexPad`)), hold: propAct.nearly(50) }, joint: ["deck", control], arrives: 0.4, values, lasts: 0.05 });
 }
 
@@ -65,7 +66,7 @@ function mixed(): IStagedCase {
         id: "scratches", from: at(STAGE_START.id, bar(1) - 0.35), join: { a: onPart("deck", "rightPlatter"), b: facing(onPart("a", "rightMiddlePad")), hold: propAct.nearly(50) }, joint: ["deck", "rightPlatter"], arrives: 0.35, lasts: 0.05, values: [[20, 0.1], ...back.slice(0, 7)],
       }),
       works("right", "channelFaderRight", bar(2) + beat, [[-0.02, 0.1], [0.02, 1.5 * beat], [0.02, 0.5 * beat]]), propAct.home(at("left works crossfader/end"), "left"), pumps(at("right works channelFaderRight/end"), 4, beat),
-      promised("the hand is up on the drop", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: 0.15 }),
+      seen.past("rightPalm", "rightShoulderTop", AXES.up, "pumps/arrival2", { least: limbs.arm(0.259) }),
     ],
   });
 }
@@ -77,7 +78,7 @@ function listens(): IStagedCase {
   const worn = shifted(onPart("a", "neck"), { y: 0.03, z: 0.13 }, turnedBy("x", -90));
   return companyCase("ensemble-dj-headphones", {
     seconds: lead + 4 * beat + 1.2,
-    things: () => [deck(), inHand.placed(placeModel({ declaration: AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...AutoMovieArchetypeHeadphones.REFERENCE.overEar }), at: { x: 0, y: 0, z: 0 } }))],
+    things: () => [deck(), inHand.loose(AutoMovieArchetypeHeadphones.create({ location: here(), id: "headphones", kind: "overEar", ...AutoMovieArchetypeHeadphones.REFERENCE.overEar }))],
     does: () => [
       nods(lead, 4, beat), inHand.holds("headphones", { a: onPart("headphones"), b: worn }, at("takes/lifts")),
       propAct.takes({
@@ -86,7 +87,7 @@ function listens(): IStagedCase {
       }),
       propAct.puts({ id: "puts", from: at("takes/way/carries/end"), thing: "headphones", on: facing(worn), arrives: 0.8 * beat, releases: 0.15, returns: { side: "left" } }),
       works("right", "rightPlatter", lead + beat, [[-20, beat], [20, beat], [0, beat]]),
-      promised("the cup is at the ear", here(), at("takes/end"), { type: "distance", from: onPart("a", "leftEar"), to: seat }, { most: 0.02 }),
+      seen.apart(seat, "leftEar", "takes/end", { most: 0.02 }),
     ],
   });
 }
@@ -98,7 +99,7 @@ function ownStage(): IStagedCase {
     seconds: lead + 4 * beat + 1, things: () => [deck()],
     does: () => [
       nods(lead, 4, beat), works("left", "eqMidRight", lead + beat, [[-60, beat], [0, beat]]), propAct.home(at("left works eqMidRight/end"), "left"), pumps(at(STAGE_START.id, lead), 3, beat),
-      promised("the hand is up", here(), at("pumps/arrival2"), { type: "distance", from: onPart("a", "rightShoulderTop"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: 0.15 }),
+      seen.past("rightPalm", "rightShoulderTop", AXES.up, "pumps/arrival2", { least: limbs.arm(0.259) }),
     ],
   });
 }

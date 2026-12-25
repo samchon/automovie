@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { ICurveWish } from "./ICurveWish";
@@ -11,17 +14,8 @@ import { relaxCurves } from "./relaxCurves";
 import { settleSeconds } from "./settleSeconds";
 import { solvePlan } from "./solvePlan";
 
-/** Part of the tolerance by which a second may miss what its curves want. */
+/** Part of the tolerance by which a second may miss what its curves want without another solve. */
 const REST_SHARE = 1 / 8;
-
-/** The same for the laying, so fine that the network can confirm it at once. */
-const LAID_SHARE = 1 / 1024;
-
-/** One solve of the network with the wishes that were read for it. */
-interface ICurveRound {
-  readonly wishes: ReadonlyMap<number, number>;
-  readonly solved: IMomentSolution;
-}
 
 /**
  * The seconds of one plan whose wishes may follow curves.
@@ -29,45 +23,92 @@ interface ICurveRound {
  * Such a wish is the value of its curve at the second at which its duration begins, and that
  * second depends on the wishes before it. First all durations are laid as if nothing pressed
  * them, each curve read where its duration then begins. When the network of the plan gives the
- * same seconds, they are right after one solve. Otherwise the seconds at which the curves are
- * read are searched, one solve for each try, until the curves want what the network gives.
+ * same seconds, they are right after one solve. Otherwise the curves are read again at what it
+ * gives, and once more with one straight correction from these two solves.
  *
  * Shifts of single moments take no part in this, because they are measured from the seconds
  * that hold without them.
  *
- * Where no seconds are found that stay, the nearest ones count, and that is told.
+ * What the last solve still misses is told.
  */
 export function solveCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
   plan: IMomentPlan,
 ): IMomentSolution {
   const { moments, durations, wanted, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
-  const curves: readonly ICurveWish[] = durations.flatMap(({ prefers, ...duration }: IAutoMovieResolvedDuration, index: number): readonly ICurveWish[] =>
-    prefers === null || typeof prefers === "number" || prefers.type !== "curve" ? [] : [{ ...duration, index, curve: prefers }]);
+  const curves: readonly ICurveWish[] = durations.flatMap(
+    (
+      { prefers, ...duration }: IAutoMovieResolvedDuration,
+      index: number,
+    ): readonly ICurveWish[] =>
+      prefers === null || typeof prefers === "number" || prefers.type !== "curve"
+        ? []
+        : [{ ...duration, index, curve: prefers }],
+  );
   if (curves.length === 0) return solvePlan(props, plan);
 
-  const isMoved: boolean = moments.some(({ shift }: IAutoMovieResolvedMoment): boolean => shift !== 0);
+  const isMoved: boolean = moments.some(
+    ({ shift }: IAutoMovieResolvedMoment): boolean => shift !== 0,
+  );
   const still: AutoMovieKinematicsMomentTimes.IProps = isMoved
-    ? { ...props, moments: moments.map((moment: IAutoMovieResolvedMoment): IAutoMovieResolvedMoment => ({ ...moment, shift: 0 })) }
+    ? {
+        ...props,
+        moments: moments.map(
+          (moment: IAutoMovieResolvedMoment): IAutoMovieResolvedMoment => ({
+            ...moment,
+            shift: 0,
+          }),
+        ),
+      }
     : props;
-  const solve = (asked: AutoMovieKinematicsMomentTimes.IProps, wishes: ReadonlyMap<number, number>): IMomentSolution => ({
+  const solve = (
+    asked: AutoMovieKinematicsMomentTimes.IProps,
+    wishes: ReadonlyMap<number, number>,
+  ): IMomentSolution => ({
     ...solvePlan(
-      { ...asked, wanted: [...wanted, ...Array.from(wishes, ([duration, seconds]): AutoMovieKinematicsMomentTimes.IWanted => ({ duration, seconds }))] },
+      { ...asked, wanted: [...wanted, ...Array.from(wishes, (
+        [duration, seconds],
+      ): AutoMovieKinematicsMomentTimes.IWanted => ({ duration, seconds }))] },
       plan,
     ),
     wishes,
   });
 
-  const laid: Float64Array = relaxCurves(still, plan, curves, tolerance * LAID_SHARE);
+  const laid: Float64Array = relaxCurves(still, plan, curves);
   // The wishes depend on these moments alone. One that is known or does not come is no unknown.
-  const read: readonly number[] = [...new Set(curves.flatMap(({ from, curve }: ICurveWish): number[] => [from, ...curve.keys.map(({ moment }): number => moment)]))]
+  const read: readonly number[] = [...new Set(curves.flatMap((
+    { from, curve }: ICurveWish,
+  ): number[] => [from, ...curve.keys.map((
+    { moment },
+  ): number => moment)]))]
     .filter((moment: number): boolean => plan.seconds[moment] === null && !Number.isNaN(laid[moment]));
-  const found: SettledSeconds<ICurveRound> = settleSeconds(laid, read, tolerance * REST_SHARE, (seconds: Float64Array) => {
-    const wishes: ReadonlyMap<number, number> = readCurveWishes(curves, plan, seconds);
-    const solved: IMomentSolution = solve(still, wishes);
-    return { seconds: solved.seconds, answer: { wishes, solved } };
-  });
+  const found: SettledSeconds<ICurveRound> = settleSeconds(
+    laid,
+    read,
+    tolerance * REST_SHARE,
+    tolerance,
+    (seconds: Float64Array) => {
+      const wishes: ReadonlyMap<number, number> = readCurveWishes(
+        curves,
+        plan,
+        seconds,
+      );
+      const solved: IMomentSolution = solve(still, wishes);
+      return { seconds: solved.seconds, answer: { wishes, solved } };
+    },
+  );
   const { wishes, solved }: ICurveRound = found.answer;
   const solution: IMomentSolution = isMoved ? solve(props, wishes) : solved;
-  return found.type === "open" ? { ...solution, told: [...solution.told, curveFinding(moments, curves, found)] } : solution;
+  return found.type === "open"
+    ? {
+        ...solution,
+        told: [...solution.told, curveFinding(moments, curves, found)],
+      }
+    : solution;
+}
+
+/** One solve of the network with the wishes that were read for it. */
+interface ICurveRound {
+  readonly wishes: ReadonlyMap<number, number>;
+  readonly solved: IMomentSolution;
 }

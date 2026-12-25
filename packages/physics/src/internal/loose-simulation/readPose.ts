@@ -7,9 +7,15 @@ import type { ILoosePose } from "./ILoosePose";
  *
  * @param turns Radians and metres of all loose coordinates.
  */
-export function readPose({ numbers, units, still, led }: ILoosePose, turns: Float64Array, second: number): Float64Array {
+export function readPose(
+  { numbers, units, still, led }: ILoosePose,
+  turns: Float64Array,
+  second: number,
+): Float64Array {
   const values: Float64Array = still.slice();
-  for (const { coordinate, curve } of led) Cubic.readStagedCurve(curve, second, "right", values, null, coordinate);
-  for (const [coordinate, number] of numbers.entries()) if (number >= 0) values[coordinate] = turns[number] / units[coordinate];
+  for (const { coordinate, curve } of led)
+    Cubic.readStagedCurve(curve, second, "right", values, null, coordinate);
+  for (const [coordinate, number] of numbers.entries())
+    if (number >= 0) values[coordinate] = turns[number] / units[coordinate];
   return values;
 }

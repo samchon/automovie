@@ -2,7 +2,10 @@ import type { IAutoMovieRootSearch } from "@automovie/interface";
 
 import { searchIllinoisRoot } from "./searchIllinoisRoot";
 
-/** Find a bracketed root of a total function, or null without a sign change. */
+/**
+ * Find a bracketed root of a total function, or null without a sign change.
+ * Past the last step it is the last estimate.
+ */
 export function findIllinoisRoot(
   f: (x: number) => number,
   a: number,
@@ -18,5 +21,6 @@ export function findIllinoisRoot(
     tolerance,
     iterations,
   );
-  return typeof found.value === "number" ? found.value : null;
+  if (typeof found.value === "number") return found.value;
+  return found.value.type === "limit" ? found.value.at : null;
 }

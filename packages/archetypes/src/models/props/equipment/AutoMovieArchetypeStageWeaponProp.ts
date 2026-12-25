@@ -1,17 +1,22 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
-import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
-import { AutoMovieArchetypeStageHammerProp } from "../tool/AutoMovieArchetypeStageHammerProp";
-import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
-import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
-import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
-import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Constructs the stage weapon prop archetype from its recipe. */
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { STAGE_AXE } from "../../../internal/stage-prop-geometry/STAGE_AXE";
+import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
+import { STAGE_WEAPON_FORMS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_FORMS";
+import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
+import { STAGE_WEAPON_COLORS } from "../../../internal/stage-prop-geometry/STAGE_WEAPON_COLORS";
+
+/**
+ * Declares a padded weapon on a shaft for the stage: a mace, a pike, a shuo, a
+ * halberd, a blade on a pole, a war hammer or a flail.
+ */
 export namespace AutoMovieArchetypeStageWeaponProp {
   /**
-   * A digital stage prop with a padded silhouette. The mace has a round
+   * A padded weapon on a shaft for the stage. The mace has a round
    * ornament, the pike a narrow upright capsule, the shuo a wider elongated
    * oval, and the halberd an axe and a hook beside its capsule. Additional
    * profiles provide blade marks, an offset ornament, and a ball on two hinged
@@ -34,101 +39,6 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     return createStageWeaponPropArchetype(params, seed);
   }
 
-  /* Authoring controls and affordance ids for the stage silhouettes. */
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get mace(): (
-      params: AutoMovieArchetypeStageMaceProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageMaceProp.Affordance,
-      AutoMovieArchetypeStageMaceProp.Dimension
-    > {
-      return AutoMovieArchetypeStageMaceProp.create;
-    },
-    get pike(): (
-      params: AutoMovieArchetypeStageShaftProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftProp.Affordance,
-      AutoMovieArchetypeStageShaftProp.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftProp.create;
-    },
-    get shuo(): (
-      params: AutoMovieArchetypeStageShaftProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftProp.Affordance,
-      AutoMovieArchetypeStageShaftProp.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftProp.create;
-    },
-    get halberd(): (
-      params: AutoMovieArchetypeStageShaftProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftProp.Affordance,
-      AutoMovieArchetypeStageShaftProp.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftProp.create;
-    },
-    get longBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get crescentBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get sideBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get serpentBlade(): (
-      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePoleBladeProp.Affordance,
-      AutoMovieArchetypeStagePoleBladeProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePoleBladeProp.create;
-    },
-    get offsetHammer(): (
-      params: AutoMovieArchetypeStageHammerProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageHammerProp.Affordance,
-      AutoMovieArchetypeStageHammerProp.Dimension
-    > {
-      return AutoMovieArchetypeStageHammerProp.create;
-    },
-    get linked(): (
-      params: AutoMovieArchetypeStageLinkedProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageLinkedProp.Affordance,
-      AutoMovieArchetypeStageLinkedProp.Dimension
-    > {
-      return AutoMovieArchetypeStageLinkedProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /**
    * The padded silhouette variants admitted by the factory and listed in the
    * catalogue.
@@ -146,7 +56,17 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     linked: true,
   });
 
-  /** The authored display silhouettes. */
+  /**
+   * The outlines:
+   *
+   * - `mace`: a ball.
+   * - `pike`, `shuo`, `halberd`: a round-ended head, wider on a shuo, and on a
+   *   halberd an axe and a hook beside it.
+   * - `longBlade`, `crescentBlade`, `sideBlade`, `serpentBlade`: a flat blade on
+   *   a pole that both hands hold.
+   * - `offsetHammer`: a war hammer, a block to one side of the shaft's top.
+   * - `linked`: a flail, a ball on two hinged links.
+   */
   export type Kind =
     | "mace"
     | "pike"
@@ -161,8 +81,8 @@ export namespace AutoMovieArchetypeStageWeaponProp {
 
   /**
    * The affordance ids. Every form stands along `+Y` on its shaft's foot at the
-   * origin, its silhouette in the `XY` plane; each kind builds the subset its
-   * own producer lists:
+   * origin, its silhouette in the `XY` plane; each kind builds those that
+   * name it below:
    *
    * - `grip`: every form's hand grip at `gripHeight`, a handle one hand holds in
    *   a power grip round the shaft, `gripLength` long, with `+X` up the shaft and
@@ -173,9 +93,9 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    *   grip.
    * - `tip`: a pole blade's point at the form's top, a working surface whose `+Y`
    *   runs up along the form.
-   * - `point`: the upper end of a mace's ball and of a pike's, a shuo's and a
+   * - `tip`: the upper end of a mace's ball and of a pike's, a shuo's and a
    *   halberd's head, its `+Y` up.
-   * - `strike`: the forward side of a mace's ball.
+   * - `face`: the forward side of a mace's ball.
    * - `edge`: the middle of a pole blade's marked cutting edge on the outline's
    *   `+X` side, or of a halberd's axe, a working surface whose `+Y` is the
    *   edge's outward normal.
@@ -200,8 +120,6 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     | "grip-upper"
     | "shaft"
     | "tip"
-    | "point"
-    | "strike"
     | "edge"
     | "side-edge"
     | "rear"
@@ -225,10 +143,10 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * - `headDepth`: through a flat head, an axe or a block.
    * - `headOffset`: the hammer's block from the shaft toward `+X`.
    * - `gripLower`, `gripUpper`: a pole blade's two holds, by their middles.
-   * - `axeReach`, `axeLength`, `axeHeight`: a halberd's axe from the axis to its
+   * - `axeReach`, `axeLength`, `axeHeight`: an axe from the axis to its
    *   edge, along the edge, and its middle above the foot.
-   * - `hookReach`: a halberd's hook from the axis.
-   * - `sideReach`, `sideLength`: a side blade's ornament from the axis, and its
+   * - `hookReach`: the hook opposite an axe from the axis.
+   * - `sideReach`, `sideLength`: a blade beside the first from the axis, and its
    *   height.
    * - `linkDiameter`: a linked form's two links.
    */
@@ -253,22 +171,88 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     | "sideLength"
     | "linkDiameter";
 
+  /** The head of each outline and what stands beside it. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
+    STAGE_WEAPON_FORMS;
+
+  /** What a weapon has on its shaft. */
+  export interface IForm {
+    /**
+     * Its head: a `ball`, an `upright` bar with round ends, a flat `blade` of the
+     * kind's outline, a `block` to one side, or a ball on two `links`. A kind's
+     * sizes are those of its head, so an author does not change it.
+     */
+    head: "ball" | "upright" | "blade" | "block" | "links";
+
+    /** Whether an upright head has an axe and a hook beside it. */
+    axe: boolean;
+
+    /** Whether a blade has a smaller one beside it. */
+    sideBlade: boolean;
+
+    /** The shaft's colour, as `#rrggbb`. */
+    color: string;
+  }
+
+  /**
+   * The outline of an axe and of the hook opposite: heights of the axe's length, and
+   * `corner` of its reach.
+   */
+  export interface IAxe {
+    /** The axe's height where it leaves the head. */
+    root: number;
+
+    /** The height of its straight edge. */
+    edge: number;
+
+    /** How far out its two corners stand. */
+    corner: number;
+
+    /** The hook's height where it leaves the head. */
+    hook: number;
+
+    /** How far the hook's point lies below its middle. */
+    droop: number;
+  }
+
+  /** The axe of an author who states none; an estimate. */
+  export const AXE: Readonly<IAxe> = STAGE_AXE;
+
   /** The display height of each outline for an author who has none, metres. */
   export const HEIGHTS: Readonly<Record<Kind, number>> =
     STAGE_SHAFT_DISPLAY_HEIGHTS;
 
   /** Stage outline, specified scale, and scene identity. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;
     /** The padded outline. */
     kind: Kind;
 
+    /** What stands beside the outline's head that differs from `FORMS`. */
+    form?: Readonly<Partial<Omit<IForm, "head">>>;
+
+    /** The outline of its axe and hook, over {@link AXE}. */
+    axe?: Readonly<Partial<IAxe>>;
+
     /** Scene-unique model id. */
     id?: string;
+
+    /** What differs from {@link COLORS} and from the shaft's in `FORMS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Overall display height in metres. */
     height: number;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "shaft" | "head" | "links";
+
+  /** The authored colours of what a padded shaft carries whose author states none. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "shaft">, string>> =
+    STAGE_WEAPON_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

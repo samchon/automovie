@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanBodyBox,
-  IAutoMovieHumanBodyMeasures,
-} from "@automovie/interface";
+import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { IHumanBodyBox } from "../IHumanBodyBox";
 import { HUMAN_BODY_BOX_FIELDS } from "./HUMAN_BODY_BOX_FIELDS";
 import { HUMAN_BODY_BOX_LEVELS } from "./HUMAN_BODY_BOX_LEVELS";
 import { humanBodyBoxRange } from "./humanBodyBoxRange";
@@ -14,10 +12,10 @@ import { humanBodyBoxRange } from "./humanBodyBoxRange";
  */
 export function humanBodyBoxOf(
   measures: IAutoMovieHumanBodyMeasures,
-): IAutoMovieHumanBodyBox.IBox[] {
+): IHumanBodyBox.IBox[] {
   return HUMAN_BODY_BOX_LEVELS.map(
-    (level: IAutoMovieHumanBodyBox.Level): IAutoMovieHumanBodyBox.IBox => {
-      const fields: IAutoMovieHumanBodyBox.IFields = HUMAN_BODY_BOX_FIELDS[level];
+    (level: IHumanBodyBox.Level): IHumanBodyBox.IBox => {
+      const fields: IHumanBodyBox.IFields = HUMAN_BODY_BOX_FIELDS[level];
       const breadth: number = measures[fields.breadth];
       const depth: number = measures[fields.depth];
       const girth: number = measures[fields.girth];

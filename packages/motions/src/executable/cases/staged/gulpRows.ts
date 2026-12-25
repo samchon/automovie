@@ -1,4 +1,4 @@
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import type { playRows } from "./playRows";
 
 /**

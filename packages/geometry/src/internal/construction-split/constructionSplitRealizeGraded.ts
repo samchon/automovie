@@ -1,5 +1,6 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 
 /*
  * The grid stations of a band of a split into more than two: from the loop,

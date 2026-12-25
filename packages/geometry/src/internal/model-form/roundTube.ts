@@ -1,8 +1,9 @@
-import type { IAutoMovieModelShapeTube, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieModelShapeTube,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { roundSegments } from "./roundSegments";
-
-type Station = Omit<IAutoMovieModelShapeTube.IStation, "round">;
 
 /**
  * The stations of a tube after its rounded outer edges are cut into rows.
@@ -12,28 +13,45 @@ type Station = Omit<IAutoMovieModelShapeTube.IStation, "round">;
  * cross and dot products of the faces' directions, so a square edge leaves
  * exactly `r`.
  */
-export function roundTube(stations: readonly IAutoMovieModelShapeTube.IStation[]): readonly Station[] {
+export function roundTube(
+  stations: readonly IAutoMovieModelShapeTube.IStation[],
+): readonly Station[] {
   if (!stations.some(({ round }) => round)) return stations;
   const last: number = stations.length - 1;
-  const outer = (i: number): IAutoMovieVector2 => ({ x: stations[i]!.outer, y: stations[i]!.y });
+  const outer = (i: number): IAutoMovieVector2 => ({
+    x: stations[i]!.outer,
+    y: stations[i]!.y,
+  });
   // The flat ends run from the outer edge to the inner one.
-  const end = (i: number): IAutoMovieVector2 => ({ x: stations[i]!.inner ?? 0, y: stations[i]!.y });
+  const end = (i: number): IAutoMovieVector2 => ({
+    x: stations[i]!.inner ?? 0,
+    y: stations[i]!.y,
+  });
   const corners = stations.map(({ round }, i) => {
     if (!round) return null;
-    if (round.radius <= 0 || (round.segments !== undefined && (!Number.isInteger(round.segments) || round.segments < 1)))
+    if (
+      round.radius <= 0 || (round.segments !== undefined && (!Number.isInteger(round.segments) || round.segments < 1))
+    )
       throw new RangeError("A rounded edge needs a positive radius and at least one row");
     const at: IAutoMovieVector2 = outer(i);
     const back: IAutoMovieVector2 = toward(at, i === 0 ? end(0) : outer(i - 1));
     const on: IAutoMovieVector2 = toward(at, i === last ? end(last) : outer(i + 1));
     const sine: number = Math.abs(back.x * on.y - back.y * on.x);
     const cosine: number = back.x * on.x + back.y * on.y;
-    if (!sine) throw new RangeError("A rounded edge needs two faces that meet at an angle");
+    if (!sine)
+      throw new RangeError("A rounded edge needs two faces that meet at an angle");
     return { at, back, on, sine, cosine, reach: round.radius * (1 + cosine) / sine, round };
   });
   for (let i: number = 0; i <= last + 1; ++i) {
     const a: IAutoMovieVector2 = i === 0 ? end(0) : outer(i - 1);
     const b: IAutoMovieVector2 = i > last ? end(last) : outer(i);
-    if ((corners[i - 1]?.reach ?? 0) + (corners[i]?.reach ?? 0) > Math.hypot(b.x - a.x, b.y - a.y))
+    if (
+      (corners[i -
+      1]?.reach ??
+      0) + (corners[i]?.reach ??
+      0) >
+      Math.hypot(b.x - a.x, b.y - a.y)
+    )
       throw new RangeError("A rounded edge exceeds a face beside it");
   }
   const result: Station[] = [];
@@ -46,15 +64,26 @@ export function roundTube(stations: readonly IAutoMovieModelShapeTube.IStation[]
     // The arc turns through the supplement of the edge's angle. Its centre lies
     // one radius off the first face, on the second face's side.
     const turn: number = Math.atan2(sine, -cosine);
-    const start: IAutoMovieVector2 = { x: at.x + reach * back.x, y: at.y + reach * back.y };
-    const off: IAutoMovieVector2 = { x: (on.x - cosine * back.x) / sine, y: (on.y - cosine * back.y) / sine };
+    const start: IAutoMovieVector2 = {
+      x: at.x + reach * back.x,
+      y: at.y + reach * back.y,
+    };
+    const off: IAutoMovieVector2 = {
+      x: (on.x - cosine * back.x) / sine,
+      y: (on.y - cosine * back.y) / sine,
+    };
     push(start.x, start.y, i);
-    const count: number = round.segments ?? roundSegments(round.radius, turn * (180 / Math.PI));
+    const count: number = round.segments ??
+      roundSegments(round.radius, turn * (180 / Math.PI));
     for (let k: number = 1; k < count; ++k) {
       const angle: number = turn * k / count;
       const along: number = -round.radius * Math.sin(angle);
       const rise: number = round.radius * (1 - Math.cos(angle));
-      push(start.x + along * back.x + rise * off.x, start.y + along * back.y + rise * off.y, i);
+      push(
+        start.x + along * back.x + rise * off.x,
+        start.y + along * back.y + rise * off.y,
+        i,
+      );
     }
     push(at.x + reach * on.x, at.y + reach * on.y, i);
   }
@@ -69,15 +98,23 @@ export function roundTube(stations: readonly IAutoMovieModelShapeTube.IStation[]
 
   function inner(y: number, i: number): number {
     const at: IAutoMovieModelShapeTube.IStation = stations[i]!;
-    const other: IAutoMovieModelShapeTube.IStation | undefined = y < at.y ? stations[i - 1] : stations[i + 1];
+    const other: IAutoMovieModelShapeTube.IStation | undefined = y < at.y
+      ? stations[i - 1]
+      : stations[i + 1];
     const own: number = at.inner ?? 0;
     if (y === at.y || !other) return own;
     return own + ((other.inner ?? 0) - own) * ((y - at.y) / (other.y - at.y));
   }
 }
 
-function toward(from: IAutoMovieVector2, to: IAutoMovieVector2): IAutoMovieVector2 {
+type Station = Omit<IAutoMovieModelShapeTube.IStation, "round">;
+
+function toward(
+  from: IAutoMovieVector2,
+  to: IAutoMovieVector2,
+): IAutoMovieVector2 {
   const length: number = Math.hypot(to.x - from.x, to.y - from.y);
-  if (!length) throw new RangeError("A rounded edge needs a face on both sides");
+  if (!length)
+    throw new RangeError("A rounded edge needs a face on both sides");
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 }

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
@@ -6,6 +5,7 @@ import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingCluster,
   IAutoMoviePlantingDomain,
+  IAutoMoviePlantingFooting,
   IAutoMoviePlantingInstallation,
   IAutoMoviePlantingIrrigation,
   IAutoMoviePlantingPlacement,
@@ -16,12 +16,15 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
-import { growPlanting } from "../planting-growth/growPlanting";
-
-import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
+import { plantMisfits } from "../plant-footing/plantMisfits";
+import { slopeAngle } from "../plant-footing/slopeAngle";
+import { growPlant } from "../planting-growth/growPlant";
+import { arrangesPlanting } from "./arrangesPlanting";
+import { growsPlanting } from "./growsPlanting";
 import { prepareCorners } from "./prepareCorners";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
 import { repath } from "./repath";
@@ -30,7 +33,8 @@ import { validatePlantingDomain } from "./validatePlantingDomain";
 
 /**
  * Join planting recipes, clusters and installation references, then inspect
- * member canopy bounds in authored rooms.
+ * member canopy bounds in authored rooms, and the slope and the water at each foot
+ * against what its recipe states.
  */
 export function validatePlantingInstallations(
   props: IAutoMovieValidatePlantingInstallations.IProps,
@@ -56,7 +60,7 @@ export function validatePlantingInstallations(
       );
 
     const validation = validatePlantingDomain({ domain });
-    recipes.set(domain.id, validation.success ? domain : null);
+    recipes.set(domain.id, growsPlanting(validation) ? domain : null);
     repath(out, `${root}.domains[${index}]`, validation);
   });
 
@@ -72,7 +76,7 @@ export function validatePlantingInstallations(
         );
 
       const validation = validatePlantingCluster({ cluster });
-      groups.set(cluster.id, validation.success ? cluster : null);
+      groups.set(cluster.id, arrangesPlanting(validation) ? cluster : null);
       repath(out, path, validation);
       if (!recipes.has(cluster.domain))
         out.push(
@@ -86,12 +90,16 @@ export function validatePlantingInstallations(
 
   if (installations.length === 0) return out.toValidation();
   const spaces = new Map(environment.spaces.map((space) => [space.id, space]));
-  const surfaces = new Set(environment.surfaces.map(({ surface }) => surface.id));
+  const surfaces = new Set(
+    environment.spaces.flatMap(({ surfaces = [] }) => surfaces),
+  );
   const elements = new Set(environment.elements.map((element) => element.id));
-  const boundaries = new Set(environment.boundaries.map((boundary) => boundary.id));
+  const boundaries = new Set(
+    environment.boundaries.map((boundary) => boundary.id),
+  );
   const fluids = new Map(props.fluidDomains?.map((fluid) => [fluid.id, fluid]));
   const containment = new Map<string, (point: IAutoMovieVector3) => boolean>();
-  const levels = new Map<string, (point: IFreeSurfaceAtPoint) => number | null>();
+  const levels = new Map<string, (point: IAutoMovieVector3) => number | null>();
 
   installations.forEach(
     (installation: IAutoMoviePlantingInstallation, index: number): void => {
@@ -211,7 +219,9 @@ export function validatePlantingInstallations(
       // per member would report it clean. The recipe is derived once and its
       // corner box is carried through each member's own transform.
       let contains = containment.get(installation.space);
-      if (contains === undefined && space !== undefined && builtSpaceStatesVolume(space)) {
+      if (
+        contains === undefined && space !== undefined && builtSpaceStatesVolume(space)
+      ) {
         contains = prepareEnvironmentContainsPoint(environment, installation.space);
         containment.set(installation.space, contains);
       }
@@ -220,11 +230,26 @@ export function validatePlantingInstallations(
         freeSurfaceAt = prepareFreeSurfaceAt(water);
         levels.set(water.id, freeSurfaceAt);
       }
-      if (contains === undefined && freeSurfaceAt === undefined) return;
+      const footing: IAutoMoviePlantingFooting = recipes.get(cluster.domain)?.footing ?? {};
+      if (footing.slope !== undefined) {
+        const { normal } = support;
+        if (normal === undefined || (normal.x === 0 && normal.y === 0 && normal.z === 0))
+          out.push(
+            "type",
+            `${path}.support.normal`,
+            `recipe "${cluster.domain}" states the slope that it stands on, and the support states no normal`,
+            normal,
+          );
+        else
+          for (const { reason, measured, excess } of plantMisfits(footing, { slope: slopeAngle(normal), depth: null, size: 1 }))
+            out.push("range", `${path}.support.normal`, `recipe "${cluster.domain}" ${reason}`, measured, excess);
+      }
+      const wet: boolean = footing.depth !== undefined;
+      if (contains === undefined && freeSurfaceAt === undefined && !wet) return;
       let canopy = canopies.get(cluster.domain);
       if (contains !== undefined && canopy === undefined) {
         const recipe = recipes.get(cluster.domain);
-        canopy = recipe ? growPlanting(recipe).bounds ?? null : null;
+        canopy = recipe ? growPlant(recipe).bounds : null;
         canopies.set(cluster.domain, canopy);
       }
       const corners: (
@@ -247,8 +272,26 @@ export function validatePlantingInstallations(
           );
           break;
         }
-        if (water === undefined || freeSurfaceAt === undefined) continue;
-        const level: number | null = freeSurfaceAt(placement.translation);
+        // A cited domain that was not supplied is told above, and its depth is not known.
+        if (submerged !== null && water === undefined) continue;
+        const level: number | null = freeSurfaceAt?.(placement.translation) ?? null;
+        const [misfit] = plantMisfits(footing, {
+          slope: null,
+          depth: level === null ? 0 : Math.max(0, level - placement.translation.y),
+          size: placement.scale.y,
+        });
+        if (misfit !== undefined) {
+          out.push(
+            "range",
+            `${path}.cluster`,
+            `member "${placement.id}" ${misfit.reason}`,
+            misfit.measured,
+            misfit.excess,
+          );
+          break;
+        }
+        // A stated depth has judged the water already.
+        if (water === undefined || wet) continue;
         if (level === null) {
           out.push(
             "type",

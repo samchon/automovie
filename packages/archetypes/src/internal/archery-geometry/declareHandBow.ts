@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -8,30 +8,30 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
-import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { IBowLimbPlace } from "./IBowLimbPlace";
+import { bowLimbCurve } from "./bowLimbCurve";
 
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.
  *
- * A longbow's stave bends through the hand. A recurve and a horse bow keep a
- * rigid riser and hinge each working limb at the riser's end. Each limb is a
- * straight bar from its hinge to its nock, and turns with the drawn string so
- * that its half of the string keeps its length.
+ * A stave without a riser bends through the hand. With a rigid riser each working
+ * limb is hinged at the riser's end. Each limb turns with the drawn string so that
+ * its half of the string keeps its length, and bends on so that its root stays
+ * square to the string.
  *
- * @param build Its measures beside the drawn ones.
- * @param braced Whether its brace height is measured. A longbow's otherwise
- *   follows from its length.
- * @todo A limb is a straight bar on a hinge. The compiler has no rod that bends
- *   under a drawn string; one replaces the bar and its hinge.
+ * @param build Its parts and its measures beside the drawn ones.
+ * @param braced Whether its brace height is measured; it otherwise follows from
+ *   its length by the build's share.
  */
 export function declareHandBow(
-  kind: AutoMovieArchetypeStageHandBowProp.Kind,
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   build: AutoMovieArchetypeBow.IHandBow,
   braced: boolean,
+  colors: Readonly<Record<AutoMovieArchetypeBow.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -40,74 +40,89 @@ export function declareHandBow(
   const depth = { dimension: "depth" } as const;
   const nockHeight = { dimension: "nockHeight" } as const;
   const mass = { dimension: "mass" } as const;
-  const longbow = kind === "longbow";
-  const brace = braced
-    ? ({ dimension: "brace" } as const)
-    : ({ operator: "*", left: build.brace, right: length } as const);
+  const brace =
+    braced || build.brace === null
+      ? ({ dimension: "brace" } as const)
+      : ({ operator: "*", left: build.brace, right: length } as const);
   const radius = { operator: "*", left: 0.5, right: depth } as const;
   const string = { operator: "+", left: radius, right: brace } as const;
-  const hinge = longbow ? 0
+  const hinge = build.riser === null
+    ? 0
     : { operator: "*", left: 0.5, right: { dimension: "riserLength" } } as const;
-  const riser = { operator: "*", left: 0.5 * build.riser, right: depth } as const;
-  const draw = { operator: "-", left: build.drawLength, right: string } as const;
+  const draw = {
+    operator: "-",
+    left: build.drawLength,
+    right: string,
+  } as const;
   const tip = { operator: "*", left: 0.5, right: length } as const;
-  const wood = longbow ? ({ surface: "wood" } as const) : {};
+  const look = build.surface === null ? {} : { surface: build.surface };
   const lowerHinge = { operator: "*", left: -1, right: hinge } as const;
   const limbs = [
-    { id: "lowerLimb", line: "string-lower", side: -1, hinge: lowerHinge },
-    { id: "upperLimb", line: "string-upper", side: 1, hinge },
+    { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, hinge: lowerHinge },
+    { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, hinge },
   ] as const;
+  const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
+    tip,
+    string,
+    build.drawLength,
+    build.riser === null ? undefined : hinge,
+  );
+  const place = (
+    side: number,
+    { out, back }: IBowLimbPlace<AutoMovieArchetypeBow.Dimension>,
+  ) => ({ x: 0, y: scaled(side, out), z: back });
+  const bent = (
+    side: number,
+    places: readonly IBowLimbPlace<AutoMovieArchetypeBow.Dimension>[],
+  ) =>
+    ({
+      type: "path",
+      radius,
+      round: true,
+      points: places.map((at) => place(side, at)),
+    }) as const;
   return {
     type: "model",
     location,
     id: id ?? "bow",
-    name: { longbow: "longbow", recurve: "recurve bow", horseBow: "horse bow" }[
-      kind
-    ],
+    name: build.name,
     draw: recipe,
     stands: true,
     parts: [
-      ...(longbow
+      ...(build.riser === null
         ? []
         : ([
             {
               id: "riser",
-              color: build.riserColor,
+              color: colors.riser,
               shape: {
                 type: "strut",
-                radius: riser,
+                radius: scaled(0.5 * build.riser, depth),
                 from: { part: "grip", offset: { y: lowerHinge } },
                 to: { part: "grip", offset: { y: hinge } },
               },
             },
           ] as const)),
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
-          color: build.limbColor,
-          ...wood,
-          shape: {
-            type: "strut",
-            radius,
-            from: { part: "grip", offset: { y: limb.hinge } },
-            to: {
-              part: "nockingPoint",
-              offset: {
-                y: { operator: "*", left: limb.side, right: tip },
-              },
-            },
-          },
+          color: colors.limbs,
+          ...look,
+          // From its hinge, in the model's axes.
+          shape: bent(limb.side, curve.braced),
         }),
       ),
       {
         id: "grip",
-        color: build.riserColor,
-        ...wood,
+        color: colors.riser,
+        ...look,
         shape: { type: "sphere", radius },
       },
       {
         id: "nockingPoint",
-        color: build.nockColor,
+        color: colors.nock,
         shape: { type: "sphere", radius: build.string },
       },
     ],
@@ -116,7 +131,17 @@ export function declareHandBow(
         parent: { part: "grip", offset: { z: string } },
         child: { part: "nockingPoint" },
       },
+      ...limbs.map((limb) => ({
+        parent: { part: "grip", offset: { y: limb.hinge } },
+        child: { part: limb.id },
+      })),
     ],
+    formings: limbs.map((limb) => ({
+      id: limb.bend,
+      part: limb.id,
+      by: { of: "string" },
+      rows: [{ at: 0 }, { at: draw, shape: bent(limb.side, curve.drawn) }],
+    })),
     joints: [
       {
         id: "string",
@@ -130,7 +155,9 @@ export function declareHandBow(
         rides: null,
       },
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           kind: "hinge",
           at: {
@@ -142,23 +169,23 @@ export function declareHandBow(
             },
           },
           carries: [limb.id],
-          follows: { type: "line", id: "string", line: limb.line },
         }),
       ),
     ],
     lines: limbs.map(
-      (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
+      (
+        limb,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
-        color: build.stringColor,
+        color: colors.string,
         radius: build.string,
-        from: { part: limb.id, align: { y: "max" } },
+        from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
     sites: touching([
       {
         id: "nock",
-        kind: "socket",
         at: {
           part: "nockingPoint",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
@@ -166,18 +193,15 @@ export function declareHandBow(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: depth,
       },
       {
         id: "rest",
-        kind: "surface",
         at: {
           part: "grip",
           offset: { x: { operator: "*", left: -1, right: radius }, y: { operator: "*", left: -1, right: nockHeight } },
@@ -187,11 +211,20 @@ export function declareHandBow(
         depth,
       },
     ]),
+    rig: {
+      couplings: limbs.map(({ id, line }) => ({
+        type: "line",
+        id: `${id}Tension`,
+        leader: { of: "string" },
+        follower: { of: id },
+        line,
+      })),
+    },
     physics: {
       mass,
       material: "composite",
       acoustic: "wood",
-      ...(longbow ? { rests: "wood" } : {}),
+      ...(build.surface === null ? {} : { rests: build.surface }),
     },
   };
 }

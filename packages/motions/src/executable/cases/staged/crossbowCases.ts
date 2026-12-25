@@ -1,5 +1,6 @@
-import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { AutoMovieArchetypeBow, AutoMovieArchetypePlyoBox, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -9,9 +10,9 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -19,9 +20,10 @@ import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMot
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
+import { archeryTarget } from "./archeryTarget";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -30,6 +32,7 @@ import { goesHome } from "./goesHome";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -44,10 +47,8 @@ import { upright } from "./upright";
  *
  * All places, degrees and seconds are chosen, and so is the speed of the bolt.
  *
- * @todo The nut and the trigger hold nothing. It waits for a joint that holds another one until it
- *   moves. The trigger then frees the string, and a spring takes it back.
- * @todo The speed of the string is stated. It waits for rods that bend, with which the bow drives
- *   the string.
+ * The string stays back until the case lets it go at the pull of the trigger, and it goes home at a
+ * stated speed.
  */
 export function crossbowCases(): readonly IStagedCase[] {
   return [aimed(), shot(), spannedByHand("crossbow-span-stirrup", false), spannedByHand("crossbow-span-stirrup-both", true), cranked(), loaded()];
@@ -65,8 +66,7 @@ function aimed(): IStagedCase {
 function shot(): IStagedCase {
   const left: IAutoMovieInstantReference = at("looses/launch");
   return companyCase("crossbow-shoot", {
-    seconds: 3.4, things: () => [crossbow("stirrup", [SPANNED]), bolt()],
-    boxes: [placeBox({ id: "target", half: { x: 0.6, y: 0.6, z: 0.1 }, mass: null, at: { x: SHOULDER.x, y: SHOULDER.y, z: FAR + 0.1 } })],
+    seconds: 3.4, things: () => [crossbow("stirrup", [SPANNED]), bolt(), archeryTarget({ x: SHOULDER.x, face: FAR })],
     does: () => [
       ...bears(), jointKept("crossbow", "string", DRAWN, { until: at("looses/break") }), jointKept("crossbow", "string", 0, { from: left }),
       jointKept("crossbow", "trigger", 0, { until: at("looses/way/pulls/contact") }), lies(left), aims(left), ...onMark("looses/break"),
@@ -77,15 +77,15 @@ function shot(): IStagedCase {
         kicks: [], springs: [], recovers: [propAct.comes(BUTT, atShoulder(), 0.4, propAct.within(4))], stance: UNSTATED,
       }),
       metBy(["bolt"], ["target"], { type: "stick" }), { ...after("soon", left, 0.1), location: here() },
-      seen.moved(onPart("bolt", "nock"), "looses/launch", "soon", { least: 4 }, seen.AHEAD), seen.apart(FORE_END, "leftPalm", "looses/end", { most: 0.06 }),
+      seen.moved(onPart("bolt", "nock"), "looses/launch", "soon", { least: 4 }, AXES.ahead), seen.apart(FORE_END, "leftPalm", "looses/end", { most: 0.06 }),
     ],
   });
 }
 
 /** The crossbow stands on its bow, a foot holds it down, and one or both hands draw the string up to the nut. */
 function spannedByHand(name: string, both: boolean): IStagedCase {
-  const hooks = (side: AutoMovieHumanSide): IAutoMovieMotionJoin => gripOf({
-    side, on: NOCK, at: { x: 0, y: 0, z: both ? (side === "right" ? -HOOK : HOOK) : 0 }, out: { x: 1, y: 0, z: 0 }, fingers: { x: 0, y: 1, z: 0 }, before: { y: 0.02, z: 0.07 }, hold: propAct.within(35),
+  const hooks = (side: AutoMovieBodySide): IAutoMovieMotionJoin => gripOf({
+    side, on: NOCK, at: { x: 0, y: 0, z: both ? (side === "right" ? -HOOK : HOOK) : 0 }, out: AXES.left, fingers: AXES.up, before: { y: 0.02, z: 0.07 }, hold: propAct.within(35),
   });
   const wayIn = { steps: [{ side: "left", to: onPart("crossbow", "stirrup"), lift: 0.12, leans: 0.35 }], seconds: 0.9 } as const;
   const spanned = "spans/value0";
@@ -102,7 +102,7 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
         ? [propAct.shapes("left hooks", BEGIN, "left", FINGERS.claw, 0.5, at("spans/end")), ...propAct.steadies("left spans", "left", at("steps/land1"), propAct.worked(hooks("left")), 0.9, "spans/end")]
         : propAct.steadies("left steadies", "left", at("steps/land1"), propAct.worked(gripOf({ side: "left", on: BUTT, before: { y: 0, z: 0.02 }, hold: propAct.nearly(25) })), 0.7, "spans/end")),
       seen.apart("leftSole", onPart("crossbow", "stirrup"), ["steps/land1", spanned], { most: 0.02 }), seen.apart("rightPalm", NOCK, spanned, { most: 0.13 }),
-      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", seen.AHEAD, "spans/contact", { least: 0.15 }),
+      ...(both ? [seen.apart("leftPalm", NOCK, spanned, { most: 0.13 })] : []), seen.past("head", "hips", AXES.ahead, "spans/contact", { least: limbs.leg(0.162) }),
     ],
   });
 }
@@ -111,7 +111,7 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
 function cranked(): IStagedCase {
   const string = { type: "coordinate", coordinate: { body: "crossbow", of: "string" } } as const;
   return companyCase("crossbow-span-cranequin", {
-    seconds: 3.2, things: () => [crossbow("cranequin", [{ of: "crank", value: TURNS - 360 }])], boxes: trestle(),
+    seconds: 3.2, things: () => [crossbow("cranequin", [{ of: "crank", value: TURNS - 360 }, { of: "string", value: (DRAWN * (TURNS - 360)) / TURNS }]), ...trestle()],
     does: () => [
       liesReady(), jointKept("crossbow", "trigger", 0), jointKept("crossbow", "crank", TURNS - 360, { until: at("winds/contact") }), jointKept("crossbow", "crank", TURNS, { from: at("winds/value0") }),
       ...propAct.steadies("left steadies", "left", BEGIN, barGrip.join("left", { on: GRIP, radius: 0.019, turn: 180 }), 0.5, "winds/end"),
@@ -125,16 +125,16 @@ function cranked(): IStagedCase {
 /** A bolt comes from the front onto the groove, its nock to the string, and stays there. */
 function loaded(): IStagedCase {
   const nock = onPart("bolt", "nock");
-  const { a, b } = gripOf({ on: nock, at: { x: 0, y: -0.03, z: 0 }, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -1, z: 0 } });
+  const { a, b } = gripOf({ on: nock, at: { x: 0, y: -0.03, z: 0 }, out: AXES.right, fingers: AXES.down });
   return companyCase("crossbow-load-bolt", {
-    seconds: 2.6, things: () => [crossbow("stirrup", [SPANNED]), bolt()], boxes: trestle(),
+    seconds: 2.6, things: () => [crossbow("stirrup", [SPANNED]), bolt(), ...trestle()],
     does: () => [
       liesReady(), jointKept("crossbow", "string", DRAWN), jointKept("crossbow", "trigger", 0), inHand.holds("bolt", { a: b, b: a }, at("loads/leaves")),
       propAct.shapes("right holds", STAGE_START, "right", FINGERS.pinched, 0.2, at("loads/contact")), propAct.shapes("right opens", at("loads/contact"), "right", FINGERS.eased, at("loads/leaves"), null),
       AutoMovieMotionHandling.putDown({
         id: "loads", location: here(), from: BEGIN, grip: null, place: { a: NOCK, b: nock, clear: 0.04 }, arrives: 0.9, releases: 0.15, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, seen.AHEAD, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: 0.3 }),
+      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, AXES.ahead, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: limbs.metre(0.3) }),
     ],
   });
 }
@@ -152,14 +152,14 @@ function aims(lasts: AutoMovieMotionWhen): IAutoMovieStagingStatement {
   return AutoMovieMotionFace.present({
     id: "aims", location: here(), from: BEGIN, shows: { type: "placed", end: BUTT, target: atShoulder(), hold: propAct.within(3) }, arrives: 0.9,
     helps: [{ ...barGrip.join("left", { on: shifted(FORE_END, undefined, turnedBy("x", -90)), radius: 0.0413, turn: 180 }), lead: 1 }],
-    aims: attendsTo("a", MARK).map((look) => ({ ...look, arrives: 0.6 })), works: [], lasts, returns: [], stance: UNSTATED,
+    aims: AutoMovieMotionAttention.parts("a", MARK).map((look) => ({ ...look, arrives: 0.6 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 
 /** The shaft of the bolt points at the mark, and the second hand bears the fore-end. */
 function onMark(when: string): readonly IAutoMovieStagingStatement[] {
   return [
-    promised("the bolt points at the mark", here(), at(when), { type: "angle", a: { type: "world" }, axisA: AXES.back, b: onPart("bolt", "nock"), axisB: { x: 0, y: 1, z: 0 } }, { most: 4 }),
+    promised("the bolt points at the mark", here(), at(when), { type: "angle", a: { type: "world" }, axisA: AXES.back, b: onPart("bolt", "nock"), axisB: AXES.up }, { most: 4 }),
     seen.apart(FORE_END, "leftPalm", when, { most: 0.06 }),
   ];
 }
@@ -174,22 +174,22 @@ function atShoulder(): IAutoMovieFrameReference {
   return bodyWish.aimed("a", SHOULDER, AXES.back, AXES.right);
 }
 
-/** Two rests that bear the stock beside the person, and the crossbow on them. */
-function trestle(): readonly IAutoMovieStagingBody[] {
-  return [0.12, 0.72].map((z, index) => placeBox({ id: `rest${index}`, half: { x: 0.08, y: 0.44, z: 0.03 }, mass: null, at: { x: RESTS.x, y: 0.44, z: RESTS.z + z } }));
+/** Two narrow boxes that bear the stock beside the person, and the crossbow on them. */
+function trestle(): readonly IPlacedModel[] {
+  return [0.12, 0.72].map((z, index) => placeModel({
+    declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: `rest${index}`, height: 0.88, width: 0.16, depth: 0.06, mass: 4 }), at: { x: RESTS.x, y: 0, z: RESTS.z + z }, fixed: true,
+  }));
 }
 function liesReady(): IAutoMovieStagingStatement {
-  return inHand.holds("crossbow", { a: BUTT, b: bodyWish.aimed("a", RESTS, AXES.back, AXES.right) });
+  return inHand.holds("crossbow", { a: BUTT, b: bodyWish.aimed("a", { ...RESTS, by: "scene" }, AXES.back, AXES.right) });
 }
 
 function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageStockBowProp.create({ location: here(), id: "crossbow", spanning, triggerTravel: TRIGGER }, 1), values);
+  return inHand.loose(AutoMovieArchetypeBow.create({ kind: "crossbow", location: here(), id: "crossbow", spanning, triggerTravel: TRIGGER }, 1), values);
 }
 function bolt(): IPlacedModel {
   return inHand.loose(AutoMovieArchetypeProjectile.create({ location: here(), id: "bolt", kind: "bolt", model: "nmm11461", headWidth: 0.018, mass: 0.065, pinch: 0.03 }, 1));
 }
-
-const BEGIN = at(STAGE_START.id, 0.3);
 
 const BUTT = onPart("crossbow", "butt");
 const GRIP = onPart("crossbow", "grip");

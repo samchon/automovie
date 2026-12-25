@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
+
+const walk = { by: "leg", seconds: 0.6, steps: AutoMovieMotionWalk.along({ points: [{ z: 2 }], step: 0.7 }) } as const;
+
+/** Seconds from one beat to the next, by the name of the later one. */
+const secondsOf = (shared?: number): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(
+    AutoMovieMotionWalk.parts({ ...walk, body: "a", stood: STAGE_START, ...(shared === undefined ? {} : { shared }) }).beats.map(
+      ({ name, arrives }) => [name, arrives],
+    ),
+  );
+
+test("both feet bear for the stated share of a step, and for 0.22 of it where none is stated", (): void => {
+  assert.deepEqual(secondsOf(), secondsOf(0.22));
+  const { off2, mid2, land2 } = secondsOf(0.4);
+  assert.ok(Math.abs((off2 as number) - 0.24) <= 1e-12);
+  assert.ok(Math.abs((mid2 as number) - 0.18) <= 1e-12 && mid2 === land2);
+});
+
+test("the parts of a sole come down and leave one after the other, and a foot that stays keeps both", (): void => {
+  const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
+  const on = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
+  const { beats, contacts, balanced } = AutoMovieMotionWalk.parts({ steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, on, still: 0, settles: 0.5 });
+  assert.deepEqual(beats.map(({ name }) => name), ["off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3", "settled"]);
+  assert.deepEqual(balanced.map(({ from, to }) => [from, to]), [["begin", "off1"], ["settled", null]]);
+  assert.deepEqual(contacts(null).map(({ from, to, sets }) => [from, to, sets]), [
+    ["begin", "off1", null], ["begin", "off1", null], ["begin", "land1", null], ["begin", "off2", null],
+    ["land1", "land2", null], ["off2", "off3", "land1"], ["land2", null, null], ["off3", null, "land2"], ["land3", null, null], ["settled", null, "land3"],
+  ]);
+});
+
+test("a part of a sole that bears while the person stands is up on the way", (): void => {
+  const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 0.5 }] as const;
+  const { contacts } = AutoMovieMotionWalk.parts({ steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, on: [{ part: "Heel", bears: "still" }] });
+  assert.deepEqual(contacts(null).map(({ from, to }) => [from, to]), [["begin", "off1"], ["begin", "off1"], ["land2", null], ["land2", null]]);
+});
+
+const contactsOf = (way: Partial<AutoMovieMotionWalk.IWalk> & Pick<AutoMovieMotionWalk.IWalk, "steps">) =>
+  AutoMovieMotionWalk.parts({ by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).contacts(null);
+const [HEEL, PADS] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }] as const;
+
+test("a foot rolls from the heel to the toes where nothing is stated, and the other way round on a way back", (): void => {
+  const ahead = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
+  assert.deepEqual(contactsOf({ steps: ahead }), contactsOf({ steps: ahead, on: [HEEL, PADS] }));
+  const back = ahead.map((step) => ({ ...step, z: -step.z }));
+  assert.deepEqual(contactsOf({ steps: back }), contactsOf({ steps: back, on: [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }] }));
+  // Somebody who has turned round and goes on ahead rolls as on any way ahead, and so does one who goes aside.
+  const round = back.map((step) => ({ ...step, turn: 180 }));
+  assert.deepEqual(contactsOf({ steps: round }), contactsOf({ steps: round, on: [HEEL, PADS] }));
+  const aside = AutoMovieMotionWalk.along({ points: [{ x: 1 }], step: 0.5, first: "left", faces: 0, closes: true });
+  assert.deepEqual(contactsOf({ steps: aside }), contactsOf({ steps: aside, on: [HEEL, PADS] }));
+});
+
+test("a stated hold is that of every part, and stairs are walked on the whole sole", (): void => {
+  const hold = AutoMovieMotionWalk.parts({ ...walk, body: "a", stood: STAGE_START, on: "Sole" }).contacts(null)[0]!.hold;
+  for (const contact of contactsOf({ steps: walk.steps, hold })) assert.deepEqual(contact.hold, hold);
+  const { on } = AutoMovieMotionWalk.stairs({ count: 3, riser: 0.17, tread: 0.28, front: 0.2 });
+  assert.equal(on, "Sole");
+});
+
+/** The turn to the left that the beats state for a frame, by the name of the beat. */
+const facings = (way: Partial<AutoMovieMotionWalk.IWalk>, frame?: "chest"): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(
+    AutoMovieMotionWalk.parts({ steps: walk.steps, by: "leg", seconds: 0.6, body: "a", stood: STAGE_START, ...way }).beats.map(({ name, root, named }) => [
+      name, (frame === undefined ? root : named.find((one) => JSON.stringify(one.frame) === JSON.stringify(onPart("a", frame))))?.facing,
+    ]),
+  );
+const near = (value: unknown, degrees: number): void => assert.ok(Math.abs((value as number) - degrees) <= 1e-9, `${value} is not ${degrees}`);
+
+test("at a landing the pelvis is ahead on the side of the foot, the chest on the other, and a stand has no turn", (): void => {
+  const steps = [{ side: "left", z: 0.5 }, { side: "right", z: 1 }, { side: "left", z: 1 }] as const;
+  const trunk = { pelvis: 3, chest: 8 };
+  const [hips, chest] = [facings({ steps, trunk }), facings({ steps, trunk }, "chest")];
+  // The left side is ahead of a body that has turned to the right.
+  near(hips.land1, -3); near(chest.land1, 8); near(hips.land2, 3); near(chest.land2, -8);
+  for (const turns of [hips, chest]) { near(turns.mid2, 0); near(turns.land3, 0); }
+  // Sideways nothing turns, and on a way back both turn the other way.
+  const back = facings({ steps: steps.map((step) => ({ ...step, z: -step.z })), trunk });
+  near(back.land1, 3);
+  near(facings({ steps: [{ side: "left", x: 0.5 }, { side: "right", x: 0.5 }], trunk, settles: 0.3 }).land1, 0);
+});
+
+test("a trunk that another act leads is not turned", (): void => {
+  for (const way of [{ arms: null }, { trunk: null }]) {
+    near(facings(way).land1, 0);
+    assert.ok(Object.values(facings(way, "chest")).every((turn) => turn === undefined));
+  }
+  assert.deepEqual(facings({}, "chest"), facings({ trunk: AutoMovieMotionWalk.TRUNK }, "chest"));
+});
+
+test("even steps roll within a pass, and both feet end where they last landed", (): void => {
+  const gait = { body: "a", stood: STAGE_START, by: "scene", step: 0.5, count: 4, seconds: 0.5, shared: 0.2 } as const;
+  const { ends, count, beside, period } = AutoMovieMotionWalk.cycle(gait);
+  assert.equal(count, 2);
+  assert.deepEqual(period, { least: 1, most: 1 });
+  assert.deepEqual(ends.map(({ id, phase }) => [id, phase]), [["right", 0], ["left", 0.5]]);
+  for (const { contacts } of ends) assert.deepEqual(contacts.map(({ from, to }) => [from, to]), [[0.4, 0.9], [0.5, 1]]);
+  // At the begin and at the end each foot has its heel and its toes.
+  assert.equal(beside.length, 8);
+  assert.equal(beside.filter(({ to }) => to === null).length, 4);
+  const back = AutoMovieMotionWalk.cycle({ ...gait, step: -0.5 });
+  assert.deepEqual(back.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
+});
+
+test("the last landing is told with the stated share, on a floor and on marks", (): void => {
+  const sum = Object.values(secondsOf(0.4)).reduce((all: number, one) => all + (one as number), 0);
+  assert.ok(Math.abs(AutoMovieMotionWalk.lasts({ ...walk, shared: 0.4 }) - sum) <= 1e-9);
+  const to = onPart("tread", "top");
+  const marks: readonly AutoMovieMotionWalk.IMark[] = [{ side: "left", to }, { side: "right", to }];
+  const told = AutoMovieMotionWalk.marksLast({ marks, seconds: 0.6, shared: 0.4 });
+  assert.ok(Math.abs(told - (0.35 + 0.36 + 0.24 + 0.36)) <= 1e-9);
+});

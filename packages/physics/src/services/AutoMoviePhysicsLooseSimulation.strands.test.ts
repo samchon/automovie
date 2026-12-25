@@ -15,7 +15,7 @@ describe("Ways that are never longer than a length, and ends made of several pla
   function rigOf(mass: number): IAutoMovieResolvedRig {
     return {
       rig: {
-        type: "rig", id: "one", location: { file: "strands.ts", line: 1, column: 1 }, materials: [],
+        type: "rig", id: "one", materials: [],
         links: [{ id: "root", solids: [], mass: { mass, centre: zero, moments: { x: mass, y: mass, z: mass }, products: zero } }],
       },
       digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],

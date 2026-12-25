@@ -1,3 +1,6 @@
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { prepareSeamWeld } from "../mesh-topology/prepareSeamWeld";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
@@ -17,6 +20,11 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
  *   minimal-surface closure across open cut rims without synthetic cap faces).
  * - Bullet GImpact `btGImpactBvh.cpp` (zlib) / FCL `BVH_model-inl.h`
  *   (BSD 3-Clause) bottom-up refitted static AABB hierarchy.
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the fast winding numbers of
+ * its `UT_SolidAngle`
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the partial refit of a
+ * box hierarchy
  */
 export function prepareRegionSurface(
   restPositions: ArrayLike<number>,
@@ -223,6 +231,9 @@ function pointBoxDist2(
 /**
  * Signed solid angle of outward-CCW triangle `(a, b, c)` seen from `q`
  * (Van Oosterom & Strackee 1983; SideFX `UTsignedSolidAngleTri`, MIT).
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the solid angle of a triangle,
+ * `UTsignedSolidAngleTri`
  */
 function signedSolidAngleTriangle(
   vectors: Float64Array,
@@ -255,7 +266,7 @@ function signedSolidAngleTriangle(
     (qax * qbx + qay * qby + qaz * qbz) +
     (qax * qcx + qay * qcy + qaz * qcz) +
     (qbx * qcx + qby * qcy + qbz * qcz);
-  return 2 * Math.atan2(num, den);
+  return 2 * atan2Binary64(num, den);
 }
 
 /**
@@ -280,6 +291,10 @@ const INV_FOUR_PI: number = 1 / (4 * Math.PI);
 /** Exact second central moment factor of a triangle: `int_T (x-P)_i(x-P)_j dA / A`. */
 const TRI_MOMENT_SCALE: number = 1 / 12;
 
+/**
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the partial refit of a
+ * box hierarchy
+ */
 function prepareTriangleSurface(
   restPositions: ArrayLike<number>,
   rawA: ArrayLike<number>,
@@ -345,72 +360,10 @@ function prepareTriangleSurface(
   const orient: number = outwardVote < 0 ? -1 : 1;
 
   // Detect whether this welded region submesh has any open cut-rim boundary
-  // half-edges using zero-string open-addressed integer hashing (1 um weld).
-  let pCap: number = 16;
-  while (pCap < Math.max(8, triCount) * 2) pCap <<= 1;
-  let pMask: number = pCap - 1;
-  let pSlots: Int32Array = new Int32Array(pCap).fill(-1);
-  let pCapArr: number = Math.max(16, triCount);
-  let physQX: Int32Array = new Int32Array(pCapArr);
-  let physQY: Int32Array = new Int32Array(pCapArr);
-  let physQZ: Int32Array = new Int32Array(pCapArr);
-  let physCount: number = 0;
-
-  function hash3(x: number, y: number, z: number): number {
-    return (
-      Math.imul(x, 73856093) ^
-      Math.imul(y, 19349663) ^
-      Math.imul(z, 83492791)
-    );
-  }
-
-  function growPhysArrays(need: number): void {
-    const next: number = Math.max(need, pCapArr * 2);
-    const nqx: Int32Array = new Int32Array(next);
-    const nqy: Int32Array = new Int32Array(next);
-    const nqz: Int32Array = new Int32Array(next);
-    nqx.set(physQX);
-    nqy.set(physQY);
-    nqz.set(physQZ);
-    physQX = nqx;
-    physQY = nqy;
-    physQZ = nqz;
-    pCapArr = next;
-  }
-
-  function rehashPhys(): void {
-    pCap <<= 1;
-    pMask = pCap - 1;
-    pSlots = new Int32Array(pCap).fill(-1);
-    for (let id: number = 0; id < physCount; ++id) {
-      let slot: number =
-        hash3(physQX[id]!, physQY[id]!, physQZ[id]!) & pMask;
-      while (pSlots[slot] !== -1) slot = (slot + 1) & pMask;
-      pSlots[slot] = id;
-    }
-  }
-
+  // half-edges using zero-string open-addressed integer hashing.
+  const numberOf = prepareSeamWeld(triCount);
   function physOf(v: number): number {
-    const qx: number = Math.round(restPositions[3 * v]! * 1e6);
-    const qy: number = Math.round(restPositions[3 * v + 1]! * 1e6);
-    const qz: number = Math.round(restPositions[3 * v + 2]! * 1e6);
-    if (physCount * 2 >= pCap) rehashPhys();
-    let slot: number = hash3(qx, qy, qz) & pMask;
-    for (;;) {
-      const id: number = pSlots[slot]!;
-      if (id === -1) {
-        const nid: number = physCount++;
-        if (nid >= pCapArr) growPhysArrays(nid + 1);
-        physQX[nid] = qx;
-        physQY[nid] = qy;
-        physQZ[nid] = qz;
-        pSlots[slot] = nid;
-        return nid;
-      }
-      if (physQX[id] === qx && physQY[id] === qy && physQZ[id] === qz)
-        return id;
-      slot = (slot + 1) & pMask;
-    }
+    return numberOf(restPositions[3 * v]!, restPositions[3 * v + 1]!, restPositions[3 * v + 2]!);
   }
 
   let eCap: number = 16;
@@ -647,7 +600,7 @@ function prepareTriangleSurface(
             const area: number =
               n2 > 1e-200 && n2 < 1e200
                 ? Math.sqrt(n2)
-                : Math.hypot(nx, ny, nz);
+                : hypotBinary64(nx, ny, nz);
             const px: number = (ax + bx + cx) / 3;
             const py: number = (ay + by + cy) / 3;
             const pz: number = (az + bz + cz) / 3;
@@ -971,7 +924,7 @@ function prepareTriangleSurface(
       const z: number = positions[v + 2]! - pz;
       const d2: number = x * x + y * y + z * z;
       const length: number =
-        d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : Math.hypot(x, y, z);
+        d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : hypotBinary64(x, y, z);
       if (length === 0) return -1;
       const inv: number = 1 / length;
       directions[offset] = x * inv;
@@ -1097,10 +1050,16 @@ function prepareTriangleSurface(
       const scale: number = Math.max(-1, Math.min(1, 1 - 2 * w));
       // The margin keeps a distance that rounds onto the limit in the search.
       const reach: number = scale > 0 ? limit / scale * (1 + 1e-12) : Infinity;
-      const nearest: number = nearestDistance2(px, py, pz, positions, reach * reach);
+      const nearest: number = nearestDistance2(
+        px,
+        py,
+        pz,
+        positions,
+        reach * reach,
+      );
       if (nearest === reach * reach) return Infinity;
       const dist: number = Math.sqrt(nearest);
-      return dist <= 1e-12 ? 0 : scale * dist;
+      return scale * dist;
     }
 
     function clears(
@@ -1118,7 +1077,13 @@ function prepareTriangleSurface(
         radius * windingSlope(px, py, pz, radius) + 2 * WINDING_ERROR;
       const scale: number = Math.min(1, 1 - 2 * most);
       if (!(scale > 0)) return false;
-      return !touches(px, py, pz, positions, (radius + limit / scale) * (1 + 1e-12));
+      return !touches(
+        px,
+        py,
+        pz,
+        positions,
+        (radius + limit / scale) * (1 + 1e-12),
+      );
     }
 
     /**
@@ -1128,16 +1093,27 @@ function prepareTriangleSurface(
      * `n . q / s^3 dA`, whose gradient is `2 dA / s^3` at most. No area of a node is
      * closer to the ball than its box.
      */
-    function windingSlope(px: number, py: number, pz: number, radius: number): number {
+    function windingSlope(
+      px: number,
+      py: number,
+      pz: number,
+      radius: number,
+    ): number {
       let slope: number = 0;
       let sp: number = 0;
       stack[sp++] = 0;
       while (sp > 0) {
         const node: number = stack[--sp]!;
-        const distance: number = Math.sqrt(pointBoxDist2(nodeBounds, node, px, py, pz)) - radius;
+        const distance: number = Math.sqrt(pointBoxDist2(nodeBounds, node, px, py, pz)) -
+          radius;
         const leaf: boolean = bvh.count[node]! > 0;
         // A node as wide as its distance gains little from being opened.
-        if (distance > 0 && (leaf || fwn[FWN_STRIDE * node + 26]! < distance * distance))
+        if (
+          distance > 0 &&
+          (leaf ||
+          fwn[FWN_STRIDE * node +
+          26]! < distance * distance)
+        )
           slope += fwn[FWN_STRIDE * node]! / (distance * distance * distance);
         else if (leaf) return Infinity;
         else {
@@ -1465,8 +1441,8 @@ function preparePointSurface(
       const uy: number = positions[3 * bestV + 1]!;
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
-      const gLen: number = Math.hypot(grad[0]!, grad[1]!, grad[2]!);
-      if (gLen <= 1e-12) return Math.sqrt(bestDist2);
+      const gLen: number = hypotBinary64(grad[0]!, grad[1]!, grad[2]!);
+      if (!(gLen > 0)) return Math.sqrt(bestDist2);
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;
       const nz: number = -grad[2]! / gLen;

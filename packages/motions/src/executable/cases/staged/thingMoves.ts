@@ -1,0 +1,98 @@
+import type { IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+
+import { at } from "../../../internal/statement/at";
+import { held } from "../../../internal/statement/held";
+import type { leaning } from "../../../internal/statement/leaning";
+import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
+import { here } from "../../../internal/test/here";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
+import { levelOf } from "./levelOf";
+
+/**
+ * `AutoMovieMotionTravel` for a thing or an animal that was placed facing ahead: the act
+ * `<thing> goes`, and the promise that it arrives. Joints are named by `joint` or `joint.axis`.
+ */
+export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = [], beats = [], keys = {}, lasts }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
+  const { id } = thing.body;
+  const frame: IAutoMovieFrameReference = levelOf(thing);
+  const [first, ...others] = marks;
+  const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = marks.at(-1)!;
+  return [
+    AutoMovieMotionTravel.go({
+      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts: lasts ?? null,
+      ...(rolls.length === 0 ? {} : { rolls: { on: GROUND_TOP, treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
+      turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate })),
+      keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), values })),
+      beats: beats.map(({ joints, stops, ...beat }) => ({ ...beat, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
+    }),
+    ...(others.length === 0 ? [] : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
+  ];
+}
+export namespace thingMoves {
+  /** What goes, and how. */
+  export interface IMove {
+    /** The thing, which was placed facing ahead. */
+    readonly thing: Pick<IPlacedModel, "body">;
+
+    /** Where it is at stated seconds, in metres from its first place. A single one says that it stays. */
+    readonly marks: readonly IMark[];
+
+    /**
+     * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it also banks and
+     * pitches so that its weight and its turning press straight into its floor, as an aircraft does.
+     */
+    readonly faces?: "keyed" | "along" | "leans";
+
+    /** Degrees or metres per second of joints that go on turning, by `joint` or `joint.axis`. */
+    readonly turns?: Readonly<Record<string, number>>;
+
+    /** Joints of wheels that roll on the ground, so that they turn with the way. */
+    readonly rolls?: readonly string[];
+
+    /** Values of joints at stated seconds. */
+    readonly keys?: Readonly<Record<string, readonly (readonly [second: number, value: number])[]>>;
+
+    /** Beats of joints, such as wings, fins, tentacles or a body that winds. */
+    readonly beats?: readonly IBeat[];
+
+    /** Seconds for which parts turn and beat. Those of the marks when absent. */
+    readonly lasts?: number;
+  }
+
+  /** A place, and degrees: nose up, to the left, and over to the right side. */
+  export interface IMark extends leaning.IAngles {
+    readonly at: number;
+    readonly x?: number;
+    readonly y?: number;
+    readonly z?: number;
+
+    /** Metres per second there. It follows from the neighbours when absent. */
+    readonly velocity?: { readonly x: number; readonly y: number; readonly z: number };
+  }
+
+  /** Joints that go to and fro. */
+  export interface IBeat {
+    /** Degrees to either side, by `joint` or `joint.axis`. The order is that in which a wave runs over them. */
+    readonly joints: Readonly<Record<string, number>>;
+    readonly period: number;
+
+    /** Seconds by which each joint is later than the one before it. */
+    readonly trails?: number;
+
+    /** Share of a period by which it is ahead. */
+    readonly ahead?: number;
+    readonly ramp?: number;
+    readonly from?: number;
+    readonly stops?: number;
+  }
+}
+
+function jointOf(joint: string): AutoMovieMotionTravel.IJoint {
+  const [of, axis] = joint.split(".") as [string, string?];
+  return { of, ...(axis === undefined ? {} : { axis }) };
+}

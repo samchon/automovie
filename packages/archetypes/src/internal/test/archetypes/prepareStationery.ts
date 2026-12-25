@@ -1,8 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelPlace } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /** Read a writing or handling specimen through one publication. */
 export function prepareStationery(declaration: IAutoMovieModelDeclaration, moving = false) {
@@ -17,7 +17,7 @@ export function prepareStationery(declaration: IAutoMovieModelDeclaration, movin
 
 /** Require a named site from a compiled model or a prepared pose. */
 export function stationerySite(
-  model: { readonly affordances: readonly IAutoMovieAffordance[] },
+  model: { readonly affordances: readonly IAutoMovieModelPlace[] },
   name: string,
 ) {
   const site = model.affordances.find(({ id }) => id === name);

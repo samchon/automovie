@@ -1,20 +1,13 @@
-import { admitConstruction as internalAdmitConstruction } from "../internal/solid-construction/admitConstruction";
-import type { IConstructionSourceSlot as internalIConstructionSourceSlot } from "../internal/solid-construction/IConstructionSourceSlot";
-import { isOnSolidChartSegment as internalIsOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
-import { parameterConstructionViews as internalParameterConstructionViews } from "../internal/solid-construction/parameterConstructionViews";
-import { partConstructionViews as internalPartConstructionViews } from "../internal/solid-construction/partConstructionViews";
-import { pointConstructionViews as internalPointConstructionViews } from "../internal/solid-construction/pointConstructionViews";
-import { restoreConstructionState as internalRestoreConstructionState } from "../internal/solid-construction/restoreConstructionState";
-import { snapConstructionState as internalSnapConstructionState } from "../internal/solid-construction/snapConstructionState";
-
-/** Shared solid construction operations. */
-export namespace AutoMovieGeometrySolidConstructionOperations {
-  export const admitConstruction = internalAdmitConstruction;
-  export type IConstructionSourceSlot = internalIConstructionSourceSlot;
-  export const isOnSolidChartSegment = internalIsOnSolidChartSegment;
-  export const parameterConstructionViews = internalParameterConstructionViews;
-  export const partConstructionViews = internalPartConstructionViews;
-  export const pointConstructionViews = internalPointConstructionViews;
-  export const restoreConstructionState = internalRestoreConstructionState;
-  export const snapConstructionState = internalSnapConstructionState;
-}
+/**
+ * Shared solid construction operations.
+ *
+ * @module
+ */
+export type { IConstructionSourceSlot } from "../internal/solid-construction/IConstructionSourceSlot";
+export { admitConstruction } from "../internal/solid-construction/admitConstruction";
+export { isOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
+export { parameterConstructionViews } from "../internal/solid-construction/parameterConstructionViews";
+export { partConstructionViews } from "../internal/solid-construction/partConstructionViews";
+export { pointConstructionViews } from "../internal/solid-construction/pointConstructionViews";
+export { restoreConstructionState } from "../internal/solid-construction/restoreConstructionState";
+export { snapConstructionState } from "../internal/solid-construction/snapConstructionState";

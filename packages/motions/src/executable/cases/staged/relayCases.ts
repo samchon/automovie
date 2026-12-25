@@ -1,15 +1,18 @@
 import { AutoMovieArchetypeRelayBaton } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
+import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -18,9 +21,11 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
+import { shifted } from "../../../internal/statement/shifted";
 
 /**
  * One runner comes up behind another one, who has begun to run, and passes something into the hand
@@ -34,9 +39,9 @@ export function relayCases(): readonly IStagedCase[] {
     relay("sport-relay-pass", [], () => [
       propAct.brings("holds back", at(STAGE_START.id, REACHES), [propAct.comes(onPart("b", "leftPalm"), behind({ x: 0, y: -0.2, z: -1 }, { x: 0, y: -1, z: 0.2 }), ARRIVES, ABOUT)], DWELL),
       AutoMovieMotionContact.hold({ id: "hands", location: here(), from: at(STAGE_START.id, REACHES), a: onPart("b", "leftPalm"), b: facing(onPart("a", "rightPalm")), hold: TOUCHES, arrives: ARRIVES, lasts: DWELL, stance: UNSTATED }),
-      seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: 0.2 }),
+      seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: limbs.metre(0.2) }),
     ]),
-    relay("sport-relay-pass-baton", [inHand.placed(placeModel({ declaration: AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1), at: { x: 0, y: 0, z: 0 } }))], baton),
+    relay("sport-relay-pass-baton", [inHand.loose(AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1))], baton),
   ];
 }
 
@@ -48,10 +53,10 @@ function baton(): readonly IAutoMovieStagingStatement[] {
     inHand.round("right", "baton", "grip", BATON, { x: -0.08 }, at("hands/leaves")),
     AutoMovieMotionExchange.handOver({
       id: "hands", location: here(), from: at(STAGE_START.id, REACHES), grip: null, dwell: DWELL, receives: UNSTATED, bearings: [], balanced: [], returns: [],
-      offers: propAct.comes(grip, behind({ x: 0, y: 1, z: 1 }, { x: -1, y: 0, z: 0 }), ARRIVES, ALONG),
+      offers: propAct.comes(grip, behind({ x: 0, y: 1, z: 1 }, AXES.right), ARRIVES, ALONG),
       answer: { type: "takes", grip: taken, closes: graspOf({ person: "b", side: "left", on: "baton" }), opens: { bends: digitBends("a", "right", "eased"), arrives: 0.12 }, holds: null },
     }),
-    seen.apart(grip, onPart("a", "rightPalm"), "hands/offered", { most: 0.11 }), seen.apart(grip, onPart("b", "leftPalm"), "a goes/land15", { most: 0.11 }), seen.apart(grip, onPart("a", "rightPalm"), "a goes/land15", { least: 0.2 }),
+    seen.apart(grip, onPart("a", "rightPalm"), "hands/offered", { most: 0.11 }), seen.apart(grip, onPart("b", "leftPalm"), "a goes/land15", { most: 0.11 }), seen.apart(grip, onPart("a", "rightPalm"), "a goes/land15", { least: limbs.metre(0.2) }),
   ];
 }
 
@@ -62,7 +67,7 @@ function relay(name: string, things: ReturnType<NonNullable<companyCase.ICompany
     does: () => [
       ...runner("a", 0), ...runner("b", LATER), ...does(),
       // Neither slows down.
-      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, seen.AHEAD),
+      seen.moved(onPart("a"), "hands/begin", "a goes/land15", { least: limbs.leg(5.377) }, AXES.ahead), seen.moved(onPart("b"), "hands/begin", "a goes/land15", { least: 5 }, AXES.ahead),
     ],
   });
 }
@@ -74,13 +79,13 @@ function runner(person: "a" | "b", later: number): readonly IAutoMovieStagingSta
   const [first, ...others] = STEPS.slice(0, STEPS.length - later);
   return [
     standsUntil(person, from),
-    runWay.runs({ person, id, from, steps: [first!, ...others], heels: false, swings: (side, step) => side !== busy || step + later < 9 || step + later > 13 }),
+    runWay.runs({ person, id, from, steps: [first!, ...others], by: "scene", heels: false, swings: (side, step) => side !== busy || step + later < 9 || step + later > 13 }),
   ];
 }
 
 /** A place behind the left hip of the runner ahead. */
 function behind(normal: Parameters<typeof bodyWish.turnTo>[0], along: Parameters<typeof bodyWish.turnTo>[1]): IAutoMovieFrameOffset {
-  return { type: "offset", from: onPart("b"), by: { position: { x: 0.24, y: 0.05, z: -0.33 }, rotation: bodyWish.turnTo(normal, along) } };
+  return shifted(onPart("b"), { x: 0.24, y: 0.05, z: -0.33 }, bodyWish.turnTo(normal, along));
 }
 
 /** Metres of a step at full speed, and seconds on the ground and in the air. */
@@ -104,10 +109,8 @@ const DWELL: number = 0.15;
 /** Metres from the middle line of the baton to a palm. */
 const BATON: number = 0.02;
 
-const SOME = { type: "bounded", least: -15, most: 15 } as const;
-const MUCH = { type: "bounded", least: -30, most: 30 } as const;
-const OPEN = { type: "open" } as const;
-const ZERO = { type: "held", value: 0 } as const;
+const SOME = bounded(15);
+const MUCH = bounded(30);
 const ALONG: IAutoMovieDirections = { turnX: OPEN, turnY: SOME, turnZ: SOME };
-const ABOUT: IAutoMovieDirections = { turnX: MUCH, turnY: MUCH, turnZ: MUCH };
+const ABOUT: IAutoMovieDirections = propAct.within(30);
 const TOUCHES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: MUCH, turnY: OPEN, turnZ: MUCH };

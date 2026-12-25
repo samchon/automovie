@@ -29,7 +29,11 @@ import {
   prepareCutExact as prepareCutExactImplementation,
 } from "../internal/mesh-observations/prepareCutExact";
 
-/** Cutting planes, plane coordinates and mesh measurements for Recovery geometry. */
+/**
+ * Cutting planes, plane coordinates and mesh measurements for Recovery geometry.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryGeometry {
   /**
    * Project a point onto a cutting plane's `u` and `v` directions from its

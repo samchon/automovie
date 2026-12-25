@@ -4,13 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** A level slab of freshwater ice with its upper face at Y = 0. */
 export function declareIcePatch(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeIcePatch.Dimension>,
   params: AutoMovieArchetypeIcePatch.IParams,
-): IAutoMovieModelDeclaration<"surface", AutoMovieArchetypeIcePatch.Dimension> {
+): IAutoMovieModelDeclaration<"top", AutoMovieArchetypeIcePatch.Dimension> {
+  const colors = { ...SPORT_COLORS.icePatch, ...params.colors };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -23,7 +26,7 @@ export function declareIcePatch(
     parts: [
       {
         id: "ice",
-        color: "#b6d7eb",
+        color: colors.ice,
         surface: "ice",
         shape: { type: "box", width, height: thickness, depth: length },
       },
@@ -33,15 +36,13 @@ export function declareIcePatch(
     ],
     sites: touching([
       {
-        id: "surface",
-        kind: "surface",
+        id: "top",
         materialPart: "ice",
         at: { part: "ice", align: { y: "max" } },
         width,
         depth: length,
       },
     ]),
-    // USACE EM 1110-2-1612, section 2-2: freshwater ice at 0 °C.
-    physics: { density: 916.8, material: "ice" },
+    physics: { density: MATERIAL_DENSITIES.ice, material: "ice" },
   };
 }

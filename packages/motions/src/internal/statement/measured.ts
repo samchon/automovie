@@ -16,5 +16,15 @@ export function measured(
   within: IAutoMovieStagingBound,
   tolerance?: number,
 ): Omit<IAutoMovieStagingGoal, "location"> {
-  return { type: "goal", id, when: windowOf(when), aim: { type: "measure", measure, within, ...(tolerance === undefined ? {} : { tolerance }) } };
+  return {
+    type: "goal",
+    id,
+    when: windowOf(when),
+    aim: {
+      type: "measure",
+      measure,
+      within,
+      ...(tolerance === undefined ? {} : { tolerance }),
+    },
+  };
 }

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 
 /**
- * Authored size of a pocket folding knife whose author states none, metres and
+ * Estimated size of a pocket folding knife whose author states none, metres and
  * kilograms.
  *
  * The handle is the closed blade's length and a bolster.

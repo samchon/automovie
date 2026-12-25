@@ -29,7 +29,11 @@ export function listDeformedTriangleFaults(
     const represented: boolean =
       writeAreaVector(source, a, b, c, before) &&
       writeAreaVector(target, a, b, c, after);
-    const beforeLength: number = hypotBinary64(before[0]!, before[1]!, before[2]!);
+    const beforeLength: number = hypotBinary64(
+      before[0]!,
+      before[1]!,
+      before[2]!,
+    );
     const afterLength: number = hypotBinary64(after[0]!, after[1]!, after[2]!);
     if (
       !represented ||

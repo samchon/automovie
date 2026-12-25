@@ -12,6 +12,11 @@ import { preparePhysicalShapeGjkAdmitted } from "./preparePhysicalShapeGjkAdmitt
  * d3afe761 (`btGjkPairDetector.cpp`) probes A(-v) and B(v). Each read admits
  * both borrowed solids; an empty point set or a negative radius yields an
  * unresolved bound.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the support
+ * projection and the reduction of the simplex
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the two support points
+ * of a direction
  */
 export function preparePhysicalShapeGjk(
   floor?: number,

@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/Au
  *
  * `foot` and `blade` are the men's size 6 of CCM's 2016 size guide
  * (https://www.iceglace.com/catalogues/Catalogue_ICE_CCM_2016.pdf). The rest is
- * authored.
+ * estimated.
  */
 export const ICE_SKATE_REFERENCE: Readonly<
   Record<AutoMovieArchetypeIceSkate.Shape, number>

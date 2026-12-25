@@ -1,10 +1,13 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, qclose } from "@automovie/config";
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation, IAutoMovieProductionCheckMeasurement, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "../../fixtures/e2e-template-sdk/internal/SDK_MISS";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { gripMiss } from "../../internal/export/gripMiss";
 import { checkPropDeliveries } from "../export/checkPropDeliveries";
@@ -26,10 +29,12 @@ import { ordinaryPropExchange } from "./ordinaryPropExchange";
  *    left hand is at the carton's own bar (giver left, receiver right). At the join
  *    the carton is 0.1 m over the mark in both exchanges. The giver holds it until
  *    it lets go, the receiver from its grip to the end.
- * 3. The receiver-lift measurement equals the witness's lift and meets its
- *    minimum. External players preserve the carton and bottle handle geometry.
- * 4. Withdrawing and an unavailable receiver refuse the witness and its
- *    measurement with the same reason.
+ * 3. External players preserve the carton and bottle handle geometry.
+ * 4. The giver alone holds the carton where the exchange is withdrawn and where
+ *    there is no receiver.
+ *
+ * The compiler finds nothing in any of them, so the carton never jumps and stands or is held as
+ * the staging states.
  */
 export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<void> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -41,82 +46,147 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
 }
 
 async function exchange(compiler: AutoMovieCompiler): Promise<void> {
-  const { counterMark, exchangeChecks, heading, holdsOf, initialHold, lift, prepareExchange, resultHold, transferWitness } = ordinaryPropExchange;
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_e2e_prop_exchange_ordinary_prop_exchange.ts", line: 51, column: 3,
-  };
+  const { counterMark, heading, holdsOf, initialHold, lift, prepareExchange, resultHold } = ordinaryPropExchange;
   const body = sdkBody("prop-exchange-body");
   const carton = AutoMovieArchetypeBox.create({
-    id: "carton", location,
-    width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 0, sideHandles: true,
+    id: "carton",
+    width: 0.43,
+    height: 0.33,
+    depth: 0.36,
+    mass: 0.6,
+    load: 0,
+    sideHandles: true,
   });
   const { radius } = AutoMovieArchetypeBox.BUILD.bar;
-  const bounded = prepareExchange({ compiler, body, carton, radius, widen: false });
+  const bounded = prepareExchange({
+    compiler,
+    body,
+    carton,
+    radius,
+    widen: false,
+  });
   const wide = prepareExchange({ compiler, body, carton, radius });
-  const observed = transferWitness(bounded);
+  const [observed, widened] = [bounded, wide].map(({ second }) => ({
+    placed: second("sets/contact"),
+    released: second("sets/leaves"),
+    closed: second("takes/contact"),
+    lifted: second("takes/lifts"),
+    join: second("takes/end"),
+  })) as [ITimes, ITimes];
   const end: number = wide.motion.interval.end;
 
   // 1. The bounded and widened films share the exchange's times and chain its segments.
-  const widened = transferWitness(wide);
-  for (const time of ["placed", "released", "closed", "lifted", "join"] as const)
+  for (
+    const time of
+    ["placed", "released", "closed", "lifted", "join"] as const
+  )
     assert.ok(nclose(observed[time], widened[time], SECOND_ERROR), time);
-  assert.ok(nclose(wide.second("sets/begin") - wide.second("picks/end"), initialHold, SECOND_ERROR));
-  assert.ok(nclose(wide.second("takes/begin"), wide.second("sets/end"), SECOND_ERROR));
+  assert.ok(
+    nclose(
+      wide.second("sets/begin") - wide.second("picks/end"),
+      initialHold,
+      SECOND_ERROR,
+    ),
+  );
+  assert.ok(
+    nclose(wide.second("takes/begin"), wide.second("sets/end"), SECOND_ERROR),
+  );
   assert.ok(nclose(widened.released - widened.placed, 0.2, SECOND_ERROR));
   assert.ok(nclose(end - widened.join, resultHold, SECOND_ERROR));
   assert.ok(nclose(bounded.motion.interval.end, observed.join, SECOND_ERROR));
 
   // 2. Planted holds on the carton's own bar, its holders and the lift.
   for (const [person, bar, second] of [
-    ["giver", "left", (wide.second("picks/end") + wide.second("sets/begin")) / 2],
+    [
+      "giver",
+      "left",
+      (wide.second("picks/end") + wide.second("sets/begin")) / 2,
+    ],
     ["receiver", "right", (widened.join + end) / 2],
   ] as const) {
     for (const sole of ["leftSole", "rightSole"]) {
-      const moved: number = AutoMovieGeometryVector3.distance(wide.place(person, sole, 0).position, wide.place(person, sole, second).position);
-      assert.ok(moved <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `The ${sole} of the ${person} moves ${moved} m.`);
+      const moved: number = AutoMovieGeometryVector3.distance(
+        wide.place(person, sole, 0).position,
+        wide.place(person, sole, second).position,
+      );
+      assert.ok(
+        moved <= SDK_MISS,
+        `The ${sole} of the ${person} moves ${moved} m.`,
+      );
     }
-    const miss: number = gripMiss(wide, { person, side: "left", before: radius, thing: carton.id, part: bar, at: { x: 0, y: 0, z: 0 } }, second);
-    assert.ok(miss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `The hand of the ${person} is ${miss} m beside the ${bar} bar.`);
+    const miss: number = gripMiss(
+      wide,
+      {
+        person,
+        side: "left",
+        before: radius,
+        thing: carton.id,
+        part: bar,
+        at: { x: 0, y: 0, z: 0 },
+      },
+      second,
+    );
+    assert.ok(
+      miss <= SDK_MISS,
+      `The hand of the ${person} is ${miss} m beside the ${bar} bar.`,
+    );
   }
   const turned: number = (heading * Math.PI) / 360;
   for (const played of [bounded, wide]) {
-    const { position, rotation }: IAutoMovieRigidTransform = played.place(carton.id, null, observed.join);
-    assert.ok(AutoMovieGeometryVector3.distance(position, { ...counterMark, y: counterMark.y + lift }) <= PLACE_ERROR);
-    assert.ok(qclose(rotation, { x: 0, y: Math.sin(turned), z: 0, w: Math.cos(turned) }, TURN_ERROR));
+    const { position, rotation }: IAutoMovieRigidTransform = played.place(
+      carton.id,
+      null,
+      observed.join,
+    );
+    assert.ok(
+      AutoMovieGeometryVector3.distance(position, { ...counterMark, y: counterMark.y + lift }) <= PLACE_ERROR,
+    );
+    assert.ok(
+      qclose(
+        rotation,
+        { x: 0, y: Math.sin(turned), z: 0, w: Math.cos(turned) },
+        TURN_ERROR,
+      ),
+    );
   }
   const holds = holdsOf(wide);
-  assert.deepEqual(holds.map(({ person }) => person), ["giver", "receiver"]);
+  assert.deepEqual(
+    holds.map(({ person }) => person),
+    ["giver", "receiver"],
+  );
   const [giverHold, receiverHold] = holds;
-  assert.ok(nclose(giverHold!.start, wide.second("picks/contact"), SECOND_ERROR));
+  assert.ok(
+    nclose(giverHold!.start, wide.second("picks/contact"), SECOND_ERROR),
+  );
   assert.ok(nclose(giverHold!.end, widened.released, SECOND_ERROR));
   assert.ok(nclose(receiverHold!.start, widened.closed, SECOND_ERROR));
   assert.ok(nclose(receiverHold!.end, end, SECOND_ERROR));
-  assert.ok(nclose(observed.liftMetres, lift, 0.01));
 
-  // 3. The receiver-lift measurement reads the witness's lift and meets its minimum.
+  // 3. The delivered files keep the handles.
   await checkPropDeliveries([
-    createExportProp(compiler, carton, wide, { left: "left-handle", right: "right-handle" }),
+    createExportProp(compiler, carton, wide, {
+      left: "left-handle",
+      right: "right-handle",
+    }),
     prepareExportHandover(compiler),
   ]);
-  const measurement = exchangeChecks(() => wide, ["pnpm-lock.yaml"]).checks.find(
-    ({ id }) => id === "receiver-lift",
-  ) as IAutoMovieProductionCheckMeasurement;
-  const measured: number = (await measurement.measure(".")) as number;
-  assert.equal(measured, widened.liftMetres);
-  assert.ok(measured >= measurement.minimum!, `lift ${measured} m below ${measurement.minimum} m`);
 
-  // 4. Handoffs that do not happen supply no witness or measurement.
-  for (const [passage, reason] of [
-    ["withdraw", /set-down or take occurrence/u],
-    ["receiver-unavailable", /receiver participant/u],
-  ] as const) {
-    const prepare = () => prepareExchange({ compiler, body, carton, radius, passage });
-    assert.throws(() => transferWitness(prepare()), reason);
-    const refused = exchangeChecks(prepare, []).checks.find(
-      ({ id }) => id === "receiver-lift",
-    ) as IAutoMovieProductionCheckMeasurement;
-    assert.throws(() => refused.measure("."), reason);
-  }
+  // 4. Handoffs that do not happen leave the carton with the giver.
+  for (const passage of ["withdraw", "receiver-unavailable"] as const)
+    assert.deepEqual(
+      holdsOf(prepareExchange({ compiler, body, carton, radius, passage })).map(({ person }) => person),
+      ["giver"],
+      passage,
+    );
+}
+
+/** Seconds at which the exchange goes on. */
+interface ITimes {
+  readonly placed: number;
+  readonly released: number;
+  readonly closed: number;
+  readonly lifted: number;
+  readonly join: number;
 }
 
 /** Seconds of agreement between film clocks that read the same authored times. */

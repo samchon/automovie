@@ -34,7 +34,7 @@ function row(depth: number[], partial: Partial<IAutoMovieFluidDomain> = {}): IAu
     solid: depth.map(() => false),
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
     ...partial,
   };
 }
@@ -116,14 +116,10 @@ test("drains only above the sill, scaled down to the held volume", () => {
   assert.equal(emptied.drainVolume, 1);
 });
 
-test("refuses a fractional, negative or over-budget step", () => {
-  for (const step of [-1, 1.5])
-    assert.throws(() => simulateFluidDomain(row([1]), step), {
-      message: `fluid domain "pond" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
-    });
-  assert.throws(() => simulateFluidDomain(row([1]), 11), {
-    message: 'fluid domain "pond" cannot be seeked to step 11: the declared budget stops at 10',
-  });
+test("gives the nearest step that it has for one that it has not", () => {
+  const dam: IAutoMovieFluidDomain = row([1, 0.5]);
+  for (const [asked, given] of [[-1, 0], [NaN, 0], [1.5, 1], [11, 10], [Infinity, 10]] as const)
+    assert.deepEqual(simulateFluidDomain(dam, asked), simulateFluidDomain(dam, given));
 });
 
 const STEPS: number = 400;
@@ -140,7 +136,7 @@ test("closes a 6 x 6 circulation's volume with its source and drain and books no
   assert.ok(state.drainVolume > 0);
 });
 
-test("books no drain over a sill above the water while the source still delivers", () => {
+test("books no drain over a sill above the fluid while the source still delivers", () => {
   const state: IAutoMovieFluidState = simulateFluidDomain(fountain({ sources: [SOURCE], drains: [{ ...DRAIN, sillLevel: 0.5 }] }), STEPS);
   assert.ok(Object.is(state.drainVolume, 0));
   assert.ok(state.sourceVolume > 0);
@@ -206,16 +202,10 @@ test("returns the same state for a step regardless of earlier requests and repea
   assert.equal(simulateFluidDomain(domain, 64).step, 64);
 });
 
-test("refuses the first step whose face velocity overflows", () => {
+test("stands before the first step whose face velocity overflows", () => {
   // dt g 1 / 1e-310 exceeds binary64.
-  assert.throws(
-    () =>
-      simulateFluidDomain(
-        row([1, 0], { grid: { columns: 2, rows: 1, cellX: 1e-310, cellZ: 1, origin: { x: 0, y: 0, z: 0 } } }),
-        1,
-      ),
-    { message: 'fluid domain "pond" overflowed binary64 at step 1' },
-  );
+  const narrow: IAutoMovieFluidDomain = row([1, 0], { grid: { columns: 2, rows: 1, cellX: 1e-310, cellZ: 1, origin: { x: 0, y: 0, z: 0 } } });
+  assert.deepEqual(simulateFluidDomain(narrow, 1), simulateFluidDomain(narrow, 0));
 });
 
 describe("shallow-water flow over many steps", () => {
@@ -267,7 +257,7 @@ describe("shallow-water flow over many steps", () => {
       assert.ok(wet(state));
     }
     assert.ok(Object.is(last.outflowVolume, 0));
-    assert.throws(() => simulateFluidDomain(ledge({ bed: [Infinity, 1, 1, 0, 0, 0] }), 8), { message: 'fluid domain "water-wall" overflowed binary64 at step 1' });
+    assert.equal(simulateFluidDomain(ledge({ bed: [Infinity, 1, 1, 0, 0, 0] }), 8).step, 0);
   });
 
   test("holds a lake at rest over an uneven bed exactly and moves it one drop out of level", () => {
@@ -308,7 +298,7 @@ describe("shallow-water flow over many steps", () => {
     assert.ok(Object.is(stepped.depth[2], 0) && Object.is(stepped.depth[3], 0));
     assert.ok(Object.is(stepped.velocityX[2], 0));
     near(stepped.volume, 0.25, 1e-12);
-    // A 0.05 m film under a 0.1 m threshold receives but does not pass water.
+    // A 0.05 m film under a 0.1 m threshold receives but does not pass fluid.
     const filmed: IAutoMovieFluidState = simulateFluidDomain(strand([0, 0, 0, 0], [0.5, 0.05, 0, 0], 0.1), 1);
     assert.ok(filmed.depth[1]! > 0.05);
     assert.ok(Object.is(filmed.depth[2], 0));
@@ -361,7 +351,7 @@ describe("shallow-water flow over many steps", () => {
       near(state.volume, authored + state.sourceVolume - state.drainVolume, 1e-9);
     }
     const last: IAutoMovieFluidState = states.at(-1)!;
-    assert.ok(last.depth[pillar + 1]! > 0.25, "water reaches the cell behind");
+    assert.ok(last.depth[pillar + 1]! > 0.25, "fluid reaches the cell behind");
     assert.ok(Object.is(last.outflowVolume, 0));
   });
 

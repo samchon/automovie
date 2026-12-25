@@ -5,11 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
 import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
 import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
 import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { RETAIL_CHECKOUT_COLORS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_COLORS";
 
 /** Declares a handheld barcode scanner or a retail checkout counter. */
 export namespace AutoMovieArchetypeRetailCheckout {
@@ -23,7 +24,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -42,10 +43,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
    * - `grip`: a scanner's pistol grip, held in a power grip round the handle.
    * - `trigger`: the scanner's trigger lever, pressed along `-Z` by up to the
    *   authored travel.
-   * - `triggerPad`: the lever's hollow front, where the index finger pulls,
+   * - `triggerPush`: the lever's hollow front, where the index finger pulls,
    *   facing `+Z` and moving with the lever.
    * - `scanWindow`: the scanner's front glass face, facing `+Z`.
-   * - `dock`: the scanner's bottom face where it rests in a dock, facing `-Y`.
+   * - `mount`: the scanner's bottom face where it rests in a dock, facing `-Y`.
    * - `belt`: the counter's conveyor belt top, facing `+Y`.
    * - `scannerBed`: the counter's scanner glass top, facing `+Y`.
    * - `baggingHook`: the top of the bagging hook's straight wire beyond the `+X`
@@ -56,9 +57,9 @@ export namespace AutoMovieArchetypeRetailCheckout {
   export type Affordance =
     | "grip"
     | "trigger"
-    | "triggerPad"
+    | "triggerPush"
     | "scanWindow"
-    | "dock"
+    | "mount"
     | "belt"
     | "scannerBed"
     | "baggingHook"
@@ -117,15 +118,23 @@ export namespace AutoMovieArchetypeRetailCheckout {
     | CheckoutCounterDimension
     | "mass";
 
+  /** What of either kind has a colour of its own. */
+  export type Colored = keyof typeof RETAIL_CHECKOUT_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = RETAIL_CHECKOUT_COLORS;
+
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     RETAIL_CHECKOUT_UNITS;
 
-  /** Authored layout of a barcode scanner. */
-  export interface IBarcodeScannerParams
-    extends Record<BarcodeScannerDimension, number> {
+  /** Measurements of a barcode scanner. */
+  export interface IBarcodeScannerParams extends Record<
+    BarcodeScannerDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the handheld barcode scanner. */
     kind: "barcodeScanner";
@@ -135,13 +144,18 @@ export namespace AutoMovieArchetypeRetailCheckout {
 
     /** Scene object ID, defaulting to `retailCheckout`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Authored layout of a checkout counter. */
-  export interface ICheckoutCounterParams
-    extends Record<CheckoutCounterDimension, number> {
+  /** Measurements of a checkout counter. */
+  export interface ICheckoutCounterParams extends Record<
+    CheckoutCounterDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the retail checkout counter. */
     kind: "checkoutCounter";
@@ -151,9 +165,12 @@ export namespace AutoMovieArchetypeRetailCheckout {
 
     /** Scene object ID, defaulting to `retailCheckout`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = IBarcodeScannerParams | ICheckoutCounterParams;
 
   /**
@@ -165,7 +182,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
   export type Kind = "barcodeScanner" | "checkoutCounter";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ barcodeScanner: true, checkoutCounter: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    barcodeScanner: true,
+    checkoutCounter: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{
@@ -178,12 +198,15 @@ export namespace AutoMovieArchetypeRetailCheckout {
   }> = RETAIL_CHECKOUT_BANDS;
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     barcodeScanner: Readonly<Record<BarcodeScannerDimension | "mass", number>>;
     checkoutCounter: Readonly<Record<CheckoutCounterDimension | "mass", number>>;
   }> = RETAIL_CHECKOUT_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

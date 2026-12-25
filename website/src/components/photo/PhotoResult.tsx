@@ -34,6 +34,9 @@ const MISSING: Record<IAutoMovieRecoveryPhotoEstimate.IUnresolved["reason"], str
   contradicting: "Check the marks and angles. They contradict each other",
 };
 
+/** How each unit of a Human parameter is written behind its value. */
+const UNITS = { millimetre: " mm", degree: "°", percent: "%", ratio: "" } as const;
+
 function Reading({ item }: { item: IAutoMovieRecoveryPhotoEstimate }): ReactElement {
   const name: string = item.field === "stature" ? "Height" : LABELS[item.field];
   if (item.type === "relative") return <tr>
@@ -104,6 +107,16 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     }, () => undefined);
     return () => { current = false; };
   }, [portrayed]);
+  const [units, setUnits] = useState<Readonly<Record<string, keyof typeof UNITS>>>({});
+  const resolved: boolean = accepted !== undefined;
+  useEffect(() => {
+    if (!resolved) return;
+    let current = true;
+    void import("@automovie/human").then(({ AutoMovieHumanParameters }) => {
+      if (current) setUnits(AutoMovieHumanParameters.units("body.anatomy"));
+    }, () => undefined);
+    return () => { current = false; };
+  }, [resolved]);
   const fit = useMemo(() => photo?.face && useFace
     ? fitPhotoFace(head.head, photo.face, scale, model, { limits })
     : undefined, [head.head, photo?.face, useFace, scale, model, limits]);
@@ -194,12 +207,13 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     }
   }
 
-  const hasScale: boolean = measurement?.fields.some((f) => f.type === "measured") ?? false;
+  const hasScale: boolean = measurement?.anatomy.stature !== undefined ||
+    (measurement?.fields.some((f) => f.type === "measured") ?? false);
   return <section className="am-panel">
     <h2>Editable Human parameters</h2>
-    {(hasScale || photo) && <>
-      <p>The gallery head supplies unmeasured features. Supply age and mass together to estimate missing measurements from US Army surveys.</p>
-      {!hasScale && <p>Body measurements use defaults until you measure a scaled view.</p>}
+    {(measurement || photo) && <>
+      <p>The selected head supplies unmeasured features. Supply age and mass together to estimate missing measurements from US Army surveys.</p>
+      {!hasScale && <p>No photo tells the size. The body keeps the proportions of the photos at the height expected of such a person, until you enter a height or a scale.</p>}
       {photo && <fieldset disabled={working}>
         <legend>Face and hair</legend>
         <label>Front view
@@ -217,7 +231,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         }} />Estimate facial dimensions from this view</label> :
           <p>Use Find guides on a front photo with open eyes, closed lips and a neutral expression.</p>}
         {fit && (fit.estimates.length ? <>
-          <p>Estimates in mm using {scale === undefined ? "the gallery face width" : "this photo’s scale"}.
+          <p>Estimates in mm using {scale === undefined ? "the selected head’s face width" : "this photo’s scale"}.
             Check the values before saving. Perspective and expression can change them.</p>
           <button type="button" onClick={toggleModel}>
             {model ? "Use projected spans only" : "Apply learned face corrections"}
@@ -226,12 +240,12 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           {model && <p>Corrections estimate foreshortening from synthetic MPFB2 faces.
             A front view cannot establish depth. Switch back to projected spans if the estimates conflict.</p>}
           <ul>{fit.estimates.map((item) => <li key={item.field}>{item.field} · {item.value.toFixed(1)} mm · {item.learned ? "learned" : "projected"}</li>)}</ul>
-        </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the gallery head.</p>)}
+        </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the selected head.</p>)}
         {head.appearance && <>
           <label><input type="checkbox" checked={!!hair} onChange={(event): void => {
             setHair(event.currentTarget.checked ? head.appearance?.hair : undefined);
             edit("");
-          }} />Edit hair and include the gallery’s other appearance settings</label>
+          }} />Edit hair and include the selected head’s other appearance settings</label>
           {hair && <PhotoHair key={photo.id + head.id} file={photo.file} value={hair} mmPerPixel={scale}
             onChange={(next): void => { setHair(next); edit(""); }} />}
         </>}
@@ -258,7 +272,6 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           })}>Generate parameters</button>
       </div>
     </>}
-    {measurement && !hasScale && !photo && <p>Add a scale reference or a front photo to generate parameters.</p>}
     <label>Open a saved Human JSON file
       <input type="file" disabled={working} accept=".json,application/json" onChange={(event: ChangeEvent<HTMLInputElement>): void => {
         const file: File | undefined = event.currentTarget.files?.[0];
@@ -290,6 +303,12 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
       {preview.problem && <p role="alert">These entries were changed so that the parameters can be used. {preview.problem}</p>}
       <p role="status">Parameters accepted. Both files keep the values shown above and omit survey predictions.
         Use the versioned record to check compatibility when reopening the file.</p>
+      {preview.assumed && <div className="am-photo-actions">
+        <p>The height of {Math.round(preview.assumed.stature)} mm is an estimate, because no photo tells the size. The files leave it out.</p>
+        <button type="button" disabled={working} onClick={() => resolve(JSON.stringify(preview.parameters, null, 2))}>
+          Keep the estimated size in the parameters
+        </button>
+      </div>}
       <label>Open portrait evidence for these parameters
         <input type="file" accept=".json,application/json" onChange={(event): void => {
           const file = event.currentTarget.files?.[0];
@@ -304,6 +323,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           : portrait.scale === "measured" ? "Scaled from the photo." : "Scale unavailable."}
           {" "}Corrections use a synthetic model. Other omitted fields retain the baseline.</p>
         <ul>{portrait.fields.map(({ field, source }) => <li key={field}>{field} · {source}</li>)}</ul>
+        {portrait.findings && <ul role="alert">{portrait.findings.map(({ path, value, reason }) =>
+          <li key={path}>{String(value)} · {reason}</li>)}</ul>}
         <button type="button" onClick={() => savePhotoFile(portrait.document, "portrait-evidence.json")}>
           Save portrait evidence
         </button>
@@ -326,9 +347,11 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           <tbody>{Object.entries(preview.measures).map(([key, value]) => <tr key={key}>
             <th scope="row">{key}</th>
             <td>{typeof value === "number"
-              ? Number(value.toFixed(3)) + (key.endsWith("Angle") ? "°" : key === "bodyFatPercentage" ? "%" : " mm")
+              ? Number(value.toFixed(3)) + (units[key] ? UNITS[units[key]] : "")
               : value}</td>
-            <td>{preview.estimate?.inferred.some((p) => p.key === key) ? "Survey prediction" :
+            <td>{preview.assumed?.fields.some((field) => field === key) ? "Photo proportion at the estimated height" :
+              preview.assumed && key === "stature" ? "Estimated height" :
+              preview.estimate?.inferred.some((p) => p.key === key) ? "Survey prediction" :
               Object.hasOwn(preview.parameters.body.anatomy, key) ? "Parameter" : "Human default"}</td>
           </tr>)}</tbody>
         </table></div>

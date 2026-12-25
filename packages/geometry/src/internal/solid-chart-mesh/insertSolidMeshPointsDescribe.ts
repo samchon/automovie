@@ -1,7 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 
 /*
  * A refusal with the inserted point's identity and chart and each located

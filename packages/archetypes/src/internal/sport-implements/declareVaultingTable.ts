@@ -9,8 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeVaultingTable.Dimension;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A padded top on one column over a heavy base plate. The top is level where the
@@ -23,12 +22,12 @@ export function declareVaultingTable(
   AutoMovieArchetypeVaultingTable.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.vaultingTable, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const top = quantity<Dimension>("topThickness");
   const nose = quantity<Dimension>("noseLength");
   const drop = quantity<Dimension>("noseDrop");
-  const steel: string = "#55595f";
   return {
     type: "model",
     location: params.location,
@@ -38,7 +37,7 @@ export function declareVaultingTable(
     parts: [
       {
         id: "base",
-        color: steel,
+        color: colors.frame,
         density: params.frameDensity,
         shape: {
           type: "box",
@@ -49,7 +48,7 @@ export function declareVaultingTable(
       },
       {
         id: "column",
-        color: steel,
+        color: colors.frame,
         density: params.frameDensity,
         shape: {
           type: "strut",
@@ -61,7 +60,7 @@ export function declareVaultingTable(
       {
         // Its side, +X along the run, as thick as the table is wide.
         id: "top",
-        color: params.color ?? "#2f5d9e",
+        color: colors.top,
         shape: {
           type: "extrusion",
           depth: width,
@@ -97,8 +96,7 @@ export function declareVaultingTable(
     ],
     sites: touching([
       {
-        id: "surface",
-        kind: "surface",
+        id: "top",
         at: {
           part: "top",
           align: { y: "max" },
@@ -116,3 +114,5 @@ export function declareVaultingTable(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeVaultingTable.Dimension;

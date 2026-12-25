@@ -3,7 +3,6 @@ import type { IAutoMovieRecoveryHomographyErrorsMeasurement } from "@automovie/i
 
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 
-
 /**
  * Measure the RMS of forward and backward pixel transfer distances for
  * corresponding observations.

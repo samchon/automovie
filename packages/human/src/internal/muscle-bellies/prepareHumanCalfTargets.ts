@@ -1,10 +1,13 @@
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
@@ -20,9 +23,6 @@ const BAND: number = 0.042;
 /** Places between which the shin's skin follows the bellies. */
 const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
 
-/** Metres below which a shift is not stored. */
-const LEAST: number = 1e-5;
-
 /**
  * Thicken the calf where its muscles shorten.
  *
@@ -37,17 +37,18 @@ const LEAST: number = 1e-5;
  * moves volume and adds none.
  *
  * @param skin The rest skin and its joints, in metres, +Z to the wearer's
- *   right.
+ *   right, and the greatest error of a point that is allowed, metres.
  * @returns The targets, none on a leg without skin round its shin.
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg.js`,
- *   `bindLeg`, and `calf-fibres.js`, `calfFibres`. Each target is balanced by
- *   itself and carries the lift of full effort, so efforts scale it evenly.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of the lower leg
+ *   and the fibres of the calf. Here each target is balanced by itself and carries the lift of
+ *   full effort, so efforts scale it evenly
  */
 export function prepareHumanCalfTargets(skin: {
   positions: ArrayLike<number>;
   normals: ArrayLike<number>;
   indices: ArrayLike<number>;
-  jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
+  jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
+  accuracy: number;
 }): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
     (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side),
@@ -63,24 +64,26 @@ function legOf(
   const [ankle, knee, toes]: AutoMovieVector3Tuple[] = (
     ["Foot", "LowerLeg", "Toes"] as const
   ).map((part): AutoMovieVector3Tuple => jointPositions.get(`${side}${part}`)!);
-  const length: number = Math.hypot(...minus(knee!, ankle!));
-  const up: AutoMovieVector3Tuple = scale(minus(knee!, ankle!), 1 / length);
-  const toe: AutoMovieVector3Tuple = minus(toes!, ankle!);
-  const ahead: AutoMovieVector3Tuple = minus(toe, scale(up, dot(toe, up)));
-  const front: AutoMovieVector3Tuple = scale(ahead, 1 / Math.hypot(...ahead));
+  const length: number = Math.hypot(...V.sub(knee!, ankle!));
+  const up: AutoMovieVector3Tuple = V.scale(V.sub(knee!, ankle!), 1 / length);
+  const toe: AutoMovieVector3Tuple = V.sub(toes!, ankle!);
+  const ahead: AutoMovieVector3Tuple = V.sub(toe, V.scale(up, V.dot(toe, up)));
+  const front: AutoMovieVector3Tuple = V.scale(ahead, 1 / Math.hypot(...ahead));
   // +X forward crossed with +Y up is +Z, the right side's outside.
-  const out: AutoMovieVector3Tuple = scale(cross(front, up), sign);
+  const out: AutoMovieVector3Tuple = V.scale(V.cross(front, up), sign);
 
   const samples: ISample[] = [];
   for (let v: number = 0; v < positions.length / 3; ++v) {
     const point: AutoMovieVector3Tuple = [
-      positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!,
+      positions[3 * v]!,
+      positions[3 * v + 1]!,
+      positions[3 * v + 2]!,
     ];
     if (sign * point[2] <= 0) continue;
-    const from: AutoMovieVector3Tuple = minus(point, ankle!);
-    const at: number = dot(from, up) / length;
-    const x: number = dot(from, out);
-    const z: number = dot(from, front);
+    const from: AutoMovieVector3Tuple = V.sub(point, ankle!);
+    const at: number = V.dot(from, up) / length;
+    const x: number = V.dot(from, out);
+    const z: number = V.dot(from, front);
     if (at < 0.015 || at > 1 || Math.hypot(x, z) > 0.31 * length) continue;
     samples.push({ v, at, x, z });
   }
@@ -94,12 +97,20 @@ function legOf(
     if (near.length === 0) return [];
     const [x0, x1, z0, z1]: number[] = near.reduce(
       ([a, b, c, d]: number[], { x, z }: ISample): number[] => [
-        Math.min(a!, x), Math.max(b!, x), Math.min(c!, z), Math.max(d!, z),
+        Math.min(a!, x),
+        Math.max(b!, x),
+        Math.min(c!, z),
+        Math.max(d!, z),
       ],
       [Infinity, -Infinity, Infinity, -Infinity],
     );
-    if (!(x1! > x0! && z1! > z0!)) return [];
-    measured.push([(x0! + x1!) / 2, (z0! + z1!) / 2, (x1! - x0!) / 2, (z1! - z0!) / 2]);
+    if (x1! <= x0! || z1! <= z0!) return [];
+    measured.push([
+      (x0! + x1!) / 2,
+      (z0! + z1!) / 2,
+      (x1! - x0!) / 2,
+      (z1! - z0!) / 2,
+    ]);
   }
   const rows: number[][] = measured.map((row: number[], i: number): number[] =>
     row.map(
@@ -125,7 +136,8 @@ function legOf(
     const reach: number = Math.hypot(u!, w!);
     if (reach < 0.2) continue;
     const [a, b]: number[] = [u! / reach, w! / reach];
-    const edge: number = rampBetween(ANKLE, 0.24, at) * rampBetween(KNEE, 0.8, at);
+    const edge: number = rampBetween(ANKLE, 0.24, at) *
+      rampBetween(KNEE, 0.8, at);
     const height: number = (at - 0.38) / 0.24;
     points.set(v, {
       at,
@@ -149,24 +161,30 @@ function legOf(
     if (!corners.some((v: number): boolean => points.has(v))) continue;
     const [p, q, r]: AutoMovieVector3Tuple[] = corners.map(
       (v: number): AutoMovieVector3Tuple => [
-        positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!,
+        positions[3 * v]!,
+        positions[3 * v + 1]!,
+        positions[3 * v + 2]!,
       ],
     );
-    const normal: AutoMovieVector3Tuple = cross(minus(q!, p!), minus(r!, p!));
+    const normal: AutoMovieVector3Tuple = V.cross(V.sub(q!, p!), V.sub(r!, p!));
     for (const v of corners) {
       const point: IPoint | undefined = points.get(v);
       if (point === undefined) continue;
-      const share: number = dot(normal, out) * point.a + dot(normal, front) * point.b;
+      const share: number = V.dot(normal, out) * point.a +
+        V.dot(normal, front) * point.b;
       point.flux += share;
       whole += share * point.balance;
     }
   }
-  if (!(whole > 0)) return [];
+  if (whole <= 0) return [];
 
-  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
-    prepareHumanSkinTargetShape(skin, points.keys());
+  const shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
+    AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(skin);
   const shift: Float64Array = new Float64Array(positions.length);
-  return HUMAN_CALF_BELLIES.map((belly: IHumanMuscleBelly): IAutoMovieMeshMorphTarget => {
+  const leastShift: number = leastHumanShift(skin.accuracy);
+  return HUMAN_CALF_BELLIES.map((
+    belly: IHumanMuscleBelly,
+  ): IAutoMovieMeshMorphTarget => {
     const lifts: Map<number, number> = new Map();
     let added: number = 0;
     for (const [v, point] of points) {
@@ -177,7 +195,7 @@ function legOf(
     const moved: number[] = [];
     for (const [v, { a, b, balance }] of points) {
       const own: number = lifts.get(v)! - (balance * added) / whole;
-      if (Math.abs(own) < LEAST) continue;
+      if (Math.abs(own) < leastShift) continue;
       moved.push(v);
       for (let k: number = 0; k < 3; ++k)
         shift[3 * v + k] = own * (a * out[k]! + b * front[k]!);
@@ -188,10 +206,10 @@ function legOf(
     return {
       name: `${side}LowerLeg_${belly.name}`,
       ...stored,
-      driver: {
+      weight: {
         factors: [
-          { type: "joint", bone: `${side}Foot`, axis: "flexion", curve: far },
-          { type: "joint", bone: `${side}LowerLeg`, axis: "flexion", curve: near },
+          { coordinate: { of: `${side}Foot`, axis: "flexion" }, curve: far },
+          { coordinate: { of: `${side}LowerLeg`, axis: "flexion" }, curve: near },
         ],
       },
     };
@@ -211,26 +229,6 @@ function transfer(belly: IHumanMuscleBelly, point: IPoint): number {
     Math.exp(-0.77 * (x * x + z * z)) *
     liftHumanMuscleBelly(belly, point.extent, point.at)
   );
-}
-
-function minus(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function scale(a: AutoMovieVector3Tuple, by: number): AutoMovieVector3Tuple {
-  return [by * a[0], by * a[1], by * a[2]];
-}
-
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
 }
 
 /** A skin vertex beside the shin: its place along it, outward and forward. */

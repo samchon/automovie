@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSword } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -8,13 +8,15 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
-import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";
+import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -24,24 +26,22 @@ import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
 import { laidOn } from "./laidOn";
 import { pivotsTo } from "./pivotsTo";
-import { promised } from "./promised";
+import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
 /**
  * One person takes hold of another one, stays on them while they give way or resist, moves them
  * or fails to, leads them away, or takes a knife out of their hand.
  *
- * All places beside the sites of the skin, all degrees and all seconds are chosen.
- *
- * @todo Hair, a collar and a sleeve that are really held wait for soft things. The hand is on the
- *   skin below them. A body that is thrown over a hip waits for a course of both bodies.
+ * All places beside the sites of the skin, all degrees and all seconds are chosen. A hand at
+ * hair, a collar or a sleeve holds the skin below it, where the pull arrives.
  */
 export function grapplingCases(): readonly IStagedCase[] {
   return [...clinches(), ...headlocks(), ...hairPulls(), ...blockings(), led(false), led(true), disarmed(true), disarmed(false)];
 }
 
 type IPlace = AutoMovieMotionReach.IThrough.IPlace;
-type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
+type IHolds = AutoMovieMotionGrappling.IHold["holds"];
 
 const BEGIN = at(STAGE_START.id, 0.4);
 
@@ -51,7 +51,7 @@ function on(end: string, site: string, shift: IAutoMovieFrameOffset.IShift = {})
 }
 
 /** A hand of `a` that closes on `b`. */
-function grabs(side: AutoMovieHumanSide, site: string): AutoMovieMotionClosing.IGrip {
+function grabs(side: AutoMovieBodySide, site: string): AutoMovieMotionClosing.IGrip {
   return { ...on(`${side}Palm`, site), closes: graspOf({ side, on: "b" }) };
 }
 
@@ -64,7 +64,7 @@ function clinched(name: string, holds: IHolds, lasts: number, { arrives = 0.45, 
   return companyCase(name, {
     seconds: 0.4 + arrives + 0.1 + lasts + 0.8, persons: apart(behind),
     does: () => [
-      AutoMovieMotionGrappling.clinch({
+      AutoMovieMotionGrappling.hold({
         id: "holds", location: here(), from: BEGIN, holds, arrives, loads: 0.1, lasts, returns,
         stance: sinks === 0 ? UNSTATED : { ...UNSTATED, root: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -sinks }, facing: 0, spread: { distance: 0.02, angle: 8 } } },
       }),
@@ -96,19 +96,19 @@ function clinches(): readonly IStagedCase[] {
 /** From behind, a forearm lies across the throat and the other palm on the back of the head. */
 function headlocks(): readonly IStagedCase[] {
   return (["right", "left"] as const).map((side) => clinched(`grappling-headlock-from-behind${side === "right" ? "" : "-left"}`,
-    [on(`${side}Forearm`, "throat"), on(`${side === "right" ? "left" : "right"}Palm`, "headBack")], 2, { arrives: 0.5, behind: true, also: () => [draws("b", "chest", { z: 0.04 }, 1)] }));
+    [on(`${side}Forearm`, "throat"), on(`${otherOf(side)}Palm`, "headBack")], 2, { arrives: 0.5, behind: true, also: () => [draws("b", "chest", { z: 0.04 }, 1)] }));
 }
 
 /** The hand closes on the head and draws it, or lets go of it upward with a tuft. */
 function hairPulls(): readonly IStagedCase[] {
-  const pulled = (name: string, side: AutoMovieHumanSide, site: string, to: IAutoMovieFrameOffset.IShift): IStagedCase => {
+  const pulled = (name: string, side: AutoMovieBodySide, site: string, to: IAutoMovieFrameOffset.IShift): IStagedCase => {
     const head = onPart("b", "head");
     return companyCase(name, {
       seconds: 3, persons: apart(site === "headBack"),
-      does: () => [AutoMovieMotionGrappling.grapple({
-        id: "pulls", location: here(), from: BEGIN, holds: [grabs(side, site)], arrives: 0.45, loads: 0.1, stance: UNSTATED, returns: [goesHome({ side, arrives: 0.45 })],
-        outcome: { type: "moves", stays: 0.7, places: [{ end: head, target: shifted(held(head, STAGE_START), to), arrives: 0.5, stance: UNSTATED }] },
-      })],
+      does: () => [
+        AutoMovieMotionGrappling.hold({ id: "pulls", location: here(), from: BEGIN, holds: [grabs(side, site)], arrives: 0.45, loads: 0.1, lasts: at("draws/end"), stance: UNSTATED, returns: [goesHome({ side, arrives: 0.45 })] }),
+        propAct.brings("draws", at("pulls/closed"), [{ end: head, target: shifted(held(head, STAGE_START), to), arrives: 0.5, stance: UNSTATED }], 0.7),
+      ],
     });
   };
   const palm = onPart("a", "rightPalm");
@@ -140,11 +140,10 @@ function blockings(): readonly IStagedCase[] {
       seconds: 3, persons: apart().map((person) => ({ ...person, moves: blocked.some(([id, blocking]) => id === person.id && blocking?.turns !== undefined) })),
       does: () => [
         ...blocked.flatMap(([person, blocking]) => (blocking?.turns === undefined ? [] : pivotsTo({ person, from: at("throws/closed"), degrees: blocking.turns, arrives: 0.5 }))),
-        AutoMovieMotionGrappling.grapple({
-          id: "throws", location: here(), from: BEGIN, holds: [grabs("right", "leftUpperArmOuter")], arrives: 0.5, loads: 0.1, stance: UNSTATED, returns: [],
-          outcome: first === undefined ? { type: "denied", lasts: 0.8 } : { type: "moves", places: [first, ...others], stays: 0.8 },
+        AutoMovieMotionGrappling.hold({
+          id: "throws", location: here(), from: BEGIN, holds: [grabs("right", "leftUpperArmOuter")], arrives: 0.5, loads: 0.1, lasts: first === undefined ? 0.8 : at("draws/end"), stance: UNSTATED, returns: [],
         }),
-        ...(first === undefined ? [promised("nobody gives way", here(), at("throws/leaves"), { type: "distance", from: held(onPart("b"), STAGE_START), to: onPart("b") }, { most: 0.05 })] : []),
+        first === undefined ? seen.moved(onPart("b"), STAGE_START.id, "throws/leaves", { most: 0.05 }) : propAct.brings("draws", at("throws/closed"), [first, ...others], 0.8),
       ],
     });
   };
@@ -164,41 +163,39 @@ function led(armed: boolean): IStagedCase {
     does: () => [
       standsUntil("a", at("leads/closed")), standsUntil("b", at("leads/closed")),
       ...(armed ? [knifeIn("a")] : []),
-      AutoMovieMotionHostage.hold({
-        id: "leads", location: here(), from: BEGIN, holds: [on("leftPalm", "leftShoulderTop")], arrives: 0.5, loads: 0.1, stance: UNSTATED, returns: [],
-        moves: { type: "walks", steps: [gaitOf(gait), gaitOf({ ...gait, person: "b" })] },
-        points: armed ? { end: onPart("knife", "point"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), stance: UNSTATED } : null,
-      }),
-      promised("they have gone along", here(), at("leads/leaves"), { type: "distance", from: held(onPart("b"), STAGE_START), to: onPart("b"), along: AXES.ahead }, { least: 0.25 }),
+      AutoMovieMotionGrappling.hold({ id: "leads", location: here(), from: BEGIN, holds: [on("leftPalm", "leftShoulderTop")], arrives: 0.5, loads: 0.1, lasts: at("b walks/end"), stance: UNSTATED, returns: [] }),
+      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
+      ...(armed ? [AutoMovieMotionReach.bring({
+        id: "points", location: here(), from: BEGIN, end: onPart("knife", "tip"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), arrives: at("leads/closed"), stays: at("leads/leaves"), stance: UNSTATED,
+      })] : []),
+      seen.moved(onPart("b"), STAGE_START.id, "leads/leaves", { least: 0.25 }, AXES.ahead),
     ],
   });
 }
 
 /** One hand has the wrist and the other the forearm. After the struggle the knife changes its holder, or it does not. */
 function disarmed(taken: boolean): IStagedCase {
-  const free: AutoMovieHumanSide = taken ? "right" : "left";
-  const other: AutoMovieHumanSide = taken ? "left" : "right";
+  const free: AutoMovieBodySide = taken ? "right" : "left";
+  const other: AutoMovieBodySide = taken ? "left" : "right";
   return companyCase(`grappling-hostage-disarm${taken ? "" : "-denied"}`, {
     seconds: 3.2, persons: apart(), things: () => [knife()],
     does: () => [
-      knifeIn("b", taken ? at("disarms/parts") : null),
-      AutoMovieMotionHostage.disarm({
-        id: "disarms", location: here(), from: BEGIN, arrives: 0.45, loads: 0.1, grip: null, struggles: 0.6, stance: UNSTATED, returns: [goesHome({ side: other, arrives: 0.45 })],
-        holds: [{ ...grabs(free, "rightWrist"), frees: true }, { ...grabs(other, "rightForearm"), frees: false }],
-        // The new hand comes to what sticks out of the old one.
-        outcome: taken
-          ? { type: "taken", grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, x: -0.05 }), closes: graspOf({ on: "knife" }), reaches: 0.35, overlap: 0.15, keeps: null, stance: UNSTATED }
-          : { type: "denied" },
+      knifeIn("b", taken ? at("takes/lifts") : null),
+      AutoMovieMotionGrappling.hold({ id: "struggles", location: here(), from: BEGIN, holds: [grabs(free, "rightWrist")], arrives: 0.45, loads: 0.1, lasts: 0.6, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({
+        id: "disarms", location: here(), from: BEGIN, holds: [grabs(other, "rightForearm")], arrives: 0.45, loads: 0.1, lasts: at(taken ? "takes/lifts" : "struggles/leaves"), stance: UNSTATED, returns: [goesHome({ side: other, arrives: 0.45 })],
       }),
-      promised("who has it", here(), at("disarms/end"), { type: "distance", from: onPart(taken ? "a" : "b", "rightPalm"), to: onPart("knife", "grip") }, { most: 0.09 }),
+      // The new hand comes to what sticks out of the old one.
+      ...(taken ? [AutoMovieMotionHandling.takeFromCarrier({
+        id: "takes", location: here(), from: at("struggles/leaves"), grip: barGrip.join("right", { on: onPart("knife", "grip"), radius: GRIP, x: -0.05 }), closes: graspOf({ on: "knife" }), arrives: 0.35, loads: 0.15, holds: null, stance: UNSTATED,
+      })] : []),
+      seen.apart(onPart("knife", "grip"), onPart(taken ? "a" : "b", "rightPalm"), "disarms/end", { most: 0.09 }),
     ],
   });
 }
 
 function knife(): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11, balance: 0.04, mass: 0.22 }), at: { x: 0, y: 1, z: 0.25 },
-  }));
+  return inHand.loose(AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11, balance: 0.04, mass: 0.22 }));
 }
 
 /** The knife is in the right hand from the begin on, its blade beyond the thumb. */

@@ -11,9 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeHammerThrow.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A metal head on the floor with its wire upright and a two-hand handle: a grip
@@ -27,6 +25,7 @@ export function declareHammerThrow(
   AutoMovieArchetypeHammerThrow.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.hammerThrow, ...params.colors };
   const length = quantity<Dimension>("length");
   const grip = quantity<Dimension>("handleDiameter");
   const width = quantity<Dimension>("handleWidth");
@@ -44,12 +43,12 @@ export function declareHammerThrow(
     type: "model",
     location: params.location,
     id: params.id ?? "hammerThrow",
-    name: `${params.kind}'s hammer`,
+    name: params.kind === undefined ? "hammer" : `${params.kind}'s hammer`,
     draw,
     parts: [
       {
         id: "head",
-        color: "#4a4d52",
+        color: colors.head,
         shape: {
           type: "sphere",
           radius: scaled(0.5, quantity<Dimension>("diameter")),
@@ -57,7 +56,7 @@ export function declareHammerThrow(
       },
       {
         id: "wire",
-        color: "#8a8d91",
+        color: colors.wire,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("wireDiameter")),
@@ -71,7 +70,7 @@ export function declareHammerThrow(
       ] as const).map(
         ([id, side]): Node<IAutoMovieModelElement> => ({
           id,
-          color: "#2c2f33",
+          color: colors.handle,
           shape: {
             type: "strut",
             radius: scaled(0.5, quantity<Dimension>("braceDiameter")),
@@ -82,13 +81,20 @@ export function declareHammerThrow(
       ),
       {
         id: "handle",
-        color: "#2c2f33",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: scaled(0.5, grip),
           from: end(-1),
           to: end(1),
         },
+      },
+    ],
+    // The braces are bent out of the wire's loop and round the handle's ends.
+    fits: [
+      {
+        parts: ["wire", "brace-left", "brace-right", "handle"],
+        depth: { operator: "max", left: scaled(0.5, grip), right: scaled(0.5, quantity<Dimension>("braceDiameter")) },
       },
     ],
     connections: [
@@ -99,22 +105,18 @@ export function declareHammerThrow(
     ],
     sites: touching([
       {
-        id: "handle",
-        kind: "bar",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "handle",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "two-hand",
         aperture: grip,
         length: width,
       },
       {
         id: "head",
-        kind: "surface",
-        direction: "along",
         at: { part: "head", facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
@@ -125,3 +127,6 @@ export function declareHammerThrow(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHammerThrow.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -1,4 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 /**

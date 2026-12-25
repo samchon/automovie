@@ -10,10 +10,9 @@ function square(x: number): number {
 }
 
 describe("searchIllinoisRoot", () => {
-  test("halves the end kept on the step after a swap, as Dowell and Jarratt's Illinois rule does", () => {
-    // foldRootSearch keeps the same ends and halves the end kept twice in a
-    // row. With the residual stop at an exact zero and the width stop below
-    // any reachable bracket, both read the same arguments step for step.
+  test("reads the arguments of the bracketed search step for step", () => {
+    // The residual stops only at an exact zero here, and the width below any
+    // bracket that can be reached.
     const cases: Array<[string, (x: number) => number, number, number]> = [
       ["x^3 - 0.3", (x: number): number => x ** 3 - 0.3, 0, 1],
       ["e^(5x) - 2", (x: number): number => Math.exp(5 * x) - 2, 0, 1],
@@ -69,18 +68,20 @@ describe("searchIllinoisRoot", () => {
     );
   });
 
-  test("returns a zero end itself and the first chord after no step", () => {
+  test("returns a zero end itself and tells the whole bracket after no step", () => {
     assert.deepStrictEqual(
       [
         searchIllinoisRoot((x: number): number => x - 1, 1, 3, 1e-12, 10),
         searchIllinoisRoot((x: number): number => x - 3, 1, 3, 1e-12, 10),
-        searchIllinoisRoot(square, 0, 2, 1e-12, 0),
       ],
       [
         { success: true, value: 1 },
         { success: true, value: 3 },
-        { success: true, value: 0 },
       ],
+    );
+    assert.deepStrictEqual(
+      searchIllinoisRoot(square, 0, 2, 1e-12, 0).value,
+      { type: "limit", at: 2, low: 0, high: 2 },
     );
   });
 

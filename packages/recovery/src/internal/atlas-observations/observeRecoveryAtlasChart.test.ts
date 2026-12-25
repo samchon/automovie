@@ -3,8 +3,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryAtlasObservationChart,
   IAutoMovieRecoveryAtlasObservationInput,
-  IAutoMovieRecoveryEventRegion,
-  IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoverySourceComponent,
 } from "@automovie/interface";
 
@@ -61,7 +59,6 @@ describe("observeRecoveryAtlasChart", (): void => {
     overrides: Partial<IAutoMovieRecoveryAtlasObservationChart.IContext> = {},
   ): IAutoMovieRecoveryAtlasObservationChart.IContext {
     return {
-      occurrences: new Map(),
       input,
       name: "strip",
       positions: [...input.verticesMm],
@@ -75,20 +72,11 @@ describe("observeRecoveryAtlasChart", (): void => {
       pending: [],
       inventory: [],
       outcomes: [],
-      annular: false,
-      generalDisk: false,
-      // Natural sides: bottom and right forward, top and left as the boundary walks them.
-      ordered: [
-        { side: "before", nodes: ["p0", "p1", "p2"] },
-        { side: "physical", nodes: ["p2", "p5"] },
-        { side: "after", nodes: ["p5", "p4", "p3"] },
-        { side: "physical", nodes: ["p3", "p0"] },
-      ],
       ...overrides,
     };
   }
 
-  test("queues a four-natural-side chart with its top and left sides reversed to chart order", (): void => {
+  test("divides a strip at its four real corners, with its top and left sides reversed to chart order", (): void => {
     const fitting = context();
     assert(observeRecoveryAtlasChart(fitting).success);
     const [pending] = fitting.pending;
@@ -103,9 +91,8 @@ describe("observeRecoveryAtlasChart", (): void => {
     });
     assert.deepEqual(
       [pending.interval, pending.beforeMm, pending.afterMm, pending.component, pending.sourceFaces, pending.sourceChart],
-      [0, 0, 1, 3, [10, 11, 12, 13], "four-natural-side-disk"],
+      [0, 0, 1, 3, [10, 11, 12, 13], "opened-four-sided-disk"],
     );
-    assert.deepEqual(pending.diskConstruction, { seam: null });
     assert.equal(pending.outcomes, fitting.outcomes);
     assert.notEqual(pending.sourceFaces, component.faces);
   });
@@ -123,20 +110,19 @@ describe("observeRecoveryAtlasChart", (): void => {
     ]);
   });
 
-  test("measures a one-boundary general disk on its physical arclength", (): void => {
-    const fitting = context({ generalDisk: true });
+  test("halves the longest sides of a disk without corners", (): void => {
+    const fitting = context({ input: { ...input, cornerDegrees: 100 } });
     assert(observeRecoveryAtlasChart(fitting).success);
     const [pending] = fitting.pending;
     assert.ok(pending !== undefined);
-    assert.equal(pending.sourceChart, "physical-arclength-four-arc-disk");
     const construction: object | null = pending.diskConstruction;
     assert.ok(construction !== null);
     // Six unit boundary edges; no cut graph is needed for one boundary.
     assert.deepEqual(
-      Object.entries(construction).filter(([key]): boolean => ["cutEdges", "duplicatedFanVertices", "sourceAreaDifferenceMm2", "perimeterMm", "seam"].includes(key)),
-      [["cutEdges", 0], ["duplicatedFanVertices", 0], ["perimeterMm", 6], ["sourceAreaDifferenceMm2", 0], ["seam", null]],
+      Object.entries(construction).filter(([key]): boolean => ["cutEdges", "duplicatedFanVertices", "sourceAreaDifferenceMm2", "perimeterMm"].includes(key)),
+      [["cutEdges", 0], ["duplicatedFanVertices", 0], ["perimeterMm", 6], ["sourceAreaDifferenceMm2", 0]],
     );
-    // All four corners turn 90 degrees, so the least key, p0, anchors the quarters of the 6 mm perimeter:
+    // No corner turns 100 degrees, so the least key, p0, begins the 6 mm border, which is halved twice:
     // 1.5 mm along it inserts 6 = (1.5, 0, 0) on p1-p2, and 4.5 mm inserts 7 = (0.5, 1, 0) on p4-p3.
     // Sides run bottom and right forward, top and left reversed to increasing UV.
     assert.deepEqual(pick(construction, ["insertedBoundaryVertices", "subdividedFixedSideChords"]), {
@@ -150,35 +136,33 @@ describe("observeRecoveryAtlasChart", (): void => {
     assert.equal(pending.chart.triangles.length, 4 + 2 + 2 * 2);
   });
 
-  test("refuses an annulus without one cycle on each cut plane", (): void => {
-    const halfedge = (id: string, side: "before" | "after" | "physical"): IAutoMovieRecoveryEventRegion.IResult["occurrences"][number] => ({
-      id,
-      cell: 0,
-      face: 10,
-      from: "p0",
-      to: "p1",
-      edge: id,
-      side,
-      physicalBoundary: false,
-      component: 3,
+  test("opens a square tube into a disk whose corners are the ends of its seam", (): void => {
+    const tube: string[] = ["p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7"];
+    const ring: [number, number, number][] = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]];
+    const fitting = context({
+      positions: [...ring, ...ring.map(([x, , z]): [number, number, number] => [x, 1, z])],
+      triangles: ring.flatMap((_, i): [number, number, number][] => [
+        [i, (i + 1) % 4, 4 + ((i + 1) % 4)],
+        [i, 4 + ((i + 1) % 4), 4 + i],
+      ]),
+      vertexIds: tube,
+      slots: new Map(tube.map((id: string, slot: number): [string, number] => [id, slot])),
+      component: {
+        ...component,
+        cycles: [
+          { occurrences: [], nodes: ["p0", "p1", "p2", "p3"], orientation: "coherent" },
+          { occurrences: [], nodes: ["p7", "p6", "p5", "p4"], orientation: "coherent" },
+        ],
+      },
     });
-    const occurrences = new Map([
-      ["low", halfedge("low", "before")],
-      ["also-low", halfedge("also-low", "before")],
-      ["wall", halfedge("wall", "physical")],
-    ]);
-    const cycle = (occurrence: string): IAutoMovieRecoverySourceComponent.ICycle => ({
-      occurrences: [{ id: occurrence, direction: 1 }],
-      nodes: boundary.nodes,
-      orientation: "coherent",
-    });
-    const pending: IAutoMovieRecoveryPendingChartObservation[] = [];
-    const sameSide = observeRecoveryAtlasChart(context({ occurrences, annular: true, pending, component: { ...component, cycles: [cycle("low"), cycle("also-low")] } }));
-    assert.equal(sameSide.success, false);
-    assert.equal(sameSide.errors[0]?.reason, "An annulus must join distinct lower and upper cut cycles");
-    const wall = observeRecoveryAtlasChart(context({ occurrences, annular: true, pending, component: { ...component, cycles: [cycle("wall")] } }));
-    assert.equal(wall.success, false);
-    assert.equal(wall.errors[0]?.reason, "An ordinary annulus requires one complete boundary on each cut plane");
-    assert.deepEqual(pending, []);
+    assert(observeRecoveryAtlasChart(fitting).success);
+    const [pending] = fitting.pending;
+    assert.ok(pending !== undefined);
+    // The two folds of each ring that the seam does not touch are no corners within the surface.
+    const [bottom, right, top, left] = pending.chart.sides.map((side: number[]): number => side.length);
+    assert.deepEqual([bottom, right].sort(), [2, 5]);
+    assert.deepEqual([top, left], [bottom, right]);
+    assert.equal(pending.chart.verticesMm.length, 10);
+    assert.equal(pending.chart.triangles.length, 8);
   });
 });

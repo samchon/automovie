@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 
 /**
- * The daisy's authored form where no drawn dimension states it.
+ * The daisy's estimated form where no drawn dimension states it.
  *
  * NC State gives a disc up to 0.75 in on a bloom of 1 to 2 in.
  */

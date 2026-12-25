@@ -5,9 +5,10 @@ import { environmentCompiler } from "../internal/test/archetypes/environmentComp
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentRoomViews,
   IAutoMoviePropBox,
-  IAutoMovieSubjectBox,
   IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 import { AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest, type IAutoMovieRenderDrawView } from "@automovie/render";
 import * as THREE from "three";
@@ -17,13 +18,20 @@ import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS"
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 
 type Views = Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>;
 
-/** The plan distance from a point to a box's plan rectangle, zero inside it. */
-function planDistance(box: IAutoMovieSubjectBox, point: IAutoMovieVector3): number {
-  return Math.hypot(Math.max(box.min.x - point.x, 0, point.x - box.max.x), Math.max(box.min.z - point.z, 0, point.z - box.max.z));
+/** What counts as reading a wall here: from 0.3 to 8 m, 75 degrees off its normal at most. */
+const LIMITS: IAutoMovieEnvironmentRoomViews.ILimits = {
+  spacing: 0.5, reach: { minimum: 0.3, maximum: 8 }, incidence: (75 * Math.PI) / 180,
+  field: (35 * Math.PI) / 180, clearance: 0.25, candidates: 48,
+};
+
+/** The distance from a point to a box, zero inside it. */
+function boxDistance(box: IAutoMovieWorldBounds, point: IAutoMovieVector3): number {
+  return Math.hypot(...(["x", "y", "z"] as const).map((axis) =>
+    Math.max(box.min[axis] - point[axis], 0, point[axis] - box.max[axis])));
 }
 
 /**
@@ -32,20 +40,19 @@ function planDistance(box: IAutoMovieSubjectBox, point: IAutoMovieVector3): numb
  * bedroom's `+x -z` corner.
  */
 function prepare() {
-  const wardrobe = AutoMovieArchetypeStorage.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 34, column: 20 },  kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, 5);
+  const wardrobe = AutoMovieArchetypeStorage.create({ kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, 5);
   const rest: IAutoMoviePropBox = requireArchetypeFixture(environmentCompiler.model.product(wardrobe, { type: "restExtent" }));
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = { x: 9 - 0.075 - rest.max.x, y: 0, z: 0.075 - rest.min.z };
   const declaration: Omit<IAutoMovieEnvironmentDeclaration, "type"> = {
-    location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 40, column: 9 },
     id: "set",
     seed: 5,
     entries: [
       {
         id: "land",
         place: { offset: { x: -10, y: 0, z: -10 } },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 47, column: 9 }, content:
+        type: "place", content:
           AutoMovieArchetypeEnvironment.terrain({
             width: 30, depth: 30, tolerance: 0.01, relief: { type: "plane" }, finish: { color: "#85846a" },
           }),
@@ -53,9 +60,8 @@ function prepare() {
       {
         id: "house",
         place: { offset: { x: 0, y: 0, z: 0 } },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 55, column: 132 },
+        type: "place", content: AutoMovieArchetypeEnvironment.building(undefined,
             {
-              type: "levels",
               color: "#c1b7a5",
               wallThickness: 0.15,
               slabThickness: 0.18,
@@ -79,7 +85,7 @@ function prepare() {
       {
         id: "wardrobe",
         place: { offset: corner },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 82, column: 9 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
+        type: "place", content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
       },
     ],
   };
@@ -90,25 +96,18 @@ function prepare() {
   }));
   const box = environment.placements.find(({ entryId }) => entryId === "wardrobe")?.bounds;
   assert.ok(box);
-  const stations = (place: IAutoMovieCompiledEnvironment) =>
+  const read = (place: IAutoMovieCompiledEnvironment) =>
     ["ground/living", "ground/bedroom"].map((space) => {
       const room = place.spaces.find(({ path }) => path[0] === "house" && path.slice(1).join("/") === space);
       assert.ok(room);
-      return {
-        building: "set/house",
-        space,
-        stations: requireArchetypeFixture(
-          environmentCompiler.environment.stations({ environment: place, spaceId: room.id }),
-        ),
-      };
+      const answer = requireArchetypeFixture(
+        environmentCompiler.environment.roomViews({ environment: place, spaceId: room.id, ...LIMITS }),
+      );
+      const stations = answer.views.map((pose, index) => ({ id: String(index), pose }));
+      return { building: "set/house", space, stations, answer };
     });
-  const groups = stations(environment);
-  const furnished = groups.flatMap((group) => group.stations);
-  const bare = stations(empty).flatMap((group) => group.stations);
-  const keys = groups.flatMap(({ space, stations }) =>
-    stations.map(({ id }) => `station/${space}/${id}`),
-  );
-  return { groups, box, furnished, bare, keys, views: AutoMovieRenderInspectionCamera.stationViews(groups) };
+  const groups = read(environment);
+  return { groups, box, bare: read(empty), views: AutoMovieRenderInspectionCamera.stationViews(groups) };
 }
 
 /** The camera a view key resolves to at 1.5 s on a 100 by 50 picture. */
@@ -125,78 +124,93 @@ function resolve(key: string, views: Views): THREE.Camera {
   }).camera;
 }
 
-describe("AutoMovieArchetypeEnvironment station views", (): void => {
-  const fixture = Object.freeze(prepare());
-
-  test("names ten living-room and nine bedroom views in code-unit order, each with a pose", (): void => {
-    const names: string[] = Object.keys(fixture.views);
-    assert.equal(fixture.furnished.length, 19);
-    assert.equal(names.filter((key) => key.startsWith("station/ground/living/")).length, 10);
-    assert.equal(names.filter((key) => key.startsWith("station/ground/bedroom/")).length, 9);
-    assert.deepEqual(names, [...fixture.keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
-    assert.ok(fixture.furnished.every(({ pose }) => pose !== null));
-  });
-
-  test("resolves each view to its station's eye looking at its target", (): void => {
-    fixture.keys.forEach((key, index): void => {
-      const pose = fixture.furnished[index]!.pose!;
-      const camera: THREE.Camera = resolve(key, fixture.views);
-      assert.ok(vclose(camera.position, pose.position), `${key} position`);
-      assert.ok(vclose(camera.getWorldDirection(new THREE.Vector3()), pose.direction), `${key} direction`);
+describe("AutoMovieArchetypeEnvironment doors", (): void => {
+  test("tells the turn at which a door meets a wall before it, and not the wall that holds it", (): void => {
+    const block = (id: string, z: number): IAutoMovieEnvironmentDeclaration["entries"][number] => ({
+      id, type: "place", content: {
+        type: "mass", outline: { type: "rectangle", x: 1.5, z, width: 2, depth: 0.1 }, height: 1, finish: { color: "#c1b7a5" },
+      },
     });
-  });
-
-  test("stands each eye at the 1.4 m reading height where the wall centrelines and 0.25 m clearance put it", (): void => {
-    for (const [key, position] of [
-      ["station/ground/living/center-x-plus", { x: 2.5, y: 1.4, z: 2 }],
-      // The -x -z corner walks (2.5t, 2t) until z reaches 0.25.
-      ["station/ground/living/corner-x-minus-z-minus", { x: 0.3125, y: 1.4, z: 0.25 }],
-      ["station/ground/living/threshold-ground/front", { x: 2.5, y: 1.4, z: 0.25 }],
-      ["station/ground/living/threshold-ground/inner", { x: 4.75, y: 1.4, z: 2 }],
-      ["station/ground/bedroom/center-z-minus", { x: 7, y: 1.4, z: 2 }],
-      ["station/ground/bedroom/corner-x-minus-z-minus", { x: 5.25, y: 1.4, z: 0.25 }],
-      ["station/ground/bedroom/threshold-ground/inner", { x: 5.25, y: 1.4, z: 2 }],
-    ] as const) {
-      const view = fixture.views[key];
-      assert.ok(view !== undefined, key);
-      assert.ok(vclose(view(0).position, position), `${key}: ${JSON.stringify(view(0).position)}`);
+    const met = (blocks: IAutoMovieEnvironmentDeclaration["entries"]) => requireArchetypeFixture(
+      environmentCompiler.environment.clearances(requireArchetypeFixture(compileEnvironment({
+        id: "set",
+        entries: [
+          { id: "house", type: "place", content: AutoMovieArchetypeEnvironment.building(undefined, {
+            color: "#c1b7a5",
+            wallThickness: 0.15,
+            slabThickness: 0.18,
+            levels: [{
+              id: "ground",
+              height: 2.8,
+              rooms: { living: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } } },
+              openings: [{ id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null },
+                offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } }],
+            }],
+          }) },
+          ...blocks,
+        ],
+      }))));
+    assert.deepEqual(met([]), []);
+    // One stands on either side, so the door meets one of them whichever way it opens.
+    const rows = met([block("outside", -0.5), block("inside", 0.4)]);
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+      assert.match(row.node, /^set\/(outside|inside)\/facade$/);
+      assert.ok(row.basis === "exact" && Math.abs(row.blockedAt) > 0 && Math.abs(row.blockedAt) < 90, JSON.stringify(row));
     }
   });
+});
 
-  test("puts the wardrobe corner's eye at the first point on its diagonal 0.3 m clear of the wardrobe", (): void => {
-    const eye: IAutoMovieVector3 = fixture.views["station/ground/bedroom/corner-x-plus-z-minus"]!(0).position;
-    // The walk from (9, 0) toward the anchor (7, 2) keeps x + z = 9.
-    assert.ok(Math.abs(eye.x + eye.z - 9) <= 1e-9);
-    assert.ok(Math.abs(planDistance(fixture.box, eye) - 0.3) <= 1e-9);
-    assert.ok(planDistance(fixture.box, { x: eye.x + 1e-6, y: eye.y, z: eye.z - 1e-6 }) < 0.3);
+describe("AutoMovieArchetypeEnvironment room views", (): void => {
+  const fixture = Object.freeze(prepare());
+
+  test("names every chosen view by its building and room in code-unit order", (): void => {
+    const names: string[] = fixture.groups.flatMap(({ building, space, stations }) =>
+      stations.map(({ id }) => `station/${building}/${space}/${id}`));
+    assert.ok(fixture.groups.every(({ stations }) => stations.length > 0));
+    assert.deepEqual(Object.keys(fixture.views), names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
 
-  test("moves only the wardrobe corner's eye off its bare-room place, the building's own pieces moving none", (): void => {
-    fixture.furnished.forEach((station, index): void =>
-      assert.equal(
-        JSON.stringify(station) === JSON.stringify(fixture.bare[index]),
-        fixture.keys[index] !== "station/ground/bedroom/corner-x-plus-z-minus",
-        fixture.keys[index],
-      ),
-    );
+  test("resolves each view to its eye looking at its target", (): void => {
+    for (const { building, space, stations } of fixture.groups)
+      for (const { id, pose } of stations) {
+        const key: string = `station/${building}/${space}/${id}`;
+        const camera: THREE.Camera = resolve(key, fixture.views);
+        assert.ok(vclose(camera.position, pose.position, 1e-6), `${key} position`);
+        assert.ok(vclose(camera.getWorldDirection(new THREE.Vector3()), pose.direction, 1e-6), `${key} direction`);
+      }
   });
 
-  test("lets a production view of the same key win once merged over the station views", (): void => {
+  test("keeps each eye clear of the wardrobe and tells the walls behind it as unread", (): void => {
+    const bedroom = fixture.groups[1]!.answer;
+    const bare = fixture.bare[1]!.answer;
+    // The eye may come between the wardrobe's parts and its box, and no farther in.
+    for (const { position } of bedroom.views) assert.ok(boxDistance(fixture.box, position) > 0);
+    assert.equal(bedroom.area, bare.area);
+    assert.ok(bedroom.read < bare.read);
+    const hidden = bedroom.unread.filter(({ point }) => boxDistance(fixture.box, point) < LIMITS.spacing);
+    assert.ok(new Set(hidden.map(({ face }) => face)).size >= 2);
+  });
+
+  test("puts a production's own view in the place of the station view of its name", (): void => {
     const own: IAutoMovieRenderDrawView = { position: { x: 1, y: 2, z: 3 }, target: { x: 1, y: 2, z: 0 } };
-    const key: string = "station/ground/living/center-x-plus";
-    assert.ok(vclose(resolve(key, { ...fixture.views, [key]: (): IAutoMovieRenderDrawView => own }).position, own.position));
+    const key: string = "station/set/house/ground/living/0";
+    const views: Views = AutoMovieRenderInspectionCamera.stationViews(fixture.groups, { [key]: () => own });
+    assert.deepEqual(Object.keys(views), Object.keys(fixture.views));
+    assert.ok(vclose(resolve(key, views).position, own.position, 1e-6));
   });
 
-  test("reports a space id holding a space, and one two buildings share, naming the space and station", (): void => {
+  test("keeps the views of a space id holding a space, and of one two buildings share", (): void => {
     const [living, bedroom] = fixture.groups;
     assert.ok(living && bedroom);
-    assert.throws(
-      () => AutoMovieRenderInspectionCamera.stationViews([living, { ...bedroom, space: "ground/bed room" }]),
-      /space "ground\/bed room" station "center-x-minus"/,
-    );
-    assert.throws(
-      () => AutoMovieRenderInspectionCamera.stationViews([...fixture.groups, { ...living, building: "set/annex" }]),
-      /space "ground\/living" station "center-x-minus"/,
-    );
+    const views: Views = AutoMovieRenderInspectionCamera.stationViews([
+      living, { ...bedroom, space: "ground/bed room" }, { ...living, building: "set/annex" },
+    ]);
+    for (const [key, group] of [
+      ["station/set/house/ground/living/0", living],
+      ["station/set/annex/ground/living/0", living],
+      ["station/set/house/ground/bed%20room/0", bedroom],
+    ] as const)
+      assert.ok(vclose(resolve(key, views).position, group.stations[0]!.pose.position, 1e-6), key);
   });
 });

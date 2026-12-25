@@ -13,12 +13,12 @@ export interface IAutoMovieLightBase {
   /**
    * World placement. For directional light only the orientation matters.
    *
-   * Light motion supports position for point/spot/area and rotation for
-   * directional/spot/area, through `/lights/<id>/position` and
-   * `/lights/<id>/rotation`. Other supported axes are intensity, RGB colour,
-   * point/spot range and spot cone angle. Scale, identity, shadow settings and
-   * area dimensions have no light pointer channel; the viewer still applies the
-   * authored TRS to its native light object.
+   * Light motion moves the position of a point, spot or area light and the
+   * rotation of a directional, spot or area light, through
+   * `/lights/<id>/position` and `/lights/<id>/rotation`. The color and every
+   * other number of the light has its own key as address, such as
+   * `/lights/<id>/coneAngle`. The scale, the identity and the shadow stay as
+   * they are.
    */
   transform: IAutoMovieTransform;
 
@@ -44,7 +44,9 @@ export interface IAutoMovieLightBase {
    * renders no shadow map for any light, which is also how the render budget
    * prices it. A scene declaring no environment renders no shadow map.
    *
-   * An {@link IAutoMovieAreaLight} casts from the centre of its panel, and with
+   * An {@link IAutoMovieAreaLight} casts from its panel. A film with
+   * `samples` takes another point of it for each sample, so the edges follow the
+   * panel's own shape. A picture of one sample casts from the centre, and with
    * the `"soft"` filter its edges are as wide as a disc of the panel's area
    * makes them.
    */

@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /** Prepare a reader of world positions in the resolved camera's frame. */
 export function prepareCameraLocal(
   camera: IAutoMovieResolvedCamera,

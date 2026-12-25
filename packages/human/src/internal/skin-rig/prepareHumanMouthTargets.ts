@@ -5,6 +5,7 @@ import type {
 
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { leastHumanShift } from "./leastHumanShift";
 import { weighHumanExpression } from "./weighHumanExpression";
 
 /**
@@ -18,14 +19,9 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * closing expressions at weights `a` and `b` then leaves `(1 - a) (1 - b)` of the
  * resting gap.
  *
- * `mouthClose` seals the lips whatever the jaw does. HM08 draws it as the return
- * from the open jaw, which pushes the lips of a closed jaw through each other
- * by the whole opening. So the channel's own target closes the resting gap
- * alone, and keys that follow the product of the channel and the jaw's flexion
- * close what each jaw leaves open. HM08's return is not used, since it lifts the
- * skin under the lower lip as one block. A viseme opens the jaw too, and its
- * target may draw the lips together already. Where `mouthClose` then crosses
- * them, a corrective of the two takes it.
+ * `mouthClose` seals the lips whatever the jaw does. The channel's own target
+ * closes the resting gap alone, and keys that follow the product of the channel
+ * and the jaw's flexion close what each jaw leaves open.
  *
  * Each corrective stores its shift before the skin turns and the normal that
  * it adds to the targets it corrects, as `prepareHumanJawTargets` stores them.
@@ -35,31 +31,52 @@ import { weighHumanExpression } from "./weighHumanExpression";
  *   doi:10.2312/egst.20141042: combination shapes driven by a product.
  * @param input The closure, the direct expressions, the jaw's poses and the
  *   target storer.
- * @returns The expressions with their own partings, then the correctives.
+ * @returns The expressions with their own partings and the closing, then the correctives.
  */
-export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMovieMeshMorphTarget[] {
+export function prepareHumanMouthTargets(
+  input: IHumanMouthTargetInput,
+): IAutoMovieMeshMorphTarget[] {
   const { seal, positions, shape, jaw }: IHumanMouthTargetInput = input;
+  const leastShift: number = leastHumanShift(input.accuracy);
   const posed: Float64Array = Float64Array.from(positions);
   const shift: Float64Array = new Float64Array(positions.length);
   const parting: Float64Array = new Float64Array(3 * seal.vertices.length);
 
   /** Add a target's shifts, or those of some of its rows, to the rest skin. */
-  function add(target: IAutoMovieMeshMorphTarget, rows: Iterable<number> = target.indices!.keys()): void {
+  function add(
+    target: IAutoMovieMeshMorphTarget,
+    rows: Iterable<number> = target.indices!.keys(),
+  ): void {
     for (const row of rows) {
       const v: number = target.indices![row]!;
-      for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis]! += target.positions[3 * row + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        posed[3 * v +
+        axis]! += target.positions[3 * row +
+        axis]!;
     }
   }
-  function reset(target: IAutoMovieMeshMorphTarget, rows: Iterable<number> = target.indices!.keys()): void {
+  function reset(
+    target: IAutoMovieMeshMorphTarget,
+    rows: Iterable<number> = target.indices!.keys(),
+  ): void {
     for (const row of rows) {
       const v: number = target.indices![row]!;
-      for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis] = positions[3 * v + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        posed[3 * v +
+        axis] = positions[3 * v +
+        axis]!;
     }
   }
   /** Put a target's shifts, or a share of them, under the stored ones. */
-  function carry(target: IAutoMovieMeshMorphTarget, weight: number, moved: Set<number>): void {
+  function carry(
+    target: IAutoMovieMeshMorphTarget,
+    weight: number,
+    moved: Set<number>,
+  ): void {
     target.indices!.forEach((v: number, row: number): void => {
-      const [x, y, z]: number[] = [0, 1, 2].map((axis: number): number => target.positions[3 * row + axis]!);
+      const [x, y, z]: number[] = [0, 1, 2].map(
+        (axis: number): number => target.positions[3 * row + axis]!,
+      );
       if (x === 0 && y === 0 && z === 0) return;
       moved.add(v);
       shift[3 * v]! += weight * x!;
@@ -73,12 +90,21 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
     pose: Parameters<IHumanMouthTargetInput["shape"]>[2],
     shaded: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
   ): Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals"> {
-    const list: number[] = [...moved].sort((a: number, b: number): number => a - b);
-    const stored: ReturnType<IHumanMouthTargetInput["shape"]> = shape(shift, list, pose);
+    const list: number[] = [...moved].sort(
+      (a: number, b: number): number => a - b,
+    );
+    const stored: ReturnType<IHumanMouthTargetInput["shape"]> = shape(
+      shift,
+      list,
+      pose,
+    );
     for (const v of list) shift.fill(0, 3 * v, 3 * v + 3);
     if (shaded.length > 0) {
       const rows: Map<number, number> = new Map(
-        stored.indices.map((v: number, row: number): [number, number] => [v, row]),
+        stored.indices.map((v: number, row: number): [number, number] => [
+          v,
+          row,
+        ]),
       );
       for (const [target, weight] of shaded)
         target.indices!.forEach((v: number, from: number): void => {
@@ -91,11 +117,14 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
     return stored;
   }
   /** Take the written parting into the stored shifts. */
-  function gather(moved: Set<number>, turnBack?: (v: number, shift: readonly number[], out: number[]) => void): void {
+  function gather(
+    moved: Set<number>,
+    turnBack?: (v: number, shift: readonly number[], out: number[]) => void,
+  ): void {
     const back: number[] = [0, 0, 0];
     seal.vertices.forEach((v: number, i: number): void => {
       const own: number[] = [parting[3 * i]!, parting[3 * i + 1]!, parting[3 * i + 2]!];
-      if (Math.hypot(...own) <= SIGNIFICANT_SHIFT) return;
+      if (Math.hypot(...own) <= leastShift) return;
       if (turnBack) turnBack(v, own, back);
       moved.add(v);
       for (let axis: number = 0; axis < 3; ++axis)
@@ -104,43 +133,50 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
   }
 
   const edges: Set<number> = new Set(seal.edges);
-  const drawn: IAutoMovieMeshMorphTarget | undefined = input.face.find(({ name }): boolean => name === CLOSE);
   const face: IAutoMovieMeshMorphTarget[] = [];
   const oral: IAutoMovieMeshMorphTarget[] = [];
   for (const target of input.face) {
-    if (target !== drawn && !moves(target, edges)) {
+    if (!moves(target, edges)) {
       face.push(target);
       continue;
     }
-    const moved: Set<number> = new Set();
-    let own: IAutoMovieMeshMorphTarget | undefined = target;
-    if (target === drawn) {
-      seal.close(posed, parting);
+    let own: IAutoMovieMeshMorphTarget = target;
+    add(target);
+    if (seal.crossing(posed) > leastShift) {
+      const moved: Set<number> = new Set();
+      seal.part(posed, parting);
+      carry(target, 1, moved);
       gather(moved);
-      // Lips that touch at rest leave the channel nothing to close there.
-      own = moved.size === 0 ? undefined : { name: CLOSE, ...store(moved, undefined, []) };
-    } else {
-      add(target);
-      if (seal.crossing(posed) > SIGNIFICANT_SHIFT) {
-        seal.part(posed, parting);
-        carry(target, 1, moved);
-        gather(moved);
-        own = { ...target, ...store(moved, undefined, []) };
-      }
-      reset(target);
+      own = { ...target, ...store(moved, undefined, []) };
     }
-    if (own === undefined) continue;
+    reset(target);
+    face.push(own);
+    oral.push(own);
+  }
+  const closing: Set<number> = new Set();
+  seal.close(posed, parting);
+  gather(closing);
+  // Lips that touch at rest leave the channel nothing to close there.
+  if (closing.size > 0) {
+    const own: IAutoMovieMeshMorphTarget = { name: CLOSE, ...store(closing, undefined, []) };
     face.push(own);
     oral.push(own);
   }
 
   // Most pairs leave the lips apart, which their edges alone tell.
-  const rims: number[][] = oral.map((target: IAutoMovieMeshMorphTarget): number[] =>
-    [...target.indices!.keys()].filter((row: number): boolean => edges.has(target.indices![row]!)));
+  const rims: number[][] = oral.map(
+    (target: IAutoMovieMeshMorphTarget): number[] =>
+      [...target.indices!.keys()].filter((row: number): boolean =>
+        edges.has(target.indices![row]!),
+      ),
+  );
   const correctives: IAutoMovieMeshMorphTarget[] = [];
   for (let i: number = 0; i < oral.length; ++i)
     for (let k: number = i + 1; k < oral.length; ++k) {
-      const pair: [IAutoMovieMeshMorphTarget, IAutoMovieMeshMorphTarget] = [oral[i]!, oral[k]!];
+      const pair: [IAutoMovieMeshMorphTarget, IAutoMovieMeshMorphTarget] = [
+        oral[i]!,
+        oral[k]!,
+      ];
       add(pair[0], rims[i]);
       add(pair[1], rims[k]);
       const crosses: boolean = seal.crossing(posed) > HUMAN_LIP_CLOSURE.cross;
@@ -154,43 +190,62 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
         gather(moved);
         // The shaded surface is the whole mixture.
         for (const v of moved)
-          for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis]! += shift[3 * v + axis]!;
+          for (let axis: number = 0; axis < 3; ++axis)
+            posed[3 * v +
+            axis]! += shift[3 * v +
+            axis]!;
         const stored: ReturnType<typeof store> = store(
           moved,
-          { at: (v, out): void => copy(posed, v, out), back: (_, normal, out): void => copy(normal, 0, out) },
-          [[pair[0], 1], [pair[1], 1]],
+          {
+            at: (v, out): void => copy(posed, v, out),
+            back: (_, normal, out): void => copy(normal, 0, out),
+          },
+          [
+            [pair[0], 1],
+            [pair[1], 1],
+          ],
         );
         for (const v of moved)
-          for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis] = positions[3 * v + axis]!;
+          for (let axis: number = 0; axis < 3; ++axis)
+            posed[3 * v +
+            axis] = positions[3 * v +
+            axis]!;
         correctives.push({
           name: `${pair[0].name}_${pair[1].name}`,
           ...stored,
-          driver: { factors: [weighHumanExpression(pair[0].name), weighHumanExpression(pair[1].name)] },
+          weight: {
+            factors: [
+              weighHumanExpression(pair[0].name),
+              weighHumanExpression(pair[1].name),
+            ],
+          },
         });
         reset(pair[0]);
         reset(pair[1]);
       }
     }
 
-  if (drawn && jaw) {
-    const sealed: IAutoMovieMeshMorphTarget | undefined = face.find(({ name }): boolean => name === CLOSE);
+  if (jaw) {
+    const sealed: IAutoMovieMeshMorphTarget | undefined = face.find(
+      ({ name }): boolean => name === CLOSE,
+    );
     const { corrective, full, limit }: NonNullable<IHumanMouthTargetInput["jaw"]> = jaw;
     const levels: number[] = [0.5, 1, ...(limit > full ? [limit / full] : [])];
     const keys: IAutoMovieMeshMorphTarget[] = [];
-    /** The weight of a key at a flexion over `full`. */
-    function key(n: number, level: number): number {
-      const [from, to, next]: (number | undefined)[] = [levels[n - 1] ?? 0, levels[n], levels[n + 1]];
-      if (level <= to!) return Math.max(0, (level - from!) / (to! - from!));
-      return next === undefined ? 1 : Math.max(0, (next - level) / (next - to!));
-    }
     levels.forEach((level: number, n: number): void => {
-      const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [[corrective, level]];
-      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(level * full, active);
+      const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
+        [corrective, level],
+      ];
+      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(
+        level * full,
+        active,
+      );
       const moved: Set<number> = new Set();
       seal.close(skin, parting);
       gather(moved, turnBack);
       seal.vertices.forEach((v: number, i: number): void => {
-        for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += parting[3 * i + axis]!;
+        for (let axis: number = 0; axis < 3; ++axis)
+          skin[3 * v + axis]! += parting[3 * i + axis]!;
       });
       if (sealed) {
         carry(sealed, -1, moved);
@@ -205,41 +260,20 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
         { source: (levels[n - 1] ?? 0) * full, output: 0 },
         { source: level * full, output: 1 },
       ];
-      if (n + 1 < levels.length) points.push({ source: levels[n + 1]! * full, output: 0 });
+      if (n + 1 < levels.length)
+        points.push({ source: levels[n + 1]! * full, output: 0 });
       keys.push({
         name: `${CLOSE}_jaw_${n + 1}`,
         ...stored,
-        driver: {
+        weight: {
           factors: [
             weighHumanExpression(CLOSE),
-            { type: "joint", bone: "jaw", axis: "flexion", curve: { points } },
+            { coordinate: { of: "jaw", axis: "flexion" }, curve: { points } },
           ],
         },
       });
     });
     correctives.push(...keys);
-    for (const [spoken, flexion] of jaw.speech) {
-      const level: number = Math.max(0, flexion / full);
-      const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
-        [corrective, level],
-        [spoken, 1],
-        ...(sealed ? [[sealed, 1] as const] : []),
-        ...keys.map((target, n) => [target, key(n, level)] as const),
-      ];
-      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(flexion, active);
-      if (seal.crossing(skin) <= HUMAN_LIP_CLOSURE.cross) continue;
-      const moved: Set<number> = new Set();
-      seal.part(skin, parting);
-      gather(moved, turnBack);
-      seal.vertices.forEach((v: number, i: number): void => {
-        for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += parting[3 * i + axis]!;
-      });
-      correctives.push({
-        name: `${CLOSE}_${spoken.name}`,
-        ...store(moved, { at: (v, out): void => copy(skin, v, out), back: turnBack }, active),
-        driver: { factors: [weighHumanExpression(CLOSE), weighHumanExpression(spoken.name)] },
-      });
-    }
   }
   return [...face, ...correctives];
 }
@@ -247,13 +281,10 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
 /** The channel that seals the lips. */
 const CLOSE: string = "mouthClose";
 
-/**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT: number = 1e-5;
-
-function moves(target: IAutoMovieMeshMorphTarget, vertices: ReadonlySet<number>): boolean {
+function moves(
+  target: IAutoMovieMeshMorphTarget,
+  vertices: ReadonlySet<number>,
+): boolean {
   return target.indices!.some((v: number, row: number): boolean =>
     vertices.has(v) &&
     (target.positions[3 * row] !== 0 || target.positions[3 * row + 1] !== 0 || target.positions[3 * row + 2] !== 0));

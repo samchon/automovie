@@ -5,6 +5,8 @@ import type {
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import { tellRecoverySettings } from "../operation-settings/tellRecoverySettings";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoRatio } from "./IRecoveryPhotoRatio";
 import type { IRecoveryPhotoRatioRow } from "./IRecoveryPhotoRatioRow";
@@ -29,8 +31,8 @@ export function measureRecoveryPhotoRatio(
   design: readonly IRecoveryPhotoRatioRow[],
   radii: readonly (number | null)[],
   threshold: number | null,
-  budget: IRecoveryPhotoBudget,
-): IAutoMovieResult<IRecoveryPhotoSensitivity, IAutoMovieRecoveryError, null> {
+  given: IRecoveryPhotoBudget,
+): IAutoMovieResult<IRecoveryPhotoSensitivity, IAutoMovieRecoveryError, IRecoveryPhotoSensitivity | null> {
   function refuse(
     reason: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
@@ -69,6 +71,13 @@ export function measureRecoveryPhotoRatio(
   const required: number = height === 0
     ? width
     : Math.max(height * width, width * width);
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const budget: IRecoveryPhotoBudget = settleRecoverySettings(
+    given,
+    "$input.budget",
+    ["maxEntries"],
+    found,
+  );
   if (required > budget.maxEntries)
     return refuseRecoveryCameraBudget(
       "$input.budget.maxEntries", required, budget.maxEntries,
@@ -94,10 +103,13 @@ export function measureRecoveryPhotoRatio(
       nuisance: [dilation, ...row.nuisance],
     });
   }
-  return measureRecoveryPhotoSensitivity(
-    rows,
-    [referenceRadius, ...radii],
-    threshold,
-    budget,
+  return tellRecoverySettings(
+    measureRecoveryPhotoSensitivity(
+      rows,
+      [referenceRadius, ...radii],
+      threshold,
+      budget,
+    ),
+    found,
   );
 }

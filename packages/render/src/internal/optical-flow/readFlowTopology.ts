@@ -27,6 +27,10 @@ export function readFlowTopology(
   if (known?.version === index.version && known.vertices === position.count)
     return known.text;
   const text: string = digestSurfaceTopology(geometry);
-  topologies.set(index, { version: index.version, vertices: position.count, text });
+  topologies.set(index, {
+    version: index.version,
+    vertices: position.count,
+    text,
+  });
   return text;
 }

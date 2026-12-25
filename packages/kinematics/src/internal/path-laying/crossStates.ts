@@ -1,13 +1,10 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryDenseLinearAlgebraOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { IWayPart } from "./IWayPart";
 import type { IWayState } from "./IWayState";
-
-/** What a third derivative of 1 from one share of a stretch on gives at its end. */
-const later = (share: number, order: 0 | 1 | 2): number => {
-  const rest: number = 1 - share;
-  return order === 2 ? rest : order === 1 ? rest ** 2 / 2 : AutoMovieGeometryMath.pow(rest, 3) / 6;
-};
 
 /**
  * Prepare the way between two states by three cubics whose second derivative does not
@@ -20,11 +17,17 @@ export function crossStates(
   bends: readonly [number, number],
 ): (from: number, to: number, begin: IWayState, end: IWayState) => IWayPart {
   const shares: readonly number[] = [0, ...bends, 1];
-  const rows: readonly (readonly number[])[] = ([0, 1, 2] as const).map((order) =>
-    [0, 1, 2].map((piece) => later(shares[piece]!, order) - later(shares[piece + 1]!, order)));
+  const rows: readonly (readonly number[])[] = ([0, 1, 2] as const).map(
+    (order) =>
+      [0, 1, 2].map(
+        (piece) => later(shares[piece]!, order) - later(shares[piece + 1]!, order),
+      ),
+  );
   // The answer to each of the three conditions alone.
   const answers: readonly (readonly number[])[] = [0, 1, 2].map((one) =>
-    AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(rows, [0, 1, 2].map((other) => (one === other ? 1 : 0)))!);
+    AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(rows, [0, 1, 2].map((
+      other,
+    ) => (one === other ? 1 : 0)))!);
   return (from, to, begin, end) => {
     const length: number = to - from;
     const pieces: number[][] = [[], [], []];
@@ -47,6 +50,19 @@ export function crossStates(
         ];
       });
     });
-    return { times: [from, from + bends[0] * length, from + bends[1] * length, to], coefficients: pieces.flat() };
+    return {
+      times: [from, from + bends[0] * length, from + bends[1] * length, to],
+      coefficients: pieces.flat(),
+    };
   };
 }
+
+/** What a third derivative of 1 from one share of a stretch on gives at its end. */
+const later = (share: number, order: 0 | 1 | 2): number => {
+  const rest: number = 1 - share;
+  return order === 2
+    ? rest
+    : order === 1
+      ? rest ** 2 / 2
+      : AutoMovieGeometryMath.pow(rest, 3) / 6;
+};

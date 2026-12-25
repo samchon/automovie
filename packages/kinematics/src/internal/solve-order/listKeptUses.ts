@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedReads } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedReads,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsValueOrder } from "../../services/AutoMovieKinematicsValueOrder";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
@@ -14,24 +17,46 @@ import { listTimes } from "./listTimes";
  * statement would hold, so the statement does not decide it. One that keeps a direction
  * still holds the others at that moment, and decides with them.
  */
-export function listKeptUses({ staging, schedule, reads }: AutoMovieKinematicsValueOrder.IProps): readonly IKeptUse[] {
+export function listKeptUses(
+  { staging, schedule, reads }: AutoMovieKinematicsValueOrder.IProps,
+): readonly IKeptUse[] {
   const { seconds } = schedule;
   const roots: Int32Array = numberUnknowns(staging);
-  const intervals: readonly (IAutoMovieMotionInterval | null)[] = listTimes(staging, schedule);
-  return reads.statements.flatMap(({ values }, statement: number): readonly IKeptUse[] => {
-    const own: IAutoMovieMotionInterval | null = intervals[statement]!;
-    if (own === null) return [];
-    return values.map((value: IAutoMovieResolvedReads.IValue, index: number): IKeptUse => {
-      const second: number = seconds[value.moment]!;
-      const active: readonly number[] = Array.from(intervals.keys()).filter((one: number): boolean => {
-        const interval: IAutoMovieMotionInterval | null = intervals[one]!;
-        if (interval === null || second < interval.start || second > interval.end) return false;
-        return one !== statement || value.of.type === "direction" || (second !== own.start && second !== own.end);
-      });
-      return {
-        statement, value: index, moment: value.moment,
-        statements: decidingStatements(staging, roots, reads, active, keptUnknowns(staging, roots, reads, statement, value)),
-      };
-    });
-  });
+  const intervals: readonly (IAutoMovieMotionInterval | null)[] = listTimes(
+    staging,
+    schedule,
+  );
+  return reads.statements.flatMap(
+    ({ values }, statement: number): readonly IKeptUse[] => {
+      const own: IAutoMovieMotionInterval | null = intervals[statement]!;
+      if (own === null) return [];
+      return values.map(
+        (value: IAutoMovieResolvedReads.IValue, index: number): IKeptUse => {
+          const second: number = seconds[value.moment]!;
+          const active: readonly number[] = Array.from(intervals.keys()).filter(
+            (one: number): boolean => {
+              const interval: IAutoMovieMotionInterval | null = intervals[one]!;
+              if (
+                interval === null || second < interval.start || second > interval.end
+              )
+                return false;
+              return one !== statement || value.of.type === "direction" || (second !== own.start && second !== own.end);
+            },
+          );
+          return {
+            statement,
+            value: index,
+            moment: value.moment,
+            statements: decidingStatements(
+              staging,
+              roots,
+              reads,
+              active,
+              keptUnknowns(staging, roots, reads, statement, value),
+            ),
+          };
+        },
+      );
+    },
+  );
 }

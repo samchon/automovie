@@ -24,7 +24,9 @@ export function readImpactTouch(
   amounts: Float64Array,
 ): AutoMoviePhysicsImpact.ITouched {
   const [push, x, y] = amounts.subarray(row, row + 3);
-  const slides: boolean = [row + 1, row + 2].some((across) => Math.abs(speeds[across]) > STILL * scales[across]);
+  const slides: boolean = [row + 1, row + 2].some(
+    (across) => Math.abs(speeds[across]) > STILL * scales[across],
+  );
   const mass: number = response ? 1 / mobility : 0;
   return {
     impulse: V.addScaled(V.addScaled(V.scale(normal, push), first, x), second, y),

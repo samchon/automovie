@@ -1,29 +1,29 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootPrior,
-  IAutoMovieHumanFootToeLines,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type { IHumanFootPrior } from "../IHumanFootPrior";
+import type { IHumanFootToeLines } from "../IHumanFootToeLines";
 
 /**
  * The lines of a foot's five toes, each from its metatarsal head's centre to
  * its apex. A toe runs through the middle of its distal pad as MakeHuman's
- * average young woman's and man's toes do (`convertHumanBodyShape`).
+ * average young woman's and man's toes do.
  *
+ * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the place of
+ * a toe's line
  * @param frame The foot's frame.
  * @param heads The metatarsal heads' centres, hallux first.
  */
 export function humanFootToeLinesOf(
-  frame: IAutoMovieHumanFootFrame.IFrame,
+  frame: IHumanFootFrame.IFrame,
   heads: readonly AutoMovieVector3Tuple[],
-): IAutoMovieHumanFootToeLines.ILine[] {
+): IHumanFootToeLines.ILine[] {
   return HUMAN_FOOT_PRIOR_PRIOR.toes.map(
     (
-      t: IAutoMovieHumanFootPrior.IToe,
+      t: IHumanFootPrior.IToe,
       k: number,
-    ): IAutoMovieHumanFootToeLines.ILine => {
+    ): IHumanFootToeLines.ILine => {
       const head: AutoMovieVector3Tuple = heads[k]!;
       const plan: AutoMovieVector3Tuple = frame.at(t.tip[0], t.tip[1], head[1]);
 

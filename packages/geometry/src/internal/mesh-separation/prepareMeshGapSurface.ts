@@ -1,7 +1,7 @@
-import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IMeshGapSurface } from "./IMeshGapSurface";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
 

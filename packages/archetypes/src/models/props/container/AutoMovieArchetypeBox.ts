@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
-import { BOX_LOAD } from "../../../internal/container-geometry/BOX_LOAD";
+import { BOX_COLORS } from "../../../internal/container-geometry/BOX_COLORS";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
 
@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeBox {
    *
    * The box's width is along +X and its bottom is at y = 0. With `sideHandles:
    * true`, two round bars run along the depth at half height, with mounts that
-   * join them to the carton. The `left` and `right` affordances sit at the bar
+   * join them to the carton. The `leftGrip` and `rightGrip` affordances sit at the bar
    * centres. The default places those affordances on the carton walls. The
    * carton is hollow and taped shut unless `flaps` open it.
    *
@@ -35,41 +35,41 @@ export namespace AutoMovieArchetypeBox {
   }
 
   /**
-   * An authored payload rating, kilograms, for the `rating` of a carton whose
+   * An estimated payload rating, kilograms, for the `rating` of a carton whose
    * maker gives none.
    */
-  export const LOAD: number = BOX_LOAD;
+  export const LOAD: number = 25;
 
   /**
    * The affordance ids:
    *
-   * - `left`, `right`: the +X and -X side walls or the centres of the optional
+   * - `leftGrip`, `rightGrip`: the +X and -X side walls or the centres of the optional
    *   round handles, at half height.
    * - `top`: the upper face, on which another object rests.
-   * - `front`: the `+Z` face, pushed or leaned on.
+   * - `face`: the `+Z` face, pushed or leaned on.
    *
    * With `flaps`, also:
    *
-   * - `flapFront`, `flapBack`, `flapLeft`, `flapRight`: the top flaps' hinges,
+   * - `frontFlap`, `backFlap`, `leftFlap`, `rightFlap`: the top flaps' hinges,
    *   each opening 180 degrees; the front and back flaps lie over the side ones.
-   * - `flapFrontEdge`, `flapBackEdge`, `flapLeftEdge`, `flapRightEdge`: a pinch
+   * - `frontFlapEdge`, `backFlapEdge`, `leftFlapEdge`, `rightFlapEdge`: a pinch
    *   on each flap's free edge.
    * - `seamLine`: the taped seam along the top where the front and back flaps
    *   meet, from `-X` to `+X`.
    */
   export type Affordance =
-    | "left"
-    | "right"
+    | "leftGrip"
+    | "rightGrip"
     | "top"
-    | "front"
-    | "flapFront"
-    | "flapBack"
-    | "flapLeft"
-    | "flapRight"
-    | "flapFrontEdge"
-    | "flapBackEdge"
-    | "flapLeftEdge"
-    | "flapRightEdge"
+    | "face"
+    | "frontFlap"
+    | "backFlap"
+    | "leftFlap"
+    | "rightFlap"
+    | "frontFlapEdge"
+    | "backFlapEdge"
+    | "leftFlapEdge"
+    | "rightFlapEdge"
     | "seamLine";
 
   /**
@@ -113,15 +113,6 @@ export namespace AutoMovieArchetypeBox {
 
     /** The round bar and mounts of each side that `sideHandles` adds. */
     bar: IBar;
-
-    /** Color of the carton, as `#rrggbb`. */
-    boardColor: string;
-
-    /** Color of the flaps that `flaps` adds. */
-    flapColor: string;
-
-    /** Color of the bars and their mounts. */
-    barColor: string;
   }
 
   /** A side handle, metres. */
@@ -139,13 +130,21 @@ export namespace AutoMovieArchetypeBox {
     mount: number;
   }
 
-  /** The build of a carton whose author states none; all of it is authored. */
+  /** The build of a carton whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = BOX_BUILD;
 
+  /** What has a color of its own: the `board`, the `flaps` and the side `bars` with their mounts. */
+  export type Colored = "board" | "flaps" | "bars";
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOX_COLORS;
+
   /** Box dimensions, load and the optional supported side handles. */
-  export interface IParams
-    extends Record<"width" | "height" | "depth" | "mass", number> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Record<
+    "width" | "height" | "depth" | "mass",
+    number
+  > {
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * Adds the four hinged top flaps, which close the top at the carton's height.
@@ -175,5 +174,8 @@ export namespace AutoMovieArchetypeBox {
 
     /** What the carton is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

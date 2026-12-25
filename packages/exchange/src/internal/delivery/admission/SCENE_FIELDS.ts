@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneDisplay } from "@automovie/interface";
+import type { IAutoMovieMedium, IAutoMovieSceneDisplay } from "@automovie/interface";
 
 import type { ExportFieldRules } from "./ExportFieldRules";
 
@@ -21,11 +21,11 @@ export const SCENE_FIELDS: ExportFieldRules<IAutoMovieSceneDisplay> = {
     path: ["fog"],
     neutral: (): boolean => false,
   },
-  medium: {
+  media: {
     feature: "medium",
     reason: "No portable volume law.",
-    path: ["medium"],
-    neutral: (): boolean => false,
+    path: ["media"],
+    neutral: (media: readonly IAutoMovieMedium[]): boolean => media.length === 0,
   },
   environment: null,
 };

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieFormationPlacement,
+  IAutoMoviePopulationPlacement,
   IAutoMovieFormationReform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +15,7 @@ import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
  * {@link prepareFormationSlotPosition} prepares it once for every slot.
  */
 export function formationSlotPosition(
-  formation: IAutoMovieFormationPlacement,
+  formation: IAutoMoviePopulationPlacement,
   slot: number,
   reform: IAutoMovieFormationReform | null = null,
 ): IAutoMovieVector3 {

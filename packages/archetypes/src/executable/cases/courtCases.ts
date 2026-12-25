@@ -1,3 +1,9 @@
+import { CUE_TABLE_REFERENCE } from "../../internal/sport-implements/CUE_TABLE_REFERENCE";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { TABLE_TENNIS_TABLE_REFERENCE } from "../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
+import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
+import { PADEL_COURT_REFERENCE } from "../../internal/sport-implements/PADEL_COURT_REFERENCE";
+import { SQUASH_COURT_REFERENCE } from "../../internal/sport-implements/SQUASH_COURT_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
 import { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
@@ -16,12 +22,10 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** One foot, metres. */
 const FOOT: number = 12 * INCH;
-
-const FILE: string = "src/executable/cases/courtCases.ts";
 
 /**
  * Every pin spot of a triangle, by its row and its place to the bowler's left of
@@ -46,7 +50,6 @@ const bowlingLane = (
   changes: Partial<AutoMovieArchetypeBowlingLane.IParams> = {},
 ) =>
   AutoMovieArchetypeBowlingLane.create({
-    location: { file: FILE, line: 50, column: 3 },
     mass: 700,
     width: 1.05,
     spacing: 0.25,
@@ -65,7 +68,6 @@ const bowlingLane = (
 /** A pool table at the rules' other ends, with an author's own deep bags. */
 const cueTable = (changes: Partial<AutoMovieArchetypeCueTable.IParams> = {}) =>
   AutoMovieArchetypeCueTable.create({
-    location: { file: FILE, line: 68, column: 3 },
     mass: 420,
     width: 1.272,
     length: 2.542,
@@ -87,7 +89,6 @@ const tableTennisTable = (
   changes: Partial<AutoMovieArchetypeTableTennisTable.IParams> = {},
 ) =>
   AutoMovieArchetypeTableTennisTable.create({
-    location: { file: FILE, line: 70, column: 3 },
     mass: 45,
     length: 1.8,
     width: 1,
@@ -114,7 +115,6 @@ const padelCourt = (
   changes: Partial<AutoMovieArchetypePadelCourt.IParams> = {},
 ) =>
   AutoMovieArchetypePadelCourt.create({
-    location: { file: FILE, line: 92, column: 3 },
     mass: 5000,
     width: 6,
     fence: 4,
@@ -132,7 +132,6 @@ const squashCourt = (
   changes: Partial<AutoMovieArchetypeSquashCourt.IParams> = {},
 ) =>
   AutoMovieArchetypeSquashCourt.create({
-    location: { file: FILE, line: 110, column: 3 },
     mass: 15000,
     length: 8,
     width: 5,
@@ -148,7 +147,7 @@ const squashCourt = (
 /** The lanes, tables and courts the games are played on. */
 export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
   "court-bowling-lane": {
-    create: () => AutoMovieArchetypeBowlingLane.create({ ...SPORT_INPUTS.bowlingLane, location: { file: "src/executable/cases/courtCases.ts", line: 19, column: 87 } }, 3),
+    create: () => AutoMovieArchetypeBowlingLane.create({ ...SPORT_INPUTS.bowlingLane }, 3),
     promises: [
       {
         name: "the lane runs from the foul line to the pit at the USBC length",
@@ -214,11 +213,11 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     "court-bowling-spots-over-each-other": [{ spot: 0.14 }, "into pin"],
     "court-bowling-gutter-under-the-lane": [
       { gutterDrop: 0.2 },
-      "The lane's side closes a gutter down to its floor.",
+      "over the edge of a face of lane",
     ],
   }),
   "court-cue-table": {
-    create: () => AutoMovieArchetypeCueTable.create({ ...SPORT_INPUTS.cueTable, location: { file: "src/executable/cases/courtCases.ts", line: 57, column: 81 } }, 3),
+    create: () => AutoMovieArchetypeCueTable.create({ ...SPORT_INPUTS.cueTable }, 3),
     promises: [
       {
         name: "the cabinet stands on the floor",
@@ -277,7 +276,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a ball that falls into a bag clears its wall",
         read: { type: "extent", parts: ["leftPocketBag"], along: "x" },
-        equals: 0.16,
+        equals: CUE_TABLE_REFERENCE.bagDepth,
         within: 1e-9,
       },
     ],
@@ -301,17 +300,17 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-table-tennis": {
-    create: () => AutoMovieArchetypeTableTennisTable.create({ ...SPORT_INPUTS.tableTennisTable, location: { file: "src/executable/cases/courtCases.ts", line: 95, column: 97 } }, 1),
+    create: () => AutoMovieArchetypeTableTennisTable.create({ ...SPORT_INPUTS.tableTennisTable }, 1),
     promises: [
       {
         name: "the playing surface stands the ITTF's 76 cm above the floor",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "surface" },
+          to: { site: "top" },
           along: "y",
         },
-        equals: 0.76,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.height,
         within: 1e-9,
       },
       {
@@ -322,7 +321,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "net" },
           along: "y",
         },
-        equals: 0.76 + 0.1525,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.height + TABLE_TENNIS_TABLE_REFERENCE.net,
         within: 1e-9,
       },
       {
@@ -332,18 +331,18 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "end" },
           to: { site: "far" },
         },
-        equals: 2.74,
+        equals: TABLE_TENNIS_TABLE_REFERENCE.length,
         within: 1e-9,
       },
       {
         name: "the playing surface is the ITTF's 1.525 m wide",
-        read: { type: "size", site: "surface", of: "width" },
-        equals: 1.525,
+        read: { type: "size", site: "top", of: "width" },
+        equals: TABLE_TENNIS_TABLE_REFERENCE.width,
         within: 1e-9,
       },
-      partReaches("post-left", "x", "max", 1.525 / 2 + 0.1525),
-      partReaches("post-right", "x", "min", -1.525 / 2 - 0.1525),
-      partReaches("post-left", "y", "max", 0.76 + 0.1525),
+      partReaches("post-left", "x", "max", TABLE_TENNIS_TABLE_REFERENCE.width / 2 + TABLE_TENNIS_TABLE_REFERENCE.overhang),
+      partReaches("post-right", "x", "min", -TABLE_TENNIS_TABLE_REFERENCE.width / 2 - TABLE_TENNIS_TABLE_REFERENCE.overhang),
+      partReaches("post-left", "y", "max", TABLE_TENNIS_TABLE_REFERENCE.height + TABLE_TENNIS_TABLE_REFERENCE.net),
       liesOn("top", "clamp-left"),
       liesOn("top", "clamp-right"),
       RESTING_PROMISE,
@@ -354,7 +353,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      ...placedAt("surface", { x: 0, y: 0.64, z: 0 }),
+      ...placedAt("top", { x: 0, y: 0.64, z: 0 }),
       ...placedAt("net", { x: 0, y: 0.76, z: 0 }),
       ...placedAt("end", { y: 0.64, z: -0.9 }),
       ...placedAt("far", { y: 0.64, z: 0.9 }),
@@ -405,7 +404,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-volleyball-net": {
-    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/courtCases.ts", line: 138, column: 91 },  net: "men" }, 1),
+    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, net: "men" }, 1),
     promises: [
       {
         name: "the men's net top stands the FIVB's 2.43 m above the floor",
@@ -415,7 +414,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["net"], align: { y: "max" } },
           along: "y",
         },
-        equals: 2.43,
+        equals: VOLLEYBALL_NET_CLASSES.men.height,
         within: 1e-9,
       },
       {
@@ -439,7 +438,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "court-padel": {
-    create: () => AutoMovieArchetypePadelCourt.create({ ...SPORT_INPUTS.padelCourt, location: { file: "src/executable/cases/courtCases.ts", line: 172, column: 85 } }, 1),
+    create: () => AutoMovieArchetypePadelCourt.create({ ...SPORT_INPUTS.padelCourt }, 1),
     promises: [
       {
         name: "the play area is 20 m between the back walls' inner faces",
@@ -463,7 +462,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 10,
         within: 1e-12,
       },
-      ...placedAt("net", { x: 0, y: 0.88, z: 0 }),
+      ...placedAt("net", { x: 0, y: PADEL_COURT_REFERENCE.net, z: 0 }),
       {
         name: "the net rises to the federation's 0.92 m at its posts",
         read: {
@@ -472,7 +471,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["netBand"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.92,
+        equals: PADEL_COURT_REFERENCE.netEnd,
         within: 1e-12,
       },
       partReaches("leftNetPost", "x", "max", 5),
@@ -487,7 +486,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("nearLeftLowFence", "y", "max", 3),
       partReaches("farRightFence", "z", "min", 1),
       partReaches("farRightFence", "z", "max", 6),
-      partReaches("leftLintelFence", "y", "min", 2.2),
+      partReaches("leftLintelFence", "y", "min", PADEL_COURT_REFERENCE.openingHeight),
       partReaches("leftLintelFence", "x", "min", 5),
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -529,7 +528,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "court-padel-opening-into-the-walls": [
       { panel: 4.8 },
-      "The opening lies between the walls.",
+      "A box needs three positive dimensions",
     ],
     "court-padel-fence-closed-by-its-wire": [
       { wire: 0.11 },
@@ -564,7 +563,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "court-squash": {
-    create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt, location: { file: "src/executable/cases/courtCases.ts", line: 210, column: 87 } }, 1),
+    create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt }, 1),
     promises: [
       {
         name: "the floor is 9.75 m between the walls' inner faces",
@@ -574,7 +573,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["frontWall"], align: { z: "min" } },
           along: "z",
         },
-        equals: 9.75,
+        equals: SQUASH_COURT_REFERENCE.length,
         within: 1e-12,
       },
       {
@@ -585,7 +584,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["leftWall"], align: { x: "min" } },
           along: "x",
         },
-        equals: 6.4,
+        equals: SQUASH_COURT_REFERENCE.width,
         within: 1e-12,
       },
       {
@@ -596,7 +595,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["frontWall"], align: { y: "max" } },
           along: "y",
         },
-        equals: 4.57,
+        equals: SQUASH_COURT_REFERENCE.front,
         within: 1e-12,
       },
       {
@@ -607,10 +606,10 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["tin"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.48,
+        equals: SQUASH_COURT_REFERENCE.tin,
         within: 1e-12,
       },
-      ...placedAt("t", { x: 0, y: 0, z: 9.75 / 2 - 5.44 }),
+      ...placedAt("t", { x: 0, y: 0, z: SQUASH_COURT_REFERENCE.length / 2 - SQUASH_COURT_REFERENCE.short }),
       RESTING_PROMISE,
     ],
   },
@@ -630,7 +629,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "width", ["tin"]),
       ...placedAt("tin", { x: 0, y: 0.43, z: 3.97 }),
       ...placedAt("t", { x: 0, y: 0, z: -0.5 }),
-      ...placedAt("front", { z: 4 }),
+      ...placedAt("face", { z: 4 }),
       ...placedAt("back", { z: -4 }),
     ],
   },
@@ -641,7 +640,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "court-squash-tin-over-the-wall": [
       { tin: 3.7 },
-      "The tin ends below the front wall's out line.",
+      "over the edge of a face of frontWall",
     ],
   }),
 };

@@ -29,9 +29,6 @@ export namespace IRoomEchoes {
 
   /** What one reflection leaves of a sound. */
   export interface ILoss {
-    /** Equal for two losses of one room that are the same. */
-    readonly id: number;
-
     /** Level after the reflection over the one before it, at a frequency. */
     readonly decibels: (hz: number) => number;
   }

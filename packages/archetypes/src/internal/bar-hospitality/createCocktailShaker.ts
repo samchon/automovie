@@ -7,12 +7,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { streamOf } from "../vessel-contents/streamOf";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
-
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { SHAKER_COLOR } from "./SHAKER_COLOR";
 
 /**
  * An uncapped shaker standing on its tin: the tin, and a shoulder with a strainer
@@ -22,7 +20,15 @@ export function createCocktailShaker(
   params: AutoMovieArchetypeBarHospitality.IShakerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    build,
+    color = SHAKER_COLOR,
+    stream,
+    ...fixed
+  } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.cocktailShaker, ...build };
   const base = scaled(0.5, quantity<Dimension>("baseDiameter"));
   const tin = scaled(0.5, quantity<Dimension>("tinDiameter"));
@@ -39,8 +45,26 @@ export function createCocktailShaker(
     scaled(made.shoulderTurn, neck),
   );
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
-    { center: { x, y }, radii: { x: radius, y: radius }, from: 0, to: 360, segments },
+    {
+      center: { x, y },
+      radii: { x: radius, y: radius },
+      from: 0,
+      to: 360,
+      segments,
+    },
   ];
+  const drink =
+    stream === undefined
+      ? null
+      : streamOf<Dimension>({
+          ...stream,
+          id: "drink",
+          at: {
+            part: null,
+            offset: { y: sum(top, neckHeight), z: mouth },
+            turn: { x: 90 },
+          },
+        });
   return {
     type: "model",
     location,
@@ -76,17 +100,12 @@ export function createCocktailShaker(
       // Each row bounds one shell by its own sizes; no two parts are compared.
       constraints: [
         {
-          terms: { tinDiameter: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The strainer narrows to its neck.",
-        },
-        {
-          terms: { baseDiameter: 1, wallThickness: -4 },
+          terms: { baseDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The tin is hollow down to its floor.",
         },
         {
-          terms: { neckDiameter: 1, wallThickness: -4 },
+          terms: { neckDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The drink pours through the neck.",
         },
@@ -95,8 +114,8 @@ export function createCocktailShaker(
     parts: [
       {
         id: "floor",
-        shape: { type: "cylinder", radius: base, height: wall },
-        color: made.color,
+        shape: { type: "cylinder", radius: difference(base, wall), height: wall },
+        color,
         surface: "steel",
       },
       {
@@ -108,7 +127,7 @@ export function createCocktailShaker(
             { y: height, outer: tin, inner: difference(tin, wall) },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -125,7 +144,7 @@ export function createCocktailShaker(
             { y: shoulder, outer: neck, inner: mouth },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -140,7 +159,7 @@ export function createCocktailShaker(
           ),
           depth: wall,
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
@@ -152,9 +171,10 @@ export function createCocktailShaker(
             { y: neckHeight, outer: neck, inner: mouth },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
+      ...(drink?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
@@ -171,37 +191,33 @@ export function createCocktailShaker(
         parent: { part: null, offset: { y: top } },
         child: { part: "neck", align: { y: "min" } },
       },
+      ...(drink?.connections ?? []),
     ],
+    ...(drink && { outputs: drink.outputs, rig: { channels: drink.channels } }),
     sites: touching([
       {
         id: "tinGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
           offset: { y: scaled(0.5, height) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: sum(base, tin),
         length: height,
       },
       {
         id: "capSeat",
-        kind: "socket",
         at: { part: null, offset: { y: top } },
       },
       {
         id: "strainerTop",
-        kind: "surface",
         at: { part: null, offset: { y: sum(top, wall) } },
         width: scaled(2, mouth),
         depth: scaled(2, mouth),
       },
       {
-        id: "pourMouth",
-        kind: "socket",
-        direction: "along",
+        id: "mouth",
         at: { part: "neck", align: { y: "max" } },
       },
     ]),
@@ -212,3 +228,7 @@ export function createCocktailShaker(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

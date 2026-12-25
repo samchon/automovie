@@ -27,7 +27,11 @@ import {
   prepareRecoveryOpenRuns,
 } from "../internal/section-connectivity/prepareRecoveryOpenRuns";
 
-/** Describes and reconstructs open runs from saved section authority. */
+/**
+ * Describes and reconstructs open runs from saved section authority.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryOpenRun {
   /**
    * Describes the saved fits in run-address order.
@@ -74,15 +78,14 @@ export namespace AutoMovieRecoveryOpenRun {
   /**
    * Prepares bidirectional incidence for ordinary saved open runs.
    *
-   * Use a complete sidecar and positive physical tolerance. Retains section and
-   * arc identity, pair order and reversal. Invalid admission throws.
+   * Use a complete sidecar. Retains section and arc identity, pair order and
+   * reversal. Invalid incidence throws.
    */
   export function prepareOpenRuns(
     bundle: IAutoMovieRecoveryMeshSections,
     graph: IAutoMovieRecoveryOpenContinuation,
-    operator: "quadratic" | "ruled",
   ): IRecoveryOpenRuns {
-    return prepareRecoveryOpenRuns(bundle, graph, operator);
+    return prepareRecoveryOpenRuns(bundle, graph);
   }
   /**
    * Normalizes the phase widths of one saved open millimetre cubic.

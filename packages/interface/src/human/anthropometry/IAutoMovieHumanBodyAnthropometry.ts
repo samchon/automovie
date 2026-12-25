@@ -2,16 +2,11 @@
  * The measures a Human's generator resolved that its rig cannot give, metres:
  * read from the person's identity (its given measures, or what its body
  * predicts), never from the joint centres, which sit inside the skin.
- *
- * `AutoMovieHumanCanonicalBody.prepare` fills it, and
- * `AutoMovieMotionHumanBody.create` copies it into the body's measure
- * (`IAutoMovieBodyMeasure`). It grows additively with each skin-surface measure
- * an owner needs.
  */
 export interface IAutoMovieHumanBodyAnthropometry {
   /**
    * Breadth of the hand across the metacarpal heads, metres, the mean of both
-   * hands: each hand's given `handBreadth` (`IAutoMovieHumanArmIdentity`), or
+   * hands: each hand's given `handBreadth` (`IAutoMovieHumanHandDimensions`), or
    * the breadth its body predicts from stature and hand circumference when
    * the hand is not measured.
    */
@@ -20,8 +15,7 @@ export interface IAutoMovieHumanBodyAnthropometry {
 
 /**
  * Closed vocabularies mapping body tape controls to their resolved anatomical
- * fields. Runtime construction and admission remain with
- * AutoMovieHumanBodyAnatomy in Human.
+ * fields.
  */
 export namespace IAutoMovieHumanBodyAnthropometry {
   /** A body control whose unknown value takes its survey line on stature. */

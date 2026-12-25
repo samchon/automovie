@@ -3,9 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { POTTERY_WHEEL_COLORS } from "../../../internal/handheld-accessories/POTTERY_WHEEL_COLORS";
 import { createPotteryWheelArchetype } from "../../../internal/handheld-accessories/createPotteryWheelArchetype";
 
-/** Public operations for Auto Movie Archetype Pottery Wheel. */
+/** Declares a potter's wheel with the clay that is thrown on it. */
 export namespace AutoMovieArchetypePotteryWheel {
   /**
    * A potter's wheel: a wheel head turning on a stand, with a form of clay
@@ -61,16 +62,25 @@ export namespace AutoMovieArchetypePotteryWheel {
   /** Every size of the wheel and its clay, as {@link ISize} describes them. */
   export type Dimension = keyof ISize;
 
-  /** Source location and scene id. */
+  /** What of the wheel has a colour of its own. */
+  export type Colored = keyof typeof POTTERY_WHEEL_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = POTTERY_WHEEL_COLORS;
+
+  /** Source location, own sizes, own colours and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `potteryWheel` when absent. */
     id?: string;
 
-    /** Sizes in place of the authored layout's. */
+    /** Sizes in place of the layout's. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The wheel's size, metres and kilograms. */

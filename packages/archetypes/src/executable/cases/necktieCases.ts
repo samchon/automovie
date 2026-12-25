@@ -8,14 +8,13 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/necktieCases.ts";
 const REFERENCE = AutoMovieArchetypeNecktie.REFERENCE;
 
 const necktie = (changes: Partial<typeof REFERENCE.necktie> = {}) =>
-  AutoMovieArchetypeNecktie.create({ location: { file: FILE, line: 15, column: 3 }, kind: "necktie", ...REFERENCE.necktie, ...changes }, 1);
+  AutoMovieArchetypeNecktie.create({ kind: "necktie", ...REFERENCE.necktie, ...changes }, 1);
 
 const bowtie = (changes: Partial<typeof REFERENCE.bowtie> = {}) =>
-  AutoMovieArchetypeNecktie.create({ location: { file: FILE, line: 18, column: 3 }, kind: "bowtie", ...REFERENCE.bowtie, ...changes }, 1);
+  AutoMovieArchetypeNecktie.create({ kind: "bowtie", ...REFERENCE.bowtie, ...changes }, 1);
 
 /** What the necktie and bow tie promise. */
 export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -65,8 +64,8 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         most: 1e-9,
       },
-      facingPromise("wingLeft", "x", 0),
-      facingPromise("wingRight", "x", 180),
+      facingPromise("leftWingGrip", "x", 0),
+      facingPromise("rightWingGrip", "x", 180),
     ],
   },
   "necktie-drop-past-its-stop": {
@@ -75,7 +74,7 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Coordinate outside travel on knotDrop",
   },
   "necktie-wide-loosened": {
-    create: () => necktie({ length: 0.62, bladeWidth: 0.095, tailWidth: 0.04, knotDrop: 0.12, knotSize: 0.06, knotBase: 0.022, collarRadius: 0.07, thickness: 0.003, mass: 0.09 }),
+    create: () => necktie({ length: 0.62, bladeWidth: 0.095, tailWidth: 0.04, knotDrop: 0.12, knotSize: 0.06, knotBase: 0.022, tailRise: 0.15, collarRadius: 0.07, thickness: 0.003, mass: 0.09 }),
     state: travelEndState("knotDrop"),
     promises: [
       travelPromise("knotDrop"),
@@ -87,6 +86,11 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the blade comes down by the stated drop",
         read: { type: "extent", along: "y", end: "min", parts: ["wideBlade"] },
         equals: -0.12,
+      },
+      {
+        name: "the shorter tail ends where its author states, less the drop",
+        read: { type: "extent", along: "y", end: "min", parts: ["tail"] },
+        equals: 0.03,
       },
       {
         name: "the fingers pinch the knot at its mean width",
@@ -106,14 +110,21 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "knotHeight", ["knot"]),
     ],
   },
+  "necktie-knot-wider-at-the-blades": {
+    create: () => necktie({ knotBase: 0.06 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
+  "necktie-tail-wider-than-its-blade": {
+    create: () => necktie({ bladeWidth: 0.04 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
   ...faultyCases(necktie, {
-    "necktie-knot-wider-at-the-blades": [{ knotBase: 0.06 }, "The knot narrows toward the blades."],
     "necktie-shorter-than-its-point": [{ length: 0.08 }, "The pointed blade ends below the knot."],
-    "necktie-tail-wider-than-its-blade": [{ bladeWidth: 0.04 }, "The front blade is the wide one."],
+    "necktie-tail-inside-its-knot": [{ tailRise: 0.51 }, "The tail ends below the knot."],
   }),
   ...faultyCases(bowtie, {
-    "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The knot gathers the wings."],
-    "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "The bow lies on its wings and not on its knot."],
-    "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.04 }, "The wings reach past the knot."],
+    "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The wings' roots end in the knot's sides."],
+    "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "below what carries the model"],
+    "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.02 }, "The wings run outward from the knot's sides."],
   }),
 };

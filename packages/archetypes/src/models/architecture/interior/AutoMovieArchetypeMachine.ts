@@ -1,10 +1,11 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
@@ -12,9 +13,8 @@ import { createMachineArchetype } from "../../../internal/cabinet-and-appliance/
 import { AutoMovieArchetypeAtm } from "../structure/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "../structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the machine archetype from its recipe. */
+/** The machines that sell or pay out, by their kind: vending machine, pay station and cash machine. */
 export namespace AutoMovieArchetypeMachine {
   /**
    * Read a saved machine recipe and call the corresponding fixed producer.
@@ -46,7 +46,11 @@ export namespace AutoMovieArchetypeMachine {
   export type Kind = "vendingMachine" | "payStation" | "atm";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ vendingMachine: true, payStation: true, atm: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    vendingMachine: true,
+    payStation: true,
+    atm: true,
+  });
 
   /**
    * The affordance ids:
@@ -106,7 +110,7 @@ export namespace AutoMovieArchetypeMachine {
     Record<Dimension, number>
   > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which machine. */
     kind: K;
@@ -139,7 +143,7 @@ export namespace AutoMovieArchetypeMachine {
    */
   export interface IKindModels {
     /** Crane's Merchant 4 and Merchant 6, 895 and 1180 mm wide. */
-    vendingMachine: "Merchant 4" | "Merchant 6";
+    vendingMachine: keyof typeof SERVICE_CABINET_MODELS.vendingMachine;
 
     /** A pay station has no read model names. */
     payStation: never;
@@ -170,7 +174,7 @@ export namespace AutoMovieArchetypeMachine {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = SERVICE_CABINET_BANDS;
 
   /** The fixed producer of each saved kind. */
@@ -181,4 +185,7 @@ export namespace AutoMovieArchetypeMachine {
   } as const satisfies Readonly<
     Record<Kind, (...args: never[]) => IAutoMovieModelDeclaration>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

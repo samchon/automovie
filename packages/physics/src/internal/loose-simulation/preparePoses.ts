@@ -3,36 +3,60 @@ import type { IAutoMovieRigJointMotion } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseDrive } from "./ILooseDrive";
 import type { ILooseJoint } from "./ILooseJoint";
-import type { ILooseLatch } from "./ILooseLatch";
 import type { ILooseLock } from "./ILooseLock";
 import type { ILoosePose } from "./ILoosePose";
 import type { ILooseRelation } from "./ILooseRelation";
 import type { IPreparedPoses } from "./IPreparedPoses";
 import type { IPreparedRigids } from "./IPreparedRigids";
+import { chooseFollower } from "./chooseFollower";
+import { coordinatesOfTie } from "./coordinatesOfTie";
 import { prepareRelations } from "./prepareRelations";
 
 /**
  * Gather what binds the coordinates of loose joints: couplings, shares, ranges that depend on others,
- * latches and locks.
+ * ties that engage and let go, locks and drives.
  *
  * A coordinate that something leads takes part by its known movement and feels nothing.
  */
-export function preparePoses(report: IFindingReport, { bodies, locks: stated }: AutoMoviePhysicsLooseSimulation.IProps, { rigids, joints }: Pick<IPreparedRigids, "rigids" | "joints">): IPreparedPoses {
+export function preparePoses(
+  report: IFindingReport,
+  { bodies, locks: stated, drives: driven }: AutoMoviePhysicsLooseSimulation.IProps,
+  { rigids, joints }: Pick<IPreparedRigids, "rigids" | "joints">,
+): IPreparedPoses {
   const poses: ILoosePose[] = [];
   const relations: ILooseRelation[] = [];
-  const latches: ILooseLatch[] = [];
   const mates: (readonly number[])[] = [];
   const locks: ILooseLock[] = [];
   const known: Map<number, ILoosePose> = new Map();
   for (const [index, { body, rig, pieces }] of bodies.entries()) {
-    const own: readonly ILooseJoint[] = joints.filter(({ child }) => rigids[child].index === index);
+    const own: readonly ILooseJoint[] = joints.filter(
+      ({ child }) => rigids[child].index === index,
+    );
     if (own.length === 0) continue;
     const numbers: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
-    for (const { first, freedoms } of own) for (const [k, { coordinate }] of freedoms.entries()) numbers[coordinate] = first + k;
+    for (const { first, freedoms } of own)
+      for (
+      const [k, { coordinate }] of
+      freedoms.entries()
+    )
+      numbers[coordinate] =
+      first + k;
+    function isLoose(coordinate: number): boolean {
+      return numbers[coordinate] >= 0;
+    }
     const plain: ILoosePose = {
-      rig, numbers, still: pieces ? pieces.still.slice() : Float64Array.from(rig.coordinates, ({ rest }) => rest), led: [],
-      units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg" ? Math3.radians(1) : 1)),
+      rig,
+      numbers,
+      still: pieces
+        ? pieces.still.slice()
+        : Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      led: [],
+      slack: rig.couplings.flatMap((coupling, number) => (chooseFollower(coupling, isLoose) === null && coordinatesOfTie(coupling).some(isLoose) ? [number] : [])),
+      units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg"
+        ? Math3.radians(1)
+        : 1)),
     };
     const number: number = poses.length;
     const bound: readonly ILooseRelation[] = prepareRelations(plain, number);
@@ -44,17 +68,30 @@ export function preparePoses(report: IFindingReport, { bodies, locks: stated }: 
       if (by) groups.push([coordinate, by.coordinate]);
       const { joint, first, count } = rig.links[link];
       const kind: IAutoMovieRigJointMotion = rig.rig.joints![joint].motion;
-      if (motion === "twist" && kind.type === "ball") groups.push(Array.from({ length: count }, (_, k) => first + k));
+      if (motion === "twist" && kind.type === "ball")
+        groups.push(Array.from({ length: count }, (
+        _,
+        k,
+      ) => first + k));
     }
-    for (const coupling of rig.couplings) {
-      if (coupling.type === "sum" && coupling.least < coupling.most) groups.push([...coupling.coordinates]);
-      if (coupling.type !== "latch" || numbers[coupling.locked] < 0) continue;
-      latches.push({ pose: number, number: numbers[coupling.locked], by: coupling.by, least: coupling.least, most: coupling.most });
+    /** Coordinates that tell when a tie binds. */
+    const tells: number[] = [];
+    for (const slack of plain.slack) {
+      const coupling = rig.couplings[slack];
+      groups.push(coordinatesOfTie(coupling));
+      if (coupling.type === "latch") tells.push(coupling.by);
+      else if (coupling.type !== "loop")
+        tells.push(...(coupling.while ?? []).map(({ coordinate }) => coordinate));
     }
-    mates.push(...groups.map((group) => group.map((one) => numbers[one]).filter((one) => one >= 0)).filter(({ length }) => length > 1));
+    mates.push(
+      ...groups.map((group) => group.map((one) => numbers[one]).filter((one) => one >= 0)).filter((
+        { length },
+      ) => length > 1),
+    );
     const read: ReadonlySet<number> = new Set([
-      ...bound.flatMap(({ coordinates }) => coordinates), ...groups.filter((group) => group.some((one) => numbers[one] >= 0)).flat(),
-      ...latches.flatMap(({ pose, by }) => (pose === number ? [by] : [])),
+      ...bound.flatMap(({ coordinates }) => coordinates),
+      ...groups.filter((group) => group.some((one) => numbers[one] >= 0)).flat(),
+      ...tells,
     ]);
     const pose: ILoosePose = {
       ...plain,
@@ -72,5 +109,17 @@ export function preparePoses(report: IFindingReport, { bodies, locks: stated }: 
     else
       report.tell("reference", [statement, body, coordinate], "a coordinate of a loose joint of this request", `Lock ${statement} names coordinate ${coordinate} of body ${body}, which is not moved here. Nothing is locked.`, "Name a coordinate of a joint that is listed as loose.", [statement]);
   }
-  return { poses, relations, latches, locks, mates };
+  const drives: readonly ILooseDrive[] = (driven ?? []).flatMap((drive): readonly ILooseDrive[] => {
+    const { body, coordinate, during, wanted, raising, lowering, yields } = drive;
+    const pose: ILoosePose | undefined = known.get(body);
+    const number: number = pose?.numbers[coordinate] ?? -1;
+    if (!pose || number < 0) {
+      report.tell("reference", [body, coordinate], "a coordinate of a loose joint of this request", `Coordinate ${coordinate} of body ${body} is driven and is not moved here. The drive is left out.`, "Name a coordinate of a joint that is listed as loose.");
+      return [];
+    }
+    if (raising === Infinity || lowering === Infinity)
+      report.tell("missing", [body, coordinate], "the strength of a driven coordinate", `Nobody states what coordinate ${coordinate} of body ${body} can exert. It follows its played motion with any strength.`, "State `strength` of the coordinate, where it shall give way.");
+    return [{ number, during, wanted, raising, lowering, yields, unit: pose.units[coordinate] }];
+  });
+  return { poses, relations, locks, drives, mates };
 }

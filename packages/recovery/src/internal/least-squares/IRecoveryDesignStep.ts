@@ -10,6 +10,6 @@ export interface IRecoveryDesignStep extends IRecoveryLeastSquaresModel<number[]
    */
   readonly designRatio: number;
 
-  /** Standard deviation of every unknown for residuals of standard deviation one. */
-  readonly unitDeviations: readonly number[];
+  /** `(A^T A)^-1`, the covariance of the unknowns for residuals of standard deviation one. */
+  covariance(): number[][];
 }

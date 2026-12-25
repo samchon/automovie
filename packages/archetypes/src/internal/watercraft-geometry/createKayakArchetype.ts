@@ -11,33 +11,33 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { KAYAK_BUILD } from "./KAYAK_BUILD";
+import { KAYAK_COLORS } from "./KAYAK_COLORS";
 import { declareHullWall } from "./declareHullWall";
 import { drawKayak } from "./drawKayak";
-
-type Affordance = AutoMovieArchetypeKayak.Affordance;
-type Dimension = AutoMovieArchetypeKayak.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A sit-inside kayak with an open cockpit and footbraces that slide on rails. */
 export function createKayakArchetype(
   params: AutoMovieArchetypeKayak.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...KAYAK_COLORS, ...params.colors };
   const form = { ...KAYAK_BUILD, ...params.build };
-  const { aft, back, bow, brace, cockpit, fore, paint, section, stern } = form;
+  const { aft, back, bow, brace, cockpit, fore, section, stern } = form;
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const beam: Expr = own("beam");
   const wall: Expr = own("wall");
   const bottom: Expr = scaled(-1, own("draft"));
   const rim: Expr = difference(own("depth"), own("draft"));
   const end = (share: number): Expr => scaled(0.5 * share, own("length"));
-  const middle = (share: number): Expr => scaled(0.5 * share, own("cockpitLength"));
+  const middle = (share: number): Expr => scaled(
+    0.5 * share,
+    own("cockpitLength"),
+  );
   const opening: Expr = scaled(0.5, own("cockpitWidth"));
   // Station, half-width, keel and the cockpit's half-width there.
   const stations: readonly (readonly [Expr, Expr, Expr, Expr])[] = [
@@ -63,7 +63,7 @@ export function createKayakArchetype(
       size: [own("seatWidth"), difference(own("seatHeight"), wall), own("seatDepth")],
       on: { part: null, offset: { y: floor, z: scaled(-1, own("seatAstern")) } },
       by: { y: "min" },
-      color: paint.fittings,
+      color: colors.fittings,
     },
     {
       // Its foot is set into the pan's hind edge.
@@ -76,7 +76,7 @@ export function createKayakArchetype(
         turn: { x: -back.recline },
       },
       by: { y: "min" },
-      color: paint.fittings,
+      color: colors.fittings,
     },
     ...sides.map(
       ([side, sign]): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
@@ -91,7 +91,7 @@ export function createKayakArchetype(
           },
           turn: { x: scaled(-1, own("plateTilt")) },
         },
-        color: paint.fittings,
+        color: colors.fittings,
       }),
     ),
   ]);
@@ -112,7 +112,7 @@ export function createKayakArchetype(
     parts: [
       declareHullWall<Dimension>(
         "side",
-        paint.hull,
+        colors.hull,
         stations.map(([z, half, keel]) => {
           const inside: Expr = scaled(section.inner, half);
           const chine: Expr = sum(scaled(section.chine, keel), scaled(section.chine, rim));
@@ -150,7 +150,7 @@ export function createKayakArchetype(
               ];
             }),
           },
-          color: paint.hull,
+          color: colors.hull,
         }),
       ),
       {
@@ -168,7 +168,7 @@ export function createKayakArchetype(
             { x: scaled(-1, opening), y: rim, z: middle(-cockpit.straight) },
           ],
         },
-        color: paint.fittings,
+        color: colors.fittings,
       },
       ...boxes.parts,
       ...sides.flatMap(([side, sign]): Part[] => [
@@ -181,7 +181,7 @@ export function createKayakArchetype(
             from: abreast(sign, difference(own("footAhead"), sum(own("footTravel"), brace.spare))),
             to: abreast(sign, sum(own("footAhead"), sum(own("footTravel"), brace.spare))),
           },
-          color: paint.fittings,
+          color: colors.fittings,
         },
         {
           // From the plate out to the rail.
@@ -198,13 +198,15 @@ export function createKayakArchetype(
               },
             },
           },
-          color: paint.fittings,
+          color: colors.fittings,
         },
       ]),
     ],
     connections: boxes.connections,
     joints: sides.map(
-      ([side]): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
+      (
+        [side],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
         id: `${side}FootSlide`,
         kind: "slider",
         at: {
@@ -230,21 +232,18 @@ export function createKayakArchetype(
       },
     ],
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat-pan", align: { y: "max", z: "max" } },
         width: own("seatWidth"),
         depth: own("seatDepth"),
-        footrests: { left: "leftFoot", right: "rightFoot" },
-      },
+      }),
       ...sides.map(
         ([side]): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
           Dimension
         > => ({
           id: `${side}Foot`,
-          kind: "surface",
           at: {
             part: `${side}Foot-plate`,
             align: { y: "max" },
@@ -258,3 +257,9 @@ export function createKayakArchetype(
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }
+type Affordance = AutoMovieArchetypeKayak.Affordance;
+type Dimension = AutoMovieArchetypeKayak.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;

@@ -3,9 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SCISSORS_COLORS } from "../../../internal/handheld-accessories/SCISSORS_COLORS";
 import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
 
-/** Public operations for Auto Movie Archetype Scissors. */
+/** Declares a pair of scissors on one pivot. */
 export namespace AutoMovieArchetypeScissors {
   /**
    * A pair of scissors lying flat, its two blades on one pivot.
@@ -52,16 +53,25 @@ export namespace AutoMovieArchetypeScissors {
   /** The dimensions, as `ISize` explains them. */
   export type Dimension = keyof ISize;
 
-  /** Source location, the author's own sizes and scene id. */
+  /** What of the scissors has a colour of its own. */
+  export type Colored = keyof typeof SCISSORS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCISSORS_COLORS;
+
+  /** Source location, the author's own sizes, colours and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `scissors` when absent. */
     id?: string;
 
-    /** Sizes in place of those of the authored household scissors. */
+    /** Sizes in place of those of the estimated household scissors. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The scissors' size, metres, degrees and kilograms. */
@@ -84,8 +94,14 @@ export namespace AutoMovieArchetypeScissors {
     /** A finger ring's bore, metres. */
     ring: number;
 
-    /** The width of a ring's rim, and its height, metres. */
+    /** The width of a ring's rim, metres. */
     bow: number;
+
+    /** The height of a ring's rim, metres; as high as it is wide when absent. */
+    bowHeight?: number;
+
+    /** The screw's diameter, metres; half of `bladeWidth` when absent. */
+    screw?: number;
 
     /** The widest opening of the blades, degrees. */
     opening: number;

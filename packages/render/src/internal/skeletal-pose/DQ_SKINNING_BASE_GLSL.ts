@@ -5,7 +5,8 @@ export const DQ_SKINNING_BASE_GLSL: string = /* glsl */ `
 	mat4 automovieBones[ 4 ] = mat4[ 4 ]( boneMatX, boneMatY, boneMatZ, boneMatW );
 	vec4 automovieSkinRotation;
 	vec4 automovieSkinDual;
-	automovieBlendDualQuaternion( automovieBones, automovieSkinRotation, automovieSkinDual );
+	float automovieSkinLength;
+	automovieBlendDualQuaternion( automovieBones, automovieSkinRotation, automovieSkinDual, automovieSkinLength );
 
 #endif
 `;

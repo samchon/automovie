@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
@@ -14,7 +15,7 @@ export function createWoodenDummyArchetype(
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
 > {
-  const { id, location, mount, play, ...sizes } = params;
+  const { id, location, colors, mount, play, ...sizes } = params;
   return declareWoodenDummy({
     family: "woodenDummy",
     units: WOODEN_DUMMY_UNITS,
@@ -22,12 +23,24 @@ export function createWoodenDummyArchetype(
     fixed: {
       ...sizes, play,
       mountSpan: mount?.span, mountUpper: mount?.upper, mountLower: mount?.lower,
-      slat: mount?.slat, slatDepth: mount?.slatDepth, post: mount?.post,
+      slat: mount?.slat, slatDepth: mount?.slatDepth, post: mount?.post, give: mount?.give,
     },
     limits: {
       ...authoredLimits<AutoMovieArchetypeWoodenDummy.Dimension>(WOODEN_DUMMY_UNITS, {
+        height: "The trunk has a height.",
+        diameter: "The trunk is a round post.",
+        arm: "An arm reaches out of the trunk.",
+        leg: "The leg reaches out of the trunk.",
+        shoulder: "The upper arms leave the trunk above the floor.",
+        mass: "The dummy is weighed.",
+        upperDrop: "The middle arm lies below the upper two.",
+        lowerDrop: "The leg lies below the middle arm.",
+        armRadius: "An arm is a round peg.",
+        legRadius: "The leg is a round bar.",
+        root: "The upper arms leave the trunk beside its middle.",
+        below: "The trunk reaches below its leg.",
         ...(play === undefined ? {} : { play: "An arm turns a little in its mortise." }),
-        ...(sizes.below === undefined ? {} : { below: "The trunk reaches below its leg." }),
+        ...(mount?.give === undefined ? {} : { give: "The slats bend under a blow." }),
         ...(mount === undefined ? {} : {
           mountSpan: "The trunk hangs between two posts.",
           mountUpper: "The upper slat lies above the floor.",
@@ -37,26 +50,12 @@ export function createWoodenDummyArchetype(
           post: "A post is a square timber.",
         }),
       }),
-      height: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured height of the apparatus." },
-      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the apparatus." },
-      arm: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured arm of the apparatus." },
-      leg: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured leg of the apparatus." },
-      shoulder: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured shoulder of the apparatus." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the apparatus." },
-      upperDrop: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured upperDrop of the apparatus." },
-      lowerDrop: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured lowerDrop of the apparatus." },
-      armRadius: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured armRadius of the apparatus." },
-      legRadius: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured legRadius of the apparatus." },
-      root: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured root of the apparatus." },
-      tip: { required: true, minimum: "root", maximum: null, open: "minimum", unit: "m", source: "Measured tip of the apparatus." },
-      kneeReach: { required: true, minimum: 0, maximum: "leg", open: "minimum", unit: "m", source: "Measured kneeReach of the apparatus." },
+      tip: { required: true, minimum: "root", maximum: null, open: "minimum", unit: "m", source: "The upper arms spread from their roots." },
+      kneeReach: { required: true, minimum: 0, maximum: "leg", open: "minimum", unit: "m", source: "The leg bends down before its end." },
     },
     // The trunk ends with the leg's root where its author states no more.
-    laws: sizes.below === undefined
-      ? { below: scaled(1, quantity<AutoMovieArchetypeWoodenDummy.Dimension>("legRadius")) }
-      : {},
-    // @todo Each slat must pass through the trunk within its height. It waits for
-    // geometry's relation of a part that crosses another and shows on both its sides.
+    laws: { below: scaled(1, quantity<AutoMovieArchetypeWoodenDummy.Dimension>("legRadius")) },
+    // Each slat passes through the trunk within its height.
     constraints: mount === undefined ? [] : [
       {
         terms: { mountLower: 1, slat: -0.5, shoulder: -1, upperDrop: 1, lowerDrop: 1, below: 1 }, minimum: 0,
@@ -67,5 +66,5 @@ export function createWoodenDummyArchetype(
         reason: "The upper slat passes through the trunk.",
       },
     ],
-  }, { id, location, mount, play });
+  }, { id, location, colors, mount, play });
 }

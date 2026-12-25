@@ -5,10 +5,10 @@ import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IA
 import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
 import type { IAutoMovieDialogueLipSync } from "../capture/IAutoMovieDialogueLipSync";
 import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRenderedFrameReceipt";
+import type { IAutoMovieVideoSoundTrack } from "../capture/IAutoMovieVideoSoundTrack";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieControlRecord } from "../scene/IAutoMovieControlRecord";
 import type { IAutoMovieControlRecordFlow } from "../scene/IAutoMovieControlRecordFlow";
-import type { IAutoMovieControlRecordLandmark } from "../scene/IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRecordTrack";
 
 /**
@@ -17,9 +17,6 @@ import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRec
  * the actual encoder arguments, and an audit when the subject supplied
  * diagnostics. Failed drawing/writing/encoding rejects without returning
  * partial success; prior files remain host-owned.
- *
- * @todo Waits for the engine to tie any declared channel to a sound. Then that
- *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawnVideoResult {
   /** The subject's frames, in order, each with its second, file and pixel hash. */
@@ -30,6 +27,9 @@ export interface IAutoMovieDrawnVideoResult {
 
   /** The exact frame rate commissioned to the encoder. */
   frameRate: IAutoMovieProductionFrameRate;
+
+  /** The sound tracks given to the encoder, in the order of the file; empty for none. */
+  audio: readonly IAutoMovieVideoSoundTrack[];
 
   /**
    * Findings and coverage against the full output schedule, when the subject
@@ -61,11 +61,6 @@ export interface IAutoMovieDrawnVideoResult {
   /** The requested tracks in request order, present when any was asked. */
   tracks?: IAutoMovieControlRecordTrack[];
 
-  /**
-   * How often the whole-body pose channel drew each bound landmark, in
-   * binding order, present when a binding was given.
-   */
-  landmarks?: IAutoMovieControlRecordLandmark[];
 
   /** The forward optical flow written, present when it was asked. */
   flow?: IAutoMovieControlRecordFlow;

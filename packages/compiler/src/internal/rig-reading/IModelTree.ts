@@ -1,4 +1,7 @@
-import type { IAutoMovieRigJoint, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigJoint,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The links of a model with the joints between them. */
 export interface IModelTree {

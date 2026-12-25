@@ -24,25 +24,55 @@ export function placeLooseLinks(
   const { movers, carriers, solids, rigids, masses, pieces, links } = one;
   const count: number = solids.length;
   const poses: Float64Array = new Float64Array(7 * links!.links.length);
-  const roots: readonly Float64Array[] = rigids.map(({ shape }, rigid) => writeRoot(shape, second, states.subarray(STATE * rigid, STATE * (rigid + 1)), 1));
+  const roots: readonly Float64Array[] = rigids.map(({ shape }, rigid) =>
+    writeRoot(
+      shape,
+      second,
+      states.subarray(STATE * rigid, STATE * (rigid + 1)),
+      1,
+    ),
+  );
   for (const [solid, { rigid, shift }] of solids.entries())
-    if (rigid < 0) placeMove(movers[carriers[solid]].move, second, poses, 7 * solid);
+    if (rigid < 0)
+      placeMove(movers[carriers[solid]].move, second, poses, 7 * solid);
     else if (shift < 0) poses.set(roots[rigid].subarray(0, 7), 7 * solid);
     else {
-      const frame: Float64Array = readRigidFrame(one, states, rigid, second, shift);
-      poses.set([frame[0], frame[1], frame[2], ...readFrameTurn(frame)], 7 * solid);
+      const frame: Float64Array = readRigidFrame(
+        one,
+        states,
+        rigid,
+        second,
+        shift,
+      );
+      poses.set(
+        [frame[0], frame[1], frame[2], ...readFrameTurn(frame)],
+        7 * solid,
+      );
     }
   for (let point: number = 0; point < masses.length; ++point) {
     const at: number = 7 * (count + point);
-    for (let axis: number = 0; axis < 3; ++axis) poses[at + axis] = places[3 * point + axis];
+    for (let axis: number = 0; axis < 3; ++axis)
+      poses[at +
+      axis] = places[3 * point +
+      axis];
     poses[at + 6] = 1;
   }
   for (let piece: number = 0; 2 * piece < pieces.length; ++piece) {
     const at: number = 7 * (count + masses.length + piece);
-    const [a, b]: [number, number] = [3 * pieces[2 * piece], 3 * pieces[2 * piece + 1]];
-    const way: readonly number[] = [0, 1, 2].map((axis) => places[b + axis] - places[a + axis]);
+    const [a, b]: [number, number] = [
+      3 * pieces[2 * piece],
+      3 * pieces[2 * piece + 1],
+    ];
+    const way: readonly number[] = [0, 1, 2].map(
+      (axis) => places[b + axis] - places[a + axis],
+    );
     const length: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
-    for (let axis: number = 0; axis < 3; ++axis) poses[at + axis] = (places[a + axis] + places[b + axis]) / 2;
+    for (let axis: number = 0; axis < 3; ++axis)
+      poses[at +
+      axis] = (places[a +
+      axis] +
+      places[b +
+      axis]) / 2;
     // The shortest turn of the second axis into the piece. Straight down any half turn does.
     const [x, y, z]: readonly number[] = way.map((one) => one / length);
     const size: number = Math.sqrt(z * z + x * x + (1 + y) * (1 + y));
@@ -52,6 +82,15 @@ export function placeLooseLinks(
       poses[at + 6] = (1 + y) / size;
     } else poses[at + 3] = 1;
   }
-  for (let at: number = 7 * (count + masses.length + pieces.length / 2); at < poses.length; at += 7) poses[at + 6] = 1;
+  for (
+    let at: number = 7 *
+    (count +
+    masses.length +
+    pieces.length / 2);
+    at < poses.length;
+    at += 7
+  )
+    poses[at +
+    6] = 1;
   return poses;
 }

@@ -1,8 +1,12 @@
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Crosstie. */
+import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+
+/** Declares a timber crosstie of a railway. */
 export namespace AutoMovieArchetypeCrosstie {
   /**
    * A timber railway crosstie with its upper face and forward edge available to
@@ -50,12 +54,15 @@ export namespace AutoMovieArchetypeCrosstie {
    * with.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
     /** The measured section, drawn from the seed when no `height` or `width` is stated either. */
     section?: AutoMovieArchetypeObstacle.Section;
     /** The measured length, drawn from the seed when no `length` is stated either. */
     tieLength?: AutoMovieArchetypeObstacle.TieLength;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"tie", string>>>;
   }
 }

@@ -1,12 +1,17 @@
-import type { IAutoMoviePhysicalShapeBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { productGjkUpper } from "../physical-shape/gjk/productGjkUpper";
 import { sumGjkUpper as upper } from "../physical-shape/gjk/sumGjkUpper";
 
-// Bullet d3afe761 btContinuousConvexCollision.cpp:99-116 bounds a turn
-// by its angular motion disc. Here use the full disc about the hinge,
-// including the centre offset. The L1 radius encloses the Euclidean
-// radius. A slider instead adds the largest absolute unit-axis travel.
+/**
+ * Whether two boxes stay apart by the room that one takes on its whole way: the disc about its
+ * hinge, or its travel along each axis. The sum of the coordinates bounds the disc's radius.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): a turn bounded by the disc of its motion
+ */
 export function sweepSeparated(
   moving: IAutoMoviePhysicalShapeBox, fixed: IAutoMoviePhysicalShapeBox,
   pivot: IAutoMovieVector3 | null, direction: IAutoMovieVector3, travel: number,
@@ -16,14 +21,22 @@ export function sweepSeparated(
   let reach: number = upper(radius(moving), radius(fixed));
   if (pivot) {
     for (const key of ["x", "y", "z"] as const)
-      reach = upper(reach, upper(Math.max(center[key], pivot[key]), -Math.min(center[key], pivot[key])));
+      reach =
+        upper(reach, upper(Math.max(center[key], pivot[key]), -Math.min(center[key], pivot[key])));
   } else {
-    const norm: number = upper(upper(Math.abs(direction.x), Math.abs(direction.y)), Math.abs(direction.z));
+    const norm: number = upper(
+      upper(Math.abs(direction.x), Math.abs(direction.y)),
+      Math.abs(direction.z),
+    );
     reach = upper(reach, productGjkUpper(norm, travel, norm * travel));
   }
   for (const key of ["x", "y", "z"] as const) {
     const other: number = fixed.transform.position[key];
-    if (upper(Math.min(origin[key], other), reach) < Math.max(origin[key], other)) return true;
+    if (
+      upper(Math.min(origin[key], other), reach) <
+      Math.max(origin[key], other)
+    )
+      return true;
   }
   return false;
 

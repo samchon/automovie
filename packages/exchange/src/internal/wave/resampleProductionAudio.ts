@@ -11,6 +11,8 @@ import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
  * 1983, §3.3). Convolve one phase at a time and write its strided outputs
  * directly into their time slots.
  *
+ * @reference [torchaudio](https://github.com/pytorch/audio): the convolution phase by
+ * phase
  * @see https://github.com/pytorch/audio/blob/v2.5.1/src/torchaudio/functional/functional.py#L1288-L1304
  */
 export function resampleProductionAudio(

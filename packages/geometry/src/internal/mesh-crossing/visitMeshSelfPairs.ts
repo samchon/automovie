@@ -18,6 +18,11 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * pair, which Bullet's single-object leaves never hold.
  * https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/BroadphaseCollision/btDbvt.h#L822-L880
  * (zlib)
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the descent of a box
+ * tree against itself
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the bounds of an interval
+ * product
  */
 export function visitMeshSelfPairs(
   tree: Pick<IRayHierarchy, "leftChild" | "rightChild" | "first" | "span" | "order">,
@@ -46,11 +51,21 @@ export function visitMeshSelfPairs(
         const l: number = 6 * left;
         const r: number = 6 * rightChild[node]!;
         bounds[at] = bounds[l]! < bounds[r]! ? bounds[l]! : bounds[r]!;
-        bounds[at + 1] = bounds[l + 1]! < bounds[r + 1]! ? bounds[l + 1]! : bounds[r + 1]!;
-        bounds[at + 2] = bounds[l + 2]! < bounds[r + 2]! ? bounds[l + 2]! : bounds[r + 2]!;
-        bounds[at + 3] = bounds[l + 3]! > bounds[r + 3]! ? bounds[l + 3]! : bounds[r + 3]!;
-        bounds[at + 4] = bounds[l + 4]! > bounds[r + 4]! ? bounds[l + 4]! : bounds[r + 4]!;
-        bounds[at + 5] = bounds[l + 5]! > bounds[r + 5]! ? bounds[l + 5]! : bounds[r + 5]!;
+        bounds[at +
+          1] =
+          bounds[l + 1]! < bounds[r + 1]! ? bounds[l + 1]! : bounds[r + 1]!;
+        bounds[at +
+          2] =
+          bounds[l + 2]! < bounds[r + 2]! ? bounds[l + 2]! : bounds[r + 2]!;
+        bounds[at +
+          3] =
+          bounds[l + 3]! > bounds[r + 3]! ? bounds[l + 3]! : bounds[r + 3]!;
+        bounds[at +
+          4] =
+          bounds[l + 4]! > bounds[r + 4]! ? bounds[l + 4]! : bounds[r + 4]!;
+        bounds[at +
+          5] =
+          bounds[l + 5]! > bounds[r + 5]! ? bounds[l + 5]! : bounds[r + 5]!;
       } else {
         let lowX: number = Infinity;
         let lowY: number = Infinity;
@@ -82,7 +97,8 @@ export function visitMeshSelfPairs(
   }
   // The square and the squared distance it is compared with are off by at most
   // eight roundings of their own size.
-  const margin2Slack: number = margin * margin + roundingBound(8, margin * margin);
+  const margin2Slack: number = margin * margin +
+    roundingBound(8, margin * margin);
   const reach: number = Math.max(margin, gap);
   function meet(a: number, b: number): boolean {
     const p: number = 6 * a;

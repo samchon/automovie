@@ -9,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { PRESENTATION_COLORS } from "./PRESENTATION_COLORS";
 
 type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 
@@ -24,6 +25,7 @@ export function declareWhiteboardMarkerCap(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
+  const painted = { ...PRESENTATION_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const capLength = quantity<Dimension>("capLength");
   const radius = scaled(0.5, diameter);
@@ -36,8 +38,14 @@ export function declareWhiteboardMarkerCap(
     draw,
     stands: true,
     parts: [
-      roundPart("wall", radius, capLength, "#1f4fa8", scaled(build.bore, radius)),
-      roundPart("end", radius, scaled(build.capEnd, diameter), "#1f4fa8"),
+      roundPart(
+        "wall",
+        radius,
+        capLength,
+        painted.ink,
+        scaled(build.bore, radius),
+      ),
+      roundPart("end", radius, scaled(build.capEnd, diameter), painted.ink),
     ],
     connections: [
       placeAt("wall", { x: scaled(-1, half) }, undefined, LYING),
@@ -46,7 +54,6 @@ export function declareWhiteboardMarkerCap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "wall",
@@ -54,13 +61,11 @@ export function declareWhiteboardMarkerCap(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
-        length: scaled(0.8, capLength),
+        length: capLength,
       },
       {
         id: "seat",
-        kind: "socket",
         at: {
           part: "wall",
           axes: "model",

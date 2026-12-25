@@ -1,16 +1,20 @@
 import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { sized } from "../../../internal/whole-body/sized";
 import { barGrip } from "./barGrip";
 
 /** A loaded barbell `bar` for both hands, and dumbbells `left` and `right` for one hand each. */
@@ -18,8 +22,8 @@ export namespace weightHeld {
   /** Metres from the ground to the middle of a bar whose discs stand on it. */
   export const DISC: number = 0.225;
 
-  /** Metres across the shaft of the bar and across the handle of a dumbbell. */
-  const SHAFT: number = 0.028;
+  /** Metres across the shaft of the men's bar and across the handle of a dumbbell. */
+  export const SHAFT: number = 0.028;
   const HANDLE: number = 0.034;
 
   /**
@@ -27,33 +31,54 @@ export namespace weightHeld {
    *
    * @param grip Metres between both hands.
    * @param y Metres from the ground to its middle, where it lies on something.
+   * @param shaft Metres across it. One that is not as thick as the men's bar is a bar of its own, as long and as heavy.
    */
-  export function barbell(grip: number, z: number, y: number = DISC, load: number = 20): IPlacedModel {
+  export function barbell(grip: number, z: number, y: number = DISC, load: number = 20, shaft: number = SHAFT): IPlacedModel {
     return placeModel({
-      declaration: AutoMovieArchetypeBarbell.create({ location: here(), id: "bar", kind: "mens", diameter: SHAFT, grip, hand: 0.1, load, disc: 2 * DISC, stack: 0.065 }, 1), at: { x: 0, y, z },
+      declaration: AutoMovieArchetypeBarbell.create({ location: here(), id: "bar", ...(shaft === SHAFT ? { kind: "mens" } : { length: 2.2, mass: 20 }), diameter: shaft, grip, hand: 0.1, load, disc: 2 * DISC, stack: 0.065 }, 1), at: { x: 0, y, z },
     });
   }
 
-  /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
-  export function onBarbell(side: AutoMovieHumanSide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number): AutoMovieMotionPassage.ICourse.IContact {
-    return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: SHAFT / 2, turn }, span);
+  /** Where a hand holds the bar. */
+  export function gripAt(side: AutoMovieBodySide): ReturnType<typeof onPart> {
+    return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
   }
 
-  /** The middle of the bar at a height, some metres ahead. */
-  export function barAt(grip: number, y: number, z: number): IAutoMovieMotionPlacing {
+  /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
+  export function onBarbell(side: AutoMovieBodySide, span: Pick<AutoMovieMotionPassage.ICourse.IContact, "from" | "to" | "sets">, turn?: number, shaft: number = SHAFT): AutoMovieMotionPassage.ICourse.IContact {
+    return barGrip.touch(side, { on: gripAt(side), radius: shaft / 2, turn }, span);
+  }
+
+  /** The middle of the bar at a height and so far ahead, in metres of the scene or in lengths of a body. */
+  export function barAt(grip: number, y: sized.ILength, z: sized.ILength): IAutoMovieMotionPlacing {
     return { frame: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.03, angle: 10 } };
   }
 
+  /**
+   * The bar lies across a part of the person `a`: its middle line is half its own thickness off the skin there.
+   *
+   * @param from When it sets out for the part.
+   * @param arrives When it lies there.
+   * @param lasts Until when. `null`, to the end.
+   * @param shaft Metres across the bar.
+   */
+  export function onSkin(part: string, grip: number, from: IAutoMovieInstantReference, arrives: IAutoMovieInstantReference, lasts: IAutoMovieInstantReference | null, shaft: number = SHAFT): IAutoMovieStagingGroup {
+    return AutoMovieMotionContact.hold({
+      id: `bar on ${part}`, location: here(), from, arrives, a: onPart("a", part), b: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), lasts, stance: UNSTATED,
+      hold: { x: bounded(0.05), y: { type: "held", value: shaft / 2 }, z: bounded(0.1), ...OPEN_TURNS },
+    });
+  }
+
   /** A dumbbell without a place of its own. The hand that holds it places it. */
-  export function dumbbell(hand: AutoMovieHumanSide, mass: number): IPlacedModel {
+  export function dumbbell(hand: AutoMovieBodySide, mass: number): IPlacedModel {
     const { body: { id, location, rig }, ...placed } = placeModel({
-      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, kind: "fixed", handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: { x: 0, y: 0, z: 0 },
+      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: ORIGIN,
     });
     return { ...placed, body: { id, location, rig } };
   }
 
   /** A hand holds its dumbbell from the first second to the last one. */
-  export function inHand(hand: AutoMovieHumanSide): IAutoMovieStagingGroup {
+  export function inHand(hand: AutoMovieBodySide): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.hold({
       ...barGrip.join(hand, { on: onPart(hand, "grip"), radius: HANDLE / 2, hold: "firm" }), id: `${hand} weight held`, location: here(), from: STAGE_START, lasts: null, lead: 0, stance: UNSTATED,
     });

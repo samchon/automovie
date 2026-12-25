@@ -1,7 +1,7 @@
 import type { AutoMovieFluidBoundaryKind } from "./AutoMovieFluidBoundaryKind";
 
 /**
- * Which lattice edge reflects and which lets water leave the domain.
+ * Which lattice edge reflects and which lets fluid leave the domain.
  *
  * Four independent edges allow open channel ends and walled banks.
  * validateFluidDomain requires wall or open at each edge, while solid cells

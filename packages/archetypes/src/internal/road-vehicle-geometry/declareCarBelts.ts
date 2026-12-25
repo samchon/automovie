@@ -7,6 +7,7 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { SEATBELT_TONGUE_REFERENCE } from "../seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -20,36 +21,11 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 const UP = { x: 0, y: 1, z: 0 };
 
-/** One belt: the side of the car it hangs on and where its buckle stands. */
-interface IBelt {
-  id: "driver" | "passenger" | "rearLeft" | "rearRight";
-  name: string;
-  sign: -1 | 1;
-
-  /** The guide's station on the centre line, at the cabin floor's height. */
-  station: Bind<IAutoMovieModelAnchor>;
-
-  /** The reel's station there, or absent below the guide. */
-  reel?: Bind<IAutoMovieModelAnchor>;
-
-  /** The inner face of the side panel it stands beside, from the centre line. */
-  side: Bind<number>;
-
-  /** The pillar that holds the guide, or absent on a partition. */
-  pillar?: string;
-
-  /** The place on the seat's cushion that holds the buckle's stalk. */
-  stalk: Bind<IAutoMovieModelAnchor>;
-
-  /** The buckle's foot from there. */
-  buckle: Bind<IAutoMovieModelAnchor>;
-}
-
 /**
  * What holds a belt per seat: a reel on the floor with the lower anchor on it, a
  * guide on the body beside the seat, never on the reclining back, and a buckle
- * on a stalk at the seat's other edge. The tongue is a model of its own that
- * rests below the guide, and the webbing a movement line through both.
+ * on a stalk at the seat's other edge. The tongue is a model of its own that rests below
+ * the guide, and the webbing a cord of the staging that runs through both.
  */
 export function declareCarBelts(l: ICarLayout): ICarGroup {
   const held = l.build.belt;
@@ -110,7 +86,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
           facing: { out: UP, along: { x: 1, y: 0, z: 0 } },
         },
         by: { y: "max" as const },
-        color: l.build.buckleButtonColor,
+        ...l.looks.buckle,
       },
     ]),
   );
@@ -162,7 +138,9 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
     ],
     joints: rows.map(({ id, name }) => ({
       id: `${id}SeatbeltRelease` as const,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: { part: `belt-button-${name}`, align: { y: "max" as const } },
       carries: [`belt-button-${name}`],
       rides: null,
@@ -177,7 +155,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
       }): Bind<IAutoMovieModelSite<CarAffordance>>[] => [
         {
           id: `${id}SeatbeltAnchor`,
-          kind: "hook",
           at: {
             part: `belt-guide-${name}`,
             align: { x: sign > 0 ? "min" : "max" },
@@ -186,7 +163,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         },
         {
           id: `${id}SeatbeltTongue`,
-          kind: "socket",
           at: {
             part: `belt-guide-${name}`,
             axes: "model",
@@ -196,7 +172,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         },
         {
           id: `${id}SeatbeltLowerAnchor`,
-          kind: "hook",
           at: {
             part: `belt-anchor-${name}`,
             align: { y: "max" },
@@ -205,7 +180,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         },
         {
           id: `${id}SeatbeltBuckle`,
-          kind: "socket",
           at: {
             part: `belt-buckle-${name}`,
             align: { z: "max" },
@@ -216,6 +190,31 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
       ],
     ),
   };
+}
+
+/** One belt: the side of the car it hangs on and where its buckle stands. */
+interface IBelt {
+  id: "driver" | "passenger" | "rearLeft" | "rearRight";
+  name: string;
+  sign: -1 | 1;
+
+  /** The guide's station on the centre line, at the cabin floor's height. */
+  station: Bind<IAutoMovieModelAnchor>;
+
+  /** The reel's station there, or absent below the guide. */
+  reel?: Bind<IAutoMovieModelAnchor>;
+
+  /** The inner face of the side panel it stands beside, from the centre line. */
+  side: Bind<number>;
+
+  /** The pillar that holds the guide, or absent on a partition. */
+  pillar?: string;
+
+  /** The place on the seat's cushion that holds the buckle's stalk. */
+  stalk: Bind<IAutoMovieModelAnchor>;
+
+  /** The buckle's foot from there. */
+  buckle: Bind<IAutoMovieModelAnchor>;
 }
 
 /** A rectangle across the buckle, its middle `x` off the mouth's, metres. */
@@ -232,12 +231,12 @@ function rectangle(
   ];
 }
 
-/** The front pair and, except in a van, the bench's outer two places. */
+/** The front pair and, beside a second row, the bench's outer two places. */
 function belts(l: ICarLayout): IBelt[] {
   const { at } = l;
   const held = l.build.belt;
   const { inset } = l.build.pillar;
-  const van: boolean = l.kind === "van";
+  const { rows, rear: behind, parted } = l.body;
   // A bar's middle inside the body, and the reel's inside the bed's walls.
   const side: Bind<number> = difference(l.half, inset + held.inside);
   const front = (
@@ -257,7 +256,11 @@ function belts(l: ICarLayout): IBelt[] {
       sign,
       station: at.pillar,
       side,
-      ...(van ? {} : { pillar: `pillar-mid-${id}` }),
+      ...(rows === 2
+        ? { pillar: `pillar-mid-${id}` }
+        : parted
+          ? {}
+          : { pillar: `pillar-rear-${sign > 0 ? "left" : "right"}` }),
       stalk: inner,
       // Beside the cushion's inner edge, clear of the console.
       buckle: {
@@ -267,7 +270,7 @@ function belts(l: ICarLayout): IBelt[] {
       },
     };
   });
-  if (van) return front;
+  if (rows === 1) return front;
   const rear = (
     [
       { id: "rearLeft", name: "rear-left", sign: 1, pillar: "pillar-rear-left" },
@@ -288,20 +291,22 @@ function belts(l: ICarLayout): IBelt[] {
       id,
       name,
       sign,
-      station: at.back,
-      // The wheelhouse fills the floor under the guide.
-      reel: {
-        part: null,
-        offset: {
-          y: l.floor,
-          z: sum(l.arch.rear, sum(l.arch.radius, l.build.sheet.liner + held.clear)),
-        },
-      },
-      // A pickup's cab back stands where a sedan has its rear pillars, between
-      // the bed's walls.
-      ...(l.kind === "pickup"
-        ? { side: difference(scaled(0.5, l.d.bedWidth), inset) }
-        : { side, pillar }),
+      station: at.cab,
+      // Over the wheels the wheelhouse fills the floor under the guide.
+      ...(l.body.passes
+        ? {
+            reel: {
+              part: null,
+              offset: {
+                y: l.floor,
+                z: sum(l.arch.rear, sum(l.arch.radius, l.build.sheet.liner + held.clear)),
+              },
+            },
+          }
+        : {}),
+      // A cab's back before a bed stands between the bed's walls.
+      side: behind === "bed" ? difference(scaled(0.5, l.d.bedWidth), inset) : side,
+      ...(parted ? {} : { pillar }),
       stalk: { ...crease, offset: { ...crease.offset, y: -held.rear.sunk } },
       buckle: { ...crease, offset: { ...crease.offset, y: held.rear.above } },
     };

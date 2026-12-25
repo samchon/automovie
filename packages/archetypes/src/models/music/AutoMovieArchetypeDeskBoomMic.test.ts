@@ -9,11 +9,6 @@ const compiles = (
 ): boolean =>
   compiler.model.compile(
     AutoMovieArchetypeDeskBoomMic.create({
-      location: {
-        file: "src/models/music/AutoMovieArchetypeDeskBoomMic.test.ts",
-        line: 11,
-        column: 5,
-      },
       ...AutoMovieArchetypeDeskBoomMic.REFERENCE,
       ...dimensions,
     }),

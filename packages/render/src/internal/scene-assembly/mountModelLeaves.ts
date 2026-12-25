@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionBranch, IAutoMovieWind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionBranch,
+  IAutoMovieWind,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { prepareLeafFlutter } from "../leaf-flutter/prepareLeafFlutter";
+import { prepareWindBend } from "../wind-bend/prepareWindBend";
 import { isMesh } from "../three-kinds/isMesh";
 
 /**
@@ -55,6 +58,9 @@ export function mountModelLeaves(props: {
     own.setIndex(shared.index);
     for (const [name, attribute] of Object.entries(shared.attributes))
       own.setAttribute(name, attribute);
+    own.morphAttributes = shared.morphAttributes;
+    own.morphTargetsRelative = shared.morphTargetsRelative;
+    own.userData = shared.userData;
     own.groups = shared.groups;
     own.drawRange = shared.drawRange;
     own.boundingBox = shared.boundingBox?.clone() ?? null;
@@ -70,7 +76,7 @@ export function mountModelLeaves(props: {
     });
   }
   try {
-    const turned: IAutoMovieRenderLeavesObject = prepareLeafFlutter({
+    const turned: IAutoMovieRenderLeavesObject = prepareWindBend({
       wind: props.wind,
       leaves: kinds.map(
         ([mesh, beam]: [THREE.Mesh, IAutoMovieMotionBranch]) => ({ mesh, beam }),

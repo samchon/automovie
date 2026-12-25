@@ -93,7 +93,7 @@ describe("A recorded walk through the whole compilation", (): void => {
 
   test("without its relations the fit plays as the recording, and nothing is corrected", (): void => {
     const { staging, stances } = createClippedWalk(walker([1, 1, 1, 1]));
-    const reader: ITrialReader = createTrialReader({ ...staging, statements: staging.statements.filter(({ type }) => type !== "relation") });
+    const reader: ITrialReader = createTrialReader({ ...staging, report: ["corrections"], statements: staging.statements.filter(({ type }) => type !== "relation") });
     assert.deepEqual([reader.compiled.report.corrections, reader.compiled.report.rounds], [[], []]);
     for (const { leg, start, end, place } of stances)
       for (let frame: number = 0; frame <= Math.round(60 * (end - start)); ++frame) {

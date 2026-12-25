@@ -1,25 +1,20 @@
-import type {
-  IAutoMovieHelperBone,
-  IAutoMovieMeshSkin,
-  IAutoMovieSkinRollHelper,
-} from "@automovie/interface";
+import type { IAutoMovieMeshSkin } from "@automovie/interface";
 
 /**
  * Split a skinned body and its parts into self-contact regions.
  *
  * A body vertex belongs to the region of the joint its largest weight binds,
- * the first of equal weights; a roll helper's vertex to the bone the helper
- * rolls, since a twist helper only shares out its bone's roll; a vertex of a
- * `lining` owner to `lining`. Each part's vertices, following the body's in
+ * the first of equal weights; a joint that another one carries in `carriers`
+ * counts for that one; a vertex of a `lining` owner to `lining`. Each part's vertices, following the body's in
  * order, belong to the region of its name. Regions are numbered as the
  * skin's joints first meet them, then `lining`, then the parts.
  */
 export function readHumanSelfContactRegions(input: {
   skin: Pick<
     IAutoMovieMeshSkin,
-    "joints" | "rollHelpers" | "boneIndices" | "weights" | "influences"
+    "joints" | "boneIndices" | "weights" | "influences"
   >;
-  helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent">[];
+  carriers: ReadonlyMap<string, string>;
   owners: readonly string[];
   coordinates: ArrayLike<number>;
   lining: ReadonlySet<string>;
@@ -36,19 +31,8 @@ export function readHumanSelfContactRegions(input: {
     }
     return found;
   };
-  const rolled: Map<string, string> = new Map(
-    (input.skin.rollHelpers ?? []).map(
-      (helper: IAutoMovieSkinRollHelper): [string, string] => [
-        helper.name,
-        helper.parent,
-      ],
-    ),
-  );
-  // Skeleton helpers are parent-first and belong to their carrying body bone.
-  for (const helper of input.helpers ?? [])
-    rolled.set(helper.bone, rolled.get(helper.parent) ?? helper.parent);
   const jointRegions: number[] = input.skin.joints.map(
-    (joint: string): number => number(rolled.get(joint) ?? joint),
+    (joint: string): number => number(input.carriers.get(joint) ?? joint),
   );
   const ownerLining: boolean[] = input.owners.map((owner: string): boolean =>
     input.lining.has(owner),

@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
+import { shutUntil } from "../rig-ties/shutUntil";
 
 type Dimension = AutoMovieArchetypeLiddedCase.Dimension;
 type Model = IAutoMovieModelDeclaration<
@@ -15,8 +16,8 @@ type Model = IAutoMovieModelDeclaration<
 >;
 
 const LATCHES = [
-  { id: "latchLeft", tab: "tabLeft", side: 1 },
-  { id: "latchRight", tab: "tabRight", side: -1 },
+  { id: "leftLatch", grip: "leftLatchGrip", side: 1 },
+  { id: "rightLatch", grip: "rightLatchGrip", side: -1 },
 ] as const;
 const CORNERS = [
   { id: "front-left", x: 1, z: 1 },
@@ -27,15 +28,19 @@ const CORNERS = [
 
 /**
  * Two latches at the front, each a plate that turns down off a keeper on the
- * lid, and an angle strip along each upright edge of the case.
+ * lid, and an angle strip along each upright edge of the case. Each latch holds
+ * the shut lid until it is turned down.
  */
 export function declareCaseFittings(
   build: AutoMovieArchetypeLiddedCase.IBuild,
-): Required<Pick<Model, "parts" | "connections" | "joints" | "sites">> & {
+  color: string,
+): Required<
+  Pick<Model, "parts" | "connections" | "joints" | "sites" | "rig">
+> & {
   /** The keepers, which the lid carries. */
   keepers: readonly string[];
 } {
-  const { latch, corner, fittingColor } = build;
+  const { latch, corner } = build;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -55,21 +60,21 @@ export function declareCaseFittings(
           latch.width,
           latch.height,
           latch.thickness,
-          fittingColor,
+          color,
         ),
         boxPart<Dimension>(
           `${id}-base`,
           latch.width,
-          0.2 * latch.height,
+          latch.base * latch.height,
           latch.thickness,
-          fittingColor,
+          color,
         ),
         boxPart<Dimension>(
           `${id}-keeper`,
-          0.6 * latch.width,
+          latch.keeper * latch.width,
           wall,
           latch.thickness,
-          fittingColor,
+          color,
         ),
       ]),
       ...CORNERS.flatMap(({ id }) => [
@@ -78,14 +83,14 @@ export function declareCaseFittings(
           corner.leg,
           strip,
           corner.thickness,
-          fittingColor,
+          color,
         ),
         boxPart<Dimension>(
           `corner-${id}-side`,
           corner.thickness,
           strip,
           corner.leg + corner.thickness,
-          fittingColor,
+          color,
         ),
       ]),
     ],
@@ -135,8 +140,6 @@ export function declareCaseFittings(
         ),
       ]),
     ],
-    // @todo No joint can hold another. Once one can, a shut latch keeps `hinge`
-    // at rest; until then an author turns both latches down before the lid.
     joints: LATCHES.map(({ id, side }) => ({
       id,
       kind: "hinge",
@@ -153,19 +156,22 @@ export function declareCaseFittings(
       rides: null,
       travel: latch.turn,
     })),
-    sites: LATCHES.map(({ id, tab }) => ({
-      id: tab,
-      kind: "handle",
+    sites: LATCHES.map(({ id, grip }) => ({
+      id: grip,
       symmetry: "none",
       at: {
         part: id,
         align: { y: "max" },
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: latch.thickness,
       length: latch.width,
     })),
     keepers: LATCHES.map(({ id }) => `${id}-keeper`),
+    rig: {
+      couplings: LATCHES.map(({ id }) =>
+        shutUntil<Dimension>("lid", id, latch.release * latch.turn),
+      ),
+    },
   };
 }

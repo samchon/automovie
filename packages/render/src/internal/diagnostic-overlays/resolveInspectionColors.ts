@@ -37,7 +37,10 @@ export function resolveInspectionColors(
         .add(`"${mark.label}" #${hex(mark.color)}`));
   }
   const names: ReadonlyMap<string, string> = new Map(
-    [...kinds].map(([kind, { label }]): [string, string] => [kind, `"${label}"`]),
+    [...kinds].map(([kind, { label }]): [string, string] => [
+      kind,
+      `"${label}"`,
+    ]),
   );
   for (const [kind, asked] of others)
     kinds.get(kind)!.label += ` (also asked as ${[...asked].join(", ")})`;

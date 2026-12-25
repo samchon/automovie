@@ -1,9 +1,14 @@
 import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
+import type { IAutoMovieSkinTrack } from "../model/IAutoMovieSkinTrack";
+import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStaging } from "../staging/IAutoMovieStaging";
-import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
+import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingContinuation } from "../staging/compiled/IAutoMovieStagingContinuation";
+import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
+import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
+import type { AutoMovieCompilerSide } from "./AutoMovieCompilerSide";
+import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
 import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 
@@ -42,8 +47,9 @@ export interface IAutoMovieCompilerStaging {
    * one was gone. The places in the source are those of today. Damaged or missing
    * bytes cause a compile. A motion that is not all as declared is stored with its
    * findings and brings them again. When the storage fails, the answer still comes, with a
-   * warning. An edit during the work gives a `stale` finding. The session needs an
-   * identity. A staging that is used only here is compiled and stored too.
+   * warning. An edit during the work gives a `stale` finding. Without an identity
+   * of the session nothing is stored, and a `storage` warning says so. A staging
+   * that is used only here is compiled and stored too.
    */
   keep(
     request: IAutoMovieCompilerStaging.IRequest,
@@ -53,6 +59,48 @@ export interface IAutoMovieCompilerStaging {
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale" | "storage">,
     IAutoMovieCompilerStaging.IKept | null
   >>;
+
+  /**
+   * Read what the relations of a staging bear at one second of its motion.
+   *
+   * No motion holds forces, because they follow from how its bodies move. So they are found
+   * when somebody asks. The staging is read again for it: from what the session has computed,
+   * or anew when its motion came from an earlier process.
+   *
+   * There is one entry for each relation of the motion, in their order, and `null` for one
+   * that does not hold at the second or bears nothing. What is wrong with the staging is told
+   * by `compile` and not again here. The value is `null` only when there is no motion to read.
+   */
+  loads(
+    request: IAutoMovieCompilerStaging.ILoadRequest,
+  ): IAutoMovieResult<
+    readonly (IAutoMovieStagedLoad | null)[],
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    readonly (IAutoMovieStagedLoad | null)[] | null
+  >;
+
+  /**
+   * Solve the skins of one body over an interval of its motion: their contacts, their correctives
+   * and their strain, as keys between which a drawing blends.
+   *
+   * Ask in short intervals that share their ends, in the order in which they are played. Each is
+   * an answer of its own, and an edit solves only those anew in which the body moves otherwise.
+   * Both ends of an interval are keys, solved from that second alone, so the intervals can be
+   * asked in any order and by several sessions. Kept by the session, they come back from an
+   * earlier process.
+   *
+   * A skin that nothing of this changes has no track. A skin that cannot be solved has none
+   * either, is drawn as its joints place it, and is named by a finding. What is wrong with the
+   * staging or the model is told by their own `compile`. The value is `null` only when there is
+   * no motion, no such body or no model.
+   */
+  skins(
+    request: IAutoMovieCompilerStaging.ISkinRequest,
+  ): IAutoMovieResult<
+    readonly IAutoMovieSkinTrack[],
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
+    readonly IAutoMovieSkinTrack[] | null
+  >;
 }
 export namespace IAutoMovieCompilerStaging {
   /** What is asked. */
@@ -66,6 +114,27 @@ export namespace IAutoMovieCompilerStaging {
      * and its loose parts. Absent, nothing went before.
      */
     readonly continues?: IAutoMovieStagingContinuation;
+  }
+
+  /** The second at which loads are asked. */
+  export interface ILoadRequest extends IRequest {
+    /** The second on the clock of the staging. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
+  /** The body and the interval whose skins are asked. */
+  export interface ISkinRequest extends IRequest {
+    /** Id of the body in the staging. */
+    readonly body: string;
+
+    /** The model that draws the body. */
+    readonly model: IAutoMovieCompilerModel.ISource;
+
+    /** The seconds that are solved, on the clock of the staging. */
+    readonly interval: IAutoMovieMotionInterval;
   }
 
   /** A compilation that now stands in the storage. */

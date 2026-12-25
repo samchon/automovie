@@ -1,30 +1,31 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_UNITS } from "./BED_UNITS";
+import type { IBedInputs } from "./IBedInputs";
 import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
 
-type Option = IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension>;
+type Option = IAutoMovieModelOption<IBedInputs.Dimension>;
 
-const OPTIONS = furnitureOptions(BED_BANDS);
-
-/** The published sizes of a kind; an estimate is the author's to state. */
-function publishedBands(
-  of: AutoMovieArchetypeBed.Kind,
-): Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>> {
-  return Object.fromEntries(
-    Object.entries(BED_BANDS[of]).filter(([, band]) => !("provisional" in band && band.provisional)),
-  );
-}
+/** The sizes of each kind that no source gives, which the author states. */
+const STATED: Readonly<
+  Record<IBedInputs.Kind, readonly IBedInputs.Dimension[]>
+> = {
+  single: ["thickness", "mass"],
+  double: ["thickness", "mass"],
+  mattress: ["thickness", "mass"],
+  hospital: ["thickness", "mass"],
+  gurney: ["mass"],
+  crib: ["mass"],
+  bunk: ["thickness", "mass"],
+};
 
 /**
  * The dimensions of the bed family, published or a specimen's, and a loose
@@ -32,21 +33,21 @@ function publishedBands(
  * side boards and between its feet and its mattress.
  */
 export function drawBed(
-  kind: AutoMovieArchetypeBed.Kind,
-  params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
+  kind: IBedInputs.Kind,
+  params: IBedInputs,
   seed: number | undefined,
   build: Pick<
-    AutoMovieArchetypeBed.IPlatformBuild,
+    IBedInputs.IPlatformBuild,
     "sideBoardDrop" | "leastBase" | "handRoom"
   > = BED_BUILD.single,
-): IAutoMovieModelDraw<AutoMovieArchetypeBed.Dimension> {
+): IAutoMovieModelDraw<IBedInputs.Dimension> {
   const option = (
-    of: AutoMovieArchetypeBed.Kind,
-    bands: ReturnType<typeof publishedBands> = publishedBands(of),
+    of: IBedInputs.Kind,
+    bands: (typeof BED_BANDS)[IBedInputs.Kind] = BED_BANDS[of],
   ): Option => ({
-    limits: OPTIONS[of].limits,
+    limits: statedLimits(of),
     choices: {
-      sizes: specimenChoice<AutoMovieArchetypeBed.Dimension>(
+      sizes: specimenChoice<IBedInputs.Dimension>(
         params.sizes,
         bands,
         BED_UNITS,
@@ -64,11 +65,11 @@ export function drawBed(
   // of ordinary beds is for a seed alone.
   const chosen = params.height !== undefined && params.sizes !== "specimen";
   const platform = (of: "single" | "double"): Option => {
-    const { height: ordinary, ...others } = publishedBands(of);
+    const { height: ordinary, ...others } = BED_BANDS[of];
     return {
       ...option(of, chosen ? others : { height: ordinary, ...others }),
       limits: {
-        ...OPTIONS[of].limits,
+        ...statedLimits(of),
         footHeight: {
           unit: BED_UNITS.footHeight,
           minimum: build.handRoom,
@@ -77,7 +78,7 @@ export function drawBed(
         },
         ...(chosen
           ? {
-              height: authoredLimit<AutoMovieArchetypeBed.Dimension>(
+              height: authoredLimit<IBedInputs.Dimension>(
                 BED_UNITS.height,
                 "The mattress's top stands above the floor.",
               ),
@@ -144,4 +145,28 @@ export function drawBed(
       },
     },
   };
+}
+
+/** The positive sizes a kind requires of its author. */
+function statedLimits(
+  of: IBedInputs.Kind,
+): Partial<
+  Record<
+    IBedInputs.Dimension,
+    IAutoMovieModelLimit<IBedInputs.Dimension>
+  >
+> {
+  return Object.fromEntries(
+    STATED[of].map((name) => [
+      name,
+      {
+        required: true,
+        unit: BED_UNITS[name],
+        minimum: 0,
+        open: "minimum",
+        maximum: null,
+        source: `A positive ${of} ${name} in ${BED_UNITS[name]}`,
+      } satisfies IAutoMovieModelLimit<IBedInputs.Dimension>,
+    ]),
+  );
 }

@@ -7,7 +7,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
-import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
+import { applySceneMedia } from "../volumetric-lighting/applySceneMedia";
 import { createFilmResponseStage } from "./createFilmResponseStage";
 import { disposeFilmResponseStage } from "./disposeFilmResponseStage";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
@@ -38,7 +38,7 @@ describe("drawFilmResponseStage", (): void => {
     const host: IResponseHost = createHost(THREE.AgXToneMapping, 2);
     const stage: IFilmResponseStage = createFilmResponseStage();
     const scene: THREE.Scene = new THREE.Scene();
-    applySceneMedium(scene, { scattering: 0.1, absorption: 0, anisotropy: 0 });
+    applySceneMedia(scene, [{ scattering: 0.1, absorption: 0, anisotropy: 0 }]);
     try {
       drawFilmResponseStage(stage, props(host, scene, undefined));
       // The scene, the march, its copy back and the response.

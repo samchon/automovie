@@ -14,11 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { roundPart } from "../device-parts/roundPart";
 import type { IWindBuild } from "./IWindBuild";
 
-type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
-type Key = AutoMovieArchetypeWindInstrument.Key;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
 /**
  * One key of a flute or a saxophone: a round pad on a sleeve that turns on its
  * rod, open at rest, and the tone hole it closes when a finger presses it.
@@ -39,7 +34,10 @@ export function hangKey(key: IKey): IHungKey {
   const middle = scaled(build.reach, diameter);
   const edge = scaled(build.reach + 0.5, diameter);
   const axis = { part: sleeve, align: { y: "center" } } as const;
-  const outward = { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } as const;
+  const outward = {
+    out: { x: 1, y: 0, z: 0 },
+    along: { x: 0, y: 1, z: 0 },
+  } as const;
   const rim = scaled(-1, key.drop);
   const hole = key.hole;
   return {
@@ -111,8 +109,6 @@ export function hangKey(key: IKey): IHungKey {
     },
     site: {
       id,
-      kind: "surface",
-      direction: "normal",
       at: {
         part: id,
         align: { y: "max" },
@@ -123,6 +119,11 @@ export function hangKey(key: IKey): IHungKey {
     },
   };
 }
+type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
+type Key = AutoMovieArchetypeWindInstrument.Key;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
 interface IKey {
   id: Key;

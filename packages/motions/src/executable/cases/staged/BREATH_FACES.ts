@@ -1,4 +1,5 @@
-import { pair } from "./pair";
+import { FACES } from "../../../internal/expression/FACES";
+import { pair } from "../../../internal/expression/pair";
 import type { playRows } from "./playRows";
 
 /** Faces of a voice, a breath and a pain, at their fullest. All weights are chosen. */
@@ -26,7 +27,7 @@ export const BREATH_FACES = {
   gaspFear: { ...pair({ eyeWide: 0.85, browDown: 0.3, mouthStretch: 0.4 }), browInnerUp: 0.85, jawOpen: 0.45 },
   gaspDelight: { ...pair({ eyeWide: 0.7, browOuterUp: 0.6, mouthSmile: 0.4 }), browInnerUp: 0.8, jawOpen: 0.55 },
   retch: { ...pair({ mouthUpperUp: 0.5, browDown: 0.5, eyeSquint: 0.7 }), jawOpen: 0.4, tongueOut: 0.2 },
-  pain: { ...pair({ browDown: 0.7, eyeSquint: 0.8, cheekSquint: 0.6, mouthStretch: 0.5 }), jawOpen: 0.2 },
+  pain: FACES.pained,
 
   /** Shoulders drawn in against the cold. */
   freezing: { ...pair({ eyeSquint: 0.4, mouthStretch: 0.35, browDown: 0.25 }), browInnerUp: 0.35 },

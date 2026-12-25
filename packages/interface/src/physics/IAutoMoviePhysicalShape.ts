@@ -9,9 +9,8 @@ import type { IAutoMoviePhysicalShapeSphere } from "./IAutoMoviePhysicalShapeSph
  *
  * A kind discriminator chooses sphere, local-Y capsule, oriented box or convex
  * hull dimensions. The hull is the convex hull of its supplied shape-local
- * points; interior points are refused by physical admission. Every shape
- * references a profile material and has an identity unique within its segment.
- * Dimensions are metres; soft-layer depth must leave a positive solid core.
+ * points. Every shape has an identity unique within its segment. Dimensions are
+ * metres.
  */
 export type IAutoMoviePhysicalShape =
   | IAutoMoviePhysicalShapeSphere
@@ -26,7 +25,7 @@ export namespace IAutoMoviePhysicalShape {
     /** Unique within its segment. */
     id: string;
 
-    /** Reference into the owning profile's materials. */
+    /** Name of what it is made of, which a contact reports. */
     material: string;
 
     /** Bone-local placement. */

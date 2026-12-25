@@ -1,3 +1,6 @@
+import { STANDING_BUILD } from "../../internal/vehicle-structures/STANDING_BUILD";
+import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
+import { RAIL_CARRIAGE_BUILD } from "../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -5,11 +8,8 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/transitFittingsCases.ts";
-
 const bus = (straps: number): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeTransitBus.create({
-    location: { file: FILE, line: 11, column: 3 },
     aisleWidth: 0.59,
     standingFittings: { straps },
     fareReader: true,
@@ -17,13 +17,12 @@ const bus = (straps: number): ReturnType<IArchetypeCase["create"]> =>
 
 const carriage = (straps: number): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeRailCarriage.create({
-    location: { file: FILE, line: 19, column: 3 },
     seatHeight: 0.45,
     standingFittings: { straps },
   });
 
 /** The grips hang level under a rail that stands over the floor. */
-const hanging = (floor: string, straps: number): IArchetypePromise[] => [
+const hanging = (floor: string, straps: number, rail: number): IArchetypePromise[] => [
   {
     name: "the last strap's grip bar hangs 250 mm under the rail",
     read: {
@@ -32,7 +31,7 @@ const hanging = (floor: string, straps: number): IArchetypePromise[] => [
       to: { site: "overheadRail" },
       along: "y",
     },
-    equals: 0.25,
+    equals: STANDING_BUILD.strap.drop,
   },
   {
     name: "a strap's grip bar runs along the vehicle",
@@ -51,7 +50,7 @@ const hanging = (floor: string, straps: number): IArchetypePromise[] => [
       to: { site: "overheadRail" },
       along: "y",
     },
-    equals: 1.9,
+    equals: rail,
   },
   {
     name: "neighbouring straps share the rail evenly",
@@ -121,7 +120,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-fittings": {
     create: () => bus(6),
     promises: [
-      ...hanging("deck", 6),
+      ...hanging("deck", 6, TRANSIT_BUS.overhead.height),
       {
         name: "the fare reader's top is within a standing hand's reach",
         read: {
@@ -141,7 +140,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-carriage-fittings": {
     create: () => carriage(8),
-    promises: hanging("cabin-floor", 8),
+    promises: hanging("cabin-floor", 8, RAIL_CARRIAGE_BUILD.overhead.height),
   },
   "rail-carriage-fittings-moved": {
     create: () => carriage(8),

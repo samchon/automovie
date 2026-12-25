@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHelperPose,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 import type { ISkinMiss } from "./ISkinMiss";
 
@@ -14,7 +11,6 @@ export interface ISkinContactBinding {
   evaluate(input: {
     readonly bones: readonly IAutoMovieResolvedBone[];
     readonly weights?: readonly (number | undefined)[];
-    readonly helpers?: readonly IAutoMovieHelperPose[];
     readonly outPositions: Float32Array;
     readonly outNormals?: Float32Array;
   }): {

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
 
 /**
@@ -39,9 +40,9 @@ export function weighHumanFaceTone(
 ): void {
   const v: number = 1000 * y;
   const height: number = face.eye[1] - face.mouthLine;
-  const bare: number = smoothHumanRelief(-0.8, 0.1, facing) *
-    smoothHumanRelief(face.menton - 0.35 * height, face.menton + 0.15 * height, v) *
-    smoothHumanRelief(face.foreheadTop + 0.35 * height, face.foreheadTop - 0.1 * height, v);
+  const bare: number = U.smoothstepBetween(-0.8, 0.1, facing) *
+    U.smoothstepBetween(face.menton - 0.35 * height, face.menton + 0.15 * height, v) *
+    U.smoothstepBetween(face.foreheadTop + 0.35 * height, face.foreheadTop - 0.1 * height, v);
   if (bare === 0) {
     out[0] = 0;
     out[1] = 0;
@@ -53,12 +54,21 @@ export function weighHumanFaceTone(
     (u - (face.eye[0] + face.eyeOuter[0]) / 2) / (0.75 * face.eye[0]),
     (v - face.noseBase - 0.35 * nose) / (0.6 * nose),
   );
-  const tip: number = bell(u / face.noseWing[0], (v - face.noseBase - 0.12 * nose) / (0.35 * nose));
+  const tip: number = bell(
+    u / face.noseWing[0],
+    (v - face.noseBase - 0.12 * nose) / (0.35 * nose),
+  );
   out[0] = bare * Math.min(1, FACE + CHEEK * cheek + NOSE * tip);
   const lid: number = (u - face.eye[0]) / (face.eyeOuter[0] - face.eye[0]);
   // The trough rises toward both corners.
-  const under: number = (v - face.eye[1] + TROUGH * height * (1 - 0.35 * lid * lid)) / (0.13 * height);
-  out[1] = bare * SHADE * (1 - smoothHumanRelief(0.5, 1.5, Math.abs(lid))) * Math.exp(-under * under);
+  const under: number = (v - face.eye[1] +
+    TROUGH * height * (1 -
+    0.35 * lid * lid)) /
+    (0.13 *
+    height);
+  out[1] =
+    bare * SHADE * (1 -
+    U.smoothstepBetween(0.5, 1.5, Math.abs(lid))) * Math.exp(-under * under);
 }
 
 function bell(a: number, b: number): number {

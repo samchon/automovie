@@ -5,5 +5,7 @@ export function readPhotoKnown<Field extends string>(
   subject: Pick<IAutoMovieRecoveryPhotoSubject<Field>, "scales">,
   known: number | undefined,
 ): Record<Field, number> {
-  return (known === undefined ? {} : { [subject.scales[0]!]: known }) as Record<Field, number>;
+  return (known === undefined
+    ? {}
+    : { [subject.scales[0]!]: known }) as Record<Field, number>;
 }

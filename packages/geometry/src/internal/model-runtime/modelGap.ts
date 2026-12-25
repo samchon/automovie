@@ -3,8 +3,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
+import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
@@ -33,23 +33,35 @@ export function modelGap(
     if (upper <= 0) return 0;
     // Parts laid on one another touch in one place that each reaches through
     // its own rounded coordinates.
-    if (lower <= 0 && upper <= placeWeldDistance([...a.points, ...b.points])) return 0;
+    if (lower <= 0 && upper <= placeWeldDistance([...a.points, ...b.points]))
+      return 0;
     low = Math.min(low, Math.max(0, lower));
     high = Math.min(high, upper);
   }
-  if (high === Infinity) throw new RangeError("No clearance could be measured between the two sets of parts");
+  if (high === Infinity)
+    throw new RangeError("No clearance could be measured between the two sets of parts");
   const metres: number = low + (high - low) / 2;
-  if (high < low || high - low > gjkConvergenceGap || (low === 0 && high > 0))
+  if (high < low || high - low > PLACEMENT_ACCURACY || (low === 0 && high > 0))
     issues.tell("model.reader", "uncertain", [], `Uncertain posed clearance between ${low} m and ${high} m`, metres);
   return metres;
 
-  function solids(side: "from" | "to"): AutoMovieGeometryPhysicsGjkTypes.IAdmittedSolid[] {
+  function solids(
+    side: "from" | "to",
+  ): AutoMovieGeometryPhysicsGjkTypes.IAdmittedSolid[] {
     const ids: readonly string[] = request[side];
-    const tell = (reason: string, id: string): void => issues.tell("model.reader", "reference",
-      ids.includes(id) ? [side, ids.indexOf(id)] : [side], reason, id);
-    return posedSolids(record, posed.parts, ids, true, tell).flatMap((shape) => {
+    const tell = (reason: string, id: string): void => issues.tell(
+      "model.reader",
+      "reference",
+      ids.includes(id) ? [side, ids.indexOf(id)] : [side],
+      reason,
+      id,
+    );
+    return posedSolids(record, posed.parts, ids, true, tell).flatMap((
+      shape,
+    ) => {
       const row = gjk.admit(modelSolidCore(shape));
-      if (!row) issues.tell("model.reader", "range", [side], `Invalid solid for ${shape.id}`, shape.id);
+      if (!row)
+        issues.tell("model.reader", "range", [side], `Invalid solid for ${shape.id}`, shape.id);
       return row ?? [];
     });
   }

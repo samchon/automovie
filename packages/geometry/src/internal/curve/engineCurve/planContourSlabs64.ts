@@ -1,7 +1,5 @@
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { admitContourIntervals64 } from "./admitContourIntervals64";
-import { explicitContourGroups64 } from "./explicitContourGroups64";
 import type {
   IAutoMoviePlanContourSlabs64Props,
 } from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
@@ -11,6 +9,8 @@ import type {
 import type {
   IAutoMoviePlanContourSlabs64Slab,
 } from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Slab";
+import { admitContourIntervals64 } from "./admitContourIntervals64";
+import { explicitContourGroups64 } from "./explicitContourGroups64";
 
 /**
  * Plan contour slabs from the declared incidence.
@@ -26,7 +26,10 @@ export function planContourSlabs64(
   const intervals: Map<number, IAutoMovieContourLoft64.IInterval> =
     admitContourIntervals64(props, sourceOrdinalBySlab, intervalSlabs);
   return props.rings.slice(1).map(
-    (above: IAutoMoviePlanContourSlabs64Ring[], i: number): IAutoMoviePlanContourSlabs64Slab => ({
+    (
+      above: IAutoMoviePlanContourSlabs64Ring[],
+      i: number,
+    ): IAutoMoviePlanContourSlabs64Slab => ({
       k: i + 1,
       groups: explicitContourGroups64(
         intervals.get(i + 1)!,

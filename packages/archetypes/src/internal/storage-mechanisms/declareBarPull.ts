@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -10,8 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBarPullSize } from "./IBarPullSize";
 
-type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A straight bar on two feet, on the `+Z` face of a door or a drawer's front.
  *
@@ -19,8 +18,9 @@ type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
  * @param on The part it stands on and the middle of the bar on that part.
  * @param along The axis the bar runs along.
  * @param size The bar's sizes.
- * @returns Its parts, the site a hand takes it by, without the site's name, and
- *   the relation that keeps its feet on the face.
+ * @param color The color of the bar and its feet.
+ * @returns Its parts and how deep its feet run into the bar, the site a hand takes it
+ *   by, without the site's name, and the relation that keeps its feet on the face.
  */
 export function declareBarPull<D extends string>(
   id: string,
@@ -32,8 +32,10 @@ export function declareBarPull<D extends string>(
   }>,
   along: "x" | "y",
   size: IBarPullSize<D>,
+  color: string,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
+  fit: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, D>;
   handle: IAutoMovieModelDeclaration.INode<
     Omit<IAutoMovieModelSite<never>, "id">,
     D
@@ -60,7 +62,7 @@ export function declareBarPull<D extends string>(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
     id: part,
     shape: { type: "strut", radius, from, to },
-    color: "#55595f",
+    color,
   });
   const inset: Value<D> = scaled<D>(
     0.5,
@@ -85,8 +87,9 @@ export function declareBarPull<D extends string>(
         ),
       ),
     ],
+    // Both feet run into the bar's middle.
+    fit: { parts: [id, ...ends.map(([foot]) => foot)], depth: radius },
     handle: {
-      kind: "handle",
       symmetry: "none",
       at: {
         ...point(0, stand),
@@ -95,7 +98,6 @@ export function declareBarPull<D extends string>(
           along: along === "x" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
         },
       },
-      grip: "power",
       aperture: size.diameter,
       length: size.length,
     },
@@ -106,3 +108,5 @@ export function declareBarPull<D extends string>(
     },
   };
 }
+
+type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

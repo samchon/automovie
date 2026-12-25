@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { MEDAL_COLORS } from "../../../internal/wearable-geometry/MEDAL_COLORS";
 import { MEDAL_BANDS } from "../../../internal/wearable-geometry/MEDAL_BANDS";
 import { MEDAL_REFERENCE } from "../../../internal/wearable-geometry/MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "../../../internal/wearable-geometry/MEDAL_UNITS";
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeMedal {
    * Build a medal hanging along `-Y` from the ribbon top at the origin.
    *
    * The ribbon is one closed loop that hangs flat, its two strands `slack`
-   * apart, and the disc below it faces `+Z`. The `hold` pinches both strands
+   * apart, and the disc below it faces `+Z`. The `grip` pinches both strands
    * `holdHeight` above the disc. The `wear` socket faces `-Z` from the disc back
    * and rests on the chest; `nape` is the loop's inside at its top, which rests
    * on the back of the neck.
@@ -44,10 +45,10 @@ export namespace AutoMovieArchetypeMedal {
   }
 
   /**
-   * Pinch `hold` on the ribbon above the disc, rear disc `wear` socket, `nape`
+   * Pinch `grip` on the ribbon above the disc, rear disc `wear` socket, `nape`
    * inside the loop's top and `seam` where the ribbon is fast to the disc.
    */
-  export type Affordance = "hold" | "wear" | "nape" | "seam";
+  export type Affordance = "grip" | "wear" | "nape" | "seam";
 
   /**
    * The disc's diameter and the ribbon's hanging length from its top to the disc
@@ -73,7 +74,7 @@ export namespace AutoMovieArchetypeMedal {
   /** Every dimension of a medal. */
   export type Dimension = MainDimension | ShapeDimension;
 
-  /** The sizes in metres that an authored reference fills where none is stated. */
+  /** The sizes in metres that an estimate fills where none is stated. */
   export type IReference = Readonly<Record<ShapeDimension, number>>;
 
   /** Units of the metric dimensions and the whole medal's mass. */
@@ -81,13 +82,27 @@ export namespace AutoMovieArchetypeMedal {
     Record<Dimension, AutoMovieModelUnit>
   > = MEDAL_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `ribbon`: the ribbon.
+   * - `disc`: the disc.
+   */
+  export type Colored = "ribbon" | "disc";
+
+  /** The authored colors of a medal whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MEDAL_COLORS;
+
   /** Source location, optional scene ID and any positive size or mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `medal`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the ribbon's cloth; absent, the ribbon is stiff. */
     readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
@@ -100,6 +115,6 @@ export namespace AutoMovieArchetypeMedal {
   export const BANDS: Readonly<Record<MainDimension, IAutoMovieModelBand>> =
     MEDAL_BANDS;
 
-  /** The authored ribbon, disc thickness and pinch of a medal that states none. */
+  /** The estimated ribbon, disc thickness and pinch of a medal that states none. */
   export const REFERENCE: IReference = MEDAL_REFERENCE;
 }

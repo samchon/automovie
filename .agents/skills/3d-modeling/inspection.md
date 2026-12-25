@@ -4,7 +4,8 @@
 
 - For a form declared in code, write its `IAutoMovieFormExpectation` and make the form pass it before you look at pictures.
 - For an adopted asset, check a dimension you know.
-- Measure clearance between the placed surfaces through the whole travel. Overlapping bounds do not prove contact. A collider that does not enclose its surface does not prove clearance.
+- Where an action or a view depends on a clearance, measure it between the placed surfaces at the drawn frames. Overlapping bounds do not prove contact, and a collider that does not enclose its surface does not prove clearance.
+- To judge whether a form stands, leans or hangs at rest, stage it with a relation for each contact and read the limit `support` of its bodies in the report, which lists it only when it is missed or untested. It counts the weight and the friction of contacts on any plane, and a form without a stated contact is not tested. Report an untested support as unverified.
 
 ## Pictures
 

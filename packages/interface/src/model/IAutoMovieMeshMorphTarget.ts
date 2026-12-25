@@ -1,13 +1,12 @@
-import type { IAutoMovieMorphTargetDriver } from "./IAutoMovieMorphTargetDriver";
+import type { IAutoMovieShapeWeight } from "./IAutoMovieShapeWeight";
 
 /**
  * One morph target of a mesh: per-vertex displacements added to the rest
  * geometry in proportion to the target's weight, before skinning (glTF morph
  * targets with relative deltas).
  *
- * The weight comes from an expression, which writes it by name, or from
- * `driver`, which follows the pose or other weights. Deformed position is `p + sum(w_t *
- * positions_t)` and normal `n + sum(w_t * normals_t)`, then skinned.
+ * The weight comes from the channel of the same name, or from `weight`, which follows
+ * values of the pose. Deformed position is `p + sum(w_t * positions_t)` and normal `n + sum(w_t * normals_t)`, then skinned.
  *
  * A target stores its deltas densely, one triple per mesh vertex, or sparsely
  * as a glTF 2.0 sparse accessor does: `indices` lists the moved vertices in
@@ -16,8 +15,8 @@ import type { IAutoMovieMorphTargetDriver } from "./IAutoMovieMorphTargetDriver"
  */
 export interface IAutoMovieMeshMorphTarget {
   /**
-   * Nonempty name, unique within the mesh. Expressions write ARKit channel and
-   * preset names, matching exactly first and then ignoring case.
+   * Nonempty name, unique within the mesh. The channel of this name weighs it, matching
+   * exactly first and then ignoring case.
    *
    * @minLength 1
    */
@@ -45,10 +44,8 @@ export interface IAutoMovieMeshMorphTarget {
   normals: number[] | Float32Array | null;
 
   /**
-   * Driven weight; `null` or omission leaves the weight to expressions. A
-   * driven target cannot share its name with an expression preset or ARKit
-   * channel, ignoring case, because the expression and the driver
-   * would write different weights into the same slot.
+   * What gives its weight from the values of a pose. Absent, the channel of its own name gives it,
+   * and without such a channel it is zero.
    */
-  driver?: IAutoMovieMorphTargetDriver | null;
+  weight?: IAutoMovieShapeWeight;
 }

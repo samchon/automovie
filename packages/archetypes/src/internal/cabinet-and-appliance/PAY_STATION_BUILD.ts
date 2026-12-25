@@ -1,18 +1,17 @@
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
  * The build of a parking pay station. Its controls and where they stand on the
- * head are authored.
+ * head are estimates.
  *
  * @reference Parkeon/Flowbird, StradaPAL installation manual, p. 11,
  *   https://us.support.flowbird.group/hc/en-us/article_attachments/13368519985939:
  *   the 90 mm spacer and the 475 x 226 x 379 mm top.
  */
 export const PAY_STATION_BUILD: AutoMovieArchetypePayStation.IBuild = {
-  cabinetColor: "#2b5797",
-  displayColor: "#26332c",
-  buttonColor: "#c9ccd0",
-  density: 0.4,
+  density: 400,
+  fittingDensity: MATERIAL_DENSITIES.abs,
   spacer: 0.09,
   head: { width: 0.475, height: 0.226, depth: 0.379 },
   pocket: 0.1,

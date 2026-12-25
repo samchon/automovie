@@ -1,14 +1,18 @@
-import type { IAutoMovieGeometryError, IAutoMovieSurfaceNetwork } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieSurfaceNetwork,
+} from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
 import { missGeometry } from "../geometry-result/missGeometry";
-import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
+import { interpolateMonotone } from "../mesh-sweep/interpolateMonotone";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
 import { HOLD_SURFACE_GIRTHS_TOLERANCE } from "./HOLD_SURFACE_GIRTHS_TOLERANCE";
 import type { IHoldSurfaceGirthsLevelResult } from "./IHoldSurfaceGirthsLevelResult";
-import { solveGirthRingSystem } from "./solveGirthRingSystem";
-import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 
 /**
  * Solve radial factors for declared Catmull-Clark limit perimeters.
@@ -222,7 +226,7 @@ export function holdSurfaceGirths(
           dy += d * q[i + 1]!;
           dz += d * q[i + 2]!;
         });
-        length += w * Math.hypot(dx, dy, dz);
+        length += w * hypotBinary64(dx, dy, dz);
       }
     return length;
   }
@@ -242,7 +246,7 @@ export function holdSurfaceGirths(
   function lay(): void {
     for (const { sweep, knots, sources } of profiles)
       props.sweepRig(sweep).girth(
-        interpolateSpline({
+        interpolateMonotone({
           knots,
           values: sources.map(
             (g: IGirth | undefined): number => g?.value ?? 1,
@@ -252,28 +256,38 @@ export function holdSurfaceGirths(
     props.rest(props.positions);
   }
   // Return to the factors that came nearest, and name what each ring misses.
-  function nearest(found: NonNullable<typeof best>, why: string): IAutoMovieGeometryError[] {
+  function nearest(
+    found: NonNullable<typeof best>,
+    why: string,
+  ): IAutoMovieGeometryError[] {
     girths.forEach((g: IGirth, i: number): void => {
       g.value = found.values[i]!;
     });
     lay();
     girths.forEach((g: IGirth, i: number): void => {
       const length: number = found.lengths[i]!;
-      if (!(Math.abs(length - g.perimeter) <= HOLD_SURFACE_GIRTHS_TOLERANCE * g.perimeter))
+      if (
+        !(Math.abs(length - g.perimeter) <= HOLD_SURFACE_GIRTHS_TOLERANCE * g.perimeter)
+      )
         miss(g.name, length, `ring ${g.name} has a perimeter of ${length} m and not of ${g.perimeter} m: ${why}`);
     });
     return missed;
   }
-  for (let iteration: number = 0; ; ++iteration) {
+  for (let iteration: number = 0;; ++iteration) {
     try {
       lay();
     } catch (error) {
       if (best === null) throw error;
-      return nearest(best, error instanceof Error ? error.message : String(error));
+      return nearest(
+        best,
+        error instanceof Error ? error.message : String(error),
+      );
     }
     const values: number[] = girths.map((g: IGirth): number => g.value);
     const lengths: number[] = girths.map(measure);
-    const unread: number = lengths.findIndex((length: number): boolean => length <= 0 || overflowsBinary64(length));
+    const unread: number = lengths.findIndex(
+      (length: number): boolean => length <= 0 || overflowsBinary64(length),
+    );
     if (unread >= 0)
       return nearest(best ?? { worst: Infinity, values, lengths },
         `ring ${girths[unread]!.name} measured perimeter is not positive or overflows`);
@@ -290,12 +304,14 @@ export function holdSurfaceGirths(
     if (worst <= mark / 2) {
       mark = worst;
       since = 0;
-    } else if (++since > 2 * n) return nearest(best, "the common solve of the rings did not converge");
+    } else if (++since > 2 * n)
+      return nearest(best, "the common solve of the rings did not converge");
     if (iteration !== 0) {
       // the rank-one update that makes the Jacobian map the last step onto the last change of the residuals
       let length: number = 0;
       for (let j: number = 0; j < n; ++j) length += step[j]! * step[j]!;
-      if (length <= 0 || overflowsBinary64(length)) return nearest(best, "the common solve of the rings made no progress");
+      if (length <= 0 || overflowsBinary64(length))
+        return nearest(best, "the common solve of the rings made no progress");
       for (let i: number = 0; i < n; ++i) {
         let miss: number = residual[i]! - previous[i]!;
         for (let j: number = 0; j < n; ++j)
@@ -304,9 +320,17 @@ export function holdSurfaceGirths(
           jacobian[i * n + j]! += (miss * step[j]!) / length;
       }
     }
-    if (!solveGirthRingSystem(jacobian, residual, step, n)) return nearest(best, "the rings are not independent");
+    const system: Float64Array = new Float64Array(n * (n + 1));
+    for (let i: number = 0; i < n; ++i) {
+      system.set(jacobian.subarray(i * n, (i + 1) * n), i * (n + 1));
+      system[i * (n + 1) + n] = residual[i]!;
+    }
+    const solved: Float64Array | null = solveFlatDenseSystem(system, n);
+    if (solved === null) return nearest(best, "the rings are not independent");
+    step.set(solved);
     // A quasi-Newton step of finite residuals can overflow binary64.
-    if (step.some(overflowsBinary64)) return nearest(best, "a step of the common solve overflows");
+    if (step.some(overflowsBinary64))
+      return nearest(best, "a step of the common solve overflows");
     let scale: number = 1;
     while (
       girths.some((g: IGirth, i: number): boolean => {
@@ -315,7 +339,8 @@ export function holdSurfaceGirths(
       })
     ) {
       scale /= 2;
-      if (scale === 0) return nearest(best, "no positive step of the common solve is representable");
+      if (scale === 0)
+        return nearest(best, "no positive step of the common solve is representable");
     }
     if (
       girths.every(

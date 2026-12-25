@@ -253,14 +253,38 @@ export function prepareMetaballQueries(
         const left: number = nodeLeft[id]!;
         const right: number = nodeRight[id]!;
         const lb: number = 6 * left;
-        const lgx: number = Math.max(0, nodeBounds[lb]! - px, px - nodeBounds[lb + 3]!);
-        const lgy: number = Math.max(0, nodeBounds[lb + 1]! - py, py - nodeBounds[lb + 4]!);
-        const lgz: number = Math.max(0, nodeBounds[lb + 2]! - pz, pz - nodeBounds[lb + 5]!);
+        const lgx: number = Math.max(
+          0,
+          nodeBounds[lb]! - px,
+          px - nodeBounds[lb + 3]!,
+        );
+        const lgy: number = Math.max(
+          0,
+          nodeBounds[lb + 1]! - py,
+          py - nodeBounds[lb + 4]!,
+        );
+        const lgz: number = Math.max(
+          0,
+          nodeBounds[lb + 2]! - pz,
+          pz - nodeBounds[lb + 5]!,
+        );
         const dl: number = lgx * lgx + lgy * lgy + lgz * lgz;
         const rb: number = 6 * right;
-        const rgx: number = Math.max(0, nodeBounds[rb]! - px, px - nodeBounds[rb + 3]!);
-        const rgy: number = Math.max(0, nodeBounds[rb + 1]! - py, py - nodeBounds[rb + 4]!);
-        const rgz: number = Math.max(0, nodeBounds[rb + 2]! - pz, pz - nodeBounds[rb + 5]!);
+        const rgx: number = Math.max(
+          0,
+          nodeBounds[rb]! - px,
+          px - nodeBounds[rb + 3]!,
+        );
+        const rgy: number = Math.max(
+          0,
+          nodeBounds[rb + 1]! - py,
+          py - nodeBounds[rb + 4]!,
+        );
+        const rgz: number = Math.max(
+          0,
+          nodeBounds[rb + 2]! - pz,
+          pz - nodeBounds[rb + 5]!,
+        );
         const dr: number = rgx * rgx + rgy * rgy + rgz * rgz;
         if (top + 2 > stackNode.length) ensureStack(top + 2);
         if (dl <= dr) {
@@ -300,11 +324,44 @@ export function prepareMetaballQueries(
         if (projects(f, px, py, pz, 0)) {
           best = plane2;
         } else {
-          const e0: number = edge(px, py, pz, f.ax, f.ay, f.az, f.abx, f.aby, f.abz, f.ab2);
+          const e0: number = edge(
+            px,
+            py,
+            pz,
+            f.ax,
+            f.ay,
+            f.az,
+            f.abx,
+            f.aby,
+            f.abz,
+            f.ab2,
+          );
           if (e0 < best) best = e0;
-          const e1: number = edge(px, py, pz, f.bx, f.by, f.bz, f.bcx, f.bcy, f.bcz, f.bc2);
+          const e1: number = edge(
+            px,
+            py,
+            pz,
+            f.bx,
+            f.by,
+            f.bz,
+            f.bcx,
+            f.bcy,
+            f.bcz,
+            f.bc2,
+          );
           if (e1 < best) best = e1;
-          const e2: number = edge(px, py, pz, f.cx, f.cy, f.cz, f.cax, f.cay, f.caz, f.ca2);
+          const e2: number = edge(
+            px,
+            py,
+            pz,
+            f.cx,
+            f.cy,
+            f.cz,
+            f.cax,
+            f.cay,
+            f.caz,
+            f.ca2,
+          );
           if (e2 < best) best = e2;
         }
         if (best < former) winner = f;
@@ -317,7 +374,19 @@ export function prepareMetaballQueries(
     distance(p);
     const { ax, ay, az, bx, by, bz, cx, cy, cz }: IEntry = winner;
     AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-      p[0], p[1], p[2], ax, ay, az, bx, by, bz, cx, cy, cz, weights,
+      p[0],
+      p[1],
+      p[2],
+      ax,
+      ay,
+      az,
+      bx,
+      by,
+      bz,
+      cx,
+      cy,
+      cz,
+      weights,
     );
     const [u, v, w] = weights;
     return [
@@ -442,5 +511,13 @@ export function prepareMetaballQueries(
     }
     return angle > 2 * Math.PI;
   }
-  return { distance, nearest, ray, inside, diameter, low: root.low, high: root.high };
+  return {
+    distance,
+    nearest,
+    ray,
+    inside,
+    diameter,
+    low: root.low,
+    high: root.high,
+  };
 }

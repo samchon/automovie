@@ -12,10 +12,11 @@ import { CREATE_SWORD_SHAPES_NAMES } from "../../internal/stage-prop-geometry/CR
 import { CREATE_SWORD_SHAPES_SHAPES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
 import type { CreateSwordShapesKind } from "../../internal/stage-prop-geometry/CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "../../internal/stage-prop-geometry/ICreateSwordShapesShape";
+import { SWORD_COLORS } from "../../internal/stage-prop-geometry/SWORD_COLORS";
 import { SWORD_UNITS } from "../../internal/stage-prop-geometry/SWORD_UNITS";
 import { createSwordArchetype } from "../../internal/stage-prop-geometry/createSwordArchetype";
 
-/** Public operations for Auto Movie Archetype Sword. */
+/** Declares a blade that is held by its hilt, from a longsword to a knife. */
 export namespace AutoMovieArchetypeSword {
   /**
    * A blade held by its hilt: a longsword, an arming sword, a sabre, a katana,
@@ -27,7 +28,8 @@ export namespace AutoMovieArchetypeSword {
    * curves back toward `-Z`, so the edge is the outside of the curve, and
    * `bladeLength` is the straight line from the shoulder to the point. The
    * blade is one part, `blade`, ground from its thickest line to its edge or
-   * edges and narrowing to a point. The hilt is the parts `guard`, `grip` and
+   * edges and narrowing to a point, with a hollow along its flats where the author
+   * states a `fuller`. The hilt is the parts `guard`, `grip` and
    * `pommel`, and on a sabre `bow` and `bowEnd` before the knuckles.
    *
    * Mass and balance are cited: the centre of mass lies at the drawn `balance`
@@ -63,8 +65,7 @@ export namespace AutoMovieArchetypeSword {
   export const NAMES: Readonly<Record<Kind, string>> = CREATE_SWORD_SHAPES_NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
-   * curve, section, point, guard, bow, grip, pommel, hilt mass split and
-   * colours.
+   * curve, section, fuller, point, guard, bow, grip, pommel and hilt mass split.
    */
   export type IShape = ICreateSwordShapesShape;
   /**
@@ -87,7 +88,7 @@ export namespace AutoMovieArchetypeSword {
    * - `falseEdge`: the back edge of a double-edged blade, facing `-Z`.
    * - `flat`: the blade's `+X` flat, which takes a parry or lies against a
    *   target; its width runs along the blade.
-   * - `point`: the point, its `+Y` along the blade, the way a thrust goes.
+   * - `tip`: the point, its `+Y` along the blade, the way a thrust goes.
    */
   export type Affordance =
     | "grip"
@@ -95,7 +96,7 @@ export namespace AutoMovieArchetypeSword {
     | "edge"
     | "falseEdge"
     | "flat"
-    | "point";
+    | "tip";
 
   /**
    * The free dimensions, metres unless stated:
@@ -113,6 +114,25 @@ export namespace AutoMovieArchetypeSword {
     | "balance"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade.
+   * - `guard`: the guard and its bow.
+   * - `grip`: the grip.
+   * - `pommel`: the pommel.
+   */
+  export type Colored =
+    | "blade"
+    | "guard"
+    | "grip"
+    | "pommel";
+
+  /** The authored colors of each kind whose author states none. */
+  export const COLORS: Readonly<
+    Record<Kind, Readonly<Record<Colored, string>>>
+  > = SWORD_COLORS;
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -124,13 +144,13 @@ export namespace AutoMovieArchetypeSword {
    */
   export interface IKindModels {
     /** Albion's Crecy and Regent longswords. */
-    longsword: "crecy" | "regent";
+    longsword: keyof typeof SWORD_MODELS.longsword;
 
     /** Albion's Knight and Poitiers arming swords. */
-    armingSword: "knight" | "poitiers";
+    armingSword: keyof typeof SWORD_MODELS.armingSword;
 
     /** The 1796 sabre's officer's and trooper's patterns. */
-    sabre: "officer" | "trooper";
+    sabre: keyof typeof SWORD_MODELS.sabre;
 
     /** None: a katana has no read models. */
     katana: never;
@@ -165,7 +185,7 @@ export namespace AutoMovieArchetypeSword {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which blade. */
     kind: K;
@@ -180,6 +200,9 @@ export namespace AutoMovieArchetypeSword {
 
     /** What this blade is made to, over its kind's row of {@link SHAPES}. */
     build?: Partial<IShape>;
+
+    /** What differs from the kind's row of {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
@@ -199,4 +222,7 @@ export namespace AutoMovieArchetypeSword {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SWORD_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

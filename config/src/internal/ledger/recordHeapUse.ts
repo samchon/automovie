@@ -1,5 +1,11 @@
-import { type GCProfiler, getHeapStatistics } from "node:v8";
-import { type RunnerTestFile, type TestContext, TestRunner, afterAll, afterEach } from "vitest";
+import { getHeapStatistics, type GCProfiler } from "node:v8";
+import {
+  TestRunner,
+  afterAll,
+  afterEach,
+  type RunnerTestFile,
+  type TestContext,
+} from "vitest";
 
 import type { IHeapUse } from "./IHeapUse";
 import { readHeapUse } from "./readHeapUse.ts";

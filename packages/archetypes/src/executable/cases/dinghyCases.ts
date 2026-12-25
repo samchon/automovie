@@ -4,7 +4,6 @@ import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 import { faultyCases } from "./internal/faultyCases";
 
 const BOAT: AutoMovieArchetypeDinghy.IParams = {
-  location: { file: "src/executable/cases/dinghyCases.ts", line: 6, column: 50 },
   ...WATERCRAFT_INPUTS.dinghy,
 };
 
@@ -13,11 +12,6 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
   "dinghy-trimmed-sheet": {
     create: () =>
       AutoMovieArchetypeDinghy.create({
-        location: {
-          file: "src/executable/cases/dinghyCases.ts",
-          line: 9,
-          column: 7,
-        },
         ...WATERCRAFT_INPUTS.dinghy,
       }),
     state: { boom: 31, sheetSwing: 18, sheetLift: 24 },

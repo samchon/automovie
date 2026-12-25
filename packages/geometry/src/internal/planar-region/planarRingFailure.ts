@@ -35,7 +35,7 @@ export function planarRingFailure(
     const point: IAutoMovieVector2 = ring[index]!;
     const next: IAutoMovieVector2 = ring[(index + 1) % size]!;
     if (
-      planarSide(previous, point, next) === 0 &&
+      planarSide(previous, point, next, rounding) === 0 &&
       (point.x - previous.x) * (next.x - point.x) +
         (point.y - previous.y) * (next.y - point.y) <
         0

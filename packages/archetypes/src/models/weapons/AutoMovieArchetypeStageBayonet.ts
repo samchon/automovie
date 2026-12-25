@@ -3,22 +3,23 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STAGE_BAYONET_COLORS } from "../../internal/stage-prop-geometry/STAGE_BAYONET_COLORS";
 import { STAGE_BAYONET_SIZES } from "../../internal/stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { createStageBayonetArchetype } from "../../internal/stage-prop-geometry/createStageBayonetArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Bayonet. */
+/** Declares a socket bayonet for a musket. */
 export namespace AutoMovieArchetypeStageBayonet {
   /**
    * An inert socket bayonet for the musket of `AutoMovieArchetypeLongGun`.
    *
    * The blade runs along `+Y` from its shoulder at the origin to the `tip`. The
    * socket tube lies one crank toward `-Z`, behind the shoulder, its bore half a
-   * millimetre clear of the musket's barrel all round. Its `socket` frame shares
+   * millimetre clear of the musket's barrel all round. Its `mount` frame shares
    * the blade's axes and sits on the tube's axis at its front end, so placing it
    * on the musket's `bayonet` frame slides the tube over the muzzle and hangs
    * the blade below the barrel, parallel to it. The stud on top of the barrel
    * then lies in the slot of the tube's upper wall, which keeps the bayonet from
-   * turning. The `handle` is the tube a hand closes on to draw or fix it.
+   * turning. The `grip` is the tube a hand closes on to draw or fix it.
    *
    * @param params The optional scene id, barrel radius and build.
    * @returns The inert model and its contact frames, metres.
@@ -36,24 +37,37 @@ export namespace AutoMovieArchetypeStageBayonet {
    * The affordance ids. The blade runs along `+Y` from its shoulder at the
    * origin, the socket tube one crank behind it toward `-Z`:
    *
-   * - `socket`: the tube's front end on its axis, an unrotated socket sharing the
+   * - `mount`: the tube's front end on its axis, an unrotated socket sharing the
    *   blade's axes; placed on the musket's `bayonet` frame, it slides the tube
    *   over the muzzle and hangs the blade below the barrel.
-   * - `handle`: the socket tube, its whole `socket` length, a handle a hand
+   * - `grip`: the socket tube, its whole `mount` length, a handle a hand
    *   closes on in a power grip to draw or fix the bayonet, with `+X` along the
    *   tube and `+Y` along `+Z`; any turn about it is the same grasp.
    * - `tip`: the blade's point at its `blade` length, an unrotated working
    *   surface whose `+Y` runs out along the blade.
    */
-  export type Affordance = "socket" | "handle" | "tip";
+  export type Affordance = "mount" | "grip" | "tip";
 
   /** The blade length, the socket length and the socket's bore diameter, metres. */
   export type Dimension = "blade" | "socket" | "bore";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `socket`: the socket tube and the crank.
+   * - `blade`: the blade.
+   */
+  export type Colored =
+    | "socket"
+    | "blade";
+
+  /** The authored colors of a bayonet whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_BAYONET_COLORS;
+
   /** The scene id and the barrel it goes over. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stageBayonet` when absent. */
     id?: string;
@@ -63,6 +77,9 @@ export namespace AutoMovieArchetypeStageBayonet {
      * `AutoMovieArchetypeLongGun.BUILD.barrelRadius` when absent.
      */
     barrelRadius?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Measures of the bayonet that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
@@ -103,12 +120,8 @@ export namespace AutoMovieArchetypeStageBayonet {
 
     /** The whole bayonet's mass, that of a foam stand-in. */
     mass: number;
-
-    /** Color of the socket and the crank, and of the blade, as `#rrggbb`. */
-    socketColor: string;
-    bladeColor: string;
   }
 
-  /** The bayonet's measures where its author gives none, authored. */
+  /** The bayonet's measures where its author gives none, estimates. */
   export const BUILD: Readonly<IBuild> = STAGE_BAYONET_SIZES;
 }

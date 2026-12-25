@@ -4,14 +4,12 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/wheelchairTransferCases.ts";
 const SIDES = ["left", "right"] as const;
 
 /** A self-propelled chair with every transfer fitting. */
 const chair = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeWheelchair.create(
     {
-      location: { file: FILE, line: 12, column: 3 },
       kind: "selfPropelled",
       model: "ergo3-410-7",
       wheelLocks: true,
@@ -25,7 +23,6 @@ const chair = (): ReturnType<IArchetypeCase["create"]> =>
 const transport = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeWheelchair.create(
     {
-      location: { file: FILE, line: 25, column: 3 },
       kind: "transport",
       model: "sErgo115-400-7",
       wheelLocks: true,

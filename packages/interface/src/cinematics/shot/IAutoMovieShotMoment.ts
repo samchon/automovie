@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
 /** A moment that a staging declares, by the statement that owns it. */
 export interface IAutoMovieShotMoment {
   readonly type: "moment";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
 
   /** Ids of the enclosing cycles and groups, then of the statement itself. */
   readonly path: readonly [string, ...string[]];

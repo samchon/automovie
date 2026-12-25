@@ -2,19 +2,20 @@
  * One room-tone bed: a continuous, seeded noise floor under a dialogue scene
  * that has no recording to supply one.
  *
- * Engine's `renderProductionSound` generates it on the ambience bus from the
- * counter-based noise stream of `seed`, shaped by a fixed bank of octave
- * band-pass filters so that its octave-band energy falls or rises by
- * `tiltDbPerOctave`, and scaled so that its RMS amplitude is `levelDbfs`. A bed
+ * Film's `renderProductionSound` generates it on the ambience bus from the
+ * counter-based noise stream of `seed`, shaped by one slope so that its
+ * octave-band energy falls or rises by `tiltDbPerOctave`, and scaled so that its
+ * RMS amplitude is `levelDbfs`. A bed
  * is one signal over its whole interval, so it continues across any cut inside
  * it. Two beds where one ends on the frame the other starts meet with an
  * equal-power crossfade centred on that boundary; any other bed edge fades in
- * or out inside its interval. The mixer refuses a bed outside the film, an
- * empty or reversed interval, beds that overlap and a negative crossfade,
- * naming the bed.
+ * or out inside its interval. A bed that leaves the film, an empty or reversed
+ * interval, beds that overlap, a negative crossfade and a tilt that no slope can
+ * hold are told in warnings that name the bed, and each bed sounds in its part of
+ * the film.
  */
 export interface IAutoMovieProductionRoomTone {
-  /** Bed id, unique among the film's beds, for refusals. */
+  /** Bed id, unique among the film's beds, by which a finding names it. */
   id: string;
 
   /**

@@ -7,12 +7,13 @@ import type { IMatchlockSizes } from "../../internal/firearm-geometry/IMatchlock
 import { MATCHLOCK_SIZES } from "../../internal/firearm-geometry/MATCHLOCK_SIZES";
 import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
+import { STAGE_MATCHLOCK_COLORS } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_COLORS";
 import { STAGE_MATCHLOCK_PROFILE } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_PROFILE";
 import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStageMatchlockArchetype } from "../../internal/stage-prop-geometry/createStageMatchlockArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Matchlock. */
+/** Declares a gun whose serpentine lowers a glowing match. */
 export namespace AutoMovieArchetypeStageMatchlock {
   /**
    * An inert matchlock silhouette for the screen.
@@ -52,7 +53,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
    *   the grasp exists at one turn only.
    * - `trigger`: the trigger's front face under the stock, its `+Y` ahead along
    *   `+Z`, where the finger lies and pulls back.
-   * - `foreEnd`: the fore-stock under the barrel, a 0.12 m handle the other hand
+   * - `foreEnd`: the fore-stock under the barrel, whose free length the other hand
    *   holds from below in a power grip round its 40 mm, with `+X` along `+Z`;
    *   any turn about it is the same grasp.
    * - `butt`: the butt plate's face, a working surface whose `+Y` points back
@@ -71,16 +72,33 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /** The overall and barrel lengths and the mass. */
   export type Dimension = StagePeriodGunConstructionDimension;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `stock`: the stock, the wrist and the fore-stock.
+   * - `steel`: the barrel and the trigger.
+   * - `lock`: the pan and the serpentine.
+   * - `cord`: the match and its cord.
+   */
+  export type Colored =
+    | "stock"
+    | "steel"
+    | "lock"
+    | "cord";
+
+  /** The authored colors of a matchlock whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_MATCHLOCK_COLORS;
+
   /** The sizes a record of one matchlock gives. */
   export type ISizes = IStagePeriodGunSizes;
 
-  /** How a matchlock is built where no record says, authored. */
+  /** How a matchlock is built where no record says, an estimate. */
   export type IBuild = IStagePeriodGunBuild;
 
-  /** The sizes of its lock, authored. */
+  /** The sizes of its lock, estimates. */
   export type ILock = IMatchlockSizes;
 
-  /** The recorded gun's sizes, its mass authored. */
+  /** The recorded gun's sizes, its mass estimated. */
   export const SIZES: Readonly<ISizes> = STAGE_MATCHLOCK_PROFILE.sizes;
 
   /** The build where the author gives none. */
@@ -92,7 +110,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /** The gun's sizes, its build and its lock, each of them optional. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stageMatchlock` when absent. */
     id?: string;
@@ -102,6 +120,9 @@ export namespace AutoMovieArchetypeStageMatchlock {
 
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Sizes of the lock that differ from `LOCK`. */
     lock?: Readonly<Partial<ILock>>;

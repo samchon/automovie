@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryMaterial } from "./AutoMovieGeometryMaterial";
 import { proceduralFrame } from "../internal/procedural-material/proceduralFrame";
+import type { AutoMovieGeometryMaterial } from "./AutoMovieGeometryMaterial";
 
 /**
  * Common procedural patterns written as nodes.
@@ -47,10 +47,7 @@ export namespace AutoMovieGeometryProceduralPattern {
             of: [distance(2), product(constant(-1), distance(1))],
           }),
         ),
-        product(
-          constant(share),
-          fractal({ ...props, layer: props.layer + 1 }),
-        ),
+        product(constant(share), fractal({ ...props, layer: props.layer + 1 })),
       ],
     };
   }
@@ -119,7 +116,10 @@ export namespace AutoMovieGeometryProceduralPattern {
       side: number,
       layer: number,
     ): IAutoMovieProceduralPattern {
-      const index: IAutoMovieProceduralPattern = { type: "floor", of: position };
+      const index: IAutoMovieProceduralPattern = {
+        type: "floor",
+        of: position,
+      };
       const profile: IAutoMovieProceduralPattern = {
         type: "sine",
         of: product(constant(Math.PI), {

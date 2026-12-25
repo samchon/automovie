@@ -1,26 +1,25 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
-
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * The kote: a hollow cuff round the forearm and a hollow mitten with a thumb,
  * which bends at the wrist toward the palm. The fingers point along `+Y` and the
  * back of the hand faces `-Z`, so a right hand's thumb lies on `+X`.
  *
- * @todo Waits for the engine to bend a padded tube between two rigid parts. Then
- *   the folds between cuff and mitten close the gap that opens at the back of the
- *   wrist as the hand bends.
+ * A drawn sleeve within the padding runs from the cuff to the mitten and closes the
+ * gap that opens at the back of the wrist as the hand bends.
  */
 export function declareKendoKote(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoKote.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoKote.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoKote, ...params.colors };
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const pad = quantity<Dimension>("padThickness");
@@ -42,25 +41,21 @@ export function declareKendoKote(
   const gap = scaled(0.5, quantity<Dimension>("thumbGap"));
   const from = sum(start, gap);
   const to = difference(start + 360, gap);
-  const closed = difference(
-    difference(height, pad),
-    sum(cuffLength, opening),
-  );
-  const padded = kendoPad(params);
+  const closed = difference(difference(height, pad), sum(cuffLength, opening));
+  const padded = kendoPad(params, colors.pad);
   const upright = { x: 90 };
   return {
     parts: [
       {
         id: "cuff",
         ...padded,
-        color: "#6d4b2f",
+        color: colors.cuff,
         shape: {
           type: "tube",
           stations: [
             { y: 0, outer: cuff, inner: difference(cuff, pad) },
             { y: cuffLength, outer: cuff, inner: difference(cuff, pad) },
           ],
-          segments: 24,
         },
       },
       {
@@ -69,8 +64,8 @@ export function declareKendoKote(
         shape: {
           type: "extrusion",
           outer: [
-            { center, radii: outer, from, to, segments: 20 },
-            { center, radii: inner, from: to, to: from, segments: 20 },
+            { center, radii: outer, from, to },
+            { center, radii: inner, from: to, to: from },
           ],
           depth: opening,
         },
@@ -107,7 +102,6 @@ export function declareKendoKote(
               inner: difference(thumb, pad),
             },
           ],
-          segments: 16,
         },
       },
       {
@@ -119,7 +113,32 @@ export function declareKendoKote(
             { y: 0, outer: thumb },
             { y: pad, outer: thumb },
           ],
-          segments: 16,
+        },
+      },
+      {
+        id: "fold",
+        color: padded.color,
+        shape: {
+          type: "skin",
+          tubes: [
+            {
+              type: "sections",
+              sections: [
+                {
+                  at: { part: null, offset: { y: difference(cuffLength, pad) } },
+                  across: difference(cuff, scaled(0.5, pad)),
+                  along: difference(cuff, scaled(0.5, pad)),
+                  influences: [{ part: "cuff", weight: 1 }],
+                },
+                {
+                  at: { part: null, offset: { y: sum(cuffLength, pad) } },
+                  across: difference(outer.x, scaled(0.5, pad)),
+                  along: difference(outer.y, scaled(0.5, pad)),
+                  influences: [{ part: "palm", weight: 1 }],
+                },
+              ],
+            },
+          ],
         },
       },
     ],
@@ -190,7 +209,6 @@ export function declareKendoKote(
       // The hand's back rests a padding's thickness inside the mitten's.
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "palm",
           axes: "model",
@@ -206,8 +224,6 @@ export function declareKendoKote(
       },
       {
         id: "kote",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "cuff",
           offset: {
@@ -220,3 +236,5 @@ export function declareKendoKote(
     ]),
   };
 }
+
+type Dimension = AutoMovieArchetypeKendoKote.Dimension;

@@ -9,6 +9,8 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "./TREE_FORMS";
+import { TREE_NAMES } from "./TREE_NAMES";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A round trunk to the crown base, drawn limbs and leaves above it with an unseen
@@ -28,13 +30,37 @@ export function declareTree(
   const height = { dimension: "height" } as const;
   const branchDiameter = { dimension: "branchDiameter" } as const;
   const branchLength = { dimension: "branchLength" } as const;
-  const wet = { operator: "+", left: 1, right: { dimension: "moisture" } } as const;
-  const total = { operator: "*", left: { dimension: "dryMass" }, right: wet } as const;
-  const trunk = { operator: "*", left: { dimension: "dryStem" }, right: wet } as const;
-  const base = { operator: "*", left: height, right: { dimension: "crownBase" } } as const;
+  const wet = {
+    operator: "+",
+    left: 1,
+    right: { dimension: "moisture" },
+  } as const;
+  const total = {
+    operator: "*",
+    left: { dimension: "dryMass" },
+    right: wet,
+  } as const;
+  const trunk = {
+    operator: "*",
+    left: { dimension: "dryStem" },
+    right: wet,
+  } as const;
+  const base = {
+    operator: "*",
+    left: height,
+    right: { dimension: "crownBase" },
+  } as const;
   const depth = { operator: "-", left: height, right: base } as const;
-  const radius = { operator: "/", left: { dimension: "dbh" }, right: 2 } as const;
-  const branchRadius = { operator: "/", left: branchDiameter, right: 2 } as const;
+  const radius = {
+    operator: "/",
+    left: { dimension: "dbh" },
+    right: 2,
+  } as const;
+  const branchRadius = {
+    operator: "/",
+    left: branchDiameter,
+    right: 2,
+  } as const;
   const form: AutoMovieArchetypeTree.IForm = TREE_FORMS[kind];
   const { width, ...wood }: AutoMovieArchetypeTree.IWood = {
     ...form.wood,
@@ -44,7 +70,7 @@ export function declareTree(
     ...form.leaf,
     ...params.form?.leaf,
   };
-  const colors = { ...form.colors, ...params.form?.colors };
+  const colors = { ...form.colors, ...params.form?.colors, ...params.colors };
   const { bark } = colors;
   // The branches wind up the trunk, each turned the divergence from the last
   // and a gap higher, the first at the branch height.
@@ -73,9 +99,7 @@ export function declareTree(
     type: "model",
     location,
     id,
-    name:
-      params.species?.name ??
-      (kind === "whiteOak" ? "white oak" : "Douglas-fir"),
+    name: params.species?.name ?? TREE_NAMES[kind],
     draw,
     parts: [
       {
@@ -101,11 +125,16 @@ export function declareTree(
         color: bark,
         drawn: true,
         shape: {
-          type: "growth",
-          ...wood,
-          height: depth,
-          radius,
-          ...(width === undefined ? {} : { width: scaled(width, depth) }),
+          type: "pattern",
+          rule: {
+            type: "growth",
+            ...wood,
+            fit: {
+              height: depth,
+              radius,
+              ...(width === undefined ? {} : { width: scaled(width, depth) }),
+            },
+          },
         },
       },
       {
@@ -113,9 +142,9 @@ export function declareTree(
         drawn: true,
         color: colors.leaf,
         shape: {
-          type: "foliage",
-          seed: leaf.seed,
-          blade: {
+          type: "pattern",
+          element: {
+            type: "blade",
             length: leaf.length,
             widths: [
               { at: 0, width: 0 },
@@ -125,15 +154,19 @@ export function declareTree(
             bend: 0,
             rows: 2,
           },
-          place: {
-            type: "twigs",
-            part: "wood",
-            count: leaf.count,
-            start: leaf.start,
-            pitch: leaf.pitch,
-            scaled: leaf.scaled,
+          rule: {
+            type: "scatter",
+            seed: leaf.seed,
+            place: {
+              type: "twigs",
+              part: "wood",
+              count: leaf.count,
+              start: leaf.start,
+              pitch: leaf.pitch,
+              scaled: leaf.scaled,
+            },
+            vary: { size: leaf.vary },
           },
-          vary: { size: leaf.vary },
         },
       },
     ],
@@ -154,7 +187,6 @@ export function declareTree(
               sites: [
                 {
                   id: "branch",
-                  kind: "bar",
                   symmetry: "round",
                   materialPart: "branch",
                   at: {
@@ -168,9 +200,8 @@ export function declareTree(
                   radius: branchRadius,
                   bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
                 },
-                {
+                sitting({
                   id: "seat",
-                  kind: "seat",
                   materialPart: "branch",
                   at: {
                     part: null,
@@ -179,14 +210,15 @@ export function declareTree(
                       z: { operator: "+", left: radius, right: limb.seatOut },
                     },
                   },
-                  astride: true,
                   width: branchDiameter,
                   depth: limb.seatOut,
                   bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
-                },
+                }),
               ],
             },
           ],
+    // The crown's wood grows out of the trunk, and so does each branch.
+    fits: [{ parts: ["trunk", "wood", "leaves", ...limbs.map(({ id: branch }) => branch)], depth: radius }],
     connections: [
       { parent: { part: null }, child: { part: "trunk", align: { y: "min" } } },
       {
@@ -204,7 +236,6 @@ export function declareTree(
         : [
             {
               id: "bole" as const,
-              kind: "bar" as const,
               symmetry: "round" as const,
               at: {
                 part: "trunk",
@@ -219,8 +250,6 @@ export function declareTree(
           ]),
       {
         id: "trunk",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "trunk",
           align: { y: "min", z: "max" },

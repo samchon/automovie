@@ -1,3 +1,4 @@
+import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,7 +9,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeParallelBars } from "./AutoMovieArchetypeParallelBars";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeParallelBars.test.ts", line: 12, column: 18 };
 const { parallelBars, dipStation } = GYM_INPUTS.parallel;
 /** An author's own low bars for children. */
 const low = {
@@ -24,7 +24,7 @@ const dips = {
 describe("AutoMovieArchetypeParallelBars", (): void => {
   test("draws gymnastics' rails within the norm's tolerances and ties their girders", (): void => {
     for (const [params, seed] of [[parallelBars, 1], [parallelBars, 7], [low, undefined]] as const) {
-      const { model, reader } = prepareArchetype(AutoMovieArchetypeParallelBars.create({ location, ...params }, seed));
+      const { model, reader } = prepareArchetype(AutoMovieArchetypeParallelBars.create({ ...params }, seed));
       const size = model.dimensions as Record<string, number>;
       for (const side of ["left", "right"]) {
         const rail = archetypeExtent(reader, "y", [`bar-${side}`]);
@@ -47,8 +47,8 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
         assertNear(size.top!, low.top, "the author's upper edge");
         assertNear(size.length!, low.length, "the author's length");
       } else {
-        assert.ok(size.top! >= 1.99 && size.top! <= 2.01, `${size.top}`);
-        assert.ok(size.length! >= 3.49 && size.length! <= 3.51, `${size.length}`);
+        assert.ok(size.top! >= PARALLEL_BARS_BANDS.parallelBars.top!.minimum && size.top! <= PARALLEL_BARS_BANDS.parallelBars.top!.maximum, `${size.top}`);
+        assert.ok(size.length! >= PARALLEL_BARS_BANDS.parallelBars.length!.minimum && size.length! <= PARALLEL_BARS_BANDS.parallelBars.length!.maximum, `${size.length}`);
       }
     }
   });
@@ -56,7 +56,7 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
   test("stands a dip station on feet outward and leaves the way in open", (): void => {
     for (const params of [dipStation, dips]) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeParallelBars.create({ location, ...params }, 1),
+        AutoMovieArchetypeParallelBars.create({ ...params }, 1),
       );
       assert.ok(!model.parts.some(({ id }) => id.startsWith("crossbar")));
       assertNear(site("barLeft").y, params.height, "bar height");
@@ -75,13 +75,25 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
     }
   });
 
+  test("builds bars of no kind from the sizes their author states", (): void => {
+    const { kind: _kind, foot, ...round } = dips;
+    for (const [params, feet, oval] of [[round, false, false], [{ ...round, foot, rise: 0.06 }, true, true]] as const) {
+      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeParallelBars.create(params));
+      const has = (part: string): boolean => model.parts.some(({ id }) => id.startsWith(part));
+      assert.equal(has("foot-"), feet);
+      assert.equal(has("crossbar-"), !feet);
+      assertNear(site("barLeft").y, round.height, "height");
+      assertNear(archetypeExtent(reader, "y", ["bar-left"]).size, oval ? 0.06 : round.diameter, "a rail's height");
+    }
+  });
+
   test("reports girders that would meet and posts outside their rail", (): void => {
     assertArchetypeFault(
-      AutoMovieArchetypeParallelBars.create({ location, ...dipStation, spacing: 0.05 }, 1),
+      AutoMovieArchetypeParallelBars.create({ ...dipStation, spacing: 0.05 }, 1),
       /girder-left enters .* into girder-right/,
     );
     assertArchetypeFault(
-      AutoMovieArchetypeParallelBars.create({ location, ...low, posts: 2.2 }),
+      AutoMovieArchetypeParallelBars.create({ ...low, posts: 2.2 }),
       /Columns must fit under the rail/,
     );
   });

@@ -11,7 +11,7 @@ import {
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
 
 describe("AutoMovieArchetypeStageWorm", (): void => {
@@ -26,7 +26,7 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
   });
 
   test("winds two pointed branches round an open middle up to the neck", (): void => {
-    for (const params of [LONG_TOOL_INPUTS.worm, OWN_LONG_TOOL_INPUTS.worm]) {
+    for (const params of [{}, OWN_LONG_TOOL_INPUTS.worm]) {
       const declaration = AutoMovieArchetypeStageWorm.create(params, 1);
       const { model, reader } = prepareStationery(declaration);
       const { length, ironLength, socketLength, coilDiameter, branchDiameter, ironMass, shaftDiameter } =
@@ -59,8 +59,7 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
         ironMass!,
         "the iron's weight",
       );
-      const shaft = stationerySite(model, "shaft");
-      assert.equal(shaft.grip, "two-hand");
+      const shaft = stationerySite(model, "grip");
       same(shaft.length!, length! - ironLength!, "the staff above the iron");
       same(stationerySite(model, "face").frame.translation.y, 0, "the working end");
     }

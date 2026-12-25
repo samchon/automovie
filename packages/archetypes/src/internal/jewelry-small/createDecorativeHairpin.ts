@@ -4,11 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { openLaws } from "../authored-measures/openLaws";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
+import { JEWELRY_COLORS } from "./JEWELRY_COLORS";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -31,6 +32,7 @@ export function createDecorativeHairpin(
   AutoMovieArchetypeJewelrySmall.Affordance,
   Dimension
 > {
+  const painted = { ...JEWELRY_COLORS, ...params.colors };
   const length = quantity("length");
   const ornamentDiameter = quantity("ornamentDiameter");
   const prongSpacing = quantity("prongSpacing");
@@ -49,10 +51,10 @@ export function createDecorativeHairpin(
       choices: {
         kind: { value: "decorativeHairpin", options: JEWELRY_LIMITS },
       },
-      laws: openLaws<Dimension>(params, {
+      laws: {
         prongSpacing: scaled(0.5, ornamentDiameter),
-      }),
-      limits: statedLimits<Dimension>(params, JEWELRY_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(JEWELRY_UNITS, {
         prongSpacing: "The two prongs have a middle between them.",
       }),
       // The rows order the widths and the lengths of one pin.
@@ -99,7 +101,7 @@ export function createDecorativeHairpin(
               },
             },
           },
-          color: "#d4af37",
+          color: painted.wire,
           surface: "steel",
         }),
       ),
@@ -109,8 +111,15 @@ export function createDecorativeHairpin(
           type: "ellipsoid",
           radii: { x: ornament, y: ornament, z: ornament },
         },
-        color: "#b14b6c",
+        color: painted.ornament,
         surface: "glass",
+      },
+    ],
+    // Both prongs start inside the ornament.
+    fits: [
+      {
+        parts: ["ornament", ...PRONGS.map(({ id }) => id)],
+        depth: { operator: "max", left: 0, right: difference(ornament, scaled(0.5, prongSpacing)) },
       },
     ],
     connections: [
@@ -121,8 +130,7 @@ export function createDecorativeHairpin(
     ],
     sites: touching([
       {
-        id: "wearHair",
-        kind: "socket",
+        id: "hairWear",
         at: {
           part: null,
           offset: { y: tube, z: length },
@@ -130,15 +138,13 @@ export function createDecorativeHairpin(
         },
       },
       {
-        id: "pinchGrip",
-        kind: "handle",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "ornament",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: ornamentDiameter,
       },
     ]),

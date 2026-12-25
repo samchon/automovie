@@ -13,7 +13,12 @@ import { numberRows } from "./numberRows";
  *
  * @reference TOPP-RA 8a2a9252, cpp/src/toppra/constraint/linear_joint_acceleration.cpp: limits of acceleration as rows in the acceleration of the parameter and its squared rate. Departure: rows at Bernstein coefficients in place of single places.
  */
-export function cellRows(tracks: readonly ITimingTrack[], from: number, to: number): readonly ITimingRow[] {
+export function cellRows(
+  tracks: readonly ITimingTrack[],
+  from: number,
+  to: number,
+): readonly ITimingRow[] {
   return tracks.flatMap((track: ITimingTrack): readonly ITimingRow[] =>
-    track.along ? lengthRows(track, from, to) : numberRows(track, from, to));
+    track.along ? lengthRows(track, from, to) : numberRows(track, from, to),
+  );
 }

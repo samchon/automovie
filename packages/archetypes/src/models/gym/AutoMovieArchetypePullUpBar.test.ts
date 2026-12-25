@@ -1,3 +1,5 @@
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,7 +10,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
 
-const location = { file: "src/models/gym/AutoMovieArchetypePullUpBar.test.ts", line: 12, column: 18 };
 const { gym, horizontalBar } = GYM_INPUTS.pullUpBar;
 /** The gymnastics norm's measures with the tolerance of each, metres. */
 const NORM = {
@@ -22,7 +23,7 @@ const low = {
 describe("AutoMovieArchetypePullUpBar", (): void => {
   test("holds a gym's bar of any size level between posts that stand on floor plates", (): void => {
     for (const params of [gym, low]) {
-      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...params }));
+      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...params }));
       assertNear(site("bar").y, params.height, "height");
       assertNear(affordance("bar").length!, params.length, "length");
       assertNear(affordance("bar").aperture!, params.diameter, "thickness");
@@ -36,7 +37,7 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
         assertNear(sign > 0 ? post.low : -post.high, params.length / 2, `${side} post at the bar's end`);
       }
     }
-    const { reader } = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...low }));
+    const { reader } = prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...low }));
     assertNear(archetypeExtent(reader, "z", ["plate-left"]).size, low.plate, "the author's plate");
     assertNear(archetypeExtent(reader, "y", ["plate-left"]).size, low.plateThickness, "the author's thickness");
   });
@@ -47,7 +48,7 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
       const diameter = NORM.diameter[end];
       const length = NORM.length[end];
       const { reader, site } = prepareArchetype(AutoMovieArchetypePullUpBar.create({
-        location, ...horizontalBar, top, diameter, length,
+        ...horizontalBar, top, diameter, length,
       }, 1));
       assertNear(archetypeExtent(reader, "y", ["bar"]).high, top, "upper edge");
       assertNear(site("bar").y, top - diameter / 2, "axis");
@@ -55,35 +56,51 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
         archetypeExtent(reader, "x", ["upright-left"]).low - archetypeExtent(reader, "x", ["upright-right"]).high, length, "length",
       );
     }
-    const drawn = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...horizontalBar }, 4)).model.dimensions;
+    const drawn = prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...horizontalBar }, 4)).model.dimensions;
     for (const key of ["top", "length", "diameter", "guySpan", "guyDepth"] as const)
       assert.ok(drawn[key]! >= NORM[key][0] && drawn[key]! <= NORM[key][1], key);
   });
 
   test("holds each post of the horizontal bar by two cables to the floor", (): void => {
     const { model } = prepareArchetype(AutoMovieArchetypePullUpBar.create({
-      location, ...horizontalBar, guySpan: 5, guyDepth: 3.6, guyDiameter: 0.008,
+      ...horizontalBar, guySpan: 5, guyDepth: 3.6, guyDiameter: 0.008,
     }, 1));
     const guys = model.spans.map(({ id }) => id).sort();
     assert.deepEqual(guys, ["guy-left-front", "guy-left-rear", "guy-right-front", "guy-right-rear"]);
-    assert.equal(prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...gym })).model.spans.length, 0);
+    assert.equal(prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...gym })).model.spans.length, 0);
     assert.equal(prepareArchetype(AutoMovieArchetypePullUpBar.create({
-      location, ...gym, guySpan: 2.5, guyDepth: 1.5, guyDiameter: 0.006,
+      ...gym, guySpan: 2.5, guyDepth: 1.5, guyDiameter: 0.006,
     })).model.spans.length, 4);
   });
 
+  test("lets the middle of a bar with a sag go down as far as its channel says", (): void => {
+    for (const params of [horizontalBar, { ...gym, sag: 0.02 }]) {
+      const declaration = AutoMovieArchetypePullUpBar.create({ ...params }, 1);
+      const { model, site, reader } = prepareArchetype(declaration);
+      const sag = model.dimensions.sag!;
+      if ("sag" in params) assertNear(sag, params.sag, "the author's sag");
+      else assert.ok(sag >= archetypeRange(PULL_UP_BAR_BANDS.horizontalBar.sag!).minimum && sag <= archetypeRange(PULL_UP_BAR_BANDS.horizontalBar.sag!).maximum, `${sag}`);
+      assert.deepEqual(declaration.rig!.channels, [
+        { id: "barSag", unit: "m", range: { least: 0, most: { dimension: "sag" } }, rest: 0 },
+      ]);
+      // The bar is level until the channel moves.
+      assertNear(archetypeExtent(reader, "y", ["bar"]).high - site("bar").y, model.dimensions.diameter! / 2, "level at rest");
+    }
+    assert.equal(AutoMovieArchetypePullUpBar.create({ ...gym }).bends, undefined, "a gym's bar of no stated sag");
+  });
+
   test("takes a horizontal bar of an author's own height, by its axis or by its edge", (): void => {
-    const byAxis = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...horizontalBar, height: 2.2 }, 1));
+    const byAxis = prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...horizontalBar, height: 2.2 }, 1));
     assertNear(byAxis.site("bar").y, 2.2, "axis");
     const byEdge = prepareArchetype(AutoMovieArchetypePullUpBar.create({
-      location, ...horizontalBar, top: 2.9, diameter: 0.028,
+      ...horizontalBar, top: 2.9, diameter: 0.028,
     }, 1));
     assertNear(byEdge.site("bar").y, 2.886, "edge");
   });
 
   test("reports a post thinner than its bar and guys without all their measures", (): void => {
-    assertArchetypeFault(AutoMovieArchetypePullUpBar.create({ location, ...gym, upright: 0.012 }), /end of bar reaches .* out of upright-/);
-    const half = AutoMovieArchetypePullUpBar.create({ location, ...gym, guySpan: 2.5 });
+    assertArchetypeFault(AutoMovieArchetypePullUpBar.create({ ...gym, upright: 0.012 }), /end of bar reaches .* out of upright-/);
+    const half = AutoMovieArchetypePullUpBar.create({ ...gym, guySpan: 2.5 });
     assertArchetypeFault(half, /./);
   });
 });

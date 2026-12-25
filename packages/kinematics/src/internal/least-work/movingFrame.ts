@@ -10,53 +10,75 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { delayedSecond } from "../frame-reading/delayedSecond";
 import { readTracks } from "../frame-reading/readTracks";
 import { trackKnots } from "../frame-reading/trackKnots";
 import { holdingRelations } from "../statement-measuring/holdingRelations";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
 import { curveKnots } from "./curveKnots";
+import { firstLaid } from "./firstLaid";
 import { frameLeaves } from "./frameLeaves";
 import { joinedRelations } from "./joinedRelations";
 import { poseBody } from "./poseBody";
 import { readsMass } from "./readsMass";
 
-/** The movement that is laid already. */
-interface IGround {
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly schedule: IAutoMovieResolvedSchedule;
-
-  /** Curves of every body that the frame reads. */
-  readonly pieces: readonly IAutoMovieResolvedPieces[];
-
-  /** Where the frames of the movements without some statements are. */
-  readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
-}
-
 /**
  * Follow any frame through a movement that is laid already.
  *
  * It is read in the world with its velocity, by the service that says what a frame means.
- * What stays from another moment is read there. This movement is the one of the bases, so a
+ * What stays from another moment is read there, and what has a delay that long before. This
+ * movement is the one of the bases, so a
  * frame that asks for the bases alone is the frame that it names. One of a movement without
  * some statements follows its own curves.
  */
-export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IMovingPlace {
+export function movingFrame(
+  ground: IGround,
+  named: IAutoMovieResolvedFrame,
+): IMovingPlace {
   const { staging, schedule, pieces, tracks } = ground;
   const frame: IAutoMovieResolvedFrame = withoutBases(named);
-  const kept: AutoMovieKinematicsFrameReading.IKept[] | string = keepFrames(ground, frame);
+  const kept: AutoMovieKinematicsFrameReading.IKept[] | string = keepFrames(
+    ground,
+    frame,
+  );
   if (typeof kept === "string") return { read: (): string => kept, knots: [] };
 
-  const bodies: ReadonlySet<number> = new Set(frameLeaves(staging, joinedRelations(staging), frame).map(({ body }): number => body));
+  const firstOf = firstLaid(pieces);
+  const late: readonly IDelayedPlace[] = innerFrames(frame, "delayed").map(
+    (one) => ({ frame: one, way: movingFrame(ground, one.of[0]!) }),
+  );
+  const bodies: ReadonlySet<number> = new Set(
+    frameLeaves(staging, joinedRelations(staging), frame).map(
+      ({ body }): number => body,
+    ),
+  );
   return {
     knots: [
       ...pieces
         .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body))
-        .flatMap(({ place, attitude, coordinates }: IAutoMovieResolvedPieces): number[] =>
-          [place, attitude, ...coordinates].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
+        .flatMap((
+          { place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
+        ): number[] =>
+          [place, attitude, ...coordinates, ...parted.flatMap((one) => [one.place, one.attitude])].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
       ...trackKnots(tracks, [frame]),
+      ...late.flatMap(({ frame: { rule }, frame: one, way }) => {
+        const wait: number = rule.type === "delayed" ? rule.seconds : 0;
+        const { second } = delayedSecond(one, -Infinity, "right", -Infinity, firstOf);
+        return [second, ...way.knots].filter(Number.isFinite).map((knot) => knot + wait);
+      }),
     ],
-    read: (second: number, side: AutoMovieCompilerSide): IPlaceState | string => {
+    read: (
+      second: number,
+      side: AutoMovieCompilerSide,
+    ): IPlaceState | string => {
+      const before: AutoMovieKinematicsFrameReading.IKept[] = [];
+      for (const { frame: one, way } of late) {
+        const then = delayedSecond(one, second, side, -Infinity, firstOf);
+        const there: IPlaceState | string = way.read(then.second, then.side);
+        if (typeof there === "string") return there;
+        before.push({ frame: one, at: there.at, ...(then.stands ? {} : { velocity: there.velocity }) });
+      }
       const mass: boolean = readsMass(frame);
       const relations = mass ? holdingRelations(staging, schedule.seconds, second, side) : [];
       const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map((): null => null);
@@ -70,7 +92,7 @@ export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IM
         links[body] = swept.value;
       }
       const placed = AutoMovieKinematicsFrameReading.place({
-        bodies: staging.bodies, relations, loose: [], frames: [frame], links, bases: null, kept: [...kept, ...readTracks(tracks, [frame], second, side)],
+        bodies: staging.bodies, relations, loose: [], frames: [frame], links, bases: null, kept: [...kept, ...before, ...readTracks(tracks, [frame], second, side)],
         tolerance: staging.staging.tolerance.distance,
       });
       if (!placed.success) return placed.errors[0]!.reason;
@@ -80,27 +102,59 @@ export function movingFrame(ground: IGround, named: IAutoMovieResolvedFrame): IM
   };
 }
 
+/** The movement that is laid already. */
+interface IGround {
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly schedule: IAutoMovieResolvedSchedule;
+
+  /** Curves of every body that the frame reads. */
+  readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** Where the frames of the movements without some statements are. */
+  readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
+}
+
+/** A frame with a delay, and the way of the frame that it names. */
+interface IDelayedPlace {
+  readonly frame: IAutoMovieResolvedFrameDerived;
+  readonly way: IMovingPlace;
+}
+
 /** Name the frame that a base alone gives by itself. One of a movement without some statements stays. */
 function withoutBases(frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame {
   if (frame.type !== "derived") return frame;
-  if (frame.rule.type === "base") return frame.rule.without === undefined ? withoutBases(frame.of[0]!) : frame;
+  if (frame.rule.type === "base")
+    return frame.rule.without === undefined ? withoutBases(frame.of[0]!) : frame;
   return { ...frame, of: frame.of.map(withoutBases) };
 }
 
 /** Read each frame that stays where it was, at its own moment. */
-function keepFrames(ground: IGround, frame: IAutoMovieResolvedFrame): AutoMovieKinematicsFrameReading.IKept[] | string {
+function keepFrames(
+  ground: IGround,
+  frame: IAutoMovieResolvedFrame,
+): AutoMovieKinematicsFrameReading.IKept[] | string {
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
-  for (const one of heldFrames(frame)) {
+  for (const one of innerFrames(frame, "held")) {
     const second: number | undefined = ground.schedule.seconds[one.moment];
-    if (second === undefined || Number.isNaN(second)) return "The frame stays where it was at a moment that never comes.";
-    const before: IPlaceState | string = movingFrame(ground, one.of[0]!).read(second, "right");
+    if (second === undefined || Number.isNaN(second))
+      return "The frame stays where it was at a moment that never comes.";
+    const before: IPlaceState | string = movingFrame(ground, one.of[0]!).read(
+      second,
+      "right",
+    );
     if (typeof before === "string") return before;
     kept.push({ frame: one, at: before.at });
   }
   return kept;
 }
 
-function heldFrames(frame: IAutoMovieResolvedFrame): readonly IAutoMovieResolvedFrameDerived[] {
+/** Frames of one rule that are read at the second of a frame itself, so none inside of one that is read at another. */
+function innerFrames(
+  frame: IAutoMovieResolvedFrame,
+  rule: "held" | "delayed",
+): readonly IAutoMovieResolvedFrameDerived[] {
   if (frame.type !== "derived") return [];
-  return frame.rule.type === "held" ? [frame] : frame.of.flatMap(heldFrames);
+  const { type } = frame.rule;
+  if (type === "held" || type === "delayed") return type === rule ? [frame] : [];
+  return frame.of.flatMap((one) => innerFrames(one, rule));
 }

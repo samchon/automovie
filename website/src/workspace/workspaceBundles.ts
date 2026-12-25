@@ -2,7 +2,7 @@ import { workspaceModules } from "@automovie/config/workspace-modules";
 
 /** One published module of the workspace, bundled into a file of its own. */
 export interface IWorkspaceBundle {
-  /** The name the site imports, such as `@automovie/gallery/compute`. */
+  /** The name the site imports, such as `@automovie/recovery/photo`. */
   specifier: string;
 
   /** The package that publishes it. */

@@ -1,13 +1,11 @@
 import * as THREE from "three";
 
+import type { viewAngles } from "./viewAngles";
+
 /**
  * How near and how far a camera that turns about a subject may stand, the depth
  * it draws and the floor grid it stands on, each a share of the subject's size.
  * A ring and a ship are framed, approached and measured alike.
- *
- * @todo Move this law to `viewer` with the control itself, once it publishes one
- *   that turns and zooms a camera about any subject. The scene player and the
- *   archetype page then share one control in place of their own.
  */
 export namespace ViewReach {
   /** Share of the radius that fills half the picture from the nearest distance. */
@@ -21,6 +19,44 @@ export namespace ViewReach {
 
   /** Nearest drawn depth as a share of the distance, which keeps the depth buffer fine. */
   const NEAREST: number = 0.01;
+
+  /**
+   * The distance from which the whole subject just fits the picture, whichever
+   * way it is turned.
+   *
+   * @param camera The camera, for its lens and the picture's shape.
+   * @param radius The subject's radius, metres.
+   * @returns The distance from the subject's middle, metres.
+   */
+  export function whole(camera: THREE.PerspectiveCamera, radius: number): number {
+    const upright: number = THREE.MathUtils.degToRad(camera.fov / 2);
+    const across: number = Math.atan(Math.tan(upright) * camera.aspect);
+    return radius / Math.sin(Math.min(upright, across));
+  }
+
+  /**
+   * Stand a camera at a distance from a point and turn it to that point.
+   *
+   * @param camera The camera.
+   * @param target The point, world metres.
+   * @param angles Where the camera stands about the point.
+   * @param away Its distance from the point, metres.
+   */
+  export function stand(
+    camera: THREE.PerspectiveCamera,
+    target: THREE.Vector3,
+    angles: viewAngles.IAngles,
+    away: number,
+  ): void {
+    camera.position
+      .setFromSphericalCoords(
+        away,
+        THREE.MathUtils.degToRad(90 - angles.elevation),
+        THREE.MathUtils.degToRad(angles.azimuth),
+      )
+      .add(target);
+    camera.lookAt(target);
+  }
 
   /**
    * The distance nearest to a wanted one from which a subject may be seen.

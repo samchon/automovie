@@ -1,11 +1,11 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { MOTORCYCLE_REFERENCE } from "../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
-
-const location = { file: "src/executable/cases/motorcycleCases.ts", line: 8, column: 1 } as const;
 
 type Change = Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>;
 
@@ -25,14 +25,14 @@ const SPECIMEN = {
 } as const;
 
 const motorcycle = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({ location, ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", ...change }, 31);
+  AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", ...change }, 31);
 
 const scooter = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({ location, ...MOTORCYCLE_INPUTS.scooter, ...change }, 31);
+  AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, ...change }, 31);
 
 const specimen = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeMotorcycle.create({
-    location, ...MOTORCYCLE_INPUTS.motorcycle, model: "specimen", ...SPECIMEN, ...change,
+    ...MOTORCYCLE_INPUTS.motorcycle, model: "specimen", ...SPECIMEN, ...change,
   });
 
 /** What the fork, the front wheel and the bar turn past. */
@@ -123,7 +123,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "one looks through the front wheel between its hub and its 17 in rim",
         read: { type: "gap", from: ["wheel-front-hub"], to: ["wheel-front-rim"] },
-        equals: (17 * 0.0254) / 2 - 0.025 - 0.05,
+        equals: (17 * AutoMovieArchetypeUnits.INCH) / 2 - MOTORCYCLE_REFERENCE.both.rimDepth! - 0.05,
         within: 2e-3,
       },
     ],
@@ -149,6 +149,61 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ),
   ),
+  "motorcycle-on-a-floorboard": {
+    create: () => {
+      const { pegRadius: _pegRadius, ...frame } = MOTORCYCLE_INPUTS.motorcycle;
+      return AutoMovieArchetypeMotorcycle.create({ ...frame, model: "mt07", feet: "board" }, 31);
+    },
+    promises: [
+      ...TYRES,
+      {
+        name: "the floorboard is as wide as its size",
+        read: { type: "extent", along: "x", parts: ["floorboard"] },
+        equals: { read: { type: "dimension", id: "boardWidth" } },
+      },
+    ],
+  },
+  "motorcycle-scooter-on-pegs": {
+    create: () =>
+      AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012 }, 31),
+    promises: [
+      ...TYRES,
+      {
+        name: "the left peg stands out to the model's left",
+        read: { type: "distance", from: { at: {} }, to: { site: "leftFootrest" }, along: "x" },
+        least: 0.1,
+      },
+    ],
+  },
+  "motorcycle-scooter-on-pegs-full-lock": {
+    create: () =>
+      AutoMovieArchetypeMotorcycle.create(
+        { ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012, steeringLock: 10 },
+        31,
+      ),
+    state: travelEndState("steering"),
+    promises: [
+      {
+        name: "the front wheel and fork turn free of the body",
+        read: {
+          type: "gap",
+          from: ["wheel-front", "front-axle", "fork-left", "fork-right"],
+          to: ["body", "seat"],
+        },
+        least: 0.005,
+      },
+    ],
+  },
+  "motorcycle-lamp-clear-of-the-stem": {
+    create: () => scooter(),
+    promises: [
+      {
+        name: "the head lamp stays behind the steering stem",
+        read: { type: "gap", from: ["headlamp-shell", "headlamp"], to: ["stem-lower"] },
+        least: 0.002,
+      },
+    ],
+  },
   ...faultyCases(motorcycle, {
     "motorcycle-pegs-below-its-body": [
       { footrestHeight: 0.15 },

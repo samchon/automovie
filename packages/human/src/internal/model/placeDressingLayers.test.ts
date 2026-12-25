@@ -41,10 +41,10 @@ test("flat charts keep their material points and cannot overlap another layer", 
   const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
   assert.ok(result.success);
   assert.deepEqual(result.value[0]!.surface.mesh.positions, [0, 0, 1, 1, 0, 1, 0, 1, 1]);
-  assert.equal(result.value[0]!.rest, null);
+
   assert.deepEqual(result.value[0]!.support, { fabric: layer.fabric, clearance: 0.01, stretch: 0 });
   assert.deepEqual(result.value[0]!.stance, []);
-  const stance = [{ bone: "leftUpperArm", flexion: null, abduction: 30, twist: null }] as const;
+  const stance = [{ coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 30 }] as const;
   const open = placeDressingLayers(surface, [layer], [cut], {}, undefined, undefined, stance);
   assert.deepEqual(open.value?.[0]!.stance, stance);
   const overlap: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
@@ -84,6 +84,31 @@ test("a folded or closing piece goes to the shell solver", (): void => {
   assert.deepEqual(fastened, ["button"]);
 });
 
+test("a garment that does not come to rest is worn beside what is told of it", (): void => {
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded: IAutoMovieGarmentCut = {
+    ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }],
+  };
+  const count: number = folded.topology!.masses.length;
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear: () => ({
+      success: false,
+      value: { positions: Float64Array.from({ length: 3 * count }, (_, i) => i), extension: 0 },
+      errors: [{
+        domain: "archetype", kind: "parameter", severity: "error", archetype: "patch", axis: "at",
+        path: "at", value: null, feasible: null, expected: "a rest", reason: "still moves", fix: "none",
+      }],
+    }),
+  };
+  const result = placeDressingLayers(surface, [layer], [folded], {}, undefined, solver);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ reason }) => reason), ["at: still moves"]);
+  assert.equal(result.value?.length, 1);
+  const first: number = folded.topology!.particles[0]!;
+  assert.deepEqual([...result.value![0]!.surface.mesh.positions].slice(0, 3), [3 * first, 3 * first + 1, 3 * first + 2]);
+});
+
 test("the solver meets a coarser skin and keeps its deviation as further clearance", (): void => {
   // A flat square of many vertices has the shape of a few.
   const side: number = 16;
@@ -94,7 +119,11 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
     const a: number = i * (side + 1) + k;
     indices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
   }
-  const dense: IAutoMovieModelProducts["wearer"] = { positions, indices, joints: {} };
+  const rings = { sheet: {
+    points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 0 }],
+    line: [{ x: 0.5, y: 0.5, z: 0 }, { x: 0.5, y: 0.5, z: 1 }], front: { x: 0, y: 1, z: 0 },
+  } };
+  const dense: IAutoMovieModelProducts["wearer"] = { positions, indices, joints: {}, rings };
   let support: Parameters<typeof AutoMoviePhysicsGarment.wear>[1] | undefined;
   const solver: typeof AutoMoviePhysicsGarment = {
     ...AutoMoviePhysicsGarment,
@@ -109,11 +138,104 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.ok(support);
   assert.ok(support.wearer.positions.length < dense.positions.length / 2, `${support.wearer.positions.length}`);
   assert.deepEqual(support.wearer.joints, dense.joints);
+  assert.deepEqual(support.wearer.rings, rings);
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
 });
 
-test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {
-  const indexed = { stretchCompliance: 0.002, dihedralCompliance: 0.1 };
+test("a dressing states how far the skin that bears its cloth leaves the drawn one", (): void => {
+  // A shallow trough: its middle lies 2.5 mm under the straight way between its edges.
+  const side: number = 16;
+  const [positions, indices]: [number[], number[]] = [[], []];
+  for (let i: number = 0; i <= side; ++i) for (let k: number = 0; k <= side; ++k) {
+    positions.push(i / side, k / side, 0.01 * AutoMovieGeometryMath.pow(i / side, 2));
+    if (i === side || k === side) continue;
+    const a: number = i * (side + 1) + k;
+    indices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
+  }
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded: IAutoMovieGarmentCut = { ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] };
+  function place(deviation?: number) {
+    let support: Parameters<typeof AutoMoviePhysicsGarment.wear>[1] | undefined;
+    const solver: typeof AutoMoviePhysicsGarment = {
+      ...AutoMoviePhysicsGarment,
+      wear(_cut, given) {
+        support = given;
+        return { success: true, value: { positions: new Float64Array(9), extension: 0 } };
+      },
+    };
+    const { warnings = [] } = placeDressingLayers(
+      { positions, indices, joints: {} }, [layer, { ...layer, id: "outer" }], [folded, folded], {}, undefined, solver, [], deviation,
+    );
+    return { vertices: support!.wearer.positions.length / 3, clearance: support!.clearance, warnings };
+  }
+  const [close, wide] = [place(0.00001), place(0.005)];
+  assert.ok(close.vertices > wide.vertices, `${close.vertices} is not above ${wide.vertices}`);
+  assert.deepEqual([close.clearance, wide.clearance], [layer.clearance + 0.00001, layer.clearance + 0.005]);
+  assert.deepEqual([close.warnings, wide.warnings], [[], []]);
+  assert.equal(place(0).clearance, layer.clearance);
+  // What is no distance is told once for the dressing, and the garments hang all the same.
+  const usual = place();
+  for (const wrong of [-0.001, Infinity, NaN]) {
+    const { warnings, ...rest } = place(wrong);
+    assert.deepEqual({ ...rest, warnings: [] }, usual);
+    assert.deepEqual(warnings.map(({ kind, segments, severity }) => [kind, segments, severity]),
+      [["range", ["deviation"], "warning"]]);
+  }
+});
+
+test("the solver takes the gravity and the time of a layer only where they are stated", (): void => {
+  const given: Parameters<typeof AutoMoviePhysicsGarment.wear>[1][] = [];
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, support) {
+      given.push(support);
+      return { success: true, value: { positions: new Float64Array(9), extension: 0 } };
+    },
+  };
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded: IAutoMovieGarmentCut = { ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] };
+  const stated = { gravity: { x: 0, y: -1.62, z: 0 }, moves: { stitches: 0.1, weight: 2 } };
+  const placed = placeDressingLayers(surface, [layer, { ...layer, ...stated, id: "outer" }], [folded, folded], {}, undefined, solver);
+  assert.deepEqual(given.map((one) => ["gravity" in one, "moves" in one]), [[false, false], [true, true]]);
+  assert.deepEqual([given[1]!.gravity, given[1]!.moves], [stated.gravity, stated.moves]);
+  // What the layer keeps of its support is the cloth, not how it was brought to rest.
+  assert.deepEqual(Object.keys(placed.value![1]!.support), ["fabric", "clearance", "stretch"]);
+});
+
+test("a layer without a place leaves the ones outside it on the person", (): void => {
+  const outer = {
+    ...layer, id: "outer", at: { x: 0, y: 0, z: 2 }, fabric: { ...layer.fabric, id: "felt", thickness: 0.02 }, color: "#00ff00",
+  };
+  const layers = [{ ...layer, color: "#ff0000" }, { ...layer, id: "loose", color: "#0000ff" }, outer];
+  // Its triangles are sewn to nothing that could be placed.
+  const loose: IAutoMovieGarmentCut = { ...cut, topology: null };
+  const placed = placeDressingLayers(surface, layers, [cut, loose, cut], {});
+  assert.ok(!placed.success);
+  assert.deepEqual(placed.errors.map(({ segments }) => segments), [["layers", 1]]);
+  assert.deepEqual(placed.value!.map(({ id, support }) => [id, support.fabric.id]), [["patch", "synthetic"], ["outer", "felt"]]);
+  const fit = bindDressingFit(surface, layers, placed.value!, undefined);
+  assert.ok(fit.success);
+  assert.deepEqual(fit.value.layers.map(({ name, color }) => [name, color]),
+    [["patch", { r: 1, g: 0, b: 0 }], ["outer", { r: 0, g: 1, b: 0 }]]);
+  // A layer that was left out before is still counted by the findings on the others.
+  const later = placeDressingLayers(surface, [layers[0]!, { ...outer, index: 2 }], [cut, loose], {});
+  assert.ok(!later.success);
+  assert.deepEqual(later.errors.map(({ segments }) => segments), [["layers", 2]]);
+});
+
+test("a garment without a colour or a region without a garment leaves the others bound", (): void => {
+  const layers = [{ ...layer, color: "#ff0000" }, { ...layer, id: "outer", at: { x: 0, y: 0, z: 2 } }];
+  const placed = placeDressingLayers(surface, layers, [cut, cut], {});
+  assert.ok(placed.success);
+  const fit = bindDressingFit(surface, layers, placed.value, {
+    standoff: { minimum: 0, maximum: 1 }, regions: [{ name: "hand", by: ["glove"], parts: [] }],
+  });
+  assert.ok(!fit.success);
+  assert.deepEqual(fit.errors.map(({ segments }) => segments), [["layers", 1, "color"], ["coverage", "regions", 0]]);
+  assert.deepEqual(fit.value?.layers.map(({ name }) => name), ["patch"]);
+});
+
+test("a layer publishes the resolved origin of its landmark and offset", (): void => {
   const panel: IAutoMovieGarmentCut = { ...cut, topology: {
     flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },
       { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }],
@@ -121,35 +243,12 @@ test("an indexed fabric publishes the resolved origin and one rest triple per se
     masses: [1 / 3, 1 / 6, 1 / 6, 1 / 3], seams: [], rims: [],
   } };
   const placed = placeDressingLayers(surface, [{
-    ...layer, fabric: { ...layer.fabric, indexed },
-    at: { type: "section", name: "waist", offset: { x: 1, y: 0, z: 0 } },
+    ...layer, at: { type: "section", name: "waist", offset: { x: 1, y: 0, z: 0 } },
   }], [panel], { waist: { x: 0, y: 2, z: 1 } });
   assert.ok(placed.success);
   const piece = placed.value[0]!;
   assert.deepEqual(piece.origin, { x: 1, y: 2, z: 1 });
-  assert.ok(piece.rest);
-  assert.deepEqual(piece.rest.rest, [2, 2, 1, 2, 3, 1, 1, 2, 1, 1, 3, 1]);
-  assert.deepEqual(piece.rest.indices, [2, 0, 3, 3, 0, 1]);
-  assert.deepEqual(piece.rest.uvs, [1, 0, 1, 1, 0, 0, 0, 1]);
-  assert.deepEqual(piece.rest.mass, panel.topology!.masses);
-  assert.deepEqual(piece.rest.solver, indexed);
-  indexed.stretchCompliance = 0;
-  piece.rest.mass[0] = 0;
-  piece.rest.rest[0] = 0;
-  assert.equal(piece.rest.solver.stretchCompliance, 0.002);
-  assert.equal(panel.topology!.masses[0], 1 / 3);
   assert.equal(piece.surface.mesh.positions[3], 2);
-});
-
-test("an unplaced mass and invalid indexed compliance cannot produce a simulation rest", (): void => {
-  const missing = { ...cut, topology: { ...cut.topology!, masses: [...cut.topology!.masses, 1] } };
-  for (const [panel, stretchCompliance, kind] of [[missing, 0, "closure"], [cut, -1, "range"]] as const) {
-    const result = placeDressingLayers(surface, [{
-      ...layer, fabric: { ...layer.fabric, indexed: { stretchCompliance } },
-    }], [panel], {});
-    assert.ok(!result.success);
-    assert.equal(result.errors[0]!.kind, kind);
-  }
 });
 
 test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {
@@ -204,6 +303,11 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   assert.equal(collapsed.success, false);
   assert.match(collapsed.findings![0]!, /collapsed/);
   assert.equal(fit.value.update(surface.positions, []).success, false);
+  // Whatever is not drawn says why.
+  const long = fit.value.update([...Array.from(surface.positions), 0], [draw]);
+  assert.deepEqual([long.success, long.findings], [false, ["The posed skin has 10 numbers, and the neutral one 9."]]);
+  const short = fit.value.update(surface.positions, [new Float32Array(3)]);
+  assert.match(short.findings!.join(), /: its buffer has 3 numbers in place of 9\.$/u);
 });
 
 test("only distinct rounded poses need separate narrow phase checks", () => {
@@ -263,6 +367,38 @@ test("a measured patch follows a turned skin and rejects excessive directional s
   assert.equal(fit.value.update([0, 0, 0, 0, 0, -1.5, 0, 1, 0], [draw]).success, false);
   assert.equal(fit.value.update([0, 0, 0, 1, 0, 0, 0.75, 1, 0], [draw]).success, false);
   assert.equal(fit.value.update([0, 0, 0, 0, 0, 0, 0, 1, 0], [draw]).success, false);
+});
+
+test("dressing scenes draw the solids of a layer at their sites, each with its own material", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const [patch] = placed.value;
+  const none = { x: 0, y: 0, z: 0 };
+  const worn: typeof patch = { ...patch!, cut: {
+    ...patch!.cut,
+    topology: { ...patch!.cut.topology!, sites: [{
+      type: "face", id: "corner", side: "outer", normal: "z", particles: [0, 1, 2], weights: [1, 0, 0], along: [1, 0],
+    }] },
+    solids: [{
+      id: "stud", site: "corner", mass: 0.001, radius: 0.005, line: [none, none],
+      material: {
+        id: "metal", name: "metal", baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null }, metallic: 1, roughness: 0.4,
+        emissive: null, opacity: 1, baseColorTexture: null,
+      },
+      forms: [{
+        geometry: { type: "primitive", shape: { type: "sphere", radius: 0.01 } },
+        transform: { translation: { x: 0, y: 0, z: 0.01 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      }],
+    }],
+  } };
+  const scene: ReturnType<typeof dressingScene> = dressingScene("outfit", [layer], {
+    body: [], layers: [worn], coverage: [], report: null,
+  });
+  assert.deepEqual(scene.parts.map(({ id, material }) => [id, material]), [["layer.patch", null], ["layer.patch/stud", "layer.patch/stud"]]);
+  assert.deepEqual(scene.materials.map(({ id }) => id), ["layer.patch/stud"]);
+  // The first corner of the patch lies at z = 1, and the stud 1 cm out of it.
+  const { x, y, z } = scene.parts[1]!.transform!.translation;
+  assert.ok(Math.hypot(x, y, z - 1.01) < 1e-9);
 });
 
 test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {

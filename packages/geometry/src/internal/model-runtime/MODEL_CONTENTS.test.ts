@@ -15,7 +15,7 @@ const UNIT = { x: 1, y: 1, z: 1 } as const;
 /** A post of 2 m with an arm of 1 m on a hinge at its head. */
 function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
   return {
-    id, name: `The ${id}`, origin: "generated", skeleton: null, body: null, asset: null,
+    id, name: `The ${id}`, origin: "generated", body: null, asset: null,
     materials: [{ id: "paint", name: "paint", baseColor: color }] as unknown as IAutoMovieModel["materials"],
     parts: [
       { id: "post", name: id, material: "paint", attachedBone: null,
@@ -26,13 +26,12 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
         transform: { translation: { x: arm / 2, y: 2, z: 0 }, rotation: IDENTITY, scale: UNIT } },
     ],
     entity: {
-      id, profile: null, sites: [], slots: [], effectors: [],
-      rig: { id, bones: [
-        { bone: "root", parent: null, joint: { type: "fixed" },
-          rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: UNIT } },
-        { bone: "swing", parent: "root", joint: { type: "continuous", axis: { x: 0, y: 1, z: 0 } },
-          rest: { translation: { x: 0, y: 2, z: 0 }, rotation: IDENTITY, scale: UNIT } },
-      ] },
+      id, sites: [],
+      root: { id: "root", frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } },
+      joints: [{
+        parent: "root", child: "swing", frame: { position: { x: 0, y: 2, z: 0 }, rotation: IDENTITY },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] },
+      }],
       bodies: [
         { link: "root", parts: ["post"], shapes: [], body: null },
         { link: "swing", parts: ["arm"], shapes: [], body: null },
@@ -42,7 +41,7 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
 }
 
 const TYPES = Object.keys(MODEL_CONTENTS) as ContentDemand["type"][];
-const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model, undefined, digestTestContent);
+const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model, digestTestContent);
 
 test("models that differ in id, name and colour alone have equal content", () => {
   const left: IModelRecord = record(crane("left", "#ff0000"));
@@ -68,6 +67,4 @@ test("the products of a content are those of its model", () => {
     assert.ok(Math.abs(value - expected) <= 1e-12, `${value} against ${expected}`);
   const links = modelProduct(own, { type: "restLinks" }) as NonNullable<IAutoMovieModelProducts["restLinks"]>;
   assert.deepEqual(links["swing"]!.position, { x: 0, y: 2, z: 0 });
-  // A crane declares no running gear, which is an answer and no fault.
-  assert.equal(modelProduct(own, { type: "runningGear" }), null);
 });

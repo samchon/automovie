@@ -1,65 +1,39 @@
-import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
+import type { IAutoMovieModelPlaceDrive } from "../IAutoMovieModelPlaceDrive";
+import type { IAutoMovieModelPlaceFace } from "../IAutoMovieModelPlaceFace";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
-import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 
 /**
  * A joint that moves about or along one axis.
  *
- * `AutoMovieAffordanceKind` gives the axis each kind moves about or along. A
- * joint without `travel` takes the range a coupling gives it. Without one it
- * stays at rest, except a `crank`, which is then unlimited.
+ * A joint without `travel` takes the range that a coupling of the model's rig gives it. Without one it
+ * stays at rest, unless it is `endless`.
  *
  * Follows `RevoluteJoint` and `LinearJoint` of build123d's `joints.py`.
  *
  * @template Id The model's joint and site ids.
- * @todo Waits for the engine to use any declared site and joint with any
- *   effector whose shape and load fit. Then a site with its contact shape, or a
- *   joint, replaces this type.
  */
 export interface IAutoMovieModelJointTravel<
   Id extends string = string,
-> extends Omit<
-  IAutoMovieAffordance<Id>,
-  | "kind"
-  | "frame"
-  | "extent"
-  | "parts"
-  | "rides"
-  | "travel"
-  | "reverse"
-  | "follows"
-  | "beam"
-> {
-  /** What moves. */
-  kind:
-    | "hinge"
-    | "slider"
-    | "knob"
-    | "button"
-    | "trigger"
-    | "crank"
-    | "wheel"
-    | "pedal";
-
+> extends IAutoMovieModelPlaceFace<Id>, IAutoMovieModelPlaceDrive {
   /** The joint's frame at rest. */
   at: IAutoMovieModelAnchor;
 
   /**
-   * The greatest travel, as `IAutoMovieAffordance.travel`, or the place where it
+   * The greatest travel, as `IAutoMovieModelPlaceJoint.travel`, or the place where it
    * ends, or for a joint that turns, the way a point on it goes.
    */
   travel?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
   /**
-   * The greatest travel the other way from rest, as `IAutoMovieAffordance.reverse`,
+   * The greatest travel the other way from rest, as `IAutoMovieModelPlaceJoint.reverse`,
    * or where or how far along an arc it ends, stated as `travel` states it.
    */
   reverse?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
-  /** How its travel is set from another joint's. */
-  follows?: IAutoMovieModelCoupling;
-
-  /** The parts that move rigidly with it; a part has at most one joint. */
+  /**
+   * The parts that move rigidly with it; a part has at most one joint. A part that a
+   * repeat of which this joint is no part copies goes along with all its copies.
+   */
   carries: readonly string[];
 
   /**
@@ -69,11 +43,11 @@ export interface IAutoMovieModelJointTravel<
   rides?: Id | null;
 
   /**
-   * What a `hinge` that carries one round straight bar along its `+X`, a limb,
-   * is made of, so that the wind bends it. The compiler measures the length
-   * and radius from the bar, a `strut` declared from `{ part: null, contact:
-   * <this id> }` to `{ part: null, contact: <this id>, reach: { x } }` and
-   * nothing more, so it starts at the hinge along its `+X` by construction.
+   * What the parts that a turning joint carries out along its `+X` are made of, such
+   * as a limb, a mast or a blade, so that they spring and the wind bends them. The
+   * compiler measures their length from the joint to their far end, and the section
+   * from their volume and how it lies about their middle, so a tube, a board and a
+   * round bar each bend as they are. They count as evenly thick along their length.
    */
   beam?: IAutoMovieModelJointTravel.IBeam;
 }

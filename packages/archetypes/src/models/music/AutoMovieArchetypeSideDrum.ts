@@ -1,10 +1,15 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { SIDE_DRUM_BUILD } from "../../internal/instrument-construction/SIDE_DRUM_BUILD";
+import { SIDE_DRUM_COLORS } from "../../internal/instrument-construction/SIDE_DRUM_COLORS";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
 import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Side Drum. */
+/** Declares a side drum with its two skins, hoops and snares. */
 export namespace AutoMovieArchetypeSideDrum {
   /**
    * A side drum with separate batter-head and carrier contacts.
@@ -49,11 +54,14 @@ export namespace AutoMovieArchetypeSideDrum {
    * out is the published drum's.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** The build; each part left out is {@link BUILD}'s. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** The build of a drum, as shares of its diameter or its depth. */
@@ -72,24 +80,6 @@ export namespace AutoMovieArchetypeSideDrum {
 
     /** The strands across the lower skin; none for a tenor drum. */
     snares: ISnares | null;
-
-    /** The colours. */
-    paint: IPaint;
-  }
-
-  /** The colours of a drum. */
-  export interface IPaint {
-    /** Of its hoops, its rods and their lugs. */
-    chrome: string;
-
-    /** Of its shell. */
-    shell: string;
-
-    /** Of its skins. */
-    skin: string;
-
-    /** Of the strands under it. */
-    snares: string;
   }
 
   /** The rods from hoop to hoop, evenly round the drum. */
@@ -138,6 +128,19 @@ export namespace AutoMovieArchetypeSideDrum {
     thick: number;
   }
 
-  /** The authored build of a drum whose author states none. */
+  /** The build of a drum whose author states none; the sizes are estimates. */
   export const BUILD: IBuild = SIDE_DRUM_BUILD;
+
+  /**
+   * What of a drum has a color of its own:
+   *
+   * - `chrome`: the hoops, the rods and their lugs.
+   * - `shell`: the shell.
+   * - `skin`: the skins.
+   * - `snares`: the strands under it.
+   */
+  export type Colored = "chrome" | "shell" | "skin" | "snares";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = SIDE_DRUM_COLORS;
 }

@@ -6,21 +6,6 @@ const SAH_SPLITS: number = SAH_BUCKETS - 1;
 const MAX_LEAF_SIZE: number = 4;
 const THIRD_MAX_VALUE: number = Number.MAX_VALUE / 3;
 
-function scaledHalfSurfaceArea(
-  minX: number,
-  minY: number,
-  minZ: number,
-  maxX: number,
-  maxY: number,
-  maxZ: number,
-  parentScale: number,
-): number {
-  const dx: number = (0.5 * maxX - 0.5 * minX) / parentScale;
-  const dy: number = (0.5 * maxY - 0.5 * minY) / parentScale;
-  const dz: number = (0.5 * maxZ - 0.5 * minZ) / parentScale;
-  return dx * dy + dy * dz + dz * dx;
-}
-
 /**
  * Build a 12-bucket binned Surface Area Heuristic (SAH) BVH hierarchy and the
  * per-triangle corner table of a mesh.
@@ -33,9 +18,8 @@ function scaledHalfSurfaceArea(
  * partitioning when extreme centroid outliers collapse every primitive into one
  * bucket.
  *
- * Source: `mmp/pbrt-v4@20e41fd837` (Apache-2.0),
- * `src/pbrt/cpu/aggregates.cpp:270-355`.
- *
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the division by the surface
+ * area heuristic, `src/pbrt/cpu/aggregates.cpp:270-355` at 20e41fd837 (Apache-2.0)
  * @param positions Flat XYZ vertex coordinates.
  * @param indices Three vertex indices per triangle.
  * @param linear Keep all faces in one leaf for a single ray.
@@ -466,4 +450,19 @@ export function buildRayHierarchy(
     order,
     corner: sorted,
   };
+}
+
+function scaledHalfSurfaceArea(
+  minX: number,
+  minY: number,
+  minZ: number,
+  maxX: number,
+  maxY: number,
+  maxZ: number,
+  parentScale: number,
+): number {
+  const dx: number = (0.5 * maxX - 0.5 * minX) / parentScale;
+  const dy: number = (0.5 * maxY - 0.5 * minY) / parentScale;
+  const dz: number = (0.5 * maxZ - 0.5 * minZ) / parentScale;
+  return dx * dy + dy * dz + dz * dx;
 }

@@ -7,8 +7,7 @@ import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMov
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeJumpPit.Dimension;
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * The take-off board, its far edge on the origin, and the sand beyond it, both
@@ -18,6 +17,7 @@ export function declareJumpPit(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeJumpPit.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeJumpPit.Affordance, Dimension> {
+  const colors = { ...TRACK_COLORS.jumpPit, ...params.colors };
   const boardLength = quantity<Dimension>("boardLength");
   const boardWidth = quantity<Dimension>("boardWidth");
   const gap = quantity<Dimension>("gap");
@@ -28,12 +28,12 @@ export function declareJumpPit(
     type: "model",
     location: params.location,
     id: params.id ?? "jumpPit",
-    name: `${params.kind === "tripleJump" ? "triple" : "long"} jump pit`,
+    name: params.kind === undefined ? "jump pit" : NAMES[params.kind],
     draw,
     parts: [
       {
         id: "board",
-        color: "#f2f2ee",
+        color: colors.board,
         shape: {
           type: "box",
           width: boardLength,
@@ -42,11 +42,10 @@ export function declareJumpPit(
         },
       },
       {
-        // @todo Waits for the engine to keep the hollow a body leaves in loose
-        // filling: `yields` gives way under a load and comes back after it, so
-        // no mark of the landing stays in the sand.
+        // The sand gives way under a landing and comes back after it, so no
+        // hollow stays.
         id: "sand",
-        color: "#d8c08a",
+        color: colors.sand,
         shape: { type: "box", width, height: quantity<Dimension>("sandDepth"), depth: length },
         ...(params.sand === undefined
           ? {}
@@ -66,14 +65,12 @@ export function declareJumpPit(
     sites: touching([
       {
         id: "board",
-        kind: "surface",
         at: { part: "board", align: { y: "max" } },
         width: boardLength,
         depth: boardWidth,
       },
       {
         id: "sand",
-        kind: "surface",
         at: { part: "sand", align: { y: "max" } },
         width,
         depth: length,
@@ -82,3 +79,10 @@ export function declareJumpPit(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }
+
+type Dimension = AutoMovieArchetypeJumpPit.Dimension;
+
+const NAMES: Readonly<Record<AutoMovieArchetypeJumpPit.Kind, string>> = {
+  longJump: "long jump pit",
+  tripleJump: "triple jump pit",
+};

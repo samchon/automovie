@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IAskedRange } from "./IAskedRange";
@@ -27,17 +30,32 @@ export function relateHold(
   { a, b, surfaces }: Extract<StatementAsk, { readonly type: "hold" }>,
   asked: readonly (IAskedRange | null)[] | null,
 ): IAutoMovieStagingResult<IComparison> {
-  const first: IAutoMovieStagingResult<IMovedFrame> = moveFrameColumns(scene, a);
+  const first: IAutoMovieStagingResult<IMovedFrame> = moveFrameColumns(
+    scene,
+    a,
+  );
   if (!first.success) return first;
-  const second: IAutoMovieStagingResult<IMovedFrame> = moveFrameColumns(scene, b);
+  const second: IAutoMovieStagingResult<IMovedFrame> = moveFrameColumns(
+    scene,
+    b,
+  );
   if (!second.success) return second;
-  if (surfaces === null) return addWarnings({ success: true, value: compareFrames(first.value, second.value, asked) }, [first, second]);
+  if (surfaces === null)
+    return addWarnings({ success: true, value: compareFrames(first.value, second.value, asked) }, [first, second]);
 
-  const seen: IComparison = compareFrames(first.value, offsetMoved(second.value, ORIGIN, { x: 1, y: 0, z: 0, w: 0 }), asked);
+  const seen: IComparison = compareFrames(
+    first.value,
+    offsetMoved(second.value, ORIGIN, { x: 1, y: 0, z: 0, w: 0 }),
+    asked,
+  );
   const { height, rolls } = surfaces;
   const value: Float64Array = seen.value.slice();
   const change: Float64Array[] = [...seen.change];
-  const sides = (plane: "a" | "b"): readonly [flat: IMovedFrame, over: IMovedFrame] => (plane === "a" ? [first.value, second.value] : [second.value, first.value]);
+  const sides = (
+    plane: "a" | "b",
+  ): readonly [flat: IMovedFrame, over: IMovedFrame] => (plane === "a"
+    ? [first.value, second.value]
+    : [second.value, first.value]);
   if (height !== null) {
     const stands: IComparison = heightOver(...sides(height.plane), height);
     [value[1], change[1]] = [stands.value[0]!, stands.change[0]!];
@@ -47,5 +65,8 @@ export function relateHold(
     [value[0], value[2]] = [slip.value[0]!, slip.value[1]!];
     [change[0], change[2]] = [slip.change[0]!, slip.change[1]!];
   }
-  return addWarnings({ success: true, value: { ...seen, value, change } }, [first, second]);
+  return addWarnings({ success: true, value: { ...seen, value, change } }, [
+    first,
+    second,
+  ]);
 }

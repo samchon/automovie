@@ -4,13 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { ICompiledSweepSurface } from "../mesh-sweep/ICompiledSweepSurface";
-import { SWEEP_VOLUME_STEPS } from "./SWEEP_VOLUME_STEPS";
 import { writeSweepVolumeChanges } from "./writeSweepVolumeChanges";
 
-/** Read the frame changes on a volume integration grid, the standard one unless `steps` says otherwise. */
+/** Read the frame changes on a volume integration grid of so many steps. */
 export function measureSweepVolumeChanges(
   surface: IAutoMovieSweepSurface,
-  steps: number = SWEEP_VOLUME_STEPS,
+  steps: number,
 ): Float64Array {
   const halfSteps: number = 2 * steps;
   const frames: Float64Array = new Float64Array(12 * (halfSteps + 1));

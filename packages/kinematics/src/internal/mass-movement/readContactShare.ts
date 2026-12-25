@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedContact,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ISharedContact } from "./ISharedContact";
 

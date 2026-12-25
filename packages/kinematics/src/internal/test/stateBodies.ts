@@ -17,16 +17,15 @@ import { readStaged } from "./readStaged";
  * that a pose of it can be asked at once.
  */
 export function stateBodies({ bodies, statements, instants = { start: 0, last: 1 }, tolerance }: stateBodies.IProps): stateBodies.IStated {
-  const location = { file: "stated.ts", line: 1, column: 1 };
   const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-    type: "staging", id: "stated", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001, ...tolerance },
+    type: "staging", id: "stated", tolerance: { distance: 0.001, angle: 0.1, time: 0.001, ...tolerance },
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "last" },
     bodies: bodies.map(({ id, rig, place = still, values = [], fixed = false }) => ({
-      id: id ?? rig.id, location, rig, fixed, start: { in: { type: "world" }, place, values },
+      id: id ?? rig.id, rig, fixed, start: { in: { type: "world" }, place, values },
     })),
     statements: [
-      ...Object.entries(instants).map(([id, second]): IAutoMovieStagingStatement => ({ type: "instant", id, location, at: { type: "second", second } })),
+      ...Object.entries(instants).map(([id, second]): IAutoMovieStagingStatement => ({ type: "instant", id, at: { type: "second", second } })),
       ...statements,
     ],
   }));

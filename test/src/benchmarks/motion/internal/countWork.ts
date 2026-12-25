@@ -1,43 +1,30 @@
-import { subscribe, unsubscribe } from "node:diagnostics_channel";
-
-/** The channel on which an engine package says what work it did. */
-const CHANNEL = "automovie:work";
-
-/** One message of the channel: what was done and how often. */
-interface IWork {
-  readonly name: string;
-  readonly amount: number;
-}
+import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
 
 /**
- * Add up the work the engine publishes until `read` is called.
- *
- * @todo Waits for `compiler` to declare this channel and for the packages to
- *   publish on it: poses composed, shape pairs measured, solver iterations and
- *   broad phase pairs. Then the channel's name and message come from `compiler`.
- *   Until then `read` fails, because nothing is published.
+ * Count the work that sessions tell, each kind by the name of its query or service and what
+ * was done with it, such as `stagingCompilation.pose.execute`.
  */
 export function countWork(): countWork.ICounter {
-  const counts: Record<string, number> = {};
-  function add(message: unknown): void {
-    const { name, amount } = message as IWork;
-    counts[name] = (counts[name] ?? 0) + amount;
-  }
-  subscribe(CHANNEL, add);
+  const counts: Map<string, number> = new Map();
   return {
-    read: (): Readonly<Record<string, number>> => {
-      unsubscribe(CHANNEL, add);
-      if (Object.keys(counts).length === 0) throw new Error(`No package published its work on ${CHANNEL}.`);
-      return counts;
+    observe: ({ name, type }: IAutoMovieCompilerExecution): void => {
+      const key: string = `${name}.${type}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     },
+    read: (): Readonly<Record<string, number>> =>
+      Object.fromEntries([...counts].sort(([a]: [string, number], [b]: [string, number]): number =>
+        a < b ? -1 : a > b ? 1 : 0)),
   };
 }
 
 /** The result of {@link countWork}. */
 export declare namespace countWork {
-  /** A count that runs until it is read. */
+  /** What was counted so far, and the ear that hears it. */
   export interface ICounter {
-    /** Stop counting and give the amounts by name. */
+    /** Give this to every session whose work counts. */
+    readonly observe: IAutoMovieCompilerExecution.Observe;
+
+    /** How often each work was done until now. Work that was never done has no entry. */
     read(): Readonly<Record<string, number>>;
   }
 }

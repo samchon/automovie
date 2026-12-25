@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { diffCaptureFindings } from "../capture-evidence/diffCaptureFindings";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
-import { diffCaptureFindings } from "../capture-evidence/diffCaptureFindings";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
@@ -93,6 +93,7 @@ export async function compareRounds(
         "side by side",
       ],
     ),
+    ...(props.labelFont === undefined ? {} : { labelFont: props.labelFont }),
   });
   if (!planned.success) return planned;
   const layout: IAutoMovieCaptureLayout = planned.value;
@@ -103,8 +104,7 @@ export async function compareRounds(
   });
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
-    (_: unknown, index: number): string =>
-      framePath(sheetFiles, index),
+    (_: unknown, index: number): string => framePath(sheetFiles, index),
   );
   await folder.claim([
     ...props.rows.map(
@@ -138,6 +138,7 @@ export async function compareRounds(
       layout.cell.height,
       layout.reduction,
       layout.lines,
+      props.labelFont,
     );
     addRasterSheetFrame(
       sheet,

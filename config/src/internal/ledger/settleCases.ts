@@ -30,7 +30,9 @@ export function settleCases(
       .filter((row: IUnitRow): boolean => row.file === file && row.id !== undefined && row.id !== id)
       .map((row: IUnitRow): [string, IUnitRow] => [row.id!, row]),
   );
-  const left: boolean = [...latest.values()].some(({ state }: IUnitRow): boolean => state === "not run");
+  const left: boolean = [...latest.values()].some(
+    ({ state }: IUnitRow): boolean => state === "not run",
+  );
   return [
     { file, id, test, state, reason },
     ...(left ? [] : [{ file, state: "failed" } as const]),

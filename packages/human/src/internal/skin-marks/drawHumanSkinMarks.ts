@@ -1,5 +1,9 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
 
+import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
 import type { IHumanSkinMarkDraws } from "./IHumanSkinMarkDraws";
 import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
 import type { IHumanSkinMarkSurface } from "./IHumanSkinMarkSurface";
@@ -24,13 +28,13 @@ import type { IHumanSkinMarkSurface } from "./IHumanSkinMarkSurface";
  * proportion to its weight, then the point is drawn from that corner's linear
  * density, a Dirichlet(2, 1, 1) law: the corner's barycentric coordinate is
  * Beta(2, 2) by its closed-form quantile and the other two split the rest
- * uniformly. Skin whose weight is zero therefore holds no centre.
+ * uniformly. Skin whose weight is zero therefore holds no centre. A mark put at a place
+ * stands there, and only its outline is drawn.
  *
  * Diameters spread log-uniformly from the largest over the spread to the largest.
  *
  * Every draw reads Philox4x32-10 keyed by the seed and the field's stream, at a
- * counter naming a triangle's material address, or the whole-body ordinal for a
- * drawn population. The purpose of a draw is the counter's last word, so size,
+ * counter naming a triangle's material address. The purpose of a draw is the counter's last word, so size,
  * place, outline and strength never disturb one another.
  *
  * @param surface The skin in canonical order.
@@ -38,9 +42,8 @@ import type { IHumanSkinMarkSurface } from "./IHumanSkinMarkSurface";
  * @param weights Its admitted weights per vertex.
  * @reference Salmon et al. 2011, "Parallel random numbers: as easy as 1, 2, 3",
  *   SC11, the generator.
- * @reference Humanoit, src/skin/identity-material.js at ab8ca9cf (MIT): one
- *   independent rank per spot that the density only reveals, and a strength per
- *   spot.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): one independent rank per
+ *   spot that the density only reveals, and a strength per spot
  */
 export function drawHumanSkinMarks(
   surface: IHumanSkinMarkSurface,
@@ -51,7 +54,14 @@ export function drawHumanSkinMarks(
   const stream: readonly [number, number] = [field.seed, field.stream];
   const closed: Uint8Array | undefined = field.closed;
   const out: IHumanSkinMarkDraws = {
-    address: [], ordinal: [], triangle: [], weights: [], centre: [], radius: [], share: [], outline: [],
+    address: [],
+    ordinal: [],
+    triangle: [],
+    weights: [],
+    centre: [],
+    radius: [],
+    share: [],
+    outline: [],
   };
   const beta: [number, number, number] = [0, 0, 0];
 
@@ -82,7 +92,9 @@ export function drawHumanSkinMarks(
   /** Summed corner weights of listed triangle `i`. */
   function sumOf(i: number): number {
     if (closed !== undefined && closed[triangles[i]!] === 1) return 0;
-    return weights[vertexOf(i, 0)]! + weights[vertexOf(i, 1)]! + weights[vertexOf(i, 2)]!;
+    return weights[vertexOf(i, 0)]! +
+      weights[vertexOf(i, 1)]! +
+      weights[vertexOf(i, 2)]!;
   }
 
   /** Append a mark of listed triangle `i`, placed by three uniform numbers, at a share `grown` of its diameter. */
@@ -114,40 +126,28 @@ export function drawHumanSkinMarks(
     out.share.push(share);
   }
 
-  if (field.population.type === "drawn") {
-    const count: number = field.population.count;
-    const cumulative: Float64Array = new Float64Array(order.length);
-    let total: number = 0;
-    for (let r: number = 0; r < order.length; ++r) {
-      const i: number = order[r]!;
-      const sum: number = sumOf(i);
-      if (sum > 0) total += (areaOf(i) * sum) / 3;
-      cumulative[r] = total;
-    }
-    // Without eligible area no mark can honour the expectation; none is drawn.
-    if (total <= 0) return out;
-    const whole: number = Math.floor(count);
-    const extra: number =
-      uniform(AutoMovieGeometryRandom.philox4x32([0, 0, 0, COUNT_DRAW], stream)[0]) < count - whole
-        ? 1
-        : 0;
-    for (let j: number = 0; j < whole + extra; ++j) {
-      const block: [number, number, number, number] =
-        AutoMovieGeometryRandom.philox4x32([0, 0, j, PLACE_DRAW], stream);
-      const target: number = uniform(block[0]) * total;
-      let low: number = 0;
-      let high: number = order.length - 1;
-      while (low < high) {
-        const mid: number = (low + high) >>> 1;
-        if (cumulative[mid]! > target) high = mid;
-        else low = mid + 1;
-      }
-      append(
-        order[low]!, j, 1, 1, uniform(block[1]), uniform(block[2]), uniform(block[3]),
-        uniform(AutoMovieGeometryRandom.philox4x32([0, 0, j, SIZE_DRAW], stream)[0]),
-      );
-    }
+  if (field.population.type === "placed") {
+    field.population.marks.forEach(({ triangle, weights: held, diameterMm }: IHumanPlacedSkinMark, j: number): void => {
+      for (let axis: number = 0; axis < 3; ++axis)
+        out.centre.push(held.reduce((sum: number, weight: number, k: number): number =>
+          sum + weight * rest[3 * corners[3 * triangle + k]! + axis]!, 0));
+      out.weights.push(...held);
+      out.triangle.push(triangle);
+      out.address.push(0, 0);
+      out.ordinal.push(j);
+      out.radius.push(diameterMm / 2);
+      out.share.push(1);
+      if (field.irregularity > 0)
+        shift(AutoMovieGeometryRandom.philox4x32([0, 0, j, CHARACTER_DRAW], stream));
+    });
     return out;
+  }
+
+  /** Lay the outline of a mark on its own place of the noise. */
+  function shift(own: readonly [number, number, number, number]): void {
+    out.outline.push(
+      OUTLINE_SPAN * uniform(own[1]), OUTLINE_SPAN * uniform(own[2]), OUTLINE_SPAN * uniform(own[3]),
+    );
   }
 
   /**
@@ -168,14 +168,17 @@ export function drawHumanSkinMarks(
       const own: [number, number, number, number] =
         AutoMovieGeometryRandom.philox4x32([lo, hi, k, CHARACTER_DRAW], stream);
       strength = 1 - field.variation * uniform(own[0]);
-      if (field.irregularity > 0)
-        out.outline.push(
-          OUTLINE_SPAN * uniform(own[1]), OUTLINE_SPAN * uniform(own[2]), OUTLINE_SPAN * uniform(own[3]),
-        );
+      if (field.irregularity > 0) shift(own);
     }
     append(
-      i, k, field.spreads === true ? strength : came * strength, field.spreads === true ? came : 1,
-      uniform(block[0]), uniform(block[1]), uniform(block[2]), uniform(block[3]),
+      i,
+      k,
+      field.spreads === true ? strength : came * strength,
+      field.spreads === true ? came : 1,
+      uniform(block[0]),
+      uniform(block[1]),
+      uniform(block[2]),
+      uniform(block[3]),
     );
   }
 
@@ -184,8 +187,9 @@ export function drawHumanSkinMarks(
     perSquareCm: number,
     visit: (i: number, k: number, arrival: number) => void,
   ): void {
-    // At the full amount every drawn mark is there, so no arrival is needed.
-    const known: boolean = field.fade === 0 && field.amount === 1;
+    // At the full amount every mark of a density is there, so no arrival is needed. A
+    // ranked population sorts by it at every amount.
+    const known: boolean = field.population.type === "density" && field.fade === 0 && field.amount === 1;
     for (let r: number = 0; r < order.length; ++r) {
       const i: number = order[r]!;
       const sum: number = sumOf(i);
@@ -207,9 +211,12 @@ export function drawHumanSkinMarks(
   }
 
   if (field.population.type === "density") {
-    arrive(field.population.perSquareCm, (i: number, k: number, arrival: number): void => {
-      if (arrival < field.amount) admit(i, k, arrival);
-    });
+    arrive(
+      field.population.perSquareCm,
+      (i: number, k: number, arrival: number): void => {
+        if (arrival < field.amount) admit(i, k, arrival);
+      },
+    );
     return out;
   }
 
@@ -325,9 +332,6 @@ const COUNT_DRAW: number = 0;
 
 /** Counter's last word for centre draws, with the size of a triangle's own mark. */
 const PLACE_DRAW: number = 1;
-
-/** Counter's last word for the size of a mark drawn over the body. */
-const SIZE_DRAW: number = 2;
 
 /** Counter's last word for the strength and the outline of one mark. */
 const CHARACTER_DRAW: number = 3;

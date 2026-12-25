@@ -14,5 +14,7 @@ export const LARIAT_UNITS: Readonly<
   coilRadius: "m",
   slack: "m",
   holdLength: "m",
+  close: "m",
+  givenDiameter: "m",
   mass: "kg",
 };

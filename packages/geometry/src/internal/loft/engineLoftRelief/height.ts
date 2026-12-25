@@ -1,9 +1,8 @@
-
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { basis } from "./basis";
 import { jet } from "./jet";
 import { width } from "./width";
-import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /** Read a relief's height and its station and phase partials. */
 export function height(

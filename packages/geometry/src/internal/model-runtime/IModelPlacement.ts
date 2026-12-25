@@ -1,17 +1,18 @@
 import type {
-  IAutoMovieModelElement, IAutoMovieSweepSurface, IAutoMovieTransform,
+  IAutoMovieModelElement,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
+import type { IBentPart } from "./IBentPart";
 import type { IModelRecord } from "./IModelRecord";
-import type { bendModel } from "./bendModel";
 
 export interface IModelPlacement {
   readonly element: IAutoMovieModelElement;
   readonly forms: readonly IModelForm[];
   readonly nested?: IModelRecord;
-  readonly bend?: ReturnType<typeof bendModel>;
-  /** Exists during placement only. Compiled records contain no surface closures. */
-  surface?: IAutoMovieSweepSurface;
+  readonly bend?: IBentPart;
+  /** The drawing has a morph target for each other shape of the part. */
+  readonly formed?: true;
   frame: IAutoMovieTransform;
 }

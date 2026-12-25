@@ -13,6 +13,7 @@ import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import { placeHumanNeckMiddle } from "../limb/placeHumanNeckMiddle";
 import { prepareHumanLimbTube } from "../limb/prepareHumanLimbTube";
 import { noteHumanGirths } from "../noteHumanGirths";
+import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanHead } from "./IHumanHead";
 import { measureHumanHead } from "./measureHumanHead";
 
@@ -54,20 +55,16 @@ export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[],
 ): IHumanHead {
-  const joint = (name: string): AutoMovieVector3Tuple => {
-    const place: AutoMovieVector3Tuple | undefined = joints[name];
-    if (!place) throw new RangeError(`Missing joint: ${name}`);
-    return place;
-  };
-  const eye: AutoMovieVector3Tuple = joint("leftEye");
+  const neck: AutoMovieVector3Tuple = readHumanJoint(joints, "neck");
+  const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const inside = ({ up, ahead }: { readonly up: number; readonly ahead: number }): AutoMovieVector3Tuple =>
     [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
   const tube: IHumanLimbTube = prepareHumanLimbTube(HUMAN_HEAD_FORM,
-    [joint("neck"), placeHumanNeckMiddle(joint("neck"), joint("atlas")), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)], [0, 0, 1],
+    [neck, placeHumanNeckMiddle(neck, readHumanJoint(joints, "atlas")), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)], [0, 0, 1],
     { ...measures, headCircumference: head.circumference }, noteHumanGirths(notes, "head"));
   const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
     .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
-  const { goals, stomion, tragion } = measureHumanHead(own, eye[1], measures, head);
+  const { goals, stomion, tragion } = measureHumanHead(own, eye, measures, head);
   const pairs: IPair[] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof ISites], goal]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);

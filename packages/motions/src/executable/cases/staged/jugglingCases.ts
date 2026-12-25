@@ -1,29 +1,33 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
 
 type IPlace = AutoMovieMotionReach.IRepeat.IPlace;
 type ITouch = AutoMovieMotionReach.IRepeat.ITouch;
 
-/** Balls that go round between both hands. All metres and seconds are chosen for the grown person of the cases. */
+/** Balls that go round between both hands. All sizes and seconds are chosen. */
 export function jugglingCases(): readonly IStagedCase[] {
   return [twoBalls()];
 }
@@ -35,9 +39,9 @@ export function jugglingCases(): readonly IStagedCase[] {
 function twoBalls(): IStagedCase {
   return standingCase("juggling-two-balls-31", 0.3 + PREPARES + 2 * PASS + 0.8, () => [
     AutoMovieMotionJuggling.juggle({
-      id: "juggle", location: here(), from: at(STAGE_START.id, 0.3), prepares: PREPARES, lasts: null, before: [], after: SIDES.map((side) => lying(side, ballOf(side))),
+      id: "juggle", location: here(), from: BEGIN, prepares: PREPARES, lasts: null, before: [], after: SIDES.map((side) => lying(side, ballOf(side))),
       stance: {
-        ...UNSTATED, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: handAt(side, OUTER), place: { x: 0, y: 0, z: 0 }, spread: { distance: 0.03, angle: 12 } })),
+        ...UNSTATED, named: SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: handAt(side, OUTER), place: ORIGIN, spread: { distance: 0.03, angle: 12 } })),
       },
       pattern: {
         period: { least: PASS, most: PASS }, count: 2,
@@ -52,8 +56,8 @@ function twoBalls(): IStagedCase {
     ...SIDES.map((side) => propAct.shapes(`${side} hand opens`, STAGE_START, side, FINGERS.eased, 0.3, null)), ...SIDES.map((side) => inHand.holds(ballOf(side), ballGrip.join(side, on(ballOf(side))), at("juggle/thrown"))), { ...after("high", at("juggle/thrown"), 0.32), location: here() },
     ...["juggle/thrown", "juggle/caught"].flatMap((when) => SIDES.map((side) => seen.apart(onPart(ballOf(side), "grip"), `${side}Palm`, when, { most: BALL + 0.02 }))),
     // Half way from hand to hand, the first throw is about half a metre over both.
-    seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, seen.UP),
-  ], undefined, () => SIDES.map((side) => inHand.placed(placeModel({ declaration: AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", grip: "power", id: ballOf(side) }, 1), at: { x: 0, y: 0, z: 0 } }))));
+    seen.moved(onPart("ballRight", "grip"), "juggle/thrown", "high", { least: 0.4, most: 0.6 }, AXES.up),
+  ], undefined, () => SIDES.map((side) => inHand.loose(AutoMovieArchetypeBall.create({ location: here(), kind: "tennis", id: ballOf(side) }, 1))));
 }
 
 /** The ball in the middle of a palm that looks up. */
@@ -62,26 +66,24 @@ function on(ball: string): ballGrip.IPlace {
 }
 
 /** The same as two sites that face each other. */
-function lying(side: AutoMovieHumanSide, ball: string): IAutoMovieMotionJoin {
+function lying(side: AutoMovieBodySide, ball: string): IAutoMovieMotionJoin {
   const { a, b, hold } = ballGrip.touch(side, on(ball), { from: "begin", to: null, sets: null });
   return { a, b, ...(hold === undefined ? {} : { hold }) };
 }
 
 /** A hand holds a ball between two seconds of the pass, from the catch to the throw. */
-function touched(side: AutoMovieHumanSide, ball: string, from: number, to: number): ITouch {
+function touched(side: AutoMovieBodySide, ball: string, from: number, to: number): ITouch {
   return { ...lying(side, ball), from: from / PASS, to: to / PASS, sets: null };
 }
 
 /** A palm passes a place at a second of the pass. */
-function placed(side: AutoMovieHumanSide, second: number, place: handAt.IPlace): IPlace {
+function placed(side: AutoMovieBodySide, second: number, place: handAt.IPlace): IPlace {
   return { end: onPart("a", `${side}Palm`), target: handAt(side, place), hold: LEVEL, share: second / PASS, sets: null };
 }
 
-function ballOf(side: AutoMovieHumanSide): string {
+function ballOf(side: AutoMovieBodySide): string {
   return side === "left" ? "ballLeft" : "ballRight";
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds until the first throw and in which both balls go once round, and metres from the middle of a ball to its skin. */
 const PREPARES: number = 0.8;
@@ -89,10 +91,9 @@ const PASS: number = 2;
 const BALL: number = 0.033;
 
 /** Each palm looks up. It throws and catches at these places and swings low between them. */
-const UPWARD = { fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: 1, z: 0 } } as const;
-const OUTER: handAt.IPlace = { out: 0.24, up: -0.12, ahead: 0.32, ...UPWARD };
-const INNER: handAt.IPlace = { out: 0.1, up: -0.12, ahead: 0.32, ...UPWARD };
-const LOW: handAt.IPlace = { out: 0.17, up: -0.17, ahead: 0.32, ...UPWARD };
+const UPWARD = { fingers: AXES.ahead, palm: AXES.up } as const;
+const OUTER: handAt.IPlace = { ...limbs.reach(0.414, -0.207, 0.552), ...UPWARD };
+const INNER: handAt.IPlace = { ...limbs.reach(0.172, -0.207, 0.552), ...UPWARD };
+const LOW: handAt.IPlace = { ...limbs.reach(0.293, -0.293, 0.552), ...UPWARD };
 
-const SOME = { type: "bounded", least: -20, most: 20 } as const;
-const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };
+const LEVEL: IAutoMovieDirections = propAct.within(20);

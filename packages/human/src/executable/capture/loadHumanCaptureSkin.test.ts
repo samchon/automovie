@@ -2,9 +2,7 @@ import type { IAutoMovieHumanPreparedSkin, IAutoMoviePreparationHost } from "@au
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createHumanSkinTubeFace } from "../../internal/test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../../internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../../internal/test/skin-rig/createHumanSkinTubeMesh";
+import { createHumanTubeConstruction } from "../../internal/test/skin-rig/createHumanTubeConstruction";
 import { createHumanParameterExample } from "../../internal/test/people/createHumanParameterExample";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
@@ -14,13 +12,10 @@ describe("loadHumanCaptureSkin", (): void => {
   const spec: Skin.IPrepareSpec = {
     revision: "synthetic-tube",
     parameters: createHumanParameterExample(),
-    piecesChord: 1,
+    accuracy: 1,
   };
   const identity: string = Skin.specIdentity(spec);
-  const face: ReturnType<typeof createHumanSkinTubeFace> =
-    createHumanSkinTubeFace();
-  const options: Skin.IPrepareOptions = {
-    ...face,
+  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
     revision: spec.revision,
     diagnostics: [
       {
@@ -32,12 +27,7 @@ describe("loadHumanCaptureSkin", (): void => {
     pieceDiagnostics: {
       "mouth.tongue": ["piece diagnostic retained across cache loads"],
     },
-  };
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    options,
-  );
+  }));
   const archive: Uint8Array<ArrayBuffer> = Skin.encode(
     prepared,
     identity,
@@ -67,7 +57,7 @@ describe("loadHumanCaptureSkin", (): void => {
       async (url: string): Promise<Response> => {
         assert.equal(
           url,
-          `/__automovie/human-skin/v${Skin.version}/${identity.slice(7)}`,
+          `/__automovie/archive/skin/${identity.slice(7)}`,
         );
         return new Response(archive, {
           status: 200,
@@ -81,7 +71,7 @@ describe("loadHumanCaptureSkin", (): void => {
         const loaded: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
           spec,
           {
-            entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
+            entry: "src/internal/test/skin-rig/archiveHumanTube.ts",
           },
           host,
         );
@@ -100,7 +90,7 @@ describe("loadHumanCaptureSkin", (): void => {
     let stored: Uint8Array<ArrayBuffer> | null = null;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
-        if (url === "/__automovie/human-skin/prepare" && init?.method === "POST") {
+        if (url === "/__automovie/archive/skin/prepare" && init?.method === "POST") {
           stored = archive;
           return new Response(
             JSON.stringify({
@@ -124,7 +114,7 @@ describe("loadHumanCaptureSkin", (): void => {
         const loaded: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
           spec,
           {
-            entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
+            entry: "src/internal/test/skin-rig/archiveHumanTube.ts",
           },
           host,
         );
@@ -174,7 +164,7 @@ describe("loadHumanCaptureSkin", (): void => {
 
   const damaged: Uint8Array<ArrayBuffer> = archive.slice();
   damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
-  const reduced: Skin.IPrepareSpec = { ...spec, piecesChord: 2 };
+  const reduced: Skin.IPrepareSpec = { ...spec, accuracy: 2 };
   const other: string = Skin.specIdentity(reduced);
   const coarse: Uint8Array<ArrayBuffer> = Skin.encode(prepared, other, 64 * 1024 * 1024);
   test.each([
@@ -186,7 +176,7 @@ describe("loadHumanCaptureSkin", (): void => {
     let sawReplace: boolean = false;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
-        if (url === "/__automovie/human-skin/prepare" && init?.method === "POST") {
+        if (url === "/__automovie/archive/skin/prepare" && init?.method === "POST") {
           const parsed: Record<string, unknown> = JSON.parse(
             String(init.body),
           ) as Record<string, unknown>;
@@ -213,7 +203,7 @@ describe("loadHumanCaptureSkin", (): void => {
       },
       async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
         await loadHumanCaptureSkin(spec, {
-          entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
+          entry: "src/internal/test/skin-rig/archiveHumanTube.ts",
         }, host);
         assert.equal(sawReplace, true);
         assert.deepEqual(stages, ["hash", "lookup", "decode", "prepare-host", "decode", "prepared: host"]);

@@ -1,4 +1,7 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IGivenBound } from "./IGivenBound";

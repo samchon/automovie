@@ -11,7 +11,10 @@ export function humanSegmentFramePerpendicular(
   return humanSegmentFrameUnit(
     AutoMovieGeometrySolidVector.sub(
       a,
-      AutoMovieGeometrySolidVector.scale(n, AutoMovieGeometrySolidVector.dot(a, n)),
+      AutoMovieGeometrySolidVector.scale(
+        n,
+        AutoMovieGeometrySolidVector.dot(a, n),
+      ),
     ),
   );
 }

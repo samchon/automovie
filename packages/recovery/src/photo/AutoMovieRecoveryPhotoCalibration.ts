@@ -18,7 +18,11 @@ import { preparePhotoCalibration } from "../internal/photo-recovery/preparePhoto
 import { preparePhotoObservation } from "../internal/photo-recovery/preparePhotoObservation";
 import type { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
 
-/** Independent lens calibration for a fixed capture mode, crop and orientation. */
+/**
+ * Independent lens calibration for a fixed capture mode, crop and orientation.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryPhotoCalibration {
   export type IBoard = IRecoveryPhotoBoard;
   export type ICorner = IRecoveryPhotoCorner;

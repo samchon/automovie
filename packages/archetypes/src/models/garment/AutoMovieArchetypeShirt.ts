@@ -1,10 +1,17 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric,
+  IAutoMovieGarmentSolid,
+} from "@automovie/interface";
 
+import { BRIAN_BLOCK } from "../../internal/garment-shirt/BRIAN_BLOCK";
+import { JAEGER_POCKET } from "../../internal/garment-shirt/JAEGER_POCKET";
+import { SIMON_COLLAR } from "../../internal/garment-shirt/SIMON_COLLAR";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
 /**
- * Open-front shirt with set-in sleeves, drafted as `designs/simon` on
- * `designs/brian` of FreeSewing (MIT), https://github.com/freesewing/freesewing.
+ * Open-front shirt with set-in sleeves, drafted as FreeSewing's shirt on its body block.
  * All lengths are in metres.
  */
 export namespace AutoMovieArchetypeShirt {
@@ -94,6 +101,102 @@ export namespace AutoMovieArchetypeShirt {
      * @exclusiveMinimum 0
      */
     readonly spacing?: number;
+    /** The author's own shares of the leaf's outline in place of those of {@link LEAF}. */
+    readonly leaf?: Partial<ILeaf>;
+  }
+
+  /** The outline of a collar's leaf. A length is a share of half the collar. */
+  export interface ILeaf {
+    /** Degrees between the seam and the front edge that runs up to the collar's point. */
+    readonly angle: number;
+    /** Degrees that the free edge rises from its hinge to that point. */
+    readonly flare: number;
+    /** How far the seam falls from the centre back to its ends. */
+    readonly bend: number;
+    /** Where the handle of the seam lies. */
+    readonly handle: number;
+    /** Where the straight middle of the free edge ends. */
+    readonly hinge: number;
+    /** How far the handle of the free edge reaches from its hinge. */
+    readonly roll: number;
+  }
+
+  /** The leaf of FreeSewing's shirt. */
+  export const LEAF: Readonly<ILeaf> = SIMON_COLLAR;
+
+  /** A patch pocket on the left chest. */
+  export interface IPocket {
+    /** The middle of its mouth from the centre front, of the front's width at the chest. */
+    readonly centre: number;
+    /** Its width, of the front's width at the chest. */
+    readonly width: number;
+    /** Degrees the mouth rises toward the side. */
+    readonly angle: number;
+    /** Its depth, of the armhole's. */
+    readonly depth: number;
+  }
+
+  /** The place and the width of the chest pocket of FreeSewing's jacket, half as deep as the armhole. */
+  export const POCKET: Readonly<IPocket> = JAEGER_POCKET;
+
+  /**
+   * The shares by which a torso and its sleeves are drawn from the wearer's measures. An
+   * author replaces a whole group, so a group that changes in part starts from the one of
+   * {@link BLOCK}.
+   */
+  export interface IBlock {
+    /** Distance of the armhole's narrowest place from the centre, of the shoulder's. */
+    readonly pitch: number;
+    /** How much deeper the front armhole is cut there, of the chest's girth. */
+    readonly deeper: number;
+    /** How far the front neckline bows toward its corner, from the centre and from the shoulder. */
+    readonly neck: { readonly centre: number; readonly shoulder: number };
+    readonly cap: ICap;
+  }
+
+  /** The cap of a sleeve. A figure is a share of the sleeve's girth unless it says otherwise. */
+  export interface ICap {
+    /** Height that the fitting to the armhole starts from. */
+    readonly height: number;
+    /** Share of the half width that the fitting leaves alone. */
+    readonly width: number;
+    /** Where the cap turns from hollow to round, `x` of its half width and `y` of its height. */
+    readonly pitch: { readonly front: IShare; readonly back: IShare };
+    /** The four quadrants from the front underarm over the top to the back one. */
+    readonly quadrants: readonly [IQuadrant, IQuadrant, IQuadrant, IQuadrant];
+  }
+
+  /** A place by its shares of a width and a height. */
+  export interface IShare {
+    readonly x: number;
+    readonly y: number;
+  }
+
+  /** How a quarter of the cap bows from the straight line under it. */
+  export interface IQuadrant {
+    /** Distance from that line. */
+    readonly offset: number;
+    /** Length of the handle on the way to it, and of the one behind it. */
+    readonly before: number;
+    readonly after: number;
+  }
+
+  /** The proportions of FreeSewing's body block. */
+  export const BLOCK: Readonly<IBlock> = BRIAN_BLOCK;
+
+  /** How many cloths lie on each other, an interlining counted as one. */
+  export interface IPlies {
+    readonly cuff: number;
+    /** The facing down each front. */
+    readonly placket: number;
+    /** The turned hem. */
+    readonly hem: number;
+    /** The collar, where the garment has one. */
+    readonly collar: number;
+    /** The edges by which the chest pocket is sewn on. */
+    readonly pocket: number;
+    /** The turned mouth of the chest pocket. */
+    readonly pocketMouth: number;
   }
 
   /** Positive cut dimensions. Without a right side it mirrors the left. */
@@ -103,10 +206,19 @@ export namespace AutoMovieArchetypeShirt {
     /** Absent: the neckline stays open, without a collar. */
     readonly collar?: ICollar;
     /**
-     * Sew a patch pocket to the left chest, half as deep as the armhole. Absent
-     * or false: no pocket.
+     * Sew a patch pocket to the left chest, as {@link POCKET} or with the author's own
+     * figures in place of its. Absent or false: no pocket.
      */
-    readonly breastPocket?: boolean;
+    readonly breastPocket?: boolean | Partial<IPocket>;
+    /** The author's own groups of shares in place of those of {@link BLOCK}. */
+    readonly block?: Partial<IBlock>;
+    /**
+     * Cloths of the parts that differ from the usual ones. A shirt has three everywhere, but
+     * two where its chest pocket is sewn on. A
+     * hoodie has two and down a closed front one. A coat has two at the cuffs and the hem
+     * and three down the front, and its collar has three, or one as a shawl.
+     */
+    readonly plies?: Partial<IPlies>;
     /** Skin arcs at the chest, level with the armhole base. */
     readonly chest: string | IQuarters;
     /** Signed addition to each chest arc. */
@@ -117,8 +229,8 @@ export namespace AutoMovieArchetypeShirt {
     readonly hipEase: IQuarters;
     /**
      * Sections between the chest and the hem in increasing drop, such as the
-     * waist. The side seam curves in to the narrowest of them, and a shirt that is
-     * too narrow at another is refused.
+     * waist and the widest place of a belly. The side seam curves in or out through each of
+     * them, and the hem is no narrower than the lowest.
      */
     readonly levels: readonly ILevel[];
     readonly allowance: IAllowance;
@@ -128,6 +240,10 @@ export namespace AutoMovieArchetypeShirt {
      * @exclusiveMinimum 0
      */
     readonly density: number;
+    /** What was measured of the fabric besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+    /** What the cuffs are cut from, such as a rib knit. Absent: the same fabric. */
+    readonly cuffFabric?: IAutoMovieGarmentFabric;
     /** Hem to shoulder tip. */
     readonly torso: number;
     /**
@@ -152,6 +268,11 @@ export namespace AutoMovieArchetypeShirt {
     readonly band: number;
     /** Button heights above the hem, increasing, strictly inside the facing. */
     readonly stations: readonly number[];
+    /**
+     * Each button, in the frame of a ledge: `+X` along the edge, `+Y` away from the cloth and
+     * `+Z` out of it. Absent: a plastic disc 11 mm wide, on a coat 20 mm.
+     */
+    readonly button?: IAutoMovieGarmentSolid.IBody;
     /**
      * Straight pieces each curve and each half cuff is drawn with.
      *
@@ -180,14 +301,15 @@ export namespace AutoMovieArchetypeShirt {
    * A support places the shirt by the point midway between its shoulder tips.
    *
    * Hands find the sites `leftCuffEdge`, `rightCuffEdge`, `leftCuffButton` and
-   * `rightCuffButton`, with a collar `collarLeft`, `collarRight`, `collarBack`
-   * and `topButton`, and with a chest pocket `pocketOpeningLeft`.
+   * `rightCuffButton`, `button0` and so on up the left front, one for each station, with a
+   * collar `collarLeft`, `collarRight`, `collarBack` and `topButton`, and with a chest pocket
+   * `pocketOpeningLeft`. At each site of a button lies the button itself.
    *
    * @param params The wearer's measures with the shirt's signed ease.
    * @returns The shirt pieces, seam constraints and closures for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     return declareShirt(location, params);

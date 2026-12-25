@@ -1,5 +1,9 @@
 /** End of one least-squares refinement. */
-export interface IRecoveryLeastSquaresFit<State, Evaluation, Interruption = never> {
+export interface IRecoveryLeastSquaresFit<
+  State,
+  Evaluation,
+  Interruption = never,
+> {
   /** Last accepted state. */
   readonly state: State;
 

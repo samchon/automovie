@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { FOAM_ROLLER_COLOR } from "../../internal/strength-equipment/FOAM_ROLLER_COLOR";
 import { FOAM_ROLLER_UNITS } from "../../internal/strength-equipment/FOAM_ROLLER_UNITS";
 import { createFoamRoller } from "../../internal/strength-equipment/createFoamRoller";
 
@@ -49,9 +50,12 @@ export namespace AutoMovieArchetypeFoamRoller {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /** The authored color of a foam roller. */
+  export const COLOR: string = FOAM_ROLLER_COLOR;
+
   /** One roller. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `foamRoller` when absent. */
     id?: string;

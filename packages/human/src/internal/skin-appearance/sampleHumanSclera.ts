@@ -1,4 +1,5 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 
 /**
@@ -25,12 +26,12 @@ export function sampleHumanSclera(
   out: [number, number, number],
 ): void {
   const r: number = Math.hypot(x, y);
-  const shown: number = 1 - smoothHumanRelief(equator, 1.15 * equator, r);
+  const shown: number = 1 - U.smoothstepBetween(equator, 1.15 * equator, r);
   if (shown === 0) {
     for (let c: number = 0; c < 3; ++c) out[c] = sclera[c]!;
     return;
   }
-  const shade: number = 1 - 0.22 * (1 - smoothHumanRelief(1, 1.12, r));
+  const shade: number = 1 - 0.22 * (1 - U.smoothstepBetween(1, 1.12, r));
   for (let c: number = 0; c < 3; ++c) {
     const lit: number = sclera[c]! * shade * HUMAN_SCLERA_WHITE[c]! * tint[c]!;
     out[c] = sclera[c]! + (lit - sclera[c]!) * shown;

@@ -2,17 +2,11 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 
 import type { ITrackEnd } from "../motion-measuring/ITrackEnd";
-import type { ITrackSpan } from "../motion-measuring/ITrackSpan";
-import { spanTrack } from "../motion-measuring/spanTrack";
 import type { ITurningChain } from "./ITurningChain";
 
 /**
  * Hinges one after the other whose angles are drawn cubics, on a root that slides along
  * drawn cubics.
- *
- * The rates of a chain are bounded by those of its angles: a hinge that turns by `w`
- * carries every point behind it, and the n-th rate of a product of rotations is at most
- * the n-th complete Bell polynomial of the sums of the rates of the angles.
  *
  * @param draw Numbers from 0 to 1.
  * @param size Greatest length of one link, metres.
@@ -51,39 +45,5 @@ export function drawTurningChain(draw: () => number, hinges: number, size: numbe
     const flat = (list: readonly IAutoMovieVector3[]): Float64Array => Float64Array.from(list.flatMap(({ x, y, z }) => [x, y, z]));
     return { place: flat([place]), placeRate: flat([speed]), axes: flat(axes), axesRate: flat(axes.map((one) => cross(turning, one))) };
   };
-
-  // Greatest first, second and third rate of a cubic over a span.
-  const most = (one: readonly number[], start: number, end: number): readonly number[] => {
-    const [, , c, d] = one;
-    const at: number[] = [start, end];
-    const turn: number = d === 0 ? start : -c! / (3 * d!);
-    if (turn > start && turn < end) at.push(turn);
-    return [
-      Math.max(...at.map((t) => Math.abs(rate(one, t)))),
-      Math.max(Math.abs(2 * c! + 6 * d! * start), Math.abs(2 * c! + 6 * d! * end)),
-      Math.abs(6 * d!),
-    ];
-  };
-  const bell = ([x, y, z]: readonly number[]): readonly number[] => [
-    x!,
-    x! * x! + y!,
-    x! * (x! * x! + 3 * y!) + z!,
-    x! * x! * (x! * x! + 6 * y!) + 4 * x! * z! + 3 * y! * y!,
-  ];
-  const span = (start: number, end: number): ITrackSpan => {
-    let sums: readonly number[] = [0, 0, 0];
-    const roots: readonly (readonly number[])[] = root.map((one) => most(one, start, end));
-    const place: Float64Array = Float64Array.from([0, 1, 2, 3], (order) =>
-      order === 3 ? 0 : Math.sqrt(roots.reduce((sum, one) => sum + one[order]! ** 2, 0)),
-    );
-    for (const { link, angle } of joints) {
-      const next: readonly number[] = most(angle, start, end);
-      sums = sums.map((one, order) => one + next[order]!);
-      bell(sums).forEach((one, order) => {
-        place[order] = place[order]! + length(link) * one;
-      });
-    }
-    return spanTrack(read(start), read(end), end - start, { place, axes: Float64Array.from(bell(sums)) });
-  };
-  return { read, span };
+  return { read };
 }

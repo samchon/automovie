@@ -12,9 +12,16 @@ import type { IAutoMovieStagedMotion } from "@automovie/interface";
  * bit of a number counts. A rig enters by its own digest, which leaves out where it was
  * written.
  */
-export function digestStagedMotion({ digest: _, bodies, ...rest }: IAutoMovieStagedMotion): string {
-  const plain: unknown = plainOf({ ...rest, bodies: bodies.map((body) => ({ ...body, rig: body.rig.digest })) });
-  return AutoMovieGeometryTextDigest.sha256(AutoMovieGeometryCanonicalJson.canonicalize(plain));
+export function digestStagedMotion(
+  { digest: _, bodies, ...rest }: IAutoMovieStagedMotion,
+): string {
+  const plain: unknown = plainOf({
+    ...rest,
+    bodies: bodies.map((body) => ({ ...body, rig: body.rig.digest })),
+  });
+  return AutoMovieGeometryTextDigest.sha256(
+    AutoMovieGeometryCanonicalJson.canonicalize(plain),
+  );
 }
 
 function plainOf(value: unknown): unknown {
@@ -26,5 +33,7 @@ function plainOf(value: unknown): unknown {
       length: value.byteLength,
       digest: AutoMovieGeometryPicture.digestAutoMovieBytes(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)),
     };
-  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, plainOf(entry)]));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [key, plainOf(entry)]),
+  );
 }

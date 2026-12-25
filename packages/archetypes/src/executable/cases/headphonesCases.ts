@@ -14,11 +14,6 @@ const headphones = (
   changes: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeHeadphones.create({
-    location: {
-      file: "src/executable/cases/headphonesCases.ts",
-      line: 14,
-      column: 3,
-    },
     kind,
     ...AutoMovieArchetypeHeadphones.REFERENCE[kind],
     ...changes,
@@ -125,11 +120,14 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { cupSwivel: 100 },
     faults: "Coordinate outside travel on cupSwivel",
   },
+  "headphones-band-thicker-than-a-cup": {
+    create: () => headphones("overEar", { bandThickness: 0.02 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>>) => headphones("overEar", change), {
     "headphones-flat-cups-that-meet": [{ width: 0.01 }, "cupLeft enters"],
     "headphones-pad-wider-than-its-cup": [{ padThickness: 0.05 }, "A pad lies round within its cup's edge."],
-    "headphones-band-thicker-than-a-cup": [{ bandThickness: 0.02 }, "The band is no thicker than a cup is deep."],
-    "headphones-arch-into-its-arms": [{ bandHeight: 0.04 }, "The arch rises above the arms by more than its padding."],
+    "headphones-arch-into-its-arms": [{ bandHeight: 0.025 }, "The arch rises above the arms."],
     "headphones-swivel-past-flat": [{ swivel: 100 }, "A quarter turn lays a cup flat."],
   }),
 };

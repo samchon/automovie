@@ -27,11 +27,6 @@ const pair = (
   > = {},
 ) =>
   AutoMovieArchetypeSpectacles.create({
-    location: {
-      file: "src/executable/cases/spectaclesHingeCases.ts",
-      line: 18,
-      column: 3,
-    },
     ...REFERENCE,
     ...changes,
   });
@@ -72,8 +67,8 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the temple tip bends down behind the ear",
         read: {
           type: "distance",
-          from: { site: "templeLeft" },
-          to: { site: "templeTipLeft" },
+          from: { site: "leftTempleGrip" },
+          to: { site: "leftTempleTip" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" }, times: -0.4 },
@@ -88,20 +83,20 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: { read: { type: "dimension", id: "thickness" }, times: -0.5 },
       },
-      facingPromise("bridge", "z", 0),
-      facingPromise("rimLeft", "x", 0),
-      facingPromise("rimRight", "x", 180),
-      facingPromise("templeLeft", "x", 0),
-      facingPromise("templeRight", "x", 180),
-      facingPromise("templeTipLeft", "x", 0),
-      facingPromise("templeTipRight", "x", 180),
+      facingPromise("bridgePush", "z", 0),
+      facingPromise("leftRimGrip", "x", 0),
+      facingPromise("rightRimGrip", "x", 180),
+      facingPromise("leftTempleGrip", "x", 0),
+      facingPromise("rightTempleGrip", "x", 180),
+      facingPromise("leftTempleTip", "x", 0),
+      facingPromise("rightTempleTip", "x", 180),
     ],
   },
   "spectacles-left-folded": {
     create: () => pair(),
-    state: { leftHinge: 90 },
+    state: { leftTemple: 90 },
     promises: [
-      facingPromise("templeTipLeft", "z", 180),
+      facingPromise("leftTempleTip", "z", 180),
       {
         name: "the folded temple passes clear of the other side's hinge",
         read: { type: "gap", from: ["leftTemple"], to: ["rightTempleEnd"] },
@@ -111,9 +106,9 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "spectacles-right-folded": {
     create: () => pair(),
-    state: { rightHinge: 90 },
+    state: { rightTemple: 90 },
     promises: [
-      facingPromise("templeTipRight", "z", 180),
+      facingPromise("rightTempleTip", "z", 180),
       {
         name: "the folded temple passes clear of the other side's hinge",
         read: { type: "gap", from: ["rightTemple"], to: ["leftTempleEnd"] },
@@ -123,31 +118,31 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "spectacles-folded": {
     create: () => pair(),
-    state: { leftHinge: 90, rightHinge: 90 },
+    state: { leftTemple: 90, rightTemple: 90 },
     promises: [
       {
         name: "the folded temples lie one thickness apart along the depth",
         read: {
           type: "distance",
-          from: { site: "templeTipRight" },
-          to: { site: "templeTipLeft" },
+          from: { site: "rightTempleTip" },
+          to: { site: "leftTempleTip" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "thickness" } },
       },
-      facingPromise("templeTipLeft", "z", 180),
-      facingPromise("templeTipRight", "z", 180),
+      facingPromise("leftTempleTip", "z", 180),
+      facingPromise("rightTempleTip", "z", 180),
     ],
   },
   "spectacles-hinge-past-its-stop": {
     create: () => pair(),
-    state: { leftHinge: 95 },
-    faults: "Coordinate outside travel on leftHinge",
+    state: { leftTemple: 95 },
+    faults: "Coordinate outside travel on leftTemple",
   },
   "spectacles-other-hinge-past-its-stop": {
     create: () => pair(),
-    state: { rightHinge: 95 },
-    faults: "Coordinate outside travel on rightHinge",
+    state: { rightTemple: 95 },
+    faults: "Coordinate outside travel on rightTemple",
   },
   "spectacles-reading": {
     create: () =>
@@ -174,8 +169,8 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the temple falls from its hinge to its tip as stated",
         read: {
           type: "distance",
-          from: { site: "templeLeft" },
-          to: { site: "templeTipLeft" },
+          from: { site: "leftTempleGrip" },
+          to: { site: "leftTempleTip" },
           along: "y",
         },
         equals: -0.02,
@@ -191,7 +186,7 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "spectacles-of-an-own-size-folded": {
     create: () => pair(small),
-    state: { leftHinge: 90, rightHinge: 90 },
+    state: { leftTemple: 90, rightTemple: 90 },
     promises: [
       {
         name: "the folded pair is no deeper than its frame and two temples",
@@ -204,6 +199,7 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(pair, {
     "spectacles-narrower-than-its-temples-run": [{ width: 0.1 }, "rightTempleEnd"],
     "spectacles-without-room-for-two-lenses": [{ width: 0.035 }, "A rim and a lens fit on either side of the bridge."],
+    "spectacles-lenses-of-crossed-corners": [{ width: 0.039, bridge: 0.018, thickness: 0.003 }, "A rim and a lens fit on either side of the bridge."],
     "spectacles-hinged-over-the-front": [{ templeHeight: 0.045 }, "The hinge stands within the front."],
     "spectacles-bent-past-the-tip": [{ templeBend: 0.16 }, "The temple bends before its tip."],
     "spectacles-without-pads": [{ padHeight: 0 }, "A pad rests against the nose."],

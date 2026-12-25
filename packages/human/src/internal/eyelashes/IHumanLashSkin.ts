@@ -6,5 +6,5 @@ import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
  */
 export type IHumanLashSkin = Pick<
   IAutoMovieHumanPreparedSkin,
-  "bodyMesh" | "coordinates" | "lidMargins" | "owners" | "restBones" | "revision"
+  "bodyMesh" | "coordinates" | "owners" | "restBones" | "revision"
 >;

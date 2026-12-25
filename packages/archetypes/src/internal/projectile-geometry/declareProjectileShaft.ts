@@ -8,28 +8,24 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
-import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
+import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 type Dimension = AutoMovieArchetypeProjectile.Dimension;
 
-/** The feathers of an arrow and of a bolt whose author states no count. */
-const VANES: Readonly<Record<"arrow" | "bolt", number>> = { arrow: 3, bolt: 2 };
-
 /**
- * An arrow or a crossbow bolt upright on its nock: a shaft, the four-sided steel
- * head of a bolt or of an arrow whose author gives one, and the feathers whose
- * sizes the author gives.
+ * A shaft upright on its nock, with a four-sided steel head where it has one and
+ * the feathers whose sizes the author gives.
  */
 export function declareProjectileShaft(
-  kind: "arrow" | "bolt",
+  { name, headed, vanes: feathers }: Readonly<AutoMovieArchetypeProjectile.IShaft>,
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeProjectile.IParams,
-  headed: boolean,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProjectile.Affordance,
   AutoMovieArchetypeProjectile.Dimension
 > {
+  const colors = { ...PROJECTILE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const head = quantity<Dimension>("head");
@@ -39,7 +35,7 @@ export function declareProjectileShaft(
   const radius = scaled(0.5, diameter);
   const material = params.material ?? "wood";
   const { fletching } = params;
-  const count: number = fletching?.count ?? VANES[kind];
+  const count: number = fletching?.count ?? feathers;
   const vanes: readonly number[] =
     fletching === undefined ? [] : Array.from({ length: count }, (_, i) => i);
   const pinched = {
@@ -50,24 +46,28 @@ export function declareProjectileShaft(
     type: "model",
     location: params.location,
     id: params.id ?? "projectile",
-    name: STAGE_TOKEN_NAMES[kind],
+    name,
     draw,
+    // The nocking fingers take the shaft behind its head.
+    relations: [{ type: "inside", things: [{ site: "nockGrip" }], of: "shaft" }],
     parts: [
       {
         id: "shaft",
-        // Another material brings its own look.
-        ...(params.material === undefined ? { color: "#b98d5b" } : {}),
+        // Another material brings its own look where the author states no color.
+        color:
+          params.material === undefined ? colors.shaft : params.colors?.shaft,
         surface: material,
+        density: MATERIAL_DENSITIES.ash,
         shape: { type: "cylinder", radius, height: wood },
       },
       ...(headed
         ? ([
             {
               id: "head",
-              color: "#55595f",
+              color: colors.head,
               surface: "steel",
               ...(params.headMass === undefined
-                ? { density: PROJECTILE_STEEL_OVER_ASH }
+                ? { density: MATERIAL_DENSITIES.steel }
                 : { mass: quantity<Dimension>("headMass") }),
               shape: {
                 type: "convex",
@@ -86,7 +86,7 @@ export function declareProjectileShaft(
         (vane) =>
           ({
             id: `vane-${vane}`,
-            color: "#d8d5cc",
+            color: colors.vanes,
             mass: scaled(1 / count, quantity<Dimension>("featherMass")),
             shape: {
               type: "box",
@@ -124,16 +124,13 @@ export function declareProjectileShaft(
     sites: touching([
       {
         id: "shaft",
-        kind: "handle",
         symmetry: "round",
         at: { part: "shaft", facing: pinched },
-        grip: "precision",
         aperture: diameter,
         length: wood,
       },
       {
         id: "nockGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -141,13 +138,11 @@ export function declareProjectileShaft(
           offset: { y: pinch },
           facing: pinched,
         },
-        grip: "precision",
         aperture: diameter,
         length: pinch,
       },
       {
         id: "nock",
-        kind: "socket",
         at: {
           part: "shaft",
           align: { y: "min" },
@@ -156,8 +151,6 @@ export function declareProjectileShaft(
       },
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
         at: { part: headed ? "head" : "shaft", align: { y: "max" } },
       },
     ]),

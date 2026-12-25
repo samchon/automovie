@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { CONSOLE_COLORS } from "../../internal/table-geometry/CONSOLE_COLORS";
 import { CONSOLE_REFERENCE } from "../../internal/table-geometry/CONSOLE_REFERENCE";
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "../../internal/table-geometry/CONSOLE_UNITS";
@@ -41,10 +43,10 @@ export namespace AutoMovieArchetypeConsole {
   }
 
   /**
-   * `surface` is centred over the working slab. `edge` is its `+Z` edge along
+   * `top` is centred over the working slab. `edge` is its `+Z` edge along
    * X.
    */
-  export type Affordance = "surface" | "edge";
+  export type Affordance = "top" | "edge";
 
   /**
    * The console's dimensions, metres unless stated:
@@ -66,12 +68,24 @@ export namespace AutoMovieArchetypeConsole {
     | "sheet"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `surface`: the work surface.
+   * - `panels`: the two end panels.
+   * - `bay`: the equipment bay.
+   */
+  export type Colored = "surface" | "panels" | "bay";
+
+  /** The authored colors of a console whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CONSOLE_COLORS;
+
   /** Metres for every size, kilograms for the mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CONSOLE_UNITS;
 
   /** The widths of an E-SOC base console in inches, or one the author states. */
-  export type Size = "48in" | "60in" | "72in" | "specimen";
+  export type Size = keyof typeof CONSOLE_SIZES | "specimen";
 
   /** Converts the 48, 60 and 72 inch options to widths in metres. */
   export const SIZES: Readonly<
@@ -84,7 +98,7 @@ export namespace AutoMovieArchetypeConsole {
   /** Source location, required mass, width option and any other size. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty control console mass, kilograms. */
     mass: number;
@@ -95,6 +109,9 @@ export namespace AutoMovieArchetypeConsole {
      */
     size?: Size;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Scene object ID, defaulting to `console`. */
     id?: string;
   }
@@ -102,4 +119,16 @@ export namespace AutoMovieArchetypeConsole {
   /** The sizes a console has until its author states others. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CONSOLE_REFERENCE;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    size: kindsOf<Exclude<Size, "specimen">>({
+      "48in": true,
+      "60in": true,
+      "72in": true,
+    }),
+  } as const;
 }

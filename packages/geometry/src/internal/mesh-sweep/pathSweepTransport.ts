@@ -1,4 +1,9 @@
-import type { IAutoMovieOrientedPlane, IAutoMovieSweepPath, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieOrientedPlane,
+  IAutoMovieSweepPath,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Expose an updated, framed transport as a path reader. */

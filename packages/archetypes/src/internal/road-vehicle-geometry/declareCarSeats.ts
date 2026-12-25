@@ -1,30 +1,21 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
+
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 const UP = { x: 0, y: 1, z: 0 };
 
 /**
- * The rear bench's width: between the wheelhouses, which rise beside its back,
- * and in a pickup, whose wheelhouses end at its cab's back, between the belts'
- * reels.
- */
-function bench(l: ICarLayout): Bind<number> {
-  return l.kind === "pickup"
-    ? difference(l.d.bedWidth, 2 * l.build.seat.besideReel)
-    : scaled(2, difference(l.arch.inside.rear, l.build.seat.besideWheelhouse));
-}
-
-/**
- * The front pair of seats and, except in a van, the rear bench, each with its
- * reclining back.
+ * The front pair of seats and, where there is a second row, the rear bench, each with
+ * its reclining back.
  */
 export function declareCarSeats(
   l: ICarLayout,
@@ -38,10 +29,6 @@ export function declareCarSeats(
       x: l.driver,
       at: l.at.seat,
       width: l.build.seat.width,
-      holds: {
-        footrests: { left: "driverLeftRest", right: "accelerator" },
-        handholds: { right: "rightSteeringGrip" },
-      },
     },
     {
       id: "passengerSeat",
@@ -49,9 +36,6 @@ export function declareCarSeats(
       x: l.passenger,
       at: l.at.seat,
       width: l.build.seat.width,
-      holds: {
-        footrests: { left: "passengerLeftRest", right: "passengerRightRest" },
-      },
     },
     {
       id: "rearSeat",
@@ -59,11 +43,14 @@ export function declareCarSeats(
       x: 0,
       at: l.at.rearSeat,
       width: bench(l),
-      holds: {},
     },
   ] as const;
-  const rows = seats.slice(0, l.kind === "van" ? 2 : 3);
-  const cushionTop: Bind<number> = { operator: "-", left: l.cushion, right: l.floor };
+  const rows = seats.slice(0, l.body.rows === 2 ? 3 : 2);
+  const cushionTop: Bind<number> = {
+    operator: "-",
+    left: l.cushion,
+    right: l.floor,
+  };
   return {
     ...declareBoxes<CarDimension>(
       rows.flatMap(({ name, x, at, width }) => [
@@ -109,26 +96,35 @@ export function declareCarSeats(
           }))
         : [],
     sites: [
-      ...rows.map(({ id, name, width, holds }) => ({
+      ...rows.map(({ id, name, width }) => (sitting({
         id,
-        kind: "seat" as const,
         at: {
           part: `cushion-${name}`,
           align: { y: "max" as const, z: "max" as const },
         },
         depth: l.build.seat.depth,
         width,
-        back: l.build.seat.backHeight,
-        ...holds,
-      })),
+      }))),
       {
         // The top of the front passenger's backrest.
         id: "passengerSeatBackTop",
-        kind: "surface",
         at: { part: "backrest-passenger", align: { y: "max" } },
         width: seats[1].width,
         depth: l.build.seat.backDepth,
       },
     ],
   };
+}
+
+/**
+ * The rear bench's width: between the wheelhouses, which rise beside its back, or before a
+ * partition, which has them behind it, between the belts' reels.
+ */
+function bench(l: ICarLayout): Bind<number> {
+  const { besideReel, besideWheelhouse } = l.build.seat;
+  if (l.body.rear === "room")
+    return difference(l.d.width, 2 * (l.build.belt.inside + besideReel));
+  return l.body.rear === "bed"
+    ? difference(l.d.bedWidth, 2 * besideReel)
+    : scaled(2, difference(l.arch.inside.rear, besideWheelhouse));
 }

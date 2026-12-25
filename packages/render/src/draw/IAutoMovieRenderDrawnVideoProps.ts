@@ -5,7 +5,6 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieRenderSpec,
   IAutoMovieTrackSeed,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawSession } from "./AutoMovieRenderDrawSession";
@@ -15,11 +14,11 @@ import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivit
 export interface IAutoMovieRenderDrawnVideoProps {
   /**
    * The opened draw session. One without `depth` cannot measure a shot's
-   * depth, so its depth channel keeps the range of a single picture.
+   * depth, so its depth channel draws each frame over its own range.
    */
   session: Pick<
     AutoMovieRenderDrawSession,
-    "subject" | "frame" | "speak" | "flow"
+    "subject" | "frame" | "flow"
   > &
     Partial<Pick<AutoMovieRenderDrawSession, "depth">>;
   /** Encoding controls; the frame format comes from the subject. */
@@ -28,15 +27,18 @@ export interface IAutoMovieRenderDrawnVideoProps {
   frameDir: string;
   /** Encoded output path. */
   outputPath: string;
-  /** Complete soundtrack, or null for none. */
+  /**
+   * Complete soundtrack, or null for none. A film gives the encoder one track,
+   * into which all its sound is mixed; an encoding plan can hold several.
+   */
   audio: string | null;
   /** Store one file whole. */
   write: (path: string, data: Uint8Array) => Promise<void>;
   /** Read one sound-list file whole. */
   read: (path: string) => Promise<Uint8Array>;
   /**
-   * Encode no sound, though the subject has some. Its dialogue still moves the
-   * mouths. A transparent layer is always silent.
+   * Encode no sound, though the subject has some. A transparent layer is always
+   * silent.
    */
   silent?: boolean;
   /**
@@ -102,9 +104,9 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      */
     depth?: IAutoMovieDepthRange | IAutoMovieDepthRange["law"] | "relative";
     /**
-     * The settings of the pose pass in the text of a request, which name what
-     * it draws, a landmark set of the subject's own among it; `coco18` when
-     * absent. Written to the channel's convention record.
+     * The settings of the pose pass in the text of a request, which name the
+     * landmark set that it draws of every body that has one; `bone-segments`,
+     * a line for each bone of any rig, when absent. Written to the channel's convention record.
      */
     pose?: string;
     /**
@@ -118,12 +120,6 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * need at least one pass.
      */
     tracks?: readonly IAutoMovieTrackSeed[];
-    /**
-     * Whole-body keypoints bound to the figures' skins, drawn by the `pose`
-     * pass with `pose` `coco-wholebody`, which they need. How often each was
-     * drawn is recorded beside the channels.
-     */
-    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
     /**
      * Write the forward optical flow from each frame to the next beside the
      * channels, as `IAutoMovieControlRecordFlow` states. It needs at least one

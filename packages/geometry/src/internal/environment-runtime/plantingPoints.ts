@@ -1,4 +1,8 @@
-import type { IAutoMovieEnvironmentPlanting, IAutoMovieRandom, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentPlanting,
+  IAutoMovieRandom,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
@@ -20,7 +24,8 @@ export function plantingPoints(
   let inside: (point: IAutoMovieVector3) => boolean;
   if (area.type === "disk") {
     const { center, radius } = area;
-    if (radius <= 0) throw new RangeError("A planting disk needs a positive radius");
+    if (radius <= 0)
+      throw new RangeError("A planting disk needs a positive radius");
     x = center.x - radius;
     z = center.z - radius;
     width = 2 * radius;
@@ -43,8 +48,14 @@ export function plantingPoints(
     width = right - x;
     depth = back - z;
   }
-  if (width <= 0 || depth <= 0) throw new RangeError("A planting needs a nonempty area");
-  const sites = samplePoissonDisk(width, depth, spacing, random.stream("places"));
+  if (width <= 0 || depth <= 0)
+    throw new RangeError("A planting needs a nonempty area");
+  const sites = samplePoissonDisk(
+    width,
+    depth,
+    spacing,
+    random.stream("places"),
+  );
   const order = random.stream("order");
   const ranked = sites.map((_, index) => ({ index, key: order.uint32(index) }));
   ranked.sort((a, b) => a.key - b.key || a.index - b.index);

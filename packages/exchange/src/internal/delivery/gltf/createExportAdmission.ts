@@ -5,13 +5,14 @@ import type {
   IAutoMovieExportDelivery,
   IAutoMovieExportError,
   IAutoMovieExportFile,
-  IAutoMovieFilmDeliveryPlan,
   IAutoMovieExportOutcome,
   IAutoMovieExportPrepared,
   IAutoMovieExportReport,
+  IAutoMovieExportRequest,
   IAutoMovieExportResource,
   IAutoMovieExportSignal,
   IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryPlan,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -20,9 +21,10 @@ import type { ISettledExport } from "../admission/ISettledExport";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
-import { deliveryContent } from "./deliveryContent";
+import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
+import { deliveryContent } from "./deliveryContent";
 import { planGltfLayout } from "./planGltfLayout";
 import { prepareGltfBatch } from "./prepareGltfBatch";
 import { writeGltf } from "./writeGltf";
@@ -45,12 +47,16 @@ export function createExportAdmission(
   names: "source" | "none",
   told: readonly IAutoMovieExportError[],
 ): IAutoMovieExportAdmission {
-  const known: Set<string> = new Set(told.map((error): string => JSON.stringify(error)));
+  const known: Set<string> = new Set(
+    told.map((error): string => JSON.stringify(error)),
+  );
   let delivery: IAutoMovieFilmDeliveryPlan | undefined;
   let identities: IDeliveryDocument[] = [];
   let started: boolean = false;
   let transferred: boolean = false;
   let layout: IGltfBatch<IGltfLayout> | null = null;
+  /** One file of all shots, whose documents are then read back but not delivered. */
+  let film: IGltfLayout | undefined;
   let audit: IAutoMovieExportReport = report;
   return {
     report: structuredClone(report),
@@ -84,7 +90,9 @@ export function createExportAdmission(
       return true;
     }
     try {
-      const pending: Map<string, ((bytes: Uint8Array<ArrayBuffer> | null) => void)[]> = new Map();
+      const pending: Map<string, ((
+        bytes: Uint8Array<ArrayBuffer> | null,
+      ) => void)[]> = new Map();
       if (interrupted()) return failure(errors);
       const outcomes: IAutoMovieExportOutcome[] = [];
       let capture: (() => boolean) | undefined;
@@ -96,12 +104,18 @@ export function createExportAdmission(
         errors,
         catalog,
         interruption,
-        (evaluate): void => { capture = evaluate; },
-        (plan, documents): void => { delivery = plan; identities = documents; },
+        (evaluate): void => {
+          capture = evaluate;
+        },
+        (plan, documents): void => {
+          delivery = plan;
+          identities = documents;
+        },
         names,
       );
       clearCatalog();
       if (interrupted() || batch === null) return failure(errors);
+      const request: IAutoMovieExportRequest = { ...report.request, budgets: batch.budgets };
       for (const resource of report.resources) {
         const bindings: ((bytes: Uint8Array<ArrayBuffer> | null) => void)[] | undefined = pending.get(
           resource.id,
@@ -139,7 +153,7 @@ export function createExportAdmission(
       if (capture?.() === false) return failure(errors);
       if (interrupted()) return failure(errors);
       outcomes.sort(compareExportOutcomes);
-      judge(outcomes, errors);
+      judge(request, outcomes, errors);
       if (report.outcomes.length !== 0) {
         // Both sequences are already sorted. Merge backwards so a tie keeps
         // the writer's decision first and no unread writer entry is clobbered.
@@ -155,7 +169,7 @@ export function createExportAdmission(
         }
       }
       audit =
-        { ...report, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
+        { ...report, request, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
       let total: number = batch.manifest?.bytes.length ?? 0;
       const documents: IGltfBatch<IGltfLayout>["documents"] = [];
       for (const { prefix, value } of batch.documents) {
@@ -171,6 +185,21 @@ export function createExportAdmission(
         }
         documents.push({ prefix, value: plan });
         total += plan.total;
+      }
+      const joined: IGltfAsset | undefined = batch.film?.();
+      if (joined) {
+        const own: number = batch.manifest?.bytes.length ?? 0;
+        const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(
+          joined,
+          report.request.target.format,
+          report.request.limits.outputBytes - own,
+        );
+        if ("domain" in plan) {
+          errors.push(plan);
+          return failure(errors);
+        }
+        film = plan;
+        total = own + plan.total;
       }
       if (interrupted()) return failure(errors);
       layout = { documents, manifest: batch.manifest };
@@ -218,12 +247,21 @@ export function createExportAdmission(
           for (const channel of decoded.channels) channels.push(channel);
           for (const resource of decoded.resources) resources.push(resource);
         } catch (cause) {
-          errors.push(exportError("binding", prefix + emitted[0]!.name, null,
-            "A readable glTF document and its complete resident buffers",
-            cause instanceof Error ? cause.message : "The delivery could not be decoded.",
-            "Rebuild the destination from the same generation."));
+          errors.push(
+            exportError(
+              "binding",
+              prefix + emitted[0]!.name,
+              null,
+              "A readable glTF document and its complete resident buffers",
+              cause instanceof Error
+                ? cause.message
+                : "The delivery could not be decoded.",
+              "Rebuild the destination from the same generation.",
+            ),
+          );
           return failure(errors);
         }
+        if (film) continue;
         for (const file of emitted) {
           if (!prefix) files.push(file);
           else {
@@ -239,8 +277,15 @@ export function createExportAdmission(
           }
         }
       }
-      const film = catalog.compiler().film;
-      const receipt = film.assessDelivery(delivery, { channels, resources });
+      if (film) {
+        const emitted: ReturnType<typeof writeGltf> = writeGltf(film);
+        if (!Array.isArray(emitted)) {
+          errors.push(emitted);
+          return failure(errors);
+        }
+        files.push(...emitted);
+      }
+      const receipt = catalog.compiler().film.assessDelivery(delivery, { channels, resources });
       // The files are whole. What the comparison misses is told with them.
       errors.push(...(receipt.warnings ?? []));
       if (!receipt.success) {
@@ -259,7 +304,8 @@ export function createExportAdmission(
                   ),
               ),
           );
-          audit = { ...audit, outcomes: [...retained, ...observed].sort(compareExportOutcomes) };
+          audit =
+            { ...audit, outcomes: [...retained, ...observed].sort(compareExportOutcomes) };
         }
       } else if (receipt.value.type !== "accepted") {
         receipt.value.release();
@@ -270,11 +316,14 @@ export function createExportAdmission(
       if (plan.manifest) files.push(plan.manifest);
       const cleanup: IAutoMovieExportError[] = [];
       releaseSafely(cleanup);
-      return success({
-        report: structuredClone(audit),
-        files,
-        cleanupError: cleanup[0],
-      }, errors);
+      return success(
+        {
+          report: structuredClone(audit),
+          files,
+          cleanupError: cleanup[0],
+        },
+        errors,
+      );
     } catch (cause) {
       return rethrowAfterRelease(cause);
     } finally {
@@ -305,7 +354,10 @@ export function createExportAdmission(
   }
 
   /** A result with each finding that no earlier step has told. */
-  function success<T>(value: T, errors: readonly IAutoMovieExportError[]): IAutoMovieResult.ISuccess<T, IAutoMovieExportError> {
+  function success<T>(
+    value: T,
+    errors: readonly IAutoMovieExportError[],
+  ): IAutoMovieResult.ISuccess<T, IAutoMovieExportError> {
     const warnings: IAutoMovieExportError[] = [];
     for (const error of errors) {
       const key: string = JSON.stringify(error);
@@ -317,15 +369,22 @@ export function createExportAdmission(
   }
 
   /** Hold the decisions of the writer against the required features, grants and budgets. */
-  function judge(outcomes: readonly IAutoMovieExportOutcome[], errors: IAutoMovieExportError[]): void {
-    const missing: Set<AutoMovieExportFeature> = new Set(report.request.required);
+  function judge(
+    request: IAutoMovieExportRequest,
+    outcomes: readonly IAutoMovieExportOutcome[],
+    errors: IAutoMovieExportError[],
+  ): void {
+    const missing: Set<AutoMovieExportFeature> = new Set(
+      report.request.required,
+    );
     for (const item of outcomes)
-      if (item.destination !== null && item.status !== "unsupported") missing.delete(item.feature);
+      if (item.destination !== null && item.status !== "unsupported")
+        missing.delete(item.feature);
     for (const feature of missing)
       errors.push(exportError("loss", "required", feature, "A represented output feature",
         "No writer produced this required channel.", "Choose a compatible subject and evaluation."));
     const checked = catalog.compiler().film.admitDelivery({
-      request: report.request,
+      request,
       capture: report.capture,
       resources: report.resources,
       outcomes: [...outcomes],
@@ -336,9 +395,14 @@ export function createExportAdmission(
       ...(checked.warnings ?? []),
     ];
     // The plan has judged the same losses of a track before its file was laid out.
-    const judged: Set<string> = new Set(losses.filter(({ kind }): boolean => kind === "loss").map(({ path }): string => path));
+    const judged: Set<string> = new Set(
+      losses.filter(({ kind }): boolean => kind === "loss").map(
+        ({ path }): string => path,
+      ),
+    );
     for (let i: number = errors.length - 1; i >= 0; --i)
-      if (errors[i]!.kind === "loss" && judged.has(errors[i]!.path)) errors.splice(i, 1);
+      if (errors[i]!.kind === "loss" && judged.has(errors[i]!.path))
+        errors.splice(i, 1);
     errors.push(...losses);
   }
 
@@ -347,6 +411,7 @@ export function createExportAdmission(
     generation = null;
     clearCatalog();
     layout = null;
+    film = undefined;
     try {
       delivery?.release();
       delivery = undefined;

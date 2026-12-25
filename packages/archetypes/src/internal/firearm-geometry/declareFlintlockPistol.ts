@@ -11,17 +11,12 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
+import { BORE_CONE } from "./BORE_CONE";
 import { declareBoredTube } from "./declareBoredTube";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
 import { placeAlongGun } from "./placeAlongGun";
-
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A flintlock pistol: the stock runs from the backstrap under the rear of the
@@ -29,13 +24,14 @@ type Quantity =
  * barrel.
  */
 export function declareFlintlockPistol(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   rounds: number,
   e: AutoMovieArchetypeHandgun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const wood: string = e.woodColor;
+  const wood: string = colors.stock;
   const length: Quantity = { dimension: "length" };
   const barrel: Quantity = { dimension: "barrel" };
   const bore: Quantity = {
@@ -53,11 +49,16 @@ export function declareFlintlockPistol(
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     wood,
+    colors.fittings,
     e,
   );
-  const lock = declareFlintlock<Dimension>(e.lock, e.steelColor);
+  const lock = declareFlintlock<Dimension>(
+    e.lock,
+    colors.steel,
+    scaled(e.release, { dimension: "triggerTravel" }),
+  );
   // Where the bore has its full width.
-  const bottom: Quantity = sum(breech, sum(e.plug, scaled(0.25, calibre)));
+  const bottom: Quantity = sum(breech, sum(e.plug, scaled(BORE_CONE, calibre)));
   return {
     type: "model",
     location,
@@ -94,7 +95,7 @@ export function declareFlintlockPistol(
       },
       declareBoredTube<Dimension>(
         "barrel",
-        e.steelColor,
+        colors.steel,
         outer,
         calibre,
         e.plug,
@@ -106,7 +107,7 @@ export function declareFlintlockPistol(
             {
               // The ball on its charge at the bore's bottom.
               id: "rounds",
-              color: e.ballColor,
+              color: colors.ball,
               mass: rounds,
               shape: {
                 type: "strut" as const,
@@ -134,6 +135,7 @@ export function declareFlintlockPistol(
       ...lock.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, 0, outer, difference(barrel, e.plug)),
     ]),
+    rig: lock.rig,
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
@@ -141,3 +143,9 @@ export function declareFlintlockPistol(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

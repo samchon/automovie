@@ -1,13 +1,11 @@
 import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieRigSite } from "@automovie/interface";
+import type { IAutoMovieRigSite } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import type { IHumanoidSurfaceFrame } from "../humanoid-surfaces/IHumanoidSurfaceFrame";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import type { IHumanFigure } from "./IHumanFigure";
 import { disc } from "./disc";
-
-/** Height of a unit normal above which it counts as upright, so that `+Z` looks ahead and not up. */
-const UPRIGHT: number = 0.9;
 
 /**
  * Every shared region of a body that has no site yet, on the part that carries it.
@@ -18,12 +16,15 @@ const UPRIGHT: number = 0.9;
  *
  * @param placed Ids of the sites that the figure has already.
  */
-export function regionSites({ palms: regions }: Pick<IHumanFigure, "palms">, placed: ReadonlySet<string>): readonly IAutoMovieRigSite[] {
+export function regionSites(
+  { palms: regions }: Pick<IHumanFigure, "palms">,
+  placed: ReadonlySet<string>,
+): readonly IAutoMovieRigSite[] {
   if (regions === null) return [];
-  return (Object.keys(FIGURE_REGIONS) as AutoMovieHumanoidRegion[])
+  return Object.keys(FIGURE_REGIONS)
     .filter((region) => !placed.has(FIGURE_REGIONS[region]))
     .map((region): IAutoMovieRigSite => {
-      const { bone, point, normal, radius }: IAutoMovieHumanoidSurfaces.IFrame = regions[region];
+      const { bone, point, normal, radius }: IHumanoidSurfaceFrame = regions[region];
       return {
         id: FIGURE_REGIONS[region], material: AutoMovieHumanRigIds.SKIN,
         on: {
@@ -39,3 +40,6 @@ export function regionSites({ palms: regions }: Pick<IHumanFigure, "palms">, pla
       };
     });
 }
+
+/** Height of a unit normal above which it counts as upright, so that `+Z` looks ahead and not up. */
+const UPRIGHT: number = 0.9;

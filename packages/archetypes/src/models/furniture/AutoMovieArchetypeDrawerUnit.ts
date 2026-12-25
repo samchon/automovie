@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { createDrawerUnitArchetype } from "../../internal/storage-mechanisms/createDrawerUnitArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs chests and filing cabinets with separately sliding drawers. */
 export namespace AutoMovieArchetypeDrawerUnit {
@@ -85,12 +87,12 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * Accuride 3832E choices providing 12, 14 or 16 inches of chest drawer
    * travel, or `specimen` with the author's own `travel`.
    */
-  export type Slide = "3832-E12" | "3832-E14" | "3832-E16" | "specimen";
+  export type Slide = keyof typeof STORAGE_MODELS.chest | "specimen";
 
   /** Optional scene ID, count of drawers and every size of the unit. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "drawers" | Dimension
+    "location" | "id" | "colors" | "drawers" | Dimension
   >;
 
   /**
@@ -122,4 +124,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
     chest: true,
     filingCabinet: true,
   });
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

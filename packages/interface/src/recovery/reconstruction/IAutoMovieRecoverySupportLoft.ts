@@ -1,11 +1,12 @@
 import type { IAutoMovieConvexSupportLoft } from "../../model/IAutoMovieConvexSupportLoft";
 import type { IAutoMovieRecoveryDimensionScales } from "./IAutoMovieRecoveryDimensionScales";
-import type { IAutoMovieRecoverySupportLoftCoverage } from "./IAutoMovieRecoverySupportLoftCoverage";
 
 /**
  * Open convex-support lateral recipe with fixed horizontal half-plane
  * directions and longitudinal cubic offsets. Compilation applies independent X
  * and Z scales about the frame origin and Y about the first saved station.
+ * Silhouettes show no hidden concavity, no caps and no interior: the surface
+ * has none, and the body may be hollower than it.
  */
 export interface IAutoMovieRecoverySupportLoft {
   /** Select the finite-view convex-support representation for sections. */
@@ -28,10 +29,4 @@ export interface IAutoMovieRecoverySupportLoft {
    * about the X/Z origin, and height about the first saved Y endpoint.
    */
   dimensions: IAutoMovieRecoveryDimensionScales;
-
-  /**
-   * Required declaration of inferred convex sections and unresolved physical
-   * regions.
-   */
-  coverage: IAutoMovieRecoverySupportLoftCoverage;
 }

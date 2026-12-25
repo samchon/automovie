@@ -2,8 +2,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
-import { completeWorkspaceFile } from "./completeWorkspaceFile";
 import type { IInstructionInstallation } from "./IInstructionInstallation";
+import { completeWorkspaceFile } from "./completeWorkspaceFile";
 import { createScaffold } from "./createScaffold";
 import { installInstructions } from "./installInstructions";
 import { isScaffoldInstruction } from "./isScaffoldInstruction";

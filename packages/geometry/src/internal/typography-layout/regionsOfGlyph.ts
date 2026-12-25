@@ -3,48 +3,38 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMoviePlanarRegion,
-  IAutoMovieVector2,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { ringsMeet } from "../planar-outline/ringsMeet";
+import { boundCoveredRegions } from "../planar-region/boundCoveredRegions";
+import { planarRingCrossingFailure } from "../planar-region/planarRingCrossingFailure";
 import type { IRegionsOfGlyphRegionsEntry } from "./IRegionsOfGlyphRegionsEntry";
+import { codePointName } from "./codePointName";
 import { flattenQuadratic } from "./flattenQuadratic";
-import { ringsMeet } from "./ringsMeet";
 
+/**
+ * Flatten the contours of a glyph and bound its ink, which is every place that
+ * they wind around, by the nonzero rule of font outlines. Strokes that cross
+ * each other or themselves join into one shape.
+ *
+ * A contour that flattens to a point or a line encloses nothing and is left
+ * out.
+ *
+ * @reference ISO/IEC 14496-22, chapter "TrueType fundamentals", which fills a
+ *   point whose winding number is not zero.
+ */
 export function regionsOfGlyph(
   glyph: IAutoMovieFontGlyph,
   scale: number,
   tolerance: number,
 ): IAutoMovieResult<IAutoMoviePlanarRegion[], IAutoMovieConstraintError, null> {
-  const label: string = `U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}"`;
-  function refusal(
-    field: string,
-    value: unknown,
-    expected: string,
-    reason: string,
-    fix: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-    return {
-      success: false,
-      value: null,
-      errors: [
-        {
-          domain: "constraint",
-          kind: "topology",
-          severity: "error",
-          path: field,
-          value,
-          expected,
-          reason,
-          fix,
-        },
-      ],
-    };
-  }
-  const rings: AutoMovieVector2Tuple[][] = [];
-  for (const [index, contour] of glyph.contours.entries()) {
-    const ring: AutoMovieVector2Tuple[] = [];
+  const rings: IAutoMovieVector2[][] = [];
+  for (const contour of glyph.contours) {
+    const ring: IAutoMovieVector2[] = [];
     for (const segment of contour) {
       const points: AutoMovieVector2Tuple[] = flattenQuadratic(
         [segment.start[0] * scale, segment.start[1] * scale],
@@ -52,65 +42,87 @@ export function regionsOfGlyph(
         [segment.end[0] * scale, segment.end[1] * scale],
         tolerance,
       );
-        // The end is the next segment's start; closure is implicit.
-      for (const point of points.slice(0, -1)) {
-        const last: AutoMovieVector2Tuple | undefined = ring[ring.length - 1];
-        if (
-            last === undefined ||
-            last[0] !== point[0] ||
-            last[1] !== point[1]
-          )
-            ring.push(point);
+      // The end is the next segment's start; closure is implicit.
+      for (const [x, y] of points.slice(0, -1)) {
+        const last: IAutoMovieVector2 | undefined = ring.at(-1);
+        if (last?.x !== x || last.y !== y) ring.push({ x, y });
       }
     }
-    const head: AutoMovieVector2Tuple | undefined = ring[0];
-    const tail: AutoMovieVector2Tuple | undefined = ring[ring.length - 1];
-    if (ring.length > 1 && head![0] === tail![0] && head![1] === tail![1])
-        ring.pop();
-    if (ring.length < 3)
-        return refusal(`$input.contours[${index}]`, { glyph: glyph.codePoint, points: ring.length },
-          "A contour with at least three distinct flattened points",
-          `Glyph ${label} has a contour that flattens to fewer than three points`,
-          "Use a font whose glyph has a nondegenerate outline at the selected scale.",
-        );
-    rings.push(ring);
+    while (
+      ring.length > 1 &&
+      ring[0]!.x === ring.at(-1)!.x &&
+      ring[0]!.y === ring.at(-1)!.y
+    )
+      ring.pop();
+    if (ring.length >= 3) rings.push(ring);
   }
 
-  for (let a: number = 0; a < rings.length; ++a)
-    for (let b: number = a + 1; b < rings.length; ++b)
-      if (ringsMeet(rings[a]!, rings[b]!))
-        return refusal(`$input.contours[${b}]`, { glyph: glyph.codePoint, first: a, second: b },
-          "Contours that remain disjoint at the selected glyph scale",
-          `Glyph ${label} has contours that touch or cross; the triangulator refuses them rather than repairing them`,
-          "Supply noncrossing glyph outlines or use another font for this text.",
-        );
+  if (
+    rings.some(
+      (ring: IAutoMovieVector2[], index: number): boolean =>
+        planarRingCrossingFailure(ring, "contour") !== null ||
+        rings
+          .slice(index + 1)
+          .some((other: IAutoMovieVector2[]): boolean => ringsMeet(ring, other)),
+    )
+  ) {
+    const joined: ReturnType<typeof boundCoveredRegions> = boundCoveredRegions(
+      rings,
+      rings.map((): number => 0),
+      1,
+      ([winding]: readonly number[]): boolean => winding !== 0,
+    );
+    return joined.success
+      ? { success: true, value: joined.value }
+      : {
+          success: false,
+          value: null,
+          errors: joined.errors.map(
+            ({ reason, value }): IAutoMovieConstraintError => ({
+              domain: "constraint",
+              kind: "topology",
+              severity: "error",
+              path: "$input.contours",
+              value: { glyph: glyph.codePoint, outline: value },
+              expected: "Contours whose joined ink has width everywhere",
+              reason: `Glyph ${codePointName(glyph.codePoint)} is left out: ${reason}`,
+              fix: "Correct the outline of the glyph or use another font for this text.",
+            }),
+          ),
+        };
+  }
 
-  // Nesting depth by containment of each ring's first point.
-  const depth: number[] = rings.map(
-    (ring: AutoMovieVector2Tuple[], index: number): number =>
-      rings.filter(
-        (other: AutoMovieVector2Tuple[], at: number): boolean =>
-          at !== index && pointInTupleRing(other, ...ring[0]!),
-      ).length,
+  // Apart from each other, a ring bounds ink when it alone has ink on one side.
+  const areas: number[] = rings.map((ring: IAutoMovieVector2[]): number =>
+    measurePlanarArea(ring),
   );
-  const regions: Map<number, IRegionsOfGlyphRegionsEntry> = new Map();
-  function points(ring: AutoMovieVector2Tuple[]): IAutoMovieVector2[] {
-    return ring.map(
-      ([x, y]: AutoMovieVector2Tuple): IAutoMovieVector2 => ({ x, y }),
+  const outers: { area: number; region: IRegionsOfGlyphRegionsEntry }[] = [];
+  const holes: IAutoMovieVector2[][] = [];
+  for (const [index, ring] of rings.entries()) {
+    const outside: number = rings.reduce(
+      (sum: number, other: IAutoMovieVector2[], at: number): number =>
+        at !== index && placeInRing(ring[0]!, other) > 0
+          ? sum + Math.sign(areas[at]!)
+          : sum,
+      0,
     );
+    if (outside === 0)
+      outers.push({
+        area: Math.abs(areas[index]!),
+        region: { outer: ring, holes: [] },
+      });
+    else if (outside + Math.sign(areas[index]!) === 0) holes.push(ring);
   }
-  rings.forEach((ring: AutoMovieVector2Tuple[], index: number): void => {
-    if (depth[index]! % 2 === 0)
-      regions.set(index, { outer: points(ring), holes: [] });
-  });
-  rings.forEach((ring: AutoMovieVector2Tuple[], index: number): void => {
-    if (depth[index]! % 2 === 0) return;
-    const parent: number = rings.findIndex(
-      (other: AutoMovieVector2Tuple[], at: number): boolean =>
-        depth[at] === depth[index]! - 1 &&
-        pointInTupleRing(other, ...ring[0]!),
-    );
-    regions.get(parent)!.holes.push(points(ring));
-  });
-  return { success: true, value: [...regions.values()] };
+  // A hole belongs to the smallest outer ring around it.
+  const bySize: typeof outers = [...outers].sort(
+    (a, b): number => a.area - b.area,
+  );
+  for (const hole of holes)
+    bySize
+      .find(({ region }): boolean => placeInRing(hole[0]!, region.outer) > 0)!
+      .region.holes.push(hole);
+  return {
+    success: true,
+    value: outers.map(({ region }): IAutoMoviePlanarRegion => region),
+  };
 }

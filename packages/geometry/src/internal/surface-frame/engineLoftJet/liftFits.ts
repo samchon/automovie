@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
-
 /**
  * Whether a layer's lift layout fits the prepared path.
  *

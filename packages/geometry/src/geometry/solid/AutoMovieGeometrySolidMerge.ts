@@ -1,4 +1,3 @@
-
 import { solidMergeCreate } from "../../internal/solid-join/solidMergeCreate";
 import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
 

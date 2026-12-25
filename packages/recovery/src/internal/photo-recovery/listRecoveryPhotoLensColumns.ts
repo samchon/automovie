@@ -16,9 +16,17 @@ export function listRecoveryPhotoLensColumns(
   policy: Pick<IRecoveryPhotoCalibrationPolicy, "focal" | "held">,
   model: IRecoveryPhotoLensModel,
 ): { names: readonly string[]; columns: readonly (readonly number[])[] } | null {
-  const names: string[] = ["fx", "fy", "skew", "cx", "cy", ...model.coefficients];
+  const names: string[] = [
+    "fx",
+    "fy",
+    "skew",
+    "cx",
+    "cy",
+    ...model.coefficients,
+  ];
   const held: readonly string[] = policy.held ?? [];
-  if (held.some((name: string): boolean => names.indexOf(name) < 2)) return null;
+  if (held.some((name: string): boolean => names.indexOf(name) < 2))
+    return null;
   return {
     names,
     columns: [

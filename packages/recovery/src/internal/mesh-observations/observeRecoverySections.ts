@@ -16,7 +16,6 @@ import type {
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
-
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -30,17 +29,18 @@ import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
-import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
-import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { recoverySectionFindings } from "../operation-results/recoverySectionFindings";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
 import {
@@ -59,13 +59,14 @@ import { selectRecoveryTriangles } from "./selectRecoveryTriangles";
  * Keeps requested order and appends explicit probe cuts. Open contacts, local
  * failures or unsupported terminal or slab evidence produce `partial` . A
  * repeated plane, a triangle with a missing vertex, a seed without a loop and a
- * pair without its sections are left out with a finding. Without any plane,
- * triangle or valid fit policy there are no sections.
+ * pair without its sections are left out with a finding. A fit limit without a
+ * meaning is assumed and named. Without any plane or triangle there are no
+ * sections.
  */
 export function observeRecoverySections<
   Format extends AutoMovieRecoveryCurveFormat,
 >(
-  input: IAutoMovieRecoverySectionsInput,
+  given: IAutoMovieRecoverySectionsInput,
   options: Pick<
     IAutoMovieRecoveryObservationOptions<Format>,
     | "curveFormat"
@@ -87,26 +88,29 @@ export function observeRecoverySections<
   try {
     if (pollRecoveryCancellation(cancellation))
       return interruptedRecovery(operator, recoveryCancellation("section-admission"));
+    const findings: IAutoMovieRecoveryError[] = [];
+    const input: IAutoMovieRecoverySectionsInput = settleRecoverySettings(
+      given,
+      "$input",
+      ["toleranceMm", "maxSpans", "cornerDegrees"],
+      findings,
+    );
     if (
       input.coordinatesMm.length === 0 ||
       input.verticesMm.length === 0 ||
-      input.triangles.length === 0 ||
-      input.toleranceMm <= 0 ||
-      input.maxSpans < 1 ||
-      input.cornerDegrees <= 0 ||
-      input.cornerDegrees >= 180
+      input.triangles.length === 0
     )
       return terminateRecovery(
         operator,
         "refused",
-        [
-          "Plane coordinates, registered triangles and a valid fit policy are required",
-        ],
+        ["Plane coordinates and registered triangles are required"],
       );
-    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(
+      input,
+    );
     if (selection.triangles.length === 0)
-      return interruptedRecovery(operator, { success: false, value: null, errors: selection.findings });
-    const findings: IAutoMovieRecoveryError[] = [...selection.findings];
+      return interruptedRecovery(operator, { success: false, value: null, errors: [...findings, ...selection.findings] });
+    findings.push(...selection.findings);
     const requested: number[] = [...new Set(input.coordinatesMm)];
     for (const [i, coordinateMm] of input.coordinatesMm.entries())
       if (input.coordinatesMm.indexOf(coordinateMm) < i)
@@ -140,7 +144,10 @@ export function observeRecoverySections<
       return interruptedRecovery(operator, recoveryCancellation("fixed-sections"));
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(
-        { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+        {
+          triangles: selection.triangles,
+          exactCoordinateAliases: input.exactCoordinateAliases,
+        },
         input.verticesMm,
       );
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
@@ -237,7 +244,10 @@ export function observeRecoverySections<
       const coordinateMm: number = coordinates[planeIndex]!;
       if (pollRecoveryCancellation(cancellation))
         return interrupted(recoveryCancellation("fixed-sections"));
-      const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, coordinateMm);
+      const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(
+        frame,
+        coordinateMm,
+      );
       const observation: ReturnType<typeof observeRecoverySection> =
         observeRecoverySection({
           coordinateMm,

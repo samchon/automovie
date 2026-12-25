@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 import { quaternionNormalizationDivisor } from "../quaternionNormalizationDivisor";
 import { DEG2RAD } from "./DEG2RAD";
+import { axisAngle } from "./axisAngle";
 import { prepareAxisAngle } from "./prepareAxisAngle";
 
 const near = (q: IAutoMovieQuaternion, expected: IAutoMovieQuaternion): void => {
@@ -35,12 +37,12 @@ function referenceAxisAngle(
   const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (length === 0) return { x: 0, y: 0, z: 0, w: 1 };
   const half: number = (angleDeg * DEG2RAD) / 2;
-  const s: number = Math.sin(half) / length;
+  const s: number = sinBinary64(half) / length;
   return {
     x: dx * s,
     y: dy * s,
     z: dz * s,
-    w: Math.cos(half),
+    w: cosBinary64(half),
   };
 }
 
@@ -102,12 +104,12 @@ describe("prepareAxisAngle", () => {
       const turn = prepareAxisAngle(axis);
       for (const angle of angles) {
         const expected: IAutoMovieQuaternion = referenceAxisAngle(axis, angle);
-        const actual: IAutoMovieQuaternion = turn(angle);
-        bitExact(
-          actual,
-          expected,
-          `axis(${axis.x},${axis.y},${axis.z})@deg(${Object.is(angle, -0) ? "-0" : angle})`,
-        );
+        for (const actual of [turn(angle), axisAngle(axis, angle)])
+          bitExact(
+            actual,
+            expected,
+            `axis(${axis.x},${axis.y},${axis.z})@deg(${Object.is(angle, -0) ? "-0" : angle})`,
+          );
       }
     }
   });

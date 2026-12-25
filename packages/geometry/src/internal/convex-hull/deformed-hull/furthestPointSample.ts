@@ -4,6 +4,8 @@
  *
  * Ported from `google/GNM` (`786bc242b0c3`, Apache-2.0,
  * `gnm/prediction/fitter/losses/convex_hull.py:103-112`).
+ *
+ * @reference [GNM](https://github.com/google/GNM): the furthest-point sampling
  */
 export function furthestPointSample(
   points: Float64Array | Float32Array,

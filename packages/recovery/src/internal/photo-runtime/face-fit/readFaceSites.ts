@@ -7,7 +7,9 @@ export function readFaceSites(
   point: (index: number) => IPoint,
 ): Record<string, IPoint> {
   return Object.fromEntries(
-    Object.entries(table).map(([name, indices]: [string, readonly number[]]): [string, IPoint] => {
+    Object.entries(table).map((
+      [name, indices]: [string, readonly number[]],
+    ): [string, IPoint] => {
       const points: IPoint[] = indices.map(point);
       function mean(read: (p: IPoint) => number): number {
         return points.reduce((sum: number, p: IPoint): number => sum + read(p), 0) / points.length;

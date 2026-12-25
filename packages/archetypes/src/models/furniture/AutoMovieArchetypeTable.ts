@@ -4,11 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { TABLE_COLORS } from "../../internal/table-geometry/TABLE_COLORS";
+import { TABLE_FORMS } from "../../internal/table-geometry/TABLE_FORMS";
 import { TABLE_REFERENCE } from "../../internal/table-geometry/TABLE_REFERENCE";
 import { TABLE_SIZES } from "../../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../../internal/table-geometry/TABLE_UNITS";
 import { createTableArchetype } from "../../internal/table-geometry/createTableArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -27,7 +29,19 @@ export namespace AutoMovieArchetypeTable {
    *   });
    *   const publication = compiler.model.compile(counter);
    *
-   * @param params The kind, what its author measures and any other size.
+   * @example
+   *   // A dining table on two pedestals has no name here, so its parts are stated.
+   *   const refectory = AutoMovieArchetypeTable.create({
+   *     location,
+   *     form: { name: "refectory table", support: "pedestals" },
+   *     ...AutoMovieArchetypeTable.REFERENCE.altar,
+   *     height: 0.75,
+   *     length: 2.4,
+   *     mass: 80,
+   *   });
+   *
+   * @param params The kind or the parts, what the author measures and any other
+   *   size.
    * @param seed Finite numeric seed for an omitted `size`. Without it a service
    *   counter and a pupil desk state theirs.
    * @returns The table declaration with its named sites.
@@ -80,6 +94,28 @@ export namespace AutoMovieArchetypeTable {
     altar: true,
   });
 
+  /** What a table is by its parts, whether or not it has a name. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    name: string;
+
+    /**
+     * What carries the top: four `legs` near its corners, two hollow `pedestals`
+     * near its ends, or one hollow `base` under all of it but the `knee` room at
+     * its front. The sizes, limits and lifting grips follow from it.
+     */
+    support: "legs" | "pedestals" | "base";
+  }
+
+  /** The parts of each named kind, to state another table from. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = TABLE_FORMS;
+
+  /** The parts that have a color of their own; a table has the one of its support. */
+  export type Colored = "top" | "legs" | "pedestals" | "base";
+
+  /** The authored colors of a table whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TABLE_COLORS;
+
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
    * without read sizes.
@@ -101,27 +137,13 @@ export namespace AutoMovieArchetypeTable {
     bar: never;
 
     /** Delfield's 30, 36 and 50 in service counter lengths, or the author's. */
-    serviceCounter: "length30" | "length36" | "length50" | "specimen";
+    serviceCounter: keyof typeof TABLE_SIZES.serviceCounter | "specimen";
 
     /** None: a workbench has no read sizes. */
     workbench: never;
 
     /** Smith System's desk heights, 19 to 31 in in 1 in steps, or the author's. */
-    pupilDesk:
-      | "height19"
-      | "height20"
-      | "height21"
-      | "height22"
-      | "height23"
-      | "height24"
-      | "height25"
-      | "height26"
-      | "height27"
-      | "height28"
-      | "height29"
-      | "height30"
-      | "height31"
-      | "specimen";
+    pupilDesk: keyof typeof TABLE_SIZES.pupilDesk | "specimen";
 
     /** None: an altar has no read sizes. */
     altar: never;
@@ -153,27 +175,27 @@ export namespace AutoMovieArchetypeTable {
    *
    * - `top`: the top as a face a person writes, leans or places a hand on.
    * - `stack`: the same top as a face an object is set down on.
-   * - `front`, `back`, `left`, `right`: the top's edges on `+Z`, `-Z`, `+X` and
+   * - `face`, `back`, `left`, `right`: the top's edges on `+Z`, `-Z`, `+X` and
    *   `-X`, each facing out.
    * - `perchEdge`: the front edge as a seat to perch on, facing `+Z`.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`: hook
    *   grips under the corners of the top to carry the table between people, left
    *   `+X`, front `+Z`. A table on legs (dining, desk, coffee, workbench, pupil
    *   desk) is taken by the side edges, and an altar by the front and rear
    *   edges, which reach out past its pedestals. A counter, a service counter
    *   and a bar have none: they stay where they are fitted, and the base closes
    *   the back and the sides from the top to the floor. A person works at their
-   *   `front` edge and never carries them.
+   *   `face` edge and never carries them.
    */
   export type Affordance =
     | "perchEdge"
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "top"
     | "stack"
-    | "front"
+    | "face"
     | "back"
     | "left"
     | "right";
@@ -218,26 +240,58 @@ export namespace AutoMovieArchetypeTable {
     TABLE_UNITS;
 
   /**
-   * The parameters: the kind, what its author measures and any other size. A
-   * size only another kind has is reported.
+   * The parameters: the kind or the parts, what the author measures and any other
+   * size. A size of a part that the table does not have is reported.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams =
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind]
+    | IFormedParams;
+
+  /**
+   * A table by its own parts. It has no reference sizes, so each size its parts
+   * need is stated, or taken from {@link REFERENCE} by its author.
+   */
+  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location?: IAutoMovieCompilerLocation;
+
+    /** The parts it has. */
+    form: Readonly<IForm>;
+
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** Never present: only a named kind has listed sizes. */
+    size?: never;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Scene ID, defaulting to `table`. */
+    id?: string;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Table or counter kind. */
     kind: K;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /**
      * A service counter's nominal length or a pupil desk's height, or `specimen`
      * for one the author states.
      */
     size?: IKindSizes[K];
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene ID, defaulting to `table`. */
     id?: string;
@@ -251,4 +305,7 @@ export namespace AutoMovieArchetypeTable {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = TABLE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

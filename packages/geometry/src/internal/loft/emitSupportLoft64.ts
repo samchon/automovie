@@ -39,8 +39,8 @@ export function emitSupportLoft64(
   plan: IAutoMovieSupportLoftPlan64,
   topologyDomain: string,
   maxVertices: number,
-  sections: readonly ISectionSpan[] = plan.spans.map(
-    (span): ISectionSpan => straightSectionSpan(span.field.interval),
+  sections: readonly ISectionSpan[] = plan.spans.map((span): ISectionSpan =>
+    straightSectionSpan(span.field.interval),
   ),
 ): IAutoMovieResult<
   IAutoMovieRealizeConvexSupportLoft.IResult,
@@ -143,13 +143,21 @@ export function emitSupportLoft64(
         : pair;
       const key: string = `${station}/${representative}`;
       const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(pair)!;
-      const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.x, phase);
-      const z: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.z, phase);
+      const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
+        curve.x,
+        phase,
+      );
+      const z: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
+        curve.z,
+        phase,
+      );
       const place: ISectionPlace = section.place(phase);
       const own: AutoMovieVector3Tuple = placeSectionPoint(place, x, z);
       const sine: number = Math.abs(curve.determinant);
       const roundoff: number =
-        (2048 * Number.EPSILON * Math.max(...place.origin.map(Math.abs), ...own.map(Math.abs), offsetScale)) /
+        (2048 *
+          Number.EPSILON *
+          Math.max(...place.origin.map(Math.abs), ...own.map(Math.abs), offsetScale)) /
         sine;
       const previous: IEmittedSupportLoftVertex | undefined = points.get(key);
       if (previous) {

@@ -69,7 +69,10 @@ export function refineRecoveryResection(
     measured,
     {
       evaluate,
-      factor: (_: IAutoMovieRecoveryMapPose, { projections }: IEvaluation): IRecoveryDesignStep => {
+      factor: (
+        _: IAutoMovieRecoveryMapPose,
+        { projections }: IEvaluation,
+      ): IRecoveryDesignStep => {
         const rows: number[][] = [];
         const right: number[] = [];
         for (let at: number = 0; at < projections.length; at++) {
@@ -95,7 +98,11 @@ export function refineRecoveryResection(
     RECOVERY_LEAST_SQUARES_RULES,
   );
   const { termination } = fit;
-  if (termination === "stalled" || termination === "nonfinite" || termination === "interrupted")
+  if (
+    termination === "stalled" ||
+    termination === "nonfinite" ||
+    termination === "interrupted"
+  )
     throw new RecoverySolverRefusal(
       termination === "nonfinite" ? "nonfinite" : "stalled",
       "camera-resection: no damped step decreases the pixel objective",

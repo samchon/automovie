@@ -33,7 +33,11 @@ export function levelProductionDialogueLine(
     for (let channel: number = 0; channel < channels; ++channel)
       placed[at * channels + channel] = value * gains[channel]!;
   }
-  const measuredLufs: number | null = measureIntegratedLoudness(placed, sampleRate, speakers);
+  const measuredLufs: number | null = measureIntegratedLoudness(
+    placed,
+    sampleRate,
+    speakers,
+  );
   return measuredLufs === null
     ? null
     : { measuredLufs, gainDb: targetLufs - measuredLufs };

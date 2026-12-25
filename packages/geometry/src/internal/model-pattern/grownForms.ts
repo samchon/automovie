@@ -1,23 +1,23 @@
 import type {
-  IAutoMovieMesh, IAutoMovieModelShapePattern, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieMesh,
+  IAutoMovieModelShapePattern,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { formCapacityFailure } from "../form-geometry/formCapacityFailure";
 import { mergeMeshes } from "../mesh-building/mergeMeshes";
 import { transformMesh } from "../mesh-building/transformMesh";
-import { FormFailure } from "../model-form/FormFailure";
 import type { IModelForm } from "../model-form/IModelForm";
 import { convexCell } from "../model-form/convexCell";
 import { drawnForm } from "../model-form/drawnForm";
 import { formsMesh } from "../model-form/formsMesh";
-import type { IGrowthRule } from "../model-vegetation/IGrowthRule";
+import type { IGrowthEnvelope } from "../model-vegetation/IGrowthEnvelope";
 import type { IGrowthTwigs } from "../model-vegetation/IGrowthTwigs";
-import { growthBranches } from "../model-vegetation/growthBranches";
-import { growthLimbs } from "../model-vegetation/growthLimbs";
-import { of } from "../rigid-transforms/transform/of";
+import { fitGrowth } from "../model-vegetation/fitGrowth";
+import { growthPlan } from "../model-vegetation/growthPlan";
+import { growthTwigs } from "../model-vegetation/growthTwigs";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, distance } from "../vectors/vector3";
-import { growthLevels } from "./growthLevels";
 
 /**
  * Stretch a copy of the element over every section of every limb.
@@ -31,12 +31,13 @@ import { growthLevels } from "./growthLevels";
 export function grownForms(
   rule: IAutoMovieModelShapePattern.IGrowth, physical: boolean, forms: readonly IModelForm[],
   tell: (field: string, reason: string) => void,
+  envelope?: IGrowthEnvelope,
 ): IModelForm[] {
-  const growth: IGrowthRule = { ...rule, levels: growthLevels(rule.levels) };
-  const limbs: readonly number[] = growthLimbs(growth);
-  const solid: boolean = physical && forms.every((form: IModelForm): boolean => form.solid !== undefined);
+  const solid: boolean = physical &&
+    forms.every((form: IModelForm): boolean => form.solid !== undefined);
   const meshes: readonly IAutoMovieMesh[] = solid
-    ? forms.map((form: IModelForm): IAutoMovieMesh => formsMesh([form])) : [formsMesh(forms)];
+    ? forms.map((form: IModelForm): IAutoMovieMesh => formsMesh([form]))
+    : [formsMesh(forms)];
   let low: number = Infinity;
   let high: number = -Infinity;
   let widest: number = 0;
@@ -48,32 +49,36 @@ export function grownForms(
     for (let i: number = 0; i < mesh.positions.length; i += 3) {
       low = Math.min(low, mesh.positions[i + 1]!);
       high = Math.max(high, mesh.positions[i + 1]!);
-      widest = Math.max(widest, Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
+      widest =
+        Math.max(widest, Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
     }
   }
   if (low >= high || widest <= 0)
     throw new RangeError("An element that grows needs a length along its Y axis and a width across it");
-  const sections: number = limbs.reduce((sum: number, count: number, i: number): number =>
-    sum + count * growth.levels[i]!.sections, 0);
-  const failure = formCapacityFailure(sections * vertices, sections * indices, { vertices: 0xffffffff, indices: 0xffffffff });
-  if (failure) throw new FormFailure("model.pattern", failure.errors);
+  growthPlan(rule, { vertices, indices });
   const copies: IAutoMovieMesh[] = [];
-  const branches: IAutoMovieTransform[][] = [];
-  for (const { level, rows } of growthBranches(growth)) {
-    if (level === growth.levels.length - 1)
-      branches.push(rows.map(({ translation, rotation }): IAutoMovieTransform => of(translation, rotation)));
+  const grown: fitGrowth.IFitted = fitGrowth(rule, tell, envelope);
+  if (!grown.wood.length)
+    throw new RangeError("No limb of the growth is left at its age and in its form");
+  for (const { rows } of grown.wood) {
+    const stations: readonly IAutoMovieTransform[] = rows.map(grown.place);
     for (let i: number = 1; i < rows.length; ++i) {
-      const { translation, rotation, radius } = rows[i - 1]!;
-      const along: number = distance(translation, rows[i]!.translation) / (high - low);
-      const across: number = radius / widest;
+      const { translation, rotation } = stations[i - 1]!;
+      const along: number = distance(translation, stations[i]!.translation) /
+        (high - low);
+      const across: number = rows[i - 1]!.radius * grown.thickness / widest;
       const placed = {
-        translation: add(translation, rotateVector(rotation, { x: 0, y: -low * along, z: 0 })), rotation,
+        translation: add(
+          translation,
+          rotateVector(rotation, { x: 0, y: -low * along, z: 0 }),
+        ),
+        rotation,
         scale: { x: across, y: along, z: across },
       };
       for (const mesh of meshes) copies.push(transformMesh(mesh, placed));
     }
   }
-  const twigs: IGrowthTwigs = { branches, scale: 1 };
+  const twigs: IGrowthTwigs = growthTwigs(grown);
   if (!solid) return [{ ...drawnForm(mergeMeshes(copies)), twigs }];
   const cells: IModelForm[] = [];
   for (const { positions } of copies) {

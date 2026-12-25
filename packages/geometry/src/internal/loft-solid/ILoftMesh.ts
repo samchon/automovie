@@ -7,5 +7,14 @@ export interface ILoftMesh {
   readonly owners: Int32Array;
   /** Sketch number along that part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /** Names of the parts, one for every place at which a part stands. */
   readonly parts: readonly string[];
+  /**
+   * Faces that lie turned over against the surface, and the place of the first
+   * of them. The mesh is drawn with them.
+   */
+  readonly turned: {
+    readonly count: number;
+    readonly at: readonly [number, number, number] | null;
+  };
 }

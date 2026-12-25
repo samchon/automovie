@@ -12,7 +12,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 describe("AutoMovieArchetypeAxillaryCrutch", (): void => {
   test("tops the crutch with its pad at the length and sets the handgrip's axis at its independent measured height", (): void => {
     for (const length of [45 * INCH, 61 * INCH]) {
-      const crutch = prepareStationery(AutoMovieArchetypeAxillaryCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeAxillaryCrutch.test.ts", line: 15, column: 40 }, ...MOBILITY_INPUTS.AxillaryCrutch, length }, 1));
+      const crutch = prepareStationery(AutoMovieArchetypeAxillaryCrutch.create({ ...MOBILITY_INPUTS.AxillaryCrutch, length }, 1));
       const y = archetypeExtent(crutch.reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12, `${length} from the floor to the length`);
       assert.ok(Math.abs(stationerySite(crutch.model, "pad").frame.translation.y - length) <= 1e-12, `${length} pad`);
@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeAxillaryCrutch", (): void => {
   });
 
   test("grips the handgrip across the shaft's diameter and stands the tip on the floor", (): void => {
-    const crutch = prepareStationery(AutoMovieArchetypeAxillaryCrutch.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeAxillaryCrutch.test.ts", line: 32, column: 38 }, ...MOBILITY_INPUTS.AxillaryCrutch }, 3));
+    const crutch = prepareStationery(AutoMovieArchetypeAxillaryCrutch.create({ ...MOBILITY_INPUTS.AxillaryCrutch }, 3));
     const aperture: number | undefined = stationerySite(crutch.model, "grip").aperture;
     assert.ok(aperture !== undefined && Math.abs(aperture - archetypeExtent(crutch.reader, "x", ["shaft"]).size) <= 1e-12);
     assert.equal(stationerySite(crutch.model, "tip").frame.translation.y, 0);

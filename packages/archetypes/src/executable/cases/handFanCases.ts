@@ -7,7 +7,6 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/handFanCases.ts";
 const REFERENCE = AutoMovieArchetypeHandFan.REFERENCE;
 
 /** A small fan of fewer and wider blades, and a small paddle. */
@@ -51,7 +50,6 @@ const covered = (fan: typeof REFERENCE.folding) => {
 };
 const folding = (changes: Folding = {}) =>
   AutoMovieArchetypeHandFan.create({
-    location: { file: FILE, line: 27, column: 3 },
     kind: "folding",
     ...REFERENCE.folding,
     ...changes,
@@ -105,9 +103,9 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("spread"),
       facingPromise("tip", "y", OWN.folding.openAngle),
       {
-        name: "the pinch lies at the middle of the stick",
+        name: "the pinch may close anywhere on the stick",
         read: { type: "size", site: "grip", of: "length" },
-        equals: OWN.folding.stickLength / 2,
+        equals: OWN.folding.stickLength,
       },
       ...covered(OWN.folding),
     ],
@@ -115,7 +113,6 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-paddle-own-sizes": {
     create: () =>
       AutoMovieArchetypeHandFan.create({
-        location: { file: FILE, line: 125, column: 7 },
         kind: "paddle",
         ...OWN.paddle,
       }),
@@ -133,7 +130,6 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-paddle": {
     create: () =>
       AutoMovieArchetypeHandFan.create({
-        location: { file: FILE, line: 86, column: 7 },
         kind: "paddle",
         ...REFERENCE.paddle,
       }),
@@ -149,9 +145,15 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { spread: 170 },
     faults: "Coordinate outside travel on spread",
   },
+  "handFan-folding-foot-wider-than-its-tip": {
+    create: () => folding({ ribWidth: 0.05 }),
+    promises: [MASS_PROMISE],
+  },
+  "handFan-folding-stick-wider-than-long": {
+    create: () => folding({ radius: 0.03 }),
+    promises: [MASS_PROMISE],
+  },
   ...faultyCases(folding, {
-    "handFan-folding-foot-wider-than-its-tip": [{ ribWidth: 0.05 }, "A blade is wider at its tip than at its foot."],
-    "handFan-folding-stick-wider-than-long": [{ radius: 0.03 }, "The narrow stick is longer than it is wide."],
     "handFan-folding-stick-past-its-shoulder": [{ stickLength: 0.2 }, "A blade widens before its shoulder."],
   }),
 };

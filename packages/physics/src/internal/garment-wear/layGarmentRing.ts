@@ -1,0 +1,119 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+
+import { GARMENT_LANES } from "./GARMENT_LANES";
+import type { IGarmentOutline } from "./IGarmentOutline";
+import type { IGarmentRing } from "./IGarmentRing";
+import type { IGarmentSection } from "./IGarmentSection";
+import type { IGarmentStrip } from "./IGarmentStrip";
+import { anchorGarmentStrip } from "./anchorGarmentStrip";
+import { laneGarmentOutline } from "./laneGarmentOutline";
+import { outlineGarmentSection } from "./outlineGarmentSection";
+import { slideGarmentStrips } from "./slideGarmentStrips";
+import { spotGarmentOutline } from "./spotGarmentOutline";
+
+/**
+ * Lay pieces round a part of a wearer.
+ *
+ * At each section the outline of the part is moved out until it is as long as the cloth that goes round
+ * it there, and each layer lies on the one below. The pieces slide round until their seams come together. Where
+ * two pieces of a layer cover the same place, the one stated first lies on the other, and so
+ * does the last end of a piece that goes round more than once.
+ *
+ * @param strips The pieces, in the order in which they are stated.
+ * @param sections The part at equal steps of level, from `low` on.
+ * @param seams Pairs of draw vertices that are sewn or closed.
+ * @param laps Metres of cloth of each layer that lie on its other end once it is closed.
+ * @param gap Metres that the innermost cloth keeps from the part.
+ * @param apart Metres between two cloths that lie on each other.
+ * @returns World place of each draw vertex.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): a piece goes along the section at its level, which lies as far off the body as the cloth is wider
+ */
+export function layGarmentRing(props: {
+  ring: IGarmentRing;
+  strips: readonly IGarmentStrip[];
+  sections: readonly IGarmentSection[];
+  low: number;
+  step: number;
+  seams: readonly (readonly [number, number])[];
+  laps: ReadonlyMap<number, number>;
+  gap: number;
+  apart: number;
+}): Map<number, IAutoMovieVector3> {
+  const { ring, strips, sections, low, step, seams, laps, gap, apart } = props;
+  const last: number = sections.length - 1;
+  const layers: readonly number[] = [...new Set(strips.map(({ layer }) => layer))].sort((a, b) => a - b);
+  /** For each layer the outline of each section, as long as its cloth. */
+  const outlines: Map<number, IGarmentOutline[]> = new Map();
+  let below: Float64Array = new Float64Array(sections.length).fill(gap);
+  let covered: number = 0;
+  for (const layer of layers) {
+    // Layers of other parts, which nobody states here, still take their room.
+    const least: Float64Array = below.map((offset) => offset + (layer - covered) * apart);
+    const offsets: Float64Array = least.map((offset, row) => {
+      const width: number = strips.reduce(
+        (sum, strip) => sum + (strip.layer === layer ? Math.max(0, strip.most[row]! - strip.least[row]!) : 0),
+        0,
+      ) - (laps.get(layer) ?? 0);
+      const bare: number = outlineGarmentSection(sections[row]!, 0).cumulative[GARMENT_LANES]!;
+      return Math.max(offset, (width - bare) / (2 * Math.PI));
+    });
+    outlines.set(layer, sections.map((section, row) => outlineGarmentSection(section, offsets[row]!)));
+    below = offsets;
+    covered = layer;
+  }
+
+  /** Way along the outline of each section to the place where a piece passes the line. */
+  const anchors: Float64Array[] = strips.map(({ layer, azimuth }) =>
+    Float64Array.from(outlines.get(layer)!, (outline) => anchorGarmentStrip(outline, azimuth)));
+  const owners: Map<number, number> = new Map(strips.flatMap(({ draws }, i) => draws.map((draw): [number, number] => [draw, i])));
+  const moves: Float64Array = slideGarmentStrips(strips.length, seams.flatMap(([from, to]) => {
+    const [a, b] = [owners.get(from), owners.get(to)];
+    if (a === undefined || b === undefined) return [];
+    const row: number = Math.round(rowOf((strips[a]!.levels.get(from)! + strips[b]!.levels.get(to)!) / 2));
+    const share = (i: number, draw: number): number =>
+      (anchors[i]![row]! + strips[i]!.ways.get(draw)!) / lengthOf(i, row);
+    const turn: number = share(b, to) - share(a, from);
+    return [{ a, b, gap: (turn - Math.round(turn)) * (lengthOf(a, row) + lengthOf(b, row)) / 2 }];
+  }));
+
+  const laid: Map<number, IAutoMovieVector3> = new Map();
+  for (const [i, strip] of strips.entries())
+    for (const draw of strip.draws) {
+      const level: number = strip.levels.get(draw)!;
+      const at: number = rowOf(level);
+      const row: number = Math.min(Math.floor(at), Math.max(0, last - 1));
+      const [p, q] = [spot(i, row, strip.ways.get(draw)!), spot(i, Math.min(last, row + 1), strip.ways.get(draw)!)];
+      const { origin, side, front } = ring.frame(level);
+      laid.set(draw, V.addScaled(
+        V.addScaled(origin, side, p[0] + (at - row) * (q[0] - p[0])),
+        front,
+        p[1] + (at - row) * (q[1] - p[1]),
+      ));
+    }
+  return laid;
+
+  function rowOf(level: number): number {
+    return Math.max(0, Math.min(last, (level - low) / step));
+  }
+  function lengthOf(i: number, row: number): number {
+    return outlines.get(strips[i]!.layer)![row]!.cumulative[GARMENT_LANES]!;
+  }
+  function spot(i: number, row: number, way: number): readonly [number, number] {
+    const { layer, least, most } = strips[i]!;
+    const outline: IGarmentOutline = outlines.get(layer)![row]!;
+    const length: number = lengthOf(i, row);
+    const target: number = anchors[i]![row]! + way + moves[i]!;
+    let lifts: number = Math.max(0, Math.floor((Math.min(way, most[row]!) - least[row]!) / length)) || 0;
+    for (let k: number = i + 1; k < strips.length; ++k) {
+      const other: IGarmentStrip = strips[k]!;
+      if (other.layer !== layer || other.most[row]! <= other.least[row]!) continue;
+      const past: number = target - (anchors[k]![row]! + other.least[row]! + moves[k]!);
+      if (past - length * Math.floor(past / length) < other.most[row]! - other.least[row]!) ++lifts;
+    }
+    const [x, z] = spotGarmentOutline(outline, laneGarmentOutline(outline, target));
+    const [u, v] = sections[row]!.centre;
+    const out: number = 1 + lifts * apart / Math.hypot(x - u, z - v);
+    return [u + out * (x - u), v + out * (z - v)];
+  }
+}

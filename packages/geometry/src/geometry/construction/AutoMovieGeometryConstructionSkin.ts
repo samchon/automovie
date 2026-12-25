@@ -6,9 +6,9 @@ import type {
 
 import { closeConstructionSkin } from "../../internal/construction-skin/closeConstructionSkin";
 import { meshConstructionSkin } from "../../internal/construction-skin/meshConstructionSkin";
-import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
 import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
+import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
 
 /**
  * A realized construction's skin: every face's open end that its chain closes

@@ -9,9 +9,9 @@ export interface IAutoMovieEnvironmentRelationOn {
   piece: string;
 
   /**
-   * Id of that model's level `stack-top` or `surface` site. The piece's lowest
-   * point lies on it and its footprint inside it. What lies on a slope is an
-   * entry of its own on the anchor `<piece>/<site>`.
+   * Id of a site of that model with an area, such as a `surface`, a `stack-top` or a
+   * `seat`. The piece's lowest point lies on it and its footprint inside it. On a site that
+   * leans the piece leans with it.
    */
   site: string;
 

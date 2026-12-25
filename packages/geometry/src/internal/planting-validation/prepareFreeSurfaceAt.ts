@@ -1,6 +1,7 @@
-import type { IAutoMovieFluidDomain } from "@automovie/interface";
-
-import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
+import type {
+  IAutoMovieFluidDomain,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Prepare the free-surface elevation of one fluid domain under a world point, or
@@ -15,10 +16,10 @@ import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
  */
 export function prepareFreeSurfaceAt(
   domain: IAutoMovieFluidDomain,
-): (point: IFreeSurfaceAtPoint) => number | null {
+): (point: IAutoMovieVector3) => number | null {
   const { origin, cellX, cellZ, columns, rows }: typeof domain.grid =
     domain.grid;
-  return (point: IFreeSurfaceAtPoint): number | null => {
+  return (point: IAutoMovieVector3): number | null => {
     const column: number = Math.floor((point.x - origin.x) / cellX);
     const row: number = Math.floor((point.z - origin.z) / cellZ);
     if (column < 0 || column >= columns) return null;

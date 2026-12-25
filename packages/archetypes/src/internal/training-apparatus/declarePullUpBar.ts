@@ -11,10 +11,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
-
-type Dimension = AutoMovieArchetypePullUpBar.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A round bar along X, level between two uprights.
@@ -24,12 +23,16 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
  *
  * Each upright stands on a floor plate. With guys, two cables hold the head of
  * each to anchors in the floor, one ahead of the bar and one behind.
+ *
+ * A bar with a sag gives between its uprights as far as its channel says.
  */
 export function declarePullUpBar(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePullUpBar.IParams,
   guyed: boolean,
+  sags: boolean,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePullUpBar.Affordance, Dimension> {
+  const colors = { ...TRAINING_COLORS.pullUpBar, ...params.colors };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
@@ -43,21 +46,29 @@ export function declarePullUpBar(
     { name: "right", side: -1, end: "y-min" },
   ] as const;
   /** On an upright's axis, one radius outside the length between the two. */
-  const axis = (side: 1 | -1, y: IAutoMovieModelDeclaration.IBind<number, Dimension>): Node<IAutoMovieModelAnchor> => ({
+  const axis = (
+    side: 1 | -1,
+    y: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: { x: scaled(side * 0.5, length), y },
     reach: { x: scaled(side, upright) },
   });
+  const give = sags
+    ? saggingBar<Dimension>({
+        part: "bar",
+        span: sum(length, scaled(2, upright)),
+        sag: quantity<Dimension>("sag"),
+      })
+    : null;
   return {
     type: "model", location: params.location, id: params.id ?? "pullUpBar",
-    name: PULL_UP_BAR_NAMES[params.kind],
+    name: PULL_UP_BAR_NAMES[params.kind ?? "gym"],
     draw,
     parts: [
       {
-        // @todo The bar stays straight under a swing. The engine's elastic rod,
-        // which bends by its load and springs back, replaces this stiff one.
         id: "bar",
-        color: "#b8bcc2",
+        color: colors.bar,
         shape: {
           type: "strut",
           radius,
@@ -68,7 +79,7 @@ export function declarePullUpBar(
       ...uprights.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
         {
           id: `upright-${name}`,
-          color: "#5a5f66",
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: upright,
@@ -78,20 +89,25 @@ export function declarePullUpBar(
         },
         {
           id: `plate-${name}`,
-          color: "#5a5f66",
+          color: colors.frame,
           shape: { type: "box", width: plate, height: plateThickness, depth: plate },
         },
       ]),
     ],
+    // The bar ends in the uprights' axes.
+    fits: [{ parts: ["bar", ...uprights.map(({ name }) => `upright-${name}`)], depth: upright }],
     connections: uprights.map(({ name, side }) => ({
       parent: axis(side, 0),
       child: { part: `plate-${name}`, align: { y: "min" as const } },
     })),
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
     lines: guyed
       ? uprights.flatMap(({ name, side }) =>
-          ([["front", 1], ["rear", -1]] as const).map(([way, ahead]): Node<IAutoMovieModelLine> => ({
+          ([["front", 1], ["rear", -1]] as const).map((
+            [way, ahead],
+          ): Node<IAutoMovieModelLine> => ({
             id: `guy-${name}-${way}`,
-            color: "#8b9096",
+            color: colors.guys,
             radius: guy,
             from: { part: `upright-${name}`, align: { y: "max" } },
             to: {
@@ -107,7 +123,6 @@ export function declarePullUpBar(
     sites: touching([
       {
         id: "bar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "bar",
@@ -123,3 +138,6 @@ export function declarePullUpBar(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypePullUpBar.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -3,22 +3,28 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TRANSIT_BUS_FLOOR } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_FLOOR";
+import { TRANSIT_BUS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS";
+import { TRANSIT_BUS_COLORS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_COLORS";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
+import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
+import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 
 /** Constructs a low-floor city bus with passenger contacts, doors and steering. */
 export namespace AutoMovieArchetypeTransitBus {
   /** Height of the shared aisle and doorway thresholds above the road in metres, independent of aisle width. */
-  export const FLOOR: number = TRANSIT_BUS_FLOOR;
+  export const FLOOR: number = TRANSIT_BUS.floor;
 
   /**
-   * Builds a rigid, two-door low-floor city bus for boarding, standing and
+   * Builds a rigid low-floor city bus with any number of curbside doorways, two
+   * where the author states none, for boarding, standing and
    * seated passenger scenes. The origin is at road height under the center of
    * the body. +Z points forward and −X faces the curb in right-hand traffic.
    * Open either door by advancing its leader to half the doorway width, in
-   * metres. The threshold and aisle are level with one another. Board the front
+   * metres. Its lamps are dark until the channels `headlamps`, `tailLamps`,
+   * `brakeLamps`, `indicatorLeft` and `indicatorRight` light them, from 0 for off to 1
+   * for on. The threshold and aisle are level with one another. Board the front
    * door toward +X, travel along the aisle and exit the rear door toward −X.
    *
    * The New Flyer 40-foot Xcelsior supplies the nominal envelope, floor height
@@ -49,7 +55,7 @@ export namespace AutoMovieArchetypeTransitBus {
   /** Source location, optional scene identifier, aisle width and build. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique in the scene; defaults to `transitBus`. */
     id?: string;
@@ -62,18 +68,21 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /**
      * Adds an overhead rail with this many hanging straps, and a stop button on
-     * the rear doorway's stanchion. Absent: the doorway stanchions alone.
+     * the rearmost doorway's stanchion. Absent: the doorway stanchions alone.
      */
     standingFittings?: IStandingFittings;
 
     /** Adds a fare reader ahead of the front doorway. Absent: none. */
     fareReader?: boolean;
 
-    /** The driver's place and the steering; a group left out is authored. */
+    /** The driver's place and the steering; a group left out is an estimate. */
     cab?: Readonly<Partial<ICab>>;
 
     /** How the bus is made; a group left out is as in the 40-foot bus. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**
@@ -121,7 +130,14 @@ export namespace AutoMovieArchetypeTransitBus {
     /** The closed box over each wheel. */
     housing: IHousing;
 
-    /** The two curbside doorways. */
+    /**
+     * The curbside doorways, any number of them. The wall and its windows fill
+     * what they leave. A door that meets a wheel housing or its neighbour is
+     * reported.
+     */
+    doorways: readonly IDoorway[];
+
+    /** What every doorway is made to. */
     door: IDoor;
 
     /**
@@ -131,8 +147,9 @@ export namespace AutoMovieArchetypeTransitBus {
     window: { sill: number; endSill: number; pitch: number; post: number };
 
     /**
-     * A lamp's size, how far it stands in from the body's side and its lower
-     * edge over the floor.
+     * A lamp's size, how far it stands in from the body's side, its lower edge over the
+     * floor, the height of the indicator on top of it, a head lamp's beam and the lenses'
+     * colours, unlit and lit.
      */
     lamp: {
       width: number;
@@ -140,6 +157,9 @@ export namespace AutoMovieArchetypeTransitBus {
       depth: number;
       inset: number;
       above: number;
+      indicator: number;
+      beam: IVehicleBeam;
+      lenses: IVehicleLenses;
     };
 
     /** The air conditioner's width, its length and the station where it starts. */
@@ -172,19 +192,6 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /** The glazing's density as a share of the body's. */
     glassDensity: number;
-
-    /** The colours of the body and hubs, and of floor, bumpers and tyres. */
-    bodyColor: string;
-    darkColor: string;
-
-    /** The colours of the glazing, the seats and the stanchions. */
-    glassColor: string;
-    seatColor: string;
-    poleColor: string;
-
-    /** The colours of the lamps at the front and at the rear. */
-    headlampColor: string;
-    tailLampColor: string;
   }
 
   /** The closed box over each wheel, metres. */
@@ -202,14 +209,23 @@ export namespace AutoMovieArchetypeTransitBus {
     sheet: number;
   }
 
-  /** A doorway of two leaves that slide apart, metres. */
+  /** A curbside doorway. */
+  export interface IDoorway {
+    /** Its name, unique on the bus, with which its affordances begin. */
+    id: DoorwayId;
+
+    /** Station of its middle. */
+    station: number;
+
+    /** Whether its stanchion stands ahead of it, 1, or behind it, -1. */
+    pole: -1 | 1;
+  }
+
+  /** The names of doorways: `middle1` and on are those between the two ends. */
+  export type DoorwayId = "front" | "rear" | `middle${number}`;
+
+  /** The two leaves of a doorway, which slide apart, metres. */
   export interface IDoor {
-    /** Station of the front doorway's middle, ahead of the front axle. */
-    front: number;
-
-    /** Station of the rear doorway's middle, between the axles. */
-    rear: number;
-
     /** Width of one leaf, half the doorway's. */
     leaf: number;
 
@@ -278,7 +294,7 @@ export namespace AutoMovieArchetypeTransitBus {
 
   /**
    * The driver's place on the street side, ahead of the front axle, metres and
-   * degrees. It has no pedals yet.
+   * degrees.
    */
   export interface ICab {
     /**
@@ -320,6 +336,23 @@ export namespace AutoMovieArchetypeTransitBus {
     };
 
     /**
+     * The two pedals, plates that turn about their heels on the raised floor: how
+     * far ahead of the steering wheel's centre the heels stand, how far each
+     * pedal's middle lies to the driver's right, the plates' width, length and
+     * thickness, their lean over the floor at rest and how far they turn down.
+     */
+    pedals: {
+      ahead: number;
+      accelerator: number;
+      brake: number;
+      width: number;
+      length: number;
+      thickness: number;
+      lean: number;
+      travel: number;
+    };
+
+    /**
      * The driver's seat: how far its middle lies behind the steering wheel's
      * centre, the cushion's height over the raised floor, its width and depth,
      * its back's height, the thickness of cushion and back, and the pedestal.
@@ -334,17 +367,35 @@ export namespace AutoMovieArchetypeTransitBus {
       backThickness: number;
       pedestal: { width: number; depth: number };
     };
-
-    /** The colour of the driver's seat. */
-    seatColor: string;
   }
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the body and the wheels' hubs.
+   * - `dark`: the floor, the bumpers, the tyres and the driver's controls.
+   * - `glass`: the glazing.
+   * - `poles`: the stanchions beside the doorways.
+   * - `seats`, `driverSeat`: those of the passengers and the driver's.
+   */
+  export type Colored =
+    | "body"
+    | "dark"
+    | "glass"
+    | "seats"
+    | "poles"
+    | "driverSeat";
+
+  /** The authored colors of a bus whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRANSIT_BUS_COLORS;
 
   /** The clear span in metres between the innermost seat edges. */
   export type Dimension = "aisleWidth";
 
   /**
    * The affordance ids. `+Z` points forward and the curb side is `-X`; each
-   * door bay has the same five ids, prefixed `front` or `rear`:
+   * doorway has the same five ids, which begin with its name, here `front` and
+   * `rear`:
    *
    * - `wheel`: the steering wheel, a positive turn to the left, with
    *   `leftSteeringGrip` and `rightSteeringGrip` on its rim.
@@ -352,6 +403,8 @@ export namespace AutoMovieArchetypeTransitBus {
    *   follows `wheel` so that both roll about one centre.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each
    *   road wheel's roll about its axle. Left is `+X`.
+   * - `accelerator`, `brake`: a pedal's turn about its heel, a positive one down,
+   *   with `acceleratorPad` and `brakePad` on its face for the sole.
    * - `driverSeat`: the driver's seat, facing forward.
    * - `frontDoor`, `rearDoor`: each bay's leading leaf, a slider whose travel,
    *   one leaf's width, opens it along `+Z`.
@@ -380,6 +433,10 @@ export namespace AutoMovieArchetypeTransitBus {
   export type Affordance =
     | StandingRailAffordance
     | "wheel"
+    | "accelerator"
+    | "acceleratorPad"
+    | "brake"
+    | "brakePad"
     | "leftSteeringGrip"
     | "rightSteeringGrip"
     | "frontLeftWheel"
@@ -390,16 +447,7 @@ export namespace AutoMovieArchetypeTransitBus {
     | "rearRightSpin"
     | "driverSeat"
     | "fareReader"
-    | "frontDoor"
-    | "frontDoorFollower"
-    | "frontDoorway"
-    | "frontThreshold"
-    | "frontGrabRail"
-    | "rearDoor"
-    | "rearDoorFollower"
-    | "rearDoorway"
-    | "rearThreshold"
-    | "rearGrabRail"
+    | `${DoorwayId}${"Door" | "DoorFollower" | "Doorway" | "Threshold" | "GrabRail"}`
     | "aisle"
     | "seat";
 }

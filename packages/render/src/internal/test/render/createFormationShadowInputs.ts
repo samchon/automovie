@@ -3,56 +3,48 @@ import type {
   IAutoMovieFormationMotion,
   IAutoMovieModel,
 } from "@automovie/interface";
-import type { AutoMovieRenderFormation } from "../../../index";
+import type { AutoMovieRenderPopulation } from "../../../index";
 
-import { IDENTITY_TRANSFORM } from "../engine/IDENTITY_TRANSFORM";
 import { createModel } from "../engine/createModel";
 
 /**
- * A rigid box with two declared idle cycles, assembled through the ordinary
- * model and compact-formation boundaries. Root bob has zero ground stride, so
- * seconds independently determine its phase without a hand-written table.
+ * A rigid box in a compact population, under two cues of unlike motions when
+ * `cyclic`.
  */
 export function createFormationShadowInputs(
   count: number = 2,
   cyclic: boolean = true,
-): Parameters<typeof AutoMovieRenderFormation.buildInstancedFormation>[0] {
-  const formation: ReturnType<
-    typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation
-  > = AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
-    formation: {
+): Parameters<typeof AutoMovieRenderPopulation.buildPopulation>[0] {
+  const population: ReturnType<
+    typeof AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation
+  > = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+    population: {
       id: "shadow-unit",
       model: "box",
       count: Math.max(1, count),
       layout: {
-        kind: "line",
-        files: Math.max(1, count),
-        ranks: 1,
-        spacing: { lateral: 0.01, depth: 1 },
+        kind: "grid",
+        rows: 1,
+        columns: Math.max(1, count),
+        spacing: { x: 0.01, z: 1 },
       },
       anchor: { x: 0, y: 0, z: 0 },
       facingDeg: 0,
       seed: 7,
-      capabilities: [],
-      heroOverrides: [],
     },
     projectionRadii: new Map([["box", 3]]),
   });
   if (count === 0) {
-    formation.count = 0;
-    formation.anonymousCount = 0;
-    formation.chunks = [];
+    population.count = 0;
+    population.anonymousCount = 0;
+    population.chunks = [];
   }
   const model: IAutoMovieModel = createModel({
-    id: "box-rig",
-    bones: [
-      {
-        bone: "hips",
-        parent: null,
-        rest: IDENTITY_TRANSFORM,
-        constraint: null,
-      },
-    ],
+    rig: {
+      type: "rig", id: "box-rig",
+      links: [{ id: "hips", mass: null, solids: [] }],
+    },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
   model.parts[0]!.attachedBone = "hips";
   model.parts[0]!.name = "first-box";
@@ -68,30 +60,6 @@ export function createFormationShadowInputs(
     name: "third-box",
     material: "second-palette",
   });
-  model.profiles = [
-    {
-      id: "box-cycles",
-      name: "box-cycles",
-      drivers: [],
-      limits: [],
-      gaits: cyclic
-        ? [
-            {
-              name: "bob",
-              period: 1,
-              rootBob: { center: 1.5, amplitude: 0.5, phase: 0 },
-              limbs: [],
-            },
-            {
-              name: "high",
-              period: 2,
-              rootBob: { center: 2, amplitude: 0.25, phase: 0 },
-              limbs: [],
-            },
-          ]
-        : [],
-    },
-  ];
   const still: IAutoMovieFormationMotion["from"] = {
     translation: { x: 0, y: 0, z: 0 },
     facingOffsetDeg: 0,
@@ -101,9 +69,8 @@ export function createFormationShadowInputs(
     ? [
         {
           id: "bob-cue",
-          formation: formation.id,
-          action: "hold",
-          gait: "bob",
+          formation: population.id,
+          motion: "bob",
           start: 0,
           end: 1,
           from: still,
@@ -112,9 +79,8 @@ export function createFormationShadowInputs(
         },
         {
           id: "high-cue",
-          formation: formation.id,
-          action: "hold",
-          gait: "high",
+          formation: population.id,
+          motion: "high",
           start: 1,
           end: 3,
           from: still,
@@ -124,8 +90,8 @@ export function createFormationShadowInputs(
       ]
     : [];
   return {
-    formation,
-    models: new Map([[formation.lod[0]!.runtimeModel, model]]),
+    population,
+    models: new Map([[population.lod[0]!.runtimeModel, model]]),
     motions,
   };
 }

@@ -5,44 +5,32 @@ import {
   type IAutoMovieConstraintError,
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueActivityRange,
-  type IAutoMovieDialogueExpressionLayers,
-  type IAutoMovieDialogueMouth,
   type IAutoMovieDialogueVisemeCompilation,
-  type IAutoMovieDialogueVisemeTimeline,
-  type IAutoMovieHumanVisemeWeights,
   type IAutoMovieJoinDialogueVisemes,
   type IAutoMovieLoudnessMeter,
-  type IAutoMovieLowerFilmSoundEvents,
   type IAutoMovieMasterProductionSound,
   type IAutoMovieMeasureLipSyncLag,
-  type IAutoMovieMixFilmSound,
   type IAutoMovieProductionPhonemesToVisemes,
   type IAutoMovieProductionSoundRaster,
   type IAutoMovieProductionViseme,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
+  type IAutoMovieResolvedRig,
   type IAutoMovieResult,
-  type IAutoMovieSampleDialogueExpression,
-  type IAutoMovieSampleDialogueMouth,
   type IAutoMovieSoundLayout,
 } from "@automovie/interface";
 
-import { soundEventTone as soundEventToneInternal } from "../internal/contact-foley/soundEventTone";
 import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
-import { sampleDialogueExpression as sampleDialogueExpressionInternal } from "../internal/dialogue-visemes/sampleDialogueExpression";
-import { sampleDialogueMouth as sampleDialogueMouthInternal } from "../internal/dialogue-visemes/sampleDialogueMouth";
-import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsInternal } from "../internal/dialogue-visemes/sampleDialogueVisemeWeights";
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
 import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
+import { soundOpening as soundOpeningInternal } from "../internal/lip-sync/soundOpening";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
 import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
-import { dialogueEnvelopeJaws as dialogueEnvelopeJawsInternal } from "../internal/sound-mixing/dialogueEnvelopeJaws";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
-import { lowerFilmSoundEvents as lowerFilmSoundEventsInternal } from "../internal/sound-planning/lowerFilmSoundEvents";
 import { deriveSoundPropagation as deriveSoundPropagationInternal } from "../internal/sound-propagation/deriveSoundPropagation";
 import { assertRasterInput as assertRasterInputInternal } from "../internal/sound-rasters/assertRasterInput";
 import { soundSpectrogram as soundSpectrogramInternal } from "../internal/sound-rasters/soundSpectrogram";
@@ -72,15 +60,6 @@ export namespace AutoMovieFilmSound {
     endFrame: number;
   }
 
-  /** Timeline and film frame used to sample viseme weights. */
-  export interface IVisemeFrame {
-    /** Borrowed joined dialogue viseme timeline. */
-    timeline: IAutoMovieDialogueVisemeTimeline;
-    /** Film-global frame, which may be fractional. */
-    frame: number;
-    /** Film frames per second. */
-    fps: number;
-  }
   /** Applies a declared room-path response to interleaved PCM. */
   export function applyInteriorAcousticResponse(
     props: IAutoMovieApplyInteriorAcousticResponse.IProps,
@@ -113,17 +92,6 @@ export namespace AutoMovieFilmSound {
     return dialogueActivityInternal(levels, range);
   }
 
-  /**
-   * Computes the opening of a human adult's jaw in millimetres for every frame of
-   * a line, in proportion to `dialogueActivity`.
-   */
-  export function dialogueEnvelopeJaws(
-    levels: ArrayLike<number>,
-    range?: IAutoMovieDialogueActivityRange,
-  ): number[] {
-    return dialogueEnvelopeJawsInternal(levels, range);
-  }
-
   /** Derives distance, arrival and spectral propagation for a sound cue. */
   export function deriveSoundPropagation(
     props: IAutoMovieDeriveSoundPropagation.IProps,
@@ -139,42 +107,15 @@ export namespace AutoMovieFilmSound {
   }
 
   /**
-   * Lowers the events and footfalls a film's played shots realize onto its
-   * frame grid, heard from each shot's camera, for render's `mixFilmSound`.
-   *
-   * The frame count is a nonnegative safe integer. An entry that extends past
-   * the film contributes only the events on frames the film actually draws.
-   *
-   * @throws {Error} When the frame clock is invalid, an entry plays an
-   *   undeclared shot, or the compiled shot's sound evidence is inconsistent.
+   * Masters a rendered mix to its integrated loudness and true-peak targets. A master
+   * that still misses its loudness is given with a finding that tells by how much.
    */
-  export function lowerFilmSoundEvents(
-    props: IAutoMovieLowerFilmSoundEvents.IProps,
-  ): IAutoMovieMixFilmSound.IEvents {
-    const lowered: IAutoMovieResult<
-      IAutoMovieMixFilmSound.IEvents,
-      IAutoMovieConstraintError,
-      IAutoMovieMixFilmSound.IEvents | null
-    > = lowerFilmSoundEventsInternal(props);
-    if (lowered.success) return lowered.value;
-    throw new Error(lowered.errors[0]!.reason);
-  }
-
-  /** Lower independent played events and retain findings from refused sounds. */
-  export function prepareFilmSoundEvents(
-    props: IAutoMovieLowerFilmSoundEvents.IProps,
-  ): IAutoMovieResult<
-    IAutoMovieMixFilmSound.IEvents,
-    IAutoMovieConstraintError,
-    IAutoMovieMixFilmSound.IEvents | null
-  > {
-    return lowerFilmSoundEventsInternal(props);
-  }
-
-  /** Masters a rendered mix to its integrated loudness and true-peak targets. */
   export function masterProductionSound(
     props: IAutoMovieMasterProductionSound.IProps,
-  ): IAutoMovieRenderedProductionSound {
+  ): IAutoMovieResult<
+    IAutoMovieRenderedProductionSound,
+    IAutoMovieConstraintError
+  > {
     return masterProductionSoundInternal(props);
   }
 
@@ -190,6 +131,22 @@ export namespace AutoMovieFilmSound {
     return measureLipSyncLagInternal(props);
   }
 
+  /**
+   * Tells how far a body stands in one of its sounds, from 0 at rest to 1 in the whole
+   * sound, or null where the body has no such sound.
+   *
+   * @param rig The admitted rig of the body.
+   * @param values The values of all its coordinates.
+   * @param sound Id of the sound in `IAutoMovieRig.sounds`.
+   */
+  export function soundOpening(
+    rig: Pick<IAutoMovieResolvedRig, "rig" | "coordinates" | "shares">,
+    values: ArrayLike<number>,
+    sound: string,
+  ): number | null {
+    return soundOpeningInternal(rig, values, sound);
+  }
+
   /** Samples one dialogue line's linear RMS level on its film-frame clock. */
   export function dialogueFrameLevels(
     clock: IFrameClock,
@@ -199,28 +156,14 @@ export namespace AutoMovieFilmSound {
     return dialogueFrameLevelsInternal(clock, line, samples);
   }
 
-  /** Maps admitted IPA phoneme chunks to timed production visemes. */
+  /**
+   * Maps IPA phoneme chunks to timed production visemes. A letter outside the alphabet and
+   * a chunk without a span are passed over and named by a finding.
+   */
   export function phonemesToVisemes(
     props: IAutoMovieProductionPhonemesToVisemes.IProps,
-  ): IAutoMovieProductionViseme[] {
+  ): IAutoMovieResult<IAutoMovieProductionViseme[], IAutoMovieConstraintError> {
     return phonemesToVisemesInternal(props);
-  }
-
-  /**
-   * Returns the deterministic tone assigned to one production sound event.
-   *
-   * Every kind but `contact` is a fixed tone the mixer shapes with its shared
-   * envelope. `contact` returns the default contact, one `"soft"` participant
-   * of 0.3 m struck at 1 m/s, whose modes already carry their own decay; the
-   * mixer plays each contact event's own planned `contact` quantities.
-   */
-  export function soundEventTone(
-    kind: IAutoMovieProductionSoundEvent["kind"],
-    t: number,
-    normalized: number,
-    noise: number,
-  ): number {
-    return soundEventToneInternal(kind, t, normalized, noise);
   }
 
   /** Produces a spectrogram raster of the mean of all channels, two by default. */
@@ -255,7 +198,14 @@ export namespace AutoMovieFilmSound {
     return speechEndFrameInternal(clock, startFrame, samples);
   }
 
-  /** Renders an admitted production sound plan into fresh interleaved PCM. */
+  /**
+   * Renders a production sound plan into fresh interleaved PCM.
+   *
+   * What cannot be mixed, such as a value outside its range or a line that is longer than
+   * its span, is left out or replaced and named by a finding, and all the rest is heard.
+   * An event that is no contact and states no `sound.source` is silent, which one warning
+   * for each kind of event tells with its seconds.
+   */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
   ): IAutoMovieResult<
@@ -265,26 +215,6 @@ export namespace AutoMovieFilmSound {
     return renderProductionSoundInternal(props);
   }
 
-  /** Samples one actor's dialogue expression at an arbitrary film second. */
-  export function sampleDialogueExpression(
-    props: IAutoMovieSampleDialogueExpression.IProps,
-  ): IAutoMovieDialogueExpressionLayers {
-    return sampleDialogueExpressionInternal(props);
-  }
-
-  /** Samples one actor's dialogue mouth at an arbitrary film second. */
-  export function sampleDialogueMouth(
-    props: IAutoMovieSampleDialogueMouth.IProps,
-  ): IAutoMovieDialogueMouth {
-    return sampleDialogueMouthInternal(props);
-  }
-
-  /** Samples the viseme weights active at an arbitrary film second. */
-  export function sampleDialogueVisemeWeights(
-    props: IVisemeFrame,
-  ): IAutoMovieHumanVisemeWeights {
-    return sampleDialogueVisemeWeightsInternal(props);
-  }
   /**
    * Create a streaming ITU-R BS.1770-5 meter for interleaved PCM at a rate in
    * hertz, 48 kHz by default. The loudspeakers of a layout give each channel its

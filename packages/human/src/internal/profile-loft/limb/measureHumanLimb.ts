@@ -4,23 +4,49 @@ import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
+import { raiseHumanMark } from "./raiseHumanMark";
 
-/** Sizes of one person's trunk or limb: every share of the form times the person's own girths. */
+/** Sizes of one person's trunk or limb: every share of the form times the person's own measures. */
 export function measureHumanLimb(
-  { stations, swellings }: IHumanLimbForm, body: IHumanGirths,
+  { stations, swellings, layer, breast }: IHumanLimbForm, body: IHumanGirths,
 ): IHumanLimbMeasures {
-  const read = (tape: keyof IHumanGirths): number => {
-    const value: number | undefined = body[tape];
-    if (value === undefined) throw new RangeError(`Missing girth: ${tape}`);
-    return value;
+  const read = <Key extends keyof IHumanGirths>(name: Key): NonNullable<IHumanGirths[Key]> => {
+    const value: IHumanGirths[Key] = body[name];
+    if (value === undefined) throw new RangeError(`Missing measure: ${name}`);
+    return value as NonNullable<IHumanGirths[Key]>;
   };
-  const girths: number[] = stations.map(({ girth }) =>
-    Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths), 0));
+  const girths: number[] = stations.map(({ girth, own }) => (own && body[own]) ??
+    Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths & keyof typeof girth), 0));
   const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(stations.map(({ place }) => place), girths);
+  /** Thickness of the fat, if the section were round. */
+  const fatAt = (place: number, radius: number): number => {
+    if (!layer) throw new RangeError("A swelling with a tissue needs the form's layer of fat");
+    const share: number = shareAt(layer.map((entry) => [entry.place, entry[read("sex")]]), place) * read("bodyFatPercentage") / 100;
+    return radius * (1 - Math.sqrt(1 - Math.min(1, share)));
+  };
   return {
     girths,
-    swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, over }]) => [
-      name, height * (over ? body[over[0]] - body[over[1]] : Spline.evaluate(girthAt, place)) / (2 * Math.PI),
-    ])),
+    owns: Object.fromEntries(stations.flatMap(({ own }, i) => (own && body[own] !== undefined ? [[i, own] as const] : []))),
+    swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, width, tissue, bone }]) => {
+      const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
+      return [name, tissue ? raiseHumanMark({
+        tissue, height, radius, bone: bone ? read(bone) : 0, layer: fatAt(place, radius), half: width * Math.PI / 180 * radius,
+      }) : height * radius];
+    })),
+    sections: Object.fromEntries(stations.flatMap(({ section }, i) => {
+      if (section === undefined || section === "chest" || section === "hip") return [];
+      const size: readonly [number | undefined, number | undefined] = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
+      return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
+    })),
+    ...(body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
+    ...(breast && read("sex") === "female" && { breast: { width: read("bustPointWidth"), girth: body.chestCircumference } }),
   };
+}
+
+/** Value between two places on the straight line, and that of the nearest one outside. */
+function shareAt(line: readonly (readonly [place: number, value: number])[], place: number): number {
+  const next: number = line.findIndex(([at]) => at >= place);
+  if (next <= 0) return line.at(next)![1];
+  const [[from, low], [to, high]] = [line[next - 1]!, line[next]!];
+  return low + (high - low) * (place - from) / (to - from);
 }

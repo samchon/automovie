@@ -91,33 +91,28 @@ export namespace IAutoMovieSurfaceNetwork {
    * normal, so its generating endpoint tangent lies in that plane. Cell
    * averaging and subdivision remain separate; this is not a final-skin normal
    * guarantee.
+   *
+   * Its `type` says how a bridge may meet it: `free` when no bridge loop runs
+   * along it, `across` for loops of the `across` rule and `along` for loops of
+   * every other rule.
    */
-  export interface ICurve {
-    /** Start node. */
-    from: string;
+  export type ICurve = ICurveFree | ICurveAcross | ICurveAlong;
 
-    /** End node, different from the start. */
-    to: string;
+  /** A curve that no bridge loop runs along. */
+  export interface ICurveFree extends ICurveBase {
+    /** Discriminator. */
+    type: "free";
+  }
 
-    /**
-     * Points between, metres; omitted, the curve is the straight segment
-     * between the nodes.
-     */
-    through?: IAutoMovieVector3[];
-
-    /** Segments by tier, positive integers. */
-    segments: IAutoMovieSurfaceNetwork.ICounts;
+  /** A curve of bridge loops whose tangent rule is `across`. */
+  export interface ICurveAcross extends ICurveBase {
+    /** Discriminator. */
+    type: "across";
 
     /**
-     * Direction a bridge leaves or enters the curve along, needed only when the
-     * curve is part of a bridge loop whose tangent rule is not `across`.
-     */
-    direction?: IAutoMovieVector3;
-
-    /**
-     * Normal of the surface the bridges make along the curve, needed only when
-     * the curve is part of a bridge loop with the `across` rule: a bridge then
-     * leaves the curve along this normal crossed with the loop's direction, so
+     * Normal of the surface the bridges make along the curve, of any length but
+     * zero: a bridge leaves the curve along this normal crossed with the loop's
+     * direction, so
      * opposite loop directions supply opposite cross-boundary input tangents.
      * This constrains the generating rows rather than certifying the final
      * subdivision normals. The normal holds at the curve's middle; toward an
@@ -125,7 +120,37 @@ export namespace IAutoMovieSurfaceNetwork {
      * which supplies a continuous normal-hint field where the interpolated
      * vector is nonzero.
      */
-    normal?: IAutoMovieVector3;
+    normal: IAutoMovieVector3;
+  }
+
+  /** A curve of bridge loops whose tangent rule is not `across`. */
+  export interface ICurveAlong extends ICurveBase {
+    /** Discriminator. */
+    type: "along";
+
+    /**
+     * Direction a bridge leaves or enters the curve along, of any length but
+     * zero.
+     */
+    direction: IAutoMovieVector3;
+  }
+
+  /** What every curve states. */
+  export interface ICurveBase {
+    /** Start node. */
+    from: string;
+
+    /** End node, different from the start. */
+    to: string;
+
+    /**
+     * Points between, metres, in order; with none the curve is the straight
+     * segment between the nodes.
+     */
+    through: IAutoMovieVector3[];
+
+    /** Segments by tier, positive integers. */
+    segments: IAutoMovieSurfaceNetwork.ICounts;
 
     /**
      * Optional sharpness of edges lying along this curve, from 0 to 10 or
@@ -193,9 +218,9 @@ export namespace IAutoMovieSurfaceNetwork {
      * encloses when the loop runs counterclockwise about `N`. `across` places
      * each generating row's endpoint tangent in the supplied plane, while
      * `normal` supplies its perpendicular. Final joined-skin normals and
-     * curvature require separate evaluation. Points of a curve edge take the
-     * curve's `normal` as `N` under `across` and the curve's `direction` under
-     * every other rule.
+     * curvature require separate evaluation. A curve edge of an `across` loop
+     * names an `across` curve, whose `normal` is `N`; under every other rule it
+     * names an `along` curve and takes its `direction`.
      */
     tangent: "normal" | "inward" | "forward" | "backward" | "across";
   }
@@ -249,7 +274,7 @@ export namespace IAutoMovieSurfaceNetwork {
    * valence four whose loop neighbours lie opposite, beside rows of such
    * vertices, so the limit along it is a uniform cubic B-spline. The sweep's
    * points are scaled radially by a factor along `u`, the
-   * sampled-overshoot-policy spline through 1 at the sweep's other rings at one
+   * shape-preserving cubic through 1 at the sweep's other rings at one
    * `u` and, at each such loop, the factor solved so the fitted cage's limit
    * perimeter there matches, holding its end values beyond the outermost knots;
    * the factor is solved at rest for each tier and retained, without re-solving

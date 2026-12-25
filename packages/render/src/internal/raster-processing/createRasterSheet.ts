@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCaptureBudget,
   IAutoMovieRasterImage,
+  IAutoMovieRasterLabelFont,
 } from "@automovie/interface";
 
 import type { IRasterSheet } from "./IRasterSheet";
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterSheetCaption } from "./measureRasterSheetCaption";
 
 /**
@@ -22,8 +24,9 @@ export function createRasterSheet(
   cellHeight: number,
   reduction: IAutoMovieCaptureBudget["reduction"],
   lines: number,
+  font: IAutoMovieRasterLabelFont = RASTER_LABEL_FONT,
 ): IRasterSheet {
-  const strip: number = measureRasterSheetCaption(cellHeight, lines);
+  const strip: number = measureRasterSheetCaption(cellHeight, lines, font);
   if (
     ![capacity, columns, cellWidth, cellHeight, lines].every(
       (value: number): boolean => value > 0,
@@ -53,6 +56,7 @@ export function createRasterSheet(
     cellHeight,
     strip,
     lines,
+    font,
     reduction,
   };
 }

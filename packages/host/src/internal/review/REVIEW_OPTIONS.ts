@@ -1,9 +1,9 @@
 import type { IHostOption } from "../command/IHostOption";
+import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import type { IReviewActivity } from "./IReviewActivity";
 import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
 import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
 import { REVIEW_MODES } from "./REVIEW_MODES";
-import { REVIEW_PREPARE_MS } from "./REVIEW_PREPARE_MS";
 
 /** The options `automovie review` takes. */
 export const REVIEW_OPTIONS: readonly IHostOption[] = [
@@ -11,7 +11,7 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
     name: "url",
     modes: [REVIEW_MODES.inspector],
     value: "<address>",
-    text: "Address of the running inspector page to record.",
+    text: "Address of the running page to record. The inspector declares its playback; another page declares window.__automoviePlayback.",
   },
   {
     name: "seconds",
@@ -23,8 +23,8 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
     name: "timeout-ms",
     modes: [REVIEW_MODES.inspector],
     value: "<ms>",
-    text: "Longest silence of the page while it loads, and before each of its controls appears. Each progress report starts it again.",
-    default: String(REVIEW_PREPARE_MS),
+    text: "Longest silence of the page while it loads and before its first frame. Each progress report starts it again.",
+    default: String(PAGE_TIMEOUT_DEFAULT),
   },
   {
     name: "file",

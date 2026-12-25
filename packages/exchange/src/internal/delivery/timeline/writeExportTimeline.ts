@@ -8,7 +8,7 @@ import type {
 
 import type { AutoMovieExport } from "../../../export";
 import type { IOtioClip } from "./IOtioClip";
-
+import type { IOtioTrack } from "./IOtioTrack";
 import { lowerOtio } from "./lowerOtio";
 import { otioRange } from "./otioRange";
 import { otioSchema } from "./otioSchema";
@@ -22,13 +22,16 @@ import { settleOtioSchemas } from "./settleOtioSchemas";
  *
  * The delivered film becomes a video and an audio track over the one file.
  * Per-shot takes become one video track whose clips keep their media, blends
- * and retimes. Schema names, versions and fields follow the writers of
+ * and retimes. Each layer of the cut becomes a video track above. Schema names, versions and fields follow the writers of
  * AcademySoftwareFoundation/OpenTimelineIO 363d71e8a9 (Apache-2.0).
  * `options.schemas` states older versions; the release that `props.schema` names
  * decides nothing.
  *
  * What does not agree is told in the warnings and written as `settleExportTimeline` and
  * `settleOtioSchemas` settle it. It fails when the cut has no row or no frame rate.
+ *
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * the schema names, versions and fields of a timeline
  */
 export function writeExportTimeline(
   props: IAutoMovieExportTimeline,
@@ -39,12 +42,21 @@ export function writeExportTimeline(
   null
 > {
   const errors: IAutoMovieExportError[] = [];
-  const schemas: Readonly<Record<string, number>> = settleOtioSchemas(options.schemas ?? {}, errors);
-  const settled: IAutoMovieExportTimeline | null = settleExportTimeline(props, errors);
+  const schemas: Readonly<Record<string, number>> = settleOtioSchemas(
+    options.schemas ?? {},
+    errors,
+  );
+  const settled: IAutoMovieExportTimeline | null = settleExportTimeline(
+    props,
+    errors,
+  );
   if (settled === null) return { success: false, value: null, errors };
   const { frameRate, media }: IAutoMovieExportTimeline = settled;
-  const { clips, losses }: ReturnType<typeof planOtioClips> =
+  const { tracks, losses }: ReturnType<typeof planOtioClips> =
     planOtioClips(settled);
+  const clips: readonly IOtioClip[] = tracks.flatMap(
+    (track: IOtioTrack): IOtioClip[] => track.clips,
+  );
 
   const marked: Map<number, object[]> = new Map(
     clips
@@ -88,16 +100,16 @@ export function writeExportTimeline(
     }));
   }
 
-  function track(kind: "Video" | "Audio"): object {
+  function track(kind: "Video" | "Audio", level: IOtioTrack): object {
     return {
       OTIO_SCHEMA: otioSchema("Track"),
       metadata: {},
-      name: kind,
+      name: level.layer ?? kind,
       source_range: null,
       effects: [],
       markers: [],
       enabled: true,
-      children: clips.flatMap((clip: IOtioClip): object[] => [
+      children: level.clips.flatMap((clip: IOtioClip): object[] => [
         ...(clip.transition === null
           ? []
           : [transitionOf(clip.transition, frameRate)]),
@@ -128,10 +140,11 @@ export function writeExportTimeline(
       effects: [],
       markers: [],
       enabled: true,
-      children:
-        media.type === "delivered"
-          ? [track("Video"), track("Audio")]
-          : [track("Video")],
+      // A layer is a picture only, so the sound follows the entries.
+      children: [
+        ...tracks.map((level: IOtioTrack): object => track("Video", level)),
+        ...(media.type === "delivered" ? [track("Audio", tracks[0])] : []),
+      ],
     },
   };
   return {
@@ -209,7 +222,9 @@ function gapOf(clip: IOtioClip): object {
 function clipOf(clip: IOtioClip, markers: object[]): object {
   return {
     OTIO_SCHEMA: otioSchema("Clip"),
-    metadata: {},
+    metadata: clip.weights === undefined
+      ? {}
+      : { automovie: { weights: clip.weights } },
     name: clip.name,
     source_range: otioRange(clip.range),
     effects:

@@ -4,7 +4,6 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { faultyCases } from "./internal/faultyCases";
 
-const FILE = "src/executable/cases/turnstileCases.ts";
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
 const ARMS = ["arm-0", "arm-1", "arm-2"] as const;
 
@@ -12,7 +11,6 @@ const tripod = (
   change: Partial<AutoMovieArchetypeTurnstile.IReference<"tripod">> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeTurnstile.create({
-    location: { file: FILE, line: 13, column: 3 },
     kind: "tripod",
     ...REFERENCE.tripod,
     ...change,
@@ -22,7 +20,6 @@ const flap = (
   change: Partial<AutoMovieArchetypeTurnstile.IReference<"flap">> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeTurnstile.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "flap",
     ...REFERENCE.flap,
     ...change,

@@ -5,70 +5,44 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
-import { HUMAN_CAPTURE_BODY_VIEWS } from "../HUMAN_CAPTURE_BODY_VIEWS";
-import { HUMAN_CAPTURE_POSE_MATRIX } from "../HUMAN_CAPTURE_POSE_MATRIX";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
-import type { IHumanCaptureBodyFrame } from "../IHumanCaptureBodyFrame";
-import type { IHumanCapturePoseEntry } from "../IHumanCapturePoseEntry";
-import { buildHumanCaptureActionMatrix } from "../buildHumanCaptureActionMatrix";
-import { buildHumanCaptureBodyMatrix } from "../buildHumanCaptureBodyMatrix";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
+import type { IHumanCaptureShot } from "../IHumanCaptureShot";
+import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
+import { mountHumanCaptureLayer } from "../mountHumanCaptureLayer";
 
 /**
  * Draw an opaque sports set on a private, single-instance figure.
- * Keep the existing skin materials' deformation hooks. Their template is
- * exclusively owned by this draw scene and disposed with it.
  *
- * `underwear` and `report-dressed` first turn every surface into a matte
- * mannequin. `dressed` keeps the surfaces its caller painted and mounted.
- * `underwear` draws its own neutral, seated and sprint frames; the others
- * draw the report's frames.
+ * The set is refitted at each placement, during which the figure is hidden. Where the set cannot
+ * be mounted or refitted the person is drawn without it, and standard error names the reason. The
+ * figure's template belongs to this scene alone and is disposed with it.
+ *
+ * @param mannequin Whether every surface first becomes a matte clay, which keeps the
+ *   deformation of its material. Otherwise the caller's paint stays.
+ * @param follow What else follows the drawn skin at each placement, after the set.
  */
 export function buildHumanUnderwearMatrix(
-  input: Omit<IHumanVisemeScene, "mouth">,
-  centre: THREE.Vector3,
-  size: number,
+  figure: IHumanCaptureFigure,
+  shots: readonly IHumanCaptureShot[],
   mount: (
     prepared: IAutoMovieHumanPreparedSkin,
     instance: IAutoMovieRenderModelInstance,
     choice: IAutoMovieHumanUnderwear,
   ) => { update(): void; dispose(): void },
-  protocol: "report-dressed" | "underwear" | "dressed" = "underwear",
+  choice: Readonly<IAutoMovieHumanUnderwear>,
+  { mannequin, follow }: { readonly mannequin: boolean; readonly follow?: () => void },
 ): IHumanCaptureActionScene {
-  const { root, instance, prepared } = input;
+  const { root, instance, prepared }: IHumanCaptureFigure = figure;
   root.visible = false;
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
-  if (!(body instanceof THREE.SkinnedMesh))
-    throw new Error("A posed body mesh is required for the garment inspection.");
-  const frames: IHumanCaptureBodyFrame[] = [];
-  function add(name: string, ...views: number[]): void {
-    const entryIndex: number = HUMAN_CAPTURE_POSE_MATRIX.findIndex(
-      (entry: IHumanCapturePoseEntry): boolean => entry.name === name,
-    );
-    if (entryIndex < 0) throw new Error(`Missing garment pose ${name}.`);
-    for (const index of views)
-      frames.push({
-        entryIndex,
-        entry: HUMAN_CAPTURE_POSE_MATRIX[entryIndex]!,
-        view: HUMAN_CAPTURE_BODY_VIEWS[index]!,
-        region: null,
-      });
-  }
-  if (protocol === "underwear") {
-    add("neutral", 0, 1, 4, 5);
-    add("seated-90-90", 4);
-    add("athletic-sprint-compound", 4);
-    add("seated-90-90", 2);
-    add("athletic-sprint-compound", 5);
-  }
-
-  if (protocol !== "dressed") instance.model.object.traverse((
-    object: THREE.Object3D,
-  ): void => {
+  if (mannequin) instance.model.object.traverse((object: THREE.Object3D): void => {
     if (!(object instanceof THREE.Mesh)) return;
     const material: unknown = object.material;
-    if (!(material instanceof THREE.MeshStandardMaterial))
-      throw new Error("Expected a physical mannequin surface.");
+    if (!(material instanceof THREE.MeshStandardMaterial)) {
+      console.error(`The surface ${object.name} keeps its own material, which cannot become clay.`);
+      return;
+    }
     material.color.setHex(0xb9bec4);
     material.emissive.setHex(0);
     material.vertexColors = false;
@@ -79,58 +53,65 @@ export function buildHumanUnderwearMatrix(
       material.transmission = 0;
     material.needsUpdate = true;
   });
-  const garment: ReturnType<typeof mount> = mount(prepared, instance, {
-    bottom: "boxerBriefs",
-    top: "bra",
-    color: "#145c78",
-  });
-  const onPlaced = (): void => {
-    if (!body.matrixWorld.equals(instance.model.object.matrixWorld))
-      throw new Error("The garment requires body vertices in model space.");
-    garment.update();
-    for (const name of ["underwear.bra", "underwear.boxerBriefs"]) {
-      const piece: THREE.Object3D | undefined = instance.model.object.getObjectByName(
-        name,
-      );
+  const names: readonly string[] = [choice.top, choice.bottom].filter((name) => name !== "none").map((name) => `underwear.${name}`);
+  const garment: ReturnType<typeof mount> | undefined = names.length === 0
+    ? undefined
+    : mountHumanCaptureLayer("the garments", () => mount(prepared, instance, choice));
+  const pieceOf = (name: string): THREE.Object3D | undefined => instance.model.object.getObjectByName(name);
+  const refit = (set: ReturnType<typeof mount>): void => {
+    try {
+      if (!body?.matrixWorld.equals(instance.model.object.matrixWorld))
+        throw new Error("The garment requires body vertices in model space.");
+      set.update();
+    } catch (error) {
+      // The cloth would hang where the last pose had it.
+      for (const name of names) {
+        const piece: THREE.Object3D | undefined = pieceOf(name);
+        if (piece !== undefined) piece.visible = false;
+      }
+      console.error("The person is drawn without the garments, which could not be fitted to the pose:", error);
+      return;
+    }
+    for (const name of names) {
+      const piece: THREE.Object3D | undefined = pieceOf(name);
       if (!(piece instanceof THREE.Mesh) || !piece.visible ||
           !(piece.material instanceof THREE.Material) ||
           !piece.material.visible || piece.material.transparent || piece.material.opacity !== 1 ||
           !piece.geometry.getAttribute("position")?.count)
-        throw new Error(`Missing opaque garment surface ${name}.`);
+        console.error(`The person is drawn without an opaque garment surface ${name}.`);
     }
   };
+  const onPlaced = (): void => {
+    if (garment !== undefined) refit(garment);
+    follow?.();
+  };
   try {
-    const matrix: IHumanCaptureActionScene = protocol === "underwear"
-      ? buildHumanCaptureBodyMatrix(input, { frames, onPlaced }, centre, size)
-      : buildHumanCaptureActionMatrix(
-          { ...input, mouth: prepared.mouth },
-          "report",
-          centre,
-          size,
-          onPlaced,
-        );
+    const matrix: IHumanCaptureActionScene = buildHumanCaptureSurvey(figure, shots, { onPlaced });
     let disposed: boolean = false;
     return {
       ...matrix,
       async seek(seconds: number): Promise<void> {
         if (disposed) throw new Error("Disposed garment inspection.");
         root.visible = false;
-        await matrix.seek(seconds);
-        if (!disposed) root.visible = true;
+        try {
+          await matrix.seek(seconds);
+        } finally {
+          if (!disposed) root.visible = true;
+        }
       },
       dispose(): void {
         if (disposed) return;
         disposed = true;
         root.visible = false;
         try {
-          garment.dispose();
+          garment?.dispose();
         } finally {
-          input.dispose();
+          figure.dispose();
         }
       },
     };
   } catch (error) {
-    garment.dispose();
+    garment?.dispose();
     throw error;
   }
 }

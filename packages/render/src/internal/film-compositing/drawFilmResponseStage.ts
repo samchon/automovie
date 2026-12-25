@@ -1,10 +1,11 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
+import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
-import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmResponseStagePrior } from "./IFilmResponseStagePrior";
 import type { IFilmTargets } from "./IFilmTargets";
@@ -12,6 +13,7 @@ import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawBeautyScene } from "./drawBeautyScene";
 import { drawFilmGlare } from "./drawFilmGlare";
 import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
+import { nameWhiteBalance } from "./nameWhiteBalance";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 import { readRendererOptics } from "./readRendererOptics";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
@@ -35,11 +37,13 @@ export function drawFilmResponseStage(
 ): void {
   const { renderer, scene, camera }: typeof props = props;
   const plain: boolean = props.optics === undefined;
-  if (plain && readSceneMedium(scene) === null) {
+  if (plain && readSceneMedia(scene).length === 0) {
     drawBeautyScene(renderer, scene, camera);
     return;
   }
-  const optics: IAutoMovieFilmOptics = props.optics ?? readRendererOptics(renderer);
+  const optics: IAutoMovieFilmOptics = props.optics ??
+    readRendererOptics(renderer);
+  nameWhiteBalance(scene, optics);
   const targets: IFilmTargets = prepareFilmResponseTargets(
     stage,
     props.width,
@@ -48,7 +52,8 @@ export function drawFilmResponseStage(
   );
   // Like the renderer's own draw, a plain one keeps the clear's alpha, and
   // writes light instead of a picture into a target that is not displayed.
-  stage.final.uniforms.uAlpha!.value = props.alpha === undefined && !plain ? 0 : 1;
+  stage.final.uniforms.uAlpha!.value =
+    props.alpha === undefined && !plain ? 0 : 1;
   stage.final.uniforms.uBlock!.value = props.supersample ?? 1;
   const prior: IFilmResponseStagePrior = {
     target: renderer.getRenderTarget(),
@@ -72,16 +77,17 @@ export function drawFilmResponseStage(
       renderer.autoClear = true;
       if (props.accumulated !== true) {
         renderer.setRenderTarget(targets.linear);
-        drawBeautyScene(renderer, scene, camera);
-        applyFilmMediumPass(stage.medium, {
-          ...props,
-          linear: targets.linear,
-          index: 0,
-        });
+        drawBeautyScene(renderer, scene, camera, (): IFilmHaze | null =>
+          applyFilmMediumPass(stage.medium, {
+            ...props,
+            linear: targets.linear,
+            index: 0,
+          }),
+        );
       }
 
       // 2. The glare kernels, each at its pyramid level, and their sum.
-      if (AutoMovieFilmPass.glareKernels(optics.glare).length !== 0)
+      if (AutoMovieGeometryFilmPassOperations.filmGlareKernels(optics.glare).length !== 0)
         drawFilmGlare(stage, renderer, targets);
 
       // 3. The response, into the host's target.

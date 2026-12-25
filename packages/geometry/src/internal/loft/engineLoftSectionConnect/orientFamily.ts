@@ -1,6 +1,5 @@
-
-import { orient } from "../engineLoftSectionBoundary/orient";
 import type { IAutoMovieFamily } from "../../../geometry/construction/IAutoMovieFamily";
+import { orient } from "../engineLoftSectionBoundary/orient";
 
 /** Reflect a whole endpoint family once, including station derivative signs. */
 export function orientFamily(

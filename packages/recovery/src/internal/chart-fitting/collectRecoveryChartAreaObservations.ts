@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RECOVERY_SETTINGS } from "../operation-settings/RECOVERY_SETTINGS";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet";
 
@@ -18,21 +20,19 @@ import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet
 export function collectRecoveryChartAreaObservations(
   input: IAutoMovieRecoveryChartAreaObservations.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartAreaObservations.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartAreaObservations.IResult | null> {
+  return settleRecoveryInput(input, ["maxObservations", "physicalGradientLengthMm"], collect, {
+    maxObservations: RECOVERY_SETTINGS.maxObservationRows,
+  });
+}
+
+function collect(
+  input: IAutoMovieRecoveryChartAreaObservations.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartAreaObservations.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartAreaObservations.IResult | null> {
   const maxObservations: number = input.maxObservations ?? Infinity;
-  if (
-    maxObservations < 49 ||
-    input.parameters.length !== input.verticesMm.length
-  )
-    return refuseRecoveryAdmission("$input", { observations: input.parameters.length, vertices: input.verticesMm.length, maxObservations: input.maxObservations },
-      "One chart parameter per source vertex and at least 49 observation slots.", "Aligned private observations and a positive quadrature budget are required",
-      "Supply paired source positions and chart parameters with space for one quadrature batch.");
-  if (
-    input.physicalGradientLengthMm !== undefined &&
-    input.physicalGradientLengthMm < 0
-  )
-    return refuseRecoveryAdmission("$input.physicalGradientLengthMm", input.physicalGradientLengthMm,
-      "A nonnegative exchange length in millimetres.", "The physical-gradient exchange length must be nonnegative",
-      "Use a positive derivative exchange length or omit the derivative objective.");
+  if (input.parameters.length !== input.verticesMm.length)
+    return refuseRecoveryAdmission("$input", { observations: input.parameters.length, vertices: input.verticesMm.length },
+      "One chart parameter per source vertex.", "Aligned private observations are required",
+      "Supply paired source positions and chart parameters.");
   for (const axis of ["u", "v"] as const) {
     const knots: readonly number[] = input[axis];
     if (
@@ -175,7 +175,11 @@ export function collectRecoveryChartAreaObservations(
     }
     return output;
   }
-  function within(value: number, triangle: readonly Vertex[], axis: 0 | 1 | 2): number {
+  function within(
+    value: number,
+    triangle: readonly Vertex[],
+    axis: 0 | 1 | 2,
+  ): number {
     const a: number = triangle[0]!.point[axis],
       b: number = triangle[1]!.point[axis],
       c: number = triangle[2]!.point[axis];
@@ -225,10 +229,34 @@ export function collectRecoveryChartAreaObservations(
     const s0v: number = source[0]!.uv[1];
     const s1v: number = source[1]!.uv[1];
     const s2v: number = source[2]!.uv[1];
-    const minU: number = s0u < s1u ? (s0u < s2u ? s0u : s2u) : (s1u < s2u ? s1u : s2u);
-    const maxU: number = s0u > s1u ? (s0u > s2u ? s0u : s2u) : (s1u > s2u ? s1u : s2u);
-    const minV: number = s0v < s1v ? (s0v < s2v ? s0v : s2v) : (s1v < s2v ? s1v : s2v);
-    const maxV: number = s0v > s1v ? (s0v > s2v ? s0v : s2v) : (s1v > s2v ? s1v : s2v);
+    const minU: number = s0u < s1u
+      ? s0u < s2u
+        ? s0u
+        : s2u
+      : s1u < s2u
+        ? s1u
+        : s2u;
+    const maxU: number = s0u > s1u
+      ? s0u > s2u
+        ? s0u
+        : s2u
+      : s1u > s2u
+        ? s1u
+        : s2u;
+    const minV: number = s0v < s1v
+      ? s0v < s2v
+        ? s0v
+        : s2v
+      : s1v < s2v
+        ? s1v
+        : s2v;
+    const maxV: number = s0v > s1v
+      ? s0v > s2v
+        ? s0v
+        : s2v
+      : s1v > s2v
+        ? s1v
+        : s2v;
     for (let patch: number = 0; patch < rectangles.length; patch++) {
       const [u0, u1, v0, v1]: readonly [number, number, number, number] =
         rectangles[patch]!;

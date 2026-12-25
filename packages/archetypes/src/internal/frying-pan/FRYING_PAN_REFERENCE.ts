@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
 
 /**
- * One authored skillet layout for display and for callers without a measured
- * pan. No product was measured for it; every figure is an authored choice.
- * The helper handle is absent here; its option states its own length.
+ * One skillet. The sizes are estimates that an author can state over. The
+ * helper handle is absent here; its option states its own length.
  */
 export const FRYING_PAN_REFERENCE: Readonly<
   Record<AutoMovieArchetypeFryingPan.PrimaryDimension, number>

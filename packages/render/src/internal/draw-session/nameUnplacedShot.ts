@@ -14,5 +14,6 @@ export function nameUnplacedShot(
   about: string,
   message: string,
 ): void {
-  if (scene !== undefined) setDrawFault(scene, { code: "shot-unplaced", about, message });
+  if (scene !== undefined)
+    setDrawFault(scene, { code: "shot-unplaced", about, message });
 }

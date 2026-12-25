@@ -1,6 +1,6 @@
-/** The version folder and archive file of one stored preparation. */
+/** The folder and the file of one stored preparation. */
 export interface IPageArchiveAddress {
-  /** The version partition, created before writes. */
+  /** The folder of the producer, created before writes. */
   folder: string;
 
   /** The archive file, named by the preparation's content hash. */

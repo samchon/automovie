@@ -1,6 +1,16 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
+
+import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
+import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
+import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
+import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
+import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createCribArchetype } from "../../internal/bed-geometry/createCribArchetype";
-import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
 /** Constructs an enclosed crib with a mattress surface and graspable side rails. */
 export namespace AutoMovieArchetypeCrib {
@@ -18,7 +28,7 @@ export namespace AutoMovieArchetypeCrib {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCrib.Affordance,
-    AutoMovieArchetypeBed.Dimension
+    IBedInputs.Dimension
   > {
     return createCribArchetype(params, seed);
   }
@@ -36,30 +46,65 @@ export namespace AutoMovieArchetypeCrib {
     | "width";
 
   /**
-   * The mattress `surface`, the `leftRail` and `rightRail` bar centrelines on
-   * opposite sides, and `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
-   * `rearRightLift`: hook grips under the flat lower rails of the two sides
+   * The mattress `top`, the `leftRailGrip` and `rightRailGrip` bar centrelines on
+   * opposite sides, and `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip` and
+   * `rearRightGrip`: hook grips under the flat lower rails of the two sides
    * near the corners, `+Y` down and `+X` along `+Z`, left `+X`, front `+Z`,
    * where two people carry the crib. The floor below them is open.
    */
   export type Affordance =
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "leftRail"
-    | "rearLeftLift"
-    | "rearRightLift"
-    | "rightRail"
-    | "surface";
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "leftRailGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip"
+    | "rightRailGrip"
+    | "top";
 
   /**
    * Optional scene ID, build and crib values in the admitted interior, frame,
    * thickness and mass bands or a specimen's.
    */
   export interface IParams extends Pick<
-    AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "width" | "length" | "height" | "rail" | "thickness" | "mass" | "sizes"
+    IBedInputs,
+    | "location"
+    | "id"
+    | "width"
+    | "length"
+    | "height"
+    | "rail"
+    | "thickness"
+    | "mass"
+    | "sizes"
+    | "squeeze"
   > {
-    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.crib`. */
-    build?: Partial<AutoMovieArchetypeBed.ICribBuild>;
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What the bed is made to, metres unless stated. */
+  export type IBuild = IBedInputs.ICribBuild;
+
+  /** The build where the author states none; an estimate where no source is named. */
+  export const BUILD: Readonly<IBuild> = BED_BUILD.crib;
+
+  /**
+   * What has a color of its own: the `frame` with its posts and rails, and the
+   * `mattress`.
+   */
+  export type Colored = IBedInputs.Colored;
+
+  /** The authored colors, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BED_COLORS.crib;
+
+  /** Metres for lengths and kilograms for the mass. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BED_UNITS;
+
+  /** The published sizes. The author states every size that has none here. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    BED_BANDS.crib;
 }

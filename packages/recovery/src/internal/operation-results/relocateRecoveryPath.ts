@@ -12,7 +12,9 @@ export function relocateRecoveryPath(
   let found: string | null = null;
   for (const from of Object.keys(places))
     if (
-      (path === from || path.startsWith(`${from}.`) || path.startsWith(`${from}[`)) &&
+      (path === from ||
+        path.startsWith(`${from}.`) ||
+        path.startsWith(`${from}[`)) &&
       (found === null || from.length > found.length)
     )
       found = from;

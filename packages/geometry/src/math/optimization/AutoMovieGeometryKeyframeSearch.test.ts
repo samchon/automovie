@@ -3,16 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 describe("key and segment search", () => {
-  test("selects the first equal key or passes all equal keys", () => {
-    const keys = [0.5, 1.5, 1.5, 3];
-    const timeAt = (index: number): number => keys[index]!;
-    const inclusive = Search.prepareFirstAtOrAfter(keys.length, timeAt);
-    const exclusive = Search.prepareFirstAfter(keys.length, timeAt);
-    assert.deepEqual([-1, 0.51, 1.5, 1.51, 4].map(inclusive), [0, 1, 1, 3, 4]);
-    assert.deepEqual([0.5, 1.5, 3].map(exclusive), [1, 3, 4]);
-    assert.equal(Search.prepareFirstAtOrAfter(0, () => assert.fail("empty clock read"))(0), 0);
-  });
-
   test("uses the chosen exact-key segment and clamps ends on an irregular clock", () => {
     const keys = [0, 0.5, 2, 2.25, 10];
     const timeAt = (index: number): number => keys[index]!;

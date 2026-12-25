@@ -8,8 +8,10 @@ import { measureHumanHairPart } from "./measureHumanHairPart";
  * Share of the scalp that shows beside each follicle under hair that lies.
  *
  * Hair leaves a part and a hairline to one side, so the first hairs lie bare
- * and each step inward adds those rooted before it. The share falls by e over
- * the same way as `showHumanScalp` gives a middle part. Gathered hair leaves the
+ * and each step inward adds those rooted before it. At two hairs per square
+ * millimetre of 67 micrometres each, they lie once over the scalp after 7.5 mm. The
+ * share that shows falls by e over half of that, since a covered hair's root can also
+ * be its widest part and still hide. Gathered hair leaves the
  * hairline all round the head, and hair that falls covers it but in front. Hair
  * that spreads on its way to a tie opens gaps, so some of it is rooted everywhere.
  *

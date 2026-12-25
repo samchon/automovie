@@ -29,7 +29,9 @@ export function bindSurfaceMotion(
   const targets: IAutoMovieMeshMorphTarget[] = [];
   const slots: (number | null)[] = kept.map(
     ({ mesh, time }: ISurfaceMoment, index: number): number | null => {
-      if (index === 0 || (equal(mesh.positions, base.positions) && equal(mesh.normals, base.normals)))
+      if (
+        index === 0 || (equal(mesh.positions, base.positions) && equal(mesh.normals, base.normals))
+      )
         return null;
       targets.push({
         name: `${time} s`,

@@ -19,6 +19,9 @@ export interface IMotionRow {
   /** Identity of everything the case was given. Absent only when unsupported. */
   readonly inputHash?: string;
 
+  /** How often each work of the compiler's sessions was done up to this row, when it was asked for. */
+  readonly work?: Readonly<Record<string, number>>;
+
   /** Times, counts and further hashes, each name ending in `Hash` being compared. */
   readonly [field: string]: unknown;
 }

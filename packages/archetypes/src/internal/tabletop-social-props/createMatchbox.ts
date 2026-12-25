@@ -9,20 +9,11 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareMatch } from "./declareMatch";
-
-type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-const CARD: string = "#b83c2e";
-const BOARD: string = "#d9c7a0";
-const STRIP: string = "#4b3626";
 
 /**
  * A box of matches lying flat along `+Z`: an open-ended sleeve with a striking
@@ -33,9 +24,10 @@ export function createMatchbox(
   params: AutoMovieArchetypeTabletopSocialProps.IMatchboxParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, matches, ...fixed } = params;
+  const { kind: _kind, location, id, matches, head, ...fixed } = params;
   const { play, strikeLength, strikeThickness } =
     TABLETOP_SOCIAL_PROPS_REFERENCE.matchbox;
+  const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...params.colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const length = { dimension: "length" } as const;
@@ -75,7 +67,7 @@ export function createMatchbox(
       outer: rectangle(trayHalf, wall, trayTop),
       depth: wall,
     },
-    color: BOARD,
+    color: painted.tray,
   });
   const strip = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
@@ -85,7 +77,7 @@ export function createMatchbox(
       height: difference(height, scaled(2, wall)),
       depth: strike,
     },
-    color: STRIP,
+    color: painted.strike,
   });
   const seat = (name: string, z: Value): Node<IAutoMovieModelConnection> => ({
     parent: { part: null, offset: { z } },
@@ -120,6 +112,8 @@ export function createMatchbox(
         },
       },
       sum(trayFloor, scaled(0.5, headDiameter)),
+      params.colors,
+      head,
     ),
   );
 
@@ -136,10 +130,8 @@ export function createMatchbox(
       choices: {
         kind: { value: "matchbox", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
-      // @todo The compiler has no check that a part stays inside another over
-      // a joint's travel. Once it has, the matches are declared inside the
-      // tray and the tray inside the sleeve, and the sums over the box's
-      // length, height, width and travel go.
+      // The matches stay in the tray and the tray in the sleeve over the whole
+      // draw by these sums of sizes.
       constraints: [
         {
           terms: { length: 1, wall: -2, stickLength: -1 },
@@ -157,9 +149,9 @@ export function createMatchbox(
           reason: "The match heads fit side by side in the tray.",
         },
         {
-          terms: { stickLength: 1, headLength: -2 },
+          terms: { stickLength: 1, headLength: -1 },
           minimum: 0,
-          reason: "The fingers hold more stick than there is head.",
+          reason: "The head covers an end of the stick.",
         },
         {
           terms: { headDiameter: 1, stickWidth: -1 },
@@ -171,13 +163,9 @@ export function createMatchbox(
           minimum: 0,
           reason: "The tray stays in the sleeve when drawn.",
         },
-        {
-          terms: { length: 1, strikeLength: -1 },
-          minimum: 0,
-          reason: "The striking strips lie on the sleeve.",
-        },
       ],
     },
+    relations: [{ type: "on", things: ["strikeStrip", "strikeStripFar"], of: "sleeve" }],
     parts: [
       {
         id: "sleeve",
@@ -187,7 +175,7 @@ export function createMatchbox(
           holes: [rectangle(sleeveHalf, wall, sleeveTop)],
           depth: length,
         },
-        color: CARD,
+        color: painted.sleeve,
       },
       {
         id: "trayBody",
@@ -205,7 +193,7 @@ export function createMatchbox(
           ],
           depth: innerLength,
         },
-        color: BOARD,
+        color: painted.tray,
       },
       end("trayFront"),
       end("trayBack"),
@@ -241,7 +229,6 @@ export function createMatchbox(
     sites: touching([
       {
         id: "sleeve",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "sleeve",
@@ -249,14 +236,11 @@ export function createMatchbox(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: width,
         length,
       },
       {
         id: "trayPush",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "trayBack",
@@ -269,7 +253,6 @@ export function createMatchbox(
       },
       {
         id: "trayInside",
-        kind: "cavity",
         at: { part: "trayBody", offset: { y: layerTop } },
         width: scaled(2, trayInner),
         depth: innerLength,
@@ -279,8 +262,6 @@ export function createMatchbox(
       },
       {
         id: "strikeStrip",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "strikeStrip",
@@ -296,3 +277,9 @@ export function createMatchbox(
     physics: { mass, material: "paper" },
   };
 }
+type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

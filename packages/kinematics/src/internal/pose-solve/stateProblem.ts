@@ -10,6 +10,7 @@ import { askSpeeds } from "./askSpeeds";
 import { bendFrames } from "./bendFrames";
 import { chooseBends } from "./chooseBends";
 import { findJoints } from "./findJoints";
+import { keepLinks } from "./keepLinks";
 import { listFreedoms } from "./listFreedoms";
 import { readFrames } from "./readFrames";
 import { settleQuestion } from "./settleQuestion";
@@ -24,49 +25,120 @@ import { settleQuestion } from "./settleQuestion";
  *
  * What cannot be stated is left out, and the problem tells it beside its answer.
  */
-export function stateProblem(question: AutoMovieKinematicsPoseSolve.IProps): IPoseProblem {
+export function stateProblem(
+  question: AutoMovieKinematicsPoseSolve.IProps,
+): IPoseProblem {
   const findings: StagedFinding[] = [];
-  const props: AutoMovieKinematicsPoseSolve.IProps = settleQuestion(question, findings);
+  const props: AutoMovieKinematicsPoseSolve.IProps = settleQuestion(
+    question,
+    findings,
+  );
   const { staging, part, masses, moved, solids } = props;
-  const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort((a: number, b: number): number => a - b);
+  const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort(
+    (a: number, b: number): number => a - b,
+  );
   const { bodies, freedoms } = listFreedoms(props);
-  const statements: readonly number[] = ascending([...part.statements].filter((number: number): boolean => staging.statements[number]!.rank !== null));
-  const additions: readonly number[] = ascending(moved.map(({ statement }) => statement));
-  const ground = prepareGround(props, [...statements, ...additions]);
+  const statements: readonly number[] = ascending(
+    [...part.statements].filter(
+      (number: number): boolean => staging.statements[number]!.rank !== null,
+    ),
+  );
+  const additions: readonly number[] = ascending(
+    moved.map(({ statement }) => statement),
+  );
+  const ties: readonly number[] = ascending(
+    [...part.statements].filter(
+      (number: number): boolean => staging.statements[number]!.statement.type === "coupling",
+    ),
+  );
+  const ground = prepareGround(props, [...statements, ...ties, ...additions]);
   findings.push(...ground.findings);
 
   const asks: Map<number, readonly StatementAsk[]> = new Map(ground.asks);
-  const wanted: readonly (readonly StatementAsk[])[] = statements.map((number: number) => asks.get(number)!);
+  const wanted: readonly (readonly StatementAsk[])[] = statements.map(
+    (number: number) => asks.get(number)!,
+  );
   let next: number = -1;
   const centres: readonly number[] = masses.map(({ bodies: group }): number => {
     const mass: IAutoMovieResolvedFrameDerived = {
-      type: "derived", rule: { type: "mass", bodies: Array.from(group, (body: number): string => staging.bodies[body]!.id) },
-      of: [], bodies: group, statements: new Int32Array(), moment: -1,
+      type: "derived",
+      rule: {
+        type: "mass",
+        bodies: Array.from(
+          group,
+          (body: number): string => staging.bodies[body]!.id,
+        ),
+      },
+      of: [],
+      bodies: group,
+      statements: new Int32Array(),
+      moment: -1,
     };
     asks.set(next, [readFrames(mass)]);
     return next--;
   });
-  const joints: readonly IPoseProblem.IKeptFrames[] = findJoints(bodies, staging.staging.tolerance, next, findings);
+  const closed: readonly IPoseProblem.IKeptFrames[] = findJoints(
+    bodies,
+    staging.staging.tolerance,
+    next,
+    findings,
+  );
+  const joints: readonly IPoseProblem.IKeptFrames[] = [
+    ...closed,
+    ...keepLinks(props, bodies, next - closed.length, findings),
+  ];
   for (const { number, ask } of joints) asks.set(number, [ask]);
   next -= joints.length;
-  const bends: readonly IPoseProblem.IBend[] = chooseBends(bodies, freedoms, wanted, next);
+  const bends: readonly IPoseProblem.IBend[] = chooseBends(
+    bodies,
+    freedoms,
+    wanted,
+    next,
+  );
   for (const { number, body, end } of bends) {
     const { root, joint, site, from } = bendFrames(bodies[body]!, end);
     asks.set(number, [readFrames(root, joint)]);
     asks.set(number - 1, [readFrames(site, from)]);
   }
   next -= 2 * bends.length;
-  const wished: readonly IPoseProblem.ISpeed[] = askSpeeds(props, statements, next, findings);
-  const speeds: readonly IPoseProblem.ISpeed[] = [...wished, ...askBegun(props, statements, next - wished.length, findings)];
+  const wished: readonly IPoseProblem.ISpeed[] = askSpeeds(
+    props,
+    statements,
+    next,
+    findings,
+  );
+  const speeds: readonly IPoseProblem.ISpeed[] = [
+    ...wished,
+    ...askBegun(props, statements, next - wished.length, findings),
+  ];
   for (const { number, ask } of speeds) asks.set(number, [ask]);
 
   const declared: readonly number[] = ascending([
-    ...statements.map((number: number): number => staging.statements[number]!.rank!), ...masses.map(({ rank }) => rank), ...(solids?.pairs ?? []).map(({ rank }) => rank),
+    ...statements.map((number: number): number => staging.statements[number]!.rank!),
+    ...masses.map(({ rank }) => rank),
+    ...(solids?.pairs ?? []).map(({ rank }) => rank),
   ]);
   const ranks: readonly IPoseProblem.IRank[] = [
-    { phase: 0, rank: 0 }, ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
-    ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []), ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
+    { phase: 0, rank: 0 },
+    ...(ties.length > 0 ? [{ phase: 0, rank: 1 }] : []),
+    ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
+    ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []),
+    ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
     ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
-  return { props, ground: { ...ground, asks }, statements, additions, freedoms, bodies, ranks, joints, bends, masses: centres, speeds, findings };
+  return {
+    props,
+    ground: { ...ground, asks },
+    statements,
+    ties,
+    additions,
+    freedoms,
+    bodies,
+    ranks,
+    joints,
+    bends,
+    masses: centres,
+    speeds,
+    findings,
+  };
 }

@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNeighbour } from "./IClipNeighbour";
 import type { IClipRate } from "./IClipRate";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { measureClipRate } from "./measureClipRate";
 import { measureClipTurning } from "./measureClipTurning";
@@ -15,16 +15,32 @@ export function measureFrameRate(
   frames: readonly IClipFrame[],
   index: number,
 ): IClipRate {
-  const neighbours: readonly IClipNeighbour[] = findClipNeighbours(frames, index, false);
+  const neighbours: readonly IClipNeighbour[] = findClipNeighbours(
+    frames,
+    index,
+    false,
+  );
   const turning: Float64Array = new Float64Array(3 * links.length);
   links.forEach(({ used }, link) => {
     if (!used) return;
-    const speed: IAutoMovieVector3 = measureClipTurning((at) => clipTurnAt(frames[at]!.turns, 4 * link), index, neighbours);
+    const speed: IAutoMovieVector3 = measureClipTurning(
+      (at) => quaternionAt(frames[at]!.turns, 4 * link),
+      index,
+      neighbours,
+    );
     turning.set([speed.x, speed.y, speed.z], 3 * link);
   });
   return {
-    places: measureClipRate((at) => frames[at]!.places, 3 * links.length, neighbours),
-    numbers: measureClipRate((at) => frames[at]!.numbers, frames[index]!.numbers.length, neighbours),
+    places: measureClipRate(
+      (at) => frames[at]!.places,
+      3 * links.length,
+      neighbours,
+    ),
+    numbers: measureClipRate(
+      (at) => frames[at]!.numbers,
+      frames[index]!.numbers.length,
+      neighbours,
+    ),
     turning,
   };
 }

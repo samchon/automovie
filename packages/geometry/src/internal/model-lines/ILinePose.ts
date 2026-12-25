@@ -1,9 +1,12 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieCompiledModelPose, IAutoMovieModelPart,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelPart,
+  IAutoMovieModelPlace,
+  IAutoMovieModelSpanSample,
 } from "@automovie/interface";
 
 export interface ILinePose {
   readonly parts: IAutoMovieModelPart[];
-  readonly affordances: IAutoMovieAffordance[];
-  span(line: IAutoMovieCompiledModel.ILine): IAutoMovieCompiledModelPose.ILine;
+  readonly affordances: IAutoMovieModelPlace[];
+  span(line: IAutoMovieCompiledModel.ILine): IAutoMovieModelSpanSample.ILine;
 }

@@ -5,15 +5,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { PAPER_COLORS } from "./PAPER_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
-
-type Dimension = StationeryDrawDimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** How far inside the near edge a loose sheet is pinched unless stated, metres. */
-const PINCH: number = 0.02;
 
 /**
  * A loose sheet or a folded map lying flat, its head toward `-Z`.
@@ -31,12 +26,19 @@ export function createPaperArchetype(
     ? createMap(params, seed)
     : createSheet(params, seed);
 }
+type Dimension = StationeryDrawDimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** How far inside the near edge a loose sheet is pinched unless stated, metres. */
+const PINCH: number = 0.02;
 
 function createSheet(
   params: AutoMovieArchetypePaper.ISheetParams,
   seed: number | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePaper.Affordance, Dimension> {
-  const { location, id, format: _format, sheet, ...fixed } = params;
+  const { location, id, format: _format, sheet, colors: own, ...fixed } = params;
+  const colors = { ...PAPER_COLORS, ...own };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -50,7 +52,7 @@ function createSheet(
       {
         id: "sheet",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f4f2ec",
+        color: colors.paper,
         ...sheetOf(sheet, "z", ["grip"]),
       },
     ],
@@ -60,21 +62,17 @@ function createSheet(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "sheet",
           align: { z: "max" },
           offset: { z: scaled(-1, quantity<Dimension>("pinch")) },
         },
-        grip: "precision",
         aperture: thickness,
         length: width,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: "sheet", align: { y: "max" } },
         width,
         depth: length,
@@ -92,7 +90,8 @@ function createMap(
   params: AutoMovieArchetypePaper.IFoldedMapParams,
   seed: number | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePaper.Affordance, Dimension> {
-  const { location, id, format: _format, panels = 2, ...fixed } = params;
+  const { location, id, format: _format, panels = 2, colors: own, ...fixed } = params;
+  const colors = { ...PAPER_COLORS, ...own };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -117,8 +116,8 @@ function createMap(
     name: STATIONERY_DRAW_NAMES.map,
     draw: drawStationery("map", fixed, seed),
     parts: [
-      { id: "map", shape, color: "#f4f2ec" },
-      ...folds.map(({ part }) => ({ id: part, shape, color: "#e4e2cd" })),
+      { id: "map", shape, color: colors.paper },
+      ...folds.map(({ part }) => ({ id: part, shape, color: colors.folded })),
     ],
     connections: [
       { parent: { part: null }, child: { part: "map", align: { y: "min" } } },
@@ -151,45 +150,37 @@ function createMap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: scaled(0.5, thickness), z: scaled(0.5, length) },
         },
-        grip: "precision",
         aperture: thickness,
         length: width,
       },
       {
         // On the map's uppermost panel, which its folds turn.
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: last.part, align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "support-grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "map", align: { z: "max" } },
-        grip: "precision",
         aperture: layer,
         length: width,
       },
       {
         // The uppermost panel's free edge, across from its crease.
         id: "fold-edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: last.part,
           align: { x: last.side === 1 ? "min" : "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: "z" },
         },
-        grip: "precision",
         aperture: layer,
       },
     ]),

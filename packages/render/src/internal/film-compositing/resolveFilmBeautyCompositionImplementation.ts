@@ -1,22 +1,23 @@
 import type {
   IAutoMovieFilmBeautyComposition,
-  IAutoMovieFilmBeautyLayer,
   IAutoMovieFilmColorLayer,
 } from "@automovie/interface";
 
+import type { IMixedLayer } from "./IMixedLayer";
 import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
 
 /**
  * Name the sources one sampled film picture is mixed from.
  *
- * The weights of the layers sum to one. A lone picture below full weight is
+ * The weights of the layers that fill the film sum to one; a layer with a
+ * window lies over them and counts for no sum. A lone picture below full weight is
  * what a fade samples: opaque black, or with `transparent` a fully transparent
  * pixel, takes the rest. A fade to any other colour states that colour as a
  * layer. A weight outside [0, 1], an empty list and any other sum are refused
  * by name instead of being clamped or rendered as an opaque shot.
  */
 export function resolveFilmBeautyCompositionImplementation<
-  Layer extends IAutoMovieFilmBeautyLayer,
+  Layer extends IMixedLayer,
 >(
   layers: readonly (Layer | IAutoMovieFilmColorLayer)[],
   transparent: boolean = false,
@@ -32,10 +33,12 @@ export function resolveFilmBeautyCompositionImplementation<
         throw new Error(
           `Film beauty layer weight ${layer.weight} must be inside [0, 1].`,
         );
-      sum += layer.weight;
-      return isColor(layer)
-        ? layer
-        : { type: "picture", layer, weight: layer.weight };
+      if (isColor(layer)) {
+        sum += layer.weight;
+        return layer;
+      }
+      if (layer.window === undefined) sum += layer.weight;
+      return { type: "picture", layer, weight: layer.weight };
     },
   );
   if (sources.length === 1 && sources[0]!.type === "picture") {

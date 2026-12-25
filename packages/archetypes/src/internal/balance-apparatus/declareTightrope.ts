@@ -8,19 +8,23 @@ import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArch
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A level wire along X between two posts that stand just outside its span.
  *
- * The wire runs on into each post as far as the post's axis.
+ * The wire runs on into each post as far as the post's axis. One with a sag gives in
+ * its middle as far as its channel says.
  */
 export function declareTightrope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTightrope.Dimension>,
-  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id" | "sag" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.tightrope, ...params.colors };
   const height = { dimension: "height" } as const;
   const span = { dimension: "span" } as const;
   const diameter = { dimension: "diameter" } as const;
@@ -33,17 +37,22 @@ export function declareTightrope(
     { id: "post-left", side: 1, end: "y-max" },
     { id: "post-right", side: -1, end: "y-min" },
   ] as const;
+  const give = params.sag === undefined
+    ? null
+    : saggingBar<AutoMovieArchetypeTightrope.Dimension>({
+        part: "wire", span: scaled(2, axis), sag: { dimension: "sag" }, wire: true,
+      });
   return {
     type: "model", location: params.location, id: params.id ?? "tightrope",
     name: "tightrope",
     draw,
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
+    // The wire ends in the posts' axes.
+    fits: [{ parts: ["wire", ...posts.map(({ id }) => id)], depth: postRadius }],
     parts: [
       {
-        // @todo A real wire sags and sways under its walker. The compiler has no
-        // cable that yields to a load by its tension and stiffness; one replaces
-        // this straight, stiff bar.
         id: "wire",
-        color: "#c8c3b8",
+        color: colors.wire,
         shape: {
           type: "strut",
           radius: { operator: "*", left: 0.5, right: diameter },
@@ -54,9 +63,11 @@ export function declareTightrope(
           to: { part: null, offset: { x: axis, y: height } },
         },
       },
-      ...posts.map(({ id, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => ({
+      ...posts.map((
+        { id, side },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => ({
         id,
-        color: "#6b5a46",
+        color: colors.posts,
         shape: {
           type: "strut",
           radius: postRadius,
@@ -68,7 +79,6 @@ export function declareTightrope(
     sites: touching([
       {
         id: "bar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "wire",

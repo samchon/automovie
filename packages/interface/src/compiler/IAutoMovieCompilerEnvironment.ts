@@ -1,18 +1,20 @@
 import type {
   AutoMovieEnvironmentFindingKind,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCollisionWorld,
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentDeclaration,
-  IAutoMovieEnvironmentFixture,
+  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentGround,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieEnvironmentReader,
   IAutoMovieEnvironmentRoomFace,
+  IAutoMovieEnvironmentRoomViews,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
@@ -21,28 +23,22 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMovieJointClearance,
   IAutoMoviePassageObstacle,
-  IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
   IAutoMovieResult,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
+  IAutoMovieGeometryError,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
-  IAutoMovieSpaceObservationStation,
   IAutoMovieVector3,
   IAutoMovieWallMount,
   IAutoMovieWorldBounds,
 } from "..";
 
-/**
- * Request independent spatial products from one stage.
- *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
- */
+/** Request independent spatial products from one stage. */
 export interface IAutoMovieCompilerEnvironment {
   /**
    * First impassable footprint along a floor segment. Null means that nothing which could be read is in
@@ -108,7 +104,8 @@ export interface IAutoMovieCompilerEnvironment {
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentSupport[] | null>;
 
   /**
-   * One eroded layer and its clear portals. RecastFilter.cpp:176–201.
+   * One eroded layer and its clear portals for a round agent. {@link route} plans
+   * for a body that is longer than wide. RecastFilter.cpp:176–201.
    *
    * A floor on which the way of the agent cannot be found is left out with a
    * finding, and the other floors of the layer are given.
@@ -126,17 +123,19 @@ export interface IAutoMovieCompilerEnvironment {
    * Plan a way for one body through everything that stands in the environment at
    * the second it leaves.
    *
-   * Mechanisms stand as declared unless a state says otherwise, so a door that
-   * nothing opens is a wall. The body bears only on ground that is walkable and
+   * Mechanisms stand as declared unless a state says otherwise or a coupling of the
+   * place moves them with one that does, so a door that nothing opens is a wall. The body bears only on ground that is walkable and
    * available by then. A refusal of the plan names the placement that fails and
-   * holds the way to the reachable place nearest to the goal, for a preview. That
-   * is null where the body cannot stand at its start, or the request fails.
+   * holds the way to the reachable place nearest to the goal, for a preview. A start
+   * or a goal where the body cannot stand is named with its distance to the nearest
+   * place where it can, and the way begins or ends there. The way is null where no
+   * place was found to start from, or the request fails.
    */
   route(
     request: IAutoMovieCompilerEnvironment.IRoute,
   ): IAutoMovieResult<
     IAutoMovieRoutePlan.IRoute,
-    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieRouteError,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieGeometryError | IAutoMovieRouteError,
     IAutoMovieRoutePlan.IRoute | null
   >;
 
@@ -158,7 +157,7 @@ export interface IAutoMovieCompilerEnvironment {
   /** Named rest mechanism. SDFormat FrameSemantics.cc:1745–1783. */
   fixture(
     request: IAutoMovieCompilerEnvironment.INamed,
-  ): IAutoMovieResult<IAutoMovieEnvironmentFixture, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentFixture | null>;
+  ): IAutoMovieResult<IAutoMovieEnvironmentMechanism, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentMechanism | null>;
 
   /** Track and stop distances. Godot curve.cpp:1927–1962. */
   track(
@@ -188,10 +187,10 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentAnchor[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentAnchor[] | null>;
 
-  /** Inspect detached building records, including stationary openings and connectors. */
-  architecture(
+  /** What the spaces of the place are, over the things that stand in it. None where nothing names a space. */
+  spaceLayers(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieBuiltEnvironment[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieBuiltEnvironment[] | null>;
+  ): IAutoMovieResult<readonly IAutoMovieSpaceLayer[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSpaceLayer[] | null>;
 
   /** Resolve repeated placements and their appearance in declared set order. */
   instances(
@@ -211,10 +210,13 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.ISpace,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentRoomFace[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentRoomFace[] | null>;
 
-  /** Resolve inspection views against rest obstacles in the selected space. */
-  stations(
-    request: IAutoMovieCompilerEnvironment.ISpace,
-  ): IAutoMovieResult<readonly IAutoMovieSpaceObservationStation[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSpaceObservationStation[] | null>;
+  /**
+   * Choose the views that together read the faces of one room, past what stands in
+   * it at rest. A space that no building encloses has none.
+   */
+  roomViews(
+    request: IAutoMovieCompilerEnvironment.IRoomViews,
+  ): IAutoMovieResult<IAutoMovieEnvironmentRoomViews, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentRoomViews | null>;
 
   /** Checked prop occurrences in placement order. */
   props(
@@ -231,10 +233,10 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieSetPieceSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSetPieceSupport[] | null>;
 
-  /** Full opening sweeps against set pieces, ordered by opening then occurrence. */
+  /** What each leaf meets over the whole range of its joint, ordered by joint and then by placement. */
   clearances(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieOpeningClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieOpeningClearance[] | null>;
+  ): IAutoMovieResult<readonly IAutoMovieJointClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieJointClearance[] | null>;
 
   /** Bind only the requested layers and anchors to the current snapshot. */
   prepare(
@@ -406,10 +408,16 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
   /** How the joints of one placement stand from a second on. */
   export interface IState {
-    /** The placement's path, such as building, storey and opening of a door. */
+    /**
+     * The placement's path, such as building, storey and opening of a door. The one of a
+     * carrier or of its stop moves its cars, as {@link IAutoMovieEnvironmentCoupling} names them.
+     */
     readonly path: IAutoMovieEnvironmentAnchor["path"];
 
-    /** Values of its joints, as its model's `pose` query takes them. */
+    /**
+     * Values of its joints, as its model's `pose` query takes them. What the couplings of the
+     * place tie to them follows.
+     */
     readonly state: IAutoMovieModelReader.IState;
 
     /**
@@ -437,4 +445,8 @@ export declare namespace IAutoMovieCompilerEnvironment {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
     readonly spaceId: string;
   }
+
+  /** A room and what counts as reading its faces. */
+  export interface IRoomViews
+    extends ISpace, IAutoMovieEnvironmentRoomViews.ILimits {}
 }

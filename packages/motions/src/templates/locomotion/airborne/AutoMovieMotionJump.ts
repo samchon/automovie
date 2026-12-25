@@ -1,0 +1,97 @@
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
+
+import { bodyOf } from "../../../internal/statement/bodyOf";
+import { bounded } from "../../../internal/statement/bounded";
+import { onPart } from "../../../internal/statement/onPart";
+import { beat } from "../../../internal/whole-body/beat";
+import { foothold } from "../../../internal/whole-body/foothold";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import { standsOn } from "../../../internal/whole-body/standsOn";
+import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { UP } from "../../../internal/statement/UP";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import type { AutoMovieMotionWalk } from "../walking/AutoMovieMotionWalk";
+
+/** A body that stands jumps off both feet, or off one foot after a step, and lands on both. What the hands do is a further act. */
+export namespace AutoMovieMotionJump {
+  /** A jump. All ways are legs of whoever jumps. */
+  export interface IJump extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
+    readonly body: IAutoMovieMotionBody;
+
+    /** Seconds of standing, of sinking and of the push. */
+    readonly still?: number;
+    readonly sinks?: number;
+    readonly pushes?: number;
+
+    /** Legs by which the hips sink before. */
+    readonly dips?: number;
+
+    /** Seconds in the air, which say how high it goes, and legs that it goes ahead. */
+    readonly flight: number;
+    readonly ahead?: number;
+
+    /** Whole turns in the air to the left, negative to the right. None when absent. */
+    readonly turns?: number;
+
+    /** A step of the other foot, off which it jumps, and the legs of it. Off both feet when absent. */
+    readonly step?: { readonly free: AutoMovieBodySide; readonly z: number };
+
+    /** A foot that another act leads until `air`. */
+    readonly kicks?: AutoMovieBodySide;
+  }
+
+  /**
+   * Jump.
+   *
+   * @returns The act with the moments `begin`, `still`, `low`, `takeoff`, `air`, half way through the
+   *   flight, `land`, `absorbed`, `stood` and `end`. A step has `loads`, `passes` and `plants` before `low`.
+   */
+  export function jump({ body, id, location, from, until, stood = from, still = STILL, dips = 0.215, sinks = SINKS, pushes = PUSHES, flight, ahead = 0, turns, step, kicks }: IJump): IAutoMovieStagingGroup {
+    const { legs } = limbsOf(body);
+    const { hipsAt, chestAt, footRaised, footing } = standsOn({ body, stood });
+    const half: number = flight / 2;
+    const start: number = step?.z ?? 0;
+    const lands: number = start + ahead;
+    const bears = SIDES.filter((side) => side !== step?.free);
+    const [first, ...others] = [
+      beat("still", still),
+      ...(step === undefined ? [] : [
+        beat("loads", 0.35, { root: hipsAt(legs({ x: 0.065 * outOf(step.free), y: -0.022 })), sets: "still" }),
+        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: start / 2 }))] }), beat("plants", 0.17, { root: hipsAt(legs({ y: -0.054, z: 0.45 * start })) }),
+      ]),
+      beat("low", step === undefined ? sinks : 0.14, { root: hipsAt(legs({ y: -dips, z: start - (step === undefined ? 0.8 * dips : 0.054) })), named: [chestAt(legs({ z: start + 0.11 - 0.3 * dips }))], sets: step === undefined ? "still" : null }),
+      beat("takeoff", pushes),
+      // The knee of the free leg goes up with the body.
+      beat("air", half, step === undefined ? {} : { named: [footRaised(step.free, legs({ y: 0.67, z: start + ahead / 2 + 0.16 }))] }), beat("land", half, turns === undefined ? {} : { turns: { from: "takeoff", frame: onPart(body), in: { type: "world" }, axis: UP, count: turns, hold: { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) } } }),
+      beat("absorbed", 0.3, { root: hipsAt(legs({ y: -0.215, z: lands - 0.15 })), named: [chestAt(legs({ z: lands + 0.032 }))], sets: "land" }), beat("stood", 0.5, { root: hipsAt(legs({ z: lands })) }),
+    ];
+    const who = bodyOf.id(body);
+    const stands: string = step === undefined ? "begin" : "plants";
+    return AutoMovieMotionPassage.course({
+      id, location, from, ...(until === undefined ? {} : { until }), beats: [first!, ...others],
+      balanced: [{ bodies: [who], from: "begin", to: step === undefined ? "low" : "loads" }, { bodies: [who], from: "stood", to: null }],
+      contacts: [
+        ...(step === undefined ? [] : [
+          ...FOOT_PARTS.map((part) => footing(`${bears[0]!}${part}`, {}, { from: "begin", to: "loads", sets: null })), footing(`${step.free}Heel`, {}, { from: "begin", to: "plants", sets: null }), footing(`${step.free}ToePads`, {}, { from: "begin", to: "low", sets: null }),
+        ]),
+        ...bears.flatMap((side) => [footing(`${side}Heel`, legs({ z: start }), { from: stands, to: "low", sets: null }), footing(`${side}ToePads`, legs({ z: start }), { from: stands, to: "takeoff", sets: null })]),
+        ...SIDES.map((side) => foothold({ body, stood, part: `${side}Sole`, goes: legs({ z: lands }), span: { from: "land", to: null, sets: side === kicks ? "air" : "takeoff" } })),
+      ],
+    });
+  }
+
+  /** Seconds until `air` for a jump off both feet with the usual times. */
+  export function top(flight: number): number {
+    return STILL + SINKS + PUSHES + flight / 2;
+  }
+}
+
+/** The usual seconds of standing, of sinking and of the push. */
+const STILL: number = 0.3;
+const SINKS: number = 0.45;
+const PUSHES: number = 0.3;

@@ -15,7 +15,11 @@ import {
   evaluateRecoveryCompactCurve,
 } from "../internal/compact-approximation/evaluateRecoveryCompactCurve";
 
-/** Fits compact planar coefficient pieces to a registered source chart. */
+/**
+ * Fits compact planar coefficient pieces to a registered source chart.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryCompactApproximation {
   /**
    * Evaluates one saved planar piece at its normalized parameter in [0, 1]. The

@@ -3,19 +3,20 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
-import { POLEARM_GRIP } from "../../internal/stage-prop-geometry/POLEARM_GRIP";
-import { POLEARM_HEAD_THICKNESS } from "../../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
-import { POLEARM_LANCE_LENGTH } from "../../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
+import { POLEARM_FORMS } from "../../internal/stage-prop-geometry/POLEARM_FORMS";
+import { POLEARM_LANCE } from "../../internal/stage-prop-geometry/POLEARM_LANCE";
 import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODELS";
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { POLEARM_COLORS } from "../../internal/stage-prop-geometry/POLEARM_COLORS";
 
-/** Constructs the polearm archetype from its recipe. */
+/** Declares a weapon on a long shaft: a staff, a spear or a lance. */
 export namespace AutoMovieArchetypePolearm {
   /**
    * A weapon on a long shaft: a staff or a spear held in two hands, or a
@@ -59,21 +60,32 @@ export namespace AutoMovieArchetypePolearm {
   export type Kind = "staff" | "spear" | "lance";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ staff: true, spear: true, lance: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    staff: true,
+    spear: true,
+    lance: true,
+  });
 
-  /**
-   * Authored thickness of a head as a share of its width, where the author
-   * states no `headThickness`.
-   *
-   * The head's stated mass, not its volume, places the balance.
-   */
-  export const HEAD_THICKNESS: number = POLEARM_HEAD_THICKNESS;
+  /** Which parts each kind has where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = POLEARM_FORMS;
+
+  /** The parts beside the shaft, from which the sizes that are asked for follow. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /** Whether a steel head stands on the shaft. */
+    headed: boolean;
+
+    /** Whether one hand has a `grip` of its own on the shaft. */
+    gripped: boolean;
+  }
 
   /**
    * The read lance's overall length, metres: the Pattern 1894's 2.76 m (Royal
    * Armouries).
    */
-  export const LANCE_LENGTH: number = POLEARM_LANCE_LENGTH;
+  export const LANCE_LENGTH: number = POLEARM_LANCE.length;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -87,10 +99,10 @@ export namespace AutoMovieArchetypePolearm {
      * Met 1989.220 and Museum Wales' medieval iron spearhead, or the author's
      * own head and mass.
      */
-    spear: "met1989" | "walesIron" | "specimen";
+    spear: keyof typeof POLEARM_MODELS.spear | "specimen";
 
     /** The Pattern 1894 of the Royal Armouries, or the author's own lance. */
-    lance: "pattern1894" | "specimen";
+    lance: keyof typeof POLEARM_MODELS.lance | "specimen";
   }
 
   /**
@@ -151,7 +163,7 @@ export namespace AutoMovieArchetypePolearm {
    * - `diameter`: the shaft's thickness.
    * - `mass`: kilograms.
    *
-   * The head's shape, a spear's and a lance's only:
+   * The head's shape, where there is a head:
    *
    * - `headThickness`: the blade through, at its widest; a quarter of
    *   `headWidth` when absent.
@@ -164,11 +176,12 @@ export namespace AutoMovieArchetypePolearm {
    *   0.45 of `headLength` when absent.
    * - `pointWidth`: the blade across at its point.
    *
-   * A lance's hand:
+   * The one hand's `grip`, where there is one:
    *
    * - `gripHeight`: the grip's middle above the butt; half of `length` when
    *   absent.
-   * - `gripLength`: the grip along the shaft.
+   * - `gripLength`: the grip along the shaft; as far as the nearer end both ways
+   *   when absent.
    */
   export type Dimension =
     | "length"
@@ -191,11 +204,9 @@ export namespace AutoMovieArchetypePolearm {
     Record<Dimension, AutoMovieModelUnit>
   > = POLEARM_UNITS;
 
-  /** What the head's shape and a lance's grip measure when the author is silent. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    ...POLEARM_REFERENCE,
-    ...POLEARM_GRIP,
-  };
+  /** What the head's shape measures when the author is silent. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    POLEARM_REFERENCE;
 
   /**
    * The parameters: the kind, a spear's head, and any free dimension fixed to a
@@ -210,7 +221,7 @@ export namespace AutoMovieArchetypePolearm {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which polearm. */
     kind: K;
@@ -222,12 +233,27 @@ export namespace AutoMovieArchetypePolearm {
      */
     model?: IKindModels[K];
 
-    /** The model's id, unique in a scene; `polearm` when absent. */
+    /** The parts that differ from the kind's in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The band of each free dimension a head leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = POLEARM_BANDS;
+
+  /** What has a colour of its own. */
+  export type Colored = "shaft" | "head";
+
+  /** The authored colours of a polearm whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = POLEARM_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

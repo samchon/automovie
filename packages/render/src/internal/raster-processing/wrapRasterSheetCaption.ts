@@ -1,3 +1,5 @@
+import type { IAutoMovieRasterLabelFont } from "@automovie/interface";
+
 import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
 import { readRasterSheetScale } from "./readRasterSheetScale";
@@ -15,32 +17,29 @@ export function wrapRasterSheetCaption(
   caption: string,
   cellWidth: number,
   cellHeight: number,
+  font: IAutoMovieRasterLabelFont = RASTER_LABEL_FONT,
 ): string[] {
-  const scale: number = readRasterSheetScale(cellHeight);
-  const room: number = Math.max(
-    1,
-    Math.floor(
-      (cellWidth - measureRasterLabel(0).columns * scale) /
-        ((RASTER_LABEL_FONT.glyphWidth + RASTER_LABEL_FONT.spacing) * scale),
-    ),
-  );
+  const scale: number = readRasterSheetScale(cellHeight, font);
+  const fits = (text: string): boolean =>
+    measureRasterLabel(text, font).columns * scale <= cellWidth;
   const lines: string[] = [];
   let line: string = "";
-  for (const word of spellRasterLabel(caption, RASTER_LABEL_FONT)
+  for (const word of spellRasterLabel(caption, font)
     .split(/[ @=]+/u)
     .filter((part: string): boolean => part !== "")) {
-    for (let rest: string = word; rest !== ""; ) {
-      const joined: string = line === "" ? rest : `${line} ${rest}`;
-      if (joined.length <= room) {
-        line = joined;
-        rest = "";
-      } else if (line !== "") {
+    if (line !== "" && fits(`${line} ${word}`)) {
+      line = `${line} ${word}`;
+      continue;
+    }
+    if (line !== "") lines.push(line);
+    line = "";
+    // A cell too narrow for one character still takes one to a line.
+    for (const character of word) {
+      if (line !== "" && !fits(line + character)) {
         lines.push(line);
         line = "";
-      } else {
-        lines.push(rest.slice(0, room));
-        rest = rest.slice(room);
       }
+      line += character;
     }
   }
   if (line !== "" || lines.length === 0) lines.push(line);

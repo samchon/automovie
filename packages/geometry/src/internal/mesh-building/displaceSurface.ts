@@ -8,6 +8,38 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { missGeometry } from "../geometry-result/missGeometry";
 
+/**
+ * Displace a subdivided surface along its normals by one height per vertex,
+ * the relief that is finer than a cage can carry, such as an engraved groove
+ * or a tendon's ridge.
+ *
+ * Each vertex moves by its height, metres, outward when positive, along its
+ * limit normal, or the normalized mean of its distinct normals where a crease
+ * or boundary gives it several; its limit position and its refined control
+ * position move alike. Each normal then turns by the change the displacement
+ * makes to the mesh's area-weighted normal there: `n + D / |D| - M / |M|`,
+ * normalized, where `M` sums the area vectors of the quads that use the
+ * normal before the displacement and `D` after it. This is a discrete form of
+ * Blinn's (1978) perturbed normal: it adds the tilt the height's slope makes,
+ * keeps the exact limit normal wherever every quad around a normal is
+ * undisplaced, and agrees with the displaced shape to the mesh's resolution,
+ * so relief narrower than about two faces of the subdivided mesh aliases and
+ * belongs at a finer level. The orientation check is local to each normal
+ * group's aggregate area; it does not certify every face orientation or
+ * global absence of self-intersections. The heights usually come from a field
+ * evaluated at each vertex's `locateSurfaceVertices` location, which depends
+ * on no pose, so a posed surface takes the same heights.
+ *
+ * @param props.surface The subdivided surface, only read; the result shares
+ *   its topology, UV and parameter arrays.
+ * @param props.heights One height per vertex, metres, finite, positive
+ *   outward.
+ * @returns The displaced surface: new positions, limit positions and normals
+ *   over the same topology. Errors beside it name a wrong count of heights,
+ *   whose missing ones count as zero, vertices whose normals cancel out, which
+ *   stay in place, and normals whose quads are turned over or pressed flat,
+ *   which take the direction of the displaced quads.
+ */
 export function displaceSurface(
   props: IAutoMovieDisplaceSurface.IProps,
 ): IAutoMovieResult<IAutoMovieSubdivisionSurface, IAutoMovieGeometryError> {
@@ -149,6 +181,13 @@ export function displaceSurface(
         },
       ),
     );
-  const value: IAutoMovieSubdivisionSurface = { ...surface, positions, limitPositions, normals };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  const value: IAutoMovieSubdivisionSurface = {
+    ...surface,
+    positions,
+    limitPositions,
+    normals,
+  };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

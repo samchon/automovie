@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
   IAutoMovieModelPart,
 } from "@automovie/interface";
@@ -13,7 +12,7 @@ import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTran
 export function placeUndrawnModelPart(
   part: IAutoMovieModelPart,
   root: THREE.Group,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Bone>,
+  bones: ReadonlyMap<string, THREE.Bone>,
   parts: Map<string, THREE.Object3D>,
   findings: readonly IAutoMovieGeometryError[],
 ): void {

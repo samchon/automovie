@@ -1,5 +1,22 @@
-/** A collar round a four-legged animal's neck and the straight lead from it. */
+import type { IAutoMovieModelLine } from "@automovie/interface";
+
+import { QUADRUPED_LEAD_COLORS } from "../../../internal/quadruped-anatomy/QUADRUPED_LEAD_COLORS";
+
+/** A collar round a four-legged animal's neck and the lead from it. */
 export namespace AutoMovieArchetypeQuadrupedLead {
+  /** What was measured of a lead or a rein that hangs. */
+  export interface ICord {
+    /** How its whole cross section stretches, bends and twists. */
+    matter: IAutoMovieModelLine.IMatter;
+
+    /**
+     * Its mass, kilograms per metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    linearMass: number;
+  }
+
   /** Sizes of the collar and the lead, metres. */
   export interface IParams {
     /**
@@ -29,5 +46,35 @@ export namespace AutoMovieArchetypeQuadrupedLead {
      * @exclusiveMinimum 0
      */
     leadRadius: number;
+
+    /**
+     * The measured lead. With it the lead is a limp cord that is fast to the collar
+     * and falls until a hand takes it. Absent, it is stiff and stays straight.
+     */
+    leadCord?: ICord;
+
+    /**
+     * Where the collar's middle lies along the neck, a share from its root to the
+     * poll; 0.5 when absent.
+     */
+    along?: number;
+
+    /** The animal's own side that the lead leaves on; its left when absent. */
+    side?: "left" | "right";
+
+    /**
+     * Height above the floor of the hand that holds the middle of the lead. Absent,
+     * the lead runs level.
+     */
+    handHeight?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "collar" | "lead";
+
+  /** The authored colors of a collar and a lead whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = QUADRUPED_LEAD_COLORS;
 }

@@ -1,5 +1,7 @@
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { ISmoothLimitResult } from "./ISmoothLimitResult";
 import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";
 import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
@@ -18,17 +20,17 @@ export function smoothLimit(
   const along: number[] = [0, 0, 0];
   const across: number[] = [0, 0, 0];
   const theta: number = (2 * Math.PI) / n;
-  const cosTheta: number = Math.cos(theta);
+  const cosTheta: number = cosBinary64(theta);
   const scale: number =
-    1 + cosTheta + Math.cos(theta / 2) * Math.sqrt(2 * (9 + cosTheta));
+    1 + cosTheta + cosBinary64(theta / 2) * Math.sqrt(2 * (9 + cosTheta));
   let cosine: number = 1;
   let sine: number = 0;
   for (let i: number = 0; i < n; ++i) {
     const e: number[] = limitSubdivisionRingPoint(ring.edges, i);
     const d: number[] = limitSubdivisionRingPoint(ring.diagonals, i);
     const next: number = theta * (i + 1);
-    const nextCosine: number = Math.cos(next);
-    const nextSine: number = Math.sin(next);
+    const nextCosine: number = cosBinary64(next);
+    const nextSine: number = sinBinary64(next);
     const edgeAlong: number = scale * cosine;
     const edgeAcross: number = scale * sine;
     const faceAlong: number = cosine + nextCosine;

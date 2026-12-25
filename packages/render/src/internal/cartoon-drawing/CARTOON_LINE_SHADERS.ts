@@ -150,7 +150,7 @@ float crease( const in vec4 c, const in vec4 n, const in ivec2 o, const in float
   vec4 a = facet( - o ), b = facet( 2 * o );
   if ( a.g != c.g || b.g != c.g || dot( c.ba - n.ba, vec2( 1.0, 0.618 ) ) < 0.0 ) return 0.0;
   float share = ( turn( c, n, pixel ) - max( turn( a, c, pixel ), turn( n, b, pixel ) ) ) / uCrease;
-  return max( 0.0, 4.0 * share - 3.0 );
+  return max( 0.0, 1.0 + ${writeGlslFloat(RULES.growth)} * ( share - 1.0 ) );
 }
 
 void main() {
@@ -238,7 +238,7 @@ float follow( const in vec2 start, const in float width ) {
       sum += pace * strength;
       gone += pace;
       place = at + go;
-      way = normalize( 8.0 * way + go / pace );
+      way = normalize( ${writeGlslFloat(RULES.stiff)} * way + go / pace );
     } else {
       gone += 1.0;
       place += way;
@@ -324,7 +324,7 @@ vec4 around( const in float ring ) {
   }
   return found;
 }
-float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(RULES.hole - 0.05)}, ${writeGlslFloat(RULES.hole + 0.05)}, mass ); }
+float hole( const in float mass ) { return smoothstep( ${writeGlslFloat(RULES.hole - RULES.soft.hole)}, ${writeGlslFloat(RULES.hole + RULES.soft.hole)}, mass ); }
 
 void main() {
   AT = ivec2( gl_FragCoord.xy );
@@ -347,10 +347,10 @@ void main() {
   // Across a straight rim the share changes by 2 / pi over one radius.
   float half_ = 0.3183 * width / ring;
   if ( found.y > ${writeGlslFloat(RULES.open)} )
-    line = max( line, 1.0 - smoothstep( half_, half_ + 0.06, abs( found.x - 0.5 ) ) );
+    line = max( line, 1.0 - smoothstep( half_, half_ + ${writeGlslFloat(RULES.soft.rim)}, abs( found.x - 0.5 ) ) );
   // A gap narrower than a line cannot be drawn, so it closes.
   if ( centre.g >= 0.0 ) line = max( line, hole( found.x ) );
-  if ( centre.g == 0.0 ? depth < 1e9 : centre.g > 0.0 && found.x > 0.2 ) {
+  if ( centre.g == 0.0 ? depth < 1e9 : centre.g > 0.0 && found.x > ${writeGlslFloat(RULES.within)} ) {
     ring *= ${writeGlslFloat(RULES.wide)};
     found = around( ring );
     // What shows through a wider hole, but deeper than the hole is wide, is out of the light.
@@ -358,7 +358,7 @@ void main() {
       line = max( line, hole( found.x ) );
     // The outline of a small hole in any body leaves less of it than a line is wide.
     if ( centre.g == 0.0 )
-      line = max( line, 1.0 - smoothstep( ${writeGlslFloat(RULES.pore - 0.04)}, ${writeGlslFloat(RULES.pore + 0.04)}, found.y ) );
+      line = max( line, 1.0 - smoothstep( ${writeGlslFloat(RULES.pore - RULES.soft.pore)}, ${writeGlslFloat(RULES.pore + RULES.soft.pore)}, found.y ) );
   }
 
   line *= min( 1.0, strokeAt( depth ) / ${writeGlslFloat(RULES.finest)} );

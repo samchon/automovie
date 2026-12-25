@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieProductionFrameBoundaryToGridTick,
   IAutoMovieFilmFrameClock,
+  IAutoMovieProductionFrameBoundaryToGridTick,
 } from "@automovie/interface";
 
 import { readClock } from "./readClock";

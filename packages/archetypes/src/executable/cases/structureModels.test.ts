@@ -1,8 +1,9 @@
+import { DECK_GUARD } from "../../internal/vehicle-structures/DECK_GUARD";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
@@ -13,12 +14,6 @@ import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArc
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
-
-const location = {
-  file: "src/executable/cases/structureModels.test.ts",
-  line: 16,
-  column: 18,
-} as const;
 
 const near = (
   actual: number,
@@ -45,28 +40,28 @@ function build(declaration: IAutoMovieModelDeclaration) {
 
 describe("a deck", (): void => {
   const built = build(
-    AutoMovieArchetypeDeck.create({ location, length: 4, beam: 1.4, plate: 0.02 }),
+    AutoMovieArchetypeDeck.create({ length: 4, beam: 1.4, plate: 0.02 }),
   );
   const { model: deck, reader } = built;
   const site = (id: AutoMovieArchetypeDeck.Affordance) =>
     deck.affordances.find((contact) => contact.id === id)!;
 
   test("states a walking surface between its stanchions and a toprail at 1 m", (): void => {
-    const surface = site("deck");
-    near(surface.width!, 1.4 - 2 * 0.06, "width");
+    const surface = site("top");
+    near(surface.width!, 1.4 - 2 * DECK_GUARD.breadth, "width");
     near(surface.depth!, 4, "depth");
     near(archetypeExtent(reader, "x", ["stanchion-left-0"]).low, 0.64, "left inner face", 1e-12);
     near(archetypeExtent(reader, "x", ["stanchion-right-0"]).high, -0.64, "right inner face", 1e-12);
     const rail = site("leftRail");
     near(rail.frame.translation.y + rail.aperture! / 2, 1, "toprail top");
-    const opening: number = 1 - 0.034 - archetypeExtent(reader, "y", ["rail-left-2"]).high;
-    assert.ok(opening > 0 && opening <= 0.38, `opening ${opening}`);
+    const opening: number = 1 - DECK_GUARD.toprail - archetypeExtent(reader, "y", ["rail-left-2"]).high;
+    assert.ok(opening > 0 && opening <= DECK_GUARD.opening, `opening ${opening}`);
   });
 
   test("reports no length and a beam no wider than its two stanchions, each by its name", (): void => {
     for (const [params, name] of [
-      [{ location, length: 0, beam: 1.4, plate: 0.02 }, "length"],
-      [{ location, length: 4, beam: 0.12, plate: 0.02 }, "beam"],
+      [{ length: 0, beam: 1.4, plate: 0.02 }, "length"],
+      [{ length: 4, beam: 0.12, plate: 0.02 }, "beam"],
     ] as const) {
       const result = compiler.model.compile(AutoMovieArchetypeDeck.create(params));
       const faults = requireDrawnFaults(result, `${name}`);
@@ -76,10 +71,10 @@ describe("a deck", (): void => {
       );
     }
     const narrow = build(
-      AutoMovieArchetypeDeck.create({ location, length: 4, beam: 0.13, plate: 0.02 }),
+      AutoMovieArchetypeDeck.create({ length: 4, beam: 0.13, plate: 0.02 }),
     );
     assert.ok(
-      narrow.model.affordances.find(({ id }) => id === "deck")!.width! > 0,
+      narrow.model.affordances.find(({ id }) => id === "top")!.width! > 0,
     );
   });
 });
@@ -88,7 +83,7 @@ describe("a pram", (): void => {
   test("keeps its wheels inside the drawn width and its bar and bed 10 cm inside that", (): void => {
     for (const seed of [1, 5]) {
       const { model: pram, reader } = build(
-        AutoMovieArchetypePram.create({ location, ...PRAM_INPUTS }, seed),
+        AutoMovieArchetypePram.create({ ...PRAM_INPUTS }, seed),
       );
       const width: number = pram.dimensions.width!;
       for (const [part, side] of [
@@ -99,7 +94,7 @@ describe("a pram", (): void => {
         near(side > 0 ? extent.high : extent.low, (side * width) / 2, `${seed} ${part}`);
       }
       near(
-        pram.affordances.find(({ id }) => id === "handle")!.length!,
+        pram.affordances.find(({ id }) => id === "grip")!.length!,
         width - 0.1,
         `${seed} bar`,
       );
@@ -116,7 +111,6 @@ describe("a spacecraft", (): void => {
   const { model: craft, reader } = build(
     AutoMovieArchetypeSpacecraft.create(
       {
-        location,
         length: 8,
         width: 4,
         cabinHeight: 2.75,
@@ -180,7 +174,6 @@ describe("a spacecraft", (): void => {
     const wall: number = archetypeExtent(reader, "x", ["cabin-starboard"]).high;
     for (const id of ["aftHandrail", "forwardHandrail"] as const) {
       const rail = site(id);
-      assert.equal(rail.kind, "bar", id);
       assert.equal(rail.rides, undefined, id);
       assert.deepEqual(openSite(id).frame, rail.frame, id);
       near(rail.length!, archetypeExtent(reader, "z", [id]).size, `${id} length`, 0.001);
@@ -191,12 +184,12 @@ describe("a spacecraft", (): void => {
   test("replays a seed, varies with another and reports a hatch too narrow", (): void => {
     const compileSeed = (seed: number) =>
       requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeSpacecraft.create({ location }, seed)),
+        compiler.model.compile(AutoMovieArchetypeSpacecraft.create({}, seed)),
       ).model;
     assert.deepEqual(compileSeed(1010).dimensions, compileSeed(1010).dimensions);
     assert.notDeepEqual(compileSeed(1010).dimensions, compileSeed(1011).dimensions);
     const faulty = compiler.model.compile(
-      AutoMovieArchetypeSpacecraft.create({ location, hatchWidth: 0.4 }, 19),
+      AutoMovieArchetypeSpacecraft.create({ hatchWidth: 0.4 }, 19),
     );
     const faults = requireDrawnFaults(faulty);
     assert.ok(
@@ -212,13 +205,13 @@ describe("a campground fire ring", (): void => {
   test("is its one published size for any seed", (): void => {
     for (const seed of [0, 1, 199]) {
       const { model: ring, reader } = build(
-        AutoMovieArchetypeFireRing.create({ location, kind: "campground" }, seed),
+        AutoMovieArchetypeFireRing.create({ kind: "campground" }, seed),
       );
       near(archetypeExtent(reader, "z").size, 30 * INCH, "diameter");
       near(archetypeExtent(reader, "y").low, 0, "ground");
       near(archetypeExtent(reader, "y").high, 8 * INCH, "height");
       near(ring.dimensions.wall!, (3 / 16) * INCH, "wall");
-      const rim = ring.affordances.find(({ id }) => id === "rim")!.frame.translation;
+      const rim = ring.affordances.find(({ id }) => id === "edge")!.frame.translation;
       assert.ok(
         rim.z > 15 * INCH - ring.dimensions.wall! && rim.z < 15 * INCH,
         `rim ${rim.z} off the wall`,
@@ -235,7 +228,7 @@ describe("a relief family tent", (): void => {
   test("keeps the published frame, walls, ridge, weight and doors", (): void => {
     for (let seed: number = 0; seed < 50; ++seed) {
       const { model: tent, reader } = build(
-        AutoMovieArchetypeTent.create({ location, kind: "reliefFamily" }, seed),
+        AutoMovieArchetypeTent.create({ kind: "reliefFamily" }, seed),
       );
       const size = tent.dimensions;
       for (const [name, published] of [
@@ -280,7 +273,7 @@ describe("a relief family tent", (): void => {
 
   test("is hollow, with both ends open at their doors", (): void => {
     const { model: tent, reader } = build(
-      AutoMovieArchetypeTent.create({ location, kind: "reliefFamily" }, 1),
+      AutoMovieArchetypeTent.create({ kind: "reliefFamily" }, 1),
     );
     const size = tent.dimensions;
     for (const end of ["Front", "Back"]) {
@@ -311,7 +304,7 @@ describe("a relief family tent", (): void => {
   test("reports an inner tent wider than the outer one", (): void => {
     const faulty = compiler.model.compile(
       AutoMovieArchetypeTent.create(
-        { location, kind: "reliefFamily", width: 0.97 * 4, cabinWidth: 1.03 * 3.8 },
+        { kind: "reliefFamily", width: 0.97 * 4, cabinWidth: 1.03 * 3.8 },
         1,
       ),
     );

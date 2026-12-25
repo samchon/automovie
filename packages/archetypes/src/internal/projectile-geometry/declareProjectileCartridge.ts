@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { touching } from "../contact-surfaces/touching";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
+import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
 
 /** A paper cartridge upright on its ball end, its powder end on top. */
 export function declareProjectileCartridge(
@@ -28,7 +29,7 @@ export function declareProjectileCartridge(
     parts: [
       {
         id: "paper",
-        color: "#d8cfb8",
+        color: params.colors?.paper ?? PROJECTILE_COLORS.paper,
         shape: {
           type: "cylinder",
           radius,
@@ -42,7 +43,6 @@ export function declareProjectileCartridge(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "paper",
@@ -51,18 +51,15 @@ export function declareProjectileCartridge(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "precision",
         aperture: diameter,
       },
       {
         id: "end",
-        kind: "surface",
-        direction: "along",
         at: { part: "paper", align: { y: "max" } },
       },
     ]),
     physics: params.material === undefined
-      ? { mass, material: "composite", acoustic: "metal" }
+      ? { mass, material: "composite", acoustic: "soft" }
       : { mass, material: params.material },
   };
 }

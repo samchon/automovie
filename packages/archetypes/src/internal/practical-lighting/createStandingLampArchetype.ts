@@ -1,23 +1,24 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
+import { limitWithin } from "../authored-measures/limitWithin";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
+import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
-import { drawLight } from "./drawLight";
+import { LIGHT_UNITS } from "./LIGHT_UNITS";
+import { STANDING_LAMP_FORMS } from "./STANDING_LAMP_FORMS";
 import { shadeWall } from "./shadeWall";
-
-type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Authored diameter of the shade's wires where the author states none, metres. */
-const SPOKE: number = 0.003;
-
-/** Authored number of those wires where the author states none. */
-const SPOKES: number = 3;
 
 /**
  * A round base plate, a stem up to the lampholder and a hollow shade round it,
@@ -33,6 +34,10 @@ export function createStandingLampArchetype(
   const colors: Readonly<
     Record<AutoMovieArchetypeStandingLamp.Colored, string>
   > = { ...LIGHT_COLORS.standing, ...params.colors };
+  const { name }: AutoMovieArchetypeStandingLamp.IForm =
+    params.form ?? STANDING_LAMP_FORMS[params.kind];
+  const published: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    params.form === undefined ? LIGHT_BANDS[params.kind] : {};
   const stem: Bind = quantity("stem");
   const shade: Bind = scaled(0.5, quantity("shade"));
   const hem: Bind = difference(quantity("overall"), quantity("height"));
@@ -40,12 +45,36 @@ export function createStandingLampArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "light",
-    name: params.kind === "tableLamp" ? "table lamp" : "floor lamp",
-    draw: drawLight(
-      params.kind,
-      { ...params, spoke: params.spoke ?? SPOKE },
+    name,
+    draw: {
+      family: "light",
+      units: LIGHT_UNITS,
       seed,
-    ),
+      fixed: { ...params, spoke: params.spoke ?? SPOKE },
+      limits: {
+        // What no maker gives, the author does.
+        ...Object.fromEntries(
+          SIZES.filter((size) => published[size] === undefined).map((size) => [
+            size,
+            authoredLimit<Dimension>(LIGHT_UNITS[size], `The lamp has a ${size}.`),
+          ]),
+        ),
+        spoke: limitWithin(
+          "m",
+          "post",
+          "The shade's wires are thinner than the stem.",
+        ),
+      },
+      constraints: ROWS,
+      choices: {
+        ...(params.form === undefined
+          ? {
+              size: specimenChoice<Dimension>(params.size, published, LIGHT_UNITS),
+            }
+          : {}),
+        parts: foreignSizes<Dimension>(LIGHT_UNITS, [...SIZES, "spoke"]),
+      },
+    },
     parts: [
       {
         id: "base",
@@ -99,12 +128,13 @@ export function createStandingLampArchetype(
         count: params.spokes ?? SPOKES,
       },
     ],
+    // The spokes start in the stem's axis and end on the round shade.
+    fits: [{ parts: ["stem", "spoke", "shade"], depth: scaled(0.5, quantity("spoke")) }],
     connections: [placeAt("shade", { y: hem }, { y: "min" })],
     sites: touching([
       {
         // The free stem between the base plate and the shade.
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "base",
@@ -118,7 +148,6 @@ export function createStandingLampArchetype(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: quantity("post"),
         length: {
           between: [
@@ -129,8 +158,6 @@ export function createStandingLampArchetype(
       },
       {
         id: "light",
-        kind: "socket",
-        direction: "along",
         at: { part: "stem", align: { y: "max" } },
       },
     ]),
@@ -141,3 +168,52 @@ export function createStandingLampArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** What a lamp's maker or its author gives. */
+const SIZES = [
+  "overall", "stem", "base", "height", "shade", "wall", "plate", "post",
+  "shadeMass", "mass",
+] as const;
+
+/** Rows that divide a lamp's height, its shade's width and its mass. */
+const ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [
+  {
+    terms: { overall: 1, stem: -1 },
+    minimum: 0,
+    reason: "The stem ends below the shade's upper rim.",
+  },
+  {
+    terms: { stem: 1, overall: -1, height: 1 },
+    minimum: 0,
+    reason: "The stem reaches into the shade, which its spokes carry.",
+  },
+  {
+    terms: { overall: 1, height: -1, plate: -1 },
+    minimum: 0,
+    reason: "The shade hangs above the base plate.",
+  },
+  {
+    terms: { shade: 1, wall: -2, post: -1 },
+    minimum: 0,
+    reason: "The stem stands inside the hollow shade.",
+  },
+  {
+    terms: { base: 1, post: -1 },
+    minimum: 0,
+    reason: "The stem stands on the base plate.",
+  },
+  {
+    terms: { mass: 1, shadeMass: -1 },
+    minimum: 0,
+    reason: "The shade is a part of the lamp's mass.",
+  },
+];
+
+/** Estimated diameter of the shade's wires where the author states none, metres. */
+const SPOKE: number = 0.003;
+
+/** Estimated number of those wires where the author states none. */
+const SPOKES: number = 3;

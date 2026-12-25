@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagingValue } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingValue,
+} from "@automovie/interface";
 
 import { divideValue } from "../least-work/divideValue";
 import type { ClipFindingReport } from "./ClipFindingReport";
@@ -20,7 +23,10 @@ export function settleRigValues(
   stated: readonly IAutoMovieStagingValue[],
   tell: ClipFindingReport,
 ): readonly IAutoMovieStagingValue[] {
-  return stated.flatMap(({ of, axis, value }, index): readonly IAutoMovieStagingValue[] => {
+  return stated.flatMap((
+    { of, axis, value },
+    index,
+  ): readonly IAutoMovieStagingValue[] => {
     const segments: readonly (string | number)[] = ["map", "place", "values", index];
     const found: ReturnType<typeof findRigCoordinates> = findRigCoordinates(rig, axis === undefined ? { of } : { of, axis });
     if (!found) {

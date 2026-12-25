@@ -6,7 +6,10 @@ import type { IHumanHairHelix } from "./IHumanHairHelix";
  * @param length Straightened length, metres.
  * @param helix Curl of the hair, null when straight.
  */
-export function reachHumanHair(length: number, helix: IHumanHairHelix | null): number {
+export function reachHumanHair(
+  length: number,
+  helix: IHumanHairHelix | null,
+): number {
   return helix === null
     ? length
     : length * helix.pitch / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius);

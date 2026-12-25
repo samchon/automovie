@@ -16,10 +16,22 @@ import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieAr
  */
 export const CARTRIDGE_BOX_PLACES: AutoMovieArchetypeHolster.ITins = {
   tins: [
-    { start: -3.35 * AutoMovieArchetypeUnits.INCH, length: 2 * AutoMovieArchetypeUnits.INCH, rows: 3 },
-    { start: -1.35 * AutoMovieArchetypeUnits.INCH, length: 1.35 * AutoMovieArchetypeUnits.INCH, rows: 2 },
+    {
+      start: -3.35 * AutoMovieArchetypeUnits.INCH,
+      length: 2 * AutoMovieArchetypeUnits.INCH,
+      rows: 3,
+    },
+    {
+      start: -1.35 * AutoMovieArchetypeUnits.INCH,
+      length: 1.35 * AutoMovieArchetypeUnits.INCH,
+      rows: 2,
+    },
     { start: 0, length: 2 * AutoMovieArchetypeUnits.INCH, rows: 3 },
-    { start: 2 * AutoMovieArchetypeUnits.INCH, length: 1.35 * AutoMovieArchetypeUnits.INCH, rows: 2 },
+    {
+      start: 2 * AutoMovieArchetypeUnits.INCH,
+      length: 1.35 * AutoMovieArchetypeUnits.INCH,
+      rows: 2,
+    },
   ],
   column: (1.35 / 4) * AutoMovieArchetypeUnits.INCH,
   across: 1.35 * AutoMovieArchetypeUnits.INCH,

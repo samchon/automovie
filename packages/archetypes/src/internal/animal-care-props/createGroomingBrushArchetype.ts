@@ -1,40 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
+import { GROOMING_BRUSH_COLORS } from "./GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
-import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
-
-/** Keep each maker's three measurements together when filtering by size. */
-function row({
-  length,
-  width,
-  bristle,
-}: Readonly<Record<AutoMovieArchetypeGroomingBrush.Dimension, number>>) {
-  return {
-    bands: {
-      length: AutoMovieArchetypeBand.metres(length, length, GROOMING_BRUSH_SOURCE),
-      width: AutoMovieArchetypeBand.metres(width, width, GROOMING_BRUSH_SOURCE),
-      bristle: AutoMovieArchetypeBand.metres(bristle, bristle, GROOMING_BRUSH_SOURCE),
-    },
-  };
-}
-
-/** What the author's own brush states of itself. */
-const SPECIMEN = {
-  length: authoredLimit("m", "The specimen has a length."),
-  width: authoredLimit("m", "The specimen has a width."),
-  bristle: authoredLimit("m", "The specimen has a bristle depth."),
-} as const;
 
 /** Lay the bristle tips on the ground and seat the back on their roots. */
 export function createGroomingBrushArchetype(
   params: AutoMovieArchetypeGroomingBrush.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGroomingBrush.Affordance> {
+  const colors = { ...GROOMING_BRUSH_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const bristle = { dimension: "bristle" } as const;
@@ -57,31 +35,45 @@ export function createGroomingBrushArchetype(
       units: { ...GROOMING_BRUSH_UNITS, mass: "kg", backThickness: "m" },
       fixed,
       limits: {
-        mass: { minimum: 0, maximum: null, open: "minimum", required: true,
-          unit: "kg", source: "Weigh the complete brush." },
-        backThickness: { minimum: 0, maximum: null, open: "minimum", required: true,
-          unit: "m", source: "Measure the wooden back." },
+        mass: {
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          required: true,
+          unit: "kg",
+          source: "Weigh the complete brush.",
+        },
+        backThickness: {
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          required: true,
+          unit: "m",
+          source: "Measure the wooden back.",
+        },
       },
       choices: {
-        model: params.sizes === "specimen"
-          ? { value: "specimen", options: { specimen: { limits: SPECIMEN } } }
-          : {
-              options: {
-                covalliero: row(GROOMING_BRUSH_MODELS.covalliero),
-                eziGroom: row(GROOMING_BRUSH_MODELS.eziGroom),
-              },
-            },
+        model: modelChoice<AutoMovieArchetypeGroomingBrush.Dimension>(
+          params.model,
+          GROOMING_BRUSH_MODELS,
+          GROOMING_BRUSH_UNITS,
+          {
+            length: "The specimen has a length.",
+            width: "The specimen has a width.",
+            bristle: "The specimen has a bristle depth.",
+          },
+        ),
       },
     },
     parts: [
       {
         id: "bristles",
-        color: "#c9b48a",
+        color: colors.bristles,
         shape: { type: "box", width, height: bristle, depth: length },
       },
       {
         id: "back",
-        color: "#7a4a2a",
+        color: colors.back,
         shape: {
           type: "box",
           width,
@@ -103,16 +95,12 @@ export function createGroomingBrushArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "back", align: { y: "max" } },
-        grip: "power",
         aperture: backThickness,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "bristles",
           align: { y: "min" },

@@ -16,7 +16,8 @@ export function withFrameGrid<T>(
     frame(seconds, rounding = "nearest"): number {
       if (seconds === 0) return 0;
       const result = clock.frameCount(seconds, rate, rounding);
-      if (!result.success) throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
+      if (!result.success)
+        throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
       return result.value;
     },
     exact(seconds): number | null {
@@ -24,7 +25,8 @@ export function withFrameGrid<T>(
     },
     seconds(index): number {
       const result = clock.seconds(index, rate);
-      if (!result.success) throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
+      if (!result.success)
+        throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
       return result.value;
     },
   }, film);

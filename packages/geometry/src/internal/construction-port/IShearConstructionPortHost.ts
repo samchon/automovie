@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-
 /**
  * A port's host read in its bent loop's sheared chart, with the maps between
  * that chart and the host's own. Chart points are `[station mm, phase rad]`.

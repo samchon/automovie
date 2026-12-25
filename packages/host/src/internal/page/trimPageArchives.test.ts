@@ -74,9 +74,9 @@ describe("trimPageArchives", () => {
         path.join(folder, "notes.txt"),
         // The name of an archive with another content.
         path.join(folder, "b".repeat(64)),
-        // An archive in a folder of another version.
-        path.join(store.cache, "human-skin", "v2", "c".repeat(64)),
-        path.join(store.cache, "human-skin", "mine", "d".repeat(64)),
+        // Archives in folders where the store keeps none.
+        path.join(store.cache, "archive", "skin", "v2", "c".repeat(64)),
+        path.join(store.cache, "archive", "skin", "mine", "d".repeat(64)),
         // The program and the unfinished archive of a running preparation.
         path.join(folder, `prepare-${process.pid}-${UUID}.cjs`),
         path.join(folder, UUID.replace("0b", "1b")),
@@ -181,7 +181,7 @@ describe("trimPageArchives", () => {
       const old: string = store.skin("a", 40, Date.now());
       const late: string = store.skin("b", 1, Date.now());
       const shown: string = await runCacheCommand(store.root, []);
-      assert.match(shown, /human-skin v1 .*\n.*human-skin v1 .*\n2 archives, .* 30 days/u);
+      assert.match(shown, /skin  .*\n.*skin  .*\n2 archives, .* 30 days/u);
       assert.equal(fs.existsSync(old), true);
       assert.match(await runCacheCommand(store.root, ["--trim"]), /^Dropped 1 archives/u);
       assert.deepEqual([old, late].map((file) => fs.existsSync(file)), [false, true]);
@@ -215,7 +215,7 @@ async function withStore(run: (store: IStore) => Promise<void>): Promise<void> {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-archives-"));
   const cache: string = path.join(root, ".cache", "automovie");
   function write(folder: string, digit: string, bytes: Buffer, at: number): string {
-    const file: string = path.join(cache, folder, "v1", digit.repeat(64));
+    const file: string = path.join(cache, folder, digit.repeat(64));
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, bytes);
     fs.utimesSync(file, new Date(at), new Date(at));
@@ -228,9 +228,9 @@ async function withStore(run: (store: IStore) => Promise<void>): Promise<void> {
       settings: (automovie: object): void =>
         fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ automovie })),
       skin: (digit: string, days: number, now: number = NOW): string =>
-        write("human-skin", digit, createSkinArchiveFixture(identity(digit)), now - days * DAY),
+        write(path.join("archive", "skin"), digit, createSkinArchiveFixture(identity(digit)), now - days * DAY),
       archive: (producer: string, digit: string, days: number): string =>
-        write(path.join("archive", producer), digit, createSkinArchiveFixture(identity(digit), 7, "1", undefined, { producer }), NOW - days * DAY),
+        write(path.join("archive", producer), digit, createSkinArchiveFixture(identity(digit), 7, undefined, { producer }), NOW - days * DAY),
     });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

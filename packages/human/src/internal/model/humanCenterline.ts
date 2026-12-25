@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieHumanSharedSkeleton,
@@ -8,9 +11,13 @@ import type {
 /**
  * Transport the observed transverse direction along an open anatomical path.
  *
- * Blender 93044e114a5b curve_poly.cc:29–68,143–167 and three.js 7817146e973c
- * Curve.js:397–418, CatmullRomCurve3.tests.js:314–349. A missing phase or
- * reversing tangent has no unique anatomical frame.
+ * The transport follows Blender's and three.js' curves. A missing phase or reversing
+ * tangent has no unique anatomical frame.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the frame carried along a
+ * curve
+ * @reference [Blender](https://github.com/blender/blender): the frame carried along a
+ * curve, its principle alone
  */
 export function humanCenterline(
   points: readonly IHumanStation[],
@@ -18,9 +25,12 @@ export function humanCenterline(
 ): IAutoMovieHumanSharedSkeleton.IStation[] | null {
   const directions: IAutoMovieVector3[] = [];
   for (let i: number = 1; i < points.length; ++i) {
-    const direction: IAutoMovieVector3 | null = unit(AutoMovieGeometryVector3.subtract(
-      points[i]!.position, points[i - 1]!.position,
-    ));
+    const direction: IAutoMovieVector3 | null = unit(
+      AutoMovieGeometryVector3.subtract(
+        points[i]!.position,
+        points[i - 1]!.position,
+      ),
+    );
     if (direction === null) return null;
     directions.push(direction);
   }
@@ -33,13 +43,22 @@ export function humanCenterline(
     const after: IAutoMovieVector3 | undefined = directions[index];
     const tangent: IAutoMovieVector3 | null = before === undefined
       ? after!
-      : after === undefined ? before : unit(AutoMovieGeometryVector3.add(before, after));
+      : after === undefined
+        ? before
+        : unit(AutoMovieGeometryVector3.add(before, after));
     if (tangent === null) return null;
-    const previous: IAutoMovieHumanSharedSkeleton.IStation | undefined = stations[index - 1];
+    const previous: IAutoMovieHumanSharedSkeleton.IStation | undefined = stations[index -
+      1];
     if (previous !== undefined) {
-      const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(previous.tangent, tangent);
+      const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+        previous.tangent,
+        tangent,
+      );
       const sine: number = Math.hypot(cross.x, cross.y, cross.z);
-      const cosine: number = AutoMovieGeometryVector3.dot(previous.tangent, tangent);
+      const cosine: number = AutoMovieGeometryVector3.dot(
+        previous.tangent,
+        tangent,
+      );
       const axis: IAutoMovieVector3 | null = unit(cross);
       if (axis !== null)
         reference = AutoMovieGeometryQuaternion.rotateVector(
@@ -48,9 +67,12 @@ export function humanCenterline(
         );
       else if (cosine < 0) return null;
     }
-    const normal: IAutoMovieVector3 | null = unit(AutoMovieGeometryVector3.cross(
-      tangent, AutoMovieGeometryVector3.cross(reference, tangent),
-    ));
+    const normal: IAutoMovieVector3 | null = unit(
+      AutoMovieGeometryVector3.cross(
+        tangent,
+        AutoMovieGeometryVector3.cross(reference, tangent),
+      ),
+    );
     if (normal === null) return null;
     stations.push({ ...point, tangent, transverse: normal, helpers: [] });
     reference = normal;

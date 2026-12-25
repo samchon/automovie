@@ -23,9 +23,15 @@ export function selectPhotoErrors(
   );
   let best: IPhotoControlErrors | null = null;
   for (const row of fit.errors) {
-    const read: number[] = row.views.map((view: string): number => counts.get(view)!);
+    const read: number[] = row.views.map(
+      (view: string): number => counts.get(view)!,
+    );
     if (read.includes(0)) continue;
-    if (read.reduce((a: number, b: number): number => a + b) < fit.controls.length) return null;
+    if (
+      read.reduce((a: number, b: number): number => a + b) <
+      fit.controls.length
+    )
+      return null;
     if (best === null || row.views.length > best.views.length) best = row;
   }
   return best;

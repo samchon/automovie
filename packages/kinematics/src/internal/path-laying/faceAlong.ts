@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFacing } from "./IFacing";
 import type { IFollower } from "./IFollower";
@@ -22,7 +29,8 @@ export function faceAlong(
   { own, up }: Pick<IFollower, "own" | "up">,
 ): (IFacing & { readonly upright: IAutoMovieVector3 }) | null {
   const V = AutoMovieGeometryVector3;
-  const { direction, change: tilt } = up?.(at, place, speed) ?? { direction: UP, change: STILL };
+  const { direction, change: tilt } = up?.(at, place, speed) ??
+    { direction: UP, change: STILL };
   const level: IAutoMovieVector3 = V.cross(direction, ahead);
   const width: number = V.length(level);
   if (width === 0) return null;
@@ -32,16 +40,36 @@ export function faceAlong(
     AutoMovieGeometryMath.quaternionFromBasis(left, upright, ahead),
     own,
   );
-  const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [x, y, z, w];
+  const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [
+    x,
+    y,
+    z,
+    w,
+  ];
   if (!change) return { turn: list(turn), rate: null, upright };
 
-  const leaning: IAutoMovieVector3 = V.add(V.cross(tilt, ahead), V.cross(direction, change));
-  const leftChange: IAutoMovieVector3 = V.scale(V.subtract(leaning, V.scale(left, V.dot(left, leaning))), 1 / width);
-  const uprightChange: IAutoMovieVector3 = V.add(V.cross(change, left), V.cross(ahead, leftChange));
+  const leaning: IAutoMovieVector3 = V.add(
+    V.cross(tilt, ahead),
+    V.cross(direction, change),
+  );
+  const leftChange: IAutoMovieVector3 = V.scale(
+    V.subtract(leaning, V.scale(left, V.dot(left, leaning))),
+    1 / width,
+  );
+  const uprightChange: IAutoMovieVector3 = V.add(
+    V.cross(change, left),
+    V.cross(ahead, leftChange),
+  );
   const turning: IAutoMovieVector3 = V.scale(
-    V.add(V.add(V.cross(left, leftChange), V.cross(upright, uprightChange)), V.cross(ahead, change)),
+    V.add(
+      V.add(V.cross(left, leftChange), V.cross(upright, uprightChange)),
+      V.cross(ahead, change),
+    ),
     1 / 2,
   );
-  const rate: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply({ ...V.scale(turning, 1 / 2), w: 0 }, turn);
+  const rate: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    { ...V.scale(turning, 1 / 2), w: 0 },
+    turn,
+  );
   return { turn: list(turn), rate: list(rate), upright };
 }

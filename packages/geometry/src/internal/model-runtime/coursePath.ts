@@ -1,0 +1,171 @@
+import type {
+  IAutoMovieModelCourseOval,
+  IAutoMovieModelCoursePath,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { of } from "../rigid-transforms/transform";
+import { prepareAxisAngle } from "../rotation/quaternion";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
+import type { ICoursePath } from "./ICoursePath";
+
+/**
+ * Read a course of straights and arcs by the way along it.
+ *
+ * An oval is the closed path of two straights and two half circles that starts at the `-X`
+ * side of its middle.
+ *
+ * A copy with a length of its own lies between two places of the path, as the link of a chain
+ * does on its pitch line. Its middle and its direction are those of the chord, so nothing is
+ * searched.
+ */
+export function coursePath(
+  course: IAutoMovieModelCourseOval | IAutoMovieModelCoursePath,
+): ICoursePath {
+  if (course.type === "oval") {
+    const { lap, radius } = course;
+    if (radius <= 0 || lap < 2 * Math.PI * radius)
+      throw new RangeError("An oval requires a turn radius and a lap of a full circle at least");
+    const straight: number = lap / 2 - Math.PI * radius;
+    const side = [
+      ...(straight > 0 ? [{ length: straight }] : []),
+      { radius, turn: 180 },
+    ];
+    return read([...side, ...side], true, true, course.link, -radius, -straight / 2);
+  }
+  return read(course.pieces, !!course.closed, course.turns ?? true, course.link, 0, 0);
+}
+
+function read(
+  pieces: IAutoMovieModelCoursePath["pieces"],
+  closed: boolean,
+  turns: boolean,
+  link: number | undefined,
+  x: number,
+  z: number,
+): ICoursePath {
+  const about: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const laid: ILaidPiece[] = [];
+  const ways: number[] = [0];
+  const start: readonly [number, number] = [x, z];
+  let way: number = 0;
+  let heading: number = 0;
+  for (const piece of pieces) {
+    const arc: boolean = "radius" in piece;
+    const turn: number = "radius" in piece ? piece.turn : 0;
+    const length: number = "radius" in piece
+      ? (piece.radius * Math.abs(turn) * Math.PI) / 180
+      : piece.length;
+    if (!(length > 0))
+      throw new RangeError("A piece of a path needs a length, or a radius and a turn");
+    const laying: ILaidPiece = {
+      way, x, z, heading, turn, length,
+      radius: "radius" in piece ? piece.radius : 0,
+    };
+    laid.push(laying);
+    const steps: number = arc ? Math.ceil(Math.abs(turn) / ARC) : 1;
+    for (let i: number = 1; i <= steps; ++i) ways.push(way + (length * i) / steps);
+    ({ x, z } = placeOn(laying, length));
+    way += length;
+    heading += turn;
+  }
+  if (laid.length === 0) throw new RangeError("A path needs a piece");
+  if (closed) {
+    const apart: number = Math.hypot(x - start[0], z - start[1]);
+    const off: number = Math.abs(nearestCycle(heading, 0, 360));
+    if (apart > CLOSES * way || off > 360 * CLOSES)
+      throw new RangeError(
+        `A closed path ends where it starts, and this one ends ${apart} m and ${off} degrees off`,
+      );
+  }
+  if (link === undefined)
+    return {
+      length: way,
+      closed,
+      ways,
+      at: (at): IAutoMovieTransform => {
+        const on: IOnPath = placeAt(at);
+        return of({ x: on.x, y: 0, z: on.z }, about(turns ? on.heading : 0));
+      },
+    };
+  if (!(link > 0 && link < way))
+    throw new RangeError(`A copy on a path of ${way} m is longer than 0 and shorter than the path`);
+  const half: number = link / 2;
+  const wrap = (at: number): number => closed ? ((at % way) + way) % way : Math.min(way, Math.max(0, at));
+  return {
+    length: way,
+    closed,
+    // The link turns otherwise wherever one of its ends does.
+    ways: [...new Set([0, way, ...ways.flatMap((at) => [wrap(at - half), wrap(at + half)])])].sort((a, b) => a - b),
+    at: (at): IAutoMovieTransform => {
+      const back: IOnPath = placeAt(closed ? wrap(at - half) : at - half);
+      const front: IOnPath = placeAt(closed ? wrap(at + half) : at + half);
+      const [dx, dz] = [front.x - back.x, front.z - back.z];
+      return of(
+        { x: (back.x + front.x) / 2, y: 0, z: (back.z + front.z) / 2 },
+        // Where the path crosses itself at both ends, the link lies along it.
+        about(!turns ? 0 : Math.hypot(dx, dz) > weldDistance(way) ? (Math.atan2(dx, dz) * 180) / Math.PI : placeAt(at).heading),
+      );
+    },
+  };
+
+  /** The place at a way. Before the start and beyond the end the path goes straight on. */
+  function placeAt(at: number): IOnPath {
+    if (at < 0) {
+      const [first] = laid;
+      return placeOn({ ...first!, turn: 0 }, at);
+    }
+    if (at > way) return placeOn({ way, x, z, heading, turn: 0, length: 1, radius: 0 }, at - way);
+    const next: number = laid.findIndex((one) => one.way > at);
+    const piece: ILaidPiece = laid.at(next === -1 ? -1 : next - 1)!;
+    return placeOn(piece, at - piece.way);
+  }
+}
+
+/** A place on a path and the direction of the path there, degrees from `+Z` toward `+X`. */
+interface IOnPath {
+  readonly x: number;
+  readonly z: number;
+  readonly heading: number;
+}
+
+/** The place some way along a piece. */
+function placeOn(
+  { x, z, heading, turn, length, radius }: ILaidPiece,
+  way: number,
+): IOnPath {
+  const from: number = (heading * Math.PI) / 180;
+  if (turn === 0)
+    return { x: x + way * Math.sin(from), z: z + way * Math.cos(from), heading };
+  const now: number = heading + (turn * way) / length;
+  const to: number = (now * Math.PI) / 180;
+  const side: number = Math.sign(turn) * radius;
+  return {
+    x: x + side * (Math.cos(from) - Math.cos(to)),
+    z: z + side * (Math.sin(to) - Math.sin(from)),
+    heading: now,
+  };
+}
+
+/** A piece where it lies on its path. */
+interface ILaidPiece {
+  /** Way at which it starts, metres. */
+  readonly way: number;
+  readonly x: number;
+  readonly z: number;
+  /** Direction in which it starts, degrees from `+Z` toward `+X`. */
+  readonly heading: number;
+  readonly turn: number;
+  readonly length: number;
+  readonly radius: number;
+}
+
+/**
+ * Degrees of an arc for which one straight way stands. It lies off the arc by a five
+ * hundredth of the radius, half a millimetre on a wheel of half a metre across.
+ */
+const ARC: number = 7.5;
+
+/** Share of its length by which the sizes that an author rounds may keep a closed path from closing. */
+const CLOSES: number = 1e-6;

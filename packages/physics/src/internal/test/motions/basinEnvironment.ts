@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer } from "@automovie/interface";
 
 /**
  * Build the original one-space basin environment and six bounding halfspaces.
@@ -17,33 +17,16 @@ export function basinEnvironment(
     /** Ceiling height of the basin box. */
     ceiling?: number;
   } = {},
-): IAutoMovieBuiltEnvironment {
+): IAutoMovieSpaceLayer {
   const id: string = props.id ?? "atrium";
   const space: string = props.space ?? "atrium-basin";
   const half: number = props.half ?? 8;
   const floor: number = props.floor ?? -1;
   const ceiling: number = props.ceiling ?? 4;
   return {
-    version: 1,
     id,
-    units: "meter",
-    buildings: [{ id: "unit", element: "root", space }],
-    models: [],
-    modelReferences: [],
-    elements: [
-      {
-        id: "root",
-        kind: "building",
-        parent: null,
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        model: null,
-        space,
-      },
-    ],
+    units: [{ id: "unit", spaces: [space] }],
+    elements: [{ id: "root", kind: "building", space }],
     spaces: [
       {
         id: space,
@@ -70,7 +53,5 @@ export function basinEnvironment(
     ],
     openings: [],
     connectors: [],
-    surfaces: [],
-    walkable: [],
   };
 }

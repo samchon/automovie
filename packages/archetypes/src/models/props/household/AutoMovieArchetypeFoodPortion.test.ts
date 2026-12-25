@@ -1,16 +1,11 @@
+import { FOOD_PORTION_SIZES } from "../../../internal/handheld-accessories/FOOD_PORTION_SIZES";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeFoodPortion.test.ts",
-  line: 9,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeFoodPortion", (): void => {
   test("rests each portion on its base and picks it from the top face's centre", (): void => {
@@ -21,7 +16,7 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     )[]) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeFoodPortion.create({ location: LOCATION, kind }),
+          AutoMovieArchetypeFoodPortion.create({ kind }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -29,7 +24,7 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
       );
       const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
-      const base = publication.model.affordances.find(({ id }) => id === "base");
+      const base = publication.model.affordances.find(({ id }) => id === "rest");
       assert.ok(base !== undefined);
       assert.equal(base.frame.translation.y, 0);
       for (const id of ["top", "pick"] satisfies ("top" | "pick")[]) {
@@ -64,7 +59,6 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     } as const;
     for (const given of [undefined, squeeze]) {
       const steak = AutoMovieArchetypeFoodPortion.create({
-        location: LOCATION,
         kind: "steak",
         fixed: { width: 0.2, height: 0.035, depth: 0.12, mass: 0.6 },
         squeeze: given,
@@ -87,7 +81,6 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeFoodPortion.create({
-          location: LOCATION,
           kind: "steak",
         }),
       ),
@@ -95,8 +88,8 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
-    assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.12) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.08) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.02) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "x").size - FOOD_PORTION_SIZES.steak.width) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "z").size - FOOD_PORTION_SIZES.steak.depth) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").size - FOOD_PORTION_SIZES.steak.height) <= 1e-12);
   });
 });

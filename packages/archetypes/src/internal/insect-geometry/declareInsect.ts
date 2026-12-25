@@ -9,25 +9,22 @@ import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/Aut
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { strayRides } from "../jointed-legs/strayRides";
 import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_BUILD } from "./INSECT_BUILD";
+import { INSECT_COLORS } from "./INSECT_COLORS";
 import { INSECT_UNITS } from "./INSECT_UNITS";
-
-type Dimension = AutoMovieArchetypeInsect.Dimension;
-type Affordance = AutoMovieArchetypeInsect.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** A standing insect: a jointed body with its wings spread level on hinges. */
 export function declareInsect(
   params: AutoMovieArchetypeInsect.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, sizes, build, ...fixed } = params;
+  const { location, id, sizes, build, colors: own, ...fixed } = params;
+  const colors: Readonly<Record<string, string>> = { ...INSECT_COLORS, ...own };
   const { wings, ...body } = { ...INSECT_BUILD, ...build };
-  const jointed = declareJointedBuild<Dimension, Affordance>(body, {
-    dimension: "length",
-  });
-  const flying = wings.map(declareWings);
+  const jointed = declareJointedBuild<Dimension, Affordance>(body, { dimension: "length" }, colors);
+  const flying = wings.map((wing) => declareWings(wing, colors[wing.color] ?? wing.color));
   return {
     type: "model",
     location,
@@ -41,6 +38,7 @@ export function declareInsect(
       choices: {
         sizes: specimenChoice<Dimension>(sizes, INSECT_BANDS, INSECT_UNITS),
       },
+      constraints: strayRides(body),
     },
     parts: [...jointed.parts, ...flying.flatMap(({ parts }) => parts)],
     connections: [
@@ -48,7 +46,7 @@ export function declareInsect(
       ...flying.flatMap(({ connections }) => connections),
     ],
     joints: [...jointed.joints, ...flying.flatMap(({ joints }) => joints)],
-    entity: jointed.entity,
+    rig: jointed.rig,
     physics: {
       mass: { dimension: "mass" },
       material: "skin",
@@ -56,9 +54,13 @@ export function declareInsect(
     },
   };
 }
+type Dimension = AutoMovieArchetypeInsect.Dimension;
+type Affordance = AutoMovieArchetypeInsect.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** A pair of wings, each side's blades under one another on one hinge. */
-function declareWings(wing: AutoMovieArchetypeInsect.IWings): {
+function declareWings(wing: AutoMovieArchetypeInsect.IWings, color: string): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   joints: Node<IAutoMovieModelJoint<Affordance>>[];
@@ -74,7 +76,7 @@ function declareWings(wing: AutoMovieArchetypeInsect.IWings): {
     wing.blades.forEach((blade, index) => {
       parts.push({
         id: names[index]!,
-        color: wing.color,
+        color,
         opacity: wing.opacity,
         shape: {
           type: "extrusion",

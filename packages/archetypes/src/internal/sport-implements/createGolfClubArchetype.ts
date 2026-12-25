@@ -3,15 +3,16 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
+import { GOLF_CLUB_HEADS } from "./GOLF_CLUB_HEADS";
 import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
+import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";
-
-type Dimension = AutoMovieArchetypeGolfClub.Dimension;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** Declare a golf club. */
 export function createGolfClubArchetype(
@@ -21,22 +22,28 @@ export function createGolfClubArchetype(
   AutoMovieArchetypeGolfClub.Affordance,
   Dimension
 > {
+  const { kind } = params;
+  const head = kind === undefined ? undefined : GOLF_CLUB_HEADS[kind];
+  const back = params.back ?? head?.back ?? "leaning";
   return declareGolfClub(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "golfClub",
         units: GOLF_CLUB_UNITS,
         seed,
         fixed: params,
+        bands: kind === undefined ? {} : GOLF_CLUB_BANDS[kind],
         limits: {
           ...authoredLimits<Dimension>(GOLF_CLUB_UNITS, {
-            headWidth: "Measure the head from heel to toe.",
-            headDepth: "Measure the head from its face to its back.",
-            headHeight: "Measure the head from its sole to its top.",
-            shaftDiameter: "Measure the shaft below the grip.",
-            gripLength: "Measure the grip along the shaft.",
-            gripDiameter: "Measure the grip where the hands close.",
-            mass: "Weigh the club.",
+            length: "The club reaches from the ground to the hands.",
+            hoselLength: "The hosel holds the shaft.",
+            headWidth: "The head reaches from heel to toe.",
+            headDepth: "The head has a back behind its face.",
+            headHeight: "The head stands on its sole.",
+            shaftDiameter: "The shaft has a thickness.",
+            gripLength: "The hands lie along the grip.",
+            gripDiameter: "The hands close round the grip.",
+            mass: "The club has a weight.",
           }),
           loft: {
             unit: "degrees",
@@ -58,12 +65,8 @@ export function createGolfClubArchetype(
         laws: {
           lean: difference(90, quantity<Dimension>("lie")),
           loftRest: difference(90, quantity<Dimension>("loft")),
-          faceRise: {
-            type: "projection",
-            length: "headHeight",
-            angle: "loftRest",
-          },
-          faceRun: { type: "projection", length: "headHeight", angle: "loft" },
+          faceRise: projected("headHeight", "loftRest"),
+          faceRun: projected("headHeight", "loft"),
           // How far the face leans back between the sole and the top.
           setback: {
             operator: "/",
@@ -76,28 +79,24 @@ export function createGolfClubArchetype(
           },
         },
         constraints:
-          params.kind === "driver"
+          back === "upright"
             ? [
                 {
                   terms: { headDepth: 1, setback: -1 },
                   minimum: 0,
-                  reason: "The driver's face leans back over its own head.",
+                  reason: "The face leans back over its own head.",
                 },
               ]
             : [],
-        choices: {
-          kind: {
-            value: params.kind,
-            options: {
-              driver: { bands: GOLF_CLUB_BANDS.driver },
-              iron: { bands: GOLF_CLUB_BANDS.iron },
-              putter: { bands: GOLF_CLUB_BANDS.putter },
-            },
-          },
-        },
-      }),
-      GOLF_CLUB_REFERENCE[params.kind],
+      },
+      kind === undefined ? GOLF_CLUB_SHAFT : GOLF_CLUB_REFERENCE[kind],
     ),
-    params,
+    {
+      ...params,
+      back,
+      colors: { ...SPORT_COLORS.golfClub, ...(head && { head: head.color }), ...params.colors },
+    },
   );
 }
+
+type Dimension = AutoMovieArchetypeGolfClub.Dimension;

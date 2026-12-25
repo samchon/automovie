@@ -2,10 +2,12 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
+import { cartAnimal } from "./internal/cartAnimal";
+import { listArchetypeFaults } from "./internal/listArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
@@ -20,17 +22,20 @@ function create(
   params: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
   seed = 1,
 ) {
-  return compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 21, column: 33 },
+  // The animal's height is the animal's to state.
+  const { withersHeight, ...sizes } = params;
+  return compiler.model.compile(AutoMovieArchetypeCart.create({
     kind,
     model,
     ...CART_INPUTS[kind],
     measurements: CART_SPECIMENS,
-    ...params,
+    ...(withersHeight === undefined ? {} : { animal: cartAnimal({}, withersHeight) }),
+    ...sizes,
   }, seed));
 }
 
 function axes(result: ReturnType<typeof create>): string[] {
-  return result.success ? [] : result.errors.map(({ segments }) =>
+  return listArchetypeFaults(result).map(({ segments }) =>
     String(segments.at(-1) === "value" ? segments.at(-2) : segments.at(-1)),
   );
 }
@@ -46,7 +51,7 @@ test("reports a model on a trolley and castors on a wagon, naming the option", (
     ["model", { kind: "trolley", model: "brewster" }],
     ["castor", { kind: "wagon", castor: "mm100" }],
   ] as const) {
-    const faulty = compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 47, column: 44 },
+    const faulty = compiler.model.compile(AutoMovieArchetypeCart.create({
       ...CART_INPUTS[params.kind],
       ...params,
     }, 1));
@@ -106,7 +111,7 @@ test("takes the shafts of an author's own cart by their length as well", () => {
     create("cart", "specimen", { ...own, shaftLength: 2.1 }),
   ).model;
   assert.equal(dimensions.shaftLength, 2.1);
-  assert.ok(Math.abs(dimensions.clearance! - (2.1 - CART_INPUTS.cart.buttockLength)) <= 1e-12);
+  assert.ok(Math.abs(dimensions.clearance! - (2.1 - 1.72)) <= 1e-12);
 });
 
 test("reports a mass of nothing beside a model its kind does not take", () => {
@@ -177,8 +182,11 @@ for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
       if (dimension === "clearance" && AutoMovieArchetypeCart.MODELS.shafts[model] !== undefined) {
         test(`${model} reports a clearance, which its shafts settle`, () => {
           const faulty = create(kind, model, { [dimension]: lowest });
-          requireDrawnFaults(faulty, "clearance");
-          assert.ok(axes(faulty).includes(dimension), axes(faulty).join(", "));
+          const faults = requireDrawnFaults(faulty, "clearance");
+          assert.ok(
+            faults.some(({ reason }) => reason.startsWith("The shafts are as long as the animal")),
+            faults.map(({ reason }) => reason).join(", "),
+          );
         });
         continue;
       }

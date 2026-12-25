@@ -1,13 +1,15 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeatureChartCuts,
   IAutoMovieRecoveryFeatureChartPreparation,
   IAutoMovieRecoveryMultiBoundaryChart,
 } from "@automovie/interface";
 
-import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { analyzeRecoveryMultiBoundaryChart } from "./analyzeRecoveryMultiBoundaryChart";
 import { createRecoveryFeatureChartCuts } from "./createRecoveryFeatureChartCuts";
 import { prepareRecoveryDiskChart } from "./prepareRecoveryDiskChart";
@@ -22,19 +24,16 @@ import { prepareRecoveryDiskChart } from "./prepareRecoveryDiskChart";
  * millimetres.
  *
  * @param input The feature-cut source, its name and the remaining chart budget.
- * @returns The prepared charts, with closed or unqualified components, failed
+ * @returns The prepared charts, with unqualified components, failed
  *   topology or disk admissions and an exhausted chart budget as explicit
  *   unsupported records.
- * @throws When the remaining chart budget is negative.
  */
 export function prepareRecoveryFeatureChart(
-  input: IAutoMovieRecoveryFeatureChartPreparation.IInput,
+  given: IAutoMovieRecoveryFeatureChartPreparation.IInput,
 ): IAutoMovieRecoveryFeatureChartPreparation.IResult {
-  if (input.maxCharts < 0)
-    throw new RecoveryRefusal(
-      "invalid-input",
-      "Feature preparation needs an explicit remaining chart budget",
-    );
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryFeatureChartPreparation.IInput =
+    settleRecoverySettings(given, "$input", ["cornerDegrees"], found);
   const cut: IAutoMovieRecoveryFeatureChartCuts.IResult = createRecoveryFeatureChartCuts(
     input,
   ),
@@ -51,50 +50,27 @@ export function prepareRecoveryFeatureChart(
           "limit",
           "feature-chart-work-prefix-exhausted",
         );
-      if (!chart.cycles.length)
-        throw new RecoveryRefusal(
-          "closed-surface",
-          "Closed feature component requires a separate observation cut strategy",
-        );
-      let verticesMm: Readonly<AutoMovieVector3Tuple>[] = chart.verticesMm,
-        triangles: [number, number, number][] = chart.triangles,
-        physicalKeys: string[] = chart.physicalKeys,
-        cycle: number[] = chart.cycles[0]!;
-      if (chart.cycles.length > 1) {
-        const physical: Map<string, string> = new Map(
-          chart.occurrenceKeys.map(
-            (key: string, id: number): [string, string] => [
-              key,
-              chart.physicalKeys[id]!,
-            ],
-          ),
-        );
-        const disk: IAutoMovieRecoveryMultiBoundaryChart.IResult = analyzeRecoveryMultiBoundaryChart(
-          {
-            verticesMm,
-            triangles,
-            vertexKeys: chart.occurrenceKeys,
-            cycles: chart.cycles,
-          },
-        );
-        verticesMm = disk.verticesMm;
-        triangles = disk.triangles;
-        physicalKeys = disk.vertexKeys.map(
-          (key: string): string => physical.get(key)!,
-        );
-        cycle = disk.boundaryCycle;
-        if (physicalKeys.some((key: string): boolean => !key))
-          throw new RecoveryRefusal(
-            "internal",
-            "An auxiliary cut lost original physical identity",
-          );
-      }
+      const physical: Map<string, string> = new Map(
+        chart.occurrenceKeys.map((key: string, id: number): [string, string] => [
+          key,
+          chart.physicalKeys[id]!,
+        ]),
+      );
+      const opened: IAutoMovieRecoveryMultiBoundaryChart.IResult =
+        analyzeRecoveryMultiBoundaryChart({
+          verticesMm: chart.verticesMm,
+          triangles: chart.triangles,
+          vertexKeys: chart.occurrenceKeys,
+          cycles: chart.cycles,
+        });
       const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart(
         {
-          verticesMm,
-          triangles,
-          vertexKeys: physicalKeys,
-          boundaryCycle: cycle,
+          verticesMm: opened.verticesMm,
+          triangles: opened.triangles,
+          vertexKeys: opened.vertexKeys.map(
+            (key: string): string => physical.get(key)!,
+          ),
+          boundaryCycle: opened.boundaryCycle,
           cornerDegrees: input.cornerDegrees,
         },
       );
@@ -115,7 +91,7 @@ export function prepareRecoveryFeatureChart(
       });
     }
   }
-  return {
+  return noteRecoverySettings({
     charts,
     unsupported,
     featureArcs: cut.seams.length,
@@ -124,5 +100,5 @@ export function prepareRecoveryFeatureChart(
       ...cut.diagnostics,
       "Feature arc count refers to the validated pre-quarter cut charts; original bank ordinal paths are not final boundary-network witnesses.",
     ],
-  };
+  }, found);
 }

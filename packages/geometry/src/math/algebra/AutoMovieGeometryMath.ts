@@ -1,7 +1,6 @@
 import {
   IAutoMovieMesh,
   IAutoMovieVector3,
-  type IAutoMovieAngleRange,
   type IAutoMovieBinary64Dyadic,
   type IAutoMovieClosestSegmentPoints,
   type IAutoMovieColor,
@@ -9,7 +8,6 @@ import {
   type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieGeometryError,
-  type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
@@ -56,7 +54,6 @@ import {
   measureHullDistance2D as measureHullDistance2DImplementation,
   orient2d as orient2dImplementation,
   prepareConvexHull2D as prepareConvexHull2DImplementation,
-  prepareNearestHullEdge as prepareNearestHullEdgeImplementation,
   preparePointHullDistance as preparePointHullDistanceImplementation,
   preparePointInHull as preparePointInHullImplementation,
 } from "../../internal/convex-hull/hullQueries";
@@ -129,7 +126,6 @@ import { prepareShortestArcFrom } from "../../internal/rotation/prepareShortestA
 import { prepareSplitSwingTwist } from "../../internal/rotation/prepareSplitSwingTwist";
 import { prepareSwingTwistProjection } from "../../internal/rotation/prepareSwingTwistProjection";
 import {
-  prepareNearestAngleAlias as prepareNearestAngleAliasImplementation,
   quaternionFromBasis as quaternionFromBasisImplementation,
   quaternionInterpolationCriticalRatios as quaternionInterpolationCriticalRatiosImplementation,
 } from "../../internal/rotation/rotationOperations";
@@ -732,9 +728,9 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Capture mesh connectivity, physical source meaning and the legacy partition
-   * before reusing an earlier topology admission. Source aliases still need
-   * current-grid agreement; legacy vertices are rewelded on every candidate.
+   * Capture mesh connectivity, physical source meaning and the partition of the
+   * vertices without a source before reusing an earlier topology admission. Source aliases still need
+   * current-grid agreement; vertices without one are rewelded on every candidate.
    * Coordinate-collapsed face ordinals are also captured: a formerly redundant
    * triangle becoming active changes incidence even with fixed source
    * identities. A source ID/domain mutation invalidates reuse even if incidence
@@ -787,6 +783,7 @@ export namespace AutoMovieGeometryMath {
    * Their left directions and relative accuracy remain unresolved. This bounded
    * kernel does not implement LAPACK's preconditioning, scaled-pair rotations
    * or high-relative-accuracy guarantees for extreme column disparities. The
+   * rotations end where rounding hides the angle between two columns. The
    * one-sided construction is described by LAPACK DGESVJ:
    * https://www.netlib.org/lapack/lapack_routine/dgesvj.f
    */
@@ -970,41 +967,6 @@ export namespace AutoMovieGeometryMath {
    */
   export function mixSeed(seed: number, salt: number): number {
     return mixSeedImplementation(seed, salt);
-  }
-
-  /**
-   * The full-turn alias of an angle nearest an interval: one inside it when any
-   * is, the angle itself first; otherwise the alias with the least overshoot,
-   * the lower one on a tie. A `null` interval is the immobile one, which admits
-   * only 0. No angle is clamped.
-   *
-   * The nearest alias matters for an interval no alias can hit exactly. An
-   * immobile axis admits only 0, and an extraction returns its half turn as 180
-   * degrees less a rounding error, so the alternate chart's 360 degrees less
-   * that error has no alias at exactly 0; left unaliased it would score a full
-   * turn of overshoot and lose a chart choice to a far worse chart, on rounding
-   * noise alone.
-   *
-   * @param range The interval, degrees; `null` for an immobile axis.
-   * @returns A reader of the alias of an angle, degrees.
-   */
-  export function prepareNearestAngleAlias(
-    range: IAutoMovieAngleRange | null,
-  ): (angle: number) => number {
-    return prepareNearestAngleAliasImplementation(range);
-  }
-
-  /**
-   * Prepare the hull boundary edge nearest to a point, the tip-over axis when an
-   * object topples over that edge. A single-vertex hull degenerates to a
-   * zero-length edge at that vertex. A reader of an empty hull throws because
-   * no boundary edge exists. Endpoints alias the hull's own point records;
-   * equal computed distances keep the first declared edge.
-   */
-  export function prepareNearestHullEdge(
-    hull: readonly IAutoMovieVector3[],
-  ): (point: IAutoMovieVector3) => IAutoMovieHullEdge {
-    return prepareNearestHullEdgeImplementation(hull);
   }
 
   /**

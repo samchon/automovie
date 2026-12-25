@@ -1,27 +1,30 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
+import { CANOE_PADDLE_BUILD } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BUILD";
 import { CANOE_PADDLE_BANDS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
+import { CANOE_PADDLE_COLORS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_COLORS";
 import { createCanoePaddleArchetype } from "../../../internal/watercraft-geometry/createCanoePaddleArchetype";
 
-/** Constructs the canoe paddle archetype from its recipe. */
+/** Declares a canoe's paddle with one blade and a T grip. */
 export namespace AutoMovieArchetypeCanoePaddle {
   /**
    * Build a single-blade wooden canoe paddle with a transverse T-grip.
    *
    * The blade points along local `-X`. `shaftGrip` lies along the shaft,
-   * `gripSetback` from the blade. The transverse `topGrip` is at the `+X` end.
-   * `bladeTip` marks the opposite end. The paddle is one rigid piece, and its
+   * `gripSetback` from the blade. The transverse `grip` is at the `+X` end.
+   * `tip` marks the opposite end. The paddle is one rigid piece, and its
    * blade has one thickness up to its edges.
    *
    * @param params Source location, optional scene ID and any size in the units of
-   *   {@link UNITS}. An omitted size is the read paddle's or authored.
+   *   {@link UNITS}. An omitted size is the read paddle's or estimated.
    * @param seed Optional seed for the factory; the published figures are single.
    * @returns The model declaration with its authored contacts.
    */
@@ -37,10 +40,10 @@ export namespace AutoMovieArchetypeCanoePaddle {
 
   /**
    * `shaft` is the whole shaft from the blade to the T-grip, for a hand anywhere
-   * along it, `shaftGrip` one place on it, `topGrip` the T-grip, and `bladeTip`
+   * along it, `shaftGrip` one place on it, `grip` the T-grip, and `tip`
    * the wet end.
    */
-  export type Affordance = "shaft" | "shaftGrip" | "topGrip" | "bladeTip";
+  export type Affordance = "shaft" | "shaftGrip" | "grip" | "tip";
   /**
    * The dimensions, metres unless stated:
    *
@@ -63,19 +66,48 @@ export namespace AutoMovieArchetypeCanoePaddle {
     | "topGripDiameter"
     | "bladeThickness"
     | "bladeRidge";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `blade`: the wood of each.
+   * - `grip`: the grip across the top.
+   */
+  export type Colored =
+    | "shaft"
+    | "blade"
+    | "grip";
+
+  /** The authored colors of a canoe paddle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    CANOE_PADDLE_COLORS;
+
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `canoePaddle`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  /** The authored size of each part whose maker publishes none. */
+  /** How a canoe paddle is made. */
+  export interface IBuild {
+    /** The blade's outline. */
+    blade: IPaddleBlade;
+  }
+
+  /** The making of a canoe paddle whose author states none. */
+  export const BUILD: Readonly<IBuild> = CANOE_PADDLE_BUILD;
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CANOE_PADDLE_REFERENCE;
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CANOE_PADDLE_UNITS;
   /** The read 56-inch paddle's length, blade and mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     CANOE_PADDLE_BANDS;
 }

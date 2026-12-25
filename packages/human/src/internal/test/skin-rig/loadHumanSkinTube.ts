@@ -11,10 +11,10 @@ import { createHumanParameterExample } from "../people/createHumanParameterExamp
  */
 export async function loadHumanSkinTube(
   revision: string,
-  entry: string = "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
+  entry: string = "src/internal/test/skin-rig/archiveHumanTube.ts",
 ): Promise<[number, number]> {
   const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin({
-    revision, parameters: createHumanParameterExample(), piecesChord: 1,
+    revision, parameters: createHumanParameterExample(), accuracy: 1,
   }, { entry });
   return [skin.coordinates.length, 0];
 }

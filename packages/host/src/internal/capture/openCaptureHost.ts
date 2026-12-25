@@ -34,7 +34,7 @@ export async function openCaptureHost(
     module: props.module,
     vite: loadProductionDependency(props.root, "vite"),
     ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
-    ...(props.reuseSkinArchives === true ? { reuseSkinArchives: true } : {}),
+    ...(props.reuseArchives === true ? { reuseArchives: true } : {}),
     ...(observe === undefined
       ? {}
       : { begin: beginCaptureStage.bind(undefined, observe) }),

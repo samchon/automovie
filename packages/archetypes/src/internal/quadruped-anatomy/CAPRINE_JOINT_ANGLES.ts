@@ -16,7 +16,7 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * - Stifle: flexion 28.23 (5.65), extension 149.07 (18.46)
  * - Tarsus: flexion 27.33 (7.71), extension 162.27 (11.87)
  *
- * Each bound is two standard deviations past the mean, as the equine tables'.
+ * Each bound is two standard deviations past the mean, as the horse tables'.
  *
  * The study's thigh, 25.2 to 128.73, is an angle to the pelvis, for which the rig
  * has no bar, and it leaves the fetlocks out. No goniometry of the fetlocks of a
@@ -29,9 +29,29 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  *   doi 10.5433/1679-0359.2017v38n5p3077
  */
 export const CAPRINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  shoulder: { side: "caudal", flexion: 62.5 - 2 * 8.54, extension: 137 + 2 * 17.12 },
-  elbow: { side: "cranial", flexion: 26.4 - 2 * 7.76, extension: 148.07 + 2 * 14.59 },
-  carpus: { side: "caudal", flexion: 21.43 - 2 * 3.67, extension: 167.73 + 2 * 10.84 },
-  stifle: { side: "caudal", flexion: 28.23 - 2 * 5.65, extension: 149.07 + 2 * 18.46 },
-  tarsus: { side: "cranial", flexion: 27.33 - 2 * 7.71, extension: 162.27 + 2 * 11.87 },
+  shoulder: {
+    side: "caudal",
+    flexion: 62.5 - 2 * 8.54,
+    extension: 137 + 2 * 17.12,
+  },
+  elbow: {
+    side: "cranial",
+    flexion: 26.4 - 2 * 7.76,
+    extension: 148.07 + 2 * 14.59,
+  },
+  carpus: {
+    side: "caudal",
+    flexion: 21.43 - 2 * 3.67,
+    extension: 167.73 + 2 * 10.84,
+  },
+  stifle: {
+    side: "caudal",
+    flexion: 28.23 - 2 * 5.65,
+    extension: 149.07 + 2 * 18.46,
+  },
+  tarsus: {
+    side: "cranial",
+    flexion: 27.33 - 2 * 7.71,
+    extension: 162.27 + 2 * 11.87,
+  },
 };

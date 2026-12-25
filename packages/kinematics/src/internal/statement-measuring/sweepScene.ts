@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
@@ -11,13 +14,32 @@ export function sweepScene(
   pose: IAutoMovieResolvedPose,
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
 ): IMeasuringScene {
-  const { links, moves } = sweepBodies(placing, pose, [...asks.values()].flat().flatMap(framesOfAsk), solids, false);
+  const { links, moves } = sweepBodies(
+    placing,
+    pose,
+    [...asks.values()].flat().flatMap(framesOfAsk),
+    solids,
+    false,
+  );
   let width: number = 0;
-  const columns: readonly IMeasuringScene.IColumns[] = unknowns.map(({ body, root, coordinates }): IMeasuringScene.IColumns => {
-    const freedoms: Int32Array = Int32Array.from([...(root ? [0, 1, 2, 3, 4, 5] : []), ...Array.from(coordinates, (one: number): number => 6 + one)]);
-    const first: number = width;
-    width += freedoms.length;
-    return { body, first, freedoms };
-  });
-  return { pose, placing: { ...placing, links }, moves, columns, width, kept, solids };
+  const columns: readonly IMeasuringScene.IColumns[] = unknowns.map(
+    ({ body, root, coordinates }): IMeasuringScene.IColumns => {
+      const freedoms: Int32Array = Int32Array.from([
+        ...(root ? [0, 1, 2, 3, 4, 5] : []),
+        ...Array.from(coordinates, (one: number): number => 6 + one),
+      ]);
+      const first: number = width;
+      width += freedoms.length;
+      return { body, first, freedoms };
+    },
+  );
+  return {
+    pose,
+    placing: { ...placing, links },
+    moves,
+    columns,
+    width,
+    kept,
+    solids,
+  };
 }

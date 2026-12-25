@@ -11,7 +11,7 @@ import { foldCurve } from "./foldCurve";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
-import { standCurve } from "./standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Fold the corrections into the movement of every body and write each curve with the
@@ -36,7 +36,12 @@ export function foldMotion({
       reason: fault,
       fix: "Join the corrections that overlap, and state each in the frame of its movement.",
     });
-  return { success: true, value: pieces.map((one: IAutoMovieResolvedPieces) => foldBody(one, corrections, readOf(demand, one), last)) };
+  return {
+    success: true,
+    value: pieces.map((one: IAutoMovieResolvedPieces) =>
+      foldBody(one, corrections, readOf(demand, one), last),
+    ),
+  };
 }
 
 /** What is read of a body at some time. */
@@ -45,11 +50,21 @@ interface IRead {
   readonly coordinate: (number: number) => boolean;
 }
 
-function readOf(demand: AutoMovieKinematicsMotionFolding.IProps["demand"], { body }: IAutoMovieResolvedPieces): IRead {
+function readOf(
+  demand: AutoMovieKinematicsMotionFolding.IProps["demand"],
+  { body }: IAutoMovieResolvedPieces,
+): IRead {
   if (demand === null) return { root: true, coordinate: (): boolean => true };
-  const own = demand.unknowns.filter(({ unknown }): boolean => unknown.body === body).map(({ unknown }) => unknown);
-  const coordinates: ReadonlySet<number> = new Set(own.flatMap((one): number[] => Array.from(one.coordinates)));
-  return { root: own.some(({ root }): boolean => root), coordinate: (number: number): boolean => coordinates.has(number) };
+  const own = demand.unknowns.filter(({ unknown }): boolean => unknown.body === body).map(
+    ({ unknown }) => unknown,
+  );
+  const coordinates: ReadonlySet<number> = new Set(
+    own.flatMap((one): number[] => Array.from(one.coordinates)),
+  );
+  return {
+    root: own.some(({ root }): boolean => root),
+    coordinate: (number: number): boolean => coordinates.has(number),
+  };
 }
 
 function foldBody(
@@ -59,14 +74,18 @@ function foldBody(
   last: boolean,
 ): IAutoMovieResolvedPieces {
   const { interval } = piece;
-  const once = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => (last ? repeatCurve(curve) : curve);
+  const once = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => (last
+    ? repeatCurve(curve)
+    : curve);
   const own = corrections.flatMap((correction: IAutoMovieResolvedPieces) => {
     const common: IAutoMovieMotionInterval | null = overlap(piece, correction);
     return common === null ? [] : [{ correction, common }];
   });
   const fold = (
     curve: IAutoMovieStagedCurve,
-    partOf: (correction: IAutoMovieResolvedPieces) => IAutoMovieStagedCurve | null,
+    partOf: (
+      correction: IAutoMovieResolvedPieces,
+    ) => IAutoMovieStagedCurve | null,
   ): IAutoMovieStagedCurve | Float64Array => {
     let sum: IAutoMovieStagedCurve = curve;
     for (const { correction, common } of own) {
@@ -78,7 +97,10 @@ function foldBody(
 
   const still: Float64Array = piece.still.slice();
   const coordinates: (IAutoMovieStagedCurve | null)[] = piece.coordinates.map(
-    (curve: IAutoMovieStagedCurve | null, index: number): IAutoMovieStagedCurve | null => {
+    (
+      curve: IAutoMovieStagedCurve | null,
+      index: number,
+    ): IAutoMovieStagedCurve | null => {
       if (!read.coordinate(index)) return null;
       const moves: boolean = own.some(
         ({ correction }): boolean => correction.coordinates[index] !== null || correction.still[index] !== 0,
@@ -98,11 +120,24 @@ function foldBody(
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
     if (curve === null || !read.root) return null;
-    const folded: IAutoMovieStagedCurve | Float64Array = fold(curve, (one: IAutoMovieResolvedPieces) => one[name]);
-    return folded instanceof Float64Array ? standCurve(name, folded, interval) : once(folded);
+    const folded: IAutoMovieStagedCurve | Float64Array = fold(
+      curve,
+      (one: IAutoMovieResolvedPieces) => one[name],
+    );
+    return folded instanceof Float64Array
+      ? standCurve(name, folded, interval)
+      : once(folded);
   };
-  const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots([root("place"), root("attitude"), ...coordinates]);
-  return { ...piece, place: place!, attitude: attitude!, coordinates: shared, still };
+  const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
+    [root("place"), root("attitude"), ...coordinates],
+  );
+  return {
+    ...piece,
+    place: place!,
+    attitude: attitude!,
+    coordinates: shared,
+    still,
+  };
 }
 
 /** Say which correction has no movement to lie on, or lies on another correction. */
@@ -122,7 +157,12 @@ function findFault(
       if (correction.place === null && correction.attitude === null) continue;
       if (piece.holder !== correction.holder)
         return `The correction of body ${correction.body} from ${start} to ${end} s states its root in another frame than the movement.`;
-      if ((correction.place !== null && piece.place === null) || (correction.attitude !== null && piece.attitude === null))
+      if (
+        (correction.place !== null &&
+        piece.place === null) ||
+        (correction.attitude !== null &&
+        piece.attitude === null)
+      )
         return `The correction of body ${correction.body} from ${start} to ${end} s moves a root that has no curve.`;
     }
   }
@@ -130,7 +170,10 @@ function findFault(
 }
 
 /** Time that two curves of one body have in common, or `null`. */
-function overlap(first: IAutoMovieResolvedPieces, second: IAutoMovieResolvedPieces): IAutoMovieMotionInterval | null {
+function overlap(
+  first: IAutoMovieResolvedPieces,
+  second: IAutoMovieResolvedPieces,
+): IAutoMovieMotionInterval | null {
   const start: number = Math.max(first.interval.start, second.interval.start);
   const end: number = Math.min(first.interval.end, second.interval.end);
   return first.body === second.body && start < end ? { start, end } : null;

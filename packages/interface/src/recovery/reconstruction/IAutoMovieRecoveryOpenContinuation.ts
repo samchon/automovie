@@ -5,12 +5,6 @@ import type { IAutoMovieRecoveryOpenContinuationInterval } from "../..";
  * coefficients.
  */
 export interface IAutoMovieRecoveryOpenContinuation {
-  /**
-   * Versioned physical-boundary critical-point policy used for this
-   * observation.
-   */
-  criticalPolicy: "boundary-regular-path-v1";
-
   /** Ordered adjacency records for every consecutive pair of saved sections. */
   intervals: IAutoMovieRecoveryOpenContinuationInterval[];
 

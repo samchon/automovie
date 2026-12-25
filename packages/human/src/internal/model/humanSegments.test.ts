@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryHumanoidRings, AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanBindBone,
+  AutoMovieHumanJointName,
+  IAutoMovieFigureBone,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
@@ -22,16 +22,16 @@ import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 
 type Mass = IAutoMovieHumanInput.ISegmentMass;
-type Module = IAutoMovieResolveHumanoidRingModules.IModule;
+type Module = IAutoMovieRingModule;
 
 function cube(bone: string, left: number): Module {
   return {
     bone, axis: { x: 0, y: 1, z: 0 }, breadth: null, pole: null,
     rings: [0, 0.5, 1].map((y) => ({
-      centre: { x: 0, y, z: left }, depth: 0.5, breadth: 0.5,
+      centre: { x: left, y, z: 0 }, depth: 0.5, breadth: 0.5,
       points: [
-        { x: 0.5, y, z: left + 0.5 }, { x: 0.5, y, z: left - 0.5 },
-        { x: -0.5, y, z: left - 0.5 }, { x: -0.5, y, z: left + 0.5 },
+        { x: left + 0.5, y, z: 0.5 }, { x: left + 0.5, y, z: -0.5 },
+        { x: left - 0.5, y, z: -0.5 }, { x: left - 0.5, y, z: 0.5 },
       ],
     })),
   };
@@ -40,15 +40,12 @@ function cube(bone: string, left: number): Module {
 test("measured masses scale compound hull inertia and preserve wrist centres", (): void => {
   const bones = ["leftLowerArm", "leftHand"] as const;
   const body: IAutoMovieModelProducts.IHumanoid = {
-    skeleton: {
-      id: "fixture",
-      bones: bones.map((bone, i) => ({
-        bone, parent: i ? "leftLowerArm" : null, constraint: null,
-        rest: {
-          translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
-        },
-      })),
-    },
+    bones: bones.map((bone, i) => ({
+      bone, parent: i ? "leftLowerArm" : null,
+      rest: {
+        translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+      },
+    })),
     joints: bones.map((bone, i) => ({
       bone, parent: i ? "leftLowerArm" : null, carrier: bone, position: [i + 1, 0, 0], tip: null,
     })),
@@ -71,20 +68,14 @@ test("measured masses scale compound hull inertia and preserve wrist centres", (
   assert.ok(masses.success);
   const result = humanSegments(properties.value, masses.value);
   assert.ok(result.success);
-  assert.deepEqual(result.value.joints, [{ parent: "leftLowerArm", child: "leftHand" }]);
-  // A pair is left out only where the body has both of its carriers.
-  assert.deepEqual(result.value.collisionExclusions, []);
   assert.equal(result.value.mass, 4);
-  assert.ok(Math.abs(result.value.centerOfMass.x - 1.25) < 1e-12);
-  assert.ok(Math.abs(result.value.centerOfMass.y - 0.5) < 1e-12);
   const [arm, hand] = result.value.segments;
   assert.ok(arm && hand);
-  assert.equal(arm.shapes.length, 2);
-  assert.ok(Math.abs(arm.centerOfMass.x) < 1e-12 && Math.abs(hand.centerOfMass.x) < 1e-12);
+  assert.equal(geometry.value[0]!.shapes.length, 2);
+  assert.ok(vclose(arm.centerOfMass, { x: 0, y: 0.5, z: 0 }, 1e-12) && vclose(hand.centerOfMass, { x: 0, y: 0.5, z: 0 }, 1e-12));
   // A unit cube has principal moments m/6, independent of the internal cut.
   for (const moment of Object.values(arm.inertia)) assert.ok(Math.abs(moment - 0.5) < 1e-12);
   for (const moment of Object.values(hand.inertia)) assert.ok(Math.abs(moment - 1 / 6) < 1e-12);
-  assert.ok(result.value.provenance.includes("fixture palm"));
   assert.ok(!humanSegmentGeometry({ layout, joints: body.joints, bones: [], modules: [cube(bones[0], 1)] }).success);
   const open = cube(bones[1], 2);
   assert.ok(!humanSegmentGeometry({
@@ -105,17 +96,17 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
     ];
     const joints: IAutoMovieModelProducts.IHumanoid["joints"] = layout.map(
       ({ bone, parent, origin }): IAutoMovieModelProducts.IHumanoid["joints"][number] => ({
-        bone, parent, carrier: bone, position: [origin.x, origin.y, origin.z],
+        bone: bone as AutoMovieHumanJointName, parent: parent as AutoMovieHumanJointName | null, carrier: bone, position: [origin.x, origin.y, origin.z],
         tip: bone === last ? [1.02, 1.98, 3.015] : null,
       }),
     );
-    const bones: IAutoMovieHumanBindBone[] = [
-      { bone: base, parent: hand, position: [3, 2, 1], tip: null, radius: 0.01 },
-      { bone: middle, parent: base, position: [3, 2, 1.02], tip: null, radius: 0.008 },
-      { bone: last, parent: middle, position: [3, 1.98, 1.02], tip: [3.015, 1.98, 1.02], radius: 0.005 },
+    const bones: IAutoMovieFigureBone[] = [
+      { bone: base, parent: hand, position: [1, 2, 3], tip: null, radius: 0.01 },
+      { bone: middle, parent: base, position: [1.02, 2, 3], tip: null, radius: 0.008 },
+      { bone: last, parent: middle, position: [1.02, 1.98, 3], tip: [1.02, 1.98, 3.015], radius: 0.005 },
     ];
     const modules: Module[] = [
-      cube(hand, 0), cube(base, 1), cube(middle, 1.02), ...AutoMovieGeometryHumanoidRings.resolve(bones, last),
+      cube(hand, 0), cube(base, 1), cube(middle, 1.02), ...resolveRingModules(bones, last),
     ];
     const geometry: ReturnType<typeof humanSegmentGeometry> = humanSegmentGeometry({ layout, joints, bones, modules });
     assert.ok(geometry.success);
@@ -130,32 +121,31 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
     assert.ok(masses.success);
     const result: ReturnType<typeof humanSegments> = humanSegments(properties.value, masses.value);
     assert.ok(result.success);
-    const [palm, root, bend, tip] = result.value.segments;
+    const [, root, bend, tip] = result.value.segments;
+    const [palm, ...digits] = geometry.value;
     assert.ok(palm && palm.shapes.length === 2 && palm.shapes.every((shape) => shape.kind === "hull"));
     assert.ok(root && bend && tip);
-    assert.deepEqual(result.value.joints, [
-      { parent: hand, child: base }, { parent: base, child: middle }, { parent: middle, child: last },
-    ]);
-    assert.ok(result.value.provenance.includes("fixture digit"));
     assert.ok(vclose(root.centerOfMass, { x: 0.01, y: 0, z: 0 }, 1e-12));
     assert.ok(vclose(bend.centerOfMass, { x: 0, y: -0.01, z: 0 }, 1e-12));
     assert.ok(vclose(tip.centerOfMass, { x: 0, y: 0, z: 0.005 }, 1e-12));
     // At equal radius and half-length the axial moment per kg is 23/50
     // of radius squared and both transverse moments are 121/100.
     assert.ok(vclose(root.inertia, { x: 1.21e-6, y: 4.6e-7, z: 1.21e-6 }, 1e-16));
-    function span(segment: IAutoMoviePhysicalSegment, axis: "x" | "y" | "z", low: number, high: number): void {
-      assert.equal(segment.shapes.length, 1);
-      const shape: IAutoMoviePhysicalShape = segment.shapes[0]!;
+    function span(digit: 0 | 1 | 2, axis: "x" | "y" | "z", low: number, high: number): void {
+      const { carrier: { origin }, shapes } = digits[digit]!;
+      assert.equal(shapes.length, 1);
+      const shape: IAutoMoviePhysicalShape = shapes[0]!;
       assert.ok(shape.kind === "capsule");
       const direction: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       direction[axis] = 1;
-      const [min, max] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(shape)(segment.neutral, direction);
+      const [min, max] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(shape)(
+        { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } }, direction);
       assert.ok(nclose(min, low, 1e-12) && nclose(max, high, 1e-12));
     }
-    span(root, "x", 0.99, 1.03);
-    span(bend, "y", 1.972, 2.008);
-    span(tip, "z", 2.995, 3.015);
-    span(tip, "x", 1.015, 1.025);
+    span(0, "x", 0.99, 1.03);
+    span(1, "y", 1.972, 2.008);
+    span(2, "z", 2.995, 3.015);
+    span(2, "x", 1.015, 1.025);
     assert.ok(!humanSegmentGeometry({ layout, joints, bones: bones.slice(1), modules }).success);
     assert.ok(!humanSegmentGeometry({ layout, joints, bones, modules: [...modules, modules[1]!] }).success);
     assert.ok(!humanSegmentGeometry({
@@ -165,7 +155,7 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
 });
 
 test("a mass that cannot be used is left out and named", (): void => {
-  const carriers: AutoMovieHumanoidBone[] = ["rightHand", "rightThumbDistal"];
+  const carriers: string[] = ["rightHand", "rightThumbDistal"];
   const hand: Mass = { bone: "rightHand", massKg: 0.5, source: "fixture palm" };
   const digit: Mass = { bone: "rightThumbDistal", massKg: 0.02, source: "fixture digit" };
   const read = (rows: readonly Mass[]): { masses: Record<string, number>; told: string[] } => {
@@ -220,8 +210,8 @@ test("weighed parts keep their masses, and the others share the rest by the prio
   const properties = humanSegmentProperties(geometry.value);
   assert.ok(properties.success);
   const divide = (total: number | null, weighed: Partial<Record<(typeof carriers)[number], number>>): { masses: number[]; total: number; told: string[] } => {
-    const parts: Map<AutoMovieHumanoidBone, Mass> = new Map(Object.entries(weighed).map(([bone, massKg]) =>
-      [bone as AutoMovieHumanoidBone, { bone: bone as AutoMovieHumanoidBone, massKg, source: "a scale" }]));
+    const parts: Map<string, Mass> = new Map(Object.entries(weighed).map(([bone, massKg]) =>
+      [bone, { bone, massKg, source: "a scale" }]));
     const result = humanSegments(properties.value, { total, parts });
     assert.ok(result.success);
     const masses: number[] = result.value.segments.map(({ mass }) => mass);

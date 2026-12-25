@@ -1,10 +1,10 @@
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewChain } from "./IAutoMovieViewChain";
 import type { IAutoMovieViewSection } from "./IAutoMovieViewSection";
-import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * Published geometry, admitted station sections and diagnostics from a view

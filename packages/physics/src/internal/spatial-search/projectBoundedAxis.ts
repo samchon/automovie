@@ -1,31 +1,13 @@
 import type { ISweptBoundedItem } from "./ISweptBoundedItem";
 import type { ISweptProjectedItem } from "./ISweptProjectedItem";
 
-type SweepAxis = "x" | "y" | "z";
-
-function orderSweepKey(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-/**
- * Conservative lower bound for `coord - margin` in binary64, guaranteeing
- * `lowBound(b.min, b.margin) > highBound(a.max, a.margin)` implies
- * `b.min > a.max + max(a.margin, b.margin)` even under asymmetric margins.
- */
-function lowBound(coord: number, margin: number): number {
-  return coord - margin - 2 * Number.EPSILON * (Math.abs(coord) + margin);
-}
-
-/** Conservative upper bound for `coord + margin` in binary64. */
-function highBound(coord: number, margin: number): number {
-  return coord + margin + 2 * Number.EPSILON * (Math.abs(coord) + margin);
-}
-
 /**
  * Choose the axis whose conservative lower bounds spread widest (keeping `x`
- * on a tie), matching FCL `SSaPCollisionManager::selectOptimalAxis` and
- * `prepareSweepAndPrune`, and project one or two collections onto that axis
+ * on a tie), matching FCL `SSaPCollisionManager::selectOptimalAxis`, and project one or two collections onto that axis
  * sorted deterministically by `(low, key)`.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the choice of
+ * the sweep's axis
  */
 export function projectBoundedAxis<T extends ISweptBoundedItem>(
   first: readonly T[],
@@ -84,4 +66,24 @@ export function projectBoundedAxis<T extends ISweptBoundedItem>(
   return second === undefined
     ? { first: project(first) }
     : { first: project(first), second: project(second) };
+}
+
+type SweepAxis = "x" | "y" | "z";
+
+function orderSweepKey(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Conservative lower bound for `coord - margin` in binary64, guaranteeing
+ * `lowBound(b.min, b.margin) > highBound(a.max, a.margin)` implies
+ * `b.min > a.max + a.margin + b.margin` even under asymmetric margins.
+ */
+function lowBound(coord: number, margin: number): number {
+  return coord - margin - 2 * Number.EPSILON * (Math.abs(coord) + margin);
+}
+
+/** Conservative upper bound for `coord + margin` in binary64. */
+function highBound(coord: number, margin: number): number {
+  return coord + margin + 2 * Number.EPSILON * (Math.abs(coord) + margin);
 }

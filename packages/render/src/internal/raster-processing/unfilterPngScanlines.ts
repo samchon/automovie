@@ -1,3 +1,5 @@
+import { predictPaeth } from "./predictPaeth";
+
 /**
  * Undo the row filters of inflated PNG image data in place (PNG specification,
  * third edition, §9.2): each row is its filter byte, then `stride` filtered
@@ -54,22 +56,15 @@ export function unfilterPngScanlines(
         // With left = 0 and corner = 0, Paeth predicts up for the first pixel.
         for (let x: number = 0; x < leading; x++)
           rows[start + x] = (rows[start + x]! + rows[above + x]!) & 0xff;
-        for (let x: number = step; x < stride; x++) {
-          const left: number = rows[start + x - step]!;
-          const up: number = rows[above + x]!;
-          const corner: number = rows[above + x - step]!;
-          const toLeft: number = up >= corner ? up - corner : corner - up;
-          const toUp: number = left >= corner ? left - corner : corner - left;
-          const cornerDiff: number = left + up - corner - corner;
-          const toCorner: number = cornerDiff >= 0 ? cornerDiff : -cornerDiff;
-          const predicted: number =
-            toLeft <= toUp && toLeft <= toCorner
-              ? left
-              : toUp <= toCorner
-                ? up
-                : corner;
-          rows[start + x] = (rows[start + x]! + predicted) & 0xff;
-        }
+        for (let x: number = step; x < stride; x++)
+          rows[start + x] =
+            (rows[start + x]! +
+              predictPaeth(
+                rows[start + x - step]!,
+                rows[above + x]!,
+                rows[above + x - step]!,
+              )) &
+            0xff;
       }
     } else throw new Error(`PNG row ${y} has an unknown filter ${filter}`);
   }

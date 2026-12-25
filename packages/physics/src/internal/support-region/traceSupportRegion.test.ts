@@ -47,8 +47,8 @@ const SCATTERED: readonly ISupportContact[] = [
 ];
 
 test("both curved rims of an opening end with a proof", () => {
-  const region = prepareSupportRegion({ contacts: SCATTERED, mass: MASS, tolerance: 1e-4 })({
-    x: 0.3471236181664856, y: 0.004172514427533636, z: 0.4114439314750228,
+  const region = prepareSupportRegion({ contacts: SCATTERED, tolerance: 1e-4 })({
+    x: MASS * 0.3471236181664856, y: MASS * (Gravity.STANDARD + 0.004172514427533636), z: MASS * 0.4114439314750228,
   });
   assert.ok(region.success);
   assert.equal(region.open.length, 2);

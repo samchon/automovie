@@ -1,7 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanParameters,
-  IAutoMovieSkeleton,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 /** Editable measurements and the geometry regenerated from them. */
@@ -9,7 +8,7 @@ export interface IRegeneration {
   /** Admitted measurements, with lengths in millimetres. */
   parameters: IAutoMovieHumanParameters;
 
-  /** Joint centres in skeleton order as world XYZ triples in metres. */
+  /** Joint centres in the order of the body as world XYZ triples in metres. */
   joints: number[];
 
   /** Height of the spine pivot above the ground in metres. */
@@ -21,11 +20,9 @@ export interface IRegeneration {
   /** World XYZ triples in metres in each polygon part's vertex order. */
   parts: Record<string, number[]>;
 
-  /** Rest rig and triangle order for exporting the regenerated modules. */
-  rig?: {
-    skeleton: IAutoMovieSkeleton;
-    modules: Record<string, { carrier: AutoMovieHumanoidBone; indices: number[] }>;
-    /** Registered coordinates with 90 degrees of left elbow flexion. */
-    bent: Record<string, number[]>;
-  };
+  /** The links that carry the parts, in the T-pose. */
+  rig: IAutoMovieSkinRig;
+
+  /** The triangles of each part and the link that carries it. */
+  carried: Record<string, { carrier: string; indices: number[] }>;
 }

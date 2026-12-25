@@ -1,6 +1,5 @@
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
-
 /**
  * Rotate a ray point out of its quarter, keeping exact signs and signed zero.
  */

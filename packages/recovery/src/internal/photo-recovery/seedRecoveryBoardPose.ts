@@ -49,7 +49,10 @@ export function seedRecoveryBoardPose(
     AutoMovieGeometryMatrix3.skew(a),
     b,
   );
-  const factor: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix([a, b, c], maxSweeps);
+  const factor: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+    [a, b, c],
+    maxSweeps,
+  );
   if (factor.numericalRank < 3)
     throw new RecoverySolverRefusal("singular", "photo-board: unresolved pose orientation");
   // [a, b, c] stores the target basis transposed, hence V Uᵀ.

@@ -1,0 +1,360 @@
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+
+import type { IShown } from "../../../internal/expression/IShown";
+import { still } from "../../../internal/expression/still";
+import { valuesOf } from "../../../internal/expression/valuesOf";
+import { ISign as Sign } from "../../../internal/sign/ISign";
+import { SIGNS } from "../../../internal/sign/SIGNS";
+import { OPEN } from "../../../internal/statement/OPEN";
+import { AHEAD } from "../../../internal/statement/AHEAD";
+import { UP } from "../../../internal/statement/UP";
+import { bounded } from "../../../internal/statement/bounded";
+import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { bodyOf } from "../../../internal/statement/bodyOf";
+import { comes } from "../../../internal/statement/comes";
+import { facing } from "../../../internal/statement/facing";
+import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
+import type { IFingers } from "../../../internal/whole-body/IFingers";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
+import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
+import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
+import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
+
+/**
+ * The usual signs by their names, for every body with the arms and the head of a person.
+ *
+ * Strokes that an author places are `AutoMovieMotionGesture`, and the feet stand by
+ * `AutoMovieMotionStance.still`, a walk or a seat beside the sign.
+ */
+export namespace AutoMovieMotionSign {
+  /** A sign as data. */
+  export type ISign = Sign;
+  export namespace ISign {
+    export type ITimes = Sign.ITimes;
+    export type IPose = Sign.IPose;
+    export type IHand = Sign.IHand;
+    export type IPlace = Sign.IPlace;
+    export type IMeet = Sign.IMeet;
+  }
+
+  /** A sign that has a name. */
+  export type Name = keyof typeof SIGNS;
+
+  /** Who gives which sign, and when. */
+  export interface IGive extends IAutoMovieMotionStart {
+    readonly body: IAutoMovieMotionBody;
+
+    /** Its name, or a sign of the author's own. */
+    readonly sign: Name | ISign;
+
+    /** The hand that leads, or the side to which the head goes first. Where both hands do the same, either one says it. */
+    readonly side: AutoMovieBodySide;
+
+    /** Whether the other hand does the same. As the sign has it when absent. */
+    readonly both?: boolean;
+
+    /** Times that replace those of the sign, such as how often a hand waves. */
+    readonly times?: Partial<ISign.ITimes>;
+
+    /** Weights of the face that replace those of the sign. `null`, further statements or nobody say them. */
+    readonly face?: IShown | null;
+
+    /** What the eyes are on until it leaves, such as the one it is for. */
+    readonly toward?: IAutoMovieFrameReference;
+
+    /** When the hands were where they go back to. The begin when absent. */
+    readonly stood?: IAutoMovieInstantReference;
+  }
+
+  /**
+   * Give a sign once and go back.
+   *
+   * @returns The act with the moments `begin`, `shown`, `leaves` and `end`.
+   */
+  export function give({ sign, both, times, face, ...given }: IGive): IAutoMovieStagingGroup {
+    return shown({ ...given, names: { shown: () => "shown", leaves: () => "leaves" }, signs: [{ sign, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }) }] });
+  }
+
+  /** Signs that follow each other. */
+  export interface IPhrase extends Omit<IGive, "sign" | "both" | "times" | "face"> {
+    /**
+     * The signs in order, each with what it has of its own. A hand goes from one to the next, and
+     * home at the end of the last one, in the time that this one goes back.
+     *
+     * @minItems 1
+     */
+    readonly signs: readonly [IPhrase.ISaid, ...IPhrase.ISaid[]];
+  }
+  export namespace IPhrase {
+    /** One sign of a phrase. */
+    export type ISaid = Pick<IGive, "sign" | "both" | "times" | "face">;
+  }
+
+  /**
+   * Give signs one after another: points counted on the fingers, a word that is spelled, a
+   * sentence of a sign language, a thing that is gathered and thrown away.
+   *
+   * @returns The act with the moments `begin` and `end`, and `shown0` and `leaves0` and so on for each sign.
+   */
+  export function phrase(props: IPhrase): IAutoMovieStagingGroup {
+    return shown({ ...props, names: { shown: (index) => `shown${index}`, leaves: (index) => `leaves${index}` } });
+  }
+
+  /** A finger, a palm, a thumb and a finger as a gun, or a thumb that is directed at something. */
+  export interface IPoint extends IAutoMovieMotionStart {
+    readonly body: IAutoMovieMotionBody;
+
+    /** What it is directed at. */
+    readonly toward: IAutoMovieFrameReference;
+
+    /** The hand that points. */
+    readonly side: AutoMovieBodySide;
+
+    /** With what. The index when absent. */
+    readonly with?: "index" | "palm" | "gun" | "thumb";
+
+    /** When it points there, counted from the begin, and how long. Half a second each when absent. */
+    readonly arrives?: AutoMovieMotionWhen;
+    readonly lasts?: AutoMovieMotionWhen;
+
+    /** Seconds in which the hand goes back. Half a second when absent, and `null`, it stays. */
+    readonly back?: number | null;
+
+    /** When the hand was where it goes back to. The begin when absent. */
+    readonly stood?: IAutoMovieInstantReference;
+  }
+
+  /**
+   * Point at something. How far the arm is stretched follows from the joints.
+   *
+   * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`.
+   */
+  export function point({ body, toward, side, with: by = "index", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: IPoint): IAutoMovieStagingGroup {
+    const palm: boolean = by === "palm";
+    return AutoMovieMotionGesture.gesture({
+      ...start, stance: UNSTATED, strokes: [{ arrives, lasts: stays, places: [], shakes: [], shape: AutoMovieMotionGrip.shape({ body, side }, POINTED[by]) }],
+      aims: [
+        { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: 3, arrives },
+        // An open palm is turned up, as far as the arm allows.
+        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: HIGH, within: 45, arrives }] : []),
+      ],
+      returns: back === null ? [] : [AutoMovieMotionGrip.home({ body, side, stood: stood ?? start.from, arrives: back })],
+    });
+  }
+
+  /** A length between both palms. */
+  export interface ISize extends Omit<IPoint, "toward" | "side" | "with"> {
+    /** Metres between the palms, true to what is meant. */
+    readonly metres: number;
+
+    /** Metres to which they go then, such as those of something that grows. They stay as they are when absent. */
+    readonly to?: number;
+
+    /** The hands: flat beside a length, or cupped round a ball. Flat when absent. */
+    readonly fingers?: AutoMovieMotionGrip.Shape;
+  }
+
+  /**
+   * Show between both palms how large something is, true to scale.
+   *
+   * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`, and `stroke1` and `left1` where the size changes.
+   */
+  export function size({ body, metres, to, fingers = "flat", arrives = 0.5, lasts: stays = 0.5, back = 0.5, stood, ...start }: ISize): IAutoMovieStagingGroup {
+    const { arm } = limbsOf(body);
+    const apart = (width: number, when: AutoMovieMotionWhen, stands: AutoMovieMotionWhen): AutoMovieMotionGesture.IStroke => ({
+      arrives: when, lasts: stands, shakes: [], shape: SIDES.flatMap((side) => AutoMovieMotionGrip.shape({ body, side }, fingers)),
+      places: SIDES.map((side) => ({
+        end: onPart(body, `${side}Palm`), hold: NEARLY, stance: UNSTATED,
+        target: AutoMovieMotionGrip.placeFor({ body, side, out: width / 2, up: arm(-0.09), ahead: arm(0.5), fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } }),
+      })),
+    });
+    return AutoMovieMotionGesture.gesture({
+      ...start, aims: [], stance: UNSTATED, strokes: to === undefined ? [apart(metres, arrives, stays)] : [apart(metres, arrives, 0), apart(to, 0.4, stays)],
+      returns: back === null ? [] : SIDES.map((side) => AutoMovieMotionGrip.home({ body, side, stood: stood ?? start.from, arrives: back })),
+    });
+  }
+
+  /** Seconds of a sign with its own times, or with those that replace them. */
+  export function lasts(sign: Name | ISign, times: Partial<ISign.ITimes> = {}): number {
+    const given: ISign = typeof sign === "string" ? SIGNS[sign] : sign;
+    const { arrives, count = 0, cycle = 0.5, lasts: stays, back = 0.5 }: ISign.ITimes = { ...given.times, ...times };
+    const seconds = (when: ISign.ITimes["arrives"]): number => (typeof when === "number" ? when : 0);
+    return seconds(arrives) + (given.far === undefined ? 0 : count * cycle) + seconds(stays) + (back ?? 0);
+  }
+}
+
+/** Signs in turn, whose moments have names of their own. */
+interface IShow extends AutoMovieMotionSign.IPhrase {
+  readonly names: { readonly shown: (index: number) => string; readonly leaves: (index: number) => string };
+}
+
+/** One sign with its poses in order. */
+interface ISaid {
+  readonly times: Required<Omit<Sign.ITimes, "back">> & Pick<Sign.ITimes, "back">;
+  readonly poses: readonly [Sign.IPose, ...Sign.IPose[]];
+  readonly face: IShown;
+  readonly looks: string | undefined;
+}
+
+function shown(props: IShow): IAutoMovieStagingGroup {
+  const { location } = props;
+  return act(props, ({ body, signs, names, side, toward, stood = at("begin") }) => {
+    const said: readonly ISaid[] = signs.map(posed);
+    const back: number | null = said.at(-1)!.times.back ?? null;
+    const from = (index: number): IAutoMovieInstantNamed => at(index === 0 ? "begin" : names.leaves(index - 1));
+    const shows = (index: number): IAutoMovieInstantNamed => at(names.shown(index));
+    const left = (index: number): IAutoMovieInstantNamed => at(names.leaves(index));
+    const rides = ({ times: { cycle }, poses }: ISaid): number => ((poses.length - 1) * cycle) / 2;
+    const used = (poses: readonly Sign.IPose[]): readonly Role[] => ROLES.filter((role) => poses.some((pose) => pose[role] !== undefined || pose.meets?.some(({ end }) => end.startsWith(role))));
+    const hands: readonly Role[] = used(said.flatMap(({ poses }) => poses));
+    return {
+      moments: [
+        ...said.flatMap((one, index): readonly StatementDraft[] => [
+          comes(names.shown(index), from(index), one.times.arrives),
+          one.times.lasts === 0 ? after(names.leaves(index), at(names.shown(index), rides(one)), 0) : comes(names.leaves(index), at(names.shown(index), rides(one)), one.times.lasts),
+        ]),
+        back === null ? after("end", left(said.length - 1), 0) : comes("end", left(said.length - 1), back),
+      ],
+      way: [
+        ...said.flatMap((one, index): readonly StatementDraft[] => {
+          const { times: { cycle, lasts }, poses, looks } = one;
+          // What stands for a while is a touch, and what only passes is a place.
+          const touches: boolean = poses.length === 1 && lasts !== 0;
+          const roles: readonly Role[] = used(poses);
+          const last: boolean = index === said.length - 1;
+          const suffix: string = said.length === 1 ? "" : String(index);
+          const seen: IAutoMovieFrameReference | null = toward ?? (looks === undefined ? null : onPart(body, Sign.named(looks, side)));
+          const [first, ...others] = poses.map((pose, order): AutoMovieMotionGesture.IStroke => ({
+            arrives: order === 0 ? shows(index) : cycle / 2, lasts: order < poses.length - 1 || lasts === 0 ? 0 : left(index), shakes: [],
+            places: [
+              ...roles.flatMap((role) => placed(body, side, role, pose[role]?.at)),
+              ...(touches ? [] : (pose.meets ?? []).map(({ end, hold = TURNED, ...meet }) => ({ end: onPart(body, Sign.named(end, side)), target: facing(skin(body, side, meet)), hold, stance: UNSTATED }))),
+            ],
+            shape: roles.flatMap((role) => AutoMovieMotionGrip.bends({ body, side: sideOf(role, side) }, poses.slice(0, order + 1).reduce<IFingers>((kept, before) => before[role]?.fingers ?? kept, {}))),
+          }));
+          return [
+            ...(roles.length === 0 ? [] : [AutoMovieMotionGesture.gesture({
+              id: `strokes${suffix}`, location, from: from(index), strokes: [first!, ...others], aims: [], stance: UNSTATED,
+              returns: back === null || !last ? [] : hands.map((role) => AutoMovieMotionGrip.home({ body, side: sideOf(role, side), stood, arrives: back })),
+            })]),
+            ...(touches ? (poses[0].meets ?? []) : []).map(({ end, hold = TURNED, ...meet }, order): StatementDraft => AutoMovieMotionContact.rest({
+              id: `meets${suffix}x${order}`, location, from: from(index), a: skin(body, side, meet), b: onPart(body, Sign.named(end, side)), hold, arrives: shows(index), lasts: left(index), stance: UNSTATED,
+            })),
+            ...(seen === null ? [] : [AutoMovieMotionAttention.eyes({ id: `eyes${suffix}`, location, from: from(index), body, toward: seen, arrives: shows(index), lasts: poses.length === 1 && lasts === 0 ? 0 : left(index) })]),
+          ];
+        }),
+        ...bent({ location, body, side, said, back, shows, left }),
+      ],
+    };
+  });
+}
+
+/** A sign with the poses that it goes through. The other hand does what the leading one does, where it is one of both. */
+function posed({ sign, both, times: changed, face }: AutoMovieMotionSign.IPhrase.ISaid): ISaid {
+  const given: Sign = typeof sign === "string" ? SIGNS[sign] : sign;
+  const mirrored = (pose: Sign.IPose): Sign.IPose => ((both ?? given.both) && pose.lead !== undefined && pose.other === undefined ? { ...pose, other: pose.lead } : pose);
+  const times: ISaid["times"] = { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...given.times, ...changed };
+  const [near, far] = [mirrored(given.near), given.far === undefined ? null : mirrored(given.far)];
+  return {
+    times, looks: given.looks, face: face === undefined ? given.face ?? {} : face ?? {},
+    poses: [near, ...(far === null ? [] : Array.from({ length: Math.round(2 * times.count) }, (_, index) => (index % 2 === 0 ? { ...far, bends: { ...near.bends, ...far.bends } } : near)))],
+  };
+}
+
+type Role = "lead" | "other";
+const ROLES = ["lead", "other"] as const;
+
+/** A hand at its place, by lengths of the arm. */
+function placed(body: IAutoMovieMotionBody, side: AutoMovieBodySide, role: Role, place: Sign.IPlace | undefined): AutoMovieMotionGesture.IStroke["places"] {
+  if (place === undefined) return [];
+  const { from = "chest", surface = "Palm", rolls = false, out, up, ahead, ...directions } = place;
+  const { arm } = limbsOf(body);
+  return [{
+    end: onPart(body, Sign.named(`${role}${surface}`, side)), hold: rolls ? ALONG : NEARLY, stance: UNSTATED,
+    target: AutoMovieMotionGrip.placeFor({ body, side: sideOf(role, side), from: from.endsWith("Temple") ? besideTemple(body, Sign.named(from, side)) : from, surface, out: arm(out), up: arm(up), ahead: arm(ahead), ...directions }),
+  }];
+}
+
+/** The place of a temple with the axes of the head. Its normal looks out and its `+Z` up, so its `+X` goes ahead on the left and back on the right. */
+function besideTemple(body: IAutoMovieMotionBody, site: string): IAutoMovieFrameReference {
+  const half: number = outOf(sideOfPart(site)) / 2;
+  return shifted(onPart(body, site), undefined, { x: 0.5, y: half, z: half, w: 0.5 });
+}
+
+/** Where a site of a hand lies, as a frame that looks out of the skin: on it, beside it or off it. */
+function skin(body: IAutoMovieMotionBody, side: AutoMovieBodySide, { on, clear, up, alike = false }: Omit<Sign.IMeet, "end" | "hold">): IAutoMovieFrameReference {
+  const site: IAutoMovieFrameReference = onPart(body, Sign.named(on, side));
+  const { arm } = limbsOf(body);
+  const beside: IAutoMovieFrameReference = clear === undefined && up === undefined ? site : shifted(site, { ...(clear === undefined ? {} : { y: arm(clear) }), ...(up === undefined ? {} : { z: arm(up) }) });
+  return alike ? facing(beside) : beside;
+}
+
+function sideOf(role: Role, side: AutoMovieBodySide): AutoMovieBodySide {
+  return role === "lead" ? side : otherOf(side);
+}
+
+/** The joints and the face through all signs and back to rest. */
+function bent({ location, body, side, said, back, shows, left }: IBent): readonly StatementDraft[] {
+  const shownAt = ({ face, poses, times: { keep } }: ISaid, order: number): IShown => ({ ...face, ...bends(poses[order]!.bends ?? {}, side, keep ** Math.floor(order / 2)) });
+  const none: IShown = still(Object.assign({}, ...said.flatMap((one) => one.poses.map((_, order) => shownAt(one, order)))) as IShown);
+  if (Object.keys(none).length === 0) return [];
+  const key = (when: AutoMovieMotionPosture.IPlay.IKey["when"], values: IShown): AutoMovieMotionPosture.IPlay.IKey => ({ when, values: valuesOf(body, { ...none, ...values }) });
+  return [AutoMovieMotionPosture.play({
+    id: "shows", location, from: at("begin"), body: bodyOf.id(body), pace: { type: "keyed" },
+    keys: [
+      key(0, none),
+      ...said.flatMap((one, index) => [
+        ...one.poses.map((_, order) => key(order === 0 ? shows(index) : one.times.cycle / 2, shownAt(one, order))),
+        ...(one.times.lasts === 0 ? [] : [key(left(index), shownAt(one, one.poses.length - 1))]),
+      ]),
+      ...(back === null ? [] : [key(back, none)]),
+    ],
+  })];
+}
+
+interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
+  readonly body: IAutoMovieMotionBody;
+  readonly side: AutoMovieBodySide;
+  readonly said: readonly ISaid[];
+  readonly back: number | null;
+  readonly shows: (index: number) => IAutoMovieInstantNamed;
+  readonly left: (index: number) => IAutoMovieInstantNamed;
+}
+
+/** Bends for the side that leads. What the trunk and the head turn or lean is mirrored for a right one. */
+function bends(shows: IShown, side: AutoMovieBodySide, share: number): IShown {
+  return Object.fromEntries(Object.entries(shows).map(([key, degrees]) => {
+    const sided: boolean = /^(lead|other)[A-Z]/.test(key) || !/\.(twist|abduction)$/.test(key);
+    return [Sign.named(key, side), degrees * share * (sided ? 1 : outOf(side))];
+  }));
+}
+
+/** So far over everything that a palm which looks there looks up. */
+const HIGH: IAutoMovieFrameReference = shifted({ type: "world" }, { y: 1000 });
+
+/** The hand that points. */
+const POINTED = { index: "one", palm: "five", gun: "gun", thumb: "thumbUp" } as const;
+
+/** A hand in the air says the same within ten degrees. */
+const TEN = bounded(10);
+const NEARLY: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };
+
+/** A tip points that way and may turn about itself. */
+const ALONG: IAutoMovieDirections = { turnX: TEN, turnZ: TEN };
+
+/** A tip on a tip may turn every way. */
+const TURNED: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

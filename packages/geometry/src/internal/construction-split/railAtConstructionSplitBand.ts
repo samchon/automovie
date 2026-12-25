@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionSplitBand,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";

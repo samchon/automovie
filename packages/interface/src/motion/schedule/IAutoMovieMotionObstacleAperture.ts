@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 /**
  * A named opening in a performance obstacle, with its position, across
  * direction and clear width and height in metres. Obstacle queries compare its
- * clearance to a performer's needs.
+ * clearance to what a body needs.
  */
 export interface IAutoMovieMotionObstacleAperture {
   /** Its id within the obstacle. */

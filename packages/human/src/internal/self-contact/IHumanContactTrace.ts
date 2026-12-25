@@ -1,9 +1,9 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMaterialCoordinate,
 } from "@automovie/interface";
 
-import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
 
 /** One selected face, local to a single prepared part and inspection pose. */
 export interface IHumanContactTrace {
@@ -11,7 +11,7 @@ export interface IHumanContactTrace {
   /** Triangle ordinal within this part and this preparation only. */
   readonly triangle: number;
   readonly region: string;
-  readonly topology: IHumanContactFaceEvidence;
+  readonly topology: AutoMovieGeometryMeshInspectionOperations.IRegionContactFaceEvidence;
   /** Directed rest and posed corners in figure metres. */
   readonly corners: readonly {
     readonly vertex: number;

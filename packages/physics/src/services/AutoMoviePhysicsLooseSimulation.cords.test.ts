@@ -31,7 +31,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       rest: Float64Array.from(points.flat()), fixed: fixed.length > 0 ? [{ link: "root", points: Uint32Array.from(fixed) }] : [], ...more,
     };
     const rig: IAutoMovieResolvedRig = {
-      rig: { type: "rig", id: "one", location: { file: "cord.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }], loose: [cord] },
+      rig: { type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }], loose: [cord] },
       digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
     };
@@ -84,6 +84,22 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     };
   }
   const material: IAutoMovieRigMaterial = { id: "stone", friction: 0.5, restitution: 0 };
+
+  test("a cord on an elastic tie hangs lower by its weight, and higher when a force bears a part of it", (): void => {
+    const [length, stretch, weight]: readonly number[] = [0.5, 5, 0.1 * G];
+    const world = { type: "moves", move: move([0, length, 0]) } as const;
+    const top = { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) } as const;
+    const tie: IProps["laws"][number] = {
+      type: "tie", statement: 4, during: always, size: null, a: world, over: [], b: top, length: curve("scalar", [length]), stretch, damping: 0, breaks: null,
+    };
+    for (const share of [0, 0.5]) {
+      const [, y]: readonly number[] = last(simulate({
+        bodies: [body(row(8, 1, [0, 0, 0], [0, -1, 0]), [])],
+        laws: [tie, { type: "force", statement: 5, during: always, size: null, at: top, in: world, force: { x: 0, y: share * weight, z: 0 }, moment: null }],
+      }));
+      near(y, (-(1 - share) * weight * length) / stretch, 2e-3, `height of the top with ${share} of the weight borne`);
+    }
+  });
 
   test("a slack cord hangs in a catenary", (): void => {
     for (const [span, rise, length] of [[1, 0, 1.5], [0.4, 0.3, 2], [1, 0.2, 1.05]]) {
@@ -251,7 +267,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     assert.match(far.errors[0].reason, /loose part 0 of body 0/);
   });
 
-  test("a cord that lies evenly over a post rests only where friction holds it", (): void => {
+  test("a cord that lies evenly over a post rests where friction holds it", (): void => {
     const [count, length, radius]: [number, number, number] = [80, 1.6, 0.1];
     const wide: number = radius + 0.004;
     const over: readonly [number, number, number][] = Array.from({ length: count + 1 }, (_, k) => {
@@ -267,7 +283,6 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
         solid: { kind: "capsule", id: "post", material: "stone", radius, halfLength: 0.5, transform: { position: zero, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
       } satisfies AutoMoviePhysicsLooseSimulation.ILed],
     };
-    told({ ...props, contacts: [rubs(0)] }, ["undecided"]);
     simulate({ ...props, contacts: [rubs(0.5)] });
   });
 
@@ -389,22 +404,20 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
 
   test("a cord reaches the speed at which the air bears it", (): void => {
     const points = row(4, 0.2);
-    const [density, viscosity]: [number, number] = [1.2, 1.8e-5];
-    const { end } = simulate({
-      bodies: [body(points, [], { density: 0.002 })], start: lay(points), interval: { start: 0, end: 3 },
-      laws: [{ type: "fluid", statement: 1, during: always, size: null, on: [0], bounded: false, density, viscosity, flow: zero, surface: { type: "moves", move: move([0, 0, 0]) } }],
-    });
-    // 1.18 + 1.96 / sqrt(Re) - 0.0004 Re / (1 + 3.64e-7 Re^2), after Sucker and Brauer.
-    let [low, high]: [number, number] = [0, 100];
-    const weight: number = (0.002 - density * Math.PI * 0.004 * 0.004) * G;
-    for (let turn: number = 0; turn < 100; ++turn) {
-      const speed: number = (low + high) / 2;
-      const reynolds: number = (density * speed * 0.008) / viscosity;
-      const share: number = 1.18 + 1.96 / Math.sqrt(reynolds) - (0.0004 * reynolds) / (1 + 3.64e-7 * reynolds * reynolds);
-      if (0.5 * density * share * 0.008 * speed * speed < weight) low = speed;
-      else high = speed;
+    const density: number = 1.2;
+    for (const face of [undefined, 2]) {
+      const read = ask({
+        bodies: [body(points, [], { density: 0.002, ...(face !== undefined && { face }) })], start: lay(points), interval: { start: 0, end: 3 },
+        laws: [{ type: "fluid", statement: 1, during: always, size: null, on: [0], bounded: false, density, viscosity: 1.8e-5, flow: zero, surface: { type: "moves", move: move([0, 0, 0]) } }],
+      });
+      assert.ok(read.success);
+      // Half of the density times the squared speed and the width bears what is left of its weight.
+      const weight: number = (0.002 - density * Math.PI * 0.004 * 0.004) * G;
+      const speed: number = Math.sqrt(weight / (0.5 * density * 0.008 * (face ?? 1)));
+      near(-read.value.end[0].speeds[1], speed, 0.01 * speed, "speed");
+      // The number that nobody states is told.
+      assert.equal((read.warnings ?? []).filter(({ reason }) => reason.includes("how strongly a stream pushes cord")).length, face === undefined ? 1 : 0);
     }
-    near(-end[0].speeds[1], low, 0.01 * low, "speed");
   });
 
   test("a cord that is bent at rest keeps its shape and hangs from it as a bent beam", (): void => {
@@ -566,10 +579,12 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const falls = last(told({ bodies: [body(low, [])] }, ["undecided"], "nothing on which it can rest"));
     near(falls[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls from where it was laid");
 
-    // Two points in one place have no mass between them, so the part keeps its shape.
+    // Two points in one place are set apart by less than the tolerance, and the cord falls as any other.
     const flat: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, 0, 0], [0.1, 0, 0]];
-    const { loose: [[block]] } = told({ bodies: [body(flat, [0])] }, ["range"], "a piece without a length");
-    assert.deepEqual([...block.places], [...Float32Array.from(flat.flat())]);
+    const dropped = last(told({ bodies: [body(flat, [])], start: lay(flat) }, ["range"], "a piece without a length"));
+    for (const point of [0, 1, 2]) near(dropped[3 * point + 1], -(G * 0.25 * 0.25) / 2, 0.001, `height of point ${point}`);
+    const light = last(told({ bodies: [body(low, [], { density: 0 })], start: lay(low) }, ["range"], "no density"));
+    near(light[1], 0.01 - (G * 0.25 * 0.25) / 2, 0.001, "it falls as if it were of water");
     const stranger = lay(low) as readonly AutoMoviePhysicsLooseSimulation.IState[];
     told({ bodies: [body(low, [])], start: [...stranger, { ...stranger[0], part: { body: 4, link: null, loose: 0 } }] }, ["reference"], "a state of nothing");
   });

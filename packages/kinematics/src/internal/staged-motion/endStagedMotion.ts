@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { endCurve } from "./endCurve";
@@ -17,20 +20,57 @@ import { endLoose } from "./endLoose";
 export function endStagedMotion(
   props: AutoMovieKinematicsMotionWriting.IProps,
   end: number,
-): Pick<AutoMovieKinematicsMotionWriting.IProps, "pieces" | "loose" | "events" | "masses"> {
-  const [first, last] = [props.schedule.seconds[0]!, props.schedule.seconds[1]!];
+): Pick<
+  AutoMovieKinematicsMotionWriting.IProps,
+  "pieces" | "loose" | "events" | "opened"
+> {
+  const [first, last] = [
+    props.schedule.seconds[0]!,
+    props.schedule.seconds[1]!,
+  ];
   if (end === last) return props;
-  const counts = ({ interval: { start } }: { readonly interval: IAutoMovieMotionInterval }): boolean => start < end || start === first;
-  const until = ({ start, end: own }: IAutoMovieMotionInterval): IAutoMovieMotionInterval => ({ start, end: own < end ? own : end });
-  const cut = (curve: IAutoMovieStagedCurve | null): IAutoMovieStagedCurve | null => curve && endCurve(curve, end);
+  const counts = (
+    { interval: { start } }: { readonly interval: IAutoMovieMotionInterval },
+  ): boolean => start < end ||
+    start === first;
+  const until = (
+    { start, end: own }: IAutoMovieMotionInterval,
+  ): IAutoMovieMotionInterval => ({
+    start,
+    end: own < end ? own : end,
+  });
+  const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+    endCurve(curve, end);
   return {
     pieces: props.pieces.filter(counts).map((one) => ({
-      ...one, interval: until(one.interval), place: cut(one.place), attitude: cut(one.attitude), coordinates: one.coordinates.map(cut),
+      ...one,
+      interval: until(one.interval),
+      place: one.place && cut(one.place),
+      attitude: one.attitude && cut(one.attitude),
+      coordinates: one.coordinates.map((curve) => curve && cut(curve)),
+      ...(one.parted && {
+        parted: one.parted
+          .filter(
+            ({ place: { times } }) => times[0]! < end || times[0] === first,
+          )
+          .map(({ link, place, attitude }) => ({
+            link,
+            place: cut(place),
+            attitude: cut(attitude),
+          })),
+      }),
     })),
     loose: props.loose.map(({ body, parts }) => ({
-      body, parts: parts.filter(counts).map((block) => (block.interval.end <= end ? block : endLoose(block, end))),
+      body,
+      parts: parts.filter(counts).map((block) => (block.interval.end <= end
+        ? block
+        : endLoose(block, end))),
     })),
-    events: props.events.filter(({ second }) => second <= end || !(second <= last)),
-    masses: props.masses.filter(counts).map((one) => ({ ...one, interval: until(one.interval) })),
+    events: props.events.filter(
+      ({ second }) => second <= end || !(second <= last),
+    ),
+    ...(props.opened && {
+      opened: props.opened.filter(({ second }) => second <= end),
+    }),
   };
 }

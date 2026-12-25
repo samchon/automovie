@@ -6,7 +6,7 @@ AutoMovie ships this file and the pages in `.agents/`. Keep the production's dec
 
 ## Starting work
 
-The main agent [directs](.agents/skills/production/director.md) the commission. At [intake](.agents/skills/production/project-context.md#intake), confirm scope and authority. For a screenplay, get the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning work. Then follow the route of the [commissioned output](.agents/skills/production/outputs.md).
+The main agent [directs](.agents/skills/production/director.md) the commission. At [intake](.agents/skills/production/project-context.md#intake), confirm scope and authority. Where the work needs a screenplay, get the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning work. Then follow the route of the [commissioned output](.agents/skills/production/outputs.md).
 
 Run production commands beside that production's `PROJECT.md`. In a workspace, the root holds the shared instructions.
 
@@ -32,7 +32,8 @@ Stage commissioned performance in code with simple forms.
 - Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
 - Stage [performers](.agents/skills/development/entities.md#performers) in coarse form, people as polygon men, unless the commission says otherwise. Add [detail](.agents/skills/development/entities.md#detail) to the extent commissioned.
 - Use installed [archetypes](.agents/skills/3d-modeling/archetypes.md) and [actions](.agents/skills/motion/passage.md#choose-an-action). Write a custom one only when none of them, alone or combined, serves the scene.
-- Compose them through the [installed SDK](.agents/skills/development/sdk.md), and leave [every calculation](.agents/skills/development/modules.md#how-the-parts-work-together) to the compiler.
+- Author motion and effects as paths, cycles, constraints or a base motion with a target laid on it. Request [simulation](.agents/skills/motion/passage.md#physical-response) only for a response that none of them can show.
+- Compose the performance through the [installed SDK](.agents/skills/development/sdk.md), and leave [every calculation](.agents/skills/development/modules.md#how-the-parts-work-together) to the compiler.
 
 Hold the work to a zero-defect standard.
 
@@ -58,7 +59,7 @@ Stay honest.
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [video](.agents/skills/video/SKILL.md) | Finish a direct 3D or generated film |
 | [audio](.agents/skills/audio/SKILL.md) | Make sound or preview a voice |
-| [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect or capture pictures, or repair the instrument |
+| [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect or capture pictures, or repair the viewer or capture |
 | [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Coordinate authorized subagents or resume one |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write documents, doc comments or instructions |

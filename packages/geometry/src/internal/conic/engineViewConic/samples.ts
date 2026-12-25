@@ -1,8 +1,7 @@
-
-import { guide } from "../engineConicArc/guide";
-import { read } from "./read";
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import { guide } from "../engineConicArc/guide";
+import { read } from "./read";
 
 /**
  * Sample native conic-turn and G2-end boundary observations.

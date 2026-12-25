@@ -6,23 +6,14 @@ import type {
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
+import { IRONING_SET_COLORS } from "./IRONING_SET_COLORS";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
-
-type Dimension = AutoMovieArchetypeIroningSet.Dimension;
-type Affordance = AutoMovieArchetypeIroningSet.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Room under the bar where the author states none, metres. Authored. */
-const GRIP_ROOM: number = 0.035;
-/** Turn of the heat dial where the author states none, degrees. Authored. */
-const DIAL_TURN: number = 270;
 
 /**
  * A steam iron lying on its soleplate, its pointed nose toward `+Z`, under a
@@ -33,9 +24,10 @@ export function createClothesIron(
   params: AutoMovieArchetypeIroningSet.IIronParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...CLOTHES_IRON_BUILD, ...build };
-  const { mark, paint, plan } = form;
+  const colors = { ...IRONING_SET_COLORS.clothesIron, ...chosen };
+  const { mark, plan } = form;
   const length = quantity<Dimension>("soleLength");
   const width = quantity<Dimension>("soleWidth");
   const sole = quantity<Dimension>("soleThickness");
@@ -114,15 +106,15 @@ export function createClothesIron(
       seed,
       fixed: {
         ...fixed,
-        gripRoom: fixed.gripRoom ?? GRIP_ROOM,
         dialTurn: fixed.dialTurn ?? DIAL_TURN,
       },
-      laws: openLaws<Dimension>(fixed, {
+      // Estimates, which stand until the author states the sizes.
+      laws: {
         heelWidth: scaled(0.72, width),
         buttonAhead: scaled(0.05, length),
         dialBehind: scaled(0.08, length),
-      }),
-      limits: statedLimits<Dimension>(fixed, IRONING_SET_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(IRONING_SET_UNITS, {
         heelWidth: "The heel plate has a positive width.",
         buttonAhead: "The button stands ahead of the sole's middle.",
         dialBehind: "The dial stands behind the sole's middle.",
@@ -142,7 +134,9 @@ export function createClothesIron(
                 dialDiameter: "The dial has a positive diameter.",
                 buttonDiameter: "The button has a positive diameter.",
                 buttonTravel: "The button is pressed a positive distance.",
-                gripRoom: "Fingers need room under the bar.",
+                ...(fixed.gripRoom !== undefined && {
+                  gripRoom: "Fingers need room under the bar.",
+                }),
                 dialTurn: "The dial turns.",
                 mass: "The iron has a positive mass.",
               }),
@@ -154,16 +148,20 @@ export function createClothesIron(
       // Each row divides the height under the bar or places a control along the
       // iron's length and width.
       constraints: [
-        {
-          terms: {
-            handleHeight: 1,
-            handleDiameter: -0.5,
-            dialDiameter: -form.dial,
-            gripRoom: -1,
-          },
-          minimum: 0,
-          reason: "Fingers need room between the handle and the dial.",
-        },
+        ...(fixed.gripRoom === undefined
+          ? []
+          : [
+              {
+                terms: {
+                  handleHeight: 1,
+                  handleDiameter: -0.5,
+                  dialDiameter: -form.dial,
+                  gripRoom: -1,
+                },
+                minimum: 0,
+                reason: "Fingers need room between the handle and the dial.",
+              },
+            ]),
         {
           terms: { soleWidth: form.top.wide, dialDiameter: -1 },
           minimum: 0,
@@ -180,11 +178,6 @@ export function createClothesIron(
           reason: "The button stands on the level part of the bar.",
         },
         {
-          terms: { soleWidth: 1, heelWidth: -1 },
-          minimum: 0,
-          reason: "The heel plate is no wider than the sole it stands on.",
-        },
-        {
           terms: { handleDiameter: 1, buttonDiameter: -1 },
           minimum: 0,
           reason: "The button stands in the handle's bar.",
@@ -198,7 +191,7 @@ export function createClothesIron(
       {
         id: "soleplate",
         shape: { type: "extrusion", outer: outline, depth: sole },
-        color: paint.sole,
+        color: colors.sole,
         surface: "steel",
       },
       {
@@ -211,7 +204,7 @@ export function createClothesIron(
             ring(shoulder, form.top),
           ],
         },
-        color: paint.shell,
+        color: colors.shell,
         surface: "plastic",
       },
       {
@@ -230,7 +223,7 @@ export function createClothesIron(
           ],
           depth: heelDepth,
         },
-        color: paint.shell,
+        color: colors.shell,
         surface: "plastic",
       },
       {
@@ -247,7 +240,7 @@ export function createClothesIron(
             { x: 0, y: shoulder, z: foot },
           ],
         },
-        color: paint.grip,
+        color: colors.grip,
         surface: "plastic",
       },
       {
@@ -257,7 +250,7 @@ export function createClothesIron(
           radius: scaled(0.5, quantity<Dimension>("buttonDiameter")),
           height: sum(radius, scaled(form.button, travel)),
         },
-        color: paint.button,
+        color: colors.button,
         surface: "plastic",
       },
       {
@@ -267,7 +260,7 @@ export function createClothesIron(
           radius: scaled(0.5, dialDiameter),
           height: scaled(form.dial, dialDiameter),
         },
-        color: paint.dial,
+        color: colors.dial,
         surface: "plastic",
       },
       {
@@ -278,7 +271,7 @@ export function createClothesIron(
           height: scaled(mark.high, dialDiameter),
           depth: scaled(mark.long, dialDiameter),
         },
-        color: paint.mark,
+        color: colors.mark,
         surface: "plastic",
       },
     ],
@@ -311,7 +304,9 @@ export function createClothesIron(
     joints: [
       {
         id: "steamButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: null,
           offset: { y: buttonTop, z: buttonPlace },
@@ -322,7 +317,8 @@ export function createClothesIron(
       },
       {
         id: "dial",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           part: null,
           offset: {
@@ -331,7 +327,6 @@ export function createClothesIron(
           },
         },
         travel: quantity<Dimension>("dialTurn"),
-        grip: "precision",
         aperture: dialDiameter,
         carries: ["dialKnob", "dialMark"],
         rides: null,
@@ -339,28 +334,24 @@ export function createClothesIron(
     ],
     sites: touching([
       {
-        id: "steamButtonPad",
-        kind: "surface",
+        id: "steamButtonPush",
         at: { part: "button", align: { y: "max" } },
         width: quantity<Dimension>("buttonDiameter"),
         depth: quantity<Dimension>("buttonDiameter"),
       },
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: bar, z: scaled(0.5, sum(palmBack, palmFront)) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: diameter,
         length: difference(palmFront, palmBack),
       },
       {
         id: "soleplate",
-        kind: "surface",
         at: {
           part: "soleplate",
           align: { x: "center", y: "center", z: "min" },
@@ -371,7 +362,6 @@ export function createClothesIron(
       },
       {
         id: "heelRest",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.5, bar), z: heel },
@@ -388,3 +378,10 @@ export function createClothesIron(
     },
   };
 }
+type Dimension = AutoMovieArchetypeIroningSet.Dimension;
+type Affordance = AutoMovieArchetypeIroningSet.Affordance;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Turn of the heat dial where the author states none, degrees. Estimated. */
+const DIAL_TURN: number = 270;

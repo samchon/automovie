@@ -1,6 +1,5 @@
-
-import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
+import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 
 /** Isolated zero-slope parameters strictly inside each source span. */
 export function critical(curve: IAutoMovieViewHermite.ICurve): number[] {

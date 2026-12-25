@@ -11,6 +11,10 @@ export interface IWrapSurroundings {
    */
   readonly meet: (
     a: () => IAutoMovieVector3, b: () => IAutoMovieVector3, within: number,
-    hear: (distance: number, out: IAutoMovieVector3, at: IAutoMovieVector3) => void,
+    hear: (
+      distance: number,
+      out: IAutoMovieVector3,
+      at: IAutoMovieVector3,
+    ) => void,
   ) => void;
 }

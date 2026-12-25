@@ -1,12 +1,14 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyProps } from "./IDrawBeautyProps";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import { drawBeautyDisplay } from "./drawBeautyDisplay";
 import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
+import { drawPanorama } from "./drawPanorama";
 import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
 
 /**
@@ -21,6 +23,22 @@ export function drawBeautyLayer(
   beauty: IDrawBeauty,
   props: IDrawBeautyProps,
 ): void {
+  if (props.camera instanceof PanoramaCamera) {
+    const pixels: number = props.supersample ?? 1;
+    drawPanorama(
+      beauty.renderer,
+      props.camera,
+      true,
+      (camera: THREE.Camera, width: number, height: number): void =>
+        drawBeautyLayer(beauty, {
+          ...props,
+          camera,
+          width: width * pixels,
+          height: height * pixels,
+        }),
+    );
+    return;
+  }
   const { scene, sampled }: IDrawBeautyProps = props;
   const renderer: THREE.WebGLRenderer = beauty.renderer;
   const optics: IAutoMovieFilmOptics | undefined =

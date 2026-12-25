@@ -3,8 +3,8 @@ import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
-import type { AutoMovieMotionStriking } from "../../templates/activity/striking/AutoMovieMotionStriking";
 import type { IActParts } from "./IActParts";
+import type { IDelivered } from "./IDelivered";
 import type { StatementDraft } from "./StatementDraft";
 import { after } from "./after";
 import { at } from "./at";
@@ -19,11 +19,16 @@ import { returned } from "./returned";
  * @returns The parts of an act with the moments `turn`, `contact`, `finish` and `end`.
  */
 export function delivered(
-  location: IAutoMovieCompilerLocation,
-  { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<AutoMovieMotionStriking.IBlow, "id" | "location">,
+  location: IAutoMovieCompilerLocation | undefined,
+  { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<IDelivered, "id" | "location">,
 ): Required<IActParts> {
   const back = returned(location, at("finish"), returns);
-  const strikes: AutoMovieMotionStrike.IStrike = { ...blow, id: "hits", location, from: at("begin") };
+  const strikes: AutoMovieMotionStrike.IStrike = {
+    ...blow,
+    id: "hits",
+    location,
+    from: at("begin"),
+  };
   return {
     moments: [...(["turn", "contact"] as const).map((name): StatementDraft => after(name, at(`hits/${name}`), 0)), after("finish", at("hits/end"), 0), back.end],
     // A blow that is called off still stands and holds its thing, and what may meet still does.
@@ -32,7 +37,10 @@ export function delivered(
       grip === undefined ? AutoMovieMotionStrike.strike(strikes) : AutoMovieMotionStrike.swing({ ...strikes, grips: [grip, ...grips], holds }),
     ],
     way: [
-      ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
+      ...raises.map((
+        place: AutoMovieMotionReach.IThrough.IPlace,
+        index: number,
+      ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
       ...back.way,
     ],
   };

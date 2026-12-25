@@ -4,12 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BIN_UNITS } from "../../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../../internal/mounted-fixtures/createBinArchetype";
 import { BIN_MODELS } from "../../../internal/street-fixtures/BIN_MODELS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the bin archetype from its recipe. */
+/** Declares a waste container with a hinged lid, on two wheels or as a dumpster. */
 export namespace AutoMovieArchetypeBin {
   /**
    * A waste container standing on the ground: a two-wheeled bin or a front-load
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeBin {
    * model given, or one drawn from the seed; or one that its author measured,
    * where `source` is `specimen`. Both bodies are open shells. A
    * wheeled bin has its lid, a recess at its back foot with two wheels that
-   * roll, and a `handle` bar behind its body by the sheet's difference of total
+   * roll, and a `grip` bar behind its body by the sheet's difference of total
    * and bin depth, where it is gripped to tip the bin onto its wheels and haul
    * it. A dumpster's body is narrower at the base than at the lid, which slopes
    * from the higher back to the front, and a sleeve along each side of its upper
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeBin {
    * (`AutoMovieArchetypeFriction`).
    *
    * @param params The kind, the model if the author fixes it, and the
-   *   construction sizes that no sheet gives, authored when absent.
+   *   construction sizes that no sheet gives, estimated when absent.
    * @param seed The seed that draws the model when it is not given. Without a
    *   seed, an omitted model is reported.
    * @returns The container.
@@ -55,25 +55,28 @@ export namespace AutoMovieArchetypeBin {
   export type Kind = "wheelieBin" | "dumpster";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wheelieBin: true, dumpster: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    wheelieBin: true,
+    dumpster: true,
+  });
 
   /**
    * The affordance ids:
    *
    * - `lid`: the lid's hinge along the back top edge, its axis along `-X`.
-   * - `front`: the front face, pushed to move the container; a dumpster's is its
-   *   upper half.
-   * - `opening`: the mouth under the lid, inside the walls.
-   * - `handle`: a wheeled bin's handle behind its back, a bar.
+   * - `face`: the front face, pushed to move the container; a dumpster's is what
+   *   stands over its waist.
+   * - `mouth`: the mouth under the lid, inside the walls.
+   * - `grip`: a wheeled bin's handle behind its back, a bar.
    * - `wheel-left`, `wheel-right`: a wheeled bin's wheels, which roll about `+X`.
    * - `pocket-left`, `pocket-right`: the clear openings of a dumpster's fork
    *   pockets, passed along `Z`.
    */
   export type Affordance =
     | "lid"
-    | "front"
-    | "opening"
-    | "handle"
+    | "face"
+    | "mouth"
+    | "grip"
     | "wheel-left"
     | "wheel-right"
     | "pocket-left"
@@ -87,16 +90,17 @@ export namespace AutoMovieArchetypeBin {
    * - `2yd`, `3yd`: Wastequip's 2 and 3 cubic yard front-load containers, for the
    *   `dumpster` kind.
    */
-  export type Model = "240L" | "360L" | "2yd" | "3yd";
+  export type Model = keyof typeof BIN_MODELS.wheelieBin | keyof typeof BIN_MODELS.dumpster;
 
   /**
    * The dimensions, metres unless stated. Each model gives `width`, `depth` and
-   * `height`, a wheeled bin's body's or a dumpster's length across the front over
-   * its fork pockets, depth at the lid and height at the front; `top`, a wheeled bin's height with
-   * its lid or a dumpster's height at the back; `overallDepth`, a wheeled bin's
-   * depth with its handle; `baseDepth`, a dumpster's depth at the base;
-   * `handle`, a wheeled bin's handle width; `wheel`, its wheels' diameter; and
-   * `mass`, kilograms. The construction sizes are authored.
+   * `height`, a wheeled bin's body's or a dumpster's length across the front
+   * over its fork pockets, depth at the lid and height at the front; `top`, a
+   * wheeled bin's height with its lid or a dumpster's height at the back;
+   * `overallDepth`, a wheeled bin's depth with its handle; `baseDepth`, a
+   * dumpster's depth at the base; `handle`, a wheeled bin's handle width;
+   * `wheel`, its wheels' diameter; and `mass`, kilograms. The construction
+   * sizes are estimates.
    */
   export type Dimension =
     | "width"
@@ -111,15 +115,18 @@ export namespace AutoMovieArchetypeBin {
     | ConstructionDimension;
 
   /**
-   * What no sheet gives: the shell's `wall`, a wheeled bin's `bar` thickness
-   * and `wheelWidth`, a dumpster's `lidThickness` and the outer `pocketWidth` and
+   * What no sheet gives: the shell's `wall`, the thickness of a wheeled bin's `bar`
+   * and of its `axle`, half the bar's until stated, its `wheelWidth`, the height at which a dumpster's `waist` widens
+   * toward the front, halfway up its front until stated, its `lidThickness` and the outer `pocketWidth` and
    * `pocketHeight` of its fork pockets, metres, and `lidTravel`, how far the lid
    * opens, degrees.
    */
   export type ConstructionDimension =
     | "wall"
     | "bar"
+    | "axle"
     | "wheelWidth"
+    | "waist"
     | "lidThickness"
     | "pocketWidth"
     | "pocketHeight"
@@ -148,7 +155,7 @@ export namespace AutoMovieArchetypeBin {
     extends ISharedParams,
       Partial<
         Record<
-          | "wall" | "bar" | "wheelWidth" | "lidTravel" | "width" | "depth"
+          | "wall" | "bar" | "axle" | "wheelWidth" | "lidTravel" | "width" | "depth"
           | "height" | "top" | "overallDepth" | "handle" | "wheel" | "mass",
           number
         >
@@ -156,8 +163,11 @@ export namespace AutoMovieArchetypeBin {
     /** Selects a two-wheeled kerbside wheelie bin. */
     kind: "wheelieBin";
 
+    /** Colors in place of the authored ones: of the body, and of wheels and axle. */
+    colors?: Readonly<Partial<Record<"body" | "wheel", string>>>;
+
     /** The litre-rated model; drawn from the seed when absent. */
-    model?: "240L" | "360L";
+    model?: keyof typeof BIN_MODELS.wheelieBin;
   }
 
   /** A dumpster with one of its cubic-yard models. */
@@ -165,7 +175,7 @@ export namespace AutoMovieArchetypeBin {
     extends ISharedParams,
       Partial<
         Record<
-          | "wall" | "lidThickness" | "pocketWidth" | "pocketHeight" | "lidTravel"
+          | "wall" | "waist" | "lidThickness" | "pocketWidth" | "pocketHeight" | "lidTravel"
           | "width" | "depth" | "height" | "top" | "baseDepth" | "mass",
           number
         >
@@ -173,14 +183,17 @@ export namespace AutoMovieArchetypeBin {
     /** Selects a dumpster, the large lidded skip. */
     kind: "dumpster";
 
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"body" | "lid", string>>>;
+
     /** The cubic-yard model; drawn from the seed when absent. */
-    model?: "2yd" | "3yd";
+    model?: keyof typeof BIN_MODELS.dumpster;
   }
 
   /** The parameters both kinds of container share. */
   interface ISharedParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which container. */
     kind: Kind;
@@ -197,4 +210,7 @@ export namespace AutoMovieArchetypeBin {
     /** The model's id, unique in a scene; `bin` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

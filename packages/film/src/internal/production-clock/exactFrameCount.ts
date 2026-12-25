@@ -7,7 +7,10 @@ export function exactFrameCount(clock: IPreparedFrameClock, duration: number,
   const fps: number = clock.rate.numerator / clock.rate.denominator;
   const estimate: number = Math.round(duration * fps);
   let match: number | null = null;
-  for (const time of [(i: number): number => clock.seconds(i)!, (i: number): number => i / fps]) {
+  for (
+    const time of
+    [(i: number): number => clock.seconds(i)!, (i: number): number => i / fps]
+  ) {
     let low: number = 1;
     let high: number = Number.MAX_SAFE_INTEGER;
     // Nearby indices establish a bracket for most edits. A wide clock

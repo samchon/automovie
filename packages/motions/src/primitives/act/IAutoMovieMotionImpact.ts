@@ -4,7 +4,6 @@ import type {
   IAutoMovieStagingMeeting,
   IAutoMovieStagingMeetingLaw,
   IAutoMovieStagingNumber,
-  IAutoMovieStagingStiffness,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,7 +11,10 @@ import type { IAutoMovieMotionStance } from "./IAutoMovieMotionStance";
 import type { IAutoMovieMotionWindup } from "./IAutoMovieMotionWindup";
 
 /** An end that meets something with speed. What happens there is the author's choice. Its joints stand in `windup`. */
-export interface IAutoMovieMotionImpact extends Omit<IAutoMovieMotionStance, "joints"> {
+export interface IAutoMovieMotionImpact extends Omit<
+  IAutoMovieMotionStance,
+  "joints"
+> {
   /** What meets. */
   readonly end: IAutoMovieFrameReference;
 
@@ -30,9 +32,6 @@ export interface IAutoMovieMotionImpact extends Omit<IAutoMovieMotionStance, "jo
    * it leaves; the engine then finds this one.
    */
   readonly speed: IAutoMovieMotionImpact.ISpeed | null;
-
-  /** How firm the end stands. Absent, strength and mass decide. */
-  readonly stiffness?: IAutoMovieStagingStiffness;
 
   /** Turning point and movement through the contact. */
   readonly windup: IAutoMovieMotionWindup;

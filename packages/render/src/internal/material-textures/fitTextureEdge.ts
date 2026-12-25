@@ -3,12 +3,6 @@ import type * as THREE from "three";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import { isCompressedTexture } from "../three-kinds/isCompressedTexture";
 
-interface IImage {
-  readonly width?: number;
-  readonly height?: number;
-  readonly data?: ArrayLike<number> & { readonly constructor: unknown };
-}
-
 /**
  * Make an image fit the longest edge that a renderer stores, before it is uploaded.
  *
@@ -19,8 +13,13 @@ interface IImage {
  * @returns What was changed, null for an image that fits, and `texture-missing`
  *   for a compressed image without a level that fits.
  */
-export function fitTextureEdge(texture: THREE.Texture, asset: string, edge: number): IDrawFault | null {
-  const { width = 0, height = 0, data }: IImage = (texture.image ?? {}) as IImage;
+export function fitTextureEdge(
+  texture: THREE.Texture,
+  asset: string,
+  edge: number,
+): IDrawFault | null {
+  const { width = 0, height = 0, data }: IImage = (texture.image ??
+    {}) as IImage;
   const longest: number = Math.max(width, height);
   if (longest <= edge) return null;
   const reduced: IDrawFault = {
@@ -31,7 +30,8 @@ export function fitTextureEdge(texture: THREE.Texture, asset: string, edge: numb
   };
   if (isCompressedTexture(texture)) {
     const levels: THREE.CompressedTexture["mipmaps"] = texture.mipmaps;
-    const first: number = levels?.findIndex((level): boolean => Math.max(level.width, level.height) <= edge) ?? -1;
+    const first: number = levels?.findIndex((level): boolean => Math.max(level.width, level.height) <= edge) ??
+      -1;
     if (first === -1) return {
       code: "texture-missing",
       about: asset,
@@ -44,14 +44,23 @@ export function fitTextureEdge(texture: THREE.Texture, asset: string, edge: numb
   }
   if (data === undefined) return reduced;
   const step: number = Math.ceil(longest / edge);
-  const [columns, rows]: readonly number[] = [width, height].map((size): number => Math.ceil(size / step));
+  const [columns, rows]: readonly number[] = [width, height].map(
+    (size): number => Math.ceil(size / step),
+  );
   const channels: number = data.length / (width * height);
-  const texels: number[] = [];
+  const texels: number[] = new (data.constructor as new (length: number) => number[])(columns! * rows! * channels);
+  let at: number = 0;
   for (let row: number = 0; row < rows!; ++row)
     for (let column: number = 0; column < columns!; ++column)
       for (let channel: number = 0; channel < channels; ++channel)
-        texels.push(data[((row * width + column) * step) * channels + channel]!);
-  texture.image = { width: columns, height: rows, data: (data.constructor as { from(values: number[]): unknown }).from(texels) };
+        texels[at++] = data[((row * width + column) * step) * channels + channel]!;
+  texture.image = { width: columns, height: rows, data: texels };
   texture.needsUpdate = true;
   return reduced;
+}
+
+interface IImage {
+  readonly width?: number;
+  readonly height?: number;
+  readonly data?: ArrayLike<number> & { readonly constructor: unknown };
 }

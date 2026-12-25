@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -14,6 +15,7 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { MONITOR_BUILD } from "./MONITOR_BUILD";
+import { MONITOR_COLORS } from "./MONITOR_COLORS";
 import { MONITOR_UNITS } from "./MONITOR_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskMonitor.Dimension;
@@ -37,8 +39,28 @@ const SINGLE = [
   "mass",
 ] as const;
 
-/** The names of what belongs to the first panel and to the second. */
-const FIRST = {
+/** The sizes of several panels on one crossbar. */
+const ROW: readonly Dimension[] = [...SINGLE, "screenGap"];
+
+/** The panels of each kind whose author does not count them. */
+const PANELS: Readonly<Record<AutoMovieArchetypeDeskMonitor.Kind, number>> = {
+  single: 1,
+  dualStand: 2,
+};
+
+/** The names of what belongs to one panel. */
+interface IPanelNames {
+  readonly panel: string;
+  readonly frame: string;
+  readonly glass: string;
+  readonly cap: string;
+  readonly screen: AutoMovieArchetypeDeskMonitor.Affordance;
+  readonly bezelGrip: AutoMovieArchetypeDeskMonitor.Affordance;
+  readonly powerButton: AutoMovieArchetypeDeskMonitor.Affordance;
+  readonly inlet: AutoMovieArchetypeDeskMonitor.Affordance;
+}
+
+const FIRST: IPanelNames = {
   panel: "panel",
   frame: "frame",
   glass: "glass",
@@ -47,8 +69,8 @@ const FIRST = {
   bezelGrip: "bezelGrip",
   powerButton: "powerButton",
   inlet: "powerInlet",
-} as const;
-const SECOND = {
+};
+const SECOND: IPanelNames = {
   panel: "secondPanel",
   frame: "secondFrame",
   glass: "secondGlass",
@@ -57,11 +79,28 @@ const SECOND = {
   bezelGrip: "secondBezelGrip",
   powerButton: "secondPowerButton",
   inlet: "secondPowerInlet",
-} as const;
+};
+
+/** The names of a panel by its order from `+X`; from the third on they are counted. */
+function panelNames(index: number): IPanelNames {
+  if (index === 0) return FIRST;
+  if (index === 1) return SECOND;
+  const count = index + 1;
+  return {
+    panel: `panel${count}`,
+    frame: `frame${count}`,
+    glass: `glass${count}`,
+    cap: `powerCap${count}`,
+    screen: `screen${count}`,
+    bezelGrip: `bezelGrip${count}`,
+    powerButton: `powerButton${count}`,
+    inlet: `powerInlet${count}`,
+  };
+}
 
 /**
- * One or two flat panels facing `+Z` on a tilt head, whose column slides in a
- * sleeve on a flat base.
+ * Flat panels side by side, facing `+Z` on a tilt head, whose column slides in a
+ * sleeve on a flat base. Several panels hang on one crossbar.
  */
 export function createDeskMonitorArchetype(
   params: AutoMovieArchetypeDeskMonitor.IParams,
@@ -71,6 +110,8 @@ export function createDeskMonitorArchetype(
   Dimension
 > {
   const build = { ...MONITOR_BUILD, ...params.build };
+  const colors = { ...MONITOR_COLORS, ...params.colors };
+  const { panel, edge } = build;
   const panelWidth = quantity<Dimension>("panelWidth");
   const panelHeight = quantity<Dimension>("panelHeight");
   const panelThickness = quantity<Dimension>("panelThickness");
@@ -82,7 +123,6 @@ export function createDeskMonitorArchetype(
   const baseThickness = quantity<Dimension>("baseThickness");
   const buttonDiameter = quantity<Dimension>("buttonDiameter");
   const pitch = sum(panelWidth, quantity<Dimension>("screenGap"));
-  const dual = params.kind === "dualStand";
 
   const middle = sum(baseThickness, standHeight);
   const screenWidth = difference(panelWidth, scaled(2, bezel));
@@ -91,12 +131,17 @@ export function createDeskMonitorArchetype(
   const depthAt = (share: number) =>
     sum(columnWidth, scaled(share, panelThickness));
   const outline = roundedOutline(panelWidth, panelHeight, bezel);
-  const screens = dual
-    ? [
-        { ids: FIRST, x: scaled(0.5, pitch) },
-        { ids: SECOND, x: scaled(-0.5, pitch) },
-      ]
-    : [{ ids: FIRST, x: 0 }];
+  const count: number = params.panels ?? PANELS[params.kind];
+  const screens = Array.from({ length: count }, (_, index) => {
+    /** Its middle from the row's, in pitches. */
+    const place: number = (count - 1) / 2 - index;
+    return {
+      ids: panelNames(index),
+      // A panel by itself has no gap beside it, so no pitch.
+      x: place === 0 ? 0 : scaled(place, pitch),
+    };
+  });
+  const barred: boolean = count > 1;
   const upright = {
     out: { x: 0, y: 0, z: 1 },
     along: { x: 0, y: 1, z: 0 },
@@ -109,23 +154,24 @@ export function createDeskMonitorArchetype(
     draw: authoredKindDraw<Dimension, AutoMovieArchetypeDeskMonitor.Kind>(
       "deskMonitor",
       MONITOR_UNITS,
-      { single: SINGLE, dualStand: [...SINGLE, "screenGap"] },
+      // The kind that is not chosen names the gap, which one panel alone then reports.
+      { single: ROW, dualStand: ROW, [params.kind]: barred ? ROW : SINGLE },
       params.kind,
       params,
       seed,
       [
         {
-          terms: { panelWidth: 1, bezel: -3 },
+          terms: { panelWidth: 1, bezel: -2 },
           minimum: 0,
           reason: "The bezel leaves a screen across the panel.",
         },
         {
-          terms: { panelHeight: 1, bezel: -3 },
+          terms: { panelHeight: 1, bezel: -2 },
           minimum: 0,
           reason: "The bezel leaves a screen down the panel.",
         },
         {
-          terms: { sleeveHeight: 1, columnTravel: -1.2 },
+          terms: { sleeveHeight: 1, columnTravel: -1 },
           minimum: 0,
           reason: "The raised column stays in its sleeve.",
         },
@@ -140,7 +186,7 @@ export function createDeskMonitorArchetype(
           reason: "The power button fits the panel's edge.",
         },
         {
-          terms: { buttonDiameter: 0.5, buttonTravel: -1 },
+          terms: { buttonDiameter: build.cap, buttonTravel: -1 },
           minimum: 0,
           reason: "The pressed power button stays proud of the panel.",
         },
@@ -159,21 +205,21 @@ export function createDeskMonitorArchetype(
       bevelledBlock(
         "base",
         { x: baseWidth, y: baseThickness, z: baseDepth },
-        scaled(0.2, baseThickness),
-        build.standColor,
+        scaled(edge.base, baseThickness),
+        colors.stand,
       ),
       roundPart(
         "sleeve",
         scaled(0.5, columnWidth),
         quantity<Dimension>("sleeveHeight"),
-        build.sleeveColor,
+        colors.sleeve,
         scaled(build.bore / 2, columnWidth),
       ),
       roundPart(
         "column",
         scaled(build.column / 2, columnWidth),
         standHeight,
-        build.columnColor,
+        colors.column,
       ),
       bevelledBlock(
         "tiltHead",
@@ -182,20 +228,20 @@ export function createDeskMonitorArchetype(
           y: scaled(build.head.height, columnWidth),
           z: columnWidth,
         },
-        scaled(0.08, columnWidth),
-        build.standColor,
+        scaled(edge.head, columnWidth),
+        colors.stand,
       ),
-      ...(dual
+      ...(barred
         ? [
             bevelledBlock<Dimension>(
               "crossbar",
               {
-                x: pitch,
+                x: scaled(count - 1, pitch),
                 y: scaled(build.bar.height, columnWidth),
                 z: scaled(build.bar.depth, columnWidth),
               },
-              scaled(0.06, columnWidth),
-              build.columnColor,
+              scaled(edge.bar, columnWidth),
+              colors.column,
             ),
           ]
         : []),
@@ -203,27 +249,27 @@ export function createDeskMonitorArchetype(
         extrudedPart<Dimension>(
           ids.panel,
           outline,
-          scaled(0.8, panelThickness),
-          build.panelColor,
+          scaled(panel.back, panelThickness),
+          colors.panel,
         ),
         extrudedPart<Dimension>(
           ids.frame,
           outline,
-          scaled(0.2, panelThickness),
-          build.panelColor,
+          scaled(1 - panel.back, panelThickness),
+          colors.panel,
           [rectangleOutline(screenWidth, screenHeight)],
         ),
         extrudedPart<Dimension>(
           ids.glass,
           rectangleOutline(screenWidth, screenHeight),
-          scaled(0.15, panelThickness),
-          build.screenColor,
+          scaled(panel.glass, panelThickness),
+          colors.screen,
         ),
         roundPart<Dimension>(
           ids.cap,
           scaled(0.5, buttonDiameter),
-          scaled(0.5, buttonDiameter),
-          build.buttonColor,
+          scaled(build.cap, buttonDiameter),
+          colors.button,
         ),
       ]),
     ],
@@ -232,7 +278,7 @@ export function createDeskMonitorArchetype(
       placeAt("sleeve", { y: baseThickness }),
       placeAt("column", { y: baseThickness }),
       placeAt("tiltHead", { y: middle }, { z: "min" }),
-      ...(dual
+      ...(barred
         ? [
             placeAt<Dimension>(
               "crossbar",
@@ -242,9 +288,9 @@ export function createDeskMonitorArchetype(
           ]
         : []),
       ...screens.flatMap(({ ids, x }) => [
-        placeAt<Dimension>(ids.panel, { x, y: middle, z: depthAt(0.4) }),
-        placeAt<Dimension>(ids.frame, { x, y: middle, z: depthAt(0.9) }),
-        placeAt<Dimension>(ids.glass, { x, y: middle, z: depthAt(0.875) }),
+        placeAt<Dimension>(ids.panel, { x, y: middle, z: depthAt(panel.back / 2) }),
+        placeAt<Dimension>(ids.frame, { x, y: middle, z: depthAt((1 + panel.back) / 2) }),
+        placeAt<Dimension>(ids.glass, { x, y: middle, z: depthAt(panel.back + panel.glass / 2) }),
         placeAt<Dimension>(
           ids.cap,
           {
@@ -279,14 +325,16 @@ export function createDeskMonitorArchetype(
         reverse: quantity<Dimension>("tiltBack"),
         carries: [
           "tiltHead",
-          ...(dual ? ["crossbar"] : []),
+          ...(barred ? ["crossbar"] : []),
           ...screens.flatMap(({ ids }) => [ids.panel, ids.frame, ids.glass]),
         ],
         rides: "height",
       },
       ...screens.map(({ ids }) => ({
         id: ids.powerButton,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: {
           part: ids.cap,
           align: { y: "max" as const },
@@ -301,8 +349,6 @@ export function createDeskMonitorArchetype(
     sites: touching([
       {
         id: "baseSupport",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "base",
           align: { y: "min" },
@@ -314,8 +360,6 @@ export function createDeskMonitorArchetype(
       ...screens.flatMap(({ ids }) => [
         {
           id: ids.screen,
-          kind: "surface" as const,
-          direction: "normal" as const,
           at: {
             part: ids.glass,
             align: { z: "max" as const },
@@ -327,7 +371,6 @@ export function createDeskMonitorArchetype(
         },
         {
           id: ids.bezelGrip,
-          kind: "handle" as const,
           symmetry: "none" as const,
           at: {
             part: ids.panel,
@@ -336,13 +379,11 @@ export function createDeskMonitorArchetype(
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
           rides: "tilt" as const,
-          grip: "precision" as const,
           aperture: panelThickness,
-          length: scaled<Dimension>(0.5, panelWidth),
+          length: panelWidth,
         },
         {
           id: ids.inlet,
-          kind: "socket" as const,
           at: {
             part: ids.panel,
             align: { z: "min" as const },

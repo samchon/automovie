@@ -17,16 +17,12 @@ const KINDS = [
 
 const equipment = (
   kind: AutoMovieArchetypeClinicalMedical.Kind,
-  dimensions: Partial<
-    Record<AutoMovieArchetypeClinicalMedical.Dimension, number>
+  dimensions: Omit<
+    AutoMovieArchetypeClinicalMedical.IStethoscopeParams & { sag?: number },
+    "location" | "kind" | "build" | "colors"
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeClinicalMedical.create({
-    location: {
-      file: "src/models/props/equipment/AutoMovieArchetypeClinicalMedical.test.ts",
-      line: 24,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });
@@ -38,6 +34,26 @@ describe("AutoMovieArchetypeClinicalMedical", (): void => {
   test("builds each kind from its reference layout", (): void => {
     for (const kind of KINDS)
       assert.ok(compiles(equipment(kind, REFERENCE[kind])), kind);
+  });
+
+  test("hangs a measured tube from its yoke with the chestpiece on it", (): void => {
+    const tube = { stretch: null, bend: 0.002, twist: 0.001, damping: 0.9, source: "test" };
+    const limp = equipment("stethoscope", { ...REFERENCE.stethoscope, tube });
+    assert.ok(compiles(limp));
+    const stem = limp.parts.find(({ id }) => id === "stem")!;
+    assert.deepEqual(stem.yields, {
+      type: "cord",
+      matter: tube,
+      held: ["tubeRoot"],
+      carries: ["diaphragm", "chest", "chestStem"],
+    });
+  });
+
+  test("slings a stretcher's canvas and keeps it off the ground", (): void => {
+    const slung = (sag: number) =>
+      equipment("stretcher", { ...REFERENCE.stretcher, sag });
+    assert.ok(compiles(slung(0.06)));
+    assert.ok(!compiles(slung(0.2)));
   });
 
   test("reports the measures of another kind", (): void => {

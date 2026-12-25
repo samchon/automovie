@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieHumanMouthConstruction, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
+import type { IHumanMouthConstruction } from "../head/IHumanMouthConstruction";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /** A generic adult head's mouth inputs, millimetres, the stomion at height 0 and the face's front near x = 90. */
-const INPUTS: IAutoMovieHumanMouthConstruction.IInputs = {
+const INPUTS: IHumanMouthConstruction.IInputs = {
   stomion: 0,
   width: 25,
   upper: 8,
@@ -17,6 +18,7 @@ const INPUTS: IAutoMovieHumanMouthConstruction.IInputs = {
   menton: [65, -45],
   cervical: [40, -45],
   sex: 0,
+  accuracy: 1e-4,
   gonion: 0,
   jaw: [-90, 20],
   contact: (u: number): number => -1.5 * u * u,
@@ -48,27 +50,6 @@ describe("fillHumanMouthLining", (): void => {
     }
   const count: number = rows * columns;
 
-  test("the crease and its seam copies follow the rim without a free interior", (): void => {
-    const boneIndices: number[] = new Array<number>(20).fill(JAW);
-    boneIndices[0] = HEAD;
-    const weights: number[] = new Array<number>(20).fill(0);
-    for (let k: number = 0; k < 20; k += 4) weights[k] = 1;
-    const result: ReturnType<typeof fillHumanMouthLining> = fillHumanMouthLining({
-      positions: [
-        0.095, 0, 0, 0.095, 0, 0.001,
-        0.094, 0, 0, 0.094, 0, 0.001, 0.094, 0, 0,
-      ],
-      indices: [0, 1, 2, 1, 3, 4],
-      coordinates: [0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0],
-      owners: ["trunk", "band.mouth"],
-      coincident: Int32Array.of(0, 1, 2, 3, 2),
-      crease: new Map([[2, 0], [3, 1]]),
-      mouth, boneIndices, weights,
-    });
-    assert.deepEqual([boneIndices[8], boneIndices[12], boneIndices[16]], [HEAD, JAW, HEAD]);
-    assert.equal(result?.crease.get(4), 0);
-  });
-
   test("the grid's lining lies between the fornices", (): void => {
     for (let v: number = columns; v < count - columns; ++v)
       assert.equal(
@@ -89,7 +70,6 @@ describe("fillHumanMouthLining", (): void => {
       indices,
       coordinates,
       owners: ["trunk", "mouth.sac"],
-      coincident: Int32Array.from({ length: count }, (_: unknown, v: number): number => v),
       mouth,
       boneIndices,
       weights,

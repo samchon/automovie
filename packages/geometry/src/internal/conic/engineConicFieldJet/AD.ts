@@ -1,11 +1,10 @@
-
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import { cbrtJet } from "./cbrtJet";
 import { divideJet } from "./divideJet";
 import { expJet } from "./expJet";
 import { logJet } from "./logJet";
 import { multiplyJet } from "./multiplyJet";
 import { sqrtJet } from "./sqrtJet";
-import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 /** Source-partial algebra; each result is a fresh jet. */
 export const AD: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =

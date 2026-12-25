@@ -44,19 +44,27 @@ function prepare<State>(
   const rate: IAutoMovieProductionFrameRate | null = valid
     ? clock.rate([props.frameRate.numerator, props.frameRate.denominator]).value
     : null;
-  if (valid && !rate) reject("frameRate", props.frameRate.numerator, "An admitted frame rate");
+  if (valid && !rate)
+    reject("frameRate", props.frameRate.numerator, "An admitted frame rate");
   function distinguishable(second: number, frame: number): boolean {
     if (!rate) return false;
     const before: number | null = clock.seconds(frame - 1, rate).value;
     const after: number | null = clock.seconds(frame + 1, rate).value;
-    return before !== null && after !== null && second > before && second < after;
+    return before !== null &&
+      after !== null &&
+      second > before &&
+      second < after;
   }
   // The frame of an opening that overlaps the last entry or leaves a gap. Each
   // entry before it added at most two roundings to its second.
   function openingFrame(second: number, added: number): number | null {
     if (!rate || second < 0) return null;
     if (second === 0) return 0;
-    const frame: number | null = clock.frameCount(second, rate, "nearest").value;
+    const frame: number | null = clock.frameCount(
+      second,
+      rate,
+      "nearest",
+    ).value;
     if (frame === null || !distinguishable(second, frame)) return null;
     const grid: number | null = clock.seconds(frame, rate).value;
     return grid !== null && Math.abs(grid - second) <= 2 * added * Number.EPSILON * second
@@ -92,7 +100,11 @@ function prepare<State>(
     if (speed <= 0)
       reject(path + "playbackRate", speed, "A finite positive source rate");
     // Guard own source-endpoint arithmetic (`offset + speed * played`) against overflow.
-    else if (item.offset >= 0 && item.played > 0 && item.offset + speed * item.played === Infinity)
+    else if (
+      item.offset >= 0 &&
+      item.played > 0 &&
+      item.offset + speed * item.played === Infinity
+    )
       reject(path + "played", item.played, "A finite source endpoint");
     opened = item.start;
     const close: number = item.start + item.played;
@@ -108,7 +120,11 @@ function prepare<State>(
     // The film ends where its last picture does, whichever entry shows it.
     seconds = Math.max(seconds, close);
     if (rate === null || origin === null) continue;
-    const span: number | null = clock.frameCount(item.played, rate, "exact").value;
+    const span: number | null = clock.frameCount(
+      item.played,
+      rate,
+      "exact",
+    ).value;
     const end: number = origin + (span ?? 0);
     if (
       span === null ||

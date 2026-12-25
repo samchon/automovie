@@ -3,7 +3,11 @@ import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
 import { gcd } from "./gcd";
 import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
 
-/** Add two fractions into a reduced fraction. */
+/**
+ * Add two fractions into a reduced fraction.
+ *
+ * @reference [CPython](https://github.com/python/cpython): the sum of two fractions
+ */
 export function addMotionKeyFractions(
   a: IMotionKeyFraction,
   b: IMotionKeyFraction,

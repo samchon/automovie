@@ -14,6 +14,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CELLO_BOW_BUILD } from "./CELLO_BOW_BUILD";
+import { CELLO_BOW_COLORS } from "./CELLO_BOW_COLORS";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
@@ -29,6 +30,7 @@ export function declareCelloBow(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
   const build = { ...CELLO_BOW_BUILD, ...params.build };
+  const colors = { ...CELLO_BOW_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const stickDiameter = quantity<Dimension>("stickDiameter");
   const hairDrop = quantity<Dimension>("hairDrop");
@@ -62,14 +64,14 @@ export function declareCelloBow(
             },
           ],
         },
-        color: build.stickColor,
+        color: colors.stick,
       },
-      roundPart("screw", scaled(build.screwRadius, stickDiameter), screw, build.screwColor),
+      roundPart("screw", scaled(build.screwRadius, stickDiameter), screw, colors.screw),
       roundPart(
         "winding",
         scaled(build.winding.thick / 2, stickDiameter),
         scaled(build.winding.length, frogLength),
-        build.windingColor,
+        colors.winding,
         scaled(build.windingBore / 2, stickDiameter),
       ),
       boxPart(
@@ -77,13 +79,13 @@ export function declareCelloBow(
         hairLength,
         thin,
         scaled(build.hair.wide, stickDiameter),
-        build.hairColor,
+        colors.hair,
       ),
       bevelledBlock(
         "frog",
         { x: frogLength, y: hairDrop, z: scaled(build.frogWidth, stickDiameter) },
         scaled(build.bevel, stickDiameter),
-        build.frogColor,
+        colors.frog,
       ),
       bevelledBlock(
         "tipHead",
@@ -93,7 +95,7 @@ export function declareCelloBow(
           z: stickDiameter,
         },
         scaled(build.bevel, stickDiameter),
-        build.tipColor,
+        colors.tip,
       ),
     ],
     connections: [
@@ -106,10 +108,9 @@ export function declareCelloBow(
     ],
     joints: [
       {
-        // @todo No engine function tightens hair. Once one can, the screw draws the
-        // frog back and the hair straight.
+        // The screw turns alone. The hair is drawn tight, as it is played.
         id: "screwTurn",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "screw",
           axes: "model",
@@ -124,26 +125,22 @@ export function declareCelloBow(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "frog",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: sum(hairDrop, stickDiameter),
         length: frogLength,
       },
       {
         id: "hair",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "hair",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thin,
         length: hairLength,
       },
@@ -156,7 +153,7 @@ export function declareCelloBow(
         ([id, x]) =>
           ({
             id,
-            kind: "surface",
+            holds: { turnY: { type: "open" } },
             symmetry: "round",
             at: {
               part: "hair",
@@ -167,8 +164,6 @@ export function declareCelloBow(
       ),
       {
         id: "tip",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "tipHead",
           align: { x: "max" },

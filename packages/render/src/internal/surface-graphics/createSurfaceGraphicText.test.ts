@@ -48,7 +48,10 @@ describe("createSurfaceGraphicText", (): void => {
       createSurfaceGraphicText(2, 1, layer, font, "$input.layer");
     assert.ok(prepared.success);
     const geometry: THREE.BufferGeometry = prepared.value;
-    const laid: IAutoMovieTessellation = AutoMovieGeometryTypography.buildTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 }, tolerance: 0.00005 });
+    const text: ReturnType<typeof AutoMovieGeometryTypography.prepareTextGeometry> =
+      AutoMovieGeometryTypography.prepareTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 }, tolerance: 0.00005 });
+    assert.ok(text.success);
+    const laid: IAutoMovieTessellation = text.value;
     // left (0.25 - 0.5)·2 = -0.5; bottom (0.25 + 0.5 - 0.5)·1 = 0.25.
     const expected: number[] = [];
     for (let i: number = 0; i < laid.positions.length; i += 3) expected.push(-0.5 + laid.positions[i], 0, 0.25 - laid.positions[i + 1]);
@@ -89,5 +92,17 @@ describe("createSurfaceGraphicText", (): void => {
     assert.equal(prepared.value, null);
     assert.equal(prepared.errors[0]?.path, "$input.layer.text");
     assert.match(prepared.errors[0]!.reason, /maps no glyph to U\+004A/u);
+  });
+
+  test("draws a letter that the font does not have from a fallback of the layer", (): void => {
+    const second: IAutoMovieFont = { ...font, glyphs: [{ ...font.glyphs[0]!, codePoint: 0x4a }] };
+    const alone: ReturnType<typeof createSurfaceGraphicText> =
+      createSurfaceGraphicText(2, 1, { ...layer, text: "IJ" }, font, "$input.layer");
+    assert.equal(alone.success, false);
+    assert.equal(alone.value?.getAttribute("position").count, 4);
+    const both: ReturnType<typeof createSurfaceGraphicText> =
+      createSurfaceGraphicText(2, 1, { ...layer, text: "IJ" }, font, "$input.layer", [second]);
+    assert.ok(both.success);
+    assert.equal(both.value.getAttribute("position").count, 8);
   });
 });

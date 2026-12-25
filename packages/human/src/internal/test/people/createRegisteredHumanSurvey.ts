@@ -2,25 +2,25 @@ import assert from "node:assert/strict";
 
 import type {
   AutoMovieHumanJointName,
-  IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
 import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
-import { HUMAN_REFERENCE_SAMPLING } from "../../model/HUMAN_REFERENCE_SAMPLING";
 import { humanBindPaths } from "../../model/humanBindPaths";
 import { humanObservedSkeleton } from "../../model/humanObservedSkeleton";
-import type { IMotionHumanPerson } from "./IMotionHumanPerson";
-import { M_AVERAGE } from "./M_AVERAGE";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import type { IHumanTestPerson } from "./IHumanTestPerson";
+import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 
 // Treat a generated survey mean as a synthetic scan. Supply a separate T
 // origin so using the display skeleton to seat the bind charts fails.
 // Publication tests compute the identity after applying their own edits.
 export function createRegisteredHumanSurvey(
-  person: Pick<IMotionHumanPerson, "params"> = M_AVERAGE,
+  person: Pick<IHumanTestPerson, "params"> = HUMAN_TEST_PEOPLE.averageMan,
 ): IAutoMovieModelProducts.ISkinPreparation {
   const parameters: IAutoMovieHumanParameters = structuredClone(person.params);
   parameters.body.anatomy = AutoMovieHumanBodyAnatomy.resolve(parameters);
@@ -44,6 +44,6 @@ export function createRegisteredHumanSurvey(
   assert.ok(rig.success && bind.success);
   return {
     identity: "synthetic", parameters, skeleton: rig.value, bind: [...bind.value].reverse(),
-    construction: { detail: "coordinates", ...HUMAN_REFERENCE_SAMPLING },
+    construction: { detail: "coordinates", accuracy: HUMAN_SKIN_ACCURACY },
   };
 }

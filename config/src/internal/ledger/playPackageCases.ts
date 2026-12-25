@@ -7,7 +7,8 @@ import { runCases } from "./runCases.ts";
 /** Play the working directory's case suites with a ledger folder of their own. */
 export async function playPackageCases(args: readonly string[]): Promise<void> {
   const kept: string | undefined = process.env.CASE_LEDGER;
-  const folder: string = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), "cases-"));
+  const folder: string = kept ??
+    fs.mkdtempSync(path.join(os.tmpdir(), "cases-"));
   process.env.CASE_LEDGER = folder;
   try {
     const passed: boolean = await runCases(

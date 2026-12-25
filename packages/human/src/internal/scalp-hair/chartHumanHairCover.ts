@@ -11,17 +11,20 @@ import type { IHumanHairChart } from "./IHumanHairChart";
  * at the skin meets on average, and skin under a cover of three shows
  * through hair that lies at random on e^-3 of its area.
  *
- * @reference Humanoit src/hair-studio/surface-flow.js at ab8ca9cf (MIT), `surfaceChart`:
- *   the chart by the angle from the crown.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the chart by the angle from the
+ *   crown
  *
  * @param centre Middle of the head, figure metres.
  */
-export function chartHumanHairCover(centre: AutoMovieVector3Tuple): IHumanHairChart {
+export function chartHumanHairCover(
+  centre: AutoMovieVector3Tuple,
+): IHumanHairChart {
   const field = (): Float32Array => new Float32Array(WIDTH * WIDTH);
 
   function locate(x: number, y: number, z: number): number {
     const flat: number = Math.hypot(x - centre[0], z - centre[2]);
-    const stretch: number = SCALE * Math.atan2(flat, y - centre[1]) / Math.max(1e-9, flat);
+    const stretch: number = SCALE * Math.atan2(flat, y - centre[1]) /
+      Math.max(1e-9, flat);
     return Math.round(WIDTH / 2 + stretch * (x - centre[0])) +
       WIDTH * Math.round(WIDTH / 2 + stretch * (z - centre[2]));
   }

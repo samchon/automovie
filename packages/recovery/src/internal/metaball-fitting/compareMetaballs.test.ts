@@ -14,7 +14,7 @@ describe("compareMetaballs", () => {
       const source: Artifact.ISource = {
         source: "tetrahedra", components: [],
         registration: {
-          frame: "table", units: "mm", handedness: "right-handed", uncertainty: [],
+          frame: "table", metresPerUnit: 0.001, handedness: "right-handed", uncertainty: [],
           evaluatedPose: "rest", componentPolicy: "all-evaluated",
           sourceToRegistered: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
         },
@@ -37,7 +37,7 @@ describe("compareMetaballs", () => {
         const vertices: Point[] = [[x, 0, 0], [x + 1, 0, 0], [x, 1, 0], [x, 0, 1]];
         source.components.push({
           id, triangles,
-          verticesMm: vertices.map(([a, b, c]: Point): Point => [a * 1000, b * 1000, c * 1000]),
+          vertices: vertices.map(([a, b, c]: Point): Point => [a * 1000, b * 1000, c * 1000]),
         });
         const positions: number[] = vertices.flat();
         buffers.push(positions);
@@ -58,6 +58,10 @@ describe("compareMetaballs", () => {
       assert.ok(apart.success);
       for (const row of apart.value) assert.deepEqual(row.topology, []);
       assert.equal(reads, count);
+      // A tolerance without a meaning is taken as one millimetre and named.
+      const assumed: ReturnType<typeof compareMetaballs> = compareMetaballs(source, replay, 0);
+      assert.deepEqual(assumed.value, apart.value);
+      assert.ok(assumed.warnings?.some(({ reason }): boolean => reason.startsWith("$input.toleranceMm is 0.")));
       for (let i: number = 0; i < count; ++i)
         for (let j: number = 0; j < 12; ++j)
           buffers[i]![j] = buffers[i]![j]! - (j % 3 === 0 ? 2 * i : 0) + i / 32;

@@ -1,11 +1,9 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
-import { TITAN_BLOCK } from "./TITAN_BLOCK";
-
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+import { thirdBetween } from "../garment-pattern/thirdBetween";
+import { waistDart } from "../garment-pattern/waistDart";
+import { trouserBlock } from "./trouserBlock";
 
 /**
  * The construction points of one quarter of trousers: the centre line at `X =
@@ -14,8 +12,8 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * The floor's points are absent where the leg ends above the knee, and its hem
  * then takes the knee's place.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs`
- *   and `front.mjs`: the steps. The front lies there as the mirror image of ours.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its
+ *   trouser block. The front lies there as the mirror image of ours
  */
 export function trouserPoints(
   params: Trousers.IParams,
@@ -26,11 +24,12 @@ export function trouserPoints(
   const quarter = (
     side === "left" ? `${face}Left` : `${face}Right`
   ) as keyof Trousers.IQuarters;
-  const block = TITAN_BLOCK.centre[face];
+  const block: Trousers.IBlock = trouserBlock(params);
+  const seam: Trousers.ICentre = block.centre[face];
   const id: string = `${side}.${face}`;
-  const balance: number = TITAN_BLOCK.leg[face] / 2;
+  const balance: number = (face === "front" ? block.leg : 1 - block.leg) / 2;
   // The leg's axis, a share of the seat.
-  const axis: number = 1 - TITAN_BLOCK.grainline * (1 + TITAN_BLOCK.fork);
+  const axis: number = 1 - block.grainline * (1 + block.fork);
   const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
@@ -48,7 +47,7 @@ export function trouserPoints(
       [`${id}.seat`]: axis,
       [`${side}.${girth}`]: sign * balance,
     });
-  // The whole leg of the front moves to meet the back's, `front.mjs` 117-136.
+  // The whole leg of the front moves to meet the back's.
   const height = (
     plus: Readonly<Record<string, number>>,
     at = 0,
@@ -87,7 +86,7 @@ export function trouserPoints(
       seat,
       of({
         seatLevel: 1,
-        depth: face === "back" ? 1 / 2 : FREESEWING_BODY.waistToHips,
+        depth: face === "back" ? 1 / 2 : block.hips,
       }),
     ),
     // Back 160-165, front 225-229. The caller states what the centre takes up, and
@@ -95,12 +94,12 @@ export function trouserPoints(
     // the seat until the centre seam is as long as the wearer's, back 174-211 and front
     // 237-275.
     point("waistInFlat", params.centre[face], rise),
-    // The side's corner stands above the centre's by an unknown that starts at
-    // `waistToSeat * 0.0615 * sideFactor`, `designs/penelope/src/shape.mjs` `BuildMainShape`, where the
-    // front takes `sideFactor` 0.97 and the back's is iterated until its side seam
-    // equals the front's. Ours meet through the outseam fitting of the front's
-    // raise, out and in, so the back keeps 0.97. The unknown moves the corner along
-    // the waist until the bent waist is as long as the eased quarter.
+    // The side's corner stands above the centre's by an unknown that starts at 0.0615 of
+    // the way from waist to seat, times a factor of the side. In FreeSewing's skirt the
+    // front takes 0.97, and the back's factor is iterated until its side seam equals the
+    // front's. Ours meet through the outseam fitting of the front's raise, out and in, so
+    // the back keeps 0.97. The unknown moves the corner along the waist until the bent
+    // waist is as long as the eased quarter.
     point(
       "waistOutFlat",
       of({ [`${id}.cutWaist`]: 1, [`${id}.waist`]: 1 }),
@@ -121,7 +120,7 @@ export function trouserPoints(
       id: "start",
       from: "waistIn",
       to: "centre",
-      fraction: block.start,
+      fraction: seam.start,
     },
     {
       type: "meet",
@@ -134,21 +133,21 @@ export function trouserPoints(
       id: "startHandle",
       from: "start",
       to: "corner",
-      fraction: block.bend,
+      fraction: seam.bend,
     },
     {
       type: "toward",
       id: "forkAim",
       from: "fork",
       to: "corner",
-      fraction: block.bend,
+      fraction: seam.bend,
     },
     {
       type: "rotate",
       id: "forkHandle",
       point: "forkAim",
       about: "fork",
-      degrees: block.angle,
+      degrees: seam.angle,
     },
     // Back 192, front 104.
     {
@@ -165,8 +164,8 @@ export function trouserPoints(
       ...points,
       ...waistHandles(params, quarter, id, ""),
     ];
-  // The top turns about the fork and then about the side of the seat, until both
-  // seams of the leg meet the back's, `front.mjs` 149-173 and 285-295.
+  // The top turns about the fork and then about the side of the seat, until both seams of
+  // the leg meet the back's.
   const turn = (
     id: string,
     point: string,
@@ -187,15 +186,16 @@ export function trouserPoints(
     ...waistHandles(params, quarter, id, ".fit"),
   ];
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
- * The handles of the waist curve, `designs/penelope/src/shape.mjs`
- * `BuildMainShape`: `lWaistCP` leaves the centre `seat / 12` long, and
- * `rWaistCPleft` leaves the side `waist / 16` long, square to the side seam's
- * tangent. Both lengths there are of the whole girth, ours of one quarter.
- * `designs/charlie/src/back.mjs` 106-116 draws the centre's handle square to the
- * centre seam. Where a dart splits the curve, each of its two curves takes
- * handles of its own, `dartPoints`.
+ * The handles of the waist curve. In FreeSewing's skirt the centre's is a twelfth of the
+ * seat long, and the side's a sixteenth of the waist, square to the side seam's tangent.
+ * Both lengths there are of the whole girth, ours of one quarter. Its chinos draw the
+ * centre's handle square to the centre seam. Where a dart splits the curve, each of its two
+ * curves takes handles of its own, `dartPoints`.
  */
 function waistHandles(
   params: Trousers.IParams,
@@ -278,21 +278,9 @@ function handle(
 }
 
 /**
- * The mouth, tip and handles of a dart set into the waist. Each handle leaves its
- * point square to the line it follows, the far ends square to the seams as above
- * and the mouths square to the dart's legs toward the tip. A handle is a third of
- * its own curve's length, so that no curve folds wherever the dart stands; the
- * chord stands for the length. The mouth points lie on the waist curve itself,
- * half the intake beside the dart's middle by arc length. The dart's legs are made
- * equal where Core folds the dart over the mouth, and the tip lies its depth in,
- * square to the waist.
- *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/back.mjs`
- *   106-126, "Shape waist": the handles square to the lines they follow.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
- *   `constructDart`: the handles' length and the mouth's place.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
- *   `dart_shape`: the tip square to the mouth's chord from its middle.
+ * A waist that a dart splits: the dart that `waistDart` sets into it, half the intake to each
+ * side of its middle by arc length, and the handles at the far ends of both curves, square to
+ * the seams as above and a third of their own curve long.
  */
 function dartPoints(
   params: Trousers.IParams,
@@ -301,40 +289,6 @@ function dartPoints(
   fit: "" | ".fit",
 ): readonly Construction[] {
   const dart = params.darts.find((one) => one.quarter === quarter)!;
-  const third = (from: string, to: string): Coordinate => ({
-    at: 0,
-    of: [
-      {
-        measure: "distance",
-        from: `${from}${fit}`,
-        to: `${to}${fit}`,
-        times: 1 / 3,
-      },
-    ],
-  });
-  // The curve the waist would take without the dart, from the centre seam. The
-  // dart's places are read along it by arc length, as `constructDart` takes
-  // `startDartAlpha` and `endDartAlpha` from the path by `shiftAlong`.
-  const whole: IAutoMovieGarmentDeclaration.ICurve = {
-    from: `waistIn${fit}`,
-    bend: [`waistInWhole${fit}`, `waistOutWhole${fit}`],
-    to: `waistOut${fit}`,
-  };
-  const along = (id: string, length: Coordinate): Construction => ({
-    type: "along",
-    id: `${id}${fit}`,
-    curve: whole,
-    length,
-  });
-  const mouth = (id: string, far: string, degrees: number) =>
-    handle(
-      `${id}Aim${fit}`,
-      `${id}Cp${fit}`,
-      `${id}${fit}`,
-      `dartTip${fit}`,
-      third(far, id),
-      degrees,
-    );
   return [
     ...handle(
       `waistInWholeAim${fit}`,
@@ -351,37 +305,23 @@ function dartPoints(
       "waistOutWhole",
       share(`${figures}.skinWaist`, 1 / 4),
     ),
-    along("dartMouthIn", share(`${figures}.mouthIn`, 1)),
-    along("dartMouthOut", share(`${figures}.mouthOut`, 1)),
-    // The tip stands square to the mouth's chord from its middle, as Core folds
-    // the dart.
-    {
-      type: "toward",
-      id: `dartMid${fit}`,
-      from: `dartMouthIn${fit}`,
-      to: `dartMouthOut${fit}`,
-      fraction: 1 / 2,
-    },
-    {
-      type: "toward",
-      id: `dartDownAim${fit}`,
-      from: `dartMid${fit}`,
-      to: `dartMouthOut${fit}`,
-      length: dart.depth,
-    },
-    {
-      type: "rotate",
-      id: `dartTip${fit}`,
-      point: `dartDownAim${fit}`,
-      about: `dartMid${fit}`,
-      degrees: -90,
-    },
+    ...waistDart({
+      name: (id) => `${id}${fit}`,
+      turn: 1,
+      curve: {
+        from: `waistIn${fit}`,
+        bend: [`waistInWhole${fit}`, `waistOutWhole${fit}`],
+        to: `waistOut${fit}`,
+      },
+      mouth: { inner: share(`${figures}.mouthIn`, 1), outer: share(`${figures}.mouthOut`, 1) },
+      depth: dart.depth,
+    }),
     ...handle(
       `waistInAim${fit}`,
       `waistInHandle${fit}`,
       `waistIn${fit}`,
       `start${fit}`,
-      third("waistIn", "dartMouthIn"),
+      thirdBetween(`waistIn${fit}`, `dartMouthIn${fit}`),
       90,
     ),
     ...sideHandle(
@@ -389,10 +329,8 @@ function dartPoints(
       fit,
       "waistOutAim",
       "waistOutHandle",
-      third("waistOut", "dartMouthOut"),
+      thirdBetween(`waistOut${fit}`, `dartMouthOut${fit}`),
     ),
-    ...mouth("dartMouthIn", "waistIn", -90),
-    ...mouth("dartMouthOut", "waistOut", 90),
   ];
 }
 

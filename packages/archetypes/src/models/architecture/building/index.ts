@@ -6,6 +6,7 @@ export * from "./AutoMovieArchetypeGate";
 export * from "./AutoMovieArchetypeHatch";
 export * from "./AutoMovieArchetypeMovingWalkway";
 export * from "./AutoMovieArchetypeSaloonDoor";
+export * from "./AutoMovieArchetypeSectionalDoor";
 export * from "./AutoMovieArchetypeStairs";
 export * from "./AutoMovieArchetypeWall";
 export * from "./AutoMovieArchetypeWindow";

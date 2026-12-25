@@ -9,14 +9,21 @@ export function bandDecibels(
 ): (hz: number) => number {
   const places: number[] = bands.map(({ hz }): number => Math.log2(hz));
   // A band without any sound left lies 200 dB down.
-  const levels: number[] = bands.map(({ gain }): number => 20 * Math.log10(Math.max(gain, 1e-10)));
+  const levels: number[] = bands.map(
+    ({ gain }): number => 20 * Math.log10(Math.max(gain, 1e-10)),
+  );
   return (hz: number): number => {
     const place: number = Math.log2(hz);
     let next: number = 0;
     while (next < places.length && places[next]! < place) ++next;
     if (next === 0) return levels[0]!;
     if (next === places.length) return levels[next - 1]!;
-    const share: number = (place - places[next - 1]!) / (places[next]! - places[next - 1]!);
+    const share: number = (place -
+      places[next -
+      1]!) /
+      (places[next]! -
+      places[next -
+      1]!);
     return levels[next - 1]! + share * (levels[next]! - levels[next - 1]!);
   };
 }

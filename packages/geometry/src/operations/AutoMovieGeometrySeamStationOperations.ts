@@ -1,6 +1,6 @@
-import { continueSeamStations as internalContinueSeamStations } from "../internal/seam-station/continueSeamStations";
-
-/** Shared seam station operations. */
-export namespace AutoMovieGeometrySeamStationOperations {
-  export const continueSeamStations = internalContinueSeamStations;
-}
+/**
+ * Shared seam station operations.
+ *
+ * @module
+ */
+export { continueSeamStations } from "../internal/seam-station/continueSeamStations";

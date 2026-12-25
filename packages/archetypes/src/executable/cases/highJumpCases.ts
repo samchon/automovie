@@ -1,3 +1,4 @@
+import { HIGH_JUMP_APPARATUS } from "../../internal/track-apparatus/HIGH_JUMP_APPARATUS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -24,9 +25,6 @@ const schoolJump = (
   changes: Partial<AutoMovieArchetypeHighJump.IParams> = {},
 ) =>
   AutoMovieArchetypeHighJump.create({
-    location: { file: "src/executable/cases/highJumpCases.ts", line: 28, column: 3 },
-    kind: "highJump",
-    sizes: "specimen",
     height: 1.1,
     length: 3,
     diameter: 0.025,
@@ -43,7 +41,6 @@ const schoolJump = (
     baseLength: 0.6,
     baseWidth: 0.3,
     baseHeight: 0.01,
-    plateThickness: 0.02,
     mass: 14,
     dislodge: 0.5,
     ...changes,
@@ -63,7 +60,7 @@ const BOX = {
 export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   "high-jump-2-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 9, column: 7 },  kind: "highJump", ...SPORT_INPUTS.highJump, height: 2, length: 4, span: 4.02, diameter: 0.03 },
+      AutoMovieArchetypeHighJump.create({ kind: "highJump", ...SPORT_INPUTS.highJump, height: 2, length: 4, span: 4.02, diameter: 0.03 },
         3,
       ),
     promises: [
@@ -111,7 +108,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the bar's left end keeps 10 mm from its upright, as the rule's figure asks",
         read: { type: "gap", from: ["barEnd-left"], to: ["upright-left"] },
-        equals: 0.01,
+        equals: HIGH_JUMP_APPARATUS.highJump.clear,
         within: 1e-6,
       },
       {
@@ -142,16 +139,28 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       ...held("support"),
     ],
   },
+  "high-jump-school-on-pegs": {
+    create: () => schoolJump({
+      holds: "pegs", supportLength: undefined, supportWidth: undefined, supportThickness: undefined,
+      span: 2.9, uprightSpan: 3.3, setback: 0.2,
+    }),
+    promises: [
+      MASS_PROMISE,
+      partReaches("crossbar", "z", "center", 0.2),
+      partReaches("upright-right", "x", "max", -1.65),
+      ...held("peg"),
+    ],
+  },
   ...faultyCases(schoolJump, {
     "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into upright-"],
-    "high-jump-specimen-without-a-bar": [{ length: undefined }, "The specimen has a length."],
+    "high-jump-of-its-author-without-a-bar": [{ length: undefined }, "The bar reaches from one upright to the other."],
     "high-jump-bar-in-the-feet": [{ height: 0.02 }, "into base-"],
     "high-jump-bar-in-the-ground": [{ height: 0.02 }, "below what carries the model"],
     "high-jump-bar-all-ends": [{ endLength: 1.6 }, "into barEnd-right"],
   }),
   "pole-vault-4-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 79, column: 7 },  ...SPORT_INPUTS.poleVault, kind: "poleVault",
+      AutoMovieArchetypeHighJump.create({ ...SPORT_INPUTS.poleVault, kind: "poleVault",
           height: 4,
           length: 4.5,
           span: 4.3,
@@ -304,7 +313,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighJump.create(
         {
-          location: { file: "src/executable/cases/highJumpCases.ts", line: 230, column: 7 },
           ...SPORT_INPUTS.poleVault,
           kind: "poleVault",
         },
@@ -332,7 +340,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighJump.create(
         {
-          location: { file: "src/executable/cases/highJumpCases.ts", line: 258, column: 7 },
           ...SPORT_INPUTS.poleVault,
           kind: "poleVault",
           boxEnd: 0.375,
@@ -345,7 +352,6 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighJump.create(
         {
-          location: { file: "src/executable/cases/highJumpCases.ts", line: 271, column: 7 },
           ...SPORT_INPUTS.highJump,
           kind: "highJump",
           boxDepth: BOX.boxDepth,

@@ -1,6 +1,19 @@
-import type { IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedFrame, IAutoMovieResolvedSet } from "@automovie/interface";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedSet,
+} from "@automovie/interface";
 
-import type { ReadingPath } from "./ReadingPath";
+
+/** What a statement names, with the field and the record in which it stands. */
+export type ResolvedAtom = Named & {
+  /** The field, from the statement on. */
+  readonly path: Reading.ReadingPath;
+
+  /** The record that has the field. */
+  readonly owner: Readonly<Record<string, unknown>>;
+};
 
 /** Something that a statement names, as its name was found. */
 type Named =
@@ -10,12 +23,3 @@ type Named =
   | { readonly type: "body"; readonly body: number }
   | { readonly type: "statement"; readonly statement: number }
   | { readonly type: "moment"; readonly moment: number };
-
-/** What a statement names, with the field and the record in which it stands. */
-export type ResolvedAtom = Named & {
-  /** The field, from the statement on. */
-  readonly path: ReadingPath;
-
-  /** The record that has the field. */
-  readonly owner: Readonly<Record<string, unknown>>;
-};

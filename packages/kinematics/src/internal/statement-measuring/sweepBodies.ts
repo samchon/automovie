@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
@@ -6,12 +10,6 @@ import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IMeasuringScene } from "./IMeasuringScene";
-
-/** What the bodies of one pose give to the frames that are read there. */
-interface ISweptBodies {
-  readonly links: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
-  readonly moves: IMeasuringScene["moves"];
-}
 
 /**
  * Sweep each body of a pose once, for all links that some frames and pairs of solids read.
@@ -36,8 +34,19 @@ export function sweepBodies(
   };
   const visit = (frame: IAutoMovieResolvedFrame): void => {
     if (frame.type === "fixed" && frame.body >= 0) add(frame.body, frame.link);
-    if (frame.type !== "derived" || frame.rule.type === "held" || frame.rule.type === "base") return;
-    if (frame.rule.type === "mass") for (const body of massGroup(relations, frame.bodies)) masses.add(body);
+    if (
+      frame.type !== "derived" ||
+      frame.rule.type === "held" ||
+      frame.rule.type === "delayed" ||
+      frame.rule.type === "base"
+    )
+      return;
+    if (frame.rule.type === "mass")
+      for (
+      const body of
+      massGroup(relations, frame.bodies)
+    )
+      masses.add(body);
     frame.of.forEach(visit);
   };
   frames.forEach(visit);
@@ -46,24 +55,59 @@ export function sweepBodies(
       if (first < 0) return;
       const count: number = bodies[body]!.rig.links.length;
       for (const { pair } of solids.pairs)
-        for (const link of [pair.a, pair.b]) if (link >= first && link < first + count) add(body, link - first);
+        for (const link of [pair.a, pair.b])
+          if (
+          link >= first && link < first + count
+        )
+          add(body, link - first);
     });
 
-  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = bodies.map((): null => null);
+  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = bodies.map(
+    (): null => null,
+  );
   const moves: Map<number, ReadonlyMap<number, Float64Array>> = new Map();
   for (const one of pose.bodies) {
     const own: ReadonlySet<number> = read.get(one.body) ?? new Set();
     if (own.size === 0 && !masses.has(one.body)) continue;
-    const asked: Int32Array = Int32Array.from(own).sort((a: number, b: number): number => a - b);
-    const sweep = (mass: boolean): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> => sweepTree({
-      rig: bodies[one.body]!.rig,
-      pose: one,
-      want: { links: asked, derivatives: asked, mass, velocities: velocities && one.velocity !== null && one.rates !== null },
-    });
-    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = (masses.has(one.body) ? sweep(true).value : null) ?? sweep(false).value;
+    const asked: Int32Array = Int32Array.from(own).sort(
+      (a: number, b: number): number => a - b,
+    );
+    const sweep = (
+      mass: boolean,
+    ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> => sweepTree(
+      {
+        rig: bodies[one.body]!.rig,
+        pose: one,
+        want: {
+          links: asked,
+          derivatives: asked,
+          mass,
+          velocities: velocities && one.velocity !== null && one.rates !== null,
+        },
+      },
+    );
+    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = (masses.has(one.body) ? sweep(true).value : null) ??
+      sweep(false).value;
     if (swept === null) continue;
     links[one.body] = swept;
-    moves.set(one.body, new Map(Array.from(asked, (link: number, index: number): readonly [number, Float64Array] => [link, swept.derivatives![index]!])));
+    moves.set(
+      one.body,
+      new Map(
+        Array.from(
+          asked,
+          (link: number, index: number): readonly [number, Float64Array] => [
+            link,
+            swept.derivatives![index]!,
+          ],
+        ),
+      ),
+    );
   }
   return { links, moves };
+}
+
+/** What the bodies of one pose give to the frames that are read there. */
+interface ISweptBodies {
+  readonly links: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
+  readonly moves: IMeasuringScene["moves"];
 }

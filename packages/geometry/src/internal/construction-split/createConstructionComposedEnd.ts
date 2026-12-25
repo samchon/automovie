@@ -1,18 +1,22 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionComposedEnd,
+} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
 import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
-import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
 import type { ICreateConstructionComposedEndNext } from "./ICreateConstructionComposedEndNext";
-import type {
-  IAutoMovieConstructionComposedEnd,
-} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 
 export function createConstructionComposedEnd(
   input: IAutoMovieConstructionComposedEnd.IInput,
@@ -50,7 +54,10 @@ export function createConstructionComposedEnd(
     return refuseGeometry("construction", "the end plane has no normal");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
-  const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(normal, e1);
+  const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    normal,
+    e1,
+  );
   function flat(p: AutoMovieVector3Tuple): CreateConstructionComposedEndV2 {
     return [
       AutoMovieGeometrySolidVector.dot(
@@ -164,8 +171,8 @@ export function createConstructionComposedEnd(
       const met = crossing.value;
       if (
         met.length !== 0 ||
-        pointInTupleRing(polygons[k]!, ...centres[i]!) ||
-        pointInTupleRing(polygons[i]!, ...centres[k]!)
+        placeInRing(centres[i]!, polygons[k]!) > 0 ||
+        placeInRing(centres[k]!, polygons[i]!) > 0
       )
         return refuseGeometry("construction", `the sections of ${sections[i]!.name} and ${sections[k]!.name}, which are not neighbours, overlap in the end plane`);
     }
@@ -297,9 +304,9 @@ export function createConstructionComposedEnd(
       if (!sampled.success) return sampled;
       const middle = flat(sampled.value.point);
       const covered: boolean =
-            (i > 0 && pointInTupleRing(polygons[i - 1]!, ...middle)) ||
+            (i > 0 && placeInRing(middle, polygons[i - 1]!) > 0) ||
             (i + 1 < sections.length &&
-              pointInTupleRing(polygons[i + 1]!, ...middle));
+              placeInRing(middle, polygons[i + 1]!) > 0);
       if (!covered)
             out.push({
               from: from.phase,

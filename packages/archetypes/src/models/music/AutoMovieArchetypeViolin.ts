@@ -1,10 +1,17 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import type { VIOLIN_SIZES } from "../../internal/instrument-construction/VIOLIN_SIZES";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
 import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
+import { VIOLIN_COLORS } from "../../internal/stringed-instruments/VIOLIN_COLORS";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Violin. */
+/** Declares a violin with its strings, neck and pegs. */
 export namespace AutoMovieArchetypeViolin {
   /**
    * A violin with a hollow body, four bowed-string contacts, a neck grasp and
@@ -60,13 +67,22 @@ export namespace AutoMovieArchetypeViolin {
    *   `string1` is the E on the `+Z` edge, on the `-Z` edge of a left-handed
    *   violin, and the strings are spaced as the luthiers' table gives at the
    *   nut and the bridge.
-   * - `string1Peg` to `string4Peg`: each string's peg, turned either way.
+   * - `string1Stop1` onward: where a finger stops each string for each semitone
+   *   above the open one, as many as the build's `stops`, framed as its string.
+   * - `string1Bow` to `string4Bow`: where the bow crosses each string, midway
+   *   between the bridge and the fingerboard's end, framed as its string.
+   * - `string1Peg` to `string4Peg`: each string's peg, turned either way without a stop.
    */
-  export type Affordance = "neck" | `string${number}` | `string${number}Peg`;
+  export type Affordance =
+    | "neck"
+    | `string${number}`
+    | `string${number}Stop${number}`
+    | `string${number}Bow`
+    | `string${number}Peg`;
 
   /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /**
@@ -86,10 +102,13 @@ export namespace AutoMovieArchetypeViolin {
 
     /** What the violin is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** The sizes violins are sold in. */
-  export type Size = "1/4" | "1/2" | "3/4" | "7/8" | "4/4";
+  export type Size = keyof typeof VIOLIN_SIZES;
 
   /** How a violin is made. */
   export interface IBuild
@@ -112,9 +131,6 @@ export namespace AutoMovieArchetypeViolin {
 
     /** The end button: its radius of the strings' width at the bridge, and how far it stands out of the body and reaches into it, of the body's length. */
     endButton: readonly [number, number, number];
-
-    /** Colour of the end button. */
-    endButtonColor: string;
   }
 
   /** The fingerboard. */
@@ -136,11 +152,28 @@ export namespace AutoMovieArchetypeViolin {
   export interface IPegs {
     /** Each peg's distance beyond the nut from `string1` on, of the pegbox's length. */
     along: readonly [number, number, number, number];
-
-    /** How far a peg turns either way, degrees. */
-    turn: number;
   }
 
   /** The build of a violin whose author states none. */
   export const BUILD: Readonly<IBuild> = VIOLIN_BUILD;
+
+  /**
+   * What of a violin has a color of its own: `endButton` beside those of
+   * {@link AutoMovieArchetypeCello.BowedColored}.
+   */
+  export type Colored = AutoMovieArchetypeCello.BowedColored | "endButton";
+
+  /** The colors of a violin whose author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = VIOLIN_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    size: kindsOf<Size>({
+      "1/4": true,
+      "1/2": true,
+      "3/4": true,
+      "7/8": true,
+      "4/4": true,
+    }),
+  } as const;
 }

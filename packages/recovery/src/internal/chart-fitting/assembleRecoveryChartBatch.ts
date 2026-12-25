@@ -17,7 +17,7 @@ import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 /**
  * Fit a selected private chart batch after one common boundary-network pass.
  * All chart families enter the same network before any coefficient solve, so
- * observed quarter cuts and maximal physical arcs can be reconciled across
+ * observed corner cuts and maximal physical arcs can be reconciled across
  * selected slabs. Chart names retain the caller's private ownership metadata. A
  * failed global network falls back to explicitly unqualified independent
  * networks, preserving finite siblings without claiming shared-bank continuity.
@@ -35,7 +35,9 @@ export function* assembleRecoveryChartBatch(
   const warnings: IAutoMovieRecoveryError[] = reconciled.success
     ? []
     : reconciled.errors.map(
-        (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
+        (
+          finding,
+        ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
           ...finding,
           severity: "warning",
         }),
@@ -70,7 +72,9 @@ export function* assembleRecoveryChartBatch(
             diagnostics: network.diagnostics,
           },
           errors: independent.errors.map(
-            (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
+            (
+              finding,
+            ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
               ...finding,
               path: relocateRecoveryPath(finding.path, {
                 "$input.charts[0]": `$input.charts[${index}]`,

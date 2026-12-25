@@ -1,0 +1,11 @@
+import type { AutoMovieCompilerSide } from "@automovie/interface";
+
+import type { IMassPoint } from "./IMassPoint";
+
+/** The level way of a common mass, or its height. Each leaves the other at 0. */
+export interface IMassTrack {
+  /** Seconds at which it begins a new piece, with both ends, rising. */
+  readonly seconds: readonly number[];
+
+  readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
+}

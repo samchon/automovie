@@ -1,4 +1,3 @@
-
 /**
  * A host's request for a render operation or its observed completion.
  *
@@ -38,12 +37,12 @@ export namespace IAutoMovieRenderDrawActivity {
       | "navigate"
       | "wait-for-draw"
       | "describe"
-      | "speak"
       | "prepare-render"
       | "draw-frame"
       | "draw-pass"
       | "draw-flow"
       | "measure-depth"
+      | "measure-movement"
       | "write-frame"
       | "encode"
       | "audit"

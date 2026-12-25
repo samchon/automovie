@@ -11,7 +11,7 @@ import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial
 import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderInspectionOverlay } from "../../scene/inspection/AutoMovieRenderInspectionOverlay";
 import { AutoMovieRenderPreparedModel } from "../../scene/mesh/AutoMovieRenderPreparedModel";
-import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
+import { RIG_PLACES } from "../skeletal-pose/RIG_PLACES";
 import { createModel } from "../test/engine/createModel";
 
 /** The last requirement for a path owns the target and its scale in both hosts. */
@@ -334,7 +334,7 @@ test("reports tangent and authored in-frame edge margins as warnings", async ():
   }
 });
 
-test("resolves authored performer paths and falls back to the mounted polygon cast", async (): Promise<void> => {
+test("takes the drawn bodies that are bound to a rig as the subjects of a film without a staging", async (): Promise<void> => {
   const scene: Scene = new Scene();
   const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
   const geometry: BoxGeometry = new BoxGeometry(1, 1, 1);
@@ -348,6 +348,7 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
   frame.name = "court";
   actor.name = hidden.name = "actor.player";
   blocker.name = "hoop.post";
+  hero.name = "hero";
   hero.position.z = extra.position.z = -5;
   blocker.position.z = -3;
   actor.add(hero);
@@ -355,10 +356,9 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
   hidden.visible = false;
   frame.add(actor, hidden, blocker);
   scene.add(frame);
-  HUMANOID_JOINT_SOURCES.set(hero, () => []);
-  HUMANOID_JOINT_SOURCES.set(extra, () => []);
-  let reads: number = 0;
-  let placed: boolean = false;
+  const places = { bones: [], sets: [], has: (): boolean => false, stand: (): null => null };
+  Object.assign(hero, { [RIG_PLACES]: places });
+  Object.assign(extra, { [RIG_PLACES]: places });
   try {
     const film = {
       fps: 24, durationSeconds: 1, width: 400, height: 400,
@@ -368,28 +368,7 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
       await AutoMovieRenderInspectionCamera.precheckFilm("court", film, { rate: 2 });
     assert.equal(cast.success, false);
     assert.deepEqual(cast.errors.map((error) => [error.path, error.blocker, error.span]), [
-      ["court/actor.player#0", "court/hoop.post", { start: 0, end: 0.5 }],
-    ]);
-    const declared: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
-      await AutoMovieRenderInspectionCamera.precheckFilm("court", {
-        ...film,
-        create: async () => ({
-          ...await film.create(),
-          seek: (): void => { placed = true; },
-          humanPerformance: () => {
-            assert.equal(placed, true);
-            ++reads;
-            return { paths: { hero: "court/actor.player#0", extra: "court/actor.player#1", missing: "court/actor.missing" } };
-          },
-        }),
-      }, { rate: 2 });
-    assert.equal(reads, 1);
-    assert.deepEqual(declared.value.observations.map(({ subject, result }) => [subject, result.framing]), [
-      ["court/actor.player#0", "possible"], ["court/actor.missing", "unavailable"],
-      ["court/actor.player#0", "possible"], ["court/actor.missing", "unavailable"],
-    ]);
-    assert.deepEqual(declared.warnings?.map(({ path, span }) => [path, span]), [
-      ["court/actor.missing", { start: 0, end: 0.5 }],
+      ["court/actor.player#0/hero", "court/hoop.post", { start: 0, end: 0.5 }],
     ]);
   } finally {
     geometry.dispose();

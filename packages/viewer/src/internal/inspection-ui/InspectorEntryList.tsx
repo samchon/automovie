@@ -5,7 +5,9 @@ import type { JSX } from "react";
  * other: which one the controls below edit, and how to add and remove one. A
  * list keeps at least one entry, and one alone needs no choice.
  */
-export function InspectorEntryList(props: IInspectorEntryListProps): JSX.Element {
+export function InspectorEntryList(
+  props: IInspectorEntryListProps,
+): JSX.Element {
   const { name, entries, chosen, choose, add, remove }: typeof props = props;
   const several: boolean = entries.length > 1;
   return (

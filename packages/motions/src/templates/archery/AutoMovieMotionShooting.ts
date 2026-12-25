@@ -1,4 +1,10 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
@@ -20,7 +26,7 @@ import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotion
 import type { IAutoMovieMotionStance } from "../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionForce } from "../../primitives/outside/AutoMovieMotionForce";
+import { AutoMovieMotionYield } from "../../primitives/outside/AutoMovieMotionYield";
 import { AutoMovieMotionPosture } from "../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../primitives/target/AutoMovieMotionStrike";
@@ -88,18 +94,32 @@ export namespace AutoMovieMotionShooting {
    */
   export function drawBow(props: IDrawBow): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ draws, meets, anchors, pulls, raises, aims, lasts, holds, stance }) => ({
+    return act(props, (
+      { draws, meets, anchors, pulls, raises, aims, lasts, holds, stance },
+    ) => ({
       moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
       lasting: [
-        ...draws.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
+        ...draws.map((
+          { a, b, ...join }: IAutoMovieMotionJoin,
+          index: number,
+        ): StatementDraft =>
           joined(`draws${index}`, during(at("contact"), holds), a, b, { ...join, begin: approached(join.begin, at("begin")) })),
         ...borne(stance, at("end")),
       ],
       way: [
-        ...anchors.map((anchor: IDrawBow["anchors"][number], index: number): StatementDraft =>
+        ...anchors.map((
+          anchor: IDrawBow["anchors"][number],
+          index: number,
+        ): StatementDraft =>
           presented(`anchors${index}`, location, at("contact"), anchor, at("drawn"), at("end"))),
-        ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
-        ...aims.map((aim: IDrawBow["aims"][number], index: number): StatementDraft =>
+        ...raises.map((
+          place: AutoMovieMotionReach.IThrough.IPlace,
+          index: number,
+        ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
+        ...aims.map((
+          aim: IDrawBow["aims"][number],
+          index: number,
+        ): StatementDraft =>
           AutoMovieMotionReach.look({ ...aim, id: `aims${index}`, location, from: at("begin"), lasts: at("end") })),
         ...stood(during(at("begin"), at("drawn")), at("drawn"), stance),
       ],
@@ -140,11 +160,10 @@ export namespace AutoMovieMotionShooting {
     readonly shots: readonly IShoot.IShot[];
 
     /**
-     * Momentum at `launch` of what is not shown, such as the gas of a charge or a shot that is
-     * only heard. A shown shot kicks by itself where a charge parts it from the weapon. The
-     * grips, the arms and the trunk answer both. Empty, none.
+     * How weapon, hands, shoulder and trunk give way from `launch` on, each by a stated size,
+     * whether the shot is shown or only heard. Empty, nothing does.
      */
-    readonly kicks: readonly Omit<AutoMovieMotionForce.IJolt, keyof IAutoMovieMotionStart>[];
+    readonly kicks: readonly Omit<AutoMovieMotionYield.IYield, keyof IAutoMovieMotionStart>[];
 
     /** Joints that go on from `launch`, such as a slide that comes back or a string that comes to rest. */
     readonly springs: readonly Pick<AutoMovieMotionPosture.IShow, "bends" | "arrives">[];
@@ -189,8 +208,9 @@ export namespace AutoMovieMotionShooting {
        * What holds it until then, such as the string at the nock or the barrel, `a`. `null`, a
        * statement of the author that ends at `launch`.
        *
-       * A charge parts both by the `speed` of its `end`, along the normal of `a`. Their masses
-       * share the momentum, and a rider's own speed stays in it.
+       * A charge parts both by the `speed` of its `end`, along the normal of `a`, and a rider's
+       * own speed stays in it. A weapon that lies loose goes back by its mass. How one in the
+       * hands goes back is stated in `kicks`.
        */
       readonly grip: IAutoMovieMotionJoin | null;
 
@@ -218,25 +238,42 @@ export namespace AutoMovieMotionShooting {
    */
   export function shoot(props: IShoot): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance }) => {
+    return act(props, (
+      { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
+    ) => {
       const back = returned(location, at("launch"), recovers);
       return {
         moments: [comes("break", at("begin"), breaks), follows("launch", at("break"), lock), back.end],
         lasting: borne(stance, at("end")),
         way: [
-          ...keeps.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`keeps${index}`, location, at("begin"), place, at("launch"))),
+          ...keeps.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft => brought(`keeps${index}`, location, at("begin"), place, at("launch"))),
           ...(trigger === null ? [] : [AutoMovieMotionContact.drive({
             ...trigger.by, id: "pulls", location, from: at("begin"), arrives: trigger.meets, coordinate: trigger.coordinate, pace: trigger.pace, lasts: 0, stance: UNSTATED,
             values: [{ value: trigger.pulled, when: at("break") }, { value: trigger.released, when: trigger.releases }],
           })]),
-          ...drives.map((bend: IAutoMovieMotionBend, index: number): StatementDraft =>
+          ...drives.map((
+            bend: IAutoMovieMotionBend,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPosture.show({ id: `drives${index}`, location, from: at("break"), bends: [bend], arrives: at("launch"), lasts: 0 })),
-          ...shots.flatMap(({ grip, thing, leaves }: IShoot.IShot, index: number): readonly StatementDraft[] => [
+          ...shots.flatMap((
+            { grip, thing, leaves }: IShoot.IShot,
+            index: number,
+          ): readonly StatementDraft[] => [
             ...(grip === null ? [] : [joined(`grips${index}`, during(at("begin"), at("launch")), grip.a, grip.b, grip)]),
             ...(leaves === null ? [] : [AutoMovieMotionStrike.send({ id: `shots${index}`, location, from: at("launch"), thing, leaves })]),
           ]),
-          ...kicks.map((kick: IShoot["kicks"][number], index: number): StatementDraft => AutoMovieMotionForce.jolt({ ...kick, id: `kicks${index}`, location, from: at("launch") })),
-          ...springs.map((spring: IShoot["springs"][number], index: number): StatementDraft =>
+          ...kicks.map((
+            kick: IShoot["kicks"][number],
+            index: number,
+          ): StatementDraft => AutoMovieMotionYield.give({ ...kick, id: `kicks${index}`, location, from: at("launch") })),
+          ...springs.map((
+            spring: IShoot["springs"][number],
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPosture.show({ ...spring, id: `springs${index}`, location, from: at("launch"), lasts: 0 })),
           ...stood(during(at("begin"), at("break")), at("break"), stance),
           ...back.way,

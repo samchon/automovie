@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerReference } from "../compiler/IAutoMovieCompiler
 import type { IAutoMovieDeclaration } from "../compiler/IAutoMovieDeclaration";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieStagingBodyStart } from "./IAutoMovieStagingBodyStart";
+import type { IAutoMovieStagingLayer } from "./IAutoMovieStagingLayer";
 import type { IAutoMovieStagingInterval } from "./term/IAutoMovieStagingInterval";
 
 /** One body of a staging. */
@@ -41,6 +42,29 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
    * Absent or false, the root moves by weight and by what holds it.
    */
   readonly fixed?: boolean;
+
+  /**
+   * Ids of loose parts that shall be simulated, such as a rope that is thrown or a cloth
+   * that drops.
+   *
+   * A part that is not named moves by no mechanics of its own. Where links hold it, it
+   * follows them with a lag, also where something may touch it, a fluid or a field reaches
+   * it, or a statement gives it another shape. Where nothing holds it, it stands on the root
+   * in the shape in which its asset rests. Loose joints keep the values that the staging
+   * gives them. A statement that holds the matter of a part at a frame, pushes it by a force
+   * or cuts it asks for the same as its name here.
+   */
+  readonly simulates?: readonly string[];
+
+  /**
+   * Whether its simulated parts come to rest before they begin, such as a cloth that hangs
+   * over a chair from the first moment on. Absent or false, they begin in the shape in which
+   * their asset rests.
+   */
+  readonly settles?: boolean;
+
+  /** Matter that lies over its links, such as foam, snow or plaster. Absent, there is none. */
+  readonly layers?: readonly IAutoMovieStagingLayer[];
 }
 
 export namespace IAutoMovieStagingBody {

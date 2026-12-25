@@ -13,10 +13,11 @@ import { touching } from "../contact-surfaces/touching";
  * end for the stud on the barrel.
  */
 export function declareSocketBayonet(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   barrelRadius: number,
   build: Readonly<AutoMovieArchetypeStageBayonet.IBuild>,
+  colors: Readonly<Record<AutoMovieArchetypeStageBayonet.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
@@ -25,9 +26,9 @@ export function declareSocketBayonet(
   const bore: number = barrelRadius + gap;
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;
-  const steel: string = build.socketColor;
-  // The crank's rear end, where the socket's mouth opens.
-  const mouth = { part: "crank", align: { y: "max", z: "min" } } as const;
+  const steel: string = colors.socket;
+  // The socket's mouth, one crank behind the blade.
+  const mouth = { part: null, offset: { z: -crank } } as const;
   return {
     type: "model",
     location,
@@ -45,7 +46,7 @@ export function declareSocketBayonet(
           ({
             id: `socket-${side}`,
             color: steel,
-            shape: { type: "box", width: wall, height: socket, depth: outer },
+            shape: { type: "box", width: wall, height: socket, depth: 2 * bore },
           }) as const,
       ),
       {
@@ -75,11 +76,17 @@ export function declareSocketBayonet(
       {
         id: "crank",
         color: steel,
-        shape: { type: "box", width: half, height: build.crankHeight, depth: crank },
+        // From the socket's outside, so that the muzzle comes up to its mouth.
+        shape: {
+          type: "box",
+          width: half,
+          height: build.crankHeight,
+          depth: Math.max(wall, crank - bore - wall),
+        },
       },
       {
         id: "blade",
-        color: build.bladeColor,
+        color: colors.blade,
         shape: {
           type: "convex",
           points: [
@@ -113,27 +120,22 @@ export function declareSocketBayonet(
     ],
     sites: touching([
       {
-        id: "socket",
-        kind: "socket",
+        id: "mount",
         at: mouth,
       },
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         symmetry: "round",
         at: {
           ...mouth,
-          offset: { y: -0.5 * socket },
+          offset: { y: -0.5 * socket, z: -crank },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: outer,
         length: socket,
       },
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
         at: { part: "blade", align: { y: "max" } },
       },
     ]),

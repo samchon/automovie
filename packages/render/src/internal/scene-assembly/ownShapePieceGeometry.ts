@@ -16,7 +16,7 @@ export function ownShapePieceGeometry(
   if (piece.mesh.geometry !== piece.geometry) return piece.mesh.geometry;
   const geometry: THREE.BufferGeometry = createContactGeometry(
     piece.geometry,
-    true,
+    false,
   );
   piece.mesh.geometry = geometry;
   owned.push(geometry);

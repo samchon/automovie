@@ -5,7 +5,11 @@ import type { IStraightLimits } from "./IStraightLimits";
  *
  * @param floor Speed that is there at an end and cannot be lowered.
  */
-export function slowLimits(limits: IStraightLimits, factor: number, floor: number): IStraightLimits {
+export function slowLimits(
+  limits: IStraightLimits,
+  factor: number,
+  floor: number,
+): IStraightLimits {
   return {
     ...limits,
     speed: Math.max(floor, limits.speed / factor),

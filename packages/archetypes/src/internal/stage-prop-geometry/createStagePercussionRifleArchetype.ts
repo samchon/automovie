@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapon
 import { PERCUSSION_LOCK_SIZES } from "../firearm-geometry/PERCUSSION_LOCK_SIZES";
 import { declarePercussionLock } from "../firearm-geometry/declarePercussionLock";
 import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
+import { STAGE_PERCUSSION_RIFLE_COLORS } from "./STAGE_PERCUSSION_RIFLE_COLORS";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "./STAGE_PERCUSSION_RIFLE_PROFILE";
 
 /** Declare an inert percussion rifle for the screen. */
@@ -16,17 +17,21 @@ export function createStagePercussionRifleArchetype(
   const sizes = params.sizes ?? STAGE_PERCUSSION_RIFLE_PROFILE.sizes;
   const build = { ...STAGE_PERCUSSION_RIFLE_PROFILE.build, ...params.build };
   const lock = { ...PERCUSSION_LOCK_SIZES, ...params.lock };
+  const colors = { ...STAGE_PERCUSSION_RIFLE_COLORS, ...params.colors };
   // The pipe's wall is let into the barrel by half, and the rod reaches its plug.
   const below: number = build.radius + lock.rod + lock.play + 0.5 * lock.pipe;
   return declarePeriodGun(
     STAGE_PERCUSSION_RIFLE_PROFILE.name,
     sizes,
     build,
+    colors,
     declarePercussionLock(
       sizes.overall - sizes.barrel,
       lock,
+      colors,
       { length: sizes.barrel - build.plug, below },
       params.cap ?? false,
+      build.release * build.triggerTravel,
     ),
     params.location,
     params.id ?? "stagePercussionRifle",

@@ -8,20 +8,6 @@ import { ICE_SKATE_REFERENCE } from "./ICE_SKATE_REFERENCE";
 import { ICE_SKATE_UNITS } from "./ICE_SKATE_UNITS";
 import { declareIceSkate } from "./declareIceSkate";
 
-type Dimension = AutoMovieArchetypeIceSkate.Dimension;
-
-/** How far an arc of this radius rises over the middle of a chord, to its ends. */
-const sagitta = (chord: Dimension, radius: Dimension) =>
-  ({
-    operator: "/",
-    left: {
-      operator: "*",
-      left: { dimension: chord },
-      right: { dimension: chord },
-    },
-    right: { operator: "*", left: 8, right: { dimension: radius } },
-  }) as const;
-
 /** Declare a hockey skate. */
 export function createIceSkateArchetype(
   params: AutoMovieArchetypeIceSkate.IParams,
@@ -58,7 +44,7 @@ export function createIceSkateArchetype(
           },
           {
             terms: { steel: 1, rise: -1, grind: -1 },
-            minimum: 0.001,
+            minimum: 0,
             reason: "Steel is left over the rocker and the hollow.",
           },
           {
@@ -68,17 +54,16 @@ export function createIceSkateArchetype(
           },
           {
             terms: { cuffWidth: 1, wall: -2 },
-            minimum: 0.03,
+            minimum: 0,
             reason: "A leg fits inside the ankle shell.",
           },
           {
             terms: { cuffLength: 1, cuffWidth: -1 },
             minimum: 0,
-            reason: "The ankle shell is longer than it is wide.",
+            reason: "The two half rounds of the ankle shell lie one before the other.",
           },
-          // @todo A relation of a part that straddles a narrower one along its
-          // length. A holder is wider than the steel, so it lies on no face of
-          // the runner.
+          // A holder is wider than the steel and straddles it, so these rows
+          // keep it on the runner's length.
           {
             terms: { blade: 1, holderSpacing: -1, holderLength: -1 },
             minimum: 0,
@@ -91,3 +76,17 @@ export function createIceSkateArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeIceSkate.Dimension;
+
+/** How far an arc of this radius rises over the middle of a chord, to its ends. */
+const sagitta = (chord: Dimension, radius: Dimension) =>
+  ({
+    operator: "/",
+    left: {
+      operator: "*",
+      left: { dimension: chord },
+      right: { dimension: chord },
+    },
+    right: { operator: "*", left: 8, right: { dimension: radius } },
+  }) as const;

@@ -31,18 +31,26 @@ export function readTfliteModel(bytes: ArrayBuffer): ITfliteModel {
   function field(table: number, index: number): number {
     const vtable: number = table - int(table);
     const entry: number = 4 + 2 * index;
-    const offset: number = entry < data.getUint16(vtable, true) ? data.getUint16(vtable + entry, true) : 0;
+    const offset: number = entry < data.getUint16(vtable, true)
+      ? data.getUint16(vtable + entry, true)
+      : 0;
     return offset === 0 ? 0 : table + offset;
   }
   function scalar(table: number, index: number): number {
     const at: number = field(table, index);
     return at === 0 ? 0 : int(at);
   }
-  function vector(table: number, index: number, read: (at: number) => number): number[] {
+  function vector(
+    table: number,
+    index: number,
+    read: (at: number) => number,
+  ): number[] {
     const at: number = field(table, index);
     if (at === 0) return [];
     const start: number = target(at);
-    return Array.from({ length: int(start) }, (_: unknown, i: number): number => read(start + 4 + 4 * i));
+    return Array.from({ length: int(start) }, (_: unknown, i: number): number =>
+      read(start + 4 + 4 * i),
+    );
   }
   function block(table: number, index: number): Uint8Array<ArrayBuffer> {
     const at: number = field(table, index);
@@ -51,7 +59,11 @@ export function readTfliteModel(bytes: ArrayBuffer): ITfliteModel {
     return new Uint8Array(bytes, start + 4, int(start));
   }
   function options(table: number): ITfliteOptions {
-    function read(index: number, absent: number, value: (at: number) => number): number {
+    function read(
+      index: number,
+      absent: number,
+      value: (at: number) => number,
+    ): number {
       const at: number = table === 0 ? 0 : field(table, index);
       return at === 0 ? absent : value(at);
     }
@@ -64,26 +76,35 @@ export function readTfliteModel(bytes: ArrayBuffer): ITfliteModel {
     };
   }
 
-  if (bytes.byteLength < 8 || new TextDecoder().decode(new Uint8Array(bytes, 4, 4)) !== "TFL3")
+  if (
+    bytes.byteLength < 8 ||
+    new TextDecoder().decode(new Uint8Array(bytes, 4, 4)) !== "TFL3"
+  )
     throw new Error("The file is no TensorFlow Lite model of schema version 3");
   const model: number = target(0);
   const graph: number | undefined = vector(model, 2, target)[0];
-  if (graph === undefined) throw new Error("The TensorFlow Lite model holds no graph");
+  if (graph === undefined)
+    throw new Error("The TensorFlow Lite model holds no graph");
   const buffers: number[] = vector(model, 4, target);
 
-  const tensors: ITfliteTensor[] = vector(graph, 0, target).map((table: number, id: number): ITfliteTensor => {
+  const tensors: ITfliteTensor[] = vector(graph, 0, target).map((
+    table: number,
+    id: number,
+  ): ITfliteTensor => {
     const shape: number[] = vector(table, 0, int);
     const buffer: number | undefined = buffers[scalar(table, 2)];
     // A buffer without content marks a tensor that the graph computes.
     const stored: Uint8Array<ArrayBuffer> = buffer === undefined ? new Uint8Array(0) : block(buffer, 0);
     if (stored.length === 0) return { shape, values: null };
-    if (field(table, 6) !== 0) throw new Error(`Tensor ${id} of the TensorFlow Lite model is sparse`);
+    if (field(table, 6) !== 0)
+      throw new Error(`Tensor ${id} of the TensorFlow Lite model is sparse`);
     const type: number = field(table, 1) === 0 ? FLOAT32 : data.getUint8(field(table, 1));
     // A typed array needs an aligned start, which a place inside the file may lack.
     const copy: ArrayBuffer = stored.slice().buffer;
     if (type === FLOAT32) return { shape, values: new Float32Array(copy) };
     if (type === INT32) return { shape, values: new Int32Array(copy) };
-    if (type === FLOAT16) return { shape, values: Float32Array.from(new Uint16Array(copy), halfValue) };
+    if (type === FLOAT16)
+      return { shape, values: Float32Array.from(new Uint16Array(copy), halfValue) };
     throw new Error(
       `Tensor ${id} of the TensorFlow Lite model stores type ${type}; only float32, float16 and int32 are read`,
     );
@@ -100,18 +121,21 @@ export function readTfliteModel(bytes: ArrayBuffer): ITfliteModel {
     tensors,
     inputs: vector(graph, 1, int),
     outputs: vector(graph, 2, int),
-    operators: vector(graph, 3, target).map((table: number): ITfliteOperator => {
-      const custom: Uint8Array<ArrayBuffer> = block(table, 5);
-      return {
-        ...codes[scalar(table, 0)]!,
-        inputs: vector(table, 1, int),
-        outputs: vector(table, 2, int),
-        options: options(field(table, 4) === 0 ? 0 : target(field(table, 4))),
-        custom: Array.from({ length: Math.floor(custom.length / 4) }, (_: unknown, i: number): number =>
-          int(custom.byteOffset + 4 * i),
-        ),
-      };
-    }),
+    operators: vector(graph, 3, target).map(
+      (table: number): ITfliteOperator => {
+        const custom: Uint8Array<ArrayBuffer> = block(table, 5);
+        return {
+          ...codes[scalar(table, 0)]!,
+          inputs: vector(table, 1, int),
+          outputs: vector(table, 2, int),
+          options: options(field(table, 4) === 0 ? 0 : target(field(table, 4))),
+          custom: Array.from(
+            { length: Math.floor(custom.length / 4) },
+            (_: unknown, i: number): number => int(custom.byteOffset + 4 * i),
+          ),
+        };
+      },
+    ),
   };
 }
 

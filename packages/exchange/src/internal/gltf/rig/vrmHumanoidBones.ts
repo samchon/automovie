@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { ImportFault } from "../../fault/ImportFault";
 import { takePart } from "../../fault/takePart";
@@ -38,7 +36,7 @@ export function vrmHumanoidBones(
     );
   if (VRM === undefined) return [];
   const path: string = "extensions.VRM.humanoid";
-  const used: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+  const used: Set<string> = new Set<string>();
   return takePart(
     findings,
     (): unknown[] =>
@@ -54,7 +52,7 @@ export function vrmHumanoidBones(
       (): IHumanoidSlot[] => {
         const place: string = `${path}.humanBones[${index}]`;
         const entry: Record<string, unknown> = object(value, place);
-        const bone: AutoMovieHumanoidBone | undefined = vrm0Bone(entry.bone);
+        const bone: string | undefined = vrm0Bone(entry.bone);
         if (bone === undefined)
           throw new ImportFault(
             `${place}.bone`,

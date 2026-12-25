@@ -1,7 +1,6 @@
 import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
-
 /** Data and callback contracts shared by the ViewSectionRange operations. */
 export namespace IViewSectionRange {
   /**

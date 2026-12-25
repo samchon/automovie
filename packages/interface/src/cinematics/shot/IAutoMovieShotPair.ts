@@ -7,7 +7,7 @@ import type { IAutoMovieVector2, IAutoMovieVector3 } from "../../geometry";
  */
 export interface IAutoMovieShotPair {
   readonly type: "pair";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /** Ordered distinct region ids. */
   readonly regions: readonly [string, string];
   /** Corresponding unit picture points, right and down from top left. */

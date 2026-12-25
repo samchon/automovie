@@ -1,9 +1,11 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometrySurfaceGapOperations,
+} from "@automovie/geometry";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
-import { packTriangle } from "./packTriangle";
 
 /**
  * Find the triangle of a surface that is nearest to a convex solid.
@@ -21,7 +23,7 @@ export function searchSurface(
   places: Float64Array,
   within: number,
   touch: number,
-  { separation, found, point }: IClearanceWorkspace,
+  { separation, triangles: [, triangle], found, point }: IClearanceWorkspace,
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   const low: [number, number, number] = [Infinity, Infinity, Infinity];
@@ -43,14 +45,20 @@ export function searchSurface(
     const count: number = tree[from + 7]!;
     if (count > 0) {
       const first: number = corners + 9 * tree[from + 6]!;
-      for (let at: number = first; at < first + 9 * count; at += 9)
-        if (Separation.separateCores(core, places, atA, packTriangle(tree, at), places, atB, Math.min(within, least), separation, found))
+      for (let at: number = first; at < first + 9 * count; at += 9) {
+        AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(triangle, tree, at, null, 0);
+        if (
+          Separation.separateCores(core, places, atA, triangle, places, atB, Math.min(within, least), separation, found)
+        )
           least = found.distance;
+      }
       return;
     }
     const second: number = tree[from + 6]!;
     const one: number = between(node + 1), other: number = between(second);
-    const [near, far]: [number, number] = one <= other ? [node + 1, second] : [second, node + 1];
+    const [near, far]: [number, number] = one <= other
+      ? [node + 1, second]
+      : [second, node + 1];
     if (Math.min(one, other) < Math.min(within, least)) descend(near);
     if (Math.max(one, other) < Math.min(within, least)) descend(far);
   }
@@ -60,7 +68,8 @@ export function searchSurface(
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     let square: number = 0;
     for (let axis: number = 0; axis < 3; ++axis)
-      square += Math.max(tree[from + axis]! - high[axis]!, 0, low[axis]! - tree[from + 3 + axis]!) ** 2;
+      square +=
+        Math.max(tree[from + axis]! - high[axis]!, 0, low[axis]! - tree[from + 3 + axis]!) ** 2;
     return Math.sqrt(square) - core.radius;
   }
 }

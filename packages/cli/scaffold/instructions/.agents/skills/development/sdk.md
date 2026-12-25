@@ -14,9 +14,7 @@ Find each declaration through the `exports` of the installed `package.json`, and
 
 Submit the declarations to an `AutoMovieCompiler` session from `@automovie/compiler`, request results through its `model`, `environment`, `staging`, `motion` and `film` facades, and close the session after use.
 
-Read each result together with its findings. A result can come back imperfect, so a pose or picture alone proves no success. Look at what was drawn, then repair what each finding names. When no result comes back, supply what the finding says is missing.
-
-Request simulation only for the affected performers, parts and interval, and only the final rest when nothing else is read.
+Request a result only when an output, effect or check uses it. Read each result together with its findings, because a result can come back imperfect. Look at what was drawn, then repair what each finding names. When no result comes back, supply what the finding says is missing.
 
 ## Media exchange
 

@@ -104,6 +104,18 @@ describe("parseCapturePlanRequest", (): void => {
     assert.deepEqual([shaded.passes, shaded.inspection.shade], [["normal"], "normal"]);
   });
 
+  test("reads a sampling by movement and refuses a rate beside it", (): void => {
+    assert.deepEqual(parse("movement").sampling, {
+      kind: "movement", from: 0, to: null, share: 0.02,
+    });
+    assert.deepEqual(parse("from=1&to=2&movement=0.1").sampling, {
+      kind: "movement", from: 1, to: 2, share: 0.1,
+    });
+    assert.throws((): unknown => parse("movement=0"), /movement.*positive part/);
+    assert.throws((): unknown => parse("movement&rate=2"), /excludes rate/);
+    assert.throws((): unknown => parse("movement&at=2"), /at excludes/);
+  });
+
   test("takes the limits of a named reader, and stated ones over them", (): void => {
     const model: IAutoMovieCapturePlanRequest = parse("reader=model");
     assert.deepEqual(model.budget, parse("").budget);

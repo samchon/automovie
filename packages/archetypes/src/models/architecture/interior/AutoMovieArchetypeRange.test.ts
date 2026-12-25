@@ -2,14 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
-
-const LOCATION = {
-  file: "src/models/architecture/interior/AutoMovieArchetypeRange.test.ts",
-  line: 7,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeRange", (): void => {
   it("sets each zone at the hob's height, the same as the whole top", (): void => {
@@ -17,7 +11,7 @@ describe("AutoMovieArchetypeRange", (): void => {
       for (const seed of [1, 2]) {
         const publication = requireArchetypeFixture(
           compiler.model.compile(
-            AutoMovieArchetypeRange.create({ location: LOCATION, height }, seed),
+            AutoMovieArchetypeRange.create({ height }, seed),
           ),
         );
         const topSite = publication.model.affordances.find(
@@ -32,7 +26,6 @@ describe("AutoMovieArchetypeRange", (): void => {
           );
           assert.ok(zone !== undefined, id);
           // A pan lands on each zone.
-          assert.equal(zone.kind, "stack-top", id);
           assert.ok(
             Math.abs(zone.frame.translation.y - top) < 1e-9,
             `${id} at height ${height}`,

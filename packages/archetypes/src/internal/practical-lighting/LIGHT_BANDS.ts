@@ -1,8 +1,9 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelSource, IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
+import { noted } from "../authored-measures/noted";
 import { LIGHT_AUTHORED } from "./LIGHT_AUTHORED";
 import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";
 import { LIGHT_LANTERN } from "./LIGHT_LANTERN";
@@ -12,16 +13,16 @@ import { LIGHT_TABLE_LAMP } from "./LIGHT_TABLE_LAMP";
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 
 /** One figure of a product, metres. */
-const metres = (value: number, source: string): IAutoMovieModelBand =>
-  AutoMovieArchetypeBand.metres(value, value, source);
+const metres = (value: number, source: IAutoMovieModelSource): IAutoMovieModelValue =>
+  AutoMovieArchetypeBand.value("m", value, source);
 
 /** One figure of a product, kilograms. */
-const kilograms = (value: number, source: string): IAutoMovieModelBand =>
-  AutoMovieArchetypeBand.of("kg", value, value, source);
+const kilograms = (value: number, source: IAutoMovieModelSource): IAutoMovieModelValue =>
+  AutoMovieArchetypeBand.value("kg", value, source);
 
-/** One size no maker gives, chosen for this product, metres. */
-const authored = (value: number): IAutoMovieModelBand =>
-  AutoMovieArchetypeBand.metres(value, value, LIGHT_AUTHORED);
+/** One size that no maker gives, estimated for this product, metres. */
+const estimated = (value: number): IAutoMovieModelValue =>
+  AutoMovieArchetypeBand.value("m", value, LIGHT_AUTHORED);
 
 /**
  * The figures of the published product of each kind, which its `specimen` size
@@ -31,7 +32,7 @@ export const LIGHT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeLight.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeLight.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeLight.Dimension, IAutoMovieModelValue>>
     >
   >
 > = {
@@ -41,8 +42,8 @@ export const LIGHT_BANDS: Readonly<
     height: metres(11 * INCH, LIGHT_PENDANT),
     shade: metres(15 * INCH, LIGHT_PENDANT),
     cord: metres(4 * FOOT + 11 * INCH, LIGHT_PENDANT),
-    wire: authored(0.006),
-    wall: authored(0.001),
+    wire: estimated(0.006),
+    wall: estimated(0.001),
   },
   tableLamp: {
     overall: metres(0.41, LIGHT_TABLE_LAMP),
@@ -51,9 +52,9 @@ export const LIGHT_BANDS: Readonly<
     height: metres(0.15, LIGHT_TABLE_LAMP),
     shade: metres(0.19, LIGHT_TABLE_LAMP),
     shadeMass: kilograms(0.19, LIGHT_TABLE_LAMP),
-    plate: authored(0.015),
-    post: authored(0.012),
-    wall: authored(0.001),
+    plate: estimated(0.015),
+    post: estimated(0.012),
+    wall: estimated(0.001),
   },
   floorLamp: {
     overall: metres(1.53, LIGHT_FLOOR_LAMP),
@@ -64,11 +65,11 @@ export const LIGHT_BANDS: Readonly<
     shadeMass: kilograms(0.49, LIGHT_FLOOR_LAMP),
     mass: kilograms(
       3.06 + 0.49,
-      `${LIGHT_FLOOR_LAMP}: the base's and the shade's net weights together`,
+      noted(LIGHT_FLOOR_LAMP, "the base's and the shade's net weights together"),
     ),
-    plate: authored(0.029),
-    post: authored(0.0232),
-    wall: authored(0.001),
+    plate: estimated(0.029),
+    post: estimated(0.0232),
+    wall: estimated(0.001),
   },
   lantern: {
     overall: metres(12 * INCH, LIGHT_LANTERN),
@@ -78,6 +79,6 @@ export const LIGHT_BANDS: Readonly<
     shade: metres((2 + 13 / 16) * INCH, LIGHT_LANTERN),
     crown: metres((2 + 3 / 8) * INCH, LIGHT_LANTERN),
     mass: kilograms(2 * POUND, LIGHT_LANTERN),
-    wall: authored(0.002),
+    wall: estimated(0.002),
   },
 };

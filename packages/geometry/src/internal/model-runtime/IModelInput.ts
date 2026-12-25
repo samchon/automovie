@@ -1,14 +1,33 @@
 import type {
-  IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection,
-  IAutoMovieModelDeclaration, IAutoMovieModelElement, IAutoMovieModelEntity,
-  IAutoMovieModelFragment, IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics,
-  IAutoMovieModelRelation, IAutoMovieModelRepeat, IAutoMovieModelSite, IAutoMovieModelVehicle, IAutoMovieTransform,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelBend,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelEquation,
+  IAutoMovieModelFit,
+  IAutoMovieModelForming,
+  IAutoMovieModelFragment,
+  IAutoMovieModelJoint,
+  IAutoMovieModelLight,
+  IAutoMovieModelLine,
+  IAutoMovieModelOutput,
+  IAutoMovieModelPhysics,
+  IAutoMovieModelReader,
+  IAutoMovieModelRelation,
+  IAutoMovieModelRepeat,
+  IAutoMovieModelRig,
+  IAutoMovieModelSite,
+  IAutoMovieModelUnknown,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelDraw } from "../model-draw/IModelDraw";
+import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
-
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
 export interface IModelInput extends IModelDraw {
   readonly id: string;
@@ -18,7 +37,21 @@ export interface IModelInput extends IModelDraw {
   readonly partIndices?: readonly number[];
   /** Declaration ordinals of the entries kept in each list that lost some. */
   readonly indices?: Readonly<Partial<Record<
-    "bends" | "connections" | "fragments" | "joints" | "lines" | "relations" | "repeats" | "sites", readonly number[]
+    | "bends"
+    | "connections"
+    | "equations"
+    | "fits"
+    | "formings"
+    | "fragments"
+    | "joints"
+    | "lights"
+    | "lines"
+    | "outputs"
+    | "relations"
+    | "repeats"
+    | "sites"
+    | "unknowns",
+    readonly number[]
   >>>;
   /** Parts that could not be read, with the finding that says why. */
   readonly left?: readonly { readonly part: string; readonly cause?: Finding }[];
@@ -27,9 +60,13 @@ export interface IModelInput extends IModelDraw {
   /** Child products by declaration ordinal, before repeat expansion. */
   readonly assemblies?: Readonly<Record<number, IModelRecord>>;
   readonly connections: readonly IAutoMovieModelConnection[];
+  readonly fits?: readonly IAutoMovieModelFit[];
+  readonly unknowns?: readonly IAutoMovieModelUnknown[];
+  readonly equations?: readonly IAutoMovieModelEquation[];
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly repeats?: readonly IAutoMovieModelRepeat[];
   readonly bends?: readonly IAutoMovieModelBend[];
+  readonly formings?: readonly IAutoMovieModelForming[];
   readonly relations?: readonly IAutoMovieModelRelation[];
   readonly sites: readonly IAutoMovieModelSite[];
   readonly lines: readonly IAutoMovieModelLine[];
@@ -39,8 +76,13 @@ export interface IModelInput extends IModelDraw {
   readonly physics: IAutoMovieModelPhysics | null;
   readonly stands: boolean;
   readonly mount?: IAutoMovieTransform;
+  /** What the mounted model moves away from until it keeps a gap. */
+  readonly clear?: IModelMount.IClear;
   readonly origin?: IAutoMovieModelAnchor;
-  readonly entity?: IAutoMovieModelEntity;
-  readonly runningGear?: IAutoMovieModelVehicle;
+  readonly rig?: IAutoMovieModelRig;
+  readonly lights?: readonly IAutoMovieModelLight[];
+  readonly outputs?: readonly IAutoMovieModelOutput[];
   readonly correction?: IAutoMovieModelDeclaration.IMassBound;
 }
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;

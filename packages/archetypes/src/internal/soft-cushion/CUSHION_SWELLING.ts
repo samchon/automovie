@@ -1,6 +1,6 @@
 import type { ICushionSwelling } from "./ICushionSwelling";
 
-/** One authored swelling of a stuffed cover; no cushion was measured for it. */
+/** One estimated swelling of a stuffed cover; no cushion was measured for it. */
 export const CUSHION_SWELLING: ICushionSwelling = {
   rows: [
     { at: 0, rise: 1 },

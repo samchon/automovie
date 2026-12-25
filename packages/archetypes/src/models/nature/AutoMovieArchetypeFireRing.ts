@@ -1,17 +1,17 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BANDS";
-import { FIRE_RING_SEGMENTS } from "../../internal/outdoor-structures/FIRE_RING_SEGMENTS";
+import { FIRE_RING_COLORS } from "../../internal/outdoor-structures/FIRE_RING_COLORS";
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */
+/** A steel band that stands on the ground round a campfire. */
 export namespace AutoMovieArchetypeFireRing {
   /**
    * A campground fire ring: a steel band standing on the ground round a fire.
@@ -45,18 +45,16 @@ export namespace AutoMovieArchetypeFireRing {
    */
   export type Source = "published" | "specimen";
 
-  /** The flat plates of a ring whose author states none, an authored count. */
-  export const SEGMENTS: number = FIRE_RING_SEGMENTS;
-
   /**
-   * The affordance ids: `rim` on the top edge on `+Z`, and `fire` at the
+   * The affordance ids: `edge` on the top edge on `+Z`, and `fire` at the
    * ring's centre.
    */
-  export type Affordance = "rim" | "fire";
+  export type Affordance = "edge" | "fire";
 
   /**
-   * The free dimensions, metres unless stated: `diameter` across the outer faces
-   * of the plates, `height`, `wall`, their thickness, and `mass` (kg).
+   * The free dimensions, metres unless stated: `diameter` across the outside, on
+   * flat plates across their outer faces, `height`, `wall`, its thickness, and
+   * `mass` (kg).
    */
   export type Dimension = "diameter" | "height" | "wall" | "mass";
 
@@ -64,13 +62,19 @@ export namespace AutoMovieArchetypeFireRing {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FIRE_RING_UNITS;
 
+  /** The part that has a color of its own: `wall`. */
+  export type Colored = "wall";
+
+  /** The authored colors of a ring whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FIRE_RING_COLORS;
+
   /**
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which ring. */
     kind: Kind;
@@ -79,13 +83,16 @@ export namespace AutoMovieArchetypeFireRing {
     source?: Source;
 
     /**
-     * The flat plates round the circle, the first of them toward `+Z`;
-     * `SEGMENTS` when absent.
+     * The flat plates round the circle, the first of them toward `+Z`; a round
+     * band when absent.
      *
      * @type uint32
      * @minimum 3
      */
     plates?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `fireRing` when absent. */
     id?: string;
@@ -93,6 +100,9 @@ export namespace AutoMovieArchetypeFireRing {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelValue>>>
   > = FIRE_RING_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

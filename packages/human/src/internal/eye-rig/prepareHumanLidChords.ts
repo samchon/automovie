@@ -9,14 +9,12 @@ import type { IHumanLidSample } from "./IHumanLidSample";
 /**
  * Bind virtual collision samples along the lining's edges.
  *
- * The shortest radius of the chord and the least clearance from a
- * nonspherical globe can occur at different parameters. Minimize clearance
- * along the chord by Brent's method (1973, chapter 5). At a penetration,
- * distribute the displacement back to the two endpoints by barycentric
- * weight divided by the sum of squared free weights (PhysX 5e42a5f1,
- * SwCollision::collideVirtualParticles, and PositionBasedDynamics 10a70bc1,
- * solve_EdgePointDistanceConstraint). The posterior margin is pinned.
- * Re-evaluate the minimum after each projection since its location can move.
+ * The shortest radius of the chord and the least clearance from a nonspherical globe can
+ * occur at different parameters. Minimize clearance along the chord by Brent's method
+ * (1973, chapter 5). At a penetration, distribute the displacement back to the two
+ * endpoints by barycentric weight divided by the sum of squared free weights, as PhysX and
+ * PositionBasedDynamics do. The posterior margin is pinned. Re-evaluate the minimum after
+ * each projection since its location can move.
  *
  * Derived contact offset (PhysX, Advanced Collision Detection, shape
  * offsets): the least clearance over the closed edges at rest.
@@ -25,6 +23,10 @@ import type { IHumanLidSample } from "./IHumanLidSample";
  * If a coarse rest mesh already pierces the globe, it supports no positive
  * offset. Its intersecting chords cannot supply a seated contact target.
  *
+ * @reference [PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics):
+ * the correction shared by weight
+ * @reference [three.js](https://github.com/mrdoob/three.js): the parameter held within
+ * a segment
  * @param points Material samples around the globe.
  * @param indices Lining triangles in skin vertex indices.
  * @param margin Posterior vertices subject to the blink constraint.
@@ -36,7 +38,7 @@ import type { IHumanLidSample } from "./IHumanLidSample";
 export function prepareHumanLidChords(
   points: ReadonlyMap<number, IHumanLidPoint>,
   indices: readonly number[],
-  margin: ReadonlyMap<number, number>,
+  margin: ReadonlySet<number>,
   radius: IHumanGlobeRadius,
   pierced?: Set<number>,
 ): (
@@ -63,7 +65,12 @@ export function prepareHumanLidChords(
     }
     // Convert the picometre depth resolution to a fraction of this edge.
     const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
-      AutoMovieGeometryMath.bracketedMinimum(evalClearance, 0, 1, 1e-12 / length);
+      AutoMovieGeometryMath.bracketedMinimum(
+        evalClearance,
+        0,
+        1,
+        1e-12 / length,
+      );
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
     return inner;
@@ -98,7 +105,14 @@ export function prepareHumanLidChords(
     const x: number = 0.5 * (ax + bx);
     const y: number = 0.5 * (ay + by);
     const z: number = 0.5 * (az + bz);
-    if ((x === ax && y === ay && z === az) || (x === bx && y === by && z === bz))
+    if (
+      (x === ax &&
+      y === ay &&
+      z === az) ||
+      (x === bx &&
+      y === by &&
+      z === bz)
+    )
       return false;
     if (Math.hypot(x, y, z) - surface(x, y, z) < floor) return false;
     return (
@@ -121,7 +135,7 @@ export function prepareHumanLidChords(
     return id;
   }
   // The pinned margin takes the first local rows.
-  for (const v of margin.keys()) localId(v);
+  for (const v of margin) localId(v);
   const restEdges: [a: number, b: number, freeA: boolean, freeB: boolean][] = [];
   for (let i: number = 0; i < indices.length; ++i) {
     const a: number = indices[i]!;

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { CRAB_BUILD } from "../../../internal/crab-geometry/CRAB_BUILD";
+import { CRAB_COLORS } from "../../../internal/crab-geometry/CRAB_COLORS";
 import { CRAB_REFERENCE } from "../../../internal/crab-geometry/CRAB_REFERENCE";
 import { CRAB_UNITS } from "../../../internal/crab-geometry/CRAB_UNITS";
 import { createCrabArchetype } from "../../../internal/crab-geometry/createCrabArchetype";
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeCrab {
    * The origin lies on the floor under the shell and the eyes look toward
    * `+Z`. The crab walks sideways along `X`. Every other size is a share of the
    * shell's width that `build` may change, down to the number of legs: a
-   * lobster is a crab with other bodies and limbs. The claws do not close.
+   * lobster is a crab with other bodies and limbs. The claws rest shut.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the crab is made of.
@@ -44,8 +45,9 @@ export namespace AutoMovieArchetypeCrab {
    * - `<side>Leg<n>Joint2`: the same leg's knee.
    * - `<side>ClawJoint1` and `<side>ClawJoint2`: the root of a claw's arm and
    *   its elbow, which carries the claw.
+   * - `<side>ClawJoint3`: the hinge that opens the claw's outer finger.
    * - Another `build` names its joints itself.
-   * - The feet are the entity's effectors `leftLeg1` to `rightLeg4`.
+   * - The feet are the sites and the ends `leftLeg1` to `rightLeg4`.
    */
   export type Affordance = `${string}Joint${number}`;
 
@@ -62,29 +64,49 @@ export namespace AutoMovieArchetypeCrab {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `crab`. */
     id?: string;
 
     /** What the crab is made of, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `shell`: the shell.
+   * - `claws`: the claws.
+   * - `legs`: the walking legs.
+   * - `eyes`: the eyes.
+   */
+  export type Colored =
+    | "shell"
+    | "claws"
+    | "legs"
+    | "eyes";
 
   /**
    * The bodies, limbs and joints of a crab, every length a share of its width.
    * A field that is stated replaces the whole field of {@link BUILD}.
    */
-  export type IBuild = IJointedBuild;
+  export type IBuild = IJointedBuild<Colored>;
 
   /** The shore crab's build, with the measured values' source. */
   export const BUILD: Readonly<IBuild> = CRAB_BUILD;
+
+  /** The authored colors of the crab whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CRAB_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CRAB_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CRAB_REFERENCE;
 }

@@ -6,6 +6,50 @@ Recover editable Human parameters from photos or fit section curves and rounded 
 
 A production made by `npx automovie create` already depends on this package. Install it yourself to recover curves from meshes in your own program.
 
+## Choose a way
+
+Start from what you have. The names below without a prefix come from `@automovie/recovery/photo`. The others drop their prefix `AutoMovieRecovery`, so `Fitting.carveHull` is `AutoMovieRecoveryFitting.carveHull`. Every way works on any object unless its row names a person or a face.
+
+| Way | Needs | Gives | Take another when |
+| --- | --- | --- | --- |
+| **Photos with marks** | | | |
+| `recover` | Photos of one person from any level angle, a neutral head and marks you confirm | Human parameters, measures and the fitted face | You have confirmed marks already: `measureMarks`. The subject is no person: `measureSubject` |
+| `observe`, then `fit` | The same as `recover` | The marks to edit, then the parameters again without reading a photo | Nobody edits the marks: `recover` |
+| `measureMarks` | Confirmed marks of a person | Heights, breadths and depths in millimetres, or as ratios without a scale | The subject is no person: `measureSubject` |
+| `measureSubject` | A declaration of landmarks and sections, and marks from any angle | The declared lengths | You have a model with parameters: `fitSubject`. A detector gives the points: `measurePart` |
+| `measurePart` | The places of at least four points of a rigid part, and one photo with those points | The turn of the part and its declared lengths | Outlines must be read too: `measureSubject` |
+| `fitSubject` | A model with parameters and points, and marks or outlines in one or more photos with a pinhole or a parallel camera | The parameters, how well each is known, and the cameras | You have no model: `Fitting.carveHull` for the shape, `measureSubject` for lengths |
+| `fitPhotoFace` | The landmarks of one neutral human face from the front | Head parameters | Another part or subject: `measurePart` |
+| `fitPhotoProfile`, `estimatePhotoControls` | The silhouette of a standing person in the views of the coefficient document | Slider values of a synthetic body | Measures of the person are wanted: `measureMarks` |
+| **The camera of a photo** | | | |
+| `PhotoCalibration.prepare` | Photos of a calibration board taken with one lens setting | The lens and a correction of pixels | No board exists: `fitSubject` can fit a camera along with the model |
+| `PhotoCalibration.locate` | Three known points of the scene, or two and the orientation, in corrected pixels | The pose of the camera and, with one measured length, the scale | No point of the scene is known: `Observation.estimateCameraScene` |
+| `Observation.estimateCameraPair` | Two or more calibrated photos of a fixed scene | The pose of one photo relative to another, up to scale | Every photo needs a pose: `Observation.estimateCameraScene` |
+| `Observation.estimateCameraScene`, `estimateCameraMap` | Two or more calibrated photos of a fixed scene that overlap | The poses and a sparse set of points, up to scale. `estimateCameraMap` has no limit on the whole run | A surface is wanted: use the poses with `Observation.observeImages` |
+| **Silhouettes from known cameras** | | | |
+| `Observation.observeImages` | Calibrated photos of one object before a plain background | The outlines, with holes and separate parts | The background is not plain: pass outlines of your own to the ways below |
+| `Fitting.carveHull` | Outlines from pinhole or parallel cameras in any pose | A closed mesh of any shape that contains the object | A smooth, editable shape is wanted: one of the lofts, if the object fits it |
+| `Fitting.fitImageLoft`, then `Compilation.compileImageLoft` | Three or more directions around one upright object with elliptical sections | A smooth loft of ellipses | The sections are convex but no ellipses: `Fitting.fitSupportLoft`. They have hollows or parts: `Fitting.carveHull` |
+| `Fitting.fitSupportLoft`, then `Compilation.compileSupportLoft` | Directions around one upright object with convex sections | A loft of convex sections | The object has hollows or parts: `Fitting.carveHull` |
+| **A mesh** | | | |
+| `Observation.observeMesh`, then `Reconstruction.reconstructModel` | A registered triangle mesh | Section curves to edit and the model that they span | You know where to cut: `Observation.observeSections`. The shape branches or closes in ways that sections miss: `Observation.observeAtlas` |
+| `Observation.observeSections`, `observeSlabs` | A registered mesh and the planes to cut it at | The curves at these planes and how they continue between them | The planes should be found: `Observation.observeMesh` |
+| `Observation.observeAtlas`, then `Reconstruction.compileAtlas` | A registered mesh and the levels that divide it | Bicubic patches that cover the surface and share their edges | A few curves are enough: `Observation.observeMesh` |
+| `Observation.observeMetaballs`, then `Reconstruction.reconstructMetaballs` | One closed shell for each part | Rounded volumes with few numbers to edit | The object has sharp edges or flat faces: `Observation.observeMesh` |
+| `ChartMap.parameterize`, `ChartSurface.fit`, `ChartFit.fit` | One surface piece that opens into a disk, or its samples with their places on the chart | One bicubic patch | The whole surface is wanted: `Observation.observeAtlas` |
+| **Saved curves** | | | |
+| `Reconstruction.reconstructModel` | A saved bundle of section curves | A model by the operator that the bundle declares | Sections split, join or stay open: `Reconstruction.reconstructRecovery` |
+| `Reconstruction.reconstructRecovery` | A saved bundle and how its sections continue | Patches and remaining surfaces with a report for each domain | The sections are plain closed rings: `Reconstruction.reconstructModel` |
+| `OpenContinuation.observe`, then `OpenRun.reconstructOpen` | Saved open sections, and the mesh they came from | How the open curves continue, then open surfaces such as cloth | The sections are closed: `Reconstruction.reconstructModel` |
+| **One line** | | | |
+| `Observation.observePolyline`, `BezierFit.fit` | An ordered line of points in space | Cubic spans within a tolerance. `BezierFit.fit` gives the bare spans | The points should become a flat outline of few pieces: `CompactApproximation.approximate` |
+| `ProfileFitting.fitScalarProfiles`, `fitImageProfiles` | Values, or radii and centres of ellipses, at increasing heights | One cubic spline through all heights | The points form a line in space: `BezierFit.fit` |
+| `CompactApproximation.approximate` | A planar curve | The fewest polynomial or conic pieces that it finds, each with a bound of its distance | Only conics are wanted: `ConicApproximation` |
+| `ConicApproximation.approximateAhn`, `approximateGhosh` | A smooth planar curve | Conic arcs. The first measures the distance along radii, the second balances it along normals and tests further samples | A bound over the whole curve is wanted: `CompactApproximation.approximate` |
+| `CurveConversion.convertCurve`, `convertBundle` | Saved cubics | The same curves by end points and handles, or by end points and derivatives | |
+
+`compareSubject`, `compareMarks`, `HumanPhoto.project`, `HumanPhoto.compareSurface` and `Reconstruction.compareMetaballs` measure a result against the photos or the mesh it came from. The other names, in `CameraGeometry`, `CameraMap`, `TrackLineage`, `Geometry`, `Shape`, `MeshSections`, `SlabGraph`, `OpenSlabGraph`, `OrderedLineage`, `EventCurve` and `ScalarIndex`, are the single steps of these ways, for a program that replaces one of them.
+
 ## Recover Human parameters from photos
 
 Use `AutoMovieRecoveryPhoto.recover` from `@automovie/recovery`, or import `recover` directly from `@automovie/recovery/photo`. Both accept image blobs and return editable Human parameters, measured fields, per-view readings and the facial estimates used. Supply a neutral head for dimensions the photos cannot establish.
@@ -118,7 +162,7 @@ Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the ne
 
 For an existing detector or a non-browser host, pass an `IPhotoReader` in `reader`. Its `read` method receives the blob, optional face crop and abort signal. The caller owns that reader and its resources. With confirmed marks alone, call `measureMarks(views, stature)` to skip detection and asset installation.
 
-To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. The saved parameters include accepted portrait values but omit the list of estimated fields. Review `face` before saving.
+To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. Photos without a scale tell the proportions alone, so `resolve` stands the body at the height that Human expects of such a person. `assumed` gives this height and the measures taken at it. Replace it with the known height where there is one. The saved parameters include accepted portrait values but omit the list of estimated fields. Review `face` before saving.
 
 For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale drops every value read at that scale. `recordFit` does the same for the parameters of any other subject.
 
@@ -264,7 +308,7 @@ import {
 } from "@automovie/recovery";
 import type { IAutoMovieRecoveryRegisteredInput } from "@automovie/interface";
 
-declare const registered: IAutoMovieRecoveryRegisteredInput; // millimetres
+declare const registered: IAutoMovieRecoveryRegisteredInput; // in the unit that its registration states
 
 const prepared = AutoMovieRecoveryObservation.prepareInput(registered);
 if (prepared.success === false) throw new Error(prepared.type);
@@ -324,7 +368,7 @@ if (!change.success) throw new Error(JSON.stringify(change.errors));
 console.log(change.value, change.warnings);
 ```
 
-Apply the registered pose and transform before observation. Positions enter in millimetres. Field centres, support radii, extraction spacing and generated positions use metres. The fit chooses the strength of every element together with its size, unless the policy states a `hardness`. An isolated element of strength `a > 1` has the visible radius `radius * Math.sqrt(1 - a ** (-1 / 3))`, so scaling `radius` alone scales the visible size and keeps the form of the blend. A strength close to one blends over a wide range, and a great one keeps a sharp seam. Overlapping supports add density within a part. Separate fields preserve independent editing, though an edit can still make their meshes intersect.
+Apply the registered pose and transform before observation. Positions enter in the unit that `registration.metresPerUnit` states, such as `0.001` for millimetres, `0.0254` for inches or `1` for metres. Field centres, support radii, extraction spacing and generated positions use metres. The fit chooses the strength of every element together with its size, unless the policy states a `hardness`. An isolated element of strength `a > 1` has the visible radius `radius * Math.sqrt(1 - a ** (-1 / 3))`, so scaling `radius` alone scales the visible size and keeps the form of the blend. A strength close to one blends over a wide range, and a great one keeps a sharp seam. Overlapping supports add density within a part. Separate fields preserve independent editing, though an edit can still make their meshes intersect.
 
 Inspect `fit.value.parts` for termination, sampled coverage and density residual. Saved diagnostics describe the original fit. Inspect `extraction` and `extractionResidual` for each new mesh. A partial replay may retain a mesh. For example, try `{ spacing: 0.001, maxCells: 1 }` on a narrow gap. The exhausted budget leaves a missing mesh. Check `topology` and `sourceToMesh.uncoveredMm2` before publishing. A bridge across the gap may instead appear as excess area in `meshToSource` or a component intersection. Inspect both directions after editing, including the intended change. The sampled maximum in millimetres gives no continuous Hausdorff bound.
 
@@ -336,7 +380,7 @@ Continue the example only when a curve deliverable is needed. Start from each ne
 
 ```ts
 const sections = next.value.parts.map(part => {
-  const component = Observation.metaballComponent(part);
+  const component = Observation.metaballComponent(part, registration.metresPerUnit);
   const input = Observation.prepareInput({
     ...component, registration,
     policy: {
@@ -350,7 +394,7 @@ const sections = next.value.parts.map(part => {
 });
 ```
 
-`metaballComponent` converts the generated metre positions to millimetre triples once. Fit the actual cut loops to retain concavity. Inspect `partial`, `topologyGaps`, `unconsumedEvents` and coverage for unresolved splits, holes and missing ranges. Keep the editable field, each curve bundle and the original comparison mesh separately in the production tool.
+`metaballComponent` states the generated metre positions in the unit of the registration, and `prepareInput` converts them to the millimetres of an observation. Fit the actual cut loops to retain concavity. Inspect `partial`, `topologyGaps`, `unconsumedEvents` and coverage for unresolved splits, holes and missing ranges. Keep the editable field, each curve bundle and the original comparison mesh separately in the production tool.
 
 ## Check edits against the original views
 
@@ -358,7 +402,7 @@ Use `evidence: "surface"` for a span whose two body edges you can see. Confirmed
 
 After reopening an author record, supply the confirmed views again. The record cannot establish which image supplied a scale, whether the portrait used an assumed face width or where clothing hid a body edge. Survey replay checks the body observations and inference policy. It cannot restore camera calibration or photo evidence.
 
-Pass the edited model's resolved or remeasured dimensions to `compareMarks(views, measures, observedStature)`. A reference fixes its own view's scale. For other views, supply the original observed height (`statureSource` is `"provided"`) or let the SDK average the heights from referenced views (`"measured"`). Without either, a row compares only the model's proportions. The residual for a visible span is the predicted length minus the marked length in native pixels.
+Pass the edited model's resolved or remeasured dimensions to `compareMarks(views, measures, observedStature)`. A reference fixes its own view's scale. For other views, supply the original observed height (`scaleSource` is `"provided"`) or let the SDK average the heights from referenced views (`"measured"`). Without either, a row compares only the model's proportions. The residual for a visible span is the predicted length minus the marked length in native pixels.
 
 The minimum shift is a lower bound on the largest endpoint correction needed to reconcile one row. It includes the reference endpoints in that view and counts a shared floor once. It holds other views fixed and assumes a level orthographic camera, fixed physical reference length and an unchanged pose. A small residual cannot certify depth, clothing fit or the accuracy of a generated surface.
 

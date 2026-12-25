@@ -1,5 +1,11 @@
-import { AutoMovieGeometryConstruction, AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryMapPose,
+} from "@automovie/interface";
 
 /**
  * Find every camera pose that sees three world points along three unit rays.
@@ -31,8 +37,12 @@ export function solveRecoveryThreePointPose(
     .map(({ lone }: { lone: number }): number => lone);
   // The side opposite the last point in order joins the two others.
   const order: number[] = [first!, third!, second!];
-  const f: Readonly<AutoMovieVector3Tuple>[] = order.map((at: number): Readonly<AutoMovieVector3Tuple> => rays[at]!);
-  const p: Readonly<AutoMovieVector3Tuple>[] = order.map((at: number): Readonly<AutoMovieVector3Tuple> => points[at]!);
+  const f: Readonly<AutoMovieVector3Tuple>[] = order.map(
+    (at: number): Readonly<AutoMovieVector3Tuple> => rays[at]!,
+  );
+  const p: Readonly<AutoMovieVector3Tuple>[] = order.map(
+    (at: number): Readonly<AutoMovieVector3Tuple> => points[at]!,
+  );
   const square = (i: number, j: number): number => {
     const side: AutoMovieVector3Tuple = sub(p[i]!, p[j]!);
     return dot(side, side);
@@ -72,10 +82,17 @@ export function solveRecoveryThreePointPose(
     const near: number = b / (1 + y * y - 2 * beta * y);
     const height: number = Math.sqrt(Math.max(0, gamma * gamma - 1 + c / near));
     for (const x of [gamma + height, gamma - height]) {
-      const d: AutoMovieVector3Tuple | null = polish([Math.sqrt(near), x * Math.sqrt(near), y * Math.sqrt(near)]);
+      const d: AutoMovieVector3Tuple | null = polish([
+        Math.sqrt(near),
+        x * Math.sqrt(near),
+        y * Math.sqrt(near),
+      ]);
       if (d === null) continue;
-      const known: boolean = found.some((other: AutoMovieVector3Tuple): boolean =>
-        other.every((value: number, i: number): boolean => Math.abs(value - d[i]!) <= Math.sqrt(Number.EPSILON) * value),
+      const known: boolean = found.some(
+        (other: AutoMovieVector3Tuple): boolean =>
+          other.every(
+            (value: number, i: number): boolean => Math.abs(value - d[i]!) <= Math.sqrt(Number.EPSILON) * value,
+          ),
       );
       if (!known) found.push(d);
     }
@@ -119,14 +136,21 @@ export function solveRecoveryThreePointPose(
       size = length;
     }
     // Each residual sums four terms of the size of the squared distances.
-    const rounding: number = 4 * Number.EPSILON * (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-    return d.every((value: number): boolean => value > 0) && size <= rounding ? d : null;
+    const rounding: number = 4 *
+      Number.EPSILON *
+      (d[0] * d[0] +
+      d[1] * d[1] +
+      d[2] * d[2]);
+    return d.every((value: number): boolean => value > 0) && size <= rounding
+      ? d
+      : null;
   }
 
   const poses: IAutoMovieRecoveryMapPose[] = [];
   for (const d of found) {
     const seen: AutoMovieVector3Tuple[] = d.map(
-      (length: number, i: number): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.scale(f[i]!, length),
+      (length: number, i: number): AutoMovieVector3Tuple =>
+        AutoMovieGeometrySolidVector.scale(f[i]!, length),
     );
     const camera: AutoMovieVector3Tuple[] | null = frameRecoveryTriangle(seen);
     if (camera === null) continue;
@@ -156,7 +180,9 @@ export function solveRecoveryThreePointPose(
 }
 
 /** Right-handed axes along the first side and across the plane of a triangle. */
-function frameRecoveryTriangle(points: readonly Readonly<AutoMovieVector3Tuple>[]): AutoMovieVector3Tuple[] | null {
+function frameRecoveryTriangle(
+  points: readonly Readonly<AutoMovieVector3Tuple>[],
+): AutoMovieVector3Tuple[] | null {
   const { cross, dot, scale, sub } = AutoMovieGeometrySolidVector;
   const side: AutoMovieVector3Tuple = sub(points[1]!, points[0]!),
     other: AutoMovieVector3Tuple = sub(points[2]!, points[0]!);
@@ -164,7 +190,8 @@ function frameRecoveryTriangle(points: readonly Readonly<AutoMovieVector3Tuple>[
   const length: number = Math.sqrt(dot(side, side)),
     area: number = Math.sqrt(dot(normal, normal));
   // An area below the rounding of its products has no direction.
-  if (area <= 4 * Number.EPSILON * length * Math.sqrt(dot(other, other))) return null;
+  if (area <= 4 * Number.EPSILON * length * Math.sqrt(dot(other, other)))
+    return null;
   const x: AutoMovieVector3Tuple = scale(side, 1 / length),
     z: AutoMovieVector3Tuple = scale(normal, 1 / area);
   return [x, cross(z, x), z];

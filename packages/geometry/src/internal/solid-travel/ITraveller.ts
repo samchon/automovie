@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
 

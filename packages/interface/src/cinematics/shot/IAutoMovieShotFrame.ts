@@ -13,5 +13,5 @@ export interface IAutoMovieShotFrame {
    */
   readonly frame: number;
   readonly rate: IAutoMovieProductionFrameRate;
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
 }

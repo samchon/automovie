@@ -13,7 +13,8 @@ export function hurriedRows(
 ): Int32Array {
   const spoken: Set<string> = new Set();
   for (const { from, to, layer, least, most } of rows)
-    if (layer === 1 || least === most) spoken.add(`${from}:${to}`).add(`${to}:${from}`);
+    if (layer === 1 || least === most)
+      spoken.add(`${from}:${to}`).add(`${to}:${from}`);
   return Int32Array.from(
     rows
       .filter(({ from, to, layer, least }: IMomentRow): boolean =>

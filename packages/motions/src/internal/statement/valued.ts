@@ -14,5 +14,8 @@ export function valued(
   when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
   { coordinate, value, spread, rank }: IAutoMovieMotionBend,
 ): Omit<IAutoMovieStagingGoal, "location"> {
-  return stated({ ...measured(id, when, { type: "coordinate", coordinate }, { least: value, most: value }, spread), rank });
+  return stated({
+    ...measured(id, when, { type: "coordinate", coordinate }, { least: value, most: value }, spread),
+    rank,
+  });
 }

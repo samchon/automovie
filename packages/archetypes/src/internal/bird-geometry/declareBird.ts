@@ -1,20 +1,18 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelEntity,
   IAutoMovieModelJoint,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
-
-type Dim = AutoMovieArchetypeBird.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
+import { BIRD_COLORS } from "./BIRD_COLORS";
 
 /**
  * A standing pigeon with its wings spread level on four hinges. Each leg has
@@ -28,8 +26,11 @@ export function declareBird(
   const length = { dimension: "length" } as const;
   const span = { dimension: "span" } as const;
   const mass = { dimension: "mass" } as const;
-  const build: AutoMovieArchetypeBird.IBuild = { ...BIRD_BUILD, ...params.build };
-  const { colors } = build;
+  const build: AutoMovieArchetypeBird.IBuild = {
+    ...BIRD_BUILD,
+    ...params.build,
+  };
+  const colors = { ...BIRD_COLORS, ...params.colors };
   const lengthOf = (factor: number): Bind<number> => ({
     operator: "*",
     left: factor,
@@ -41,7 +42,7 @@ export function declareBird(
     right: span,
   });
 
-  // A longer bird keeps the shares its bones have of the measured one: authored.
+  // A longer bird keeps the shares its bones have of the measured one: an estimate.
   const BONE: number = 1 / build.boneLength;
   const arm: Bind<number> = lengthOf((build.humerus + build.ulna) * BONE);
 
@@ -57,7 +58,9 @@ export function declareBird(
   const hand = (x: number): Bind<number> => ({
     operator: "+",
     left: spanOf(0.5 * x),
-    right: lengthOf(-x * (build.shoulderInset * build.trunkRadius + (build.humerus + build.ulna) * BONE)),
+    right: lengthOf(
+      -x * (build.shoulderInset * build.trunkRadius + (build.humerus + build.ulna) * BONE),
+    ),
   });
   const leg: Bind<number> = lengthOf(build.legRadius);
 
@@ -150,7 +153,7 @@ export function declareBird(
     },
   ];
   const joints: Bind<IAutoMovieModelJoint<AutoMovieArchetypeBird.Affordance>>[] = [];
-  const effectors: Bind<IAutoMovieModelEntity>["effectors"][number][] = [];
+  const contacts: ILeggedContact<Dim>[] = [];
 
   for (const [side, x, inner, outer] of SIDES) {
     const tibia: string = `${side}-tibiotarsus`;
@@ -235,8 +238,8 @@ export function declareBird(
         lateral,
         // From the straight leg, which lies both slopes from rest.
         flexion: {
-          min: build.tibiaSlope + build.tarsusSlope - build.hockFlexion,
-          max: build.tibiaSlope + build.tarsusSlope,
+          least: build.tibiaSlope + build.tarsusSlope - build.hockFlexion,
+          most: build.tibiaSlope + build.tarsusSlope,
         },
         // No sideways travel of a bird's ankle was found in numbers: locked.
         abduction: either(0),
@@ -255,15 +258,14 @@ export function declareBird(
         carries: [toes],
       },
     );
-    effectors.push({
-      id: `${side}Foot`,
-      kind: "foot",
-      side,
+    contacts.push({
+      id: `${side}Sole`,
+      end: `${side}Foot`,
       at: {
         part: toes,
         align: { y: "min", z: "min" },
         axes: "model",
-        facing: { out: { x: 0, y: 1, z: 0 }, along: lateral },
+        facing: { out: { x: 0, y: -1, z: 0 }, along: lateral },
       },
       chain: [`${side}Knee`, `${side}Hock`, `${side}Foot`],
     });
@@ -357,17 +359,35 @@ export function declareBird(
     parts,
     connections,
     joints,
-    entity: stateLeggedRig<Dim>({
-      entity: { effectors }, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: true,
+    rig: stateLeggedRig<Dim>({
+      contacts,
+      joints,
+      sites: [],
+      feet: SIDES.map(([side]) => `${side}Foot`),
+      paired: PAIRS,
+      hangs: true,
     }),
     physics: { mass, material: "skin", acoustic: "soft" },
   };
 }
+type Dim = AutoMovieArchetypeBird.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 
 /** As far one way from rest as the other, degrees. */
-function either(degrees: number): IAutoMovieAngleRange {
-  return { min: -degrees, max: degrees };
+function either(degrees: number): IAutoMovieRigRange {
+  return { least: -degrees, most: degrees };
 }
+
+/** Each joint on the left with its counterpart on the right, and the soles. The foot is also an end. */
+const PAIRS = [
+  ["leftKnee", "rightKnee"],
+  ["leftHock", "rightHock"],
+  ["leftFoot", "rightFoot"],
+  ["leftSole", "rightSole"],
+  ["leftShoulder", "rightShoulder"],
+  ["leftWrist", "rightWrist"],
+] as const;
 
 /** Each side, its sense along X and the ends of its arm wing. */
 const SIDES = [

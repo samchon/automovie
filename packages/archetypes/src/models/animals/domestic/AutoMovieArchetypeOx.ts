@@ -1,9 +1,14 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { OX_COLORS } from "../../../internal/quadruped-anatomy/OX_COLORS";
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
-import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { OX_CONSTRUCTION } from "../../../internal/quadruped-anatomy/OX_CONSTRUCTION";
 import { OX_EARS } from "../../../internal/quadruped-anatomy/OX_EARS";
 import { OX_HORNS } from "../../../internal/quadruped-anatomy/OX_HORNS";
+import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
@@ -44,7 +49,7 @@ export namespace AutoMovieArchetypeOx {
     | "hind";
 
   /**
-   * Explicit gallery mass and control distances. Neither is a measured Kathani
+   * Authored mass and distances between the joints. Neither is a measured Kathani
    * population trait.
    */
   export const REFERENCE: Readonly<Pick<IParams, "mass" | "rig">> = {
@@ -53,15 +58,15 @@ export namespace AutoMovieArchetypeOx {
   };
 
   /**
-   * Positive total mass is authored; no live weight was read for the source
-   * cohort.
+   * The author states a positive total mass; no live weight was read for the
+   * source cohort.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The survey lacks neck and limb control lengths. Supply them in metres. */
     rig: Readonly<IOxLimbSegments>;
 
-    /** Required authored complete kilograms; no working-ox mass was measured. */
+    /** Required: the whole mass in kilograms, since no source for a working ox was read. */
     mass: number;
 
     /** Yoke or pack, each with its explicitly authored physical dimensions. */
@@ -78,7 +83,16 @@ export namespace AutoMovieArchetypeOx {
      * in `build.body.head` take their place.
      */
     ears?: Readonly<Partial<IEars>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the `coat`, the `tail`, the `horns` and the `ears`. */
+  export type Colored = keyof typeof OX_COLORS;
+
+  /** The authored colors of an ox whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = OX_COLORS;
 
   /** The stock horns. Their stock length and radius grow with the animal. */
   export const HORNS: Readonly<IHorns> = OX_HORNS;
@@ -102,9 +116,6 @@ export namespace AutoMovieArchetypeOx {
 
     /** The bases' height over the poll, a share of the head's radius. */
     rise: number;
-
-    /** The horn's colour. */
-    color: string;
   }
 
   /** A pair of ears that stand straight out from the sides of the head. */
@@ -114,9 +125,6 @@ export namespace AutoMovieArchetypeOx {
 
     /** Each ear's radius, metres. */
     radius: number;
-
-    /** The ear's colour. */
-    color: string;
   }
 
   /**

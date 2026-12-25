@@ -9,6 +9,6 @@ export interface IDeliveryVideoLog {
 
   /** Reconcile the retained frame records with the actual output clock. */
   finish(
-    expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameRate" | "frameCount">,
+    expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameRate" | "frameCount" | "sounds">,
   ): Promise<IDeliveryDecode>;
 }

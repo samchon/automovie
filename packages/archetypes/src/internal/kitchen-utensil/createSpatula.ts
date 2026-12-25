@@ -6,10 +6,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
-
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
 /**
  * A slotted turner lying along `+Z`: handle, neck and a flat blade. The neck is
@@ -19,7 +17,8 @@ export function createSpatula(
   params: AutoMovieArchetypeKitchenUtensil.ISpatulaParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, slots = 3, ...fixed } = params;
+  const { kind: _kind, location, id, slots = 3, colors, ...fixed } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleWidth = quantity<Dimension>("handleWidth");
   const handleThickness = quantity<Dimension>("handleThickness");
@@ -30,15 +29,20 @@ export function createSpatula(
   const bladeThickness = quantity<Dimension>("bladeThickness");
   const level = scaled(0.5, bladeThickness);
   const start = sum<Dimension>(handleLength, quantity("neckLength"));
+  const slotLength = quantity<Dimension>("slotLength");
+  const rootHalf = scaled(0.5, quantity<Dimension>("bladeRoot"));
+  const shoulder = quantity<Dimension>("shoulderLength");
   /** One of the slots, in equal steps across the blade from `-X`. */
   const slot = (index: number) => {
+    const near = scaled(0.5, difference<Dimension>(bladeLength, slotLength));
+    const far = scaled(0.5, sum<Dimension>(bladeLength, slotLength));
     const x = scaled((2 * (index + 1)) / (slots + 1) - 1, bladeHalf);
     const reach = scaled(0.5, quantity<Dimension>("slotWidth"));
     return [
-      { x: difference(x, reach), y: scaled(0.25, bladeLength) },
-      { x: sum(x, reach), y: scaled(0.25, bladeLength) },
-      { x: sum(x, reach), y: scaled(0.75, bladeLength) },
-      { x: difference(x, reach), y: scaled(0.75, bladeLength) },
+      { x: difference(x, reach), y: near },
+      { x: sum(x, reach), y: near },
+      { x: sum(x, reach), y: far },
+      { x: difference(x, reach), y: far },
     ];
   };
   return {
@@ -60,6 +64,7 @@ export function createSpatula(
         bladeThickness: "The blade has a positive thickness.",
         mass: "The spatula has a positive mass.",
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         neckDiameter: [
           scaled(0.7, handleThickness),
@@ -69,26 +74,41 @@ export function createSpatula(
           scaled(0.06, quantity<Dimension>("bladeWidth")),
           "The fat runs off through the slots.",
         ],
+        slotLength: [scaled(0.5, bladeLength), "Each slot has a length."],
+        bladeRoot: [
+          scaled(0.55, quantity<Dimension>("bladeWidth")),
+          "The blade has a width at the neck.",
+        ],
+        shoulderLength: [
+          scaled(0.3, bladeLength),
+          "The blade widens from the neck.",
+        ],
       },
-      // The rows order the thicknesses of one turner and divide its blade.
+      // The slots are holes of the blade, whose outline runs to its end.
       constraints: [
         {
-          terms: { bladeWidth: 0.8 / (slots + 1), slotWidth: -1 },
+          terms: { bladeWidth: 1 / (slots + 1), slotWidth: -1 },
           minimum: 0,
           reason: "The slots leave steel between them.",
         },
         {
-          terms: { handleThickness: 1, neckDiameter: -1 },
+          terms: { bladeLength: 1, slotLength: -1 },
           minimum: 0,
-          reason: "The neck runs into the handle.",
+          reason: "The slots end within the blade.",
         },
         {
-          terms: { handleThickness: 1, bladeThickness: -1 },
+          terms: { bladeLength: 1, shoulderLength: -1 },
           minimum: 0,
-          reason: "The blade is thinner than the handle.",
+          reason: "The blade reaches its width before its end.",
+        },
+        {
+          terms: { bladeLength: 1, neckDiameter: -1 },
+          minimum: 0,
+          reason: "The neck is fast on the blade.",
         },
       ],
     }),
+    relations: [{ type: "above", things: ["neck"] }],
     parts: [
       {
         id: "handle",
@@ -100,7 +120,7 @@ export function createSpatula(
           to: { part: null, offset: { y: axis, z: handleLength } },
           start: axis,
         },
-        color: "#2b2f33",
+        color: painted.handle,
         surface: "plastic",
       },
       {
@@ -113,11 +133,12 @@ export function createSpatula(
             part: null,
             offset: {
               y: sum(level, neckRadius),
-              z: sum(start, scaled(0.1, bladeLength)),
+              // It lies on the blade over its own width.
+              z: sum(start, scaled(2, neckRadius)),
             },
           },
         },
-        color: "#c5c9ce",
+        color: painted.steel,
         surface: "steel",
       },
       {
@@ -125,19 +146,24 @@ export function createSpatula(
         shape: {
           type: "extrusion",
           outer: [
-            { x: scaled(-0.55, bladeHalf), y: 0 },
-            { x: scaled(0.55, bladeHalf), y: 0 },
-            { x: bladeHalf, y: scaled(0.3, bladeLength) },
+            { x: scaled(-1, rootHalf), y: 0 },
+            { x: rootHalf, y: 0 },
+            { x: bladeHalf, y: shoulder },
             { x: bladeHalf, y: bladeLength },
             { x: scaled(-1, bladeHalf), y: bladeLength },
-            { x: scaled(-1, bladeHalf), y: scaled(0.3, bladeLength) },
+            { x: scaled(-1, bladeHalf), y: shoulder },
           ],
           holes: Array.from({ length: slots }, (_, index) => slot(index)),
           depth: bladeThickness,
         },
-        color: "#c5c9ce",
+        color: painted.steel,
         surface: "steel",
       },
+    ],
+    // The bent neck lies in the blade's upper half.
+    fits: [
+      { parts: ["handle", "neck"], depth: neckRadius },
+      { parts: ["neck", "blade"], depth: level },
     ],
     connections: [
       {
@@ -148,7 +174,6 @@ export function createSpatula(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "handle",
@@ -156,14 +181,11 @@ export function createSpatula(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: handleThickness,
         length: handleLength,
       },
       {
         id: "workingFace",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -183,3 +205,6 @@ export function createSpatula(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;

@@ -1,22 +1,43 @@
-import { powBinary64 } from "../binary64/binary64Operations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
-import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
-import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
-import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieQuadraticRow,
   IAutoMovieSubdivisionLevel,
-  IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
 
-import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
-
-import { subdivisionBendingRows } from "./subdivisionBendingRows";
 import type { IAutoMovieSolveQuadraticProgram } from "../../math/algebra/IAutoMovieSolveQuadraticProgram";
+import { powBinary64 } from "../binary64/binary64Operations";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
+import { limitSubdivisionTopologyRows } from "../subdivision-limit/limitSubdivisionTopologyRows";
+import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
+import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
+import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
+import type { ISubdivisionStencilRows } from "./ISubdivisionStencilRows";
+import { CONTRADICTION_WEIGHT } from "./CONTRADICTION_WEIGHT";
+import { identitySubdivisionStencils } from "./identitySubdivisionStencils";
+import { readSubdivisionStencil } from "./readSubdivisionStencil";
+import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
+import { subdivisionBendingRows } from "./subdivisionBendingRows";
 
+/**
+ * Fit a manifold quad crop to authored limit points after the asked number of
+ * refinements.
+ *
+ * Supply finite cage-local controlling positions and optional finite limit
+ * targets in metres, dense anchor flags and safe integer source-face
+ * ordinals. Anchor rows constrain the source controls. A limit target
+ * constrains the corresponding refined limit point. Coarse controls and fine
+ * detail compose on the same refinement identities.
+ *
+ * The support collar and the refined surface outside the region stay fixed.
+ * A limit target on a crease takes the limit mask of that crease. Output
+ * contains the generating level, solved coarse controls and largest local
+ * equality residual. Constraints that contradict each other are met as closely
+ * as least squares allow. The caller checks the resulting shape and poses.
+ *
+ * @throws Error for invalid geometry or constraints, or unrepresentable fitted
+ *   values.
+ */
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,
 ): IAutoMovieFitSubdivisionDomain.IResult {
@@ -28,35 +49,23 @@ export function fitSubdivisionDomain(
     throw new Error("fitting control positions must be source vertex triples");
   if (props.anchors.length !== old || props.limitTargets.length !== old)
     throw new Error("fitting constraints must match the source vertex count");
-  for (let e: number = 0; e < level.topology.edgeSharpness.length; e++) {
-    if (
-      level.topology.edgeSharpness[e] === 0 ||
-      level.topology.edgeCorners[2 * e + 1] === -1
-    )
-      continue;
-    for (let end: number = 0; end < 2; end++) {
-      const vertex: number = level.topology.edgeVertices[2 * e + end]!;
-      if (props.limitTargets[vertex] !== null)
-        throw new Error(
-          `fitting limit target ${vertex} is incident to an unsupported interior crease`,
-        );
-    }
-  }
   for (const face of props.regionFaces)
     if (face < 0 || face >= props.cage.faces.length)
       throw new Error("fitting region face is out of range");
-  const coarseStencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
-    props.cage.faces,
-    old,
+  const coarseLimits: ISubdivisionStencilRows = limitSubdivisionTopologyRows(
+    level.topology,
+    identitySubdivisionStencils(old),
   );
-  let refinement: Array<Map<number, number>> = Array.from(
-    { length: old },
-    (_: unknown, i: number): Map<number, number> => new Map([[i, 1]]),
-  );
+  let rowsOverCage: ISubdivisionStencilRows = identitySubdivisionStencils(old);
   for (let step: number = 0; step < props.refinements; step++) {
-    refinement = refineSubdivisionStencils(level.topology, refinement);
+    rowsOverCage = refineSubdivisionStencils(level.topology, rowsOverCage);
     level = refineSubdivisionLevel(level);
   }
+  const refinement: Array<Map<number, number>> = Array.from(
+    { length: rowsOverCage.rowCount },
+    (_: unknown, i: number): Map<number, number> =>
+      readSubdivisionStencil(rowsOverCage, i),
+  );
   const count: number = level.topology.vertexCount;
   const fineFaces: number[][] = Array.from(
     { length: level.topology.faceOffsets.length - 1 },
@@ -66,28 +75,20 @@ export function fitSubdivisionDomain(
         level.topology.faceOffsets[f + 1],
       ),
   );
-  const fineStencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
-    fineFaces,
-    count,
+  const fineLimits: ISubdivisionStencilRows = limitSubdivisionTopologyRows(
+    level.topology,
+    identitySubdivisionStencils(count),
   );
   const equalities: Array<IFitSubdivisionDomainEquality> = [];
-  function stencil(
-    input: IAutoMovieSubdivisionStencil,
-    i: number,
-  ): Map<number, number> {
-    const terms: Map<number, number> = new Map();
-    for (let k: number = input.offsets[i]!; k < input.offsets[i + 1]!; k++) {
-      const j: number = input.indices[k]!;
-      terms.set(j, (terms.get(j) ?? 0) + input.weights[k]!);
-    }
-    return terms;
-  }
   for (let i: number = 0; i < old; i++) {
     const target: readonly [number, number, number] | null =
       props.limitTargets[i]!;
     if (target !== null) {
-      const terms: Map<number, number> = stencil(coarseStencil, i);
-      for (const [j, weight] of stencil(fineStencil, i))
+      const terms: Map<number, number> = readSubdivisionStencil(
+        coarseLimits,
+        i,
+      );
+      for (const [j, weight] of readSubdivisionStencil(fineLimits, i))
         if (j >= old) terms.set(j, (terms.get(j) ?? 0) + weight);
       equalities.push({ terms, target });
     }
@@ -170,20 +171,47 @@ export function fitSubdivisionDomain(
     linear,
     rows,
   });
+  // Where the constraints allow no solution, each one may be missed, and the
+  // squares of what they miss outweigh the bending.
+  let solveClosest: typeof solve | undefined;
   const bounds: number[] = new Array<number>(rows.length).fill(0);
   const coordinates: number[] = new Array<number>(3 * count).fill(0);
   const iterations: number[] = [];
   let maximumEqualityError: number = 0;
+  let converged: boolean = true;
   for (let axis: number = 0; axis < 3; axis++) {
     for (let i: number = 0; i < equalities.length; i++)
       bounds[i] = equalities[i]!.target[axis]!;
-    const solved: IAutoMovieSolveQuadraticProgram.IResult =
-      solve(bounds);
-    if (solved.status !== 1)
-      throw new Error(`subdivision fitting solve incomplete: ${solved.status}`);
+    let solved: IAutoMovieSolveQuadraticProgram.IResult = solve(bounds);
+    if (solved.status !== 1) {
+      converged = false;
+      solveClosest ??= prepareEqualityQuadraticProgram({
+        diagonal: [
+          ...diagonal,
+          ...equalities.map((): number => CONTRADICTION_WEIGHT),
+        ],
+        linear: [...linear, ...equalities.map((): number => 0)],
+        rows: rows.map(
+          (row: IAutoMovieQuadraticRow, i: number): IAutoMovieQuadraticRow =>
+            i < equalities.length
+              ? {
+                  ...row,
+                  indices: [...row.indices, 2 * count + i],
+                  weights: [...row.weights, -1],
+                }
+              : row,
+        ),
+      });
+      solved = solveClosest(bounds);
+      for (let i: number = 0; i < equalities.length; i++)
+        maximumEqualityError = Math.max(
+          maximumEqualityError,
+          Math.abs(solved.primal[2 * count + i]!),
+        );
+    }
     // This and the following infinity tests detect overflow of this code's own
     // solve and limit evaluation, not an invalid input.
-    if (solved.maximumViolation === Infinity)
+    if (!(solved.maximumViolation < Infinity))
       throw new Error("Subdivision fitting residual must be finite");
     maximumEqualityError = Math.max(
       maximumEqualityError,
@@ -216,6 +244,7 @@ export function fitSubdivisionDomain(
     level: { ...level, positions },
     coarseControls: coordinates.slice(0, 3 * old),
     maximumEqualityError,
+    converged,
     iterations,
   };
 }

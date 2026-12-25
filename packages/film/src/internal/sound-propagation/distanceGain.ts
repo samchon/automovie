@@ -5,6 +5,9 @@
  *
  * Steam Audio b93101c9dc1c core/src/core/distance_attenuation.cpp uses the
  * same law with the same reference of one metre.
+ *
+ * @reference [Steam Audio](https://github.com/ValveSoftware/steam-audio): the
+ * attenuation by distance
  */
 export function distanceGain(metres: number, reference: number = 1): number {
   return reference / Math.max(metres, reference);

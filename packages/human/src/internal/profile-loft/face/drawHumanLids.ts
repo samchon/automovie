@@ -2,10 +2,10 @@ import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeo
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
-import { smoothHumanShare } from "../limb/smoothHumanShare";
+import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
-import { betweenHumanPoints } from "./betweenHumanPoints";
+import { faceHumanEyeball } from "./faceHumanEyeball";
 
 /** Sketches along one lid from corner to corner. */
 const ALONG: number = 22;
@@ -19,34 +19,34 @@ const OUTWARD: readonly number[] = [0.08, 0.14, 0.2, 0.27, 0.36, 0.47, 0.58, 0.7
  * ESTIMATE: read on one woman.
  */
 const FADES = { up: 0.667, down: 0.703, aside: 0.854, power: 1.283 } as const;
+/** Share of the lid's breadth at which the points of a sketch lie closest. A crease that lies elsewhere takes them along. Own: where the crease of one woman lies. */
+const CLOSE: number = 0.188;
 /**
- * The fold of the upper lid: how far the skin goes back in the crease and comes
- * forward over it, where each lies from the margin and how wide it is, in
- * millimetres. ESTIMATE: read on one woman, who shows 2 to 3 mm of skin below it.
+ * The crease of the upper lid is this wide. The skin over it folds forward by
+ * `depth` at `over` past the crease, and by less where the crease goes back less
+ * than `full`. Shares of the opening's length. ESTIMATE: read on one woman, who
+ * shows 2 to 3 mm of skin below it.
  */
-const CREASE = { depth: 0.106, from: 3.191, wide: 0.981 } as const;
-const FOLD = { depth: 0.355, from: 4.344, wide: 2.204 } as const;
+const CREASE: number = 0.0309;
+const FOLD = { depth: 0.0112, over: 0.0364, wide: 0.0695, full: 0.00347 } as const;
 
-/** The margin between both edges is this much fuller than a straight line, in millimetres. */
-const FULL: number = 0.287;
-/** The front edge of the margin is round: it lies this share of the way from the corner between both to their middle. */
+/** The margin between both edges is this much fuller than a straight line, as a share of the opening's length. ESTIMATE: read on one woman. */
+const FULL: number = 0.00905;
+/** The front edge of the margin is round: it lies this share of the way from the corner between both to their middle. ESTIMATE: read on one woman. */
 const ROUND: number = 0.519;
 /**
  * The lids lie on the eyeball: their inner skin runs from the back edge of the
- * margin into it, to this share of its radius, and so crosses its surface
- * squarely.
+ * margin into it, to this share of its radius. In the middle of a lid it crosses
+ * the eyeball's surface squarely. In a corner, which lies beyond the eyeball, it
+ * runs towards the line on which the eyeball ends to the eye of a beholder, as the
+ * fold of the conjunctiva does. A wall that ran straight in there would leave the
+ * round edge of the eyeball bare beside a gap. The lids still fill the room behind
+ * that wall as far as `deep`.
  */
-const UNDER: number = 0.85;
-/**
- * The caruncle fills the inner corner up to a share of the opening's length,
- * where it goes under the eyeball. It lies this far behind the back edges of the
- * margin and rises in its middle, in millimetres. The skin of the lower lid
- * carries it, and its upper end runs on by `past` into the upper lid, so one
- * sheet closes the corner. ESTIMATE.
- */
-const CARUNCLE = { share: 0.24, gone: 0.36, deep: 1.7, rise: 1.3, past: 1.5 } as const;
-/** The body of the lids lies this far behind their skin, inside the head. */
-const BEHIND: number = 8;
+const UNDER = { wall: 0.85, deep: 0.75 } as const;
+
+/** The body of the lids lies this far behind their skin, inside the head, as a share of the opening's length. */
+const BEHIND: number = 0.2524;
 
 /**
  * Draw both lids of the left eye as one ring round their opening. The skin
@@ -58,13 +58,15 @@ export function drawHumanLids(head: IHumanHead, opening: IHumanLidOpening): Auto
     const share: number = (1 + Math.cos(Math.PI * (i % ALONG + 0.5) / ALONG)) / 2;
     return i < ALONG ? [share, "lower"] : [1 - share, "upper"];
   });
-  return { detail: DETAIL, corners: [0], rows: stations.map(([share, lid]) => sketch(head, opening, share, lid)) };
+  // The back edge of a margin is round, as the skin there is. A sharp one is finer than the cells and breaks into teeth in the inner corner.
+  return { detail: DETAIL, rows: stations.map(([share, lid]) => sketch(head, opening, share, lid)) };
 }
 
 /** One sketch from the back edge of the margin over the skin to the body of the lid. */
 function sketch(
-  head: IHumanHead, { eye, radius, margin, inner, shell, breadth, lap, middle, half }: IHumanLidOpening, share: number, lid: "upper" | "lower",
+  head: IHumanHead, { eye, radius, margin, inner, breadth, lap, crease, middle, half }: IHumanLidOpening, share: number, lid: "upper" | "lower",
 ): AutoMovieVector3Tuple[] {
+  const length: number = 2 * half[0];
   const edge: AutoMovieVector3Tuple = margin(share, lid);
   const back: AutoMovieVector3Tuple = inner(share, lid);
   // Way out of the opening, square to an ellipse of its length and height on the line between the corners.
@@ -77,31 +79,30 @@ function sketch(
   const lies = (x: number, y: number): number => head.front(Math.max(0, eye[0] + x), eye[1] + y) - eye[2];
   const own: number = edge[2] - lies(edge[0], edge[1]);
   const fades: number = left * left * FADES.aside + up * up * (up > 0 ? FADES.up : FADES.down);
-  const skin: AutoMovieVector3Tuple[] = OUTWARD.map((part) => {
+  const over: number = Math.max(0, up) ** 2;
+  /** Share at which the points lie closest: over the eye the crease, and never the margin itself. */
+  const close: number = CLOSE + over * (Math.max(CLOSE / 2, crease.height / wide) - CLOSE);
+  /** Share of its thickness that the lid keeps at a share of the way over which it fades. */
+  const thick = (way: number): number => AutoMovieGeometryMath.pow(Math.max(0, 1 - way), FADES.power);
+  const folded: number = FOLD.depth * length * Math.min(1, crease.depth / (FOLD.full * length));
+  const skin: AutoMovieVector3Tuple[] = OUTWARD.map((place) => {
+    const part: number = place < CLOSE ? place * close / CLOSE : 1 - (1 - place) * (1 - close) / (1 - CLOSE);
     const off: number = part * wide;
     const at: [number, number] = [edge[0] + off * left, edge[1] + off * up];
-    const fold: number = Math.max(0, up) ** 2 * (
-      FOLD.depth * Math.exp(-(((off - FOLD.from) / FOLD.wide) ** 2)) - CREASE.depth * Math.exp(-(((off - CREASE.from) / CREASE.wide) ** 2)));
-    return [at[0], at[1], lies(at[0], at[1]) + own * AutoMovieGeometryMath.pow(Math.max(0, 1 - part / fades), FADES.power) + fold
+    const fold: number = over * (
+      folded * Math.exp(-(((off - crease.height - FOLD.over * length) / (FOLD.wide * length)) ** 2)) - crease.depth * Math.exp(-(((off - crease.height) / (CREASE * length)) ** 2)));
+    return [at[0], at[1], lies(at[0], at[1]) + own * thick(part / fades) + fold
       - (part > lap ? lapHumanSkin((part - lap) / (1 - lap)) * head.steep(Math.max(0, eye[0] + at[0]), eye[1] + at[1]) : 0)];
   });
   const [near, far]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [skin[3]!, skin.at(-1)!];
-  const body: AutoMovieVector3Tuple = [near[0], near[1], Math.min(near[2], back[2]) - BEHIND];
-  const inside: AutoMovieVector3Tuple = V.scale(V.unit(back) ?? back, UNDER * radius);
-  // The wall from there back to the margin. In the inner corner of the lower lid the caruncle takes its place.
+  const body: AutoMovieVector3Tuple = [near[0], near[1], Math.min(near[2], back[2]) - BEHIND * length];
+  const inside: AutoMovieVector3Tuple = V.scale(faceHumanEyeball(back, radius + FILM), UNDER.wall * radius);
+  // The wall from there back to the margin. In the inner corner the walls of both lids meet and stand for the caruncle.
   const wall: AutoMovieVector3Tuple[] = [[0.7, 0.3], [0.35, 0.65]].map(([deep, near]) => V.combine([[deep!, inside], [near!, back]]));
-  if (lid === "lower") {
-    const way: number = Math.min(1, share / CARUNCLE.share);
-    const [, top]: AutoMovieVector3Tuple = inner(share, "upper");
-    const lift: number = CARUNCLE.rise * 4 * way * (1 - way) - CARUNCLE.deep;
-    const floor: AutoMovieVector3Tuple[] = ([[top + CARUNCLE.past, -1], [(back[1] + top) / 2, 0]] as const)
-      .map(([y, more]) => [back[0], y, shell(radius, back[0], y) + lift + more]);
-    const gone: number = smoothHumanShare((share - CARUNCLE.share) / (CARUNCLE.gone - CARUNCLE.share));
-    floor.forEach((point, i) => { wall[i] = betweenHumanPoints(point, wall[i]!, gone); });
-  }
+
   return [
-    back, V.combine([[0.5, back], [0.5, edge], [FULL, [0, 0, 1]]]), V.combine([[1 - ROUND, edge], [ROUND / 2, back], [ROUND / 2, skin[0]!]]), ...skin,
-    [far[0], far[1], far[2] - BEHIND] satisfies AutoMovieVector3Tuple,
-    body, inside, ...wall,
+    back, V.combine([[0.5, back], [0.5, edge], [FULL * length, [0, 0, 1]]]), V.combine([[1 - ROUND, edge], [ROUND / 2, back], [ROUND / 2, skin[0]!]]), ...skin,
+    [far[0], far[1], far[2] - BEHIND * length] satisfies AutoMovieVector3Tuple,
+    body, V.scale(back, UNDER.deep * radius / V.norm(back)), inside, ...wall,
   ].map((point) => V.add(eye, point));
 }

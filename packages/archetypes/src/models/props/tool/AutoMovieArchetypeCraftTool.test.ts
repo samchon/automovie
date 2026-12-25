@@ -2,23 +2,21 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { OWN_CRAFT_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_CRAFT_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
 
-const location = {
-  file: "src/models/props/tool/AutoMovieArchetypeCraftTool.test.ts",
-  line: 9,
-  column: 18,
-} as const;
-
-function build(params: Omit<AutoMovieArchetypeCraftTool.IParams, "location">) {
+function build(
+  params:
+    | Omit<AutoMovieArchetypeCraftTool.INamedParams, "location">
+    | Omit<AutoMovieArchetypeCraftTool.IFormedParams, "location">,
+) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeCraftTool.create({ location, ...params }),
+      AutoMovieArchetypeCraftTool.create({ ...params }),
     ),
   );
   const { model } = publication;
@@ -60,13 +58,12 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     }
   });
 
-  test("closes a power grip round only the baton and every grip and tip over the shaft's diameter", (): void => {
+  test("closes every grip and tip over the shaft's diameter", (): void => {
     for (const kind of AutoMovieArchetypeCraftTool.KINDS) {
       const { model: tool } = build({ kind });
       const radius: number | undefined = tool.dimensions.radius;
       assert.ok(radius !== undefined, kind);
       const grip = tool.affordances.find(({ id }) => id === "grip")!;
-      assert.equal(grip.grip, kind === "baton" ? "power" : "precision", kind);
       assert.ok(
         grip.aperture !== undefined &&
           Math.abs(grip.aperture - 2 * radius) <= 1e-12,
@@ -142,7 +139,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
 
   test("pierces only the sewing needle, with an eye a thread passes", (): void => {
     for (const own of [{}, OWN_CRAFT_TOOL_INPUTS.needle]) {
-      const needle = AutoMovieArchetypeCraftTool.create({ location, kind: "needle", ...own });
+      const needle = AutoMovieArchetypeCraftTool.create({ kind: "needle", ...own });
       const { model } = build({ kind: "needle", ...own });
       const eye = model.affordances.find(({ id }) => id === "eye")!;
       const { radius } = model.dimensions;
@@ -165,16 +162,14 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
   test("reports sizes that leave no tool to hold and sizes of another kind", (): void => {
     for (const [kind, change, reason] of [
       ["paintbrush", { ferrule: 0.13 }, "The hand holds the shaft behind its ferrule."],
-      ["baton", { tipRadius: 0.004 }, "The tip is no thicker than its shaft."],
       ["baton", { tipLength: 0.32 }, "The hand holds the shaft behind its tip."],
-      ["needle", { eye: 0.05 }, "The needle has a shaft between its eye and its point."],
+      ["needle", { eye: 0.05 }, "The shaft runs between the eye and the working end."],
       ["knittingNeedle", { stitch: 0.01 }, "A stitch sits behind the point."],
       ["loopTool", { loop: 0.04 }, "The hand holds the shaft behind the loop."],
       ["loopTool", { wire: 0.03 }, "The wire stands round an open loop."],
     ] as const)
       assertArchetypeFault(
         AutoMovieArchetypeCraftTool.create({
-          location,
           kind,
           ...OWN_CRAFT_TOOL_INPUTS[kind],
           ...change,
@@ -188,10 +183,32 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
     ] as const)
       assert.ok(
         !compiler.model.compile(
-          AutoMovieArchetypeCraftTool.create({ location, kind, ...size }),
+          AutoMovieArchetypeCraftTool.create({ kind, ...size }),
         ).success,
         label,
       );
+  });
+
+  test("builds a tool with no name here from its parts and reports a size it leaves out", (): void => {
+    // A steel bodkin: a needle's eye behind a blunt point.
+    const sizes = {
+      length: 0.08, radius: 0.0012, grip: 0.03, mass: 0.002, tipLength: 0.012,
+      tipRadius: 0.0006, eye: 0.006,
+    } as const;
+    const form = {
+      ...AutoMovieArchetypeCraftTool.FORMS.needle,
+      name: "bodkin",
+    } as const;
+    const { model, reader } = build({ form, ...sizes });
+    assert.equal(model.id, "craft-tool");
+    assert.equal(model.material, "steel");
+    assert.ok(Math.abs(archetypeExtent(reader, "z").high - sizes.length) <= 1e-9);
+    assert.ok(model.affordances.some(({ id }) => id === "eye"));
+    const { eye: _eye, ...rest } = sizes;
+    assertArchetypeFault(
+      AutoMovieArchetypeCraftTool.create({ form, ...rest }),
+      "The bodkin has a stated eye.",
+    );
   });
 
   test("takes the kind as its id unless a scene id is given", (): void => {

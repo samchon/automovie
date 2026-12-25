@@ -1,18 +1,20 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import { AutoMovieGeometrySolidBlendChain } from "../../geometry/solid/AutoMovieGeometrySolidBlendChain";
-
-import { solidChainSurface } from "../solid-join/solidChainSurface";
-import type { IProfiledConstructionSplitBandMade } from "./IProfiledConstructionSplitBandMade";
-import { constructionSplitBandSections } from "./constructionSplitBandSections";
 import type {
-  IAutoMovieConstructionSplitBand,
-} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionBandProfile64,
 } from "../../geometry/construction/IAutoMovieConstructionBandProfile64";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import { AutoMovieGeometrySolidBlendChain } from "../../geometry/solid/AutoMovieGeometrySolidBlendChain";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
+import type { IProfiledConstructionSplitBandMade } from "./IProfiledConstructionSplitBandMade";
+import { constructionSplitBandSections } from "./constructionSplitBandSections";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

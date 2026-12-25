@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,13 +9,12 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeRowingMachine.test.ts", line: 11, column: 18 };
 const gym = { ...GYM_INPUTS.rower, legs: "standard" } as const;
 /** The maker's machine on its standard legs: a seat 14 in high, 57 lb in all. */
-const STANDARD = { seatHeight: 14 * 0.0254, mass: 57 * 0.45359237 } as const;
+const STANDARD = { seatHeight: 14 * AutoMovieArchetypeUnits.INCH, mass: 57 * AutoMovieArchetypeUnits.POUND } as const;
 /** An author's own short machine for a child, low and closed, on no maker's legs. */
 const short = {
-  length: 1.7, width: 0.5, seatHeight: 0.28, mass: 18, chain: 0.004,
+  legs: "specimen", length: 1.7, width: 0.5, seatHeight: 0.28, mass: 18, chain: 0.004,
   handleWidth: 0.36, rail: 0.06, seatWidth: 0.24, seatDepth: 0.2, seatThickness: 0.04,
   reach: 0.7, plateWidth: 0.1, plateHeight: 0.22, plateThickness: 0.015, tilt: 50,
   grip: 0.025, footDepth: 0.05, caseWidth: 0.2, caseHeight: 0.3, caseDepth: 0.3,
@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
       [short, 1.7, 0.5, 0.28, 18],
     ] as const) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeRowingMachine.create({ location, ...params }),
+        AutoMovieArchetypeRowingMachine.create({ ...params }),
       );
       assertNear(archetypeExtent(reader, "z").size, length, "length");
       assertNear(archetypeExtent(reader, "x", ["rearFoot"]).size, width, "width");
@@ -56,7 +56,7 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
 
   test("draws the chain after the handle, and carries neither seat nor fan with it", (): void => {
     for (const params of [gym, short]) {
-      const { reader, site, line } = prepareArchetype(AutoMovieArchetypeRowingMachine.create({ location, ...params }));
+      const { reader, site, line } = prepareArchetype(AutoMovieArchetypeRowingMachine.create({ ...params }));
       const rest = line("chain");
       const drawn = line("chain", { handleTravel: [params.handleTravel] });
       assertNear(rest.length, params.handleInset - params.caseDepth, "chain at rest");
@@ -69,9 +69,10 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
   test("turns a fan inside its housing, clear of it all round", (): void => {
     const { fan } = gym;
     const { model, reader, affordance, site } = prepareArchetype(
-      AutoMovieArchetypeRowingMachine.create({ location, ...gym }),
+      AutoMovieArchetypeRowingMachine.create({ ...gym }),
     );
-    assert.equal(affordance("fan").kind, "crank");
+    const wheel = affordance("fan");
+    assert.ok(wheel.kind === "hinge" && wheel.endless);
     assertNear(affordance("fan").radius!, fan.diameter / 2, "fan");
     assertNear(archetypeExtent(reader, "x", ["fan"]).size, fan.thickness, "fan thickness");
     for (const axis of ["y", "z"] as const) {
@@ -85,7 +86,7 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     const housing = (from: typeof model): number => from.parts
       .filter(({ name }) => name === "flywheel")
       .reduce((mass, { id }) => mass + from.masses[id]!, 0);
-    const closed = prepareArchetype(AutoMovieArchetypeRowingMachine.create({ location, ...gym, fan: undefined })).model;
+    const closed = prepareArchetype(AutoMovieArchetypeRowingMachine.create({ ...gym, fan: undefined })).model;
     assert.ok(housing(model) > 0);
     assert.ok(housing(model) < housing(closed));
     assert.ok(!closed.affordances.some(({ id }) => id === "fan"));
@@ -93,7 +94,7 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
 
   test("takes a seat height or a mass over the legs, and reports what cannot meet", (): void => {
     const create = (params: Partial<AutoMovieArchetypeRowingMachine.IParams>) =>
-      AutoMovieArchetypeRowingMachine.create({ location, ...gym, ...params });
+      AutoMovieArchetypeRowingMachine.create({ ...gym, ...params });
     const raised = prepareArchetype(create({ seatHeight: 0.45 }));
     assertNear(raised.site("seat").y, 0.45, "stated seat");
     assertNear(raised.model.properties!.mass, STANDARD.mass, "the legs' mass");
@@ -103,7 +104,7 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     assertArchetypeFault(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
     assertArchetypeFault(create({ handleInset: 0.4 }), /handle enters .* into fan/);
     assertArchetypeFault(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
-    assertArchetypeFault(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
-    assertArchetypeFault(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
+    assertArchetypeFault(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /within the length of the housing/);
+    assertArchetypeFault(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /stays stand in the housing beside the fan/);
   });
 });

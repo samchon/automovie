@@ -14,14 +14,15 @@ import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageF
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
 import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
+import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
+import { settleRecoveryCameraSeedControls } from "./settleRecoveryCameraSeedControls";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 import { relocateRecoveryCameraViews } from "./relocateRecoveryCameraViews";
 import { selectRecoveryCameraViews } from "./selectRecoveryCameraViews";
@@ -35,7 +36,8 @@ import { selectRecoveryCameraViews } from "./selectRecoveryCameraViews";
  * another way to observe features in their place.
  * Appearance repetition, occlusion and large viewpoint changes may leave no
  * observable camera and must be refused. The first two views with a pixel chart
- * are compared; every other view is named by a finding.
+ * are compared; every other view is named by a finding, and so is a setting
+ * without a meaning, which is assumed.
  *
  * A completed operation is partial: the artifact may accept a conditional
  * relative pose or record every camera refusal, and neither outcome recovers a
@@ -75,24 +77,26 @@ export function estimateRecoveryCameraPair(
       failure: IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraPairEstimate | null, IAutoMovieRecoveryError>,
     ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
       return interruptedRecovery<IAutoMovieRecoveryCameraPairEstimate>(
-        operator, { ...failure, errors: [...findings, ...failure.errors] },
+        operator,
+        { ...failure, errors: [...findings, ...failure.errors] },
       );
     }
     const chosen: IAutoMovieRecoveryCameraPairInput = {
       ...input,
       objectId,
       views: pair.map((view: number) => named[view]!),
+      ...settleRecoveryCameraSeedControls(input.policy, input.budget, findings),
     };
     const admission: ReturnType<typeof admitRecoveryCameraPair> = admitRecoveryCameraPair(
       chosen,
     );
     if (!admission.success)
-      return stop({ ...admission, errors: relocateRecoveryCameraViews(admission.errors, pair) });
+      return stop({ ...admission, value: null, errors: relocateRecoveryCameraViews(admission.errors, pair) });
     const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult = admission.value;
     const stable: IAutoMovieRecoveryCameraPairInput = {
       ...chosen,
-      policy: { ...input.policy },
-      budget: { ...input.budget },
+      policy: { ...chosen.policy },
+      budget: { ...chosen.budget },
       views: chosen.views.map(
         (view: (typeof chosen.views)[number]): typeof view => ({
           ...view,
@@ -127,7 +131,12 @@ export function estimateRecoveryCameraPair(
     if (start?.success === false) return stop(start);
     for (const view of stable.views) {
       const extracted: ReturnType<typeof observeRecoveryImageFeatures> =
-        observeRecoveryImageFeatures(view, stable.policy, stable.budget, options.extractor ?? RECOVERY_SCALE_SPACE_EXTRACTOR);
+        observeRecoveryImageFeatures(
+          view,
+          stable.policy,
+          stable.budget,
+          options.extractor ?? RECOVERY_SCALE_SPACE_EXTRACTOR,
+        );
       if (!extracted.success) return stop(extracted);
       features.push(extracted.value);
       const polled: ReturnType<typeof checkpoint> = checkpoint(

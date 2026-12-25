@@ -2,17 +2,17 @@
 
 ## Method
 
-Take the first way that gives the required result:
+Calculate as little as the picture needs. AutoMovie is no simulator of the real world. Take the first way that gives the picture:
 
-1. Skip a result that no output, effect or check uses.
-2. Evaluate a closed form whose conditions hold.
-3. Solve only for the unknowns that no closed form gives.
-4. Simulate only motion that depends on its own earlier states, for the affected parts and interval. If only the final rest is read, solve for that rest.
+1. Skip a result that no output, effect or check uses, or that makes no visible difference.
+2. Declare a path, a cycle, a constraint, or a base motion with the target laid on it.
+3. Evaluate a closed form whose conditions hold.
+4. Solve only for the unknowns that no closed form gives, such as the joints of a rig that reaches a target.
+5. Simulate only a response that none of these can show, for the affected parts and interval. If only the final rest is read, solve for that rest.
 
 ## Start from the base
 
-- Where the request names a base, such as a declared motion or pose, keep it. Solve only the instants and parts where it misses the request, and stay as near to it as possible. The result of an earlier call is no base.
-- After an edit, [recompute only what depends on it](reuse.md#change-an-input).
+- Where the request names a base, such as a declared motion or pose, keep it. Solve only the instants and parts where it misses the request, and stay as near to it as possible.
 
 ## Stage
 

@@ -43,9 +43,14 @@ export function planGltfMorphs(
     const usable: boolean = fits(target);
     if (!usable) {
       lost.add(slot);
-      tell(invalid(target.name, "A target cannot address the delivered vertices. It is written without any change."));
+      tell(
+        invalid(
+          target.name,
+          "A target cannot address the delivered vertices. It is written without any change.",
+        ),
+      );
     }
-    const size: number = usable ? indices?.length ?? count : 0;
+    const size: number = usable ? (indices?.length ?? count) : 0;
     let sparse: IGltfSparseIndices | undefined;
     if (indices && size > 0) {
       const last: number = indices[size - 1]!;
@@ -211,14 +216,22 @@ export function planGltfMorphs(
   }
 
   /** Whether a target has one finite triple for each vertex it names, in order. */
-  function fits({ indices, positions, normals: directions }: IAutoMovieMeshMorphTarget): boolean {
+  function fits(
+    { indices, positions, normals: directions }: IAutoMovieMeshMorphTarget,
+  ): boolean {
     const size: number = indices?.length ?? count;
-    if (positions.length !== 3 * size || (directions && directions.length !== 3 * size)) return false;
+    if (
+      positions.length !== 3 * size ||
+      (directions &&
+      directions.length !== 3 * size)
+    )
+      return false;
     let previous: number = -1;
     if (indices)
       for (let k: number = 0; k < size; ++k) {
         const vertex: number = indices[k]!;
-        if (!Number.isInteger(vertex) || vertex <= previous || vertex >= count) return false;
+        if (!Number.isInteger(vertex) || vertex <= previous || vertex >= count)
+          return false;
         previous = vertex;
       }
     for (const values of [positions, directions ?? []])

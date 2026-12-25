@@ -1,22 +1,17 @@
 import {
   AutoMovieGeometryImplicitSkinning,
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHelperBone,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
-import { prepareHumanKneeFold } from "./prepareHumanKneeFold";
 
 /**
  * Prepare a stateful contact-bake evaluator over one immutable bake
@@ -26,24 +21,8 @@ import { prepareHumanKneeFold } from "./prepareHumanKneeFold";
  */
 export function createHumanContactBakeEvaluator(
   context: IHumanContactBakeContext,
-  onBindJob?: (bone: AutoMovieHumanoidBone) => void,
 ): (jobIndex: number, angle: number) => IHumanContactSampleResult {
-  const helpers: readonly IAutoMovieHelperBone[] =
-    context.skeleton.helpers ?? [];
-  const follow: ReturnType<
-    typeof Rig.prepareResolveHelperFollow
-  > = Rig.prepareResolveHelperFollow(
-    context.skeleton,
-    context.jointAxes,
-    context.restFrames,
-  );
-  const resolve: ReturnType<
-    typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
-  > = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    context.skeleton,
-    context.jointAxes,
-    context.restFrames,
-  );
+  const { rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(context.rig);
   const contactIndex: AutoMovieGeometryImplicitSkinning.IRegionIndex =
     AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
       regions: context.regions,
@@ -82,7 +61,6 @@ export function createHumanContactBakeEvaluator(
       | undefined = projectors[jobIndex];
     if (projector === undefined) {
       const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
-      onBindJob?.(job.bone);
       projector = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         {
           ...baseMesh,
@@ -91,8 +69,7 @@ export function createHumanContactBakeEvaluator(
             pairs: job.pairs as [number, number][],
           },
         },
-        context.restBones,
-        helpers,
+        rest,
         // Baking poses are pure joint flexions with zero driven morph weights,
         // so pieces need no morph-target scatter.
         { index: contactIndex, skipTargets: true },
@@ -102,28 +79,23 @@ export function createHumanContactBakeEvaluator(
     return projector;
   }
 
-  const folds = context.jobs.map((job) => prepareHumanKneeFold(context, job));
   return (jobIndex: number, angle: number): IHumanContactSampleResult => {
     const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
     const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
       projectorOf(jobIndex);
-    const placed: IAutoMoviePose = follow({
-      skeleton: context.skeleton.id,
-      root: null,
-      joints: [
-        { bone: job.bone, flexion: angle, abduction: null, twist: null },
-      ],
-    });
-    const posed: readonly IAutoMovieResolvedBone[] = resolve(placed);
+    const { bones } = place([
+      { coordinate: { of: job.bone, axis: "flexion" }, value: angle },
+    ]);
     const corrected: Float64Array | undefined =
       context.skin.correctives === undefined
         ? undefined
-        : (offsets ??= AutoMovieGeometrySkinning.prepareSkinOffsets(baseMesh, context.restBones, helpers))(
-            posed,
-            placed.helpers,
-          );
+        : (offsets ??= AutoMovieGeometrySkinning.prepareSkinOffsets(baseMesh, rest))(bones);
     const { vertices, positions } = project(
-      posed, undefined, placed.helpers, undefined, undefined, corrected, folds[jobIndex]?.(angle),
+      bones,
+      undefined,
+      undefined,
+      undefined,
+      corrected,
     );
     return { vertices, shifts: positions };
   };

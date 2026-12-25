@@ -19,13 +19,12 @@ export namespace IAutoMovieRefineSubdivisionCage {
     readonly cage: IAutoMovieSubdivisionCage;
 
     /**
-     * Number of uniform refinement steps, a whole number of at least 1. Each
-     * step quadruples the quads and the rows of the table.
-     *
-     * @minimum 1
-     * @multipleOf 1
+     * Uniform refinement steps, each of which quadruples the quads and the rows
+     * of the table: a whole number of at least 1 where the depth is part of the
+     * design, or the deviation that the fewest steps keep. The table states the
+     * steps taken.
      */
-    readonly levels: number;
+    readonly levels: number | IDeviation;
 
     /**
      * Whether evaluated positions are Catmull-Clark limit positions; omitted
@@ -44,6 +43,17 @@ export namespace IAutoMovieRefineSubdivisionCage {
      * list of each tag.
      */
     readonly semanticCageFaces?: Readonly<Record<string, readonly number[]>>;
+  }
+
+  /** The accuracy from which the number of refinement steps follows. */
+  export interface IDeviation {
+    /**
+     * Permitted distance of the last level's vertices from their limits, read
+     * on the cage as it is given, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly deviation: number;
   }
 
   /** Resulting table and its refined topology. */

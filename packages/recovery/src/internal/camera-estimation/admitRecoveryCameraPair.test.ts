@@ -46,8 +46,11 @@ describe("admitRecoveryCameraPair", (): void => {
     assertRecoveryAdmissionFailure(admitRecoveryCameraPair({ ...source, budget: { ...source.budget, maxPixels: 11 } }), /pixels exceed/u);
   });
 
-  test("admits the seed controls", (): void => {
+  test("gives the charts beside the name of a control without a meaning", (): void => {
     const source: IAutoMovieRecoveryCameraPairInput = input();
-    assertRecoveryAdmissionFailure(admitRecoveryCameraPair({ ...source, budget: { ...source.budget, maxFeatures: 0 } }), /invalid seed budget/u);
+    const result = admitRecoveryCameraPair({ ...source, budget: { ...source.budget, maxFeatures: 0 } });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.budget.maxFeatures"]);
+    assert.deepEqual(result.value, requireRecoveryValue(admitRecoveryCameraPair(source)));
   });
 });

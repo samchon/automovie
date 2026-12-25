@@ -57,15 +57,6 @@ export interface ISkinPose {
   palette: Float64Array;
 
   /**
-   * The stretch table of a {@link HelperStretchSkeleton}, `SKIN_STRETCH_STRIDE`
-   * entries per skeleton slot, or null for any other skeleton.
-   */
-  stretch: Float64Array | null;
-
-  /** Inverse of the original bind, independent of the current placement. */
-  stretchInverse: THREE.Matrix4 | null;
-
-  /**
    * The bind matrix, its inverse and each weighted joint's world and inverse
    * rest matrices the joint table was written from, 16 elements each.
    */
@@ -107,7 +98,7 @@ export interface ISkinPose {
   /** Per-pose reusable scratch workspace for {@link computeSkinPoseEnvelope}. */
   readonly envelopeWorkspace: ISkinEnvelopeWorkspace;
 
-  /** Per-pose reusable matrix scratch for {@link writeSkinJoint} and {@link writeSkinStretch}. */
+  /** Per-pose reusable matrix scratch for {@link writeSkinJoint}. */
   readonly jointMatrix: THREE.Matrix4;
 
   /** Per-pose reusable rotation scratch for {@link writeSkinJoint}. */

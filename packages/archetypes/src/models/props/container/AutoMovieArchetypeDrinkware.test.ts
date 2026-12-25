@@ -1,6 +1,6 @@
+import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelReader,
   IAutoMovieModelSiteRequest,
 } from "@automovie/interface";
@@ -12,7 +12,7 @@ import { CUP_INPUTS } from "../../../executable/cases/internal/CUP_INPUTS";
 import { MUG_INPUTS } from "../../../executable/cases/internal/MUG_INPUTS";
 import { impactBottle } from "../../../executable/cases/internal/impactBottle";
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import {
   prepareStationery,
@@ -22,14 +22,8 @@ import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "src/models/props/container/AutoMovieArchetypeDrinkware.test.ts",
-  line: 26,
-  column: 18,
-};
-
 function bottle(height: number) {
-  return AutoMovieArchetypeDrinkware.create({ location: { file: "src/models/props/container/AutoMovieArchetypeDrinkware.test.ts", line: 12, column: 10 },
+  return AutoMovieArchetypeDrinkware.create({
     id: "water", kind: "waterBottle", diameter: 0.065, neckDiameter: 0.028,
     neckHeight: 0.059, height, wall: 0.0004, mass: 0.0225,
     fullContents: 0.5, fill: 0.5,
@@ -63,7 +57,7 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     },
   });
   try {
-    const carton = AutoMovieArchetypeBox.create({ location: { file: "src/models/props/container/AutoMovieArchetypeDrinkware.test.ts", line: 46, column: 20 },
+    const carton = AutoMovieArchetypeBox.create({
       id: "carton", width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, sideHandles: true,
     });
     const start = performance.now();
@@ -71,7 +65,7 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     const prepare = (id: string, sites: string[]) =>
       requireArchetypeFixture(compiler.model.prepare(id, { tables: ["site"], sites }));
     const water = requireArchetypeFixture(compiler.model.compile("water"));
-    near(water.model.properties!.mass, 0.2725);
+    near(water.model.properties!.mass, 0.0225);
     const original = prepare("water", ["body", "mouth"]);
     const grips = prepare("carton", ["left", "right"]);
     const prepared = performance.now();
@@ -128,7 +122,7 @@ function close(actual: number, expected: number, label: string): void {
 test("declares stemmed wine glasses, stock and specimen beer bottles, and mug handles", (): void => {
   const wine = prepareStationery(
     AutoMovieArchetypeDrinkware.create(
-      { location, kind: "wineGlass", wall: 0.002, mass: 0.19 },
+      { kind: "wineGlass", wall: 0.002, mass: 0.19 },
       1,
     ),
   );
@@ -151,15 +145,14 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
 
   const stock = prepareStationery(
     AutoMovieArchetypeDrinkware.create({
-      location,
       kind: "beerBottle",
       model: "oi30416",
       wall: 0.0025,
       neckHeight: 0.06,
     }),
   );
-  close(archetypeExtent(stock.reader, "y").size, 0.2229, "oi30416 height");
-  close(stock.model.properties!.mass, 0.205, "oi30416 mass");
+  close(archetypeExtent(stock.reader, "y").size, DRINKWARE_MODELS.beerBottle.oi30416.height, "oi30416 height");
+  close(stock.model.properties!.mass, DRINKWARE_MODELS.beerBottle.oi30416.mass, "oi30416 mass");
   close(
     stationerySite(stock.model, "mouth").frame.translation.y,
     0.2229,
@@ -167,15 +160,15 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
   );
 
   const specimen = prepareStationery(
-    AutoMovieArchetypeDrinkware.create({ location, ...impactBottle(1) }),
+    AutoMovieArchetypeDrinkware.create({ ...impactBottle(1) }),
   );
   close(archetypeExtent(specimen.reader, "y").size, 0.246, "specimen height");
-  close(specimen.model.properties!.mass, 0.785, "full specimen mass");
+  close(specimen.model.properties!.mass, DRINKWARE_MODELS.beerBottle.oi30242.mass, "specimen mass without its beer");
 
   const mug = prepareStationery(
-    AutoMovieArchetypeDrinkware.create({ location, ...MUG_INPUTS }),
+    AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS }),
   );
-  const handle = stationerySite(mug.model, "handle");
+  const handle = stationerySite(mug.model, "grip");
   close(handle.length!, MUG_INPUTS.handleLoop, "mug handle loop");
   close(handle.aperture!, MUG_INPUTS.handleDiameter, "mug handle aperture");
 });
@@ -183,7 +176,6 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
 test("reports cross-kind, missing, and geometrically impossible drinkware inputs", (): void => {
   const mugStem = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeDrinkware.create({
-      location,
       ...MUG_INPUTS,
       stemLength: 0.055,
     }),
@@ -196,7 +188,6 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
 
   const cupNeck = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeDrinkware.create({
-      location,
       ...CUP_INPUTS,
       neckDiameter: 0.026,
     }),
@@ -209,7 +200,6 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
 
   const missingCharge = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeDrinkware.create({
-      location,
       ...MUG_INPUTS,
       fill: 0.5,
     }),
@@ -224,7 +214,6 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
 
   const missingMass = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeDrinkware.create({
-      location,
       kind: "glass",
       wall: 0.003,
       height: 0.12,
@@ -240,7 +229,6 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
   assert.ok(
     !archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeDrinkware.create({
-        location,
         ...MUG_INPUTS,
         handleLoop: 0.09,
       }),
@@ -251,7 +239,7 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
   assert.ok(
     !archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeDrinkware.create(
-        { location, kind: "wineGlass", wall: 0.06, mass: 0.19 },
+        { kind: "wineGlass", wall: 0.06, mass: 0.19 },
         1,
       ),
     ).success,
@@ -261,7 +249,6 @@ test("reports cross-kind, missing, and geometrically impossible drinkware inputs
   assert.ok(
     !archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeDrinkware.create({
-        location,
         kind: "beerBottle",
         model: "oi30416",
         wall: 0.005,

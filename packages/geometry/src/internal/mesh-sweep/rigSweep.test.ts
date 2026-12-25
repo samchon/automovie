@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSweep } from "@automovie/interface";
+import type { IAutoMovieResolvedBone, IAutoMovieSweep } from "@automovie/interface";
 
+import { bufferBones } from "./bufferBones";
 import { rigSweep } from "./rigSweep";
 import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
@@ -31,7 +32,6 @@ function parameterRig(size: number): IAutoMovieSweepRig {
         { at: 1, section },
       ],
     },
-    preserveVolume: false,
   });
 }
 
@@ -87,8 +87,45 @@ describe("rigSweep parameter samples", () => {
           0,
           0,
         ]),
-      /parameter sweep cell weight is not representable/,
+      /sweep cell weight is not representable/,
     );
+  });
+});
+
+describe("rigSweep in play", () => {
+  test("keeps its surface when the bones fold the spine back on itself", () => {
+    const section: IAutoMovieSweep.IStation["section"] = { type: "polygon", points: [[0.1, 0], [0, 0.1], [-0.1, 0], [0, -0.1]].map(([x, y]) => ({ x: x!, y: y! })) };
+    const rig: IAutoMovieSweepRig = rigSweep({
+      sweep: {
+        spine: { points: [0, 1, 2].map((y) => ({ x: 0, y, z: 0 })), normal: { x: 0, y: 0, z: 1 } },
+        stations: [0, 0.5, 1].map((at) => ({ at, section })),
+      },
+      binding: {
+        points: [0, 0, 1],
+        stations: [[{ bone: 0, weight: 1 }], [{ bone: 0, weight: 1 }], [{ bone: 1, weight: 1 }]],
+      },
+    });
+    const write = rig.sample(0.75, 0, [0, 0, 0, 0]);
+    rig.probe(0.5, 0);
+    rig.seal();
+    const joint = (bone: string, y: number, folded: boolean): IAutoMovieResolvedBone => ({
+      bone,
+      localRotation: { x: 0, y: 0, z: 0, w: 1 },
+      worldPosition: { x: 0, y, z: 0 },
+      // Half a turn about z.
+      worldRotation: folded ? { x: 0, y: 0, z: 1, w: 0 } : { x: 0, y: 0, z: 0, w: 1 },
+    });
+    const motion = bufferBones([joint("lower", 0, false), joint("upper", 1, false)]);
+    motion.update([joint("lower", 0, false), joint("upper", 1, true)]);
+    rig.pose(motion);
+    const out: Float64Array = new Float64Array(3);
+    write(out, 0);
+    assert.ok([...rig.frames, ...rig.scales, ...rig.probes, ...out].every(Number.isFinite));
+    // Halfway back the section lies between the two joints, one radius off the line.
+    assert.ok(out[1]! > 0 && out[1]! < 1);
+    assert.ok(Math.abs(Math.hypot(out[0]!, out[2]!) - 0.1) <= 1e-9, `${out}`);
+    // At the fold the surface still faces outward from the line.
+    assert.ok(Math.abs(rig.probes[1]!) <= 1e-9, `${rig.probes}`);
   });
 });
 

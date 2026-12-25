@@ -1,5 +1,5 @@
-import type { IAutoMovieConstructionKnownPortSource } from "./IAutoMovieConstructionKnownPortSource";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionKnownPortSource } from "./IAutoMovieConstructionKnownPortSource";
 
 /**
  * Resolved original field and its chart map on one side of a known port. The

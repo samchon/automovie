@@ -14,9 +14,10 @@ import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
-type IBody = Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>;
+type IBody = Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "highHipCircumference" | "forearmBreadth" | "forearmDepth">;
 
 const PEOPLE: Readonly<Record<string, IBody>> = {
   F1: humanBodyAnatomyResolve(F1_PARAMETERS),
@@ -34,13 +35,18 @@ const LIMBS: Readonly<Record<string, readonly [IHumanLimbForm, readonly AutoMovi
 const near = (actual: number, expected: number, tolerance: number, message: string): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not ${expected}`);
 
-/** Tape round a tube, read from the points of its skin. */
-function tapeOf(tube: IHumanLimbTube, place: number, [side, front]: readonly [number, number]): number {
+/** From the middle of a tube to its skin in a direction, read from the points of the skin. */
+function radiusOf(tube: IHumanLimbTube, place: number, [side, front]: readonly [number, number]): (direction: number) => number {
   const frame: ReturnType<IHumanLimbTube["frame"]> = tube.frame(place);
-  return tapeHumanSkin((direction) => {
+  return (direction) => {
     const off: AutoMovieVector3Tuple = V.sub(tube.at(place, direction), frame.origin);
     return Math.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
-  });
+  };
+}
+
+/** Tape round a tube. */
+function tapeOf(tube: IHumanLimbTube, place: number, middle: readonly [number, number]): number {
+  return tapeHumanSkin(radiusOf(tube, place, middle));
 }
 
 /** Middle of the skin at a place: half way between two opposite points. */
@@ -49,6 +55,52 @@ function middleOf(tube: IHumanLimbTube, place: number): [number, number] {
   const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [tube.at(place, 0), tube.at(place, 90)];
   return [V.dot(V.sub(b, origin), side), V.dot(V.sub(a, origin), front)];
 }
+
+test("the forearm has the breadth and the depth that were measured on it, together or alone", (): void => {
+  const [form, joints] = LIMBS.arm!;
+  const body: IBody = PEOPLE["average woman"]!;
+  const place: number = form.stations.find(({ section }) => section === "forearm")!.place;
+  const read = (more: Partial<IBody>): [breadth: number, depth: number] => {
+    const told: string[] = [];
+    const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], { ...body, ...more }, (measure) => told.push(measure));
+    const middle: [number, number] = middleOf(tube, place);
+    assert.deepEqual(told, []);
+    near(tapeOf(tube, place, middle), body.forearmCircumference, 0.05, "tape");
+    const radius: (direction: number) => number = radiusOf(tube, place, middle);
+    return [spanHumanSkin(radius, 0), spanHumanSkin(radius, 90)];
+  };
+  assert.equal(body.forearmBreadth, undefined);
+  const [breadth, depth]: [number, number] = read({});
+  for (const share of [0.96, 1.04]) {
+    const [wide, deep]: [number, number] = [breadth * share, depth / share];
+    const together: [number, number] = read({ forearmBreadth: wide, forearmDepth: deep });
+    near(together[0], wide, 0.15, "breadth");
+    near(together[1], deep, 0.15, "depth");
+    near(read({ forearmBreadth: wide })[0], wide, 0.15, "breadth alone");
+    near(read({ forearmDepth: deep })[1], deep, 0.15, "depth alone");
+  }
+});
+
+test("the trunk has the top hip girth that was measured, and that of the form where none was", (): void => {
+  const [form, joints] = LIMBS.trunk!;
+  const place: number = form.stations.find(({ own }) => own === "highHipCircumference")!.place;
+  for (const body of Object.values(PEOPLE)) {
+    const read = (more: Partial<IBody>, at: number = place): number => {
+      const told: string[] = [];
+      const tube: IHumanLimbTube = prepareHumanLimbTube(form, joints, [0, 0, 1], { ...body, ...more }, (measure) => told.push(measure));
+      assert.ok(!told.includes("highHipCircumference"));
+      return tapeOf(tube, at, middleOf(tube, at));
+    };
+    assert.equal(body.highHipCircumference, undefined);
+    const usual: number = read({});
+    near(usual, 0.526 * body.hipCircumference + 0.51 * body.waistCircumference, 0.05, "unstated");
+    for (const share of [0.98, 1.02]) {
+      near(read({ highHipCircumference: share * usual }), share * usual, 0.05, "stated");
+      for (const { place: other } of form.stations) if (other !== place)
+        near(read({ highHipCircumference: share * usual }, other), read({}, other), 0.05, `the girth at ${other}`);
+    }
+  }
+});
 
 describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
   const lay = (body: IBody): IHumanLimbTube => prepareHumanLimbTube(form, joints, [0, 0, 1], body);
@@ -76,7 +128,9 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
 
   test("keeps its shape when every girth grows alike", (): void => {
     const body: IBody = PEOPLE.F1!;
-    const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) => [name, 1.2 * size])) as unknown as IBody;
+    // The sex and the share of fat are no lengths.
+    const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) =>
+      [name, typeof size === "number" && name !== "bodyFatPercentage" ? 1.2 * size : size])) as unknown as IBody;
     const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), lay(wide)];
     for (const { place } of form.stations)
       for (let direction: number = 0; direction < 360; direction += 30) {

@@ -69,7 +69,9 @@ export namespace AutoMovieMotionContact {
   export function hold(props: IHold): IAutoMovieStagingGroup {
     return act(props, ({ arrives, lasts: stays, stance, a, b, ...join }) => {
       const { moments, end } = meets("contact", arrives, stays);
-      const begin: IAutoMovieStagingRelationEdge | undefined = arrives === undefined ? join.begin : approached(join.begin, at("begin"));
+      const begin: IAutoMovieStagingRelationEdge | undefined = arrives === undefined
+        ? join.begin
+        : approached(join.begin, at("begin"));
       return {
         moments,
         lasting: borne(stance, end),
@@ -128,7 +130,10 @@ export namespace AutoMovieMotionContact {
       return {
         moments,
         way: [
-          ...ends.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
+          ...ends.map((
+            { a, b, ...join }: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft =>
             joined(`bears${index}`, interval, a, facing(b), { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) })),
           ...balancing(balanced, interval),
           ...stood(leading("contact", arrives, end), at("contact"), pose),
@@ -170,19 +175,32 @@ export namespace AutoMovieMotionContact {
    * @returns The act with the moments `begin`, `contact`, `parts` and `end`.
    */
   export function handOver(props: IHandOver): IAutoMovieStagingGroup {
-    return act(props, ({ giver, receiver, arrives, overlap, lasts: stays, place, stance }) => {
-      const { moments, end } = lasts("parts", stays);
-      return {
-        moments: [comes("contact", at("begin"), arrives), follows("parts", at("contact"), overlap), ...moments],
-        lasting: borne(stance, end),
-        way: [
-          ...(giver === null ? [] : [joined("given", during(at("begin"), at("parts")), giver.a, giver.b, giver)]),
-          joined("taken", during(at("contact"), end), receiver.a, receiver.b, { ...receiver, begin: approached(receiver.begin, at("begin")) }),
-          ...(place === null ? [] : [{ ...placed("place", at("contact"), place.frame, place.target), approach: { from: at("begin") } }]),
-          ...stood(leading("contact", arrives, end), at("contact"), stance),
-        ],
-      };
-    });
+    return act(
+      props,
+      ({ giver, receiver, arrives, overlap, lasts: stays, place, stance }) => {
+        const { moments, end } = lasts("parts", stays);
+        return {
+          moments: [
+            comes("contact", at("begin"), arrives),
+            follows("parts", at("contact"), overlap),
+            ...moments,
+          ],
+          lasting: borne(stance, end),
+          way: [
+            ...(giver === null ? [] : [joined("given", during(at("begin"), at("parts")), giver.a, giver.b, giver)]),
+            joined(
+              "taken",
+              during(at("contact"), end),
+              receiver.a,
+              receiver.b,
+              { ...receiver, begin: approached(receiver.begin, at("begin")) },
+            ),
+            ...(place === null ? [] : [{ ...placed("place", at("contact"), place.frame, place.target), approach: { from: at("begin") } }]),
+            ...stood(leading("contact", arrives, end), at("contact"), stance),
+          ],
+        };
+      },
+    );
   }
 
   /** A contact that wanders along a surface. */
@@ -206,19 +224,30 @@ export namespace AutoMovieMotionContact {
    * @returns The act with the moments `begin`, `contact` and `end`.
    */
   export function slide(props: ISlide): IAutoMovieStagingGroup {
-    return act(props, ({ arrives, lasts: takes, stance, way, a, b, ...join }) => {
-      const { moments } = meets("contact", arrives, takes);
-      const interval: IAutoMovieStagingInterval = during(at("contact"), at("end"));
-      return {
-        moments,
-        lasting: borne(stance, at("end")),
-        way: [
-          joined("touches", interval, a, b, { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) }),
-          led("way", interval, b, a, way),
-          ...stood(leading("contact", arrives, at("end")), at("contact"), stance),
-        ],
-      };
-    });
+    return act(
+      props,
+      ({ arrives, lasts: takes, stance, way, a, b, ...join }) => {
+        const { moments } = meets("contact", arrives, takes);
+        const interval: IAutoMovieStagingInterval = during(
+          at("contact"),
+          at("end"),
+        );
+        return {
+          moments,
+          lasting: borne(stance, at("end")),
+          way: [
+            joined("touches", interval, a, b, {
+              ...join,
+              begin: arrives === undefined
+                ? join.begin
+                : approached(join.begin, at("begin")),
+            }),
+            led("way", interval, b, a, way),
+            ...stood(leading("contact", arrives, at("end")), at("contact"), stance),
+          ],
+        };
+      },
+    );
   }
 
   /** A round surface on another one. */
@@ -244,7 +273,14 @@ export namespace AutoMovieMotionContact {
       return {
         moments,
         way: [
-          joined("rolls", interval, a, b, { ...join, hold: { ...OPEN_TURNS, ...join.hold } }, "surfaces"),
+          joined(
+            "rolls",
+            interval,
+            a,
+            b,
+            { ...join, hold: { ...OPEN_TURNS, ...join.hold } },
+            "surfaces",
+          ),
           ...(way === null ? [] : [led("way", interval, b, a, way)]),
         ],
       };
@@ -301,7 +337,10 @@ export namespace AutoMovieMotionContact {
   export function press(props: IPress): IAutoMovieStagingGroup {
     return act(props, ({ end, sites, hold: held, force, clear }) => ({
       moments: [
-        ...sites.flatMap(({ when, lasts: stays }: IPress.ISite, index: number) => [
+        ...sites.flatMap((
+          { when, lasts: stays }: IPress.ISite,
+          index: number,
+        ) => [
           comes(`contact${index}`, at(index === 0 ? "begin" : `leave${index - 1}`), when),
           follows(`leave${index}`, at(`contact${index}`), stays),
         ]),
@@ -357,24 +396,50 @@ export namespace AutoMovieMotionContact {
    *   for each value. `lasts` counts from the last one.
    */
   export function drive(props: IDrive): IAutoMovieStagingGroup {
-    return act(props, ({ arrives, lasts: stays, stance, coordinate, values, pace, a, b, ...join }) => {
-      const contact: StatementDraft = arrives === undefined ? after("contact", at("begin"), 0) : comes("contact", at("begin"), arrives);
-      const { moments, end } = lasts(`value${values.length - 1}`, stays);
-      const reached = (index: number): IAutoMovieInstantReference => at(index === 0 ? "contact" : `value${index - 1}`);
-      return {
-        moments: [contact, ...values.map(({ when }: IDrive.IValue, index: number): StatementDraft => comes(`value${index}`, reached(index), when)), ...moments],
-        lasting: borne(stance, end),
-        way: [
-          joined("holds", during(at("contact"), end), a, b, { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) }),
-          {
-            type: "keys", id: "drives", body: coordinate.body, pace,
-            keys: values.map(({ value }: IDrive.IValue, index: number) => ({
-              at: at(`value${index}`), values: [stated({ of: coordinate.of, axis: coordinate.axis, value })],
-            })),
-          },
-          ...stood(leading("contact", arrives, end), at("contact"), stance),
-        ],
-      };
-    });
+    return act(
+      props,
+      (
+        { arrives, lasts: stays, stance, coordinate, values, pace, a, b, ...join },
+      ) => {
+        const contact: StatementDraft = arrives === undefined
+          ? after("contact", at("begin"), 0)
+          : comes("contact", at("begin"), arrives);
+        const { moments, end } = lasts(`value${values.length - 1}`, stays);
+        const reached = (index: number): IAutoMovieInstantReference =>
+          at(index === 0 ? "contact" : `value${index - 1}`);
+        return {
+          moments: [
+            contact,
+            ...values.map((
+              { when }: IDrive.IValue,
+              index: number,
+            ): StatementDraft => comes(`value${index}`, reached(index), when)),
+            ...moments,
+          ],
+          lasting: borne(stance, end),
+          way: [
+            joined("holds", during(at("contact"), end), a, b, {
+              ...join,
+              begin: arrives === undefined
+                ? join.begin
+                : approached(join.begin, at("begin")),
+            }),
+            {
+              type: "keys",
+              id: "drives",
+              body: coordinate.body,
+              pace,
+              keys: values.map(({ value }: IDrive.IValue, index: number) => ({
+                at: at(`value${index}`),
+                values: [
+                  stated({ of: coordinate.of, axis: coordinate.axis, value }),
+                ],
+              })),
+            },
+            ...stood(leading("contact", arrives, end), at("contact"), stance),
+          ],
+        };
+      },
+    );
   }
 }

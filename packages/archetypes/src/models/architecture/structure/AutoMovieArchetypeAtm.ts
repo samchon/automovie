@@ -4,9 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
+import { ATM_COLORS } from "../../../internal/cabinet-and-appliance/ATM_COLORS";
 import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
-/** Public operations for Auto Movie Archetype Atm. */
+/** A cash machine that stands on its own, with its screen, keys and slots. */
 export namespace AutoMovieArchetypeAtm {
   /**
    * A cash machine with a shelf, a keypad, card, cash and receipt slots and a
@@ -52,7 +53,7 @@ export namespace AutoMovieArchetypeAtm {
    *   hand takes notes from.
    * - `receipt`: the receipt slot 1154 mm up, to the `+X` side, a socket a hand
    *   takes the receipt from.
-   * - `screen`: the 15 in touchscreen's centre on the keypad's centre line, 1126
+   * - `face`: the 15 in touchscreen's centre on the keypad's centre line, 1126
    *   mm up and 70 mm behind the cabinet's front, a surface 305 mm wide and 229
    *   mm tall that a finger touches.
    *
@@ -65,7 +66,7 @@ export namespace AutoMovieArchetypeAtm {
     | "front"
     | KeyId
     | "receipt"
-    | "screen"
+    | "face"
     | "side";
 
   /** The name of a key on the keypad. */
@@ -77,7 +78,7 @@ export namespace AutoMovieArchetypeAtm {
   /** Source location, required mass, optional numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty cash machine mass, kilograms. */
     mass: number;
@@ -93,12 +94,18 @@ export namespace AutoMovieArchetypeAtm {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a cash machine is made to, metres unless stated. */
   export interface IBuild {
-    /** The cabinet's density against the other parts'; it is hollow. */
+    /** The cabinet's density with what stands in it, kilograms per cubic metre. */
     density: number;
+
+    /** The density of its shelf, screen, keys and slots, kilograms per cubic metre. */
+    fittingDensity: number;
 
     /** How deep the slots go into the cabinet. */
     pocket: number;
@@ -126,21 +133,6 @@ export namespace AutoMovieArchetypeAtm {
       width: number;
       height: number;
     };
-
-    /** Colour of the cabinet, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the screen, as `#rrggbb`. */
-    screenColor: string;
-
-    /** Colour of the shelf and the keypad, as `#rrggbb`. */
-    fittingColor: string;
-
-    /** Colour of a key that has none of its own, as `#rrggbb`. */
-    keyColor: string;
-
-    /** Colour of the slots' bezels, as `#rrggbb`. */
-    bezelColor: string;
   }
 
   /** A keypad, whose keys stand round the No. 5 key on the centre line. */
@@ -181,8 +173,8 @@ export namespace AutoMovieArchetypeAtm {
     /** Rows from the No. 5 key toward the user, `+Z`. */
     row: number;
 
-    /** Its colour; grey when absent. */
-    color?: string;
+    /** Which color it has, or one of its own; that of `key` when absent. */
+    color?: Colored | `#${string}`;
   }
 
   /** One slot, placed as an installation drawing places it. */
@@ -208,4 +200,27 @@ export namespace AutoMovieArchetypeAtm {
 
   /** The build a cash machine takes where the author states none. */
   export const BUILD: Readonly<IBuild> = ATM_BUILD;
+
+  /**
+   * What of a cash machine has a color of its own:
+   *
+   * - `cabinet`: the cabinet.
+   * - `screen`: the screen.
+   * - `fitting`: the shelf and the keypad.
+   * - `key`: the keys that state no color.
+   * - `cancel`, `clear`, `enter`: the three keys beside the figures.
+   * - `bezel`: the slots' bezels.
+   */
+  export type Colored =
+    | "cabinet"
+    | "screen"
+    | "fitting"
+    | "key"
+    | "cancel"
+    | "clear"
+    | "enter"
+    | "bezel";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = ATM_COLORS;
 }

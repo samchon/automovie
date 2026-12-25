@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "../../../internal/building-openings/HATCH_DATA_HATCH";
@@ -34,8 +39,8 @@ export namespace AutoMovieArchetypeHatch {
     return createHatchArchetype(params, seed);
   }
 
-  /** Cover `hinge`, its moving underside `push`, and fixed roof `opening`. */
-  export type Affordance = "hinge" | "push" | "opening";
+  /** Cover `hinge`, its moving underside `push`, and fixed roof `mouth`. */
+  export type Affordance = "hinge" | "push" | "mouth";
 
   /** The hatch's authorable whole mass in kilograms. */
   export type Dimension = "mass";
@@ -64,9 +69,6 @@ export namespace AutoMovieArchetypeHatch {
 
     /** Degrees the cover opens. */
     swing: number;
-
-    /** Colour of the curb and the cover, as `#rrggbb`. */
-    color: string;
   }
 
   /** The maker's hatch, which is built where the author states no size. */
@@ -74,7 +76,7 @@ export namespace AutoMovieArchetypeHatch {
 
   /** Optional scene ID, size and mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hatch`. */
     id?: string;
@@ -84,6 +86,9 @@ export namespace AutoMovieArchetypeHatch {
      * then not this hatch's, so its `mass` is required.
      */
     build?: Partial<IBuild>;
+
+    /** Color of the curb and the cover, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** The admitted 50 to 83 kilogram range for the maker's hatch. */

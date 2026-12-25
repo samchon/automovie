@@ -1,13 +1,14 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
+import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_BUILD } from "../../../internal/building-access/STAIRS_BUILD";
-import { STAIRS_CLEARANCE } from "../../../internal/building-access/STAIRS_CLEARANCE";
-import { STAIRS_EXTENSION } from "../../../internal/building-access/STAIRS_EXTENSION";
+import { STAIRS_COLORS } from "../../../internal/building-access/STAIRS_COLORS";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
 import { STAIRS_OCCUPANCIES } from "../../../internal/building-access/STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "../../../internal/building-access/STAIRS_UNITS";
@@ -50,10 +51,10 @@ export namespace AutoMovieArchetypeStairs {
   export const RAILS: readonly Rail[] = ["left", "right", "both", "none"];
 
   /** Horizontal gap from the flight edge to the outside of its rail, 0.038 m. */
-  export const CLEARANCE: number = STAIRS_CLEARANCE;
+  export const CLEARANCE: number = STAIRS_BUILD.clearance;
 
   /** Level rail extension uphill beyond the final nosing, 0.305 m. */
-  export const EXTENSION: number = STAIRS_EXTENSION;
+  export const EXTENSION: number = STAIRS_BUILD.extension;
 
   /** What a flight leaves its rails, metres. */
   export interface IBuild {
@@ -62,16 +63,21 @@ export namespace AutoMovieArchetypeStairs {
 
     /** The rail's level run past the last nosing. */
     extension: number;
-
-    /** Colour of the steps and landings, as `#rrggbb`. */
-    color: string;
-
-    /** Colour of their rails and posts, as `#rrggbb`. */
-    railColor: string;
   }
 
   /** The build a flight takes where the author states none. */
   export const BUILD: Readonly<IBuild> = STAIRS_BUILD;
+
+  /**
+   * What of a flight of stairs has a color of its own:
+   *
+   * - `steps`: the steps and landings.
+   * - `rail`: the rails and posts.
+   */
+  export type Colored = "steps" | "rail";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAIRS_COLORS;
 
   /**
    * The deepest landing a flight has where the author states no depth, 48 in
@@ -101,9 +107,9 @@ export namespace AutoMovieArchetypeStairs {
    *
    * In metres, `riser` is the step height, `tread` the nosing-to-nosing run,
    * `slant` the compiler-resolved hypotenuse of `riser` and `tread`, `width`
-   * the occupancy-selected flight width, `railHeight` the vertical height above
-   * the nosings to the sloped bar's top, `railDiameter` the bar diameter, and
-   * `landing` the depth of the level top along the flight.
+   * the flight width, stated or selected by occupancy, `railHeight` the
+   * vertical height above the nosings to the sloped bar's top, `railDiameter`
+   * the bar diameter, and `landing` the depth of the level top along the flight.
    * `steps` counts the risers and `mass` is kilograms per riser.
    */
   export type Dimension = "slant"
@@ -125,7 +131,7 @@ export namespace AutoMovieArchetypeStairs {
    * Width class `under50` for fewer than 50 occupants or `over50` for 50 or
    * more.
    */
-  export type Occupancy = "under50" | "over50";
+  export type Occupancy = keyof typeof STAIRS_OCCUPANCIES;
 
   /**
    * Flight widths in metres by occupancy class.
@@ -139,20 +145,20 @@ export namespace AutoMovieArchetypeStairs {
   /**
    * Sets the flight's count, rail sides, occupancy, ID and fixed dimensions.
    *
-   * Select `occupancy` to set the width, and state any other dimension you need
-   * to control. The building code asks for treads of 11 in, 0.279 m (IBC
-   * 1011.5.2), and gives the ranges a seed draws from. An author may state sizes
-   * outside them.
+   * Select `occupancy` to take the width of its class, or state a `width` of your
+   * own, and state any other dimension you need to control. The building code asks
+   * for treads of 11 in, 0.279 m (IBC 1011.5.2), and gives the ranges a seed draws
+   * from. An author may state sizes outside them.
    */
   export interface IParams extends Partial<
-    Record<Exclude<Dimension, "width" | "slant">, number>
+    Record<Exclude<Dimension, "slant">, number>
   > {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     tread: number;
     mass: number;
 
     /**
-     * Width class. The seed chooses an omitted class.
+     * Width class. The seed chooses an omitted class where no `width` is stated.
      */
     occupancy?: Occupancy;
 
@@ -172,6 +178,9 @@ export namespace AutoMovieArchetypeStairs {
 
     /** What the flight leaves its rails, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

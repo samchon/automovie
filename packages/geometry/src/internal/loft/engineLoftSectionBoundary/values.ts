@@ -1,10 +1,14 @@
-import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import * as AutoMovieGeometryLoftSectionBoundaryOperations from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const admit = AutoMovieGeometryLoftSectionBoundaryOperations.admit;
@@ -38,7 +42,12 @@ export function values(
   const row: number[] = AutoMovieGeometryStationHermite.combine(
     bridge.controls[0],
     bridge.controls[1],
-    AutoMovieGeometryStationHermite.weights((station - a.station) / H, H, 0, true),
+    AutoMovieGeometryStationHermite.weights(
+      (station - a.station) / H,
+      H,
+      0,
+      true,
+    ),
   );
   const restored: number[] = row.map((v: number, q: number): number => {
     if (q < 4) return Math.exp(v);

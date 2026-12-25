@@ -29,7 +29,6 @@ import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 type IDemand = AutoMovieKinematicsMotionDemand.IDemand;
 
-const location = { file: "demand.ts", line: 1, column: 1 };
 const instant = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });
 
 function trace(declared: IAutoMovieStaging, outputs: readonly AutoMovieKinematicsMotionDemand.IOutput[] | null): IDemand & { readonly staging: IAutoMovieResolvedStaging } {
@@ -87,19 +86,19 @@ const WAYS: readonly { readonly rig: IAutoMovieRig; readonly link: string; reado
 describe("What one link needs", (): void => {
   /** A rig alone for ten seconds, without weight, so that no balance is asked. */
   const stage = (rig: IAutoMovieRig, statements: readonly IAutoMovieStagingStatement[], more: Partial<IAutoMovieStaging> = {}): IAutoMovieStaging => ({
-    type: "staging", id: "alone", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: 0, z: 0 }, clearance: null,
+    type: "staging", id: "alone", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: 0, z: 0 }, clearance: null,
     end: instant("last"),
-    bodies: [{ id: "one", location, rig, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } }],
+    bodies: [{ id: "one", rig, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } }],
     statements: [
-      { type: "instant", id: "first", location, at: { type: "second", second: 2 } },
-      { type: "instant", id: "second", location, at: { type: "second", second: 6 } },
-      { type: "instant", id: "last", location, at: { type: "second", second: 10 } },
+      { type: "instant", id: "first", at: { type: "second", second: 2 } },
+      { type: "instant", id: "second", at: { type: "second", second: 6 } },
+      { type: "instant", id: "last", at: { type: "second", second: 10 } },
       ...statements,
     ],
     ...more,
   });
   const reach = (id: string, link: string, at: string, required?: boolean): IAutoMovieStagingStatement => ({
-    type: "goal", id, location, when: { type: "moment", at: instant(at) }, ...(required === undefined ? {} : { required }),
+    type: "goal", id, when: { type: "moment", at: instant(at) }, ...(required === undefined ? {} : { required }),
     aim: { type: "frame", in: { type: "world" }, frame: { type: "body", body: "one", frame: link } },
   });
   const show = (rig: IAutoMovieRig, link: string): AutoMovieKinematicsMotionDemand.IOutput => {
@@ -145,7 +144,7 @@ describe("What one link needs", (): void => {
     for (const { rig, link, way, beside } of WAYS) {
       const held: IAutoMovieFrameReference = { type: "held", frame: { type: "body", body: "one", frame: beside }, at: instant("first") };
       const goal: IAutoMovieStagingStatement = {
-        type: "goal", id: "back", location, when: { type: "moment", at: instant("second") }, roots: [],
+        type: "goal", id: "back", when: { type: "moment", at: instant("second") }, roots: [],
         aim: { type: "frame", in: held, frame: { type: "body", body: "one", frame: link } },
       };
       const found = trace(stage(rig, [goal]), [show(rig, link)]);

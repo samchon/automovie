@@ -13,7 +13,7 @@ const share = (
 ): IAutoMovieModelDeclaration.IArithmetic<Dimension> =>
   scaled<Dimension>(part, quantity<Dimension>(of));
 
-/** Authored shares that the lesser sizes take while the author states none. */
+/** Estimated shares that the lesser sizes take while the author states none. */
 export const WALLET_LAWS: Readonly<
   Record<
     AutoMovieArchetypeWallet.LesserDimension,
@@ -31,4 +31,5 @@ export const WALLET_LAWS: Readonly<
   pocketHeight: share("height", 0.6),
   pocketDrop: share("height", 0.1),
   bevel: share("leather", 0.2),
+  spineBulge: share("thickness", 0.2),
 };

@@ -1,9 +1,11 @@
-import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import { MOP_COLORS } from "../../../internal/hand-tool-geometry/MOP_COLORS";
 import { createMopArchetype } from "../../../internal/hand-tool-geometry/createMopArchetype";
 
-/** Public operations for Auto Movie Archetype Mop. */
+/** Declares a flat mop whose pad turns on its shaft. */
 export namespace AutoMovieArchetypeMop {
   /**
    * Flat mop with a wide pad on a two-hand shaft. The pad turns on a cross, so it
@@ -32,7 +34,7 @@ export namespace AutoMovieArchetypeMop {
    *   pad.
    * - `tilt`, `roll`: the hinges of the pad's cross, about `X` and about `Z`,
    *   each up to `swivel` degrees either way. `face` rides both.
-   * - `shaft`: the whole shaft above the pad's cross, a bar both hands hold in a
+   * - `grip`: the whole shaft above the pad's cross, a bar both hands hold in a
    *   two-hand grip round the `shaftDiameter`, framed at its middle with `+X`
    *   up the shaft and `+Y` toward `-Z`.
    * - `upperGrip`, `lowerGrip`: the two hands' places on the shaft for a floor
@@ -46,7 +48,7 @@ export namespace AutoMovieArchetypeMop {
     | "face"
     | "tilt"
     | "roll"
-    | "shaft"
+    | "grip"
     | "upperGrip"
     | "lowerGrip";
 
@@ -63,7 +65,27 @@ export namespace AutoMovieArchetypeMop {
     | "lowerGripHeight"
     | "headHeight"
     | "headDepth"
-    | "swivel";
+    | "swivel"
+    | "crossSize"
+    | "crossHeight"
+    | "footWidth"
+    | "footHeight";
 
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "mop" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pad`: the pad.
+   * - `joint`: the cross and its foot.
+   * - `shaft`: the shaft.
+   */
+  export type Colored = "pad" | "joint" | "shaft";
+
+  /** The authored colors of a flat mop whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MOP_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "mop" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

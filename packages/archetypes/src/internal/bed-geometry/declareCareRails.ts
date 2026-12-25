@@ -5,13 +5,15 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import type { IBedInputs } from "./IBedInputs";
 import type { ICareRails } from "./ICareRails";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
@@ -23,7 +25,7 @@ const RAILS = [
 
 /**
  * Two raised siderails along the litter. Each drops by its rise, until its top
- * is level with the mattress.
+ * is level with the mattress, once its release lets go.
  *
  * @param props `rise` is the height over the mattress and `thickness` the panel's,
  *   metres, both in `color`.
@@ -76,10 +78,9 @@ export function declareCareRails(props: {
     })),
     sites: RAILS.map(
       ([side, sign]): Node<
-        IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>
+        IAutoMovieModelSite<IBedInputs.CareRail>
       > => ({
-        id: `${side}Rail`,
-        kind: "bar",
+        id: `${side}RailGrip`,
         symmetry: "half",
         at: {
           part: `rail-${side}`,
@@ -89,10 +90,17 @@ export function declareCareRails(props: {
             along: { x: 0, y: 0, z: 1 },
           },
         },
-        grip: "power",
         aperture: thickness,
         length,
       }),
+    ),
+    pairs: [
+      ["leftRailGrip", "rightRailGrip"],
+      ["leftRailDrop", "rightRailDrop"],
+    ],
+    channels: RAILS.map(([side]) => releaseChannel(`${side}RailRelease`)),
+    couplings: RAILS.map(([side]) =>
+      shutUntilAny<Dimension>(`${side}RailDrop`, [{ by: `${side}RailRelease` }]),
     ),
   };
 }

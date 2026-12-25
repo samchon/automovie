@@ -2,10 +2,10 @@ import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTra
 
 /** One node of a motion source with the local rest basis read from its bytes. */
 export interface IAutoMovieExternalMotionNodeInspection {
-  /** `node_{index}`, the id tracks and source-rig mappings cite. */
+  /** `node_{index}`, the id that the tracks and the map of a clip cite. */
   id: string;
 
-  /** Zero-based node index in the inspected glTF revision. */
+  /** Zero-based node index in the file. */
   index: number;
 
   /**
@@ -19,11 +19,9 @@ export interface IAutoMovieExternalMotionNodeInspection {
   parent: string | null;
 
   /**
-   * Caller-owned parent-local rest TRS in metres, right-handed Y-up. Ingest
-   * uses zero translation, identity quaternion and unit scale for absent
-   * fields; present components must be finite, scale positive, and quaternion
-   * magnitude within 1e-4 of one before normalization. Matrix-authored nodes
-   * are refused.
+   * Rest in the parent, in metres, right-handed and Y-up. What the file leaves out
+   * or states wrongly rests at zero translation, no turn and unit scale, and a
+   * finding of the reading names the latter.
    */
   transform: IAutoMovieTransform;
 }

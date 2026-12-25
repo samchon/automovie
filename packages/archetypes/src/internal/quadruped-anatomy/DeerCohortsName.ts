@@ -1,3 +1,5 @@
+import type { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
+
 /*
  * Adult Boso sika body references and separately sampled sex-matched skeletons.
  *
@@ -10,4 +12,4 @@
  * range is inferred from those grouped observations.
  */
 /** The two source-supported adult body references. */
-export type DeerCohortsName = "boso-adult-male" | "boso-adult-female";
+export type DeerCohortsName = keyof typeof DEER_COHORTS_MEASURES;

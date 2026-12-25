@@ -1,29 +1,32 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { ELEVATOR_BANDS } from "../../../internal/passenger-conveyance/ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "../../../internal/passenger-conveyance/ELEVATOR_CARS";
+import { ELEVATOR_COLORS } from "../../../internal/passenger-conveyance/ELEVATOR_COLORS";
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
 import { ELEVATOR_REFERENCE } from "../../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "../../../internal/passenger-conveyance/ELEVATOR_UNITS";
 import { createElevatorArchetype } from "../../../internal/passenger-conveyance/createElevatorArchetype";
 
-/** A passenger lift car, with its construction and companion types. */
+/** Declares the car of a passenger lift at a landing. */
 export namespace AutoMovieArchetypeElevator {
   /**
-   * A passenger lift's car at a landing with a centred, centre-opening door: the
-   * least accessible car until its author states another plan.
+   * A passenger lift's car at a landing: the least accessible car with a centred,
+   * centre-opening door until its author states another plan. Its door may stand
+   * `aside` of the middle and have other `leaves`, and the car a second door at its
+   * `rear`.
    *
    * The car's floor is at the landing's level, `y = 0`, and the inside face of
    * its closed door lies in the plane `z = 0`, the car behind it toward `-Z`
    * and the landing toward `+Z`; a person enters walking `-Z`. The front
    * returns flank the door at the depth the regulation gives between the door's
-   * face and the front return. Each door leaf slides out toward its own side by
-   * half the clear width, opening the entrance, behind the wall of the landing.
+   * face and the front return. Each door leaf slides out toward its own side until
+   * the entrance is clear, behind the wall of the landing.
    *
    * A landing call station stands on that wall's landing face midway beside the
    * door on `+X`, at the drawn call height; `call` is its button. A `panel` adds
@@ -51,8 +54,11 @@ export namespace AutoMovieArchetypeElevator {
    *
    * - `entrance`: the door's clear opening, an aperture in the plane of the
    *   door's inside face.
-   * - `leftDoor`, `rightDoor`: the leaves on `+X` and `-X`, sliders running out
-   *   along their own side by half the clear width.
+   * - `leftDoor`, `rightDoor`: the leaves that slide to `+X` and to `-X`, each as
+   *   far as it clears the door. The next one behind the first one of a side is
+   *   `leftDoor2` or `rightDoor2`, and so on.
+   * - `rearEntrance`, `rearLeftDoor`, `rearRightDoor` and on, with `rear`: the same at
+   *   the rear, on the same sides of `X`.
    * - `floor`: the car's floor, the surface the riders stand on.
    * - `call`: the landing call button, pressed along `-Z`.
    * - `floorButton1` and on, with a `panel` only: the riders' floor buttons,
@@ -60,11 +66,32 @@ export namespace AutoMovieArchetypeElevator {
    */
   export type Affordance =
     | FloorButton
+    | Leaf
+    | RearLeaf
     | "entrance"
-    | "leftDoor"
-    | "rightDoor"
+    | "rearEntrance"
     | "floor"
     | "call";
+
+  /** The slider of a leaf, counted from 2 behind the first one that goes to its side. */
+  export type Leaf = "leftDoor" | "rightDoor" | `leftDoor${number}` | `rightDoor${number}`;
+
+  /** The slider of a leaf in the rear door. */
+  export type RearLeaf = "rearLeftDoor" | "rearRightDoor" | `rearLeftDoor${number}` | `rearRightDoor${number}`;
+
+  /** One leaf of a door. */
+  export interface ILeaf {
+    /**
+     * Share of the door's clear width that it covers. Those of one door sum to 1.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    width: number;
+
+    /** The side to which it slides: `left` is `+X`, `right` is `-X`. */
+    to: "left" | "right";
+  }
 
   /** A riders' floor button, counted from 1 at the lowest floor. */
   export type FloorButton = `floorButton${number}`;
@@ -161,7 +188,7 @@ export namespace AutoMovieArchetypeElevator {
    * heights 2 000, 2 100, 2 200 and 2 300 mm; centre-opening doors
    * (https://www.kone.co.uk/Images/KONE-MonoSpace-4-DX-Core-and-Pro-Planning-Guide-GBIR_tcm45-139450.pdf).
    */
-  export type Height = "2000" | "2100" | "2200" | "2300" | "2400";
+  export type Height = keyof typeof ELEVATOR_DOORS | keyof typeof ELEVATOR_CARS;
 
   /**
    * The car heights inside the car, the MonoSpace 4 DX Pro's, metres, the least
@@ -185,7 +212,7 @@ export namespace AutoMovieArchetypeElevator {
     Record<Exclude<Dimension, "height" | "doorHeight">, number>
   > {
     /** Position of the builder call. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Wall, floor and roof thickness in metres. */
     readonly wall: number;
     /** Door panel thickness in metres. */
@@ -213,12 +240,46 @@ export namespace AutoMovieArchetypeElevator {
       door: number;
     };
 
+    /**
+     * The leaves of the door from `-X` to `+X`; two halves that open from the middle
+     * when absent. Leaves to one side stand one behind the other: two halves to the
+     * `left` are a side-opening door, one whole leaf is a single sliding door.
+     *
+     * @minItems 1
+     */
+    leaves?: readonly ILeaf[];
+
+    /** How far the door's middle stands from the car's toward `+X`, metres; 0 when absent. */
+    aside?: number;
+
+    /** Whether the car has the same door at its rear in place of a back wall. */
+    rear?: boolean;
+
     /** The riders' floor buttons; none when absent. */
     panel?: IPanel;
 
     /** The model's id, unique in a scene; `elevator` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `walls`: the car's walls, roof and front returns.
+   * - `floor`: the car's floor.
+   * - `doors`: the leaves, and the frame of a landing door.
+   * - `landing`: the landing's wall round the doorway.
+   * - `plates`: the faceplates of the call station and the riders' panel.
+   * - `buttons`: the buttons in them.
+   */
+  export type Colored = "walls" | "floor" | "doors" | "landing" | "plates" | "buttons";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    ELEVATOR_COLORS;
 
   /** The published range of each dimension that has one, drawn when it is not stated. */
   export const BANDS: Readonly<

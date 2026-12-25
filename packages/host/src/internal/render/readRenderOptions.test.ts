@@ -44,8 +44,7 @@ describe("readRenderOptions", () => {
     );
   });
 
-  test("separates host options, with a paired checkpoint and transparent background", () => {
-    const identity: string = "1".repeat(64);
+  test("separates host options, with a checkpoint folder and transparent background", () => {
     const input: [string, string][] = [
       ["module", "scene.ts"],
       ["subject", "starter"],
@@ -59,7 +58,6 @@ describe("readRenderOptions", () => {
       ["track", "ball@12:0.5:0.25, left hand@0:1:0"],
       ["flow", ""],
       ["checkpoint-dir", "media/cache"],
-      ["checkpoint-identity", identity],
     ];
     const expected: IRenderCommandOptions = {
       module: "scene.ts",
@@ -69,7 +67,7 @@ describe("readRenderOptions", () => {
       timeout: 600_000,
       supersample: 1,
       background: "transparent",
-      checkpoint: { directory: "media/cache", identity },
+      checkpoint: { directory: "media/cache" },
       tracks: [
         { id: "ball", frame: 12, u: 0.5, v: 0.25 },
         { id: "left hand", frame: 0, u: 1, v: 0 },
@@ -99,34 +97,19 @@ describe("readRenderOptions", () => {
     );
   });
 
-  test("keeps the pose preset for the renderer to admit, and the landmark file", () => {
+  test("keeps the pose preset for the renderer to admit", () => {
     const options: IRenderCommandOptions = readRenderOptions(
       new Map([
         ["module", "scene.ts"],
         ["passes", "pose"],
         ["pose", "bone-segments"],
-        ["landmarks", "feet.json"],
       ]),
       AutoMovieRenderInspectionKeys,
     );
     assert.equal(options.request.get("pose"), "bone-segments");
-    assert.equal(options.landmarks, "feet.json");
   });
 
-  test("leaves the identity of a checkpoint to the host when none is given", () => {
-    assert.deepEqual(
-      readRenderOptions(
-        new Map([
-          ["module", "scene.ts"],
-          ["checkpoint-dir", "frames"],
-        ]),
-        AutoMovieRenderInspectionKeys,
-      ).checkpoint,
-      { directory: "frames" },
-    );
-  });
-
-  test("identifies missing and invalid render options and checkpoint partners", () => {
+  test("identifies missing and invalid render options", () => {
     const module: readonly [string, string] = ["module", "scene.ts"];
     const cases: readonly [ReadonlyArray<readonly [string, string]>, RegExp][] =
       [
@@ -141,18 +124,6 @@ describe("readRenderOptions", () => {
         [[module, ["track", "ball@1:0.5"]], /not <id>@<frame>:<u>:<v>/u],
         [[module, ["track", "ball@1:0.5:1.5"]], /u and v from 0 to 1/u],
         [[module, ["flow", "yes"]], /--flow is a switch/u],
-        [
-          [module, ["checkpoint-identity", "1".repeat(64)]],
-          /--checkpoint-identity needs --checkpoint-dir/u,
-        ],
-        [
-          [
-            module,
-            ["checkpoint-dir", "frames"],
-            ["checkpoint-identity", "other"],
-          ],
-          /64 lowercase SHA-256 digits/u,
-        ],
       ];
     for (const [input, reason] of cases)
       assert.throws(
@@ -245,10 +216,6 @@ describe("readRenderOptions", () => {
         [[draft, ["rate", "5"]], /^Render --draft takes no --rate$/u],
         [[draft, ["track", "a@0:0:0"]], /^Render --draft takes no --track$/u],
         [[draft, ["flow", ""]], /^Render --draft takes no --flow$/u],
-        [
-          [draft, ["landmarks", "feet.json"]],
-          /^Render --draft takes no --landmarks$/u,
-        ],
         [[draft, ["size", "479x270"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480x271"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480"]], /needs an even/u],

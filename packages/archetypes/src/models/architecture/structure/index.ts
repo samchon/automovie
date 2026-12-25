@@ -1,4 +1,3 @@
-export * from "./building";
 export * from "./AutoMovieArchetypeAtm";
 export * from "./AutoMovieArchetypeBar";
 export * from "./AutoMovieArchetypeBellFrame";
@@ -8,6 +7,7 @@ export * from "./AutoMovieArchetypeBollard";
 export * from "./AutoMovieArchetypeClimbingHold";
 export * from "./AutoMovieArchetypeCrosstie";
 export * from "./AutoMovieArchetypeCrowdBarrier";
+export * from "./AutoMovieArchetypeDrawbridge";
 export * from "./AutoMovieArchetypeFireHydrant";
 export * from "./AutoMovieArchetypeHandhold";
 export * from "./AutoMovieArchetypeJerseyBarrier";
@@ -28,3 +28,4 @@ export * from "./AutoMovieArchetypeSwing";
 export * from "./AutoMovieArchetypeSwitch";
 export * from "./AutoMovieArchetypeTrafficCone";
 export * from "./AutoMovieArchetypeValve";
+export * from "./building";

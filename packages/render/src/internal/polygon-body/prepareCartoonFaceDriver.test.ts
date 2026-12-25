@@ -11,8 +11,8 @@ const HEAD: IAutoMovieRigidTransform = {
 
 test("projects visible head-local targets with signed limits and centers a rear gaze", (): void => {
   const offsets: readonly [number, number, number][] = [
-    [1, 2, 0], [1, 0, 2], [1, 0, -2],
-    [-1, 0, 1e-6], [-1, 0, -1e-6], [1, -2, 0], [0, 0, 0],
+    [0, 2, 1], [2, 0, 1], [-2, 0, 1],
+    [1e-6, 0, -1], [-1e-6, 0, -1], [0, -2, 1], [0, 0, 0],
   ];
   const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
@@ -31,7 +31,7 @@ test("projects visible head-local targets with signed limits and centers a rear 
   assert.equal(read(5, HEAD).head.eyes?.left?.vertical, -20);
   assert.deepEqual(read(6, HEAD).head.eyes?.left, { horizontal: 0, vertical: 0 });
   assert.equal(read(2, {
-    ...HEAD, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    ...HEAD, rotation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   }).head.eyes?.left?.horizontal, 26.5);
 });
 
@@ -134,7 +134,7 @@ test("trims a hold without moving the next cue or discarding its successors", ()
   }).success, false);
 });
 
-test("retains the admitted cue prefix and reports each unrealized channel at its source", (): void => {
+test("leaves out the cue that cannot be read, plays the others and reports each unrealized channel at its source", (): void => {
   const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
     overlap: "refuse",
@@ -155,8 +155,12 @@ test("retains the admitted cue prefix and reports each unrealized channel at its
     { kind: "parameter", path: "$input.cues[1].units[2].intensity", filmTime: 2 },
   ]);
   assert.ok(prepared.value !== null);
-  assert.deepEqual(prepared.value(5, HEAD).expression.units, [
+  assert.deepEqual(prepared.value(3, HEAD).expression.units, [
     { unit: "lipCornerPuller", side: "left", intensity: 1 },
+  ]);
+  assert.deepEqual(prepared.value(5, HEAD).expression.units, [
+    { unit: "eyesClosed", side: "left", intensity: 1 },
+    { unit: "eyesClosed", side: "right", intensity: 1 },
   ]);
 
   const refused: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({

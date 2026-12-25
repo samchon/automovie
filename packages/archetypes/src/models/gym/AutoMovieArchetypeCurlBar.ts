@@ -9,6 +9,7 @@ import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSl
 import { CURL_BAR_UNITS } from "../../internal/strength-equipment/CURL_BAR_UNITS";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** A short bar with slanted grips: the EZ curl bar. */
 export namespace AutoMovieArchetypeCurlBar {
@@ -60,9 +61,22 @@ export namespace AutoMovieArchetypeCurlBar {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bar`, `sleeves`, `discs`: each its own.
+   */
+  export type Colored = "bar" | "sleeves" | "discs";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.curlBar;
+
   /** One curl bar. Lengths are in metres. */
   export interface IParams extends IBarSleeveParams {
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `curlBar` when absent. */
     id?: string;

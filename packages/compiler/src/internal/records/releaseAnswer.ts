@@ -11,7 +11,15 @@ import { sieve } from "./sieve";
 export function releaseAnswer(store: IStore, record: IRecord): void {
   sieve.remove(store, record);
   if (!record.answer) return;
-  record.digest = record.readers && !record.query.opaque ? digestAnswer(store, record.answer) : null;
+  record.digest =
+    record.readers && !record.query.opaque ? digestAnswer(store, record.answer) : null;
   record.answer = null;
-  charge(store, record, "answer", record.digest === null ? new Map() : new Map([[{}, 8 + 2 * record.digest.length]]));
+  charge(
+    store,
+    record,
+    "answer",
+    record.digest === null
+      ? new Map()
+      : new Map([[{}, 8 + 2 * record.digest.length]]),
+  );
 }

@@ -11,6 +11,7 @@ import type { IAutoMovieStagingMeasurePower } from "./IAutoMovieStagingMeasurePo
 import type { IAutoMovieStagingMeasureRate } from "./IAutoMovieStagingMeasureRate";
 import type { IAutoMovieStagingMeasureSlip } from "./IAutoMovieStagingMeasureSlip";
 import type { IAutoMovieStagingMeasureSupport } from "./IAutoMovieStagingMeasureSupport";
+import type { IAutoMovieStagingMeasureTravel } from "./IAutoMovieStagingMeasureTravel";
 import type { IAutoMovieStagingMeasureVolume } from "./IAutoMovieStagingMeasureVolume";
 
 /**
@@ -29,6 +30,7 @@ export type IAutoMovieStagingMeasure =
   | IAutoMovieStagingMeasureCover
   | IAutoMovieStagingMeasureSupport
   | IAutoMovieStagingMeasureSlip
+  | IAutoMovieStagingMeasureTravel
   | IAutoMovieStagingMeasureLoad
   | IAutoMovieStagingMeasureEffort
   | IAutoMovieStagingMeasurePower

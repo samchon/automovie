@@ -6,8 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
-type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.Dimension>;
-
 /** Where a pair of road wheels stands and what it is called. */
 export interface ICartWheelPair {
   /** Between the wheels, centre to centre, metres. */
@@ -40,3 +38,5 @@ export interface ICartWheelPair {
   /** What the wheels' tyres are made of, where a source says. */
   surface?: AutoMovieModelMaterial;
 }
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.Dimension>;

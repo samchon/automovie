@@ -5,9 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
 import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
 import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
+import { HAND_FAN_BUILDS } from "../../../internal/hand-fan/HAND_FAN_BUILDS";
+import { HAND_FAN_COLORS } from "../../../internal/hand-fan/HAND_FAN_COLORS";
 
 /** Declares a folding fan and a rigid paddle fan. */
 export namespace AutoMovieArchetypeHandFan {
@@ -22,7 +25,7 @@ export namespace AutoMovieArchetypeHandFan {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -74,6 +77,54 @@ export namespace AutoMovieArchetypeHandFan {
     | "bladeRadius"
     | "mass";
 
+  /** What of a fan has a colour of its own. */
+  export type Colored = keyof typeof HAND_FAN_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HAND_FAN_COLORS;
+
+  /** How a folding fan is made. */
+  export interface IFoldingBuild {
+    /** Radius of the rivet, of the blade's round foot. */
+    rivet: number;
+
+    /** Where a blade has its full width, of the fan's radius. */
+    shoulder: number;
+
+    /** Where the round of a blade's tip begins, degrees above its shoulder. */
+    corner: number;
+  }
+
+  /** How a paddle fan is made. */
+  export interface IPaddleBuild {
+    /** The spine that runs from the handle up the blade. */
+    spine: ISpine;
+  }
+
+  /** The spine of a paddle fan. */
+  export interface ISpine {
+    /** Its length, of the blade's radius. */
+    length: number;
+
+    /** Its width, of the handle's diameter. */
+    width: number;
+
+    /** Its depth, of the blade's thickness. */
+    depth: number;
+  }
+
+  /** The build of each kind. */
+  export interface IBuilds {
+    /** A folding fan. */
+    folding: IFoldingBuild;
+
+    /** A paddle fan. */
+    paddle: IPaddleBuild;
+  }
+
+  /** The builds of fans whose author states none; all of it is an estimate. */
+  export const BUILDS: Readonly<IBuilds> = HAND_FAN_BUILDS;
+
   /** The folding fan's parameters. */
   export interface IFoldingParams
     extends Record<
@@ -88,6 +139,9 @@ export namespace AutoMovieArchetypeHandFan {
     /** Selects the folding fan. */
     kind: "folding";
 
+    /** What the fan is made to, over {@link BUILDS}. */
+    build?: Partial<IFoldingBuild>;
+
     /**
      * Number of blades, the two guards included.
      *
@@ -98,8 +152,11 @@ export namespace AutoMovieArchetypeHandFan {
     /** From the rivet to where a blade widens; 0.4 of `radius` when left out. */
     stickLength?: number;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `handFan`. */
     id?: string;
@@ -114,8 +171,14 @@ export namespace AutoMovieArchetypeHandFan {
     /** Selects the paddle fan. */
     kind: "paddle";
 
+    /** What the fan is made to, over {@link BUILDS}. */
+    build?: Partial<IPaddleBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `handFan`. */
     id?: string;
@@ -128,14 +191,14 @@ export namespace AutoMovieArchetypeHandFan {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HAND_FAN_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { folding: {}, paddle: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured fan. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * fan. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly folding: Omit<IFoldingParams, "kind" | "location" | "id">;
@@ -158,4 +221,12 @@ export namespace AutoMovieArchetypeHandFan {
       mass: 0.06,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      folding: true,
+      paddle: true,
+    }),
+  } as const;
 }

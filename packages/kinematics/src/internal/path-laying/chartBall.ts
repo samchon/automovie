@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISurfaceChart } from "./ISurfaceChart";
 
@@ -11,16 +17,29 @@ import type { ISurfaceChart } from "./ISurfaceChart";
  *
  * @param centre From the site to the centre.
  */
-export function chartBall(centre: IAutoMovieVector3, radius: number): ISurfaceChart {
+export function chartBall(
+  centre: IAutoMovieVector3,
+  radius: number,
+): ISurfaceChart {
   const V = AutoMovieGeometryVector3;
   const Q = AutoMovieGeometryQuaternion;
   const distance: number = V.length(centre);
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
-  const vector = ([x, y, z]: readonly number[]): IAutoMovieVector3 => ({ x: x!, y: y!, z: z! });
+  const vector = ([x, y, z]: readonly number[]): IAutoMovieVector3 => ({
+    x: x!,
+    y: y!,
+    z: z!,
+  });
   const up: ISurfaceChart["up"] = (at, rate) => {
     const size: number = V.length(vector(at));
     const direction: IAutoMovieVector3 = V.scale(vector(at), 1 / size);
-    return { direction, change: V.scale(V.addScaled(vector(rate), direction, -V.dot(vector(rate), direction)), 1 / size) };
+    return {
+      direction,
+      change: V.scale(
+        V.addScaled(vector(rate), direction, -V.dot(vector(rate), direction)),
+        1 / size,
+      ),
+    };
   };
   return {
     up,

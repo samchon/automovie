@@ -3,33 +3,32 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 /**
  * Foot without its toes, from the heel under the ankle to the ball round the second metatarsal.
  *
- * ESTIMATE: the places are those of the named muscles and bones. The shares
- * were fitted to the skin of one woman and stand for every adult until more
- * bodies are fitted.
+ * Among adults this skin differs little beside its girths, so all share it. ESTIMATE:
+ * the places are those of the named muscles and bones, and the shares were fitted to
+ * one woman.
  */
 export const HUMAN_FOOT_FORM: IHumanLimbForm = {
   stations: [
-    { place: -0.261, girth: { ballOfFootCircumference: 0.8023 }, ratio: 1.1714, square: 0.15, side: -0.3951, front: -0.3574 },
-    { place: -0.043, girth: { ballOfFootCircumference: 0.9049 }, ratio: 0.9208, square: 0.15, side: -0.29, front: -0.1788 },
-    { place: 0.173, girth: { ballOfFootCircumference: 1.0894 }, ratio: 0.9233, square: 0.0652, side: -0.1487, front: -0.0632 },
-    { place: 0.413, girth: { ballOfFootCircumference: 1.0259 }, ratio: 0.7871, square: 0.0365, side: -0.1113, front: 0.0251 },
-    { place: 0.664, girth: { ballOfFootCircumference: 0.9796 }, ratio: 0.671, square: 0.035, side: -0.1411, front: 0.0498 },
-    { place: 0.916, girth: { ballOfFootCircumference: 1 }, ratio: 0.6087, square: 0.1444, side: 0.0129, front: 0.0855 },
-    { place: 1.098, girth: { ballOfFootCircumference: 0.6462 }, ratio: 0.6248, square: 0.1301, side: -0.1897, front: -0.3147 },
+    { place: -0.261, girth: { ballOfFootCircumference: 0.802 }, ratio: 1.161, square: 0.143, side: -0.39, front: -0.354 },
+    { place: -0.043, girth: { ballOfFootCircumference: 0.905 }, ratio: 0.857, square: 0.143, side: -0.317, front: -0.193 },
+    { place: 0.173, girth: { ballOfFootCircumference: 1.09 }, ratio: 0.741, square: 0.143, side: -0.228, front: -0.131 },
+    { place: 0.413, girth: { ballOfFootCircumference: 1.027 }, ratio: 0.631, square: 0.143, side: -0.177, front: 0 },
+    { place: 0.68, girth: { ballOfFootCircumference: 0.979 }, ratio: 0.576, square: 0.143, side: -0.204, front: 0.085 },
+    { place: 0.916, girth: { ballOfFootCircumference: 1 }, ratio: 0.566, square: 0.143, side: -0.028, front: 0.064 },
+    { place: 1.1, girth: { ballOfFootCircumference: 0.639 }, ratio: 0.602, square: 0.143, side: -0.203, front: -0.312 },
   ],
   swellings: {
-    heelPad: { place: -0.2877, direction: 280.0605, height: 0.3739, above: 0.11, below: 0.4146, width: 124.6549 },
-    calcaneus: { place: -0.1275, direction: 211.5058, height: 0.1512, above: 0.1952, below: 0.2376, width: 30.6101 },
-    archHollow: { place: 0.3109, direction: 308.4539, height: -0.16, above: 0.2335, below: 0.2502, width: 56.515 },
-    lateralBorder: { place: 0.4155, direction: 210.8379, height: 0.3165, above: 0.4509, below: 0.4404, width: 22.8313 },
-    instep: { place: 0.1691, direction: 81.6794, height: 0.722, above: 0.2463, below: 0.3461, width: 42.9267 },
-    navicular: { place: 0.1506, direction: 0.1316, height: 0.0956, above: 0.1529, below: 0.311, width: 24.0476 },
-    halluxBall: { place: 0.974, direction: 345.732, height: 0.4387, above: 0.2412, below: 0.11, width: 34.8861 },
-    littleBall: { place: 1.0679, direction: 189.1244, height: 0.9158, above: 0.2641, below: 0.11, width: 21.3937 },
-    metatarsalPad: { place: 0.9217, direction: 247.154, height: 0.2258, above: 0.2249, below: 0.2541, width: 84.0537 },
-    peronealTubercle: { place: 0.0538, direction: 178.2551, height: 0.0649, above: 0.2912, below: 0.2369, width: 19.8823 },
-    halluxTendon: { place: 0.6321, direction: 58.8666, height: 0.2015, above: 0.1636, below: 0.4451, width: 40.6194 },
-    dorsumSide: { place: 0.8967, direction: 197.1114, height: 0.4996, above: 0.4594, below: 0.1537, width: 19 },
+    instep: { place: 0.183, direction: 81.4, height: 0.902, above: 0.245, below: 0.367, width: 43.8 },
+    navicular: { place: 0.127, direction: 3.4, height: 0.083, above: 0.112, below: 0.34, width: 21.5 },
+    archHollow: { place: 0.316, direction: 317.5, height: -0.144, above: 0.205, below: 0.228, width: 33.4 },
+    fifthMetatarsalBase: { place: 0.494, direction: 207.3, height: 0.329, above: 0.328, below: 0.448, width: 23 },
+    heelPad: { place: -0.284, direction: 279.4, height: 0.365, above: 0.108, below: 0.51, width: 122.6 },
+    calcaneus: { place: -0.08, direction: 208.8, height: 0.225, above: 0.242, below: 0.357, width: 32 },
+    abductorDigitiMinimi: { place: 0.894, direction: 196.9, height: 0.457, above: 0.368, below: 0.143, width: 19 },
+    halluxBall: { place: 0.978, direction: 344.4, height: 0.406, above: 0.286, below: 0.103, width: 32.9 },
+    littleBall: { place: 1.065, direction: 189.1, height: 0.926, above: 0.239, below: 0.114, width: 21.4 },
+    metatarsalPad: { place: 0.853, direction: 255.1, height: 0.207, above: 0.374, below: 0.34, width: 72.2 },
+    extensorTendons: { place: 0.637, direction: 55, height: 0.212, above: 0.161, below: 0.4, width: 47.6 },
   },
-  reach: { from: -0.42, root: -0.42, to: 1.257, depth: 0, near: 0, round: [{ from: -0.043, to: -0.42, power: 2.4 }, { from: 1.024, to: 1.257, power: 2.5 }], lean: { from: 0.446, to: 1.045 } },
+  reach: { from: -0.42, root: -0.42, to: 1.257, depth: 0, round: [{ from: -0.043, to: -0.42, power: 2.4 }, { from: 1.024, to: 1.257, power: 2.5 }], lean: { from: 0.446, to: 1.045 } },
 };

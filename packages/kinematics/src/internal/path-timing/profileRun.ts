@@ -29,6 +29,7 @@ export function profileRun(
     tight: fast.reached.find((reach): boolean => reach !== null) ?? null,
     draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> =>
       paint(duration <= least ? fast : mixProfiles(fast, slow, duration)),
-    refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, most),
+    refuse: (duration: number): IAutoMovieStagingResult<never> =>
+      refuseLongTime(duration, most),
   };
 }

@@ -2,8 +2,6 @@ import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
-  IAutoMovieDialogueMouths,
-  IAutoMovieDrawnMouth,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMoviePlaybackEntry,
@@ -35,10 +33,9 @@ import { createDrawInspection } from "./createDrawInspection";
  * 1. Two views at each of two exact instants bind four fresh inspections and
  *    seek all four pictures. The delivery-camera reader runs twice. Moving to
  *    the earlier instant again evaluates it again.
- * 2. Every picture records just its own final seek's mouth reads, including
- *    on a hit. A mutation of one returned packet leaves the next packet intact.
+ * 2. A mutation of one returned packet leaves the next packet intact.
  * 3. A changed mode, delivery raster, delivery projection, camera layers,
- *    scene, shot clock, omitted audit or replaced speech input breaks reuse.
+ *    scene, shot clock, omitted audit or cleared packet breaks reuse.
  * 4. An arbitrary draw callback and a film's authored diagnostics run again
  *    at the same time and refuse a mismatched packet on the second call.
  *
@@ -55,16 +52,11 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
   scene.add(actor);
   const audits: number[] = [];
   const seeks: number[] = [];
-  let mouths: IAutoMovieDialogueMouths | undefined;
   const production: IAutoMovieRenderFilmProduction = {
     scene,
     camera,
-    speak: (source: IAutoMovieDialogueMouths): void => {
-      mouths = source;
-    },
     seek: (seconds: number): void => {
       seeks.push(seconds);
-      mouths?.jaw(seconds === 0.25 ? "scratch" : "actor", seconds);
     },
     inspectionCamera: (
       sample: IAutoMovieRenderDrawScene.IPlacedSample,
@@ -100,21 +92,6 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     ...request,
     parts: ["actor"],
   };
-  const track = {
-    fps: 4,
-    lines: [
-      {
-        line: "line",
-        actor: "actor",
-        startFrame: 1,
-        endFrame: 4,
-        jaw: [1, 2, 3],
-        ranges: null,
-      },
-    ],
-  };
-  placement.speak(track);
-
   const pictures: number[] = [];
   try {
     const first = await draw(0.5, request);
@@ -139,10 +116,6 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     assert.deepEqual(audits, [0.5, 0.75]);
     assert.deepEqual(pictures, [0.5, 0.5, 0.75, 0.75]);
     assert.equal(seeks.includes(0.25), true);
-    assert.deepEqual(first.mouths, [{ actor: "actor", jaw: 2 }]);
-    assert.deepEqual(side.mouths, first.mouths);
-    assert.deepEqual(later.mouths, [{ actor: "actor", jaw: 3 }]);
-    assert.deepEqual(laterSide.mouths, later.mouths);
 
     await draw(0.5, request);
     await draw(0.5, selected, "delivery");
@@ -161,9 +134,8 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     );
     await draw(0.5, request, "delivery");
     inspection.clear();
-    placement.speak({ fps: 4, lines: [] });
-    const replaced = await draw(0.5, request, "delivery");
-    assert.equal(replaced.mouths?.[0]?.jaw, 0);
+    placement.restore();
+    await draw(0.5, request, "delivery");
     assert.equal(audits.length, 9);
 
     const entry: IAutoMoviePlaybackEntry = {
@@ -233,7 +205,6 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     handle: IAutoMovieRenderInspectionHandle;
     packet: IAutoMovieInspectionDiagnostics | undefined;
     camera: AutoMovieRenderInspectionCamera.IResolveViewResult["camera"];
-    mouths: IAutoMovieDrawnMouth[] | undefined;
   }> {
     const sample = inspection.begin();
     let packet: IAutoMovieInspectionDiagnostics | undefined;
@@ -241,7 +212,7 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     const handle: IAutoMovieRenderInspectionHandle = await placement.inspect(
       review,
       seconds,
-      (placed, clearMouths): void => {
+      (placed, forget): void => {
         assert.deepEqual(seeks.slice(lastSeek), [seconds]);
         if (!omit)
           packet = sample.observe(
@@ -251,7 +222,7 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
             undefined,
             false,
             placed,
-            clearMouths,
+            forget,
           );
       },
     );
@@ -272,7 +243,6 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
       handle,
       packet,
       camera: resolved.camera,
-      mouths: placement.mouths(),
     };
   }
 });

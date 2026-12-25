@@ -233,10 +233,17 @@ export function subdivideRecoveryFeatureChartCuts(
     const middle: number | undefined = midpoints.get(
       keyRecoveryMeshEdge(feature.a, feature.b),
     );
-    if (middle === undefined) expanded.set(keyRecoveryMeshEdge(feature.a, feature.b), feature);
+    if (middle === undefined)
+      expanded.set(keyRecoveryMeshEdge(feature.a, feature.b), feature);
     else {
-      expanded.set(keyRecoveryMeshEdge(feature.a, middle), { ...feature, b: middle });
-      expanded.set(keyRecoveryMeshEdge(middle, feature.b), { ...feature, a: middle });
+      expanded.set(keyRecoveryMeshEdge(feature.a, middle), {
+        ...feature,
+        b: middle,
+      });
+      expanded.set(keyRecoveryMeshEdge(middle, feature.b), {
+        ...feature,
+        a: middle,
+      });
     }
   }
   const subdivided: IAutoMovieRecoveryObservedMeshTopology = midpoints.size

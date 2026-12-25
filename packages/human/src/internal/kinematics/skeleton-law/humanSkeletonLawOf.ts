@@ -1,23 +1,21 @@
 import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanLimbRest,
-  IAutoMovieHumanSkeletonLaw,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { humanSpineStations } from "./humanSpineStations";
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
+import type { IHumanHandBones } from "../../hand/IHumanHandBones";
+import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
+import type { IHumanLimbRest } from "../IHumanLimbRest";
+import { humanSpineCurve } from "./humanSpineCurve";
 
 /**
  * Lay out the bind skeleton on its joint places, every parent before its
  * children.
  *
- * The trunk's joints stand on the straight line from the middle of the hips to
- * the neck's joint, at de Leva's boundaries.
+ * The trunk's joints stand on the curve of the spine from the middle of the hips
+ * to the neck's joint, at de Leva's boundaries.
  */
 export function humanSkeletonLawOf(
-  inputs: IAutoMovieHumanSkeletonLaw.IInputs,
+  inputs: IHumanSkeletonLaw.IInputs,
 ): IAutoMovieHumanCalibrationBone[] {
   const { limbs, head } = inputs;
   const bones: IAutoMovieHumanCalibrationBone[] = [];
@@ -36,11 +34,7 @@ export function humanSkeletonLawOf(
     limbs.leg("right").hip,
     0.5,
   );
-  function spineAt(y: number): AutoMovieVector3Tuple {
-    const share: number = (y - pelvis[1]) / (head.neck[1] - pelvis[1]);
-    return AutoMovieGeometryCurveMath64.mix(pelvis, head.neck, share);
-  }
-  const [lumbar, thoracic] = humanSpineStations(inputs.stature).map(spineAt) as
+  const [lumbar, thoracic] = TRUNK_JOINTS.map(humanSpineCurve(pelvis, head.neck, inputs.spine)) as
     [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   add("hips", null, pelvis, lumbar);
   add("spine", "hips", lumbar, thoracic);
@@ -56,14 +50,23 @@ export function humanSkeletonLawOf(
   }
 
   for (const side of ["left", "right"] as const) {
-    const { bones: arm, hand }: IAutoMovieHumanLimbRest.IArm = limbs.arm(side);
+    const { bones: arm, hand }: IHumanLimbRest.IArm = limbs.arm(side);
     const [forward, height, lateral] = inputs.sternoclavicular;
-    add(`${side}Shoulder`, "chest",
-      [forward, height, side === "left" ? lateral : -lateral], arm.shoulder);
+    add(
+      `${side}Shoulder`,
+      "chest",
+      [forward, height, side === "left" ? lateral : -lateral],
+      arm.shoulder,
+    );
     add(`${side}Scapula`, `${side}Shoulder`, arm.shoulder, arm.elbow);
     add(`${side}UpperArm`, `${side}Scapula`, arm.shoulder, arm.elbow);
     add(`${side}LowerArm`, `${side}UpperArm`, arm.elbow, arm.wrist);
-    add(`${side}Hand`, `${side}LowerArm`, arm.wrist, hand.fingers.Middle.centres[0]!);
+    add(
+      `${side}Hand`,
+      `${side}LowerArm`,
+      arm.wrist,
+      hand.fingers.Middle.centres[0]!,
+    );
     // The thumb's carpometacarpal and metacarpophalangeal joints are the ones
     // the hand's anatomy places, the IP at its proximal phalanx's share.
     chain(
@@ -79,9 +82,11 @@ export function humanSkeletonLawOf(
       );
 
     // Leg, foot and the five toes, the foot moved under the stance.
-    const { hip, knee, ankle, foot, shift }: IAutoMovieHumanLimbRest.ILeg = limbs.leg(side);
+    const { hip, knee, ankle, foot, shift }: IHumanLimbRest.ILeg = limbs.leg(
+      side,
+    );
     function moved(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return [p[0] + shift[0], p[1], p[2] + shift[1]];
+      return [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]];
     }
     const ball: AutoMovieVector3Tuple = moved(foot.ball);
     const transverse: AutoMovieVector3Tuple = moved(foot.transverse);
@@ -110,12 +115,23 @@ export function humanSkeletonLawOf(
   function chain(
     names: readonly string[],
     root: string,
-    { centres }: Pick<IAutoMovieHumanHandBones.IDigit, "centres">,
+    { centres }: Pick<IHumanHandBones.IDigit, "centres">,
   ): void {
     names.forEach((name: string, i: number): void => {
       const end: AutoMovieVector3Tuple = centres[i + 1]!;
-      add(name, i === 0 ? root : names[i - 1]!, centres[i]!, end,
-        i === names.length - 1 ? end : null);
+      add(
+        name,
+        i === 0 ? root : names[i - 1]!,
+        centres[i]!,
+        end,
+        i === names.length - 1 ? end : null,
+      );
     });
   }
 }
+
+/**
+ * The levels of the omphalion and the xiphion as shares of the way from the hips to
+ * the neck. Source: de Leva 1996, J. Biomech. 29(9):1223-1230.
+ */
+const TRUNK_JOINTS: readonly number[] = [0.245, 0.617];

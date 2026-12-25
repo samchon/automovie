@@ -13,7 +13,10 @@ export function correctFaceSpans(
 ): Record<string, number | null> {
   const row: number[] = model.inputs.map((name: string, j: number): number =>
     ((projection.spans[name] ?? NaN) / projection.unit - model.mean[j]!) / model.scale[j]!);
-  return Object.fromEntries(model.weights.map((weights: readonly number[], i: number): [string, number | null] => {
+  return Object.fromEntries(model.weights.map((
+    weights: readonly number[],
+    i: number,
+  ): [string, number | null] => {
     const axis: string = model.axes[i]!;
     if (!model.enabled[i]) return [axis, null];
     const missing: number = weights.reduce(

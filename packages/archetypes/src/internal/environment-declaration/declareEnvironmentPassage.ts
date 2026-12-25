@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieEnvironmentPassage,
-  IAutoMovieEnvironmentPassageForm,
-} from "@automovie/interface";
+import type { IAutoMovieEnvironmentPassage } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { finishOf } from "./finishOf";
 
 /**
  * A bridge, ramp or flight of stairs, as a declaration for the environment
@@ -13,7 +11,7 @@ import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovie
  * and is reported when the anchor has none. A path tuple or `{ anchor }` lands
  * on the anchor alone.
  *
- * @param props The two ends and the span's dimensions.
+ * @param props The two ends, the way between them and the span's dimensions.
  */
 export function declareEnvironmentPassage(
   props: AutoMovieArchetypeEnvironment.IPassageProps,
@@ -26,10 +24,12 @@ export function declareEnvironmentPassage(
       const endpoint: AutoMovieArchetypeEnvironment.IPassageEndpoint = props[end];
       return "opening" in endpoint && endpoint.type !== "anchor";
     }),
-    form: declareForm(props),
+    form: props.form,
+    ...(props.over === undefined ? {} : { over: props.over }),
+    ...(props.direction === undefined ? {} : { direction: props.direction }),
     width: props.width,
     ...(props.clearHeight === undefined ? {} : { headroom: props.clearHeight }),
-    finish: { color: props.color, metallic: 0, roughness: 1 },
+    finish: finishOf(props.color, props.finish),
   };
 }
 
@@ -38,23 +38,4 @@ function readAnchor(
 ): IAutoMovieEnvironmentPassage["from"] {
   if (!("anchor" in endpoint || "opening" in endpoint)) return endpoint;
   return endpoint.type === "anchor" ? endpoint.anchor : endpoint.opening;
-}
-
-function declareForm(
-  props: AutoMovieArchetypeEnvironment.IPassageProps,
-): IAutoMovieEnvironmentPassageForm {
-  switch (props.kind) {
-    case "bridge":
-      return { type: "bridge", thickness: props.thickness };
-    case "ramp":
-      return {
-        type: "ramp",
-        thickness: props.thickness,
-        ...(props.maximumSlope === undefined
-          ? {}
-          : { maximumSlope: props.maximumSlope }),
-      };
-    case "stairs":
-      return { type: "stairs", steps: { count: props.steps } };
-  }
 }

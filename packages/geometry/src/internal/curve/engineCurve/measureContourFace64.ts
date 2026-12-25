@@ -1,9 +1,9 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
-import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
 
 /** Measure a contour face's area by the millimetre and metre predicates. */
 export function measureContourFace64(

@@ -9,6 +9,10 @@ import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/Au
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { touching } from "../contact-surfaces/touching";
+import { CLOTHES_HANGER_BUILD } from "./CLOTHES_HANGER_BUILD";
+import { GARMENT_STORAGE_COLORS } from "./GARMENT_STORAGE_COLORS";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
 type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
@@ -16,38 +20,31 @@ type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;
 
-/**
- * Sections of a shaped arm from the joint to its tip: the share of the half
- * width, the share of the fall and the arm's height as shares of its height at
- * the joint and of the stock at its tip. The curve of a shoulder, authored.
- */
-const ARM = [
-  { out: 0, fall: 0, joint: 1, tip: 0 },
-  { out: 0.2, fall: 0.08, joint: 0.86, tip: 0.14 },
-  { out: 0.4, fall: 0.24, joint: 0.71, tip: 0.29 },
-  { out: 0.6, fall: 0.46, joint: 0.5, tip: 0.5 },
-  { out: 0.8, fall: 0.72, joint: 0.29, tip: 0.71 },
-  { out: 0.95, fall: 0.94, joint: 0, tip: 1 },
-  { out: 1, fall: 1, joint: 0, tip: 0.6 },
-] as const;
-
-/** Corners of an arm's rounded section, as shares of its half sizes. */
-const ROUND = [
-  { y: -1, z: -0.45 },
-  { y: -1, z: 0.45 },
-  { y: -0.55, z: 1 },
-  { y: 0.55, z: 1 },
-  { y: 1, z: 0.45 },
-  { y: 1, z: -0.45 },
-  { y: 0.55, z: -1 },
-  { y: -0.55, z: -1 },
-] as const;
-
 /** A shaped wooden clothes hanger with a bent wire hook and a trouser bar. */
 export function createClothesHangerArchetype(
   params: AutoMovieArchetypeGarmentStorage.IClothesHangerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { arm: rows, flat } = { ...CLOTHES_HANGER_BUILD, ...params.build };
+  const painted = { ...GARMENT_STORAGE_COLORS, ...params.colors };
+  /** Corners of an arm's section, as shares of its half sizes. */
+  const round = [
+    { y: -1, z: -flat.across },
+    { y: -1, z: flat.across },
+    { y: -flat.up, z: 1 },
+    { y: flat.up, z: 1 },
+    { y: 1, z: flat.across },
+    { y: 1, z: -flat.across },
+    { y: flat.up, z: -1 },
+    { y: -flat.up, z: -1 },
+  ];
+  /** The place on an arm's sections halfway out to its tip. */
+  const next: number = rows.findIndex(({ out }) => out >= 0.5);
+  const before = rows[next - 1];
+  const halfway: number =
+    before === undefined
+      ? 0
+      : next - 1 + (0.5 - before.out) / (rows[next]!.out - before.out);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -60,7 +57,8 @@ export function createClothesHangerArchetype(
   const wireRadius = mul(0.5, hookWire);
   const jointY = sub(height, hookHeight);
   // The neck rises above the joint, bends out to the curl's side and rises into
-  // the curl, whose highest point stands over the neck.
+  // the curl, whose highest point stands over the neck. Each arc ends one step of 15
+  // degrees before the next one begins, on whose first point it would end.
   const curlY = sub(sub(height, hookRadius), wireRadius);
   const neckY = add(jointY, mul(0.5, hookRadius));
   const bend = mul(0.5, hookRadius);
@@ -73,8 +71,8 @@ export function createClothesHangerArchetype(
     id,
     shape: {
       type: "loft",
-      outer: ARM.map(({ out, fall, joint, tip }): readonly Point[] =>
-        ROUND.map(({ y, z }) => ({
+      outer: rows.map(({ out, fall, joint, tip }): readonly Point[] =>
+        round.map(({ y, z }) => ({
           x: mul(side * out, halfWidth),
           y: add(
             sub(jointY, mul(fall, sub(jointY, barY))),
@@ -87,18 +85,17 @@ export function createClothesHangerArchetype(
         })),
       ),
     },
-    color: "#b08a60",
+    color: painted.hanger,
   });
   const shoulder = (
-    id: "shoulderLeft" | "shoulderRight",
+    id: "leftShoulder" | "rightShoulder",
     part: string,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "surface",
     at: {
       part,
       station: {
-        section: 2.5,
+        section: halfway,
         angle: 0,
         axes: [
           { x: 0, y: 1, z: 0 },
@@ -113,6 +110,11 @@ export function createClothesHangerArchetype(
     id: params.id ?? "garmentStorage",
     name: "clothes hanger",
     draw: drawGarmentStorage(params, seed),
+    // The bar ends in the shoulders' tips, and the hook starts in their joint.
+    fits: [
+      { parts: ["shoulder-left", "shoulder-right", "trouser-bar"], depth: barY },
+      { parts: ["shoulder-left", "shoulder-right", "hook"], depth: wireRadius },
+    ],
     parts: [
       arm("shoulder-left", 1),
       arm("shoulder-right", -1),
@@ -124,7 +126,7 @@ export function createClothesHangerArchetype(
           from: { part: null, offset: { x: sub(stock, halfWidth), y: barY } },
           to: { part: null, offset: { x: sub(halfWidth, stock), y: barY } },
         },
-        color: "#b08a60",
+        color: painted.hanger,
       },
       {
         id: "hook",
@@ -158,13 +160,12 @@ export function createClothesHangerArchetype(
           ],
         },
         surface: "steel",
-        color: "#9aa0a6",
+        color: painted.hook,
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hook",
-        kind: "hook",
         at: {
           part: "hook",
           station: { arc: 2, angle: 90 },
@@ -173,11 +174,10 @@ export function createClothesHangerArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-      shoulder("shoulderLeft", "shoulder-left"),
-      shoulder("shoulderRight", "shoulder-right"),
+      shoulder("leftShoulder", "shoulder-left"),
+      shoulder("rightShoulder", "shoulder-right"),
       {
         id: "trouserBar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "trouser-bar",
@@ -187,7 +187,12 @@ export function createClothesHangerArchetype(
         radius: barY,
         length: sub(width, mul(4, stock)),
       },
-    ],
+    ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftShoulder", "rightShoulder"],
+      ]),
+    },
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

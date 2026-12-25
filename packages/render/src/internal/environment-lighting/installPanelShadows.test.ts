@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import { installPanelShadows } from "./installPanelShadows";
 
-test("each area light is darkened once by the map that stands at its centre", (): void => {
+test("each area light is darkened once by the map that is drawn from it", (): void => {
   installPanelShadows();
   installPanelShadows();
   const chunk: string = THREE.ShaderChunk.lights_fragment_begin;

@@ -12,12 +12,19 @@ import { frameBodies } from "./frameBodies";
  * in which a frame of `on` is moved. A target with a delay below 0 is ahead of the law, so
  * the bodies that are read have to be finished further than the addition lasts.
  */
-export function additionSides({ statements }: IAutoMovieResolvedStaging, number: number): IAdditionSides | null {
+export function additionSides(
+  { statements }: IAutoMovieResolvedStaging,
+  number: number,
+): IAdditionSides | null {
   const { statement } = statements[number]!;
   if (statement.type !== "addition") return null;
   const atoms: readonly ResolvedAtom[] = listAtoms(statements[number]!);
-  const isChanged = ({ path }: ResolvedAtom): boolean => path[0] === "on" && path[2] !== "in";
-  const isRead = (atom: ResolvedAtom): boolean => atom.path[0] === "law" || atom.path[0] === "follows" || (atom.path[0] === "on" && isChanged(atom) === false);
+  const isChanged = ({ path }: ResolvedAtom): boolean => path[0] === "on" &&
+    path[2] !== "in";
+  const isRead = (atom: ResolvedAtom): boolean => atom.path[0] === "law" ||
+    atom.path[0] === "follows" ||
+    (atom.path[0] === "on" &&
+    isChanged(atom) === false);
   return {
     changed: rising(atoms.filter(isChanged).flatMap(bodiesOf)),
     read: rising(atoms.filter(isRead).flatMap(bodiesOf)),
@@ -26,16 +33,24 @@ export function additionSides({ statements }: IAutoMovieResolvedStaging, number:
 
   function bodiesOf(atom: ResolvedAtom): readonly number[] {
     switch (atom.type) {
-      case "frame": return frameBodies(atom.frame);
-      case "coordinate": return [atom.use.body];
-      case "set": return atom.set.parts.map(({ body }): number => body);
-      case "body": return [atom.body];
-      case "statement": return statements[atom.statement]!.frames.flatMap(frameBodies);
-      case "moment": return [];
+      case "frame":
+        return frameBodies(atom.frame);
+      case "coordinate":
+        return [atom.use.body];
+      case "set":
+        return atom.set.parts.map(({ body }): number => body);
+      case "body":
+        return [atom.body];
+      case "statement":
+        return statements[atom.statement]!.frames.flatMap(frameBodies);
+      case "moment":
+        return [];
     }
   }
 }
 
 function rising(bodies: readonly number[]): readonly number[] {
-  return Array.from(new Set<number>(bodies)).sort((a: number, b: number): number => a - b);
+  return Array.from(new Set<number>(bodies)).sort(
+    (a: number, b: number): number => a - b,
+  );
 }

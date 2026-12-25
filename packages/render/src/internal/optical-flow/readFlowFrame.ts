@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { setPlainRendererState } from "../raster-processing/setPlainRendererState";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -12,10 +13,6 @@ import type { IFlowSurface } from "./IFlowSurface";
 import type { IFlowTargets } from "./IFlowTargets";
 import { drawFlowVertices } from "./drawFlowVertices";
 import { listFlowSurfaces } from "./listFlowSurfaces";
-import { setPlainRendererState } from "../raster-processing/setPlainRendererState";
-
-/** The fault of a mesh whose vertices found no room. */
-const UNREAD: string = "flow-unread";
 
 /**
  * Read a placed second for forward flow: which body each pixel shows how far
@@ -43,9 +40,17 @@ export function readFlowFrame(props: {
       "Reading flow back needs EXT_color_buffer_float, which this WebGL2 context does not offer.",
     );
   const targets: IFlowTargets =
-    props.kept?.targets === state.targets[0] ? state.targets[1] : state.targets[0];
-  const side: number = Math.min(FLOW_TEXTURE_SIZE, renderer.capabilities.maxTextureSize);
-  const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(scene, "outline");
+    props.kept?.targets === state.targets[0]
+      ? state.targets[1]
+      : state.targets[0];
+  const side: number = Math.min(
+    FLOW_TEXTURE_SIZE,
+    renderer.capabilities.maxTextureSize,
+  );
+  const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(
+    scene,
+    "outline",
+  );
   let surfaces: IFlowSurface[] = [];
   let restore: (() => void) | undefined;
   let primary: IPrimaryFailure | undefined;
@@ -54,12 +59,22 @@ export function readFlowFrame(props: {
     targets.bodies.setSize(width, height);
     renderer.setRenderTarget(targets.bodies);
     renderer.render(scene, camera);
-    surfaces = listFlowSurfaces(state.topologies, scene, camera, side * FLOW_TEXTURE_SIZE);
-    drawFlowVertices(state.places, targets.vertices, renderer, camera, surfaces);
+    surfaces =
+      listFlowSurfaces(state.topologies, scene, camera, side * FLOW_TEXTURE_SIZE);
+    drawFlowVertices(
+      state.places,
+      targets.vertices,
+      renderer,
+      camera,
+      surfaces,
+    );
   } catch (error) {
     primary = { error };
   }
-  const operations: (() => void)[] = [restore ?? ((): void => {}), mode.restore];
+  const operations: (() => void)[] = [
+    restore ?? ((): void => {}),
+    mode.restore,
+  ];
   if (primary !== undefined) restoreRenderModeState(operations, primary);
   else restoreRenderModeState(operations);
 
@@ -87,3 +102,6 @@ export function readFlowFrame(props: {
     targets,
   };
 }
+
+/** The fault of a mesh whose vertices found no room. */
+const UNREAD: string = "flow-unread";

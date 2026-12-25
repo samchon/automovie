@@ -3,11 +3,6 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartFigures } from "./ICartFigures";
 
-/** One kind's read models by name. */
-type ICartFigureRows = Readonly<
-  Partial<Record<AutoMovieArchetypeCart.Model, ICartFigures>>
->;
-
 /** The read carriers' figures, castors, shafts and ranges, the type of `AutoMovieArchetypeCart.MODELS`. */
 export interface ICartModels {
   /**
@@ -50,3 +45,8 @@ export interface ICartModels {
     >
   >;
 }
+
+/** One kind's read models by name. */
+type ICartFigureRows = Readonly<
+  Partial<Record<AutoMovieArchetypeCart.Model, ICartFigures>>
+>;

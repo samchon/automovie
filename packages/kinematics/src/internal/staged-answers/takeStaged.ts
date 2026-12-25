@@ -9,7 +9,10 @@ import type { StagedFinding } from "./StagedFinding";
  *
  * @returns `null` when nothing could be made.
  */
-export function takeStaged<Value, Fallback>(answer: IAutoMovieStagingResult<Value, Fallback>, findings: StagedFinding[]): Value | Fallback {
+export function takeStaged<Value, Fallback>(
+  answer: IAutoMovieStagingResult<Value, Fallback>,
+  findings: StagedFinding[],
+): Value | Fallback {
   if (!answer.success) findings.push(...answer.errors);
   findings.push(...(answer.warnings ?? []));
   return answer.value;

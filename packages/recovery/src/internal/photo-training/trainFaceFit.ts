@@ -1,7 +1,7 @@
 import { FACE_FIT_VERSION } from "../photo-runtime/face-fit/FACE_FIT_VERSION";
 import type { IFaceCoefficients } from "../photo-runtime/face-fit/IFaceCoefficients";
-import { fitProjectionStatistics } from "../photo-runtime/photo-fit/tensor/fitProjectionStatistics";
 import type { IPhotoModel } from "../photo-runtime/photo-fit/tensor/IPhotoModel";
+import { fitProjectionStatistics } from "../photo-runtime/photo-fit/tensor/fitProjectionStatistics";
 import { solveWeights } from "../photo-runtime/photo-fit/tensor/solveWeights";
 import type { IFaceSample } from "./IFaceSample";
 import type { IFaceScore } from "./IFaceScore";
@@ -22,12 +22,18 @@ export async function trainFaceFit(
 ): Promise<IFaceTrained> {
   if (validation.length < 2 || boundary.length === 0)
     throw new Error("Reserve separate calibration, evaluation and boundary faces.");
-  const labels: number[][] = training.map(({ projection, lengths }: IFaceSample): number[] =>
-    axes.map((axis: string): number => 1 - projection.spans[axis]! / lengths[axis]!),
+  const labels: number[][] = training.map(
+    ({ projection, lengths }: IFaceSample): number[] =>
+      axes.map(
+        (axis: string): number => 1 - projection.spans[axis]! / lengths[axis]!,
+      ),
   );
   const stats: IPhotoModel = await fitProjectionStatistics(
     training.map(({ projection }: IFaceSample): number[] =>
-      inputs.map((name: string): number => projection.spans[name]! / projection.unit)),
+      inputs.map(
+        (name: string): number => projection.spans[name]! / projection.unit,
+      ),
+    ),
     labels,
   );
   const weights: number[][] | null = solveWeights(
@@ -42,19 +48,31 @@ export async function trainFaceFit(
     intercept: stats.intercept,
     weights,
     maximum: axes.map((_: string, i: number): number =>
-      labels.reduce((x: number, row: number[]): number => Math.max(x, row[i]!), 0),
+      labels.reduce(
+        (x: number, row: number[]): number => Math.max(x, row[i]!),
+        0,
+      ),
     ),
     enabled: axes.map((): boolean => true),
   };
   const split: number = Math.floor(validation.length / 2);
-  const calibration: IFaceScore = evaluateFaceFit({ inputs, axes, ...trial }, validation.slice(0, split));
+  const calibration: IFaceScore = evaluateFaceFit(
+    { inputs, axes, ...trial },
+    validation.slice(0, split),
+  );
   const model: IFaceCoefficients = {
     ...trial,
     enabled: calibration.fitted.map((error: number, i: number): boolean =>
       error < calibration.projected[i]! && error < calibration.average[i]!),
   };
-  const heldOut: IFaceScore = evaluateFaceFit({ inputs, axes, ...model }, validation.slice(split));
-  const stress: IFaceScore = evaluateFaceFit({ inputs, axes, ...model }, boundary);
+  const heldOut: IFaceScore = evaluateFaceFit(
+    { inputs, axes, ...model },
+    validation.slice(split),
+  );
+  const stress: IFaceScore = evaluateFaceFit(
+    { inputs, axes, ...model },
+    boundary,
+  );
   return {
     version: FACE_FIT_VERSION,
     inputs,

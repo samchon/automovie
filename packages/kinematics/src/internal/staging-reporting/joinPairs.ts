@@ -9,11 +9,24 @@ import { compareTexts } from "./compareTexts";
  *
  * @param time The tolerance of time, which is no gap.
  */
-export function joinPairs(findings: readonly IPairFinding[], time: number): readonly IPairFinding[] {
+export function joinPairs(
+  findings: readonly IPairFinding[],
+  time: number,
+): readonly IPairFinding[] {
   const groups: Map<string, IPairFinding[]> = new Map();
-  for (const finding of [...findings].sort((a, b) => a.interval.start - b.interval.start)) {
+  for (
+    const finding of
+    [...findings].sort((a, b) => a.interval.start - b.interval.start)
+  ) {
     const { a, b, outcome, part, statement } = finding;
-    const key: string = JSON.stringify([a, b, statement, part, outcome.type, outcome.type === "untested" ? outcome.missing : null]);
+    const key: string = JSON.stringify([
+      a,
+      b,
+      statement,
+      part,
+      outcome.type,
+      outcome.type === "untested" ? outcome.missing : null,
+    ]);
     const group: IPairFinding[] = groups.get(key) ?? [];
     groups.set(key, group);
     const before: IPairFinding | undefined = group.at(-1);
@@ -29,6 +42,8 @@ export function joinPairs(findings: readonly IPairFinding[], time: number): read
 }
 
 function isWorse(one: IPairFinding, other: IPairFinding): boolean {
-  if (one.outcome.type === "nearest" && other.outcome.type === "nearest") return one.outcome.remains.value > other.outcome.remains.value;
+  if (one.outcome.type === "nearest" && other.outcome.type === "nearest")
+    return one.outcome.remains.value >
+    other.outcome.remains.value;
   return (one.least ?? Infinity) < (other.least ?? Infinity);
 }

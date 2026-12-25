@@ -1,6 +1,6 @@
 import { AutoMovieGeometrySemanticMaskOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieRenderSubject,
+  IAutoMovieRenderContent,
   IAutoMovieResult,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskCapacityError,
@@ -15,7 +15,6 @@ import { deriveSemanticMask as deriveSemanticMaskInternal } from "../internal/se
 import { digestSemanticMask as digestSemanticMaskInternal } from "../internal/semantic-mask/digestSemanticMask";
 import { renderSemanticMaskSidecar as renderSemanticMaskSidecarInternal } from "../internal/semantic-mask/renderSemanticMaskSidecar";
 import { resolveSemanticMask as resolveSemanticMaskInternal } from "../internal/semantic-mask/resolveSemanticMask";
-
 import { verifySemanticMask as verifySemanticMaskInternal } from "../internal/semantic-mask/verifySemanticMask";
 
 const semanticMaskNodeIndexInternal = AutoMovieGeometrySemanticMaskOperations.semanticMaskNodeIndex;
@@ -75,25 +74,20 @@ export namespace AutoMovieFilmRenderSemanticMask {
    * building's logical layers, its spaces, boundaries and openings, paint nothing
    * of their own and are reached through `owner`, so a wall pixel resolves to its
    * element, then to the boundary that wall realizes, then to the room, then to
-   * the building unit. An element that fills an opening is owned by that opening,
+   * the unit that the room belongs to. An element that fills an opening is owned by that opening,
    * which is how a door prop is addressable as a door rather than as an anonymous
    * panel.
    *
-   * Simulated drawables are addressed the same way. A cloth panel, a planting
-   * cluster and a bound water surface are held by no scene node, so they are
-   * joined by the names their own viewer builders assign; without those names
-   * every one of them would paint the reserved background and a segmentation
-   * consumer would read a curtain, a fern bed and a pond as nothing at all.
-   *
-   * A surface graphic and a flame are joined by their viewer objects' names,
-   * which are also their ids, `surface-graphic:<node>/<surface>` and
-   * `flame:<node>/<cue>`, and each is owned by its prop's node, so a screen's
-   * face or a candle's flame resolves to itself first and then the prop.
+   * What no scene node holds, such as a cloth panel, a flame, the picture on a
+   * screen or the surface of a pond, is a drawable of the subject. It is joined by
+   * the names of the objects that draw it; without them it would paint the
+   * reserved background and be read as nothing at all. One that states its owner
+   * resolves to itself first and then to that, as a candle's flame to the candle.
    *
    * Duplicate identities and required claims above capacity refuse derivation.
    */
   export function deriveAutoMovieSemanticMask(
-    subject: IAutoMovieRenderSubject,
+    subject: IAutoMovieRenderContent,
   ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
     return deriveSemanticMaskInternal(subject);
   }
@@ -129,7 +123,7 @@ export namespace AutoMovieFilmRenderSemanticMask {
    *
    * This is the whole point of the sidecar: a segmentation consumer holds a
    * pixel, not a graph. `#0A1B2C` becomes a door leaf, which becomes the door
-   * opening, the wall boundary, the room, the storey and the building unit, and
+   * opening, the wall boundary, the room, the storey and the unit, and
    * every one of those is a stable id the design can be edited by.
    *
    * An unknown or malformed colour returns `null` rather than a guess.

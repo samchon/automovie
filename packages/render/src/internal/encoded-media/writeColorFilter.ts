@@ -1,9 +1,7 @@
 import type { IAutoMovieDeliveryFormat } from "@automovie/interface";
 
+import { SCREEN_VIEW } from "../raster-processing/SCREEN_VIEW";
 import { COLOR_NAMES } from "./COLOR_NAMES";
-
-/** The light of a white page in a PQ or HLG film, in cd/m² (BT.2408, 2.1). */
-const GRAPHICS_WHITE: number = 203;
 
 /**
  * The FFmpeg filter that brings drawn sRGB pictures to the raster and colour of
@@ -11,8 +9,8 @@ const GRAPHICS_WHITE: number = 203;
  *
  * A delivery in the picture's own primaries and curve needs only the matrix and
  * the range, which `scale` applies. Any other goes through linear light in
- * `zscale`, where a white of the picture becomes {@link GRAPHICS_WHITE} of a PQ
- * or HLG film, and the rounding error of each sample is spread over its
+ * `zscale`, where a white of the picture becomes the white page of a PQ or HLG
+ * film (`SCREEN_VIEW`), and the rounding error of each sample is spread over its
  * neighbours, so that a deeper or a curved scale shows no stripes of its own.
  *
  * @reference Report ITU-R BT.2408-7, section 2.1; zimg, `API.md`.
@@ -34,7 +32,7 @@ export function writeColorFilter(
       `p=${COLOR_NAMES.primaries[color.primaries]}`,
       `t=${COLOR_NAMES.transfer[color.transfer]}`,
       `r=${range}`,
-      `npl=${GRAPHICS_WHITE}`,
+      `npl=${SCREEN_VIEW.white}`,
       "dither=error_diffusion",
     ].join(":"),
   ].join(",");

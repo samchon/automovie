@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "./STAGE_FENCING_PROP_SABRE_EDGE";
@@ -39,13 +38,12 @@ const fencing = (width: number, guard: number): Laws => ({
   shoulder: part(0.9),
   tipDiameter: scaled(0.8, quantity<Dimension>("bladeWidth")),
   guardWidth: part(guard),
-  guardDepth: part(0.035),
   guardThickness: part(0.01),
 });
 
 /**
  * How each silhouette's sizes follow its length where the author measures none.
- * All shares are authored for stage props and measure no real weapon.
+ * All shares are estimates for stage props and measure no real weapon.
  */
 export const STAGE_BLADE_LAWS: Readonly<
   Record<AutoMovieArchetypeStageBladeProp.Kind, Laws>
@@ -56,13 +54,6 @@ export const STAGE_BLADE_LAWS: Readonly<
     ...fencing(0.036, 0.116),
     bladeThickness: scaled(0.7, quantity<Dimension>("bladeWidth")),
     edgeStart: part(STAGE_FENCING_PROP_SABRE_EDGE[0]),
-    bowReach: scaled(
-      0.5,
-      difference(
-        quantity<Dimension>("guardWidth"),
-        quantity<Dimension>("guardThickness"),
-      ),
-    ),
   },
   shinai: {
     ...HANDLE,
@@ -75,7 +66,6 @@ export const STAGE_BLADE_LAWS: Readonly<
     guardWidth: part(0.094),
     guardThickness: part(0.012),
     edgeStart: part(STAGE_PRACTICE_SWORD_PROP_EDGE[0]),
-    bindingWidth: part(0.03),
   },
   longsword: {
     ...HANDLE,
@@ -87,6 +77,5 @@ export const STAGE_BLADE_LAWS: Readonly<
     tipDiameter: scaled(0.5, quantity<Dimension>("bladeWidth")),
     guardWidth: part(0.2),
     guardThickness: part(STAGE_LONGSWORD_SHARES.guardThickness),
-    edgeStart: part(0.3),
   },
 };

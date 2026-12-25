@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createConstructionProfile } from "../../internal/construction-profile/createConstructionProfile";
 import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";

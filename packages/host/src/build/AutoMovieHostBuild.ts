@@ -1,4 +1,5 @@
 import { buildProductionPage } from "../internal/build/buildProductionPage";
+import { createPositionPagePlugin } from "../internal/source-position/createPositionPagePlugin";
 
 /** Node host that bundles a production's own page with its Vite. */
 export namespace AutoMovieHostBuild {
@@ -11,12 +12,32 @@ export namespace AutoMovieHostBuild {
     vite: unknown;
   }
 
+  /** A Vite plugin that writes positions into the production's sources. */
+  export interface IPositionPlugin {
+    /** The plugin's name in Vite's messages. */
+    name: string;
+
+    /** Before Vite's own transforms, which move the text. */
+    enforce: "pre";
+
+    /** Write the positions into one module, or leave it as it is. */
+    transform(code: string, id: string): IPositionedSource | undefined;
+  }
+
+  /** A module's source with its positions. */
+  export interface IPositionedSource {
+    /** The source. Every line keeps its number. */
+    code: string;
+
+    /** Vite needs no map, since no line moves. */
+    map: null;
+  }
+
   /**
    * Bundle the production's page with its own Vite configuration.
    *
-   * Target ES2022 and wrap CommonJS modules for `@automovie/human`'s require
-   * cycle. Use the production's copy of Three when it resolves. Based on
-   * Astro's Vite build in `packages/astro/src/core/build`.
+   * Target ES2022, and use the production's copy of Three when it resolves.
+   * Based on Astro's Vite build in `packages/astro/src/core/build`.
    *
    * @param props The production folder, and the
    *   production's `vite`.
@@ -26,5 +47,19 @@ export namespace AutoMovieHostBuild {
     props: AutoMovieHostBuild.IBuildInput,
   ): Promise<void> {
     return buildProductionPage(props);
+  }
+
+  /**
+   * Write into each declaration of a production where it stands, so that a
+   * finding names its file and line and no author types them.
+   *
+   * The host's commands and pages do so by themselves. Add this plugin to
+   * `vite.config.ts` for the pages that `vite` serves without the host. Where
+   * both apply, each position is written once.
+   *
+   * @param root The production folder.
+   */
+  export function locateDeclarations(root: string): IPositionPlugin {
+    return createPositionPagePlugin(root);
   }
 }

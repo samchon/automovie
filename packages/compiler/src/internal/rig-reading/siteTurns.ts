@@ -1,23 +1,45 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieRigSite, IAutoMovieVector3 } from "@automovie/interface";
-
-/** The share of a length that counts as rounding. */
-const ROUNDING: number = 1e-9;
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieModelPlace,
+  IAutoMovieRigSite,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Tell how the site of a contact repeats that fits after half a turn as well, or `null` for any
  * other contact.
  *
- * A face turns about its normal, and everything else about its length. The turn of a site goes through
- * its own origin. So `null` is also the answer where the surface lies beside that line, because half a
- * turn would then bring another surface there.
+ * What something closes on turns about its length, `+X` of the contact: it touches along a line, or
+ * states the thickness that is gone round. Every other surface turns about its normal, `+Y` of
+ * the contact. The turn of a site goes through its own origin. So `null` is also the answer where the
+ * surface lies beside that line, because half a turn would then bring another surface there.
  */
-export function siteTurns({ kind, symmetry, surface, surfaceFrame }: IAutoMovieAffordance): IAutoMovieRigSite.ITurns | null {
+export function siteTurns(
+  { symmetry, surface, aperture }: IAutoMovieModelPlace,
+): IAutoMovieRigSite.ITurns | null {
   if (symmetry !== "half") return null;
-  const about: IAutoMovieVector3 = kind === "surface" ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-  if (surface === undefined || surfaceFrame === undefined) return { about, count: 2 };
-  const { position, rotation } = surfaceFrame;
-  const beside: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(about, position));
-  return beside > ROUNDING * AutoMovieGeometryVector3.length(position) ? null
-    : { about: AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), about), count: 2 };
+  const about: IAutoMovieVector3 = surface?.type === "line" || aperture !== undefined
+    ? { x: 1, y: 0, z: 0 }
+    : { x: 0, y: 1, z: 0 };
+  if (surface?.frame === undefined)
+    return { about, count: 2 };
+  const { position, rotation } = surface.frame;
+  const beside: number = AutoMovieGeometryVector3.length(
+    AutoMovieGeometryVector3.cross(about, position),
+  );
+  return beside > ROUNDING * AutoMovieGeometryVector3.length(position)
+    ? null
+    : {
+        about: AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.inverse(rotation),
+          about,
+        ),
+        count: 2,
+      };
 }
+
+/** The share of a length that counts as rounding. */
+const ROUNDING: number = 1e-9;

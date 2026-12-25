@@ -1,27 +1,28 @@
 import type {
+  AutoMovieAcousticMaterial,
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { PROJECTILE_BALLS } from "../../internal/projectile-geometry/PROJECTILE_BALLS";
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
+import { PROJECTILE_SHAFTS } from "../../internal/projectile-geometry/PROJECTILE_SHAFTS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { PROJECTILE_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
-import { PROJECTILE_STEEL_OVER_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
-import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
-import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
-import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
-import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
-import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
-import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { PROJECTILE_COLORS } from "../../internal/projectile-geometry/PROJECTILE_COLORS";
 
-/** Constructs the projectile archetype declaration from its authored parameters. */
+/**
+ * Declares something that is shot, thrown or loaded, also as a stage prop: a
+ * musket's lead ball, an arrow, a crossbow bolt, a field gun's iron round shot,
+ * a hand grenade, a stone to throw or a paper cartridge.
+ */
 export namespace AutoMovieArchetypeProjectile {
   /**
    * Something a weapon launches or a hand throws, or a soldier loads: a musket
@@ -31,8 +32,7 @@ export namespace AutoMovieArchetypeProjectile {
    * A ball, a shot and a stone rest on the floor of their own space on their
    * lowest point; `body` is the ball pinched between the fingers, the shot
    * taken in two hands, or the stone closed round in one hand. A stone is a
-   * granite sphere whose diameter is derived by the compiler's
-   * `Sphere.specificGravityDiameter` law from its mass and specific gravity.
+   * granite sphere whose diameter follows from its mass and specific gravity.
    * A grenade rests on its body with its fuze up. An arrow or a bolt stands
    * along `+Y` from its butt at the origin to its point: a bolt always has a
    * four-sided steel head, an arrow where the author gives the head's sizes, and
@@ -56,73 +56,6 @@ export namespace AutoMovieArchetypeProjectile {
     return createProjectileArchetype(params, seed);
   }
 
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get ball(): (
-      params: AutoMovieArchetypeStageBallProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageBallProp.Affordance,
-      AutoMovieArchetypeStageBallProp.Dimension
-    > {
-      return AutoMovieArchetypeStageBallProp.create;
-    },
-    get arrow(): (
-      params: AutoMovieArchetypeStageShaftToken.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftToken.Affordance,
-      AutoMovieArchetypeStageShaftToken.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftToken.create;
-    },
-    get bolt(): (
-      params: AutoMovieArchetypeStageShaftToken.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageShaftToken.Affordance,
-      AutoMovieArchetypeStageShaftToken.Dimension
-    > {
-      return AutoMovieArchetypeStageShaftToken.create;
-    },
-    get roundShot(): (
-      params: AutoMovieArchetypeStageRoundProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageRoundProp.Affordance,
-      AutoMovieArchetypeStageRoundProp.Dimension
-    > {
-      return AutoMovieArchetypeStageRoundProp.create;
-    },
-    get grenade(): (
-      params: AutoMovieArchetypeStageGrenadeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageGrenadeProp.Affordance,
-      AutoMovieArchetypeStageGrenadeProp.Dimension
-    > {
-      return AutoMovieArchetypeStageGrenadeProp.create;
-    },
-    get cartridge(): (
-      params: AutoMovieArchetypeStageCartridgeProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageCartridgeProp.Affordance,
-      AutoMovieArchetypeStageCartridgeProp.Dimension
-    > {
-      return AutoMovieArchetypeStageCartridgeProp.create;
-    },
-    get stone(): (
-      params: AutoMovieArchetypeStageStoneProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageStoneProp.Affordance,
-      AutoMovieArchetypeStageStoneProp.Dimension
-    > {
-      return AutoMovieArchetypeStageStoneProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /**
    * The kinds: a musket `ball`, an `arrow`, a crossbow `bolt`, a field gun's
    * `roundShot`, a hand `grenade`, a musket's paper `cartridge` and a
@@ -137,6 +70,53 @@ export namespace AutoMovieArchetypeProjectile {
     | "cartridge"
     | "stone";
 
+  /** The kinds that are a ball, and those that are a shaft. */
+  export type BallKind = "ball" | "roundShot" | "grenade" | "stone";
+  export type ShaftKind = "arrow" | "bolt";
+
+  /** What a ball is made of, how a hand takes it and how it flies and lands. */
+  export interface IBall {
+    /** What the model is called. */
+    name: string;
+
+    /** What it is made of, and what it sounds as where that is something else. */
+    material: AutoMovieModelMaterial;
+    acoustic: AutoMovieAcousticMaterial | null;
+
+    /** What it shows and rests on the ground with, if known. */
+    surface: AutoMovieModelMaterial | null;
+
+    /** Its colour, as `#rrggbb`. */
+    color: string;
+
+    /** Whether a fuze stands on it, which asks for `fuzeRadius` and `length`. */
+    fuzed: boolean;
+
+    /** Its drag coefficient on its cross-section, if it has one read. */
+    drag: number | null;
+
+    /** Its normal restitution against the ground, if it has one read. */
+    restitution: number | null;
+  }
+
+  /** What stands on a shaft. */
+  export interface IShaft {
+    /** What the model is called. */
+    name: string;
+
+    /** Whether it has a head, which asks for `head` and `headWidth`. */
+    headed: boolean;
+
+    /** How many feathers `fletching` has where it states no count. */
+    vanes: number;
+  }
+
+  /** What each kind is made of where its author says nothing. */
+  export const BALLS: Readonly<Record<BallKind, Readonly<IBall>>> =
+    PROJECTILE_BALLS;
+  export const SHAFTS: Readonly<Record<ShaftKind, Readonly<IShaft>>> =
+    PROJECTILE_SHAFTS;
+
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     ball: true,
@@ -147,19 +127,6 @@ export namespace AutoMovieArchetypeProjectile {
     cartridge: true,
     stone: true,
   });
-
-  /**
-   * European ash's density at 12 % moisture, kilograms per cubic metre (The
-   * Wood Database, https://www.wood-database.com/european-ash/), the Met's
-   * bolts being steel on oak and ash.
-   */
-  export const ASH: number = PROJECTILE_ASH;
-
-  /**
-   * A bolt's steel head's density (`AutoMovieArchetypeDensity.STEEL`) over its
-   * ash shaft's, which places the bolt's balance toward its head.
-   */
-  export const STEEL_OVER_ASH: number = PROJECTILE_STEEL_OVER_ASH;
 
   /** Measured flight coefficients. */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
@@ -173,13 +140,13 @@ export namespace AutoMovieArchetypeProjectile {
     ball: never;
 
     /** The Westminster Abbey arrow and Mary Rose arrow AZ472/19. */
-    arrow: "westminster" | "az472";
+    arrow: keyof typeof PROJECTILE_MODELS.arrow;
 
     /** The bolts NMM 11461 and Met 33754. */
-    bolt: "nmm11461" | "met33754";
+    bolt: keyof typeof PROJECTILE_MODELS.bolt;
 
     /** The 6-pdr. and 12-pdr. field guns' shot. */
-    roundShot: "sixPounder" | "twelvePounder";
+    roundShot: keyof typeof PROJECTILE_MODELS.roundShot;
 
     /** None: a grenade has no read objects. */
     grenade: never;
@@ -231,8 +198,8 @@ export namespace AutoMovieArchetypeProjectile {
   /**
    * The projectile dimensions, metres unless stated:
    *
-   * - `diameter`: sphere or shaft diameter; derived on `stone` by
-   *   `Sphere.specificGravityDiameter`.
+   * - `diameter`: sphere or shaft diameter; on `stone` it follows from
+   *   `mass` and `gravity`.
    * - `length`: shaft, grenade or cartridge length.
    * - `head`: length of a bolt's or an arrow's head, a part of `length`.
    * - `headWidth`: the head's width across its base, from corner to corner.
@@ -240,7 +207,7 @@ export namespace AutoMovieArchetypeProjectile {
    * - `featherLength`, `featherHeight`, `featherPlace`, `featherThickness`,
    *   `featherMass`: the sizes of `fletching`.
    * - `pinch`: nocking pinch distance ahead of the nock on arrows and bolts.
-   * - `fuzeRadius`: grenade fuze cylinder radius.
+   * - `fuzeRadius`: radius of the fuze, a cylinder on the ball.
    * - `gravity`: stone specific gravity relative to water.
    * - `mass`: mass in kilograms.
    * - `dragCoefficient`: optional drag coefficient on the circular section.
@@ -331,7 +298,7 @@ export namespace AutoMovieArchetypeProjectile {
     Record<Exclude<Dimension, FeatherDimension>, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which projectile. */
     kind: K;
@@ -343,22 +310,24 @@ export namespace AutoMovieArchetypeProjectile {
      */
     sizes?: K extends "ball" ? never : "published" | "specimen";
 
+    /**
+     * What a ball is made of or what stands on a shaft, where it differs from its
+     * kind's in `BALLS` and `SHAFTS`.
+     */
+    form?: K extends BallKind
+      ? Partial<IBall>
+      : K extends ShaftKind
+        ? Partial<IShaft>
+        : never;
+
     /** An arrow's or a bolt's feathers; none when absent. */
-    fletching?: K extends "arrow" | "bolt" ? IFletching : never;
+    fletching?: K extends ShaftKind ? IFletching : never;
 
     /**
      * What a sphere's body, a shaft or a cartridge is made of; the kind's own
      * when absent. State the `headMass` of a head on a shaft that is not ash.
      */
     material?: AutoMovieModelMaterial;
-
-    /**
-     * How a hand takes a ball, a shot, a grenade or a stone; the kind's own when
-     * absent, `two-hand` for a round shot.
-     */
-    grip?: K extends "ball" | "roundShot" | "grenade" | "stone"
-      ? "precision" | "power" | "two-hand"
-      : never;
 
     /**
      * Which of an arrow's, a bolt's or a round shot's read objects; picked from
@@ -369,13 +338,16 @@ export namespace AutoMovieArchetypeProjectile {
     /** The model's id, unique in a scene; `projectile` when absent. */
     id?: string;
 
+    /** What differs from {@link COLORS} and from the ball's in `BALLS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Support material for ground friction; omitted leaves ground friction unknown. */
     ground?: AutoMovieModelMaterial;
   }
 
   /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = PROJECTILE_BANDS;
 
   /** Cited drag and restitution data, the shape of `FLIGHT`. */
@@ -392,4 +364,13 @@ export namespace AutoMovieArchetypeProjectile {
      */
     ground: number;
   }
+
+  /** What has a colour of its own: a shaft's parts, a ball and its fuze, and a cartridge's paper. */
+  export type Colored = "shaft" | "head" | "vanes" | "ball" | "fuze" | "paper";
+
+  /** The authored colours of a projectile whose author states none; a ball has its own in `BALLS`. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "ball">, string>> = PROJECTILE_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

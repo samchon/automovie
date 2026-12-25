@@ -13,6 +13,9 @@ export interface IMp4Track {
   /** The ISO 639-2 language code, or `und` when the file names none. */
   language: string;
 
+  /** The name the track's user data gives it, absent when there is none. */
+  name?: string;
+
   /** Media ticks per second. */
   timescale: number;
 

@@ -59,6 +59,19 @@ test("a duct clashes with its own width and height, and not with the circle roun
   }
 });
 
+test("a duct that is rolled about its own axis reaches as high as its raised edge", (): void => {
+  for (const roll of [0.3, 0.9, 2]) {
+    const straight = duct("duct", "p1", "p2", box(0.6, 0.2), [-2, 0, 0], [2, 0, 0]);
+    const rolled = { ...straight, profile: { ...straight.profile, up: { x: 0, y: Math.cos(roll), z: Math.sin(roll) } } };
+    const top: number = 0.3 * Math.abs(Math.sin(roll)) + 0.1 * Math.abs(Math.cos(roll));
+    const above = (gap: number) => run("pipe", "p3", "p4", 0.05, [0, top + gap, -1], [0, top + gap, 1]);
+    for (const turn of TURNS) {
+      assert.deepEqual(clashes([], [rolled, above(0.05 - 1e-6)], turn), ["duct/pipe"]);
+      assert.deepEqual(clashes([], [rolled, above(0.05 + 1e-6)], turn), []);
+    }
+  }
+});
+
 test("a mitred corner of a duct is full to its outer edge", (): void => {
   // The duct turns from x to z, so its outer edge stands at x = 2.3 and z = -0.3.
   const bend = duct("duct", "p1", "p2", box(0.6, 0.2), [0, 0, 0], [2, 0, 0], [2, 0, 2]);

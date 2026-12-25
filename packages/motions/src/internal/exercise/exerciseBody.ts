@@ -1,0 +1,103 @@
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieNumberLength } from "@automovie/interface";
+
+import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
+import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { held } from "../statement/held";
+import { onPart } from "../statement/onPart";
+import { FINGERS } from "../whole-body/FINGERS";
+import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
+import type { IArm } from "../whole-body/IArm";
+import { SIDES } from "../whole-body/SIDES";
+import { SPREADS } from "../whole-body/SPREADS";
+import { floorWays } from "../whole-body/floorWays";
+import { limbsOf } from "../whole-body/limbsOf";
+import { otherOf } from "../whole-body/otherOf";
+import { outOf } from "../whole-body/outOf";
+import { sized } from "../whole-body/sized";
+import { stanceWays } from "../whole-body/stanceWays";
+import { standsOn } from "../whole-body/standsOn";
+import type { IExerciseCourse } from "./IExerciseCourse";
+
+type IContact = AutoMovieMotionPassage.ICourse.IContact;
+
+/** Whoever does an exercise, with the lengths of that body and the side that works, in which every exercise is stated. */
+export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBody.IWho) {
+  const { body, stood, ground } = who;
+  const { leg, arm, arms, legs } = limbsOf(body);
+  const { footing, footRaised } = standsOn(who);
+  const other: AutoMovieBodySide = otherOf(side);
+  const part = (name: string): IAutoMovieFrameReference => onPart(body, name);
+  const times = (usual: number): readonly number[] => Array.from({ length: count ?? usual }, (_, index) => index + 1);
+
+  /** So many arms to the own side of a hand, up and ahead of the chest. */
+  const reach = (out: number, up: number, ahead: number): Readonly<Record<"out" | "up" | "ahead", IAutoMovieNumberLength>> => ({ out: arm(out), up: arm(up), ahead: arm(ahead) });
+
+  /** Both hands alike. */
+  const both = (at: NonNullable<IExerciseCourse.IHand["at"]>, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { at, fingers }, right: { at, fingers } });
+
+  /** Both arms alike by their joints. */
+  const armed = (own: IArm, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { arm: own, fingers }, right: { arm: own, fingers } });
+
+  return {
+    /** The side that works or begins, the other one, and the sign of the first one along `+X`. */
+    side, other, out: outOf(side), on, ground,
+    leg, arm, legs, reach, both, armed, part, times, footing, footRaised,
+
+    /** The side that works in each repetition. */
+    turns: (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (alternates && n % 2 === 0 ? other : side)),
+
+    /** Ways down to the ground, whose first foot is that of the side that works. */
+    floor: floorWays({ ...who, first: side }),
+    into: stanceWays(who).into,
+
+    /** From one shoulder to the other. */
+    shoulders: sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1),
+
+    /** Hips that have sunk by so many legs, wherever the feet let them be. */
+    sunk: (legs: number): sized.IOpenShift => ({ x: null, y: leg(-legs), z: null }),
+
+    /** A part so far from where it was as the body stood. An axis that is not stated is open. */
+    gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: held(part(name), stood), place, spread: SPREADS.chest }),
+
+    /** Both ends of a foot at a place, where it stood when none is stated. */
+    stands: (foot: AutoMovieBodySide, from: string, to: string | null, place: sized.IShift = {}): readonly IContact[] => FOOT_PARTS.map((end) => footing(`${foot}${end}`, place, { from, to, sets: null })),
+
+    /** Both feet where they stood, all the time. */
+    planted: (): readonly IContact[] => SIDES.flatMap((foot) => FOOT_PARTS.map((end) => footing(`${foot}${end}`, {}, { from: "begin", to: null, sets: null }))),
+
+    /** A part at a place that the chest carries, in arms to its own side, up and ahead. */
+    onChest: (name: string, own: AutoMovieBodySide, x: number, y: number, z: number): IAutoMovieMotionPlacing => ({ frame: part(name), in: part("chest"), place: arms({ x: x * outOf(own), y, z }), spread: { distance: 0.04, angle: 15 } }),
+
+    /** The chest turned to the left by degrees while the hips face ahead. */
+    twisted: (degrees: number, angle: number = 6): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: held(part("chest"), stood), facing: degrees, spread: { distance: 0.04, angle } }),
+  };
+}
+export namespace exerciseBody {
+  /** Who exercises, on what, with which side and how often. */
+  export interface IWho extends Omit<floorWays.IWho, "lay" | "first"> {
+    readonly side: AutoMovieBodySide;
+
+    /** Repetitions. Those that are usual for the exercise when absent. */
+    readonly count: number | undefined;
+
+    /** Whether the sides change from one repetition to the next. */
+    readonly alternates: boolean;
+
+    readonly on: IOn;
+  }
+
+  /** A bench, a box or a wall that an exercise needs. */
+  export interface IOn {
+    /** The place that bears the body, with `+Y` out of the thing and `+Z` ahead of the body. */
+    readonly site: IAutoMovieFrameReference;
+
+    /** Metres of that place over the ground. */
+    readonly height: number;
+
+    /** Metres from where the body stands ahead to where it stands on the thing. */
+    readonly ahead: number;
+  }
+
+  /** The body as the exercises take it. */
+  export type IBody = ReturnType<typeof exerciseBody>;
+}

@@ -5,11 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { RELAY_BATON_COLOR } from "../../../internal/sport-implements/RELAY_BATON_COLOR";
 import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
 
-/** Constructs the relay baton archetype from its recipe. */
+/** The baton that runners of a relay race hand on. */
 export namespace AutoMovieArchetypeRelayBaton {
   /**
    * A relay baton: a smooth hollow tube of round section.
@@ -57,12 +58,15 @@ export namespace AutoMovieArchetypeRelayBaton {
     Record<Dimension, AutoMovieModelUnit>
   > = RELAY_BATON_UNITS;
 
+  /** The authored color of a relay baton. */
+  export const COLOR: string = RELAY_BATON_COLOR;
+
   /**
    * The parameters: the mass, and any size stated in place of its reference. The
    * rule asks for 0.28 to 0.30 m of length, 38 to 42 mm across and at least 50 g.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** What it is made of, which the rule leaves open; aluminium when absent. */
     material?: AutoMovieModelMaterial;

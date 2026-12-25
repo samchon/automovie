@@ -10,6 +10,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
+  IAutoMovieVideoSoundTrack,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -22,9 +23,10 @@ import * as path from "node:path";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
-import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
+import type { IDeliverySoundFormat } from "../delivery/IDeliverySoundFormat";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
 import { auditDeliveryFormat } from "../delivery/auditDeliveryFormat";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
@@ -43,8 +45,8 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { readProductionRevision } from "../production/readProductionRevision";
-import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
+import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type { IRenderReport } from "./IRenderReport";
 import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
@@ -541,9 +543,6 @@ export async function renderVideoImplementation(
                 frameDir: controls.staged.split(path.sep).join("/"),
                 ...(props.tracks === undefined ? {} : { tracks: props.tracks }),
                 ...(props.pose === undefined ? {} : { pose: props.pose }),
-                ...(props.landmarks === undefined
-                  ? {}
-                  : { landmarks: props.landmarks }),
                 ...(props.flow === true ? { flow: true } : {}),
               },
             }),
@@ -573,7 +572,12 @@ export async function renderVideoImplementation(
         streamEncode,
       });
 
-      drawWarnings = drawnResult.warnings;
+      const redrawn: readonly IAutoMovieVideoEncodingError[] = (
+        checkpoint?.receipt.redrawn ?? []
+      ).map(describeRedrawnFile);
+      drawWarnings = redrawn.length === 0
+        ? drawnResult.warnings
+        : [...(drawnResult.warnings ?? []), ...redrawn];
       const film: IAutoMovieDrawnVideoResult | null = drawnResult.value;
       if (!drawnResult.success && (film === null || streamed === undefined)) {
         recordingRefusal = true;
@@ -591,7 +595,7 @@ export async function renderVideoImplementation(
             },
             drawnResult.errors,
           );
-        return { ...drawnResult, value };
+        return { ...drawnResult, value, warnings: drawWarnings };
       }
       if (film === null || streamed === undefined)
         throw new Error("The render ended without encoding its frames.");
@@ -607,11 +611,6 @@ export async function renderVideoImplementation(
         result.frameRate.numerator,
         result.frameRate.denominator,
       ];
-      // The encoder read the soundtrack mixed from the subject's sound list, or
-      // the one the subject supplies.
-      const encodedSound: string | null = silent
-        ? null
-        : (result.sound?.file ?? suppliedSound);
       phase = "audit";
       request("audit");
       const hash: Hash = createHash("sha256");
@@ -622,7 +621,6 @@ export async function renderVideoImplementation(
       };
       // The film is encoded and is delivered. What its audits find goes with it.
       let unfinished: string | null = null;
-      let reference: IAutoMovieDeliveryContentAudit.IProps["reference"];
       try {
         // The decoded audio meets the targets the mix applied (the production's
         // own or EBU R 128), or the production's own for a supplied soundtrack.
@@ -634,6 +632,18 @@ export async function renderVideoImplementation(
           frameCount: result.frames.length,
           frameRate: auditRate,
           audioRequired: silent ? false : (intent?.audio?.required ?? false),
+          sounds: result.audio.map(
+            ({
+              role,
+              language,
+            }: IAutoMovieVideoSoundTrack): Pick<
+              IAutoMovieVideoSoundTrack,
+              "role" | "language"
+            > => ({
+              ...(role === undefined ? {} : { role }),
+              ...(language === undefined ? {} : { language }),
+            }),
+          ),
           contentRequired: intent !== undefined,
           ...(intent?.allowances === undefined
             ? {}
@@ -644,10 +654,7 @@ export async function renderVideoImplementation(
           props.host.render.createAutoMovieLoudnessMeter ??
           AutoMovieFilmSound.createLoudnessMeter;
 
-        async function decodeReference(): Promise<{
-          video: IAutoMovieDeliveryContentAudit.IStream;
-          audio: IAutoMovieDeliveryContentAudit.IStream;
-        }> {
+        async function decodeReference(): Promise<IAutoMovieDeliveryContentAudit.IStreams> {
           const videoStream: IAutoMovieDeliveryContentAudit.IStream =
             referenceVideo.success
               ? (await referenceVideo.value.finish(expected)).video
@@ -658,29 +665,38 @@ export async function renderVideoImplementation(
                     .map(({ reason }) => reason)
                     .join("\n"),
                 };
-          const audioStream: IAutoMovieDeliveryContentAudit.IStream =
-            encodedSound === null
-              ? { success: false, type: "missing" }
-              : await runDeliverySourceAudioDecode(
-                  props.ffmpeg,
-                  encodedSound,
-                  (result.frames.length * result.frameRate.denominator) /
-                    result.frameRate.numerator,
-                  format?.audio ??
-                    (await readDeliverySoundFormat(
-                      candidate,
-                      props.host.render.AutoMovieRenderMp4SrgbColour,
-                    )),
-                  thresholds.silence,
-                  run,
-                );
-          return { video: videoStream, audio: audioStream };
+          const soundFormat: IDeliverySoundFormat | null =
+            result.audio.length === 0
+              ? null
+              : (format?.audio ??
+                (await readDeliverySoundFormat(
+                  candidate,
+                  props.host.render.AutoMovieRenderMp4SrgbColour,
+                )));
+          const audioStreams: IAutoMovieDeliveryContentAudit.IStream[] =
+            await Promise.all(
+              result.audio.map(
+                ({
+                  source,
+                }: IAutoMovieVideoSoundTrack): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
+                  runDeliverySourceAudioDecode(
+                    props.ffmpeg,
+                    source,
+                    (result.frames.length * result.frameRate.denominator) /
+                      result.frameRate.numerator,
+                    soundFormat,
+                    thresholds.silence,
+                    run,
+                  ),
+              ),
+            );
+          return { video: videoStream, audio: audioStreams };
         }
 
         // Decode the staged delivery and its drawn/soundtrack reference in
         // parallel: both read immutable inputs before the frame scratch is
         // released.
-        const [streams, input]: [
+        const [streams, reference]: [
           IAutoMovieDeliveryContentAudit.IProps["streams"],
           NonNullable<IAutoMovieDeliveryContentAudit.IProps["reference"]>,
         ] = await Promise.all([
@@ -694,7 +710,6 @@ export async function renderVideoImplementation(
           ),
           decodeReference(),
         ]);
-        reference = input;
         attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
           {
             source: attempt.source,
@@ -725,7 +740,7 @@ export async function renderVideoImplementation(
                 },
                 frameCount: result.frames.length,
                 frameRate: result.frameRate,
-                audio: encodedSound !== null,
+                audio: result.audio.length,
                 run,
               })
             : await auditDeliveryProfile({
@@ -734,10 +749,11 @@ export async function renderVideoImplementation(
                 width: session.subject.width,
                 height: session.subject.height,
                 frameRate: auditRate,
-                audio: encodedSound !== null,
+                audio: result.audio.length,
               });
       } catch (cause) {
-        unfinished = `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
+        unfinished =
+          `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
       }
       const found: readonly string[] = [
         ...(unfinished === null ? [] : [unfinished]),
@@ -746,7 +762,7 @@ export async function renderVideoImplementation(
           attempt.diagnostics,
           attempt.delivery?.findings ?? [],
           delivery.checks,
-          reference,
+          attempt.delivery ?? undefined,
         ),
         ...(attempt.profile ?? []).map(
           (finding: IDeliveryProfileFinding): string =>
@@ -765,7 +781,7 @@ export async function renderVideoImplementation(
       ];
       acknowledge("audit");
       attempt.findings = [
-        ...lacks.map(({ reason }: IAutoMovieVideoEncodingError): string => reason),
+        ...[...redrawn, ...lacks].map(({ reason }: IAutoMovieVideoEncodingError): string => reason),
         ...found,
       ];
       const findings: (
@@ -773,7 +789,9 @@ export async function renderVideoImplementation(
         | IAutoMovieDeliveryDecodeError
       )[] = [
         ...(referenceVideo.success ? [] : referenceVideo.errors).map(
-          (error: IAutoMovieDeliveryDecodeError): IAutoMovieDeliveryDecodeError => ({
+          (
+            error: IAutoMovieDeliveryDecodeError,
+          ): IAutoMovieDeliveryDecodeError => ({
             ...error,
             severity: "warning",
           }),
@@ -800,9 +818,6 @@ export async function renderVideoImplementation(
           filmSha256: attempt.source.sha256,
           cameras: result.cameras ?? [],
           tracks: result.tracks ?? [],
-          ...(result.landmarks === undefined
-            ? {}
-            : { landmarks: result.landmarks }),
           flow: result.flow ?? null,
           channels: result.controls ?? [],
         });
@@ -932,6 +947,20 @@ function describeAuditFinding(reason: string): IAutoMovieVideoEncodingError {
   };
 }
 
+/** A stored file of the checkpoint that was drawn again. */
+function describeRedrawnFile(
+  { file, reason }: IOpenRenderCheckpointResult["receipt"]["redrawn"][number],
+): IAutoMovieVideoEncodingError {
+  return {
+    ...renderDeliveryFailure("checkpoint", reason),
+    kind: "draw",
+    severity: "warning",
+    value: file,
+    expected: "Stored frames that read as they were written.",
+    fix: "Nothing for the film, which was drawn again there. Delete the set-aside file, and check the disk when it happens often.",
+  };
+}
+
 /** Keep the phase that failed and its original host failure. */
 function renderDeliveryFailure(
   phase: string,
@@ -995,5 +1024,8 @@ async function writeControlRecord(
   folder: string,
   record: IAutoMovieControlRecord,
 ): Promise<void> {
-  await writeRenderReportJson(path.join(folder, PRODUCTION_FILES.record), record);
+  await writeRenderReportJson(
+    path.join(folder, PRODUCTION_FILES.record),
+    record,
+  );
 }

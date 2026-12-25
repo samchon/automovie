@@ -1,5 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IPreparedSkinStrain } from "./IPreparedSkinStrain";
 import type { ISkinMiss } from "./ISkinMiss";
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
@@ -17,6 +18,13 @@ import { transportSkinFrame } from "./transportSkinFrame";
  * `cotmatrix.cpp`. The local rotations are replaced by the skin's own
  * Jacobians, and an area term over the squared radius holds the result near
  * the driven surface.
+ *
+ * Offsets that a pose adds to the rest shape belong to the shape the surface is
+ * fitted to, so the fit does not take them back. The stretch is still limited
+ * against the rest shape itself.
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the rigid energy and its
+ * cotangent weights
  */
 export function prepareSkinStrain(
   mesh: IAutoMovieMesh,
@@ -76,7 +84,7 @@ export function prepareSkinStrain(
     const u: number = rest[3 * c]! - rest[3 * a]!;
     const v: number = rest[3 * c + 1]! - rest[3 * a + 1]!;
     const w: number = rest[3 * c + 2]! - rest[3 * a + 2]!;
-    const area: number = Math.hypot(
+    const area: number = hypotBinary64(
       y * w - z * v,
       z * u - x * w,
       x * v - y * u,
@@ -217,6 +225,7 @@ export function prepareSkinStrain(
         out: Float64Array,
         slots: Int32Array,
       ) => void,
+      offsets?: Float64Array,
     ): ISkinMiss | undefined => {
       read(vertices, jacobian, slots);
       shift.fill(0);
@@ -226,9 +235,14 @@ export function prepareSkinStrain(
         const j: number = pairs[2 * k + 1]!;
         const a: number = 3 * i;
         const b: number = 3 * j;
-        const x: number = geometry[4 * k]!;
-        const y: number = geometry[4 * k + 1]!;
-        const z: number = geometry[4 * k + 2]!;
+        let x: number = geometry[4 * k]!;
+        let y: number = geometry[4 * k + 1]!;
+        let z: number = geometry[4 * k + 2]!;
+        if (offsets !== undefined) {
+          x += offsets[a]! - offsets[b]!;
+          y += offsets[a + 1]! - offsets[b + 1]!;
+          z += offsets[a + 2]! - offsets[b + 2]!;
+        }
         for (let d: number = 0; d < 3; ++d) {
           const u: number = slots[i]! + 3 * d;
           const v: number = slots[j]! + 3 * d;
@@ -256,7 +270,10 @@ export function prepareSkinStrain(
         }
       }
       const load: number = solve(rhs, shift);
-      let bounds: Pick<ISkinMiss, "stretched" | "leaned"> = { stretched: false, leaned: false };
+      let bounds: Pick<ISkinMiss, "stretched" | "leaned"> = {
+        stretched: false,
+        leaned: false,
+      };
       if (limit && frames && tangent) {
         for (let f: number = 0; f < areas.length; ++f) {
           if (!areas[f]) continue;
@@ -277,7 +294,9 @@ export function prepareSkinStrain(
         for (let d: number = 0; d < 3; ++d)
           positions[3 * i + d] =
             positions[3 * i + d]! + shift[3 * vertex[i]! + d]!;
-      return load > 0 || bounds.stretched || bounds.leaned ? { load, ...bounds, flat: 0 } : undefined;
+      return load > 0 || bounds.stretched || bounds.leaned
+        ? { load, ...bounds, flat: 0 }
+        : undefined;
     };
   }
 }

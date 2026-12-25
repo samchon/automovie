@@ -1,13 +1,17 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IChordsSection } from "./IChordsSection";
 import type { IReadSolidFoldContactChordsChordsWall } from "./IReadSolidFoldContactChordsChordsWall";
 import type { ISolidFoldContactChords } from "./ISolidFoldContactChords";
 import { READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING } from "./READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING";
 import { READ_SOLID_FOLD_CONTACT_CHORDS_STEPS } from "./READ_SOLID_FOLD_CONTACT_CHORDS_STEPS";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Read the chords from a fold point to a rolling ball's two wall contacts.
@@ -150,18 +154,24 @@ export function readSolidFoldContactChords(
       const versine: number = small
         ? ((w.k * u * u) / 2) * (1 - (x * x) / 12)
         : (1 - Math.cos(x)) / w.k;
-      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-        [sine, w.e],
-        [versine, w.n],
-      ]);
-      const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-        [Math.cos(x), w.n],
-        [-Math.sin(x), w.e],
-      ]);
-      const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-        [Math.cos(x), w.e],
-        [Math.sin(x), w.n],
-      ]);
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+        [
+          [sine, w.e],
+          [versine, w.n],
+        ],
+      );
+      const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+        [
+          [Math.cos(x), w.n],
+          [-Math.sin(x), w.e],
+        ],
+      );
+      const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+        [
+          [Math.cos(x), w.e],
+          [Math.sin(x), w.n],
+        ],
+      );
       return {
         point,
         centre: AutoMovieGeometrySolidVector.combine([

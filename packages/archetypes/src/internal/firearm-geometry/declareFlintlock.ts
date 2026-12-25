@@ -1,24 +1,27 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
-
-/** The spur's end from the cock's head, up and back, metres. Authored. */
-const SPUR = { y: 0.008, z: -0.016 } as const;
 
 /**
  * A flintlock on the right of a gun's breech, the rear end of its part
  * `barrel`: the pan holding the priming by the touch hole, the frizzen standing
  * over it, and the cock, which rests forward with its jaw on the frizzen and is
- * drawn back by the thumb on the spur behind the jaw.
+ * drawn back by the thumb on the spur behind the jaw. The sear catches it at
+ * full cock until the gun's joint `trigger` lets it go.
  *
  * @param flintlock Its sizes.
  * @param color The color of its steel.
+ * @param freed The last travel of `trigger` at which the sear holds.
  */
 export function declareFlintlock<Dimension extends string = string>(
   flintlock: Readonly<IFirearmFlintlock>,
   color: string,
+  freed: IAutoMovieModelDeclaration.IBind<number, Dimension>,
 ): IFirearmMechanism<"cock" | "spur" | "frizzen" | "pan", Dimension> {
   const { side, pan, frizzen, cock, rise, height } = flintlock;
-  const { plate, depth, steel, jaw, full, open } = flintlock;
+  const { plate, depth, steel, jaw, spur, full, open } = flintlock;
   const hole = {
     part: "barrel",
     align: { y: "min" },
@@ -67,7 +70,11 @@ export function declareFlintlock<Dimension extends string = string>(
           radius: jaw,
           round: true,
           from: head,
-          to: { ...head, axes: "model", offset: SPUR },
+          to: {
+            ...head,
+            axes: "model",
+            offset: { y: spur.up, z: -spur.back },
+          },
         },
       },
     ],
@@ -102,8 +109,6 @@ export function declareFlintlock<Dimension extends string = string>(
         rides: null,
       },
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn cock until the trigger moves.
         id: "cock",
         kind: "hinge",
         at: {
@@ -117,7 +122,6 @@ export function declareFlintlock<Dimension extends string = string>(
     sites: [
       {
         id: "pan",
-        kind: "socket",
         at: {
           part: "pan",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
@@ -126,7 +130,6 @@ export function declareFlintlock<Dimension extends string = string>(
       {
         // The thumb lies over the spur's end.
         id: "spur",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "spur",
@@ -134,10 +137,12 @@ export function declareFlintlock<Dimension extends string = string>(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: 2 * jaw,
         length: 2 * jaw,
       },
     ],
+    rig: {
+      couplings: [caughtUntil<Dimension>("cock", "trigger", freed, [full])],
+    },
   };
 }

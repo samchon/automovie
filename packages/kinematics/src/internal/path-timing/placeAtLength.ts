@@ -6,9 +6,6 @@ import { slopeAt } from "./slopeAt";
 import { trackPiece } from "./trackPiece";
 import { wayLength } from "./wayLength";
 
-/** Width to which a parameter is found before the last step, a share of its part. */
-const PLACE_TOLERANCE = 1e-8;
-
 /** The parameter at which a way has a length, with its piece. */
 export function placeAtLength(
   track: ITimingTrack,
@@ -20,13 +17,23 @@ export function placeAtLength(
   if (length >= lengths[last]) return [places[last], pieces[last - 1]];
   const part: number = trackPiece(lengths, length);
   const missing = (place: number): number =>
-    wayLength(track, pieces[part], places[part], place) - (length - lengths[part]);
+    wayLength(track, pieces[part], places[part], place) -
+      (length -
+      lengths[part]);
   const [low, high]: readonly number[] = [places[part], places[part + 1]];
   if (missing(low) >= 0) return [low, pieces[part]];
   if (missing(high) <= 0) return [high, pieces[part]];
-  const near: number = AutoMovieGeometryMath.bracketedRoot(missing, low, high, (high - low) * PLACE_TOLERANCE);
+  const near: number = AutoMovieGeometryMath.bracketedRoot(
+    missing,
+    low,
+    high,
+    (high - low) * PLACE_TOLERANCE,
+  );
   const slope: number = slopeAt(track, pieces[part], near)[0];
   // One step along the slope takes what is left, up to rounding.
   const place: number = slope > 0 ? near - missing(near) / slope : near;
   return [Math.min(high, Math.max(low, place)), pieces[part]];
 }
+
+/** Width to which a parameter is found before the last step, a share of its part. */
+const PLACE_TOLERANCE = 1e-8;

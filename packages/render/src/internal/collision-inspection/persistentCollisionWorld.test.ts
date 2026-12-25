@@ -15,7 +15,7 @@ import { createFilmProductionCollisionCache } from "../production-admission/crea
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
-import { bindCollisionCord } from "./bindCollisionCord";
+import { bindCollisionCapsules } from "./bindCollisionCapsules";
 import { bindCollisionIntangible } from "./bindCollisionIntangible";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "./createVersionedGeometryReadings";
@@ -45,10 +45,10 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     place(1, 8);
     crowd.setMatrixAt(2, new THREE.Matrix4().makeScale(0, 0, 0));
     const bend = (x: number): void =>
-      bindCollisionCord(rope, { radius: 0.05, points: [0, -0.5, 0, x, 0, 0, 0, 0.5, 0] });
+      bindCollisionCapsules(rope, { radius: 0.05, points: [0, -0.5, 0, x, 0, 0, 0, 0.5, 0] });
     bend(0);
     scene.add(crowd, post, rope);
-    const production: IAutoMovieRenderFilmProduction<unknown> = {
+    const production: IAutoMovieRenderFilmProduction = {
       scene, camera, seek: (): void => {}, dispose: (): void => {},
     };
     const cache: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
@@ -57,7 +57,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       scene.updateMatrixWorld(true);
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
         name: "set", production, geometry, collisions: cache,
-        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
+        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery", collisions: "motion" },
       });
       const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
         time: { filmTime: 0 }, layers: [{ id: "set", root: scene, localSeconds: 0 }],
@@ -146,7 +146,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         }],
       };
     }
-    const production: IAutoMovieRenderFilmProduction<unknown> = {
+    const production: IAutoMovieRenderFilmProduction = {
       scene, camera,
       seek: (): void => {},
       dispose: (): void => {},
@@ -158,7 +158,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       const time: IAutoMovieInspectionDiagnostics.ITime = { filmTime };
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
         name: "set", production, geometry, collisions,
-        sample: { scene, camera, time, width: 320, height: 320, mode: "delivery" },
+        sample: { scene, camera, time, width: 320, height: 320, mode: "delivery", collisions: "motion" },
       });
       const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
         time, layers: [layerAt(filmTime)], geometry: native, limits: SETTLED_COLLISION_LIMITS,
@@ -209,7 +209,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
 
     try {
       const readings = createVersionedGeometryReadings();
-      const world = createPersistentCollisionWorld(scene, "main", readings);
+      const world = createPersistentCollisionWorld(scene, readings);
       assert.equal(world.proxies.length, 3);
       assert.equal(world.dynamicTree.leaves, 3);
       assert.equal(world.fixedTree.leaves, 0);
@@ -300,7 +300,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     };
     try {
       const world: IPersistentCollisionWorld =
-        createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+        createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
       const found: number[] = [];
       const pending: number[] = [];
       let last: AutoMovieRenderInspection.IPlacedSceneCollisionResult | undefined;
@@ -340,7 +340,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         mover.position.set(1e-4 + gap, 3e-5, 3e-5);
         scene.updateMatrixWorld(true);
         if (world === undefined)
-          world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+          world = createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
         else assert.equal(syncPersistentCollisionWorld(world), true);
         const layer = { id: "main", root: scene, localSeconds: frame, sweeps: [] as const };
         const props = {
@@ -380,7 +380,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
 
     try {
       const readings = createVersionedGeometryReadings();
-      const world = createPersistentCollisionWorld(scene, "main", readings);
+      const world = createPersistentCollisionWorld(scene, readings);
       // Translate and rotate the whole rigid assembly: must stay incremental.
       assembly.position.set(1.5, 0.8, -0.4);
       assembly.rotation.set(0.4, 1.1, -0.3);
@@ -432,7 +432,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     scene.updateMatrixWorld(true);
 
     try {
-      const world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      const world = createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
       const layer = { id: "main", root: scene, localSeconds: 0, sweeps: [] as const };
       const props = {
         time: { filmTime: 0, outputFrame: 0 },
@@ -498,7 +498,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     scene.updateMatrixWorld(true);
 
     try {
-      const world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      const world = createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
       assert.deepEqual(world.proxies.map((proxy) => proxy.id), ["floor"]);
       const layer = { id: "main", root: scene, localSeconds: 0, sweeps: [] as const };
       const props = {
@@ -587,7 +587,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     try {
       assert.equal(stockOpaqueDepthMaterial(cloned), false);
       const world: ReturnType<typeof createPersistentCollisionWorld> =
-        createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+        createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
       const report: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
         observePersistentLayerCollisions(world, props, layer).result;
       assert.deepEqual(report, observePlacedSceneCollisions(props));

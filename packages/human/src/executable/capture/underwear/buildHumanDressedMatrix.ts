@@ -1,55 +1,45 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import type * as THREE from "three";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "../../../internal/skin-appearance/prepareHumanSkinAppearance";
+import { settleHumanSkinFinish } from "../../../internal/skin-appearance/settleHumanSkinFinish";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureFinish } from "../IHumanCaptureFinish";
-import { HUMAN_APPEARANCE_LOOKS } from "../hair/HUMAN_APPEARANCE_LOOKS";
-import type { IHumanAppearanceLook } from "../hair/IHumanAppearanceLook";
+import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import { mountHumanCaptureFinish } from "../mountHumanCaptureFinish";
+import { mountHumanCaptureLayer } from "../mountHumanCaptureLayer";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
-import { HUMAN_DRESSED_LASH_PAIR } from "./HUMAN_DRESSED_LASH_PAIR";
-import { HUMAN_DRESSED_PIGMENTATION } from "./HUMAN_DRESSED_PIGMENTATION";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
 
 /**
- * Draw a commissioned appearance in the inspection’s opaque sports set.
- * Only the unparameterized inspection uses the pigment, crop and lash fixtures.
+ * Draw a person's own appearance in the underwear that the person wears, or in a sports set
+ * where the person has none.
  *
  * The layers mount in this order on the private single-instance template: skin
  * pigment and irises, scalp hair and brows, lashes, then the garment. After
- * every placement the garment inspection refits the garment, the brows and
- * lashes are reposed on the drawn skin, and the garment's pieces are looked
- * up before the figure shows; a failed update leaves it hidden. Disposal runs in reverse. A failure while
- * dressing releases the layers already mounted and leaves the figure hidden.
+ * every placement the garment inspection refits the garment and looks up its pieces,
+ * and the brows and lashes are reposed on the drawn skin before the figure shows. A
+ * layer that cannot be mounted is left out, a garment that cannot follow is not drawn,
+ * brows and lashes that cannot follow stay as they last lay, and standard error names
+ * each with its reason. Disposal runs in reverse.
  * The caller still disposes the instance.
  */
 export function buildHumanDressedMatrix(
-  input: Omit<IHumanVisemeScene, "mouth">,
-  centre: THREE.Vector3,
-  size: number,
+  figure: IHumanCaptureFigure,
+  shots: readonly IHumanCaptureShot[],
   mounts: IHumanDressedMounts,
-  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  { appearance, pigmentation }: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
 ): IHumanCaptureActionScene {
-  const { prepared, instance, root }: typeof input = input;
+  const { prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
-  const pilot: IHumanAppearanceLook | undefined = author === undefined
-    ? HUMAN_APPEARANCE_LOOKS.find((entry) => entry.name === "brown crop")
-    : undefined;
-  if (author === undefined && pilot === undefined)
-    throw new Error("Missing the dressed hair look.");
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
-  const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
-    ? prepareHumanSkinAppearance(prepared)(
-        author === undefined ? HUMAN_DRESSED_PIGMENTATION : author.pigmentation,
-        author?.appearance?.skin,
-      )
-    : undefined;
+  const settled: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(pigmentation, appearance?.skin);
+  let clipped: number = mounts.textured?.clipped ?? 0;
   const layers: { dispose(): void }[] = [];
 
   function release(): void {
@@ -64,61 +54,48 @@ export function buildHumanDressedMatrix(
 
   try {
     if (mounts.textured === undefined) {
-      const skin: IHumanSkinPainter = mounts.paint(instance, prepared);
-      layers.push(skin);
-      skin.apply(paint);
+      const skin: IHumanSkinPainter | undefined = mountHumanCaptureLayer(
+        "the paint of skin and eyes",
+        () => mounts.paint(instance, prepared),
+        (layer) => {
+          const paint: IHumanSkinPaint | undefined =
+            prepareHumanSkinAppearance(prepared)(settled.pigmentation, settled.finish);
+          layer.apply(paint);
+          clipped = paint?.clipped ?? 0;
+        },
+      );
+      if (skin !== undefined) layers.push(skin);
+      for (const { path, reason } of settled.findings) console.error(`${path}: ${reason}`);
     }
     const finish: IHumanCaptureFinish = mountHumanCaptureFinish(
       prepared,
       instance,
-      author === undefined
-        ? { ...pilot!.choice, lashPair: HUMAN_DRESSED_LASH_PAIR }
-        : author.appearance,
+      appearance,
       mounts,
       readSource,
     );
     layers.push(finish);
-    const clipped: number = mounts.textured?.clipped ?? paint?.clipped ?? 0;
     // The garment mounts last, with the action scene.
     tellHumanSkinStage(
-      input.person,
+      figure.person,
       clipped === 0 ? "dress" : `dress: ${clipped} colours clipped`,
       { done: layers.length, total: layers.length + 1 },
     );
-    const garment = (
-      ...args: Parameters<IHumanDressedMounts["garment"]>
-    ): { update(): void; dispose(): void } => {
-      const fitted: ReturnType<IHumanDressedMounts["garment"]> = mounts.garment(
-        args[0],
-        args[1],
-        args[2],
-        readSource,
-      );
-      return {
-        update(): void {
-          fitted.update();
-          finish.update();
-        },
-        dispose(): void {
-          fitted.dispose();
-        },
-      };
-    };
     return buildHumanUnderwearMatrix(
       {
-        ...input,
+        ...figure,
         dispose(): void {
           try {
             release();
           } finally {
-            input.dispose();
+            figure.dispose();
           }
         },
       },
-      centre,
-      size,
-      garment,
-      "dressed",
+      shots,
+      (skin, drawn, choice) => mounts.garment(skin, drawn, choice, readSource),
+      appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS,
+      { mannequin: false, follow: finish.update },
     );
   } catch (error) {
     try {

@@ -10,14 +10,19 @@ describe("writeMonotoneSlopes", () => {
     assert.equal(slopes([0, 1, 2], [0, 1, 0])[1], 0);
   });
 
-  test("scales a slope pair outside the radius-3 circle back onto it", () => {
-    // Secants 10 and 0.1: the first pair (1, 0.505) is inside the circle, the
-    // second (50.5, 1) is scaled by 3 / |(50.5, 1)|.
-    const tau: number = 3 / Math.hypot(50.5, 1);
+  test("gives a slope at most three times the flatter secant beside it", () => {
+    // Secants 10 and 0.1: their mean 5.05 would leave the range of the flat span.
     const [first, middle, last] = slopes([0, 1, 2], [0, 10, 10.1]);
     assert.equal(first, 10);
-    assert.ok(Math.abs(middle! - tau * 5.05) <= 1e-12);
-    assert.ok(Math.abs(last! - tau * 0.1) <= 1e-12);
+    assert.ok(Math.abs(middle! - 0.3) <= 1e-12);
+    assert.ok(Math.abs(last! - 0.1) <= 1e-12);
+  });
+
+  test("writes the same curve from its other end", () => {
+    // Steep and flat spans in turn, where each limit has another beside it.
+    const [knots, values]: [number[], number[]] = [[0, 1, 2, 4, 5], [0, 10, 10.5, 40, 40.1]];
+    const back: number[] = slopes(knots.map((x) => 5 - x).reverse(), [...values].reverse()).reverse();
+    slopes(knots, values).forEach((slope, k) => assert.ok(Math.abs(slope + back[k]!) <= 1e-12, `knot ${k}`));
   });
 
   test("takes the wrap secant at a periodic first knot", () => {

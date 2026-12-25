@@ -4,48 +4,10 @@ import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/A
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
+import { isAffineMatrix } from "./isAffineMatrix";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
+import { norm3 } from "./norm3";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
-
-interface IRigidInterpKinematics {
-  /** Largest distance of a point from its snapshot at either end, in metres. */
-  readonly residual: number;
-  readonly c0x: number;
-  readonly c0y: number;
-  readonly c0z: number;
-  readonly vx: number;
-  readonly vy: number;
-  readonly vz: number;
-  readonly lcx: number;
-  readonly lcy: number;
-  readonly lcz: number;
-  readonly sx: number;
-  readonly sy: number;
-  readonly sz: number;
-  readonly hx: number;
-  readonly hy: number;
-  readonly hz: number;
-  readonly radius: number;
-  readonly omega: number;
-  readonly axisX: number;
-  readonly axisY: number;
-  readonly axisZ: number;
-  readonly wx: number;
-  readonly wy: number;
-  readonly wz: number;
-  /** Orthonormal 3x3 column basis of `world0` (9 floats, column-major). */
-  readonly u0: readonly [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
-}
 
 /**
  * Prove that two rigid closed surface snapshots cannot cross on `[t0, t1]`
@@ -78,6 +40,9 @@ interface IRigidInterpKinematics {
  * Every distance is proven beyond the rounding of the drawn coordinates. When
  * the steps run out before the span ends, the answer is `false`: unknown.
  *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the time of impact
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the motion bound
+ * of the conservative advancement
  * @returns `true` only when no contact on the span is proven.
  */
 export function isRigidPairSeparatedOverSpan(
@@ -264,6 +229,46 @@ export function isRigidPairSeparatedOverSpan(
   return false;
 }
 
+interface IRigidInterpKinematics {
+  /** Largest distance of a point from its snapshot at either end, in metres. */
+  readonly residual: number;
+  readonly c0x: number;
+  readonly c0y: number;
+  readonly c0z: number;
+  readonly vx: number;
+  readonly vy: number;
+  readonly vz: number;
+  readonly lcx: number;
+  readonly lcy: number;
+  readonly lcz: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly sz: number;
+  readonly hx: number;
+  readonly hy: number;
+  readonly hz: number;
+  readonly radius: number;
+  readonly omega: number;
+  readonly axisX: number;
+  readonly axisY: number;
+  readonly axisZ: number;
+  readonly wx: number;
+  readonly wy: number;
+  readonly wz: number;
+  /** Orthonormal 3x3 column basis of `world0` (9 floats, column-major). */
+  readonly u0: readonly [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+}
+
 /**
  * Steps tried before a span is handed to the exact test. They choose speed
  * only: a span not proven here is still tested.
@@ -272,11 +277,6 @@ const MAX_OBB_CA_ITERS: number = 16;
 
 /** Steps of the surface tier, each a traversal of both hierarchies. */
 const MAX_MESH_CA_ITERS: number = 8;
-
-function norm3(x: number, y: number, z: number): number {
-  const sq: number = x * x + y * y + z * z;
-  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
-}
 
 /**
  * Evaluate `U(t) = Rodrigues(axis, t * omega) * U0` into a 9-float column-major
@@ -491,14 +491,8 @@ function readRigidInterpKinematics(
   const e0: readonly number[] = world0.elements;
   const e1: readonly number[] = world1.elements;
   if (
-    e0[3] !== 0 ||
-    e0[7] !== 0 ||
-    e0[11] !== 0 ||
-    e0[15] !== 1 ||
-    e1[3] !== 0 ||
-    e1[7] !== 0 ||
-    e1[11] !== 0 ||
-    e1[15] !== 1 ||
+    !isAffineMatrix(world0) ||
+    !isAffineMatrix(world1) ||
     isSingularTransform(world0) ||
     isSingularTransform(world1)
   )
@@ -659,9 +653,15 @@ function hasInvariantRelativePlacement(
   tolerance: number,
 ): boolean {
   const inv: THREE.Matrix4 = new THREE.Matrix4().copy(worldA0).invert();
-  const rel0: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, worldB0);
+  const rel0: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+    inv,
+    worldB0,
+  );
   inv.copy(worldA1).invert();
-  const rel1: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, worldB1);
+  const rel1: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+    inv,
+    worldB1,
+  );
   return (
     measureAffineDisplacement(boundsB, rel0.elements, rel1.elements) <=
     tolerance

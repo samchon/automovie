@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
 import { WHEEL_SERVICE_COLORS } from "../../../internal/wheel-service/WHEEL_SERVICE_COLORS";
 import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
@@ -12,7 +16,7 @@ import { createWheelServiceWrench } from "../../../internal/wheel-service/create
 export namespace AutoMovieArchetypeWheelService {
   /** Each part has an independent, authorable scene identity. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Weighed component in kilograms. */
     mass: number;
     /**
@@ -33,8 +37,8 @@ export namespace AutoMovieArchetypeWheelService {
   export type Dimension = "mass" | keyof ISizes;
 
   /**
-   * One authored set of matching sizes; no product was measured. The clamping
-   * flange of the fastener covers the wheel's bore.
+   * One set of matching sizes, estimates that an author can state over. The
+   * clamping flange of the fastener covers the wheel's bore.
    */
   export const REFERENCE: Readonly<ISizes> = WHEEL_SERVICE_SIZE;
 
@@ -79,7 +83,7 @@ export namespace AutoMovieArchetypeWheelService {
   export type WrenchAffordance = "drive" | "grip";
 
   /** Crank travel, its carried grip, the linked rack and upward saddle. */
-  export type JackAffordance = "turn" | "handle" | "lift" | "saddle";
+  export type JackAffordance = "turn" | "grip" | "lift" | "saddle";
 
   /**
    * Build a hub with an outward pilot and an underside lift point.
@@ -156,7 +160,7 @@ export namespace AutoMovieArchetypeWheelService {
    * Build a ground-resting rack jack with one driven crank.
    *
    * `turn` winds from 0 about model +Z, `jackRise` for each full turn, until the
-   * saddle has risen by `jackLift`. `handle` travels around that pivot as a
+   * saddle has risen by `jackLift`. `grip` travels around that pivot as a
    * carried grip. The rack's `lift` follows from 0 to `jackLift` and raises
    * `saddle`. At rest the saddle is level with the hub's underside when
    * the two floor origins have equal height.

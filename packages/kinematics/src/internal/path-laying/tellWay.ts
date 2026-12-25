@@ -13,6 +13,10 @@ export function tellWay(
   segments: readonly (string | number)[],
   severity: StagedFinding["severity"] = "error",
 ): StagedFinding {
-  const [told] = refuseWay("AutoMovieKinematicsPathLaying.lay", finding, segments).errors;
+  const [told] = refuseWay(
+    "AutoMovieKinematicsPathLaying.lay",
+    finding,
+    segments,
+  ).errors;
   return { ...told!, severity };
 }

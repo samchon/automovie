@@ -1,13 +1,19 @@
 /**
  * Caller-declared registration of already evaluated indexed source triangles.
  * Container inspection cannot establish these facts. A host loader applies node
- * transforms, evaluated deformation and unit conversion before this handoff.
+ * transforms and evaluated deformation before this handoff, and states the unit.
  * The recovery package checks structure, not the truth of an unknown pose or
  * visibility mask. Unknown facts belong in uncertainty rather than guesses.
  */
 export interface IAutoMovieRecoveryRegistration {
-  /** Positions reaching recovery are already millimetres. */
-  units: "mm";
+  /**
+   * Length in metres of the unit in which the positions and the translation
+   * below are given: 0.001 for millimetres, 0.0254 for inches, 1 for metres.
+   * Recovery converts the positions once, where they enter.
+   *
+   * @exclusiveMinimum 0
+   */
+  metresPerUnit: number;
 
   /** Stable caller-defined physical coordinate-frame name. */
   frame: string;

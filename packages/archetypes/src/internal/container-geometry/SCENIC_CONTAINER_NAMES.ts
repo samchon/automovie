@@ -1,8 +1,9 @@
-import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
+import type { IScenicContainerInputs } from "./IScenicContainerInputs";
+
 
 /** Readable names for the five scene props. */
 export const SCENIC_CONTAINER_NAMES: Readonly<
-  Record<AutoMovieArchetypeScenicContainer.Kind, string>
+  Record<IScenicContainerInputs.Kind, string>
 > = {
   coilBasket: "coil basket",
   woodenFishBasket: "wooden fish basket",

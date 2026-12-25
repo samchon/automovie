@@ -25,13 +25,16 @@ export interface ILooseMesh {
   readonly parted: readonly number[];
 }
 export namespace ILooseMesh {
-  /** A side between two cells that is cut at a second. */
+  /** What two cells share where they are cut at a second: a point, a side or a face. */
   export interface ISide {
-    /** Its one end. */
+    /** Its first corner. */
     readonly a: number;
 
-    /** Its other end. The same point again in a cord, which parts at a point. */
+    /** Its second corner. The same point again in a cord, which parts at a point. */
     readonly b: number;
+
+    /** Its third corner. Only the faces of a volume have one. */
+    readonly c?: number;
 
     /** Second from which it is cut. */
     readonly second: number;

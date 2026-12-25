@@ -7,8 +7,8 @@ import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
  * or line takes hold of.
  *
  * The frame starts at the part's local frame and applies, in this order, the
- * starting point (one field from `align` to `farthest`), `spread`, `offset`, one
- * of `turn`, `facing` and `until`, and `reach`. A leg's place under a table's corner is `{ part:
+ * starting point (one field from `align` to `farthest`), `spread`, `offset`,
+ * `moves`, one of `turn`, `facing` and `until`, and `reach`. A leg's place under a table's corner is `{ part:
  * "top", align: { x: "min", y: "min", z: "max" }, offset: { x: 0.05, z: -0.05 }
  * }`; the third of five spokes is `{ part: "hub", turn: { y: 144 }, reach: {
  * x: 0.03 } }`.
@@ -60,10 +60,10 @@ export interface IAutoMovieModelAnchor {
   >;
 
   /**
-   * A place along a long part: a share of a `sweep`, `bar`, `strut`, `oval` or
-   * line, an edge of an extrusion, a section of a solid `loft`, an angle on an arc of a `path` or a
-   * distance along a `track`. Its frame has `+X` along the part and `+Y` out of
-   * the section.
+   * A place along a long part: a share of a `bar`, `strut`, `oval` or line, an edge of
+   * an extrusion, a section of a solid `loft`, an angle on an arc of a `path` or a
+   * distance along the `course` of an extrusion. Its frame has `+X` along the part and
+   * `+Y` out of the section.
    */
   station?: IAutoMovieModelAnchor.IStation;
 
@@ -80,13 +80,6 @@ export interface IAutoMovieModelAnchor {
    * model's, at rest.
    */
   contact?: string;
-
-  /**
-   * Raises the model's own frame, so that a point of what hangs from this anchor
-   * lies on the floor: a hip stands at the height that puts its leg's sole on the
-   * ground. Takes `part: null`.
-   */
-  stands?: IAutoMovieModelAnchor.IStand;
 
   /**
    * The point of the part's solids that reaches the floor first when the model
@@ -128,6 +121,13 @@ export interface IAutoMovieModelAnchor {
   offset?: Readonly<Partial<IAutoMovieVector3>>;
 
   /**
+   * Shifts and turns by measures the model finds itself, one after another, each in
+   * the axes the ones before it left. A hip that stands at the height its leg needs
+   * takes `[{ by: "hip", slide: { x: 0, y: 1, z: 0 } }]`.
+   */
+  moves?: readonly IAutoMovieModelAnchor.Move[];
+
+  /**
    * Turn after the offset, degrees about X, then the turned Y, then the turned
    * Z, as build123d's `Rotation` orders them. Exclusive with `facing`.
    */
@@ -147,7 +147,7 @@ export interface IAutoMovieModelAnchor {
   reach?: Readonly<Partial<IAutoMovieVector3>>;
 
   /**
-   * The axes `offset`, `turn`, `facing` and `until` are read in: the part's own,
+   * The axes `offset`, `moves`, `turn`, `facing` and `until` are read in: the part's own,
    * or the model's at rest. The part's when absent. The child's anchor of the
    * connection that places a part takes no `model`, since that connection
    * decides how the part lies.
@@ -160,7 +160,10 @@ export namespace IAutoMovieModelAnchor {
   /** Feature ordinals follow authored order, independent of collision decomposition. */
   export interface IPart {
     readonly path: readonly [string, ...string[]];
-    /** Omit for the whole part. Refuse an unknown name or out-of-range ordinal. */
+    /**
+     * Omit for the whole part. An unknown name or ordinal is an error, and what is placed
+     * by it is left out.
+     */
     readonly feature?: string | number;
   }
 
@@ -182,7 +185,6 @@ export namespace IAutoMovieModelAnchor {
      *
      * @type uint32
      * @minimum 1
-     * @maximum 10000
      */
     count?: number;
   }
@@ -234,13 +236,31 @@ export namespace IAutoMovieModelAnchor {
     radius: number;
   }
 
-  /** A point of a hanging part that stands on the floor. */
-  export interface IStand {
-    /** The part, which hangs from the anchor directly or through others. */
-    part: string | IPart;
+  /** A shift or a turn by an unknown measure. */
+  export type Move = ISlide | ITurn;
 
-    /** The point of its local bounds, as an anchor's `align` names it. */
-    align?: IAutoMovieModelAnchor["align"];
+  /** A shift by an unknown measure. */
+  export interface ISlide {
+    /** Id of the unknown measure. */
+    by: string;
+
+    /**
+     * The shift for a value of 1, so a direction of length 1 takes the measure in
+     * metres, and a whole offset takes it as a factor.
+     */
+    slide: IAutoMovieVector3;
+  }
+
+  /** A turn by an unknown measure, in degrees. */
+  export interface ITurn {
+    /** Id of the unknown measure. */
+    by: string;
+
+    /**
+     * The axis through the frame's origin, of any nonzero length. The turn is
+     * counterclockwise seen from its tip.
+     */
+    turn: IAutoMovieVector3;
   }
 
   /** The turn that brings a part down to the floor. */
@@ -318,7 +338,8 @@ export namespace IAutoMovieModelAnchor {
    *
    * Use the authored ring before tessellation. The frame's +X follows the
    * edge in ring order and +Y is the outward normal for either winding.
-   * Refuse a collapsed edge or an endpoint that denotes an arc.
+   * A collapsed edge or an endpoint that denotes an arc is an error, and what is placed
+   * by it is left out.
    */
   export interface IEdge {
     /**
@@ -369,10 +390,10 @@ export namespace IAutoMovieModelAnchor {
     angle: number;
   }
 
-  /** A place on a `track`. */
+  /** A place on the `course` of an extrusion. */
   export interface ITravel {
     /**
-     * Distance along the path from its start, metres.
+     * Distance along it from its start, metres.
      *
      * @minimum 0
      */
@@ -383,11 +404,7 @@ export namespace IAutoMovieModelAnchor {
   export interface IShare {
     edge?: never;
     /**
-     * Normalized chord-length coordinate along the spine, as
-     * `IAutoMovieSweepPath` takes it: each spine point lies at its share of the
-     * polygon's length (`compute_params_curve` of NURBS-Python's
-     * `geomdl/fitting.py`). On a straight bar it is the share of the length from
-     * its first anchor to its second.
+     * Share of the part's length from its first end or anchor to its second.
      *
      * @minimum 0
      * @maximum 1

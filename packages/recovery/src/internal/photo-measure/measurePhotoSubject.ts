@@ -8,14 +8,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
+import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
 import type { IPhotoRow } from "./IPhotoRow";
-import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoSolution } from "./IPhotoSolution";
-import { isPhotoLength } from "./isPhotoLength";
 import { findPhotoLink } from "./findPhotoLink";
+import { isPhotoLength } from "./isPhotoLength";
 import { preparePhotoFamilies } from "./preparePhotoFamilies";
 import { preparePhotoView } from "./preparePhotoView";
 import { refusePhotoOverflow } from "./refusePhotoOverflow";
@@ -43,20 +43,38 @@ export function measurePhotoSubject<Field extends string>(
 ): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   const prepared: IPhotoPreparedSubject = preparePhotoFamilies(subject, errors);
-  const fields: Field[] = prepared.families.flatMap((family: IPhotoFamily): Field[] => family.fields as Field[]);
+  const fields: Field[] = prepared.families.flatMap(
+    (family: IPhotoFamily): Field[] => family.fields as Field[],
+  );
   const lengths: Record<string, number> = {};
-  for (const [field, value] of Object.entries(known ?? {}) as [string, number | undefined][]) {
+  for (
+    const [field, value] of
+    Object.entries(known ?? {}) as [string, number | undefined][]
+  ) {
     if (value === undefined) continue;
     if (!fields.includes(field as Field))
-      errors.push(refuseRecoveryHumanPhoto(locate(field), value, "a measure of the subject", "Correct the name or declare the measure."));
+      errors.push(refusePhotoInput(locate(field), value, "a measure of the subject", "Correct the name or declare the measure."));
     else if (!isPhotoLength(value))
-      errors.push(refuseRecoveryHumanPhoto(locate(field), value, "a finite positive length in millimetres", "Enter the length or omit it."));
+      errors.push(refusePhotoInput(locate(field), value, "a finite positive length in millimetres", "Enter the length or omit it."));
     else lengths[field] = value;
   }
-  const photos: IPhotoPreparedView[] = views.map((view: IAutoMovieRecoveryPhotoView, index: number): IPhotoPreparedView =>
-    preparePhotoView(view, prepared.subject, prepared.families, `$input.views[${index}]`, errors));
+  const photos: IPhotoPreparedView[] = views.map(
+    (view: IAutoMovieRecoveryPhotoView, index: number): IPhotoPreparedView =>
+      preparePhotoView(
+        view,
+        prepared.subject,
+        prepared.families,
+        `$input.views[${index}]`,
+        errors,
+      ),
+  );
 
-  const { scales, links, order, solve } = scalePhotoViews(photos, prepared.subject, lengths, errors);
+  const { scales, links, order, solve } = scalePhotoViews(
+    photos,
+    prepared.subject,
+    lengths,
+    errors,
+  );
   const ratios: Map<string, IAutoMovieRecoveryPhotoEstimate.IRatio<Field>[]> = new Map();
   const unscaled: Set<string> = new Set();
   for (const [view, { rows }] of photos.entries()) {
@@ -70,13 +88,18 @@ export function measurePhotoSubject<Field extends string>(
           unscaled.add(field);
           continue;
         }
-        const ratio: number = (row.pixels / link.pixels) * (link.coefficients[link.axis!]! / row.coefficients[k]!);
+        const ratio: number = (row.pixels /
+          link.pixels) *
+          (link.coefficients[link.axis!]! /
+          row.coefficients[k]!);
         if (!isPhotoLength(ratio)) {
           errors.push(refusePhotoOverflow(row.path, ratio));
           continue;
         }
         const source: AutoMovieRecoveryPhotoSource =
-          row.source === "corrected" || link.source === "corrected" ? "corrected" : "detected";
+          row.source === "corrected" || link.source === "corrected"
+            ? "corrected"
+            : "detected";
         ratios.set(field, [
           ...(ratios.get(field) ?? []),
           { view, to: link.family.fields[link.axis!] as Field, ratio, source },
@@ -86,37 +109,69 @@ export function measurePhotoSubject<Field extends string>(
   }
 
   const values: Partial<Record<Field, number>> = {};
-  const estimates: IAutoMovieRecoveryPhotoEstimate<Field>[] = fields.map((field: Field): IAutoMovieRecoveryPhotoEstimate<Field> => {
-    const link = links.get(field);
-    const found: ReturnType<typeof solve> = link?.solution ?? solve(field, field);
-    const solution: IPhotoSolution | null = found === null || typeof found === "string" ? null : found;
-    if (link?.supplied) {
-      values[field] = link.value;
-      return { type: "supplied", field, value: link.value, readings: solution === null ? [] : centre(solution.readings, link.value) };
-    }
-    if (solution !== null) {
-      values[field] = solution.value;
+  const estimates: IAutoMovieRecoveryPhotoEstimate<Field>[] = fields.map(
+    (field: Field): IAutoMovieRecoveryPhotoEstimate<Field> => {
+      const link = links.get(field);
+      const found: ReturnType<typeof solve> = link?.solution ?? solve(field, field);
+      const solution: IPhotoSolution | null = found === null || typeof found === "string"
+        ? null
+        : found;
+      if (link?.supplied) {
+        values[field] = link.value;
+        return {
+          type: "supplied",
+          field,
+          value: link.value,
+          readings: solution === null
+            ? []
+            : centre(solution.readings, link.value),
+        };
+      }
+      if (solution !== null) {
+        values[field] = solution.value;
+        return {
+          type: "measured",
+          field,
+          value: solution.value,
+          amplification: solution.amplification,
+          readings: centre(solution.readings, solution.value),
+        };
+      }
+      const relative: IAutoMovieRecoveryPhotoEstimate.IRatio<Field>[] | undefined = ratios.get(
+        field,
+      );
+      if (relative !== undefined)
+        return { type: "relative", field, ratios: relative };
       return {
-        type: "measured", field, value: solution.value, amplification: solution.amplification,
-        readings: centre(solution.readings, solution.value),
+        type: "unresolved",
+        field,
+        reason: typeof found === "string"
+          ? found
+          : unscaled.has(field)
+            ? "unscaled"
+            : "unobserved",
       };
-    }
-    const relative: IAutoMovieRecoveryPhotoEstimate.IRatio<Field>[] | undefined = ratios.get(field);
-    if (relative !== undefined) return { type: "relative", field, ratios: relative };
-    return {
-      type: "unresolved", field,
-      reason: typeof found === "string" ? found : unscaled.has(field) ? "unscaled" : "unobserved",
-    };
-  });
-  const value: IAutoMovieRecoveryPhotoMeasurement<Field> = { values, fields: estimates };
-  return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+    },
+  );
+  const value: IAutoMovieRecoveryPhotoMeasurement<Field> = {
+    values,
+    fields: estimates,
+  };
+  return errors.length > 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 }
 
 function centre(
   readings: IPhotoSolution["readings"],
   value: number,
 ): IAutoMovieRecoveryPhotoEstimate.IReading[] {
-  return readings.map((reading: IPhotoSolution["readings"][number]): IAutoMovieRecoveryPhotoEstimate.IReading => ({
-    ...reading, residual: reading.value - value,
-  }));
+  return readings.map(
+    (
+      reading: IPhotoSolution["readings"][number],
+    ): IAutoMovieRecoveryPhotoEstimate.IReading => ({
+      ...reading,
+      residual: reading.value - value,
+    }),
+  );
 }

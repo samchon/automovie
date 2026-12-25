@@ -1,4 +1,5 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import type { ILimitTruePeakProps } from "./ILimitTruePeakProps";
 import type { ILimitTruePeakResult } from "./ILimitTruePeakResult";
 import { applyTruePeakGain } from "./applyTruePeakGain";
@@ -21,10 +22,9 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  *
  * Interpolants read twelve samples on each side, so a gain that changes within
  * that window can leave an interpolant slightly over the ceiling, and Float32
- * storage rounds each product. The limiter therefore aims 2^−16 (0.00013 dB)
- * under the ceiling, re-measures its output, and limits again where a peak
- * remains over. When a pass does not halve what is over the ceiling, one gain on
- * the whole master takes the rest.
+ * storage rounds each product. The limiter therefore aims `HEADROOM_DECIBELS`
+ * under the ceiling and measures its output once. What is still over is taken
+ * by one gain on the whole master.
  *
  * @param props The master, its rate, the ceiling and the limiter lengths.
  * @returns The smallest gain any pass applied to a frame in dB, and the
@@ -44,7 +44,7 @@ export function limitTruePeak(
       `A true-peak limiter needs a ceiling, a nonnegative look-ahead, a positive release and whole ${channels === 2 ? "stereo" : `${channels}-channel`} frames, not ${props.ceilingDbtp} dBTP, ${props.lookAheadSeconds} s, ${props.releaseSeconds} s and ${pcm.length} samples.`,
     );
   const ceiling: number = powBinary64(10, props.ceilingDbtp / 20);
-  const aim: number = ceiling * (1 - powBinary64(2, -16));
+  const aim: number = ceiling * powBinary64(10, -HEADROOM_DECIBELS / 20);
   const lookAhead: number = Math.round(
     props.lookAheadSeconds * props.sampleRate,
   );
@@ -52,28 +52,27 @@ export function limitTruePeak(
     1 - Math.exp(-1 / (props.releaseSeconds * props.sampleRate));
   const frames: number = pcm.length / channels;
 
-  // One array is reused for every pass: first each frame's peak, then its
-  // required gain.
+  // One array holds each frame's peak, then its required gain.
   const required: Float32Array = new Float32Array(frames);
-  const work: Float32Array = new Float32Array(frames + lookAhead);
-  let deepest: number = 1;
-  let over: number = Infinity;
-  for (;;) {
-    const peak: number = measureTruePeakFrames(pcm, required, aim, channels);
-    if (peak <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak };
-    if (peak - ceiling > over / 2) {
-      const gain: number = aim / peak;
-      for (let index: number = 0; index < pcm.length; ++index)
-        pcm[index] = pcm[index]! * gain;
-      deepest = Math.min(deepest, gain);
-    } else {
-      for (let frame: number = 0; frame < frames; ++frame)
-        required[frame] = Math.min(1, aim / required[frame]!);
-      deepest = Math.min(
-        deepest,
-        applyTruePeakGain(pcm, required, work, lookAhead, release, channels),
-      );
-    }
-    over = peak - ceiling;
-  }
+  const before: number = measureTruePeakFrames(pcm, required, aim, channels);
+  if (before <= ceiling) return { gainDb: 0, peak: before };
+  for (let frame: number = 0; frame < frames; ++frame)
+    required[frame] = Math.min(1, aim / required[frame]!);
+  const deepest: number = applyTruePeakGain(
+    pcm,
+    required,
+    new Float32Array(frames + lookAhead),
+    lookAhead,
+    release,
+    channels,
+  );
+  const after: number = measureTruePeakFrames(pcm, required, aim, channels);
+  if (after <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak: after };
+  const rest: number = aim / after;
+  for (let index: number = 0; index < pcm.length; ++index)
+    pcm[index] = pcm[index]! * rest;
+  return { gainDb: 20 * Math.log10(deepest * rest), peak: aim };
 }
+
+/** The step that a peak meter shows, kept free under the ceiling. */
+const HEADROOM_DECIBELS: number = 0.1;

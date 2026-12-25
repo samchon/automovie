@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
+
 /** Synthetic fixture inputs in metres, degrees and kilograms for siege engines, cannons, handguns and long guns. */
 export const FIREARM_SIEGE_INPUTS = {
   siege: {
@@ -16,7 +18,7 @@ export const FIREARM_SIEGE_INPUTS = {
       cocked: 0,
       release: 60,
       armMass: 60,
-      frameWidth: 12 * 0.3048,
+      frameWidth: 12 * AutoMovieArchetypeUnits.FOOT,
       winchRadius: 0.4,
       winchRatio: 15,
       mass: 450,
@@ -29,9 +31,9 @@ export const FIREARM_SIEGE_INPUTS = {
     },
     navalGun: {
       kind: "navalGun",
-      frontWheelDiameter: 19 * 0.0254,
-      wheelDiameter: 16 * 0.0254,
-      recoil: 9 * 0.3048,
+      frontWheelDiameter: 19 * AutoMovieArchetypeUnits.INCH,
+      wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH,
+      recoil: 9 * AutoMovieArchetypeUnits.FOOT,
     },
     mortar: {
       kind: "mortar",
@@ -75,7 +77,7 @@ export const FIREARM_SIEGE_INPUTS = {
     carbine: {
       kind: "carbine",
       lengthOfPull: 0.28,
-      sightHeight: 2.6 * 0.0254,
+      sightHeight: 2.6 * AutoMovieArchetypeUnits.INCH,
     },
     shotgun: {
       kind: "shotgun",
@@ -88,7 +90,7 @@ export const FIREARM_SIEGE_INPUTS = {
       lengthOfPull: 0.34,
       sightHeight: 0.02,
       mass: 4.54,
-      ball: 0.689 * 0.0254,
+      ball: 0.689 * AutoMovieArchetypeUnits.INCH,
     },
     rifle: {
       kind: "rifle",

@@ -19,6 +19,9 @@ import type { IRecoveryLeastSquaresStep } from "./IRecoveryLeastSquaresStep";
  * tried on it.
  *
  * https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/levenberg_marquardt_strategy.cc
+ *
+ * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver): the damping
+ * of its trust region
  */
 export function refineRecoveryLeastSquares<
   State,
@@ -44,7 +47,14 @@ export function refineRecoveryLeastSquares<
     termination: IRecoveryLeastSquaresFit<State, Evaluation, Interruption>["termination"],
     interruption: Interruption | null = null,
   ): IRecoveryLeastSquaresFit<State, Evaluation, Interruption> {
-    return { state, evaluation, termination, iterations, acceptedSteps, interruption };
+    return {
+      state,
+      evaluation,
+      termination,
+      iterations,
+      acceptedSteps,
+      interruption,
+    };
   }
   while (true) {
     const before: Interruption | undefined = problem.poll?.("model");
@@ -64,13 +74,19 @@ export function refineRecoveryLeastSquares<
     iterations++;
     if (solved.predicted > 0) {
       const candidate: State | null = problem.move(state, solved.step);
-      const next: Evaluation | null = candidate === null ? null : problem.evaluate(candidate);
+      const next: Evaluation | null = candidate === null
+        ? null
+        : problem.evaluate(candidate);
       defined = next !== null;
       if (candidate !== null && next !== null) {
         const decrease: number = evaluation.cost - next.cost;
         const update: IAutoMovieRecoveryRegularizationUpdate =
           updateRecoveryRegularization(damping, decrease, solved.predicted);
-        if (update.supported && update.ratio !== null && update.ratio > rules.acceptance) {
+        if (
+          update.supported &&
+          update.ratio !== null &&
+          update.ratio > rules.acceptance
+        ) {
           const settled: boolean = decrease <= rules.cost * evaluation.cost;
           state = candidate;
           evaluation = next;

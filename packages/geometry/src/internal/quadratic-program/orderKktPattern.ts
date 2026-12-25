@@ -1,8 +1,6 @@
 import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
 
-const SET_CACHE_MASK: number = 255;
-
 /**
  * Deterministic minimum-degree elimination of the sparse symmetric KKT graph.
  *
@@ -27,7 +25,9 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
 
   // Pass 1: count exact initial direct adjacency degrees (deduplicating A).
   const adjLen: Int32Array = new Int32Array(size);
-  const joined: Int32Array = m > 0 ? new Int32Array(m).fill(-1) : new Int32Array(0);
+  const joined: Int32Array = m > 0
+    ? new Int32Array(m).fill(-1)
+    : new Int32Array(0);
   if (m > 0 && rows.length > 0) {
     for (let column: number = 0; column < n; column++) {
       const end: number = columns[column + 1]!;
@@ -637,3 +637,5 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   }
   return order;
 }
+
+const SET_CACHE_MASK: number = 255;

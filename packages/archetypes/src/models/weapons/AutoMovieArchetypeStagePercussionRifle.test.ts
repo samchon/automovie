@@ -1,8 +1,9 @@
+import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStagePercussionRifle } from "./AutoMovieArchetypeStagePercussionRifle";
 
@@ -10,11 +11,6 @@ const compiler = new AutoMovieCompiler();
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStagePercussionRifle.create({
-      location: {
-        file: "src/models/weapons/AutoMovieArchetypeStagePercussionRifle.test.ts",
-        line: 12,
-        column: 5,
-      },
     }),
   ),
 );
@@ -30,7 +26,7 @@ test("seats the cap on the nipple's top, a centimetre ahead of the breech", (): 
   assert.ok(
     Math.abs(archetypeExtent(READER, "y", ["nipple"]).high - socket.y) <= 1e-15,
   );
-  assert.ok(Math.abs(socket.z - (length - barrel + 0.01)) <= 1e-15);
+  assert.ok(Math.abs(socket.z - (length - barrel + PERCUSSION_LOCK_SIZES.nippleAhead)) <= 1e-15);
 });
 
 test("starts the fore-stock under the barrel's rear, the barrel its length to the muzzle", (): void => {

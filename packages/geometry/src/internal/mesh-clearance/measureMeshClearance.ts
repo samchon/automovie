@@ -13,89 +13,6 @@ import { depthAxes } from "./depthAxes";
 import { triangleTree } from "./triangleTree";
 import { triangles } from "./triangles";
 
-/**
- * Clip front triangle `a` against back triangle `b` into flat ping-pong
- * buffers `bufA`/`bufB` (capacity >= 14 doubles), returning the surviving
- * vertex count and writing surviving `[x, y]` pairs into `bufB` (since 3
- * Sutherland-Hodgman passes swap `src`/`dst` three times).
- */
-function clipTrianglePair(
-  a: IProjectedClearanceTriangle,
-  b: IProjectedClearanceTriangle,
-  bufA: Float64Array,
-  bufB: Float64Array,
-): number {
-  const ap0: number[] = a.points[0]!;
-  const ap1: number[] = a.points[1]!;
-  const ap2: number[] = a.points[2]!;
-  bufA[0] = ap0[0]!;
-  bufA[1] = ap0[1]!;
-  bufA[2] = ap1[0]!;
-  bufA[3] = ap1[1]!;
-  bufA[4] = ap2[0]!;
-  bufA[5] = ap2[1]!;
-
-  const sign: number = Math.sign(b.area);
-  const bp0: number[] = b.points[0]!;
-  const bp1: number[] = b.points[1]!;
-  const bp2: number[] = b.points[2]!;
-  const ax0: number = bp0[0]!;
-  const ay0: number = bp0[1]!;
-  const ax1: number = bp1[0]!;
-  const ay1: number = bp1[1]!;
-  const ax2: number = bp2[0]!;
-  const ay2: number = bp2[1]!;
-
-  let count: number = 3;
-  let src: Float64Array = bufA;
-  let dst: Float64Array = bufB;
-  for (let edge: number = 0; edge < 3; ++edge) {
-    if (count === 0) return 0;
-    const ax: number = edge === 0 ? ax0 : edge === 1 ? ax1 : ax2;
-    const ay: number = edge === 0 ? ay0 : edge === 1 ? ay1 : ay2;
-    const bx: number = edge === 0 ? ax1 : edge === 1 ? ax2 : ax0;
-    const by: number = edge === 0 ? ay1 : edge === 1 ? ay2 : ay0;
-    const edx: number = bx - ax;
-    const edy: number = by - ay;
-    let outCount: number = 0;
-    let prevX: number = src[2 * (count - 1)]!;
-    let prevY: number = src[2 * (count - 1) + 1]!;
-    let fromDist: number = sign * (edx * (prevY - ay) - edy * (prevX - ax));
-    if (fromDist === Infinity || fromDist === -Infinity)
-      throw new Error("Mesh clearance clipping must remain finite.");
-    for (let i: number = 0; i < count; ++i) {
-      const currX: number = src[2 * i]!;
-      const currY: number = src[2 * i + 1]!;
-      const toDist: number = sign * (edx * (currY - ay) - edy * (currX - ax));
-      if (toDist === Infinity || toDist === -Infinity)
-        throw new Error("Mesh clearance clipping must remain finite.");
-      const inside: boolean = toDist >= 0;
-      if (inside !== fromDist >= 0) {
-        // Normalize before dividing so opposite finite signs cannot overflow dp-dc.
-        const scale: number = Math.max(Math.abs(fromDist), Math.abs(toDist));
-        const t: number =
-          fromDist / scale / (fromDist / scale - toDist / scale);
-        dst[2 * outCount] = prevX * (1 - t) + currX * t;
-        dst[2 * outCount + 1] = prevY * (1 - t) + currY * t;
-        outCount++;
-      }
-      if (inside) {
-        dst[2 * outCount] = currX;
-        dst[2 * outCount + 1] = currY;
-        outCount++;
-      }
-      prevX = currX;
-      prevY = currY;
-      fromDist = toDist;
-    }
-    const swap: Float64Array = src;
-    src = dst;
-    dst = swap;
-    count = outCount;
-  }
-  return count;
-}
-
 export function measureMeshClearance(
   front: IAutoMovieMesh,
   back: IAutoMovieMesh,
@@ -243,4 +160,87 @@ export function measureMeshClearance(
     if (minimum !== Infinity) result.push({ triangle, minimum });
   }
   return result;
+}
+
+/**
+ * Clip front triangle `a` against back triangle `b` into flat ping-pong
+ * buffers `bufA`/`bufB` (capacity >= 14 doubles), returning the surviving
+ * vertex count and writing surviving `[x, y]` pairs into `bufB` (since 3
+ * Sutherland-Hodgman passes swap `src`/`dst` three times).
+ */
+function clipTrianglePair(
+  a: IProjectedClearanceTriangle,
+  b: IProjectedClearanceTriangle,
+  bufA: Float64Array,
+  bufB: Float64Array,
+): number {
+  const ap0: number[] = a.points[0]!;
+  const ap1: number[] = a.points[1]!;
+  const ap2: number[] = a.points[2]!;
+  bufA[0] = ap0[0]!;
+  bufA[1] = ap0[1]!;
+  bufA[2] = ap1[0]!;
+  bufA[3] = ap1[1]!;
+  bufA[4] = ap2[0]!;
+  bufA[5] = ap2[1]!;
+
+  const sign: number = Math.sign(b.area);
+  const bp0: number[] = b.points[0]!;
+  const bp1: number[] = b.points[1]!;
+  const bp2: number[] = b.points[2]!;
+  const ax0: number = bp0[0]!;
+  const ay0: number = bp0[1]!;
+  const ax1: number = bp1[0]!;
+  const ay1: number = bp1[1]!;
+  const ax2: number = bp2[0]!;
+  const ay2: number = bp2[1]!;
+
+  let count: number = 3;
+  let src: Float64Array = bufA;
+  let dst: Float64Array = bufB;
+  for (let edge: number = 0; edge < 3; ++edge) {
+    if (count === 0) return 0;
+    const ax: number = edge === 0 ? ax0 : edge === 1 ? ax1 : ax2;
+    const ay: number = edge === 0 ? ay0 : edge === 1 ? ay1 : ay2;
+    const bx: number = edge === 0 ? ax1 : edge === 1 ? ax2 : ax0;
+    const by: number = edge === 0 ? ay1 : edge === 1 ? ay2 : ay0;
+    const edx: number = bx - ax;
+    const edy: number = by - ay;
+    let outCount: number = 0;
+    let prevX: number = src[2 * (count - 1)]!;
+    let prevY: number = src[2 * (count - 1) + 1]!;
+    let fromDist: number = sign * (edx * (prevY - ay) - edy * (prevX - ax));
+    if (fromDist === Infinity || fromDist === -Infinity)
+      throw new Error("Mesh clearance clipping must remain finite.");
+    for (let i: number = 0; i < count; ++i) {
+      const currX: number = src[2 * i]!;
+      const currY: number = src[2 * i + 1]!;
+      const toDist: number = sign * (edx * (currY - ay) - edy * (currX - ax));
+      if (toDist === Infinity || toDist === -Infinity)
+        throw new Error("Mesh clearance clipping must remain finite.");
+      const inside: boolean = toDist >= 0;
+      if (inside !== fromDist >= 0) {
+        // Normalize before dividing so opposite finite signs cannot overflow dp-dc.
+        const scale: number = Math.max(Math.abs(fromDist), Math.abs(toDist));
+        const t: number =
+          fromDist / scale / (fromDist / scale - toDist / scale);
+        dst[2 * outCount] = prevX * (1 - t) + currX * t;
+        dst[2 * outCount + 1] = prevY * (1 - t) + currY * t;
+        outCount++;
+      }
+      if (inside) {
+        dst[2 * outCount] = currX;
+        dst[2 * outCount + 1] = currY;
+        outCount++;
+      }
+      prevX = currX;
+      prevY = currY;
+      fromDist = toDist;
+    }
+    const swap: Float64Array = src;
+    src = dst;
+    dst = swap;
+    count = outCount;
+  }
+  return count;
 }

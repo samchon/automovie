@@ -19,7 +19,10 @@ export interface IAutoMovieModelPublication {
 }
 
 export namespace IAutoMovieModelPublication {
-  export interface IRest extends Omit<Readonly<IAutoMovieCompiledModel>, "parts"> {
+  export interface IRest extends Omit<
+    Readonly<IAutoMovieCompiledModel>,
+    "parts"
+  > {
     readonly parts: readonly Readonly<IAutoMovieCompiledModel["parts"][number]>[];
   }
 }

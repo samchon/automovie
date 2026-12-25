@@ -2,6 +2,8 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
 import { withFilmSample } from "../environment-lighting/withFilmSample";
+import { withPanelSample } from "../environment-lighting/withPanelSample";
+import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import { addFilmSample } from "./addFilmSample";
@@ -27,9 +29,14 @@ export function accumulateFilmResponseSample(
     props.height,
     props.optics,
   ).linear;
-  withFilmSample(props.index, (): void => addFilmSample(stage.sum, {
-    ...props,
-    linear,
-    march: (): void => applyFilmMediumPass(stage.medium, { ...props, linear }),
-  }));
+  withFilmSample(props.index, (): void =>
+    withPanelSample(props.scene, props.index, props.count, (): void =>
+      addFilmSample(stage.sum, {
+        ...props,
+        linear,
+        march: (): IFilmHaze | null =>
+          applyFilmMediumPass(stage.medium, { ...props, linear }),
+      }),
+    ),
+  );
 }

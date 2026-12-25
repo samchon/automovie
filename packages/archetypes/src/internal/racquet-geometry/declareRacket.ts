@@ -13,11 +13,15 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
-import { RACKET_NAMES } from "./RACKET_NAMES";
-import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
-import { RACKET_SHAPES } from "./RACKET_SHAPES";
-import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
+import { RACQUET_COLORS } from "./RACQUET_COLORS";
+
+/**
+ * Number of samples around each oval, with stations on both axes.
+ */
+const TENNIS_RACKET_HEAD_RIM_STATIONS: number = 32;
+
+/** Facets around a padel racket's head outline. */
+const RACKET_PADEL_RIM_SEGMENTS: number = 20;
 
 type Affordance = AutoMovieArchetypeRacket.Affordance;
 type Dimension = AutoMovieArchetypeRacket.Dimension;
@@ -27,22 +31,46 @@ type Outline = IAutoMovieModelDeclaration.IBind<
   Dimension
 >[];
 
-const FRAME = "#364451";
+/** How a racket is built, as its sport or its author has it. */
+interface IRacketTraits {
+  readonly name: string;
+  readonly build: AutoMovieArchetypeRacket.Build;
+
+  /** How the head joins the handle; none where a blade runs into it. */
+  readonly throat: AutoMovieArchetypeRacket.Throat | undefined;
+
+  /** Strings along and across a strung head. */
+  readonly mains: number;
+  readonly crosses: number;
+
+  /** Holes from the middle of a core to its outermost one. */
+  readonly holeRings: number;
+
+  /** Facets around the handle. */
+  readonly flats: number;
+
+  /** What the ball sounds on. */
+  readonly acoustic: "plastic" | "wood";
+}
+
 const SEGMENTS: number = TENNIS_RACKET_HEAD_RIM_STATIONS;
 
 /**
  * A handle from the butt, a throat where the head stands off it, and the head:
  * strings across an oval frame, a blade between two rubbers, or a pierced core.
  * Every part is drawn, has its share of the weight and meets the ball itself.
+ *
+ * @param draw The sizes.
+ * @param params The scene id and the place.
+ * @param traits How the racket is built.
  */
 export function declareRacket(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeRacket.IParams,
+  traits: IRacketTraits,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind } = params;
-  const build = RACKET_SHAPES[kind];
-  const throat =
-    build.type === "blade" ? undefined : (params.throat ?? build.throat);
+  const { build, throat } = traits;
+  const colors = { ...RACQUET_COLORS.racket, ...params.colors };
   const headWidth = quantity<Dimension>("headWidth");
   const headLength = quantity<Dimension>("headLength");
   const handleLength = quantity<Dimension>("handleLength");
@@ -77,7 +105,7 @@ export function declareRacket(
     radii,
     from: 0,
     to: 360,
-    segments: build.type === "core" ? RACKET_PADEL_RIM_SEGMENTS : SEGMENTS,
+    segments: build === "core" ? RACKET_PADEL_RIM_SEGMENTS : SEGMENTS,
   };
   const opening = {
     center,
@@ -113,15 +141,14 @@ export function declareRacket(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "handle",
-      color: "#2c2f33",
+      color: colors.handle,
       shape: {
         type: "tube",
         stations: [
           { y: 0, outer: gripRadius },
           { y: handleLength, outer: gripRadius },
         ],
-        // A racket's handle has eight flats, a bat's and a padel racket's none.
-        segments: build.type === "strung" ? 8 : 24,
+        segments: traits.flats,
         radii: "face",
       },
     },
@@ -136,7 +163,7 @@ export function declareRacket(
   if (throat === "shaft")
     parts.push({
       id: "throat",
-      color: "#8a8d91",
+      color: colors.throat,
       shape: {
         type: "strut",
         radius: neckRadius,
@@ -147,18 +174,18 @@ export function declareRacket(
           offset: {
             y: sum(
               bottom,
-              build.type === "strung" ? scaled(0.5, rimWidth) : neckRadius,
+              build === "strung" ? scaled(0.5, rimWidth) : neckRadius,
             ),
           },
         },
       },
     });
-  switch (build.type) {
+  switch (build) {
     case "strung":
       parts.push(
         {
           id: "head",
-          color: FRAME,
+          color: colors.frame,
           shape: {
             type: "extrusion",
             outer: body,
@@ -168,15 +195,20 @@ export function declareRacket(
         },
         {
           id: "strings",
-          color: RACKET_HEAD_COLORS[kind],
+          color: colors.strings,
           shape: {
-            type: "net",
-            outline: [opening],
-            columns: params.mains ?? build.mains,
-            rows: params.crosses ?? build.crosses,
-            width: gauge,
-            depth: gauge,
-            lap: scaled(-1, gauge),
+            type: "pattern",
+            rule: {
+              type: "strings",
+              width: gauge,
+              depth: gauge,
+              panel: { outline: [opening] },
+              // Each family has one gap more than it has strings, for its last string to the rim.
+              families: [
+                { along: { x: 0, y: 1 }, gaps: traits.mains + 1, offset: scaled(-0.5, gauge) },
+                { along: { x: 1, y: 0 }, gaps: traits.crosses + 1, offset: scaled(0.5, gauge) },
+              ],
+            },
           },
         },
       );
@@ -189,7 +221,7 @@ export function declareRacket(
       const wood = difference(thickness, scaled(2, rubber));
       parts.push({
         id: "head",
-        color: "#c9a06a",
+        color: colors.blade,
         shape: {
           type: "extrusion",
           outer: [
@@ -201,8 +233,8 @@ export function declareRacket(
         },
       });
       for (const [id, side, color] of [
-        ["frontRubber", 0.5, RACKET_HEAD_COLORS[kind]],
-        ["backRubber", -0.5, "#1c1c1e"],
+        ["frontRubber", 0.5, colors.frontRubber],
+        ["backRubber", -0.5, colors.backRubber],
       ] as const) {
         parts.push({
           id,
@@ -220,7 +252,7 @@ export function declareRacket(
       break;
     }
     case "core": {
-      const { holeRings = 3 } = params;
+      const { holeRings } = traits;
       const holes: Outline[] = [];
       for (let across: number = -holeRings; across <= holeRings; ++across)
         for (let along: number = -holeRings; along <= holeRings; ++along)
@@ -236,7 +268,7 @@ export function declareRacket(
             ]);
       parts.push({
         id: "head",
-        color: RACKET_HEAD_COLORS[kind],
+        color: colors.core,
         shape: {
           type: "extrusion",
           outer: body,
@@ -253,17 +285,15 @@ export function declareRacket(
       ? [
           {
             id: "throat",
-            kind: "handle",
             symmetry: "none",
             at: {
               part: "head",
               limb: {
-                hole: build.type === "strung" ? 1 : 0,
+                hole: build === "strung" ? 1 : 0,
                 side: "x-min",
                 face: "z-min",
               },
             },
-            grip: "power",
             // One arm, from the neck to the shoulder where the oval begins, as
             // a round bar of its mean thickness.
             surface: {
@@ -297,15 +327,17 @@ export function declareRacket(
     type: "model",
     location: params.location,
     id: params.id ?? "racket",
-    name: RACKET_NAMES[kind],
+    name: traits.name,
     draw,
     parts,
+    fits: throat === "shaft"
+      ? [{ parts: ["throat", "head"], depth: build === "strung" ? scaled(0.5, rimWidth) : neckRadius }]
+      : [],
     connections,
     sites: touching([
       ...arm,
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -313,19 +345,16 @@ export function declareRacket(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: gripDiameter,
         length: handleLength,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         // The cross strings stand before the mains, a gauge ahead of the middle.
         at: {
           part: "head",
           offset: {
-            z: build.type === "strung" ? gauge : scaled(0.5, thickness),
+            z: build === "strung" ? gauge : scaled(0.5, thickness),
           },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
@@ -334,8 +363,6 @@ export function declareRacket(
       },
       {
         id: "sweetSpot",
-        kind: "surface",
-        direction: "along",
         at: { part: "head" },
       },
     ]),
@@ -343,7 +370,7 @@ export function declareRacket(
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
-      acoustic: kind === "tableTennis" ? "wood" : "plastic",
+      acoustic: traits.acoustic,
     },
   };
 }

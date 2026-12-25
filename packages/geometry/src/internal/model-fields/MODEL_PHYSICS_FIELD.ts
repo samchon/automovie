@@ -13,7 +13,9 @@ export const MODEL_PHYSICS_FIELD: ModelField.IRecord<IAutoMovieModelPhysics> = {
   fields: {
     mass: MODEL_PLACE.kilograms,
     pieces: MODEL_PLACE.ratio,
-    massPer: { fields: { ...MODEL_MASS_RATE_FIELD.fields, part: MODEL_PLACE.part } },
+    massPer: {
+      fields: { ...MODEL_MASS_RATE_FIELD.fields, part: MODEL_PLACE.part },
+    },
     density: MODEL_PLACE.density,
     balance: {
       fields: {
@@ -29,7 +31,13 @@ export const MODEL_PHYSICS_FIELD: ModelField.IRecord<IAutoMovieModelPhysics> = {
       },
     },
     shares: {
-      list: { fields: { parts: MODEL_PLACE.parts, mass: MODEL_PLACE.kilograms, share: MODEL_PLACE.ratio } },
+      list: {
+        fields: {
+          parts: MODEL_PLACE.parts,
+          mass: MODEL_PLACE.kilograms,
+          share: MODEL_PLACE.ratio,
+        },
+      },
     },
     material: MODEL_MATERIAL_FIELD,
     acoustic: MODEL_ACOUSTIC_FIELD,
@@ -37,12 +45,19 @@ export const MODEL_PHYSICS_FIELD: ModelField.IRecord<IAutoMovieModelPhysics> = {
     ground: MODEL_MATERIAL_FIELD,
     restitution: {
       number: "",
-      fields: { type: MODEL_PLACE.fixed, drop: MODEL_PLACE.metres, rise: MODEL_PLACE.metres },
+      fields: {
+        type: MODEL_PLACE.fixed,
+        drop: MODEL_PLACE.metres,
+        rise: MODEL_PLACE.metres,
+      },
     },
     drag: {
       fields: {
         coefficient: MODEL_PLACE.ratio,
-        area: { number: "m2", fields: { type: MODEL_PLACE.fixed, diameter: MODEL_PLACE.metres } },
+        area: {
+          number: "m2",
+          fields: { type: MODEL_PLACE.fixed, diameter: MODEL_PLACE.metres },
+        },
         out: modelAxesField(null),
       },
     },

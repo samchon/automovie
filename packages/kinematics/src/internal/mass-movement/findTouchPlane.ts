@@ -3,8 +3,8 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieRigidTransform,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import {
@@ -19,13 +19,10 @@ import { turnUpTo } from "./turnUpTo";
 
 const UP: Vector = { x: 0, y: 1, z: 0 };
 
-const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-
-/** Sine of the angle below which two edges count as parallel. */
-const PARALLEL: number = 1e-6;
-
-/** Share of its radius by which the prism that stands for a cylinder in a reading may lie outside of it. */
-const PRISM: number = 0.0012;
+const WORLD: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
  * Find where two surfaces touch of which neither is flat, and in which direction, or say why
@@ -39,52 +36,136 @@ const PRISM: number = 0.0012;
  *
  * @param tolerance Metres up to which two heights count as one.
  */
-export function findTouchPlane(bearer: ISitePlace, borne: ISitePlace, tolerance: number): ITouchPlane | string {
+export function findTouchPlane(
+  bearer: ISitePlace,
+  borne: ISitePlace,
+  tolerance: number,
+): ITouchPlane | string {
   if (bearer.solid || borne.solid) return readSolids(bearer, borne, tolerance);
 
   const up: Vector = Rigid.prepareDirection(bearer.at)(UP);
-  let [least, below, above, normal]: [number, Vector, Vector, Vector] = [Infinity, WORLD.position, WORLD.position, up];
+  let [least, below, above, normal]: [number, Vector, Vector, Vector] = [
+    Infinity,
+    WORLD.position,
+    WORLD.position,
+    up,
+  ];
   for (const one of listEdges(bearer))
     for (const other of listEdges(borne)) {
-      const [first, second]: readonly [Vector, Vector] = nearestOnSegments(one, other);
+      const [first, second]: readonly [Vector, Vector] = nearestOnSegments(
+        one,
+        other,
+      );
       const gap: Vector = V.subtract(second, first);
       const far: number = V.length(gap);
       if (far >= least) continue;
       [least, below, above] = [far, first, second];
-      const [along, beside]: readonly [Vector, Vector] = [V.subtract(one[1], one[0]), V.subtract(other[1], other[0])];
+      const [along, beside]: readonly [Vector, Vector] = [
+        V.subtract(one[1], one[0]),
+        V.subtract(other[1], other[0]),
+      ];
       const square: Vector = V.cross(along, beside);
       if (far > tolerance) normal = V.scale(gap, 1 / far);
-      else if (V.length(square) > PARALLEL * V.length(along) * V.length(beside)) normal = V.scale(V.normalize(square), V.dot(square, up) < 0 ? -1 : 1);
+      else if (V.length(square) > PARALLEL * V.length(along) * V.length(beside))
+        normal = V.scale(V.normalize(square), V.dot(square, up) < 0 ? -1 : 1);
       else normal = up;
     }
-  return { normal, below: V.addScaled(below, normal, radiusOf(bearer)), above: V.addScaled(above, normal, -radiusOf(borne)), slack: 0 };
+  return {
+    normal,
+    below: V.addScaled(below, normal, radiusOf(bearer)),
+    above: V.addScaled(above, normal, -radiusOf(borne)),
+    slack: 0,
+  };
 }
 
-function readSolids(bearer: ISitePlace, borne: ISitePlace, tolerance: number): ITouchPlane | string {
-  const sides = [bearer, borne].map(({ at, site, solid }): { readonly solids: readonly IAutoMovieRigSolid[]; readonly at: IAutoMovieRigidTransform } => {
-    if (solid) return { solids: [solid.shape], at: solid.shape.kind === "terrain" ? WORLD : solid.at };
-    const [id, material]: readonly [string, string] = [site?.id ?? "frame", site?.material ?? ""];
-    const radius: number = Math.max(radiusOf({ at, site, solid }), tolerance);
-    if (site?.surface.type !== "line") return { solids: [{ kind: "sphere", id, material, transform: WORLD, radius }], at };
-    return { at: WORLD, solids: listEdges({ at, site, solid }).map(([from, to], index) => {
-      const length: number = V.distance(from, to);
-      const transform: IAutoMovieRigidTransform = { position: V.mean([from, to]), rotation: length ? turnUpTo(V.scale(V.subtract(to, from), 1 / length)) : WORLD.rotation };
-      return length ? { kind: "capsule", id: `${id}-${index}`, material, transform, radius, halfLength: length / 2 } : { kind: "sphere", id: `${id}-${index}`, material, transform, radius };
-    }) };
-  });
+/** Sine of the angle below which two edges count as parallel. */
+const PARALLEL: number = 1e-6;
+
+/** Share of its radius by which the prism that stands for a cylinder in a reading may lie outside of it. */
+const PRISM: number = 0.0012;
+
+function readSolids(
+  bearer: ISitePlace,
+  borne: ISitePlace,
+  tolerance: number,
+): ITouchPlane | string {
+  const sides = [bearer, borne].map(
+    (
+      { at, site, solid },
+    ): { readonly solids: readonly IAutoMovieRigSolid[]; readonly at: IAutoMovieRigidTransform } => {
+      if (solid)
+        return { solids: [solid.shape], at: solid.shape.kind === "terrain" ? WORLD : solid.at };
+      const [id, material]: readonly [string, string] = [
+        site?.id ?? "frame",
+        site?.material ?? "",
+      ];
+      const radius: number = Math.max(radiusOf({ at, site, solid }), tolerance);
+      if (site?.surface.type !== "line")
+        return { solids: [{ kind: "sphere", id, material, transform: WORLD, radius }], at };
+      return {
+        at: WORLD,
+        solids: listEdges({ at, site, solid }).map(([from, to], index) => {
+          const length: number = V.distance(from, to);
+          const transform: IAutoMovieRigidTransform = {
+            position: V.mean([from, to]),
+            rotation: length
+              ? turnUpTo(V.scale(V.subtract(to, from), 1 / length))
+              : WORLD.rotation,
+          };
+          return length
+            ? {
+                kind: "capsule",
+                id: `${id}-${index}`,
+                material,
+                transform,
+                radius,
+                halfLength: length / 2,
+              }
+            : {
+                kind: "sphere",
+                id: `${id}-${index}`,
+                material,
+                transform,
+                radius,
+              };
+        }),
+      };
+    },
+  );
   // Of a broken solid what is left bears here. The preparation of all solids tells what is wrong with it.
-  const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({ links: sides.map(({ solids }) => ({ parent: -1, line: null, solids })) });
+  const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+    links: sides.map(({ solids }) => ({ parent: -1, line: null, solids })),
+  });
   const read = AutoMoviePhysicsClearanceReading.read({
-    bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
-    places: Float64Array.from(sides.flatMap(({ at: { position: { x, y, z }, rotation } }) => [x, y, z, rotation.x, rotation.y, rotation.z, rotation.w])),
+    bodies,
+    pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+    places: Float64Array.from(
+      sides.flatMap(({ at: { position: { x, y, z }, rotation } }) => [
+        x,
+        y,
+        z,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      ]),
+    ),
   });
   if (!read.success) return read.errors.map(({ reason }) => reason).join(" ");
   const { normal, pointA, pointB } = read.value[0]!;
   // What was made round for the reading is brought back to its own size.
-  const [low, high]: readonly number[] = [bearer, borne].map((side) => (side.solid ? 0 : Math.max(radiusOf(side), tolerance) - radiusOf(side)));
+  const [low, high]: readonly number[] = [bearer, borne].map(
+    (side) => (side.solid
+      ? 0
+      : Math.max(radiusOf(side), tolerance) - radiusOf(side)),
+  );
   return {
-    normal, below: V.addScaled(pointA, normal, -low!), above: V.addScaled(pointB, normal, high!),
-    slack: Math.max(...[bearer, borne].map(({ solid }) => (solid?.shape.kind === "cylinder" ? PRISM * solid.shape.radius : 0))),
+    normal,
+    below: V.addScaled(pointA, normal, -low!),
+    above: V.addScaled(pointB, normal, high!),
+    slack: Math.max(
+      ...[bearer, borne].map(({ solid }) => (solid?.shape.kind === "cylinder" ? PRISM * solid.shape.radius : 0)),
+    ),
   };
 }
 
@@ -94,9 +175,14 @@ function radiusOf({ site }: ISitePlace): number {
 }
 
 /** The edges of a line in the world. */
-function listEdges({ at, site }: ISitePlace): readonly (readonly [Vector, Vector])[] {
+function listEdges(
+  { at, site }: ISitePlace,
+): readonly (readonly [Vector, Vector])[] {
   if (site?.surface.type !== "line") return [[at.position, at.position]];
   const { points, closed } = site.surface;
   const places: readonly Vector[] = points.map(Rigid.preparePoint(at));
-  return places.slice(closed ? 0 : 1).map((place, index) => [closed ? places.at(index - 1)! : places[index]!, place]);
+  return places.slice(closed ? 0 : 1).map((place, index) => [
+    closed ? places.at(index - 1)! : places[index]!,
+    place,
+  ]);
 }

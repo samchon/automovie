@@ -24,6 +24,7 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * @param known Observed lengths by measure, millimetres. They keep the scale
  *   fixed while the model changes. Without a scale only proportions are
  *   compared.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function compareSubject(
   subject: IAutoMovieRecoveryPhotoSubject,
@@ -34,5 +35,11 @@ export function compareSubject(
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">> },
   known: Readonly<Record<string, number>> = {},
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
-  return comparePhotoMarks(subject, views, model, known, (field: string): string => `$input.known.${field}`);
+  return comparePhotoMarks(
+    subject,
+    views,
+    model,
+    known,
+    (field: string): string => `$input.known.${field}`,
+  );
 }

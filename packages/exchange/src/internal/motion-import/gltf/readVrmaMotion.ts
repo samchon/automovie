@@ -15,8 +15,6 @@ import { VRM_EXPRESSION_PRESETS } from "./VRM_EXPRESSION_PRESETS";
 import { openGltfMotion } from "./openGltfMotion";
 import { readGltfMotion } from "./readGltfMotion";
 
-const PATH: string = "extensions.VRMC_vrm_animation";
-
 /**
  * Reads a VRM animation with the meaning that the file gives its nodes.
  *
@@ -30,6 +28,9 @@ const PATH: string = "extensions.VRMC_vrm_animation";
  * 94e82dd346. The known versions are those of `VRMAnimationLoaderPlugin.ts` in
  * pixiv's three-vrm at 52e006029a, which also reads a draft and an unversioned
  * file as 1.0. MIT License, Copyright (c) 2019-2026 pixiv Inc.
+ *
+ * @reference [three-vrm](https://github.com/pixiv/three-vrm): the versions that it
+ * knows
  */
 export function readVrmaMotion(
   bytes: Uint8Array,
@@ -196,3 +197,5 @@ export function readVrmaMotion(
     declared: { pairs, channels, gaze },
   };
 }
+
+const PATH: string = "extensions.VRMC_vrm_animation";

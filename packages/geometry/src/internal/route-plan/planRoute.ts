@@ -1,10 +1,16 @@
-import type { IAutoMovieResult, IAutoMovieRouteError, IAutoMovieRoutePlan } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
+} from "@automovie/interface";
 
-import { atan2Binary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
+import { FINEST } from "./FINEST";
 import type { IRouteBody } from "./IRouteBody";
 import type { IRouteBreach } from "./IRouteBreach";
 import type { IRouteGround } from "./IRouteGround";
@@ -13,42 +19,13 @@ import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 import type { IRouteRoom } from "./IRouteRoom";
 import type { IRouteStand } from "./IRouteStand";
-import { FINEST } from "./FINEST";
+import { nearestRouteStand } from "./nearestRouteStand";
 import { prepareRouteBody } from "./prepareRouteBody";
 import { prepareRouteGround } from "./prepareRouteGround";
 import { prepareRouteLegs } from "./prepareRouteLegs";
 import { prepareRouteRoom } from "./prepareRouteRoom";
 import { routeError } from "./routeError";
 import { turnRouteCurves } from "./turnRouteCurves";
-
-/** Length of a move over its spacing. It leaves its cell in every direction. */
-const STRIDE: number = 1.5;
-
-/** Radians and metres that rounding leaves of nothing. */
-const ROUNDING: number = 1e-9;
-
-interface IAim extends Omit<IRoutePose, "heading"> {
-  readonly heading: number | null;
-}
-
-interface INode {
-  /** Where the body stands, or where an untried way starts. */
-  readonly stand: IRouteStand;
-  /** Index of the node before it, -1 at the start. */
-  readonly from: number;
-  readonly pieces: readonly IRoutePiece[];
-  /** Way so far with the turning, metres. */
-  readonly cost: number;
-  readonly breach: IRouteBreach | null;
-  /** Whether it arrives, or is a way to the goal that nobody has tried yet. */
-  readonly goal: boolean | "untried";
-}
-
-interface ITried {
-  readonly piece: IRoutePiece;
-  readonly from: IRouteStand;
-  readonly leg: IRouteLeg;
-}
 
 /**
  * Plan a way over the ground from one placement to another.
@@ -67,6 +44,12 @@ interface ITried {
  * A refusal also holds the way to the placement nearest to the goal that the strict
  * search reached, with every limit held along it.
  *
+ * A start or a goal where the body cannot stand is told, and the way is planned from or
+ * to the nearest place where it can (`nearestRouteStand`), with the stated heading. There
+ * is no way at all where no such place was found for the start.
+ *
+ * @param props A positive spacing, and a body with a shape, a contact and a course, none of which goes
+ *   sideways on curves. `askRoute` sees to it.
  * @reference Dolgov, Thrun, Montemerlo and Diebel 2010, Path Planning for
  *   Autonomous Vehicles in Unknown Semi-structured Environments: exact poses in
  *   cells, and curves to the goal.
@@ -75,37 +58,53 @@ export function planRoute(
   props: IAutoMovieRoutePlan.IProps,
 ): IAutoMovieResult<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError, IAutoMovieRoutePlan.IRoute | null> {
   const { at = 0, spacing, most, clearance = 0 } = props;
-  const scene: readonly IAutoMovieRoutePlan.IStanding[] = props.scene.filter(({ from, until }) =>
+  const scene: readonly IAutoMovieRoutePlan.IStanding[] = props.scene.filter((
+    { from, until },
+  ) =>
     (from === undefined || from <= at) && (until === undefined || at < until));
   const { radius, courses: degrees } = props.body.turning;
-  if (spacing <= 0) throw new RangeError("The spacing of a route is not positive.");
-  if (props.body.shapes.length === 0 || props.body.contacts.length === 0 || degrees.length === 0)
-    throw new RangeError("A body needs a shape, a contact and a way to go.");
-  const courses: readonly number[] = degrees.map((course) => near(course * DEG2RAD));
-  if (radius > 0 && courses.some((course) => Math.abs(sinBinary64(course)) > ROUNDING))
-    throw new RangeError("A body that turns on curves goes ahead or back only.");
-
+  const courses: readonly number[] = degrees.map((course) =>
+    near(course * DEG2RAD),
+  );
   const ground: IRouteGround = prepareRouteGround(scene);
   const body: IRouteBody = prepareRouteBody(props.body, ground, spacing);
   const room: IRouteRoom = prepareRouteRoom(scene, body, props.body);
-  const legs = prepareRouteLegs(body, ground, room, clearance, spacing, props.body.gap);
+  /** Metres and radians that rounding leaves of nothing. It has room for a way a hundred times as far as the goal. */
+  const rounding: number = weldDistance(
+    Math.PI + body.reach + spacing + clearance +
+      Math.max(...[props.from, props.to].flatMap(({ position: { x, y, z } }) => [Math.abs(x), Math.abs(y), Math.abs(z)])),
+  );
+  const legs = prepareRouteLegs(
+    body,
+    ground,
+    room,
+    clearance,
+    spacing,
+    props.body.gap,
+    rounding,
+  );
 
-  const start: IRouteStand = body.settle({
-    x: props.from.position.x, z: props.from.position.z, heading: (props.from.heading ?? 0) * DEG2RAD,
-  }, props.from.position.y);
-  const goal: IAim = {
-    x: props.to.position.x, z: props.to.position.z,
-    heading: props.to.heading === undefined ? null : props.to.heading * DEG2RAD,
-  };
-  const unstarted: IRouteBreach | null = fault(start);
-  if (unstarted !== null) return refuse("start", start, unstarted, null);
-  const arrival: IRouteStand = body.settle({ ...goal, heading: goal.heading ?? 0 }, props.to.position.y);
-  // A free heading is judged by the ways that arrive.
-  const unreached: IRouteBreach | null = goal.heading === null && !body.round ? bare(arrival) : fault(arrival);
+  const told: IAutoMovieRouteError[] = [];
+  const departure: IRouteStand = body.settle(
+    {
+      x: props.from.position.x,
+      z: props.from.position.z,
+      heading: (props.from.heading ?? 0) * DEG2RAD,
+    },
+    props.from.position.y,
+  );
+  const unstarted: IRouteBreach | null = fault(departure);
+  const begun: ReturnType<typeof nearestRouteStand> = unstarted === null
+    ? { stand: departure, distance: 0 }
+    : nearestTo(departure, [departure.pose.heading]);
+  if (unstarted !== null) told.push(tell("start", departure, unstarted, begun));
+  if (begun === null) return { success: false, value: null, errors: told };
+  const start: IRouteStand = begun.stand;
 
   // A turn of one bin moves the farthest point by one spacing, and a curve of one
   // bin is as long as a straight move.
-  const bins: number = body.round ? 1
+  const bins: number = body.round
+    ? 1
     : 8 * Math.max(1, Math.ceil(2 * Math.PI * (radius > 0 ? radius / STRIDE : body.girth) / (8 * spacing)));
   const bin: number = 2 * Math.PI / bins;
   const moves: readonly IRoutePiece[] = body.round
@@ -120,23 +119,69 @@ export function planRoute(
       ...radius > 0 ? [] : [bin, -bin].map((turn) => ({ course: 0, length: 0, turn })),
     ];
 
+  const facing: number | null = props.to.heading === undefined ? null : props.to.heading * DEG2RAD;
+  const stated: IRouteStand = body.settle(
+    { x: props.to.position.x, z: props.to.position.z, heading: facing ?? 0 },
+    props.to.position.y,
+  );
+  // A free heading is judged by the ways that arrive.
+  const unreached: IRouteBreach | null = facing === null && !body.round
+    ? bare(stated)
+    : fault(stated);
+  const ended: ReturnType<typeof nearestRouteStand> = unreached === null
+    ? { stand: stated, distance: 0 }
+    : nearestTo(
+        stated,
+        facing === null && !body.round ? Array.from({ length: bins }, (_, i) => i * bin) : [stated.pose.heading],
+      );
+  if (unreached !== null) told.push(tell("goal", stated, unreached, ended));
+  const arrival: IRouteStand = ended === null ? stated : ended.stand;
+  const goal: IAim = { x: arrival.pose.x, z: arrival.pose.z, heading: facing };
+
   const strict = search(false);
-  if (strict.end !== null) return { success: true, value: routeOf(strict.end, strict.nodes, goal) };
+  if (strict.end !== null) {
+    const value: IAutoMovieRoutePlan.IRoute = routeOf(strict.end, strict.nodes, goal);
+    return told.length > 0 ? { success: false, value, errors: told } : { success: true, value };
+  }
   const { pose: stop } = strict.nearest.stand;
-  const reached: IAutoMovieRoutePlan.IRoute = routeOf(strict.nearest, strict.nodes,
-    { ...stop, heading: body.round ? null : stop.heading });
-  if (unreached !== null) return refuse("goal", arrival, unreached, reached);
-  if (!strict.whole) return refuse("unfinished", strict.nearest.stand, null, reached);
+  const reached: IAutoMovieRoutePlan.IRoute = routeOf(
+    strict.nearest,
+    strict.nodes,
+    { ...stop, heading: body.round ? null : stop.heading },
+  );
+  if (ended === null) return { success: false, value: reached, errors: told };
+  if (!strict.whole)
+    return refuse("unfinished", strict.nearest.stand, null, reached);
   const open = search(true);
-  if (open.end !== null) return refuse("blocked", open.end.stand, narrowest(open.end, open.nodes), reached);
-  return refuse("blocked", open.nearest.stand, open.whole
-    ? { limit: "gap", excess: Infinity, measured: null, bound: props.body.gap, solid: null, pose: open.nearest.stand.pose }
-    : null, reached);
+  if (open.end !== null)
+    return refuse("blocked", open.end.stand, narrowest(open.end, open.nodes), reached);
+  return refuse(
+    "blocked",
+    open.nearest.stand,
+    open.whole
+      ? {
+          limit: "gap",
+          excess: Infinity,
+          measured: null,
+          bound: props.body.gap,
+          solid: null,
+          pose: open.nearest.stand.pose,
+        }
+      : null,
+    reached,
+  );
 
   function search(relaxed: boolean): {
     readonly end: INode | null; readonly nodes: readonly INode[]; readonly nearest: INode; readonly whole: boolean;
   } {
-    const root: INode = { stand: start, from: -1, pieces: [], cost: 0, breach: null, goal: false };
+    const root: INode = {
+      stand: start,
+      from: -1,
+      pieces: [],
+      cost: 0,
+      breach: null,
+      goal: false,
+    };
     const nodes: INode[] = [root];
     const queue: IIndexMinHeap = createIndexMinHeap();
     const closed: Set<string> = new Set();
@@ -145,25 +190,26 @@ export function planRoute(
     /** Greatest excess that is still worth a try. */
     let limit: number | undefined = relaxed ? Infinity : undefined;
     /** Whether the search goes on from no further placement. */
-    let ended: boolean = false;
+    let full: boolean = false;
     queue.push(0, 0);
     while (queue.size() > 0) {
       const index: number = queue.pop();
       const node: INode = nodes[index]!;
       if (node.goal === "untried") {
         const stand: IRouteStand | null = arrive(node);
-        if (stand !== null) return { end: { ...node, stand }, nodes, nearest, whole: !ended };
+        if (stand !== null)
+          return { end: { ...node, stand }, nodes, nearest, whole: !full };
         continue;
       }
       if (node.goal) return { end: node, nodes, nearest, whole: true };
-      if (ended) continue;
+      if (full) continue;
       const { pose, feet } = node.stand;
       const cell: string = cellOf(pose, feet[0]!.ground);
       if (closed.has(cell)) continue;
       // An open search promises the least change, which only its order proves.
       if (closed.size === most) {
         if (relaxed) return { end: null, nodes, nearest, whole: false };
-        ended = true;
+        full = true;
         continue;
       }
       closed.add(cell);
@@ -171,19 +217,26 @@ export function planRoute(
         nearest = node;
         shortest = off(node.stand);
       }
-      if (unreached === null) {
+      if (ended !== null) {
         const pieces: readonly IRoutePiece[] = aim(pose, goal);
         if (relaxed) extend(node, index, pieces, true);
         else {
           // Its cost alone gives its turn, so only a way that would win is tried.
           const cost: number = node.cost + costOf(pieces);
-          nodes.push({ stand: node.stand, from: index, pieces, cost, breach: null, goal: "untried" });
+          nodes.push({
+            stand: node.stand,
+            from: index,
+            pieces,
+            cost,
+            breach: null,
+            goal: "untried",
+          });
           queue.push(cost, nodes.length - 1);
         }
       }
       for (const move of moves) extend(node, index, [move], false);
     }
-    return { end: null, nodes, nearest, whole: !ended };
+    return { end: null, nodes, nearest, whole: !full };
 
     /** Go an untried way to the goal, or null where it is closed. */
     function arrive({ stand: from, pieces }: INode): IRouteStand | null {
@@ -196,20 +249,36 @@ export function planRoute(
       return level(stand, arrival) ? stand : null;
     }
 
-    function extend(node: INode, index: number, pieces: readonly IRoutePiece[], arrives: boolean): void {
+    function extend(
+      node: INode,
+      index: number,
+      pieces: readonly IRoutePiece[],
+      arrives: boolean,
+    ): void {
       let { stand, breach } = node;
       for (const piece of pieces) {
         const leg: IRouteLeg | null = legs(stand, piece, limit, !relaxed);
         if (leg === null) return;
         stand = leg.to;
-        if (leg.breach !== null && (breach === null || leg.breach.excess > breach.excess)) breach = leg.breach;
+        if (
+          leg.breach !== null &&
+          (breach === null ||
+          leg.breach.excess > breach.excess)
+        )
+          breach = leg.breach;
       }
-      if (arrives ? !level(stand, arrival) : closed.has(cellOf(stand.pose, stand.feet[0]!.ground))) return;
+      if (
+        arrives ? !level(stand, arrival) : closed.has(cellOf(stand.pose, stand.feet[0]!.ground))
+      )
+        return;
       const excess: number = breach === null ? 0 : breach.excess;
       const cost: number = node.cost + costOf(pieces);
       if (arrives && relaxed) limit = Math.min(limit ?? Infinity, excess);
       nodes.push({ stand, from: index, pieces, cost, breach, goal: arrives });
-      queue.push(relaxed ? excess : cost + (arrives ? 0 : ahead(stand)), nodes.length - 1);
+      queue.push(
+        relaxed ? excess : cost + (arrives ? 0 : ahead(stand)),
+        nodes.length - 1,
+      );
     }
   }
 
@@ -240,7 +309,8 @@ export function planRoute(
 
   function cellOf({ x, z, heading }: IRoutePose, under: number): string {
     const column: number = Math.round((x - start.pose.x) / spacing), row: number = Math.round((z - start.pose.z) / spacing);
-    const turned: number = Math.round((heading - start.pose.heading) / bin) % bins;
+    const turned: number = Math.round((heading - start.pose.heading) / bin) %
+      bins;
     return `${column},${row},${turned < 0 ? turned + bins : turned},${under}`;
   }
 
@@ -249,7 +319,8 @@ export function planRoute(
     const x: number = to.x - from.x, z: number = to.z - from.z;
     const length: number = hypotBinary64(x, z);
     const bearing: number = atan2Binary64(x, z);
-    if (body.round) return length > 0 ? [{ course: near(bearing - from.heading), length, turn: 0 }] : [];
+    if (body.round)
+      return length > 0 ? [{ course: near(bearing - from.heading), length, turn: 0 }] : [];
     let best: readonly IRoutePiece[] = [];
     let least: number = Infinity;
     for (const course of courses) {
@@ -260,7 +331,7 @@ export function planRoute(
           { course: 0, length: 0, turn: near(facing - from.heading) },
           { course, length, turn: 0 },
           { course: 0, length: 0, turn: to.heading === null ? 0 : near(to.heading - facing) },
-        ].filter((piece) => piece.length > 0 || Math.abs(piece.turn) > ROUNDING);
+        ].filter((piece) => piece.length > 0 || Math.abs(piece.turn) > rounding);
       const cost: number = costOf(pieces);
       if (cost >= least) continue;
       least = cost;
@@ -270,14 +341,22 @@ export function planRoute(
   }
 
   function costOf(pieces: readonly IRoutePiece[]): number {
-    return pieces.reduce((sum, { length, turn }) => sum + length + body.girth * Math.abs(turn), 0);
+    return pieces.reduce(
+      (sum, { length, turn }) => sum + length + body.girth * Math.abs(turn),
+      0,
+    );
   }
 
   /** Try pieces one after another. */
-  function follow(stand: IRouteStand, pieces: readonly IRoutePiece[]): ITried[] | null {
+  function follow(
+    stand: IRouteStand,
+    pieces: readonly IRoutePiece[],
+  ): ITried[] | null {
     const tried: ITried[] = [];
     for (const piece of pieces) {
-      const from: IRouteStand = tried.length ? tried[tried.length - 1]!.leg.to : stand;
+      const from: IRouteStand = tried.length
+        ? tried[tried.length - 1]!.leg.to
+        : stand;
       const leg: IRouteLeg | null = legs(from, piece);
       if (leg === null) return null;
       tried.push({ piece, from, leg });
@@ -291,9 +370,13 @@ export function planRoute(
   }
 
   /** List the pieces from the start to a node. */
-  function piecesTo(end: INode, nodes: readonly INode[]): readonly IRoutePiece[] {
+  function piecesTo(
+    end: INode,
+    nodes: readonly INode[],
+  ): readonly IRoutePiece[] {
     const nodesBack: INode[] = [];
-    for (let node: INode = end; node.from >= 0; node = nodes[node.from]!) nodesBack.push(node);
+    for (let node: INode = end; node.from >= 0; node = nodes[node.from]!)
+      nodesBack.push(node);
     return nodesBack.reverse().flatMap((node) => node.pieces);
   }
 
@@ -302,48 +385,87 @@ export function planRoute(
     let stand: IRouteStand = start;
     let worst: IRouteBreach | null = end.breach;
     for (const { course, length, turn } of piecesTo(end, nodes)) {
-      const count: number = Math.max(1, Math.ceil((length + body.girth * Math.abs(turn)) / (FINEST * spacing)));
+      const count: number = Math.max(
+        1,
+        Math.ceil((length + body.girth * Math.abs(turn)) / (FINEST * spacing)),
+      );
       for (let i: number = 0; i < count; ++i) {
-        const leg: IRouteLeg | null = legs(stand, { course, length: length / count, turn: turn / count }, Infinity);
+        const leg: IRouteLeg | null = legs(
+          stand,
+          { course, length: length / count, turn: turn / count },
+          Infinity,
+        );
         // Closer readings can find ground missing that the wider ones passed.
         if (leg === null) return worst;
         stand = leg.to;
-        if (leg.breach !== null && (worst === null || leg.breach.excess > worst.excess)) worst = leg.breach;
+        if (
+          leg.breach !== null &&
+          (worst === null ||
+          leg.breach.excess > worst.excess)
+        )
+          worst = leg.breach;
       }
     }
     return worst;
   }
 
   /** @param last Where the way ends, with the heading that it has to have there. */
-  function routeOf(end: INode, nodes: readonly INode[], last: IAim): IAutoMovieRoutePlan.IRoute {
+  function routeOf(
+    end: INode,
+    nodes: readonly INode[],
+    last: IAim,
+  ): IAutoMovieRoutePlan.IRoute {
     const found: readonly ITried[] = follow(start, piecesTo(end, nodes))!;
     const way: readonly ITried[] = shorten(found, last) ?? found;
-    const route: IAutoMovieRoutePlan.IPiece[] = body.round ? face(way, last.heading) : way.map(({ piece, from, leg }) => ({
-      from: placeOf(from), to: placeOf(leg.to),
-      course: piece.course * RAD2DEG, length: piece.length, turn: piece.turn * RAD2DEG,
-    }));
+    const route: IAutoMovieRoutePlan.IPiece[] = body.round
+      ? face(way, last.heading)
+      : way.map(({ piece, from, leg }) => ({
+          from: placeOf(from),
+          to: placeOf(leg.to),
+          course: piece.course * RAD2DEG,
+          length: piece.length,
+          turn: piece.turn * RAD2DEG,
+        }));
     return {
       pieces: route,
       length: route.reduce((sum, piece) => sum + piece.length, 0),
-      clearance: way.reduce((least, { leg }) => Math.min(least, leg.room), room.read(start, clearance + spacing).room),
+      clearance: way.reduce(
+        (least, { leg }) => Math.min(least, leg.room),
+        room.read(start, clearance + spacing).room,
+      ),
     };
   }
 
   /** Join the farthest nodes that a cheaper or equal way joins, or null where rounding closes the rest. */
-  function shorten(found: readonly ITried[], last: IAim): readonly ITried[] | null {
+  function shorten(
+    found: readonly ITried[],
+    last: IAim,
+  ): readonly ITried[] | null {
     const way: ITried[] = [];
     let at: number = 0;
     while (at < found.length) {
-      const from: IRouteStand = way.length ? way[way.length - 1]!.leg.to : start;
+      const from: IRouteStand = way.length
+        ? way[way.length - 1]!.leg.to
+        : start;
       let next: readonly ITried[] | null = null;
       let to: number = found.length;
       for (; to > at + 1 && next === null; --to) {
         const target: IRouteStand = found[to - 1]!.leg.to;
-        const pieces: readonly IRoutePiece[] = aim(from.pose, to === found.length ? last : target.pose);
-        const old: number = costOf(found.slice(at, to).map(({ piece }) => piece));
-        if (costOf(pieces) > old + ROUNDING) continue;
+        const pieces: readonly IRoutePiece[] = aim(
+          from.pose,
+          to === found.length ? last : target.pose,
+        );
+        const old: number = costOf(
+          found.slice(at, to).map(({ piece }) => piece),
+        );
+        if (costOf(pieces) > old + rounding) continue;
         const tried: readonly ITried[] | null = follow(from, pieces);
-        if (tried !== null && (tried.length === 0 || level(tried[tried.length - 1]!.leg.to, target))) next = tried;
+        if (
+          tried !== null &&
+          (tried.length === 0 ||
+          level(tried[tried.length - 1]!.leg.to, target))
+        )
+          next = tried;
       }
       // The loop has counted one below the node that it reached.
       at = next === null ? at + 1 : to + 1;
@@ -355,48 +477,141 @@ export function planRoute(
   }
 
   /** Turn a round body on the spot so that it goes by its first course. */
-  function face(way: readonly ITried[], last: number | null): IAutoMovieRoutePlan.IPiece[] {
+  function face(
+    way: readonly ITried[],
+    last: number | null,
+  ): IAutoMovieRoutePlan.IPiece[] {
     const course: number = courses[0]!;
     const route: IAutoMovieRoutePlan.IPiece[] = [];
     let heading: number = start.pose.heading;
     for (const { piece, from, leg } of way) {
       turn(from, from.pose.heading + piece.course - course);
-      route.push({ from: faced(from), to: faced(leg.to), course: course * RAD2DEG, length: piece.length, turn: 0 });
+      route.push({
+        from: faced(from),
+        to: faced(leg.to),
+        course: course * RAD2DEG,
+        length: piece.length,
+        turn: 0,
+      });
     }
-    if (last !== null) turn(way.length ? way[way.length - 1]!.leg.to : start, last);
+    if (last !== null)
+      turn(way.length ? way[way.length - 1]!.leg.to : start, last);
     return route;
 
     function turn(stand: IRouteStand, to: number): void {
       const angle: number = near(to - heading);
-      if (Math.abs(angle) <= ROUNDING) return;
+      if (Math.abs(angle) <= rounding) return;
       const from: IAutoMovieRoutePlan.IPlace = faced(stand);
       heading += angle;
-      route.push({ from, to: faced(stand), course: 0, length: 0, turn: angle * RAD2DEG });
+      route.push({
+        from,
+        to: faced(stand),
+        course: 0,
+        length: 0,
+        turn: angle * RAD2DEG,
+      });
     }
     function faced({ pose, y }: IRouteStand): IAutoMovieRoutePlan.IPlace {
-      return { ...placeOf(body.settle({ ...pose, heading }, y)), position: { x: pose.x, y, z: pose.z } };
+      return {
+        ...placeOf(body.settle({ ...pose, heading }, y)),
+        position: { x: pose.x, y, z: pose.z },
+      };
     }
   }
 
   function refuse(
-    kind: IAutoMovieRouteError["kind"], stand: IRouteStand, breach: IRouteBreach | null,
-    reached: IAutoMovieRoutePlan.IRoute | null,
-  ): IAutoMovieResult.IFailure<IAutoMovieRoutePlan.IRoute | null, IAutoMovieRouteError> {
-    const at: IRouteStand = breach === null || breach.pose === stand.pose ? stand : body.settle(breach.pose, stand.y);
-    return { success: false, value: reached, errors: [routeError(kind, placeOf(at), breach, most)] };
+    kind: "blocked" | "unfinished", stand: IRouteStand, breach: IRouteBreach | null,
+    reached: IAutoMovieRoutePlan.IRoute,
+  ): IAutoMovieResult.IFailure<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError> {
+    const at: IRouteStand = breach === null || breach.pose === stand.pose
+      ? stand
+      : body.settle(breach.pose, stand.y);
+    return {
+      success: false,
+      value: reached,
+      errors: [...told, routeError(kind, placeOf(at), breach, most)],
+    };
+  }
+
+  /** Name a start or a goal where the body cannot stand, and the place that is taken for it. */
+  function tell(
+    kind: "start" | "goal", stand: IRouteStand, breach: IRouteBreach,
+    taken: ReturnType<typeof nearestRouteStand>,
+  ): IAutoMovieRouteError {
+    return routeError(
+      kind,
+      placeOf(stand),
+      breach,
+      most,
+      taken && { place: placeOf(taken.stand), distance: taken.distance },
+    );
+  }
+
+  /** The nearest place at which the body stands with one of some headings. */
+  function nearestTo(
+    asked: IRouteStand,
+    headings: readonly number[],
+  ): ReturnType<typeof nearestRouteStand> {
+    return nearestRouteStand({
+      scene, contacts: props.body.contacts, asked, spacing, most,
+      stand: (x, z) => {
+        for (const heading of headings) {
+          const found: IRouteStand = body.settle({ x, z, heading }, asked.y);
+          if (fault(found) === null) return found;
+        }
+        return null;
+      },
+    });
   }
 
   /** What a body misses where it stands. */
   function fault(stand: IRouteStand): IRouteBreach | null {
-    if (stand.breach !== null && stand.breach.excess > ROUNDING) return stand.breach;
-    return room.read(stand, clearance).room < clearance - ROUNDING ? room.miss(stand, clearance) : null;
+    if (stand.breach !== null && stand.breach.excess > rounding)
+      return stand.breach;
+    return room.read(stand, clearance).room < clearance - rounding
+      ? room.miss(stand, clearance)
+      : null;
   }
 
   /** What is missed by a goal whose heading is free: the ground at its origin. */
   function bare({ pose, y }: IRouteStand): IRouteBreach | null {
     return ground.foot(pose.x, pose.z, y, 0) === null
-      ? { limit: "gap", excess: Infinity, measured: null, bound: props.body.gap, solid: null, pose } : null;
+      ? {
+          limit: "gap",
+          excess: Infinity,
+          measured: null,
+          bound: props.body.gap,
+          solid: null,
+          pose,
+        }
+      : null;
   }
+}
+
+/** Length of a move over its spacing. It leaves its cell in every direction. */
+const STRIDE: number = 1.5;
+
+interface IAim extends Omit<IRoutePose, "heading"> {
+  readonly heading: number | null;
+}
+
+interface INode {
+  /** Where the body stands, or where an untried way starts. */
+  readonly stand: IRouteStand;
+  /** Index of the node before it, -1 at the start. */
+  readonly from: number;
+  readonly pieces: readonly IRoutePiece[];
+  /** Way so far with the turning, metres. */
+  readonly cost: number;
+  readonly breach: IRouteBreach | null;
+  /** Whether it arrives, or is a way to the goal that nobody has tried yet. */
+  readonly goal: boolean | "untried";
+}
+
+interface ITried {
+  readonly piece: IRoutePiece;
+  readonly from: IRouteStand;
+  readonly leg: IRouteLeg;
 }
 
 function placeOf({ pose, y, placed }: IRouteStand): IAutoMovieRoutePlan.IPlace {

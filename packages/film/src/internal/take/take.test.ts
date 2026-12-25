@@ -37,4 +37,9 @@ test("distinguishes a repeated shot's cut limits and absolute performance origin
   assert.equal(resolveAnchor(edit.value, undefined, 1, "after").value?.saved.entry, 1);
   assert.equal(resolveAnchor(edit.value, "b", 1.5).value?.saved.sourceSeconds, 1);
   assert.equal(resolveAnchor(edit.value, 0, 1.5).success, false);
+  // Inside a play both sides are one, so the side before is read as after and told.
+  const inside: ReturnType<typeof resolveAnchor> = resolveAnchor(edit.value, "b", 1.5, "before");
+  assert.deepEqual(inside.value, resolveAnchor(edit.value, "b", 1.5, "after").value);
+  assert.deepEqual(inside.warnings?.map(({ segments }) => segments), [["side"]]);
+  assert.equal(resolveAnchor(edit.value, undefined, 1, "before").warnings, undefined);
 });

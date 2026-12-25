@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 
-/** Select a value by its least key. Refuse a tie with conflicting values. */
+/** Select a value by its least key. Of different values at that key the first is taken, and a finding tells it. */
 export interface IAutoMovieGarmentLeastBy {
   readonly type: "leastBy";
   /**

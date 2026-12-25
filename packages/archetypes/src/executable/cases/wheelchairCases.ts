@@ -8,7 +8,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   "wheelchair-ergo3-410-7": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/wheelchairCases.ts", line: 11, column: 7 },  kind: "selfPropelled", model: "ergo3-410-7" }, 1),
+      AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "ergo3-410-7" }, 1),
     promises: [
       {
         name: "the sitter sits on the seat's front edge, 435 mm ahead of the origin",
@@ -94,7 +94,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "wheelchair-casters-turned": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/wheelchairCases.ts", line: 101, column: 7 }, kind: "selfPropelled", model: "sErgo115-400-7" }, 1),
+      AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "sErgo115-400-7" }, 1),
     state: { leftCasterSwivel: 180, rightCasterSwivel: 90 },
     promises: [
       {
@@ -132,7 +132,6 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   "wheelchair-of-a-childs-size": {
     create: () =>
       AutoMovieArchetypeWheelchair.create({
-        location: { file: "src/executable/cases/wheelchairCases.ts", line: 142, column: 7 },
         kind: "selfPropelled", model: "specimen",
         seatWidth: 0.3, seatDepth: 0.32, seatHeight: 0.42, seatTilt: 0,
         backHeight: 0.35, backAngle: 8, armHeight: 0.18, footDrop: 0.3,
@@ -161,7 +160,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "wheelchair-handrim-larger-than-its-wheel": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/wheelchairCases.ts", line: 172, column: 7 }, kind: "selfPropelled", model: "ergo3-410-7", rimDiameter: 0.65 }, 1),
+      AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "ergo3-410-7", rimDiameter: 0.65 }, 1),
     faults: true,
   },
 };

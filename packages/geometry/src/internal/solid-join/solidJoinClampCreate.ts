@@ -1,14 +1,13 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
-
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { SOLID_JOIN_CLAMP_SPREAD } from "./SOLID_JOIN_CLAMP_SPREAD";
 import { SOLID_JOIN_CLAMP_STEPS } from "./SOLID_JOIN_CLAMP_STEPS";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
@@ -47,9 +46,7 @@ export function solidJoinClampCreate(
   const curve: IAutoMovieSolidIntersection.ICurve | null = traced.curve;
   const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
   const part: ((t: number) => number) | null =
-    width.type === "sampled"
-      ? (t: number): number => width.width(t)
-      : null;
+    width.type === "sampled" ? (t: number): number => width.width(t) : null;
   const ownedScope: ISolidJoinComposeScope | undefined =
     scope === undefined
       ? {
@@ -98,8 +95,7 @@ export function solidJoinClampCreate(
           );
         }
       for (let k: number = 0; k < n; ++k) factors[k] = factors[k]! * cut[k]!;
-      if (factors.some((x: number): boolean => x < input.clamp!))
-        return result;
+      if (factors.some((x: number): boolean => x < input.clamp!)) return result;
       const coefficients: number[] = AutoMovieGeometrySplineCurve.interpolate(
         factors.map((x: number): [number, number] => [x, 0]),
       );

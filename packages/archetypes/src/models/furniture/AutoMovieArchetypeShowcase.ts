@@ -4,7 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SHOWCASE_MODELS } from "../../internal/storage-mechanisms/SHOWCASE_MODELS";
+import { SHOWCASE_COLORS } from "../../internal/storage-mechanisms/SHOWCASE_COLORS";
 import { SHOWCASE_REFERENCE } from "../../internal/storage-mechanisms/SHOWCASE_REFERENCE";
 import { SHOWCASE_UNITS } from "../../internal/storage-mechanisms/SHOWCASE_UNITS";
 import { createShowcaseArchetype } from "../../internal/storage-mechanisms/createShowcaseArchetype";
@@ -50,7 +52,7 @@ export namespace AutoMovieArchetypeShowcase {
    * - `PW/SC702`: the 70 in case.
    * - `specimen`: a case whose `length` and `mass` its author measured.
    */
-  export type Model = "PW/SC482" | "PW/SC702" | "specimen";
+  export type Model = keyof typeof SHOWCASE_MODELS | "specimen";
 
   /**
    * The sizes of a case, metres unless stated otherwise:
@@ -81,6 +83,18 @@ export namespace AutoMovieArchetypeShowcase {
     | "slotInset"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `base`: the closed base.
+   * - `frame`: the four corner posts.
+   * - `glass`: every pane and shelf.
+   */
+  export type Colored = "base" | "frame" | "glass";
+
+  /** The authored colors of a showcase whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHOWCASE_COLORS;
+
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SHOWCASE_UNITS;
@@ -100,7 +114,7 @@ export namespace AutoMovieArchetypeShowcase {
 
   /**
    * The sizes that no model fixes, until an author states others: the depth and
-   * height of both Econoco cases, and authored sizes for the rest.
+   * height of both Econoco cases, and estimates for the rest.
    */
   export const REFERENCE: Readonly<
     Record<Exclude<Dimension, "length" | "mass">, number>
@@ -131,13 +145,16 @@ export namespace AutoMovieArchetypeShowcase {
   /** Source location, the model and what the author states otherwise. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /**
      * Selects a recorded size and mass pair, or `specimen` for the author's.
      * Required without a seed.
      */
     model?: Model;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * Shelves over the base, which share its height evenly.
@@ -149,4 +166,15 @@ export namespace AutoMovieArchetypeShowcase {
     /** Scene object ID, defaulting to `showcase`. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      "PW/SC482": true,
+      "PW/SC702": true,
+    }),
+  } as const;
 }

@@ -4,7 +4,6 @@ import { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieAr
 import { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
-import { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -57,7 +56,6 @@ function stands(
 /** A child's forearm crutch of an author's sizes. */
 function ownCrutch(change: Partial<AutoMovieArchetypeCrutch.IParams>) {
   return AutoMovieArchetypeCrutch.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 56, column: 10 },
     ...MOBILITY_INPUTS.Crutch,
     height: 0.78,
     rise: 0.17,
@@ -72,7 +70,6 @@ function ownCrutch(change: Partial<AutoMovieArchetypeCrutch.IParams>) {
 /** A cane whose red foot is longer than usual. */
 function ownLongCane(change: Partial<AutoMovieArchetypeLongCane.IParams>) {
   return AutoMovieArchetypeLongCane.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 71, column: 10 },
     ...MOBILITY_INPUTS.LongCane,
     foot: 0.4,
     ...change,
@@ -82,7 +79,6 @@ function ownLongCane(change: Partial<AutoMovieArchetypeLongCane.IParams>) {
 /** A child's underarm crutch. */
 function childCrutch(change: Partial<AutoMovieArchetypeAxillaryCrutch.IParams>) {
   return AutoMovieArchetypeAxillaryCrutch.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 81, column: 10 },
     ...MOBILITY_INPUTS.AxillaryCrutch,
     length: 0.9,
     diameter: 0.018,
@@ -99,7 +95,6 @@ function childCrutch(change: Partial<AutoMovieArchetypeAxillaryCrutch.IParams>) 
 /** A cane for a short walker, of an author's own shaft. */
 function ownCane(change: Partial<AutoMovieArchetypeCane.ISpecimenParams>) {
   return AutoMovieArchetypeCane.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 98, column: 10 },
     sizes: "specimen",
     height: 0.7,
     diameter: 0.025,
@@ -113,7 +108,6 @@ function ownCane(change: Partial<AutoMovieArchetypeCane.ISpecimenParams>) {
 /** A narrow frame of an author's own sizes, its right side turned in less. */
 function ownWalker(change: Partial<AutoMovieArchetypeWalker.ISpecimenParams>) {
   return AutoMovieArchetypeWalker.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 112, column: 10 },
     variant: "standard",
     sizes: "specimen",
     height: 0.7,
@@ -133,7 +127,6 @@ function ownStand(
   change: Partial<AutoMovieArchetypeInfusionStand.ISpecimenParams>,
 ) {
   return AutoMovieArchetypeInfusionStand.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 133, column: 10 },
     sizes: "specimen",
     height: 1.2,
     diameter: 0.03,
@@ -144,7 +137,7 @@ function ownStand(
   });
 }
 
-const OWN_STAND: Partial<AutoMovieArchetypeMobilityAid.IStand> = {
+const OWN_STAND: Partial<AutoMovieArchetypeInfusionStand.IStand> = {
   legs: 4,
   castor: 0.05,
   leg: 0.025,
@@ -159,7 +152,6 @@ const OWN_STAND: Partial<AutoMovieArchetypeMobilityAid.IStand> = {
 /** The published stand, set to 1.8 m. */
 const stand = () =>
   AutoMovieArchetypeInfusionStand.create({
-    location: { file: "src/executable/cases/mobilityCases.ts", line: 160, column: 3 },
     height: 1.8,
   });
 
@@ -204,7 +196,7 @@ const topAt = (height: number): IArchetypePromise => ({
 /** The facts that make each walking support right. */
 export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
   "mobility-forearm-crutch": {
-    create: () => AutoMovieArchetypeCrutch.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 56, column: 19 }, ...MOBILITY_INPUTS.Crutch }, 1),
+    create: () => AutoMovieArchetypeCrutch.create({ ...MOBILITY_INPUTS.Crutch }, 1),
     promises: [
       STANDING,
       stands("grip", "height"),
@@ -300,7 +292,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "mobility-axillary-crutch": {
-    create: () => AutoMovieArchetypeAxillaryCrutch.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 74, column: 19 }, ...MOBILITY_INPUTS.AxillaryCrutch }, 1),
+    create: () => AutoMovieArchetypeAxillaryCrutch.create({ ...MOBILITY_INPUTS.AxillaryCrutch }, 1),
     promises: [
       STANDING,
       measures("y", "length"),
@@ -309,7 +301,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mobility-long-cane": {
-    create: () => AutoMovieArchetypeLongCane.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 83, column: 19 }, ...MOBILITY_INPUTS.LongCane }, 1),
+    create: () => AutoMovieArchetypeLongCane.create({ ...MOBILITY_INPUTS.LongCane }, 1),
     promises: [
       STANDING,
       measures("y", "length"),
@@ -317,15 +309,11 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mobility-cane": {
-    create: () => AutoMovieArchetypeCane.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 91, column: 19 }, ...MOBILITY_INPUTS.cane }, 1),
-    promises: [STANDING, measures("y", "height")],
-  },
-  "mobility-dispatch-cane": {
-    create: () => AutoMovieArchetypeMobilityAid.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 95, column: 19 }, ...MOBILITY_INPUTS.cane }, 1),
+    create: () => AutoMovieArchetypeCane.create({ ...MOBILITY_INPUTS.cane }, 1),
     promises: [STANDING, measures("y", "height")],
   },
   "mobility-walker": {
-    create: () => AutoMovieArchetypeWalker.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 99, column: 19 }, ...MOBILITY_INPUTS.walker }, 1),
+    create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker }, 1),
     promises: [
       STANDING,
       measures("x", "width"),
@@ -345,11 +333,11 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mobility-junior-walker": {
-    create: () => AutoMovieArchetypeWalker.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 119, column: 19 }, ...MOBILITY_INPUTS.walker, model: "junior" }, 1),
+    create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker, model: "junior" }, 1),
     promises: [STANDING, measures("x", "width"), measures("y", "height")],
   },
   "mobility-infusion-stand": {
-    create: () => AutoMovieArchetypeInfusionStand.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 123, column: 19 }, ...MOBILITY_INPUTS.infusionStand }, 1),
+    create: () => AutoMovieArchetypeInfusionStand.create({}, 1),
     promises: [
       STANDING,
       MASS_PROMISE,
@@ -453,7 +441,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mobility-walker-folded": {
-    create: () => AutoMovieArchetypeWalker.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 420, column: 19 }, ...MOBILITY_INPUTS.walker }, 1),
+    create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker }, 1),
     state: BOTH_FOLDED,
     promises: FOLDED,
   },

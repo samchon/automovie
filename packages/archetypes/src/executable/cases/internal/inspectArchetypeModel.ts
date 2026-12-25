@@ -2,6 +2,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieError,
+  IAutoMovieModelPlace,
   IAutoMovieModelPublication,
 } from "@automovie/interface";
 
@@ -24,9 +25,11 @@ export function inspectArchetypeModel(
   findings.push(...explain(prepared));
   const reader = prepared.value;
   if (reader === null) return findings;
+  const freedoms = compiler.model.product(publication, { type: "freedoms" });
+  findings.push(...explain(freedoms));
   for (const { id, axes } of reader.joints) {
-    if (model.affordances.find((site) => site.id === id)?.follows !== undefined)
-      continue;
+    // One that follows others has no value of its own to choose.
+    if (freedoms.value?.[id] === 0) continue;
     for (const [index, axis] of axes.entries()) {
       for (const limit of axis.range ?? []) {
         if (limit === 0) continue;
@@ -37,31 +40,46 @@ export function inspectArchetypeModel(
       }
     }
   }
-  for (const { id, kind, symmetry, width, depth, height, length } of model.affordances) {
-    if ((kind === "bar" || kind === "handle" || kind === "rein") && symmetry === undefined)
-      findings.push('"' + id + '": ' + kind + " affordance is missing declared symmetry");
-    const linear = ["bar", "handle", "ledge", "rein"].includes(kind);
-    const area = ["seat", "surface", "pedal", "stirrup", "aperture", "cavity"].includes(kind);
-    const across = linear ? length : area ? width : undefined;
-    const second = kind === "aperture" ? height : area ? depth : undefined;
-    for (const share of across === undefined && second === undefined ? [undefined] : [0, 1]) {
-      const site = reader.read({
+  for (const site of model.affordances) {
+    const { id } = site;
+    const spread = siteSpread(site);
+    for (const share of spread.u || spread.v ? [0, 1] : [undefined]) {
+      const read = reader.read({
         type: "site",
         state: {},
         id,
-        u: across === undefined ? undefined : share,
-        v: second === undefined ? undefined : share,
+        u: spread.u ? share : undefined,
+        v: spread.v ? share : undefined,
         placement: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
           scale: { x: 1, y: 1, z: 1 },
         },
       });
-      for (const reason of explain(site))
+      for (const reason of explain(read))
         findings.push('"' + id + '" at ' + share + ": " + reason);
     }
   }
   return findings;
+}
+
+/** The axes along which the surface of a site has an extent, from what the site states. */
+function siteSpread(
+  { surface, extent, outline, width, depth, height, length, radius }: IAutoMovieModelPlace,
+): { u: boolean; v: boolean } {
+  const points: readonly { readonly x: number; readonly z: number }[] | undefined =
+    surface === undefined
+      ? extent ?? outline
+      : surface.type === "patch" ? surface.outline : surface.type === "line" ? surface.points : [];
+  if (points !== undefined) {
+    const wide = (axis: "x" | "z") => points.some((point) => point[axis] !== points[0]![axis]);
+    return { u: wide("x"), v: wide("z") };
+  }
+  const disc = width === undefined && length === undefined && radius !== undefined;
+  return {
+    u: disc || width !== undefined || length !== undefined,
+    v: disc || width !== undefined && (depth !== undefined || height !== undefined),
+  };
 }
 
 /** The parts weigh what the model weighs. */

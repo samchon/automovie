@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { IRelationAsk } from "./IRelationAsk";

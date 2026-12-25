@@ -7,6 +7,16 @@ import { AutoMovieGeometryDisjointSetOperations as DisjointSet } from "@automovi
  * @param width Points of a cell.
  * @param count How many points there are.
  */
-export function labelPieces(cells: ArrayLike<number>, width: number, count: number): readonly number[] {
-  return DisjointSet.labelDisjointSet(count, Array.from({ length: cells.length }, (_, at): [number, number] => [cells[at - (at % width)], cells[at]]));
+export function labelPieces(
+  cells: ArrayLike<number>,
+  width: number,
+  count: number,
+): readonly number[] {
+  return DisjointSet.labelDisjointSet(
+    count,
+    Array.from({ length: cells.length }, (_, at): [number, number] => [
+      cells[at - (at % width)],
+      cells[at],
+    ]),
+  );
 }

@@ -1,75 +1,55 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type {
-  IAutoMovieMotionGround,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 
 import type { AutoMovieGeometryGroundImprint } from "../../space/AutoMovieGeometryGroundImprint";
 import { prepareGroundImprint } from "./prepareGroundImprint";
 
-test("prepareGroundImprint admits a later concave press around an earlier press in its notch", (): void => {
-  const ground: IAutoMovieMotionGround = { height: (): number => 1 };
-  const material: AutoMovieGeometryGroundImprint.IMaterial = {
-    compliance: 0.125,
-    compression: 1,
-    depth: 0.5,
-    repose: 45,
-    spacing: 1,
-  };
-  const notch: AutoMovieGeometryGroundImprint.IContact = {
-    start: 1,
-    end: 2,
-    load: 4,
-    outline: (): IAutoMovieVector3[] => [
-      { x: 2, y: 0, z: 2 },
-      { x: 4, y: 0, z: 2 },
-      { x: 4, y: 0, z: 4 },
-      { x: 2, y: 0, z: 4 },
-    ],
-  };
-  const corner: AutoMovieGeometryGroundImprint.IContact = {
-    start: 2,
-    end: 3,
-    load: 24,
-    outline: (): IAutoMovieVector3[] => [
-      { x: 0, y: 0, z: 0 },
-      { x: 4, y: 0, z: 0 },
-      { x: 4, y: 0, z: 2 },
-      { x: 2, y: 0, z: 2 },
-      { x: 2, y: 0, z: 4 },
-      { x: 0, y: 0, z: 4 },
-    ],
-  };
+const material: AutoMovieGeometryGroundImprint.IMaterial = {
+  compliance: 0.125, depth: 0.5, compression: 1, repose: 45, spacing: 1, deviation: 0.001,
+};
+/** A flat square over the lattice points from (x, z) to (x + 1, z + 1). */
+const square = (x: number, z: number, y: number = 0): AutoMovieGeometryGroundImprint.ISurface => ({
+  positions: [x - 0.25, y, z - 0.25, x + 1.25, y, z - 0.25, x + 1.25, y, z + 1.25, x - 0.25, y, z + 1.25],
+  indices: [0, 1, 2, 0, 2, 3],
+});
 
-  const result: ReturnType<typeof prepareGroundImprint> = prepareGroundImprint({
-    ground,
-    material,
-    contacts: [notch, corner],
-  });
-  if (!result.success) assert.fail(result.errors[0]!.fix);
-  const later: IAutoMovieMotionGround = result.value.at(2);
-  const earlier: IAutoMovieMotionGround = result.value.at(1);
-  // The notch covers 4 square metres and the corner covers 12.
-  assert.equal(later.height(3, 3), 0.875);
-  assert.equal(later.height(1, 3), 0.75);
-  assert.equal(earlier.height(1, 3), 1);
-
-  const overlap: ReturnType<typeof prepareGroundImprint> = prepareGroundImprint({
-    ground,
+test("prepareGroundImprint leaves out a contact it cannot read and presses the rest", () => {
+  const result = prepareGroundImprint({
+    ground: { height: (): number => 1 },
     material,
     contacts: [
-      {
-        ...notch,
-        outline: (t: number): IAutoMovieVector3[] =>
-          notch.outline(t).map(
-            ({ x, y, z }): IAutoMovieVector3 => ({ x: x - 1, y, z }),
-          ),
-      },
-      corner,
+      { start: 2, end: 1, load: 4, surface: () => square(0, 0, 1) },
+      { start: 1, end: 2, load: -4, surface: () => square(0, 0, 1) },
+      { start: 1, end: 2, load: 8, surface: () => square(0, 0, 1) },
+      { start: 1, end: 2, load: 8, surface: () => ({ positions: [5.1, 1, 5.1, 5.2, 1, 5.1, 5.1, 1, 5.2], indices: [0, 1, 2] }) },
     ],
   });
-  if (overlap.success)
-    assert.fail("The shifted press intersects the corner.");
-  assert.equal(overlap.errors[0]!.path, "$input.contacts[1].outline");
+  assert.ok(result.success);
+  assert.deepEqual(result.warnings!.map(({ path }) => path), ["$input.contacts[0].end", "$input.contacts[1].load", "$input.contacts[3].surface"]);
+  assert.deepEqual(result.value.prints, [{ contact: 2, time: 1, depth: 0.25 }]);
+  assert.equal(result.value.at(1).height(1, 1), 0.75);
+});
+
+test("prepareGroundImprint names every number of a material that no ground has", () => {
+  const result = prepareGroundImprint({
+    ground: { height: (): number => 0 },
+    material: { compliance: -1, depth: -1, compression: 2, repose: 0, spacing: 0, deviation: 0 },
+    contacts: [],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ path }) => path), ["compliance", "depth", "compression", "repose", "spacing", "deviation"].map((name) => `$input.material.${name}`));
+});
+
+test("prepareGroundImprint stands a load or a pose that goes too deep on firm ground", () => {
+  const contacts: AutoMovieGeometryGroundImprint.IContact[] = [
+    { start: 0, end: 1, load: 64, surface: () => square(0, 0, 0) },
+    { start: 0, end: 1, surface: () => square(5, 0, -3) },
+  ];
+  const result = prepareGroundImprint({ ground: { height: (): number => 0 }, material, contacts });
+  assert.ok(result.success);
+  assert.deepEqual(result.warnings!.map(({ path }) => path), ["$input.contacts[0].load", "$input.contacts[1].surface"]);
+  assert.equal(result.value.at(0).height(0, 0), -0.5);
+  assert.equal(result.value.at(0).height(5, 0), -0.5);
+  assert.equal(result.value.sunk(0)(0.5), 0.5);
+  assert.equal(result.value.sunk(1)(0.5), 0);
 });

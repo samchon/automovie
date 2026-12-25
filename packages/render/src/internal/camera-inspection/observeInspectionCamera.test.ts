@@ -11,7 +11,7 @@ import {
   Scene,
 } from "three";
 
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 
 /**
  * A required box is checked against actual delivery projection and depth while
@@ -25,7 +25,8 @@ import { nclose } from "@automovie/config";
  * 2. An opaque wall blocks all sampled target rays. Stacked walls select the
  *    closest blocker on the camera's layers. A coplanar wall gives no strict
  *    witness. Sliding the wall to one side gives both blocked and clear
- *    witnesses. Alpha-tested geometry and a low budget leave occlusion unmeasured.
+ *    witnesses. An alpha-tested wall leaves the rays through its box uncertain, and a
+ *    low budget leaves occlusion unmeasured.
  * 3. An exact 25/100 pixel loss passes an inclusive 25% threshold and fails a
  *    lower threshold. Zero and invalid pixel counts have distinct states.
  *
@@ -110,7 +111,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
       blocked.samples.blocked > 0 &&
       blocked.samples.clear === 0 &&
       blocked.samples.blocker !== undefined &&
-      nclose(blocked.samples.blocker.z, -2.95),
+      nclose(blocked.samples.blocker.z, -2.95, ulps(4, 2, "single")),
   );
   assert.deepEqual(observe(23).occlusion.status,
     "unmeasured",
@@ -124,7 +125,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
   assert.ok(stacked.status === "witnesses" &&
       stacked.samples.blocked === 9 &&
       stacked.samples.blocker !== undefined &&
-      nclose(stacked.samples.blocker.z, -2.95),
+      nclose(stacked.samples.blocker.z, -2.95, ulps(4, 2, "single")),
   );
   wall.layers.set(1);
   const onCameraLayer: IAutoMovieCameraInspection.IOcclusion =
@@ -132,7 +133,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
   assert.ok(onCameraLayer.status === "witnesses" &&
       onCameraLayer.samples.blocked === 9 &&
       onCameraLayer.samples.blocker !== undefined &&
-      nclose(onCameraLayer.samples.blocker.z, -3.95),
+      nclose(onCameraLayer.samples.blocker.z, -3.95, ulps(4, 2, "single")),
   );
   wall.layers.set(0);
   scene.remove(fartherWall);
@@ -147,9 +148,13 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
       partial.samples.blocked > 0 &&
       partial.samples.clear > 0,
   );
+  // Where the holes of a surface are is unknown, but not that a ray passes its box.
   blockerMaterial.alphaTest = 0.5;
-  assert.deepEqual(observe(24).occlusion.status,
-    "unmeasured",
+  const pierced: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
+  assert.ok(pierced.status === "witnesses" &&
+      pierced.samples.blocked === 0 &&
+      pierced.samples.clear === partial.samples.clear &&
+      pierced.samples.uncertain === partial.samples.blocked,
   );
 
   function exact(
@@ -169,7 +174,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
     "within-limit",
   );
   const exceeded: IAutoMovieCameraInspection.IOcclusion = exact(100, 75, 0.2);
-  assert.ok(exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25),
+  assert.ok(exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25, ulps(1, 4)),
   );
   assert.deepEqual(exact(0, 0, 0).status,
     "no-target-pixels",

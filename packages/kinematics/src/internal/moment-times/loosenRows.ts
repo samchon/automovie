@@ -13,15 +13,32 @@ export function loosenRows(
   tolerance: number,
 ): readonly IMomentRow[] {
   const sides: Map<number, IGivenBound["side"][]> = new Map();
-  for (const { duration, side } of given) sides.set(duration, [...(sides.get(duration) ?? []), side]);
+  for (const { duration, side } of given)
+    sides.set(duration, [...(sides.get(duration) ?? []), side]);
   return rows.flatMap((row: IMomentRow): readonly IMomentRow[] => {
-    const left: readonly IGivenBound["side"][] | undefined = sides.get(row.duration);
+    const left: readonly IGivenBound["side"][] | undefined = sides.get(
+      row.duration,
+    );
     if (left === undefined) return [row];
     const isLeft = (side: "least" | "most"): boolean => left.includes(side) || left.includes(null);
-    const wish: number = isLeft("least") && row.least > -Infinity ? row.least : row.most;
+    const wish: number = isLeft("least") && row.least > -Infinity
+      ? row.least
+      : row.most;
     return [
-      { ...row, least: isLeft("least") ? -Infinity : row.least, most: isLeft("most") ? Infinity : row.most },
-      { ...row, least: -Infinity, most: Infinity, layer: -1, wish, target: wish, weight: Math.max(Math.abs(wish), tolerance) },
+      {
+        ...row,
+        least: isLeft("least") ? -Infinity : row.least,
+        most: isLeft("most") ? Infinity : row.most,
+      },
+      {
+        ...row,
+        least: -Infinity,
+        most: Infinity,
+        layer: -1,
+        wish,
+        target: wish,
+        weight: Math.max(Math.abs(wish), tolerance),
+      },
     ];
   });
 }

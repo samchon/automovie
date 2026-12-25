@@ -6,12 +6,13 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
+import { FLOOR_CUSHION_BUILD } from "../../internal/floor-cushion/FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION_COLORS";
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a zabuton, a pouf or a bean bag. */
 export namespace AutoMovieArchetypeFloorCushion {
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypeFloorCushion {
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -42,10 +43,13 @@ export namespace AutoMovieArchetypeFloorCushion {
    * - `backBolster`: the front of the bean bag's bolster above the seat, square
    *   to its sloping face.
    *
+   * - `bolsterSink`: the bolster's way down with a bean bag whose `laden` outline is
+   *   stated; the channel `load` moves it.
+   *
    * The form is the cushion's unloaded one. How far the seat sinks under a
    * sitter is what `squeeze` in {@link ICommonParams} states.
    */
-  export type Affordance = "seat" | "edgeGrip" | "backBolster";
+  export type Affordance = "seat" | "edgeGrip" | "backBolster" | "bolsterSink";
 
   /** Measurements of a zabuton, in metres. */
   export type ZabutonDimension = "width" | "length" | "thickness" | "seam";
@@ -88,10 +92,25 @@ export namespace AutoMovieArchetypeFloorCushion {
   /** The cover, and the carry handle that a zabuton has not. */
   export type Colored = "cover" | "handle";
 
+  /** Proportions of a cushion and the places where it is taken. */
+  export interface IBuild {
+    /** Straight length of a pouf's or a bean bag's carry handle, a share of its span. */
+    handleFree: number;
+
+    /** Where fingers pinch the side of a zabuton, a share of its width from the middle. */
+    pinch: number;
+
+    /** Height of a bean bag's `backBolster` over the seat, a share of the bolster's height. */
+    back: number;
+  }
+
+  /** The proportions of a cushion whose author states none; the sizes are estimates. */
+  export const BUILD: Readonly<IBuild> = FLOOR_CUSHION_BUILD;
+
   /** What every kind states. */
   export interface ICommonParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Mass in kilograms. */
     mass: number;
@@ -105,30 +124,30 @@ export namespace AutoMovieArchetypeFloorCushion {
      */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+
     /** What differs from the kind's {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Authored layout of a zabuton. */
+  /** Measurements of a zabuton. */
   export interface IZabutonParams
-    extends ICommonParams,
-      Record<ZabutonDimension, number> {
+    extends ICommonParams, Record<ZabutonDimension, number> {
     /** Selects the zabuton. */
     kind: "zabuton";
   }
 
-  /** Authored layout of a pouf. */
+  /** Measurements of a pouf. */
   export interface IPoufParams
-    extends ICommonParams,
-      Record<PoufDimension, number> {
+    extends ICommonParams, Record<PoufDimension, number> {
     /** Selects the pouf. */
     kind: "pouf";
   }
 
-  /** Authored layout of a bean bag. */
+  /** Measurements of a bean bag. */
   export interface IBeanBagParams
-    extends ICommonParams,
-      Record<BeanBagDimension, number> {
+    extends ICommonParams, Record<BeanBagDimension, number> {
     /** Selects the bean bag. */
     kind: "beanBag";
 
@@ -137,6 +156,14 @@ export namespace AutoMovieArchetypeFloorCushion {
      * `SLUMP` when absent. A bag with little filling spreads lower down.
      */
     slump?: readonly ISlump[];
+
+    /**
+     * The same outline under a sitter, one entry for each of `slump` in its order, still
+     * in shares of the unladen height and radius. The channel `load` from 0 to 1 then
+     * lets the bag, its seat and the bolster down to it. Its last `up` is at most 1.
+     * The bag keeps its outline when absent.
+     */
+    laden?: readonly ISlump[];
   }
 
   /** One height of a settled bag. */
@@ -148,10 +175,10 @@ export namespace AutoMovieArchetypeFloorCushion {
     out: number;
   }
 
-  /** The stock outline of a well filled bag: all of it is authored. */
+  /** The stock outline of a well filled bag. It is an estimate that an author can state over. */
   export const SLUMP: readonly ISlump[] = BEAN_BAG_SLUMP;
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = IZabutonParams | IPoufParams | IBeanBagParams;
 
   /**
@@ -169,7 +196,11 @@ export namespace AutoMovieArchetypeFloorCushion {
   > = FLOOR_CUSHION_COLORS;
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ zabuton: true, pouf: true, beanBag: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    zabuton: true,
+    pouf: true,
+    beanBag: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{
@@ -179,13 +210,16 @@ export namespace AutoMovieArchetypeFloorCushion {
   }> = { zabuton: {}, pouf: {}, beanBag: {} };
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     zabuton: Readonly<Record<ZabutonDimension | "mass", number>>;
     pouf: Readonly<Record<PoufDimension | "mass", number>>;
     beanBag: Readonly<Record<BeanBagDimension | "mass", number>>;
   }> = FLOOR_CUSHION_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

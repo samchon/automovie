@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { groupLoose } from "../internal/loose-grouping/groupLoose";
 import type { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
@@ -119,7 +122,9 @@ export namespace AutoMoviePhysicsLooseGrouping {
    * may be too large, because a reach is a bound. Each member is in one group. The cost grows
    * with the square of the members, with the leaders and with the stretches.
    */
-  export function group(props: IProps): IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> {
+  export function group(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> {
     return groupLoose(props);
   }
 }

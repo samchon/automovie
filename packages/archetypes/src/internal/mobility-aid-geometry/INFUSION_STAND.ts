@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 
 /**
  * The infusion stand's read construction, metres and kilograms: its castors'
@@ -7,9 +7,9 @@ import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment
  * I-PRE003 / I-PRE013; its five legs are counted in the catalogue's photographs
  * of the stand (pp. 13 and 16), as its text states no count.
  *
- * The shapes of a castor and of a hook are authored: no source measures them.
+ * The shapes of a castor and of a hook are estimated: no source measures them.
  */
-export const INFUSION_STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
+export const INFUSION_STAND: Readonly<AutoMovieArchetypeInfusionStand.IStand> = {
   legs: 5,
   castor: 0.075,
   leg: 0.0337,
@@ -19,6 +19,6 @@ export const INFUSION_STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
   highest: 2.26,
   base: 8.9,
   hooks: 4,
-  wheel: { width: 0.024, gap: 0.01, trail: 0.02 },
+  wheel: { width: 0.024, gap: 0.01, fork: 0.008, trail: 0.02 },
   hook: { reach: 0.07, drop: 0.03, wire: 0.006 },
 };

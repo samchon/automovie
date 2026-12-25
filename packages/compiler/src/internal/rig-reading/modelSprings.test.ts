@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieAffordance, IAutoMovieModelProducts, IAutoMovieRigLink, IAutoMovieRigMass } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigLink, IAutoMovieRigMass } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -16,7 +16,7 @@ const joint = (id: string, parent: string | null, x: number): IAutoMovieModelPro
   id, kind: "hinge", parent, parts: [], rest: { ...frame, translation: { x, y: 0, z: 0 } },
   axes: [{ channel: "travel", direction: { x: 0, y: 0, z: 1 }, unit: "deg", range: [-30, 30] }],
 });
-const contact = (id: string): IAutoMovieAffordance => ({ id, kind: "hinge", frame, extent: null, beam });
+const contact = (id: string): IAutoMovieModelPlace => ({ id, kind: "hinge", frame, extent: null, beam });
 const source = modelSource({ joints: [joint("rod", null, 3), joint("cap", "rod", 2)], affordances: [contact("rod")] });
 
 /** A mass at a point of its link. */

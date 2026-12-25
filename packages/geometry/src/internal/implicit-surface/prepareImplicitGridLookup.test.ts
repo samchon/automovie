@@ -11,6 +11,7 @@ describe("prepareImplicitGridLookup", (): void => {
       x: number, y: number, z: number, gradient?: Float64Array,
     ) => number = prepareImplicitGridLookup(
       [0, 0, 0, 31, 31, 31],
+      [32, 32, 32],
       (x: number, y: number, z: number, gradient: Float64Array): number => {
         ++calls;
         visits[x + 32 * y + 1024 * z]!++;
@@ -24,8 +25,7 @@ describe("prepareImplicitGridLookup", (): void => {
     assert.equal(read(-1, 0, 0, normal), 0);
     assert.equal(normal[0] + normal[1] + normal[2], 0);
     assert.equal(calls, 0);
-    // The last x bit is signed in bitwise operations. A trilinear field
-    // with binary fractions must reproduce its value and gradient exactly.
+    // A trilinear field with binary fractions must reproduce its value and gradient exactly.
     assert.equal(read(30.5, 1.25, 2.5), 40.625);
     assert.equal(calls, 8);
     assert.equal(read(29.5, 1.25, 2.5), 39.375);

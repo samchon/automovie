@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportDelivery,
   IAutoMovieExportError,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportResource,
+  IAutoMovieExportScene,
   IAutoMovieExportSignal,
   IAutoMovieExportSource,
   IAutoMovieExportTimeline,
@@ -19,21 +19,29 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMoviePlaybackEditorialMarker,
-  IAutoMovieRestFrame,
   IAutoMovieResult,
-  IAutoMovieTransform,
+  IAutoMovieSceneDisplay,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
+import { exportModel } from "../internal/delivery/admission/exportModel";
+import { exportScene } from "../internal/delivery/admission/exportScene";
 import { garmentExport } from "../internal/delivery/admission/garmentExport";
 import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
+import { writeExport } from "../internal/delivery/admission/writeExport";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
 import { garmentSurfaces as stateGarmentSurfaces } from "../internal/delivery/surface/garmentSurfaces";
 import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
 import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
 import { listExportWriters } from "../internal/delivery/writer/listExportWriters";
 
-/** Portable delivery of admitted models and staged performances. */
+/**
+ * Portable delivery of admitted models, scenes and finished cuts.
+ *
+ * The bodies of a staged motion are drawn to be read, so `AutoMovieRenderExport.performance` of
+ * `@automovie/render` states the delivery of a staged performance.
+ */
 export namespace AutoMovieExport {
   /**
    * Bind recorded surfaces of any kind, such as a flag, water or cloth, to a model.
@@ -193,6 +201,88 @@ export namespace AutoMovieExport {
   }
 
   /**
+   * State the request and the source of one model at rest or with its clips.
+   *
+   * Every feature that the model has is required, only what a file of binary32 numbers
+   * and linear keys has to change is allowed, and nothing limits the size. Pass the
+   * result to {@link write}, or to {@link admit} to look at the plan first.
+   */
+  export function model(props: IModelProps): IProps {
+    return exportModel(props);
+  }
+
+  /**
+   * State the request and the source of one scene at rest or with its clips.
+   *
+   * As {@link model} does for one model, it requires every feature that the models have, allows
+   * only what a file has to change and limits no size. A clip addresses a link or a part as
+   * `["scene", sceneId, "placement", placementId, "joint" | "part", id]`.
+   */
+  export function scene(props: ISceneProps): IProps {
+    return exportScene(props);
+  }
+
+  /** One scene, its models and the program that will read it. */
+  export interface ISceneProps extends Pick<IModelProps, "format" | "recipient" | "clips" | "generation"> {
+    /** The scene to write. Keep it unchanged until the export has captured it. */
+    readonly scene: IAutoMovieSceneDisplay;
+
+    /** The models that its nodes place, each once. */
+    readonly models: readonly IAutoMovieModel[];
+
+    /** Fields of the request that differ from what follows from the models. */
+    readonly request?: Partial<Omit<IAutoMovieExportScene, "type" | "scene">>;
+  }
+
+  /** One model and the program that will read it. */
+  export interface IModelProps {
+    /** The model to write. Keep it unchanged until the export has captured it. */
+    readonly model: IAutoMovieModel;
+
+    /** One binary file, or a document with its buffers. */
+    readonly format: IAutoMovieExportModel["target"]["format"];
+
+    /**
+     * Name and version of the program that reads the file.
+     *
+     * @minLength 1
+     */
+    readonly recipient: string;
+
+    /** Motions of the model, each written whole. Omit them for the model at rest. */
+    readonly clips?: readonly IAutoMovieExportSource.IClip[];
+
+    /** Fields of the request that differ from what follows from the model. */
+    readonly request?: Partial<Omit<IAutoMovieExportModel, "type" | "model">>;
+
+    /** What the model itself does not hold, such as external pictures or morph weights. */
+    readonly generation?: Partial<Omit<IAutoMovieExportSource.IGeneration, "revision">>;
+  }
+
+  /**
+   * Admit, prepare and write an export in one call.
+   *
+   * The source is captured before this returns. The `warnings` name what the files are
+   * written without. It fails only where no file can come of the request.
+   */
+  export function write(
+    props: IWriteProps,
+  ): Promise<IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport>> {
+    return writeExport(props);
+  }
+
+  /** An export and what its preparation waits for. */
+  export interface IWriteProps extends IProps {
+    /** Read an external resource of the source, or null if it is not available. */
+    readonly resolve?: (
+      resource: IAutoMovieExportResource,
+    ) => Promise<Uint8Array | null>;
+
+    /** Stops reads that have not begun. */
+    readonly signal?: IAutoMovieExportSignal;
+  }
+
+  /**
    * Write a finished cut as an OpenTimelineIO file for an editing application.
    *
    * Reference the rendered film to mark its cuts, or each shot's own take to
@@ -341,20 +431,10 @@ export namespace AutoMovieExport {
     readonly normals: Float64Array;
 
     /**
-     * Joint-local rest updates by the joint's name in the template's rig, including
-     * the new joint centres.
+     * The rig of the edited body, with every link of the template at its new place and with the
+     * axes and ranges of its joints. Absent, the rig of the template stays.
      */
-    readonly restTransforms?: Partial<
-      Record<IAutoMovieBone["bone"], IAutoMovieTransform>
-    >;
-
-    /**
-     * Angle conventions of the edited rig, by joint. Delivery reads no angle and
-     * returns an owned copy for the motion evaluator.
-     */
-    readonly restFrames?: Partial<
-      Record<IAutoMovieBone["bone"], IAutoMovieRestFrame>
-    >;
+    readonly rig?: IAutoMovieSkinRig;
 
     /** Transported relative deltas, in the template's target order. */
     readonly morphDeltas?: readonly IShapeDelta[];
@@ -445,11 +525,6 @@ export namespace AutoMovieExport {
     /** Include this model in the acquired generation instead of the template. */
     readonly model: IAutoMovieModel;
 
-    /** Apply these clinical overrides when preparing the edited motion evaluator. */
-    readonly restFrames: Partial<
-      Record<IAutoMovieBone["bone"], IAutoMovieRestFrame>
-    >;
-
     /** Supply these defaults through the generation's morphWeights for the edited parts. */
     readonly weights: Float64Array;
 
@@ -467,7 +542,7 @@ export namespace AutoMovieExport {
    * Detach an edited rest shape synchronously, before the producer evaluates
    * another frame. Capture inside the same lease as the immutable template.
    * Keep ordinary template inputs pinned. Delivery rebuilds inverse binds
-   * from the edited skeleton and reports any unrepresentable live drivers. What the
+   * from the edited rig and reports any unrepresentable live drivers. What the
    * frame cannot supply keeps the template's state and is named in the `warnings`.
    * Capture fails only when `captureBytes` does not hold the copies.
    */

@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-
 export function solidDomainContains(
   surface: IAutoMovieSolidSurface,
   u: number,

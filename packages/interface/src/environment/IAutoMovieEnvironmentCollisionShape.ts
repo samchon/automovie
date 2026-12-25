@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieModelSubstance } from "../model/declaration/IAutoMovieModelSubstance";
 import type { IAutoMoviePhysicsGeometry } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 import type { IAutoMovieEnvironmentGroundGeometry } from "./IAutoMovieEnvironmentGroundGeometry";
@@ -24,13 +25,11 @@ export interface IAutoMovieEnvironmentCollisionShape {
   readonly anchored: boolean;
 
   /**
-   * Identifier of its material. An unknown material carries no implicit friction.
-   *
-   * @todo Waits for the engine's contact to read a material's record. Then this
-   *   is the record itself; until then a pair with a stated material has to stand
-   *   on the side of the body that moves.
+   * Record of its material with the friction it measured. A material known by its name
+   * alone has only its identifier, and null is an unknown one. Neither carries an
+   * implicit friction.
    */
-  readonly material: string | null;
+  readonly material: IAutoMovieModelSubstance | null;
 
   /** Source geometry for narrow phase, independent of the bounding volume. */
   readonly geometry: IAutoMoviePhysicsGeometry | IAutoMovieEnvironmentGroundGeometry;

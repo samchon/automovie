@@ -4,14 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { RETAIL_CHECKOUT_COLORS } from "./RETAIL_CHECKOUT_COLORS";
 import { drawRetailCheckout } from "./drawRetailCheckout";
-
-type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /** A pistol-grip barcode scanner: tapered head, scan window, leaning grip, foot and trigger. */
 export function createBarcodeScannerArchetype(
@@ -21,6 +17,7 @@ export function createBarcodeScannerArchetype(
   AutoMovieArchetypeRetailCheckout.Affordance,
   AutoMovieArchetypeRetailCheckout.Dimension
 > {
+  const painted = { ...RETAIL_CHECKOUT_COLORS, ...params.colors };
   const headWidth = { dimension: "headWidth" } as const;
   const headBackWidth = { dimension: "headBackWidth" } as const;
   const headHeight = { dimension: "headHeight" } as const;
@@ -40,14 +37,22 @@ export function createBarcodeScannerArchetype(
   const halfFoot = { operator: "/", left: footDiameter, right: 2 } as const;
   const halfHeadDepth = { operator: "/", left: headDepth, right: 2 } as const;
   const footZ = { operator: "*", left: -1, right: handleLean } as const;
-  const handleTopY = { operator: "+", left: footHeight, right: handleLength } as const;
+  const handleTopY = {
+    operator: "+",
+    left: footHeight,
+    right: handleLength,
+  } as const;
   const section = (
     width: Quantity,
     z: Quantity,
   ): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>[] => {
     const half = { operator: "/", left: width, right: 2 } as const;
     const inner = { operator: "-", left: half, right: headChamfer } as const;
-    const upper = { operator: "-", left: headHeight, right: headChamfer } as const;
+    const upper = {
+      operator: "-",
+      left: headHeight,
+      right: headChamfer,
+    } as const;
     const negativeHalf = { operator: "*", left: -1, right: half } as const;
     const negativeInner = { operator: "*", left: -1, right: inner } as const;
     return [
@@ -76,7 +81,7 @@ export function createBarcodeScannerArchetype(
           from: { part: null, offset: { z: footZ } },
           to: { part: null, offset: { y: footHeight, z: footZ } },
         },
-        color: "#1f2124",
+        color: painted.foot,
       },
       {
         id: "handle",
@@ -87,7 +92,7 @@ export function createBarcodeScannerArchetype(
           from: { part: null, offset: { y: footHeight, z: footZ } },
           to: { part: null, offset: { y: handleTopY } },
         },
-        color: "#2f3236",
+        color: painted.handle,
       },
       {
         id: "head",
@@ -98,7 +103,7 @@ export function createBarcodeScannerArchetype(
             section(headWidth, halfHeadDepth),
           ],
         },
-        color: "#3a3d42",
+        color: painted.head,
       },
       {
         id: "window",
@@ -109,7 +114,7 @@ export function createBarcodeScannerArchetype(
           depth: { dimension: "windowThickness" },
         },
         surface: "glass",
-        color: "#8fb3c7",
+        color: painted.window,
       },
       {
         id: "trigger",
@@ -128,7 +133,7 @@ export function createBarcodeScannerArchetype(
           ],
           depth: triggerWidth,
         },
-        color: "#d94a2b",
+        color: painted.trigger,
       },
     ],
     connections: [
@@ -159,10 +164,18 @@ export function createBarcodeScannerArchetype(
         },
       },
     ],
+    relations: [
+      { type: "on", things: ["window"], of: "head" },
+      // The scanner stands on its foot, and the trigger hangs free beside it.
+      { type: "above", things: ["trigger"] },
+      { type: "apart", things: ["trigger"], from: ["foot"] },
+    ],
     joints: [
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           axes: "model",
@@ -176,8 +189,7 @@ export function createBarcodeScannerArchetype(
     sites: touching([
       // The finger rests in the lever's hollow front, between its two horns.
       {
-        id: "triggerPad",
-        kind: "surface",
+        id: "triggerPush",
         at: {
           part: "trigger",
           align: { x: "center", y: "center", z: "center" },
@@ -189,7 +201,6 @@ export function createBarcodeScannerArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -197,13 +208,11 @@ export function createBarcodeScannerArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: handleDepth,
         length: handleLength,
       },
       {
         id: "scanWindow",
-        kind: "surface",
         at: {
           part: "window",
           align: { x: "center", y: "center", z: "max" },
@@ -214,8 +223,7 @@ export function createBarcodeScannerArchetype(
         depth: windowHeight,
       },
       {
-        id: "dock",
-        kind: "surface",
+        id: "mount",
         at: {
           part: "foot",
           align: { x: "center", y: "min", z: "center" },
@@ -229,3 +237,9 @@ export function createBarcodeScannerArchetype(
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

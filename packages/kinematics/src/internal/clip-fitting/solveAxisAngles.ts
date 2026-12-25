@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipAxisPair } from "./IClipAxisPair";
@@ -26,10 +33,20 @@ export function solveAxisAngles(
   if (axes.length === 1) {
     const sine: number = V.dot(wanted, axes[0]!);
     const open: boolean = M.hypot(sine, wanted.w) < CLIP_DEGENERATE;
-    return [{ angles: [open ? before[0]! : 2 * M.atan2(sine, wanted.w)], open: [open] }];
+    return [
+      {
+        angles: [open ? before[0]! : 2 * M.atan2(sine, wanted.w)],
+        open: [open],
+      },
+    ];
   }
   if (axes.length === 2) {
-    const pair: IClipAxisPair = solveAxisPair(wanted, axes[0]!, axes[1]!, before[1]!);
+    const pair: IClipAxisPair = solveAxisPair(
+      wanted,
+      axes[0]!,
+      axes[1]!,
+      before[1]!,
+    );
     return [{ angles: [pair.first, pair.second], open: [false, pair.open] }];
   }
   const [a, b, c] = axes as readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
@@ -42,13 +59,23 @@ export function solveAxisAngles(
   if (parallel) middles.push(before[1]!);
   else {
     const centre: number = M.atan2(volume, level);
-    const away: number = M.acos(M.clamp((V.dot(a, Q.rotateVector(wanted, c)) - along) / swing, -1, 1));
+    const away: number = M.acos(
+      M.clamp((V.dot(a, Q.rotateVector(wanted, c)) - along) / swing, -1, 1),
+    );
     middles.push(centre + away);
     if (away > 0 && away < Math.PI) middles.push(centre - away);
   }
   return middles.map((middle) => {
     const turn: IAutoMovieQuaternion = turnAbout(b, middle);
-    const pair: IClipAxisPair = solveAxisPair(Q.multiply(wanted, Q.inverse(turn)), a, Q.rotateVector(turn, c), before[2]!);
-    return { angles: [pair.first, middle, pair.second], open: [false, parallel, pair.open] };
+    const pair: IClipAxisPair = solveAxisPair(
+      Q.multiply(wanted, Q.inverse(turn)),
+      a,
+      Q.rotateVector(turn, c),
+      before[2]!,
+    );
+    return {
+      angles: [pair.first, middle, pair.second],
+      open: [false, parallel, pair.open],
+    };
   });
 }

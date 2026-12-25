@@ -3,48 +3,40 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { CAR_RANGER_TYRES } from "../../../internal/road-vehicle-geometry/CAR_RANGER_TYRES";
+import type { CAR_TRANSIT } from "../../../internal/road-vehicle-geometry/CAR_TRANSIT";
+import type { CAR_MODELS } from "../../../internal/road-vehicle-geometry/CAR_MODELS";
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
+import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
 import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
-import { CAR_RECIPE_BALL } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
-import { CAR_RECIPE_BELT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
-import { CAR_RECIPE_DOOR_AXLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_AXLE";
-import { CAR_RECIPE_DOOR_LEAD } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_LEAD";
-import { CAR_RECIPE_DOOR_SPAN } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_SPAN";
-import { CAR_RECIPE_FLOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FLOOR";
-import { CAR_RECIPE_FOOT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FOOT";
-import { CAR_RECIPE_HANDLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HANDLE";
+import { CAR_COLORS } from "../../../internal/road-vehicle-geometry/CAR_COLORS";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
-import { CAR_RECIPE_OCCUPANT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_OCCUPANT";
-import { CAR_RECIPE_PILLAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_PILLAR_SGRP";
-import { CAR_RECIPE_REAR_DOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_DOOR";
-import { CAR_RECIPE_REAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_SGRP";
-import { CAR_RECIPE_ROCKER } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_ROCKER";
-import { CAR_RECIPE_TAILGATE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_TAILGATE";
+import { CAR_READINGS } from "../../../internal/road-vehicle-geometry/CAR_READINGS";
 import { CAR_RECIPE_UNITS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_UNITS";
-import { CAR_RECIPE_WHEEL_AFT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_AFT";
-import { CAR_RECIPE_WHEEL_HEIGHT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_HEIGHT";
-import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
+import type { ICarBody } from "../../../internal/road-vehicle-geometry/ICarBody";
 import type { ICarBuild } from "../../../internal/road-vehicle-geometry/ICarBuild";
 import type { ICarCockpit } from "../../../internal/road-vehicle-geometry/ICarCockpit";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
 
-/** The canonical producer and authoring contract for cars. */
+/** Declares a car with its doors, windows and lids. */
 export namespace AutoMovieArchetypeCar {
   /**
-   * Builds a car: a sedan, hatchback, panel van or crew-cab pickup, with doors,
-   * windows, a bonnet and a boot, tailgate or sliding door that open, reclining
-   * seats, the driver's controls, and road wheels that steer and spin.
+   * Builds a car: a sedan, hatchback, panel van, crew-cab pickup or a body that its
+   * author states, such as a coupe, a single-cab pickup or a van with two rows, with
+   * doors, windows, a bonnet and a boot, tailgate or sliding door that open, reclining
+   * seats, the driver's controls, lamps, and road wheels that steer and spin.
    *
    * The car stands on its wheels with the middle of its wheelbase over the
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `compiler.model.product` gives the running gear, which a course steers and
-   * rolls.
+   * A course rolls the four wheels by their joints and steers the front pair by the
+   * steering wheel.
    *
    * Under the bonnet's lid stand the firewall and, unless `engine` is false,
    * the engine. Its windows and its windscreen are opaque, and no class has a
@@ -73,18 +65,25 @@ export namespace AutoMovieArchetypeCar {
    */
   export type Kind = "sedan" | "hatchback" | "van" | "pickup";
 
+  /**
+   * What a car's body has: its rows of seats, and behind them a boot under a lid or a
+   * hatch, a load room or a bed. Each class is one of them, and the parts, sizes and
+   * catches of a car follow from it.
+   */
+  export type IBody = ICarBody;
+
   /** Every class, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = CAR_RECIPE_KINDS;
 
   /**
-   * The authored cabin floor of a sedan, hatchback and pickup, metres above the
+   * The estimated cabin floor of a sedan, hatchback and pickup, metres above the
    * ground.
    *
    * It carries the heel's rest, the interior above it and the foot of the door
    * openings, between the rocker's lower edge and the belt line. A van's floor
    * is its `sideStep` instead.
    */
-  export const FLOOR: number = CAR_RECIPE_FLOOR;
+  export const FLOOR: number = CAR_BODY_REFERENCE.floorHeight;
 
   /**
    * The rocker panel's lower edge above the ground at the middle pillar,
@@ -93,7 +92,7 @@ export namespace AutoMovieArchetypeCar {
    * impact report M20185302, data sheet 10, p. 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v10100/v10193R001.pdf).
    */
-  export const ROCKER: number = CAR_RECIPE_ROCKER;
+  export const ROCKER: number = CAR_READINGS.rocker;
 
   /**
    * The belt line, the doors' top edge and the side windows' bottom, above the
@@ -101,14 +100,13 @@ export namespace AutoMovieArchetypeCar {
    * sill height to window bottom sill (data sheet 10). A pickup's belt line is
    * its bed's rail.
    */
-  export const BELT: number = CAR_RECIPE_BELT;
+  export const BELT: number = CAR_READINGS.belt;
 
   /**
    * The side windows' opening above the belt line, metres: 413 mm, the same
    * report's front window opening (data sheet 10).
    */
-  export const WINDOW: number = CAR_RECIPE_WINDOW;
-
+  export const WINDOW: number = CAR_READINGS.window;
 
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
@@ -119,7 +117,7 @@ export namespace AutoMovieArchetypeCar {
    * and 12, pp. 6 and 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15000/v15005R001.pdf).
    */
-  export const DOOR_AXLE: number = CAR_RECIPE_DOOR_AXLE;
+  export const DOOR_AXLE: number = CAR_READINGS.doorAxle;
 
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
@@ -127,14 +125,14 @@ export namespace AutoMovieArchetypeCar {
    * edges (3409 and 3418) (data sheet 12). With `DOOR_SPAN` and `PILLAR_SGRP` it gives the `footwell`
    * from the seating reference to the firewall, which every class keeps.
    */
-  export const DOOR_LEAD: number = CAR_RECIPE_DOOR_LEAD;
+  export const DOOR_LEAD: number = CAR_READINGS.doorLead;
 
   /**
    * The front door's length at its foot, metres: 1155 mm, the same report's
    * mean lower leading edge (3413.5) less its mean lower trailing edge (2258.5)
    * (data sheet 12).
    */
-  export const DOOR_SPAN: number = CAR_RECIPE_DOOR_SPAN;
+  export const DOOR_SPAN: number = CAR_READINGS.doorSpan;
 
   /**
    * The driver's seating reference point ahead of the middle pillar, metres:
@@ -145,7 +143,7 @@ export namespace AutoMovieArchetypeCar {
    * vehicles anchor the last row to the cab partition instead, reserving
    * space for the full backrest sweep and keeping the same row spacing.
    */
-  export const PILLAR_SGRP: number = CAR_RECIPE_PILLAR_SGRP;
+  export const PILLAR_SGRP: number = CAR_READINGS.pillarSeat;
 
   /**
    * The rear doors' trailing edge behind the front doors' leading edge, metres:
@@ -153,7 +151,7 @@ export namespace AutoMovieArchetypeCar {
    * trailing edge (1210 mm) on either side of the side impact's centreline
    * (M20185302, data sheet 10).
    */
-  export const REAR_DOOR: number = CAR_RECIPE_REAR_DOOR;
+  export const REAR_DOOR: number = CAR_READINGS.rearDoor;
 
   /**
    * The rear seat's H-point ahead of the rear doors' trailing edge, metres: 203
@@ -161,29 +159,29 @@ export namespace AutoMovieArchetypeCar {
    * car (M20185302, data sheet 3), the striker taken at the rear door's
    * trailing edge, where the door latches to it.
    */
-  export const REAR_SGRP: number = CAR_RECIPE_REAR_SGRP;
+  export const REAR_SGRP: number = CAR_READINGS.rearSeat;
 
   /**
-   * The outside door handles' authored place and length, metres.
+   * The outside door handles' estimated place and length, metres.
    *
    * Each handle's middle lies `drop` below the belt line and `aft` ahead of the
    * door's rear edge. The edge grips of the bonnet, lids and gates share the
    * `length`.
    */
-  export const HANDLE: Readonly<IHandle> = CAR_RECIPE_HANDLE;
+  export const HANDLE: Readonly<IHandle> = CAR_BUILD.handle;
 
   /**
    * The driver's occupant centreline outboard of the car's centreline, metres:
    * 381 mm (SAE J826, 1995, 5.3.4), mirrored for the front passenger.
    */
-  export const OCCUPANT: number = CAR_RECIPE_OCCUPANT;
+  export const OCCUPANT: number = CAR_READINGS.occupant;
 
   /**
    * The right foot's offset to the right of the occupant's centreline, metres:
    * half the 254 mm between a seated occupant's feet, centre to centre (ISO
    * 6549:1999, 5.7.2.1 and 5.7.1.1.1); the accelerator lies under it.
    */
-  export const FOOT: number = CAR_RECIPE_FOOT;
+  export const FOOT: number = CAR_READINGS.foot;
 
   /**
    * The ball of foot's distance from the accelerator heel point along the pedal
@@ -191,26 +189,26 @@ export namespace AutoMovieArchetypeCar {
    * vii, consistent with ISO 6549 and SAE J1100, where it replaced an earlier
    * 200 mm).
    */
-  export const BALL: number = CAR_RECIPE_BALL;
+  export const BALL: number = CAR_READINGS.ball;
 
   /**
    * The steering wheel's centre aft of the ball of foot, metres: SAE J1100's L6
    * of a typical mid-size sedan, 550 mm (Park, Jones, Ebert, Reed and Hallman
    * 2018, Traffic Injury Prevention 19:825, p. 827).
    */
-  export const WHEEL_AFT: number = CAR_RECIPE_WHEEL_AFT;
+  export const WHEEL_AFT: number = CAR_READINGS.wheelAft;
 
   /**
    * The steering wheel's centre above the accelerator heel point, metres: SAE
    * J1100's H17 of the same sedan, 646 mm (Park et al. 2018, p. 827).
    */
-  export const WHEEL_HEIGHT: number = CAR_RECIPE_WHEEL_HEIGHT;
+  export const WHEEL_HEIGHT: number = CAR_READINGS.wheelHeight;
 
   /**
    * A pickup's tailgate opening, degrees: it drops to level, held by its stays,
    * a quarter turn from shut by the geometry of a gate hinged at its foot.
    */
-  export const TAILGATE: number = CAR_RECIPE_TAILGATE;
+  export const TAILGATE: number = CAR_BUILD.opening.tailgate;
 
   /**
    * The affordance ids; a class lacks the ids of the parts it does not have:
@@ -278,8 +276,16 @@ export namespace AutoMovieArchetypeCar {
    * - `leftSteeringGrip`: the steering wheel's left rim, as `rightSteeringGrip`.
    * - `perchEdge`: the bonnet's front edge to perch on, riding `bonnet`.
    *
+   * What stands shut is held until its channel is above 0, which stands for a pull
+   * of its handle: `driverDoorRelease` and the rest, `bonnetRelease`,
+   * `bootRelease`, `slidingDoorRelease`, `cargoLeftDoorRelease`,
+   * `cargoRightDoorRelease` and `tailgateRelease`.
+   *
    * Each edge grip's `aperture` is its leaf's thickness and its `length` a door
    * handle's.
+   *
+   * Its lamps are dark until a channel lights them, from 0 for off to 1 for on:
+   * `headlamps`, `tailLamps`, `brakeLamps`, `indicatorLeft` and `indicatorRight`.
    *
    * With a `cockpit`:
    *
@@ -296,12 +302,14 @@ export namespace AutoMovieArchetypeCar {
    *   moving it forward; `gearKnob` is its knob under the palm.
    * - `parkingBrake`: the lever's hinge on the console, a positive travel
    *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it. With
-   *   `parkingBrake: "button"` the `parkingBrakeButton` stands there instead.
+   *   `parkingBrake: "button"` the `parkingBrakeButton` stands there instead,
+   *   and the channel `parkingBrakeSet` says whether it has set the brake. Set,
+   *   the brake holds the rear wheels where they stand.
    * - `rearviewMirror`, `driverSideMirror`, `passengerSideMirror`: the glasses,
    *   `+Y` out of each toward the rear.
    * - `driverInteriorDoorLatch` and the rest, one per side door: the lever
    *   inside the door, pulled into the cabin by the fingers behind it, riding
-   *   the door.
+   *   the door, which it lets go.
    * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
    *   `...SeatbeltLowerAnchor`, the webbing's fixed end by the floor,
    *   `...SeatbeltTongue`, the place below the guide where the `slot` of an
@@ -372,7 +380,7 @@ export namespace AutoMovieArchetypeCar {
    *
    * The sizes of the body and cabin from `wheelInset` to `parkingSwing` take a
    * reference where the author states none: the measures of one sedan that
-   * `BELT`, `DOOR_SPAN` and the constants beside them name, and authored ones.
+   * `BELT`, `DOOR_SPAN` and the constants beside them name, and estimated ones.
    */
   export type Dimension = CarDimension;
 
@@ -388,7 +396,8 @@ export namespace AutoMovieArchetypeCar {
     | ISedanParams
     | IHatchbackParams
     | IVanParams
-    | IPickupParams;
+    | IPickupParams
+    | IOwnParams;
 
   /** A sedan with one of its read models, on its single tyre. */
   export interface ISedanParams extends ISharedParams {
@@ -408,7 +417,7 @@ export namespace AutoMovieArchetypeCar {
     kind: "hatchback";
 
     /** A Jazz or Civic grade, or the author's own `specimen`; drawn from the seed when absent. */
-    model?: Extract<Model, `jazz${string}` | `civic${string}`> | "specimen";
+    model?: keyof typeof CAR_MODELS.figures.hatchback | "specimen";
 
     /** Never present: a hatchback grade has a single tyre. */
     tyre?: never;
@@ -420,10 +429,10 @@ export namespace AutoMovieArchetypeCar {
     kind: "van";
 
     /** The Transit Custom L1 or L2, or the author's own `specimen`; drawn from the seed when absent. */
-    model?: "transitL1" | "transitL2" | "specimen";
+    model?: keyof typeof CAR_MODELS.figures.van | "specimen";
 
     /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
-    tyre?: "r16c" | "r17c";
+    tyre?: keyof typeof CAR_TRANSIT.tyres;
   }
 
   /** A pickup with one of its Ranger models and tyres. */
@@ -432,10 +441,26 @@ export namespace AutoMovieArchetypeCar {
     kind: "pickup";
 
     /** The Ranger 4x2 or 4x4, or the author's own `specimen`; drawn from the seed when absent. */
-    model?: "ranger4x2" | "ranger4x4" | "specimen";
+    model?: keyof typeof CAR_MODELS.figures.pickup | "specimen";
 
     /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
-    tyre?: "r17" | "r18";
+    tyre?: keyof typeof CAR_RANGER_TYRES;
+  }
+
+  /** A car of no class, whose author states its body and each size that no reference gives. */
+  export interface IOwnParams extends ISharedParams {
+    /** Selects the author's own body. */
+    kind: "own";
+
+    /** What the body has. */
+    body: IBody;
+
+    /** What it is called, such as `coupe`; `car` when absent. */
+    name?: string;
+
+    /** Never present: no model was read of it. */
+    model?: never;
+    tyre?: never;
   }
 
   /**
@@ -449,42 +474,57 @@ export namespace AutoMovieArchetypeCar {
    * - `ranger4x2`, `ranger4x4`: a pickup's Ford Ranger 4x2 and 4x4.
    */
   export type Model =
-    | "jazzElegance"
-    | "jazzAdvance"
-    | "jazzCrosstarAdvance"
-    | "jazzAdvanceSport"
-    | "civicElegance"
-    | "civicSport"
-    | "civicAdvance"
-    | "corolla"
-    | "camry"
-    | "transitL1"
-    | "transitL2"
-    | "ranger4x2"
-    | "ranger4x4";
+    | keyof typeof CAR_MODELS.figures.hatchback
+    | keyof typeof CAR_MODELS.figures.sedan
+    | keyof typeof CAR_MODELS.figures.van
+    | keyof typeof CAR_MODELS.figures.pickup;
 
   /**
    * The tyres a model is offered on: the Transit's R16C and R17C, the Ranger's
    * R17 and R18.
    */
-  export type Tyre = "r16c" | "r17c" | "r17" | "r18";
+  export type Tyre = keyof typeof CAR_TRANSIT.tyres | keyof typeof CAR_RANGER_TYRES;
 
   /**
    * The band of each free dimension, by class; a read model's own figures and
    * ranges take precedence over them.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = CAR_BANDS;
 
   /**
-   * What the car is built to beside its dimensions: thicknesses, fittings,
-   * controls and colours, metres unless stated.
+   * What the car is built to beside its dimensions: thicknesses, fittings and
+   * controls, metres unless stated.
    */
   export type IBuild = ICarBuild;
 
   /** The build a car takes where the author states none. */
   export const BUILD: Readonly<IBuild> = CAR_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `metal`: the handles, the hub caps, the levers and the steering wheel's spoke.
+   * - `trim`: the steering wheel, the pedals, the console and the wheelhouses.
+   * - `column`: the steering column and the pedals' guides.
+   * - `buckleButtons`: what opens a belt's buckle.
+   * - `body`, `doors`, `glass`, `seats`, `tyres`, `engine`: each its own.
+   */
+  export type Colored =
+    | "body"
+    | "doors"
+    | "glass"
+    | "seats"
+    | "metal"
+    | "trim"
+    | "column"
+    | "tyres"
+    | "engine"
+    | "buckleButtons";
+
+  /** The authored colors of a car whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAR_COLORS;
 
   /** An outside door handle's place and length, the shape of `HANDLE`. */
   export interface IHandle {
@@ -523,13 +563,14 @@ export namespace AutoMovieArchetypeCar {
    * neither has it, unless `measurements` gives it.
    */
   interface ISharedParams
-    extends Record<Installed, number>,
+    extends
+      Record<Installed, number>,
       Partial<Record<Exclude<Dimension, Installed>, number>> {
     /** Author measurements specific to one offered model; none when absent. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
-    readonly location: IAutoMovieCompilerLocation;
-    /** Which class. */
-    kind: Kind;
+    readonly location?: IAutoMovieCompilerLocation;
+    /** Which class, or the author's own body. */
+    kind: Kind | "own";
 
     /** Which read model of the class, or a `specimen`; drawn from the seed when absent. */
     model?: Model | "specimen";
@@ -561,5 +602,11 @@ export namespace AutoMovieArchetypeCar {
 
     /** Replaces figures of {@link BUILD}, each group of them whole. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

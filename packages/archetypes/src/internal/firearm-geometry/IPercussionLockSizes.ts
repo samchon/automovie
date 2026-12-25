@@ -1,4 +1,4 @@
-/** The authored build of a percussion lock and its rifle's ramrod, metres and degrees. */
+/** The build of a percussion lock and its rifle's ramrod, metres and degrees. */
 export interface IPercussionLockSizes {
   /** The hammer off the barrel's line toward `-X`. */
   side: number;
@@ -42,10 +42,4 @@ export interface IPercussionLockSizes {
   pipe: number;
   pipeLength: number;
   pipeBack: number;
-
-  /** Color of the hammer, the nipple, the ramrod and its pipe, as `#rrggbb`. */
-  steelColor: string;
-
-  /** Color of a cap. */
-  capColor: string;
 }

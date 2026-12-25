@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
@@ -19,7 +19,7 @@ import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFau
 const CRATE: IAutoMovieModelDeclaration = {
   id: "crate",
   name: "crate",
-  type: "model", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 21, column: 3 },
+  type: "model",
   draw: { family: "box", units: {} },
   parts: [
     {
@@ -46,13 +46,13 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
 
   test("places an entry on the anchor of one declared after it, and keeps the source order", (): void => {
     const environment: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
-      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 48, column: 7 },
+      compileEnvironment({
         id: "site",
         entries: [
-          { id: "cup", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 51, column: 24 }, content: cup(), place: { on: ["table", "top"] } },
+          { id: "cup", type: "place", content: cup(), place: { on: ["table", "top"] } },
           {
             id: "table",
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 54, column: 13 }, content: table(),
+            type: "place", content: table(),
             place: { offset: { x: 2, y: 0, z: 3 } },
           },
         ],
@@ -82,11 +82,11 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
   });
 
   test("reports an anchor no entry has, naming the anchors there are", (): void => {
-    const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 84, column: 20 },
+    const result = compileEnvironment({
       id: "site",
       entries: [
-        { id: "table", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 87, column: 24 }, content: table() },
-        { id: "cup", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 88, column: 22 }, content: cup(), place: { on: ["table", "side"] } },
+        { id: "table", type: "place", content: table() },
+        { id: "cup", type: "place", content: cup(), place: { on: ["table", "side"] } },
       ],
     });
     const faults = requireDrawnFaults(result);
@@ -104,12 +104,12 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
   });
 
   test("reports entries that stand on each other, naming the circle once", (): void => {
-    const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 106, column: 20 },
+    const result = compileEnvironment({
       id: "site",
       entries: [
-        { id: "a", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 109, column: 20 }, content: cup(), place: { on: ["b"] } },
-        { id: "b", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 110, column: 20 }, content: cup(), place: { on: ["a"] } },
-        { id: "c", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.create.test.ts", line: 111, column: 20 }, content: cup() },
+        { id: "a", type: "place", content: cup(), place: { on: ["b"] } },
+        { id: "b", type: "place", content: cup(), place: { on: ["a"] } },
+        { id: "c", type: "place", content: cup() },
       ],
     });
     const faults = requireDrawnFaults(result);

@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
-import { MESH_STRANDS } from "./MESH_STRANDS";
 import type { IStrandLook } from "./IStrandLook";
 import type { IStrands } from "./IStrands";
+import { MESH_STRANDS } from "./MESH_STRANDS";
 import { STRAND_OFFSET } from "./STRAND_OFFSET";
 import { prepareStrandLook } from "./prepareStrandLook";
 
@@ -52,13 +52,17 @@ export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
       ? groups
       : [{ start: 0, count: Infinity, materialIndex: 0 }];
     const looks: IStrandLook[] = sources.map(
-      (source: THREE.Material): IStrandLook => prepareStrandLook(strands, source),
+      (source: THREE.Material): IStrandLook =>
+        prepareStrandLook(strands, source),
     );
     restore.push((): void => {
       mesh.material = material;
       geometry.groups = groups;
     });
-    mesh.material = looks.flatMap(({ solid, thin }: IStrandLook): THREE.Material[] => [solid, thin]);
+    mesh.material =
+      looks.flatMap((
+      { solid, thin }: IStrandLook,
+    ): THREE.Material[] => [solid, thin]);
     geometry.groups = own.flatMap(({ materialIndex = 0, ...range }) => [
       { ...range, materialIndex: 2 * materialIndex },
       { ...range, materialIndex: 2 * materialIndex + 1 },

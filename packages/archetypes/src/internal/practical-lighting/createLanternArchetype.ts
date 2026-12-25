@@ -4,25 +4,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
+import { limitWithin } from "../authored-measures/limitWithin";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
-import { drawLight } from "./drawLight";
+import { LIGHT_UNITS } from "./LIGHT_UNITS";
 import { shadeWall } from "./shadeWall";
-
-type Dimension = AutoMovieArchetypeLantern.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Authored diameter of the air tubes of a lantern whose author states none, metres. */
-const TUBE: number = 0.012;
-
-/** Authored lift of the globe of a lantern whose author states none, metres. */
-const LIFT: number = 0.015;
 
 /**
  * A hurricane lantern standing on its fount, its flame in a hollow glass globe
@@ -43,6 +39,7 @@ export function createLanternArchetype(
     ...LIGHT_COLORS.lantern,
     ...params.colors,
   };
+  const { opacity = OPACITY, ...sizes } = params;
   const wire: Bind = quantity("wire");
   const wireRadius: Bind = scaled(0.5, wire);
   const tube: Bind = quantity("tube");
@@ -92,6 +89,7 @@ export function createLanternArchetype(
           to: {
             part: null,
             offset: {
+              // The middle of the collar's wall, which is half a tube thick.
               x: scaled(sign, sum(crown, scaled(0.25, tube))),
               y: ring,
             },
@@ -129,15 +127,65 @@ export function createLanternArchetype(
     location: params.location,
     id: params.id ?? "light",
     name: "lantern",
-    draw: drawLight(
-      "lantern",
-      {
-        ...params,
+    draw: {
+      family: "light",
+      units: LIGHT_UNITS,
+      seed,
+      fixed: {
+        ...sizes,
         tube: params.tube ?? TUBE,
         lift: params.lift ?? LIFT,
       },
-      seed,
-    ),
+      limits: {
+        tube: authoredLimit("m", "The air tubes have a diameter."),
+        lift: authoredLimit("m", "The globe rises off the burner."),
+        fount: limitWithin(
+          "m",
+          "overall",
+          "Fount height fits beneath the lantern globe and cap.",
+        ),
+        wire: limitWithin(
+          "m",
+          "bail",
+          "Bail wire diameter fits within the raised bail height.",
+        ),
+      },
+      // The rows that divide one of its own lengths or a wall's width. What must
+      // keep clear of another part stands in the relations.
+      constraints: [
+        {
+          terms: { overall: 1, fount: -1, height: -1 },
+          minimum: 0,
+          reason: "The fount and globe fit within the overall lantern height.",
+        },
+        {
+          terms: { overall: 1, fount: -1, height: -1, tube: -1, lift: -2 },
+          minimum: 0,
+          reason: "The lifted cap stays in the ring of the air tubes.",
+        },
+        {
+          terms: { shade: 1, wall: -2 },
+          minimum: 0,
+          reason: "The globe is hollow at its foot.",
+        },
+        {
+          terms: { crown: 1, wall: -2 },
+          minimum: 0,
+          reason: "The globe is hollow at its top.",
+        },
+      ],
+      choices: {
+        size: specimenChoice<Dimension>(
+          params.size,
+          LIGHT_BANDS.lantern,
+          LIGHT_UNITS,
+        ),
+        parts: foreignSizes(LIGHT_UNITS, [
+          "overall", "bail", "base", "height", "shade", "crown", "wall",
+          "fount", "wire", "tube", "lift", "mass",
+        ]),
+      },
+    },
     parts: [
       {
         id: "fount",
@@ -159,7 +207,7 @@ export function createLanternArchetype(
         ),
         color: colors.glass,
         // Blended glass swatch so a staged emitter stays visible inside the globe.
-        opacity: 0.15,
+        opacity,
       },
       {
         id: "cap",
@@ -229,9 +277,7 @@ export function createLanternArchetype(
       placeAt<Dimension>("collar", { y: ring }, { y: "center" }),
     ],
     relations: [
-      // @todo A relation is read at a joint's ends and not between them. When
-      // the engine reads one through a joint's whole travel, this one also
-      // proves that the turning bail clears the cap's rim.
+      // Read through the whole turn of the bail and the whole lift of the globe.
       {
         type: "apart",
         things: ["bail", "bailLeft", "bailRight"],
@@ -287,18 +333,14 @@ export function createLanternArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: hold,
-        grip: "hook",
         aperture: wire,
         length: quantity("base"),
       },
-      { id: "hook", kind: "hook", at: hold },
+      { id: "hook", at: hold },
       {
         id: "light",
-        kind: "socket",
-        direction: "along",
         at: lid,
       },
     ]),
@@ -309,3 +351,15 @@ export function createLanternArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeLantern.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Estimated diameter of the air tubes of a lantern whose author states none, metres. */
+const TUBE: number = 0.012;
+
+/** Estimated opacity of the globe of a lantern whose author states none. */
+const OPACITY: number = 0.15;
+
+/** Estimated lift of the globe of a lantern whose author states none, metres. */
+const LIFT: number = 0.015;

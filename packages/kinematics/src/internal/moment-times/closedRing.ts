@@ -7,7 +7,9 @@ import type { IMomentRing } from "./IMomentRing";
  * Of several, the one that has to give way most. One that cannot give way stands above
  * all others.
  */
-export function closedRing(causes: readonly (IMomentEdge | null)[]): IMomentRing | null {
+export function closedRing(
+  causes: readonly (IMomentEdge | null)[],
+): IMomentRing | null {
   const seen: Int32Array = new Int32Array(causes.length).fill(-1);
   let worst: IMomentRing | null = null;
   for (let start: number = 0; start < causes.length; ++start) {

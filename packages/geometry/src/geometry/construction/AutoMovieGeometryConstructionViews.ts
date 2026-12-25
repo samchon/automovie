@@ -14,9 +14,9 @@ import { parameterConstructionViews } from "../../internal/solid-construction/pa
 import { partConstructionViews } from "../../internal/solid-construction/partConstructionViews";
 import { pointConstructionViews } from "../../internal/solid-construction/pointConstructionViews";
 import { vectorConstructionViews } from "../../internal/solid-construction/vectorConstructionViews";
-import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
 
 /**
  * A construction tree's view part as the view-to-section operator's input

@@ -6,7 +6,6 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
   IAutoMovieExportOutcome,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -14,6 +13,7 @@ import type {
 
 import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfJoint } from "./IGltfJoint";
@@ -33,13 +33,14 @@ export function bindGltfSkin(
   asset: IGltfAsset,
   rig: IGltfRig,
   root: number,
-  skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin,
+  skin: IAutoMovieMeshSkin,
   matrix: number[] | undefined,
   source: readonly string[],
   file: string,
   geometry: IGltfGeometry,
   outcomes: IAutoMovieExportOutcome[],
   studies: IGltfReduction[],
+  drawn: IGltfDrawn[],
   requireSpatial: boolean,
   posed: boolean,
 ): number | IAutoMovieExportError {
@@ -49,14 +50,6 @@ export function bindGltfSkin(
   if (count > (buffer.limit - offset) / 64)
     return exportError("capacity", JSON.stringify(source), count, "Space for all inverse binds",
       "The skin exceeds the output budget.", "Provide sufficient capacity or narrow the selection.");
-  const helpers: Map<string, IGltfJoint> = new Map();
-  if ("rollHelpers" in skin)
-    for (const helper of skin.rollHelpers ?? []) {
-      if (helpers.has(helper.name)) continue;
-      const joint: IGltfJoint | undefined = rig.roll(helper, source);
-      if (!joint) return missing(helper.parent);
-      helpers.set(helper.name, joint);
-    }
   const values: Float32Array = new Float32Array(16 * count);
   const joints: number[] = new Array<number>(count);
   const taken: Set<number> = new Set();
@@ -65,7 +58,7 @@ export function bindGltfSkin(
   for (let i: number = 0; i < count; ++i) {
     const name: string = skin.joints[i]!;
     let inverse: number[];
-    if ("binds" in skin) {
+    if (skin.binds) {
       const node: number | undefined = rig.parts.get(name);
       const bind: IAutoMovieTransform | undefined = skin.binds[i];
       if (node === undefined || !bind) return missing(name);
@@ -82,8 +75,7 @@ export function bindGltfSkin(
         inverse[col + 2] = inverse[col + 2]! / bind.scale.z;
       }
     } else {
-      const joint: IGltfJoint | undefined = helpers.get(name) ??
-        rig.bones.get(name);
+      const joint: IGltfJoint | undefined = rig.links.get(name);
       if (!joint) return missing(name);
       if (!joint.inverse) {
         const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
@@ -92,37 +84,16 @@ export function bindGltfSkin(
         joint.inverse =
           AutoMovieGeometryMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
       }
-      // Stretch applies only to this palette entry. Rigid descendants follow
-      // the original joint node and cannot inherit the deforming scale.
-      if (joint.stretch && joint.deform === undefined) {
-        joint.deform = asset.nodes.length;
-        (asset.nodes[joint.index]!.children ??= []).push(joint.deform);
-        asset.nodes.push({
-          name: asset.name("node", `${rig.scope}${name}.stretch`),
-        });
-        asset.movable.set(joint.deform, ["scale"]);
-        outcomes.push({
-          source: [...source.slice(0, -2), "stretch", name],
-          feature: "hierarchy",
-          status: "preserved",
-          destination: { file, pointer: `/nodes/${joint.deform}` },
-          evidence: [
-            {
-              type: "unknown",
-              metric: null,
-              reason: "Independent local-scale channel.",
-            },
-          ],
-        });
-      }
-      joints[i] = joint.deform ?? joint.index;
+      joints[i] = joint.index;
       inverse = joint.inverse;
     }
     const own: number = joints[i]!;
     if (taken.has(own)) {
       joints[i] = asset.nodes.length;
       (asset.nodes[own]!.children ??= []).push(joints[i]!);
-      asset.nodes.push({ name: asset.name("node", `${rig.scope}${name}.repeat`) });
+      asset.nodes.push({
+        name: asset.name("node", `${rig.scope}${name}.repeat`),
+      });
     }
     taken.add(joints[i]!);
     let transform: ArrayLike<number>;
@@ -175,6 +146,7 @@ export function bindGltfSkin(
     file,
     pointer: `/skins/${index}`,
   };
+  drawn.push({ node: asset.nodes.length, geometry, skin: { joints, inverse: values } });
   const weights: IGltfInfluencePlan = geometry.influences!;
   const evidence: IAutoMovieExportObservation[] = [
     weights.coefficient,
@@ -244,7 +216,7 @@ export function bindGltfSkin(
   if ("correctives" in skin && skin.correctives)
     outcomes.push({
       source, destination: null, feature: "correctives", status: "unsupported",
-      evidence: [{ type: "unknown", metric: "position-m", reason: "No pose-driven network in glTF." }],
+      evidence: [{ type: "unknown", metric: "position-m", reason: "glTF cannot even out the folds of a posed skin." }],
     });
   return index;
 

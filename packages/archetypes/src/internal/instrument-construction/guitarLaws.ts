@@ -1,4 +1,7 @@
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
@@ -6,11 +9,13 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
 /**
  * The guitar's sizes that follow from its scale, nut and saddle.
  *
- * The neck reaches from the nut to the fret at the joint, and the board one fret
- * space past the last fret. The board's edges run at an even distance from the
- * outer strings. The fingertip stops use octave spacing, following librosa
- * `cqt_frequencies` in `librosa/core/convert.py` (`af8c839fb1`).
+ * The neck reaches from the nut to the fret at the joint, and the board one fret space past
+ * the last fret. The board's edges run at an even distance from the outer strings. The
+ * fingertip stops use octave spacing, as librosa spaces the frequencies of its constant-Q
+ * transform.
  *
+ * @reference [librosa](https://github.com/librosa/librosa): the octave spacing of its
+ * constant-Q transform
  * @param build The frets and the strings' span at the nut.
  * @returns The laws of the guitar's option.
  */
@@ -22,11 +27,13 @@ export function guitarLaws({
   IAutoMovieModelOption<AutoMovieArchetypeInstrument.Dimension>["laws"]
 > {
   return {
-    guitarNeckReach: { type: "octave", length: "scale", step: joint, octave: 12 },
-    guitarBoardLength: { type: "octave", length: "scale", step: frets + 1, octave: 12 },
-    guitarFirstFret: { type: "octave", length: "scale", step: 1, octave: 12 },
+    guitarNeckReach: fretted(joint),
+    guitarBoardLength: fretted(frets + 1),
+    guitarFirstFret: fretted(1),
     guitarFingerboardLength: {
-      operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarNeckReach" },
+      operator: "-",
+      left: { dimension: "scale" },
+      right: { dimension: "guitarNeckReach" },
     },
     guitarFingerboardMidWidth: {
       operator: "+",
@@ -34,22 +41,49 @@ export function guitarLaws({
       right: {
         operator: "*",
         left: {
-          operator: "/", left: { dimension: "guitarNeckReach" }, right: { dimension: "scale" },
+          operator: "/",
+          left: { dimension: "guitarNeckReach" },
+          right: { dimension: "scale" },
         },
         right: {
           operator: "/",
           left: {
             operator: "-",
             left: { dimension: "saddle" },
-            right: { operator: "*", left: { dimension: "nut" }, right: strings.span },
+            right: {
+              operator: "*",
+              left: { dimension: "nut" },
+              right: strings.span,
+            },
           },
           right: 2,
         },
       },
     },
-    guitarFretStart: { operator: "/", left: { dimension: "guitarFirstFret" }, right: 2 },
+    guitarFretStart: {
+      operator: "/",
+      left: { dimension: "guitarFirstFret" },
+      right: 2,
+    },
     guitarFretSpan: {
-      operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarFretStart" },
+      operator: "-",
+      left: { dimension: "scale" },
+      right: { dimension: "guitarFretStart" },
+    },
+  };
+}
+
+/** Distance from the nut to a fret: each octave of twelve frets halves what is left of the string. */
+function fretted(
+  fret: number,
+): IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeInstrument.Dimension> {
+  return {
+    operator: "*",
+    left: { dimension: "scale" },
+    right: {
+      operator: "-",
+      left: 1,
+      right: { operator: "^", left: 2, right: -fret / 12 },
     },
   };
 }

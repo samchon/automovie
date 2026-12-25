@@ -8,9 +8,9 @@ import type { IAutoMovieAcousticSubstance } from "./IAutoMovieAcousticSubstance"
  * The production mixer synthesizes a contact from each participant's material,
  * size and the impact speed. A class stands for typical constants of its
  * family: the wave speed, the damping and how long the two surfaces stay in
- * contact. Rigid classes and substances ring at a pitch inversely proportional
- * to the struck object's size; `soft` has no ringing body and sounds as a short
- * damped thud whatever its size.
+ * contact. Rigid classes and substances ring at the pitches of the struck
+ * object's length, width and thickness; `soft` has no ringing body and sounds as
+ * a short damped thud whatever its size.
  *
  * - "soft": Flesh, cloth, rubber, upholstery and other heavily damped bodies.
  * - "wood": Boards, furniture, doors and other timber.

@@ -1,7 +1,6 @@
-import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
-
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
-import type { IHumanIrisPalette } from "./IHumanIrisPalette";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
+import type { IHumanEyeLook } from "./IHumanEyeLook";
 import { sampleHumanIris } from "./sampleHumanIris";
 
 /**
@@ -17,14 +16,14 @@ import { sampleHumanIris } from "./sampleHumanIris";
  * rigidly. Geometry and gaze are not changed.
  *
  * @param positions The globe's vertices about its centre, local frame, metres.
- * @param palette Linear albedo of one iris category.
+ * @param look Colour, pattern and seed of this eye, the ones that `bakeHumanIris` draws.
  * @param globe Eyeball of the person. Without it the mean of adults holds.
  * @returns Three factors per vertex.
  */
 export function paintHumanIris(
   positions: ArrayLike<number>,
-  palette: IHumanIrisPalette,
-  globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
+  { palette, pattern, seed }: IHumanEyeLook,
+  globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
 ): Float32Array {
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
@@ -57,7 +56,8 @@ export function paintHumanIris(
       pixel,
       pupil,
       palette,
-      0,
+      pattern,
+      seed,
       sample,
     );
     for (let k: number = 0; k < 3; ++k)

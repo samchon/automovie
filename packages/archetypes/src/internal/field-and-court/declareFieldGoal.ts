@@ -7,50 +7,77 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { touching } from "../contact-surfaces/touching";
-import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
-import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { declareGoalPocket } from "./declareGoalPocket";
 
 /**
  * Two posts and a crossbar around the mouth, round pipes or square bars as the
- * kind's frame says, and the net on its stays behind them.
+ * frame's section says, and the net on its stays behind them.
  *
+ * @param frame What the goal is called and how its posts and crossbar are made.
  * @param pocket The net's sizes, or `null` for a goal open behind.
  */
 export function declareFieldGoal(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeFieldGoal.Dimension>,
   params: AutoMovieArchetypeFieldGoal.IParams,
-  kind: AutoMovieArchetypeFieldGoal.Kind,
+  { name, section, color }: Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string; color: string }>,
   pocket: AutoMovieArchetypeFieldGoal.IPocket | null,
-):IAutoMovieModelDeclaration<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,
-  AutoMovieArchetypeGoal.Dimension
+  AutoMovieArchetypeFieldGoal.Dimension
 > {
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const { round, color } = FIELD_GOAL_FRAMES[kind];
+  const round = section === "round";
   // Each post's middle stands half a bar outside the mouth, and the bar's
   // middle half a bar above it.
-  const x = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
-  const radius = ({ operator: "*", left: { dimension: "bar" }, right: 0.5 } as const);
-  const y = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
-  const tall = ({ operator: "+", left: { dimension: "height" }, right: { dimension: "bar" } } as const);
-  const span = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "bar" }, right: 2 } } as const);
-  const middle = ({ operator: "*", left: { dimension: "height" }, right: 0.5 } as const);
+  const x = (side: number) => ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
+    right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 },
+  } as const);
+  const radius = ({
+    operator: "*",
+    left: { dimension: "bar" },
+    right: 0.5,
+  } as const);
+  const y = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: { operator: "*", left: { dimension: "bar" }, right: 0.5 },
+  } as const);
+  const span = ({
+    operator: "+",
+    left: { dimension: "width" },
+    right: { operator: "*", left: { dimension: "bar" }, right: 2 },
+  } as const);
+  const middle = ({
+    operator: "*",
+    left: { dimension: "height" },
+    right: 0.5,
+  } as const);
   const posts = [
     { name: "post-left", site: "leftPost", x: x(1) },
     { name: "post-right", site: "rightPost", x: x(-1) },
   ] as const;
   const behind =
-    pocket === null ? { parts: [], connections: [] } : declareGoalPocket(pocket, x);
-  const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] = round
+    pocket === null
+      ? { parts: [], connections: [], sites: [] }
+      : declareGoalPocket(
+          pocket,
+          x,
+          { ...COURT_COLORS.goalPocket, ...params.colors },
+          params.mesh,
+        );
+  const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension>[] = round
     ? [
         ...posts.map(
-          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+          (
+            post,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension> => ({
             id: post.name,
             color,
             shape: {
@@ -74,13 +101,15 @@ export function declareFieldGoal(
       ]
     : [
         ...posts.map(
-          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+          (
+            post,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension> => ({
             id: post.name,
             color,
             shape: {
               type: "box",
               width: bar,
-              height: tall,
+              height,
               depth: bar,
             },
           }),
@@ -96,11 +125,13 @@ export function declareFieldGoal(
           },
         },
       ];
-  const joined: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension>[] = round
+  const joined: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeFieldGoal.Dimension>[] = round
     ? []
     : [
         ...posts.map(
-          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+          (
+            post,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeFieldGoal.Dimension> => ({
             parent: { part: null, offset: { x: post.x } },
             child: { part: post.name, align: { y: "min" } },
           }),
@@ -114,28 +145,29 @@ export function declareFieldGoal(
     type: "model",
     location: params.location,
     id: params.id ?? "fieldGoal",
-    name: GOAL_BUILD_NAMES[kind],
+    name,
     draw,
     parts: [...frame, ...behind.parts],
+    // The bars, the stays and the nets' edges meet in one another's axes.
+    fits: [{ parts: [...frame, ...behind.parts].map(({ id }) => id), depth: radius }],
     connections: [...joined, ...behind.connections],
     sites: touching([
       {
         id: "crossbar",
-        kind: "bar",
         symmetry: round ? "round" : "half",
         at: {
           part: "crossbar",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: bar,
         length: span,
       },
       ...posts.map(
-        (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        (
+          post,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeFieldGoal.Dimension> => ({
           id: post.site,
-          kind: "bar",
           symmetry: "half",
           at: {
             part: post.name,
@@ -144,12 +176,12 @@ export function declareFieldGoal(
             offset: { y: middle },
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "power",
           aperture: bar,
           length: height,
         }),
       ),
-      { id: "mouth", kind: "aperture", at: { part: null }, width, height },
+      { id: "mouth", at: { part: null }, width, height },
+      ...behind.sites,
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

@@ -11,38 +11,34 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
-import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
-import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
+import { caughtUntil } from "../rig-ties/caughtUntil";
+import { neverBack } from "../rig-ties/neverBack";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 import { placeAlongGun } from "./placeAlongGun";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A revolver: the frame over the grip, as wide as the cylinder it holds, the
  * hammer at its rear and the barrel ahead of the cylinder.
  *
- * The cylinder turns one chamber as the hammer reaches full cock. Each chamber
+ * The hammer turns the cylinder on by one chamber as it reaches full cock, and
+ * the bolt keeps it there when the trigger lets the hammer fall. Each chamber
  * is bored through and its mouth a socket on the cylinder's rear face, loaded
  * through the gate, which swings out on the right from the trough behind the
  * second chamber. The top strap ties the barrel to the frame. Five rounds load
  * it: the chamber under the hammer stays empty.
  */
 export function declareRevolver(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   rounds: number,
   e: AutoMovieArchetypeHandgun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const color: string = e.steelColor;
+  const color: string = colors.steel;
   const height: Quantity = { dimension: "height" };
   const width: Quantity = { dimension: "width" };
   const length: Quantity = { dimension: "length" };
@@ -53,18 +49,21 @@ export function declareRevolver(
   const back: Quantity = { operator: "-", left: breech, right: e.cylinder };
   /** The cylinder's turn after `chambers` chambers, degrees. */
   const turned = (chambers: number): number =>
-    (360 * chambers) / HANDGUN_ACTIONS_CHAMBERS;
+    (360 * chambers) / CHAMBERS.length;
   /** A chamber's middle about the cylinder's axis, the next one on the right. */
   const chamberAt = (k: number): { x: number; y: number } => {
     const angle: number = (turned(k) * Math.PI) / 180;
     return { x: -e.chamber * Math.sin(angle), y: e.chamber * Math.cos(angle) };
   };
+  /** The hammer's angle in degrees from its spur's travel along the arc. */
+  const cocked = (travel: number): number =>
+    (travel / e.spur) * (180 / Math.PI);
   const half = scaled<Dimension>(0.5, width);
   const loading = chamberAt(1);
   const trough: number = 0.5 * e.door.height;
   const middle: number = loading.y - e.chamber;
   const chambers: readonly number[] = Array.from(
-    { length: HANDGUN_ACTIONS_CHAMBERS },
+    { length: CHAMBERS.length },
     (_, k) => k,
   );
   const loaded: readonly IAutoMovieModelDeclaration.INode<
@@ -75,11 +74,11 @@ export function declareRevolver(
       ? []
       : chambers.slice(1).map((k) => ({
           id: `round-${k}`,
-          color: e.roundColor,
-          mass: rounds / (HANDGUN_ACTIONS_CHAMBERS - 1),
+          color: colors.rounds,
+          mass: rounds / (CHAMBERS.length - 1),
           shape: {
             type: "strut",
-            radius: 0.48 * e.chambers,
+            radius: e.cartridge.radius * e.chambers,
             from: {
               part: "cylinder",
               align: { z: "min" },
@@ -88,13 +87,14 @@ export function declareRevolver(
             to: {
               part: "cylinder",
               align: { z: "min" },
-              offset: { ...chamberAt(k), z: 0.95 * e.cylinder },
+              offset: { ...chamberAt(k), z: e.cartridge.length * e.cylinder },
             },
           },
         }));
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
-    e.gripColor,
+    colors.grip,
+    colors.fittings,
     e,
   );
   return {
@@ -160,9 +160,10 @@ export function declareRevolver(
         color,
         shape: {
           type: "box",
-          width: 0.003,
-          height: e.bore - 0.9 * e.barrel,
-          depth: 0.012,
+          width: e.post.width,
+          // Its foot is sunk into the barrel, whose top is round.
+          height: e.bore - e.post.foot * e.barrel,
+          depth: e.post.length,
         },
       },
       {
@@ -226,9 +227,6 @@ export function declareRevolver(
     joints: [
       ...hold.joints,
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn hammer until the trigger moves, and
-        // the cylinder where the hammer turned it.
         id: "hammer",
         kind: "hinge",
         at: {
@@ -236,13 +234,13 @@ export function declareRevolver(
           align: { z: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        // The spur's read travel along its arc about the pivot.
-        travel: { arc: HANDGUN_ACTIONS_HAMMER.full, radius: e.spur },
+        // The spur's travel along its arc about the pivot.
+        travel: { arc: e.hammerTravel.full, radius: e.spur },
         carries: ["hammer"],
       },
       {
         id: "cylinder",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "cylinder",
           align: { z: "min" },
@@ -251,7 +249,6 @@ export function declareRevolver(
         travel: 360,
         carries: ["cylinder", ...loaded.map(({ id: part }) => part)],
         rides: null,
-        follows: { type: "stroke", id: "hammer", travel: turned(1) },
       },
       {
         id: "gate",
@@ -269,16 +266,7 @@ export function declareRevolver(
     sites: touching([
       ...hold.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, e.bore),
-      ...(
-        [
-          "chamber1",
-          "chamber2",
-          "chamber3",
-          "chamber4",
-          "chamber5",
-          "chamber6",
-        ] as const
-      ).map(
+      ...CHAMBERS.map(
         (
           chamber,
           k: number,
@@ -287,7 +275,6 @@ export function declareRevolver(
           Dimension
         > => ({
           id: chamber,
-          kind: "socket",
           at: {
             part: "cylinder",
             align: { z: "min" },
@@ -298,6 +285,30 @@ export function declareRevolver(
         }),
       ),
     ]),
+    rig: {
+      couplings: [
+        caughtUntil<Dimension>(
+          "hammer",
+          "trigger",
+          scaled(e.release, { dimension: "triggerTravel" }),
+          [cocked(e.hammerTravel.half), cocked(e.hammerTravel.full)],
+        ),
+        {
+          // The hand on the hammer pushes the next tooth of the ratchet, and
+          // slides back over it when the hammer falls.
+          type: "table",
+          id: "cylinderHand",
+          leader: { of: "hammer" },
+          follower: { of: "cylinder" },
+          rows: [
+            { leader: 0, follower: 0 },
+            { leader: cocked(e.hammerTravel.full), follower: turned(1) },
+          ],
+          oneWay: { toward: "greater", pitch: turned(1) },
+        },
+        neverBack<Dimension>("cylinder", 360, turned(1)),
+      ],
+    },
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
@@ -305,3 +316,19 @@ export function declareRevolver(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+/** The cylinder's chambers, the first under the hammer. */
+const CHAMBERS = [
+  "chamber1",
+  "chamber2",
+  "chamber3",
+  "chamber4",
+  "chamber5",
+  "chamber6",
+] as const;

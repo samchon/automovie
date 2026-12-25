@@ -6,18 +6,18 @@ import type {
 
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
 import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /** An elastic band that a body draws out: a flat loop, or a tube with handles. */
 export namespace AutoMovieArchetypeResistanceBand {
   /**
    * Declares one band, unstretched on the floor.
    *
-   * A `loop` has its near end at the origin and runs along `+Z`. The joints
+   * A loop, one closed flat band, has its near end at the origin and runs along `+Z`. The joints
    * `swing`, `aim` and `twist` turn the band about the near end and `stretch` draws
    * the far end away, so a near end under the feet or round a post and a far end
-   * in the hands follow any pull. A `tube` lies along `X` with its middle at the origin, and each
-   * half has these four joints of its own.
+   * in the hands follow any pull. A tube with handles lies along `X` with its middle at the origin,
+   * and each half has these four joints of its own.
    *
    * @param params The band's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -34,23 +34,12 @@ export namespace AutoMovieArchetypeResistanceBand {
   }
 
   /**
-   * The kinds of band:
-   *
-   * - `loop`: one closed flat band, long for the whole body or short for the legs.
-   * - `tube`: a round tube with a handle at either end.
-   */
-  export type Kind = "loop" | "tube";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ loop: true, tube: true });
-
-  /**
-   * The affordance ids. Of either kind:
+   * The affordance ids. Of either band:
    *
    * - `tread`: the top of what the feet hold down: a loop's near end or a tube's
    *   middle.
    *
-   * Of a `loop`:
+   * Of a loop:
    *
    * - `near`, `far`: the two ends, each closed on by a hand.
    * - `nearLoop`, `farLoop`: with an `opening`, the round room inside each end, for
@@ -61,7 +50,7 @@ export namespace AutoMovieArchetypeResistanceBand {
    * - `twist`: the turn of the band about its length, degrees.
    * - `stretch`: how far the far end is drawn out, metres.
    *
-   * Of a `tube`:
+   * Of a tube:
    *
    * - `leftGrip`, `rightGrip`: the handles, at `+X` and `-X`.
    * - `leftSwing`, `leftAim`, `leftTwist` and `rightSwing`, `rightAim`, `rightTwist`:
@@ -74,7 +63,7 @@ export namespace AutoMovieArchetypeResistanceBand {
     | "leftGrip" | "leftSwing" | "leftAim" | "leftTwist" | "leftStretch"
     | "rightGrip" | "rightSwing" | "rightAim" | "rightTwist" | "rightStretch";
 
-  /** Every dimension of either kind, described at the parameters of each. */
+  /** Every dimension of either band, described at the parameters of each. */
   export type Dimension =
     | "length" | "stretch" | "mass" | "pull"
     | "width" | "thickness" | "opening"
@@ -88,12 +77,26 @@ export namespace AutoMovieArchetypeResistanceBand {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
-  /** The parameters of either kind. */
+  /** The parameters of a loop, or of a tube, which has handles. */
   export type IParams = ILoopParams | ITubeParams;
 
-  /** What both kinds state. Lengths are in metres. */
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `band`: the elastic.
+   * - `handles`: a tube's handles and their straps.
+   */
+  export type Colored = "band" | "handles";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.resistanceBand;
+
+  /** What both state. Lengths are in metres. */
   export interface ICommonParams {
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `resistanceBand` when absent. */
     id?: string;
@@ -102,20 +105,14 @@ export namespace AutoMovieArchetypeResistanceBand {
     mass: number;
 
     /**
-     * Newtons that draw the band to twice its length, as makers state them. The
-     * compiled model reports it; the band itself does not pull yet.
+     * Newtons that draw the band to twice its length, as makers state them. It draws the
+     * `stretch` of the band back in proportion. Absent, that force is unknown.
      */
     pull?: number;
-
-    /** Flat sRGB swatch of the elastic; black when absent. */
-    color?: string;
   }
 
   /** A closed flat band. */
   export interface ILoopParams extends ICommonParams {
-    /** Discriminator. */
-    kind: "loop";
-
     /** Between the middles of the two ends at rest. */
     length: number;
 
@@ -134,9 +131,6 @@ export namespace AutoMovieArchetypeResistanceBand {
 
   /** A round tube with two handles. */
   export interface ITubeParams extends ICommonParams {
-    /** Discriminator. */
-    kind: "tube";
-
     /** The tube at rest, from end to end without its handles. */
     length: number;
 

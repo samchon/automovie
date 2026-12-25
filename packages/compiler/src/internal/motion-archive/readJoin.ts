@@ -7,8 +7,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
-type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
-
 /**
  * Read the state just before the second at which a staging goes on, and what is wrong with
  * the motion or the second that were handed over. Without a state nothing goes before.
@@ -21,9 +19,19 @@ export function readJoin(continues: IAutoMovieStagingContinuation | undefined): 
   const { motion, second }: IAutoMovieStagingContinuation = continues;
   const read: IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> =
     AutoMovieKinematicsMotionPlaying.state({ motion, second, side: "left" });
-  const findings: readonly Finding[] = [...(read.success ? [] : read.errors), ...(read.warnings ?? [])];
+  const findings: readonly Finding[] = [
+    ...(read.success ? [] : read.errors),
+    ...(read.warnings ?? []),
+  ];
   return {
     state: read.value,
-    findings: findings.map((one: Finding): Finding => ({ ...one, segments: ["continues", ...one.segments] })),
+    findings: findings.map(
+      (one: Finding): Finding => ({
+        ...one,
+        segments: ["continues", ...one.segments],
+      }),
+    ),
   };
 }
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;

@@ -59,4 +59,3 @@ interface IScaffoldSettings {
   catalogs: Record<string, Record<string, string>>;
   allowBuilds: Record<string, boolean>;
 }
-

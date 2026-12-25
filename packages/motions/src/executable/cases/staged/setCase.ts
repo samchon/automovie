@@ -1,19 +1,21 @@
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
+import { beatsOf } from "../../../internal/whole-body/beatsOf";
+import type { floorWays } from "../../../internal/whole-body/floorWays";
 import type { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
-import type { sized } from "./sized";
+import type { sized } from "../../../internal/whole-body/sized";
+import { standsOn } from "../../../internal/whole-body/standsOn";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * The person `a` stands and goes through positions while the feet leave the ground and come back:
@@ -23,18 +25,13 @@ import type { sized } from "./sized";
  * lengths of the body.
  */
 export function setCase(name: string, { positions, contacts, balanced, fingers = {}, beside, also }: setCase.ISet): IStagedCase {
-  const [first, ...others] = positions.map(({ arrives, arms: [swing, elbow], hands, meets }): handCase.IStroke =>
-    ({ arrives, hands: { ...onSides({ fingers, at: armAt(swing, elbow) }), ...hands }, meets }));
+  const [first, ...others] = positions.map(({ arrives, arms, hands, meets }): handCase.IStroke =>
+    ({ arrives, hands: { ...onSides({ fingers, arm: arms }), ...hands }, meets }));
   return handCase(name, {
     back: null, strokes: [first!, ...others], also, beside,
     stands: () => [AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, contacts, balanced,
-      beats: [
-        beat("still", setCase.BEGIN),
-        ...positions.map(({ name: id, arrives, hips, chest = hips, feet = [], sets = null }, index) => beat(id, arrives, {
-          root: hips === null ? null : setCase.hipsAt(hips), named: [...(chest === null ? [] : [setCase.chestAt(chest)]), ...feet], sets: index === 0 ? "still" : sets,
-        })),
-      ],
+      beats: [beat("still", setCase.BEGIN), ...beatsOf({ body: "a", stood: STAGE_START }, positions)],
     })],
   });
 }
@@ -65,28 +62,7 @@ export namespace setCase {
   }
 
   /** How the body is at a moment. */
-  export interface IPosition {
-    /** Its name, which no other position has. */
-    readonly name: string;
-
-    /** Seconds since the position before. */
-    readonly arrives: number;
-
-    /** Where the hips are. `null`, the weight and the feet say it, as in a flight. */
-    readonly hips: sized.IShift | null;
-
-    /** How far the chest is to the left and ahead, which says how the trunk leans. Upright over the hips when absent. `null`, joints say it. */
-    readonly chest?: Omit<sized.IShift, "y"> | null;
-
-    /** Position at which hips, chest and feet set out, such as the landing before. They pass on from where they were led last when absent. */
-    readonly sets?: string;
-
-    /** Feet that are led through the air. */
-    readonly feet?: readonly IAutoMovieMotionPlacing[];
-
-    /** Degrees at the shoulder and at the elbow, as `armAt` counts them. */
-    readonly arms: readonly [swing: number, elbow: number];
-
+  export interface IPosition extends Omit<floorWays.IPosition, "hands"> {
     /** Hands that go elsewhere than `arms` says. */
     readonly hands?: handCase.IStroke["hands"];
 
@@ -94,16 +70,34 @@ export namespace setCase {
     readonly meets?: handCase.IStroke["meets"];
   }
 
+  /** The body of a position, whatever its name and its time. */
+  export type IPose = Omit<IPosition, "name" | "arrives">;
+
+  /** What is seen beside the positions. */
+  export type ISeen = NonNullable<ISet["also"]>;
+
+  /** Numbers of both times that an exercise is done. */
+  export const TWICE: readonly number[] = [1, 2];
+
+  /** Arms long over the head, which is where a bar or a rim is reached. */
+  export const REACHED = [175, 5] as const;
+
+  /** Upright on both feet, with arms that hang. */
+  export const STANDS = { hips: {}, arms: HANGING } as const satisfies IPose;
+
+  /** Up on the toes, to reach what is over the head. */
+  export const TIPTOE: IPose = { hips: limbs.metres({ y: 0.05, z: 0.03 }), arms: REACHED };
+
   /** Seconds of standing before the first position sets out. */
   export const BEGIN: number = 0.3;
 
   /** The hips at a place, facing ahead. */
-  export function hipsAt({ x = 0, y = 0, z = 0 }: sized.IShift): IAutoMovieMotionPlacing {
-    return { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x, y, z }, facing: 0, spread: { distance: 0.04, angle: 8 } };
+  export function hipsAt(place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing {
+    return standsOn({ body: "a", stood: STAGE_START }).hipsAt(place, over);
   }
 
   /** The chest over a place. Its height follows. */
-  export function chestAt({ x = 0, z = 0 }: Omit<sized.IShift, "y">): IAutoMovieMotionPlacing {
-    return { frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), place: { x, z }, spread: { distance: 0.04, angle: 15 } };
+  export function chestAt(place: Omit<sized.IShift, "y">, over?: sized.IShift): IAutoMovieMotionPlacing {
+    return standsOn({ body: "a", stood: STAGE_START }).chestAt(place, over);
   }
 }

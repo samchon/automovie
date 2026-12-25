@@ -14,7 +14,6 @@ type Changes = Partial<Record<AutoMovieArchetypeDeskMonitor.Dimension, number>>;
 
 const monitor = (kind: AutoMovieArchetypeDeskMonitor.Kind, changes: Changes = {}) =>
   AutoMovieArchetypeDeskMonitor.create({
-    location: { file: "src/executable/cases/deskMonitorCases.ts", line: 16, column: 3 },
     kind,
     ...AutoMovieArchetypeDeskMonitor.REFERENCE[kind],
     ...changes,
@@ -78,6 +77,20 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "deskMonitor-three-panels": {
+    create: () => AutoMovieArchetypeDeskMonitor.create({ kind: "dualStand", panels: 3, ...D }),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("screen3", "z", 0),
+      ...placedAt("secondScreen", { x: 0 }),
+      {
+        name: "the second and the third panel stand the stated gap apart",
+        read: { type: "gap", from: ["secondPanel"], to: ["panel3"] },
+        equals: D.screenGap,
+        within: 1e-6,
+      },
+    ],
+  },
   "deskMonitor-raised": {
     create: () => monitor("single"),
     state: travelEndState("height"),
@@ -130,7 +143,6 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskMonitor-large": {
     create: () =>
       AutoMovieArchetypeDeskMonitor.create({
-        location: { file: "src/executable/cases/deskMonitorCases.ts", line: 140, column: 7 },
         kind: "single",
         panelWidth: 0.7,
         panelHeight: 0.4,
@@ -164,11 +176,11 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deskMonitor-gap-on-single": fault({ screenGap: 0.02 }, OTHER_KIND_REASON),
   "deskMonitor-bezel-over-width": fault(
-    { panelWidth: 0.02 },
+    { panelWidth: 0.015 },
     "The bezel leaves a screen across the panel.",
   ),
   "deskMonitor-bezel-over-height": fault(
-    { panelHeight: 0.02 },
+    { panelHeight: 0.015 },
     "The bezel leaves a screen down the panel.",
   ),
   "deskMonitor-panel-on-base": {
@@ -176,7 +188,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "deskMonitor-column-out-of-sleeve": fault(
-    { columnTravel: 0.15 },
+    { columnTravel: 0.17 },
     "The raised column stays in its sleeve.",
   ),
   "deskMonitor-head-in-sleeve": fault(

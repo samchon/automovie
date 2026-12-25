@@ -1,0 +1,95 @@
+import type { IAutoMovieModel, IAutoMovieRig, IAutoMovieRigRange } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { createModel } from "../test/engine/createModel";
+import { primitivePart } from "../test/engine/primitivePart";
+import type { IModelTemplate } from "./IModelTemplate";
+import type { IOwnedResource } from "./IOwnedResource";
+import { buildModelTemplate } from "./buildModelTemplate";
+import { mountModelTemplate } from "./mountModelTemplate";
+
+const EVEN = { x: 0, y: 0, z: 0, w: 1 } as const;
+const cube = { type: "box", width: 1, height: 1, depth: 1 } as const;
+const at = (x: number) => ({ translation: { x, y: 0, z: 0 }, rotation: EVEN, scale: { x: 1, y: 1, z: 1 } });
+
+/**
+ * A cube that slides along x on a frame with a post at 3 metres, and a second cube that
+ * a table lets follow it at twice the way from its place at -10 metres.
+ */
+function slider(
+  range: IAutoMovieRigRange | null,
+  more: Partial<Pick<IAutoMovieModel, "fits">> = {},
+  table: boolean = false,
+): IAutoMovieModel {
+  const slide = (id: string, x: number, free: IAutoMovieRigRange | null) => ({
+    id, parent: "frame", child: id, frame: { position: { x, y: 0, z: 0 }, rotation: EVEN },
+    motion: { type: "axes" as const, axes: [{ id: "way", motion: "slide" as const, direction: { x: 1, y: 0, z: 0 }, range: free, rest: 0 }] },
+  });
+  const rig: IAutoMovieRig = {
+    type: "rig", id: "slider",
+    links: ["frame", "car", "tail"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [slide("car", 0, range), slide("tail", -10, null)],
+    couplings: table ? [{
+      type: "table", id: "pull", leader: { of: "car" }, follower: { of: "tail" },
+      rows: [{ leader: -10, follower: -20 }, { leader: 10, follower: 20 }],
+    }] : [],
+  };
+  return {
+    ...createModel({ rig, root: { position: { x: 0, y: 0, z: 0 }, rotation: EVEN } }),
+    id: "slider",
+    ...more,
+    parts: [
+      { ...primitivePart("car", cube), attachedBone: "car" },
+      { ...primitivePart("tail", cube), attachedBone: "tail" },
+      { ...primitivePart("post", cube, at(3)), attachedBone: "frame" },
+    ],
+  };
+}
+
+/** What a mounted copy of the model tells of overlaps. */
+function told(model: IAutoMovieModel): readonly string[] {
+  const owned: IOwnedResource[] = [];
+  const own = <Resource extends IOwnedResource>(resource: Resource): Resource => {
+    owned.push(resource);
+    return resource;
+  };
+  const template: IModelTemplate = buildModelTemplate(model, undefined, own);
+  const faults = readDrawFaults(mountModelTemplate(model, template, own).built.object);
+  for (const resource of owned) resource.dispose();
+  return faults.filter(({ code }) => code.startsWith("parts-overlap")).map(({ code, message }) => `${code}: ${message}`);
+}
+
+test("a joint whose end turns one part into another is told with its value and the pair", (): void => {
+  assert.deepEqual(told(slider({ least: -1, most: 1.9 })), []);
+  const [one, ...none] = told(slider({ least: -1, most: 2.2 }));
+  assert.match(one!, /^parts-overlap-at-end: The parts "car" and "post" of the model "slider" lie 0\.\d+ m/);
+  assert.match(one!, /with the joint "car" at its "way" of 2\.2 m alone/);
+  assert.deepEqual(none, []);
+  // Without a stated end there is nothing to look at.
+  assert.deepEqual(told(slider(null)), []);
+});
+
+test("a fit admits its depth at an end too", (): void => {
+  const parts: readonly string[] = ["car", "post"];
+  assert.deepEqual(told(slider({ least: 0, most: 2.2 }, { fits: [{ parts, depth: 0.25 }] })), []);
+  assert.equal(told(slider({ least: 0, most: 2.2 }, { fits: [{ parts, depth: 0.1 }] })).length, 1);
+});
+
+test("a part that follows the joint is seen where its leader ends", (): void => {
+  // The car stands at 7 metres, clear of the post, and the tail at 4.
+  assert.deepEqual(told(slider({ least: 0, most: 7 }, {}, true)), []);
+  // The car stands at 6.6 metres and the tail in the post, at 3.2.
+  const [one, ...none] = told(slider({ least: 0, most: 6.6 }, {}, true));
+  assert.match(one!, /The parts "tail" and "post".* with the joint "car"/);
+  assert.deepEqual(none, []);
+});
+
+test("parts that overlap as built are told once, and not again at the ends", (): void => {
+  const model: IAutoMovieModel = slider({ least: -0.5, most: 0.5 });
+  model.parts[2]!.transform = at(0.9);
+  const [one, ...none] = told(model);
+  assert.match(one!, /^parts-overlap: The parts "car" and "post"/);
+  assert.deepEqual(none, []);
+});

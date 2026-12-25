@@ -8,20 +8,20 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
-
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
 /**
  * A Y-shaped peeler lying along `+Z`: a handle, two arms and a slotted blade
- * across their ends whose cutting face looks out along `+Z`.
+ * across their ends whose cutting face looks out along `+Z`. A stated `swivel` lets the
+ * blade turn about its own length.
  */
 export function createPeeler(
   params: AutoMovieArchetypeKitchenUtensil.IPeelerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, ...fixed } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const radius = scaled(0.5, handleDiameter);
@@ -29,10 +29,10 @@ export function createPeeler(
   const half = scaled(0.5, headWidth);
   const headLength = quantity<Dimension>("headLength");
   const end = sum<Dimension>(handleLength, headLength);
-  const bend = sum<Dimension>(handleLength, scaled(0.55, headLength));
+  const bend = sum<Dimension>(handleLength, quantity("bendPlace"));
   const armRadius = scaled(0.5, quantity<Dimension>("armDiameter"));
   const bladeDepth = quantity<Dimension>("bladeDepth");
-  const slotHalf = scaled(0.4, headWidth);
+  const slotHalf = scaled(0.5, quantity<Dimension>("slotLength"));
   const slotRise = scaled(0.5, quantity<Dimension>("slotWidth"));
   const arm = (
     side: 1 | -1,
@@ -48,7 +48,7 @@ export function createPeeler(
         { x: scaled(side, half), y: radius, z: end },
       ],
     },
-    color: "#c5c9ce",
+    color: painted.steel,
     surface: "steel",
   });
   return {
@@ -67,7 +67,11 @@ export function createPeeler(
         headWidth: "The blade spans between the arms.",
         bladeDepth: "The blade has a positive depth.",
         mass: "The peeler has a positive mass.",
+        ...(fixed.swivel === undefined
+          ? {}
+          : { swivel: "A blade that swivels turns." }),
       },
+      // Estimates, which stand until the author states the sizes.
       open: {
         armDiameter: [
           scaled(0.36, handleDiameter),
@@ -78,31 +82,37 @@ export function createPeeler(
           "The blade has a positive thickness.",
         ],
         slotWidth: [scaled(0.3, bladeDepth), "The peel passes the slot."],
+        slotLength: [scaled(0.8, headWidth), "The slot runs along the blade."],
+        bendPlace: [
+          scaled(0.55, headLength),
+          "The arms spread before they run straight.",
+        ],
+        endLength: [
+          scaled(0.25, handleDiameter),
+          "The handle rounds off at the head.",
+        ],
       },
-      // Every row orders the widths of one peeler along its length.
+      // The slot is a hole of the blade, and the arms run forward to it.
       constraints: [
         {
-          terms: { handleDiameter: 1, armDiameter: -1 },
-          minimum: 0,
-          reason: "The arms are no thicker than the handle.",
-        },
-        {
-          terms: { bladeDepth: 0.8, slotWidth: -1 },
+          terms: { bladeDepth: 1, slotWidth: -1 },
           minimum: 0,
           reason: "The slot leaves the blade its two edges.",
         },
         {
-          terms: { headWidth: 1, handleDiameter: -1 },
+          terms: { headWidth: 1, slotLength: -1, armDiameter: -1 },
           minimum: 0,
-          reason: "The arms spread from the handle to the blade.",
+          reason: "The slot ends between the arms.",
         },
         {
-          terms: { handleDiameter: 1, bladeDepth: -1 },
+          terms: { headLength: 1, bendPlace: -1 },
           minimum: 0,
-          reason: "The blade lies clear of the table beside the handle.",
+          reason: "The arms bend before the blade.",
         },
       ],
     }),
+    // The handle lies on the table and holds the rest off it.
+    relations: [{ type: "above", things: ["armLeft", "armRight", "blade"] }],
     parts: [
       {
         id: "handle",
@@ -113,9 +123,9 @@ export function createPeeler(
           from: { part: null, offset: { y: radius } },
           to: { part: null, offset: { y: radius, z: handleLength } },
           start: radius,
-          end: scaled(0.5, radius),
+          end: quantity<Dimension>("endLength"),
         },
-        color: "#2b2f33",
+        color: painted.handle,
         surface: "plastic",
       },
       arm(1),
@@ -140,7 +150,7 @@ export function createPeeler(
           ],
           depth: quantity<Dimension>("bladeThickness"),
         },
-        color: "#dfe2e6",
+        color: painted.blade,
         surface: "steel",
       },
     ],
@@ -150,10 +160,28 @@ export function createPeeler(
         child: { part: "blade" },
       },
     ],
+    ...(fixed.swivel === undefined
+      ? {}
+      : {
+          joints: [
+            {
+              id: "swivel",
+              kind: "hinge",
+              at: {
+                part: null,
+                offset: { y: radius, z: end },
+                facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+              },
+              travel: quantity<Dimension>("swivel"),
+              reverse: quantity<Dimension>("swivel"),
+              carries: ["blade"],
+              rides: null,
+            } as const,
+          ],
+        }),
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -161,13 +189,11 @@ export function createPeeler(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: handleLength,
       },
       {
         id: "bladeEdge",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "blade",
@@ -186,3 +212,6 @@ export function createPeeler(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;

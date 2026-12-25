@@ -90,9 +90,7 @@ describe("The pose of one moment", (): void => {
     const part = partOf(staging, ["left-stands", "right-stands"]);
     const once = solve(staging, part, rest(staging)).pose;
     const near: IAutoMovieResolvedPose = { bodies: rest(staging).bodies.map((body) => once.bodies.find((one) => one.body === body.body) ?? body) };
-    const { pose: twice, firm } = solve(staging, part, near);
-    // Nothing has to be corrected, so the rows do not bend the cost.
-    assert.ok(firm === null || Math.abs(firm - 1) < 1e-6);
+    const { pose: twice } = solve(staging, part, near);
     twice.bodies.forEach((body, index) => assert.deepEqual([...body.values], [...(once.bodies[index]?.values ?? [])]));
   });
 
@@ -117,7 +115,7 @@ describe("The pose of one moment", (): void => {
       statements: [
         ...EXCAVATOR_DIGS_STAGING.statements.filter((statement) => statement.type === "instant"),
         {
-          type: "goal", id: "far", location: EXCAVATOR_DIGS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } },
+          type: "goal", id: "far", when: { type: "moment", at: { type: "instant", id: "start" } },
           aim: {
             type: "frame", in: { type: "body", body: "excavator", frame: "house" }, frame: { type: "body", body: "excavator", frame: "teeth" },
             hold: { x: { type: "open" }, y: { type: "held", value: 0.8 }, z: { type: "held", value: 0.9 + longest + 1 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
@@ -146,7 +144,7 @@ describe("The pose of one moment", (): void => {
 
   test("an addition that moves a frame gives way to a contact", (): void => {
     const sway: IAutoMovieStagingAddition = {
-      type: "addition", id: "sways", location: PERSON_LIFTS_STAGING.location, ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+      type: "addition", id: "sways", ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
       during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
       on: [{ type: "frame", frame: { type: "body", body: "person" }, in: { type: "world" }, move: { x: 0, y: 1, z: 0 } }],
     };
@@ -170,7 +168,6 @@ describe("The pose of one moment", (): void => {
     assert.deepEqual(solve(staging, turned, rest(staging)).pose, solve(staging, part, rest(staging)).pose);
   });
 
-  const location: IAutoMovieStaging["location"] = { file: "solved.ts", line: 1, column: 1 };
   const DEGREE: number = 180 / Math.PI;
   const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const { fromAxisAngleVector } = AutoMovieGeometryQuaternion;
@@ -183,7 +180,7 @@ describe("The pose of one moment", (): void => {
   const frame = (body: string, name?: string): IAutoMovieFrameReference => ({ type: "body", body, ...(name === undefined ? {} : { frame: name }) });
   const from: IAutoMovieStagingInterval = { type: "interval", from: { type: "instant", id: "start" }, to: null };
   const relate = (id: string, a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, more: Partial<IAutoMovieStagingRelation> = {}): IAutoMovieStagingRelation =>
-    ({ type: "relation", id, location, during: from, a, b, meet: "frames", hold: {}, ...more });
+    ({ type: "relation", id, during: from, a, b, meet: "frames", hold: {}, ...more });
   const close = (value: number, wanted: number, error: number, name: string = ""): void => assert.ok(Math.abs(value - wanted) <= error, `${name}: ${value} in place of ${wanted}`);
 
   type Asked = Partial<AutoMovieKinematicsPoseSolve.IProps>;
@@ -220,7 +217,7 @@ describe("The pose of one moment", (): void => {
   const beside = ([y, z]: readonly [number, number], [a, b]: readonly [number, number], far: number): readonly [number, number] => [y + far * a, z + far * b];
   const valuesOf = ({ pose }: Solved, body: number = 0): Float64Array => pose.bodies.find((one) => one.body === body)!.values;
 
-  test("the departure is the least that a scan of the free turn finds, and firm is the bend of its cost", (): void => {
+  test("the departure is the least that a scan of the free turn finds", (): void => {
     for (const costs of [[1, 1, 1], [1, 1, 100]])
       for (const direction of DIRECTIONS)
         for (const far of [0.02, 0.05]) {
@@ -231,10 +228,7 @@ describe("The pose of one moment", (): void => {
           assert.ok(apart(endOf(valuesOf(solved)), goal) <= 1e-3);
           // Below a thousandth of its range a step is small and the solve ends.
           found.values.forEach((value, index) => close(valuesOf(solved)[index]!, value, 0.35, `${costs} ${goal} ${index}`));
-          close(solved.firm!, found.firm, 0.03, `firm at ${costs} ${goal}`);
         }
-    const here = ask(reachTo(endOf(BASE)));
-    close(here.firm!, 1, 1e-6);
   });
 
   test("a turn is divided by the costs of those that share it", (): void => {
@@ -242,7 +236,6 @@ describe("The pose of one moment", (): void => {
     for (const [costs, wanted] of [[[1, 1, 1], [20, 20, 20]], [[1, 1, 100], [60 / 2.01, 60 / 2.01, 0.6 / 2.01]]] as const) {
       const solved = ask(stated, { costs: Float64Array.from(costs) });
       wanted.forEach((value, index) => close(valuesOf(solved)[index]!, value, 1e-3));
-      close(solved.firm!, 1, 1e-6);
     }
   });
 
@@ -278,6 +271,26 @@ describe("The pose of one moment", (): void => {
         }
         close(apart(endOf(valuesOf(solved)), goal), lack, 2e-3);
       }
+  });
+
+  test("a chain of 200 hinges reaches its place, and one beyond its length is told with what lacks", (): void => {
+    const lengths: readonly number[] = new Array<number>(200).fill(0.006);
+    const base: readonly number[] = new Array<number>(200).fill(0.5);
+    const rig: IAutoMovieRig = plane(lengths);
+    const goal: readonly [number, number] = beside(endOf(base, lengths), [-0.6, 0.8], 0.05);
+    const solved = ask(reachTo(goal, base, rig), { rounds: 200 });
+    assert.equal(valuesOf(solved).length, 200);
+    assert.ok(meets(solved));
+    assert.ok(apart(endOf(valuesOf(solved), lengths), goal) <= 1e-3);
+    const lack: number = 0.1;
+    const beyond: readonly [number, number] = [(1.2 + lack) * Math.cos(40 / DEGREE), (1.2 + lack) * Math.sin(40 / DEGREE)];
+    const missed = ask(reachTo(beyond, base, rig), { rounds: 200 });
+    assert.ok(missed.answers.length > 0);
+    for (const { outcome } of missed.answers) {
+      assert.ok(outcome.type === "impossible");
+      close(outcome.remains.value, lack, 1e-9);
+    }
+    assert.ok(apart(endOf(valuesOf(missed), lengths), beyond) >= lack - 1e-9);
   });
 
   test("the stronger of two wishes is met, and the weaker one misses only what is left", (): void => {
@@ -366,7 +379,10 @@ describe("The pose of one moment", (): void => {
         const now = ask(reachTo(beside(start, direction, step / 100)), { rounds: 200 });
         if (!meets(now)) break;
         const jump: number = valuesOf(now).reduce((most, value, index) => Math.max(most, Math.abs(value - valuesOf(before)[index]!)), 0);
-        if (jump > 10) assert.ok(before.firm !== null && before.firm < 0.5, `${direction}, ${step} cm: ${jump} degrees after ${before.firm}`);
+        if (jump > 10) {
+          const { firm } = scanPlaneChain({ lengths: LENGTHS, base: BASE, costs: [1, 1, 1], place: beside(start, direction, (step - 1) / 100) });
+          assert.ok(firm < 0.5, `${direction}, ${step} cm: ${jump} degrees after ${firm}`);
+        }
         if (step <= 10) valuesOf(now).forEach((value, index) => close(value, BASE[index]!, 10 * step, `${direction}, ${step} cm`));
         before = now;
       }
@@ -436,10 +452,13 @@ describe("The pose of one moment", (): void => {
       const { rates } = solved.pose.bodies[0]!;
       assert.ok(rates !== null);
       const step: number = 1e-3;
-      const [behind, ahead] = [-step, step].map((seconds) => scanPlaneChain({ lengths: LENGTHS, base: BASE, costs: [1, 1, 1], place: [start[0] + seconds * vy, start[1] + seconds * vz] }).values);
-      const wanted: readonly number[] = ahead!.map((value, index) => (value - behind![index]!) / (2 * step));
-      const greatest: number = Math.max(...wanted.map((rate) => Math.abs(rate)));
-      wanted.forEach((rate, index) => close(rates[index]!, rate, 0.02 * greatest, `${vy} ${vz} ${index}`));
+      // The base stands still, so the least rates have no part along the turns that leave the tip where it is.
+      const values = valuesOf(solved);
+      const [tip, hinges] = [endOf(values), LENGTHS.map((_, link) => endOf(values, LENGTHS, link))];
+      const [up, along] = [hinges.map(([, z]) => z - tip[1]), hinges.map(([y]) => tip[0] - y)];
+      const free: readonly number[] = [0, 1, 2].map((index) => up[(index + 1) % 3]! * along[(index + 2) % 3]! - up[(index + 2) % 3]! * along[(index + 1) % 3]!);
+      const part: number = free.reduce((sum, one, index) => sum + one * rates[index]!, 0);
+      close(part / (Math.hypot(...free) * Math.hypot(...rates)), 0, 1e-6, `${vy} ${vz}`);
       const [then, later] = [-step, step].map((seconds) => endOf(valuesOf(solved).map((value, index) => value + seconds * rates[index]!)));
       close((later![0] - then![0]) / (2 * step), vy, 1e-4);
       close((later![1] - then![1]) / (2 * step), vz, 1e-4);
@@ -474,62 +493,6 @@ describe("The pose of one moment", (): void => {
     assert.ok(inward >= 2, "no rate that leads inward was tried");
   });
 
-  test("a pose stays the easiest with its rates, also where it is not firm and where a speed is wanted", (): void => {
-    /** A chain, the turns that it departs from, the cost of each and the places of its end. */
-    interface IBent {
-      readonly lengths: readonly number[];
-      readonly base: readonly number[];
-      readonly costs: readonly number[];
-      readonly goals: readonly (readonly [y: number, z: number])[];
-    }
-    const [lengths, base]: readonly (readonly number[])[] = [[0.3, 0.25, 0.2, 0.2, 0.15], [20, 25, 30, 25, 20]];
-    const bent: IBent = { lengths: lengths!, base: base!, costs: [1, 1, 1, 1, 1], goals: DIRECTIONS.flatMap((direction) => [0.04, 0.12, 0.2].map((far) => beside(endOf(base!, lengths!), direction, far))) };
-    // Three equal links that are nearly straight are pressed together, as a rod that buckles. With these costs the
-    // least cost lies along (1, 0, -3) with the load 2 (1 - s0 / s), and the way beside it bends for the load 3.
-    // So from s0 = 2 to s = 12 degrees the pose is firm by 1 - (2 / 3) (1 - 1 / 6) = 0.44, for small turns.
-    const pressed: IBent = { lengths: [0.4, 0.4, 0.4], base: [2, 0, -6], costs: [3, 0.5, 1], goals: [endOf([12, 0, -36], [0.4, 0.4, 0.4])] };
-    const speed: readonly [y: number, z: number] = [0.2, -0.3];
-    const bodyOf = (y: number, z: number) => ({ linear: { x: 0, y, z }, angular: { x: 0, y: 0, z: 0 } });
-    /** The part of the slope of the cost along the turns that leave the end of the chain where it is, radians. */
-    const openPart = ({ lengths, base, costs }: IBent, values: ArrayLike<number>): readonly number[] => {
-      const product = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * b[index]!, 0);
-      const without = (from: readonly number[], other: readonly number[]): readonly number[] => from.map((one, index) => one - (product(from, other) / product(other, other)) * other[index]!);
-      const [y, z] = endOf(values, lengths);
-      const hinges = lengths.map((_, link) => endOf(values, lengths, link));
-      const up: readonly number[] = hinges.map(([, at]) => at - z);
-      const along: readonly number[] = without(hinges.map(([at]) => y - at), up);
-      return without(without(base.map((value, index) => (costs[index]! * (values[index]! - value)) / DEGREE), up), along);
-    };
-    let soft: number = 0;
-    for (const chain of [bent, pressed])
-      for (const [y, z] of chain.goals)
-        for (const wanted of [false, true]) {
-          const { lengths, base, costs } = chain;
-          const stated = stateBodies({
-            bodies: [{ rig: plane(lengths), fixed: true, values: joints(base) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, y, z) }],
-            statements: [wanted
-              ? wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y, z }, speed: { velocity: { linear: { x: 0, y: speed[0], z: speed[1] } }, speedTolerance: 0.001 } })
-              : wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
-          });
-          const solved = ask(stated, { rounds: 200, costs: Float64Array.from(costs), near: { bodies: stated.pose.bodies.map((one) => ({
-            ...one, velocity: one.body === 1 && !wanted ? bodyOf(...speed) : bodyOf(0, 0), rates: new Float64Array(one.values.length),
-          })) } });
-          if (chain === pressed) assert.ok(meets(solved) && solved.eased && solved.firm !== null && solved.firm < 0.5, `firm ${solved.firm}, eased ${solved.eased}`);
-          if (!meets(solved) || !solved.eased) continue;
-          if (solved.firm !== null && solved.firm < 0.5) ++soft;
-          const { rates, values } = solved.pose.bodies[0]!;
-          assert.ok(rates !== null);
-          const step: number = 1e-4;
-          const [then, later] = [-step, step].map((seconds) => openPart(chain, values.map((value, index) => value + seconds * rates[index]!)));
-          const greatest: number = Math.max(...rates.map(Math.abs)) / DEGREE;
-          // The pose itself is at rest within a thousandth of a range, as in the test above.
-          then!.forEach((one, index) => close((later![index]! - one) / (2 * step), 0, 0.02 * greatest, `${wanted}, ${y} ${z}, ${index}`));
-          const [behind, ahead] = [-step, step].map((seconds) => endOf(values.map((value, index) => value + seconds * rates[index]!), lengths));
-          speed.forEach((one, axis) => close((ahead![axis]! - behind![axis]!) / (2 * step), one, 1e-4));
-        }
-    assert.ok(soft > 0, "no pose with a small bend of its cost was tried");
-  });
-
   test("a speed that a stretched chain cannot give is told and moves no pose", (): void => {
     const build = (speed: IAutoMovieVector3 | null): stateBodies.IStated => stateBodies({
       bodies: [{ rig: plane(LENGTHS), fixed: true }],
@@ -552,7 +515,7 @@ describe("The pose of one moment", (): void => {
   });
 
   const sway = (body: string): IAutoMovieStagingAddition => ({
-    type: "addition", id: "sways", location, ramp: 0, during: from, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+    type: "addition", id: "sways", ramp: 0, during: from, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
     on: [{ type: "frame", frame: frame(body, "tip"), in: { type: "world" }, move: { x: 0, y: 0.02, z: 0 } }],
   });
   const lifted = (stated: stateBodies.IStated, pose: IAutoMovieResolvedPose, body: string, height: number): AutoMovieKinematicsPoseSolve.IProps["moved"] => {
@@ -605,7 +568,7 @@ describe("The pose of one moment", (): void => {
   const wall = (front: number, back: number, top: number, low: number = -2): stateBodies.IBody => ({
     fixed: true, place: place(0, (top + low) / 2, (front + back) / 2),
     rig: {
-      type: "rig", id: "wall", location, materials: [{ id: "steel", friction: 0.4 }],
+      type: "rig", id: "wall", materials: [{ id: "steel", friction: 0.4 }],
       links: [{ id: "wall", mass: null, solids: [{ kind: "box", id: "stone", material: "steel", halfExtents: { x: 1, y: (top - low) / 2, z: (back - front) / 2 }, transform: place(0, 0, 0) }] }],
     },
   });
@@ -613,7 +576,7 @@ describe("The pose of one moment", (): void => {
     bodies: [{ rig: bars(LENGTHS), fixed: true, values: joints(base) }, barrier],
     statements: [
       wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y: goal[0], z: goal[1] } }),
-      { type: "meeting", id: "keeps", location, during: from, a: { bodies: ["plane"] }, b: { bodies: ["wall"] }, law: { type: "clear" } },
+      { type: "meeting", id: "keeps", during: from, a: { bodies: ["plane"] }, b: { bodies: ["wall"] }, law: { type: "clear" } },
     ],
   });
   const pairs = (stated: stateBodies.IStated, gap: number, slack: number): NonNullable<AutoMovieKinematicsPoseSolve.IProps["solids"]> =>
@@ -643,7 +606,29 @@ describe("The pose of one moment", (): void => {
       const missed = answersOf(stated, solved, "asked");
       assert.ok(missed.some(({ outcome }) => outcome.type === "nearest"));
       assert.ok(againstOf(missed).includes("keeps"), `${JSON.stringify(missed)} at ${valuesOf(solved)}`);
-      assert.equal(solved.firm, null);
+    }
+  });
+
+  test("four legs that lie in one another at rest open no farther than their gap asks", (): void => {
+    const comfort = { type: "square", below: 1, above: 1 } as const;
+    const [gap, side]: readonly [number, number] = [0.005, 0.078];
+    const rig: IAutoMovieRig = {
+      ...FOUR_LEGGED_RIG,
+      joints: FOUR_LEGGED_RIG.joints!.map((joint) => ({
+        ...joint,
+        ...(joint.id.endsWith("-upper") ? { frame: { ...joint.frame, position: { ...joint.frame!.position, x: Math.sign(joint.frame!.position.x) * side } } } : {}),
+        ...(joint.motion.type === "axes" ? { motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, comfort })) } } : {}),
+      })),
+    };
+    const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+    const solids = prepareSolids(stated.staging, ["fore", "hind"].map((pair) => ({ a: ["four-legged", `${pair}-left-upper`], b: ["four-legged", `${pair}-right-upper`], gap })));
+    const { pose } = ask(stated, { solids, habits: Int32Array.from(stated.staging.bodies[0]!.rig.coordinates.keys()), rounds: 200 });
+    // The upper legs have a radius of 0.08 metres and are nearest where their upper caps have their middle, 0.08 below the hip.
+    const sine: number = (0.08 + gap / 2 - side) / 0.08;
+    for (const [name, sign, z] of [["fore-left", 1, 1.3], ["fore-right", -1, 1.3], ["hind-left", 1, -0.3], ["hind-right", -1, -0.3]] as const) {
+      const { position } = placePart(stated.staging, pose, "four-legged", `${name}-hoof`);
+      close(position.x, sign * (side + 1.1 * sine), 0.01, `${name} opens`);
+      close(position.z, z, 0.01, `${name} hangs down`);
     }
   });
 
@@ -672,7 +657,6 @@ describe("The pose of one moment", (): void => {
     assert.ok(meets(pressed));
     close(valuesOf(pressed)[2]!, 42, 1e-9);
     assert.deepEqual(pressed.limits, [{ type: "limit", body: "plane", part: "joint-3", field: "range", limit: { value: 42, unit: "deg" } }]);
-    assert.equal(pressed.firm, null);
     assert.deepEqual(ask(reachTo(endOf([25, 35, 35]), BASE, narrow()), { costs: cheap }).limits, []);
 
     // With the attitude asked too, both sides of the elbow need more than the last joint has.
@@ -747,7 +731,7 @@ describe("The pose of one moment", (): void => {
       twistBySwing: [{ x: 0, y: 0, range: { least: -10, most: 10 } }, { x: 60, y: 0, range: { least: -60, most: 60 } }, { x: 0, y: 60, range: { least: -10, most: 10 } }],
     } }]);
     const knob = stateBodies({ bodies: [{ rig: twisted, fixed: true, values: [{ of: "joint-1", axis: "x", value: 15 }] }], statements: [{
-      type: "goal", id: "asked", location, when: { type: "moment", at: { type: "instant", id: "start" } },
+      type: "goal", id: "asked", when: { type: "moment", at: { type: "instant", id: "start" } },
       aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "knob", of: "joint-1", axis: "twist" } }, within: { least: 35, most: 35 } },
     }] });
     const swung = ask(knob, { rounds: 200 });
@@ -873,7 +857,7 @@ describe("The pose of one moment", (): void => {
 
   /** A thing of one link that is held at its root. Who carries it carries its 200 grams. */
   const thing = (id: string): IAutoMovieRig => ({
-    type: "rig", id, location,
+    type: "rig", id,
     links: [{ id, mass: { mass: 0.2, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: { x: 0, y: 0, z: 0 } }, solids: [] }],
   });
 
@@ -995,7 +979,7 @@ describe("The pose of one moment", (): void => {
       bodies: [{ rig: plane(LENGTHS), fixed: true, values: joints(BASE) }],
       statements: [
         wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y: 0.45, z: 0.8 } }),
-        { type: "goal", id: "kept", location, when: { type: "moment", at: { type: "instant", id: "start" } }, aim: { type: "measure", measure: { type: "angle", a: frame("plane"), axisA: X, b: frame("plane", "tip"), axisB: X, about: X }, within: { least: 0, most: 0 } } },
+        { type: "goal", id: "kept", when: { type: "moment", at: { type: "instant", id: "start" } }, aim: { type: "measure", measure: { type: "angle", a: frame("plane"), axisA: X, b: frame("plane", "tip"), axisB: X, about: X }, within: { least: 0, most: 0 } } },
       ],
     });
     const answer = AutoMovieKinematicsPoseSolve.solve(askPose(both));

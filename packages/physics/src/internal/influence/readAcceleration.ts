@@ -16,9 +16,15 @@ export function readAcceleration(
   place: ArrayLike<number>,
 ): [number, number, number] {
   const share: number = readSize(size, second);
-  const sum: [number, number, number] = even ? turnVector(frame, even, share) : [0, 0, 0];
+  const sum: [number, number, number] = even
+    ? turnVector(frame, even, share)
+    : [0, 0, 0];
   if (central === 0) return sum;
-  const [x, y, z]: [number, number, number] = [place[0] - frame[0], place[1] - frame[1], place[2] - frame[2]];
+  const [x, y, z]: [number, number, number] = [
+    place[0] - frame[0],
+    place[1] - frame[1],
+    place[2] - frame[2],
+  ];
   const distance: number = Math.sqrt(x * x + y * y + z * z);
   if (distance === 0) return sum;
   const pull: number = (share * central) / (distance * distance * distance);

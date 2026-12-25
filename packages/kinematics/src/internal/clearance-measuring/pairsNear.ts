@@ -2,12 +2,10 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IPairTable } from "./IPairTable";
 import { pairLinks } from "./pairLinks";
-
-/** Rank of a distance that no statement asks for. */
-const SHARED_RANK: number = 200;
 
 /**
  * Take the pairs that count at a second: the named ones, and all whose links are near.
@@ -23,47 +21,104 @@ export function pairsNear(
   const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  const around: readonly IAutoMovieMotionInterval[] = times.filter(({ start, end }) => start <= second && second <= end);
-  const time: IAutoMovieMotionInterval | undefined = around.find(({ start, end }) => (side === "left" ? start < second : second < end)) ?? around[0];
-  if (time === undefined) return { bodies, first: first.map(() => -1), pairs: [], slack };
+  const around: readonly IAutoMovieMotionInterval[] = times.filter(
+    ({ start, end }) => start <= second && second <= end,
+  );
+  const time: IAutoMovieMotionInterval | undefined = around.find((
+    { start, end },
+  ) => (side === "left" ? start < second : second < end)) ??
+    around[0];
+  if (time === undefined)
+    return { bodies, first: first.map(() => -1), pairs: [], slack };
 
   const table: IPairTable.IDuring = during(time);
   const travel = AutoMovieKinematicsLinkTravel.prepare({
-    movement: { type: "pieces", staging, pieces: pieces.filter(({ interval: { start, end } }) => start <= second && second <= end && (start === end || (side === "left" ? start < second || second === time.start : second < end || second === time.end))) },
+    movement: {
+      type: "pieces",
+      staging,
+      pieces: pieces.filter(
+        ({ interval: { start, end } }) => start <= second && second <= end && (start === end || (side === "left" ? start < second || second === time.start : second < end || second === time.end)),
+      ),
+    },
     bodies: Int32Array.from(new Set(table.units.map(({ body }) => body))),
     interval: { start: second, end: second },
   }).value;
   const places: Float64Array = new Float64Array(7 * travel.links.length);
   travel.place(Float64Array.of(second), places);
   /** Centre and radius of the ball of each link in the world, or `null` where its body has no place. */
-  const balls: readonly (readonly [x: number, y: number, z: number, radius: number] | null)[] = staging.bodies.flatMap(({ rig }, body) =>
-    rig.links.map((_, link) => (travel.first[body]! < 0 ? null : ballOf(first[body]! + link, travel.first[body]! + link))));
+  const balls: readonly (readonly [x: number, y: number, z: number, radius: number] | null)[] = staging.bodies.flatMap(
+    ({ rig }, body) =>
+      rig.links.map((_, link) => (travel.first[body]! < 0
+        ? null
+        : ballOf(first[body]! + link, travel.first[body]! + link))),
+  );
 
-  const pairs = pairLinks(table, moves, first).flatMap(({ pair, statement }): readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[] => {
-    const [one, other] = [balls[pair.a]!, balls[pair.b]!];
-    if (one === null || other === null) return [];
-    const own = named.find(({ a, b }) => {
-      const [from, to]: readonly [number, number] = [first[a.body]! + a.link, first[b.body]! + b.link];
-      return (from === pair.a && to === pair.b) || (from === pair.b && to === pair.a);
-    });
-    const apart: number = Math.sqrt((one[0] - other[0]) ** 2 + (one[1] - other[1]) ** 2 + (one[2] - other[2]) ** 2);
-    if (own === undefined && apart - pair.gap > 2 * (one[3] + other[3])) return [];
-    return [{
-      pair: { ...pair, gap: Math.max(pair.gap, own?.gap ?? pair.gap) },
-      statement: statement < 0 ? null : statement,
-      rank: statement < 0 ? SHARED_RANK : (staging.statements[statement]!.rank ?? SHARED_RANK),
-    }];
-  });
-  const read: ReadonlySet<number> = new Set(pairs.flatMap(({ pair }) => [pair.a, pair.b]));
+  const pairs = pairLinks(table, moves, first).flatMap(
+    (
+      { pair, statement },
+    ): readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[] => {
+      const [one, other] = [balls[pair.a]!, balls[pair.b]!];
+      if (one === null || other === null) return [];
+      const own = named.find(({ a, b }) => {
+        const [from, to]: readonly [number, number] = [
+          first[a.body]! + a.link,
+          first[b.body]! + b.link,
+        ];
+        return (from === pair.a && to === pair.b) || (from === pair.b && to === pair.a);
+      });
+      const apart: number = Math.sqrt(
+        (one[0] - other[0]) ** 2 + (one[1] - other[1]) ** 2 + (one[2] - other[2]) ** 2,
+      );
+      if (own === undefined && apart - pair.gap > 2 * (one[3] + other[3]))
+        return [];
+      return [
+        {
+          pair: { ...pair, gap: Math.max(pair.gap, own?.gap ?? pair.gap) },
+          statement: statement < 0 ? null : statement,
+          rank: staging.statements[statement]?.rank ??
+            AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
+        },
+      ];
+    },
+  );
+  const read: ReadonlySet<number> = new Set(
+    pairs.flatMap(({ pair }) => [pair.a, pair.b]),
+  );
   return {
-    bodies, pairs, slack,
-    first: first.map((begin, body) => (staging.bodies[body]!.rig.links.some((_, link) => read.has(begin + link)) ? begin : -1)),
+    bodies,
+    pairs,
+    slack,
+    first: first.map(
+      (begin, body) => (staging.bodies[body]!.rig.links.some((_, link) =>
+        read.has(begin + link),
+      )
+        ? begin
+        : -1),
+    ),
   };
 
-  function ballOf(link: number, placed: number): readonly [number, number, number, number] {
-    const [x, y, z, radius] = bodies.balls.subarray(4 * link, 4 * link + 4) as unknown as readonly [number, number, number, number];
-    const [px, py, pz, qx, qy, qz, qw] = places.subarray(7 * placed, 7 * placed + 7) as unknown as readonly [number, number, number, number, number, number, number];
-    const [tx, ty, tz] = [2 * (qy * z - qz * y), 2 * (qz * x - qx * z), 2 * (qx * y - qy * x)];
-    return [px + x + qw * tx + qy * tz - qz * ty, py + y + qw * ty + qz * tx - qx * tz, pz + z + qw * tz + qx * ty - qy * tx, radius];
+  function ballOf(
+    link: number,
+    placed: number,
+  ): readonly [number, number, number, number] {
+    const [x, y, z, radius] = bodies.balls.subarray(
+      4 * link,
+      4 * link + 4,
+    ) as unknown as readonly [number, number, number, number];
+    const [px, py, pz, qx, qy, qz, qw] = places.subarray(
+      7 * placed,
+      7 * placed + 7,
+    ) as unknown as readonly [number, number, number, number, number, number, number];
+    const [tx, ty, tz] = [
+      2 * (qy * z - qz * y),
+      2 * (qz * x - qx * z),
+      2 * (qx * y - qy * x),
+    ];
+    return [
+      px + x + qw * tx + qy * tz - qz * ty,
+      py + y + qw * ty + qz * tx - qx * tz,
+      pz + z + qw * tz + qx * ty - qy * tx,
+      radius,
+    ];
   }
 }

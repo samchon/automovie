@@ -4,17 +4,14 @@ import { describe, it } from "vitest";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 describe("readHumanSelfContactRegions", () => {
-  it("groups a helper chain with the body region that carries it", (): void => {
+  it("groups the links that a bone carries with that bone", (): void => {
     const { regions, vertexRegions } = readHumanSelfContactRegions({
       skin: {
         joints: ["head", "rightUpperLid", "rightLowerLid"],
         boneIndices: [1, 0, 0, 0, 2, 0, 0, 0],
         weights: [1, 0, 0, 0, 1, 0, 0, 0],
       },
-      helpers: [
-        { bone: "rightUpperLid", parent: "head" },
-        { bone: "rightLowerLid", parent: "rightUpperLid" },
-      ],
+      carriers: new Map([["rightUpperLid", "head"], ["rightLowerLid", "head"]]),
       owners: ["face"],
       coordinates: [0, 0, 0, 0, 1, 0],
       lining: new Set(),
@@ -28,28 +25,15 @@ describe("readHumanSelfContactRegions", () => {
     const { regions, vertexRegions } = readHumanSelfContactRegions({
       skin: {
         joints: ["hips", "leftUpperArmTwist", "leftUpperArm"],
-        rollHelpers: [
-          {
-            name: "leftUpperArmTwist",
-            parent: "leftUpperArm",
-            source: "leftUpperArm",
-            rest: {
-              translation: { x: 0, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-              scale: { x: 1, y: 1, z: 1 },
-            },
-            rollAxis: "y",
-            weight: -1,
-          },
-        ],
         boneIndices: [0, 1, 2, 0, 1, 0, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0],
         weights: [
           0.7, 0.2, 0.1, 0, 0.6, 0.3, 0.1, 0, 0.5, 0.5, 0, 0, 0, 1, 0, 0,
         ],
       },
-      owners: ["torso", "band.mouth"],
+      carriers: new Map([["leftUpperArmTwist", "leftUpperArm"]]),
+      owners: ["torso", "mouth.slit"],
       coordinates: [0, 0, 0, 0, 0.5, 0, 0, 1, 0, 1, 0, 0],
-      lining: new Set(["band.mouth"]),
+      lining: new Set(["mouth.slit"]),
       parts: [
         { name: "eye.globe", vertexCount: 2 },
         { name: "mouth.tongue", vertexCount: 1 },
@@ -62,7 +46,7 @@ describe("readHumanSelfContactRegions", () => {
       "eye.globe",
       "mouth.tongue",
     ]);
-    // The twist helper's vertex joins the bone it rolls; equal weights keep
+    // The twist link's vertex joins the bone that carries it; equal weights keep
     // the first joint; the lining owner overrides its weights.
     assert.deepEqual(Array.from(vertexRegions), [0, 1, 1, 2, 3, 3, 4]);
   });
@@ -95,13 +79,10 @@ describe("readHumanSelfContactRegions", () => {
           0.72, 0.28, 0, 0, 0, 0, 0, 0,
         ],
       },
-      helpers: [
-        { bone: "leftUpperLegTwist1", parent: "leftUpperLeg" },
-        { bone: "leftUpperLegTwist2", parent: "leftUpperLeg" },
-        { bone: "leftUpperLegTwist3", parent: "leftUpperLeg" },
-        { bone: "leftUpperLegTwist4", parent: "leftUpperLeg" },
-        { bone: "leftUpperArmTwist1", parent: "leftUpperArm" },
-      ],
+      carriers: new Map([
+        ...[1, 2, 3, 4].map((k): [string, string] => [`leftUpperLegTwist${k}`, "leftUpperLeg"]),
+        ["leftUpperArmTwist1", "leftUpperArm"],
+      ]),
       owners: ["body"],
       coordinates: [0, 0, 0, 0, 1, 0],
       lining: new Set(),

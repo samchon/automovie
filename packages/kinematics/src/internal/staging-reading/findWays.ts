@@ -28,17 +28,36 @@ export function findWays(
   { compared, moved, lets }: Pick<IStatementSources, "compared" | "moved" | "lets">,
 ): IReadWays {
   const reads: Set<number> = new Set<number>();
-  for (const source of compared) for (const unknown of between(source)) reads.add(unknown);
-  if (lets !== "moved" || moved === null) return { reads, may: lets === "none" ? new Set<number>() : reads };
-  const goes = ({ body, link }: IReadSource["ends"][number]): boolean => moved.ends.some((end): boolean => end.body === body && end.link === link);
+  for (const source of compared)
+    for (const unknown of between(source)) reads.add(unknown);
+  if (lets !== "moved" || moved === null)
+    return { reads, may: lets === "none" ? new Set<number>() : reads };
+  const goes = ({ body, link }: IReadSource["ends"][number]): boolean => moved.ends.some(
+    (end): boolean => end.body === body && end.link === link,
+  );
   const may: Set<number> = new Set<number>();
   for (const source of compared) {
     const own: readonly ILinkWalk[] = source.ends.filter(goes).map(walk);
     if (own.length === 0) continue;
-    const others: readonly ILinkWalk[] = source.ends.filter((end): boolean => goes(end) === false).map(walk);
-    const joined: boolean = own.some(({ bodies }): boolean => others.some((other): boolean => Array.from(bodies).some((body: number): boolean => other.bodies.has(body))));
+    const others: readonly ILinkWalk[] = source.ends.filter((end): boolean => goes(end) === false).map(
+      walk,
+    );
+    const joined: boolean = own.some(({ bodies }): boolean =>
+      others.some((other): boolean =>
+        Array.from(bodies).some((body: number): boolean =>
+          other.bodies.has(body),
+        ),
+      ),
+    );
     const read: ReadonlySet<number> = new Set<number>(between(source));
-    for (const unknown of read) if (joined || own.some(({ unknowns }): boolean => unknowns.has(unknown))) may.add(unknown);
+    for (const unknown of read)
+      if (
+      joined ||
+      own.some((
+      { unknowns },
+    ): boolean => unknowns.has(unknown))
+    )
+      may.add(unknown);
   }
   return { reads, may };
 
@@ -48,8 +67,19 @@ export function findWays(
     if (first === undefined) return read;
     if (source.world) for (const unknown of first.unknowns) read.add(unknown);
     for (const { unknowns } of rest) {
-      for (const unknown of unknowns) if (source.world || first.unknowns.has(unknown) === false) read.add(unknown);
-      if (source.world === false) for (const unknown of first.unknowns) if (unknowns.has(unknown) === false) read.add(unknown);
+      for (const unknown of unknowns)
+        if (
+        source.world ||
+        first.unknowns.has(unknown) === false
+      )
+        read.add(unknown);
+      if (source.world === false)
+        for (const unknown of first.unknowns)
+        if (
+        unknowns.has(unknown) ===
+        false
+      )
+        read.add(unknown);
     }
     return read;
   }
@@ -58,7 +88,9 @@ export function findWays(
     return ends.map(walk);
   }
 
-  function walk({ body, link }: { readonly body: number; readonly link: number }): ILinkWalk {
+  function walk(
+    { body, link }: { readonly body: number; readonly link: number },
+  ): ILinkWalk {
     return walkUp(staging, roots, holders, { body, link });
   }
 }

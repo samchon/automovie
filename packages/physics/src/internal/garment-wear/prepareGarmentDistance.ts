@@ -2,17 +2,6 @@ import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
 import type { GarmentPoint } from "./GarmentPoint";
 
-/** The nearest place of a surface to a point. */
-interface IGarmentNearest {
-  /** Metres to it, negative from inside. */
-  readonly gap: number;
-  readonly at: GarmentPoint;
-  /** Unit normal of the surface there. */
-  readonly normal: GarmentPoint;
-  /** Unit way that leads out from the surface through the point. */
-  readonly out: GarmentPoint;
-}
-
 /**
  * Prepare one surface for repeated queries of its nearest place.
  *
@@ -27,10 +16,16 @@ export function prepareGarmentDistance(
   open: boolean,
 ): (point: GarmentPoint) => IGarmentNearest {
   const mesh = {
-    positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
+    positions: Array.from(positions),
+    indices: Array.from(indices),
+    normals: null,
+    uvs: null,
+    skin: null,
   };
   const { createMeshWindingQuery, createSignedMeshQuery } = AutoMovieGeometryMeshInspectionOperations;
-  const nearest = createSignedMeshQuery(mesh, { boundary: open ? "open" : "closed" });
+  const nearest = createSignedMeshQuery(mesh, {
+    boundary: open ? "open" : "closed",
+  });
   const winding = createMeshWindingQuery(mesh);
   return (point) => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
@@ -40,7 +35,24 @@ export function prepareGarmentDistance(
       gap,
       at: at as unknown as GarmentPoint,
       normal: normal as unknown as GarmentPoint,
-      out: (distance > 1e-6 ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
+      out: (distance > TOUCH ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
     };
   };
+}
+
+/**
+ * Metres below which a point counts as on the surface, whose normal then leads out. Over a
+ * shorter way the difference of both places has too few digits left for a direction. A guess.
+ */
+const TOUCH: number = 1e-6;
+
+/** The nearest place of a surface to a point. */
+interface IGarmentNearest {
+  /** Metres to it, negative from inside. */
+  readonly gap: number;
+  readonly at: GarmentPoint;
+  /** Unit normal of the surface there. */
+  readonly normal: GarmentPoint;
+  /** Unit way that leads out from the surface through the point. */
+  readonly out: GarmentPoint;
 }

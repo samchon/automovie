@@ -1,4 +1,7 @@
-import type { IAutoMovieClip, IAutoMovieMotionImport } from "@automovie/interface";
+import type {
+  IAutoMovieClip,
+  IAutoMovieMotionImport,
+} from "@automovie/interface";
 
 /**
  * Copy one take of a file.
@@ -6,8 +9,14 @@ import type { IAutoMovieClip, IAutoMovieMotionImport } from "@automovie/interfac
  * @param findings Gets told when the file has no such take. A clip that moves nothing
  *   stands for it, so a body that is fitted to it rests.
  */
-export function takeClip(takes: readonly IAutoMovieClip[], id: string, findings: IAutoMovieMotionImport.IFinding[]): IAutoMovieClip {
-  const found: IAutoMovieClip | undefined = takes.find((take: IAutoMovieClip): boolean => take.id === id);
+export function takeClip(
+  takes: readonly IAutoMovieClip[],
+  id: string,
+  findings: IAutoMovieMotionImport.IFinding[],
+): IAutoMovieClip {
+  const found: IAutoMovieClip | undefined = takes.find(
+    (take: IAutoMovieClip): boolean => take.id === id,
+  );
   if (found !== undefined) return structuredClone(found);
   findings.push({
     path: "take",

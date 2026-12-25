@@ -7,7 +7,7 @@ import { nclose } from "./nclose.ts";
 export function nrows(
   actual: readonly (readonly number[])[],
   expected: readonly (readonly number[])[],
-  eps: number = 1e-9,
+  eps: number,
 ): boolean {
   return (
     actual.length === expected.length &&

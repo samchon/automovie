@@ -1,21 +1,18 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
-import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
-import { drawLongImplement } from "./drawLongImplement";
+import { FOREST_AXE_COLORS } from "./FOREST_AXE_COLORS";
+import { HICKORY_HANDLE_DENSITY } from "./HICKORY_HANDLE_DENSITY";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
-
-/** The share of the head's length its cheeks stay thick over, from the poll. */
-const CHEEK: number = 0.35;
+import { drawLongImplement } from "./drawLongImplement";
 
 /**
  * A forest axe standing on its head, the edge toward `+Z` and the poll set back
@@ -23,27 +20,23 @@ const CHEEK: number = 0.35;
  * cheeks to the edge.
  *
  * The head has its read mass. The handle weighs the rest of the axe as a round
- * bar of its wood, which gives its diameter.
- *
- * @todo The handle of a forest axe is gently curved. The compiler sizes only a
- *   straight bar by its weight; a bar along a curve that takes its thickness
- *   from its weight replaces the straight handle.
+ * bar of its wood, which gives its diameter. It curves by the stated `bow`, its
+ * middle toward the edge.
  */
 export function createForestAxeArchetype(
-  params: AutoMovieArchetypeForestAxe.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeForestAxe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeForestAxe.Affordance,
   LongImplementDrawDimension
 > {
+  const colors = { ...FOREST_AXE_COLORS, ...chosen };
   const length = quantity<LongImplementDrawDimension>("length");
   const edge = quantity<LongImplementDrawDimension>("edge");
   const headLength = quantity<LongImplementDrawDimension>("headLength");
   const thick = quantity<LongImplementDrawDimension>("headThickness");
-  const held: IAutoMovieModelAnchor = {
-    part: "shaft",
-    facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
-  };
+  const bow = quantity<LongImplementDrawDimension>("bow");
+  const handle = difference<LongImplementDrawDimension>(length, edge);
   return {
     id: params.id ?? "longTool",
     type: "model",
@@ -57,28 +50,47 @@ export function createForestAxeArchetype(
           "head",
           [
             { y: 0, width: thick, depth: edge },
-            { y: scaled(CHEEK, headLength), width: thick, depth: edge },
+            { y: quantity("cheekLength"), width: thick, depth: edge },
             { y: headLength, width: quantity("bitThickness"), depth: edge },
           ],
-          "#6c7076",
+          colors.head,
         ),
         mass: quantity("headMass"),
       },
       {
         id: "shaft",
         shape: {
-          type: "strut",
-          radius: {
-            after: ["head"],
-            density: params.handleDensity ?? FOREST_AXE_HICKORY,
+          type: "extrusion",
+          // Its weight sizes this circle, whatever radius stands here.
+          outer: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: 0.015, y: 0.015 },
+              from: 0,
+              to: 360,
+            },
+          ],
+          course: {
+            along: {
+              points: [
+                { x: 0, y: 0, z: 0 },
+                { x: 0, y: scaled(0.5, handle), z: bow },
+                { x: 0, y: handle, z: 0 },
+              ],
+            },
           },
-          from: { part: null, offset: { y: edge } },
-          to: { part: null, offset: { y: length } },
+          weight: {
+            after: ["head"],
+            density: params.handleDensity ?? HICKORY_HANDLE_DENSITY,
+          },
         },
-        color: "#b98d5b",
+        color: colors.handle,
       },
     ],
+    // The shaft goes through the head's eye, which is not cut out of the head.
+    fits: [{ parts: ["shaft", "head"], depth: scaled(0.5, thick) }],
     connections: [
+      { parent: { part: null, offset: { y: edge } }, child: { part: "shaft" } },
       {
         parent: {
           part: "shaft",
@@ -91,42 +103,27 @@ export function createForestAxeArchetype(
       },
     ],
     sites: touching([
-      ...(["face", "edge", "strike"] as const).map(
-        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
-          id,
-          kind: "surface",
-          direction: "normal",
-          at: {
-            part: "head",
-            align: { y: "max" },
-            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-            axes: "model",
-          },
-          width: edge,
-        }),
-      ),
       {
-        id: "point",
-        kind: "surface",
-        direction: "along",
-        at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
-      },
-      {
-        id: "shaft",
-        kind: "bar",
-        symmetry: "round",
-        at: held,
-        grip: "two-hand",
-        aperture: { part: "shaft" },
-        length: difference<LongImplementDrawDimension>(length, edge),
+        id: "edge",
+        at: {
+          part: "head",
+          align: { y: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          axes: "model",
+        },
+        width: edge,
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
-        at: held,
-        grip: "power",
+        materialPart: "shaft",
+        at: {
+          part: null,
+          offset: { y: sum(edge, scaled(0.5, handle)), z: bow },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
         aperture: { part: "shaft" },
+        length: handle,
       },
     ]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },

@@ -20,8 +20,8 @@ export interface IAutoMovieResolvedStatement {
   /** The occurrence. */
   readonly address: IAutoMovieStagingAddress;
 
-  /** Where the author wrote it. */
-  readonly location: IAutoMovieCompilerLocation;
+  /** Where the author wrote it. Absent for a declaration that states no position. */
+  readonly location?: IAutoMovieCompilerLocation;
 
   /** The statement after its symmetries, with every number as a plain one. */
   readonly statement: AutoMovieResolvedNumbers<

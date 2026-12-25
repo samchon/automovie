@@ -876,15 +876,14 @@ describe("The nearest of several recordings", (): void => {
     for (const height of targets) {
       const target: IAutoMovieVector3 = V.create(0, height, REACH);
       const base: IAutoMovieClipFit = fits[nearest(ends, target)]!;
-      const location = { file: "reach.ts", line: 1, column: 1 };
       const at = { type: "instant" as const, id: "there" };
       const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-        type: "staging", id: "reach", location, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, tolerance: TOLERANCE,
-        bodies: [{ id: "arm", location, rig, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 0 }, rotation: STILL } } }],
+        type: "staging", id: "reach", gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, tolerance: TOLERANCE,
+        bodies: [{ id: "arm", rig, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 0 }, rotation: STILL } } }],
         statements: [
-          { type: "instant", id: "there", location, at: { type: "second", second: 1 } },
+          { type: "instant", id: "there", at: { type: "second", second: 1 } },
           {
-            type: "goal", id: "reaches", location, when: { type: "moment", at },
+            type: "goal", id: "reaches", when: { type: "moment", at },
             aim: {
               type: "frame", in: { type: "world" }, frame: { type: "body", body: "arm", frame: "tip" },
               hold: {

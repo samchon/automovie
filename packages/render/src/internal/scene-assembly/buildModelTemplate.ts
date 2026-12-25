@@ -1,19 +1,25 @@
+import {
+  AutoMovieGeometryRenderInventoryOperations,
+  AutoMovieGeometrySkinKeys,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometry,
   IAutoMovieGeometryError,
   IAutoMovieMaterial,
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
+  IAutoMovieModelPart,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import type { ISkinCopies } from "../skeletal-pose/ISkinCopies";
+import { listSkinCopies } from "../skeletal-pose/listSkinCopies";
 import { listSkinDeformations } from "../skeletal-pose/listSkinDeformations";
-import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
@@ -23,28 +29,34 @@ import type { IModelPartTemplate } from "./IModelPartTemplate";
 import type { IModelTemplate } from "./IModelTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IOwnedResource } from "./IOwnedResource";
+import type { IPartSkinBinding } from "./IPartSkinBinding";
+import type { IRigRest } from "./IRigRest";
+import type { ISkinSlopes } from "./ISkinSlopes";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
+import { bindSkinSlopes } from "./bindSkinSlopes";
 import { buildGeometry } from "./buildGeometry";
+import { createSkinSlopes } from "./createSkinSlopes";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
+import { listRigOverlaps } from "./listRigOverlaps";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
  * Build what every copy of a model shares: the geometry, morph data and
- * material of each part, with its skin, its contact binding and its regional
- * morph pieces. Nothing of it knows a place, a pose or a time.
+ * material of each part, with its skin and its regional morph pieces. Nothing of it knows a place, a pose or a time.
  *
- * A mesh with skin data and no rigid attachment is a skin, and one with a part
- * skin is bound to its model's own joint parts. An `attachedBone` wins over
+ * A mesh with skin data and no rigid attachment is a skin, and one whose skin has
+ * binds is bound to its model's own joint parts. An `attachedBone` wins over
  * either, so such a part is a rigid prop. A skinned part without a worn
  * material draws its targets on the pieces of {@link splitMeshMorphRegions}, so
  * `three.js` packs one morph texture for each region. A part whose material
  * declares `wear` gets its own material and is drawn non-indexed with its
  * bind-pose feature edges; every other part shares the material of its
- * declaration with the parts of the same vertex attributes and blend.
+ * declaration with the parts of the same vertex attributes and blend. A part that
+ * repeats an earlier one takes everything drawn from it.
  *
  * Every geometry and material is given to `own` as soon as it exists, so the
  * caller releases them if a later part fails.
@@ -54,6 +66,7 @@ export function buildModelTemplate(
   resolveTexture: AutoMovieRenderTextureResolver | undefined,
   own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
 ): IModelTemplate {
+  const rest: IRigRest | null = model.rig ? readRigRest(model.rig) : null;
   const definitions: Map<string, IAutoMovieMaterial> = new Map(
     model.materials.map(
       (m: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [m.id, m],
@@ -64,15 +77,40 @@ export function buildModelTemplate(
   const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> =
     new Map();
   let morphBytes: number = 0;
-  for (const part of model.parts) {
-    const skin: IAutoMovieMeshSkin | null =
+  const repeats: Int32Array =
+    AutoMovieGeometryRenderInventoryOperations.listRepeatedParts(model);
+  for (const [at, declared] of model.parts.entries()) {
+    if (repeats[at] !== at) {
+      const first: IModelPartTemplate | IUndrawnPartTemplate =
+        parts[repeats[at]!]!;
+      parts.push({ ...first, part: declared });
+      const known: readonly IAutoMovieGeometryError[] | undefined =
+        geometryFindings.get(first.part.id);
+      if (known !== undefined)
+        geometryFindings.set(
+          declared.id,
+          known.map((finding): IAutoMovieGeometryError => ({
+            ...finding,
+            path: finding.path.replace(
+              `parts.${first.part.id}.`,
+              (): string => `parts.${declared.id}.`,
+            ),
+          })),
+        );
+      continue;
+    }
+    const part: IAutoMovieModelPart = AutoMovieGeometrySkinKeys.addScaleTargets(
+      declared,
+      model.outputs ?? [],
+    );
+    const bound: IAutoMovieMeshSkin | null =
       part.attachedBone === null && part.geometry.type === "mesh"
         ? part.geometry.mesh.skin
         : null;
-    const partSkin: IAutoMovieMeshPartSkin | undefined =
-      part.attachedBone === null && part.geometry.type === "mesh"
-        ? part.geometry.mesh.partSkin
-        : undefined;
+    const skin: IAutoMovieMeshSkin | null = bound?.binds ? null : bound;
+    const partSkin: IPartSkinBinding["skin"] | undefined = bound?.binds
+      ? { ...bound, binds: bound.binds }
+      : undefined;
     const definition: IAutoMovieMaterial | undefined =
       part.material === null ? undefined : definitions.get(part.material);
     // A skin draws its morph targets on regional pieces, the first of which
@@ -114,11 +152,11 @@ export function buildModelTemplate(
       continue;
     }
     let geo: THREE.BufferGeometry = own(built.value);
-    if (skin !== null || partSkin !== undefined)
+    if (bound !== null)
       normalizeGeometrySkinWeights(
         geo,
         drawnGeometry.type === "mesh"
-          ? (drawnGeometry.mesh.skin ?? drawnGeometry.mesh.partSkin)?.weights
+          ? drawnGeometry.mesh.skin?.weights
           : null,
       );
     const regions: IMorphRegionTemplate[] = pieces
@@ -131,10 +169,26 @@ export function buildModelTemplate(
         morphBytes += readSparseMorphLayout(geometry)?.bytes ?? 0;
         return { geometry, joints: { geometry }, driven: listDrivenMorphTargets(piece.targets) };
       });
+    // The whole mesh gives the slopes, so its pieces meet without a seam.
+    let slopes: AutoMovieGeometrySkinning.ISkinSlopeLayout | undefined;
+    if (bound !== null && part.geometry.type === "mesh") {
+      slopes = AutoMovieGeometrySkinning.prepareSkinSlopes(part.geometry.mesh);
+      if (slopes !== undefined) {
+        const table: ISkinSlopes = own(
+          createSkinSlopes(slopes, part.geometry.mesh.positions),
+        );
+        for (const { geometry } of [{ geometry: geo }, ...regions])
+          bindSkinSlopes(geometry, slopes, table);
+      }
+    }
+    // What folds and strain add to a normal is read by the same program.
+    const skinSlopes: boolean =
+      slopes !== undefined ||
+      (bound !== null && Boolean(skin?.strain || skin?.correctives));
     const colored: boolean = geo.hasAttribute("color");
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
-      (skin ?? partSkin)?.method === "dual-quaternion";
+      bound?.method === "dual-quaternion";
     const skinRest: boolean =
       readSkinRest(geo) !== undefined ||
       regions.some(
@@ -148,7 +202,7 @@ export function buildModelTemplate(
           readSparseMorphLayout(region.geometry) !== undefined,
       );
     const vertexDeformations: readonly IVertexDeformation[] =
-      listSkinDeformations({ dualQuaternion, skinRest, sparseMorph });
+      listSkinDeformations({ dualQuaternion, skinRest, skinSlopes, sparseMorph });
     let mat: THREE.MeshStandardMaterial;
     if (definition?.wear !== undefined) {
       // A worn material reads this geometry's own feature edges, so each
@@ -175,13 +229,12 @@ export function buildModelTemplate(
           | Uint32Array
           | readonly number[]
           | null =
-          readPreparedMeshBuffers(part.geometry.mesh)?.indices ??
           part.geometry.mesh.indices;
         if (rawIndices !== null)
           geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);
       }
     } else {
-      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
+      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|slope=${skinSlopes ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
       const cached: THREE.MeshStandardMaterial | undefined =
         materialCache.get(cacheKey);
       if (cached === undefined) {
@@ -192,8 +245,7 @@ export function buildModelTemplate(
         } else {
           mat = own(buildRenderMaterial(definition, resolveTexture));
           mat.vertexColors = colored;
-          if (weighted && mat.normalMap !== null)
-            applyReliefWeightShading(mat);
+          if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
           installVertexDeformations(mat, vertexDeformations);
         }
         materialCache.set(cacheKey, mat);
@@ -202,28 +254,25 @@ export function buildModelTemplate(
     morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
     parts.push({
       part,
-      contact:
+      copies:
         skin !== null &&
-        model.skeleton !== null &&
+        rest !== null &&
         part.geometry.type === "mesh" &&
-        (part.geometry.mesh.contact !== undefined ||
-          part.geometry.mesh.skin?.strain !== undefined ||
-          part.geometry.mesh.skin?.correctives !== undefined)
-          ? prepareRenderContact(part.geometry.mesh, model.skeleton, [
+        (part.geometry.mesh.contact || skin.strain || skin.correctives)
+          ? prepareCopies(part.geometry.mesh, [
               geo,
-              ...regions.map(
-                (region: IMorphRegionTemplate): THREE.BufferGeometry =>
-                  region.geometry,
-              ),
+              ...regions.map(({ geometry }): THREE.BufferGeometry => geometry),
             ])
           : undefined,
       geometry: geo,
-      joints: skin !== null || partSkin !== undefined ? { geometry: geo } : undefined,
+      joints: bound !== null ? { geometry: geo } : undefined,
       material: mat,
       skin,
       partSkin,
       dualQuaternion,
       skinRest,
+      skinSlopes,
+      slopes,
       driven: listDrivenMorphTargets(
         drawnGeometry.type === "mesh"
           ? drawnGeometry.mesh.targets
@@ -232,5 +281,24 @@ export function buildModelTemplate(
       regions,
     });
   }
-  return { parts, geometryFindings, morphBytes };
+  return {
+    rest, parts, geometryFindings, morphBytes,
+    overlaps: listRigOverlaps(model, parts),
+    skins: prepareSkins(model),
+  };
+}
+
+/** Prepare the solving of the skins once, when a copy is first posed by itself. */
+function prepareSkins(model: IAutoMovieModel): () => AutoMovieGeometrySkinKeys.IModel {
+  let skins: AutoMovieGeometrySkinKeys.IModel | undefined;
+  return () => (skins ??= AutoMovieGeometrySkinKeys.prepareModel(model));
+}
+
+/** List the drawn copies of the vertices once, when a surface is first laid. */
+function prepareCopies(
+  { positions }: IAutoMovieMesh,
+  pieces: readonly THREE.BufferGeometry[],
+): () => ISkinCopies {
+  let copies: ISkinCopies | undefined;
+  return () => (copies ??= listSkinCopies(positions.length / 3, pieces));
 }

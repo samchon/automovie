@@ -9,7 +9,7 @@ import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
  * gives g² = h² + (r - s)² + 4rs sin²((flexion - phase) / 2).
  */
 export function humanJawFlexion(
-  metric: Pick<IAutoMovieHumanPreparedSkinJaw.IInterincisal, "phase" | "minimumDistance" | "diameter">,
+  metric: Pick<IAutoMovieHumanPreparedSkinJaw, "phase" | "minimumDistance" | "diameter">,
   separation: number,
 ): number {
   const { phase, minimumDistance, diameter } = metric;

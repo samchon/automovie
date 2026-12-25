@@ -1,19 +1,19 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
+import type { IBedInputs } from "./IBedInputs";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
-
-type Dimension = AutoMovieArchetypeBed.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(
@@ -23,10 +23,11 @@ export function createHospitalBedArchetype(
   AutoMovieArchetypeHospitalBed.Affordance,
   Dimension
 > {
-  const build: AutoMovieArchetypeBed.IHospitalBuild = {
+  const build: IBedInputs.IHospitalBuild = {
     ...BED_BUILD.hospital,
     ...params.build,
   };
+  const colors = { ...BED_COLORS.hospital, ...params.colors };
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const litter = quantity<Dimension>("litter");
@@ -36,12 +37,13 @@ export function createHospitalBedArchetype(
   const top: Value = sum(litter, thickness);
   const under = declareCareUndercarriage({
     build,
+    colors,
     track: scaled(build.casterSpread, width),
     under: build.panel + build.deck,
     carries: ["frame", "base", "mattress"],
   });
   const rails = declareCareRails({
-    color: build.frameColor,
+    color: colors.frame,
     rise: quantity<Dimension>("rail"),
     thickness: scaled(
       0.5,
@@ -64,32 +66,35 @@ export function createHospitalBedArchetype(
           height: build.deck,
           depth: quantity<Dimension>("overallLength"),
         },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "base",
         shape: { type: "box", width, height: build.panel, depth: seat },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "backrest",
         shape: { type: "box", width, height: build.panel, depth: back },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: seat },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "mattressBack",
         shape: { type: "box", width, height: thickness, depth: back },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...rails.parts,
     ],
+    fits: under.fits,
     connections: [
       ...under.connections,
       {
@@ -137,8 +142,7 @@ export function createHospitalBedArchetype(
     ],
     sites: touching([
       {
-        id: "surface",
-        kind: "surface",
+        id: "top",
         at: { part: null, offset: { y: top } },
         width,
         depth: length,
@@ -149,9 +153,8 @@ export function createHospitalBedArchetype(
           ["leftSide", 1],
           ["rightSide", -1],
         ] as const
-      ).map(([id, sign]) => ({
+      ).map(([id, sign]) => (sitting({
         id,
-        kind: "seat" as const,
         at: {
           part: null,
           offset: { x: scaled(0.5 * sign, width), y: top },
@@ -163,9 +166,14 @@ export function createHospitalBedArchetype(
         width: length,
         depth: scaled(0.5, width),
         rides: "lift" as const,
-      })),
+      }))),
       ...rails.sites,
     ]),
+    rig: {
+      channels: [...under.channels, ...rails.channels],
+      couplings: [...under.couplings, ...rails.couplings],
+      symmetries: sidesAlike([["leftSide", "rightSide"], ...rails.pairs]),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
@@ -173,3 +181,6 @@ export function createHospitalBedArchetype(
     },
   };
 }
+type Dimension = IBedInputs.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -1,11 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { HOSE_LINE_COLORS } from "../../../internal/handheld-accessories/HOSE_LINE_COLORS";
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
 
-/** Public operations for Auto Movie Archetype Hose Line. */
+/** Declares a straight run of charged hose with its nozzle. */
 export namespace AutoMovieArchetypeHoseLine {
   /**
    * A straight run of charged hose ending in a nozzle.
@@ -19,6 +21,9 @@ export namespace AutoMovieArchetypeHoseLine {
    * `spacing` behind the nozzle, riding `flex`, the line's bend behind the
    * nozzle's coupling, which turns the run behind it about the vertical to
    * either side; `tip` is the outlet, its `+Y` the stream's direction along `+Z`.
+   *
+   * With the `matter` of its hose the run is limp, and `backup` and `run` move with
+   * it. It then has neither `flex` nor `flexPitch`.
    *
    * @param params Source location, the author's own sizes and optional scene id.
    * @returns The hose line declaration and its contacts, metres.
@@ -50,6 +55,8 @@ export namespace AutoMovieArchetypeHoseLine {
    *   `outer` diameter, riding `flexPitch`.
    * - `run`: the whole hose behind its bend, a round handle for any number of
    *   hands anywhere along it, riding `flexPitch`.
+   * - `coupling`: the rear of the coupling, a socket along `-Z` where the hose
+   *   begins.
    * - `tip`: the nozzle's outlet, a socket whose `+Y` is the stream's direction
    *   along `+Z`.
    * - `flex`: the line's bend behind the nozzle's coupling, an articulation that
@@ -64,6 +71,7 @@ export namespace AutoMovieArchetypeHoseLine {
     | "bailTip"
     | "backup"
     | "run"
+    | "coupling"
     | "tip"
     | "flex"
     | "flexPitch";
@@ -71,16 +79,28 @@ export namespace AutoMovieArchetypeHoseLine {
   /** The dimensions, as `ISize` explains them. */
   export type Dimension = keyof ISize;
 
+  /** What of a hose line has a colour of its own. */
+  export type Colored = keyof typeof HOSE_LINE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HOSE_LINE_COLORS;
+
   /** Source location, the author's own sizes and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `hose` when absent. */
     id?: string;
 
-    /** Sizes in place of those of the authored attack line. */
+    /** Sizes in place of those of the estimated attack line. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What was measured of the hose's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The line's size. */

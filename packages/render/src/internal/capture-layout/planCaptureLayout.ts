@@ -95,8 +95,8 @@ export function planCaptureLayout(
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
   function strip(cell: number, width: number): ICaptureLayoutStrip {
-    const lines: number = countRasterSheetLines(props.captions, width, cell);
-    return { lines, height: measureRasterSheetCaption(cell, lines) };
+    const lines: number = countRasterSheetLines(props.captions, width, cell, props.labelFont);
+    return { lines, height: measureRasterSheetCaption(cell, lines, props.labelFont) };
   }
   const leastRow: number = leastHeight + strip(leastHeight, leastWidth).height;
   const rowsMost: number = Math.max(1, Math.floor(budget.longest / leastRow));
@@ -149,7 +149,11 @@ export function planCaptureLayout(
     const rowHeight: number = Math.floor(budget.longest / rows);
     let cell: number = Math.max(
       1,
-      Math.min(height, rowHeight, Math.ceil(((columnWidth + 1) * height) / width) - 1),
+      Math.min(
+        height,
+        rowHeight,
+        Math.ceil(((columnWidth + 1) * height) / width) - 1,
+      ),
     );
     // Width still needs its own bound when rounding the short side to 1 px.
     let rasterWidth: number = Math.min(cellWidth(cell), columnWidth);

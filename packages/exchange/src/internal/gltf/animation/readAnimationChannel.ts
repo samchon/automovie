@@ -1,4 +1,7 @@
-import type { IAutoMovieNodeChannel, IAutoMovieTrack } from "@automovie/interface";
+import type {
+  IAutoMovieNodeChannel,
+  IAutoMovieTrack,
+} from "@automovie/interface";
 
 import { ImportFault } from "../../fault/ImportFault";
 import type { IGltfStructure } from "../IGltfStructure";

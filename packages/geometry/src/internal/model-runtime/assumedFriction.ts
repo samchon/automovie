@@ -1,4 +1,8 @@
-import type { AutoMovieModelMaterial, IAutoMovieModelFriction, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelFriction,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 
 import { contactSubstance } from "./contactSubstance";
 
@@ -14,7 +18,14 @@ export function assumedFriction(
   const rows: IAutoMovieModelFriction[] = [contact, support].map(contactSubstance)
     .flatMap(({ id, friction }) => friction?.find(({ against }) => against === id) ?? []);
   if (!rows.length) return null;
-  const mean = (field: "static" | "kinetic"): number => rows.reduce((sum, row) => sum + row[field], 0) / rows.length;
-  return { static: mean("static"), kinetic: mean("kinetic"),
-    source: `Assumed from ${rows.map(({ against, source }) => `${against} on ${against} (${source})`).join(" and ")}` };
+  const mean = (field: "static" | "kinetic"): number => rows.reduce((
+    sum,
+    row,
+  ) => sum + row[field], 0) /
+    rows.length;
+  return {
+    static: mean("static"),
+    kinetic: mean("kinetic"),
+    source: `Assumed from ${rows.map(({ against, source }) => `${against} on ${against} (${source})`).join(" and ")}`,
+  };
 }

@@ -10,31 +10,28 @@ import type { IAutoMovieModelDirectionRequest } from "./IAutoMovieModelDirection
 import type { IAutoMovieModelDirectionSample } from "./IAutoMovieModelDirectionSample";
 import type { IAutoMovieModelDistanceRequest } from "./IAutoMovieModelDistanceRequest";
 import type { IAutoMovieModelDistanceSample } from "./IAutoMovieModelDistanceSample";
-import type { IAutoMovieModelEntityPoseRequest } from "./IAutoMovieModelEntityPoseRequest";
-import type { IAutoMovieModelEntityPoseSample } from "./IAutoMovieModelEntityPoseSample";
 import type { IAutoMovieModelExtentRequest } from "./IAutoMovieModelExtentRequest";
 import type { IAutoMovieModelExtentSample } from "./IAutoMovieModelExtentSample";
 import type { IAutoMovieModelGapRequest } from "./IAutoMovieModelGapRequest";
 import type { IAutoMovieModelGapSample } from "./IAutoMovieModelGapSample";
+import type { IAutoMovieModelJointState } from "./IAutoMovieModelJointState";
 import type { IAutoMovieModelMeshRequest } from "./IAutoMovieModelMeshRequest";
 import type { IAutoMovieModelMeshSample } from "./IAutoMovieModelMeshSample";
 import type { IAutoMovieModelPoseRequest } from "./IAutoMovieModelPoseRequest";
 import type { IAutoMovieModelPoseSample } from "./IAutoMovieModelPoseSample";
+import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 import type { IAutoMovieModelReposeRequest } from "./IAutoMovieModelReposeRequest";
 import type { IAutoMovieModelReposeSample } from "./IAutoMovieModelReposeSample";
 import type { IAutoMovieModelSiteExtentRequest } from "./IAutoMovieModelSiteExtentRequest";
 import type { IAutoMovieModelSiteExtentSample } from "./IAutoMovieModelSiteExtentSample";
-import type { IAutoMovieModelSolidsRequest } from "./IAutoMovieModelSolidsRequest";
-import type { IAutoMovieModelSolidsSample } from "./IAutoMovieModelSolidsSample";
 import type { IAutoMovieModelSiteRequest } from "./IAutoMovieModelSiteRequest";
 import type { IAutoMovieModelSiteSample } from "./IAutoMovieModelSiteSample";
+import type { IAutoMovieModelSolidsRequest } from "./IAutoMovieModelSolidsRequest";
+import type { IAutoMovieModelSolidsSample } from "./IAutoMovieModelSolidsSample";
 import type { IAutoMovieModelSpanRequest } from "./IAutoMovieModelSpanRequest";
 import type { IAutoMovieModelSpanSample } from "./IAutoMovieModelSpanSample";
-import type { IAutoMovieModelStateRequest } from "./IAutoMovieModelStateRequest";
-import type { IAutoMovieModelStateSample } from "./IAutoMovieModelStateSample";
 import type { IAutoMovieModelSweepRequest } from "./IAutoMovieModelSweepRequest";
 import type { IAutoMovieModelSweepSample } from "./IAutoMovieModelSweepSample";
-import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 
 /**
  * Read one retained model independently of time.
@@ -108,10 +105,9 @@ export namespace IAutoMovieModelReader {
    */
   export type IRequest =
     | IAutoMovieModelPoseRequest
-    | IAutoMovieModelEntityPoseRequest
     | IAutoMovieModelSiteExtentRequest
     | IAutoMovieModelSolidsRequest
-    | IAutoMovieModelStateRequest
+    | IAutoMovieModelJointState
     | IAutoMovieModelSiteRequest
     | IAutoMovieModelDirectionRequest
     | IAutoMovieModelDistanceRequest
@@ -127,10 +123,9 @@ export namespace IAutoMovieModelReader {
 
   export type ISample =
     | IAutoMovieModelPoseSample
-    | IAutoMovieModelEntityPoseSample
     | IAutoMovieModelSiteExtentSample
     | IAutoMovieModelSolidsSample
-    | IAutoMovieModelStateSample
+    | IAutoMovieModelJointState
     | IAutoMovieModelSiteSample
     | IAutoMovieModelDirectionSample
     | IAutoMovieModelDistanceSample

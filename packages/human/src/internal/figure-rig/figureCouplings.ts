@@ -1,19 +1,39 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
-import type { IAutoMovieRigCoupling, IAutoMovieRigLink } from "@automovie/interface";
+import type {
+  IAutoMovieRigCoupling,
+  IAutoMovieRigLink,
+} from "@automovie/interface";
 
-/** The limits that several joints of the shared table of ranges keep together. */
-export function figureCouplings(links: readonly IAutoMovieRigLink[]): readonly IAutoMovieRigCoupling[] {
+import { DEFAULT_HUMANOID_SUM_LIMITS } from "../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
+import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
+import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
+import { figureTurn } from "./figureTurn";
+
+/**
+ * The limits that several joints of the shared tables keep together, and the turns that come with a bend.
+ *
+ * @param ranges The ranges of the joints of this body, by the name of the bone.
+ */
+export function figureCouplings(
+  links: readonly IAutoMovieRigLink[],
+  ranges: Readonly<Partial<Record<string, IHumanJointLimits>>>,
+): readonly IAutoMovieRigCoupling[] {
   const ids: ReadonlySet<string> = new Set(links.map(({ id }) => id));
-  return AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_SUM_LIMITS.map(({ of, by, bounds }, index): IAutoMovieRigCoupling => {
-    const [bound] = bounds;
-    if (by !== undefined || bounds.length !== 1 || bound === undefined)
-      throw new Error("A rig holds no sum whose bounds follow another sum.");
+  const turns: readonly IAutoMovieRigCoupling[] = DEFAULT_HUMANOID_TURNS.flatMap(({ bone, axis }) => {
+    const limits = ranges[bone];
+    const turn = limits && ids.has(bone) ? figureTurn(bone, axis, limits) : null;
+    return turn ? [turn.coupling] : [];
+  });
+  const sums: readonly IAutoMovieRigCoupling[] = DEFAULT_HUMANOID_SUM_LIMITS.map((
+    { of, least, most },
+    index,
+  ): IAutoMovieRigCoupling => {
     const terms = of.filter(({ bone }) => ids.has(bone));
     return {
       type: "sum",
       id: `sum.${index}`,
       terms: terms.map(({ bone, axis, weight }) => ({ coordinate: { of: bone, axis }, factor: weight })),
-      range: { least: bound.min, most: bound.max },
+      range: { least, most },
     };
   });
+  return [...sums, ...turns];
 }

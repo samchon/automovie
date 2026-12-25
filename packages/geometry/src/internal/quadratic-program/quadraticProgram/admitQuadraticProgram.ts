@@ -1,8 +1,8 @@
 import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 import { admitQuadraticScalar } from "./admitQuadraticScalar";
 import { admitQuadraticVector } from "./admitQuadraticVector";
-import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Check a diagonal program's admission rules without building its matrix.

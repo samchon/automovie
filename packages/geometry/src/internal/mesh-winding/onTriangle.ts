@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { edgeSide } from "./edgeSide";
 
 /**
@@ -24,15 +25,15 @@ export function onTriangle(
   nz: number,
   rounding: number,
 ): boolean {
-  const slack: number = rounding * Math.hypot(nx, ny, nz);
+  const slack: number = rounding * hypotBinary64(nx, ny, nz);
   // The point minus corner a is -u, so its offset along the normal is -u.n.
   if (Math.abs(ux * nx + uy * ny + uz * nz) > slack) return false;
   return (
     edgeSide(ux, uy, uz, vx, vy, vz, nx, ny, nz) >=
-      -slack * Math.hypot(vx - ux, vy - uy, vz - uz) &&
+      -slack * hypotBinary64(vx - ux, vy - uy, vz - uz) &&
     edgeSide(vx, vy, vz, wx, wy, wz, nx, ny, nz) >=
-      -slack * Math.hypot(wx - vx, wy - vy, wz - vz) &&
+      -slack * hypotBinary64(wx - vx, wy - vy, wz - vz) &&
     edgeSide(wx, wy, wz, ux, uy, uz, nx, ny, nz) >=
-      -slack * Math.hypot(ux - wx, uy - wy, uz - wz)
+      -slack * hypotBinary64(ux - wx, uy - wy, uz - wz)
   );
 }

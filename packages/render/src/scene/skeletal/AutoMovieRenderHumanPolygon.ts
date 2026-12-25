@@ -1,77 +1,39 @@
 import type { AutoMovieHumanModel } from "@automovie/human";
-import type {
-  IAutoMovieHumanSkeleton,
-  IAutoMovieMotionError,
-  IAutoMoviePolygonBodyCue,
-  IAutoMovieProductionFrameRate,
-  IAutoMovieProductionRenderLayer,
-  IAutoMovieResult,
-  IAutoMovieRigidTransform,
-  IAutoMovieShotDisplay,
-} from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IEvaluatedInstancedTrackPart } from "../../internal/instanced-polygon/IEvaluatedInstancedTrackPart";
-import type { IEvaluatedInstancedTrackPose } from "../../internal/instanced-polygon/IEvaluatedInstancedTrackPose";
-import type { IFilteredPolygonTrackBones } from "../../internal/instanced-polygon/IFilteredPolygonTrackBones";
-import type { IInstancedPolygonActorInput } from "../../internal/instanced-polygon/IInstancedPolygonActorInput";
-import type { IInstancedPolygonTrack } from "../../internal/instanced-polygon/IInstancedPolygonTrack";
-import type { IInstancedPolygonTracksObject } from "../../internal/instanced-polygon/IInstancedPolygonTracksObject";
-import type { IInstancedPolygonTracksOptions } from "../../internal/instanced-polygon/IInstancedPolygonTracksOptions";
-import type { IInstancedPolygonTracksStats } from "../../internal/instanced-polygon/IInstancedPolygonTracksStats";
-import type { IInstancedTrackPagePlan } from "../../internal/instanced-polygon/IInstancedTrackPagePlan";
-import type { IInstancedTrackPagingPlan } from "../../internal/instanced-polygon/IInstancedTrackPagingPlan";
-import type { IInstancedTrackUniforms } from "../../internal/instanced-polygon/IInstancedTrackUniforms";
-import type { IPolygonTrackDetailThresholds } from "../../internal/instanced-polygon/IPolygonTrackDetailThresholds";
-import type { PolygonTrackDetailLevel } from "../../internal/instanced-polygon/PolygonTrackDetailLevel";
-import { buildInstancedPolygonActors } from "../../internal/instanced-polygon/buildInstancedPolygonActors";
-import { evaluateInstancedTrackPose } from "../../internal/instanced-polygon/evaluateInstancedTrackPose";
-import { filterPolygonTrackBones } from "../../internal/instanced-polygon/filterPolygonTrackBones";
-import { planInstancedTrackPages } from "../../internal/instanced-polygon/planInstancedTrackPages";
-import { selectPolygonTrackDetailLevel } from "../../internal/instanced-polygon/selectPolygonTrackDetailLevel";
-import type { IBuildPolygonShotActorInput } from "../../internal/polygon-body/IBuildPolygonShotActorInput";
-import type { IBuildPolygonShotActorResult } from "../../internal/polygon-body/IBuildPolygonShotActorResult";
-import { buildPolygonShotActor } from "../../internal/polygon-body/buildPolygonShotActor";
 import { buildRenderHumanPolygon } from "../../internal/polygon-body/buildRenderHumanPolygon";
-import { buildRenderHumanPolygonPresentation } from "../../internal/polygon-body/buildRenderHumanPolygonPresentation";
 import { createRenderPolygonFigure } from "../../internal/polygon-body/createRenderPolygonFigure";
+import type { IAutoMovieRenderBody } from "../mesh/IAutoMovieRenderBody";
+import type { IAutoMovieRenderBodyBinding } from "../mesh/IAutoMovieRenderBodyBinding";
 import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
+import type { IAutoMovieRenderFigureSkeleton } from "./IAutoMovieRenderFigureSkeleton";
 
 /**
  * Three drawing handles for the rigid polygon mannequin.
  *
- * Octagonal sections follow the canonical Human bones and joint placements.
+ * Octagonal sections follow the canonical Human bones and joint placements. A
+ * drawing states its bones by the ids of their links, so `AutoMovieRenderBody.bind`
+ * moves it with a compiled motion like any other model. A figure has `bindBody`,
+ * which also moves its face.
  */
 export namespace AutoMovieRenderHumanPolygon {
-  /** Source-clock readers and authored cues for one actor's visible drawing. */
-  export interface IPresentation {
-  /** Exact staged actor identity. Only matching cues apply to this drawing. */
-    subject: string;
-
-  /**
-     * Cues in shot-local source seconds. Selected bone subtrees must be
-     * disjoint.
-     */
-    cues: readonly IAutoMoviePolygonBodyCue[];
-
-  /**
-     * Read the complete deterministic pose in Human body coordinates at
-     * shot-local source seconds.
-     */
-    poseAt: (seconds: number) => Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
-
-  /**
-     * Read the actor-local to shot-world rigid frame at shot-local source
-     * seconds. Omission means identity. The host applies this frame through the
-     * drawing's parent.
-     */
-    actorFrameAt?: (seconds: number) => IAutoMovieRigidTransform;
-  }
-
   /** Coarse hair fitted to this drawing's head. The color is RGB hex. */
   export interface IHair {
     color: number;
+    /** A preset of `bun`: none for `crop`, one at the back for `bun`. */
     style: "crop" | "bun";
+    /** The bun, or null for none. Absent, that of `style`. */
+    bun?: IBun | null;
+  }
+
+  /** A ball of hair on the head, in shares of the head's own extents. */
+  export interface IBun {
+    /** Its radius over the width of the head. */
+    radius: number;
+    /** From the middle of the head up to its middle, over the height of the head. */
+    rise: number;
+    /** From the middle of the head back to its middle, over the depth of the head. */
+    back: number;
   }
 
   /** Actual rigid polygon drawing and its owned resource lifetime. */
@@ -92,6 +54,9 @@ export namespace AutoMovieRenderHumanPolygon {
      * Posed groups by original bone identity, including non-emitting joints.
      */
     bones: ReadonlyMap<string, THREE.Group>;
+
+    /** Matching diagnostic groups by bone, which a bound body moves with it. */
+    helpers: ReadonlyMap<string, THREE.Object3D>;
 
   /** Surface and diagnostic groups sharing each emitted bone placement. */
     bindings: ReadonlyMap<string, readonly THREE.Object3D[]>;
@@ -121,7 +86,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * and its absence restores it.
      */
     setPose: (
-      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+      output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
     ) => void;
 
   /**
@@ -148,10 +113,10 @@ export namespace AutoMovieRenderHumanPolygon {
   /** RGB hex overrides keyed by emitted bone name; omitted parts retain clay. */
     partColors?: Readonly<Record<string, number>>;
     /**
-     * The body's contact profile (`IAutoMovieHumanCanonicalBody.IBody.profile`
-     * of the body the bones come from). The drawing declares the pairs of its
-     * own parts the profile never lets collide: the parts of one segment, a
-     * joint's two segments and the profile's declared pairs. The placed-scene
+     * The body's contact profile (product `rig` of the body
+     * the bones come from). The drawing declares the pairs of its
+     * own parts the profile never lets collide: the parts of one link, a
+     * joint's two links and links that lie in each other anyway. The placed-scene
      * collision check skips those pairs and still compares every other pair,
      * grading one within the human skin's give
      * (`AutoMovieHumanModel.rings`, the motion tangle
@@ -161,46 +126,12 @@ export namespace AutoMovieRenderHumanPolygon {
     profile?: AutoMovieHumanModel.IPolygonContactProfile;
   }
 
-  /** An owned drawing with its admitted source-clock presentation. */
-  export interface IPresentationDrawing extends IDrawing {
-    /** Apply the base pose and admitted cues at the given shot-local second. */
-    drawAt: (seconds: number) => IAutoMovieResult<null, IAutoMovieMotionError>;
-  }
-
-  /** Inputs for building and sampling one polygon actor within a compiled shot. */
-  export interface IBuildShotActorProps {
-  /** Compiled shot and its optional body presentation cues. */
-    shot: Pick<IAutoMovieShotDisplay, "id" | "polygonBodyCues">;
-  /** Staged actor id. */
-    subject: string;
-  /** Bind bones and placements used to build the polygon drawing. */
-    opening: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
-  /** Canonical body-frame pose at a shot-local time. */
-    poseAt: (seconds: number) => Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
-  /** Deterministic actor rigid frame at shot-local time in scene-world axes. */
-    actorFrameAt?: (seconds: number) => IAutoMovieRigidTransform;
-  /** Production frame grid used by the layer's source frame. */
-    frameRate: IAutoMovieProductionFrameRate;
-  /** Optional palette by emitted bone name. */
-    partColors?: Readonly<Record<string, number>>;
-  }
-
-  /** Polygon drawing and layer sampler for a compiled shot. */
-  export interface IShotActor {
-  /** Drawing to mount in the shot scene and dispose when finished. */
-    drawing: IDrawing;
-  /** Evaluate the visible actor for an admitted render layer of this shot. */
-    drawLayer: (
-      layer: IAutoMovieProductionRenderLayer,
-    ) => IAutoMovieResult<null, IAutoMovieMotionError>;
-  }
-
   /** Input needed to create a posed polygon figure. */
   export interface ICreateFigureProps {
     /** Evaluate a pose to rest bones and placements; called once with neutral. */
     evaluate: (
       pose: Readonly<Record<string, never>>,
-    ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+    ) => Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed">;
     /** RGB overrides by emitted bone. */
     partColors?: Readonly<Record<string, number>>;
     /** The evaluated body's contact profile, as in {@link IBuildOptions}. */
@@ -220,21 +151,30 @@ export namespace AutoMovieRenderHumanPolygon {
    * Without `head.eyes` the pupils follow the placed eye joints.
    */
     place(
-      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+      output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void;
+    /**
+     * Bind the figure to the rig of its body, as
+     * {@link IAutoMovieRenderModelInstance.bindBody} binds any model. The figure
+     * comes to rest first. The channels of the rig move the marks of the face, and
+     * the pupils follow the links of the eyes. A channel `compression`, metres,
+     * presses the part that a pose compresses, as `place` does.
+     */
+    bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding;
+
   /** Release the face and drawing once; later `place` calls throw. */
     dispose(): void;
   }
 
   /**
-   * Build a rigid polygon drawing from Human-frame rest bones and placements.
+   * Build a rigid polygon drawing from rest bones and placements, left/up/forward in metres.
    *
    * Every module is procedural and comes from the skeleton alone: joint
    * positions, tips and skin girth radii, never the Human's skin surfaces, so the
    * polygon figure keeps working however the realistic skin is built. The
-   * engine's `resolveHumanoidRingModules` owns the rings and their
+   * human package's `AutoMovieHumanModel.rings` owns the rings and their
    * points, which the physical profile also takes its colliders from. Modules use
    * eight-sided sections at their selected levels. Joint spans set torso, palm
    * and foot breadth; girth radii set thickness. Stock chin and heel landmarks
@@ -246,8 +186,8 @@ export namespace AutoMovieRenderHumanPolygon {
    * The chest includes an intermediate shoulder section. Rounded elbow, knee
    * and wrist ends use beveled rings around their original pivots.
    *
-   * The head attachment uses the head joint's rest axes: +X forward, +Y up and +Z
-   * left. Its bounds describe the emitted polygon, before the posed transform.
+   * The head attachment uses the head joint's rest axes: +X to the left, +Y up and
+   * +Z ahead. Its bounds describe the emitted polygon, before the posed transform.
    * The caller may attach a face to `head.object` in that same local frame.
    *
    * @param output Generated bones and placements.
@@ -261,39 +201,10 @@ export namespace AutoMovieRenderHumanPolygon {
    * @throws {Error} When required bones, placements or dimensions are invalid.
    */
   export function build(
-    output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
+    output: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed">,
     options?: IBuildOptions,
   ): IDrawing {
     return buildRenderHumanPolygon(output, options);
-  }
-
-  /**
-   * Build a drawing and prepare its authored body cues.
-   *
-   * A refusal keeps the base pose and each independently admitted cue. Dispose
-   * the retained drawing when finished with either outcome.
-   */
-  export function buildPresentation(
-    output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-    presentation: IPresentation,
-    options: IBuildOptions = {},
-  ): IAutoMovieResult<IPresentationDrawing, IAutoMovieMotionError> {
-    return buildRenderHumanPolygonPresentation(output, presentation, options);
-  }
-
-  /**
-   * Build a polygon actor and its source-frame sampler for a compiled shot. A
-   * film host mounts the drawing in the shot scene and supplies `drawLayer` as a
-   * layer preparation callback. Its source frame accounts for cuts and trims. If
-   * an actor frame is supplied, the sampler also places the drawing at that world
-   * frame under its rigid parent. Without a supplied frame the cue's shot axes
-   * coincide with the drawing's axes at the origin. Dispose the drawing with the
-   * usual polygon drawing owner.
-   */
-  export function buildShotActor(
-    input: IBuildPolygonShotActorInput,
-  ): IAutoMovieResult<IBuildPolygonShotActorResult, IAutoMovieMotionError> {
-    return buildPolygonShotActor(input);
   }
 
   /**
@@ -303,7 +214,7 @@ export namespace AutoMovieRenderHumanPolygon {
    *
    * `place` applies a pose to the existing rigid groups and writes the changed
    * marks of the existing face. A head pose without `eyes` takes the gaze of
-   * the placed `leftEye` and `rightEye` joints.
+   * the placed joints that the figure states as its eyes.
    *
    * The optional body profile supplies its original joins. Each fitted mark
    * is excluded from contact with the head and the other marks.
@@ -312,125 +223,5 @@ export namespace AutoMovieRenderHumanPolygon {
    */
   export function createFigure(input: ICreateFigureProps): IFigure {
     return createRenderPolygonFigure(input);
-  }
-
-  /** Prepared GPU display-row track of one individually performed actor. */
-  export type IInstancedTrack = IInstancedPolygonTrack;
-
-  /** Actor input for GPU-sampled instanced rigid-part drawing. */
-  export type IInstancedActorInput = IInstancedPolygonActorInput;
-
-  /** Texture sizing and paging options for instanced polygon tracks. */
-  export type IInstancedTracksOptions = IInstancedPolygonTracksOptions;
-
-  /** Draw, paging and CPU-write statistics for instanced polygon tracks. */
-  export type IInstancedTracksStats = IInstancedPolygonTracksStats;
-
-  /** Live GPU-sampled instanced polygon batch and its resource lifetime. */
-  export type IInstancedTracksObject = IInstancedPolygonTracksObject;
-
-  /** One prepared time-window page of an instanced track texture. */
-  export type IInstancedTrackPage = IInstancedTrackPagePlan;
-
-  /** Texture sizing and paging plan for a cohort of instanced tracks. */
-  export type IInstancedTrackPaging = IInstancedTrackPagingPlan;
-
-  /** Shared GPU uniforms for an instanced polygon track batch. */
-  export type IInstancedUniforms = IInstancedTrackUniforms;
-
-  /** Evaluated part transform from a packed instanced display track. */
-  export type IEvaluatedTrackPart = IEvaluatedInstancedTrackPart;
-
-  /** Evaluated root and part poses from a packed instanced display track. */
-  export type IEvaluatedTrackPose = IEvaluatedInstancedTrackPose;
-
-  /** Filtered bone list and frame-rate divisor for a detail level. */
-  export type IFilteredTrackBones<Bone extends string> =
-    IFilteredPolygonTrackBones<Bone>;
-
-  /** Projected-size detail level for an individually performed actor. */
-  export type TrackDetailLevel = PolygonTrackDetailLevel;
-
-  /** Projected-height thresholds selecting an actor's detail level. */
-  export type ITrackDetailThresholds = IPolygonTrackDetailThresholds;
-
-  /**
-   * Build one GPU-sampled instanced rigid-part batch for individually performed
-   * polygon actors.
-   *
-   * @param actors Actors with their rest skeletons and prepared display tracks.
-   * @param options Optional WebGL texture size and page byte limits.
-   * @returns The instanced or batched mesh handle, uniforms, paging plan and
-   *   disposal.
-   */
-  export function buildInstancedTracks(
-    actors: readonly IInstancedActorInput[],
-    options?: IInstancedTracksOptions,
-  ): IInstancedTracksObject {
-    return buildInstancedPolygonActors(actors, options);
-  }
-
-  /**
-   * Choose an actor's fixed shot detail level from its projected pixel height.
-   *
-   * @param projectedPixels Actor projected pixel height at preparation.
-   * @param thresholds Optional pixel thresholds and distant rate divisor.
-   * @returns The selected detail level (`"full"`, `"body"`, or `"distant"`).
-   */
-  export function selectTrackDetailLevel(
-    projectedPixels: number,
-    thresholds?: ITrackDetailThresholds,
-  ): TrackDetailLevel {
-    return selectPolygonTrackDetailLevel(projectedPixels, thresholds);
-  }
-
-  /**
-   * Filter a bone demand list for a chosen detail level and return its rate
-   * divisor.
-   *
-   * @param bones Full emitted bone names.
-   * @param level Detail level chosen at shot preparation.
-   * @param thresholds Optional detail thresholds.
-   * @returns The retained bones and frame-rate divisor.
-   */
-  export function filterTrackBones<Bone extends string>(
-    bones: readonly Bone[],
-    level: TrackDetailLevel,
-    thresholds?: ITrackDetailThresholds,
-  ): IFilteredTrackBones<Bone> {
-    return filterPolygonTrackBones(bones, level, thresholds);
-  }
-
-  /**
-   * Plan RGBA32F texture pages and byte budgets for a cohort of actor tracks.
-   *
-   * @param tracks Prepared actor display tracks.
-   * @param maxTextureSize Maximum 2D texture dimension (`4096` default).
-   * @param maxPageBytes Maximum RGBA32F byte budget per page (`64 MiB` default).
-   * @returns The complete texture sizing and paging plan.
-   */
-  export function planTrackPages(
-    tracks: readonly IInstancedTrack[],
-    maxTextureSize?: number,
-    maxPageBytes?: number,
-  ): IInstancedTrackPaging {
-    return planInstancedTrackPages(tracks, maxTextureSize, maxPageBytes);
-  }
-
-  /**
-   * Evaluate one packed display track at a film second using the same linear
-   * translation and shortest-arc nlerp quaternion formula as the GPU shader.
-   *
-   * @param track Packed display track.
-   * @param seconds Film second to evaluate.
-   * @param sampleIndex Sub-frame sample index (`0` default).
-   * @returns The interpolated root frame and part transforms.
-   */
-  export function evaluateTrackPose(
-    track: IInstancedTrack,
-    seconds: number,
-    sampleIndex?: number,
-  ): IEvaluatedTrackPose {
-    return evaluateInstancedTrackPose(track, seconds, sampleIndex);
   }
 }

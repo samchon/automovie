@@ -11,5 +11,7 @@ export function carriedRelations(
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
 ): readonly AutoMovieKinematicsFrameReading.IRelation[] {
-  return frames.some(readsMass) ? holdingRelations(staging, schedule.seconds, second, "right") : [];
+  return frames.some(readsMass)
+    ? holdingRelations(staging, schedule.seconds, second, "right")
+    : [];
 }

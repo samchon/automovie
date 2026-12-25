@@ -72,7 +72,10 @@ export function augmentRecoveryChartBoundaryNetwork(
       add: boolean,
     ): void {
       for (let k: number = 0; k < 3; k++) {
-        const key: number = keyRecoveryMeshEdge(triangle[k]!, triangle[(k + 1) % 3]!);
+        const key: number = keyRecoveryMeshEdge(
+          triangle[k]!,
+          triangle[(k + 1) % 3]!,
+        );
         if (!incidence.has(key)) incidence.set(key, new Set());
         if (add) incidence.get(key)!.add(face);
         else incidence.get(key)!.delete(face);
@@ -179,11 +182,13 @@ export function augmentRecoveryChartBoundaryNetwork(
               cut.fraction >= Math.max(qa, qb)
             )
               continue;
-            const rows: Set<number> | undefined = incidence.get(keyRecoveryMeshEdge(a, b));
+            const rows: Set<number> | undefined = incidence.get(
+              keyRecoveryMeshEdge(a, b),
+            );
             if (!rows || rows.size !== 1)
               return refuse(
                 `${path}.sides[${sideIndex}][${at}]`, { a, b, faces: rows === undefined ? [] : [...rows] },
-                "A quarter-cut bank lacks one unique boundary triangle",
+                "A corner-cut bank lacks one unique boundary triangle",
               );
             const face: number = [...rows][0]!,
               old: [number, number, number] = chart.triangles[face]!,

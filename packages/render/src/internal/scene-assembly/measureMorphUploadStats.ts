@@ -33,15 +33,19 @@ export function measureMorphUploadStats(
     posEntryCount += layout.posEntryCount;
     normEntryCount += layout.normEntryCount;
     textureCount += layout.textureCount;
-    posOffsetBytes += layout.posOffsetSize.x * layout.posOffsetSize.y * layout.posOffsetSize.z * 4;
-    posEntryBytes += layout.posEntrySize.x * layout.posEntrySize.y * layout.posEntrySize.z * 16;
+    posOffsetBytes +=
+      layout.posOffsetSize.x * layout.posOffsetSize.y * layout.posOffsetSize.z * 4;
+    posEntryBytes +=
+      layout.posEntrySize.x * layout.posEntrySize.y * layout.posEntrySize.z * 16;
     if (
       layout.hasNormals &&
       layout.normOffsetSize !== null &&
       layout.normEntrySize !== null
     ) {
-      normOffsetBytes += layout.normOffsetSize.x * layout.normOffsetSize.y * layout.normOffsetSize.z * 4;
-      normEntryBytes += layout.normEntrySize.x * layout.normEntrySize.y * layout.normEntrySize.z * 8;
+      normOffsetBytes +=
+        layout.normOffsetSize.x * layout.normOffsetSize.y * layout.normOffsetSize.z * 4;
+      normEntryBytes +=
+        layout.normEntrySize.x * layout.normEntrySize.y * layout.normEntrySize.z * 8;
     }
   }
 

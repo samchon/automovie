@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -6,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
  * Three blocks on each other: the vertical curb, the lower faces sloping in at
@@ -27,43 +29,31 @@ export function declareJerseyBarrier(
   const curb = { dimension: "curb" } as const;
   const lowerFace = { dimension: "lowerFace" } as const;
   const massPerMetre = { dimension: "massPerMetre" } as const;
-  const color: string = "#b5b2aa";
-  // The lower face's edges: the curb's top edges, and where a line from each at
-  // the face's angle reaches the face's height.
+  const color: string = params.colors?.block ?? STREET_COLORS.jerseyBarrier.block;
+  // The lower face's edges: the curb's top edges, and each of them by the face's
+  // run in toward the barrier's middle and its height up.
   const foot = (x: "min" | "max", z: "min" | "max") =>
     ({ part: "curb", align: { x, y: "max", z } }) as const;
   const head = (
     x: "min" | "max",
     z: "min" | "max",
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
-    part: "curb",
-    cast: {
-      from: foot(x, z),
-      toward: {
-        to: {
-          ...foot(x, z),
-          // Each face leans in toward the barrier's middle.
-          turn: {
-            x:
-              z === "max"
-                ? JERSEY_BARRIER_LOWER_FACE - 90
-                : 90 - JERSEY_BARRIER_LOWER_FACE,
-          },
-          reach: { y: 1 },
-        },
-      },
-      stop: {
-        plane: {
-          part: "curb",
-          align: { y: "max" },
-          offset: { y: lowerFace },
-        },
-      },
+    ...foot(x, z),
+    offset: {
+      y: lowerFace,
+      z: scaled(z === "max" ? -1 : 1, quantity<AutoMovieArchetypeObstacle.Dimension>("lowerRun")),
     },
   });
   // Half the top's depth, from the barrier's middle to each top edge.
-  const edge = (side: 1 | -1) => ({ operator: "*", left: side * 0.5, right: top } as const);
-  const crown = (x: "min" | "max", side: 1 | -1): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
+  const edge = (side: 1 | -1) => ({
+    operator: "*",
+    left: side * 0.5,
+    right: top,
+  } as const);
+  const crown = (
+    x: "min" | "max",
+    side: 1 | -1,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
     part: "curb",
     align: { x, y: "min" },
     offset: { y: height, z: edge(side) },
@@ -128,14 +118,12 @@ export function declareJerseyBarrier(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "upper", align: { y: "max", z: "center" } },
         width: length,
         depth: top,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "upper", align: { y: "max", z: "center" }, offset: { z: edge(1) } },
         length,
       },

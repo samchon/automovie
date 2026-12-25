@@ -192,7 +192,8 @@ export function differentiateRecoveryMapProjection(
     const q22: number = -(g2 + g2) / q2;
     const local: number[] = new Array<number>(width);
     const hessian: number[][] = new Array<number[]>(width);
-    for (let i: number = 0; i < width; i++) hessian[i] = new Array<number>(width);
+    for (let i: number = 0; i < width; i++)
+      hessian[i] = new Array<number>(width);
     for (let axis: number = 0; axis < width; axis++) {
       const f0a: number = f0[axis]!;
       const f1a: number = f1[axis]!;

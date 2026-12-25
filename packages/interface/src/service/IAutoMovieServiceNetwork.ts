@@ -35,7 +35,7 @@ export interface IAutoMovieServiceNetwork {
   /** All authored lengths are measured in metres. */
   units: "meter";
 
-  /** Id of the `IAutoMovieBuiltEnvironment` this network serves. */
+  /** Id of the `IAutoMovieSpaceLayer` this network serves. */
   environment: string;
 
   /** What the systems carry, each medium once. */

@@ -79,6 +79,12 @@ export namespace AutoMovieKinematicsTreeSweep {
     /** Centre of mass in the world, metres. Links that weigh nothing together count alike. */
     readonly centre: IAutoMovieVector3;
 
+    /**
+     * Velocity of the centre as the links carry it, metres per second, or `null` where no
+     * velocities are asked. What flows in or out of a room of a link adds nothing to it.
+     */
+    readonly velocity: IAutoMovieVector3 | null;
+
     /** Three rows with one column for each freedom, like `derivatives`. */
     readonly derivative: Float64Array;
 

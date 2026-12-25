@@ -11,8 +11,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { ISiegeEngineProps } from "./ISiegeEngineProps";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
+import type { ISiegeEngineProps } from "./ISiegeEngineProps";
+import { SIEGE_ENGINE_COLORS } from "./SIEGE_ENGINE_COLORS";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
 type Quantity =
@@ -25,18 +27,19 @@ const dim = quantity<Dimension>;
 /**
  * A lever-arm stone thrower on its base, its long arm level toward `+Z`.
  *
- * The arm turns on an axle across the posts; a trebuchet's box hangs from the
- * short end. The open cradle lies on the long end with its slings folded, or
- * hangs beyond it on slings that turn about the tip, from which a hook stands
- * out. The release pin slides along a trestle joined to the base, and the
+ * The arm turns on an axle across the posts; a box may hang from its short end. The open cradle lies on the long end with its slings folded, or
+ * hangs beyond it on slings that swing free about the tip, from which a hook
+ * stands out. The release pin slides along a trestle joined to the base, and the
  * windlass passes through the posts.
+ *
+ * While the pin is home its rod holds the cocked arm, and the windlass winds the
+ * arm by its ropes. Drawn by half its thickness, the pin frees the arm, whose
+ * ropes are then off the windlass.
  *
  * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
  *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
  *   the axles in bearings, the separate firing catch and the loading tackle. Its
  *   net pouch is an open cradle here.
- * @todo Waits for a joint that swings freely under what carries it. Then every
- *   engine hangs its sling, as long as its arm, and none folds it onto the tip.
  */
 export function declareSiegeEngine(
   props: ISiegeEngineProps,
@@ -45,7 +48,7 @@ export function declareSiegeEngine(
   AutoMovieArchetypeSiegeEngine.Affordance,
   Dimension
 > {
-  const { kind, slung, hasReverse, location, id } = props;
+  const { kind, boxed, slung, hasReverse, location, id } = props;
   const long: Quantity = dim("armLength");
   const short: Quantity = dim("shortArm");
   const axle: Quantity = dim("axleHeight");
@@ -61,10 +64,7 @@ export function declareSiegeEngine(
   const pinLength: Quantity = dim("pinLength");
   const pinDiameter: Quantity = dim("pinDiameter");
   const pinTravel: Quantity = dim("pinTravel");
-  const wood: string = "#6b5a3e";
-  const iron: string = "#5a5a5a";
-  const cord: string = "#645139";
-  const hung: boolean = kind === "trebuchet";
+  const { wood, iron, cord } = { ...SIEGE_ENGINE_COLORS, ...props.colors };
   const butt: Quantity = scaled(0.5, dim("buttDiameter"));
   const radius: Quantity = scaled(0.5, dim("tipDiameter"));
   const shaft: Quantity = scaled(0.5, dim("axleDiameter"));
@@ -75,6 +75,12 @@ export function declareSiegeEngine(
   const guide: Quantity = sum(pinLength, pinTravel);
   const halfBeam: Quantity = scaled(0.5, beam);
   const rail: Quantity = difference(halfBeam, stock);
+  /** The arm wound down to its catch, and the pin while its rod holds. */
+  const down: Quantity = hasReverse ? scaled(-1, cocked) : 0;
+  const home = {
+    coordinate: { of: "pin" },
+    range: { least: 0, most: stock },
+  } as const;
   const cradle: string[] = ["pouch", "pouch-left", "pouch-right", "pouch-back"];
   const sides = [
     { side: "left", sign: 1, end: "max" },
@@ -118,7 +124,7 @@ export function declareSiegeEngine(
           ],
         },
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               id: "counterweight",
@@ -141,7 +147,7 @@ export function declareSiegeEngine(
           to: { part: "post-left", align: { x: "max", y: "max" } },
         },
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               id: "counterweight-axle",
@@ -436,7 +442,7 @@ export function declareSiegeEngine(
         parent: { part: null, offset: { y: axle }, turn: { x: 90 } },
         child: { part: "arm" },
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               parent: { part: "arm", align: { y: "min" }, axes: "model", turn: {} },
@@ -516,10 +522,10 @@ export function declareSiegeEngine(
           "arm",
           "axle",
           ...(slung ? ["hook"] : cradle),
-          ...(hung ? ["counterweight-axle"] : []),
+          ...(boxed ? ["counterweight-axle"] : []),
         ],
       },
-      ...(hung
+      ...(boxed
         ? ([
             {
               id: "counterweight",
@@ -536,7 +542,6 @@ export function declareSiegeEngine(
               reverse: reach,
               carries: ["counterweight"],
               rides: "arm",
-              follows: { type: "ratio", id: "arm", ratio: -1 },
             },
           ] satisfies IAutoMovieModelDeclaration.INode<
             IAutoMovieModelJoint<AutoMovieArchetypeSiegeEngine.Affordance>,
@@ -546,8 +551,10 @@ export function declareSiegeEngine(
       ...(slung
         ? ([
             {
+              // Its cords turn all the way round the tip.
               id: "sling",
               kind: "hinge",
+              endless: true,
               at: {
                 part: "arm",
                 align: { y: "max" },
@@ -557,9 +564,6 @@ export function declareSiegeEngine(
                   along: { x: 0, y: 0, z: 1 },
                 },
               },
-              // Its cords turn all the way round the tip.
-              travel: 180,
-              reverse: 180,
               carries: cradle,
             },
           ] satisfies IAutoMovieModelDeclaration.INode<
@@ -575,7 +579,6 @@ export function declareSiegeEngine(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: pinDiameter,
         length: pinLength,
         travel: pinTravel,
@@ -584,7 +587,9 @@ export function declareSiegeEngine(
       },
       {
         id: "winch",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: "winch-shaft",
           align: { y: "max" },
@@ -592,7 +597,6 @@ export function declareSiegeEngine(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         radius: winchRadius,
-        follows: { type: "ratio", id: "arm", ratio: scaled(-1, winchRatio) },
         carries: ["winch-shaft", "winch-drum", "winch-crank", "winch-grip"],
         rides: null,
       },
@@ -600,12 +604,10 @@ export function declareSiegeEngine(
     sites: touching([
       {
         id: "pouch",
-        kind: "socket",
         at: { part: "pouch", align: { y: "max" } },
       },
       {
         id: "frame",
-        kind: "surface",
         at: { part: "base", align: { y: "max" } },
         width,
         depth: long,
@@ -626,6 +628,45 @@ export function declareSiegeEngine(
         align: { x: end, y: "max", ...(slung ? { z: "min" as const } : {}) },
       },
     })),
+    rig: {
+      couplings: [
+        // The box hangs plumb however the arm turns.
+        ...(boxed ? [geared<Dimension>("counterweight", "arm", -1)] : []),
+        {
+          type: "sum",
+          id: "releaseCatch",
+          terms: [{ coordinate: { of: "arm" }, factor: 1 }],
+          range: { least: down, most: down },
+          while: [
+            { coordinate: { of: "arm" }, range: { least: down, most: down } },
+            home,
+          ],
+        },
+        {
+          type: "sum",
+          id: "windlassRopes",
+          terms: [
+            { coordinate: { of: "arm" }, factor: winchRatio },
+            { coordinate: { of: "winch" }, factor: 1 },
+          ],
+          range: { least: 0, most: 0 },
+          while: [home],
+          at: "engaged",
+        },
+      ],
+      ...(slung && {
+        // Cords about a tip resist no turn.
+        coordinates: [
+          {
+            coordinate: { of: "sling" },
+            stiffness: 0,
+            damping: 0,
+            friction: 0,
+          },
+        ],
+        loose: [{ type: "joints" as const, id: "slingSwing", joints: ["sling"] }],
+      }),
+    },
     physics: { mass: dim("mass"), material: "composite", acoustic: "wood" },
   };
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -16,87 +16,87 @@ export const INSTRUMENT_BANDS: Readonly<
     AutoMovieArchetypeInstrument.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelBand>
+        Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelValue>
       >
     >
   >
 > = {
   uprightPiano: {},
   guitar: {
-    scale: AutoMovieArchetypeBand.metres(
-      25.4 * AutoMovieArchetypeUnits.INCH,
+    scale: AutoMovieArchetypeBand.value(
+      "m",
       25.4 * AutoMovieArchetypeUnits.INCH,
       INSTRUMENT_D28_SOURCE,
     ),
-    nut: AutoMovieArchetypeBand.metres(
-      1.75 * AutoMovieArchetypeUnits.INCH,
+    nut: AutoMovieArchetypeBand.value(
+      "m",
       1.75 * AutoMovieArchetypeUnits.INCH,
       INSTRUMENT_D28_SOURCE,
     ),
-    saddle: AutoMovieArchetypeBand.metres(
-      (2 + 5 / 32) * AutoMovieArchetypeUnits.INCH,
+    saddle: AutoMovieArchetypeBand.value(
+      "m",
       (2 + 5 / 32) * AutoMovieArchetypeUnits.INCH,
       INSTRUMENT_D28_SOURCE,
     ),
   },
   violin: {
-    bodyLength: AutoMovieArchetypeBand.metres(
+    bodyLength: AutoMovieArchetypeBand.value(
+      "m",
       0.355,
-      0.355,
       INSTRUMENT_VIOLIN_SOURCE,
     ),
-    scale: AutoMovieArchetypeBand.metres(0.327, 0.327, INSTRUMENT_VIOLIN_SOURCE),
-    neck: AutoMovieArchetypeBand.metres(0.138, 0.138, INSTRUMENT_VIOLIN_SOURCE),
-    upperBout: AutoMovieArchetypeBand.metres(
+    scale: AutoMovieArchetypeBand.value("m", 0.327, INSTRUMENT_VIOLIN_SOURCE),
+    neck: AutoMovieArchetypeBand.value("m", 0.138, INSTRUMENT_VIOLIN_SOURCE),
+    upperBout: AutoMovieArchetypeBand.value(
+      "m",
       0.168,
-      0.168,
       INSTRUMENT_VIOLIN_SOURCE,
     ),
-    waist: AutoMovieArchetypeBand.metres(0.116, 0.116, INSTRUMENT_VIOLIN_SOURCE),
-    lowerBout: AutoMovieArchetypeBand.metres(
-      0.206,
+    waist: AutoMovieArchetypeBand.value("m", 0.116, INSTRUMENT_VIOLIN_SOURCE),
+    lowerBout: AutoMovieArchetypeBand.value(
+      "m",
       0.206,
       INSTRUMENT_VIOLIN_SOURCE,
     ),
-    rib: AutoMovieArchetypeBand.metres(0.03, 0.03, INSTRUMENT_LUTHIER_SOURCE),
-    neckThickness: AutoMovieArchetypeBand.metres(
+    rib: AutoMovieArchetypeBand.value("m", 0.03, INSTRUMENT_LUTHIER_SOURCE),
+    neckThickness: AutoMovieArchetypeBand.value(
+      "m",
       0.0195,
-      0.0195,
       INSTRUMENT_LUTHIER_SOURCE,
     ),
-    fingerboard: AutoMovieArchetypeBand.metres(
+    fingerboard: AutoMovieArchetypeBand.value(
+      "m",
       0.0245,
-      0.0245,
       INSTRUMENT_LUTHIER_SOURCE,
     ),
-    nutSpacing: AutoMovieArchetypeBand.metres(
+    nutSpacing: AutoMovieArchetypeBand.value(
+      "m",
       0.0165,
-      0.0165,
       INSTRUMENT_LUTHIER_SOURCE,
     ),
-    bridgeSpacing: AutoMovieArchetypeBand.metres(
-      0.034,
+    bridgeSpacing: AutoMovieArchetypeBand.value(
+      "m",
       0.034,
       INSTRUMENT_LUTHIER_SOURCE,
     ),
-    bridgeHeight: AutoMovieArchetypeBand.metres(
-      0.033,
+    bridgeHeight: AutoMovieArchetypeBand.value(
+      "m",
       0.033,
       INSTRUMENT_LUTHIER_SOURCE,
     ),
   },
   sideDrum: {
-    diameter: AutoMovieArchetypeBand.metres(
-      14 * AutoMovieArchetypeUnits.INCH,
+    diameter: AutoMovieArchetypeBand.value(
+      "m",
       14 * AutoMovieArchetypeUnits.INCH,
       INSTRUMENT_SONOR_SOURCE,
     ),
-    depth: AutoMovieArchetypeBand.metres(
-      AutoMovieArchetypeUnits.FOOT,
+    depth: AutoMovieArchetypeBand.value(
+      "m",
       AutoMovieArchetypeUnits.FOOT,
       INSTRUMENT_SONOR_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 6, 6, INSTRUMENT_SONOR_SOURCE),
+    mass: AutoMovieArchetypeBand.value("kg", 6, INSTRUMENT_SONOR_SOURCE),
   },
   bugle: {},
 };

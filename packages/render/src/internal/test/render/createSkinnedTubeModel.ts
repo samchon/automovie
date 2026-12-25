@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { createSkinnedTubeMesh } from "./createSkinnedTubeMesh";
+import { createTubeRig } from "./createTubeRig";
 
 /**
  * Create a one-part model around {@link createSkinnedTubeMesh}, whose skin
- * binds a root `hips` bone at the origin and a child `spine` bone at y = 1,
- * both with identity rest rotation and no constraint. `method` is written onto
- * the skin, and left out when undefined.
+ * binds the links of {@link createTubeRig}: `hips` at the origin and `spine` on
+ * it at y = 1. `method` is written onto the skin, and left out when undefined.
  */
 export function createSkinnedTubeModel(
   method?: IAutoMovieMeshSkin["method"],
@@ -21,31 +21,7 @@ export function createSkinnedTubeModel(
     id: "tube",
     name: "tube",
     origin: "generated",
-    skeleton: {
-      id: "tube-rig",
-      bones: [
-        {
-          bone: "hips",
-          parent: null,
-          rest: {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          constraint: null,
-        },
-        {
-          bone: "spine",
-          parent: "hips",
-          rest: {
-            translation: { x: 0, y: 1, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          constraint: null,
-        },
-      ],
-    },
+    rig: createTubeRig(),
     materials: [
       {
         id: "tube-material",

@@ -1,4 +1,7 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import type { IClipFrame } from "./IClipFrame";
@@ -6,8 +9,6 @@ import type { IClipHold } from "./IClipHold";
 import type { IClipSpan } from "./IClipSpan";
 import { clipFinding } from "./clipFinding";
 import { compareClipPoses } from "./compareClipPoses";
-
-type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
 
 /**
  * What an author has to see although the fit was written: a jump of the recording that no
@@ -27,7 +28,9 @@ export function warnClipFit(
   frames.forEach(({ jumps }, index) => {
     if (!jumps) return;
     const { distance, angle } = compareClipPoses(rig, bodies[index]!, bodies[index + 1]!);
-    if (!jump || distance / tolerance.distance + angle / tolerance.angle > jump.distance / tolerance.distance + jump.angle / tolerance.angle)
+    if (
+      !jump || distance / tolerance.distance + angle / tolerance.angle > jump.distance / tolerance.distance + jump.angle / tolerance.angle
+    )
       jump = { distance, angle, time: frames[index + 1]!.time };
   });
   if (jump) {
@@ -58,3 +61,5 @@ export function warnClipFit(
   });
   return findings;
 }
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;

@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieDeliveryCrop, IAutoMovieFilmView, IAutoMoviePoseKeypoint, IAutoMovieStagedMotion,
-  IAutoMovieStagedSample, IAutoMovieStagedSampleBody,
+  IAutoMovieCompilerFilm,
+  IAutoMovieDeliveryCrop,
+  IAutoMovieFilmView,
+  IAutoMoviePoseKeypoint,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
@@ -26,7 +31,14 @@ export function stagedKeypoints(
   if (state?.type !== "present") return refuse("film.keypoints", "framing", ["performer"], id, "A body in the film view",
     state ? `The body does not exist at ${sample.second} s.` : `The staging has no such body. It has ${bodies.map((body): string => body.id).join(", ") || "none"}.`,
     "Choose a body that exists at this second.");
-  const project: ReturnType<typeof projectPoint> = projectPoint(view, checked.value.crop);
-  return { success: true, value: bodies[number]!.rig.links.map((link, i): IAutoMoviePoseKeypoint =>
-    ({ joint: link.id, ...project(linkFrame(state, i).position) })) };
+  const project: ReturnType<typeof projectPoint> = projectPoint(
+    view,
+    checked.value.crop,
+  );
+  return { success: true, value: bodies[number]!.rig.links.map((
+    link,
+    i,
+  ): IAutoMoviePoseKeypoint =>
+    ({ joint: link.id, ...project(linkFrame(state, i).position) })),
+  ...(checked.warnings ? { warnings: checked.warnings } : {}) };
 }

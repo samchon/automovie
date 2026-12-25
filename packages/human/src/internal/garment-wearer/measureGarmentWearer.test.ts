@@ -37,14 +37,18 @@ function build(
 const LEG: readonly Row[] = [
   [0.05, 0.04, 0.04, 0.04], [0.45, 0.05, 0.05, 0.05], [0.7, 0.08, 0.08, 0.08], [0.8, 0.07, 0.07, 0.07],
 ];
+const TRUNK: readonly Row[] = [
+  [0.8, 0.16, 0.08, 0.08], [0.9, 0.17, 0.09, 0.14], [1.05, 0.12, 0.08, 0.09], [1.25, 0.16, 0.14, 0.1], [1.38, 0.17, 0.1, 0.1],
+];
+/** Measures that a tape takes round the body, whole or behind. */
+const GIRTHS: ReadonlySet<string> = new Set(["waist", "waistBack", "seat", "seatBack", "hips", "chest", "upperLeg", "neck"]);
 const ARM: readonly Row[] = [[0.9, 0.04, 0.04, 0.04], [1.38, 0.04, 0.04, 0.04]];
 
 /** A figure of blocks whose seat, waist, chest, armpits and crotch lie on the rows. */
 const FIGURE: IAutoMovieGarmentWearer = {
   ...build([
     [0.09, LEG], [-0.09, LEG], [0.25, ARM], [-0.25, ARM],
-    [0, [[0.8, 0.16, 0.08, 0.08], [0.9, 0.17, 0.09, 0.14], [1.05, 0.12, 0.08, 0.09],
-      [1.25, 0.16, 0.14, 0.1], [1.38, 0.17, 0.1, 0.1]]],
+    [0, TRUNK],
     [0, [[1.38, 0.29, 0.1, 0.1], [1.42, 0.29, 0.08, 0.08], [1.48, 0.06, 0.06, 0.06]]],
     [0, [[1.48, 0.06, 0.06, 0.06], [1.8, 0.06, 0.06, 0.06]]],
   ]),
@@ -63,7 +67,6 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   onTestFinished(() => compiler.close());
   const dressing: IAutoMovieDressing = {
     type: "dressing", id: "blocks", layers: [],
-    location: { file: "measureGarmentWearer.test.ts", line: 66, column: 9 },
     wearer: {
       type: "surface", joints: FIGURE.joints,
       positions: Array.from(FIGURE.positions), indices: Array.from(FIGURE.indices),
@@ -75,9 +78,17 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   assert.ok(measured.success, JSON.stringify(measured));
   assert.deepEqual(result.value, measured.value);
   const { waist, measures } = result.value;
-  // Two millimetres between levels, on sides that widen by up to 2.2 per metre.
+  // A level is found to a step of 2 mm. A tape goes wrong by that step times the change of the
+  // girth with the height, which these trunks and legs carry nowhere above this share.
+  const steepest: number = Math.max(...[TRUNK, LEG].flatMap((rows) => rows.slice(1).map(([y, half, front, back], i) => {
+    const [below, across, before, behind] = rows[i]!;
+    return Math.abs(2 * (2 * half + front + back - 2 * across - before - behind) / (y - below));
+  })));
+  const girth: number = 0.002 * steepest;
+  // A length ends at such a level, and a seam is walked there in steps of 5 mm.
+  const length: number = 0.006;
   const near = (name: string, value: number, expected: number): void =>
-    assert.ok(Math.abs(value - expected) <= 0.006, `${name}: ${value} for ${expected}`);
+    assert.ok(Math.abs(value - expected) <= (GIRTHS.has(name) ? girth : length), `${name}: ${value} for ${expected}`);
   near("waist level", waist.y, 1.05);
   near("waist centre", waist.x, -0.005);
   near("waist centre", waist.z, 0);
@@ -165,4 +176,32 @@ it("ends the cross seam on the joined side when a trace step lands between separ
   const result = measureGarmentWearer({ ...FIGURE, positions });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   assert.ok(result.value.measures.crossSeam > result.value.measures.crossSeamFront);
+});
+
+/** The figure with every height moved. */
+function moved(height: (y: number) => number, scale: number = 1): IAutoMovieGarmentWearer {
+  return {
+    ...FIGURE,
+    positions: Array.from(FIGURE.positions, (value, i) => scale * (i % 3 === 1 ? height(value) : value)),
+    joints: Object.fromEntries(Object.entries(FIGURE.joints as Record<string, IAutoMovieVector3>).map(([name, { x, y, z }]): [string, IAutoMovieVector3] =>
+      [name, { x: scale * x, y: scale * height(y), z: scale * z }])),
+  };
+}
+
+it("measures one trunk alike on short and on long legs", () => {
+  const [short, long] = [0.7, 1].map((leg) => {
+    const result = measureGarmentWearer(moved((y) => y < 0.8 ? y * leg / 0.8 : y - 0.8 + leg));
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value.measures;
+  });
+  for (const name of ["waist", "seat", "chest"] as const)
+    assert.ok(Math.abs(short![name] - long![name]) < 0.001, `${name}: ${short![name]} and ${long![name]}`);
+});
+
+it("finds a child's waist between its hip bone and its ribs", () => {
+  const scale: number = 1 / 1.8;
+  const result = measureGarmentWearer(moved((y) => y, scale));
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // The narrowest row of the figure stands at 1.05 m of its 1.8 m.
+  assert.ok(Math.abs(result.value.waist.y - 1.05 * scale) < 0.003, `${result.value.waist.y}`);
 });

@@ -4,11 +4,13 @@
  * and its protrusion. Places across the plate, heights over it and thicknesses
  * are shares of that breadth, places up shares of the ear's length.
  *
- * Every line round the ear is a closed wave over one turn round the middle of
- * the concha: its mean, and cosine and sine of once, twice and more times the
- * turn. A turn starts at the lowest ray and runs up the back. A swelling is a
- * named place where the line leaves its waves: its turn, how far it goes and
- * over which part of a turn that falls to 37 %.
+ * Every line round the ear is one smooth curve through its values at twelve places
+ * round the middle of the concha, a twelfth of a turn apart: the lobule at the lowest
+ * ray, then up its back edge, at the tail of the helix, low and high on the back, the
+ * tubercle, the top, the front of the helix, its root, the crus, the tragus and the
+ * intertragic notch. A
+ * swelling is a named place where the line leaves that curve: its turn, how far it
+ * goes and over which part of a turn that falls to 37 %.
  *
  * ESTIMATE: fitted to the ear of one woman. The shares stand for every adult
  * until more ears are read. Outline, concha, furrows, helix and thickness follow
@@ -29,37 +31,37 @@ export const HUMAN_EAR_FORM = {
   narrow: 0.3941,
   /** Outline, against an ellipse as long and as broad as the ear, and the crest of the helix. The skin of the head before the ear has the line in front. */
   edge: {
-    reach: { mean: 1.0375, waves: [[-0.0136, -0.0686], [0.0547, -0.2652], [-0.0906, -0.0246], [-0.0448, 0.0459], [0.0129, 0.0031]] },
-    height: { mean: 0.1107, waves: [[-0.1509, 0.0114], [0.0588, 0.0293], [-0.0033, -0.0039]] },
+    reach: { places: [0.954, 0.818, 0.792, 0.895, 1.151, 1.244, 1.135, 0.983, 0.731, 0.975, 1.462, 1.309] },
+    height: { places: [0.015, 0.037, 0.044, 0.067, 0.138, 0.247, 0.324, 0.295, 0.169, 0.036, -0.026, -0.018] },
   },
   /** Upper end of the wall round the concha: the antihelix behind, the antitragus below, the tragus in front and the lower crus above. The intertragic notch parts the two tragi. */
   rim: {
-    reach: { mean: 0.386, waves: [[-0.0239, 0.0116], [-0.0575, -0.0462], [-0.0259, -0.0194], [-0.0002, 0.0232], [0.0261, -0.0155], [-0.0126, -0.0099]],
-      swellings: { notch: { at: 0.8729, height: 0.2878, wide: 0.055 } },
+    reach: { places: [0.296, 0.281, 0.397, 0.469, 0.46, 0.413, 0.334, 0.422, 0.285, 0.443, 0.467, 0.364],
+      swellings: { notch: { at: 0.8729, height: 0.2878, wide: 0.055 }, tragus: { at: 0.78, height: -0.25, wide: 0.05 } },
     },
-    height: { mean: 0.0541, waves: [[-0.0106, 0.0771], [-0.0239, -0.0692], [-0.0176, -0.0211], [-0.015, -0.0028], [0.0177, 0.0022]],
+    height: { places: [0.007, -0.022, 0.104, 0.163, 0.173, 0.159, 0.022, -0.004, -0.071, -0.039, 0.09, 0.067],
       swellings: { notch: { at: 0.889, height: -0.1517, wide: 0.055 } },
     },
   },
   /** Foot of that wall as a share of the way to its rim, and its height. The crus of the helix comes over it, and where it reaches the rim there is no wall. */
   foot: {
-    reach: { mean: 1.0276, waves: [[0.1054, -0.167], [0.0538, 0.0281], [-0.0496, 0.0144], [0.0482, 0.0667]] },
-    height: { mean: -0.2551, waves: [[-0.0107, -0.0499], [-0.0136, 0.0519], [-0.036, -0.0332], [-0.0189, -0.0035]] },
+    reach: { places: [1.188, 1.137, 0.896, 0.843, 0.764, 0.783, 1.078, 1.092, 0.979, 1.207, 1.26, 1.103] },
+    height: { places: [-0.336, -0.278, -0.202, -0.278, -0.361, -0.343, -0.242, -0.142, -0.178, -0.245, -0.212, -0.244] },
   },
-  /** Crus of the helix: a ridge over the floor of the concha, from this turn of the rim to a place from the middle, with its height and half its breadth. */
+  /** Crus of the helix: a ridge over the floor of the concha, from this turn of the rim to a place from the middle, where it has run out, with its height at the rim and half its breadth. */
   crus: { turn: 0.69, back: 0.1705, up: 0.1456, height: 0.1356, breadth: 0.16 },
   /** Scapha and triangular fossa as a share of the way from the rim to the edge, and their height. */
   furrow: {
-    reach: { mean: 0.6323, waves: [[-0.0909, 0.133], [0.1103, -0.1475], [-0.0282, -0.1513]] },
-    height: { mean: -0.0483, waves: [[-0.0596, 0.0888], [0.0232, -0.053], [-0.0684, -0.0263]] },
+    reach: { places: [0.623, 0.394, 0.547, 0.808, 0.837, 0.807, 0.862, 0.725, 0.351, 0.235, 0.573, 0.824] },
+    height: { places: [-0.154, -0.117, 0.011, 0.044, 0.023, 0.079, 0.104, -0.049, -0.222, -0.187, -0.051, -0.06] },
   },
   /** Place where the back of the plate turns into the shell of the concha, as a share of the way from the rim to the edge, and the thickness there. */
   behind: {
-    reach: { mean: 0.3341, waves: [[-0.0465, -0.0164], [0.1099, 0.115], [-0.0065, -0.049]] },
-    depth: { mean: 1.2597, waves: [[-0.6382, -0.8708], [-0.2782, 0.3418]] },
+    reach: { places: [0.391, 0.391, 0.348, 0.257, 0.182, 0.272, 0.497, 0.587, 0.41, 0.191, 0.177, 0.307] },
+    depth: { places: [0.343, 0.429, 0.622, 0.668, 0.667, 0.941, 1.619, 2.405, 2.769, 2.409, 1.538, 0.706] },
   },
   /** The tail of the helix starts over the lobule at this turn. */
   tail: { turn: 0.087, ease: 0.2489 },
-  /** The edge is free from a turn at the lobule to one at the front of the helix. From there the mound of its root widens over this part of a turn. */
-  root: { helix: 0.5861, lobule: 0.8811, ease: 0.1027, mound: 0.06 },
+  /** The edge is free from a turn at the lobule to one at the front of the helix. */
+  root: { helix: 0.5861, lobule: 0.83, ease: 0.1027 },
 } as const;

@@ -1,17 +1,20 @@
-import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
-import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
-import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
 import type {
-  IAutoMovieConstructionSplitSeam,
-} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionBandEdge,
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
+import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
+import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
+import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
 
 export function constructionSplitRealizeChordLoop(
   host: IAutoMovieSolidSurface,

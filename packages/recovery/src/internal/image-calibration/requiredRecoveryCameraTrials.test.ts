@@ -19,8 +19,9 @@ describe("requiredRecoveryCameraTrials", (): void => {
     assert.equal(requiredRecoveryCameraTrials(10, 1, 2, 0.99), Infinity);
   });
 
-  test("refuses more inliers than the population and certain confidence", (): void => {
-    assert.throws(() => requiredRecoveryCameraTrials(4, 5, 2, 0.5), /counts and confidence/u);
-    assert.throws(() => requiredRecoveryCameraTrials(4, 2, 2, 1), /counts and confidence/u);
+  test("follows the count to the ends of confidence and of the population", (): void => {
+    assert.equal(requiredRecoveryCameraTrials(4, 5, 2, 0.5), 1);
+    assert.equal(requiredRecoveryCameraTrials(4, 2, 2, 0), 1);
+    assert.equal(requiredRecoveryCameraTrials(4, 2, 2, 1), Infinity);
   });
 });

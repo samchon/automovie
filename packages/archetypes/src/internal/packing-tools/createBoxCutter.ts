@@ -1,29 +1,21 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BOX_CUTTER_BUILD } from "./BOX_CUTTER_BUILD";
+import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypePackingTools.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-
 
 /**
  * A snap-off box cutter lying along `+Z` with its slider on top.
  *
  * The blade lies in a channel through the body, and a stem in the slit above it
  * joins it to the slider, which moves it along `+Z` by `sliderTravel`.
- *
- * @todo Waits for a part of the engine that breaks off along a score. Then
- *   `blade` loses its worn tip at the next score.
  */
 export function createBoxCutter(
   params: AutoMovieArchetypePackingTools.IBoxCutterParams,
@@ -32,9 +24,10 @@ export function createBoxCutter(
   AutoMovieArchetypePackingTools.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...BOX_CUTTER_BUILD, ...build };
-  const { hollow, paint } = form;
+  const colors = { ...PACKING_TOOLS_COLORS.boxCutter, ...chosen };
+  const { hollow } = form;
   const bodyLength = { dimension: "bodyLength" } as const;
   const bodyWidth = { dimension: "bodyWidth" } as const;
   const bodyThickness = { dimension: "bodyThickness" } as const;
@@ -99,17 +92,18 @@ export function createBoxCutter(
             boxCutter: {
               limits: {
                 ...PACKING_TOOLS_OPTIONS.boxCutter.limits,
-                ...statedLimits<Dimension>(fixed, PACKING_TOOLS_UNITS, {
+                ...authoredLimits<Dimension>(PACKING_TOOLS_UNITS, {
                   cornerCut: "The body's long edges are cut off for the hand.",
                   channelHeight: "The blade lies in a channel.",
                   slitWidth: "The stem passes a slit.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              // Estimates, which stand until the author states the sizes.
+              laws: {
                 cornerCut: scaled(0.24, bodyThickness),
                 channelHeight: scaled(3, bladeThickness),
                 slitWidth: scaled(0.4, sliderWidth),
-              }),
+              },
             },
           },
         },
@@ -125,11 +119,6 @@ export function createBoxCutter(
           terms: { sliderWidth: 1, slitWidth: -1 },
           minimum: 0,
           reason: "The slider covers the slit.",
-        },
-        {
-          terms: { bodyLength: 1, sliderTravel: -1, sliderLength: -2 },
-          minimum: 0,
-          reason: "The slider stops on the body and leaves room for the hand.",
         },
         {
           terms: { bodyLength: 1, bladeLength: -1 },
@@ -171,7 +160,7 @@ export function createBoxCutter(
           outer: [...side, ...[...side].reverse().map(left)],
           depth: bodyLength,
         },
-        color: paint.body,
+        color: colors.body,
       },
       {
         id: "blade",
@@ -188,7 +177,7 @@ export function createBoxCutter(
           ],
           depth: bladeThickness,
         },
-        color: paint.blade,
+        color: colors.blade,
         density: form.density,
         surface: "steel",
       },
@@ -200,7 +189,7 @@ export function createBoxCutter(
           height: difference(bodyThickness, bladeTop),
           depth: scaled(form.stemLong, sliderLength),
         },
-        color: paint.slider,
+        color: colors.slider,
       },
       {
         id: "slider",
@@ -216,7 +205,7 @@ export function createBoxCutter(
           ],
           depth: sliderWidth,
         },
-        color: paint.slider,
+        color: colors.slider,
       },
     ],
     connections: [
@@ -264,15 +253,13 @@ export function createBoxCutter(
     sites: touching([
       // The thumb lies in the hollow between the slider's two ridges.
       {
-        id: "bladeSliderPad",
-        kind: "surface",
+        id: "bladeSliderPush",
         at: { part: "slider", offset: { y: scaled(hollow.up, sliderRise) } },
         width: scaled(hollow.long, sliderLength),
         depth: sliderWidth,
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "body",
@@ -280,14 +267,11 @@ export function createBoxCutter(
           offset: { z: scaled(0.5, freeLength) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: bodyThickness,
         length: freeLength,
       },
       {
-        id: "bladeTip",
-        kind: "surface",
-        direction: "along",
+        id: "tip",
         symmetry: "none",
         at: {
           part: "blade",
@@ -301,3 +285,7 @@ export function createBoxCutter(
     physics: { mass, material: "plastic", rests: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypePackingTools.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Corner = Readonly<{ x: Value; y: Value }>;

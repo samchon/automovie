@@ -47,7 +47,7 @@ const bladed = (length: number, width: number): Laws => ({
 
 /**
  * How each outline's sizes follow its height where the author measures none.
- * All shares are authored for stage props and measure no historical piece.
+ * All shares are estimates for stage props and measure no historical piece.
  */
 export const STAGE_SHAFT_LAWS: Readonly<
   Record<AutoMovieArchetypeStageWeaponProp.Kind, Laws>
@@ -60,21 +60,10 @@ export const STAGE_SHAFT_LAWS: Readonly<
   },
   pike: upright(0.247, 0.054),
   shuo: upright(0.372, 0.104),
-  halberd: {
-    ...upright(0.247, 0.054),
-    headDepth: part(0.024),
-    axeReach: part(0.2),
-    axeLength: part(0.19),
-    axeHeight: part(0.83),
-    hookReach: part(0.08),
-  },
+  halberd: upright(0.247, 0.054),
   longBlade: bladed(0.38, 0.064),
   crescentBlade: bladed(0.38, 0.118),
-  sideBlade: {
-    ...bladed(0.31, 0.042),
-    sideReach: part(0.102),
-    sideLength: part(0.165),
-  },
+  sideBlade: bladed(0.31, 0.042),
   serpentBlade: bladed(0.38, 0.081),
   offsetHammer: {
     ...HELD,

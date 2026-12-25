@@ -34,28 +34,56 @@ export function describeRecoveryImageFeature(
   const reach: number = (cell * Math.SQRT2 * (cells + 1)) / 2;
   const cosine: number = Math.cos(angle),
     sine: number = Math.sin(angle);
-  for (let row: number = Math.max(1, Math.ceil(y - reach)); row <= Math.min(height - 2, y + reach); row++)
-    for (let column: number = Math.max(1, Math.ceil(x - reach)); column <= Math.min(width - 2, x + reach); column++) {
+  for (
+    let row: number = Math.max(1, Math.ceil(y - reach));
+    row <= Math.min(height - 2, y + reach);
+    row++
+  )
+    for (
+      let column: number = Math.max(1, Math.ceil(x - reach));
+      column <= Math.min(width - 2, x + reach);
+      column++
+    ) {
       const u: number = (cosine * (column - x) + sine * (row - y)) / cell,
         v: number = (cosine * (row - y) - sine * (column - x)) / cell;
       const across: number = u + (cells - 1) / 2,
         down: number = v + (cells - 1) / 2;
-      if (across <= -1 || across >= cells || down <= -1 || down >= cells) continue;
+      if (across <= -1 || across >= cells || down <= -1 || down >= cells)
+        continue;
       const at: number = row * width + column;
       const gx: number = layer[at + 1]! - layer[at - 1]!,
         gy: number = layer[at + width]! - layer[at - width]!;
       // The Gaussian's deviation is half the width of the window.
-      const magnitude: number = Math.hypot(gx, gy) * Math.exp((-2 * (u * u + v * v)) / cells ** 2);
-      const turn: number = ((Math.atan2(gy, gx) - angle) * directions) / (2 * Math.PI);
+      const magnitude: number = Math.hypot(gx, gy) *
+        Math.exp((-2 * (u * u + v * v)) / cells ** 2);
+      const turn: number = ((Math.atan2(gy, gx) -
+        angle) *
+        directions) /
+        (2 *
+        Math.PI);
       const firstAcross: number = Math.floor(across),
         firstDown: number = Math.floor(down),
         firstTurn: number = Math.floor(turn);
-      for (let i: number = Math.max(0, firstDown); i <= Math.min(cells - 1, firstDown + 1); i++)
-        for (let j: number = Math.max(0, firstAcross); j <= Math.min(cells - 1, firstAcross + 1); j++)
+      for (
+        let i: number = Math.max(0, firstDown);
+        i <= Math.min(cells - 1, firstDown + 1);
+        i++
+      )
+        for (
+          let j: number = Math.max(0, firstAcross);
+          j <= Math.min(cells - 1, firstAcross + 1);
+          j++
+        )
           for (let k: number = firstTurn; k <= firstTurn + 1; k++) {
-            const direction: number = ((k % directions) + directions) % directions;
+            const direction: number = ((k %
+              directions) +
+              directions) %
+              directions;
             descriptor[(i * cells + j) * directions + direction]! +=
-              magnitude * (1 - Math.abs(down - i)) * (1 - Math.abs(across - j)) * (1 - Math.abs(turn - k));
+              magnitude * (1 -
+                Math.abs(down - i)) * (1 -
+                Math.abs(across - j)) * (1 -
+                Math.abs(turn - k));
           }
     }
   if (!normalize(descriptor)) return null;
@@ -71,6 +99,7 @@ function normalize(vector: Float64Array): boolean {
   for (const value of vector) squared += value * value;
   if (squared === 0) return false;
   const length: number = Math.sqrt(squared);
-  for (let at: number = 0; at < vector.length; at++) vector[at] = vector[at]! / length;
+  for (let at: number = 0; at < vector.length; at++)
+    vector[at] = vector[at]! / length;
   return true;
 }

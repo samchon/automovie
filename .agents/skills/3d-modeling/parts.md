@@ -3,7 +3,7 @@
 ## Parts
 
 - Give each part that moves its own node at its real pivot.
-- Declare a gear or chain as an `IAutoMovieModelCoupling` between its joints.
+- Declare a gear or chain that the view or an action shows as an `IAutoMovieModelCoupling` between its joints.
 
 ## Level of detail
 

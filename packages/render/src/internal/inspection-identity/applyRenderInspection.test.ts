@@ -161,12 +161,13 @@ describe("applyRenderInspection", (): void => {
     }
   });
 
-  test("refuses an underlay naming no supplied reference and leaves the scene as it was", (): void => {
+  test("draws without an underlay that names no supplied reference and tells it", (): void => {
     const scene: THREE.Scene = stage();
     const children: THREE.Object3D[] = [...scene.children];
-    assert.throws((): unknown =>
-      applyRenderInspection({ scene, request: read([["underlay", "plan:0,0,8,6"]]), references: {} }),
-    );
+    const drawn = applyRenderInspection({ scene, request: read([["underlay", "plan:0,0,8,6"]]), references: {} });
+    assert.equal(scene.getObjectByName("underlay"), undefined);
+    assert.ok(drawn.legend.some(({ label }): boolean => label.includes('"plan" is not laid')));
+    drawn.restore();
     assert.deepEqual(scene.children, children);
   });
 
@@ -196,20 +197,16 @@ describe("applyRenderInspection", (): void => {
     }
   });
 
-  test("refuses a corner rectangle that would stretch the image, naming both ratios and the pin form", (): void => {
-    // The 400 x 200 image is 2 wide over high; an 8 m by 3 m rectangle is 2.667.
+  test("keeps the shape of an image in a corner rectangle that would stretch it, and tells it", (): void => {
+    // The 400 x 200 image is 4 m deep at 8 m across, about the centre of the 3 m rectangle.
     const scene: THREE.Scene = stage();
     const bar: THREE.Texture = image(400, 200);
     try {
-      assert.throws(
-        (): unknown => applyRenderInspection({ scene, request: read([["underlay", "bar:0,0,8,3"]]), references: { bar } }),
-        (error: unknown): boolean =>
-          error instanceof Error &&
-          error.message.includes("width over depth 2.667") &&
-          error.message.includes("width over height 2;") &&
-          error.message.includes("@pin="),
-      );
-      assert.equal(scene.getObjectByName("underlay"), undefined);
+      const laid = applyRenderInspection({ scene, request: read([["underlay", "bar:0,0,8,3"]]), references: { bar } });
+      const plane: THREE.Mesh = underlay(scene);
+      close([...corner(plane, 0, 1), ...corner(plane, 1, 0)], [0, 0, -0.5, 8, 0, 3.5], "kept shape");
+      assert.ok(laid.legend.some(({ label }): boolean => label.includes("4 m deep instead of 3 m")));
+      laid.restore();
     } finally {
       bar.dispose();
     }

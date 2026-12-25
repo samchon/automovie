@@ -17,6 +17,17 @@ describe("bindCollisionGeometry", (): void => {
     assert.equal(readCollisionTopology(geometry), cached);
   });
 
+  test("keeps the triangles when the vertices alone move", (): void => {
+    const geometry: IBoundGeometry = new THREE.BoxGeometry();
+    bindCollisionGeometry(geometry);
+    const before: ICollisionTopology | null = readCollisionTopology(geometry);
+    geometry.translate(0, 2, 0);
+    const after: ICollisionTopology | null = readCollisionTopology(geometry);
+    assert.notEqual(after, before);
+    assert.equal(after?.triangles, before?.triangles);
+    assert.equal(after?.bounds.max.y, 2.5);
+  });
+
   test("leaves a frozen geometry unbound", (): void => {
     const geometry: IBoundGeometry = Object.preventExtensions(new THREE.BoxGeometry());
     bindCollisionGeometry(geometry);

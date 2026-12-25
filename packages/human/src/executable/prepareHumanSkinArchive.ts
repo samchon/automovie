@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
@@ -7,12 +6,12 @@ import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../internal/skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { HUMAN_CONTACT_WORK } from "../internal/self-contact/HUMAN_CONTACT_WORK";
 import type { IHumanWorkDivision } from "../internal/self-contact/IHumanWorkDivision";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
-import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
 import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
 import { takeHumanProduct } from "./takeHumanProduct";
 
@@ -30,13 +29,12 @@ import { takeHumanProduct } from "./takeHumanProduct";
  * @param host The threads of the cache host, for the work that `divided` lists,
  *   and its store of the stages in `prepareHumanSkinArchive.stages.ts`.
  */
-export function prepareHumanSkinArchive(
+export function prepareArchive(
   input: unknown,
   host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
 ): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
-  const { revision, skeletonId, parameters, piecesChord, jaw, contact, includeCoordinates } = spec;
-  const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
+  const { revision, skeletonId, parameters, accuracy, contact, includeCoordinates } = spec;
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
   const subStages: IHumanSkinSubStageProfile[] = [];
@@ -52,12 +50,13 @@ export function prepareHumanSkinArchive(
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const preparation = takeHumanProduct("the skin's preparation", compiler.model.product({
-      type: "skin", id: revision, location, piecesChord, detail: contact ? "contact" : "coordinates",
-      human: { type: "human", id: revision, location, parameters },
+      type: "skin", id: revision, detail: contact ? "contact" : "coordinates",
+      ...(accuracy !== undefined && { accuracy }),
+      human: { type: "human", id: revision, parameters },
     }, { type: "skinPreparation" }));
     const resolved: number = performance.now();
     if (profiled) report("bind.shape", { elapsed: resolved - start });
-    const input: Parameters<typeof prepareHumanSkinSurface>[0] = { ...preparation, ...(jaw && { jaw }) };
+    const input: Parameters<typeof prepareHumanSkinSurface>[0] = preparation;
     const surface = host?.keep
       ? host.keep("surface", prepareHumanSkinSurface, input)
       : prepareHumanSkinSurface(input);
@@ -78,9 +77,8 @@ export function prepareHumanSkinArchive(
       },
     }, identity);
     const bound: number = performance.now();
-    // The cache host accepts up to one GiB per archive.
     const archive: Uint8Array = encodeHumanSkin(
-      prepared, identity, AutoMovieGeometryMath.pow(1024, 3),
+      prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT,
       { includeCoordinates, ...(observer.onSubStage && { onSubStage: observer.onSubStage }) },
     );
     if (construction)
@@ -89,7 +87,7 @@ export function prepareHumanSkinArchive(
         bind: bound - constructed, encode: performance.now() - bound,
       });
     if (profiled) {
-      const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+      const mesh: IAutoMovieMesh = prepared.bodyMesh;
       report("skin.profile", {
         vertices: mesh.positions.length / 3,
         bytes: archive.byteLength,

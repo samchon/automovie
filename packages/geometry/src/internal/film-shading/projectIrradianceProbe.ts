@@ -3,6 +3,8 @@ import type {
   IAutoMovieProjectIrradianceProbe,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { LOBE } from "./LOBE";
 import { sphericalBasis } from "./sphericalBasis";
 
@@ -17,7 +19,7 @@ export function projectIrradianceProbe(
   const coefficients: number[] = new Array<number>(27).fill(0);
   let back: number = 0;
   function area(x: number, y: number): number {
-    return Math.atan2(x * y, Math.sqrt(x * x + y * y + 1));
+    return atan2Binary64(x * y, Math.sqrt(x * x + y * y + 1));
   }
   for (const face of faces) {
     if (
@@ -40,7 +42,7 @@ export function projectIrradianceProbe(
         const dx: number = face.forward.x + s * face.right.x + t * face.up.x;
         const dy: number = face.forward.y + s * face.right.y + t * face.up.y;
         const dz: number = face.forward.z + s * face.right.z + t * face.up.z;
-        const length: number = Math.hypot(dx, dy, dz);
+        const length: number = hypotBinary64(dx, dy, dz);
         const basis: number[] = sphericalBasis(
           dx / length,
           dy / length,

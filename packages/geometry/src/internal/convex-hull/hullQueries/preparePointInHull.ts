@@ -3,14 +3,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { nestedCoordinateRounding } from "../../scalar-arithmetic/nestedCoordinateRounding";
 import { prepareHullSide } from "./prepareHullSide";
 
-interface IHullEdge {
-  /** Offset of a point to the left of the edge times the edge's length. */
-  readonly side: (point: IAutoMovieVector3) => number;
-
-  /** Sum of the edge's absolute components, metres. */
-  readonly size: number;
-}
-
 /**
  * Prepare a test of a point inside or on a counter-clockwise XZ hull.
  *
@@ -44,4 +36,12 @@ export function preparePointInHull(
       ({ side, size }: IHullEdge): boolean => side(point) >= -rounding * size,
     );
   };
+}
+
+interface IHullEdge {
+  /** Offset of a point to the left of the edge times the edge's length. */
+  readonly side: (point: IAutoMovieVector3) => number;
+
+  /** Sum of the edge's absolute components, metres. */
+  readonly size: number;
 }

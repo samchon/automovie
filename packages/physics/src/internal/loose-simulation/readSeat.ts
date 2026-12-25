@@ -19,6 +19,13 @@ export function readSeat(
 ): Float64Array {
   if (rigid < 0) return readMover(one.movers[mover], own, second, "right");
   const frame: Float64Array = new Float64Array(FRAME);
-  carryFrame(readRigidFrame(one, states, rigid, second, shift), 0, own!, 0, frame, 0);
+  carryFrame(
+    readRigidFrame(one, states, rigid, second, shift),
+    0,
+    own!,
+    0,
+    frame,
+    0,
+  );
   return frame;
 }

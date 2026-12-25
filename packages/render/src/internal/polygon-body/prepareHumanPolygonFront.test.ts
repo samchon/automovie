@@ -3,35 +3,22 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { prepareHumanPolygonFront } from "./prepareHumanPolygonFront";
-import { readHumanPolygonFront } from "./readHumanPolygonFront";
 
 describe("prepareHumanPolygonFront", (): void => {
-  test("matches readHumanPolygonFront bit-for-bit across interior hits, shared edges, and misses", (): void => {
-    const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(0.2, 0.3, 0.25).translate(0.03, 0.05, -0.02);
+  test("hits the inside, a shared edge and the rim of the front face, and misses beside it", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(2, 4, 2).translate(0, 0, 0.5);
     geometry.computeBoundingBox();
-    const bounds: THREE.Box3 = geometry.boundingBox!;
-    const frontAt: (y: number, z: number) => number | undefined =
-      prepareHumanPolygonFront(geometry, bounds);
-
-    const queries: readonly (readonly [number, number])[] = [
-      [0.05, -0.02],
-      [0.2, -0.02],
-      [-0.1, 0.105],
-      [0.05, -0.145],
-      [0.12, 0.03],
-      [0.5, 0.0],
-      [0.05, 0.5],
-    ];
-    for (const [y, z] of queries) {
-      const prepared: number | undefined = frontAt(y, z);
-      const direct: number | undefined = readHumanPolygonFront(geometry, bounds, y, z);
-      assert.equal(prepared, direct, `mismatch at (${y}, ${z})`);
-    }
+    const frontAt: (x: number, y: number) => number | undefined =
+      prepareHumanPolygonFront(geometry, geometry.boundingBox!);
+    for (const [x, y] of [[0.25, 1], [0.5, 1], [0, 0], [1, 0.5], [-1, -2]] as const)
+      assert.equal(frontAt(x, y), 1.5, `(${x}, ${y})`);
+    for (const [x, y] of [[0, 2.5], [1.5, 0]] as const)
+      assert.equal(frontAt(x, y), undefined, `(${x}, ${y})`);
     geometry.dispose();
   });
 
   test("reads geometry attributes only during preparation across repeated, reversed and shuffled queries", (): void => {
-    const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(2, 2, 2).translate(0.5, 0, 0);
+    const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(2, 2, 2).translate(0, 0, 0.5);
     geometry.computeBoundingBox();
     const bounds: THREE.Box3 = geometry.boundingBox!;
 
@@ -49,29 +36,24 @@ describe("prepareHumanPolygonFront", (): void => {
       return geometry.getIndex();
     };
 
-    const frontAt: (y: number, z: number) => number | undefined =
+    const frontAt: (x: number, y: number) => number | undefined =
       prepareHumanPolygonFront(countedGeometry, bounds);
     assert.equal(attributeReads, 1);
     assert.equal(indexReads, 1);
 
     const queries: readonly (readonly [number, number])[] = [
-      [0.25, -0.5],
-      [-0.5, 0.75],
+      [-0.5, 0.25],
+      [0.75, -0.5],
       [0, 0],
-      [0, 3],
+      [3, 0],
     ];
-    for (const [y, z] of [...queries, ...[...queries].reverse(), [0.25, -0.5] as const]) {
-      const hit: number | undefined = frontAt(y, z);
-      assert.equal(hit, z === 3 ? undefined : 1.5);
+    for (const [x, y] of [...queries, ...[...queries].reverse(), [-0.5, 0.25] as const]) {
+      const hit: number | undefined = frontAt(x, y);
+      assert.equal(hit, x === 3 ? undefined : 1.5);
     }
     // Work-count guard: zero attribute or index reads after preparation.
     assert.equal(attributeReads, 1);
     assert.equal(indexReads, 1);
-
-    // Controlled reproduction: the one-shot reader reads geometry on every call.
-    readHumanPolygonFront(countedGeometry, bounds, 0.25, -0.5);
-    assert.equal(attributeReads, 2);
-    assert.equal(indexReads, 2);
     geometry.dispose();
   });
 });

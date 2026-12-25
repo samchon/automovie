@@ -1,15 +1,15 @@
 ---
 name: dynamics
-description: Projects constraints, certifies contact and clearance, calibrates cloth and integrates physical responses.
+description: Projects constraints, checks contact and clearance, calibrates cloth and lets loose matter follow or simulates it.
 ---
 
 # Dynamics
 
 ## Contact and clearance
 
-- A prescribed attachment does not show that friction could carry the load. Judge contact and support separately.
-- Check clearance over each [interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation, and check for cloth wholly inside a closed obstacle. Report a proven collision with its pair, time and witnesses beside the motion, which is still drawn.
-- Judge a drawn contact by the film tolerance and never by a smaller value than the solver accepts:
+- Never report a prescribed attachment as proof that friction carries the load.
+- Check a requested clearance under the [accuracy rules](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation, and check for cloth wholly inside a closed obstacle. Report a collision with its pair, time and witnesses.
+- Judge a drawn contact by the tolerance that the solver accepts, which is that of the request or, without one, from this table:
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
@@ -24,15 +24,23 @@ description: Projects constraints, certifies contact and clearance, calibrates c
 - Weld stitched corners that move together, and keep coincident unjoined layers separate. Count mass once per layer.
 - Measure strain on whole faces, because a face can fail while every edge passes.
 - Use one set of measured coefficients for every piece cut from the same fabric. Keep its thickness apart from any added collision clearance, and its limit of extension apart from a delivery threshold.
-- Among admitted folds, keep the one from the declared placement, since lower energy alone does not identify it.
+- Settle layers one after the other, inner first, each finished one leading the next. Check a sheet against itself only where that is stated.
+- Take a reported force or support from the contacts of the delivered state.
+- Without calibrated material response and contact forces, leave pressure unverified.
+
+## Loose parts that follow
+
+- Let hair, a tail or a hem follow what carries it by a lag, its own or else that of a pendulum of its length, and turn the way it hangs by weight, wind and water.
+- Simulate a loose part only where its author asks: by its name, or by a statement that holds it at a frame, pushes it by a force or cuts it.
+- Let every other part that nothing holds stand on the root of its body in the shape in which it rests, and let loose joints be led like all others. Report a part only where its body comes free of everything that carried it, because its softness is then seen.
+- Decide this from the statements and never from the movement, so that a part is moved in one way through all of its life.
 
 ## Simulation
 
-- Derive each setting that has a unit, other than a tolerance, from the masses, lengths and time step of the problem.
-- Bound a step by the distance at which contact is detected, or it can jump past the contact.
+- Run a fixed number of small steps for each frame, and never halve one to reach an error. In each step find touches among all pairs that can meet within it. Keep a list for further steps only while its margin covers the way since. Report what a step passed over.
 - Evaluate a curved constraint and its gradient at the corrected position. Otherwise every pass projects onto the first tangent plane.
-- When a step rounds to zero while a load above its limit remains, report the stall.
-- At the first instant of a run, start a loose part at the shape in which it rests on its first holders and supports, or it jerks in the first frames.
-- Advance coupled bodies, cloth, fluids and moving colliders in one deterministic step schedule. Report an unresolved contact or inverted element instead of clipping or damping it.
+- Settle a loose part once on its holders and supports, keep that shape with the asset and start each run from it, or the part jerks in the first frames. Settle it anew for a run only where the author asks.
+- Advance coupled bodies, cloth and moving colliders in one deterministic step schedule. Report an unresolved contact or inverted element instead of clipping or damping it.
+- Solve the contacts, friction, joints and holds that act on one body together, because a repair of one alone breaks the next. Within one solve, the order of the parts may change the answer by no more than the tolerance.
 - When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.
 - Save every state that carries between steps, because a display frame alone cannot resume a run. When a supplied state does not fit its request, report the conflict and go on from its places and speeds alone.

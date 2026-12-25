@@ -3,29 +3,24 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
-import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 
-type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A flat blade through its authored sections from the shaft's top to the display
- * height, with an ornament beside it on the side blade.
+ * height, with an ornament beside it where it has a side blade.
  */
 export function declareStagePoleBladeHead(
-  kind: AutoMovieArchetypeStagePoleBladeProp.Kind,
+  { sections, edge }: IStagePoleBladePropBlade,
+  sided: boolean,
+  color: string,
 ): IStageWeaponHead {
   const dim = quantity<Dimension>;
-  const { sections, edge }: IStagePoleBladePropBlade =
-    STAGE_POLE_BLADE_PROP_BLADES[kind];
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -38,7 +33,7 @@ export function declareStagePoleBladeHead(
     width: Bind,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
-    color: "#53575b",
+    color,
     shape: {
       type: "extrusion",
       depth: dim("headDepth"),
@@ -55,7 +50,6 @@ export function declareStagePoleBladeHead(
       ],
     },
   });
-  const sided: boolean = kind === "sideBlade";
   return {
     parts: [
       blade("blade", sections, dim("headLength"), dim("headWidth")),
@@ -70,6 +64,13 @@ export function declareStagePoleBladeHead(
           ]
         : []),
     ],
+    // The blades cross each other over the shaft's end.
+    fits: [
+      {
+        parts: ["shaft", "blade", ...(sided ? ["sideBlade"] : [])],
+        depth: scaled(0.5, dim("headDepth")),
+      },
+    ],
     connections: [
       { parent: top, child: { part: "blade" } },
       ...(sided ? [{ parent: top, child: { part: "sideBlade" } }] : []),
@@ -77,8 +78,6 @@ export function declareStagePoleBladeHead(
     sites: [
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "blade",
           station: { edge: sections.length - 1, at: 0.5 },
@@ -88,14 +87,10 @@ export function declareStagePoleBladeHead(
       },
       {
         id: "edge",
-        kind: "surface",
-        direction: "normal",
         at: { part: "blade", station: { edge, at: 0.5 } },
       },
       {
         id: "rear",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "blade",
           station: { edge: 2 * (sections.length - 1) - edge, at: 0.5 },
@@ -105,18 +100,14 @@ export function declareStagePoleBladeHead(
         ? ([
             {
               id: "side-edge",
-              kind: "surface",
-              direction: "normal",
               at: { part: "sideBlade", station: { edge: 0, at: 0.5 } },
             },
           ] as const)
         : []),
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: { part: "shaft", facing: behind },
-        grip: "two-hand",
         aperture: dim("shaftDiameter"),
         length: dim("shaftLength"),
       },
@@ -129,7 +120,6 @@ export function declareStagePoleBladeHead(
         ([id, at]) =>
           ({
             id,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "shaft",
@@ -137,7 +127,6 @@ export function declareStagePoleBladeHead(
               offset: { y: dim(at) },
               facing: behind,
             },
-            grip: "power",
             aperture: dim("shaftDiameter"),
             length: dim("gripLength"),
           }) as const,
@@ -145,3 +134,6 @@ export function declareStagePoleBladeHead(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

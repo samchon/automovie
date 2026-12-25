@@ -3,10 +3,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -14,6 +15,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { GAMEPAD_BUILD } from "./GAMEPAD_BUILD";
+import { GAMEPAD_COLORS } from "./GAMEPAD_COLORS";
 import { GAMEPAD_UNITS } from "./GAMEPAD_UNITS";
 
 type Dimension = AutoMovieArchetypeGamepad.Dimension;
@@ -49,8 +51,9 @@ export function createGamepadArchetype(
   params: AutoMovieArchetypeGamepad.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGamepad.Affordance, Dimension> {
-  const { location, id: named, build, ...fixed } = params;
+  const { location, id: named, build, colors: chosen, ...fixed } = params;
   const form = { ...GAMEPAD_BUILD, ...build };
+  const colors = { ...GAMEPAD_COLORS, ...chosen };
   /** Length of a cross's arm beside the hub, and from the cross's middle to the arm's. */
   const armLength = (1 - form.arm) / 2 - form.armGap;
   const armPlace = (1 - armLength) / 2;
@@ -134,11 +137,12 @@ export function createGamepadArchetype(
         minimum: 0,
         reason: "A pressed button stays proud of the body.",
       },
-    ], undefined, openLaws<Dimension>(fixed, {
+    ], undefined, {
+      // Estimates, which stand until the author states the sizes.
       stickBack: scaled(0.2, bodyDepth),
       controlAhead: scaled(0.15, bodyDepth),
       triggerHeight: scaled(0.36, bodyHeight),
-    })),
+    }),
     stands: true,
     relations: [
       { type: "apart", things: cross, from: buttons },
@@ -164,7 +168,7 @@ export function createGamepadArchetype(
             shell(1, form.edge),
           ],
         },
-        color: form.color,
+        color: colors.body,
       },
       ...SIDES.map(({ side, sign }) =>
         rodPart<Dimension>(
@@ -180,7 +184,7 @@ export function createGamepadArchetype(
             y: gripRadius,
             z: scaled(-1, sum(scaled(0.5, bodyDepth), gripLength)),
           },
-          form.handleColor,
+          colors.handle,
           true,
         ),
       ),
@@ -190,25 +194,25 @@ export function createGamepadArchetype(
           `${side}Ring`,
           scaled(form.ring / 2, stickDiameter),
           scaled(form.ringHeight, bodyHeight),
-          form.ringColor,
+          colors.ring,
           scaled(form.ringBore / 2, stickDiameter),
         ),
         {
           id: `${side}Gimbal`,
           shape: { type: "sphere" as const, radius: gimbalRadius },
-          color: form.stickColor,
+          color: colors.stick,
         },
         roundPart<Dimension>(
           `${side}Shaft`,
           scaled(form.shaft / 2, stickDiameter),
           stickHeight,
-          form.stickColor,
+          colors.stick,
         ),
         roundPart<Dimension>(
           `${side}Cap`,
           scaled(0.5, stickDiameter),
           scaled(form.cap, stickHeight),
-          form.capColor,
+          colors.cap,
         ),
       ]),
       bevelledBlock<Dimension>(
@@ -219,7 +223,7 @@ export function createGamepadArchetype(
           z: scaled(form.arm, dPadSize),
         },
         scaled(form.hubBevel, bodyHeight),
-        form.hubColor,
+        colors.hub,
       ),
       ...ARMS.map(({ id, x }) =>
         bevelledBlock<Dimension>(
@@ -230,7 +234,7 @@ export function createGamepadArchetype(
             z: scaled(x === 0 ? armLength : form.arm, dPadSize),
           },
           scaled(form.armBevel, bodyHeight),
-          form.armColor,
+          colors.arm,
         ),
       ),
       ...BUTTONS.map(({ id }) =>
@@ -238,7 +242,7 @@ export function createGamepadArchetype(
           `${id}Cap`,
           scaled(0.5, buttonDiameter),
           keyHeight,
-          form.buttonColor,
+          colors.button,
         ),
       ),
       ...SIDES.map(({ side, sign }) => ({
@@ -263,7 +267,7 @@ export function createGamepadArchetype(
             ),
           ),
         },
-        color: form.triggerColor,
+        color: colors.trigger,
       })),
     ],
     connections: [
@@ -338,7 +342,9 @@ export function createGamepadArchetype(
         ...BUTTONS.map(({ id }) => ({ id, part: `${id}Cap` })),
       ].map(({ id, part }) => ({
         id,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: { part, align: { y: "max" as const }, facing: UP },
         travel: buttonTravel,
         carries: [part],
@@ -365,7 +371,6 @@ export function createGamepadArchetype(
       ...SIDES.flatMap(({ side, sign }) => [
         {
           id: `${side}Grip` as const,
-          kind: "handle" as const,
           symmetry: "round" as const,
           at: {
             part: `${side}Handle`,
@@ -373,14 +378,11 @@ export function createGamepadArchetype(
             facing: { out: { x: 0, y: 1, z: 0 }, along: "y" as const },
             axes: "model" as const,
           },
-          grip: "power" as const,
           aperture: gripDiameter,
           length: sum(gripLength, gripRadius),
         },
         {
           id: `${side}Stick` as const,
-          kind: "surface" as const,
-          direction: "normal" as const,
           at: {
             part: `${side}Cap`,
             align: { y: "max" as const },
@@ -392,8 +394,6 @@ export function createGamepadArchetype(
         },
         {
           id: `${side}TriggerFace` as const,
-          kind: "surface" as const,
-          direction: "normal" as const,
           at: {
             part: `${side}TriggerLever`,
             offset: {
@@ -413,8 +413,6 @@ export function createGamepadArchetype(
       ]),
       {
         id: "dPad",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "body",
           offset: { x: controlSpread, y: sum(bodyHeight, keyHeight), z: padZ },
@@ -425,8 +423,6 @@ export function createGamepadArchetype(
       },
       {
         id: "faceButtons",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "body",
           offset: {
@@ -440,6 +436,16 @@ export function createGamepadArchetype(
         depth: scaled(2 * buttonReach, buttonDiameter),
       },
     ]),
+    rig: {
+      // Both sticks roll about one axis along the pad, which a mirror turns over.
+      symmetries: sidesAlike(
+        ["StickPitch", "StickRoll", "Trigger", "Grip", "Stick", "TriggerFace"].map(
+          (name) => [`left${name}`, `right${name}`] as const,
+        ),
+        "x",
+        SIDES.map(({ side }) => ({ of: `${side}StickRoll` })),
+      ),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

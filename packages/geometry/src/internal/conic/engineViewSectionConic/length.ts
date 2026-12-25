@@ -1,8 +1,6 @@
-
-import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
-import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
-import { endLength } from "./endLength";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { GAUSS_LEGENDRE_8 } from "../../numeric-integration/GAUSS_LEGENDRE_8";
+import { endLength } from "./endLength";
 
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;
@@ -185,9 +183,10 @@ function conicSpeedPanel(
   const twoA: number = 2 * aCoeff;
   const twoB: number = 2 * bCoeff;
   const twoW: number = 2 * w;
+  const { nodes, weights } = GAUSS_LEGENDRE_8;
   let sum: number = 0;
-  for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
-    const t: number = middle + GAUSS_LEGENDRE_8_NODES[i]! * half;
+  for (let i: number = 0; i < nodes.length; ++i) {
+    const t: number = middle + nodes[i]! * half;
     const s: number = 1 - t;
     const denominator: number = s * s + twoW * t * s + t * t;
     const vx: number =
@@ -201,7 +200,7 @@ function conicSpeedPanel(
       maxV > 1e-150 && maxV < 1e150
         ? Math.sqrt(vx * vx + vy * vy)
         : Math.hypot(vx, vy);
-    sum += GAUSS_LEGENDRE_8_WEIGHTS[i]! * speed;
+    sum += weights[i]! * speed;
   }
   return half * sum;
 }

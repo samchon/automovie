@@ -1,7 +1,9 @@
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeStationery } from "../../models/props/equipment/AutoMovieArchetypeStationery";
-import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -77,11 +79,6 @@ function portion(
   return {
     create: () =>
       AutoMovieArchetypeFoodPortion.create({
-        location: {
-          file: "src/executable/cases/dishCases.ts",
-          line: 74,
-          column: 7,
-        },
         kind,
         fixed,
       }),
@@ -92,65 +89,41 @@ function portion(
       measures("z", "depth"),
       stands("top", height),
       stands("pick", height),
-      stands("base", 0),
+      stands("rest", 0),
     ],
   };
 }
 
-/** An open dish read from a saved recipe: its own size and a floor inside it. */
+/** An open dish of a read model: its own size and a floor inside it. */
 function dish(
-  recipe: { kind: "ashtray"; model: "harris" } | { kind: "bowl"; model: "sunnyDay18" },
-  diameter: number,
+  create: IArchetypeCase["create"],
+  { diameter }: { readonly diameter?: number },
+  floor: number,
 ): IArchetypeCase {
   return {
-    create: () =>
-      AutoMovieArchetypeVessel.create({
-        location: {
-          file: "src/executable/cases/dishCases.ts",
-          line: 92,
-          column: 7,
-        },
-        ...recipe,
-      }),
+    create,
     promises: [
       RESTING,
       measures("x", "diameter"),
       measures("y", "height"),
       {
-        name: "the saved model is the one built",
+        name: "the named model is the one built",
         read: { type: "extent", along: "x" },
-        equals: diameter,
+        equals: diameter!,
         within: 1e-9,
       },
-      stands("rim", { read: { type: "dimension", id: "height" } }),
-      stands("inside", AutoMovieArchetypeVessel.WALL),
+      stands("edge", { read: { type: "dimension", id: "height" } }),
+      stands("inside", floor),
     ],
   };
 }
 
-/** A saved sheet or pen: the producer's model at the size the recipe states. */
-function stationery(
-  params: AutoMovieArchetypeStationery.IParams,
-  promises: readonly IArchetypePromise[],
-): IArchetypeCase {
-  return {
-    create: () => AutoMovieArchetypeStationery.create(params),
-    promises: [RESTING, ...promises],
-  };
-}
-
-/** The facts of wipes, portions, dishes and saved stationery. */
+/** The facts of wipes, portions, dishes, a sheet of paper and a pen. */
 export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-cleaning-cloth": wiper({
-    location: {
-      file: "src/executable/cases/dishCases.ts",
-      line: 132,
-      column: 26,
-    },
     kind: "cloth",
   }),
   "dish-cleaning-cloth-of-an-own-size": wiper({
-    location: { file: "src/executable/cases/dishCases.ts", line: 153, column: 48 },
     kind: "cloth",
     width: 0.3,
     length: 0.2,
@@ -158,7 +131,6 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     mass: 0.03,
   }),
   "dish-cleaning-sponge-of-an-own-size": wiper({
-    location: { file: "src/executable/cases/dishCases.ts", line: 161, column: 49 },
     kind: "sponge",
     width: 0.1,
     length: 0.16,
@@ -168,18 +140,12 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-cleaning-cloth-without-width-faulty": {
     create: () =>
       AutoMovieArchetypeCleaning.create({
-        location: { file: "src/executable/cases/dishCases.ts", line: 171, column: 7 },
         kind: "cloth",
         width: 0,
       }),
     faults: "Value outside The object has a width.",
   },
   "dish-cleaning-sponge": wiper({
-    location: {
-      file: "src/executable/cases/dishCases.ts",
-      line: 140,
-      column: 27,
-    },
     ...ACCESSORY_INPUTS.cleaning.sponge,
     thickness: 0.017,
   }),
@@ -193,16 +159,21 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-portion-piece": portion("piece"),
   "dish-portion-morsel": portion("morsel"),
   "dish-vessel-ashtray": dish(
-    { kind: "ashtray", model: "harris" },
-    AutoMovieArchetypeVessel.MODELS.ashtray!.harris.diameter!,
+    () => AutoMovieArchetypeAshtray.create({ model: "harris" }),
+    AutoMovieArchetypeAshtray.MODELS.harris,
+    AutoMovieArchetypeAshtray.BUILD.floor,
   ),
   "dish-vessel-bowl": dish(
-    { kind: "bowl", model: "sunnyDay18" },
-    AutoMovieArchetypeVessel.MODELS.bowl!.sunnyDay18.diameter!,
+    () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18" }),
+    AutoMovieArchetypeBowl.MODELS.sunnyDay18,
+    AutoMovieArchetypeBowl.BUILD.floor,
   ),
-  "dish-stationery-paper": stationery({ location: { file: "src/executable/cases/dishCases.ts", line: 135, column: 28 },  ...STATIONERY_INPUTS.paper }, [
-    measures("x", "width"),
-    measures("z", "length"),
-  ]),
-  "dish-stationery-pen": stationery({ location: { file: "src/executable/cases/dishCases.ts", line: 139, column: 26 },  ...STATIONERY_INPUTS.pen }, [measures("z", "length")]),
+  "dish-stationery-paper": {
+    create: () => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }),
+    promises: [RESTING, measures("x", "width"), measures("z", "length")],
+  },
+  "dish-stationery-pen": {
+    create: () => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }),
+    promises: [RESTING, measures("z", "length")],
+  },
 };

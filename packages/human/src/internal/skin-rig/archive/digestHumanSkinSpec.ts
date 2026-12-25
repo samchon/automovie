@@ -1,28 +1,16 @@
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
+
 import type { IHumanSkinPreparationSpec } from "./IHumanSkinPreparationSpec";
-import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
-import { digestHumanSkinTables } from "./digestHumanSkinTables";
-import { digestSkinArgument } from "./digestSkinArgument";
 
 /**
- * Identify a prepared skin before constructing the figure.
+ * Name a prepared skin by its whole input, before the figure is constructed.
  *
- * The spec cannot predict which features the mesh will activate. Include
- * all rig tables and the oral anatomy and sampling data that determine
- * the lining, crowns and other detached pieces.
+ * The store that keeps the archive adds the program that prepared it.
  */
 export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
-  return digestSkinArgument({
+  return AutoMovieGeometryPlainContentOperations.digestPlainContent({
     builder: "AutoMovieHumanPreparedSkin.prepareSpec",
-    version: PREPARED_SKIN_VERSION,
-    revision: spec.revision,
-    skeletonId: spec.skeletonId,
-    parameters: spec.parameters,
-    piecesChord: spec.piecesChord,
-    jaw: spec.jaw,
-    options: {
-      contact: spec.contact,
-      includeCoordinates: spec.includeCoordinates === false ? false : undefined,
-    },
-    data: digestHumanSkinTables("construction"),
+    ...spec,
+    includeCoordinates: spec.includeCoordinates !== false,
   });
 }

@@ -49,6 +49,8 @@ import { sameRecoveryCurvePoint } from "../internal/event-curves/sameRecoveryCur
  * Named cubic occurrences retain native coefficient owners and oriented
  * parameter intervals. Millimetre coefficients remain independent of source
  * topology and material correspondence.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export namespace AutoMovieRecoveryEventCurve {
   /**

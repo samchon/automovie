@@ -1,3 +1,5 @@
+import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
+import { logBinary64 } from "../binary64/binary64Operations/logBinary64";
 import { swapMeshOrdinals } from "./swapMeshOrdinals";
 
 /*
@@ -20,6 +22,10 @@ import { swapMeshOrdinals } from "./swapMeshOrdinals";
  * TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
  * THIS SOFTWARE.
  */
+/**
+ * @reference [quickselect](https://github.com/mourner/quickselect): the selection of
+ * the nth entry
+ */
 export function partitionMeshOrdinals(
   order: Int32Array,
   nth: number,
@@ -31,8 +37,8 @@ export function partitionMeshOrdinals(
     if (right - left > 600) {
       const count: number = right - left + 1;
       const rank: number = nth - left + 1;
-      const logCount: number = Math.log(count);
-      const sample: number = 0.5 * Math.exp((2 * logCount) / 3);
+      const logCount: number = logBinary64(count);
+      const sample: number = 0.5 * expBinary64((2 * logCount) / 3);
       const deviation: number =
         0.5 *
         Math.sqrt((logCount * sample * (count - sample)) / count) *

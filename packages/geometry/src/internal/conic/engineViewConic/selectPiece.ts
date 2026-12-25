@@ -1,6 +1,5 @@
-
-import type { Selection } from "./Selection";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { Selection } from "./Selection";
 
 /** Select the branch with signed small-distance arithmetic. */
 export function selectPiece(

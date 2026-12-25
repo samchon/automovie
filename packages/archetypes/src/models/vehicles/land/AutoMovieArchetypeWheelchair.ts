@@ -5,16 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { WheelchairSheetModel } from "../../../internal/mobility-aid-geometry/WheelchairSheetModel";
+import type { WHEELCHAIR_SHEET_ROWS } from "../../../internal/mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
-import { WHEELCHAIR_RECIPE_PLATE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_REFERENCE } from "../../../internal/wheeled-carriages/WHEELCHAIR_REFERENCE";
 import { WHEELCHAIR_RECIPE_RANGES } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
-import { WHEELCHAIR_RECIPE_RIM } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
-import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
 import { createWheelchairArchetype } from "../../../internal/wheeled-carriages/createWheelchairArchetype";
 
-/** Public operations for Auto Movie Archetype Wheelchair. */
+/** Declares a manual wheelchair, driven by its rider or pushed from behind. */
 export namespace AutoMovieArchetypeWheelchair {
   /**
    * A manual wheelchair: a self-propelled chair on large rear wheels with
@@ -27,17 +27,15 @@ export namespace AutoMovieArchetypeWheelchair {
    * by the parts a diffusion model needs: the two big spoked rear wheels, whose
    * handrims stand at the overall width, the small front casters, the seat and
    * its reclined back, the armrests and the push handles rising behind. Each rear
-   * wheel spins on a `knob` about its axle, and a self-propelled chair's handrim,
-   * the `wheel` a hand turns, rides it, so a hand on the rim goes round with the
+   * wheel spins on a hinge about its axle, and a self-propelled chair's handrim,
+   * the wheel a hand turns, rides it, so a hand on the rim goes round with the
    * wheel. Each front caster turns about its pin and rolls in its fork.
-   * `compiler.model.product` gives the running gear that rolls the rear wheels
-   * along a trajectory; the casters are posed by their own joints.
    *
    * @param params The kind, its read model or `specimen` for a chair of the
    *   author's own sizes, and any dimension the author states.
    * @param seed The seed that picks the model and draws the footrest's reach
    *   and any overall length its row gives as a range.
-   * @returns The declaration with differential running gear.
+   * @returns The declaration with its joints and contact sites.
    */
   export function create(
     params: AutoMovieArchetypeWheelchair.IParams,
@@ -53,7 +51,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * The kinds:
    *
    * - `selfPropelled`: a self-propelled chair on 24-inch rear wheels with
-   *   handrims.
+   *   handrims, unless `handrims` takes them off.
    * - `transport`: a transport chair on 14-inch rear wheels, pushed by an
    *   attendant.
    */
@@ -63,16 +61,16 @@ export namespace AutoMovieArchetypeWheelchair {
   export const KINDS: readonly Kind[] = WHEELCHAIR_RECIPE_KINDS;
 
   /** Depth of a footplate fore and aft where `plateDepth` states none, metres. */
-  export const PLATE: number = WHEELCHAIR_RECIPE_PLATE;
+  export const PLATE: number = WHEELCHAIR_REFERENCE.chair.plateDepth!;
 
   /**
    * The seat plane's tilt from level, degrees: 6 on every model of the maker's
    * sheet (Karma Medical 2025 manual wheelchair specification, p. 66).
    */
-  export const SEAT_PLANE: number = WHEELCHAIR_RECIPE_SEAT_PLANE;
+  export const SEAT_PLANE: number = WHEELCHAIR_REFERENCE.chair.seatTilt!;
 
   /** Handrim diameter where `rimDiameter` states none, metres. */
-  export const RIM: number = WHEELCHAIR_RECIPE_RIM;
+  export const RIM: number = WHEELCHAIR_REFERENCE.rims.rimDiameter!;
 
   /**
    * The affordance ids:
@@ -83,15 +81,15 @@ export namespace AutoMovieArchetypeWheelchair {
    * - `leftFootplate`, `rightFootplate`: the footplates.
    * - `leftSpin`, `rightSpin`: each rear wheel's roll about its axle, a positive
    *   travel rolling it forward.
-   * - `leftRim`, `rightRim`: a self-propelled chair's handrims, riding their
-   *   wheels; a transport chair has none.
+   * - `leftRim`, `rightRim`: the handrims, riding their wheels, where the chair has them.
    * - `leftCasterSwivel`, `rightCasterSwivel`: each front caster's turn about its
-   *   upright pin, half a turn either way; at rest it trails the chair going
+   *   upright pin, without a stop; at rest it trails the chair going
    *   forward.
    * - `leftCasterSpin`, `rightCasterSpin`: each caster's roll, riding its swivel.
    * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever. At
    *   rest the wheel is free; a positive travel pushes the lever's top forward
-   *   and ends where its shoe bears on the tyre, the locked state.
+   *   and ends where its shoe bears on the tyre, the locked state,
+   *   which holds that wheel.
    * - `leftWheelLockGrip`, `rightWheelLockGrip`: the sleeve on each lever's
    *   top, `+X` along it and `+Y` rearward to the palm that pushes it.
    * - `footplateHingeLeft`, `footplateHingeRight`, with `swingAwayFootplates`:
@@ -140,7 +138,7 @@ export namespace AutoMovieArchetypeWheelchair {
    *   wheels and the height at the push handles.
    * - `mass`: the total mass, kilograms.
    *
-   * No sheet prints the rest. Each holds an authored size, or the source its
+   * No sheet prints the rest. Each holds an estimated size, or the source its
    * constant cites, until the author states another:
    *
    * - `seatTilt`: the seat's fall to the rear, degrees, 0 for a level one.
@@ -157,14 +155,19 @@ export namespace AutoMovieArchetypeWheelchair {
    *   far its axle trails its pin, the room over it for the fork's crown, and a fork
    *   leg's thickness; `casterSetback` how far the pin stands behind the seat's
    *   front edge.
-   * - `rimDiameter`, `rimTube`, `rimGap`: a self-propelled chair's handrims, the
-   *   hoop, its tube and the clear way from the wheel.
+   * - `armRear`, `armFront`: how far along the seat's depth an armrest's two posts stand,
+   *   as shares of it.
+   * - `rimDiameter`, `rimTube`, `rimGap`, `rimStay`: a handrim's hoop, its tube, the clear
+   *   way from the wheel and the thickness of the stays that hold it.
    * - `lockReach`, `lockThrow`, `lockShoe`, `lockRise`, `lockGrip`,
    *   `lockGripLength`, with `wheelLocks`: from a lever's pivot to its shoe, the way
    *   the shoe goes to the tyre, the shoe's diameter, the lever's top above the
-   *   seat's edge, and its sleeve.
-   * - `postDiameter`, `postDepth`, `socketWall`, with `removableArmrests`: a post,
-   *   how deep it stands in its socket, and the socket's wall.
+   *   seat's edge, and its sleeve. `lockLever`, `lockBracket`: the thickness of the lever
+   *   and of the bar that carries it.
+   * - `postDiameter`, `postDepth`, `postFit`, `postCollar`, `postLift`, `socketWall`,
+   *   `socketFloor`, with `removableArmrests`: a post, how deep it stands in its socket,
+   *   the room round it there, its collar's height, how far over the socket it is lifted,
+   *   and the socket's wall and floor.
    */
   export type Dimension =
     | "seatWidth"
@@ -203,18 +206,35 @@ export namespace AutoMovieArchetypeWheelchair {
     | "casterRise"
     | "casterLeg"
     | "casterSetback"
+    | "armRear"
+    | "armFront"
     | "rimDiameter"
     | "rimTube"
     | "rimGap"
+    | "rimStay"
     | "lockReach"
     | "lockThrow"
     | "lockShoe"
     | "lockRise"
     | "lockGrip"
     | "lockGripLength"
+    | "lockBracket"
+    | "lockLever"
     | "postDiameter"
     | "postDepth"
-    | "socketWall";
+    | "postFit"
+    | "postCollar"
+    | "postLift"
+    | "socketWall"
+    | "socketFloor";
+
+  /**
+   * What an author may color: the upholstery's `cloth`, the `frame` with its forks and
+   * sockets, the wheels' and handrims' `alloy`, the bright `lever` of a lock with an
+   * armrest's posts, the `axle`, the `rubber` of tyres, grips and pads, and the footplates'
+   * `plastic`.
+   */
+  export type Colored = "cloth" | "frame" | "alloy" | "lever" | "axle" | "rubber" | "plastic";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -259,40 +279,14 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export interface IKindModels {
     /** The self-propelled series, seat widths and casters the sheet lists. */
-    selfPropelled:
-      | "ergo3-410-7"
-      | "ergo3-460-7"
-      | "ergo3-510-7"
-      | "ergo2-410-7"
-      | "ergo2-460-7"
-      | "ergo2-510-7"
-      | "sErgo125-400-7"
-      | "sErgo125-450-7"
-      | "sErgo125-500-7"
-      | "sErgo115-400-7"
-      | "sErgo115-450-7"
-      | "sErgo115-500-7";
+    selfPropelled: WheelchairSheetModel<
+      (typeof WHEELCHAIR_SHEET_ROWS.selfPropelled)[number]
+    >;
 
     /** The transport series, seat widths and casters the sheet lists. */
-    transport:
-      | "ergo3-410-6"
-      | "ergo3-460-6"
-      | "ergo3-510-6"
-      | "ergo3-410-7"
-      | "ergo3-460-7"
-      | "ergo3-510-7"
-      | "ergo2-410-6"
-      | "ergo2-460-6"
-      | "ergo2-510-6"
-      | "ergo2-410-7"
-      | "ergo2-460-7"
-      | "ergo2-510-7"
-      | "sErgo125-400-7"
-      | "sErgo125-450-7"
-      | "sErgo125-500-7"
-      | "sErgo115-400-7"
-      | "sErgo115-450-7"
-      | "sErgo115-500-7";
+    transport: WheelchairSheetModel<
+      (typeof WHEELCHAIR_SHEET_ROWS.transport)[number]
+    >;
   }
 
   /**
@@ -336,7 +330,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;
 
@@ -349,6 +343,24 @@ export namespace AutoMovieArchetypeWheelchair {
      */
     wheelSpokes?: number;
 
+    /**
+     * Whether each rear wheel has a handrim. Absent: a self-propelled chair has them and a
+     * transport chair has none.
+     */
+    handrims?: boolean;
+
+    /**
+     * How many stays hold a handrim to its wheel.
+     *
+     * @type uint32
+     * @minimum 1
+     * @default 6
+     */
+    rimStays?: number;
+
+    /** Colors in place of the authored ones. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Adds a wheel-lock lever ahead of each rear wheel. Absent: none. */
     wheelLocks?: boolean;
 
@@ -358,4 +370,7 @@ export namespace AutoMovieArchetypeWheelchair {
     /** Stands each armrest on posts that lift off. Absent: they are fixed. */
     removableArmrests?: boolean;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -10,9 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeStilt.Dimension;
-
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A foot platform on an upright pole that stands on its tip.
@@ -22,11 +20,12 @@ type Dimension = AutoMovieArchetypeStilt.Dimension;
  */
 export function declareStilt(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStilt.Dimension>,
-  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id" | "strap" | "brace">,
+  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id" | "strap" | "brace" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.stilt, ...params.colors };
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
   const height = { dimension: "height" } as const;
   const length = { dimension: "length" } as const;
@@ -44,7 +43,10 @@ export function declareStilt(
   const cuffHeight = quantity<Dimension>("cuffHeight");
   /** Half the cuff's gap, which lies in front, a quarter turn from `+X`. */
   const gap = scaled(0.5, quantity<Dimension>("cuffOpening"));
-  const calf = { part: null, offset: { y: sum(height, quantity<Dimension>("brace")) } } as const;
+  const calf = {
+    part: null,
+    offset: { y: sum(height, quantity<Dimension>("brace")) },
+  } as const;
 
   return {
     type: "model", location: params.location, id: params.id ?? "stilt",
@@ -53,7 +55,7 @@ export function declareStilt(
     parts: [
       {
         id: "pole",
-        color: "#8a6a44",
+        color: colors.pole,
         shape: {
           type: "strut",
           radius,
@@ -63,7 +65,7 @@ export function declareStilt(
       },
       {
         id: "platform",
-        color: "#5b4a3a",
+        color: colors.platform,
         shape: {
           type: "box",
           width,
@@ -72,7 +74,7 @@ export function declareStilt(
         },
       },
       ...(strap === undefined ? [] : [{
-        id: "strap", color: "#2b2b2e", surface: "leather",
+        id: "strap", color: colors.strap, surface: "leather",
         shape: {
           type: "extrusion", depth: quantity<Dimension>("strapWidth"),
           outer: [
@@ -83,7 +85,7 @@ export function declareStilt(
       } satisfies Part]),
       ...(brace === undefined ? [] : [
         {
-          id: "brace", color: "#b8bcc2", surface: "aluminium",
+          id: "brace", color: colors.brace, surface: "aluminium",
           shape: {
             type: "strut", radius: scaled(0.5, quantity<Dimension>("braceDiameter")),
             from: { part: "platform", align: { x: "max", y: "center" } },
@@ -92,7 +94,7 @@ export function declareStilt(
           },
         } satisfies Part,
         {
-          id: "cuff", color: "#2b2b2e",
+          id: "cuff", color: colors.cuff,
           shape: {
             type: "tube", segments: 13, arc: { from: sum(90, gap), to: difference(450, gap) },
             stations: [-0.5, 0.5].map((share) => ({ y: scaled(share, cuffHeight), outer: sum(cuff, wall), inner: cuff })),
@@ -100,6 +102,9 @@ export function declareStilt(
         } satisfies Part,
       ]),
     ],
+    fits: brace === undefined
+      ? []
+      : [{ parts: ["platform", "brace", "cuff"], depth: scaled(0.5, quantity<Dimension>("braceDiameter")) }],
     connections: [
       ...(strap === undefined ? [] : [
         { parent: { part: "platform", align: { y: "max" as const } }, child: { part: "strap" } },
@@ -113,21 +118,18 @@ export function declareStilt(
     sites: touching([
       {
         id: "foot",
-        kind: "surface",
         at: { part: "platform", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
         width: poleDiameter,
         depth: poleDiameter,
       },
       ...(brace === undefined ? [] : [{
         id: "calf" as const,
-        kind: "circular-aperture" as const,
         at: { part: "cuff" },
         radius: cuff,
       }]),
@@ -139,3 +141,5 @@ export function declareStilt(
     physics: { mass, material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeStilt.Dimension;

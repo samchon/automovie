@@ -4,18 +4,17 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeCableMachine.test.ts", line: 12, column: 18 };
 const { column, crossover, pulldown, row } = GYM_INPUTS.cableMachine;
 type Params = Omit<AutoMovieArchetypeCableMachine.IParams, "location">;
 
 function prepare(params: Params) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeCableMachine.create({ location, ...params }),
+    AutoMovieArchetypeCableMachine.create({ ...params }),
   ));
   const { model } = publication;
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
@@ -148,11 +147,11 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     for (const [change, reason] of [
       [{ selected: column.stackMass + 5 }, undefined],
       [{ stackHeight: 1.6 }, /under the top beam at the full draw/],
-      [{ hang: 0.4 }, /clear of the floor/],
-      [{ reach: 0.05 }, /turns clear of its carriage/],
+      [{ hang: 0.4 }, /handle reaches/],
+      [{ reach: 0.05 }, /pulley enters/],
       [{ rodSpacing: column.stackWidth }, /rods run through the plates/],
     ] as const) {
-      const faulty = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ location, ...column, ...change }));
+      const faulty = compiler.model.compile(AutoMovieArchetypeCableMachine.create({ ...column, ...change }));
       const faults = requireDrawnFaults(faulty);
       if (reason === undefined)
         assert.ok(faults.some(({ segments }) => segments.at(-1) === "selected"));

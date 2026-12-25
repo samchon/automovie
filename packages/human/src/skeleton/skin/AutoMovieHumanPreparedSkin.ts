@@ -1,23 +1,21 @@
 import type {
-  IAutoMovieConstructionRealization,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
 import type { IHumanAppearanceModel } from "../../internal/appearance-model/IHumanAppearanceModel";
 import { dressHumanSkin } from "../../internal/appearance-model/dressHumanSkin";
 import type { IHumanSkinSubStageProfile } from "../../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../../internal/skin-rig/IPrepareHumanSkinOptions";
+import type { IRegisteredHumanConstruction } from "../../internal/skin-rig/IRegisteredHumanConstruction";
 import type { IHumanSkinDecodeOptions } from "../../internal/skin-rig/archive/IHumanSkinDecodeOptions";
 import type { IHumanSkinEncodeOptions } from "../../internal/skin-rig/archive/IHumanSkinEncodeOptions";
 import type { IHumanSkinPreparationSpec } from "../../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { PREPARED_SKIN_VERSION } from "../../internal/skin-rig/archive/PREPARED_SKIN_VERSION";
 import { decodeHumanSkin } from "../../internal/skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin";
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
-import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
+import { bindRegisteredHumanSkin } from "../../internal/skin-rig/bindRegisteredHumanSkin";
 
 /**
  * Prepare an immutable skinned realistic Human shape for zero-regeneration
@@ -26,6 +24,9 @@ import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
 export namespace AutoMovieHumanPreparedSkin {
   /** Configuration when preparing a realistic Human skin. */
   export type IPrepareOptions = IPrepareHumanSkinOptions;
+
+  /** A neutral skin registered on the skeleton of its person, to be bound to it. */
+  export type IConstruction = IRegisteredHumanConstruction;
 
   /** The pre-realization root input of one realistic skin preparation. */
   export type IPrepareSpec = IHumanSkinPreparationSpec;
@@ -42,15 +43,11 @@ export namespace AutoMovieHumanPreparedSkin {
   /** One person's model with the authored appearance, and what it cannot carry. */
   export type IDressedModel = IHumanAppearanceModel;
 
-  /** Partition stored preparations by this version before looking up an identity. */
-  export const version: number = PREPARED_SKIN_VERSION;
-
   /**
    * Identify a preparation by the content of its pre-realization spec, before
    * construction runs. The realized mesh, frames, mouth anatomy, landmarks
-   * and pieces derive deterministically from the spec, so the spec content —
-   * with the preparation version and every source data table — keys the
-   * published archive. The result has the form `sha256:` followed by 64
+   * and pieces derive from the spec, so its content names the archive. A store
+   * adds the program that prepared it. The result has the form `sha256:` followed by 64
    * lowercase hex digits.
    */
   export function specIdentity(spec: IPrepareSpec): string {
@@ -58,17 +55,13 @@ export namespace AutoMovieHumanPreparedSkin {
   }
 
   /**
-   * Identify a preparation by the content of its inputs and source tables.
+   * Identify a preparation by the content of its inputs. A store adds the
+   * program that prepared it.
    *
-   * Use the same mesh, segment frames and options for this call and prepare.
-   * The result has the form `sha256:` followed by 64 lowercase hex digits.
+   * Use the same construction for this call and prepare. The result has the form `sha256:` followed by 64 lowercase hex digits.
    */
-  export function identity(
-    mesh: IAutoMovieConstructionRealization.IMesh,
-    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-    options: IPrepareOptions,
-  ): string {
-    return digestHumanSkin(mesh, frames, options);
+  export function identity(construction: IConstruction): string {
+    return digestHumanSkin(construction);
   }
 
   /**
@@ -96,7 +89,7 @@ export namespace AutoMovieHumanPreparedSkin {
    * The loaded skin owns its arrays and has no preparation stages. The digest
    * detects corruption. Only read archives from a trusted host.
    *
-   * @throws For excessive size, damage, a stale version or a different input.
+   * @throws For excessive size, damage or a different input.
    */
   export function decode(
     bytes: Uint8Array,
@@ -108,32 +101,22 @@ export namespace AutoMovieHumanPreparedSkin {
   }
 
   /**
-   * Prepare one immutable skinned realistic Human from its realized neutral
-   * skin mesh and anatomical segment frames. Supply axial and right frames
-   * in millimetres (+X forward, +Y up, +Z right). For asymmetric anatomy,
-   * pass the left eye, limb and digit frames in `options.leftFrames` using
-   * the same keys and world basis. Otherwise the right side is mirrored.
+   * Prepare one immutable skinned realistic Human from its neutral skin,
+   * registered on the skeleton of the person, as a production binds it. The bind
+   * places every joint, so the two sides of a person may differ.
    *
    * A trim can leave points without incident triangles. The skin retains
    * only referenced vertices in source order, so locate attachments by their
    * material coordinates on the prepared surface.
    *
-   * Derives the 55-bone skeleton, evaluates skin weights and welds seam
-   * duplicates while keeping the two lips distinct. By default six roll
-   * helpers distribute twist. The optional body rig replaces them and the
-   * default body corrective shapes with twist helpers. Disable contact to
-   * omit both baked and per-pose contact. The optional stage observer
-   * receives elapsed milliseconds after each preparation stage.
+   * Turns each joint by the axes of the performance, evaluates the skin weights
+   * and keeps the two lips distinct. Helpers along the limbs share their twist.
+   * Disable contact to omit both baked and per-pose contact. The optional stage
+   * observer receives elapsed milliseconds after each preparation stage. What
+   * the binding does not do as asked stands in `constructionDiagnostics`.
    */
-  export function prepare(
-    mesh: Pick<
-      IAutoMovieConstructionRealization.IMesh,
-      "positions" | "indices" | "coordinates" | "owners"
-    >,
-    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-    options: IPrepareOptions,
-  ): IAutoMovieHumanPreparedSkin {
-    return prepareHumanSkin(mesh, frames, options);
+  export function prepare(construction: IConstruction): IAutoMovieHumanPreparedSkin {
+    return bindRegisteredHumanSkin(construction, "human-realistic").prepared;
   }
 
   /**
@@ -151,8 +134,8 @@ export namespace AutoMovieHumanPreparedSkin {
    *   keeps its prepared look and adds no part, material or image. The head
    *   gives the size of the iris and the pupil.
    * @param size Edge of the skin images in pixels. A smaller image gives the
-   *   face coarser relief and marks.
-   * @default 4096
+   *   face coarser relief and marks. Omitted, it follows from the size of the
+   *   person.
    */
   export function dress(
     prepared: IAutoMovieHumanPreparedSkin,

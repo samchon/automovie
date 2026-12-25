@@ -24,9 +24,15 @@ describe("subdivideSurface", () => {
       assert.equal(subdivideSurface({ cage: { ...strip, creases: [{ from: 1, to: 4, sharpness }] }, levels: 2 }).faces.length, 128);
   });
 
-  test("refuses a back-to-back square whose limit normal vanishes", () => {
+  test("draws a back-to-back square, whose corners have no side", () => {
     const cage = { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], faces: [[0, 1, 2, 3], [3, 2, 1, 0]] };
-    assert.throws(() => subdivideSurface({ cage, levels: 1 }), /limit normal at vertex/);
+    const surface = subdivideSurface({ cage, levels: 1 });
+    assert.equal(surface.faces.length, 32);
+    assert.ok(surface.limitPositions.every((x: number): boolean => x >= 0 && x <= 1));
+    // Vertex 0 lies between both faces, which cancel.
+    const { normalFaces, normals, faces } = surface;
+    const at: number = 3 * normalFaces[faces.indexOf(0)]!;
+    assert.deepEqual(normals.slice(at, at + 3), [0, 0, 0]);
   });
 
   test("refuses fewer than one level and arithmetic that overflows", () => {

@@ -15,13 +15,11 @@ import { declareTrayWalls } from "../vehicle-structures/declareTrayWalls";
 import { declareWirePanels } from "../vehicle-structures/declareWirePanels";
 import { CART_CASTORS } from "./CART_CASTORS";
 import { CART_SIDES } from "./CART_SIDES";
+import { CART_TROLLEY_CONSTRAINTS } from "./CART_TROLLEY_CONSTRAINTS";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
-import { drawCart } from "./drawCart";
+import { designCart } from "./designCart";
 import { placeCart } from "./placeCart";
-
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(
@@ -31,10 +29,22 @@ export function createShoppingTrolleyArchetype(
   AutoMovieArchetypeShoppingTrolley.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("trolley", params, drawCart("trolley", params, seed), [
-    declareTrolley(params.rearCastors !== "fixed"),
-  ]);
+  return declareCart(
+    designCart(
+      "trolley",
+      {
+        forms: [declareTrolley(params.rearCastors !== "fixed")],
+        constraints: CART_TROLLEY_CONSTRAINTS,
+      },
+      params,
+    ),
+    params,
+    seed,
+  );
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /**
  * A wire basket over a tubular chassis on four castors, joined by an upright
@@ -62,17 +72,26 @@ function declareTrolley(free: boolean): ICartForm {
   const back = difference(gap, front);
   const run = difference(length, gap);
   // The chassis lies on the castors, and the basket's rim under the bar.
-  const under = sum(quantity<Dimension>("wheelDiameter"), quantity<Dimension>("castorRise"));
+  const under = sum(
+    quantity<Dimension>("wheelDiameter"),
+    quantity<Dimension>("castorRise"),
+  );
   const deck = sum(under, rail);
-  const beside = difference(scaled(0.5, width), quantity<Dimension>("castorInset"));
-  const rim = difference(difference(handleHeight, grip), quantity<Dimension>("rimDrop"));
+  const beside = difference(
+    scaled(0.5, width),
+    quantity<Dimension>("castorInset"),
+  );
+  const rim = difference(
+    difference(handleHeight, grip),
+    quantity<Dimension>("rimDrop"),
+  );
   const floor = difference(rim, depth);
   const bar = difference(grip, front);
 
-  const steel = { color: "#8a8d91", density: MATERIAL_DENSITIES.steel };
+  const steel = { color: "steel", density: MATERIAL_DENSITIES.steel };
   // Round wires both ways fill this share of a panel as thick as one of them.
   const mesh = {
-    color: "#b9bcc0",
+    color: "wire",
     opacity: 0,
     density: scaled(
       (MATERIAL_DENSITIES.steel * Math.PI) / 2,
@@ -134,13 +153,18 @@ function declareTrolley(free: boolean): ICartForm {
       swivel: end > 0 || free ? swivel : null,
       roll,
       finish: {
-        tread: { color: "#22262b", density: MATERIAL_DENSITIES.rubber },
+        tread: { color: "rubber", density: MATERIAL_DENSITIES.rubber },
         fork: steel,
       },
     })),
   );
   const wheels: string[] = CART_CASTORS.map(({ id }) => `castor-${id}`);
-  const rails: string[] = ["rail-left", "rail-right", "rail-front", "rail-rear"];
+  const rails: string[] = [
+    "rail-left",
+    "rail-right",
+    "rail-front",
+    "rail-rear",
+  ];
   return {
     parts: [
       ...base.parts,
@@ -194,10 +218,19 @@ function declareTrolley(free: boolean): ICartForm {
           radius: grip,
           from: placeCart(scaled(-0.5, handleSpacing), handleHeight, bar),
           to: placeCart(scaled(0.5, handleSpacing), handleHeight, bar),
-          color: "#c0392b",
+          color: "handle",
           density: MATERIAL_DENSITIES.steel,
         },
       ]),
+    ],
+    // The chassis' tubes and the bar's meet in their axes, and the arms hold the basket's wires.
+    fits: [
+      ...castors.fits,
+      { parts: [...rails, "upright-left", "upright-right"], depth: rail },
+      {
+        parts: ["handle", "arm-left", "arm-right", "leftWall-wires", "rightWall-wires", "backWall-wires"],
+        depth: grip,
+      },
     ],
     connections: [
       ...base.connections,
@@ -208,26 +241,21 @@ function declareTrolley(free: boolean): ICartForm {
     joints: castors.joints,
     sites: [
       {
-        id: "handle",
-        kind: "bar",
+        id: "grip",
         symmetry: "round",
         at: placeCart(0, handleHeight, bar),
-        grip: "power",
         aperture: gripDiameter,
         length: handleSpacing,
       },
       ...CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Handle` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: placeCart(scaled(sign / 4, handleSpacing), handleHeight, bar),
-        grip: "power" as const,
         aperture: gripDiameter,
         length: scaled(0.5, handleSpacing),
       })),
       {
         id: "load",
-        kind: "surface",
         at: { part: "basket", align: { y: "max" } },
         width: difference(width, scaled(2, wire)),
         depth: difference(run, scaled(2, wire)),

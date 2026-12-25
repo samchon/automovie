@@ -1,9 +1,15 @@
-import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
+import { PAPER_COLORS } from "../../../internal/handheld-accessories/PAPER_COLORS";
+import { STATIONERY_DRAW_BANDS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
+import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPaperArchetype } from "../../../internal/handheld-accessories/createPaperArchetype";
 
 /** Constructs a loose sheet or a map with hinged panels. */
@@ -26,9 +32,15 @@ export namespace AutoMovieArchetypePaper {
   export type Format = "sheet" | "foldedMap";
   export type IParams = ISheetParams | IFoldedMapParams;
 
+  /** What of a sheet or a map has a colour of its own. */
+  export type Colored = keyof typeof PAPER_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PAPER_COLORS;
+
   /** Loose sheet with measured dimensions and mass. */
   export interface ISheetParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     format: "sheet";
 
@@ -37,6 +49,9 @@ export namespace AutoMovieArchetypePaper {
 
     /** What was measured of the paper; absent, the sheet is stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**
@@ -44,7 +59,7 @@ export namespace AutoMovieArchetypePaper {
    * the author's, or a maker's regional map where the author states none.
    */
   export interface IFoldedMapParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     format: "foldedMap";
 
@@ -59,6 +74,9 @@ export namespace AutoMovieArchetypePaper {
     length?: number;
     thickness: number;
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The loose sheet's near-edge `grip` and upward `face`. */
@@ -84,6 +102,18 @@ export namespace AutoMovieArchetypePaper {
     | "fold-edge"
     | "support-grip";
 
-  /** Format values accepted by `create`, in gallery order. */
+  /** Format values accepted by `create`. */
   export const FORMATS: readonly Format[] = ["sheet", "foldedMap"];
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { format: FORMATS } as const;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
+
+  /** The published size of a folded map. The author states every size of a sheet. */
+  export const BANDS: Readonly<
+    Record<Format, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
+  > = { sheet: STATIONERY_DRAW_BANDS.paper, foldedMap: STATIONERY_DRAW_BANDS.map };
 }

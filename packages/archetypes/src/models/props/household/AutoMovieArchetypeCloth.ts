@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { CLOTH_UNITS } from "../../../internal/textile-geometry/CLOTH_UNITS";
 import { createCloth } from "../../../internal/textile-geometry/createCloth";
+import { FLAG_COLORS } from "../../../internal/textile-geometry/FLAG_COLORS";
 
 /** A cloth held in the hands: a towel, a sheet or a flag on its staff. */
 export namespace AutoMovieArchetypeCloth {
@@ -21,12 +23,12 @@ export namespace AutoMovieArchetypeCloth {
    *
    * The part `panel` is the cloth at rest, flat and unstrained. Its own frame
    * has `+X` along the `width`, `+Z` along the `length` and `+Y` out of the
-   * front face; a flag is sewn to its staff along the panel's `-Z` edge. A soft
-   * law draping the cloth reads that frame and the sides, thickness and areal
-   * mass in `dimensions`.
+   * front face; a flag is sewn to its staff along the panel's `-Z` edge. With its
+   * measured `sheet` the cloth is limp, its warp along the `length`. Without, it is
+   * a stiff panel.
    *
    * @param params The measured specimen and its source.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A declaration for the model compiler.
    */
   export function create(
@@ -62,13 +64,16 @@ export namespace AutoMovieArchetypeCloth {
    * - `grip`: a flag's clear staff below the panel, a handle the carrying hands
    *   hold anywhere along it in a power grip round the staff's diameter, `+X`
    *   up the staff.
+   * - `hoist`: a flag's edge along its staff, where it is sewn on, a surface on the
+   *   panel's back, `+X` along the `width`.
    */
   export type Affordance =
     | "frontLeftCorner"
     | "frontRightCorner"
     | "backLeftCorner"
     | "backRightCorner"
-    | "grip";
+    | "grip"
+    | "hoist";
 
   /**
    * The free dimensions, metres unless stated:
@@ -93,19 +98,47 @@ export namespace AutoMovieArchetypeCloth {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLOTH_UNITS;
 
+  /** What of a flag has a color of its own: its `cloth` and its `staff`. */
+  export type Colored = "cloth" | "staff";
+
+  /** A flag's colors where the author states none; both are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = FLAG_COLORS;
+
   /** Only a mounted flag needs a measured staff. */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id: string;
     width: number;
     length: number;
     thickness: number;
     arealMass: number;
+
+    /** What it is called, such as a tablecloth; the model's name when absent. */
+    name?: string;
+
+    /** What was measured of the cloth; stiff when absent. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   } & (
-    | { model: "towel" | "sheet" }
-    | { model: "flag"; staffLength: number; staffDiameter: number; staffMass: number }
+    | {
+        model: "towel" | "sheet";
+
+        /** Its color, as `#rrggbb`; the model's when absent. */
+        color?: string;
+      }
+    | {
+        model: "flag";
+        staffLength: number;
+        staffDiameter: number;
+        staffMass: number;
+
+        /** What differs from {@link COLORS}, as `#rrggbb`. */
+        colors?: Readonly<Partial<Record<Colored, string>>>;
+      }
   );
 
   /** No cloth has a sourced sampling range. */
   export const BANDS = { towel: {}, sheet: {}, flag: {} } as const;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: MODELS } as const;
 }

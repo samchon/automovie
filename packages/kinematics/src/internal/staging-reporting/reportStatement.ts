@@ -1,8 +1,12 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagingAnswer } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingAnswer,
+} from "@automovie/interface";
 
 import { judgePredicate } from "../condition-judging/judgePredicate";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import type { IReportBasis } from "./IReportBasis";
+import { answerCoupling } from "./answerCoupling";
 import { answerGoal } from "./answerGoal";
 import { answerInstant } from "./answerInstant";
 import { answerKeys } from "./answerKeys";
@@ -18,7 +22,10 @@ import { writeAnswers } from "./writeAnswers";
  * A statement that asks nothing has no answer. What two groups of solids did to each other
  * stands with the pairs, and what a base lost stands with the corrections.
  */
-export function reportStatement(basis: IReportBasis, number: number): readonly IAutoMovieStagingAnswer[] {
+export function reportStatement(
+  basis: IReportBasis,
+  number: number,
+): readonly IAutoMovieStagingAnswer[] {
   const { context } = basis;
   const resolved: IAutoMovieResolvedStatement = context.staging.statements[number]!;
   switch (resolved.statement.type) {
@@ -26,6 +33,8 @@ export function reportStatement(basis: IReportBasis, number: number): readonly I
       return answerInstant(basis, number);
     case "relation":
       return answerRelation(basis, number);
+    case "coupling":
+      return answerCoupling(basis, number);
     case "goal":
       return answerGoal(basis, number);
     case "path":
@@ -34,10 +43,17 @@ export function reportStatement(basis: IReportBasis, number: number): readonly I
       return answerKeys(basis, number);
     case "condition": {
       const time = askedTime(context, resolved);
-      if (typeof time === "string") return [untestedAnswer(context.motion.interval, null, time)];
-      const { predicate, readers } = resolveMeasures(resolved, context.schedule.seconds);
+      if (typeof time === "string")
+        return [untestedAnswer(context.motion.interval, null, time)];
+      const { predicate, readers } = resolveMeasures(
+        resolved,
+        context.schedule.seconds,
+      );
       const { interval, side } = time;
-      return writeAnswers(null, judgePredicate({ context, readers, predicate: predicate!, interval, side, first: false, given: () => false }).windows);
+      return writeAnswers(
+        null,
+        judgePredicate({ context, readers, predicate: predicate!, interval, side, first: false, given: () => false }).windows,
+      );
     }
     case "addition":
     case "base":
@@ -46,6 +62,7 @@ export function reportStatement(basis: IReportBasis, number: number): readonly I
     case "lock":
     case "manner":
     case "meeting":
+    case "release":
     case "replace":
     case "shape":
       return [];

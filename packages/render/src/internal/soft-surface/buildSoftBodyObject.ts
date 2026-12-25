@@ -2,6 +2,7 @@ import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -14,17 +15,18 @@ import { softBodyBoundingSphere } from "./softBodyBoundingSphere";
 import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
 
 /**
- * Project one canonical Engine cloth surface into an owned Three mesh.
- * Positions, normals and UVs become Float32 attributes; installed SDK setIndex
- * chooses index representation. Engine drawn-panel bounds define the sphere and
- * null bounds hide a cord, while required userData.status preserves
- * solved/rest/derived/not-run/unsupported meaning. Default material and
- * DoubleSide values are unchanged and supplied material is borrowed. Compatible
- * buffers update in place; changed dimensions/index width transfer geometry
- * ownership and retire the prior geometry once. Failed retirement blocks
- * further updates and keeps its cause/owner for independent final close.
- * Current maintained consumers are the existing viewer units; no production
- * rendering route or native appearance is certified here.
+ * Draw a soft surface as a mesh that owns its geometry.
+ *
+ * The bounds of the surface give the sphere for culling, and a surface without bounds
+ * is hidden. `userData.status` keeps how the surface was found. A supplied material is
+ * borrowed, and a missing one is the neutral default with its fault.
+ *
+ * An update writes into the buffers while their sizes stay, and otherwise takes a new
+ * geometry and releases the old one. After a failed release every update and
+ * the disposal throw its error.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the choice of an index's
+ * width
  */
 export function buildSoftBodyObject(
   props: IBuildSoftBodyObjectProps,
@@ -50,12 +52,7 @@ export function buildSoftBodyObject(
     fillSoftBodyGeometry(geometry, props.surface);
     material =
       props.material ??
-      new THREE.MeshStandardMaterial({
-        color: 0xd8cfc0,
-        roughness: 0.85,
-        metalness: 0,
-        side: THREE.DoubleSide,
-      });
+      createUnstatedMaterial(`The soft body "${props.surface.domain}"`);
     const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
     mesh.name = `soft:${props.surface.domain}`;
     function metadata(
@@ -168,6 +165,7 @@ export function buildSoftBodyObject(
 function holds(buffer: THREE.TypedArray, values: ArrayLike<number>): boolean {
   const single: boolean = isFloat32Array(buffer);
   for (let i: number = 0; i < values.length; ++i)
-    if (buffer[i] !== (single ? Math.fround(values[i]!) : values[i])) return false;
+    if (buffer[i] !== (single ? Math.fround(values[i]!) : values[i]))
+      return false;
   return true;
 }

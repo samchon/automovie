@@ -1,4 +1,5 @@
 import type { IAutoMovieBicubicAtlasGeometry } from "../..";
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**
  * Coefficient atlas and the observer's existing chart, coverage and private
@@ -20,4 +21,7 @@ export interface IAutoMovieRecoveryAtlasObservation {
    * coefficients.
    */
   privateLedger: object[];
+
+  /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+  findings?: readonly IAutoMovieRecoveryError.IAdmission[];
 }

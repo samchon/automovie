@@ -1,5 +1,3 @@
-import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import type {
   IAutoMovieMeasureModelCrossings,
   IAutoMovieMesh,
@@ -9,9 +7,10 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
+import * as AutoMovieGeometryPrimitiveMeshingOperations from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import { modelPartMatrices } from "../model-parts/modelPartMatrices";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
-
 import type { IPlacedPart } from "./IPlacedPart";
 import { bounds } from "./bounds";
 

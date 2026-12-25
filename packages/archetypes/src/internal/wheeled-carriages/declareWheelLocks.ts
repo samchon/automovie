@@ -11,9 +11,6 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 import type { measureWheelchair } from "./measureWheelchair";
 
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A push-to-lock lever ahead of each rear tyre, on a bracket from the frame's
  * front post. Its top goes forward and its shoe rearward and up, until the shoe
@@ -32,8 +29,11 @@ export function declareWheelLocks(
   const half: Value = scaled(0.5, quantity<Dimension>("tyreWidth"));
   const touching: Value = sum(places.wheel, shoe);
   const station: Value = sum(touching, quantity<Dimension>("lockThrow"));
-  const top: Value = sum(quantity<Dimension>("seatHeight"), quantity<Dimension>("lockRise"));
-  const metal = { color: "#c9ced3", density: MATERIAL_DENSITIES.steel };
+  const top: Value = sum(
+    quantity<Dimension>("seatHeight"),
+    quantity<Dimension>("lockRise"),
+  );
+  const metal = { color: "lever", density: MATERIAL_DENSITIES.steel };
   const at = (sign: number, y: Value) => ({
     part: null,
     offset: { x: scaled(sign, places.tyre), y, z: station },
@@ -58,9 +58,9 @@ export function declareWheelLocks(
       WHEELCHAIR_SIDES.flatMap(({ side, sign }) => [
         {
           id: `lock-bracket-${side}`,
-          color: "#55595f",
+          color: "frame",
           density: MATERIAL_DENSITIES.steel,
-          radius: scaled(0.25, quantity<Dimension>("frameTube")),
+          radius: scaled(0.5, quantity<Dimension>("lockBracket")),
           from: {
             ...pivot(sign),
             offset: {
@@ -73,7 +73,7 @@ export function declareWheelLocks(
         {
           id: `lock-lever-${side}`,
           ...metal,
-          radius: scaled(0.3, grip),
+          radius: scaled(0.5, quantity<Dimension>("lockLever")),
           from: { ...pivot(sign), offset: { y: scaled(-1, reach) } },
           to: at(sign, top),
         },
@@ -96,7 +96,7 @@ export function declareWheelLocks(
         },
         {
           id: `lock-grip-${side}`,
-          color: "#22262b",
+          color: "rubber",
           density: MATERIAL_DENSITIES.rubber,
           surface: "rubber" as const,
           radius: scaled(0.5, grip),
@@ -105,6 +105,18 @@ export function declareWheelLocks(
         },
       ]),
     ),
+    // A bracket runs from the frame into its lever, and the lever into its shoe.
+    fits: WHEELCHAIR_SIDES.flatMap(({ side }) => [
+      {
+        parts: [`lock-bracket-${side}`, `post-${side}-front`, `rail-${side}-upper`, `rail-${side}-lower`],
+        depth: scaled(0.5, quantity<Dimension>("frameTube")),
+      },
+      {
+        parts: [`lock-bracket-${side}`, `lock-lever-${side}`, `lock-grip-${side}`],
+        depth: scaled(0.5, quantity<Dimension>("lockLever")),
+      },
+      { parts: [`lock-lever-${side}`, `lock-shoe-${side}`], depth: shoe },
+    ]),
     connections: [],
     joints: WHEELCHAIR_SIDES.map(({ side, sign }) => ({
       id: `${side}WheelLock` as const,
@@ -127,16 +139,17 @@ export function declareWheelLocks(
     sites: WHEELCHAIR_SIDES.map(({ side }) => ({
       // The palm pushes the lever from behind, so the grip looks rearward.
       id: `${side}WheelLockGrip` as const,
-      kind: "handle" as const,
       symmetry: "round" as const,
       at: {
         part: `lock-grip-${side}`,
         axes: "model" as const,
         facing: { out: { x: 0, y: 0, z: -1 }, along: "y" as const },
       },
-      grip: "power" as const,
       aperture: grip,
       length: sleeve,
     })),
   };
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

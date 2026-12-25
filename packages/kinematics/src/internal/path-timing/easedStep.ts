@@ -3,9 +3,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IEasedStep } from "./IEasedStep";
 import { easedThirds } from "./easedThirds";
 
-/** Width to which the first bend is located, a share of the time. */
-const BEND_TOLERANCE = 1e-4;
-
 /**
  * The step with the least squared change of acceleration for a peak.
  *
@@ -38,3 +35,6 @@ export function easedStep(peak: number): IEasedStep {
     thirds: [step.thirds[2], step.thirds[1], step.thirds[0]],
   };
 }
+
+/** Width to which the first bend is located, a share of the time. */
+const BEND_TOLERANCE = 1e-4;

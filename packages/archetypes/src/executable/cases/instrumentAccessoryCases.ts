@@ -3,7 +3,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 
-const FILE = "src/executable/cases/instrumentAccessoryCases.ts";
 const REFERENCE = AutoMovieArchetypeInstrumentAccessory.REFERENCE;
 
 /** What a player needs of the straps and the plectrum. */
@@ -13,7 +12,6 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-guitar-strap": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 15, column: 7 },
         kind: "guitarStrap",
         ...REFERENCE.guitarStrap,
       }),
@@ -48,7 +46,6 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-saxophone-strap": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 50, column: 7 },
         kind: "saxophoneStrap",
         ...REFERENCE.saxophoneStrap,
       }),
@@ -79,7 +76,6 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-plectrum": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 81, column: 7 },
         kind: "plectrum",
         ...REFERENCE.plectrum,
       }),
@@ -106,18 +102,19 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-plectrum-of-its-author": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 108, column: 7 },
         kind: "plectrum",
         ...REFERENCE.plectrum,
         length: 0.024,
         width: 0.016,
-        outline: [
-          { out: 0.12, up: 0.5 },
-          { out: 0.4, up: 0.3 },
-          { out: 0.5, up: 0 },
-          { out: 0.4, up: -0.36 },
-          { out: 0.15, up: -0.5 },
-        ],
+        build: {
+          outline: [
+            { out: 0.12, up: 0.5 },
+            { out: 0.4, up: 0.3 },
+            { out: 0.5, up: 0 },
+            { out: 0.4, up: -0.36 },
+            { out: 0.15, up: -0.5 },
+          ],
+        },
       }),
     promises: [
       MASS_PROMISE,
@@ -132,10 +129,9 @@ export const instrumentAccessoryCases: Readonly<
   "instrument-accessory-saxophone-hook-nearly-shut": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({
-        location: { file: FILE, line: 134, column: 7 },
         kind: "saxophoneStrap",
         ...REFERENCE.saxophoneStrap,
-        hookMouth: 30,
+        build: { hookMouth: 30 },
       }),
     promises: [
       MASS_PROMISE,

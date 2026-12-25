@@ -62,13 +62,15 @@ export function selectRecoveryImageViews(
       : {
           success: false,
           value: null,
-          errors: [recoveryAdmissionFinding(
-            path,
-            { width: view.width, height: view.height },
-            "A picture with at least one pixel.",
-            "invalid-observation: positive image dimensions required",
-            "Supply the size of the picture.",
-          )],
+          errors: [
+            recoveryAdmissionFinding(
+              path,
+              { width: view.width, height: view.height },
+              "A picture with at least one pixel.",
+              "invalid-observation: positive image dimensions required",
+              "Supply the size of the picture.",
+            ),
+          ],
         };
     if (!chart.success) {
       findings.push(...chart.errors);
@@ -98,7 +100,12 @@ export function selectRecoveryImageViews(
     views.push({ ...view, id, quantizationMm, rows });
   }
   return {
-    observation: { ...observation, objectId: named.objectId, frame: named.frame, views },
+    observation: {
+      ...observation,
+      objectId: named.objectId,
+      frame: named.frame,
+      views,
+    },
     findings,
   };
 }

@@ -1,12 +1,11 @@
-import { AutoMovieGeometrySubdivisionRefinementOperations } from "../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
-import { AutoMovieGeometrySurfacePlacementOperations } from "../../operations/AutoMovieGeometrySurfacePlacementOperations";
+import * as AutoMovieGeometrySubdivisionRefinementOperations from "../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
+import * as AutoMovieGeometrySurfacePlacementOperations from "../../operations/AutoMovieGeometrySurfacePlacementOperations";
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import { AutoMovieGeometrySweep } from "./AutoMovieGeometrySweep";
 import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSubdivisionParameter,
@@ -439,7 +438,6 @@ describe("AutoMovieGeometrySweep.registerSurfaceVertices", (): void => {
     function start() {
       const rig: IAutoMovieSweepRig = AutoMovieGeometrySweep.rigSweep({
         sweep,
-        preserveVolume: false,
       });
       return {
         rig,
@@ -569,14 +567,14 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
     const skeleton: ReturnType<typeof sweepBranchedSkeleton> =
       sweepBranchedSkeleton();
     const posed: IAutoMovieResolvedBone[] = skeleton.pose({
-      leftUpperArm: {
+      sideLeftInner: {
         x: 0,
         y: 0,
         z: Math.sin(Math.PI / 12),
         w: Math.cos(Math.PI / 12),
       },
-      leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-      leftLowerLeg: { x: 0.5, y: 0, z: 0, w: Math.sqrt(3) / 2 },
+      sideLeftOuter: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      forkLeftOuter: { x: 0.5, y: 0, z: 0, w: Math.sqrt(3) / 2 },
     });
     function rig(observe: boolean): IAutoMovieSurfaceRig {
       return AutoMovieGeometrySweep.rigSurfaceNetwork({
@@ -584,7 +582,6 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
         tier: "medium",
         bindings: skeleton.bindings,
         rest: skeleton.rest,
-        preserveVolume: false,
         ...(observe
           ? { construction: { station: 16, line: 16, feature: 8, curve: 8 } }
           : {}),
@@ -649,29 +646,26 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
       bindings: { sweeps: { arm: skeleton.bindings.sweeps.sideLeft! } },
     };
     const bent: IAutoMovieResolvedBone[] = skeleton.pose({
-      leftUpperArm: {
+      sideLeftInner: {
         x: 0,
         y: 0,
         z: Math.sin(Math.PI / 12),
         w: Math.cos(Math.PI / 12),
       },
-      leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      sideLeftOuter: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
     });
     const settled: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
       ...arm,
-      preserveVolume: true,
+      volumeDeviation: 1e-6,
     });
     const observed: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork(
       {
         ...arm,
-        preserveVolume: true,
+        volumeDeviation: 1e-6,
         construction: { station: 16, line: 16, feature: 8, curve: 8 },
       },
     );
-    const free: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
-      ...arm,
-      preserveVolume: false,
-    });
+    const free: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork(arm);
     const armRest: number[] = observed.construction.flatMap(
       (e: IAutoMovieSurfaceConstruction): number[] => e.points,
     );
@@ -702,9 +696,9 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
    * sampling the posed network (`poseSurfaceNetwork`, then
    * `sampleSurfaceNetwork`) gives.
    *
-   * Fixture: the branched body on its skeleton, posed with the spine leaning 15
-   * degrees, the upper arm raised 30 and the forearm bent 90, the thigh -40 and
-   * the shin 60, and the neck turned 20.
+   * Fixture: the branched body on its skeleton, posed with the mast leaning 15
+   * degrees, the inner bone of a side raised 30 and the outer bent 90, those of a
+   * fork -40 and 60, and the jib turned 20.
    *
    * Scenarios:
    *
@@ -737,12 +731,12 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
     const skeleton: ReturnType<typeof sweepBranchedSkeleton> =
       sweepBranchedSkeleton();
     const posed: IAutoMovieResolvedBone[] = skeleton.pose({
-      spine: turn(1, 0, 0, 15),
-      leftUpperArm: turn(0, 0, 1, 30),
-      leftLowerArm: turn(0, 0, 1, 90),
-      leftUpperLeg: turn(1, 0, 0, -40),
-      leftLowerLeg: turn(1, 0, 0, 60),
-      neck: turn(0, 1, 0, 20),
+      mast: turn(1, 0, 0, 15),
+      sideLeftInner: turn(0, 0, 1, 30),
+      sideLeftOuter: turn(0, 0, 1, 90),
+      forkLeftInner: turn(1, 0, 0, -40),
+      forkLeftOuter: turn(1, 0, 0, 60),
+      jib: turn(0, 1, 0, 20),
     });
     for (const tier of ["lowest", "high"]) {
       const rig: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
@@ -1502,7 +1496,7 @@ describe("AutoMovieGeometrySweep.rigSweep", (): void => {
       AutoMovieGeometrySweep.bufferBones(skeleton.rest);
     const binding: (typeof skeleton.bindings.sweeps)[string] =
       skeleton.bindings.sweeps.sideLeft!;
-    function index(bone: AutoMovieHumanoidBone): number {
+    function index(bone: string): number {
       return motion.index(bone);
     }
     const rig: ReturnType<typeof AutoMovieGeometrySweep.rigSweep> =
@@ -1510,23 +1504,23 @@ describe("AutoMovieGeometrySweep.rigSweep", (): void => {
         sweep: sweepBranchedBody().sweeps.sideLeft!,
         binding: {
           points: binding.points.map(index),
-          stations: binding.stations.map(
-            (bones: AutoMovieHumanoidBone[]): number[] => bones.map(index),
+          stations: binding.stations.map((shares) =>
+            shares.map(({ joint, weight }) => ({ bone: index(joint), weight })),
           ),
         },
-        preserveVolume: true,
+        volumeDeviation: 1e-6,
       });
     rig.scale(0.5);
     rig.seal();
     motion.update(
       skeleton.pose({
-        leftUpperArm: {
+        sideLeftInner: {
           x: 0,
           y: 0,
           z: Math.sin(Math.PI / 12),
           w: Math.cos(Math.PI / 12),
         },
-        leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+        sideLeftOuter: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
       }),
     );
 
@@ -1567,8 +1561,8 @@ describe("AutoMovieGeometrySweep.transportSweepSpine", (): void => {
    *    1e-9 at 50 points, the frame orthonormal; on a helix the first axis turns
    *    without spin about the tangent (its rate has no second-axis part, within
    *    1e-6).
-   * 4. Coinciding points, a reversal, a normal along the first tangent, one point
-   *    and a frame read without frames are refused.
+   * 4. Points that all coincide, one point and a frame read without frames are
+   *    refused.
    * 5. The authored spine reads the same frames as the transport.
    */
   test("`transportSweepSpine(count, frames)` compiles a spine into the centripetal Catmull-Rom curve through its points (Yuksel, Schaefer and Keyser 2011), parameterized by chord-length share, and transports its first axis by double reflection (Wang, Juttler, Zheng and Liu 2008)", (): void => {
@@ -1682,36 +1676,10 @@ describe("AutoMovieGeometrySweep.transportSweepSpine", (): void => {
             [
               [0, 0, 0],
               [0, 0, 0],
-              [0, 1, 0],
             ],
             [1, 0, 0],
           ),
-        "sweep spine points 0 and 1 coincide",
-      ],
-      [
-        "reversal",
-        () =>
-          build(
-            [
-              [0, 0, 0],
-              [0, 1, 0],
-              [0, 0.5, 0],
-            ],
-            [1, 0, 0],
-          ),
-        "sweep spine doubles back at point 1",
-      ],
-      [
-        "parallel",
-        () =>
-          build(
-            [
-              [0, 0, 0],
-              [0, 1, 0],
-            ],
-            [0, 3, 0],
-          ),
-        "normal must not be parallel to its first tangent",
+        "sweep spine points all coincide",
       ],
       [
         "one point",

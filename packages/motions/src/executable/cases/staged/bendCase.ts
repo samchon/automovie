@@ -1,11 +1,13 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { ALWAYS } from "./ALWAYS";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
 import { limbs } from "./limbs";
+import { onSides } from "./onSides";
 import { setCase } from "./setCase";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * The person `a` stands, goes down over both feet, stays there, comes up again and stands, while
@@ -13,8 +15,8 @@ import { setCase } from "./setCase";
  * `risen` and `ended`.
  */
 export function bendCase(name: string, { stands = 0.1, lowers, stays, rises, after = 0.3, low, flat = true }: bendCase.IBend, more: Omit<goesOn.IMore, "seconds">): IStagedCase {
-  const upright = { hips: {}, arms: HANGING, hands: FREE } as const;
-  const down = { hands: FREE, ...low } as const;
+  const upright = { ...setCase.STANDS, hands: onSides.FREE } as const;
+  const down = { hands: onSides.FREE, ...low } as const;
   return goesOn(name, setCase(name, {
     positions: [
       { ...upright, name: "stood", arrives: stands }, { ...down, name: "low", arrives: lowers }, { ...down, name: "kept", arrives: stays },
@@ -27,7 +29,7 @@ export function bendCase(name: string, { stands = 0.1, lowers, stays, rises, aft
         footing(`${side}Heel`, {}, { from: "begin", to: "stood", sets: null }), footing(`${side}Heel`, {}, { from: "risen", to: null, sets: "kept" }),
       ]),
     ]),
-    balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    balanced: ALWAYS,
   }), { seconds: 0, ...more });
 }
 export namespace bendCase {
@@ -43,24 +45,18 @@ export namespace bendCase {
     readonly after?: number;
 
     /** The body at its lowest. */
-    readonly low: Omit<setCase.IPosition, "name" | "arrives">;
+    readonly low: setCase.IPose;
 
     /** Whether the heels stay down. They do when absent. */
     readonly flat?: boolean;
   }
 
   /** Straight knees and a trunk that leans far over them. */
-  export const STOOP: IBend["low"] = { hips: limbs.legs({ y: -0.02, z: -0.13 }), chest: limbs.legs({ z: 0.15 }), arms: [0, 5] };
+  export const STOOP: IBend["low"] = { hips: limbs.legs({ y: -0.02, z: -0.13 }), chest: limbs.legs({ z: 0.15 }), arms: HANGING };
 
   /** Knees and hips half bent, on flat feet. */
-  export const HALF: IBend["low"] = { hips: limbs.legs({ y: -0.3, z: -0.27 }), chest: limbs.legs({ z: 0.02 }), arms: [0, 5] };
+  export const HALF: IBend["low"] = { hips: limbs.legs({ y: -0.3, z: -0.27 }), chest: limbs.legs({ z: 0.02 }), arms: HANGING };
 
   /** The hips as low as the knees, on the balls of the feet. */
-  export const CROUCH: IBend["low"] = { hips: limbs.legs({ y: -0.49, z: -0.05 }), chest: limbs.legs({ z: 0.16 }), arms: [0, 5] };
+  export const CROUCH: IBend["low"] = { hips: limbs.legs({ y: -0.49, z: -0.05 }), chest: limbs.legs({ z: 0.16 }), arms: HANGING };
 }
-
-const HANGING = [0, 5] as const;
-
-/** Further acts lead both hands. */
-const FREE: NonNullable<setCase.IPosition["hands"]> = { left: {}, right: {} };
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

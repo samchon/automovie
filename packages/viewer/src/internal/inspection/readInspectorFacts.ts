@@ -1,4 +1,3 @@
-
 import {
   AutoMovieRenderInspectionPath,
   AutoMovieRenderPass,

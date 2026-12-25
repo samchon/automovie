@@ -10,9 +10,7 @@ import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoM
  *   https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight:
  *   `threeCellD`.
  */
-export const TORCH_MODELS: Readonly<
-  Record<AutoMovieArchetypeTorch.Model, AutoMovieArchetypeTorch.Figures>
-> = {
+export const TORCH_MODELS = {
   twoCellD: {
     length: 0.254,
     diameter: 0.03967,
@@ -25,4 +23,4 @@ export const TORCH_MODELS: Readonly<
     headDiameter: 0.057,
     mass: 0.856,
   },
-};
+} satisfies Readonly<Record<string, AutoMovieArchetypeTorch.Figures>>;

@@ -9,8 +9,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
+import { EARBUDS_COLORS } from "./EARBUDS_COLORS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -31,7 +33,8 @@ export function createEarbudCase(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const build = { ...EARBUDS_BUILDS.chargingCase, ...params.build };
-  const shell = { color: build.shellColor, surface: "plastic" } as const;
+  const colors = { ...EARBUDS_COLORS.chargingCase, ...params.colors };
+  const shell = { color: colors.shell, surface: "plastic" } as const;
   const caseWidth = quantity("caseWidth");
   const caseHeight = quantity("caseHeight");
   const caseDepth = quantity("caseDepth");
@@ -45,7 +48,7 @@ export function createEarbudCase(
   const roof = difference(caseHeight, wall);
   const innerWidth = difference(halfWidth, wall);
   const innerDepth = difference(halfDepth, wall);
-  const innerCorner = scaled(0.5, corner);
+  const innerCorner = scaled(build.innerCorner, corner);
   const outside = (y: Bind) =>
     chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, corner);
   const inside = (y: Bind) =>
@@ -63,9 +66,9 @@ export function createEarbudCase(
       choices: { kind: { value: "chargingCase", options: EARBUDS_LIMITS } },
       constraints: [
         {
-          terms: { caseHeight: 1, lidHeight: -2 },
+          terms: { caseHeight: 1, lidHeight: -(1 + 2 * build.wall) },
           minimum: 0,
-          reason: "The base is at least as tall as the lid.",
+          reason: "The deck lies above the case's floor.",
         },
         {
           terms: {
@@ -123,7 +126,7 @@ export function createEarbudCase(
           ]),
           depth: wall,
         },
-        color: build.deckColor,
+        color: colors.deck,
         surface: "plastic",
       },
       {
@@ -154,8 +157,7 @@ export function createEarbudCase(
     ],
     joints: [
       {
-        // @todo No joint can hold another or itself. Once one can, a magnet's
-        // pull keeps the shut lid at rest until a thumb lifts it.
+        // The lid stands where a staging poses it. No magnet pulls it shut.
         id: "lid",
         kind: "hinge",
         at: {
@@ -172,21 +174,18 @@ export function createEarbudCase(
       {
         // Held across its depth below the lid, which stays free.
         id: "caseGrip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
           offset: { y: scaled(0.5, seam) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: caseDepth,
         length: halfWidth,
       },
       {
         // The flat front of the lid, between its bevelled corners.
-        id: "lidPad",
-        kind: "surface",
+        id: "lidPush",
         at: {
           part: null,
           offset: { y: scaled(0.5, sum(seam, roof)), z: halfDepth },
@@ -199,7 +198,6 @@ export function createEarbudCase(
       ...POCKETS.map(
         ({ id, x }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "socket",
           at: {
             part: null,
             offset: { x: scaled(0.25 * x, caseWidth), y: seam },
@@ -209,6 +207,11 @@ export function createEarbudCase(
         }),
       ),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftSlot", "rightSlot"],
+      ]),
+    },
     physics: {
       mass: quantity("mass"),
       material: "composite",

@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import type { IRequirement } from "./IRequirement";
+import { certainExcess } from "./certainExcess";
 import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateName } from "./coordinateName";
@@ -15,7 +16,6 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
 import { joinFaults } from "./joinFaults";
-import { certainExcess } from "./certainExcess";
 import { jointStretches } from "./jointStretches";
 import { limitOf } from "./limitOf";
 import { rateAllowance } from "./rateAllowance";
@@ -36,11 +36,16 @@ export function limitRequirements(
   interval: IAutoMovieMotionInterval,
 ): IRequirement[] {
   const { id, rig } = staging.bodies[body]!;
-  return rig.coordinates.flatMap(({ least, most, unit, of, link, by }, number): IRequirement[] => {
+  return rig.coordinates.flatMap((
+    { least, most, unit, of, link, by },
+    number,
+  ): IRequirement[] => {
     const tolerance: number = coordinateTolerance(rig, number, staging.staging.tolerance);
     const past: number = coordinateAllowance(rig, number, staging.staging.tolerance);
     const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
-    const speed: number | undefined = freedom?.speed ?? (link < 0 ? rig.rig.channels?.find((one) => one.id === of)?.speed : undefined);
+    const speed: number | undefined = freedom?.speed ?? (link < 0 ? rig.rig.channels?.find((
+      one,
+    ) => one.id === of)?.speed : undefined);
     const list: IRequirement[] = [];
     const add = (
       field: string,
@@ -59,7 +64,9 @@ export function limitRequirements(
         test: (asked) => ({
           missing: null,
           faults: joinFaults(
-            jointStretches(pieces, body, [number], asked).flatMap(({ start, seconds, curves }: IJointStretch): IFault[] => {
+            jointStretches(pieces, body, [number], asked).flatMap((
+              { start, seconds, curves }: IJointStretch,
+            ): IFault[] => {
               const own: Float64Array = cubicDerivative(curves[0]!, order);
               const allowed: number = order === 0 ? past
                 : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
@@ -74,7 +81,8 @@ export function limitRequirements(
     };
     if (least > -Infinity) add("range", least, [least, Infinity], 0, unit);
     if (most < Infinity) add("range", most, [-Infinity, most], 0, unit);
-    if (speed !== undefined) add("speed", speed, [-speed, speed], 1, `${unit}/s` as AutoMovieStagingUnit);
+    if (speed !== undefined)
+      add("speed", speed, [-speed, speed], 1, `${unit}/s` as AutoMovieStagingUnit);
     if (freedom?.acceleration !== undefined)
       add("acceleration", freedom.acceleration, [-freedom.acceleration, freedom.acceleration], 2, `${unit}/s2` as AutoMovieStagingUnit);
     if (by === null) return list;
@@ -84,13 +92,18 @@ export function limitRequirements(
         of: limitOf(id, coordinateName(rig, number), `rangeBy.${field}`, side === 1 ? least : most, unit),
         statement: -1,
         bodies: [body],
-        reads: [{ body, root: false, coordinates: Int32Array.of(number, by.coordinate).sort((a, b) => a - b) }],
+        reads: [{ body, root: false, coordinates: Int32Array.of(number, by.coordinate).sort((
+          a,
+          b,
+        ) => a - b) }],
         interval,
         anchors: [],
         test: (asked) => ({
           missing: null,
           faults: joinFaults(
-            jointStretches(pieces, body, [number, by.coordinate], asked).flatMap((stretch: IJointStretch): IFault[] =>
+            jointStretches(pieces, body, [number, by.coordinate], asked).flatMap((
+              stretch: IJointStretch,
+            ): IFault[] =>
               tableFaults(stretch, by.rows, 3, side, {
                 least: side === 1 ? 0 : -Infinity,
                 most: side === 1 ? Infinity : 0,

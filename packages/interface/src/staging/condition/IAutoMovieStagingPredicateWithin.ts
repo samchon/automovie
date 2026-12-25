@@ -1,4 +1,5 @@
 import type { IAutoMovieStagingMeasure } from "../measure/IAutoMovieStagingMeasure";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieStagingBound } from "../term/IAutoMovieStagingBound";
 
 /** A measure lies within bounds. */
@@ -19,5 +20,5 @@ export interface IAutoMovieStagingPredicateWithin {
    *
    * @exclusiveMinimum 0
    */
-  readonly tolerance?: number;
+  readonly tolerance?: IAutoMovieStagingNumber;
 }

@@ -3,7 +3,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { strayRides } from "../jointed-legs/strayRides";
 import { FROG_BUILD } from "./FROG_BUILD";
+import { FROG_COLORS } from "./FROG_COLORS";
 import { FROG_UNITS } from "./FROG_UNITS";
 
 /** A trunk and a head on folded hind legs and forelegs. */
@@ -14,7 +16,8 @@ export function createFrogArchetype(
   AutoMovieArchetypeFrog.Affordance,
   AutoMovieArchetypeFrog.Dimension
 > {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors, ...fixed } = params;
+  const made = { ...FROG_BUILD, ...build };
   return {
     type: "model",
     location,
@@ -29,11 +32,12 @@ export function createFrogArchetype(
         length: "The frog has a body.",
         mass: "The frog weighs something.",
       }),
+      constraints: strayRides(made),
     },
     ...declareJointedBuild<
       AutoMovieArchetypeFrog.Dimension,
       AutoMovieArchetypeFrog.Affordance
-    >({ ...FROG_BUILD, ...build }, { dimension: "length" }),
+    >(made, { dimension: "length" }, { ...FROG_COLORS, ...colors }),
     physics: {
       mass: { dimension: "mass" },
       material: "skin",

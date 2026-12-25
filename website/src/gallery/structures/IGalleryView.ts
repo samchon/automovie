@@ -38,9 +38,6 @@ export namespace IGalleryView {
 
     /** The band source, the axis and model a figure belongs to, or the derivation label. */
     source: string;
-
-    /** Whether the band could not be read at its primary source. */
-    provisional: boolean;
   }
 
   /** One affordance. */
@@ -48,8 +45,8 @@ export namespace IGalleryView {
     /** The id an action attaches to. */
     id: string;
 
-    /** What the contact is for, such as `seat` or `hinge`. */
-    kind: string;
+    /** What people call the joint, or else whether it is a `hinge` or a `slider`; null for a site that does not move. */
+    kind: string | null;
 
     /**
      * The colour its mark is drawn in, as `#rrggbb`.
@@ -67,7 +64,7 @@ export namespace IGalleryView {
     /** How it moves, such as `hinge` or `ball`. */
     kind: string;
 
-    /** The joint that sets it; null for a joint the visitor moves. */
+    /** The joint that sets it, or several with a comma between them; null for a joint the visitor moves. */
     follows: string | null;
 
     /** The axes the visitor moves it about or along; empty for a follower. */

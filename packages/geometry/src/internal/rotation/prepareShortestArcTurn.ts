@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
@@ -29,6 +30,6 @@ export function prepareShortestArcTurn(
     const sin: number = length(normal);
     const cos: number = dot(from, to);
     if (sin === 0) return cos >= 0 ? identity() : turnAbout(180);
-    return prepareAxisAngle(normal)((Math.atan2(sin, cos) * 180) / Math.PI);
+    return prepareAxisAngle(normal)((atan2Binary64(sin, cos) * 180) / Math.PI);
   };
 }

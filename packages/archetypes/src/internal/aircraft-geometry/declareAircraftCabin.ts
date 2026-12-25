@@ -11,13 +11,14 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { AircraftLength } from "./AircraftLength";
 import type { IAircraftPieces } from "./IAircraftPieces";
+import { sitting } from "../contact-surfaces/sitting";
+import { stroked } from "../rig-ties/stroked";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Outline = IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelOutlinePoint,
   Dimension
 >[];
-
 
 /** The two sides, left at +X, with the edge of a part that meets the skin. */
 const SIDES = [
@@ -38,6 +39,7 @@ const SIDEWAYS = { y: -90 } as const;
  */
 export function declareAircraftCabin(props: {
   build: AutoMovieArchetypeAircraft.IBuild;
+  colors: Readonly<Record<AutoMovieArchetypeAircraft.Colored, string>>;
   firewall: AircraftLength;
   lead: AircraftLength;
   trail: AircraftLength;
@@ -47,12 +49,12 @@ export function declareAircraftCabin(props: {
   cowl: AircraftLength;
   half: AircraftLength;
 }): IAircraftPieces {
-  const { build, firewall, lead, trail, bottom, roof, cowl, half } = props;
+  const { build, colors, firewall, lead, trail, bottom, roof, cowl, half } = props;
   const { skin, door, seat, panel, yoke, pedals, fittings } = build;
-  const { bodyColor: color, glassColor: glass } = build;
-  const trim = { color: build.trimColor };
-  const dark = { color: build.controlColor };
-  const cloth = { color: build.seatColor, surface: "fabric" } as const;
+  const { body: color, glass } = colors;
+  const trim = { color: colors.trim };
+  const dark = { color: colors.controls };
+  const cloth = { color: colors.seats, surface: "fabric" } as const;
   const parts: IAircraftPieces["parts"] = [];
   const connections: IAircraftPieces["connections"] = [];
   const joints: IAircraftPieces["joints"] = [];
@@ -157,7 +159,10 @@ export function declareAircraftCabin(props: {
       head: AircraftLength,
       by: number,
     ): Outline => {
-      const [z0, z1] = [sum<Dimension>(from, by), difference<Dimension>(to, by)];
+      const [z0, z1] = [
+        sum<Dimension>(from, by),
+        difference<Dimension>(to, by),
+      ];
       const [y0, y1] = [
         sum<Dimension>(foot, by),
         difference<Dimension>(head, by),
@@ -202,13 +207,7 @@ export function declareAircraftCabin(props: {
       z: sum<Dimension>(rear, handle.ahead),
     };
     const lever = [handle.proud, handle.height, handle.length] as const;
-    box(
-      `${side}-door-handle`,
-      lever,
-      { x, ...grasp },
-      { x: outer },
-      trim,
-    );
+    box(`${side}-door-handle`, lever, { x, ...grasp }, { x: outer }, trim);
     box(
       `${side}-door-pull`,
       lever,
@@ -246,20 +245,17 @@ export function declareAircraftCabin(props: {
     ] as const)
       sites.push({
         id,
-        kind: "handle",
         symmetry: "none",
         at: {
           part,
           axes: "model",
           facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "hook",
         aperture: handle.height,
         length: handle.length,
       });
     sites.push({
       id: `${side}Sill`,
-      kind: "ledge",
       at: {
         part: null,
         offset: { x, y: low, z: scaled(0.5, sum<Dimension>(rear, front)) },
@@ -302,14 +298,12 @@ export function declareAircraftCabin(props: {
       { y: "min", z: "max" },
       cloth,
     );
-    sites.push({
+    sites.push(sitting({
       id: `${side}Seat`,
-      kind: "seat",
       at: { part: `${side}-seat`, align: { y: "max", z: "max" } },
       width: seat.width,
       depth: seat.depth,
-      back: seat.back,
-    });
+    }));
 
     // ---- the yoke
     const face = sum<Dimension>(front, panel.ahead);
@@ -348,14 +342,12 @@ export function declareAircraftCabin(props: {
       );
       sites.push({
         id: `${side}Yoke${horn === "left" ? "Left" : "Right"}Grip`,
-        kind: "bar",
         symmetry: "round",
         at: {
           part: `${side}-yoke-${horn}-grip`,
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: grip.diameter,
         length: grip.below + grip.above,
       });
@@ -375,9 +367,6 @@ export function declareAircraftCabin(props: {
         },
         travel: yoke.pull,
         reverse: yoke.push,
-        ...(side === "right"
-          ? { follows: { type: "stroke", id: "leftColumn" } }
-          : {}),
         carries: [`${side}-column`],
         rides: null,
       },
@@ -390,9 +379,6 @@ export function declareAircraftCabin(props: {
         },
         travel: yoke.turn,
         reverse: yoke.turn,
-        ...(side === "right"
-          ? { follows: { type: "stroke", id: "leftYoke" } }
-          : {}),
         carries: wheelParts,
         rides: `${side}Column`,
       },
@@ -418,7 +404,6 @@ export function declareAircraftCabin(props: {
       );
       sites.push({
         id: `${side}Seat${foot === "left" ? "Left" : "Right"}Pedal`,
-        kind: "surface",
         at: {
           part: id,
           align: { z: "min" },
@@ -443,9 +428,6 @@ export function declareAircraftCabin(props: {
       },
       travel: pedals.travel,
       reverse: pedals.travel,
-      ...(foot === "right"
-        ? { follows: { type: "stroke", id: "leftPedal" } }
-        : {}),
       carries: SIDES.map(({ side }) => `${side}-seat-${foot}-pedal`),
       rides: null,
     });
@@ -489,14 +471,12 @@ export function declareAircraftCabin(props: {
     });
     sites.push({
       id: id === "throttle" ? "throttleKnob" : "flapKnob",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: `${id}-knob`,
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: knob.diameter,
     });
   }
@@ -526,5 +506,15 @@ export function declareAircraftCabin(props: {
       rides: null,
     },
   );
-  return { parts, connections, joints, sites };
+  return {
+    parts,
+    connections,
+    joints,
+    couplings: [
+      stroked<Dimension>("rightColumn", "leftColumn"),
+      stroked<Dimension>("rightYoke", "leftYoke"),
+      stroked<Dimension>("rightPedal", "leftPedal"),
+    ],
+    sites,
+  };
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionFocus,
@@ -15,10 +16,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieSceneCollision,
   IAutoMovieSectionPlane,
-  IAutoMovieSweptCapsuleCollision,
-  IAutoMovieTrackedPoint,
+  IAutoMovieSweptCollision,
   IAutoMovieVector3,
-  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -28,6 +27,7 @@ import { applyInspectionSection } from "../../internal/inspection-identity/apply
 import { applyInspectionShade } from "../../internal/inspection-identity/applyInspectionShade";
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
 import { describeDroppedInspectionLabel } from "../../internal/inspection-identity/describeDroppedInspectionLabel";
+import { describeMissedFocus as describeMissedFocusImplementation } from "../../internal/inspection-identity/describeMissedFocus";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
 import { observePlacedScene as observePlacedSceneImplementation } from "../../internal/inspection-identity/observePlacedScene";
@@ -139,25 +139,6 @@ export namespace AutoMovieRenderInspection {
     width: number;
     /** The output raster height in pixels. */
     height: number;
-    /**
-     * The bound whole-body keypoints placed in this frame before the shade
-     * hid the meshes, which `coco-wholebody` draws; none when absent.
-     */
-    landmarks?: readonly IPlacedLandmark[];
-    /**
-     * Receives what `coco-wholebody` drew of each of `landmarks`, in their
-     * order, once the frame is drawn; not called without landmarks.
-     */
-    onLandmarks?: (states: readonly IAutoMovieWholeBodyLandmarkState[]) => void;
-  }
-  /** One whole-body keypoint as the settled frame places its skin point. */
-  export interface IPlacedLandmark {
-    /** COCO-WholeBody index, 17 to 22 or 40 to 90. */
-    index: number;
-    /** Inspection path of the drawn skin the point lies on. */
-    path: string;
-    /** Where the point is in the frame and whether the camera sees it. */
-    point: IAutoMovieTrackedPoint;
   }
   /** A reusable shade-draw pipeline; `dispose` releases its GPU resources. */
   export interface IPreparedShadeDraw {
@@ -195,12 +176,16 @@ export namespace AutoMovieRenderInspection {
   /**
    * Measure one world box for the focused paths or flagged marks.
    *
-   * Refuse a pattern with no drawn match or flagged focus without a flagged mark.
+   * Null when the pattern has no drawn match, or no mark is flagged.
    */
   export function focus(
     props: AutoMovieRenderInspection.IFocusProps,
-  ): IAutoMovieRenderViewerSubjectBounds {
+  ): IAutoMovieRenderViewerSubjectBounds | null {
     return focusRenderInspection(props);
+  }
+  /** Tell that a view with a focus on nothing frames all that is drawn. */
+  export function describeMissedFocus(view: string): IAutoMovieConstraintError {
+    return describeMissedFocusImplementation(view);
   }
   /** Operations for production policy active on a placed scene. */
   /** Named inputs for checking collisions between consecutive placed frames. */
@@ -301,7 +286,7 @@ export namespace AutoMovieRenderInspection {
     readonly paths: readonly [string, string];
     /** The Engine cell, without the depth the layer's windows decide. */
     readonly props: Omit<
-      IAutoMovieSweptCapsuleCollision.IProps,
+      IAutoMovieSweptCollision.IProps,
       "maxPenetration"
     >;
     /** Film seconds minus layer seconds. */
@@ -357,12 +342,12 @@ export namespace AutoMovieRenderInspection {
   /**
    * Select active checks in declaration order at the placed sample.
    *
-   * Use support, grip and custody windows at the sample second. Continuity
+   * Continuity
    * uses both shot clocks across the preceding output boundary, with retimes
    * and breaks respected. Compare only when both endpoint records are valid.
    * Repeated, reverse and out-of-order reads select the same checks.
    *
-   * @param props The placed sample, the output rate and the declarations.
+   * @param props The placed sample and the declarations.
    * @returns The observer's checks for this sample, in declaration order.
    */
   export function selectPlacedChecks(

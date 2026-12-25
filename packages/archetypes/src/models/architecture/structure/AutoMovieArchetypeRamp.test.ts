@@ -1,6 +1,7 @@
+import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieModelPublication,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -8,17 +9,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRamp } from "./AutoMovieArchetypeRamp";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 // An ADA 405.2 steepest ramp, 1:12, rising 0.6 m over a 7.2 m run.
 const RAMP: AutoMovieArchetypeRamp.IParams = {
-  location: {
-    file: "src/models/architecture/structure/AutoMovieArchetypeRamp.test.ts",
-    line: 16,
-    column: 1,
-  },
   slope: 1 / 12,
   rise: 0.6,
   width: 1,
@@ -36,7 +32,7 @@ function build(params: AutoMovieArchetypeRamp.IParams = RAMP): Ramp {
   ).model;
 }
 
-function site(ramp: Ramp, id: string): IAutoMovieAffordance {
+function site(ramp: Ramp, id: string): IAutoMovieModelPlace {
   const found = ramp.affordances.find((candidate) => candidate.id === id);
   assert.ok(found, id);
   return found;
@@ -85,7 +81,7 @@ test("stands the landing on the floor at the top of the run, level with the rise
   const far: number = Math.max(...landing.map(({ z }) => z));
   assert.ok(Math.abs(near0 - RUN) <= 1e-12);
   // ADA 405.7.3: a landing 60 in (1525 mm) long.
-  assert.ok(Math.abs(far - near0 - 1.525) <= 1e-12, `${far - near0}`);
+  assert.ok(Math.abs(far - near0 - RAMP_BUILD.landing) <= 1e-12, `${far - near0}`);
   near(site(ramp, "landing").frame.translation, { x: 0, y: 0.6, z: (near0 + far) / 2 });
 });
 

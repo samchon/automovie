@@ -1,18 +1,21 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLEANING_BANDS } from "../../../internal/handheld-accessories/CLEANING_BANDS";
+import { CLEANING_FORMS } from "../../../internal/handheld-accessories/CLEANING_FORMS";
 import { CLEANING_UNITS } from "../../../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../../../internal/handheld-accessories/createCleaningArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the cleaning archetype from its recipe. */
+/** A thing a hand wipes or scrubs with: a cloth folded flat or a sponge. */
 export namespace AutoMovieArchetypeCleaning {
   /**
    * A thing a hand wipes or scrubs with: a cloth folded flat or a sponge.
@@ -45,7 +48,22 @@ export namespace AutoMovieArchetypeCleaning {
   export type Kind = "cloth" | "sponge";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ cloth: true, sponge: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    cloth: true,
+    sponge: true,
+  });
+
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = CLEANING_FORMS;
+
+  /** What the thing is made of. */
+  export interface IForm {
+    /** What it is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** Its colour, as `#rrggbb`. */
+    color: string;
+  }
 
   /**
    * The affordance ids:
@@ -77,9 +95,15 @@ export namespace AutoMovieArchetypeCleaning {
   /** What both kinds take. */
   export interface IBase extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
-    /** The model's id, unique in a scene; `cleaning` when absent. */
+    /** What differs from the kind's build in {@link FORMS}. */
+    form?: Readonly<Partial<IForm>>;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 
@@ -103,6 +127,9 @@ export namespace AutoMovieArchetypeCleaning {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = CLEANING_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

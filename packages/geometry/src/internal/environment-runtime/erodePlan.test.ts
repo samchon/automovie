@@ -59,6 +59,15 @@ test("a hole that spans the plan from wall to wall parts it", (): void => {
   for (const each of areas(parts)) assert.ok(close(each, (1.8 - 0.5) * 1.5));
 });
 
+test("a plan that crosses itself is eroded in each of its parts", (): void => {
+  // Two triangles with a side of 4 and a height of 2 metres each, tip to tip.
+  const parts = erodePlan(ring([0, 0], [4, 4], [4, 0], [0, 4]), [], 0.25);
+  assert.equal(parts.length, 2);
+  // Such a triangle has an inner circle of 2 / (1 + √2) metres and shrinks towards its middle.
+  const share: number = 1 - 0.25 * (1 + Math.SQRT2) / 2;
+  for (const each of areas(parts)) assert.ok(close(each, 4 * share * share));
+});
+
 test("a plan that is nowhere wide enough leaves nothing", (): void => {
   assert.deepEqual(erodePlan(box(0, 0, 9, 0.4), [], 0.25), []);
   assert.equal(erodePlan(box(0, 0, 9, 0.4), [], 0).length, 1);

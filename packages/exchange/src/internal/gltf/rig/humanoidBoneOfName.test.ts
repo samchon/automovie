@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 
 import { humanoidBoneOfName } from "./humanoidBoneOfName";
 
 void test("normalizes Mixamo punctuation and preserves distinct spine slots", (): void => {
-  const cases: readonly (readonly [string, AutoMovieHumanoidBone])[] = [
+  const cases: readonly (readonly [string, string])[] = [
     ["MixamoRig: LEFT._Up-Leg", "leftUpperLeg"],
     ["mixamorigLeftArm", "leftUpperArm"],
     ["Right|Toe:Base", "rightToes"],

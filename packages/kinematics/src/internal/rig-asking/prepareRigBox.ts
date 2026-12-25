@@ -1,5 +1,8 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ICoordinateRule } from "./ICoordinateRule";
@@ -8,11 +11,6 @@ import type { IRelationLack } from "./IRelationLack";
 import type { IRigBox } from "./IRigBox";
 import { boundCoordinates } from "./boundCoordinates";
 import { refuseAsking } from "./refuseAsking";
-
-/** Greatest number of full turns of one coordinate over which its followers may come back. */
-const TURNS: number = 64;
-/** Turns by which a follower may miss its start and still counts as back, as rounding. */
-const BACK: number = 1e-9;
 
 /**
  * Take the range of each coordinate that follows no other one.
@@ -33,7 +31,10 @@ export function prepareRigBox(
   ranges: readonly IAutoMovieRigRange[],
   errors: StagedFinding[],
 ): IRigBox | IRelationLack {
-  const still: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+  const still: Float64Array = Float64Array.from(
+    rig.coordinates,
+    ({ rest }) => rest,
+  );
   const parameters: number[] = [];
   const domain: IRigBox["domain"][number][] = [];
   const endless: string[] = [];
@@ -59,20 +60,30 @@ export function prepareRigBox(
       continue;
     }
     const turns: number | null = turnsBack(coordinate);
-    if (turns === null) return { untested: false, missing: `A number of turns of "${of}" up to ${TURNS} after which all that follows it is back.` };
+    if (turns === null)
+      return { untested: false, missing: `A number of turns of "${of}" up to ${TURNS} after which all that follows it is back.` };
     const around: number = 360 * turns;
     domain.push(
-      least > -Infinity ? { from: least, to: least + around }
-      : most < Infinity ? { from: most - around, to: most }
-      : { from: rest - around / 2, to: rest + around / 2 });
+      least > -Infinity
+        ? { from: least, to: least + around }
+        : most < Infinity
+          ? { from: most - around, to: most }
+          : { from: rest - around / 2, to: rest + around / 2 },
+    );
   }
-  if (endless.length > 0) return { untested: true, missing: `The least and the greatest value of ${endless.map((name) => `"${name}"`).join(", ")}.` };
-  const [low, high]: readonly [Float64Array, Float64Array] = [still.slice(), still.slice()];
+  if (endless.length > 0)
+    return { untested: true, missing: `The least and the greatest value of ${endless.map((name) => `"${name}"`).join(", ")}.` };
+  const [low, high]: readonly [Float64Array, Float64Array] = [
+    still.slice(),
+    still.slice(),
+  ];
   for (const [index, coordinate] of parameters.entries()) {
     low[coordinate] = domain[index]!.from;
     high[coordinate] = domain[index]!.to;
   }
-  const steepest: readonly (readonly number[])[] = boundCoordinates(rig, coordinates.rules, low, high).map(({ leaders }) => leaders.map((one) => one.steepest));
+  const steepest: readonly (readonly number[])[] = boundCoordinates(rig, coordinates.rules, low, high).map(
+    ({ leaders }) => leaders.map((one) => one.steepest),
+  );
   return { rig, coordinates, parameters, domain, ranges, still, steepest };
 
   /** The least number of full turns after which every follower is back, or has turned fully as well. */
@@ -84,7 +95,7 @@ export function prepareRigBox(
     for (const rule of coordinates.rules) {
       const { coordinate, leaders, coupling } = rule;
       if (!leaders.some((one) => ratios.has(one))) continue;
-      const ratio: number = goesOn(rule, ratios);
+      const ratio: number = goesOn(rule, ratios, whole);
       ratios.set(coordinate, ratio);
       // A crank brings its slide back with every full turn of its own.
       if (coupling.type === "rod") whole.push(ratios.get(coupling.leader)!);
@@ -95,17 +106,66 @@ export function prepareRigBox(
       whole.push(ratio);
     }
     for (let turns: number = 1; turns <= TURNS; ++turns)
-      if (whole.every((ratio) => Math.abs(ratio * turns - Math.round(ratio * turns)) <= BACK)) return turns;
+      if (
+        whole.every((ratio) => Math.abs(ratio * turns - Math.round(ratio * turns)) <= BACK)
+      )
+        return turns;
     return null;
   }
 
-  /** How far a follower goes on for one unit of the coordinate that turns without an end, `NaN` when it stops on the way. */
-  function goesOn({ coordinate, leaders, coupling }: ICoordinateRule, ratios: ReadonlyMap<number, number>): number {
+  /**
+   * How far a follower goes on for one unit of the coordinate that turns without an end, `NaN`
+   * when it stops on the way.
+   *
+   * @param whole Receives the rounds of each table that repeats.
+   */
+  function goesOn(
+    { coordinate, leaders, coupling }: ICoordinateRule,
+    ratios: ReadonlyMap<number, number>,
+    whole: number[],
+  ): number {
     if (coupling.type === "rod") return 0;
-    if (coupling.type === "sum")
-      return AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, coordinate, still)!.slopes
-        .reduce((sum, { leader, growing }) => sum + growing * (ratios.get(leader) ?? 0), 0);
-    // Rows end, so what goes on leaves them for good.
-    return leaders.every((one) => (ratios.get(one) ?? 0) === 0) ? 0 : Number.NaN;
+    if (coupling.type === "table")
+      return through(
+        { rows: coupling.rows, repeats: coupling.repeats === true },
+        ratios.get(coupling.leader) ?? 0,
+      );
+    if (coupling.type !== "sum")
+      return leaders.every((one) => (ratios.get(one) ?? 0) === 0)
+        ? 0
+        : Number.NaN;
+    const { coordinates: terms, factors, tables, times } = coupling;
+    let sum: number = 0;
+    for (const [slot, term] of terms.entries()) {
+      if (term === coordinate || factors[slot] === 0) continue;
+      const own: number = ratios.get(term) ?? 0;
+      const table: IAutoMovieResolvedRig.IRows | null = tables?.[slot] ?? null;
+      const other: number = times?.[slot] ?? -1;
+      const gain: number = table === null ? own : through(table, own);
+      // What goes on is multiplied by a value that may be any.
+      sum += factors[slot]! *
+        (other < 0 || (gain === 0 && (ratios.get(other) ?? 0) === 0)
+          ? gain
+          : Number.NaN);
+    }
+    return -sum / factors[terms.indexOf(coordinate)]!;
+
+    /** The way that a table goes on. Rows that end are left for good by what goes on. */
+    function through(
+      { rows, repeats }: IAutoMovieResolvedRig.IRows,
+      ratio: number,
+    ): number {
+      if (ratio === 0) return 0;
+      if (!repeats) return Number.NaN;
+      const last: number = rows.length - 2;
+      const round: number = rows[last]! - rows[0]!;
+      whole.push((360 * ratio) / round);
+      return (ratio * (rows[last + 1]! - rows[1]!)) / round;
+    }
   }
 }
+/** Greatest number of full turns of one coordinate over which its followers may come back. */
+const TURNS: number = 64;
+
+/** Turns by which a follower may miss its start and still counts as back, as rounding. */
+const BACK: number = 1e-9;

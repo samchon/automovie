@@ -17,7 +17,9 @@ export function mergeInspectionLegends(
   for (const legend of legends)
     for (const entry of legend) {
       const key: string = `${entry.color} ${entry.label}`;
-      const known: IAutoMovieInspectionLegendEntry | undefined = merged.get(key);
+      const known: IAutoMovieInspectionLegendEntry | undefined = merged.get(
+        key,
+      );
       if (known === undefined) merged.set(key, { ...entry });
       else known.count += entry.count;
     }

@@ -14,12 +14,12 @@ export const SLIDING_COMPILATION: IAutoMovieStagingCompilation = {
       id: "block", exists: [interval], coordinates: new Int32Array(), still: new Float64Array(), loose: [],
       placements: [{ type: "free", interval, place: 0, attitude: 1 }],
       rig: {
-        rig: { type: "rig", id: "block", location: { file: "block.ts", line: 1, column: 1 }, links: [{ id: "block", mass: null, solids: [] }] },
+        rig: { type: "rig", id: "block", links: [{ id: "block", mass: null, solids: [] }] },
         digest: "rig", links: [{ id: "block", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
         coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
       },
     }],
     orders: [{ interval, bodies: Int32Array.of(0) }], relations: [], events: [], instants: [],
   },
-  report: { type: "staging-report", staging: "slide", motion: "motion", statements: [], corrections: [], limits: [], pairs: [], comfort: [], rounds: [] },
+  report: { type: "staging-report", staging: "slide", motion: "motion", asked: [], statements: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [] },
 };

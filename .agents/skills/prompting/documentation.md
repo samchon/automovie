@@ -31,6 +31,3 @@ These rules govern documents, instructions, doc comments, records, issues and pu
 ## Simplicity
 
 Simplify the whole text until nothing simpler says the same. Keep the grammar intact.
-
-- Before: "When a test fails, the failure must not be ignored. Always investigate it in order to find out its cause."
-- After: "Find the cause of every test failure."

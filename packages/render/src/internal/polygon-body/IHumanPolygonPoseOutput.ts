@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
+import type { IAutoMovieRenderFigureSkeleton } from "../../scene/skeletal/IAutoMovieRenderFigureSkeleton";
 
 /** The skeleton output one polygon pose sample reads. */
 export type IHumanPolygonPoseOutput = Pick<
-  IAutoMovieHumanSkeleton.IOutput,
+  IAutoMovieRenderFigureSkeleton.IOutput,
   "posed" | "compression"
 >;

@@ -1,13 +1,6 @@
 import type { CreateSwordShapesKind } from "./CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "./ICreateSwordShapesShape";
 
-const STEEL = {
-  bladeColor: "#c9ccd1",
-  guardColor: "#8a8d91",
-  gripColor: "#4a3324",
-  pommelColor: "#8a8d91",
-} as const;
-
 /** A straight blade ground from its middle ridge to two edges. */
 const TWO_EDGED = {
   double: true,
@@ -15,6 +8,7 @@ const TWO_EDGED = {
   edgeThickness: 0.0008,
   spine: 1,
   ridge: 0,
+  fuller: null,
   pointFullness: 0.65,
   pointPlace: 0,
 } as const;
@@ -31,17 +25,15 @@ const CROSS = {
 } as const;
 
 /**
- * Authored shape of each kind of sword.
+ * Estimated shape of each kind of sword.
  *
- * The hands and edges define the kinds. The hilt's shares split its mass, which
+ * The edges and the hilt define the kinds. The hilt's shares split its mass, which
  * moves the inertia but not the balance. No size here was read at a source.
  */
 export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, ICreateSwordShapesShape>> = {
   longsword: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
-    hands: 2,
     reverse: false,
     thickness: 0.006,
     narrowing: 0.5,
@@ -52,10 +44,8 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.3, 0.2, 0.5],
   },
   armingSword: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
-    hands: 1,
     reverse: false,
     thickness: 0.0055,
     narrowing: 0.6,
@@ -66,9 +56,7 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.3, 0.2, 0.5],
   },
   sabre: {
-    ...STEEL,
     ...CROSS,
-    hands: 1,
     double: false,
     reverse: false,
     curve: 0.07,
@@ -76,6 +64,7 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     edgeThickness: 0.0008,
     spine: 1,
     ridge: -0.3,
+    fuller: null,
     narrowing: 0.85,
     thinning: 0.4,
     pointLength: 0.12,
@@ -87,9 +76,7 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.3, 0.25, 0.25],
   },
   katana: {
-    ...STEEL,
     ...CROSS,
-    hands: 2,
     double: false,
     reverse: false,
     curve: 0.018,
@@ -97,6 +84,7 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     edgeThickness: 0.0008,
     spine: 0.75,
     ridge: -0.2,
+    fuller: null,
     narrowing: 0.7,
     thinning: 0.7,
     pointLength: 0.05,
@@ -108,13 +96,10 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     pommel: 0.016,
     cap: 0.01,
     hilt: [0.35, 0.5, 0.15],
-    guardColor: "#3a3a3a",
   },
   rapier: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
-    hands: 1,
     reverse: false,
     thickness: 0.006,
     narrowing: 0.4,
@@ -129,10 +114,8 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.5, 0.15, 0.35],
   },
   dagger: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
-    hands: 1,
     reverse: true,
     thickness: 0.005,
     narrowing: 0.6,
@@ -143,9 +126,7 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.35, 0.35, 0.3],
   },
   knife: {
-    ...STEEL,
     ...CROSS,
-    hands: 1,
     double: false,
     reverse: true,
     curve: 0,
@@ -153,6 +134,7 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     edgeThickness: 0.0008,
     spine: 1,
     ridge: -0.2,
+    fuller: null,
     narrowing: 1,
     thinning: 1,
     pointLength: 0.35,

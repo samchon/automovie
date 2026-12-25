@@ -54,7 +54,10 @@ export function selectInspectionDiagnostics(
   const byFinding: ITupleMap<IAutoMovieInspectionDiagnostics.IEpisode[]> =
     createTupleMap();
   for (const episode of observations.episodes) {
-    const identity: ITupleMap.Key = address(episode.scope, episode.first.finding);
+    const identity: ITupleMap.Key = address(
+      episode.scope,
+      episode.first.finding,
+    );
     const previous = byFinding.get(identity);
     if (previous === undefined) byFinding.set(identity, [episode]);
     else previous.push(episode);

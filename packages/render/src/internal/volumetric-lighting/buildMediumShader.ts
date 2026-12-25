@@ -1,9 +1,11 @@
+import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
 import type { IMediumLight } from "./IMediumLight";
 import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
+import { writeMediumWay } from "./writeMediumWay";
 
 /**
- * The GLSL ES 3.00 fragment program that marches a participating medium over
- * the linear beauty target, written for one list of light kinds and shadow
+ * The GLSL ES 3.00 fragment program that marches `media` participating media
+ * over the linear beauty target, written for one list of light kinds and shadow
  * kinds.
  *
  * GLSL ES 3.00 indexes sampler arrays only with constant expressions, so each
@@ -14,19 +16,27 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
  * near plane) to the surface the depth target holds, or to the far plane where
  * no surface was drawn. Single scattering (Max 1995):
  *
- * - The surface keeps `exp(−σt × s)` of its radiance, `s` its distance;
- * - Each light adds the integral over the ray of `exp(−σt × s) × σs × p(θ) × E`,
- *   with `E` the light's illuminance on a surface facing it, as
+ * - The surface keeps `T = exp(−τ)` of its radiance, with `τ` the sum over the
+ *   media of `σt` along the ray up to it;
+ * - Each light adds, for each medium, the integral over the ray of
+ *   `T(s) × σs(s) × p(θ) × E`, with `E` the light's illuminance on a surface facing it, as
  *   `meterIlluminance` computes it, `p` the Henyey-Greenstein phase function
  *   and `θ` the scattering angle between the light's direction of travel and
  *   the direction toward the camera; a shadow-casting light is tested against
  *   its shadow map at each place.
  *
- * Each light is sampled for itself and only where its record lets it reach.
+ * A medium with a place holds `1 − r²` of its coefficients inside the unit
+ * sphere of its own frame. Along a ray that share is a parabola about the
+ * closest place to the centre, so its sum along the ray is exact and no sample
+ * is spent on how far light still passes.
+ *
+ * Each light is sampled for itself, for each medium, and only where its record
+ * lets it reach and the medium is.
  * Light from a place is sampled at equal angles about it, so the samples stand
- * as `1 / d²` does (Kulla and Fajardo 2012), and light that falls alike
- * everywhere by the share `exp(−σt × s)` of it that arrives. The samples of one
- * estimate stand for equal parts of that range.
+ * as `1 / d²` does (Kulla and Fajardo 2012). Light that falls alike everywhere
+ * is sampled by the share `exp(−σt × s)` of it that arrives through a medium
+ * that fills the scene, and evenly over a medium with a place. The samples of
+ * one estimate stand for equal parts of that range.
  *
  * A light without a shadow varies smoothly over its range: it is sampled in the
  * middle of each part, 4 parts doubled until two estimates differ by less than
@@ -39,8 +49,8 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
  * facing the panel's centre sees all of it unless it stands within the panel's
  * own extent.
  *
- * The linear colour is associated with its alpha `a`. With `T = exp(−σt × s)`
- * the ray's transmittance and `L` its in-scattered light, the medium is a layer
+ * The linear colour is associated with its alpha `a`. With `T` the
+ * ray's transmittance and `L` its in-scattered light, the medium is a layer
  * in front of the picture whose associated colour is `L` and whose alpha is `1
  * − T`, the opacity of an emitting and absorbing segment (Max 1995), put over
  * the picture by Porter and Duff's `over` (1984, "Compositing Digital Images",
@@ -52,20 +62,27 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
  * covers: colour `T × colour + a × L` and alpha `a`, which at full coverage
  * equals the beauty pass's pixel.
  *
+ * A surface that shows what is behind it is drawn after the march
+ * (`drawThroughMedium`). For it the second output keeps the light of the haze
+ * alone and the share of light that passes.
+ *
  * @reference C. Kulla, M. Fajardo, "Importance Sampling Techniques for Path Tracing in Participating Media", Computer Graphics Forum 31(4), 2012
- * @reference B. E. Bayer, "An optimum method for two-level rendition of continuous-tone pictures", IEEE International Conference on Communications, 1973
  */
 export function buildMediumShader(
   lights: readonly Pick<
     IMediumLight,
     "kind" | "shadow"
   >[],
+  media: number,
 ): string {
   const functions: Set<string> = new Set();
   const declarations: string[] = [];
   const marches: string[] = [];
   const terms: string[] = [];
-  lights.forEach(({ kind, shadow }: Pick<IMediumLight, "kind" | "shadow">, i: number): void => {
+  lights.forEach((
+    { kind, shadow }: Pick<IMediumLight, "kind" | "shadow">,
+    i: number,
+  ): void => {
     function own(text: string): string {
       return text.replaceAll("#", String(i));
     }
@@ -79,18 +96,19 @@ export function buildMediumShader(
     }
     const { reach, source, statements } = kind.medium;
     // `share` runs over [0, 1); `weight` is the metres of ray that one sample
-    // stands for, times what of its light arrives.
+    // stands for.
     const place: string = source === null
-      ? `float opacity = 1.0 - exp(-uExtinction * (far - near));
-      bool clear = uExtinction * (far - near) < 1e-3;
-      float s = near + (clear ? share * (far - near) : -log(1.0 - share * opacity) / uExtinction);
-      float weight = clear ? (far - near) * exp(-uExtinction * s) : exp(-uExtinction * near) * opacity / uExtinction;`
+      ? `float opacity = 1.0 - exp(-uExtinction[k] * (far - near));
+      bool even = uPlaced[k] == 1 || uExtinction[k] * (far - near) < 1e-3;
+      float s = near + (even ? share * (far - near) : -log(1.0 - share * opacity) / uExtinction[k]);
+      float weight = even ? far - near : opacity / (uExtinction[k] * (1.0 - share * opacity));`
       : `float slope = tan(mix(from, to, share));
       float s = clamp(foot + spread * slope, near, far);
-      float weight = (to - from) * spread * (1.0 + slope * slope) * exp(-uExtinction * s);`;
-    marches.push(own(`vec3 scatter#(vec3 origin, vec3 ray, float dist, float jitter, float behind) {
-  float near = 0.0;
-  float far = dist;
+      float weight = (to - from) * spread * (1.0 + slope * slope);`;
+    marches.push(own(`vec3 scatter#(int k, vec3 origin, vec3 ray, float dist, float jitter, float behind) {
+  float near = uPlaced[k] == 1 ? max(0.0, hazeCrossing[k].x - hazeCrossing[k].y) : 0.0;
+  float far = uPlaced[k] == 1 ? min(dist, hazeCrossing[k].x + hazeCrossing[k].y) : dist;
+  if (far <= near) return vec3(0.0);
   ${reach}
   if (far <= near) return vec3(0.0);
   ${source === null ? "" : `vec3 centre = ${source.centre} - origin;
@@ -108,14 +126,14 @@ export function buildMediumShader(
       vec3 x = origin + ray * s;
       ${statements}
       float visible = ${shadow === null ? "1.0" : "shadow#(x)"};
-      light += visible * phase(dot(-toward, -ray)) * weight * e;
+      light += visible * phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * hazeArriving(s) * e;
     }
-    mean = uScattering * light / float(count);
+    mean = uScattering[k] * light / float(count);
     if (count > 4 && peak(abs(mean - last)) * 255.0 <= behind + peak(mean)) break;
   }
   return mean;
 }`));
-    terms.push(`  inscatter += scatter${i}(origin, ray, dist, jitter, peak(surface));`);
+    terms.push(`    inscatter += scatter${i}(k, origin, ray, dist, jitter, peak(surface));`);
   });
   return /* glsl */ `
 precision highp float;
@@ -123,24 +141,26 @@ precision highp sampler2DShadow;
 precision highp samplerCubeShadow;
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
-uniform mat4 uProjectionInverse;
-uniform mat4 uCameraWorld;
-uniform vec3 uEye;
-uniform int uOrthographic;
-uniform float uScattering;
-uniform float uExtinction;
-uniform float uAnisotropy;
+uniform float uScattering[${media}];
+uniform float uAnisotropy[${media}];
 uniform float uShift;
 uniform int uMatte;
 ${declarations.join("\n")}
 in vec2 vUv;
-out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outHaze;
 
 const float PI = 3.141592653589793;
-const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+${BAYER_GLSL}
+${writeMediumWay(media, "u")}
 
-float phase(float cosTheta) {
-  float g = uAnisotropy;
+// Share of the medium's coefficients at a place of the ray.
+float density(int k, float s) {
+  float off = s - hazeCrossing[k].x;
+  return uPlaced[k] == 1 ? max(hazeCrossing[k].z - hazeCrossing[k].w * off * off, 0.0) : 1.0;
+}
+
+float phase(float g, float cosTheta) {
   float denominator = 1.0 + g * g - 2.0 * g * cosTheta;
   return (1.0 - g * g) / (4.0 * PI * denominator * sqrt(denominator));
 }
@@ -151,25 +171,23 @@ float peak(vec3 c) {
 
 ${[...functions, ...marches].join("\n\n")}
 
-vec3 world(vec2 uv, float depth) {
-  vec4 view = uProjectionInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-  return (uCameraWorld * vec4(view.xyz / view.w, 1.0)).xyz;
-}
-
 void main() {
   float depth = texture(tDepth, vUv).r;
-  vec3 end = world(vUv, min(depth, 1.0));
-  vec3 origin = uOrthographic == 1 ? world(vUv, 0.0) : uEye;
+  vec3 end = hazeWorld(vUv, min(depth, 1.0));
+  vec3 origin = hazeOrigin(vUv);
   vec3 path = end - origin;
   float dist = length(path);
   vec3 ray = path / max(dist, 1e-12);
-  ivec2 cell = ivec2(gl_FragCoord.xy) % 4;
-  float jitter = fract((BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0 + uShift);
+  float jitter = fract(bayer(ivec2(gl_FragCoord.xy)) + 0.5 / 16.0 + uShift);
   vec4 texel = texture(tColor, vUv);
-  float transmittance = exp(-uExtinction * dist);
+  hazeMeet(origin, ray);
+  float transmittance = hazeArriving(dist);
   vec3 surface = texel.rgb * transmittance;
   vec3 inscatter = vec3(0.0);
+  for (int k = 0; k < HAZE_MEDIA; ++k) {
 ${terms.join("\n")}
+  }
+  outHaze = vec4(inscatter, transmittance);
   if (uMatte == 1) outColor = vec4(surface + texel.a * inscatter, texel.a);
   else outColor = vec4(surface + inscatter, 1.0 - (1.0 - texel.a) * transmittance);
 }

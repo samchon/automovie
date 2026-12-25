@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
@@ -10,6 +10,7 @@ import type { IArchetypeObservation } from "./IArchetypeObservation";
 import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { listArchetypeFaults } from "./listArchetypeFaults";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
+import { readCaseState } from "./readCaseState";
 
 /**
  * Compile one case, inspect the model and read its promises. A faulty case is
@@ -26,12 +27,7 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
       one.faults === undefined ? requireArchetypeFixture(built) : built.value;
     if (publication === null)
       return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
-    const state = Object.fromEntries(
-      Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [
-        id,
-        typeof value === "number" ? [value] : value,
-      ]),
-    );
+    const state = readCaseState(one, publication.model);
     const prepared = compiler.model.prepare(publication, {
       tables: requestedTables(one.promises ?? []),
       sites: publication.model.affordances.map(({ id }) => id),

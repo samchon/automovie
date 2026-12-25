@@ -9,6 +9,12 @@ import { listChanges } from "./listChanges";
  */
 export function listKnownSeconds(one: ILooseCase): readonly number[] {
   const { start, end } = one.props.interval;
-  const seconds: readonly number[] = listChanges(one).filter((second) => second > start + SAME && second < end - SAME).sort((a, b) => a - b);
-  return [start, ...seconds.filter((second, at) => at === 0 || second > seconds[at - 1] + SAME), end];
+  const seconds: readonly number[] = listChanges(one).filter((second) => second > start + SAME && second < end - SAME).sort(
+    (a, b) => a - b,
+  );
+  return [
+    start,
+    ...seconds.filter((second, at) => at === 0 || second > seconds[at - 1] + SAME),
+    end,
+  ];
 }

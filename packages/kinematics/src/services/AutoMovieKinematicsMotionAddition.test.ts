@@ -15,7 +15,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareDampedOscillator } from "../internal/secondary-motion/damped-oscillator/prepareDampedOscillator";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawCurve } from "../internal/test/drawCurve";
@@ -33,10 +32,9 @@ const evaluate = (curve: IAutoMovieStagedCurve | null | undefined, second: numbe
   const u: number = second - (curve.times[piece] ?? 0);
   return [0, 1, 2, 3].reduce((sum, power) => sum + (curve.coefficients[4 * piece + power] ?? 0) * u ** power, 0);
 };
-const location = HORSE_TROTS_STAGING.location;
 const always: IAutoMovieStagingInterval = { type: "interval", from: { type: "instant", id: "start" }, to: null };
 const wave = (id: string, amplitude: number, period: number): IAutoMovieStagingAddition => ({
-  type: "addition", id, location, during: always, ramp: 0, law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] },
+  type: "addition", id, during: always, ramp: 0, law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] },
   on: [{ type: "coordinate", coordinate: { body: "horse", of: "loin", axis: "flex" }, factor: 2 }],
 });
 
@@ -46,8 +44,8 @@ describe("Additions over a movement", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
       ...HORSE_TROTS_STAGING, end: { type: "instant", id: "stop" },
       statements: [
-        { type: "instant", id: "start", location, at: { type: "second", second: 0 } },
-        { type: "instant", id: "stop", location, at: { type: "second", second: end } },
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "stop", at: { type: "second", second: end } },
         ...additions,
       ],
     }));
@@ -94,7 +92,7 @@ describe("Additions over a movement", (): void => {
   });
 
   test("a spread follows its seed and is nothing at a spread of 0", (): void => {
-    const drawn = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", location, body: "horse", during: always, shift: { free }, seed });
+    const drawn = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", body: "horse", during: always, shift: { free }, seed });
     const [one, same, other, none] = [add([drawn(4, 1)], 3), add([drawn(4, 1)], 3), add([drawn(5, 1)], 3), add([drawn(4, 0)], 3)];
     const seconds: readonly number[] = [0.2, 1.1, 2.7];
     for (const at of seconds) assert.equal(one(at), same(at));
@@ -119,7 +117,7 @@ describe("Laws over a chain of hinges", (): void => {
   const on = (link: number, factor: number = 1, delay: number = 0): Addition["on"][number] =>
     ({ type: "coordinate", coordinate: { body: "drawn", of: `j${link}`, axis: "turn" }, factor, delay });
   const lay = (id: string, law: Addition["law"], targets: Addition["on"], more: Partial<Addition> = {}): Addition =>
-    ({ type: "addition", id, location, during: during("start"), ramp: 0, law, on: targets, ...more });
+    ({ type: "addition", id, during: during("start"), ramp: 0, law, on: targets, ...more });
   const sine = (period: number, amplitude: number = 1, phase: number = 0): Addition["law"] => ({ type: "wave", period, sines: [{ amplitude, phase }] });
   const every = (from: number, to: number, count: number): readonly number[] => Array.from({ length: count + 1 }, (_, index) => from + ((to - from) * index) / count);
   const read = (curve: IAutoMovieStagedCurve, second: number, order: 0 | 1 | 2 = 0): number => evaluateStagedCurve(curve, second, order)[0]!;
@@ -188,7 +186,17 @@ describe("Laws over a chain of hinges", (): void => {
   });
 
   test("a swing stays within its error at every damping", (): void => {
-    const none = { x: 0, y: 0, z: 0 };
+    /** The free swing of `x'' + 2 d w x' + w^2 x = 0` in closed form. */
+    const swings = (omega: number, damping: number, value: number, rate: number) => (second: number): number => {
+      const pushed: number = rate + damping * omega * value;
+      const turn: number = omega * Math.sqrt(Math.abs(1 - damping * damping));
+      const [even, odd] = damping === 1
+        ? [1, second]
+        : damping < 1
+          ? [Math.cos(turn * second), Math.sin(turn * second) / turn]
+          : [Math.cosh(turn * second), Math.sinh(turn * second) / turn];
+      return Math.exp(-damping * omega * second) * (value * even + pushed * odd);
+    };
     for (const damping of [0.01, 0.3, 0.5, Math.SQRT1_2, 1, 1.6, 3])
       for (const [frequency, end] of [[0.1, 10], [2, 6], [20, 1]] as const)
         for (const size of [0.1, 30])
@@ -198,9 +206,8 @@ describe("Laws over a chain of hinges", (): void => {
             const curve = layAdditions({
               rig: drawRig([-1, 0]), end, additions: [lay("swing", { type: "decay", from: at("start"), frequency, damping, start }, [on(1, factor)])],
             }).curveOf(0);
-            const [value, rate] = start === "speed" ? [none, { ...none, x: factor }] : [{ ...none, x: factor }, none];
-            const exact = prepareDampedOscillator(omega, damping)({ value, rate }, none, none);
-            assert.ok(miss(curve, (second) => exact(second).value.x, every(0, end, 1500)) <= ERROR * (1 + 1e-6), `${damping} ${frequency} ${size} ${start}`);
+            const exact = start === "speed" ? swings(omega, damping, 0, factor) : swings(omega, damping, factor, 0);
+            assert.ok(miss(curve, exact, every(0, end, 1500)) <= ERROR * (1 + 1e-6), `${damping} ${frequency} ${size} ${start}`);
           }
   });
 
@@ -332,6 +339,27 @@ describe("Laws over a chain of hinges", (): void => {
     }
   });
 
+  test("a frame that swings on by its own speed is handed on for a speed of 1", (): void => {
+    const [omega, damping, along] = [4 * Math.PI, 0.3, 0.5];
+    const ask = (stop: number) => layAdditions({
+      rig: drawRig([-1, 0]), end: 4, instants: { stop },
+      additions: [lay("overshoot", { type: "decay", from: at("stop"), frequency: 2, damping, start: "motion" }, [{ type: "frame", frame: { type: "world" }, in: { type: "world" }, move: { x: 0, y: along, z: 0 } }])],
+    });
+    const { answer } = ask(1);
+    const { frames } = acceptStaged(answer);
+    assert.deepEqual(warned(answer), []);
+    assert.deepEqual(frames.map(({ target, moving }) => [target, moving]), [[0, 1]]);
+    const root: number = omega * Math.sqrt(1 - damping * damping);
+    for (const second of every(0, 4, 1000)) {
+      const since: number = Math.max(0, second - 1);
+      const swing: number = (Math.exp(-damping * omega * since) * Math.sin(root * since)) / root;
+      assert.ok(Math.abs(evaluateStagedCurve(frames[0]!.move, second)[1]! - along * swing) <= (along * 1.001e-3) / omega);
+    }
+    const never = ask(Number.NaN).answer;
+    assert.deepEqual(acceptStaged(never).frames, []);
+    assert.deepEqual(warned(never), []);
+  });
+
   test("an addition that cannot be laid costs itself alone, and is told", (): void => {
     const lag = (id: string, own: number, ahead: number): Addition => lay(id, { type: "lag", of: { body: "drawn", of: `j${ahead}`, axis: "turn" }, delay: 0.1 }, [on(own)]);
     const stops: Addition["law"] = { type: "wave", period: { keys: [{ at: at("start"), value: 1 }, { at: at("stop"), value: 0 }] }, sines: [{ amplitude: 1, phase: 0 }] };
@@ -448,7 +476,7 @@ describe("Laws over a chain of hinges", (): void => {
 
 describe("Draws of a manner", (): void => {
   const FREE: number = 2;
-  const manner = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", location, body: "drawn", during: always, shift: { free }, seed });
+  const manner = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", body: "drawn", during: always, shift: { free }, seed });
   const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const world: IAutoMovieResolvedFrameFixed = { type: "fixed", body: -1, link: -1, site: -1, transform: still };
   /** The curves of a chain of three hinges that is held between two seconds, and once more later. */

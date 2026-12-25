@@ -13,20 +13,16 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
-
-/** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
-const PIECES: number = 9;
+import { cordOf } from "../yielding-parts/cordOf";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
  * Two posts on round bases and a rope between their shafts, its ends level with
  * their tops. The rope is straight unless its author states how far it hangs
  * down.
  *
- * @todo The rope keeps this shape when a hand lifts it and has no hook to be
- *   taken off by. The compiler has no hanging line that settles between its two
- *   ends and a hand; one replaces the stiff bars.
+ * With its author's matter the rope is a limp cord made fast to both posts.
+ * Without it, it keeps this shape.
  */
 export function declareRopeStanchions(
   params: AutoMovieArchetypeRopeStanchions.IParams,
@@ -35,6 +31,7 @@ export function declareRopeStanchions(
   AutoMovieArchetypeRopeStanchions.Affordance,
   Dimension
 > {
+  const colors = { ...FIXTURE_COLORS.ropeStanchions, ...params.colors };
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("height");
   const post = quantity<Dimension>("post");
@@ -43,8 +40,8 @@ export function declareRopeStanchions(
   const plate = quantity<Dimension>("plate");
   const run = difference(length, post);
   const sides = [
-    { id: "leftPost", x: scaled(0.5, length) },
-    { id: "rightPost", x: scaled(-0.5, length) },
+    { id: "leftPost", end: "leftEnd", inner: "min", x: scaled(0.5, length) },
+    { id: "rightPost", end: "rightEnd", inner: "max", x: scaled(-0.5, length) },
   ] as const;
   const hang = scaled(-0.5, ropeDiameter);
   const slack = params.sag !== undefined;
@@ -78,7 +75,7 @@ export function declareRopeStanchions(
         >[] => [
           {
             id: `${side}-base`,
-            color: "#55595f",
+            color: colors.base,
             shape: {
               type: "cylinder",
               radius: scaled(0.5, base),
@@ -87,7 +84,7 @@ export function declareRopeStanchions(
           },
           {
             id: `${side}-post`,
-            color: "#c9a845",
+            color: colors.post,
             shape: {
               type: "cylinder",
               radius: scaled(0.5, post),
@@ -98,8 +95,9 @@ export function declareRopeStanchions(
       ),
       {
         id: "rope",
-        color: "#8a1c2b",
+        color: colors.rope,
         surface: "fabric",
+        ...cordOf(params.matter, sides.map(({ end }) => end)),
         shape: slack
           ? {
               type: "path",
@@ -131,6 +129,10 @@ export function declareRopeStanchions(
             },
       },
     ],
+    // The round ends of a hanging rope lie in the posts.
+    fits: slack
+      ? [{ parts: [...sides.map(({ id: side }) => `${side}-post`), "rope"], depth: scaled(0.5, ropeDiameter) }]
+      : [],
     connections: [
       ...sides.flatMap(
         ({
@@ -174,9 +176,7 @@ export function declareRopeStanchions(
           Dimension
         > => ({
           id: side,
-          kind: "bar",
           symmetry: "round",
-          grip: "power",
           at: {
             part: `${side}-base`,
             align: { y: "min" },
@@ -190,11 +190,26 @@ export function declareRopeStanchions(
           length: height,
         }),
       ),
+      ...sides.map(
+        ({
+          id: side,
+          end,
+          inner,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeRopeStanchions.Affordance>,
+          Dimension
+        > => ({
+          id: end,
+          at: {
+            part: `${side}-post`,
+            align: { x: inner, y: "max" },
+            offset: { y: hang },
+          },
+        }),
+      ),
       {
         id: "rope",
-        kind: "bar",
         symmetry: "round",
-        grip: "power",
         at: {
           part: "rope",
           axes: "model",
@@ -212,3 +227,8 @@ export function declareRopeStanchions(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeObstacle.Dimension;
+
+/** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
+const PIECES: number = 9;

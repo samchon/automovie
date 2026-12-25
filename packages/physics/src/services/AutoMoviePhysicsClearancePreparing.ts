@@ -77,7 +77,9 @@ export namespace AutoMoviePhysicsClearancePreparing {
    * that can be read of them is there, with the reason at the link, and all other links are
    * as if they had come alone. The cost grows with the triangles and is paid once.
    */
-  export function prepare(props: IProps): IAutoMovieStagingResult<IPrepared, IPrepared> {
+  export function prepare(
+    props: IProps,
+  ): IAutoMovieStagingResult<IPrepared, IPrepared> {
     return prepareClearance(props);
   }
 }

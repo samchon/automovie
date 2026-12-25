@@ -40,5 +40,5 @@ export function writeRest(declared: IAutoMovieStaging, end: number, shift = 0, u
       coordinates: body.rig.coordinates.map(() => null), still: Float64Array.from(body.rig.coordinates, (one) => one.rest),
     };
   });
-  return AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events: [], ...(until === end ? {} : { end: until }) });
+  return AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events: [], ...(until === end ? {} : { end: until }) });
 }

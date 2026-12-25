@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { FILM_SAMPLE_UNIFORM } from "../environment-lighting/FILM_SAMPLE_UNIFORM";
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { ISubsurfaceStage } from "./ISubsurfaceStage";
 import { SUBSURFACE_BLUR_SHADER } from "./SUBSURFACE_BLUR_SHADER";
 import { SUBSURFACE_STAGES } from "./SUBSURFACE_STAGES";
@@ -53,11 +53,6 @@ export function prepareSubsurfaceStage(
       automovieFilmSample: FILM_SAMPLE_UNIFORM,
     },
   });
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("uv"), material);
-  quad.frustumCulled = false;
-  const frame: THREE.Scene = new THREE.Scene();
-  frame.add(quad);
   const stage: ISubsurfaceStage = {
     light,
     spread: new THREE.WebGLRenderTarget(width, height, {
@@ -65,9 +60,7 @@ export function prepareSubsurfaceStage(
       depthBuffer: false,
     }),
     material,
-    frame,
-    quad,
-    camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    ...createFullFrame("uv", material),
   };
   SUBSURFACE_STAGES.set(renderer, stage);
   return stage;

@@ -5,15 +5,14 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { carryPoint } from "./carryPoint";
 import { copyReadout } from "./copyReadout";
 import { placePoint } from "./placePoint";
+import { readBallDistanceToSurface } from "./readBallDistanceToSurface";
 import { readMargin } from "./readMargin";
 import { readSurfaceSpot } from "./readSurfaceSpot";
 import { searchSurface } from "./searchSurface";
 import { searchSurfaces } from "./searchSurfaces";
 import { turnDirection } from "./turnDirection";
+import { visitSurfaceCorners } from "./visitSurfaceCorners";
 import { writeWitness } from "./writeWitness";
-
-/** Share of both sizes below which two surfaces count as touching: rounding with six digits to spare. */
-const TOUCH: number = 1e-9;
 
 /**
  * Read the distance of a solid A from a surface B, or with `inside` what is left from A
@@ -47,6 +46,22 @@ export function readSurfaceDistance(
   work: IClearanceWorkspace,
   out: IClearanceReadout,
 ): boolean {
+  if (
+    a.type === "convex" &&
+    a.corners.count === 1 &&
+    a.corners.disc === null
+  )
+    return readBallDistanceToSurface(
+      type,
+      a,
+      atA,
+      b,
+      atB,
+      places,
+      within,
+      work,
+      out,
+    );
   const { found, point, spot, way } = work;
   const { corners } = a;
   const { radius } = corners;
@@ -55,14 +70,23 @@ export function readSurfaceDistance(
   const touch: number = edge - radius;
   // Whether the hull cuts the surface has to be known however deep a pair may lie. So the
   // search reaches past a touch, or two flat solids in each other would not be looked at.
-  const least: number = search(places, atA, atB, Math.max(within, touch + edge));
+  const least: number = search(
+    places,
+    atA,
+    atB,
+    Math.max(within, touch + edge),
+  );
   const cut: boolean = least <= touch;
   const wrong: boolean = cut || misplaced(places, atA, atB);
   if (!wrong && least === Infinity) return false;
   out.near = Math.max(least, -radius);
   out.far = out.near + spread;
   copyReadout(found, out);
-  if (!wrong || (!b.closed && !(a.type === "surface" && a.closed))) return out.near < within;
+  if (!wrong || (!b.closed &&
+    !(a.type === "surface" &&
+    a.closed)))
+    return out.near <
+    within;
 
   // The corners of A in the volume of B.
   const sign: 1 | -1 = type === "inside" ? -1 : 1;
@@ -76,47 +100,88 @@ export function readSurfaceDistance(
       if (distance + spread >= out.far) continue;
       out.far = distance + spread;
       placePoint(places, atA, corners.vertices, at, point);
-      turnDirection(places, atB, 1, sign * spot[4]!, sign * spot[5]!, sign * spot[6]!, way);
+      turnDirection(
+        places,
+        atB,
+        1,
+        sign * spot[4]!,
+        sign * spot[5]!,
+        sign * spot[6]!,
+        way,
+      );
       writeWitness(point, way, radius, distance, out);
     }
   }
-  // The corners of B in the volume of A. A point or a line with a radius has no more than was read.
-  if (type === "apart" && (a.type === "convex" ? a.corners.faces.length > 0 : a.closed)) {
+  // The corners of B in the volume of A. A line or a triangle has none, with a radius no more than was read.
+  if (
+    type === "apart" &&
+    (a.type === "convex" ? a.corners.count > 3 : a.closed)
+  ) {
     carryPoint(places, atB, b.corners.centre, 0, atA, point);
     out.near = Math.min(b.closed ? out.near : 0, outOfA() - b.corners.reach);
-    for (let at: number = 0; at < 3 * b.corners.count; at += 3) {
+    const middle: Float64Array = new Float64Array(3);
+    carryPoint(places, atA, corners.centre, 0, atB, middle);
+    visitSurfaceCorners(b.tree, middle, corners.reach + edge, (at): void => {
       carryPoint(places, atB, b.corners.vertices, at, atA, point);
       const distance: number = outOfA();
-      if (distance >= 0 || distance + spread >= out.far) continue;
+      if (distance >= 0 || distance + spread >= out.far) return;
       out.far = distance + spread;
-      if (a.type === "convex") turnDirection(places, atA, 1, spot[1]!, spot[2]!, spot[3]!, way);
+      if (a.type === "convex")
+        turnDirection(places, atA, 1, spot[1]!, spot[2]!, spot[3]!, way);
       else turnDirection(places, atA, 1, -spot[4]!, -spot[5]!, -spot[6]!, way);
       placePoint(places, atB, b.corners.vertices, at, point);
       writeWitness(point, way, -distance, distance, out);
-    }
+    });
   }
   const depth: number = out.far - spread;
   out.near = Math.min(out.near, depth);
-  if (out.near < within && depth < Infinity) moveOut();
+  // Where both numbers are one already, no way out tells more.
+  if (out.near < within && depth < Infinity && depth - out.near > edge)
+    moveOut();
   if (depth - out.near <= edge) out.near = depth;
   return out.near < within;
 
   function outOfA(): number {
-    return a.type === "convex" ? -readMargin(a, point, spot) : readSurfaceSpot(a, point, work);
+    return a.type === "convex"
+      ? -readMargin(a, point, spot)
+      : readSurfaceSpot(a, point, work);
   }
 
   /** Least distance of the grown hull from the triangles, or `Infinity` beyond the limit. */
-  function search(poses: Float64Array, first: number, second: number, limit: number): number {
+  function search(
+    poses: Float64Array,
+    first: number,
+    second: number,
+    limit: number,
+  ): number {
     return a.type === "convex"
-      ? searchSurface(a.corners, first, b.tree, second, poses, limit, touch, work)
+      ? searchSurface(
+          a.corners,
+          first,
+          b.tree,
+          second,
+          poses,
+          limit,
+          touch,
+          work,
+        )
       : searchSurfaces(a.tree, first, b.tree, second, poses, limit, touch, work);
   }
 
   /** Whether a hull that touches no triangle lies in a volume where it may not be. */
-  function misplaced(poses: Float64Array, first: number, second: number): boolean {
+  function misplaced(
+    poses: Float64Array,
+    first: number,
+    second: number,
+  ): boolean {
     if (b.closed) {
       carryPoint(poses, first, corners.vertices, 0, second, point);
-      if (b.holds(b.tree, point[0]!, point[1]!, point[2]!) !== (type === "inside")) return true;
+      if (
+        b.holds(b.tree, point[0]!, point[1]!, point[2]!) !==
+        (type ===
+        "inside")
+      )
+        return true;
     }
     // One surface may also lie within the other one the other way round.
     if (type === "inside" || a.type !== "surface" || !a.closed) return false;
@@ -137,7 +202,11 @@ export function readSurfaceDistance(
     poses.set(places.subarray(atA, atA + 7));
     poses.set(places.subarray(atB, atB + 7), 7);
     const last: number = 4 * edge - out.near;
-    for (let shift: number = Math.max(-depth, cut ? -least : 0, radius) - radius + 2 * edge; ; shift *= 2) {
+    for (
+      let shift: number = Math.max(-depth, cut ? -least : 0, radius) - radius +
+      2 * edge;;
+      shift *= 2
+    ) {
       poses[0] = places[atA]! - shift * normal.x;
       poses[1] = places[atA + 1]! - shift * normal.y;
       poses[2] = places[atA + 2]! - shift * normal.z;
@@ -152,3 +221,6 @@ export function readSurfaceDistance(
     }
   }
 }
+
+/** Share of both sizes below which two surfaces count as touching: rounding with six digits to spare. */
+const TOUCH: number = 1e-9;

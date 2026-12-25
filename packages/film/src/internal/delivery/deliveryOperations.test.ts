@@ -24,7 +24,7 @@ function plan(value: object | null): ReturnType<IAutoMovieCompilerFilm["planDeli
 }
 
 test("a model that is drawn with faults is delivered as it is drawn, and each fault is told", (): void => {
-  const planned: ReturnType<typeof plan> = plan({ id: "box", skeleton: null, materials: [], parts: [{
+  const planned: ReturnType<typeof plan> = plan({ id: "box", materials: [], parts: [{
     id: "body", attachedBone: null, transform: null, material: null,
     geometry: { type: "mesh", mesh: { positions: POSITIONS, indices: [0, 1, 2], normals: null, uvs: null, skin: null } },
   }] });

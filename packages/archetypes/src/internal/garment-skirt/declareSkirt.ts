@@ -4,16 +4,23 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { pocketMouth } from "../garment-pattern/pocketMouth";
+import { pocketMouths } from "../garment-pattern/pocketMouths";
+import { pocketPart } from "../garment-pattern/pocketPart";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
+import { teethLimits } from "../garment-pattern/teethLimits";
 import type { ISkirtDraft } from "./ISkirtDraft";
+import { skirtBlock } from "./skirtBlock";
+import { skirtPocket } from "./skirtPocket";
 import { skirtPockets } from "./skirtPockets";
 import { skirtPoints } from "./skirtPoints";
 import { skirtSites } from "./skirtSites";
-import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
 import { skirtTop } from "./skirtTop";
 import { skirtZip } from "./skirtZip";
 
@@ -21,13 +28,6 @@ type Face = "front" | "back";
 type Side = "left" | "right";
 
 const FACES: readonly Face[] = ["front", "back"];
-
-/**
- * Straight pieces each curve is drawn with.
- *
- * @todo Waits for the engine to divide a curve by the gap it may leave.
- */
-const SEGMENTS: number = 8;
 
 const SIDES: readonly Side[] = ["left", "right"];
 
@@ -44,17 +44,17 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  * hem below it, each panel with one dart per quarter.
  *
  * What a quarter's hip has over its waist goes to the side seam by the hip's
- * inclination and to the dart for the rest. The back is longer over the hip, and
+ * inclination and to the dart for the rest. Where the waist is the wider one, the side seam
+ * runs out to it and no dart is left. The back is longer over the hip, and
  * its side seams are eased into the front's there.
  *
  * @param limits What the measures behind the draft must keep besides.
  * @param figures What those limits read, stated after the hip's drop.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
- *   `FittedSkirtPanel`: both panels, by the lines that the steps name, with the
- *   dart's share (127-133 and 243-246) and the longer back (359 and 237-238).
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): both panels
+ *   of its fitted skirt, with the dart's share and the longer back
  */
 export function declareSkirt(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   draft: ISkirtDraft,
   limits: readonly IAutoMovieGarmentLimit[] = [],
   figures: readonly IAutoMovieGarmentDeclaration.IFigure[] = [],
@@ -65,8 +65,10 @@ export function declareSkirt(
     figure: string,
   ): IAutoMovieGarmentDeclaration.Coordinate =>
     typeof value === "number" ? value : { at: 0, plus: { [figure]: 1 } };
-  const { length, hipDrop, density, spacing } = draft;
+  const { length, hipDrop, density, fabric, segments = 8, spacing } = draft;
   const { seam, hem, waist } = draft.allowances;
+  const block = skirtBlock(draft);
+  const mouths = pocketMouths(draft.mouths);
   const quarters = {
     front: { left: draft.frontLeft, right: draft.frontRight },
     back: { left: draft.backLeft, right: draft.backRight },
@@ -80,12 +82,176 @@ export function declareSkirt(
     figure: `${face}.${side}.intake`,
     positive,
   });
+  // How far below the waist the bags of a face begin: a front's halfway down to the hip, and
+  // a back's at its mouth, or below the tip of the dart where that lies lower.
+  const bagDrops = (face: Face): readonly {
+    when?: IAutoMovieGarmentDeclaration.IPresence;
+    below: { plus: Readonly<Record<string, number>> };
+  }[] =>
+    face === "front"
+      ? [{ below: { plus: { hipDrop: 1 / 2 } } }]
+      : SIDES.flatMap((side) => [
+          { below: { plus: { [`back.${side}.waistArc`]: mouths.back.below } } },
+          { when: darted(face, side, true), below: { plus: { [`back.${side}.depth`]: 1 } } },
+        ]);
+  const pockets = (face: Face): readonly ReturnType<typeof skirtPocket>[] => {
+    const depth: number | undefined = draft.pockets?.[face];
+    return depth === undefined
+      ? []
+      : SIDES.map((side) => skirtPocket(depth, seam, mouths, face, side));
+  };
+  const panels = FACES.map((face): IAutoMovieGarmentDeclaration.IPiece => {
+    const [plus, minus]: readonly [Side, Side] =
+      face === "front" ? ["left", "right"] : ["right", "left"];
+    const curve = { segments, allowance: seam };
+    const band = { allowance: waist, opening: "waist" };
+    // The outline runs up its first side and down its second.
+    const zip = (side: Side) =>
+      skirtZip(side, side === plus, curve, side === "left" ? draft.zip : undefined);
+    return {
+      id: face,
+      grain: { x: 0, y: -1 },
+      // 230.
+      placement: {
+        pivot: "centre",
+        translation: { x: 0, y: 0, z: GARMENT_STAND.bottoms[face] },
+        turn: { y: face === "front" ? 0 : 180 },
+      },
+      points: [
+        {
+          type: "point",
+          id: "centre",
+          x: 0,
+          y: { at: 0, plus: { [`${face}.rise`]: 1 } },
+        },
+        ...skirtPoints(block.side, length, face, plus, 1),
+        ...skirtPoints(block.side, length, face, minus, -1),
+        ...pockets(face).flatMap(({ depth }, i) =>
+          skirtPockets(draft, mouths, depth, face, SIDES[i]!),
+        ),
+        ...zip("left").points,
+      ],
+      openings: pockets(face).map(pocketMouth),
+      runs: [
+        // The waist, which a dart splits as FreeSewing's chinos draw it.
+        {
+          id: `waist.${plus}.out`,
+          when: darted(face, plus, true),
+          from: `${plus}.waist`,
+          bend: [`${plus}.waistOutHandle`, `${plus}.dartMouthOutCp`] as const,
+          segments,
+          ...band,
+        },
+        {
+          id: `mouth.${plus}`,
+          when: darted(face, plus, true),
+          from: `${plus}.dartMouthOut`,
+          ...band,
+        },
+        {
+          id: `waist.${plus}.in`,
+          when: darted(face, plus, true),
+          from: `${plus}.dartMouthIn`,
+          bend: [`${plus}.dartMouthInCp`, `${plus}.waistInHandle`] as const,
+          segments,
+          ...band,
+        },
+        {
+          id: `waist.${plus}`,
+          when: darted(face, plus, false),
+          from: `${plus}.waist`,
+          bend: [`${plus}.waistOutHandle`, `${plus}.waistInHandle`] as const,
+          segments,
+          ...band,
+        },
+        {
+          id: `waist.${minus}.in`,
+          when: darted(face, minus, true),
+          from: "centre",
+          bend: [`${minus}.waistInHandle`, `${minus}.dartMouthInCp`] as const,
+          segments,
+          ...band,
+        },
+        {
+          id: `mouth.${minus}`,
+          when: darted(face, minus, true),
+          from: `${minus}.dartMouthIn`,
+          ...band,
+        },
+        {
+          id: `waist.${minus}.out`,
+          when: darted(face, minus, true),
+          from: `${minus}.dartMouthOut`,
+          bend: [`${minus}.dartMouthOutCp`, `${minus}.waistOutHandle`] as const,
+          segments,
+          ...band,
+        },
+        {
+          id: `waist.${minus}`,
+          when: darted(face, minus, false),
+          from: "centre",
+          bend: [`${minus}.waistInHandle`, `${minus}.waistOutHandle`] as const,
+          segments,
+          ...band,
+        },
+        // The sides, 146-159 and 165-184.
+        ...zip(minus).runs,
+        {
+          id: minus,
+          from: `${minus}.seat`,
+          bend: `${minus}.below`,
+          notches: [{ id: `${minus}-hip`, at: 0 }],
+          ...curve,
+        },
+        // 187-188.
+        { id: "hem", from: `${minus}.hem`, allowance: hem, opening: "hem" },
+        {
+          id: plus,
+          from: `${plus}.hem`,
+          bend: `${plus}.below`,
+          notches: [{ id: `${plus}-hip`, at: 1 }],
+          ...curve,
+        },
+        ...zip(plus).runs,
+      ],
+      // The dart takes the whole straight run across its mouth, 280-289. The
+      // stated intake is measured along the waist curve and the fold closes the
+      // chord between the two mouth points, a little shorter than the stated
+      // intake; the fitting keeps the waist at its length, so the dart takes
+      // that run by its measure.
+      darts: SIDES.map((side) => {
+        const mouth = (times: number) => ({
+          at: 0,
+          of: [
+            {
+              measure: "distance" as const,
+              from: `${side}.dartMouthOut`,
+              to: `${side}.dartMouthIn`,
+              times,
+            },
+          ],
+        });
+        return {
+          run: `mouth.${side}`,
+          when: darted(face, side, true),
+          at: mouth(1 / 2),
+          from: "start" as const,
+          intake: mouth(1),
+          depth: { at: 0, plus: { [`${face}.${side}.depth`]: 1 } },
+        };
+      }),
+    };
+  });
+  const bags = FACES.flatMap((face, i) =>
+    pockets(face).map((pocket) => pocketPart(panels[i]!, pocket)),
+  );
   return {
     type: "garment",
     location,
     id: "skirt",
     name: "skirt",
     density,
+    fabric,
     spacing,
     figures: [
       { id: "hipDrop", value: hipDrop },
@@ -96,12 +262,6 @@ export function declareSkirt(
           return [
             { id: `${id}.hipArc`, value: quarters[face][side].hip },
             { id: `${id}.waistArc`, value: quarters[face][side].waist },
-            {
-              id: `${id}.hipOverWaist`,
-              value: {
-                type: "sum", values: [`${id}.hipArc`, { type: "product", values: [-1, `${id}.waistArc`] }],
-              },
-            },
             {
               id: `${id}.belowWaist`,
               value: { type: "product", values: [-1, `${id}.waistArc`] },
@@ -118,11 +278,11 @@ export function declareSkirt(
           ),
         },
       },
-      { id: "raise", value: { type: "product", values: ["hipDrop", PENELOPE_RAISE] } },
+      { id: "raise", value: { type: "product", values: ["hipDrop", block.raise] } },
       // Height of each face's waist over the front's.
       ...FACES.map((face): IAutoMovieGarmentDeclaration.IFigure => ({
         id: `${face}.rise`,
-        value: { type: "product", values: ["hipDrop", { type: "sum", values: [SKIRT_EXTENT[face], -1] }] },
+        value: { type: "product", values: ["hipDrop", { type: "sum", values: [face === "front" ? 1 : block.back, -1] }] },
       })),
       ...FACES.flatMap((face) =>
         SIDES.flatMap((side) =>
@@ -130,152 +290,11 @@ export function declareSkirt(
         ),
       ),
     ],
-    pieces: FACES.map((face): IAutoMovieGarmentDeclaration.IPiece => {
-      const [plus, minus]: readonly [Side, Side] =
-        face === "front" ? ["left", "right"] : ["right", "left"];
-      const curve = { segments: SEGMENTS, allowance: seam };
-      const band = { allowance: waist, opening: "waist" };
-      // The outline runs up its first side and down its second.
-      const zip = (side: Side) =>
-        skirtZip(side, side === plus, curve, side === "left" ? draft.zip : undefined);
-      return {
-        id: face,
-        grain: { x: 0, y: -1 },
-        // 230.
-        placement: {
-          pivot: "centre",
-          translation: { x: 0, y: 0, z: GARMENT_STAND.bottoms[face] },
-          turn: { y: face === "front" ? 0 : 180 },
-        },
-        points: [
-          {
-            type: "point",
-            id: "centre",
-            x: 0,
-            y: { at: 0, plus: { [`${face}.rise`]: 1 } },
-          },
-          ...skirtPoints(length, face, plus, 1),
-          ...skirtPoints(length, face, minus, -1),
-          ...(draft.pockets?.[face] === undefined
-            ? []
-            : SIDES.flatMap((side) => skirtPockets(face, side))),
-          ...zip("left").points,
-        ],
-        runs: [
-          // The waist, 162, which a dart splits as `designs/charlie/src/back.mjs`
-          // "Shape waist" draws it.
-          {
-            id: `waist.${plus}.out`,
-            when: darted(face, plus, true),
-            from: `${plus}.waist`,
-            bend: [`${plus}.waistOutHandle`, `${plus}.dartMouthOutCp`] as const,
-            segments: SEGMENTS,
-            ...band,
-          },
-          {
-            id: `mouth.${plus}`,
-            when: darted(face, plus, true),
-            from: `${plus}.dartMouthOut`,
-            ...band,
-          },
-          {
-            id: `waist.${plus}.in`,
-            when: darted(face, plus, true),
-            from: `${plus}.dartMouthIn`,
-            bend: [`${plus}.dartMouthInCp`, `${plus}.waistInHandle`] as const,
-            segments: SEGMENTS,
-            ...band,
-          },
-          {
-            id: `waist.${plus}`,
-            when: darted(face, plus, false),
-            from: `${plus}.waist`,
-            bend: [`${plus}.waistOutHandle`, `${plus}.waistInHandle`] as const,
-            segments: SEGMENTS,
-            ...band,
-          },
-          {
-            id: `waist.${minus}.in`,
-            when: darted(face, minus, true),
-            from: "centre",
-            bend: [`${minus}.waistInHandle`, `${minus}.dartMouthInCp`] as const,
-            segments: SEGMENTS,
-            ...band,
-          },
-          {
-            id: `mouth.${minus}`,
-            when: darted(face, minus, true),
-            from: `${minus}.dartMouthIn`,
-            ...band,
-          },
-          {
-            id: `waist.${minus}.out`,
-            when: darted(face, minus, true),
-            from: `${minus}.dartMouthOut`,
-            bend: [`${minus}.dartMouthOutCp`, `${minus}.waistOutHandle`] as const,
-            segments: SEGMENTS,
-            ...band,
-          },
-          {
-            id: `waist.${minus}`,
-            when: darted(face, minus, false),
-            from: "centre",
-            bend: [`${minus}.waistInHandle`, `${minus}.waistOutHandle`] as const,
-            segments: SEGMENTS,
-            ...band,
-          },
-          // The sides, 146-159 and 165-184.
-          ...zip(minus).runs,
-          {
-            id: minus,
-            from: `${minus}.seat`,
-            bend: `${minus}.below`,
-            notches: [{ id: `${minus}-hip`, at: 0 }],
-            ...curve,
-          },
-          // 187-188.
-          { id: "hem", from: `${minus}.hem`, allowance: hem, opening: "hem" },
-          {
-            id: plus,
-            from: `${plus}.hem`,
-            bend: `${plus}.below`,
-            notches: [{ id: `${plus}-hip`, at: 1 }],
-            ...curve,
-          },
-          ...zip(plus).runs,
-        ],
-        // The dart takes the whole straight run across its mouth, 280-289. The
-        // stated intake is measured along the waist curve and the fold closes the
-        // chord between the two mouth points, a little shorter than the stated
-        // intake; the fitting keeps the waist at its length, so the dart takes
-        // that run by its measure.
-        darts: SIDES.map((side) => {
-          const mouth = (times: number) => ({
-            at: 0,
-            of: [
-              {
-                measure: "distance" as const,
-                from: `${side}.dartMouthOut`,
-                to: `${side}.dartMouthIn`,
-                times,
-              },
-            ],
-          });
-          return {
-            run: `mouth.${side}`,
-            when: darted(face, side, true),
-            at: mouth(1 / 2),
-            from: "start" as const,
-            intake: mouth(1),
-            depth: { at: 0, plus: { [`${face}.${side}.depth`]: 1 } },
-          };
-        }),
-      };
-    }),
-    // `designs/penelope/src/shape.mjs` `BuildMainShape` moves the side's corner
-    // until the waist curve, less its darts, is as long as the eased quarter
-    // waist, which a run measures without the mouth of a dart. It bounds the
-    // iteration by no length; the corner only stays within the quarter's waist.
+    pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
+    // FreeSewing's skirt moves the side's corner until the waist curve, less its darts, is
+    // as long as the eased quarter waist, which a run measures without the mouth of a dart.
+    // It bounds the iteration by no length; the corner only stays within the quarter's
+    // waist.
     unknowns: FACES.flatMap((face) =>
       SIDES.map((side) => ({
         id: `${face}.${side}.waist`,
@@ -313,31 +332,42 @@ export function declareSkirt(
         ...sewRuns("right", "front", "back", ["right.hip", "right"]),
         ease: "spread",
       },
+      ...bags.flatMap(({ seams }) => seams),
+    ],
+    overlays: bags.flatMap(({ overlays }) => overlays),
+    // Each lip of the zip is turned once behind its teeth.
+    finishes: [
+      ...(draft.zip ? [{ opening: "zip", plies: 2 }] : []),
+      ...bags.flatMap(({ finishes }) => finishes),
     ],
     ...(draft.zip && {
-      // Each lip is turned once behind its teeth.
-      finishes: [{ opening: "zip", plies: 2 }],
-      closures: [...draft.zip.map((_, i) => `zip.${i}`), "zip.waist"].map((id) => {
+      closures: [...draft.zip.map((_, i) => `zip.${i}`), "zip.waist"].map((
+        id,
+      ) => {
         const point: string = id === "zip.waist" ? "left.waist" : id;
         return { id, left: { panel: "front", point }, right: { panel: "back", point } };
       }),
     }),
     holds: [{ opening: "waist" }],
     sites: [
-      ...skirtSites(draft.pockets),
+      ...skirtSites(),
+      ...bags.flatMap(({ sites }) => sites),
       ...(draft.zip
         ? [{ type: "ledge", id: "zipPull", at: { type: "run", piece: "front", run: "left.hip" } } as const]
         : []),
     ],
+    ...(draft.zip && { solids: [solidAt("zipPull", draft.slider ?? GARMENT_FASTENERS.slider)] }),
     limits: [
       ...limits,
-      ...(draft.zip ?? []).map((share, i): IAutoMovieGarmentLimit => ({
-        path: `zip[${i}]`,
-        value: share,
-        above: draft.zip?.[i - 1] ?? 0,
+      ...(draft.pockets === undefined ? [] : mouths.limits),
+      ...garmentLimits("block", block, ["back"], { above: 0, reason: "the back has a length over the hip" }),
+      ...garmentLimits("block", block, ["raise"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.side", block.side, ["above", "below"], {
+        above: 0,
         below: 1,
-        reason: "each tooth lies above the last, between the hip and the waist",
-      })),
+        reason: "a side bows between its ends",
+      }),
+      ...teethLimits("zip", draft.zip, "the hip and the waist"),
       ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
         const pocket: number | undefined = draft.pockets?.[face];
         return pocket === undefined
@@ -347,15 +377,23 @@ export function declareSkirt(
                 path: `pockets.${face}`,
                 value: pocket,
                 above: 0,
-                below: length,
-                reason: "a pocket goes in, and ends above the hem",
+                reason: "a pocket goes in",
               },
+              ...bagDrops(face).map(({ when, below }): IAutoMovieGarmentLimit => ({
+                path: `pockets.${face}`,
+                ...(when && { when }),
+                value: { at: pocket, ...below },
+                below: length,
+                severity: "warning",
+                reason: "a bag that would hang below the hem is sewn up above it",
+              })),
             ];
       }),
       ...garmentLimits("", draft, ["length", "flare", "density", "spacing"], {
         above: 0,
         reason: "a measure is positive",
       }),
+      segmentsLimit(segments),
       ...garmentLimits("", draft, ["inclination", "lowAngle"], {
         above: -90,
         below: 90,
@@ -386,12 +424,6 @@ export function declareSkirt(
             value: depth,
             below: "hipDrop",
             reason: "a dart ends above the hip",
-          },
-          {
-            path: `${name}.hip`,
-            value: { at: 0, plus: { [`${id}.hipOverWaist`]: 1 } },
-            minimum: 0,
-            reason: "the hip is no narrower than the waist",
           },
         ];
       }),

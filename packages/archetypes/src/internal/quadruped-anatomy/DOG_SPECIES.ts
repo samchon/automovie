@@ -1,0 +1,95 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { quantity } from "../authored-measures/quantity";
+import { DOG_COLORS } from "./DOG_COLORS";
+import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
+import { DOG_JOINTS } from "./DOG_JOINTS";
+import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
+import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
+import { DOG_SKELETON_SITES as s } from "./DOG_SKELETON_SITES";
+import { DOG_TORSO } from "./DOG_TORSO";
+import type { DogCohort } from "./DogCohort";
+import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";
+import { tableQuadrupedCohorts } from "./tableQuadrupedCohorts";
+
+/**
+ * In dm_control's dog both the hip and the first caudal vertebra use the pelvis frame. The
+ * first caudal joint is forward of the hip, so the backwards displacement is negative.
+ * Scale by rig withers.
+ */
+const TAIL_DOCK = (-0.018108 - (0.0082462 + 0.011214)) / 0.5726;
+
+/**
+ * A coarse Husky, each cohort's body from its own mean measures.
+ *
+ * The table holds external measures of pet, show and sled dogs, not skeletal
+ * lengths. The dm_control dog supplies the joint sites and the limbs' segments,
+ * each limb scaled by the compiler so that it reaches its cohort's shoulder or
+ * hip height. The colours are authored.
+ *
+ * @reference Huson, Srikanth and Ellis 2025, Genes 16:1355, Table 1
+ */
+export const DOG_SPECIES: IQuadrupedSpecies<DogCohort> = {
+  family: "dog",
+  name: "Siberian Husky",
+  joints: DOG_JOINTS,
+  units: { loinDrop: "m", buttockRun: "m", rumpSpan: "m" },
+  cohorts: tableQuadrupedCohorts(DOG_BODY_MEASURES, (m, cohort) => {
+    const over = (value: number): number => value / m.withers;
+    // One radius, of the forefoot's circumference, for every bar of a limb.
+    const radius = quantity("foreRadius");
+    const back: number = over(m.tailBase);
+    const trunk: number = over(m.body) + s.shoulderAhead + s.hipBehind;
+    const { withersHeight, girth } = DOG_RECIPE_MODELS[cohort];
+    return {
+      withers: withersHeight,
+      girth,
+      girths: {
+        neck: AutoMovieArchetypeUnits.CENTIMETRE * m.neck,
+        fore: AutoMovieArchetypeUnits.CENTIMETRE * m.foreCircumference,
+      },
+      // The rounded rump runs from the loin to the point of buttock.
+      laws: {
+        loinDrop: {
+          operator: "-",
+          left: { operator: "*", left: s.hipDrop, right: { dimension: "withersHeight" } },
+          right: { dimension: "barrelDepthRadius" },
+        },
+        buttockRun: { operator: "*", left: s.buttockBehind, right: { dimension: "withersHeight" } },
+        rumpSpan: { type: "distance", offsets: ["loinDrop", "buttockRun"] },
+      },
+      body: {
+        lengths: { trunk },
+        stance: {},
+        chains: {
+          fore: { offsets: DOG_LIMB_SEGMENTS.fore.offsets, joint: 1 - s.shoulderDrop },
+          hind: { offsets: DOG_LIMB_SEGMENTS.hind.offsets, joint: back - s.hipDrop },
+        },
+        back,
+        buttock: trunk + s.buttockBehind,
+        croup: {
+          rise: { operator: "/", left: { dimension: "loinDrop" }, right: 2 },
+          behind: s.buttockBehind / 2,
+          depth: { operator: "/", left: { dimension: "rumpSpan" }, right: 2 },
+        },
+        withers: 1 - back,
+        neck: { root: s.neckRoot, radius: quantity("neckRadius") },
+        head: {
+          poll: { rise: s.pollRise, ahead: s.pollAhead },
+          nose: { drop: s.noseDrop, ahead: s.stopAhead + over(m.snout) },
+          radius: s.headRadius,
+          mouth: 0,
+        },
+        tail: {
+          radius,
+          length: over(m.tail),
+          pitch: -180,
+          dock: { rise: s.hipDrop, behind: TAIL_DOCK },
+        },
+        bones: { upperLimb: radius, lowerLimb: radius, cannon: radius, pastern: radius },
+        section: DOG_TORSO,
+        track: { shoulders: over(0.5 * m.chestWidth) },
+        colors: DOG_COLORS,
+      },
+    };
+  }),
+};

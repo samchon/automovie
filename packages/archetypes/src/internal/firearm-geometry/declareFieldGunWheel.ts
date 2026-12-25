@@ -5,31 +5,42 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
+import type { IFieldGunSizes } from "./IFieldGunSizes";
 
 /**
- * Wheel No. 1 about its nave, its axis along X: a disc of the tire's width, a
- * nave standing out on both faces and the spokes on its outer face, each pair
- * of opposite spokes one bar through the nave.
+ * A field gun's wheel about its nave, its axis along X: a disc of the tire's
+ * width, a nave standing out on both faces and the spokes on its outer face. Of an even
+ * number, each pair of opposite spokes is one bar through the nave.
  *
  * @param location Source location inherited from the enclosing gun.
  * @param side `1` when its outer face looks along `+X`, `-1` along `-X`.
  */
 export function declareFieldGunWheel(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   side: 1 | -1,
-  shares: AutoMovieArchetypeCannon.IFieldGunBuild,
+  build: AutoMovieArchetypeCannon.IFieldGunBuild,
+  sizes: IFieldGunSizes,
+  color: string,
 ): IAutoMovieModelDeclaration {
-  const { wheel, tyre, arm, spokes, wheelMass } = FIELD_GUN_CARRIAGE;
-  const spoke: number = shares.spoke * tyre;
-  const nave: number = 0.5 * tyre * shares.naveLength;
-  const color: string = shares.woodColor;
+  const { wheelDiameter: wheel } = sizes;
+  const { tyre, arm, spokes, wheelMass } = build.carriage;
+  const paired: boolean = spokes % 2 === 0;
+  const spoke: number = build.spoke * tyre;
+  const nave: number = 0.5 * tyre * build.naveLength;
   return {
     type: "model",
     location,
     id: side === 1 ? "wheel-left" : "wheel-right",
     name: "wheel",
     draw: { family: "fieldGunWheel", units: {} },
+    // The nave goes through the disc, and the spokes cross in its outer half.
+    fits: [
+      { parts: ["disc", "nave-in", "nave-out"], depth: 0.5 * tyre },
+      {
+        parts: ["nave-out", ...Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => `spoke-${k}`)],
+        depth: spoke,
+      },
+    ],
     parts: [
       {
         id: "disc",
@@ -52,13 +63,13 @@ export function declareFieldGunWheel(
           color,
           shape: {
             type: "strut",
-            radius: 0.5 * arm * shares.nave,
+            radius: 0.5 * arm * build.nave,
             from: { part: null },
             to: { part: null, offset: { x: half.x } },
           },
         }),
       ),
-      ...Array.from({ length: spokes / 2 }, (_, k: number) => {
+      ...Array.from({ length: paired ? spokes / 2 : spokes }, (_, k: number) => {
         // On the disc's outer face, one spoke radius out.
         const hub = {
           part: "disc",
@@ -73,7 +84,7 @@ export function declareFieldGunWheel(
           shape: {
             type: "strut",
             radius: spoke,
-            from: { ...hub, reach: { y: -0.5 * wheel } },
+            from: { ...hub, reach: { y: paired ? -0.5 * wheel : 0 } },
             to: { ...hub, reach: { y: 0.5 * wheel } },
           },
         } as const;

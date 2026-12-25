@@ -1,12 +1,12 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
-  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { ILinkTree } from "../../internal/skin-rig/ILinkTree";
+import { listLinkParents } from "../../internal/skin-rig/listLinkParents";
 import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
 
 /**
@@ -17,20 +17,21 @@ import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
  * it holds for a finger as for a hip.
  *
  * @param mesh The skin at rest, metres.
- * @param skeleton The rig whose bones and helpers the skin's joints name.
+ * @param rig The rig whose links the skin's joints name.
  * @param bone The joint to read.
  * @returns The loss at posed positions of the same vertices, or null when the
  *   joint bends no face.
  */
 export function prepareHumanJointSkinLoss(
   mesh: Pick<IAutoMovieMesh, "positions" | "indices"> & { readonly skin: IAutoMovieMeshSkin },
-  skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers">,
-  bone: AutoMovieHumanoidBone,
+  rig: ILinkTree,
+  bone: string,
 ): ((posed: ArrayLike<number>) => IHumanJointSkinLoss) | null {
   const { positions, skin } = mesh;
   const count: number = positions.length / 3;
   const indices: ArrayLike<number> = mesh.indices ?? Array.from({ length: count }, (_, v) => v);
-  const beyond: boolean[] = skin.joints.map((joint) => rides(joint, bone, skeleton, skin));
+  const above: ReadonlyMap<string, string | null> = listLinkParents(rig);
+  const beyond: boolean[] = skin.joints.map((joint) => rides(joint, bone, above));
   const stride: number = skin.influences ?? 4;
   const bent: boolean[] = Array.from({ length: count }, (_, v): boolean => {
     let share: number = 0;
@@ -99,20 +100,10 @@ interface IFace {
   area: number;
 }
 
-/** Whether a joint of the skin is carried by the bone: the bone, its helpers or what follows it. */
-function rides(
-  joint: AutoMovieSkinJoint,
-  bone: AutoMovieHumanoidBone,
-  skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers">,
-  skin: IAutoMovieMeshSkin,
-): boolean {
-  for (let at: AutoMovieSkinJoint | null | undefined = joint; at; ) {
+/** Whether a link is the bone or hangs on it. */
+function rides(link: string, bone: string, above: ReadonlyMap<string, string | null>): boolean {
+  for (let at: string | null | undefined = link; at; at = above.get(at))
     if (at === bone) return true;
-    const name: AutoMovieSkinJoint = at;
-    at = skeleton.bones.find((one) => one.bone === name)?.parent
-      ?? skeleton.helpers?.find((one) => one.bone === name)?.parent
-      ?? skin.rollHelpers?.find((one) => one.name === name)?.parent;
-  }
   return false;
 }
 
@@ -133,15 +124,13 @@ function spreadOf(positions: ArrayLike<number>, points: readonly number[]): numb
 /** A face's normal, twice its area long. */
 function normalOf(positions: ArrayLike<number>, corners: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const [a, b, c] = corners.map((v) => at(positions, v)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const [wx, wy, wz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+  return V.cross(V.sub(b, a), V.sub(c, a));
 }
 
 /** Cosine between two normals. A face without area has none, so it counts as open. */
 function cosine(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  const length: number = Math.hypot(...a) * Math.hypot(...b);
-  return length === 0 ? 1 : (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / length;
+  const length: number = V.norm(a) * V.norm(b);
+  return length === 0 ? 1 : V.dot(a, b) / length;
 }
 
 function at(positions: ArrayLike<number>, v: number): AutoMovieVector3Tuple {

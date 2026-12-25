@@ -1,6 +1,6 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
   IAutoMovieRigSurface,
@@ -14,6 +14,7 @@ import { contactLink } from "./contactLink";
 import { faceAt } from "./faceAt";
 import { rigFinding } from "./rigFinding";
 import { rigidFrame } from "./rigidFrame";
+import { siteId } from "./siteId";
 import { siteSurface } from "./siteSurface";
 import { siteTurns } from "./siteTurns";
 
@@ -26,33 +27,38 @@ import { siteTurns } from "./siteTurns";
  * already is called `<id>#contact`.
  *
  * A contact without a surface gets the face that its part has there, and a point where that
- * part has none. One warning names all of them. What a contact is for decides nothing but the line
- * about which one turns that fits after half a turn as well.
+ * part has none. One warning names all of them. What a contact is for decides nothing here.
  */
 export function modelSites(
   source: Pick<IModelSource, "affordances" | "contacts" | "joints" | "solids">,
   tree: IModelTree,
   report: IRigFinding[],
 ): readonly IAutoMovieRigSite[] {
-  const kinds: ReadonlyMap<string, string> = new Map(
-    source.joints.map((joint): [string, string] => [joint.id, joint.kind]),
-  );
+  const joints: ReadonlySet<string> = new Set(source.joints.map(({ id }) => id));
   const parts: ReadonlyMap<string, string> = new Map(
-    source.contacts.map((contact): [string, string] => [contact.id, contact.part]),
+    source.contacts.map((contact): [string, string] => [
+      contact.id,
+      contact.part,
+    ]),
   );
   const assumed: string[] = [];
-  const sites: readonly IAutoMovieRigSite[] = source.affordances.flatMap((contact): readonly IAutoMovieRigSite[] => {
+  const sites: readonly IAutoMovieRigSite[] = source.affordances.flatMap((
+    contact,
+  ): readonly IAutoMovieRigSite[] => {
     const { holds, load } = contact;
     const stated: IAutoMovieRigSurface | null = siteSurface(contact);
-    if (stated === null && holds === undefined && load === undefined && kinds.get(contact.id) === contact.kind) return [];
+    if (
+      stated === null && holds === undefined && load === undefined && joints.has(contact.id)
+    )
+      return [];
     if (stated === null) assumed.push(contact.id);
     const frame: IAutoMovieRigidTransform = frameOf(contact);
     const link: string = contactLink(contact, source.joints, tree);
     const part: string | undefined = parts.get(contact.id) ?? contact.materialPart;
-    const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : source.solids[part] ?? [];
+    const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : (source.solids[part] ?? []);
     const turns: IAutoMovieRigSite.ITurns | null = siteTurns(contact);
     return [{
-      id: tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id,
+      id: siteId(tree, contact.id),
       on: {
         type: "link",
         id: link,
@@ -79,9 +85,11 @@ export function modelSites(
 }
 
 /** The frame of the surface of a contact in the model, with its outward normal along `+Y`. */
-function frameOf({ frame, surface, surfaceFrame }: IAutoMovieAffordance): IAutoMovieRigidTransform {
+function frameOf(
+  { frame, surface }: IAutoMovieModelPlace,
+): IAutoMovieRigidTransform {
   const own: IAutoMovieRigidTransform = rigidFrame(frame);
-  return surface === undefined || surfaceFrame === undefined
+  return surface?.frame === undefined
     ? own
-    : AutoMovieGeometryRigidTransform.prepareCompose(own)(surfaceFrame);
+    : AutoMovieGeometryRigidTransform.prepareCompose(own)(surface.frame);
 }

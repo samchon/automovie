@@ -6,7 +6,6 @@ export function createHumanFoldSheet(): {
   positions: number[];
   normals: number[];
   indices: number[];
-  coincident: Int32Array;
   /**
    * Shifts that push one half into the gap by some millimetres and fade over ten
    * columns.
@@ -31,7 +30,6 @@ export function createHumanFoldSheet(): {
     positions,
     normals: Array.from({ length: 3 * count }, (_: unknown, i: number): number => i % 3 === 1 ? 1 : 0),
     indices,
-    coincident: Int32Array.from({ length: count }, (_: unknown, v: number): number => v),
     press: (side: 1 | -1, depth: number): ReturnType<ReturnType<typeof createHumanFoldSheet>["press"]> => {
       const moved: number[] = [];
       const shifts: number[] = [];

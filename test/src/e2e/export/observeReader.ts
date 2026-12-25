@@ -3,7 +3,11 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 /** Run a reader once and take the one observation that its script prints. */
-export async function observeReader<T>(executable: string, args: readonly string[], cwd: string): Promise<T> {
+export async function observeReader<T>(
+  executable: string,
+  args: readonly string[],
+  cwd: string,
+): Promise<T> {
   const { stdout, stderr }: { stdout: string; stderr: string } = await promisify(execFile)(
     executable,
     [...args],

@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** An iron ball resting on the floor. */
 export function declareShot(
@@ -14,6 +15,7 @@ export function declareShot(
   AutoMovieArchetypeShot.Affordance,
   AutoMovieArchetypeShot.Dimension
 > {
+  const colors = { ...SPORT_COLORS.shot, ...params.colors };
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
   const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
@@ -21,12 +23,12 @@ export function declareShot(
     type: "model",
     location: params.location,
     id: params.id ?? "shot",
-    name: `${(params.kind)}'s shot`,
+    name: params.kind === undefined ? "shot" : `${params.kind}'s shot`,
     draw,
     parts: [
       {
         id: "shot",
-        color: "#4a4d52",
+        color: colors.shot,
         shape: { type: "sphere", radius },
       },
     ],
@@ -36,10 +38,8 @@ export function declareShot(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "shot" },
-        grip: "power",
         aperture: diameter,
       },
     ]),

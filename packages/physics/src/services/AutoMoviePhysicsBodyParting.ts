@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { partBody } from "../internal/parting/partBody";
 
@@ -86,7 +89,9 @@ export namespace AutoMoviePhysicsBodyParting {
    * whole, the difference is told and is not spread over the pieces, because nobody knows
    * which of them is wrong. What is asked is a formula for each piece.
    */
-  export function part(props: IProps): IAutoMovieStagingResult<IParted, IParted> {
+  export function part(
+    props: IProps,
+  ): IAutoMovieStagingResult<IParted, IParted> {
     return partBody(props);
   }
 }

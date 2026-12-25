@@ -1,9 +1,11 @@
-import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
 import type { IHumanPolygonPoseSlot } from "./IHumanPolygonPoseSlot";
+import type { IHumanPolygonPressed } from "./IHumanPolygonPressed";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { pressHumanPolygonPart } from "./pressHumanPolygonPart";
 import { validatePlacement } from "./validatePlacement";
 
 /**
@@ -17,13 +19,16 @@ import { validatePlacement } from "./validatePlacement";
  * three.js/src/animation/PropertyBinding.js:PropertyBinding.bind, as
  * AnimationMixer._bindAction reuses it; the world matrices are composed later,
  * in the drawing's one world pass.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): targets bound once and
+ * written for each sample
  */
 export function prepareHumanPolygonPose(
   object: THREE.Group,
   bindings: ReadonlyMap<string, readonly THREE.Object3D[]>,
   required: readonly string[],
-  opening: ReadonlyMap<string, IAutoMovieHumanBonePlacement>,
-  chestDepth?: number,
+  opening: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement>,
+  pressed: IHumanPolygonPressed | null,
 ): (output: IHumanPolygonPoseOutput) => void {
   const slots: IHumanPolygonPoseSlot[] = Array.from(
     opening.keys(),
@@ -35,13 +40,13 @@ export function prepareHumanPolygonPose(
   return (output: IHumanPolygonPoseOutput): void => {
     const { posed }: IHumanPolygonPoseOutput = output;
     const compression: number =
-      chestDepth === undefined
+      pressed === null
         ? 0
-        : Math.min(chestDepth, Math.max(0, output.compression ?? 0));
+        : Math.min(pressed.depth, Math.max(0, output.compression ?? 0));
     if (posed.length === slots.length) {
       let i: number = 0;
       for (; i < slots.length; ++i) {
-        const placement: IAutoMovieHumanBonePlacement = posed[i]!;
+        const placement: IAutoMovieRenderFigureBonePlacement = posed[i]!;
         if (placement.bone !== slots[i]!.bone) break;
         validatePlacement(placement);
       }
@@ -54,49 +59,41 @@ export function prepareHumanPolygonPose(
       }
     }
 
-    const placements: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
+    const placements: ReadonlyMap<string, IAutoMovieRenderFigureBonePlacement> =
       indexHumanPolygonPose(posed, required);
     for (const [bone, targets] of bindings)
       place(placements.get(bone)!, targets, compression);
   };
 
   /**
-   * Write a bone's flat groups, keeping the chest back fixed as it compresses.
+   * Write a bone's flat groups, keeping the back of a pressed one fixed.
    *
-   * The chest's +X depth shrinks from `D` to `D - c` and its center moves back
-   * by `c / 2` along the placed forward axis. Unchanged quaternions skip
+   * Unchanged quaternions skip
    * `Quaternion.set` so `three.js` r187 `src/core/Object3D.js:onQuaternionChange`
    * (MIT) does not recompute Euler angles via `setFromQuaternion`, following
    * Godot's `Node3D::set_quaternion` dirty guard (`godot/scene/3d/node_3d.cpp`,
    * MIT), while `Object.is` preserves bit-exact `-0`/`+0` parity.
+   *
+   * @reference [Godot](https://github.com/godotengine/godot): an unchanged rotation
+   * left as it is
    */
   function place(
-    placement: IAutoMovieHumanBonePlacement,
+    placement: IAutoMovieRenderFigureBonePlacement,
     targets: readonly THREE.Object3D[],
     compression: number,
   ): void {
-    const flattened: boolean = placement.bone === "chest" && compression > 0;
-    const position: IAutoMovieHumanBonePlacement["position"] =
+    const flattened: IHumanPolygonPressed | null =
+      compression > 0 && placement.bone === pressed?.bone ? pressed : null;
+    const position: IAutoMovieRenderFigureBonePlacement["position"] =
       placement.position;
-    const rotation: IAutoMovieHumanBonePlacement["rotation"] =
+    const rotation: IAutoMovieRenderFigureBonePlacement["rotation"] =
       placement.rotation;
     const { x: px, y: py, z: pz } = position;
     const { x: qx, y: qy, z: qz, w: qw } = rotation;
-    const fx: number = flattened
-      ? px - (compression / 2) * (1 - 2 * (qy * qy + qz * qz))
-      : px;
-    const fy: number = flattened
-      ? py - (compression / 2) * (2 * (qx * qy + qw * qz))
-      : py;
-    const fz: number = flattened
-      ? pz - (compression / 2) * (2 * (qx * qz - qw * qy))
-      : pz;
-    const sx: number = flattened
-      ? (chestDepth! - compression) / chestDepth!
-      : 1;
+
     for (let t: number = 0; t < targets.length; ++t) {
       const target: THREE.Object3D = targets[t]!;
-      target.position.set(fx, fy, fz);
+      target.position.set(px, py, pz);
       const q: THREE.Quaternion = target.quaternion;
       if (
         !Object.is(q.x, qx) ||
@@ -105,7 +102,8 @@ export function prepareHumanPolygonPose(
         !Object.is(q.w, qw)
       )
         q.set(qx, qy, qz, qw);
-      if (flattened) target.scale.set(sx, 1, 1);
+      if (flattened !== null)
+        pressHumanPolygonPart(target, flattened.depth, compression);
       else if (
         target.scale.x !== 1 ||
         target.scale.y !== 1 ||

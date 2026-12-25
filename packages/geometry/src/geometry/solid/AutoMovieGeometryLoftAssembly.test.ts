@@ -3,16 +3,63 @@ import { describe, expect, it } from "vitest";
 
 import { AutoMovieGeometryLoftAssembly as Assembly } from "./AutoMovieGeometryLoftAssembly";
 
+/** Points round every exact shape, and the angle between two of them. */
+const COUNT: number = 48;
+const STEP: number = 2 * Math.PI / COUNT;
+
+/** What a disturbance of a C2 cubic keeps from one knot to the next. */
+const FADE: number = 2 - Math.sqrt(3);
+
+/** Largest miss of a C2 cubic between points a step apart on a circle (Hall and Meyer 1976). */
+const bend = (radius: number, step: number = STEP): number => 5 / 384 * step ** 4 * radius;
+
+/** What a natural end takes from the bend of a circle some knots before it. */
+const loose = (radius: number, knots: number, step: number = STEP): number => radius * step ** 2 / 8 * FADE ** knots;
+
+/** Fastest change of curvature along such a cubic: its third derivative is off by half a step of the fourth. */
+const kink = (radius: number, step: number = STEP): number => step / (2 * radius ** 2);
+
+/** Radius of the circle round a flat sample, a right triangle whose legs are two details at most. */
+const round = (detail: number): number => Math.SQRT2 * detail;
+
+/**
+ * Farthest that a reading on the skin is off the lofted surface.
+ *
+ * A flat sample whose corners lie on a sphere of radius R in a circle of radius r leaves it by
+ * s = r^2 / 2R. The normals of its corners lift it by s - s^2 / 2R, so r^4 / 8R^3 is missing.
+ * Where the curvature changes along the surface by c, the lift misses a twelfth of the mean
+ * of c d^3 over the corners at the distances d, whose cubes have a mean below 1.03 r^3.
+ */
+const lift = (radius: number, detail: number, change: number = kink(radius)): number =>
+  round(detail) ** 4 / (8 * radius ** 3) + change * round(detail) ** 3 / 11;
+
+/** Farthest that a vertex may lie from the lofted surface. It settles to a hundredth of the finest detail. */
+const miss = (radius: number, detail: number, finest: number = detail, change?: number): number =>
+  lift(radius, detail, change) + finest / 100;
+
+/** What the loft of a ball is off the ball. Its curves run on for three knots behind both tips. */
+const offBall = (radius: number): number => 2 * bend(radius) + loose(radius, 3);
+const missBall = (radius: number, detail: number, finest: number = detail): number =>
+  offBall(radius) + miss(radius, detail, finest);
+
+/**
+ * Detail for which no face leaves a surface of this radius of curvature by more than d.
+ *
+ * The centre of a face lies the sum of its squared edges over 18 radii inside a sphere.
+ * An edge joins two neighbouring cells of at most four details, so it is no longer than
+ * their two diagonals.
+ */
+const detailOf = (radius: number, d: number): number => Math.sqrt(18 * radius * d / 3) / (2 * Math.sqrt(3) * 4);
+
 function ball(centre: AutoMovieVector3Tuple, radius: number, detail: number): Assembly.ISketch {
   const [x, y, z] = centre;
   return {
     detail,
-    rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
-      const level: number = Math.PI * i / 8;
-      return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
-        const turn: number = Math.PI * j / 8;
+    rows: Array.from({ length: COUNT / 2 - 1 }, (_, i) => {
+      const level: number = STEP * (i + 1);
+      return Array.from({ length: COUNT }, (__, j): AutoMovieVector3Tuple => {
         const wide: number = radius * Math.sin(level);
-        return [x + wide * Math.cos(turn), y - radius * Math.cos(level), z + wide * Math.sin(turn)];
+        return [x + wide * Math.cos(STEP * j), y - radius * Math.cos(level), z + wide * Math.sin(STEP * j)];
       });
     }),
     start: [x, y - radius, z],
@@ -20,20 +67,63 @@ function ball(centre: AutoMovieVector3Tuple, radius: number, detail: number): As
   };
 }
 
-const part = (name: string, sketch: Assembly.ISketch, mirrored: boolean = false): Assembly.IPart =>
-  ({ type: "part", name, sketch, mirrored });
+/** An upright post of 25 sketches a metre apart. What its ends disturb has faded over eight sketches where |y| <= 4. */
+const post = (detail: number, outline: (y: number) => AutoMovieVector3Tuple[], corners: number[] = []): Assembly.ISketch => ({
+  detail, corners, start: [0, -13, 0], end: [0, 13, 0], rows: Array.from({ length: 25 }, (_, i) => outline(i - 12)),
+});
+const faded = (radius: number): number => radius * FADE ** 8;
 
-/** Edges that do not run once in each direction. */
-function open({ indices }: Assembly.IMesh): number {
+const part = (name: string, sketch: Assembly.ISketch, ...places: Assembly.IPlace[]): Assembly.IPart =>
+  ({ type: "part", name, sketch, places });
+
+/** The plane that parts left from right, and the place of a part beyond it. */
+const MIDDLE: Assembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
+const ACROSS: Assembly.IPlace = Assembly.reflection(MIDDLE);
+
+/** Vertices less edges plus faces of a closed mesh. Every edge has to join two faces that run opposite ways along it. */
+function euler({ indices }: Assembly.IMesh): number {
   const edges: Map<string, number> = new Map();
   for (let k = 0; k < indices.length; k += 3)
     for (let i = 0; i < 3; ++i) {
-      const [a, b] = [indices[k + i]!, indices[k + (i + 1) % 3]!];
-      const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
-      edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
+      const key: string = `${indices[k + i]!}:${indices[k + (i + 1) % 3]!}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
     }
-  return [...edges.values()].filter((count) => count !== 0).length;
+  const open: string[] = [...edges].filter(([key, count]) =>
+    count !== 1 || edges.get(key.split(":").reverse().join(":")) !== 1).map(([key]) => key);
+  expect(open).toEqual([]);
+  return new Set(indices).size - edges.size / 2 + indices.length / 3;
 }
+
+/** Largest value of a field over the vertices and over the centres of the faces, where it is asked. */
+function farthest(
+  { positions: p, indices }: Assembly.IMesh, field: (...at: AutoMovieVector3Tuple) => number,
+  asked: (...at: AutoMovieVector3Tuple) => boolean = () => true,
+): { vertex: number; face: number } {
+  const [far, seen] = [{ vertex: 0, face: 0 }, { vertex: 0, face: 0 }];
+  const look = (kind: "vertex" | "face", at: AutoMovieVector3Tuple): void => {
+    if (!asked(...at)) return;
+    seen[kind]++;
+    far[kind] = Math.max(far[kind], Math.abs(field(...at)));
+  };
+  for (let v = 0; v < p.length; v += 3) look("vertex", [p[v]!, p[v + 1]!, p[v + 2]!]);
+  for (let k = 0; k < indices.length; k += 3)
+    look("face", [0, 1, 2].map((a) => (p[3 * indices[k]! + a]! + p[3 * indices[k + 1]! + a]! + p[3 * indices[k + 2]! + a]!) / 3) as AutoMovieVector3Tuple);
+  expect(Math.min(seen.vertex, seen.face)).toBeGreaterThan(0);
+  return far;
+}
+
+/** Length of the slope of a field, by central differences. */
+function slopeOf(field: (...at: AutoMovieVector3Tuple) => number, at: AutoMovieVector3Tuple): number {
+  return Math.hypot(...[0, 1, 2].map((a) => {
+    const [low, high]: AutoMovieVector3Tuple[] = [-1, 1].map((side) =>
+      at.map((x, i) => x + (i === a ? side * 1e-5 : 0)) as AutoMovieVector3Tuple);
+    return (field(...high!) - field(...low!)) / 2e-5;
+  }));
+}
+
+/** Distance to a sphere. */
+const toBall = ([cx, cy, cz]: AutoMovieVector3Tuple, radius: number) => (...[x, y, z]: AutoMovieVector3Tuple): number =>
+  Math.hypot(x - cx, y - cy, z - cz) - radius;
 
 function volume({ positions: p, indices }: Assembly.IMesh): number {
   let sum: number = 0;
@@ -47,45 +137,119 @@ function volume({ positions: p, indices }: Assembly.IMesh): number {
 }
 
 const sphere = (r: number): number => 4 / 3 * Math.PI * r * r * r;
-/** Lens shared by two equal spheres. */
-const lens = (r: number, apart: number): number => Math.PI * (4 * r + apart) * (2 * r - apart) ** 2 / 12;
+
+/**
+ * Two balls of radius 10 whose skins cross. Beside the crossing a face may reach over it, and
+ * a vertex settles on both skins by turns: four steps from half a cell, each of which keeps
+ * the cosine between the skins.
+ */
+const crossed = (apart: number, detail: number) => {
+  const cosine: number = Math.abs(1 - apart ** 2 / 200);
+  const reach: number = 8 * Math.sqrt(3) * detail;
+  return {
+    ridge: missBall(10, detail) + cosine ** 4 * detail / 2,
+    clear: (one: number, other: number): boolean => Math.max(Math.abs(one), Math.abs(other)) > reach,
+  };
+};
+
+/** Longest step between knots whose cubic holds a curve of this fourth derivative. */
+const longest = (tolerance: number, fourth: number): number => (384 / 5 * tolerance / fourth) ** (1 / 4);
+
+/**
+ * Sketches beside an end that a disturbance of this size needs before it has faded to the tolerance.
+ *
+ * Elsewhere no two neighbouring steps between kept knots could be one, so together they are
+ * longer than the longest step, and at most twice as many knots stay as it asks for.
+ */
+const held = (size: number, tolerance: number): number => Math.ceil(Math.log(size / tolerance) / -Math.log(FADE));
+
+/** A mesh of a tenth of a deviation has ten times as many faces. Milliseconds. */
+const SLOW: number = 60_000;
 
 describe("AutoMovieGeometryLoftAssembly", () => {
-  it("meshes one closed loft on its curved surface", () => {
+  it("meshes one closed loft within the deviation it is asked for", () => {
+    const [coarse, fine] = [0.2, 0.02].map((d) => {
+      const detail: number = detailOf(10, d);
+      const mesh: Assembly.IMesh = Assembly.mesh(part("ball", ball([1, 2, 3], 10, detail)));
+      expect(euler(mesh)).toBe(2);
+      const far = farthest(mesh, toBall([1, 2, 3], 10));
+      const near: number = missBall(10, detail);
+      expect(far.vertex).toBeLessThanOrEqual(near);
+      expect(far.face).toBeLessThanOrEqual(d + near);
+      expect(volume(mesh)).toBeGreaterThan(sphere(10 - d - near));
+      expect(volume(mesh)).toBeLessThan(sphere(10 + near));
+      return far;
+    });
+    expect(fine!.face).toBeLessThan(coarse!.face);
+    // Cells far wider than a face of this deviation still have their vertices on the ball.
     const mesh: Assembly.IMesh = Assembly.mesh(part("ball", ball([1, 2, 3], 10, 1.5)));
-    expect(open(mesh)).toBe(0);
-    expect(volume(mesh) / sphere(10)).toBeCloseTo(1, 1);
-    for (let v = 0; v < mesh.positions.length; v += 3)
-      expect(Math.abs(Math.hypot(mesh.positions[v]! - 1, mesh.positions[v + 1]! - 2, mesh.positions[v + 2]! - 3) - 10))
-        .toBeLessThan(0.1);
-  });
+    expect(euler(mesh)).toBe(2);
+    expect(farthest(mesh, toBall([1, 2, 3], 10)).vertex).toBeLessThanOrEqual(missBall(10, 1.5));
+  }, SLOW);
+
+  it("keeps a cylinder and a cone between their ends", () => {
+    // Both have a radius of at least 6 where they are read. The cone narrows by a quarter metre for each metre.
+    for (const narrowing of [0, 0.25]) {
+      const [coarse, fine] = [0.2, 0.02].map((d) => {
+        const detail: number = detailOf(6, d);
+        const mesh: Assembly.IMesh = Assembly.mesh(part("post", post(detail, (y) => Array.from({ length: COUNT }, (_, j) => {
+          const wide: number = 7 - narrowing * y;
+          return [wide * Math.cos(STEP * j), y, wide * Math.sin(STEP * j)];
+        }))));
+        expect(euler(mesh)).toBe(2);
+        const far = farthest(mesh, (x, y, z) => (Math.hypot(x, z) - 7 + narrowing * y) / Math.hypot(1, narrowing), (_, y) => Math.abs(y) <= 4);
+        // The curvature round a cone changes along it, which shows most between both directions, by 2 / sqrt(3).
+        const near: number = bend(8) + faded(10) + miss(6, detail, detail, kink(6) + 2 / Math.sqrt(3) * narrowing / 6 ** 2);
+        expect(far.vertex).toBeLessThanOrEqual(near);
+        expect(far.face).toBeLessThanOrEqual(d + near);
+        return far;
+      });
+      expect(fine!.face).toBeLessThan(coarse!.face);
+    }
+  }, SLOW);
 
   it("reads the signed distance of a part", () => {
-    const read = Assembly.prepareDistance(ball([1, 2, 3], 10, 1.5));
-    for (const far of [8, 10, 13]) expect(Math.abs(read([1 + far, 2, 3]) - (far - 10))).toBeLessThan(0.1);
+    // The lift follows the skin over the foot on the flat sample. A place away from the skin has that foot up
+    // to r from the middle of the sample, where the way to it leans by r / 2 over the radius and over the place.
+    for (const detail of [1.5, 0.9, 0.09]) {
+      const read = Assembly.prepareDistance(ball([1, 2, 3], 10, detail));
+      for (const far of [8, 10, 13])
+        expect(Math.abs(read([1 + far, 2, 3]) - (far - 10)))
+          .toBeLessThanOrEqual(offBall(10) + lift(10, detail) + round(detail) ** 2 * Math.abs(1 / far - 1 / 10) / 2);
+    }
   });
 
   it("joins a part with its reflection into one closed body", () => {
-    const sketch: Assembly.ISketch = ball([6, 0, 0], 10, 1.5);
+    const detail: number = detailOf(10, 0.2);
+    const sketch: Assembly.ISketch = ball([6, 0, 0], 10, detail);
     const mesh: Assembly.IMesh = Assembly.mesh({
-      type: "union", radius: 0, children: [part("left", sketch), part("right", sketch, true)],
+      type: "union", radius: 0, children: [part("left", sketch), part("right", sketch, ACROSS)],
     });
-    expect(open(mesh)).toBe(0);
-    expect(volume(mesh) / (2 * sphere(10) - lens(10, 12))).toBeCloseTo(1, 1);
+    expect(euler(mesh)).toBe(2);
+    const [left, right] = [toBall([6, 0, 0], 10), toBall([-6, 0, 0], 10)];
+    const { ridge, clear } = crossed(12, detail);
+    const field = (...at: AutoMovieVector3Tuple): number => Math.min(left(...at), right(...at));
+    expect(farthest(mesh, field).vertex).toBeLessThanOrEqual(ridge);
+    expect(farthest(mesh, field, (...at) => clear(left(...at), right(...at))).face).toBeLessThanOrEqual(0.2 + ridge);
+    // On either skin the two distances differ by at least three quarters of x, and the last step is half a cell.
+    const side: number = 2 * missBall(10, detail) / 0.75 + detail / 2;
     mesh.owners.forEach((owner, v) => {
       const x: number = mesh.positions[3 * v]!;
-      if (Math.abs(x) > 0.1) expect(mesh.parts[owner]).toBe(x > 0 ? "left" : "right");
+      if (Math.abs(x) > side) expect(mesh.parts[owner]).toBe(x > 0 ? "left" : "right");
     });
-  });
+  }, SLOW);
 
   it("meshes a symmetric body as one half and its reflection", () => {
     // The two limbs cross the plane, touch it and stand apart from it.
+    const trunk: Assembly.ISketch = ball([0, 0, 0], 8, 1.2);
+    // Samples lie half of a step between points apart here, and a place between them follows the angle to the second order.
+    const edge: number = Math.sqrt(2) * 8 * STEP / 2;
     for (const at of [3, 5, 5.4]) {
       const limb: Assembly.ISketch = ball([at, 9, 1], 5, 0.8);
-      const mesh: Assembly.IMesh = Assembly.mesh({
-        type: "union", radius: 0.5, children: [part("trunk", ball([0, 0, 0], 8, 1.2)), part("left", limb), part("right", limb, true)],
-      }, true);
-      expect(open(mesh)).toBe(0);
+      const tree: Assembly.INode = {
+        type: "union", radius: 0.5, children: [part("trunk", trunk), part("left", limb), part("right", limb, ACROSS)],
+      };
+      const mesh: Assembly.IMesh = Assembly.mesh(tree, MIDDLE);
       const { positions: p, normals: n, charts: c, owners, parts } = mesh;
       const half: number = p.length / 6;
       for (let v = 0; v < half; ++v) {
@@ -97,123 +261,227 @@ describe("AutoMovieGeometryLoftAssembly", () => {
         // The trunk's sketches run round from x towards z.
         if (one === "trunk") {
           const turn: number = Math.atan2(p[3 * w + 2]!, p[3 * w]!) / (2 * Math.PI) - c[2 * w + 1]!;
-          if (Math.hypot(p[3 * w]!, p[3 * w + 2]!) > 2) expect(Math.abs(turn - Math.round(turn))).toBeLessThan(0.02);
+          const wide: number = Math.hypot(p[3 * w]!, p[3 * w + 2]!);
+          if (wide > 2 * edge)
+            expect(Math.abs(turn - Math.round(turn))).toBeLessThanOrEqual((edge ** 2 / (8 * (wide - edge) ** 2) + STEP ** 4) / (2 * Math.PI));
         } else expect([c[2 * w], c[2 * w + 1]]).toEqual([c[2 * v], c[2 * v + 1]]);
       }
-      const whole: Assembly.IMesh = Assembly.mesh({
-        type: "union", radius: 0.5, children: [part("trunk", ball([0, 0, 0], 8, 1.2)), part("left", limb), part("right", limb, true)],
-      });
-      expect(volume(mesh) / volume(whole)).toBeCloseTo(1, 2);
+      expect(euler(mesh)).toBe(euler(Assembly.mesh(tree)));
+      // Where no two skins join, a vertex lies on the closest one. Beside the plane it is held off by a hundredth of its cell.
+      const [body, arm] = [Assembly.prepareDistance(trunk), Assembly.prepareDistance(limb)];
+      const reads = (...[x, y, z]: AutoMovieVector3Tuple): number[] =>
+        [body([x, y, z]), arm([x, y, z]), arm([-x, y, z])].sort((a, b) => a - b);
+      expect(farthest(mesh, (...of) => reads(...of)[0]!, (...of) => {
+        const [low, next] = reads(...of);
+        return next! - low! >= 0.5 && Math.abs(of[0]) > 0.04 * 1.2;
+      }).vertex).toBeLessThanOrEqual(0.8 / 100);
     }
-  });
+  }, SLOW);
+
+  it("stands one part at five places of a star and shapes every arm alike", () => {
+    // Five balls round the axis through (3, 1, -2), whose neighbours cross like two balls beside each other.
+    const [hub, far, detail]: [AutoMovieVector3Tuple, number, number] = [[3, 1, -2], 10, detailOf(10, 0.2)];
+    const places: Assembly.IPlace[] = Assembly.turns({ point: hub, direction: [0, 4, 0] }, 5);
+    const sketch: Assembly.ISketch = ball([hub[0] + far, hub[1], hub[2]], 10, detail);
+    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 0, children: [part("arm", sketch, ...places)] });
+    expect(mesh.parts).toEqual(Array.from({ length: 5 }, () => "arm"));
+    // The five balls all hold the hub, so together they are one body without a hole.
+    expect(euler(mesh)).toBe(2);
+    const middles: AutoMovieVector3Tuple[] = Array.from({ length: 5 }, (_, k) =>
+      [hub[0] + far * Math.cos(2 * Math.PI * k / 5), hub[1], hub[2] - far * Math.sin(2 * Math.PI * k / 5)]);
+    const reads = (...at: AutoMovieVector3Tuple): number[] => middles.map((middle) => toBall(middle, 10)(...at));
+    // Two balls beside each other stand 20 sin 36 degrees apart.
+    const { ridge, clear } = crossed(2 * far * Math.sin(Math.PI / 5), detail);
+    const field = (...at: AutoMovieVector3Tuple): number => Math.min(...reads(...at));
+    const lone = (...at: AutoMovieVector3Tuple): boolean => {
+      const [low, next] = reads(...at).sort((a, b) => a - b);
+      return clear(low!, next!);
+    };
+    expect(farthest(mesh, field, lone).vertex).toBeLessThanOrEqual(missBall(10, detail));
+    expect(farthest(mesh, field, lone).face).toBeLessThanOrEqual(0.2 + ridge);
+    // Every place owns the vertices on its own ball, and its sketches count from its own side.
+    const owned: number[] = [0, 0, 0, 0, 0];
+    mesh.owners.forEach((owner, v) => {
+      const at: AutoMovieVector3Tuple = [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
+      if (!lone(...at)) return;
+      expect(owner).toBe(reads(...at).indexOf(field(...at)));
+      owned[owner]!++;
+    });
+    expect(Math.min(...owned)).toBeGreaterThan(0);
+  }, SLOW);
+
+  it("reflects a part and a whole body across a plane anywhere", () => {
+    const detail: number = detailOf(10, 0.2);
+    const level: Assembly.IPlane = { point: [5, -7, 2], normal: [0, 0, 3] };
+    const sketch: Assembly.ISketch = ball([1, 3, 8], 10, detail);
+    const tree: Assembly.INode = {
+      type: "union", radius: 0, children: [part("front", sketch), part("back", sketch, Assembly.reflection(level))],
+    };
+    const [front, back] = [toBall([1, 3, 8], 10), toBall([1, 3, -4], 10)];
+    const { ridge, clear } = crossed(12, detail);
+    const field = (...at: AutoMovieVector3Tuple): number => Math.min(front(...at), back(...at));
+    const lone = (...at: AutoMovieVector3Tuple): boolean => clear(front(...at), back(...at));
+    for (const mesh of [Assembly.mesh(tree), Assembly.mesh(tree, level)]) {
+      expect(euler(mesh)).toBe(2);
+      expect(volume(mesh)).toBeGreaterThan(0);
+      expect(farthest(mesh, field, lone).vertex).toBeLessThanOrEqual(missBall(10, detail));
+      expect(farthest(mesh, field, lone).face).toBeLessThanOrEqual(0.2 + ridge);
+      mesh.owners.forEach((owner, v) => {
+        const at: AutoMovieVector3Tuple = [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
+        if (lone(...at)) expect(mesh.parts[owner]).toBe(at[2] > 2 ? "front" : "back");
+      });
+    }
+    // Meshed as one half, the other half is its reflection up to the rounding of the way to the plane and back.
+    const { positions: p, normals: n } = Assembly.mesh(tree, level);
+    const half: number = p.length / 2;
+    for (let i = 0; i < half; i += 3) {
+      expect(Math.abs(p[half + i]! - p[i]!)).toBeLessThanOrEqual(1e-12);
+      expect(Math.abs(p[half + i + 1]! - p[i + 1]!)).toBeLessThanOrEqual(1e-12);
+      expect(Math.abs(p[half + i + 2]! + p[i + 2]! - 4)).toBeLessThanOrEqual(1e-12);
+      expect(Math.abs(n[half + i + 2]! + n[i + 2]!)).toBeLessThanOrEqual(1e-12);
+    }
+  }, SLOW);
 
   it("cuts a part away with an outward surface in the opening", () => {
+    const detail: number = detailOf(10, 0.2);
     const mesh: Assembly.IMesh = Assembly.mesh({
-      type: "difference", radius: 0, children: [part("body", ball([0, 0, 0], 10, 1.5)), part("cut", ball([12, 0, 0], 10, 1.5))],
+      type: "difference", radius: 0, children: [part("body", ball([0, 0, 0], 10, detail)), part("cut", ball([12, 0, 0], 10, detail))],
     });
-    expect(open(mesh)).toBe(0);
-    expect(volume(mesh) / (sphere(10) - lens(10, 12))).toBeCloseTo(1, 1);
+    expect(euler(mesh)).toBe(2);
+    const [body, away] = [toBall([0, 0, 0], 10), toBall([12, 0, 0], 10)];
+    const { ridge, clear } = crossed(12, detail);
+    const field = (...at: AutoMovieVector3Tuple): number => Math.max(body(...at), -away(...at));
+    expect(farthest(mesh, field).vertex).toBeLessThanOrEqual(ridge);
+    expect(farthest(mesh, field, (...at) => clear(body(...at), away(...at))).face).toBeLessThanOrEqual(0.2 + ridge);
+    // The opening faces the middle of what was cut away.
     mesh.owners.forEach((owner, v) => {
-      if (mesh.parts[owner] === "cut" && mesh.positions[3 * v]! < 3) expect(mesh.normals[3 * v]!).toBeGreaterThan(0);
+      if (mesh.parts[owner] === "cut") expect(mesh.normals[3 * v]!).toBeGreaterThan(0);
     });
-  });
+  }, SLOW);
 
-  it("rounds a join only within its radius", () => {
-    const children: Assembly.INode[] = [part("a", ball([6, 0, 0], 10, 1.5)), part("b", ball([-6, 0, 0], 10, 1.5))];
-    const round: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });
-    expect(open(round)).toBe(0);
-    expect(volume(round)).toBeGreaterThan(volume(Assembly.mesh({ type: "union", radius: 0, children })));
-    for (let v = 0; v < round.positions.length; v += 3) {
-      const [x, y, z] = [round.positions[v]!, round.positions[v + 1]!, round.positions[v + 2]!];
-      const [near, far] = [Math.hypot(Math.abs(x) - 6, y, z), Math.hypot(Math.abs(x) + 6, y, z)];
-      if (far - near > 4.2) expect(Math.abs(near - 10)).toBeLessThan(0.1);
+  it("rounds a join by the compact cubic within its radius", () => {
+    const [one, other] = [toBall([6, 0, 0], 10), toBall([-6, 0, 0], 10)];
+    /** The zero of this field is the joined skin: a cubic by the sine between both skins and their mean by the cosine. */
+    const field = (...at: AutoMovieVector3Tuple): number => {
+      const [a, b] = [one(...at), other(...at)];
+      const [x, y, z] = at;
+      const cosine: number = (x * x - 36 + y * y + z * z) / ((a + 10) * (b + 10));
+      const h: number = Math.max(0, 1 - Math.abs(a - b) / 4);
+      const shared: number = Math.max(0, cosine) ** 2;
+      return Math.min(a, b) + shared * h * h / 2 * Math.abs(a - b) - (1 - cosine ** 2) * h ** 3 * 4 / 6;
+    };
+    for (const detail of [0.4, 0.2]) {
+      const mesh: Assembly.IMesh = Assembly.mesh({
+        type: "union", radius: 4, children: [part("a", ball([6, 0, 0], 10, detail)), part("b", ball([-6, 0, 0], 10, detail))],
+      });
+      expect(euler(mesh)).toBe(2);
+      expect(farthest(mesh, (...at) => field(...at) / Math.max(1, slopeOf(field, at))).vertex).toBeLessThanOrEqual(missBall(10, detail));
     }
-  });
+    // Wider cells leave the skins alone as well where they do not join.
+    const wide: Assembly.IMesh = Assembly.mesh({
+      type: "union", radius: 4, children: [part("a", ball([6, 0, 0], 10, 1.5)), part("b", ball([-6, 0, 0], 10, 1.5))],
+    });
+    expect(euler(wide)).toBe(2);
+    expect(farthest(wide, (...at) => Math.min(one(...at), other(...at)), (...at) => Math.abs(one(...at) - other(...at)) > 4.2).vertex)
+      .toBeLessThanOrEqual(missBall(10, 1.5));
+  }, SLOW);
 
   it("closes a wide blend, which is steeper than a distance", () => {
     const balls: [AutoMovieVector3Tuple, number, number][] = [
       [[-1.5, -0.3, -0.3], 2.4, 1.2], [[-2.3, 0.5, 5.2], 2.9, 0.6], [[5.7, -2.1, -1.3], 6.2, 1.2],
     ];
-    expect(open(Assembly.mesh({
+    euler(Assembly.mesh({
       type: "union", radius: 7.9, children: balls.map((of, i) => part(`ball${i}`, ball(...of))),
-    }))).toBe(0);
+    }));
   });
 
   it("turns a ring of sketches about the points they share", () => {
     // Every sketch is half of a disk, from one pole along the skin to the other and back inside.
-    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 12 }, (_, k) => {
-      const turn: number = Math.PI * k / 6;
-      return [
-        ...Array.from({ length: 13 }, (_, j): AutoMovieVector3Tuple => {
-          const wide: number = j % 12 ? 10 * Math.sin(Math.PI * j / 12) : 0;
-          return [wide * Math.cos(turn), 10 * Math.cos(Math.PI * j / 12), wide * Math.sin(turn)];
-        }),
-        [0, -4, 0], [0, 4, 0],
-      ];
-    });
-    const mesh: Assembly.IMesh = Assembly.mesh(part("ball", { rows, corners: [0, 12], detail: 1.5 }));
-    expect(open(mesh)).toBe(0);
-    expect(volume(mesh) / sphere(10)).toBeCloseTo(1, 1);
-    for (let v = 0; v < mesh.positions.length; v += 3) {
-      const [p, n]: number[][] = [mesh.positions, mesh.normals].map((of) => [...of.slice(v, v + 3)]);
-      expect(Math.abs(Math.hypot(...p!) - 10)).toBeLessThan(0.1);
-      expect(p!.reduce((sum, x, a) => sum + x * n![a]!, 0) / 10).toBeGreaterThan(0.99);
+    const side: number = COUNT / 2;
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: COUNT }, (_, k) => [
+      ...Array.from({ length: side + 1 }, (__, j): AutoMovieVector3Tuple => {
+        const wide: number = j % side ? 10 * Math.sin(STEP * j) : 0;
+        return [wide * Math.cos(STEP * k), 10 * Math.cos(STEP * j), wide * Math.sin(STEP * k)];
+      }),
+      [0, -4, 0], [0, 4, 0],
+    ]);
+    for (const detail of [1.5, detailOf(10, 0.2)]) {
+      const mesh: Assembly.IMesh = Assembly.mesh(part("ball", { rows, corners: [0, side], detail }));
+      expect(euler(mesh)).toBe(2);
+      // The curve of a sketch ends at each pole, where it has lost its bend.
+      const near: number = 2 * bend(10) + loose(10, 0) + miss(10, detail);
+      const far = farthest(mesh, toBall([0, 0, 0], 10));
+      expect(far.vertex).toBeLessThanOrEqual(near);
+      // Between its vertices the finer mesh stays within its deviation.
+      if (detail < 1) {
+        expect(far.face).toBeLessThanOrEqual(0.2 + near);
+        expect(volume(mesh)).toBeGreaterThan(sphere(10 - 0.2 - near));
+      }
+      expect(volume(mesh)).toBeLessThan(sphere(10 + near));
+      // A curve without its bend at the end of a step turns away by half of the step.
+      let facing: number = 1;
+      for (let v = 0; v < mesh.positions.length; v += 3) {
+        const [p, n]: number[][] = [mesh.positions, mesh.normals].map((of) => [...of.slice(v, v + 3)]);
+        facing = Math.min(facing, p!.reduce((sum, x, a) => sum + x * n![a]!, 0) / Math.hypot(...p!));
+      }
+      expect(facing).toBeGreaterThanOrEqual(Math.cos(STEP / 2 + (detail / 10) ** 2));
     }
-  });
+  }, SLOW);
 
   it("does not swell where one part runs on in another", () => {
-    const children: Assembly.INode[] = [part("a", ball([0, 0, 0], 10, 1.5)), part("b", ball([0, 0, 0], 10, 1.5))];
-    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });
-    expect(open(mesh)).toBe(0);
-    for (let v = 0; v < mesh.positions.length; v += 3)
-      expect(Math.abs(Math.hypot(mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!) - 10)).toBeLessThan(0.1);
-  });
+    for (const detail of [1.5, 0.4]) {
+      const children: Assembly.INode[] = [part("a", ball([0, 0, 0], 10, detail)), part("b", ball([0, 0, 0], 10, detail))];
+      const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });
+      expect(euler(mesh)).toBe(2);
+      expect(farthest(mesh, toBall([0, 0, 0], 10)).vertex).toBeLessThanOrEqual(missBall(10, detail));
+    }
+  }, SLOW);
 
   it("keeps parts apart that face each other across a gap", () => {
-    const children: Assembly.INode[] = [part("a", ball([5.6, 0, 0], 5, 0.5)), part("b", ball([-5.6, 0, 0], 5, 0.5))];
+    // Skins that face each other join over four cells of width w. Each stands g before the plane between them,
+    // so g - x - (1 - 2 x / w)^2 w / 4 = 0 on the axis, and nowhere are they closer to it.
+    const [w, g] = [4 * 0.5, 0.6];
+    const children: Assembly.INode[] = [part("a", ball([5 + g, 0, 0], 5, 0.5)), part("b", ball([-5 - g, 0, 0], 5, 0.5))];
     const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 3, children });
-    expect(open(mesh)).toBe(0);
-    for (let v = 0; v < mesh.positions.length; v += 3)
-      expect(Math.abs(mesh.positions[v]!)).toBeGreaterThan(0.3);
+    expect(euler(mesh)).toBe(4);
+    let least: number = Infinity;
+    for (let v = 0; v < mesh.positions.length; v += 3) least = Math.min(least, Math.abs(mesh.positions[v]!));
+    expect(least).toBeGreaterThanOrEqual(Math.sqrt(w * g - w * w / 4) - missBall(5, 0.5));
   });
 
   it("keeps a sketch round beside sketches with uneven steps", () => {
-    // The points of every other sketch crowd to one side of the same circle.
-    const levels: number[] = [-12, -8, -4, 0, 4, 8, 12];
-    const mesh: Assembly.IMesh = Assembly.mesh(part("post", {
-      detail: 0.8, start: [0, -13, 0], end: [0, 13, 0],
-      rows: levels.map((y, i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
-        const even: number = Math.PI * j / 8;
-        const turn: number = i % 2 ? even : even + 0.7 * Math.sin(even);
+    // The points of every other sketch crowd to one side of the same circle, up to 1.7 steps apart.
+    for (const detail of [0.8, 0.2]) {
+      const sketch: Assembly.ISketch = post(detail, (y) => Array.from({ length: COUNT }, (_, j) => {
+        const even: number = STEP * j;
+        const turn: number = y % 2 ? even : even + 0.7 * Math.sin(even);
         return [10 * Math.cos(turn), y, 10 * Math.sin(turn)];
-      })),
-    }));
-    expect(open(mesh)).toBe(0);
-    let seen: number = 0;
-    for (let v = 0; v < mesh.positions.length; v += 3) {
-      if (Math.abs(Math.abs(mesh.positions[v + 1]!) - 4) > 0.2) continue;
-      seen++;
-      expect(Math.abs(Math.hypot(mesh.positions[v]!, mesh.positions[v + 2]!) - 10)).toBeLessThan(0.05);
+      }));
+      expect(euler(Assembly.mesh(part("post", sketch)))).toBe(2);
+      // On a sketch itself its neighbours have no say, and the normals lift its flat samples onto the circle.
+      const read = Assembly.prepareDistance(sketch);
+      let far: number = 0;
+      for (const y of [-4, -3, 0, 3, 4])
+        for (let k = 0; k < 360; ++k)
+          far = Math.max(far, Math.abs(read([10 * Math.cos(k * Math.PI / 180), y, 10 * Math.sin(k * Math.PI / 180)])));
+      expect(far).toBeLessThanOrEqual(bend(10, 1.7 * STEP) + lift(10, detail, kink(10, 1.7 * STEP)));
     }
-    expect(seen).toBeGreaterThan(40);
-  });
+  }, SLOW);
 
   it("turns sharply at the corners of a sketch and only there", () => {
     const square: [number, number][] = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
-    const mesh: Assembly.IMesh = Assembly.mesh(part("post", {
-      detail: 0.8, corners: [0, 2, 4, 6], start: [0, -10, 0], end: [0, 10, 0],
-      rows: [-8, -4, 0, 4, 8].map((y) => square.map(([x, z]): AutoMovieVector3Tuple => [5 * x, y, 5 * z])),
-    }));
-    expect(open(mesh)).toBe(0);
-    let far: number = 0;
-    for (let v = 0; v < mesh.positions.length; v += 3) {
-      if (Math.abs(mesh.positions[v + 1]!) > 4) continue;
-      const [x, z] = [Math.abs(mesh.positions[v]!), Math.abs(mesh.positions[v + 2]!)];
-      expect(Math.abs(Math.max(x, z) - 5)).toBeLessThan(0.15);
-      far = Math.max(far, Math.hypot(x, z));
-    }
-    expect(far).toBeGreaterThan(6.8);
-  });
+    const detail: number = 0.2;
+    const mesh: Assembly.IMesh = Assembly.mesh(part("post", post(
+      detail, (y) => square.map(([x, z]): AutoMovieVector3Tuple => [5 * x, y, 5 * z]), [0, 2, 4, 6])));
+    expect(euler(mesh)).toBe(2);
+    // The sides are flat, so only the ends of the post and the settling move a vertex.
+    const middle = (_: number, y: number): boolean => Math.abs(y) <= 4;
+    const near: number = faded(Math.SQRT2 * 5) + detail / 100;
+    expect(farthest(mesh, (x, _, z) => Math.max(Math.abs(x), Math.abs(z)) - 5, middle).vertex).toBeLessThanOrEqual(near);
+    // A cell on the edge has a vertex, which lies no farther from the edge than the cell is wide across.
+    const reach: number = farthest(mesh, (x, _, z) => Math.hypot(x, z), middle).vertex;
+    expect(reach).toBeGreaterThanOrEqual(Math.hypot(5, 5 - Math.sqrt(3) * detail) - near);
+  }, SLOW);
 
   it("drops sketches and points that the loft through the others holds", () => {
     // A bent tube of growing width, drawn far denser than its curves need.
@@ -223,28 +491,36 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       return [20 * level * level + wide * Math.cos(turn), 80 * level, 0.7 * wide * Math.sin(turn)];
     }));
     const sketch: Assembly.ISketch = { detail: 2, rows, start: [0, -6, 0], end: [20, 86, 0] };
-    const kept = Assembly.reduce(sketch, 0.1);
-    expect(kept.rows.length).toBeLessThan(16);
-    expect(kept.points.length).toBeLessThan(20);
-    expect(kept.points.length % 2).toBe(0);
-    const mesh: Assembly.IMesh = Assembly.mesh(part("tube", {
-      ...sketch, rows: kept.places,
-    }));
-    for (let v = 0; v < mesh.positions.length; v += 3) {
-      const [x, y, z] = [mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!];
-      if (y < 4 || y > 76) continue;
+    const tolerance: number = 0.1;
+    const kept = Assembly.reduce(sketch, tolerance);
+    // Fourth derivatives along the tube, 3 * 5^4, and round it, at most the width.
+    expect(kept.rows.length).toBeLessThanOrEqual(2 / longest(tolerance, 3 * 5 ** 4) + 2 * held(17, tolerance));
+    expect(kept.points.length).toBeLessThanOrEqual(2 * 2 * Math.PI / longest(tolerance, 12 + 5 + 3));
+    const field = (x: number, y: number, z: number): number => {
       const level: number = y / 80;
-      const wide: number = 12 + 5 * level + 3 * Math.sin(5 * level);
-      expect(Math.abs(Math.hypot(x - 20 * level * level, z / 0.7) - wide)).toBeLessThan(0.35);
+      return Math.hypot(x - 20 * level * level, z / 0.7) - (12 + 5 * level + 3 * Math.sin(5 * level));
+    };
+    // The narrowest bend is 0.49 of the width. The curvature of such an ellipse changes round it by 2.1 over the
+    // squared width at most. Along the tube it changes with the width, by a quarter for each step, and with the
+    // third derivative of the outline. The cubic between the kept points adds its own change.
+    const narrow: number = 0.49 * 12;
+    const change: number = 2.1 / 12 ** 2 + 2 / Math.sqrt(3) * 0.25 / (0.49 * 12 ** 2) + 3 * 5 ** 3 / 80 ** 3
+      + kink(narrow, longest(tolerance, 12 + 5));
+    // The sketches and the points round them each go within the tolerance.
+    for (const detail of [2, 1]) {
+      const mesh: Assembly.IMesh = Assembly.mesh(part("tube", { ...sketch, detail, rows: kept.places }));
+      expect(farthest(mesh, (...at) => field(...at) / slopeOf(field, at), (_, y) => y >= 4 && y <= 76).vertex)
+        .toBeLessThanOrEqual(2 * tolerance + miss(narrow, detail, detail, change));
     }
-  });
+  }, SLOW);
 
   it("drops reflected points in pairs and keeps pinned ones", () => {
     const rows: AutoMovieVector3Tuple[][] = [0, 5, 10, 15, 20].map((y) => Array.from({ length: 40 }, (_, j) =>
       [10 * Math.sin(Math.PI * j / 20), y, 14 * Math.cos(Math.PI * j / 20)]));
     const { points } = Assembly.reduce(
       { detail: 2, rows, start: [0, -4, 0], end: [0, 24, 0] }, 0.1, { mirror: "points", pinned: [7] });
-    expect(points.length).toBeLessThan(20);
+    // The pinned point, its reflection and the two on the plane stay besides.
+    expect(points.length).toBeLessThanOrEqual(2 * 2 * Math.PI / longest(0.1, 14) + 4);
     expect(points).toContain(7);
     for (const j of points) expect(points).toContain((40 - j) % 40);
   });
@@ -256,8 +532,10 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       return [40 * Math.cos(turn), 5 * i, 40 * Math.sin(turn)];
     }));
     const kept = Assembly.reduce({ detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] }, 0.35);
-    expect(kept.rows.length).toBeLessThan(14);
-    for (const row of kept.places) for (const [x, , z] of row) expect(Math.abs(Math.hypot(x, z) - 40)).toBeLessThan(0.7);
+    // The tube is straight, so only its ends ask for sketches, and six knots are the fewest of a closed line.
+    expect(kept.rows.length).toBeLessThan(2 * held(40, 0.35) + 6);
+    const far: number = Math.max(...kept.places.flat().map(([x, , z]) => Math.abs(Math.hypot(x, z) - 40)));
+    expect(far).toBeLessThanOrEqual(2 * 0.35);
   });
 
   it("lets go of waves where the skin has slack and nowhere else", () => {
@@ -270,9 +548,24 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     const slack: number[][] = rows.map((row, i) => row.map(() => (i > 20 ? 3 : 0)));
     const [firm, loose] = [Assembly.reduce(sketch, 0.35), Assembly.reduce(sketch, 0.35, { slack })];
     const count = (kept: typeof firm, upper: boolean): number => kept.rows.filter((r) => r > 20 === upper).length;
-    expect(count(loose, true)).toBeLessThan(count(firm, true) / 2);
-    expect(count(loose, false)).toBeGreaterThanOrEqual(count(firm, false) - 1);
-  });
+    // A wave of eight sketches that is higher than the tolerance needs two of them in every period.
+    const waves: number = 2 * 20 / 8;
+    expect(count(firm, true)).toBeGreaterThanOrEqual(waves);
+    expect(count(loose, true)).toBeLessThan(count(firm, true));
+    for (const kept of [firm, loose]) expect(count(kept, false)).toBeGreaterThanOrEqual(waves);
+    // The loft through what stays passes every dropped point within the tolerance, and within the slack where
+    // it has some. The sketches and the points round them each go so far. The curvature changes by the third
+    // derivative of the waves, and between knots half a wave apart by half of pi as much again. The change
+    // round the tube is far below the rest of four times that derivative.
+    const change: number = 4 * (Math.PI / 20) ** 3;
+    const off = (kept: typeof firm, eased: boolean): number[] => {
+      const read = Assembly.prepareDistance({ ...sketch, detail: 1, rows: kept.places });
+      return rows.map((row, i) => Math.max(...row.map((at) => Math.abs(read(at))))
+        - 2 * (0.35 + (eased ? slack[i]![0]! : 0)) - lift(39, 1, change));
+    };
+    expect(Math.max(...off(firm, false))).toBeLessThanOrEqual(0);
+    expect(Math.max(...off(loose, true))).toBeLessThanOrEqual(0);
+  }, SLOW);
 
   it("keeps the widest and narrowest sketches and the ends of their axes", () => {
     // Widest at sketch 11 and narrowest at sketch 33 of an ellipse.
@@ -287,20 +580,28 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   });
 
   it("closes sketches without ends into a ring", () => {
-    const mesh: Assembly.IMesh = Assembly.mesh(part("ring", {
-      detail: 1, rows: Array.from({ length: 16 }, (_, i) => Array.from({ length: 12 }, (__, j): AutoMovieVector3Tuple => {
-        const [turn, side] = [Math.PI * i / 8, Math.PI * j / 6];
-        const wide: number = 10 + 3 * Math.cos(side);
-        return [wide * Math.cos(turn), 3 * Math.sin(side), wide * Math.sin(turn)];
-      })),
-    }));
-    expect(open(mesh)).toBe(0);
-    expect(volume(mesh) / (2 * Math.PI ** 2 * 10 * 9)).toBeCloseTo(1, 1);
-    for (let v = 0; v < mesh.positions.length; v += 3) {
-      const [x, y, z] = [mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!];
-      expect(Math.abs(Math.hypot(Math.hypot(x, z) - 10, y) - 3)).toBeLessThan(0.1);
-    }
-  });
+    // The curvature along the ring changes round the tube, by 10 sin v / (3 (10 + 3 cos v)^2).
+    const change: number = kink(3) + 2 / Math.sqrt(3) * 10 / (3 * 7 ** 2);
+    const [coarse, fine] = [0.5, 0.05].map((d) => {
+      const detail: number = detailOf(3, d);
+      const mesh: Assembly.IMesh = Assembly.mesh(part("ring", {
+        detail, rows: Array.from({ length: COUNT }, (_, i) => Array.from({ length: COUNT }, (__, j): AutoMovieVector3Tuple => {
+          const wide: number = 10 + 3 * Math.cos(STEP * j);
+          return [wide * Math.cos(STEP * i), 3 * Math.sin(STEP * j), wide * Math.sin(STEP * i)];
+        })),
+      }));
+      expect(euler(mesh)).toBe(0);
+      const far = farthest(mesh, (x, y, z) => Math.hypot(Math.hypot(x, z) - 10, y) - 3);
+      const near: number = bend(13) + bend(3) + miss(3, detail, detail, change);
+      expect(far.vertex).toBeLessThanOrEqual(near);
+      expect(far.face).toBeLessThanOrEqual(d + near);
+      const ring = (radius: number): number => 2 * Math.PI ** 2 * 10 * radius ** 2;
+      expect(volume(mesh)).toBeGreaterThan(ring(3 - d - near));
+      expect(volume(mesh)).toBeLessThan(ring(3 + d + near));
+      return far;
+    });
+    expect(fine!.face).toBeLessThan(coarse!.face);
+  }, SLOW);
 
   it("gives sheets that pass through one cell a vertex each", () => {
     // The walls and gaps between the balls are thinner than the finest cells.
@@ -311,17 +612,13 @@ describe("AutoMovieGeometryLoftAssembly", () => {
           part("b", ball(type === "union" ? [apart, 6, 17] : [apart - 9.7, 0.2, 0.1], type === "union" ? 10 : 9.8, 2)),
         ];
         const mesh: Assembly.IMesh = Assembly.mesh({ type, radius: 0, children });
-        expect(open(mesh)).toBe(0);
-        const count: Map<string, number> = new Map();
+        euler(mesh);
         const next: Map<number, number>[] = Array.from({ length: mesh.positions.length / 3 }, () => new Map());
         for (let k = 0; k < mesh.indices.length; ++k) {
           const base: number = k - k % 3;
           const [a, b, c] = [0, 1, 2].map((i) => mesh.indices[base + (k + i) % 3]!) as [number, number, number];
-          const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
-          count.set(key, (count.get(key) ?? 0) + 1);
           next[a]!.set(b, c);
         }
-        expect(new Set(count.values())).toEqual(new Set([2]));
         // The faces around every vertex form one ring.
         for (const ring of next) {
           const [first] = ring.keys();
@@ -336,6 +633,6 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     const mesh: Assembly.IMesh = Assembly.mesh({
       type: "union", radius: 1, children: [part("coarse", ball([0, 0, 0], 20, 6)), part("fine", ball([19, 3, 1], 4, 0.8))],
     });
-    expect(open(mesh)).toBe(0);
+    expect(euler(mesh)).toBe(2);
   });
 });

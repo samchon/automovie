@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieClip,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
@@ -12,7 +10,6 @@ import type {
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieExternalModelInspection,
   IAutoMovieModel,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -30,9 +27,10 @@ import {
 } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieExport, AutoMovieIngestExternalModel } from "../../../index";
+import { AutoMovieExport, AutoMovieIngestGltf, type IAutoMovieGltfInspection } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createSkinRig } from "../../test/export/createSkinRig";
 import { sampleGltfChannel } from "../../test/export/sampleGltfChannel";
 
 const request: IAutoMovieExportModel = {
@@ -95,12 +93,10 @@ async function read(
   const files: readonly IAutoMovieExportFile[] = delivery.value.files;
   await checkGltfFiles(files);
   if (options.evaluation.type === "clips") {
-    const inspection: IAutoMovieExternalModelInspection = AutoMovieIngestExternalModel.inspectBytes({
-      path: files[0]!.name, bytes: files[0]!.bytes, profile: "gltf-motion-v1",
-    });
-    assert.equal(inspection.motion!.takes.length, options.evaluation.clips.length);
+    const { takes }: IAutoMovieGltfInspection = AutoMovieIngestGltf.inspect(files[0]!.bytes);
+    assert.equal(takes.length, options.evaluation.clips.length);
     for (const [index, clip] of options.evaluation.clips.entries()) {
-      const take: IAutoMovieClip = inspection.motion!.takes[index]!;
+      const take: IAutoMovieClip = takes[index]!;
       assert.equal(take.name, clip.name ?? clip.id);
       assert.equal(take.duration, clip.end - clip.start);
       assert.equal(take.tracks.length, binding.channels!.length);
@@ -1079,7 +1075,7 @@ function checkMeasured(report: IAutoMovieExportReport, budgets: readonly IAutoMo
 }
 
 describe("reimported performance tracks", (): void => {
-  const bones: [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, Triple][] = [
+  const bones: [string, string | null, Triple][] = [
     ["hips", null, [0, 1, 0]],
     ["leftUpperLeg", "hips", [0.125, -0.0625, 0]],
     ["leftLowerLeg", "leftUpperLeg", [0, -0.4375, 0]],
@@ -1096,8 +1092,7 @@ describe("reimported performance tracks", (): void => {
 
   function walker(reads: string[]): { model: IAutoMovieModel; clip: IAutoMovieExportSource.IClip } {
     const model: IAutoMovieModel = createExportModel();
-    model.skeleton = { id: "rig", bones: bones.map(([bone, parent, [x, y, z]]: [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, Triple]): IAutoMovieBone =>
-      ({ bone, parent, rest: place(x, y, z), constraint: null })) };
+    model.rig = createSkinRig(bones.map(([bone, parent, [x, y, z]]) => [bone, parent, x, y, z]));
     model.parts.push({
       id: "shoe", name: null, attachedBone: "leftLowerLeg", material: "mat-1", transform: place(...shoe),
       geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 0.0625, depth: 0.25 } },
@@ -1149,7 +1144,7 @@ describe("reimported performance tracks", (): void => {
     const animation: Animation = doc.getRoot().listAnimations()[0]!;
     assert.equal(animation.getName(), "stride");
     assert.equal(animation.listChannels().length, 4);
-    const [root, leftThigh, leftShin, rightThigh]: Node[] = bones.map(([bone]: [AutoMovieHumanoidBone, unknown, unknown]): Node =>
+    const [root, leftThigh, leftShin, rightThigh]: Node[] = bones.map(([bone]: [string, unknown, unknown]): Node =>
       destination(doc, report, ["model", model.id, "joint", bone]));
     const [foot]: Node[] = leftShin!.listChildren();
     assert.ok(foot && foot.getMesh());
@@ -1397,10 +1392,7 @@ describe("reimported performance tracks", (): void => {
 
   test.each(["glb", "gltf"] as const)("keeps a released object on its world path through the swinging parent from %s", async (format: "glb" | "gltf"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
-    model.skeleton = { id: "rig", bones: [
-      { bone: "hips", parent: null, rest: place(0, 1, 0), constraint: null },
-      { bone: "rightUpperArm", parent: "hips", rest: place(-0.25, 0.375, 0), constraint: null },
-    ] };
+    model.rig = createSkinRig([["hips", null, 0, 1], ["rightUpperArm", "hips", -0.25, 0.375]]);
     model.parts.push({
       id: "ball", name: null, attachedBone: "rightUpperArm", material: "mat-1", transform: place(...grip),
       geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 0.125, depth: 0.125 } },

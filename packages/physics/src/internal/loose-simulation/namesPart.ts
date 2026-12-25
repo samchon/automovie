@@ -10,5 +10,7 @@ export function namesPart(
 ): boolean {
   return group.some((one) => one.body === body
     && ((one.link === null && one.loose === null) || (one.link === link && one.loose === loose))
-    && (one.solids === undefined || (solids !== undefined && solids.every((solid) => one.solids!.includes(solid)))));
+    && (one.solids === undefined || (solids !== undefined && solids.every((
+      solid,
+    ) => one.solids!.includes(solid)))));
 }

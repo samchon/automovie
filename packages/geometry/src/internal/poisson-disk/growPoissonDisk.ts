@@ -16,10 +16,17 @@ import { preparePoissonGrid } from "./preparePoissonGrid";
  * each point of the pool in turn throws its candidates into the disk of twice the
  * distance about it, and those that keep the distance join the pool. What room
  * that leaves is then filled (`fillPoissonDisk`).
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the pool of the disk sampling
  */
 export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
   const { min, max, distance, points, draw, count = Infinity } = props;
-  const grid = preparePoissonGrid({ min, max, distance, dense: props.count === undefined });
+  const grid = preparePoissonGrid({
+    min,
+    max,
+    distance,
+    dense: props.count === undefined,
+  });
   for (const [i, point] of points.entries()) grid.add(point, i);
   const pool: number[] = points.map((_, i) => i);
   while (pool.length !== 0 && points.length < count) {
@@ -27,7 +34,11 @@ export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
     const center: IAutoMovieVector2 = points[pool[at]!]!;
     pool[at] = pool[pool.length - 1]!;
     pool.pop();
-    for (let k: number = 0; k < POISSON_CANDIDATES && points.length < count; ++k) {
+    for (
+      let k: number = 0;
+      k < POISSON_CANDIDATES && points.length < count;
+      ++k
+    ) {
       // The square root spreads the candidates evenly over the disk's area.
       const radius: number = 2 * distance * Math.sqrt(draw());
       const angle: number = 2 * Math.PI * draw();

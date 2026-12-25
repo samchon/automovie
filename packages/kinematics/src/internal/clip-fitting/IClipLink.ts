@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieTrack, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTrack,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /** One link of the recorded body with the tracks that move it. */
 export interface IClipLink {

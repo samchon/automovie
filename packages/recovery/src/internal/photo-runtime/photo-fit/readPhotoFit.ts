@@ -21,7 +21,12 @@ export function readPhotoFit(
       "levels" in data && sections(data.levels) &&
       "model" in data && isPhotoModel(data.model)) {
     const { levels, model } = data;
-    if (data.version === 1 && description !== undefined && "front" in data && "paired" in data) {
+    if (
+      data.version === 1 &&
+      description !== undefined &&
+      "front" in data &&
+      "paired" in data
+    ) {
       const errors: unknown = [
         { views: description.views.slice(0, 1), values: data.front },
         { views: description.views, values: data.paired },
@@ -35,9 +40,14 @@ export function readPhotoFit(
         "penalty" in data && typeof data.penalty === "number" && data.penalty > 0 &&
         "errors" in data) {
       const layout: Omit<IPhotoFit, "errors"> = {
-        controls: data.controls, views: data.views, penalty: data.penalty, levels, model,
+        controls: data.controls,
+        views: data.views,
+        penalty: data.penalty,
+        levels,
+        model,
       };
-      if (consistent(layout, data.errors)) return { ...layout, errors: data.errors };
+      if (consistent(layout, data.errors))
+        return { ...layout, errors: data.errors };
     }
   }
   throw new Error("Invalid or incompatible photo fit coefficients.");
@@ -58,7 +68,11 @@ function consistent(
       row.values.every((x: unknown): boolean => typeof x === "number" && x >= 0));
 }
 
-function sized(model: IPhotoModel, features: number, controls: readonly IPhotoControl[]): boolean {
+function sized(
+  model: IPhotoModel,
+  features: number,
+  controls: readonly IPhotoControl[],
+): boolean {
   return model.mean.length === features && model.intercept.length === controls.length &&
     model.intercept.every((x: number, i: number): boolean =>
       x >= controls[i]!.minimum && x <= controls[i]!.maximum);

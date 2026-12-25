@@ -49,7 +49,7 @@ describe("auditDeliveryContent", (): void => {
     source,
     expected: { frameCount: 4, frameRate: [30, 1], audioRequired: false },
     thresholds,
-    streams: { video: decodedVideo, audio: { success: false, type: "missing" } },
+    streams: { video: decodedVideo, audio: [] },
   };
 
   /** The content findings of an audit; any other kind fails the case. */
@@ -107,7 +107,7 @@ describe("auditDeliveryContent", (): void => {
     const silence = auditDeliveryContent({
       ...base,
       expected: { ...base.expected, audioRequired: true },
-      streams: { ...base.streams, audio: { ...decodedAudio, observations: [{ detector: "silence", start: audio(2400), end: null }] } },
+      streams: { ...base.streams, audio: [{ ...decodedAudio, observations: [{ detector: "silence", start: audio(2400), end: null }] }] },
     });
     assert.deepEqual(silence.findings, [
       { kind: "content", outcome: "unclassified", blocking: true, media: "audio", streamIndex: 1, detector: "silence", start: audio(2400), end: audio(6400) },
@@ -125,12 +125,12 @@ describe("auditDeliveryContent", (): void => {
       streams: {
         video: { ...decodedVideo, end: { ticks: 1001, timeBase: [1, 30_000] } },
         // 1001/30000 s is 1601.6 samples.
-        audio: { ...decodedAudio, end: audio(1602) },
+        audio: [{ ...decodedAudio, end: audio(1602) }],
       },
     };
     assert.equal(auditDeliveryContent(fractional).passed, true);
     assert.deepEqual(
-      auditDeliveryContent({ ...fractional, streams: { ...fractional.streams, audio: { ...decodedAudio, end: audio(1600) } } }).findings,
+      auditDeliveryContent({ ...fractional, streams: { ...fractional.streams, audio: [{ ...decodedAudio, end: audio(1600) }] } }).findings,
       [{ kind: "timing-mismatch", blocking: true, media: "audio", streamIndex: 1, reason: "The decoded stream does not cover the commissioned presentation" }],
     );
   });
@@ -139,13 +139,13 @@ describe("auditDeliveryContent", (): void => {
     assert.deepEqual(
       auditDeliveryContent({
         ...base,
-        streams: { video: { success: false, type: "uncovered", reason: "Decoder did not reach EOF" }, audio: { success: false, type: "missing" } },
+        streams: { video: { success: false, type: "uncovered", reason: "Decoder did not reach EOF" }, audio: [] },
       }).findings,
       [{ kind: "uncovered", blocking: true, media: "video", reason: "Decoder did not reach EOF" }],
     );
     const unavailable: Audit = {
       ...base,
-      streams: { ...base.streams, audio: { success: false, type: "uncovered", reason: "No decoded audio sample evidence" } },
+      streams: { ...base.streams, audio: [{ success: false, type: "uncovered", reason: "No decoded audio sample evidence" }] },
     };
     const optional = auditDeliveryContent(unavailable);
     const required = auditDeliveryContent({ ...unavailable, expected: { ...unavailable.expected, audioRequired: true } });
@@ -249,8 +249,8 @@ describe("auditDeliveryContent", (): void => {
       const quiet: Audit = {
         ...base,
         expected: { ...base.expected, audioRequired: true, contentRequired: false },
-        streams: { ...base.streams, audio: { ...decodedAudio, observations: [{ detector: "silence", start: audio(0), end: null }] } },
-        reference: { video: drawnVideo, audio: drawnAudio },
+        streams: { ...base.streams, audio: [{ ...decodedAudio, observations: [{ detector: "silence", start: audio(0), end: null }] }] },
+        reference: { video: drawnVideo, audio: [drawnAudio] },
       };
       assert.deepEqual(
         content(auditDeliveryContent(quiet)).map(({ outcome, blocking, start, end }) => [outcome, blocking, start, end]),
@@ -260,9 +260,64 @@ describe("auditDeliveryContent", (): void => {
         ],
       );
       assert.deepEqual(
-        content(auditDeliveryContent({ ...quiet, reference: { audio: { ...drawnAudio, end: audio(4800) } } })).map(({ outcome, blocking }) => [outcome, blocking]),
+        content(auditDeliveryContent({ ...quiet, reference: { audio: [{ ...drawnAudio, end: audio(4800) }] } })).map(({ outcome, blocking }) => [outcome, blocking]),
         [["unclassified", true]],
       );
+    });
+  });
+
+  describe("with several sound tracks", (): void => {
+    /** Two decoded tracks as the file states them, each with silence at the end. */
+    const mix = { ...decodedAudio, role: "mix", language: "eng", observations: [{ detector: "silence", start: audio(3200), end: null }] } as const;
+    const commentary = { ...mix, index: 2, role: "commentary" } as const;
+    const ordered: Audit = {
+      ...base,
+      expected: { ...base.expected, sounds: [{ role: "mix", language: "eng" }, { role: "commentary" }] },
+      streams: { video: decodedVideo, audio: [mix, commentary] },
+      // The mix ends in silence as it was given; the commentary sounds to its end.
+      reference: { audio: [{ ...mix, index: 0 }, { ...decodedAudio, index: 0 }] },
+    };
+    function told(sounds: Audit["expected"]["sounds"], tracks: Audit["streams"]["audio"]): unknown[] {
+      return auditDeliveryContent({ ...ordered, expected: { ...base.expected, sounds }, streams: { video: decodedVideo, audio: tracks } })
+        .findings.filter(({ kind }): boolean => kind !== "content")
+        .map((finding) => ["reason" in finding ? finding.reason : "", finding.kind, finding.blocking, finding.role]);
+    }
+
+    test("compares each track with its own input", (): void => {
+      assert.deepEqual(
+        content(auditDeliveryContent(ordered)).map(({ role, streamIndex, outcome, start }) => [role, streamIndex, outcome, start]),
+        [
+          ["mix", 1, "drawn", audio(3200)],
+          ["commentary", 2, "unexpected", audio(3200)],
+        ],
+      );
+    });
+
+    test("names both roles where the tracks are swapped, and another language", (): void => {
+      assert.deepEqual(told(ordered.expected.sounds, [{ ...commentary, index: 1 }, { ...mix, index: 2 }]), [
+        ['The file has sound track 1, "commentary" where "mix" was ordered', "order-mismatch", true, "mix"],
+        ['The file has sound track 2, "mix" where "commentary" was ordered', "order-mismatch", true, "commentary"],
+      ]);
+      assert.deepEqual(told([{ role: "mix", language: "kor" }], [mix]), [
+        ['The file has sound track 1, "mix" in the language "eng" where "kor" was ordered', "order-mismatch", true, "mix"],
+      ]);
+      // A file that states no language is no contrary evidence.
+      const { language: _language, ...unstated } = mix;
+      assert.deepEqual(told([{ role: "mix", language: "kor" }], [unstated]), []);
+    });
+
+    test("tells an ordered track that is absent and a stream that was not ordered by role", (): void => {
+      assert.deepEqual(told(ordered.expected.sounds, [mix]), [
+        ["The commissioned stream is absent", "missing-stream", true, "commentary"],
+      ]);
+      assert.deepEqual(told([{ role: "mix" }], [mix, commentary]), [
+        ['The file has sound track 2, "commentary", which was not ordered', "extra-stream", true, "commentary"],
+      ]);
+      assert.deepEqual(told([], [decodedAudio]), [
+        ["The file has sound track 1, without a role, which was not ordered", "extra-stream", true, undefined],
+      ]);
+      // Without an order, the file's tracks are what there is.
+      assert.deepEqual(told(undefined, [mix, commentary]), []);
     });
   });
 
@@ -280,7 +335,7 @@ describe("auditDeliveryContent", (): void => {
         thresholds,
         streams: {
           video: { ...decodedVideo, end: frame(30) },
-          audio: { ...decodedAudio, end: audio(48_000), ...(loudness === undefined ? {} : { loudness }) },
+          audio: [{ ...decodedAudio, end: audio(48_000), ...(loudness === undefined ? {} : { loudness }) }],
         },
       });
     }

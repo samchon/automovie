@@ -13,6 +13,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -31,6 +32,7 @@ export function declareSyringe(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.syringe, ...params.build };
+  const colors = { ...CLINICAL_COLORS.syringe, ...params.colors };
   const barrelLength = quantity<Dimension>("barrelLength");
   const barrelDiameter = quantity<Dimension>("barrelDiameter");
   const flangeDiameter = quantity<Dimension>("flangeDiameter");
@@ -45,9 +47,10 @@ export function declareSyringe(
   const rodLength = sum(barrelLength, plate);
   const sealX = difference(front, plate);
   const rodX = difference(sealX, rodLength);
-  /** The hub starts within the shoulder, and the needle ends it. */
-  const hubEnd = 0.3 + 2 * build.hub.length;
-  const ahead = (radii: number) => sum(front, scaled(radii, radius));
+  const { shoulder, hub, rod } = build;
+  /** A place before the barrel, in its diameters. */
+  const ahead = (diameters: number) =>
+    sum(front, scaled(diameters, barrelDiameter));
   const lay = (part: string, x: typeof front | typeof sealX) =>
     placeAt<Dimension>(part, { x, y: axisY }, undefined, ALONG);
   return {
@@ -60,14 +63,15 @@ export function declareSyringe(
     // The drawn plunger stays in the barrel.
     relations: [{ type: "inside", things: ["seal"], of: "barrel" }],
     parts: [
-      roundPart("barrel", radius, barrelLength, build.barrelColor, bore),
-      roundPart("flange", axisY, plate, build.barrelColor, bore),
+      roundPart("barrel", radius, barrelLength, colors.barrel, bore),
+      roundPart("flange", axisY, plate, colors.barrel, bore),
       ...build.marks.map((_, index) =>
         roundPart<Dimension>(
           `mark${index}`,
-          scaled(1.01, radius),
-          scaled(0.008, barrelLength),
-          build.markColor,
+          // Its face lies just off the barrel's, so that the two are not one plane.
+          scaled(1 + build.clear, radius),
+          scaled(build.line, barrelLength),
+          colors.marks,
           radius,
         ),
       ),
@@ -77,39 +81,43 @@ export function declareSyringe(
           type: "tube",
           stations: [
             { y: 0, outer: radius },
-            { y: scaled(0.1, radius), outer: radius },
-            { y: scaled(0.3, radius), outer: scaled(0.25, radius) },
+            { y: scaled(shoulder.rim, barrelDiameter), outer: radius },
+            {
+              y: scaled(shoulder.length, barrelDiameter),
+              outer: scaled(shoulder.width, radius),
+            },
           ],
         },
-        color: build.barrelColor,
+        color: colors.barrel,
       },
       roundPart(
         "hub",
-        scaled(build.hub.width, radius),
-        scaled(build.hub.length, barrelDiameter),
-        build.hubColor,
+        scaled(hub.width, radius),
+        scaled(hub.length, barrelDiameter),
+        colors.hub,
       ),
-      roundPart("needle", scaled(0.5, needleDiameter), needleLength, build.needleColor),
+      roundPart("needle", scaled(0.5, needleDiameter), needleLength, colors.needle),
       boxPart(
         "rod",
         rodLength,
-        scaled(1.5, radius),
-        scaled(0.18, radius),
-        build.plungerColor,
+        scaled(rod.width, barrelDiameter),
+        scaled(rod.web, barrelDiameter),
+        colors.plunger,
       ),
       boxPart(
         "rodRib",
         rodLength,
-        scaled(0.18, radius),
-        scaled(1.5, radius),
-        build.plungerColor,
+        scaled(rod.web, barrelDiameter),
+        scaled(rod.width, barrelDiameter),
+        colors.plunger,
       ),
-      roundPart("seal", scaled(0.99, bore), plate, build.sealColor),
+      // Its rim keeps just clear of the bore, so that the two are not one plane.
+      roundPart("seal", scaled(1 - build.clear, bore), plate, colors.seal),
       roundPart(
         "thumbRest",
         scaled(build.rest / 2, flangeDiameter),
         plate,
-        build.plungerColor,
+        colors.plunger,
       ),
     ],
     connections: [
@@ -119,8 +127,8 @@ export function declareSyringe(
         lay(`mark${index}`, scaled(share, barrelLength)),
       ),
       lay("shoulder", front),
-      lay("hub", ahead(0.3)),
-      lay("needle", ahead(hubEnd)),
+      lay("hub", ahead(shoulder.length)),
+      lay("needle", ahead(shoulder.length + hub.length)),
       lay("seal", sealX),
       placeAt("rod", { x: rodX, y: axisY }, { x: "min" }),
       placeAt("rodRib", { x: rodX, y: axisY }, { x: "min" }),
@@ -143,7 +151,6 @@ export function declareSyringe(
     sites: touching([
       {
         id: "plungerPad",
-        kind: "surface",
         at: {
           part: "thumbRest",
           align: { y: "min" },
@@ -155,7 +162,6 @@ export function declareSyringe(
       },
       {
         id: "barrelGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
@@ -163,13 +169,11 @@ export function declareSyringe(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: barrelDiameter,
         length: barrelLength,
       },
       {
         id: "flange",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "flange",
@@ -177,14 +181,11 @@ export function declareSyringe(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: plate,
         length: flangeDiameter,
       },
       {
         id: "needleTip",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "needle",
           axes: "model",
@@ -194,10 +195,10 @@ export function declareSyringe(
       },
       {
         id: "capSeat",
-        kind: "socket",
         at: {
           part: null,
-          offset: { x: ahead(0.4), y: axisY },
+          // The cap goes a tenth of its hub over it.
+          offset: { x: ahead(shoulder.length + hub.length / 10), y: axisY },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

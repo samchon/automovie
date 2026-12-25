@@ -1,7 +1,6 @@
 import type {
   IAutoMovieExportObservation,
   IAutoMovieMesh,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
@@ -38,7 +37,7 @@ export interface IGltfGeometry {
   /** Local attribute narrowing errors shared by every instance. */
   readonly evidence: IAutoMovieExportObservation[];
   /** The skin of the source, absent when its influences could not be packed. */
-  readonly skin?: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin;
+  readonly skin?: IAutoMovieMeshSkin;
   /** Maximum coefficient error after narrowing across all influence banks. */
   readonly influences?: IGltfInfluencePlan;
   /** One stable target order shared by every instance of this mesh. */

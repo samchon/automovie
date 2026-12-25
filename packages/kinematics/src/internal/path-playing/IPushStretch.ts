@@ -19,7 +19,9 @@ export interface IPushStretch {
   readonly fastest: number;
 
   /** The three numbers of the push at a second and their rates. */
-  readonly read: (second: number) => { readonly value: readonly number[]; readonly rate: readonly number[] };
+  readonly read: (
+    second: number,
+  ) => { readonly value: readonly number[]; readonly rate: readonly number[] };
 
   /** Greatest sizes of the push and of its derivatives between two seconds. */
   readonly bound: (from: number, to: number) => Bounds;

@@ -1,7 +1,9 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { Object3D } from "three";
 
-import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../scene/assembly/IAutoMovieRenderObservePlacedSceneNativeSupport";
 import type { IAutoMovieRenderTrailChannel } from "./IAutoMovieRenderTrailChannel";
 
 /**
@@ -64,9 +66,19 @@ export namespace IAutoMovieRenderMotionTrailSource {
      * socket on it at every sample and carries four channels: `support` with the
      * support's path, `support.place`, `support.gap` and `support.slip`.
      */
-    readonly support?: NonNullable<
-      IAutoMovieRenderObservePlacedSceneNativeSupport["sample"]
-    >;
+    readonly support?: ISupport;
+  }
+
+  /** The placed socket and support objects and the expected anchor. */
+  export interface ISupport {
+    /** The object whose origin is measured. */
+    readonly socket: Object3D;
+
+    /** What it rests on, with local positive Y pointing outward. */
+    readonly support: Object3D;
+
+    /** Where the socket should be, in metres of the support's own axes. */
+    readonly anchor: IAutoMovieVector3;
   }
 
   /** The source's identity for one intentionally continuous role handoff. */

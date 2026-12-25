@@ -1,4 +1,9 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieStagedMotion, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 
 /** A compiled motion from which the skin of one body is prepared before it plays. */
 export interface IAutoMovieRenderBodyMotion {
@@ -12,5 +17,8 @@ export interface IAutoMovieRenderBodyMotion {
   readonly interval: IAutoMovieMotionInterval;
 
   /** Read the body at one of those seconds. */
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagedSampleBody;
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagedSampleBody;
 }

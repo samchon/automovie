@@ -1,17 +1,19 @@
 import type {
-  IAutoMovieModel, IAutoMovieSetPieceSupport, IAutoMovieVector3, IAutoMovieWorldBounds,
+  IAutoMovieModel,
+  IAutoMovieSetPieceSupport,
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
-import { tessellate } from "../primitive-meshing/tessellate";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
-import { identity } from "../rigid-transforms/transform/identity";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { cross, dot, subtract } from "../vectors/vector3";
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import type { IEnvironmentState } from "./IEnvironmentState";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { sceneTriangles } from "./sceneTriangles";
 import { supportProbes } from "./supportProbes";
 
 /**
@@ -22,17 +24,29 @@ import { supportProbes } from "./supportProbes";
  */
 export function environmentReport(state: Pick<IEnvironmentState, "patches" | "layout" | "mounts" | "props" |
   "terrain" | "drawings">,
-  tell: (fault: EnvironmentFault) => void = (fault) => { throw fault; },
+  tell: (fault: EnvironmentFault) => void = (fault) => {
+  throw fault;
+},
 ): IAutoMovieSetPieceSupport[] {
   type V = IAutoMovieVector3;
   type Face = [V, V, V];
-  const eps = placeWeldDistance(state.layout.placements.flatMap(({ bounds }) => bounds ? [bounds.min, bounds.max] : []));
-  const declared = new Set(state.props.filter((p) => p.placement).map((p) => p.node));
+  const eps = placeWeldDistance(
+    state.layout.placements.flatMap(({ bounds }) =>
+      bounds ? [bounds.min, bounds.max] : [],
+    ),
+  );
+  const declared = new Set(
+    state.props.filter((p) => p.placement).map((p) => p.node),
+  );
   const terrain = new Set(state.terrain.map((t) => t.placement));
   const mounts = new Map(state.mounts.map((m) => [m.node, m]));
-  const surfaces = state.patches.filter((p) => p.walkable).map(({ support, rule }) =>
+  const surfaces = state.patches.filter((p) => p.walkable).map((
+    { support, rule },
+  ) =>
     ({ support, ground: prepareGroundRule(rule) }));
-  const scenes = new Map(state.drawings.map((row) => [row.placement, row.model]));
+  const scenes = new Map(
+    state.drawings.map((row) => [row.placement, row.model]),
+  );
   const meshes = new Map<IAutoMovieModel["parts"], Face[]>();
   const parts = state.layout.placements.flatMap(({ id, frame, bounds }) => {
     const scene = scenes.get(id);
@@ -45,10 +59,15 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     } }];
   });
   const nearby = collisionIndex(parts);
-  return state.layout.placements.map(({ id, bounds }): IAutoMovieSetPieceSupport => {
-    if (declared.has(id)) return { node: id, status: "declared", support: null, gap: null };
-    if (terrain.has(id)) return { node: id, status: "resting", support: id, gap: 0 };
-    if (!bounds) return { node: id, status: "unresolved", support: null, gap: null };
+  return state.layout.placements.map((
+    { id, bounds },
+  ): IAutoMovieSetPieceSupport => {
+    if (declared.has(id))
+      return { node: id, status: "declared", support: null, gap: null };
+    if (terrain.has(id))
+      return { node: id, status: "resting", support: id, gap: 0 };
+    if (!bounds)
+      return { node: id, status: "unresolved", support: null, gap: null };
     const { min, max } = bounds;
     const clip = prepareClipConvexPlan([min, { ...min, x: max.x }, max, { ...max, x: min.x }]);
     const bearing: { gap: number | null; support: string | null } = { gap: null, support: null };
@@ -77,15 +96,19 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
           if (y <= max.y + eps) consider(other.id, min.y - y);
         } else {
           const gap = Math.min(...heights) - max.y;
-          if (Math.abs(gap) <= eps && (!ceiling || Math.abs(gap) < Math.abs(ceiling.gap!)))
+          if (
+            Math.abs(gap) <= eps && (!ceiling || Math.abs(gap) < Math.abs(ceiling.gap!))
+          )
             ceiling = { node: id, status: "hanging", support: other.id, gap };
         }
       }
     }
     const { gap, support } = bearing;
-    if (gap !== null && Math.abs(gap) <= eps) return { node: id, gap, support, status: "resting" };
+    if (gap !== null && Math.abs(gap) <= eps)
+      return { node: id, gap, support, status: "resting" };
     const mount = mounts.get(id);
-    if (mount) return { node: id, status: "wall-borne", support: mount.wall, gap: 0 };
+    if (mount)
+      return { node: id, status: "wall-borne", support: mount.wall, gap: 0 };
     if (ceiling) return ceiling;
     return { node: id, gap, support, status: gap !== null && gap < 0 ? "sunk" : "floating" };
 
@@ -100,22 +123,8 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
   function triangles(scene: IAutoMovieModel): Face[] {
     const known = meshes.get(scene.parts);
     if (known) return known;
-    const faces: Face[] = [];
-    for (const { id, geometry, transform } of scene.parts) {
-      if (geometry.type !== "mesh" && geometry.type !== "primitive") {
-        tell(new EnvironmentFault([], `Unrealized bearing geometry of ${id} in ${scene.id}, which bears nothing here`));
-        continue;
-      }
-      const mesh = geometry.type === "mesh" ? geometry.mesh : tessellate(geometry.shape);
-      const pose = transform ?? identity();
-      const point = preparePoint({ position: pose.translation, rotation: pose.rotation });
-      const { positions, indices } = mesh;
-      const vertices: V[] = [];
-      for (let i = 0; i < positions.length; i += 3) vertices.push(point({ x: positions[i]! * pose.scale.x,
-        y: positions[i + 1]! * pose.scale.y, z: positions[i + 2]! * pose.scale.z }));
-      for (let i = 0; i < (indices?.length ?? vertices.length); i += 3)
-        faces.push([vertices[indices?.[i] ?? i]!, vertices[indices?.[i + 1] ?? i + 1]!, vertices[indices?.[i + 2] ?? i + 2]!]);
-    }
+    const faces: Face[] = sceneTriangles(scene, (part) => tell(new EnvironmentFault([],
+      `Unrealized bearing geometry of ${part} in ${scene.id}, which bears nothing here`)));
     meshes.set(scene.parts, faces);
     return faces;
   }

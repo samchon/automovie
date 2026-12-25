@@ -11,12 +11,23 @@ import * as THREE from "three";
  * one in the order of addresses, so only such a pair can change when another
  * object comes in.
  */
-export function colorMaskAddresses(addresses: Iterable<string>): Map<string, THREE.Color> {
+export function colorMaskAddresses(
+  addresses: Iterable<string>,
+): Map<string, THREE.Color> {
   const taken: number[][] = [];
   const colors: Map<string, THREE.Color> = new Map();
-  for (const address of [...new Set(addresses)].sort((a: string, b: string): number => (a < b ? -1 : 1)))
-    for (let attempt: number = 0; ; ++attempt) {
-      const digest: string = AutoMovieGeometryTextDigest.sha256(attempt === 0 ? address : `${address}\0${attempt}`).replace("sha256:", "");
+  for (
+    const address of
+    [...new Set(addresses)].sort((
+    a: string,
+    b: string,
+  ): number => (a < b ? -1 : 1))
+  )
+    for (let attempt: number = 0;; ++attempt) {
+      const digest: string = AutoMovieGeometryTextDigest.sha256(attempt === 0 ? address : `${address}\0${attempt}`).replace(
+        "sha256:",
+        "",
+      );
       const color: THREE.Color = new THREE.Color().setHSL(
         parseInt(digest.slice(0, 4), 16) / 0x10000,
         0.6 + (0.4 * parseInt(digest.slice(4, 6), 16)) / 0xff,
@@ -27,7 +38,13 @@ export function colorMaskAddresses(addresses: Iterable<string>): Map<string, THR
       const channels: number[] = [hex >> 16, (hex >> 8) & 0xff, hex & 0xff];
       // A crowded palette asks for less and less, so the search ends.
       const apart: number = APART / (1 + Math.floor(attempt / 64));
-      if (attempt < 1024 && taken.some((other: number[]): boolean => other.every((value: number, i: number): boolean => Math.abs(value - channels[i]!) < apart)))
+      if (
+        attempt < 1024 &&
+        taken.some((other: number[]): boolean => other.every((
+        value: number,
+        i: number,
+      ): boolean => Math.abs(value - channels[i]!) < apart))
+      )
         continue;
       taken.push(channels);
       colors.set(address, color);

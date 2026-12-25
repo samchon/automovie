@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieSequence } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieSequence,
+} from "@automovie/interface";
 
 import type { IEdit } from "../edit-clock/IEdit";
 import type { IBinding } from "./IBinding";

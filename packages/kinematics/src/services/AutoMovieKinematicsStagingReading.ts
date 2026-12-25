@@ -1,4 +1,5 @@
 import type {
+  AutoMovieStagingRank,
   IAutoMovieResolvedDecision,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { DEFAULT_RANKS } from "../internal/staging-reading/DEFAULT_RANKS";
 import { locateDeclared } from "../internal/staging-reading/locateDeclared";
 import { readStaging } from "../internal/staging-reading/readStaging";
 
@@ -29,6 +31,13 @@ export namespace AutoMovieKinematicsStagingReading {
      * statements then stand among the others. Absent, nothing is decided.
      */
     readonly decided?: readonly IAutoMovieResolvedDecision[];
+
+    /**
+     * Ids of the bodies that take their place over from an earlier motion. One that
+     * exists from the begin on needs nothing here that places it. It is read without a
+     * start, and whoever has its state gives it one. Absent, no body goes on.
+     */
+    readonly goesOn?: readonly string[];
   }
 
   /**
@@ -68,7 +77,9 @@ export namespace AutoMovieKinematicsStagingReading {
    * The cost grows with the occurrences of the statements. A staging with faults is
    * read again after each round of them.
    */
-  export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
+  export function read(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
     return readStaging(props);
   }
 
@@ -87,7 +98,28 @@ export namespace AutoMovieKinematicsStagingReading {
    * Entries that were left out still count in the declaration, so a later finding is
    * told where the author looks for it. Without anything left out both places are one.
    */
-  export function locate({ staging, segments }: ILocateProps): readonly (string | number)[] {
+  export function locate(
+    { staging, segments }: ILocateProps,
+  ): readonly (string | number)[] {
     return locateDeclared(staging.leftOut ?? [], segments);
+  }
+
+  /** What is asked about a default rank. */
+  export interface IRankProps {
+    /**
+     * What the wish asks: a relation, a clearance, the place of a centre of mass or
+     * support, or anything else.
+     */
+    readonly of: "relation" | "clearance" | "balance" | "other";
+  }
+
+  /**
+   * Tell the rank of a wish that states none.
+   *
+   * These are the values that `AutoMovieStagingRank` states. Of the other wishes this
+   * is the rank of the first one, and the next ones follow it one by one.
+   */
+  export function defaultRank({ of }: IRankProps): AutoMovieStagingRank {
+    return DEFAULT_RANKS[of];
   }
 }

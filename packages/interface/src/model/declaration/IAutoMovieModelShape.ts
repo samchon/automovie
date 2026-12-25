@@ -6,16 +6,13 @@ import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieSphereShape } from "../IAutoMovieSphereShape";
 import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembly";
 import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
+import type { IAutoMovieModelShapeBlade } from "./IAutoMovieModelShapeBlade";
 import type { IAutoMovieModelShapeConvex } from "./IAutoMovieModelShapeConvex";
 import type { IAutoMovieModelShapeDome } from "./IAutoMovieModelShapeDome";
 import type { IAutoMovieModelShapeDrape } from "./IAutoMovieModelShapeDrape";
 import type { IAutoMovieModelShapeEllipsoid } from "./IAutoMovieModelShapeEllipsoid";
 import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
-import type { IAutoMovieModelShapeFoliage } from "./IAutoMovieModelShapeFoliage";
-import type { IAutoMovieModelShapeGrowth } from "./IAutoMovieModelShapeGrowth";
 import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
-import type { IAutoMovieModelShapeMasonry } from "./IAutoMovieModelShapeMasonry";
-import type { IAutoMovieModelShapeNet } from "./IAutoMovieModelShapeNet";
 import type { IAutoMovieModelShapeOval } from "./IAutoMovieModelShapeOval";
 import type { IAutoMovieModelShapePath } from "./IAutoMovieModelShapePath";
 import type { IAutoMovieModelShapePattern } from "./IAutoMovieModelShapePattern";
@@ -27,19 +24,17 @@ import type { IAutoMovieModelShapeSkin } from "./IAutoMovieModelShapeSkin";
 import type { IAutoMovieModelShapeStone } from "./IAutoMovieModelShapeStone";
 import type { IAutoMovieModelShapeStrap } from "./IAutoMovieModelShapeStrap";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
-import type { IAutoMovieModelShapeSweep } from "./IAutoMovieModelShapeSweep";
 import type { IAutoMovieModelShapeTorus } from "./IAutoMovieModelShapeTorus";
-import type { IAutoMovieModelShapeTrack } from "./IAutoMovieModelShapeTrack";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
  * The shape of a declared part, in the part's own frame and in metres.
  *
- * `strut`, `plate`, `oval`, `strap`, `drape`, `foliage`, `skin` and a scattered
- * `pattern` are laid by what they name, so no connection places them. `sweep`,
- * `revolution`, `net`, `track`, `sheet`, `growth`, `foliage`, `skin` and a
- * `pattern` that is scattered or copies one of these are drawn surfaces without
- * mass or collider. `assembly` places a whole declared model as one part. Every
+ * `strut`, `plate`, `oval`, `strap`, `drape`, `skin` and a scattered `pattern`
+ * are laid by what they name, so no connection places them. `revolution`,
+ * `sheet`, `blade`, `skin` and a `pattern` that is scattered, has no element or
+ * copies one of these are drawn surfaces without mass or collider, unless a part
+ * states that it is `hollow` and gives its surface a mass. `assembly` places a whole declared model as one part. Every
  * other shape is a solid unless its element explicitly requests drawing only.
  * Never infer volume or collision geometry from an open drawing.
  */
@@ -57,23 +52,18 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeDrape
   | IAutoMovieModelShapePath
   | IAutoMovieModelShapeBar
+  | IAutoMovieModelShapeBlade
   | IAutoMovieModelShapeConvex
   | IAutoMovieModelShapeDome
   | IAutoMovieModelShapeEllipsoid
   | IAutoMovieModelShapeStone
   | IAutoMovieModelShapeExtrusion
   | IAutoMovieModelShapeLoft
-  | IAutoMovieModelShapeMasonry
   | IAutoMovieModelShapeRing
   | IAutoMovieModelShapeTorus
   | IAutoMovieModelShapeTube
-  | IAutoMovieModelShapeSweep
   | IAutoMovieModelShapeRevolution
-  | IAutoMovieModelShapeNet
-  | IAutoMovieModelShapeTrack
   | IAutoMovieModelShapeSheet
-  | IAutoMovieModelShapeGrowth
-  | IAutoMovieModelShapeFoliage
   | IAutoMovieModelShapePattern
   | IAutoMovieModelShapeSkin
   | IAutoMovieModelShapeAssembly;

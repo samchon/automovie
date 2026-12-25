@@ -4,6 +4,13 @@
  * hierarchical order-2 Fast Winding Numbers (Barill et al. SIGGRAPH 2018;
  * SideFX `UT_SolidAngle`, MIT License) on a bottom-up refitted static AABB BVH
  * (Bullet GImpact / FCL).
+ *
+ * @reference [libigl](https://github.com/libigl/libigl): the fast winding numbers of
+ * its `UT_SolidAngle`
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the refitted box
+ * hierarchy
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the refitted box
+ * hierarchy
  */
 export interface IRegionSurfaceQuery {
   /** Whether the region submesh has open cut-rim boundary loops (`true` for joint-cut limbs). */

@@ -5,9 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
+import { VACUUM_CLEANER_COLORS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_COLORS";
 import { VACUUM_CLEANER_UNITS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_UNITS";
 import { createVacuumCleanerArchetype } from "../../../internal/vacuum-cleaner/createVacuumCleanerArchetype";
-import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
 
 /** Declares an upright vacuum cleaner. */
 export namespace AutoMovieArchetypeVacuumCleaner {
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    *
    * @param params Source location, optional scene ID and every authored
    *   dimension.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -34,21 +35,21 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    * Places and joints:
    *
    * - `floorHead`: the head's face on the floor, facing down.
-   * - `handle`: the top bar of the loop handle.
+   * - `grip`: the top bar of the loop handle.
    * - `neckHinge`: the wand's lean back over the head, as far as the build says, about
    *   the knuckle between the head's two cheeks.
    * - `powerTrigger`: the trigger under the loop's top bar, pulled up in its slot
    *   until it meets the bar.
-   * - `powerTriggerPad`: the trigger's underside, which a finger pulls up, moving
+   * - `powerTriggerPush`: the trigger's underside, which a finger pulls up, moving
    *   with it.
    * - `wheelSpin`: the two back wheels' shared spin about their axles.
    */
   export type Affordance =
     | "floorHead"
-    | "handle"
+    | "grip"
     | "neckHinge"
     | "powerTrigger"
-    | "powerTriggerPad"
+    | "powerTriggerPush"
     | "wheelSpin";
 
   /**
@@ -82,14 +83,14 @@ export namespace AutoMovieArchetypeVacuumCleaner {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     VACUUM_CLEANER_UNITS;
 
-  /** No measured range; every value is authored. */
+  /** No measured range; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
   /**
-   * One authored layout, not a measured specimen, for display and for callers
-   * without one. Pass it, or your own, to {@link create}.
+   * One layout for display and for callers without a measured cleaner. Its
+   * sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> = {
     headWidth: 0.3,
@@ -112,16 +113,18 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `vacuumCleaner`. */
     id?: string;
   }
 
-  /** How a cleaner is made: shares of the named size, and colours. */
+  /** How a cleaner is made, in shares of the named size. */
   export interface IBuild {
-
     /** How far the head's upper and lower edges are cut in, of its height. */
     bevel: number;
 
@@ -199,20 +202,25 @@ export namespace AutoMovieArchetypeVacuumCleaner {
 
     /** How far the wand leans back, degrees. */
     lean: number;
-
-    /** Colour of the head, the cheeks and the canister. */
-    color: string;
-
-    /** Colour of the wheels, the knuckle, the handle and the housing. */
-    dark: string;
-
-    /** Colour of the wand and the axles. */
-    metal: string;
-
-    /** Colour of the trigger. */
-    triggerColor: string;
   }
 
-  /** The making of a cleaner whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a cleaner whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = VACUUM_CLEANER_BUILD;
+
+  /**
+   * What of a cleaner has a color of its own:
+   *
+   * - `body`: the head, the cheeks and the canister.
+   * - `dark`: the wheels, the knuckle, the handle and the housing.
+   * - `metal`: the wand and the axles.
+   * - `trigger`: the trigger.
+   */
+  export type Colored = "body" | "dark" | "metal" | "trigger";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    VACUUM_CLEANER_COLORS;
 }

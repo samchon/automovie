@@ -2,9 +2,12 @@ import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieM
 import type { IAutoMovieStagedBody } from "./IAutoMovieStagedBody";
 import type { IAutoMovieStagedCurve } from "./IAutoMovieStagedCurve";
 import type { IAutoMovieStagedEvent } from "./IAutoMovieStagedEvent";
+import type { IAutoMovieStagedGroup } from "./IAutoMovieStagedGroup";
 import type { IAutoMovieStagedInstant } from "./IAutoMovieStagedInstant";
+import type { IAutoMovieStagedLayer } from "./IAutoMovieStagedLayer";
 import type { IAutoMovieStagedOrder } from "./IAutoMovieStagedOrder";
 import type { IAutoMovieStagedRelation } from "./IAutoMovieStagedRelation";
+import type { IAutoMovieStagedSurface } from "./IAutoMovieStagedSurface";
 
 /**
  * The played form of a staging: curves, stored states and events.
@@ -53,4 +56,16 @@ export interface IAutoMovieStagedMotion {
 
   /** The seconds that were found for the declared instants. */
   readonly instants: readonly IAutoMovieStagedInstant[];
+
+  /**
+   * When each group, cycle and choice lasted, one for each pass around it. One in which
+   * nothing happened is not listed. Absent, the motion does not tell.
+   */
+  readonly groups?: readonly IAutoMovieStagedGroup[];
+
+  /** The waves of the declared fluids that a part shows. Absent, there are none. */
+  readonly surfaces?: readonly IAutoMovieStagedSurface[];
+
+  /** The matter that lies over links. Absent, there is none. */
+  readonly layers?: readonly IAutoMovieStagedLayer[];
 }

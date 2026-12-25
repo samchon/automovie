@@ -1,39 +1,39 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_POT_SOURCE } from "./VESSEL_POT_SOURCE";
 import { VESSEL_SAUCEPAN_SOURCE } from "./VESSEL_SAUCEPAN_SOURCE";
 import { VESSEL_VASE_SOURCE } from "./VESSEL_VASE_SOURCE";
 
 export const VESSEL_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeVessel.Kind,
+    IVesselInputs.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeVessel.Dimension, IAutoMovieModelBand>>
+      Partial<Record<IVesselInputs.Dimension, IAutoMovieModelValue>>
     >
   >
 > = {
   bowl: {},
   ashtray: {},
   saucepan: {
-    diameter: AutoMovieArchetypeBand.metres(0.17, 0.17, VESSEL_SAUCEPAN_SOURCE),
-    height: AutoMovieArchetypeBand.metres(0.1, 0.1, VESSEL_SAUCEPAN_SOURCE),
+    diameter: AutoMovieArchetypeBand.value("m", 0.17, VESSEL_SAUCEPAN_SOURCE),
+    height: AutoMovieArchetypeBand.value("m", 0.1, VESSEL_SAUCEPAN_SOURCE),
   },
   stockpot: {
-    diameter: AutoMovieArchetypeBand.metres(
-      9 * AutoMovieArchetypeUnits.INCH,
+    diameter: AutoMovieArchetypeBand.value(
+      "m",
       9 * AutoMovieArchetypeUnits.INCH,
       VESSEL_POT_SOURCE,
     ),
-    height: AutoMovieArchetypeBand.metres(
-      6 * AutoMovieArchetypeUnits.INCH,
+    height: AutoMovieArchetypeBand.value(
+      "m",
       6 * AutoMovieArchetypeUnits.INCH,
       VESSEL_POT_SOURCE,
     ),
   },
   vase: {
-    height: AutoMovieArchetypeBand.metres(0.3, 0.3, VESSEL_VASE_SOURCE),
+    height: AutoMovieArchetypeBand.value("m", 0.3, VESSEL_VASE_SOURCE),
   },
 };

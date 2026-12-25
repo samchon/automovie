@@ -16,14 +16,7 @@ import { armourRecordDimensions } from "./armourRecordDimensions";
  *   https://collectionapi.metmuseum.org/public/collection/v1/objects/26453
  *   being the first.
  */
-export const ARMOUR_MODELS: Readonly<{
-  [K in AutoMovieArchetypeArmour.Kind]: Readonly<
-    Record<
-      AutoMovieArchetypeArmour.IKindModels[K],
-      Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>>
-    >
-  >;
-}> = {
+export const ARMOUR_MODELS = {
   openHelmet: {
     met26453: armourRecordDimensions(24.1, 28.6, 33.7, 2984),
     met25388: armourRecordDimensions(26.7, 23.5, 39.37, 2769),
@@ -59,4 +52,11 @@ export const ARMOUR_MODELS: Readonly<{
     met22970: armourRecordDimensions(35.3, 12.7, 11.4, 669),
     met22276: armourRecordDimensions(38.3, 11.7, 14.3, 854),
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeArmour.Kind,
+    Readonly<
+      Record<string, Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>>>
+    >
+  >
+>;

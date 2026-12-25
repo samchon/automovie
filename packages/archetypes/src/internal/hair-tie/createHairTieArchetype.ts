@@ -9,12 +9,13 @@ import type {
 import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
+import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
 
@@ -30,7 +31,7 @@ const BENDS = [
   {
     part: "bendLeft",
     joint: "stretch",
-    grip: "stretchGripLeft",
+    grip: "leftStretchGrip",
     sign: 1,
     end: "min",
     arc: { from: -82.5, to: 82.5 },
@@ -38,7 +39,7 @@ const BENDS = [
   {
     part: "bendRight",
     joint: "stretchRight",
-    grip: "stretchGripRight",
+    grip: "rightStretchGrip",
     sign: -1,
     end: "max",
     arc: { from: 97.5, to: 262.5 },
@@ -54,9 +55,7 @@ const STRANDS = [
 /**
  * An elastic loop lying flat, drawn apart along X into a long loop.
  *
- * @todo Waits for a joint of the engine that states the force of a spring along
- *   its travel. Then `stretch` states the band's measured pull, which closes the
- *   loop and holds the hair.
+ * A staging draws it out and lets it close by `stretch`. The band states no pull.
  */
 export function createHairTieArchetype(
   params: AutoMovieArchetypeHairTie.IParams,
@@ -65,13 +64,13 @@ export function createHairTieArchetype(
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
   const radius = difference(scaled(0.5, quantity("diameter")), tube);
-  const color = params.kind === "scrunchie" ? "#8b5a83" : "#1d1f22";
+  const looks = HAIR_TIE_LOOKS[params.kind];
+  const color = params.color ?? looks.color;
   const centre = (
     id: "wristWear" | "hairWear",
     out: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "socket",
     at: {
       part: null,
       offset: { y: tube },
@@ -82,30 +81,27 @@ export function createHairTieArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "hairTie",
-    name: params.kind === "scrunchie" ? "scrunchie" : "elastic hair band",
+    name: params.name ?? looks.name,
     draw: withReference<Dimension>(
       {
         family: "hairTie",
         units: HAIR_TIE_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, {
+        // Estimates, which stand until the author states the sizes.
+        laws: {
           widest: scaled(2.5, quantity("diameter")),
-        }),
-        limits: {
-          ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
-            diameter: "A loop has a diameter.",
-            thickness: "A band has a thickness.",
-            stretch: "Each side of the loop draws out.",
-            mass: "A tie has a weight.",
-          }),
-          ...statedLimits<Dimension>(params, HAIR_TIE_UNITS, {
-            widest: "Elastic gives up to a width.",
-          }),
         },
+        limits: authoredLimits<Dimension>(HAIR_TIE_UNITS, {
+          diameter: "A loop has a diameter.",
+          thickness: "A band has a thickness.",
+          stretch: "Each side of the loop draws out.",
+          mass: "A tie has a weight.",
+          widest: "Elastic gives up to a width.",
+        }),
         constraints: [
           {
-            terms: { diameter: 1, thickness: -3 },
+            terms: { diameter: 1, thickness: -2 },
             minimum: 0,
             reason: "A loop has an opening inside its band.",
           },
@@ -156,9 +152,7 @@ export function createHairTieArchetype(
           offset: { x: scaled(sign, radius), y: tube },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: sign, y: 0, z: 0 } },
         },
-        ...(joint === "stretch"
-          ? { travel: quantity("stretch") }
-          : { follows: { type: "ratio", id: "stretch", ratio: 1 } }),
+        ...(joint === "stretch" ? { travel: quantity("stretch") } : {}),
         carries: [part],
         rides: null,
       }),
@@ -169,7 +163,6 @@ export function createHairTieArchetype(
       ...BENDS.map(
         ({ grip, joint, sign }): Node<IAutoMovieModelSite<Affordance>> => ({
           id: grip,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: null,
@@ -180,23 +173,27 @@ export function createHairTieArchetype(
             },
           },
           rides: joint,
-          grip: "precision",
           aperture: thickness,
         }),
       ),
       {
-        id: "mouthHold",
-        kind: "handle",
+        id: "mouthGrip",
         symmetry: "round",
         at: {
           part: null,
           offset: { y: tube, z: radius },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
       },
     ]),
+    rig: {
+      couplings: [geared<Dimension>("stretchRight", "stretch")],
+      symmetries: sidesAlike([
+        ["stretch", "stretchRight"],
+        ["leftStretchGrip", "rightStretchGrip"],
+      ]),
+    },
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

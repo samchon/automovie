@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedLoose, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import type {
+  IAutoMovieStagedLoose,
+  IAutoMovieStagedSamplePresent,
+} from "@automovie/interface";
 
 /** What draws the loose parts of one body. */
 export interface ILooseParts {
@@ -9,5 +12,7 @@ export interface ILooseParts {
   readonly learn: (blocks: readonly IAutoMovieStagedLoose[]) => void;
 
   /** Draw the points of one sample. The object of the model stands where the sample puts it. */
-  readonly write: (sample: Pick<IAutoMovieStagedSamplePresent, "loose" | "cells">) => void;
+  readonly write: (
+    sample: Pick<IAutoMovieStagedSamplePresent, "loose" | "cells">,
+  ) => void;
 }

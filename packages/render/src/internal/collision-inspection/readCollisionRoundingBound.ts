@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
+
 /**
  * Bound the rounding in the distance between points of placed surfaces, in
  * metres.
@@ -34,11 +36,8 @@ export function readCollisionRoundingBound(
       if (sum > largest) largest = sum;
     }
   }
-  return 2 * Math.sqrt(3) * OPERATIONS * UNIT_ROUNDOFF * largest;
+  return 2 * Math.sqrt(3) * OPERATIONS * DRAWN_ROUNDOFF * largest;
 }
 
 /** Roundings in one drawn coordinate: two of storage, four of the sum. */
 const OPERATIONS: number = 6;
-
-/** Largest relative error of rounding to the 32-bit format. */
-const UNIT_ROUNDOFF: number = 2 ** -24;

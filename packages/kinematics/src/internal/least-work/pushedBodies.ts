@@ -8,7 +8,9 @@ import { movingBodies } from "./movingBodies";
  * The frame in whose axes a force is stated, and that of a fluid or a field, are pushed by
  * nothing. A tie pulls at both of its ends and at all that it runs over.
  */
-export function pushedBodies({ statement, frames, sets }: IAutoMovieResolvedStatement): readonly number[] {
+export function pushedBodies(
+  { statement, frames, sets }: IAutoMovieResolvedStatement,
+): readonly number[] {
   if (statement.type !== "influence") return [];
   switch (statement.law.type) {
     case "force":

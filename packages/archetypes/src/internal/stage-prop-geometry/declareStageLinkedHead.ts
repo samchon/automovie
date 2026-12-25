@@ -12,7 +12,9 @@ const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
  * its axis out of the silhouette along `+Z`; the upper turns on the lower about
  * an axis square to the first, so the ball leaves the silhouette's plane.
  */
-export function declareStageLinkedHead(): IStageWeaponHead {
+export function declareStageLinkedHead(
+  colors: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Colored, string>>,
+): IStageWeaponHead {
   const height = dim("height");
   const radius = scaled(0.5, dim("linkDiameter"));
   const pivot = { part: "shaft", align: { y: "max" } } as const;
@@ -26,12 +28,12 @@ export function declareStageLinkedHead(): IStageWeaponHead {
     parts: [
       {
         id: "connector",
-        color: "#6b7075",
+        color: colors.links,
         shape: { type: "strut", radius, from: pivot, to: knuckle },
       },
       {
         id: "connectorEnd",
-        color: "#6b7075",
+        color: colors.links,
         shape: {
           type: "strut",
           radius,
@@ -41,9 +43,14 @@ export function declareStageLinkedHead(): IStageWeaponHead {
       },
       {
         id: "ornament",
-        color: "#53575b",
+        color: colors.head,
         shape: { type: "sphere", radius: scaled(0.5, dim("headWidth")) },
       },
+    ],
+    // The lower link ends in the ball's middle, and the two links meet at the knuckle.
+    fits: [
+      { parts: ["connector", "connectorEnd"], depth: radius },
+      { parts: ["connectorEnd", "ornament"], depth: scaled(0.5, dim("headWidth")) },
     ],
     connections: [
       {
@@ -76,8 +83,6 @@ export function declareStageLinkedHead(): IStageWeaponHead {
     sites: [
       {
         id: "end",
-        kind: "surface",
-        direction: "along",
         at: { part: "ornament", align: { y: "max" } },
       },
     ],

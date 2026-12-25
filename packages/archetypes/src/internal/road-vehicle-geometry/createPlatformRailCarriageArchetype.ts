@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { RAIL_PLATFORM_BUILD } from "./RAIL_PLATFORM_BUILD";
+import { RAIL_PLATFORM_COLORS } from "./RAIL_PLATFORM_COLORS";
 
 /** A stretch of platform, level with the floor of the vehicle beside it. */
 export function createPlatformRailCarriageArchetype(
@@ -13,6 +14,7 @@ export function createPlatformRailCarriageArchetype(
     ...RAIL_PLATFORM_BUILD,
     ...params.build,
   };
+  const colors = { ...RAIL_PLATFORM_COLORS, ...params.colors };
   const { depth, height, length, strip } = build;
   return {
     type: "model",
@@ -29,20 +31,19 @@ export function createPlatformRailCarriageArchetype(
         size: [strip, height, length],
         on: { part: null, offset: { x: 0.5 * build.vehicleWidth + build.gap } },
         by: { x: "min", y: "min" },
-        color: build.stripColor,
+        color: colors.strip,
       },
       {
         id: "platform-deck",
         size: [depth - strip, height, length],
         on: { part: "platform-edge-strip", align: { x: "max", y: "min" } },
         by: { x: "min", y: "min" },
-        color: build.deckColor,
+        color: colors.deck,
       },
     ]),
     sites: touching([
       {
         id: "platform",
-        kind: "surface",
         at: {
           part: "platform-edge-strip",
           align: { x: "min", y: "max" },
@@ -53,7 +54,6 @@ export function createPlatformRailCarriageArchetype(
       },
       {
         id: "platformEdge",
-        kind: "ledge",
         at: {
           part: "platform-edge-strip",
           align: { x: "min", y: "max" },

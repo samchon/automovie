@@ -4,23 +4,25 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RUNNER_SLED_MODELS } from "../../../internal/sport-implements/RUNNER_SLED_MODELS";
 import { RUNNER_SLED_REFERENCE } from "../../../internal/sport-implements/RUNNER_SLED_REFERENCE";
 import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLED_UNITS";
 import { createRunnerSledArchetype } from "../../../internal/sport-implements/createRunnerSledArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the recreational runner sled a seated rider rides downhill. */
+/** A snow sled on two steel runners that a seated rider steers. */
 export namespace AutoMovieArchetypeRunnerSled {
   /**
    * A steel-runner sled: a birch deck on two runners, with a steering bar ahead
    * of the deck where the runners curl up.
    *
    * The sled runs forward along `+Z`, centred on the origin, its runners on the
-   * snow at `y = 0`. A rider sits on `deck` facing `+Z`, hips `seat` ahead of
+   * snow at `y = 0`. A rider sits on `top` facing `+Z`, hips `seat` ahead of
    * the deck's rear edge, hands on the deck's side edges beside those hips and
    * feet against the steering bar, which turns about its middle. The runners
    * are straight and do not bend after the bar. Length, width, height and mass
-   * are Paricon's, or a `specimen`'s own; the rest is authored.
+   * are Paricon's, or a `specimen`'s own; the rest is an estimate.
    *
    * @param params The sled model, the authored sizes and the scene id.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -36,7 +38,7 @@ export namespace AutoMovieArchetypeRunnerSled {
   /**
    * The affordance ids:
    *
-   * - `deck`: the deck's top, where the rider sits.
+   * - `top`: the deck's top, where the rider sits.
    * - `leftRail`, `rightRail`: the deck's side edges beside the seated hips, the
    *   rider's left (`+X`) and right hand's hold.
    * - `leftFoot`, `rightFoot`: the steering bar's rear face where the rider's
@@ -46,7 +48,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    *   right foot pushes, points the sled to the rider's left.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "leftRail"
     | "rightRail"
     | "leftFoot"
@@ -109,7 +111,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    * - `flexibleFlyer48`: the 48 in sled, 12 lb.
    * - `flexibleFlyer60`: the 60 in sled, 14 lb.
    */
-  export type Model = "flexibleFlyer54" | "flexibleFlyer48" | "flexibleFlyer60";
+  export type Model = keyof typeof RUNNER_SLED_MODELS;
 
   /**
    * Each sled's assembled figures: Paricon's items 1054,
@@ -121,16 +123,38 @@ export namespace AutoMovieArchetypeRunnerSled {
   > = RUNNER_SLED_MODELS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `runners`: the steel runners and what stands on them.
+   * - `wood`: the deck and the steering bar.
+   */
+  export type Colored = "runners" | "wood";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.runnerSled;
+
+  /**
    * The parameters: the sled model, the authored sizes and the scene id. A
    * `specimen` states what a maker would list; a listed sled brings its own.
    */
   export interface IParams
     extends Record<Authored, number>, Partial<Record<Listed | Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /** Paricon's sled or `specimen`; a listed one, drawn from the seed, when absent. */
     model?: Model | "specimen";
 
     /** The model's id, unique in a scene; `runnerSled` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(RUNNER_SLED_MODELS),
+  } as const;
 }

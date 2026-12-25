@@ -9,7 +9,7 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
 
 /**
  * The uniforms of one march draw: the linear colour and depth, the camera,
- * the medium, the sample's dither shift, the alpha matte and every light, each
+ * the media, the sample's dither shift, the alpha matte and every light, each
  * light's shadow only when it casts one.
  *
  * The camera's world matrix must be current. The dither shift of sample
@@ -18,7 +18,7 @@ import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
  */
 export function buildFilmMediumUniforms(
   props: Pick<IFilmMediumPassProps, "camera" | "linear" | "index" | "alpha">,
-  medium: IAutoMovieMedium,
+  media: readonly IAutoMovieMedium[],
   lights: readonly IMediumLight[],
 ): Record<string, THREE.IUniform> {
   const { camera, linear } = props;
@@ -33,13 +33,19 @@ export function buildFilmMediumUniforms(
     uOrthographic: {
       value: isOrthographicCamera(camera) ? 1 : 0,
     },
-    uScattering: { value: medium.scattering },
-    uExtinction: { value: medium.scattering + medium.absorption },
-    uAnisotropy: { value: medium.anisotropy },
+    uScattering: { value: media.map((item): number => item.scattering) },
+    uExtinction: {
+      value: media.map((item): number => item.scattering + item.absorption),
+    },
+    uAnisotropy: { value: media.map((item): number => item.anisotropy) },
+    uPlaced: { value: media.map((item): number => item.within ? 1 : 0) },
+    uToPlace: { value: media.map(toPlace) },
     uShift: { value: (props.index * FILM_MEDIUM_DITHER_STEP) % 1 },
     uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
   };
-  lights.forEach(({ values, shadow }: IMediumLight, i: number): void => {
+  lights.forEach(({ kind, values, shadow }: IMediumLight, i: number): void => {
+    for (const [name, value] of Object.entries(kind.medium.shared ?? {}))
+      uniforms[name] = { value };
     const bound: Record<string, unknown> = {
       ...values,
       ...(shadow === null ? {} : {
@@ -48,7 +54,19 @@ export function buildFilmMediumUniforms(
         ...MEDIUM_SHADOWS[shadow.kind].values(shadow),
       }),
     };
-    for (const [name, value] of Object.entries(bound)) uniforms[`${name}${i}`] = { value };
+    for (const [name, value] of Object.entries(bound))
+      uniforms[`${name}${i}`] = { value };
   });
   return uniforms;
+}
+
+/** From the scene to the frame where the place of a medium is the unit sphere. */
+function toPlace({ within }: IAutoMovieMedium): THREE.Matrix4 {
+  const matrix: THREE.Matrix4 = new THREE.Matrix4();
+  if (within === undefined) return matrix;
+  return matrix.compose(
+    new THREE.Vector3().copy(within.center),
+    new THREE.Quaternion().copy(within.rotation),
+    new THREE.Vector3().copy(within.radii),
+  ).invert();
 }

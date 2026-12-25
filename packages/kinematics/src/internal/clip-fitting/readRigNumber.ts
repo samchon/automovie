@@ -1,7 +1,12 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieFrameBody, IAutoMovieResolvedRig, IAutoMovieStagingNumber, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFrameBody,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingNumber,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { clipPlaceAt } from "./clipPlaceAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { placeRigSite } from "./placeRigSite";
 import { sweepClipPose } from "./sweepClipPose";
@@ -13,21 +18,38 @@ import { sweepClipPose } from "./sweepClipPose";
  * @param body The body that has the rig. No other one is known here.
  * @returns `null` when it follows from a seed, from the weight or from another body.
  */
-export function readRigNumber(rig: IAutoMovieResolvedRig, body: string, value: IAutoMovieStagingNumber): number | null {
+export function readRigNumber(
+  rig: IAutoMovieResolvedRig,
+  body: string,
+  value: IAutoMovieStagingNumber,
+): number | null {
   if (typeof value === "number") return value;
   switch (value.type) {
     case "range": {
-      const found: ReturnType<typeof findRigCoordinates> = value.coordinate.body === body ? findRigCoordinates(rig, value.coordinate) : null;
+      const found: ReturnType<typeof findRigCoordinates> = value.coordinate.body === body
+        ? findRigCoordinates(rig, value.coordinate)
+        : null;
       if (!found) return null;
-      const least: number = found.coordinates.reduce((sum, one) => sum + rig.coordinates[one]!.least, 0);
-      const most: number = found.coordinates.reduce((sum, one) => sum + rig.coordinates[one]!.most, 0);
-      return least > -Infinity && most < Infinity ? least + value.share * (most - least) : null;
+      const least: number = found.coordinates.reduce(
+        (sum, one) => sum + rig.coordinates[one]!.least,
+        0,
+      );
+      const most: number = found.coordinates.reduce(
+        (sum, one) => sum + rig.coordinates[one]!.most,
+        0,
+      );
+      return least > -Infinity && most < Infinity
+        ? least + value.share * (most - least)
+        : null;
     }
     case "length": {
       const frames: Float64Array = sweepClipPose(rig, {
-        root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+        root: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
       });
-      const [from, to] = [value.from, value.to].map((frame) => (frame.body === body ? placeAtRest(rig, frames, frame) : null));
+      const [from, to] = [value.from, value.to].map(
+        (frame) => (frame.body === body ? placeAtRest(rig, frames, frame) : null),
+      );
       return from && to ? value.share * V.distance(from, to) : null;
     }
     case "drawn":
@@ -40,10 +62,18 @@ export function readRigNumber(rig: IAutoMovieResolvedRig, body: string, value: I
 }
 
 /** Where a link or a site on one stands. `null` for loose matter and for a place on a surface. */
-function placeAtRest(rig: IAutoMovieResolvedRig, frames: Float64Array, { frame, at }: IAutoMovieFrameBody): IAutoMovieVector3 | null {
+function placeAtRest(
+  rig: IAutoMovieResolvedRig,
+  frames: Float64Array,
+  { frame, at }: IAutoMovieFrameBody,
+): IAutoMovieVector3 | null {
   if (at) return null;
-  const link: number = frame === undefined ? 0 : rig.links.findIndex(({ id }) => id === frame);
-  if (link >= 0) return clipPlaceAt(frames, 7 * link);
+  const link: number = frame === undefined
+    ? 0
+    : rig.links.findIndex(({ id }) => id === frame);
+  if (link >= 0) return vectorAt(frames, 7 * link);
   const site: number = rig.sites.findIndex(({ id }) => id === frame);
-  return site >= 0 && rig.sites[site]!.link >= 0 ? placeRigSite(rig, frames, site).position : null;
+  return site >= 0 && rig.sites[site]!.link >= 0
+    ? placeRigSite(rig, frames, site).position
+    : null;
 }

@@ -36,7 +36,9 @@ export function readStagedCurve(
     const at: number = 4 * (curve.width * spot.piece + c);
     const rise: number =
       curve.repeats === undefined ? 0 : spot.pass * curve.repeats.rise[c]!;
-    values[offset + c] = cubicValue(curve.coefficients, at, spot.seconds) + rise;
+    values[offset +
+      c] =
+      cubicValue(curve.coefficients, at, spot.seconds) + rise;
     if (rates !== null)
       rates[offset + c] = spot.outside
         ? 0

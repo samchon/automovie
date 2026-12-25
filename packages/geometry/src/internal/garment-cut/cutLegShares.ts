@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentLeg, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentLeg,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { cutCross } from "./cutCross";
 import { cutLength } from "./cutLength";
@@ -24,9 +27,12 @@ export function cutLegShares(
     let passed: number = 0;
     for (let i: number = 1; i < points.length; ++i) {
       const chord: number = cutLength([points[i - 1]!, points[i]!]);
-      for (const t of cutCross(points[i - 1]!, points[i]!, lines, near)) stops.push((passed + chord * t) / length);
+      for (const t of cutCross(points[i - 1]!, points[i]!, lines, near))
+        stops.push((passed + chord * t) / length);
       passed += chord;
-      if (i < points.length - 1 && (!sampled || spacing === Infinity)) stops.push(passed / length);
+      if (i < points.length - 1 && (!sampled ||
+        spacing === Infinity))
+        stops.push(passed / length);
     }
   }
   const shares: number[] = [];
@@ -35,7 +41,8 @@ export function cutLegShares(
     if ((to - from) * reach <= near) continue;
     const count: number = Math.max(1, Math.ceil((to - from) * reach / spacing));
     if (count >= 0xffffffff) throw new RangeError("Invalid dart leg");
-    for (let j: number = 1; j < count; ++j) shares.push(from + (to - from) * (j / count));
+    for (let j: number = 1; j < count; ++j)
+      shares.push(from + (to - from) * (j / count));
     shares.push(to);
     from = to;
   }

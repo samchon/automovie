@@ -7,8 +7,6 @@ import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-
 /**
  * A pistol's slide, open below over its barrel: the top with the left wall, the
  * right wall before and behind the ejection port, and the breech block that
@@ -79,3 +77,5 @@ export function declarePistolSlide(
     ],
   };
 }
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;

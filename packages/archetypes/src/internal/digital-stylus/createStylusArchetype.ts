@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
 import { STYLUS_COLORS } from "./STYLUS_COLORS";
@@ -30,7 +30,7 @@ export function createStylusArchetype(
     location,
     id: id ?? "stylus",
     name: "stylus",
-    draw: takeStatedSizes<AutoMovieArchetypeStylus.Dimension>({
+    draw: {
       family: "stylus",
       units: STYLUS_UNITS,
       seed,
@@ -107,7 +107,7 @@ export function createStylusArchetype(
           reason: "A pressed side button does not sink below the barrel.",
         },
       ],
-    }),
+    },
     // The side button lies on the barrel, between the nose and the eraser.
     relations: [
       { type: "apart", things: ["button"], from: ["nose", "eraser"] },
@@ -174,7 +174,9 @@ export function createStylusArchetype(
     joints: [
       {
         id: "sideButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "button", align: { y: "max" } },
         travel: { dimension: "buttonTravel" },
         carries: ["button"],
@@ -183,26 +185,21 @@ export function createStylusArchetype(
     ],
     sites: touching([
       {
-        id: "sideButtonPad",
-        kind: "surface",
+        id: "sideButtonPush",
         at: { part: "button", align: { y: "max" } },
         width: { dimension: "buttonWidth" },
         depth: { dimension: "buttonLength" },
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "button", align: { y: "min", z: "max" } },
         to: { part: "nose", align: { y: "max" } },
         rides: null,
-        grip: "precision",
         aperture: diameter,
       },
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "nose",
           align: { y: "min" },
@@ -212,8 +209,6 @@ export function createStylusArchetype(
       },
       {
         id: "eraserEnd",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "eraser",
           align: { y: "min" },

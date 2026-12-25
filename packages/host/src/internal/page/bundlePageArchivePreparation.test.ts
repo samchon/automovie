@@ -16,7 +16,7 @@ describe("bundlePageArchivePreparation", (): void => {
     const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-stages-"));
     const write = (name: string, text: string): void => fs.writeFileSync(path.join(root, name), text);
     try {
-      write("prepare.ts", `import { cut } from "./cut";\nexport const prepare = () => cut(1);\n`);
+      write("prepare.ts", `import { cut } from "./cut";\nexport const prepareArchive = () => cut(1);\n`);
       write("cut.ts", `export const cut = (x: number): number => x + 1;\n`);
       write("sew.ts", `export const sewCloth = (x: number): number => x * 2;\n`);
       assert.deepEqual(await readPrograms(esbuild, root), {}, "a preparation without a list of stages");
@@ -41,7 +41,6 @@ async function readPrograms(esbuild: typeof Esbuild, root: string): Promise<Reco
     esbuild,
     root,
     path.join(root, "prepare.ts"),
-    "prepare",
     "sentinel:",
   );
   const start: RegExpExecArray | null = /module\.exports\.start\((\{.*\})\);\n$/u.exec(script);

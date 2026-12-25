@@ -1,8 +1,10 @@
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanHandFrame,
-} from "@automovie/interface";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanHandFrame } from "../IHumanHandFrame";
 
 /**
  * A unit direction turned from the hand's axis across the hand toward the
@@ -13,7 +15,7 @@ import type {
  * @param flexion Turn toward the palm, degrees.
  */
 export function humanHandJointsToward(
-  frame: IAutoMovieHumanHandFrame,
+  frame: IHumanHandFrame,
   spread: number,
   flexion: number,
 ): AutoMovieVector3Tuple {

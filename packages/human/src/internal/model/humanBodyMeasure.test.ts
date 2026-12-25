@@ -12,10 +12,11 @@ test("armour reads measured radii without requiring an admissible survey or skel
     type: "tape", name: "forearmRadius", anatomy: { forearmCircumference: 240 },
   });
   assert.ok(tape.success && Math.abs(tape.value - 0.03819718634205488) < Number.EPSILON);
-  assert.ok(!humanBodyMeasure({
+  const likely = humanBodyMeasure({
     type: "tape", name: "forearmRadius", anatomy: { stature: 1750, sex: "male" },
     prior: { type: "mass", massKg: 80, ageYears: 30 },
-  }).success);
+  });
+  assert.ok(likely.success && likely.value > 0.035 && likely.value < 0.055);
   const stature = humanBodyMeasure({ type: "tape", name: "stature", anatomy: { stature: 1750 } });
   assert.ok(stature.success && stature.value === 1.75);
   const forearm = {
@@ -33,7 +34,16 @@ test("armour reads measured radii without requiring an admissible survey or skel
   assert.ok(!humanBodyMeasure({ ...forearm, stations: [...forearm.stations, forearm.stations[0]] }).success);
 });
 
-test("a single prediction agrees with the whole survey and preserves an excluded age", (): void => {
+test("a girth of the person gives the radius of a round limb or neck", (): void => {
+  for (const [name, field] of [
+    ["neckRadius", "neckCircumference"], ["upperArmRadius", "axillaryArmCircumference"], ["shankRadius", "calfCircumference"],
+  ] as const) {
+    const read = humanBodyMeasure({ type: "tape", name, anatomy: { [field]: 100 * Math.PI } });
+    assert.ok(read.success && Math.abs(read.value - 0.05) < 1e-12, name);
+  }
+});
+
+test("a single prediction agrees with all of them and an age beyond the survey is named", (): void => {
   const prior: IAutoMovieHumanSurveyPrior = { type: "mass", ageYears: 30, massKg: 68 };
   const anatomy = { sex: "female", stature: 1630 } as const;
   const all = humanAnthropometry(anatomy, prior);
@@ -45,10 +55,11 @@ test("a single prediction agrees with the whole survey and preserves an excluded
   const radius = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy, prior });
   assert.ok(radius.success);
   assert.ok(Math.abs(2000 * Math.PI * radius.value - all.value.calfCircumference.value) < 1e-12);
-  const unavailable = humanBodyMeasure({
-    type: "tape", name: "shankRadius", anatomy, prior: { ...prior, ageYears: 57 },
+  const child = humanBodyMeasure({
+    type: "tape", name: "shankRadius", anatomy, prior: { ...prior, ageYears: 9 },
   });
-  assert.ok(!unavailable.success && unavailable.errors[0]!.reason === "age");
+  assert.ok(child.success && child.value === radius.value);
+  assert.ok(child.warnings?.some((warning) => warning.path === "$.prior.ageYears"));
   assert.ok(!humanBodyMeasure({ type: "tape", name: "chestBreadth", anatomy: {}, prior }).success);
 });
 
@@ -61,6 +72,25 @@ test("hip height needs both centres, without axes, calipers or a mass", (): void
   assert.ok(read.success && Math.abs(read.value - 0.95) < Number.EPSILON);
   for (const stations of [[left], [left, { ...right, source: " " }], [left, { ...right, point: undefined }]])
     assert.ok(!humanBodyMeasure({ type: "joint", name: "hipHeight", stations }).success);
-  assert.ok(!humanBodyMeasure({ type: "pair", name: "footLength", left: 240, right: undefined }).success);
-  assert.ok(!humanBodyMeasure({ type: "pair", name: "handBreadth", left: 90, right: -1 }).success);
+});
+
+test("a number that no field admits leaves the answer to the rest, with a warning", (): void => {
+  const foot = humanBodyMeasure({ type: "pair", name: "footLength", left: 240, right: undefined });
+  assert.ok(foot.success && foot.value === 0.24);
+  assert.deepEqual(foot.warnings?.map(({ path }) => path), ["$.parameters.extremities.feet.right.footLength"]);
+  const hand = humanBodyMeasure({ type: "pair", name: "handBreadth", left: 90, right: -1 });
+  assert.ok(hand.success && hand.value === 0.09);
+  assert.deepEqual(hand.warnings?.map(({ value }) => value), [-1]);
+  const neither = humanBodyMeasure({ type: "pair", name: "footLength", left: undefined, right: -1 });
+  assert.ok(!neither.success && neither.errors.length === 1 && neither.warnings?.length === 2);
+
+  const prior: IAutoMovieHumanSurveyPrior = { type: "mass", ageYears: 30, massKg: 68 };
+  const anatomy = { sex: "female", stature: 1630 } as const;
+  const likely = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy, prior });
+  const read = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy: { ...anatomy, calfCircumference: -5 }, prior });
+  assert.ok(likely.success && read.success && read.value === likely.value);
+  assert.ok(read.warnings?.some(({ path }) => path === "$.body.anatomy.calfCircumference"));
+
+  const mass = humanBodyMeasure({ type: "mass", massKg: 68, prior: undefined, stature: -1 });
+  assert.ok(mass.success && mass.value === 68 && mass.warnings?.length === 1);
 });

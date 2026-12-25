@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
+import type { IAutoMovieRigCouplingTie } from "./IAutoMovieRigCouplingTie";
 
 /**
  * A coordinate that follows how far a ball has swung away from one direction.
@@ -8,7 +9,8 @@ import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
  * the ball. The twist takes no part. So a base goes along with the raising of what hangs on
  * it, whichever way that is raised.
  */
-export interface IAutoMovieRigCouplingSwing {
+export interface IAutoMovieRigCouplingSwing
+  extends Omit<IAutoMovieRigCouplingTie, "oneWay"> {
   /** The variant. */
   readonly type: "swing";
 

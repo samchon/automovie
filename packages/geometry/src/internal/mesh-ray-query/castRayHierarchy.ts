@@ -1,6 +1,3 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieDetailedMeshRayHit,
@@ -8,6 +5,11 @@ import type {
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
+import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { assertRayTrial } from "./assertRayTrial";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -20,82 +22,17 @@ const SLAB_GUARD: number = 4 * Number.EPSILON;
 const SLAB_NEAR_SCALE: number = 1 - SLAB_GUARD;
 const SLAB_FAR_SCALE: number = 1 + SLAB_GUARD;
 
-function slabBoxEntry(
-  box: Float64Array,
-  base: number,
-  ox: number,
-  oy: number,
-  oz: number,
-  dx: number,
-  dy: number,
-  dz: number,
-  ix: number,
-  iy: number,
-  iz: number,
-  ixInf: boolean,
-  iyInf: boolean,
-  izInf: boolean,
-  minimumTravel: number,
-  maximum: number,
-): number {
-  let near: number = minimumTravel;
-  let far: number = maximum;
-  if (dx === 0) {
-    if (ox < box[base]! || ox > box[base + 3]!) return -1;
-  } else {
-    const da: number = box[base]! - ox;
-    const db: number = box[base + 3]! - ox;
-    const a: number = ixInf ? da / dx : da * ix;
-    const b: number = ixInf ? db / dx : db * ix;
-    if (a < b) {
-      if (a > near) near = a;
-      if (b < far) far = b;
-    } else {
-      if (b > near) near = b;
-      if (a < far) far = a;
-    }
-  }
-  if (dy === 0) {
-    if (oy < box[base + 1]! || oy > box[base + 4]!) return -1;
-  } else {
-    const da: number = box[base + 1]! - oy;
-    const db: number = box[base + 4]! - oy;
-    const a: number = iyInf ? da / dy : da * iy;
-    const b: number = iyInf ? db / dy : db * iy;
-    if (a < b) {
-      if (a > near) near = a;
-      if (b < far) far = b;
-    } else {
-      if (b > near) near = b;
-      if (a < far) far = a;
-    }
-  }
-  if (dz === 0) {
-    if (oz < box[base + 2]! || oz > box[base + 5]!) return -1;
-  } else {
-    const da: number = box[base + 2]! - oz;
-    const db: number = box[base + 5]! - oz;
-    const a: number = izInf ? da / dz : da * iz;
-    const b: number = izInf ? db / dz : db * iz;
-    if (a < b) {
-      if (a > near) near = a;
-      if (b < far) far = b;
-    } else {
-      if (b > near) near = b;
-      if (a < far) far = a;
-    }
-  }
-  const scaledNear: number = near * SLAB_NEAR_SCALE;
-  const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
-  return start <= far * SLAB_FAR_SCALE ? start : -1;
-}
-
-/** Share leaf tests across visibility, nearest and exhaustive queries. */
+/**
+ * Share leaf tests across visibility, nearest and exhaustive queries.
+ *
+ * @reference [pbrt-v3](https://github.com/mmp/pbrt-v3): the watertight edge functions
+ * of a triangle
+ */
 export function castRayHierarchy(
   tree: IRayHierarchy,
 ): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
-  const { box, leftChild, rightChild, first, span, order, corner, indices } = tree;
+  const { box, leftChild, rightChild, first, span, order, corner } = tree;
   const initialCapacity: number = Math.max(
     64,
     1 + Math.ceil(Math.log2(Math.max(1, count))),
@@ -133,12 +70,12 @@ export function castRayHierarchy(
     const ox0: number = origin[0]!;
     const oy0: number = origin[1]!;
     const oz0: number = origin[2]!;
-    const rawLength: number = Math.hypot(vx, vy, vz);
+    const rawLength: number = hypotBinary64(vx, vy, vz);
     let dx: number = vx / rawLength;
     let dy: number = vy / rawLength;
     let dz: number = vz / rawLength;
     const exceptional: boolean =
-      overflowsBinary64(rawLength) || rawLength < 2.2250738585072014e-308;
+      overflowsBinary64(rawLength) || rawLength < MINIMUM_NORMAL_BINARY64;
     if (exceptional) {
       // Binary64's smallest normal marks a representation regime, not an
       // admitted direction range: scale so one component has magnitude one.
@@ -150,7 +87,7 @@ export function castRayHierarchy(
       const nx: number = vx / maxComp;
       const ny: number = vy / maxComp;
       const nz: number = vz / maxComp;
-      const nLen: number = Math.hypot(nx, ny, nz);
+      const nLen: number = hypotBinary64(nx, ny, nz);
       dx = nx / nLen;
       dy = ny / nLen;
       dz = nz / nLen;
@@ -220,10 +157,6 @@ export function castRayHierarchy(
     const sy: number = (y === 0 ? vx : y === 1 ? vy : vz) * scale;
     const sz: number = dominant * scale;
     const normalZ: number = z === 0 ? dx : z === 1 ? dy : dz;
-    const scaledLength: number = exceptional
-      ? Math.hypot(sx, sy, sz)
-      : rawLength * scale;
-    const determinantFloor: number = 1e-18 * Math.abs(sz) * scaledLength;
     let best: number = maximum;
     let bestTriangle: number = Infinity;
     let bestA: number = 0;
@@ -328,11 +261,9 @@ export function castRayHierarchy(
         for (let i: number = first[node]!; i < end; ++i) {
           const ordinal: number = order[i]!;
           if (excluded?.has(ordinal)) continue;
-          // Refits share vertices as in PBRT's Triangle::Intersect.
-          // https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/shapes/triangle.cpp#L174-L177
-          const p: number = indices ? 3 * indices[3 * ordinal]! : 9 * i;
-          const q: number = indices ? 3 * indices[3 * ordinal + 1]! : p + 3;
-          const r: number = indices ? 3 * indices[3 * ordinal + 2]! : p + 6;
+          const p: number = 9 * i;
+          const q: number = p + 3;
+          const r: number = p + 6;
           const az: number = corner[p + z]! - oz;
           const bz: number = corner[q + z]! - oz;
           const cz: number = corner[r + z]! - oz;
@@ -360,7 +291,8 @@ export function castRayHierarchy(
           if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
           const det: number = a + b + d;
           assertRayTrial(det, 0, 0, ordinal);
-          if (Math.abs(det) < determinantFloor || det === 0) continue;
+          // The three weights have one sign, so the hit lies within the triangle however small this is.
+          if (det === 0) continue;
           const u: number = b / det;
           const v: number = d / det;
           const front: boolean = (det > 0) !== (sz > 0);
@@ -464,4 +396,74 @@ export function castRayHierarchy(
     ): boolean =>
       cast(origin, direction, maximum, minimum, "any", options) !== null,
   };
+}
+
+function slabBoxEntry(
+  box: Float64Array,
+  base: number,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ix: number,
+  iy: number,
+  iz: number,
+  ixInf: boolean,
+  iyInf: boolean,
+  izInf: boolean,
+  minimumTravel: number,
+  maximum: number,
+): number {
+  let near: number = minimumTravel;
+  let far: number = maximum;
+  if (dx === 0) {
+    if (ox < box[base]! || ox > box[base + 3]!) return -1;
+  } else {
+    const da: number = box[base]! - ox;
+    const db: number = box[base + 3]! - ox;
+    const a: number = ixInf ? da / dx : da * ix;
+    const b: number = ixInf ? db / dx : db * ix;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  if (dy === 0) {
+    if (oy < box[base + 1]! || oy > box[base + 4]!) return -1;
+  } else {
+    const da: number = box[base + 1]! - oy;
+    const db: number = box[base + 4]! - oy;
+    const a: number = iyInf ? da / dy : da * iy;
+    const b: number = iyInf ? db / dy : db * iy;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  if (dz === 0) {
+    if (oz < box[base + 2]! || oz > box[base + 5]!) return -1;
+  } else {
+    const da: number = box[base + 2]! - oz;
+    const db: number = box[base + 5]! - oz;
+    const a: number = izInf ? da / dz : da * iz;
+    const b: number = izInf ? db / dz : db * iz;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  const scaledNear: number = near * SLAB_NEAR_SCALE;
+  const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
+  return start <= far * SLAB_FAR_SCALE ? start : -1;
 }

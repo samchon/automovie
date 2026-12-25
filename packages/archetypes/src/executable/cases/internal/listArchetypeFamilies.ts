@@ -21,7 +21,6 @@ import { PRAM_INPUTS } from "./PRAM_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
 import { SPORT_INPUTS } from "./SPORT_INPUTS";
 import { STATIONERY_INPUTS } from "./STATIONERY_INPUTS";
-import { TABLETOP_INPUTS } from "./TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./TEXTILE_INPUTS";
 import { TOOL_INPUTS } from "./TOOL_INPUTS";
 import { WEARABLE_INPUTS } from "./WEARABLE_INPUTS";
@@ -34,9 +33,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelFigures,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { BICYCLE_INPUTS } from "./BICYCLE_INPUTS";
 import { CAR_INPUTS } from "./CAR_INPUTS";
 import { CART_INPUTS } from "./CART_INPUTS";
@@ -46,17 +46,7 @@ import { MOTORCYCLE_INPUTS } from "./MOTORCYCLE_INPUTS";
 import { OBSTACLE_INPUTS } from "./OBSTACLE_INPUTS";
 import { STREET_INPUTS } from "./STREET_INPUTS";
 import { WATERCRAFT_INPUTS } from "./WATERCRAFT_INPUTS";
-import * as animals from "../../../models/animals";
-import * as architecture from "../../../models/architecture";
-import * as furniture from "../../../models/furniture";
-import * as gym from "../../../models/gym";
-import * as music from "../../../models/music";
-import * as nature from "../../../models/nature";
-import * as props from "../../../models/props";
-import * as siege from "../../../models/siege";
-import * as sport from "../../../models/sport";
-import * as vehicles from "../../../models/vehicles";
-import * as weapons from "../../../models/weapons";
+import { AutoMovieArchetypeFamilies } from "../../../models/AutoMovieArchetypeFamilies";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { isArchetypeFamily } from "./isArchetypeFamily";
 
@@ -78,7 +68,6 @@ const VARIANTS: Readonly<
     vambrace: { kind: "vambrace", thickness: 0.0015 },
     greave: { kind: "greave", thickness: 0.0015 },
   },
-  AutoMovieArchetypeBed: byKind(FURNITURE_INPUTS.bed),
   AutoMovieArchetypeBench: { flat: GYM_INPUTS.bench, adjustable: GYM_INPUTS.adjustableBench },
   AutoMovieArchetypeCableMachine: GYM_INPUTS.cableMachine,
   AutoMovieArchetypeExerciseBall: GYM_INPUTS.exerciseBall,
@@ -94,20 +83,16 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeLeverMachine: GYM_INPUTS.leverMachine,
   AutoMovieArchetypeResistanceBand: GYM_INPUTS.resistanceBand,
   AutoMovieArchetypeWeightPlate: { solid: GYM_INPUTS.weightPlate, openings: GYM_INPUTS.gripPlate },
-  AutoMovieArchetypeCareItem: CARE_INPUTS,
   AutoMovieArchetypeGlove: {
     fielder: { kind: "fielder", ...SPORT_INPUTS.fielder },
     catcher: { kind: "catcher", ...SPORT_INPUTS.catcher },
   },
-  AutoMovieArchetypeGoal: {
+  AutoMovieArchetypeFieldGoal: {
     footballGoal: { kind: "footballGoal", ...SPORT_INPUTS.footballGoal },
     fieldHockeyGoal: { kind: "fieldHockeyGoal", ...SPORT_INPUTS.fieldHockeyGoal },
     iceHockeyGoal: { kind: "iceHockeyGoal", ...SPORT_INPUTS.iceHockeyGoal },
     lacrosseGoal: { kind: "lacrosseGoal", ...SPORT_INPUTS.lacrosseGoal },
     handballGoal: { kind: "handballGoal", ...SPORT_INPUTS.handballGoal },
-    basketballHoop: { kind: "basketballHoop", ...SPORT_INPUTS.basketballHoop },
-    volleyballNet: { kind: "volleyballNet", ...SPORT_INPUTS.volleyballNet },
-    tennisNet: { kind: "tennisNet", ...SPORT_INPUTS.tennisNet },
   },
   AutoMovieArchetypeGolfClub: {
     driver: { kind: "driver", ...SPORT_INPUTS.driver },
@@ -118,18 +103,18 @@ const VARIANTS: Readonly<
     highJump: { kind: "highJump", ...SPORT_INPUTS.highJump },
     poleVault: { kind: "poleVault", ...SPORT_INPUTS.poleVault },
   },
-  AutoMovieArchetypeKeyboard: {
-    keyboard: { kind: "keyboard", ...KEYBOARD_INPUTS.keyboard },
-    laptop: { kind: "laptop", ...KEYBOARD_INPUTS.laptop },
-  },
   AutoMovieArchetypeLongTool: LONG_TOOL_INPUTS,
-  AutoMovieArchetypeMobilityAid: {
-    cane: MOBILITY_INPUTS.cane,
-    walker: MOBILITY_INPUTS.walker,
-    infusionStand: MOBILITY_INPUTS.infusionStand,
+  AutoMovieArchetypePaper: {
+    sheet: { ...STATIONERY_INPUTS.paper, format: "sheet" },
+    foldedMap: { ...STATIONERY_INPUTS.map, format: "foldedMap" },
   },
   AutoMovieArchetypeParallelBars: GYM_INPUTS.parallel,
+  AutoMovieArchetypePlatformBed: byKind({
+    single: FURNITURE_INPUTS.bed.single,
+    double: FURNITURE_INPUTS.bed.double,
+  }),
   AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
+  AutoMovieArchetypeExerciseMat: { yoga: { kind: "yoga" }, gym: { kind: "gym" } },
   AutoMovieArchetypeRacket: {
     tennis: { kind: "tennis", ...SPORT_INPUTS.tennis },
     badminton: { kind: "badminton", ...SPORT_INPUTS.badminton },
@@ -143,32 +128,15 @@ const VARIANTS: Readonly<
     singleLoop: { drape: "singleLoop" },
     parisKnot: { drape: "parisKnot" },
   },
-  AutoMovieArchetypeScenicContainer: {
-    coilBasket: { kind: "coilBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-    woodenFishBasket: { kind: "woodenFishBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-    plankCoffer: { kind: "plankCoffer", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-    moldedCrate: { kind: "moldedCrate" },
-    cargoPod: { kind: "cargoPod", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-  },
-  AutoMovieArchetypeStick: {
-    iceHockey: { kind: "iceHockey", ...SPORT_INPUTS.iceHockey },
-    fieldHockey: { kind: "fieldHockey", ...SPORT_INPUTS.fieldHockey },
-    lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
-    cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
-  },
   AutoMovieArchetypeTool: TOOL_INPUTS,
-  AutoMovieArchetypeWearable: {
-    watch: WEARABLE_INPUTS.watch,
+  AutoMovieArchetypeHat: {
     // By its head and its brim, as its maker measures a hat.
-    hat: {
-      kind: "hat",
+    brimHat: {
       style: "brimHat",
       height: WEARABLE_INPUTS.hat.height,
       thickness: WEARABLE_INPUTS.hat.thickness,
       mass: WEARABLE_INPUTS.hat.mass,
     },
-    spectacles: WEARABLE_INPUTS.spectacles,
-    helmet: WEARABLE_INPUTS.helmet,
   },
   AutoMovieArchetypeInstrument: INSTRUMENT_INPUTS,
   AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
@@ -190,7 +158,10 @@ const VARIANTS: Readonly<
     lighter: { kind: "lighter" },
   },
   AutoMovieArchetypeSwitch: MOUNTED_FIXTURE_INPUTS.switch,
-  AutoMovieArchetypeVessel: CONTAINER_INPUTS.vessel,
+  AutoMovieArchetypeCookingPot: {
+    saucepan: CONTAINER_INPUTS.vessel.saucepan,
+    stockpot: CONTAINER_INPUTS.vessel.stockpot,
+  },
   AutoMovieArchetypeMachine: MACHINE_INPUTS,
   AutoMovieArchetypeHolster: {
     holster: { kind: "holster", ...COSTUME_INPUTS.holster },
@@ -244,10 +215,6 @@ const VARIANTS: Readonly<
     bracelet: { kind: "bracelet" },
     decorativeHairpin: { kind: "decorativeHairpin" },
   },
-  AutoMovieArchetypeTray: {
-    tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
-    basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
-  },
   AutoMovieArchetypeGate: {
     turnstile: BUILDING_INPUTS.turnstile,
     speedGate: BUILDING_INPUTS.speedGate,
@@ -266,10 +233,6 @@ const VARIANTS: Readonly<
     hung: BUILDING_INPUTS.hung,
     sliding: { ...BUILDING_INPUTS.sliding, sillHeight: 0.3 },
   },
-  AutoMovieArchetypePoolEdge: {
-    deckEdge: { kind: "deckEdge" },
-    startingPlatform: { kind: "startingPlatform", gripHeight: 0.35, grip: 0.03, handRoom: 0.07 },
-  },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
   AutoMovieArchetypeStreetFixture: byKind(STREET_INPUTS),
@@ -281,7 +244,6 @@ const VARIANTS: Readonly<
     kerb: { kind: "kerb" },
     step: { kind: "step", length: 1, mass: 60 },
   },
-  AutoMovieArchetypeStationery: STATIONERY_INPUTS,
   AutoMovieArchetypeCloth: TEXTILE_INPUTS.cloth,
   AutoMovieArchetypeScenicStandard: {
     banner: { kind: "banner", ...TEXTILE_INPUTS.standard },
@@ -313,23 +275,6 @@ const VARIANTS: Readonly<
 };
 
 /**
- * The parameters of other forms of a family whose default form leaves some
- * dimensions unread: a saddled equine draws no harness.
- */
-const ALTERNATIVES: Readonly<
-  Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
-> = Object.fromEntries(
-  ["Horse", "Pony", "Mule", "Donkey"].map((name: string) => [
-    `AutoMovieArchetype${name}`,
-    {
-      harness: { tack: "harness" },
-      both: { tack: "both" },
-      pack: { tack: "pack" },
-    },
-  ]),
-);
-
-/**
  * The dimensions each family's declaration states are records that shape no
  * part, by export name; `recordedFigures.test.ts` holds their values.
  */
@@ -344,11 +289,21 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 /** Complete only the measurements absent from a catalogue entry. */
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
-  AutoMovieArchetypeArrow: PROJECTILE_INPUTS.arrow,
   AutoMovieArchetypeAxillaryCrutch: MOBILITY_INPUTS.AxillaryCrutch,
+  AutoMovieArchetypeBunkBed: FURNITURE_INPUTS.bed.bunk,
+  AutoMovieArchetypeCane: MOBILITY_INPUTS.cane,
   AutoMovieArchetypeCanoePaddle: { gripSetback: 0.24 },
+  AutoMovieArchetypeCrib: FURNITURE_INPUTS.bed.crib,
+  AutoMovieArchetypeGurney: FURNITURE_INPUTS.bed.gurney,
+  AutoMovieArchetypeHospitalBed: FURNITURE_INPUTS.bed.hospital,
+  AutoMovieArchetypeLipstick: CARE_INPUTS.lipstick,
+  AutoMovieArchetypeVase: CONTAINER_INPUTS.vessel.vase,
+  AutoMovieArchetypeWalker: MOBILITY_INPUTS.walker,
+  AutoMovieArchetypeWatch: WEARABLE_INPUTS.watch,
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,
   AutoMovieArchetypeCueTable: SPORT_INPUTS.cueTable,
+  AutoMovieArchetypeDesktopKeyboard: KEYBOARD_INPUTS.keyboard,
+  AutoMovieArchetypeLaptop: KEYBOARD_INPUTS.laptop,
   AutoMovieArchetypeFingerRing: { wire: 0.002, mass: 0.005 },
   AutoMovieArchetypeFootballFlag: SPORT_INPUTS.footballFlag,
   AutoMovieArchetypeGroomingBrush: { mass: 0.2, backThickness: 0.02 },
@@ -370,7 +325,9 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     mass: 15,
   },
   AutoMovieArchetypeLongCane: MOBILITY_INPUTS.LongCane,
-  AutoMovieArchetypePoolEdge: SPORT_INPUTS.poolEdge,
+  AutoMovieArchetypePoolEdge: {
+    ...SPORT_INPUTS.poolEdge, platform: true, gripHeight: 0.35, grip: 0.03, handRoom: 0.07,
+  },
   AutoMovieArchetypePram: PRAM_INPUTS,
   AutoMovieArchetypeShuttlecock: SPORT_INPUTS.shuttlecock,
   AutoMovieArchetypeSkateboard: SPORT_INPUTS.skateboard,
@@ -381,6 +338,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeHatch: BUILDING_INPUTS.hatch,
   AutoMovieArchetypeRamp: BUILDING_INPUTS.ramp,
   AutoMovieArchetypeSaloonDoor: BUILDING_INPUTS.saloonDoor,
+  AutoMovieArchetypeSectionalDoor: BUILDING_INPUTS.sectionalDoor,
   AutoMovieArchetypeStairs: BUILDING_INPUTS.stairs,
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
@@ -391,6 +349,11 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeJumpRope: { mass: 0.15 },
   AutoMovieArchetypeClimbingRope: GYM_INPUTS.climbingRope,
   AutoMovieArchetypeBalancePole: GYM_INPUTS.balancePole,
+  AutoMovieArchetypeBasketballHoop: SPORT_INPUTS.basketballHoop,
+  AutoMovieArchetypeIceHockeyStick: SPORT_INPUTS.iceHockey,
+  AutoMovieArchetypeLacrosseCrosse: SPORT_INPUTS.lacrosse,
+  AutoMovieArchetypeTennisNet: SPORT_INPUTS.tennisNet,
+  AutoMovieArchetypeVolleyballNet: SPORT_INPUTS.volleyballNet,
   AutoMovieArchetypeStilt: GYM_INPUTS.stilt,
   AutoMovieArchetypeTightrope: GYM_INPUTS.tightrope,
   AutoMovieArchetypePlyoBox: GYM_INPUTS.plyo,
@@ -450,9 +413,10 @@ const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
     }));
   },
 };
+
 /**
- * Every public family of animals, architecture, nature and vehicles that builds
- * models, by its export name; a family that states its bands for each kind is
+ * Every published family of `AutoMovieArchetypeFamilies` that states bands, by
+ * its export name; a family that states its bands for each kind is
  * one entry for each kind, named `<export>/<kind>`.
  *
  * A family's own `REFERENCE` stands for the dimensions it cannot draw, such as
@@ -465,19 +429,9 @@ export function listArchetypeFamilies(): Readonly<
   Record<string, IArchetypeFamily>
 > {
   const listed: Record<string, IArchetypeFamily> = {};
-  const exported: [string, unknown][] = Object.entries({
-    ...animals,
-    ...architecture,
-    ...furniture,
-    ...gym,
-    ...music,
-    ...nature,
-    ...props,
-    ...siege,
-    ...sport,
-    ...vehicles,
-    ...weapons,
-  }).sort(([a], [b]): number => a.localeCompare(b));
+  const exported: [string, unknown][] = Object.values(AutoMovieArchetypeFamilies)
+    .flatMap((family: object): [string, unknown][] => Object.entries(family))
+    .sort(([a], [b]): number => a.localeCompare(b));
   for (const [name, value] of exported) {
     if (!isArchetypeFamily(value)) continue;
     const reference: Readonly<Record<string, unknown>> | undefined = (
@@ -495,8 +449,7 @@ export function listArchetypeFamilies(): Readonly<
     if (Object.keys(choices).length === 0) {
       const base: Record<string, unknown> = { ...reference, ...SPECIMENS[name] };
       listed[name] = {
-        create: (params, seed) => value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 182, column: 35 },  ...base, ...params }, seed),
-        alternatives: alternativesOf(name, value, base),
+        create: (params, seed) => value.create({ ...base, ...params }, seed),
         consumers: CONSUMERS[name],
         records: RECORDS[name],
         BANDS: normalizeBands(bands),
@@ -511,7 +464,7 @@ export function listArchetypeFamilies(): Readonly<
       };
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
-          value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 193, column: 11 },  ...base, ...choice, ...params }, seed),
+          value.create({ ...base, ...choice, ...params }, seed),
         alternatives: modelFormsOf(value, key, { ...base, ...choice }),
         excludes: (form, dimension, figure) => {
           // Read shafts settle a cart's gap behind the horse, so a model that
@@ -572,37 +525,19 @@ function modelFormsOf(
     Object.keys(models).map((model: string) => [
       model,
       (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 254, column: 9 },  ...base, model, ...params }, seed),
+        family.create({ ...base, model, ...params }, seed),
     ]),
   );
 }
 
-function alternativesOf(
-  name: string,
-  family: {
-    create: (
-      params?: Record<string, unknown>,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration;
-  },
-  base: Record<string, unknown>,
-): IArchetypeFamily["alternatives"] {
-  const forms = ALTERNATIVES[name];
-  if (forms === undefined) return undefined;
-  return Object.fromEntries(
-    Object.entries(forms).map(([form, choice]) => [
-      form,
-      (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 275, column: 9 },  ...base, ...choice, ...params }, seed),
-    ]),
-  );
-}
-
-function isBand(value: unknown): value is IAutoMovieModelBand | IAutoMovieModelFigures {
+function isBand(
+  value: unknown,
+): value is IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures {
   return (
     typeof value === "object" &&
     value !== null &&
     (typeof (value as Partial<IAutoMovieModelBand>).minimum === "number" ||
+      typeof (value as Partial<IAutoMovieModelValue>).value === "number" ||
       typeof (value as Partial<IAutoMovieModelFigures>).rows === "object")
   );
 }
@@ -614,6 +549,11 @@ function normalizeBands(
   for (const [key, value] of Object.entries(raw)) {
     if (typeof (value as Partial<IAutoMovieModelBand>).minimum === "number") {
       out[key] = value as IAutoMovieModelBand;
+      continue;
+    }
+    if (typeof (value as Partial<IAutoMovieModelValue>).value === "number") {
+      const { value: figure, ...rest } = value as IAutoMovieModelValue;
+      out[key] = { minimum: figure, maximum: figure, ...rest };
       continue;
     }
     const figures = value as IAutoMovieModelFigures;

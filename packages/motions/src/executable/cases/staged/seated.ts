@@ -1,29 +1,21 @@
-import type { IAutoMovieStagingBody } from "@automovie/interface";
-
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import type { IStagedCase } from "./IStagedCase";
 import { placeSitter } from "./placeSitter";
+import { seatOf } from "./seatOf";
 import { sitsStill } from "./sitsStill";
 
-/** The same case with the person `a` on the box `stool` instead of on both feet. What they do does not change. */
-export function seated(shown: IStagedCase): IStagedCase {
+/** The same case with the person `a` on a seat instead of on both feet. What they do does not change. */
+export function seated(shown: IStagedCase, kind: seatOf.Kind = "stool"): IStagedCase {
   return {
     name: shown.name,
     stage: (person) => {
-      const { bodies, statements, ...stage } = shown.stage(person);
-      const { body } = placeSitter({ id: "a", person, on: { x: 0, y: seated.HEIGHT, z: 0 } });
-      const [half, level] = [seated.HEIGHT / 2, 0.18];
-      const stool: IAutoMovieStagingBody = placeBox({ id: "stool", half: { x: level, y: half, z: level }, mass: null, at: { x: 0, y: half, z: 0 } });
+      const { bodies, statements, declarations = [], ...stage } = shown.stage(person);
+      const { body } = placeSitter({ id: "a", person, on: { x: 0, y: seatOf.HEIGHT, z: 0 } });
+      const seat = seatOf({ kind });
       return {
-        ...stage, bodies: [...bodies.map((other) => (other.id === "a" ? body : other)), stool],
-        statements: statements.map((statement) => (statement.id === "a stands" ? sitsStill("a", here(), onPart("stool", "top")) : statement)),
+        ...stage, bodies: [...bodies.map((other) => (other.id === "a" ? body : other)), seat.body], declarations: [...declarations, seat.declaration],
+        statements: statements.map((statement) => (statement.id === "a stands" ? sitsStill("a", here(), seatOf.TOP) : statement)),
       };
     },
   };
-}
-export namespace seated {
-  /** Metres from the ground to the top of the stool, about as high as the hollow of the knee. */
-  export const HEIGHT: number = 0.45;
 }

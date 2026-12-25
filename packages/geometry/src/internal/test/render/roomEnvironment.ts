@@ -1,10 +1,9 @@
-import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer } from "@automovie/interface";
 
 /**
  * Build the original room, track, stand-pipe, floor and convex-cell fixture.
- * Root/track/stand-pipe deliberately share one fresh identity transform within
- * each call; semantic=true omits convex cells. Defaults, metre extents and
- * shallow reference sharing are preserved without geometric admission.
+ * semantic=true omits convex cells. Defaults and metre extents are preserved
+ * without geometric admission.
  */
 export function roomEnvironment(
   props: {
@@ -19,59 +18,26 @@ export function roomEnvironment(
     /** Leave the logical space purely semantic (no convex cells). */
     semantic?: boolean;
   } = {},
-): IAutoMovieBuiltEnvironment {
+): IAutoMovieSpaceLayer {
   const id: string = props.id ?? "suite";
   const space: string = props.space ?? "suite-room";
   const half: number = props.half ?? 8;
   const floor: number = props.floor ?? -4;
   const ceiling: number = props.ceiling ?? 4;
-  const identity: {
-    translation: { x: number; y: number; z: number };
-    rotation: { x: number; y: number; z: number; w: number };
-    scale: { x: number; y: number; z: number };
-  } = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
   return {
-    version: 1,
     id,
-    units: "meter",
-    buildings: [{ id: "unit", element: "root", space }],
-    models: [],
-    modelReferences: [],
+    units: [{ id: "unit", spaces: [space] }],
     elements: [
-      {
-        id: "root",
-        kind: "building",
-        parent: null,
-        transform: identity,
-        model: null,
-        space,
-      },
-      {
-        id: "track",
-        kind: "curtain-track",
-        parent: "root",
-        transform: identity,
-        model: null,
-        space,
-      },
-      {
-        id: "stand-pipe",
-        kind: "service-port",
-        parent: "root",
-        transform: identity,
-        model: null,
-        space,
-      },
+      { id: "root", kind: "building", space },
+      { id: "track", kind: "curtain-track", space },
+      { id: "stand-pipe", kind: "service-port", space },
     ],
     spaces: [
       {
         id: space,
         kind: "room",
         parent: null,
+        surfaces: ["room-floor"],
         cells:
           props.semantic === true
             ? []
@@ -95,22 +61,5 @@ export function roomEnvironment(
     ],
     openings: [],
     connectors: [],
-    surfaces: [
-      {
-        space,
-        surface: {
-          id: "room-floor",
-          kind: "floor",
-          polygon: [
-            { x: -half, y: 0, z: -half },
-            { x: half, y: 0, z: -half },
-            { x: half, y: 0, z: half },
-            { x: -half, y: 0, z: half },
-          ],
-          height: { kind: "constant", value: 0 },
-        },
-      },
-    ],
-    walkable: ["room-floor"],
   };
 }

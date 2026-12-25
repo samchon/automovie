@@ -24,7 +24,9 @@ export interface ITimingRun {
    * The timing for any duration above 0. Outside of the least and the greatest one it exceeds
    * a limit, and the caller has told that. An error tells of one between them.
    */
-  readonly draw: (duration: number) => IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null>;
+  readonly draw: (
+    duration: number,
+  ) => IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null>;
 
   /** The refusal of a duration above the greatest one. */
   readonly refuse: (duration: number) => IAutoMovieStagingResult<never>;

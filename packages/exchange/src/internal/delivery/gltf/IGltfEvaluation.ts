@@ -1,13 +1,15 @@
 import type {
   IAutoMovieExportError,
-  IAutoMovieFilmDeliveryGeneration,
   IAutoMovieExportObservation,
+  IAutoMovieFilmDeliveryGeneration,
   IAutoMovieGeometry,
   IAutoMovieImage,
 } from "@automovie/interface";
 
+import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfClipTargets } from "./IGltfClipTargets";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
+import type { IGltfLevers } from "./IGltfLevers";
 import type { IGltfPayload } from "./IGltfPayload";
 import type { indexGltfAnimation } from "./indexGltfAnimation";
 
@@ -19,11 +21,17 @@ export interface IGltfEvaluation {
 
   /** Whether entries carry the names of the source. */
   readonly names: "source" | "none";
+
+  /** The names of a file that several documents share, so that each stays distinct in it. */
+  readonly name?: IGltfAsset["name"];
   readonly influences: {
     readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
     readonly evidence: IAutoMovieExportObservation[];
   }[];
   readonly targets: IGltfClipTargets[];
+
+  /** The greatest levers of all documents. The bound on the surface is divided by them. */
+  readonly levers: IGltfLevers;
 
   /** Local streams and embedded payloads live only through static planning. */
   readonly geometry?: Map<IAutoMovieGeometry, IGltfGeometryBlock>;
@@ -32,7 +40,6 @@ export interface IGltfEvaluation {
   /** Refuse any further access when a provider invalidates its lease. */
   readonly interruption: () => IAutoMovieExportError | null;
 
-
   /**
    * Morph weights and hidden nodes of the file at rest. They are read before the static
    * record of the file is taken, which the written file is compared with.
@@ -40,5 +47,7 @@ export interface IGltfEvaluation {
   readonly defaults: (() => void)[];
 
   /** One independent evaluation per clip or snapshot, in request order. */
-  readonly clips: ((plan: ReturnType<typeof indexGltfAnimation>) => IAutoMovieExportError | null)[];
+  readonly clips: ((
+    plan: ReturnType<typeof indexGltfAnimation>,
+  ) => IAutoMovieExportError | null)[];
 }

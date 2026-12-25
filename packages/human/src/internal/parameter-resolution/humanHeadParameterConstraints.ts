@@ -64,13 +64,15 @@ export function humanHeadParameterConstraints(
     const upper: number = a + b;
     if (value < lower || value > upper) {
       contradictions.push(optional);
-      errors.push(humanParameterError(
-        "constraint",
-        `${path}.${key}`,
-        `a distance in [${lower}, ${upper}] mm`,
-        `The landmark distances must form a triangle with ${sources}.`,
-        value,
-      ));
+      errors.push(
+        humanParameterError(
+          "constraint",
+          `${path}.${key}`,
+          `a distance in [${lower}, ${upper}] mm`,
+          `The landmark distances must form a triangle with ${sources}.`,
+          value,
+        ),
+      );
     }
   }
 }

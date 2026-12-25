@@ -3,13 +3,13 @@ import type {
   IAutoMovieMeshDefect,
 } from "@automovie/interface";
 
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
+import { weldPoints } from "../mesh-topology/weldPoints";
 import { DEGENERATE } from "./DEGENERATE";
 import { SLIVER } from "./SLIVER";
 import { SOUND } from "./SOUND";
 import { aspectOf } from "./aspectOf";
 import { edgeKindOf } from "./edgeKindOf";
-import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
-import { weldPoints } from "../mesh-topology/weldPoints";
 
 export function measureMeshDefects(
   mesh: IAutoMovieMeasureMeshDefects.IMesh,
@@ -81,7 +81,10 @@ export function measureMeshDefects(
   /*
    * Welded corner id of every vertex.
    */
-  const pointOf: Int32Array = weldPoints(positions, weld ?? meshWeldDistance(positions));
+  const pointOf: Int32Array = weldPoints(
+    positions,
+    weld ?? meshWeldDistance(positions),
+  );
 
   /*
    * Triangles in the measured run.

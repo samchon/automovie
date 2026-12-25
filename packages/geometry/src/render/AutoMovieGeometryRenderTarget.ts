@@ -2,10 +2,6 @@ import {
   IAutoMovieRenderTarget,
   IAutoMovieRenderTargetAsset,
   type IAutoMovieCompareRenderTarget,
-  type IAutoMovieConstraintError,
-  type IAutoMovieEvaluateRenderBudget,
-  type IAutoMovieRenderReport,
-  type IAutoMovieResult,
   type IAutoMovieSealRenderTarget,
 } from "@automovie/interface";
 
@@ -16,7 +12,6 @@ import {
   hashRenderId32,
 } from "../internal/render-id-encoding/hashRenderId32";
 import { compareRenderTarget as compareRenderTargetInternal } from "../internal/render-target/compareRenderTarget";
-import { evaluateRenderBudget as evaluateRenderBudgetInternal } from "../internal/render-target/evaluateRenderBudget";
 import { renderTargetAssets as renderTargetAssetsInternal } from "../internal/render-target/renderTargetAssets";
 import { renderTargetSummary as renderTargetSummaryInternal } from "../internal/render-target/renderTargetSummary";
 import { sealRenderTarget as sealRenderTargetInternal } from "../internal/render-target/sealRenderTarget";
@@ -81,57 +76,15 @@ export namespace AutoMovieGeometryRenderTarget {
   }
 
   /**
-   * Decide whether a report is still evidence about the target in front of you.
+   * Tell whether what was measured on one target still holds on another.
    *
-   * A budget verdict is a claim about a specific renderer drawing specific
-   * bytes at a specific size. Change any of that and the verdict is not
-   * conservative, it is wrong in an unknown direction: a smaller shadow map
-   * makes a failing report pass and a larger one makes a passing report fail,
-   * and neither re-measured anything. So a mismatch is `stale`, never `pass`,
-   * and every differing field is named so the drift is actionable instead of
-   * mysterious.
+   * A measurement belongs to one renderer that draws given bytes at a given size.
+   * Each field in which the two targets differ is named.
    */
   export function compareAutoMovieRenderTarget(
     props: IAutoMovieCompareRenderTarget.IProps,
   ): IAutoMovieCompareRenderTarget.IResult {
     return compareRenderTargetInternal(props);
-  }
-
-  /**
-   * Check one inventory against one declared budget and produce the bounded
-   * report.
-   *
-   * The report answers for every metric, always, with one of five outcomes.
-   * Four of them are not "pass":
-   *
-   * - `within`: measured, budgeted, at or below the limit;
-   * - `over`: measured, budgeted, above the limit, with the dominant owners and
-   *   the exact way back;
-   * - `unbudgeted`: measured, but the production declared no limit, so nobody
-   *   agreed what large means;
-   * - `unsupported`: no analysis exists for what the design declares;
-   * - `not-run`: the analysis exists but its input was not supplied.
-   *
-   * The last two make the whole report `incomplete`. That is the point of them:
-   * an artifact whose fluid cost was never computed has not been cleared for
-   * fluid cost, and a report that said `within` would be the exact false
-   * capability claim this evidence exists to prevent.
-   *
-   * A negative budget limit or a contributor bound below one is returned as an
-   * authoring finding before an inventory verdict is produced.
-   *
-   * An `over` finding names somewhere the author can actually go. The limit is
-   * compared against the inventory's own total, frame passes and all, but the
-   * dominant-owner ranking is over the owners that hold their own cost; the
-   * passes are counted among the owners the report does not name and stated in
-   * the recovery as passes. A ranking that let them compete would put the same
-   * name first in every production that lights nothing, and that name is a
-   * guide pass no production declares.
-   */
-  export function evaluateAutoMovieRenderBudget(
-    props: IAutoMovieEvaluateRenderBudget.IProps,
-  ): IAutoMovieResult<IAutoMovieRenderReport, IAutoMovieConstraintError, null> {
-    return evaluateRenderBudgetInternal(props);
   }
 
   /**

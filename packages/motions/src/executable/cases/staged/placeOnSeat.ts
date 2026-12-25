@@ -1,14 +1,18 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { placeSitter } from "./placeSitter";
+import { staysOn } from "./staysOn";
 
 /**
  * The person `a` who begins on a seat of a thing and faces the way the seat faces. A thing that
@@ -31,7 +35,7 @@ export namespace placeOnSeat {
    * @param seat What bears the seat.
    * @param floors What bears each sole. A side that is not named is free.
    */
-  export function stays(seat: IAutoMovieFrameReference, floors: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>>, lasts: IAutoMovieInstantReference | null = null): IAutoMovieStagingGroup {
+  export function stays(seat: IAutoMovieFrameReference, floors: Readonly<Partial<Record<AutoMovieBodySide, IAutoMovieFrameReference>>>, lasts: IAutoMovieInstantReference | null = null): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.bear({
       id: "a sits", location: here(), from: STAGE_START, lasts, balanced: ["a"], pose: UNSTATED,
       ends: [{ a: seat, b: onPart("a", "seat"), hold: LEANS }, ...soles(floors)],
@@ -39,13 +43,13 @@ export namespace placeOnSeat {
   }
 
   /** Both parts of each sole where they are at the begin. */
-  export function soles(floors: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>>): readonly IAutoMovieMotionJoin[] {
-    return (["left", "right"] as const).flatMap((side) => {
+  export function soles(floors: Readonly<Partial<Record<AutoMovieBodySide, IAutoMovieFrameReference>>>): readonly IAutoMovieMotionJoin[] {
+    return SIDES.flatMap((side) => {
       const floor: IAutoMovieFrameReference | undefined = floors[side];
-      return floor === undefined ? [] : ["Heel", "ToePads"].map((part) => ({ a: floor, b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
+      return floor === undefined ? [] : FOOT_PARTS.map((part) => staysOn(floor, `${side}${part}`));
     });
   }
 
   /** The pelvis tips over the seat bones as the trunk leans. */
-  export const LEANS: IAutoMovieDirections = { ...keptFrom(STAGE_START), turnX: { type: "open" } };
+  export const LEANS: IAutoMovieDirections = { ...keptFrom(STAGE_START), turnX: OPEN };
 }

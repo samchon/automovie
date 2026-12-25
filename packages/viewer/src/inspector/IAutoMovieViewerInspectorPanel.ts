@@ -27,7 +27,9 @@ export interface IAutoMovieViewerInspectorPanel {
   readonly order: number;
 
   /** Whether the section is shown now. */
-  readonly applies: (context: IAutoMovieViewerInspectorPanel.IContext) => boolean;
+  readonly applies: (
+    context: IAutoMovieViewerInspectorPanel.IContext,
+  ) => boolean;
 
   /** Text beside the heading, read while the section is closed too. */
   readonly note?: (context: IAutoMovieViewerInspectorPanel.IContext) => string;

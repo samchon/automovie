@@ -5,14 +5,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 describe("a barbell", (): void => {
   test("keeps its mass and its shaft between the collars at every grip", (): void => {
     for (const grip of [0.6, 1.07, 1.2]) {
       const publication = requireArchetypeFixture(compiler.model.compile(
         AutoMovieArchetypeBarbell.create({
-          location: { file: "src/executable/cases/barbellModels.test.ts", line: 14, column: 9 },
           ...GYM_INPUTS.barbell, kind: "mens", grip, load: 20, disc: 0.45, stack: 0.08,
         }, 1),
       ));

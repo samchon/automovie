@@ -8,10 +8,9 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { EXERCISE_BALL_COLORS } from "./EXERCISE_BALL_COLORS";
 import { EXERCISE_BALL_UNITS } from "./EXERCISE_BALL_UNITS";
-
-type Affordance = AutoMovieArchetypeExerciseBall.Affordance;
-type Dimension = AutoMovieArchetypeExerciseBall.Dimension;
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A ball resting on the floor, filled with air or solid through. */
 export function createExerciseBall(
@@ -42,7 +41,7 @@ export function createExerciseBall(
     parts: [
       {
         id: "ball",
-        color: params.color ?? (params.fill === "air" ? "#4a7fb5" : "#2c2f33"),
+        color: params.color ?? EXERCISE_BALL_COLORS[params.fill],
         shape: { type: "sphere", radius: scaled(0.5, diameter) },
         ...(params.fill === "air" ? { hollow: true as const } : {}),
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
@@ -52,28 +51,27 @@ export function createExerciseBall(
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
     sites: touching([
-      { id: "grip", kind: "handle", symmetry: "round", at: { part: "ball" }, aperture: diameter },
+      { id: "grip", symmetry: "round", at: { part: "ball" }, aperture: diameter },
       // Both hands close on the whole ball, each from its own side.
-      ...hands.map(({ id, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, Dimension> => ({
+      ...hands.map((
+        { id, side },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, Dimension> => ({
         id,
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "ball",
           facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: diameter,
         length: patch,
       })),
-      { id: "top", kind: "surface", at: { part: "ball", align: { y: "max" } }, width: patch, depth: patch },
-      {
+      { id: "top", at: { part: "ball", align: { y: "max" } }, width: patch, depth: patch },
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "ball", align: { y: "max" }, offset: { z: scaled(0.5, patch) } },
         width: patch,
         depth: patch,
-      },
+      }),
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),
@@ -84,3 +82,6 @@ export function createExerciseBall(
     },
   };
 }
+type Affordance = AutoMovieArchetypeExerciseBall.Affordance;
+
+type Dimension = AutoMovieArchetypeExerciseBall.Dimension;

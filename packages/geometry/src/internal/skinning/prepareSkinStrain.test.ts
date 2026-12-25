@@ -44,7 +44,7 @@ test("preserves a regular in-plane turn and repairs reversed winding only in a d
     uvs: null,
     indices: null,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
       weights: [0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
       // At relative residual 0.001 the absolute fit error is at most
@@ -101,7 +101,7 @@ test("keeps the inclination bound under the extension limit", (): void => {
     uvs: null,
     indices: null,
     skin: {
-      joints: ["hips", "spine"],
+      joints: ["chassis", "mast"],
       boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
       weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
       strain: { maximum: 2, radii: [radius, radius] },
@@ -174,4 +174,33 @@ test("idles the extension-only phase on the feasible 2/sqrt(17) fixture", (): vo
   const norm: number = (Math.hypot(a + d, b - c) + gap) / 2;
   assert.ok(low >= 0.5 - 1e-10, `symmetric minimum ${low}`);
   assert.ok(norm <= 2 + 1e-10, `maximum stretch ${norm}`);
+});
+
+test("keeps what the correctives add to a surface that the joints only carry", (): void => {
+  const mesh: IAutoMovieMesh = {
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    normals: null,
+    uvs: null,
+    indices: null,
+    skin: {
+      joints: ["chassis", "mast"],
+      boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+      weights: [0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
+      strain: { maximum: Infinity, radii: [1, 1] },
+    },
+  };
+  // Binary fractions, so that every edge is the same number on both sides.
+  const offsets: Float64Array = new Float64Array([0, 0, 0.25, 0.5, 0, 0, 0, -0.25, 0.5]);
+  const lifted: number[] = Array.from(mesh.positions, (value: number, at: number): number => value + offsets[at]!);
+  const rigid = (vertices: Int32Array, out: Float64Array, slots: Int32Array): void => {
+    out.fill(0);
+    for (const vertex of vertices)
+      for (const k of [0, 4, 8]) out[slots[vertex]! + k] = 1;
+  };
+  const kept: Float64Array = Float64Array.from(lifted);
+  assert.equal(prepareSkinStrain(mesh).instantiate()(kept, rigid, offsets), undefined);
+  assert.deepEqual([...kept], lifted);
+  const pulled: Float64Array = Float64Array.from(lifted);
+  prepareSkinStrain(mesh).instantiate()(pulled, rigid);
+  assert.notDeepEqual([...pulled], lifted);
 });

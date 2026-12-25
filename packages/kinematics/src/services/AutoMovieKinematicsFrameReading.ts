@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -10,7 +11,9 @@ import type {
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
 
+import { delayedSecond } from "../internal/frame-reading/delayedSecond";
 import { placeFrames } from "../internal/frame-reading/placeFrames";
+import type { AutoMovieKinematicsSurfacePreparing } from "./AutoMovieKinematicsSurfacePreparing";
 import type { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 /** Place any frame that a staging can name, from the links of its bodies. */
@@ -49,7 +52,7 @@ export namespace AutoMovieKinematicsFrameReading {
   }
 
   /** What is read of a body. */
-  export interface IBody {
+  export interface IBody extends Pick<AutoMovieKinematicsSurfacePreparing.ISurfaces, "lines"> {
     /** Its rig. */
     readonly rig: IAutoMovieResolvedRig;
   }
@@ -126,6 +129,38 @@ export namespace AutoMovieKinematicsFrameReading {
     readonly velocity: Required<IAutoMovieStagingVelocity> | null;
   }
 
+  /** When a frame with a delay is read. */
+  export interface IDelayed {
+    /** The second. */
+    readonly second: number;
+
+    /** The side from which it is read there. */
+    readonly side: AutoMovieCompilerSide;
+
+    /** Whether the frame still waits where its bodies began. */
+    readonly stands: boolean;
+  }
+
+  /**
+   * Tell at which second a frame that follows another one later is read, and any other frame at
+   * the asked one.
+   *
+   * Before all bodies that place it have begun, it stands where the last of them began.
+   *
+   * @param second Second at which the frame is asked.
+   * @param begin First second of the movement.
+   * @param firstOf Gives the first second of a body.
+   */
+  export function delay(
+    frame: IAutoMovieResolvedFrameDerived,
+    second: number,
+    side: AutoMovieCompilerSide,
+    begin: number,
+    firstOf: (body: number) => number,
+  ): IDelayed {
+    return delayedSecond(frame, second, side, begin, firstOf);
+  }
+
   /**
    * Give the place and the velocity of frames.
    *
@@ -144,7 +179,9 @@ export namespace AutoMovieKinematicsFrameReading {
    * without a place, such as one on a body that is absent, is told with its reason. The cost is a few steps for each frame, and one
    * search for each frame on a surface.
    */
-  export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {
+  export function place(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IPlaced[]> {
     return placeFrames(props);
   }
 }

@@ -5,14 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BUILD } from "../../internal/costume-fittings/WEAPON_RACK_BUILD";
+import { WEAPON_RACK_COLOR } from "../../internal/costume-fittings/WEAPON_RACK_COLOR";
 import { WEAPON_RACK_MODELS } from "../../internal/costume-fittings/WEAPON_RACK_MODELS";
-import { WEAPON_RACK_SLOTS } from "../../internal/costume-fittings/WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../../internal/costume-fittings/createWeaponRackArchetype";
 
-/** Public operations for Auto Movie Archetype Weapon Rack. */
+/** Declares a floor rack in which weapons stand upright. */
 export namespace AutoMovieArchetypeWeaponRack {
   /**
    * A floor weapon rack: a base with a row of slots and a top rail with a notch
@@ -42,9 +43,6 @@ export namespace AutoMovieArchetypeWeaponRack {
     return createWeaponRackArchetype(params, seed);
   }
 
-  /** The slots along the base until the author states another count: the makers' six. */
-  export const SLOTS: number = WEAPON_RACK_SLOTS;
-
   /**
    * The affordance ids:
    *
@@ -62,8 +60,8 @@ export namespace AutoMovieArchetypeWeaponRack {
    * - `base`: base height; cited at 3 cm on `medievalExtreme`, required on `gladney`.
    * - `post`: post diameter and top-rail square section.
    * - `mass`: kilograms.
-   * - `slots`: how many weapons stand side by side, a count; {@link SLOTS} until
-   *   stated.
+   * - `slots`: how many weapons stand side by side, a count; that of
+   *   {@link BUILD} until stated.
    */
   export type Dimension =
     | "width"
@@ -82,7 +80,7 @@ export namespace AutoMovieArchetypeWeaponRack {
    * The read six-slot floor sword stands: `medievalExtreme`, Medieval
    * Extreme's, and `gladney`, Gladney's.
    */
-  export type Model = "medievalExtreme" | "gladney";
+  export type Model = keyof typeof WEAPON_RACK_MODELS;
 
   /**
    * The stands whole: Medieval Extreme's 66 x 23 cm base
@@ -95,7 +93,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = WEAPON_RACK_MODELS;
 
-  /** The recesses that hold the weapons, metres, and the color of the wood. */
+  /** The recesses that hold the weapons, metres, and how many there are. */
   export interface IBuild {
     /** A slot in the base: its size along `X` and `Z` and how deep it is. */
     seat: Readonly<Record<"width" | "depth" | "recess", number>>;
@@ -103,17 +101,20 @@ export namespace AutoMovieArchetypeWeaponRack {
     /** A notch in the rail: its size along `X` and how deep it is. */
     notch: Readonly<Record<"width" | "depth", number>>;
 
-    /** Color of the whole rack, as `#rrggbb`. */
-    color: string;
+    /** The slots along the base where `slots` states no other count. */
+    slots: number;
   }
 
-  /** What `build` changes; all of it is authored. */
+  /** What `build` changes: the makers' six slots, and the rest estimated. */
   export const BUILD: Readonly<IBuild> = WEAPON_RACK_BUILD;
+
+  /** The authored color of the wood. */
+  export const COLOR: string = WEAPON_RACK_COLOR;
 
   /** Source location, model selection and authored rack dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which read stand; picked from the seed when absent. */
     model?: Model;
@@ -129,6 +130,9 @@ export namespace AutoMovieArchetypeWeaponRack {
     /** What the rack is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** Color of the whole rack, as `#rrggbb`; {@link COLOR} when absent. */
+    color?: string;
+
     /** The model's id, unique in a scene; `weaponRack` when absent. */
     id?: string;
   }
@@ -137,4 +141,9 @@ export namespace AutoMovieArchetypeWeaponRack {
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = WEAPON_RACK_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(WEAPON_RACK_MODELS),
+  } as const;
 }

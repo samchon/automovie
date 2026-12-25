@@ -10,6 +10,61 @@ import type { ILeafPart } from "./ILeafPart";
 import { answerMiss } from "./answerMiss";
 import { missSpan } from "./missSpan";
 
+/**
+ * Judge a prepared measure by its bounds.
+ *
+ * A span that is still open at the tolerance of time and that lies beside a false one is
+ * false too, so the border of an answer is wrong by that time at most and never in favour of
+ * what is asked.
+ */
+export function judgeSource(
+  { source, question, resolution, measure, cost, follows, side, time }: IAskedSource,
+): IJudgedLeaf {
+  const holds: boolean = question.tolerance > 0;
+  const tolerance: number = Math.abs(question.tolerance);
+  const { least, most } = question;
+  const fixed: boolean = least?.cuts.length === 0 && most?.cuts.length === 0;
+  const half: number = fixed
+    ? (most!.from(0)[0]! - least!.from(0)[0]!) / 2
+    : Infinity;
+  const write = (span: IMeasureSpan): ILeafPart => {
+    const { interval, value } = span;
+    if (value.type === "open")
+      return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, by: "proof", missing: value.missing, value: null };
+    return {
+      interval,
+      miss: missSpan(span, holds, half, tolerance),
+      by: value.by,
+      missing: null,
+      value,
+    };
+  };
+  // Each span that was asked, by its begin, so that no later look measures it again.
+  const known: Map<number, ILeafPart> = new Map();
+  return {
+    measure,
+    unit: source.unit,
+    tolerance,
+    cost,
+    follows,
+    ask: (interval) => {
+      const parts: readonly ILeafPart[] = spanMeasure(source, interval, side, question, resolution, time).map(
+        write,
+      );
+      for (const part of parts) known.set(part.interval.start, part);
+      return settleBorders(parts, time);
+    },
+    enclose: (start, end, before) => {
+      const part: ILeafPart | undefined = known.get(start);
+      if (part?.interval.end === end) return part;
+      const value = start < end
+        ? source.enclose(start, end, before?.value ?? null)
+        : source.read(start, side);
+      return write(compareSpan(source, start, end, value, question));
+    },
+  };
+}
+
 /** A measure that is ready to be read, with what is asked of it. */
 interface IAskedSource {
   readonly source: IMeasureSource;
@@ -36,49 +91,20 @@ interface IAskedSource {
   readonly time: number;
 }
 
-/**
- * Judge a prepared measure by its bounds.
- *
- * A span that is still open at the tolerance of time and that lies beside a false one is
- * false too, so the border of an answer is wrong by that time at most and never in favour of
- * what is asked.
- */
-export function judgeSource({ source, question, resolution, measure, cost, follows, side, time }: IAskedSource): IJudgedLeaf {
-  const holds: boolean = question.tolerance > 0;
-  const tolerance: number = Math.abs(question.tolerance);
-  const { least, most } = question;
-  const fixed: boolean = least?.cuts.length === 0 && most?.cuts.length === 0;
-  const half: number = fixed ? (most!.from(0)[0]! - least!.from(0)[0]!) / 2 : Infinity;
-  const write = (span: IMeasureSpan): ILeafPart => {
-    const { interval, value } = span;
-    if (value.type === "open")
-      return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, by: "proof", missing: value.missing, value: null };
-    return { interval, miss: missSpan(span, holds, half, tolerance), by: value.by, missing: null, value };
-  };
-  // Each span that was asked, by its begin, so that no later look measures it again.
-  const known: Map<number, ILeafPart> = new Map();
-  return {
-    measure, unit: source.unit, tolerance, cost, follows,
-    ask: (interval) => {
-      const parts: readonly ILeafPart[] = spanMeasure(source, interval, side, question, resolution, time).map(write);
-      for (const part of parts) known.set(part.interval.start, part);
-      return settleBorders(parts, time);
-    },
-    enclose: (start, end, before) => {
-      const part: ILeafPart | undefined = known.get(start);
-      if (part?.interval.end === end) return part;
-      const value = start < end ? source.enclose(start, end, before?.value ?? null) : source.read(start, side);
-      return write(compareSpan(source, start, end, value, question));
-    },
-  };
-}
-
-function settleBorders(parts: readonly ILeafPart[], time: number): readonly ILeafPart[] {
-  const isFalse = (part: ILeafPart | undefined): boolean => part !== undefined && part.missing === null && answerMiss(part.miss) === false;
+function settleBorders(
+  parts: readonly ILeafPart[],
+  time: number,
+): readonly ILeafPart[] {
+  const isFalse = (part: ILeafPart | undefined): boolean => part !== undefined &&
+    part.missing === null &&
+    answerMiss(part.miss) === false;
   return parts.map((part, index) => {
     const { interval, miss, missing } = part;
     const isShort: boolean = interval.end - interval.start <= time;
-    if (missing !== null || !isShort || answerMiss(miss) !== null || !(isFalse(parts[index - 1]) || isFalse(parts[index + 1]))) return part;
+    if (
+      missing !== null || !isShort || answerMiss(miss) !== null || !(isFalse(parts[index - 1]) || isFalse(parts[index + 1]))
+    )
+      return part;
     return { ...part, miss: { ...miss, least: miss.most } };
   });
 }

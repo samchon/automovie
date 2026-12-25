@@ -8,6 +8,8 @@ import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpa
  *   coefficients, of which that in motion is never above that at rest. There a greater one is an
  *   error; https://github.com/RobotLocomotion/drake
  */
-export function readSliding({ friction, sliding }: Pick<AutoMoviePhysicsImpact.IResponse, "friction" | "sliding">): number {
+export function readSliding(
+  { friction, sliding }: Pick<AutoMoviePhysicsImpact.IResponse, "friction" | "sliding">,
+): number {
   return Math.min(sliding ?? friction, friction);
 }

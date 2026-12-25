@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedCamera,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISingleGate } from "./ISingleGate";
 import type { ISinglePlacement } from "./ISinglePlacement";
@@ -14,6 +20,9 @@ import type { ISinglePlacement } from "./ISinglePlacement";
  * points in the picture then depend on the sideways place, so that place is the
  * root of a function which falls strictly and is linear while the same two
  * points stay outermost.
+ *
+ * @reference [Gaffer](https://github.com/GafferHQ/gaffer): the planes of a frame moved
+ * to their limiting points
  */
 export function fitSingle(
   input: Pick<ISinglePlacement, "points" | "projection">,
@@ -23,15 +32,29 @@ export function fitSingle(
   const { rotation, inverse, upper, lower, centre } = gate;
   if (points.length < 2) return null;
   const base: IAutoMovieVector3 = points[0]!;
-  const locals: readonly IAutoMovieVector3[] = points.map((point): IAutoMovieVector3 =>
-    AutoMovieGeometryQuaternion.rotateVector(inverse, AutoMovieGeometryVector3.subtract(point, base)));
-  const high: number = Math.max(...locals.map(({ y, z }): number => y + upper * z));
-  const low: number = Math.min(...locals.map(({ y, z }): number => y + lower * z));
+  const locals: readonly IAutoMovieVector3[] = points.map(
+    (point): IAutoMovieVector3 =>
+      AutoMovieGeometryQuaternion.rotateVector(
+        inverse,
+        AutoMovieGeometryVector3.subtract(point, base),
+      ),
+  );
+  const high: number = Math.max(
+    ...locals.map(({ y, z }): number => y + upper * z),
+  );
+  const low: number = Math.min(
+    ...locals.map(({ y, z }): number => y + lower * z),
+  );
   const depth: number = (high - low) / (upper - lower);
   const distances: readonly number[] = locals.map(({ z }): number => depth - z);
-  if (distances.some((distance): boolean => !(distance >= p.near && distance <= p.far))) return null;
+  if (
+    distances.some((distance): boolean => !(distance >= p.near && distance <= p.far))
+  )
+    return null;
 
-  const columns: readonly number[] = locals.map(({ x }, i): number => x - centre * distances[i]!);
+  const columns: readonly number[] = locals.map(
+    ({ x }, i): number => x - centre * distances[i]!,
+  );
   let left: number = Math.min(...columns);
   let right: number = Math.max(...columns);
   let x: number = left / 2 + right / 2;
@@ -55,9 +78,16 @@ export function fitSingle(
     else if (middle > left && middle < right) x = middle;
     else break;
   }
-  const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(base,
-    AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y: high - upper * depth, z: depth }));
+  const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+    base,
+    AutoMovieGeometryQuaternion.rotateVector(rotation, {
+      x,
+      y: high - upper * depth,
+      z: depth,
+    }),
+  );
   // Own-arithmetic overflow check on camera position reconstruction.
   return Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
-    ? null : { position, rotation };
+    ? null
+    : { position, rotation };
 }

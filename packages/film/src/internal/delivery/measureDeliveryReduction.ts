@@ -53,15 +53,29 @@ export function measureDeliveryReduction(
         for (let item: number = 0; item < itemCount; ++item) {
           const row: number = 3 * item;
           const index: number = 3 * targetIndices[item]!;
-          points[index] = points[index]! + weight * Math.fround(targetPositions[row]!);
-          points[index + 1] = points[index + 1]! + weight * Math.fround(targetPositions[row + 1]!);
-          points[index + 2] = points[index + 2]! + weight * Math.fround(targetPositions[row + 2]!);
+          points[index] =
+            points[index]! + weight * Math.fround(targetPositions[row]!);
+          points[index +
+            1] =
+            points[index +
+            1]! + weight * Math.fround(targetPositions[row + 1]!);
+          points[index +
+            2] =
+            points[index +
+            2]! + weight * Math.fround(targetPositions[row + 2]!);
         }
       } else {
         for (let row: number = 0; row < targetLength; row += 3) {
-          points[row] = points[row]! + weight * Math.fround(targetPositions[row]!);
-          points[row + 1] = points[row + 1]! + weight * Math.fround(targetPositions[row + 1]!);
-          points[row + 2] = points[row + 2]! + weight * Math.fround(targetPositions[row + 2]!);
+          points[row] =
+            points[row]! + weight * Math.fround(targetPositions[row]!);
+          points[row +
+            1] =
+            points[row +
+            1]! + weight * Math.fround(targetPositions[row + 1]!);
+          points[row +
+            2] =
+            points[row +
+            2]! + weight * Math.fround(targetPositions[row + 2]!);
         }
       }
     }

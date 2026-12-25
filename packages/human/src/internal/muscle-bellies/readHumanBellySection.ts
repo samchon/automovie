@@ -4,14 +4,17 @@ import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
  * Read a belly's section between its given ones by a cubic that passes through
  * them. A place past an end reads the end's section.
  *
- * @reference Humanoit ab8ca9cfab (MIT), `src/extremities/lower-leg-contours.js`,
- *   `profile`.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the profile of a contour of the
+ *   lower leg
  */
 export function readHumanBellySection(
   sections: readonly IHumanMuscleBelly.ISection[],
   place: number,
 ): IHumanMuscleBelly.ISection {
-  const at: number = Math.min(sections.at(-1)!.at, Math.max(sections[0]!.at, place));
+  const at: number = Math.min(
+    sections.at(-1)!.at,
+    Math.max(sections[0]!.at, place),
+  );
   let j: number = 1;
   while (sections[j]!.at < at) ++j;
   const a: IHumanMuscleBelly.ISection = sections[j - 1]!;

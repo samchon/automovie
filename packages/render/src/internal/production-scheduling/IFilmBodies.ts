@@ -1,5 +1,10 @@
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
-import type { Object3D } from "three";
+import type {
+  IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieMark,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
+import type { Object3D, OrthographicCamera, PerspectiveCamera } from "three";
 
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 
@@ -12,5 +17,23 @@ export interface IFilmBodies {
   readonly diagnostics: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** Where the bodies of the shown play may touch below an object, on the clock of the film. */
-  readonly allowances: (root: Object3D) => readonly IAutoMovieSceneCollision.IAllowance[];
+  readonly allowances: (
+    root: Object3D,
+  ) => readonly IAutoMovieSceneCollision.IAllowance[];
+
+  /** How far each bound actor stands in its open sound, as `IAutoMovieDrawnPass.voices`. */
+  readonly voices: (
+    speakers: readonly IAutoMovieDialogueSpeakerBinding[],
+  ) => readonly (number | null)[];
+
+  /**
+   * Bind the kinds that are asked for, and return what marks the bodies of the shown play
+   * as the last placement left them.
+   */
+  readonly marks: (
+    asks: (kind: string) => boolean,
+  ) => (
+    scene: Object3D,
+    camera: PerspectiveCamera | OrthographicCamera,
+  ) => readonly IAutoMovieMark[];
 }

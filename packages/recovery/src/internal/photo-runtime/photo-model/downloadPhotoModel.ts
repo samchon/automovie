@@ -31,7 +31,9 @@ export async function downloadPhotoModel(
     });
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`Photo model request failed (${response.status}): ${url}`);
+      throw new Error(
+        `Photo model request failed (${response.status}): ${url}`,
+      );
     }
     if (response.body === null) return new ArrayBuffer(0);
     const arriving: ReadableStream<Uint8Array> = response.body.pipeThrough(

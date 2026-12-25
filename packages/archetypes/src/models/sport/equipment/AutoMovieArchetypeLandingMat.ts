@@ -5,25 +5,26 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { LANDING_MAT_LAYOUTS } from "../../../internal/sport-implements/LANDING_MAT_LAYOUTS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { LANDING_MAT_COLOR } from "../../../internal/sport-implements/LANDING_MAT_COLOR";
+import { LANDING_MAT_PADS } from "../../../internal/sport-implements/LANDING_MAT_PADS";
 import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDING_MAT_REFERENCE";
 import { LANDING_MAT_UNITS } from "../../../internal/sport-implements/LANDING_MAT_UNITS";
 import { createLandingMatArchetype } from "../../../internal/sport-implements/createLandingMatArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the landing mat archetype from its recipe. */
+/** The thick foam mat a high jumper or a pole vaulter lands on. */
 export namespace AutoMovieArchetypeLandingMat {
   /**
    * A landing mat: the foam bed a high jumper or a pole vaulter comes down on.
    *
    * The mat lies on the floor with the middle of its footprint at the origin,
    * its length along `Z` (the direction of the jump) and its width along `X`.
-   * `surface` is the top of the bed, the place a landing lies on. A pole vault
-   * mat's front pads lie before the bed at `-Z`, on both sides of the vaulting
+   * `top` is the top of the bed, the place a landing lies on. The front pads
+   * of a pole vault mat lie before the bed at `-Z`, on both sides of the vaulting
    * box.
    *
-   * @param params The kind, a pole vault mat's layout, the foam and any dimension
-   *   the author states.
+   * @param params The kind, the front pads, the foam and any dimension the author
+   *   states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
    * @returns The model declaration.
    */
@@ -45,19 +46,16 @@ export namespace AutoMovieArchetypeLandingMat {
    */
   export type Kind = "highJump" | "poleVault";
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ highJump: true, poleVault: true });
-
-  /** The affordance ids: `surface`, the top of the bed. */
-  export type Affordance = "surface";
+  /** The affordance ids: `top`, the top of the bed. */
+  export type Affordance = "top";
 
   /**
    * The dimensions, metres unless stated:
    *
-   * - `length`: along `Z`, the jump's direction, front pads included.
+   * - `length`: the bed along `Z`, the jump's direction.
    * - `width`: along `X`.
    * - `height`: the top above the floor.
-   * - `padLength`: the front pads along `Z`.
+   * - `padLength`: the front pads along `Z`, before the bed.
    * - `boxGap`: between the front pads, where the vaulting box lies.
    * - `mass`: kilograms.
    */
@@ -73,42 +71,32 @@ export namespace AutoMovieArchetypeLandingMat {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LANDING_MAT_UNITS;
 
-  /** A pole vault mat's layouts. */
-  export type Layout = "without front pads" | "with front pads";
+  /** What the front pads measure where the author states nothing. */
+  export const PADS: Readonly<Partial<Record<Dimension, number>>> =
+    LANDING_MAT_PADS;
 
   /**
-   * The least length of each layout, by kind: the pole vault's
-   * landing area "6 m by 6 m by 0.8 m behind the box, 8 m with the front pads"
-   * (https://pausatf.org/wp-content/uploads/2025/01/Pole-Vault-Rules-Comparison-Color-2025.pdf).
-   */
-  export const LAYOUTS: Readonly<
-    Partial<
-      Record<
-        Kind,
-        Readonly<Record<Layout, Readonly<Partial<Record<Dimension, number>>>>>
-      >
-    >
-  > = LANDING_MAT_LAYOUTS;
-
-  /**
-   * What a dimension is where the author states none, by kind: the least the
+   * What the bed measures where the author states nothing, by kind: the least the
    * rules allow in a competition. A practice mat may state less.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = LANDING_MAT_REFERENCE;
 
-  /** The parameters: the kind, a pole vault mat's layout, the foam and the sizes. */
+  /** The authored color of a landing mat. */
+  export const COLOR: string = LANDING_MAT_COLOR;
+
+  /**
+   * The parameters: the kind, the front pads, the foam and the sizes. A mat without a
+   * kind is its author's own, whose `length`, `width` and `height` are then required.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
-    /** Which mat. */
-    kind: Kind;
-    /**
-     * A pole vault mat's layout; `without front pads` when absent. A high jump mat
-     * has none.
-     */
-    layout?: Layout;
+    /** Which mat; its author's own when absent. */
+    kind?: Kind;
+    /** Whether two pads lie before the bed, round a vaulting box; none when absent. */
+    frontPads?: boolean;
     /**
      * How the foam sinks, from an indentation test of this mat. Absent, the mat
      * does not give way, and the motion plays the sinking.
@@ -119,4 +107,12 @@ export namespace AutoMovieArchetypeLandingMat {
     /** The model's id, unique in a scene; `landingMat` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      highJump: true,
+      poleVault: true,
+    }),
+  } as const;
 }

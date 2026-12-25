@@ -1,9 +1,12 @@
-import type { IAutoMovieQuaternion, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { followClipLeaders } from "./followClipLeaders";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
@@ -18,11 +21,33 @@ export function joinClipPoses(
   seconds: number,
   at: number,
 ): IClipPose {
-  const place: Float64Array = joinClipNumbers(from.root.subarray(0, 3), fromRate.travel, to.root.subarray(0, 3), toRate.travel, seconds, at);
-  const turn: IAutoMovieQuaternion = joinClipTurns(
-    clipTurnAt(from.root, 3), clipPlaceAt(fromRate.turning, 0), clipTurnAt(to.root, 3), clipPlaceAt(toRate.turning, 0), seconds, at,
+  const place: Float64Array = joinClipNumbers(
+    from.root.subarray(0, 3),
+    fromRate.travel,
+    to.root.subarray(0, 3),
+    toRate.travel,
+    seconds,
+    at,
   );
-  const values: Float64Array = joinClipNumbers(from.values, fromRate.values, to.values, toRate.values, seconds, at);
+  const turn: IAutoMovieQuaternion = joinClipTurns(
+    quaternionAt(from.root, 3),
+    vectorAt(fromRate.turning, 0),
+    quaternionAt(to.root, 3),
+    vectorAt(toRate.turning, 0),
+    seconds,
+    at,
+  );
+  const values: Float64Array = joinClipNumbers(
+    from.values,
+    fromRate.values,
+    to.values,
+    toRate.values,
+    seconds,
+    at,
+  );
   followClipLeaders(rig, values);
-  return { root: Float64Array.of(...place, turn.x, turn.y, turn.z, turn.w), values };
+  return {
+    root: Float64Array.of(...place, turn.x, turn.y, turn.z, turn.w),
+    values,
+  };
 }

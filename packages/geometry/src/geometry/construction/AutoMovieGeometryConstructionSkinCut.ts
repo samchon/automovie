@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createConstructionSkinCut } from "../../internal/construction-skin/createConstructionSkinCut";
 import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";

@@ -1,13 +1,16 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { Direction } from "./Direction";
 import type { Reader } from "./Reader";
 import { met } from "./met";
 import { polarPhase } from "./polarPhase";
 import { towards } from "./towards";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 /** Read a chain's point and two phase derivatives along its rays. */
 export function chainPhase(

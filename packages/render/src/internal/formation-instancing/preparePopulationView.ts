@@ -1,36 +1,39 @@
-import type {
-  IAutoMovieDeliveryCrop,
-  IAutoMovieFormationLodInput,
-} from "@automovie/interface";
+import type { IAutoMovieFormationLodInput } from "@automovie/interface";
 import * as THREE from "three";
-
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 
 /**
  * Read a camera once, then measure how tall in pixels each population member
  * looks, the reading `selectFormationLod` takes.
  *
- * A delivery crop counts as the whole picture's height.
+ * The projection matrix alone states the size, so a parallel camera, a zoom and
+ * a delivery crop are read as a plain perspective is.
  *
- * @returns A reader of a sphere's world centre and radius, metres.
+ * @returns A reader of a sphere's world centre and radius, metres. A group that
+ *   shares one level gives the centre of all and how far its members spread from it,
+ *   and is measured where a member may stand nearest, so none is drawn too coarse.
  */
 export function preparePopulationView(
-  camera: THREE.PerspectiveCamera,
+  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
   viewportHeight: number,
 ): (
   center: THREE.Vector3,
   radius: number,
+  spread?: number,
 ) => Pick<IAutoMovieFormationLodInput, "projectedPixels"> {
-  const crop: IAutoMovieDeliveryCrop | undefined = readSceneDeliveryCrop(camera);
-  const halfY: number =
-    Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) *
-    (crop === undefined ? 1 : crop.bottom - crop.top);
+  camera.updateProjectionMatrix();
+  const { elements }: THREE.Matrix4 = camera.projectionMatrix;
+  // The fourth row divides by the depth in a perspective only.
+  const perspective: boolean = elements[11] !== 0;
+  // Pixels of one metre, at one metre of depth in a perspective.
+  const scale: number = (elements[5]! * viewportHeight) / 2;
   const local: THREE.Vector3 = new THREE.Vector3();
-  return (center, radius) => {
-    const depth: number = Math.max(
-      0.001,
-      -local.copy(center).applyMatrix4(camera.matrixWorldInverse).z,
-    );
-    return { projectedPixels: (radius * viewportHeight) / (halfY * depth) };
+  return (center, radius, spread = 0) => {
+    const depth: number = perspective
+      ? Math.max(
+          camera.near,
+          -local.copy(center).applyMatrix4(camera.matrixWorldInverse).z - spread,
+        )
+      : 1;
+    return { projectedPixels: (2 * radius * scale) / depth };
   };
 }

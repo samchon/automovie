@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMo
 
 /**
  * A touring kayak's sizes that the read catalogue does not publish, metres and
- * degrees, where its author states none. Every figure is authored.
+ * degrees, where its author states none. Every figure is an estimate.
  */
 export const KAYAK_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeKayak.Dimension, number>>

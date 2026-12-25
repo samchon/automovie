@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 import type { IAutoMovieOrientedPlane } from "../primitive/IAutoMovieOrientedPlane";
+import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 
 /**
  * A spine path's point, unit tangent and rotation-minimizing frame under
@@ -29,7 +29,8 @@ export interface IAutoMovieSweepPath {
 
   /**
    * Unit tangent in the direction of increasing path parameter. Endpoints use
-   * their admitted end derivative directions.
+   * their admitted end derivative directions, and a point where the path turns back
+   * the direction in which it goes on.
    *
    * @param u Chord-length parameter, clamped to [0, 1]. Supply a value other
    *   than NaN.

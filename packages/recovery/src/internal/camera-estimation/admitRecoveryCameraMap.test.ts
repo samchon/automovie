@@ -42,16 +42,15 @@ describe("admitRecoveryCameraMap", (): void => {
     assertRecoveryAdmissionFailure(admitRecoveryCameraMap({ ...source, budget: { ...source.budget, maxPixels: 17 } }), /aggregate pixels exceed/u);
   });
 
-  test("admits the seed controls before the map controls", (): void => {
+  test("gives the charts beside the names of seed and map controls without a meaning", (): void => {
     const source: IAutoMovieRecoveryCameraMapInput = input();
-    assertRecoveryAdmissionFailure(
-      admitRecoveryCameraMap({
-        ...source,
-        seedPolicy: { ...source.seedPolicy, minimumInliers: 5 },
-        policy: { ...source.policy, lossScalePx: 0 },
-      }),
-      /invalid seed policy/u,
-    );
-    assertRecoveryAdmissionFailure(admitRecoveryCameraMap({ ...source, policy: { ...source.policy, lossScalePx: 0 } }), /invalid map policy/u);
+    const result = admitRecoveryCameraMap({
+      ...source,
+      seedPolicy: { ...source.seedPolicy, minimumInliers: 5 },
+      policy: { ...source.policy, lossScalePx: 0 },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.seedPolicy.minimumInliers", "$input.policy.lossScalePx"]);
+    assert.deepEqual(result.value, requireRecoveryValue(admitRecoveryCameraMap(source)));
   });
 });

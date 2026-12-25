@@ -1,16 +1,23 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieModelProducts,
-  IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IHumanPlacedSite } from "./IHumanPlacedSite";
 
 /** Sites of one body, measured once. */
 export interface IHumanSites {
-  readonly sites: readonly IAutoMovieModelProducts.IHumanoidSite[];
+  readonly sites: readonly IAutoMovieModelProducts.ISite[];
 
-  /** Place them on world-space bones in request order. Each missing carrier is an error, and then no site is placed. */
-  read(bones: IAutoMovieResolvedBones): IAutoMovieResult<readonly IHumanPlacedSite[], IAutoMovieCompilerFinding, null>;
+  /**
+   * Place them on the links of a posed rig, in the order in which they were asked for.
+   *
+   * @param frameOf Place of a link in the world by its id, `undefined` for one that the rig has not.
+   *   Each missing one is an error, and then no site is placed.
+   */
+  read(
+    frameOf: (link: string) => IAutoMovieRigidTransform | undefined,
+  ): IAutoMovieResult<readonly IHumanPlacedSite[], IAutoMovieCompilerFinding, null>;
 }

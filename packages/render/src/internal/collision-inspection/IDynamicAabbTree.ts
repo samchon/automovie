@@ -6,6 +6,8 @@ import type { IDynamicAabbNode } from "./IDynamicAabbNode";
  * Ported from Bullet3 `btDbvt` (`d3afe76132fc`,
  * `src/BulletCollision/BroadphaseCollision/btDbvt.h:228-325`, zlib license,
  * Copyright (c) 2003-2009 Erwin Coumans, implementation by Nathanael Presson).
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): its box tree
  */
 export interface IDynamicAabbTree {
   root: IDynamicAabbNode | null;

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SIEGE_ENGINE_COLORS } from "../../internal/siege-geometry/SIEGE_ENGINE_COLORS";
 import { SIEGE_ENGINE_REFERENCE } from "../../internal/siege-geometry/SIEGE_ENGINE_REFERENCE";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_KINDS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
@@ -26,9 +27,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * on the arm's tip and turns with it; hung, it lies `slingLength` beyond the
    * tip in line with the arm and turns about the tip on the `sling` hinge.
    * `pin` is the release rod, whose drawbar reaches the tip of the cocked arm,
-   * sliding on a trestle.
-   * `winch` is the windlass between the posts with its crank and grip, turning
-   * by its ratio as the arm is wound. `frame` is the base the crew stands on.
+   * sliding on a trestle. It holds the cocked arm until it is drawn.
+   * `winch` is the windlass between the posts with its crank and grip, which winds
+   * the arm by its ratio and lets it go with the pin. `frame` is the base the crew stands on.
    * The arm weighs `armMass` and a trebuchet's box `counterweight`; the rest of
    * `mass` is the frame's.
    *
@@ -66,12 +67,12 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * - `counterweight`: a trebuchet's hanging box on its pin at the short end,
    *   turning against the arm so it hangs plumb.
    * - `sling`: of a hung sling, its hinge at the arm's tip, a positive travel
-   *   raising the pouch and a reverse letting it down.
+   *   raising the pouch and a reverse letting it down, without a stop.
    * - `pouch`: where the stone sits, facing up; it rides the arm, or the sling
    *   where it hangs.
-   * - `pin`: the release pin the crew pulls.
+   * - `pin`: the release pin the crew pulls; home, it holds the cocked arm.
    * - `winch`: the windlass at the posts' foot, turning by its ratio as the arm
-   *   is wound down.
+   *   is wound down, and at rest once the pin is drawn.
    * - `frame`: the base the crew stands on.
    */
   export type Affordance =
@@ -99,7 +100,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * - `upright`: what `cocked` leaves of a right angle, degrees, and `tipDrop`:
    *   how far the cocked tip lies below the axle; both derived.
    * - `post`, `beam`: the sides of the square posts and of the base's timber.
-   * - `boxSide`: a trebuchet's cubic box.
+   * - `boxSide`: the cubic box that pulls the arm.
    * - `buttDiameter`, `tipDiameter`: the arm from its short end to the axle and
    *   at the end of its long arm; `axleDiameter`: the axle and the box's pin.
    * - `pinDiameter`, `pinLength`, `pinTravel`: the release rod, its hold and its
@@ -157,6 +158,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
    */
   export type Sling = "folded" | "hung";
 
+  /** What pulls the short arm down: a weight in a hanging box or a crew. */
+  export type Pull = "box" | "crew";
+
   /** The sizes the author measures of every engine. */
   export type Measure =
     | "release"
@@ -166,6 +170,18 @@ export namespace AutoMovieArchetypeSiegeEngine {
     | "winchRatio"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wood`: the frame, the arm, the axle, the trestle and the windlass's drum.
+   * - `iron`: the box and its pin, the release rod, the crank and the hook.
+   * - `cord`: the slings and the cradle.
+   */
+  export type Colored = "wood" | "iron" | "cord";
+
+  /** The authored colors of an engine whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SIEGE_ENGINE_COLORS;
+
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -173,20 +189,27 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
   /**
    * The parameters: the kind, the measures, and any other size in place of the
-   * reference or of the law that follows the arm. A mangonel also states
-   * `counterweight` and `cocked`, and a hung sling its `slingLength`.
+   * reference or of the law that follows the arm. One that a crew pulls also states
+   * `counterweight` and a mangonel `cocked`, and a hung sling its `slingLength`.
    */
   export interface IParams
-    extends Record<Measure, number>,
+    extends
+      Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which engine. */
     kind: Kind;
 
+    /** What pulls the arm; a trebuchet's `box`, a mangonel's `crew` when absent. */
+    pull?: Pull;
+
     /** How the pouch is joined to the arm; `folded` when absent. */
     sling?: Sling;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `siegeEngine` when absent. */
     id?: string;
@@ -196,4 +219,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = SIEGE_ENGINE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

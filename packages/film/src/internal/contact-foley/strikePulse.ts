@@ -13,7 +13,15 @@ export function strikePulse(
   strike: IAutoMovieEventSound.IStrike | undefined,
   sampleRate: number,
 ): Float64Array {
-  const count: number = Math.max(1, Math.round((strike?.seconds ?? 0) * sampleRate));
-  return Float64Array.from({ length: count }, (_: unknown, index: number): number =>
-    count === 1 ? 1 : (1 - Math.cos((2 * Math.PI * (index + 0.5)) / count)) / count);
+  const count: number = Math.max(
+    1,
+    Math.round((strike?.seconds ?? 0) * sampleRate),
+  );
+  return Float64Array.from(
+    { length: count },
+    (_: unknown, index: number): number =>
+      count === 1
+        ? 1
+        : (1 - Math.cos((2 * Math.PI * (index + 0.5)) / count)) / count,
+  );
 }

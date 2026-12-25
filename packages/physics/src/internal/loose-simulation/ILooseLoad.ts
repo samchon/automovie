@@ -17,4 +17,7 @@ export interface ILooseLoad {
 
   /** Where it acts, metres in the world. */
   readonly point: readonly [number, number, number];
+
+  /** Points that tell the line of the cord whose twist brings it here. Absent where none does. */
+  readonly cord?: readonly number[];
 }

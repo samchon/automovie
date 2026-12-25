@@ -14,6 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { ZIPPER_POUCH_COLORS } from "./ZIPPER_POUCH_COLORS";
 import { ZIPPER_POUCH_SIZE } from "./ZIPPER_POUCH_SIZE";
 
 type Dimension = AutoMovieArchetypeZipperPouch.Dimension;
@@ -22,31 +23,32 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** Lips along each side of the mouth. */
 const LIPS: number = 4;
 
-const METAL: string = "#363638";
-
 const SIDES = [
   { sign: -1, lip: "lip", gap: "-", outer: "min", inner: "max" },
   { sign: 1, lip: "lip-", gap: "", outer: "max", inner: "min" },
 ] as const;
 
 /** The seams the four side panels are sewn along: the mouth's edges and the base. */
-const SEAMS = ["mouth--1", "mouth-1", "mouth-end--1", "mouth-end-1", "base"] as const;
-
-/** How far the stem's trailing face runs past a lip's far edge before it is open. */
-const LIP_OPENING: number = 0.02;
+const SEAMS = [
+  "mouth--1",
+  "mouth-1",
+  "mouth-end--1",
+  "mouth-end-1",
+  "rest",
+] as const;
 
 /**
  * A pouch whose straight zipper opens a hollow interior. The four side panels
  * hang limp between the mouth and a stiffened base where their cloth was
  * measured.
  *
- * @todo Waits for the engine to part a limp sheet's edge from another along a
- *   line as a slider passes. Then the edges of the two walls open behind the tab
- *   in place of the eight stiff lips.
+ * Eight stiff lips open one after the other behind the tab.
  */
 export function createZipperPouchArchetype(
   params: AutoMovieArchetypeZipperPouch.IParams,
 ): IAutoMovieModelDeclaration<string, Dimension> {
+  const colors = { ...ZIPPER_POUCH_COLORS, ...params.colors };
+  const cloth = params.colors?.cloth === undefined ? {} : { color: params.colors.cloth };
   const WIDTH = quantity<Dimension>("width");
   const DEPTH = quantity<Dimension>("depth");
   const HEIGHT = quantity<Dimension>("height");
@@ -54,6 +56,12 @@ export function createZipperPouchArchetype(
   const TAB = quantity<Dimension>("tab");
   const TRAVEL = quantity<Dimension>("travel");
   const LIP = quantity<Dimension>("lip");
+  // The tab lies forward of its stem, flush with the stem's far side, so that a
+  // fingertip reaches its underside.
+  const FORWARD = scaled<Dimension>(
+    -0.5,
+    difference<Dimension>(quantity("tabDepth"), quantity("stemDepth")),
+  );
   // The closed tab stands half its run back of the middle.
   const START = scaled<Dimension>(-0.5, TRAVEL);
   // A stop stands half the run and half the tab out from the middle.
@@ -75,6 +83,13 @@ export function createZipperPouchArchetype(
         seam: "m",
         tab: "m",
         tabRise: "m",
+        tabThickness: "m",
+        tabDepth: "m",
+        stemDepth: "m",
+        stopHeight: "m",
+        stopDepth: "m",
+        lipRun: "m",
+        brace: "m",
         travel: "m",
         opening: "degrees",
         mass: "kg",
@@ -89,6 +104,16 @@ export function createZipperPouchArchetype(
         seam: size("The mouth is sewn shut at both ends."),
         tab: size("The tab has a size."),
         tabRise: size("The tab stands over the mouth."),
+        tabThickness: size("The tab has a thickness."),
+        tabDepth: {
+          ...size("The tab reaches forward of its stem."),
+          minimum: "stemDepth",
+        },
+        stemDepth: size("The tab stands on a stem."),
+        stopHeight: size("A stop stands on the mouth."),
+        stopDepth: size("A stop lies across the mouth."),
+        lipRun: size("A lip opens while the stem runs on."),
+        brace: size("The brace lies beside the zipper."),
         travel: size("The tab runs along the mouth."),
         opening: {
           ...authoredLimit("degrees", "A lip swings up and not over."),
@@ -99,12 +124,19 @@ export function createZipperPouchArchetype(
       },
       // The mouth between its sewn ends, shared among the lips of a side.
       laws: {
+        // Within the front lips, whatever the pouch's depth.
+        brace: scaled(0.32, DEPTH),
         lip: scaled(
           1 / LIPS,
           difference<Dimension>(WIDTH, scaled(2, quantity("seam"))),
         ),
       },
       constraints: [
+        {
+          terms: { depth: 0.5, brace: -1 },
+          minimum: 0,
+          reason: "The brace lies on the mouth.",
+        },
         {
           // A lip shorter than its cloth is thick would not close the mouth.
           terms: { lip: 1, skin: -1 },
@@ -129,6 +161,7 @@ export function createZipperPouchArchetype(
       {
         id: "bottom",
         shape: { type: "box", width: WIDTH, height: SKIN, depth: DEPTH },
+        ...cloth,
       },
       ...SIDES.flatMap(({ sign }): Node<IAutoMovieModelElement>[] => [
         {
@@ -139,6 +172,7 @@ export function createZipperPouchArchetype(
             height: difference<Dimension>(HEIGHT, SKIN),
             depth: SKIN,
           },
+          ...cloth,
           ...panel,
         },
         {
@@ -149,6 +183,7 @@ export function createZipperPouchArchetype(
             height: HEIGHT,
             depth: difference<Dimension>(DEPTH, scaled(2, SKIN)),
           },
+          ...cloth,
           ...panel,
         },
         {
@@ -159,11 +194,12 @@ export function createZipperPouchArchetype(
             height: SKIN,
             depth: DEPTH,
           },
+          ...cloth,
         },
         {
           id: `stop-${sign}`,
-          shape: { type: "box", width: SKIN, height: 0.003, depth: 0.012 },
-          color: METAL,
+          shape: { type: "box", width: SKIN, height: quantity("stopHeight"), depth: quantity("stopDepth") },
+          color: colors.metal,
         },
       ]),
       {
@@ -172,14 +208,19 @@ export function createZipperPouchArchetype(
           type: "box",
           width: TAB,
           height: quantity<Dimension>("tabRise"),
-          depth: 0.004,
+          depth: quantity("stemDepth"),
         },
-        color: METAL,
+        color: colors.metal,
       },
       {
         id: "tab",
-        shape: { type: "box", width: TAB, height: 0.003, depth: 0.016 },
-        color: "#707075",
+        shape: {
+          type: "box",
+          width: TAB,
+          height: quantity("tabThickness"),
+          depth: quantity("tabDepth"),
+        },
+        color: colors.tab,
       },
       ...SIDES.map(
         ({ lip }): Node<IAutoMovieModelElement> => ({
@@ -190,6 +231,7 @@ export function createZipperPouchArchetype(
             height: SKIN,
             depth: scaled(0.5, DEPTH),
           },
+          ...cloth,
         }),
       ),
     ],
@@ -218,19 +260,19 @@ export function createZipperPouchArchetype(
             travel: quantity<Dimension>("opening"),
             carries: [lip],
             rides: null,
-            // The lip rests until the stem's trailing face reaches the lip's far
-            // edge, a plane square to +X.
-            follows: {
-              type: "passing",
-              id: "zipper",
-              point: { part: "slider-stem", align: { x: "min" } },
-              plane: {
-                part: lip,
-                align: { x: "max" },
-                turn: { z: -90 },
-              },
-              over: LIP_OPENING,
-            },
+          },
+        ],
+        // The lip rests until the stem's trailing face reaches the lip's far
+        // edge, a plane square to +X.
+        couplings: [
+          {
+            type: "passing",
+            id: "parting-lip-",
+            leader: { of: "zipper" },
+            follower: { of: "hinge-lip-" },
+            point: { part: "slider-stem", align: { x: "min" } },
+            plane: { part: lip, align: { x: "max" }, turn: { z: -90 } },
+            over: quantity<Dimension>("lipRun"),
           },
         ],
       }),
@@ -268,11 +310,10 @@ export function createZipperPouchArchetype(
         child: { part: "slider-stem", align: { y: "min" } },
       },
       {
-        // Forward of the stem, so a fingertip reaches the tab's underside.
         parent: {
           part: "slider-stem",
           align: { y: "max" },
-          offset: { z: -0.006 },
+          offset: { z: FORWARD },
         },
         child: { part: "tab" },
       },
@@ -303,14 +344,12 @@ export function createZipperPouchArchetype(
         ({ sign }): Node<IAutoMovieModelSite<string>>[] => [
           {
             id: `mouth-${sign}`,
-            kind: "surface",
             at: { part: `wall-${sign}`, align: { y: "max" } },
             width: WIDTH,
             depth: SKIN,
           },
           {
             id: `mouth-end-${sign}`,
-            kind: "surface",
             at: { part: `end-${sign}`, align: { y: "max" } },
             width: SKIN,
             depth: DEPTH,
@@ -318,37 +357,32 @@ export function createZipperPouchArchetype(
         ],
       ),
       {
-        id: "base",
-        kind: "surface",
+        id: "rest",
         at: { part: "bottom", align: { y: "max" } },
         width: WIDTH,
         depth: DEPTH,
       },
       {
         id: "thumb",
-        kind: "surface",
-        at: { part: "tab", align: { y: "max" }, offset: { z: -0.006 } },
+        at: { part: "tab", align: { y: "max" }, offset: { z: FORWARD } },
       },
       {
         id: "index",
-        kind: "surface",
         at: {
           part: "tab",
           align: { y: "min" },
-          offset: { z: -0.006 },
+          offset: { z: FORWARD },
           turn: { x: 180 },
         },
       },
       {
         id: "brace",
-        kind: "surface",
         at: {
           part: null,
           offset: {
             x: difference<Dimension>(START, TAB),
             y: HEIGHT,
-            // On the front half of the mouth, whatever the pouch's depth.
-            z: scaled<Dimension>(-0.32, DEPTH),
+            z: scaled<Dimension>(-1, quantity("brace")),
           },
         },
       },

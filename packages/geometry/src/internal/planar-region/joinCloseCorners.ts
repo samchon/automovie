@@ -8,22 +8,25 @@ import { weldDistance } from "../mesh-topology/weldDistance";
  * A mesh of this size welds corners within `weldDistance`, so a gap or an
  * overlap below it would be a crack of no width. A corner that close to an
  * earlier corner takes its place, and a corner that close to an edge is
- * inserted into that edge.
+ * inserted into that edge, each as the same object.
  */
-export function joinCloseCorners(
-  rings: readonly (readonly IAutoMovieVector2[])[],
-): IAutoMovieVector2[][] {
+export function joinCloseCorners<Corner extends IAutoMovieVector2>(
+  rings: readonly (readonly Corner[])[],
+): Corner[][] {
   let reach: number = 0;
   for (const ring of rings)
-    for (const { x, y } of ring) reach = Math.max(reach, Math.abs(x), Math.abs(y));
+    for (const { x, y } of ring)
+      reach =
+      Math.max(reach, Math.abs(x), Math.abs(y));
   const near: number = weldDistance(reach);
-  const corners: IAutoMovieVector2[] = [];
-  const joined: IAutoMovieVector2[][] = rings.map(
-    (ring: readonly IAutoMovieVector2[]): IAutoMovieVector2[] =>
-      ring.map((point: IAutoMovieVector2): IAutoMovieVector2 => {
-        const known: IAutoMovieVector2 | undefined = corners.find(
-          (corner: IAutoMovieVector2): boolean =>
-            Math.hypot(corner.x - point.x, corner.y - point.y) <= near,
+  const distance = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+  const corners: Corner[] = [];
+  const joined: Corner[][] = rings.map(
+    (ring: readonly Corner[]): Corner[] =>
+      ring.map((point: Corner): Corner => {
+        const known: Corner | undefined = corners.find(
+          (corner: Corner): boolean =>
+            distance(corner.x - point.x, corner.y - point.y) <= near,
         );
         if (known !== undefined) return known;
         corners.push(point);
@@ -31,16 +34,16 @@ export function joinCloseCorners(
       }),
   );
   return joined.map(
-    (ring: IAutoMovieVector2[]): IAutoMovieVector2[] =>
+    (ring: Corner[]): Corner[] =>
       ring.flatMap(
         (
-          from: IAutoMovieVector2,
+          from: Corner,
           index: number,
-        ): IAutoMovieVector2[] => {
-          const to: IAutoMovieVector2 = ring[(index + 1) % ring.length]!;
+        ): Corner[] => {
+          const to: Corner = ring[(index + 1) % ring.length]!;
           const x: number = to.x - from.x;
           const y: number = to.y - from.y;
-          const length: number = Math.hypot(x, y);
+          const length: number = distance(x, y);
           if (length === 0) return [];
           const along = (point: IAutoMovieVector2): number =>
             ((point.x - from.x) * x + (point.y - from.y) * y) / length;
@@ -48,7 +51,7 @@ export function joinCloseCorners(
             from,
             ...corners
               .filter(
-                (point: IAutoMovieVector2): boolean =>
+                (point: Corner): boolean =>
                   point !== from &&
                   point !== to &&
                   along(point) > 0 &&

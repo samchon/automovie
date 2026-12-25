@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
-import { HumanSolidShapes } from "../../internal/test/engine/HumanSolidShapes";
+import { AnalyticSolidShapes } from "../../internal/test/engine/AnalyticSolidShapes";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
@@ -31,7 +31,7 @@ describe("AutoMovieGeometrySolidMerge.create", (): void => {
    */
   test("`AutoMovieGeometrySolidMerge.create` names the premise its rail solve failed, with that solve's numbers, and a join's `explain(t)` explains a found rail with the same numbers as `rail(t)`", (): void => {
     const r: number = 20;
-    const part: IAutoMovieSolidSurface = HumanSolidShapes.cylinder(
+    const part: IAutoMovieSolidSurface = AnalyticSolidShapes.cylinder(
       "column",
       [0, 0, 0],
       [0, 0, 1],
@@ -39,7 +39,7 @@ describe("AutoMovieGeometrySolidMerge.create", (): void => {
       [0, 1, 0],
       r,
     );
-    const host: IAutoMovieSolidSurface = HumanSolidShapes.plane(
+    const host: IAutoMovieSolidSurface = AnalyticSolidShapes.plane(
       "floor",
       [0, 0, 0],
       [1, 0, 0],

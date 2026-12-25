@@ -1,6 +1,5 @@
 import type { AutoMovieChannelValueType } from "../core/AutoMovieChannelValueType";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
-import type { AutoMovieLightProperty } from "../scene/AutoMovieLightProperty";
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieLightChannelBounds } from "../scene/IAutoMovieLightChannelBounds";
 import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnvironment";
@@ -59,8 +58,8 @@ export namespace IAutoMovieEnvironmentLightSet {
 
   /** Property metadata without playback callbacks. Babylon.js fbxFileLoader.pure.ts:3576–3590. */
   export interface IChannel {
-    /** Animated light axis. */
-    readonly property: AutoMovieLightProperty;
+    /** The last key of its address `/lights/<id>/<property>`. */
+    readonly property: string;
 
     /** Shape of one sample in the light's declared units. */
     readonly valueType: AutoMovieChannelValueType;

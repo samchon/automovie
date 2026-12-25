@@ -20,8 +20,7 @@ export function readMidiClock(
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieScore["clock"] {
   const ticks: number = division & 0x8000 ? division & 0xff : division;
-  if (ticks === 0)
-    throw new Error("The division must give at least one tick.");
+  if (ticks === 0) throw new Error("The division must give at least one tick.");
   if (ticks === division) return { type: "quarter", ticks };
   const code: number = 256 - (division >> 8);
   if (code === 29)

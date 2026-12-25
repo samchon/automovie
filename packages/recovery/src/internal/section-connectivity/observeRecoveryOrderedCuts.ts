@@ -72,7 +72,12 @@ export function observeRecoveryOrderedCuts(
     return { success: true, value: mapped };
   }
   const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
-  const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame, true);
+  const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(
+    prepared,
+    heights,
+    frame,
+    true,
+  );
   const value: IAutoMovieRecoveryOrderedCuts = {
     name: input.name,
     sourceIdentity: input.sourceIdentity,
@@ -119,7 +124,10 @@ export function observeRecoveryOrderedCuts(
         ...(exact === undefined ? {} : { exactSourceTriangleIds: exact.value }),
       });
     }
-    const { bound, contours: raw }: ReturnType<typeof cut> = cut({ ...saved, sourceLineage }, (): undefined => undefined);
+    const { bound, contours: raw }: ReturnType<typeof cut> = cut(
+      { ...saved, sourceLineage },
+      (): undefined => undefined,
+    );
     if (!bound.success) return refuse(bound.errors);
     const section = bound.value;
     if (section === null)

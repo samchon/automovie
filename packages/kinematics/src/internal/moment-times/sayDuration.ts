@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+} from "@automovie/interface";
 
 import { sayAddress } from "./sayAddress";
 import { sayMoment } from "./sayMoment";
@@ -12,7 +15,11 @@ export function sayDuration(
 ): string {
   const who: string = limit !== null
     ? `the limit "${limit.field}" of "${limit.part}" on "${limit.body}"${statement === null ? "" : ` for ${sayAddress(statement)}`}`
-    : statement === null ? "the staging" : sayAddress(statement);
-  const bound: string = side === "least" ? `at least ${saySeconds(least)}` : `at most ${saySeconds(most)}`;
+    : statement === null
+      ? "the staging"
+      : sayAddress(statement);
+  const bound: string = side === "least"
+    ? `at least ${saySeconds(least)}`
+    : `at most ${saySeconds(most)}`;
   return `${who} asks for ${bound} from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}`;
 }

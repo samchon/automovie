@@ -1,8 +1,17 @@
 import type {
-  IAutoMovieEnvironmentPlanPoint, IAutoMovieQuaternion, IAutoMovieRoutePlan, IAutoMovieVector3,
+  IAutoMovieEnvironmentPlanPoint,
+  IAutoMovieQuaternion,
+  IAutoMovieRoutePlan,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { acosBinary64, cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import {
+  acosBinary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -15,12 +24,6 @@ import type { IRouteGround } from "./IRouteGround";
 import type { IRoutePose } from "./IRoutePose";
 import type { IRouteStand } from "./IRouteStand";
 
-/** Contacts as good as on one line, relative to their spread. */
-const FLAT: number = 1e-12;
-
-/** Greatest angle between a way and the one way of a ground, degrees. */
-const ASIDE: number = 90;
-
 /**
  * Prepare a body for the ground that it goes on.
  *
@@ -31,19 +34,29 @@ const ASIDE: number = 90;
  * @param spacing Metres over which a slope or a way against the one way of a ground
  *   counts against the other limits.
  */
-export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRouteGround, spacing: number): IRouteBody {
+export function prepareRouteBody(
+  body: IAutoMovieRoutePlan.IBody,
+  ground: IRouteGround,
+  spacing: number,
+): IRouteBody {
   const { contacts, step, slope, gap } = body;
-  const cores: readonly ISeparationCore[] = body.shapes.map(prepareSeparationCore);
+  const cores: readonly ISeparationCore[] = body.shapes.map(
+    prepareSeparationCore,
+  );
   let girth: number = 0, reach: number = 0;
   for (const { vertices, radius } of cores)
     for (let o: number = 0; o < vertices.length; o += 3) {
-      girth = Math.max(girth, hypotBinary64(vertices[o]!, vertices[o + 2]!) + radius);
-      reach = Math.max(reach, hypotBinary64(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + radius);
+      girth =
+        Math.max(girth, hypotBinary64(vertices[o]!, vertices[o + 2]!) + radius);
+      reach =
+        Math.max(reach, hypotBinary64(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + radius);
     }
 
   // The pseudoinverse of the contacts' spread turns heights into slopes.
-  const middleX: number = contacts.reduce((sum, { x }) => sum + x, 0) / contacts.length;
-  const middleZ: number = contacts.reduce((sum, { z }) => sum + z, 0) / contacts.length;
+  const middleX: number = contacts.reduce((sum, { x }) => sum + x, 0) /
+    contacts.length;
+  const middleZ: number = contacts.reduce((sum, { z }) => sum + z, 0) /
+    contacts.length;
   let xx: number = 0, xz: number = 0, zz: number = 0;
   for (const { x, z } of contacts) {
     xx += (x - middleX) * (x - middleX);
@@ -51,13 +64,19 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
     zz += (z - middleZ) * (z - middleZ);
   }
   const spread: number = xx + zz, square: number = xx * zz - xz * xz;
-  const flat: boolean = square <= FLAT * spread * spread;
-  const divisor: number = spread === 0 ? Infinity : flat ? spread * spread : square;
+  const flat: boolean = square <= weldDistance(spread * spread);
+  const divisor: number = spread === 0
+    ? Infinity
+    : flat
+      ? spread * spread
+      : square;
   const inverseXX: number = (flat ? xx : zz) / divisor;
   const inverseXZ: number = (flat ? xz : -xz) / divisor;
   const inverseZZ: number = (flat ? zz : xx) / divisor;
 
-  const round: boolean = body.turning.radius === 0 && contacts.every(({ x, z }) => x === 0 && z === 0) &&
+  const round: boolean = body.turning.radius === 0 && contacts.every((
+    { x, z },
+  ) => x === 0 && z === 0) &&
     body.shapes.every((shape) => {
       const { position, rotation } = shape.transform;
       if (position.x !== 0 || position.z !== 0) return false;
@@ -68,25 +87,47 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
     });
 
   return {
-    cores, girth, reach, round,
+    cores,
+    girth,
+    reach,
+    round,
     settle: (pose, near) => stand(pose, null, near, 0, 0),
     carry: (from, pose, course, turn) => stand(pose, from, from.y, course, turn),
   };
 
-  function stand(pose: IRoutePose, from: IRouteStand | null, near: number, course: number, turn: number | null): IRouteStand {
+  function stand(
+    pose: IRoutePose,
+    from: IRouteStand | null,
+    near: number,
+    course: number,
+    turn: number | null,
+  ): IRouteStand {
     const sin: number = sinBinary64(pose.heading), cos: number = cosBinary64(pose.heading);
     let breach: IRouteBreach | null = null;
-    function miss(limit: IRouteBreach["limit"], excess: number, measured: number | null, bound: number): void {
-      if (excess > (breach === null ? 0 : breach.excess)) breach = { limit, excess, measured, bound, solid: null, pose };
+    function miss(
+      limit: IRouteBreach["limit"],
+      excess: number,
+      measured: number | null,
+      bound: number,
+    ): void {
+      if (excess > (breach === null ? 0 : breach.excess))
+        breach = { limit, excess, measured, bound, solid: null, pose };
     }
     // A turn on the spot goes no way.
     const goes: boolean = from !== null && turn !== null;
     const goesX: number = sinBinary64(pose.heading + course), goesZ: number = cosBinary64(pose.heading + course);
     function follow(under: number): void {
-      const onward: IAutoMovieEnvironmentPlanPoint | null = goes && under >= 0 ? ground.onward(under) : null;
+      const onward: IAutoMovieEnvironmentPlanPoint | null = goes && under >= 0
+        ? ground.onward(under)
+        : null;
       if (onward === null) return;
       const along: number = goesX * onward.x + goesZ * onward.z;
-      miss("direction", -along * spacing, acosBinary64(Math.max(-1, Math.min(1, along))) * RAD2DEG, ASIDE);
+      miss(
+        "direction",
+        -along * spacing,
+        acosBinary64(Math.max(-1, Math.min(1, along))) * RAD2DEG,
+        ASIDE,
+      );
     }
     const feet: IRouteFoot[] = contacts.map((contact, index) => {
       const x: number = pose.x + contact.x * cos + contact.z * sin;
@@ -96,7 +137,8 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
         : before.height + before.slopeX * (x - before.x) + before.slopeZ * (z - before.z);
       const found: IRouteFoot | null = ground.foot(x, z, expected, before === null ? 0 : step);
       if (before !== null) follow(before.ground);
-      if (found !== null && (before === null || found.ground !== before.ground)) follow(found.ground);
+      if (found !== null && (before === null || found.ground !== before.ground))
+        follow(found.ground);
       // One ground may bend between two readings, and has no step.
       if (found !== null && (before === null || found.ground === before.ground ||
         Math.abs(found.height - expected) <= step)) {
@@ -137,19 +179,35 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
     const leanZ: number = inverseXZ * alongX + inverseZZ * alongZ;
     const y: number = mean - leanX * middleX - leanZ * middleZ;
     for (const [index, { height }] of feet.entries()) {
-      const off: number = Math.abs(height - y - leanX * contacts[index]!.x - leanZ * contacts[index]!.z);
+      const off: number = Math.abs(
+        height - y - leanX * contacts[index]!.x - leanZ * contacts[index]!.z,
+      );
       miss("step", off - step, off, step);
     }
-    const riseX: number = leanX * cos + leanZ * sin, riseZ: number = leanZ * cos - leanX * sin;
+    const riseX: number = leanX * cos +
+      leanZ * sin, riseZ: number = leanZ * cos -
+      leanX * sin;
     const length: number = hypotBinary64(riseX, 1, riseZ);
-    const up: IAutoMovieVector3 = { x: -riseX / length, y: 1 / length, z: -riseZ / length };
+    const up: IAutoMovieVector3 = {
+      x: -riseX / length,
+      y: 1 / length,
+      z: -riseZ / length,
+    };
     // The shortest turn from +Y to the normal, after the heading.
     const size: number = hypotBinary64(up.z, up.x, 1 + up.y);
     const half: number = pose.heading / 2;
     const { x: qx, y: qy, z: qz, w: qw }: IAutoMovieQuaternion = multiply(
       { x: up.z / size, y: 0, z: -up.x / size, w: (1 + up.y) / size },
-      { x: 0, y: sinBinary64(half), z: 0, w: cosBinary64(half) });
-    return { pose, feet, y, up, placed: Float64Array.of(pose.x, y, pose.z, qx, qy, qz, qw), breach };
+      { x: 0, y: sinBinary64(half), z: 0, w: cosBinary64(half) },
+    );
+    return {
+      pose,
+      feet,
+      y,
+      up,
+      placed: Float64Array.of(pose.x, y, pose.z, qx, qy, qz, qw),
+      breach,
+    };
 
     function rest({ slopeX, slopeZ }: IRouteFoot): void {
       const rise: number = hypotBinary64(slopeX, slopeZ);
@@ -157,3 +215,6 @@ export function prepareRouteBody(body: IAutoMovieRoutePlan.IBody, ground: IRoute
     }
   }
 }
+
+/** Greatest angle between a way and the one way of a ground, degrees. */
+const ASIDE: number = 90;

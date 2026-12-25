@@ -48,15 +48,22 @@ export async function provisionPhotoModels(
     const relative: string = pathOf(source);
     const target: string = path.join(root, ...relative.split("/"));
     if ("sha256" in source.file && fs.existsSync(target)) {
-      const present: ArrayBuffer = new Uint8Array(fs.readFileSync(target)).buffer;
+      const present: ArrayBuffer = new Uint8Array(
+        fs.readFileSync(target),
+      ).buffer;
       if (await verifyPhotoModelFile(source.file, present)) {
         await source.file.validate?.(present);
         continue;
       }
       fs.rmSync(target);
     }
-    const bytes: ArrayBuffer = source.read ? source.read() : await download(source.url);
-    if ("sha256" in source.file && !(await verifyPhotoModelFile(source.file, bytes)))
+    const bytes: ArrayBuffer = source.read
+      ? source.read()
+      : await download(source.url);
+    if (
+      "sha256" in source.file &&
+      !(await verifyPhotoModelFile(source.file, bytes))
+    )
       throw new Error(
         `${relative} from ${source.url} differs from its pin of ${source.file.bytes} bytes and SHA-256 ${source.file.sha256}`,
       );

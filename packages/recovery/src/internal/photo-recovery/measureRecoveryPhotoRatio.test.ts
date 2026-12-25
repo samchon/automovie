@@ -14,11 +14,17 @@ describe("measureRecoveryPhotoRatio", (): void => {
     maxFaceSolves: 8,
     maxEntries: 16,
     maxSweeps: 64,
-    orthogonalityTolerance: 64 * Number.EPSILON,
   };
   const ratio: IRecoveryPhotoRatio = {
     numerator: 0.4, reference: 1.6, increment: 0.01, referenceRadius: 0.1,
   };
+
+  test("lifts an entry limit without a meaning and names it", (): void => {
+    const result = measureRecoveryPhotoRatio(ratio, [], [], 1, { ...budget, maxEntries: 0 });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.budget.maxEntries"]);
+    assert.deepEqual(result.value, requireRecoveryValue(measureRecoveryPhotoRatio(ratio, [], [], 1, budget)));
+  });
 
   test("separates a ratio through a singular common scale and distance gauge", (): void => {
     // At f = 1200 px, d = 4 m the two spans are 120 and 480 px.

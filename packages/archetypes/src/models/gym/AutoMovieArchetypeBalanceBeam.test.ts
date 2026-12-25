@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBalanceBeam } from "./AutoMovieArchetypeBalanceBeam";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeBalanceBeam.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.balanceBeam;
 /** An author's own low, short beam for beginners. */
 const floor = {
@@ -21,7 +20,7 @@ describe("AutoMovieArchetypeBalanceBeam", (): void => {
   test("closes either end with a pad of the beam's own section, within its length", (): void => {
     for (const [params, seed] of [[gym, 1], [floor, undefined]] as const) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeBalanceBeam.create({ location, ...params }, seed),
+        AutoMovieArchetypeBalanceBeam.create({ ...params }, seed),
       );
       const size = model.dimensions as Record<string, number>;
       const beam = archetypeExtent(reader, "z", ["beam"]);
@@ -37,13 +36,13 @@ describe("AutoMovieArchetypeBalanceBeam", (): void => {
           archetypeExtent(reader, axis, ["beam"]).size,
           `the pad's section along ${axis}`,
         );
-      assertNear(site("surface").y, size.height!, "the walked top");
-      assertNear(affordance("surface").width!, size.width!, "its width");
+      assertNear(site("top").y, size.height!, "the walked top");
+      assertNear(affordance("top").width!, size.width!, "its width");
     }
   });
 
   test("stands an author's own beam on braced stands of the stated sizes", (): void => {
-    const { model, reader } = prepareArchetype(AutoMovieArchetypeBalanceBeam.create({ location, ...floor }));
+    const { model, reader } = prepareArchetype(AutoMovieArchetypeBalanceBeam.create({ ...floor }));
     const size = model.dimensions as Record<string, number>;
     for (const [key, value] of Object.entries(floor)) assertNear(size[key]!, value, key);
     for (const [name, sign] of [["front", 1], ["back", -1]] as const) {
@@ -64,7 +63,7 @@ describe("AutoMovieArchetypeBalanceBeam", (): void => {
 
   test("reports stands beyond the beam's length, a post beyond its base and a brace too thick for its post", (): void => {
     const create = (params: Partial<AutoMovieArchetypeBalanceBeam.IParams>) =>
-      AutoMovieArchetypeBalanceBeam.create({ location, ...floor, ...params });
+      AutoMovieArchetypeBalanceBeam.create({ ...floor, ...params });
     assertArchetypeFault(create({ stands: 2.9 }), /The stands stay under the beam's length/);
     assertArchetypeFault(create({ postWidth: 0.7 }), /stand-\w+ reaches .* over the edge of a face of foot-/);
     assertArchetypeFault(create({ brace: 0.12 }), /end of brace-\S+ reaches .* out of stand-/);

@@ -1,26 +1,26 @@
+import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
 
 const KAYAK: AutoMovieArchetypeKayak.IParams = {
-  location: { file: "src/executable/cases/kayakCases.ts", line: 5, column: 48 },
 };
 
 /** The Pungo 120 kayak, whose figures its maker states, and one of its author's sizes. */
 export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-pungo-120": {
-    create: () => AutoMovieArchetypeKayak.create({ location: { file: "src/executable/cases/kayakCases.ts", line: 7, column: 19 }, }, 7),
+    create: () => AutoMovieArchetypeKayak.create({ }, 7),
     promises: [
       {
         name: "the hull is 3.66 m long",
         read: { type: "extent", along: "z" },
-        equals: 3.66,
+        equals: KAYAK_BANDS.length!.value,
         within: 1e-9,
       },
       {
         name: "the hull is 0.74 m across the beam",
         read: { type: "extent", along: "x" },
-        equals: 0.74,
+        equals: KAYAK_BANDS.beam!.value,
         within: 1e-9,
       },
       {

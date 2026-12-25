@@ -3,9 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelJointTravel,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
 /**
  * A four-wheeler's running gear. The dimensions `noseReach` and `noseRise` state
@@ -40,3 +39,5 @@ export namespace ICartGear {
   /** A length or an angle, stated or taken from the carrier's dimensions. */
   export type Measure = Bind<number>;
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;

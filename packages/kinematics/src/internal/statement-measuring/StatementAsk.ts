@@ -2,6 +2,7 @@ import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagingVelocity,
   IAutoMovieTolerance,
@@ -9,6 +10,7 @@ import type {
 
 import type { IComfortUse } from "../motion-measuring/IComfortUse";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
+import type { IStatedTie } from "../stated-ties/IStatedTie";
 import type { AskedDirection } from "./AskedDirection";
 import type { IAskedRange } from "./IAskedRange";
 import type { ISeenPart } from "./ISeenPart";
@@ -73,6 +75,17 @@ export type StatementAsk =
       readonly tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">;
     }
   | {
+      /** Coordinates and directions that a stated coupling ties. */
+      readonly type: "tie";
+      readonly tie: IStatedTie;
+      /** Where each member that is a direction is read. */
+      readonly holds: readonly StatementAsk.ITiedDirection[];
+      /** The law with the bounds that it has now, or `null` while it does not bind. */
+      readonly law: IAutoMovieResolvedRig.ISum | IAutoMovieResolvedRig.ITable | null;
+      /** Values of the members near this second, from which whole turns are counted, or `null`. */
+      readonly around: Float64Array | null;
+    }
+  | {
       /** The distances of the pairs of solids that name the statement. */
       readonly type: "solids";
       /** Bounds of the least distance, or `null` when each pair keeps its own gap. */
@@ -85,5 +98,17 @@ export namespace StatementAsk {
   export interface IValue {
     readonly use: IAutoMovieResolvedCoordinateUse;
     readonly asked: IAskedRange;
+  }
+
+  /** A direction between two frames that a tie reads. */
+  export interface ITiedDirection {
+    /** Number of the member. */
+    readonly member: number;
+
+    /** The direction, 0 to 5. */
+    readonly direction: number;
+
+    /** The two frames. */
+    readonly ask: Extract<StatementAsk, { readonly type: "hold" }>;
   }
 }

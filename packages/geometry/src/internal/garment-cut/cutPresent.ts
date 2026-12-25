@@ -6,6 +6,7 @@ export function cutPresent(
 ): boolean {
   if (!condition) return true;
   const figure: number | undefined = values.get(condition.figure);
-  if (figure === undefined) throw new RangeError(`Missing condition figure ${condition.figure}`);
+  if (figure === undefined)
+    throw new RangeError(`Missing condition figure ${condition.figure}`);
   return condition.positive === (figure > 0);
 }

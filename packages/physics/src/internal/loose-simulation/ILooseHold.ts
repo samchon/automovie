@@ -1,5 +1,6 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
+import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseRow } from "./ILooseRow";
 
@@ -24,6 +25,12 @@ export interface ILooseHold {
    */
   readonly over?: readonly ILooseEnd[];
 
+  /**
+   * How such a way stretches: newtons for each unit of strain and for each unit of strain per second, and the share of
+   * both that acts over time, `null` for all. Absent, it does not stretch.
+   */
+  readonly yields?: { readonly stretch: number; readonly damping: number; readonly size: IAutoMovieStagedCurve | null };
+
   /** Held directions, three numbers each. */
   readonly directions: Float64Array;
 
@@ -33,6 +40,12 @@ export interface ILooseHold {
   /** What else is held or bounded. Those of a place need axes at the second end, those of a turn at both. An end of points has them by its site. */
   readonly rows: readonly ILooseRow[];
 
-  /** Newtons at which it lets go, or `null`. */
-  readonly breaks: number | null;
+  /** Seconds from its begin in which its ends are drawn together. Absent, they have met. */
+  readonly closes?: number | undefined;
+
+  /** What it bears before it lets go, or `null`. */
+  readonly breaks: ILooseBreaks | null;
+
+  /** The loop of a rig that it closes: the place of the body in the list of bodies, and the number of the coupling. */
+  readonly loop?: { readonly index: number; readonly coupling: number };
 }

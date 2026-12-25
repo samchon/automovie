@@ -35,8 +35,8 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * substitution is the whole of the extended-source model. A declared reference
  * distance that is not positive is refused.
  *
- * A contact that sounds from its bodies warns of each quantity it lacks. One that
- * declares its own source or strike needs none of what they replace.
+ * A contact that sounds from its bodies warns of each body that is not heard for want
+ * of what it needs. One that declares its own source needs none of it.
  */
 export function sampleSoundOccurrence(
   occurrence: ISoundOccurrence,
@@ -66,12 +66,17 @@ export function sampleSoundOccurrence(
     distanceMeters,
     spreadRadiusMeters,
   );
-  const direction: IAutoMovieVector3 = scale(local, 1 / Math.max(rmsDistanceMeters, 1e-9));
+  const direction: IAutoMovieVector3 = scale(
+    local,
+    1 / Math.max(rmsDistanceMeters, 1e-9),
+  );
   const gaps: IContactGap[] = [];
-  const struck: IAutoMovieProductionSoundEvent.IContact | undefined = contact?.(gaps);
-  const warnings: IAutoMovieConstraintError[] = sound?.source ? [] : gaps
-    .filter(({ missing }): boolean => missing !== "speed" || !sound?.strike)
-    .map((gap): IAutoMovieConstraintError => contactGapFinding(gap, occurrence.id, occurrence.path));
+  const struck: IAutoMovieProductionSoundEvent.IContact | undefined = contact?.(
+    gaps,
+  );
+  const warnings: IAutoMovieConstraintError[] = sound?.source ? [] : gaps.map((
+    gap,
+  ): IAutoMovieConstraintError => contactGapFinding(gap, occurrence.id, occurrence.path));
   return {
     success: true,
     ...(warnings.length === 0 ? {} : { warnings }),

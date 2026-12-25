@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigCoupling, IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigCoupling,
+  IAutoMovieRigJoint,
+  IAutoMovieRigLink,
+} from "@automovie/interface";
 
 import type { IHumanFigure } from "./IHumanFigure";
 import { NO_MASS } from "./NO_MASS";
@@ -20,26 +27,47 @@ export function figureJaw({ solids, joints, segments, jaw }: Pick<IHumanFigure, 
   readonly couplings: readonly IAutoMovieRigCoupling[];
 } {
   const place = joints.find(({ bone }) => bone === "jaw");
-  if (jaw === null || place === undefined) return { links: [], joints: [], couplings: [] };
+  if (jaw === null || place === undefined)
+    return { links: [], joints: [], couplings: [] };
   const { bone: parent, origin } = figurePart(solids, "head").carrier;
   const [x, y, z] = place.position;
   const { min: least, max: most } = jaw.range.flexion;
   return {
     links: [{ id: "jaw", mass: segments && NO_MASS, solids: [] }],
-    joints: [{
-      id: "jaw", parent, child: "jaw",
-      frame: { position: AutoMovieGeometryVector3.subtract({ x, y, z }, origin), rotation: AutoMovieGeometryQuaternion.identity() },
-      motion: {
-        type: "axes",
-        axes: [{
-          id: "flexion", motion: "turn", direction: AutoMovieGeometryVector3.normalize(jaw.axes.flexion),
-          range: { least, most }, rest: 0,
-        }],
+    joints: [
+      {
+        id: "jaw",
+        parent,
+        child: "jaw",
+        frame: {
+          position: AutoMovieGeometryVector3.subtract({ x, y, z }, origin),
+          rotation: AutoMovieGeometryQuaternion.identity(),
+        },
+        motion: {
+          type: "axes",
+          axes: [
+            {
+              id: "flexion",
+              motion: "turn",
+              direction: AutoMovieGeometryVector3.normalize(jaw.axes.flexion),
+              range: { least, most },
+              rest: 0,
+            },
+          ],
+        },
       },
-    }],
-    couplings: [{
-      type: "table", id: "jaw.opening", leader: { of: "jawOpen" }, follower: { of: "jaw", axis: "flexion" },
-      rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: most }],
-    }],
+    ],
+    couplings: [
+      {
+        type: "table",
+        id: "jaw.opening",
+        leader: { of: "jawOpen" },
+        follower: { of: "jaw", axis: "flexion" },
+        rows: [
+          { leader: 0, follower: 0 },
+          { leader: 1, follower: most },
+        ],
+      },
+    ],
   };
 }

@@ -12,22 +12,38 @@ export function prepareGarmentDrawing(
   levels: number,
 ): IGarmentDrawing {
   let surface: IGarmentSurface = {
-    points: particles, flat: flat.flatMap(({ x, y }) => [x, y]), indices, count: masses.length,
-    creases: new Set(folds.flatMap(({ degrees, edges }) =>
-      degrees ? edges.map(([a, b]) => garmentLineKey(particles[a]!, particles[b]!)) : [])),
+    points: particles,
+    flat: flat.flatMap(({ x, y }) => [x, y]),
+    indices,
+    count: masses.length,
+    creases: new Set(
+      folds.flatMap(({ degrees, edges }) =>
+        degrees
+          ? edges.map(([a, b]) => garmentLineKey(particles[a]!, particles[b]!))
+          : [],
+      ),
+    ),
     corners: new Set(corners),
   };
-  const stacks: Map<number, number> = new Map(rims.flatMap((rim) => rim.particles.map((point): [number, number] => [point, 1])));
+  const stacks: Map<number, number> = new Map(
+    rims.flatMap((rim) =>
+      rim.particles.map((point): [number, number] => [point, 1]),
+    ),
+  );
   if (plies) for (const [i, point] of particles.entries())
-    if (stacks.has(point)) stacks.set(point, Math.max(stacks.get(point)!, plies[i]!));
+    if (stacks.has(point))
+      stacks.set(point, Math.max(stacks.get(point)!, plies[i]!));
   const curved: IGarmentStencil[] = [];
   const straight: (readonly [number, number])[] = [];
   for (let level: number = 0; level < levels; ++level) {
     const { surface: next, added, divided } = refineGarmentSurface(surface);
     // A new point of an edge has the finish of the line it divides.
     for (const [i, ends] of divided.entries()) {
-      const [a, b]: (number | undefined)[] = ends.map((point) => stacks.get(point));
-      if (a !== undefined && b !== undefined) stacks.set(surface.count + i, Math.min(a, b));
+      const [a, b]: (number | undefined)[] = ends.map((point) =>
+        stacks.get(point),
+      );
+      if (a !== undefined && b !== undefined)
+        stacks.set(surface.count + i, Math.min(a, b));
     }
     surface = next;
     curved.push(...added);
@@ -44,7 +60,8 @@ export function prepareGarmentDrawing(
       const [a, b]: readonly [number, number] = straight[i]!;
       for (let axis: number = 0; axis < 3; ++axis, ++at) {
         let sum: number = 0;
-        for (const [point, weight] of curved[i]!) sum += weight * bent[3 * point + axis]!;
+        for (const [point, weight] of curved[i]!)
+          sum += weight * bent[3 * point + axis]!;
         bent[at] = sum;
         level[at] = (level[3 * a + axis]! + level[3 * b + axis]!) / 2;
       }

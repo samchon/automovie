@@ -60,8 +60,8 @@ export namespace recoveryStereoChart {
   };
 
   /**
-   * The dyadic DLT entries have resolved third directions. Allow the solver's
-   * 1e-12 Jacobi stopping tolerance amplified by the inverse 1/256 rank floor,
+   * The dyadic DLT entries have resolved third directions. Allow a
+   * Jacobi error of 1e-12, far above its rounding, amplified by the inverse 1/256 rank floor,
    * then round up for projection and the homogeneous division at depth four.
    */
   export const projectionTolerance: number = 2e-9;

@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MOUSE_BUILD } from "../../../internal/computer-mouse/MOUSE_BUILD";
+import { MOUSE_COLORS } from "../../../internal/computer-mouse/MOUSE_COLORS";
 import { MOUSE_UNITS } from "../../../internal/computer-mouse/MOUSE_UNITS";
 import { createMouseArchetype } from "../../../internal/computer-mouse/createMouseArchetype";
 
@@ -31,7 +33,7 @@ export namespace AutoMovieArchetypeComputerMouse {
   export type Kind = "mouse" | "mousepad";
 
   /**
-   * - `bodyGrip`: the hand's grasp of the mouse's sides.
+   * - `grip`: the hand's grasp of the mouse's sides.
    * - `palmRest`: the rear top the palm rests on.
    * - `leftButton`, `rightButton`: buttons pressed along `-Y`.
    * - `scrollWheel`: the wheel turning about model `X`.
@@ -39,7 +41,7 @@ export namespace AutoMovieArchetypeComputerMouse {
    * - `padSurface`: a mousepad's writing face.
    */
   export type Affordance =
-    | "bodyGrip"
+    | "grip"
     | "palmRest"
     | "leftButton"
     | "rightButton"
@@ -62,12 +64,15 @@ export namespace AutoMovieArchetypeComputerMouse {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
     /** What the mouse or the pad is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a mouse is made, in shares of its length, width and height. */
@@ -81,23 +86,23 @@ export namespace AutoMovieArchetypeComputerMouse {
     /** The shell's last section, before the plates. */
     nose: ISection;
 
+    /** The outline of either side in every section, from the desk up to the flat top. */
+    flank: readonly IFlank[];
+
+    /** Where a hand holds the shell, of the length. */
+    hold: Readonly<{ along: number; length: number }>;
+
+    /** Where the palm rests on the shell, of the width and the length. */
+    palm: Readonly<{ along: number; width: number; length: number }>;
+
+    /** The face that slides on the desk, of the width and the length. */
+    slide: Readonly<{ width: number; length: number }>;
+
     /** The wheel between the plates. */
     wheel: IWheel;
 
     /** Radius of a pad's corners, of its depth. */
     corner: number;
-
-    /** Colour of the pad, as `#rrggbb`. */
-    padColor: string;
-
-    /** Colour of the mouse's body, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of its buttons, as `#rrggbb`. */
-    buttonColor: string;
-
-    /** Colour of its wheel, as `#rrggbb`. */
-    wheelColor: string;
   }
 
   /** One cross section of the shell. */
@@ -113,6 +118,18 @@ export namespace AutoMovieArchetypeComputerMouse {
 
     /** Its height, of the mouse's. */
     height: number;
+  }
+
+  /**
+   * One corner of a section's side. It stands `side` times half the section's breadth
+   * plus `top` times half its flat top away from the middle.
+   */
+  export interface IFlank {
+    /** Its height, of the section's. */
+    height: number;
+
+    side: number;
+    top: number;
   }
 
   /** The button plates, which lie on the shell between two sections. */
@@ -151,19 +168,32 @@ export namespace AutoMovieArchetypeComputerMouse {
     slot: number;
   }
 
-  /** The build of a mouse whose author states none; all of it is authored. */
+  /** The build of a mouse whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MOUSE_BUILD;
+
+  /**
+   * What of a mouse and its pad has a color of its own:
+   *
+   * - `pad`: the pad.
+   * - `body`: the mouse's body.
+   * - `button`: its buttons.
+   * - `wheel`: its wheel.
+   */
+  export type Colored = "pad" | "body" | "button" | "wheel";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = MOUSE_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MOUSE_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { mouse: {}, mousepad: {} };
 
-  /** One authored layout of each kind, in metres and kilograms; not measured. */
+  /** One layout of each kind, in metres and kilograms; its sizes are estimates. */
   export const REFERENCE = {
     mouse: {
       width: 0.064,
@@ -183,4 +213,12 @@ export namespace AutoMovieArchetypeComputerMouse {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      mouse: true,
+      mousepad: true,
+    }),
+  } as const;
 }

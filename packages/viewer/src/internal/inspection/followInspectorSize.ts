@@ -56,7 +56,8 @@ export function followInspectorSize(
   );
   if (drawing === null) return false;
   const { pixelRatio }: typeof drawing = drawing;
-  for (const { transition } of now.cells) disposeInspectorTransition(transition);
+  for (const { transition } of now.cells)
+    disposeInspectorTransition(transition);
   now.cells = shown.views.flatMap((view: string, order: number): ICell[] =>
     shown.passes.map((pass: string, column: number): ICell => {
       const { left, top } = places[order * shown.passes.length + column]!;

@@ -18,7 +18,7 @@ function deliver(input: Omit<IAutoMovieFilmDeliveryMeshes, "type">): ReturnType<
 
 test("a sail with a skin, a morph target, a material and a mast needs no kind of its own", (): void => {
   const sail: IAutoMovieFilmDeliveryMeshes.IMesh = { id: "sail", parent: "boom", transform: at(2), material: red, mesh: { ...mesh,
-    partSkin: { joints: ["sail", "mast"], binds: [at(0), at(1)], boneIndices: [0, 1, 0, 1, 0, 1], weights: [1, 0, 0.5, 0.5, 0, 1] },
+    skin: { joints: ["sail", "mast"], binds: [at(0), at(1)], boneIndices: [0, 1, 0, 1, 0, 1], weights: [1, 0, 0.5, 0.5, 0, 1] },
     targets: [{ name: "gust", indices: [2], positions: [0, 0, 0.25], normals: null }] } };
   const { resources, features } = deliver({ id: "boat", frames: [{ id: "hull", transform: at(0) }, { id: "boom", parent: "hull", transform: at(1) }],
     meshes: [{ id: "mast", mesh, material: red }, sail] });
@@ -26,12 +26,20 @@ test("a sail with a skin, a morph target, a material and a mast needs no kind of
     .map((item) => item.value);
   assert.deepEqual(read("boat/meshes/boat/mesh/sail", "parent"), ["boom"]);
   assert.deepEqual(read("boat/meshes/boat/frame/boom", "translation"), [[1, 0, 0]]);
-  assert.deepEqual(read("boat/meshes/boat/mesh/sail/part-skin", "influences"), ["2"]);
-  assert.deepEqual(read("boat/meshes/boat/mesh/sail/part-skin", "attributes/WEIGHTS"), [[1, 0, 0.5, 0.5, 0, 1]]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/skin", "influences"), ["2"]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/skin", "attributes/WEIGHTS"), [[1, 0, 0.5, 0.5, 0, 1]]);
   assert.deepEqual(read("boat/meshes/boat/mesh/sail/target/gust", "attributes/POSITION"), [[0, 0, 0.25]]);
   // Both meshes name the one material.
   assert.equal(resources.filter((item) => item.type === "material").length, 1);
   assert.deepEqual([...features].sort(), ["geometry", "hierarchy", "influences", "material", "morph", "skin"]);
+});
+
+test("a morph target tells by what it is weighed", (): void => {
+  const weight = { factors: [{ coordinate: { of: "wind" }, curve: { points: [{ source: 0, output: 0 }, { source: 10, output: 1 }] } }] };
+  const { resources, features } = deliver({ id: "flag", meshes: [{ id: "cloth", mesh: { ...mesh,
+    targets: [{ name: "gust", positions: [0, 0, 0, 0, 0, 0, 0, 0, 0.25], normals: null, weight }] } }] });
+  assert.ok([...features].includes("driver"));
+  assert.deepEqual(resources.filter(({ property }) => property === "driver").map(({ value }) => JSON.parse(String(value))), [weight]);
 });
 
 test("a plain mesh keeps its three resources and no feature beyond its shape", (): void => {
@@ -46,7 +54,7 @@ test("says which link of the meshes leads nowhere, and delivers the rest", (): v
   const one = (part: Partial<IAutoMovieFilmDeliveryMeshes.IMesh>) => meshDelivery({ id: "a", meshes: [{ id: "b", mesh, ...part }] });
   for (const [flat, reason] of [
     [one({ parent: "arm" }), /absent frame "arm"/u],
-    [one({ mesh: { ...mesh, partSkin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } }), /absent joint "c"/u],
+    [one({ mesh: { ...mesh, skin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } }), /absent joint "c"/u],
     [meshDelivery({ id: "a", meshes: [{ id: "b", mesh }, { id: "b", mesh }] }), /name of its own/u],
   ] as const) {
     assert.deepEqual(list(flat), shape);
@@ -62,16 +70,46 @@ test("says which link of the meshes leads nowhere, and delivers the rest", (): v
 });
 
 test("a rigged model at rest hangs its parts on its joints", (): void => {
-  const model = { id: "robot", materials: [red], skeleton: { id: "rig", bones: [
-    { bone: "hips", parent: null, rest: at(1), constraint: null }, { bone: "spine", parent: "hips", rest: at(2), constraint: null },
-  ] }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],
+  const place = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  const model = { id: "robot", materials: [red], rig: { root: place(1), rig: {
+    type: "rig", id: "robot",
+    links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [{ id: "waist", parent: "hips", child: "spine", frame: place(2), motion: { type: "axes", axes: [] } }],
+  } }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],
   } as unknown as IAutoMovieModel;
   const meshes = modelMeshes(model);
   assert.deepEqual(meshes.lacks, []);
   assert.deepEqual(meshes.frames?.map(({ id, parent }) => [id, parent]), [["hips", null], ["spine", "hips"]]);
+  // Each link stands in the one that it hangs on.
+  assert.deepEqual(meshes.frames?.map(({ transform }) => transform.translation.x), [1, 2]);
   assert.equal(meshes.meshes[0]?.parent, "spine");
   assert.equal(meshes.meshes[0]?.material, red);
   const bare = modelMeshes({ ...model, materials: [] });
   assert.match(bare.lacks.join(), /absent material "red"/u);
   assert.equal(bare.meshes[0]?.material, null);
+});
+
+test("a primitive part is delivered as its mesh with its material", (): void => {
+  const model = { id: "crate", materials: [red], parts: [{ id: "box", name: null, material: "red", attachedBone: null,
+    transform: at(1), geometry: { type: "primitive", shape: { type: "box", width: 2, height: 1, depth: 1 } } }],
+  } as unknown as IAutoMovieModel;
+  const { lacks, ...meshes } = modelMeshes(model);
+  assert.deepEqual(lacks, []);
+  const [box] = meshes.meshes;
+  assert.deepEqual([box?.id, box?.material, box?.transform], ["box", red, at(1)]);
+  assert.equal(Math.max(...Array.from(box!.mesh.positions).filter((_, i) => i % 3 === 0)), 1);
+  assert.ok([...deliver(meshes).features].includes("geometry"));
+});
+
+test("a part of smooth patches is delivered as its mesh, and one without a patch is told", (): void => {
+  const atlas = { type: "bicubic-atlas", topologyDomain: "leaf", tolerance: 1e-4, maxCells: 64, maxVertices: 4096,
+    controls: Array.from({ length: 16 }, (_, at) => ({ x: (at % 4) / 3, y: 0, z: Math.floor(at / 4) / 3 })),
+    patches: [{ id: "leaf", controlIds: Array.from({ length: 16 }, (_, at) => at) }] };
+  const model = { id: "plant", materials: [], parts: [atlas, { ...atlas, patches: [] }].map((geometry, at) =>
+    ({ id: `part-${at}`, name: null, material: null, attachedBone: null, transform: null, geometry })),
+  } as unknown as IAutoMovieModel;
+  const { lacks, meshes } = modelMeshes(model);
+  assert.deepEqual(meshes.map(({ id }) => id), ["part-0"]);
+  assert.ok(meshes[0]!.mesh.positions.length >= 12);
+  assert.ok(lacks.length > 0 && lacks.every((lack) => lack.startsWith("The part \"part-1\" is not drawn whole")));
 });

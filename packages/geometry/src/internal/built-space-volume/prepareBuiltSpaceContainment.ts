@@ -3,9 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  builtSpaceContainmentSlack,
-} from "../built-space-slice/builtSpaceContainmentSlack";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import {
   prepareSpaceShellContainsPoint,
 } from "./prepareSpaceShellContainsPoint";
@@ -22,12 +20,13 @@ export function prepareBuiltSpaceContainment(
     cells ??= source.map((cell) =>
       cell.planes.map((plane) => ({
         normal: plane.normal,
-        limit: plane.offset + builtSpaceContainmentSlack,
+        limit: plane.offset + weldDistance(Math.abs(plane.offset)),
       })),
     );
+    const near: number = weldDistance(Math.abs(point.x) + Math.abs(point.y) + Math.abs(point.z));
     return cells.some((cell) =>
       cell.every(({ normal, limit }) =>
-        normal.x * point.x + normal.y * point.y + normal.z * point.z <= limit,
+        normal.x * point.x + normal.y * point.y + normal.z * point.z <= limit + near,
       ),
     );
   };

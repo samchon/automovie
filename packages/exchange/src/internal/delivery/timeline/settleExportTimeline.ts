@@ -7,8 +7,8 @@ import type {
   IAutoMovieTransition,
 } from "@automovie/interface";
 
-import { exportError } from "../admission/exportError";
 import { roundoff } from "../../roundoff";
+import { exportError } from "../admission/exportError";
 import { settleTimelineRow } from "./settleTimelineRow";
 
 /**
@@ -31,7 +31,9 @@ export function settleExportTimeline(
   const usable: boolean = whole(props.frameRate);
   const frameRate: IAutoMovieProductionFrameRate | null = usable
     ? props.frameRate
-    : whole(sequence.rate) ? sequence.rate : null;
+    : whole(sequence.rate)
+      ? sequence.rate
+      : null;
   if (!usable)
     rateFault(props.frameRate, "frameRate", frameRate === null ? "Nothing can be laid on frames." : "The rate of the sequence is used.");
   if (props.cut.length === 0 || props.cut.length !== sequence.entries.length)
@@ -53,7 +55,8 @@ export function settleExportTimeline(
     const entry: IAutoMovieSequenceDisplay.IEntry | undefined =
       sequence.entries[index];
     if (entry !== undefined) {
-      const before: IAutoMovieCompilerFilm.ICutEntry | undefined = props.cut[index - 1];
+      const before: IAutoMovieCompilerFilm.ICutEntry | undefined = props.cut[index -
+        1];
       const incoming: Omit<IAutoMovieTransition, "location"> | null =
         before?.type === "play" ? before.play.transition : null;
       const sameSpan: boolean =
@@ -129,7 +132,9 @@ export function settleExportTimeline(
   }
   return { ...props, frameRate, cut, media: settleMedia(frameRate) };
 
-  function settleMedia(fallback: IAutoMovieProductionFrameRate): IAutoMovieExportTimeline["media"] {
+  function settleMedia(
+    fallback: IAutoMovieProductionFrameRate,
+  ): IAutoMovieExportTimeline["media"] {
     if (media.type === "delivered")
       return { ...media, path: settlePath(media.path, "media.path") };
     const shots: Record<string, IAutoMovieExportTimeline.IShot | null> = {};
@@ -141,7 +146,8 @@ export function settleExportTimeline(
       }
       const path: string = settlePath(shot.path, `${at}.path`);
       const timed: boolean = whole(shot.frameRate);
-      if (!timed) rateFault(shot.frameRate, `${at}.frameRate`, "The rate of the timeline is used.");
+      if (!timed)
+        rateFault(shot.frameRate, `${at}.frameRate`, "The rate of the timeline is used.");
       const { playbackRate, ...take }: IAutoMovieExportTimeline.IShot = shot;
       shots[id] = path.length === 0 ? null : {
         ...take,
@@ -180,21 +186,42 @@ export function settleExportTimeline(
   }
 
   /** A finite number above a bound, or what stands for it. */
-  function amount(value: number, path: string, fallback: number, above: number): number {
+  function amount(
+    value: number,
+    path: string,
+    fallback: number,
+    above: number,
+  ): number {
     if (value > above && value < Infinity) return value;
-    errors.push(exportError("interval", path, value, above === 0 ? "a positive finite number" : "a finite number",
-      fallback === 0 && above === 0
-        ? "The length of the take is unknown, so the timeline states none."
-        : `The number cannot be used. ${fallback} stands for it.`,
-      "State the take as its render reported it."));
+    errors.push(
+      exportError(
+        "interval",
+        path,
+        value,
+        above === 0 ? "a positive finite number" : "a finite number",
+        fallback === 0 && above === 0
+          ? "The length of the take is unknown, so the timeline states none."
+          : `The number cannot be used. ${fallback} stands for it.`,
+        "State the take as its render reported it.",
+      ),
+    );
     return fallback;
   }
 
-  function whole({ numerator, denominator }: IAutoMovieProductionFrameRate): boolean {
-    return Number.isSafeInteger(numerator) && numerator > 0 && Number.isSafeInteger(denominator) && denominator > 0;
+  function whole(
+    { numerator, denominator }: IAutoMovieProductionFrameRate,
+  ): boolean {
+    return Number.isSafeInteger(numerator) &&
+      numerator > 0 &&
+      Number.isSafeInteger(denominator) &&
+      denominator > 0;
   }
 
-  function rateFault(rate: IAutoMovieProductionFrameRate, path: string, instead: string): void {
+  function rateFault(
+    rate: IAutoMovieProductionFrameRate,
+    path: string,
+    instead: string,
+  ): void {
     for (const key of ["numerator", "denominator"] as const)
       if (!Number.isSafeInteger(rate[key]) || rate[key] < 1)
         errors.push(

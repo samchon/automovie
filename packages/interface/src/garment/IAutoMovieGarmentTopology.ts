@@ -103,7 +103,7 @@ export namespace IAutoMovieGarmentTopology {
   /**
    * An overlay as pairs of draw vertices, in sewing order. The two vertices of
    * a pair stay two particles, held together by the stitches and apart by the
-   * thickness of the cloth.
+   * thickness of the cloth. A place where a seam already joins the two has no pair.
    */
   export interface IOverlay {
     /** The cut's overlay. */

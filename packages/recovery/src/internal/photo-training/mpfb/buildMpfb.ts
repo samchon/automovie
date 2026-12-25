@@ -6,23 +6,16 @@ import type { IMpfbTarget } from "./IMpfbTarget";
 import { readMpfbDelta } from "./readMpfbDelta";
 import { readMpfbGeometry } from "./readMpfbGeometry";
 
-interface IPart {
-  lowest: number;
-  highest: number;
-  low: string;
-  high: string;
-}
-
-interface IBlend extends IMpfbDelta {
-  factors: number[];
-}
-
 /**
  * Compile each filename into a product of piecewise-linear basis weights.
  *
  * MPFB2's CC0 macro.json supplies the knots. The tensor product is also
  * described by Anny's phenotype_blendshape_weights (naver/anny, 8f35dc2d).
  * Only the varying axes and the fixed factors of the design contribute. No Blender objects are constructed.
+ *
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the knots of its
+ * macro targets and the rounding and the cutoff of weights
+ * @reference [Anny](https://github.com/naver/anny): the product of the axes' weights
  */
 export async function buildMpfb(
   obj: string,
@@ -34,7 +27,10 @@ export async function buildMpfb(
   const axes: IPart[][] = readAxes(macro, design.axes);
   const fixed: [string, number][] = Object.entries(design.fixed);
   const slots: Map<string, number> = new Map(
-    fixed.map(([name]: [string, number], i: number): [string, number] => [name, i]),
+    fixed.map(([name]: [string, number], i: number): [string, number] => [
+      name,
+      i,
+    ]),
   );
   for (const parts of axes)
     for (const part of parts)
@@ -47,7 +43,8 @@ export async function buildMpfb(
       .split("-")
       .map((name: string): number => {
         const slot: number | undefined = slots.get(name);
-        if (slot === undefined) throw new Error(`Unknown MPFB2 factor ${name}.`);
+        if (slot === undefined)
+          throw new Error(`Unknown MPFB2 factor ${name}.`);
         return slot;
       });
     const delta: IMpfbDelta = readMpfbDelta(target.text, geometry);
@@ -70,7 +67,8 @@ export async function buildMpfb(
         // label at unit weight. A blank label means no displacement.
         const part: IPart = axes[i].find((p: IPart): boolean => value <= p.highest)!;
         const t: number = Math.max(0, (value - part.lowest) / (part.highest - part.lowest));
-        if (part.low) weights[slots.get(part.low)!] = Number((1 - t).toFixed(4));
+        if (part.low)
+          weights[slots.get(part.low)!] = Number((1 - t).toFixed(4));
         if (part.high) weights[slots.get(part.high)!] = Number(t.toFixed(4));
       }
       const vertices: Float64Array = geometry.base.slice();
@@ -96,6 +94,17 @@ export async function buildMpfb(
   };
 }
 
+interface IPart {
+  lowest: number;
+  highest: number;
+  low: string;
+  high: string;
+}
+
+interface IBlend extends IMpfbDelta {
+  factors: number[];
+}
+
 /** Reject incomplete knot tables before generating any samples. */
 function readAxes(macro: string, names: readonly string[]): IPart[][] {
   const data: unknown = JSON.parse(macro);
@@ -106,7 +115,9 @@ function readAxes(macro: string, names: readonly string[]): IPart[][] {
     throw new Error("Invalid MPFB2 macrotargets.");
   return names.map((name: string): IPart[] => {
     const axis: unknown = Object.getOwnPropertyDescriptor(table, name)?.value;
-    if (!axis || typeof axis !== "object" || !("parts" in axis) || !Array.isArray(axis.parts))
+    if (
+      !axis || typeof axis !== "object" || !("parts" in axis) || !Array.isArray(axis.parts)
+    )
       throw new Error(`Missing MPFB2 axis ${name}.`);
     const parts: IPart[] = axis.parts;
     for (const [i, part] of parts.entries())
@@ -120,7 +131,9 @@ function readAxes(macro: string, names: readonly string[]): IPart[][] {
         (i > 0 && (part.lowest < parts[i - 1].highest || part.low !== parts[i - 1].high))
       )
         throw new Error(`Invalid MPFB2 knot in ${name}.`);
-    if (!parts.length || parts[0].lowest > 0 || parts[parts.length - 1].highest < 1)
+    if (
+      !parts.length || parts[0].lowest > 0 || parts[parts.length - 1].highest < 1
+    )
       throw new Error(`Incomplete MPFB2 domain for ${name}.`);
     return parts;
   });

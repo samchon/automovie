@@ -1,8 +1,8 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 
-import type { ILightKind } from "./ILightKind";
 import { AREA_LIGHT } from "./AREA_LIGHT";
 import { DIRECTIONAL_LIGHT } from "./DIRECTIONAL_LIGHT";
+import type { ILightKind } from "./ILightKind";
 import { POINT_LIGHT } from "./POINT_LIGHT";
 import { SPOT_LIGHT } from "./SPOT_LIGHT";
 

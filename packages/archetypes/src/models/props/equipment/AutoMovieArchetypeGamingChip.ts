@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { GAMING_CHIP_COLORS } from "../../../internal/handheld-accessories/GAMING_CHIP_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createGamingChipArchetype } from "../../../internal/handheld-accessories/createGamingChipArchetype";
 
@@ -38,11 +43,20 @@ export namespace AutoMovieArchetypeGamingChip {
   /** Disc diameter and thickness in metres, and whole mass in kilograms. */
   export type Dimension = "diameter" | "thickness" | "mass";
 
+  /** What of a chip has a colour of its own. */
+  export type Colored = keyof typeof GAMING_CHIP_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = GAMING_CHIP_COLORS;
+
   /** Measurements and source for the chip. */
   export interface IParams extends IChip {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `gamingChip`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The chip cross-section and mass. */

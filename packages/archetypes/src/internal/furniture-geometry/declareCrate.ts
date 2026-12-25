@@ -11,9 +11,6 @@ import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 
-type Dimension = AutoMovieArchetypeLoad.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
 /**
  * An open crate: a floor between two sides and two ends, each end with a grip
  * hole under its lip, and what it holds, which is weighed and not drawn.
@@ -21,7 +18,11 @@ type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
  * @param held Whether the crate holds anything.
  */
 export function declareCrate(
-  { wall, hole, color }: AutoMovieArchetypeLoad.ICrateBuild,
+  {
+    wall,
+    hole,
+    color,
+  }: AutoMovieArchetypeLoad.ICrateBuild & { color: string },
   held: boolean,
 ): {
   parts: Node<IAutoMovieModelElement>[];
@@ -100,3 +101,6 @@ export function declareCrate(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeLoad.Dimension;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

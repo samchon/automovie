@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieConicFieldJet } from "../curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";

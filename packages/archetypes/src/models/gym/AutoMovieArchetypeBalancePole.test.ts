@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBalancePole } from "./AutoMovieArchetypeBalancePole";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeBalancePole.test.ts", line: 11, column: 18 };
 const gym = GYM_INPUTS.balancePole;
 /** An author's own long, thin pole for the high wire, whose ends hang. */
 const high = { length: 9, grip: 0.9, hand: 0.1, diameter: 0.045, mass: 15, drop: 0.7 } as const;
@@ -16,7 +15,7 @@ const high = { length: 9, grip: 0.9, hand: 0.1, diameter: 0.045, mass: 15, drop:
 describe("AutoMovieArchetypeBalancePole", (): void => {
   test("lies along X with a hand at each side of its middle, at every size", (): void => {
     for (const params of [gym, high]) {
-      const { model, affordance, site } = prepareArchetype(AutoMovieArchetypeBalancePole.create({ location, ...params }));
+      const { model, affordance, site } = prepareArchetype(AutoMovieArchetypeBalancePole.create({ ...params }));
       for (const [id, side] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
         assertNear(site(id).x, side * params.grip / 2, id);
         assertNear(site(id).y, 0, `${id} on the pole's axis`);
@@ -28,10 +27,10 @@ describe("AutoMovieArchetypeBalancePole", (): void => {
   });
 
   test("stays straight without a drop, and hangs at both ends by a measured one", (): void => {
-    const straight = prepareArchetype(AutoMovieArchetypeBalancePole.create({ location, ...gym })).reader;
+    const straight = prepareArchetype(AutoMovieArchetypeBalancePole.create({ ...gym })).reader;
     assertNear(archetypeExtent(straight, "x").size, gym.length, "end to end");
     assertNear(archetypeExtent(straight, "y").size, gym.diameter, "level");
-    const { reader, model } = prepareArchetype(AutoMovieArchetypeBalancePole.create({ location, ...high }));
+    const { reader, model } = prepareArchetype(AutoMovieArchetypeBalancePole.create({ ...high }));
     const rise = archetypeExtent(reader, "y");
     const run = archetypeExtent(reader, "x");
     // The slanted end faces reach less than one radius beyond the axis.
@@ -46,8 +45,8 @@ describe("AutoMovieArchetypeBalancePole", (): void => {
 
   test("reports hands that overlap or reach past the end", (): void => {
     const faulty = (params: Partial<AutoMovieArchetypeBalancePole.IParams>, reason: RegExp) =>
-      assertArchetypeFault(AutoMovieArchetypeBalancePole.create({ location, ...high, ...params }), reason);
+      assertArchetypeFault(AutoMovieArchetypeBalancePole.create({ ...high, ...params }), reason);
     faulty({ length: 0.95 }, /leftGrip reaches .* out of pole/);
-    faulty({ grip: 0.08 }, /Measured hand/);
+    faulty({ grip: 0.08 }, /hands lie beside each other/);
   });
 });

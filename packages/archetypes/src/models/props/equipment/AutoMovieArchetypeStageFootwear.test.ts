@@ -5,15 +5,9 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { WEARABLE_INPUTS } from "../../../executable/cases/internal/WEARABLE_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageFootwear } from "./AutoMovieArchetypeStageFootwear";
-
-const location = {
-  file: "src/models/props/equipment/AutoMovieArchetypeStageFootwear.test.ts",
-  line: 12,
-  column: 18,
-} as const;
 
 describe("AutoMovieArchetypeStageFootwear", (): void => {
   for (const kind of ["shoe", "sock"] as const)
@@ -21,7 +15,7 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeStageFootwear.create(
-            { location, kind, ...WEARABLE_INPUTS.stageFootwear },
+            { kind, ...WEARABLE_INPUTS.stageFootwear },
             37,
           ),
         ),
@@ -85,13 +79,13 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
           Math.abs(up.z) <= 1e-9,
       );
 
-      const opening = model.affordances.find(({ id }) => id === "opening")!;
+      const opening = model.affordances.find(({ id }) => id === "mouth")!;
       assert.equal(opening.width, width);
       assert.equal(opening.height, length);
 
       for (const [id, sign] of [
-        ["heelLeft", 1],
-        ["heelRight", -1],
+        ["leftGrip", 1],
+        ["rightGrip", -1],
       ] as const) {
         const heel = model.affordances.find((contact) => contact.id === id)!;
         assert.ok(
@@ -110,14 +104,13 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       }
       const pull = archetypeExtent(reader, "z", ["pull"]);
       assert.ok(pull.high < -half - wall, "the pull loop stands behind the heel");
-      const hold = model.affordances.find(({ id }) => id === "hold")!;
+      const hold = model.affordances.find(({ id }) => id === "grip")!;
       assert.ok(
         Math.abs(hold.frame.translation.z - (pull.low + pull.high) / 2) <= 1e-9,
       );
       assert.equal(
         compiler.model.compile(
           AutoMovieArchetypeStageFootwear.create({
-            location,
             kind,
             ...WEARABLE_INPUTS.stageFootwear,
             width: 0,

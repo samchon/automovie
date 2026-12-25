@@ -14,8 +14,10 @@ export function listFullTurns(
 ): readonly { readonly angle: number; readonly key: string }[] {
   if (least === -Infinity || most === Infinity) {
     const near: number = angle + 360 * Math.round((before - angle) / 360);
-    if (near < least) return [{ angle: near + 360 * Math.ceil((least - near) / 360), key: "" }];
-    if (near > most) return [{ angle: near - 360 * Math.ceil((near - most) / 360), key: "" }];
+    if (near < least)
+      return [{ angle: near + 360 * Math.ceil((least - near) / 360), key: "" }];
+    if (near > most)
+      return [{ angle: near - 360 * Math.ceil((near - most) / 360), key: "" }];
     return [{ angle: near, key: "" }];
   }
   const first: number = Math.ceil((least - angle) / 360);
@@ -25,5 +27,8 @@ export function listFullTurns(
     const below: number = angle + 360 * last;
     return [{ angle: above - most < least - below ? above : below, key: "" }];
   }
-  return Array.from({ length: last - first + 1 }, (_, index) => ({ angle: angle + 360 * (first + index), key: `${first + index}` }));
+  return Array.from({ length: last - first + 1 }, (_, index) => ({
+    angle: angle + 360 * (first + index),
+    key: `${first + index}`,
+  }));
 }

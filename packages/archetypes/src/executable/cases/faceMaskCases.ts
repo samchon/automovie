@@ -13,7 +13,6 @@ const mask = (
   changes: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>> = {},
 ) =>
   AutoMovieArchetypeFaceMask.create({
-    location: { file: "src/executable/cases/faceMaskCases.ts", line: 14, column: 3 },
     kind,
     ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
     ...changes,
@@ -38,16 +37,16 @@ const WORN: readonly IArchetypePromise[] = [
     read: { type: "gap", from: ["$"], to: ["shell"] },
     most: 1e-4,
   },
-  ...["loopLeft-1", "loopLeft-3", "loopRight-1", "loopRight-3"].map((cord) => ({
+  ...["loopLeft", "loopRight"].map((cord) => ({
     name: `${cord} is fast to the shell`,
     read: { type: "gap" as const, from: [cord], to: ["shell"] },
     most: 1e-4,
   })),
   facingPromise("noseBridge", "z", 0),
   facingPromise("wear", "z", 180),
-  facingPromise("earLoopLeft", "x", 0),
-  facingPromise("earLoopRight", "x", 180),
-  ...(["earLoopLeft", "earLoopRight"] as const).map((site) => ({
+  facingPromise("leftEarLoop", "x", 0),
+  facingPromise("rightEarLoop", "x", 180),
+  ...(["leftEarLoop", "rightEarLoop"] as const).map((site) => ({
     name: `the ${site} reaches back from the mask`,
     read: {
       type: "distance" as const,
@@ -96,7 +95,6 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "faceMask-with-its-own-cords-and-pleats": {
     create: () => AutoMovieArchetypeFaceMask.create({
-      location: { file: "src/executable/cases/faceMaskCases.ts", line: 96, column: 19 },
       kind: "pleatedSurgical",
       ...AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical,
       build: {
@@ -106,14 +104,14 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
     promises: [
       ...WORN,
-      partReaches("loopLeft-1", "y", "center", 0.0855),
-      partReaches("loopLeft-3", "y", "center", 0.0095),
+      partReaches("loopLeft", "y", "max", 0.0875),
+      partReaches("loopLeft", "y", "min", 0.0075),
       partReaches("pleatLower-2", "y", "center", 0.0285, 1e-3),
-      { name: "a finger passes round the cord", read: { type: "size", site: "earLoopLeft", of: "aperture" }, equals: 0.004 },
+      { name: "a finger passes round the cord", read: { type: "size", site: "leftEarLoop", of: "aperture" }, equals: 0.004 },
     ],
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>>) => mask("cloth", change), {
     "faceMask-without-mass": [{ mass: 0 }, "A weighed mask."],
-    "faceMask-flat-on-the-face": [{ depth: 0.001 }, "The front stands farther than the cloth is thick."],
+    "faceMask-flat-on-the-face": [{ depth: 0.001 }, "The mask is a cup with a wall as thick as its cloth."],
   }),
 };

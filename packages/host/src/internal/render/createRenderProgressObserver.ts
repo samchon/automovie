@@ -22,7 +22,9 @@ export function createRenderProgressObserver(
     const { stage, frame, frameCount, seconds } = activity;
     const at: number = now();
     const last: boolean =
-      frame !== undefined && frameCount !== undefined && frame + 1 === frameCount;
+      frame !== undefined &&
+        frameCount !== undefined &&
+        frame + 1 === frameCount;
     if (seen.has(stage) && !last && at < next) return;
     seen.add(stage);
     next = at + interval;

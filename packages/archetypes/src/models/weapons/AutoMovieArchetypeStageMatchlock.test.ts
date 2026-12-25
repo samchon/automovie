@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageMatchlock } from "./AutoMovieArchetypeStageMatchlock";
 
@@ -10,11 +10,6 @@ const compiler = new AutoMovieCompiler();
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStageMatchlock.create({
-      location: {
-        file: "src/models/weapons/AutoMovieArchetypeStageMatchlock.test.ts",
-        line: 12,
-        column: 5,
-      },
     }),
   ),
 );

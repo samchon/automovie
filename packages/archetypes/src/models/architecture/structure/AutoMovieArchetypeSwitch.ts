@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SWITCH_BANDS } from "../../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../../internal/mounted-fixtures/SWITCH_UNITS";
 import { createSwitchArchetype } from "../../../internal/mounted-fixtures/createSwitchArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the switch archetype from its recipe. */
+/** Declares a control on a wall that a finger presses, a rocker or a button. */
 export namespace AutoMovieArchetypeSwitch {
   /**
    * A wall control pressed with a finger: a rocker light switch or a round call
@@ -47,7 +47,10 @@ export namespace AutoMovieArchetypeSwitch {
   export type Kind = "rocker" | "button";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rocker: true, button: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    rocker: true,
+    button: true,
+  });
 
   /**
    * The affordance ids:
@@ -71,14 +74,10 @@ export namespace AutoMovieArchetypeSwitch {
    * - `margin`: the plate's width round the face.
    * - `mass`: kilograms.
    *
-   * For a rocker the compiler reads `tiltLean`, what the tilt leaves to a right
-   * angle, and `tiltDip`, how far one end of the tilted face lies behind the
-   * other.
+   * For a rocker the compiler reads `tiltDip`, how far one end of the tilted face
+   * lies behind the other.
    */
-  export type Dimension =
-    | AuthoredDimension
-    | "tiltLean"
-    | "tiltDip";
+  export type Dimension = AuthoredDimension | "tiltDip";
 
   /** The dimensions an author may state. */
   export type AuthoredDimension =
@@ -104,17 +103,23 @@ export namespace AutoMovieArchetypeSwitch {
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which control. */
     kind: Kind;
 
     /** The model's id, unique in a scene; `switch` when absent. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"plate" | "face", string>>>;
   }
 
   /** The cited band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SWITCH_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

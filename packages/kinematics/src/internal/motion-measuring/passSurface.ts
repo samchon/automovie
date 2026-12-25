@@ -1,5 +1,8 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IRoundTouch } from "../surface-touch/IRoundTouch";
 import type { ITouchPair } from "../surface-touch/ITouchPair";
@@ -30,6 +33,13 @@ export function passSurface(
   const at: IAutoMovieRigidTransform = placeOfEnd(end);
   const met: IRoundTouch = meetRound(touch, surface, at);
   const point: IAutoMovieVector3 = rotateVector(inverse(at.rotation), met.arm);
-  const speed = (row: 0 | 1 | 2): number => placeRate[row]! + point.x * axesRate[row]! + point.y * axesRate[3 + row]! + point.z * axesRate[6 + row]!;
-  return slipAlong(met, surface.rolls && rotateVector(at.rotation, surface.rolls), first)({ x: speed(0), y: speed(1), z: speed(2) });
+  const speed = (row: 0 | 1 | 2): number => placeRate[row]! +
+    point.x * axesRate[row]! +
+    point.y * axesRate[3 +
+    row]! +
+    point.z * axesRate[6 +
+    row]!;
+  return slipAlong(met, surface.rolls && rotateVector(at.rotation, surface.rolls), first)(
+    { x: speed(0), y: speed(1), z: speed(2) },
+  );
 }

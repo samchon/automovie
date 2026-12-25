@@ -12,13 +12,23 @@ export function createPuttingGreenArchetype(
   "side"
 > {
   const { hole: _hole, ...fixed } = params;
-  return declarePuttingGreen({
-    family: "puttingGreen",
-    units: { side: "m" },
-    seed,
-    limits: {
-      side: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure the square green in metres." },
+  return declarePuttingGreen(
+    {
+      family: "puttingGreen",
+      units: { side: "m" },
+      seed,
+      limits: {
+        side: {
+          unit: "m",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "The green is a square.",
+        },
+      },
+      fixed,
     },
-    fixed,
-  }, params);
+    params,
+  );
 }

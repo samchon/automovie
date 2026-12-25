@@ -8,12 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 
-type Affordance = AutoMovieArchetypeBag.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<
-  Value,
-  AutoMovieArchetypeBag.Dimension
->;
-
 /** What a bag has besides its body. */
 export interface IBagFittings {
   /** Handles, straps, walls, wheels and zips. */
@@ -27,4 +21,13 @@ export interface IBagFittings {
 
   /** The places a hand, a wearer or a load takes. */
   sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
+
+  /** Those of one side, each with its counterpart on the other. */
+  pairs?: readonly (readonly [Affordance, Affordance])[];
 }
+type Affordance = AutoMovieArchetypeBag.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<
+  Value,
+  AutoMovieArchetypeBag.Dimension
+>;

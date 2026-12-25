@@ -3,6 +3,7 @@ import type * as THREE from "three";
 import type { IJointedBinding } from "./IJointedBinding";
 import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED_BINDINGS } from "./JOINTED_BINDINGS";
+import { isPlacedUnder } from "./isPlacedUnder";
 
 /**
  * Read bound jointed-body parts if every recorded member still sits under
@@ -20,12 +21,8 @@ export function readBoundJointedParts(
     return undefined;
   for (let i: number = 0; i < record.parts.length; ++i) {
     const part: THREE.Object3D = binding.parts[i]!;
-    if (part.uuid !== record.parts[i]) return undefined;
-    let ancestor: THREE.Object3D | null = part;
-    while (ancestor !== root) {
-      if (ancestor === null) return undefined;
-      ancestor = ancestor.parent;
-    }
+    if (part.uuid !== record.parts[i] || !isPlacedUnder(part, root))
+      return undefined;
   }
   return binding;
 }

@@ -4,29 +4,12 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { authoredLimit } from "./authoredLimit";
 import { quantity } from "./quantity";
 import { scaled } from "./scaled";
-
-/** What a draw or one of its options takes from `roundSize`. */
-interface IRoundSize<D extends string> {
-  /** The published range of the size that is drawn. */
-  bands: Partial<Record<D, IAutoMovieModelBand>>;
-
-  /** The bounds of the size that its author states. */
-  limits: Partial<Record<D, IAutoMovieModelLimit<D>>>;
-
-  /** The other size, which follows from the first. */
-  laws: Partial<Record<D, IAutoMovieModelDeclaration.IArithmetic<D>>>;
-
-  /** The published range, where the author states the size it does not name. */
-  constraints: IAutoMovieModelConstraint<D>[];
-
-  /** The width across in a constraint's terms, by the size that is given. */
-  across: Partial<Record<D, number>>;
-}
 
 /**
  * The width across a round thing and the length once round it.
@@ -37,8 +20,7 @@ interface IRoundSize<D extends string> {
  * @param across The dimension across.
  * @param girth The dimension once round.
  * @param units The family's units.
- * @param stated The author's values. Stating both is reported, since the second
- *   follows from the first.
+ * @param stated The author's values. Two that are not of one circle are reported.
  * @param published The published range or bound of either dimension; without one
  *   the author states a size.
  */
@@ -48,7 +30,7 @@ export function roundSize<D extends string>(
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   stated: Readonly<Partial<Record<D, number | undefined>>>,
   published: {
-    readonly bands?: Readonly<Partial<Record<D, IAutoMovieModelBand>>>;
+    readonly bands?: Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>;
     readonly limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>;
   } = {},
 ): IRoundSize<D> {
@@ -68,15 +50,14 @@ export function roundSize<D extends string>(
     across: {},
   };
   size.across[given] = given === across ? 1 : 1 / Math.PI;
-  if (given === across)
-    size.laws[girth] = scaled(Math.PI, quantity<D>(across));
+  if (given === across) size.laws[girth] = scaled(Math.PI, quantity<D>(across));
   else
     size.laws[across] = {
       operator: "/",
       left: quantity<D>(girth),
       right: Math.PI,
     };
-  const band: IAutoMovieModelBand | undefined = published.bands?.[ruled];
+  const band: IAutoMovieModelBand | IAutoMovieModelValue | undefined = published.bands?.[ruled];
   const limit: IAutoMovieModelLimit<D> | undefined = published.limits?.[ruled];
   if (given === ruled && band !== undefined) size.bands[given] = band;
   else if (given === ruled && limit !== undefined) size.limits[given] = limit;
@@ -85,7 +66,8 @@ export function roundSize<D extends string>(
       units[given],
       `The object has a ${given}.`,
     );
-  const rule = band ?? limit;
+  // One published size is no rule for what an author states in its place.
+  const rule = band === undefined ? limit : "value" in band ? undefined : band;
   if (given !== ruled && rule !== undefined)
     size.constraints.push({
       terms: { [given]: given === across ? Math.PI : 1 / Math.PI } as Partial<
@@ -95,5 +77,30 @@ export function roundSize<D extends string>(
       ...(typeof rule.maximum === "number" ? { maximum: rule.maximum } : {}),
       reason: rule.source,
     });
+  if (stated[across] !== undefined && stated[girth] !== undefined)
+    size.constraints.push({
+      terms: { [across]: Math.PI, [girth]: -1 } as Partial<Record<D, number>>,
+      minimum: 0,
+      maximum: 0,
+      reason: "The width across and the length once round are of one circle.",
+    });
   return size;
+}
+
+/** What a draw or one of its options takes from `roundSize`. */
+interface IRoundSize<D extends string> {
+  /** The published range of the size that is drawn. */
+  bands: Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>;
+
+  /** The bounds of the size that its author states. */
+  limits: Partial<Record<D, IAutoMovieModelLimit<D>>>;
+
+  /** The other size, which follows from the first. */
+  laws: Partial<Record<D, IAutoMovieModelDeclaration.IArithmetic<D>>>;
+
+  /** The published range, where the author states the size it does not name. */
+  constraints: IAutoMovieModelConstraint<D>[];
+
+  /** The width across in a constraint's terms, by the size that is given. */
+  across: Partial<Record<D, number>>;
 }

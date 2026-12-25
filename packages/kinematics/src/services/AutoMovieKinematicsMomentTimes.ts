@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { orderTied } from "../internal/moment-times/orderTied";
 import { solveMoments } from "../internal/moment-times/solveMoments";
 
 /** Give every moment its second. */
@@ -175,7 +176,27 @@ export namespace AutoMovieKinematicsMomentTimes {
    *
    * The cost grows with the moments times the durations.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ITimes, ITimes> {
+  export function solve(
+    props: IProps,
+  ): IAutoMovieStagingResult<ITimes, ITimes> {
     return solveMoments(props);
+  }
+
+  /** What is asked about an order. */
+  export interface IOrderProps extends Pick<IProps, "moments" | "durations"> {
+    /** Numbers of the moments, in the order in which they are listed. */
+    readonly listed: readonly number[];
+  }
+
+  /**
+   * Bring listed moments into the order of time, as far as it is known before any solve.
+   *
+   * Moments that stand at a fixed distance from each other are told apart by it, whatever the list
+   * says. Between others the order of the list counts.
+   *
+   * @returns Places in the list, in the order of time.
+   */
+  export function order(props: IOrderProps): readonly number[] {
+    return orderTied(props);
   }
 }

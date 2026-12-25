@@ -4,6 +4,10 @@ import type { ISpan } from "./ISpan";
 
 // OpenTimelineIO 363d71e8a986 composition.cpp:496–578. Left limits reverse
 // both comparisons so an exact cut still identifies one unambiguous entry.
+/**
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * the search of the clips at a time
+ */
 export function activeSpans(edit: IEdit, time: IRatio, left: boolean): ISpan[] {
   function past(edge: IRatio): boolean {
     const difference: bigint = time.n * edge.d - edge.n * time.d;

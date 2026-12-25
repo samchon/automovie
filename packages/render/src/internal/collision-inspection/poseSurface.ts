@@ -1,10 +1,13 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometrySingleRounding,
+} from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IDrawnEdges } from "./IDrawnEdges";
+import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
 import { POSED_COMPONENTS } from "./POSED_COMPONENTS";
 import { POSED_EDGES } from "./POSED_EDGES";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
@@ -35,7 +38,7 @@ export function poseSurface(
   let scale: number = 0;
   for (const p of values)
     scale = Math.max(scale, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
-  const slack: number = error + 32 * 2 ** -23 * scale;
+  const slack: number = error + AutoMovieGeometrySingleRounding.reach(scale);
   const triangles: number[] = [];
   const drawn: Set<number> = new Set();
   const ab: THREE.Vector3 = new THREE.Vector3();
@@ -65,10 +68,10 @@ export function poseSurface(
     rigid && posedTriangles.length === topology.triangles.length;
   const localCache = reuseLocal ? readRigidTopologyCache(topology) : undefined;
   let edges: IDrawnEdges | undefined;
-  let hierarchy: ITriangleHierarchy | undefined;
+  let hierarchy: IHierarchy | undefined;
   let winding: ReturnType<typeof prepareCollisionWindingRay> | null;
   let components: Uint32Array | undefined;
-  const readTriangles = (): ITriangleHierarchy => {
+  const readTriangles = (): IHierarchy => {
     if (hierarchy !== undefined) return hierarchy;
     if (localCache !== undefined)
       return (hierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
@@ -99,7 +102,7 @@ export function poseSurface(
           safeCoordinates(bounds.max) &&
           localCache.directedCycle()
         ) {
-          const tree: ITriangleHierarchy = hierarchy;
+          const tree: IHierarchy = hierarchy;
           winding = (point): number | undefined =>
             safeCoordinates(point)
               ? countCrossings(positioned, tree, point)

@@ -16,7 +16,6 @@ export function describeRenderPasses(
       ...(pass.transparent === undefined
         ? {}
         : { transparent: pass.transparent }),
-      ...(pass.binds === undefined ? {} : { binds: true }),
       parameters: pass.parameters,
     }),
   );

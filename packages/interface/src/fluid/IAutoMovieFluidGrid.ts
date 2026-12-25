@@ -6,10 +6,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * Cell (column, row) spans origin.x + column * cellX through origin.x + (column
  * + 1) * cellX on X, with the analogous Z interval. The solver samples bed
  * and depth at the centre and the drawable surface spans the corners.
- *
- * @todo validateFluidDomain rejects more than 65,536 cells. Once it compares
- *   the measured budget with the one the production states, only that budget
- *   limits the lattice.
  */
 export interface IAutoMovieFluidGrid {
   /**

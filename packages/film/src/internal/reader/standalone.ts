@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -19,16 +22,36 @@ export function standalone(
   grid?: IAutoMovieCompilerFilm.IGrid,
   check?: IAutoMovieCompilerFilm.ICheck,
 ): IFilmResult<IShotReader, IShotReader | null> {
-  const local: IAutoMovieCompilerRequest = typeof input !== "string" && input.type === "shot" ? request.with(input) : request;
+  const local: IAutoMovieCompilerRequest = typeof input !== "string" && input.type === "shot"
+    ? request.with(input)
+    : request;
   const found: IFindings = { errors: [], warnings: [] };
   const bound: IBinding | null = gather(found, bindShot(local, input));
   if (!bound) return conclude<IShotReader | null>(null, found);
   const { range, shot } = bound;
-  const interval: readonly [number, number] = [displayTime(range.start), displayTime(range.end)];
+  const interval: readonly [number, number] = [
+    displayTime(range.start),
+    displayTime(range.end),
+  ];
   const samples: number[] = [];
   if (shot.clearance.type === "push" && grid)
-    for (const frame of gather(found, gridSamples(grid, interval)) ?? []) samples.push(frame.filmSecond);
-  return conclude<IShotReader | null>(gather(found, prepareShot(local, queries, bound, samples, interval,
-    !check || check.representation === "display", false,
-    !check || check.check === "visibility" || check.check === "clearance")), found);
+    for (const frame of gather(found, gridSamples(grid, interval)) ??
+      [])
+      samples.push(frame.filmSecond);
+  return conclude<IShotReader | null>(
+    gather(
+      found,
+      prepareShot(
+        local,
+        queries,
+        bound,
+        samples,
+        interval,
+        !check,
+        false,
+        !check || check.check === "visibility" || check.check === "clearance",
+      ),
+    ),
+    found,
+  );
 }

@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieConstructionPortCurve } from "./IAutoMovieConstructionPortCurve";
 import type { IAutoMovieConstructionPortField } from "./IAutoMovieConstructionPortField";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * A port's band with exact seams (`IAutoMovieConstructionPort`): at every

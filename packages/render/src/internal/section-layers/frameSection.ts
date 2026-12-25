@@ -7,9 +7,15 @@ import type { ISectionFrame } from "./ISectionFrame";
  * Lay coordinates in a plane of any direction. The first runs across the normal
  * and the world axis farthest from it, so that the two never come near one line.
  */
-export function frameSection({ point, normal }: IAutoMovieSectionPlane): ISectionFrame {
+export function frameSection(
+  { point, normal }: IAutoMovieSectionPlane,
+): ISectionFrame {
   const n: THREE.Vector3 = new THREE.Vector3(normal.x, normal.y, normal.z).normalize();
-  const size: THREE.Vector3 = new THREE.Vector3(Math.abs(n.x), Math.abs(n.y), Math.abs(n.z));
+  const size: THREE.Vector3 = new THREE.Vector3(
+    Math.abs(n.x),
+    Math.abs(n.y),
+    Math.abs(n.z),
+  );
   const least: number = Math.min(size.x, size.y, size.z);
   const axis: THREE.Vector3 = new THREE.Vector3();
   if (size.x === least) axis.x = 1;

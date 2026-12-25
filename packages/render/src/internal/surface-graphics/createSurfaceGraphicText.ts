@@ -13,7 +13,7 @@ import * as THREE from "three";
  * Flat glyph geometry of one text layer on a surface face, in the surface's
  * reading frame.
  *
- * `AutoMovieGeometryTypography.buildTextGeometry` lays the text out in the layer's box, in metres
+ * `AutoMovieGeometryTypography.prepareTextGeometry` lays the text out in the layer's box, in metres
  * with the box's bottom-left corner as origin, `+x` to the reader's right and
  * `+y` up, and triangulates the glyphs counter-clockwise seen from `+z`. The em
  * size is the layer's `size` times the face's depth. Each glyph point `(x, y)`
@@ -23,9 +23,9 @@ import * as THREE from "three";
  * `+y` is the face's `-Z` and the reading frame's orientation, and with it the
  * winding, is kept. Normals are `+Y`.
  *
- * A layer without its outline tolerance is refused by that field. A layout or
- * glyph refusal from the engine, such as an unmapped code point or
- * a word wider than the box, propagates unchanged.
+ * A layer without its outline tolerance is refused by that field. A finding of the
+ * layout or of a glyph, such as an unmapped code point or a word wider than the
+ * box, comes beside the letters that are drawn.
  */
 export function createSurfaceGraphicText(
   faceWidth: number,
@@ -33,6 +33,7 @@ export function createSurfaceGraphicText(
   layer: IAutoMovieSurfaceGraphicLayerText,
   font: IAutoMovieFont,
   path: string,
+  fallbacks: readonly IAutoMovieFont[] = [],
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieConstraintError | IAutoMovieGeometryError, THREE.BufferGeometry | null> {
   const { tolerance }: typeof layer = layer;
   if (tolerance === undefined)
@@ -46,6 +47,7 @@ export function createSurfaceGraphicText(
   const prepared: ReturnType<typeof AutoMovieGeometryTypography.prepareTextGeometry> =
     AutoMovieGeometryTypography.prepareTextGeometry({
       font,
+      fallbacks,
       text: layer.text,
       size: layer.size * faceDepth,
       tolerance,
@@ -60,19 +62,24 @@ export function createSurfaceGraphicText(
     prepared.success
       ? []
       : prepared.errors.map(
-          (finding): IAutoMovieConstraintError | IAutoMovieGeometryError => ({
-            ...finding,
-            path: finding.path.startsWith("$input.font.")
-              ? `${path}.font`
-              : `${path}.${finding.path.slice("$input.".length).replace(/^box\./u, "")}`,
-            value: finding.path.startsWith("$input.font.")
+          (finding): IAutoMovieConstraintError | IAutoMovieGeometryError => {
+            const source: string | undefined =
+              /^\$input\.(font|fallbacks)\b/u.exec(finding.path)?.[1];
+            return source === undefined
               ? {
-                  font: layer.font,
-                  glyphPath: finding.path,
-                  observed: finding.value,
+                  ...finding,
+                  path: `${path}.${finding.path.slice("$input.".length).replace(/^box\./u, "")}`,
                 }
-              : finding.value,
-          }),
+              : {
+                  ...finding,
+                  path: `${path}.${source}`,
+                  value: {
+                    font: source === "font" ? layer.font : layer.fallbacks,
+                    glyphPath: finding.path,
+                    observed: finding.value,
+                  },
+                };
+          },
         );
   const tessellation: IAutoMovieTessellation | null = prepared.value;
   if (tessellation === null) return { success: false, value: null, errors };

@@ -1,16 +1,17 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { SPACECRAFT_BANDS } from "../../../internal/vehicle-structures/SPACECRAFT_BANDS";
 import { SPACECRAFT_BUILD } from "../../../internal/vehicle-structures/SPACECRAFT_BUILD";
+import { SPACECRAFT_COLORS } from "../../../internal/vehicle-structures/SPACECRAFT_COLORS";
 import { SPACECRAFT_UNITS } from "../../../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../../../internal/vehicle-structures/createSpacecraftArchetype";
 
-/** Constructs the spacecraft archetype from its recipe. */
+/** Declares a fictional spacecraft with a cabin to stand in and a hatch. */
 export namespace AutoMovieArchetypeSpacecraft {
   /**
    * A fictional civilian spacecraft set with an occupiable cabin, rear boarding
@@ -101,7 +102,7 @@ export namespace AutoMovieArchetypeSpacecraft {
    */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene model id, which defaults to spacecraft. */
     id?: string;
@@ -120,6 +121,9 @@ export namespace AutoMovieArchetypeSpacecraft {
 
     /** Replaces figures of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What the craft is built to, metres unless stated. */
@@ -153,21 +157,6 @@ export namespace AutoMovieArchetypeSpacecraft {
 
     /** Density of the whole craft, kilograms per cubic metre. */
     density: number;
-
-    /** The colour of the hull. */
-    hullColor: string;
-
-    /** The colour of the deck, the walkway, the bases and the bells. */
-    deckColor: string;
-
-    /** The colour of the hatch. */
-    hatchColor: string;
-
-    /** The colour of the windscreen, the seat, the console and the grips. */
-    glassColor: string;
-
-    /** The colour of the handrails. */
-    railColor: string;
   }
 
   /** The nose's shares of the craft, all without a unit. */
@@ -304,6 +293,24 @@ export namespace AutoMovieArchetypeSpacecraft {
 
   /** What the craft is built to where `build` says nothing. */
   export const BUILD: Readonly<IBuild> = SPACECRAFT_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `deck`: the deck, the walkway, the bases and the bells.
+   * - `glass`: the windscreen, the seat, the console and the grips.
+   * - `rails`: the handrails.
+   * - `hull`, `hatch`: each its own.
+   */
+  export type Colored =
+    | "hull"
+    | "deck"
+    | "hatch"
+    | "glass"
+    | "rails";
+
+  /** The authored colors of a craft whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPACECRAFT_COLORS;
 
   /** Units of the controlled dimensions and derived mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

@@ -72,14 +72,15 @@ export function createRecoveryCameraChart(
     let sum: number = 0;
     for (let k: number = 0; k < 3; k++)
       for (let j: number = 0; j < 3; j++)
-        sum += Math.abs(matrix[3 * axis + k]! * inverse[3 * k + j]! * [...point, 1][j]!);
+        sum +=
+          Math.abs(matrix[3 * axis + k]! * inverse[3 * k + j]! * [...point, 1][j]!);
     return 6 * Number.EPSILON * sum;
   }
   for (const point of coordinates) {
-    const ray: [number, number, number] = AutoMovieGeometryMatrix3.apply(inverse, [
-      ...point,
-      1,
-    ]);
+    const ray: [number, number, number] = AutoMovieGeometryMatrix3.apply(
+      inverse,
+      [...point, 1],
+    );
     const back: [number, number, number] = AutoMovieGeometryMatrix3.apply(
       matrix,
       ray,

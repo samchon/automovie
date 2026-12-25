@@ -5,13 +5,15 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
  * Why a body finds no route: one placement, what the body needs there and what
  * there is.
  *
- * - `start`, `goal`: the body cannot stand where it starts or arrives.
+ * - `start`, `goal`: the body cannot stand where it starts or arrives. The way begins or
+ *   ends at the nearest place where it can.
  * - `blocked`: no route of the searched spacing exists. The placement is the
  *   narrowest one of the way that would need the least change.
  * - `unfinished`: the search reached its greatest number of placements, so a route
  *   may exist. The placement is the one nearest to the goal.
  *
- * A failed plan still holds the part of the way that can be gone.
+ * A failed plan still holds the way that can be gone. It has none where no place was found
+ * at which the body can start.
  */
 export interface IAutoMovieRouteError extends IAutoMovieErrorBase<
   "route",
@@ -19,6 +21,16 @@ export interface IAutoMovieRouteError extends IAutoMovieErrorBase<
 > {
   /** The placement that fails. */
   readonly place: IAutoMovieRoutePlan.IPlace;
+
+  /**
+   * The place that the way takes for a start or a goal that fails, and its distance from
+   * there with the rise, metres. It is the nearest one of those that lie whole spacings
+   * away. Null where none was found, and for every other kind.
+   */
+  readonly taken: {
+    readonly place: IAutoMovieRoutePlan.IPlace;
+    readonly distance: number;
+  } | null;
 
   /**
    * What the body misses there. Null for an unfinished search, and for a blocked

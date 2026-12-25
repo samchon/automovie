@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry as Registry, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
+} from "@automovie/interface";
 
 import { motionFinding } from "./motionFinding";
 
@@ -11,7 +14,20 @@ export function motionFailure(
   segments: readonly (string | number)[] = [],
   detail?: motionFinding.IDetail,
 ): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
-  return { success: false, value: null, errors: [
-    motionFinding(producer, kind, segments, value, expected, reason, "Provide " + expected + ".", detail),
-  ] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      motionFinding(
+        producer,
+        kind,
+        segments,
+        value,
+        expected,
+        reason,
+        "Provide " + expected + ".",
+        detail,
+      ),
+    ],
+  };
 }

@@ -15,7 +15,7 @@ import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
  */
 export function declareQuiver(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string; color?: string },
+  params: { location?: IAutoMovieCompilerLocation; id?: string; color?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
@@ -60,7 +60,6 @@ export function declareQuiver(
         sites: touching([
           {
             id: "slot",
-            kind: "socket",
             at: {
               part: "bottom",
               align: { y: "max" },
@@ -78,10 +77,12 @@ export function declareQuiver(
       },
     ],
     sites: touching([
-      { id: "socket", kind: "socket", at: { part: "tube", align: { y: "max" } } },
+      {
+        id: "mount",
+        at: { part: "tube", align: { y: "max" } },
+      },
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "tube",
           align: { x: "min", y: "max" },
@@ -90,7 +91,6 @@ export function declareQuiver(
       },
       {
         id: "strap",
-        kind: "hook",
         at: {
           part: "tube",
           align: { x: "min", y: "center" },

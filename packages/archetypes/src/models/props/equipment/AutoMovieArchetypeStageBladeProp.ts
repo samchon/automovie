@@ -1,15 +1,26 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { STAGE_BLADE_LENGTHS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_LENGTHS";
-import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
-import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
-import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
-import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Constructs the stage blade prop archetype from its recipe. */
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IStageBladeProfile } from "../../../internal/stage-prop-geometry/IStageBladeProfile";
+import { STAGE_BLADE_LENGTHS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_LENGTHS";
+import { STAGE_BLADE_PROFILES } from "../../../internal/stage-prop-geometry/STAGE_BLADE_PROFILES";
+import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
+import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
+import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
+import { STAGE_BLADE_COLORS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_COLORS";
+
+/**
+ * Declares a padded sword, for sport or the stage: a fencing foil, épée or
+ * sabre, a shinai, which is the practice sword of kendo, or a longsword for two
+ * hands.
+ */
 export namespace AutoMovieArchetypeStageBladeProp {
   /**
-   * A digital padded blade silhouette for sport or theatrical staging. The handle
+   * A padded sword for sport or the stage: a foil, an épée, a sabre, a shinai or a
+   * longsword, or a blade of another `form`. The handle
    * starts at the origin and the rounded end points along +Y. The blade is round
    * on a foil, an épée and a shinai and flat on a sabre and a longsword, its
    * edges toward `+Z` and `-Z`, and narrows from its shoulder to the cap. A
@@ -34,56 +45,6 @@ export namespace AutoMovieArchetypeStageBladeProp {
     return createStageBladePropArchetype(params, seed);
   }
 
-  /* Authoring controls for the padded blade silhouette. */
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
-  export const PRODUCERS = {
-    get foil(): (
-      params: AutoMovieArchetypeStageFencingProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageFencingProp.Affordance,
-      AutoMovieArchetypeStageFencingProp.Dimension
-    > {
-      return AutoMovieArchetypeStageFencingProp.create;
-    },
-    get epee(): (
-      params: AutoMovieArchetypeStageFencingProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageFencingProp.Affordance,
-      AutoMovieArchetypeStageFencingProp.Dimension
-    > {
-      return AutoMovieArchetypeStageFencingProp.create;
-    },
-    get sabre(): (
-      params: AutoMovieArchetypeStageFencingProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageFencingProp.Affordance,
-      AutoMovieArchetypeStageFencingProp.Dimension
-    > {
-      return AutoMovieArchetypeStageFencingProp.create;
-    },
-    get shinai(): (
-      params: AutoMovieArchetypeStagePracticeSwordProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStagePracticeSwordProp.Affordance,
-      AutoMovieArchetypeStagePracticeSwordProp.Dimension
-    > {
-      return AutoMovieArchetypeStagePracticeSwordProp.create;
-    },
-    get longsword(): (
-      params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration<
-      AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
-      AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
-    > {
-      return AutoMovieArchetypeStageTwoHandedSwordProp.create;
-    },
-  } satisfies Readonly<Record<Kind, unknown>>;
-
   /** Ordered silhouette names in the digital prop catalogue. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
     foil: true,
@@ -99,13 +60,14 @@ export namespace AutoMovieArchetypeStageBladeProp {
   /**
    * The affordance ids:
    *
-   * - `grip`: the shaft handle for posing the performer, approached from `-Z`.
-   * - `point`: the tip of the end cap, facing along `+Y`, the contact a thrust or
+   * - `grip`: the handle, approached from `-Z`, for one hand on a foil, an épée
+   *   and a sabre and for two on a shinai and a longsword.
+   * - `tip`: the tip of the end cap, facing along `+Y`, the contact a thrust or
    *   a touch is read from.
    * - `edge`: on a sabre, a shinai and a longsword, the striking part's edge on
    *   the `+Z` side, facing `+Z`, as long as that part.
    */
-  export type Affordance = "grip" | "point" | "edge";
+  export type Affordance = "grip" | "tip" | "edge";
 
   /**
    * The sizes, metres but for `mass`:
@@ -122,12 +84,12 @@ export namespace AutoMovieArchetypeStageBladeProp {
    *
    * Of some silhouettes only, and reported for the others:
    *
-   * - `guardDepth`: how far a bell hangs below the handle's top; foil, épée and
-   *   sabre.
-   * - `edgeStart`: the height at which the striking part begins; sabre, shinai
-   *   and longsword.
-   * - `bowReach`: a sabre's knuckle bow before the handle's axis.
-   * - `bindingWidth`: a shinai's binding below the striking part.
+   * - `guardDepth`: how far a bell hangs below the handle's top.
+   * - `edgeStart`: the height at which the striking part begins, of a blade that
+   *   cuts.
+   * - `bowReach`: a knuckle bow before the handle's axis.
+   * - `bindingWidth`, `bindingDiameter`: a binding below the striking part, along
+   *   the blade and across.
    */
   export type Dimension =
     | "length"
@@ -144,23 +106,64 @@ export namespace AutoMovieArchetypeStageBladeProp {
     | "guardDepth"
     | "edgeStart"
     | "bowReach"
-    | "bindingWidth";
+    | "bindingWidth"
+    | "bindingDiameter";
+
+  /** The parts and colour of each silhouette where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
+    STAGE_BLADE_PROFILES;
+
+  /** What tells one silhouette from another beside its sizes. */
+  export type IForm = IStageBladeProfile;
+
+  /**
+   * The striking part of a sabre and of a shinai, as shares of the length from
+   * the handle's end, where the author states no `edgeStart`.
+   *
+   * - A sabre touches with its whole blade above the guard (FIE Technical Rules,
+   *   the sabre's valid hit).
+   * - A shinai strikes with its monouchi, from the nakayui binding to the tip
+   *   (FIK, The Regulations of Kendo Shiai and Shinpan, 2023 revision, Article
+   *   13).
+   */
+  export const EDGES: Readonly<
+    Record<"sabre" | "shinai", readonly [from: number, to: number]>
+  > = {
+    sabre: STAGE_FENCING_PROP_SABRE_EDGE,
+    shinai: STAGE_PRACTICE_SWORD_PROP_EDGE,
+  };
 
   /** The display length of each silhouette for an author who has none, metres. */
   export const LENGTHS: Readonly<Record<Kind, number>> = STAGE_BLADE_LENGTHS;
 
   /** A stage silhouette, specified size and model identity. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;
     /** The padded silhouette. */
     kind: Kind;
 
+    /** What differs from the silhouette's parts in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
+
     /** Scene-unique model id. */
     id?: string;
+
+    /** What differs from {@link COLORS} and from the blade's in `FORMS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Overall length in metres. */
     length: number;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "blade" | "grip" | "guard" | "cap" | "binding";
+
+  /** The authored colours of what stands beside a padded blade whose author states none. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "blade">, string>> =
+    STAGE_BLADE_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

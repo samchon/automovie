@@ -12,8 +12,10 @@ export function absorbSound(
   propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
   sampleRate: number,
 ): Float64Array {
-  if (propagation?.bandGains) return filterBands(samples, propagation.bandGains, sampleRate);
-  const pass: number = 1 - highFrequencyPole(propagation?.highFrequencyGain ?? 1, sampleRate);
+  if (propagation?.bandGains)
+    return filterBands(samples, propagation.bandGains, sampleRate);
+  const pass: number = 1 -
+    highFrequencyPole(propagation?.highFrequencyGain ?? 1, sampleRate);
   let filtered: number = 0;
   return samples.map((dry): number => {
     filtered += pass * (dry - filtered);

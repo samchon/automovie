@@ -36,7 +36,9 @@ export function captureSurface(
   const missing: [number, number][] = [];
   let deformed: boolean = false;
   for (const [time, second] of seconds) {
-    const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(second);
+    const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(
+      second,
+    );
     if (!sample) missing.push([time, second]);
     else if (!own(time, sample)) return null;
   }
@@ -47,10 +49,14 @@ export function captureSurface(
     if (spans.length === 0) {
       const { interval, times }: AutoMovieExport.ISurface = surface;
       const others: number[] = [...times, interval.start, interval.end]
-        .filter((second: number): boolean => !missing.some(([, asked]): boolean => asked === second))
+        .filter((second: number): boolean => !missing.some((
+          [, asked],
+        ): boolean => asked === second))
         .sort((a: number, b: number): number => Math.abs(a - wanted) - Math.abs(b - wanted));
       for (const second of others) {
-        const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(second);
+        const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(
+          second,
+        );
         if (!sample) continue;
         if (!own(time, sample)) return null;
         stand = second;
@@ -80,7 +86,8 @@ export function captureSurface(
   /** False when the budget is spent. */
   function own(time: number, sample: AutoMovieExport.ISurfaceSample): boolean {
     const { mesh } = sample;
-    if (mesh.skin || mesh.partSkin || mesh.targets?.length || mesh.contact) deformed = true;
+    if (mesh.skin || mesh.targets?.length || mesh.contact)
+      deformed = true;
     if (!charge(countMeshStreamBytes(mesh))) return false;
     // A producer can reuse its arrays on the next read.
     const moment: ISurfaceMoment = { time, mesh: copyMeshStreams(mesh) };
@@ -95,7 +102,9 @@ export function captureSurface(
   }
 
   function fault(expected: string, reason: string, recovery: string): void {
-    tell(exportError("binding", "surfaces", surface.id, expected, reason, recovery));
+    tell(
+      exportError("binding", "surfaces", surface.id, expected, reason, recovery),
+    );
   }
 }
 
@@ -106,7 +115,9 @@ function sameTopology(a: IAutoMovieMesh, b: IAutoMovieMesh): boolean {
   return (
     before.length === after.length &&
     before.every((set: ArrayLike<number>, index: number): boolean => sameValues(set, after[index]!)) &&
-    AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES.every((name: AutoMovieGeometryRenderInventoryOperations.MeshStreamName): boolean => {
+    AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES.every((
+      name: AutoMovieGeometryRenderInventoryOperations.MeshStreamName,
+    ): boolean => {
       const left: ArrayLike<number> | null = a[name] ?? null;
       const right: ArrayLike<number> | null = b[name] ?? null;
       if (left === null || right === null) return left === right;

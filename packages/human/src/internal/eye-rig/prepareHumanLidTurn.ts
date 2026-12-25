@@ -1,20 +1,19 @@
-import { AutoMovieGeometryEnvelope } from "@automovie/geometry";
-import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 
 /**
- * Bind the pitch of a spherical aperture between its two canthi.
+ * Share of the common pitch of both lids along the aperture, between its two canthi.
  *
- * Barr (1984), Global and Local Deformations of Solid Primitives, twist
- * about Z. Rotate each transverse section by an angle depending only on
- * its lateral coordinate. On the unit sphere this preserves latitude and
- * the separation of the two lids at a given latitude. The caller applies
- * the rotation directly to elevation before sampling the turned globe.
+ * The edge of a lid is a band held at both canthi. Seen from the front it is a parabola,
+ * and it stays one as the lid moves. So each half of the way falls with the square of the
+ * distance from the gaze axis to nothing at its canthus.
  *
- * ESTIMATE. As in the tarsal taper of prepareHumanTarsalFraction, the
- * motion meets each canthus with zero slope. Centre the peak on the gaze
- * axis and fit each half with cubic Hermite interpolation. This fixes the
- * canthi without rotating their local tangent into the surrounding skin.
+ * On the unit sphere a pitch that depends on the lateral coordinate alone keeps that
+ * coordinate and the separation of the two lids there. The caller applies it directly to
+ * elevation before sampling the turned globe.
+ *
+ * @reference Malbouisson, Baccega and Cruz 2000, "The geometrical basis of the eyelid
+ *   contour", Ophthalmic Plastic and Reconstructive Surgery 16(6), 427-431: the parabola
+ *   of the upper lid. ESTIMATE: the lower one is taken alike.
  *
  * @param first End of the aperture towards negative Z.
  * @param last End of the aperture towards positive Z.
@@ -24,10 +23,6 @@ export function prepareHumanLidTurn(
   first: IHumanLidPoint,
   last: IHumanLidPoint,
 ): (z: number) => number {
-  const smooth: (ratio: number) => number = AutoMovieGeometryEnvelope.prepareSmooth();
-  const negative: (z: number) => number =
-    humanEyelidPrepareSmoothstep(Math.sin(first.latitude), 0, smooth);
-  const positive: (z: number) => number =
-    humanEyelidPrepareSmoothstep(Math.sin(last.latitude), 0, smooth);
-  return (z: number): number => z < 0 ? negative(z) : positive(z);
+  const [negative, positive]: number[] = [first, last].map(({ rest }: IHumanLidPoint): number => rest[2] / Math.hypot(...rest));
+  return (z: number): number => Math.max(0, 1 - (z / (z < 0 ? negative! : positive!)) ** 2);
 }

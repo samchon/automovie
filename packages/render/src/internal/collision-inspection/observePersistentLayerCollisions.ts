@@ -1,10 +1,9 @@
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
-import { inspectPlacement } from "./inspectPlacement";
-import type { IAutoMovieCompilerInspection,
+import { AutoMovieGeometryText } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -13,9 +12,8 @@ import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { samePlainValue } from "../scene-assembly/samePlainValue";
-import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
-import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
+import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IContactScope } from "./IContactScope";
@@ -26,15 +24,19 @@ import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
-import { compareCodeUnits } from "./compareCodeUnits";
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
+import { collisionPairKey } from "./collisionPairKey";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
-import { createCollisionFinding } from "./createCollisionFinding";
+import { inspectPlacement } from "./inspectPlacement";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { observeSweptCollision } from "./observeSweptCollision";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "./readCollisionAllowance";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
+import { reportCollisionCoverage } from "./reportCollisionCoverage";
+import { reportCollisionHit } from "./reportCollisionHit";
+import { reportCollisionScope } from "./reportCollisionScope";
 import { resolveCollisionHit } from "./resolveCollisionHit";
 
 /**
@@ -54,7 +56,9 @@ export function observePersistentLayerCollisions(
   readonly result: AutoMovieRenderInspection.IPlacedSceneCollisionResult;
   readonly settled: IObserveLayerSettled;
 } {
-  return inspectPlacement((inspection) => readPersistentLayerCollisions(inspection, world, props, layer));
+  return inspectPlacement((inspection) =>
+    readPersistentLayerCollisions(inspection, world, props, layer),
+  );
 }
 
 function readPersistentLayerCollisions(
@@ -83,26 +87,7 @@ function readPersistentLayerCollisions(
     obligation: boolean = required,
     location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
   ): void {
-    coverage.push(
-      status === "checked"
-        ? {
-            check: "collision",
-            key: identity,
-            required: obligation,
-            success: true,
-            ...location,
-          }
-        : {
-            check: "collision",
-            key: identity,
-            required: obligation,
-            success: false,
-            type: status,
-            code: reason,
-            reason,
-            ...location,
-          },
-    );
+    reportCollisionCoverage(coverage, identity, status, reason, obligation, location);
   }
 
   // Snapshot the current frame's immutable parts/surfaces/reasons for downstream
@@ -161,9 +146,7 @@ function readPersistentLayerCollisions(
     )
       continue;
     const ordered: boolean = entry.first < entry.second;
-    const id: string = ordered
-      ? `${entry.first}\u0000${entry.second}`
-      : `${entry.second}\u0000${entry.first}`;
+    const id: string = collisionPairKey(entry.first, entry.second);
     const scope: IContactScope = {
       first: ordered ? entry.firstJoints : entry.secondJoints,
       second: ordered ? entry.secondJoints : entry.firstJoints,
@@ -192,12 +175,12 @@ function readPersistentLayerCollisions(
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
       status: inspection.classify(
-        hit.basis, -hit.separation!, Math.max(pair.first.margin, pair.second.margin), allowance,
+        hit.basis, -hit.separation!, pair.first.margin + pair.second.margin, allowance,
       ),
     };
     pair.outcome = resolveCollisionHit({
       hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
-      give: readGive(pair.first, pair.second), budget,
+      give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
   }
   const scratchInv: THREE.Matrix4 = new THREE.Matrix4();
@@ -209,7 +192,8 @@ function readPersistentLayerCollisions(
     if (done > 0 && props.expired?.() === true) break;
     const vertices: number = countUnposedVertices(pair, posed);
     if (vertices > 0) {
-      if (props.expired?.({ kind: "vertex", count: vertices }) === true) continue;
+      if (props.expired?.({ kind: "vertex", count: vertices }) === true)
+        continue;
       posed.add(pair.first).add(pair.second);
     }
     ++done;
@@ -222,14 +206,14 @@ function readPersistentLayerCollisions(
       first.part.geometry;
     const secondGeom: IAutoMovieSceneCollision.IPart["geometry"] =
       second.part.geometry;
-    const give: number = readGive(first, second);
+    const give: number = readCollisionAllowance(collected, first.id, second.id);
     const allowance: number | null = depths.get(first.id)?.get(second.id) ??
       null;
 
     if (firstGeom?.kind === "shape" && secondGeom?.kind === "shape") {
       pair.relElements = null;
       pair.certifiedGap = 0;
-      const margin: number = Math.max(first.margin, second.margin);
+      const margin: number = first.margin + second.margin;
       let contact: IAutoMovieContactReceipt | null;
       try {
         contact = props.geometry.contact(
@@ -409,25 +393,14 @@ function readPersistentLayerCollisions(
     world.dirtyPairs.size === 0 ? "checked" : "deferred",
     world.dirtyPairs.size === 0 ? "" : "time-limit",
   );
-  for (const id of world.unboundedParts) {
-    const reason: string = reasons.get(id) ?? "no-displayed-geometry";
-    report(
-      key("part", id),
-      reason === COLLISION_BOUND_BUDGET_REASON ? "deferred" : "unsupported",
-      reason,
-      required,
-      { paths: [id], basis: "static" },
-    );
-  }
-  for (const id of world.proxyParts)
-    report(key("part", id, "proxy"), "deferred", "proxy-geometry-only", required, {
-      paths: [id],
-      basis: "static",
-    });
-  for (const group of world.internalGroups)
-    report(key("group", group.kind, group.id), "excluded", group.kind);
-  for (const body of world.bodies)
-    report(key("body", body), "excluded", "jointed-body");
+  reportCollisionScope({
+    scope: world,
+    reasons,
+    bodies: world.bodies,
+    required,
+    key,
+    report,
+  });
 
   const unavailablePairs: IPersistentBroadphasePair[] = [];
   const activeHits: IPersistentBroadphasePair[] = [];
@@ -449,8 +422,8 @@ function readPersistentLayerCollisions(
     b: IPersistentBroadphasePair,
   ): number {
     return (
-      compareCodeUnits(a.first.id, b.first.id) ||
-      compareCodeUnits(a.second.id, b.second.id)
+      AutoMovieGeometryText.compareCodeUnits(a.first.id, b.first.id) ||
+      AutoMovieGeometryText.compareCodeUnits(a.second.id, b.second.id)
     );
   }
   unavailablePairs.sort(sortPairs);
@@ -470,103 +443,37 @@ function readPersistentLayerCollisions(
     );
   }
 
-  for (const pair of activeHits) {
-    const hit: IAutoMovieSceneCollision.IFinding = pair.hit!;
-    const outcome: CollisionHitResolution = pair.outcome!;
-    const paths: readonly string[] = [hit.first, hit.second];
-    const identity: string = key("frame", ...paths);
-    const location: Pick<
-      IAutoMovieInspectionDiagnostics.ICoverage,
-      "paths" | "basis"
-    > = { paths, basis: "static" };
-    if (outcome.success && outcome.type === "permitted") {
-      report(
-        identity,
-        outcome.separation < 0 ? "checked" : "excluded",
-        "named-contact-allowance",
-        required,
-        location,
-      );
-      if (outcome.separation < 0)
-        findings.push(createCollisionFinding(
-          identity, paths, "frame", true, outcome.separation, outcome.allowance, outcome.point,
-          { time: props.time }, true,
-        ));
-      continue;
-    }
-    const confirmed: boolean = outcome.success && outcome.type === "witness";
-    if (outcome.success && outcome.type === "witness")
-      settledOutcomes.set(pair.key, {
-        kind: "witness",
-        point: outcome.point,
-        separation: outcome.separation,
-      });
-    else if (!outcome.success && outcome.type === "budget")
-      settledOutcomes.set(pair.key, {
-        kind: "limit",
-        reason: "motion-surface-witness-limit",
-      });
-    else if (!outcome.success && outcome.type === "incomplete")
-      settledOutcomes.set(pair.key, {
-        kind: "limit",
-        reason: "motion-surface-witness-incomplete",
-      });
-    report(
-      identity,
-      confirmed ? "checked" : "deferred",
-      !outcome.success && outcome.type === "budget"
-        ? "surface-witness-limit"
-        : hit.basis === "displayed"
-          ? "surface-witness-incomplete"
-          : `${hit.basis}-geometry-without-solid`,
+  for (const pair of activeHits)
+    reportCollisionHit({
+      hit: pair.hit!,
+      outcome: pair.outcome!,
+      time: props.time,
+      localSeconds: layer.localSeconds,
+      ...(shotPath === undefined ? {} : { shotPath }),
       required,
-      location,
-    );
-    const separation: number | null =
-      outcome.success && outcome.type === "witness"
-        ? outcome.separation
-        : hit.separation;
-    const point: IAutoMovieVector3 | null =
-      outcome.success && outcome.type === "witness" ? outcome.point : hit.point;
-    if (confirmed || separation === null || separation < 0)
-      findings.push(
-        createCollisionFinding(
-          identity,
-          paths,
-          "frame",
-          confirmed,
-          separation,
-          hit.allowance ?? 0,
-          point,
-          {
-            time: {
-              filmTime: props.time.filmTime,
-              outputFrame: props.time.outputFrame,
-              ...(shotPath === undefined
-                ? {}
-                : { shot: { path: shotPath, time: layer.localSeconds } }),
-            },
-          },
-          false,
-          outcome.success && outcome.type === "witness" ? outcome.cut : undefined,
-        ),
-      );
-  }
+      settledOutcomes,
+      key,
+      report,
+      findings,
+    });
 
-  observeSweptCollision({
-    sweeps: layer.sweeps,
-    allowances: layer.allowances ?? [],
-    filmContactAllowances: layer.filmContactAllowances,
-    parts,
-    exclusions: collected.exclusions,
-    give: (first: string, second: string): number =>
-      readCollisionAllowance(collected, first, second),
-    budget,
-    key,
-    report,
-    findings,
-    ...(shotPath === undefined ? {} : { shotPath }),
-  }, inspection);
+  observeSweptCollision(
+    {
+      sweeps: layer.sweeps,
+      allowances: layer.allowances ?? [],
+      filmContactAllowances: layer.filmContactAllowances,
+      parts,
+      exclusions: collected.exclusions,
+      give: (first: string, second: string): number =>
+        readCollisionAllowance(collected, first, second),
+      budget,
+      key,
+      report,
+      findings,
+      ...(shotPath === undefined ? {} : { shotPath }),
+    },
+    inspection,
+  );
   return {
     result: { findings, coverage },
     settled: {
@@ -591,20 +498,10 @@ function countUnposedVertices(
   if (exact) return 0;
   let count: number = 0;
   for (const proxy of [pair.first, pair.second])
-    if (proxy.isPosed && !posed.has(proxy)) count += proxy.surface?.vertices ?? 0;
+    if (proxy.isPosed && !posed.has(proxy))
+      count += proxy.surface?.vertices ?? 0;
   return count;
 }
-
-function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
-  return a.owner !== undefined &&
-    b.owner !== undefined &&
-    a.owner.body === b.owner.body
-    ? Math.min(a.owner.give, b.owner.give)
-    : 0;
-}
-
-/** Largest relative error of rounding to the 32-bit format of drawn vertices. */
-const DRAWN_ROUNDOFF: number = 2 ** -24;
 
 /** Write the dot products of a transform's columns: xx, yy, zz, xy, xz, yz. */
 function writeMetric(world: THREE.Matrix4, out: Float64Array): void {

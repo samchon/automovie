@@ -3,13 +3,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sphericalBasis } from "./sphericalBasis";
 
 export function irradianceOf(
   probe: Pick<IAutoMovieIrradianceProbe, "coefficients">,
   normal: IAutoMovieVector3,
 ): [number, number, number] {
-  const length: number = Math.hypot(normal.x, normal.y, normal.z);
+  const length: number = hypotBinary64(normal.x, normal.y, normal.z);
   const basis: number[] = sphericalBasis(
     normal.x / length,
     normal.y / length,

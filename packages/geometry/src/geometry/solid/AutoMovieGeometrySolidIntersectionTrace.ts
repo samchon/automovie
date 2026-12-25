@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidIntersectionTraceAtlas } from "../../internal/solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../../internal/solid-trace/solidIntersectionTraceBeyond";
@@ -9,8 +12,8 @@ import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection"
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
- * Existing trace orchestration and public host/domain adapters behind the
- * original API.
+ * The trace of an intersection with its step counts given, and the readers of its
+ * host and domain.
  */
 export namespace AutoMovieGeometrySolidIntersectionTrace {
   /**
@@ -18,25 +21,17 @@ export namespace AutoMovieGeometrySolidIntersectionTrace {
    *
    * @param input The two surfaces, the seed, the parameter and the trace's
    *   limits.
-   * @param walkSteps Original public first-walk step multiplier, unchanged at
-   *   64.
-   * @param walkPoints Original public reference-point multiplier, unchanged at
-   *   4.
-   * @param closingSteps Original public secant trial limit, unchanged at 6.
+   * @param walkSteps Steps that the first walk may take for each traced point.
+   * @param walkPoints Resampled points of the arclength spline for each traced
+   *   point.
    * @returns The curve and its diagnostics.
    */
   export function create(
     input: IAutoMovieSolidIntersection.IInput,
     walkSteps: number,
     walkPoints: number,
-    closingSteps: number,
   ): IAutoMovieSolidIntersection.IResult {
-    return solidIntersectionTraceCreate(
-      input,
-      walkSteps,
-      walkPoints,
-      closingSteps,
-    );
+    return solidIntersectionTraceCreate(input, walkSteps, walkPoints);
   }
 
   /**

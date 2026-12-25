@@ -22,12 +22,20 @@ export function readContactWrench(
   >,
 ): IContactWrench {
   const zero: Vector = { x: 0, y: 0, z: 0 };
-  const all: Vector = V.subtract(V.scale(V.subtract(acceleration, gravity), mass), force);
-  const terms: number = mass * (V.length(acceleration) + V.length(gravity)) + V.length(force);
+  const all: Vector = V.subtract(
+    V.scale(V.subtract(acceleration, gravity), mass),
+    force,
+  );
+  const terms: number = mass * (V.length(acceleration) +
+    V.length(gravity)) +
+    V.length(force);
   const length: number = V.length(all);
   const turned: Vector = V.subtract(turning, moment);
-  const about: Vector = V.length(turned) <= ROUNDING * (V.length(turning) + V.length(moment)) ? zero : turned;
-  if (length <= ROUNDING * terms) return { force: zero, moment: about, shift: zero, twist: 0 };
+  const about: Vector = V.length(turned) <= ROUNDING * (V.length(turning) + V.length(moment))
+    ? zero
+    : turned;
+  if (length <= ROUNDING * terms)
+    return { force: zero, moment: about, shift: zero, twist: 0 };
   return {
     force: all,
     moment: about,

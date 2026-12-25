@@ -29,7 +29,10 @@ export interface IAutoMovieScore {
   /** The beats of the written bars that have a meter, in tick order. */
   readonly beats: readonly IAutoMovieDecodedScore.IBeat[];
 
-  /** The notes, by onset, then track, channel and pitch. */
+  /**
+   * The notes, by onset, then track, channel and pitch. The grace notes at an onset
+   * stand before its other notes of the channel, in their written order.
+   */
   readonly notes: readonly IAutoMovieScore.INote[];
 
   /** What the reader read but did not interpret. */
@@ -126,8 +129,10 @@ export namespace IAutoMovieScore {
   }
 
   /** One written note, sounded or not. */
-  export interface INote
-    extends Omit<IAutoMovieDecodedScore.INote, "pitch" | "fingering"> {
+  export interface INote extends Omit<
+    IAutoMovieDecodedScore.INote,
+    "pitch" | "fingering"
+  > {
     /**
      * Sounding height in semitones, middle C being 60. A quarter tone gives a
      * half. Null for a note of no height, such as a drum's.
@@ -142,9 +147,12 @@ export namespace IAutoMovieScore {
 
     /**
      * For a grace note what the file says of the time it takes, by attribute;
-     * else null. A grace note has no duration of its own.
+     * else null. A grace note has no duration of its own. `make-time` is in ticks.
      */
     readonly grace: Readonly<Record<string, string>> | null;
+
+    /** Whether a grace note sounds in one chord with the one before it. Omitted, it follows it. */
+    readonly chord?: boolean;
 
     /** Whether it is a cue, printed for the reader and not played. */
     readonly cue: boolean;

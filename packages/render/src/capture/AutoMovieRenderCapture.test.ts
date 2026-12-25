@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, nrows, throwsError } from "@automovie/config";
+import { nclose, nrows, throwsError, ulps } from "@automovie/config";
 
 import type {
   IAutoMovieCaptureCell,
@@ -139,7 +139,7 @@ describe("motion trails", (): void => {
       ]);
       const unselected = await capture(undefined, false);
       const unsolicited = await capture([trail], false);
-      assert.ok(nrows([times], [[1.5, 1.5, 1.5, 1.5, 1.5]]),
+      assert.ok(nrows([times], [[1.5, 1.5, 1.5, 1.5, 1.5]], ulps(1, 4)),
       );
       assert.equal(unsolicited.bytes, unselected.bytes);
       assert.deepEqual(unsolicited.stills, unselected.stills);
@@ -251,26 +251,22 @@ describe("motion trails", (): void => {
     ): Promise<IAutoMovieDrawDescription>;
     function evaluate(
       task: unknown,
-      request: IAutoMovieRenderDrawPageRequest.ISpeak,
-    ): Promise<void>;
-    function evaluate(
-      task: unknown,
       request: IAutoMovieRenderDrawPageRequest.IDraw,
     ): Promise<IAutoMovieDrawResult>;
     function evaluate(
       task: unknown,
       request:
         | IAutoMovieRenderDrawPageRequest.IFlow
-        | IAutoMovieRenderDrawPageRequest.IDepth,
+        | IAutoMovieRenderDrawPageRequest.IDepth
+        | IAutoMovieRenderDrawPageRequest.IMovement,
     ): Promise<never>;
     async function evaluate(
       _task: unknown,
       request: IAutoMovieRenderDrawPageRequest,
-    ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult | void> {
+    ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult> {
       if (request.kind === "describe") return { subject, renderer: "fixture" };
-      if (request.kind === "speak") return;
-      // A capture measures neither flow nor a shot's depth.
-      if (request.kind === "flow" || request.kind === "depth")
+      // A capture of stated seconds measures no flow, depth or movement.
+      if (request.kind !== "draw")
         throw new Error(`measured ${request.kind} while capturing`);
       const filmTime: number = request.call.seconds;
       times.push(filmTime);
@@ -349,7 +345,7 @@ describe("plan request keys", (): void => {
     shade: [["shade", "faces"]],
     depth: [["depth", "relative"]],
     outline: [["outline", "0.005"]],
-    pose: [["pose", "bone-segments"]],
+    pose: [["pose", "neck-4"]],
     position: [["position", "2"]],
     surface: [["surface", "0"]],
     marks: [["marks", "curve/**"]],
@@ -1403,9 +1399,9 @@ describe("run order", (): void => {
       ],
       [8, 1, [1, 1]],
     );
-    assert.ok(nclose(audit.coverage[0]!.first.filmTime, 0.55) &&
+    assert.ok(nclose(audit.coverage[0]!.first.filmTime, 0.55, ulps(1, 4)) &&
         audit.coverage[0]!.first.outputFrame === undefined &&
-        nclose(audit.coverage[1]!.first.filmTime, 0.6) &&
+        nclose(audit.coverage[1]!.first.filmTime, 0.6, ulps(1, 4)) &&
         audit.coverage[1]!.first.outputFrame === 6 &&
         audit.expectedOutputFrames === undefined &&
         !audit.unresolvedRequiredCoverage,

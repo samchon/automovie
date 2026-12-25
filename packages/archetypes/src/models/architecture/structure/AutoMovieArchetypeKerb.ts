@@ -3,14 +3,16 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { KERB_FORMS } from "../../../internal/street-fixtures/KERB_FORMS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { KERB_BANDS } from "../../../internal/street-fixtures/KERB_BANDS";
 import { KERB_UNITS } from "../../../internal/street-fixtures/KERB_UNITS";
 import { createKerb } from "../../../internal/street-fixtures/createKerb";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Public operations for Auto Movie Archetype Kerb. */
+/** Declares a road's kerb, or a single step on its own. */
 export namespace AutoMovieArchetypeKerb {
   /**
    * The kinds:
@@ -19,6 +21,24 @@ export namespace AutoMovieArchetypeKerb {
    * - `step`: a single free-standing step, its riser the step's height.
    */
   export type Kind = "kerb" | "step";
+
+  /** What a block is by its traits, whose name is the model's and its part's. */
+  export interface IForm {
+    /** What it is called. */
+    readonly name: string;
+
+    /**
+     * Whether a part of it stands in the ground. It then has a `unitHeight`, its whole
+     * height, beside the `height` that is seen.
+     */
+    readonly bedded: boolean;
+
+    /** Its color; that of concrete when absent. */
+    readonly color?: string;
+  }
+
+  /** The traits of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = KERB_FORMS;
 
   /**
    * The affordance ids:
@@ -49,17 +69,41 @@ export namespace AutoMovieArchetypeKerb {
     | "mass";
 
   /**
-   * The parameters: the kind, and any dimension the author states in place of
-   * its published figure. The two batter dimensions go together. Without them
-   * the front is upright: the read kerb is a half battered one, but its sheet
-   * gives only the outside sizes. A step states no `unitHeight`.
+   * The parameters: a kind, or the traits of a block of the author's own, and its
+   * dimensions.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+  export type IParams = IKindParams | IFormedParams;
+
+  /** A named block, whose published figures stand where its author states none. */
+  export interface IKindParams extends ISharedParams {
     /** Which one. */
     kind: Kind;
 
-    /** The model's id, unique in a scene; `kerb` when absent. */
+    /** A named block has the traits of its kind. */
+    form?: never;
+  }
+
+  /** A block of the author's own traits, who states each of its dimensions. */
+  export interface IFormedParams extends ISharedParams {
+    /** Its traits. */
+    form: IForm;
+
+    /** Traits stand in place of a kind. */
+    kind?: never;
+  }
+
+  /**
+   * What every block states. The two batter dimensions go together. Without them the
+   * front is upright: the read kerb is a half battered one, but its sheet gives only
+   * the outside sizes. Only a bedded block has a `unitHeight`.
+   */
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
+    /** The model's id, unique in a scene; its name when absent. */
     id?: string;
   }
 
@@ -90,7 +134,10 @@ export namespace AutoMovieArchetypeKerb {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ kerb: true, step: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    kerb: true,
+    step: true,
+  });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -99,6 +146,9 @@ export namespace AutoMovieArchetypeKerb {
 
   /** The published range of each dimension the author leaves out, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = KERB_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

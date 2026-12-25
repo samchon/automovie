@@ -13,12 +13,11 @@ import { keyBladeOutline } from "../device-parts/keyBladeOutline";
 import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A flat key lying along `+X`, the middle of its bow at the origin. */
 export function declareKey(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -41,7 +40,7 @@ export function declareKey(
         "bow",
         roundedOutline(bowSize, bowSize, scaled(build.bowCorner, bowSize)),
         keyThickness,
-        build.bowColor,
+        colors.bow,
         [
           circleOutline(scaled(build.bowHole, bowSize), {
             x: scaled(-build.bowHolePlace, bowSize),
@@ -57,7 +56,7 @@ export function declareKey(
           build.blade,
         ),
         keyThickness,
-        build.bladeColor,
+        colors.blade,
       ),
     ],
     connections: [
@@ -69,22 +68,18 @@ export function declareKey(
     sites: touching([
       {
         id: "bowGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "bow",
           axes: "model",
-          offset: { x: scaled(0.2, bowSize) },
+          offset: { x: scaled(build.gripPlace, bowSize) },
           facing: up,
         },
-        grip: "precision",
         aperture: keyThickness,
         length: scaled(0.5, bowSize),
       },
       {
-        id: "bladeTip",
-        kind: "socket",
-        direction: "along",
+        id: "tip",
         at: {
           part: "blade",
           offset: { x: bladeLength },
@@ -94,7 +89,6 @@ export function declareKey(
       },
       {
         id: "bladeAxis",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "blade",
@@ -102,7 +96,6 @@ export function declareKey(
           axes: "model",
           facing: up,
         },
-        grip: "precision",
         aperture: keyThickness,
         length: bladeLength,
       },
@@ -110,3 +103,5 @@ export function declareKey(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

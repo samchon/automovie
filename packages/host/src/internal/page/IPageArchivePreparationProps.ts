@@ -4,11 +4,8 @@ export interface IPageArchivePreparationProps {
   /** The production root, resolving the entry's dependencies. */
   root: string;
 
-  /** The preparation entry module's absolute path. */
+  /** Absolute path of the entry module, which exports `prepareArchive`. */
   entry: string;
-
-  /** Name of the function the entry exports. */
-  prepares: string;
 
   /** The preparation input. */
   spec: unknown;
@@ -29,9 +26,9 @@ export interface IPageArchivePreparationProps {
   timeoutMs: number;
 
   /**
-   * Optional host-owned compiled bundle cache keyed by resolved root, exported
-   * function and entry path, reusing one esbuild bundle across multiple cold preparations within
-   * a single CLI server lifetime.
+   * Optional host-owned compiled bundle cache keyed by resolved root and entry
+   * path, reusing one esbuild bundle across multiple cold preparations within a
+   * single CLI server lifetime.
    */
   bundleCache?: Map<string, string>;
 

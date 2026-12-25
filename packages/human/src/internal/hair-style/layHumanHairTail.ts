@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHairTie } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHairTie,
+} from "@automovie/interface";
 
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairBody } from "./IHumanHairBody";
@@ -31,12 +34,23 @@ export function layHumanHairTail(
   for (let axis: number = 0; axis < 3; ++axis) path[axis] = far * aim[axis]!;
   if (tie.bun === null) {
     // A high tail stands up from its tie, and a low one turns down at once.
-    const heading: Float64Array = Float64Array.from([aim[0], aim[1] - (1 - aim[1]), aim[2]]);
+    const heading: Float64Array = Float64Array.from([
+      aim[0],
+      aim[1] - (1 - aim[1]),
+      aim[2],
+    ]);
     const size: number = Math.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
     for (let axis: number = 0; axis < 3; ++axis) heading[axis]! /= size;
-    const out: number = Math.min(points, 1 + Math.max(1, Math.round(1.2 * thick * Math.max(0.3, aim[1]) / step)));
-    for (let at: number = 3; at < 3 * out; ++at) path[at] = path[at - 3]! + step * heading[at % 3]!;
-    if (out < points) dropHumanHair(path, out, step, heading, shell, body, 1.05 * thick, 0, 0);
+    const out: number = Math.min(
+      points,
+      1 + Math.max(1, Math.round(1.2 * thick * Math.max(0.3, aim[1]) / step)),
+    );
+    for (let at: number = 3; at < 3 * out; ++at)
+      path[at] = path[at -
+      3]! + step * heading[at %
+      3]!;
+    if (out < points)
+      dropHumanHair(path, out, step, heading, shell, body, 1.05 * thick, 0, 0);
     return path;
   }
   // Two axes of the bun's plane.
@@ -51,7 +65,8 @@ export function layHumanHairTail(
   let turn: number = 0;
   for (let k: number = 1; k < points; ++k) {
     const coil: number = turn / (2 * Math.PI);
-    const radius: number = wide * Math.max(0.12, Math.min(1, 6 * coil) * (1 - 0.42 * Math.max(0, coil - 0.8)));
+    const radius: number = wide *
+      Math.max(0.12, Math.min(1, 6 * coil) * (1 - 0.42 * Math.max(0, coil - 0.8)));
     turn += step / Math.max(radius, 0.35 * wide);
     const height: number = thick * (0.5 + 0.85 * Math.min(2.4, coil));
     for (let axis: number = 0; axis < 3; ++axis)

@@ -13,12 +13,12 @@ import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorp
 import { applyWearShading } from "./applyWearShading";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 
-const layer: IAutoMovieMaterialWear.ILayer = { color: { r: 0.9, g: 0.8, b: 0.7, a: null, hex: null }, roughness: 0.9, width: 0.1, amount: 0.5 };
+const layer: IAutoMovieMaterialWear.ILayer = { at: "convex", color: { r: 0.9, g: 0.8, b: 0.7, a: null, hex: null }, roughness: 0.9, width: 0.1, amount: 0.5 };
 
 describe("applyWearShading", (): void => {
   test("packs a cube's twelve convex edges and one shared edge list per triangle", (): void => {
     const box: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
-    const { geometry, texture }: IApplyMaterialWearResult = applyWearShading(box, new THREE.MeshStandardMaterial(), { seed: 5, angle: 30, edge: layer });
+    const { geometry, texture }: IApplyMaterialWearResult = applyWearShading(box, new THREE.MeshStandardMaterial(), { seed: 5, angle: 30, layers: [layer] });
     // The input stays indexed and unlisted; the worn copy is flat, one vertex per corner.
     assert.deepEqual([box.index?.count, box.getAttribute("wearList")], [36, undefined]);
     assert.equal(geometry.index, null);
@@ -45,18 +45,46 @@ describe("applyWearShading", (): void => {
     );
   });
 
-  test("compiles only the declared layers, reading distances up to the wider layer's width", (): void => {
+  test("lays any layers over the surface in order, reading edges up to the widest layer on them", (): void => {
     const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
-    const wear: IAutoMovieMaterialWear = { seed: 5, angle: 30, grime: { ...layer, width: 0.25 } };
+    const wear: IAutoMovieMaterialWear = {
+      seed: 5, angle: 30,
+      layers: [
+        { ...layer, at: "concave", width: 0.25 },
+        { ...layer, at: "facing", width: 3, toward: { x: 0, y: 0, z: 2 } },
+        { ...layer, at: "everywhere", width: 9 },
+      ],
+    };
     applyWearShading(new THREE.BoxGeometry(), material, wear);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material, THREE.ShaderLib.standard);
     assert.equal(material.userData.wear, wear);
-    assert.equal(material.customProgramCacheKey(), "automovie-wear-g");
+    assert.equal(material.customProgramCacheKey(), "automovie-wear:concave,facing,everywhere");
     assert.deepEqual([shader.uniforms.uWearReach?.value, shader.uniforms.uWearSeed?.value], [0.25, 5]);
-    assert.deepEqual([shader.uniforms.uWearGrimeWidth?.value, shader.uniforms.uWearEdgeWidth], [0.25, undefined]);
-    assert.ok(shader.fragmentShader.includes("diffuseColor.rgb = mix( diffuseColor.rgb, uWearGrimeColor, autoMovieWear.y );"));
-    assert.equal(shader.fragmentShader.includes("uWearEdgeColor"), false);
-    assert.ok(shader.fragmentShader.includes("return vec2( 0.0, smoothstep("));
+    assert.deepEqual([0, 1, 2].map((i) => shader.uniforms[`uWearWidth${i}`]?.value), [0.25, 3, 9]);
+    assert.deepEqual([0, 1, 2].map((i) => shader.uniforms[`uWearToward${i}`]?.value?.toArray()), [undefined, [0, 0, 1], undefined]);
+    const mixes: number[] = [0, 1, 2].map((i) => shader.fragmentShader.indexOf(`diffuseColor.rgb = mix( diffuseColor.rgb, uWearColor${i}, autoMovieWear${i} );`));
+    assert.ok(mixes[0]! >= 0 && mixes[0]! < mixes[1]! && mixes[1]! < mixes[2]!);
+    assert.match(shader.fragmentShader, /float autoMovieWear0 = smoothstep\( 1\.0 - uWearAmount0, 1\.0, 1\.0 - autoMovieWearEdge\.y/u);
+  });
+
+  test("breaks a layer up by its own noise, in a program of its own", (): void => {
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    applyWearShading(new THREE.BoxGeometry(), material, {
+      seed: 5, angle: 30,
+      layers: [layer, { ...layer, at: "everywhere", noise: { layer: 7, octaves: 2, lacunarity: 3, gain: 0.25 } }],
+    });
+    const { fragmentShader }: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material, THREE.ShaderLib.standard);
+    assert.ok(fragmentShader.includes("autoMovieProceduralFractal( uWearSeed, 1u, 4, 2e+0, 5e-1, vWearPoint / uWearWidth0 )"));
+    assert.ok(fragmentShader.includes("autoMovieProceduralFractal( uWearSeed, 7u, 2, 3e+0, 2.5e-1, vWearPoint / uWearWidth1 )"));
+    assert.equal(material.customProgramCacheKey(), "automovie-wear:convex,everywhere(7u, 2, 3e+0, 2.5e-1)");
+  });
+
+  test("measures no edges for layers that do not lie on them", (): void => {
+    const { geometry, texture }: IApplyMaterialWearResult = applyWearShading(
+      new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), { seed: 5, angle: 30, layers: [{ ...layer, at: "facing" }] },
+    );
+    const list: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("wearList");
+    assert.deepEqual([list.count, list.array.some((value: number): boolean => value !== 0), texture.image.height], [36, false, 1]);
   });
 
   test("expands CSR sparse morph layouts onto non-indexed worn geometry with independent texture ownership", (): void => {
@@ -85,7 +113,7 @@ describe("applyWearShading", (): void => {
     const worn: IApplyMaterialWearResult = applyWearShading(sourceGeo, mat, {
       seed: 3,
       angle: 30,
-      edge: layer,
+      layers: [layer],
     });
     const wornLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(
       worn.geometry,

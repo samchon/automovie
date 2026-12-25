@@ -20,7 +20,7 @@ const BENCH = {
 /**
  * The sizes each kind has until its author states others. Inside a range a
  * source states, the figure is near its middle. A figure no source below
- * states, such as every thickness, is authored.
+ * states, such as every thickness, is estimated.
  *
  * @reference Blackler et al. 2018, Seating in aged care, SAGE Open Medicine,
  *   https://pmc.ncbi.nlm.nih.gov/articles/PMC5758957: chair seats 430 mm and
@@ -100,7 +100,7 @@ export const SEAT_REFERENCE: Readonly<
   backlessBench: BENCH,
   sofa: {
     ...LEGGED,
-    ...LIFTED,
+    gripOffset: LIFTED.gripOffset,
     ...SOFT,
     seatHeight: 0.42,
     seatDepth: 0.55,

@@ -5,7 +5,7 @@ import { captureFramebufferRestore } from "../raster-processing/captureFramebuff
 import type { ILandmarkFigure } from "./ILandmarkFigure";
 import type { ILandmarkFrame } from "./ILandmarkFrame";
 import type { ILandmarkScratch } from "./ILandmarkScratch";
-import type { IPoseLandmarks } from "./IPoseLandmarks";
+import type { ILandmarkPixel } from "./ILandmarkPixel";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
@@ -28,8 +28,8 @@ const ELLIPSE: readonly IUnit[] = divideCircle(ELLIPSE_SEGMENTS);
 const CIRCLE: readonly IUnit[] = divideCircle(CIRCLE_SEGMENTS);
 
 /**
- * Render the applied scene and rasterize the shapes of a landmark set over it,
- * each layer for every figure before the next layer begins.
+ * Render the applied scene and rasterize the shapes of every figure over it, each
+ * layer for every figure before the next layer begins.
  *
  * `place` is asked once the scene is rendered, when its matrices are those of
  * the frame. A shape with an absent point is left out. The triangles are
@@ -40,7 +40,6 @@ const CIRCLE: readonly IUnit[] = divideCircle(CIRCLE_SEGMENTS);
 export function drawLandmarks(
   scratch: ILandmarkScratch,
   frame: ILandmarkFrame,
-  set: Pick<IAutoMovieLandmarkSet, "layers" | "height">,
   place: () => readonly ILandmarkFigure[],
 ): void {
   if (scratch.disposed)
@@ -61,13 +60,12 @@ export function drawLandmarks(
     // Capacity before writing, because growing replaces the arrays.
     grow(
       scratch,
-      figures.length *
-        set.layers
-          .flat()
-          .reduce(
-            (sum: number, { type }: Shape): number => sum + VERTICES[type],
-            0,
-          ),
+      figures
+        .flatMap(({ set }): readonly Shape[] => set.layers.flat())
+        .reduce(
+          (sum: number, { type }: Shape): number => sum + VERTICES[type],
+          0,
+        ),
     );
     const builder: IBuilder = {
       xy: scratch.xy!.array as Float32Array,
@@ -76,10 +74,16 @@ export function drawLandmarks(
       width,
       height,
     };
-    const scale: number = set.height === undefined ? 1 : height / set.height;
-    for (const layer of set.layers)
-      for (const figure of figures)
-        for (const shape of layer) write(builder, figure, shape, scale);
+    const depth: number = Math.max(
+      0,
+      ...figures.map(({ set }): number => set.layers.length),
+    );
+    for (let layer: number = 0; layer < depth; ++layer)
+      for (const { set, points } of figures) {
+        const scale: number = set.height === undefined ? 1 : height / set.height;
+        for (const shape of set.layers[layer] ?? [])
+          write(builder, points, shape, scale);
+      }
 
     scratch.xy!.needsUpdate = true;
     scratch.rgb!.needsUpdate = true;
@@ -101,7 +105,7 @@ export function drawLandmarks(
 
 type Shape = IAutoMovieLandmarkSet.IShape;
 type Color = IAutoMovieLandmarkSet.IColor;
-type Pixel = IPoseLandmarks.IPixel;
+type Pixel = ILandmarkPixel;
 
 interface IUnit {
   readonly cos: number;
@@ -117,16 +121,19 @@ interface IBuilder {
 }
 
 function divideCircle(segments: number): IUnit[] {
-  return Array.from({ length: segments }, (_: unknown, index: number): IUnit => {
-    const angle: number = ((index + 1) / segments) * Math.PI * 2;
-    return { cos: Math.cos(angle), sin: Math.sin(angle) };
-  });
+  return Array.from(
+    { length: segments },
+    (_: unknown, index: number): IUnit => {
+      const angle: number = ((index + 1) / segments) * Math.PI * 2;
+      return { cos: Math.cos(angle), sin: Math.sin(angle) };
+    },
+  );
 }
 
 /** Append one shape of one figure, unless a point of it is absent. */
 function write(
   builder: IBuilder,
-  figure: ILandmarkFigure,
+  figure: ILandmarkFigure["points"],
   shape: Shape,
   scale: number,
 ): void {

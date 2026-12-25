@@ -2,59 +2,78 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
+import { projected } from "../authored-measures/projected";
+import { quantity } from "../authored-measures/quantity";
+import { withReference } from "../authored-measures/withReference";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 import { declarePoolEdge } from "./declarePoolEdge";
 
-/** Declare a pool's deck edge or starting platform. */
+type Dimension = AutoMovieArchetypePoolEdge.Dimension;
+
+/** Declare a pool's deck edge, with a starting platform on it where it has one. */
 export function createPoolEdgeArchetype(
   params: AutoMovieArchetypePoolEdge.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePoolEdge.Affordance,
-  AutoMovieArchetypePoolEdge.Dimension
-> {
-  const { slab: _slab, kind: _kind, ...fixed } = params;
-  return declarePoolEdge(takeStatedSizes<AutoMovieArchetypePoolEdge.Dimension>({
-    family: "poolEdge",
-    units: POOL_EDGE_UNITS,
-    seed,
-    limits: {
-      ...authoredLimits<AutoMovieArchetypePoolEdge.Dimension>(POOL_EDGE_UNITS, {
-        deck: "The deck behind the wall.",
-        ledge: "The rest ledge is solid.",
-      }),
-      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
-    },
-    fixed,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          deckEdge: { bands: POOL_EDGE_BANDS.deckEdge },
-          startingPlatform: {
-            bands: POOL_EDGE_BANDS.startingPlatform,
-            limits: authoredLimits<AutoMovieArchetypePoolEdge.Dimension>(POOL_EDGE_UNITS, {
-              grip: "A hand closes round the backstroke bar.",
-              handRoom: "Fingers pass between the bar and the pedestal.",
-              gripHeight: "The backstroke bar stands over the water.",
-            }),
-            laws: {
-              steepness: { operator: "-", left: 90, right: { dimension: "slope" } },
-              fall: { type: "projection", length: "platformSize", angle: "steepness" },
-            },
-          },
+): IAutoMovieModelDeclaration<AutoMovieArchetypePoolEdge.Affordance, Dimension> {
+  const { wall, platform } = POOL_EDGE_BANDS;
+  const limits = authoredLimits<Dimension>(POOL_EDGE_UNITS, {
+    deck: "The deck behind the wall.",
+    ledge: "The rest ledge is solid.",
+    mass: "Weigh the complete assembly in kilograms.",
+  });
+  if (!params.platform)
+    return declarePoolEdge(
+      {
+        family: "poolEdge",
+        units: POOL_EDGE_UNITS,
+        seed,
+        fixed: params,
+        bands: wall,
+        limits,
+        choices: {
+          parts: foreignSizes<Dimension>(POOL_EDGE_UNITS, [
+            ...(Object.keys(wall) as Dimension[]),
+            ...(Object.keys(limits) as Dimension[]),
+          ]),
         },
       },
-    },
-    constraints: params.kind === "deckEdge" ? [] : [
+      params,
+    );
+  return declarePoolEdge(
+    withReference<Dimension>(
       {
-        // Which of the two is the higher; the declared parts keep them apart.
-        terms: { platformHeight: 1, gripHeight: -1 },
-        minimum: 0,
-        reason: "The backstroke grip hangs under the platform's front.",
+        family: "poolEdge",
+        units: POOL_EDGE_UNITS,
+        seed,
+        fixed: params,
+        bands: { ...wall, ...platform },
+        limits: {
+          ...limits,
+          ...authoredLimits<Dimension>(POOL_EDGE_UNITS, {
+            grip: "A hand closes round the backstroke bar.",
+            handRoom: "Fingers pass between the bar and the pedestal.",
+            gripHeight: "The backstroke bar stands over the water.",
+          }),
+        },
+        laws: {
+          steepness: difference(90, quantity<Dimension>("slope")),
+          fall: projected("platformSize", "steepness"),
+        },
+        constraints: [
+          {
+            // Which of the two is the higher; the declared parts keep them apart.
+            terms: { platformHeight: 1, gripHeight: -1 },
+            minimum: 0,
+            reason: "The backstroke grip hangs under the platform's front.",
+          },
+        ],
       },
-    ],
-  }), params);
+      // The thickness of the platform's top is an estimate.
+      { slab: 0.04 },
+    ),
+    params,
+  );
 }

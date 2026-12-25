@@ -14,62 +14,23 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
-import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
-import { BOAT_VEHICLE } from "./BOAT_VEHICLE";
 import type { BoatOars } from "./BoatOars";
+import type { IBoatForm } from "./IBoatForm";
 import type { IBoatOarStation } from "./IBoatOarStation";
 import { declareBoatOars } from "./declareBoatOars";
-
-type Affordance = AutoMovieArchetypeBoat.Affordance;
-type Dimension = AutoMovieArchetypeBoat.Dimension;
-type Expr =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-type BoatAnchor = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelAnchor,
-  Dimension
->;
-
-/** One seat across the boat. */
-interface IThwart {
-  id: Affordance;
-
-  /** The front edge's place along the boat, the sitter's knees' side. */
-  edge: Expr;
-  faces: "bow" | "stern";
-
-  /** Toward which end the sides close on the seat, so the edge there is shorter. */
-  narrows: "ahead" | "astern";
-
-  /** The locks its crew pull from it, by what their ids end with. */
-  works?: IBoatOarStation["bench"];
-}
-
-/** What a boat is built of. */
-interface IBoat {
-  kind: AutoMovieArchetypeBoat.Kind;
-
-  /** How many thwarts a launch has. */
-  thwarts: number;
-
-  /** Whether the oars and their locks are fitted. */
-  oared: boolean;
-  draw: IAutoMovieModelDraw<Dimension>;
-  location: IAutoMovieCompilerLocation;
-  id: string | undefined;
-}
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The hull's upright sides over a flat bottom of the same outline, its boards
  * and seats and its oars. The sides run parallel amidships and straight to the
- * stern and the stem, a canoe's rising to both.
+ * stern and the stem, a sharp boat's rising to both.
  */
 export function declareBoat({
-  kind,
+  form: { stern: end, rowing },
+  name,
   thwarts: count,
   oared,
+  colors,
   draw,
   location,
   id,
@@ -85,27 +46,28 @@ export function declareBoat({
   const floorLength: Expr = product("floorLength", length);
   const keel: Expr = scaled(-1, quantity<Dimension>("draft"));
   const gunwale: Expr = sum(keel, depth);
-  const ends: Expr = kind === "canoe" ? quantity<Dimension>("endHeight") : depth;
-  const breadth: Expr = kind === "canoe" ? 0 : product("transomWidth", beam);
-  // The transom's half-width, half a post for a canoe's sharp stern.
-  const stern: Expr = scaled(0.5, kind === "canoe" ? post : breadth);
-  const aft: string = kind === "canoe" ? "sternpost" : "transom";
-  const paint = { color: BOAT_HULL_PAINT };
-  const wood = { color: BOAT_HULL_WOOD, surface: "wood" } as const;
+  const sharp: boolean = end === "sharp";
+  const ends: Expr = sharp ? quantity<Dimension>("endHeight") : depth;
+  const breadth: Expr = sharp ? 0 : product("transomWidth", beam);
+  // The transom's half-width, half a post where the stern closes on one.
+  const stern: Expr = scaled(0.5, sharp ? post : breadth);
+  const aft: string = sharp ? "sternpost" : "transom";
+  const paint = { color: colors.hull };
+  const wood = { color: colors.wood, surface: "wood" } as const;
   function foot(x: Expr, z: Expr): BoatAnchor {
     return { part: null, offset: { x, y: keel, z } };
   }
 
   // The seats' common top; the lower oarlock sets a rower's.
-  const heights: Readonly<Record<AutoMovieArchetypeBoat.Kind, Expr>> = {
-    canoe: sum(keel, quantity<Dimension>("seatHeight")),
-    launch: difference(gunwale, quantity<Dimension>("thwartBelow")),
-    rowboat: difference(
+  const heights: Readonly<Record<IBoatForm["rowing"], Expr>> = {
+    paddles: sum(keel, quantity<Dimension>("seatHeight")),
+    sweeps: difference(gunwale, quantity<Dimension>("thwartBelow")),
+    sculls: difference(
       sum(gunwale, quantity<Dimension>("lock")),
       quantity<Dimension>("lockOverSeat"),
     ),
   };
-  const height: Expr = heights[kind];
+  const height: Expr = heights[rowing];
   const port: Expr = scaled(0.5, beam);
   const bow: Expr = scaled(0.5, length);
   const aftEnd: Expr = scaled(-0.5, length);
@@ -120,14 +82,20 @@ export function declareBoat({
     [quarter, port, gunwale],
     [bow, scaled(0.5, post), tip],
   ];
-  const thwarts: readonly IThwart[] = seating(kind, count);
+  const thwarts: readonly IThwart[] = seating(rowing, count);
   const oars: BoatOars = oared
     ? declareBoatOars(
         thwarts.flatMap(({ works, edge }) =>
           works === undefined
             ? []
-            : [{ bench: works, at: difference(edge, quantity<Dimension>("lockAft")) }],
+            : [
+                {
+                  bench: works,
+                  at: difference(edge, quantity<Dimension>("lockAft")),
+                },
+              ],
         ),
+        colors,
       )
     : { parts: [] };
   const boxes = declareBoxes<Dimension>([
@@ -141,7 +109,7 @@ export function declareBoat({
     {
       id: aft,
       size:
-        kind === "canoe"
+        sharp
           ? [post, ends, post]
           : [breadth, depth, quantity<Dimension>("transomBoard")],
       on: foot(0, aftEnd),
@@ -170,12 +138,8 @@ export function declareBoat({
     type: "model",
     location,
     id: id ?? "boat",
-    name: kind === "launch" ? "pulling boat" : kind,
+    name,
     draw,
-    runningGear:
-      oars.rowers === undefined
-        ? BOAT_VEHICLE
-        : { ...BOAT_VEHICLE, rowers: oars.rowers },
     parts: [
       ...boxes.parts,
       {
@@ -264,7 +228,9 @@ export function declareBoat({
           shape: {
             type: "convex",
             points: [edge, back({ edge, faces })].flatMap((z) =>
-              [height, difference(height, quantity<Dimension>("seatBoard"))].flatMap((y) => [
+              [height, difference(height, quantity<Dimension>("seatBoard"))].flatMap((
+                y,
+              ) => [
                 inside("left", y, z),
                 inside("right", y, z),
               ]),
@@ -275,40 +241,54 @@ export function declareBoat({
       ),
       ...oars.parts,
     ],
+    // The rails lie half over the sides' edges, and every board ends in what it is nailed to.
+    fits: [
+      ...(oars.fits ?? []),
+      {
+        parts: [
+          "gunwale", "gunwale-right",
+          ...["left", "right"].flatMap((side) => [`side-${side}`, `gunwale-${side}-stern`, `gunwale-${side}-bow`]),
+          "stem", aft,
+        ],
+        depth: scaled(0.5, rail),
+      },
+      { parts: ["bottom", "side-left", "side-right"], depth: scaled(0.5, plank) },
+      { parts: ["stem", "bottom", "side-left", "side-right"], depth: scaled(0.5, post) },
+      {
+        parts: [aft, "bottom", "side-left", "side-right"],
+        depth: scaled(0.5, sharp ? post : quantity<Dimension>("transomBoard")),
+      },
+    ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
     joints: oars.joints ?? [],
+    relations: oars.relations ?? [],
     sites: touching([
       {
         id: "floor",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         width: floorWidth,
         depth: floorLength,
       },
       {
         id: "gunwale",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "gunwale",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: rail,
         length: quantity<Dimension>("parallel"),
       },
       {
         id: "bow",
-        kind: "ledge",
         at: { part: "stem", align: { y: "max" }, offset: { z: scaled(-0.5, ledge) } },
         length: ledge,
       },
       {
         id: "stern",
-        kind: "ledge",
         at: { part: aft, align: { y: "max" }, offset: { z: scaled(0.5, ledge) } },
-        length: kind === "canoe" ? ledge : breadth,
+        length: sharp ? ledge : breadth,
       },
       ...thwarts.map(
         ({
@@ -316,13 +296,11 @@ export function declareBoat({
           edge,
           faces,
           narrows,
-          works,
         }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
           Dimension
-        > => ({
+        > => (sitting({
           id: seatId,
-          kind: "seat",
           at: {
             part: `seat-${seatId}`,
             align: { y: "max", z: faces === "bow" ? "max" : "min" },
@@ -344,8 +322,7 @@ export function declareBoat({
               ),
             ) as [BoatAnchor, BoatAnchor],
           },
-          ...(oared && works !== undefined ? { workingSeat: true } : {}),
-        }),
+        })),
       ),
       ...(oars.sites ?? []),
     ]),
@@ -356,10 +333,55 @@ export function declareBoat({
     },
   };
 }
+type Affordance = AutoMovieArchetypeBoat.Affordance;
+type Dimension = AutoMovieArchetypeBoat.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+type BoatAnchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;
+
+/** One seat across the boat. */
+interface IThwart {
+  id: Affordance;
+
+  /** The front edge's place along the boat, the sitter's knees' side. */
+  edge: Expr;
+  faces: "bow" | "stern";
+
+  /** Toward which end the sides close on the seat, so the edge there is shorter. */
+  narrows: "ahead" | "astern";
+
+  /** The locks its crew pull from it, by what their ids end with. */
+  works?: IBoatOarStation["bench"];
+}
+
+/** What a boat is built of. */
+interface IBoat {
+  form: IBoatForm;
+  name: string;
+
+  /** How many thwarts a crew with sweeps has. */
+  thwarts: number;
+
+  /** Whether the oars and their locks are fitted. */
+  oared: boolean;
+  colors: Readonly<Record<AutoMovieArchetypeBoat.Colored, string>>;
+  draw: IAutoMovieModelDraw<Dimension>;
+  location?: IAutoMovieCompilerLocation;
+  id: string | undefined;
+}
 
 /** A thwart's back edge, a thwart's depth behind the sitter's knees. */
 function back({ edge, faces }: Pick<IThwart, "edge" | "faces">): Expr {
-  return sum(edge, scaled(faces === "bow" ? -1 : 1, quantity<Dimension>("thwartDepth")));
+  return sum(
+    edge,
+    scaled(faces === "bow" ? -1 : 1, quantity<Dimension>("thwartDepth")),
+  );
 }
 
 /** A dimension that is a share of a length. */
@@ -381,11 +403,14 @@ function slab(
   ];
 }
 
-/** Each kind's seats, a launch's by their count. */
-function seating(kind: AutoMovieArchetypeBoat.Kind, count: number): readonly IThwart[] {
+/** The crew's seats, those of sweeps by their count. */
+function seating(
+  rowing: IBoatForm["rowing"],
+  count: number,
+): readonly IThwart[] {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
-  switch (kind) {
-    case "canoe":
+  switch (rowing) {
+    case "paddles":
       return [
         {
           id: "thwart0",
@@ -400,7 +425,7 @@ function seating(kind: AutoMovieArchetypeBoat.Kind, count: number): readonly ITh
           narrows: "astern",
         },
       ];
-    case "launch":
+    case "sweeps":
       // The thwarts stand whole rooms apart, as many ahead of the middle as astern.
       return Array.from({ length: count }, (_, bench): IThwart => {
         const rooms: number = bench - (count - 1) / 2;
@@ -415,7 +440,7 @@ function seating(kind: AutoMovieArchetypeBoat.Kind, count: number): readonly ITh
           works: bench,
         };
       });
-    case "rowboat":
+    case "sculls":
       return [
         {
           id: "thwart0",

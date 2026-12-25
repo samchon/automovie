@@ -40,10 +40,12 @@ export async function inspectDoctorScene(
       render.AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
         scene,
         seconds,
-        "viewer",
+        "capture",
       );
     if (diagnostics === undefined) {
-      write("Inspection unavailable. The scene has no placed inspection reader.");
+      write(
+        "Inspection unavailable. The scene has no placed inspection reader.",
+      );
       return false;
     }
     for (const finding of diagnostics.findings) {

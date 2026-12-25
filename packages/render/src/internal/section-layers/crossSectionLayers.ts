@@ -24,15 +24,23 @@ export function crossSectionLayers(
   layers: readonly (readonly IAutoMovieMeshSectionChain[])[],
 ): ISectionCrossing[] {
   const segments: ISegment[] = layers
-    .flatMap((contours: readonly IAutoMovieMeshSectionChain[], layer: number): ISegment[] =>
+    .flatMap((
+      contours: readonly IAutoMovieMeshSectionChain[],
+      layer: number,
+    ): ISegment[] =>
       contours.flatMap((contour: IAutoMovieMeshSectionChain): ISegment[] => split(contour, layer)))
     .sort((a: ISegment, b: ISegment): number => a.low[0] - b.low[0]);
   const crossings: ISectionCrossing[] = [];
   let beside: ISegment[] = [];
   for (const next of segments) {
-    beside = beside.filter(({ high }: ISegment): boolean => high[0] >= next.low[0]);
+    beside =
+      beside.filter(({ high }: ISegment): boolean => high[0] >= next.low[0]);
     for (const other of beside) {
-      if (other.layer === next.layer || other.high[1] < next.low[1] || next.high[1] < other.low[1])
+      if (
+        other.layer === next.layer ||
+        other.high[1] < next.low[1] ||
+        next.high[1] < other.low[1]
+      )
         continue;
       const [a, b] = other.layer < next.layer ? [other, next] : [next, other];
       const point: Point | null = meet(a, b);
@@ -54,12 +62,20 @@ interface ISegment {
   readonly high: Point;
 }
 
-function split({ points, closed }: IAutoMovieMeshSectionChain, layer: number): ISegment[] {
+function split(
+  { points, closed }: IAutoMovieMeshSectionChain,
+  layer: number,
+): ISegment[] {
   const count: number = closed ? points.length : points.length - 1;
   return Array.from({ length: count }, (_: unknown, i: number): ISegment => {
-    const [from, to]: [Point, Point] = [points[i]!, points[(i + 1) % points.length]!];
+    const [from, to]: [Point, Point] = [
+      points[i]!,
+      points[(i + 1) % points.length]!,
+    ];
     return {
-      layer, from, to,
+      layer,
+      from,
+      to,
       low: [Math.min(from[0], to[0]), Math.min(from[1], to[1])],
       high: [Math.max(from[0], to[0]), Math.max(from[1], to[1])],
     };
@@ -81,6 +97,11 @@ function meet(a: ISegment, b: ISegment): Point | null {
 /** The signed side of a segment's line on which a point lies. */
 function side({ from, to }: ISegment, point: Point): number {
   return AutoMovieGeometryBinary64Operations.orient2d(
-    from[0], from[1], to[0], to[1], point[0], point[1],
+    from[0],
+    from[1],
+    to[0],
+    to[1],
+    point[0],
+    point[1],
   );
 }

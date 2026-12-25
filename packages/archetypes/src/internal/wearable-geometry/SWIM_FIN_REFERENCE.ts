@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 
-/** An authored foot pocket and blade where the author states none, metres. */
+/** An estimated foot pocket and blade where the author states none, metres. */
 export const SWIM_FIN_REFERENCE: AutoMovieArchetypeSwimFin.IReference = {
   bladeThickness: 0.006,
   footLength: 0.27,

@@ -6,14 +6,13 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
-import { JUMP_PIT_SHARED } from "../../../internal/track-apparatus/JUMP_PIT_SHARED";
-import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the jump pit archetype from its recipe. */
+/** The board and the sand pit of the long jump or the triple jump. */
 export namespace AutoMovieArchetypeJumpPit {
   /**
    * A long or triple jump's take-off board and sand landing area, both flush with
@@ -40,18 +39,13 @@ export namespace AutoMovieArchetypeJumpPit {
   }
 
   /**
-   * The events, and an author's own pit:
+   * The events:
    *
    * - `longJump`: the sand begins 1 to 3 m beyond the take-off line.
    * - `tripleJump`: it begins 11 m beyond the line or more, 13 m when the author
    *   gives no `gap`. Two take-off lines are two models.
-   * - `specimen`: a pit outside the rules, such as a school's. All its sizes are
-   *   then required.
    */
-  export type Kind = "longJump" | "tripleJump" | "specimen";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ longJump: true, tripleJump: true, specimen: true });
+  export type Kind = "longJump" | "tripleJump";
 
   /** What a size is where its author says nothing, by event. */
   export const REFERENCE: Readonly<
@@ -92,13 +86,20 @@ export namespace AutoMovieArchetypeJumpPit {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     JUMP_PIT_UNITS;
 
-  /** The parameters: any figure fixed to a value inside its band. */
+  /**
+   * The parameters: the event, and any figure the author states. A pit without an event
+   * is its author's own, such as a school's. The rules do not bound it, and all its
+   * sizes are then required.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"board" | "sand", string>>>;
     mass: number;
     reach: number;
     sandDepth: number;
-    /** Which event; `longJump` when absent. */
+    /** Which event; the author's own pit when absent. */
     kind?: Kind;
     /** What a press into the sand measured; the sand is firm when absent. */
     sand?: Omit<IAutoMovieModelYieldSqueeze, "type">;
@@ -106,16 +107,16 @@ export namespace AutoMovieArchetypeJumpPit {
     id?: string;
   }
 
-  /** The bands both events share. */
-  export const SHARED: Readonly<
-    Record<"boardLength" | "boardWidth" | "width", IAutoMovieModelBand>
-  > = JUMP_PIT_SHARED;
-
   /** The band of each figure a rule measures, by event. */
   export const BANDS: Readonly<
-    Record<
-      Exclude<Kind, "specimen">,
-      Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
-    >
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = JUMP_PIT_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      longJump: true,
+      tripleJump: true,
+    }),
+  } as const;
 }

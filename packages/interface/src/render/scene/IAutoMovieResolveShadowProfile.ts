@@ -10,20 +10,11 @@ import type { IAutoMovieRenderCapabilities } from "./IAutoMovieRenderCapabilitie
  */
 export namespace IAutoMovieResolveShadowProfile {
   /**
-   * Resolve supported shadow allocation and submission multiplicity together.
-   * One light owns one shadow map; a point or area light rasterizes six cube
-   * faces.
-   * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Disabled and noncasting
-   * lights cost no shadow work. No camera culling reduces this
-   * bound.
+   * Lights, policy and the filters that a renderer states.
    *
-   * A filter the backend does not state for a casting light's kind is refused
-   * with the original light path, before any resource or fictitious work is
-   * priced. Without stated filters none is refused. Scalar and light-shape admission
-   * belong to their existing validators. A null policy, the policy of a scene
-   * with no environment, draws no shadow map; callers with a renderer target
-   * supply that target's effective policy.
+   * Scalar and light-shape admission belong to their existing validators. A null
+   * policy, the policy of a scene with no environment, draws no shadow map; callers
+   * with a renderer target supply that target's effective policy.
    */
   export interface IProps {
     /**
@@ -35,28 +26,24 @@ export namespace IAutoMovieResolveShadowProfile {
     shadows: IAutoMovieSceneShadows | null;
     /**
      * Filters the drawing backend states for each kind of light. Omitted when
-     * no backend is chosen: every filter is then admitted.
+     * no backend is chosen: every filter then counts as drawn.
      */
     filters?: IAutoMovieRenderCapabilities["shadowFilters"];
   }
 
   /**
-   * Resolve supported shadow allocation and submission multiplicity together.
-   * One light owns one shadow map; a point or area light rasterizes six cube
-   * faces.
-   * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Disabled and noncasting
-   * lights cost no shadow work. No camera culling reduces this
-   * bound.
+   * The shadow maps that a pass allocates and the work they cost.
    *
-   * A filter the backend does not state for a casting light's kind is refused
-   * with the original light path, before any resource or fictitious work is
-   * priced. Without stated filters none is refused. Scalar and light-shape admission
-   * belong to their existing validators. A null policy, the policy of a scene
-   * with no environment, draws no shadow map; callers with a renderer target
-   * supply that target's effective policy.
+   * One light owns one shadow map; a point or area light rasterizes six cube faces.
+   * Directional and spot VSM add two fullscreen filtering triangles after their one
+   * depth face. Disabled and noncasting lights cost no shadow work. No camera
+   * culling reduces this bound.
+   *
+   * A casting light whose kind the renderer cannot draw with the policy's filter is
+   * told with its path and has no caster. Every other light keeps its own. Without
+   * stated filters every light is a caster.
    */
-  export type IResult = IAutoMovieResult<IProfile, IAutoMovieConstraintError, null>;
+  export type IResult = IAutoMovieResult<IProfile, IAutoMovieConstraintError>;
 
   /** Supported effective policy and its casters in light order. */
   export interface IProfile {
@@ -64,7 +51,7 @@ export namespace IAutoMovieResolveShadowProfile {
     enabled: boolean;
     /** Effective filtering mode. */
     type: IAutoMovieSceneShadows["type"];
-    /** Casting lights. Empty on a disabled pass. */
+    /** Casting lights that are drawn. Empty on a disabled pass. */
     casters: ICaster[];
   }
 

@@ -9,9 +9,9 @@ import { HANDGUN_BANDS } from "../../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
+import { HANDGUN_COLORS } from "../../internal/stage-mechanisms/HANDGUN_COLORS";
 import { HANDGUN_FRAMES } from "../../internal/stage-mechanisms/HANDGUN_FRAMES";
 import { HANDGUN_NAMES } from "../../internal/stage-mechanisms/HANDGUN_NAMES";
-import { HANDGUN_RACK } from "../../internal/stage-mechanisms/HANDGUN_RACK";
 import { HANDGUN_SIGHTS } from "../../internal/stage-mechanisms/HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "../../internal/stage-mechanisms/HANDGUN_UNITS";
 import type { IFirearmFlintlock } from "../../internal/stage-mechanisms/IFirearmFlintlock";
@@ -72,8 +72,9 @@ export namespace AutoMovieArchetypeHandgun {
     HANDGUN_AMMUNITION;
 
   /**
-   * The build's measures where the author gives none: all of it is authored. No
-   * source was read for them, and guns differ in each.
+   * The build's measures where the author gives none. The travel of a
+   * revolver's hammer is Colt's; all the rest is an estimate, as guns differ in
+   * each.
    */
   export const BUILD: Readonly<IBuild> = HANDGUN_ACTIONS_SIZES;
 
@@ -93,6 +94,12 @@ export namespace AutoMovieArchetypeHandgun {
 
     /** The trigger's size, and its middle below the grip's top. */
     trigger: { width: number; height: number; depth: number; drop: number };
+
+    /**
+     * The share of the trigger's travel after which the sear lets a revolver's
+     * hammer or a flintlock's cock go.
+     */
+    release: number;
 
     /** A pistol's bore. */
     calibre: number;
@@ -130,6 +137,15 @@ export namespace AutoMovieArchetypeHandgun {
     chamber: number;
     cylinder: number;
 
+    /** A revolver's cartridge: its radius a share of the chamber's diameter, its length one of the cylinder's. */
+    cartridge: { radius: number; length: number };
+
+    /**
+     * The front sight's width and its length along the barrel, and how high over the
+     * bore's axis its foot is sunk into the round barrel, a share of the barrel's radius.
+     */
+    post: { width: number; length: number; foot: number };
+
     /** The height of a revolver's frame. */
     frame: number;
 
@@ -137,13 +153,16 @@ export namespace AutoMovieArchetypeHandgun {
     strap: { width: number; lap: number };
 
     /**
-     * The hammer spur's distance from its pivot, which turns the read travel at
+     * The hammer spur's distance from its pivot, which turns the travel at
      * the spur into the hammer's angle, the hammer's radius and the spur's reach
      * behind the backstrap.
      */
     spur: number;
     hammer: number;
     tip: number;
+
+    /** How far a revolver's hammer spur travels to half and to full cock, along its arc. */
+    hammerTravel: { half: number; full: number };
 
     /** The loading gate's size and its swing, degrees. */
     door: { thickness: number; height: number; length: number };
@@ -163,51 +182,32 @@ export namespace AutoMovieArchetypeHandgun {
 
     /** A flintlock's lock. */
     lock: Readonly<IFirearmFlintlock>;
-
-    /**
-     * Color of a pistol's frame and slide, of a revolver but its grip, and of a
-     * flintlock's barrel and lock, as `#rrggbb`.
-     */
-    steelColor: string;
-
-    /** Color of a pistol's or a revolver's grip. */
-    gripColor: string;
-
-    /** Color of a flintlock's stock and grip. */
-    woodColor: string;
-
-    /** Color of the trigger and of a pistol's barrel. */
-    fittingColor: string;
-
-    /** Color of a pistol's magazine. */
-    magazineColor: string;
-
-    /** Color of the cartridges, and of a flintlock's ball. */
-    roundColor: string;
-    ballColor: string;
   }
-
-  /** Authored distance the slide is drawn back, metres. */
-  export const RACK: number = HANDGUN_RACK;
 
   /**
    * The affordance ids:
    *
    * - `grip`: the grip, taken from behind.
    * - `trigger`: the trigger's face, pulled back by its travel.
-   * - `slide`: the rear of the slide, a slider drawn back.
+   * - `slide`: the rear of the slide, a slider drawn back. The channel `slideStop`
+   *   at 1 keeps it there once it is all the way back, as after the last round.
    * - `sight`, `frontSight`: the tops of the rear and front sights, which ride
    *   the slide.
    * - `muzzle`: the end of the barrel, facing forward.
    * - `magazine`: the magazine well under the grip, a socket facing down.
-   * - `magazineDrop`: a pistol's magazine, a slider drawn down out of the well.
+   * - `chamber`: the rear end of a pistol's barrel, a socket facing back along `-Z`
+   *   with its `+Z` up, where the slide leaves the round that it takes from the
+   *   magazine.
+   * - `magazineDrop`: a pistol's magazine, a slider drawn down out of the well once
+   *   the channel `magazineRelease` is above 0.
    * - `ejection`: the port in the slide's right wall over the breech, a socket
    *   facing `-X`, where a spent case leaves once the slide is back.
    * - `hammer`: a revolver's hammer, a hinge at the bore's height whose travel
-   *   cocks it back to full cock.
-   * - `cylinder`: a revolver's cylinder, a knob turning about its axis that
-   *   follows the hammer, one chamber's sixth of a turn as the hammer reaches
-   *   full cock.
+   *   cocks it back to full cock. It is caught at half and at full cock until
+   *   the trigger lets it go.
+   * - `cylinder`: a revolver's cylinder, a knob turning about its axis. The
+   *   hammer turns it on by one chamber's sixth of a turn as it reaches full
+   *   cock, and there it is caught when the hammer falls.
    * - `gate`: a revolver's loading gate on the frame's `-X` side, the shooter's
    *   right, behind the cylinder, a hinge swung open to load.
    * - `chamber1` to `chamber6`: the chambers' mouths on the cylinder's rear face,
@@ -230,6 +230,7 @@ export namespace AutoMovieArchetypeHandgun {
     | "frontSight"
     | "muzzle"
     | "magazine"
+    | "chamber"
     | "magazineDrop"
     | "ejection"
     | "hammer"
@@ -272,6 +273,29 @@ export namespace AutoMovieArchetypeHandgun {
     | "ball"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `steel`: a pistol's frame and slide, a revolver but its grip, and a
+   *   flintlock's barrel and lock.
+   * - `grip`: a pistol's or a revolver's grip.
+   * - `stock`: a flintlock's stock and grip.
+   * - `fittings`: the trigger, and a pistol's barrel.
+   * - `magazine`: a pistol's magazine.
+   * - `rounds`, `ball`: the cartridges, and a flintlock's ball.
+   */
+  export type Colored =
+    | "steel"
+    | "grip"
+    | "stock"
+    | "fittings"
+    | "magazine"
+    | "rounds"
+    | "ball";
+
+  /** The authored colors of a handgun whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HANDGUN_COLORS;
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -283,16 +307,16 @@ export namespace AutoMovieArchetypeHandgun {
    */
   export interface IKindModels {
     /** The GLOCK G17 Gen5 and the SIG SAUER P320-M17. */
-    fullSize: "g17" | "p320m17";
+    fullSize: keyof typeof HANDGUN_MODELS.fullSize;
 
     /** The GLOCK G19 Gen5 and the SIG SAUER P320-M18. */
-    compact: "g19" | "p320m18";
+    compact: keyof typeof HANDGUN_MODELS.compact;
 
     /** Colt's Single Action Army, 7.5 in barrel, and Ruger's Vaquero 5104. */
-    revolver: "saa75" | "vaquero5104";
+    revolver: keyof typeof HANDGUN_MODELS.revolver;
 
     /** The Light Dragoon and the Sea Service flintlock pistols. */
-    flintlock: "lightDragoon" | "seaService";
+    flintlock: keyof typeof HANDGUN_MODELS.flintlock;
   }
 
   /**
@@ -369,7 +393,7 @@ export namespace AutoMovieArchetypeHandgun {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which frame size. */
     frame: K;
@@ -384,10 +408,12 @@ export namespace AutoMovieArchetypeHandgun {
     sights?: Sights;
 
     /**
-     * Whether the magazine is full, which adds its published mass; empty when
-     * absent.
+     * Whether it is loaded, which adds the mass of its rounds; empty when absent.
      */
     loaded?: boolean;
+
+    /** What a full load weighs, kilograms; its frame's in `AMMUNITION` when absent. */
+    load?: number;
 
     /**
      * `published` takes the read guns' figures and `specimen` the author's own,
@@ -399,7 +425,10 @@ export namespace AutoMovieArchetypeHandgun {
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
 
-    /** The model's id, unique in a scene; `handgun` when absent. */
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** The model's id, unique in a scene; the frame when absent. */
     id?: string;
   }
 
@@ -407,4 +436,7 @@ export namespace AutoMovieArchetypeHandgun {
   export const BANDS: Readonly<
     Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HANDGUN_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { frame: FRAMES } as const;
 }

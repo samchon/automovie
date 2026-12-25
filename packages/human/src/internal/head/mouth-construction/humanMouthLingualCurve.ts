@@ -4,12 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
+import { foldHumanArch } from "./foldHumanArch";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
  * The lower arch's lingual curve in plan at its occlusal end: the lingual
  * middle of the sketch below each lower crown's last (`humanToothCrownSections`),
- * read on the +Z side as `[forward place, half width]` and joined by straight
+ * read on both sides as one (`foldHumanArch`), as `[forward place, half width]`, and joined by straight
  * lines from the last molar to the central incisor. The last sketch only rounds
  * the edge.
  *
@@ -22,11 +23,7 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 export function humanMouthLingualCurve(
   teeth: readonly IAutoMovieHumanToothPlacement[],
 ): [number, number][] {
-  const points: [number, number][] = teeth
-    .filter(
-      (tooth: IAutoMovieHumanToothPlacement): boolean =>
-        tooth.jaw === "lower" && tooth.neck[2] > 0,
-    )
+  const points: [number, number][] = foldHumanArch(teeth, "lower")
     .map((tooth: IAutoMovieHumanToothPlacement): [number, number] => {
       const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
       const { above, outline } = crown.rows.at(-2)!;

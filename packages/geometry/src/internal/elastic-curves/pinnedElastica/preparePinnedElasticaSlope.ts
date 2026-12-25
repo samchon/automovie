@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryEllipticFunctions } from "../../../math/calculus/AutoMovieGeometryEllipticFunctions";
+import { asinBinary64 } from "../../binary64/binary64Operations/asinBinary64";
 import { firstKind } from "../../special-functions/ellipticIntegrals/firstKind";
 import { prepareJacobi } from "../../special-functions/ellipticIntegrals/prepareJacobi";
 
@@ -17,5 +18,5 @@ export function preparePinnedElasticaSlope(
   const jacobi: (u: number) => AutoMovieGeometryEllipticFunctions.IJacobi =
     prepareJacobi(m);
   return (ratio: number): number =>
-    2 * Math.asin(k * jacobi(K * (1 - 2 * ratio)).sn);
+    2 * asinBinary64(k * jacobi(K * (1 - 2 * ratio)).sn);
 }

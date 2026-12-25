@@ -13,4 +13,7 @@ export interface IPassageStation {
 
   /** Level way along the passage about this place, metres. */
   readonly landing: number;
+
+  /** Radius of the middle of the way where it turns, metres; a corner when absent. */
+  readonly radius?: number;
 }

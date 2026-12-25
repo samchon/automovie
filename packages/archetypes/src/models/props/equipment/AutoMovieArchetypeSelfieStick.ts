@@ -8,6 +8,7 @@ import type {
 
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
 import { createSelfieStickArchetype } from "../../../internal/selfie-stick/createSelfieStickArchetype";
+import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
 
 /** Declares a telescoping handheld phone mount. */
 export namespace AutoMovieArchetypeSelfieStick {
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeSelfieStick {
    *
    * @param params Source location, optional scene ID, number of tubes and cloth
    *   of the strap, every main dimension and any lesser one.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeSelfieStick {
   /**
    * - `grip`: the handle.
    * - `shutterButton`: the thumb button.
-   * - `shutterButtonPad`: the button's face, facing `+Z` and moving with it.
+   * - `shutterButtonPush`: the button's face, facing `+Z` and moving with it.
    * - `phoneMount`: the face the phone stands on in the clamp.
    * - `wristStrap`: where the loop below the handle bears on the wrist.
    * - `extension`: the whole draw of the stick; the inner tubes, `tube1` and on,
@@ -42,7 +43,7 @@ export namespace AutoMovieArchetypeSelfieStick {
   export type Affordance =
     | "grip"
     | "shutterButton"
-    | "shutterButtonPad"
+    | "shutterButtonPush"
     | "phoneMount"
     | "wristStrap"
     | "strapSeam"
@@ -78,7 +79,7 @@ export namespace AutoMovieArchetypeSelfieStick {
     | "mass";
 
   /**
-   * Lesser sizes in metres, each an authored share of a main one while the
+   * Lesser sizes in metres, each an estimated share of a main one while the
    * author states none.
    *
    * - `tubeWall`, `tubePlay`: the wall of each tube and the gap to the one round
@@ -110,9 +111,10 @@ export namespace AutoMovieArchetypeSelfieStick {
 
   /** Source location, optional scene ID, tubes and cloth, and the dimensions. */
   export interface IParams
-    extends Record<MainDimension, number>,
+    extends
+      Record<MainDimension, number>,
       Partial<Record<LesserDimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * How many tubes slide in one another, the fast one counted; `7` when absent.
@@ -121,20 +123,29 @@ export namespace AutoMovieArchetypeSelfieStick {
      * @minimum 2
      */
     tubes?: number;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The strap's measured cloth. Absent, the strap is a stiff ring. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
+
+  /** What of the stick has a colour of its own. */
+  export type Colored = keyof typeof SELFIE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SELFIE_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SELFIE_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored stick, about 0.2 m closed and 1 m drawn; not measured. */
+  /** One stick, about 0.2 m closed and 1 m drawn; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<MainDimension, number>> = {
     gripLength: 0.11,
     gripDiameter: 0.032,

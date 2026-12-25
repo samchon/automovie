@@ -5,13 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAR_HOSPITALITY_BUILD } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_BUILD";
+import { BAR_HOSPITALITY_COLORS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_REFERENCE } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_REFERENCE";
 import { BAR_HOSPITALITY_UNITS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_UNITS";
 import { createCocktailShaker } from "../../../internal/bar-hospitality/createCocktailShaker";
 import { createEspressoMachine } from "../../../internal/bar-hospitality/createEspressoMachine";
 import { createShakerCap } from "../../../internal/bar-hospitality/createShakerCap";
 import { createTamper } from "../../../internal/bar-hospitality/createTamper";
+import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
 /** Declares a cocktail shaker, its cap, an espresso machine and a tamper. */
 export namespace AutoMovieArchetypeBarHospitality {
@@ -19,9 +22,12 @@ export namespace AutoMovieArchetypeBarHospitality {
    * Declare a shaker, its cap, a machine or a tamper standing on the counter at Y
    * zero, the machine's front toward `+Z`.
    *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, runs
+   * the coffee out of both spouts, or the drink over the shaker's rim at `+Z`.
+   *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -61,7 +67,7 @@ export namespace AutoMovieArchetypeBarHospitality {
   /**
    * Places and joints:
    *
-   * - `tinGrip`, `strainerTop`, `pourMouth`: the shaker's grip, the perforated
+   * - `tinGrip`, `strainerTop`, `mouth`: the shaker's grip, the perforated
    *   plate in its neck and its mouth.
    * - `capSeat`: the shoulder round the shaker's neck, where the cap goes on.
    * - `grip`, `seat`: the cap's hold and its open rim. The cap is on when its
@@ -77,7 +83,7 @@ export namespace AutoMovieArchetypeBarHospitality {
   export type Affordance =
     | "tinGrip"
     | "strainerTop"
-    | "pourMouth"
+    | "mouth"
     | "capSeat"
     | "grip"
     | "seat"
@@ -165,29 +171,29 @@ export namespace AutoMovieArchetypeBarHospitality {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BAR_HOSPITALITY_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { cocktailShaker: {}, shakerCap: {}, espressoMachine: {}, tamper: {} };
 
-  /** One authored layout of each kind. */
+  /** One layout of each kind. */
   export interface IReference {
-    /** One authored shaker. */
+    /** One shaker. */
     readonly cocktailShaker: Readonly<Record<ShakerDimension, number>>;
 
     /** The cap of that shaker. */
     readonly shakerCap: Readonly<Record<ShakerCapDimension, number>>;
 
-    /** One authored machine. */
+    /** One machine. */
     readonly espressoMachine: Readonly<Record<EspressoDimension, number>>;
 
-    /** One authored tamper. */
+    /** One tamper. */
     readonly tamper: Readonly<Record<TamperDimension, number>>;
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = BAR_HOSPITALITY_REFERENCE;
 
@@ -204,9 +210,6 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** A hole's radius, a share of the plate's. */
     hole: number;
-
-    /** Colour of the shaker, as `#rrggbb`. */
-    color: string;
   }
 
   /** What a cap is made to, beside its measurements. */
@@ -216,9 +219,6 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The radius of its top, a share of the wall's. */
     crown: number;
-
-    /** Colour of the cap, as `#rrggbb`. */
-    color: string;
   }
 
   /** What a tamper is made to, beside its measurements. */
@@ -231,12 +231,6 @@ export namespace AutoMovieArchetypeBarHospitality {
      * shares of the face's.
      */
     tamperKnob: readonly (readonly [height: number, radius: number])[];
-
-    /** Colour of the tamper's face, as `#rrggbb`. */
-    tamperFaceColor: string;
-
-    /** Colour of its knob, as `#rrggbb`. */
-    tamperKnobColor: string;
   }
 
   /** What a machine is made to, beside its measurements. */
@@ -250,8 +244,11 @@ export namespace AutoMovieArchetypeBarHospitality {
     /** The least room under the portafilter for a cup, metres. */
     cupRoom: number;
 
-    /** The least hold on the portafilter's handle, a hand's breadth, metres. */
-    gripRoom: number;
+    /**
+     * The least hold on the portafilter's handle for the hand that takes it, metres;
+     * not checked when absent.
+     */
+    gripRoom?: number;
 
     /** The handle's near end from the group's axis, a share of its radius. */
     gripStart: number;
@@ -264,6 +261,12 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The basket without its spouts, a share of `basketHeight`. */
     cupHeight: number;
+
+    /** The basket's foot, closed and drawn in. */
+    basketFoot: IBasketFoot;
+
+    /** The neck between the basket and the handle. */
+    portafilterNeck: IPortafilterNeck;
 
     /** Each spout's distance from the middle, a share of the group's radius. */
     spoutPlace: number;
@@ -295,20 +298,29 @@ export namespace AutoMovieArchetypeBarHospitality {
     /** How far the wand's tip stands to the front, a share of its length. */
     wandBend: number;
 
-    /** Colour of the housing, as `#rrggbb`. */
-    bodyColor: string;
+    /** The radius of the ball the wand turns on, a share of the wand's. */
+    wandBall: number;
 
-    /** Colour of the tray and the handles, as `#rrggbb`. */
-    darkColor: string;
+    /** How far the brew button stands out, in its own travels. */
+    buttonStand: number;
+  }
 
-    /** Colour of the bright metal, as `#rrggbb`. */
-    brightColor: string;
+  /** The closed foot of a basket. */
+  export interface IBasketFoot {
+    /** The radius it stands on, a share of the group's. */
+    wide: number;
 
-    /** Colour of the portafilter and its spouts, as `#rrggbb`. */
-    filterColor: string;
+    /** Its height, a share of the basket's without its spouts. */
+    high: number;
+  }
 
-    /** Colour of the brew button, as `#rrggbb`. */
-    buttonColor: string;
+  /** The neck between a basket and its handle. */
+  export interface IPortafilterNeck {
+    /** Its radius, a share of the handle's. */
+    thick: number;
+
+    /** Where it begins from the group's axis, a share of the group's radius. */
+    from: number;
   }
 
   /** The build of every kind. */
@@ -326,13 +338,56 @@ export namespace AutoMovieArchetypeBarHospitality {
     readonly tamper: Readonly<ITamperBuild>;
   }
 
-  /** The authored build that {@link create} takes where its author states none. */
+  /** The build that {@link create} takes where its author states none; the sizes are estimates. */
   export const BUILD: IBuild = BAR_HOSPITALITY_BUILD;
+
+  /**
+   * What of a tamper has a color of its own:
+   *
+   * - `tamperFace`: the tamper's face.
+   * - `tamperKnob`: its knob.
+   */
+  export type TamperColored = "tamperFace" | "tamperKnob";
+
+  /**
+   * What of an espresso machine has a color of its own, beside the tamper on it:
+   *
+   * - `body`: the housing.
+   * - `dark`: the tray and the handles.
+   * - `bright`: the bright metal.
+   * - `filter`: the portafilter and its spouts.
+   * - `button`: the brew button.
+   */
+  export type EspressoColored =
+    | TamperColored
+    | "body"
+    | "dark"
+    | "bright"
+    | "filter"
+    | "button";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A tamper. */
+    tamper: Readonly<Record<TamperColored, string>>;
+
+    /** An espresso machine. */
+    espressoMachine: Readonly<Record<EspressoColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = BAR_HOSPITALITY_COLORS;
+
+  /** What runs out of a shaker, or of both spouts of a machine together. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
 
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `barHospitality`. */
     id?: string;
@@ -340,24 +395,31 @@ export namespace AutoMovieArchetypeBarHospitality {
 
   /** The shaker's parameters. */
   export interface IShakerParams
-    extends IShared,
-      Record<ShakerDimension, number> {
+    extends IShared, Record<ShakerDimension, number> {
     /** Selects the shaker. */
     kind: "cocktailShaker";
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IShakerBuild>;
+
+    /** Color of the shaker, as `#rrggbb`; an authored one when absent. */
+    color?: string;
+
+    /** The drink that runs out over the rim. Absent, nothing pours. */
+    stream?: IStream;
   }
 
   /** The cap's parameters. */
   export interface IShakerCapParams
-    extends IShared,
-      Record<ShakerCapDimension, number> {
+    extends IShared, Record<ShakerCapDimension, number> {
     /** Selects the cap. */
     kind: "shakerCap";
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IShakerCapBuild>;
+
+    /** Color of the cap, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** The machine's parameters. */
@@ -378,17 +440,25 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IEspressoBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<EspressoColored, string>>>;
+
+    /** The coffee that runs into the cup. Absent, nothing pours. */
+    stream?: IStream;
   }
 
   /** The loose tamper's parameters. */
   export interface ITamperParams
-    extends IShared,
-      Record<TamperDimension, number> {
+    extends IShared, Record<TamperDimension, number> {
     /** Selects the tamper. */
     kind: "tamper";
 
     /** What differs from {@link BUILD}. */
     build?: Partial<ITamperBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<TamperColored, string>>>;
   }
 
   /** Any kind's parameters. */
@@ -397,4 +467,14 @@ export namespace AutoMovieArchetypeBarHospitality {
     | IShakerCapParams
     | IEspressoParams
     | ITamperParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      cocktailShaker: true,
+      shakerCap: true,
+      espressoMachine: true,
+      tamper: true,
+    }),
+  } as const;
 }

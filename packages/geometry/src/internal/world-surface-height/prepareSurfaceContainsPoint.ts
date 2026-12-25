@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { edgeCrossesRay } from "../planar-intersection/edgeCrossesRay";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
@@ -50,9 +51,15 @@ export function prepareSurfaceContainsPoint(
     const near: number = Math.max(rim, placeWeldDistance([point]));
     for (const { closest, minX, maxX, minZ, maxZ } of edges) {
       // Farther than the rim from its bounds is farther from the edge.
-      if (x < minX - near || x > maxX + near || z < minZ - near || z > maxZ + near) continue;
+      if (
+        x < minX - near ||
+        x > maxX + near ||
+        z < minZ - near ||
+        z > maxZ + near
+      )
+        continue;
       const nearest: IAutoMovieVector3 = closest(point);
-      if (Math.hypot(x - nearest.x, z - nearest.z) <= near)
+      if (hypotBinary64(x - nearest.x, z - nearest.z) <= near)
         return includeBoundary;
     }
     let inside: boolean = false;

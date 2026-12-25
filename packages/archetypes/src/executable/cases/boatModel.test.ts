@@ -1,19 +1,18 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { IAutoMovieModelPublication } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
 
-const location = {
-  file: "src/executable/cases/boatModel.test.ts",
-  line: 9,
-  column: 18,
-} as const;
+/** How many oars a boat has: each blade feathers on a joint of its own. */
+const oarsOf = (boat: IAutoMovieModelPublication): number =>
+  boat.model.affordances.filter(({ id }) => id.includes("Feather")).length;
 
 const HULLS = {
   rowboat: ["thamesSkiff", "whitehallSkiff", "whitehall17"],
@@ -27,7 +26,7 @@ describe("a boat's catalogue hulls", (): void => {
   ] as const) {
     test(`reports a ${kind} of the ${model} hull, listing its own`, (): void => {
       const result = compiler.model.compile(
-        AutoMovieArchetypeBoat.create({ location, kind, model }, 1),
+        AutoMovieArchetypeBoat.create({ kind, model }, 1),
       );
       const faults = requireStatedFaults(result);
       const [finding, ...rest] = faults;
@@ -36,7 +35,7 @@ describe("a boat's catalogue hulls", (): void => {
       assert.equal(finding!.value, model);
       assert.deepEqual(finding!.feasible, {
         kind: "alternatives",
-        values: [...HULLS[kind]].sort(),
+        values: [...HULLS[kind], "specimen"].sort(),
       });
     });
   }
@@ -44,7 +43,6 @@ describe("a boat's catalogue hulls", (): void => {
   test("reports a length and a beam of nothing together", (): void => {
     const result = compiler.model.compile(
       AutoMovieArchetypeBoat.create({
-        location,
         kind: "rowboat",
         model: "whitehall17",
         draft: 0.15,
@@ -53,29 +51,31 @@ describe("a boat's catalogue hulls", (): void => {
       }),
     );
     const faults = requireStatedFaults(result);
+    // What follows from them is told at its own rows.
     assert.deepEqual(
-      faults
-        .map(({ segments }) => segments[segments.length - 1])
-        .sort(),
+      [...new Set(
+        faults
+          .filter(({ segments }) => segments.includes("fixed"))
+          .map(({ segments }) => segments[segments.length - 1]),
+      )].sort(),
       ["beam", "length"],
     );
   });
 
   for (const [kind, draft] of [
-    ["rowboat", 5 * 0.0254],
-    ["canoe", 4 * 0.0254],
-    ["launch", 18 * 0.0254],
+    ["rowboat", 5 * AutoMovieArchetypeUnits.INCH],
+    ["canoe", 4 * AutoMovieArchetypeUnits.INCH],
+    ["launch", 18 * AutoMovieArchetypeUnits.INCH],
   ] as const)
     test(`stands a ${kind} at its cited draft and reports one that sinks deeper`, (): void => {
       // A canoe's seat height is drawn; any value of its band leaves the draft alone.
       const params = {
-        location,
         kind,
         ...(kind === "rowboat" && { model: "thamesSkiff" as const }),
         ...(kind === "canoe" && {
           model: "prospector16" as const,
           layup: "fiberglass" as const,
-          seatHeight: 8 * 0.0254,
+          seatHeight: 8 * AutoMovieArchetypeUnits.INCH,
         }),
       };
       const { affordances, dimensions } = requireArchetypeFixture(
@@ -106,7 +106,6 @@ describe("a boat's catalogue hulls", (): void => {
 
   test("builds the author's own hull and reports one with a size left out", (): void => {
     const own = {
-      location,
       model: "specimen",
       length: 3.2,
       beam: 1.35,
@@ -135,6 +134,23 @@ describe("a boat's catalogue hulls", (): void => {
     assert.ok(faults.every(({ segments }) => segments.includes("mass")));
   });
 
+  test("builds a boat that has no name from what it has", (): void => {
+    const own = { kind: "own", length: 6, beam: 1.6, depth: 0.6, draft: 0.2, mass: 180 } as const;
+    for (const [params, seats, oars] of [
+      [{ ...own, name: "faering", form: { stern: "sharp", rowing: "sculls" }, endHeight: 0.8 }, 3, 2],
+      [{ ...own, name: "square canoe", form: { stern: "transom", rowing: "paddles" }, seatHeight: 0.25 }, 2, 0],
+      [{ ...own, name: "whaleboat", form: { stern: "sharp", rowing: "sweeps" }, length: 9, beam: 2.2, depth: 0.9, endHeight: 1.2, thwarts: 3 }, 3, 6],
+    ] as const) {
+      const boat = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBoat.create(params)));
+      assert.equal(
+        boat.model.affordances.filter(({ id }) => /^(thwart|sternSeat)/.test(id)).length,
+        seats,
+        params.name,
+      );
+      assert.equal(oarsOf(boat), oars, params.name);
+    }
+  });
+
   test("reports the choices a kind does not have", (): void => {
     for (const params of [
       { kind: "launch", model: "thamesSkiff" },
@@ -143,40 +159,36 @@ describe("a boat's catalogue hulls", (): void => {
       { kind: "canoe", model: "spiritII", layup: "flexCore", oars: "fitted" },
     ] as const)
       requireDrawnFaults(
-        compiler.model.compile(AutoMovieArchetypeBoat.create({ location, ...params }, 1)),
+        compiler.model.compile(AutoMovieArchetypeBoat.create({ ...params }, 1)),
         JSON.stringify(params),
       );
   });
 
   test("seats a launch by its count, with an oar a side at every thwart or none", (): void => {
-    for (const [thwarts, oars, rowers] of [
+    for (const [thwarts, oars, count] of [
       [5, "fitted", 10],
       [4, "fitted", 8],
-      [3, "none", undefined],
+      [3, "none", 0],
     ] as const) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeBoat.create({ location, kind: "launch", thwarts, oars }),
+          AutoMovieArchetypeBoat.create({ kind: "launch", thwarts, oars }),
         ),
       );
       assert.equal(
         publication.model.affordances.filter(({ id }) => id.startsWith("thwart")).length,
         thwarts,
       );
-      const gear = readRunningGear(compiler, publication);
-      assert.equal(gear.type, "hull");
-      assert.equal(gear.rowers?.length, rowers);
-      assert.ok(gear.rowers?.every((row) => row.oars.length === 1) ?? true);
+      assert.equal(oarsOf(publication), count);
     }
   });
 
   test("records the named hull", (): void => {
-    const hull = (params: Omit<AutoMovieArchetypeBoat.IParams, "location">) =>
+    const hull = (params: Omit<AutoMovieArchetypeBoat.INamedParams, "location">) =>
       requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeBoat.create(
             {
-              location,
               measurements: WATERCRAFT_INPUTS.boatMeasurements,
               ...params,
             },
@@ -198,7 +210,6 @@ describe("a boat's catalogue hulls", (): void => {
           compiler.model.compile(
             AutoMovieArchetypeBoat.create(
               {
-                location,
                 kind,
                 measurements: WATERCRAFT_INPUTS.boatMeasurements,
               },
@@ -219,7 +230,6 @@ describe("a boat's catalogue hulls", (): void => {
             requireArchetypeFixture(
               compiler.model.compile(
                 AutoMovieArchetypeBoat.create({
-                  location,
                   kind,
                   model,
                   measurements: WATERCRAFT_INPUTS.boatMeasurements,
@@ -243,30 +253,15 @@ describe("a boat's catalogue hulls", (): void => {
       assert.deepEqual([...drawn].sort(), [...HULLS[kind]].sort());
     });
 
-  test("gives a rowboat one rower with two oars, and a canoe none", (): void => {
-    const sheet = (kind: AutoMovieArchetypeBoat.Kind) => {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeBoat.create(
-            {
-              location,
-              kind,
-              measurements: WATERCRAFT_INPUTS.boatMeasurements,
-            },
-            1,
-          ),
-        ),
+  test("gives a rowboat two oars, and a canoe none", (): void => {
+    for (const [kind, count] of [["rowboat", 2], ["canoe", 0]] as const)
+      assert.equal(
+        oarsOf(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBoat.create(
+          { kind, measurements: WATERCRAFT_INPUTS.boatMeasurements },
+          1,
+        )))),
+        count,
+        kind,
       );
-      return readRunningGear(compiler, publication);
-    };
-    const rowboat = sheet("rowboat");
-    assert.equal(rowboat.type, "hull");
-    assert.deepEqual(
-      rowboat.rowers?.map(({ oars }) => oars.length),
-      [2],
-    );
-    const canoe = sheet("canoe");
-    assert.equal(canoe.type, "hull");
-    assert.equal(canoe.rowers, undefined);
   });
 });

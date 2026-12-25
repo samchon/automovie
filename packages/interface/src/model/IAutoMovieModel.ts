@@ -1,28 +1,25 @@
-import type { IAutoMovieProfile } from "../core/IAutoMovieProfile";
-import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
+import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
-import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
-import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
+import type { IAutoMovieModelFit } from "./IAutoMovieModelFit";
+import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
-import type { IAutoMovieVisemeJoint } from "./IAutoMovieVisemeJoint";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
+import type { IAutoMovieSkinRig } from "./IAutoMovieSkinRig";
+import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
 
 /**
  * A scene model groups geometry, materials and rig bindings under one id.
- * A humanoid pose uses the skeleton. An articulated prop or animal can move
- * its parts through an entity rig even when the humanoid skeleton is null.
+ * A pose moves its parts and skins through its rig.
  */
 export interface IAutoMovieModel {
   /**
-   * Stable model id cited by scene placements; poses and motions separately
-   * cite the skeleton id.
+   * Stable model id cited by scene placements.
    */
   id: string;
 
@@ -36,18 +33,18 @@ export interface IAutoMovieModel {
   parts: IAutoMovieModelPart[];
 
   /**
-   * Humanoid bones, hierarchy, rest pose and anatomical ranges of motion.
-   * Null when the model has no humanoid rig.
+   * The rig whose links carry its parts and skins and whose channels weigh its shapes. Absent, the
+   * model has none and stands as it is.
    */
-  skeleton: IAutoMovieSkeleton | null;
+  rig?: IAutoMovieSkinRig;
 
   /**
-   * Rig, link bodies, contact sites, slots and effectors for entity motion.
-   * Each link body names the parts it carries. A supplied scene without this
-   * field supplies no entity. A model declaration can request one through
-   * its entity, running gear or ball joints.
+   * Joints, link bodies, contact sites and ends that a supplied scene brings for
+   * entity motion. Each link body names the parts it carries. Absent, the scene
+   * supplies none. The scene of a declared model has none either: its products
+   * `entity` and `joints` hold them.
    */
-  entity?: IAutoMovieEntity;
+  entity?: IAutoMovieSuppliedEntity;
 
   /**
    * Mass, centre and contact properties. A null body supplies no mass.
@@ -57,10 +54,10 @@ export interface IAutoMovieModel {
 
   /**
    * Semantic contact points the object declares: stackable tops, handles,
-   * sockets and hooks ({@link IAutoMovieAffordance}). Absent or `null` declares
+   * sockets and hooks ({@link IAutoMovieModelPlace}). Absent or `null` declares
    * no contact points.
    */
-  affordances?: IAutoMovieAffordance[] | null;
+  affordances?: IAutoMovieModelPlace[] | null;
 
   /** Materials referenced by the parts. */
   materials: IAutoMovieMaterial[];
@@ -73,18 +70,23 @@ export interface IAutoMovieModel {
    */
   stems?: Readonly<Record<string, IAutoMovieMotionBranch>>;
 
-  /**
-   * The material class this model sounds as in a contact event. Omitted, the
-   * production mixer plays it as `"soft"`, a damped thud.
-   */
-  acoustic?: AutoMovieAcousticMaterial;
+  /** Which of its parts lie in one another as built, by part id. Absent, none. */
+  fits?: readonly IAutoMovieModelFit[];
+
+  /** The lights that it carries. Absent, none. */
+  lights?: readonly IAutoMovieModel.ILight[];
 
   /**
-   * The class a performer's feet sound as on the surface: `"wood"` for a hard
-   * heel, `"soft"` for a bare foot or rubber sole. Read only for a model that
-   * performs; omitted, feet sound as `"soft"`.
+   * What the channels of its rig move in the picture. Absent, each channel moves the
+   * morph targets of its own name.
    */
-  footwear?: AutoMovieAcousticMaterial;
+  outputs?: readonly IAutoMovieModelOutput[];
+
+  /**
+   * What this model sounds as in a contact where the touched material does not say.
+   * Omitted, such a contact does not let it be heard, and a warning names it.
+   */
+  acoustic?: AutoMovieAcousticMaterial;
 
   /**
    * Images the model carries for its own texture bindings, such as maps
@@ -102,46 +104,20 @@ export interface IAutoMovieModel {
   asset: string | null;
 
   /**
-   * Compiler-sealed execution facts for an imported appearance.
-   *
-   * The viewer loads only this digest closure. Humanoid node indices come from
-   * ingest or authoritative VRM metadata, never a runtime name guess.
+   * The levels and files of an imported appearance. Only the files that it lists
+   * are loaded.
    */
   imported?: IAutoMovieImportedModel;
+}
 
-  /**
-   * Declarative profiles bound to this runtime model.
-   *
-   * Omitted means the model proves no semantic engine capability. Imported
-   * appearance inherits no traits unless its registered deterministic proxy
-   * supplies them.
-   */
-  profiles?: IAutoMovieProfile[];
+/** What rides on the links of a model. */
+export namespace IAutoMovieModel {
+  /** A light with the link that carries it. */
+  export interface ILight {
+    /** Id of the link in the model's rig, or `null` for its own frame. */
+    link: string | null;
 
-  /**
-   * How the gaze channels of an expression turn this model's eyes.
-   *
-   * Omitted, gaze drives morph targets and expression sinks, as `"expression"`
-   * does. `"bone"` turns the skeleton's `leftEye` and `rightEye` instead, by
-   * the ranges it declares.
-   */
-  lookAt?: IAutoMovieLookAt;
-
-  /**
-   * ARKit channels that move the skeleton's joints, each a channel, a joint
-   * and its motion at weight 1, resolved before `lookAt`. A channel may move
-   * several joints and a joint may take several channels; their motions add.
-   * A gaze channel `lookAt` type `"bone"` owns is refused. Omitted, no channel
-   * moves a joint.
-   */
-  expressionJoints?: IAutoMovieExpressionJoint[];
-
-  /**
-   * Visemes that move the skeleton's joints while the model speaks, each a
-   * viseme, a joint and its motion at weight 1. During a line the visemes own
-   * every joint they move, in place of `expressionJoints` there. Omitted, no
-   * viseme moves a joint and speech reaches the model through its morph
-   * targets only.
-   */
-  visemeJoints?: IAutoMovieVisemeJoint[];
+    /** The light, placed in the frame of that link. */
+    light: IAutoMovieLight;
+  }
 }

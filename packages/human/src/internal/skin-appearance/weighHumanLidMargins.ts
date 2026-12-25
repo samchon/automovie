@@ -1,5 +1,7 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
+import { HUMAN_LID_OWNERS } from "../eye-rig/HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "../eye-rig/HUMAN_LID_RING";
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 
 /**
@@ -9,21 +11,26 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
  * mucosa under the film of tears. The margin dries toward its front edge, where the
  * lashes stand.
  *
- * @reference Humanoit src/portrait/periocular.js, `wetMargin`, and pigment.js at ab8ca9cf
- *   (MIT): a wet edge that is smoother than the lid and `(1.091, 0.812, 0.83)` of its
- *   colour. Its width is ours, and the blood of the person gives its colour.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): a wet edge that is smoother
+ *   than the lid and `(1.091, 0.812, 0.83)` of its colour. Its width is ours, and the blood
+ *   of the person gives its colour
  *
  * @param skin Charts of the rest skin, which tell the lids and the place on them.
  */
 export function weighHumanLidMargins(
   { coordinates, owners }: Pick<IHumanSkinAppearanceSkin, "coordinates" | "owners">,
 ): Float32Array {
-  const drawn: readonly boolean[] = owners.map((name: string): boolean => name.startsWith(HUMAN_LID_RING.owner));
-  return Float32Array.from({ length: coordinates.length / 3 }, (_: unknown, v: number): number => {
+  const drawn: readonly boolean[] = owners.map((name: string): boolean =>
+    HUMAN_LID_OWNERS.has(name),
+  );
+  return Float32Array.from({ length: coordinates.length / 3 }, (
+    _: unknown,
+    v: number,
+  ): number => {
     if (!drawn[coordinates[3 * v]!]) return 0;
     // The second half of the turn lies inside the lid.
     const turn: number = coordinates[3 * v + 2]! / (2 * Math.PI);
-    return turn > 0.5 ? 1 : 1 - smoothHumanRelief(WET, 1, turn / HUMAN_LID_RING.front);
+    return turn > 0.5 ? 1 : 1 - U.smoothstepBetween(WET, 1, turn / HUMAN_LID_RING.front);
   });
 }
 

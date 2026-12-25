@@ -48,6 +48,6 @@ export interface ILooseFrame {
   /** Greatest depth of a touch, metres. */
   readonly depth: number;
 
-  /** Why even the finest steps do not keep the laws here, or `null` when they do. */
+  /** What its steps left by more than the tolerance, or `null`. */
   readonly fault: ILooseFault | null;
 }

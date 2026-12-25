@@ -9,7 +9,12 @@ import { tellJoin } from "./tellJoin";
  * @param knot Second of the first or of the last pose.
  * @param way -1 for the first one and 1 for the last one.
  */
-export function settleEnd(end: AutoMovieKinematicsPoseJoining.IEnd, knot: number, way: -1 | 1, told: StagedFinding[]): number | null {
+export function settleEnd(
+  end: AutoMovieKinematicsPoseJoining.IEnd,
+  knot: number,
+  way: -1 | 1,
+  told: StagedFinding[],
+): number | null {
   if (end.type === "kept") return null;
   if (way * (end.second - knot) > 0) return end.second;
   told.push(tellJoin({

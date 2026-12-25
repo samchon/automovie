@@ -1,11 +1,15 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -30,25 +34,24 @@ export namespace ballGrip {
   }
 
   /** The palm on the ball as a contact of a course. The fingers may point anywhere along the ball. */
-  export function touch(side: AutoMovieHumanSide, place: IPlace, span: Pick<IContact, "from" | "to" | "sets">): IContact {
+  export function touch(side: AutoMovieBodySide, place: IPlace, span: Pick<IContact, "from" | "to" | "sets">): IContact {
     return { a: placeOf(side, place), b: middleOf(side, place), hold: LIES, ...span };
   }
 
   /** The palm on the ball as two frames that agree. `a` belongs to the ball and `b` to the hand. */
-  export function join(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionJoin {
+  export function join(side: AutoMovieBodySide, place: IPlace): IAutoMovieMotionJoin {
     return { a: placeOf(side, place), b: facing(middleOf(side, place)), hold: LIES };
   }
 
   /** The middle of the ball with its `+Y` toward the palm. */
-  function placeOf(side: AutoMovieHumanSide, { on, up = 0 }: IPlace): IAutoMovieFrameReference {
-    return shifted(on, undefined, turnedBy("z", (side === "left" ? -1 : 1) * (90 - up)));
+  function placeOf(side: AutoMovieBodySide, { on, up = 0 }: IPlace): IAutoMovieFrameReference {
+    return shifted(on, undefined, turnedBy("z", (-outOf(side)) * (90 - up)));
   }
 
-  function middleOf(side: AutoMovieHumanSide, { person = "a", radius }: IPlace): IAutoMovieFrameReference {
+  function middleOf(side: AutoMovieBodySide, { person = "a", radius }: IPlace): IAutoMovieFrameReference {
     return shifted(onPart(person, `${side}Palm`), { y: radius });
   }
 }
 
-const ZERO = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -25, most: 25 } as const;
-const LIES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: SOME, turnY: { type: "open" }, turnZ: SOME };
+const SOME = bounded(25);
+const LIES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: SOME, turnY: OPEN, turnZ: SOME };

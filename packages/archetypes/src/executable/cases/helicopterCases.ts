@@ -8,7 +8,6 @@ const ownHelicopter = (
   changes: Partial<AutoMovieArchetypeHelicopter.IParams> = {},
 ) =>
   AutoMovieArchetypeHelicopter.create({
-    location: { file: "src/executable/cases/helicopterCases.ts", line: 9, column: 3 },
     ...AIR_INPUTS.helicopter,
     sizes: "specimen",
     length: 11,
@@ -32,7 +31,6 @@ export const helicopterCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHelicopter.create(
         {
-          location: { file: "src/executable/cases/helicopterCases.ts", line: 9, column: 7 },
           ...AIR_INPUTS.helicopter,
         },
         1,
@@ -108,7 +106,6 @@ export const helicopterCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHelicopter.create(
         {
-          location: { file: "src/executable/cases/helicopterCases.ts", line: 44, column: 7 },
           ...AIR_INPUTS.helicopter,
           skidRadius: 0,
         },

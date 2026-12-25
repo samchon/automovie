@@ -34,7 +34,7 @@ Keep the root `AGENTS.md` under 200 lines. Include the rules a reader needs acro
 ## Skill files
 
 - Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`, with the directory's name as `name` and a short, specific third-person description.
-- Make `SKILL.md` a portal when the skill covers several substantial topics that can be read independently. A portal holds only the scope and the links by task. Put every rule on the page of its topic in the skill folder.
+- Make `SKILL.md` a portal when the skill covers several substantial topics that can be read independently. A portal holds only the scope and the links by task.
 - Name a nested portal's skill `<parent>-<folder>`.
 - Give each file in a skill one task and a name that describes it.
 

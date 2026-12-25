@@ -2,15 +2,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
-
-type Dimension = AutoMovieArchetypeTorch.Dimension;
-
-/** Authored diameter of a switch whose author states none, metres. */
-const SWITCH: number = 0.012;
 
 /**
  * A flashlight standing on its tail, its lens at the top and its switch raised
@@ -174,7 +170,9 @@ export function createTorchArchetype(
     joints: [
       {
         id: "switch",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           ...side,
           offset: { y: down, z: switchTravel },
@@ -188,23 +186,24 @@ export function createTorchArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: barrel,
       },
       {
         id: "lens",
-        kind: "surface",
-        direction: "along",
         at: { part: "head", align: { y: "max" } },
       },
     ]),
     physics: { mass, material: "aluminium" },
   };
 }
+
+type Dimension = AutoMovieArchetypeTorch.Dimension;
+
+/** Estimated diameter of a switch whose author states none, metres. */
+const SWITCH: number = 0.012;

@@ -24,19 +24,34 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { props, freedoms, bodies, ranks } = problem;
   const { rounds: limit, guess, solids, near } = props;
   const begun: IPoseState = readState(problem, beginPose(problem));
-  if (freedoms.length === 0) return { state: begun, rounds: 0, settled: true, eased: true };
+  if (freedoms.length === 0)
+    return { state: begun, rounds: 0, settled: true, eased: true };
 
   const { rounds: spent, state } = tryDirect(problem, begun, limit);
-  if (state !== null) return { state, rounds: spent, settled: true, eased: true };
+  if (state !== null)
+    return { state, rounds: spent, settled: true, eased: true };
 
   const stated: boolean = freedoms.some(({ habit }) => !habit);
-  const solved: ISolvedSteps = stated ? followBase(problem, begun, limit - spent) : solveSteps(problem, begun, limit - spent);
+  const solved: ISolvedSteps = stated
+    ? followBase(problem, begun, limit - spent)
+    : solveSteps(problem, begun, limit - spent);
   const first: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
-  const misses: boolean = first.state.misses.some(({ most }, rank: number): boolean => most > 1 && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2));
-  if (stated || !misses || guess !== null || solids !== null || first.rounds >= limit) return first;
+  const misses: boolean = first.state.misses.some(
+    ({ most }, rank: number): boolean => most > 1 && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
+  );
+  if (
+    stated ||
+    !misses ||
+    guess !== null ||
+    solids !== null ||
+    first.rounds >= limit
+  )
+    return first;
   if (proveMisses(problem, first.state).length > 0) return first;
 
-  const middle: Float64Array = Float64Array.from(freedoms, ({ body, coordinate, scale }): number => {
+  const middle: Float64Array = Float64Array.from(freedoms, (
+    { body, coordinate, scale },
+  ): number => {
     if (coordinate < 0) return 0;
     const { body: number, rig } = bodies[body]!;
     const { least, most } = rig.coordinates[coordinate]!;
@@ -45,7 +60,13 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     const { values }: IAutoMovieResolvedPose.IBody = near.bodies.find((one) => one.body === number)!;
     return ((least + most) / 2 - values[coordinate]!) / scale;
   });
-  const second: ISolvedSteps = solveSteps(problem, readState(problem, movePose(problem, near, middle)), limit - first.rounds);
-  const best: ISolvedSteps = comparePoses(second.state, first.state, 0) ? second : first;
+  const second: ISolvedSteps = solveSteps(
+    problem,
+    readState(problem, movePose(problem, near, middle)),
+    limit - first.rounds,
+  );
+  const best: ISolvedSteps = comparePoses(second.state, first.state, 0)
+    ? second
+    : first;
   return { ...best, rounds: first.rounds + second.rounds };
 }

@@ -38,7 +38,8 @@ export function solveRestrictedDisplacement(
   for (const [place, id] of variables.entries()) places[id] = place;
   const slacks: number = elastic ? rows.length : 0;
   const weight: number =
-    SLACK_WEIGHT * variables.reduce((most: number, id: number): number => Math.max(most, input.mass[id]!), 0);
+    SLACK_WEIGHT *
+      variables.reduce((most: number, id: number): number => Math.max(most, input.mass[id]!), 0);
   const solved: IAutoMovieSolveQuadraticProgram.IResult = solveQuadraticProgram({
     diagonal: [
       ...variables.map((id: number): number => input.mass[id]!),
@@ -46,7 +47,10 @@ export function solveRestrictedDisplacement(
     ],
     linear: Array.from({ length: variables.length + slacks }, (): number => 0),
     rows: [
-      ...rows.map((row: IAutoMovieQuadraticRow, at: number): IAutoMovieQuadraticRow => {
+      ...rows.map((
+        row: IAutoMovieQuadraticRow,
+        at: number,
+      ): IAutoMovieQuadraticRow => {
         const indices: number[] = [];
         const weights: number[] = [];
         for (let j: number = 0; j < row.indices.length; j++)

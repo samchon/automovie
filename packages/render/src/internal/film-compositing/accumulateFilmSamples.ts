@@ -68,7 +68,10 @@ export async function accumulateFilmSamples(
       });
     }
     if (props.around === undefined) draw();
-    else props.around({ camera, seconds: sample.seconds, index }, draw);
+    else props.around(
+      { camera, seconds: sample.seconds, index, count: samples.length },
+      draw,
+    );
   }
   await props.seek(props.seconds);
   return samples;

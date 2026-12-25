@@ -3,8 +3,8 @@
  *
  * The result contains one spatial point and two XYZ tangent vectors in the
  * ring's local frame. Tangent scale and sign are arbitrary. Supply an admitted
- * ring with stable sharpness. The fixed 512 steps approximate the masks. The
- * consumer checks whether their cross product defines a normal.
+ * ring with stable sharpness. The masks are found by iteration. Their cross
+ * product may vanish.
  */
 export namespace IAutoMovieSubdivisionRingEigenbasis {
   /**
@@ -26,8 +26,8 @@ export namespace IAutoMovieSubdivisionRingEigenbasis {
    * on the gap between the tangent subspace and remaining eigenvalues.
    *
    * All vectors are newly allocated. Their lengths and finiteness are not
-   * separately checked here; limitSubdivisionRing owns normal normalization and
-   * refusal after taking their cross product.
+   * separately checked here; limitSubdivisionRing normalizes their cross product
+   * and gives another normal where it vanishes.
    */
   export interface IResult {
     /**

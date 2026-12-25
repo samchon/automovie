@@ -5,8 +5,7 @@
  * A vertex is inside when its signed distance is at least `minimum`, so the
  * boundary itself is kept. Each edge is visited from the last vertex to the
  * first and then in order, emitting an edge's crossing before its inside end.
- * Convex intersection, mesh clearance and support tessellation relied on that
- * order before they shared this pass.
+ * Callers rely on that order.
  *
  * Every vertex's distance is read exactly once. The distance callback may
  * throw to refuse unrepresentable arithmetic. The caller owns the crossing

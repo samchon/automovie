@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedPart, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import { wayToLink } from "./wayToLink";
 import { wholeBody } from "./wholeBody";
@@ -13,10 +17,13 @@ export function frameUnknowns(
   staging: IAutoMovieResolvedStaging,
   frame: IAutoMovieResolvedFrame,
 ): readonly IAutoMovieResolvedPart.IUnknown[] {
-  if (frame.type === "fixed") return frame.body < 0 ? [] : [wayToLink(staging, frame.body, frame.link)];
+  if (frame.type === "fixed")
+    return frame.body < 0 ? [] : [wayToLink(staging, frame.body, frame.link)];
   if (frame.type === "loose") return [wholeBody(staging, frame.body)];
   return [
-    ...Array.from(frame.bodies, (body: number): IAutoMovieResolvedPart.IUnknown => wholeBody(staging, body)),
+    ...Array.from(frame.bodies, (
+      body: number,
+    ): IAutoMovieResolvedPart.IUnknown => wholeBody(staging, body)),
     ...frame.of.flatMap((one: IAutoMovieResolvedFrame) => frameUnknowns(staging, one)),
   ];
 }

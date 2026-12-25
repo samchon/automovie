@@ -4,10 +4,12 @@ import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoM
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { SQUID_BUILD } from "./SQUID_BUILD";
+import { SQUID_COLORS } from "./SQUID_COLORS";
 import { SQUID_UNITS } from "./SQUID_UNITS";
 
 type Dimension = AutoMovieArchetypeSquid.Dimension;
@@ -25,21 +27,29 @@ const SIDES = [
  * a bone, so no joint stops them, and no study that states how wide a squid
  * spreads its arms was found.
  *
- * @todo Waits for an engine function that deforms a closed soft shell by a
- *   declared strain. Then the mantle narrows with each jet, in place of the
- *   rigid tube.
+ * The channel `contraction` carries the mantle to its narrow form at the length it
+ * has. Each fin bows from its root to its edge as it beats.
  */
 export function createSquidArchetype(
   params: AutoMovieArchetypeSquid.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors: own, ...fixed } = params;
   const made = { ...SQUID_BUILD, ...build };
+  const colors = { ...SQUID_COLORS, ...own };
   const mantleLength = { dimension: "mantleLength" } as const;
   const finSpan = { dimension: "finSpan" } as const;
   const share = (factor: number) =>
     scaled<Dimension>(factor, { dimension: "mantleDiameter" });
   const along = (factor: number) => scaled<Dimension>(factor, mantleLength);
+  const mantle = (width: number) =>
+    ({
+      type: "tube",
+      stations: made.mantle.map(([place, radius]) => ({
+        y: along(place),
+        outer: share(0.5 * radius * width),
+      })),
+    }) as const;
   const mouth = share(-(made.headBack + made.mouth * made.headRadius));
   const arms = declareRadialLimbs<Dimension, Affordance>({
     count: made.arms,
@@ -53,7 +63,7 @@ export function createSquidArchetype(
       out: share(made.armSpread),
     },
     limits: {},
-    color: made.color,
+    color: colors.limbs,
   });
   const tentacles = declareRadialLimbs<Dimension, Affordance>({
     count: SIDES.length,
@@ -67,7 +77,7 @@ export function createSquidArchetype(
       out: share(made.tentacleSpread),
     },
     limits: {},
-    color: made.color,
+    color: colors.limbs,
   });
   return {
     type: "model",
@@ -87,48 +97,48 @@ export function createSquidArchetype(
         tentacleLength: "The tentacles trail.",
         mass: "The animal weighs something.",
       }),
-      constraints: [
-        {
-          terms: { finSpan: 1, mantleDiameter: -1 },
-          minimum: 0,
-          reason: "The fins reach beyond the mantle.",
-        },
-      ],
     },
     parts: [
       {
         id: "mantle",
-        color: made.color,
-        shape: {
-          type: "tube",
-          stations: made.mantle.map(([place, radius]) => ({
-            y: along(place),
-            outer: share(0.5 * radius),
-          })),
-        },
+        color: colors.body,
+        shape: mantle(1),
       },
-      {
-        id: "fins",
-        color: made.color,
+      ...SIDES.map(([side, x]) => ({
+        id: `${side}Fin`,
+        color: colors.body,
         shape: {
-          type: "extrusion",
-          depth: share(made.finThickness),
+          type: "loft" as const,
+          // The whole root along the mantle, then an edge as long as the fin is thick.
           outer: [
-            { x: 0, y: along(made.finRoot) },
-            { x: scaled<Dimension>(0.5, finSpan), y: along(made.finWidest) },
-            { x: 0, y: mantleLength },
-            { x: scaled<Dimension>(-0.5, finSpan), y: along(made.finWidest) },
-          ],
+            [0, along(made.finRoot), mantleLength] as const,
+            [
+              scaled<Dimension>(0.5 * x, finSpan),
+              difference(along(made.finWidest), share(0.5 * made.finThickness)),
+              sum(along(made.finWidest), share(0.5 * made.finThickness)),
+            ] as const,
+          ].map(([out, near, far]) =>
+            ([
+              [near, -0.5],
+              [far, -0.5],
+              [far, 0.5],
+              [near, 0.5],
+            ] as const).map(([z, up]) => ({
+              x: out,
+              y: share(up * made.finThickness),
+              z,
+            })),
+          ),
         },
-      },
+      })),
       {
         id: "head",
-        color: made.color,
+        color: colors.body,
         shape: { type: "sphere", radius: share(made.headRadius) },
       },
       ...SIDES.map(([side]) => ({
         id: `${side}Eye`,
-        color: made.eyeColor,
+        color: colors.eyes,
         shape: { type: "sphere" as const, radius: share(made.eyeRadius) },
       })),
       rodPart<Dimension>(
@@ -136,7 +146,7 @@ export function createSquidArchetype(
         share(made.funnelRadius),
         { y: share(made.funnelRoot[0]), z: share(made.funnelRoot[1]) },
         { y: share(made.funnelMouth[0]), z: share(made.funnelMouth[1]) },
-        made.color,
+        colors.body,
         false,
       ),
       ...arms.parts,
@@ -144,7 +154,7 @@ export function createSquidArchetype(
     ],
     connections: [
       placeAt<Dimension>("mantle", {}, undefined, { x: 90 }),
-      placeAt<Dimension>("fins", {}, { z: "center" }, { x: 90 }),
+      ...SIDES.map(([side]) => placeAt<Dimension>(`${side}Fin`, {})),
       placeAt<Dimension>("head", { z: share(-made.headBack) }),
       ...SIDES.map(([side, x]) =>
         placeAt<Dimension>(`${side}Eye`, {
@@ -153,8 +163,50 @@ export function createSquidArchetype(
         }),
       ),
     ],
-    joints: [...arms.joints, ...tentacles.joints],
-    entity: { effectors: [] },
+    joints: [
+      ...arms.joints,
+      ...tentacles.joints,
+      ...SIDES.map(([side, x]) => ({
+        id: `${side}Fin` as const,
+        kind: "hinge" as const,
+        at: {
+          part: null,
+          facing: { out: { x: 0, y: 0, z: x }, along: { x, y: 0, z: 0 } },
+        },
+        travel: made.finBeat,
+        reverse: made.finBeat,
+        carries: [`${side}Fin`],
+        rides: null,
+      })),
+    ],
+    rig: {
+      channels: [
+        {
+          id: "contraction",
+          unit: "share",
+          range: { least: 0, most: 1 },
+          rest: 0,
+        },
+      ],
+    },
+    bends: SIDES.map(([side, x]) => ({
+      id: `${side}FinBow`,
+      part: `${side}Fin`,
+      about: { x: 0, y: 0, z: -x },
+      turn: made.finBow,
+      longest: scaled(1 / 8, finSpan),
+      halvings: 2,
+      held: "first" as const,
+      by: { coordinate: { of: `${side}Fin` }, full: made.finBeat },
+    })),
+    formings: [
+      {
+        id: "jets",
+        part: "mantle",
+        by: { of: "contraction" },
+        rows: [{ at: 0 }, { at: 1, shape: mantle(1 - made.jet) }],
+      },
+    ],
     physics: {
       mass: { dimension: "mass" },
       material: "skin",

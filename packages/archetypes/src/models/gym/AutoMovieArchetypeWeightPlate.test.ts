@@ -3,13 +3,11 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeWeightPlate } from "./AutoMovieArchetypeWeightPlate";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-
-const location = { file: "src/models/gym/AutoMovieArchetypeWeightPlate.test.ts", line: 11, column: 18 };
 
 /** A bumper, a thin change plate and a plate with openings. */
 const PLATES: readonly Omit<AutoMovieArchetypeWeightPlate.IParams, "location">[] = [
@@ -20,7 +18,7 @@ const PLATES: readonly Omit<AutoMovieArchetypeWeightPlate.IParams, "location">[]
 
 function prepare(params: Omit<AutoMovieArchetypeWeightPlate.IParams, "location">) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeWeightPlate.create({ location, ...params }),
+    AutoMovieArchetypeWeightPlate.create({ ...params }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
   const site = (id: string) => {
@@ -67,7 +65,7 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
   test("gives a barbell's two sleeves a seat for it, past any discs already on them", (): void => {
     for (const load of [{ load: 0 }, { load: 20, stack: 0.05, disc: 0.45 }]) {
       const bar = requireArchetypeFixture(compiler.model.compile(
-        AutoMovieArchetypeBarbell.create({ location, ...GYM_INPUTS.barbell, kind: "mens", ...load }, 1),
+        AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", ...load }, 1),
       )).model;
       // The rules set 1.31 m between the inner collars, each 30 mm wide.
       const first = 1.31 / 2 + 0.03;
@@ -98,7 +96,7 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
       });
     }
     const plain = prepare(GYM_INPUTS.weightPlate).model.affordances;
-    assert.ok(plain.every(({ id }) => !id.startsWith("opening")));
+    assert.ok(plain.every(({ id }) => !id.startsWith("mouth")));
   });
 
   test("reports openings that leave no rim, no ring or no web", (): void => {
@@ -109,7 +107,7 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
       [{ span: 140 }, /web is left above/],
     ] as const) {
       const faulty = compiler.model.compile(AutoMovieArchetypeWeightPlate.create({
-        location, ...params, openings: { ...openings, ...change },
+        ...params, openings: { ...openings, ...change },
       }));
       const faults = requireDrawnFaults(faulty);
       assert.ok(faults.some((error) => reason.test(error.reason)));

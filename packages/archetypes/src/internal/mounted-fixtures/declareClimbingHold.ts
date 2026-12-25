@@ -7,16 +7,13 @@ import type {
 import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
-type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
-
 /** A ledge on a wall, gripped by its upper front lip and stood on by its top. */
 export function declareClimbingHold(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
   color: string,
-):IAutoMovieModelDeclaration<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClimbingHold.Affordance,
   Dimension
 > {
@@ -45,9 +42,7 @@ export function declareClimbingHold(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
-        grip: "hook",
         at: {
           part: "ledge",
           align: { y: "max", z: "max" },
@@ -57,7 +52,6 @@ export function declareClimbingHold(
       },
       {
         id: "toe",
-        kind: "surface",
         at: { part: "ledge", align: { y: "max" } },
         width,
         depth,
@@ -70,3 +64,6 @@ export function declareClimbingHold(
     },
   };
 }
+type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
+
+type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;

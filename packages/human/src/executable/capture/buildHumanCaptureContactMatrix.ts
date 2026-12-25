@@ -1,63 +1,49 @@
-import {
-  AutoMovieGeometryArkitChannels,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
-} from "@automovie/geometry";
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
-  AutoMovieArkitChannel,
-  AutoMovieViseme,
-  IAutoMovieBlendshapeChannel,
-  IAutoMovieCaptureInstant,
-  IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPreparationStage,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
-  IAutoMovieMeshMorphTarget,
-  IAutoMovieMotionSample,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderSceneMotion,
   AutoMovieRenderSkinReadback,
   type IAutoMovieRenderDrawScene,
-  type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderSkinReadback,
 } from "@automovie/render";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { HumanContactPieceVisitor } from "../../internal/self-contact/HumanContactPieceVisitor";
 import type { IHumanContactInspection } from "../../internal/self-contact/IHumanContactInspection";
 import type { IHumanSelfContact } from "../../internal/self-contact/IHumanSelfContact";
-import type { IHumanSelfContactDepth } from "../../internal/self-contact/IHumanSelfContactDepth";
-import type { IHumanSelfContactPocket } from "../../internal/self-contact/IHumanSelfContactPocket";
 import type { IHumanSelfContactVerdict } from "../../internal/self-contact/IHumanSelfContactVerdict";
+import type { IHumanTissuePlace } from "../../internal/self-contact/IHumanTissuePlace";
+import { drawHumanTissue } from "../../internal/self-contact/drawHumanTissue";
 import { judgeHumanSelfContact } from "../../internal/self-contact/judgeHumanSelfContact";
 import { prepareHumanContactParity } from "../../internal/self-contact/prepareHumanContactParity";
 import { prepareHumanSelfContact } from "../../internal/self-contact/prepareHumanSelfContact";
 import { readHumanContactWitness } from "../../internal/self-contact/readHumanContactWitness";
-import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
-import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
-import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
-import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
+import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
+import type { IHumanCaptureGroup } from "./IHumanCaptureGroup";
+import type { IHumanCaptureSurveyScene } from "./IHumanCaptureSurveyScene";
+import { buildHumanCaptureSurvey } from "./buildHumanCaptureSurvey";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
-import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
-import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
-import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
-import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
+import { listHumanCaptureShots } from "./listHumanCaptureShots";
+import { prepareHumanCapturePoses } from "./prepareHumanCapturePoses";
 
 /**
  * Build `<person>@contact-matrix` (#5093): seek across the poses
  * `listHumanCaptureContactPoses` lists, each from its views, one frame per
- * second. Neutral uses the subject's full-figure bounds. Close views follow
- * their posed joint. The remaining whole-figure cameras follow the original
- * selection. Adjacent views of a pose share one measured surface.
+ * second, then the whole figure of each from around, or from the front where only the
+ * face moves. Adjacent views of a pose share one measured surface.
  *
  * The skin is measured on a separate pose instance of the same prepared skin,
  * posed and expressed as the drawn model is. Each region pair's crossing
- * triangles are marked as `contact/defect` or `contact/declared`, anchored to
+ * triangles are marked as `contact/defect`, `contact/pressed` where nobody
+ * declared a press that the tissue admits, or `contact/declared`, and the soft
+ * tissue under the deepest place of each side as `contact/tissue`, anchored to
  * the person's group, and `inspectPlaced` reports every region pair of the
  * shown pose with its verdict and measurements under `human.self-contact`.
  * For distinct regions the first and second depths follow the finding key's
@@ -69,87 +55,22 @@ import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
  *
  * @returns The subject's seek, marks and inspection over the given scene.
  */
-export function buildHumanCaptureContactMatrix(input: {
-  person: string;
-  prepared: IAutoMovieHumanPreparedSkin;
-  instance: IAutoMovieRenderModelInstance;
-  root: THREE.Group;
-  scene: THREE.Scene;
-  camera: THREE.PerspectiveCamera;
-  centre: THREE.Vector3;
-  neutralDistance: number;
-  raster: number;
+export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { readback: verifyReadback = true }: {
   /**
    * Run GPU-vs-CPU skin parity readback when `inspectPlaced` receives an
    * `auditRaster`. Defaults to `true` so capture parity gates stay active;
    * pass `false` to skip WebGL readback during CPU-only self-contact surveys.
    */
-  readback?: boolean;
-  dispose: () => void;
-}): IHumanCaptureActionScene {
-  const { person, prepared, instance, root, scene, camera } = input;
-  const verifyReadback: boolean = input.readback !== false;
-  const targets: Set<string> = new Set(
-    (prepared.bodyMesh.targets ?? [])
-      .filter(
-        (target: IAutoMovieMeshMorphTarget): boolean =>
-          target.name.startsWith("viseme_") && (target.driver ?? null) === null,
-      )
-      .map((target: IAutoMovieMeshMorphTarget): string => target.name),
+  readonly readback?: boolean;
+} = {}): IHumanCaptureSurveyScene {
+  const { person, prepared, instance }: IHumanCaptureFigure = figure;
+  const poses: ReadonlyMap<IHumanCaptureAction, IHumanCaptureContactPose> = new Map(
+    listHumanCaptureContactPoses({ prepared, pose: prepareHumanCapturePoses(prepared, figure.touch) })
+      .map((pose): [IHumanCaptureAction, IHumanCaptureContactPose] => [pose.action, pose]),
   );
-  const visemes: string[] = HUMAN_CAPTURE_VISEMES.map(
-    (viseme: AutoMovieViseme): string => `viseme_${viseme}`,
-  ).filter((name: string): boolean => name === "viseme_sil" || targets.has(name));
-  const poses: IHumanCaptureContactPose[] = listHumanCaptureContactPoses(
-    prepared,
-    visemes,
-  );
-  const actions: IHumanCaptureAction[] = poses.map(
-    (pose: IHumanCaptureContactPose): IHumanCaptureAction => {
-      const channels: IAutoMovieBlendshapeChannel[] = [];
-      let visemes: IAutoMovieHumanVisemeWeights | undefined;
-      for (const [name, weight] of Object.entries(pose.expression))
-        if (AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel))
-          channels.push({ channel: name as AutoMovieArkitChannel, weight });
-        else if (name.startsWith("viseme_"))
-          (visemes ??= {})[name.slice("viseme_".length) as AutoMovieViseme] = weight;
-      return {
-        name: pose.name,
-        sample: {
-          pose: { skeleton: prepared.skeleton.id, root: null, joints: [...pose.joints] },
-          expression: channels.length === 0
-            ? null
-            : { preset: "neutral", intensity: 1, blendshapes: channels },
-        },
-        visemes,
-      };
-    },
-  );
-  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> =
-    prepareHumanCaptureSamples(prepared, actions);
-  interface IFrame {
-    action: IHumanCaptureAction;
-    pose: number;
-    view: IHumanCaptureBodyView;
-    whole: boolean;
-  }
-  const frames: IFrame[] = poses.flatMap(
-    (pose: IHumanCaptureContactPose, index: number): IFrame[] =>
-      pose.views.map((name: string): IFrame => {
-        const view: IHumanCaptureBodyView | undefined =
-          HUMAN_CAPTURE_BODY_VIEWS.find(
-            (candidate: IHumanCaptureBodyView): boolean =>
-              candidate.name === name,
-          );
-        if (view === undefined)
-          throw new Error(`Contact pose ${pose.name} names no view "${name}"`);
-        return { pose: index, action: actions[index]!, view, whole: false };
-      }),
-  );
-  for (const [index, pose] of poses.entries())
-    for (const view of HUMAN_CAPTURE_BODY_VIEWS)
-      if (pose.closeup !== null || !pose.views.includes(view.name))
-        frames.push({ pose: index, action: actions[index]!, view, whole: true });
+  const stood: IHumanCaptureAction[] = [];
+  const faced: IHumanCaptureAction[] = [];
+  for (const { action, of } of poses.values()) (of.includes("face") ? faced : stood).push(action);
   const preparing: number = performance.now();
   const contact: IHumanSelfContact = prepareHumanSelfContact(prepared);
   const preparation: number = performance.now() - preparing;
@@ -166,24 +87,38 @@ export function buildHumanCaptureContactMatrix(input: {
   let projection: number = 0;
   let regions: number = 0;
   let moved: number = 0;
-  let shown: number = 0;
-  let placed: number = -1;
-  let placementTime: number = 0;
+  let placements: number = 0;
+  let counted: number = -1;
+  const survey: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, listHumanCaptureShots([
+    ...[...poses.values()].map(({ action, of, from }): IHumanCaptureGroup => ({ actions: [action], of, ...(from && { from }) })),
+    { actions: stood, of: ["body"] },
+    { actions: faced, of: ["body"], from: ["front"] },
+  ]), {
+    onContact: (elapsed: number, selected: number, vertices: number): void => {
+      // A new placement starts its own count.
+      if (counted !== placements) {
+        [projection, regions, moved] = [0, 0, 0];
+        counted = placements;
+      }
+      projection += elapsed;
+      regions += selected;
+      moved += vertices;
+    },
+    onPlaced: (_: IHumanCaptureAction, milliseconds: number): void => {
+      measured = undefined;
+      drawing = milliseconds;
+      ++placements;
+    },
+  });
 
-  function measure(index: number): IMeasured {
+  function measure(): IMeasured {
     if (measured !== undefined) return measured;
     const start: number = performance.now();
-    const pose: IHumanCaptureContactPose = poses[index]!;
-    // The probe resolves the original channels itself. Replace both
-    // halves together so a previous expression cannot enter this pose.
-    const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.restore({
-      revision: probe.poseRevision,
-      pose: actions[index]!.sample.pose,
-      expressionWeights: pose.expression,
-    });
+    const { action, declarations }: IHumanCaptureContactPose = poses.get(survey.shown().action)!;
+    const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.applyPose(action.pose);
     if (!update.success)
-      throw new Error(`Contact pose ${pose.name}: ${update.errors.map((e) => e.reason).join("; ")}`);
-    const restored: number = performance.now() - start;
+      throw new Error(`Contact pose ${action.name}: ${update.errors.map((e) => e.reason).join("; ")}`);
+    const posing: number = performance.now() - start;
     const inspection: ReturnType<IHumanSelfContact["inspect"]> = contact.inspect(
       probe,
     );
@@ -191,8 +126,12 @@ export function buildHumanCaptureContactMatrix(input: {
       throw new Error("The contact pose belongs to a different preparation.");
     measured = {
       ...inspection,
-      placement: restored + inspection.placement,
-      verdicts: judgeHumanSelfContact(inspection.measurement.pairs, pose.declarations)
+      placement: posing + inspection.placement,
+      verdicts: judgeHumanSelfContact(
+        inspection.measurement.pairs,
+        declarations,
+        (pair) => contact.tissue(pair, inspection.positions),
+      )
         .map((
           verdict: IHumanSelfContactVerdict,
         ): IMeasured["verdicts"][number] => ({
@@ -204,13 +143,13 @@ export function buildHumanCaptureContactMatrix(input: {
   }
 
   function compareSkin(renderer: THREE.WebGLRenderer): void {
-    const current: IMeasured = measure(shown);
+    const current: IMeasured = measure();
     if (current.parity !== undefined) return;
     const reader: IAutoMovieRenderSkinReadback =
       readback ??= AutoMovieRenderSkinReadback.prepare(instance.model);
     compare ??= prepareHumanContactParity(prepared);
     current.parity = compare(
-      poses[shown]!.name,
+      survey.shown().action.name,
       (part: string): ArrayLike<number> =>
         part === "body" ? current.positions : probe.partPositions(part),
       (visit: HumanContactPieceVisitor): void => {
@@ -229,12 +168,12 @@ export function buildHumanCaptureContactMatrix(input: {
   }
 
   function pocketMeasurements(
-    pockets: IHumanSelfContactDepth["pockets"],
+    pockets: AutoMovieGeometryMeshInspectionOperations.IRegionContactDepth["pockets"],
   ): IAutoMovieInspectionDiagnostics.IMeasurement[] {
     const readings: IAutoMovieInspectionDiagnostics.IMeasurement[] = [];
     if (pockets === null) return readings;
     for (const side of [0, 1] as const) {
-      const pocket: IHumanSelfContactPocket | null = pockets[side];
+      const pocket: AutoMovieGeometryMeshInspectionOperations.IRegionContactPocket | null = pockets[side];
       const prefix: string = side === 0 ? "first" : "second";
       readings.push({
         name: prefix + " region depth",
@@ -251,32 +190,30 @@ export function buildHumanCaptureContactMatrix(input: {
     return readings;
   }
 
-  const frameRegion: ReturnType<typeof prepareHumanCaptureRegion> = prepareHumanCaptureRegion();
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
-    camera,
-  );
+  function tissueMeasurements(
+    places: IHumanSelfContactVerdict["places"],
+  ): IAutoMovieInspectionDiagnostics.IMeasurement[] {
+    return (places ?? []).flatMap((
+      { tissue }: IHumanTissuePlace,
+      side: number,
+    ): IAutoMovieInspectionDiagnostics.IMeasurement[] =>
+      tissue === null ? [] : [{
+        name: (side === 0 ? "first" : "second") + " region tissue",
+        value: tissue.thickness,
+        unit: "m",
+      }]);
+  }
+
   return {
-    frames,
-    samples,
-    scene,
-    camera,
-    durationSeconds: frames.length,
-    instants: frames.map(
-      (frame: IFrame, seconds: number): IAutoMovieCaptureInstant => ({
-        seconds,
-        label: `${poses[frame.pose]!.name} | ${frame.whole ? "body | " : ""}${frame.view.name}`,
-      }),
-    ),
-    fps: 1,
-    width: input.raster,
-    height: input.raster,
-    markKinds: [DEFECT, DECLARED],
+    ...survey,
+    markKinds: [DEFECT, PRESSED, DECLARED, TISSUE],
     marks: (): readonly IAutoMovieMark[] => {
-      const { positions, verdicts } = measure(shown);
+      const { positions, verdicts } = measure();
       return verdicts.flatMap(
         (verdict: IHumanSelfContactVerdict): IAutoMovieMark[] => {
           if (verdict.pair === null || verdict.pair.crossings === 0) return [];
           const defect: boolean = verdict.verdict !== "declared";
+          const pressed: boolean = verdict.verdict === "pressed";
           const points: number[] = [];
           for (const t of verdict.pair.triangles)
             for (let corner: number = 0; corner < 3; ++corner) {
@@ -292,11 +229,23 @@ export function buildHumanCaptureContactMatrix(input: {
                 positions[to + 2]!,
               );
             }
+          const path: string = `${person}/contact/${verdict.regions[0]}/${verdict.regions[1]}`;
+          const tissue: number[] = (verdict.places ?? []).flatMap((place) =>
+            drawHumanTissue(place, contact.indices, positions));
           return [
+            ...(tissue.length === 0 ? [] : [{
+              path: `${path}/tissue`,
+              kind: TISSUE,
+              label: "soft tissue over the bone",
+              color: 0x3e63dd,
+              shape: { type: "segments" as const, points: tissue },
+              flagged: false,
+              anchor: person,
+            }]),
             {
-              path: `${person}/contact/${verdict.regions[0]}/${verdict.regions[1]}`,
-              kind: defect ? DEFECT : DECLARED,
-              label: verdict.verdict === "unmeasured" ? "self-contact of unknown depth" : defect ? "self-contact defect" : "declared self-contact",
+              path,
+              kind: pressed ? PRESSED : defect ? DEFECT : DECLARED,
+              label: verdict.verdict === "unmeasured" ? "self-contact of unknown depth or limit" : pressed ? "press that nobody declared" : defect ? "self-contact defect" : "declared self-contact",
               color: defect ? 0xe5484d : 0xf5a524,
               shape: { type: "segments", points },
               flagged: defect,
@@ -309,11 +258,10 @@ export function buildHumanCaptureContactMatrix(input: {
     inspectPlaced: (
       sample: IAutoMovieRenderDrawScene.IPlacedSample,
     ): IAutoMovieInspectionDiagnostics => {
-      const pose: IHumanCaptureContactPose = poses[shown]!;
+      const pose: IHumanCaptureAction = survey.shown().action;
       if (verifyReadback && sample.auditRaster !== undefined)
         compareSkin(sample.auditRaster.renderer);
-      const { measurement, verdicts, placement, parity, model } = measure(shown);
-      const stats: IAutoMovieHumanSkinInstance["stats"] = probe.stats;
+      const { measurement, verdicts, placement, parity, model } = measure();
       const findings: IAutoMovieInspectionDiagnostics.IFinding[] = verdicts.map(
         (
           verdict: IMeasured["verdicts"][number],
@@ -344,9 +292,9 @@ export function buildHumanCaptureContactMatrix(input: {
                     ...(verdict.pair.depth === null ? [] : [{
                       name: "depth",
                       value: verdict.pair.depth,
-                      ...(verdict.declared === "press"
-                        ? { limit: Tolerance.FILM_SELF }
-                        : {}),
+                      ...(verdict.limit === null || verdict.declared === "touch"
+                        ? {}
+                        : { limit: verdict.limit }),
                       unit: "m" as const,
                     }]),
                     {
@@ -355,6 +303,7 @@ export function buildHumanCaptureContactMatrix(input: {
                       unit: "m2",
                     },
                     ...pocketMeasurements(verdict.pair.pockets),
+                    ...tissueMeasurements(verdict.places),
                   ],
           },
         }),
@@ -362,7 +311,7 @@ export function buildHumanCaptureContactMatrix(input: {
       findings.push({
         check: COST,
         // All views of this placement share one cost key for audit reduction.
-        key: `${pose.name}@${placementTime}`,
+        key: `${pose.name}@${placements}`,
         code: "cost",
         paths: [],
         category: "warning",
@@ -370,17 +319,7 @@ export function buildHumanCaptureContactMatrix(input: {
         message: `${pose.name}: self-contact preparation and measurement time`,
         witness: {
           measurements: [
-            {
-              name: "bindPreparations",
-              value: stats.bindPreparations,
-              unit: "calls",
-            },
-            {
-              name: "anatomyGenerations",
-              value: stats.anatomyGenerations,
-              unit: "calls",
-            },
-            { name: "poseUpdates", value: stats.poseUpdates, unit: "calls" },
+            { name: "poseUpdates", value: probe.poseRevision, unit: "calls" },
             { name: "contact preparation", value: bake, unit: "ms" },
             { name: "instance placement", value: placement, unit: "ms" },
             { name: "draw placement", value: drawing, unit: "ms" },
@@ -415,51 +354,10 @@ export function buildHumanCaptureContactMatrix(input: {
         ],
       };
     },
-    seek: async (seconds: number): Promise<void> => {
-      const frame: IFrame =
-        frames[Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))]!;
-      const pose: IHumanCaptureContactPose = poses[frame.pose]!;
-      if (placed !== frame.pose) {
-        measured = undefined;
-        const start: number = performance.now();
-        const sample: IAutoMovieMotionSample = samples.get(frame.action)!;
-        projection = 0;
-        regions = 0;
-        moved = 0;
-        AutoMovieRenderSceneMotion.applyExpression(
-          instance.model,
-          sample.expression,
-          frame.action.visemes,
-        );
-        instance.applyPose(
-          sample.pose,
-          (elapsed: number, selected: number, vertices: number): void => {
-            projection += elapsed;
-            regions += selected;
-            moved += vertices;
-          },
-        );
-        root.updateMatrixWorld(true);
-        drawing = performance.now() - start;
-        placed = frame.pose;
-        shown = frame.pose;
-        placementTime = seconds;
-      }
-      // Before and after share their camera. Derive its position from the
-      // same posed bones, independent of the contact displacement.
-      if (frame.whole || pose.closeup === null)
-        place(input.centre, input.neutralDistance, frame.view);
-      else {
-        const framing: IHumanCaptureFraming = frameRegion(
-          instance.model.bones, frame.action, pose.closeup,
-        );
-        place(framing.centre, framing.distance, frame.view, input.neutralDistance);
-      }
-    },
     dispose: (): void => {
       readback?.dispose();
       probe.dispose();
-      input.dispose();
+      figure.dispose();
     },
   };
 }
@@ -475,4 +373,6 @@ interface IMeasured extends IHumanContactInspection {
 const CHECK: string = "human.self-contact";
 const COST: string = "human.self-contact.cost";
 const DEFECT: string = "contact/defect";
+const PRESSED: string = "contact/pressed";
 const DECLARED: string = "contact/declared";
+const TISSUE: string = "contact/tissue";

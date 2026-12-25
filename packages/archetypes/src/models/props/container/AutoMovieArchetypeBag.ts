@@ -1,27 +1,30 @@
 import type {
+  AutoMovieAcousticMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAG_BUILDS } from "../../../internal/container-geometry/BAG_BUILDS";
+import { BAG_COLORS } from "../../../internal/container-geometry/BAG_COLORS";
+import { BAG_FORMS } from "../../../internal/container-geometry/BAG_FORMS";
 import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
 import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
-import { BAG_WALL } from "../../../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** A bag, case or toolbox carried by hand, on a shoulder or on the back. */
 export namespace AutoMovieArchetypeBag {
   /**
    * A carried bag: a tote open at the top with handles and a shoulder strap,
-   * its hollow reached through its `opening` and its floor the `inside`
+   * its hollow reached through its `mouth` and its floor the `inside`
    * surface, a backpack, a cabin suitcase with a telescopic handle, a
    * briefcase, a toolbox, a handbag or a duffel.
    *
@@ -36,7 +39,18 @@ export namespace AutoMovieArchetypeBag {
    * the `telescope` slider, so drawing it out raises it to the height it is
    * pulled at.
    *
-   * @param params The kind, the load and any dimension the author fixes.
+   * @example
+   *   // A satchel, by its parts: a front flap, a carry handle and a shoulder strap.
+   *   const satchel = AutoMovieArchetypeBag.create({
+   *     location,
+   *     form: { ...AutoMovieArchetypeBag.FORMS.briefcase, name: "satchel", shoulderStrap: true },
+   *     build: AutoMovieArchetypeBag.BUILDS.briefcase,
+   *     width: 0.38, height: 0.28, depth: 0.1, strapDrop: 0.5,
+   *     handleDiameter: 0.02, handleClearance: 0.05, mass: 1.1,
+   *   });
+   *
+   * @param params The kind or the parts, the load and any dimension the author
+   *   fixes.
    * @param seed The seed that picks the model when none is given and draws
    *   every dimension left free inside its band. Without a seed, a model or
    *   dimension left free is reported.
@@ -52,8 +66,8 @@ export namespace AutoMovieArchetypeBag {
     return createBagArchetype(params, seed);
   }
 
-  /** Authored thickness of an open tote's wall and bottom, metres. */
-  export const WALL: number = BAG_WALL;
+  /** Estimated thickness of an open tote's wall and bottom, metres. */
+  export const WALL: number = BAG_BUILDS.tote.wall;
 
   /**
    * How a bag is made, lengths in metres and the rest in shares. Every kind reads
@@ -75,7 +89,7 @@ export namespace AutoMovieArchetypeBag {
     /** A backpack's shoulder straps. */
     straps: IStraps;
 
-    /** Lengths of a tote's handle and strap, of its width. */
+    /** Lengths of a handle without a `handleLength` and of a shoulder strap, of the width. */
     loops: ILoops;
 
     /** The zip of a closed bag, and the thickness of a tote's. */
@@ -86,24 +100,6 @@ export namespace AutoMovieArchetypeBag {
 
     /** The forks of a suitcase's wheels. */
     fork: IFork;
-
-    /** Color of the bag's body and lid, as `#rrggbb`. */
-    coverColor: string;
-
-    /** Color of the handles and straps. */
-    webbingColor: string;
-
-    /** Color of a suitcase's pull bar and tires and of a zip's track. */
-    trimColor: string;
-
-    /** Color of the pull bar's posts, a wheel's pin and a zip's pull. */
-    metalColor: string;
-
-    /** Color of the arms of a wheel's fork. */
-    forkColor: string;
-
-    /** Color of a tote's pocket. */
-    pocketColor: string;
   }
 
   /** A retracted telescopic handle. */
@@ -133,10 +129,16 @@ export namespace AutoMovieArchetypeBag {
     high: number;
   }
 
-  /** A tote's two loops. */
+  /** The loops a bag hangs by. */
   export interface ILoops {
     handle: number;
     strap: number;
+
+    /**
+     * Radius of what holds a second handle or a worn strap off the bag, of the
+     * handle's or the strap's own.
+     */
+    post: number;
   }
 
   /** A zip. */
@@ -181,10 +183,87 @@ export namespace AutoMovieArchetypeBag {
     /** Radius of the pin, and of the wheel's bore round it. */
     pin: number;
     bore: number;
+
+    /** How much of the wheel's width its tread rounds at either side. */
+    chamfer: number;
+
+    /** The wheel's radius at its two sides, of its greatest. */
+    shoulder: number;
   }
 
-  /** The build of a bag whose author states none; all of it is authored. */
+  /** The parts of each named kind, to state another bag from. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = BAG_FORMS;
+
+  /**
+   * The parts a bag has. Its sizes, limits, handles and joints follow from them,
+   * whether or not the bag has a name among the kinds.
+   */
+  export type IForm = IOpenForm | ITopForm | IFrontForm;
+
+  /** A bag open at its top, four walls on a bottom. */
+  export interface IOpenForm extends IFormParts {
+    /** No lid. */
+    opening: "open";
+
+    /** Never: the posts of a pull bar slide inside a closed case. */
+    telescope: false;
+  }
+
+  /** A bag whose top turns up. */
+  export interface ITopForm extends IFormParts {
+    /** A lid between the walls, hinged along the back, with the handle on it. */
+    opening: "top";
+
+    /** Never: the lid lies where the posts of a pull bar would slide. */
+    telescope: false;
+  }
+
+  /** A bag that opens like a book. */
+  export interface IFrontForm extends IFormParts {
+    /** A tray before the seam, hinged along the right edge. */
+    opening: "front";
+
+    /** Whether a pull bar slides up out of the back on two posts. */
+    telescope: boolean;
+  }
+
+  interface IFormParts {
+    /** What the bag is called. */
+    name: string;
+
+    /** What it sounds like when it is set down. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /**
+     * Which size says how high the handle stands: `handleClearance`, the room
+     * under it, or `handleDrop`, its top above the body.
+     */
+    handle: "clearance" | "drop";
+
+    /** Whether a longer loop over the top hangs on a shoulder. */
+    shoulderStrap: boolean;
+
+    /** Whether two straps run up the back for a wearer. */
+    backStraps: boolean;
+  }
+
+  /** The build of a bag whose author states none; all of it is an estimate. */
   export const BUILDS: Readonly<Record<Kind, IBuild>> = BAG_BUILDS;
+
+  /**
+   * What has a color of its own:
+   *
+   * - `cover`: the body and the lid.
+   * - `webbing`: the handles and straps.
+   * - `trim`: a pull bar, the tires and a zip's track.
+   * - `metal`: the pull bar's posts, a wheel's pin and a zip's pull.
+   * - `forks`: the arms that hold the wheels.
+   * - `pocket`: a tote's pocket.
+   */
+  export type Colored = "cover" | "webbing" | "trim" | "metal" | "forks" | "pocket";
+
+  /** The colors of each kind where the author states none; a bag without a kind has a tote's. */
+  export const COLORS: Readonly<Record<Kind, Readonly<Record<Colored, string>>>> = BAG_COLORS;
 
   /**
    * The kinds of bag:
@@ -233,17 +312,21 @@ export namespace AutoMovieArchetypeBag {
   /**
    * The affordance ids:
    *
-   * - `handle`: the carrying handle above the top, gripped from above; every
+   * - `grip`: the carrying handle above the top, gripped from above; every
    *   kind.
-   * - `strap`: the top of a tote's shoulder strap, hooked over the shoulder or
+   * - `strapGrip`: the top of a tote's shoulder strap, hooked over the shoulder or
    *   the fingers.
-   * - `leftStrap`, `rightStrap`: a backpack's shoulder straps, each frame at the
+   * - `leftHandleFoot`, `rightHandleFoot`, `leftStrapFoot`, `rightStrapFoot`: the two
+   *   feet of the handle and of that strap.
+   * - `leftStrapLow`, `leftStrapHigh`, `rightStrapLow`, `rightStrapHigh`: the ends of a
+   *   backpack's shoulder straps.
+   * - `leftStrapGrip`, `rightStrapGrip`: a backpack's shoulder straps, each frame at the
    *   strap's middle with the strap's length along it so a site names its top,
    *   on the left (`-X`) and the right of a wearer who faces `-Z` with the bag
    *   on the back.
    * - `telescope`: a suitcase's telescopic handle, a slider travelling up.
-   * - `pull`: the bar of that handle, which rides the telescope.
-   * - `opening`: a tote's open top at the rim's centre, an aperture whose `+Y`
+   * - `pullGrip`: the bar of that handle, which rides the telescope.
+   * - `mouth`: a tote's open top at the rim's centre, an aperture whose `+Y`
    *   points down into the bag, the inside width along `X` by the inside depth
    *   across, through which a hand reaches in.
    * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
@@ -252,14 +335,14 @@ export namespace AutoMovieArchetypeBag {
    *   on the same floor.
    * - `lid`: a closed bag's lid, a hinge shut at zero.
    * - `lidEdge`: the free edge of a front lid, pinched to open it. A top lid is
-   *   raised by the `handle` that stands on it.
-   * - `sideHandle`: with a suitcase's `hoist`, a second bar on the left (`+X`)
+   *   raised by the `grip` that stands on it.
+   * - `supportGrip`: with a suitcase's `hoist`, a second bar on the left (`+X`)
    *   face.
-   * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
+   * - `leftWheel`, `rightWheel`: with `wheels`, each back wheel's spin.
    * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
    *   `+X`, the track it runs on and the pinched pull tab, across the top of a
    *   closed bag or over the front pocket of a tote.
-   * - `wearBack`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
+   * - `wear`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
    * - `leftStrapOpening`, `rightStrapOpening`: with `wear`, the opening between
    *   each strap and the back panel, an aperture whose `+Y` points toward the
@@ -268,23 +351,23 @@ export namespace AutoMovieArchetypeBag {
    *   its height is `strapClearance`.
    */
   export type Affordance =
-    | "handle"
-    | "strap"
-    | "leftStrap"
-    | "rightStrap"
+    | "grip"
+    | "strapGrip"
+    | `${"left" | "right"}${"Handle" | "Strap"}Foot`
+    | `${"left" | "right"}Strap${"Low" | "High" | "Grip"}`
     | "telescope"
-    | "pull"
-    | "opening"
+    | "pullGrip"
+    | "mouth"
     | "inside"
     | "lid"
     | "lidEdge"
-    | "sideHandle"
-    | "wheelSpinLeft"
-    | "wheelSpinRight"
+    | "supportGrip"
+    | "leftWheel"
+    | "rightWheel"
     | "zipSlide"
     | "zipTrack"
     | "zipPull"
-    | "wearBack"
+    | "wear"
     | "leftShoulderLoop"
     | "rightShoulderLoop"
     | "leftStrapOpening"
@@ -302,8 +385,8 @@ export namespace AutoMovieArchetypeBag {
    * - `handleDiameter`: a suitcase's, a briefcase's, a toolbox's, a duffel's or a
    *   handbag's handle bar, or a tote's or a backpack's handle and strap
    *   webbing.
-   * - `handleLength`: the carry handle's length between its two feet; every kind
-   *   but a tote.
+   * - `handleLength`: the carry handle's length between its two feet; a tote's is
+   *   the share `loops.handle` of its width until stated.
    * - `handleClearance`: the space under that handle; every kind but a tote and a
    *   handbag, whose `handleDrop` gives it.
    * - `mass`: the empty bag, kilograms.
@@ -344,12 +427,17 @@ export namespace AutoMovieArchetypeBag {
     | ISuitcaseParams
     | IBackpackParams
     | IToteParams
-    | IOtherBagParams;
+    | IOtherBagParams
+    | IFormedOpenParams
+    | IFormedClosedParams;
 
   /** A suitcase, with its cabin-limit model and pull height. */
   export interface ISuitcaseParams extends ISharedParams {
     /** Selects the suitcase. */
     kind: "suitcase";
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /**
      * Whose sizes these are. `published` takes the cited ones. A `specimen`
@@ -375,6 +463,9 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the backpack. */
     kind: "backpack";
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /** Never present: a backpack always states its own sizes. */
     sizes?: never;
 
@@ -399,6 +490,9 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the tote. */
     kind: "tote";
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /** Never present: a tote always states its own sizes. */
     sizes?: never;
 
@@ -408,7 +502,7 @@ export namespace AutoMovieArchetypeBag {
     /**
      * What was measured of the walls' cloth, its warp running upward. Without it
      * the walls are rigid. With it they are limp, held by the handle and strap
-     * above and the rigid bottom below; the pocket stays rigid.
+     * above, where these are sewn on, and the rigid bottom below; the pocket stays rigid.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
@@ -423,6 +517,9 @@ export namespace AutoMovieArchetypeBag {
   export interface IOtherBagParams extends ISharedParams {
     /** A closed bag other than the suitcase and backpack. */
     kind: Exclude<Kind, "suitcase" | "backpack" | "tote">;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /**
      * Whose sizes these are. `published` takes the cited ones. A `specimen`
@@ -440,6 +537,55 @@ export namespace AutoMovieArchetypeBag {
     model?: never;
 
     /** Never present: only a suitcase has a pull height. */
+    pull?: never;
+  }
+
+  /** An open bag by its own parts. */
+  export interface IFormedOpenParams extends IFormedParams {
+    /** The parts the bag has. */
+    form: IOpenForm;
+
+    /** What was measured of the walls' cloth, as {@link IToteParams.sheet}. */
+    sheet?: IToteParams["sheet"];
+  }
+
+  /** A closed bag by its own parts. */
+  export interface IFormedClosedParams extends IFormedParams {
+    /** The parts the bag has. */
+    form: ITopForm | IFrontForm;
+  }
+
+  /**
+   * A bag by its own parts. It has no cited sizes, so its author states each one
+   * the parts need, and its build whole, for which one of {@link BUILDS} may
+   * stand.
+   */
+  interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** What the bag is made to. */
+    build: IBuild;
+
+    /** Adds a second hoisting bar on the left face. */
+    hoist?: boolean;
+
+    /** Adds two wheels behind the back face, each in its own fork. */
+    wheels?: IWheels;
+
+    /** Stands the back straps off the panel and adds the places a wearer takes. */
+    wear?: IWear;
+
+    /** Adds a zip: across the top of a closed bag, on the pocket of an open one. */
+    zip?: IZip;
+
+    /** Never present: the author states the sizes. */
+    sizes?: never;
+
+    /** Never present: the author states the sizes. */
+    model?: never;
+
+    /** Never present: the author states `pullHeight`. */
     pull?: never;
   }
 
@@ -473,7 +619,7 @@ export namespace AutoMovieArchetypeBag {
    * - `lufthansa`: Lufthansa's, 0.55 by 0.4 by 0.23 m.
    * - `iata`: IATA's guide, 0.56 by 0.45 by 0.25 m.
    */
-  export type Model = "lufthansa" | "iata";
+  export type Model = keyof typeof BAG_MODELS.suitcase;
 
   /**
    * Each kind's models whole: a suitcase's height x width x
@@ -487,7 +633,7 @@ export namespace AutoMovieArchetypeBag {
   > = BAG_MODELS;
 
   /** The pull heights read: the two a luggage-pulling study tested. */
-  export type Pull = "pull100" | "pull110";
+  export type Pull = keyof typeof BAG_PULLS.suitcase;
 
   /**
    * Each kind's pull heights: 100 and 110 cm, tested in
@@ -500,7 +646,7 @@ export namespace AutoMovieArchetypeBag {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = BAG_BANDS;
 
   /** A carry handle's least length and clearance, the shape of `HANDLE`. */
@@ -529,10 +675,7 @@ export namespace AutoMovieArchetypeBag {
       >
     > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
-
-    /** Which bag. */
-    kind: Kind;
+    location?: IAutoMovieCompilerLocation;
 
     /** A suitcase's cabin limit; drawn from the seed when absent. */
     model?: Model;
@@ -549,6 +692,15 @@ export namespace AutoMovieArchetypeBag {
     /** What the bag is made to, over the kind's {@link BUILDS}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * What was measured of the whole cross section of its handle's and straps' webbing.
+     * Each is then limp between its two feet. Stiff when absent.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
+
     /**
      * The mass of what the bag holds, kilograms. Absent, the bag is empty and
      * publishes no load.
@@ -562,4 +714,7 @@ export namespace AutoMovieArchetypeBag {
      */
     grossLimit?: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

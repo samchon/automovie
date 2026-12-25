@@ -1,25 +1,29 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TENT_BANDS } from "./TENT_BANDS";
+import { TENT_BUILD } from "./TENT_BUILD";
+import { TENT_COLORS } from "./TENT_COLORS";
 import { TENT_UNITS } from "./TENT_UNITS";
 import { declareTent } from "./declareTent";
-
-type Dimension = AutoMovieArchetypeTent.Dimension;
 
 /** Declare UNHCR's relief family tent, or one of its form in own sizes. */
 export function createTentArchetype(
   params: AutoMovieArchetypeTent.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
-  const { kind, id, location, source, ...fixed } = params;
+  const { kind, id, location, source, cloth, build, colors, ...fixed } = params;
   return declareTent(
     {
       family: "tent",
       units: TENT_UNITS,
       seed,
-      fixed,
+      fixed: { ...fixed, canvas: fixed.canvas ?? CANVAS },
+      limits: authoredLimits<Dimension>(TENT_UNITS, {
+        canvas: "Every sheet has a thickness.",
+      }),
       choices: {
         kind: {
           value: kind,
@@ -78,5 +82,16 @@ export function createTentArchetype(
     },
     location,
     id,
+    cloth,
+    { ...TENT_BUILD, ...build },
+    { ...TENT_COLORS, ...colors },
   );
 }
+
+type Dimension = AutoMovieArchetypeTent.Dimension;
+
+/**
+ * Thickness of every sheet where its author states none, metres. Estimated: the
+ * specification states 275 to 350 g a square metre and no thickness.
+ */
+const CANVAS: number = 0.00075;

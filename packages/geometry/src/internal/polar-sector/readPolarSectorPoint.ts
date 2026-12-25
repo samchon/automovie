@@ -1,5 +1,5 @@
 import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
-
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * A section point and its first and second angle derivatives for a radius
@@ -11,8 +11,8 @@ export function readPolarSectorPoint(
   phi: number,
 ): [number[], number[], number[]] {
   const [r, r1, r2] = jet;
-  const c: number = Math.cos(phi);
-  const s: number = Math.sin(phi);
+  const c: number = cosBinary64(phi);
+  const s: number = sinBinary64(phi);
   return [
     [r * c, r * s],
     [r1 * c - r * s, r1 * s + r * c],

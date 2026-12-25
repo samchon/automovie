@@ -1,25 +1,29 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieStagedCurve, IAutoMovieStagedRelation } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedRelation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { frameBodies } from "../solve-order/frameBodies";
+import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureSource } from "./IMeasureSource";
-import { curveKnots } from "./curveKnots";
-import { cutCurve } from "./cutCurve";
+import { cutBodies } from "./cutBodies";
 import { findRelation } from "./findRelation";
 import { instantRange } from "./instantRange";
-import { lengthRange } from "./lengthRange";
 import { missingRelation } from "./missingRelation";
-import { monomialControls } from "./monomialControls";
 import { nameStatement } from "./nameStatement";
-import { rangeOf } from "./rangeOf";
-import { sourceCubics } from "./sourceCubics";
+import { prepareFramePlayer } from "./prepareFramePlayer";
+import { prepareLoads } from "./prepareLoads";
+import { sampleSeen } from "./sampleSeen";
 import { sourceOpen } from "./sourceOpen";
 
 /**
  * The force of a relation along its normal, which is `+Y` of its first frame, or across it.
  *
- * The first one is one cubic between two knots and exact. The second one is the length of
- * two cubics.
+ * It is what the contacts have to give for the played movement, so it is read from that movement
+ * at the seconds that are asked, and nothing bounds it between two of them.
  */
 export function sourceLoad(
   context: IMeasureContext,
@@ -27,40 +31,37 @@ export function sourceLoad(
   part: "normal" | "across",
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
-  const { curves } = context.motion;
-  const name: string = nameStatement(context.staging.statements[statement]!.address);
-  const relation: IAutoMovieStagedRelation | null = findRelation(context, statement);
-  if (!relation) return sourceOpen("N", `relation ${name}`);
-  if (relation.force < 0) return sourceOpen("N", `force of relation ${name}`);
-  const force: IAutoMovieStagedCurve = curves[relation.force]!;
-  const cuts: readonly number[] = [relation.interval.start, relation.interval.end, ...curveKnots(force, interval)];
-  const at = (second: number, side: AutoMovieCompilerSide): Float64Array => {
-    const values: Float64Array = new Float64Array(3);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, values);
-    return values;
-  };
-  if (part === "normal")
-    return sourceCubics(
-      "N", cuts, 0,
-      (second) => missingRelation(relation, second, "right") ?? cutCurve(force, 1, second),
-      (second) => {
-        const normal: number = at(second, "left")[1]!;
-        return missingRelation(relation, second, "left") ?? normal;
-      },
-    );
-  const across = (second: number, side: AutoMovieCompilerSide): number => {
-    const [x, , z] = at(second, side);
-    return Math.sqrt(x! ** 2 + z! ** 2);
-  };
+  const relation: IAutoMovieStagedRelation | null = findRelation(
+    context,
+    statement,
+  );
+  if (!relation)
+    return sourceOpen("N", `relation ${nameStatement(context.staging.statements[statement]!.address)}`);
+  const player: IFramePlayer = prepareFramePlayer(context, [relation.a]);
   return {
     unit: "N",
-    cuts,
-    enclose: (start, end) => {
-      const absent = missingRelation(relation, start, "right");
+    cuts: [
+      relation.interval.start,
+      relation.interval.end,
+      ...cutBodies(
+        context.motion,
+        [relation.a, relation.b].flatMap(frameBodies),
+        interval,
+      ),
+    ],
+    ...sampleSeen((second, side) => {
+      const absent = missingRelation(relation, second, side);
       if (absent) return absent;
-      const [least, most] = lengthRange([0, 2].map((axis) => monomialControls(cutCurve(force, axis, start), end - start)), 0);
-      return rangeOf({ least, most, first: across(start, "right"), last: across(end, "left") }, "proof");
-    },
-    read: (second, side) => missingRelation(relation, second, side) ?? instantRange(across(second, side)),
+      const load = prepareLoads(context, second, side)(statement);
+      if (load === null) return instantRange(0);
+      if ("type" in load) return load;
+      const placed = player.place([relation.a], second, side);
+      if ("type" in placed) return placed;
+      const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(placed[0]!.at.rotation),
+        load.force,
+      );
+      return instantRange(part === "normal" ? y : Math.sqrt(x * x + z * z));
+    }),
   };
 }

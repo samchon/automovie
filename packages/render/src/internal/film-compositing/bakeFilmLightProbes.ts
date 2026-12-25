@@ -1,5 +1,7 @@
-import { AutoMovieFilmPass } from "@automovie/film";
-import { AutoMovieGeometryFilmShading } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmPassOperations,
+  AutoMovieGeometryFilmShading,
+} from "@automovie/geometry";
 import type {
   IAutoMovieIrradianceProbe,
   IAutoMovieIrradianceVolume,
@@ -8,6 +10,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { FACES } from "./FACES";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
@@ -15,8 +19,6 @@ import type { IFace } from "./IFace";
 import type { IProbeSurface } from "./IProbeSurface";
 import { collectProbeSurfaces } from "./collectProbeSurfaces";
 import { createFilmPassTarget } from "./createFilmPassTarget";
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
-import { setDrawFault } from "../draw-faults/setDrawFault";
 import { fitProbeGrid } from "./fitProbeGrid";
 import { measureProbeRange } from "./measureProbeRange";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
@@ -73,7 +75,7 @@ export function bakeFilmLightProbes(
     message: `The bounced light is measured every ${grid.spacing.toFixed(3)} m instead of ${probes.spacing} m, because this renderer stores at most ${renderer.capabilities?.maxTextureSize} probes.`,
     category: "warning",
   });
-  const [strip] = AutoMovieFilmPass.probeTargets(grid.positions.length);
+  const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(grid.positions.length);
   const side: number = strip.height;
   const target: THREE.WebGLRenderTarget = createFilmPassTarget(
     strip,

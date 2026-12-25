@@ -1,40 +1,25 @@
-import { AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
+  IAutoMovieFigureBone,
   IAutoMovieModelReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteInput } from "./materialSiteInput";
 
-type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
-type Point = IAutoMovieVector3;
-type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
-
-interface ISeat {
-  bone: "hips";
-  point: Point;
-}
-
-interface ISurface {
-  bone: AutoMovieHumanoidBone;
-  origin: Point;
-  toward: Point;
-  centre?: Point;
-  knuckleRadius?: number;
-  thumb?: { centre: Point; radius: number };
-  height?: { floor: number; crown: number };
-  shoulders?: { leftUpperArm: Point; rightUpperArm: Point };
-  mesh: ReturnType<typeof humanPolygonMesh>;
-}
-
-export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): Result<ISeat | ISurface> {
+/**
+ * @reference [OpenSim](https://github.com/opensim-org/opensim-core): the station kept
+ * in its carrier
+ */
+export function materialSiteMesh(
+  input: ReturnType<typeof materialSiteInput>,
+): Result<ISeat | ISurface> {
   const { bone, names, observations } = input;
   try {
     const bones: Bone[] = [];
@@ -46,7 +31,8 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
     const ordered: (typeof observations[number] | null | undefined)[] = [];
     for (const observation of observations) {
       const index: number = names.indexOf(observation.joint);
-      if (index >= 0) ordered[index] = ordered[index] === undefined ? observation : null;
+      if (index >= 0)
+        ordered[index] = ordered[index] === undefined ? observation : null;
     }
     for (const [index, name] of names.entries()) {
       const item = ordered[index];
@@ -56,7 +42,8 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       if (!frame) throw new Error(`Unknown observation frame on ${name}.`);
       const unit = frame.unitsPerMetre;
       const convert = (p: Point): [number, number, number] => {
-        if (!Number.isFinite(Math.hypot(p.x, p.y, p.z))) throw new Error(`Invalid point on ${name}.`);
+        if (!Number.isFinite(Math.hypot(p.x, p.y, p.z)))
+          throw new Error(`Invalid point on ${name}.`);
         return frame.ring(p);
       };
       if (bone === "spine" && (name === "leftFoot" || name === "rightFoot")) {
@@ -72,15 +59,25 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
         throw new Error(`Missing positive T radius on ${name}.`);
       if (bone.endsWith("Hand") && name.endsWith("ThumbMetacarpal")) {
-        const [z, y, x] = convert(item.center);
+        const [x, y, z] = convert(item.center);
         thumb = { centre: { x, y, z }, radius: item.radius / unit };
         continue;
       }
-      if (name.endsWith("Hand") && !(item.wristRadius && item.wristRadius > 0 && Number.isFinite(item.wristRadius)))
+      if (
+        name.endsWith("Hand") &&
+        !(item.wristRadius &&
+        item.wristRadius > 0 &&
+        Number.isFinite(item.wristRadius))
+      )
         throw new Error(`Missing positive T wrist radius on ${name}.`);
-      const tip = name.endsWith("Distal") || (bone === "head" && (name === "head" || name === "jaw"));
+      const tip = name.endsWith("Distal") ||
+        (bone === "head" &&
+        (name === "head" ||
+        name === "jaw"));
       if (tip && !item.toward) throw new Error(`Missing tip on ${name}.`);
-      const trunk: boolean = name === "chest" || name === "hips" || name === "spine";
+      const trunk: boolean = name === "chest" ||
+        name === "hips" ||
+        name === "spine";
       const section = trunk ? item.section : undefined;
       if (trunk && (!section || !(section.depth > 0 && section.breadth > 0) ||
           !Number.isFinite(section.depth) || !Number.isFinite(section.breadth) ||
@@ -99,17 +96,24 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
         ...(name.endsWith("Hand") ? { wristRadius: item.wristRadius! / unit } : {}),
       });
     }
-    const selected = AutoMovieGeometryHumanoidRings.resolve(bones, bone).find((item) => item.bone === bone);
+    const selected = resolveRingModules(bones, bone).find(
+      (item) => item.bone === bone,
+    );
     if (!selected) throw new Error(`Missing surface for ${bone}.`);
-    const point = ([z, y, x]: readonly number[]): Point => ({ x: x!, y: y!, z: z! });
+    const point = ([x, y, z]: readonly number[]): Point => ({
+      x: x!,
+      y: y!,
+      z: z!,
+    });
     const origin: Point = point(bones[0]!.position);
     if (bone === "hips" && input.seat) {
-      // The lower ring centre is the shared vertex of the polygon's flat cap.
-      // OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
-      // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
-      const cap: IAutoMovieResolveHumanoidRingModules.IRing = selected.rings[0]!;
+      // The lower ring centre is the shared vertex of the polygon's flat cap. A station is
+      // stored in its carrier, as in OpenSim.
+      const cap: IAutoMovieRingModule.IRing = selected.rings[0]!;
       const offset: Point = {
-        x: cap.centre.z - origin.x, y: cap.centre.y - origin.y, z: cap.centre.x - origin.z,
+        x: cap.centre.x - origin.x,
+        y: cap.centre.y - origin.y,
+        z: cap.centre.z - origin.z,
       };
       if (selected.basePole || !(cap.depth > 0 && cap.breadth > 0 && offset.y < 0 &&
           Number.isFinite(Math.hypot(offset.x, offset.y, offset.z))))
@@ -119,12 +123,21 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
     const toward: Point = point(bones[0]!.tip ?? (bone.endsWith("Hand")
       ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
       : bones[1]!).position);
-    const surface: ISurface = { bone, origin, toward, mesh: humanPolygonMesh(selected) };
+    const surface: ISurface = {
+      bone,
+      origin,
+      toward,
+      ends: Object.fromEntries(bones.slice(1).map((row) => [row.bone, point(row.position)])),
+      mesh: humanPolygonMesh(selected),
+    };
     if (thumb) surface.thumb = thumb;
     if (bone.endsWith("Hand"))
-      surface.knuckleRadius = bones.find((row) => row.bone.endsWith("MiddleProximal"))!.radius;
+      surface.knuckleRadius =
+        bones.find((row) => row.bone.endsWith("MiddleProximal"))!.radius;
     if (crown !== undefined) {
-      if (!(crown > floor)) throw new Error("The crown must be above the floor.");
+      if (!(crown >
+        floor))
+        throw new Error("The crown must be above the floor.");
       surface.height = { crown, floor };
     }
     if (bone === "head" || bone === "hips") {
@@ -138,15 +151,31 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
         }
         return (low + high) * 0.5;
       };
-      surface.centre = { x: middle(0), y: middle(1), z: middle(2) };
+      surface.ends.centre = { x: middle(0), y: middle(1), z: middle(2) };
     }
-    if (bone === "chest")
-      surface.shoulders = {
-        leftUpperArm: point(bones.find((row) => row.bone === "leftUpperArm")!.position),
-        rightUpperArm: point(bones.find((row) => row.bone === "rightUpperArm")!.position),
-      };
     return { success: true, value: surface };
   } catch (error) {
     return materialSiteFailure(bone, error);
   }
+}
+type Bone = IAutoMovieFigureBone;
+type Point = IAutoMovieVector3;
+
+type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
+
+interface ISeat {
+  bone: "hips";
+  point: Point;
+}
+
+interface ISurface {
+  bone: string;
+  origin: Point;
+  toward: Point;
+  /** The other joints and the centre of the surface, by the names that the stations of regions use. */
+  ends: Record<string, Point>;
+  knuckleRadius?: number;
+  thumb?: { centre: Point; radius: number };
+  height?: { floor: number; crown: number };
+  mesh: ReturnType<typeof humanPolygonMesh>;
 }

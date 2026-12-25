@@ -1,4 +1,4 @@
-import { prepareLeafFlutter } from "../../internal/leaf-flutter/prepareLeafFlutter";
+import { prepareWindBend } from "../../internal/wind-bend/prepareWindBend";
 import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderPrepareLeavesProps } from "./IAutoMovieRenderPrepareLeavesProps";
 
@@ -21,6 +21,6 @@ export namespace AutoMovieRenderLeaves {
   export function prepare(
     props: IAutoMovieRenderPrepareLeavesProps,
   ): IAutoMovieRenderLeavesObject {
-    return prepareLeafFlutter(props);
+    return prepareWindBend(props);
   }
 }

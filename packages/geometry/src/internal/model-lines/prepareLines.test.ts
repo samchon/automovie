@@ -1,6 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import type {
-  IAutoMovieAffordance, IAutoMovieModelLine, IAutoMovieModelPart,
+  IAutoMovieModelLine, IAutoMovieModelPart, IAutoMovieModelPlace,
   IAutoMovieModelReader, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -15,9 +15,11 @@ import { prepareLines } from "./prepareLines";
 
 // A 3-4-5 triangle with a grip a quarter of the hypotenuse beyond the origin.
 const rein: IAutoMovieModelLine = {
-  id: "rein", from: { part: null, contact: "hand", overhang: 1.25 },
+  id: "strap", from: { part: null, contact: "hand", overhang: 1.25 },
   to: { part: "bit" }, radius: 0.02, length: 6.25, share: 0,
 };
+// The same rein without a length of its own, which never hangs.
+const { length: _length, ...tight } = rein;
 const state: IAutoMovieModelReader.IState = { slide: [3] };
 const along: IAutoMovieVector3 = { x: 0.6, y: 0.8, z: 0 };
 const start: IAutoMovieVector3 = { x: -0.75, y: -1, z: 0 };
@@ -31,10 +33,10 @@ function compile(lines: readonly IAutoMovieModelLine[]): IModelRecord {
     connections: [{ child: { part: "bit" }, parent: { part: null, offset: { y: 4 } } }],
     joints: [{ id: "slide", kind: "slider", at: { part: null }, carries: ["bit"], travel: 3 }],
     sites: [
-      { id: "hand", kind: "rein", symmetry: "round", at: { part: null }, length: 2.5 },
-      { id: "nock", kind: "socket", at: { part: "bit" } },
+      { id: "hand", symmetry: "round", at: { part: null }, length: 2.5 },
+      { id: "nock", at: { part: "bit" } },
     ],
-    physics: { mass: 8, material: "wood" }, entity: { effectors: [] },
+    physics: { mass: 8, material: "wood" },
     lines, materials: [], images: [], fragments: [],
   });
 }
@@ -51,22 +53,20 @@ function cylinder(parts: readonly IAutoMovieModelPart[], id: string, height: num
 test("a moving bit changes the grip, span, extent and drawn caps together", (): void => {
   const record: IModelRecord = compile([rein]);
   const reader: IAutoMovieModelReader = modelReader(record, {
-    tables: ["span", "pose", "site", "extent", "mesh", "entityPose"], sites: ["hand"],
+    tables: ["span", "pose", "site", "extent", "mesh"], sites: ["hand"],
   });
-  const root = { position: { x: 8, y: 0, z: 0 }, rotation: identity().rotation };
-  const [before, held, span, pose, extent, motion, mesh, rest, missing] = reader.batch([
-    { type: "mesh", part: "rein", state: {} },
+  const [before, held, span, pose, extent, mesh, rest, missing] = reader.batch([
+    { type: "mesh", part: "strap", state: {} },
     { type: "site", id: "hand", placement: identity(), state, u: 0 },
-    { type: "span", line: "rein", state },
+    { type: "span", line: "strap", state },
     { type: "pose", state },
-    { type: "extent", parts: ["rein"], along, state },
-    { type: "entityPose", pose: { root, travels: { slide: 3 }, links: {} } },
-    { type: "mesh", part: "rein", state },
-    { type: "span", line: "rein", state: {} },
-    { type: "extent", parts: ["rein"], along, state, geometry: "solids" },
+    { type: "extent", parts: ["strap"], along, state },
+    { type: "mesh", part: "strap", state },
+    { type: "span", line: "strap", state: {} },
+    { type: "extent", parts: ["strap"], along, state, geometry: "solids" },
   ]);
   assert.ok(before.success && held.success && span.success && pose.success && extent.success);
-  assert.ok(motion.success && mesh.success && rest.success && !missing.success);
+  assert.ok(mesh.success && rest.success && !missing.success);
   assert.ok(vclose(held.value.frame.translation, start, 1e-12));
   assert.ok(vclose(axis(held.value.frame, "x"), along, 1e-12));
   assert.ok(vclose(span.value.span.from, start, 1e-12));
@@ -74,9 +74,7 @@ test("a moving bit changes the grip, span, extent and drawn caps together", (): 
   assert.ok(nclose(span.value.span.length, 6.25, 1e-12) && !span.value.span.slack);
   assert.ok(nclose(rest.value.span.length, 5.25, 1e-12) && rest.value.span.slack);
   assert.ok(nclose(extent.value.min, -1.25, 1e-12) && nclose(extent.value.max, 5, 1e-12));
-  assert.ok(vclose(motion.value.placement.translation, root.position, 1e-12));
-  for (const parts of [motion.value.parts, pose.value.parts])
-    cylinder(parts, "rein", 6.25, { x: 1.125, y: 1.5, z: 0 }, along);
+  cylinder(pose.value.parts, "strap", 6.25, { x: 1.125, y: 1.5, z: 0 }, along);
   const vertices: ArrayLike<number> = mesh.value.mesh.positions;
   let low: number = Infinity;
   let high: number = -Infinity;
@@ -94,29 +92,24 @@ test("two strings meet at a moving nock without rotating it or assuming a rest l
     to: { part: "bit", contact: "nock" }, radius: 0.02, share: 0,
   })));
   const reader: IAutoMovieModelReader = modelReader(record, {
-    tables: ["span", "pose", "entityPose", "site"], sites: ["nock"],
+    tables: ["span", "pose", "site"], sites: ["nock"],
   });
-  const [upper, lower, pose, nock, motion] = reader.batch([
+  const [upper, lower, pose, nock] = reader.batch([
     { type: "span", line: "upper", state }, { type: "span", line: "lower", state },
     { type: "pose", state }, { type: "site", id: "nock", state, placement: identity() },
-    { type: "entityPose", pose: {
-      root: { position: identity().translation, rotation: identity().rotation }, travels: { slide: 3 }, links: {},
-    } },
   ]);
-  assert.ok(upper.success && lower.success && pose.success && nock.success && motion.success);
+  assert.ok(upper.success && lower.success && pose.success && nock.success);
   for (const { span } of [upper.value, lower.value]) {
     assert.ok(vclose(span.to, finish, 1e-12));
     assert.ok(nclose(span.length, 5, 1e-12) && !span.slack);
   }
   assert.ok(vclose(axis(nock.value.frame, "x"), { x: 1, y: 0, z: 0 }, 1e-12));
-  for (const parts of [pose.value.parts, motion.value.parts]) {
-    cylinder(parts, "lower", 5, { x: 1.5, y: 2, z: 0 }, along);
-    cylinder(parts, "upper", 5, { x: 1.5, y: 6, z: 0 }, { x: 0.6, y: -0.8, z: 0 });
-  }
+  cylinder(pose.value.parts, "lower", 5, { x: 1.5, y: 2, z: 0 }, along);
+  cylinder(pose.value.parts, "upper", 5, { x: 1.5, y: 6, z: 0 }, { x: 0.6, y: -0.8, z: 0 });
 });
 
 test("a new grip placement changes both tails but preserves the measured rest mass", (): void => {
-  const record: IModelRecord = compile([{ ...rein, share: 0.25,
+  const record: IModelRecord = compile([{ ...tight, share: 0.25,
     to: { part: "bit", contact: "nock", overhang: 0.5 } }]);
   const reader: IAutoMovieModelReader = modelReader(record, { tables: ["repose"], sites: [] });
   const [moved, direct, coincident] = reader.batch([
@@ -126,7 +119,7 @@ test("a new grip placement changes both tails but preserves the measured rest ma
   ]);
   assert.ok(moved.success && !direct.success && !coincident.success);
   const left: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
-  cylinder(moved.value.model.parts, "rein", 4.75, { x: 1.875, y: 4, z: 0 }, left);
+  cylinder(moved.value.model.parts, "strap", 4.75, { x: 1.875, y: 4, z: 0 }, left);
   for (const site of moved.value.model.affordances)
     if (site.id === "hand" || site.id === "nock") assert.ok(vclose(axis(site.frame, "x"), left, 1e-12));
   assert.ok(nclose(moved.value.model.masses.rein!, 2, 1e-12));
@@ -138,30 +131,24 @@ test("a slider base stays fixed while its carried socket travels", (): void => {
     id: "cord", from: { part: null, contact: "slide" }, to: { part: "bit", contact: "nock" },
     radius: 0.02, share: 0,
   }]);
-  const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose", "entityPose"], sites: [] });
-  const [pose, motion] = reader.batch([
-    { type: "pose", state },
-    { type: "entityPose", pose: {
-      root: { position: identity().translation, rotation: identity().rotation }, travels: { slide: 3 }, links: {},
-    } },
-  ]);
-  assert.ok(pose.success && motion.success);
-  for (const parts of [pose.value.parts, motion.value.parts])
-    cylinder(parts, "cord", 5, { x: 1.5, y: 2, z: 0 }, along);
+  const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose"], sites: [] });
+  const pose = reader.read({ type: "pose", state });
+  assert.ok(pose.success);
+  cylinder(pose.value.parts, "cord", 5, { x: 1.5, y: 2, z: 0 }, along);
 });
 
 test("a span moves only its anchors and a full pose shares those same reads", (): void => {
-  const { model } = compile([rein]);
+  const { model } = compile([tight]);
   let parts: number = 0;
   let sites: number = 0;
   const pose = prepareLines(model.spans, model.parts, model.affordances)(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => { parts++; return part; },
-    (site: IAutoMovieAffordance): IAutoMovieAffordance => { sites++; return site; },
+    (site: IAutoMovieModelPlace): IAutoMovieModelPlace => { sites++; return site; },
   );
   for (let i: number = 0; i < 2; ++i) assert.ok(nclose(pose.span(model.spans[0]!).length, 5.25, 1e-12));
   assert.equal(parts, 1);
   assert.equal(sites, 1);
-  cylinder(pose.parts, "rein", 5.25, { x: 0, y: 1.375, z: 0 }, { x: 0, y: 1, z: 0 });
+  cylinder(pose.parts, "strap", 5.25, { x: 0, y: 1.375, z: 0 }, { x: 0, y: 1, z: 0 });
   assert.ok(vclose(axis(pose.affordances.find((s) => s.id === "hand")!.frame, "x"), { x: 0, y: 1, z: 0 }, 1e-12));
   assert.equal(parts, 1);
   assert.equal(sites, model.affordances.length);
@@ -175,7 +162,7 @@ test("a flat line keeps its width where its first end carries it, square to the 
     connections: [{ parent: { part: null, turn: { y: 90 } }, child: { part: "arm" } }],
     parts: [{ id: "arm", shape: { type: "box", width: 1, depth: 1, height: 1 }, density: 0 }],
     joints: [{ id: "turn", kind: "hinge", at: { part: null }, carries: ["arm"], travel: 90 }],
-    physics: { mass: 1, material: "leather" }, entity: { effectors: [] }, materials: [], images: [], fragments: [],
+    physics: { mass: 1, material: "leather" }, materials: [], images: [], fragments: [],
     lines: ["part", "model"].map((axes): IAutoMovieModelLine => ({
       id: axes, from: { part: "arm", ...(axes === "model" && { axes }) }, to: { part: null, offset: { y: 4 } },
       // The width leans half along the line and is laid square to it.

@@ -27,8 +27,8 @@ describe("observeMetaballs", () => {
       const center: Point = [0, 0, 0];
       for (const j of [a, b, c])
         for (let d: number = 0; d < 3; ++d)
-          center[d] = center[d]! + part.verticesMm[j]![d]! / 3;
-      const i: number = part.verticesMm.push(center) - 1;
+          center[d] = center[d]! + part.vertices[j]![d]! / 3;
+      const i: number = part.vertices.push(center) - 1;
       part.triangles.push([a, b, i], [b, c, i], [c, a, i]);
       const before: string = JSON.stringify(source);
       const outcome: IAutoMovieRecoveryResult<Artifact> = Observation.observeMetaballs(source, policy);
@@ -36,7 +36,7 @@ describe("observeMetaballs", () => {
       assert.equal(JSON.stringify(source), before);
       const json: string = JSON.stringify(outcome.value);
       assert.equal(json, JSON.stringify(Observation.observeMetaballs(source, policy).value));
-      assert.ok(!json.includes("triangles") && !json.includes("verticesMm"));
+      assert.ok(!json.includes("triangles") && !json.includes("vertices"));
       const replay: IAutoMovieRecoveryResult<Artifact.IReplay> =
         Reconstruction.reconstructMetaballs(json, { spacing: r / 6000 });
       assert.ok(replay.value);
@@ -54,6 +54,37 @@ describe("observeMetaballs", () => {
           p[2] * mesh.normals[j + 2]! > 0);
       }
     }
+  });
+
+  test("fits the same field to one surface in millimetres, inches and metres", () => {
+    const reference = Observation.observeMetaballs(createMetaballSource(), policy);
+    assert.ok(reference.success && reference.type === "complete");
+    const expected = reference.value.parts[0]!.field!.balls;
+    for (const metresPerUnit of [0.0254, 1]) {
+      const source: Artifact.ISource = createMetaballSource();
+      source.registration.metresPerUnit = metresPerUnit;
+      const part: Artifact.IComponent = source.components[0]!;
+      part.vertices = part.vertices.map(
+        ([x, y, z]): Point => [x * 0.001 / metresPerUnit, y * 0.001 / metresPerUnit, z * 0.001 / metresPerUnit],
+      );
+      const result = Observation.observeMetaballs(source, policy);
+      assert.ok(result.success && result.type === "complete");
+      const balls = result.value.parts[0]!.field!.balls;
+      assert.equal(balls.length, expected.length);
+      for (const [index, { center, radius }] of expected.entries()) {
+        // The fit itself ends within the declared 4 mm of the surface.
+        assert.ok(Math.abs(balls[index]!.radius - radius) <= 0.004);
+        for (const axis of [0, 1, 2] as const)
+          assert.ok(Math.abs(balls[index]!.center[axis] - center[axis]) <= 0.004);
+      }
+    }
+    // A unit without a length is read as millimetres and named.
+    const source: Artifact.ISource = createMetaballSource();
+    source.registration.metresPerUnit = 0;
+    const assumed = Observation.observeMetaballs(source, policy);
+    assert.ok(assumed.success && assumed.type === "partial");
+    assert.deepEqual(assumed.value, reference.value);
+    assert.ok(assumed.warnings?.some(({ reason }): boolean => reason.startsWith("registration.metresPerUnit is 0.")));
   });
 
   test("grows new supports for a blended pair and reports a restricted fit", () => {
@@ -97,7 +128,7 @@ describe("observeMetaballs", () => {
     const source: Artifact.ISource = createMetaballSource();
     const part: Artifact.IComponent = source.components[0]!;
     const vertex: number = part.triangles[0]![0];
-    part.triangles[0]![0] = part.verticesMm.push([...part.verticesMm[vertex]!]) - 1;
+    part.triangles[0]![0] = part.vertices.push([...part.vertices[vertex]!]) - 1;
     // The torn corner opens its two edges on both sides.
     const torn = Observation.observeMetaballs(source, policy);
     assert.ok(torn.success && torn.type === "partial");
@@ -114,10 +145,10 @@ describe("observeMetaballs", () => {
       [(): void => { part.triangles[0]![0] = -1; }, "Triangles left out for a missing or repeated corner: 1."],
       [(): void => {
         const [a, b] = part.triangles[0]!;
-        part.verticesMm[a] = [...part.verticesMm[b]!];
+        part.vertices[a] = [...part.vertices[b]!];
       }, "Triangles left out for a missing or repeated corner: 1."],
       // Drive the north pole through a face of the opposite hemisphere.
-      [(): void => { part.verticesMm[4] = [4, 7, -75]; }, "Self-crossing surface."],
+      [(): void => { part.vertices[4] = [4, 7, -75]; }, "Self-crossing surface."],
     ] as const) {
       const original: Artifact.IComponent = structuredClone(part);
       invalid();
@@ -139,7 +170,7 @@ describe("observeMetaballs", () => {
     assert.deepEqual(inward.value.parts[0]!.diagnostics, ["The surface pointed inward and was turned."]);
     assert.equal(Observation.observeMetaballs(source, { ...aliases, sourceOrientationSign: -1 }).type, "complete");
     // Without a triangle that has an area nothing can be fitted.
-    part.triangles = [[0, 0, 1], [0, 1, part.verticesMm.length]];
+    part.triangles = [[0, 0, 1], [0, 1, part.vertices.length]];
     const empty = Observation.observeMetaballs(source, aliases);
     assert.ok(empty.type === "refused" && empty.value === null);
   });

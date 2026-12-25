@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { neckReach } from "../garment-shirt/neckReach";
+import { HUEY_HOOD } from "./HUEY_HOOD";
 import { hoodHalf } from "./hoodHalf";
 import { hoodString } from "./hoodString";
 
@@ -8,32 +11,19 @@ const SIDES = ["left", "right"] as const;
 
 /**
  * A hood of two halves, each as long at its base as its side of the neck, sewn
- * together from the nape over the crown. A pullover's is sewn up below the rim,
- * and a zipper's closes there.
+ * together from the nape over the crown. Over a front without a zipper it is sewn up
+ * below the rim, and a zipper closes it there.
  */
 export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
-  const closed: boolean = params.kind === "pullover";
+  const closed: boolean = params.stations === undefined;
   const neck: readonly string[] = ["placket", "front", "back"];
   const up: boolean = params.hoodUp;
+  const hood: Hoodie.IHood = { ...HUEY_HOOD, ...params.hood };
   const strings = params.strings && hoodString(params.strings, up);
   return {
     figures: [
       { id: "head", value: params.head },
-      // Neither the front nor the back of the neckline is longer than the way
-      // down the torso and out to the shoulder.
-      ...SIDES.map((side) => ({
-        id: `${side}.neckReach`,
-        value: {
-          type: "product" as const,
-          values: [
-            2,
-            {
-              type: "sum" as const,
-              values: [params.torso, (params[side] ?? params.left).shoulder],
-            },
-          ],
-        },
-      })),
+      ...neckReach(params),
     ],
     unknowns: SIDES.map((side) => ({
       id: `${side}.hoodBase`,
@@ -54,6 +44,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
     pieces: [
       ...SIDES.map((side) =>
         hoodHalf({
+          hood,
           side,
           up,
           closed,
@@ -121,6 +112,8 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
     ],
     limits: [
       ...(strings?.limits ?? []),
+      ...garmentLimits("hood", hood, ["height", "closure", "depth"], { above: 0, reason: "a hood has a height and a depth" }),
+      ...garmentLimits("hood", hood, ["angle", "cutback", "pitch", "handle"], { reason: "a share is a finite number" }),
       {
         path: "head",
         value: params.head,

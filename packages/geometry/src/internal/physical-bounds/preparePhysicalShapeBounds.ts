@@ -8,6 +8,9 @@ import type {
 import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
+import { boundTurnedBox } from "./boundTurnedBox";
+import { boundTurnedPoints } from "./boundTurnedPoints";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
 import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBoundsFromFrame";
 
@@ -15,6 +18,7 @@ import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBound
 export function preparePhysicalShapeBounds(
   shape: IAutoMoviePhysicalShape,
 ): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult {
+  const matrix: Float64Array = new Float64Array(9);
   const own: IAutoMovieRigidTransform = shape.transform;
   const ox: number = own.position.x;
   const oy: number = own.position.y;
@@ -66,43 +70,17 @@ export function preparePhysicalShapeBounds(
     return (pose) => {
       const origin: IAutoMovieVector3 = pose.position;
       const rot: IAutoMovieRigidTransform["rotation"] = pose.rotation;
-      const qx: number = rot.x;
-      const qy: number = rot.y;
-      const qz: number = rot.z;
-      const qw: number = rot.w;
-      const xx: number = 2 * qx * qx;
-      const yy: number = 2 * qy * qy;
-      const zz: number = 2 * qz * qz;
-      const xy: number = 2 * qx * qy;
-      const xz: number = 2 * qx * qz;
-      const yz: number = 2 * qy * qz;
-      const wx: number = 2 * qw * qx;
-      const wy: number = 2 * qw * qy;
-      const wz: number = 2 * qw * qz;
-      const m00: number = 1 - yy - zz;
-      const m01: number = xy - wz;
-      const m02: number = xz + wy;
-      const m10: number = xy + wz;
-      const m11: number = 1 - xx - zz;
-      const m12: number = yz - wx;
-      const m20: number = xz - wy;
-      const m21: number = yz + wx;
-      const m22: number = 1 - xx - yy;
-      const cx: number = hasOffset
-        ? origin.x + (m00 * ox + m01 * oy + m02 * oz)
-        : origin.x;
-      const cy: number = hasOffset
-        ? origin.y + (m10 * ox + m11 * oy + m12 * oz)
-        : origin.y;
-      const cz: number = hasOffset
-        ? origin.z + (m20 * ox + m21 * oy + m22 * oz)
-        : origin.z;
-      const ex: number = Math.abs(m00 * ax + m01 * ay + m02 * az) * halfLength +
+      writeRotationMatrix(matrix, rot.x, rot.y, rot.z, rot.w);
+      const cx: number = hasOffset ? origin.x + turned(0) : origin.x;
+      const cy: number = hasOffset ? origin.y + turned(3) : origin.y;
+      const cz: number = hasOffset ? origin.z + turned(6) : origin.z;
+      const reach = (row: number): number =>
+        Math.abs(
+          matrix[row]! * ax + matrix[row + 1]! * ay + matrix[row + 2]! * az,
+        ) *
+          halfLength +
         radius;
-      const ey: number = Math.abs(m10 * ax + m11 * ay + m12 * az) * halfLength +
-        radius;
-      const ez: number = Math.abs(m20 * ax + m21 * ay + m22 * az) * halfLength +
-        radius;
+      const [ex, ey, ez] = [reach(0), reach(3), reach(6)];
       return {
         min: { x: cx - ex, y: cy - ey, z: cz - ez },
         max: { x: cx + ex, y: cy + ey, z: cz + ez },
@@ -143,31 +121,8 @@ export function preparePhysicalShapeBounds(
         const qy: number = pw * by - px * bz + py * bw + pz * bx;
         const qz: number = pw * bz + px * by - py * bx + pz * bw;
         const qw: number = pw * bw - px * bx - py * by - pz * bz;
-        const xx: number = 2 * qx * qx;
-        const yy: number = 2 * qy * qy;
-        const zz: number = 2 * qz * qz;
-        const xy: number = 2 * qx * qy;
-        const xz: number = 2 * qx * qz;
-        const yz: number = 2 * qy * qz;
-        const wx: number = 2 * qw * qx;
-        const wy: number = 2 * qw * qy;
-        const wz: number = 2 * qw * qz;
-        const ex: number =
-          Math.abs(1 - yy - zz) * hx +
-            Math.abs(xy - wz) * hy +
-            Math.abs(xz + wy) * hz;
-        const ey: number =
-          Math.abs(xy + wz) * hx +
-            Math.abs(1 - xx - zz) * hy +
-            Math.abs(yz - wx) * hz;
-        const ez: number =
-          Math.abs(xz - wy) * hx +
-            Math.abs(yz + wx) * hy +
-            Math.abs(1 - xx - yy) * hz;
-        return {
-          min: { x: cx - ex, y: cy - ey, z: cz - ez },
-          max: { x: cx + ex, y: cy + ey, z: cz + ez },
-        };
+        writeRotationMatrix(matrix, qx, qy, qz, qw);
+        return boundTurnedBox(matrix, cx, cy, cz, hx, hy, hz);
       };
     }
   }
@@ -184,66 +139,18 @@ export function preparePhysicalShapeBounds(
           )?.[PHYSICAL_HULL_COORDS]
         : undefined;
     if (prepacked !== undefined && prepacked.length > 0) {
-      const coordLength: number = prepacked.length;
       const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
       return (pose) => {
         const origin: IAutoMovieVector3 = pose.position;
         const rot: IAutoMovieRigidTransform["rotation"] = pose.rotation;
-        const qx: number = rot.x;
-        const qy: number = rot.y;
-        const qz: number = rot.z;
-        const qw: number = rot.w;
-        const xx: number = 2 * qx * qx;
-        const yy: number = 2 * qy * qy;
-        const zz: number = 2 * qz * qz;
-        const xy: number = 2 * qx * qy;
-        const xz: number = 2 * qx * qz;
-        const yz: number = 2 * qy * qz;
-        const wx: number = 2 * qw * qx;
-        const wy: number = 2 * qw * qy;
-        const wz: number = 2 * qw * qz;
-        const m00: number = 1 - yy - zz;
-        const m01: number = xy - wz;
-        const m02: number = xz + wy;
-        const m10: number = xy + wz;
-        const m11: number = 1 - xx - zz;
-        const m12: number = yz - wx;
-        const m20: number = xz - wy;
-        const m21: number = yz + wx;
-        const m22: number = 1 - xx - yy;
-        let minX: number = Infinity;
-        let minY: number = Infinity;
-        let minZ: number = Infinity;
-        let maxX: number = -Infinity;
-        let maxY: number = -Infinity;
-        let maxZ: number = -Infinity;
-        for (let o: number = 0; o < coordLength; o += 3) {
-          const px: number = prepacked[o]!;
-          const py: number = prepacked[o + 1]!;
-          const pz: number = prepacked[o + 2]!;
-          const x: number = m00 * px + m01 * py + m02 * pz;
-          const y: number = m10 * px + m11 * py + m12 * pz;
-          const z: number = m20 * px + m21 * py + m22 * pz;
-          if (x < minX) minX = x;
-          if (y < minY) minY = y;
-          if (z < minZ) minZ = z;
-          if (x > maxX) maxX = x;
-          if (y > maxY) maxY = y;
-          if (z > maxZ) maxZ = z;
-        }
-        const cx: number = hasOffset
-          ? origin.x + (m00 * ox + m01 * oy + m02 * oz)
-          : origin.x;
-        const cy: number = hasOffset
-          ? origin.y + (m10 * ox + m11 * oy + m12 * oz)
-          : origin.y;
-        const cz: number = hasOffset
-          ? origin.z + (m20 * ox + m21 * oy + m22 * oz)
-          : origin.z;
-        return {
-          min: { x: cx + minX, y: cy + minY, z: cz + minZ },
-          max: { x: cx + maxX, y: cy + maxY, z: cz + maxZ },
-        };
+        writeRotationMatrix(matrix, rot.x, rot.y, rot.z, rot.w);
+        return boundTurnedPoints(
+          prepacked,
+          matrix,
+          hasOffset ? origin.x + turned(0) : origin.x,
+          hasOffset ? origin.y + turned(3) : origin.y,
+          hasOffset ? origin.z + turned(6) : origin.z,
+        );
       };
     }
     const source: readonly IAutoMovieVector3[] =
@@ -272,56 +179,11 @@ export function preparePhysicalShapeBounds(
         safe = false;
     }
     if (safe) {
-      const coordLength: number = count * 3;
       return (pose) => {
         const origin: IAutoMovieVector3 = pose.position;
         const rot: IAutoMovieRigidTransform["rotation"] = pose.rotation;
-        const qx: number = rot.x;
-        const qy: number = rot.y;
-        const qz: number = rot.z;
-        const qw: number = rot.w;
-        const xx: number = 2 * qx * qx;
-        const yy: number = 2 * qy * qy;
-        const zz: number = 2 * qz * qz;
-        const xy: number = 2 * qx * qy;
-        const xz: number = 2 * qx * qz;
-        const yz: number = 2 * qy * qz;
-        const wx: number = 2 * qw * qx;
-        const wy: number = 2 * qw * qy;
-        const wz: number = 2 * qw * qz;
-        const m00: number = 1 - yy - zz;
-        const m01: number = xy - wz;
-        const m02: number = xz + wy;
-        const m10: number = xy + wz;
-        const m11: number = 1 - xx - zz;
-        const m12: number = yz - wx;
-        const m20: number = xz - wy;
-        const m21: number = yz + wx;
-        const m22: number = 1 - xx - yy;
-        let minX: number = Infinity;
-        let minY: number = Infinity;
-        let minZ: number = Infinity;
-        let maxX: number = -Infinity;
-        let maxY: number = -Infinity;
-        let maxZ: number = -Infinity;
-        for (let o: number = 0; o < coordLength; o += 3) {
-          const px: number = coords[o]!;
-          const py: number = coords[o + 1]!;
-          const pz: number = coords[o + 2]!;
-          const x: number = m00 * px + m01 * py + m02 * pz;
-          const y: number = m10 * px + m11 * py + m12 * pz;
-          const z: number = m20 * px + m21 * py + m22 * pz;
-          if (x < minX) minX = x;
-          if (y < minY) minY = y;
-          if (z < minZ) minZ = z;
-          if (x > maxX) maxX = x;
-          if (y > maxY) maxY = y;
-          if (z > maxZ) maxZ = z;
-        }
-        return {
-          min: { x: origin.x + minX, y: origin.y + minY, z: origin.z + minZ },
-          max: { x: origin.x + maxX, y: origin.y + maxY, z: origin.z + maxZ },
-        };
+        writeRotationMatrix(matrix, rot.x, rot.y, rot.z, rot.w);
+        return boundTurnedPoints(coords, matrix, origin.x, origin.y, origin.z);
       };
     }
   }
@@ -339,4 +201,9 @@ export function preparePhysicalShapeBounds(
     center.z = origin.z + center.z;
     return fromFrame(center, multiplyQuaternion(pose.rotation, own.rotation));
   };
+
+  /** One coordinate of the turned offset of the shape, by the row that starts there. */
+  function turned(row: number): number {
+    return matrix[row]! * ox + matrix[row + 1]! * oy + matrix[row + 2]! * oz;
+  }
 }

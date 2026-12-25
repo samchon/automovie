@@ -7,8 +7,6 @@ import { SQUASH_COURT_REFERENCE } from "./SQUASH_COURT_REFERENCE";
 import { SQUASH_COURT_UNITS } from "./SQUASH_COURT_UNITS";
 import { declareSquashCourt } from "./declareSquashCourt";
 
-type Dimension = AutoMovieArchetypeSquashCourt.Dimension;
-
 /** Declare a squash court, the World Squash Federation's unless sizes are stated. */
 export function createSquashCourtArchetype(
   params: AutoMovieArchetypeSquashCourt.IParams,
@@ -33,11 +31,6 @@ export function createSquashCourtArchetype(
             minimum: 0,
             reason: "The short line lies on the floor.",
           },
-          {
-            terms: { front: 1, tin: -1 },
-            minimum: 0,
-            reason: "The tin ends below the front wall's out line.",
-          },
         ],
       },
       SQUASH_COURT_REFERENCE,
@@ -45,3 +38,5 @@ export function createSquashCourtArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSquashCourt.Dimension;

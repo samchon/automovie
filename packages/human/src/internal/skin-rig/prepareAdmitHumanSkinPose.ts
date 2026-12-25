@@ -1,101 +1,141 @@
 import {
-  AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as JointRom,
-  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigRoomOperations as RigRoom,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
-  IAutoMovieConstraintValidation,
+  AutoMovieStagingUnit,
   IAutoMovieGeometryError,
-  IAutoMovieHelperPose,
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieJointPose,
-  IAutoMoviePose,
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigPose,
 } from "@automovie/interface";
 
+import { ROW_MISS } from "../figure-rig/ROW_MISS";
 import { humanResultFailure } from "../result/humanResultFailure";
+import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
 
 /**
- * Read which pose a skin draws of the one it is asked for.
+ * Read which pose a skin draws of the one that it is asked for, and tell the difference.
  *
- * A joint or helper past its limit is drawn as asked, but a helper that follows
- * a moving joint stops at its limit. One that the skin does not have is left
- * out, and of a repeated one the last counts. A root without a rotation stands
- * upright, and a helper keeps its size when asked for one that is not above zero. A pose of another skeleton moves the joints that this one
- * has too. Each of these is named by a warning.
+ * Every pose is drawn. A channel that this face lacks plays on its neighbours. A value past what
+ * the rig admits stops there, a value for something that the skin does not have is left out, and of
+ * two values for one coordinate the last counts. A root without a rotation stands upright, and one
+ * whose rotation has another length than 1 is drawn as it is. A joint of the face that is stated
+ * itself stands there, whatever the channels ask that move it otherwise. Each of these is named by a
+ * warning.
  */
 export function prepareAdmitHumanSkinPose(
-  { skeleton, jointAxes }: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jointAxes">,
-): (pose: IAutoMoviePose) => { drawn: IAutoMoviePose; warnings: IAutoMovieGeometryError[] } {
-  const known: ReadonlySet<AutoMovieHumanoidBone> = new Set(skeleton.bones.map(({ bone }) => bone));
-  const helpers: ReadonlySet<AutoMovieSkinHelperBone> = new Set(skeleton.helpers?.map(({ bone }) => bone));
-  // The gate that motion's poses pass, on the skin's own axes.
-  const scans: Map<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
-  for (const bone of skeleton.bones)
-    if (bone.constraint !== null)
-      scans.set(bone.bone, JointRom.prepareScanBoneRom(
-        bone, bone.constraint, jointAxes[bone.bone] ?? AutoMovieGeometryHumanoidJointAxes[bone.bone],
-      ));
+  rig: RigPose.INumberedRig,
+): (
+  pose: IAutoMovieRigPose,
+) => { drawn: IAutoMovieRigPose; warnings: IAutoMovieGeometryError[] } {
+  const numberOf: (name: IAutoMovieRigCoordinate) => number = RigPose.prepareRigNumbers(rig.coordinates);
+  const has = (coordinate: IAutoMovieRigCoordinate): boolean => numberOf(coordinate) >= 0;
+  /** What the channels of the face move, with the coupling by which they do. */
+  const driven: ReadonlyMap<number, RigRoom.RigCoupling> = new Map(
+    rig.couplings.flatMap((coupling): [number, RigRoom.RigCoupling][] => {
+      const follower: number | undefined =
+        RigRoom.followersOf(coupling).find((one) => rig.coordinates[one]!.link >= 0);
+      return follower !== undefined &&
+        RigRoom.leadersOf(coupling, follower).some((one) => rig.coordinates[one]!.link < 0)
+        ? [[follower, coupling]]
+        : [];
+    }),
+  );
 
   return (pose) => {
     const warnings: IAutoMovieGeometryError[] = [];
-    const warn = (reason: string, value: unknown, expected: string, path: string = "$input.pose"): void => {
+    const warn = (reason: string, path: string, value: unknown, expected: string): void => {
       const [finding] = humanResultFailure(reason, path, value, expected, "mesh").errors;
       warnings.push({ ...finding!, severity: "warning" });
     };
-    const drawn: IAutoMoviePose = { ...pose, skeleton: skeleton.id };
-    if (pose.skeleton !== skeleton.id)
-      warn(`The pose is of the skeleton "${pose.skeleton}". The joints that this skin has too are drawn.`, pose.skeleton, `the skeleton "${skeleton.id}"`);
-    if (pose.root !== null) {
-      const { x, y, z, w } = pose.root.rotation;
-      if (Math.hypot(x, y, z, w) < 1e-6) {
-        warn("The root has a rotation of no length. It is drawn upright.", pose.root.rotation, "a rotation of unit length");
-        drawn.root = { ...pose.root, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    let { root }: IAutoMovieRigPose = pose;
+    if (root !== null) {
+      const { x, y, z, w } = root.rotation;
+      if (M.hypot(x, y, z, w) < 1e-6) {
+        warn(
+          "The root has a rotation of no length. It is drawn upright.",
+          "$input.root.rotation",
+          root.rotation,
+          "a rotation of unit length",
+        );
+        root = { ...root, rotation: { x: 0, y: 0, z: 0, w: 1 } };
       }
     }
-
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map();
-    for (const joint of pose.joints) {
-      if (!known.has(joint.bone)) {
-        warn(`This skin has no joint "${joint.bone}", so its turn is not drawn.`, joint.bone, "a joint of this skin");
+    const later: Set<string> = new Set();
+    for (const { coordinate: { of, axis }, value } of [...pose.values].reverse()) {
+      const name: string = axis ? `${of}.${axis}` : of;
+      if (later.has(name))
+        warn(
+          `"${name}" is stated more than once. The last value is drawn.`,
+          "$input.values",
+          value,
+          "one value for each coordinate",
+        );
+      later.add(name);
+    }
+    const values: readonly IAutoMovieRigPose.IValue[] = spreadHumanFaceChannels(pose.values, has);
+    for (const fault of RigPose.checkRigPose(rig, { root, values }, numberOf)) {
+      if (fault.reason === "root") {
+        warn(
+          `The rotation of the root has the length ${fault.length}. It is drawn as it is stated.`,
+          "$input.root.rotation",
+          fault.rotation,
+          "a rotation of unit length",
+        );
         continue;
       }
-      if (joints.has(joint.bone))
-        warn(`The joint "${joint.bone}" is posed more than once. The last is drawn.`, joint.bone, "one pose for each joint");
-      joints.set(joint.bone, joint);
+      const { reason, coordinate, value, taken, least, most, unit } = fault;
+      const name: string = coordinate.axis ? `${coordinate.of}.${coordinate.axis}` : coordinate.of;
+      if (reason === "name")
+        warn(
+          `This skin has no "${name}", so its value is not drawn.`,
+          "$input.values",
+          value,
+          "a joint or a channel of this skin",
+        );
+      else if (Math.abs(value - taken!) > exactness(unit!))
+        warn(
+          `The value ${value} of "${name}" is past its limit${reason === "shared" ? " with the other values of this pose" : ""}. It is drawn at ${taken}.`,
+          "$input.values",
+          value,
+          `a value from ${least} to ${most}`,
+        );
     }
-    if (joints.size !== pose.joints.length) drawn.joints = [...joints.values()];
-    for (const joint of drawn.joints)
-      scans.get(joint.bone)?.(joint, (part, actual, overshoot): void => {
-        // A solved pose is only as exact as this.
-        if (overshoot <= JointRom.ANGLE_PAST_RANGE) return;
-        warn(`The ${part} ${actual} of "${joint.bone}" is ${overshoot} degrees past its limit. It is drawn as asked.`, actual, "an angle within the limit of the joint");
-      });
-
-    if (!pose.helpers?.length) return { drawn, warnings };
-    const posed: Map<AutoMovieSkinHelperBone, IAutoMovieHelperPose> = new Map();
-    for (const helper of pose.helpers) {
-      if (!helpers.has(helper.bone)) {
-        warn(`This skin has no helper "${helper.bone}", so its pose is not drawn.`, helper.bone, "a helper of this skin", "$input.pose.helpers");
-        continue;
+    const stated: readonly number[] = [
+      ...new Set(values.map(({ coordinate }) => numberOf(coordinate))),
+    ].filter((one) => driven.has(one));
+    if (stated.length > 0) {
+      const settled: Float64Array = RigPose.settleRigValues(rig, { values }, numberOf);
+      for (const one of stated) {
+        const coupling: RigRoom.RigCoupling = driven.get(one)!;
+        const { least, most } = RigRoom.roomOf(rig, one, settled);
+        const asked: number =
+          Math.min(most, Math.max(least, RigRoom.followerOf(rig, coupling, one, settled)!.value));
+        const drivers: readonly number[] = RigRoom.leadersOf(coupling, one)
+          .filter((leader) => settled[leader] !== rig.coordinates[leader]!.rest);
+        if (drivers.length > 0 && Math.abs(asked - settled[one]!) > exactness(rig.coordinates[one]!.unit))
+          warn(
+            `"${nameOf(rig.coordinates[one]!)}" is stated itself. It is drawn at ${settled[one]}, and what else moves it does not count there: ${drivers.map((leader) => `"${nameOf(rig.coordinates[leader]!)}"`).join(", ")}.`,
+            "$input.values",
+            settled[one],
+            "a value for the joint or for what moves it",
+          );
       }
-      if (posed.has(helper.bone))
-        warn(`The helper "${helper.bone}" is posed more than once. The last is drawn.`, helper.bone, "one pose for each helper", "$input.pose.helpers");
-      const { scale } = helper;
-      const flat: boolean = !!scale && !(scale.x > 0 && scale.y > 0 && scale.z > 0);
-      if (flat)
-        warn(`The helper "${helper.bone}" has no size along one axis. It keeps its own size.`, scale, "a scale above zero", "$input.pose.helpers");
-      posed.set(helper.bone, flat ? { ...helper, scale: null } : helper);
     }
-    drawn.helpers = [...posed.values()];
-    const read: IAutoMovieConstraintValidation = Rig.validatePose(
-      { skeleton: skeleton.id, root: null, joints: [], helpers: drawn.helpers }, skeleton,
-    );
-    if (!read.success) for (const { path, value, expected } of read.errors) {
-      const { bone } = drawn.helpers[Number(/\d+/u.exec(path)![0])]!;
-      warn(`The helper "${bone}" is past its limit: ${path} is ${String(value)}. It is drawn as asked, or at the limit while it follows a moving joint.`, value, expected, "$input.pose.helpers");
-    }
-    return { drawn, warnings };
+    return { drawn: { root, values }, warnings };
   };
+}
+
+function nameOf({ of, axis }: IAutoMovieResolvedCoordinate): string {
+  return axis ? `${of}.${axis}` : of;
+}
+
+/**
+ * How far a value may pass its limit without a word: an angle by the 0.001 radians to which a pose
+ * is solved, a way in metres or a share by what rounding leaves.
+ */
+function exactness(unit: AutoMovieStagingUnit): number {
+  return unit === "deg" ? ROW_MISS : 1e-6;
 }

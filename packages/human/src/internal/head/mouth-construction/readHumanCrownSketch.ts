@@ -25,6 +25,8 @@ export function readHumanCrownSketch(
 }
 
 const POINTS: number = 8;
+
+/** Own: eight readings between two points, a multiple of `POINTS` so that each point is read. */
 const READINGS: number = 64;
 
 /** Share of each point in each reading: the cubic through that point alone. */

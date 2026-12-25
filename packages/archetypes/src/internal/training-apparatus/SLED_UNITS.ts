@@ -12,6 +12,7 @@ export const SLED_UNITS: Readonly<
   width: "m",
   base: "m",
   pole: "m",
+  poleInset: "m",
   hand: "m",
   poleMass: "kg",
   mass: "kg",

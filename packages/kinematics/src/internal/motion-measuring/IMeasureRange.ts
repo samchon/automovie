@@ -9,10 +9,10 @@ export interface IMeasureRange extends IEnclosed {
   readonly by: "proof" | "samples";
 
   /**
-   * How far the value in the middle is from the mean of both ends, for a range by samples.
-   * It is 0 for a proof.
+   * The seconds of the span that were read with the value at each, rising, the begin and the end
+   * among them. It is `null` for a range that was not read this way.
    */
-  readonly bend: number;
+  readonly samples: readonly (readonly [second: number, value: number])[] | null;
 
   /**
    * What the next span needs to go on from this one, such as the whole vector of a turn, or

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 
 /**
  * Parameterizes a chart with a positive Laplacian and fixed unit-square
@@ -14,6 +15,15 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
  * coordinates with residual and triangle diagnostics.
  */
 export function parameterizeRecoveryChart(
+  input: IAutoMovieRecoveryChartMap.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartMap.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartMap.IResult | null> {
+  return settleRecoveryInput(input, ["tolerance", "maxIterations"], parameterize, {
+    // In the unit square and not in metres: a thousandth of a side.
+    tolerance: { above: 0, assumed: 0.001 },
+  });
+}
+
+function parameterize(
   input: IAutoMovieRecoveryChartMap.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartMap.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartMap.IResult | null> {
   function refuse(
@@ -32,14 +42,12 @@ export function parameterizeRecoveryChart(
   if (
     input.vertices < 3 ||
     input.vertices > 0x7fffffff ||
-    !input.triangles.length ||
-    input.tolerance <= 0 ||
-    input.maxIterations < 1
+    !input.triangles.length
   )
     return refuse(
       "$input",
-      { vertices: input.vertices, triangles: input.triangles.length, tolerance: input.tolerance, maxIterations: input.maxIterations },
-      "A nonempty private chart and positive parameterization budgets are required",
+      { vertices: input.vertices, triangles: input.triangles.length },
+      "A nonempty private chart is required",
     );
   const adjacency: Set<number>[] = Array.from(
     { length: input.vertices },

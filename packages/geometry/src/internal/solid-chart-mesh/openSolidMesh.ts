@@ -1,14 +1,17 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidMeshIncidence } from "../../geometry/solid/AutoMovieGeometrySolidMeshIncidence";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
-import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
-import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+import { AutoMovieGeometrySolidMeshIncidence } from "../../geometry/solid/AutoMovieGeometrySolidMeshIncidence";
 import type { IAutoMovieOpenSolidMeshResult } from "../../geometry/solid/IAutoMovieOpenSolidMeshResult";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
+import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -67,8 +70,10 @@ export function openSolidMesh(
       const a: number = vertices[k]!;
       const b: number = vertices[next]!;
       const turn: number = lifts[next]! - lifts[k]!;
-      const identity: number | string = facePath === undefined ? edgeKey(a, b, turn)
-        : packed ? Math.min(a, b) * bound + Math.max(a, b)
+      const identity: number | string = facePath === undefined
+        ? edgeKey(a, b, turn)
+        : packed
+          ? Math.min(a, b) * bound + Math.max(a, b)
           : `${Math.min(a, b)}/${Math.max(a, b)}`;
       const firstUse: number | undefined = pairs.get(identity);
       if (firstUse === undefined) {
@@ -76,11 +81,16 @@ export function openSolidMesh(
         continue;
       }
       const ordinal: number = Math.abs(firstUse) - 1;
-      const prior: IAutoMovieSolidMeshPlan.ITriangle = triangles[Math.floor(ordinal / 3)]!;
+      const prior: IAutoMovieSolidMeshPlan.ITriangle = triangles[Math.floor(
+        ordinal / 3,
+      )]!;
       const j: number = ordinal % 3;
       const after: number = (j + 1) % 3;
       const previous: number = prior.lifts[after]! - prior.lifts[j]!;
-      if (facePath !== undefined && previous !== (prior.vertices[j] === a ? turn : -turn))
+      if (
+        facePath !== undefined &&
+        previous !== (prior.vertices[j] === a ? turn : -turn)
+      )
         return refuseGeometry("mesh", "distinct cover edges project onto one straight global mesh edge",
           { path: facePath, value: { a, b, turn: a < b ? turn : -turn } });
       // Finish checking covers before reporting incidence, as cover errors

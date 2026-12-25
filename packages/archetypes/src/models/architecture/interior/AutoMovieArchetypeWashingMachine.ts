@@ -1,9 +1,14 @@
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
-import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Washing Machine. */
+import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
+import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_COLORS";
+import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+
+/** A front-loading washing machine, whose drum turns behind a round door. */
 export namespace AutoMovieArchetypeWashingMachine {
   /**
    * A front-loading washing machine with a hinged round door, a hollow drum and a
@@ -85,7 +90,7 @@ export namespace AutoMovieArchetypeWashingMachine {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 
@@ -97,6 +102,9 @@ export namespace AutoMovieArchetypeWashingMachine {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a washing machine is made to, metres unless stated. */
@@ -130,29 +138,32 @@ export namespace AutoMovieArchetypeWashingMachine {
     };
 
     /**
-     * The program dial: radius, length, place from the `+X` side and the degrees
-     * it turns either way.
+     * The program dial: radius, length, place from the `+X` side, the degrees it
+     * turns either way and the mark on its face, whose width and height are shares
+     * of the radius.
      */
     dial: {
       radius: number;
       length: number;
       inset: number;
       turn: number;
+      mark: { width: number; height: number; depth: number };
     };
-
-    /** Colour of the cabinet, the tub and the lip, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Colour of the door's handle and the dial's mark, as `#rrggbb`. */
-    darkColor: string;
-
-    /** Colour of the drum and the dial, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the door's ring, as `#rrggbb`. */
-    ringColor: string;
   }
 
   /** The build a washing machine takes where the author states none. */
   export const BUILD: Readonly<IBuild> = WASHER_BUILD;
+
+  /**
+   * What of a washing machine has a color of its own:
+   *
+   * - `body`: the cabinet, the tub and the lip.
+   * - `dark`: the door's handle and the dial's mark.
+   * - `metal`: the drum and the dial.
+   * - `ring`: the door's ring.
+   */
+  export type Colored = "body" | "dark" | "metal" | "ring";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = WASHER_COLORS;
 }

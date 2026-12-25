@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -10,45 +9,59 @@ import type {
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
+import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
-import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
-import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
-import { FIELD_GUN_VENT } from "./FIELD_GUN_VENT";
+import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
 
-type Dimension = AutoMovieArchetypeCannon.Dimension;
-
 /**
- * The 6-pdr field gun on its carriage: the tube between two cheeks, the stock
- * sloping from the axle to the ground and running on as the trail, the
- * elevating screw under the base-ring and two wheels on the axle.
+ * A field gun on its carriage, the 6-pdr where the author states nothing else:
+ * the tube between two cheeks, the stock sloping from the axle to the ground and
+ * running on as the trail, the elevating screw under the base-ring and two
+ * wheels on the axle.
  *
- * The tube, the wheels and the axle-tree carry their read weights. The
- * carriage's wood and irons share the rest by volume.
+ * The tube, the wheels and the axle-tree carry their own weights. The
+ * carriage's wood and irons share the rest of the gun's by volume.
  */
 export function declareFieldGun(
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
+  params: AutoMovieArchetypeCannon.IKindParams<"fieldGun">,
   draw: IAutoMovieModelDraw<Dimension>,
-  own?: Partial<AutoMovieArchetypeCannon.IFieldGunBuild>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const shares = { ...FIELD_GUN_SHARES, ...own };
-  const { woodColor: wood, ironColor: iron } = shares;
-  const radius: number = 0.5 * FIELD_GUN_CARRIAGE.wheel;
-  const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
-  const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;
-  const ring: number = FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.trunnionToFace;
-  const width: number = FIELD_GUN_CARRIAGE.plates;
-  const depth: number = shares.stockDepth * width;
+  const { location, id, build: own } = params;
+  const build: AutoMovieArchetypeCannon.IFieldGunBuild = {
+    ...FIELD_GUN_SHARES,
+    ...own,
+    tube: { ...FIELD_GUN_SHARES.tube, ...own?.tube },
+    carriage: { ...FIELD_GUN_SHARES.carriage, ...own?.carriage },
+    screw: { ...FIELD_GUN_SHARES.screw, ...own?.screw },
+    service: { ...FIELD_GUN_SHARES.service, ...own?.service },
+  };
+  const { tube, carriage, screw, service } = build;
+  const sizes: IFieldGunSizes = {
+    length: params.length ?? FIELD_GUN_TUBE.whole,
+    bore: params.bore ?? FIELD_GUN_TUBE.bore,
+    trunnionHeight: params.trunnionHeight ?? FIELD_GUN_CARRIAGE.trunnionHeight,
+    wheelDiameter: params.wheelDiameter ?? FIELD_GUN_CARRIAGE.wheel,
+    track: params.track ?? FIELD_GUN_CARRIAGE.track,
+  };
+  const { wood, iron } = colors;
+  const radius: number = 0.5 * sizes.wheelDiameter;
+  const breech: number = 0.5 * tube.breech;
+  const trunnion: number = 0.5 * tube.trunnion;
+  const ring: number = tube.baseRing - tube.trunnionToFace;
+  const width: number = carriage.plates;
+  const depth: number = build.stockDepth * width;
   const handspike: number =
-    shares.handspike * FIELD_GUN_SERVICE.handspike;
+    build.handspike * service.handspike;
   const contact = {
     part: null,
-    offset: { z: -FIELD_GUN_CARRIAGE.trailContact },
+    offset: { z: -carriage.trailContact },
   } as const;
   const under = { part: "tube", offset: { y: -breech, z: -ring } } as const;
   const head = { part: "screw", align: { y: "max" }, axes: "model" } as const;
@@ -57,14 +70,14 @@ export function declareFieldGun(
   const bored = {
     part: "tube",
     offset: {
-      y: 0.5 * FIELD_GUN_TUBE.bore,
+      y: 0.5 * sizes.bore,
       z:
-        FIELD_GUN_TUBE.trunnionToFace -
-        FIELD_GUN_TUBE.boreLength +
-        0.25 * FIELD_GUN_TUBE.bore,
+        tube.trunnionToFace -
+        tube.boreLength +
+        0.25 * sizes.bore,
     },
   } as const;
-  const lean = { x: FIELD_GUN_VENT - 90 } as const;
+  const lean = { x: tube.vent - 90 } as const;
   const orifice = {
     part: { path: ["tube", "breech"] },
     axes: "model",
@@ -102,7 +115,7 @@ export function declareFieldGun(
     parts: [
       {
         id: "tube",
-        shape: { type: "assembly", model: declareFieldGunTube(location, shares) },
+        shape: { type: "assembly", model: declareFieldGunTube(location, build, sizes, colors.tube) },
       },
       {
         id: "stock",
@@ -116,7 +129,7 @@ export function declareFieldGun(
           to: {
             part: "axle",
             axes: "model",
-            offset: { y: 0.5 * FIELD_GUN_CARRIAGE.arm },
+            offset: { y: 0.5 * carriage.arm },
           },
         },
       },
@@ -128,9 +141,9 @@ export function declareFieldGun(
           width,
           height: depth,
           depth:
-            FIELD_GUN_CARRIAGE.trailEnd -
+            carriage.trailEnd -
             radius -
-            FIELD_GUN_CARRIAGE.trailContact,
+            carriage.trailContact,
         },
       },
       ...sides.map(
@@ -144,8 +157,8 @@ export function declareFieldGun(
           color: wood,
           shape: {
             type: "box",
-            width: FIELD_GUN_TUBE.trunnionLength,
-            height: FIELD_GUN_CARRIAGE.trunnionHeight - radius,
+            width: tube.trunnionLength,
+            height: sizes.trunnionHeight - radius,
             depth: ring + 2 * trunnion,
           },
         }),
@@ -155,7 +168,7 @@ export function declareFieldGun(
         color: iron,
         shape: {
           type: "strut",
-          radius: 0.5 * FIELD_GUN_SCREW.bar,
+          radius: 0.5 * screw.bar,
           // It stands on the stock, straight under the base-ring.
           from: {
             part: "stock",
@@ -167,17 +180,17 @@ export function declareFieldGun(
       {
         id: "axle",
         color: iron,
-        mass: FIELD_GUN_CARRIAGE.axleMass,
+        mass: carriage.axleMass,
         shape: {
           type: "strut",
-          radius: 0.5 * FIELD_GUN_CARRIAGE.arm,
+          radius: 0.5 * carriage.arm,
           from: {
             part: null,
-            offset: { x: -0.5 * FIELD_GUN_CARRIAGE.axle, y: radius },
+            offset: { x: -0.5 * carriage.axle, y: radius },
           },
           to: {
             part: null,
-            offset: { x: 0.5 * FIELD_GUN_CARRIAGE.axle, y: radius },
+            offset: { x: 0.5 * carriage.axle, y: radius },
           },
         },
       },
@@ -191,7 +204,7 @@ export function declareFieldGun(
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: declareFieldGunWheel(location, side.side, shares),
+            model: declareFieldGunWheel(location, side.side, build, sizes, wood),
           },
         }),
       ),
@@ -201,8 +214,8 @@ export function declareFieldGun(
         parent: {
           part: null,
           offset: {
-            y: FIELD_GUN_CARRIAGE.trunnionHeight,
-            z: -FIELD_GUN_CARRIAGE.trunnionBehind,
+            y: sizes.trunnionHeight,
+            z: -carriage.trunnionBehind,
           },
         },
         child: { part: "tube" },
@@ -239,7 +252,7 @@ export function declareFieldGun(
           parent: {
             part: "axle",
             axes: "model",
-            offset: { x: 0.5 * side.side * FIELD_GUN_CARRIAGE.track },
+            offset: { x: 0.5 * side.side * sizes.track },
             // The wheel's axle runs along its X axis, the strut's along its Y.
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
@@ -267,19 +280,10 @@ export function declareFieldGun(
           part: "tube",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: FIELD_GUN_CARRIAGE.elevation,
-        reverse: FIELD_GUN_CARRIAGE.depression,
+        travel: carriage.elevation,
+        reverse: carriage.depression,
         carries: ["tube"],
         rides: "recoil",
-        // The base-ring rests on the screw's head.
-        follows: {
-          type: "level",
-          id: "screwRise",
-          point: under,
-          against: head,
-          step: 1,
-          reversible: true,
-        },
       },
       {
         id: "screwRise",
@@ -290,16 +294,10 @@ export function declareFieldGun(
         },
         carries: ["screw"],
         rides: "recoil",
-        follows: {
-          type: "ratio",
-          id: "screw",
-          ratio: FIELD_GUN_SCREW.pitch / 360,
-          reversible: true,
-        },
       },
       {
         id: "screw",
-        kind: "knob",
+        kind: "hinge",
         at: { ...head, facing: { out: { x: 0, y: 1, z: 0 } } },
         carries: [],
         rides: "screwRise",
@@ -313,7 +311,8 @@ export function declareFieldGun(
         > => ({
           id: side.spin,
           // The axle has no stop. Running back into battery reverses the spin.
-          kind: "crank",
+          kind: "hinge",
+          endless: true,
           at: {
             part: side.wheel,
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
@@ -332,13 +331,12 @@ export function declareFieldGun(
           part: "tube",
           contact: "primer",
           axes: "model",
-          offset: { z: -FIELD_GUN_SERVICE.lanyard },
+          offset: { z: -service.lanyard },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
-        aperture: FIELD_GUN_SERVICE.toggle.diameter,
-        length: FIELD_GUN_SERVICE.toggle.length,
-        travel: FIELD_GUN_SERVICE.wire,
+        aperture: service.toggle.diameter,
+        length: service.toggle.length,
+        travel: service.wire,
         carries: [],
         rides: null,
       },
@@ -346,20 +344,16 @@ export function declareFieldGun(
     sites: touching([
       {
         id: "muzzle",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "tube",
-          offset: { z: FIELD_GUN_TUBE.trunnionToFace },
+          offset: { z: tube.trunnionToFace },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        depth: FIELD_GUN_TUBE.boreLength,
+        depth: tube.boreLength,
       },
       {
         // It enters the bore a quarter of its diameter ahead of the bore's bottom and leans to the rear.
         id: "vent",
-        kind: "socket",
-        direction: "along",
         // The orifice: where the vent's line leaves the breech.
         at: orifice,
         // The breech wall along the vent, from the bore to the outside.
@@ -367,27 +361,22 @@ export function declareFieldGun(
       },
       {
         id: "primer",
-        kind: "socket",
-        direction: "along",
-        at: { ...bored, turn: lean, reach: { y: FIELD_GUN_SERVICE.tube } },
+        at: { ...bored, turn: lean, reach: { y: service.tube } },
       },
-      { id: "trail", kind: "surface", at: trail, width },
+      { id: "trail", at: trail, width },
       {
         id: "handspike",
-        kind: "handle",
         symmetry: "none",
         at: {
           ...trail,
           offset: { z: -0.5 * handspike },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: depth,
         length: handspike,
       },
       {
         id: "limber",
-        kind: "socket",
         at: {
           part: "trail",
           align: { y: "min", z: "min" },
@@ -396,7 +385,6 @@ export function declareFieldGun(
       },
       {
         id: "axle",
-        kind: "socket",
         at: {
           part: "axle",
           axes: "model",
@@ -411,7 +399,6 @@ export function declareFieldGun(
           Dimension
         > => ({
           id: side.rim,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: side.wheel,
@@ -421,16 +408,36 @@ export function declareFieldGun(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          grip: "power",
-          aperture: FIELD_GUN_CARRIAGE.tyre,
-          length: FIELD_GUN_CARRIAGE.tyre,
+          aperture: carriage.tyre,
+          length: carriage.tyre,
         }),
       ),
     ]),
+    rig: {
+      couplings: [
+        geared<Dimension>("screwRise", "screw", screw.pitch / 360),
+        // The base-ring rests on the screw's head.
+        {
+          type: "linkage",
+          id: "elevationRest",
+          leader: { of: "screwRise" },
+          follower: { of: "elevation" },
+          point: under,
+          against: head,
+          along: { x: 0, y: 1, z: 0 },
+        },
+      ],
+    },
     physics: {
-      mass: FIELD_GUN_CARRIAGE.mass,
+      // The tube and the wheels are models with their own.
+      mass: difference(
+        { dimension: "mass" },
+        tube.mass + 2 * carriage.wheelMass,
+      ),
       material: "composite",
       acoustic: "metal",
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeCannon.Dimension;

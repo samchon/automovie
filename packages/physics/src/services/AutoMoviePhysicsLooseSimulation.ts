@@ -12,6 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { SAME } from "../internal/loose-simulation/SAME";
+import { compareInstants } from "../internal/loose-simulation/compareInstants";
 import { simulateLoose } from "../internal/loose-simulation/simulateLoose";
 import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
@@ -34,7 +36,11 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What keeps two places from going farther apart than a length allows. Absent, nothing. */
     readonly strands?: readonly IStrand[];
 
-    /** What pairs do. A pair in no entry follows its materials. */
+    /**
+     * What pairs do. A pair in no entry follows its materials, but for two: a loose part meets itself only
+     * where an entry names it on both sides, and of two sheets of which one is stated to lie on the other the upper one
+     * follows the lower one, which does not answer.
+     */
     readonly contacts: readonly IContact[];
 
     /** Cuts and new rest shapes. */
@@ -42,6 +48,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Coordinates of loose joints that keep the value of the begin for a time. */
     readonly locks?: readonly ILock[];
+
+    /** Coordinates of loose joints that work toward a played motion. Absent, none does. */
+    readonly drives?: readonly IDrive[];
 
     /**
      * What acts beside weight on everything that is moved here: on free bodies, on links behind
@@ -60,10 +69,19 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * The state at the begin. `settled` lets everything come to rest first under
-     * what holds at the first second.
+     * The state at the begin. A part made of points without one begins as its rig lays it, at what holds
+     * it and with the speed of that. `settled` lets everything come to rest first under what holds at the
+     * first second, which is a search and belongs into the making of an asset.
      */
     readonly start: "settled" | readonly IState[];
+
+    /**
+     * Seconds that sheets and volumes get at most to settle, once all holds are shut. They then begin as they stand, which
+     * is told. By default half a second. Cords and bodies on joints are waited for by their own fall.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly settling?: number;
 
     /**
      * Counted operations after which everything stands where it then is, which is told. A
@@ -145,6 +163,14 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What else is held at a value or stays between two, up to six numbers with those above. */
     readonly rows?: readonly IRow[];
 
+    /**
+     * Seconds from its begin in which two ends that stand apart are drawn together, such as those of a seam or a
+     * lace. Where everything settles first, they are shut when it has. Absent or 0, they have met.
+     *
+     * @minimum 0
+     */
+    readonly closes?: number;
+
     /** Pull at which it lets go, newtons, or `null`. */
     readonly breaks: number | null;
   }
@@ -191,48 +217,51 @@ export namespace AutoMoviePhysicsLooseSimulation {
   }
 
   /** An end of a hold. */
-  export type IEnd = IEndPoints | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
+  export type IEnd = AutoMoviePhysicsInfluencePreparing.IFramePoints | IEndAlong | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
 
   /**
-   * An end that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
-   * theirs. What pulls it is shared by them so that it does the same work on all of them as on the end.
+   * An end that a rule places from others, as a frame of a law. What pulls it reaches each of its carriers by its share.
+   *
+   * It turns with its carriers as its rule says: a mean by their mean turn, an aimed frame by where its carrier and its
+   * target lie, and that of a common mass not at all. A moment on it reaches them by the work that it does there. What
+   * the world tells of such a frame, or a member that carries nothing, bears its part of the moment.
    */
   export interface IEndMade {
     /** The variant. */
     readonly type: "made";
 
-    /** What it is made of. Only the ratios of the weights count, and at least one is positive. */
+    /**
+     * What it is placed from, in the order that its rule names. In a mean and among masses only the ratios of the weights
+     * count, and at least one is positive. Beside the other rules 0 only places the end and carries nothing.
+     */
     readonly members: readonly { readonly end: IEnd; readonly weight: number }[];
 
-    /** The end in that mean. */
+    /** How it is placed. Absent, at the weighted mean of its members, with the attitude nearest to theirs. */
+    readonly rule?: AutoMoviePhysicsInfluencePreparing.IFrameMade.Rule;
+
+    /** The end against the frame that the rule places. */
     readonly at: IAutoMovieRigidTransform;
   }
 
-  /** A weighted place on some points of a loose part. */
-  export interface IEndPoints {
+  /**
+   * A place at a length along a cord, which runs through it as that length changes: a rope that a hand takes up, a cable
+   * that a drum lets out.
+   *
+   * Its axes are those of the part at rest, turned with the direction of the cord there by the least turn. The points of
+   * a cord do not tell its twist, so it is the one that it had there at rest.
+   */
+  export interface IEndAlong {
     /** The variant. */
-    readonly type: "points";
+    readonly type: "along";
 
     /** Number of the body. */
     readonly body: number;
 
-    /** Number of the loose part. */
+    /** Number of the cord among its loose parts. */
     readonly part: number;
 
-    /** Numbers of the points. */
-    readonly points: Uint32Array;
-
-    /** Their weights, which sum to 1. */
-    readonly weights: Float64Array;
-
-    /**
-     * The end against that place, in the axes in which the part is stated at rest. It goes with the
-     * matter around the points as a site on the part does. Absent, it is the place itself with these axes.
-     *
-     * The points of a cord do not tell its twist. Where the other end is on no body that is moved here, the turn
-     * about the line of the cord stays free, which is told.
-     */
-    readonly at?: IAutoMovieRigidTransform;
+    /** Metres of the cord without a strain from its first point to the place, over time. */
+    readonly at: IAutoMovieStagedCurve;
   }
 
   /** What two groups do where they meet. */
@@ -329,10 +358,49 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly during: IAutoMovieMotionInterval;
   }
 
+  /** A coordinate of a loose joint that works toward a played motion within a strength. */
+  export interface IDrive {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in the rig of the body. */
+    readonly coordinate: number;
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+
+    /** The played motion, degrees or metres. */
+    readonly wanted: IAutoMovieStagedCurve;
+
+    /**
+     * Greatest push toward greater values, newton metres or newtons. Infinity where nobody states a
+     * strength, which is told.
+     *
+     * @minimum 0
+     */
+    readonly raising: number;
+
+    /**
+     * The same toward smaller values.
+     *
+     * @minimum 0
+     */
+    readonly lowering: number;
+
+    /**
+     * Newton metres for each radian, or newtons for each metre, and the same for each second. `null` where
+     * it follows as closely as its strength allows.
+     */
+    readonly yields: { readonly stiffness: number; readonly damping: number } | null;
+  }
+
   /** Something that changes a loose part itself. */
   export type IChange = ICut | IEdge | IShaped;
 
-  /** A straight edge that cuts the part wherever it passes through it. */
+  /**
+   * A straight edge that cuts a cord or a sheet wherever it passes through it. A volume and a part of joints are divided
+   * before they move, so there the surface that it sweeps is stated as {@link ICut}.
+   */
   export interface IEdge {
     /** The variant. */
     readonly type: "edge";
@@ -356,7 +424,12 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly during: IAutoMovieMotionInterval;
   }
 
-  /** A cut that runs through a part on a known line. */
+  /**
+   * A cut that runs through a part on a known line.
+   *
+   * A cord parts at points, a sheet along sides and a volume at faces, each when the line has passed it. A part of joints
+   * parts at the joint nearest to the cut, and how far off that is, is told.
+   */
   export interface ICut {
     /** The variant. */
     readonly type: "cut";
@@ -372,6 +445,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Second at which it passes each place, rising. */
     readonly seconds: Float64Array;
+
+    /**
+     * The way along which the line is led through the matter, metres in the rest shape, so that the cut is the surface
+     * that it sweeps. Absent, it goes through the whole thickness of a cord or a sheet, and into a volume square
+     * to the nearest surface and through all of it, which is told.
+     */
+    readonly into?: IAutoMovieVector3;
   }
 
   /** Another rest shape that is reached over a time. */
@@ -412,6 +492,26 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * goes on from no other request.
      */
     readonly memory: Float64Array;
+
+    /**
+     * Links of a loose part of joints that came off, for good. They go on as bodies of their own with what
+     * hangs on them, and their place and attitude stand in `places` as before. Absent, none did.
+     */
+    readonly parted?: readonly IPartedLink[];
+
+    /**
+     * Numbers of the couplings of the rig that were loops and opened, for good. Absent, none did.
+     */
+    readonly opened?: readonly number[];
+  }
+
+  /** A link that came off its joint. */
+  export interface IPartedLink {
+    /** Number of the link. */
+    readonly link: number;
+
+    /** The last value of each coordinate of its joint, degrees or metres. What is coupled to them goes on to read it. */
+    readonly values: Float64Array;
   }
 
   /** The movement that was found. */
@@ -429,8 +529,15 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
 
     /**
-     * Impacts, holds that let go, and parts that were cut or torn, in order of time. Of a cut the first place at
-     * which it opens is one, and of a cord each tear.
+     * How hard each led body is pushed by all of these loads together, in rising order of the bodies. One
+     * without an entry got nothing, so its movement stands as it is. Of the others whoever knows their
+     * weight tells whether it shifts their balance, and only then has to move them again and to ask twice.
+     */
+    readonly pushed: readonly IPushed[];
+
+    /**
+     * Impacts, holds that let go, links that came off, and parts that were cut or torn, in order of time. Of a cut
+     * the first place at which it opens is one, and of a cord each tear.
      */
     readonly events: readonly IEvent[];
 
@@ -443,7 +550,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Seconds of one step. */
     readonly step: number;
 
-    /** Pairs that met without a statement about them, with the numbers of their materials. */
+    /** Pairs that met without a statement about them, with the numbers of their materials, once for each two materials that differ in them. */
     readonly assumed: readonly IAssumed[];
 
     /**
@@ -451,6 +558,18 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * only what they meet and the fluid around them.
      */
     readonly undamped: readonly IPart[];
+  }
+
+  /** The greatest push on a led body. */
+  export interface IPushed {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Greatest common force of a sixtieth of a second, newtons. */
+    readonly force: number;
+
+    /** Greatest common moment about the place of one of these pushes, newton metres. */
+    readonly moment: number;
   }
 
   /** What happened at one second. */
@@ -464,10 +583,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What happened. */
     readonly kind: "impact" | "parted";
 
-    /** One side. */
+    /** One side. Of a joint it is the link that came off. */
     readonly a: IPart;
 
-    /** The other side, which is `a` for a part that came apart, or `null` for a tie among the laws, whose statement names it. */
+    /**
+     * The other side, which is `a` for a part that came apart and what carried the link for a joint, or `null`
+     * for a tie among the laws, whose statement names it.
+     */
     readonly b: IPart | null;
 
     /** Where, metres in the world. For such a tie it is the centre of mass of `a`. */
@@ -505,6 +627,54 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly restitution: number;
   }
 
+  /** Seconds within which {@link simulate} takes two instants for one. */
+  export const SAME_INSTANT: number = SAME;
+
+  /** Two movements of the same things, by what happens in each. */
+  export interface ICompared {
+    /** What happens in one, in any order. */
+    readonly before: readonly IInstant[];
+
+    /** What happens in the other one. */
+    readonly after: readonly IInstant[];
+  }
+
+  /** Something that happens at one instant. */
+  export interface IInstant {
+    /** What happens to whom, such as an impact between two parts. It may happen several times. */
+    readonly name: string;
+
+    /** Second. */
+    readonly second: number;
+  }
+
+  /** Something that both movements do not do at the same instant. */
+  export interface IDifference {
+    /** What happens to whom. */
+    readonly name: string;
+
+    /** Which time it is that this happens, counted from 0. */
+    readonly order: number;
+
+    /** Second of the one movement, or `null` where it does not happen. */
+    readonly before: number | null;
+
+    /** Second of the other movement, or `null` where it does not happen. */
+    readonly after: number | null;
+  }
+
+  /**
+   * Tell what happens at different instants in two movements, such as the impacts or the bounces
+   * that two versions of a solver find for the same request.
+   *
+   * The first instant of a name is held against the first one of that name in the other movement, the
+   * second against the second, and so on. Two within {@link SAME_INSTANT} are one. An empty
+   * list says that both movements do the same.
+   */
+  export function compare(props: ICompared): readonly IDifference[] {
+    return compareInstants(props);
+  }
+
   /**
    * Step everything that has its own mechanics through time.
    *
@@ -521,9 +691,16 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * Something is always played, and everything that is wrong with it stands in the findings.
    *
-   * Cords, free bodies and loose joints are moved so far. The rest is `uncalculated`: a sheet and
-   * a volume go with the root of their body in their rest shape, and a cut leaves them whole. A free body without a state at the begin stands at the origin of the world, also
-   * when everything else settles first.
+   * Cords, sheets, volumes, free bodies and loose joints move together. A part without any extent goes with the
+   * root of its body. A free body without a state at the begin stands at the origin of the world, also when
+   * everything else settles first.
+   *
+   * A joint, a loop or a hold that bears no more than a stated force or moment parts for good where it gets more. An
+   * impact counts as lasting the time that `tolerance` admits. A link that comes off goes on with its place and its
+   * speeds and carries what hangs on it.
+   *
+   * Where the strength of a drive is used up, the coordinate falls behind its played motion. That is `missed`, with
+   * the seconds and the greatest lag.
    *
    * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to
    * the nearest places that are, without giving it any speed. Where a point moves by more than the
@@ -535,11 +712,14 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * An overlap at the begin that nobody ordered is a `conflict`. It stays and pushes nothing. A
    * mass, a friction or a restitution that nobody stated is assumed, and a warning names the
-   * number. Where steps of the finest length miss the laws, where nothing comes to rest and where
+   * number. Every frame is made of a fixed number of small steps, and none is made again. Where they leave more than
+   * the tolerance, where nothing comes to rest and where
    * `most` operations are used up, the best state so far is played as `undecided`. The cost grows
    * with the points and touches of what moves, and with the seconds.
    */
-  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated, ISimulated> {
+  export function simulate(
+    props: IProps,
+  ): IAutoMovieStagingResult<ISimulated, ISimulated> {
     return simulateLoose(props);
   }
 }

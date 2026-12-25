@@ -1,5 +1,4 @@
 import type {
-
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
@@ -355,6 +354,12 @@ export namespace IAutoMovieViewerInspectorScene {
   export interface IReport {
     /** The instance is ready and drawn once. */
     ready(facts: IFacts): void;
+
+    /**
+     * Hear the second of each frame once its pictures are shown. A standing
+     * picture that is drawn again as delivered is the same frame.
+     */
+    frame?(seconds: number): void;
 
     /** Report after applying a request and after each paused draw. */
     legend(entries: IAutoMovieInspectionLegendEntry[]): void;

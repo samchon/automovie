@@ -1,18 +1,15 @@
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieMark,
-  IAutoMovieMotionSample,
 } from "@automovie/interface";
-import { AutoMovieRenderSceneMotion } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
-import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
 import type { IHumanHairFrame } from "./IHumanHairFrame";
 import { listHumanHairFrames } from "./listHumanHairFrames";
@@ -20,10 +17,10 @@ import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
 
 /** Compare one immutable prepared shape with its own private render template. */
 export function buildHumanCaptureHairMatrix(
-  input: IHumanVisemeScene,
+  input: IHumanCaptureFigure,
   readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
 ): IHumanCaptureActionScene {
-  const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
+  const { prepared, instance, root, scene, camera }: IHumanCaptureFigure = input;
   const head: THREE.Object3D = requireHumanCaptureJoint(
     instance.model.bones,
     "head",
@@ -38,13 +35,7 @@ export function buildHumanCaptureHairMatrix(
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
     camera,
   );
-  const frames: IHumanHairFrame[] = listHumanHairFrames(prepared.skeleton.id);
-  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
-    prepared,
-    [
-      ...new Set(frames.map((frame: IHumanHairFrame): IHumanCaptureAction => frame.action)),
-    ],
-  );
+  const frames: IHumanHairFrame[] = listHumanHairFrames();
   const appearance: IHumanAppearanceMount = prepareHumanAppearanceMount(
     prepared,
     instance,
@@ -55,7 +46,7 @@ export function buildHumanCaptureHairMatrix(
   let reference: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial> | undefined;
   let applied: [IHumanHairFrame["appearance"], number | null] | undefined;
   return {
-    scene, camera, frames, samples, fps,
+    scene, camera, frames, fps,
     width: input.raster, height: input.raster,
     durationSeconds: frames.length / fps,
     instants: frames.map((
@@ -97,9 +88,7 @@ export function buildHumanCaptureHairMatrix(
       }
       const moved: boolean = placed !== action;
       if (moved) {
-        const sample: IAutoMovieMotionSample = samples.get(action)!;
-        AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression);
-        instance.applyPose(sample.pose);
+        instance.applyPose(action.pose);
         root.updateMatrixWorld(true);
         placed = action;
       }

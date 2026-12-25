@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingAdditionDecay } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingAdditionDecay,
+} from "@automovie/interface";
 
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import type { Swing } from "./Swing";
@@ -29,9 +32,17 @@ export function writeDecay(
 ): IAutoMovieStagedCurve | number {
   if (from < end) {
     const omega: number = 2 * Math.PI * frequency;
-    const swing: Swing = prepareSwing(omega, damping, start === "displacement" ? 1 : 0, start === "displacement" ? 0 : 1);
+    const swing: Swing = prepareSwing(
+      omega,
+      damping,
+      start === "displacement" ? 1 : 0,
+      start === "displacement" ? 0 : 1,
+    );
     const first: number = Math.max(from, begin);
-    const [ofRate, ofValue]: readonly [number, number] = [4 * damping * (1 - 2 * damping * damping), 4 * damping * damping - 1];
+    const [ofRate, ofValue]: readonly [number, number] = [
+      4 * damping * (1 - 2 * damping * damping),
+      4 * damping * damping - 1,
+    ];
     const factor: number = Math.sqrt(ofRate * ofRate + ofValue * ofValue);
     const times: number[] = from > begin ? [begin, from] : [begin];
     const coefficients: number[] = from > begin ? [0, 0, 0, 0] : [];
@@ -39,13 +50,32 @@ export function writeDecay(
     let second: number = first;
     let [value, rate]: readonly [number, number] = swing(second - from);
     while (second < end) {
-      const size: number = Math.sqrt(rate * rate + omega * omega * value * value);
+      const size: number = Math.sqrt(
+        rate * rate + omega * omega * value * value,
+      );
       const rests: boolean = size / omega <= tolerance / 2;
-      const seconds: number = rests ? 1 / omega : Math.sqrt(Math.sqrt((192 * tolerance) / (size * omega * omega * omega * factor)));
+      const seconds: number = rests
+        ? 1 / omega
+        : Math.sqrt(
+            Math.sqrt(
+              (192 * tolerance) / (size * omega * omega * omega * factor),
+            ),
+          );
       const next: number = second + seconds;
-      if (times.length > MOST_PIECES || next <= second) return Math.ceil((end - first) / seconds);
-      const [reached, speed]: readonly [number, number] = rests ? [0, 0] : swing(next - from);
-      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(cubic, 0, next - second, value, rate, reached, speed);
+      if (times.length > MOST_PIECES || next <= second)
+        return Math.ceil((end - first) / seconds);
+      const [reached, speed]: readonly [number, number] = rests
+        ? [0, 0]
+        : swing(next - from);
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+        cubic,
+        0,
+        next - second,
+        value,
+        rate,
+        reached,
+        speed,
+      );
       coefficients.push(...cubic);
       times.push(next);
       if (rests) break;

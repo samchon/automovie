@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DESK_TOOLS_BUILDS } from "../../../internal/desk-tools/DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "../../../internal/desk-tools/DESK_TOOLS_COLORS";
 import { DESK_TOOLS_REFERENCE } from "../../../internal/desk-tools/DESK_TOOLS_REFERENCE";
 import { DESK_TOOLS_UNITS } from "../../../internal/desk-tools/DESK_TOOLS_UNITS";
 import { FOLDER_COLOR } from "../../../internal/desk-tools/FOLDER_COLOR";
@@ -21,7 +23,7 @@ export namespace AutoMovieArchetypeDeskTools {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -56,12 +58,12 @@ export namespace AutoMovieArchetypeDeskTools {
   /**
    * Places and joints:
    *
-   * - `pressTop`: the stapler's arm, turned down to the anvil; `pressPad`: where
+   * - `pressTop`: the stapler's arm, turned down to the anvil; `push`: where
    *   the palm bears on it.
    * - `capLift`: the stapler's cap, lifted off the magazine; `magazine`: the
    *   channel a strip of staples is laid in.
-   * - `throat`, `base`: the paper mouth and the face on the desk.
-   * - `handle`, `stampFace`: the stamp's grip and printing face.
+   * - `mouth`, `rest`: the paper mouth and the face on the desk.
+   * - `grip`, `stampFace`: the stamp's grip and printing face.
    * - `lid`, `lidEdge`, `padFace`: the ink pad's hinged lid, the edge that lifts
    *   it and the inked face.
    * - `frontCover`, `coverEdge`: the folder's opening cover and its fore edge.
@@ -69,12 +71,12 @@ export namespace AutoMovieArchetypeDeskTools {
    */
   export type Affordance =
     | "pressTop"
-    | "pressPad"
+    | "push"
     | "capLift"
     | "magazine"
-    | "throat"
-    | "base"
-    | "handle"
+    | "mouth"
+    | "rest"
+    | "grip"
     | "stampFace"
     | "lid"
     | "lidEdge"
@@ -144,29 +146,29 @@ export namespace AutoMovieArchetypeDeskTools {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DESK_TOOLS_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { stapler: {}, rubberStamp: {}, inkPad: {}, fileFolder: {} };
 
-  /** One authored layout of each kind. */
+  /** One layout of each kind. */
   export interface IReference {
-    /** One authored stapler. */
+    /** One stapler. */
     readonly stapler: Readonly<Record<StaplerDimension, number>>;
 
-    /** One authored stamp. */
+    /** One stamp. */
     readonly rubberStamp: Readonly<Record<StampDimension, number>>;
 
-    /** One authored ink pad. */
+    /** One ink pad. */
     readonly inkPad: Readonly<Record<InkPadDimension, number>>;
 
-    /** One authored folder. */
+    /** One folder. */
     readonly fileFolder: Readonly<Record<FolderDimension, number>>;
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = DESK_TOOLS_REFERENCE;
 
@@ -175,8 +177,14 @@ export namespace AutoMovieArchetypeDeskTools {
     /** Depth of the post the arm turns on, of the length. */
     post: number;
 
+    /** Width of that post, of the stapler's. */
+    pedestal: number;
+
     /** Height of the anvil, of the throat's. */
     anvil: number;
+
+    /** Depth of the anvil, of the stapler's length. */
+    anvilDepth: number;
 
     /** The channel that holds the staples. */
     magazine: IMagazine;
@@ -184,21 +192,27 @@ export namespace AutoMovieArchetypeDeskTools {
     /** Length of the strip of staples in it, of the stapler's. */
     staples: number;
 
+    /** How the strip fills the channel. */
+    strip: IStrip;
+
     /** How far the cap lifts off the magazine, degrees. */
     opening: number;
+  }
 
-    /** Color of the base and the post, as `#rrggbb`. */
-    bodyColor: string;
+  /** A strip of staples in its channel. */
+  export interface IStrip {
+    /** Its width, of the channel's inside. */
+    width: number;
 
-    /** Color of the anvil, the magazine and the staples. */
-    steelColor: string;
-
-    /** Color of the cap. */
-    capColor: string;
+    /** Its height, of the channel's inside. */
+    height: number;
   }
 
   /** A stapler's magazine. */
   export interface IMagazine {
+    /** Its length, of the stapler's. */
+    length: number;
+
     /** Its width, of the stapler's. */
     width: number;
 
@@ -216,15 +230,6 @@ export namespace AutoMovieArchetypeDeskTools {
 
     /** The turned handle from its foot to its top. */
     handle: readonly ITurning[];
-
-    /** Color of the rubber die, as `#rrggbb`. */
-    dieColor: string;
-
-    /** Color of the mount. */
-    mountColor: string;
-
-    /** Color of the handle. */
-    handleColor: string;
   }
 
   /** One row of a turned handle. */
@@ -244,14 +249,11 @@ export namespace AutoMovieArchetypeDeskTools {
     /** Height of the lid's rim, of the lid's. */
     lip: number;
 
+    /** Thickness of both rims, of the pad's inset from the case's edge. */
+    wall: number;
+
     /** How far the lid opens, degrees. */
     opening: number;
-
-    /** Color of the tray and the lid, as `#rrggbb`. */
-    caseColor: string;
-
-    /** Color of the inked felt. */
-    padColor: string;
   }
 
   /** The build of each kind; a folder has only its dimensions and its color. */
@@ -261,8 +263,49 @@ export namespace AutoMovieArchetypeDeskTools {
     inkPad: IInkPadBuild;
   }
 
-  /** The builds of tools whose author states none; all of it is authored. */
+  /** The builds of tools whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = DESK_TOOLS_BUILDS;
+
+  /**
+   * What of a stapler has a color of its own:
+   *
+   * - `body`: the base and the post.
+   * - `steel`: the anvil, the magazine and the staples.
+   * - `cap`: the cap.
+   */
+  export type StaplerColored = "body" | "steel" | "cap";
+
+  /**
+   * What of a rubber stamp has a color of its own:
+   *
+   * - `die`: the rubber die.
+   * - `mount`: the mount.
+   * - `handle`: the handle.
+   */
+  export type StampColored = "die" | "mount" | "handle";
+
+  /**
+   * What of an ink pad has a color of its own:
+   *
+   * - `case`: the tray and the lid.
+   * - `pad`: the inked felt.
+   */
+  export type InkPadColored = "case" | "pad";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A stapler. */
+    stapler: Readonly<Record<StaplerColored, string>>;
+
+    /** A rubber stamp. */
+    rubberStamp: Readonly<Record<StampColored, string>>;
+
+    /** An ink pad. */
+    inkPad: Readonly<Record<InkPadColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = DESK_TOOLS_COLORS;
 
   /** The color of a folder whose author states none; it is authored. */
   export const COLOR: string = FOLDER_COLOR;
@@ -270,7 +313,7 @@ export namespace AutoMovieArchetypeDeskTools {
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `deskTools`. */
     id?: string;
@@ -278,41 +321,46 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The stapler's parameters. */
   export interface IStaplerParams
-    extends IShared,
-      Record<StaplerDimension, number> {
+    extends IShared, Record<StaplerDimension, number> {
     /** Selects the stapler. */
     kind: "stapler";
 
     /** What the stapler is made to, over {@link BUILDS}. */
     build?: Partial<IStaplerBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<StaplerColored, string>>>;
   }
 
   /** The stamp's parameters. */
   export interface IStampParams
-    extends IShared,
-      Record<StampDimension, number> {
+    extends IShared, Record<StampDimension, number> {
     /** Selects the stamp. */
     kind: "rubberStamp";
 
     /** What the stamp is made to, over {@link BUILDS}. */
     build?: Partial<IStampBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<StampColored, string>>>;
   }
 
   /** The ink pad's parameters. */
   export interface IInkPadParams
-    extends IShared,
-      Record<InkPadDimension, number> {
+    extends IShared, Record<InkPadDimension, number> {
     /** Selects the ink pad. */
     kind: "inkPad";
 
     /** What the ink pad is made to, over {@link BUILDS}. */
     build?: Partial<IInkPadBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<InkPadColored, string>>>;
   }
 
   /** The folder's parameters. */
   export interface IFolderParams
-    extends IShared,
-      Record<FolderDimension, number> {
+    extends IShared, Record<FolderDimension, number> {
     /** Selects the folder. */
     kind: "fileFolder";
 
@@ -326,4 +374,14 @@ export namespace AutoMovieArchetypeDeskTools {
     | IStampParams
     | IInkPadParams
     | IFolderParams;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      stapler: true,
+      rubberStamp: true,
+      inkPad: true,
+      fileFolder: true,
+    }),
+  } as const;
 }

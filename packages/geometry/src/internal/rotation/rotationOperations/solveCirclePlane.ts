@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 import { cross } from "../../vectors/vector3/cross";
 import { dot } from "../../vectors/vector3/dot";
 
@@ -11,6 +12,8 @@ import { dot } from "../../vectors/vector3/dot";
  * (`matlab/+subproblem/sp_4.m`, BSD-3-Clause). For a circle that misses the
  * plane, `nearestCirclePlane` gives its least-squares answer.
  *
+ * @reference [IK-Geo](https://github.com/rpiRobotics/ik-geo): the subproblem of a
+ * circle and a plane
  * @param h The plane's unit normal.
  * @param p The point from the axis.
  * @param k The unit axis.
@@ -31,13 +34,10 @@ export function solveCirclePlane(
   const square: number = sine * sine + cosine * cosine;
   if (square === 0 || square < b * b) return [];
   const xi: number = Math.sqrt(square - b * b);
-  const first: number = Math.atan2(
+  const first: number = atan2Binary64(
     sine * b + xi * cosine,
     cosine * b - xi * sine,
   );
   if (xi === 0) return [first];
-  return [
-    first,
-    Math.atan2(sine * b - xi * cosine, cosine * b + xi * sine),
-  ];
+  return [first, atan2Binary64(sine * b - xi * cosine, cosine * b + xi * sine)];
 }

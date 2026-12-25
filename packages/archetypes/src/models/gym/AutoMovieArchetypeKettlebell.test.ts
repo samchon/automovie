@@ -3,7 +3,7 @@ import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
@@ -13,7 +13,6 @@ import { AutoMovieArchetypeKettlebell } from "./AutoMovieArchetypeKettlebell";
 function prepare(seed: number) {
   const publication = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeKettlebell.create({
-      location: { file: "src/models/gym/AutoMovieArchetypeKettlebell.test.ts", line: 13, column: 5 },
       ...GYM_INPUTS.kettlebell,
     }, seed),
   ));
@@ -21,7 +20,6 @@ function prepare(seed: number) {
   return { model: publication.model, reader };
 }
 
-const location = { file: "src/models/gym/AutoMovieArchetypeKettlebell.test.ts", line: 30, column: 18 };
 /** An author's own cast bell: small, thick in the handle and light. */
 const cast = {
   diameter: 0.17, window: 0.09, height: 0.22, handleDiameter: 0.036, mass: 8, base: 0.09,
@@ -30,7 +28,7 @@ const cast = {
 describe("AutoMovieArchetypeKettlebell", (): void => {
   test("takes every size from the author and stands on a flat foot as wide as stated", (): void => {
     for (const params of [cast, { ...GYM_INPUTS.kettlebell, height: 0.28, handleDiameter: 0.032, mass: 16 }]) {
-      const { model, reader, affordance } = prepareArchetype(AutoMovieArchetypeKettlebell.create({ location, ...params }));
+      const { model, reader, affordance } = prepareArchetype(AutoMovieArchetypeKettlebell.create({ ...params }));
       assertNear(archetypeExtent(reader, "y").low, 0, "floor");
       assertNear(archetypeExtent(reader, "y").high, params.height, "height");
       assertNear(archetypeExtent(reader, "x", ["body"]).size, params.diameter, "bell");
@@ -44,13 +42,13 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
       assertNear(foot.high, radius - Math.sqrt(radius ** 2 - (params.base / 2) ** 2), "up to where the bell is as wide");
     }
     const { base: _base, ...round } = cast;
-    const { parts } = AutoMovieArchetypeKettlebell.create({ location, ...round });
+    const { parts } = AutoMovieArchetypeKettlebell.create({ ...round });
     assert.ok(!parts.some(({ id }) => id === "foot"));
   });
 
   test("reports horns beside the bell, a handle in it and a foot wider than it", (): void => {
     const create = (params: Partial<AutoMovieArchetypeKettlebell.IParams>) =>
-      AutoMovieArchetypeKettlebell.create({ location, ...cast, ...params });
+      AutoMovieArchetypeKettlebell.create({ ...cast, ...params });
     assertArchetypeFault(create({ window: 0.1 }), /the y-max end of horn-\w+ reaches .* out of body/);
     assertArchetypeFault(create({ height: 0.2 }), /handle enters .* into body/);
     assertArchetypeFault(create({ base: 0.17 }), /foot narrower than the bell/);

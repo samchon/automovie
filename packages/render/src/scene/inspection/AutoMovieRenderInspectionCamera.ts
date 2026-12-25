@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
-  IAutoMovieSpaceObservationStation,
   IAutoMovieFrameEdgeError,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionCameraRecordError,
@@ -13,26 +12,18 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  Camera,
-  Matrix4,
-  Mesh,
-  Object3D,
-  Plane,
-  Scene,
-} from "three";
+import type { Camera, Matrix4, Mesh, Object3D, Plane, Scene } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { ICameraThreeRuntime } from "../../internal/camera-inspection/ICameraThreeRuntime";
 import { createInspectionProjectionKey } from "../../internal/camera-inspection/createInspectionProjectionKey";
-import { updateWorldPlacement } from "../../internal/scene-assembly/updateWorldPlacement";
 import { createRecordedInspectionProjectionKey } from "../../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
 import { fitCameraAspect } from "../../internal/camera-inspection/fitCameraAspect";
 import { frameInspectionCamera } from "../../internal/camera-inspection/frameInspectionCamera";
 import { holdInspectionCamera } from "../../internal/camera-inspection/holdInspectionCamera";
-import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
 import { measureInspectionFrameEdgeSurface } from "../../internal/camera-inspection/measureInspectionFrameEdgeSurface";
 import { measureInspectionNearSurface } from "../../internal/camera-inspection/measureInspectionNearSurface";
 import { measurePlacedInspectionPixels } from "../../internal/camera-inspection/measurePlacedInspectionPixels";
@@ -45,6 +36,7 @@ import { prepareCameraCopy } from "../../internal/camera-inspection/prepareCamer
 import { prepareInspectionCameraViewResolver } from "../../internal/camera-inspection/prepareInspectionCameraViewResolver";
 import { readCameraLens } from "../../internal/camera-inspection/readCameraLens";
 import { resolveInspectionCameraView } from "../../internal/camera-inspection/resolveInspectionCameraView";
+import { updateWorldPlacement } from "../../internal/scene-assembly/updateWorldPlacement";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 
 /** Public operations for Auto Movie Render Inspection Camera. */
@@ -520,9 +512,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * reader the check observes displayed human performance paths, registered
    * polygon cast, or displayed physical bodies when neither identifies a cast.
    */
-  export function precheckFilm<Source>(
+  export function precheckFilm(
     name: string,
-    film: IAutoMovieRenderFilm<Source>,
+    film: IAutoMovieRenderFilm,
     options?: IPrecheckOptions,
   ): Promise<IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>> {
     return precheckFilmCamera(name, film, options);
@@ -759,33 +751,39 @@ export namespace AutoMovieRenderInspectionCamera {
     return frameInspectionCamera(props);
   }
 
-  /**
-   * Views of one space: its stations, or any chosen views under names of their
-   * own.
-   */
+  /** Views of one space under names of their own. */
   export interface IStationGroup {
     readonly building: string;
     readonly space: string;
-    readonly stations: readonly Pick<IAutoMovieSpaceObservationStation, "id" | "pose">[];
+    readonly stations: readonly {
+      readonly id: string;
+
+      /** Null where no eye could stand. */
+      readonly pose: Pick<IAutoMovieRenderDrawView, "position" | "target"> | null;
+    }[];
   }
 
   /**
-   * Build fixed views named `station/<space id>/<station id>` in key order.
+   * Build fixed views named
+   * `station/<building id>/<space id>/<station id>` in key order, together
+   * with the production's own views.
    *
-   * Omit stations without a pose. Refuse illegal or duplicate names. Merge the
-   * result before production views when their names should take precedence.
+   * Omit stations without a pose. An own view takes the place of the station
+   * view of its name, and of two stations of one name the later stands. An id
+   * stays in the name as it is; a view request writes its `@`, `:`, `;`, `,`
+   * and whitespace as percent codes.
    *
    * @param groups Station results from the environment reader.
-   * @returns The station views by key, for {@link IResolveViewProps.views}.
-   * @throws {Error} Naming the space and station, when a key is not a legal
-   *   inspection view name because the space id holds `@`, `:`, `;`, `,` or
-   *   whitespace, or when two buildings owe one key because they share a space
-   *   id.
+   * @param own The production's own views by name.
+   * @returns The views by name, for {@link IResolveViewProps.views}.
    */
   export function stationViews(
     groups: readonly IStationGroup[],
+    own: Readonly<
+      Record<string, (seconds: number) => IAutoMovieRenderDrawView>
+    > = {},
   ): Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>> {
-    return planInspectionStationViews(groups);
+    return planInspectionStationViews(groups, own);
   }
 
   /**

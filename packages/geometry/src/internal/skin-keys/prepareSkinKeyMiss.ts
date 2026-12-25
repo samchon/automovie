@@ -1,11 +1,13 @@
-import type { ISkinSurface } from "./ISkinSurface";
+import type { IAutoMovieSkinSurface } from "@automovie/interface";
+
+/** The displacements of a surface, stored or just solved. */
+type ISurface = Pick<IAutoMovieSkinSurface, "unit" | "vertices" | "shifts"> & {
+  readonly corrected: ArrayLike<number>;
+};
 
 /**
  * Prepare the largest distance of a solved surface from the line between two
  * others, in metres, or in shares of what each vertex may miss.
- *
- * A store names a choice of keys by this function's text and its limits, so nothing
- * else decides a measure.
  *
  * @param reach Vertices whose position the correctives can change, increasing.
  * @param vertexCount The mesh's vertices.
@@ -18,10 +20,10 @@ export function prepareSkinKeyMiss(
   vertexCount: number,
   limits?: Float64Array,
 ): (
-  from: ISkinSurface,
-  to: ISkinSurface,
+  from: ISurface,
+  to: ISurface,
   share: number,
-  solved: ISkinSurface,
+  solved: ISurface,
 ) => number {
   /** Sums of each vertex's distance from the line, zeros between calls. */
   const off: Float64Array = new Float64Array(3 * vertexCount);
@@ -29,9 +31,9 @@ export function prepareSkinKeyMiss(
     const p: number = (1 - share) * from.unit;
     const q: number = share * to.unit;
     const r: number = solved.unit;
-    const [a, b, c]: readonly [Int16Array, Int16Array, Int16Array] = [
-      from.corrected, to.corrected, solved.corrected,
-    ];
+    const a: ArrayLike<number> = from.corrected;
+    const b: ArrayLike<number> = to.corrected;
+    const c: ArrayLike<number> = solved.corrected;
     if (a.length !== 0)
       for (let i: number = 0; i < reach.length; ++i) {
         const at: number = 3 * reach[i]!;
@@ -40,7 +42,11 @@ export function prepareSkinKeyMiss(
         off[at + 1] = p * a[e + 1]! + q * b[e + 1]! - r * c[e + 1]!;
         off[at + 2] = p * a[e + 2]! + q * b[e + 2]! - r * c[e + 2]!;
       }
-    const pressed = [[from, 1 - share], [to, share], [solved, -1]] as const;
+    const pressed = [
+      [from, 1 - share],
+      [to, share],
+      [solved, -1],
+    ] as const;
     for (const [{ vertices, shifts }, weight] of pressed)
       for (let i: number = 0; i < vertices.length; ++i)
         for (let k: number = 0; k < 3; ++k) {

@@ -11,7 +11,7 @@ describe("parseViewerSubjectKey", (): void => {
       ["model:hero@r2", { kind: "model", id: "hero", revision: "r2" }],
       ["part:a@b@c", { kind: "part", id: "a@b", revision: "c" }],
       // Only the first colon is the kind boundary.
-      ["instance-set:crowd:7", { kind: "instance-set", id: "crowd:7", revision: null }],
+      ["population:crowd:7", { kind: "population", id: "crowd:7", revision: null }],
     ];
     for (const [key, subject] of cases)
       assert.deepEqual(parseViewerSubjectKey(key), subject, key);

@@ -37,7 +37,10 @@ test("takes an exported file that is no module as data, which files must cover",
   };
   const files: string[] = [...manifest.files, "assets", "schema.json", "guides/**/*.md"];
   for (const built of [false, true]) {
-    function read(exports: Record<string, string>, shipped: string[]): ISdkPackage {
+    function read(
+      exports: Record<string, string>,
+      shipped: string[],
+    ): ISdkPackage {
       return readSdkPackage(built, JSON.stringify({
         ...manifest,
         files: shipped,
@@ -46,7 +49,10 @@ test("takes an exported file that is no module as data, which files must cover",
     }
     assert.deepEqual(read(data, files).entries, read({}, files).entries);
     assert.deepEqual(read(data, files).data, ["package.json", "assets/style.css", "schema.json", "guides/*.md"]);
-    for (const [file, key] of [["assets", "./style.css"], ["schema.json", "./schema.json"], ["guides/**/*.md", "./guides/*.md"]] as const)
+    for (
+      const [file, key] of
+      [["assets", "./style.css"], ["schema.json", "./schema.json"], ["guides/**/*.md", "./guides/*.md"]] as const
+    )
       assert.throws(
         () => read(data, files.filter((item: string): boolean => item !== file)),
         (error: Error): boolean => error.message === `@automovie/unit ${key} is not covered by files`,

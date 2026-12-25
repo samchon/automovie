@@ -51,10 +51,6 @@ export function finishInspectorTransition<
     renderer.clear();
     return true;
   }
-  transition.displays.composite(
-    renderer,
-    sources,
-    pass.transparent === true,
-  );
+  transition.displays.composite(renderer, sources, pass.transparent === true);
   return true;
 }

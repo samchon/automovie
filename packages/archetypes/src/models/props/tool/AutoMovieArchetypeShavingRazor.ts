@@ -1,7 +1,17 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
+import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
+import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
+import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
-import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
 export namespace AutoMovieArchetypeShavingRazor {
@@ -21,7 +31,7 @@ export namespace AutoMovieArchetypeShavingRazor {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShavingRazor.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createShavingRazorArchetype(params, seed);
   }
@@ -51,15 +61,37 @@ export namespace AutoMovieArchetypeShavingRazor {
     | "mass"
     | "pivot"
     | "bladeRise";
+
+  /** How the blades lie in the cartridge, each a share of the cartridge's own size. */
+  export interface IBuild {
+    /** A blade's edge, of `headWidth`. */
+    bladeLength: number;
+
+    /** A blade across its edge, of `headLength`. */
+    bladeDepth: number;
+
+    /** The run over which the blades are spread, of `headLength`. */
+    bladeField: number;
+  }
+
+  /** The build of a cartridge that states nothing else. */
+  export const BUILD: Readonly<IBuild> = SHAVING_RAZOR_BUILD;
+
+  /** What of a razor has a colour of its own. */
+  export type Colored = keyof typeof SHAVING_RAZOR_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHAVING_RAZOR_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     width: number;
     headLength: number;
     headHeight: number;
     headWidth: number;
-    /** Overall length and mass of a razor no `model` lists. */
+    /** Overall length and mass of a `specimen`, a razor no `model` lists. */
     length?: number;
     mass?: number;
     /** Greatest tilt of the cartridge, degrees; 40 when absent. */
@@ -68,6 +100,31 @@ export namespace AutoMovieArchetypeShavingRazor {
     bladeRise?: number;
     /** How many blades; three when absent. */
     blades?: number;
-    model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+    /**
+     * Which razor. Absent, the seed draws one of the read ones, or the specimen
+     * where the author states its length and mass.
+     */
+    model?: keyof typeof GROOMING_PROP_DRAW_MODELS.razor | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf(GROOMING_PROP_DRAW_MODELS.razor),
+  } as const;
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
+
+  /** The read razors' lengths and masses. */
+  export const MODELS: Readonly<
+    Record<keyof typeof GROOMING_PROP_DRAW_MODELS.razor, GroomingPropDrawFigures>
+  > = GROOMING_PROP_DRAW_MODELS.razor;
 }

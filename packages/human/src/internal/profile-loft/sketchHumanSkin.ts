@@ -2,7 +2,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanFingerGirths,
   IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanPair,
 } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
@@ -15,12 +17,21 @@ import { sketchHumanBody } from "./limb/sketchHumanBody";
  * person's measures alone.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
- * @returns The parts by name, and the face with its landmarks. The cavity of the mouth is not among them. The notes name each measure that no part reaches.
+ * @param fingers The girths that were taken of single fingers.
+ * @returns The parts by name, and the face with its landmarks. A right part stands beside the left one, as `<name>.right`, where the sides differ. The cavity of the mouth is not among them. The notes name each measure that no part reaches.
  */
 export function sketchHumanSkin(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
+  fingers?: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>,
 ): { readonly sketches: Readonly<Record<string, IHumanSkinSketch>>; readonly face: IHumanFace; readonly notes: readonly IAutoMovieConstructionDiagnostic[] } {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const face: IHumanFace = drawHumanFace(joints, measures, head, notes);
-  return { face, notes, sketches: { ...face.sketches, ...sketchHumanBody(joints, measures, face.sketches.head!, notes) } };
+  return {
+    face,
+    notes,
+    sketches: {
+      ...face.sketches,
+      ...sketchHumanBody(joints, measures, face.sketches.head!, notes, fingers),
+    },
+  };
 }

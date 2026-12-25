@@ -1,6 +1,5 @@
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
-
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /** Read a layer's Hermite endpoint in its retained parameter. */
 export function endpoint(

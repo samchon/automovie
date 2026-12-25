@@ -22,9 +22,6 @@ const PLACES: readonly IPlace[] = [
   "forehead", "nose", "cheeks", "perioral", "scalp", "neck", "chest", "back", "abdomen", "arms", "hands",
   "legs", "feet",
 ];
-const EMPTY: { vertices: Uint32Array; weights: Float32Array } = {
-  vertices: new Uint32Array(0), weights: new Float32Array(0),
-};
 
 /** Eyes 60 mm over the lips, on a cylinder of 90 mm about the vertical axis. */
 const FACE: IHumanFaceLandmarks = {
@@ -34,7 +31,7 @@ const FACE: IHumanFaceLandmarks = {
 };
 
 function weigher(
-  points: readonly IPoint[], face: IHumanFaceLandmarks | null, nail: typeof EMPTY = EMPTY,
+  points: readonly IPoint[], face: IHumanFaceLandmarks | null,
 ): (shares: IAutoMovieHumanSkinSites) => Float32Array {
   const mesh = {
     positions: points.flatMap(({ at }: IPoint): number[] => [...(at ?? [0, 1, 0])]),
@@ -45,9 +42,9 @@ function weigher(
     },
   };
   return weighHumanSkinPlaces(
-    { bodyMesh: mesh } as unknown as ISkin, { nail, edge: EMPTY },
+    { bodyMesh: mesh } as unknown as ISkin,
     {
-      mole: Float32Array.from(points, ({ bare }: IPoint): number => bare ?? 1),
+      bare: Float32Array.from(points, ({ bare }: IPoint): number => bare ?? 1),
       face: Float32Array.from(points, ({ facial }: IPoint): number => facial ?? 0),
     }, face,
   );
@@ -101,12 +98,4 @@ test("the landmarks part the face and every vertex is shared out whole", (): voi
   // Shares scale their own place and an omitted one takes nothing.
   assert.ok(read({ nose: 0.25 }).every((weight: number, v: number): boolean => nclose(weight, 0.25 * read({ nose: 1 })[v]!, 1e-6)));
   assert.ok(read({}).every((weight: number): boolean => weight === 0));
-});
-
-test("no mark centres on a nail", (): void => {
-  const read: ReturnType<typeof weigher> = weigher(
-    [{ joint: "leftIndexDistal", front: 1 }, { joint: "leftIndexDistal", front: 1 }], null,
-    { vertices: Uint32Array.from([1]), weights: Float32Array.from([1]) },
-  );
-  assert.deepEqual([...read({ hands: 1 })], [1, 0]);
 });

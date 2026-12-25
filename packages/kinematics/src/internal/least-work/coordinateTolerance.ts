@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 /**
  * Greatest difference of two values of a coordinate that are one, in its own unit.
@@ -12,7 +15,9 @@ export function coordinateTolerance(
   { distance, angle, time }: IAutoMovieTolerance,
 ): number {
   const { of, link, unit, least, most } = coordinates[number]!;
-  const stated: number | undefined = link < 0 ? rig.channels?.find(({ id }): boolean => id === of)?.tolerance : undefined;
+  const stated: number | undefined = link < 0
+    ? rig.channels?.find(({ id }): boolean => id === of)?.tolerance
+    : undefined;
   if (stated !== undefined) return stated;
   if (unit === "m") return distance;
   if (unit === "deg") return angle;

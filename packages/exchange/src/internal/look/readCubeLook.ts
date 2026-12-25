@@ -18,11 +18,6 @@ const LARGEST: { readonly [Name in ICubeTable["name"]]: number } = {
   LUT_3D: 256,
 };
 
-const NUMBER: RegExp = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
-
-const KEYWORD: RegExp =
-  /^(TITLE|LUT_[13]D_(SIZE|INPUT_RANGE)|DOMAIN_(MIN|MAX))$/;
-
 /**
  * Read the text of a `.cube` file.
  *
@@ -53,7 +48,9 @@ export function readCubeLook(
   let room: number = 0;
   /** Keeps the first line of one reason and counts the others. */
   function tell(reason: string): void {
-    const before: { line: number; count: number } | undefined = told.get(reason);
+    const before: { line: number; count: number } | undefined = told.get(
+      reason,
+    );
     if (before === undefined) told.set(reason, { line, count: 1 });
     else ++before.count;
   }
@@ -81,7 +78,9 @@ export function readCubeLook(
       );
     if (word === "DOMAIN_MIN") return range("DOMAIN minimum", read);
     if (word === "DOMAIN_MAX") return range("DOMAIN maximum", read);
-    const name: ICubeTable["name"] = word.startsWith("LUT_1D") ? "LUT_1D" : "LUT_3D";
+    const name: ICubeTable["name"] = word.startsWith("LUT_1D")
+      ? "LUT_1D"
+      : "LUT_3D";
     if (word.endsWith("INPUT_RANGE")) {
       const [first, last]: number[] = read;
       range(`${name} minimum`, [first!, first!, first!]);
@@ -156,7 +155,11 @@ export function readCubeLook(
       ranges.get(`${name} minimum`) ?? ranges.get("DOMAIN minimum");
     let maximum: IAutoMovieFilmOptics.IChannels | undefined =
       ranges.get(`${name} maximum`) ?? ranges.get("DOMAIN maximum");
-    const channels: readonly (keyof IAutoMovieFilmOptics.IChannels)[] = ["r", "g", "b"];
+    const channels: readonly (keyof IAutoMovieFilmOptics.IChannels)[] = [
+      "r",
+      "g",
+      "b",
+    ];
     const flat: string[] = channels.filter(
       (channel): boolean => (minimum?.[channel] ?? 0) >= (maximum?.[channel] ?? 1),
     );
@@ -188,7 +191,9 @@ export function readCubeLook(
       const component: number = index % 3;
       const entry: number = (index - component) / 3;
       const place: number =
-        name === "LUT_1D" ? entry : Math.floor(entry / size ** component) % size;
+        name === "LUT_1D"
+          ? entry
+          : Math.floor(entry / size ** component) % size;
       const first: number = minimum?.[channels[component]!] ?? 0;
       const last: number = maximum?.[channels[component]!] ?? 1;
       filled[index] = first + ((last - first) * place) / (size - 1);
@@ -212,3 +217,8 @@ export function readCubeLook(
     ...(findings.length === 0 ? {} : { findings }),
   };
 }
+
+const NUMBER: RegExp = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+
+const KEYWORD: RegExp =
+  /^(TITLE|LUT_[13]D_(SIZE|INPUT_RANGE)|DOMAIN_(MIN|MAX))$/;

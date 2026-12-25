@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
   IAutoMoviePoseSurfaceNetwork,
   IAutoMovieResult,
@@ -57,7 +56,7 @@ export function poseSurfaceNetwork(
             binding,
             rest: props.rest,
             posed: props.posed,
-            preserveVolume: props.preserveVolume,
+            volumeDeviation: props.volumeDeviation,
           },
           motion,
         );
@@ -76,7 +75,7 @@ export function poseSurfaceNetwork(
               string,
               IAutoMovieSurfaceNetwork.INode,
             ] => {
-              const bone: AutoMovieHumanoidBone | undefined =
+              const bone: string | undefined =
                 bindings.nodes?.[name];
               return [
                 name,
@@ -96,32 +95,20 @@ export function poseSurfaceNetwork(
               string,
               IAutoMovieSurfaceNetwork.ICurve,
             ] => {
-              const bone: AutoMovieHumanoidBone | undefined =
+              const bone: string | undefined =
                 bindings.curves?.[name];
               if (bone === undefined) return [name, c];
               const m = motion(bone);
+              const through: IAutoMovieVector3[] = c.through.map(
+                (p: IAutoMovieVector3): IAutoMovieVector3 => m.apply(p),
+              );
               return [
                 name,
-                {
-                  ...c,
-                  ...(c.through === undefined
-                    ? {}
-                    : {
-                        through: c.through.map((p: IAutoMovieVector3) =>
-                          m.apply(p),
-                        ),
-                      }),
-                  ...(c.direction === undefined
-                    ? {}
-                    : {
-                        direction: rotateVector(m.rotation, c.direction),
-                      }),
-                  ...(c.normal === undefined
-                    ? {}
-                    : {
-                        normal: rotateVector(m.rotation, c.normal),
-                      }),
-                },
+                c.type === "across"
+                  ? { ...c, through, normal: rotateVector(m.rotation, c.normal) }
+                  : c.type === "along"
+                    ? { ...c, through, direction: rotateVector(m.rotation, c.direction) }
+                    : { ...c, through },
               ];
             },
           ),
@@ -131,7 +118,7 @@ export function poseSurfaceNetwork(
       (
         ring: IAutoMovieSurfaceNetwork.IRing,
       ): IAutoMovieSurfaceNetwork.IRing => {
-        const bone: AutoMovieHumanoidBone | undefined =
+        const bone: string | undefined =
           bindings.rings?.[ring.name];
         if (bone === undefined || ring.hold?.type !== "positions") return ring;
         const m = motion(bone);
@@ -151,5 +138,7 @@ export function poseSurfaceNetwork(
     ...(curves === undefined ? {} : { curves }),
     ...(rings === undefined ? {} : { rings }),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

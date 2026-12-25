@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { wrapRasterSheetCaption } from "./wrapRasterSheetCaption";
 
 describe("wrapRasterSheetCaption", (): void => {
@@ -9,6 +11,12 @@ describe("wrapRasterSheetCaption", (): void => {
     assert.deepEqual(wrapRasterSheetCaption("ab cd ef", 32, 12), ["ab cd", "ef"]);
     // Twice the cell height doubles the font, so the same width holds 3 characters.
     assert.deepEqual(wrapRasterSheetCaption("ab cd", 32, 180), ["ab", "cd"]);
+  });
+
+  test("measures each letter by its own width in the font it is given", (): void => {
+    const font = { ...RASTER_LABEL_FONT, widths: { w: 9 } };
+    // 28 pixels less a margin of 3 hold "ww" (20) with one letter of 4 beside it, and not two.
+    assert.deepEqual(wrapRasterSheetCaption("wwab", 28, 12, font), ["wwa", "b"]);
   });
 
   test("breaks a word longer than a line across lines", (): void => {

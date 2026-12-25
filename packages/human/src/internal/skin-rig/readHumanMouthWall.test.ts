@@ -21,7 +21,7 @@ const MOUTH: Parameters<typeof readHumanMouthWall>[0] = {
     tooth("lower", "incisor", [50, 90, 3], 0.1), tooth("lower", "molar", [20, 91, 20]),
     tooth("upper", "incisor", [52, 111, 3]), tooth("upper", "molar", [20, 110, 20]),
   ],
-  stomion: 100, slit: 0.5, front: 60, width: 25, upper: 8, lower: 10,
+  stomion: 100, front: 60, width: 25, upper: 8, lower: 10,
   vermilion: {
     lower: [[58, 97, -25], [66, 90, 0], [58, 97, 25]],
     upper: [[58, 103, -25], [68, 108, 0], [58, 103, 25]],
@@ -50,15 +50,15 @@ describe("readHumanMouthWall", (): void => {
   });
 
   test("keeps each lip level to the contact line and falls on an ellipse to its border", (): void => {
-    assert.equal(lower(60, 0), 99.5);
-    assert.equal(upper(60, 0), 100.5);
+    assert.equal(lower(60, 0), 100);
+    assert.equal(upper(60, 0), 100);
     // From 60 to 66 and from 60 to 68, at six tenths of the way a drop of a fifth.
-    assert.ok(Math.abs(lower(63.6, 0)! - (90 + 0.8 * 9.5)) <= ROUNDING);
-    assert.ok(Math.abs(upper(64.8, 0)! - (108 - 0.8 * 7.5)) <= ROUNDING);
+    assert.ok(Math.abs(lower(63.6, 0)! - (90 + 0.8 * 10)) <= ROUNDING);
+    assert.ok(Math.abs(upper(64.8, 0)! - (108 - 0.8 * 8)) <= ROUNDING);
     assert.equal(lower(66.1, 0), null);
     // The inner side lies 13.5 behind the border.
     assert.equal(lower(52.4, 0), null);
-    assert.equal(lower(53, 0), 99.5);
+    assert.equal(lower(53, 0), 100);
     assert.equal(lower(57, 26), null);
   });
 
@@ -72,7 +72,7 @@ describe("readHumanMouthWall", (): void => {
 
   test("ends the lip on its contact line where the surface names no border", (): void => {
     const bare = readHumanMouthWall({ ...MOUTH, vermilion: undefined }, "lower");
-    assert.equal(bare(60, 0), 99.5);
+    assert.equal(bare(60, 0), 100);
     assert.equal(bare(60.1, 0), null);
   });
 });

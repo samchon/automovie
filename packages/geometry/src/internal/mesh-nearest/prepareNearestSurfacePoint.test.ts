@@ -1,0 +1,138 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import type { INearestSurfacePoint } from "./INearestSurfacePoint";
+import { prepareNearestSurfacePoint } from "./prepareNearestSurfacePoint";
+
+interface ISurface {
+  positions: number[];
+  indices: number[];
+}
+
+function grid(
+  across: number,
+  along: number,
+  place: (u: number, v: number) => AutoMovieVector3Tuple,
+): ISurface {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let j: number = 0; j <= along; ++j)
+    for (let i: number = 0; i <= across; ++i) {
+      positions.push(...place(i / across, j / along));
+      if (i === across || j === along) continue;
+      const at: number = j * (across + 1) + i;
+      const next: number = at + across + 1;
+      indices.push(at, at + 1, next + 1, at, next + 1, next);
+    }
+  return { positions, indices };
+}
+
+const TURN: number = 2 * Math.PI;
+
+/** An open sheet with a wave, a tube open at both ends and a ball. */
+const SURFACES: Readonly<Record<string, ISurface>> = {
+  sheet: grid(9, 7, (u: number, v: number): AutoMovieVector3Tuple => [
+    u,
+    0.2 * Math.sin(5 * u + 3 * v),
+    v,
+  ]),
+  tube: grid(16, 5, (u: number, v: number): AutoMovieVector3Tuple => [
+    Math.cos(TURN * u),
+    2 * v,
+    Math.sin(TURN * u),
+  ]),
+  ball: grid(16, 9, (u: number, v: number): AutoMovieVector3Tuple => [
+    Math.sin(Math.PI * v) * Math.cos(TURN * u),
+    -Math.cos(Math.PI * v),
+    Math.sin(Math.PI * v) * Math.sin(TURN * u),
+  ]),
+};
+
+const POINTS: readonly AutoMovieVector3Tuple[] = Array.from(
+  { length: 40 },
+  (_: unknown, i: number): AutoMovieVector3Tuple => [
+    1.7 * Math.sin(3.1 * i),
+    1.7 * Math.sin(5.3 * i + 1),
+    1.7 * Math.sin(7.7 * i + 2),
+  ],
+);
+
+describe("prepareNearestSurfacePoint", (): void => {
+  test.each(Object.entries(SURFACES))("finds on a %s the point that a look at every triangle finds", (_: string, { positions, indices }: ISurface): void => {
+    const find: ReturnType<typeof prepareNearestSurfacePoint> =
+      prepareNearestSurfacePoint(positions, indices);
+    const weights: Float64Array = new Float64Array(3);
+    for (const point of POINTS) {
+      let least: number = Infinity;
+      for (let t: number = 0; t < indices.length; t += 3) {
+        const [a, b, c]: AutoMovieVector3Tuple[] = [0, 1, 2].map(
+          (k: number): AutoMovieVector3Tuple =>
+            positions.slice(
+              3 * indices[t + k]!,
+              3 * indices[t + k]! + 3,
+            ) as AutoMovieVector3Tuple,
+        );
+        least = Math.min(
+          least,
+          closestPointOnTriangle(...point, ...a!, ...b!, ...c!, weights),
+        );
+      }
+      const found: INearestSurfacePoint = find(point)!;
+      assert.ok(Math.abs(found.distance - Math.sqrt(least)) < 1e-12);
+      assert.ok(
+        Math.abs(
+          found.distance -
+          Math.hypot(...found.point.map((x: number, k: number): number => x - point[k]!)),
+        ) < 1e-12,
+      );
+      const total: number = found.weights.reduce(
+        (sum: number, w: number): number => sum + w,
+        0,
+      );
+      assert.ok(Math.abs(total - 1) < 1e-12);
+      assert.equal(find(point, { within: 0.99 * found.distance }), null);
+      assert.equal(
+        find(point, { within: 1.01 * found.distance })!.triangle,
+        found.triangle,
+      );
+    }
+  });
+
+  test("passes over nearer triangles that turn away", (): void => {
+    // Two sheets one apart, the upper facing down and the lower facing up.
+    const positions: number[] = [0, 1].flatMap((height: number): number[] => [
+      -3, -3, height, 3, -3, height, 3, 3, height, -3, 3, height,
+    ]);
+    const find: ReturnType<typeof prepareNearestSurfacePoint> =
+      prepareNearestSurfacePoint(
+        positions,
+        [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6],
+      );
+    const far = (
+      normal: AutoMovieVector3Tuple,
+      cosine: number,
+      within?: number,
+    ): number | undefined =>
+      find([0.5, 0.25, 0.75], { within, facing: { normal, cosine } })?.distance;
+    assert.equal(find([0.5, 0.25, 0.75])!.distance, 0.25);
+    assert.equal(far([0, 0, 1], 0), 0.75);
+    assert.equal(far([0, 0, -1], 0), 0.25);
+    // The reach counts the facing sheet alone, and the cosine bounds it.
+    assert.equal(far([0, 0, 1], 0, 0.5), undefined);
+    assert.equal(far([0.8, 0, 0.6], 0.5), 0.75);
+    assert.equal(far([0.8, 0, 0.6], 0.7), undefined);
+  });
+
+  test("takes the first of equally near triangles and nothing from no surface", (): void => {
+    // Both triangles share the edge over the middle.
+    const find: ReturnType<typeof prepareNearestSurfacePoint> =
+      prepareNearestSurfacePoint(
+        [0, -1, 0, 0, 1, 0, 1, 0, 0, -1, 0, 0],
+        [0, 1, 3, 1, 0, 2],
+      );
+    assert.equal(find([0, 0, 1])!.triangle, 0);
+    assert.equal(prepareNearestSurfacePoint([], [])([0, 0, 0]), null);
+  });
+});

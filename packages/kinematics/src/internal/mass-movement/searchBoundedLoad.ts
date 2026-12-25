@@ -1,21 +1,13 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { IMassRow } from "./IMassRow";
 import type { IMassSolution } from "./IMassSolution";
 import { solveMassProgram } from "./solveMassProgram";
 import { stateContactRows } from "./stateContactRows";
-
-/** Share of the whole force below which a contact counts as unloaded, as the program rounds. */
-const LOADED: number = 1e-6;
-
-/** The farthest place in a direction, or how the search ended. */
-interface IReach {
-  readonly type: IMassSolution["type"];
-  readonly place: ILoadPlace;
-}
 
 /**
  * Prepare the search for the farthest place of a force that contacts with limits can bear.
@@ -54,8 +46,13 @@ export function searchBoundedLoad(
       corners.push({ first, arm: V.subtract(corner, about), contact: index });
       return first;
     });
-    const shared: boolean = !!contact.normal && !!contact.pull && contact.pull < Infinity && firsts.length > 1;
-    const parts: readonly number[] | null = shared ? firsts.map(() => units.push(1) - 1) : null;
+    const shared: boolean = !!contact.normal &&
+      !!contact.pull &&
+      contact.pull < Infinity &&
+      firsts.length > 1;
+    const parts: readonly number[] | null = shared
+      ? firsts.map(() => units.push(1) - 1)
+      : null;
     rows.push(...stateContactRows(contact, firsts, parts, size, true));
     if (contact.share !== null)
       rows.push({
@@ -64,23 +61,61 @@ export function searchBoundedLoad(
       });
   }
   // The moment of the whole force at the place `(x, 0, z)` stands on the other side of each row.
-  const levers: readonly (readonly [x: number, z: number])[] = [[0, force.y], [force.z, -force.x], [-force.y, 0]];
-  for (const [row, axis] of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].entries()) {
-    const sum = (way: (arm: Vector) => Vector): readonly (readonly [number, number])[] => corners.flatMap(({ first, arm }) => {
-      const { x, y, z }: Vector = way(arm);
-      return [[first, x], [first + 1, y], [first + 2, z]] as const;
-    });
-    const [pushed, turned]: readonly [number, number] = [V.dot(force, axis), twist * V.dot(along, axis)];
+  const levers: readonly (readonly [x: number, z: number])[] = [
+    [0, force.y],
+    [force.z, -force.x],
+    [-force.y, 0],
+  ];
+  for (
+    const [row, axis] of
+    [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].entries()
+  ) {
+    const sum = (
+      way: (arm: Vector) => Vector,
+    ): readonly (readonly [number, number])[] => corners.flatMap(
+      ({ first, arm }) => {
+        const { x, y, z }: Vector = way(arm);
+        return [[first, x], [first + 1, y], [first + 2, z]] as const;
+      },
+    );
+    const [pushed, turned]: readonly [number, number] = [
+      V.dot(force, axis),
+      twist * V.dot(along, axis),
+    ];
     const [x, z]: readonly [number, number] = levers[row]!;
-    rows.push({ on: sum(() => axis), lower: pushed, upper: pushed, unit: size });
-    rows.push({ on: [...sum((arm) => V.cross(axis, arm)), [0, x], [1, z]], lower: turned, upper: turned, unit: size * length });
+    rows.push({
+      on: sum(() => axis),
+      lower: pushed,
+      upper: pushed,
+      unit: size,
+    });
+    rows.push({
+      on: [...sum((arm) => V.cross(axis, arm)), [0, x], [1, z]],
+      lower: turned,
+      upper: turned,
+      unit: size * length,
+    });
   }
 
   return (x, z) => {
-    const { type, values }: IMassSolution = solveMassProgram({ units, size: 1, rows, squares: [] }, units.map((_, unknown) => (unknown === 0 ? -x : unknown === 1 ? -z : 0)));
+    const { type, values }: IMassSolution = solveMassProgram(
+      { units, rows },
+      units.map((_, unknown) => (unknown === 0 ? -x : unknown === 1 ? -z : 0)),
+    );
     if (type !== "solved") return { type, place: { x: 0, z: 0, bearers: [] } };
     const bearers: readonly number[] = contacts.flatMap((_, contact) =>
-      (corners.some((one) => one.contact === contact && Math.hypot(...[0, 1, 2].map((axis) => values[one.first + axis]!)) > LOADED * size) ? [contact] : []));
+      (corners.some((one) => one.contact === contact && lengthOf([0, 1, 2].map((
+        axis,
+      ) => values[one.first + axis]!)) > LOADED * size) ? [contact] : []));
     return { type, place: { x: values[0]!, z: values[1]!, bearers } };
   };
+}
+
+/** Share of the whole force below which a contact counts as unloaded, as the program rounds. */
+const LOADED: number = 1e-6;
+
+/** The farthest place in a direction, or how the search ended. */
+interface IReach {
+  readonly type: IMassSolution["type"];
+  readonly place: ILoadPlace;
 }

@@ -1,4 +1,3 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -12,10 +11,10 @@ import { sum } from "../authored-measures/sum";
 import { FIELD_IMPLEMENTS_ASH } from "./FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_HEAD_WOODS } from "./FIELD_IMPLEMENTS_HEAD_WOODS";
 import type { IStageImplementRod } from "./IStageImplementRod";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { STAGE_SPONGE_RAMMER_BUILD } from "./STAGE_SPONGE_RAMMER_BUILD";
+import { STAGE_SPONGE_RAMMER_COLORS } from "./STAGE_SPONGE_RAMMER_COLORS";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
-
-/** Authored share of the rammer head's length that its neck takes. */
-const NECK: number = 0.25;
 
 /**
  * A rammer head and a woollen sponge on one ash staff. The wool carries its
@@ -29,6 +28,8 @@ export function declareStageSpongeRammer(
   AutoMovieArchetypeStageSpongeRammer.Affordance,
   LongImplementDrawDimension
 > {
+  const build = { ...STAGE_SPONGE_RAMMER_BUILD, ...params.build };
+  const colors = { ...STAGE_SPONGE_RAMMER_COLORS, ...params.colors };
   const rammerLength = quantity<LongImplementDrawDimension>("rammerLength");
   const spongeLength = quantity<LongImplementDrawDimension>("spongeLength");
   const spongeRadius = scaled<LongImplementDrawDimension>(
@@ -37,7 +38,7 @@ export function declareStageSpongeRammer(
   );
   const staff: IStageImplementRod = {
     id: "staff",
-    color: "#c8a874",
+    color: colors.staff,
     density: FIELD_IMPLEMENTS_ASH,
     radius: scaled(0.5, quantity("shaftDiameter")),
     height: difference(quantity("length"), sum(rammerLength, spongeLength)),
@@ -50,29 +51,28 @@ export function declareStageSpongeRammer(
     rods: [
       {
         id: "rammer",
-        color: "#c8a874",
+        color: colors.rammer,
         density: FIELD_IMPLEMENTS_HEAD_WOODS.rammer,
         radius: scaled(0.5, quantity("rammerDiameter")),
-        height: scaled(1 - NECK, rammerLength),
+        height: scaled(1 - build.neck, rammerLength),
       },
       {
         id: "neck",
-        color: "#c8a874",
+        color: colors.rammer,
         density: FIELD_IMPLEMENTS_HEAD_WOODS.rammer,
         radius: scaled(0.5, quantity("neckDiameter")),
-        height: scaled(NECK, rammerLength),
+        height: scaled(build.neck, rammerLength),
       },
       staff,
       {
         id: "sponge",
-        color: "#3b3631",
+        color: colors.sponge,
         mass: quantity("woolMass"),
         radius: sum(spongeRadius, quantity("loops")),
         height: spongeLength,
       },
     ],
     held: staff,
-    face: "normal",
     mass: { dimension: "mass" },
   });
   const end = { part: "sponge", align: { y: "max" } } as const;
@@ -82,7 +82,7 @@ export function declareStageSpongeRammer(
       ...implement.parts,
       {
         id: "spongeHead",
-        color: "#c8a874",
+        color: colors.sponge,
         opacity: 0,
         density: FIELD_IMPLEMENTS_HEAD_WOODS.sponge,
         shape: {
@@ -98,18 +98,16 @@ export function declareStageSpongeRammer(
     ],
     sites: [
       ...(implement.sites ?? []),
-      { id: "tip", kind: "surface", direction: "along", at: end },
+      { id: "tip", at: end },
       {
         id: "rammer",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "rammer",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-      { id: "sponge", kind: "surface", direction: "normal", at: end },
+      { id: "sponge", at: end },
     ],
   };
 }

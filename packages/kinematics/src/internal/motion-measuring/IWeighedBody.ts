@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IMovedBody } from "./IMovedBody";
 import type { IWrench } from "./IWrench";

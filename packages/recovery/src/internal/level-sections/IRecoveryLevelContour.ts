@@ -18,6 +18,13 @@ export interface IRecoveryLevelContour {
   /** The number of each point, equal for the same place seen from both sides. */
   nodes: number[];
 
+  /**
+   * For an open curve, the two corners of the mesh edge over which it leaves the
+   * mesh at its first and at its last point. Both ends can lie in one vertex, as
+   * at the corner of a hole, and only these edges tell them apart.
+   */
+  rims?: [[number, number], [number, number]];
+
   /** The source faces the curve runs through. */
   faces: Set<number>;
 

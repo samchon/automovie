@@ -10,7 +10,7 @@ import { createQuadraticFactor } from "../quadratic-program/quadraticProgram/cre
  * A row is met when it misses by no more than the solve was asked for and what binary64 rounds in
  * it. The second part follows the size of the terms, which a thin triangle makes large.
  *
- * @reference Clarabel.rs `b6aa0421ec81`, `tests/basic_unconstrained.rs:6-21`, `src/qdldl/qdldl.rs:116-137`.
+ * @reference [Clarabel.rs](https://github.com/oxfordcontrol/Clarabel.rs): a sparse factor and what a solve may miss by
  * @reference Higham, Accuracy and Stability of Numerical Algorithms, 2nd edition, 2002, section 3.1:
  *   the rounding of a sum of `k` products is at most `k u` of the sum of their sizes, to first order.
  */
@@ -50,9 +50,7 @@ export function solveCoverHeat(
       sizes[row]! += Math.abs(value * solution[column]!);
       sizes[column]! += Math.abs(value * solution[row]!);
     }
-    // Check the original system before clipping. Clarabel.rs b6aa0421ec81
-    // src/solver/implementations/default/settings.rs:167-173 and
-    // src/solver/core/kktsolvers/direct/quasidef/directldlkktsolver.rs:271-289.
+    // Check the original system before clipping.
     const asked: number = 1e-12 + 1e-13 * norm;
     for (const [i, value] of residual.entries()) {
       // The solver rounds this row as it measures it, this check rounds it again, each by one more for

@@ -22,5 +22,6 @@ export const STATIONERY_DRAW_UNITS: Readonly<
   clipLength: "m",
   clipRise: "m",
   clipTail: "m",
+  clipKick: "m",
   clipThickness: "m",
 };

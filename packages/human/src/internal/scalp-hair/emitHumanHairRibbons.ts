@@ -15,10 +15,9 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
  * side, which lights the ribbon as the round shaft it stands for. It is wound
  * both ways, so its normals face out of the head from either side.
  *
- * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/render.js, the vertex
- *   shader of its strands: one strip for each hair, lit by the way out of the
- *   head. It turns each strip to the camera, which this does not;
- *   https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): of the shader of its strands
+ *   one strip for each hair, lit by the way out of the head. It turns each strip to the
+ *   camera, which this does not
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.

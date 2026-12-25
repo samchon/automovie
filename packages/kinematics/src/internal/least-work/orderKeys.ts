@@ -6,12 +6,21 @@ import type { IBaseKey } from "./IBaseKey";
  *
  * @param twice Is given each second at which another value is stated too.
  */
-export function orderKeys(keys: readonly IBaseKey[], twice: (second: number) => void): readonly IBaseKey[] {
+export function orderKeys(
+  keys: readonly IBaseKey[],
+  twice: (second: number) => void,
+): readonly IBaseKey[] {
   const ordered: IBaseKey[] = [];
-  for (const key of [...keys].sort((a: IBaseKey, b: IBaseKey): number => a.second - b.second)) {
+  for (
+    const key of
+    [...keys].sort((a: IBaseKey, b: IBaseKey): number => a.second - b.second)
+  ) {
     const before: IBaseKey | undefined = ordered.at(-1);
     if (before?.second !== key.second) ordered.push(key);
-    else if (key.value.some((value: number, c: number): boolean => value !== before.value[c])) twice(key.second);
+    else if (
+      key.value.some((value: number, c: number): boolean => value !== before.value[c])
+    )
+      twice(key.second);
   }
   return ordered;
 }

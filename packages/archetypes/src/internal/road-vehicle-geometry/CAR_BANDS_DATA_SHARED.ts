@@ -12,6 +12,11 @@ export const CAR_BANDS_DATA_SHARED: Readonly<
     "degrees",
     60,
     70,
-    "US patent 6817062 B2, a door hinge whose full opening is set at about 60 to 70 degrees (https://patents.google.com/patent/US6817062B2/en)",
+    {
+      type: "web",
+      title: "US patent 6817062 B2",
+      address: "https://patents.google.com/patent/US6817062B2/en",
+      reads: "a door hinge whose full opening is set at about 60 to 70 degrees",
+    },
   ),
 };

@@ -4,6 +4,7 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { IAssemblyGroup } from "./IAssemblyGroup";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import { isSameRigidMotion } from "./isSameRigidMotion";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { recordedPartsByUuid } from "./recordedPartsByUuid";
 
@@ -13,6 +14,9 @@ import { recordedPartsByUuid } from "./recordedPartsByUuid";
  * Update world matrices before reading. Missing parts invalidate the assembly.
  * MuJoCo uses `body_weldid` in `filterBodyPair`, revision `da8449a12f4c`,
  * `src/engine/engine_collision_driver.c:517-523`.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the bodies welded to
+ * one root
  */
 export function readCollisionAssemblyGroups(
   root: THREE.Object3D,
@@ -43,12 +47,7 @@ export function readCollisionAssemblyGroups(
     );
     const moved: readonly number[] = motion.elements;
     let group: IAssemblyGroup | undefined = groups.find(
-      (g: IAssemblyGroup): boolean =>
-        g.motion.every(
-          (value: number, index: number): boolean =>
-            Math.abs(value - moved[index]!) <=
-            2 ** -20 * Math.max(1, Math.abs(value), Math.abs(moved[index]!)),
-        ),
+      (g: IAssemblyGroup): boolean => isSameRigidMotion(g.motion, moved),
     );
     if (group === undefined)
       groups.push((group = { motion: [...moved], parts: new Set() }));

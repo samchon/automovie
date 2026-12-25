@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFitSubdivisionDomain, IAutoMovieSubdivisionCage } from "@automovie/interface";
 
+import { limitSubdivisionLevel } from "../subdivision-ring/limitSubdivisionLevel";
 import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
 
 const SQUARE: IAutoMovieSubdivisionCage = { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], faces: [[0, 1, 2, 3]] };
@@ -47,31 +48,56 @@ describe("fitSubdivisionDomain", () => {
     assert.ok(result.maximumEqualityError <= 1e-9);
   });
 
-  test("refuses mismatched controls and constraints, an interior crease target and a foreign face", () => {
+  test("gives the closest fit with its error where constraints contradict each other", () => {
+    // Every control is held, and the limit of the first one is asked elsewhere.
+    // The limit of a held square's corner is (1/6, 1/6, 0), so the target is
+    // 7/6 away on each axis, and least squares leave a part of it at each row.
+    const result: IAutoMovieFitSubdivisionDomain.IResult = fitSubdivisionDomain({
+      ...anchored,
+      limitTargets: [[-1, -1, 0], null, null, null],
+      regionFaces: new Set(),
+    });
+    assert.equal(result.level.topology.faceOffsets.length, 17);
+    assert.equal(result.converged, false);
+    assert.ok(result.maximumEqualityError > 0.1 && result.maximumEqualityError < 7 / 6, String(result.maximumEqualityError));
+    assert.ok(result.level.positions.every(Number.isFinite));
+  });
+
+  test("fits targets on creases of any sharpness", () => {
+    // A 3 x 3 vertex grid with one crease through its interior vertex 4.
+    const grid: IAutoMovieSubdivisionCage = {
+      positions: Array.from({ length: 9 }, (_, i: number): number[] => [i % 3, Math.floor(i / 3), 0]).flat(),
+      faces: [
+        [0, 1, 4, 3],
+        [1, 2, 5, 4],
+        [3, 4, 7, 6],
+        [4, 5, 8, 7],
+      ],
+    };
+    const target: [number, number, number] = [1.1, 0.95, 0.2];
+    for (const sharpness of [0.5, 1, 2.5, Infinity])
+      for (const ends of [[[1, 4]], [[1, 4], [4, 7]], [[1, 4], [4, 7], [4, 5]]]) {
+        // Three edges that stay sharp pin the limit to the control itself.
+        const result: IAutoMovieFitSubdivisionDomain.IResult = fitSubdivisionDomain({
+          cage: { ...grid, creases: ends.map(([from, to]) => ({ from: from!, to: to!, sharpness })) },
+          refinements: 2,
+          controlPositions: grid.positions,
+          anchors: Array.from({ length: 9 }, (_, i: number): boolean => i !== 4),
+          limitTargets: Array.from({ length: 9 }, (_, i: number) => (i === 4 ? target : null)),
+          regionFaces: new Set([0, 1, 2, 3]),
+        });
+        const limit: readonly number[] = limitSubdivisionLevel(result.level).positions.slice(12, 15);
+        assert.ok(
+          Math.hypot(...limit.map((x: number, axis: number): number => x - target[axis]!)) <= 1e-9,
+          `${sharpness} ${ends.length}: ${limit}`,
+        );
+      }
+  });
+
+  test("refuses mismatched controls and constraints and a foreign face", () => {
     assert.throws(() => fitSubdivisionDomain({ ...anchored, controlPositions: [0, 0, 0] }), /source vertex triples/);
     assert.throws(() => fitSubdivisionDomain({ ...anchored, limitTargets: [null] }), /match the source vertex count/);
     assert.throws(() => fitSubdivisionDomain({ ...anchored, anchors: [true] }), /match the source vertex count/);
     assert.throws(() => fitSubdivisionDomain({ ...anchored, regionFaces: new Set([1]) }), /face is out of range/);
-    // Two quads sharing the creased edge 1-4.
-    const strip: IAutoMovieSubdivisionCage = {
-      positions: [0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 2, 1, 0],
-      faces: [
-        [0, 1, 4, 3],
-        [1, 2, 5, 4],
-      ],
-      creases: [{ from: 1, to: 4, sharpness: 1 }],
-    };
-    assert.throws(
-      () =>
-        fitSubdivisionDomain({
-          cage: strip,
-          refinements: 2,
-          controlPositions: strip.positions,
-          anchors: Array(6).fill(true),
-          limitTargets: [null, null, null, null, [1, 1, 0], null],
-          regionFaces: new Set([0, 1]),
-        }),
-      /limit target 4 is incident to an unsupported interior crease/,
-    );
   });
 });

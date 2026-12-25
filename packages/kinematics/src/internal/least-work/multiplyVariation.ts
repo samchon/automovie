@@ -1,5 +1,4 @@
-/** Factors of the product rule: how many ways lead to order `k` with `j` of them in the first factor. */
-const WAYS: readonly (readonly number[])[] = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]];
+import { PRODUCT_WAYS } from "./PRODUCT_WAYS";
 
 /**
  * Bound the rates of a product by those of its factors.
@@ -9,10 +8,13 @@ const WAYS: readonly (readonly number[])[] = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 
  * for the bounds with every sign made positive. A factor of 0 stays 0 beside one without
  * a bound.
  */
-export function multiplyVariation(first: Float64Array, second: Float64Array): Float64Array {
-  const product: Float64Array = new Float64Array(WAYS.length);
-  for (let order: number = 0; order < WAYS.length; ++order) {
-    const ways: readonly number[] = WAYS[order]!;
+export function multiplyVariation(
+  first: Float64Array,
+  second: Float64Array,
+): Float64Array {
+  const product: Float64Array = new Float64Array(PRODUCT_WAYS.length);
+  for (let order: number = 0; order < PRODUCT_WAYS.length; ++order) {
+    const ways: readonly number[] = PRODUCT_WAYS[order]!;
     let sum: number = 0;
     for (let j: number = 0; j <= order; ++j) {
       const a: number = first[j]!;

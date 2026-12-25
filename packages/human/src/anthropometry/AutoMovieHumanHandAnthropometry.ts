@@ -1,9 +1,7 @@
-import {
-  type IAutoMovieHandAnthropometry,
-} from "@automovie/interface";
 
 import { HAND_DIGIT_JOINTS } from "../internal/hand-anthropometry/HAND_DIGIT_JOINTS";
 import { HAND_LENGTH as HAND_LENGTHOwner } from "../internal/hand-anthropometry/HAND_LENGTH";
+import type { IAutoMovieHumanDigitJoint } from "../typings/IAutoMovieHumanDigitJoint";
 
 /**
  * Population hand anthropometry read by the human figure and handheld objects.
@@ -28,12 +26,12 @@ export namespace AutoMovieHumanHandAnthropometry {
    */
   export const JOINTS: readonly [
     readonly (readonly [
-      IAutoMovieHandAnthropometry.IJoint,
-      IAutoMovieHandAnthropometry.IJoint,
+      IAutoMovieHumanDigitJoint,
+      IAutoMovieHumanDigitJoint,
     ])[],
     readonly (readonly [
-      IAutoMovieHandAnthropometry.IJoint,
-      IAutoMovieHandAnthropometry.IJoint,
+      IAutoMovieHumanDigitJoint,
+      IAutoMovieHumanDigitJoint,
     ])[],
   ] = HAND_DIGIT_JOINTS;
 

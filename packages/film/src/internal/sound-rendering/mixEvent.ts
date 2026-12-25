@@ -23,7 +23,8 @@ import { renderEventSignal } from "./renderEventSignal";
  * @param event The event to mix.
  * @param sampleAtFrame The prepared conversion to the presentation clock.
  * @param stage The loudspeakers of the mix.
- * @param recording The adopted samples of a recording that the event declares.
+ * @param signal The sound of one source. Omitted: what the event sounds like
+ *   without a recording.
  */
 export function mixEvent(
   pcm: Float32Array<ArrayBufferLike>,
@@ -31,12 +32,15 @@ export function mixEvent(
   event: IAutoMovieProductionSoundEvent,
   sampleAtFrame: ISoundSampleClock["at"],
   stage: ISoundStage = STEREO_STAGE,
-  recording?: Float32Array<ArrayBufferLike>,
+  signal?: Float64Array,
 ): void {
   const propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
   const start: number = eventStartSample(event, sampleRate, sampleAtFrame);
-  const room: number = Math.max(0, Math.floor(pcm.length / stage.channels) - start);
+  const room: number = Math.max(
+    0,
+    Math.floor(pcm.length / stage.channels) - start,
+  );
   const gains: Float64Array = new Float64Array(stage.channels);
   stage.place(
     event.direction ?? { x: event.pan, y: 0, z: -Math.sqrt(Math.max(0, 1 - event.pan * event.pan)) },
@@ -45,7 +49,10 @@ export function mixEvent(
   const distGain: number = propagation?.distanceGain ?? event.attenuation;
   const densityGain: number = event.densityGain;
   const heard: Float64Array = absorbSound(
-    renderEventSignal(event, sampleRate, room, recording), propagation, sampleRate);
+    signal ?? renderEventSignal(event, sampleRate, room),
+    propagation,
+    sampleRate,
+  );
   for (let index: number = 0; index < Math.min(heard.length, room); ++index) {
     // Apply the declared equal-source density model before the master limiter,
     // preserving source-relative levels rather than clipping individual masses.

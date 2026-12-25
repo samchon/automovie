@@ -14,7 +14,9 @@ import { TONE_CURVES } from "../environment-lighting/TONE_CURVES";
 export function readRendererOptics(
   renderer: Pick<THREE.WebGLRenderer, "toneMapping" | "toneMappingExposure">,
 ): IAutoMovieFilmOptics {
-  const curves: AutoMovieToneMapping[] = Object.keys(TONE_CURVES) as AutoMovieToneMapping[];
+  const curves: AutoMovieToneMapping[] = Object.keys(
+    TONE_CURVES,
+  ) as AutoMovieToneMapping[];
   const toneMapping: AutoMovieToneMapping | undefined = curves.find(
     (curve: AutoMovieToneMapping): boolean => TONE_CURVES[curve].renderer === renderer.toneMapping,
   );

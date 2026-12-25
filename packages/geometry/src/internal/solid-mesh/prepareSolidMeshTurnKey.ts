@@ -1,11 +1,6 @@
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import { MAX_PACKED_TURN_BOUND } from "./MAX_PACKED_TURN_BOUND";
 const solidMeshConstraintsTurnKey = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsTurnKey;
-
-/**
- * The largest vertex bound whose turn identities pack into one safe integer:
- * `(lo * bound + hi) * 3 + 2` stays below 2^53.
- */
-const MAX_PACKED_TURN_BOUND: number = 54_794_158;
 
 /**
  * Prepare the identity of a directed vertex pair with its cover turn.

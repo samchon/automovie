@@ -4,12 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SKATEBOARD_MODELS } from "../../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "../../../internal/sport-implements/SKATEBOARD_REFERENCE";
 import { SKATEBOARD_UNITS } from "../../../internal/sport-implements/SKATEBOARD_UNITS";
 import { createSkateboardArchetype } from "../../../internal/sport-implements/createSkateboardArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the skateboard archetype from its recipe. */
+/** A skateboard with its trucks and wheels. */
 export namespace AutoMovieArchetypeSkateboard {
   /**
    * A skateboard standing on its wheels, its nose toward `-Z`.
@@ -44,7 +46,7 @@ export namespace AutoMovieArchetypeSkateboard {
    * - `8.5x33.5`: Powell Peralta's Chin Mask, 8.5 by 33.5 in, with a 15 in
    *   wheelbase.
    */
-  export type Model = "7.75x31.75" | "8.5x33.5";
+  export type Model = keyof typeof SKATEBOARD_MODELS;
 
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Free, number>> = SKATEBOARD_REFERENCE;
@@ -64,7 +66,7 @@ export namespace AutoMovieArchetypeSkateboard {
    * The affordance ids. Left and right are those of a board that rolls nose
    * first, so its left is `-X`.
    *
-   * - `deck`: the flat deck's top at its centre, an unrotated surface frame with
+   * - `top`: the flat deck's top at its centre, an unrotated surface frame with
    *   `+Y` up, the deck's `width` along `X` and the flat's length along `Z`.
    * - `nose`, `tail`: the upper edges of the kicked ends on `-Z` and `+Z`,
    *   ledges as long as the straight run between an end's rounded corners, with
@@ -89,7 +91,7 @@ export namespace AutoMovieArchetypeSkateboard {
    *   board nose first.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "nose"
     | "tail"
     | "frontStance"
@@ -159,6 +161,16 @@ export namespace AutoMovieArchetypeSkateboard {
   >;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `deck`, `trucks`, `wheels`: each its own.
+   */
+  export type Colored = "deck" | "trucks" | "wheels";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.skateboard;
+
+  /**
    * The parameters: the deck, the weight and any size the author states. A
    * `specimen` states its `width`, `length` and `wheelbase`; a read deck brings
    * its own.
@@ -166,7 +178,10 @@ export namespace AutoMovieArchetypeSkateboard {
   export interface IParams extends Partial<
     Record<Free | "width" | "length" | "wheelbase", number>
   > {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     tread: number;
     baseplate: number;
@@ -176,4 +191,12 @@ export namespace AutoMovieArchetypeSkateboard {
     /** The model's id, unique in a scene; `skateboard` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(SKATEBOARD_MODELS),
+  } as const;
 }

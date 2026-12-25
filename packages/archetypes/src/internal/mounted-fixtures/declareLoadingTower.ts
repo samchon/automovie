@@ -16,8 +16,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-
-
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 type Quantity =
   | number
@@ -31,9 +29,10 @@ const dim = quantity<Dimension>;
  * floor and a front doorway onto a level gangway.
  */
 export function declareLoadingTower(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  colors: Readonly<Record<"timber" | "floor" | "trim" | "hub", string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLoadingTower.Affordance,
   Dimension
@@ -42,12 +41,13 @@ export function declareLoadingTower(
   const depth: Quantity = dim("depth");
   const platformHeight: Quantity = dim("platformHeight");
   const gangwayDepth: Quantity = dim("gangwayDepth");
-  const timber: string = "#71503a";
-  const floor: string = "#906b4a";
-  const trim: string = "#4b3930";
+  const { timber, floor, trim } = colors;
   const thickness: Quantity = dim("thickness");
   const boarding: Quantity = dim("boardingHeight");
-  const opening = { width: dim("doorWidth"), height: dim("doorHeight") } as const;
+  const opening = {
+    width: dim("doorWidth"),
+    height: dim("doorHeight"),
+  } as const;
   const jamb: Quantity = scaled(0.5, difference(width, opening.width));
   const lower: Quantity = difference(platformHeight, boarding);
   const inside: Quantity = difference(width, scaled(2, thickness));
@@ -254,7 +254,7 @@ export function declareLoadingTower(
         },
         {
           id: `wheel-${side}-${end}-hub`,
-          color: "#353130",
+          color: colors.hub,
           shape: {
             type: "strut",
             radius: dim("hubRadius"),
@@ -265,13 +265,14 @@ export function declareLoadingTower(
       );
       joints.push({
         id: `${side}-${end}-wheel`,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...axle(0),
           // Every wheel turns the same way about `+X` as the tower rolls ahead.
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        radius: wheel,
+        rollingRadius: wheel,
         carries: [`wheel-${side}-${end}`, `wheel-${side}-${end}-hub`],
         rides: null,
       });
@@ -296,7 +297,6 @@ export function declareLoadingTower(
           Dimension
         > => ({
           id: slab.id,
-          kind: "surface",
           at: { part: slab.id, align: { y: "max" } },
           width: slab.width,
           depth: slab.depth,
@@ -304,11 +304,10 @@ export function declareLoadingTower(
       ),
       {
         id: "door",
-        kind: "aperture",
         at: { part: null, offset: { y: platformHeight, z: front } },
         ...opening,
       },
     ]),
-    physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
+    physics: { mass: dim("mass"), material: "composite", acoustic: "wood" },
   };
 }

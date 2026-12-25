@@ -1,0 +1,129 @@
+import type { IClearanceReadout } from "../clearance/IClearanceReadout";
+import { boundPairWidth } from "../clearance/boundPairWidth";
+import type { IWayRun } from "./IWayRun";
+import type { IWaySearch } from "./IWaySearch";
+import { leanAlong } from "./leanAlong";
+import { listSides } from "./listSides";
+import { missAt } from "./missAt";
+import { readLeans } from "./readLeans";
+import { readRoom } from "./readRoom";
+import { readWayPair } from "./readWayPair";
+
+/**
+ * Find the departure that takes a pair out of its deepest miss on the best side.
+ *
+ * Along each side the pair is apart when both solids no longer overlap in that direction.
+ * The least departure by the costs that shifts them so far is one pose. The cheapest of
+ * those that keep all gaps is taken, or the one that misses least. Where it misses because
+ * a turn does not shift evenly, it is pushed once more by what is missing.
+ *
+ * @returns `null` when no freedom brings the pair farther apart.
+ */
+export function findSide(
+  search: IWaySearch,
+  run: IWayRun,
+): Float64Array | null {
+  const { ease, pairs, places, props, seconds, slack, work } = search;
+  const { at, index, missing } = run.deepest;
+  const { pair } = pairs[index]!;
+  const second: number = seconds[at]!;
+  const none: Float64Array = new Float64Array(ease.length);
+  const room: Float64Array = readRoom(search, run);
+
+  props.pose(second, none, places);
+  const normal: Float64Array = readWayPair(search, index, 0).normal;
+  const { pointA, pointB }: IClearanceReadout = work.best;
+  const points: readonly [typeof pointA, typeof pointB] = [
+    { ...pointA },
+    { ...pointB },
+  ];
+  // A solid without known corners, and one around the other, is left by the shortest way alone.
+  const sides: readonly Float64Array[] =
+    pair.type === "inside" || pair.a.hull === null || pair.b.hull === null
+      ? [normal]
+      : listSides(search, run, normal, points);
+  props.pose(second, none, places);
+  const scratch: Float64Array = new Float64Array(3);
+  const shifts: readonly number[] = sides.map((side) => slack + (side === normal
+    ? missing
+    : pair.gap - boundPairWidth(pair, side, places, places, scratch)));
+  const leans: Float64Array = readLeans(search, index, second, none, points);
+
+  let best: ISide | null = null;
+  for (const [number, side] of sides.entries()) {
+    const found: ISide | null = trySide(
+      push(none, leans, side, shifts[number]!),
+    );
+    if (found !== null && (best === null || isBetter(found, best)))
+      best = found;
+  }
+  if (best === null || best.missing === 0)
+    return best?.departures ?? null;
+
+  props.pose(second, best.departures, places);
+  const { near, normal: way } = readWayPair(search, index, 0);
+  const pushed: ISide | null = near >= -slack
+    ? null
+    : trySide(
+        push(
+          best.departures,
+          readLeans(search, index, second, best.departures, [{ ...work.best.pointA }, { ...work.best.pointB }]),
+          way,
+          slack - near,
+        ),
+      );
+  if (pushed !== null && isBetter(pushed, best)) best = pushed;
+  return best.missing < missing ? best.departures : null;
+
+  /** The least departure beyond a pose that shifts the points by some metres along a direction. */
+  function push(
+    from: Float64Array,
+    moves: Float64Array,
+    direction: Float64Array,
+    shift: number,
+  ): Float64Array | null {
+    const slope: Float64Array = leanAlong(moves, direction);
+    const whole: number = slope.reduce((sum, value, k) => sum + value * value * ease[k]!, 0);
+    if (whole === 0) return null;
+    const change: Float64Array = slope.map((value, k) => (ease[k]! * value * shift) / whole);
+    // A turn follows its tangent no further than about the shift that is asked.
+    const carried: number = change.reduce((most, value, k) =>
+      Math.max(most, Math.abs(value) * Math.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
+    const share: number = Math.min(1, (ASIDE * shift) / carried);
+    return from.map((value, k) =>
+      Math.min(Math.max(value + share * change[k]!, room[2 * k]!), room[2 * k + 1]!),
+    );
+  }
+
+  /** Read one pose, `null` where there is none. */
+  function trySide(departures: Float64Array | null): ISide | null {
+    if (departures === null || !props.pose(second, departures, places))
+      return null;
+    return {
+      departures,
+      missing: missAt(search, second).reduce((most, one) => Math.max(most, one.missing), 0),
+      cost: departures.reduce((sum, value, k) => sum + (value * value) / ease[k]!, 0),
+    };
+  }
+}
+
+/** A pose beside what is in the way. */
+interface ISide {
+  readonly departures: Float64Array;
+  /** Metres below the gap of the worst pair, 0 when all are kept. */
+  readonly missing: number;
+  /** Its squared departures by their costs. */
+  readonly cost: number;
+}
+
+/** Metres that one freedom may carry a point for each metre along the side. Beyond it the freedom moves it past the side and not along. */
+const ASIDE: number = 2;
+
+/** Share by which a later side must be better. Mirrored sides are equal but for rounding. */
+const BETTER: number = 1e-9;
+
+function isBetter(one: ISide, other: ISide): boolean {
+  return one.missing < other.missing * (1 - BETTER) ||
+    (one.missing <= other.missing &&
+    one.cost < other.cost * (1 - BETTER));
+}

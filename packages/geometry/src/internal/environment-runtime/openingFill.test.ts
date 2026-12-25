@@ -10,8 +10,7 @@ import { environmentLayout } from "./environmentLayout";
 import { openingFill } from "./openingFill";
 import { placedModelPath } from "./placedModelPath";
 
-const DOOR = { type: "reference", target: "model", id: "door",
-  location: { file: "openingFill.test.ts", line: 1, column: 1 } } as const;
+const DOOR = { type: "reference", target: "model", id: "door" } as const;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 function box(id: string, size: readonly [number, number, number], at: readonly [number, number, number]): IAutoMovieModelPart {
@@ -33,17 +32,17 @@ function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "
     rest: { translation: { x: 0.45, y: 1, z: 0.02 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
     axes: [{ channel: "travel", range: kind === "hinge" ? [0, 180] : [0, 0.9], unit: kind === "hinge" ? "deg" : "m",
       direction: kind === "hinge" ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 } }] };
-  const affordances = [{ id: "way", kind: "aperture", extent: null, width: clear.width, height: 2,
+  const affordances = [{ id: "way", extent: null, width: clear.width, height: 2,
     frame: { translation: { x: clear.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } } }];
   // The layout reads no more of a publication and its scene than this.
   return { publication: { key: "door", model: { id: "door", surfaces: {}, material: "wood" } },
-    scene: { id: "door", name: null, parts, materials: [], affordances }, fixed: [], joints: [joint], solids: {} } as unknown as IEnvironmentInput.IModel;
+    scene: { id: "door", name: null, parts, materials: [], affordances }, fixed: [], joints: [joint], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
 }
 
 function fill(model: IEnvironmentInput.IModel, leaf: number): ReturnType<typeof openingFill> {
   const report = (fault: Error): void => assert.fail(fault);
   const builder = { lookup: () => model, report } as unknown as IEnvironmentBuilder;
-  return openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
+  return openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
 }
 
 function near(actual: number, expected: number): void {
@@ -69,6 +68,26 @@ describe("openingFill", () => {
     // Turned back against the wall, the leaf covers nothing at all.
     const back = fill(door(whole), 180);
     assert.equal(back.passage, back.clear);
+  });
+
+  it("folds a leaf on the leaf that it hangs from, and carries a handle that nothing names", () => {
+    const identity = { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } };
+    const turn = (id: string, parent: string | null, x: number, z: number, parts: string[]): IAutoMovieModelProducts.IJoint =>
+      ({ id, parent, kind: "hinge", parts, rest: { ...identity, translation: { x, y: parent ? 0 : 1, z } },
+        axes: [{ channel: "travel", range: [-180, 180], unit: "deg", direction: { x: 0, y: 1, z: 0 } }] });
+    const plain = door(whole);
+    const model = { ...plain, scene: { ...plain.scene, parts: [...plain.scene.parts.filter(({ id }) => id !== "panel" && id !== "bar"),
+      box("near", [0.45, 2, 0.04], [0.225, 1, 0]), box("far", [0.45, 2, 0.04], [-0.225, 1, 0]), box("lever", [0.1, 0.02, 0.02], [0.1, 1, 0.05])] },
+    joints: [turn("a", null, 0.45, 0.02, ["near"]), turn("b", "a", -0.45, 0, ["far"]), turn("grip", "a", -0.35, 0.01, ["lever"])] };
+    const builder = { lookup: () => model, report: (fault: Error) => assert.fail(fault) } as unknown as IEnvironmentBuilder;
+    const filled = openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 90, b: -180 } }, []);
+    assert.deepEqual(filled.leaves.map(({ id, carrier }) => [id, carrier]), [["a", null], ["b", "a"]]);
+    // The near leaf reaches with its lever from 0.02 m behind its middle to 0.06 m before it.
+    near(filled.leaves[0]!.origin.z, 0.02);
+    // The near leaf stands from 0.41 to 0.45 m, and the far one lies back on its face beside the way.
+    near(filled.passage!.x, 0.86);
+    const shut = openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 0, b: 0 } }, []);
+    assert.equal(shut.passage, null);
   });
 
   it("leaves beside a leaf half open what its corners do not reach", () => {
@@ -97,8 +116,9 @@ describe("openingFill", () => {
         digestTestContent, (fault) => assert.fail(fault));
     };
     const open = build(90);
-    const [connector] = open.buildings[0]!.connectors;
-    near(connector!.width!, 0.86);
+    assert.deepEqual(open.layers[0]!.connectors,
+      [{ id: "low/door", kind: "passage", spaces: ["low/hall", "low/den"], elements: ["low/door"] }]);
+    assert.equal(open.links[0]!.connectorId, "yard/house/low/door");
     const section = open.links[0]!.sections[0]!;
     // Through the middle of the opening, 0.41 m are free on the side of the leaf.
     near(section.width, 0.82);
@@ -108,8 +128,8 @@ describe("openingFill", () => {
     near(Math.max(...threshold.map(({ z }) => z)) - Math.min(...threshold.map(({ z }) => z)), 0.86);
     // A third open, the leaf stands across the middle: a way beside it, and none along the link.
     const ajar = build(60);
-    assert.equal(ajar.buildings[0]!.connectors.length, 1);
+    assert.equal(ajar.layers[0]!.connectors.length, 1);
     assert.equal(ajar.links[0]!.sections[0]!.surfaceId, null);
-    assert.equal(build(0).buildings[0]!.connectors.length, 0);
+    assert.equal(build(0).layers[0]!.connectors.length, 0);
   });
 });

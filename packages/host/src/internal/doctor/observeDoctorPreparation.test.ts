@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
 
-test("attributes nested work once, marks only own time over the given budget and groups cascades after their source", (): void => {
+test("attributes nested work once, marks only own time over the given budget and groups findings by their statement", (): void => {
   const lines: string[] = [];
   const report: IPreparationReport = observeDoctorPreparation(
     (line: string): void => {
@@ -14,27 +14,14 @@ test("attributes nested work once, marks only own time over the given budget and
     150,
   );
   const outer: string = "actor";
-  report.observe({ type: "action", performer: outer, act: "reach" });
-  report.observe({ type: "action", performer: "partner", act: "give" });
-  report.observe({
-    type: "action",
-    performer: "partner",
-    act: "give",
-    milliseconds: 200,
-  });
-  report.observe({
-    type: "action",
-    performer: outer,
-    act: "reach",
-    milliseconds: 205,
-  });
+  report.observe({ type: "statement", staging: outer, part: "reach", address: null });
+  report.observe({ type: "statement", staging: "partner", part: "give", address: null });
+  report.observe({ type: "statement", staging: "partner", part: "give", address: null, milliseconds: 200 });
+  report.observe({ type: "statement", staging: outer, part: "reach", address: null, milliseconds: 205 });
   const root: IAutoMovieMotionError = {
     domain: "motion",
     kind: "parameter",
     severity: "error",
-    performer: outer,
-    act: "reach",
-    instance: 1,
     axis: "target",
     feasible: null,
     value: null,
@@ -45,7 +32,7 @@ test("attributes nested work once, marks only own time over the given budget and
   };
   report.observe({
     type: "findings",
-    errors: [{ ...root, act: "hold", instance: 2, causedBy: root }, root],
+    errors: [root, { ...root, severity: "warning", reason: "near limit" }],
   });
   assert.equal(report.finish(), false);
   assert.deepEqual(lines.slice(0, 5), [
@@ -59,8 +46,33 @@ test("attributes nested work once, marks only own time over the given budget and
     lines.filter((line: string): boolean => line.startsWith("motion ")).length,
     1,
   );
-  assert.match(lines[6]!, /root error actor reach/u);
-  assert.match(lines[7]!, /cascade error actor hold/u);
+  assert.match(lines[6]!, /error parameter too far/u);
+  assert.match(lines[7]!, /warning parameter near limit/u);
+});
+
+test("names the work on a staging by its statement and by the part of the work", (): void => {
+  const lines: string[] = [];
+  const report: IPreparationReport = observeDoctorPreparation(
+    (line: string): void => {
+      lines.push(line);
+    },
+  );
+  const [whole, step] = [
+    { type: "statement", staging: "yard", part: "rounds", address: null },
+    { type: "statement", staging: "yard", part: "pose", address: { path: ["dig", "swing"], passes: [2] } },
+  ] as const;
+  report.observe(whole);
+  report.observe(step);
+  report.observe({ ...step, milliseconds: 30 });
+  report.observe({ ...whole, milliseconds: 40 });
+  assert.equal(report.finish(), true);
+  assert.deepEqual(lines, [
+    "prepared yard dig/swing#2 pose 30.0 ms",
+    "prepared yard rounds 40.0 ms",
+    "own time of each preparation, 40.0 ms in all",
+    "  30.0 ms 75.0% yard dig/swing#2 pose",
+    "  10.0 ms 25.0% yard rounds",
+  ]);
 });
 
 test("marks nothing without a budget and refuses an end without its beginning", (): void => {
@@ -70,13 +82,8 @@ test("marks nothing without a budget and refuses an end without its beginning", 
       lines.push(line);
     },
   );
-  report.observe({ type: "action", performer: "crane", act: "swing" });
-  report.observe({
-    type: "action",
-    performer: "crane",
-    act: "swing",
-    milliseconds: 9000,
-  });
+  report.observe({ type: "statement", staging: "crane", part: "swing", address: null });
+  report.observe({ type: "statement", staging: "crane", part: "swing", address: null, milliseconds: 9000 });
   assert.equal(report.finish(), true);
   assert.deepEqual(lines, [
     "prepared crane swing 9000.0 ms",
@@ -85,17 +92,12 @@ test("marks nothing without a budget and refuses an end without its beginning", 
   ]);
   assert.throws(
     (): void =>
-      report.observe({
-        type: "action",
-        performer: "crane",
-        act: "swing",
-        milliseconds: 1,
-      }),
+      report.observe({ type: "statement", staging: "crane", part: "swing", address: null, milliseconds: 1 }),
     /ended while none was open/u,
   );
 });
 
-test("independent preparations retain separate roots even when their action ids repeat", (): void => {
+test("independent preparations are reported apart even when their statements repeat", (): void => {
   const lines: string[] = [];
   const report: IPreparationReport = observeDoctorPreparation(
     (line: string): void => {
@@ -106,9 +108,6 @@ test("independent preparations retain separate roots even when their action ids 
     domain: "motion",
     kind: "parameter",
     severity: "warning",
-    performer: "actor",
-    act: "reach",
-    instance: 1,
     axis: "target",
     feasible: null,
     value: null,
@@ -127,6 +126,6 @@ test("independent preparations retain separate roots even when their action ids 
     lines.filter((line: string): boolean => line.startsWith("motion ")).length,
     2,
   );
-  assert.match(lines[1]!, /root error .*too far/u);
-  assert.match(lines[3]!, /root warning .*near limit/u);
+  assert.match(lines[1]!, /error parameter too far/u);
+  assert.match(lines[3]!, /warning parameter near limit/u);
 });

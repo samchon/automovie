@@ -1,4 +1,4 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { createFilmPassTarget } from "../film-compositing/createFilmPassTarget";
@@ -6,7 +6,8 @@ import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 /**
  * The march target at a raster: the kept one when its size matches, otherwise
- * the planned one, nearest-filtered, the old one disposed.
+ * the planned one, nearest-filtered, the old one disposed. It holds the marched
+ * picture and the haze alone.
  */
 export function prepareFilmMediumTarget(
   pass: Pick<IFilmMediumPass, "target">,
@@ -21,8 +22,10 @@ export function prepareFilmMediumTarget(
     return pass.target;
   pass.target?.dispose();
   pass.target = createFilmPassTarget(
-    AutoMovieFilmPass.mediumTarget(width, height),
+    AutoMovieGeometryFilmPassOperations.planFilmMediumTarget(width, height),
     THREE.NearestFilter,
+    0,
+    2,
   );
   return pass.target;
 }

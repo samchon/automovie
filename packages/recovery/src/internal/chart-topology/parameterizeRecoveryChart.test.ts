@@ -32,8 +32,8 @@ test("solves a harmonic coordinate pair in original vertex order", (): void => {
   assert.equal(
     harmonic.qualified &&
       harmonic.residual <= square.tolerance &&
-      harmonic.parameters[4].every((value) => nclose(value, 2 / 5)) &&
-      harmonic.parameters[5].every((value) => nclose(value, 3 / 5)),
+      harmonic.parameters[4].every((value) => nclose(value, 2 / 5, 1e-6)) &&
+      harmonic.parameters[5].every((value) => nclose(value, 3 / 5, 1e-6)),
     true,
     "free UVs solve the coupled original Laplacian",
   );
@@ -60,7 +60,7 @@ test("records a truncated solve and original reversed-triangle addresses", (): v
   );
   assert.equal(
     !limitedMap.qualified &&
-      nclose(limitedMap.residual, 3 / 8) &&
+      nclose(limitedMap.residual, 3 / 8, 1e-6) &&
       limitedMap.failedTriangles.length === 0,
     true,
     "one map step retains valid coordinates with unresolved equations",
@@ -87,15 +87,26 @@ test("records a truncated solve and original reversed-triangle addresses", (): v
   );
 });
 
-test("refuses invalid anchors, source incidence and equation budgets", (): void => {
+test("solves with an assumed tolerance or cap where the given one has no meaning", (): void => {
+  const cases: readonly [Partial<IAutoMovieRecoveryChartMap.IInput>, string][] = [
+    [{ tolerance: 0 }, "$input.tolerance"],
+    [{ maxIterations: 0 }, "$input.maxIterations"],
+  ];
+  for (const [edit, path] of cases) {
+    const result = parameterizeRecoveryChart({ ...square, ...edit });
+    assert.ok(!result.success && result.value !== null);
+    assert.ok(result.value.qualified);
+    assert.deepEqual(result.errors.map((finding) => finding.path), [path]);
+  }
+});
+
+test("refuses invalid anchors and source incidence", (): void => {
   const mapRefusals: [
     string,
     Partial<IAutoMovieRecoveryChartMap.IInput>,
     string,
   ][] = [
-    ["two vertices", { vertices: 2 }, "parameterization budgets"],
-    ["zero map cap", { maxIterations: 0 }, "parameterization budgets"],
-    ["zero map tolerance", { tolerance: 0 }, "parameterization budgets"],
+    ["two vertices", { vertices: 2 }, "nonempty private chart"],
     [
       "outside triangle address",
       { triangles: [[0, 1, 6]] },

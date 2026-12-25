@@ -11,10 +11,10 @@ test("checks capture time against its cell address and retained clock", (): void
     assert.equal(result.errors[0]?.cause, "malformed");
   }
 
-  function capture(legacy: boolean) {
-    const first = clock(legacy, 1, 24, 0.25);
-    const last = clock(legacy, 1.5, 36, 0.75);
-    const interval = legacy ? { from: 1, to: 1.5 } : { start: 1, end: 1.5 };
+  function capture() {
+    const first = clock(1, 24, 0.25);
+    const last = clock(1.5, 36, 0.75);
+    const interval = { start: 1, end: 1.5 };
     const finding = {
       check: "contact",
       key: "walker",
@@ -23,10 +23,10 @@ test("checks capture time against its cell address and retained clock", (): void
       category: "error",
       confidence: "confirmed",
       message: "Foot lost contact.",
-      witness: { time: clock(legacy, 1.25, 30, 0.5), interval },
+      witness: { time: clock(1.25, 30, 0.5), interval },
     };
     return {
-      type: "complete",
+      state: "complete",
       subject: { name: "film" },
       files: ["frame.png"],
       rows: [
@@ -115,60 +115,36 @@ test("checks capture time against its cell address and retained clock", (): void
     };
   }
 
-  function clock(
-    legacy: boolean,
-    filmTime: number,
-    outputFrame: number,
-    time: number,
-  ) {
-    return legacy
-      ? {
-          filmSeconds: filmTime,
-          outputFrame,
-          shot: { path: "turn", seconds: time },
-        }
-      : { filmTime, outputFrame, shot: { path: "turn", time } };
+  function clock(filmTime: number, outputFrame: number, time: number) {
+    return { filmTime, outputFrame, shot: { path: "turn", time } };
   }
 
-  const current = capture(false);
-  const legacy = capture(true);
-  const oldBytes = JSON.stringify(legacy);
+  const current = capture();
+  const bytes = JSON.stringify(current);
   const currentComparison = AutoMovieGeometryCaptureRecord.comparison(current);
-  const legacyComparison = AutoMovieGeometryCaptureRecord.comparison(legacy);
-  assert(currentComparison && legacyComparison);
+  assert(currentComparison);
   assert.equal(currentComparison.rows, current.rows);
   assert.equal(currentComparison.diagnostics, current.diagnostics);
-  assert.deepEqual(legacyComparison, currentComparison);
 
   const currentObservation = AutoMovieGeometryCaptureRecord.observe(current);
-  const legacyObservation = AutoMovieGeometryCaptureRecord.observe(legacy);
-  assert(currentObservation.success && legacyObservation.success);
-  assert(currentObservation.value !== null && legacyObservation.value !== null);
+  assert(currentObservation.success && currentObservation.value !== null);
   assert.equal(currentObservation.value.episodes, current.diagnostics.episodes);
   assert.equal(currentObservation.value.coverage, current.diagnostics.coverage);
-  assert.deepEqual(legacyObservation, currentObservation);
-  assert.deepEqual(legacyObservation.value.unmatched[0]?.uncovered, [
+  assert.deepEqual(currentObservation.value.unmatched[0]?.uncovered, [
     { start: 1, end: 1.5 },
   ]);
-  assert.equal(JSON.stringify(legacy), oldBytes);
+  assert.equal(JSON.stringify(current), bytes);
 
   const drawn = current.rows[0]!;
   const trail = drawn.motionTrails[0]!;
   const firstSample = trail.samples[0]!;
   const secondSample = trail.samples[1]!;
-  assert.equal(legacyComparison.rows[0]?.time, legacy.rows[0]?.time);
-  const legacyRow = legacyComparison.rows[0];
-  assert(legacyRow?.success);
-  assert.equal(
-    legacyRow.motionTrails?.[0]?.positions,
-    legacy.rows[0]?.motionTrails[0]?.positions,
-  );
 
   for (const sampleTime of [
-    { filmTime: 1, filmSeconds: 1.5 },
-    { filmTime: "1", filmSeconds: 1 },
+    { outputFrame: 24 },
+    { filmTime: "1" },
     { filmTime: 1, outputFrame: -1 },
-    { filmTime: 1, shot: { path: "turn", time: 0.25, seconds: 0.75 } },
+    { filmTime: 1, shot: { path: "turn" } },
     { filmTime: 1.125 },
   ]) {
     refuse({
@@ -219,7 +195,7 @@ test("checks capture time against its cell address and retained clock", (): void
               ...first.finding,
               witness: {
                 ...first.finding.witness,
-                interval: { from: 2, to: 1 },
+                interval: { start: 2, end: 1 },
               },
             },
           },

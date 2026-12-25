@@ -1,8 +1,13 @@
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Rope Stanchions. */
+import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+
+/** Declares two standing posts with a rope between them. */
 export namespace AutoMovieArchetypeRopeStanchions {
   /**
    * Two freestanding stanchions with grip frames on their shafts and the rope
@@ -41,8 +46,14 @@ export namespace AutoMovieArchetypeRopeStanchions {
    *   A straight rope has its top at the posts' `height` and runs `length` less
    *   one post. A hanging one lies `sag` lower at its middle, and the bar is its
    *   level middle ninth.
+   * - `leftEnd`, `rightEnd`: where the rope hangs on each post.
    */
-  export type Affordance = "leftPost" | "rightPost" | "rope";
+  export type Affordance =
+    | "leftPost"
+    | "rightPost"
+    | "rope"
+    | "leftEnd"
+    | "rightEnd";
 
   /**
    * The dimensions the author states, metres unless stated:
@@ -64,8 +75,17 @@ export namespace AutoMovieArchetypeRopeStanchions {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /**
+     * What was measured of the rope. With it the rope is a limp cord between its
+     * two posts; without it, it keeps its shape.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"base" | "post" | "rope", string>>>;
   }
 }

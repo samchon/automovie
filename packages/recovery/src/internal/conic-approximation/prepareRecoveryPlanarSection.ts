@@ -26,6 +26,10 @@ import { prepareRecoveryPlanarSource } from "./prepareRecoveryPlanarSource";
  * basis is nonnegative and sums to one, each control's normal distance
  * bounds its contribution to the whole curve's maximum departure from
  * the plane. This test conservatively rejects escaping handles.
+ *
+ * The frame's directions are read and not their lengths: `n` gives the plane,
+ * `u` the first axis inside it and `v` the side of the second. A frame saved
+ * with few digits is thereby made exact and not refused.
  */
 export function prepareRecoveryPlanarSection(
   curve: IAutoMovieRecoveryCurveBundle.ICurve,
@@ -46,18 +50,19 @@ export function prepareRecoveryPlanarSection(
   }
   if (planeToleranceMm < 0)
     reject("$input.planeToleranceMm", planeToleranceMm, "A finite nonnegative length.", "Invalid plane tolerance.");
-  const { originMm, u, v, n } = frame;
-  // Core's analytic oval chart admits axis dot products within 64 ulps
-  // at one. Also verify handedness against the supplied section normal.
-  const epsilon: number = 64 * Number.EPSILON;
-  if (
-    Math.abs(AutoMovieGeometrySolidVector.dot(u, u) - 1) > epsilon ||
-    Math.abs(AutoMovieGeometrySolidVector.dot(v, v) - 1) > epsilon ||
-    Math.abs(AutoMovieGeometrySolidVector.dot(n, n) - 1) > epsilon ||
-    Math.abs(AutoMovieGeometrySolidVector.dot(u, v)) > epsilon ||
-    AutoMovieGeometrySolidVector.distance(AutoMovieGeometrySolidVector.cross(u, v), n) >
-      epsilon
-  ) reject("$input.frame", frame, "A finite right-handed orthonormal frame.", "Invalid cutting frame.");
+  const { originMm } = frame;
+  const n: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(frame.n);
+  const u: AutoMovieVector3Tuple | null = n === null
+    ? null
+    : AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(
+        frame.u,
+        AutoMovieGeometrySolidVector.scale(n, AutoMovieGeometrySolidVector.dot(frame.u, n)),
+      ));
+  const v: AutoMovieVector3Tuple | null = n === null || u === null
+    ? null
+    : AutoMovieGeometrySolidVector.cross(n, u);
+  if (v === null || AutoMovieGeometrySolidVector.dot(v, frame.v) <= 0)
+    reject("$input.frame", frame, "A right-handed frame with a normal and an axis in its plane.", "Invalid cutting frame.");
   if (!curve.name.trim())
     reject("$input.curve.name", curve.name, "A named cubic.", "Missing contour identity.");
   if (!curve.spans.length || curve.spans.length !== curve.phaseIntervals.length)
@@ -72,7 +77,8 @@ export function prepareRecoveryPlanarSection(
       reject(`$input.curve.phaseIntervals[${i}]`, width, "A positive width advancing the phase.", "Unresolved phase interval.");
     else end = next;
   }
-  if (errors.length) return { success: false, value: null, errors };
+  if (errors.length || n === null || u === null || v === null)
+    return { success: false, value: null, errors };
   const source: IAutoMovieCubicBezierCurve64 =
     curve.type === "cubicBezier"
       ? curve
@@ -96,7 +102,9 @@ export function prepareRecoveryPlanarSection(
         control,
         origin,
       );
-      const distance: number = Math.abs(AutoMovieGeometrySolidVector.dot(delta, n));
+      const distance: number = Math.abs(
+        AutoMovieGeometrySolidVector.dot(delta, n),
+      );
       const x: number = AutoMovieGeometrySolidVector.dot(delta, u);
       const y: number = AutoMovieGeometrySolidVector.dot(delta, v);
       // Detects arithmetic overflow when projecting the control point onto the plane.
@@ -126,7 +134,9 @@ export function prepareRecoveryPlanarSection(
           1 / width,
         );
         // Detects arithmetic overflow in the scaled Bernstein derivative.
-        if (net.some((value: number): boolean => Math.abs(value) === Infinity)) {
+        if (net.some(
+          (value: number): boolean => Math.abs(value) === Infinity,
+        )) {
           valid = false;
           break;
         }

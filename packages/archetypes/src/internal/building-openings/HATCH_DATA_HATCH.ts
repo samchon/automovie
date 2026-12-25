@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * A Bilco Type S hatch's sizes, metres and degrees, from the maker's sheet: the
@@ -12,7 +12,6 @@ import type { AutoMovieArchetypeHatch } from "../../models/architecture/building
  * open.
  */
 export const HATCH_DATA_HATCH: Readonly<AutoMovieArchetypeHatch.IBuild> = {
-  color: "#8c3b22",
   width: 36 * AutoMovieArchetypeUnits.INCH,
   length: 30 * AutoMovieArchetypeUnits.INCH,
   curb: 12 * AutoMovieArchetypeUnits.INCH,

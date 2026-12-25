@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
 
-/** An authored layout; no specimen was measured. */
+/** The sizes are estimates that an author can state over. */
 export const FROG_REFERENCE: Readonly<
   Record<AutoMovieArchetypeFrog.Dimension, number>
 > = {

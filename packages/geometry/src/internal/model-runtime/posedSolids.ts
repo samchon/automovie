@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPart, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { compose, identity } from "../rigid-transforms/transform";
@@ -15,13 +18,17 @@ import { posedParts } from "./posedParts";
  */
 export function posedSolids(
   record: IModelRecord, parts: readonly IAutoMovieModelPart[], ids?: readonly string[], requireSolid: boolean = false,
-  tell: (reason: string, id: string) => void = (reason) => { throw new RangeError(reason); },
+  tell: (reason: string, id: string) => void = (reason) => {
+  throw new RangeError(reason);
+},
 ): IAutoMoviePhysicalShape[] {
   const selected = ids && new Set(posedParts(record, parts, ids, tell));
   const result: IAutoMoviePhysicalShape[] = [];
   for (const [index, part] of parts.entries()) {
     if (selected && !selected.has(part)) continue;
-    const shapes = Object.hasOwn(record.solids, part.id) ? record.solids[part.id] : undefined;
+    const shapes = Object.hasOwn(record.solids, part.id)
+      ? record.solids[part.id]
+      : undefined;
     if (!shapes?.length) {
       if (requireSolid) tell(`Missing collider on ${part.id}`, part.id);
       continue;
@@ -31,9 +38,16 @@ export function posedSolids(
       for (const shape of shapes) result.push(shape);
       continue;
     }
-    const delta = compose(part.transform ?? identity(), invertFrame(rest.transform ?? identity()));
-    const move = prepareCompose({ position: delta.translation, rotation: delta.rotation });
-    for (const shape of shapes) result.push({ ...shape, transform: move(shape.transform) });
+    const delta = compose(
+      part.transform ?? identity(),
+      invertFrame(rest.transform ?? identity()),
+    );
+    const move = prepareCompose({
+      position: delta.translation,
+      rotation: delta.rotation,
+    });
+    for (const shape of shapes)
+      result.push({ ...shape, transform: move(shape.transform) });
   }
   return result;
 }

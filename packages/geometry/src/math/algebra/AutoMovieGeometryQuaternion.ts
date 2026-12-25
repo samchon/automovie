@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEuler,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,7 +6,6 @@ import type {
 import { averageRotationsChordal as averageRotationsChordalQuaternion } from "../../internal/rotation/averageRotationsChordal";
 import { conjugateAxisAngle as conjugateAxisAngleQuaternion } from "../../internal/rotation/conjugateAxisAngle";
 import { fromAxisAngleVector as fromAxisAngleVectorQuaternion } from "../../internal/rotation/fromAxisAngleVector";
-import { unconjugateAxisAngle as unconjugateAxisAngleQuaternion } from "../../internal/rotation/unconjugateAxisAngle";
 import {
   DEG2RAD as DEG2RADQuaternion,
   angleAfterNormalize as angleAfterNormalizeQuaternion,
@@ -20,12 +18,12 @@ import {
   multiply as multiplyQuaternion,
   normalize as normalizeQuaternion,
   prepareAxisAngle as prepareAxisAngleQuaternion,
-  prepareFromEuler as prepareFromEulerQuaternion,
   prepareSlerp as prepareSlerpQuaternion,
   rotateVectorInto as rotateVectorIntoQuaternion,
   rotateVector as rotateVectorQuaternion,
   rotateVectorY as rotateVectorYQuaternion,
 } from "../../internal/rotation/quaternion";
+import { unconjugateAxisAngle as unconjugateAxisAngleQuaternion } from "../../internal/rotation/unconjugateAxisAngle";
 
 /**
  * Pure quaternion math over {@link IAutoMovieQuaternion}, components `(x, y, z,
@@ -138,20 +136,6 @@ export namespace AutoMovieGeometryQuaternion {
     axis: IAutoMovieVector3,
   ): (angleDeg: number) => IAutoMovieQuaternion {
     return prepareAxisAngleQuaternion(axis);
-  }
-
-  /**
-   * Prepare the three axis readers of intrinsic Euler angles and return a
-   * function that builds a quaternion from each Euler angle record in degrees.
-   *
-   * Each read multiplies the axis rotations in the record's order. For XYZ this
-   * forms qX times qY times qZ. An order letter naming no axis throws a
-   * `TypeError` at the read. Every read is a fresh quaternion.
-   */
-  export function prepareFromEuler(): (
-    euler: IAutoMovieEuler,
-  ) => IAutoMovieQuaternion {
-    return prepareFromEulerQuaternion();
   }
 
   /**

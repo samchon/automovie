@@ -13,17 +13,18 @@ import {
 import { SITE_BASE } from "../../SITE_BASE";
 import { loadGalleryCard } from "../../gallery/loadGalleryCard";
 import type { IGalleryCatalogue } from "../../gallery/structures/IGalleryCatalogue";
+import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { SharedStage } from "../../stage/SharedStage";
-import { REDUCED_MOTION } from "../scenes/prefersReducedMotion";
 
 /**
- * One archetype in the object gallery: the model drawn on the page's shared
+ * One archetype in the catalogue: the model drawn on the page's shared
  * renderer, turning while the card is hovered or focused, with its name and
  * the number of its kinds, linking to its page.
  *
  * The model is built only when the card first comes near the window, so a
  * page of cards builds the cards it shows. A model that fails to build
- * leaves a short note in the view, kept out of the link's name.
+ * leaves its reasons in the view, kept out of the link's name. One built with
+ * findings is drawn, and the facts under it count them.
  *
  * @param props The subject.
  * @returns The card.
@@ -39,12 +40,15 @@ export function ObjectCard(props: {
     string | null,
     Dispatch<SetStateAction<string | null>>,
   ] = useState<string | null>("Loading model…");
+  const [findings, setFindings]: [number, Dispatch<SetStateAction<number>>] =
+    useState<number>(0);
 
   useEffect((): (() => void) => {
     const preference: MediaQueryList = window.matchMedia(REDUCED_MOTION);
     let alive: boolean = true;
     let release: (() => void) | null = null;
     setNote("Loading model…");
+    setFindings(0);
 
     // The model waits until the card comes near the window.
     let cancel: () => void = (): void => undefined;
@@ -58,18 +62,19 @@ export function ObjectCard(props: {
           loadGalleryCard(subject.id, subject.variants[0]?.id ?? ""),
       )
       .then((result): void => {
-        if (!result.success) {
-          if (alive) setNote(result.errors[0]?.reason ?? "The model did not build.");
+        const errors = result.success ? [] : result.errors;
+        const card = result.value;
+        if (card === null) {
+          if (alive) setNote(errors.map(({ reason }): string => reason).join("; "));
           return;
         }
-        const card = result.value;
         if (!alive || canvas.current === null) {
           card.dispose();
           return;
         }
         let heading: number = 0.4;
         let last: number | null = null;
-        const registration: SharedStage.IRegistration = SharedStage.register({
+        const unregister: () => void = SharedStage.register({
           canvas: canvas.current,
           scene: card.scene,
           camera: card.camera,
@@ -85,8 +90,9 @@ export function ObjectCard(props: {
         });
         card.turn(heading);
         setNote(null);
+        setFindings(errors.length);
         release = (): void => {
-          registration.release();
+          unregister();
           card.dispose();
         };
       })
@@ -120,25 +126,28 @@ export function ObjectCard(props: {
           address once, when it mounts. */}
       <a
         href={`${SITE_BASE}/archetypes/?subject=${subject.id}${subject.variants[0] === undefined ? "" : `&variant=${subject.variants[0].id}`}`}
-        className="am-scene-card-link"
+        className="am-object-link"
       >
         <span className="am-object-view">
           <canvas ref={canvas} aria-hidden="true" />
           {note !== null ? (
-            <span className="am-scene-view-note" aria-hidden="true">
+            <span className="am-object-note" aria-hidden="true">
               {note}
             </span>
           ) : null}
         </span>
-        <span className="am-scene-card-title">{subject.label}</span>
+        <span className="am-object-title">{subject.label}</span>
       </a>
-      <span className="am-scene-card-facts am-muted">
+      <span className="am-object-facts">
         {subject.variants.length === 0
           ? "one form"
           : `${subject.variants.length} kinds: ${subject.variants
               .slice(0, 4)
               .map((v: { label: string }): string => v.label)
               .join(", ")}${subject.variants.length > 4 ? ", …" : ""}`}
+        {findings === 0
+          ? null
+          : `. Built with ${findings} ${findings === 1 ? "finding" : "findings"}`}
       </span>
     </li>
   );

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTrailChannel";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { selectTrailChannels } from "./selectTrailChannels";
 
 describe("selectTrailChannels", (): void => {
@@ -25,22 +27,23 @@ describe("selectTrailChannels", (): void => {
       channel("rider", "left fore", "walk"),
       channel("horse", "right hind", "walk"),
     ];
-    assert.deepEqual(selectTrailChannels(legs, "horse"), [legs[0], legs[2]]);
-    assert.deepEqual(selectTrailChannels(legs, "ball"), []);
+    const scene: THREE.Scene = new THREE.Scene();
+    assert.deepEqual(selectTrailChannels(scene, legs, "horse"), [legs[0], legs[2]]);
+    assert.deepEqual(selectTrailChannels(scene, legs, "ball"), []);
+    assert.deepEqual(readDrawFaults(scene), []);
   });
 
-  test("refuses one id from two owners and names both", (): void => {
-    assert.throws(
-      () =>
-        selectTrailChannels(
-          [channel("door", "angle", "the hinge"), channel("door", "angle", "the check")],
-          "door",
-        ),
-      /"angle" of "door".*the hinge.*the check/u,
-    );
-    assert.throws(
-      () => selectTrailChannels([channel("door", " ", "the hinge")], "door"),
-      /the hinge has no id/u,
-    );
+  test("reads the first of two owners of one id and names both", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const doors: IAutoMovieRenderTrailChannel[] = [
+      channel("door", "angle", "the hinge"),
+      channel("door", "angle", "the check"),
+      channel("door", " ", "the hinge"),
+    ];
+    assert.deepEqual(selectTrailChannels(scene, doors, "door"), [doors[0]]);
+    const [doubled, unnamed, ...others] = readDrawFaults(scene);
+    assert.match(doubled!.message, /"angle" of "door".*the hinge.*the check/u);
+    assert.match(unnamed!.message, /the hinge has no id/u);
+    assert.equal(others.length, 0);
   });
 });

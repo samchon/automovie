@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedRig, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
@@ -26,7 +30,10 @@ export function sourceSum(
       if (absent) return absent;
       const sum: Float64Array = new Float64Array(4);
       for (const [term, coordinate] of coordinates.entries())
-        coordinateCubic(motion, body, coordinate, second).forEach((value, power) => {
+        coordinateCubic(motion, body, coordinate, second).forEach((
+          value,
+          power,
+        ) => {
           sum[power] = sum[power]! + factors[term]! * value;
         });
       return sum;

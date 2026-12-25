@@ -8,8 +8,9 @@ import { BOWLING_LANE_PINS } from "../../../internal/sport-implements/BOWLING_LA
 import { BOWLING_LANE_REFERENCE } from "../../../internal/sport-implements/BOWLING_LANE_REFERENCE";
 import { BOWLING_LANE_UNITS } from "../../../internal/sport-implements/BOWLING_LANE_UNITS";
 import { createBowlingLaneArchetype } from "../../../internal/sport-implements/createBowlingLaneArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the bowling lane from its recipe. */
+/** A ten-pin bowling lane with its approach, gutters and pin spots. */
 export namespace AutoMovieArchetypeBowlingLane {
   /**
    * A lane with the foul line at Z=0, the approach along −Z and ten pin spots
@@ -123,10 +124,23 @@ export namespace AutoMovieArchetypeBowlingLane {
   export const REFERENCE: Readonly<Record<Shape, number>> =
     BOWLING_LANE_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `approach`, `foulLine`, `lane`, `gutters`, `pins`: each its own.
+   */
+  export type Colored = "approach" | "foulLine" | "lane" | "gutters" | "pins";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.bowlingLane;
+
   /** The whole lane's mass, and any size to state, in metres. */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "mass">, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole lane's mass, kilograms. */
     mass: number;

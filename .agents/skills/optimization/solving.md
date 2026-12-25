@@ -11,12 +11,12 @@
 
 ## Tolerance
 
-- Take the tolerance from the consumer or from an established engine. The solver, the check and the splitting of time all read that one value. Where a later stage adds error, such as resampling, give each stage a share of it, and check the end result against the whole.
+- Take the tolerance from what the consumer can show, such as a pixel of the closest view, or from an established engine. Never ask for more accuracy. The solver, the check and the splitting of time all read that one value. Where a later stage adds error, such as resampling, give each stage a share of it, and check the end result against the whole.
 - A miss within the tolerance splits nothing, starts no round and is no finding.
 - A loop of corrections must bring its largest miss down. When new misses of the same size keep appearing, the method is at fault. Repair it, and never answer with a smaller limit on the rounds.
 - Keep an iteration budget as a guard against a hang. When it runs out, return the best solution with the error that remains.
 
 ## Accept
 
-- Measure the error and every original limit on the values you publish. The solver's own success report proves nothing.
+- Measure the error and every original limit on the values you publish.
 - Call a request infeasible only after a proof. When a start failed or a budget ran out, call it undecided.

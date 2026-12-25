@@ -4,8 +4,6 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/carWheelCases.ts";
-
 const WHEELS = ["front-left", "front-right", "rear-left", "rear-right"] as const;
 
 const SUSPENSION = {
@@ -56,7 +54,6 @@ const car = (
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeCar.create(
     {
-      location: { file: FILE, line: 58, column: 3 },
       ...CAR_INPUTS[kind],
       ...CARS[kind],
       ...params,
@@ -245,7 +242,6 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCar.create(
         {
-          location: { file: FILE, line: 190, column: 7 },
           ...CAR_INPUTS.van,
           ...CARS.van,
           cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" },

@@ -7,7 +7,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseStrike } from "./ILooseStrike";
 import type { ILooseTouch } from "./ILooseTouch";
 
-/** One step that settled. */
+/** One step. */
 export interface ILooseStep {
   /** Second of its end. */
   readonly second: number;
@@ -36,23 +36,23 @@ export interface ILooseStep {
   /** What the impacts give them, newton seconds in place of newtons. */
   readonly pushes: readonly ILooseLoad[];
 
-  /** Whether a touch began or ended or a hold let go. */
-  readonly changed: boolean;
-
-  /**
-   * Metres by which the step may miss the laws, or `null` when the steps before do not tell it
-   * because the speeds jumped too short a time ago.
-   */
-  readonly error: number | null;
+  /** Metres by which the last round of the step still moved something. */
+  readonly left: number;
 
   /** Greatest way of something past a surface, over what it may go. Above 1 it may have passed. */
   readonly way: number;
+
+  /** Metres by which what holds sheets and volumes together was left unmet in a small step. */
+  readonly missed: number;
 
   /** Greatest depth of a touch whose give nobody stated, metres. */
   readonly depth: number;
 
   /** Numbers of the holds whose pull exceeded their bound. */
   readonly parted: readonly number[];
+
+  /** Numbers of the joints whose load exceeded their bound. */
+  readonly dropped: readonly number[];
 
   /** Ties of rigid bodies whose pull exceeded their bound, once for each statement. */
   readonly snapped: readonly { readonly statement: number; readonly rigid: number }[];

@@ -9,12 +9,11 @@ import type { IAutoMovieSweepSpine } from "./IAutoMovieSweepSpine";
  * Stations set its shape, optional guides and features modify it, and the scale
  * profile applies last.
  *
- * Direction correspondence samples a C2 tension spline along station profiles,
+ * Direction correspondence samples a shape-preserving cubic along station profiles,
  * applies corrections from silhouette guides at angular grid directions and
  * reconstructs radii linearly between samples. Compact feature fields modify
- * those radii, then the scale profile multiplies the result. The tension is
- * raised until no part of the spline passes its knots by more than a tenth of
- * the change around them.
+ * those radii, then the scale profile multiplies the result. Between two
+ * stations no radius leaves the range of theirs.
  */
 export type IAutoMovieSweep =
   | IAutoMovieSweepByDirection

@@ -6,15 +6,22 @@ export interface IAutoMovieRenderFilmGlareKernel {
   /** Pyramid level blurred at: the frame reduced by `2^level` on each side. */
   level: number;
 
-  /**
-   * Standard deviation in level pixels after the pyramid's own blur is
-   * subtracted.
-   */
-  deviation: number;
+  /** Blurs along one line each, one after another. */
+  blurs: IAutoMovieRenderFilmGlareKernel.IBlur[];
+}
+export namespace IAutoMovieRenderFilmGlareKernel {
+  /** One pass of a kernel. */
+  export interface IBlur {
+    /** Step from a tap to the next in level pixels, to the right. */
+    x: number;
 
-  /**
-   * Separable tap weights at whole level-pixel offsets, centre first; the
-   * centre plus twice the rest sums to one.
-   */
-  weights: number[];
+    /** The same upwards. */
+    y: number;
+
+    /**
+     * Tap weights at whole steps, centre first; the centre plus twice the rest
+     * sums to one.
+     */
+    weights: number[];
+  }
 }

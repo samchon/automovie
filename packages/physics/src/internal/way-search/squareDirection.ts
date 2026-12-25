@@ -1,6 +1,3 @@
-/** Share of a length below which a direction counts as lying along another one. */
-const ALONG: number = 1e-6;
-
 /**
  * Give two unit directions that are square to a motion and to each other.
  *
@@ -14,23 +11,45 @@ export function squareDirection(
   axes: readonly Float64Array[],
 ): readonly [Float64Array, Float64Array] {
   const speed: number = Math.hypot(...motion);
-  const along: Float64Array = speed === 0 ? motion : motion.map((value) => value / speed);
-  const axis: Float64Array = [...axes].sort((a, b) => Math.abs(dot(a, along)) - Math.abs(dot(b, along)))[0]!;
-  const first: Float64Array = square(wanted, along) ?? square(axis, along) ?? axis;
+  const along: Float64Array = speed === 0
+    ? motion
+    : motion.map((value) => value / speed);
+  const axis: Float64Array = [...axes].sort(
+    (a, b) => Math.abs(dot(a, along)) - Math.abs(dot(b, along)),
+  )[0]!;
+  const first: Float64Array = square(wanted, along) ??
+    square(axis, along) ??
+    axis;
   if (speed > 0) return [first, cross(along, first)];
-  const other: Float64Array = axes.map((one) => square(one, first)).find((one) => one !== null)!;
+  const other: Float64Array = axes.map((one) => square(one, first)).find(
+    (one) => one !== null,
+  )!;
   return [first, other];
 
-  function square(direction: Float64Array, to: Float64Array): Float64Array | null {
+  function square(
+    direction: Float64Array,
+    to: Float64Array,
+  ): Float64Array | null {
     const part: number = dot(direction, to);
-    const left: Float64Array = direction.map((value, k) => value - part * to[k]!);
+    const left: Float64Array = direction.map(
+      (value, k) => value - part * to[k]!,
+    );
     const length: number = Math.hypot(...left);
-    return length <= ALONG * Math.hypot(...direction) ? null : left.map((value) => value / length);
+    return length <= ALONG * Math.hypot(...direction)
+      ? null
+      : left.map((value) => value / length);
   }
   function dot(a: Float64Array, b: Float64Array): number {
     return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
   }
   function cross(a: Float64Array, b: Float64Array): Float64Array {
-    return Float64Array.of(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!);
+    return Float64Array.of(
+      a[1]! * b[2]! - a[2]! * b[1]!,
+      a[2]! * b[0]! - a[0]! * b[2]!,
+      a[0]! * b[1]! - a[1]! * b[0]!,
+    );
   }
 }
+
+/** Share of a length below which a direction counts as lying along another one. */
+const ALONG: number = 1e-6;

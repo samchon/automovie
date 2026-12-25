@@ -92,14 +92,18 @@ export function* chooseMotionKeys<T>(
     key = pose;
     found({ pose, value: values.get(pose)! });
     // Nothing looks behind the key but its own bend, which needs one value more.
-    for (const passed of solved.splice(0, Math.max(0, solved.indexOf(pose) - 1)))
+    for (
+      const passed of
+      solved.splice(0, Math.max(0, solved.indexOf(pose) - 1))
+    )
       values.delete(passed);
   }
 
   /** Let the last key reach over the settled spans, and give those where it cannot. */
   function reach(): void {
     // The value's bend at the end of a reach needs the span after it.
-    while (settled.length > 2 || (settled.length === 2 && settled[1] === last)) {
+    while (settled.length > 2 || (settled.length === 2 &&
+      settled[1] === last)) {
       const [end, next]: number[] = settled;
       if (judge(key, next!) !== null) give(end!);
       settled.shift();
@@ -107,7 +111,10 @@ export function* chooseMotionKeys<T>(
   }
 
   /** Solve what a span's line needs, and find the pose that splits the span. */
-  function* settle(from: number, to: number): Generator<IMotionKeyAsk, number | null, T> {
+  function* settle(
+    from: number,
+    to: number,
+  ): Generator<IMotionKeyAsk, number | null, T> {
     const first: readonly number[] | null = firstLooks(from, to);
     if (first === null) {
       held.add(from);
@@ -158,8 +165,9 @@ export function* chooseMotionKeys<T>(
   /** Whether the motion holds a pose before and after it. */
   function still(at: number): boolean {
     const pose: Float64Array = poses[at]!;
-    return [poses[at - 1]!, poses[at + 1]!].every((other: Float64Array): boolean =>
-      other.every((x: number, i: number): boolean => x === pose[i]),
+    return [poses[at - 1]!, poses[at + 1]!].every(
+      (other: Float64Array): boolean =>
+        other.every((x: number, i: number): boolean => x === pose[i]),
     );
   }
 
@@ -203,10 +211,7 @@ export function* chooseMotionKeys<T>(
       const off: number = Math.max(misses[i - low]!, misses[i + 1 - low]!);
       const bent: number = Math.max(bend(i, b - a), bend(i + 1, b - a));
       if (off + bent <= worst) continue;
-      const inner: number = Math.max(
-        bent / 2,
-        Math.min(bent, leap(a, b)),
-      );
+      const inner: number = Math.max(bent / 2, Math.min(bent, leap(a, b)));
       if (off + inner <= worst) continue;
       if (b - a <= 1 && inner <= tolerance)
         return misses[i - low]! > misses[i + 1 - low]! ? a : b;
@@ -263,7 +268,9 @@ export function* chooseMotionKeys<T>(
       const pose: Float64Array = poses[at]!;
       const share: number = (at - from) / (to - from);
       for (let i: number = 0; i < pose.length; ++i) {
-        const off: number = Math.abs(pose[i]! - a[i]! - share * (b[i]! - a[i]!));
+        const off: number = Math.abs(
+          pose[i]! - a[i]! - share * (b[i]! - a[i]!),
+        );
         if (off > most) {
           most = off;
           found = at;

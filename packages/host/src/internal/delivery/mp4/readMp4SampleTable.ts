@@ -159,7 +159,11 @@ function readSizes(movie: Buffer, table: IMp4Box): ISizes {
   if (bits !== 4 && bits !== 8 && bits !== 16)
     throw new Error(`the stz2 box stores sizes of ${bits} bits, not 4, 8 or 16`);
   const count: number = movie.readUInt32BE(readMp4Field(compact, 8, 4));
-  const start: number = readMp4Field(compact, 12, Math.ceil((count * bits) / 8));
+  const start: number = readMp4Field(
+    compact,
+    12,
+    Math.ceil((count * bits) / 8),
+  );
   return {
     box: compact.type,
     count,

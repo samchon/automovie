@@ -1,13 +1,15 @@
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import { atan2Binary64, cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import type { IRouteBorder } from "./IRouteBorder";
 import type { IRouteFoot } from "./IRouteFoot";
 import type { IRouteGround } from "./IRouteGround";
 import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
-
-/** Rims that a reading stands off a border, so that rounding leaves it on its side. */
-const OFF: number = 2;
 
 /**
  * Find the shares of a piece at which a contact crosses a border of the ground,
@@ -33,7 +35,9 @@ export function crossRouteBorders(
   const goX: number = length * sin, goZ: number = length * cos;
   const min = { x: Infinity, z: Infinity }, max = { x: -Infinity, z: -Infinity };
   for (const { x, z } of feet) {
-    const way: number = turn === 0 ? 0 : hypotBinary64(x - centreX, z - centreZ) * Math.abs(turn);
+    const way: number = turn === 0
+      ? 0
+      : hypotBinary64(x - centreX, z - centreZ) * Math.abs(turn);
     min.x = Math.min(min.x, x - way, x + (turn === 0 ? goX : 0));
     min.z = Math.min(min.z, z - way, z + (turn === 0 ? goZ : 0));
     max.x = Math.max(max.x, x + way, x + (turn === 0 ? goX : 0));
@@ -57,13 +61,24 @@ export function crossRouteBorders(
       if (cross === 0) return;
       const along: number = (offX * goZ - offZ * goX) / cross;
       if (along < 0 || along > 1) return;
-      add((offX * dz - offZ * dx) / cross, border, Math.abs(cross) / (length * hypotBinary64(dx, dz)), length, x, z);
+      add(
+        (offX * dz - offZ * dx) / cross,
+        border,
+        Math.abs(cross) / (length * hypotBinary64(dx, dz)),
+        length,
+        x,
+        z,
+      );
       return;
     }
     // Half the chord that the line cuts out of the circle.
     const middle: number = (offX * goX + offZ * goZ) / (length * length);
-    const missX: number = offX - middle * goX, missZ: number = offZ - middle * goZ;
-    const square: number = border.radius * border.radius - missX * missX - missZ * missZ;
+    const missX: number = offX -
+      middle * goX, missZ: number = offZ -
+      middle * goZ;
+    const square: number = border.radius * border.radius -
+      missX * missX -
+      missZ * missZ;
     if (square < 0) return;
     const half: number = Math.sqrt(square);
     for (const share of [middle - half / length, middle + half / length])
@@ -79,17 +94,23 @@ export function crossRouteBorders(
       const { dx, dz } = border;
       const size: number = hypotBinary64(dx, dz);
       const middle: number = -(offX * dx + offZ * dz) / size;
-      const missX: number = offX + middle * dx / size, missZ: number = offZ + middle * dz / size;
+      const missX: number = offX +
+        middle * dx / size, missZ: number = offZ +
+        middle * dz / size;
       const square: number = radius * radius - missX * missX - missZ * missZ;
       if (square < 0) return;
       const half: number = Math.sqrt(square);
       for (const along of [middle - half, middle + half])
-        if (along >= 0 && along <= size) hit(offX + along * dx / size, offZ + along * dz / size, half / radius);
+        if (along >= 0 && along <= size)
+          hit(offX + along * dx / size, offZ + along * dz / size, half / radius);
       return;
     }
     const apart: number = hypotBinary64(offX, offZ);
     if (apart === 0) return;
-    const middle: number = (radius * radius - border.radius * border.radius + apart * apart) / (2 * apart);
+    const middle: number = (radius * radius - border.radius * border.radius +
+      apart * apart) /
+      (2 *
+      apart);
     const square: number = radius * radius - middle * middle;
     if (square < 0) return;
     const half: number = Math.sqrt(square);
@@ -100,16 +121,43 @@ export function crossRouteBorders(
     /** Add a place on the contact's circle, from its centre. */
     function hit(toX: number, toZ: number, steep: number): void {
       // The turn from the start, positive from +Z to +X.
-      const angle: number = atan2Binary64(v * toX - u * toZ, u * toX + v * toZ) * Math.sign(turn);
-      add((angle < 0 ? angle + 2 * Math.PI : angle) / Math.abs(turn), border, steep, radius * Math.abs(turn), x, z);
+      const angle: number = atan2Binary64(v * toX - u * toZ, u * toX + v * toZ) *
+        Math.sign(turn);
+      add(
+        (angle < 0 ? angle + 2 * Math.PI : angle) / Math.abs(turn),
+        border,
+        steep,
+        radius * Math.abs(turn),
+        x,
+        z,
+      );
     }
   }
 
   /** @param steep Sine of the angle between the way and the border. */
-  function add(share: number, { x, z, rim }: IRouteBorder, steep: number, way: number, footX: number, footZ: number): void {
-    const near: number = Math.max(rim, placeWeldDistance([{ x: footX, z: footZ }, { x, z }]));
+  function add(
+    share: number,
+    { x, z, rim }: IRouteBorder,
+    steep: number,
+    way: number,
+    footX: number,
+    footZ: number,
+  ): void {
+    const near: number = Math.max(
+      rim,
+      placeWeldDistance([
+        { x: footX, z: footZ },
+        { x, z },
+      ]),
+    );
     const off: number = OFF * near / steep;
-    for (const place of off <= finest ? [share - off / way, share + off / way] : [share])
+    for (
+      const place of
+      off <= finest ? [share - off / way, share + off / way] : [share]
+    )
       if (place > 0 && place < 1) shares.push(place);
   }
 }
+
+/** Rims that a reading stands off a border, so that rounding leaves it on its side. */
+const OFF: number = 2;

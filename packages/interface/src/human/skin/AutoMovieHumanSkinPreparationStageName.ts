@@ -3,17 +3,15 @@
  *
  * - `skeleton`: derive joints, axes and rest bones from the segment frames.
  * - `coordinates`: normalize each vertex's station per surface owner.
- * - `weights`: join seam copies and bind the skull's own surfaces to the head.
+ * - `weights`: find the lining that the head carries alone and the nails that do not bend.
  * - `normals`: area-weighted vertex normals of the rest skin.
- * - `bodyTransfer`: register the template and transfer the body weights,
- *   filling unmatched regions from their trusted boundaries.
- * - `bodyWeights`: pack the transferred weights into eight slots per vertex.
- * - `bodyCorrectives`: bind the template's corrective network to the skin.
+ * - `bodyWeights`: weigh the skin by the heat of each bone that it sees, and
+ *   pack the weights into eight slots per vertex.
+ * - `bodyCorrectives`: place the folds of the skin and split the mouth's lining.
  * - `eyes`: eye globe parts.
  * - `faceBinding`: bind MakeHuman's HM08 face to the skin and carry its
  *   `head` and `jaw` weights onto the face.
  * - `lining`: fill the mouth's lining between the fornices harmonically.
- * - `physical`: physical vertex sources of the seam groups.
  * - `faceUnits`: MakeHuman's face targets carried from HM08, and the jaw
  *   channels' joint motions and targets.
  * - `mouth`: teeth, gum and tongue parts and the lining's vertex colours.
@@ -28,13 +26,11 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "coordinates"
   | "weights"
   | "normals"
-  | "bodyTransfer"
   | "bodyWeights"
   | "bodyCorrectives"
   | "eyes"
   | "faceBinding"
   | "lining"
-  | "physical"
   | "faceUnits"
   | "mouth"
   | "contact"

@@ -1,8 +1,19 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
-import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Infusion Stand. */
+import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
+import { INFUSION_STAND_BANDS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_BANDS";
+import { INFUSION_STAND_COLORS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_COLORS";
+import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
+import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
+
+/** Declares an infusion stand on castors, with bag hooks. */
 export namespace AutoMovieArchetypeInfusionStand {
   /**
    * A mobile infusion stand on castors with a tube grip, a sliding inner tube
@@ -26,7 +37,7 @@ export namespace AutoMovieArchetypeInfusionStand {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
+  export type Dimension = IMobilityAidInputs.Dimension;
 
   /**
    * The affordance ids. The stand rolls on castors with its tube up `+Y`:
@@ -60,21 +71,33 @@ export namespace AutoMovieArchetypeInfusionStand {
     | `castorRoll${number}`
     | "tip";
 
+  /**
+   * What has a color of its own: the `metal` of legs, forks, tubes and hooks, and
+   * the `castors`.
+   */
+  export type Colored = "metal" | "castors";
+
+  /** The authored colors of a stand whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = INFUSION_STAND_COLORS;
+
   /** One maker's stand, or an author's own by `sizes`. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
   /** The published stand at one height. */
   export interface IPublishedParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     sizes?: "published";
     height?: number;
     build?: never;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A stand of the author's sizes. */
   export interface ISpecimenParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     sizes: "specimen";
     height: number;
@@ -89,6 +112,90 @@ export namespace AutoMovieArchetypeInfusionStand {
     mass: number;
 
     /** How it is made; what is absent is as in the published stand. */
-    build?: Partial<AutoMovieArchetypeMobilityAid.IStand>;
+    build?: Partial<IStand>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The infusion stand's measured construction, the shape of `STAND`. */
+  export interface IStand {
+    /** The number of base legs. */
+    legs: number;
+
+    /** Each castor's diameter, metres. */
+    castor: number;
+
+    /** Each base leg's diameter, metres. */
+    leg: number;
+
+    /** The outer tube's length, metres. */
+    outer: number;
+
+    /** The inner tube's diameter, metres. */
+    inner: number;
+
+    /** The stand's height with the inner tube pushed in, metres. */
+    lowest: number;
+
+    /** The stand's height with the inner tube drawn out, metres. */
+    highest: number;
+
+    /** The weighted base's mass, kilograms. */
+    base: number;
+
+    /** The number of wire hooks round the top. */
+    hooks: number;
+
+    /** The shape of each castor. */
+    wheel: ICastorShape;
+
+    /** The shape of each hook. */
+    hook: IHookShape;
+  }
+
+  /** A castor's wheel in its fork, metres. */
+  export interface ICastorShape {
+    /** The wheel's width. */
+    width: number;
+
+    /** Room between the wheel and the leg over it, where the fork passes. */
+    gap: number;
+
+    /** The diameter of the fork's rods and of the axle, which pass through that room. */
+    fork: number;
+
+    /** How far the axle trails behind the fork's pin. */
+    trail: number;
+  }
+
+  /** A wire hook bent up at its end, metres. */
+  export interface IHookShape {
+    /** How far out from the tube its end stands. */
+    reach: number;
+
+    /** How deep its bend lies under the stand's top. */
+    drop: number;
+
+    /** The wire's diameter. */
+    wire: number;
+  }
+
+  /**
+   * The infusion stand's read construction, metres and kilograms: its castors'
+   * and base legs' diameters, its outer tube's length, its inner tube's
+   * diameter, its regulating range, its four hooks and its weighted base's
+   * mass, Provita's I-PRE003 / I-PRE013; its five legs are counted in the
+   * catalogue's photographs of the stand (pp. 13 and 16), as its text states no
+   * count. The shapes of a castor and a hook are estimates.
+   */
+  export const STAND: Readonly<IStand> = INFUSION_STAND;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOBILITY_AID_UNITS;
+
+  /** The published stand's dimensions. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    INFUSION_STAND_BANDS;
 }

@@ -16,6 +16,7 @@ import { FLOW_UNKNOWN } from "./FLOW_UNKNOWN";
  * largest motion, and an unknown pixel is drawn black, because `1e10` would
  * otherwise flatten every known motion to white.
  *
+ * @reference [RAFT](https://github.com/princeton-vl/RAFT): the colour wheel of a flow
  * @param flow Float pairs, `x` right and `y` down, from the top-left.
  * @returns Top-down opaque RGBA.
  */

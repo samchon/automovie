@@ -3,7 +3,7 @@ import { TEXTILE_INPUTS } from "../../../executable/cases/internal/TEXTILE_INPUT
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
 import { AutoMovieArchetypeScenicStandard } from "./AutoMovieArchetypeScenicStandard";
@@ -22,7 +22,7 @@ test("lays every kind's upright face on the head's outer face", (): void => {
   for (const kind of AutoMovieArchetypeScenicStandard.KINDS)
     for (const seed of [1, 2, 3])
       assertArchetypeSurface(
-        AutoMovieArchetypeScenicStandard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicStandard.test.ts", line: 25, column: 9 },  kind, ...TEXTILE_INPUTS.standard, length: 1.3 + seed * 0.2 }, seed),
+        AutoMovieArchetypeScenicStandard.create({ kind, ...TEXTILE_INPUTS.standard, length: 1.3 + seed * 0.2 }, seed),
         "face",
         "upright",
       );
@@ -31,7 +31,7 @@ test("lays every kind's upright face on the head's outer face", (): void => {
 test("grounds the shaft, mounts a square or round head on its front and grips its clear length below the head", (): void => {
   for (const kind of AutoMovieArchetypeScenicStandard.KINDS) {
     const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeScenicStandard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicStandard.test.ts", line: 34, column: 5 },  kind, ...TEXTILE_INPUTS.standard }),
+    AutoMovieArchetypeScenicStandard.create({ kind, ...TEXTILE_INPUTS.standard }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
     tables: ["extent"], sites: [],
@@ -40,16 +40,15 @@ test("grounds the shaft, mounts a square or round head on its front and grips it
     const panel = archetypeExtent(reader, "y", ["panel"]);
     const shaftX = archetypeExtent(reader, "x", ["shaft"]);
     const panelZ = archetypeExtent(reader, "z", ["panel"]);
-    close(panel.size, 0.53, `${kind} head height`);
-    close(archetypeExtent(reader, "x", ["panel"]).size, 0.53, `${kind} head width`);
-    close(panelZ.size, 0.016, `${kind} face depth`);
+    close(panel.size, TEXTILE_INPUTS.standard.headSpan, `${kind} head height`);
+    close(archetypeExtent(reader, "x", ["panel"]).size, TEXTILE_INPUTS.standard.headSpan, `${kind} head width`);
+    close(panelZ.size, TEXTILE_INPUTS.standard.faceDepth, `${kind} face depth`);
     close(panelZ.low, archetypeExtent(reader, "z", ["shaft"]).high, `${kind} head on the shaft's front`);
     close(shaft.low, 0, `${kind} grounded`);
-    close(shaft.high, 1.7, `${kind} length`);
-    close(shaftX.size, 0.036, `${kind} shaft`);
+    close(shaft.high, TEXTILE_INPUTS.standard.length, `${kind} length`);
+    close(shaftX.size, TEXTILE_INPUTS.standard.shaftDiameter, `${kind} shaft`);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip);
-    assert.equal(grip.kind, "handle");
     close(grip.aperture!, shaftX.size, `${kind} grip aperture`);
     close(grip.frame.translation.y - grip.length! / 2, shaft.low, `${kind} grip low end`);
     close(grip.frame.translation.y + grip.length! / 2, panel.low, `${kind} grip high end`);

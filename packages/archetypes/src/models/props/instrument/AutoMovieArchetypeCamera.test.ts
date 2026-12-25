@@ -20,7 +20,7 @@ describe("AutoMovieArchetypeCamera", (): void => {
   test("builds each read body whole at its maker's size and weight, whatever the seed, the lens standing before it", (): void => {
     for (const [model, width, height, thickness, depth, mass] of MODELS)
       for (const seed of [undefined, 3]) {
-        const camera = prepareStationery(AutoMovieArchetypeCamera.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeCamera.test.ts", line: 23, column: 42 },  model }, seed));
+        const camera = prepareStationery(AutoMovieArchetypeCamera.create({ model }, seed));
         assert.ok(Math.abs(archetypeExtent(camera.reader, "x").size - width) <= 1e-12, `${model} ${seed} width`);
         assert.ok(Math.abs(archetypeExtent(camera.reader, "y").size - height) <= 1e-12, `${model} ${seed} height`);
         assert.ok(Math.abs(archetypeExtent(camera.reader, "z").size - depth) <= 1e-12, model);
@@ -32,19 +32,18 @@ describe("AutoMovieArchetypeCamera", (): void => {
   });
 
   test("builds a named model without a seed", (): void => {
-    const camera = prepareStationery(AutoMovieArchetypeCamera.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeCamera.test.ts", line: 35, column: 38 },  model: "grIII" }));
+    const camera = prepareStationery(AutoMovieArchetypeCamera.create({ model: "grIII" }));
     const [[, width, height]] = MODELS;
     assert.ok(Math.abs(archetypeExtent(camera.reader, "x").size - width) <= 1e-12 && Math.abs(archetypeExtent(camera.reader, "y").size - height) <= 1e-12);
   });
 
   test("holds the body by a power grip on the grip bar at -X, the shutter atop it, and braces the lower +X edge from below", (): void => {
     for (const [model] of MODELS) {
-      const camera = prepareStationery(AutoMovieArchetypeCamera.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeCamera.test.ts", line: 42, column: 40 },  model }));
+      const camera = prepareStationery(AutoMovieArchetypeCamera.create({ model }));
       const bar = { x: archetypeExtent(camera.reader, "x", ["grip"]), y: archetypeExtent(camera.reader, "y", ["grip"]) };
       const body = archetypeExtent(camera.reader, "x", ["body"]);
       assert.ok(bar.x.high <= body.low + 1e-12, `${model} the bar beside the body at -X`);
       const grip = stationerySite(camera.model, "grip");
-      assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - bar.x.size) <= 1e-12 && Math.abs((grip.length ?? 0) - bar.y.size) <= 1e-12, `${model} round the whole bar`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).x + 1) <= 1e-12, `${model} taken from -X`);
       assert.ok(Math.abs(stationerySite(camera.model, "button").frame.translation.y - bar.y.high) <= 1e-12, `${model} the shutter atop the bar`);

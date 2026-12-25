@@ -1,17 +1,13 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieImplicitRegion,
-  IAutoMovieJointAxes,
   IAutoMovieMeshSkin,
-  IAutoMovieResolvedBone,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 
 /**
- * Immutable shared mesh, contact field, skeleton and job state required to
+ * Immutable shared mesh, contact field, rig and job state required to
  * evaluate any hinge flexion angle independently of previous samples.
  */
 export interface IHumanContactBakeContext {
@@ -20,16 +16,9 @@ export interface IHumanContactBakeContext {
   readonly indices: ArrayLike<number> | null;
   readonly skin: IAutoMovieMeshSkin;
   readonly regions: readonly IAutoMovieImplicitRegion[];
-  readonly carriers: readonly AutoMovieHumanoidBone[];
+  readonly carriers: readonly string[];
   readonly vertexRegions: ArrayLike<number>;
   readonly clearance: number;
-  readonly skeleton: IAutoMovieSkeleton;
-  readonly restBones: readonly IAutoMovieResolvedBone[];
-  readonly jointAxes: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  >;
-  readonly restFrames: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
-  >;
+  readonly rig: IAutoMovieSkinRig;
   readonly jobs: readonly IHumanContactBakeJob[];
 }

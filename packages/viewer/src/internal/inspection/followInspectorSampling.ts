@@ -3,7 +3,7 @@ import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 
 /**
- * Play the range a request samples evenly.
+ * Play the range a request samples.
  *
  * A request for single seconds names no range, so it leaves the played one as
  * it is: a pause turns the request into the paused second, and playback then
@@ -18,7 +18,7 @@ export function followInspectorSampling(
   request: Pick<IAutoMovieCapturePlanRequest, "sampling" | "cue">,
 ): void {
   const { sampling, cue }: typeof request = request;
-  if (cue !== undefined || sampling.kind !== "even") return;
+  if (cue !== undefined || sampling.kind === "at") return;
   const { durationSeconds }: AutoMovieViewerInspectorPlayhead.ISnapshot =
     playhead.getSnapshot();
   const end: number = Math.min(sampling.to ?? durationSeconds, durationSeconds);

@@ -8,8 +8,6 @@
  * margin's back edge over its front edge to the skin.
  */
 export const HUMAN_LID_RING = {
-  /** Start of the owners' names. */
-  owner: "eyelid.",
   /** Sections of the ring. */
   stations: 44,
   /**

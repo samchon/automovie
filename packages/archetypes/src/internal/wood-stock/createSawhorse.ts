@@ -4,24 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { WOOD_STOCK_COLORS } from "./WOOD_STOCK_COLORS";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
 
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** The authored law of each lesser size whose author states none. */
+/** The estimated law of each lesser size whose author states none. */
 const LAWS = {
   legSpan: scaled(0.8, quantity<Dimension>("length")),
   rungRise: scaled(0.3, quantity<Dimension>("height")),
   rungDiameter: scaled(0.7, quantity<Dimension>("legDiameter")),
 } as const;
 
-const WOOD: string = "#b98d58";
 const ENDS = ["left", "right"] as const;
 const FACES = ["front", "back"] as const;
 
@@ -33,7 +32,7 @@ export function createSawhorse(
   AutoMovieArchetypeWoodStock.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, color = WOOD_STOCK_COLORS.sawhorse, ...fixed } = params;
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const legRadius = scaled(0.5, quantity<Dimension>("legDiameter"));
@@ -61,7 +60,7 @@ export function createSawhorse(
           },
           rim: "to",
         },
-        color: WOOD,
+        color,
       };
     }),
   );
@@ -80,15 +79,8 @@ export function createSawhorse(
       units: WOOD_STOCK_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, LAWS),
-      choices: { kind: { value: "sawhorse", options: woodStockOptions(fixed) } },
-      constraints: [
-        {
-          terms: { spread: 1, width: -1 },
-          minimum: 0,
-          reason: "The legs lean out from under the beam.",
-        },
-      ],
+      laws: LAWS,
+      choices: { kind: { value: "sawhorse", options: woodStockOptions } },
     },
     parts: [
       {
@@ -99,7 +91,7 @@ export function createSawhorse(
           height: quantity<Dimension>("beamDepth"),
           depth: width,
         },
-        color: WOOD,
+        color,
       },
       ...legs,
       ...ENDS.map(
@@ -111,9 +103,14 @@ export function createSawhorse(
             from: rungEnd(`leg-${end}-back`),
             to: rungEnd(`leg-${end}-front`),
           },
-          color: WOOD,
+          color,
         }),
       ),
+    ],
+    // The legs start in the beam's middle, and the rungs end in the legs' axes.
+    fits: [
+      { parts: ["beam", ...legs.map(({ id: leg }) => leg)], depth: scaled(0.5, quantity<Dimension>("beamDepth")) },
+      { parts: [...legs.map(({ id: leg }) => leg), ...ENDS.map((end) => `rung-${end}`)], depth: legRadius },
     ],
     connections: [
       {
@@ -142,15 +139,13 @@ export function createSawhorse(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "beam", align: { y: "max" } },
       },
       {
         id: "beamGrip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "beam", align: { y: "max" } },
-        grip: "power",
         aperture: width,
         length,
       },

@@ -1,9 +1,7 @@
 import type {
   IAutoMovieConstructionPolyline,
-  IAutoMovieGeometryError,
   IAutoMovieModel,
   IAutoMovieRenderSoftPropFrame,
-  IAutoMovieResult,
   IAutoMovieSceneDisplay,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
@@ -14,16 +12,10 @@ import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../inte
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
 import { buildSceneModel } from "../../internal/scene-assembly/buildSceneModel";
-import { buildScenePlantingObject } from "../../internal/scene-assembly/buildScenePlantingObject";
-import { buildScenePropArticulation } from "../../internal/scene-assembly/buildScenePropArticulation";
 import { captureMetricFrame as captureMetricFrameInternal } from "../../internal/scene-assembly/captureMetricFrame";
 import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../../internal/scene-assembly/createRenderSphereGeometry";
 import { buildSceneSoftProps } from "../../internal/soft-surface/buildSceneSoftProps";
-import type { IAutoMovieRenderBuildPropArticulationProps } from "../animation/IAutoMovieRenderBuildPropArticulationProps";
-import type { IAutoMovieRenderBuiltPropArticulation } from "../animation/IAutoMovieRenderBuiltPropArticulation";
-import type { IAutoMovieRenderBuildPlantingObjectProps } from "../geometry/IAutoMovieRenderBuildPlantingObjectProps";
-import type { IAutoMovieRenderPlantingObject } from "../geometry/IAutoMovieRenderPlantingObject";
 import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../material/IAutoMovieRenderBuildMaterialLibraryProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../material/IAutoMovieRenderMaterialLibrary";
@@ -206,82 +198,6 @@ export namespace AutoMovieRenderSceneLayout {
     return buildSceneSoftProps(scene, resolveTexture);
   }
 
-  /**
-   * Draw one grown plant at every place of its arrangement.
-   *
-   * Each level of detail is two instanced meshes, the plant's whole wood with
-   * its tapers and joined limbs and its leaves, and each member is one matrix:
-   * its placement's full transform. A member scaled `(1.2, 0.9, 1.2)` is drawn
-   * with that same scale of each axis. Call `update` with the camera to choose
-   * the level and `edit` to draw changed inputs without rebuilding what stayed.
-   *
-   * What holds no triangle or no member is hidden and bounded at a point.
-   *
-   * @returns The planting object, which the caller mounts and disposes, with a
-   *   finding when no level of detail is stated and its group is therefore empty.
-   *   A null value comes with the finding at the level or limb refused.
-   */
-  export function buildPlantingObject(
-    props: IAutoMovieRenderBuildPlantingObjectProps,
-  ): IAutoMovieResult<
-    IAutoMovieRenderPlantingObject,
-    IAutoMovieGeometryError,
-    IAutoMovieRenderPlantingObject | null
-  > {
-    return buildScenePlantingObject(props);
-  }
-
-  /**
-   * Build the moving parts of a shot's props into the scene a host assembled.
-   *
-   * A prop's articulation is data everywhere else in the pipeline: `forgeProp`
-   * gates it, `sceneToNodes` lowers it under the placement, and the performance
-   * boundary bounds a clip that drives it. On screen it was nothing at all: the
-   * viewer built one model object per scene node and added it to that node's
-   * group, so a hinge existed in the artifact and had no object to turn. A shot
-   * could therefore carry a validated, ROM-checked swing that rendered a door
-   * standing still, which is the silent drop this package refuses everywhere
-   * else.
-   *
-   * Two things make the joint real, and they are separate:
-   *
-   * - **The frame.** Each declared joint becomes a `THREE.Object3D` at its own
-   *   local transform, parented to its declared parent joint or, for a root
-   *   joint, to the placement group the host already built. Its name is
-   *   {@link placementChildNode}'s, the engine's own lowering law, so the object
-   *   a clip channel names is found by the same string the artifact was gated
-   *   against rather than by a second spelling of the prefix.
-   * - **The part.** A joint that names a `mesh` takes that part of the prop's
-   *   model out of the model root and carries it, so turning the joint turns
-   *   something visible. The part does not move when it changes hands: its
-   *   authored transform stays MODEL-local, which is the frame
-   *   `propOccupancyBounds` measures the prop's volume in and every
-   *   containment, bearing and clearance judgment is made against. A leaf hung
-   *   on a hinge therefore stands exactly where the record says it stands, and
-   *   only what carries it changes.
-   *
-   * Anything that cannot resolve throws rather than being skipped, the rule
-   * {@link buildScene} states for an unresolvable node: a silently unparented
-   * leaf renders frozen at its model's origin while every other part of the
-   * frame looks right, and nothing downstream would report it.
-   *
-   * A prop drawing an imported appearance names a node of its file by path (see
-   * {@link IAutoMovieRenderModelObject.importedNodes}), and a joint that names no
-   * `mesh` still turns whatever its frame holds.
-   *
-   * What this does NOT do is run a prop profile's drivers. A profile's limits
-   * and drivers are resolved by `resolveFrame`, which is the engine's frame
-   * solver rather than the viewer's, so a handle declared to mirror its hinge
-   * is honored where the shot is gated and stands still where the shot is
-   * drawn. Only the channels a clip carries move here, exactly as
-   * {@link prepareObjectMotions} states for every other object it drives.
-   */
-  export function buildPropArticulation(
-    props: IAutoMovieRenderBuildPropArticulationProps,
-  ): IAutoMovieRenderBuiltPropArticulation {
-    return buildScenePropArticulation(props);
-  }
-
   /** Arguments for building caller-authored construction polylines. */
   export interface IBuildConstructionProps {
     /**
@@ -401,8 +317,8 @@ export namespace AutoMovieRenderSceneLayout {
    * Constructs the bone hierarchy, then attaches each part. A rigid part is
    * parented to its `attachedBone` and rides that bone. A mesh with skin data
    * and no rigid attachment becomes a `THREE.SkinnedMesh` bound to the
-   * skeleton. A mesh with a part skin and no rigid attachment becomes one bound
-   * to its model's own joint parts: each joint part carries a `THREE.Bone`
+   * skeleton. With `binds` on its skin, which is a part skin, it is bound to
+   * its model's own joint parts instead: each joint part carries a `THREE.Bone`
    * named by its part id, and the skin's stored `binds` give the inverse binds
    * in the build's frame, so the mesh draws `Σ w·P_j(t)·B_j⁻¹` of its rest
    * vertex however a writer moves those parts and whatever pose the model was
@@ -426,12 +342,10 @@ export namespace AutoMovieRenderSceneLayout {
    * own independent skeletons and pose state.
    *
    * A mesh's morph targets reach `morphTargetDictionary` by name, so
-   * {@link applyExpression} drives them, and its driven targets are recorded on
+   * {@link applyWeights} weighs them, and its driven targets are recorded on
    * the mesh for {@link applyPose}.
    *
-   * The returned `bones` map is what {@link applyPose} drives, and the model's
-   * `lookAt` rides along so {@link AutoMovieRenderPlayer} can turn its eye
-   * bones.
+   * The returned `bones` map is what {@link applyPose} drives.
    *
    * `resolveTexture` is how a declared PBR finish gets its pixels, and it is
    * the host's to supply because this package performs no I/O: the caller

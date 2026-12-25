@@ -7,7 +7,10 @@
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
  */
-export function keepHumanOpeningPatches(indices: ArrayLike<number>, labels: Int32Array): void {
+export function keepHumanOpeningPatches(
+  indices: ArrayLike<number>,
+  labels: Int32Array,
+): void {
   const parents: Uint32Array = new Uint32Array(labels.length);
   const find = (v: number): number => {
     while (parents[v] !== v) {
@@ -31,7 +34,8 @@ export function keepHumanOpeningPatches(indices: ArrayLike<number>, labels: Int3
     const largest: Map<number, number> = new Map();
     for (let v = 0; v < labels.length; ++v) {
       const best: number | undefined = largest.get(labels[v]!);
-      if (best === undefined || sizes[v]! > sizes[best]!) largest.set(labels[v]!, v);
+      if (best === undefined || sizes[v]! > sizes[best]!)
+        largest.set(labels[v]!, v);
     }
     return largest;
   };
@@ -41,10 +45,14 @@ export function keepHumanOpeningPatches(indices: ArrayLike<number>, labels: Int3
   for (let t = 0; t < indices.length; t += 3)
     for (let k = 0; k < 3; ++k) {
       const [a, b] = [indices[t + k]!, indices[t + (k + 1) % 3]!];
-      for (const [v, next] of [[a, b], [b, a]] as const) {
+      for (const [v, next] of [
+        [a, b],
+        [b, a],
+      ] as const) {
         if (labels[v] !== 0 || labels[next] === 0) continue;
         const root: number = find(v);
-        if (root !== outside && !enclosing.has(root)) enclosing.set(root, labels[next]!);
+        if (root !== outside && !enclosing.has(root))
+          enclosing.set(root, labels[next]!);
       }
     }
   if (enclosing.size)

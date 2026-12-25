@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { HIGH_CHAIR_COLORS } from "../../internal/seat-geometry/HIGH_CHAIR_COLORS";
 import { HIGH_CHAIR_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_REFERENCE";
 import { HIGH_CHAIR_TRAY_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_TRAY_REFERENCE";
 import { HIGH_CHAIR_UNITS } from "../../internal/seat-geometry/HIGH_CHAIR_UNITS";
@@ -44,9 +45,9 @@ export namespace AutoMovieArchetypeHighChair {
    *
    * - `seat`: the level place of the child, at the middle of the seat's front
    *   edge.
-   * - `tray`: the top of a tray, for plates and hands.
+   * - `top`: the top of a tray, for plates and hands.
    */
-  export type Affordance = "seat" | "tray";
+  export type Affordance = "seat" | "top";
 
   /**
    * The high chair's dimensions, metres unless stated:
@@ -82,12 +83,21 @@ export namespace AutoMovieArchetypeHighChair {
     HIGH_CHAIR_UNITS;
 
   /**
+   * What has a color of its own: the `legs`, the `shell` of seat, sides and back,
+   * and the `tray`.
+   */
+  export type Colored = "legs" | "shell" | "tray";
+
+  /** The authored colors of a high chair whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HIGH_CHAIR_COLORS;
+
+  /**
    * Source location, required mass, optional tray and object ID and any other
    * size. A tray's size without a tray is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty high chair mass, kilograms. */
     mass: number;
@@ -98,6 +108,9 @@ export namespace AutoMovieArchetypeHighChair {
      * @default false
      */
     tray?: boolean;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene object ID, defaulting to `highChair`. */
     id?: string;

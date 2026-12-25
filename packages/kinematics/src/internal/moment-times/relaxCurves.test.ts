@@ -23,19 +23,18 @@ function lay(moments: readonly IAutoMovieResolvedMoment[], durations: readonly I
   const plan: IMomentPlan = beginPlan(props);
   const curves: readonly ICurveWish[] = durations.flatMap(({ prefers, ...duration }, index): readonly ICurveWish[] =>
     prefers !== null && typeof prefers !== "number" && prefers.type === "curve" ? [{ ...duration, index, curve: prefers }] : []);
-  const laid: Float64Array = relaxCurves(props, plan, curves, REST);
+  const laid: Float64Array = relaxCurves(props, plan, curves);
   const wanted = Array.from(readCurveWishes(curves, plan, laid), ([duration, seconds]) => ({ duration, seconds }));
   return { laid, solved: solvePlan({ ...props, wanted }, plan).seconds };
 }
 
 test("durations that nothing presses are laid where one solve puts them", (): void => {
   const count: number = 100;
-  // The last key stands at the end of the last pass, so the curve moves it.
   const prefers: IAutoMovieResolvedDuration.ICurve = {
-    type: "curve", keys: [{ moment: 0, value: 1.2, rate: null }, { moment: count + 1, value: 0.6, rate: null }],
+    type: "curve", keys: [{ moment: 0, value: 1.2, rate: null }, { moment: 1, value: 0.6, rate: null }],
   };
   const { laid, solved } = lay(
-    [moment(0), ...Array.from({ length: count + 1 }, () => moment())],
+    [moment(0), moment(90), ...Array.from({ length: count }, () => moment())],
     Array.from({ length: count }, (_, index) => pass(index === 0 ? 0 : index + 1, index + 2, prefers)),
   );
   laid.forEach((second, index) => { if (index !== 1) assert.ok(Math.abs(second - solved[index]) <= REST, `${index}`); });

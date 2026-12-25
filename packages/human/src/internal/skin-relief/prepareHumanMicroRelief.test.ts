@@ -30,8 +30,15 @@ let hollow: IRelief;
 let blurred: IRelief;
 
 beforeAll((): void => {
-  ({ height: fine, cavity: hollow } = prepareHumanMicroRelief(0.00005));
-  ({ height: coarse, cavity: blurred } = prepareHumanMicroRelief(0.00016));
+  // The source's own pattern, at the depth its tile has there.
+  function metres({ height }: IHumanMicroRelief): IRelief {
+    return (point: readonly number[], normal: readonly number[]): number => 0.00000825 * height(point, normal);
+  }
+  const [sharp, wide]: IHumanMicroRelief[] = [0.00005, 0.00016].map(
+    (texel: number): IHumanMicroRelief => prepareHumanMicroRelief(texel, 912811),
+  );
+  [fine, coarse] = [metres(sharp!), metres(wide!)];
+  [hollow, blurred] = [sharp!.cavity, wide!.cavity];
 });
 
 test("the grain stays within tens of microns and repeats after 51.2 mm", (): void => {
@@ -45,10 +52,10 @@ test("the grain stays within tens of microns and repeats after 51.2 mm", (): voi
 });
 
 test("the tile's image holds the slopes of its height and repeats", (): void => {
-  const { size, edge, draw } = prepareHumanMicroRelief(0.00005).tile;
+  const { size, edge, draw } = prepareHumanMicroRelief(0.00005, 912811).tile;
   assert.equal(size, 1024);
   assert.ok(nclose(edge, 0.0512, 1e-12));
-  const pixels: Uint8Array = draw();
+  const pixels: Uint8Array = draw(0.00000825);
   assert.equal(pixels.length, 3 * size * size);
   const mean: [number, number] = [0, 0];
   let square: number = 0;

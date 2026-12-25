@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { PRODUCTION_COLORS } from "./PRODUCTION_COLORS";
 
 type Dimension = AutoMovieArchetypeProductionGear.Dimension;
 
@@ -21,9 +22,7 @@ const LYING = { z: -90 } as const;
  * A boom pole lying along `+X` with two hand sleeves, its inner tube and
  * microphone drawing out toward `+X` through a locking collar.
  *
- * @todo The compiler has no pose that lays a model down on two of its parts. The
- *   pole then lies on its microphone and its lower sleeve; until then it lies
- *   level on the thicker of the two.
+ * It lies level on the thicker of its microphone and its lower sleeve.
  */
 export function declareBoomPole(
   params: AutoMovieArchetypeProductionGear.IParams,
@@ -33,6 +32,7 @@ export function declareBoomPole(
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
+  const painted = { ...PRODUCTION_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const outerLength = quantity<Dimension>("outerLength");
   const innerDiameter = quantity<Dimension>("innerDiameter");
@@ -64,13 +64,13 @@ export function declareBoomPole(
         "outerTube",
         bore,
         outerLength,
-        "#2a2c31",
+        painted.tube,
         scaled(0.5, innerDiameter),
       ),
-      roundPart("lowerSleeve", sleeveRadius, sleeveLength, "#151517", bore),
-      roundPart("upperSleeve", sleeveRadius, sleeveLength, "#151517", bore),
-      roundPart("lockCollar", scaled(collar / 2, diameter), diameter, "#8a8f96", bore),
-      roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, "#8a8f96"),
+      roundPart("lowerSleeve", sleeveRadius, sleeveLength, painted.sleeve, bore),
+      roundPart("upperSleeve", sleeveRadius, sleeveLength, painted.sleeve, bore),
+      roundPart("lockCollar", scaled(collar / 2, diameter), diameter, painted.steel, bore),
+      roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, painted.steel),
       {
         id: "capsule",
         shape: {
@@ -80,7 +80,7 @@ export function declareBoomPole(
             outer: scaled(width, micRadius),
           })),
         },
-        color: "#3a3d42",
+        color: painted.head,
       },
     ],
     connections: [
@@ -114,7 +114,6 @@ export function declareBoomPole(
     sites: touching([
       ...(["lower", "upper"] as const).map((place) => ({
         id: `${place}Grip` as const,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `${place}Sleeve`,
@@ -122,14 +121,11 @@ export function declareBoomPole(
           align: { y: "center" as const },
           facing: across,
         },
-        grip: "power" as const,
         aperture: scaled<Dimension>(2, sleeveRadius),
         length: sleeveLength,
       })),
       {
         id: "micCapsule",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "capsule",
           axes: "model",

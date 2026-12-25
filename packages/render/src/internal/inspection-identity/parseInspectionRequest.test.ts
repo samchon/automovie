@@ -37,27 +37,35 @@ describe("parseInspectionRequest", (): void => {
       grid: null,
       underlay: null,
       pick: [],
+      collisions: undefined,
     });
+  });
+
+  test("reads which parts are tested against each other", (): void => {
+    const request: IAutoMovieInspectionRequest = read([["collisions", "motion"]]);
+    assert.equal(request.collisions, "motion");
+    assert.deepEqual(formatInspectionRequest(request), [["collisions", "motion"]]);
+    assert.throws((): unknown => read([["collisions", "all"]]), /not none, required, frame or motion/u);
   });
 
   test("reads the depth and pose presets and round-trips the non-defaults", (): void => {
     const request: IAutoMovieInspectionRequest = read([
       ["shade", "depth"],
       ["depth", "relative"],
-      ["pose", "bone-segments"],
+      ["pose", "neck-4"],
     ]);
     assert.deepEqual(request.settings, {
       depth: "relative",
-      pose: "bone-segments",
+      pose: "neck-4",
     });
     assert.deepEqual(formatInspectionRequest(request), [
       ["shade", "depth"],
       ["depth", "relative"],
-      ["pose", "bone-segments"],
+      ["pose", "neck-4"],
     ]);
     assert.deepEqual(again(request).settings, request.settings);
     // The defaults are never written.
-    assert.deepEqual(read([["depth", "linear:0,20"], ["pose", "coco18"]]).settings, {});
+    assert.deepEqual(read([["depth", "linear:0,20"], ["pose", "bone-segments"]]).settings, {});
     assert.deepEqual(formatInspectionRequest(read([])), []);
   });
 
@@ -166,9 +174,9 @@ describe("parseInspectionRequest", (): void => {
     assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth range "metric" is not one of .*\brelative\b/u);
     // A subject may have a keypoint set of that name, so it decides.
     assert.deepEqual(read([["pose", "openpose"]]).settings, { pose: "openpose" });
-    assert.throws(
-      (): unknown => settleRequestPass({ shade: "pose", settings: { pose: "openpose" } }),
-      /Inspection pose keypoints "openpose" is not one of .*\bcoco18\b/u,
+    assert.equal(
+      settleRequestPass({ shade: "pose", settings: { pose: "openpose" } }).values.keypoints,
+      "openpose",
     );
   });
 });

@@ -11,8 +11,12 @@ export interface IFilmOcclusionReport {
 
   /** Visibility along a corner of two walls, one per size. */
   readonly corners: readonly IFilmOcclusionReport.ICorner[];
+
+  /** Visibility on the floor of a drilled hole, one per depth, the shallowest first. */
+  readonly holes: readonly IFilmOcclusionReport.IHole[];
 }
 
+/** The measured cases of {@link IFilmOcclusionReport}. */
 export namespace IFilmOcclusionReport {
   /** One view of a bare plane. */
   export interface IPlane {
@@ -32,6 +36,21 @@ export namespace IFilmOcclusionReport {
     readonly distance: number;
 
     /** Mean difference from traced rays, drawn minus traced, absolute. */
+    readonly error: number;
+  }
+
+  /** One depth of a round hole in a plate, seen along its axis. */
+  export interface IHole {
+    /** Its depth, in radii of the hole. */
+    readonly depth: number;
+
+    /** Mean visibility on its floor in a film that states only its radius. */
+    readonly film: number;
+
+    /** Mean visibility on its floor in a film that states the most steps. */
+    readonly visible: number;
+
+    /** Mean difference of the latter from traced rays, absolute. */
     readonly error: number;
   }
 

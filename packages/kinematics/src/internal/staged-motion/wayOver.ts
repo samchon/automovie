@@ -15,18 +15,31 @@ const ROUNDING: number = 1 / 1099511627776;
  * The way that one component covers between two seconds: every turn back counts, so it is
  * never below the distance of any two of its values there. It is 0 where nothing moves.
  */
-export function wayOver({ width, knots, stretches, ways, moved }: ICurveTrack, component: number, from: number, to: number): number {
+export function wayOver(
+  { width, knots, stretches, ways, moved }: ICurveTrack,
+  component: number,
+  from: number,
+  to: number,
+): number {
   if (from >= to || !stretches.length) return 0;
   const first: number = locatePiece(knots, stretches.length, from, "right");
   const last: number = locatePiece(knots, stretches.length, to, "left");
   const travel = (stretch: number, begin: number, end: number): number =>
     AutoMovieGeometryCubicPieceOperations.cubicTravel(
-      stretches[stretch]!.coefficients, 4 * component, begin - knots[stretch]!, end - knots[stretch]!,
+      stretches[stretch]!.coefficients,
+      4 * component,
+      begin - knots[stretch]!,
+      end - knots[stretch]!,
     );
   if (first === last) return travel(first, from, to);
-  const [low, high] = [width * (first + 1) + component, width * last + component];
+  const [low, high] = [
+    width * (first + 1) + component,
+    width * last + component,
+  ];
   const whole: number = moved[high] === moved[low]
     ? 0
     : ways[high]! - ways[low]! + ROUNDING * ways[width * stretches.length + component]!;
-  return travel(first, from, knots[first + 1]!) + whole + travel(last, knots[last]!, to);
+  return travel(first, from, knots[first + 1]!) +
+    whole +
+    travel(last, knots[last]!, to);
 }

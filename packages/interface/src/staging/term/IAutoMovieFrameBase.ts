@@ -16,9 +16,9 @@ export interface IAutoMovieFrameBase {
   readonly frame: IAutoMovieFrameBody;
 
   /**
-   * Ids of statements and groups. The frame is then where its body would be if these
-   * did not exist and all others did, which costs their solve once more. Absent, only
-   * base and additions place it.
+   * Ids of statements and groups. The frame is then read from what is declared, bases,
+   * ways and additions, while these are silent. Nothing that is solved is in it, and it
+   * costs no second solve. Absent, only base and additions place it.
    */
   readonly without?: readonly string[];
 }

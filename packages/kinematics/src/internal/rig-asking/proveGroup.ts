@@ -1,8 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
+import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import type { ICoordinateSpread } from "./ICoordinateSpread";
 import type { ILoopMeasure } from "./ILoopMeasure";
 import type { IRelationFinding } from "./IRelationFinding";
@@ -10,7 +12,6 @@ import type { IRelationGroup } from "./IRelationGroup";
 import type { IRelationPair } from "./IRelationPair";
 import type { IRelationTask } from "./IRelationTask";
 import type { IRigBox } from "./IRigBox";
-import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import { boundLinkReach } from "./boundLinkReach";
 import { closeLoops } from "./closeLoops";
 import { emptyBox } from "./emptyBox";
@@ -19,8 +20,6 @@ import { readBoxValues } from "./readBoxValues";
 import { resolveRigBox } from "./resolveRigBox";
 import { spreadCoordinates } from "./spreadCoordinates";
 import { varyLinks } from "./varyLinks";
-
-type Asked = AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured;
 
 /**
  * Prove the pairs of one group over all values of their coordinates.
@@ -41,10 +40,20 @@ export function proveGroup(
   most: number,
   errors: StagedFinding[],
 ): { readonly findings: readonly IRelationFinding[]; readonly placed: number } {
-  const spread: ICoordinateSpread = spreadCoordinates(box, Float64Array.from(box.domain, ({ from }) => from), Float64Array.from(box.domain, ({ to }) => to));
-  const loops: readonly ILoopMeasure[] = coordinates.loops.flatMap(({ loop }) => measureLoop(rig, loop, spread));
+  const spread: ICoordinateSpread = spreadCoordinates(
+    box,
+    Float64Array.from(box.domain, ({ from }) => from),
+    Float64Array.from(box.domain, ({ to }) => to),
+  );
+  const loops: readonly ILoopMeasure[] = coordinates.loops.flatMap(({ loop }) =>
+    measureLoop(rig, loop, spread),
+  );
   const skip: Uint8Array = skipLinks();
-  const resolution: Float64Array = resolveRigBox(box, Math.max(...pairs.map(reachOf)), slack);
+  const resolution: Float64Array = resolveRigBox(
+    box,
+    Math.max(...pairs.map(reachOf)),
+    slack,
+  );
   let placed: number = 0;
   /** Poses that one point needs until all loops are closed. */
   const closing: number = CLOSING_ROUNDS * (2 * box.domain.length + 1) + 1;
@@ -55,7 +64,9 @@ export function proveGroup(
     place,
     vary: (from, to, out) => varyLinks(box, from, to, out),
     empty: (from, to) => emptyBox(box, from, to),
-    closed: loops.map(({ a, b, ballA, ballB, read }): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
+    closed: loops.map((
+      { a, b, ballA, ballB, read },
+    ): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
     // Once the poses are used up a point stays where it is.
     close: (at, open) => placed + closing > most ? at : closeLoops(loops, box, place, bodies.links.length, resolution, at, open),
     slack,
@@ -64,7 +75,16 @@ export function proveGroup(
     most,
   });
   if (!proof.success) errors.push(...proof.errors);
-  const findings: readonly IRelationFinding[] = pairs.map((pair, index) => ({ pair, coordinates, box, resolution, answer: proof.value[index]!, spent: placed >= most, untested: false, doubt: null }));
+  const findings: readonly IRelationFinding[] = pairs.map((pair, index) => ({
+    pair,
+    coordinates,
+    box,
+    resolution,
+    answer: proof.value[index]!,
+    spent: placed >= most,
+    untested: false,
+    doubt: null,
+  }));
   return { findings, placed };
 
   function askedOf({ type, a, b, gap, measure }: IRelationPair): Asked {
@@ -75,21 +95,41 @@ export function proveGroup(
   function place(at: Float64Array, out: Float64Array): void {
     ++placed;
     const pose: IAutoMovieResolvedPose.IBody = {
-      body: 0, root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      values: readBoxValues(box, at), velocity: null, rates: null,
+      body: 0,
+      root: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      values: readBoxValues(box, at),
+      velocity: null,
+      rates: null,
     };
     const { frames } = sweepFrames(rig, pose, skip, false);
     out.set(frames);
     // A piece stands where its link does.
-    for (let link: number = rig.links.length; link < bodies.links.length; ++link)
+    for (
+      let link: number = rig.links.length;
+      link < bodies.links.length;
+      ++link
+    )
       out.copyWithin(7 * link, 7 * bodies.links[link]!.parent, 7 * bodies.links[link]!.parent + 7);
   }
 
   /** Mark all links but those that a pair or a loop reads, and what carries them. */
   function skipLinks(): Uint8Array {
     const marks: Uint8Array = new Uint8Array(rig.links.length).fill(1);
-    for (const link of [...pairs.flatMap(({ a, b }) => [a.link, b.link]), ...loops.flatMap(({ a, b }) => [a, b])])
-      for (let above: number = link; above >= 0; above = rig.links[above]!.parent) marks[above] = 0;
+    for (
+      const link of
+      [...pairs.flatMap(({ a, b }) => [a.link, b.link]), ...loops.flatMap((
+      { a, b },
+    ) => [a, b])]
+    )
+      for (
+        let above: number = link;
+        above >= 0;
+        above = rig.links[above]!.parent
+      )
+        marks[above] = 0;
     return marks;
   }
 
@@ -102,9 +142,15 @@ export function proveGroup(
   /** A ground has no end, and none of its points counts, because it cannot be bounded when it turns. */
   function sizeOf(piece: number): number {
     const radius: number = bodies.balls[4 * piece + 3]!;
-    return radius === Infinity ? 0 : Math.hypot(bodies.balls[4 * piece]!, bodies.balls[4 * piece + 1]!, bodies.balls[4 * piece + 2]!) + radius;
+    return radius === Infinity
+      ? 0
+      : AutoMovieGeometryMath.hypot(bodies.balls[4 * piece]!, bodies.balls[4 * piece + 1]!, bodies.balls[4 * piece + 2]!) + radius;
   }
-  function ballOf({ centre, radius }: AutoMoviePhysicsClearanceProof.IBall): number {
-    return Math.hypot(centre.x, centre.y, centre.z) + radius;
+  function ballOf(
+    { centre, radius }: AutoMoviePhysicsClearanceProof.IBall,
+  ): number {
+    return AutoMovieGeometryMath.hypot(centre.x, centre.y, centre.z) + radius;
   }
 }
+
+type Asked = AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured;

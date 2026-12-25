@@ -1,8 +1,8 @@
+export type { IFaceSiteTable } from "../internal/photo-runtime/face-fit/IFaceSiteTable";
+export { MEDIAPIPE_FACE_SITES } from "../internal/photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
 export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
 export { AutoMovieRecoveryPhotoCalibration } from "./AutoMovieRecoveryPhotoCalibration";
 export { AutoMovieRecoveryPhotoSession } from "./AutoMovieRecoveryPhotoSession";
-export type { IFaceSiteTable } from "../internal/photo-runtime/face-fit/IFaceSiteTable";
-export { MEDIAPIPE_FACE_SITES } from "../internal/photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
 export { HUMAN_PHOTO_FACE } from "./HUMAN_PHOTO_FACE";
 export { HUMAN_PHOTO_SUBJECT } from "./HUMAN_PHOTO_SUBJECT";
 export type { IPhotoComparison } from "./IPhotoComparison";

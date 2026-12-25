@@ -7,20 +7,14 @@ import { validateMeshTargets } from "./validateMeshTargets";
 function check(targets: object[], vertexCount: number = 1): unknown[][] {
   const items: unknown[][] = [];
   const out = { push: (kind: unknown, path: unknown, _: unknown, value: unknown): void => void items.push([kind, path, value]) };
-  validateMeshTargets(targets as IAutoMovieMeshMorphTarget[], vertexCount, "$t", new Set(["jaw"]), out as unknown as IAutoMovieViolationAppendSink);
+  validateMeshTargets(targets as IAutoMovieMeshMorphTarget[], vertexCount, "$t", out as unknown as IAutoMovieViolationAppendSink);
   return items;
 }
 
 const target = (over: object): object => ({ name: "smile", positions: [0, 0, 0], normals: null, ...over });
-const driver = (bone: string, sources: number[]): object => ({
-  factors: [{ type: "joint", bone, axis: "flexion", curve: { points: sources.map((source) => ({ source, output: 0 })) } }],
-});
-const follow = (name: string): object => ({
-  factors: [{ type: "expression", target: name, curve: { points: [{ source: 0, output: 0 }] } }],
-});
 
 describe("validateMeshTargets", (): void => {
-  test("an undriven target with one delta per vertex is valid", (): void => {
+  test("a target with one delta per vertex is valid", (): void => {
     assert.deepEqual(check([target({}), target({ name: "frown", normals: [0, 0, 0] })]), []);
   });
 
@@ -50,7 +44,6 @@ describe("validateMeshTargets", (): void => {
       ] as IAutoMovieMeshMorphTarget[],
       3,
       "$t",
-      new Set(["jaw"]),
       out as unknown as IAutoMovieViolationAppendSink,
     );
     assert.deepEqual(reasons, [
@@ -61,32 +54,6 @@ describe("validateMeshTargets", (): void => {
       ["range", "$t[2].indices[2]", "sparse morph index must be an integer vertex reference in [0, 2], but was 0.5"],
       ["type", "$t[3].positions", "morph target positions must contain one delta triple per sparse index; expected length 6, but was 3"],
       ["type", "$t[3].normals", "morph target normals must contain one delta triple per sparse index; expected length 6, but was 9"],
-    ]);
-  });
-
-  test("a driven target is valid on a model bone with increasing sources", (): void => {
-    assert.deepEqual(check([target({ driver: driver("jaw", [0, 1]) })]), []);
-  });
-
-  test("an expression factor reads an undriven target or a channel that expressions write", (): void => {
-    assert.deepEqual(check([target({}), target({ name: "a", driver: follow("smile") }), target({ name: "b", driver: follow("mouthClose") })]), []);
-    assert.deepEqual(check([target({ name: "a", driver: follow("smile") }), target({ name: "b", driver: follow("a") }), target({ name: "c", driver: { factors: [] } })]), [
-      ["type", "$t[0].driver.factors[0].target", "smile"],
-      ["type", "$t[1].driver.factors[0].target", "a"],
-      ["type", "$t[2].driver.factors", []],
-    ]);
-  });
-
-  test("a driven target may not take an expression or ARKit name, in any case", (): void => {
-    assert.deepEqual(check([target({ name: "HAPPY", driver: driver("jaw", [0]) }), target({ name: "eyeblinkleft", driver: driver("jaw", [0]) })]).map((item) => item[2]), ["HAPPY", "eyeblinkleft"]);
-  });
-
-  test("a driver needs a model bone, a point, and strictly increasing sources", (): void => {
-    assert.deepEqual(check([target({ driver: driver("tail", []) }), target({ name: "b", driver: driver("jaw", [0, 1, 1, 0.5]) })]), [
-      ["type", "$t[0].driver.factors[0].bone", "tail"],
-      ["type", "$t[0].driver.factors[0].curve.points", []],
-      ["range", "$t[1].driver.factors[0].curve.points[2].source", 1],
-      ["range", "$t[1].driver.factors[0].curve.points[3].source", 0.5],
     ]);
   });
 });

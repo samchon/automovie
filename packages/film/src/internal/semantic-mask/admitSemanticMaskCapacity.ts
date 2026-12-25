@@ -25,7 +25,7 @@ export function admitSemanticMaskCapacity(
         limit,
         expected: `At most ${limit} required semantic mask entries.`,
         reason: `The semantic mask needs ${required} entries, above its maximum of ${limit}.`,
-        fix: "Derive separate masks for smaller render subjects, such as building units.",
+        fix: "Derive separate masks for smaller render subjects, such as the units of a building.",
       },
     ],
   };

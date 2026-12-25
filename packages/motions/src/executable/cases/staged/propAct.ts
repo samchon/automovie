@@ -1,10 +1,14 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionWay } from "../../../primitives/act/IAutoMovieMotionWay";
@@ -12,9 +16,11 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { bounded } from "../../../internal/statement/bounded";
 import { fingerBends } from "./fingerBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { ON_FACE } from "./ON_FACE";
 
 type IPlace = AutoMovieMotionReach.IThrough.IPlace;
 
@@ -26,7 +32,7 @@ export namespace propAct {
     readonly from: IAutoMovieInstantReference;
     readonly thing: string;
 
-    /** The hand and the place on the thing, as `barGrip` and `gripOf` give them. */
+    /** The hand and the place on the thing, as `gripOf` gives them. Nobody leads here, so those of `barGrip` do as well. */
     readonly grip: IAutoMovieMotionJoin;
 
     /** What bears it until then, `null` where a further statement does. */
@@ -54,6 +60,9 @@ export namespace propAct {
     /** Metres by which it comes straight off its place. */
     readonly clear?: number;
   }
+
+  /** All digits close on a thing as thick as a bottle, a handle or a wrist. */
+  export const WHOLE_HAND = { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" } as const satisfies ITakes["closes"];
 
   /** Take a thing off its place and bring it where it is used: `contact`, `lifts` and `end`. */
   export function takes({ id, from, thing, grip, lies, base, arrives, loads = 0.15, closes = {}, holds = null, carry = null, stays = 0, clear = 0.03 }: ITakes): IAutoMovieStagingGroup {
@@ -168,12 +177,12 @@ export namespace propAct {
   }
 
   /** A hand goes back to where it hung at the begin: the act `<side> hand goes home`. */
-  export function home(from: IAutoMovieInstantReference, side: AutoMovieHumanSide = "right", arrives: number = 0.5): IAutoMovieStagingGroup {
+  export function home(from: IAutoMovieInstantReference, side: AutoMovieBodySide = "right", arrives: number = 0.5): IAutoMovieStagingGroup {
     return passes(`${side} hand goes home`, from, [goesHome({ side, arrives })]);
   }
 
   /** The digits of a hand take a shape and keep it, with `null` to the end. */
-  export function shapes(id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, fingers: fingerBends.IFingers, arrives: AutoMovieMotionWhen, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+  export function shapes(id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, fingers: fingerBends.IFingers, arrives: AutoMovieMotionWhen, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
     const [first, ...others] = fingerBends(side, fingers);
     return AutoMovieMotionPosture.show({ id, location: here(), from, bends: [first!, ...others], arrives, lasts });
   }
@@ -231,10 +240,15 @@ export namespace propAct {
     return AutoMovieMotionContact.hold({ ...join, id, location: here(), from, lead: 0, lasts, stance: UNSTATED });
   }
 
-  /** A hand that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end. */
-  export function steadies(id: string, side: AutoMovieHumanSide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
+  /**
+   * A hand, or another end of the person, that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end.
+   *
+   * @param join The place on the thing first and the hand second, because the second one follows, as `barGrip` and `worked` give them.
+   * @param returns Seconds of the way home. `null`, a further statement says where it goes.
+   */
+  export function steadies(id: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | AutoMovieMotionWhen | null, returns: number | null = 0.5): readonly IAutoMovieStagingGroup[] {
     return [
-      AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null ? [] : [home(at(`${id}/end`), side)]),
+      AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null || returns === null ? [] : [home(at(`${id}/end`), side, returns)]),
     ];
   }
 
@@ -278,10 +292,10 @@ export namespace propAct {
     const total: number = points.reduce((sum, [, , when = 0]) => sum + when, 0);
     const [first, second, ...others] = points.map(([x, z], index) => ({
       place: { x, y: 0, z }, at: at("contact", points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
-      ...(index === 0 || index === points.length - 1 ? { velocity: { x: 0, y: 0, z: 0 } } : {}),
+      ...(index === 0 || index === points.length - 1 ? { velocity: ORIGIN } : {}),
     }));
     return AutoMovieMotionContact.slide({
-      id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
+      id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), ...ON_FACE },
       way: { points: [first!, second!, ...others], attitude, pace: { type: "keyed" } }, lasts: total, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
     });
   }
@@ -291,21 +305,26 @@ export namespace propAct {
     return base === undefined ? facing(onPart(thing)) : onPart(thing, base);
   }
 
-  /** Its normal within some degrees, and any turn about it. */
+  /**
+   * Its normal within some degrees, and any turn about it.
+   *
+   * The degrees are a freedom that the case gives the hand, so that the wrist finds an easy way, and no error that is let
+   * pass. They are chosen by what is held: few for a cup or a pen, many for a palm that only leans on something.
+   */
   export function nearly(degrees: number): IAutoMovieDirections {
-    const tilt = { type: "bounded", least: -degrees, most: degrees } as const;
-    return { turnX: tilt, turnY: { type: "open" }, turnZ: tilt };
+    const tilt = bounded(degrees);
+    return { turnX: tilt, turnY: OPEN, turnZ: tilt };
   }
 
-  /** Every turn within some degrees. */
+  /** Every turn within some degrees, a freedom as in `nearly`. */
   export function within(degrees: number): IAutoMovieDirections {
-    const turn = { type: "bounded", least: -degrees, most: degrees } as const;
+    const turn = bounded(degrees);
     return { turnX: turn, turnY: turn, turnZ: turn };
   }
 
   /** Every turn open. */
-  export const ANYHOW: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
+  export const ANYHOW: IAutoMovieDirections = OPEN_TURNS;
 
   /** All turns as those of the target. */
-  export const SQUARE: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };
+  export const SQUARE: IAutoMovieDirections = { turnX: ZERO, turnY: ZERO, turnZ: ZERO };
 }

@@ -1,11 +1,12 @@
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 
-/** Derives the places that several parts of a bus share from its build. */
+/** Derives the places that several parts of a bus share from its build and its colors. */
 export function planTransitBus(
   build: AutoMovieArchetypeTransitBus.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeTransitBus.Colored, string>>,
 ): ITransitBusPlan {
-  const { axle, tyre, housing, door } = build;
+  const { axle, tyre, housing } = build;
   return {
     ...build,
     half: 0.5 * build.width,
@@ -21,13 +22,11 @@ export function planTransitBus(
       front: tyre.width + housing.front.across,
       rear: tyre.width + housing.rear.across,
     },
-    doorways: [
-      { door: "front", z: door.front, pole: -1 },
-      { door: "rear", z: door.rear, pole: 1 },
-    ],
-    body: { color: build.bodyColor },
-    dark: { color: build.darkColor },
-    glass: { color: build.glassColor, density: build.glassDensity },
-    cloth: { color: build.seatColor },
+    body: { color: colors.body },
+    dark: { color: colors.dark },
+    glass: { color: colors.glass, density: build.glassDensity },
+    cloth: { color: colors.seats },
+    driver: { color: colors.driverSeat },
+    poles: { color: colors.poles },
   };
 }

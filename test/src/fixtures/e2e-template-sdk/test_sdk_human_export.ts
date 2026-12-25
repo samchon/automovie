@@ -1,49 +1,48 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import {
   AutoMovieExport,
-  AutoMovieIngestExternalModel,
+  AutoMovieIngestGltf,
+  type IAutoMovieGltfInspection,
 } from "@automovie/exchange";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type {
   IAutoMovieClip,
+  IAutoMovieCompilerFinding,
   IAutoMovieExportAdmission,
   IAutoMovieExportModel,
   IAutoMovieExportPrepared,
   IAutoMovieExportSource,
-  IAutoMovieExternalModelInspection,
   IAutoMovieExternalMotionNodeInspection,
-  IAutoMovieHumanBonePlacement,
   IAutoMovieHumanInput,
-  IAutoMovieHumanPoseProjection,
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanParameters,
-  IAutoMovieCompilerFinding,
   IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieResult,
-  IAutoMovieModelPart,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { SDK_MISS } from "./internal/SDK_MISS";
 import { exportSource } from "./internal/exportSource";
+import { figureRig } from "./internal/figureRig";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
+import { sdkParameters } from "./internal/sdkParameters";
 import { sdkPlay } from "./internal/sdkPlay";
 import { sdkStage } from "./internal/sdkStage";
 import { sdkWalk } from "./internal/sdkWalk";
 
 /**
  * Reload an edited person, verify the resulting eye spacing and walk the rig.
- * Deliver the root translation of a frame-sampled walk on the marked skeleton.
+ * Deliver the root translation of a frame-sampled walk on the marked links.
  * Compare every reimported key with the source frames at binary32 precision.
  * A missing clip must release its generation without authorizing delivery.
  */
 export async function test_sdk_human_export(): Promise<void> {
-  const input: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const plain: IAutoMovieHumanParameters = sdkParameters("male");
+  const input: IAutoMovieHumanParameters = structuredClone(plain);
   input.head.face.intercanthalWidth += 4;
   const admitted: ReturnType<typeof AutoMovieHumanParameters.admit> =
     AutoMovieHumanParameters.admit(input);
@@ -93,51 +92,56 @@ export async function test_sdk_human_export(): Promise<void> {
   input.head.face.intercanthalWidth -= 4;
   assert.equal(
     admitted.value.parameters.head.face.intercanthalWidth,
-    M_AVERAGE.params.head.face.intercanthalWidth + 4,
+    plain.head.face.intercanthalWidth + 4,
   );
 
   const subject: string = "walker";
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_human_export.ts", line: 101, column: 3,
-  };
   const edited: IAutoMovieHumanInput = {
-    ...sdkBody(subject), location, parameters: restored.value.parameters,
+    ...sdkBody(subject),
+    parameters: restored.value.parameters,
   };
   const eyes = ["leftEye", "rightEye"] as const;
-  const projection = (human: IAutoMovieHumanInput): IAutoMovieHumanPoseProjection => {
-    const result: IAutoMovieResult<IAutoMovieHumanPoseProjection, IAutoMovieCompilerFinding, IAutoMovieHumanPoseProjection | null> =
-      compiler.model.product(human, { type: "kinematics", pose: {}, joints: eyes });
+  const jointsOf = (
+    human: IAutoMovieHumanInput,
+  ): IAutoMovieModelProducts.IHumanoid["joints"] => {
+    const result = compiler.model.product(human, { type: "humanoid" });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    return result.value;
+    return result.value.joints;
   };
-  const original: IAutoMovieHumanPoseProjection = projection(sdkBody("original"));
-  const rig: IAutoMovieHumanPoseProjection = projection(edited);
-  // The registered anatomical frame has +Z toward the person's left.
+  const original: IAutoMovieModelProducts.IHumanoid["joints"] = jointsOf(
+    { ...sdkBody("original"), parameters: plain },
+  );
+  const moved: IAutoMovieModelProducts.IHumanoid["joints"] = jointsOf(edited);
+  // The rest frame has +X toward the person's left.
   for (const bone of eyes) {
-    const before: IAutoMovieHumanBonePlacement | undefined = original.posed.find((joint) => joint.bone === bone);
-    const after: IAutoMovieHumanBonePlacement | undefined = rig.posed.find((joint) => joint.bone === bone);
+    const before = original.find((joint) => joint.bone === bone);
+    const after = moved.find((joint) => joint.bone === bone);
     assert.ok(before && after);
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
-    assert.ok(Math.abs(after.position.z - before.position.z - shift) < 1e-12);
+    assert.ok(Math.abs(after.position[0] - before.position[0] - shift) < 1e-12);
   }
-  const person: IAutoMovieResult<
-    IAutoMovieModelProducts.IHumanoid,
-    IAutoMovieCompilerFinding,
-    IAutoMovieModelProducts.IHumanoid | null
-  > =
-    compiler.model.product(edited, { type: "humanoid" });
-  if (!person.success) assert.fail(JSON.stringify(person.errors));
-  assert.ok(person.value.skeleton);
-  const played: sdkPlay.IPlayed = sdkPlay("an edited person walks", compiler, sdkStage(compiler, {
-    id: "sdk-human-export", location, end: sdkFrames.moment("crosses/end"),
-    people: [{ human: edited, at: { x: 0, z: 0 } }],
-    statements: [sdkWalk({
-      id: "crosses", person: subject, location, from: sdkFrames.moment("start"),
-      at: { x: 0, z: 0 }, metres: 2, steps: 4, seconds: 0.6,
-      within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-    })],
-  }));
+  const played: sdkPlay.IPlayed = sdkPlay(
+    "an edited person walks",
+    compiler,
+    sdkStage(compiler, {
+      id: "sdk-human-export",
+      end: sdkFrames.moment("crosses/end"),
+      people: [{ human: edited, at: { x: 0, z: 0 } }],
+      statements: [
+        sdkWalk({
+          id: "crosses",
+          person: subject,
+          from: sdkFrames.moment("start"),
+          at: { x: 0, z: 0 },
+          metres: 2,
+          steps: 4,
+          seconds: 0.6,
+          within: SDK_MISS,
+        }),
+      ],
+    }),
+  );
   const duration: number = played.motion.interval.end;
   assert.ok(Number.isFinite(duration) && duration > 0);
   // The authored clip is the piecewise-linear root path through these frames.
@@ -147,37 +151,23 @@ export async function test_sdk_human_export(): Promise<void> {
   const values: number[] = [];
   for (let frame: number = 0; frame <= intervals; ++frame) {
     const seconds: number = duration * (frame / intervals);
-    const { position }: { position: IAutoMovieVector3 } = played.place(subject, null, seconds);
+    const { position }: { position: IAutoMovieVector3 } = played.place(
+      subject,
+      null,
+      seconds,
+    );
     times.push(seconds);
     values.push(position.x, position.y, position.z);
   }
   assert.ok(
     Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) <=
-      AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      SDK_MISS,
     "The walk ends away from its goal",
   );
-  const path: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip(
-    {
-      id: "walk",
-      name: "walk",
-      duration,
-      loop: "none",
-      tracks: [
-        {
-          channel: { kind: "node", node: subject, path: "translation" },
-          times,
-          values,
-          interpolation: "linear",
-        },
-      ],
-    },
-  );
-
-  if (!path.success) assert.fail(JSON.stringify(path.errors));
   const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
-    skeleton: person.value.skeleton,
+    rig: figureRig(moved),
     body: null,
     materials: [],
     asset: null,
@@ -195,12 +185,14 @@ export async function test_sdk_human_export(): Promise<void> {
       }),
     ),
   };
-  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product({
-    type: "supplied-model",
-    id: subject,
-    location: { file: "test_sdk_human_export.ts", line: 198, column: 3 },
-    source: { type: "asset", model: asset },
-  }, { type: "scene" });
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(
+    {
+      type: "supplied-model",
+      id: subject,
+      source: { type: "asset", model: asset },
+    },
+    { type: "scene" },
+  );
   compiler.close();
   assert.ok(scene.success);
   const model: IAutoMovieModel = scene.value;
@@ -267,9 +259,8 @@ export async function test_sdk_human_export(): Promise<void> {
         ],
         sample(seconds: number): readonly number[][] {
           ++samples;
-          const row: ReturnType<typeof path.value.read> = path.value.read(seconds);
-          if (!row.success) assert.fail(JSON.stringify(row.errors));
-          return [row.value[0]!.value];
+          const { x, y, z } = played.place(subject, null, seconds).position;
+          return [[x, y, z]];
         },
       },
     ],
@@ -329,14 +320,10 @@ export async function test_sdk_human_export(): Promise<void> {
       assert.equal(releases, 4);
       assert.equal(samples, calls);
       assert.equal(delivery.value.files.length, 1);
-      const inspection: IAutoMovieExternalModelInspection =
-        AutoMovieIngestExternalModel.inspectBytes({
-          path: delivery.value.files[0]!.name,
-          bytes: delivery.value.files[0]!.bytes,
-          profile: "gltf-motion-v1",
-        });
+      const inspection: IAutoMovieGltfInspection =
+        AutoMovieIngestGltf.inspect(delivery.value.files[0]!.bytes);
       assert.equal(inspection.counts.animations, 1);
-      const decoded: IAutoMovieClip | undefined = inspection.motion?.takes[0];
+      const decoded: IAutoMovieClip | undefined = inspection.takes[0];
       assert.ok(decoded);
       assert.equal(decoded.name, "walk");
       assert.equal(decoded.tracks.length, 1);
@@ -347,7 +334,7 @@ export async function test_sdk_human_export(): Promise<void> {
       );
       const root: string = track.channel.node;
       const target: IAutoMovieExternalMotionNodeInspection | undefined =
-        inspection.motion?.nodes.find(
+        inspection.nodes.find(
           (node: IAutoMovieExternalMotionNodeInspection): boolean => node.id === root,
         );
       assert.equal(target?.parent, null);

@@ -8,7 +8,9 @@ import { createTableTexture } from "./createTableTexture";
 export function createSkinRest(pairs: readonly number[]): ISkinRest {
   const size: readonly [number, number, number] =
     AutoMovieFilmMorphLayoutOperations.size(Math.ceil(pairs.length / 4));
-  const values: Float32Array = new Float32Array(size[0] * size[1] * size[2] * 4);
+  const values: Float32Array = new Float32Array(
+    size[0] * size[1] * size[2] * 4,
+  );
   values.set(pairs);
   const texture: THREE.DataArrayTexture =
     createTableTexture(values, size, THREE.RGBAFormat, THREE.FloatType);

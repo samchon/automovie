@@ -15,7 +15,8 @@ import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
  * Admit one chart enclosure, control registry and weighted observations
  * before building a sparse fit. Positions and enclosure use millimetres. The
  * returned preparation carries the origin and scale that normalize the fit.
- * A refusal identifies the invalid source value or declared work bound.
+ * A refusal identifies the invalid source value. The tolerances and the work
+ * bound belong to the fit, which reads them.
  */
 export function prepareRecoveryChartFit(
   input: IAutoMovieRecoveryChartFit.IInput,
@@ -28,24 +29,18 @@ export function prepareRecoveryChartFit(
     return refuseRecoveryAdmission(
       path,
       value,
-      "A registered chart with ordered bounds, valid source references and positive work limits.",
+      "A registered chart with ordered bounds and valid source references.",
       reason,
-      "Correct the named chart data or fit policy before preparing its coefficients.",
+      "Correct the named chart data before preparing its coefficients.",
     );
   }
   const lower: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.lower,
     upper: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.upper;
   if (lower.some((x: number, k: number): boolean => x > upper[k]!))
-    return refuse("$input.enclosureMm", input.enclosureMm, "An ordered constrained chart and positive fit budgets are required");
-  for (
-    const field of
-    ["toleranceMm", "gradientTolerance", "maxIterations"] as const
-  )
-    if (field === "maxIterations" ? input[field] < 1 : (input[field] ?? 1) <= 0)
-      return refuse(`$input.${field}`, input[field], "An ordered constrained chart and positive fit budgets are required");
+    return refuse("$input.enclosureMm", input.enclosureMm, "An ordered constrained chart is required");
   for (const field of ["controls", "patches", "observations"] as const)
     if (input[field].length === 0)
-      return refuse(`$input.${field}`, input[field], "An ordered constrained chart and positive fit budgets are required");
+      return refuse(`$input.${field}`, input[field], "Controls, patches and observations are required");
   const origin: number[] = lower.map(
     (x: number, k: number): number => x + (upper[k]! - x) / 2,
   );

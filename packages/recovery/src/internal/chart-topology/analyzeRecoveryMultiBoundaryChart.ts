@@ -12,11 +12,11 @@ import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import {
   analyzeRecoveryMultiBoundarySurface,
 } from "./analyzeRecoveryMultiBoundarySurface";
-import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";
+import { createRecoverySurfaceCut } from "./createRecoverySurfaceCut";
 
 /**
- * Prepare a private disk from an orientable genus-zero component with
- * multiple boundaries by choosing cuts between its observed cycles.
+ * Opens one orientable surface into a disk along its own edges, with any
+ * number of handles and borders, or none. A disk comes back uncut.
  */
 export function analyzeRecoveryMultiBoundaryChart(
   input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
@@ -54,15 +54,10 @@ export function analyzeRecoveryMultiBoundaryChart(
   }
   const source: IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult =
     analyze(input.verticesMm, input.triangles);
-  if (
-    input.cycles.length < 2 ||
-    source.cycles.length !== input.cycles.length ||
-    count - source.edges.size + input.triangles.length !==
-      2 - input.cycles.length
-  )
+  if (source.cycles.length !== input.cycles.length)
     fail(
-      "at least two complete boundaries on a genus-zero surface are required",
-      "topology",
+      "the supplied cycles are not all the borders of the surface",
+      "invalid-input",
     );
   const boundaryCycleOf: Map<number, number> = new Map(),
     cyclePerimeters: number[] = [],
@@ -113,7 +108,8 @@ export function analyzeRecoveryMultiBoundaryChart(
     )
   )
     fail("supplied cycles omit a source boundary", "invalid-input");
-  const root: number = input.cycles.reduce(
+  // The paths begin at the longest border, or at the first key without one.
+  const longest: number = input.cycles.reduce(
     (best: number, _: readonly number[], i: number): number =>
       cyclePerimeters[i]! > cyclePerimeters[best]! ||
       (cyclePerimeters[i] === cyclePerimeters[best] &&
@@ -122,81 +118,19 @@ export function analyzeRecoveryMultiBoundaryChart(
         : best,
     0,
   );
-  const connectedCycles: Set<number> = new Set([root]),
-    connectedVertices: Set<number> = new Set(input.cycles[root]),
-    cut: Set<number> = new Set();
-  while (connectedCycles.size < input.cycles.length) {
-    const distance: Float64Array = new Float64Array(count).fill(Infinity),
-      previous: Int32Array = new Int32Array(count).fill(-1),
-      settled: Uint8Array = new Uint8Array(count);
-    const heap = createRecoveryChartDistanceHeap(input.vertexKeys);
-    for (const vertex of connectedVertices) {
-      distance[vertex] = 0;
-      heap.push(vertex, 0);
-    }
-    let target: number = -1;
-    while (heap.size()) {
-      const current: ReturnType<typeof heap.pop> = heap.pop();
-      if (
-        settled[current.vertex] ||
-        current.distance !== distance[current.vertex]
-      )
-        continue;
-      settled[current.vertex] = 1;
-      const cycle: number | undefined = boundaryCycleOf.get(current.vertex);
-      if (cycle !== undefined && !connectedCycles.has(cycle)) {
-        target = current.vertex;
-        break;
-      }
-      for (const [next, length] of source.adjacency[current.vertex]!) {
-        if (
-          settled[next] ||
-          source.edges.get(keyRecoveryMeshEdge(current.vertex, next))!.length !== 2
-        )
-          continue;
-        const candidate: number = current.distance + length;
-        if (candidate <= current.distance)
-          fail(
-            "an accumulated interior-edge path length is unrepresentable",
-            "collapsed",
-          );
-        if (
-          candidate < distance[next]! ||
-          (candidate === distance[next] &&
-            previous[next]! >= 0 &&
-            byKey(current.vertex, previous[next]!) < 0)
-        ) {
-          distance[next] = candidate;
-          previous[next] = current.vertex;
-          heap.push(next, candidate);
-        }
-      }
-    }
-    if (target < 0)
-      fail(
-        "no interior-edge forest connects all boundary cycles",
-        "not-connected",
-      );
-    const path: number[] = [target];
-    let current: number = target;
-    while (previous[current]! >= 0) {
-      const from: number = previous[current]!;
-      cut.add(keyRecoveryMeshEdge(from, current));
-      path.push(from);
-      current = from;
-      if (path.length > count)
-        fail("a shortest-path predecessor cycle is unsupported", "internal");
-    }
-    if (!connectedVertices.has(current) || path.length < 2)
-      fail(
-        "a cut path does not join a new boundary to the existing tree",
-        "internal",
-      );
-    const cycle: number = boundaryCycleOf.get(target)!;
-    connectedCycles.add(cycle);
-    for (const vertex of input.cycles[cycle]!) connectedVertices.add(vertex);
-    for (const vertex of path) connectedVertices.add(vertex);
-  }
+  const root: number =
+    anchors[longest] ??
+    input.vertexKeys.reduce(
+      (best: number, _: string, id: number): number =>
+        byKey(id, best) < 0 ? id : best,
+      0,
+    );
+  const cut: Set<number> = createRecoverySurfaceCut(
+    source,
+    input.cycles,
+    root,
+    input.vertexKeys,
+  );
   const vertexOrder: number[] = Array.from(
     { length: count },
     (_: unknown, i: number): number => i,
@@ -300,8 +234,7 @@ export function analyzeRecoveryMultiBoundaryChart(
     duplicatedFanVertices: number = verticesMm.length - count;
   if (
     result.cycles.length !== 1 ||
-    verticesMm.length - result.edges.size + triangles.length !== 1 ||
-    duplicatedFanVertices !== cut.size + input.cycles.length - 1
+    verticesMm.length - result.edges.size + triangles.length !== 1
   )
     fail("the actual remapped topology is not one disk", "internal");
   if (result.cycles[0]!.length !== boundaryCycleOf.size + 2 * cut.size)

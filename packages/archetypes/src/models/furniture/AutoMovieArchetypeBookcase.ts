@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createBookcaseArchetype } from "../../internal/storage-mechanisms/createBookcaseArchetype";
 import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -58,6 +59,6 @@ export namespace AutoMovieArchetypeBookcase {
    */
   export type IParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "shelves" | Dimension
+    "location" | "id" | "colors" | "shelves" | Dimension
   >;
 }

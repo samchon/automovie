@@ -34,12 +34,15 @@ const angles: number[] = Array.from(
 );
 
 describe("sampleSweepSection", () => {
-  test("samples a radial section's periodic spline at even angles", () => {
+  test("samples a radial section at even angles without passing its radii", () => {
     close(
       sampleSweepSection({ section: { type: "radial", radii: [2, 2, 2] }, count: 4 }),
       [2, 2, 2, 2],
       "constant",
     );
+    const waisted: number[] = sampleSweepSection({ section: { type: "radial", radii: [3, 0.01, 3, 0.01] }, count: 64 });
+    assert.ok(waisted.every((radius) => radius >= 0.01 && radius <= 3), waisted.join());
+    assert.deepEqual([waisted[0], waisted[16]], [3, 0.01]);
   });
 
   test("reads a centred superellipse's polar radius in closed form", () => {

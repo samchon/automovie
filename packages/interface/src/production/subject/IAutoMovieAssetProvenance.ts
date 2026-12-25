@@ -2,8 +2,6 @@ import type { IAutoMovieGeneratedAcquisition } from "../../architecture/IAutoMov
 import type { IAutoMovieAssetLicense } from "./IAutoMovieAssetLicense";
 import type { IAutoMovieAssetProcessingStep } from "./IAutoMovieAssetProcessingStep";
 import type { IAutoMovieAssetUse } from "./IAutoMovieAssetUse";
-import type { IAutoMovieExternalModelProvenance } from "./IAutoMovieExternalModelProvenance";
-import type { IAutoMovieExternalMotionProvenance } from "./IAutoMovieExternalMotionProvenance";
 
 /**
  * Declared byte identity, acquisition metadata and typed uses of one project
@@ -35,21 +33,6 @@ export interface IAutoMovieAssetProvenance {
    * @minItems 1
    */
   uses: IAutoMovieAssetUse[];
-
-  /**
-   * Appearance ingest/LOD/proxy ledger for external glTF, GLB or VRM assets.
-   *
-   * A motion-only glTF-family asset can omit this appearance record. This type
-   * has no suffix-dispatched admission after production inventory retirement,
-   * and presence alone does not select a model, take or conversion.
-   */
-  model?: IAutoMovieExternalModelProvenance;
-
-  /**
-   * Inspected motion facts when these bytes are adopted as animation input.
-   * Omitted for non-motion assets; presence never selects a take.
-   */
-  motion?: IAutoMovieExternalMotionProvenance;
 }
 
 /** Named shapes of `IAutoMovieAssetProvenance`. */

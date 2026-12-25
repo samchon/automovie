@@ -1,5 +1,6 @@
-import { AutoMovieFilmPass } from "@automovie/film";
-import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmPassOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -24,7 +25,11 @@ import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
 
-const KERNELS = AutoMovieGeometryFilmGlareKernels;
+const KERNELS: IAutoMovieFilmOptics.IGlareKernel[] = [
+  { deviation: 0.002, weight: 0.6 },
+  { deviation: 0.01, weight: 0.3 },
+  { deviation: 0.05, weight: 0.1 },
+];
 
 /** A texture's size, its colour type and its depth attachment. */
 type Held = [number, number, number, IAutoMovieFilmPassPlan.ITarget["depth"]];
@@ -75,7 +80,7 @@ function allocate(props: IAutoMovieFilmPassPlan.IProps): Held[] {
   }
   if (shading?.probes !== undefined) {
     // A 2 x 1 x 3 grid; the bake itself needs a renderer.
-    const [strip] = AutoMovieFilmPass.probeTargets(6);
+    const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(6);
     const grid: THREE.DataTexture = createFilmProbeTexture({
       min: { x: 0, y: 0, z: 0 },
       spacing: 1,
@@ -128,6 +133,7 @@ describe("createFilmPassTarget", (): void => {
       { strength: 0.2, kernels: [] },
       { strength: 0.2, kernels: KERNELS },
       { strength: 1, kernels: [{ deviation: 0.1, weight: 3 }] },
+      { strength: 1, kernels: [{ deviation: 0.002, weight: 1, streak: { deviation: 0.5, turn: 30 } }] },
     ];
     const shadings: IAutoMovieFilmShading[] = [
       {},
@@ -168,7 +174,7 @@ describe("createFilmPassTarget", (): void => {
               };
               assert.deepEqual(
                 allocate(props),
-                AutoMovieFilmPass.plan(props).passes.flatMap((pass) =>
+                AutoMovieGeometryFilmPassOperations.planFilmPasses(props).passes.flatMap((pass) =>
                   pass.targets.map(
                     (target): Held => [
                       target.width,

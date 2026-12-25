@@ -1,17 +1,5 @@
 import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
 
-/** Half the step between two neighbours among the even draws from 0 to 1, two to the power of -54. */
-const HALF_STEP: number = 5.551115123125783e-17;
-
-/** Height of the bell curve in its middle, `1 / √(2π)`. */
-const HEIGHT: number = 0.3989422804014327;
-
-/** From here on the continued fraction is the more exact of both forms of the tail. */
-const FAR: number = 3;
-
-/** Terms of the continued fraction. */
-const TERMS: number = 64;
-
 /**
  * Turn an even draw from 0 to 1 into one of the normal law with mean 0 and deviation 1.
  *
@@ -36,6 +24,18 @@ export function normalQuantile(draw: number): number {
   }
   return draw < 0.5 ? -place : place;
 }
+
+/** Half the step between two neighbours among the even draws from 0 to 1, two to the power of -54. */
+const HALF_STEP: number = 5.551115123125783e-17;
+
+/** Height of the bell curve in its middle, `1 / √(2π)`. */
+const HEIGHT: number = 0.3989422804014327;
+
+/** From here on the continued fraction is the more exact of both forms of the tail. */
+const FAR: number = 3;
+
+/** Terms of the continued fraction. */
+const TERMS: number = 64;
 
 /** The share of the bell curve behind a place on the upper side, from its height there. */
 function shareBehind(place: number, height: number): number {

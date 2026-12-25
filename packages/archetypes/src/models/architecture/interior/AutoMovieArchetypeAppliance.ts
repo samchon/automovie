@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
 import { createApplianceArchetype } from "../../../internal/cabinet-and-appliance/createApplianceArchetype";
@@ -12,9 +14,8 @@ import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the appliance archetype from its recipe. */
+/** The kitchen and laundry appliances by their kind: fridge, range, microwave and washer. */
 export namespace AutoMovieArchetypeAppliance {
   /**
    * Read a saved appliance recipe and call the corresponding fixed producer.
@@ -63,7 +64,8 @@ export namespace AutoMovieArchetypeAppliance {
    * - Cooker: `top` (stack-top, the hob), `zone1` and on (stack-tops), `knob1`
    *   and on (knobs), `ovenDoor` (hinge) and its riding `ovenHandle`, `oven`
    *   (cavity) and `rack` (stack-top);
-   * - Microwave: `door` (hinge), `floor`, `top` (stack-tops);
+   * - Microwave: `door` (hinge) and its riding `doorHandle`, `floor`, `top`
+   *   (stack-tops), `key1` and on (buttons);
    * - WashingMachine: `door` and its riding `doorHandle`, `drum` (crank), `dial`
    *   (knob), fixed `drumAperture`, `loadOpening`, `drumEntry`, and `drumSeat`,
    *   and `top` (stack-top).
@@ -77,6 +79,7 @@ export namespace AutoMovieArchetypeAppliance {
     | "top"
     | `zone${number}`
     | `knob${number}`
+    | `key${number}`
     | "oven"
     | "ovenDoor"
     | "ovenHandle"
@@ -159,7 +162,7 @@ export namespace AutoMovieArchetypeAppliance {
     Record<FreeDimension, number>
   > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which appliance. */
     kind: K;
@@ -179,7 +182,7 @@ export namespace AutoMovieArchetypeAppliance {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = APPLIANCE_BANDS;
 
   /** The fixed producer of each saved kind. */
@@ -193,4 +196,7 @@ export namespace AutoMovieArchetypeAppliance {
       ...args: never[]
     ) => IAutoMovieModelDeclaration>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -2,45 +2,39 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { roundPart } from "../device-parts/roundPart";
-import { CHESS_PIECE_BASE } from "./CHESS_PIECE_BASE";
-import { CHESS_PIECE_DIMENSIONS } from "./CHESS_PIECE_DIMENSIONS";
+import { CHESS_PIECE_BUILD } from "./CHESS_PIECE_BUILD";
+import { CHESS_PIECE_COLORS } from "./CHESS_PIECE_COLORS";
+import { CHESS_PIECE_HEADS } from "./CHESS_PIECE_HEADS";
 import { CHESS_PIECE_HEIGHTS } from "./CHESS_PIECE_HEIGHTS";
+import { CHESS_PIECE_KINDS } from "./CHESS_PIECE_KINDS";
 import { declareChessHead } from "./declareChessHead";
 
 type Dimension = AutoMovieArchetypeChessPiece.Dimension;
 type Kind = AutoMovieArchetypeChessPiece.Kind;
 
-/** The contrasting finishes of the two sides. */
-const COLORS: Readonly<Record<AutoMovieArchetypeChessPiece.Side, string>> = {
-  white: "#efe4cf",
-  black: "#2b2622",
-};
+/** What every piece has: its size, its foot and its stem. */
+const COMMON = ["height", "base", "foot", "stem", "collar", "mass"] as const;
 
-/** Authored heights above the stem, as shares of the piece's height. */
-const RISE: Readonly<Record<Kind, Partial<Record<Dimension, number>>>> = {
-  king: { headHeight: 0.2, finial: 0.13 },
-  queen: { headHeight: 0.2, finial: 0.07 },
-  bishop: { headHeight: 0.25, finial: 0.06 },
-  knight: { headHeight: 0.52 },
-  rook: { headHeight: 0.28, merlon: 0.09 },
-  pawn: {},
-};
+/**
+ * Sizes every piece takes where its author states none: the base, within FIDE's
+ * 40 to 50 percent of the height, and estimated shares of the height for the
+ * foot and of the base for the stem and the collar.
+ */
+const SHARES = { base: 0.45, foot: 0.15, stem: 0.45, collar: 0.62 } as const;
 
-/** Authored sizes across the head, as shares of the base. */
-const ACROSS: Readonly<Record<Kind, Partial<Record<Dimension, number>>>> = {
-  king: { head: 0.66 },
-  queen: { head: 0.7 },
-  bishop: { head: 0.52 },
-  knight: { head: 0.88, headThickness: 0.42 },
-  rook: { head: 0.72, wall: 0.14 },
-  pawn: { head: 0.56 },
-};
+/** The dimensions a piece with a head has. */
+const dimensionsOf = (
+  head: Readonly<AutoMovieArchetypeChessPiece.Head>,
+): readonly Dimension[] => [
+  ...COMMON,
+  ...(Object.keys(head.across) as Dimension[]),
+  ...(Object.keys(head.rise) as Dimension[]),
+];
 
 /**
  * A wooden chess piece standing on its base: a foot, a stem under a collar, and
@@ -49,7 +43,15 @@ const ACROSS: Readonly<Record<Kind, Partial<Record<Dimension, number>>>> = {
 export function createChessPieceArchetype(
   params: AutoMovieArchetypeChessPiece.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeChessPiece.Affordance, Dimension> {
-  const { kind, side, location, mass } = params;
+  const { kind, side, location, mass, head: crown = CHESS_PIECE_HEADS[kind] } =
+    params;
+  const build = { ...CHESS_PIECE_BUILD, ...params.build };
+  const kinds = Object.fromEntries(
+    CHESS_PIECE_KINDS.map((name) => [
+      name,
+      dimensionsOf(name === kind ? crown : CHESS_PIECE_HEADS[name]),
+    ]),
+  ) as Record<Kind, readonly Dimension[]>;
   const height = quantity<Dimension>("height");
   const base = quantity<Dimension>("base");
   const foot = quantity<Dimension>("foot");
@@ -62,12 +64,11 @@ export function createChessPieceArchetype(
     Object.fromEntries(
       Object.entries(of).map(([name, share]) => [name, scaled(share, whole)]),
     ) as Partial<Record<Dimension, ReturnType<typeof scaled<Dimension>>>>;
-  const above: readonly Dimension[] =
-    kind === "pawn"
-      ? ["head"]
-      : RISE[kind].finial === undefined
-        ? ["headHeight"]
-        : ["headHeight", "finial"];
+  // A head no height is stated for is a ball, as high as it is across.
+  const risen = (["headHeight", "finial"] as const).filter((name) =>
+    kinds[kind].includes(name),
+  );
+  const above: readonly Dimension[] = risen.length === 0 ? ["head"] : risen;
   const body = above.reduce(
     (left, name) => difference<Dimension>(left, quantity(name)),
     difference<Dimension>(height, foot),
@@ -88,12 +89,11 @@ export function createChessPieceArchetype(
       wall: "m",
       mass: "kg",
     },
-    CHESS_PIECE_DIMENSIONS,
+    kinds,
     kind,
     fixed,
     undefined,
-    // The first divides the height among foot, stem and head. The others put the
-    // turned profile's widths in order.
+    // The height is divided among foot, stem and head.
     [
       {
         terms: {
@@ -104,34 +104,19 @@ export function createChessPieceArchetype(
         minimum: 0,
         reason: "The stem rises between the foot and the head.",
       },
-      {
-        terms: { base: 1, collar: -1 },
-        minimum: 0,
-        reason: "The collar stays within the base.",
-      },
-      {
-        terms: { base: 1, head: -1 },
-        minimum: 0,
-        reason: "The head stays within the base.",
-      },
-      {
-        terms: { collar: 1, stem: -1 },
-        minimum: 0,
-        reason: "The collar stands out from the stem.",
-      },
     ],
     undefined,
-    openLaws<Dimension>(fixed, {
-      base: scaled<Dimension>(CHESS_PIECE_BASE, height),
-      foot: scaled<Dimension>(0.15, height),
-      stem: scaled<Dimension>(0.45, base),
-      collar: scaled<Dimension>(0.62, base),
-      ...shares(RISE[kind], height),
-      ...shares(ACROSS[kind], base),
-    }),
+    {
+      base: scaled<Dimension>(SHARES.base, height),
+      foot: scaled<Dimension>(SHARES.foot, height),
+      stem: scaled<Dimension>(SHARES.stem, base),
+      collar: scaled<Dimension>(SHARES.collar, base),
+      ...shares(crown.rise, height),
+      ...shares(crown.across, base),
+    },
   );
-  const color = COLORS[side];
-  const head = declareChessHead(kind, side, color);
+  const color = { ...CHESS_PIECE_COLORS, ...params.colors }[side];
+  const head = declareChessHead(crown, side, color);
   return {
     type: "model",
     id: params.id ?? "chessPiece",
@@ -152,10 +137,10 @@ export function createChessPieceArchetype(
           type: "tube",
           stations: (
             [
-              [0, scaled<Dimension>(0.42, base)],
-              [0.5, scaled<Dimension>(0.5, stem)],
-              [0.94, scaled<Dimension>(0.5, stem)],
-              [0.97, scaled<Dimension>(0.5, quantity("collar"))],
+              [0, scaled<Dimension>(0.5 * build.flare, base)],
+              [build.waist, scaled<Dimension>(0.5, stem)],
+              [build.neck, scaled<Dimension>(0.5, stem)],
+              [build.ring, scaled<Dimension>(0.5, quantity("collar"))],
               [1, scaled<Dimension>(0.5, quantity("collar"))],
             ] as const
           ).map(([up, outer]) => ({ y: scaled<Dimension>(up, body), outer })),
@@ -165,6 +150,7 @@ export function createChessPieceArchetype(
       ...head.parts,
     ],
     repeats: head.repeats,
+    fits: head.fits,
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       {
@@ -176,18 +162,16 @@ export function createChessPieceArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "body",
-          align: { y: { share: 0.75 } },
+          align: { y: { share: build.grip } },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: stem,
-        length: scaled<Dimension>(0.38, body),
+        length: scaled<Dimension>(build.hold, body),
       },
-      { id: "base", kind: "socket", at: { part: null } },
+      { id: "rest", at: { part: null } },
     ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };

@@ -3,10 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
 import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import { touching } from "../contact-surfaces/touching";
+import { CIGARETTE_COLORS } from "./CIGARETTE_COLORS";
 import { drawSmoking } from "./drawSmoking";
-
-/** Where the fingers hold it unless the author says: just past the filter. */
-const PINCH: number = 0.17;
 
 /** A cigarette lying along `+Z`, from its filter's end to its lit end. */
 export function createCigaretteArchetype(
@@ -16,6 +14,7 @@ export function createCigaretteArchetype(
   AutoMovieArchetypeCigarette.Affordance,
   AutoMovieArchetypeSmoking.Dimension
 > {
+  const colors = { ...CIGARETTE_COLORS, ...params.colors };
   const radius = {
     operator: "*",
     left: 0.5,
@@ -36,7 +35,7 @@ export function createCigaretteArchetype(
           from: { part: null },
           to: { part: null, offset: { z: { dimension: "filter" } } },
         },
-        color: "#c98f4e",
+        color: colors.filter,
       },
       {
         id: "paper",
@@ -46,14 +45,13 @@ export function createCigaretteArchetype(
           from: { part: "filter", align: { y: "max" } },
           to: { part: null, offset: { z: { dimension: "length" } } },
         },
-        color: "#f1efe8",
+        color: colors.paper,
       },
     ],
     stands: true,
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "paper",
@@ -61,13 +59,10 @@ export function createCigaretteArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: { dimension: "diameter" },
       },
       {
         id: "mouth",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "filter",
           align: { y: "min" },
@@ -77,8 +72,6 @@ export function createCigaretteArchetype(
       },
       {
         id: "flame",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "paper",
           align: { y: "max" },
@@ -94,3 +87,6 @@ export function createCigaretteArchetype(
     },
   };
 }
+
+/** Where the fingers hold it unless the author says: just past the filter. */
+const PINCH: number = 0.17;

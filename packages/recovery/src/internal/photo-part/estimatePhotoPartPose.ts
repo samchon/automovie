@@ -26,31 +26,46 @@ export function estimatePhotoPartPose(
   places: ReadonlyMap<string, IPhotoFacePoint>,
 ): IPhotoPartTurn | null {
   const sites: [IPhotoPart.ISite, IPhotoFacePoint][] = Object.entries(shape).flatMap(
-    ([name, site]: [string, IPhotoPart.ISite]): [IPhotoPart.ISite, IPhotoFacePoint][] => {
+    (
+      [name, site]: [string, IPhotoPart.ISite],
+    ): [IPhotoPart.ISite, IPhotoFacePoint][] => {
       const place: IPhotoFacePoint | undefined = places.get(name);
       return place ? [[site, place]] : [];
-    });
+    },
+  );
   if (sites.length < 4) return null;
-  const total: number = sites.reduce((sum: number, [{ weight }]): number => sum + weight, 0);
+  const total: number = sites.reduce(
+    (sum: number, [{ weight }]): number => sum + weight,
+    0,
+  );
   const centre: number[] = [0, 1, 2].map((k: number): number =>
     sites.reduce((sum: number, [{ position, weight }]): number => sum + weight * position[k]!, 0) / total);
   const around: IPhotoFacePoint = {
     x: sites.reduce((sum: number, [{ weight }, { x }]): number => sum + weight * x, 0) / total,
     y: sites.reduce((sum: number, [{ weight }, { y }]): number => sum + weight * y, 0) / total,
   };
-  const gram: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const gram: number[][] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
   const right: number[] = [0, 0, 0];
   const up: number[] = [0, 0, 0];
   for (const [{ position, weight }, { x, y }] of sites) {
-    const q: number[] = position.map((value: number, k: number): number => value - centre[k]!);
+    const q: number[] = position.map(
+      (value: number, k: number): number => value - centre[k]!,
+    );
     for (let j: number = 0; j < 3; ++j) {
-      for (let k: number = 0; k < 3; ++k) gram[j]![k]! += weight * q[j]! * q[k]!;
+      for (let k: number = 0; k < 3; ++k)
+        gram[j]![k]! += weight * q[j]! * q[k]!;
       right[j]! += weight * (x - around.x) * q[j]!;
       // Photo rows run down and camera y runs up.
       up[j]! -= weight * (y - around.y) * q[j]!;
     }
   }
-  const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(gram);
+  const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(
+    gram,
+  );
   if (solve === null) return null;
   const u: number[] = solve(right);
   const v: number[] = solve(up);
@@ -62,7 +77,11 @@ export function estimatePhotoPartPose(
   if (!(det > 0 && det < Infinity)) return null;
   const d: number = Math.sqrt(det);
   const k: number = 1 / (d * Math.sqrt(a + c + 2 * d));
-  function row(first: readonly number[], other: readonly number[], share: number): AutoMovieVector3Tuple {
+  function row(
+    first: readonly number[],
+    other: readonly number[],
+    share: number,
+  ): AutoMovieVector3Tuple {
     return [
       (share * first[0]! - b * other[0]!) * k,
       (share * first[1]! - b * other[1]!) * k,

@@ -1,7 +1,7 @@
-import type { IPngColourType } from "./IPngColourType";
 import type { IPngChunkWalk } from "./IPngChunkWalk";
-import type { IPngTexels } from "./IPngTexels";
+import type { IPngColourType } from "./IPngColourType";
 import type { IPngHeader } from "./IPngHeader";
+import type { IPngTexels } from "./IPngTexels";
 import { PNG_INTERLACE_PASSES } from "./PNG_INTERLACE_PASSES";
 import { SIGNATURE } from "./SIGNATURE";
 import { crcPngChunk } from "./crcPngChunk";

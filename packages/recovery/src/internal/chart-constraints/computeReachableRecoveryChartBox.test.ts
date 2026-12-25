@@ -69,6 +69,9 @@ test("bounds signed affine rows and refuses out-of-domain controls", (): void =>
     true,
     "a canceled control remains counted and equality passes",
   );
+  const { findings, ...assumed }: IAutoMovieAffineBoxBound.IResult = bound({ ...signed, toleranceMm: 0 });
+  assert.deepStrictEqual(assumed, equal, "a tolerance without a meaning is one millimetre");
+  assert.deepStrictEqual(findings?.map((finding) => finding.path), ["$input.toleranceMm"]);
 
   const cases: readonly [
     string,
@@ -76,7 +79,6 @@ test("bounds signed affine rows and refuses out-of-domain controls", (): void =>
     string,
   ][] = [
     ["reversed interval", { lowerMm: [2, -1, -1] }, "An ordered box"],
-    ["zero tolerance", { toleranceMm: 0 }, "An ordered box"],
     [
       "negative id",
       { terms: [{ id: -1, weight: 1 }] },

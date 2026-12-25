@@ -42,7 +42,7 @@ export namespace AutoMovieGeometryCaptureRecord {
 
   /**
    * Read a complete round with comparable cells, any valid retained source
-   * trails, and any recorded audit. A legacy row can omit the trails.
+   * trails, and any recorded audit. A row can omit the trails.
    */
   export function comparison(
     value: unknown,
@@ -53,8 +53,8 @@ export namespace AutoMovieGeometryCaptureRecord {
   /**
    * Read the still addresses and source clock of a complete capture record.
    *
-   * A legacy journal without sheets or a diagnostic audit still qualifies when
-   * it names its subject and drawn cells. Returns null for a record that is not
+   * A journal without sheets or a diagnostic audit still qualifies when it
+   * names its subject and drawn cells. Returns null for a record that is not
    * complete or lacks a subject name or rows.
    *
    * @param value Parsed bytes of a capture record.

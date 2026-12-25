@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
 import type { IEdge } from "./IEdge";
@@ -19,7 +19,7 @@ export interface IRecord {
   version: string;
 
   /** The input: a copy, except the parts that are kept answers. */
-  key: IAutoMovieCompilerRegistry.IKey<unknown>;
+  key: IAutoMovieCompilerContentKey<unknown>;
 
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
@@ -38,9 +38,6 @@ export interface IRecord {
 
   /** Number of the last request that used it. */
   used: number;
-
-  /** The last change alone: the number before it, and the seconds that differ. */
-  step: { readonly from: number; readonly seconds: readonly IAutoMovieMotionInterval[] } | null;
 
   /** How many edges of other records name it. */
   readers: number;

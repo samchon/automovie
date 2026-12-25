@@ -9,9 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
-
-type Dimension = AutoMovieArchetypeTransitionRack.Dimension;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /** A level bar along X on an A-frame at each end. */
 export function declareTransitionRack(
@@ -21,6 +19,7 @@ export function declareTransitionRack(
   AutoMovieArchetypeTransitionRack.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.transitionRack, ...params.colors };
   const length = quantity<Dimension>("length");
   const bar = quantity<Dimension>("barDiameter");
   const radius = scaled(0.5, bar);
@@ -42,10 +41,17 @@ export function declareTransitionRack(
     id: params.id ?? "transitionRack",
     name: "transition rack",
     draw,
+    // The legs end in the bar's axis.
+    fits: [
+      {
+        parts: ["bar", ...ends.flatMap(({ name }) => legs.map(({ name: way }) => `${name}-${way}`))],
+        depth: { operator: "max", left: radius, right: leg },
+      },
+    ],
     parts: [
       {
         id: "bar",
-        color: TRANSITION_RACK_STEEL,
+        color: colors.frame,
         shape: {
           type: "strut",
           radius,
@@ -55,9 +61,11 @@ export function declareTransitionRack(
       },
       ...ends.flatMap(({ name, end }) =>
         legs.map(
-          ({ name: way, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+          (
+            { name: way, side },
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
             id: `${name}-${way}`,
-            color: TRANSITION_RACK_STEEL,
+            color: colors.frame,
             shape: {
               type: "strut",
               radius: leg,
@@ -84,7 +92,6 @@ export function declareTransitionRack(
     sites: touching([
       {
         id: "bar",
-        kind: "surface",
         at: {
           part: "bar",
           axes: "model",
@@ -98,3 +105,5 @@ export function declareTransitionRack(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeTransitionRack.Dimension;

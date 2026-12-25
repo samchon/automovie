@@ -21,12 +21,19 @@ const DOWN: number = powerOfTwo(-600);
  * @returns The length, `Infinity` where any component is infinite, else NaN where any
  *   is NaN.
  */
-export function hypotBinary64(x: number, y: number, z: number = 0, w: number = 0): number {
+export function hypotBinary64(
+  x: number,
+  y: number,
+  z: number = 0,
+  w: number = 0,
+): number {
   const a: number = Math.abs(x), b: number = Math.abs(y), c: number = Math.abs(z), d: number = Math.abs(w);
   const greatest: number = Math.max(a, b, c, d);
-  if (greatest > LEAST && greatest < MOST) return Math.sqrt(x * x + y * y + (z * z + w * w));
+  if (greatest > LEAST && greatest < MOST)
+    return Math.sqrt(x * x + y * y + (z * z + w * w));
   if (greatest === 0) return 0;
-  if (a === Infinity || b === Infinity || c === Infinity || d === Infinity) return Infinity;
+  if (a === Infinity || b === Infinity || c === Infinity || d === Infinity)
+    return Infinity;
   if (Number.isNaN(greatest)) return NaN;
   const scale: number = greatest < 1 ? UP : DOWN;
   return Math.sqrt((x * scale) * (x * scale) + (y * scale) * (y * scale) +

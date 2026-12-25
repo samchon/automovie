@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 
-/** The net under a basketball ring where the author states none: all authored. */
+/**
+ * The net under a basketball ring where the author states none. The sizes are
+ * estimates that an author can state over.
+ */
 export const BASKETBALL_HOOP_BASKET: Readonly<AutoMovieArchetypeBasketballHoop.IBasket> = {
   loops: 12,
   length: 0.42,

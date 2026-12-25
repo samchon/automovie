@@ -9,7 +9,7 @@ import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
 describe("AutoMovieArchetypeTissue", (): void => {
   test("lays a sheet flat with its face over the whole upper side and a pinch through its middle", (): void => {
     for (const seed of [0, 1, 2]) {
-      const tissue = prepareStationery(AutoMovieArchetypeTissue.create({ location: { file: "src/models/props/household/AutoMovieArchetypeTissue.test.ts", line: 12, column: 40 }, ...CARE_INPUTS.tissue }, seed));
+      const tissue = prepareStationery(AutoMovieArchetypeTissue.create({ ...CARE_INPUTS.tissue }, seed));
       const y = archetypeExtent(tissue.reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
       const face = stationerySite(tissue.model, "face");
@@ -28,7 +28,7 @@ describe("AutoMovieArchetypeTissue", (): void => {
       [0.21, 0.213, 0.0005, 0.0016],
       [0.4, 0.38, 0.001, 0.006],
     ] as const) {
-      const tissue = prepareStationery(AutoMovieArchetypeTissue.create({ location: { file: "src/models/props/household/AutoMovieArchetypeTissue.test.ts", line: 32, column: 40 }, length, width, thickness, mass }));
+      const tissue = prepareStationery(AutoMovieArchetypeTissue.create({ length, width, thickness, mass }));
       for (const [axis, size] of [["x", width], ["y", thickness], ["z", length]] as const)
         assert.ok(Math.abs(archetypeExtent(tissue.reader, axis).size - size) <= 1e-12, `${axis} ${size}`);
       assert.equal(tissue.model.properties?.mass, mass);

@@ -1,27 +1,22 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** The sides of a boat, the left one toward +X. */
 const SIDES = [
   ["left", 1],
   ["right", -1],
 ] as const;
-
-const location = {
-  file: "src/executable/cases/oarPlacement.test.ts",
-  line: 20,
-  column: 18,
-} as const;
 
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
@@ -39,7 +34,6 @@ describe("a rowboat's oars", (): void => {
     compiler.model.compile(
       AutoMovieArchetypeBoat.create(
         {
-          location,
           kind: "rowboat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
         },

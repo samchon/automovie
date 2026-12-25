@@ -21,8 +21,8 @@ import {
 import {
   scoreRecoveryCameraResiduals,
 } from "../image-calibration/scoreRecoveryCameraResiduals";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 
 /**
  * Test a homography explanation over the existing epipolar inlier
@@ -111,11 +111,8 @@ export function fitRecoveryHomographyConsensus(
         (candidateScore.medianPx ?? Infinity) >= (score.medianPx ?? Infinity))
     )
       continue;
-    for (
-      let refit: number = 0;
-      refit < 3 && candidateScore.indices.length >= 4;
-      refit++
-    ) {
+    // Every round grows the support or lowers its median error, so the rounds end.
+    while (candidateScore.indices.length >= 4) {
       try {
         const fitted: ReturnType<typeof fitRecoveryHomography> = fitRecoveryHomography(
           candidateScore.indices.map(

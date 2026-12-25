@@ -52,11 +52,6 @@ export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCellFront.create(
         {
-          location: {
-            file: "src/executable/cases/cellFrontCases.ts",
-            line: 50,
-            column: 7,
-          },
           width: 28 * INCH,
           ...MOUNTED_FIXTURE_INPUTS.cellFront,
         },
@@ -68,11 +63,6 @@ export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCellFront.create(
         {
-          location: {
-            file: "src/executable/cases/cellFrontCases.ts",
-            line: 54,
-            column: 7,
-          },
           width: 8 * FOOT,
           ...MOUNTED_FIXTURE_INPUTS.cellFront,
         },
@@ -84,11 +74,6 @@ export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeCellFront.create(
         {
-          location: {
-            file: "src/executable/cases/cellFrontCases.ts",
-            line: 59,
-            column: 7,
-          },
           ...AutoMovieArchetypeCellFront.REFERENCE,
           ...MOUNTED_FIXTURE_INPUTS.cellFront,
         },
@@ -177,7 +162,6 @@ function specimen(
   change: Partial<Record<AutoMovieArchetypeCellFront.Dimension, number>> = {},
 ) {
   return AutoMovieArchetypeCellFront.create({
-    location: { file: "src/executable/cases/cellFrontCases.ts", line: 175, column: 10 },
     source: "specimen",
     width: 1.3,
     height: 2.2,

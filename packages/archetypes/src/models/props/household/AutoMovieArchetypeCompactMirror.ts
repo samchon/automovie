@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLAMSHELL_BUILD } from "../../../internal/compact-mirror/CLAMSHELL_BUILD";
+import { COMPACT_MIRROR_COLORS } from "../../../internal/compact-mirror/COMPACT_MIRROR_COLORS";
 import { COMPACT_MIRROR_REFERENCE } from "../../../internal/compact-mirror/COMPACT_MIRROR_REFERENCE";
 import { COMPACT_MIRROR_UNITS } from "../../../internal/compact-mirror/COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "../../../internal/compact-mirror/HAND_MIRROR_BUILD";
@@ -23,7 +25,7 @@ export namespace AutoMovieArchetypeCompactMirror {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -100,14 +102,14 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** One layout of the compact. */
     readonly clamshellCompact: Readonly<Record<CompactDimension, number>>;
 
-    /** One authored layout of the hand mirror. */
+    /** One layout of the hand mirror. */
     readonly handMirror: Readonly<Record<HandMirrorDimension, number>>;
   }
 
   /**
    * One layout for each kind, for display and for callers without a measured
    * specimen. The compact's diameter and thickness are a maker's; every other
-   * figure is authored. Pass it, or your own, to {@link create}.
+   * figure is an estimate. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = COMPACT_MIRROR_REFERENCE;
 
@@ -122,25 +124,34 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** Width of the tab that lifts the lid, of the diameter. */
     tab: number;
 
+    /** How far that tab stands out, of the thickness. */
+    tabDepth: number;
+
+    /** How far it reaches into the case's rim, of the radius. */
+    tabRoot: number;
+
+    /** Thickness of the pan, of the case's. */
+    pan: number;
+
+    /** Thickness of the glass, of the case's. */
+    glass: number;
+
     /** The hinge's three knuckles. */
     knuckle: IKnuckle;
-
-    /** Colour of the case, as `#rrggbb`. */
-    caseColor: string;
-
-    /** Colour of the pan, as `#rrggbb`. */
-    panColor: string;
-
-    /** Colour of the mirror, as `#rrggbb`. */
-    glassColor: string;
   }
 
-  /** One knuckle, in shares of the case's radius. */
+  /** One knuckle, in shares of the case's radius unless stated. */
   export interface IKnuckle {
     width: number;
 
     /** The space between two of them. */
     play: number;
+
+    /** How far its axis stands behind the case, of the knuckle's own radius. */
+    behind: number;
+
+    /** How far its leaf reaches into the case's wall. */
+    leaf: number;
   }
 
   /** How a hand mirror is made, in shares of its head's thickness. */
@@ -151,18 +162,44 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** Thickness of the back, on which the glass lies. */
     back: number;
 
-    /** Colour of the frame, the back and the handle, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the mirror, as `#rrggbb`. */
-    glassColor: string;
+    /** Thickness of the glass. */
+    glass: number;
   }
 
-  /** The builds of mirrors whose author states none; all of it is authored. */
+  /** The builds of mirrors whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<{
     clamshellCompact: IClamshellBuild;
     handMirror: IHandMirrorBuild;
   }> = { clamshellCompact: CLAMSHELL_BUILD, handMirror: HAND_MIRROR_BUILD };
+
+  /**
+   * What of a pocket compact has a color of its own:
+   *
+   * - `case`: the case.
+   * - `pan`: the pan.
+   * - `glass`: the mirror.
+   */
+  export type ClamshellColored = "case" | "pan" | "glass";
+
+  /**
+   * What of a hand mirror has a color of its own:
+   *
+   * - `frame`: the frame, the back and the handle.
+   * - `glass`: the mirror.
+   */
+  export type HandMirrorColored = "frame" | "glass";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A pocket compact. */
+    clamshellCompact: Readonly<Record<ClamshellColored, string>>;
+
+    /** A hand mirror. */
+    handMirror: Readonly<Record<HandMirrorColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = COMPACT_MIRROR_COLORS;
 
   /** Either kind's parameters. */
   export type IParams = ICompactParams | IHandMirrorParams;
@@ -175,26 +212,42 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** What the compact is made to, over {@link BUILDS}. */
     build?: Partial<IClamshellBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<ClamshellColored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `compactMirror`. */
     id?: string;
   }
 
   /** The hand mirror's parameters. */
-  export interface IHandMirrorParams
-    extends Record<HandMirrorDimension, number> {
+  export interface IHandMirrorParams extends Record<
+    HandMirrorDimension,
+    number
+  > {
     /** Selects the hand mirror. */
     kind: "handMirror";
 
     /** What the mirror is made to, over {@link BUILDS}. */
     build?: Partial<IHandMirrorBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<HandMirrorColored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `compactMirror`. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clamshellCompact: true,
+      handMirror: true,
+    }),
+  } as const;
 }

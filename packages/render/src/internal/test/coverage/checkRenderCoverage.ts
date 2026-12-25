@@ -1,10 +1,10 @@
 import type { IAutoMovieMaterial, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
-import { bindFormationCycle } from "../../formation-instancing/bindFormationCycle";
-import { readFormationCycleDeformation } from "../../formation-instancing/readFormationCycleDeformation";
+import { bindFormationClip } from "../../formation-instancing/bindFormationClip";
+import { readFormationClipDeformation } from "../../formation-instancing/readFormationClipDeformation";
 import { AutoMovieRenderMaterial } from "../../../scene/material/AutoMovieRenderMaterial";
 import { AutoMovieRenderSceneShadow } from "../../../scene/lighting/AutoMovieRenderSceneShadow";
 import { AutoMovieRenderPreparedModel } from "../../../scene/mesh/AutoMovieRenderPreparedModel";
-import { AutoMovieRenderFormationCycle } from "../../../scene/formation/AutoMovieRenderFormationCycle";
+import { AutoMovieRenderFormationClip } from "../../../scene/formation/AutoMovieRenderFormationClip";
 import * as THREE from "three";
 
 import { buildLight } from "../../environment-lighting/buildLight";
@@ -18,6 +18,8 @@ import { occludeFilmIndirectStage } from "../../film-compositing/occludeFilmIndi
 import type { IPrimaryFailure } from "../../render-modes/IPrimaryFailure";
 import { exactPaletteMaterial } from "../../formation-instancing/exactPaletteMaterial";
 import type { PosedSkinnedMesh } from "../../skeletal-pose/PosedSkinnedMesh";
+import { bendTube } from "../render/bendTube";
+import { createTubeRig } from "../render/createTubeRig";
 import { checkFilmRestoration } from "./checkFilmRestoration";
 import { checkForwardFlow } from "./checkForwardFlow";
 import { checkOutlineLines } from "./checkOutlineLines";
@@ -443,10 +445,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
           },
         } },
       }],
-      skeleton: { id: "rig", bones: [
-        { bone: "hips", parent: null, rest: identity, constraint: null },
-        { bone: "spine", parent: "hips", rest: identity, constraint: null },
-      ] },
+      rig: createTubeRig(identity.translation),
     };
     const prepared = AutoMovieRenderPreparedModel.prepare(model, () => texture);
     const instance = prepared.instantiate();
@@ -468,9 +467,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       coverage("posed sparse", instance.model.object, materials, [false, true]);
       body.morphTargetInfluences![0] = 0;
       spine.position.x = 0;
-      instance.applyPose({ skeleton: "rig", root: placement, joints: [
-        { bone: "spine", flexion: 3, twist: 0, abduction: 0 },
-      ] });
+      instance.applyPose({ ...bendTube(3), root: { position: placement.translation, rotation: placement.rotation } });
       body.morphTargetInfluences![1] = 1;
       body.invalidatePose();
       coverage("posed rotation", instance.model.object, materials, [false, true]);
@@ -482,11 +479,11 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     const rows = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0]);
     const table = new THREE.DataTexture(rows, 1, 3, THREE.RGBAFormat, THREE.FloatType);
     table.needsUpdate = true;
-    const take = { gait: "walk" as const, strideMeters: 1, periodSeconds: 1, matrices: rows, texture: table };
+    const take = { motion: "walk" as const, samples: 1, once: false, strideMeters: 1, periodSeconds: 1, matrices: rows, texture: table };
     const cycle = {
-      samples: 1, names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
+      names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
       uniforms: {
-        automovieCycleTexture: { value: table }, automovieCycleSamples: { value: 1 },
+        automovieCycleTexture: { value: table }, automovieCycleSamples: { value: 1 }, automovieCycleOnce: { value: 0 },
         automovieCycleRows: { value: 3 }, automovieCycleAdvance: { value: 0 }, automovieCycleTurn: { value: 0 },
       },
     };
@@ -494,10 +491,11 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     const crowd = new THREE.InstancedMesh(plane, crowdMaterial, 1);
     crowd.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
     plane.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(new Float32Array([0]), 1));
-    plane.setAttribute("automoviePart", new THREE.Float32BufferAttribute([0,0,0,0], 1));
-    bindFormationCycle(crowd, cycle);
-    readFormationCycleDeformation(cycle).install(crowdMaterial);
-    const shadows = AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(cycle, [crowdMaterial]);
+    plane.setAttribute("automovieRows", new THREE.Uint16BufferAttribute(new Uint16Array(16), 4));
+    plane.setAttribute("automovieShares", new THREE.Float32BufferAttribute([1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], 4));
+    bindFormationClip(crowd, cycle);
+    readFormationClipDeformation(cycle).install(crowdMaterial);
+    const shadows = AutoMovieRenderFormationClip.createFormationClipShadowMaterials(cycle, [crowdMaterial]);
     crowd.customDepthMaterial = shadows.depth;
     crowd.customDistanceMaterial = shadows.distance;
     crowd.onBeforeShadow = (_renderer, _scene, _camera, _shadowCamera, _geometry, depth): void =>

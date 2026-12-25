@@ -9,7 +9,9 @@ export interface IPhotoEngineSession {
    * @param image The pixels to read.
    * @returns The instances, or the failure.
    */
-  detect(image: ImageData): Promise<IPhotoDetectorResult<IPhotoEngineInstance[]>>;
+  detect(
+    image: ImageData,
+  ): Promise<IPhotoDetectorResult<IPhotoEngineInstance[]>>;
 
   /** Release everything it holds. */
   close(): void;

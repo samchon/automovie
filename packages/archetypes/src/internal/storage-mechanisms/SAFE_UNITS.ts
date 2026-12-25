@@ -24,6 +24,5 @@ export const SAFE_UNITS: Readonly<
   dialHeight: "m",
   dialDiameter: "m",
   dialDepth: "m",
-  dialTurn: "degrees",
   mass: "kg",
 };

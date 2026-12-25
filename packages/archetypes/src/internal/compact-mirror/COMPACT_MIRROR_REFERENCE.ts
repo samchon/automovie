@@ -1,10 +1,9 @@
 import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 
 /**
- * One layout of each kind for display and for callers without a measured
- * specimen. The compact's diameter and thickness are a maker's. Its mass and
- * every figure of the hand mirror are an authored choice: no maker's figures of
- * a round hand mirror were found.
+ * One mirror of each kind. The compact's diameter and thickness are a maker's.
+ * Its mass and every figure of the hand mirror are estimates that an author can
+ * state over, since no maker's figures of a round hand mirror were found.
  *
  * @reference APG Packaging, ABS, Round Single Pan Compact with Mirror,
  *   APG-400090,

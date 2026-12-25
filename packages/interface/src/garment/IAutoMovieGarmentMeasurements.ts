@@ -1,59 +1,62 @@
 import type { IAutoMovieVector3 } from "../geometry";
 
 /**
- * Measurements and hanging point from the same neutral wearer surface.
+ * A person's own measures and the place they hang from, as a tailor takes them.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares. Then
- *   those curves replace the named measures here.
+ * Patterns for people are drafted from these. A cut for any other wearer reads the arcs of the
+ * sections that the wearer declares.
  */
 export interface IAutoMovieGarmentMeasurements {
-  /** Waist centre in the wearer's frame, metres. */
+  /** Centre of the waist in the wearer's frame, metres. */
   readonly waist: IAutoMovieVector3;
 
-  /** Finished surface measurements in metres except for shoulder slope. */
   readonly measures: IAutoMovieGarmentMeasurements.IMeasures;
 }
 
 export namespace IAutoMovieGarmentMeasurements {
-  /** Horizontal tapes and vertical distances unless a surface path is specified. */
+  /**
+   * Measures of the finished skin in metres, named and taken as FreeSewing
+   * explains: https://freesewing.eu/docs/measurements. Girths are taut
+   * horizontal tapes and a distance from one level to another is vertical.
+   */
   export interface IMeasures {
-    /** Narrowest trunk girth between the seat and armpits. */
+    /** Girth at the narrowest level between the seat and the armpits. */
     readonly waist: number;
-    /** The part of `waist` behind the upright side plane through the waist centre. */
+    /** The part of `waist` across the back, from side to side. The sides lie on the upright plane through the waist's centre. */
     readonly waistBack: number;
-    /** Girth halfway between waist and seat. */
+    /** Top hip girth, midway between the waist and the seat (ISO 8559-1 5.3.12). */
     readonly hips: number;
-    /** Girth at the fullest part of the buttocks. */
+    /** Girth where the buttocks stand out furthest. */
     readonly seat: number;
-    /** The part of `seat` behind the same side plane. */
+    /** The part of `seat` across the back, between the same sides. */
     readonly seatBack: number;
-    /** Mean of the fullest thigh girths below the crotch. */
+    /** Fullest girth of the thigh below the crotch, the mean of both legs. */
     readonly upperLeg: number;
-    /** Full chest girth. */
+    /** Girth where the chest stands out furthest. */
     readonly chest: number;
-    /** Girth perpendicular to the neck at its midpoint. */
+    /** Girth of the neck across its own axis, at its middle. */
     readonly neck: number;
-    /** Surface path across the back between shoulder tips. */
+    /** Over the back from one shoulder tip to the other. */
     readonly shoulderToShoulder: number;
-    /** Mean descent from the neck to the shoulder tips in degrees. */
+    /** Degrees a shoulder falls from the neck, the mean of both sides. */
     readonly shoulderSlope: number;
-    /** High shoulder point to chest. */
+    /** High point of the shoulder down to the chest. */
     readonly hpsToBust: number;
-    /** High shoulder point to back waist. */
+    /** High point of the shoulder down to the waist. */
     readonly hpsToWaistBack: number;
-    /** Waist to armpit. */
+    /** Waist up to the armpit. */
     readonly waistToArmpit: number;
-    /** Waist to top hip. */
+    /** Waist down to the hips. */
     readonly waistToHips: number;
-    /** Waist to seat. */
+    /** Waist down to the seat. */
     readonly waistToSeat: number;
-    /** Outline of the side from waist to seat seen from the front, the mean of both sides. */
+    /** Outline of the side from the waist to the seat seen from the front, the mean of both sides. */
     readonly waistToSeatSide: number;
-    /** Waist to the measured thigh level. */
+    /** Waist down to the level of the thigh girth. */
     readonly waistToUpperLeg: number;
-    /** Surface path from front waist through the crotch to back waist. */
+    /** Along the skin from the front waist between the legs to the back one. */
     readonly crossSeam: number;
-    /** Front waist to the centre between the legs along the same path. */
+    /** The front part of `crossSeam`, down to the middle between the legs. */
     readonly crossSeamFront: number;
   }
 }

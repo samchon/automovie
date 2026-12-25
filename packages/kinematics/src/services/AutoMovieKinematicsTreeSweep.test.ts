@@ -84,7 +84,7 @@ describe("One pass over a body", (): void => {
     }
   });
 
-  test("velocities are the change of the frames, and the angular momentum is the sum over the links", (): void => {
+  test("velocities are the change of the frames, and both momenta are the sums over the links", (): void => {
     const step: number = 1e-5;
     const { turnOfVector, turnVector } = AutoMovieGeometryRotationVectorOperations;
     const lamp: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: BALL_AND_SLIDE_RIG }));
@@ -105,6 +105,7 @@ describe("One pass over a body", (): void => {
         return acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, want: {}, pose: { ...pose(rig), root, values: values.map((value, index) => value + by * (rates[index] ?? 0)) } })).frames;
       });
       const momentum: number[] = [0, 0, 0];
+      const pushed: number[] = [0, 0, 0];
       rig.links.forEach((link, index) => {
         for (let axis = 0; axis < 3; axis += 1) {
           const slope: number = ((after?.[7 * index + axis] ?? 0) - (before?.[7 * index + axis] ?? 0)) / (2 * step);
@@ -124,6 +125,7 @@ describe("One pass over a body", (): void => {
         const [vx, vy, vz] = [
           (velocities[6 * index] ?? 0) + w1 * cz - w2 * cy, (velocities[6 * index + 1] ?? 0) + w2 * cx - w0 * cz, (velocities[6 * index + 2] ?? 0) + w0 * cy - w1 * cx,
         ];
+        [vx, vy, vz].forEach((speed, axis) => { pushed[axis] = (pushed[axis] ?? 0) + own.mass * speed; });
         const back: Float64Array = Float64Array.of(-(frames[7 * index + 3] ?? 0), -(frames[7 * index + 4] ?? 0), -(frames[7 * index + 5] ?? 0), frames[7 * index + 6] ?? 1);
         turnVector(back, 0, w0, w1, w2, out, 3);
         const [a = 0, b = 0, c = 0] = out.subarray(3);
@@ -135,6 +137,9 @@ describe("One pass over a body", (): void => {
         momentum[1] = (momentum[1] ?? 0) + own.mass * (rz * vx - rx * vz) + (out[7] ?? 0);
         momentum[2] = (momentum[2] ?? 0) + own.mass * (rx * vy - ry * vx) + (out[8] ?? 0);
       });
+      assert.ok(mass.velocity);
+      for (const [axis, speed] of [mass.velocity.x, mass.velocity.y, mass.velocity.z].entries())
+        assert.ok(Math.abs(speed * mass.mass - (pushed[axis] ?? 0)) < 1e-10 * mass.mass, rig.rig.id);
       const speeds: readonly number[] = [0.3, -0.2, 1, 20, -35, 50, ...rates];
       momentum.forEach((value, axis) => {
         const read: number = speeds.reduce((sum, speed, freedom) => sum + speed * (mass.turning[axis * speeds.length + freedom] ?? 0), 0);
@@ -146,7 +151,7 @@ describe("One pass over a body", (): void => {
   test("a box that turns about its centre has the momentum of a box", (): void => {
     const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
       rig: {
-        type: "rig", id: "box", location: { file: "rigs.ts", line: 6, column: 1 },
+        type: "rig", id: "box",
         links: [{ id: "box", solids: [], mass: { mass: 24, centre: { x: 0, y: 0, z: 0 }, moments: { x: 50, y: 40, z: 26 }, products: { x: 0, y: 0, z: 0 } } }],
       },
     }));

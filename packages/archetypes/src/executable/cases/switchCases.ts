@@ -59,7 +59,6 @@ const rocker = (
 ) =>
   AutoMovieArchetypeSwitch.create(
     {
-      location: { file: "src/executable/cases/switchCases.ts", line: 55, column: 3 },
       ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
       ...change,
     },
@@ -72,7 +71,6 @@ const button = (
 ) =>
   AutoMovieArchetypeSwitch.create(
     {
-      location: { file: "src/executable/cases/switchCases.ts", line: 68, column: 3 },
       ...MOUNTED_FIXTURE_INPUTS.switch.button,
       ...change,
     },
@@ -87,11 +85,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 71,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
         },
         4,
@@ -102,11 +95,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 75,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.button,
         },
         4,
@@ -149,7 +137,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["face"], align: { z: "max" } },
           along: "z",
         },
-        equals: 0.006 - 0.002,
+        equals: MOUNTED_FIXTURE_INPUTS.switch.button.faceDepth - MOUNTED_FIXTURE_INPUTS.switch.button.travel,
         within: 1e-9,
       },
       {
@@ -176,7 +164,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upper" },
           along: "z",
         },
-        equals: -0.5 * 0.105 * Math.sin(TILT),
+        equals: -0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * Math.sin(TILT),
         within: 1e-9,
       },
       {
@@ -203,7 +191,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upper" },
           along: "z",
         },
-        equals: 0.5 * 0.105 * Math.sin(TILT),
+        equals: 0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * Math.sin(TILT),
         within: 1e-9,
       },
     ],
@@ -228,11 +216,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 95,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.button,
           travel: 0.003,
         },
@@ -245,11 +228,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSwitch.create(
         {
-          location: {
-            file: "src/executable/cases/switchCases.ts",
-            line: 100,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
           height: 2,
         },

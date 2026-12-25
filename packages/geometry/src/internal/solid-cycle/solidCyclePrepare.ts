@@ -1,9 +1,12 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import { prepareSolidCycleChart } from "./prepareSolidCycleChart";
 import { solidCycleOn } from "./solidCycleOn";
 import { solidCycleRead } from "./solidCycleRead";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Cache the exact winding segments for repeated queries on one chart. */
 export function solidCyclePrepare(

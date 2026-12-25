@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 /**
  * List the moments whose state a statement compares with, each once.

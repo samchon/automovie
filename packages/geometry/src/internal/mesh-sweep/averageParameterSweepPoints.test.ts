@@ -35,7 +35,7 @@ describe("averageParameterSweepPoints", () => {
           Float64Array.from([0]),
           new Float64Array(2),
         ),
-      /parameter sweep average input overflows/,
+      /parameter sweep average needs positive weights/,
     );
   });
 

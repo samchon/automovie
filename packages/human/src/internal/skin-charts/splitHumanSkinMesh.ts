@@ -3,9 +3,6 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
 import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
 
@@ -26,16 +23,10 @@ export function splitHumanSkinMesh(
   unwrap: Pick<IHumanSkinUnwrap, "sources" | "indices" | "uvs">,
   colors: Float32Array,
 ): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    mesh,
-  );
   const { sources }: typeof unwrap = unwrap;
-  const positions: number[] | Float32Array = buffers?.positions ??
-    mesh.positions;
-  const normals: number[] | Float32Array | null = buffers?.normals ??
-    mesh.normals;
-  const relief: number[] | Float32Array | undefined = buffers?.reliefWeights ??
-    mesh.reliefWeights;
+  const positions: number[] | Float32Array = mesh.positions;
+  const normals: number[] | Float32Array | null = mesh.normals;
+  const relief: number[] | Float32Array | undefined = mesh.reliefWeights;
   const count: number = positions.length / 3;
   const row: Int32Array = new Int32Array(count).fill(-1);
 
@@ -49,7 +40,11 @@ export function splitHumanSkinMesh(
           stride * sources.length,
         )) as T;
     if (stride === 3) {
-      for (let v: number = 0, dst: number = 0; v < sources.length; ++v, dst += 3) {
+      for (
+        let v: number = 0, dst: number = 0;
+        v < sources.length;
+        ++v, dst += 3
+      ) {
         const src: number = 3 * sources[v]!;
         out[dst] = values[src]!;
         out[dst + 1] = values[src + 1]!;
@@ -132,18 +127,13 @@ export function splitHumanSkinMesh(
     };
   }
 
-  const placed: number[] | Float32Array = gather(positions, 3);
-  const turned: number[] | Float32Array | null = normals === null
-    ? null
-    : gather(normals, 3);
-  const scaled: number[] | Float32Array | undefined =
-    relief === undefined ? undefined : gather(relief, 1);
-  const split: IAutoMovieMesh = {
-    positions: Array.isArray(placed) ? placed : [],
-    normals: Array.isArray(turned) ? turned : null,
-    uvs: null,
-    indices: null,
-    ...(Array.isArray(scaled) ? { reliefWeights: scaled } : {}),
+  return {
+    positions: gather(positions, 3),
+    normals: normals === null ? null : gather(normals, 3),
+    uvs: unwrap.uvs,
+    colors: gather(colors, 3),
+    indices: unwrap.indices,
+    ...(relief === undefined ? {} : { reliefWeights: gather(relief, 1) }),
     ...(mesh.physicalVertices === undefined ? {} : {
       physicalVertices: {
         sources: mesh.physicalVertices.sources,
@@ -165,13 +155,4 @@ export function splitHumanSkinMesh(
       contact: { ...mesh.contact, vertexRegions: gather(mesh.contact.vertexRegions, 1) },
     }),
   };
-  attachPreparedMeshBuffers(split, {
-    ...(placed instanceof Float32Array ? { positions: placed } : {}),
-    ...(turned instanceof Float32Array ? { normals: turned } : {}),
-    ...(scaled instanceof Float32Array ? { reliefWeights: scaled } : {}),
-    uvs: unwrap.uvs,
-    colors: gather(colors, 3),
-    indices: unwrap.indices,
-  });
-  return split;
 }

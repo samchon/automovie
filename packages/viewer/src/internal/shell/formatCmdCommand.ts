@@ -1,8 +1,5 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 
-/** An argument `cmd.exe` and a program's C runtime pass on without quotes. */
-const PLAIN: RegExp = /^[\w+./:=@\\-]+$/u;
-
 /**
  * Write a command for `cmd.exe`.
  *
@@ -32,6 +29,9 @@ export function formatCmdCommand(
       : null,
   };
 }
+
+/** An argument `cmd.exe` and a program's C runtime pass on without quotes. */
+const PLAIN: RegExp = /^[\w+./:=@\\-]+$/u;
 
 /** One argument by the C runtime's rule, with every mark of the shell escaped. */
 function quote(argument: string): string {

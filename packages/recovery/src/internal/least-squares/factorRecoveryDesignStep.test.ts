@@ -22,7 +22,10 @@ test("solves the same correlated system for distinct damping levels, before and 
     const fit: IRecoveryDesignStep = factorRecoveryDesignStep({ rows, right }, 0.1, recoveryStereoChart.budget);
     assert.ok(Math.abs(fit.gradient - 2) < 8 * Number.EPSILON);
     // (A^T A)^-1 = [[1, -3], [-3, 25]] / 16. The normalized columns have the cosine 3 / 5.
-    assert.ok(Math.abs(fit.unitDeviations[0]! - 1 / 4) < 1e-14 && Math.abs(fit.unitDeviations[1]! - 5 / 4) < 1e-14);
+    const covariance: number[][] = fit.covariance();
+    for (const [a, row] of [[1, -3], [-3, 25]].entries())
+      for (const [b, value] of row.entries())
+        assert.ok(Math.abs(covariance[a]![b]! - value / 16) < 1e-14);
     assert.ok(Math.abs(fit.designRatio - 1 / 2) < 1e-14);
     for (const damping of [1e-16, 1e-4, 1, 1e8, 1e30]) {
       const t: number = 1 + damping;
@@ -59,7 +62,6 @@ test("agrees with independently augmented rows over different physical column sc
       const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(augmented, {
         maxEntries: 64,
         maxSweeps: 64,
-        orthogonalityTolerance: 1e-12,
       });
       const reference: number[] = scales.map((unit: number, k: number): number =>
         factors.singularValues.reduce((sum: number, sigma: number, i: number): number =>
@@ -70,8 +72,8 @@ test("agrees with independently augmented rows over different physical column sc
         const difference: number = row.reduce(
           (sum: number, x: number, i: number): number => sum + x * (reference[i]! - result[i]!), 0,
         );
-        // Two Jacobi decompositions with 1e-12 orthogonality tolerance
-        // and a condition bound of ten. Check error in observation units.
+        // Two Jacobi decompositions that each stay within 1e-12 and a
+        // condition bound of ten. Check error in observation units.
         assert.ok(Math.abs(difference) < 2 * 1e-12 * 10 * Math.hypot(...right));
       }
     }

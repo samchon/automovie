@@ -1,36 +1,30 @@
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactPush } from "./IImpactPush";
 import type { IImpactSystem } from "./IImpactSystem";
+import { STILL } from "./STILL";
 import { solveTouch } from "./solveTouch";
 import { stepTogether } from "./stepTogether";
 
-/** Share of the terms of a speed below which a sweep has changed nothing. */
-const SETTLED: number = 1 / 17_179_869_184;
-
-/** Newton steps in one trial. The first ones may lead away while touches change. */
-const STEPS: number = 8;
+/** Greatest number of steps for all touches together. Most groups need two or three. */
+const STEPS: number = 10;
 
 /**
  * Find the pushes with which several touches reach their aims together.
  *
  * One touch is solved directly. Several are swept: one after the other, each against the
- * present pushes of the others, until a sweep over all changes no speed. Such sweeps find
- * which touches push and which slide, and are slow at the numbers where a heavy body
- * stands on a light one. So Newton steps for all together are tried from there. They
- * count only where the sweep after one of them changes less than the last one before
- * them did. Else sweeping goes on, twice as long each time, before they are tried again.
- * The answer is always one that a sweep has confirmed.
+ * present pushes of the others. Such a sweep finds which touches push and which slide, but alone it
+ * is slow where a heavy body stands on a light one. So each step first solves all touches as
+ * they stand then, as one linear system, and sweeps behind that. Where this changes more than the step
+ * before did, a plain sweep takes its place.
  *
- * @param sweeps Greatest number of sweeps.
- * @returns The pushes, or `null` when the last sweep still changed a speed.
+ * @returns The pushes of the last step.
  * @reference Jean, The Non-Smooth Contact Dynamics Method, Computer Methods in Applied
  *   Mechanics and Engineering 177, 1999: one touch after the other.
  */
 export function pushTogether(
   { inverse, speeds: begin, scales }: IImpactSystem,
   aims: readonly IImpactAim[],
-  sweeps: number,
-): IImpactPush | null {
+): IImpactPush {
   const size: number = begin.length;
 
   /** Sweep once over all touches in place, and return the greatest share that changed. */
@@ -42,9 +36,15 @@ export function pushTogether(
       const own: [number, number, number] = [0, 0, 0];
       for (let i: number = 0; i < count; ++i) {
         own[i] = speeds[row + i];
-        for (let k: number = 0; k < count; ++k) own[i] -= inverse[(row + i) * size + row + k] * pushes[row + k];
+        for (let k: number = 0; k < count; ++k)
+          own[i] -= inverse[(row + i) * size + row + k] * pushes[row + k];
       }
-      const next: [number, number, number] = solveTouch(contact, own, aim, fixed);
+      const next: [number, number, number] = solveTouch(
+        contact,
+        own,
+        aim,
+        fixed,
+      );
       for (let k: number = 0; k < count; ++k) {
         const more: number = next[k] - pushes[row + k];
         if (more === 0) continue;
@@ -64,30 +64,25 @@ export function pushTogether(
   function move(pushes: Float64Array): IImpactPush {
     const speeds: Float64Array = begin.slice();
     for (const [k, push] of pushes.entries())
-      if (push !== 0) for (let l: number = 0; l < size; ++l) speeds[l] += inverse[l * size + k] * push;
+      if (push !== 0)
+        for (let l: number = 0; l < size; ++l)
+          speeds[l] += inverse[l * size + k] * push;
     return { pushes, speeds };
   }
 
-  let state: IImpactPush = { pushes: new Float64Array(size), speeds: begin.slice() };
+  let state: IImpactPush = {
+    pushes: new Float64Array(size),
+    speeds: begin.slice(),
+  };
   let change: number = sweep(state);
   if (aims.length === 1) return state;
-  let wait: number = 1;
-  for (let count: number = 1; count < sweeps; ) {
-    if (change <= SETTLED) return state;
-    let trial: IImpactPush = state;
-    let after: number = change;
-    for (let step: number = 0; step < STEPS && !(after < change); ++step, ++count) {
-      trial = move(stepTogether(inverse, aims, trial.pushes, trial.speeds));
-      after = sweep(trial);
-    }
-    if (after < change) {
-      state = trial;
-      change = after;
-      wait = 1;
-      continue;
-    }
-    for (let one: number = 0; one < wait && change > SETTLED; ++one, ++count) change = sweep(state);
-    wait *= 2;
+  for (let step: number = 0; step < STEPS && change > STILL; ++step) {
+    const trial: IImpactPush = move(
+      stepTogether(inverse, aims, state.pushes, state.speeds),
+    );
+    const after: number = sweep(trial);
+    if (after < change) [state, change] = [trial, after];
+    else change = sweep(state);
   }
-  return null;
+  return state;
 }

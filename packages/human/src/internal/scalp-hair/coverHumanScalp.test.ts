@@ -52,3 +52,18 @@ test("a row of short hairs covers as each of them does", (): void => {
   // The second hair begins without width, which leaves it two thirds of the first.
   assert.ok(Math.abs(two / one - 5 / 3) < 0.01, `${two / one}`);
 });
+
+test("a hair covers the skin from its root on, however far apart its points are", (): void => {
+  const [near, far]: number[] = [2, 9].map((points: number): number => {
+    // Hairs half a millimetre apart that lie side by side from one line on.
+    const positions: number[] = [];
+    for (let hair: number = -20; hair <= 20; ++hair) for (let k: number = 0; k < points; ++k) {
+      const turn: number = 0.008 * k / (points - 1) / RADIUS;
+      positions.push(CENTRE[0] + RADIUS * Math.sin(turn), CENTRE[1] + RADIUS * Math.cos(turn), CENTRE[2] + 0.0005 * hair);
+    }
+    return coverHumanScalp({
+      count: 41, points, positions: Float64Array.from(positions), radii: new Float32Array(41 * points).fill(HALF),
+    }, CENTRE)(TOP);
+  });
+  assert.ok(near! > 0.05 && Math.abs(near! - far!) < 0.02, `${near} ${far}`);
+});

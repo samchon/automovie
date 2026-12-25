@@ -10,10 +10,7 @@ import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipmen
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
-type Affordance = AutoMovieArchetypeFootballFlag.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A limp strip that hangs down along -Y from its socket at the origin, as equal
@@ -23,6 +20,7 @@ export function declareFootballFlag(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeFootballFlag.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.footballFlag, ...params.colors };
   const lengths = params.lengths ?? 5;
   const thickness = quantity<Dimension>("thickness");
   const height = scaled(1 / lengths, quantity<Dimension>("length"));
@@ -42,7 +40,7 @@ export function declareFootballFlag(
     parts: strips.map(
       (id): Node<IAutoMovieModelElement> => ({
         id,
-        color: "#e8452c",
+        color: colors.flag,
         shape: {
           type: "box",
           width: quantity<Dimension>("width"),
@@ -75,25 +73,26 @@ export function declareFootballFlag(
       }),
     ),
     sites: touching([
-      { id: "socket", kind: "socket", at: { part: null } },
+      { id: "mount", at: { part: null } },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: middle,
           align: { y: lengths % 2 === 0 ? "max" : "center" },
         },
-        grip: "precision",
         aperture: thickness,
         length: height,
       },
       {
         id: "tip",
-        kind: "socket",
         at: { part: strips[lengths - 1]!, align: { y: "min" } },
       },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
+type Affordance = AutoMovieArchetypeFootballFlag.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -4,8 +4,6 @@ import { selectPhotoErrors } from "../selectPhotoErrors";
 import type { IPhotoModel } from "./IPhotoModel";
 import { solveWeights } from "./solveWeights";
 
-type Weights = number[][] | null;
-
 /** Retain only the projections of complete tested view sets, never a photo or its partial mask. */
 export function preparePhotoPredictor(
   fit: IPhotoFit,
@@ -13,8 +11,10 @@ export function preparePhotoPredictor(
   const { model, levels, views, penalty } = fit;
   const complete: Map<string, number[]> = new Map(
     fit.errors.map((row: IPhotoControlErrors): [string, number[]] => {
-      const columns: number[] = model.mean.flatMap((_: number, j: number): number[] =>
-        row.views.includes(views[Math.floor(j / levels.length)]!) ? [j] : []);
+      const columns: number[] = model.mean.flatMap(
+        (_: number, j: number): number[] =>
+          row.views.includes(views[Math.floor(j / levels.length)]!) ? [j] : [],
+      );
       return [columns.join(), columns];
     }),
   );
@@ -33,8 +33,16 @@ export function preparePhotoPredictor(
     );
 }
 
-function projection(model: IPhotoModel, columns: number[], penalty: number): Weights {
-  return solveWeights(model, columns, penalty)?.map((axis: number[]): number[] => axis.map(Math.fround)) ??
+type Weights = number[][] | null;
+
+function projection(
+  model: IPhotoModel,
+  columns: number[],
+  penalty: number,
+): Weights {
+  return solveWeights(model, columns, penalty)?.map((
+    axis: number[],
+  ): number[] => axis.map(Math.fround)) ??
     null;
 }
 
@@ -47,7 +55,10 @@ function project(
   const bias: number[] = model.intercept.map(Math.fround);
   const projections: Map<string, Weights> = new Map();
   return inputs.map((row: (number | null)[]): number[] | null => {
-    if (row.length !== model.mean.length || selectPhotoErrors(fit, row) === null) return null;
+    if (
+      row.length !== model.mean.length || selectPhotoErrors(fit, row) === null
+    )
+      return null;
     const columns: number[] = [];
     const values: number[] = [];
     for (const [j, x] of row.entries()) {
@@ -55,7 +66,8 @@ function project(
       const width: number = Math.fround(x);
       const z: number = Math.fround((x - model.mean[j]!) / model.scale[j]!);
       // Detects float32 conversion or standardization overflow.
-      if (width <= 0 || width === Infinity || Math.abs(z) === Infinity) return null;
+      if (width <= 0 || width === Infinity || Math.abs(z) === Infinity)
+        return null;
       columns.push(j);
       values.push(z);
     }
@@ -68,13 +80,18 @@ function project(
     if (!weights) return null;
     // The inputs fit in one TFJS CPU matMul block. Accumulate in double
     // precision and round at the matMul and add tensor boundaries.
-    const fitted: number[] = weights.map((axis: number[], i: number): number => {
+    const fitted: number[] = weights.map((
+      axis: number[],
+      i: number,
+    ): number => {
       let sum: number = 0;
-      for (let k: number = 0; k < values.length; ++k) sum += axis[k]! * values[k]!;
+      for (let k: number = 0; k < values.length; ++k)
+        sum += axis[k]! * values[k]!;
       return Math.fround(Math.fround(sum) + bias[i]!);
     });
     // Detects float32 matMul accumulation overflow.
-    if (!fitted.every((value: number): boolean => Math.abs(value) !== Infinity)) return null;
+    if (!fitted.every((value: number): boolean => Math.abs(value) !== Infinity))
+      return null;
     return fitted.map((value: number, i: number): number =>
       Math.max(controls[i]!.minimum, Math.min(controls[i]!.maximum, value)));
   });

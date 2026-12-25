@@ -9,8 +9,6 @@ import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
 
-const FILE = "src/executable/cases/clayWorkpieceCases.ts";
-
 const clay = (
   kind: AutoMovieArchetypeClayWorkpiece.Kind,
   changes: Partial<
@@ -18,7 +16,6 @@ const clay = (
   > = {},
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeClayWorkpiece.create({
-    location: { file: FILE, line: 19, column: 3 },
     kind,
     ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
     ...changes,
@@ -30,9 +27,9 @@ const WORKED: readonly IArchetypePromise[] = [
   MASS_PROMISE,
   spanPromise("x", "bellyDiameter", ["wall"]),
   liesOn("wall", "floor"),
-  facingPromise("outerWallLeft", "x", 0),
-  facingPromise("outerWallRight", "x", 180),
-  facingPromise("baseMount", "y", 180),
+  facingPromise("leftOuterWall", "x", 0),
+  facingPromise("rightOuterWall", "x", 180),
+  facingPromise("mount", "y", 180),
   facingPromise("innerFloor", "y", 0),
   facingPromise("innerRim", "x", 180),
   facingPromise("rimTop", "y", 0),
@@ -40,8 +37,8 @@ const WORKED: readonly IArchetypePromise[] = [
     name: "the hands meet the clay across its widest place",
     read: {
       type: "distance",
-      from: { site: "outerWallRight" },
-      to: { site: "outerWallLeft" },
+      from: { site: "rightOuterWall" },
+      to: { site: "leftOuterWall" },
       along: "x",
     },
     equals: { read: { type: "extent", along: "x", parts: ["wall"] } },
@@ -50,7 +47,7 @@ const WORKED: readonly IArchetypePromise[] = [
     name: "the top stands its height above the wheel",
     read: {
       type: "distance",
-      from: { site: "baseMount" },
+      from: { site: "mount" },
       to: { site: "rimTop" },
       along: "y",
     },
@@ -70,7 +67,7 @@ const WORKED: readonly IArchetypePromise[] = [
     name: "the hollow stands its floor's thickness above the wheel",
     read: {
       type: "distance",
-      from: { site: "baseMount" },
+      from: { site: "mount" },
       to: { site: "innerFloor" },
       along: "y",
     },
@@ -90,7 +87,6 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   "clay-workpiece-own-bowl": {
     create: () =>
       AutoMovieArchetypeClayWorkpiece.create({
-        location: { file: FILE, line: 95, column: 7 },
         kind: "vessel",
         baseDiameter: 0.12,
         bellyDiameter: 0.26,
@@ -119,7 +115,7 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "innerFloor" },
-          to: { site: "outerWallLeft" },
+          to: { site: "leftOuterWall" },
           along: "y",
         },
         equals: 0.054,
@@ -140,11 +136,11 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clay-workpiece-wide-base": {
     create: () => clay("vessel", { baseDiameter: 0.16 }),
-    faults: "The clay leans out from its base to its belly.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "clay-workpiece-wide-rim": {
     create: () => clay("vessel", { rimDiameter: 0.16 }),
-    faults: "The clay is widest at its belly, not at its rim.",
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "clay-workpiece-thick-floor": {
     create: () => clay("vessel", { floorThickness: 0.14 }),

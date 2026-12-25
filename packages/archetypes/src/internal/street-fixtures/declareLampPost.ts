@@ -10,8 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
  * A round base, a shaft that tapers up to the mounting height and a luminaire
@@ -19,7 +18,11 @@ type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
  */
 export function declareLampPost(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: {
+    location?: IAutoMovieCompilerLocation;
+    id?: string;
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeLampPost.Colored, string>>>;
+  },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLampPost.Affordance,
   Dimension
@@ -27,7 +30,10 @@ export function declareLampPost(
   const baseHeight = quantity<Dimension>("baseHeight");
   const diameter = quantity<Dimension>("diameter");
   const shaft = difference(quantity<Dimension>("height"), baseHeight);
-  const color: string = "#2f3236";
+  const colors: Readonly<Record<AutoMovieArchetypeLampPost.Colored, string>> = {
+    ...STREET_COLORS.lampPost,
+    ...params.colors,
+  };
   return {
     type: "model",
     location: params.location,
@@ -38,7 +44,7 @@ export function declareLampPost(
     parts: [
       {
         id: "base",
-        color,
+        color: colors.post,
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity<Dimension>("base")),
@@ -47,7 +53,7 @@ export function declareLampPost(
       },
       {
         id: "shaft",
-        color,
+        color: colors.post,
         shape: {
           type: "loft",
           outer: [
@@ -58,7 +64,7 @@ export function declareLampPost(
       },
       {
         id: "luminaire",
-        color: "#f4f1e0",
+        color: colors.luminaire,
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity<Dimension>("head")),
@@ -80,16 +86,15 @@ export function declareLampPost(
     sites: touching([
       {
         id: "post",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "shaft",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: shaft,
       },
+      { id: "light", at: { part: "luminaire" } },
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),
@@ -98,3 +103,5 @@ export function declareLampPost(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;

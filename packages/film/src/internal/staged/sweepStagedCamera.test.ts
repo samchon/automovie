@@ -4,7 +4,6 @@ import { test } from "vitest";
 
 import { postMotion } from "../test/staged/postMotion";
 import type { ICameraLinks } from "./ICameraLinks";
-import { earliestSweep } from "./earliestSweep";
 import { prepareCameraLinks } from "./prepareCameraLinks";
 import { sweepStagedCamera } from "./sweepStagedCamera";
 
@@ -13,15 +12,15 @@ function sweep(way: {
   readonly from?: IAutoMovieVector3;
   readonly to?: IAutoMovieVector3;
   readonly ball?: "camera" | "sight";
-  readonly excluded?: number;
+  readonly excluded?: ReadonlySet<number>;
   readonly body?: IAutoMovieStagedSampleBody;
 }): IAutoMovieCompilerFilm.ISweep {
-  const { from = at(0, 0), to = at(10, 0), ball = "camera", excluded = -1, body = standing(5) } = way;
-  const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(
-    postMotion(at(0, 0), at(0, 0)), 0.1, { distance: 5e-3, angle: 0.1, time: 1e-4 });
+  const { from = at(0, 0), to = at(10, 0), ball = "camera", excluded, body = standing(5) } = way;
+  const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(postMotion(at(0, 0), at(0, 0)),
+    { radius: 0.1, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 }, obstacles: [], left: new Set() });
   assert.ok(links.success);
   const prepared: ICameraLinks = links.value;
-  return sweepStagedCamera(prepared, { bodies: [body] }, { from, to, ball, excluded });
+  return sweepStagedCamera(prepared, { bodies: [body] }, { from, to, ball, ...(excluded ? { excluded } : {}) });
 }
 
 function at(x: number, y: number): IAutoMovieVector3 {
@@ -57,18 +56,31 @@ test("a way that begins inside a link has no free part", (): void => {
   assert.deepEqual(sweep({ from: at(3, 0), to: at(3, 0) }), { type: "clear" });
 });
 
-test("a body that is absent or left out is not in the way", (): void => {
-  assert.deepEqual(sweep({ excluded: 0 }), { type: "clear" });
-  assert.deepEqual(sweep({ body: { type: "absent" } }), { type: "clear" });
+test("a sheet, a cord and a volume before the lens stop it where their points are, as they are joined after a cut", (): void => {
+  const links: ReturnType<typeof prepareCameraLinks> = prepareCameraLinks(postMotion(at(0, 0), at(0, 0)),
+    { radius: 0.1, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 }, obstacles: [], left: new Set() });
+  assert.ok(links.success);
+  function meet(part: Omit<ICameraLinks["loose"][number], "id" | "of" | "part">, cells: Uint32Array | null = null): IAutoMovieCompilerFilm.ISweep {
+    // A tetrahedron with its first face across the way at 5 m, away from the post.
+    const body: IAutoMovieStagedSampleBody = { ...standing(5), cells: [cells],
+      loose: [Float32Array.of(5, 9, -1, 5, 9, 1, 5, 11, 0, 6, 10, 0)] } as IAutoMovieStagedSampleBody;
+    return sweepStagedCamera({ ...links.value!, loose: [{ ...part, id: "post/veil", of: 0, part: 0 }] },
+      { bodies: [body] }, { from: at(0, 10), to: at(10, 10), ball: "camera" });
+  }
+  for (const [part, stop] of [
+    [{ corners: 3, cells: Uint32Array.of(0, 1, 2), radius: 0.02 }, 4.88],
+    [{ corners: 4, cells: Uint32Array.of(0, 1, 2, 3), radius: 0 }, 4.9],
+    [{ corners: 2, cells: Uint32Array.of(2, 3), radius: 0.4 }, null],
+  ] as const) {
+    const hit: IAutoMovieCompilerFilm.ISweep = meet(part);
+    assert.ok(hit.type === "hit" && hit.obstacle === "post/veil");
+    // Half of the tolerance is slack and the other half is the finest step.
+    if (stop !== null) assert.ok(hit.safeFraction * 10 <= stop && hit.safeFraction * 10 > stop - 0.01, `${hit.safeFraction}`);
+  }
+  assert.deepEqual(meet({ corners: 3, cells: Uint32Array.of(0, 1, 2), radius: 0.02 }, new Uint32Array()), { type: "clear" });
 });
 
-test("the first outcome of a way counts, and an open part before a hit stays open", (): void => {
-  const hit: IAutoMovieCompilerFilm.ISweep = { type: "hit", obstacle: "wall", safeFraction: 0.5, unsafeFraction: 0.51 };
-  const open: IAutoMovieCompilerFilm.ISweep = { type: "uncertain", interval: [0.5, 0.6], reason: "Too thin." };
-  const early: IAutoMovieCompilerFilm.ISweep = { type: "uncertain", interval: [0.2, 0.3], reason: "Too thin." };
-  const inside: IAutoMovieCompilerFilm.ISweep = { type: "initial-overlap", obstacle: "floor" };
-  assert.deepEqual(earliestSweep([]), { type: "clear" });
-  for (const list of [[hit, open], [open, hit]]) assert.equal(earliestSweep([{ type: "clear" }, ...list]), hit);
-  assert.equal(earliestSweep([hit, early]), early);
-  assert.equal(earliestSweep([early, inside, hit]), inside);
+test("a body that is absent or left out is not in the way", (): void => {
+  assert.deepEqual(sweep({ excluded: new Set([0]) }), { type: "clear" });
+  assert.deepEqual(sweep({ body: { type: "absent" } }), { type: "clear" });
 });

@@ -1,6 +1,5 @@
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
-
 /** Refusal of a total reader where `read` has no reading. */
 export function unread(curve: IAutoMovieViewConic.ICurve, phi: number): string {
   return curve.failure !== null

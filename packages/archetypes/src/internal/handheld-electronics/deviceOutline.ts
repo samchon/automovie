@@ -3,13 +3,11 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import type { IDeviceEdgeButton } from "./IDeviceEdgeButton";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
 
 /**
  * The front view of an upright case about its middle, with rounded corners and
@@ -43,3 +41,5 @@ export function deviceOutline(
     ...(keys?.["x-max"]?.notch ?? []),
   ];
 }
+
+type Dimension = AutoMovieArchetypePhone.Dimension;

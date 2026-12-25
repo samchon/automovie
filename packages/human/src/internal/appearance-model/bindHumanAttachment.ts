@@ -6,7 +6,6 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanAttachment } from "./IHumanAttachment";
 import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
@@ -22,7 +21,7 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
  * the difference is stored as a displacement from rest. A shape is left out only if
  * every vertex stays where it was.
  *
- * A shape keeps the body's driver, so corrective, expression and bone motion
+ * A shape keeps the body's own weight, so corrective, expression and bone motion
  * reach skin and hair through the same weights.
  *
  * A shape that a key pose samples takes pose space deformation instead, the method that
@@ -30,14 +29,14 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
  * posed joints are undone, and what the shapes before it already give is taken
  * away. Skin and hair then agree at every key pose.
  *
- * @reference charbaby blender/lid_attachments.py at 047e164d (MIT), `Rim.sample`,
- *   `bind_section` and `write_attachment`, ported without the threshold of 1e-5 m
- *   and the smoothing of neighbouring cards; https://github.com/directed-games/charbaby
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the sampling of a
+ *   lid's rim, the binding of a section to it and its writing, ported without the threshold
+ *   of 1e-5 m and the smoothing of neighbouring cards
  * @reference Lewis, Cordner and Fong 2000, "Pose Space Deformation", SIGGRAPH.
  *
  * @param body Prepared skinned body the geometry is bound to.
  * @param attachment Geometry of one side. Its buffers are overwritten.
- * @param keys Key poses of the body's driven shapes. None by default.
+ * @param keys Key poses of the shapes that the body weighs by its pose. None by default.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanAttachment(
@@ -48,7 +47,7 @@ export function bindHumanAttachment(
   const skin: IAutoMovieMeshSkin | null = body.skin;
   if (skin === null) throw new Error("Hair needs a skinned body.");
   const current: Float64Array = Float64Array.from(
-    readPreparedMeshBuffers(body)?.positions ?? body.positions,
+    body.positions,
   );
   const { draw }: IHumanAttachment = attachment;
   attachment.write(current);
@@ -92,7 +91,6 @@ export function bindHumanAttachment(
   const bound: IAutoMovieMeshSkin = {
     ...(skin.influences === undefined ? {} : { influences: skin.influences }),
     joints: skin.joints,
-    ...(skin.rollHelpers === undefined ? {} : { rollHelpers: skin.rollHelpers }),
     boneIndices,
     weights,
     ...(skin.method === undefined ? {} : { method: skin.method }),
@@ -100,7 +98,11 @@ export function bindHumanAttachment(
   const lost: string[] = [];
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
-    : poseHumanAttachment(keys, probeOf(attachment.roots, positions, bound, stride), lost);
+    : poseHumanAttachment(
+        keys,
+        probeOf(attachment.roots, positions, bound, stride),
+        lost,
+      );
   const shapes: Map<string, IShape> = new Map();
   const owned: Set<number> = new Set(Array.from(attachment.vertices));
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
@@ -175,7 +177,7 @@ export function bindHumanAttachment(
       indices: movedCount === vertices ? null : Uint32Array.from(moved),
       positions: outPos,
       normals: outNorm,
-      ...(target.driver === undefined ? {} : { driver: target.driver }),
+      ...(target.weight === undefined ? {} : { weight: target.weight }),
     });
   }
 
@@ -218,21 +220,37 @@ export function bindHumanAttachment(
       const ay: number = positions[a3 + 1]!;
       const az: number = positions[a3 + 2]!;
       const x: AutoMovieVector3Tuple = [
-        probe[p0 + 3]! - ox, probe[p0 + 4]! - oy, probe[p0 + 5]! - oz,
+        probe[p0 + 3]! - ox,
+        probe[p0 + 4]! - oy,
+        probe[p0 + 5]! - oz,
       ];
       const y: AutoMovieVector3Tuple = [
-        probe[p0 + 6]! - ox, probe[p0 + 7]! - oy, probe[p0 + 8]! - oz,
+        probe[p0 + 6]! - ox,
+        probe[p0 + 7]! - oy,
+        probe[p0 + 8]! - oz,
       ];
       const z: AutoMovieVector3Tuple = [
-        probe[p0 + 9]! - ox, probe[p0 + 10]! - oy, probe[p0 + 11]! - oz,
+        probe[p0 + 9]! - ox,
+        probe[p0 + 10]! - oy,
+        probe[p0 + 11]! - oz,
       ];
       for (const end: number = vertex + root.count; vertex < end; ++vertex) {
         const v3: number = 3 * vertex;
         const place: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x, y, z, [drawnPositions[v3]! - ox, drawnPositions[v3 + 1]! - oy, drawnPositions[v3 + 2]! - oz],
+          x,
+          y,
+          z,
+          [
+            drawnPositions[v3]! - ox,
+            drawnPositions[v3 + 1]! - oy,
+            drawnPositions[v3 + 2]! - oz,
+          ],
         );
         const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x, y, z, [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
+          x,
+          y,
+          z,
+          [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
         );
         // Skin without a thickness has no way back to rest, so the hair adds nothing there.
         if (place === null || normal === null) {
@@ -304,7 +322,10 @@ function probeOf(
     positions: points,
     normals: null,
     uvs: null,
-    indices: Array.from({ length: points.length / 3 }, (_: unknown, k: number): number => k)
+    indices: Array.from({ length: points.length / 3 }, (
+      _: unknown,
+      k: number,
+    ): number => k)
       .filter((k: number): boolean => k % 4 !== 3),
     skin: { ...skin, boneIndices, weights },
   };

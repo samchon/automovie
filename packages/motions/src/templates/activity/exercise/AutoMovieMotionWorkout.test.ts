@@ -3,11 +3,10 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
@@ -30,7 +29,7 @@ describe("A set of repetitions", (): void => {
         placeWalker({ id: "body", legs: 2, height: 0.52, speed: 0 }),
       ],
       statements: [AutoMovieMotionWorkout.workout({
-        id: "squats", location, from: STAGE_START, returns: [],
+        id: "squats", from: STAGE_START, returns: [],
         holds: [{ a: onPart("rail", "middle"), b: onPart("body", "flank0"), hold: { ...OPEN, x: { type: "held", value: -0.02 }, y: { type: "open" } } }],
         set: {
           period: { least: 1, most: 1 }, count: 3,
@@ -58,7 +57,7 @@ describe("A set of repetitions", (): void => {
   test("a weight is taken at the start, raised in every pass and let go at the end", (): void => {
     const back: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.5 };
     const bottom = (y: number) => ({ frame: onPart("weight", "bottom"), in: { type: "world" } as const, place: { x: 0, y, z: 0.65 }, spread: SPREAD });
-    const lies = { location, a: onPart("weight", "bottom"), b: facing(onPart("table", "top")), lead: 0, stance: UNSTATED } as const;
+    const lies = { a: onPart("weight", "bottom"), b: facing(onPart("table", "top")), lead: 0, stance: UNSTATED } as const;
     const played = playActs({
       seconds: 3.4,
       bodies: [
@@ -69,7 +68,7 @@ describe("A set of repetitions", (): void => {
       statements: [
         AutoMovieMotionContact.hold({ ...lies, id: "lies", from: STAGE_START, lasts: { type: "instant", id: "lifts/starts" } }),
         AutoMovieMotionWorkout.workout({
-          id: "lifts", location, from: STAGE_START, arrives: 0.6, stance: UNSTATED,
+          id: "lifts", from: STAGE_START, arrives: 0.6, stance: UNSTATED,
           holds: [{ a: onPart("arm", "tip"), b: onPart("weight", "top"), hold: OPEN, lead: 1 }],
           set: {
             period: { least: 1, most: 1 }, count: 2,

@@ -209,7 +209,9 @@ function scatterAndMarkAttribute(
       // two draws keep the list as short as the parts they touch.
       const pending: { start: number; count: number } | undefined =
         attribute.updateRanges.find(
-          ({ start, count: length }: { start: number; count: number }): boolean =>
+          (
+            { start, count: length }: { start: number; count: number },
+          ): boolean =>
             start <= maxChanged + 1 && minChanged <= start + length,
         );
       if (pending === undefined)
@@ -228,8 +230,8 @@ function scatterAndMarkAttribute(
     attribute.clearUpdateRanges();
     if (state !== undefined) {
       // On an already-uploaded VBO, record an explicit full-length range so a
-      // subsequent `prepareRenderContact.mark` before draw cannot narrow a
-      // pending full rewrite down to contact vertices alone.
+      // later write of `prepareSkinWriter` before the draw cannot narrow a
+      // pending full rewrite down to its own vertices.
       if (state.uploaded) attribute.addUpdateRange(0, totalFloats);
       state.fullPending = true;
     }

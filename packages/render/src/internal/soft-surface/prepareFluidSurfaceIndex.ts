@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { needsUint32Index } from "./needsUint32Index";
 
-/** Bind the index storage owned by one water mesh. */
+/** Bind the index storage owned by one fluid mesh. */
 export function prepareFluidSurfaceIndex(
   geometry: THREE.BufferGeometry,
 ): (values: ArrayLike<number> | null) => void {

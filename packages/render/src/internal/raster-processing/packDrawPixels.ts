@@ -1,4 +1,5 @@
 import { decodeSrgb } from "./decodeSrgb";
+import { encodeSrgb } from "./encodeSrgb";
 
 /**
  * Flip WebGL bottom-up RGBA bytes to top-down output rows and average each
@@ -90,11 +91,4 @@ export function packDrawPixels(
       out[at + 3] = Math.round(alpha / area);
     }
   return out;
-}
-
-/** The sRGB value of a share of light, IEC 61966-2-1. */
-function encodeSrgb(light: number): number {
-  return light <= 0.0031308
-    ? 12.92 * light
-    : 1.055 * light ** (1 / 2.4) - 0.055;
 }

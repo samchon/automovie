@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";

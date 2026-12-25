@@ -1,8 +1,11 @@
-/** Shares of each control at which the lids' correctives are sampled. */
+/** Where the lids' correctives are sampled. */
 export const HUMAN_LID_KEYS = {
-  /** Own: equal steps of the blink control from the open eye to full contact. */
-  blink: [0.25, 0.5, 0.75, 1],
+  /** Own: the longest way of a lid between two keys, as a share of the opening. */
+  step: 0.25,
 
-  /** Own: fractions of a full gaze turn, and of the wide and squint controls. */
-  eye: [0.5, 1],
+  /** Own: the fewest keys of a channel. */
+  least: 2,
+
+  /** Own: fractions of a full gaze turn. */
+  gaze: [0.5, 1],
 } as const;

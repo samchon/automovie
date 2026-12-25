@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedSet } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedSet,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { carriedBodies } from "../motion-measuring/carriedBodies";
@@ -11,5 +14,13 @@ export function groupBodies(
   side: AutoMovieCompilerSide,
 ): ReadonlySet<number> {
   const own: readonly number[] = parts.map(({ body }) => body);
-  return carried ? carriedBodies(motion, (body) => staging.bodies[body]!.fixed, own, second, side) : new Set(own);
+  return carried
+    ? carriedBodies(
+        motion,
+        (body) => staging.bodies[body]!.fixed,
+        own,
+        second,
+        side,
+      )
+    : new Set(own);
 }

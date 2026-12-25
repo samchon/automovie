@@ -1,11 +1,16 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieModelProducts, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
- * Bind an entire patch within a supporting triangle. Transport its projected
- * barycentrics and signed normal offset as in Blender 93044e114a5b,
- * source/blender/modifiers/intern/MOD_surfacedeform.cc:922–931,1028,1390–1410.
- * Do not extrapolate past the supporting face or choose between tied faces.
+ * Bind an entire patch within a supporting triangle. Transport its projected barycentrics
+ * and signed normal offset as Blender's surface deform does. Do not extrapolate past the
+ * supporting face or choose between tied faces.
+ *
+ * @reference [Blender](https://github.com/blender/blender): the binding of its surface
+ * deform, its principle alone
  */
 export function garmentSurfaceBinding(
   neutral: IAutoMovieModelProducts["wearer"],
@@ -27,7 +32,10 @@ export function garmentSurfaceBinding(
     const rows: number[] = [];
     let maximum: number = 0;
     for (let j: number = 0; j < chart.length; j += 3) {
-      const displacement: IAutoMovieVector3 = vector.subtract(point(chart, j), origin);
+      const displacement: IAutoMovieVector3 = vector.subtract(
+        point(chart, j),
+        origin,
+      );
       const x: number = vector.dot(displacement, dualU) / scale;
       const y: number = vector.dot(displacement, dualV) / scale;
       const h: number = vector.dot(displacement, normal);
@@ -67,13 +75,29 @@ function point(data: ArrayLike<number>, i: number): IAutoMovieVector3 {
   return { x: data[i]!, y: data[i + 1]!, z: data[i + 2]! };
 }
 
-function frame(data: ArrayLike<number>, a: number, b: number, c: number): IFace | undefined {
+function frame(
+  data: ArrayLike<number>,
+  a: number,
+  b: number,
+  c: number,
+): IFace | undefined {
   const origin: IAutoMovieVector3 = point(data, a);
-  const u: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point(data, b), origin);
-  const v: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point(data, c), origin);
+  const u: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    point(data, b),
+    origin,
+  );
+  const v: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    point(data, c),
+    origin,
+  );
   const n: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(u, v);
   const length: number = Math.hypot(n.x, n.y, n.z);
   // Detects arithmetic overflow in triangle normal length.
   if (length <= 0 || length === Infinity) return undefined;
-  return { origin, u, v, normal: { x: n.x / length, y: n.y / length, z: n.z / length } };
+  return {
+    origin,
+    u,
+    v,
+    normal: { x: n.x / length, y: n.y / length, z: n.z / length },
+  };
 }

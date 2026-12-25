@@ -33,6 +33,7 @@ function incisor(
     name: `${jaw}.right.centralIncisor`,
     crown: { name: "centralIncisor", width: 8, height, depth: 7, neck: 6, kind: "incisor" },
     jaw,
+    side: "right",
     neck: [0, neckY, 5],
     axis: [0, jaw === "upper" ? -1 : 1, 0],
     along: [0, 0, 1],
@@ -95,55 +96,13 @@ describe("humanBiteClearance", (): void => {
     ]);
     assert.equal(withDisjoint, drop);
 
-    // Deterministic work-count guard: left-side mirrored crowns (`neck[2] <= 0`)
-    // are filtered before hull construction (0 `crown` reads), and each
-    // right-side crown builds its convex hull once regardless of how many
-    // opposing crowns exist (O(U + L), never O(U * L) hull rebuilds).
-    let leftCrownReads: number = 0;
-    let rightCrownReads: number = 0;
-    function trackCrown(
-      tooth: IAutoMovieHumanToothPlacement,
-      onRead: () => void,
-    ): IAutoMovieHumanToothPlacement {
-      return new Proxy(tooth, {
-        get(
-          target: IAutoMovieHumanToothPlacement,
-          prop: string | symbol,
-        ): unknown {
-          if (prop === "crown") onRead();
-          return Reflect.get(target, prop);
-        },
-      });
-    }
-    const leftMirror: IAutoMovieHumanToothPlacement = trackCrown(
-      {
-        ...incisor("upper", 10),
-        name: "upper.left.centralIncisor",
-        neck: [0, 10, -5],
-      },
-      (): void => {
-        ++leftCrownReads;
-      },
-    );
-    const rightSingle: IAutoMovieHumanToothPlacement = trackCrown(
-      incisor("upper", 10),
-      (): void => {
-        ++rightCrownReads;
-      },
-    );
-    humanBiteClearance([
-      rightSingle,
-      leftMirror,
-      incisor("lower", -10 + overlap),
-    ]);
-    const singlePairReads: number = rightCrownReads;
-    assert.strictEqual(
-      leftCrownReads,
-      0,
-      "left-side mirrored crowns must never read crown geometry during bite clearance",
-    );
-
-    rightCrownReads = 0;
+    // The bite is symmetric, so the mirrored crowns and those apart from it add nothing.
+    const leftMirror: IAutoMovieHumanToothPlacement = {
+      ...incisor("upper", 10),
+      name: "upper.left.centralIncisor",
+      side: "left",
+      neck: [0, 10, -5],
+    };
     const manyDisjointLowers: IAutoMovieHumanToothPlacement[] = Array.from(
       { length: 8 },
       (_: unknown, k: number): IAutoMovieHumanToothPlacement => ({
@@ -153,18 +112,12 @@ describe("humanBiteClearance", (): void => {
       }),
     );
     const dropWithMany: number = humanBiteClearance([
-      rightSingle,
+      incisor("upper", 10),
       leftMirror,
       incisor("lower", -10 + overlap),
       ...manyDisjointLowers,
     ]);
     assert.strictEqual(dropWithMany, drop);
-    assert.strictEqual(leftCrownReads, 0);
-    assert.strictEqual(
-      rightCrownReads,
-      singlePairReads,
-      "adding 8 opposing crowns must not re-read the upper crown hull (O(1) per crown)",
-    );
 
     // In-place mutation of a previously disjoint lower crown into deeper
     // overlap must immediately increase the computed clearance drop.

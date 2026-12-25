@@ -6,19 +6,19 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Constructs the rock archetype from its recipe. */
+/** A cobble that one hand holds, or a boulder to sit on and hide behind. */
 export namespace AutoMovieArchetypeRock {
   /**
    * The kinds, by the Udden-Wentworth size classes:
    *
-   * - `cobble`: a cobble, small enough to close one hand round (`grip`).
-   * - `boulder`: a boulder, sat or stood on (`top`) and leaned behind (`side`).
+   * - `cobble`: a cobble, small enough to close one hand round.
+   * - `boulder`: a boulder, sat or stood on and leaned behind.
    */
   export type Kind = "cobble" | "boulder";
 
@@ -26,11 +26,11 @@ export namespace AutoMovieArchetypeRock {
   export type Form = "ball" | "irregular";
 
   /**
-   * The affordance ids:
+   * The affordance ids, on a stone of either kind:
    *
-   * - `grip`: a cobble, closed round from `-X`.
-   * - `top`: a boulder's highest point, facing up.
-   * - `side`: a boulder's `+Z` face at mid-height, facing out.
+   * - `grip`: closed round from `-X`, its `aperture` telling whether a hand can.
+   * - `top`: the highest point, facing up.
+   * - `side`: the `+Z` face at mid-height, facing out.
    */
   export type Affordance = "grip" | "top" | "side";
 
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeRock {
    * sixteen-digit hexadecimal outline seed.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     kind: Kind;
     id?: string;
 
@@ -103,13 +103,13 @@ export namespace AutoMovieArchetypeRock {
    * An `irregular` stone is one seeded convex stone resting on a flat base at the
    * origin, as wide along X as the drawn diameter. Without a `breadth` that is its
    * largest horizontal extent. `form:
-   * "ball"` draws the earlier form, a ball of the drawn diameter resting on its
-   * lowest point at the origin. Its mass is its volume at the drawn specific
-   * gravity, so a bigger stone is heavier by the cube of its size. A cobble's
-   * `grip` closes one hand round it from `-X` at its centroid, with an aperture
-   * of its `breadth`, or of its diameter without one; a boulder's `top` is its highest point, facing up,
-   * where a person sits or stands, and its `side` is where a `+Z` ray at half
-   * height leaves it, facing out, where one leans or crouches behind it. Its
+   * "ball"` draws a ball of the drawn diameter resting on its lowest point at the
+   * origin. Its mass is its volume at the drawn specific
+   * gravity, so a bigger stone is heavier by the cube of its size. Its `grip`
+   * closes a hand round it from `-X` at its centroid, with an aperture of its
+   * `breadth`, or of its diameter without one. Its `top` is its highest point,
+   * facing up, where a person sits or stands, and its `side` is where a `+Z` ray
+   * at half height leaves it, facing out, where one leans or crouches behind it. Its
    * resting material is stone. Naming a support requests a measured pair. A
    * concrete support has no applicable static and kinetic pair for loose rocks.
    *
@@ -128,7 +128,10 @@ export namespace AutoMovieArchetypeRock {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ cobble: true, boulder: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    cobble: true,
+    boulder: true,
+  });
 
   /** Every form, for a caller that reads one at run time. */
   export const FORMS: readonly Form[] = ["ball", "irregular"];
@@ -142,4 +145,7 @@ export namespace AutoMovieArchetypeRock {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = ROCK_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -4,6 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { stagedFinding } from "../staged-motion/stagedFinding";
+
 /** One finding about a common mass: which input, what was asked of it and what helps. */
 export function refuseMass(
   producer: string,
@@ -16,9 +18,6 @@ export function refuseMass(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "compiler", producer, kind, severity: "error", segments: [], path: "",
-      sources: [], iterations: [], value, expected, reason, fix,
-    }],
+    errors: [stagedFinding(producer, { kind, value, expected, reason, fix })],
   };
 }

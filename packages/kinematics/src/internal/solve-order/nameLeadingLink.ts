@@ -7,6 +7,9 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
  * a rule between moving frames has none.
  */
 export function nameLeadingLink(frame: IAutoMovieResolvedFrame): string | null {
-  if (frame.type === "fixed") return frame.body < 0 ? "world" : `${frame.body}:${frame.link}`;
-  return frame.type === "derived" && (frame.rule.type === "held" || frame.rule.type === "base") ? "world" : null;
+  if (frame.type === "fixed")
+    return frame.body < 0 ? "world" : `${frame.body}:${frame.link}`;
+  return frame.type === "derived" && (frame.rule.type === "held" || frame.rule.type === "base")
+    ? "world"
+    : null;
 }

@@ -38,32 +38,67 @@ export function writeEvents(
     const { address, statement: { type }, from, to, cuts } = one;
     const relation: number = numbers[number]!;
     if (relation >= 0) relations.set(JSON.stringify(address), relation);
-    const add = (second: number, kind: IAutoMovieStagedEvent["kind"], bodies: Int32Array): void => {
-      events.push({ second, statement: address, kind, bodies, relation, ...nothing });
+    const add = (
+      second: number,
+      kind: IAutoMovieStagedEvent["kind"],
+      bodies: Int32Array,
+    ): void => {
+      events.push({
+        second,
+        statement: address,
+        kind,
+        bodies,
+        relation,
+        ...nothing,
+      });
     };
     const single: boolean = from === to;
     const second: number = schedule.seconds[from]!;
     if (type === "instant") {
-      if (second >= start && second <= end) add(second, "instant", new Int32Array(0));
+      if (second >= start && second <= end)
+        add(second, "instant", new Int32Array(0));
       continue;
     }
-    const changes: boolean = type === "replace" || type === "lock" || type === "cut" || type === "shape";
+    const changes: boolean = type === "replace" ||
+      type === "lock" ||
+      type === "cut" ||
+      type === "shape";
     if (single) {
-      if (changes === false || (second >= start && second <= end) === false) continue;
+      if (changes === false || (second >= start &&
+        second <= end) === false)
+        continue;
       changed.add(from);
       add(second, "change", namedBodies(one));
       continue;
     }
-    const span: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, cuts, end);
+    const span: IAutoMovieMotionInterval | null = spanOf(
+      schedule,
+      from,
+      to,
+      cuts,
+      end,
+    );
     if (!span) continue;
     const bodies: Int32Array = namedBodies(one);
     add(span.start, changes ? "change" : "begin", bodies);
-    if ([to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment] === span.end)) add(span.end, changes ? "change" : "end", bodies);
+    if (
+      [to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment] === span.end)
+    )
+      add(span.end, changes ? "change" : "end", bodies);
   }
   for (const [number, body] of staging.bodies.entries()) {
-    const span: IAutoMovieMotionInterval | null = spanOf(schedule, body.from, body.to, [], end);
+    const span: IAutoMovieMotionInterval | null = spanOf(
+      schedule,
+      body.from,
+      body.to,
+      [],
+      end,
+    );
     if (!span) continue;
-    for (const [moment, second] of [[body.from, span.start], [body.to, span.end]] as const)
+    for (
+      const [moment, second] of
+      [[body.from, span.start], [body.to, span.end]] as const
+    )
       if (second > start && second < end && !changed.has(moment))
         events.push({
           second, statement: staging.moments[moment]!.statement ?? { path: [], passes: [] }, kind: "change",
@@ -71,7 +106,11 @@ export function writeEvents(
         });
   }
   for (const [index, impact] of impacts.entries())
-    if (impact.kind === "impact" && impact.second >= start && impact.second <= end)
+    if (
+      impact.kind === "impact" &&
+      impact.second >= start &&
+      impact.second <= end
+    )
       events.push({ ...impact, relation: relations.get(JSON.stringify(impact.statement)) ?? -1 });
     else
       report({

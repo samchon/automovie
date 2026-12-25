@@ -11,7 +11,6 @@ const crab = (
   > = {},
 ) =>
   AutoMovieArchetypeCrab.create({
-    location: { file: "src/executable/cases/crabCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });
@@ -202,6 +201,32 @@ export const crabCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         least: 0.005,
+      },
+    ],
+  },
+  "crab-claw-open": {
+    create: () => crab(),
+    state: { leftClawJoint3: 40, rightClawJoint3: 40 },
+    promises: [
+      {
+        name: "the left claw's outer finger swings toward +X",
+        read: {
+          type: "distance",
+          from: { parts: ["leftClawFinger"], align: { x: "max" } },
+          to: { parts: ["leftClawThumb"], align: { x: "max" } },
+          along: "x",
+        },
+        least: { read: { type: "dimension", id: "width" }, times: 0.1 },
+      },
+      {
+        name: "the right one mirrors it",
+        read: {
+          type: "distance",
+          from: { parts: ["rightClawThumb"], align: { x: "min" } },
+          to: { parts: ["rightClawFinger"], align: { x: "min" } },
+          along: "x",
+        },
+        least: { read: { type: "dimension", id: "width" }, times: 0.1 },
       },
     ],
   },

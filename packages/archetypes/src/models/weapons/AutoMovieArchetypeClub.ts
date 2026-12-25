@@ -3,16 +3,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createClubArchetype } from "../../internal/seeded-parameters/createClubArchetype";
-import { CLUB_BUILD_HANDS } from "../../internal/stage-prop-geometry/CLUB_BUILD_HANDS";
 import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { AutoMovieArchetypeBaseballBat } from "../sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Constructs the club archetype from its recipe. */
+/** Declares any club by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeClub {
   /**
    * Reads a saved club recipe using its canonical producer.
@@ -40,7 +39,10 @@ export namespace AutoMovieArchetypeClub {
   export type Kind = "bat" | "baton";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bat: true, baton: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bat: true,
+    baton: true,
+  });
 
   /**
    * A bat's barrel length, metres: about 10 in (Nathan, Smith and Russell 2026,
@@ -60,15 +62,8 @@ export namespace AutoMovieArchetypeClub {
    */
   export const KNOB: number = CLUB_REFERENCE.bat.knobDiameter;
 
-  /** Authored length of a bat's knob along the bat, metres. */
+  /** Estimated length of a bat's knob along the bat, metres. */
   export const KNOB_LENGTH: number = CLUB_REFERENCE.bat.knobLength;
-
-  /**
-   * Authored run of a bat's handle two hands take, one above the other, metres.
-   *
-   * A handle shorter than this above the knob is held over all of it.
-   */
-  export const HANDS: number = CLUB_BUILD_HANDS;
 
   /**
    * The affordance ids:
@@ -78,10 +73,10 @@ export namespace AutoMovieArchetypeClub {
    *   the knob; one hand near a baton's butt.
    * - `primaryGrip`, `supportGrip`: the separate halves of the baseball grip,
    *   nearest the barrel and knob respectively.
-   * - `strike`: the place on the `+Z` side that meets what is hit, at a bat's
+   * - `face`: the place on the `+Z` side that meets what is hit, at a bat's
    *   sweet spot.
    */
-  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "strike";
+  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "face";
 
   /** The dimensions of either club, by the names its own family gives them. */
   export type Dimension =
@@ -104,10 +99,10 @@ export namespace AutoMovieArchetypeClub {
    */
   export interface IKindModels {
     /** The four maple bats S154, S155, T153 and T156. */
-    bat: "s154" | "s155" | "t153" | "t156";
+    bat: keyof typeof CLUB_BUILD_MODELS.bat;
 
     /** The Monadnock MP24 and MP26 batons. */
-    baton: "mp24" | "mp26";
+    baton: keyof typeof CLUB_BUILD_MODELS.baton;
   }
 
   /**
@@ -166,4 +161,7 @@ export namespace AutoMovieArchetypeClub {
     bat: AutoMovieArchetypeBaseballBat.create,
     baton: AutoMovieArchetypePracticeBaton.create,
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -1,15 +1,12 @@
-import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
-
 import type { IPreparedChainJet1 } from "./IPreparedChainJet1";
 import { compileChainField } from "./compileChainField";
-
-type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /**
  * Prepare packed station-only first-order (`D1`) arc jets for one chain
@@ -34,3 +31,5 @@ export function prepareChainJet1(
     },
   };
 }
+
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;

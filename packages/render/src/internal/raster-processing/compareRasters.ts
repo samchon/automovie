@@ -52,7 +52,13 @@ export function compareRasters(
       const dr: number = Math.abs(r - beforePixels[offset]!);
       const dg: number = Math.abs(g - beforePixels[offset + 1]!);
       const db: number = Math.abs(b - beforePixels[offset + 2]!);
-      const delta: number = dr >= dg ? (dr >= db ? dr : db) : dg >= db ? dg : db;
+      const delta: number = dr >= dg
+        ? dr >= db
+          ? dr
+          : db
+        : dg >= db
+          ? dg
+          : db;
       if (delta > maximum) maximum = delta;
       pixels[offset + 3] = 255;
 

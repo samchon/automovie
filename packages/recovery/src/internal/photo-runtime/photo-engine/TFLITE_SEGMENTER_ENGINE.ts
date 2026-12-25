@@ -48,7 +48,8 @@ export const TFLITE_SEGMENTER_ENGINE: IPhotoEngine = {
     let model: ITfliteModel;
     try {
       const files: IPhotoEngineFile[] | undefined = request.files.model;
-      if (files?.length !== 1) throw new Error("The graph model needs exactly one file");
+      if (files?.length !== 1)
+        throw new Error("The graph model needs exactly one file");
       model = readTfliteModel(files[0]!.bytes);
       checkTfliteModel(model);
       checkShapes(model);
@@ -62,7 +63,9 @@ export const TFLITE_SEGMENTER_ENGINE: IPhotoEngine = {
     return {
       success: true,
       value: {
-        async detect(image: ImageData): Promise<IPhotoDetectorResult<IPhotoEngineInstance[]>> {
+        async detect(
+          image: ImageData,
+        ): Promise<IPhotoDetectorResult<IPhotoEngineInstance[]>> {
           const stopped: IPhotoDetectorFailure | null = await startTensorBackend(request.backend);
           if (stopped !== null) return stopped;
           return { success: true, value: await segment(model, image, options) };
@@ -80,8 +83,15 @@ function checkShapes(model: ITfliteModel): void {
   const [input] = model.inputs,
     [output] = model.outputs;
   const read: number[] = input === undefined ? [] : model.tensors[input]!.shape;
-  const answer: number[] = output === undefined ? [] : model.tensors[output]!.shape;
-  if (model.inputs.length !== 1 || read.length !== 4 || read[0] !== 1 || read[3]! < 3)
+  const answer: number[] = output === undefined
+    ? []
+    : model.tensors[output]!.shape;
+  if (
+    model.inputs.length !== 1 ||
+    read.length !== 4 ||
+    read[0] !== 1 ||
+    read[3]! < 3
+  )
     throw new Error(`A segmenter takes one image [1, height, width, 3 or more], not [${read.join(", ")}]`);
   if (model.outputs.length !== 1 || answer.length !== 4 || answer[0] !== 1)
     throw new Error(`A segmenter answers with one grid [1, height, width, classes], not [${answer.join(", ")}]`);
@@ -93,14 +103,19 @@ async function segment(
   { black, white, probabilities }: Options,
 ): Promise<IPhotoEngineInstance[]> {
   const shape: number[] = model.tensors[model.inputs[0]!]!.shape;
-  const box: IPhotoLetterbox = fitPhotoLetterbox(image, { width: shape[2]!, height: shape[1]! });
+  const box: IPhotoLetterbox = fitPhotoLetterbox(image, {
+    width: shape[2]!,
+    height: shape[1]!,
+  });
   const pixels: Float32Array = drawPhotoLetterbox(
     image,
     box,
     shape[3]!,
     (byte: number): number => black + ((white - black) * byte) / 255,
   );
-  const output: Tensor = tidy((): Tensor => runTfliteModel(model, [tensor(pixels, shape)])[0]!);
+  const output: Tensor = tidy(
+    (): Tensor => runTfliteModel(model, [tensor(pixels, shape)])[0]!,
+  );
   let scores: Float32Array;
   try {
     scores = Float32Array.from(await output.data());
@@ -110,17 +125,28 @@ async function segment(
   const [, rows, columns, channels] = output.shape as [number, number, number, number];
   const masks: Float32Array<ArrayBuffer>[] = Array.from(
     { length: Math.max(2, channels) },
-    (): Float32Array<ArrayBuffer> => new Float32Array(image.width * image.height),
+    (): Float32Array<ArrayBuffer> => new Float32Array(
+      image.width * image.height,
+    ),
   );
   const values: number[] = new Array<number>(channels).fill(0);
   for (let y: number = 0; y < image.height; ++y)
     for (let x: number = 0; x < image.width; ++x) {
-      const u: number = (((x + 0.5) * box.scale + box.left) * columns) / box.width;
+      const u: number = (((x +
+        0.5) * box.scale +
+        box.left) *
+        columns) /
+        box.width;
       const v: number = (((y + 0.5) * box.scale + box.top) * rows) / box.height;
       for (let c: number = 0; c < channels; ++c)
         values[c] = samplePhotoGrid(scores, columns, rows, channels, c, u, v);
-      const shares: number[] = probabilities ? complete(values) : softmax(channels === 1 ? [0, values[0]!] : values);
-      for (const [c, mask] of masks.entries()) mask[y * image.width + x] = shares[c]!;
+      const shares: number[] = probabilities
+        ? complete(values)
+        : softmax(channels === 1 ? [0, values[0]!] : values);
+      for (const [c, mask] of masks.entries())
+        mask[y * image.width +
+        x] =
+        shares[c]!;
     }
   return masks.map(
     (mask: Float32Array<ArrayBuffer>): IPhotoEngineInstance => ({
@@ -139,7 +165,9 @@ function complete(values: number[]): number[] {
 /** Probabilities of raw scores. A single score against 0 gives its sigmoid. */
 function softmax(values: number[]): number[] {
   const greatest: number = Math.max(...values);
-  const powers: number[] = values.map((value: number): number => Math.exp(value - greatest));
+  const powers: number[] = values.map((value: number): number =>
+    Math.exp(value - greatest),
+  );
   const sum: number = powers.reduce((a: number, b: number): number => a + b, 0);
   return powers.map((power: number): number => power / sum);
 }

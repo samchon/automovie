@@ -1,17 +1,15 @@
-import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
+import type { IAutoMoviePopulationMembers } from "@automovie/interface";
 
 /**
  * Preserve the original six-member, quarter-turned grid placement input.
  */
 export function instanceSlotTestPlacement(
-  overrides: Partial<IAutoMovieInstanceSetPlacement> = {},
-): IAutoMovieInstanceSetPlacement {
+  overrides: Partial<IAutoMoviePopulationMembers> = {},
+): IAutoMoviePopulationMembers {
   return {
     id: "trees",
     count: 6,
-    model: "tree",
     layout: { kind: "grid", rows: 2, columns: 3, spacing: { x: 2, z: 3 } },
-    route: null,
     anchor: { x: 10, y: 1, z: -5 },
     facingDeg: 90,
     seed: 7,

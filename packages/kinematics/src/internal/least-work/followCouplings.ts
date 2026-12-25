@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -19,20 +19,16 @@ import { readKnot } from "./readKnot";
 import { statedStart } from "./statedStart";
 import { tableLine } from "./tableLine";
 
-type IJoints = Pick<IAutoMovieResolvedPieces, "coordinates" | "still">;
-
-/** The curve or the value of each coordinate that follows. */
-type IFollowed = readonly (readonly [coordinate: number, laid: IAutoMovieStagedCurve | Float64Array])[];
-
 /**
  * Let the coordinates that no base names follow those that lead them through the couplings
  * of a rig.
  *
  * A table, a rod and the swing of a ball give their follower, a sum with one value its only
- * open coordinate, and a ring in a plane its two open ones. What was laid so leads others in
+ * open coordinate where that counts by its own value, and a ring in a plane its two open ones. What was laid so leads others in
  * turn. Nothing is chosen: a coupling that leaves more open is met later by the correction, and
  * so is one whose answer differs from a stated start or that has none.
  *
+ * @param staging Its rigs have plain couplings alone, as `engageTies` gives them.
  * @param named Coordinates that a base states.
  */
 export function followCouplings(
@@ -44,53 +40,103 @@ export function followCouplings(
 ): IJoints {
   const { rig } = staging.bodies[body]!;
   const { tolerance } = staging.staging;
-  const joints = { coordinates: [...laid.coordinates], still: Float64Array.from(laid.still) };
-  const near = (one: number): number => coordinateTolerance(rig, one, tolerance);
+  const joints = {
+    coordinates: [...laid.coordinates],
+    still: Float64Array.from(laid.still),
+  };
+  const near = (one: number): number => coordinateTolerance(
+    rig,
+    one,
+    tolerance,
+  );
   // Coordinates whose movement is known, and couplings that were not used yet.
   const known: Set<number> = new Set(named);
   const left: Set<IAutoMovieResolvedRig.ICoupling> = new Set(rig.couplings);
 
-  const follow = (coupling: IAutoMovieResolvedRig.ICoupling): IFollowed | null => {
-    if (coupling.type === "table") {
+  const follow = (
+    coupling: IAutoMovieResolvedRig.ICoupling,
+  ): IFollowed | null => {
+    if (coupling.type === "table" && !coupling.repeats) {
       const { leader, follower, rows } = coupling;
       if (known.has(follower) || !known.has(leader)) return null;
       const curve: IAutoMovieStagedCurve | null = joints.coordinates[leader]!;
-      if (curve !== null) return [[follower, foldCurve(followTable(curve, rows, near(follower)))]];
+      if (curve !== null)
+        return [[follower, foldCurve(followTable(curve, rows, near(follower)))]];
       const { base, rise } = tableLine(rows, 2, 1, joints.still[leader]!);
       return [[follower, Float64Array.of(base + rise * joints.still[leader]!)]];
     }
-    if (coupling.type === "sum") {
+    if (
+      coupling.type === "sum" &&
+      coupling.tables === undefined &&
+      coupling.times === undefined
+    ) {
       const { least, most, factors } = coupling;
-      const open: number[] = Array.from(coupling.coordinates.keys()).filter((slot: number): boolean => !known.has(coupling.coordinates[slot]!) && factors[slot] !== 0);
+      const open: number[] = Array.from(coupling.coordinates.keys()).filter(
+        (slot: number): boolean => !known.has(coupling.coordinates[slot]!) && factors[slot] !== 0,
+      );
       if (least !== most || open.length !== 1) return null;
       const own: number = open[0]!;
-      const parts: number[] = Array.from(coupling.coordinates.keys()).filter((slot: number): boolean => slot !== own);
+      const parts: number[] = Array.from(coupling.coordinates.keys()).filter(
+        (slot: number): boolean => slot !== own,
+      );
       const share = (slot: number): number => -factors[slot]! / factors[own]!;
-      const moving: number[] = parts.filter((slot: number): boolean => joints.coordinates[coupling.coordinates[slot]!] !== null);
+      const moving: number[] = parts.filter(
+        (slot: number): boolean => joints.coordinates[coupling.coordinates[slot]!] !== null,
+      );
       const constant: number = parts
         .filter((slot: number): boolean => !moving.includes(slot))
         .reduce((sum: number, slot: number): number => sum + share(slot) * joints.still[coupling.coordinates[slot]!]!, most / factors[own]!);
-      if (moving.length === 0) return [[coupling.coordinates[own]!, Float64Array.of(constant)]];
-      return [[
-        coupling.coordinates[own]!,
-        foldCurve(followSum(moving.map((slot: number) => joints.coordinates[coupling.coordinates[slot]!]!), moving.map(share), constant)),
-      ]];
+      if (moving.length === 0)
+        return [[coupling.coordinates[own]!, Float64Array.of(constant)]];
+      return [
+        [
+          coupling.coordinates[own]!,
+          foldCurve(
+            followSum(
+              moving.map(
+                (slot: number) => joints.coordinates[coupling.coordinates[slot]!]!,
+              ),
+              moving.map(share),
+              constant,
+            ),
+          ),
+        ],
+      ];
     }
-    if (coupling.type === "rod" || coupling.type === "swing") {
-      const { follower } = coupling;
-      const leaders: readonly number[] = AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower);
-      if (known.has(follower) || !leaders.every((leader: number): boolean => known.has(leader))) return null;
-      const own: IAutoMovieStagedCurve | Float64Array | null = followLed(rig, { coupling, follower, leaders }, joints, life, near(follower), tolerance.time);
+    if (coupling.type !== "latch" && coupling.type !== "loop") {
+      const follower: number | undefined = Room.followersOf(coupling).find(
+        (one: number): boolean => !known.has(one),
+      );
+      if (follower === undefined) return null;
+      const leaders: readonly number[] = Room.leadersOf(coupling, follower);
+      if (!leaders.every((leader: number): boolean => known.has(leader)))
+        return null;
+      const own: IAutoMovieStagedCurve | Float64Array | null = followLed(
+        rig,
+        { coupling, follower, leaders },
+        joints,
+        life,
+        near(follower),
+        tolerance.time,
+      );
       return own === null ? [] : [[follower, own]];
     }
     if (coupling.type !== "loop") return null;
     const [first, second, ...more]: readonly number[] = couplingCoordinates(rig, coupling)
       .filter((one: number): boolean => !known.has(one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most);
-    if (first === undefined || second === undefined || more.length > 0) return null;
+    if (first === undefined || second === undefined || more.length > 0)
+      return null;
     const both = followRing(rig, coupling, [first, second], joints, life, {
-      distance: tolerance.distance, time: tolerance.time, values: [near(first), near(second)],
+      distance: tolerance.distance,
+      time: tolerance.time,
+      values: [near(first), near(second)],
     });
-    return both === null ? [] : [[first, both[0]], [second, both[1]]];
+    return both === null
+      ? []
+      : [
+          [first, both[0]],
+          [second, both[1]],
+        ];
   };
 
   for (;;) {
@@ -99,14 +145,20 @@ export function followCouplings(
       const followed: IFollowed | null = follow(coupling);
       if (followed === null) continue;
       used = coupling;
-      const starts = ([, own]: IFollowed[number]): number => (own instanceof Float64Array ? own[0]! : readKnot(own, life.start, "right").value[0]!);
+      const starts = ([, own]: IFollowed[number]): number => (own instanceof Float64Array
+        ? own[0]!
+        : readKnot(own, life.start, "right").value[0]!);
       const agrees: boolean = followed.every((part): boolean =>
         !statedStart(staging, body, part[0]).value || Math.abs(starts(part) - joints.still[part[0]]!) <= near(part[0]));
       if (agrees)
         for (const part of followed) {
           const [one, own] = part;
           // What stands within the tolerance keeps its value to the last bit.
-          if (own instanceof Float64Array && Math.abs(own[0]! - joints.still[one]!) <= near(one)) continue;
+          if (
+            own instanceof Float64Array &&
+            Math.abs(own[0]! - joints.still[one]!) <= near(one)
+          )
+            continue;
           joints.still[one] = starts(part);
           joints.coordinates[one] = own instanceof Float64Array ? null : own;
         }
@@ -123,3 +175,8 @@ export function followCouplings(
     else return joints;
   }
 }
+
+type IJoints = Pick<IAutoMovieResolvedPieces, "coordinates" | "still">;
+
+/** The curve or the value of each coordinate that follows. */
+type IFollowed = readonly (readonly [coordinate: number, laid: IAutoMovieStagedCurve | Float64Array])[];

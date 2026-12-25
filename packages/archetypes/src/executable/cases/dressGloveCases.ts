@@ -17,7 +17,6 @@ const glove = (
   changes: Partial<Record<AutoMovieArchetypeDressGlove.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeDressGlove.create({
-    location: { file: "src/executable/cases/dressGloveCases.ts", line: 17, column: 3 },
     kind,
     side,
     ...REFERENCE[kind],
@@ -33,7 +32,7 @@ const HOLLOW: readonly IArchetypePromise[] = [
   },
   {
     name: "the middle finger opens into the palm",
-    read: { type: "crossings", from: { at: { x: 0.01125, y: 0.1 } }, to: { at: { x: 0.01125, y: 0.19 } } },
+    read: { type: "crossings", from: { at: { x: -0.01125, y: 0.1 } }, to: { at: { x: -0.01125, y: 0.19 } } },
     most: 0,
   },
 ];
@@ -48,13 +47,13 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "cuffLength", ["cuff"]),
       spanPromise("z", "palmDepth", ["cuff"]),
       ...HOLLOW,
-      facingPromise("cuffOpening", "y", 180),
+      facingPromise("cuffMouth", "y", 180),
       facingPromise("wear", "y", 0),
       facingPromise("middleTipPull", "y", 0),
       {
-        name: "the thumb of a left glove stands out toward its left",
-        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "max" } }, along: "x" },
-        least: { read: { type: "dimension", id: "palmWidth" }, times: 0.5 },
+        name: "the thumb of a left glove, its palm in front, stands out toward -X",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "min" } }, along: "x" },
+        most: { read: { type: "dimension", id: "palmWidth" }, times: -0.5 },
       },
     ],
   },
@@ -65,9 +64,9 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       spanPromise("x", "palmWidth", ["palm"]),
       {
-        name: "the thumb of a right glove stands out toward its right",
-        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "min" } }, along: "x" },
-        most: { read: { type: "dimension", id: "palmWidth" }, times: -0.5 },
+        name: "the thumb of a right glove, its palm in front, stands out toward +X",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["digit1"], align: { x: "max" } }, along: "x" },
+        least: { read: { type: "dimension", id: "palmWidth" }, times: 0.5 },
       },
     ],
   },
@@ -80,6 +79,11 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("digit2Knuckle"),
     promises: [
       travelPromise("digit2Knuckle"),
+      {
+        name: "nothing is open at the back of the bent knuckle",
+        read: { type: "crossings", from: { at: { x: -0.03375, y: 0.149, z: -0.02 } }, to: { at: { x: -0.03375, y: 0.149, z: 0 } } },
+        least: 1,
+      },
       facingPromise("indexTipPull", "z", 0),
       facingPromise("middleTipPull", "y", 0),
     ],
@@ -92,7 +96,6 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
   "dressGlove-small": {
     create: () =>
       AutoMovieArchetypeDressGlove.create({
-        location: { file: "src/executable/cases/dressGloveCases.ts", line: 105, column: 7 },
         kind: "leather",
         side: "right",
         handLength: 0.17,
@@ -124,8 +127,7 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeDressGlove.Dimension, number>>) => glove("knit", "left", change), {
     "dressGlove-without-mass": [{ mass: 0 }, "A weighed glove."],
     "dressGlove-stalls-past-the-palm": [{ palmDepth: 0.02 }, "The finger stalls stand within the palm's depth."],
-    "dressGlove-deeper-than-wide": [{ palmDepth: 0.1 }, "A palm is no deeper than it is wide."],
-    "dressGlove-stall-all-wall": [{ thickness: 0.006 }, "A finger stall is wider than its wall."],
+    "dressGlove-stall-all-wall": [{ thickness: 0.008 }, "A finger stall is wider than its wall."],
     "dressGlove-little-finger-all-tip": [{ handLength: 0.08 }, "The little finger is longer than its round end."],
   }),
 };

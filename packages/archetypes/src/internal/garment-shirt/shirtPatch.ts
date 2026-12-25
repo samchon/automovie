@@ -1,6 +1,8 @@
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { chestPocket } from "./chestPocket";
 import { shirtArmhole } from "./shirtArmhole";
 import { shirtNeck } from "./shirtNeck";
 import { shirtPocket } from "./shirtPocket";
@@ -12,6 +14,10 @@ import { shirtPocket } from "./shirtPocket";
 export function shirtPatch(params: Shirt.IParams): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
+  const pocket: Shirt.IPocket = chestPocket(params);
+  // An estimate: the sewn edges are turned once, and the mouth twice. It changes how thick
+  // and stiff the rim of the pocket is.
+  const { pocket: sewn = 2, pocketMouth: mouth = 3 } = params.plies ?? {};
   return {
     pieces: [
       {
@@ -29,7 +35,7 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
         points: [
           ...shirtNeck(params, left.shoulder, "front").points,
           ...shirtArmhole({ side: "left", face: "front", depth }),
-          ...shirtPocket(depth),
+          ...shirtPocket(params),
         ],
         runs: [
           { id: "inner", from: "pocketInner", allowance: seam },
@@ -54,19 +60,22 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
         },
       },
     ],
-    // The mouth is turned twice, and the sewn edges once.
-    finishes: [{ opening: "breastPocket", plies: 2 }, { opening: "breastPocket.mouth", plies: 3 }],
+    finishes: [{ opening: "breastPocket", plies: sewn }, { opening: "breastPocket.mouth", plies: mouth }],
     sites: [
       {
         type: "socket",
         id: "pocketOpeningLeft",
-        depth: depth / 2,
+        depth: depth * pocket.depth,
         at: {
           type: "line",
           piece: "left.front",
           points: ["pocketOuter", "pocketInner"],
         },
       },
+    ],
+    limits: [
+      ...garmentLimits("breastPocket", pocket, ["centre", "angle"], { reason: "a pocket has a place on the front" }),
+      ...garmentLimits("breastPocket", pocket, ["width", "depth"], { above: 0, reason: "a measure is positive" }),
     ],
   };
 }

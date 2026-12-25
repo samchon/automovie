@@ -6,7 +6,7 @@ export interface IHumanOralTransfer {
     turn?: (point: readonly number[], out: number[]) => void,
   ) => void;
 
-  /** Skin that may move even when the donor has no sample there. */
+  /** Skin that may move even where no channel moves it. */
   vertices: readonly number[];
 
   /** Redistribute the jaw share with the same weights as the displacements. */

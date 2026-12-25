@@ -4,12 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
-  Partial<IAutoMovieVector3>,
-  D
->;
-
 /**
  * A straight round bar between two points of the model's own frame, its local
  * `+Y` from the first to the second.
@@ -42,3 +36,9 @@ export function rodPart<D extends string>(
     color,
   };
 }
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
+  Partial<IAutoMovieVector3>,
+  D
+>;

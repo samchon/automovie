@@ -8,8 +8,9 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieTransform,
+  IAutoMovieRigidTransform,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
@@ -17,29 +18,21 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
-import { CONTACT_BINDING } from "../skeletal-pose/CONTACT_BINDING";
-import type { IContactBinding } from "../skeletal-pose/IContactBinding";
-import type { IContactMesh } from "../skeletal-pose/IContactMesh";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createSparseMorphUniforms } from "../skeletal-pose/createSparseMorphUniforms";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { syncSparseMorphUniforms } from "../skeletal-pose/syncSparseMorphUniforms";
+import { bendTube } from "../test/render/bendTube";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { createTubeRig } from "../test/render/createTubeRig";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
+import { readSkinSlopes } from "./readSkinSlopes";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
-const IDENTITY_ROTATION: IAutoMovieTransform["rotation"] = {
-  x: 0,
-  y: 0,
-  z: 0,
-  w: 1,
-};
-const UNIT_SCALE: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
 
 /** Widened rest shape: radius half again as wide, lifted 0.1 m. */
 function widenedPositions(mesh: IAutoMovieMesh): number[] {
@@ -123,14 +116,6 @@ function compareRest(
   }
 }
 
-/** The tube bent at its middle joint, which drives both of its targets. */
-function tubePose(flexion: number): IAutoMoviePose {
-  return {
-    skeleton: "tube-rig",
-    root: null,
-    joints: [{ bone: "spine", flexion, abduction: null, twist: null }],
-  };
-}
 
 /** The posed position of each source vertex, the same on every piece. */
 function drawnBy(
@@ -299,11 +284,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
 
       // A neutral pose reproduces the widened shape, bit close to a model
       // prepared from the widened arrays outright.
-      const neutral: IAutoMoviePose = {
-        skeleton: "tube-rig",
-        root: null,
-        joints: [],
-      };
+      const neutral: IAutoMovieRigPose = bendTube();
       a.applyPose(neutral);
       fresh.applyPose(neutral);
       comparePosed(a, update);
@@ -368,11 +349,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         () => a.applyShape({ positions: new Map([["tube", second]]) }),
         /disposed/,
       );
-      const pose: IAutoMoviePose = {
-        skeleton: "tube-rig",
-        root: null,
-        joints: [{ bone: "spine", flexion: 30, abduction: null, twist: null }],
-      };
+      const pose: IAutoMovieRigPose = bendTube(30);
       b.applyPose(pose);
       compareRest(b, mesh.positions);
     } finally {
@@ -381,20 +358,16 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("moves bone rest frames through inverse binds and the rebound pose writer", (): void => {
+  test("moves links at rest through inverse binds and the rebound pose writer", (): void => {
     const model: IAutoMovieModel = createSkinnedTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
     const mesh: IAutoMovieMesh = geometry.mesh;
-    const movedRest: IAutoMovieTransform = {
-      translation: { x: 0, y: 1.3, z: 0 },
-      rotation: IDENTITY_ROTATION,
-      scale: UNIT_SCALE,
-    };
+    const moved: IAutoMovieSkinRig = createTubeRig({ x: 0, y: 1.3, z: 0 });
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const a: IAutoMovieRenderModelInstance = template.instantiate();
     const patchedModel: IAutoMovieModel = createSkinnedTubeModel();
-    patchedModel.skeleton!.bones[1]!.rest = movedRest;
+    patchedModel.rig = moved;
     const patchedTemplate: IAutoMovieRenderPreparedModel =
       prepareSceneModel(patchedModel);
     const reference: IAutoMovieRenderModelInstance =
@@ -407,9 +380,9 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.ok(
         Math.abs(piece.skeleton.boneInverses[1]!.elements[13]! + 1) < 1e-7,
       );
-      a.applyShape({ restTransforms: { spine: movedRest } });
+      a.applyShape({ rig: moved });
 
-      // The rest translation persists on the live bone, and the inverse bind
+      // The place at rest persists on the live bone, and the inverse bind
       // follows it without disturbing the neutral articulation.
       const spine: THREE.Object3D | undefined = a.model.bones.get("spine");
       assert.ok(spine);
@@ -418,21 +391,13 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         Math.abs(piece.skeleton.boneInverses[1]!.elements[13]! + 1.3) < 1e-7,
       );
       assert.ok(Math.abs(piece.skeleton.boneInverses[0]!.elements[13]!) < 1e-7);
-      const neutral: IAutoMoviePose = {
-        skeleton: "tube-rig",
-        root: null,
-        joints: [],
-      };
+      const neutral: IAutoMovieRigPose = bendTube();
       a.applyPose(neutral);
       comparePosed(a, mesh.positions);
 
       // The rebound pose writer articulates about the moved joint centre,
-      // matching a rig prepared around the moved rest frame outright.
-      const bent: IAutoMoviePose = {
-        skeleton: "tube-rig",
-        root: null,
-        joints: [{ bone: "spine", flexion: 60, abduction: null, twist: null }],
-      };
+      // matching a model prepared with the moved rig outright.
+      const bent: IAutoMovieRigPose = bendTube(60);
       a.applyPose(bent);
       reference.applyPose(bent);
       const pieceReference: PosedSkinnedMesh = reference.model.parts.get(
@@ -466,20 +431,13 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const normals: number[] = radialNormals(update);
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const a: IAutoMovieRenderModelInstance = template.instantiate();
-    const neutral: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
     try {
       a.applyShape({
         positions: new Map([["tube", update]]),
         normals: new Map([["tube", normals]]),
       });
-      a.applyPose({
-        ...neutral,
-        joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-      });
+      a.applyPose(bendTube(150));
       a.applyPose(neutral);
       // The projection's restore writes the rebased rest, not the prepared
       // bake: displaced vertices land back on the widened shape.
@@ -547,11 +505,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const reference: IAutoMovieRenderModelInstance = refTemplate.instantiate();
 
     try {
-      const bentPose: IAutoMoviePose = {
-        skeleton: "tube-rig",
-        root: null,
-        joints: [{ bone: "spine", flexion: 60, abduction: null, twist: null }],
-      };
+      const bentPose: IAutoMovieRigPose = bendTube(60);
       live.applyPose(bentPose);
       sibling.applyPose(bentPose);
       reference.applyPose(bentPose);
@@ -754,13 +708,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         live.applyShape({
           positions: new Map([["tube", posBuffer]]),
           morphDeltas: new Map([["tube", morphUpdates]]),
-          restTransforms: {
-            spine: {
-              translation: { x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 },
-              rotation: IDENTITY_ROTATION,
-              scale: UNIT_SCALE,
-            },
-          },
+          rig: createTubeRig({ x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 }),
         });
         if (step === 0) {
           const pieces: PosedSkinnedMesh[] = piecesOf(live);
@@ -798,7 +746,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("leaves out malformed entries and those of a skeleton-less rig, and names them", (): void => {
+  test("leaves out malformed entries and the rig of a model without one, and names them", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
@@ -806,10 +754,23 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const a: IAutoMovieRenderModelInstance = template.instantiate();
     const update: number[] = widenedPositions(mesh);
-    const rest: IAutoMovieTransform = {
-      translation: { x: 0, y: 1, z: 0 },
-      rotation: IDENTITY_ROTATION,
-      scale: UNIT_SCALE,
+    const drawn: IAutoMovieSkinRig = createTubeRig();
+    const { rig: tree }: IAutoMovieSkinRig = drawn;
+    // The same tree with another name for its second link, and turned upside down.
+    const renamed: IAutoMovieSkinRig = {
+      ...drawn,
+      rig: {
+        ...tree,
+        links: tree.links.map((link) => link.id === "spine" ? { ...link, id: "tail" } : link),
+        joints: tree.joints!.map((joint) => ({ ...joint, child: "tail" })),
+      },
+    };
+    const turned: IAutoMovieSkinRig = {
+      ...drawn,
+      rig: {
+        ...tree,
+        joints: tree.joints!.map((joint) => ({ ...joint, parent: joint.child, child: joint.parent })),
+      },
     };
     try {
       assertNamed(a, (): void => a.applyShape({
@@ -819,14 +780,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
             normals: new Map([["tube", radialNormals(update)]]),
           }), /without positions/);
       assertNamed(a, (): void => a.applyShape({ positions: new Map([["missing", update]]) }), /missing part "missing"/);
-      assertNamed(a, (): void => a.applyShape({
-            restTransforms: { leftUpperArm: rest },
-          }), /missing bone "leftUpperArm"/);
-      assertNamed(a, (): void => a.applyShape({
-            restFrames: {
-              leftUpperArm: { abduction: { sign: 1, neutral: 10 } },
-            },
-          }), /restFrames.*missing bone "leftUpperArm"/);
+      assertNamed(a, (): void => a.applyShape({ rig: renamed }), /link "(spine|tail)" not as the model draws it/);
+      assertNamed(a, (): void => a.applyShape({ rig: turned }), /link "(hips|spine)" not as the model draws it/);
       assertNamed(a, (): void => a.applyShape({
             morphDeltas: new Map([
               [
@@ -889,7 +844,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       id: "rigid",
       name: "rigid",
       origin: "generated",
-      skeleton: null,
       materials: [],
       parts: [
         {
@@ -917,13 +871,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       prepareSceneModel(rigidModel);
     const rigid: IAutoMovieRenderModelInstance = rigidTemplate.instantiate();
     try {
-      assertNamed(rigid, (): void => rigid.applyShape({ restTransforms: { hips: rest } }), /no skeleton/);
-      assertNamed(rigid, (): void => rigid.applyShape({
-            restFrames: {
-              leftUpperArm: { abduction: { sign: 1, neutral: 10 } },
-            },
-          }), /no skeleton/);
-      // Positions still rewrite on a skeleton-less model.
+      assertNamed(rigid, (): void => rigid.applyShape({ rig: drawn }), /the model has none/);
+      // Positions still rewrite on a model without a rig.
       rigid.applyShape({
         positions: new Map([
           ["shell", [0.2, 1.1, 0.3, 0.2, 0.9, 0.3, 0.1, 1.0, 0.4]],
@@ -954,7 +903,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       everywhere[3 * v] = 0.02 + 0.001 * v;
       turned[3 * v + 1] = 0.25;
     }
-    const pose: IAutoMoviePose = tubePose(45);
+    const pose: IAutoMovieRigPose = bendTube(45);
 
     /** What a model with this lower target draws at the pose, by source vertex. */
     function drawnFresh(
@@ -1005,7 +954,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       }
 
       // A pose written after the edit drives the pieces that joined.
-      live.applyPose(tubePose(0));
+      live.applyPose(bendTube(0));
       live.applyPose(pose);
       assertSameDrawing(drawnBy(live), expected);
 
@@ -1073,38 +1022,27 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("isolates contact write bases from mutated caller scratch buffers and skips contact re-instantiation across rig drags", (): void => {
+  test("isolates the rest shape from mutated caller scratch buffers and prepares no strain anew across rig drags", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
     const mesh: IAutoMovieMesh = geometry.mesh;
-    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+    /** Reads of the greatest strain, which every preparation makes. */
+    let strainReads: number = 0;
+    mesh.skin!.strain = {
+      get maximum(): number {
+        ++strainReads;
+        return 2;
+      },
+      radii: [0.2, 0.2],
+    };
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
-    const neutral: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [],
-    };
-    const bent: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const bent: IAutoMovieRigPose = bendTube(150);
 
     try {
-      // Count any re-invocation of CONTACT_BINDING during rig drags (must remain 0).
-      let contactBindCalls: number = 0;
-      const partMesh: IContactMesh = live.model.parts.get("tube") as IContactMesh;
-      const origBind: IContactBinding | null | undefined =
-        partMesh[CONTACT_BINDING];
-      if (origBind == null)
-        throw new Error("expected tube part to expose CONTACT_BINDING");
-      partMesh[CONTACT_BINDING] = () => {
-        ++contactBindCalls;
-        return origBind();
-      };
-
       // First enter a bent pose with active strain offsets.
       live.applyPose(bent);
 
@@ -1119,35 +1057,22 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       live.applyShape({
         positions: new Map([["tube", posScratch]]),
         normals: new Map([["tube", normScratch]]),
-        restTransforms: {
-          spine: {
-            translation: { x: 0, y: 1.15, z: 0 },
-            rotation: IDENTITY_ROTATION,
-            scale: UNIT_SCALE,
-          },
-        },
-        restFrames: {
-          spine: { flexion: { sign: 1, neutral: 2 } },
-        },
+        rig: createTubeRig({ x: 0, y: 1.15, z: 0 }),
       });
 
       // Clobber caller scratch arrays right after applyShape.
       posScratch.fill(999);
       normScratch.fill(-999);
 
-      // Repeated rig-only slider drags never re-instantiate contact projectors.
+      // Repeated rig-only slider drags prepare nothing until a pose is drawn.
+      const readsBefore: number = strainReads;
+      assert.ok(readsBefore > 0);
       for (let step: number = 0; step < 5; ++step) {
         live.applyShape({
-          restTransforms: {
-            spine: {
-              translation: { x: 0, y: 1.15 + step * 0.01, z: 0 },
-              rotation: IDENTITY_ROTATION,
-              scale: UNIT_SCALE,
-            },
-          },
+          rig: createTubeRig({ x: 0, y: 1.15 + step * 0.01, z: 0 }),
         });
       }
-      assert.equal(contactBindCalls, 0);
+      assert.equal(strainReads, readsBefore);
 
       // Re-enter bent pose and return to neutral: restore must read copied rest bases, never 999.
       live.applyPose(bent);
@@ -1173,7 +1098,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("preserves zero lazy boxing across prepareSceneModel, instantiate and prepareRenderContact (#5148)", (): void => {
+  test("draws and poses a model of typed arrays without writing them", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
@@ -1183,37 +1108,16 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const typedPositions: Float32Array = Float32Array.from(mesh.positions);
     const typedNormals: Float32Array = Float32Array.from(mesh.normals!);
     const typedIndices: Uint16Array = Uint16Array.from(mesh.indices!);
-    attachPreparedMeshBuffers(mesh, {
-      positions: typedPositions,
-      normals: typedNormals,
-      indices: typedIndices,
-    });
+    Object.assign(mesh, { positions: typedPositions, normals: typedNormals, indices: typedIndices });
+    const before: IAutoMovieMesh = structuredClone(mesh);
 
-    // Replace lazy getters with counting spies to assert zero boxing during prepare + instantiate + pose.
-    let boxingCalls: number = 0;
-    for (const key of ["positions", "normals", "indices"] as const) {
-      const desc = Object.getOwnPropertyDescriptor(mesh, key)!;
-      Object.defineProperty(mesh, key, {
-        enumerable: true,
-        configurable: true,
-        get(): unknown {
-          ++boxingCalls;
-          return desc.get!.call(mesh);
-        },
-        set: desc.set,
-      });
-    }
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
     try {
-      assert.equal(boxingCalls, 0);
-      live.applyPose({
-        skeleton: "tube-rig",
-        root: null,
-        joints: [{ bone: "spine", flexion: 90, abduction: null, twist: null }],
-      });
-      assert.equal(boxingCalls, 0);
+      assert.deepEqual(mesh, before);
+      live.applyPose(bendTube(90));
+      assert.deepEqual(mesh, before);
     } finally {
       live.dispose();
       template.dispose(true);
@@ -1229,11 +1133,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
 
     const widened: number[] = widenedPositions(baseMesh);
     const explicitNormals: number[] = radialNormals(widened);
-    const bent: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const bent: IAutoMovieRigPose = bendTube(150);
 
     const refExplicitModel: IAutoMovieModel = createMorphRegionTubeModel();
     const refExplicitGeo = refExplicitModel.parts[0]!.geometry;
@@ -1401,15 +1301,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const refSubset: IAutoMovieRenderModelInstance =
       refSubsetTemplate.instantiate();
 
-    const neutral: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [],
-    };
-    const bent: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const bent: IAutoMovieRigPose = bendTube(150);
 
     function setCheekWeight(
       instance: IAutoMovieRenderModelInstance,
@@ -1597,17 +1490,14 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("rebinds pose topology and refreshes all contact/strain parts on restTransforms translation and rotation (#5154)", (): void => {
+  test("rebinds pose topology and refreshes all contact/strain parts when a link at rest moves and turns (#5154)", (): void => {
     const halfAngle: number = (20 * Math.PI) / 360;
-    const rotatedRest: IAutoMovieTransform = {
-      translation: { x: 0.03, y: 1.22, z: -0.02 },
-      rotation: { x: 0, y: 0, z: Math.sin(halfAngle), w: Math.cos(halfAngle) },
-      scale: UNIT_SCALE,
-    };
+    const rotated: IAutoMovieSkinRig = createTubeRig(
+      { x: 0.03, y: 1.22, z: -0.02 },
+      { x: 0, y: 0, z: Math.sin(halfAngle), w: Math.cos(halfAngle) },
+    );
 
-    function buildTwoPartStrainedModel(
-      spineRest?: IAutoMovieTransform,
-    ): IAutoMovieModel {
+    function buildTwoPartStrainedModel(rig?: IAutoMovieSkinRig): IAutoMovieModel {
       const primary: IAutoMovieModel = createMorphRegionTubeModel();
       const secondary: IAutoMovieModel = createSkinnedTubeModel();
       assert.equal(primary.parts[0]!.geometry.type, "mesh");
@@ -1620,7 +1510,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         maximum: 2,
         radii: [0.2, 0.2],
       };
-      if (spineRest !== undefined) primary.skeleton!.bones[1]!.rest = spineRest;
+      if (rig !== undefined) primary.rig = rig;
       return {
         ...primary,
         parts: [
@@ -1635,33 +1525,23 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
 
     const baseModel: IAutoMovieModel = buildTwoPartStrainedModel();
-    const refModel: IAutoMovieModel = buildTwoPartStrainedModel(rotatedRest);
+    const refModel: IAutoMovieModel = buildTwoPartStrainedModel(rotated);
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(baseModel);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
     const refTemplate: IAutoMovieRenderPreparedModel =
       prepareSceneModel(refModel);
     const reference: IAutoMovieRenderModelInstance = refTemplate.instantiate();
 
-    const neutral: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [],
-    };
-    const bent: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const bent: IAutoMovieRigPose = bendTube(150);
 
     try {
-      // Pass a mutable caller scratch transform and clobber it immediately after applyShape.
-      const scratchRest: IAutoMovieTransform = {
-        translation: { ...rotatedRest.translation },
-        rotation: { ...rotatedRest.rotation },
-        scale: { ...rotatedRest.scale },
-      };
-      live.applyShape({ restTransforms: { spine: scratchRest } });
-      (scratchRest.translation as { x: number; y: number; z: number }).y = 999;
-      (scratchRest.rotation as { x: number; y: number; z: number; w: number }).w = 0;
+      // Pass a rig of the caller and clobber it immediately after applyShape.
+      const scratch: IAutoMovieSkinRig = structuredClone(rotated);
+      live.applyShape({ rig: scratch });
+      const { frame }: { readonly frame: IAutoMovieRigidTransform } = scratch.rig.joints![0]!;
+      Object.assign(frame.position, { y: 999 });
+      Object.assign(frame.rotation, { w: 0 });
 
       // Neutral pose must inject zero phantom strain shifts on both parts.
       const neutralMoved: number[] = [];
@@ -1736,7 +1616,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("preserves zero lazy boxing and stable GPU resources across repeated applyShape + applyPose drags (#5148 + #5154)", (): void => {
+  test("keeps the arrays of the model and the GPU resources through repeated applyShape + applyPose drags (#5154)", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
@@ -1746,33 +1626,13 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const typedPositions: Float32Array = Float32Array.from(mesh.positions);
     const typedNormals: Float32Array = Float32Array.from(mesh.normals!);
     const typedIndices: Uint16Array = Uint16Array.from(mesh.indices!);
-    attachPreparedMeshBuffers(mesh, {
-      positions: typedPositions,
-      normals: typedNormals,
-      indices: typedIndices,
-    });
+    Object.assign(mesh, { positions: typedPositions, normals: typedNormals, indices: typedIndices });
+    const before: IAutoMovieMesh = structuredClone(mesh);
 
-    let boxingCalls: number = 0;
-    for (const key of ["positions", "normals", "indices"] as const) {
-      const desc = Object.getOwnPropertyDescriptor(mesh, key)!;
-      Object.defineProperty(mesh, key, {
-        enumerable: true,
-        configurable: true,
-        get(): unknown {
-          ++boxingCalls;
-          return desc.get!.call(mesh);
-        },
-        set: desc.set,
-      });
-    }
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
-    const bent: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [{ bone: "spine", flexion: 120, abduction: null, twist: null }],
-    };
+    const bent: IAutoMovieRigPose = bendTube(120);
 
     try {
       const posBuf: Float32Array = typedPositions.slice();
@@ -1790,13 +1650,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
             [{ name: "lower", indices: lowerIndices, positions: lowerBuf, normals: null }],
           ],
         ]),
-        restTransforms: {
-          spine: {
-            translation: { x: 0, y: 1.05, z: 0 },
-            rotation: IDENTITY_ROTATION,
-            scale: UNIT_SCALE,
-          },
-        },
+        rig: createTubeRig({ x: 0, y: 1.05, z: 0 }),
       });
       live.applyPose(bent);
       const detachedGeos: THREE.BufferGeometry[] = piecesOf(live).map(
@@ -1832,13 +1686,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
               ],
             ],
           ]),
-          restTransforms: {
-            spine: {
-              translation: { x: 0, y: 1 + 0.002 * step, z: 0 },
-              rotation: IDENTITY_ROTATION,
-              scale: UNIT_SCALE,
-            },
-          },
+          rig: createTubeRig({ x: 0, y: 1 + 0.002 * step, z: 0 }),
         });
         live.applyPose(bent);
         piecesOf(live).forEach((p: PosedSkinnedMesh, k: number): void => {
@@ -1846,7 +1694,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           assert.strictEqual(readSparseMorphLayout(p.geometry), detachedLayouts[k]);
         });
       }
-      assert.equal(boxingCalls, 0);
+      assert.deepEqual(mesh, before);
     } finally {
       live.dispose();
       template.dispose(true);
@@ -1889,11 +1737,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       prepareSceneModel(refModel);
     const reference: IAutoMovieRenderModelInstance = refTemplate.instantiate();
 
-    const bent: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const bent: IAutoMovieRigPose = bendTube(150);
 
     try {
       const pinVertex: number = 16 * 8;
@@ -1992,6 +1836,9 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       for (const piece of pieces)
         totalDrawnVertices += piece.geometry.getAttribute("position").count;
       const expectedRestUploadBytes: number = totalDrawnVertices * 3 * 4 * 2;
+      // The skin also keeps its place at rest and the slopes of its weights.
+      const slopeBytes: number = readSkinSlopes(pieces[0]!.geometry)!.texture.image.data!.byteLength;
+      const expectedRestBytes: number = expectedRestUploadBytes * 1.5 + slopeBytes;
 
       // 1. Empty update emits all-zero diagnostics and detaches nothing.
       const events: IAutoMovieRenderShapeDiagnostics[] = [];
@@ -2035,7 +1882,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(firstRest.morphUploadBytes, 0);
       assert.equal(
         firstRest.detachedGpuBytes.geometryBytes,
-        expectedRestUploadBytes,
+        expectedRestBytes,
       );
       assert.equal(firstRest.detachedGpuBytes.morphEntryBytes, 0);
       assert.equal(
@@ -2060,7 +1907,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(steadyRest.restUploadBytes, expectedRestUploadBytes / 2);
       assert.equal(
         steadyRest.detachedGpuBytes.totalBytes,
-        expectedRestUploadBytes,
+        expectedRestBytes,
       );
 
       // 4. First morphDeltas write detaches CSR entry textures once while geometries stay reused.
@@ -2107,19 +1954,13 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       );
       assert.equal(
         firstMorph.detachedGpuBytes.totalBytes,
-        expectedRestUploadBytes + expectedMorphEntryBytes,
+        expectedRestBytes + expectedMorphEntryBytes,
       );
 
       // 5. Steady-state unchanged morph + changed rig update skips redundant morph upload and reports exact rig counters.
       live.applyShape({
         morphDeltas: new Map([["tube", morphUpdates]]),
-        restTransforms: {
-          spine: {
-            translation: { x: 0, y: 1.05, z: 0 },
-            rotation: IDENTITY_ROTATION,
-            scale: UNIT_SCALE,
-          },
-        },
+        rig: createTubeRig({ x: 0, y: 1.05, z: 0 }),
         onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
           events.push(d);
         },
@@ -2135,7 +1976,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(steadyMorphRig.poseWriterRebound, true);
       assert.equal(
         steadyMorphRig.detachedGpuBytes.totalBytes,
-        expectedRestUploadBytes + expectedMorphEntryBytes,
+        expectedRestBytes + expectedMorphEntryBytes,
       );
       assert.equal(sibling.detachedGpuBytes!.totalBytes, 0);
 
@@ -2177,24 +2018,14 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           normals: null,
         }),
       );
-      const spineRest: IAutoMovieTransform = {
-        translation: { x: 0, y: 1.08, z: 0 },
-        rotation: IDENTITY_ROTATION,
-        scale: UNIT_SCALE,
-      };
-      const mutableFrames: {
-        spine: { flexion: { sign: 1 | -1; neutral: number } };
-      } = {
-        spine: { flexion: { sign: 1, neutral: 12 } },
-      };
+      const callerRig: IAutoMovieSkinRig = structuredClone(createTubeRig({ x: 0, y: 1.08, z: 0 }));
 
       // 1. Initial detach keeps updateRanges empty for full GPU buffer/storage initialization.
       live.applyShape({
         positions: new Map([["tube", posBuf]]),
         normals: new Map([["tube", normBuf]]),
         morphDeltas: new Map([["tube", morphUpdates]]),
-        restTransforms: { spine: spineRest },
-        restFrames: mutableFrames,
+        rig: callerRig,
       });
       const pieces: PosedSkinnedMesh[] = piecesOf(live);
       const versionsAfterFirst: (number | undefined)[] = pieces.map(
@@ -2222,8 +2053,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         positions: new Map([["tube", posBuf]]),
         normals: new Map([["tube", normBuf]]),
         morphDeltas: new Map([["tube", morphUpdates]]),
-        restTransforms: { spine: spineRest },
-        restFrames: mutableFrames,
+        rig: callerRig,
         onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
           repeatDiag = d;
         },
@@ -2307,11 +2137,13 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(sawQueuedPartialRanges, true);
       assert.equal(sawMorphLayout, true);
 
-      // 4. Mutating caller restFrames after snapshot still triggers rebind cleanly.
-      mutableFrames.spine.flexion.neutral = 20;
+      // 4. A range that the caller changes in its own rig binds the poses anew and moves no link.
+      const { motion } = callerRig.rig.joints![0]!;
+      assert.equal(motion.type, "axes");
+      Object.assign(motion.axes[0]!, { range: { least: -20, most: 20 } });
       let frameChangeDiag: IAutoMovieRenderShapeDiagnostics | undefined;
       live.applyShape({
-        restFrames: mutableFrames,
+        rig: callerRig,
         onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
           frameChangeDiag = d;
         },
@@ -2353,16 +2185,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
-    const neutralPose: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [],
-    };
-    const bentPose: IAutoMoviePose = {
-      skeleton: "tube-rig",
-      root: null,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const neutralPose: IAutoMovieRigPose = bendTube();
+    const bentPose: IAutoMovieRigPose = bendTube(150);
 
     try {
       const posBuf: Float64Array = Float64Array.from(mesh.positions);
@@ -2594,11 +2418,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       pairs: [[0, 1]],
       clearance: 0.00025,
     };
-    const neutral: IAutoMoviePose = { skeleton: "tube-rig", root: null, joints: [] };
-    const bent: IAutoMoviePose = {
-      ...neutral,
-      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
-    };
+    const neutral: IAutoMovieRigPose = bendTube();
+    const bent: IAutoMovieRigPose = bendTube(150);
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
     const sibling: IAutoMovieRenderModelInstance = template.instantiate();
@@ -2625,7 +2446,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(live.shapeRevision, 0);
       live.applyPose(neutral);
       live.applyShape({});
-      live.applyShape({ restTransforms: { spine: model.skeleton!.bones[1]!.rest } });
+      live.applyShape({ rig: createTubeRig() });
       assert.equal(live.shapeRevision, 0);
 
       // A rest write after contact keeps the contact copies, so geometry
@@ -2641,7 +2462,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       live.applyShape({ positions: new Map([["tube", widened]]) });
       assert.equal(live.shapeRevision, 1);
 
-      // Normals, morph deltas and bone rests each advance it once.
+      // Normals, morph deltas and a moved link each advance it once.
       live.applyShape({
         positions: new Map([["tube", widened]]),
         normals: new Map([["tube", radialNormals(widened)]]),
@@ -2659,9 +2480,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       });
       assert.equal(live.shapeRevision, 3);
       live.applyShape({
-        restTransforms: {
-          spine: { translation: { x: 0, y: 1.05, z: 0 }, rotation: IDENTITY_ROTATION, scale: UNIT_SCALE },
-        },
+        rig: createTubeRig({ x: 0, y: 1.05, z: 0 }),
       });
       assert.equal(live.shapeRevision, 4);
 

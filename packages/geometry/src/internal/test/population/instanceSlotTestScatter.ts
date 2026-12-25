@@ -1,4 +1,4 @@
-import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
+import type { IAutoMoviePopulationMembers } from "@automovie/interface";
 import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacement";
 
 /**
@@ -6,11 +6,11 @@ import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacem
  */
 export function instanceSlotTestScatter(
   facingDeg: number,
-): IAutoMovieInstanceSetPlacement {
+): IAutoMoviePopulationMembers {
   return placement({
     count: 64,
     facingDeg,
     anchor: { x: 3, y: 0, z: 4 },
-    layout: { kind: "scatter", radius: 5 },
+    layout: { kind: "scatter", over: { radius: 5 } },
   });
 }

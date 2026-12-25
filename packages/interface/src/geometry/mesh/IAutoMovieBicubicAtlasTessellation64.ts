@@ -31,9 +31,10 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     boundaryAuthorities?: readonly IBoundaryAuthority[];
     /**
      * Side restrictions and independent render-normal fans. A side without one
-     * is the cubic of its own four control ids: sides with the same four ids are
-     * one shared edge with one shared normal, and inherit the restriction that
-     * one of them declares.
+     * is bound over [0, 1] to the cubic of its own four control ids: sides with
+     * the same four ids are one shared edge, and take the restriction that one
+     * of them declares. At one boundary point all sides without a stated fan
+     * share one normal.
      */
     boundaryBindings?: readonly IBoundaryBinding[];
     /**
@@ -189,6 +190,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     /**
      * Unique nonblank authority name within this input; coordinate equality
      * does not equate different names.
+     *
+     * @minLength 1
      */
     id: string;
 
@@ -244,6 +247,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * Nonblank render-normal sharing identity at a physical boundary point.
      * Equal fan IDs reuse the first emitted normal/index; different fans retain
      * distinct indices at the same physical position.
+     *
+     * @minLength 1
      */
     normalFan: string;
   }

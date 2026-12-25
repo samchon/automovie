@@ -14,7 +14,11 @@ import {
   rebindRecoveryCurveAuthorities as rebindRecoveryCurveAuthoritiesImplementation,
 } from "../internal/curve-conversion/rebindRecoveryCurveAuthorities";
 
-/** Converts saved cubics and their coefficient publications between bases. */
+/**
+ * Converts saved cubics and their coefficient publications between bases.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryCurveConversion {
   /**
    * Returns a fresh Bernstein cubic with the saved physical and phase units.

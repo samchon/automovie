@@ -1,4 +1,9 @@
-import type { IAutoMovieInstantReference, IAutoMovieResolvedDuration, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
+import { AutoMovieKinematicsStagingNaming } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,10 +13,7 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { onBody } from "../test/trial/onBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import { carryState } from "./carryState";
-import { durationKeys } from "./durationKeys";
-import { momentKeys } from "./momentKeys";
 import { passMoments } from "./passMoments";
-import { passedTimes } from "./passedTimes";
 
 /** The box goes to places, each at its own moment. */
 const goes = (...at: readonly (readonly [string, IAutoMovieInstantReference])[]) =>
@@ -26,27 +28,28 @@ describe("The names of moments and durations", (): void => {
 
   test("each has one of its own, also at an offset and at a share", (): void => {
     for (const staging of [few, more]) {
-      const keys = momentKeys(staging);
+      const keys = AutoMovieKinematicsStagingNaming.nameMoments(staging);
       assert.equal(new Set(keys).size, staging.moments.length);
-      assert.equal(new Set(durationKeys(staging, keys)).size, staging.durations.length);
+      assert.equal(new Set(AutoMovieKinematicsStagingNaming.nameDurations(staging, keys)).size, staging.durations.length);
     }
   });
 
   test("another reading has the same name for the same moment", (): void => {
     assert.notEqual(numberOf(few, "last"), numberOf(more, "last"));
-    for (const id of ["last", "shared"]) assert.equal(momentKeys(few)[numberOf(few, id)], momentKeys(more)[numberOf(more, id)]);
+    for (const id of ["last", "shared"]) assert.equal(AutoMovieKinematicsStagingNaming.nameMoments(few)[numberOf(few, id)], AutoMovieKinematicsStagingNaming.nameMoments(more)[numberOf(more, id)]);
   });
 });
 
 describe("What has passed when a leg ends", (): void => {
   const { staging, schedule: { seconds } } = goes(["last", atMoment("half", 0.5)]);
-  const keys = momentKeys(staging);
+  const keys = AutoMovieKinematicsStagingNaming.nameMoments(staging);
   const nothing = { passed: new Map<string, number>(), curved: new Map<string, number>() };
 
   test("every moment up to the end of the leg has, and the end of the staging never", (): void => {
     const { passed } = passMoments({ staging, seconds, curved: [], decision: { second: 2, moments: [], locks: [] }, leg: nothing });
     const last: number = numberOf(staging, "last");
     assert.deepEqual([passed.get(keys[0]!), passed.has(keys[last]!), passed.has(keys[1]!)], [0, false, false]);
+    assert.equal(passMoments({ staging, seconds, curved: [], decision: { second: 2.5, moments: [], locks: [] }, leg: nothing }).passed.get(keys[last]!), 2.5);
     assert.ok(!passMoments({ staging, seconds, curved: [], decision: { second: 9, moments: [], locks: [] }, leg: nothing }).passed.has(keys[1]!));
   });
 
@@ -55,16 +58,6 @@ describe("What has passed when a leg ends", (): void => {
     const leg = { passed: new Map([[keys[0]!, 1e-9]]), curved: new Map<string, number>() };
     const { passed } = passMoments({ staging, seconds, curved: [], decision: { second: 1.75, moments: [{ type: "event", moment: last }], locks: [] }, leg });
     assert.deepEqual([passed.get(keys[0]!), passed.get(keys[last]!)], [1e-9, 1.75]);
-  });
-
-  test("it comes back in the numbers of another reading", (): void => {
-    const next = goes(["first", atMoment("half", 0.25)], ["last", atMoment("half", 0.5)]).staging;
-    const { passed, curved } = passMoments({ staging, seconds, curved: [], decision: { second: 2.5, moments: [], locks: [] }, leg: nothing });
-    const { past } = passedTimes(next, { by: "event", second: 2.5, passed, curved });
-    assert.ok(past);
-    assert.equal(past.seconds[numberOf(next, "last")], 2.5);
-    assert.ok(Number.isNaN(past.seconds[numberOf(next, "first")]!));
-    assert.equal(passedTimes(next, { by: null, second: 0, passed, curved }).past, null);
   });
 });
 
@@ -85,7 +78,7 @@ describe("Bounds that earlier rounds have found", (): void => {
   });
 
   test("one whose moments have both passed goes, and a step goes on from the begin of the leg", (): void => {
-    const keys = momentKeys(from);
+    const keys = AutoMovieKinematicsStagingNaming.nameMoments(from);
     const whole = carryState({ from, to, state, passed: new Set([keys[0]!, keys[last]!]), begin: 3 });
     assert.deepEqual([whole.durations.length, whole.limits.size], [0, 0]);
     const half = carryState({ from, to, state, passed: new Set([keys[last]!]), begin: 3 });

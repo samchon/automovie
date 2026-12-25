@@ -1,16 +1,15 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { JUMP_ROPE_BANDS } from "../../internal/training-apparatus/JUMP_ROPE_BANDS";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
-import { JUMP_ROPE_ROGUE } from "../../internal/training-apparatus/JUMP_ROPE_ROGUE";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
 import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
 /** A skipping rope, laid straight or opened into a loop that turns. */
 export namespace AutoMovieArchetypeJumpRope {
@@ -23,7 +22,7 @@ export namespace AutoMovieArchetypeJumpRope {
    *
    * @param params The rope's mass, with the products to choose or the author's
    *   own lengths in their place.
-   * @param seed Chooses a cable or handle that neither names nor states.
+   * @param seed Chooses a cable or a handle that is not named.
    */
   export function create(
     params: AutoMovieArchetypeJumpRope.IParams,
@@ -34,9 +33,6 @@ export namespace AutoMovieArchetypeJumpRope {
   > {
     return createJumpRopeArchetype(params, seed);
   }
-
-  /** The cable's diameter, metres: Rogue's coated 3/32 in SR-1 cable. */
-  export const CORD: number = JUMP_ROPE_ROGUE.cord;
 
   /**
    * The affordance ids:
@@ -77,7 +73,7 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_UNITS;
 
   /** Rogue's cable lengths. */
-  export type Cable = "10ft" | "11ft";
+  export type Cable = keyof typeof JUMP_ROPE_CABLES;
 
   /**
    * Each cable's length, metres, the nominal stock lengths are: Rogue's "cable of 120 in,
@@ -88,7 +84,7 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_CABLES;
 
   /** Rogue's SR-1 handles. */
-  export type Handle = "SR-1" | "SR-1S" | "SR-1L";
+  export type Handle = keyof typeof JUMP_ROPE_HANDLES;
 
   /**
    * Each handle's length, metres: Rogue's "handles of 5.25
@@ -99,31 +95,44 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_HANDLES;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `cord`, `handles`: each its own.
+   */
+  export type Colored = "cord" | "handles";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.jumpRope;
+
+  /**
    * The parameters: the rope's mass, a named cable and handle or the author's own
    * lengths in their place, metres.
    */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /** Weighed mass of both handles and the installed cable, kilograms. */
     mass: number;
 
     /** A handle's diameter; Rogue's 7/8 in when absent. */
     gripDiameter?: number;
 
-    /** The cable's diameter; `CORD` when absent. */
+    /** The cable's diameter; Rogue's coated 3/32 in when absent. */
     cord?: number;
 
-    /** The whole cable's length, in place of a named `cable`. */
+    /** The whole cable's length, stated with a `specimen` cable. */
     stock?: number;
 
-    /** A handle's length, in place of a named `handle`. */
+    /** A handle's length, stated with a `specimen` handle. */
     handleLength?: number;
 
-    /** Rogue's cable; drawn from the seed when absent. */
-    cable?: Cable;
+    /** Rogue's cable, or a `specimen` of its author's `stock`; drawn from the seed when absent. */
+    cable?: Cable | "specimen";
 
-    /** Rogue's handle; drawn from the seed when absent. */
-    handle?: Handle;
+    /** Rogue's handle, or a `specimen` of its author's `handleLength`; drawn from the seed when absent. */
+    handle?: Handle | "specimen";
 
     /** The model's id, unique in a scene; `jumpRope` when absent. */
     id?: string;
@@ -140,6 +149,22 @@ export namespace AutoMovieArchetypeJumpRope {
     reach?: number;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = JUMP_ROPE_BANDS;
+  /** Every size is stated or a named product's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    cable: kindsOf<Cable>({
+      "10ft": true,
+      "11ft": true,
+    }),
+    handle: kindsOf<Handle>({
+      "SR-1": true,
+      "SR-1S": true,
+      "SR-1L": true,
+    }),
+  } as const;
 }

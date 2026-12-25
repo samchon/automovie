@@ -1,9 +1,11 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStaging } from "@automovie/interface";
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingDecisions } from "./IReadingDecisions";
-import { addFinding } from "./addFinding";
-import { openReport } from "./openReport";
 import { rankOrdinals } from "./rankOrdinals";
 
 /** Begin to read a staging: number its bodies and make its first two moments. */
@@ -16,21 +18,47 @@ export function createReading(
 ): IReading {
   const bodies: Map<string, number> = new Map<string, number>();
   const reading: IReading = {
-    staging, bodies, closed, decisions,
-    report: openReport(producer),
-    rigs: staging.bodies.map(({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null),
-    top: { parent: null, holder: null, entries: new Map(), cycle: null, pass: 0 },
-    entries: [], manners: [], durations: [], derived: new Map(), bases: new Map(), named: new Map(), open: [], order: null,
-    layouts: new Map(), rests: new Map(), ordinals: rankOrdinals(staging.statements), usedValues: new Set(),
+    staging,
+    bodies,
+    closed,
+    decisions,
+    report: Reading.openReport(producer),
+    rigs: staging.bodies.map(
+      ({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null,
+    ),
+    top: {
+      parent: null,
+      holder: null,
+      entries: new Map(),
+      cycle: null,
+      pass: 0,
+    },
+    entries: [],
+    manners: [],
+    durations: [],
+    tracks: [],
+    derived: new Map(),
+    bases: new Map(),
+    named: new Map(),
+    open: [],
+    order: null,
+    layouts: new Map(),
+    rests: new Map(),
+    ordinals: rankOrdinals(staging.statements),
+    usedValues: new Set(),
     moments: (["begin", "end"] as const).map((side) => ({
-      statement: null, side, second: side === "begin" ? 0 : null, between: null, shift: 0,
+      statement: null,
+      side,
+      second: side === "begin" ? 0 : null,
+      between: null,
+      shift: 0,
     })),
   };
   staging.bodies.forEach(({ id }, index: number): void => {
     const first: number | undefined = bodies.get(id);
     if (first === undefined) bodies.set(id, index);
     else
-      addFinding(reading.report, {
+      Reading.addFinding(reading.report, {
         kind: "duplicate",
         segments: ["bodies", index, "id"],
         value: id,
@@ -39,7 +67,7 @@ export function createReading(
         fix: "Give one of both another id.",
       });
     if (reading.rigs[index] === null)
-      addFinding(reading.report, {
+      Reading.addFinding(reading.report, {
         kind: "reference",
         segments: ["bodies", index, "rig"],
         value: id,

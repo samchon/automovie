@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { PELL_COLORS } from "./PELL_COLORS";
 
 type Dimension = AutoMovieArchetypePell.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -38,7 +39,7 @@ export function declarePell(
   const footHeight = quantity<Dimension>("footHeight");
   const brace = quantity<Dimension>("braceWidth");
   const buried = quantity<Dimension>("buried");
-  const wood = "#a9825a";
+  const { wood } = { ...PELL_COLORS, ...params.colors };
   const parts: Node<IAutoMovieModelElement>[] = [];
   const connections: Node<IAutoMovieModelConnection>[] = [];
   if (params.footing === "ground") {
@@ -117,11 +118,19 @@ export function declarePell(
     name: "pell",
     draw,
     parts,
+    // Each brace ends in its foot and in the post's side.
+    fits: params.footing === "ground"
+      ? []
+      : [
+          {
+            parts: ["post", ...SIDES.flatMap(({ name }) => [`foot${name}`, `brace${name}`])],
+            depth: scaled(0.5, brace),
+          },
+        ],
     connections,
     sites: touching([
       {
         id: "target",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.5, height), z: radius },
@@ -130,7 +139,7 @@ export function declarePell(
         width: diameter,
         depth: height,
       },
-      { id: "top", kind: "surface", at: { part: "post", align: { y: "max" } } },
+      { id: "top", at: { part: "post", align: { y: "max" } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };

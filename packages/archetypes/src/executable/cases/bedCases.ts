@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
-import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
@@ -118,8 +117,8 @@ const GURNEY: readonly IArchetypePromise[] = [
     within: 1e-9,
   },
   mattressOnSupport("base", "mattress"),
-  surfaceOnMattress("surface", "mattress"),
-  ...surfaceAsMattress("surface", "mattress"),
+  surfaceOnMattress("top", "mattress"),
+  ...surfaceAsMattress("top", "mattress"),
   {
     name: "the mattress is as thick as the bed states",
     read: { type: "extent", parts: ["mattress"], along: "y" },
@@ -134,18 +133,12 @@ const GURNEY: readonly IArchetypePromise[] = [
       to: { site: "leftSide" },
       along: "x",
     },
-    equals: { read: { type: "size", site: "surface", of: "width" } },
+    equals: { read: { type: "size", site: "top", of: "width" } },
     within: 1e-9,
   },
 ];
 
 /** The two crib sides and ends within the interior limits of 16 CFR 1508. */
-const location = {
-  file: "src/executable/cases/bedCases.ts",
-  line: 98,
-  column: 1,
-} as const;
-
 function crib(
   width: number,
   length: number,
@@ -155,7 +148,7 @@ function crib(
     [name]: {
       create: () =>
         AutoMovieArchetypeCrib.create(
-          { location, ...FURNITURE_INPUTS.bed.crib, width: width * INCH, length: length * INCH },
+          { ...FURNITURE_INPUTS.bed.crib, width: width * INCH, length: length * INCH },
           2,
         ),
       promises: [
@@ -205,15 +198,15 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   ...crib(28, 52 + 3 / 8),
   ...crib(27.375, 51.75),
   ...crib(28.625, 53),
-  "bed-dispatch-single": {
+  "bed-platform-single": {
     create: () =>
-      AutoMovieArchetypeBed.create(
-        { location, kind: "single", ...FURNITURE_INPUTS.bed.single },
+      AutoMovieArchetypePlatformBed.create(
+        { kind: "single", ...FURNITURE_INPUTS.bed.single },
         1,
       ),
     promises: [
-      siteOnTop("surface", "mattress"),
-      ...siteSpans("surface", "mattress"),
+      siteOnTop("top", "mattress"),
+      ...siteSpans("top", "mattress"),
       {
         name: "the single platform bed's base stands on the floor",
         read: {
@@ -230,7 +223,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-bunk": {
     create: () =>
       AutoMovieArchetypeBunkBed.create(
-        { location, ...FURNITURE_INPUTS.bed.bunk, thickness: 0.15 },
+        { ...FURNITURE_INPUTS.bed.bunk, thickness: 0.15 },
         4,
       ),
     promises: [
@@ -248,14 +241,14 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       mattressOnSupport("base-lower", "mattress-lower"),
       mattressOnSupport("base-upper", "mattress-upper"),
-      surfaceOnMattress("surface", "mattress-lower"),
-      surfaceOnMattress("upper", "mattress-upper"),
+      surfaceOnMattress("top", "mattress-lower"),
+      surfaceOnMattress("upperTop", "mattress-upper"),
       {
         name: "the upper mattress stands 0.91 m over the lower (IKEA MYDAL)",
         read: {
           type: "distance",
-          from: { site: "surface" },
-          to: { site: "upper" },
+          from: { site: "top" },
+          to: { site: "upperTop" },
           along: "y",
         },
         equals: 0.91,
@@ -334,7 +327,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-bunk-specimen": {
     create: () =>
       AutoMovieArchetypeBunkBed.create({
-        location,
         sizes: "specimen",
         width: 0.8,
         length: 1.9,
@@ -378,7 +370,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-crib-specimen": {
     create: () =>
       AutoMovieArchetypeCrib.create({
-        location,
         sizes: "specimen",
         width: 0.6,
         length: 1.2,
@@ -401,7 +392,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-mattress-specimen": {
     create: () =>
       AutoMovieArchetypeMattress.create({
-        location,
         sizes: "specimen",
         width: 1.6,
         length: 2,
@@ -409,7 +399,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         mass: 35,
       }),
     promises: [
-      stands("the surface lies the author's thickness up", { site: "surface" }, 0.3),
+      stands("the surface lies the author's thickness up", { site: "top" }, 0.3),
       {
         name: "the mattress is as wide as the author's",
         read: { type: "extent", parts: ["mattress"], along: "x" },
@@ -418,10 +408,30 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "bed-mattress-foot-lifted": {
+    create: () =>
+      AutoMovieArchetypeMattress.create({
+        sizes: "specimen",
+        width: 0.9,
+        length: 1.9,
+        thickness: 0.18,
+        mass: 14,
+        footLift: 0.125,
+      }),
+    state: { footLift: 1 },
+    promises: [
+      stands("the rest of the mattress stays on the floor", { parts: ["mattress"], align: { y: "min" } }, 0),
+      ...["frontLeftGrip", "frontRightGrip"].map((site): IArchetypePromise => ({
+        name: `${site} comes up with the foot edge`,
+        read: { type: "distance", from: { at: { y: 0 } }, to: { site }, along: "y" },
+        least: 0.09,
+        most: 0.125,
+      })),
+    ],
+  },
   "bed-mattress-specimen-of-a-catalogue-size": {
     create: () =>
       AutoMovieArchetypeMattress.create({
-        location,
         sizes: "specimen",
         size: "double",
         width: 1.6,
@@ -434,7 +444,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-lifted": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.527 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.527 },
         5,
       ),
     state: { lift: 0.864 - 0.527 },
@@ -442,13 +452,13 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...castersOnFloor(0.2),
       ...COLUMNS,
       stands("the raised litter stands at the sheet's 0.864 m", { parts: ["base"], align: { y: "max" } }, 0.864),
-      siteOnTop("surface", "mattress"),
+      siteOnTop("top", "mattress"),
     ],
   },
   "bed-gurney-lifted-too-far": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
         5,
       ),
     state: { lift: 0.3 },
@@ -457,7 +467,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-specimen": {
     create: () =>
       AutoMovieArchetypeGurney.create({
-        location,
         sizes: "specimen",
         width: 0.6,
         length: 1.9,
@@ -477,13 +486,13 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...castersOnFloor(0.15),
       ...COLUMNS,
       stands("the litter stands at the author's height", { parts: ["base"], align: { y: "max" } }, 0.7),
-      stands("the left rail tops the author's rise over the mattress", { site: "leftRail" }, 0.7 + 0.08 + 0.3),
+      stands("the left rail tops the author's rise over the mattress", { site: "leftRailGrip" }, 0.7 + 0.08 + 0.3),
     ],
   },
   "bed-gurney": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
         5,
       ),
     promises: GURNEY,
@@ -491,7 +500,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-gurney-raised": {
     create: () =>
       AutoMovieArchetypeGurney.create(
-        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.8 },
+        { ...FURNITURE_INPUTS.bed.gurney, litter: 0.8 },
         5,
       ),
     promises: GURNEY,
@@ -499,13 +508,13 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-platform-double": {
     create: () =>
       AutoMovieArchetypePlatformBed.create(
-        { location, kind: "double", ...FURNITURE_INPUTS.bed.double, height: 0.5, thickness: 0.2 },
+        { kind: "double", ...FURNITURE_INPUTS.bed.double, height: 0.5, thickness: 0.2 },
         6,
       ),
     promises: [
       mattressOnSupport("base", "mattress"),
-      surfaceOnMattress("surface", "mattress"),
-      ...surfaceAsMattress("surface", "mattress"),
+      surfaceOnMattress("top", "mattress"),
+      ...surfaceAsMattress("top", "mattress"),
       {
         name: "the base stands on the floor",
         read: {
@@ -522,7 +531,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: { y: 0 } },
-          to: { site: "surface" },
+          to: { site: "top" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -554,7 +563,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-platform-specimen": {
     create: () =>
       AutoMovieArchetypePlatformBed.create({
-        location,
         kind: "double",
         sizes: "specimen",
         width: 1.8,
@@ -566,7 +574,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         build: { headboardRise: 0.6, footRadius: 0.025 },
       }),
     promises: [
-      stands("the surface stands at the author's height", { site: "surface" }, 0.45),
+      stands("the surface stands at the author's height", { site: "top" }, 0.45),
       stands("the headboard tops the author's rise above it", { parts: ["headboard"], align: { y: "max" } }, 1.05),
       stands("a side board hangs the author's foot height over the floor", { parts: ["side-board-left"], align: { y: "min" } }, 0.1),
       {
@@ -580,7 +588,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-sat-up": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
         3,
       ),
     state: { backrestTurn: 60 },
@@ -589,20 +597,20 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the head section's far edge rises by its length at 60 degrees (GoBed II)",
         read: {
           type: "distance",
-          from: { site: "surface" },
+          from: { site: "top" },
           to: { parts: ["mattressBack"], align: { y: "max" } },
           along: "y",
         },
         equals: 0.4 * 2.13 * Math.sin(Math.PI / 3),
         within: 1e-9,
       },
-      siteOnTop("surface", "mattress"),
+      siteOnTop("top", "mattress"),
     ],
   },
   "bed-hospital-turned-too-far": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
         3,
       ),
     state: { backrestTurn: 61 },
@@ -611,15 +619,15 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-single-low": {
     create: () =>
       AutoMovieArchetypePlatformBed.create(
-        { location, kind: "single", ...FURNITURE_INPUTS.bed.single, height: 0.35 },
+        { kind: "single", ...FURNITURE_INPUTS.bed.single, height: 0.35 },
         6,
       ),
     promises: [
       mattressOnSupport("base", "mattress"),
-      surfaceOnMattress("surface", "mattress"),
+      surfaceOnMattress("top", "mattress"),
       {
         name: "the mattress's top stands as low as its author says",
-        read: { type: "distance", from: { at: {} }, to: { site: "surface" }, along: "y" },
+        read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
         equals: 0.35,
       },
     ],
@@ -627,7 +635,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-lowered-rails-down": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.737 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.737 },
         3,
       ),
     state: { lift: 0.368 - 0.737, leftRailDrop: 0.22, rightRailDrop: 0.22 },
@@ -640,8 +648,8 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           name: `the dropped ${side} rail is level with the mattress`,
           read: {
             type: "distance",
-            from: { site: "surface" },
-            to: { site: `${side}Rail` },
+            from: { site: "top" },
+            to: { site: `${side}RailGrip` },
             along: "y",
           },
           equals: 0,
@@ -663,7 +671,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-specimen": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create({
-        location,
         sizes: "specimen",
         width: 0.85,
         length: 2,
@@ -686,13 +693,13 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...castersOnFloor(0.126),
       ...COLUMNS,
-      stands("the patient surface stands at the author's height", { site: "surface" }, 0.57),
-      stands("the left rail tops the author's rise over it", { site: "leftRail" }, 0.82),
+      stands("the patient surface stands at the author's height", { site: "top" }, 0.57),
+      stands("the left rail tops the author's rise over it", { site: "leftRailGrip" }, 0.82),
       {
         name: "the head section's far edge rises by its length at the author's 70 degrees",
         read: {
           type: "distance",
-          from: { site: "surface" },
+          from: { site: "top" },
           to: { parts: ["mattressBack"], align: { y: "max" } },
           along: "y",
         },
@@ -704,7 +711,6 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital-below-its-lift": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create({
-        location,
         ...FURNITURE_INPUTS.bed.hospital,
         width: 0.91,
         length: 2.13,
@@ -719,7 +725,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   "bed-hospital": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
-        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        { ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
         3,
       ),
     promises: [
@@ -727,8 +733,8 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...COLUMNS,
       mattressOnSupport("base", "mattress"),
       mattressOnSupport("backrest", "mattressBack"),
-      surfaceOnMattress("surface", "mattress"),
-      surfaceOnMattress("surface", "mattressBack"),
+      surfaceOnMattress("top", "mattress"),
+      surfaceOnMattress("top", "mattressBack"),
       ...(["x", "z"] as const).map(
         (along): IArchetypePromise => ({
           name: `the surface spans both mattress sections along ${along}`,
@@ -736,7 +742,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           equals: {
             read: {
               type: "size",
-              site: "surface",
+              site: "top",
               of: along === "x" ? "width" : "depth",
             },
           },
@@ -747,8 +753,8 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "each siderail tops 0.22 m over the patient surface (GoBed II)",
         read: {
           type: "distance",
-          from: { site: "surface" },
-          to: { site: "leftRail" },
+          from: { site: "top" },
+          to: { site: "leftRailGrip" },
           along: "y",
         },
         equals: 0.22,
@@ -767,8 +773,8 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a siderail is as long as the surface",
-        read: { type: "size", site: "leftRail", of: "length" },
-        equals: { read: { type: "size", site: "surface", of: "depth" } },
+        read: { type: "size", site: "leftRailGrip", of: "length" },
+        equals: { read: { type: "size", site: "top", of: "depth" } },
         within: 1e-9,
       },
       {

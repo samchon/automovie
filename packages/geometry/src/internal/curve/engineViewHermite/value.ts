@@ -1,6 +1,5 @@
-
-import { locateSpan } from "../../sorted-search/locateSpan";
 import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
+import { locateSpan } from "../../sorted-search/locateSpan";
 
 /**
  * Read the scalar value.

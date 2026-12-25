@@ -11,7 +11,7 @@ export namespace IAutoMovieMaterializeCompiledEffects {
   /**
    * Materialize effect cues into deterministic streams.
    *
-   * A shot contract owns shot-local cues and a production and film pair owns
+   * A shot owns shot-local cues and a production and film pair owns
    * film-global cues; each owner derives a domain-separated stream seed from
    * its identity, the cue, and the recipe and zone it activates. The shot
    * protocol `automovie.effect-stream.v1` hashes the shot id with the recipe
@@ -21,12 +21,12 @@ export namespace IAutoMovieMaterializeCompiledEffects {
    * distinguish the serialized inputs; truncation still permits different
    * inputs to share a seed.
    *
-   * A cue whose zone or recipe is absent materializes nothing, because the
-   * owner's validator reports that refusal. Streams are ordered by code-unit
-   * cue id, every stream steps at the caller's `fixedStepSeconds`, and each
-   * carries the SHA-256 of its canonical JSON, computed without a Node built-in.
-   * Bounds, recipe and intensity are deep copies, so editing a stream never
-   * edits the world or the cue.
+   * A cue without one zone and one recipe, without a time or with the id of an
+   * earlier cue has no stream but a finding; the other cues keep theirs. Streams
+   * are ordered by code-unit cue id, every stream steps at the caller's
+   * `fixedStepSeconds`, and each carries the SHA-256 of its canonical JSON,
+   * computed without a Node built-in. Bounds, recipe and intensity are deep
+   * copies, so editing a stream never edits the world or the cue.
    */
   export type IProps =
     | IAutoMovieMaterializeCompiledEffectsShot
@@ -35,21 +35,19 @@ export namespace IAutoMovieMaterializeCompiledEffects {
   /** The world tables, step and cues both owner branches materialize. */
   export interface IInputs {
     /**
-     * Borrowed recipe and zone tables. IDs are resolved by maps, with the last
-     * duplicate winning here; owner validation must reject ambiguous
-     * declarations. Output bounds and recipes are deep copies.
+     * Borrowed recipe and zone tables. An id that several rows carry names none
+     * of them. Output bounds and recipes are deep copies.
      */
     world: Pick<IAutoMovieWorldDesign, "effectRecipes" | "effectZones">;
     /**
-     * Simulation step in seconds on the cue clock, copied into every stream
-     * without numeric validation here. The caller supplies a finite positive
-     * step; film materialization uses denominator/numerator seconds.
+     * Simulation step in seconds on the cue clock, copied into every stream.
+     * It is finite and above zero, or no stream is given; film materialization
+     * uses denominator/numerator seconds.
      */
     fixedStepSeconds: number;
     /**
-     * Borrowed cues with start-inclusive, end-exclusive seconds. A copied array
-     * is sorted by code-unit cue id; empty input produces no streams and
-     * unresolved zone/recipe cues are omitted.
+     * Borrowed cues with start-inclusive, end-exclusive seconds. Empty
+     * input produces no streams.
      */
     cues: readonly IAutoMovieShotEffectCue[];
   }

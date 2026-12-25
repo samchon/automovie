@@ -28,7 +28,7 @@ test("retains both sides of a cut and reads the selected layer after closing", (
     });
     const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(selected.value);
     assert(replay.success);
-    assert.equal(replay.value.sample.filmSecond, before ? 2 : 0);
+    assert.equal(replay.value.staged.sample.second, before ? 2 : 0);
   }
 });
 
@@ -55,7 +55,7 @@ test("refuses an unresolved shot and retiming that collapses a boundary", (): vo
   for (const id of ["C", "toString", "constructor"]) {
     const refused: ReturnType<typeof resolve> = resolve({
       ...sequence,
-      entries: [{ ...second, shot: { type: "reference", target: "shot", location: second.location, id } }],
+      entries: [{ ...second, shot: { type: "reference", target: "shot", id } }],
     }, { outputSeconds: 1 });
     assert(!refused.success);
     assert.equal(refused.value, null);

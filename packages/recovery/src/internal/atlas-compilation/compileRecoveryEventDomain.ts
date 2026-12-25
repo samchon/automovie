@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryChartEndpoint,
   IAutoMovieRecoveryChartPatchBudgetFailure,
   IAutoMovieRecoveryChartSourcePiece,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryEventCompilationPolicy,
   IAutoMovieRecoveryEventCurveArc,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieRecoveryEventDomainCompilation,
 } from "@automovie/interface";
 
+import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import {
   computeRecoveryEventCurveKnots,
 } from "../event-curves/computeRecoveryEventCurveKnots";
@@ -24,7 +26,11 @@ import {
 } from "../event-curves/restrictRecoveryEventCurvePiece";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 
 /**
  * Compile four named oriented cubic sides into a normalized bicubic Coons
@@ -35,25 +41,22 @@ import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
  */
 export function compileRecoveryEventDomain(
   input: IAutoMovieRecoveryEventChartInput,
-  policy: IAutoMovieRecoveryEventCompilationPolicy,
+  given: IAutoMovieRecoveryEventCompilationPolicy,
 ):
   | IAutoMovieRecoveryChartPatchBudgetFailure
   | IAutoMovieRecoveryEventDomainCompilation {
-  for (const size of [policy.maxPatches, policy.maxCells, policy.maxVertices])
-    if (size < 1)
-      throw new RecoveryRefusal(
-        "invalid-input",
-        "Positive chart compilation budgets are required",
-      );
-  if (
-    !input.id.trim() ||
-    (input.winding !== 1 && input.winding !== -1) ||
-    policy.toleranceMm <= 0 ||
-    policy.toleranceMm * 0.001 <= 0
-  )
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const policy: IAutoMovieRecoveryEventCompilationPolicy = settleRecoverySettings(
+    given,
+    "$policy",
+    ["maxPatches", "maxCells", "maxVertices", "toleranceMm"],
+    found,
+    RECOVERY_METRE_TOLERANCE,
+  );
+  if (!input.id.trim() || (input.winding !== 1 && input.winding !== -1))
     throw new RecoveryRefusal(
       "invalid-input",
-      "A named oriented chart and positive physical tolerance are required",
+      "A named oriented chart is required",
     );
   const {
     bottom,
@@ -96,7 +99,7 @@ export function compileRecoveryEventDomain(
       );
   const requiredPatches: number = (u.length - 1) * (v.length - 1);
   if (requiredPatches > policy.maxPatches)
-    return { complete: false, reason: "chart-patch-budget", requiredPatches };
+    return noteRecoverySettings({ complete: false, reason: "chart-patch-budget", requiredPatches }, found);
   const recipe: IAutoMovieBicubicAtlasGeometry = {
     type: "bicubic-atlas",
     topologyDomain: input.id,
@@ -104,7 +107,7 @@ export function compileRecoveryEventDomain(
     patches: [],
     boundaryAuthorities: [],
     boundaryBindings: [],
-    tolerance: policy.toleranceMm * 0.001,
+    tolerance: policy.toleranceMm * METRES_PER_MILLIMETRE,
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
@@ -117,11 +120,7 @@ export function compileRecoveryEventDomain(
   let maximumConstructedSharedEndpointDifferenceMm: number = 0;
   function add(p: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
-    recipe.controls.push({
-      x: p[0] * 0.001,
-      y: p[1] * 0.001,
-      z: p[2] * 0.001,
-    });
+    recipe.controls.push(metresOfRecoveryPoint(p));
     return id;
   }
   function mix(
@@ -168,7 +167,9 @@ export function compileRecoveryEventDomain(
     const previous: AutoMovieCubicBezierControls3 | undefined =
       derivedControls.get(p);
     if (previous) return previous;
-    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(p);
+    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(
+      p,
+    );
     derivedControls.set(p, net);
     return net;
   }
@@ -333,13 +334,15 @@ export function compileRecoveryEventDomain(
           controlIds: net.map(add),
         };
       recipe.patches.push(patch);
-      function edge(side: RecoveryTensorSide.Index): Readonly<AutoMovieVector3Tuple>[] {
-        return Array.from(
+      function edge(
+        side: RecoveryTensorSide.Index,
+      ): Readonly<AutoMovieVector3Tuple>[] {
+      return Array.from(
           { length: 4 },
           (_: unknown, k: number): Readonly<AutoMovieVector3Tuple> =>
             net[RecoveryTensorSide.control(side, 4, 4, k)]!,
         );
-      }
+    }
       const names: [string, string][] = [
         [pointName(i, j), pointName(i + 1, j)],
         [pointName(i + 1, j), pointName(i + 1, j + 1)],
@@ -402,12 +405,12 @@ export function compileRecoveryEventDomain(
         }),
       );
   }
-  return {
+  return noteRecoverySettings({
     complete: true,
     recipe,
     sourcePieces,
     u,
     v,
     maximumConstructedSharedEndpointDifferenceMm,
-  };
+  }, found);
 }

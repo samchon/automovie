@@ -4,9 +4,9 @@
  * parameter-to-vertex L2 metric equivalence (`||R (c1 - c2)||_2 = ||B (c1 - c2)||_2`)
  * without squaring the condition number or calling `sqrtm`.
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
- * `gnm/shape/gnm_utils.py:329-378` (upgraded from float32 `sqrtm(B^T B)` to
- * float64 thin Householder QR).
+ * @reference [GNM](https://github.com/google/GNM): the metric of a basis,
+ * `gnm/shape/gnm_utils.py:329-378` at 786bc242b0c3 (Apache-2.0), here upgraded from
+ * float32 `sqrtm(B^T B)` to float64 thin Householder QR
  */
 export function prepareBasisGramFactor(
   basis: Float64Array,
@@ -48,8 +48,7 @@ export function prepareBasisGramFactor(
     for (let r: number = k + 1; r < rows; ++r) work[r * cols + k] = 0;
     for (let j: number = k + 1; j < cols; ++j) {
       let dot: number = 0;
-      for (let r: number = k; r < rows; ++r)
-        dot += v[r]! * work[r * cols + j]!;
+      for (let r: number = k; r < rows; ++r) dot += v[r]! * work[r * cols + j]!;
       const factor: number = beta * dot;
       for (let r: number = k; r < rows; ++r)
         work[r * cols + j] = work[r * cols + j]! - factor * v[r]!;

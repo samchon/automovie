@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypePattern {
    * @returns The pieces, measurements and limits for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     blocks: readonly IBlock[],
   ): IAutoMovieGarmentDeclaration {
     return declareBlocks(location, blocks);

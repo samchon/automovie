@@ -1,6 +1,10 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigSymmetry, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSymmetry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IRigLayout } from "./IRigLayout";
 
 /** A symmetry of one body through which a statement is read. */
 export interface IMirror {
@@ -11,7 +15,7 @@ export interface IMirror {
   readonly body: number;
 
   /** The numbered names of its rig. */
-  readonly layout: IRigLayout;
+  readonly layout: Reading.IRigLayout;
 
   /** The symmetry as it was declared. */
   readonly declared: IAutoMovieRigSymmetry;

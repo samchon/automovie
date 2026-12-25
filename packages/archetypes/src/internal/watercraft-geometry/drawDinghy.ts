@@ -2,42 +2,35 @@ import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { DINGHY_BANDS } from "./DINGHY_BANDS";
-import { DINGHY_HULL_SOURCE } from "./DINGHY_HULL_SOURCE";
 import { DINGHY_REFERENCE } from "./DINGHY_REFERENCE";
-import { DINGHY_RIG_SOURCE } from "./DINGHY_RIG_SOURCE";
 import { DINGHY_UNITS } from "./DINGHY_UNITS";
 
-type Dimension = AutoMovieArchetypeDinghy.Dimension;
-
-/** The dinghy's sizes: the published boat's or its author's, and the authored rest. */
+/**
+ * The dinghy's sizes: the published boat's or its author's, and the estimated
+ * rest.
+ *
+ * @reference [RS Sailing Feva Mk2 rigging guide, 3.14 to 3.18](https://www.rssailing.com/wp-content/uploads/guides/RSFevaRiggingGuideMk2.pdf)
+ */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,
   { boardHead, flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const { bands, limits } = statedOrPublished<Dimension>(
-    DINGHY_BANDS,
-    DINGHY_UNITS,
-    params,
-  );
   return withReference<Dimension>(
     {
       family: "dinghy",
       units: DINGHY_UNITS,
       seed,
       fixed: params,
-      bands,
+      bands: DINGHY_BANDS,
       limits: {
-        ...limits,
         mass: authoredLimit<Dimension>(
           "kg",
-          `Supply the complete rigged dinghy mass in kilograms (${DINGHY_HULL_SOURCE}; ${DINGHY_RIG_SOURCE}).`,
+          "Supply the complete rigged dinghy mass in kilograms, which neither the maker's specifications nor its rigging guide gives.",
         ),
         ...(params.boom === undefined
           ? {}
@@ -47,15 +40,13 @@ export function drawDinghy(
           : { mastAhead: authoredLimit<Dimension>("m", "The mast stands ahead of the middle.") }),
       },
       laws: {
-        ...openLaws<Dimension>(params, {
-          boom: scaled(0.64, quantity<Dimension>("length")),
-          mastAhead: scaled(0.25, quantity<Dimension>("length")),
-        }),
+        boom: scaled(0.64, quantity<Dimension>("length")),
+        mastAhead: scaled(0.25, quantity<Dimension>("length")),
+        // The mainsail is half the rectangle of its boom and luff.
         luff: {
-          type: "section-side",
-          section: "triangle",
-          area: "mainArea",
-          other: "boom",
+          operator: "/",
+          left: scaled(2, quantity<Dimension>("mainArea")),
+          right: quantity<Dimension>("boom"),
         },
       },
       constraints: [
@@ -102,3 +93,5 @@ export function drawDinghy(
     DINGHY_REFERENCE,
   );
 }
+
+type Dimension = AutoMovieArchetypeDinghy.Dimension;

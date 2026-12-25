@@ -1,3 +1,7 @@
+import type {
+  IAutoMovieDeliveryCrop,
+  IAutoMovieFilmStack,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
@@ -9,14 +13,17 @@ import type { IDisplayFrame } from "./IDisplayFrame";
 import { assertDisplayCompositorOpen } from "./assertDisplayCompositorOpen";
 import { captureDisplaySource } from "./captureDisplaySource";
 import { copyDisplayToTexture } from "./copyDisplayToTexture";
+import { createWindowOutline } from "./createWindowOutline";
 import { mixShares } from "./mixShares";
 
 /**
- * Mix one picture or more and any plain colours, whose weights sum to one, into
- * the renderer's target, independently attempting host-state restoration after
- * a source, copy or composite failure. Each source joins the mean of those
- * before it, so two display copies serve any number; every mix before the last
- * rounds to display bytes once more. An
+ * Mix a picture and any further pictures and plain colours, from the bottom to
+ * the top, into the renderer's target, independently attempting host-state
+ * restoration after a source, copy or composite failure. The weights of the
+ * sources without a window sum to one, and the first source has none. Each
+ * source joins the mean of those before it, so two display copies serve any
+ * number; every mix before the last rounds to display bytes once more. What a
+ * window hides and does not fill is black, or with `transparent` nothing. An
  * aggregate keeps the original failure first. The previous canvas picture is
  * saved before the sources draw and its restoration is attempted after a
  * failed composite; a failed restoration cannot guarantee the previous display
@@ -28,8 +35,8 @@ import { mixShares } from "./mixShares";
 export function renderDisplayComposite(
   compositor: IDisplayCompositor,
   renderer: THREE.WebGLRenderer,
-  frames: readonly IDisplayFrame[],
-  flats: readonly IDisplayFlat[],
+  layers: readonly [IDisplayFrame, ...(IDisplayFrame | IDisplayFlat)[]],
+  transparent: boolean,
 ): void {
   assertDisplayCompositorOpen(compositor);
   const target: ReturnType<THREE.WebGLRenderer["getRenderTarget"]> =
@@ -51,23 +58,26 @@ export function renderDisplayComposite(
   const { sources, backing, material, scene, camera } = compositor;
   let primary: { error: unknown } | undefined;
   let backingSaved: boolean = false;
+  let outline: THREE.DataTexture | null = null;
   try {
     renderer.setRenderTarget(null);
     copyDisplayToTexture(renderer, backing);
     backingSaved = true;
     const shares: number[] = mixShares(
-      [...frames, ...flats].map(
+      layers.map(
         ({ weight }: IDisplayFrame | IDisplayFlat): number => weight,
       ),
+      (index: number): boolean => windowOf(layers[index]!) !== undefined,
     );
     const last: number = shares.length - 1;
-    capture(frames[0]!, sources[0]);
+    capture(layers[0], sources[0]);
     for (let index: number = 1; index <= last; ++index) {
-      const flat: IDisplayFlat | undefined = flats[index - frames.length];
-      if (flat === undefined) {
+      const layer: IDisplayFrame | IDisplayFlat = layers[index]!;
+      const window: IAutoMovieFilmStack.IWindow | undefined = windowOf(layer);
+      if ("draw" in layer) {
         restoreFramebuffer();
         renderer.setRenderTarget(null);
-        capture(frames[index]!, sources[1]);
+        capture(layer, sources[1]);
       }
       restoreFramebuffer();
       if (index < last) fillCanvas();
@@ -79,10 +89,20 @@ export function renderDisplayComposite(
       const uniforms: THREE.RawShaderMaterial["uniforms"] = material.uniforms;
       uniforms.outgoing!.value = sources[0];
       uniforms.incoming!.value = sources[1];
-      uniforms.alpha!.value = shares[index]!;
-      uniforms.plain!.value = flat !== undefined;
-      if (flat !== undefined)
-        (uniforms.plainBytes!.value as THREE.Vector4).set(...flat.bytes);
+      uniforms.share!.value = shares[index]!;
+      uniforms.cover!.value = window?.cover ?? shares[index];
+      uniforms.opaque!.value = !transparent;
+      outline?.dispose();
+      outline = window === undefined ? null : createWindowOutline(window);
+      uniforms.outline!.value = outline;
+      uniforms.corners!.value = outline?.image.width ?? 0;
+      if (window !== undefined) {
+        frame(uniforms.crop!.value as THREE.Vector4, window.crop);
+        frame(uniforms.place!.value as THREE.Vector4, window.place);
+      }
+      uniforms.plain!.value = !("draw" in layer);
+      if (!("draw" in layer))
+        (uniforms.plainBytes!.value as THREE.Vector4).set(...layer.bytes);
       uniforms.copyBacking!.value = false;
       uniforms.sourcePremultiplied!.value = premultiplied;
       uniforms.outputPremultiplied!.value = onCanvas && premultiplied;
@@ -98,6 +118,10 @@ export function renderDisplayComposite(
     primary = { error };
   }
   const operations: (() => void)[] = [
+    (): void => {
+      material.uniforms.outline!.value = null;
+      outline?.dispose();
+    },
     (): void => {
       if (!backingSaved || (target === null && primary === undefined)) return;
       // Restore the complete saved canvas, even when the source or destination
@@ -132,6 +156,17 @@ export function renderDisplayComposite(
     renderer.clear(true, true, true);
     frame.draw();
     captureDisplaySource(renderer, into);
+  }
+  function windowOf(
+    layer: IDisplayFrame | IDisplayFlat,
+  ): IAutoMovieFilmStack.IWindow | undefined {
+    return "draw" in layer ? layer.window : undefined;
+  }
+  function frame(
+    into: THREE.Vector4,
+    { left, top, right, bottom }: IAutoMovieDeliveryCrop,
+  ): void {
+    into.set(left, top, right, bottom);
   }
   /** Select the whole canvas; the public setters use logical pixel units. */
   function fillCanvas(): void {

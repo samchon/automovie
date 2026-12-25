@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingDuration } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingDuration,
+} from "@automovie/interface";
 
 /**
  * When something of an act comes: seconds after the moment before it, a time that grows

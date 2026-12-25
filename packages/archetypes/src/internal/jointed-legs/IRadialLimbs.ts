@@ -36,6 +36,9 @@ export interface IRadialLimbs<D extends string, Id extends string> {
   /** The middle of its tip. */
   tip: IRadialLimbs.IPlace<D>;
 
+  /** The joint that the limb's first one rides; the model's root when absent. */
+  rides?: (index: number) => Id;
+
   /** How far each joint turns; positive flexion spreads the limb outward. */
   limits: Pick<IAutoMovieModelJointBall, "flexion" | "abduction" | "twist">;
 

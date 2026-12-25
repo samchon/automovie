@@ -7,7 +7,11 @@ import type { CellMesh } from "./CellMesh";
  *
  * @returns How many there are. Fewer than three make no area.
  */
-export function traceCellSection({ cells, heights }: CellMesh, cell: number, out: number[]): number {
+export function traceCellSection(
+  { cells, heights }: CellMesh,
+  cell: number,
+  out: number[],
+): number {
   out.length = 0;
   for (let one: number = 4 * cell; one < 4 * cell + 4; ++one) {
     const a: number = 5 * cells[one]!;
@@ -21,7 +25,8 @@ export function traceCellSection({ cells, heights }: CellMesh, cell: number, out
       const low: number = heights[b + CELL_CUT_HEIGHT.Surface]!;
       if (high * low >= 0) continue;
       const share: number = high / (high - low);
-      for (let k: number = 0; k < 5; ++k) out.push((1 - share) * heights[a + k]! + share * heights[b + k]!);
+      for (let k: number = 0; k < 5; ++k)
+        out.push((1 - share) * heights[a + k]! + share * heights[b + k]!);
     }
   }
   return out.length / 5;

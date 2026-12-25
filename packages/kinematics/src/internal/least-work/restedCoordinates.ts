@@ -1,6 +1,11 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigMass } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
 
+import { fillingCoordinates } from "../tree-sweep/fillingCoordinates";
 import { weighLinks } from "../tree-sweep/weighLinks";
 
 /**
@@ -11,9 +16,15 @@ import { weighLinks } from "../tree-sweep/weighLinks";
  * holds in every pose of all others, so the sum bounds what several do together. The
  * smallest are taken first, until their sum would be greater than `within`.
  *
+ * What fills a room of a link changes both masses, so its channel never rests, neither does a
+ * joint with such a link behind it.
+ *
  * @param within Metres by which the centre may differ.
  */
-export function restedCoordinates(resolved: IAutoMovieResolvedRig, within: number): ReadonlySet<number> {
+export function restedCoordinates(
+  resolved: IAutoMovieResolvedRig,
+  within: number,
+): ReadonlySet<number> {
   const { rig, links, coordinates } = resolved;
   // Nobody knows how far what moves by its own mechanics carries its mass.
   if ((rig.loose ?? []).length > 0) return new Set();
@@ -21,37 +32,62 @@ export function restedCoordinates(resolved: IAutoMovieResolvedRig, within: numbe
   const mass: number = weights.reduce((sum, one) => sum + one.mass, 0);
   if (mass <= 0) return new Set();
   const slides: readonly number[] = links.map((_, link: number): number =>
-    coordinates.reduce((sum: number, one: IAutoMovieResolvedCoordinate): number =>
-      one.link === link && one.motion === "slide" ? sum + Math.max(Math.abs(one.least), Math.abs(one.most)) : sum, 0));
+    coordinates.reduce(
+      (sum: number, one: IAutoMovieResolvedCoordinate): number =>
+        one.link === link && one.motion === "slide"
+          ? sum + Math.max(Math.abs(one.least), Math.abs(one.most))
+          : sum,
+      0,
+    ),
+  );
 
   /** Mass behind the joint of a link, and its longest lever about it. */
-  const behind = (link: number): { readonly heavy: number; readonly lever: number } => {
+  const behind = (
+    link: number,
+  ): { readonly heavy: number; readonly lever: number } => {
     const reach: Map<number, number> = new Map([[link, slides[link]!]]);
     let [heavy, lever]: [number, number] = [0, 0];
     for (let at: number = link; at <= links[link]!.last; ++at) {
       if (at > link) {
         const { parent, joint } = links[at]!;
-        reach.set(at, reach.get(parent)! + AutoMovieGeometryVector3.length(rig.joints![joint]!.frame.position) + slides[at]!);
+        reach.set(
+          at,
+          reach.get(parent)! + AutoMovieGeometryVector3.length(rig.joints![joint]!.frame.position) + slides[at]!,
+        );
       }
       const own: IAutoMovieRigMass = weights[at]!;
       if (own.mass === 0) continue;
       heavy += own.mass;
-      lever = Math.max(lever, reach.get(at)! + AutoMovieGeometryVector3.length(own.centre));
+      lever =
+        Math.max(lever, reach.get(at)! + AutoMovieGeometryVector3.length(own.centre));
     }
     return { heavy, lever };
   };
-  const shift = ({ link, motion, least, most, rest }: IAutoMovieResolvedCoordinate): number => {
+  const shift = (
+    { link, motion, least, most, rest }: IAutoMovieResolvedCoordinate,
+  ): number => {
     const travel: number = Math.max(most - rest, rest - least);
     if (link < 0 || travel === 0) return 0;
     const { heavy, lever } = behind(link);
     if (heavy === 0 || (lever === 0 && motion !== "slide")) return 0;
-    return (heavy / mass) * (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
+    return (heavy /
+      mass) *
+      (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
   };
 
+  const filled: readonly number[] = links.flatMap((_, link) => (fillingCoordinates(resolved, link).size > 0 ? [link] : []));
+  const fills: ReadonlySet<number> = new Set(
+    filled.flatMap((link) => [...fillingCoordinates(resolved, link)]),
+  );
   const rested: Set<number> = new Set();
   let sum: number = 0;
   const order = coordinates
     .map((one: IAutoMovieResolvedCoordinate, coordinate: number) => ({ coordinate, by: shift(one) }))
+    .filter(({ coordinate }) => {
+      const { link } = coordinates[coordinate]!;
+      return !fills.has(coordinate) &&
+        (link < 0 || !filled.some((one) => link <= one && one <= links[link]!.last));
+    })
     .sort((a, b): number => a.by - b.by || a.coordinate - b.coordinate);
   for (const { coordinate, by } of order) {
     sum += by;

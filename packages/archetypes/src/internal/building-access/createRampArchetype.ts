@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { RAMP_BANDS } from "./RAMP_BANDS";
 import { RAMP_BUILD } from "./RAMP_BUILD";
 import { RAMP_UNITS } from "./RAMP_UNITS";
@@ -43,7 +42,7 @@ export function createRampArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored ramp mass",
+        source: "A positive ramp mass",
       },
     },
     laws: {
@@ -61,7 +60,7 @@ export function createRampArchetype(
       },
     },
   };
-  return declareRamp({ ...params, rail }, takeStatedSizes(draw), {
+  return declareRamp({ ...params, rail }, draw, {
     ...RAMP_BUILD,
     ...params.build,
   });

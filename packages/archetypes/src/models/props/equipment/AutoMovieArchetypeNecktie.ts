@@ -3,23 +3,26 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { NECKTIE_UNITS } from "../../../internal/necktie/NECKTIE_UNITS";
 import { createBowtie } from "../../../internal/necktie/createBowtie";
 import { createNecktie } from "../../../internal/necktie/createNecktie";
+import { NECKTIE_COLORS } from "../../../internal/necktie/NECKTIE_COLORS";
 
 /** Declares a necktie whose knot slides down, and a bow tie. */
 export namespace AutoMovieArchetypeNecktie {
   /**
    * Declare neckwear standing on its lowest point, front toward `+Z`, its
-   * collar loop behind toward `-Z`. The loop is a closed, rigid ring: it neither
-   * opens nor widens as the knot goes down.
+   * collar loop behind toward `-Z`. The loop is closed. With its measured `collar`
+   * it is limp and fast at the knot, and without it a rigid ring.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -44,7 +47,7 @@ export namespace AutoMovieArchetypeNecktie {
    * - `knot`: the pinch on the knot; `knotDrop` slides a necktie's knot and
    *   blades down.
    * - `wideBlade`, `narrowBlade`: the necktie's two blades.
-   * - `wingLeft`, `wingRight`: the bow's outer edges.
+   * - `leftWingGrip`, `rightWingGrip`: the bow's outer edges.
    */
   export type Affordance =
     | "wear"
@@ -52,8 +55,8 @@ export namespace AutoMovieArchetypeNecktie {
     | "knotDrop"
     | "wideBlade"
     | "narrowBlade"
-    | "wingLeft"
-    | "wingRight";
+    | "leftWingGrip"
+    | "rightWingGrip";
 
   /** A necktie's dimensions, metres except `mass` in kilograms. */
   export type NecktieDimension =
@@ -68,9 +71,11 @@ export namespace AutoMovieArchetypeNecktie {
 
   /**
    * What an author may state of a necktie, in metres: `knotBase`, the width of
-   * the knot where the blades leave it (half of `knotSize`).
+   * the knot where the blades leave it (half of `knotSize`), and `tailRise`, how far the
+   * tail ends above the wide blade's point (half of `bladeWidth`).
    */
-  export type NecktieOpenDimension = "knotBase";
+  export type NecktieOpenDimension = "knotBase" | "tailRise";
+
   /** A bow tie's dimensions, metres except `mass` in kilograms. */
   export type BowtieDimension =
     | "wingSpan"
@@ -93,21 +98,23 @@ export namespace AutoMovieArchetypeNecktie {
     | BowtieDimension
     | BowtieOpenDimension;
 
-  interface IBase {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+  /** What of the neckwear has a colour of its own. */
+  export type Colored = keyof typeof NECKTIE_COLORS;
 
-    /** Scene object ID, defaulting to the kind's name. */
-    id?: string;
-  }
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = NECKTIE_COLORS;
 
   /** The necktie's parameters. */
   export interface INecktieParams
-    extends IBase,
+    extends
+      IBase,
       Record<NecktieDimension, number>,
       Partial<Record<NecktieOpenDimension, number>> {
     /** Selects the necktie. */
     kind: "necktie";
+
+    /** Depth of the knot at its top, in thicknesses of the cloth; 3 when absent. */
+    bulge?: number;
 
     /**
      * What was measured of the blades' cloth with its lining, along the blades.
@@ -118,7 +125,8 @@ export namespace AutoMovieArchetypeNecktie {
 
   /** The bow tie's parameters. */
   export interface IBowtieParams
-    extends IBase,
+    extends
+      IBase,
       Record<BowtieDimension, number>,
       Partial<Record<BowtieOpenDimension, number>> {
     /** Selects the bow tie. */
@@ -134,18 +142,35 @@ export namespace AutoMovieArchetypeNecktie {
   /** Parameters of either kind. */
   export type IParams = INecktieParams | IBowtieParams;
 
+  interface IBase {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Source position of the authored model declaration. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+
+    /**
+     * What was measured of the whole cross section of the loop round the neck. Without
+     * it the loop is a rigid ring.
+     */
+    collar?: IAutoMovieModelLine.IMatter;
+  }
+
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     NECKTIE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { necktie: {}, bowtie: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured specimen. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly necktie: Omit<INecktieParams, "kind" | "location" | "id">;
@@ -170,4 +195,12 @@ export namespace AutoMovieArchetypeNecktie {
       mass: 0.03,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      necktie: true,
+      bowtie: true,
+    }),
+  } as const;
 }

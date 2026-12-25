@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftFacing } from "./ILoftFacing";
 
 /**
@@ -30,18 +31,22 @@ export function reduceCubicKnots(lines: readonly (readonly AutoMovieVector3Tuple
   readonly corners?: readonly number[];
   /** Samples that stay and keep their places. */
   readonly fixed?: readonly number[];
-  /** Keep an even number of samples. */
-  readonly even?: boolean;
 }): {
   /** Indices of the samples that stay, in order. */
   kept: number[];
   /** Places of the samples that stay on every line. */
   places: AutoMovieVector3Tuple[][];
 } {
-  const { facing, tolerance, groups, minimum, own, corners = [], fixed = [], even = false } = options;
+  const { facing, tolerance, groups, minimum, own, corners = [], fixed = [] } = options;
   const every: number[] = lines[0]!.map((_, i) => i);
   const families: IFamily[] = own
-    ? lines.map((line, l) => ({ lines: [line], facing: [facing[l]!], clock: count([line]), corners, fixed }))
+    ? lines.map((line, l) => ({
+        lines: [line],
+        facing: [facing[l]!],
+        clock: count([line]),
+        corners,
+        fixed,
+      }))
     : [{ lines, facing, clock: count(lines), corners, fixed }];
 
   /** Largest deviation of the curves through some samples. Beyond the tolerance it is infinite. */
@@ -56,12 +61,14 @@ export function reduceCubicKnots(lines: readonly (readonly AutoMovieVector3Tuple
   };
 
   let alive: number[] = every;
-  let last: number[] = every;
-  const without = (group: readonly number[]): number[] => alive.filter((i) => !group.includes(i));
+  const without = (group: readonly number[]): number[] => alive.filter(
+    (i) => !group.includes(i),
+  );
   let queue: { group: readonly number[]; cost: number }[] = groups
     .map((group) => ({ group, cost: deviate(without(group)) }));
   for (;;) {
-    queue = queue.filter(({ group, cost }) => cost <= tolerance && alive.length - group.length >= minimum);
+    queue =
+      queue.filter(({ group, cost }) => cost <= tolerance && alive.length - group.length >= minimum);
     if (!queue.length) break;
     // The cost of a removal grows as others go, so only the least one needs a new look.
     queue.sort((a, b) => a.cost - b.cost);
@@ -69,11 +76,13 @@ export function reduceCubicKnots(lines: readonly (readonly AutoMovieVector3Tuple
     const left: number[] = without(least.group);
     least.cost = deviate(left);
     if (least.cost > Math.min(tolerance, queue[1]?.cost ?? Infinity)) continue;
-    [last, alive] = [alive, left];
+    alive = left;
     queue.shift();
   }
-  const kept: number[] = even && alive.length % 2 ? last : alive;
-  return { kept, places: families.flatMap((family) => settle(family, kept, 0).places) };
+  return {
+    kept: alive,
+    places: families.flatMap((family) => settle(family, alive, 0).places),
+  };
 }
 
 /** Lines that share their knots. */
@@ -103,7 +112,7 @@ function count(lines: readonly (readonly AutoMovieVector3Tuple[])[]): number[] {
     let mean: number = 0;
     for (const line of lines) {
       const [a, b] = [line[k - 1]!, line[k % n]!];
-      mean += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / lines.length;
+      mean += hypotBinary64(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / lines.length;
     }
     knots.push(knots[k - 1]! + mean);
   }
@@ -122,8 +131,13 @@ function count(lines: readonly (readonly AutoMovieVector3Tuple[])[]): number[] {
 function settle(
   family: IFamily, alive: readonly number[], tolerance: number,
 ): { far: number; places: AutoMovieVector3Tuple[][] } {
-  let places: AutoMovieVector3Tuple[][] = family.lines.map((line) => alive.map((i) => line[i]!));
-  let best: { far: number; places: AutoMovieVector3Tuple[][] } = { far: Infinity, places };
+  let places: AutoMovieVector3Tuple[][] = family.lines.map((line) =>
+    alive.map((i) => line[i]!),
+  );
+  let best: { far: number; places: AutoMovieVector3Tuple[][] } = {
+    far: Infinity,
+    places,
+  };
   for (let round = 0; round < ROUNDS; ++round) {
     const { far, moved } = measure(family, alive, places);
     if (far < best.far) best = { far, places };
@@ -143,14 +157,21 @@ function measure(
   const at = (e: number): number => (((e - BESIDE) % m) + m) % m;
   // Points may meet.
   const steps: number[] = Array.from({ length: wide }, (_, e) =>
-    Math.max(knots[at(e) + 1]! - knots[at(e)]!, 1e-9 * (knots[m]! || 1)));
+    Math.max(knots[at(e) + 1]! - knots[at(e)]!, 1e-9 * (knots[m]! || 1)),
+  );
 
   // Second derivatives at the knots. The elimination is the same for every line.
-  const free: boolean[] = steps.map((_, e) => e > 0 && e < wide - 1 && !corners.includes(alive[at(e)]!));
+  const free: boolean[] = steps.map(
+    (_, e) => e > 0 && e < wide - 1 && !corners.includes(alive[at(e)]!),
+  );
   const share: number[] = [0];
   const pivot: number[] = [1];
   for (let e = 1; e < wide; ++e) {
-    pivot.push(free[e] ? 2 * (steps[e - 1]! + steps[e]!) - steps[e - 1]! * share[e - 1]! : 1);
+    pivot.push(
+      free[e]
+        ? 2 * (steps[e - 1]! + steps[e]!) - steps[e - 1]! * share[e - 1]!
+        : 1,
+    );
     share.push(free[e] ? steps[e]! / pivot[e]! : 0);
   }
   const time = (i: number): number => clock[i % n]! + (i >= n ? clock[n]! : 0);

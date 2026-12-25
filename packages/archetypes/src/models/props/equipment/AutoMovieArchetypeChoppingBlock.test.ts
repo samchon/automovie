@@ -2,16 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeChoppingBlock } from "./AutoMovieArchetypeChoppingBlock";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeChoppingBlock.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeChoppingBlock", (): void => {
   test("stands a round on the floor with its top surface covering the cut face", (): void => {
@@ -23,7 +17,6 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeChoppingBlock.create({
-            location: LOCATION,
             radius,
             height,
             mass,
@@ -58,7 +51,6 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeChoppingBlock.create({
-          location: LOCATION,
           radius: inside,
           height: 0.5,
           mass: 30,
@@ -71,7 +63,6 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - 2 * inside) <= 1e-12);
     const faulty = compiler.model.compile(
       AutoMovieArchetypeChoppingBlock.create({
-        location: LOCATION,
         radius: 0,
         height: 0.5,
         mass: 30,

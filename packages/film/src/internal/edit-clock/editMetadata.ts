@@ -1,5 +1,8 @@
-import type { IAutoMovieEditorialMarker, IAutoMoviePlaybackEditorialMarker,
-  IAutoMovieSequenceRenderTransitionSpan } from "@automovie/interface";
+import type {
+  IAutoMovieEditorialMarker,
+  IAutoMoviePlaybackEditorialMarker,
+  IAutoMovieSequenceRenderTransitionSpan,
+} from "@automovie/interface";
 
 import type { IEdit } from "./IEdit";
 import type { IRatio } from "./IRatio";
@@ -35,8 +38,15 @@ export function editMetadata(edit: IEdit): {
       const a: IRatio = subtractTime(begin, first).n < 0n ? first : begin;
       const b: IRatio = subtractTime(end, last).n > 0n ? last : end;
       const source: IAutoMovieEditorialMarker = { ...marker };
-      editorialMarkers.push({ ...source, entry, shot, retainedStartSeconds: displayTime(a), retainedEndSeconds: displayTime(b),
-        outputStartSeconds: displayTime(outputTime(span, a)), outputEndSeconds: displayTime(outputTime(span, b)) });
+      editorialMarkers.push({
+        ...source,
+        entry,
+        shot,
+        retainedStartSeconds: displayTime(a),
+        retainedEndSeconds: displayTime(b),
+        outputStartSeconds: displayTime(outputTime(span, a)),
+        outputEndSeconds: displayTime(outputTime(span, b)),
+      });
     }
   }
   return { transitionSpans, editorialMarkers };

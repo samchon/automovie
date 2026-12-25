@@ -35,7 +35,7 @@ Generate at native rate, and conform each take to the delivery profile with the 
 
 Read take color tags, assign each take's input space to the film's one working color space before grading, preserve tags across encoding and account for SDR clipping.
 
-Grade neighboring takes to match. Repair or retake if grading cannot correct lighting or recover a clipped cue. Share grain when it suits the look.
+Grade neighboring takes to match. Repair or retake if grading cannot correct lighting or recover a clipped cue.
 
 ## Compositing
 

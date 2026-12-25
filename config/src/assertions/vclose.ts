@@ -4,7 +4,7 @@ import { areComponentsWithinTolerance } from "../internal/comparison/areComponen
 export function vclose(
   v: { readonly x: number; readonly y: number; readonly z: number },
   e: { readonly x: number; readonly y: number; readonly z: number },
-  eps: number = 1e-6,
+  eps: number,
 ): boolean {
   return areComponentsWithinTolerance(v, e, eps);
 }

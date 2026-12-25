@@ -1,11 +1,9 @@
 import type {
   IAutoMovieDrawResult,
   IAutoMovieInspectionPass,
-  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderInspection } from "../inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
 
 /**
@@ -32,8 +30,10 @@ import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
  * };
  * ```
  */
-export interface IAutoMovieRenderPass
-  extends Omit<IAutoMovieInspectionPass, "colors" | "binds"> {
+export interface IAutoMovieRenderPass extends Omit<
+  IAutoMovieInspectionPass,
+  "colors" | "binds"
+> {
   /**
    * Whether a subject's pass takes the place of the built-in one of its id,
    * whose every setting and value it keeps, as `AutoMovieRenderPass.pose` does.
@@ -85,13 +85,7 @@ export interface IAutoMovieRenderPass
   readonly report?: (
     scene: THREE.Scene,
     values: IAutoMovieInspectionPass.IValues,
-  ) => Pick<IAutoMovieDrawResult, "semanticMask" | "landmarkSet" | "undrawn">;
-
-  /**
-   * Whether the pass draws keypoints that a request binds to skins; none are
-   * placed for it when absent.
-   */
-  readonly binds?: (values: IAutoMovieInspectionPass.IValues) => boolean;
+  ) => Pick<IAutoMovieDrawResult, "semanticMask" | "maskColors" | "landmarkSet" | "undrawn">;
 }
 
 /** What a pass draws with. */
@@ -178,13 +172,5 @@ export namespace IAutoMovieRenderPass {
 
     /** The output raster height in pixels. */
     readonly height: number;
-
-    /** Keypoints bound to skins, placed before the pass changed the scene. */
-    readonly landmarks?: readonly AutoMovieRenderInspection.IPlacedLandmark[];
-
-    /** Receives what was drawn of each of `landmarks`, in their order. */
-    readonly onLandmarks?: (
-      states: readonly IAutoMovieWholeBodyLandmarkState[],
-    ) => void;
   }
 }

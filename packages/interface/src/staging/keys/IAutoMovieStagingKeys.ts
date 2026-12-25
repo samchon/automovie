@@ -3,7 +3,7 @@ import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieStagingValue } from "../IAutoMovieStagingValue";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingPace } from "../term/IAutoMovieStagingPace";
-import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
+import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 
 /**
  * Values of a body's coordinates that are wanted at moments.
@@ -20,7 +20,10 @@ export interface IAutoMovieStagingKeys
   readonly body: string;
 
   /**
-   * The keys. Between two keys that both name a coordinate it follows `pace`.
+   * The keys. Between two keys that both name a coordinate it follows `pace`. The first
+   * one is the begin of the statement and the last one its end. Between them those of
+   * different coordinates may be listed in any order. Those of one coordinate follow each
+   * other as they are listed, except where their distance in time is stated.
    *
    * @minItems 1
    */
@@ -36,7 +39,7 @@ export interface IAutoMovieStagingKeys
    * Greatest error of a coordinate that turns, degrees, and of one that slides,
    * metres. An absent member is the staging's.
    */
-  readonly tolerance?: Partial<IAutoMovieTolerance>;
+  readonly tolerance?: IAutoMovieStagingTolerance;
 }
 export namespace IAutoMovieStagingKeys {
   /** The values at one moment. */

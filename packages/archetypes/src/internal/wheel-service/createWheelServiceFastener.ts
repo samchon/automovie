@@ -7,9 +7,6 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.FastenerAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
 /**
  * A stem in a clamping flange with a hexagonal head, turning together on the
  * hub's axle. The flange reaches over the wheel's bore, so the wheel cannot
@@ -40,23 +37,14 @@ export function createWheelServiceFastener(
     constraints: [
       {
         terms: { clampRadius: 1, boreRadius: -1 },
-        minimum: 0.001,
+        minimum: 0,
+        open: "minimum",
         reason: "The clamping flange bears on the wheel round its bore.",
       },
       {
         terms: { seatRadius: 1, clampRadius: -1 },
         minimum: 0,
         reason: "The clamping flange lies on the wheel's flat seat.",
-      },
-      {
-        terms: { fastenerRadius: 1, stemRadius: -1 },
-        minimum: 0,
-        reason: "The hex is wider than its stem.",
-      },
-      {
-        terms: { clampRadius: 1, fastenerRadius: -1 },
-        minimum: 0,
-        reason: "The hex stands on the clamping flange.",
       },
     ],
     parts: [
@@ -107,19 +95,22 @@ export function createWheelServiceFastener(
     joints: [
       {
         id: "turn",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: null, ...AXLE },
         carries: ["stem", "clamp", "head"],
       },
     ],
     sites: touching([
-      { id: "mount", kind: "socket", at: { part: null, ...AXLE } },
+      { id: "mount", at: { part: null, ...AXLE } },
       {
         id: "drive",
-        kind: "socket",
         at: { part: "head", align: { y: "max" }, ...AXLE },
         radius: fastenerRadius,
       },
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.FastenerAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;

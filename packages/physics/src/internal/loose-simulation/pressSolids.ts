@@ -5,6 +5,7 @@ import type { ILooseLever } from "./ILooseLever";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
+import type { ILooseWall } from "./ILooseWall";
 import { RISES } from "./RISES";
 import { armOf } from "./armOf";
 import { carryPlace } from "./carryPlace";
@@ -16,6 +17,7 @@ import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
 import { readSpeed } from "./readSpeed";
 import { staysSliding } from "./staysSliding";
+import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
 /**
@@ -28,31 +30,58 @@ import { weighLever } from "./weighLever";
  * @param pairs What is near.
  * @param readings Its distances at the places that the small step has now. What moves behind them is added.
  */
-export function pressSolids(run: ILooseRun, pairs: readonly ILoosePair[], readings: readonly AutoMoviePhysicsClearanceReading.IReading[]): void {
-  const { one, sweep, from, kept, frames, radii, left, glues, touches, bounces } = run;
+export function pressSolids(
+  run: ILooseRun,
+  pairs: readonly ILoosePair[],
+  readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
+): void {
+  const { one, meshes: { walls }, sweep, from, kept, frames, radii, left, glues, touches, bounces } = run;
   const { solids, masses, meshes, distance: tolerance, props: { gravity } } = one;
   const { length, places } = sweep;
-  const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
+  const weight: number = Math.sqrt(
+    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+  );
   const slow: number = 2 * weight * RISES * tolerance;
   const read: Float64Array = places.slice();
-  const stuck: ReadonlySet<number> = new Set(glues.flatMap(({ point, solid }) => (solid < 0 ? [] : [point * solids.length + solid])));
+  const stuck: ReadonlySet<number> = new Set(
+    glues.flatMap(({ point, solid }) => (solid < 0
+      ? []
+      : [point * solids.length + solid])),
+  );
   const inside: Map<number, number> = new Map();
   for (const [index, { item, solid, cord, rule }] of pairs.entries())
-    if (rule.kind === "passes" && readings[index].distance < 0) inside.set(cord * solids.length + solid, (inside.get(cord * solids.length + solid) ?? 0) + masses[item]);
+    if (rule.kind === "passes" && readings[index].distance < 0)
+      inside.set(cord * solids.length + solid, (inside.get(cord * solids.length + solid) ?? 0) + masses[item]);
 
   for (const [index, { item, solid, cord, slot, rule }] of pairs.entries()) {
     const mark: number = from.marks[slot];
     const { distance, normal, pointB } = readings[index];
     if (stuck.has(slot)) continue;
     const { rigid } = solids[solid];
+    const wall: ILooseWall = wallOf(
+      one,
+      walls.get(cord * solids.length + solid)!,
+      item,
+    );
     const [before, after] = frames[solid];
-    const up: readonly [number, number, number] = [normal.x, normal.y, normal.z];
+    const up: readonly [number, number, number] = [
+      normal.x,
+      normal.y,
+      normal.z,
+    ];
     // Deep inside the nearest surface changes, so what passes is held at its middle.
     const middle: boolean = rule.kind === "passes";
-    const at: readonly [number, number, number] = middle ? [places[3 * item], places[3 * item + 1], places[3 * item + 2]] : [pointB.x, pointB.y, pointB.z];
+    const at: readonly [number, number, number] = middle
+      ? [places[3 * item], places[3 * item + 1], places[3 * item + 2]]
+      : [pointB.x, pointB.y, pointB.z];
     const carried: readonly number[] = carryPlace(sweep, rigid, at);
     let depth: number = -distance;
-    for (let axis: number = 0; axis < 3; ++axis) depth -= up[axis] * (places[3 * item + axis] - read[3 * item + axis] - carried[axis]);
+    for (let axis: number = 0; axis < 3; ++axis)
+      depth -= up[axis] * (places[3 * item +
+      axis] -
+      read[3 * item +
+      axis] -
+      carried[axis]);
     // What was let go stays free until it was once apart.
     if (mark === 2) {
       if (depth > 0) kept.marks[slot] = 2;
@@ -68,46 +97,131 @@ export function pressSolids(run: ILooseRun, pairs: readonly ILoosePair[], readin
       continue;
     }
 
-    const lever: ILooseLever = { points: [item], shares: [1], rigid, arm: armOf(sweep, rigid, at), still: rule.still };
-    const [u, v]: readonly (readonly number[])[] = [[from.speeds[3 * item], from.speeds[3 * item + 1], from.speeds[3 * item + 2]], readSpeed(before, at)];
+    const lever: ILooseLever = {
+      points: [item],
+      shares: [1],
+      rigid,
+      arm: armOf(sweep, rigid, at),
+      still: rule.still,
+    };
+    const [u, v]: readonly (readonly number[])[] = [
+      [
+        from.speeds[3 * item],
+        from.speeds[3 * item + 1],
+        from.speeds[3 * item + 2],
+      ],
+      readSpeed(before, at),
+    ];
     const slip: readonly number[] = u.map((value, axis) => value - v[axis]);
     const light: number = weighLever(sweep, lever, up);
     /** Where a place of the solid is that stood at some numbers in its axes. */
     function placeOf(own: readonly number[]): readonly number[] {
-      return readPoint(after, 0, { x: own[0], y: own[1], z: own[2] }).map((value, axis) => value + carryPlace(sweep, rigid, at)[axis]);
+      return readPoint(after, 0, { x: own[0], y: own[1], z: own[2] }).map(
+        (value, axis) => value + carryPlace(sweep, rigid, at)[axis],
+      );
     }
     const radius: number = middle ? 0 : radii[item];
-    const begun: readonly [number, number, number] = turnInto(before, 0, ...([0, 1, 2].map((axis) => from.places[3 * item + axis] - radius * up[axis] - before[axis]) as [number, number, number]));
+    const begun: readonly [number, number, number] = turnInto(
+      before,
+      0,
+      ...([0, 1, 2].map((axis) => from.places[3 * item + axis] - radius * up[axis] - before[axis]) as [number, number, number]),
+    );
     if (middle) {
       const target: readonly number[] = placeOf(begun);
-      const { force } = holdSlip(sweep, lever, target.map((value, axis) => places[3 * item + axis] - value), (rule.resists * masses[item]) / inside.get(cord * solids.length + solid)!);
+      const { force } = holdSlip(
+        sweep,
+        lever,
+        target.map((value, axis) => places[3 * item + axis] - value),
+        (rule.resists * masses[item]) / inside.get(cord * solids.length + solid)!,
+      );
       kept.marks[slot] = 1;
-      gatherPush(touches, cord * solids.length + solid, { force: force.map((value) => -value), place: at, normal: up.map((value) => -value), approach: slip, depth: 0, strikes: false });
+      gatherPush(touches, wall, {
+        force: force.map((value) => -value),
+        place: at,
+        normal: up.map((value) => -value),
+        approach: slip,
+        depth: 0,
+        strikes: false,
+      });
       continue;
     }
-    const meets: number = weight * length - up.reduce((sum, value, axis) => sum + value * slip[axis], 0);
-    const strikes: boolean = mark === 0 && !isSoft(rule) && meets > 0 && meets * meets > slow;
-    const push: number = pressDepth(rule, from.give, meshes!.areas[item], depth, depth + (up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]) * length, light, length);
-    pushLever(sweep, lever, up.map((value) => push * value));
+    const meets: number = weight * length -
+      up.reduce((sum, value, axis) => sum + value * slip[axis], 0);
+    const strikes: boolean = mark === 0 &&
+      !isSoft(rule) &&
+      meets > 0 &&
+      meets * meets > slow;
+    const push: number = pressDepth(
+      rule,
+      from.give,
+      meshes!.areas[item],
+      depth,
+      depth + (up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]) * length,
+      light,
+      length,
+    );
+    pushLever(
+      sweep,
+      lever,
+      up.map((value) => push * value),
+    );
     const rests: number = Math.max(0, depth - push * light);
     if (rests + free > 0) left.set(slot, rests + free);
 
-    const slides: boolean = countsSliding(rule, mark === 0 ? null : mark === 5, slip, up, slow);
-    const anchor: readonly number[] = mark === 1 || mark === 5 ? [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]] : begun;
+    const slides: boolean = countsSliding(
+      rule,
+      mark === 0 ? null : mark === 5,
+      slip,
+      up,
+      slow,
+    );
+    const anchor: readonly number[] = mark === 1 || mark === 5
+      ? [
+          from.anchors[3 * slot],
+          from.anchors[3 * slot + 1],
+          from.anchors[3 * slot + 2],
+        ]
+      : begun;
     const target: readonly number[] = placeOf(anchor);
-    const way: readonly number[] = target.map((value, axis) => places[3 * item + axis] - radius * up[axis] - value);
+    const way: readonly number[] = target.map(
+      (value, axis) => places[3 * item + axis] - radius * up[axis] - value,
+    );
     const rise: number = way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
-    const across: readonly number[] = way.map((value, axis) => value - rise * up[axis]);
-    const { force: drag, slips } = holdSlip(sweep, lever, across, (slides ? rule.sliding : rule.friction) * push);
-    kept.marks[slot] = staysSliding(rule, slides, slips, slip, across, up) ? 5 : 1;
+    const across: readonly number[] = way.map(
+      (value, axis) => value - rise * up[axis],
+    );
+    const { force: drag, slips } = holdSlip(
+      sweep,
+      lever,
+      across,
+      (slides ? rule.sliding : rule.friction) * push,
+    );
+    kept.marks[slot] =
+      staysSliding(rule, slides, slips, slip, across, up) ? 5 : 1;
     if (slips) {
       const lead: readonly number[] = carryPlace(sweep, rigid, at);
-      kept.anchors.set(turnInto(after, 0, ...([0, 1, 2].map((axis) => places[3 * item + axis] - radius * up[axis] - lead[axis] - after[axis]) as [number, number, number])), 3 * slot);
+      kept.anchors.set(
+        turnInto(
+          after,
+          0,
+          ...([0, 1, 2].map((axis) => places[3 * item + axis] - radius * up[axis] - lead[axis] - after[axis]) as [number, number, number]),
+        ),
+        3 * slot,
+      );
     } else kept.anchors.set(anchor, 3 * slot);
-    const sum: ILooseSum = gatherPush(touches, cord * solids.length + solid, {
-      force: up.map((value, axis) => -push * value - drag[axis]), place: at, normal: up.map((value) => -value), approach: slip, depth: rule.give === null ? rests : 0, strikes,
+    const sum: ILooseSum = gatherPush(touches, wall, {
+      force: up.map((value, axis) => -push * value - drag[axis]),
+      place: at,
+      normal: up.map((value) => -value),
+      approach: slip,
+      depth: rule.give === null ? rests : 0,
+      strikes,
     });
-    const parts: number = -rule.restitution * (up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]);
-    if (strikes && parts > 0 && parts * parts > slow) bounces.push({ lever, solid: rigid < 0 ? solid : -1, up, parts, sum, turned: false });
+    const parts: number = -rule.restitution *
+      (up[0] * slip[0] +
+      up[1] * slip[1] +
+      up[2] * slip[2]);
+    if (strikes && parts > 0 && parts * parts > slow)
+      bounces.push({ lever, solid: rigid < 0 ? solid : -1, up, parts, sum, turned: false });
   }
 }

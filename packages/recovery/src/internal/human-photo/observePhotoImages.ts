@@ -13,24 +13,32 @@ import type { IPhotoDetection } from "../../photo/runtime/structures/IPhotoDetec
 import type { IPhotoDetectorResult } from "../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoFace } from "../../photo/runtime/structures/IPhotoFace";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
-import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 
-/** Read each photo in order. An unreadable one stays in its place without marks. */
+/**
+ * Read each photo in order. An unreadable one stays in its place without marks.
+ *
+ * @returns The observations with their findings, and the places of the unreadable photos.
+ */
 export async function observePhotoImages(
   request: Omit<IPhotoRequest, "baseline" | "appearance">,
-): Promise<IAutoMovieResult<IPhotoObservation[], IAutoMovieRecoveryError.IAdmission>> {
+): Promise<{
+  readonly observed: IAutoMovieResult<IPhotoObservation[], IAutoMovieRecoveryError.IAdmission>;
+  readonly unread: ReadonlySet<number>;
+}> {
   const { images, portrait, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (images.length === 0)
-    errors.push(refuseRecoveryHumanPhoto("$input.images", 0, "at least one view", "Supply a photo."));
+    errors.push(refusePhotoInput("$input.images", 0, "at least one view", "Supply a photo."));
   const crops: Map<number, IPhotoRegion | null> = admitPhotoPortraits(
     images,
     portrait,
     errors,
   );
   if (stature !== undefined && stature <= 0)
-    errors.push(refuseRecoveryHumanPhoto("$input.stature", stature, "a finite positive height", "Supply millimetres or omit stature."));
+    errors.push(refusePhotoInput("$input.stature", stature, "a finite positive height", "Supply millimetres or omit stature."));
   const views: IPhotoObservation[] = [];
+  const unread: Set<number> = new Set();
   if (images.length > 0) {
     const signal: AbortSignal = request.signal ?? new AbortController().signal;
     let owned: AutoMovieRecoveryPhotoSession | undefined;
@@ -47,9 +55,15 @@ export async function observePhotoImages(
           await reader.read(image, crops.get(index) ?? null, signal);
         signal.throwIfAborted();
         if (!found.success) {
-          errors.push(refuseRecoveryHumanPhoto(
-            `$input.images[${index}].image`, found.reason, "a readable photo", found.message,
-          ));
+          errors.push(
+            refusePhotoInput(
+              `$input.images[${index}].image`,
+              found.reason,
+              "a readable photo",
+              found.message,
+            ),
+          );
+          unread.add(index);
           views.push({ type, face: null, marks: { levels: {}, spans: {} } });
           continue;
         }
@@ -64,5 +78,10 @@ export async function observePhotoImages(
       owned?.close();
     }
   }
-  return errors.length === 0 ? { success: true, value: views } : { success: false, value: views, errors };
+  return {
+    observed: errors.length === 0
+      ? { success: true, value: views }
+      : { success: false, value: views, errors },
+    unread,
+  };
 }

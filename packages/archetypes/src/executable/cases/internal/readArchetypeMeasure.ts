@@ -1,6 +1,6 @@
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
 import { publishedParts } from "./publishedParts";

@@ -2,29 +2,27 @@ import {
   IAutoMovieSurface,
   IAutoMovieVector3,
   type AutoMovieRingPlacement,
-  type IAutoMovieAffordanceSupportContacts,
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
+  type IAutoMovieGroundQueryPoint,
   type IAutoMovieHeightRule,
   type IAutoMovieHeightSurface,
-  type IAutoMovieVector2,
   type IAutoMoviePreparedSpace,
   type IAutoMoviePreparedSurface,
   type IAutoMovieSpace,
-  type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPlanarGeometry } from "../architecture/AutoMovieGeometryPlanarGeometry";
-import { planarCross } from "../internal/planar-intersection/planarCross";
-import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
+import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
+import { placeInRing } from "../internal/planar-outline/placeInRing";
+import { canonicalRegion } from "../internal/planar-region/canonicalRegion";
+import { trianglesOf } from "../internal/planar-region/trianglesOf";
+import { joinConvexPieces } from "../internal/planar-triangulation/joinConvexPieces";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
+import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnder";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
-import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -52,29 +50,23 @@ export namespace AutoMovieGeometrySpace {
           hole(x, z) !== "inside",
       );
   }
-  /** Decompose a footprint into the existing ordered convex pieces. */
+  /**
+   * Cut a footprint into convex pieces that have its own corners alone, wound from x toward z.
+   * Two pieces that meet share whole sides. A footprint that bounds no region has none.
+   */
   export function footprintConvexPieces(
     footprint: IAutoMovieFootprint,
   ): IAutoMovieVector3[][] {
-    const failure = planarRegionFailure(
-      {
-        outer: footprint.outer.plan,
-        holes: footprint.holes.map(
-          (hole: IAutoMovieFootprintRing): readonly IAutoMovieVector2[] =>
-            hole.plan,
-        ),
-      },
+    const region = canonicalRegion(
+      footprint.outer.plan,
+      footprint.holes.map(({ plan }) => plan),
       "footprint",
     );
-    if (failure !== null) return [];
-    if (footprint.outer.doubleArea === 0) return [];
-    if (footprint.holes.length === 0 && isConvexRing(footprint.outer)) {
-      const hull: IAutoMovieVector3[] = AutoMovieGeometryMath.prepareConvexHull2D()(
-        footprint.outer.points,
-      );
-      return [hull];
-    }
-    return slabPieces(footprint);
+    if (!region.success) return [];
+    const { points, rings } = region.value;
+    return joinConvexPieces(points, trianglesOf(points, rings)).map((piece) =>
+      piece.map((corner): IAutoMovieVector3 => ({ x: points[corner]!.x, y: 0, z: points[corner]!.y })),
+    );
   }
   /** Choose an anchor from the widest convex piece. */
   export function footprintInteriorPoint(
@@ -164,7 +156,9 @@ export namespace AutoMovieGeometrySpace {
         Math.abs(maxX),
         Math.abs(maxZ),
       ) <= safeMagnitude;
-    const rim: number = placeWeldDistance(ring.points.map(({ x, z }) => ({ x, z })));
+    const rim: number = placeWeldDistance(
+      ring.points.map(({ x, z }) => ({ x, z })),
+    );
     return (x: number, z: number): AutoMovieRingPlacement => {
       const near: number = Math.max(rim, placeWeldDistance([{ x, z }]));
       const missesRim: boolean =
@@ -181,7 +175,7 @@ export namespace AutoMovieGeometrySpace {
           if (Math.hypot(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
-      return AutoMovieGeometryPlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
+      return placeInRing({ x, y: z }, ring.plan) >= 0
         ? "inside"
         : "outside";
     };
@@ -199,59 +193,6 @@ export namespace AutoMovieGeometrySpace {
     };
   }
 
-  /**
-   * The world-space support contacts of a `"stack-top"` affordance: its extent
-   * corners carried through the affordance frame and the parent's world
-   * transform, in exactly the shape {@link detectSupportToppling} and
-   * {@link prepareSupportContacts} consume.
-   *
-   * A placed crate is stable when its center of mass projects inside these
-   * contacts' hull and topples when it overhangs. The object supplies its own
-   * authored support face for the same judgment as a floor or table surface.
-   *
-   * Each extent corner is a point in the affordance frame's XZ plane (`y`
-   * ignored, per {@link IAutoMovieAffordance.extent}): it is lifted into the model
-   * frame through the affordance `frame`, then into world through `parentWorld`
-   * Scale in either transform is ignored by this helper. Non-unit scales
-   * therefore do not describe the same contacts as full affine placement.
-   *
-   * Throws on a non-`stack-top` kind or a missing extent: feeding a handle to the
-   * support judgment is a mis-wired pipeline, not a skippable frame
-   * ({@link validateModel} rejects such data before it gets here).
-   */
-  export function affordanceSupportContacts(
-    props: IAutoMovieAffordanceSupportContacts.IProps,
-  ): IAutoMovieVector3[] {
-    const { affordance, parentWorld }: IAutoMovieAffordanceSupportContacts.IProps =
-      props;
-    if (affordance.kind !== "stack-top")
-      throw new Error(
-        `affordanceSupportContacts: "${affordance.id}" is a "${affordance.kind}", not a "stack-top"`,
-      );
-    if (affordance.extent === null)
-      throw new Error(
-        `affordanceSupportContacts: stack-top "${affordance.id}" has no extent`,
-      );
-
-    const frame: IAutoMovieTransform = affordance.frame;
-    return affordance.extent.map(
-      (corner: IAutoMovieVector3): IAutoMovieVector3 => {
-        const inModel: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-          frame.translation,
-          AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
-            x: corner.x,
-            y: 0,
-            z: corner.z,
-          }),
-        );
-        return AutoMovieGeometryVector3.add(
-          parentWorld.translation,
-          AutoMovieGeometryQuaternion.rotateVector(parentWorld.rotation, inModel),
-        );
-      },
-    );
-  }
-
   /** Adapt a scalar ground height or preserve a supplied ground callback. */
   export function groundFunction(
     ground: number | ((x: number, z: number) => number),
@@ -260,19 +201,24 @@ export namespace AutoMovieGeometrySpace {
   }
 
   /**
-   * Prepare the topmost walkable surface height of a space, null over absent or
-   * no-go tops.
+   * Prepare the height of the walkable ground under a point of a space, null where
+   * there is none and where the ground may not be walked on.
+   *
+   * The ground is the topmost surface at or below the height from which the point asks,
+   * and the topmost of all where it states none.
    */
   export function prepareHeightAt(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(space),
-  ): (x: number, z: number) => number | null {
-    const topmost: (x: number, z: number) => ITopmostSurface<boolean> | null =
+    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(
+      space,
+    ),
+  ): (x: number, z: number, below?: number) => number | null {
+    const topmost: ITopmostReader<boolean> =
       prepareTopmostSurface(prepared, (surface: IAutoMovieSurface): boolean =>
         space.walkable.includes(surface.id),
       );
-    return (x: number, z: number): number | null => {
-      const top: ITopmostSurface<boolean> | null = topmost(x, z);
+    return (x: number, z: number, below?: number): number | null => {
+      const top: ITopmostSurface<boolean> | null = topmost(x, z, below);
       return top === null || !top.tag ? null : top.height;
     };
   }
@@ -282,13 +228,13 @@ export namespace AutoMovieGeometrySpace {
    */
   export function prepareIsWalkable(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(space),
-  ): (x: number, z: number) => boolean {
-    const height: (x: number, z: number) => number | null = prepareHeightAt(
+    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(
       space,
-      prepared,
-    );
-    return (x: number, z: number): boolean => height(x, z) !== null;
+    ),
+  ): (x: number, z: number, below?: number) => boolean {
+    const height = prepareHeightAt(space, prepared);
+    return (x: number, z: number, below?: number): boolean =>
+      height(x, z, below) !== null;
   }
 
   /** Prepare every authored surface's rings and areas for repeated space queries. */
@@ -312,33 +258,22 @@ export namespace AutoMovieGeometrySpace {
   }
 
   /**
-   * Prepare a space once and expose its walking height as a ground callback.
-   */
-  export function spaceGround(
-    space: IAutoMovieSpace,
-    fallback: number = 0,
-  ): (x: number, z: number) => number {
-    const height: (x: number, z: number) => number | null =
-      prepareHeightAt(space);
-    return (x: number, z: number): number => height(x, z) ?? fallback;
-  }
-
-  /**
-   * Prepare the projection of footprint points onto the topmost authored
-   * support surface.
+   * Prepare the projection of footprint points straight down onto the ground of a
+   * space. A point states the height from which it asks as `below`, and without one it
+   * meets the topmost surface.
    */
   export function prepareSupportContacts(
     space: IAutoMovieSpace,
-  ): (footprint: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] {
-    const topmost: (x: number, z: number) => ITopmostSurface<null> | null =
+  ): (footprint: readonly IAutoMovieGroundQueryPoint[]) => IAutoMovieVector3[] {
+    const topmost: ITopmostReader<null> =
       prepareTopmostSurface(
         AutoMovieGeometrySpace.prepareSpace(space),
         (): null => null,
       );
-    return (footprint: readonly IAutoMovieVector3[]): IAutoMovieVector3[] => {
+    return (footprint: readonly IAutoMovieGroundQueryPoint[]): IAutoMovieVector3[] => {
       const contacts: IAutoMovieVector3[] = [];
       for (const point of footprint) {
-        const top: ITopmostSurface<null> | null = topmost(point.x, point.z);
+        const top: ITopmostSurface<null> | null = topmost(point.x, point.z, point.below);
         if (top === null) continue;
         contacts.push({ x: point.x, y: top.height, z: point.z });
       }
@@ -347,17 +282,19 @@ export namespace AutoMovieGeometrySpace {
   }
 
   /**
-   * Prepare the topmost surface of a space at an XZ query, including
-   * non-walkable surfaces.
+   * Prepare the surface of a space that is the ground under a point, walkable or not.
+   * It is chosen as by {@link prepareHeightAt}.
    */
   export function prepareSurfaceAt(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(space),
-  ): (x: number, z: number) => IAutoMovieSurface | null {
-    const topmost: (x: number, z: number) => ITopmostSurface<null> | null =
+    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(
+      space,
+    ),
+  ): (x: number, z: number, below?: number) => IAutoMovieSurface | null {
+    const topmost: ITopmostReader<null> =
       prepareTopmostSurface(prepared, (): null => null);
-    return (x: number, z: number): IAutoMovieSurface | null => {
-      const top: ITopmostSurface<null> | null = topmost(x, z);
+    return (x: number, z: number, below?: number): IAutoMovieSurface | null => {
+      const top: ITopmostSurface<null> | null = topmost(x, z, below);
       return top === null ? null : top.surface;
     };
   }
@@ -417,236 +354,29 @@ interface ITopmostSurface<Tag> {
   height: number;
 }
 
-/*
- * A prepared surface with the readers of its footprint and its height.
- */
-interface ISurfaceReader<Tag> {
-  /*
-   * The surface.
-   */
-  surface: IAutoMovieSurface;
-
-  /*
-   * What the caller read of the surface once.
-   */
-  tag: Tag;
-
-  /*
-   * Whether an XZ point lies on its footprint.
-   */
-  contains: (x: number, z: number) => boolean;
-
-  /*
-   * Its height at an XZ point, metres.
-   */
-  height: (x: number, z: number) => number;
-}
+/* The topmost surface at or below a height, or of all where none is stated. */
+type ITopmostReader<Tag> = (
+  x: number,
+  z: number,
+  below?: number,
+) => ITopmostSurface<Tag> | null;
 
 /*
- * Prepare a space for its topmost surface at an XZ query. `tag` reads each
- * surface once.
+ * Prepare a space for the ground under a point. `tag` reads each surface once.
  */
 function prepareTopmostSurface<Tag>(
   prepared: IAutoMoviePreparedSpace,
   tag: (surface: IAutoMovieSurface) => Tag,
-): (x: number, z: number) => ITopmostSurface<Tag> | null {
-  const readers: readonly ISurfaceReader<Tag>[] = prepared.surfaces.map(
-    ({
-      surface,
-      footprint,
-    }: IAutoMoviePreparedSurface): ISurfaceReader<Tag> => ({
-      surface,
-      tag: tag(surface),
-      contains: AutoMovieGeometrySpace.prepareFootprintContains(footprint),
-      height: prepareSurfaceGround(surface),
-    }),
-  );
-  return (x: number, z: number): ITopmostSurface<Tag> | null => {
-    let best: ISurfaceReader<Tag> | null = null;
-    let bestHeight: number = -Infinity;
-    for (const reader of readers) {
-      if (!reader.contains(x, z)) continue;
-      const height: number = reader.height(x, z);
-      if (height > bestHeight) {
-        best = reader;
-        bestHeight = height;
-      }
-    }
-    return best === null
-      ? null
-      : { surface: best.surface, tag: best.tag, height: bestHeight };
+): ITopmostReader<Tag> {
+  const rows = prepared.surfaces.map(({ surface }) => ({ surface, tag: tag(surface) }));
+  const under = prepareGroundUnder(prepared.surfaces.map(({ surface, footprint }) => {
+    const contains = AutoMovieGeometrySpace.prepareFootprintContains(footprint);
+    return { contains: ({ x, z }) => contains(x, z), height: prepareSurfaceGround(surface) };
+  }));
+  return (x: number, z: number, below?: number): ITopmostSurface<Tag> | null => {
+    const hit = under({ x, z, ...(below === undefined ? {} : { below }) });
+    return hit && { ...rows[hit.index]!, height: hit.height };
   };
-}
-
-/*
- * An admitted simple ring is convex when every nonzero turn follows its
- * winding.
- */
-function isConvexRing(ring: IAutoMovieFootprintRing): boolean {
-  for (let index: number = 0; index < ring.plan.length; ++index) {
-    const turn: number = planarCross(
-      ring.plan[index]!,
-      ring.plan[(index + 1) % ring.plan.length]!,
-      ring.plan[(index + 2) % ring.plan.length]!,
-    );
-    if (ring.doubleArea > 0 ? turn < 0 : turn > 0) return false;
-  }
-  return true;
-}
-
-/*
- * One ring edge crossing a slab, kept with the edge that produced it.
- */
-interface ISlabCrossing {
-  /*
-   * Plan `z` where the edge crosses the slab's own mid-abscissa.
-   */
-  z: number;
-
-  /*
-   * The crossing edge's start, in world XZ.
-   */
-  from: IAutoMovieVector3;
-
-  /*
-   * The crossing edge's end, in world XZ.
-   */
-  to: IAutoMovieVector3;
-}
-
-/*
- * Decompose a region into trapezoids by sweeping vertical slabs.
- *
- * No vertex falls strictly inside a slab, so every edge that crosses the slab's
- * midline spans the whole slab, and the band between two consecutive crossings
- * is bounded left and right by those two edges alone. Sorting the crossings by
- * `z` and taking them in pairs is the even-odd rule, which is why a hole needs
- * no separate treatment: its two rims are simply the crossings that close one
- * band and open the next.
- */
-function slabPieces(footprint: IAutoMovieFootprint): IAutoMovieVector3[][] {
-  const rings: IAutoMovieFootprintRing[] = [
-    footprint.outer,
-    ...footprint.holes,
-  ];
-  const cuts: number[] = rings
-    .flatMap((ring: IAutoMovieFootprintRing): number[] =>
-      ring.points.map((point: IAutoMovieVector3): number => point.x),
-    )
-    .sort((left: number, right: number): number => left - right)
-    .filter(
-      (x: number, at: number, sorted: readonly number[]): boolean =>
-        at === 0 || x !== sorted[at - 1],
-    );
-  const pieces: IAutoMovieVector3[][] = [];
-  for (let index: number = 0; index + 1 < cuts.length; ++index) {
-    const left: number = cuts[index]!;
-    const right: number = cuts[index + 1]!;
-    if (right <= left) continue;
-    const middle: number = left / 2 + right / 2;
-    const crossings: ISlabCrossing[] = [];
-    for (const ring of rings)
-      for (let edge: number = 0; edge < ring.points.length; ++edge) {
-        const from: IAutoMovieVector3 = ring.points[edge]!;
-        const to: IAutoMovieVector3 =
-          ring.points[(edge + 1) % ring.points.length]!;
-        if (Math.min(from.x, to.x) >= middle) continue;
-        if (Math.max(from.x, to.x) <= middle) continue;
-        crossings.push({ z: edgeZAt(from, to, middle), from, to });
-      }
-    crossings.sort((a: ISlabCrossing, b: ISlabCrossing): number => a.z - b.z);
-    for (let pair: number = 0; pair + 1 < crossings.length; pair += 2) {
-      const piece: IAutoMovieVector3[] = slabPiece(
-        crossings[pair]!,
-        crossings[pair + 1]!,
-        left,
-        right,
-      );
-      if (piece.length >= 3) pieces.push(piece);
-    }
-  }
-  return pieces;
-}
-
-/*
- * Plan z of the edge from its first point to its second at abscissa x, which it
- * spans.
- */
-function edgeZAt(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-  x: number,
-): number {
-  return x === from.x
-    ? from.z
-    : x === to.x
-      ? to.z
-      : from.z + ((x - from.x) / (to.x - from.x)) * (to.z - from.z);
-}
-
-/*
- * The trapezoid between two crossings over one slab, wound positively.
- *
- * Either vertical side collapses when the two edges meet at that abscissa (the
- * apex of a triangle), so the duplicated corner is dropped rather than emitted
- * as a zero-length edge no consumer could clip against. A band that collapses
- * at both ends encloses nothing and comes back as the two points it is, which
- * the sweep drops.
- */
-function slabPiece(
-  lower: ISlabCrossing,
-  upper: ISlabCrossing,
-  left: number,
-  right: number,
-): IAutoMovieVector3[] {
-  const lowerLeft: ISlabPieceLowerLeft = {
-    x: left,
-    y: 0,
-    z: edgeZAt(lower.from, lower.to, left),
-  };
-  const lowerRight: ISlabPieceLowerRight = {
-    x: right,
-    y: 0,
-    z: edgeZAt(lower.from, lower.to, right),
-  };
-  const upperRight: ISlabPieceUpperRight = {
-    x: right,
-    y: 0,
-    z: edgeZAt(upper.from, upper.to, right),
-  };
-  const upperLeft: ISlabPieceUpperLeft = {
-    x: left,
-    y: 0,
-    z: edgeZAt(upper.from, upper.to, left),
-  };
-  const piece: IAutoMovieVector3[] = [lowerLeft, lowerRight];
-  if (upperRight.z !== lowerRight.z) piece.push(upperRight);
-  if (upperLeft.z !== lowerLeft.z) piece.push(upperLeft);
-  return piece;
-}
-
-interface ISlabPieceLowerLeft {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISlabPieceLowerRight {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISlabPieceUpperRight {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISlabPieceUpperLeft {
-  x: number;
-  y: number;
-  z: number;
 }
 
 interface IFootprintInteriorPointSum {

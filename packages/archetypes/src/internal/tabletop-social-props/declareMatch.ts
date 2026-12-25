@@ -8,19 +8,12 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { MATCH_HEAD } from "./MATCH_HEAD";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 
 type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-/** The head's profile from the stick to its tip: shares of length and radius. */
-const HEAD: readonly (readonly [along: number, out: number])[] = [
-  [0, 0.7],
-  [0.25, 1],
-  [0.6, 0.95],
-  [0.85, 0.65],
-  [1, 0.3],
-];
 
 /**
  * One match lying along `+Z`, its axis at the height `y` over its `place` on the
@@ -34,10 +27,13 @@ export function declareMatch(
     "spread"
   >,
   y: Value,
+  colors: AutoMovieArchetypeTabletopSocialProps.IColored["colors"],
+  profile: AutoMovieArchetypeTabletopSocialProps.IMatched["head"] = MATCH_HEAD,
 ): Readonly<{
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
 }> {
+  const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
   const stickLength = { dimension: "stickLength" } as const;
   const stickWidth = { dimension: "stickWidth" } as const;
   const headLength = { dimension: "headLength" } as const;
@@ -53,18 +49,18 @@ export function declareMatch(
           height: stickWidth,
           depth: difference(stickLength, headLength),
         },
-        color: "#d8b37a",
+        color: painted.stick,
       },
       {
         id: head,
         shape: {
           type: "tube",
-          stations: HEAD.map(([along, out]) => ({
+          stations: profile.map(({ along, out }) => ({
             y: scaled(along, headLength),
             outer: scaled(0.5 * out, headDiameter),
           })),
         },
-        color: "#7d1f1a",
+        color: painted.head,
       },
     ],
     connections: [

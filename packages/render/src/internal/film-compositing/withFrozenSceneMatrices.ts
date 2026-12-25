@@ -12,6 +12,11 @@ import type * as THREE from "three";
  * (`pxr/usd/usdGeom/xformCache.h:103-105`, Modified Apache-2.0 — algorithm)
  * and `bevyengine/bevy@a4caf9f0a0` (`crates/bevy_transform/src/systems.rs:201`,
  * MIT/Apache-2.0).
+ *
+ * @reference [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD): transforms
+ * computed once for a moment
+ * @reference [Bevy](https://github.com/bevyengine/bevy): transforms passed on once for
+ * a frame
  */
 export function withFrozenSceneMatrices<T>(
   scene: THREE.Scene,

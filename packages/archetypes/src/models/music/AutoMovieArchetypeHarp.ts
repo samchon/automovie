@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HARP_BUILD } from "../../internal/harp/HARP_BUILD";
+import { HARP_COLORS } from "../../internal/harp/HARP_COLORS";
 import { HARP_REFERENCE } from "../../internal/harp/HARP_REFERENCE";
 import { HARP_UNITS } from "../../internal/harp/HARP_UNITS";
 import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
@@ -78,14 +79,26 @@ export namespace AutoMovieArchetypeHarp {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `harp`. */
     id?: string;
 
     /** What the harp is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own: the `frame` of foot, box, pillar and neck, the
+   * `soundboard`, the `strings` and the tuning `pins`.
+   */
+  export type Colored = "frame" | "soundboard" | "strings" | "pins";
+
+  /** The color of each where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HARP_COLORS;
 
   /** How a harp is made and strung. */
   export interface IBuild {
@@ -100,6 +113,9 @@ export namespace AutoMovieArchetypeHarp {
      * sound box's, in order from the pillar. Empty, the neck is straight.
      */
     neck: readonly INeckPoint[];
+
+    /** Height of the neck, of its width across the strings, `neckWidth`. */
+    neckHeight: number;
 
     /** Thickness of the sound box's boards, of `boxThickness`. */
     board: number;
@@ -130,6 +146,9 @@ export namespace AutoMovieArchetypeHarp {
     /** From the neck's side to the middle of the strings. */
     aside: number;
 
+    /** How far a pin stands out beyond the middle of the strings. */
+    past: number;
+
     /** Diameter of a pin. */
     thick: number;
 
@@ -137,14 +156,14 @@ export namespace AutoMovieArchetypeHarp {
     out: number;
   }
 
-  /** The build of a harp whose author states none; all of it is authored. */
+  /** The build of a harp whose author states none; all of it is an estimate. */
   export const BUILD: Readonly<IBuild> = HARP_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HARP_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     HARP_REFERENCE;
 }

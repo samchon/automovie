@@ -1,21 +1,44 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometrySpatialPath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySpatialPath,
+} from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerQueryContext, IAutoMovieRigidTransform, IAutoMovieShotPath,
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieRigidTransform,
+  IAutoMovieShotPath,
 } from "@automovie/interface";
 
 import { railTrack } from "./railTrack";
 
 // Godot 7c97c297793c curve.cpp:1927–1962. Resolve distance on the film
 // clock before looking up the spatial frame. Never clamp authored travel.
+/**
+ * @reference [Godot](https://github.com/godotengine/godot): the distance resolved
+ * before the frame of a curve
+ */
 export function rail(
   input: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotPath>,
   origin: number = 0,
-): ((second: number, side?: AutoMovieCompilerSide) => IAutoMovieRigidTransform | null) | null {
-  const path: ReturnType<typeof AutoMovieGeometrySpatialPath.prepare> = AutoMovieGeometrySpatialPath.prepare(input.path);
+): ((
+  second: number,
+  side?: AutoMovieCompilerSide,
+) => IAutoMovieRigidTransform | null) | null {
+  const path: ReturnType<typeof AutoMovieGeometrySpatialPath.prepare> = AutoMovieGeometrySpatialPath.prepare(
+    input.path,
+  );
   const { keys, rotation } = input;
   const track: ReturnType<typeof railTrack> = railTrack(input, origin);
-  if (!path || !track || keys.some((key): boolean => key.distance < 0 || key.distance > path.length)) return null;
-  return (second: number, side?: AutoMovieCompilerSide): IAutoMovieRigidTransform | null => {
+  if (
+    !path ||
+    !track ||
+    keys.some((key): boolean => key.distance < 0 || key.distance > path.length)
+  )
+    return null;
+  return (
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IAutoMovieRigidTransform | null => {
     const distance: number | null = track.distance(second, side);
     if (distance === null) return null;
     const frame: IAutoMovieRigidTransform = path.at(distance);

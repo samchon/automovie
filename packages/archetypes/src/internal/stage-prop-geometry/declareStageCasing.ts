@@ -9,9 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeStageCasing.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { STAGE_CASING_COLORS } from "./STAGE_CASING_COLORS";
 
 /**
  * An empty casing upright on its rim: a solid head with a groove, and a hollow
@@ -20,10 +18,12 @@ type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 export function declareStageCasing(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStageCasing.IParams,
+  name: string,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageCasing.Affordance,
   Dimension
 > {
+  const colors = { ...STAGE_CASING_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const lip = quantity<Dimension>("lip");
   const step = quantity<Dimension>("grooveLength");
@@ -49,13 +49,12 @@ export function declareStageCasing(
     type: "model",
     location: params.location,
     id: params.id ?? "stageCasing",
-    name:
-      params.model === "specimen" ? "spent casing" : "spent .30-06 casing",
+    name,
     draw,
     parts: [
       {
         id: "rim",
-        color: "#b8913a",
+        color: colors.rim,
         shape: {
           type: "tube",
           stations: [
@@ -66,7 +65,7 @@ export function declareStageCasing(
       },
       {
         id: "head",
-        color: "#c9a24a",
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [
@@ -79,7 +78,7 @@ export function declareStageCasing(
       },
       {
         id: "body",
-        color: "#c9a24a",
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [ring(head, base), ring(top, shoulder)],
@@ -87,7 +86,7 @@ export function declareStageCasing(
       },
       {
         id: "neck",
-        color: "#c9a24a",
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [ring(top, shoulder), ring(open, neck), ring(length, neck)],
@@ -103,7 +102,6 @@ export function declareStageCasing(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -113,13 +111,11 @@ export function declareStageCasing(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "precision",
         aperture: quantity<Dimension>("base"),
         length: difference(top, lip),
       },
       {
         id: "mouth",
-        kind: "socket",
         at: { part: null, offset: { y: length } },
       },
     ]),
@@ -130,3 +126,6 @@ export function declareStageCasing(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStageCasing.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

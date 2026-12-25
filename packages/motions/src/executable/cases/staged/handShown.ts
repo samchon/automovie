@@ -1,9 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import type { FINGERS } from "./FINGERS";
+import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { digitBends } from "./digitBends";
 
 /** The digits of one hand of any person take a shape and keep it: the act `<person> <side> <shape>` when no id is given. */
@@ -17,7 +17,7 @@ export namespace handShown {
     readonly person?: string;
 
     /** The right hand when absent. */
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
     readonly shape: keyof typeof FINGERS;
     readonly id?: string;
 

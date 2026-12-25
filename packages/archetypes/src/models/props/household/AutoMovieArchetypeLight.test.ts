@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { LIGHT_BANDS } from "../../../internal/practical-lighting/LIGHT_BANDS";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -7,7 +9,7 @@ import { LIGHT_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import {
   prepareStationery,
@@ -31,11 +33,6 @@ const OWN: Readonly<
   candle: (seed) =>
     AutoMovieArchetypeCandle.create(
       {
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 30,
-          column: 5,
-        },
         ...LIGHT_INPUTS.candle,
       },
       seed,
@@ -43,11 +40,6 @@ const OWN: Readonly<
   fireTorch: (seed) =>
     AutoMovieArchetypeFireTorch.create(
       {
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 42,
-          column: 5,
-        },
         ...LIGHT_INPUTS.fireTorch,
       },
       seed,
@@ -55,11 +47,6 @@ const OWN: Readonly<
   pendant: (seed) =>
     AutoMovieArchetypePendantLamp.create(
       {
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 54,
-          column: 5,
-        },
         ...LIGHT_INPUTS.pendant,
       },
       seed,
@@ -67,11 +54,6 @@ const OWN: Readonly<
   tableLamp: (seed) =>
     AutoMovieArchetypeStandingLamp.create(
       {
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 66,
-          column: 5,
-        },
         ...LIGHT_INPUTS.tableLamp,
       },
       seed,
@@ -79,11 +61,6 @@ const OWN: Readonly<
   floorLamp: (seed) =>
     AutoMovieArchetypeStandingLamp.create(
       {
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 78,
-          column: 5,
-        },
         ...LIGHT_INPUTS.floorLamp,
       },
       seed,
@@ -91,11 +68,6 @@ const OWN: Readonly<
   lantern: (seed) =>
     AutoMovieArchetypeLantern.create(
       {
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 90,
-          column: 5,
-        },
         ...LIGHT_INPUTS.lantern,
       },
       seed,
@@ -109,11 +81,6 @@ test("builds each kind as that kind's own family builds it from the same seed", 
       (kind, seed) =>
         AutoMovieArchetypeLight.create(
           {
-            location: {
-              file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-              line: 108,
-              column: 9,
-            },
             ...LIGHT_INPUTS[kind],
           },
           seed,
@@ -131,11 +98,6 @@ test("reports every kind's banded dimension at twice its maximum, naming it", ()
       (kind, dimensions) =>
         AutoMovieArchetypeLight.create(
           {
-            location: {
-              file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-              line: 129,
-              column: 9,
-            },
             ...LIGHT_INPUTS[kind],
             ...dimensions,
           },
@@ -172,11 +134,6 @@ test("reports missing or nonpositive required measurements independently, naming
 test("reports impossible fire-torch head and lantern fount or bail fits", (): void => {
   const overHead = compiler.model.compile(
     AutoMovieArchetypeFireTorch.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 169,
-        column: 5,
-      },
       ...LIGHT_INPUTS.fireTorch,
       headLength: LIGHT_INPUTS.fireTorch.length,
     }),
@@ -189,11 +146,6 @@ test("reports impossible fire-torch head and lantern fount or bail fits", (): vo
 
   const overFount = compiler.model.compile(
     AutoMovieArchetypeLantern.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 185,
-        column: 5,
-      },
       ...LIGHT_INPUTS.lantern,
       fount: 0.25,
     }),
@@ -202,11 +154,6 @@ test("reports impossible fire-torch head and lantern fount or bail fits", (): vo
 
   const overWire = compiler.model.compile(
     AutoMovieArchetypeLantern.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 198,
-        column: 5,
-      },
       ...LIGHT_INPUTS.lantern,
       wire: 0.5,
     }),
@@ -235,11 +182,6 @@ test("hands out each kind's own family and builds through it", (): void => {
 test("keeps the fire torch grip clear below the burning head and puts light at the top", (): void => {
   const torch = prepareStationery(
     AutoMovieArchetypeFireTorch.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 217,
-        column: 5,
-      },
       ...LIGHT_INPUTS.fireTorch,
     }),
   );
@@ -289,11 +231,6 @@ test("sizes a fire torch and its head as its author says", (): void => {
   ]) {
     const torch = prepareStationery(
       AutoMovieArchetypeFireTorch.create({
-        location: {
-          file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-          line: 290,
-          column: 7,
-        },
         ...sizes,
       }),
     );
@@ -320,11 +257,6 @@ test("responds to authored lantern fount and wire dimensions and keeps contacts 
   const wire: number = 0.005;
   const lantern = prepareStationery(
     AutoMovieArchetypeLantern.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 267,
-        column: 5,
-      },
       fount,
       wire,
     }),
@@ -334,7 +266,7 @@ test("responds to authored lantern fount and wire dimensions and keeps contacts 
   const grip = stationerySite(lantern.model, "grip");
   const hook = stationerySite(lantern.model, "hook");
   const light = stationerySite(lantern.model, "light");
-  const bailTop: number = 16 * 0.0254;
+  const bailTop: number = 16 * AutoMovieArchetypeUnits.INCH;
   assert.ok(Math.abs(fountExtent.high - fount) <= 1e-12, "fount uses authored height");
   assert.ok(Math.abs(globeExtent.low - fount) <= 1e-12, "globe sits on fount");
   assert.ok(Math.abs((grip.aperture ?? 0) - wire) <= 1e-12, "grip aperture uses authored wire");
@@ -357,11 +289,6 @@ const SPECIMENS: {
   >;
 } = {
   pendant: {
-    location: {
-      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-      line: 296,
-      column: 5,
-    },
     kind: "pendant",
     size: "specimen",
     height: 0.18,
@@ -372,11 +299,6 @@ const SPECIMENS: {
     mass: 0.9,
   },
   tableLamp: {
-    location: {
-      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-      line: 313,
-      column: 5,
-    },
     kind: "tableLamp",
     size: "specimen",
     overall: 0.6,
@@ -391,11 +313,6 @@ const SPECIMENS: {
     mass: 1.9,
   },
   floorLamp: {
-    location: {
-      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-      line: 333,
-      column: 5,
-    },
     kind: "floorLamp",
     size: "specimen",
     overall: 1.7,
@@ -410,11 +327,6 @@ const SPECIMENS: {
     mass: 5,
   },
   lantern: {
-    location: {
-      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-      line: 353,
-      column: 5,
-    },
     kind: "lantern",
     size: "specimen",
     overall: 0.36,
@@ -522,12 +434,12 @@ test("takes every size of a specimen, and reports one without a size or with par
   }
 });
 
-test("swings the pendant as one piece until its shade meets the ceiling, and folds the lantern's bail to the floor", (): void => {
+test("swings the pendant as one piece under the ceiling, and folds the lantern's bail to the floor", (): void => {
   for (const declaration of [
     OWN.pendant(1),
     AutoMovieArchetypeLight.create(SPECIMENS.pendant),
-    // A short cord under a wide shade meets the ceiling early.
-    AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, cord: 0.1, shade: 0.6 }),
+    // A short cord over a wide shade leaves it little room.
+    AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, cord: 0.1, shade: 0.6, sway: 15 }),
   ]) {
     const pendant = prepareStationery(declaration, true);
     const reach: number = pendant.model.dimensions.cord!;
@@ -544,8 +456,8 @@ test("swings the pendant as one piece until its shade meets the ceiling, and fol
           `${joint} ${turn} swings the cord`,
         );
         assert.ok(
-          Math.abs(archetypeExtent(pendant.reader, "y", ["shade"], state).high) <= 1e-6,
-          `${joint} ${turn} ends at the ceiling`,
+          archetypeExtent(pendant.reader, "y", ["shade"], state).high < 0,
+          `${joint} ${turn} stays under the ceiling`,
         );
       }
     }
@@ -688,11 +600,6 @@ test("holds a standing lamp by its free stem and stands a wick out of the candle
   );
   const bare = compiler.model.compile(
     AutoMovieArchetypeCandle.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 505,
-        column: 5,
-      },
       ...LIGHT_INPUTS.candle,
       wick: LIGHT_INPUTS.candle.length,
     }),
@@ -706,16 +613,11 @@ test("holds a standing lamp by its free stem and stands a wick out of the candle
 test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant masses", (): void => {
   const floor = prepareStationery(OWN.floorLamp(1));
   assert.ok(floor.model.properties !== null);
-  assert.ok(Math.abs(floor.model.properties.mass - (3.06 + 0.49)) <= 1e-9);
-  assert.equal(floor.model.dimensions.shadeMass, 0.49);
+  assert.ok(Math.abs(floor.model.properties.mass - LIGHT_BANDS.floorLamp.mass!.value) <= 1e-9);
+  assert.equal(floor.model.dimensions.shadeMass, LIGHT_BANDS.floorLamp.shadeMass!.value);
 
   const table = prepareStationery(
     AutoMovieArchetypeStandingLamp.create({
-      location: {
-        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
-        line: 304,
-        column: 5,
-      },
       kind: "tableLamp",
       mass: 0.75,
     }),

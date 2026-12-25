@@ -10,13 +10,10 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
   AutoMovieArchetypeGardenTool.REFERENCE;
-const FILE = "src/executable/cases/gardenToolCases.ts";
-
 type Changes = Partial<Record<AutoMovieArchetypeGardenTool.Dimension, number>>;
 
 const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 18, column: 3 },
     kind: "handTrowel",
     ...handTrowel,
     ...changes,
@@ -24,7 +21,6 @@ const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 26, column: 3 },
     kind: "pruningShears",
     ...pruningShears,
     ...changes,
@@ -32,7 +28,6 @@ const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 34, column: 3 },
     kind: "seedling",
     ...seedling,
     ...changes,
@@ -40,7 +35,6 @@ const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 42, column: 3 },
     kind: "seedlingPlug",
     ...seedlingPlug,
     ...changes,
@@ -48,7 +42,6 @@ const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeGardenTool.create({
-    location: { file: FILE, line: 50, column: 3 },
     kind: "nurseryPot",
     ...nurseryPot,
     ...changes,
@@ -90,7 +83,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-hand-trowel-narrow-scoop": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 91, column: 7 },
         kind: "handTrowel",
         ...handTrowel,
         bladeWidth: 0.05,
@@ -137,14 +129,14 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => shears(),
     promises: [
       RESTING_PROMISE,
-      spanPromise("y", "handleThickness", ["lowerHandle"]),
+      spanPromise("y", "handleThickness", ["lowerGrip"]),
       liesOn("upperBlade", "lowerBlade"),
       facingPromise("blade", "z", 0),
-      facingPromise("lowerHandle", "x", 0),
-      facingPromise("upperHandle", "x", 180),
+      facingPromise("lowerGrip", "x", 0),
+      facingPromise("upperGrip", "x", 180),
       {
         name: "the closed grips stand apart",
-        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        read: { type: "gap", from: ["lowerGrip"], to: ["upperGrip"] },
         least: 0.01,
       },
       {
@@ -152,7 +144,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "pivot" },
-          to: { parts: ["lowerHandle"], align: { z: "max" } },
+          to: { parts: ["lowerGrip"], align: { z: "max" } },
           along: "z",
         },
         equals: {
@@ -168,18 +160,18 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("pivot"),
       facingPromise("blade", "x", 90 - pruningShears.opening),
-      facingPromise("lowerHandle", "x", 0),
+      facingPromise("lowerGrip", "x", 0),
       {
         name: "the turned blade does not touch the fixed grip",
-        read: { type: "gap", from: ["upperBlade"], to: ["lowerHandle"] },
+        read: { type: "gap", from: ["upperBlade"], to: ["lowerGrip"] },
         least: 0.005,
       },
       {
         name: "the opened grips spread to a hand's reach",
         read: {
           type: "distance",
-          from: { site: "upperHandle" },
-          to: { site: "lowerHandle" },
+          from: { site: "upperGrip" },
+          to: { site: "lowerGrip" },
         },
         least: 0.06,
         most: 0.1,
@@ -191,7 +183,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "grips set as close as they may stand do not meet",
-        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        read: { type: "gap", from: ["lowerGrip"], to: ["upperGrip"] },
         least: 1e-6,
       },
     ],
@@ -199,7 +191,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-pruning-shears-slim-grips": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 198, column: 7 },
         kind: "pruningShears",
         ...pruningShears,
         handleLength: 0.16,
@@ -221,12 +212,12 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("pivot"),
       {
         name: "the grips keep apart at their widest opening",
-        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        read: { type: "gap", from: ["lowerGrip"], to: ["upperGrip"] },
         least: 0.02,
       },
       {
         name: "the turned blade keeps clear of the fixed grip",
-        read: { type: "gap", from: ["upperBlade"], to: ["lowerHandle"] },
+        read: { type: "gap", from: ["upperBlade"], to: ["lowerGrip"] },
         least: 0.005,
       },
     ],
@@ -234,7 +225,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-pruning-shears-inward-grips": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 232, column: 7 },
         kind: "pruningShears",
         ...pruningShears,
         form: {
@@ -324,7 +314,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-seedling-plug-tomato": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 330, column: 7 },
         kind: "seedlingPlug",
         ...seedlingPlug,
         stemHeight: 0.16,
@@ -360,7 +349,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-seedling-plug-bare-stem": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 365, column: 7 },
         kind: "seedlingPlug",
         ...seedlingPlug,
         form: { whorls: [] },
@@ -377,9 +365,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-seedling-plug-foreign-dimension": faulty(() =>
     plug({ potHeight: nurseryPot.potHeight }),
   ),
-  "garden-tools-seedling-plug-undercut": faulty(() =>
-    plug({ rootTopDiameter: 0.05 }),
-  ),
+  "garden-tools-seedling-plug-undercut": {
+    create: () => plug({ rootTopDiameter: 0.05 }),
+    promises: [RESTING_PROMISE],
+  },
   "garden-tools-nursery-pot-rest": {
     create: () => pot(),
     promises: [
@@ -408,7 +397,6 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-nursery-pot-narrow-band": {
     create: () =>
       AutoMovieArchetypeGardenTool.create({
-        location: { file: FILE, line: 415, column: 7 },
         kind: "nurseryPot",
         ...nurseryPot,
         form: { rim: 0.95 },
@@ -426,8 +414,9 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-nursery-pot-foreign-dimension": faulty(() =>
     pot({ stemHeight: seedling.stemHeight }),
   ),
-  "garden-tools-nursery-pot-narrow-top": faulty(() =>
-    pot({ potTopDiameter: 0.06 }),
-  ),
+  "garden-tools-nursery-pot-narrow-top": {
+    create: () => pot({ potTopDiameter: 0.06 }),
+    promises: [RESTING_PROMISE, spanPromise("x", "potTopDiameter", ["rim"])],
+  },
   "garden-tools-nursery-pot-flat": faulty(() => pot({ potHeight: 0.0016 })),
 };

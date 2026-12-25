@@ -14,19 +14,41 @@ import type { IGearTie } from "./IGearTie";
  * @param loads What each coordinate of the body has to give, newtons or newton metres.
  * @returns `Infinity` when no share bears them.
  */
-export function shareTied(loads: Float64Array, strengths: readonly ICoordinateStrength[], ties: readonly IGearTie[]): number {
-  const size: number = Math.max(0, ...strengths.map(({ coordinate }) => Math.abs(loads[coordinate]!)));
+export function shareTied(
+  loads: Float64Array,
+  strengths: readonly ICoordinateStrength[],
+  ties: readonly IGearTie[],
+): number {
+  const size: number = Math.max(
+    0,
+    ...strengths.map(({ coordinate }) => Math.abs(loads[coordinate]!)),
+  );
   if (size === 0) return 0;
-  const rows: IAutoMovieQuadraticRow[] = [{ indices: [0], weights: [1], lower: 0, upper: null }];
+  const rows: IAutoMovieQuadraticRow[] = [
+    { indices: [0], weights: [1], lower: 0, upper: null },
+  ];
   for (const { coordinate, raising, lowering } of strengths) {
-    const passed: readonly (readonly [index: number, factor: number])[] = ties.flatMap(({ coordinates, factors }, tie) =>
-      coordinates.flatMap((one, term) => (one === coordinate ? [[1 + tie, factors[term]!] as const] : [])),
+    const passed: readonly (readonly [index: number, factor: number])[] = ties.flatMap(
+      ({ coordinates, factors }, tie) =>
+        coordinates.flatMap((one, term) => (one === coordinate
+          ? [[1 + tie, factors[term]!] as const]
+          : [])),
     );
     const indices: number[] = [0, ...passed.map(([index]) => index)];
     const load: number = loads[coordinate]! / size;
     rows.push(
-      { indices, weights: [-raising / size, ...passed.map(([, factor]) => -factor)], lower: null, upper: -load },
-      { indices, weights: [-lowering / size, ...passed.map(([, factor]) => factor)], lower: null, upper: load },
+      {
+        indices,
+        weights: [-raising / size, ...passed.map(([, factor]) => -factor)],
+        lower: null,
+        upper: -load,
+      },
+      {
+        indices,
+        weights: [-lowering / size, ...passed.map(([, factor]) => factor)],
+        lower: null,
+        upper: load,
+      },
     );
   }
   const count: number = 1 + ties.length;

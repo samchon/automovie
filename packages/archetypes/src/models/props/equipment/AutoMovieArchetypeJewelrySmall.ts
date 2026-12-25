@@ -5,10 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { JEWELRY_UNITS } from "../../../internal/jewelry-small/JEWELRY_UNITS";
 import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
 import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
 import { createEarring } from "../../../internal/jewelry-small/createEarring";
+import { JEWELRY_COLORS } from "../../../internal/jewelry-small/JEWELRY_COLORS";
 
 /** Declares an earring, a bracelet and an ornamental hairpin. */
 export namespace AutoMovieArchetypeJewelrySmall {
@@ -17,7 +19,7 @@ export namespace AutoMovieArchetypeJewelrySmall {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -38,21 +40,21 @@ export namespace AutoMovieArchetypeJewelrySmall {
   /**
    * Places:
    *
-   * - `wearLobeLeft` or `wearLobeRight`: the inside top of an earring's hoop,
+   * - `leftLobeWear` or `rightLobeWear`: the inside top of an earring's hoop,
    *   by the ear it is made for.
-   * - `wearWrist`: a bangle's opening.
-   * - `wearHair`: the tips of a hairpin's prongs, which point into the hair.
-   * - `pinchGrip`: the stone, the bangle's front or the ornament.
+   * - `wristWear`: a bangle's opening.
+   * - `hairWear`: the tips of a hairpin's prongs, which point into the hair.
+   * - `grip`: the stone, the bangle's front or the ornament.
    * - `dropSwing`: an earring's drop swinging fore and aft about its hoop.
    *
    * An earring's hoop is closed: it has no clasp and is worn as it stands.
    */
   export type Affordance =
-    | "wearLobeLeft"
-    | "wearLobeRight"
-    | "wearWrist"
-    | "wearHair"
-    | "pinchGrip"
+    | "leftLobeWear"
+    | "rightLobeWear"
+    | "wristWear"
+    | "hairWear"
+    | "grip"
     | "dropSwing";
 
   /**
@@ -73,13 +75,11 @@ export namespace AutoMovieArchetypeJewelrySmall {
     | "swing"
     | "mass";
 
-  interface IBase {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+  /** What of the jewelry has a colour of its own. */
+  export type Colored = keyof typeof JEWELRY_COLORS;
 
-    /** Scene object ID, defaulting to the kind's name. */
-    id?: string;
-  }
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = JEWELRY_COLORS;
 
   /** The earring's parameters. */
   export interface IEarringParams
@@ -99,15 +99,15 @@ export namespace AutoMovieArchetypeJewelrySmall {
 
   /** The bracelet's parameters. */
   export interface IBraceletParams
-    extends IBase,
-      Record<"diameter" | "wire" | "mass", number> {
+    extends IBase, Record<"diameter" | "wire" | "mass", number> {
     /** Selects the bracelet. */
     kind: "bracelet";
   }
 
   /** The hairpin's parameters. */
   export interface IHairpinParams
-    extends IBase,
+    extends
+      IBase,
       Record<"length" | "wire" | "ornamentDiameter" | "mass", number> {
     /** Selects the hairpin. */
     kind: "decorativeHairpin";
@@ -118,18 +118,29 @@ export namespace AutoMovieArchetypeJewelrySmall {
   /** Parameters of any kind. */
   export type IParams = IEarringParams | IBraceletParams | IHairpinParams;
 
+  interface IBase {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Source position of the authored model declaration. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+  }
+
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     JEWELRY_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { earring: {}, bracelet: {}, decorativeHairpin: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured specimen. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly earring: Omit<IEarringParams, "kind" | "location" | "id" | "side">;
@@ -154,4 +165,13 @@ export namespace AutoMovieArchetypeJewelrySmall {
       mass: 0.008,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      earring: true,
+      bracelet: true,
+      decorativeHairpin: true,
+    }),
+  } as const;
 }

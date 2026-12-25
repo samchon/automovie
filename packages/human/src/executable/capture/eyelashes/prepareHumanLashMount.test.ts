@@ -1,13 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieBone,
   IAutoMovieHumanAppearance,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieTransform,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -19,11 +18,12 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { humanEyelidPortBand } from "../../../internal/head/eyelid-port/humanEyelidPortBand";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
+import { DEFAULT_JOINT_AXES } from "../../../internal/humanoid-rom/DEFAULT_JOINT_AXES";
 import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
+import { createHumanHingeRig } from "../../../internal/test/skin-rig/createHumanHingeRig";
 import type { IHumanLashMount } from "./IHumanLashMount";
 import { prepareHumanLashMount } from "./prepareHumanLashMount";
 
@@ -39,16 +39,15 @@ interface IFigure {
 }
 
 const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const unit: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
 
 /** The head joint, behind and below the eyes, so a turn also carries them. */
 const HEAD: AutoMovieVector3Tuple = [-0.05, -0.05, 0];
 
-const NEUTRAL: IAutoMoviePose = { skeleton: "rig", root: null, joints: [] };
+const NEUTRAL: IAutoMovieRigPose = { root: null, values: [] };
 
 /** The contact fold pressed shut. */
-const FOLDED: IAutoMoviePose = {
-  ...NEUTRAL, joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+const FOLDED: IAutoMovieRigPose = {
+  root: null, values: [{ coordinate: { of: "spine", axis: "flexion" }, value: 150 }],
 };
 
 /**
@@ -64,8 +63,8 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
   const loop: number = 48;
   const owners: string[] = [
     "trunk",
-    "eye.pocket", humanEyelidPortBand("eye.pocket"),
-    "eye.pocket.mirror", humanEyelidPortBand("eye.pocket.mirror"),
+    "eye.pocket", "eyelid.right",
+    "eye.pocket.mirror", "eyelid.left",
   ];
   const positions: number[] = [];
   const coordinates: number[] = [];
@@ -115,13 +114,10 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
       weights: Array.from({ length: 4 * count }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
     },
   };
-  const bones: IAutoMovieBone[] = [
-    { bone: "hips", parent: null, constraint: null,
-      rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
-    { bone: "head", parent: "hips", constraint: null,
-      rest: { translation: { x: HEAD[0], y: HEAD[1], z: HEAD[2] }, rotation: identity, scale: unit } },
-  ];
-  if (fold) appendHumanContactFold(bodyMesh, coordinates, bones);
+  const rig: IAutoMovieSkinRig = createHumanHingeRig("hips", DEFAULT_JOINT_AXES.flexion, [
+    { link: "head", parent: "hips", at: { x: HEAD[0], y: HEAD[1], z: HEAD[2] } },
+    ...(fold ? [appendHumanContactFold(bodyMesh, coordinates)] : []),
+  ]);
   const model: IAutoMovieModel = {
     id: "lashes", name: null, origin: "generated", asset: null, body: null,
     materials: [{
@@ -132,7 +128,7 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
       id: "body", name: null, material: "skin", attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: bodyMesh },
     }],
-    skeleton: { id: "rig", bones },
+    rig,
   };
   const skin: IHumanLashSkin = {
     get revision(): string { return revision(); },
@@ -343,11 +339,11 @@ test.each([
     instance.applyShape({ positions: new Map([["body", skin.bodyMesh.positions.map(
       (value: number, index: number): number => index % 3 === 1 ? value + 0.001 : value,
     )]]) })],
-  // A bone rest leaves every drawn buffer in place.
+  // The rest of a link leaves every drawn buffer in place.
   ["a head rest", (_: IHumanLashSkin, instance: IAutoMovieRenderModelInstance): void =>
-    instance.applyShape({ restTransforms: { head: {
-      translation: { x: HEAD[0], y: HEAD[1] + 0.001, z: HEAD[2] }, rotation: identity, scale: unit,
-    } } })],
+    instance.applyShape({ rig: createHumanHingeRig("hips", DEFAULT_JOINT_AXES.flexion, [
+      { link: "head", parent: "hips", at: { x: HEAD[0], y: HEAD[1] + 0.001, z: HEAD[2] } },
+    ]) })],
 ] as const)("a rewrite of %s retires the lash mount", (
   _: string,
   reshape: (skin: IHumanLashSkin, instance: IAutoMovieRenderModelInstance) => void,

@@ -1,38 +1,43 @@
-import { AutoMovieArchetypeDrinkware, AutoMovieArchetypeKerb, AutoMovieArchetypePram, AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import { AutoMovieArchetypeKerb, AutoMovieArchetypePram, AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling/AutoMovieMotionPropActs";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
 import { goesWay } from "./goesWay";
 import { jointKept } from "./jointKept";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
 import { standsUntil } from "./standsUntil";
+import { staysOn } from "./staysOn";
 import { stepsTo } from "./stepsTo";
 import { tableAt } from "./tableAt";
 import { thingStays } from "./thingStays";
 import { upright } from "./upright";
+import { inHand } from "./inHand";
+import { vesselOf } from "./vesselOf";
 
 /**
  * A shopping trolley that is steered round a corner and filled from a shelf, and a pram that goes up
@@ -40,8 +45,7 @@ import { upright } from "./upright";
  *
  * All places, degrees and seconds are chosen.
  *
- * @todo The forks of the castors wait for contacts that roll. Each one then turns behind its pin as
- *   the trolley goes, which no statement here says.
+ * No statement turns the forks of the castors. Their wheels roll, so each fork follows behind its pin.
  */
 export function pushedCases(): readonly IStagedCase[] {
   return [bent(), shopped(), climbed(), parked()];
@@ -49,10 +53,10 @@ export function pushedCases(): readonly IStagedCase[] {
 
 /** Straight on and round to the left, with each foot beside the way of the trolley. */
 function bent(): IStagedCase {
-  const sides: readonly AutoMovieHumanSide[] = Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? "left" : "right"));
+  const sides: readonly AutoMovieBodySide[] = Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? "left" : "right"));
   /** A place behind the bar, where the trolley is when the foot lands. */
   const steps = sides.map((side, index): stepsTo.IStep => ({
-    side, to: shifted(held(onPart("trolley"), at(`walks/land${index + 1}`)), { x: side === "left" ? 0.1 : -0.1, z: index < sides.length - 2 ? -0.7 : -TROLLEY_AT }),
+    side, to: shifted(held(onPart("trolley"), at(`walks/land${index + 1}`)), { x: 0.1 * outOf(side), z: index < sides.length - 2 ? -0.7 : -TROLLEY_AT }),
   }));
   const way = { seconds: 0.55, steps: [steps[0]!, ...steps.slice(1)] } as const;
   return companyCase("pushed-trolley-bend", {
@@ -71,7 +75,7 @@ function bent(): IStagedCase {
       },
       stepsTo({ id: "walks", from: at("pushes/contact"), ...way }),
       // It has come round: its basket is on the left of its bar now, which was behind it.
-      promised("the trolley has come round", here(), at("walks/end"), { type: "distance", from: onPart("trolley", "handle"), to: onPart("trolley", "load"), along: AXES.left }, { least: 0.15 }),
+      seen.past(onPart("trolley", "load"), onPart("trolley", "grip"), AXES.left, "walks/end", { least: 0.15 }),
     ],
   });
 }
@@ -81,19 +85,17 @@ function shopped(): IStagedCase {
   const gait = { step: 0.5, seconds: 0.55, steps: 6 } as const;
   const { a, b, ...join } = handle("right");
   return companyCase("pushed-trolley-shelf", {
-    seconds: 4 + gaitOf.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }], boxes: [tableAt({ x: 0.75, y: 0.9, z: 0.35 }, { id: "shelf", x: 0.2, z: 0.4 })],
+    seconds: 4 + gaitOf.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0.75, y: 0.9, z: 0.35 }, { id: "shelf", x: 0.2, z: 0.4 })],
     things: () => [
       trolley(),
-      placeModel({
-        declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", wall: 0.001, height: 0.22, diameter: 2 * BOTTLE, neckDiameter: 0.028, neckHeight: 0.03, mass: 0.023 }, 1), at: { x: 0.65, y: 0.9, z: 0.35 },
-      }),
+      inHand.lying(vesselOf("waterBottle", "bottle"), { at: { x: 0.65, y: 0.9, z: 0.35 } }),
     ],
     does: () => [
       standsUntil("a", at("pushes/contact")), thingStays("trolley", at("pushes/contact")), ...rollsOn("trolley", CASTORS),
       AutoMovieMotionContact.rest({ ...join, a, b, id: "keeps the bar", location: here(), from: BEGIN, arrives: 0.5, lasts: at("pushes/contact"), stance: UNSTATED }),
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "bottle", grip: swapped(barGrip.join("left", { on: upright(shifted(onPart("bottle"), { y: 0.11 }), "left"), radius: BOTTLE, hold: "firm" })),
-        lies: tableAt.spot({ x: -0.1 }, 0, "shelf"), arrives: 0.9, loads: 0.2, closes: { side: "left", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "rounded" }, holds: at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "bottle", grip: propAct.worked(barGrip.join("left", { on: upright(shifted(onPart("bottle"), { y: 0.11 }), "left"), radius: vesselOf.radius("waterBottle"), hold: "firm" })),
+        lies: tableAt.spot({ x: -0.1 }, 0, "shelf"), arrives: 0.9, loads: 0.2, closes: { side: "left", ...propAct.WHOLE_HAND, open: "rounded" }, holds: at("puts/leaves"),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "bottle", on: shifted(onPart("trolley", "load"), { x: 0.12, z: -0.2 }), arrives: 0.9, returns: null }),
       AutoMovieMotionPropActs.pushPull({
@@ -135,8 +137,8 @@ function climbed(): IStagedCase {
           { side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.95 }), waits: 0.6 },
         ],
       }),
-      promised("the bar goes down as the front comes up", here(), at(STAGE_START.id, 2.2), { type: "distance", from: held(onPart("pram", "handle"), STAGE_START), to: onPart("pram", "handle"), along: AXES.down }, { least: 0.05 }),
-      promised("the whole pram is on the kerb", here(), at(STAGE_START.id, 4.9), { type: "distance", from: held(onPart("pram", "handle"), STAGE_START), to: onPart("pram", "handle"), along: AXES.up }, { least: 0.098, most: 0.102 }),
+      seen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 2.2), { least: 0.05 }, AXES.down),
+      seen.moved(onPart("pram", "grip"), STAGE_START.id, at(STAGE_START.id, 4.9), { least: 0.098, most: 0.102 }, AXES.up),
     ],
   });
 }
@@ -161,23 +163,18 @@ function parked(): IStagedCase {
 }
 
 function bears(part: string): IAutoMovieMotionJoin {
-  return { a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START) };
+  return staysOn(GROUND_TOP, part);
 }
 
 /** A hand comes to the bar of the pram and keeps it to the end. */
-function grips(side: AutoMovieHumanSide, x: number, arrives: number): IAutoMovieStagingGroup {
-  return AutoMovieMotionContact.hold({ ...barGrip.join(side, { on: onPart("pram", "handle"), radius: 0.015, x }), id: `${side} hand holds the bar`, location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
+function grips(side: AutoMovieBodySide, x: number, arrives: number): IAutoMovieStagingGroup {
+  return AutoMovieMotionContact.hold({ ...barGrip.join(side, { on: onPart("pram", "grip"), radius: 0.015, x }), id: `${side} hand holds the bar`, location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
 }
 
 /** A palm on its half of the bar of the trolley, face to face. */
-function handle(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function handle(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   const { a, b, ...join } = barGrip.join(side, { on: onPart("trolley", `${side}Handle`), radius: 0.015 });
   return { ...join, a, b: facing(b) };
-}
-
-/** The same place with the hand first. */
-function swapped({ a, b, ...join }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
-  return { ...join, a: b, b: a };
 }
 
 function trolley(): IPlacedModel {
@@ -200,11 +197,9 @@ function pitched(seconds: number, gone: number, up: number, degrees: number, spe
   };
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 /** Metres from the person to the middle of the trolley. */
 const TROLLEY_AT: number = 0.85;
 const CASTORS: readonly string[] = ["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"];
-const BOTTLE: number = 0.0325;
 /** From the middle of the pram to its axles: what its length leaves of the reach and half the thickness of the bar and of a front wheel. */
 const AXLE: number = (36.6 * 0.0254 - 0.3 - 0.03 / 2 - AutoMovieArchetypePram.WHEEL.front) / 2;
 const REAR: number = AutoMovieArchetypePram.WHEEL.rear;

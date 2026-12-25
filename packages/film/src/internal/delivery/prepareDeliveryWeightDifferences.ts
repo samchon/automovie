@@ -1,9 +1,7 @@
 import type {
   IAutoMovieFilmDeliveryGeneration,
-  IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
-
 
 /**
  * Place each joint's signed change at its first positive source slot.
@@ -11,10 +9,10 @@ import type {
  * The correspondence depends on geometry alone, never on instance or pose.
  */
 export function prepareDeliveryWeightDifferences(
-  source: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin,
+  source: IAutoMovieMeshSkin,
   packed: Pick<IAutoMovieFilmDeliveryGeneration.IInfluence, "weights" | "indices">,
 ): Float64Array {
-  const width: number = "influences" in source ? (source.influences ?? 4) : 4;
+  const width: number = source.influences ?? 4;
   const differences: Float64Array = new Float64Array(source.weights.length);
   for (let start: number = 0; start < differences.length; start += width) {
     for (let row: number = start; row < start + width; ++row) {

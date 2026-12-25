@@ -1,4 +1,4 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 
 import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ const input = (part: IAutoMovieSolidSurface, at: IAutoMovieSolidIntersection.IIn
 
 describe("solidIntersectionWalkCreate", () => {
   test("walks the circle once and fits an arc law through it from the corrected seed", () => {
-    const walked = solidIntersectionWalkCreate(cylinder, host, input(cylinder), 16, 1e-9, 64, 4, 6);
+    const walked = solidIntersectionWalkCreate(cylinder, host, input(cylinder), 16, 1e-9, 64, 4);
     assert(walked.success, walked.success ? "" : readGeometryFailureReason(walked));
     const [s, phi, y, theta] = walked.value.x;
     assert(Math.abs(s) < 1e-9);
@@ -68,9 +68,9 @@ describe("solidIntersectionWalkCreate", () => {
   });
 
   test("refuses a seed off the part's chart and a seed where the surfaces touch", () => {
-    const outside = solidIntersectionWalkCreate(cylinder, host, input(cylinder, { ...seed, s: 500 }), 16, 1e-9, 64, 4, 6);
+    const outside = solidIntersectionWalkCreate(cylinder, host, input(cylinder, { ...seed, s: 500 }), 16, 1e-9, 64, 4);
     assert.deepEqual(readGeometryRefusal(outside), "the seed has no owned regular surface chart");
-    const parallel = solidIntersectionWalkCreate(plane, host, input(plane, { s: 0, phi: 0, y: 0, theta: 0 }), 16, 1e-9, 64, 4, 6);
+    const parallel = solidIntersectionWalkCreate(plane, host, input(plane, { s: 0, phi: 0, y: 0, theta: 0 }), 16, 1e-9, 64, 4);
     assert.deepEqual(readGeometryRefusal(parallel), "the surfaces touch at the seed");
   });
 });

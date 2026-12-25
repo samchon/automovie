@@ -1,7 +1,7 @@
 import type { IFirearmFlintlock } from "./IFirearmFlintlock";
 
 /**
- * Authored places and angles of a flintlock.
+ * Estimated places and angles of a flintlock.
  *
  * - `side`: the lock off the barrel's line toward `-X`, metres.
  * - `pan`, `frizzen`, `cock`: the pan's and the frizzen's pivots ahead of the
@@ -10,6 +10,7 @@ import type { IFirearmFlintlock } from "./IFirearmFlintlock";
  * - `height`: the frizzen's height, metres; `plate`: the lock plate's
  *   thickness, `depth`: the pan's depth, `steel`: the frizzen's thickness and
  *   `jaw`: the cock's radius, metres.
+ * - `spur`: the end of the cock's thumb piece from its head, up and back, metres.
  * - `half`, `full`: the cock's travel back from its fired rest to half cock and
  *   to full cock, degrees.
  * - `open`: the frizzen's opening, degrees.
@@ -25,6 +26,7 @@ export const FIREARM_FLINTLOCK: Readonly<IFirearmFlintlock> = {
   depth: 0.006,
   steel: 0.004,
   jaw: 0.004,
+  spur: { up: 0.008, back: 0.016 },
   half: 25,
   full: 50,
   open: 60,

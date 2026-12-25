@@ -23,6 +23,7 @@ import { capturePlanItems } from "./capturePlanItems";
 import { capturePlanRoundName } from "./capturePlanRoundName";
 import { distinctCapturePlanItems } from "./distinctCapturePlanItems";
 import { evenCapturePlanSampling } from "./evenCapturePlanSampling";
+import { movementCapturePlanSampling } from "./movementCapturePlanSampling";
 import { parseCapturePlanRequestSeconds } from "./parseCapturePlanRequestSeconds";
 import { parseCapturePlanRequestSubject } from "./parseCapturePlanRequestSubject";
 import { parseCaptureWindow } from "./parseCaptureWindow";
@@ -43,8 +44,9 @@ import { wholeCapturePlanNumber } from "./wholeCapturePlanNumber";
  * | Key          | Text                                                                             | Absent                   |
  * | ------------ | -------------------------------------------------------------------------------- | ------------------------ |
  * | `subject`    | The name of the subject to load                                                  | The host's only subject  |
- * | `from`, `to` | Subject seconds of an even sampling, `0 <= from < to`                            | 0 and the subject's end  |
+ * | `from`, `to` | Subject seconds of a sampled range, `0 <= from < to`                             | 0 and the subject's end  |
  * | `rate`       | Stills per second of an even sampling, positive                                  | 5                        |
+ * | `movement`   | Instead of `rate`, the part of the picture's height a thing may go between stills | Even sampling            |
  * | `at`         | Exact seconds separated by commas, instead of `from`, `to` and `rate`            | Even sampling            |
  * | `events`     | Seconds separated by commas whose surrounding frames are drawn                   | None                     |
  * | `cue`        | Exact id of a played source event, captured with its native neighborhood         | None                     |
@@ -69,7 +71,8 @@ import { wholeCapturePlanNumber } from "./wholeCapturePlanNumber";
  * subject adds is known only while `passes` or `shade` names the pass.
  *
  * It throws an `Error` naming the key for a key it does not know, a key given
- * twice, `at` beside `from`, `to` or `rate`, `passes` beside `shade`,
+ * twice, `at` beside `from`, `to`, `rate` or `movement`, `movement` beside
+ * `rate`, `passes` beside `shade`,
  * `margin` without `sweep`, `tolerance` without `compare`, and a round
  * compared against itself; and naming the key, the text and what is accepted
  * for a value it cannot read. A view text is checked by
@@ -121,18 +124,24 @@ export function parseCapturePlanRequest(
   );
   const passes: string[] = named.length === 0 ? [inspection.shade] : named;
 
-  // Seconds: explicit, or an even sampling.
+  // Seconds: explicit, by movement, or an even sampling.
   if (
     given.has("at") &&
-    (given.has("from") || given.has("to") || given.has("rate"))
+    ["from", "to", "rate", "movement"].some((key: string): boolean =>
+      given.has(key),
+    )
   )
-    throw new Error("Capture at excludes from, to and rate");
+    throw new Error("Capture at excludes from, to, rate and movement");
+  if (given.has("movement") && given.has("rate"))
+    throw new Error("Capture movement excludes rate");
   const sampling: IAutoMovieCaptureSampling = given.has("at")
     ? {
         kind: "at",
         seconds: parseCapturePlanRequestSeconds("at", read("at")!, true),
       }
-    : evenCapturePlanSampling(read);
+    : given.has("movement")
+      ? movementCapturePlanSampling(read)
+      : evenCapturePlanSampling(read);
   const cue: string | null = read("cue");
   const entry: number | null = wholeCapturePlanNumber(
     "entry",
@@ -145,11 +154,13 @@ export function parseCapturePlanRequest(
     if (cue.trim().length === 0)
       refuseCapturePlanValue("cue", cue, "an exact source event id");
     if (
-      ["at", "from", "to", "rate", "events"].some((key: string): boolean =>
-        given.has(key),
+      ["at", "from", "to", "rate", "movement", "events"].some(
+        (key: string): boolean => given.has(key),
       )
     )
-      throw new Error("Capture cue excludes at, from, to, rate and events");
+      throw new Error(
+        "Capture cue excludes at, from, to, rate, movement and events",
+      );
   }
 
   // Views, each checked by the view grammar.

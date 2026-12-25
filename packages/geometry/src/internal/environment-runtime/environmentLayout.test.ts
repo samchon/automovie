@@ -178,6 +178,43 @@ test("a stream falls along its way between banks, and one that climbs is laid an
   assert.equal(terrainDrawing(climbing.state.terrain[0]!).model.parts[0]!.id, "streams/brook");
 });
 
+test("a turned terrain climbs along its own axes, and its drawing is in its frame", (): void => {
+  const state = layout([{ id: "land", type: "place",
+    place: { offset: { x: 10, y: 1, z: -2 }, turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } }, content: {
+      type: "terrain", width: 10, depth: 4, tolerance: 0.01, finish: { color: "#778899" }, relief: { type: "plane", risePerX: 0.1 },
+    } }]);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  // Its width runs toward -Z and its depth toward +X.
+  assert.ok(near(sample({ spaceId, x: 11, z: -7 })!.height, 1.5));
+  assert.equal(sample({ spaceId, x: 15, z: -7 }), null);
+  assert.equal(sample({ spaceId, x: 11, z: -1 }), null);
+  const { geometry } = terrainDrawing(state.terrain[0]!).model.parts[0]!;
+  assert.ok(geometry.type === "mesh");
+  const { positions } = geometry.mesh;
+  let far = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    far = Math.max(far, positions[i]!);
+    assert.ok(Math.abs(positions[i + 1]! - 0.1 * positions[i]!) <= 0.01);
+  }
+  assert.ok(Math.abs(far - 10) <= 1e-6);
+});
+
+test("a stream from border to border parts the ground in two", (): void => {
+  const finish = { color: "#778899" };
+  const state = layout([{ id: "land", type: "place", content: {
+    type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+    streams: [{ id: "brook", width: 1, grade: { cut: 1, fill: 1 }, finish, points: [
+      { type: "local", x: -1, z: 5, height: -0.2 }, { type: "local", x: 11, z: 5, height: -0.4 },
+    ] }],
+  } }]);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  assert.equal(sample({ spaceId, x: 5, z: 5 }), null);
+  assert.deepEqual([2, 8].map((z) => sample({ spaceId, x: 5, z })?.surfaceId).sort((a, b) => a! < b! ? -1 : 1),
+    [spaceId + "/ground", spaceId + "/ground/2"]);
+});
+
 test("a shared wall has a real aperture and a flight joins only the declared storeys", (): void => {
   const hall = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
   const state = layout([{ type: "place", id: "house", content: { type: "building",
@@ -195,7 +232,7 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
   const lintel = { ...cut, y: 2.5 };
   assert.equal(within({ min: cut, max: cut }).length, 0);
   assert.equal(within({ min: lintel, max: lintel }).length, 1);
-  assert.deepEqual(state.buildings[0]!.connectors.map((link) => [link.from, link.to]),
+  assert.deepEqual(state.layers[0]!.connectors.map(({ spaces }) => spaces),
     [["low/hall", "low/den"], ["low/hall", "high/hall"]]);
   assert.equal(state.links[2]!.sections.length, 16);
   assert.equal(state.links[2]!.length, 7);
@@ -205,22 +242,86 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
   assert.equal(sample({ spaceId, x: 2, z: 3 })?.material, "stone");
 });
 
-test("invalid lift stops and a ride beyond the end retain separate findings", (): void => {
-  const model = { type: "reference", target: "model", id: "cab" } as const;
+test("a building leans with its place, and on its roof it carries nobody", (): void => {
+  const house = (degrees: number) => {
+    const half: number = degrees * Math.PI / 360;
+    return laid([{ type: "place", id: "house", place: { offset: { x: 0, y: 2, z: 0 }, turn: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } },
+      content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
+        levels: [{ id: "low", height: 2.8, rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }] } }]);
+  };
+  const { state, faults } = house(10);
+  assert.deepEqual(faults, []);
+  const spaceId = "yard/house/low/hall";
+  const slope: number = Math.tan(10 * Math.PI / 180);
+  assert.ok(near(environmentGround(state.patches, new Set([spaceId]))({ spaceId, x: 3, z: 2 })!.height, 2 + 3 * slope));
+  // The middle of the room lies inside its cell, a metre above the leaning floor.
+  const { rotation } = state.anchors.find(({ path }) => path.join("/") === "house")!.frame;
+  const middle = preparePoint({ position: { x: 0, y: 2, z: 0 }, rotation })({ x: 3, y: 1, z: 2 });
+  const [cell] = state.layers[0]!.spaces.find(({ id }) => id === "low/hall")!.cells;
+  for (const { normal, offset } of cell!.planes)
+    assert.ok(normal.x * middle.x + normal.y * middle.y + normal.z * middle.z < offset);
+  const over = house(180);
+  assert.deepEqual(over.faults.map(({ message }) => message), ["The building lies over, so nothing stands on its floors"]);
+  assert.equal(over.state.patches.length, 0);
+  assert.ok(over.state.collisions.length > 0);
+});
+
+/** A cube of 1 m on the ground, given to each named entry, with a deck to stand on. */
+function crates(...owners: readonly string[]): {
+  readonly model: { readonly type: "reference"; readonly target: "model"; readonly id: string }; readonly models: IEnvironmentInput["models"];
+} {
+  const model = { type: "reference", target: "model", id: "crate" } as const;
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const parts = [{ id: "box", name: null, material: null, attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+    transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
+  const affordances = [{ id: "deck", extent: null, width: 1, depth: 0.8,
+    frame: { translation: { x: 0, y: 1, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } }];
+  const models: IEnvironmentInput["models"] = { next: new Map() };
+  // The layout reads no more of a publication and its scene than this.
+  for (const owner of owners)
+    pathNode(models, placedModelPath(owner, model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood", affordances: [] } },
+      scene: { id: "crate", name: null, parts, materials: [], affordances }, fixed: [], joints: [], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+  return { model, models };
+}
+
+test("what is wrong with a carrier is told place by place, and the rest of it stands", (): void => {
+  const { model, models } = crates("lift", "ride");
+  const finish = { color: "#eeeeee" };
   const { state, faults } = laid([
-    { type: "place", id: "lift", content: { type: "lift", wall: 0, gap: 0.1, car: { model, entrance: "entry" },
-      doors: { type: "model", model }, stops: [{ id: "south", at: { type: "local", height: 1 } }],
-      rest: { stop: "missing", doors: "closed" } } },
-    { type: "place", id: "ride", content: { type: "ride",
-      rail: { gauge: 1, width: 0.1, height: 0.2, segments: 2, finish: { color: "#eeeeee" } },
-      path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
+    { type: "place", id: "lift", content: { type: "carrier", way: { direction: { x: 0, y: 1, z: 0 } },
+      cars: [{ id: "cab", model, rest: "missing" }], casing: { clearance: 0.1, wall: 0, finish },
+      stops: [{ id: "south", at: 1, site: "gone" }] } },
+    { type: "place", id: "ride", content: { type: "carrier",
+      way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
+      sections: [{ id: "track", finish, segments: 2, outlines: [[{ x: -0.5, y: -0.2 }, { x: 0.5, y: -0.2 }, { x: 0.5, y: 0 }, { x: -0.5, y: 0 }]] }],
       cars: [{ id: "cart", model, rest: 6 }] } },
-  ]);
-  // No model is given either, so neither the lift nor the cart stands.
+  ], models);
   assert.deepEqual(faults.map((e) => e.segments.slice(3)),
-    [["wall"], ["rest", "stop"], [], ["cars", "cart", "rest"], ["cars", "cart"]]);
+    [["stops", "south", "site"], ["cars", "cab", "rest"], ["casing", "wall"], ["cars", "cart", "rest"]]);
   assert.deepEqual(faults[3]!.feasible, { kind: "range", minimum: 0, maximum: 5, unit: "m" });
-  assert.deepEqual(state.layout.placements.map(({ id }) => id), ["yard/ride/track"]);
+  assert.deepEqual(state.layout.placements.map(({ id }) => id).sort(), ["yard/lift/cab", "yard/ride/cart", "yard/ride/track"]);
+  // The cart is held at the end of its way.
+  assert.equal(state.tracks.next.get("ride")?.value?.rest.cart, 5);
+});
+
+test("a carrier links its neighbouring stops on any way, level or not", (): void => {
+  const { model, models } = crates("ferry");
+  const landing = { depth: 1, thickness: 0.1, finish: { color: "#888888" } };
+  for (const way of [
+    { direction: { x: 1, y: 0, z: 0 } },
+    { direction: { x: 3, y: 4, z: 0 } },
+    { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 20, y: 0, z: 0 }] },
+  ] as const) {
+    const { state, faults } = laid([{ type: "place", id: "ferry", content: { type: "carrier", way, level: true,
+      cars: [{ id: "deck", model, rest: "far" }],
+      stops: [{ id: "far", at: 15, site: "deck", gap: 0.2, landing }, { id: "near", at: 5, site: "deck", gap: 0.2, landing }] } }], models);
+    assert.deepEqual(faults.map(({ message }) => message), []);
+    assert.deepEqual(state.links.map(({ from, to }) => [from, to]), [["yard/ferry/stops/near/opening", "yard/ferry/stops/far/opening"]]);
+    assert.ok(near(state.links[0]!.length, 10), String(state.links[0]!.length));
+    const { stops } = state.fixtures.next.get("ferry")!.value!;
+    assert.deepEqual(stops?.map(({ id, occupied, open }) => [id, occupied, open]), [["far", true, true], ["near", false, false]]);
+  }
 });
 
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {
@@ -266,7 +367,7 @@ test("a roof is the lowest of its planes, and the outer walls run up to it", ():
     roofs: [{ id: "top", thickness: 0.2, outline: { type: "rectangle", x: -0.5, z: -0.5, width: 7, depth: 5 }, ...roof }],
   } }] as unknown as Parameters<typeof laid>[0]);
   const read = ({ state }: ReturnType<typeof laid>, kind: string) => {
-    const { elements } = state.buildings[0]!;
+    const { elements } = state.layers[0]!;
     return state.layout.placements.filter(({ path }) => path[1] === "roofs" &&
       elements.find((element) => element.id === path.slice(1).join("/"))!.kind === kind).map(({ bounds }) => bounds!);
   };
@@ -320,7 +421,7 @@ test("an opening past the end of its wall is cut to it, and rooms that overlap b
   assert.deepEqual(faults.map(({ segments, message }) => [segments, message]), [
     [[...at, "rooms", "den", "outline"], "Overlapping room interiors"], [[...at, "openings", "view"], "Opening exceeds wall by 0.5 m"],
   ]);
-  const [house] = state.buildings;
+  const [house] = state.layers;
   assert.deepEqual(state.layout.spaces.map(({ id }) => id), ["yard/house/low/hall", "yard/house/low/den"]);
   const { outline } = house!.openings[0]!.profile!;
   assert.deepEqual([Math.min(...outline.map(({ x }) => x)), Math.max(...outline.map(({ x }) => x))], [0, 6]);
@@ -336,7 +437,7 @@ test("as many groups stand as a room holds, and a piece that overlaps another st
     const models: IEnvironmentInput["models"] = { next: new Map() };
     // The layout reads no more of a publication and its scene than this.
     pathNode(models, placedModelPath("room", model)).value = { publication: { key: "crate", model: { id: "crate", surfaces: {}, material: "wood" } },
-      scene: { id: "crate", name: null, parts, materials: [] }, fixed: [], joints: [], solids: {} } as unknown as IEnvironmentInput.IModel;
+      scene: { id: "crate", name: null, parts, materials: [] }, fixed: [], joints: [], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
     return laid([{ type: "place", id: "room", content: { type: "furnishing", room: { type: "size", width: 4, depth: 4 }, ...content } }], models);
   };
   // One group of 1 m with an aisle of 1 m on each side leaves 1 m of the 4.
@@ -349,6 +450,12 @@ test("as many groups stand as a room holds, and a piece that overlaps another st
   assert.equal(pieces.faults.length, 1);
   assert.match(pieces.faults[0]!.message, /^b overlaps a by /);
   assert.deepEqual(pieces.state.layout.placements.map(({ frame }) => frame.position.x), [0, 0.25]);
+  // The corner of a turned piece reaches 0.707 m, so at 1.2 m it stands in the other one, and at 1.25 m it does not.
+  const turned = (x: number) => furnish({ pieces: [{ id: "a", model, relation: { type: "at", at: { x: 0, z: 0 } } },
+    { id: "b", model, relation: { type: "at", at: { x, z: 0 }, heading: 45 } }] }).faults.map(({ message }) => message);
+  assert.equal(turned(1.2).length, 1);
+  assert.match(turned(1.2)[0]!, /^b overlaps a by 0.007/);
+  assert.deepEqual(turned(1.25), []);
 });
 
 test("of two features of one name the first stands, and a region past the parcel lies as it is drawn", (): void => {

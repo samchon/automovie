@@ -4,7 +4,7 @@
  *
  * Positions retain local metres and corner normals index unit triples. Supply
  * an admitted or refined level. Each ring spends remaining semi-sharpness
- * before evaluation. Undefined normals cause evaluation to fail.
+ * before evaluation.
  */
 export namespace IAutoMovieLimitSubdivisionLevel {
   /**
@@ -25,7 +25,7 @@ export namespace IAutoMovieLimitSubdivisionLevel {
    * each corner names the normal of the sector its face belongs to.
    *
    * All three arrays are newly allocated. Topology comes from the supplied
-   * level. Normal failures propagate from local ring evaluation.
+   * level.
    */
   export interface IResult {
     /**
@@ -36,7 +36,8 @@ export namespace IAutoMovieLimitSubdivisionLevel {
 
     /**
      * New packed unit xyz normals in the level's frame, numbered vertex by
-     * vertex and then by sharp-edge sector in fan order.
+     * vertex and then by sharp-edge sector in fan order. One that nothing
+     * determines is `[0, 0, 0]`.
      */
     normals: number[];
 

@@ -2,11 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
-import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 import { share } from "./share";
-
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
  * The construction points of one half of the front or the back, outward from the
@@ -17,16 +13,17 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * cut across the crotch and ends on it. Two `clamp` constructions hold the back leg
  * below the waistband. The points read the figures of `briefsFigures`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/umbra/src/base.mjs`:
- *   the steps, with the back leg held at 314-316 and 325-327. It draws both halves
- *   on one sheet, the back below the front and upside down.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of Umbra, with
+ *   the back leg held below the waistband. It draws both halves on one sheet, the back below
+ *   the front and upside down
  */
 export function briefsPoints(
   face: "front" | "back",
   { frontExposure, backExposure }: Underwear.IBriefsCut,
+  block: Underwear.IBriefsBlock,
 ): readonly Construction[] {
-  const { reduction, dip, front, back } = UMBRA_BLOCK;
-  // 307-321: the plain curve's weight against full coverage, of a back leg that shows
+  const { reduction, dip, front, back } = block;
+  // The plain curve's weight against full coverage, of a back leg that shows
   // no more than the plain curve does.
   const plain: number = 2 * backExposure;
   const { turn, handle } = back.middle;
@@ -45,7 +42,7 @@ export function briefsPoints(
     y: of({ leg: -1 }),
   });
   const lean = share("angle", opening(-1), waistband(-1), 1);
-  // 314, `backMaxY`: the back's waistband at the centre line less the length of
+  // The back's waistband at the centre line less the length of
   // the side edge, a level that the front's chart reads from the back's centre
   // turned over.
   const side = {
@@ -62,7 +59,12 @@ export function briefsPoints(
           minimum: {
             at: 0,
             of: [
-              { measure: "y", from: { x: 0, y: 0 }, to: "back.centre", times: 1 },
+              {
+                measure: "y",
+                from: { x: 0, y: 0 },
+                to: "back.centre",
+                times: 1,
+              },
               { ...side, times: 1 },
             ],
           },
@@ -83,14 +85,11 @@ export function briefsPoints(
       x: of({ gussetHalf: 1 }),
       y: narrow,
     },
-    // 157-161.
     { type: "point", id: "centreSplit", x: 0, y: level("splitDepth") },
     ...(face === "front"
       ? ([
-          // 179-186.
           { type: "point", id: "waist", ...waistband(-1) },
           { type: "point", id: "leg", ...opening(-1) },
-          // 248-252.
           {
             type: "shift",
             id: "legHandle",
@@ -98,7 +97,6 @@ export function briefsPoints(
             degrees: turned(lean, 1),
             length: share("x", "gusset", "leg", front.side * (1 - reduction)),
           },
-          // 333-336.
           {
             type: "point",
             id: "gussetFront",
@@ -110,7 +108,6 @@ export function briefsPoints(
           },
         ] as const)
       : []),
-    // 188-198.
     {
       type: "point",
       id: "backWaist",
@@ -124,7 +121,7 @@ export function briefsPoints(
       to: { x: of({ seat: 1 + reduction }), y: level("backLeg") },
       length: share("distance", waistband(-1), opening(-1), 1),
     },
-    // 203-219 and 224-240, the back's too in the front's chart, for 314.
+    // The back's too in the front's chart, which reads its level there.
     ...dipCentre(
       "",
       face === "front" ? ["waist", "leg"] : ["backWaist", "backLeg"],
@@ -145,7 +142,6 @@ export function briefsPoints(
       face === "front" ? 1 - reduction : 1 + reduction,
       dip[face].shape,
     ),
-    // 253-264.
     {
       type: "shift",
       id: "backLegHandle",
@@ -159,10 +155,8 @@ export function briefsPoints(
       x: share("x", { x: 0, y: 0 }, "gusset", 1),
       y: gussetward("backLegHandle"),
     },
-    // 275-290.
-    // @todo Waits for the engine to give the direction of a curve at a place. Then `plain`
-    //   alone is found, and the two probes beside it go.
-    ...[-back.probe.reach, 0, back.probe.reach].map(
+    // The direction of the curve is read from two probes beside `plain`.
+    ...[-REACH, 0, REACH].map(
       (reach, i): Construction => ({
         type: "along",
         id: ["plainBefore", "plain", "plainAfter"][i]!,
@@ -171,10 +165,9 @@ export function briefsPoints(
           bend: ["backLegHandle", "gussetPlain"],
           to: "gusset",
         },
-        fraction: back.probe.at + reach,
+        fraction: back.plain + reach,
       }),
     ),
-    // 295-312.
     {
       type: "toward",
       id: "fullness",
@@ -182,9 +175,8 @@ export function briefsPoints(
       to: "plain",
       fraction: plain,
     },
-    // 314-316.
     clamped("middle", "fullness", bound),
-    // 319-328, the leg's handle held below the waistband at 325-327.
+    // The leg's handle is held below the waistband.
     ...([0, 180] as const).map(
       (half, i): Construction => ({
         type: "shift",
@@ -201,14 +193,12 @@ export function briefsPoints(
       }),
     ),
     clamped("middleOut", "reach", bound),
-    // 329-332.
     {
       type: "point",
       id: "gussetBack",
       x: share("x", { x: 0, y: 0 }, "gusset", 1),
       y: gussetward("middle"),
     },
-    // 350.
     {
       type: "cross",
       id: "split",
@@ -225,6 +215,13 @@ export function briefsPoints(
     };
   }
 }
+
+/** How far beside the plain curve's middle its direction is read, of the curve. */
+const REACH: number = 0.01;
+
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /** A sum of shares of declared figures. */
 function of(plus: Readonly<Record<string, number>>): Coordinate {
@@ -243,7 +240,7 @@ function clamped(
   return { type: "clamp", id, point, axis: "y", ...bound };
 }
 
-/** Square to the front's side edge, toward the centre (248), or its image. */
+/** Square to the front's side edge, toward the centre, or its image. */
 function turned(lean: ReturnType<typeof share>, way: 1 | -1): Coordinate {
   return {
     at: way * 90,

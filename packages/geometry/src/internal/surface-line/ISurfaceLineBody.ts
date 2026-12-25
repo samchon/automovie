@@ -11,10 +11,17 @@ export interface ISurfaceLineBody {
    * @param along Unit direction.
    * @param start Least distance that counts, metres, 0 or below.
    */
-  readonly crossings: (from: IAutoMovieVector3, along: IAutoMovieVector3, start: number) => readonly ISurfaceCrossing[];
+  readonly crossings: (
+    from: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+    start: number,
+  ) => readonly ISurfaceCrossing[];
 
   /** How the normal turns with the place, as in a meeting. */
-  readonly bend: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => Float64Array;
+  readonly bend: (
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+  ) => Float64Array;
 
   /**
    * What is known of the surface in a tube around a line, or `null` where it may have a gap or a fold
@@ -25,5 +32,11 @@ export interface ISurfaceLineBody {
    * @param near Metres along the line at which the tube begins.
    * @param far Metres along the line at which it ends.
    */
-  readonly sheet: ((from: IAutoMovieVector3, along: IAutoMovieVector3, radius: number, near: number, far: number) => ISurfaceSheet | null) | null;
+  readonly sheet: ((
+    from: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+    radius: number,
+    near: number,
+    far: number,
+  ) => ISurfaceSheet | null) | null;
 }

@@ -4,11 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { VALVE_COLORS } from "../../../internal/plumbing-fixtures/VALVE_COLORS";
 import { VALVE_MODELS } from "../../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../../internal/plumbing-fixtures/VALVE_UNITS";
 import { createValve } from "../../../internal/plumbing-fixtures/createValve";
 
-/** Public operations for Auto Movie Archetype Valve. */
+/** A gate valve on a pipe, whose handwheel lifts the gate. */
 export namespace AutoMovieArchetypeValve {
   /**
    * A gate valve on a pipe, opened and closed by its handwheel.
@@ -47,7 +49,7 @@ export namespace AutoMovieArchetypeValve {
    * - `4in`: the 4 in (100 mm) valve.
    * - `6in`: the 6 in (150 mm) valve.
    */
-  export type Model = "4in" | "6in";
+  export type Model = keyof typeof VALVE_MODELS;
 
   /**
    * Each valve's figures, metres: NIBCO F-617-ON class 125
@@ -105,9 +107,22 @@ export namespace AutoMovieArchetypeValve {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     VALVE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the pipe, the body and the bonnet.
+   * - `wheel`: the handwheel.
+   * - `stem`: the stem and the gate.
+   */
+  export type Colored = "body" | "wheel" | "stem";
+
+  /** The authored colors of a valve whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = VALVE_COLORS;
+
   /** The parameters: the model or a specimen's measures, and the author's own. */
   export interface IParams
-    extends Partial<Record<Published, number>>,
+    extends
+      Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number> {
     /**
      * `published`, when absent, is a model read. `specimen` is a valve the
@@ -118,8 +133,23 @@ export namespace AutoMovieArchetypeValve {
     /** Which valve; drawn from the seed when absent. */
     model?: Model;
 
+    /**
+     * How many spokes the handwheel has.
+     *
+     * @type uint32
+     * @minimum 1
+     * @default 4
+     */
+    spokes?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The model's id, unique in a scene; `valve` when absent. */
     id?: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

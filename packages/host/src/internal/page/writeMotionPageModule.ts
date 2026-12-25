@@ -1,7 +1,9 @@
 import type { IMotionArchive } from "./IMotionArchive";
 
 /** Write the module that a page gets in place of a prepared one. It exports the prepared value. */
-export function writeMotionPageModule({ key, identity }: Pick<IMotionArchive, "key" | "identity">): string {
+export function writeMotionPageModule(
+  { key, identity }: Pick<IMotionArchive, "key" | "identity">,
+): string {
   const download: string = `const response = await fetch("/__automovie/motion/${key}");
 if (!response.ok) throw new Error("Motion archive failed: " + response.status);
 const bytes = new Uint8Array(await response.arrayBuffer());`;

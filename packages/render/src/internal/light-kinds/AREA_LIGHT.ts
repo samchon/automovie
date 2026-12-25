@@ -29,15 +29,17 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
     light.width = declared.width;
     light.height = declared.height;
   },
-  caster: (light: THREE.RectAreaLight, needed?: boolean): THREE.PointLight | null =>
+  caster: (
+    light: THREE.RectAreaLight,
+    needed?: boolean,
+  ): THREE.PointLight | null =>
     PANEL_CASTERS.get(light) ?? (needed === true ? addPanelCaster(light) : null),
   frameShadow: (): boolean => false,
-  // A disc of the panel's area.
+  // A disc of the panel's area, for a frame of one sample.
   sourceWidth: (_: number, { width, height }: THREE.RectAreaLight): number =>
     2 * Math.sqrt((width * height) / Math.PI),
   filters: ["pcf", "soft"],
   faces: 6,
-  areaTables: true,
   medium: {
     functions: [LIGHT_PANEL_GLSL],
     uniforms: [
@@ -53,7 +55,9 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
     source: { centre: "uPosition#", spread: "length(uAcross# + uUp#)" },
     statements:
       "vec3 toward = normalize(uPosition# - x); vec3 e = uColor# * panel(x, uPosition#, uAcross#, uUp#, uDirection#);",
-    values: (light: THREE.RectAreaLight): Record<string, IMediumShading.Value> => {
+    values: (
+      light: THREE.RectAreaLight,
+    ): Record<string, IMediumShading.Value> => {
       const rotation: THREE.Matrix4 = new THREE.Matrix4().extractRotation(light.matrixWorld);
       return {
         uPosition: new THREE.Vector3().setFromMatrixPosition(light.matrixWorld),

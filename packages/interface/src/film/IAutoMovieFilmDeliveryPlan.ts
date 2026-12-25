@@ -1,13 +1,16 @@
 import type { AutoMovieCompilerSide } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieExportObservation, IAutoMovieExportOptions, IAutoMovieExportOutcome } from "../export";
+import type {
+  IAutoMovieExportObservation,
+  IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
+} from "../export";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
 import type { IAutoMovieFilmDeliveryMeshes } from "./IAutoMovieFilmDeliveryMeshes";
 import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
 import type { IAutoMovieFilmDeliveryNode } from "./IAutoMovieFilmDeliveryNode";
-import type { IAutoMovieFilmDeliveryPerformance } from "./IAutoMovieFilmDeliveryPerformance";
 import type { IAutoMovieFilmDeliveryPointer } from "./IAutoMovieFilmDeliveryPointer";
 import type { IAutoMovieFilmDeliveryProduction } from "./IAutoMovieFilmDeliveryProduction";
 import type { IAutoMovieFilmDeliveryScene } from "./IAutoMovieFilmDeliveryScene";
@@ -52,7 +55,6 @@ export namespace IAutoMovieFilmDeliveryPlan {
         | IAutoMovieFilmDeliveryMeshes
         | IAutoMovieFilmDeliveryModel
         | IAutoMovieFilmDeliveryGarment
-        | IAutoMovieFilmDeliveryPerformance
       ));
 
   /** The writer identifies the destination. The compiler supplies the reference curve. */
@@ -109,7 +111,9 @@ export namespace IAutoMovieFilmDeliveryPlan {
      */
     readonly bytes: number;
     /** Only this entry's probes are valid. Copy borrowed rows before the next read. */
-    capture(probe: IAutoMovieFilmDeliveryPlan.IProbe): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
+    capture(
+      probe: IAutoMovieFilmDeliveryPlan.IProbe,
+    ): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
   }
 
   /**

@@ -25,12 +25,11 @@ import { tryDirect } from "./tryDirect";
 
 describe("The search of a pose", (): void => {
   const still = { x: 0, y: 0, z: 0, w: 1 } as const;
-  const location = { file: "searched.ts", line: 1, column: 1 } as const;
   /** A value inside the range of every coordinate, no two of them at the same share. */
   const inside = ({ coordinates }: IAutoMovieResolvedRig): Float64Array => Float64Array.from(coordinates, ({ least, most }, index) =>
     (least === -Infinity || most === Infinity ? 0.2 : least + (most - least) * (0.42 + 0.2 * ((index * 0.618) % 1))));
   const bear = (body: string, frame: string): IAutoMovieStagingStatement => ({
-    type: "relation", id: frame, location, during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, meet: "surfaces",
+    type: "relation", id: frame, during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, meet: "surfaces",
     a: { type: "body", body: "ground", frame: "top" }, b: { type: "body", body, frame }, hold: {},
   });
   const LEGS: readonly string[] = ["fore-left", "fore-right", "hind-left", "hind-right"];

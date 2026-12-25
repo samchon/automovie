@@ -1,7 +1,6 @@
+import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
-import { HAMMER_HEAD } from "./HAMMER_HEAD";
-import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 
 /** The hold's run on every tool with a handle. */
@@ -9,13 +8,13 @@ const HELD = { gripLength: HAND_TOOL_DRAW_GRIP } as const;
 
 /**
  * Sizes a tool takes where its author states none, metres. The grip is the
- * published recommendation and the priming wire's are the manual's; the rest are
- * authored.
+ * published recommendation and the priming wire's are the manual's; the rest
+ * are estimated.
  */
 export const HAND_TOOL_DEFAULTS: Readonly<
   Record<HandToolDrawKind, Readonly<Partial<Record<HandToolDrawDimension, number>>>>
 > = {
-  hammer: { ...HELD, headHeight: HAMMER_HEAD, headWidth: 0.028, headSpan: 0.11 },
+  hammer: { ...HELD, headHeight: 0.03, headWidth: 0.028, headSpan: 0.11 },
   saw: { ...HELD, sheet: 0.001 },
   screwdriver: { ...HELD, shankDiameter: 0.006 },
   spoon: { ...HELD, sheet: 0.002 },

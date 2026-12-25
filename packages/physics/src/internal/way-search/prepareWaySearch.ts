@@ -1,46 +1,135 @@
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
+
 import type { AutoMoviePhysicsWaySearch } from "../../services/AutoMoviePhysicsWaySearch";
 import type { IClearancePart } from "../clearance/IClearancePart";
+import { clearanceFault } from "../clearance/clearanceFault";
+import { clearanceFinding } from "../clearance/clearanceFinding";
 import { createClearanceWorkspace } from "../clearance/createClearanceWorkspace";
-import { gatherClearanceSolids } from "../clearance/gatherClearanceSolids";
+import { prepareClearancePart } from "../clearance/prepareClearancePart";
 import { walkToCommonLink } from "../clearance/walkToCommonLink";
 import type { IWayPair } from "./IWayPair";
 import type { IWaySearch } from "./IWaySearch";
 
-/** Share of the size of two solids below which a missing length is rounding. */
-const ROUNDING: number = 1e-9;
+/** Slack of a request without one, metres. */
+const SLACK: number = 0.001;
 
-/** Take the solids of all pairs, each pair with the seconds in which it counts. */
-export function prepareWaySearch(props: AutoMoviePhysicsWaySearch.IProps): IWaySearch {
-  const { bodies, stages, freedoms } = props;
+/**
+ * Take the solids of all pairs, each pair with the seconds in which it counts.
+ *
+ * What cannot be taken as it stands is told and left out, and the rest is searched.
+ */
+export function prepareWaySearch(
+  props: AutoMoviePhysicsWaySearch.IProps,
+): { readonly search: IWaySearch; readonly errors: readonly IFinding[] } {
+  const { bodies, freedoms, stages } = props;
+  const errors: IFinding[] = [];
+  const slack: number = props.slack > 0 ? props.slack : SLACK;
+  if (slack !== props.slack)
+    refuse("range", ["slack"], props.slack, "A length above 0", `The slack is ${props.slack}. ${SLACK} m is taken.`, "Give a slack above 0.");
+  const ease: Float64Array = Float64Array.from(freedoms, ({ cost }, k) => {
+    if (cost > 0) return 1 / cost;
+    refuse("range", ["freedoms", k, "cost"], cost, "A number above 0", `Freedom ${k} costs ${cost}, so nothing says how far it goes. It costs 1 here.`, "Give a cost above 0.");
+    return 1;
+  });
+
+  const places: Float64Array = new Float64Array(7 * bodies.links.length);
+  const none: Float64Array = new Float64Array(freedoms.length);
+  const seconds: readonly number[] = [...new Set(props.seconds)].sort((a, b) => a - b).filter(
+    (second) => props.pose(second, none, places),
+  );
+  if (seconds.length < 2)
+    refuse("range", ["seconds"], seconds.length, "Two seconds at which the declared way has a pose", `The declared way has a pose at ${seconds.length} of the ${props.seconds.length} seconds, which leaves no time to leave it.`, "Give a time in which all bodies stand somewhere.");
+
   const parents: readonly number[] = bodies.links.map(({ parent }) => parent);
   const parts: Map<number, IClearancePart> = new Map();
-  const pairs: IWayPair[] = stages.flatMap(({ until, pairs: list }, stage) =>
-    list.map((asked, number): IWayPair => {
-      const a: IClearancePart = partOf(asked.a), b: IClearancePart = partOf(asked.b);
-      return {
-        after: stage === 0 ? -Infinity : stages[stage - 1]!.until,
-        until,
-        pair: { number, type: asked.type, a, b, gap: asked.gap, balls: Float64Array.of(...a.ball, ...b.ball), common: walkToCommonLink(parents, asked.a, asked.b), read: null },
-        held: [Infinity, Infinity],
-        rounding: ROUNDING * [a.ball[3]!, b.ball[3]!].reduce((sum, radius) => radius === Infinity ? sum : sum + radius, 0),
-      };
-    }));
-  return {
+  const pairs: readonly IWayPair[] = stages.flatMap(({ until, pairs: list }, stage) =>
+    list.flatMap((asked, number): readonly IWayPair[] => {
+      const lost: number | undefined = [asked.a, asked.b].find(
+        (link) => bodies.links[link] === undefined,
+      );
+      if (lost !== undefined) {
+        refuse("reference", ["stages", stage, "pairs", number], lost, `The number of one of the ${bodies.links.length} links`, `Pair ${number} of stage ${stage} names link ${lost}, and there are ${bodies.links.length} links.`, "Name a link that was prepared.");
+        return [];
+      }
+      // What is wrong with a solid was told when it was prepared.
+      if ((bodies.faults[asked.a] ?? bodies.faults[asked.b] ?? null) !== null)
+        return [];
+      const [first, second] = [asked.a, asked.b].map((link) => bodies.links[link]!.solids);
+      if (first!.length === 0 || second!.length === 0) {
+        const bare: number = first!.length === 0 ? asked.a : asked.b;
+        refuse("missing", ["stages", stage, "pairs", number], bare, "A link with a solid", `Link ${bare} of pair ${number} in stage ${stage} has no solid, so nothing of it is in a way.`, "Give the link a solid, or leave the pair out.");
+        return [];
+      }
+      const fault: string | null = clearanceFault(asked.type, first!, second!);
+      if (fault !== null) {
+        refuse("unsupported", ["stages", stage, "pairs", number], null, "Two links whose solids have a distance", fault, "State the pair with another solid, or leave it out.");
+        return [];
+      }
+      const [a, b]: readonly [IClearancePart, IClearancePart] = [
+        partOf(asked.a),
+        partOf(asked.b),
+      ];
+      return [
+        {
+          after: stage === 0 ? -Infinity : stages[stage - 1]!.until,
+          until,
+          pair: {
+            number,
+            type: asked.type,
+            a,
+            b,
+            gap: asked.gap,
+            balls: Float64Array.of(...a.ball, ...b.ball),
+            common: walkToCommonLink(parents, asked.a, asked.b),
+            read: null,
+          },
+        },
+      ];
+    }),
+  );
+  const search: IWaySearch = {
     props,
+    seconds,
     pairs,
-    ease: Float64Array.from(freedoms, ({ cost }) => 1 / cost),
-    places: new Float64Array(7 * bodies.links.length),
-    work: createClearanceWorkspace([...parts.values()].flatMap(({ solids }) => solids)),
-    placed: 0,
-    spent: false,
-    nearest: null,
+    ease,
+    slack,
+    places,
+    work: createClearanceWorkspace(
+      [...parts.values()].flatMap(({ solids }) => solids),
+    ),
   };
+  return { search, errors };
 
   function partOf(link: number): IClearancePart {
     const known: IClearancePart | undefined = parts.get(link);
     if (known !== undefined) return known;
-    const part: IClearancePart = { link, solids: gatherClearanceSolids(bodies, link), ball: bodies.balls.slice(4 * link, 4 * link + 4), hull: null, span: 0, axes: null };
+    const part: IClearancePart = prepareClearancePart(bodies, link, slack);
     parts.set(link, part);
     return part;
   }
+
+  function refuse(
+    kind: AutoMovieStagingFindingKind,
+    segments: readonly (string | number)[],
+    value: IFinding["value"],
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    errors.push(
+      clearanceFinding("AutoMoviePhysicsWaySearch.find", {
+        kind,
+        segments,
+        value,
+        expected,
+        reason,
+        fix,
+      }),
+    );
+  }
 }
+
+type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;

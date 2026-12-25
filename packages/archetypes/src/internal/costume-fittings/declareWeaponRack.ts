@@ -12,6 +12,7 @@ import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { UPRIGHT } from "./UPRIGHT";
 import { WEAPON_RACK_BUILD } from "./WEAPON_RACK_BUILD";
+import { WEAPON_RACK_COLOR } from "./WEAPON_RACK_COLOR";
 
 /**
  * A base on the floor, a round post at each end and a top rail between them.
@@ -46,7 +47,8 @@ export function declareWeaponRack(
     left: between,
     right: slots,
   } as const;
-  const { seat, notch, color } = { ...WEAPON_RACK_BUILD, ...params.build };
+  const { seat, notch } = { ...WEAPON_RACK_BUILD, ...params.build };
+  const color: string = params.color ?? WEAPON_RACK_COLOR;
   const stem = difference(difference(height, base), post);
   const postRadius = { operator: "*", left: 0.5, right: post } as const;
   const posts = [
@@ -177,14 +179,12 @@ export function declareWeaponRack(
         return [
           {
             id: `slot${index + 1}`,
-            kind: "surface",
             at: { part: "base", align: { y: "max" }, spread },
             width: seat.width,
             depth: seat.depth,
           },
           {
             id: `rail${index + 1}`,
-            kind: "surface",
             at: {
               part: "rail",
               align: { z: "max" },

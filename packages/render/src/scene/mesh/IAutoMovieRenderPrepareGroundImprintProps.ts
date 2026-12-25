@@ -3,10 +3,7 @@ import type * as THREE from "three";
 
 /** What `AutoMovieRenderGroundImprint.prepare` draws a pressed ground from. */
 export interface IAutoMovieRenderPrepareGroundImprintProps {
-  /**
-   * The prepared imprint, as `AutoMovieGeometryGroundImprint.prepare`,
-   * `AutoMovieMotionLegged.imprint` or the vehicle imprint returns it.
-   */
+  /** The prepared imprint, as `AutoMovieGeometryGroundImprint.prepare` returns it. */
   imprint: AutoMovieGeometryGroundImprint.IPrepared;
 
   /**
@@ -19,8 +16,9 @@ export interface IAutoMovieRenderPrepareGroundImprintProps {
   spacing: number;
 
   /**
-   * The world plan rectangle drawn, metres. Each side is a whole number of
-   * `spacing` from world zero, and the rectangle spans at least one cell.
+   * The world plan rectangle drawn, metres, wider than nothing on both axes. A
+   * side that is no whole number of `spacing` from world zero is drawn out to
+   * the next one.
    */
   bounds: IAutoMovieRenderPrepareGroundImprintProps.IBounds;
 
@@ -30,7 +28,7 @@ export interface IAutoMovieRenderPrepareGroundImprintProps {
 
 /** The parts of {@link IAutoMovieRenderPrepareGroundImprintProps}. */
 export namespace IAutoMovieRenderPrepareGroundImprintProps {
-  /** A world plan rectangle on the sample grid. */
+  /** A world plan rectangle. */
   export interface IBounds {
     /** Least world `x`, metres. */
     minX: number;

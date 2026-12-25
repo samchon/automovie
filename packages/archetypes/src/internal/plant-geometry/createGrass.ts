@@ -8,8 +8,6 @@ import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "./GRASS_UNITS";
 import { declareGrass } from "./declareGrass";
 
-type Dimension = AutoMovieArchetypeGrass.Dimension;
-
 /** Declare a little bluestem clump, or a bunchgrass of the author's sizes. */
 export function createGrass(
   params: AutoMovieArchetypeGrass.IParams,
@@ -32,3 +30,5 @@ export function createGrass(
     { ...GRASS_COLORS, ...colors },
   );
 }
+
+type Dimension = AutoMovieArchetypeGrass.Dimension;

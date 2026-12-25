@@ -1,11 +1,13 @@
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import type { IVesselInputs } from "./IVesselInputs";
 
-/** The color of each vessel whose build states none. */
-export const VESSEL_COLORS: Readonly<Record<AutoMovieArchetypeVessel.Kind, string>> =
-  {
-    bowl: "#f2efe8",
-    ashtray: "#8fa3ad",
-    saucepan: "#b9bcc0",
-    stockpot: "#b9bcc0",
-    vase: "#a9c8d8",
-  };
+
+const POT = { body: "#b9bcc0", handle: "#2c2f33", lid: "#c4c7cb", knob: "#2c2f33" } as const;
+
+/** Authored colors of each vessel; no product was matched. */
+export const VESSEL_COLORS: IVesselInputs.IColors = {
+  bowl: { body: "#f2efe8" },
+  ashtray: { body: "#8fa3ad" },
+  saucepan: POT,
+  stockpot: POT,
+  vase: { body: "#a9c8d8" },
+};

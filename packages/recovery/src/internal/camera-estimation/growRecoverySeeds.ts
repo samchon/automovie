@@ -27,7 +27,9 @@ export function growRecoverySeeds<
   Estimate extends { readonly landmarks: readonly unknown[]; readonly joint: IAutoMovieRecoveryMapJointFit | null },
 >(
   seed: IAutoMovieRecoveryCameraPairEstimate,
-  grow: (seed: IAutoMovieRecoveryCameraPairEstimate) => IAutoMovieResult<Estimate, IAutoMovieRecoveryError, Estimate | null>,
+  grow: (
+    seed: IAutoMovieRecoveryCameraPairEstimate,
+  ) => IAutoMovieResult<Estimate, IAutoMovieRecoveryError, Estimate | null>,
   register: (estimate: Estimate) => number,
 ): IAutoMovieResult<Estimate, IAutoMovieRecoveryError, Estimate | null> {
   let best: ReturnType<typeof grow> = grow(seed);
@@ -52,7 +54,9 @@ export function growRecoverySeeds<
     const next: ReturnType<typeof grow> = grow({
       ...seed,
       pose: motion.pose,
-      alternatives: motions.filter((other: IAutoMovieRecoveryCameraPairAlternative): boolean => other !== motion),
+      alternatives: motions.filter(
+        (other: IAutoMovieRecoveryCameraPairAlternative): boolean => other !== motion,
+      ),
     });
     if (next.success) {
       if (excels(next.value, best.value)) best = next;

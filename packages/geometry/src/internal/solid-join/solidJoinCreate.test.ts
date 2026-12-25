@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
-import { HumanSolidShapes } from "../test/engine/HumanSolidShapes";
+import { AnalyticSolidShapes } from "../test/engine/AnalyticSolidShapes";
 import { solidJoinCompose } from "./solidJoinCompose";
 import { solidJoinCreate } from "./solidJoinCreate";
 import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-const COLUMN: IAutoMovieSolidSurface = HumanSolidShapes.cylinder("column", [0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], 20);
-const FLOOR: IAutoMovieSolidSurface = HumanSolidShapes.plane("floor", [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+const COLUMN: IAutoMovieSolidSurface = AnalyticSolidShapes.cylinder("column", [0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], 20);
+const FLOOR: IAutoMovieSolidSurface = AnalyticSolidShapes.plane("floor", [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
 
 // A rail on the wrong side of the contact is refused, so the result is its diagnostics alone.
 const refusedInput = (station: number): IAutoMovieSolidJoin.IInput => ({

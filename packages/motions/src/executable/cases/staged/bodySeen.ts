@@ -1,59 +1,58 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingInterval, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingCondition, IAutoMovieStagingInterval, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
+import { AXES } from "./AXES";
 import { promised } from "./promised";
 
 /** What is seen of bodies at moments of a case, as promises. A part that is named alone is one of the person `a`. */
 export namespace bodySeen {
-  /** A moment, or two between which it is seen all the time. */
-  export type IWhen = string | readonly [from: string, to: string];
+  /** The id of a moment, or any moment. */
+  export type IMoment = string | IAutoMovieInstantReference;
+
+  /** A moment, or two between which it is seen all the time. `null`, to the end of the staging. */
+  export type IWhen = IMoment | IAutoMovieStagingInterval | readonly [from: IMoment, to: IMoment | null];
 
   /** A part of the person `a`, or any frame. */
   export type IPart = string | IAutoMovieFrameReference;
 
-  /** Up, ahead and to the left of the world. */
-  export const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  export const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  export const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-  /** A joint is bent by degrees between two bounds. */
-  export function bent(link: string, when: IWhen, least: number, most: number): IAutoMovieStagingStatement {
-    return promised(`${link} is bent at ${wordOf(when)}`, here(), momentOf(when), { type: "coordinate", coordinate: { body: "a", of: link, axis: "flexion" } }, { least, most });
+  /** A joint is bent by degrees between two bounds, about the axis `x` where it is a ball. */
+  export function bent(link: string, when: IWhen, least: number, most: number, axis: string = "flexion"): IAutoMovieStagingCondition {
+    return promised(`${link} is bent at ${wordOf(when)}`, here(), momentOf(when), { type: "coordinate", coordinate: { body: "a", of: link, axis } }, { least, most });
   }
 
   /** A part lies some metres farther along a direction than another one. */
-  export function past(part: IPart, of: IPart, along: IAutoMovieVector3, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingStatement {
-    return promised(`${nameOf(part)} is past ${nameOf(of)} along ${along.x} ${along.y} ${along.z} at ${wordOf(when)}`, here(), momentOf(when), { type: "distance", from: frameOf(of), to: frameOf(part), along }, within);
+  export function past(part: IPart, of: IPart, along: IAutoMovieVector3, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingCondition {
+    return promised(`${nameOf(part)} is past ${nameOf(of)}${alongOf(along)} at ${wordOf(when)}`, here(), momentOf(when), { type: "distance", from: frameOf(of), to: frameOf(part), along }, within);
   }
 
   /** Two parts are some metres apart. */
-  export function apart(a: IPart, b: IPart, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingStatement {
+  export function apart(a: IPart, b: IPart, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingCondition {
     return promised(`${nameOf(a)} is apart from ${nameOf(b)} at ${wordOf(when)}`, here(), momentOf(when), { type: "distance", from: frameOf(b), to: frameOf(a) }, within);
   }
 
   /** A part has moved by some metres since a moment, along a direction if one is stated. */
-  export function moved(part: IPart, since: string, when: IWhen, within: IAutoMovieStagingBound, along?: IAutoMovieVector3): IAutoMovieStagingStatement {
+  export function moved(part: IPart, since: IMoment, when: IWhen, within: IAutoMovieStagingBound, along?: IAutoMovieVector3): IAutoMovieStagingCondition {
     const frame: IAutoMovieFrameReference = frameOf(part);
-    return promised(`${nameOf(part)} moved from ${wordOf(since)} to ${wordOf(when)}`, here(), momentOf(when), {
-      type: "distance", from: held(frame, at(since)), to: frame, ...(along === undefined ? {} : { along }),
+    return promised(`${nameOf(part)} moved${along === undefined ? "" : alongOf(along)} from ${wordOf(since)} to ${wordOf(when)}`, here(), momentOf(when), {
+      type: "distance", from: held(frame, instantOf(since)), to: frame, ...(along === undefined ? {} : { along }),
     }, within);
   }
 
   /** The line from one part to another one makes an angle between two bounds with a direction. */
-  export function leans(from: IPart, to: IPart, axis: IAutoMovieVector3, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingStatement {
+  export function leans(from: IPart, to: IPart, axis: IAutoMovieVector3, when: IWhen, within: IAutoMovieStagingBound): IAutoMovieStagingCondition {
     return promised(`the line from ${nameOf(from)} to ${nameOf(to)} at ${wordOf(when)}`, here(), momentOf(when), {
-      type: "angle", a: { type: "world" }, axisA: axis, b: { type: "aimed", from: frameOf(from), axis: AHEAD, toward: frameOf(to) }, axisB: AHEAD,
+      type: "angle", a: { type: "world" }, axisA: axis, b: { type: "aimed", from: frameOf(from), axis: AXES.ahead, toward: frameOf(to) }, axisB: AXES.ahead,
     }, within);
   }
 
   /** A part is turned to the left of another one, about its upright, by degrees between two bounds. */
-  export function turned(part: IPart, of: IPart, when: IWhen, { least, most }: { readonly least: number; readonly most: number }): IAutoMovieStagingStatement {
+  export function turned(part: IPart, of: IPart, when: IWhen, { least, most }: { readonly least: number; readonly most: number }): IAutoMovieStagingCondition {
     // The angle to the left side of the other one falls as the part turns to it.
-    return promised(`${nameOf(part)} is turned from ${nameOf(of)} at ${wordOf(when)}`, here(), momentOf(when), { type: "angle", a: frameOf(of), axisA: LEFT, b: frameOf(part), axisB: AHEAD }, { least: 90 - most, most: 90 - least });
+    return promised(`${nameOf(part)} is turned from ${nameOf(of)} at ${wordOf(when)}`, here(), momentOf(when), { type: "angle", a: frameOf(of), axisA: AXES.left, b: frameOf(part), axisB: AXES.ahead }, { least: 90 - most, most: 90 - least });
   }
 
   function frameOf(part: IPart): IAutoMovieFrameReference {
@@ -64,12 +63,34 @@ export namespace bodySeen {
     return typeof part === "string" ? part : part.type === "body" ? [part.body, part.frame ?? "root"].join(" ") : part.type === "held" ? `the place of ${nameOf(part.frame)}` : part.type === "offset" ? `beside ${nameOf(part.from)}` : part.type;
   }
 
-  function momentOf(when: IWhen): IAutoMovieInstantReference | IAutoMovieStagingInterval {
-    return typeof when === "string" ? at(when) : during(at(when[0]), at(when[1]));
+  function alongOf({ x, y, z }: IAutoMovieVector3): string {
+    return ` along ${x} ${y} ${z}`;
   }
 
-  /** An id has no slash. */
+  function instantOf(moment: IMoment): IAutoMovieInstantReference {
+    return typeof moment === "string" ? at(moment) : moment;
+  }
+
+  function momentOf(when: IWhen): IAutoMovieInstantReference | IAutoMovieStagingInterval {
+    if (typeof when === "string") return at(when);
+    if ("type" in when) return when;
+    const [from, to] = when;
+    return during(instantOf(from), to === null ? null : instantOf(to));
+  }
+
+  /** The words of a moment in an id, which has no slash. */
   function wordOf(when: IWhen): string {
-    return (typeof when === "string" ? [when] : when).map((moment) => moment.split("/").at(-1)!).join(" to ");
+    if (typeof when === "string") return when.replaceAll("/", " ");
+    if (!("type" in when)) return `${wordOf(when[0])} to ${when[1] === null ? "the end" : wordOf(when[1])}`;
+    switch (when.type) {
+      case "interval": return wordOf([when.from, when.to]);
+      case "between": return `${when.share} of ${wordOf([when.from, when.to])}`;
+      case "edge": return wordOf(`${when.statement} ${when.side}`) + laterOf(when.offset);
+      case "instant": return wordOf(when.id) + laterOf(when.offset);
+    }
+  }
+
+  function laterOf(offset: number = 0): string {
+    return offset === 0 ? "" : ` and ${offset}`;
   }
 }

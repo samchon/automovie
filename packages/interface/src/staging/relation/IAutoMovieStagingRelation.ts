@@ -4,8 +4,7 @@ import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
-import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
-import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
+import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
 import type { IAutoMovieStagingLoad } from "./IAutoMovieStagingLoad";
 import type { IAutoMovieStagingRelationEdge } from "./IAutoMovieStagingRelationEdge";
 
@@ -84,12 +83,6 @@ export interface IAutoMovieStagingRelation
   readonly load?: IAutoMovieStagingLoad;
 
   /**
-   * How hard it stands against being pushed away. Absent, the strength
-   * and the mass of what bears it decide.
-   */
-  readonly stiffness?: IAutoMovieStagingStiffness;
-
-  /**
    * Coefficient of friction. Absent, the one that both sites' materials give.
    *
    * @minimum 0
@@ -97,14 +90,30 @@ export interface IAutoMovieStagingRelation
   readonly friction?: number;
 
   /**
-   * Share of a common deformation that `a` takes, from 0 to 1. Absent, the
-   * materials of both decide.
+   * Seconds in which two frames that stand apart at the begin are drawn together, such as
+   * a seam or a lace. It is read for a hold on a loose part. Absent, they have met, or
+   * `begin` tells how they do.
    *
    * @minimum 0
-   * @maximum 1
    */
-  readonly gives?: number;
+  readonly closes?: number;
+
+  /**
+   * Where along a cord it holds, when the site of one of the two frames lies on a cord.
+   * Absent, it holds the points that the site names.
+   */
+  readonly cord?: IAutoMovieStagingRelation.ICord;
 
   /** Its own tolerance. An absent member is the staging's. */
-  readonly tolerance?: Partial<IAutoMovieTolerance>;
+  readonly tolerance?: IAutoMovieStagingTolerance;
+}
+export namespace IAutoMovieStagingRelation {
+  /** A place along a cord that is held. */
+  export interface ICord {
+    /**
+     * Metres of the cord without strain, from its first point to the place. It may change
+     * over time, so a hand can take up a rope and a drum can wind a cable.
+     */
+    readonly at: IAutoMovieStagingScalar;
+  }
 }

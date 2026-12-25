@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMatrix3,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraMapBudget,
@@ -30,22 +33,43 @@ export function startRecoveryPhotoTranslation(
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): { translation: AutoMovieVector3Tuple; designRatio: number } {
   const turned: AutoMovieVector3Tuple[] = points.map(
-    (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => AutoMovieGeometryMatrix3.apply(rotation, point),
+    (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+      AutoMovieGeometryMatrix3.apply(rotation, point),
   );
   const rows: number[][] = [];
   const right: number[] = [];
   for (const [i, ray] of rays.entries()) {
     const skew: readonly number[] = AutoMovieGeometryMatrix3.skew(ray);
-    const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(ray, turned[i]!);
+    const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+      ray,
+      turned[i]!,
+    );
     for (let row: number = 0; row < 3; row++) {
-      rows.push([0, 1, 2].map((column: number): number => weights[i]! * skew[3 * row + column]!));
+      rows.push(
+        [0, 1, 2].map(
+          (column: number): number => weights[i]! * skew[3 * row + column]!,
+        ),
+      );
       right.push(-weights[i]! * across[row]!);
     }
   }
-  const fit: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(rows, right, minimumRatio, 0, budget);
-  const translation: AutoMovieVector3Tuple = [fit.step[0]!, fit.step[1]!, fit.step[2]!];
+  const fit: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(
+    rows,
+    right,
+    minimumRatio,
+    0,
+    budget,
+  );
+  const translation: AutoMovieVector3Tuple = [
+    fit.step[0]!,
+    fit.step[1]!,
+    fit.step[2]!,
+  ];
   for (const [i, ray] of rays.entries())
-    if (AutoMovieGeometrySolidVector.dot(ray, AutoMovieGeometrySolidVector.add(turned[i]!, translation)) <= 0)
+    if (
+      AutoMovieGeometrySolidVector.dot(ray, AutoMovieGeometrySolidVector.add(turned[i]!, translation)) <=
+      0
+    )
       throw new RecoverySolverRefusal("seed", `camera-location: point ${i} has no positive fitted depth`);
   return { translation, designRatio: fit.designRatio };
 }

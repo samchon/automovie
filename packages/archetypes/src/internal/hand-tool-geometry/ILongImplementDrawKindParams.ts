@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+
 import type { ILongImplementDrawKindModels } from "./ILongImplementDrawKindModels";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
@@ -7,7 +8,7 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 export interface ILongImplementDrawKindParams<K extends LongImplementDrawKind> extends Partial<
   Record<LongImplementDrawDimension, number>
 > {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /**
    * Which tool.
    */

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import { createForkArchetype } from "./createForkArchetype";
 import { createHammerArchetype } from "./createHammerArchetype";

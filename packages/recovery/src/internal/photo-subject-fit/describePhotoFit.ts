@@ -23,12 +23,19 @@ export function describePhotoFit(
     const size: number = Math.hypot(...vector);
     const result: number[] = new Array<number>(vector.length).fill(0);
     for (const { vector: direction, singular } of directions) {
-      const part: number = direction.reduce((sum: number, value: number, k: number): number => sum + value * vector[k]!, 0);
+      const part: number = direction.reduce(
+        (sum: number, value: number, k: number): number => sum + value * vector[k]!,
+        0,
+      );
       if (singular === 0) {
         if (Math.abs(part) > noise * size) return null;
         continue;
       }
-      for (const [k, value] of direction.entries()) result[k] = result[k]! + (value * part) / (singular * singular);
+      for (const [k, value] of direction.entries())
+        result[k] =
+        result[k]! + (value *
+        part) / (singular *
+        singular);
     }
     return result;
   }
@@ -42,13 +49,24 @@ export function describePhotoFit(
     return parameters[j]!.step / (values[j]! * scales[j]!);
   }
   let anchor: number | null = null;
-  return parameters.map(({ path, step }: IPhotoSubjectModel.IParameter, j: number): IPhotoSubjectFit.IParameter => {
+  return parameters.map((
+    { path, step }: IPhotoSubjectModel.IParameter,
+    j: number,
+  ): IPhotoSubjectFit.IParameter => {
     const value: number = values[j]!;
-    if (held[j]) return { path, value, source: "limit", deviation: null, share: null };
+    if (held[j])
+      return { path, value, source: "limit", deviation: null, share: null };
     const column: number[] | null = spread(unit(j));
     if (column !== null) {
-      const share: number = observed.reduce((sum: number, row: readonly number[]): number =>
-        sum + row[j]! * row.reduce((dot: number, entry: number, k: number): number => dot + entry * column[k]!, 0), 0);
+      const share: number = observed.reduce((
+        sum: number,
+        row: readonly number[],
+      ): number =>
+        sum + row[j]! * row.reduce((
+          dot: number,
+          entry: number,
+          k: number,
+        ): number => dot + entry * column[k]!, 0), 0);
       return {
         path, value, source: share >= 1 / 2 ? "measured" : "prior", share,
         deviation: (step * Math.sqrt(column[j]!)) / scales[j]!,
@@ -64,7 +82,11 @@ export function describePhotoFit(
     pair[anchor] = -relative(anchor);
     const joint: number[] | null = spread(pair);
     if (joint === null) return open;
-    const variance: number = pair.reduce((sum: number, entry: number, k: number): number => sum + entry * joint[k]!, 0);
+    const variance: number = pair.reduce((
+      sum: number,
+      entry: number,
+      k: number,
+    ): number => sum + entry * joint[k]!, 0);
     const ratio: number = value / values[anchor]!;
     return { ...open, ratio: { to: parameters[anchor]!.path, value: ratio, deviation: Math.abs(ratio) * Math.sqrt(variance) } };
   });

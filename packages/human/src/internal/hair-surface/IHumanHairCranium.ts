@@ -1,10 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Generated head as the solid that hair stays outside, figure metres. */
 export interface IHumanHairCranium {
-  /** Indexed rest skin including the ears, absent on analytic heads. */
-  readonly surface?: IAutoMovieMesh;
-
   /** Middle of the head at eye height. */
   readonly centre: AutoMovieVector3Tuple;
 

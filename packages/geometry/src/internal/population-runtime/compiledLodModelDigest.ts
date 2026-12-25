@@ -1,6 +1,7 @@
+import type { IAutoMovieModel } from "@automovie/interface";
+
 import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
 import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
-import type { IAutoMovieModel } from "@automovie/interface";
 
 /**
  * Digest the model of one level by its content. A level without a model is digested as
@@ -26,7 +27,11 @@ export function compiledLodModelDigest(
       AutoMovieGeometryCanonicalJson.canonicalize({
         id,
         unencodable: true,
-        fields: Object.fromEntries(Object.entries(model).map(([name, value]): [string, string | null] => [name, text(value)])),
+        fields: Object.fromEntries(
+          Object.entries(model).map(
+            ([name, value]): [string, string | null] => [name, text(value)],
+          ),
+        ),
       }),
     );
   }

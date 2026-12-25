@@ -1,13 +1,14 @@
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanLegIdentity,
+  IAutoMovieHumanFootDimensions,
 } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../body-anatomy/IHumanFootFrame";
 import { humanFootFrameOf } from "../foot/foot-frame/humanFootFrameOf";
+import { humanFootHeadsOf } from "../foot/foot-heads/humanFootHeadsOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanFootHeadsOf } from "../head/foot-heads/humanFootHeadsOf";
+import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 
 /**
  * Direction from the medial to the lateral malleolus over the floor, along and
@@ -22,16 +23,29 @@ import { humanFootHeadsOf } from "../head/foot-heads/humanFootHeadsOf";
  *   vector.
  */
 export function humanMalleolarLine(
-  foot: Pick<IAutoMovieHumanLegIdentity, "footLength" | "footBreadth"> | undefined,
+  foot: Pick<IAutoMovieHumanFootDimensions, "footLength" | "footBreadth"> | undefined,
   sex: AutoMovieHumanSex,
 ): [ahead: number, outward: number] {
-  const { expected, malleoli } = HUMAN_FOOT_PRIOR_PRIOR;
+  const { malleoli } = HUMAN_FOOT_PRIOR_PRIOR;
+  const { footBreadth, footLength } = HUMAN_MEASURE_TABLE[sex];
   const breadth: number = foot
     ? foot.footBreadth / foot.footLength
-    : expected.breadth[sex === "female" ? 0 : 1];
-  const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({ length: 1, breadth, ankle: 1 });
-  const [toeAhead, , toeOutward]: AutoMovieVector3Tuple = humanFootHeadsOf(frame).heads[1]!;
-  const [lateral, medial] = [frame.at(...malleoli.lateral, 0), frame.at(...malleoli.medial, 0)];
+    : footBreadth[0]! / footLength[0]!;
+  const frame: IHumanFootFrame.IFrame = humanFootFrameOf({
+    length: 1,
+    breadth,
+    ankle: 1,
+  });
+  const [toeAhead, , toeOutward]: AutoMovieVector3Tuple = humanFootHeadsOf(
+    frame,
+  ).heads[1]!;
+  const [lateral, medial] = [
+    frame.at(...malleoli.lateral, 0),
+    frame.at(...malleoli.medial, 0),
+  ];
   const [ahead, outward] = [lateral[0] - medial[0], lateral[2] - medial[2]];
-  return [ahead * toeAhead + outward * toeOutward, outward * toeAhead - ahead * toeOutward];
+  return [
+    ahead * toeAhead + outward * toeOutward,
+    outward * toeAhead - ahead * toeOutward,
+  ];
 }

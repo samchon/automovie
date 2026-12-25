@@ -1,11 +1,11 @@
-import * as path from "node:path";
 import type { ITtscLintConfig } from "@ttsc/lint";
+import * as path from "node:path";
 
-import type { ICreateLintConfigOptions } from "./ICreateLintConfigOptions";
-import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
 import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
+import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
 import { findWorkspaceRoot } from "../internal/workspace/findWorkspaceRoot.ts";
 import { readWorkspaceMembers } from "../internal/workspace/readWorkspaceMembers.ts";
+import type { ICreateLintConfigOptions } from "./ICreateLintConfigOptions";
 
 /**
  * Builds the shared correctness and declaration lint rules for workspace source
@@ -31,7 +31,9 @@ export function createLintConfig(
   const root: string = findWorkspaceRoot(folder);
   const members: IWorkspaceMember[] = readWorkspaceMembers(root);
   const current: string = path.relative(root, folder).split(path.sep).join("/");
-  if (!members.some((member: IWorkspaceMember): boolean => member.folder === current))
+  if (
+    !members.some((member: IWorkspaceMember): boolean => member.folder === current)
+  )
     throw new Error(`${folder} is no member of the workspace ${root}.`);
   return buildLintConfig(options, members, current);
 }

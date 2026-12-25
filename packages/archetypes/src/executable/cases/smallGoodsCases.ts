@@ -57,7 +57,6 @@ const TEETH: readonly IArchetypePromise[] = [
 /** A wide comb whose author states its teeth too. */
 function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
   return AutoMovieArchetypeComb.create({
-    location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 10 },
     length: 0.18,
     width: 0.05,
     thickness: 0.004,
@@ -73,7 +72,6 @@ function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
 /** A large bottle half full of this much milk, kilograms. */
 function fullBottle(milk: number) {
   return AutoMovieArchetypeFeedingBottle.create({
-    location: { file: "src/executable/cases/smallGoodsCases.ts", line: 74, column: 10 },
     height: 0.24,
     diameter: 0.07,
     teatLength: 0.04,
@@ -87,7 +85,7 @@ function fullBottle(milk: number) {
 /** The facts that make each small good right. */
 export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   "goods-feeding-bottle": {
-    create: () => AutoMovieArchetypeFeedingBottle.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 40, column: 19 }, height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, mass: 0.22, teatMass: 0.012 }),
+    create: () => AutoMovieArchetypeFeedingBottle.create({ height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, mass: 0.22, teatMass: 0.012 }),
     promises: [
       RESTING,
       {
@@ -119,18 +117,16 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
           type: "crossings",
           from: { at: { y: 0.16 } },
           to: { at: { y: 0.3 } },
+          // The drawn room of the milk reaches up to the shoulder.
+          parts: ["barrel", "teat"],
         },
         equals: 0,
       },
       {
-        name: "the milk fills half of the hollow",
-        read: { type: "extent", parts: ["milk"], along: "y" },
-        equals: 0.0964,
-      },
-      {
-        name: "the milk weighs what its author gave it",
-        read: { type: "mass", parts: ["milk"] },
-        equals: 0.12,
+        name: "the bottle itself weighs what the milk leaves of the whole",
+        read: { type: "mass" },
+        equals: 0.08,
+        within: 1e-9,
       },
     ],
   },
@@ -139,7 +135,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "The milk leaves positive barrel mass.",
   },
   "goods-comb": {
-    create: () => AutoMovieArchetypeComb.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 19 }, ...CARE_INPUTS.comb }, 1),
+    create: () => AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb }, 1),
     promises: [
       measures("z", "length"),
       measures("y", "width"),
@@ -171,7 +167,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "goods-tissue": {
-    create: () => AutoMovieArchetypeTissue.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 72, column: 19 }, ...CARE_INPUTS.tissue }, 1),
+    create: () => AutoMovieArchetypeTissue.create({ ...CARE_INPUTS.tissue }, 1),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -180,7 +176,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet": {
-    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 79, column: 19 },  format: "sheet", ...STATIONERY_INPUTS.paper }),
+    create: () => AutoMovieArchetypePaper.create({ format: "sheet", ...STATIONERY_INPUTS.paper }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -200,7 +196,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet-pinched-far-in": {
-    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 158, column: 19 }, format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.05 }),
+    create: () => AutoMovieArchetypePaper.create({ format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.05 }),
     promises: [
       {
         name: "the near pinch is where the author states it",
@@ -216,11 +212,11 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet-pinched-past-its-head-faulty": {
-    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 174, column: 19 }, format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.3 }),
+    create: () => AutoMovieArchetypePaper.create({ format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.3 }),
     faults: "The pinch lies inside the near edge.",
   },
   "goods-map-of-five-panels-unfolded": {
-    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 178, column: 19 }, format: "foldedMap", panels: 5, ...STATIONERY_INPUTS.map, width: 0.12, length: 0.22 }, 1),
+    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap", panels: 5, ...STATIONERY_INPUTS.map, width: 0.12, length: 0.22 }, 1),
     state: travelEndState({ fold: "travel", "fold-2": "travel", "fold-3": "travel", "fold-4": "travel" }),
     promises: [
       RESTING,
@@ -239,12 +235,12 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-folded-map-overopened-faulty": {
-    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 99, column: 19 },  format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
+    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
     state: { fold: 181 },
     faults: "Coordinate outside travel on fold",
   },
   "goods-easel": {
-    create: () => AutoMovieArchetypeEasel.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 105, column: 19 }, ...TABLETOP_INPUTS.easel }),
+    create: () => AutoMovieArchetypeEasel.create({ ...TABLETOP_INPUTS.easel }),
     promises: [
       RESTING,
       {

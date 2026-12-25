@@ -36,8 +36,8 @@ describe("prepareSelectInstancePrototype", () => {
     }
   });
 
-  test("refuses every slot of a set with an empty prototype list", () => {
+  test("refuses every slot of a population with an empty prototype list", () => {
     const none = prepareSelectInstancePrototype({ id: "grove", seed: 7, prototypes: [] });
-    assert.throws(() => none(0, undefined), /Instance set "grove" has no prototype choices/);
+    assert.throws(() => none(0, undefined), /Population "grove" has no prototype choices/);
   });
 });

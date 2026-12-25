@@ -8,17 +8,11 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeSpoon.test.ts",
-  line: 15,
-  column: 1,
-} as const;
 
 function near(
   actual: IAutoMovieVector3,
@@ -38,7 +32,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSpoon.create({
-            location: LOCATION,
             ...spoonInputs,
             length,
           }),
@@ -87,7 +80,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSpoon.create({
-            location: LOCATION,
             ...spoonInputs,
             length,
           }),
@@ -119,9 +111,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         { x: 0, y: 0, z: 1 },
         `${length} toward +Z`,
       );
-      assert.equal(face.direction, "normal");
       assert.equal(face.symmetry, undefined);
-      assert.equal(grip.grip, "precision");
     }
   });
 
@@ -139,7 +129,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       },
     ]) {
       const declaration = AutoMovieArchetypeSpoon.create({
-        location: LOCATION,
         ...spoonInputs,
         ...own,
       });
@@ -174,7 +163,6 @@ describe("AutoMovieArchetypeSpoon", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSpoon.create({
-        location: LOCATION,
         ...spoonInputs,
         bowlDepth: 0.0015,
       }),

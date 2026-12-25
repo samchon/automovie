@@ -4,9 +4,6 @@
  *
  * Binding requires the context's exact published object and both declared
  * receiving keys.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export interface IAutoMovieCurveBoundaryEdge64 {
   /**

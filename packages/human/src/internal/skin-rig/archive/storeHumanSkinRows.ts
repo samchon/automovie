@@ -3,11 +3,12 @@ import type { IHumanStoredSkinRows } from "./IHumanStoredSkinRows";
 /**
  * Store a skin's influences by sparse rows, without each row's padding.
  *
- * NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/io.py`, keeps its rig's weights
- * compressed as well (`skinning_weights_data`, `_indices` and `_indptr`). A
- * row here tells its length in place of its offset. Its padding repeats the
- * first joint at no weight, as `packHumanSkinSlotWeights` writes it.
+ * NVIDIA SOMA-X (Apache-2.0) keeps its rig's weights compressed as well. A row here tells
+ * its length in place of its offset. Its padding repeats the first joint at no weight, as
+ * `packHumanSkinSlotWeights` writes it.
  *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the weights kept in sparse
+ * rows
  * @param stride Influences per vertex.
  */
 export function storeHumanSkinRows(

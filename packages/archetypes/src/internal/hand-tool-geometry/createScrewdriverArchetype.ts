@@ -1,17 +1,16 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
+import { SCREWDRIVER_COLORS } from "./SCREWDRIVER_COLORS";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
-
-/** The bright steel of the shank and its point. */
-const STEEL: string = "#b9bcc0";
 
 /**
  * A screwdriver, its butt on the origin and its steel shank toward `+Y`.
@@ -20,17 +19,18 @@ const STEEL: string = "#b9bcc0";
  * it enter a slotted or a crossed screw.
  */
 export function createScrewdriverArchetype(
-  params: AutoMovieArchetypeScrewdriver.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeScrewdriver.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScrewdriver.Affordance,
   HandToolDrawDimension
 > {
+  const colors = { ...SCREWDRIVER_COLORS, ...chosen };
   const blade = quantity<HandToolDrawDimension>("blade");
   const shank = quantity<HandToolDrawDimension>("shankDiameter");
   const thickness = quantity<HandToolDrawDimension>("tipThickness");
   const cross: boolean = (params.tip ?? "cross") === "cross";
-  const handle = declareToolHandle(difference(quantity("length"), blade), {
+  const handle = declareToolHandle(difference(quantity("length"), blade), colors.handle, {
     round: true,
     density: MATERIAL_DENSITIES.acetal,
   });
@@ -43,12 +43,11 @@ export function createScrewdriverArchetype(
             { y: 0, width: shank, depth: thickness },
             {
               y: quantity("tipLength"),
-              // A crossed point narrows; a flat one keeps the shank's width.
-              width: cross ? scaled(0.4, shank) : shank,
-              depth: scaled(0.6, thickness),
+              width: quantity("tipWidth"),
+              depth: quantity("tipEdge"),
             },
           ],
-          STEEL,
+          colors.shank,
         ),
         density: MATERIAL_DENSITIES.steel,
       },
@@ -81,14 +80,16 @@ export function createScrewdriverArchetype(
               outer: scaled(0.5, shank),
             },
             // The core stays inside the blades.
-            { y: blade, outer: scaled(0.3, thickness) },
+            { y: blade, outer: scaled(0.5, quantity("tipEdge")) },
           ],
         },
-        color: STEEL,
+        color: colors.shank,
         density: MATERIAL_DENSITIES.steel,
       },
       ...blades.map(({ part }) => part),
     ],
+    // The blades cross each other and the shank's core.
+    fits: [{ parts: ["shank", ...blades.map(({ part }) => part.id)], depth: scaled(0.5, shank) }],
     connections: [
       {
         parent: { part: "handle", align: { y: "max" } },
@@ -100,8 +101,7 @@ export function createScrewdriverArchetype(
       handle.site,
       {
         id: "face",
-        kind: "surface",
-        direction: "along",
+        holds: { turnY: { type: "open" } },
         symmetry: "round",
         at: { part: "shank", align: { y: "max" } },
       },

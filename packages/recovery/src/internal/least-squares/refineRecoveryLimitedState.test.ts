@@ -57,12 +57,20 @@ describe("refineRecoveryLimitedState", (): void => {
 
   test("refuses a start on a limit and passes a cancellation on", (): void => {
     assert.throws(() => fit(nearest([2, 1], 0.7, [0.7, 0])), { termination: "seed" });
-    assert.throws(() => fit(nearest([2, 1], 0, [0.7, 0]), 0), /positive indifference/u);
     const stopped = recoveryCancellation("fit");
     let polls: number = 0;
     const ended = refineRecoveryLimitedState(nearest([2, 1], 0, [0.7, 0]), 1e-9, 500, () => (++polls === 5 ? stopped : undefined));
     assert.ok(!ended.success && ended.errors[0] === stopped.errors[0]);
     assert.equal(polls, 5);
+  });
+
+  test("ends on the relative tolerance of the objective when no gain is indifferent", (): void => {
+    const near: IAutoMovieRecoveryLimitedFit<number[]> = fit(nearest([2, 1], 0, [0.7, 0]));
+    for (const indifference of [0, -1]) {
+      const strict: IAutoMovieRecoveryLimitedFit<number[]> = fit(nearest([2, 1], 0, [0.7, 0]), indifference);
+      // Both lie within their gap of the same minimum.
+      assert.ok(Math.abs(strict.objective - near.objective) <= 2 * (strict.gap + near.gap), `${strict.objective} ${near.objective}`);
+    }
   });
 
   test("ends at the limit of the trials with the best state so far", (): void => {

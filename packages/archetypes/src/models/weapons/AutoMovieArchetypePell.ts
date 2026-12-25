@@ -7,8 +7,9 @@ import type {
 import { PELL_REFERENCE } from "../../internal/stage-prop-geometry/PELL_REFERENCE";
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
+import { PELL_COLORS } from "../../internal/stage-prop-geometry/PELL_COLORS";
 
-/** Public operations for Auto Movie Archetype Pell. */
+/** Declares the upright post that a swordsman strikes in drill. */
 export namespace AutoMovieArchetypePell {
   /**
    * A pell: the upright post a swordsman strikes in solo drill.
@@ -83,12 +84,21 @@ export namespace AutoMovieArchetypePell {
   /** Source location, author-supplied dimensions and optional id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** What holds the post, a stand when absent. */
     footing?: Footing;
 
     /** The model's id, unique in a scene; `pell` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "wood";
+
+  /** The authored colours of a pell whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = PELL_COLORS;
 }

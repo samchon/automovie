@@ -34,7 +34,7 @@ export namespace IAutoMovieFilmDeliveryMeshes {
    *
    * The joints of its skin are frames, bound where they rest. A skin over parts
    * names other meshes instead and declares its own binds. Morph targets keep
-   * their deltas and drivers. A strain projection, a corrective network and a
+   * their deltas and drivers. A strain projection, the folds of a skin and a
    * contact correction need an evaluated pose, so a mesh with one is refused.
    */
   export interface IMesh {

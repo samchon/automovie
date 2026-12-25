@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 
-/** The pigeon's build, each measured value under its source. */
+/**
+ * The pigeon's build, each measured value under its source. Every other value
+ * is an estimate, and an author can state over each.
+ */
 export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   // Johnston (1990), Variation in size and shape in pigeons, Columba livia, Wilson
   // Bulletin 102:213-225, table 2, the means of 105 adult males
@@ -13,28 +16,28 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   // American Naturalist 84:275-307, table IV
   // (https://www.jstor.org/stable/2458113).
   middleToe: 0.029,
-  // Authored: the middle of the family's published length.
+  // Estimated: the middle of the family's published length.
   boneLength: 0.33,
-  // Authored.
+  // Estimated.
   tarsusSlope: 22.5,
   tibiaSlope: 30,
   // The least passive travel of three guineafowl in Kambic, Roberts and Gatesy
   // (2017), 3-D range of motion envelopes, J. Anat. 231:906-920 (DOI
-  // 10.1111/joa.12680): flexion of the knee and ankle 162 to 176, twist of the knee
-  // 78 to 88 and of the ankle 36 to 46, and sideways 35 to 45 at the hip, which the
-  // body hides here. Where rest lies within them is authored.
+  // 10.1111/joa.12680): flexion of the knee and ankle 162 to 176, twist of the
+  // knee 78 to 88 and of the ankle 36 to 46, and sideways 35 to 45 at the hip,
+  // which the body hides here. Where rest lies within them is an estimate.
   kneeFlexion: 162,
   kneeAbduction: 35,
   kneeTwist: 78,
   hockFlexion: 162,
   hockTwist: 36,
-  // Authored.
+  // Estimated.
   toeTurn: 90,
   // 0.647 m of span and 0.064 m^2 of area in Pennycuick (1990), Predicting
   // wingbeat frequency and wavelength of birds, J. Exp. Biol. 150:171-185 (DOI
   // 10.1242/jeb.150.1.171).
   aspectRatio: (0.647 * 0.647) / 0.064,
-  // Authored from here on.
+  // Estimated from here on.
   trunkRadius: 0.1,
   trunkReach: 0.21,
   neckRise: 0.1,
@@ -59,11 +62,4 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   leadShare: 0.15,
   stroke: 90,
   tuck: 90,
-  colors: {
-    plumage: "#8f949e",
-    hood: "#5f6774",
-    primaries: "#4a4f58",
-    bill: "#3b3936",
-    legs: "#b5605a",
-  },
 };

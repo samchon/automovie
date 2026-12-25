@@ -1,17 +1,16 @@
 import type {
-  AutoMovieClinicalAxis,
-  AutoMovieSkinHelperBone,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperFollowTerm,
-  IAutoMovieJointAxes,
+  IAutoMovieHumanFace,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
-import type { IHumanLidLaw } from "./IHumanLidLaw";
+import type { IHumanFaceMotion } from "../face-motion/IHumanFaceMotion";
+import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
+import { readHumanGain } from "../skin-rig/readHumanGain";
 import type { IHumanLidRig } from "./IHumanLidRig";
+import { listHumanLidShares } from "./listHumanLidShares";
 import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 
 /**
@@ -29,15 +28,16 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * the pupil. The carried columns supply that angle on a point cloud and for
  * edges that do not cross the pupil.
  *
- * MPFB2's `orbicularis03` and `orbicularis04` weights, carried onto the skin
- * through HM08's binding, give each vertex its lid's share of the head
- * weight. A column's margin takes the column's fissure over the contact, so
- * every column's margins meet as the lids' closing turns reach the contact,
- * and the band behind it its carried share over the margin's. The rows of
- * `HUMAN_LID_LAW` are laid on the left lids and mirrored onto the right ones,
- * their angles scaled by this eye's contact over the law's, so the blink closes
- * the margins exactly at one.
+ * The given shares say how much of each lid a vertex is. A column's margin
+ * takes the column's fissure over the contact, so every column's margins meet
+ * as the lids' closing turns reach the contact, and the band behind it its
+ * given share over the margin's. The ways of the lids in
+ * `HUMAN_FACE_MOTIONS` count from this eye's own contact, so the blink closes the
+ * margins exactly at one on every head. A person's own strength of a channel
+ * scales its way.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the meeting of a line and
+ * a plane
  * @param input The rest skin, the carried lid shares and each eye's bone, rest,
  *   centre and globe.
  * @param notes Takes an entry for each eye whose lids close by the columns or
@@ -49,6 +49,7 @@ export function deriveHumanLidRig(input: {
   positions: ArrayLike<number>;
   margins?: ReadonlyMap<number, [number[], number[]]>;
   influence?: Map<number, number>;
+  gains?: IAutoMovieHumanFace["gains"];
   upper: Float64Array;
   lower: Float64Array;
   eyes: readonly {
@@ -61,8 +62,8 @@ export function deriveHumanLidRig(input: {
   const vertexCount: number = input.positions.length / 3;
   const upperShare: Float64Array = new Float64Array(vertexCount);
   const lowerShare: Float64Array = new Float64Array(vertexCount);
-  const helpers: IAutoMovieHelperBone[] = [];
-  const expressionJoints: IAutoMovieExpressionJoint[] = [];
+  const helpers: IHumanHelper[] = [];
+  const expressionJoints: IHumanChannelMotion[] = [];
   const sides: IHumanLidRig.ISide[] = [];
   for (const eye of input.eyes) {
     const left: boolean = eye.bone === "leftEye";
@@ -71,7 +72,7 @@ export function deriveHumanLidRig(input: {
       eye.globe,
     );
     const equator: number = radius(0, 1, 0);
-    const reach: number = REACH * equator;
+    const reach: number = equator + REACH;
     const vertices: number[] = [];
     const signCz: number = Math.sign(cz);
     for (let v: number = 0; v < vertexCount; ++v) {
@@ -108,13 +109,11 @@ export function deriveHumanLidRig(input: {
     if (peakUpper === 0 || peakLower === 0) continue;
     // The margins column by column: the lowest upper-lid and the highest
     // lower-lid vertex near the globe, by angle about the flexion axis.
-    const width: number = COLUMN * equator;
-    const marginGap: number = NEAR * equator;
     let zMin: number = Infinity;
     let zMax: number = -Infinity;
     const near: number[] = [];
     vertices.forEach((v: number, n: number): void => {
-      if (input.positions[3 * v]! - cx <= 0 || gaps[n]! > marginGap) return;
+      if (input.positions[3 * v]! - cx <= 0 || gaps[n]! > NEAR) return;
       if (
         input.upper[v]! < MARGIN_SHARE * peakUpper &&
         input.lower[v]! < MARGIN_SHARE * peakLower
@@ -128,7 +127,7 @@ export function deriveHumanLidRig(input: {
     // A skin whose lids take no share of the head, such as one without a
     // bound face, has no lids to turn.
     if (near.length === 0) continue;
-    const columns: number = Math.max(1, Math.ceil((zMax - zMin) / width));
+    const columns: number = Math.max(1, Math.ceil((zMax - zMin) / COLUMN));
     const upperPhi: Float64Array = new Float64Array(columns).fill(Infinity);
     const lowerPhi: Float64Array = new Float64Array(columns).fill(-Infinity);
     const upperAt: Float64Array = new Float64Array(columns);
@@ -137,7 +136,7 @@ export function deriveHumanLidRig(input: {
       const dx: number = input.positions[3 * v]! - cx;
       const dy: number = input.positions[3 * v + 1]! - cy;
       const dz: number = input.positions[3 * v + 2]! - cz;
-      const c: number = Math.min(columns - 1, Math.floor((dz - zMin) / width));
+      const c: number = Math.min(columns - 1, Math.floor((dz - zMin) / COLUMN));
       const phi: number = (Math.atan2(dy, dx) * 180) / Math.PI;
       if (input.upper[v]! >= MARGIN_SHARE * peakUpper && phi < upperPhi[c]!) {
         upperPhi[c] = phi;
@@ -175,7 +174,7 @@ export function deriveHumanLidRig(input: {
       dz: number,
       outside: number | null,
     ): number => {
-      const t: number = (dz - zMin) / width - 0.5;
+      const t: number = (dz - zMin) / COLUMN - 0.5;
       if (t < -0.5 || t > columns - 0.5)
         return outside === null ? field[t < 0 ? 0 : columns - 1]! : outside;
       const c: number = Math.max(0, Math.min(columns - 1, Math.floor(t)));
@@ -183,9 +182,9 @@ export function deriveHumanLidRig(input: {
       const f: number = Math.max(0, Math.min(1, t - c));
       return field[c]! * (1 - f) + field[d]! * f;
     };
-    // Three.js r187, Plane.intersectLine, for the sagittal plane z = cz.
-    // Each posterior path runs towards +Z. The first triangle at the
-    // canthus can belong to either lid, particularly after reflection.
+    // The meeting of a line and a plane, as in three.js, for the sagittal plane z = cz.
+    // Each posterior path runs towards +Z. The first triangle at the canthus can belong to
+    // either lid, particularly after reflection.
     function elevation(arc: readonly number[]): number | null {
       const p: ArrayLike<number> = input.positions;
       for (let i: number = 1; i < arc.length; ++i) {
@@ -244,72 +243,45 @@ export function deriveHumanLidRig(input: {
       lowerShare[v] = l;
     }
 
-    // The helpers and their rows, the left lids' law mirrored on the right.
+    // Down closes the upper lid and opens the lower one.
     const side: "left" | "right" = left ? "left" : "right";
-    const upper: AutoMovieSkinHelperBone = `${side}UpperLid`;
-    const lower: AutoMovieSkinHelperBone = `${side}LowerLid`;
-    const angle: number = contact / HUMAN_LID_LAW.contact;
-    const mirror = (axis: AutoMovieClinicalAxis): number =>
-      left || axis === "flexion" ? 1 : -1;
+    const upper: string = `${side}UpperLid`;
+    const lower: string = `${side}LowerLid`;
     const lid = (
-      bone: AutoMovieSkinHelperBone,
-      terms: readonly IAutoMovieHelperFollowTerm[],
+      bone: string,
+      share: number,
       flexion: { min: number; max: number },
-    ): IAutoMovieHelperBone => ({
+    ): IHumanHelper => ({
       bone,
       parent: "head",
       rest: eye.rest,
       axes: LID_AXES,
-      constraint: {
-        flexion,
-        abduction: { min: -contact / 2, max: contact / 2 },
-        twist: { min: -contact / 2, max: contact / 2 },
-      },
+      constraint: { flexion, abduction: null, twist: null },
       follow: {
         source: eye.bone,
-        terms: terms.map(
-          (term: IAutoMovieHelperFollowTerm): IAutoMovieHelperFollowTerm => {
-            // A source axis the mirror negates swaps the signs' shares.
-            const swap: boolean = mirror(term.from) < 0;
-            const sign: number = mirror(term.from) * mirror(term.to);
-            return {
-              from: term.from,
-              to: term.to,
-              positive: sign * (swap ? term.negative : term.positive),
-              negative: sign * (swap ? term.positive : term.negative),
-            };
-          },
-        ),
+        terms: [{ from: "flexion", to: "flexion", positive: share, negative: share }],
       },
     });
     // The upper lid closes down past the contact only as far as the lower lid
-    // opens; the closure stops both where the margins meet.
+    // opens; the closure stops both where the margins meet. No channel and no gaze
+    // reaches these ranges alone. They stop the sum of several, which has no other end.
     helpers.push(
       {
-        ...lid(upper, HUMAN_LID_LAW.follow.upper, { min: -contact, max: 2 * contact }),
+        ...lid(upper, FOLLOW.upper, { min: -contact, max: 2 * contact }),
         closure: { opposite: lower, axis: "flexion", contact },
       },
-      lid(lower, HUMAN_LID_LAW.follow.lower, {
+      lid(lower, FOLLOW.lower, {
         min: -2 * contact,
         max: contact,
       }),
     );
-    const suffix: string = left ? "Left" : "Right";
-    for (const [name, row] of Object.entries(HUMAN_LID_LAW.channels) as [
-      keyof IHumanLidLaw["channels"],
-      IHumanLidLaw.IChannel,
-    ][])
-      for (const [joint, motion] of [
-        [upper, row.upper],
-        [lower, row.lower],
-      ] as const)
-        expressionJoints.push({
-          channel: `${CHANNELS[name]}${suffix}` as IAutoMovieExpressionJoint["channel"],
-          joint,
-          flexion: angle * motion.flexion,
-          abduction: angle * mirror("abduction") * motion.abduction,
-          twist: angle * mirror("twist") * motion.twist,
-        });
+    for (const [name, shares] of listHumanLidShares()) {
+      const channel: string = `${name}${left ? "Left" : "Right"}`;
+      const way: number = readHumanGain(input.gains, channel) * contact;
+      for (const [joint, share] of [[upper, shares.upper], [lower, -shares.lower]] as const)
+        if (share * way !== 0)
+          expressionJoints.push({ channel, joint, flexion: share * way, abduction: 0, twist: 0 });
+    }
     sides.push({
       eye: eye.bone,
       upper,
@@ -318,7 +290,7 @@ export function deriveHumanLidRig(input: {
       radius,
       contact,
       equator,
-      marginGap,
+      marginGap: NEAR,
       margins,
       vertices,
       gaps,
@@ -336,43 +308,46 @@ export function deriveHumanLidRig(input: {
       };
 }
 
-/** The channel each law row binds, before its side's suffix. */
-const CHANNELS: Record<keyof IHumanLidLaw["channels"], string> = {
-  blink: "eyeBlink",
-  wide: "eyeWide",
-  squint: "eyeSquint",
-  cheek: "cheekSquint",
-};
-
 /**
  * The lids turn on the eye's clinical axes: flexion about -Z closes the upper
  * lid, abduction about +X and twist about +Y.
  */
-const LID_AXES: IAutoMovieJointAxes = {
+const LID_AXES: IHumanJointAxes = {
   flexion: { x: 0, y: 0, z: -1 },
   abduction: { x: 1, y: 0, z: 0 },
   twist: { x: 0, y: 1, z: 0 },
 };
 
 /**
- * Own: the lids' reach from the globe centre, in globe radii. The lid band and
- * its lining lie within half a radius of the globe they cover, and the reach
- * keeps a margin over it.
+ * Shares of the eye's vertical turn that the lids take.
+ *
+ * Over 40 degrees of vertical gaze the upper margin moves 9.1 mm and the lower
+ * one 2.2 mm, alike in both directions.
+ * Derived: `2 r cos(rest) sin(20 g)` on a globe of 12 mm gives the lower lid a
+ * share `g` of 0.32.
+ * ESTIMATE: the upper lid takes the whole turn. The formula gives 1.18, but the
+ * markers sat on the lashes ahead of the globe, and a lid that outran the eye
+ * would cover the pupil in down-gaze.
+ *
+ * @reference J. V. P. Leite et al., Braz. J. Med. Biol. Res. 39, 2006,
+ *   1651-1657, doi:10.1590/S0100-879X2006001200017
  */
-const REACH: number = 1.75;
+const FOLLOW: IHumanFaceMotion.ILids = { upper: 1, lower: 0.32 };
 
 /**
- * Own: the width of a margin column, in globe radii, about a millimetre on an
- * adult globe.
+ * Own: the lids' reach from the globe, metres. The lid band and its lining lie
+ * within 6 mm of the globe they cover, and the reach keeps a margin over it.
  */
-const COLUMN: number = 1 / 15;
+const REACH: number = 0.009;
+
+/** Own: the width of a margin column, metres. */
+const COLUMN: number = 0.0008;
 
 /**
- * Own: how far off the globe a margin vertex may rest, in globe radii, a
- * millimetre and a half on an adult globe; the margins' posterior edges rest
- * within a millimetre of it.
+ * Own: how far off the globe a margin vertex may rest, metres. The margins'
+ * posterior edges rest within a millimetre of it.
  */
-const NEAR: number = 0.1;
+const NEAR: number = 0.0012;
 
 /**
  * Own: the least carried share, of its lid's peak, a margin vertex takes; the

@@ -9,9 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-/** Straight pieces of a drooping pole from a hand to its end. */
-const PIECES: number = 8;
+import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
 /**
  * A long rod along X with a grip for each hand, mirrored about its middle.
@@ -19,16 +17,16 @@ const PIECES: number = 8;
  * With a measured `drop` it runs level between the hands and falls away from each
  * by the square of the distance to its end.
  *
- * @todo The pole keeps this shape however it is moved. The engine's elastic rod,
- *   which bends by its own weight and springs back, replaces the stiff rod.
+ * The pole keeps this shape however it is moved.
  */
 export function declareBalancePole(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBalancePole.Dimension>,
-  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id" | "drop">,
+  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id" | "drop" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
+  const colors = { ...BALANCE_COLORS.balancePole, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const grip = { dimension: "grip" } as const;
@@ -53,36 +51,58 @@ export function declareBalancePole(
     return side < 0 ? half.reverse() : half;
   });
   return {
-    type: "model", location: params.location, id: params.id ?? "balancePole",
+    type: "model",
+    location: params.location,
+    id: params.id ?? "balancePole",
     name: "balancing pole",
     draw,
     parts: [
       {
         id: "pole",
-        color: "#a07a4c",
-        shape: params.drop !== undefined ? { type: "path", radius, points: bent } : {
-          type: "strut",
-          radius,
-          from: { part: null, offset: { x: { operator: "*", left: -0.5, right: length } } },
-          to: { part: null, offset: { x: { operator: "*", left: 0.5, right: length } } },
-        },
+        color: colors.pole,
+        shape: params.drop !== undefined
+          ? { type: "path", radius, points: bent }
+          : {
+              type: "strut",
+              radius,
+              from: {
+                part: null,
+                offset: { x: { operator: "*", left: -0.5, right: length } },
+              },
+              to: {
+                part: null,
+                offset: { x: { operator: "*", left: 0.5, right: length } },
+              },
+            },
       },
     ],
-    connections: params.drop === undefined ? [] : [{ parent: { part: null }, child: { part: "pole" } }],
-    sites: touching(hands.map((hold) => ({
-      id: hold.id,
-      kind: "handle",
-      symmetry: "round",
-      at: {
-        part: "pole",
-        axes: "model",
-        offset: { x: hold.x },
-        facing: { out: { x: 0, y: 1, z: 0 } },
+    connections: params.drop === undefined
+      ? []
+      : [{ parent: { part: null }, child: { part: "pole" } }],
+    sites: touching(
+      hands.map((hold) => ({
+        id: hold.id,
+        symmetry: "round",
+        at: {
+          part: "pole",
+          axes: "model",
+          offset: { x: hold.x },
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
+        length: hand,
+        aperture: diameter,
+      })),
+    ),
+    relations: [
+      {
+        type: "inside",
+        things: hands.map(({ id }) => ({ site: id })),
+        of: "pole",
       },
-      length: hand,
-      aperture: diameter,
-    }))),
-    relations: [{ type: "inside", things: hands.map(({ id }) => ({ site: id })), of: "pole" }],
+    ],
     physics: { mass, material: "wood" },
   };
 }
+
+/** Straight pieces of a drooping pole from a hand to its end. */
+const PIECES: number = 8;

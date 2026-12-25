@@ -1,6 +1,5 @@
 import type { IAutoMovieRig } from "@automovie/interface";
 
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 
 /**
@@ -13,7 +12,7 @@ import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
  */
 export function createReachRig(id: string, axes: readonly ("x" | "y")[], length: number, rest: number): IAutoMovieRig {
   return {
-    type: "rig", id, location: TRIAL_LOCATION,
+    type: "rig", id,
     materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
     links: [{ id: "root", mass: null, solids: [] }, ...axes.map((_, index) => ({ id: `h${index}Link`, mass: null, solids: [] }))],
     joints: axes.map((axis, index) => ({

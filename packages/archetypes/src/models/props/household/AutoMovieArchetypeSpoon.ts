@@ -1,6 +1,8 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { SPOON_COLORS } from "../../../internal/hand-tool-geometry/SPOON_COLORS";
 import { createSpoonArchetype } from "../../../internal/hand-tool-geometry/createSpoonArchetype";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
@@ -40,5 +42,20 @@ export namespace AutoMovieArchetypeSpoon {
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "spoon" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bowl`: the bowl.
+   * - `handle`: the handle.
+   */
+  export type Colored = "bowl" | "handle";
+
+  /** The authored colors of a spoon whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPOON_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "spoon" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

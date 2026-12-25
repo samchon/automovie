@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AXIS_DIRECTION_MINIMUM_NORMAL } from "./AXIS_DIRECTION_MINIMUM_NORMAL";
 import type { IAutoMovieAxisDirection } from "../../geometry/curve/IAutoMovieAxisDirection";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 
 /**
  * Project a direction off an admitted unit tangent in the ordinary
@@ -28,7 +28,7 @@ export function projectAxisDirection(
         ),
       );
   let normalNorm: number = huge ? 0 : Math.hypot(...vector);
-  if (huge || normalNorm < AXIS_DIRECTION_MINIMUM_NORMAL) {
+  if (huge || normalNorm < MINIMUM_NORMAL_BINARY64) {
     if (magnitude > 0) {
       const scaled: AutoMovieVector3Tuple = up.map(
         (value: number): number => value / magnitude,

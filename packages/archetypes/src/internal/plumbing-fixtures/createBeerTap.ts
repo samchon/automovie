@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
+import { BEER_TAP_COLORS } from "./BEER_TAP_COLORS";
 import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
 
 type Dimension = AutoMovieArchetypeBeerTap.Dimension;
@@ -22,7 +23,6 @@ type Declaration = IAutoMovieModelDeclaration<
   Dimension
 >;
 
-const CHROME: string = "#c9ccd1";
 const SIDES = [
   {
     side: "left",
@@ -48,7 +48,8 @@ export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams,
   seed?: number,
 ): Declaration {
-  const { location, id, source, ...fixed } = params;
+  const { location, id, source, colors: stated, ...fixed } = params;
+  const colors = { ...BEER_TAP_COLORS, ...stated };
   const height = quantity<Dimension>("height");
   const head = quantity<Dimension>("headDiameter");
   const spacing = quantity<Dimension>("spacing");
@@ -104,18 +105,15 @@ export function createBeerTap(
         },
 
         {
-          terms: { height: 1, headDiameter: -0.5, faucetDrop: -1, plate: -1 },
-          minimum: 0,
-          reason: "The spouts hang above the tower's base.",
-        },
-        {
           terms: { faucetDrop: 1, bodyWidth: -0.5 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The spout hangs out of the faucet's body.",
         },
         {
           terms: { studRise: 1, faucetDrop: -1, bodyWidth: -0.5 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The stud rises out of the faucet's body.",
         },
         {
@@ -127,8 +125,10 @@ export function createBeerTap(
     },
     relations: [
       { type: "on", things: ["column"], of: "base" },
-      // Room for a column between the two.
-      { type: "apart", things: ["head"], from: ["base"], distance: 0.001 },
+      { type: "apart", things: ["head"], from: ["base"] },
+      // A glass has room under them only over the base and the counter.
+      { type: "apart", things: ["left-spout", "right-spout"], from: ["base"] },
+      { type: "above", things: ["left-spout", "right-spout"] },
     ],
     parts: [
       {
@@ -138,7 +138,7 @@ export function createBeerTap(
           radius: scaled(0.5, quantity<Dimension>("baseDiameter")),
           height: quantity<Dimension>("plate"),
         },
-        color: CHROME,
+        color: colors.tower,
       },
       {
         id: "column",
@@ -149,7 +149,7 @@ export function createBeerTap(
           from: { part: "base", align: { y: "max" } },
           to: { part: null, offset: { y: under } },
         },
-        color: CHROME,
+        color: colors.tower,
       },
       {
         id: "head",
@@ -165,7 +165,7 @@ export function createBeerTap(
             offset: { x: scaled(0.5, quantity<Dimension>("headWidth")), y: middle },
           },
         },
-        color: CHROME,
+        color: colors.tower,
       },
       ...SIDES.flatMap(
         ({
@@ -183,7 +183,7 @@ export function createBeerTap(
               from: shank(share, 0, 0),
               to: shank(share, 0, quantity<Dimension>("faucetLength")),
             },
-            color: CHROME,
+            color: colors.faucets,
           },
           {
             id: `${side}-spout`,
@@ -193,7 +193,7 @@ export function createBeerTap(
               from: shank(share, scaled(-1, drop), out),
               to: shank(share, scaled(-1, bar), out),
             },
-            color: CHROME,
+            color: colors.faucets,
           },
           {
             id: `${side}-stud`,
@@ -203,7 +203,7 @@ export function createBeerTap(
               from: shank(share, bar, out),
               to: shank(share, top, out),
             },
-            color: CHROME,
+            color: colors.faucets,
           },
         ],
       ),
@@ -234,7 +234,6 @@ export function createBeerTap(
       >[] => [
         {
           id: spout,
-          kind: "socket",
           at: {
             ...shank(share, scaled(-1, drop), out),
             facing: { out: { x: 0, y: -1, z: 0 } },
@@ -242,13 +241,11 @@ export function createBeerTap(
         },
         {
           id: tap,
-          kind: "handle",
           symmetry: "round",
           at: {
             ...shank(share, top, out),
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "power",
           rides: pull,
         },
       ],

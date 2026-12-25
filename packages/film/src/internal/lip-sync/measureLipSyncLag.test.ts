@@ -61,14 +61,37 @@ describe("measureLipSyncLag", (): void => {
     assert.equal(strict.lagFrames, narrow.lagFrames);
   });
 
-  test("is inconclusive for a constant series", (): void => {
-    assert.deepEqual(measureLipSyncLag({ channel: new Array(72).fill(3), level: shifted(0), fps: 24, ...SEARCH }), {
-      lagFrames: 0,
-      lagMilliseconds: 0,
-      correlation: 0,
-      samples: 0,
-      verdict: "inconclusive",
-    });
+  test("is inconclusive for a constant series and tells which one it is", (): void => {
+    const still: number[] = new Array(72).fill(3);
+    for (const [constant, channel, level] of [
+      ["channel", still, MOUTH],
+      ["level", MOUTH, still],
+      ["both", still, still],
+    ] as const)
+      assert.deepEqual(measureLipSyncLag({ channel, level, fps: 24, ...SEARCH }), {
+        lagFrames: 0,
+        lagMilliseconds: 0,
+        correlation: 0,
+        samples: 0,
+        unread: 0,
+        constant,
+        verdict: "inconclusive",
+      });
+  });
+
+  test("leaves out and counts the frames that were not read", (): void => {
+    // The body is out of the picture for a third of the line, in the middle of its speech.
+    const gap = (t: number): boolean => t >= 24 && t < 48;
+    const channel: (number | null)[] = MOUTH.map((value: number, t: number): number | null => (gap(t) ? null : value));
+    const { lagFrames, samples, unread, constant, correlation } =
+      measureLipSyncLag({ channel, level: shifted(3), fps: 24, ...SEARCH });
+    assert.deepEqual([lagFrames, samples, unread, constant], [3, 45, 24, null]);
+    assert.ok(correlation > 0.9);
+    // A mouth that was read as closed there would be a mouth that does not follow.
+    const closed: number = measureLipSyncLag({ channel: channel.map((value) => value ?? 0), level: shifted(3), fps: 24, ...SEARCH }).correlation;
+    assert.ok(closed < correlation);
+    const none = measureLipSyncLag({ channel: new Array(72).fill(null), level: MOUTH, fps: 24, ...SEARCH });
+    assert.deepEqual([none.verdict, none.unread, none.constant], ["inconclusive", 72, "channel"]);
   });
 
   test("refuses series of different lengths and a nonpositive rate", (): void => {

@@ -25,7 +25,9 @@ export function placeHumanLips(
   border: Readonly<Record<"lower" | "upper", readonly AutoMovieVector3Tuple[]>> | undefined,
   heights: readonly [upper: number, lower: number],
 ): ((y: number, z: number) => readonly [across: number, place: number]) | null {
-  const edge: readonly (readonly [up: number, right: number])[] = rim.map((v: number): readonly [number, number] =>
+  const edge: readonly (readonly [up: number, right: number])[] = rim.map((
+    v: number,
+  ): readonly [number, number] =>
     [1000 * positions[3 * v + 1]!, 1000 * positions[3 * v + 2]!]);
   const wide: readonly number[] = border === undefined
     ? edge.map(([, right]): number => right)
@@ -49,8 +51,13 @@ export function placeHumanLips(
     const lines: readonly [number, number] | null = border === undefined
       ? null
       : [cross(border.upper, right), cross(border.lower, right)];
-    const middle: number = weight > 1e-6 ? sum / weight : lines === null ? 0 : (lines[0] + lines[1]) / 2;
-    const taper: number = 1000 * Math.sqrt(Math.max(0, 1 - ((2 * i) / STATIONS - 1) ** 2));
+    const middle: number = weight > 1e-6
+      ? sum / weight
+      : lines === null
+        ? 0
+        : (lines[0] + lines[1]) / 2;
+    const taper: number = 1000 *
+      Math.sqrt(Math.max(0, 1 - ((2 * i) / STATIONS - 1) ** 2));
     tops[i] = lines?.[0] ?? middle + heights[0] * taper;
     bottoms[i] = lines?.[1] ?? middle - heights[1] * taper;
     seams[i] = Math.min(tops[i]!, Math.max(bottoms[i]!, middle));
@@ -59,10 +66,16 @@ export function placeHumanLips(
     const across: number = Math.max(0, Math.min(1, (1000 * z - left) / width));
     const at: number = Math.min(STATIONS - 1, Math.floor(across * STATIONS));
     const share: number = across * STATIONS - at;
-    const read = (line: Float64Array): number => (1 - share) * line[at]! + share * line[at + 1]!;
+    const read = (line: Float64Array): number => (1 -
+      share) * line[at]! +
+      share * line[at +
+      1]!;
     const seam: number = read(seams);
     const rise: number = 1000 * y - seam;
-    const height: number = Math.max(LEAST, rise > 0 ? read(tops) - seam : seam - read(bottoms));
+    const height: number = Math.max(
+      LEAST,
+      rise > 0 ? read(tops) - seam : seam - read(bottoms),
+    );
     return [across, Math.max(-1, Math.min(1, rise / height))];
   };
 }
@@ -73,8 +86,13 @@ function cross(line: readonly AutoMovieVector3Tuple[], right: number): number {
   let near: number = Infinity;
   for (let i: number = 0; i < line.length; ++i) {
     const [, up, at]: AutoMovieVector3Tuple = line[i]!;
-    const [, next, to]: AutoMovieVector3Tuple = line[Math.min(i + 1, line.length - 1)]!;
-    const share: number = to === at ? 0 : Math.max(0, Math.min(1, (right - at) / (to - at)));
+    const [, next, to]: AutoMovieVector3Tuple = line[Math.min(
+      i + 1,
+      line.length - 1,
+    )]!;
+    const share: number = to === at
+      ? 0
+      : Math.max(0, Math.min(1, (right - at) / (to - at)));
     const away: number = Math.abs(at + share * (to - at) - right);
     if (away >= near) continue;
     near = away;

@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeCymbal {
   /** Construction sizes in metres and mass in kilograms. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique scene id; defaults to `cymbal`. */
     id?: string;
@@ -62,13 +62,13 @@ export namespace AutoMovieArchetypeCymbal {
     /** The plate's diameter; a 16-inch crash's when absent. */
     diameter?: number;
 
-    /** Thickness of the felt between mast and plate; an authored 8 mm when absent. */
+    /** Thickness of the felt between mast and plate; an estimated 8 mm when absent. */
     felt?: number;
 
     /** Radius of the felt; twice the mast's when absent. */
     feltRadius?: number;
 
-    /** How far the plate rocks either way, degrees; an authored 12 when absent. */
+    /** How far the plate rocks either way, degrees; an estimated 12 when absent. */
     tilt?: number;
 
     /** Colours that differ from {@link COLORS}. */

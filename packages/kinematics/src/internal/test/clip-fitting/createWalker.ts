@@ -24,7 +24,7 @@ export function createWalker(legs: readonly IWalk.ILeg[], turned: (link: number)
     },
   });
   return {
-    type: "rig", id: "walker", location: { file: "walker.ts", line: 1, column: 1 }, materials: [],
+    type: "rig", id: "walker", materials: [],
     links: ["carrier", ...legs.flatMap(({ id }) => [`${id}-upper`, `${id}-lower`])].map((id) => ({ id, mass: null, solids: [] })),
     joints: legs.flatMap(({ id, hip, upper }, index) => [
       joint(`${id}-upper`, "carrier", 2 * index + 1, inside(0, hip, axes[2 * index + 1]!)),

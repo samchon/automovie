@@ -2,7 +2,9 @@ import type * as Archetypes from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Human from "@automovie/human";
-import type { IAutoMovieCompilerLocation, IAutoMovieHumanInput } from "@automovie/interface";
+import type {
+  IAutoMovieHumanInput,
+} from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import assert from "node:assert/strict";
 import type * as THREE from "three";
@@ -30,10 +32,6 @@ interface IFigure {
 /** A subject that a crowd of moving bodies is made of. */
 type Stamp = () => IFigure;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/workloads/collisionWorld.ts", line: 1, column: 1,
-};
-
 const FRAMES = 40;
 const FPS = 30;
 const DURATION: number = (FRAMES - 1) / FPS;
@@ -42,15 +40,15 @@ const DURATION: number = (FRAMES - 1) / FPS;
 const SPACING = 2;
 const SWAY = 0.3;
 
-const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
+const STAMPS: Readonly<Record<string, (source: ISource, observe: IMotionWorkload.ITrial["observe"]) => Stamp>> = {
   /** A closed carton, one rigid part without a skeleton. */
-  box: ({ archetypes, compiler: source, render }: ISource): Stamp => {
+  box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
     const model = withCompiler(source, (compiler: AutoMovieCompiler) => compiler.model.product(
       archetypes.AutoMovieArchetypeBox.create({
-        id: "carton", location: LOCATION, width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
+        id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
       }, 1),
       { type: "scene" },
-    ));
+    ), observe);
     if (!model.success) throw new Error(JSON.stringify(model.errors));
     const template = render.AutoMovieRenderPreparedModel.prepare(model.value);
     return (): IFigure => {
@@ -58,17 +56,21 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
       return { object: drawing.model.object, dispose: (): void => drawing.dispose() };
     };
   },
-  /** A person of rigid parts, whose jointed body carries its own contact profile. */
-  person: ({ compiler: source, human, person, render }: ISource): Stamp => {
-    const { model, contacts } = withCompiler(source, (compiler: AutoMovieCompiler) => {
+  /** A person of rigid parts, whose rig tells which of them may touch. */
+  person: ({ compiler: source, human, person, render }: ISource, observe): Stamp => {
+    const { model, contacts } = withCompiler(source, (
+      compiler: AutoMovieCompiler,
+    ) => {
       const polygon = compiler.model.product(person, { type: "polygon" });
       if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
-      const profile = compiler.model.product(person, { type: "profile" });
-      if (!profile.success) throw new Error(JSON.stringify(profile.errors));
-      const pairs = human.AutoMovieHumanModel.polygonContacts(profile.value, polygon.value.parts.map(({ id }) => id));
+      const rig = compiler.model.product(person, { type: "rig" });
+      if (!rig.success) throw new Error(JSON.stringify(rig.errors));
+      const pairs = human.AutoMovieHumanModel.polygonContacts(rig.value, polygon.value.parts.map((
+        { id },
+      ) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));
       return { model: polygon.value, contacts: pairs.value };
-    });
+    }, observe);
     const template = render.AutoMovieRenderPreparedModel.prepare(model);
     return (): IFigure => {
       const drawing = template.instantiate();
@@ -84,9 +86,6 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
  * The film subject inspects each placed frame in `capture` mode and names no
  * layers of its own, so the inspection keeps its collision world from frame to
  * frame. The first frame builds the world and is told apart from the rest.
- *
- * @todo Waits for the engine to publish its work (`countWork`). Then the row
- *   also holds the moved proxies and the broad phase pairs of a frame.
  */
 export const collisionWorld: IMotionWorkload<ISource> = {
   name: "collision-world",
@@ -101,13 +100,19 @@ export const collisionWorld: IMotionWorkload<ISource> = {
       "../../fixtures/e2e-template-sdk/internal/sdkBody.ts",
     ).sdkBody("person"),
   }),
-  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    source: ISource,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const { three, render } = source;
     const count: number = Number(input.count);
-    const stamp: Stamp = STAMPS[input.subject!]!(source);
+    const stamp: Stamp = STAMPS[input.subject!]!(source, observe);
     const columns: number = Math.ceil(Math.sqrt(count));
     // Golden-ratio phases offset by the seed, so neighbours never sway together.
-    const phases: number[] = Array.from({ length: count }, (_: unknown, index: number): number =>
+    const phases: number[] = Array.from({ length: count }, (
+      _: unknown,
+      index: number,
+    ): number =>
       2 * Math.PI * (((index + 1) * 0.6180339887498949 + seed / 0x100000000) % 1));
     const film: Render.IAutoMovieRenderFilm = {
       durationSeconds: DURATION,
@@ -118,7 +123,10 @@ export const collisionWorld: IMotionWorkload<ISource> = {
         camera.position.set(0, 1.5, columns * SPACING + 4);
         camera.lookAt(0, 1, 0);
         const figures: IFigure[] = phases.map((): IFigure => stamp());
-        const actors: THREE.Group[] = figures.map(({ object }: IFigure, index: number): THREE.Group => {
+        const actors: THREE.Group[] = figures.map((
+          { object }: IFigure,
+          index: number,
+        ): THREE.Group => {
           const actor: THREE.Group = new three.Group();
           actor.name = `actor-${index}`;
           actor.add(object);

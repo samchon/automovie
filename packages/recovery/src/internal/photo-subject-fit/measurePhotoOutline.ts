@@ -2,7 +2,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
 import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
-import { listPhotoMeshEdges } from "./listPhotoMeshEdges";
+import type { IPhotoMeshEdge } from "./IPhotoMeshEdge";
 import { projectPhotoSubject } from "./projectPhotoSubject";
 
 /**
@@ -13,23 +13,29 @@ import { projectPhotoSubject } from "./projectPhotoSubject";
  * of them in the picture. A point is measured across the nearest such edge, so
  * the distance has a slope where it is zero.
  *
+ * @param edges The edges of the surface.
  * @returns Null when the model shows no outline or lies behind the camera.
  */
 export function measurePhotoOutline(
   camera: IPhotoSubjectView.ICamera,
   surface: NonNullable<IPhotoSubjectModel.IShape["surface"]>,
+  edges: readonly IPhotoMeshEdge[],
   points: readonly Readonly<AutoMovieVector2Tuple>[],
 ): number[] | null {
   const { positions, indices } = surface;
   const pixels: AutoMovieVector2Tuple[] = [];
   for (let i: number = 0; i + 2 < positions.length; i += 3) {
-    const pixel: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, [positions[i]!, positions[i + 1]!, positions[i + 2]!]);
+    const pixel: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, [
+      positions[i]!,
+      positions[i + 1]!,
+      positions[i + 2]!,
+    ]);
     if (pixel === null) return null;
     pixels.push(pixel);
   }
   /** Start, unit direction, length and outward side of each outline edge. */
   const rims: number[][] = [];
-  for (const { from, to, faces } of listPhotoMeshEdges(indices)) {
+  for (const { from, to, faces } of edges) {
     const [ax, ay]: AutoMovieVector2Tuple = pixels[from]!;
     const [bx, by]: AutoMovieVector2Tuple = pixels[to]!;
     const length: number = Math.hypot(bx - ax, by - ay);
@@ -60,7 +66,11 @@ export function measurePhotoOutline(
       const v: number = y - ay!;
       const along: number = u * dx! + v * dy!;
       const across: number = u * dy! - v * dx!;
-      const beyond: number = along < 0 ? along : along > length! ? along - length! : 0;
+      const beyond: number = along < 0
+        ? along
+        : along > length!
+          ? along - length!
+          : 0;
       const distance: number = across * across + beyond * beyond;
       if (distance < nearest) {
         nearest = distance;

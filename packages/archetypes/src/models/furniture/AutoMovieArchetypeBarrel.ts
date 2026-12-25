@@ -3,14 +3,15 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BARREL_BANDS } from "../../internal/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/furniture-geometry/BARREL_UNITS";
 import { BARREL_WALLS } from "../../internal/furniture-geometry/BARREL_WALLS";
 import { createBarrelArchetype } from "../../internal/furniture-geometry/createBarrelArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs an upright steel drum or beer keg, empty or filled, with two rim grips. */
 export namespace AutoMovieArchetypeBarrel {
@@ -45,13 +46,16 @@ export namespace AutoMovieArchetypeBarrel {
   export type Kind = "steelDrum" | "keg";
 
   /** Barrel kinds accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ steelDrum: true, keg: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    steelDrum: true,
+    keg: true,
+  });
 
   /**
-   * `left` and `right` lie on the top rim at `+X` and `-X` with outward grip
+   * `leftGrip` and `rightGrip` lie on the top rim at `+X` and `-X` with outward grip
    * normals. `top` is the upward stacking surface.
    */
-  export type Affordance = "left" | "right" | "top";
+  export type Affordance = "leftGrip" | "rightGrip" | "top";
 
   /**
    * Outside diameter and height in metres, the empty `mass` and the contents'
@@ -64,7 +68,7 @@ export namespace AutoMovieArchetypeBarrel {
     BARREL_UNITS;
 
   /** Pipeline Packaging drawing IDs for the tight-head and open-head drums. */
-  export type Drum = "DWG20459" | "DWG20443";
+  export type Drum = keyof typeof BARREL_DRUMS.steelDrum;
 
   /**
    * Paired heights and masses from DWG20459 and DWG20443.
@@ -83,7 +87,7 @@ export namespace AutoMovieArchetypeBarrel {
    * dimensions.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     diameter?: number;
     height?: number;
@@ -107,13 +111,20 @@ export namespace AutoMovieArchetypeBarrel {
     | { kind: "keg"; model?: never; mass: number }
   );
 
-  /** What stands in a barrel. */
+  /**
+   * What stands in a barrel. It stays level however the barrel tilts, and the channel
+   * `filling` adds to it, from -1 to 1, as a share of the hollow. Its weight goes with it, so
+   * the model's own mass is that of the empty barrel.
+   */
   export interface IContents {
     /** Its mass, kilograms. */
     mass: number;
 
     /** How high it stands over the lower head, metres; the whole inside when absent. */
     depth?: number;
+
+    /** Its colour, as `#rrggbb`, where a cut shows it; that of the barrel when absent. */
+    color?: string;
   }
 
   /** Wall thickness by kind where the author states none, metres. */
@@ -124,6 +135,9 @@ export namespace AutoMovieArchetypeBarrel {
    * ranges.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = BARREL_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

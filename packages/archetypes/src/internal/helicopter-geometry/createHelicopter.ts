@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -12,14 +12,17 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_BUILD } from "./HELICOPTER_BUILD";
+import { HELICOPTER_COLORS } from "./HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
 import type { HelicopterLength } from "./HelicopterLength";
 import { declareHelicopterBlades } from "./declareHelicopterBlades";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareHelicopterCabin } from "./declareHelicopterCabin";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
@@ -50,12 +53,13 @@ export function createHelicopter(
   params: AutoMovieArchetypeHelicopter.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHelicopter.Affordance, Dimension> {
-  const { location, id, sizes, build: stated, ...fixed } = params;
+  const { location, id, sizes, build: stated, colors: painted, ...fixed } = params;
   const build: AutoMovieArchetypeHelicopter.IBuild = {
     ...HELICOPTER_BUILD,
     ...stated,
   };
-  const { mainRotor: main, tailRotor: rear, bodyColor, trimColor } = build;
+  const { mainRotor: main, tailRotor: rear } = build;
+  const colors = { ...HELICOPTER_COLORS, ...painted };
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("height");
   const rotor = quantity<Dimension>("rotor");
@@ -75,7 +79,10 @@ export function createHelicopter(
     scaled(0.5, tailRotor),
   );
   const nose = share("noseAheadRatio", length);
-  const shoulder = difference<Dimension>(nose, share("shoulderBehindRatio", length));
+  const shoulder = difference<Dimension>(
+    nose,
+    share("shoulderBehindRatio", length),
+  );
   const back = scaled<Dimension>(-1, share("cabinBackRatio", length));
   // The engine's bay narrows from the cabin's back to the boom.
   const stern = difference<Dimension>(back, build.engine);
@@ -109,7 +116,12 @@ export function createHelicopter(
     },
   };
   const beam = (z: HelicopterLength, reach: HelicopterLength) =>
-    fuselageStation<Dimension>(z, difference(boom, reach), sum(boom, reach), reach);
+    fuselageStation<Dimension>(
+      z,
+      difference(boom, reach),
+      sum(boom, reach),
+      reach,
+    );
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
       // Solid, for the engine and its tanks fill it.
@@ -121,7 +133,7 @@ export function createHelicopter(
           ...beam(stern, boomHalf),
         ],
       },
-      color: bodyColor,
+      color: colors.body,
     },
     {
       // From the engine to the tail rotor's hub, narrowing.
@@ -131,7 +143,7 @@ export function createHelicopter(
         points: [...beam(stern, boomHalf), ...beam(tail, boomTip)],
       },
       hollow: build.skin,
-      color: bodyColor,
+      color: colors.body,
     },
     {
       // Above and below the boom's end, clear of the tail rotor's disc.
@@ -147,12 +159,12 @@ export function createHelicopter(
           ];
         }),
       },
-      color: bodyColor,
+      color: colors.body,
     },
     {
       id: "rotor-hub",
       shape: { type: "sphere", radius: hubRadius },
-      color: trimColor,
+      color: colors.trim,
     },
   ];
   const bars: Bind<IBarRow>[] = [
@@ -161,14 +173,14 @@ export function createHelicopter(
       radius: quantity<Dimension>("mastRadius"),
       from: { part: null, offset: { y: roof } },
       to: { part: "rotor-hub" },
-      color: trimColor,
+      color: colors.trim,
     },
     {
       id: "tail-shaft",
       radius: rear.shaft,
       from: { part: null, offset: { x: boomTip, y: boom, z: tail } },
       to: tailHub,
-      color: trimColor,
+      color: colors.trim,
     },
     ...SIDES.flatMap(([side, sign]): Bind<IBarRow>[] => {
       const runner = (z: HelicopterLength): Bind<IAutoMovieModelAnchor> => ({
@@ -181,12 +193,12 @@ export function createHelicopter(
           radius: skidRadius,
           from: runner(difference(nose, share("skidAheadRatio", length))),
           to: runner(back),
-          color: trimColor,
+          color: colors.trim,
         },
         ...(
           [
             ["front", shoulder],
-            ["rear", sum<Dimension>(back, scaled(4, skidRadius))],
+            ["rear", sum<Dimension>(back, scaled(build.crossTube, skidRadius))],
           ] as const
         ).map(
           ([cross, z]): Bind<IBarRow> => ({
@@ -194,7 +206,7 @@ export function createHelicopter(
             radius: skidRadius,
             from: runner(z),
             to: { part: null, offset: { x: scaled(sign, half), y: floor, z } },
-            color: trimColor,
+            color: colors.trim,
           }),
         ),
       ];
@@ -202,7 +214,12 @@ export function createHelicopter(
   ];
 
   const thickness = quantity<Dimension>("bladeThickness");
-  const look = { thickness, trailing: build.trailing, color: build.bladeColor };
+  const look = {
+    thickness,
+    trailing: build.trailing,
+    thickest: build.thickest,
+    color: colors.blades,
+  };
   // Blade 0 rests along +X, and its leading edge goes round about +Y.
   const blades = declareHelicopterBlades({
     ...look,
@@ -232,6 +249,7 @@ export function createHelicopter(
   });
   const cabin = declareHelicopterCabin({
     build,
+    colors,
     back,
     shoulder,
     floor,
@@ -252,6 +270,12 @@ export function createHelicopter(
     `${side}-${row}-seat-base`,
     `${side}-${row}-seat-back`,
   ];
+  const doors = tieHandledDoors<Dimension>([
+    "leftFrontDoor",
+    "leftRearDoor",
+    "rightFrontDoor",
+    "rightRearDoor",
+  ]);
   return {
     type: "model",
     id: id ?? "helicopter",
@@ -349,7 +373,8 @@ export function createHelicopter(
     joints: [
       {
         id: "mainRotor",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: hub,
         carries: ["rotor-hub"],
         rides: null,
@@ -357,12 +382,12 @@ export function createHelicopter(
       {
         // One gearbox drives both, so a state names the main rotor alone.
         id: "tailRotor",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...tailHub,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        follows: { type: "ratio", id: "mainRotor", ratio: rear.gearing },
         carries: ["tail-shaft"],
         rides: null,
       },
@@ -371,6 +396,16 @@ export function createHelicopter(
       ...cabin.joints,
     ],
     sites: touching(cabin.sites),
+    rig: {
+      channels: doors.channels,
+      couplings: [
+        ...(doors.couplings ?? []),
+        geared<Dimension>("tailRotor", "mainRotor", rear.gearing),
+        ...blades.couplings,
+        ...tailBlades.couplings,
+        ...cabin.couplings,
+      ],
+    },
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }

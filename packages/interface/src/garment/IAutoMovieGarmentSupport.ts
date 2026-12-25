@@ -4,11 +4,9 @@ import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 
 /**
  * What a cut garment is worn on, in metres with `+Y` up. The pieces stand about
- * the wearer as its hip joints face, or with the front along `+Z` and the left
- * along `+X` for a stand without joints.
- *
- * @todo Waits for the engine to place cloth around a closed curve that any
- *   wearer declares. Then that curve replaces the named parts here.
+ * the wearer as its first pair of joints faces, or with the front along `+Z` and the
+ * left along `+X` for a stand without a pair. A piece goes round a part that the wearer states
+ * in `rings`.
  */
 export interface IAutoMovieGarmentSupport {
   /** The body or stand that bears the cloth, without moving. */
@@ -38,4 +36,27 @@ export interface IAutoMovieGarmentSupport {
    * Required for a cut with closures.
    */
   readonly fastened?: readonly string[];
+
+  /** Gravity in which it hangs, metres per second squared. Absent: standard gravity, downward. */
+  readonly gravity?: IAutoMovieVector3;
+
+  /**
+   * Seconds that the cloth moves at most until it is worn. It ends sooner when nothing moves any more, and what still
+   * moves then is told as a warning.
+   */
+  readonly moves?: {
+    /**
+     * While stitches draw open seams together. Absent: a quarter of a second.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stitches?: number;
+
+    /**
+     * While folds and hems fall under the weight. Absent: half a second.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly weight?: number;
+  };
 }

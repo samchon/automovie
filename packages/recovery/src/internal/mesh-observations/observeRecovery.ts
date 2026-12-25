@@ -116,7 +116,7 @@ export function observeRecovery(
     else if (pollRecoveryCancellation(cancellation))
       findings.push(...recoveryCancellation("mesh-publication").errors);
     const partial: boolean =
-      value.coverage?.complete === false ||
+      value.coverage !== undefined ||
       value.topologyGaps.length > 0 ||
       value.unconsumedEvents.length > 0 ||
       value.reports.some(

@@ -6,22 +6,19 @@ import { captureRefusalReason } from "../test/captureRefusalReason";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { resolveCaptureCue } from "./resolveCaptureCue";
 
-/** A cue played by an entry at a source second and a film second. */
-function played(id: string, entry: number, time: number, globalTime: number): IAutoMoviePlaybackEvent {
+/** A cue played by an entry at a shot second and a film second. */
+function played(id: string, entry: number, shotTime: number, globalTime: number): IAutoMoviePlaybackEvent {
   return {
     id,
-    kind: "hit",
-    source: "scriptedCue",
-    time,
-    actor: "hero",
-    target: null,
-    object: null,
+    kind: "impact",
+    bodies: ["hero"],
     point: { x: 1, y: 2, z: 3 },
-    actionIndex: null,
-    reaction: null,
+    normal: null,
+    impulse: null,
+    speed: null,
     entry,
     shot: `shot-${entry}`,
-    shotTime: time,
+    shotTime,
     globalTime,
   };
 }
@@ -63,15 +60,14 @@ describe("resolveCaptureCue", (): void => {
     );
   });
 
-  test("refuses a played clock off the subject or a source time unlike the shot's", (): void => {
+  test("refuses a played clock off the subject", (): void => {
     for (const event of [
       played("late", 0, 1, 10.5),
       played("early", 0, 1, -0.5),
-      { ...played("moved", 0, 1, 2), shotTime: 1.5 },
     ])
       assert.equal(
         captureRefusalReason(resolveCaptureCue({ name: "s", durationSeconds: 10, playedCues: [event] }, { id: event.id })),
-        `Subject s has invalid source timing for played cue "${event.id}".`,
+        `Subject s ends before or starts after played cue "${event.id}".`,
       );
     // The subject's last second still lands on it.
     assert.equal(

@@ -17,11 +17,14 @@ export interface IAutoMovieEnvironmentRelationBeside {
   /**
    * Distance between the two boxes, metres; 0 when absent. A negative one puts
    * the piece under the other, such as a chair's seat under a desk, and the two
-   * then do not count as meeting.
+   * meet only where their solids do.
    */
   gap?: number;
 
-  /** Refuse a smaller gap in metres. Omit when intentional overlap is allowed. */
+  /**
+   * Least gap in metres. A smaller `gap` is an error, and the piece then stands at this
+   * one. An absent `gap` counts as 0. Omit when intentional overlap is allowed.
+   */
   minimumGap?: number;
 
   /**

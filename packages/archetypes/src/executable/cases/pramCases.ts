@@ -22,7 +22,6 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
       create: () =>
         AutoMovieArchetypePram.create(
           {
-            location: { file: "src/executable/cases/pramCases.ts", line: 10, column: 9 },
             ...PRAM_INPUTS,
           },
           seed,
@@ -34,7 +33,7 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
           read: {
             type: "distance",
             from: { at: {} },
-            to: { site: "handle" },
+            to: { site: "grip" },
             along: "y",
           },
           equals: { read: { type: "dimension", id: "handleHeight" } },
@@ -49,7 +48,6 @@ const specimen = (
   options: Pick<AutoMovieArchetypePram.IParams, "frontWheels" | "hood"> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypePram.create({
-    location: { file: "src/executable/cases/pramCases.ts", line: 64, column: 3 },
     ...PRAM_INPUTS,
     size: "specimen",
     length: 0.8,
@@ -93,8 +91,12 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Bassinet interior must leave positive length ahead of the push bar.",
   },
   "pram-wheels-wider-than-its-chassis": {
-    create: () => specimen({ wheelWidth: 0.22 }),
+    create: () => specimen({ wheelWidth: 0.235 }),
     faults: "The bassinet's interior lies between the wheels.",
+  },
+  "pram-wheels-that-leave-its-bar-no-length": {
+    create: () => specimen({ wheelWidth: 0.235, wall: 0.005 }),
+    faults: "The push bar runs from one of its rods to the other.",
   },
   "pram-rear-wheels-behind-its-bar": {
     create: () => specimen({ rearWheelDiameter: 0.7 }),
@@ -170,7 +172,6 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   "pram-brake-pressed": {
     create: () =>
       AutoMovieArchetypePram.create({
-        location: { file: "src/executable/cases/pramCases.ts", line: 50, column: 7 },
         ...PRAM_INPUTS,
         brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
       }, 1),

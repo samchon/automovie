@@ -3,14 +3,13 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanBindBone,
-  IAutoMovieHumanBonePlacement,
+  IAutoMovieFigureBone,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
 import { HUMAN_POLYGON_PARALLEL } from "./HUMAN_POLYGON_PARALLEL";
 import { HUMAN_POLYGON_SIDES } from "./HUMAN_POLYGON_SIDES";
@@ -33,11 +32,14 @@ import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
  * direction, each closed on the other ring's vertex that supports it; between
  * rings in planes that are not parallel, the hull's own side faces. Its front
  * query intersects those same emitted triangles for face attachment.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the lines of a box in one
+ * draw
  */
 export function buildHumanPolygonModule(
-  bone: IAutoMovieHumanBindBone,
+  bone: IAutoMovieFigureBone,
   rings: IHumanPolygonSection[],
-  placement: IAutoMovieHumanBonePlacement,
+  placement: IAutoMovieRenderFigureBonePlacement,
   material: THREE.MeshStandardMaterial,
   lineMaterial: THREE.LineBasicMaterial,
   geometries: THREE.BufferGeometry[],
@@ -49,8 +51,8 @@ export function buildHumanPolygonModule(
   const normal: THREE.Vector3 = axis.clone().normalize();
   const u: THREE.Vector3 =
     breadth === undefined
-      ? new THREE.Vector3(1, 0, 0)
-      : breadth.clone().cross(normal);
+      ? new THREE.Vector3(0, 0, 1)
+      : normal.clone().cross(breadth);
   u.addScaledVector(normal, -u.dot(normal));
   if (u.lengthSq() < Number.EPSILON)
     u.set(0, 1, 0).addScaledVector(normal, -normal.y);
@@ -331,7 +333,6 @@ export function buildHumanPolygonModule(
   markSceneHelper(diagnostic);
   const part: THREE.Mesh = new THREE.Mesh(geometry, material);
   group.add(part);
-  POLYGON_CONTACT_PARTS.set(group, part);
   for (const node of [group, diagnostic]) {
     node.position.set(
       placement.position.x,

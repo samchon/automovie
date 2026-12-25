@@ -7,6 +7,18 @@ import type {
 
 import { limitSubdivisionLevel } from "../subdivision-ring/limitSubdivisionLevel";
 
+/**
+ * Evaluate a completed quad generating level at its existing topology.
+ *
+ * Each face in the input must have four corners. A level-zero quad cage
+ * qualifies directly. Refine a polygonal cage once before passing its level
+ * here. The result shares the level's face, position and UV buffers and
+ * supplies limit positions, normals and source-face parameters.
+ *
+ * @param level Completed quad topology and its generating coordinates.
+ * @returns Quad surface in the level's cage-local metre frame.
+ * @throws Error for a nonquad input level.
+ */
 export function evaluateSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,
 ): IAutoMovieSubdivisionSurface {

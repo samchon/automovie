@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
-import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-import { prepareWindField } from "./prepareWindField";
+import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
 
 describe("prepareWindField", () => {
   it("owns a steady mean and returns fresh velocities in any read order", () => {
@@ -46,19 +45,25 @@ describe("prepareWindField", () => {
     assert.deepEqual(uniform.at({ ...POINT, y: 0 }, 0), MEAN);
   });
 
-  it("reports the out-of-domain gust or shear input before sampling", () => {
+  it("tells the gusts, shear or density that mean nothing and blows without them", () => {
     const cases: [Partial<IAutoMovieWind>, string][] = [
       [{ gusts: { ...GUSTS, intensity: -1 } }, "gusts.intensity"],
       [{ gusts: { ...GUSTS, length: 0 } }, "gusts.length"],
       [{ shear: { ...SHEAR, height: 0 } }, "shear.height"],
       [{ shear: { ...SHEAR, exponent: -1 } }, "shear.exponent"],
+      [{ density: 0 }, "density"],
     ];
     for (const [params, axis] of cases) {
-      const result = prepareWindField({ mean: MEAN, ...params });
+      const result = AutoMoviePhysicsWind.prepare({ mean: MEAN, ...params });
       assert.ok(!result.success);
-      assert.equal(result.type, "gusts");
-      assert.equal(result.axis, axis);
+      assert.deepEqual(result.errors.map((error) => [error.cause, error.axis]), [["gusts", axis]]);
+      assert.deepEqual(result.value.at({ ...POINT, y: 8 }, 2), MEAN);
+      assert.equal(result.value.peak, 5);
+      assert.equal(result.value.density, undefined);
     }
+    // What is stated well beside it still blows.
+    const sheared = AutoMoviePhysicsWind.prepare({ mean: MEAN, shear: SHEAR, gusts: { ...GUSTS, length: -1 } });
+    assert.deepEqual(sheared.value.at({ ...POINT, y: 8 }, 2), { x: 6, y: 0, z: -8 });
   });
 });
 
@@ -69,7 +74,7 @@ const GUSTS: IAutoMovieWind.IGusts = { seed: "north", intensity: 0.25, length: 5
 const SHEAR: IAutoMovieWind.IShear = { height: 2, exponent: 0.5 };
 
 function prepare(wind: IAutoMovieWind): AutoMoviePhysicsWind.IField {
-  const result = prepareWindField(wind);
+  const result = AutoMoviePhysicsWind.prepare(wind);
   assert.ok(result.success);
   return result.value;
 }

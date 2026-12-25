@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../../../internal/hair-material/HUMAN_HAIR_BRIGHTEST";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
+import type { IHumanHairSurface } from "./IHumanHairSurface";
 import { prepareHumanHairMaterials } from "./prepareHumanHairMaterials";
 
 const COLORS: readonly AutoMovieHumanHairColor[] = [
@@ -68,11 +69,13 @@ test("a colour lends one opaque surface to strands and one to shafts", (): void 
 
 test("cards read their pictures over the strands' colour and release both", (): void => {
   const owner: IHumanHairMaterials = prepareHumanHairMaterials();
-  const { material, dispose }: ReturnType<IHumanHairMaterials["cards"]> = owner.cards("brown", {
-    size: 2, tiles: [], shade: new Uint8Array(16).fill(200), flow: new Uint8Array(16).fill(255), cutoff: 0.4,
+  const { material, dispose }: IHumanHairSurface = owner.cards("hair.cards", "brown", {
+    size: 2, shade: new Uint8Array(16).fill(200), flow: new Uint8Array(16).fill(255),
   });
   assert.ok(material.color.equals(owner.strands("brown").color));
-  assert.equal(material.alphaTest, 0.4);
+  // Strips lie over one another, so they are blended and hide nothing behind them.
+  assert.equal(material.transparent, true);
+  assert.equal(material.depthWrite, false);
   assert.equal(material.vertexColors, true);
   // Cards bring a back of their own as strands do.
   assert.equal(material.side, THREE.FrontSide);
@@ -84,6 +87,20 @@ test("cards read their pictures over the strands' colour and release both", (): 
     resource.addEventListener("dispose", (): void => { ++released; });
   dispose();
   assert.equal(released, 3);
+  // The inside of the hair hides what lies behind it, answers light as the strips do, and
+  // its pictures go around the head.
+  const core: IHumanHairSurface = owner.cards("hair.core", "brown", {
+    size: 2, shade: new Uint8Array(16).fill(227), flow: new Uint8Array(16).fill(255),
+  });
+  assert.ok(core.material.color.equals(material.color));
+  assert.equal(core.material.roughness, material.roughness);
+  assert.equal(core.material.anisotropy, material.anisotropy);
+  assert.equal(core.material.alphaTest, 0.47);
+  assert.equal(core.material.transparent, false);
+  assert.equal(core.material.depthWrite, true);
+  assert.equal(core.material.map!.wrapS, THREE.RepeatWrapping);
+  assert.equal(core.material.anisotropyMap!.wrapS, THREE.RepeatWrapping);
+  core.dispose();
   owner.dispose();
 });
 

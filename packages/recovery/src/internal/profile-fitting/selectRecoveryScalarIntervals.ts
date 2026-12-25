@@ -1,31 +1,31 @@
 import type {
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarIntervalsSelection,
   IAutoMovieRecoveryScalarWindow,
 } from "@automovie/interface";
 
-/** Selects complete saved slabs by positive overlap with a physical window. */
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoveryScalarIntervals } from "./settleRecoveryScalarIntervals";
+
+/**
+ * Selects complete saved slabs by positive overlap with a physical window.
+ * Levels, an order or a window that do not have their meaning as given are read
+ * with the one that they can have, and told.
+ */
 export function selectRecoveryScalarIntervals(
-  levelsMm: readonly number[],
-  order: readonly number[],
-  windowMm?: Readonly<IAutoMovieRecoveryScalarWindow> | undefined,
+  givenLevelsMm: readonly number[],
+  givenOrder: readonly number[],
+  givenWindowMm?: Readonly<IAutoMovieRecoveryScalarWindow> | undefined,
 ): IAutoMovieRecoveryScalarIntervalsSelection.IResult {
-  if (
-    levelsMm.length < 2 ||
-    levelsMm.some(
-      (value: number, i: number): boolean => i > 0 && value <= levelsMm[i - 1]!,
-    )
-  )
-    throw new Error("Increasing scalar levels are required");
-  if (
-    order.length !== levelsMm.length - 1 ||
-    new Set(order).size !== order.length ||
-    order.some((id: number): boolean => id < 0 || id >= order.length)
-  )
-    throw new Error(
-      "Scalar priority must be a complete saved-interval permutation",
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const { levelsMm, order = [], windowMm }: ReturnType<typeof settleRecoveryScalarIntervals> =
+    settleRecoveryScalarIntervals(
+      { levelsMm: givenLevelsMm, order: givenOrder, windowMm: givenWindowMm },
+      { levelsMm: "$input.levelsMm", order: "$input.order", windowMm: "$input.windowMm" },
+      found,
     );
-  if (windowMm && windowMm.lowerMm >= windowMm.upperMm)
-    throw new Error("An increasing physical scalar window is required");
+  if (levelsMm.length < 2)
+    throw new Error("Two different scalar levels are required");
   const intervals: number[] = order.filter(
     (id: number): boolean =>
       !windowMm ||
@@ -38,10 +38,10 @@ export function selectRecoveryScalarIntervals(
     lower = Math.min(lower, levelsMm[id]!);
     upper = Math.max(upper, levelsMm[id + 1]!);
   }
-  return {
+  return noteRecoverySettings({
     intervals,
     windowMm: windowMm ? [windowMm.lowerMm, windowMm.upperMm] : null,
     wholeSlabBoundsMm: intervals.length ? [lower, upper] : null,
     excludedIntervals: order.length - intervals.length,
-  };
+  }, found);
 }

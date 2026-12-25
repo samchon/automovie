@@ -6,8 +6,8 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { readRasterLabelBox } from "../raster-processing/readRasterLabelBox";
 import { readCameraLens } from "../camera-inspection/readCameraLens";
+import { readRasterLabelBox } from "../raster-processing/readRasterLabelBox";
 import type { IPlaceInspectionLabelsProps } from "./IPlaceInspectionLabelsProps";
 
 /**
@@ -75,6 +75,7 @@ export function placeInspectionLabels(
       label.text,
       props.scale,
       label,
+      props.font,
     );
     const area: [number, number, number, number] = [
       paint.left,

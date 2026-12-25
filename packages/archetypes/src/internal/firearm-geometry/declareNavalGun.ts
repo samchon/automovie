@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
 
@@ -29,14 +30,16 @@ const dim = quantity<Dimension>;
  * the carriage runs back with it on recoil, its trucks rolling on the deck.
  */
 export function declareNavalGun(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
-  own?: Partial<AutoMovieArchetypeCannon.INavalGunBuild>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
+  own?: AutoMovieArchetypeCannon.IOwnBuild<"navalGun">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const build = { ...CANNON_PIECES_SIZES, ...own };
-  const { carriage, tube, bottom, trunnion, vent, elevation, depression } = build;
-  const { woodColor: wood, tubeColor } = build;
+  const { tube, muzzle, bottom, trunnion, vent, elevation, depression } = build;
+  const carriage = { ...CANNON_PIECES_SIZES.carriage, ...own?.carriage };
+  const { wood } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const fore: Quantity = scaled(0.5, dim("frontWheelDiameter"));
@@ -124,13 +127,13 @@ export function declareNavalGun(
           IAutoMovieModelElement,
           Dimension
         > => ({
-          // As thick as the bore, from the tube's wall to the cheek's middle.
+          // From inside the tube's wall, at its thinnest, to the cheek's middle.
           id: pin.id,
-          color: tubeColor,
+          color: colors.tube,
           shape: {
             type: "strut",
-            radius: scaled(0.5, dim("bore")),
-            from: seated(scaled(0.25 * pin.side * (1 + tube), dim("bore"))),
+            radius: scaled(0.5 * build.trunnionWidth, dim("bore")),
+            from: seated(scaled(0.25 * pin.side * (1 + tube * muzzle), dim("bore"))),
             to: seated(pin.side * (side - 0.5 * carriage.cheek)),
           },
         }),
@@ -158,7 +161,7 @@ export function declareNavalGun(
               to: {
                 part: null,
                 offset: {
-                  x: sum(beside, scaled(0.5 * truck.side, outer)),
+                  x: sum(beside, scaled(build.truckWidth * truck.side, outer)),
                   ...axle,
                 },
               },
@@ -168,11 +171,12 @@ export function declareNavalGun(
       ),
       declareBoredTube(
         "tube",
-        tubeColor,
+        colors.tube,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),
         length,
+        scaled(muzzle, outer),
       ),
     ],
     connections: [
@@ -210,7 +214,8 @@ export function declareNavalGun(
           Dimension
         > => ({
           id: truck.spin,
-          kind: "crank",
+          kind: "hinge",
+          endless: true,
           at: {
             part: truck.id,
             axes: "model",
@@ -221,7 +226,6 @@ export function declareNavalGun(
           rides: "recoil",
           // Rolls back without slipping: its rim goes the way of the recoil.
           travel: { arc: dim("recoil"), radius: truck.radius },
-          follows: { type: "stroke", id: "recoil" },
         }),
       ),
       {
@@ -242,8 +246,6 @@ export function declareNavalGun(
     sites: touching([
       {
         id: "muzzle",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "max" },
@@ -254,8 +256,6 @@ export function declareNavalGun(
       },
       {
         id: "vent",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },
@@ -265,6 +265,7 @@ export function declareNavalGun(
         },
       },
     ]),
+    rig: { couplings: trucks.map(({ spin }) => stroked<Dimension>(spin, "recoil")) },
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

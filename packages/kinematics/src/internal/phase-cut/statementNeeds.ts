@@ -20,6 +20,8 @@ export function statementNeeds({
   return [
     ...frames.flatMap((frame: IAutoMovieResolvedFrame) => frameNeeds(frame)),
     ...[...bodies].map((body: number): readonly [number, number] => [body, -1]),
-    ...coordinates.map(({ body }: IAutoMovieResolvedCoordinateUse): readonly [number, number] => [body, -1]),
+    ...coordinates.map((
+      { body }: IAutoMovieResolvedCoordinateUse,
+    ): readonly [number, number] => [body, -1]),
   ];
 }

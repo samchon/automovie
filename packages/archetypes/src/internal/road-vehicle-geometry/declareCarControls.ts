@@ -2,21 +2,20 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
+import type { CarDimension } from "./CarDimension";
 import type { ICarCockpit } from "./ICarCockpit";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { declareCarPedalStems } from "./declareCarPedalStems";
 import { declareCarSteeringFittings } from "./declareCarSteeringFittings";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * The steering wheel on its column, the accelerator under the driver's right
@@ -32,9 +31,21 @@ export function declareCarControls(
   const { footOffset, footLength } = l.d;
   const { steering, pedal } = l.build;
   const rim = { part: "steering-rim" };
-  const radius: Bind<number> = { operator: "*", left: 0.5, right: steeringDiameter };
-  const spoke: Bind<number> = { operator: "*", left: -1, right: radius } as const;
-  const lean: Bind<number> = { operator: "*", left: -1, right: l.pedal } as const;
+  const radius: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: steeringDiameter,
+  };
+  const spoke: Bind<number> = {
+    operator: "*",
+    left: -1,
+    right: radius,
+  } as const;
+  const lean: Bind<number> = {
+    operator: "*",
+    left: -1,
+    right: l.pedal,
+  } as const;
   const ball = l.d.seatAft;
   const ballFloor = shiftCarAnchor(l.at.seat, { z: ball });
   const heel: Bind<IAutoMovieModelAnchor> = {
@@ -74,7 +85,10 @@ export function declareCarControls(
   const stems =
     cockpit === undefined
       ? undefined
-      : declareCarPedalStems(l, ["pedal-accelerator", ...pedals.map(({ part }) => part)]);
+      : declareCarPedalStems(l, [
+          "pedal-accelerator",
+          ...pedals.map(({ part }) => part),
+        ]);
   return {
     parts: [
       {
@@ -164,7 +178,8 @@ export function declareCarControls(
     joints: touching([
       {
         id: "wheel",
-        kind: "wheel",
+        kind: "hinge",
+        label: "wheel",
         at: rim,
         carries: [
           "steering-rim",
@@ -172,14 +187,16 @@ export function declareCarControls(
           ...(cockpit === undefined ? [] : ["steering-hub"]),
         ],
         rides: null,
-        grip: "power",
         aperture: steering.rim,
         radius,
         travel: { operator: "*", left: 180, right: lockTurns },
+        reverse: { operator: "*", left: 180, right: lockTurns },
       },
       {
         id: "accelerator",
-        kind: "pedal",
+        kind: "slider",
+        axis: PRESSED,
+        label: "pedal",
         at: { part: "pedal-accelerator", align: { y: "max" } },
         carries: [
           "pedal-accelerator",
@@ -194,7 +211,9 @@ export function declareCarControls(
         ({ id, part }) =>
           ({
             id,
-            kind: "pedal",
+            kind: "slider",
+            axis: PRESSED,
+            label: "pedal",
             at: { part, align: { y: "max" } },
             carries: [part, `${part}-stem`],
             rides: null,
@@ -209,38 +228,32 @@ export function declareCarControls(
       ...(fittings?.sites ?? []),
       {
         id: "rightSteeringGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...rim,
           offset: { x: spoke },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: steering.rim,
       },
       {
         id: "topSteeringGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...rim,
           offset: { z: radius },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: steering.rim,
       },
       {
         id: "leftSteeringGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...rim,
           offset: { x: radius },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: steering.rim,
       },
       ...(
@@ -262,10 +275,11 @@ export function declareCarControls(
         ([id, x]) =>
           ({
             id,
-            kind: "surface",
             at: sole(x),
           }) as const,
       ),
     ],
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

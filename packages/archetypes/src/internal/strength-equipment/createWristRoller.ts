@@ -11,11 +11,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
 import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
-
-type Affordance = AutoMovieArchetypeWristRoller.Affordance;
-type Dimension = AutoMovieArchetypeWristRoller.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A bar along `X` with a strap that winds round its middle and lifts a clip.
@@ -27,6 +25,7 @@ export function createWristRoller(
   params: AutoMovieArchetypeWristRoller.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.wristRoller, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const hand = quantity<Dimension>("hand");
   const strap = quantity<Dimension>("strap");
@@ -75,14 +74,14 @@ export function createWristRoller(
     },
     parts: [
       {
-        id: "middle", color: "#b8bcc2",
+        id: "middle", color: colors.bar,
         shape: {
           type: "strut", radius: wound,
           from: { part: null, offset: { x: scaled(-1, middle) } }, to: { part: null, offset: { x: middle } },
         },
       },
       ...hands.map(({ part, side }): Node<IAutoMovieModelElement> => ({
-        id: part, color: "#26282b", surface: "rubber",
+        id: part, color: colors.grips, surface: "rubber",
         shape: {
           type: "strut", radius: scaled(0.5, diameter),
           from: { part: null, offset: { x: scaled(side, middle) } },
@@ -90,7 +89,7 @@ export function createWristRoller(
         },
       })),
       {
-        id: "clip", color: "#b8bcc2",
+        id: "clip", color: colors.bar,
         shape: {
           type: "strut", radius: cord,
           from: { part: null, offset: { y: end, z: wound } }, to: { part: null, offset: { y: hook, z: wound } },
@@ -100,7 +99,7 @@ export function createWristRoller(
     joints: touching([
       {
         // The top of the bar comes toward the user as the strap winds up.
-        id: "turn", kind: "knob",
+        id: "turn", kind: "hinge",
         at: { part: null, facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },
         travel: { arc: rise, radius: wound },
         carries: ["middle", "grip-left", "grip-right"],
@@ -113,28 +112,32 @@ export function createWristRoller(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: rise,
-        follows: { type: "stroke", id: "turn" },
         carries: ["clip"],
         rides: null,
       },
     ]),
+    rig: { couplings: [stroked<Dimension>("raise", "turn")] },
     lines: [
       {
-        id: "strap", color: "#26282b", radius: cord,
+        id: "strap", color: colors.strap, radius: cord,
         from: { part: null, offset: { z: wound } }, to: { part: "clip", align: { y: "min" } },
       },
     ],
     sites: touching([
       ...hands.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id, kind: "handle", symmetry: "round", rides: "turn",
+        id, symmetry: "round", rides: "turn",
         at: {
           part: null, offset: { x: scaled(side, sum(middle, scaled(0.5, hand))) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power", aperture: diameter, length: hand,
+        aperture: diameter, length: hand,
       })),
-      { id: "load", kind: "hook", rides: "raise", at: { part: null, offset: { y: hook, z: wound } } },
+      { id: "load", rides: "raise", at: { part: null, offset: { y: hook, z: wound } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeWristRoller.Affordance;
+type Dimension = AutoMovieArchetypeWristRoller.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

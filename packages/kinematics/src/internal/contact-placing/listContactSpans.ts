@@ -2,15 +2,24 @@ import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovie
 import type { IContactSpan } from "./IContactSpan";
 
 /** The seconds of every relation that comes to pass, by their begin. */
-export function listContactSpans({ staging, schedule }: AutoMovieKinematicsContactPlacing.IProps): readonly IContactSpan[] {
+export function listContactSpans(
+  { staging, schedule }: AutoMovieKinematicsContactPlacing.IProps,
+): readonly IContactSpan[] {
   const { seconds } = schedule;
   const last: number = seconds[1]!;
   return staging.statements
-    .flatMap(({ statement, from, to, cuts }, number): readonly IContactSpan[] => {
+    .flatMap((
+      { statement, from, to, cuts },
+      number,
+    ): readonly IContactSpan[] => {
       if (statement.type !== "relation") return [];
       const begin: number = seconds[from]!;
       // A moment that never comes is not a number, and no comparison with it holds.
-      const ends: readonly number[] = [seconds[to]!, ...Array.from(cuts, (cut) => seconds[cut]!)].filter((second) => second <= last);
+      const ends: readonly number[] = [seconds[to]!, ...Array.from(cuts, (
+        cut,
+      ) => seconds[cut]!)].filter((
+        second,
+      ) => second <= last);
       const end: number = Math.min(last, ...ends);
       const called: boolean = Array.from(cuts).some((cut) => seconds[cut]! <= begin);
       return begin <= end && !called ? [{ statement: number, from: begin, to: end }] : [];

@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -7,7 +11,9 @@ import { identity } from "../rigid-transforms/transform/identity";
 // Intersect the closed segment with the displayed triangle set. Exact
 // determinant ratios identify a single hit even on shared edges and vertices.
 export function modelCrossings(
-  parts: readonly IAutoMovieModelPart[], mesh: (part: IAutoMovieModelPart) => IAutoMovieMesh,
+  parts: readonly IAutoMovieModelPart[], mesh: (
+    part: IAutoMovieModelPart,
+  ) => IAutoMovieMesh,
   from: IAutoMovieVector3, to: IAutoMovieVector3,
 ): number {
   if (from.x === to.x && from.y === to.y && from.z === to.z)
@@ -20,22 +26,42 @@ export function modelCrossings(
     const hits: Set<string> = new Set();
     const vertices: IAutoMovieVector3[] = [];
     const size: number = indices?.length ?? positions.length / 3;
-    if (!Number.isInteger(size / 3)) throw new RangeError("Invalid triangle list");
+    if (!Number.isInteger(size / 3))
+      throw new RangeError("Invalid triangle list");
     for (let i: number = 0; i < size; i += 3) {
       const a = vertex(i);
       const b = vertex(i + 1);
       const c = vertex(i + 2);
       if (outside(a.x, b.x, c.x, from.x, to.x) || outside(a.y, b.y, c.y, from.y, to.y) ||
         outside(a.z, b.z, c.z, from.z, to.z)) continue;
-      const grid = finiteBinary64Grid([from.x, from.y, from.z, to.x, to.y, to.z,
-        a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z]);
+      const grid = finiteBinary64Grid([
+        from.x,
+        from.y,
+        from.z,
+        to.x,
+        to.y,
+        to.z,
+        a.x,
+        a.y,
+        a.z,
+        b.x,
+        b.y,
+        b.z,
+        c.x,
+        c.y,
+        c.z,
+      ]);
       const direction = difference(3, 0);
       const e = difference(9, 6);
       const f = difference(12, 6);
       const s = difference(0, 6);
       const det: bigint = triple(e, direction, f);
       if (!det) {
-        if (!triple(s, e, f) && crossNonzero(e, f) && overlapsCoplanar(e, f, s, direction))
+        if (
+          !triple(s, e, f) &&
+          crossNonzero(e, f) &&
+          overlapsCoplanar(e, f, s, direction)
+        )
           throw new RangeError("A segment on a triangle has no discrete crossing count");
         continue;
       }
@@ -51,7 +77,11 @@ export function modelCrossings(
       hits.add(`${t / x}/${den / x}`);
 
       function difference(p: number, q: number): bigint[] {
-        return [grid[p]! - grid[q]!, grid[p + 1]! - grid[q + 1]!, grid[p + 2]! - grid[q + 2]!];
+        return [
+          grid[p]! - grid[q]!,
+          grid[p + 1]! - grid[q + 1]!,
+          grid[p + 2]! - grid[q + 2]!,
+        ];
       }
     }
     count += hits.size;
@@ -65,12 +95,21 @@ export function modelCrossings(
   }
   return count;
 
-  function outside(a: number, b: number, c: number, p: number, q: number): boolean {
-    return Math.max(a, b, c) < Math.min(p, q) || Math.min(a, b, c) > Math.max(p, q);
+  function outside(
+    a: number,
+    b: number,
+    c: number,
+    p: number,
+    q: number,
+  ): boolean {
+    return Math.max(a, b, c) < Math.min(p, q) ||
+      Math.min(a, b, c) > Math.max(p, q);
   }
 
   function triple(a: bigint[], b: bigint[], c: bigint[]): bigint {
-    return a[0]! * cross(b, c, 1, 2) + a[1]! * cross(b, c, 2, 0) + a[2]! * cross(b, c, 0, 1);
+    return a[0]! * cross(b, c, 1, 2) +
+      a[1]! * cross(b, c, 2, 0) +
+      a[2]! * cross(b, c, 0, 1);
   }
 
   function cross(a: bigint[], b: bigint[], i: number, j: number): bigint {
@@ -81,7 +120,12 @@ export function modelCrossings(
     return !!(cross(a, b, 0, 1) || cross(a, b, 1, 2) || cross(a, b, 2, 0));
   }
 
-  function overlapsCoplanar(e: bigint[], f: bigint[], start: bigint[], step: bigint[]): boolean {
+  function overlapsCoplanar(
+    e: bigint[],
+    f: bigint[],
+    start: bigint[],
+    step: bigint[],
+  ): boolean {
     for (let i: number = 0; i < 3; ++i) {
       const j: number = (i + 1) % 3;
       const d: bigint = cross(e, f, i, j);
@@ -95,7 +139,14 @@ export function modelCrossings(
       let high: bigint = 1n;
       let l: bigint = 1n;
       let h: bigint = 1n;
-      for (const [a, b] of [[u, du], [v, dv], [sign * d - u - v, -du - dv]] as const) {
+      for (
+        const [a, b] of
+        [
+          [u, du],
+          [v, dv],
+          [sign * d - u - v, -du - dv],
+        ] as const
+      ) {
         if (!b && a < 0n) return false;
         if (b > 0n && -a * l > low * b) [low, l] = [-a, b];
         if (b < 0n && a * h < high * -b) [high, h] = [a, -b];

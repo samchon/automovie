@@ -1,13 +1,12 @@
 import type {
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanMeasurements,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanMeasurements } from "../../generation/anatomy/AutoMovieHumanMeasurements";
-import { HUMAN_MEASUREMENT_FIELDS } from "./HUMAN_MEASUREMENT_FIELDS";
+import type { IAutoMovieHumanMeasurements } from "../../typings/IAutoMovieHumanMeasurements";
 import { resolveHumanParameters } from "./resolveHumanParameters";
 
 /**
@@ -22,17 +21,5 @@ export function convertHumanMeasurements(
   prior: IAutoMovieHumanSurveyPrior,
   head: IAutoMovieHumanHeadIdentity,
 ): IAutoMovieResult<AutoMovieHumanMeasurements.IConversion, IAutoMovieHumanError, AutoMovieHumanMeasurements.IConversion | null> {
-  // Fields outside the compact contract are never read as observations.
-  const observed: IAutoMovieHumanMeasurements = {};
-  function copy<Key extends keyof IAutoMovieHumanMeasurements>(key: Key): void {
-    const value: IAutoMovieHumanMeasurements[Key] = measurements[key];
-    if (value !== undefined) observed[key] = value;
-  }
-  for (
-    const key of
-    Object.keys(HUMAN_MEASUREMENT_FIELDS) as (keyof IAutoMovieHumanMeasurements)[]
-  )
-    copy(key);
-
-  return resolveHumanParameters({ body: { anatomy: observed }, head }, prior);
+  return resolveHumanParameters({ body: { anatomy: measurements }, head }, prior);
 }

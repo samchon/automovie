@@ -28,8 +28,13 @@ function around(angle: number): IPhotoSubjectView.IPerspective {
 describe("measurePhotoMaskInPlane", () => {
   it("measures marked cells by the scale of a distant camera", () => {
     const mask: Uint8Array = mark(20, 10, (x, y) => x >= 3 && x <= 12 && y >= 2 && y <= 5);
-    const extent = measurePhotoMaskInPlane(mask, 20, { type: "parallel", rotation: FACING, scale: 5, offset: [7, 4] }, WALL);
+    const camera = { type: "parallel", rotation: FACING, scale: 5, offset: [7, 4] } as const;
+    const { value: extent } = measurePhotoMaskInPlane(mask, 20, camera, WALL);
     assert.ok(extent);
+    // A mask that ends within a row is measured by its whole rows.
+    const cut = measurePhotoMaskInPlane(mask.slice(0, -7), 20, camera, WALL);
+    assert.ok(!cut.success && /13 more than 9 rows/.test(cut.errors[0]!.reason));
+    assert.deepEqual(cut.value, extent);
     assert.ok(Math.abs(extent.width - 2) < 1e-12);
     assert.ok(Math.abs(extent.height - 0.8) < 1e-12);
   });
@@ -45,7 +50,7 @@ describe("measurePhotoMaskInPlane", () => {
         const b: number = -v * (r[6]! * a + t[2]);
         return Math.abs(a) <= 0.6 && Math.abs(b) <= 0.4;
       });
-      const extent = measurePhotoMaskInPlane(mask, 640, around(angle), WALL);
+      const { value: extent } = measurePhotoMaskInPlane(mask, 640, around(angle), WALL);
       assert.ok(extent);
       // Each edge lies within a pixel, which covers at most 4.6 / 500 / cos(0.9) here.
       assert.ok(Math.abs(extent.width - 1.2) < 0.03, String(extent.width));
@@ -55,11 +60,19 @@ describe("measurePhotoMaskInPlane", () => {
 
   it("gives nothing for an empty or cut mask and an edge-on plane", () => {
     const some: Uint8Array = mark(640, 480, (x, y) => x > 300 && x < 340 && y > 200 && y < 280);
-    assert.equal(measurePhotoMaskInPlane(new Uint8Array(12), 4, around(0), WALL), null);
+    const nothing = { success: true, value: null };
+    assert.deepEqual(measurePhotoMaskInPlane(new Uint8Array(12), 4, around(0), WALL), nothing);
     for (const edge of [1, 4, 7, 10])
-      assert.equal(measurePhotoMaskInPlane(mark(4, 3, (x, y) => y * 4 + x === edge), 4, around(0), WALL), null);
-    assert.equal(measurePhotoMaskInPlane(some, 640, around(0), { ...WALL, right: [0, 0, 1] }), null);
-    assert.equal(measurePhotoMaskInPlane(some, 640, around(0), { ...WALL, point: [0, 0, 9] }), null);
-    assert.throws(() => measurePhotoMaskInPlane(some, 641, around(0), WALL), /row length/);
+      assert.deepEqual(measurePhotoMaskInPlane(mark(4, 3, (x, y) => y * 4 + x === edge), 4, around(0), WALL), nothing);
+    assert.deepEqual(measurePhotoMaskInPlane(some, 640, around(0), { ...WALL, right: [0, 0, 1] }), nothing);
+    assert.deepEqual(measurePhotoMaskInPlane(some, 640, around(0), { ...WALL, point: [0, 0, 9] }), nothing);
+  });
+
+  it("tells a row length that is no count of pixels", () => {
+    for (const width of [0, -4, 2.5, NaN]) {
+      const result = measurePhotoMaskInPlane(new Uint8Array(12), width, around(0), WALL);
+      assert.ok(!result.success && result.errors[0]!.path === "$input.width");
+      assert.equal(result.value, null);
+    }
   });
 });

@@ -1,3 +1,4 @@
+import type { IAutoMoviePlayback } from "@automovie/interface";
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import type { AutoMovieViewerInspector } from "./AutoMovieViewerInspector";
@@ -66,4 +67,11 @@ export interface IAutoMovieViewerInspectorProps {
    * Hear the address text of the request after every change, and once at mount, so the page keeps its address equal to the request. `AutoMovieViewerInspector.createAddressWriter` gives one that writes through an injected `history`; without a listener the inspector touches no address.
    */
   onRequestChange?: (text: string) => void;
+
+  /**
+   * Take the inspector's playback once, at mount, to declare it on the window
+   * as `IAutoMoviePlayback.IHost` says, so that a program can play and record
+   * the page. `AutoMovieViewerInspector.mountPage` declares it by itself.
+   */
+  onPlayback?: (playback: IAutoMoviePlayback) => void;
 }

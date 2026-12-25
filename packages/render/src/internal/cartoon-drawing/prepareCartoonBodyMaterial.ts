@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
-import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
+import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { editShader } from "../shader-program/editShader";
-import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
 import { identifyVertexDeformations } from "../vertex-deformation/identifyVertexDeformations";
 import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";

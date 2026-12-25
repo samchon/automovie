@@ -25,7 +25,7 @@ import { declareSleeve } from "./declareSleeve";
 export function declareHolster(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     color?: string;
     strap?: Partial<AutoMovieArchetypeHolster.IStrap>;
@@ -176,13 +176,11 @@ export function declareHolster(
         }),
     sites: touching([
       {
-        id: "socket",
-        kind: "socket",
+        id: "mount",
         at: { part: "pouch", align: { z: "max" }, turn: UPRIGHT },
       },
       {
         id: "belt",
-        kind: "hook",
         at: { part: "loop", facing: FACING_WEARER },
       },
     ]),

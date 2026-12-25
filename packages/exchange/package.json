@@ -43,7 +43,6 @@
   "dependencies": {
     "@automovie/compiler": "workspace:^",
     "@automovie/geometry": "workspace:^",
-    "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@gltf-transform/core": "catalog:gltf",
     "saxes": "catalog:media"

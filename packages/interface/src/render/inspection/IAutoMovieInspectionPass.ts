@@ -31,12 +31,6 @@ export interface IAutoMovieInspectionPass {
    */
   readonly transparent?: boolean;
 
-  /**
-   * Whether the pass can draw keypoints that a request binds to skins; not when
-   * absent.
-   */
-  readonly binds?: boolean;
-
   /** The settings the pass takes, in the order a request writes them. */
   readonly parameters: readonly IAutoMovieInspectionPass.IParameter[];
 }

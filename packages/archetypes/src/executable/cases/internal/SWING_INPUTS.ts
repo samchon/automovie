@@ -9,7 +9,7 @@ export const SWING_INPUTS = {
   postDiameter: 0.08,
   beamDiameter: 0.1,
   seatMass: 4,
-  mass: 100,
+  mass: 104,
   thickness: 0.03,
   chainDiameter: 0.02,
   gripLength: 0.2,

@@ -15,7 +15,7 @@ Share only rules valid for every receiving project. Name tools, owners and recor
 
 Write a rule that binds both this repository and productions on a root skill page, never on a scaffold page. Ship the page or its folder through an empty `$<name>` placeholder at the same path under the scaffold's `.agents/skills`.
 
-A shared skill, a scaffold page and a package's published `AGENTS.md` and `.agents/` are read outside this repository. Keep every link on them inside the tree that ships with them.
+Keep every link on a shared skill, a scaffold page or a package's published `AGENTS.md` and `.agents/` inside the tree that ships with it.
 
 ## References
 

@@ -29,17 +29,22 @@ export function prepareHumanSkinMarkTints(
   layers: readonly Pick<IHumanSkinMarkLayer, "ink">[],
   pigmentation: IAutoMovieHumanPigmentation | undefined,
   paint: Pick<IHumanSkinPaint, "base" | "factors" | "vertices"> | undefined,
-  cover: (change: IHumanSkinPigmentChange) => Pick<IHumanSkinPaint, "base" | "factors">,
+  cover: (
+    change: IHumanSkinPigmentChange,
+  ) => Pick<IHumanSkinPaint, "base" | "factors">,
   colors: Float32Array,
   corners: ArrayLike<number>,
 ): { readonly tints: readonly IHumanSkinMarkTint[]; readonly most: readonly (readonly [number, number, number])[] } {
   const tints: IHumanSkinMarkTint[] = [];
   const most: (readonly [number, number, number])[] = [];
   for (const { ink } of layers) {
-    const ratio: readonly [number, number, number] = tintHumanSkinMark(ink, pigmentation);
+    const ratio: readonly [number, number, number] = tintHumanSkinMark(
+      ink,
+      pigmentation,
+    );
     const top: [number, number, number] = [...ratio];
     most.push(top);
-    if (!("melanin" in ink) || paint === undefined || paint.base === null) {
+    if (paint === undefined || paint.base === null) {
       tints.push({ ratio, local: null });
       continue;
     }
@@ -50,15 +55,27 @@ export function prepareHumanSkinMarkTints(
     for (let row: number = 0; row < paint.vertices.length; ++row) {
       const v: number = paint.vertices[row]!;
       for (let c: number = 0; c < 3; ++c) {
-        const own: number = (base![c]! * factors[3 * row + c]!) / (paint.base[c]! * paint.factors[3 * row + c]!);
+        const own: number = (base![c]! *
+          factors[3 * row +
+          c]!) /
+          (paint.base[c]! *
+          paint.factors[3 * row +
+          c]!);
         if (Math.abs(own - ratio[c]!) <= SAME * ratio[c]!) continue;
         departs[v] = 1;
         ratios[3 * v + c] = own;
         top[c] = Math.max(top[c]!, own);
       }
     }
-    const triangles: Uint8Array = Uint8Array.from({ length: corners.length / 3 }, (_: unknown, t: number): number =>
-      Math.max(departs[corners[3 * t]!]!, departs[corners[3 * t + 1]!]!, departs[corners[3 * t + 2]!]!));
+    const triangles: Uint8Array = Uint8Array.from(
+      { length: corners.length / 3 },
+      (_: unknown, t: number): number =>
+        Math.max(
+          departs[corners[3 * t]!]!,
+          departs[corners[3 * t + 1]!]!,
+          departs[corners[3 * t + 2]!]!,
+        ),
+    );
     tints.push({
       ratio,
       local: {

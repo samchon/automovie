@@ -49,7 +49,9 @@ export namespace AutoMovieKinematicsMotionFolding {
    * nothing at all where only equal numbers are joined. The cost grows with the
    * pieces.
    */
-  export function fold(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  export function fold(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
     return foldMotion(props);
   }
 }

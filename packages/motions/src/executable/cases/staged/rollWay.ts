@@ -1,13 +1,19 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { tumbleWay } from "./tumbleWay";
 
@@ -17,8 +23,7 @@ type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
  * The person `a` lies with the head to `-Z` and rolls about their own length. Degrees count to
  * their left, from the back at 0 to the front at 180.
  *
- * @todo Waits for contacts that roll over a whole skin. One contact of the skin with the ground
- *   then replaces the regions that are named here one after another.
+ * The skin bears by the regions that lie down one after another, two of them at each change.
  */
 export namespace rollWay {
   /** A roll. */
@@ -48,7 +53,7 @@ export namespace rollWay {
    * One region of the skin after the other bears the body: the moments `on<degrees>` at which a
    * region is right under it, `onto<degrees>` at which two of them bear it, and `rested` after a rest.
    */
-  export function over({ id, from, turns: [begin, end], x: [x0, x1], z, seconds, rests = 0, stays, on = onPart("ground", "top") }: IRoll): IAutoMovieStagingGroup {
+  export function over({ id, from, turns: [begin, end], x: [x0, x1], z, seconds, rests = 0, stays, on = GROUND_TOP }: IRoll): IAutoMovieStagingGroup {
     const forth: boolean = end > begin;
     const faces = [...FACES.map(([degrees, parts]) => [degrees - 360, parts] as const), ...FACES.slice(1)]
       .filter(([degrees]) => (forth ? degrees >= begin && degrees <= end : degrees >= end && degrees <= begin)).sort(([a], [b]) => (forth ? a - b : b - a));
@@ -75,21 +80,21 @@ export namespace rollWay {
     });
   }
 
-  /** The breast looks along a direction within 40 degrees. */
-  export function faces(direction: keyof typeof AXES, when: string | readonly [from: string, to: string]): IAutoMovieStagingStatement {
+  /** The breast looks along a direction within 40 degrees. `null`, to the end of the staging. */
+  export function faces(direction: keyof typeof AXES, when: string | readonly [from: string, to: string | null]): IAutoMovieStagingStatement {
     const along: IAutoMovieVector3 = AXES[direction];
-    const [one, other] = typeof when === "string" ? [when, null] : when;
-    return promised(`the breast looks ${direction} at ${one.replaceAll("/", " ")}`, here(), other === null ? at(one) : during(at(one), at(other)), { type: "angle", a: { type: "world" }, axisA: along, b: onPart("a", "chest"), axisB: AXES.ahead }, { most: 40 });
+    const [one, span] = typeof when === "string" ? [when, at(when)] : [when[0], during(at(when[0]), when[1] === null ? null : at(when[1]))];
+    return promised(`the breast looks ${direction} at ${one.replaceAll("/", " ")}`, here(), span, { type: "angle", a: { type: "world" }, axisA: along, b: onPart("a", "chest"), axisB: AXES.ahead }, { most: 40 });
   }
 
   /** The trunk is level within some degrees. */
   export function level(when: seen.IWhen, degrees: number = 20): IAutoMovieStagingStatement {
-    return seen.leans("hips", "neck", seen.UP, when, { least: 90 - degrees, most: 90 + degrees });
+    return seen.leans("hips", "neck", AXES.up, when, { least: 90 - degrees, most: 90 + degrees });
   }
 
   /** One shoulder lies under the other one. */
   export function onSide(side: "left" | "right", when: seen.IWhen): IAutoMovieStagingStatement {
-    return seen.past(`${side === "left" ? "right" : "left"}UpperArm`, `${side}UpperArm`, seen.UP, when, { least: 0.2 });
+    return seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(0.2) });
   }
 }
 
@@ -99,6 +104,4 @@ const FACES: readonly (readonly [degrees: number, parts: readonly [string, strin
   [202, ["rightPocketFront", "rightChest"]], [270, ["rightHip", "rightRibs"]], [330, ["rightKidney", "rightBack"]], [360, ["seat", "upperBack"]],
 ];
 
-const OPEN = { type: "open" } as const;
-const ZERO = { type: "held", value: 0 } as const;
-const TILTED = { type: "bounded", least: -55, most: 55 } as const;
+const TILTED = bounded(55);

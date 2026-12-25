@@ -1,12 +1,10 @@
-import type { IHumanHarmonicField } from "./IHumanHarmonicField";
+import type { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 
-/** The mouth's harmonic extension and its distribution to physical copies. */
+/** The mouth's harmonic extension and the vertices that take it. */
 export interface IHumanMouthLiningField {
-  /** A single clamped ring can leave no interior to solve. */
-  field: IHumanHarmonicField | null;
+  /** The operator between the bounds and the free lining. */
+  field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField;
   /** Free lining vertices and their corresponding rows in the solve. */
   vertices: readonly number[];
   rows: readonly number[];
-  /** First band ring vertices and their driving lip vertices. */
-  crease: ReadonlyMap<number, number>;
 }

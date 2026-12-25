@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
-import { circleOutline } from "../device-parts/circleOutline";
+import { circleHole } from "../device-parts/circleHole";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
-import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IStagePeriodGunBuild } from "../stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../stage-prop-geometry/IStagePeriodGunSizes";
 import type { StagePeriodGunConstructionContact } from "../stage-prop-geometry/StagePeriodGunConstructionContact";
@@ -15,11 +15,6 @@ import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBoredTube } from "./declareBoredTube";
 import { placeAlongGun } from "./placeAlongGun";
-
-type Dimension = StagePeriodGunConstructionDimension;
-
-/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
-const CORNER: number = 1.02;
 
 /**
  * An inert period long-arm along `+Z` from its butt plate at the origin, the
@@ -35,23 +30,27 @@ export function declarePeriodGun<Id extends string>(
   name: string,
   sizes: Readonly<IStagePeriodGunSizes>,
   build: Readonly<IStagePeriodGunBuild>,
+  colors: Readonly<Record<"stock" | "steel", string>>,
   lock: IFirearmMechanism<Id, Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string,
   channel?: Readonly<{ radius: number; below: number }>,
 ): IAutoMovieModelDeclaration<
   StagePeriodGunConstructionContact | Id,
   Dimension
 > {
-  const { woodColor: wood, steelColor: steel } = build;
+  const { stock: wood, steel } = colors;
   const { overall, barrel, depth, width, mass } = sizes;
   const breech: number = overall - barrel;
   const wrist: number = build.pull - build.handRoom;
   const middle: number = build.comb - 0.5 * depth;
-  const half = { width: 0.5 * width, chamfer: 0.12 * width };
+  const half = { width: 0.5 * width, chamfer: build.chamfer * width };
   // The fore-stock's upper face lies in the barrel's wall, clear of its bore.
   const bed: number = -0.5 * (build.radius + 0.5 * build.bore);
   const fore: number = 0.5 * (bed - build.foreDrop);
+  // The other hand's place reaches both ways to the nearer end of the fore-stock.
+  const reach: number = barrel - build.foreShort;
+  const hold: number = build.foreAt * barrel;
   // The barrel's rear end, read in the model's axes.
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   return {
@@ -118,12 +117,12 @@ export function declarePeriodGun<Id extends string>(
             channel === undefined
               ? []
               : [
-                  circleOutline<Dimension>(CORNER * channel.radius, {
+                  circleHole<Dimension>(channel.radius, {
                     x: 0,
                     y: -channel.below - fore,
                   }),
                 ],
-          depth: barrel - build.foreShort,
+          depth: reach,
         },
       },
       declareBoredTube<Dimension>(
@@ -163,13 +162,15 @@ export function declarePeriodGun<Id extends string>(
     joints: [
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        travel: LONG_GUN_TRIGGER,
+        travel: build.triggerTravel,
         carries: ["trigger"],
         rides: null,
       },
@@ -178,36 +179,30 @@ export function declarePeriodGun<Id extends string>(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "wrist",
           axes: "model",
-          offset: { y: -0.015 },
+          offset: { y: -build.gripDrop },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: 2 * build.wristRadius,
-        length: 0.09,
+        length: build.gripLength,
       },
       {
         id: "foreEnd",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "fore-stock",
           align: { z: "min" },
-          offset: { z: 0.4 * barrel },
+          offset: { z: hold },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: build.foreHold,
-        length: 0.12,
+        length: 2 * Math.min(hold, reach - hold),
       },
       {
         id: "butt",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "stock",
           facing: { out: { x: 0, y: 0, z: -1 } },
@@ -215,7 +210,6 @@ export function declarePeriodGun<Id extends string>(
       },
       {
         id: "muzzle",
-        kind: "socket",
         at: {
           part: "barrel",
           align: { y: "max" },
@@ -227,17 +221,15 @@ export function declarePeriodGun<Id extends string>(
       {
         // The swivels hang under the fore-stock's front and the butt's toe line.
         id: "slingFront",
-        kind: "socket",
         at: {
           part: "fore-stock",
           align: { y: "min", z: "max" },
-          offset: { z: -0.07 },
+          offset: { z: -build.slingBack },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
       {
         id: "slingRear",
-        kind: "socket",
         at: {
           part: "stock",
           align: { y: "min" },
@@ -247,6 +239,9 @@ export function declarePeriodGun<Id extends string>(
       },
       ...lock.sites,
     ]),
+    rig: lock.rig,
     physics: { mass, material: "wood" },
   };
 }
+
+type Dimension = StagePeriodGunConstructionDimension;

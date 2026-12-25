@@ -8,17 +8,11 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeTableKnife.test.ts",
-  line: 15,
-  column: 1,
-} as const;
 
 /**
  * Each read knife's length, blade, blade width and weight: Eichenlaub's
@@ -60,7 +54,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
       },
     ] as const) {
       const declaration = AutoMovieArchetypeTableKnife.create({
-        location: LOCATION,
         gripDiameter: TOOL_INPUTS.knife.gripDiameter,
         ...own,
       });
@@ -90,7 +83,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeTableKnife.create({
-        location: LOCATION,
         gripDiameter: TOOL_INPUTS.knife.gripDiameter,
         model: "eichenlaub",
         blade: 0.015,
@@ -108,7 +100,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeTableKnife.create(
             {
-              location: LOCATION,
               model,
               gripDiameter: TOOL_INPUTS.knife.gripDiameter,
             },
@@ -145,7 +136,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeTableKnife.create(
             {
-              location: LOCATION,
               model,
               gripDiameter: TOOL_INPUTS.knife.gripDiameter,
             },
@@ -186,12 +176,10 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         { x: 0, y: 1, z: 0 },
         `${model} along the blade`,
       );
-      assert.equal(face.kind, "ledge");
       assert.ok(
         face.length !== undefined && Math.abs(face.length - blade) <= 1e-12,
         `${model} the blade's length`,
       );
-      assert.equal(grip.grip, "precision");
     }
   });
 });

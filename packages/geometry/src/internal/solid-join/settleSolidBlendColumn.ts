@@ -29,8 +29,16 @@ export function settleSolidBlendColumn(
     ),
   );
   return {
-    start: settle(column.start, atStart, axes.map((axis) => axis.start)),
-    end: settle(column.end, atEnd, axes.map((axis) => axis.end)),
+    start: settle(
+      column.start,
+      atStart,
+      axes.map((axis) => axis.start),
+    ),
+    end: settle(
+      column.end,
+      atEnd,
+      axes.map((axis) => axis.end),
+    ),
   };
 }
 

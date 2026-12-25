@@ -1,6 +1,6 @@
 import type { IPhotoControl } from "../IPhotoControl";
-import { fitProjectionStatistics } from "./fitProjectionStatistics";
 import type { IPhotoModel } from "./IPhotoModel";
+import { fitProjectionStatistics } from "./fitProjectionStatistics";
 import { isPhotoModel } from "./isPhotoModel";
 
 /**
@@ -20,7 +20,11 @@ export async function trainPhotoModel(
 ): Promise<IPhotoModel> {
   for (const [i, row] of targets.entries())
     for (const [j, { name, minimum, maximum }] of controls.entries())
-      if (row.length !== controls.length || !(row[j]! >= minimum && row[j]! <= maximum))
+      if (
+        row.length !== controls.length ||
+        !(row[j]! >= minimum &&
+        row[j]! <= maximum)
+      )
         throw new Error(`Invalid control ${name} at row ${i}.`);
   const model: IPhotoModel = await fitProjectionStatistics(inputs, targets);
   if (!isPhotoModel(model))

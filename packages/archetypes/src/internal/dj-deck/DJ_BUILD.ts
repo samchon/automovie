@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
 
-/** The build of a console. All of it is authored: none was measured. */
+/** The build of a console. The sizes are estimates that an author can state over. */
 export const DJ_BUILD: AutoMovieArchetypeDjDeck.IBuild = {
   layout: {
     platter: { x: 0.32, z: -0.1 },
@@ -13,18 +13,6 @@ export const DJ_BUILD: AutoMovieArchetypeDjDeck.IBuild = {
   rim: 1.06,
   fingers: 0.7,
   cap: { length: 0.6, height: 0.5 },
-  footColor: "#0f0f11",
-  consoleColor: "#1c1d21",
-  deckColor: "#26282d",
-  spindleColor: "#55595f",
-  platterColor: "#2e3036",
-  rimColor: "#8a8f96",
-  markColor: "#f4f4f2",
-  knobColor: "#3a3d44",
-  stemColor: "#8a8f96",
-  faderColor: "#c9ccd0",
-  faderMarkColor: "#111114",
-  cueColor: "#e27a2c",
   footHeight: 0.08,
   footRadius: 0.02,
   footPlace: [0.44, 0.4],

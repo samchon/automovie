@@ -9,8 +9,8 @@ import { validateBufferLength } from "./validateBufferLength";
  * `[0,1]` and each vertex's weights summing to one within `SKIN_WEIGHT_STEP` for
  * each nonzero weight.
  *
- * A skeleton skin and a part skin share this packing; each owner checks what
- * its joints name.
+ * A skin over a skeleton and one over parts share this packing; each owner checks
+ * what its joints name.
  *
  * Zero-valued influences still require valid joint references; a vertex whose
  * weights are short is diagnosed by length and left out of the sum check.

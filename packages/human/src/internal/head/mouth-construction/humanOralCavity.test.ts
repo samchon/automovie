@@ -8,7 +8,7 @@ const { teeth, tongue, cavity, palate, pharynx }: IAutoMovieHumanOralAnatomy =
   createHumanSkinTubeFace().mouth;
 
 test("the cavity encloses the upper crowns beside it and the resting tongue", (): void => {
-  for (const { neck, out, crown, name } of teeth.filter((t) => t.jaw === "upper" && t.neck[2] > 0)) {
+  for (const { neck, out, crown, name } of teeth.filter((t) => t.jaw === "upper" && t.side === "right")) {
     const section = cavity.find(({ x }) => x === neck[0]);
     if (section) assert.ok(section.width > neck[2] + (out[2] * crown.depth) / 2, name);
   }

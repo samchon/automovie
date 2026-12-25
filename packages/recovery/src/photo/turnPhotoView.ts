@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMatrix3,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -17,29 +20,53 @@ export function turnPhotoView(
 ): number[] {
   const { yaw = 0, pitch = 0, roll = 0 } = degrees;
   const turned: number[] = AutoMovieGeometryMatrix3.multiply(
-    AutoMovieGeometryMatrix3.multiply(turn([0, 0, 1], roll), turn([1, 0, 0], pitch)),
+    AutoMovieGeometryMatrix3.multiply(
+      turn([0, 0, 1], roll),
+      turn([1, 0, 0], pitch),
+    ),
     AutoMovieGeometryMatrix3.multiply(rotation, turn(up, yaw)),
   );
   // Remove what the products rounded.
   const right: AutoMovieVector3Tuple = unit(turned.slice(0, 3));
   const lower: number[] = turned.slice(3, 6);
-  const along: number = AutoMovieGeometrySolidVector.dot(right, lower as AutoMovieVector3Tuple);
-  const down: AutoMovieVector3Tuple = unit(lower.map((value: number, i: number): number => value - along * right[i]!));
-  return [...right, ...down, ...AutoMovieGeometrySolidVector.cross(right, down)];
+  const along: number = AutoMovieGeometrySolidVector.dot(
+    right,
+    lower as AutoMovieVector3Tuple,
+  );
+  const down: AutoMovieVector3Tuple = unit(
+    lower.map((value: number, i: number): number => value - along * right[i]!),
+  );
+  return [
+    ...right,
+    ...down,
+    ...AutoMovieGeometrySolidVector.cross(right, down),
+  ];
 }
 
 /** Rotation about a unit axis. */
-function turn([x, y, z]: Readonly<AutoMovieVector3Tuple>, degrees: number): number[] {
+function turn(
+  [x, y, z]: Readonly<AutoMovieVector3Tuple>,
+  degrees: number,
+): number[] {
   const angle: number = (degrees * Math.PI) / 180;
-  const c: number = Math.cos(angle), s: number = Math.sin(angle), v: number = 1 - c;
+  const c: number = Math.cos(angle), s: number = Math.sin(angle), v: number = 1 -
+    c;
   return [
-    c + x * x * v, x * y * v - z * s, x * z * v + y * s,
-    y * x * v + z * s, c + y * y * v, y * z * v - x * s,
-    z * x * v - y * s, z * y * v + x * s, c + z * z * v,
+    c + x * x * v,
+    x * y * v - z * s,
+    x * z * v + y * s,
+    y * x * v + z * s,
+    c + y * y * v,
+    y * z * v - x * s,
+    z * x * v - y * s,
+    z * y * v + x * s,
+    c + z * z * v,
   ];
 }
 
 function unit(vector: readonly number[]): AutoMovieVector3Tuple {
   const length: number = Math.hypot(...vector);
-  return vector.map((value: number): number => value / length) as AutoMovieVector3Tuple;
+  return vector.map(
+    (value: number): number => value / length,
+  ) as AutoMovieVector3Tuple;
 }

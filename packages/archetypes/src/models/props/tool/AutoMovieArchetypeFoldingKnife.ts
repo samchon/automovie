@@ -3,9 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { FOLDING_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_COLORS";
+import { FOLDING_KNIFE_SHAPE } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_SHAPE";
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 
-/** Public operations for Auto Movie Archetype Folding Knife. */
+/** Declares a folding knife whose blade locks open. */
 export namespace AutoMovieArchetypeFoldingKnife {
   /**
    * A folding knife whose blade swings from inside its handle to open and locks
@@ -15,10 +17,10 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * far end, the slot between its two scales open up (`+Y`) and its back below.
    * The blade turns about the pivot's `+X` on the `blade` hinge, from folded into
    * the slot at 0, its edge inside and its spine up, over the top to open and
-   * locked at 180 degrees, pointing along `+Z` with its edge up: a lock holds the blade
-   * at the hinge's end, which the drive's last travel keeps. `grip` is the
+   * locked at 180 degrees, pointing along `+Z` with its edge up. The lock holds it
+   * there until the channel `lockRelease` is raised above 0. `grip` is the
    * handle, its back in the palm from below; `stud` is the thumb stud through
-   * the blade's spine that opens it; `point` the blade's tip.
+   * the blade's spine that opens it; `tip` the blade's tip.
    *
    * @param params The optional scene id and the author's own sizes.
    * @returns The admitted knife, or findings about it.
@@ -44,25 +46,70 @@ export namespace AutoMovieArchetypeFoldingKnife {
    *   down and `+X` along `+Z`; the grasp exists at one turn only.
    * - `stud`: the thumb stud on the blade's spine near the pivot, a button the
    *   thumb pushes to open the blade, an unrotated frame that rides `blade`.
-   * - `point`: the blade's tip, an unrotated socket that rides `blade`, so it
+   * - `tip`: the blade's tip, an unrotated socket that rides `blade`, so it
    *   lies the `blade`'s length beyond the pivot once the blade is open.
    */
-  export type Affordance = "blade" | "grip" | "stud" | "point";
+  export type Affordance = "blade" | "grip" | "stud" | "tip";
 
-  /** The knife's sizes, as {@link ISize} states them. */
-  export type Dimension = keyof ISize;
+  /** The knife's sizes, as {@link ISize} and {@link IDetail} state them. */
+  export type Dimension = keyof ISize | keyof IDetail;
 
   /**
-   * Source location, optional scene id and the author's own sizes; an authored
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade.
+   * - `pivot`: the pivot's pin and the stud.
+   * - `handle`: the two scales and the spacer.
+   */
+  export type Colored = "blade" | "pivot" | "handle";
+
+  /** The authored colors of a folding knife whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FOLDING_KNIFE_COLORS;
+
+  /**
+   * Source location, optional scene id and the author's own sizes; an estimated
    * three-inch pocket knife's where a size is left out.
    */
-  export interface IParams extends Partial<ISize> {
+  export interface IParams extends Partial<ISize>, Partial<IDetail> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `foldingKnife` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs of the blade's outline from {@link SHAPE}. */
+    readonly shape?: Readonly<Partial<IShape>>;
   }
+
+  /**
+   * The blade's outline toward its point. Heights are shares of half the blade's
+   * width, from its middle line.
+   */
+  export interface IShape {
+    /** Where spine and edge bend toward the tip, as a share of `pointLength`. */
+    shoulder: number;
+
+    /** The spine over the middle line at that shoulder. */
+    spine: number;
+
+    /** The edge under the middle line at that shoulder. */
+    edge: number;
+
+    /** The tip over the middle line; below it when negative. */
+    tip: number;
+
+    /** Half the height of the tip's end. */
+    blunt: number;
+
+    /** The run from the ricasso over which the edge is ground, as a share of it. */
+    grind: number;
+  }
+
+  /** The estimated outline of a blade whose author states none. */
+  export const SHAPE: Readonly<IShape> = FOLDING_KNIFE_SHAPE;
 
   /** The knife's size, metres and kilograms. */
   export interface ISize {
@@ -92,5 +139,32 @@ export namespace AutoMovieArchetypeFoldingKnife {
 
     /** The knife's mass, kilograms. */
     mass: number;
+  }
+
+  /** Sizes, metres, that follow the others by an estimated share where absent. */
+  export interface IDetail {
+    /** The blade from its spine to its edge; 0.7 of the handle's width. */
+    bladeWidth: number;
+
+    /** The slot between the scales; 1.2 of the blade's thickness. */
+    slot: number;
+
+    /** The pivot pin's radius; 0.1 of the handle's width. */
+    pinRadius: number;
+
+    /** How high the spacer stands at the handle's back; 0.12 of its width. */
+    spacerHeight: number;
+
+    /** The ground edge's thickness; 0.04 of the blade's. */
+    edgeThickness: number;
+
+    /** The unground run of the blade beside the pivot; 0.12 of its length. */
+    ricasso: number;
+
+    /** The run over which spine and edge close to the point; 0.35 of the blade. */
+    pointLength: number;
+
+    /** How far the stud stands out of the handle's side; 0.15 of its thickness. */
+    studStand: number;
   }
 }

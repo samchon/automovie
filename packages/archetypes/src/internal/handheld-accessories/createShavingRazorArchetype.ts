@@ -1,14 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
+
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
+import { SHAVING_RAZOR_BUILD } from "./SHAVING_RAZOR_BUILD";
+import { SHAVING_RAZOR_COLORS } from "./SHAVING_RAZOR_COLORS";
 import { drawCareItem } from "./drawCareItem";
-
-/** An authored tilt and rise of a cartridge's blades, and their number. */
-const PIVOT: number = 40;
-const BLADE_RISE: number = 0.0003;
-const BLADES: number = 3;
 
 /**
  * A razor lying along `+Z` from its butt on a round handle, the cartridge's
@@ -19,7 +17,7 @@ export function createShavingRazorArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShavingRazor.Affordance,
-  AutoMovieArchetypeCareItem.Dimension
+  GroomingPropDrawDimension
 > {
   const length = { dimension: "length" } as const;
   const mass = { dimension: "mass" } as const;
@@ -31,6 +29,8 @@ export function createShavingRazorArchetype(
   const radius = { operator: "*", left: 0.5, right: width } as const;
   const bladeRise = { dimension: "bladeRise" } as const;
   const blades: number = params.blades ?? BLADES;
+  const build = { ...SHAVING_RAZOR_BUILD, ...params.build };
+  const colors = { ...SHAVING_RAZOR_COLORS, ...params.colors };
   return {
     type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.razor,
@@ -47,7 +47,7 @@ export function createShavingRazorArchetype(
             offset: { y: radius, z: handle },
           },
         },
-        color: "#2c2f33",
+        color: colors.handle,
       },
       {
         id: "head",
@@ -57,17 +57,17 @@ export function createShavingRazorArchetype(
           height: headHeight,
           depth: headLength,
         },
-        color: "#2c2f33",
+        color: colors.cartridge,
       },
       {
         id: "blade",
         shape: {
           type: "box",
-          width: { operator: "*", left: 0.92, right: headWidth },
+          width: { operator: "*", left: build.bladeLength, right: headWidth },
           height: bladeRise,
-          depth: { operator: "*", left: 0.05, right: headLength },
+          depth: { operator: "*", left: build.bladeDepth, right: headLength },
         },
-        color: "#d5d9dd",
+        color: colors.blades,
       },
     ],
     repeats: [
@@ -76,15 +76,14 @@ export function createShavingRazorArchetype(
         at: { part: "head", align: { y: "max" } },
         course: {
           type: "line", along: "z", align: "center", space: "around",
-          length: { operator: "*", left: 0.7, right: headLength },
+          length: { operator: "*", left: build.bladeField, right: headLength },
         },
         count: blades,
       },
     ],
     joints: [
       {
-        // @todo Waits for the engine to drive a joint by a spring. Then the
-        //   cartridge returns by itself when the skin leaves it.
+        // A staging turns the cartridge back when it leaves the skin.
         id: "pivot",
         kind: "hinge",
         at: {
@@ -107,21 +106,17 @@ export function createShavingRazorArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: width,
         length: handle,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         // At the blades' edges, which stand out of the cartridge.
         at: { part: "head", align: { y: "max" }, offset: { y: bladeRise } },
         width: headWidth,
@@ -131,3 +126,8 @@ export function createShavingRazorArchetype(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+/** An estimated tilt and rise of a cartridge's blades, and their number. */
+const PIVOT: number = 40;
+const BLADE_RISE: number = 0.0003;
+
+const BLADES: number = 3;

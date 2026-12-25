@@ -34,7 +34,7 @@ function rail(
 export const movingWalkwayCases: Readonly<Record<string, IArchetypeCase>> = {
   "moving-walkway-20-m": {
     create: () =>
-      AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/movingWalkwayCases.ts", line: 37, column: 7 },
+      AutoMovieArchetypeMovingWalkway.create({
         length: LENGTH,
         plate: 0.05,
         landing: 1,

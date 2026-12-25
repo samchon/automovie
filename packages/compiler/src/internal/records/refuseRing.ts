@@ -1,4 +1,5 @@
-import { compareKeys } from "../content";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import { finding } from "../diagnostics/finding";
 import type { IRequest } from "./IRequest";
 
@@ -11,7 +12,7 @@ import type { IRequest } from "./IRequest";
 export function refuseRing(request: IRequest, names: readonly string[]): never {
   const turns: readonly (readonly string[])[] = names
     .map((_, i): readonly string[] => [...names.slice(i), ...names.slice(0, i)])
-    .sort(compareKeys);
+    .sort(Plain.comparePlainKeys);
   const ring: readonly string[] = turns[0]!;
   request.refusal = finding("cycle", [], [], [...ring, ring[0]!].join(" -> "),
     "Computations that do not wait for each other",

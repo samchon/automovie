@@ -1,5 +1,5 @@
-import type { deliveryFailure } from "./deliveryFailure";
 import type { IDeliveryTarget } from "./IDeliveryTarget";
+import type { deliveryFailure } from "./deliveryFailure";
 
 /** Why a clip cannot be captured with the channels it was asked for. */
 export interface IDeliveryLoss {

@@ -1,128 +1,222 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCoupling, IAutoMovieModelCouplingPickup,
-  IAutoMovieModelCouplingStroke, IAutoMovieModelLine, IAutoMovieVector3,
+  IAutoMovieModelCouplingLine,
+  IAutoMovieModelCouplingLinkage,
+  IAutoMovieModelCouplingPassing,
+  IAutoMovieModelPlaceJoint,
+  IAutoMovieModelTravelRange,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
+import { jointTraits } from "../affordance-admission/jointTraits";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import type { ILineStop } from "../model-lines/ILineStop";
+import { tautLine } from "../model-lines/tautLine";
 import { axis } from "../rigid-transforms/transform";
-import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
-import { dot, subtract } from "../vectors/vector3";
+import { rotateVector } from "../rotation/quaternion";
+import { distance, dot, length, normalize, subtract } from "../vectors/vector3";
+import type { IClosure } from "./IClosure";
 import type { ILineDrive } from "./ILineDrive";
+import type { IMechanismMove } from "./IMechanismMove";
+import { closureRows } from "./closureRows";
 import { lineTransmission } from "./lineTransmission";
-import { modelPartName } from "./modelPartName";
+import { mechanismMoves } from "./mechanismMoves";
 import type { placeModel } from "./placeModel";
+import { restsDead } from "./restsDead";
 
-/** Measure the travel on the side whose range the mechanism determines. */
+/**
+ * Measure where a follower stands over the range of its leader, or the leader over the follower's.
+ * What a mechanism cannot reach of a range is told, and the rows are as far as it goes.
+ */
 export function mechanismRows(
-  spec: Exclude<IAutoMovieModelCoupling,
-    IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
-  leader: IAutoMovieAffordance, follower: IAutoMovieAffordance, layout: ReturnType<typeof placeModel>,
-  owners: ReadonlyMap<string, string>, drives: Map<string, ILineDrive>,
-): IAutoMovieAffordanceCoupling.IPoint[] {
+  spec: IAutoMovieModelCouplingLine | IAutoMovieModelCouplingLinkage | IAutoMovieModelCouplingPassing,
+  leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, layout: ReturnType<typeof placeModel>,
+  owners: ReadonlyMap<string, string>, carrier: (joint: string) => string | null | undefined,
+  drives: Map<string, ILineDrive>, tell: (reason: string) => void,
+): IJointLaw.IRow[] {
   const { anchor } = layout;
-  const direction = axis(leader.frame, "x");
-  const hinge = axis(follower.frame, "y");
-  const pivot = follower.frame.translation;
-  if (spec.type !== "ackermann" && leader.kind !== "slider")
-    throw new RangeError(`A sliding leader is required at ${spec.id}`);
-  if (!["wheel", "knob", "hinge", "crank"].includes(follower.kind))
-    throw new RangeError(`A rotating follower is required at ${follower.id}`);
-  switch (spec.type) {
-    case "ackermann": {
-      // PhysX f87feb8a733d VhSteeringFunctions.cpp. Measure signed offset from
-      // the axle centre and eliminate the division by tan at straight ahead.
-      const { wheelbase, offset, ratio, step } = spec;
-      if (leader.kind !== "wheel" || ratio <= 0 || wheelbase <= 0 || step <= 0 ||
-        leader.travel === undefined || Math.max(leader.travel, leader.reverse ?? 0) / ratio >= 90)
-        throw new RangeError("Invalid steering wheel range or axle geometry");
-      return samples(leader, step * ratio).map((value) => {
-        const a = value / ratio * (Math.PI / 180);
-        const dx = wheelbase * Math.cos(a) - offset * Math.sin(a);
-        if (dx <= 0) throw new RangeError("The steering centre would cross a road wheel");
-        return { leader: value, follower: Math.atan2(wheelbase * Math.sin(a), dx) * (180 / Math.PI) };
-      });
-    }
-    case "slider-crank": {
-      // MuJoCo 8de9b4e4e3 engine_core_smooth.c slidercrank transmission.
-      // Rationalize both displacements near zero to preserve small opening steps.
-      const { crank, rod } = spec;
-      if (crank <= 0 || rod <= 0 || follower.reverse || !follower.travel || follower.travel > 180 ||
-        (follower.travel >= 90 && crank >= rod)) throw new RangeError("Invalid crank or rod travel");
-      const slide = prepareCrankSliderTravel(crank, rod, 0);
-      return samples(follower, spec.step).map((angle) => ({
-        leader: 0 - slide(angle * (Math.PI / 180)), follower: angle,
-      }));
-    }
-    case "level": {
-      if (owners.get(modelPartName(spec.point.part)!) !== follower.id ||
-        owners.get(modelPartName(spec.against.part)!) !== leader.id)
-        throw new RangeError("The resting points must ride the hinge and its slider");
-      const point = anchor(spec.point).translation;
-      const against = anchor(spec.against).translation;
-      const arm = subtract(point, pivot);
-      const turn = prepareAxisAngle(hinge);
-      // The rest equality can lose one rounding at each transform and subtraction.
-      const scale = Math.max(Math.abs(point.y), Math.abs(against.y), Math.abs(pivot.y), Math.abs(arm.y));
-      if (Math.abs(point.y - against.y) > 8 * Number.EPSILON * scale || !direction.y)
-        throw new RangeError("The two points must rest at one height on a rising drive");
-      const rows = samples(follower, spec.step).map((angle) => ({
-        leader: angle === 0 ? 0 : (rotateVector(turn(angle), arm).y - arm.y) / direction.y,
-        follower: angle,
-      }));
-      return rows[0]!.leader > rows.at(-1)!.leader ? rows.reverse() : rows;
-    }
-    case "passing": {
-      if (owners.get(modelPartName(spec.point.part)!) !== leader.id)
-        throw new RangeError("The passing point must ride the slider");
-      const plane = anchor(spec.plane);
-      const normal = axis(plane, "y");
-      const point = anchor(spec.point).translation;
-      const start = dot(normal, subtract(plane.translation, point)) / dot(normal, direction);
-      const end = leader.travel;
-      const full = follower.travel;
-      if (spec.over <= 0 || !end || !full || full <= 0 || start < 0 || start >= end ||
-        leader.reverse || follower.reverse) throw new RangeError("A passing drive must cross the plane within its stroke");
-      const finish = Math.min(end, start + spec.over);
-      const rows = [{ leader: 0, follower: 0 }];
-      if (start > 0) rows.push({ leader: start, follower: 0 });
-      rows.push({ leader: finish, follower: full });
-      if (finish < end) rows.push({ leader: end, follower: full });
-      return rows;
-    }
-    case "line": {
-      const line = layout.input.lines.find((x) => x.id === spec.line);
-      // The table may miss the line's length by half of what it measures across.
-      const reach = line?.section ? line.section.thickness / 2 : line?.radius;
-      if (!line || leader.reverse || !leader.travel || reach === undefined || reach <= 0)
-        throw new RangeError(`Missing line or incompatible stroke at ${spec.line}`);
-      const tips = [line.from, line.to];
-      const { rows, drive } = lineTransmission(hinge, subtract(end(follower.id), pivot), subtract(end(leader.id), pivot),
-        direction, leader.travel, reach, line.length);
-      // The reversible table must remain its own inverse in both directions.
-      if (!spec.reversible) drives.set(follower.id, drive);
-      return rows;
+  const moved = mechanismMoves(leader, follower, owners, carrier);
+  if (spec.type === "linkage") return linkage(spec);
+  if (spec.type === "passing") return passing(spec);
+  const line = layout.input.lines.find((x) => x.id === spec.line);
+  // The table may miss the line's length by half of what it measures across.
+  const reach = line?.section ? line.section.thickness / 2 : line?.radius;
+  if (!line || reach === undefined || reach <= 0)
+    throw new RangeError(`Missing line or thickness of ${spec.line}`);
+  if (leader.travel === undefined)
+    throw new RangeError(`${leader.id} draws ${spec.line} and must state its range`);
+  if (line.from.overhang || line.to.overhang)
+    throw new RangeError(`Line ${line.id} hangs over an end, so it does not keep its length between them`);
+  const stops = [
+    { at: line.from, round: undefined },
+    ...(line.through ?? []),
+    { at: line.to, round: undefined },
+  ].map(({ at, round }) => {
+    const way = (direction: IAutoMovieVector3): IAutoMovieVector3 =>
+      at.axes === "model"
+        ? normalize(direction)
+        : rotateVector(anchor({ part: at.part }).rotation, normalize(direction));
+    return {
+      move: moved(at.part),
+      at: anchor(at).translation,
+      round: round && {
+        radius: round.radius,
+        axis: round.axis ? way(round.axis) : null,
+        side: round.side ? way(round.side) : null,
+      },
+    };
+  });
+  meet(`Line ${line.id}`, stops.map(({ move }) => move));
+  const [first, last] = [stops[0]!, stops.at(-1)!];
+  const [tip, nock] = first.move.follows ? [first, last] : [last, first];
+  // A limb that turns while its string is drawn straight has an exact answer.
+  const [draws, bends] = [jointTraits(leader), jointTraits(follower)];
+  if (stops.length === 2 && bends.turns && !draws.turns &&
+    !leader.reverse && !tip.move.leads && !nock.move.follows) {
+    const pivot = follower.frame.translation;
+    const { rows, drive } = lineTransmission(
+      rotateVector(follower.frame.rotation, bends.way),
+      subtract(tip.at, pivot),
+      subtract(nock.at, pivot),
+      rotateVector(leader.frame.rotation, draws.way),
+      leader.travel,
+      reach,
+      line.length,
+    );
+    drives.set(follower.id, drive);
+    return rows;
+  }
+  const drawn = (...travels: [number, number]): number => tautLine(stops.map(({ move, at, round }): ILineStop => {
+    const place: IAutoMovieVector3 = move.place(at, ...travels);
+    return round
+      ? { type: "round", at: place, radius: round.radius,
+        axis: round.axis && move.along(round.axis, ...travels),
+        side: round.side && move.along(round.side, ...travels) }
+      : { type: "point", at: place };
+  })).length;
+  const rest: number = drawn(0, 0);
+  const slack: number = reach - Math.abs((line.length ?? rest) - rest);
+  if (!(rest > 0) || !(slack > 0))
+    throw new RangeError("A line that drives a joint must be tight at rest");
+  return follow((lead, follow) => drawn(lead, follow) - rest, slack, LINE_ROUNDING * rest);
 
-      function end(id: string): IAutoMovieVector3 {
-        const at = tips.find((e: IAutoMovieModelLine.IEnd) => owners.get(modelPartName(e.part)!) === id);
-        if (!at || at.overhang) throw new RangeError(`Line endpoint must ride ${id}`);
-        return anchor(at).translation;
-      }
-    }
+  function linkage({ point, against, along, within }: IAutoMovieModelCouplingLinkage): IJointLaw.IRow[] {
+    const [near, far] = [point, against].map((at) => ({ move: moved(at.part), at: anchor(at).translation }));
+    if (!near!.move.follows)
+      throw new RangeError(`${follower.id} must move the point that it keeps from ${leader.id}`);
+    meet(`The loop of ${follower.id} and ${leader.id}`, [near!.move, far!.move]);
+    const way: IAutoMovieVector3 | null = along ? normalize(along) : null;
+    const span = (...travels: [number, number]): number => {
+      const [a, b] = [near!, far!].map(({ move, at }) => move.place(at, ...travels));
+      return way ? dot(way, subtract(a!, b!)) : distance(a!, b!);
+    };
+    const rest: number = span(0, 0);
+    if (way ? !length(way) : !rest)
+      throw new RangeError(way
+        ? "A direction along which two points keep their distance needs a length"
+        : `The points that close the loop of ${follower.id} and ${leader.id} rest at one place, so nothing turns about them`);
+    // A row is as exact as the places of both points, which lie as far off as the joints' arms reach.
+    const size: number = Math.max(...[near!, far!].flatMap(({ at }) =>
+      [leader, follower].map(({ frame }) => distance(at, frame.translation))), Math.abs(rest));
+    return follow((lead, follow) => span(lead, follow) - rest, within ?? WITHIN,
+      ROUNDING * size);
   }
 
-  function samples(joint: IAutoMovieAffordance, step: number): number[] {
-    const end = joint.travel;
-    const reverse = 0 - (affordanceTravelRange(joint).minimum ?? 0);
-    if (end === undefined || step <= 0 ||
-      Math.ceil(end / step) + Math.ceil(reverse / step) + 1 > 0xffffffff)
-      throw new RangeError(`Missing or unrepresentable steps at ${joint.id}`);
-    const values: number[] = [];
-    if (reverse > 0) values.push(-reverse);
-    for (let i = Math.ceil(reverse / step) - 1; i > 0; --i) if (i * step < reverse) values.push(-i * step);
-    values.push(0);
-    for (let i = 1; i * step < end; ++i) values.push(i * step);
-    if (end > 0) values.push(end);
-    return values;
+  function passing({ point, plane, over }: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
+    const { turns, way } = jointTraits(leader);
+    if (turns) throw new RangeError(`A sliding leader is required at ${leader.id}`);
+    if (!moved(point.part).leads)
+      throw new RangeError("The passing point must ride the slider");
+    const crossed = anchor(plane);
+    const normal = axis(crossed, "y");
+    const start = dot(normal, subtract(crossed.translation, anchor(point).translation)) /
+      dot(normal, rotateVector(leader.frame.rotation, way));
+    const end = leader.travel;
+    const full = follower.travel;
+    if (over <= 0 || !end || !full || full <= 0 || start < 0 || start >= end ||
+      leader.reverse || follower.reverse) throw new RangeError("A passing drive must cross the plane within its stroke");
+    const finish = Math.min(end, start + over);
+    const rows = [{ leader: 0, follower: 0 }];
+    if (start > 0) rows.push({ leader: start, follower: 0 });
+    rows.push({ leader: finish, follower: full });
+    if (finish < end) rows.push({ leader: end, follower: full });
+    return rows;
+  }
+
+  /** Follow one of the two joints over the range of the other one, and give the rows by the leader. */
+  function follow(
+    miss: (leader: number, follower: number) => number, within: number, met: number,
+  ): IJointLaw.IRow[] {
+    // Several ribs lead one runner. The first one gives it a range, and it leads none of them at its dead centre.
+    const leads: boolean = leader.travel !== undefined &&
+      (follower.travel === undefined || !restsDead({ miss, met, probe: PROBE }));
+    const [driver, followed] = leads ? [leader, follower] : [follower, leader];
+    const { minimum, maximum }: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(driver);
+    if (driver.travel === undefined || minimum === null || maximum === null)
+      throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
+    const turns: boolean = jointTraits(followed).turns;
+    const { rows, stops }: IClosure.IResult = closureRows({
+      miss: leads ? miss : (lead, follow) => miss(follow, lead),
+      ends: [minimum, maximum],
+      within,
+      met,
+      most: turns ? TURN * (180 / Math.PI) : Infinity,
+      probe: PROBE,
+    });
+    const dead = (at: number): string =>
+      `${driver.id} cannot lead ${followed.id} beyond ${at}, where the two stand at a dead centre or out of reach`;
+    if (rows.length < 2) throw new RangeError(dead(0));
+    for (const at of stops) tell(dead(at));
+    const stated: IAutoMovieModelTravelRange.IResult = affordanceTravelRange(followed);
+    const points = rows.map(([a, b], i) => {
+      // An end that the followed joint has already is met where it closes the loop as well as the end found here.
+      const stop: number | undefined = (i === 0 || i === rows.length - 1) && followed.travel !== undefined
+        ? [stated.minimum, stated.maximum].find((end): end is number =>
+            end !== null && Math.abs(leads ? miss(a, end) : miss(end, a)) <= 2 * met)
+        : undefined;
+      const at: number = a && stop !== undefined ? stop : b;
+      return leads ? { leader: a, follower: at } : { leader: at, follower: a };
+    });
+    if (leads) {
+      // Beyond a dead centre the follower stands where the leader left it.
+      if (points[0]!.leader > minimum) points.unshift({ ...points[0]!, leader: minimum });
+      if (points.at(-1)!.leader < maximum) points.push({ ...points.at(-1)!, leader: maximum });
+      return points;
+    }
+    // Where the leader turns back, one place of it would be two of its follower.
+    const rest: number = rows.findIndex(([at]) => at === 0);
+    const sense: number = Math.sign((points[rest + 1] ?? points[rest])!.leader - points[points[rest + 1] ? rest : rest - 1]!.leader);
+    const rises = (i: number): boolean => sense * (points[i]!.leader - points[i - 1]!.leader) > 0;
+    let [from, to] = [rest, rest];
+    while (from > 0 && rises(from)) --from;
+    while (to < points.length - 1 && rises(to + 1)) ++to;
+    const kept: IJointLaw.IRow[] = points.slice(from, to + 1);
+    for (const at of [...(from > 0 ? [kept[0]!] : []), ...(to < points.length - 1 ? [kept.at(-1)!] : [])])
+      tell(`${leader.id} turns back at ${at.leader}, so it leads ${follower.id} no farther than ${at.follower}, and ${follower.id} must lead`);
+    return sense < 0 ? kept.reverse() : kept;
+  }
+
+  /** Check that both joints move what a mechanism joins, and no other joint moves a part of it alone. */
+  function meet(what: string, moves: readonly IMechanismMove[]): void {
+    if (!moves.some(({ leads }) => leads) || !moves.some(({ follows }) => follows))
+      throw new RangeError(`${what} must hold or pass what ${leader.id} and ${follower.id} carry`);
+    const apart: IMechanismMove | undefined = moves.find(({ others }) => others !== moves[0]!.others);
+    if (apart)
+      throw new RangeError(`${what} changes with another joint, since ${apart.others || moves[0]!.others} moves a part of it alone`);
   }
 }
+
+/** How far a loop may be open between two rows, metres. A hundredth of a millimetre is no part's visible play. */
+const WITHIN: number = 1e-5;
+
+/** The share of the size of a loop that counts as rounding: a few thousand roundings of its places. */
+const ROUNDING: number = 1e-12;
+
+/** The same for a line, whose length settles over the bodies it passes. */
+const LINE_ROUNDING: number = 1e-10;
+
+/** The farthest that a followed joint turns between two rows, radians, so that it cannot reach the other side of a loop. */
+const TURN: number = 0.1;
+
+/** Metres or degrees over which the change of a distance is read. */
+const PROBE: number = 1e-5;

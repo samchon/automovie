@@ -31,11 +31,11 @@ import {
   describeRecoverySceneRegistration,
 } from "../camera-scene/describeRecoverySceneRegistration";
 import { endsRecoveryScene } from "../camera-scene/endsRecoveryScene";
-import { chooseRecoverySceneSeeds } from "../camera-tracks/chooseRecoverySceneSeeds";
 import type { IRecoverySceneSeed } from "../camera-tracks/IRecoverySceneSeed";
+import { chooseRecoverySceneSeeds } from "../camera-tracks/chooseRecoverySceneSeeds";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { arrangeRecoveryCameraScene } from "./arrangeRecoveryCameraScene";
 import { growRecoverySeeds } from "./growRecoverySeeds";
 import { restoreRecoveryCameraScene } from "./restoreRecoveryCameraScene";
@@ -66,7 +66,13 @@ export function createRecoveryCameraScene(
     .map((_: unknown, at: number): number => at)
     .sort((one: number, other: number): number => (input.views[one]!.id < input.views[other]!.id ? -1 : 1));
   if (order.some((from: number, to: number): boolean => from !== to)) {
-    const arranged: ReturnType<typeof arrangeRecoveryCameraScene> = arrangeRecoveryCameraScene(input, features, charts, pairs, order);
+    const arranged: ReturnType<typeof arrangeRecoveryCameraScene> = arrangeRecoveryCameraScene(
+      input,
+      features,
+      charts,
+      pairs,
+      order,
+    );
     const result: ReturnType<typeof createRecoveryCameraScene> = createRecoveryCameraScene(
       arranged.input,
       arranged.features,
@@ -76,8 +82,12 @@ export function createRecoveryCameraScene(
       checkpoint,
       withinPixelLimit,
     );
-    if (result.success) return { ...result, value: restoreRecoveryCameraScene(result.value, order) };
-    return { ...result, value: result.value && restoreRecoveryCameraScene(result.value, order) };
+    if (result.success)
+      return { ...result, value: restoreRecoveryCameraScene(result.value, order) };
+    return {
+      ...result,
+      value: result.value && restoreRecoveryCameraScene(result.value, order),
+    };
   }
   let callbackFailed: boolean = false;
   const notify: AutoMovieRecoveryBudgetCallback.Progress =
@@ -193,7 +203,9 @@ export function createRecoveryCameraScene(
     ): IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError> {
       const reasons: string[] = errors.map(({ reason }): string => reason);
       const cause: "budget-exhausted" | "cancelled" =
-        errors.some(({ kind }): boolean => kind === "scene-budget") ? "budget-exhausted" : "cancelled";
+        errors.some(({ kind }): boolean => kind === "scene-budget")
+          ? "budget-exhausted"
+          : "cancelled";
       if (attempt !== undefined) {
         attempt.outcome = cause;
         attempt.errors = errors;
@@ -274,8 +286,7 @@ export function createRecoveryCameraScene(
           seedViews,
         );
       if (!initial.success) {
-        if (endsRecoveryScene(initial.errors))
-          return stop(initial.errors);
+        if (endsRecoveryScene(initial.errors)) return stop(initial.errors);
         result.errors = initial.errors;
         result.refusalReasons.push(
           ...initial.errors.map(({ reason }): string => reason),
@@ -285,7 +296,9 @@ export function createRecoveryCameraScene(
       delete result.refusedSeedJoint;
       commit(initial.value);
     } catch (error: unknown) {
-      const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+      const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+        error,
+      );
       if (callbackFailed || refusal === null) throw error;
       result.refusalReasons.push(refusal.message);
       return finish();
@@ -357,7 +370,9 @@ export function createRecoveryCameraScene(
                   result.landmarks[candidate.landmark]!.point,
               ),
               item.candidates.map(
-                (candidate: (typeof item.candidates)[number]): [number, number] =>
+                (
+                  candidate: (typeof item.candidates)[number],
+                ): [number, number] =>
                   candidate.observation.pixel,
               ),
               charts[item.view]!.matrix,
@@ -391,7 +406,11 @@ export function createRecoveryCameraScene(
             // With fewer trials than one view may have, the refusal says nothing of the view.
             const cut: ReturnType<typeof checkRecoverySceneBudget> =
               maxResectionTrials < input.budget.maxResectionTrials
-                ? checkRecoverySceneBudget(work, input.budget, "resectionTrials")
+                ? checkRecoverySceneBudget(
+                    work,
+                    input.budget,
+                    "resectionTrials",
+                  )
                 : undefined;
             if (cut !== undefined) return stop(cut.errors, attempt);
             attempt.reasons = resection.refusalReasons.slice();
@@ -435,8 +454,10 @@ export function createRecoveryCameraScene(
             attempt.joint = proposal.joint;
             attempt.proposedLandmarks = proposal.proposedLandmarks;
             attempt.proposedObservations = proposal.proposedObservations;
-            attempt.maximumReprojectionErrorPx = proposal.maximumReprojectionErrorPx;
-            attempt.minimumPointParallaxRadians = proposal.minimumPointParallaxRadians;
+            attempt.maximumReprojectionErrorPx =
+              proposal.maximumReprojectionErrorPx;
+            attempt.minimumPointParallaxRadians =
+              proposal.minimumPointParallaxRadians;
           }
           if (!checkpointResult.success) {
             if (endsRecoveryScene(checkpointResult.errors))
@@ -452,7 +473,9 @@ export function createRecoveryCameraScene(
           grew = true;
           break;
         } catch (error: unknown) {
-          const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+          const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+            error,
+          );
           if (callbackFailed || refusal === null) throw error;
           attempt.reasons.push(refusal.message);
         }
@@ -468,7 +491,9 @@ export function createRecoveryCameraScene(
     return finish();
   }
   /** Build the component of the first pair that takes in a third view. */
-  function build(open: ReadonlySet<number>): ReturnType<typeof createRecoveryCameraScene> {
+  function build(
+    open: ReadonlySet<number>,
+  ): ReturnType<typeof createRecoveryCameraScene> {
     const chosen: ReturnType<typeof chooseRecoverySceneSeeds> = chooseRecoverySceneSeeds(
       input,
       features,
@@ -481,43 +506,68 @@ export function createRecoveryCameraScene(
     );
     if (!chosen.success) {
       const stopped: IRecoverySceneSeed | undefined = chosen.value.at(-1);
-      return stopped === undefined ? { ...chosen, value: null } : grow(stopped, open, chosen);
+      return stopped === undefined
+        ? { ...chosen, value: null }
+        : grow(stopped, open, chosen);
     }
     let best: IAutoMovieRecoveryCameraSceneEstimate | null = null;
     for (const seed of chosen.value) {
       // A pair that missed a check serves only when no other gave a camera.
-      if (best !== null && best.registeredViews.length > 0 && !seed.estimate.success) break;
+      if (
+        best !== null &&
+        best.registeredViews.length > 0 &&
+        !seed.estimate.success
+      )
+        break;
       const next: ReturnType<typeof createRecoveryCameraScene> = growRecoverySeeds(
         seed.estimate,
-        (estimate: IAutoMovieRecoveryCameraPairEstimate): ReturnType<typeof createRecoveryCameraScene> =>
+        (
+          estimate: IAutoMovieRecoveryCameraPairEstimate,
+        ): ReturnType<typeof createRecoveryCameraScene> =>
           grow({ views: seed.views, estimate }, open),
         ({ registeredViews }: IAutoMovieRecoveryCameraSceneEstimate): number => registeredViews.length,
       );
-      if (next.value !== null && next.value.registeredViews.length > (best?.registeredViews.length ?? -1))
+      if (
+        next.value !== null &&
+        next.value.registeredViews.length > (best?.registeredViews.length ??
+        -1)
+      )
         best = next.value;
       if (!next.success) return { ...next, value: best };
       if (next.value.registeredViews.length >= Math.min(3, open.size)) break;
     }
-    if (best === null) throw new Error("camera-scene: the matches of at least one view pair are required");
+    if (best === null)
+      throw new Error("camera-scene: the matches of at least one view pair are required");
     return { success: true, value: best };
   }
   const open: Set<number> = new Set(order);
   const components: IAutoMovieRecoveryCameraSceneEstimate[] = [];
   let failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError> | null = null;
   // A named seed asks for its component alone.
-  while (components.length === 0 || (input.seedViews === undefined && open.size > 1)) {
+  while (
+    components.length === 0 ||
+    (input.seedViews === undefined &&
+    open.size > 1)
+  ) {
     const built: ReturnType<typeof createRecoveryCameraScene> = build(open);
     const cameras: readonly number[] = built.value?.registeredViews ?? [];
-    if (built.value !== null && (components.length === 0 || cameras.length > 0)) components.push(built.value);
+    if (built.value !== null && (components.length === 0 ||
+      cameras.length > 0))
+      components.push(built.value);
     if (!built.success) failure = built;
     if (failure !== null || cameras.length === 0) break;
     for (const view of cameras) open.delete(view);
   }
   const [main, ...others]: IAutoMovieRecoveryCameraSceneEstimate[] = components.sort(
-    (one: IAutoMovieRecoveryCameraSceneEstimate, other: IAutoMovieRecoveryCameraSceneEstimate): number =>
+    (
+      one: IAutoMovieRecoveryCameraSceneEstimate,
+      other: IAutoMovieRecoveryCameraSceneEstimate,
+    ): number =>
       other.registeredViews.length - one.registeredViews.length || other.landmarks.length - one.landmarks.length,
   );
   if (main === undefined) return { ...failure!, value: null };
   main.others = others;
-  return failure === null ? { success: true, value: main } : { ...failure, value: main };
+  return failure === null
+    ? { success: true, value: main }
+    : { ...failure, value: main };
 }

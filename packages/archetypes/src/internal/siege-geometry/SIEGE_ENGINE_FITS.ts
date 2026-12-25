@@ -31,6 +31,11 @@ const SHARED: readonly Constraint[] = [
     reason: "The release rod is thinner than the timber that bears it.",
   },
   {
+    terms: { pinTravel: 1, pinDiameter: -0.5 },
+    minimum: 0,
+    reason: "The drawn release rod lets the arm go.",
+  },
+  {
     terms: { pouchWidth: 1, pouchWall: -2 },
     minimum: 0,
     reason: "The stone lies between the pouch's sides.",
@@ -39,12 +44,12 @@ const SHARED: readonly Constraint[] = [
 
 /**
  * How the moving parts of each engine pass its frame, all the way round and not
- * only at the ends of the arm's travel.
+ * only at the ends of the arm's travel, by what pulls its short arm.
  */
 export const SIEGE_ENGINE_FITS: Readonly<
-  Record<AutoMovieArchetypeSiegeEngine.Kind, readonly Constraint[]>
+  Record<AutoMovieArchetypeSiegeEngine.Pull, readonly Constraint[]>
 > = {
-  trebuchet: [
+  box: [
     ...SHARED,
     {
       terms: { mass: 1, armMass: -1, counterweight: -1 },
@@ -68,7 +73,7 @@ export const SIEGE_ENGINE_FITS: Readonly<
       reason: "The counterweight swings over the windlass.",
     },
   ],
-  mangonel: [
+  crew: [
     ...SHARED,
     {
       terms: { mass: 1, armMass: -1 },

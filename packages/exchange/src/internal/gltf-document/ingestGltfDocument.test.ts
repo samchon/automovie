@@ -16,7 +16,7 @@ import {
 import { ingestGltfDocument } from "./ingestGltfDocument";
 
 describe("ingestGltfDocument", (): void => {
-  test("keeps graph relationships, kinds and attached resource references", (): void => {
+  test("keeps graph relationships and attached resource references", (): void => {
     const document: Document = new Document();
     const mesh: Mesh = document.createMesh();
     const camera: Camera = document.createCamera().setType("perspective");
@@ -40,11 +40,8 @@ describe("ingestGltfDocument", (): void => {
     const panelNode: IAutoMovieNode = read("panel");
     const cameraNode: IAutoMovieNode = read("viewpoint");
     assert.equal(nodes.length, 6);
-    // A skin joint is a bone even when it carries a mesh.
-    assert.deepEqual(
-      [groupNode.kind, panelNode.kind, cameraNode.kind, read("joint").kind],
-      ["group", "mesh", "camera", "bone"],
-    );
+    assert.deepEqual([groupNode.mesh, groupNode.camera], [null, null]);
+    assert.equal(read("joint").mesh, panelNode.mesh);
     assert.deepEqual([groupNode.parent, panelNode.parent, cameraNode.parent], [null, groupNode.id, groupNode.id]);
     assert.deepEqual(panelNode.transform.translation, { x: 1, y: 2, z: 3 });
     assert.ok(panelNode.mesh !== null && cameraNode.camera !== null);

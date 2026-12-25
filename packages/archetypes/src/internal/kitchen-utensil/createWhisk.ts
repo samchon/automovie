@@ -9,12 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
 import { declareKitchenDraw } from "./declareKitchenDraw";
-
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-
-
 
 /**
  * A balloon whisk lying along `+Z` on the butt of its handle and on the belly
@@ -24,7 +20,8 @@ export function createWhisk(
   params: AutoMovieArchetypeKitchenUtensil.IWhiskParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, loops = 6, ...fixed } = params;
+  const { kind: _kind, location, id, loops = 6, colors, ...fixed } = params;
+  const painted = { ...KITCHEN_UTENSIL_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -66,7 +63,14 @@ export function createWhisk(
         wireDiameter: "The wire is a positive diameter.",
         mass: "The whisk has a positive mass.",
       },
-      // Both rows order the lengths and widths of the one head.
+      // Estimates, which stand until the author states the sizes.
+      open: {
+        rootWidth: [
+          scaled(0.6, handleDiameter),
+          "The wires leave the handle in a ring.",
+        ],
+      },
+      // The loops run forward to their crown and are fast in the handle.
       constraints: [
         {
           terms: { headLength: 1, headWidth: -0.5 },
@@ -74,9 +78,9 @@ export function createWhisk(
           reason: "Each loop reaches at least the radius of its crown.",
         },
         {
-          terms: { headWidth: 1, handleDiameter: -1 },
+          terms: { handleDiameter: 1, rootWidth: -1, wireDiameter: -1 },
           minimum: 0,
-          reason: "The loops are wider than the handle.",
+          reason: "The wires end within the handle.",
         },
       ],
     }),
@@ -91,7 +95,7 @@ export function createWhisk(
           from: { part: null, offset: { y: handleRadius } },
           to: neck,
         },
-        color: "#2b2f33",
+        color: painted.handle,
         surface: "plastic",
       },
       {
@@ -101,7 +105,7 @@ export function createWhisk(
           radius: wire,
           round: true,
           points: [
-            { x: scaled(0.3, handleDiameter), y: 0, z: 0 },
+            { x: scaled(0.5, quantity<Dimension>("rootWidth")), y: 0, z: 0 },
             {
               center: { x: 0, y: crown },
               radii: { x: half, y: half },
@@ -110,7 +114,7 @@ export function createWhisk(
             },
           ],
         },
-        color: "#cfd2d6",
+        color: painted.steel,
         surface: "steel",
       },
     ],
@@ -125,11 +129,12 @@ export function createWhisk(
       },
     ],
     // A path keeps the model's frame unless a connection gives it its copy's.
+    // The wires are fast in the handle and cross at the crown.
+    fits: [{ parts: ["handle", "wire"], depth: wire }],
     connections: [{ parent: { part: null }, child: { part: "wire" } }],
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -137,14 +142,11 @@ export function createWhisk(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: handleLength,
       },
       {
         id: "workingFace",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "handle",
           align: { y: "max" },
@@ -160,3 +162,6 @@ export function createWhisk(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;

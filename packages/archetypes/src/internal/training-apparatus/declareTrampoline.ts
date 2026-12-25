@@ -2,28 +2,31 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { touching } from "../contact-surfaces/touching";
-import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
-
-/** Authored radius of a spring's coil, metres. */
-const SPRING: number = 0.006;
+import { sheetOf } from "../yielding-parts/sheetOf";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A bed hung by a row of springs along each side inside a frame of four rails on
  * four legs.
+ *
+ * A bed whose cloth was measured is one limp sheet, fast along its four edges. Without
+ * that it is a plate that goes down as a whole, and the springs follow it.
  */
 export function declareTrampoline(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTrampoline.Dimension>,
-  params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id"> & {
-    readonly springs: AutoMovieArchetypeTrampoline.ISprings;
+  params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id" | "cloth" | "colors"> & {
+    readonly springs: Required<AutoMovieArchetypeTrampoline.ISprings>;
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.trampoline, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -31,8 +34,12 @@ export function declareTrampoline(
   const bedThickness = { dimension: "bedThickness" } as const;
   const railRadius = { dimension: "railRadius" } as const;
   const floor = { operator: "*", left: -1, right: height } as const;
-  // The regulation margin runs to the outside of the rail, not its axis.
-  const inset = { operator: "-", left: TRAMPOLINE_MARGIN, right: railRadius } as const;
+  // The margin runs to the outside of the rail, not its axis.
+  const inset = {
+    operator: "-",
+    left: { dimension: "margin" },
+    right: railRadius,
+  } as const;
   const rails = [
     { name: "left", from: "leg-3", to: "leg-1" },
     { name: "right", from: "leg-4", to: "leg-2" },
@@ -46,7 +53,15 @@ export function declareTrampoline(
     { name: "leg-3", x: "max", z: "min", out: { x: 1, z: -1 } },
     { name: "leg-4", x: "min", z: "min", out: { x: -1, z: -1 } },
   ] as const;
-  type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension>;
+  const half = { x: { operator: "*", left: 0.5, right: width }, z: { operator: "*", left: 0.5, right: length } } as const;
+  const edges = [
+    { id: "hemLeft", side: { x: 1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
+    { id: "hemRight", side: { x: -1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
+    { id: "hemFront", side: { x: 0, z: 1 }, along: { x: 1, y: 0, z: 0 }, run: width },
+    { id: "hemBack", side: { x: 0, z: -1 }, along: { x: 1, y: 0, z: 0 }, run: width },
+  ] as const;
+  const { cloth } = params;
+  const { radius } = params.springs;
   const springs = (
     [
       { name: "left", from: { x: "max", z: "min" }, to: { x: "max", z: "max" }, out: { x: 1, z: 0 }, count: params.springs.side },
@@ -55,27 +70,37 @@ export function declareTrampoline(
       { name: "back", from: { x: "min", z: "min" }, to: { x: "max", z: "min" }, out: { x: 0, z: -1 }, count: params.springs.end },
     ] as const
   ).flatMap(({ name, from, to, out, count }) =>
-    Array.from({ length: count }, (_, index): Element => ({
+    Array.from({ length: count }, (
+      _,
+      index,
+    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeTrampoline.Dimension> => ({
       id: `spring-${name}-${index + 1}`,
-      color: "#c3c7cc",
-      shape: {
-        type: "strut",
-        radius: SPRING,
-        from: {
-          part: "bed",
-          align: { ...from, y: "max" },
-          spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
-          // Its hook holds the bed's hem, a coil's radius in from the edge.
-          offset: { x: -out.x * SPRING, z: -out.z * SPRING },
-        },
-        to: {
-          part: "bed",
-          align: { ...from, y: "max" },
-          spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
-          offset: {
-            x: { operator: "*", left: out.x, right: inset },
-            z: { operator: "*", left: out.z, right: inset },
+      color: colors.springs,
+      radius,
+      from: {
+        part: "bed",
+        align: { ...from, y: "max" },
+        spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
+        // Its hook holds the bed's hem, a coil's radius in from the edge.
+        offset: { x: -out.x * radius, z: -out.z * radius },
+      },
+      // Straight out at rest, on the axis of the rail.
+      to: {
+        part: null,
+        spread: {
+          course: {
+            type: "line",
+            along: out.x === 0 ? "x" : "z",
+            align: "center",
+            length: out.x === 0 ? width : length,
           },
+          index,
+          count,
+        },
+        offset: {
+          x: { operator: "*", left: out.x, right: { operator: "+", left: half.x, right: inset } },
+          y: height,
+          z: { operator: "*", left: out.z, right: { operator: "+", left: half.z, right: inset } },
         },
       },
     })),
@@ -86,18 +111,17 @@ export function declareTrampoline(
     draw,
     parts: [
       {
-        // @todo Waits for the engine's sheet held by springs: a stretched cloth
-        // that gives way between elastic holders. Then the bed yields by its
-        // cloth and its springs in place of this stiff plate.
         id: "bed",
-        color: "#1d1d1f",
+        color: colors.bed,
         shape: { type: "box", width, height: bedThickness, depth: length },
+        ...sheetOf(cloth, "z", edges.map(({ id }) => id)),
       },
-      ...springs,
       ...rails.map(
-        ({ name, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
+        (
+          { name, from, to },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: `rail-${name}`,
-          color: "#3c6fb4",
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: railRadius,
@@ -107,9 +131,11 @@ export function declareTrampoline(
         }),
       ),
       ...legs.map(
-        ({ name, x, z, out }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
+        (
+          { name, x, z, out },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: name,
-          color: "#3c6fb4",
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: railRadius,
@@ -140,14 +166,44 @@ export function declareTrampoline(
         child: { part: "bed", align: { y: "max" } },
       },
     ],
+    lines: springs,
+    joints:
+      cloth === undefined
+        ? [
+            {
+              id: "dip",
+              kind: "slider",
+              at: {
+                part: null,
+                offset: { y: height },
+                facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+              },
+              travel: { dimension: "dip" },
+              carries: ["bed"],
+            },
+          ]
+        : [],
     sites: touching([
       {
         id: "bed",
-        kind: "surface",
         at: { part: "bed", align: { y: "max" } },
         width,
         depth: length,
       },
+      ...(cloth === undefined ? [] : edges).map(({ id, side, along, run }) => ({
+        id,
+        at: {
+          part: null,
+          offset: {
+            x: { operator: "*", left: side.x, right: half.x } as const,
+            y: height,
+            z: { operator: "*", left: side.z, right: half.z } as const,
+          },
+          facing: { out: { x: 0, y: 1, z: 0 }, along },
+        },
+        width: run,
+        depth: 4 * radius,
+      })),
     ]),
     physics: { mass, material: "steel" },
   };

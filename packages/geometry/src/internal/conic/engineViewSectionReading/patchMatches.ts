@@ -1,7 +1,6 @@
-
-import { samePrimal } from "./samePrimal";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import { samePrimal } from "./samePrimal";
 
 /** Check the control and weight snapshot, ignoring unused Hessians. */
 export function patchMatches(

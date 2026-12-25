@@ -2,16 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { STAGE_FOOTWEAR_REFERENCE } from "./STAGE_FOOTWEAR_REFERENCE";
 import { STAGE_FOOTWEAR_UNITS } from "./STAGE_FOOTWEAR_UNITS";
 import { declareStageFootwear } from "./declareStageFootwear";
-
-type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
 
 /** Declare an open stage shoe or sock. */
 export function createStageFootwearArchetype(
@@ -21,13 +17,14 @@ export function createStageFootwearArchetype(
   AutoMovieArchetypeStageFootwear.Affordance,
   Dimension
 > {
+  const { colors, kind, location, id, ...fixed } = params;
   return declareStageFootwear(
     withReference<Dimension>(
       {
         family: "stageFootwear",
         units: STAGE_FOOTWEAR_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: {
           ...authoredLimits<Dimension>(STAGE_FOOTWEAR_UNITS, {
             length: "Supply clear footwear cavity length in metres.",
@@ -35,14 +32,14 @@ export function createStageFootwearArchetype(
             height: "Supply footwear wall height above the sole in metres.",
             mass: "Supply the weighed footwear in kilograms.",
           }),
-          ...statedLimits<Dimension>(params, STAGE_FOOTWEAR_UNITS, {
+          ...authoredLimits<Dimension>(STAGE_FOOTWEAR_UNITS, {
             toeDepth: "The toe has a rounding.",
           }),
         },
-        laws: openLaws<Dimension>(params, {
-          // Authored: the toe rounds off over a quarter of the width.
+        laws: {
+          // Estimated: the toe rounds off over a quarter of the width.
           toeDepth: scaled(0.25, quantity<Dimension>("width")),
-        }),
+        },
         constraints: [
           {
             terms: { length: 1, toeDepth: -1, heelSeat: -1 },
@@ -61,11 +58,13 @@ export function createStageFootwearArchetype(
           },
         ],
         choices: {
-          kind: { value: params.kind, options: { shoe: {}, sock: {} } },
+          kind: { value: kind, options: { shoe: {}, sock: {} } },
         },
       },
-      STAGE_FOOTWEAR_REFERENCE[params.kind],
+      STAGE_FOOTWEAR_REFERENCE[kind],
     ),
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeStageFootwear.Dimension;

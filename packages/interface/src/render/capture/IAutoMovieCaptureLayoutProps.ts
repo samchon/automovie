@@ -1,3 +1,4 @@
+import type { IAutoMovieRasterLabelFont } from "../scene/IAutoMovieRasterLabelFont";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 
 /**
@@ -39,4 +40,7 @@ export interface IAutoMovieCaptureLayoutProps {
    * the caption strip; empty for one line.
    */
   captions: readonly string[];
+
+  /** The font of the captions. Absent, the built-in set of ASCII letters. */
+  labelFont?: IAutoMovieRasterLabelFont;
 }

@@ -1,7 +1,10 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanEar } from "./IHumanEar";
 import { rootHumanEar } from "./rootHumanEar";
 
@@ -11,15 +14,16 @@ const POINTS: number = 48;
 /**
  * The hollow lies this far under the floor of the concha and outside its wall, so
  * the two skins do not pass into each other. Where the head's skin runs over this
- * way under the floor, nothing is taken from it. Millimetres.
+ * way under the floor, nothing is taken from it. These ways are shares of the
+ * breadth of the ear's plate.
  */
-const UNDER: number = 6;
-const CLEAR: number = 3;
-const ASIDE: number = 5.5;
+const UNDER: number = 0.1734;
+const CLEAR: number = 0.0867;
+const ASIDE: number = 0.159;
 /** Share of the way from the rim to the edge that the auricle covers on the head. */
-const COVER: number = 0.6;
-/** It is open this far over the rim of the concha, in millimetres. */
-const OPEN: number = 12;
+const COVER: number = 0.3;
+/** It is open this far over the rim of the concha, as a share of that breadth. */
+const OPEN: number = 0.3468;
 
 /**
  * Draw the hollow that the left ear leaves in the head, for the concha lies
@@ -27,7 +31,9 @@ const OPEN: number = 12;
  * shell of the auricle, so the ear covers all of its walls.
  */
 export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISketch {
-  const { middle, narrow } = ear;
+  const { middle, narrow, wide } = ear;
+  const aside: number = ASIDE * wide;
+  const open: number = OPEN * wide;
   const columns: readonly (readonly AutoMovieVector3Tuple[])[] = Array.from({ length: POINTS }, (_, i) => {
     const turn: number = i / POINTS;
     const [foot, rim, behind, edge] = [ear.foot(turn), ear.rim(turn), ear.behind(turn), ear.edge(turn)];
@@ -41,17 +47,17 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
     const cover: number = far(rim) + COVER * Math.max(0, far(edge) - far(rim));
     const wall = (point: AutoMovieVector3Tuple): number => {
       const shell: number = far(behind) - narrow * (behind[2] - point[2]);
-      const half: number = Math.min(far(point) + ASIDE, (far(point) + shell) / 2);
-      // Under an overhanging wall it runs halfway to the edge, never along the wall itself.
-      const kept: number = Math.max((far(point) + far(edge)) / 2, cover);
-      return half + root * (Math.min(far(point) + ASIDE, kept) - half);
+      const half: number = Math.min(far(point) + aside, (far(point) + shell) / 2);
+      // Under an overhanging wall it runs a third of the way to the edge, never along the wall itself.
+      const kept: number = Math.max((2 * far(point) + far(edge)) / 3, cover);
+      return half + root * (Math.min(far(point) + aside, kept) - half);
     };
     const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
-    const over: number = smoothHumanShare((ear.head(foot[0], foot[1]) - foot[2] + CLEAR) / CLEAR);
-    const low: number = Math.min(middle[2], foot[2]) - over * UNDER;
+    const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
+    const low: number = Math.min(middle[2], foot[2]) - over * UNDER * wide;
     return [
       at(0.5 * wall(foot), low), at(0.85 * wall(foot), low), at(wall(foot), foot[2]), at(wall(rim), rim[2]),
-      at(wall(rim), rim[2] + OPEN), at(0.5 * wall(rim), rim[2] + OPEN),
+      at(wall(rim), rim[2] + open), at(0.5 * wall(rim), rim[2] + open),
     ];
   });
   const mean = (k: number): AutoMovieVector3Tuple =>

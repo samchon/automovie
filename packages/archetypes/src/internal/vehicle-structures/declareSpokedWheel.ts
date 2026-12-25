@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
@@ -9,14 +10,13 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { ISpokedWheel } from "./ISpokedWheel";
 
-type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;
-
 /**
  * A wheel one can look through: a tyre, a rim, a bored hub and spokes between the
  * hub and the rim. `moving` names all of it, for the joint it spins on to carry.
  */
 export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
   parts: Node<IAutoMovieModelElement, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
   repeats: Node<IAutoMovieModelRepeat, D>[];
   moving: string[];
@@ -32,7 +32,11 @@ export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
     width: IAutoMovieModelDeclaration.IBind<number, D>,
   ) => ({
     type: "tube" as const,
-    stations: [scaled(-0.5, width), scaled(0.5, width)].map((y) => ({ y, outer, inner })),
+    stations: [scaled(-0.5, width), scaled(0.5, width)].map((y) => ({
+      y,
+      outer,
+      inner,
+    })),
   });
   return {
     parts: [
@@ -51,6 +55,8 @@ export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
         },
       },
     ],
+    // The spokes' flat ends stand in the round hub and rim.
+    fits: [{ parts: [`${id}-rim`, hub, spoke], depth: build.spoke }],
     connections: [id, `${id}-rim`, hub].map((part) => ({ parent: at, child: { part } })),
     repeats: [{ parts: [spoke], at: { part: hub }, course: { type: "circle" }, count: build.spokes }],
     moving: [
@@ -61,3 +67,5 @@ export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
     ],
   };
 }
+
+type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;

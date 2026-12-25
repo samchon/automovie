@@ -2,7 +2,11 @@ import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
 import { gcd } from "./gcd";
 
-/** Multiply two fractions into a reduced fraction. */
+/**
+ * Multiply two fractions into a reduced fraction.
+ *
+ * @reference [CPython](https://github.com/python/cpython): the product of two fractions
+ */
 export function multiplyMotionKeyFractions(
   a: IMotionKeyFraction,
   b: IMotionKeyFraction,

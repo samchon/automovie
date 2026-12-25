@@ -7,7 +7,7 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
  * Godot 7c97c297793c camera_attributes.cpp:385–405.
  */
 export interface IAutoMovieShotExposure {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /**
    * Lens f-number.
    *

@@ -8,8 +8,6 @@ import { sum } from "../authored-measures/sum";
 import type { CarDimension } from "./CarDimension";
 import type { ICarLayout } from "./ICarLayout";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * The rear side door's edge over the wheel, a lip outside the arch: a straight
  * line that touches the lip's round, from the floor up to the door's trailing
@@ -45,3 +43,5 @@ export function cutCarRearDoor(
     },
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

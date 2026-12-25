@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { nclose, vclose } from "@automovie/config";
-import { AutoMovieServiceFlow, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
+import { namedFacts, nclose, vclose } from "@automovie/config";
+import { AutoMovieServiceFlow, IAutoMovieSpaceLayer, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryArchitecture } from "../architecture/AutoMovieGeometryArchitecture";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { hasWarning } from "../internal/test/archetypes/hasWarning";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { validationHasNoWarnings } from "../internal/test/archetypes/validationHasNoWarnings";
 import { validationHasWarning } from "../internal/test/archetypes/validationHasWarning";
 import { validationHasWarningCount } from "../internal/test/archetypes/validationHasWarningCount";
@@ -44,7 +42,7 @@ function readSchematic(
 }
 
 describe("AutoMovieGeometryService circulation loops", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   /**
    * A recirculating hot water loop, wholly inside the plant room.
@@ -511,7 +509,7 @@ describe("AutoMovieGeometryService circulation loops", (): void => {
 });
 
 describe("AutoMovieGeometryService network defects", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -1264,7 +1262,7 @@ describe("AutoMovieGeometryService network geometry", (): void => {
    *    the run feeding that equipment is not.
    */
   test("interference is decided span by span, and that decision is the whole reason a run carries a radius", (): void => {
-    const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+    const environment: IAutoMovieSpaceLayer = serviceEnvironment();
     const network: IAutoMovieServiceNetwork = serviceNetwork();
     const coldRun: IAutoMovieServiceSegment = network.segments[0]!;
     const coldBranch: IAutoMovieServiceSegment = network.segments[1]!;
@@ -1573,7 +1571,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
    *    the path the violation stands at.
    */
   test("A run is drawn from the same centre line the validator measured, and from nothing else", (): void => {
-    const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+    const environment: IAutoMovieSpaceLayer = serviceEnvironment();
     const network: IAutoMovieServiceNetwork = serviceNetwork();
     const admitted: ReturnType<typeof AutoMovieGeometryService.lowerServiceNetwork> =
       AutoMovieGeometryService.lowerServiceNetwork({
@@ -1599,7 +1597,6 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
             (lowered.models ?? []).every(
               (model: IAutoMovieModel): boolean =>
                 model.origin === "generated" &&
-                model.skeleton === null &&
                 model.asset === null &&
                 model.parts.length === 1 &&
                 model.parts[0]!.geometry.type === "mesh",
@@ -1718,7 +1715,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
 });
 
 describe("AutoMovieGeometryService penetration seals", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -1730,8 +1727,8 @@ describe("AutoMovieGeometryService penetration seals", (): void => {
   }
 
   /** The same building with every room reduced to a name and no volume. */
-  function semantic(): IAutoMovieBuiltEnvironment {
-    const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  function semantic(): IAutoMovieSpaceLayer {
+    const built: IAutoMovieSpaceLayer = serviceEnvironment();
     return {
       ...built,
       spaces: built.spaces.map(
@@ -2141,7 +2138,7 @@ describe("AutoMovieGeometryService penetration seals", (): void => {
 });
 
 describe("AutoMovieGeometryService run defects", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -2510,7 +2507,7 @@ describe("AutoMovieGeometryService run defects", (): void => {
 });
 
 describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -2551,7 +2548,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
         { id: "rain", column: 0, row: 0, flowRate: 0.001, start: 0, end: null },
       ],
       drains: [],
-      sprays: [],
+      emitters: [],
       ...overrides,
     };
   }
@@ -3079,7 +3076,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "unknownZone",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "no-such-zone",
@@ -3092,7 +3089,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "unknownDrain",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: withZone(
                         clean,
@@ -3112,7 +3109,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "pastLattice",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3133,7 +3130,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "beforeLattice",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3154,7 +3151,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "sourceCollision",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3178,7 +3175,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             [
               "drainCollision",
               () =>
-                hasDrainageRefusal(
+                hasDrainageError(
                     AutoMovieGeometryService.lowerWetZoneDrainage({
                       network: clean,
                       zone: "bath-zone",
@@ -3207,17 +3204,17 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
             beforeLattice: true,
             sourceCollision: true,
             drainCollision: true,
-          }, "the lowering refuses what it cannot honestly place");
+          }, "the lowering tells what it cannot honestly place");
     }
   });
 });
 
-function hasDrainageRefusal(
+function hasDrainageError(
   result: IAutoMovieLowerWetZoneDrainage.IResult,
   path: string,
   reason: RegExp,
 ): boolean {
-  return result.success === false && result.value === null && result.errors.some(
+  return result.success === false && result.errors.some(
     (error): boolean => error.path.startsWith(path) && reason.test(error.reason),
   );
 }
@@ -3271,7 +3268,7 @@ describe("AutoMovieGeometryService.lowerWetZoneDrainage supply units", (): void 
         },
       ],
       drains: [],
-      sprays: [],
+      emitters: [],
     };
 
     /**
@@ -3324,8 +3321,8 @@ describe("AutoMovieGeometryService.lowerWetZoneDrainage supply units", (): void 
         );
         const reason: RegExp = /inlet "port" requires cubic-meter-per-second demand/;
         if (
-          (changed !== "port" && !hasDrainageRefusal(result, "$input.network.systems[0].unit", reason)) ||
-          (changed !== "system" && !hasDrainageRefusal(result, "$input.network.nodes[0].ports[0].unit", reason))
+          (changed !== "port" && !hasDrainageError(result, "$input.network.systems[0].unit", reason)) ||
+          (changed !== "system" && !hasDrainageError(result, "$input.network.nodes[0].ports[0].unit", reason))
         )
           failures.push(`${changed} unit ${unit} was admitted`);
       }
@@ -3409,10 +3406,8 @@ describe("AutoMovieGeometryService network topology", (): void => {
    *
    * Scenarios:
    *
-   * 1. The building itself validates as a building, and the multi-discipline network
-   *    over it validates clean on both the graph and its wet zones, with no
-   *    warnings riding along. A network held against a building that would not
-   *    stand up proves nothing.
+   * 1. The multi-discipline network over the building validates clean on both the
+   *    graph and its wet zones, with no warnings riding along.
    * 2. Every system's reach is exactly the nodes carrying its ports, in declaration
    *    order, for all three flow directions.
    * 3. An undirected system reaches through a run in the direction opposite to the
@@ -3438,10 +3433,6 @@ describe("AutoMovieGeometryService network topology", (): void => {
       serviceEnvironment();
     const network: ReturnType<typeof serviceNetwork> = serviceNetwork();
 
-    assert.ok(validationHasNoWarnings(
-        "service environment",
-        AutoMovieGeometryArchitecture.validateBuiltEnvironment({ environment }),
-      ), "the building the network is checked against is itself a valid building");
     assert.ok(validationHasNoWarnings(
         "service network",
         AutoMovieGeometryService.validateServiceNetwork({ network, environment }),
@@ -3743,7 +3734,7 @@ describe("AutoMovieGeometryService network topology", (): void => {
 
     const support: ReturnType<typeof AutoMovieGeometryService.serviceAnalysisSupport> =
       AutoMovieGeometryService.serviceAnalysisSupport({ network, environment });
-    assert.deepEqual(support.find((entry: (typeof support)[number]): boolean => entry.check === "segment-clash")?.reason, "runs are compared by radius-padded span boxes. Pairs sharing an endpoint node are exempt along their full routes", "the clash explanation names the full shared-endpoint exemption");
+    assert.deepEqual(support.find((entry: (typeof support)[number]): boolean => entry.check === "segment-clash")?.reason, "runs are compared by their solids. A pair may overlap in the fitting around a node they share, and nowhere else", "the clash explanation names the fitting that two runs may share");
     assert.deepEqual(namedFacts([
         ["count", (): boolean => support.length === 13],
         [

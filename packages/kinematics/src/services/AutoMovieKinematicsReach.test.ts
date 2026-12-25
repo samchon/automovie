@@ -39,7 +39,7 @@ describe("What a chain can never reach", (): void => {
   const near = (value: number, wanted: number): void => assert.ok(Math.abs(value - wanted) < 1e-9, `${value} in place of ${wanted}`);
   /** Links in a row, 1 metre apart along +Y, each with the given axes. */
   const chain = (joints: readonly (readonly IAutoMovieRigAxis[])[]): IAutoMovieRig => ({
-    type: "rig", id: "chain", location: { file: "chain.ts", line: 1, column: 1 },
+    type: "rig", id: "chain",
     links: [...joints, []].map((_, index) => ({ id: `l${index}`, mass: null, solids: [] })),
     joints: joints.map((axes, index) => ({
       id: `j${index}`, parent: `l${index}`, child: `l${index + 1}`,

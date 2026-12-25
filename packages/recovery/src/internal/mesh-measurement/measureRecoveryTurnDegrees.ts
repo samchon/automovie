@@ -11,6 +11,7 @@ export function measureRecoveryTurnDegrees(
   const lengths: number = Math.hypot(...a) * Math.hypot(...b);
   if (lengths === 0 || lengths === Infinity) return null;
   const cosine: number =
-    a.reduce((sum: number, x: number, k: number): number => sum + x * b[k]!, 0) / lengths;
+    a.reduce((sum: number, x: number, k: number): number => sum + x * b[k]!, 0) /
+      lengths;
   return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
 }

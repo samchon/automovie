@@ -1,6 +1,6 @@
 import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
-  IAutoMovieCompiledFormation,
+  IAutoMovieCompiledPopulation,
   IAutoMovieFormationMotionState,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,7 +23,7 @@ import { ROOT_ORIGIN } from "./ROOT_ORIGIN";
  * sharing one placement law avoids independently rounded coordinates.
  */
 export function prepareFormationSpacingOffset(
-  anchor: IAutoMovieCompiledFormation["anchor"],
+  anchor: IAutoMovieCompiledPopulation["anchor"],
   baseFacingDeg: number,
 ): (spacing: IAutoMovieFormationMotionState.ISpacingScale) =>
   (point: IAutoMovieVector3, target?: THREE.Vector3) => THREE.Vector3 {

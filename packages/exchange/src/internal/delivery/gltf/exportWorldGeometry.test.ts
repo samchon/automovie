@@ -1,7 +1,5 @@
 import { nclose } from "@automovie/config";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieExportDelivery,
   IAutoMovieExportFile,
   IAutoMovieExportModel,
@@ -30,6 +28,7 @@ import { describe, test } from "vitest";
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createSkinRig } from "../../test/export/createSkinRig";
 
 interface IImported {
   root: Root;
@@ -300,7 +299,7 @@ describe("world geometry after independent glTF import", (): void => {
         { ...link, id: "coat", transform: at(3), geometry: { type: "mesh", mesh: coat } },
       ];
       // Reverse the palette relative to part order. Only the tail moved from bind.
-      coat.partSkin = {
+      coat.skin = {
         joints: ["tail", "rump"], binds: [at(3), at(1)],
         boneIndices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
         weights: [1, 0, 0, 0, 0.75, 0.25, 0, 0, 1, 0, 0, 0],
@@ -329,13 +328,8 @@ describe("world geometry after independent glTF import", (): void => {
     "edits a humanoid's joint and shape together and detects a dropped bank in %s",
     async (format: "glb" | "gltf"): Promise<void> => {
       const person: IAutoMovieModel = createExportModel();
-      const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head"];
-      person.skeleton = {
-        id: "figure",
-        bones: names.map((bone: AutoMovieHumanoidBone, i: number): IAutoMovieBone => ({
-          bone, parent: names[i - 1] ?? null, rest: at(i === 0 ? 1 : 0.5), constraint: null,
-        })),
-      };
+      const names: string[] = ["hips", "spine", "chest", "neck", "head"];
+      person.rig = createSkinRig(names.map((name, i) => [name, names[i - 1] ?? null, i === 0 ? 1 : 0.5]));
       const face: IAutoMovieMesh = marker();
       person.parts[0]!.transform = at(3);
       person.parts[0]!.geometry = { type: "mesh", mesh: face };

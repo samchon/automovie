@@ -22,9 +22,12 @@ import { readGltfNodeTransform } from "./readGltfNodeTransform";
 export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
   const nodes: Node[] = doc.getRoot().listNodes();
   const opened: Set<Node> = new Set<Node>();
-  const parents: Map<Node, Node> = indexGltfParents(nodes, (node: Node): void => {
-    opened.add(node);
-  });
+  const parents: Map<Node, Node> = indexGltfParents(
+    nodes,
+    (node: Node): void => {
+      opened.add(node);
+    },
+  );
   const places: Map<Node, number> = new Map<Node, number>(
     nodes.map((node: Node, place: number): [Node, number] => [node, place]),
   );

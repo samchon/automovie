@@ -55,11 +55,6 @@ const COUNTER_LIMITS = authoredLimits<Dimension>(RETAIL_CHECKOUT_UNITS, {
 
 const SCANNER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { headWidth: 1, headBackWidth: -1 },
-    minimum: 0,
-    reason: "The head tapers from its window to its back.",
-  },
-  {
     terms: { headBackWidth: 1, headChamfer: -2 },
     minimum: 0,
     reason: "Both chamfers fit across the back of the head.",
@@ -80,34 +75,9 @@ const SCANNER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "The grip and the trigger lie under the head.",
   },
   {
-    terms: { handleLength: 1, handleLean: -1 },
-    minimum: 0,
-    reason: "The grip rises more steeply than it leans.",
-  },
-  {
-    terms: { handleLength: 1, triggerHeight: -1 },
-    minimum: 0,
-    reason: "The trigger ends above the foot.",
-  },
-  {
-    terms: { handleWidth: 1, triggerWidth: -1 },
-    minimum: 0,
-    reason: "The trigger is no wider than the grip.",
-  },
-  {
     terms: { triggerDepth: 1, triggerTravel: -1 },
     minimum: 0,
     reason: "A full press ends at the grip.",
-  },
-  {
-    terms: { headWidth: 1, headChamfer: -2, windowWidth: -1 },
-    minimum: 0,
-    reason: "The scan window lies on the flat of the head's front.",
-  },
-  {
-    terms: { headHeight: 1, headChamfer: -2, windowHeight: -1 },
-    minimum: 0,
-    reason: "The scan window lies between the head's chamfers.",
   },
 ];
 
@@ -123,35 +93,14 @@ const COUNTER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "The belt fits in the counter's depth.",
   },
   {
-    terms: { depth: 1, scannerWidth: -1 },
-    minimum: 0,
-    reason: "The scanner glass fits in the counter's depth.",
-  },
-  {
     terms: { beltLength: 1, beltThickness: -1 },
     minimum: 0,
     reason: "The belt runs between two rollers of its thickness.",
   },
   {
-    terms: { inlayProud: 1, topThickness: 1, beltThickness: -1 },
-    minimum: 0,
-    reason: "The belt is let into the top plate.",
-  },
-  {
     terms: { height: 1, topThickness: -1, inlayProud: -1, toeKick: -1 },
     minimum: 0,
     reason: "The body stands between the toe kick and the top plate.",
-  },
-  {
-    terms: {
-      height: 1,
-      topThickness: -1,
-      inlayProud: -1,
-      toeKick: -1,
-      ledgeThickness: -1,
-    },
-    minimum: 0,
-    reason: "The customer ledge is fixed to the body.",
   },
   {
     terms: { length: 1, toeRecess: -2 },
@@ -175,6 +124,17 @@ const COUNTER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
+/** What ties the sizes of each kind. */
+const CONSTRAINTS: Readonly<
+  Record<
+    AutoMovieArchetypeRetailCheckout.IParams["kind"],
+    readonly IAutoMovieModelConstraint<Dimension>[]
+  >
+> = {
+  barcodeScanner: SCANNER_CONSTRAINTS,
+  checkoutCounter: COUNTER_CONSTRAINTS,
+};
+
 /** The dimensions of the retail checkout family. */
 export function drawRetailCheckout(
   params: AutoMovieArchetypeRetailCheckout.IParams,
@@ -188,8 +148,7 @@ export function drawRetailCheckout(
     units: RETAIL_CHECKOUT_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    constraints:
-      kind === "barcodeScanner" ? SCANNER_CONSTRAINTS : COUNTER_CONSTRAINTS,
+    constraints: CONSTRAINTS[kind],
     choices: {
       kind: {
         value: kind,

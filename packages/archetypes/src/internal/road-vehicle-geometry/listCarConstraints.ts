@@ -1,8 +1,8 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
+import type { ICarTraits } from "./ICarTraits";
 
 type Row = IAutoMovieModelConstraint<CarDimension>;
 
@@ -10,7 +10,11 @@ type Row = IAutoMovieModelConstraint<CarDimension>;
 const ARCH = { wheelDiameter: -0.5, wheelClearance: -1 } as const;
 
 /** The top of an arch above the ground, over a wheel at full bump. */
-const CROWN = { wheelDiameter: -1, bumpTravel: -1, wheelClearance: -1 } as const;
+const CROWN = {
+  wheelDiameter: -1,
+  bumpTravel: -1,
+  wheelClearance: -1,
+} as const;
 
 /**
  * The rows that keep each wheel arch between the parts beside it. A front wheel
@@ -18,11 +22,17 @@ const CROWN = { wheelDiameter: -1, bumpTravel: -1, wheelClearance: -1 } as const
  * which a declaration cannot ask for, so the cases read it.
  */
 export function listCarConstraints(
-  kind: AutoMovieArchetypeCar.Kind,
+  { rows, rear, parted, sliding }: ICarTraits,
   build: ICarBuild,
   engine: boolean,
 ): readonly Row[] {
-  const wheelhouse = (id: "frontWheelhouse" | "rearWheelhouse", end: string): Row => ({
+  /** The windows' lower edge above the ground, which a bed's rail is for its cab. */
+  const belt: Row["terms"] =
+    rear === "bed" ? { bedFloor: 1, bedDepth: 1 } : { beltHeight: 1 };
+  const wheelhouse = (
+    id: "frontWheelhouse" | "rearWheelhouse",
+    end: string,
+  ): Row => ({
     terms: { [id]: 1, wheelInset: -1, tyreWidth: -1 },
     minimum: build.hub.cap + build.sheet.liner,
     reason: `The ${end} wheelhouse is deeper than its tyre is wide.`,
@@ -44,43 +54,38 @@ export function listCarConstraints(
       reason: "The front door hangs behind the front wheel arch.",
     },
     {
-      terms:
-        kind === "pickup"
-          ? { bedFloor: 1, bedDepth: 1, bonnetDrop: -1, bumperTop: -1 }
-          : { beltHeight: 1, bonnetDrop: -1, bumperTop: -1 },
+      terms: { ...belt, bonnetDrop: -1, bumperTop: -1 },
       minimum: build.sheet.liner,
       reason: "The bonnet's leading edge lies over the bumper.",
     },
     {
-      terms:
-        kind === "pickup"
-          ? { bedFloor: 1, bedDepth: 1, floorHeight: -1, windowHeight: -1 }
-          : kind === "van"
-            ? { beltHeight: 1, sideStep: -1, windowHeight: -1 }
-            : { beltHeight: 1, floorHeight: -1, windowHeight: -1 },
+      terms: { ...belt, [sliding ? "sideStep" : "floorHeight"]: -1, windowHeight: -1 },
       minimum: 0,
       reason: "A side window goes down into its door.",
     },
     wheelhouse("frontWheelhouse", "front"),
     wheelhouse("rearWheelhouse", "rear"),
-    kind === "pickup"
-      ? {
-          terms: { bedFloor: 1, bedDepth: 1, ...CROWN },
-          minimum: build.sheet.liner,
-          reason: "The bed's rail lies over the wheel arch.",
-        }
-      : {
-          terms: { beltHeight: 1, ...CROWN },
-          minimum: build.sheet.liner,
-          reason: "The belt line lies over the wheel arch.",
-        },
-    ...(kind === "sedan" || kind === "hatchback"
+    {
+      terms: { ...belt, ...CROWN },
+      minimum: build.sheet.liner,
+      reason:
+        rear === "bed"
+          ? "The bed's rail lies over the wheel arch."
+          : "The belt line lies over the wheel arch.",
+    },
+    ...(!parted
       ? [
-          {
-            terms: { rearDoorAxle: -1, wheelDiameter: 0.5, wheelClearance: 1 },
-            minimum: 0,
-            reason: "The rear door ends over the rear wheel arch.",
-          },
+          rows === 2
+            ? {
+                terms: { rearDoorAxle: -1, wheelDiameter: 0.5, wheelClearance: 1 },
+                minimum: 0,
+                reason: "The rear door ends over the rear wheel arch.",
+              }
+            : {
+                terms: { wheelbase: 1, doorAxle: -1, frontDoor: -1, ...ARCH },
+                minimum: build.sheet.liner,
+                reason: "The doors end ahead of the rear wheel arch.",
+              },
           {
             // From the firewall back to the hinge.
             terms: { footwell: 1, pillarSeat: 1, frontDoor: -1 },
@@ -116,7 +121,7 @@ export function listCarConstraints(
             : []),
         ]
       : []),
-    ...(kind === "pickup"
+    ...(rear === "bed"
       ? [
           {
             terms: { bedWidth: 0.5, width: -0.5, rearWheelhouse: 1 },
@@ -125,20 +130,22 @@ export function listCarConstraints(
           },
         ]
       : []),
-    ...(kind === "van"
+    ...(rear === "room" || (rear === "bed" && rows === 1)
       ? [
           {
-            // The opening's rear edge less the lined arch's front edge.
+            // The cab's end, or a sliding door's opening behind it, less the arch's front.
             terms: {
               wheelbase: 1,
               frontOverhang: 1,
               length: -1,
-              loadLength: 1,
-              sideDoorWidth: -1,
+              [rear === "room" ? "loadLength" : "bedLength"]: 1,
+              ...(sliding ? { sideDoorWidth: -1 } : {}),
               ...ARCH,
             },
             minimum: build.sheet.liner - build.sheet.rear,
-            reason: "The sliding door's opening ends ahead of the rear wheelhouse.",
+            reason: sliding
+              ? "The sliding door's opening ends ahead of the rear wheelhouse."
+              : "The cab ends ahead of the rear wheelhouse.",
           },
         ]
       : []),

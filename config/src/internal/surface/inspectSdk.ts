@@ -7,8 +7,8 @@ import {
   type Project,
 } from "typescript/sync";
 
-import type { ISdkInventory } from "./ISdkInventory";
 import { classifySource } from "../workspace/classifySource.ts";
+import type { ISdkInventory } from "./ISdkInventory";
 import { collectDeclaredNames } from "./collectDeclaredNames.ts";
 import { prepareSdkShipped } from "./prepareSdkShipped.ts";
 import { sdkRelativePath } from "./sdkRelativePath.ts";
@@ -76,7 +76,11 @@ export function inspectSdk(
     if (declarations && !shipped("lib/" + entry))
       result.errors.push(`Excluded declaration entry ${entry}`);
     // A published entry may be a program that the package offers.
-    if (["test", "fixture"].includes(classifySource(prefix + entry)) || entry.startsWith("internal/") || bins.includes(entry))
+    if (
+      ["test", "fixture"].includes(classifySource(prefix + entry)) ||
+      entry.startsWith("internal/") ||
+      bins.includes(entry)
+    )
       result.errors.push(`Invalid SDK entry ${entry}`);
     const source: ts.SourceFile | undefined = project.program.getSourceFile(
       path.join(directory, entry),

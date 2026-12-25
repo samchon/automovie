@@ -17,5 +17,8 @@ export const KEY_RING_UNITS: Readonly<
   holeDiameter: "m",
   holeSetback: "m",
   bladeWidth: "m",
+  bladeRoot: "m",
+  cornerRadius: "m",
+  play: "m",
   mass: "kg",
 };

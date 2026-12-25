@@ -1,5 +1,8 @@
 import { type IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
+import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IQuadraticFactor } from "../IQuadraticFactor";
 import type { IQuadraticIterationFactor } from "../IQuadraticIterationFactor";
@@ -18,26 +21,6 @@ import { readQuadraticInteriorConvergence } from "./readQuadraticInteriorConverg
 import { readQuadraticInteriorStepLength } from "./readQuadraticInteriorStepLength";
 import { shiftQuadraticInterior } from "./shiftQuadraticInterior";
 import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
-import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
-import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
-import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
-
-interface IInteriorSolveBuffers {
-  n: number;
-  m: number;
-  originalCount: number;
-  slab: Float64Array;
-  h: Float64Array;
-  applied: Float64Array;
-  constantRhs: Float64Array;
-  residuals: IQuadraticResiduals;
-  step: IQuadraticStepWorkspace;
-  previous: IAutoMovieQuadraticState;
-  dualSums: Float64Array;
-  readingA: IAutoMovieMeasureQuadraticState.IResult;
-  readingB: IAutoMovieMeasureQuadraticState.IResult;
-  schur: IQuadraticStepSchur;
-}
 
 /**
  * Solve an equilibrated conic program by homogeneous predictor-corrector.
@@ -48,6 +31,8 @@ interface IInteriorSolveBuffers {
  * the program with a zero equality and unit nonnegative diagonal; `null`
  * records a failed factorization.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the
+ * predictor-corrector and its end
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
  * @see {@link
@@ -318,6 +303,23 @@ export function solveQuadraticInterior(
   } finally {
     iterationFactor?.release();
   }
+}
+
+interface IInteriorSolveBuffers {
+  n: number;
+  m: number;
+  originalCount: number;
+  slab: Float64Array;
+  h: Float64Array;
+  applied: Float64Array;
+  constantRhs: Float64Array;
+  residuals: IQuadraticResiduals;
+  step: IQuadraticStepWorkspace;
+  previous: IAutoMovieQuadraticState;
+  dualSums: Float64Array;
+  readingA: IAutoMovieMeasureQuadraticState.IResult;
+  readingB: IAutoMovieMeasureQuadraticState.IResult;
+  schur: IQuadraticStepSchur;
 }
 
 function createEmptyReading(

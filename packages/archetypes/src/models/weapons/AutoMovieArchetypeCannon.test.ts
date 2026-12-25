@@ -1,27 +1,22 @@
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { FIELD_GUN_CARRIAGE } from "../../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeCannon.test.ts",
-  line: 1,
-  column: 1,
-};
-
-const POUND: number = 0.45359237;
-const INCH: number = 0.0254;
+const POUND: number = AutoMovieArchetypeUnits.POUND;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
@@ -38,7 +33,6 @@ test("weighs each mortar as its piece and its bed", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCannon.create({
-          location: LOCATION,
           kind: "mortar",
           model,
         }),
@@ -53,7 +47,6 @@ test("runs a naval gun and its carriage back together by the authored recoil", (
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeCannon.create({
-        location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.cannon.navalGun,
       }, 1),
     ),
@@ -81,7 +74,6 @@ test("stands every naval truck on the deck and rolls it back without slipping, a
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCannon.create({
-          location: LOCATION,
           ...reference,
           frontWheelDiameter: fore,
           wheelDiameter: hind,
@@ -119,12 +111,11 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
   for (const [params, joint, raised, lowered] of [
     [inputs.swivelGun, "elevation", 30, -30],
     [{ ...inputs.swivelGun, length: 0.7, mass: 30 }, "elevation", 30, -30],
-    [inputs.swivelGun, "traverse", 180, -180],
     [inputs.navalGun, "elevation", 10, -5],
   ] as const) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeCannon.create({ location: LOCATION, ...params }, 1),
+        AutoMovieArchetypeCannon.create({ ...params }, 1),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -148,6 +139,25 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
   }
 });
 
+test("turns a swivel gun round and round in its socket", (): void => {
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(
+      requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeCannon.create({ ...FIREARM_SIEGE_INPUTS.cannon.swivelGun }, 1),
+        ),
+      ),
+      { tables: ["pose"], sites: [] },
+    ),
+  );
+  for (const turn of [540, -540])
+    assert.equal(
+      reader.read({ type: "pose", state: { traverse: [turn] } }).success,
+      true,
+      `${turn} degrees`,
+    );
+});
+
 describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   /** Its tube is 34.91 in from the trunnions to the muzzle's face (p. 19). */
   const TUBE: number = 34.91 * INCH;
@@ -165,7 +175,6 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCannon.create({
-          location: LOCATION,
           ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
         }),
       ),
@@ -199,8 +208,8 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
     const { publication, reader } = buildGun();
     const trunnions = affordance(publication, "elevation").frame.translation;
-    near(trunnions.y, 43.1 * INCH, "trunnions' height");
-    near(trunnions.z, -0.5 * INCH, "trunnions behind the axle");
+    near(trunnions.y, FIELD_GUN_CARRIAGE.trunnionHeight, "trunnions' height");
+    near(trunnions.z, -FIELD_GUN_CARRIAGE.trunnionBehind, "trunnions behind the axle");
     const part = assemblyParts(publication);
     for (const wheel of ["wheel-left", "wheel-right"]) {
       const disc = archetypeExtent(reader, "y", [part(wheel, "disc")]);
@@ -233,7 +242,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const front: number = archetypeExtent(reader, "z", [disc]).high;
     const muzzle: number = affordance(publication, "muzzle").frame.translation.z;
     near(muzzle - front, 5.91 * INCH, "muzzle ahead of the wheels (p. 74)");
-    near(muzzle, TUBE - 0.5 * INCH, "muzzle by the tube's table");
+    near(muzzle, TUBE - FIELD_GUN_CARRIAGE.trunnionBehind, "muzzle by the tube's table");
     near(
       front - archetypeExtent(reader, "z", ["trail"]).low,
       116.6 * INCH,
@@ -246,7 +255,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const { publication } = buildGun();
     const vent = affordance(publication, "vent");
     const lean: number = (80 * Math.PI) / 180;
-    near(vent.frame.translation.y, (43.1 + 10.3 / 2) * INCH, "on the breech's top");
+    near(vent.frame.translation.y, FIELD_GUN_CARRIAGE.trunnionHeight + (10.3 / 2) * INCH, "on the breech's top");
     near(
       vent.frame.translation.z,
       (34.91 -

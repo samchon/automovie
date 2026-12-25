@@ -1,12 +1,15 @@
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
-import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import type { IRecoveryVertexLink } from "../mesh-topology/IRecoveryVertexLink";
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
@@ -27,8 +30,10 @@ import { measureRecoveryHeights } from "./measureRecoveryHeights";
  * @param skin The indexed mesh with its canonical addresses.
  * @param axis The height direction, used when no scalar heights are given.
  * @param scalarHeights One height per vertex, in place of the axis.
- * @returns The critical vertices; a manifold flag marks a link of one cycle,
- *   and every other link stays an unresolved observation.
+ * @returns The critical vertices. The manifold flag marks a link of one cycle
+ *   and the border flag one of a simple path; any other link is no surface,
+ *   and the planar flag tells whether cuts on each side of the vertex still
+ *   show one.
  * @throws For a zero axis, heights or canonical addresses that do not align
  *   with the vertices, and an address out of range.
  * @see https://web.cs.ucdavis.edu/~hamann/BremerEdelsbrunnerHamannPascucci2004TVCG.pdf
@@ -137,7 +142,8 @@ export function findRecoveryCriticalVertices(
     const lower: number = components(true),
       upper: number = components(false);
     const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
-    const manifold: boolean = kind === "circle";
+    const manifold: boolean = kind === "circle",
+      border: boolean = kind === "path";
     const flat: boolean = [...link.keys()].some(
       (other: number): boolean => heights[other] === level,
     );
@@ -147,7 +153,7 @@ export function findRecoveryCriticalVertices(
       !flat &&
       !invalidStars.has(vertex) &&
       !invalidAliases.has(vertex) &&
-      kind === "path"
+      border
     ) {
       const opposite: boolean =
         (heights[ends[0]!]! < level && heights[ends[1]!]! > level) ||
@@ -171,6 +177,21 @@ export function findRecoveryCriticalVertices(
       // restriction, so the scalar is a local boundary-preserving chart coordinate.
       if (incidence) continue;
     }
+    // Every edge that leaves the plane then has one curve through it, and every
+    // sheet at the vertex reaches the plane, so none adds a curve of one point.
+    const planar: boolean =
+      !manifold &&
+      !border &&
+      !invalidStars.has(vertex) &&
+      !invalidAliases.has(vertex) &&
+      [...link.keys()].every((other: number): boolean =>
+        heights[other] === level || radialEdges.get(keyRecoveryMeshEdge(vertex, other))!.uses <= 2,
+      ) &&
+      walkRecoveryComponents(link.keys(), (other: number): Iterable<number> => link.get(other)!).every(
+        (sheet: number[]): boolean =>
+          sheet.some((other: number): boolean => heights[other] <= level) &&
+          sheet.some((other: number): boolean => heights[other] >= level),
+      );
     if (lower !== 1 || upper !== 1 || !manifold)
       events.push({
         vertex,
@@ -180,6 +201,8 @@ export function findRecoveryCriticalVertices(
         upper,
         flat,
         manifold,
+        border,
+        planar,
       });
   }
   return events.sort(

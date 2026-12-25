@@ -9,15 +9,15 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 import type { IAutoMovieSolidBlendChain } from "../solid/IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
-import type { IAutoMovieViewLoft } from "../loft/IAutoMovieViewLoft";
-import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
-import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
 import type { IAutoMovieSolidJoin } from "../solid/IAutoMovieSolidJoin";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
-import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
+import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
 
 /** What a construction is realized with and what comes out. */
 export namespace IAutoMovieGeometryRealization {
@@ -156,7 +156,10 @@ export namespace IAutoMovieGeometryRealization {
      * the reader to release its mesh and declaration references. An observer
      * exception propagates to the caller.
      */
-    onMesh?: (mesh: IAutoMovieConstructionRealization.IMesh, triangle: ITriangleReader) => void;
+    onMesh?: (
+      mesh: IAutoMovieConstructionRealization.IMesh,
+      triangle: ITriangleReader,
+    ) => void;
 
     /**
      * The skin's chord tolerance: the largest distance between a triangle and

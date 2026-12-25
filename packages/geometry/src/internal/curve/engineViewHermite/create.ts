@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { lowerFactor } from "./lowerFactor";
 import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { lowerFactor } from "./lowerFactor";
 
 /** Admit normalized source jets and an optional scalar hull bound. */
 export function create(
@@ -115,7 +115,8 @@ export function create(
     const transferable = (f: number): boolean => {
       const m: number = first[i]! * f;
       const a: number = second[i]! * f;
-      return inside(m, a) && inside((m * span) / span, (a * span * span) / span / span);
+      return inside(m, a) &&
+        inside((m * span) / span, (a * span * span) / span / span);
     };
     for (let step: number = 0; !transferable(factor) && step < 64; step++)
       factor = lowerFactor(factor);

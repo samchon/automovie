@@ -15,14 +15,9 @@
 // Copyright 2016 the V8 project authors. All rights reserved.
 // Licensed under the BSD-3-Clause license (https://github.com/v8/v8/blob/13.6.233.17/LICENSE).
 
-
 import { arcSineExcess } from "./arcSineExcess";
 import { highHalf } from "./highHalf";
 import { highWord } from "./highWord";
-
-const HALF_PI: number = 1.57079632679489655800; // 0x3FF921FB, 0x54442D18
-const HALF_PI_TAIL: number = 6.12323399573676603587e-17; // 0x3C91A626, 0x33145C07
-const QUARTER_PI: number = 7.85398163397448278999e-1; // 0x3FE921FB, 0x54442D18
 
 /**
  * Evaluate the arc sine of a number identically on every IEEE 754 binary64 host.
@@ -32,6 +27,8 @@ const QUARTER_PI: number = 7.85398163397448278999e-1; // 0x3FE921FB, 0x54442D18
  * the exactly rounded square root and 32-bit IEEE word access. The error is below one
  * unit in the last place.
  *
+ * @reference [V8](https://github.com/v8/v8): the arc sine as it adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the arc sine
  * @returns The angle in radians, from minus to plus half of pi, or NaN beyond one.
  */
 export function asinBinary64(x: number): number {
@@ -51,7 +48,16 @@ export function asinBinary64(x: number): number {
   else {
     const f: number = highHalf(s);
     const c: number = (z - f * f) / (s + f);
-    angle = QUARTER_PI - (2 * s * r - (HALF_PI_TAIL - 2 * c) - (QUARTER_PI - 2 * f));
+    angle =
+      QUARTER_PI - (2 * s * r -
+      (HALF_PI_TAIL -
+      2 * c) -
+      (QUARTER_PI -
+      2 * f));
   }
   return x > 0 ? angle : -angle;
 }
+const HALF_PI: number = 1.57079632679489655800; // 0x3FF921FB, 0x54442D18
+const HALF_PI_TAIL: number = 6.12323399573676603587e-17; // 0x3C91A626, 0x33145C07
+
+const QUARTER_PI: number = 7.85398163397448278999e-1; // 0x3FE921FB, 0x54442D18

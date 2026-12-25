@@ -1,10 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -15,11 +15,6 @@ import { roundedOutline } from "../device-parts/roundedOutline";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const METAL = "#6d7178";
-const GLASS = "#17191d";
 
 /**
  * A metal frame between two plates of glass, standing on its bottom edge with
@@ -33,6 +28,7 @@ export function declarePhone(
     "type" | "id" | "location" | "draw"
   >,
   build: AutoMovieArchetypePhone.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypePhone.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePhone.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -53,16 +49,18 @@ export function declarePhone(
       depth: scaled(sideButton.depth, thickness),
       travel: scaled(sideButton.travel, thickness),
     },
+    sideButton,
     { depth: frame, z: 0 },
-    { key: "#8d9299", plate: METAL },
+    { key: colors.key, plate: colors.frame },
   );
   const receiver = roundedOutline<Dimension>(
     scaled(earpiece.width, width),
     scaled(earpiece.height, height),
-    scaled(0.45 * earpiece.height, height),
+    scaled(earpiece.corner * earpiece.height, height),
     { x: 0, y: scaled(earpiece.y - 0.5, height) },
   );
   const lensRadius = scaled(lens.diameter / 2, width);
+  const lensX = scaled(lens.x ?? 0, width);
   const marks = [
     paintedMark<Dimension>(
       "display",
@@ -73,10 +71,16 @@ export function declarePhone(
         scaled(display.height, height),
         scaled(build.corner * display.width, width),
       ),
-      "#0b1526",
+      colors.display,
       [receiver],
     ),
-    paintedMark<Dimension>("earpieceMesh", "glass", "front", receiver, "#050506"),
+    paintedMark<Dimension>(
+      "earpieceMesh",
+      "glass",
+      "front",
+      receiver,
+      colors.earpiece,
+    ),
     paintedMark<Dimension>(
       "microphonePort",
       "body",
@@ -84,9 +88,9 @@ export function declarePhone(
       roundedOutline(
         scaled(build.microphone.width, width),
         scaled(build.microphone.depth, frame),
-        scaled(0.4 * build.microphone.depth, frame),
+        scaled(build.microphone.corner * build.microphone.depth, frame),
       ),
-      "#0d0e10",
+      colors.microphone,
     ),
   ];
   const pressed = {
@@ -98,13 +102,13 @@ export function declarePhone(
     ...header,
     name: "smartphone",
     parts: [
-      extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, METAL),
-      extrudedPart("glass", deviceOutline(build.corner), plate, GLASS),
-      extrudedPart("back", deviceOutline(build.corner), plate, "#2c2f33", [
-        circleOutline(lensRadius, { x: 0, y: scaled(lens.y - 0.5, height) }),
+      extrudedPart("body", deviceOutline(build.corner, { "x-max": key }), frame, colors.frame),
+      extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass),
+      extrudedPart("back", deviceOutline(build.corner), plate, colors.back, [
+        circleOutline(lensRadius, { x: lensX, y: scaled(lens.y - 0.5, height) }),
       ]),
       // Its rim stands clear of the opening's flat sides.
-      roundPart("lensGlass", scaled(0.94, lensRadius), plate, "#0a0f1c"),
+      roundPart("lensGlass", scaled(lens.glass, lensRadius), plate, colors.lens),
       ...key.parts,
       ...marks.map(({ part }) => part),
     ],
@@ -114,7 +118,7 @@ export function declarePhone(
       placeAt("back", { y: middle, z: scaled(-1, plateZ) }),
       placeAt(
         "lensGlass",
-        { y: scaled(lens.y, height), z: difference(plate, face) },
+        { x: lensX, y: scaled(lens.y, height), z: difference(plate, face) },
         undefined,
         { x: -90 },
       ),
@@ -124,7 +128,9 @@ export function declarePhone(
     joints: [
       {
         id: "sideButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: pressed,
         travel: scaled(sideButton.travel, thickness),
         carries: ["sideKey"],
@@ -134,9 +140,7 @@ export function declarePhone(
     sites: touching([
       ...declareDeviceGrips(build.hold),
       {
-        id: "screen",
-        kind: "surface",
-        direction: "normal",
+        id: "face",
         at: {
           part: null,
           offset: { y: middle, z: face },
@@ -147,17 +151,14 @@ export function declarePhone(
       },
       {
         id: "lens",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
-          offset: { y: scaled(lens.y, height), z: scaled(-1, face) },
+          offset: { x: lensX, y: scaled(lens.y, height), z: scaled(-1, face) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
       },
       {
-        id: "sideButtonPad",
-        kind: "surface",
+        id: "sideButtonPush",
         at: pressed,
         rides: "sideButton",
         width: scaled(sideButton.length, height),
@@ -165,8 +166,6 @@ export function declarePhone(
       },
       {
         id: "earpiece",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: scaled(earpiece.y, height), z: face },
@@ -177,8 +176,6 @@ export function declarePhone(
       },
       {
         id: "microphone",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { z: face },
@@ -189,27 +186,23 @@ export function declarePhone(
       },
       {
         id: "topEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: height },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: width,
       },
       {
         id: "selfiePinch",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { x: scaled(selfie.x, width), y: scaled(selfie.y, height) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: scaled(selfie.length, height),
       },
@@ -221,3 +214,5 @@ export function declarePhone(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypePhone.Dimension;

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,30 +13,20 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 
-type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-/** The colour of a ship's rails, posts and pedestal wood. */
-const RAIL: string = "#beac8d";
-
-/** Half of a width. */
-const half = (width: Dimension): Expr => scaled<Dimension>(0.5, quantity<Dimension>(width));
-
 /**
  * A ship's hull under and over the water, ruled between five stations, and the
  * rail along its deck, open at the boarding gap.
  *
- * @param topsides The colour of the hull over the water.
+ * @param colors The ship's colours.
  * @param posts Where the rail's posts stand along the straight of the deck, or
  *   nothing where they stand at equal steps.
  */
 export function declareShipHull(
-  topsides: string,
+  colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
   posts: readonly Expr[] | undefined,
 ): {
   parts: Part[];
+  fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   repeats: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
 } {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
@@ -53,14 +44,23 @@ export function declareShipHull(
     [fore, half("stemWidth"), half("quarterBeam"), half("beam")],
     [stem, half("stemWidth"), half("stemWidth"), half("stemWidth")],
   ];
-  const ring = (z: Expr, low: Expr, lower: Expr, high: Expr, upper: Expr): Point[] => [
+  const ring = (
+    z: Expr,
+    low: Expr,
+    lower: Expr,
+    high: Expr,
+    upper: Expr,
+  ): Point[] => [
     { x: scaled<Dimension>(-1, lower), y: low, z },
     { x: scaled<Dimension>(-1, upper), y: high, z },
     { x: upper, y: high, z },
     { x: lower, y: low, z },
   ];
   // The rail and its posts stand on the deck's very edge, wholly inboard.
-  const edge = (width: Dimension): Expr => difference<Dimension>(half(width), radius);
+  const edge = (width: Dimension): Expr => difference<Dimension>(
+    half(width),
+    radius,
+  );
   const at = (sign: number, x: Expr, y: Expr, z: Expr): Point => ({
     x: scaled<Dimension>(sign, x),
     y,
@@ -80,7 +80,10 @@ export function declareShipHull(
     { id: "port-aft", sign: 1, from: aft, to: before, ends: ["stern"] },
     { id: "port-fore", sign: 1, from: gate, to: fore, ends: ["stem"] },
   ];
-  const ends = { stern: [stern, edge("sternWidth")], stem: [stem, edge("stemWidth")] } as const;
+  const ends = {
+    stern: [stern, edge("sternWidth")],
+    stem: [stem, edge("stemWidth")],
+  } as const;
   const post = (id: string, sign: number, x: Expr, z: Expr): Part[] =>
     declareBars<Dimension>([
       {
@@ -88,7 +91,7 @@ export function declareShipHull(
         radius,
         from: { part: null, offset: at(sign, x, deck, z) },
         to: { part: null, offset: at(sign, x, top, z) },
-        color: RAIL,
+        color: colors.rail,
       },
     ]);
   return {
@@ -101,7 +104,7 @@ export function declareShipHull(
             ring(z, scaled<Dimension>(-1, own("draft")), bottom, 0, water),
           ),
         },
-        color: "#8b4e35",
+        color: colors.bottom,
       },
       {
         id: "hull-topsides",
@@ -109,7 +112,7 @@ export function declareShipHull(
           type: "loft",
           outer: stations.map(([z, , water, upper]) => ring(z, 0, water, deck, upper)),
         },
-        color: topsides,
+        color: colors.hull,
       },
       ...runs.flatMap(({ id, sign, from, to, ends: closed }): Part[] => [
         {
@@ -124,7 +127,7 @@ export function declareShipHull(
               ...(closed.includes("stem") ? [at(sign, ends.stem[1], top, stem)] : []),
             ],
           },
-          color: RAIL,
+          color: colors.rail,
         },
         ...closed.flatMap((end) => post(`post-${id}-${end}`, sign, ends[end][1], ends[end][0])),
         // Its copies stand along the straight of the deck.
@@ -154,9 +157,25 @@ export function declareShipHull(
             part: null,
             offset: at(1, difference<Dimension>(ends.stern[1], radius), top, stern),
           },
-          color: RAIL,
+          color: colors.rail,
         },
       ]),
+    ],
+    // The posts end in the middle of the rail, whose runs meet at the stern and the stem.
+    fits: [
+      {
+        parts: [
+          ...runs.flatMap(({ id, ends: closed }) => [
+            `rail-${id}`,
+            ...closed.map((end) => `post-${id}-${end}`),
+            ...(posts === undefined ? [`post-${id}`] : []),
+          ]),
+          ...(posts ?? []).flatMap((_, k) => [`post-starboard-${k}`, `post-port-${k}`]),
+          ...(posts === undefined ? [] : ["post-port-gate-aft", "post-port-gate-fore"]),
+          "rail-stern",
+        ],
+        depth: radius,
+      },
     ],
     repeats:
       posts === undefined
@@ -174,3 +193,14 @@ export function declareShipHull(
         : [],
   };
 }
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+/** Half of a width. */
+const half = (width: Dimension): Expr => scaled<Dimension>(
+  0.5,
+  quantity<Dimension>(width),
+);

@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 
 /**
- * One authored layout of each kind for display and for callers without a
- * measured specimen. No product was measured for it; every figure is an
- * authored choice.
+ * One layout of each kind for display and for callers without a measured
+ * specimen. Its sizes are estimates that an author can state over.
  */
 export const PET_BOWL_REFERENCE: AutoMovieArchetypePetBowl.IReference = {
   bowl: {
@@ -32,6 +31,6 @@ export const PET_BOWL_REFERENCE: AutoMovieArchetypePetBowl.IReference = {
     bagHeight: 0.28,
     wallThickness: 0.001,
     fill: 0.16,
-    mass: 0.9,
+    mass: 0.05,
   },
 };

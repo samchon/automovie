@@ -5,13 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BANDS";
-import { GOLF_CLUB_KINDS } from "../../../internal/sport-implements/GOLF_CLUB_KINDS";
 import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Public operations for Auto Movie Archetype Golf Club. */
+/** A golf club: a driver, an iron or a putter. */
 export namespace AutoMovieArchetypeGolfClub {
   /**
    * The kinds:
@@ -57,7 +58,7 @@ export namespace AutoMovieArchetypeGolfClub {
     | "mass";
 
   /**
-   * The figures the author may leave out, metres unless stated:
+   * The figures the author may leave out of a club of a kind, metres unless stated:
    *
    * - `length`: from the heel's foot to the grip's end. A driver's and a putter's
    *   is drawn, and an iron's is the reference's.
@@ -90,10 +91,30 @@ export namespace AutoMovieArchetypeGolfClub {
     Record<Kind, Readonly<Partial<Record<Shape, number>>>>
   > = GOLF_CLUB_REFERENCE;
 
-  /** The parameters: the kind, its measured head, shaft and grip, and its angles. */
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `head`: the color of its `kind` stands before that of `COLORS`.
+   * - `shaft`: the shaft and the hosel.
+   * - `grip`: the grip.
+   */
+  export type Colored = "head" | "shaft" | "grip";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.golfClub;
+
+  /**
+   * The parameters: the club's measured head, shaft and grip, and its angles.
+   *
+   * A club without a `kind` is its author's own, such as a wedge or a wood, and its
+   * `length`, `loft` and `hoselLength` are then required.
+   */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     headDensity: number;
     shaftDiameter: number;
@@ -103,8 +124,15 @@ export namespace AutoMovieArchetypeGolfClub {
     mass: number;
     headWidth: number;
     headDepth: number;
-    /** Which club. */
-    kind: Kind;
+    /** Which club; its author's own when absent. */
+    kind?: Kind;
+
+    /**
+     * The head's back: `upright` behind a body such as a driver's, or `leaning` along
+     * the face as a blade's; the kind's when absent, and `leaning` without one.
+     */
+    back?: "upright" | "leaning";
+
 
     /** Whose club, by the hand that is lower on the grip; `right` when absent. */
     hand?: "right" | "left";
@@ -139,9 +167,6 @@ export namespace AutoMovieArchetypeGolfClub {
     return createGolfClubArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = GOLF_CLUB_KINDS;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -151,4 +176,13 @@ export namespace AutoMovieArchetypeGolfClub {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GOLF_CLUB_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      driver: true,
+      iron: true,
+      putter: true,
+    }),
+  } as const;
 }

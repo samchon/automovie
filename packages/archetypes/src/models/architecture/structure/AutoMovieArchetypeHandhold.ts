@@ -4,16 +4,18 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HANDHOLD_BANDS } from "../../../internal/building-access/HANDHOLD_BANDS";
 import { HANDHOLD_BUILD } from "../../../internal/building-access/HANDHOLD_BUILD";
+import { HANDHOLD_COLORS } from "../../../internal/building-access/HANDHOLD_COLORS";
 import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
 import { createHandholdArchetype } from "../../../internal/building-access/createHandholdArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the handhold archetype from its recipe. */
+/** What a standing rider holds: a pole, or a strap on an overhead rail. */
 export namespace AutoMovieArchetypeHandhold {
   /**
    * The kinds of handhold:
@@ -43,7 +45,7 @@ export namespace AutoMovieArchetypeHandhold {
    * - `length`: a strap's from the rail to its loop's foot, its model's.
    * - `run`: the overhead rail span a strap hangs from.
    * - `tape`: the strap tape's square cross-section width and thickness.
-   * - `mass`: kilograms; a pole's is authored and a strap's is its model's.
+   * - `mass`: kilograms; a pole's is its author's and a strap's is its model's.
    */
   export type Dimension =
     | "height"
@@ -57,13 +59,7 @@ export namespace AutoMovieArchetypeHandhold {
    * The straps read: HAPPICH's 625 and 673 mm straps, each with its three
    * clamping pieces' masses.
    */
-  export type Strap =
-    | "625 mm, 100 g"
-    | "625 mm, 125 g"
-    | "625 mm, 150 g"
-    | "673 mm, 110 g"
-    | "673 mm, 135 g"
-    | "673 mm, 160 g";
+  export type Strap = keyof typeof HANDHOLD_STRAPS;
 
   /**
    * The parameters: the kind, required authored dimensions for that kind
@@ -71,7 +67,7 @@ export namespace AutoMovieArchetypeHandhold {
    * fixed to a value inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Which handhold. */
     kind: Kind;
@@ -91,6 +87,9 @@ export namespace AutoMovieArchetypeHandhold {
 
     /** What a strap is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a hanging strap is made to, metres unless stated. */
@@ -104,21 +103,34 @@ export namespace AutoMovieArchetypeHandhold {
     /** The thickness of the clamp round the rail. */
     clamp: number;
 
+    /** The clamp's width along the rail, in widths of the tape that it holds. */
+    clampWidth: number;
+
     /** Degrees it swings either way. */
     swing: number;
 
-    /** Colour of a pole, as `#rrggbb`. */
-    poleColor: string;
-
-    /** Colour of the rail a strap hangs on, as `#rrggbb`. */
-    railColor: string;
-
-    /** Colour of a strap, its clamp and its grip, as `#rrggbb`. */
-    strapColor: string;
+    /**
+     * Degrees its tape bends either way along the rail, over its whole length.
+     *
+     * @exclusiveMinimum 0
+     */
+    give: number;
   }
 
   /** The build a strap takes where the author states none. */
   export const BUILD: Readonly<IBuild> = HANDHOLD_BUILD;
+
+  /**
+   * What of a handhold has a color of its own:
+   *
+   * - `pole`: a pole.
+   * - `rail`: the rail a strap hangs on.
+   * - `strap`: a strap, its clamp and its grip.
+   */
+  export type Colored = "pole" | "rail" | "strap";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = HANDHOLD_COLORS;
 
   /**
    * A handhold a standing passenger holds in a bus or a train: an upright pole,
@@ -129,7 +141,7 @@ export namespace AutoMovieArchetypeHandhold {
    * from a short run of the overhead rail along `X` above the origin, its
    * loop's foot the strap's length below the rail; its `rail` contact is the
    * overhead rail, a bar, and `strap` the loop's foot, a handle. The strap swings
-   * about the rail as one stiff piece.
+   * about the rail, and its tape bends along the rail.
    *
    * @param params The kind, required authored dimensions, optional strap model
    *   and any banded dimension the author fixes.
@@ -148,7 +160,10 @@ export namespace AutoMovieArchetypeHandhold {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ pole: true, strap: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    pole: true,
+    strap: true,
+  });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -169,6 +184,9 @@ export namespace AutoMovieArchetypeHandhold {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = HANDHOLD_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

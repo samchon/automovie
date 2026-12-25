@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMo
 
 /**
  * What a pool table's bed and pockets measure where its author says nothing,
- * metres. They are authored: the rules ask only that a pocket hold six balls,
+ * metres. They are estimated: the rules ask only that a pocket hold six balls,
  * which stand in two layers of three in one this deep and wide.
  */
 export const CUE_TABLE_REFERENCE: Readonly<

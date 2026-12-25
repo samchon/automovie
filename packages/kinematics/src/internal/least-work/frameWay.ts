@@ -8,6 +8,7 @@ import type {
 
 import type { IFrameWay } from "./IFrameWay";
 import { carryingFrame } from "./carryingFrame";
+import { partedOver } from "./partedOver";
 import { piecesDuring } from "./piecesDuring";
 
 /**
@@ -15,6 +16,7 @@ import { piecesDuring } from "./piecesDuring";
  * told.
  *
  * A body that another one holds hangs on the link of the holder that its relation names.
+ * The way ends at a link that came off, because nothing carries it.
  */
 export function frameWay(
   staging: IAutoMovieResolvedStaging,
@@ -22,19 +24,41 @@ export function frameWay(
   frame: IAutoMovieResolvedFrameFixed,
   interval: IAutoMovieMotionInterval,
 ): IFrameWay | string {
-  if (frame.body < 0) return { nodes: [], base: frame.transform.position, tail: 0 };
+  if (frame.body < 0)
+    return { nodes: [], base: frame.transform.position, tail: 0 };
 
   const { rig } = staging.bodies[frame.body]!;
-  const nodes: IFrameWay.INode[] = [];
-  for (let link: number = frame.link; link >= 0; link = rig.links[link]!.parent)
-    nodes.unshift({ body: frame.body, link });
-  const tail: number = AutoMovieGeometryVector3.length(frame.transform.position);
+  const own: IAutoMovieResolvedPieces | undefined = piecesDuring(
+    pieces,
+    frame.body,
+    interval,
+  );
+  const parted = partedOver(own, interval);
+  const tail: number = AutoMovieGeometryVector3.length(
+    frame.transform.position,
+  );
   const base = { x: 0, y: 0, z: 0 };
+  const nodes: IFrameWay.INode[] = [];
+  for (
+    let link: number = frame.link;
+    link >= 0;
+    link = rig.links[link]!.parent
+  ) {
+    nodes.unshift({ body: frame.body, link });
+    if (parted.some((one) => one.link === link)) return { nodes, base, tail };
+  }
 
-  const holder: number = piecesDuring(pieces, frame.body, interval)?.holder ?? -1;
+  const holder: number = own?.holder ?? -1;
   if (holder < 0) return { nodes, base, tail };
-  const held: IAutoMovieResolvedFrameFixed | null = carryingFrame(staging, holder, frame.body);
-  if (held === null) return `Relation ${holder} names no link that carries ${staging.bodies[frame.body]!.id}.`;
+  const held: IAutoMovieResolvedFrameFixed | null = carryingFrame(
+    staging,
+    holder,
+    frame.body,
+  );
+  if (held === null)
+    return `Relation ${holder} names no link that carries ${staging.bodies[frame.body]!.id}.`;
   const before: IFrameWay | string = frameWay(staging, pieces, held, interval);
-  return typeof before === "string" ? before : { nodes: [...before.nodes, ...nodes], base, tail };
+  return typeof before === "string"
+    ? before
+    : { nodes: [...before.nodes, ...nodes], base, tail };
 }

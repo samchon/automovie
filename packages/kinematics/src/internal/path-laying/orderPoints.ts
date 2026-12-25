@@ -9,17 +9,25 @@ import { tellWay } from "./tellWay";
  *
  * @param findings Gets what was put into another order or left out.
  */
-export function orderPoints(seconds: Float64Array, findings: StagedFinding[]): readonly number[] {
+export function orderPoints(
+  seconds: Float64Array,
+  findings: StagedFinding[],
+): readonly number[] {
   const order: number[] = [];
   const all: readonly number[] = Array.from(seconds, (_, index) => index);
-  const late: number = all.findIndex((index) => index > 0 && seconds[index]! < seconds[index - 1]!);
+  const late: number = all.findIndex(
+    (index) => index > 0 && seconds[index]! < seconds[index - 1]!,
+  );
   if (late !== -1)
     findings.push(tellWay({
       kind: "conflict", value: seconds[late]!, expected: "Points in the order of their moments",
       reason: `Point ${late} is passed at ${seconds[late]} s, before the one in front of it. The way passes all points in the order of their moments.`,
       fix: "Order the points by their moments.",
     }, ["course", "points", late], "warning"));
-  for (const point of [...all].sort((a, b) => seconds[a]! - seconds[b]! || a - b)) {
+  for (
+    const point of
+    [...all].sort((a, b) => seconds[a]! - seconds[b]! || a - b)
+  ) {
     const second: number = seconds[point]!;
     const before: number | undefined = order.at(-1);
     if (second >= 0 && (before === undefined || second > seconds[before]!)) {

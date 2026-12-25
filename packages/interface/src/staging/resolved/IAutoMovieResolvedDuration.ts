@@ -18,12 +18,14 @@ export interface IAutoMovieResolvedDuration {
 
   /**
    * Seconds that are wanted, or `null` for the least. A curve is read at the
-   * second of `from`, and a reach at the distance that is covered.
+   * second of `from`, a reach at the distance that is covered, and a way where the
+   * declared movement has covered it since `from`.
    */
   readonly prefers:
     | number
     | IAutoMovieResolvedDuration.ICurve
     | IAutoMovieResolvedDuration.IReach
+    | IAutoMovieResolvedDuration.IWay
     | null;
 
   /** The statement that asks for it, or `null` when a limit of a rig does. */
@@ -78,5 +80,20 @@ export namespace IAutoMovieResolvedDuration {
 
     /** How the time grows with the distance. */
     readonly power: number;
+  }
+
+  /** The time in which a frame covers a way in its declared movement. */
+  export interface IWay {
+    /** The variant. */
+    readonly type: "way";
+
+    /** The frame whose origin moves. */
+    readonly frame: IAutoMovieResolvedFrame;
+
+    /** The frame in which the way is seen. */
+    readonly in: IAutoMovieResolvedFrame;
+
+    /** Metres of way. */
+    readonly metres: number;
   }
 }

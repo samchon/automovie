@@ -1,6 +1,6 @@
 /**
- * Every bone-to-child segment of the scene's skeletons drawn as a line over
- * black, meshes hidden.
+ * A line from each link to every one that hangs on it, for all rigs of the scene, drawn over
+ * black with the meshes hidden.
  */
 export interface IAutoMovieControlRecordPoseSegments {
   /** The pass. */

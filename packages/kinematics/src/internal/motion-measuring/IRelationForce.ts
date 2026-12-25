@@ -1,6 +1,10 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedRelation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieStagedRelation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IWrench } from "./IWrench";
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 
 /** What a relation passes from its first frame to its second one at one second. */
 export interface IRelationForce {
@@ -10,9 +14,12 @@ export interface IRelationForce {
   readonly a: IAutoMovieResolvedFrameFixed;
   readonly b: IAutoMovieResolvedFrameFixed;
 
-  /** Where it acts in the world. */
-  readonly point: IAutoMovieVector3;
+  /** Where the second frame is in the world. */
+  readonly place: IAutoMovieVector3;
 
-  /** Force and moment on the second frame about `point`, or `null` when the motion does not state them. */
-  readonly passed: IWrench | null;
+  /**
+   * Work out the force on the second frame in world axes, where it acts, and its moment about that
+   * place. It gives `null` where the contacts do not tell it.
+   */
+  readonly pass: () => AutoMovieKinematicsMassSupport.ILoad | null;
 }

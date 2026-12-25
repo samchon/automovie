@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import type { IScenicContainerInputs } from "./IScenicContainerInputs";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 
@@ -10,23 +10,33 @@ import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
  * the published one unless its `sizes` are a specimen's.
  */
 export function drawScenicContainer(
-  kind: AutoMovieArchetypeScenicContainer.Kind,
-  params: AutoMovieArchetypeScenicContainer.IBase & {
+  kind: IScenicContainerInputs.Kind,
+  params: IScenicContainerInputs & {
     sizes?: "published" | "specimen";
   },
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeScenicContainer.Dimension> {
+): IAutoMovieModelDraw<IScenicContainerInputs.Dimension> {
   return {
     family: "scenicContainer",
     units: SCENIC_CONTAINER_UNITS,
     seed,
     fixed: params,
-    limits: kind === "moldedCrate" ? undefined : {
-      width: length,
-      height: length,
-      depth: length,
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Positive empty mass supplied by the author" },
-    },
+    // An article with cited sizes is bounded by them.
+    limits: Object.keys(SCENIC_CONTAINER_BANDS[kind]).length > 0
+      ? undefined
+      : {
+          width: length,
+          height: length,
+          depth: length,
+          mass: {
+            required: true,
+            minimum: 0,
+            maximum: null,
+            open: "minimum",
+            unit: "kg",
+            source: "Positive empty mass supplied by the author",
+          },
+        },
     choices: {
       kind: {
         value: kind,

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanPose,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
@@ -11,19 +10,17 @@ import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyA
 export function applyHumanEstimate(
   author: AutoMovieHumanParameters.IAdmission,
   estimate: AutoMovieHumanParameters.IBodyEstimate,
-  pose?: Readonly<IAutoMovieHumanPose>,
 ): AutoMovieHumanParameters.IResolution {
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...estimate.observed };
   for (const item of estimate.inferred) anatomy[item.key] = item.value;
-  const parameters: Omit<IAutoMovieHumanParameters, "pose"> = Object.freeze({
+  const parameters: IAutoMovieHumanParameters = Object.freeze({
     ...author.parameters,
-    body: Object.freeze({ anatomy: Object.freeze(anatomy) }),
+    body: Object.freeze({ ...author.parameters.body, anatomy: Object.freeze(anatomy) }),
   });
   return Object.freeze({
     author,
     parameters,
     estimate,
     measures: Object.freeze(humanBodyAnatomyResolve(parameters)),
-    ...(pose === undefined ? {} : { pose }),
   });
 }

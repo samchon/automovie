@@ -2,13 +2,11 @@ import type {
   AutoMovieTextureBinding,
   IAutoMovieImage,
   IAutoMovieRenderCapabilities,
-  IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { ITextureCache } from "../../internal/material-textures/ITextureCache";
 import { createTextureCache } from "../../internal/material-textures/createTextureCache";
-import { describeTextureCacheSources } from "../../internal/material-textures/describeTextureCacheSources";
 import { disposeTextureCache } from "../../internal/material-textures/disposeTextureCache";
 import { primeTextureCache } from "../../internal/material-textures/primeTextureCache";
 import { resolveSharedTextureCacheBinding } from "../../internal/material-textures/resolveSharedTextureCacheBinding";
@@ -140,21 +138,6 @@ export class AutoMovieRenderTextureCache {
   /** How many distinct assets this cache has decoded. */
   public get size(): number {
     return this.cache.sources.size;
-  }
-
-  /**
-   * Read host-decoded upload facts for preflight before the first GPU draw. The
-   * source object supplies its dimensions, component width and inherited
-   * sampling; material bindings still select their separate resident variants.
-   * The texture token names the cache's original object. For environment
-   * derivative ownership, call `readTextureSource` on the actual resolved
-   * environment clone instead of substituting this original object. Before any
-   * clone is issued the host may prepare its decoded original. After issue,
-   * this observation checks every owned wrapper's actual tuple/version;
-   * clone-created shared Source.version increments do not invalidate it.
-   */
-  public describeSources(): IAutoMovieRenderTextureSource[] {
-    return describeTextureCacheSources(this.cache);
   }
 
   /**

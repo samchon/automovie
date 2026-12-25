@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { DOUBLE_SCULL_BANDS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
@@ -5,18 +7,15 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
 
-const IN: number = 0.0254;
+const IN: number = AutoMovieArchetypeUnits.INCH;
 
 const SCULL: AutoMovieArchetypeDoubleScull.IParams = {
-  location: { file: "src/executable/cases/paddleCases.ts", line: 10, column: 54 },
 };
 
 const KAYAK_PADDLE: AutoMovieArchetypeKayakPaddle.IParams = {
-  location: { file: "src/executable/cases/paddleCases.ts", line: 14, column: 61 },
 };
 
 const CANOE_PADDLE: AutoMovieArchetypeCanoePaddle.IParams = {
-  location: { file: "src/executable/cases/paddleCases.ts", line: 18, column: 61 },
 };
 
 /** What follows `;` in a name whose bound stands in for an authored size. */
@@ -45,7 +44,7 @@ function stands(
 /** The paddle and sculls whose sites the deleted tests placed by measure. */
 export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-paddle-2.4-m": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 35, column: 19 }, length: 2.4, gripSpacing: 0.54 }, 1),
+    create: () => AutoMovieArchetypeKayakPaddle.create({ length: 2.4, gripSpacing: 0.54 }, 1),
     promises: [
       {
         name: "a blade tip ends the 2.4 m paddle at each end",
@@ -68,14 +67,14 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "canoe-paddle-56-in": {
-    create: () => AutoMovieArchetypeCanoePaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 58, column: 19 }, gripSetback: 0.24 }),
+    create: () => AutoMovieArchetypeCanoePaddle.create({ gripSetback: 0.24 }),
     promises: [
-      stands("the blade tip ends the 56 in paddle", "bladeTip", "x", -28 * IN),
+      stands("the blade tip ends the 56 in paddle", "tip", "x", -28 * IN),
       {
         name: "the blade tip faces away from the shaft",
         read: {
           type: "angle",
-          from: { site: "bladeTip", axis: "y" },
+          from: { site: "tip", axis: "y" },
           to: "x",
         },
         equals: 180,
@@ -83,7 +82,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: `the blade tip is narrower than the blade; its share ${ESTIMATE}`,
-        read: { type: "size", site: "bladeTip", of: "width" },
+        read: { type: "size", site: "tip", of: "width" },
         least: 0,
         most: { read: { type: "dimension", id: "bladeWidth" } },
       },
@@ -100,11 +99,11 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the T-grip crosses the top, its round flush with the paddle's end",
-        read: { type: "distance", from: { at: {} }, to: { site: "topGrip" }, along: "x" },
+        read: { type: "distance", from: { at: {} }, to: { site: "grip" }, along: "x" },
         equals: {
           read: { type: "dimension", id: "length" },
           times: 0.5,
-          plus: { read: { type: "size", site: "topGrip", of: "aperture" }, times: -0.5 },
+          plus: { read: { type: "size", site: "grip", of: "aperture" }, times: -0.5 },
         },
         within: 1e-9,
       },
@@ -112,7 +111,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the T-grip's thumb side lies across the shaft",
         read: {
           type: "angle",
-          from: { site: "topGrip", axis: "x" },
+          from: { site: "grip", axis: "x" },
           to: "z",
         },
         equals: 0,
@@ -120,7 +119,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the T-grip's hold runs the whole bar across the shaft",
-        read: { type: "size", site: "topGrip", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: { read: { type: "extent", parts: ["top-grip"], along: "z" } },
         within: 1e-9,
       },
@@ -168,7 +167,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "canoe-paddle-of-its-authors-sizes": {
     create: () => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, length: 1.6, bladeLength: 0.56, bladeWidth: 0.15, gripSetback: 0.2, topGripLength: 0.09, mass: 0.6 }),
     promises: [
-      stands("the blade tip ends the author's paddle", "bladeTip", "x", -0.8),
+      stands("the blade tip ends the author's paddle", "tip", "x", -0.8),
       {
         name: "a hand may take the shaft anywhere along it",
         read: { type: "size", site: "shaft", of: "length" },
@@ -200,7 +199,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "double-scull-fixed-shell": {
-    create: () => AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 117, column: 19 } }),
+    create: () => AutoMovieArchetypeDoubleScull.create({ }),
     promises: [
       {
         name: `the bow seat is ahead of amidships, inside the hull; its station ${ESTIMATE}`,
@@ -262,7 +261,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the shell and four sculls weigh the whole",
         read: { type: "dimension", id: "mass" },
-        equals: { read: { type: "dimension", id: "hullMass" }, plus: 4 * 1.41 },
+        equals: { read: { type: "dimension", id: "hullMass" }, plus: 4 * DOUBLE_SCULL_BANDS.oarMass.value },
         within: 1e-9,
       },
     ],
@@ -274,7 +273,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the author's whole weight leaves the shell what the sculls do not weigh",
         read: { type: "dimension", id: "hullMass" },
-        equals: 40 - 4 * 1.41,
+        equals: 40 - 4 * DOUBLE_SCULL_BANDS.oarMass.value,
         within: 1e-9,
       },
       {

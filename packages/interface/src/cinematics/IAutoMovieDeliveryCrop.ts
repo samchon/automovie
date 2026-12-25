@@ -6,7 +6,8 @@
  * with `right` and `bottom`; geometry outside those closed boundaries is not
  * delivered. The selected window is projected back onto the complete output
  * raster, so the same crop remains exact across final, proxy, and diagnostic
- * resolutions. The film compiler refuses a malformed window without clamping it.
+ * resolutions. The film compiler cuts a window that
+ * reaches past the gate to the gate and tells it, and refuses an empty one.
  */
 export interface IAutoMovieDeliveryCrop {
   /**

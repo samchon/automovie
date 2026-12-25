@@ -9,13 +9,12 @@ import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoM
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_TURNS } from "./SCARF_TURNS";
 import { SCARF_UNITS } from "./SCARF_UNITS";
 
@@ -23,8 +22,6 @@ type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const LOOK = { color: "#a33a3a", surface: "fabric" } as const;
 
 /** Half a side of a regular octagon over the distance from its middle to it. */
 const SIDE: number = Math.SQRT2 - 1;
@@ -51,15 +48,23 @@ const FORWARD = { x: 0, y: 0, z: 1 } as const;
  * The compiler measures how much of the cloth goes round the neck along the
  * middle of the roll, and what is left hangs as the right end.
  *
- * @todo The roll is stiff and drawn in its place. When the engine lays a limp
- *   strip round a body and ties it, the flat scarf alone serves: it is put on,
- *   tied and taken off, and this layout goes.
+ * The roll keeps its form, as gathered cloth does. The scarf that hands put on is
+ * the flat one with its measured cloth.
  */
 export function createWornScarf(
   params: AutoMovieArchetypeScarf.IWornParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { drape, location, id, sheet, turn = SCARF_TURNS[drape], ...fixed } = params;
+  const {
+    drape,
+    location,
+    id,
+    sheet,
+    color = SCARF_LOOK.color,
+    turn = SCARF_TURNS[drape],
+    ...fixed
+  } = params;
+  const look = { ...SCARF_LOOK, color };
   const open: boolean = drape === "drapedOpen";
   const knotted: boolean = drape === "parisKnot";
   const width = quantity("width");
@@ -91,7 +96,7 @@ export function createWornScarf(
         height: quantity(`${side}TailLength`),
         depth: tailDepth,
       },
-      ...LOOK,
+      ...look,
       ...sheetOf(sheet, "y", [`${side}Root`]),
     } satisfies Node<IAutoMovieModelElement>,
     // An open scarf's end hangs from the end of its roll and still faces ahead.
@@ -113,7 +118,6 @@ export function createWornScarf(
     sites: [
       {
         id: `${side}Tail`,
-        kind: "handle",
         symmetry: "half",
         at: {
           part: `${side}-tail`,
@@ -121,12 +125,10 @@ export function createWornScarf(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: tailDepth,
       },
       {
         id: `${side}Root`,
-        kind: "socket",
         at: {
           part: `${side}-tail`,
           align: { y: "max" },
@@ -143,7 +145,6 @@ export function createWornScarf(
     ? [
         {
           id: "knot",
-          kind: "handle",
           symmetry: "half",
           at: {
             part: "knot",
@@ -151,7 +152,6 @@ export function createWornScarf(
             axes: "model",
             facing: { out: FORWARD, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "precision",
           aperture: knotSize,
           length: knotSize,
         },
@@ -161,7 +161,6 @@ export function createWornScarf(
       : [
           {
             id: "neckFront",
-            kind: "handle",
             symmetry: "half",
             at: {
               part: "roll",
@@ -169,7 +168,6 @@ export function createWornScarf(
               axes: "model",
               facing: { out: FORWARD, along: { x: 1, y: 0, z: 0 } },
             },
-            grip: "precision",
             aperture: quantity("gatherDiameter"),
             length: tailWidth,
           },
@@ -196,33 +194,28 @@ export function createWornScarf(
           leftTailLength: "The left end hangs down.",
           ...(knotted ? { knotSize: "A knot has a size." } : {}),
         }),
-        ...statedLimits<Dimension>(fixed, SCARF_UNITS, { knotCut: "A knot has round corners." }),
+        ...authoredLimits<Dimension>(SCARF_UNITS, { knotCut: "A knot has round corners." }),
       },
       laws: {
         wrapRadius: sum(quantity("neckRadius"), roll),
-        wound: {
-          type: "run-length",
-          straights: [],
-          arcs: [{ radius: "wrapRadius", sweep: turn }],
-        },
+        wound: scaled(turn * (Math.PI / 180), quantity("wrapRadius")),
         rightTailLength: difference(
           difference(quantity("length"), quantity("wound")),
           quantity("leftTailLength"),
         ),
-        ...(knotted
-          ? openLaws<Dimension>(fixed, { knotCut: scaled(0.125, knotSize) })
-          : {}),
+        ...(knotted ? { knotCut: scaled(0.125, knotSize) } : {}),
       },
       constraints: [
         {
-          terms: { rightTailLength: 1, thickness: -1 },
+          terms: { rightTailLength: 1 },
           minimum: 0,
+          open: "minimum",
           reason: "What the neck and the left end leave hangs below the roll.",
         },
         {
           terms: { width: 1, tailWidth: -1 },
           minimum: 0,
-          reason: "A tail is the cloth's width or folded narrower.",
+          reason: "A tail is folded from the cloth's width.",
         },
         ...(knotted
           ? [
@@ -255,7 +248,7 @@ export function createWornScarf(
           // The front, +Z, is a quarter turn from +X.
           ...(open ? { arc: { from: 90 + opening, to: 450 - opening } } : {}),
         },
-        ...LOOK,
+        ...look,
       },
       ...tails.map(({ part }) => part),
       ...(knotted
@@ -266,11 +259,13 @@ export function createWornScarf(
                 type: "loft" as const,
                 outer: [level(scaled(-1, half)), level(half)],
               },
-              ...LOOK,
+              ...look,
             },
           ]
         : []),
     ],
+    // The knot closes round the roll.
+    fits: knotted ? [{ parts: ["roll", "knot"], depth: half }] : [],
     connections: [
       { parent: { part: null }, child: { part: "roll" } },
       ...tails.map(({ connection }) => connection),
@@ -295,7 +290,6 @@ export function createWornScarf(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "roll",
           axes: "model",

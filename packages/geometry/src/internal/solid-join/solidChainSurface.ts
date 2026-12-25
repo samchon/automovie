@@ -1,24 +1,26 @@
-import { AutoMovieGeometryLoftCapSource } from "../../geometry/loft/AutoMovieGeometryLoftCapSource";
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometryLoftCapSource } from "../../geometry/loft/AutoMovieGeometryLoftCapSource";
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
-
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { center } from "../loft/engineLoftChain/center";
-
 import type { ISurfaceJet1 } from "../surface-frame/engineLoftJet/ISurfaceJet1";
 import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1";
 import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
 import { sampler1 as loftJetSampler1 } from "../surface-frame/engineLoftJet/sampler1";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;

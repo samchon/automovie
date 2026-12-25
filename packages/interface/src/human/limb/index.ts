@@ -1,12 +1,5 @@
-export type * from "./IAutoMovieHumanAnatomicalChainToe";
-export type * from "./IAutoMovieHumanArmIdentity";
-export type * from "./IAutoMovieHumanArmPrior";
 export type * from "./IAutoMovieHumanExtremityDimensions";
+export type * from "./IAutoMovieHumanFingerGirths";
 export type * from "./IAutoMovieHumanFingerLengths";
-export type * from "./IAutoMovieHumanFootFrame";
-export type * from "./IAutoMovieHumanFootPlaces";
-export type * from "./IAutoMovieHumanFootPrior";
-export type * from "./IAutoMovieHumanFootToeLines";
-export type * from "./IAutoMovieHumanLegCrotchHeight";
-export type * from "./IAutoMovieHumanLegIdentity";
-export type * from "./IAutoMovieHumanLimbRest";
+export type * from "./IAutoMovieHumanFootDimensions";
+export type * from "./IAutoMovieHumanHandDimensions";

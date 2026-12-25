@@ -18,6 +18,7 @@ import { of } from "./of";
  * Without `along`, `+X` is the first vector of the basis by Duff et al.
  * (2017) in {@link perpendicularFrame}.
  *
+ * @reference [build123d](https://github.com/build123d/build123d): the frame of a plane
  * @throws {Error} If a direction is zero or the two are parallel.
  */
 export function facing(

@@ -14,11 +14,20 @@ export function palmSupport(
   station: Point,
   outward: Point,
 ): { point: Point; normal: Point } {
-  const points = Array.from({ length: positions.length / 3 }, (_, i): Point => ({
-    x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]!,
-  }));
+  const points = Array.from(
+    { length: positions.length / 3 },
+    (_, i): Point => ({
+      x: positions[3 * i]!,
+      y: positions[3 * i + 1]!,
+      z: positions[3 * i + 2]!,
+    }),
+  );
   const levels = points.map((p) => V.dot(V.subtract(p, station), axis));
-  const scale = Math.max(...points.map((p) => V.length(p)), V.length(thumb.centre), thumb.radius);
+  const scale = Math.max(
+    ...points.map((p) => V.length(p)),
+    V.length(thumb.centre),
+    thumb.radius,
+  );
   // Roundoff of the normalized cross product and the signed support distances.
   const roundoff = 64 * Number.EPSILON * scale;
   let best: { point: Point; normal: Point } | undefined;
@@ -46,11 +55,14 @@ export function palmSupport(
       const alignment = V.dot(normal, outward);
       if (alignment <= score || normal.y >= 0 ||
           points.some((p) => V.dot(V.subtract(p, start), normal) > roundoff)) continue;
-      const point = V.prepareLerp(start, end)(-levels[a]! / (levels[b]! - levels[a]!));
+      const point = V.prepareLerp(start, end)(
+        -levels[a]! / (levels[b]! - levels[a]!),
+      );
       best = { point, normal };
       score = alignment;
     }
   }
-  if (!best) throw new Error("No palmar edge supports the hand and thumb base.");
+  if (!best)
+    throw new Error("No palmar edge supports the hand and thumb base.");
   return best;
 }

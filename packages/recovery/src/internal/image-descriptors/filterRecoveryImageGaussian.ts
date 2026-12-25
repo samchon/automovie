@@ -6,6 +6,8 @@
  * documents. A first derivative uses the Gaussian's own derivative, not a
  * finite difference of a blur.
  *
+ * @reference [SciPy](https://github.com/scipy/scipy): the width and the edges of its
+ * filter
  * @param source The raster; it is only read.
  * @param width The raster's width in pixels.
  * @param height The raster's height in pixels.
@@ -31,7 +33,8 @@ export function filterRecoveryImageGaussian(
     gaussian[offset + radius] = value;
     total += value;
   }
-  for (let at: number = 0; at < kernelSize; at++) gaussian[at] = gaussian[at]! / total;
+  for (let at: number = 0; at < kernelSize; at++)
+    gaussian[at] = gaussian[at]! / total;
   let differentiated: Float64Array = gaussian;
   if (derivative !== "none") {
     differentiated = new Float64Array(kernelSize);
@@ -77,7 +80,9 @@ export function filterRecoveryImageGaussian(
     }
   }
   const leftEnd: number = radius < width ? radius : width;
-  const rightStart: number = width - radius > leftEnd ? width - radius : leftEnd;
+  const rightStart: number = width - radius > leftEnd
+    ? width - radius
+    : leftEnd;
   for (let y: number = 0; y < height; y++) {
     const rowOff: number = y * width;
     for (let x: number = 0; x < leftEnd; x++) {

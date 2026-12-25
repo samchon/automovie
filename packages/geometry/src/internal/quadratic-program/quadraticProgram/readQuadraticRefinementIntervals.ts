@@ -1,10 +1,10 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { sameQuadraticNormal } from "./sameQuadraticNormal";
 import type {
   IAutoMovieQuadraticRefinementInterval,
 } from "../../../math/algebra/IAutoMovieQuadraticRefinementInterval";
 import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
+import { sameQuadraticNormal } from "./sameQuadraticNormal";
 
 /**
  * Read exact interval metadata, leaving rows and caller arrays unchanged.

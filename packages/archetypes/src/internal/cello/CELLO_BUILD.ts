@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { BOWED_FORM } from "../stringed-instruments/BOWED_FORM";
 
-/** The build of a cello. All of it is authored: none was measured. */
+/** The build of a cello. The sizes are estimates that an author can state over. */
 export const CELLO_BUILD: AutoMovieArchetypeCello.IBuild = {
   ...BOWED_FORM,
   outline: {
@@ -26,11 +26,10 @@ export const CELLO_BUILD: AutoMovieArchetypeCello.IBuild = {
     upper: { up: 0.3, wide: 4.4, off: 0.42 },
   },
   strings: { thick: 0.16, nut: 0.65 },
-  pegs: { along: [0.32, 0.16, 0.08, 0.24], turn: 360 },
-  endpin: { thick: 0.4, draw: 0.9 },
+  pegs: { along: [0.32, 0.16, 0.08, 0.24] },
+  endpin: { thick: 0.4, draw: 0.9, screw: { thick: 0.35, reach: 1, wing: 1, turn: 180 } },
   pegbox: 0.4,
   pegboxLean: 0.25,
-  endpinColor: "#b9bcc2",
   endpinTuck: 0.03,
   endButton: [0.03, 1],
   endButtonBore: 1.05,

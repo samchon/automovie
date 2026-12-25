@@ -5,62 +5,52 @@ import type {
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { touching } from "../contact-surfaces/touching";
-import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
-import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
+import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
 
 /**
- * A ball, a round shot, a throwing stone or a grenade: a sphere on the floor,
- * with a fuze on a grenade's top. A stone's diameter is resolved by the
- * compiler's `Sphere.specificGravityDiameter` law from its mass and specific
- * gravity.
+ * A sphere on the floor, with a fuze on its top where it has one.
+ *
+ * @param ball What it is made of and how a hand takes it.
  */
 export function declareProjectileBall(
-  kind: "ball" | "roundShot" | "grenade" | "stone",
+  ball: Readonly<AutoMovieArchetypeProjectile.IBall>,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeProjectile.Dimension>,
   params: AutoMovieArchetypeProjectile.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProjectile.Affordance,
   AutoMovieArchetypeProjectile.Dimension
 > {
+  const { kind } = params;
   const diameter = { dimension: "diameter" } as const;
   const length = { dimension: "length" } as const;
   const mass = { dimension: "mass" } as const;
   const fuzeRadius = { dimension: "fuzeRadius" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const fuzeHeight = { operator: "-", left: length, right: diameter } as const;
-  const stone: boolean = kind === "stone";
   const made = params.material;
-  const surface = { surface: made ?? (stone ? "stone" : "steel") };
-  const drag =
-    params.dragCoefficient !== undefined
-      ? {
-          coefficient: { dimension: "dragCoefficient" as const },
-          area: { type: "circle" as const, diameter },
-        }
-      : kind === "roundShot"
-        ? {
-            coefficient: PROJECTILE_FLIGHT.sphere,
-            area: { type: "circle" as const, diameter },
-          }
-        : undefined;
+  const surface = made ?? ball.surface;
+  // Another material brings its own look where the author states no color.
+  const color = params.colors?.ball ?? (made === undefined ? ball.color : undefined);
+  const coefficient =
+    params.dragCoefficient === undefined
+      ? ball.drag
+      : { dimension: "dragCoefficient" as const };
   const restitution =
-    params.restitution !== undefined
-      ? { dimension: "restitution" as const }
-      : stone
-        ? PROJECTILE_FLIGHT.ground
-        : undefined;
+    params.restitution === undefined
+      ? ball.restitution
+      : { dimension: "restitution" as const };
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "projectile",
-    name: STAGE_TOKEN_NAMES[kind],
+    name: ball.name,
     draw,
     parts: [
-      ...(kind === "grenade"
+      ...(ball.fuzed
         ? ([
             {
               id: "fuze",
-              color: "#3f4a3a",
+              color: params.colors?.fuze ?? PROJECTILE_COLORS.fuze,
               shape: {
                 type: "cylinder",
                 radius: fuzeRadius,
@@ -71,15 +61,14 @@ export function declareProjectileBall(
         : []),
       {
         id: kind,
-        // Another material brings its own look.
-        ...(made === undefined ? { color: stone ? "#8a8580" : "#6f6f72" } : {}),
-        ...(kind === "ball" && made === undefined ? {} : surface),
+        ...(color === undefined ? {} : { color }),
+        ...(surface === null ? {} : { surface }),
         shape: { type: "sphere", radius },
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
-      ...(kind === "grenade"
+      ...(ball.fuzed
         ? ([
             {
               parent: { part: kind, align: { y: "max" } },
@@ -91,7 +80,6 @@ export function declareProjectileBall(
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: kind,
@@ -100,33 +88,20 @@ export function declareProjectileBall(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: params.grip ?? (
-          {
-            ball: "precision",
-            roundShot: "two-hand",
-            grenade: "power",
-            stone: "power",
-          } as const
-        )[kind],
         aperture: diameter,
       },
     ]),
     physics: {
       mass,
-      material: made ?? (
-        {
-          ball: "lead",
-          roundShot: "iron",
-          grenade: "composite",
-          stone: "stone",
-        } as const
-      )[kind],
-      ...(kind === "grenade" && made === undefined ? { acoustic: "metal" as const } : {}),
-      ...(kind === "ball" && made === undefined
+      material: made ?? ball.material,
+      ...(ball.acoustic !== null && made === undefined
+        ? { acoustic: ball.acoustic }
+        : {}),
+      ...(surface === null ? {} : { rests: surface, ground: params.ground }),
+      ...(restitution === null ? {} : { restitution }),
+      ...(coefficient === null
         ? {}
-        : { rests: surface.surface, ground: params.ground }),
-      ...(restitution === undefined ? {} : { restitution }),
-      ...(drag === undefined ? {} : { drag }),
+        : { drag: { coefficient, area: { type: "circle", diameter } } }),
     },
   };
 }

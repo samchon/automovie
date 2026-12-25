@@ -1,10 +1,10 @@
 import {
-  type IMotionKeyFraction,
   addMotionKeyFractions,
   compareMotionKeyFractions,
   divideMotionKeyFractions,
   multiplyMotionKeyFractions,
   subtractMotionKeyFractions,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { IRegionEdge } from "./IRegionEdge";
 import type { IRegionPoint } from "./IRegionPoint";

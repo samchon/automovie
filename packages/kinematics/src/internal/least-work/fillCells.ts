@@ -17,8 +17,12 @@ export function fillCells(
   const count: number = Math.max(1, Math.ceil(end * CELLS_PER_SECOND) - first);
   const weights: Float64Array = new Float64Array(count);
   for (let index: number = 0; index < count; ++index) {
-    const from: number = Math.min(Math.max(start, (first + index) / CELLS_PER_SECOND), end);
-    weights[index] = weigh(from, Math.max(from, Math.min(end, (first + index + 1) / CELLS_PER_SECOND)));
+    const from: number = Math.min(
+      Math.max(start, (first + index) / CELLS_PER_SECOND),
+      end,
+    );
+    weights[index] =
+      weigh(from, Math.max(from, Math.min(end, (first + index + 1) / CELLS_PER_SECOND)));
   }
   return { first, weights };
 }

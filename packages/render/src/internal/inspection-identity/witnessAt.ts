@@ -1,4 +1,6 @@
-import type { IAutoMovieCompilerInspection,
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
@@ -6,6 +8,7 @@ import type { IAutoMovieCompilerInspection,
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
+import { collisionPairKey } from "../collision-inspection/collisionPairKey";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
@@ -32,8 +35,7 @@ export function witnessAt(
   )
     return { kind: "limit", reason: "motion-posed-vertex-limit" };
   if (state.settledOutcomes !== undefined) {
-    const key: string = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
-    return state.settledOutcomes.get(key) ?? { kind: "clear" };
+    return state.settledOutcomes.get(collisionPairKey(a, b)) ?? { kind: "clear" };
   }
   if (
     first.geometry?.kind === "envelope" &&
@@ -53,31 +55,13 @@ export function witnessAt(
       bb.min.y <= bb.max.y &&
       bb.min.z <= bb.max.z
     ) {
-      const mA: number =
-        32 *
-        2 ** -23 *
-        Math.max(
-          1,
-          Math.abs(ab.min.x),
-          Math.abs(ab.min.y),
-          Math.abs(ab.min.z),
-          Math.abs(ab.max.x),
-          Math.abs(ab.max.y),
-          Math.abs(ab.max.z),
+      const pad: number =
+        AutoMovieGeometrySingleRounding.reach(
+          ab.min.x, ab.min.y, ab.min.z, ab.max.x, ab.max.y, ab.max.z,
+        ) +
+        AutoMovieGeometrySingleRounding.reach(
+          bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z,
         );
-      const mB: number =
-        32 *
-        2 ** -23 *
-        Math.max(
-          1,
-          Math.abs(bb.min.x),
-          Math.abs(bb.min.y),
-          Math.abs(bb.min.z),
-          Math.abs(bb.max.x),
-          Math.abs(bb.max.y),
-          Math.abs(bb.max.z),
-        );
-      const pad: number = mA + mB;
       if (
         ab.max.x + pad < bb.min.x ||
         bb.max.x + pad < ab.min.x ||
@@ -102,7 +86,10 @@ export function witnessAt(
   spendCollisionWork(
     budget,
     "comparisons",
-    Object.values(result.compared).reduce((x: number, y: number): number => x + y, 0),
+    Object.values(result.compared).reduce(
+      (x: number, y: number): number => x + y,
+      0,
+    ),
   );
   for (const hit of result.findings) {
     // A drawn surface is read at the state's instant: from its snapshot when
@@ -119,7 +106,8 @@ export function witnessAt(
       if (replay === undefined)
         return { kind: "limit", reason: "motion-layer-unavailable" };
       // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
-      if (replay !== state) return witnessAt(replay, a, b, budget, exact, inspection);
+      if (replay !== state)
+        return witnessAt(replay, a, b, budget, exact, inspection);
     }
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,

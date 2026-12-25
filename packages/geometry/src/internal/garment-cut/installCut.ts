@@ -18,5 +18,7 @@ export function installCut(registry: IAutoMovieCompilerRegistry): (
     context: IAutoMovieCompilerQueryContext,
     { type: _type, id: _id, ...garment }: IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration>,
     sections: Readonly<Record<string, IAutoMovieGarmentSection>>,
-  ): ReturnType<typeof cutGarment> => call(context, { type: "content", input: { garment, sections } });
+  ): ReturnType<typeof cutGarment> => call(context, {
+    input: { garment, sections },
+  });
 }

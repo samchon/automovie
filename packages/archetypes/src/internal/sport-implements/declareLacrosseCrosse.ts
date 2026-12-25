@@ -6,26 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
-import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
-type Dimension = AutoMovieArchetypeStick.Dimension;
+type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;
 type Affordance = AutoMovieArchetypeLacrosseCrosse.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Bars of the rim, and as many strings or lacing points on it. */
-const BARS: number = 12;
-
-/** Where the rim's bars meet, by the angle on its oval, degrees. */
-const CORNERS: readonly number[] = Array.from(
-  { length: BARS },
-  (_, index) => 90 - (index * 360) / BARS,
-);
 
 /**
  * A round shaft on an oval rim. The pocket hangs behind the rim: strings that run
@@ -36,6 +27,13 @@ export function declareLacrosseCrosse(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeLacrosseCrosse.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.lacrosseCrosse, ...params.colors };
+  const laces: number = params.laces ?? 12;
+  /** Where the pocket is laced to the rim, by the angle on its oval, degrees. */
+  const places: readonly number[] = Array.from(
+    { length: laces },
+    (_, index) => 90 - (index * 360) / laces,
+  );
   const length = quantity<Dimension>("length");
   const head = quantity<Dimension>("head");
   const width = quantity<Dimension>("width");
@@ -48,10 +46,10 @@ export function declareLacrosseCrosse(
   const across = quantity<Dimension>("rimReach");
   const up = difference(middle, scaled(0.5, rim));
   const centre = sum(middle, scaled(0.5, rim));
-  const strings: Node<IAutoMovieModelElement>[] = CORNERS.map(
+  const strings: Node<IAutoMovieModelElement>[] = places.map(
     (angle, index) => ({
       id: `mesh-${index}`,
-      color: "#aeb2b0",
+      color: colors.mesh,
       shape: {
         type: "strut",
         radius: string,
@@ -60,15 +58,17 @@ export function declareLacrosseCrosse(
       },
     }),
   );
+  const foot = quantity<Dimension>("meshFoot");
+  // Two strings lie over each other where the mesh crosses, which is its wall.
   const bag: Node<IAutoMovieModelElement> = {
     id: "pocket-mesh",
-    color: "#aeb2b0",
+    color: colors.mesh,
     shape: {
       type: "loft",
       closed: true,
       outer: [
-        { y: 0, radius: { x: across, z: up }, segments: BARS },
-        { y: pocket, radius: scaled(4, string), segments: BARS },
+        { y: 0, radius: { x: across, z: up }, segments: laces },
+        { y: pocket, radius: foot, segments: laces },
       ],
       inner: [
         {
@@ -77,15 +77,15 @@ export function declareLacrosseCrosse(
             x: difference(across, scaled(2, string)),
             z: difference(up, scaled(2, string)),
           },
-          segments: BARS,
+          segments: laces,
         },
-        { y: pocket, radius: scaled(2, string), segments: BARS },
+        { y: pocket, radius: difference(foot, scaled(2, string)), segments: laces },
       ],
     },
     ...sheetOf(
       params.mesh,
       "z",
-      CORNERS.map((_, index) => `lace${index}`),
+      places.map((_, index) => `lace${index}`),
     ),
   };
   return {
@@ -97,7 +97,7 @@ export function declareLacrosseCrosse(
     parts: [
       {
         id: "shaft",
-        color: "#28323d",
+        color: colors.shaft,
         shape: {
           type: "strut",
           radius: scaled(0.5, depth),
@@ -107,9 +107,9 @@ export function declareLacrosseCrosse(
         },
       },
       {
-        // Rounded bars from the throat, the lowest resting on the floor.
+        // From the throat round, its lowest point resting on the floor.
         id: "rim",
-        color: "#d2d2cb",
+        color: colors.rim,
         shape: {
           type: "path",
           radius: rim,
@@ -121,13 +121,14 @@ export function declareLacrosseCrosse(
               radii: { x: across, y: up },
               from: 90,
               to: -270,
-              segments: BARS,
             },
           ],
         },
       },
       ...(params.mesh === undefined ? strings : [bag]),
     ],
+    // The mesh is tied round the rim.
+    fits: [{ parts: ["rim", ...(params.mesh === undefined ? strings : [bag]).map(({ id }) => id)], depth: rim }],
     connections:
       params.mesh === undefined
         ? []
@@ -146,7 +147,6 @@ export function declareLacrosseCrosse(
       {
         // Where the lowest point of a ball lies whose surface meets the strings.
         id: "pocket",
-        kind: "surface",
         at: {
           part: null,
           offset: {
@@ -160,8 +160,6 @@ export function declareLacrosseCrosse(
       },
       {
         id: "scoop",
-        kind: "surface",
-        direction: "normal",
         // On the face of the rim's lowest bar, which rests on the floor.
         at: {
           part: "rim",
@@ -175,7 +173,6 @@ export function declareLacrosseCrosse(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -185,14 +182,11 @@ export function declareLacrosseCrosse(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "two-hand",
         aperture: depth,
         length: difference(length, head),
       },
       {
         id: "blade",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: middle },
@@ -203,10 +197,9 @@ export function declareLacrosseCrosse(
       },
       ...(params.mesh === undefined
         ? []
-        : CORNERS.map(
+        : places.map(
             (angle, index): Node<IAutoMovieModelSite<Affordance>> => ({
               id: `lace${index}` as const,
-              kind: "socket",
               at: { part: "rim", station: { arc: 0, angle } },
             }),
           )),

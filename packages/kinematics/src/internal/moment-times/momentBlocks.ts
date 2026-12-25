@@ -9,7 +9,10 @@ import type { IMomentEdge } from "./IMomentEdge";
  *
  * @reference NetworkX networkx-3.4.2, networkx/algorithms/components/biconnected.py:339-396, `_biconnected_dfs`, after J. Hopcroft and R. Tarjan, Communications of the ACM 16, 1973, 372-378: the edges that are open when no way leads back above a set are one block. Departure: parallel edges stay apart, and the blocks come in the order from the first set outward.
  */
-export function momentBlocks(count: number, edges: readonly IMomentEdge[]): readonly IMomentBlock[] {
+export function momentBlocks(
+  count: number,
+  edges: readonly IMomentEdge[],
+): readonly IMomentBlock[] {
   const near: number[][] = Array.from({ length: count }, (): number[] => []);
   edges.forEach(({ from, to }: IMomentEdge, index: number): void => {
     near[from].push(index);
@@ -35,7 +38,9 @@ export function momentBlocks(count: number, edges: readonly IMomentEdge[]): read
         if (read[index] === 1) continue;
         read[index] = 1;
         open.push(index);
-        const other: number = edges[index].from === at ? edges[index].to : edges[index].from;
+        const other: number = edges[index].from === at
+          ? edges[index].to
+          : edges[index].from;
         if (order[other] === -1) {
           order[other] = next;
           low[other] = next++;
@@ -49,7 +54,8 @@ export function momentBlocks(count: number, edges: readonly IMomentEdge[]): read
       if (way.length === 0) continue;
       const root: number = way[way.length - 1];
       low[root] = Math.min(low[root], low[at]);
-      if (low[at] >= order[root]) blocks.push({ edges: open.splice(open.lastIndexOf(entry)), root });
+      if (low[at] >= order[root])
+        blocks.push({ edges: open.splice(open.lastIndexOf(entry)), root });
     }
   }
   return blocks.reverse();

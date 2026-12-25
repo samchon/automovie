@@ -4,22 +4,6 @@ import type { ContactModeMaterial } from "./ContactModeMaterial";
 
 export interface IContactModes {
   /**
-   * Size in metres of a participant whose model has no measurable extent.
-   */
-  referenceSizeMeters: number;
-
-  /**
-   * Impact speed in metres per second mixed at unit amplitude, and the speed
-   * of a contact whose participants have no sampled motion.
-   */
-  referenceSpeed: number;
-
-  /**
-   * Impulse in newton seconds mixed at unit amplitude.
-   */
-  referenceImpulse: number;
-
-  /**
    * Lowest synthesized mode frequency in Hz.
    */
   audibleHz: number;
@@ -30,9 +14,14 @@ export interface IContactModes {
   noiseShare: number;
 
   /**
-   * Beam thickness over length.
+   * Amplitude in the mix of modes of unit gain at unit level.
    */
-  slenderness: number;
+  ringLevel: number;
+
+  /**
+   * Amplitude in the mix of the contact pulse itself at unit level.
+   */
+  pulseLevel: number;
 
   /**
    * Free-free beam roots β_n of cos β · cosh β = 1, lowest first.

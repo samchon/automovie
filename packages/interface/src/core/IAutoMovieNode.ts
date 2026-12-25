@@ -1,5 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieNodeKind } from "./AutoMovieNodeKind";
 
 /**
  * A node in the scene graph: the universal transformable element. Characters,
@@ -10,16 +9,14 @@ import type { AutoMovieNodeKind } from "./AutoMovieNodeKind";
  * glTF's `node.mesh` and `node.camera` so it round-trips. The hierarchy is the
  * `parent` reference: a node has at most one parent, so the graph is a forest,
  * and a group is simply a node with children whose TRS moves the subtree and
- * whose local frame is the rotation pivot. A
- * relationship between nodes in different branches, such as a sword following a
- * hand, is an `IAutoMovieDriver` rather than a second parent.
+ * whose local frame is the rotation pivot.
  *
  * `composeScene` resolves parents on demand, so the node list may be in any
  * order, and it throws on a duplicate id, a missing parent or a parent cycle.
  * It does not check that the transform is finite or that the rotation is a unit
  * quaternion. The resolve pipeline reads only `id`, `parent` and `transform`;
- * `name`, `kind` and the payload ids are carried for renderers and
- * round-tripping.
+ * `name` and the payload ids are carried for renderers and round-tripping. What
+ * a node is follows from the payload it carries, so it states no kind.
  */
 export interface IAutoMovieNode {
   /**
@@ -37,9 +34,6 @@ export interface IAutoMovieNode {
    */
   parent: string | null;
 
-  /** What the author or importer calls the node; no reader branches on it. */
-  kind: AutoMovieNodeKind;
-
   /**
    * Local TRS relative to `parent`; the rest pose when no channel animates it.
    * A sampled translation, rotation or scale channel replaces only its own
@@ -56,6 +50,6 @@ export interface IAutoMovieNode {
   /** Id of an attached light, or `null`. */
   light: string | null;
 
-  /** Id of the skin that binds this node's mesh to a skeleton, or `null`. */
+  /** Id of the skin that binds this node's mesh to other nodes, or `null`. */
   skin: string | null;
 }

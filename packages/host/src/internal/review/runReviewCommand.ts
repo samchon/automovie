@@ -9,13 +9,13 @@ import { formatCount } from "../text/formatCount";
 import { readReviewOptions } from "./readReviewOptions";
 
 /**
- * Run `automovie review` in a production, recording inspector playback or
+ * Run `automovie review` in a production, recording a page's playback or
  * marking and reopening a file-bound observation.
  *
  * Options are read by the production's `AutoMovieRenderCapture.readArguments`
  * and admitted by `readReviewOptions`. Inspector mode records with
  * `recordReviewPlayback` and the production's `playwright-core`; the video and
- * `playback.json`, holding the video's path, the time readings and the page's
+ * `playback.json`, holding the video's path, every shown frame and the page's
  * script errors, go into `--out` or the layout's folder of reviews, and the command
  * prints the video and the number of errors. File mode creates, rebinds or
  * replays a mark with `reviewPublishedFile`.

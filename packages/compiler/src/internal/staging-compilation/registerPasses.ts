@@ -2,6 +2,7 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
+  IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
@@ -15,7 +16,6 @@ import {
   AutoMovieKinematicsFrameReading,
   AutoMovieKinematicsHolderReading,
   AutoMovieKinematicsMassMovement,
-  AutoMovieKinematicsMassProof,
   AutoMovieKinematicsMassSupport,
   AutoMovieKinematicsMomentTimes,
   AutoMovieKinematicsMotionFolding,
@@ -32,17 +32,18 @@ import {
   AutoMovieKinematicsStagingReading,
   AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStatementReads,
+  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
+import {
+  AutoMoviePhysicsFlight,
+  AutoMoviePhysicsLooseFollowing,
+  AutoMoviePhysicsLooseSimulation,
+  AutoMoviePhysicsWaySearch,
+} from "@automovie/physics";
 
-import type { IPasses } from "./IPasses";
-
-/** A service with its answers in the session. */
-type Kept<Props, Value, Fallback> = (
-  context: IAutoMovieCompilerQueryContext,
-) => (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>;
+import { registerSurfaces } from "./registerSurfaces";
 
 /**
  * Give each costly service a record in the session, once for all stagings.
@@ -54,10 +55,12 @@ type Kept<Props, Value, Fallback> = (
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => IPasses {
+): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses {
+  const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(records);
   const keep = <Props, Value, Fallback>(
     name: string,
     service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
+    stand: (context: IAutoMovieCompilerQueryContext, props: Props) => Props = (_context, props) => props,
   ): Kept<Props, Value, Fallback> => {
     const run: (
       context: IAutoMovieCompilerQueryContext,
@@ -70,10 +73,15 @@ export function registerPasses(
     >({
       name: `stagingCompilation.${name}`,
       identity: (input) => input.unit,
-      compute: (_context, input) => service(input.props),
+      compute: (context, input) => service(stand(context, input.props)),
     });
     return (context) => (unit, props) => run(context, { unit, props });
   };
+  /** What a service is asked, with the solids of the bodies of its staging at hand. */
+  const staged = <Props extends { readonly staging: IAutoMovieResolvedStaging }>(
+    context: IAutoMovieCompilerQueryContext,
+    props: Props,
+  ): Props => ({ ...props, staging: surfaces(context)(props.staging) });
 
   const admitRig = keep("rig", AutoMovieKinematicsRigAdmission.admit);
   const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
@@ -82,19 +90,29 @@ export function registerPasses(
   const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
   const playWay = keep("wayPlayed", AutoMovieKinematicsPathPlaying.play);
   const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
-  const layBase = keep("base", AutoMovieKinematicsBaseLaying.lay);
-  const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place);
-  const solvePose = keep("pose", AutoMovieKinematicsPoseSolve.solve);
+  const layBase = keep("base", AutoMovieKinematicsBaseLaying.lay, staged);
+  const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place, staged);
+  const solvePose = keep("pose", AutoMovieKinematicsPoseSolve.solve, staged);
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
-  const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
-  const prepareClearance = keep("solids", AutoMovieKinematicsClearanceMeasuring.prepare);
-  const measureClearances = keep("clearances", AutoMovieKinematicsClearanceMeasuring.measure);
-  const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
+  const followLoose = keep("lag", AutoMoviePhysicsLooseFollowing.follow);
+  const prepareClearance = keep(
+    "solids",
+    AutoMovieKinematicsClearanceMeasuring.prepare,
+  );
+  const measureClearances = keep(
+    "clearances",
+    AutoMovieKinematicsClearanceMeasuring.measure,
+  );
+  const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check, staged);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
-  const reportStaging = keep("report", AutoMovieKinematicsStagingReporting.report);
+  const reportStaging = keep(
+    "report",
+    AutoMovieKinematicsStagingReporting.report,
+    (context, props) => ({ ...staged(context, props), motion: surfaces(context)(props.motion) }),
+  );
 
   return (context) => ({
     admitRig: admitRig(context),
@@ -111,7 +129,7 @@ export function registerPasses(
     moveMass: moveMass(context),
     fly: fly(context),
     simulateLoose: simulateLoose(context),
-    proveMass: proveMass(context),
+    followLoose: followLoose(context),
     prepareClearance: prepareClearance(context),
     measureClearances: measureClearances(context),
     checkBase: checkBase(context),
@@ -121,7 +139,7 @@ export function registerPasses(
     readHolders: AutoMovieKinematicsHolderReading.read,
     orderStretches: AutoMovieKinematicsStretchOrder.order,
     orderSolve: AutoMovieKinematicsSolveOrder.order,
-    readContacts: AutoMovieKinematicsContactReading.read,
+    readContacts: (props) => AutoMovieKinematicsContactReading.read(staged(context, props)),
     measureSupport: AutoMovieKinematicsMassSupport.measure,
     boundReach: AutoMovieKinematicsReach.bound,
     shapeStep: AutoMovieKinematicsEasedStep.shape,
@@ -130,7 +148,13 @@ export function registerPasses(
     findWay: AutoMoviePhysicsWaySearch.find,
     foldMotion: AutoMovieKinematicsMotionFolding.fold,
     sweepTree: AutoMovieKinematicsTreeSweep.sweep,
-    placeFrames: AutoMovieKinematicsFrameReading.place,
+    placeFrames: (props) => AutoMovieKinematicsFrameReading.place(surfaces(context)(props)),
+    prepareSurfaces: surfaces(context),
     tell: () => undefined,
   });
 }
+
+/** A service with its answers in the session. */
+type Kept<Props, Value, Fallback> = (
+  context: IAutoMovieCompilerQueryContext,
+) => (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>;

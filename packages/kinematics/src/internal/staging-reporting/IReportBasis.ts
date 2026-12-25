@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedMass, IAutoMovieStagingHeld } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedMass,
+  IAutoMovieResolvedReads,
+  IAutoMovieStagingHeld,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 
@@ -6,6 +10,9 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 export interface IReportBasis {
   /** The finished motion with its staging, its seconds and the motion before the corrections. */
   readonly context: IMeasureContext;
+
+  /** What each statement depends on. */
+  readonly reads: IAutoMovieResolvedReads;
 
   /** The movements of the common masses, which tell when nothing bears a body. */
   readonly masses: readonly IAutoMovieResolvedMass[];

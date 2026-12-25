@@ -1,21 +1,26 @@
-import { AutoMovieGeometryCurveMath64, AutoMovieGeometryRandom } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/interface";
+import {
+  AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveMath64,
+} from "@automovie/interface";
+
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
 import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
-import { smoothHumanRelief } from "./smoothHumanRelief";
 
 /**
  * Lay out every wrinkle of one face from its landmarks and a seed.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs,
- *   `BuildCurves`, `BuildSide`, `Line`, `BrowHeight` and `FixBulgeSide`, ported with the
- *   counts, depths, widths and ranges. Its streams are Philox counters here under the
- *   same tree of seeds, so single lines differ while their ranges agree. `Bezier` is a
- *   Hermite span, whose tangents come exactly from the three points. The flush is left
- *   out, for it drives the blood of an expression; https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the curves of its wrinkles,
+ *   ported with the counts, depths, widths and ranges. Its streams are Philox counters here
+ *   under the same tree of seeds, so single lines differ while their ranges agree. Its
+ *   Bezier curve is a Hermite span, whose tangents come exactly from the three points. The
+ *   flush is left out, for it drives the blood of an expression
  *
  * @param face Landmarks on the unwrapped face.
  * @param seed Unsigned 32-bit seed.
@@ -93,7 +98,7 @@ export function layHumanWrinkleCurves(
           const g: number = Math.exp(-(((s - face.browPeak[0]) / 19) ** 2));
           half.push([
             s * side,
-            y + middle + (offset - middle) * smoothHumanRelief(3, 16, s) + arch * g -
+            y + middle + (offset - middle) * U.smoothstepBetween(3, 16, s) + arch * g -
               0.0006 * s * s * k * 0.5,
           ]);
         }
@@ -710,7 +715,12 @@ function wobble(
  * @param middle Point toward which the curve leaves and from which it arrives.
  * @param to Last point.
  */
-function hermite(from: IPoint, middle: IPoint, to: IPoint, steps: number = 16): IPoint[] {
+function hermite(
+  from: IPoint,
+  middle: IPoint,
+  to: IPoint,
+  steps: number = 16,
+): IPoint[] {
   const span: IAutoMovieCurveMath64.Span = AutoMovieGeometryCurveMath64.hermite(
     [...from, 0],
     [...to, 0],
@@ -719,7 +729,10 @@ function hermite(from: IPoint, middle: IPoint, to: IPoint, steps: number = 16): 
     1,
   );
   return Array.from({ length: steps + 1 }, (_: unknown, i: number): IPoint => {
-    const [x, y]: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.cubic(span, i / steps);
+    const [x, y]: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.cubic(
+      span,
+      i / steps,
+    );
     return [x, y];
   });
 }

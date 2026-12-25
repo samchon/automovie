@@ -1,10 +1,3 @@
-export { AutoMovieCompiler } from "./AutoMovieCompiler";
-export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
-export { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
-export { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
-export { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
-export { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
-export { AutoMoviePerformanceBuilder } from "./AutoMoviePerformanceBuilder";
 export type {
   IAutoMovieCompilerEmpty,
   IAutoMovieCompilerEnvironment,
@@ -18,11 +11,17 @@ export type {
   IAutoMovieCompilerFilmRetainedPlay,
   IAutoMovieCompilerFilmStartSample,
   IAutoMovieCompilerFilmTerminal,
-  IAutoMovieCompilerFilmUncertain,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerSampled,
   IAutoMovieCompilerStaging,
 } from "@automovie/interface";
+
+export { AutoMovieCompiler } from "./AutoMovieCompiler";
+export { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
+export { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
+export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
+export { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
+export { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 export * from "./services";
 export type * from "./session";

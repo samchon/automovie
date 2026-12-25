@@ -1,6 +1,5 @@
-
-import type { IPreparedConicJet1 } from "./IPreparedConicJet1";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import type { IPreparedConicJet1 } from "./IPreparedConicJet1";
 
 /**
  * Precompute the 8 quarter-orientation (`q in 0..3`, `reverse in {0, 1}`)

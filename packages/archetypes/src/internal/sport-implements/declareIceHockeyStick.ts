@@ -5,14 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
-import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
-type Dimension = AutoMovieArchetypeStick.Dimension;
+type Dimension = AutoMovieArchetypeIceHockeyStick.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** Both sides of a middle. */
@@ -30,6 +30,7 @@ export function declareIceHockeyStick(
   AutoMovieArchetypeIceHockeyStick.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.iceHockeyStick, ...params.colors };
   const head = quantity<Dimension>("head");
   const reach = quantity<Dimension>("reach");
   const depth = quantity<Dimension>("depth");
@@ -47,19 +48,18 @@ export function declareIceHockeyStick(
     parts: [
       {
         id: "blade",
-        color: "#1d1d1d",
+        color: colors.blade,
         shape: {
           type: "bar",
           length: reach,
           bend: quantity<Dimension>("curve"),
           width: head,
           depth: thickness,
-          segments: 8,
         },
       },
       {
         id: "shaft",
-        color: "#d8d8d8",
+        color: colors.shaft,
         shape: {
           type: "box",
           width: quantity<Dimension>("width"),
@@ -69,7 +69,7 @@ export function declareIceHockeyStick(
       },
       {
         id: "heel",
-        color: "#1d1d1d",
+        color: colors.blade,
         shape: {
           type: "convex",
           points: SIDES.flatMap((across) =>
@@ -97,6 +97,8 @@ export function declareIceHockeyStick(
         },
       },
     ],
+    // The heel starts inside the blade.
+    fits: [{ parts: ["blade", "heel"], depth: scaled(0.5, thickness) }],
     connections: [
       {
         // The bar runs out to the toe on its edge and bends toward the face.
@@ -122,7 +124,6 @@ export function declareIceHockeyStick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "shaft",
@@ -131,14 +132,11 @@ export function declareIceHockeyStick(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "two-hand",
         aperture: depth,
         length: shaft,
       },
       {
         id: "blade",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "blade",
           // Straight back onto the curved face, half way along it.

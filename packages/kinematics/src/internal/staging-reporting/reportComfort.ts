@@ -10,13 +10,25 @@ import { readComfort } from "./readComfort";
  * A body whose rig states no comfort has no entry. The numbers compare two motions of one body
  * and judge neither.
  */
-export function reportComfort(context: IMeasureContext): readonly IAutoMovieStagingReportComfort[] {
+export function reportComfort(
+  context: IMeasureContext,
+): readonly IAutoMovieStagingReportComfort[] {
   const { laid, staging } = context;
   return staging.bodies.flatMap((body, number) => {
     const uses = findComforts(body, null);
     if (typeof uses === "string") return [];
-    const played: IAutoMovieStagingReportComfort.IValue | null = readComfort(context, number, uses);
+    const played: IAutoMovieStagingReportComfort.IValue | null = readComfort(
+      context,
+      number,
+      uses,
+    );
     if (played === null) return [];
-    return [{ body: body.id, played, laid: laid && readComfort({ ...context, motion: laid }, number, uses) }];
+    return [
+      {
+        body: body.id,
+        played,
+        laid: laid && readComfort({ ...context, motion: laid }, number, uses),
+      },
+    ];
   });
 }

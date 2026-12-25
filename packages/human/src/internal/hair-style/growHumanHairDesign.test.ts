@@ -1,3 +1,4 @@
+import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
 import assert from "node:assert/strict";
 import type {
   AutoMovieVector3Tuple,
@@ -7,7 +8,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanHairstyles } from "../../hair/AutoMovieHumanHairstyles";
 import type { IHumanHairLook } from "../hair-catalogue/IHumanHairLook";
-import { HUMAN_HAIR_HELICES } from "../scalp-hair/HUMAN_HAIR_HELICES";
+import { resolveHumanHairHelix } from "../scalp-hair/resolveHumanHairHelix";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
@@ -20,6 +21,7 @@ import { growHumanHairDesign } from "./growHumanHairDesign";
 const RADIUS: number = 0.09;
 const CENTRE: AutoMovieVector3Tuple = [0.2, 1.5, -0.1];
 const shell: IHumanHairShell = {
+  base: -0.13,
   radius: (): number => RADIUS,
   clear: (points: Float64Array, at: number, margin: number): void => {
     const far: number = Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!);
@@ -50,7 +52,7 @@ function plant(count: number, edge: number = 0.02, stand: number = 1): IHumanPic
 }
 
 function grow({ style, length, curl }: IHumanHairLook, count: number, edge?: number, stand?: number): IHumanHairStrands {
-  const helix: IHumanHairHelix | null = HUMAN_HAIR_HELICES[curl];
+  const helix: IHumanHairHelix | null = resolveHumanHairHelix(curl);
   const points: number = countHumanHairDesignPoints(style, length / 1000, helix);
   return growHumanHairDesign(
     style, { centre: CENTRE, height: RADIUS }, shell, body, plant(count, edge, stand), points, length / 1000, helix,
@@ -214,7 +216,7 @@ test("a short hair that stands for many is laid as several thin ones", (): void 
     ++judged;
     const own: Float32Array = radii.subarray(points * hair, points * (hair + 1));
     assert.ok(own.filter((half: number): boolean => half === 0).length >= 3, `hair ${hair}`);
-    assert.ok(Math.max(...own) < 0.0000335 * 12 / 2, `hair ${hair}`);
+    assert.ok(Math.max(...own) < HUMAN_HAIR_RADIUS * 12 / 2, `hair ${hair}`);
     for (let k: number = 0; k < points; ++k)
       assert.ok(Math.hypot(...[0, 1, 2].map((axis: number): number =>
         positions[3 * (points * hair + k) + axis]! - positions[3 * points * hair + axis]!)) < 0.03, `hair ${hair} point ${k}`);

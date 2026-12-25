@@ -24,16 +24,33 @@ export function holdFrame(
   base: IAutoMovieResolvedFrameFixed,
 ): IAutoMovieStagingResult<IHeldFrame> {
   const { body, link, site, transform } = base;
-  if (frame === base) return { success: true, value: { body, link, site, place: transform, at: transform } };
+  if (frame === base)
+    return { success: true, value: { body, link, site, place: transform, at: transform } };
 
   const still: Float64Array = new Float64Array(7 * (link + 1)).fill(NaN);
   if (link >= 0) still.set([0, 0, 0, 0, 0, 0, 1], 7 * link);
-  const sweep: AutoMovieKinematicsTreeSweep.ISweep = { frames: still, velocities: null, derivatives: null, mass: null };
-  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place({
-    bodies: staging.bodies, relations: [], loose: [], frames: [frame], bases: null, kept: [], tolerance: staging.staging.tolerance.distance,
-    links: staging.bodies.map((_, index) => (index === body ? sweep : null)),
-  });
+  const sweep: AutoMovieKinematicsTreeSweep.ISweep = {
+    frames: still,
+    velocities: null,
+    derivatives: null,
+    mass: null,
+  };
+  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
+    {
+      bodies: staging.bodies,
+      relations: [],
+      loose: [],
+      frames: [frame],
+      bases: null,
+      kept: [],
+      tolerance: staging.staging.tolerance.distance,
+      links: staging.bodies.map((_, index) => (index === body ? sweep : null)),
+    },
+  );
   if (!placed.success) return placed;
   const at: IAutoMovieRigidTransform = placed.value[0]!.at;
-  return { success: true, value: { body, link, site, place: site < 0 ? at : transform, at } };
+  return {
+    success: true,
+    value: { body, link, site, place: site < 0 ? at : transform, at },
+  };
 }

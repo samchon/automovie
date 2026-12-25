@@ -2,11 +2,10 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -28,7 +27,7 @@ const start: IAutoMovieVector3 = reacherTip(0.45, POSE);
 // The tip holds the middle of the top, so the cube hangs its half height below it.
 const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { ...start, y: start.y - 0.04 } });
 const offers = {
-  id: "gives", location, from: STAGE_START, grip: { a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1 }, dwell: 0.3, receives: UNSTATED, bearings: [], balanced: [],
+  id: "gives", from: STAGE_START, grip: { a: giverTip, b: onPart("cube", "top"), hold: OPEN, lead: 1 }, dwell: 0.3, receives: UNSTATED, bearings: [], balanced: [],
   offers: { end: onPart("cube", "middle"), target: worldAt(MEETS), arrives: 1, stance: UNSTATED },
 };
 
@@ -86,7 +85,7 @@ describe("What passes between partners", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], returns: [],
+        id: "greets", from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], returns: [],
         offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: UNSTATED },
         answer: {
           type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN }, closes: [], loads: 0.2, dwell: 0.3,
@@ -109,7 +108,7 @@ describe("What passes between partners", (): void => {
     const played = playActs({
       seconds: 3, bodies: both,
       statements: [AutoMovieMotionExchange.handshake({
-        id: "greets", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], answer: { type: "refuses", dwell: 0.5 },
+        id: "greets", from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], answer: { type: "refuses", dwell: 0.5 },
         offers: { end: giverTip, target: worldAt(MEETS), arrives: 1, stance: UNSTATED }, returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.6, stance: UNSTATED }],
       })],
     });

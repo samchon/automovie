@@ -69,7 +69,9 @@ export function captureReviewPick(
           .join("\n"),
       };
     const causes: string[] = result.value.record.rows.flatMap(
-      (row: IAutoMovieCaptureCellRecord): string[] => (row.success ? [] : [row.cause]),
+      (row: IAutoMovieCaptureCellRecord): string[] => (row.success
+        ? []
+        : [row.cause]),
     );
     if (causes.length !== 0) return { reason: causes.join("\n") };
     return written ?? { reason: "The capture wrote no record." };

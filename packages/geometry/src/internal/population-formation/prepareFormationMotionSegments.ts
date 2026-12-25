@@ -1,0 +1,152 @@
+import type {
+  IAutoMovieFormationMotion,
+  IAutoMovieFormationMotionSegment,
+} from "@automovie/interface";
+
+import type { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
+import { hypotBinary64 } from "../binary64/binary64Operations";
+import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
+import type { IFormationCadenceCue } from "./IFormationCadenceCue";
+import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
+
+export function prepareFormationMotionSegments(
+  motions: readonly IAutoMovieFormationMotion[],
+  formation: string,
+): AutoMovieGeometryPopulationFormation.IFormationCadenceReader {
+  const cues: IFormationCadenceCue[] = motions
+    .filter(
+      (cue: IAutoMovieFormationMotion): boolean => cue.formation === formation,
+    )
+    .sort(
+      (
+        left: IAutoMovieFormationMotion,
+        right: IAutoMovieFormationMotion,
+      ): number => left.start - right.start,
+    )
+    .map((cue: IAutoMovieFormationMotion): IFormationCadenceCue => {
+      const ratio = prepareFormationCueRatio(cue);
+      return {
+        start: cue.start,
+        end: cue.end,
+        motion: cue.motion ?? null,
+        distance: hypotBinary64(
+          cue.to.translation.x - cue.from.translation.x,
+          cue.to.translation.z - cue.from.translation.z,
+        ),
+        turn: Math.abs(cue.to.facingOffsetDeg - cue.from.facingOffsetDeg) * Math.PI,
+        ratio: (t: number): number => t >= cue.end ? 1 : ratio(t),
+      };
+    });
+  function traverse(t: number): IAutoMovieFormationMotionSegment[] {
+    const end: number = Math.max(0, t);
+    const segments: IAutoMovieFormationMotionSegment[] = [];
+    let cursor: number = 0;
+    let motion: string | null = null;
+    function hold(end: number): void {
+      if (end <= cursor) return;
+      segments.push({ motion, seconds: end - cursor, distance: 0, turn: 0 });
+      cursor = end;
+    }
+    for (const cue of cues) {
+      if (cue.start >= end) break;
+      hold(cue.start);
+      // A cue that ends inside an earlier one adds nothing: the earlier one still moved the unit.
+      const closed: number = Math.max(cursor, Math.min(cue.end, end));
+      const covered: number = cue.ratio(closed) - cue.ratio(cursor);
+      segments.push({
+        motion: cue.motion,
+        seconds: closed - cursor,
+        distance: cue.distance * covered,
+        turn: (cue.turn * covered) / 180,
+      });
+      cursor = closed;
+      motion = cue.motion;
+    }
+    hold(end);
+    return segments;
+  }
+  if (cues.some((cue, index) =>
+    cue.start < (cues[index - 1]?.end ?? 0) ||
+    cue.end <= cue.start,
+  )) return Object.assign(traverse, {
+    prepareFold: <Value>(
+      start: Value,
+      add: (value: Value, segment: IAutoMovieFormationMotionSegment) => Value,
+    ) => (t: number): Value => traverse(t).reduce(add, start),
+  });
+
+  const prefix: IAutoMovieFormationMotionSegment[] = [];
+  let cursor = 0;
+  let motion: string | null = null;
+  const prepared = cues.map((cue) => {
+    if (cue.start > cursor)
+      prefix.push({
+        motion,
+        seconds: cue.start - cursor,
+        distance: 0,
+        turn: 0,
+      });
+    const throughGap = prefix.length;
+    const startRatio = cue.ratio(cue.start);
+    const sample = (t: number): IAutoMovieFormationMotionSegment => {
+      const covered = cue.ratio(t) - startRatio;
+      return {
+        motion: cue.motion,
+        seconds: t - cue.start,
+        distance: cue.distance * covered,
+        turn: (cue.turn * covered) / 180,
+      };
+    };
+    prefix.push(sample(cue.end));
+    cursor = cue.end;
+    motion = cue.motion;
+    return { ...cue, throughGap, throughCue: prefix.length, sample };
+  });
+  const firstIncomplete = prepareFirstAfter(
+    prepared.length,
+    (index) => prepared[index]!.end,
+  );
+  function select(t: number): {
+    complete: number;
+    tail: IAutoMovieFormationMotionSegment | undefined;
+  } {
+    const end = Math.max(0, t);
+    const index = firstIncomplete(end);
+    const next = prepared[index];
+    const prior = prepared[index - 1];
+    const complete = next !== undefined && next.start < end
+      ? next.throughGap
+      : (prior?.throughCue ?? 0);
+    if (next !== undefined && next.start < end)
+      return { complete, tail: next.sample(end) };
+    if (end > (prior?.end ?? 0))
+      return { complete, tail: {
+        motion: prior?.motion ?? null,
+        seconds: end - (prior?.end ?? 0),
+        distance: 0,
+        turn: 0,
+      } };
+    return { complete, tail: undefined };
+  }
+  const read = (t: number): IAutoMovieFormationMotionSegment[] => {
+    const { complete, tail } = select(t);
+    const segments = prefix.slice(0, complete);
+    if (tail !== undefined) segments.push(tail);
+    return segments;
+  };
+  return Object.assign(read, {
+    prepareFold: <Value>(
+      start: Value,
+      add: (value: Value, segment: IAutoMovieFormationMotionSegment) => Value,
+    ) => {
+      const folded: Value[] = [start];
+      for (const segment of prefix)
+        folded.push(add(folded[folded.length - 1]!, segment));
+      return (t: number): Value => {
+        const { complete, tail } = select(t);
+        const value = folded[complete]!;
+        return tail === undefined ? value : add(value, tail);
+      };
+    },
+  });
+}

@@ -8,9 +8,9 @@ Use an established method and its published values where they exist. Never inven
 
 Check the license of the exact file before copying it. The license of a project's code does not cover its models, checkpoints, datasets or captures.
 
-- **Copy or port:** MIT, BSD, Apache-2.0, zlib, ISC, Boost, CC0 and public domain.
-- **Take only the principle:** MPL, LGPL, GPL, AGPL and EPL. Never copy the source or port it line by line.
-- **Take only the principle, and no data or weights:** non-commercial, academic, source-available and unlicensed works.
+- Copy or port: MIT, BSD, Apache-2.0, zlib, ISC, Boost, CC0 and public domain.
+- Take only the principle: MPL, LGPL, GPL, AGPL and EPL. Never copy the source or port it line by line.
+- Take only the principle, and no data or weights: non-commercial, academic, source-available and unlicensed works.
 
 ## References
 

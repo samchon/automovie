@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -39,72 +42,144 @@ export function measureMassSupport(
   const { gravity, contacts, tolerance } = props;
   if (!contacts.length)
     return refuseMass(SERVICE, "missing", null, "At least one contact", "Nothing bears the bodies, so nothing can be said about a support.", "Ask about a support only while a contact bears the bodies.");
-  const unknown: AutoMovieKinematicsMassSupport.IContact | undefined = contacts.find(({ normal, friction }) => normal && friction === null);
+  const unknown: AutoMovieKinematicsMassSupport.IContact | undefined = contacts.find(
+    ({ normal, friction }) => normal && friction === null,
+  );
   if (unknown)
     return refuseMass(SERVICE, "missing", unknown.relation, "A coefficient of friction", `Relation ${unknown.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
 
   const wrench: IContactWrench = readContactWrench(props);
   const length: number = V.length(wrench.force);
   const fall: number = V.length(gravity);
-  const up: Vector = fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 };
+  const up: Vector = fall > 0
+    ? V.scale(gravity, -1 / fall)
+    : { x: 0, y: 1, z: 0 };
   // Contacts that pull the bodies down are read square to the force instead of the weight.
-  const frame: ILevelFrame = prepareLevelFrame(length > 0 && V.dot(wrench.force, up) <= ROUNDING * length ? V.scale(wrench.force, 1 / length) : up);
-  const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map((contact) => ({
-    ...contact, corners: contact.corners.map(frame.enter), normal: contact.normal && frame.enter(contact.normal),
-    ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
-    ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
-  }));
-  const asked: IContactWrench = { ...wrench, force: frame.enter(wrench.force), moment: frame.enter(wrench.moment), shift: frame.enter(wrench.shift) };
+  const frame: ILevelFrame = prepareLevelFrame(
+    length > 0 && V.dot(wrench.force, up) <= ROUNDING * length
+      ? V.scale(wrench.force, 1 / length)
+      : up,
+  );
+  const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
+    (contact) => ({
+      ...contact,
+      corners: contact.corners.map(frame.enter),
+      normal: contact.normal && frame.enter(contact.normal),
+      ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
+      ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
+    }),
+  );
+  const asked: IContactWrench = {
+    ...wrench,
+    force: frame.enter(wrench.force),
+    moment: frame.enter(wrench.moment),
+    shift: frame.enter(wrench.shift),
+  };
   const centre: Vector = frame.enter(props.centre);
-  const near: number = ROUNDING * Math.max(V.length(centre), ...turned.flatMap(({ corners }) => corners.map((corner) => V.length(corner) + V.distance(corner, centre))));
+  const near: number = ROUNDING *
+    Math.max(V.length(centre), ...turned.flatMap((
+    { corners },
+  ) => corners.map((
+    corner,
+  ) => V.length(corner) + V.distance(corner, centre))));
 
   if (length === 0) {
     const idle: boolean = V.length(wrench.moment) === 0;
     const loads: readonly IContactLoad[] | undefined = idle
-      ? contacts.map(({ corners }) => ({ force: wrench.force, point: V.mean(corners), moment: wrench.force }))
+      ? contacts.map(({ corners }) => ({
+          force: wrench.force,
+          point: V.mean(corners),
+          moment: wrench.force,
+        }))
       : measureMassLoads(contacts, wrench, props.centre, near);
-    return { success: true, value: {
-      reserve: loads ? Infinity : -Infinity, toward: frame.leave({ x: 1, y: 0, z: 0 }), edges: [],
-      loads: props.loads && loads ? loads : null, binding: loads ? new Int32Array() : listRelations(contacts),
-    } };
+    return {
+      success: true,
+      value: {
+        reserve: loads ? Infinity : -Infinity,
+        toward: frame.leave({ x: 1, y: 0, z: 0 }),
+        edges: [],
+        loads: props.loads && loads ? loads : null,
+        binding: loads ? new Int32Array() : listRelations(contacts),
+      },
+    };
   }
 
   const line: Vector = V.add(centre, asked.shift);
-  const question: IBearingQuestion = { contacts: turned, force: asked.force, twist: asked.twist, height: line.y, near };
+  const question: IBearingQuestion = {
+    contacts: turned,
+    force: asked.force,
+    twist: asked.twist,
+    height: line.y,
+    near,
+  };
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
-  const region: ILoadRegion | undefined = flat ?? (contacts.some(isLimitedContact) ? measureBoundedSupport(question, tolerance) : measureSupportRegion(question, tolerance));
+  const region: ILoadRegion | undefined = flat ??
+    (contacts.some(isLimitedContact) ? measureBoundedSupport(question, tolerance) : measureSupportRegion(question, tolerance));
   if (!region)
     return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search for the borders of ${contacts.length} contacts, some of which have a limit, ended without an answer.`, "Ask with a greater `tolerance`, or take the limit out of the relation.");
   if (!region.bears) {
     const level: Vector = { x: asked.force.x, y: 0, z: asked.force.z };
     const aside: number = V.length(level);
-    return { success: true, value: {
-      reserve: -Infinity, toward: frame.leave(aside > 0 ? V.scale(level, -1 / aside) : { x: 1, y: 0, z: 0 }),
-      edges: [], loads: null, binding: listRelations(contacts),
-    } };
+    return {
+      success: true,
+      value: {
+        reserve: -Infinity,
+        toward: frame.leave(
+          aside > 0 ? V.scale(level, -1 / aside) : { x: 1, y: 0, z: 0 },
+        ),
+        edges: [],
+        loads: null,
+        binding: listRelations(contacts),
+      },
+    };
   }
   const reserve: IRegionReserve = measureRegionReserve(region, line, near);
   const loads: readonly IContactLoad[] | undefined = props.loads && reserve.reserve >= 0
-    ? measureMassLoads(turned, asked, centre, near) : undefined;
+    ? measureMassLoads(turned, asked, centre, near)
+    : undefined;
   if (props.loads && reserve.reserve >= 0 && !loads)
     return refuseMass(SERVICE, "undecided", reserve.reserve, "The force of each contact", "The contacts can bear the motion, but the search for their forces ended without an answer.", "Ask without `loads`, or move the centre of mass away from the border of the support.");
-  return { success: true, value: {
-    reserve: reserve.reserve,
-    toward: frame.leave({ x: reserve.x, y: 0, z: reserve.z }),
-    edges: region.sides.map(({ x, z, most }) => ({
-      normal: frame.leave({ x, y: 0, z }), most: most - x * asked.shift.x - z * asked.shift.z,
-    })),
-    loads: loads ? loads.map(({ force, point, moment }) => ({ force: frame.leave(force), point: frame.leave(point), moment: frame.leave(moment) })) : null,
-    binding: listRelations(contacts.filter((_, index) => region.corners.some((corner) => corner.bearers.includes(index) && touches(region, reserve.side, corner, Math.max(near, flat ? 0 : tolerance))))),
-  } };
+  return {
+    success: true,
+    value: {
+      reserve: reserve.reserve,
+      toward: frame.leave({ x: reserve.x, y: 0, z: reserve.z }),
+      edges: region.sides.map(({ x, z, most }) => ({
+        normal: frame.leave({ x, y: 0, z }),
+        most: most - x * asked.shift.x - z * asked.shift.z,
+      })),
+      loads: loads
+        ? loads.map(({ force, point, moment }) => ({
+            force: frame.leave(force),
+            point: frame.leave(point),
+            moment: frame.leave(moment),
+          }))
+        : null,
+      binding: listRelations(
+        contacts.filter((_, index) =>
+          region.corners.some(
+            (corner) => corner.bearers.includes(index) && touches(region, reserve.side, corner, Math.max(near, flat ? 0 : tolerance)),
+          ),
+        ),
+      ),
+    },
+  };
 }
 
 /** Whether a corner lies on a side. */
-function touches({ sides }: ILoadRegion, side: number, corner: ILevelPoint, near: number): boolean {
+function touches(
+  { sides }: ILoadRegion,
+  side: number,
+  corner: ILevelPoint,
+  near: number,
+): boolean {
   const one = sides[side];
-  return one !== undefined && one.most - one.x * corner.x - one.z * corner.z <= near;
+  return one !== undefined &&
+    one.most - one.x * corner.x - one.z * corner.z <= near;
 }
 
-function listRelations(contacts: readonly AutoMovieKinematicsMassSupport.IContact[]): Int32Array {
+function listRelations(
+  contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
+): Int32Array {
   return Int32Array.from(new Set(contacts.map(({ relation }) => relation)));
 }

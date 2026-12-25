@@ -1,7 +1,3 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometrySolidCycle } from "../../geometry/solid/AutoMovieGeometrySolidCycle";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -9,12 +5,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-
-import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
-
-import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
+import { AutoMovieGeometrySolidCycle } from "../../geometry/solid/AutoMovieGeometrySolidCycle";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
+import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
 
 const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 const bendConstructionPortLoop = AutoMovieGeometryConstructionPortOperations.bendConstructionPortLoop;

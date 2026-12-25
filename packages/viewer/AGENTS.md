@@ -6,7 +6,9 @@
 | --- | --- |
 | Change the transport, the inspector playhead, the canvas mount clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
 
-- Take film time, cue placement and scene evaluation from the compiler SDK, imported only from `@automovie/compiler`. When it lacks a calculation, add it there in general form or report it to its owner. Never make it here.
+Take film time, cue placement and scene evaluation from the compiler SDK, imported only from `@automovie/compiler`. When it lacks a calculation, such as the time of a cue, add it there in general form or report it to its owner. Never make it here.
+
+- Never add a control or a correction for one scene. When a scene plays wrongly here and in a capture alike, its declaration, the compiler or render is at fault. When only the viewer plays it wrongly, correct its clock or placement for every scene.
 - Edit numerical face and body parameters only. General 3D editing is out of scope.
 - Keep `three`, React and React DOM as peers, so that a production holds one copy of each. Import no `node:` module in shipped source.
 

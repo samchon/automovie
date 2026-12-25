@@ -7,7 +7,14 @@ import type {
 
 import { traceMotionDemand } from "../internal/least-work/traceMotionDemand";
 
-/** Find what of a motion is ever read. */
+/**
+ * Find what of a motion is ever read.
+ *
+ * An author asks it before a staging is refined: which joints and statements count for the
+ * bodies in a picture, and which could change or go without anyone seeing it. The answer
+ * also goes into `AutoMovieKinematicsMotionFolding.fold`, for a motion that is stored for
+ * one shot alone. A compiled motion is folded whole, because any shot may show any of it.
+ */
 export namespace AutoMovieKinematicsMotionDemand {
   /** What is asked. */
   export interface IProps {
@@ -85,7 +92,6 @@ export namespace AutoMovieKinematicsMotionDemand {
    * statements times what each reads.
    */
   export function trace(props: IProps): IAutoMovieStagingResult<IDemand> {
-    // @todo No compilation calls this yet. A request names no outputs, so all of a motion is read and nothing could be saved.
     return { success: true, value: traceMotionDemand(props) };
   }
 }

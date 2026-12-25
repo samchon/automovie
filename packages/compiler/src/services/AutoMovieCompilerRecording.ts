@@ -22,7 +22,7 @@ export namespace AutoMovieCompilerRecording {
    * that is used twice is refused with an exception when it is registered,
    * because it is a fault of the program and of no declaration.
    *
-   * `identity` and `differs` are promises about cost. They change how
+   * `identity` and `equals` are promises about cost. They change how
    * often something is computed and never what is answered.
    */
   export function create(props: IProps): IAutoMovieCompilerRecords {
@@ -38,14 +38,13 @@ export namespace AutoMovieCompilerRecording {
     context: IAutoMovieCompilerQueryContext,
     input: Input,
   ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
-    const fetch = registry.register<Input, Output, Kind, "content", Fallback>({
+    const fetch = registry.register<Input, Output, Kind, Fallback>({
       name: definition.name,
-      keying: "content",
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
       ...(definition.identity === undefined ? {} : { identity: definition.identity }),
-      ...(definition.differs === undefined ? {} : { differs: definition.differs }),
+      ...(definition.equals === undefined ? {} : { equals: definition.equals }),
       execute: (context, key) => definition.compute(context, key.input),
     });
-    return (context, input) => fetch(context, { type: "content", input });
+    return (context, input) => fetch(context, { input });
   }
 }

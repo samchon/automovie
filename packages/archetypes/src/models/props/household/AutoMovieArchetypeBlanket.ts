@@ -3,14 +3,15 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BLANKET_BUILD } from "../../../internal/blanket/BLANKET_BUILD";
 import { BLANKET_COLORS } from "../../../internal/blanket/BLANKET_COLORS";
 import { BLANKET_REFERENCE } from "../../../internal/blanket/BLANKET_REFERENCE";
 import { BLANKET_UNITS } from "../../../internal/blanket/BLANKET_UNITS";
 import { createBlanketArchetype } from "../../../internal/blanket/createBlanketArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a throw, duvet or quilt lying flat. */
 export namespace AutoMovieArchetypeBlanket {
@@ -41,18 +42,18 @@ export namespace AutoMovieArchetypeBlanket {
   /**
    * Contact places of a blanket:
    *
-   * - `topEdgeLeft`, `topEdgeCenter`, `topEdgeRight`: pinches on the top edge,
+   * - `leftTopEdge`, `topEdge`, `rightTopEdge`: pinches on the top edge,
    *   to pull up, tuck in or throw off.
    * - `bottomEdge`, `bottomLeftCorner`, `bottomRightCorner`: pinches on the
    *   bottom edge.
-   * - `centerDrape`: the middle of the top face, to lay over a body.
+   * - `centerDrape`: the flat of the top face, to lay over a body.
    * - `foldCenter`: the middle of the line the blanket is folded on, `fold` from
    *   the top edge; present only with `fold`.
    */
   export type Affordance =
-    | "topEdgeLeft"
-    | "topEdgeCenter"
-    | "topEdgeRight"
+    | "leftTopEdge"
+    | "topEdge"
+    | "rightTopEdge"
     | "bottomEdge"
     | "bottomLeftCorner"
     | "bottomRightCorner"
@@ -75,7 +76,7 @@ export namespace AutoMovieArchetypeBlanket {
   /** Source location, kind and the authored measurements. */
   export interface IParams extends Record<Size, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which blanket is declared. */
     kind: Kind;
@@ -89,6 +90,14 @@ export namespace AutoMovieArchetypeBlanket {
      */
     fold?: number;
 
+    /**
+     * What was measured of the textile, its warp along the length. With it the
+     * blanket is a limp sheet that hangs, folds and lies on what is below it;
+     * without it, a stiff panel. A filled one that is thicker than its bends are
+     * wide stays stiff, and a warning says so.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** The roundness of its edges, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
@@ -96,7 +105,7 @@ export namespace AutoMovieArchetypeBlanket {
     color?: string;
   }
 
-  /** How a blanket's edges round off, all as shares of its thickness. */
+  /** How a blanket's edges round off, as shares of its thickness, and where it is folded. */
   export interface IBuild {
     /** The height of the upright edge between its two rounded faces. */
     edge: number;
@@ -109,6 +118,9 @@ export namespace AutoMovieArchetypeBlanket {
 
     /** How far in from the edge the faces become flat. */
     flat: number;
+
+    /** Depth of the band at `foldCenter` that a hand lays flat, of the length. */
+    foldBand: number;
   }
 
   /** The edges a blanket has where the author states none. */
@@ -127,7 +139,11 @@ export namespace AutoMovieArchetypeBlanket {
   export type Kind = "throw" | "duvet" | "quilt";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ throw: true, duvet: true, quilt: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    throw: true,
+    duvet: true,
+    quilt: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<
@@ -135,11 +151,14 @@ export namespace AutoMovieArchetypeBlanket {
   > = { throw: {}, duvet: {}, quilt: {} };
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
-   * {@link create}.
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. Pass it, or
+   * your own, to {@link create}.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Size, number>>>
   > = BLANKET_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

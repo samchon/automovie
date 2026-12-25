@@ -1,18 +1,18 @@
-import { AutoMovieGeometryArkitChannels, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
-  AutoMovieArkitChannel,
-  AutoMovieMorphTargetDriverFactor,
-  AutoMovieViseme,
   AutoMovieVector3Tuple,
-  IAutoMovieBlendshapeChannel,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieMeshMorphTarget,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { HUMAN_FACE_BASE_CHANNELS } from "../face-channels/HUMAN_FACE_BASE_CHANNELS";
 import type { IHumanMixTargetInput } from "./IHumanMixTargetInput";
+import type { IHumanPlacedRig } from "./IHumanPlacedRig";
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
+import { leastHumanShift } from "./leastHumanShift";
 import { prepareHumanSkinOpening } from "./prepareHumanSkinOpening";
 import { prepareHumanSkinTurnBack } from "./prepareHumanSkinTurnBack";
 import { weighHumanExpression } from "./weighHumanExpression";
@@ -27,13 +27,13 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * (`prepareHumanSkinOpening`). The shift is a combination shape: the product of
  * the weights drives it, so no expression alone changes. An expression with a
  * left and a right half mixes as each half and as the two together, since a
- * smile and a press of both sides fold more than any two halves. Two visemes
- * share one voice and are no pair, nor are two ways of one jaw.
+ * smile and a press of both sides fold more than any two halves. Two ways of one
+ * jaw are no pair.
  *
  * The sum of two poses tells which pairs need a look, and only those are posed
  * with the pairs that raise a target neither raises alone.
  * A corrective that leaves more than half of the turned skin is not worth its
- * place. A pair counts from `TURNED` on.
+ * place. A pair counts from the area on that a square of ten times the accuracy has.
  *
  * @reference J. P. Lewis, K. Anjyo, T. Rhee, M. Zhang, F. Pighin and Z. Deng,
  *   Practice and Theory of Blendshape Facial Models, Eurographics 2014 STAR,
@@ -41,26 +41,31 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * @param input The finished skin with its targets and the way it is posed.
  * @returns The correctives alone.
  */
-export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieMeshMorphTarget[] {
-  const { mesh, skeleton, restBones, express, follow, resolve, coincident, shape }: IHumanMixTargetInput = input;
+export function prepareHumanMixTargets(
+  input: IHumanMixTargetInput,
+): IAutoMovieMeshMorphTarget[] {
+  const { mesh, rig: { poser, rest: restBones, place: placeRig }, shape }: IHumanMixTargetInput = input;
+  const leastShift: number = leastHumanShift(input.accuracy);
+  const leastTurned: number = (10 * input.accuracy) ** 2;
   const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
-    positions: mesh.positions, indices: mesh.indices!, coincident, seen: input.seen, held: input.held,
+    positions: mesh.positions,
+    indices: mesh.indices!,
+    seen: input.seen,
+    held: input.held,
   });
-  const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> = prepareHumanSkinTurnBack(mesh, restBones, skeleton.helpers);
-  // Every copy of a welded vertex takes its shift.
-  const copies: Map<number, number[]> = new Map();
-  coincident.forEach((first: number, v: number): void => {
-    const list: number[] | undefined = copies.get(first);
-    if (list) list.push(v);
-    else copies.set(first, [v]);
-  });
+  const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> = prepareHumanSkinTurnBack(
+    mesh,
+    restBones,
+  );
   // An expression moves the face alone, so only its vertices are posed.
-  const face: Int32Array = Int32Array.from(round([...new Set(input.vertices)]));
+  const face: Int32Array = Int32Array.from(
+    AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, input.vertices),
+  );
   const corrected: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
     mesh.skin?.correctives === undefined
       ? undefined
-      : AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, restBones, skeleton.helpers);
+      : AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, restBones);
   // The pose alone decides these offsets, and most expressions share the pose at rest.
   const offsets: Map<string, Float64Array> = new Map();
   let pose: (names: readonly string[]) => IPose = prepare();
@@ -68,100 +73,107 @@ export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieM
   /** The posing of the skin under every target there is so far. */
   function prepare(): (names: readonly string[]) => IPose {
     const place: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-      AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...mesh, targets }, restBones, skeleton.helpers);
-    const drive: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
-      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
-    return (names: readonly string[]): IPose => {
-      const blendshapes: IAutoMovieBlendshapeChannel[] = [];
-      const visemes: IAutoMovieHumanVisemeWeights = {};
-      for (const name of names)
-        if (name.startsWith(VISEME)) visemes[name.slice(VISEME.length) as AutoMovieViseme] = 1;
-        else blendshapes.push({ channel: name as AutoMovieArkitChannel, weight: 1 });
-      const { sample, weights } = express({
-        pose: { skeleton: skeleton.id, root: null, joints: [] },
-        expression: { preset: "neutral", intensity: 0, blendshapes },
-      }, visemes);
-      const placed: IAutoMoviePose = follow(sample.pose);
-      const bones: readonly IAutoMovieResolvedBone[] = resolve(placed);
-      const morphs: (number | undefined)[] = drive(placed, (name: string): number | undefined => weights.get(name)).slice();
-      targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-        if (!target.driver && weights.has(target.name)) morphs[i] = weights.get(target.name);
-      });
-      const key: string = JSON.stringify([placed.joints, placed.helpers]);
-      if (corrected && !offsets.has(key)) offsets.set(key, corrected(bones, placed.helpers).slice());
-      const skin: Float64Array = place(
-        bones, Float64Array.from(mesh.positions), morphs, placed.helpers, face, offsets.get(key),
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
+        { ...mesh, targets },
+        restBones,
       );
-      return { skin, bones, placed, morphs, weights };
+    const weigh: ReturnType<typeof RigPose.prepareShapeWeights> =
+      RigPose.prepareShapeWeights(targets, poser);
+    return (names: readonly string[]): IPose => {
+      const placed: IHumanPlacedRig = placeRig(
+        names.map((of: string) => ({ coordinate: { of }, value: 1 })),
+      );
+      const { posed, bones }: IHumanPlacedRig = placed;
+      const morphs: readonly number[] = weigh(posed);
+      const key: string = posed.frames.join();
+      if (corrected && !offsets.has(key))
+        offsets.set(key, corrected(bones).slice());
+      const skin: Float64Array = place(
+        bones,
+        Float64Array.from(mesh.positions),
+        morphs,
+        face,
+        offsets.get(key),
+      );
+      return { skin, placed, morphs };
     };
   }
 
   // What each expression alone does to the skin.
   const rest: ArrayLike<number> = mesh.positions;
   const drawn: IUnit[] = [];
-  const spoken: ReadonlySet<string> = new Set([
-    ...targets.filter(({ driver }: IAutoMovieMeshMorphTarget): boolean => !driver).map(({ name }) => name),
+  const channels: ReadonlySet<string> = new Set([
+    ...targets.filter(({ weight }: IAutoMovieMeshMorphTarget): boolean => !weight).map((
+      { name },
+    ) => name),
     ...input.channels,
   ]);
-  for (const name of [...spoken].sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0)) {
-    if (!name.startsWith(VISEME) && !AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel)) continue;
+  for (
+    const name of
+    [...channels].sort((a: string, b: string): number =>
+      a < b ? -1 : a > b ? 1 : 0,
+    )
+  ) {
+    if (!HUMAN_FACE_BASE_CHANNELS.has(name)) continue;
     drawn.push(unite([name], pose([name])));
   }
   function unite(names: readonly string[], posed: IPose): IUnit {
     const skin: Float32Array = Float32Array.from(posed.skin);
-    const moved: Uint8Array = new Uint8Array(coincident.length);
+    const moved: Uint8Array = new Uint8Array(rest.length / 3);
     for (let v: number = 0; v < moved.length; ++v)
       if (Math.hypot(
         skin[3 * v]! - rest[3 * v]!, skin[3 * v + 1]! - rest[3 * v + 1]!, skin[3 * v + 2]! - rest[3 * v + 2]!,
-      ) > SIGNIFICANT_SHIFT) moved[coincident[v]!] = 1;
-    return { names, skin, placed: posed.placed, weights: posed.weights, faces: opening.faces(moved) };
+      ) > leastShift) moved[v] = 1;
+    return {
+      names,
+      skin,
+      placed: posed.placed,
+      faces: opening.faces(moved),
+    };
   }
   const correctives: IAutoMovieMeshMorphTarget[] = [];
-  correct(drawn.flatMap((a: IUnit, i: number): [IUnit, IUnit][] =>
-    drawn.slice(i + 1).map((b: IUnit): [IUnit, IUnit] => [a, b])));
+  correct(
+    drawn.flatMap((a: IUnit, i: number): [IUnit, IUnit][] =>
+      drawn.slice(i + 1).map((b: IUnit): [IUnit, IUnit] => [a, b]),
+    ),
+  );
   // The halves with their own correctives serve the wholes.
   const whole: IUnit[] = drawn.flatMap(({ names: [left] }: IUnit): IUnit[] => {
     const right: IUnit | undefined = left!.endsWith("Left")
-      ? drawn.find(({ names: [name] }: IUnit): boolean => name === left!.replace(/Left$/, "Right"))
+      ? drawn.find(
+          ({ names: [name] }: IUnit): boolean => name === left!.replace(/Left$/, "Right"),
+        )
       : undefined;
     if (!right || SIDEWAYS.test(left!)) return [];
     const names: string[] = [left!, right.names[0]!];
     return [unite(names, pose(names))];
   });
   correct(whole.flatMap((a: IUnit, i: number): [IUnit, IUnit][] => [
-    ...drawn.filter(({ names: [name] }: IUnit): boolean => !a.names.includes(name!)).map((b: IUnit): [IUnit, IUnit] => [a, b]),
+    ...drawn.filter(({ names: [name] }: IUnit): boolean => !a.names.includes(name!)).map((
+      b: IUnit,
+    ): [IUnit, IUnit] => [a, b]),
     ...whole.slice(i + 1).map((b: IUnit): [IUnit, IUnit] => [a, b]),
   ]));
   return correctives;
 
-  /** Some vertices with their neighbours, whose shade changes too. */
-  function round(moved: readonly number[]): number[] {
-    const own: Set<number> = new Set(moved);
-    const ring: Set<number> = new Set();
-    for (let t: number = 0; t < mesh.indices!.length; t += 3) {
-      const three: number[] = [mesh.indices![t]!, mesh.indices![t + 1]!, mesh.indices![t + 2]!];
-      if (three.some((v: number): boolean => own.has(v))) for (const v of three) ring.add(v);
-    }
-    return [...ring];
-  }
-
   function correct(pairs: readonly (readonly [IUnit, IUnit])[]): void {
     const added: IAutoMovieMeshMorphTarget[] = [];
     // Each factor drives a target of its own here, so an expression tells which factors it raises.
-    const driven: IAutoMovieMeshMorphTarget[] = targets.filter(({ driver }: IAutoMovieMeshMorphTarget): boolean =>
-      (driver?.factors.length ?? 0) > 1);
-    const factors: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
-      AutoMovieGeometrySkinning.prepareMorphTargetWeights(driven.flatMap((target: IAutoMovieMeshMorphTarget) =>
-        target.driver!.factors.map((factor: AutoMovieMorphTargetDriverFactor): IAutoMovieMeshMorphTarget =>
-          ({ ...target, driver: { factors: [factor] } }))));
+    const driven: IAutoMovieMeshMorphTarget[] = targets.filter((
+      { weight }: IAutoMovieMeshMorphTarget,
+    ): boolean =>
+      (weight?.factors.length ?? 0) > 1);
+    const factors: ReturnType<typeof RigPose.prepareShapeWeights> =
+      RigPose.prepareShapeWeights(
+        driven.flatMap(({ name, weight }: IAutoMovieMeshMorphTarget) =>
+          weight!.factors.map((factor) => ({ name, weight: { factors: [factor] } }))),
+        poser,
+      );
     const raised: Map<IUnit, boolean[]> = new Map();
     const raise = (unit: IUnit): boolean[] => {
       const known: boolean[] | undefined = raised.get(unit);
       if (known) return known;
-      const list: boolean[] = Array.from(
-        factors(unit.placed, (name: string): number | undefined => unit.weights.get(name)),
-        (value: number | undefined): boolean => value !== undefined && value !== 0,
-      );
+      const list: boolean[] = factors(unit.placed.posed).map((value: number): boolean => value !== 0);
       raised.set(unit, list);
       return list;
     };
@@ -169,9 +181,9 @@ export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieM
     const raiseTogether = (a: IUnit, b: IUnit): boolean => {
       const [first, second]: [boolean[], boolean[]] = [raise(a), raise(b)];
       let at: number = 0;
-      return driven.some(({ driver }: IAutoMovieMeshMorphTarget): boolean => {
+      return driven.some(({ weight }: IAutoMovieMeshMorphTarget): boolean => {
         let [one, other, both]: [boolean, boolean, boolean] = [true, true, true];
-        for (let k: number = 0; k < driver!.factors.length; ++k, ++at) {
+        for (let k: number = 0; k < weight!.factors.length; ++k, ++at) {
           one &&= first[at]!;
           other &&= second[at]!;
           both &&= first[at]! || second[at]!;
@@ -180,40 +192,57 @@ export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieM
       });
     };
     for (const [a, b] of pairs) {
-      if ([VISEME, JAW].some((kind: string): boolean => a.names[0]!.startsWith(kind) && b.names[0]!.startsWith(kind))) continue;
+      if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) continue;
       const both: Int32Array = common(a.faces, b.faces);
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
-      if (opening.turned(null, parts, both) < LOOK && !raiseTogether(a, b)) continue;
+      if (opening.turned(null, parts, both) < LOOK * leastTurned && !raiseTogether(a, b))
+        continue;
       const names: string[] = [...a.names, ...b.names];
-      const { skin, bones, placed, morphs }: IPose = pose(names);
+      const { skin, placed: { bones }, morphs }: IPose = pose(names);
       const before: number = opening.turned(skin, parts, both);
-      if (before < TURNED) continue;
-      const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(skin, parts, both);
+      if (before < leastTurned) continue;
+      const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(
+        skin,
+        parts,
+        both,
+      );
       const opened: Float64Array = Float64Array.from(skin);
       const moved: number[] = [];
-      for (const [first, shift] of shifts) {
-        if (Math.hypot(...shift) <= SIGNIFICANT_SHIFT) continue;
-        for (const v of copies.get(first)!) {
-          moved.push(v);
-          for (let axis: number = 0; axis < 3; ++axis) opened[3 * v + axis]! += shift[axis]!;
-        }
+      for (const [v, shift] of shifts) {
+        if (Math.hypot(...shift) <= leastShift) continue;
+        moved.push(v);
+        for (let axis: number = 0; axis < 3; ++axis) opened[3 * v + axis]! += shift[axis]!;
       }
-      if (moved.length === 0 || opening.turned(opened, parts, both) > before / 2) continue;
-      const back: ReturnType<typeof turnBack> = turnBack(bones, placed.helpers, round(moved));
-      const stored: Float64Array = new Float64Array(3 * coincident.length);
+      if (
+        moved.length === 0 ||
+        opening.turned(opened, parts, both) > before / 2
+      )
+        continue;
+      const back: ReturnType<typeof turnBack> = turnBack(
+        bones,
+        AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, moved),
+      );
+      const stored: Float64Array = new Float64Array(rest.length);
       const turned: number[] = [0, 0, 0];
       for (const v of moved) {
-        back(v, shifts.get(coincident[v]!)!, turned);
+        back(v, shifts.get(v)!, turned);
         stored.set(turned, 3 * v);
       }
-      const { indices, positions, normals }: ReturnType<IHumanMixTargetInput["shape"]> = shape(stored, moved.sort((p: number, q: number): number => p - q), {
-        at: (v: number, out: number[]): void => {
-          for (let axis: number = 0; axis < 3; ++axis) out[axis] = opened[3 * v + axis]!;
+      const { indices, positions, normals }: ReturnType<IHumanMixTargetInput["shape"]> = shape(
+        stored,
+        moved.sort((p: number, q: number): number => p - q),
+        {
+          at: (v: number, out: number[]): void => {
+            for (let axis: number = 0; axis < 3; ++axis)
+              out[axis] = opened[3 * v + axis]!;
+          },
+          back,
         },
-        back,
-      });
+      );
       // The other targets shade their part of the mixture already.
-      const rows: Map<number, number> = new Map(indices.map((v: number, row: number): [number, number] => [v, row]));
+      const rows: Map<number, number> = new Map(
+        indices.map((v: number, row: number): [number, number] => [v, row]),
+      );
       targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
         const weight: number = morphs[i] ?? 0;
         if (weight === 0 || !target.normals) return;
@@ -227,7 +256,7 @@ export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieM
       added.push({
         // The lips' contact may already have a target of its own for the same pair.
         name: `${names.join("_")}_opening`, indices, positions, normals,
-        driver: { factors: names.map(weighHumanExpression) },
+        weight: { factors: names.map(weighHumanExpression) },
       });
     }
     if (added.length === 0) return;
@@ -254,8 +283,7 @@ function common(a: Int32Array, b: Int32Array): Int32Array {
 interface IUnit {
   names: readonly string[];
   skin: ArrayLike<number>;
-  placed: IPose["placed"];
-  weights: IPose["weights"];
+  placed: IHumanPlacedRig;
 
   /** The judged triangles that it moves. */
   faces: Int32Array;
@@ -263,16 +291,11 @@ interface IUnit {
 
 interface IPose {
   skin: Float64Array;
-  bones: readonly IAutoMovieResolvedBone[];
-  placed: IAutoMoviePose;
-  morphs: readonly (number | undefined)[];
+  placed: IHumanPlacedRig;
 
-  /** What the expression gives the undriven targets. */
-  weights: ReturnType<IHumanMixTargetInput["express"]>["weights"];
+  /** The weight of each target. */
+  morphs: readonly number[];
 }
-
-/** Prefix of the visemes' targets. */
-const VISEME: string = "viseme_";
 
 /** Prefix of the channels that move the jaw. */
 const JAW: string = "jaw";
@@ -280,14 +303,5 @@ const JAW: string = "jaw";
 /** Channels that move the whole jaw or mouth to the left. They are no left half. */
 const SIDEWAYS: RegExp = /^(jaw|mouth)Left$/;
 
-/** Area that a pair turns over before it is corrected, square metres. */
-const TURNED: number = 1e-6;
-
-/** Area of the plain sum of two poses from which their mixture is posed, square metres. */
-const LOOK: number = 3e-7;
-
-/**
- * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
- * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
- */
-const SIGNIFICANT_SHIFT: number = 1e-5;
+/** Own: share of the least turned area from which the plain sum of two poses is worth posing. */
+const LOOK: number = 0.3;

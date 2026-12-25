@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { createBarLink } from "./createBarLink";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
 import { turnBy } from "./turnBy";
@@ -76,7 +75,7 @@ function hang(length: number, lean: number): IAutoMovieVector3 {
  *   package holds in `HORSE_LENGTHS`, `HORSE_STANCE` and `HORSE_BODY`, as
  *   shares of the height, with their sources there.
  * @reference Ranges of the hinges below the shoulder and the hip are the included
- *   angles of `EQUINE_JOINT_ANGLES` in the archetypes package, counted from the
+ *   angles of `EQUID_JOINT_ANGLES` in the archetypes package, counted from the
  *   square stance. Those of neck, head, shoulder and hip are totals of the dog in
  *   dm_control, `dm_control/suite/dog.xml` (Apache-2.0), as
  *   `rangesQuadrupedJoints` there holds them about the animal's left.
@@ -110,7 +109,7 @@ export function createHorseRig(withers: number): IAutoMovieRig {
   ];
   const turned = (of: string, axis: string): IAutoMovieRigSymmetry.IValue => ({ coordinate: { of, axis }, factor: -1, offset: 0 });
   return {
-    type: "rig", id: "horse", location: TRIAL_LOCATION,
+    type: "rig", id: "horse",
     materials: [{ id: "horn", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: [
       createBarLink({

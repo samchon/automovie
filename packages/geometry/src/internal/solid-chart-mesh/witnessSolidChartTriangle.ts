@@ -1,12 +1,16 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometrySortedSearchOperations from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { solidChartCrosses } from "./solidChartCrosses";
-import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const isOnSolidChartSegment =
@@ -15,6 +19,7 @@ const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =
   AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
+/** @reference [Earcut](https://github.com/mapbox/earcut): the test of an ear */
 export function witnessSolidChartTriangle(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],

@@ -1,3 +1,4 @@
+import type { ILooseEndAlong } from "./ILooseEndAlong";
 import type { ILooseEndMade } from "./ILooseEndMade";
 import type { ILooseEndSite } from "./ILooseEndSite";
 
@@ -26,6 +27,12 @@ export interface ILooseEnd {
 
   /** The axes that go with the points. Absent for a frame, and for points whose axes nobody asks for. */
   readonly site?: ILooseEndSite;
+
+  /**
+   * Where the end lies along a cord. `points` are then all between which it may lie, without a weight, and
+   * `spotEnd` tells the two of a second.
+   */
+  readonly along?: ILooseEndAlong;
 
   /** What the end is made of. It then has no points, and neither a mover nor a rigid body of its own. */
   readonly made?: ILooseEndMade;

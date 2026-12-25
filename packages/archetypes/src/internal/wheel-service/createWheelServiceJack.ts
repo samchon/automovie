@@ -9,20 +9,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { createWheelServiceHub } from "./createWheelServiceHub";
+import { geared } from "../rig-ties/geared";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
+import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
-
-type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-type Connection = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelConnection,
-  Dimension
->;
-
-type Paint = Readonly<{ color: string; surface: "steel" }>;
 
 /**
  * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
@@ -76,13 +66,7 @@ export function createWheelServiceJack(
         },
       ],
       [
-        box(
-          `guide-z-${side}`,
-          guideOpening,
-          guideHeight,
-          guideWall,
-          HOUSING,
-        ),
+        box(`guide-z-${side}`, guideOpening, guideHeight, guideWall, HOUSING),
         {
           parent: {
             part: "base",
@@ -126,50 +110,18 @@ export function createWheelServiceJack(
     ],
     constraints: [
       {
-        terms: { guideOpening: 1, rackWidth: -1 },
-        minimum: 0,
-        reason: "The rack slides in its guide.",
-      },
-      {
-        terms: { rackFoot: 1, baseThickness: -1 },
-        minimum: 0,
-        reason: "The lowered rack stands above the base.",
-      },
-      {
-        terms: { shaftHeight: 1, baseThickness: -1, shaftRadius: -1 },
-        minimum: 0,
-        reason: "The crank's shaft leaves the guide above the base.",
-      },
-      {
-        terms: {
-          baseThickness: 1,
-          guideHeight: 1,
-          shaftHeight: -1,
-          shaftRadius: -1,
-        },
-        minimum: 0,
-        reason: "The crank's shaft leaves the guide below its top.",
-      },
-      {
-        terms: { baseWidth: 1, guideOpening: -1, guideWall: -2 },
-        minimum: 0,
-        reason: "The guide stands on the base's width.",
-      },
-      {
-        terms: { baseDepth: 1, guideOpening: -1, guideWall: -2 },
-        minimum: 0,
-        reason: "The guide stands on the base's depth.",
-      },
-      {
-        terms: { saddleWidth: 1, rackWidth: -1 },
-        minimum: 0,
-        reason: "The saddle caps the rack.",
-      },
-      {
         terms: { guideHeight: 1, baseThickness: 1, rackFoot: -1, jackLift: -1 },
-        minimum: 0.01,
+        minimum: 0,
+        open: "minimum",
         reason: "The raised rack's foot stays in its guide.",
       },
+    ],
+    relations: [
+      { type: "on", things: guides.map(([part]) => part.id), of: "base" },
+      // The rack slides in its guide and stands over the base when it is down.
+      { type: "apart", things: ["rack"], from: ["base", ...guides.map(([part]) => part.id)] },
+      { type: "on", things: ["rack"], of: "saddle" },
+      { type: "on", things: ["pinion-shaft"], of: "guide-z-1" },
     ],
     parts: [
       {
@@ -278,7 +230,9 @@ export function createWheelServiceJack(
     joints: [
       {
         id: "turn",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: "pinion-shaft",
           align: { y: "max" },
@@ -291,7 +245,6 @@ export function createWheelServiceJack(
         radius: crankReach,
       },
       {
-        // One turn of the pinion raises the rack by its pitch circumference.
         id: "lift",
         kind: "slider",
         at: {
@@ -302,26 +255,24 @@ export function createWheelServiceJack(
         carries: ["rack", "saddle"],
         rides: null,
         travel: jackLift,
-        follows: { type: "ratio", id: "turn", ratio: scaled(1 / 360, jackRise) },
       },
     ],
+    // One turn of the pinion raises the rack by its pitch circumference.
+    rig: { couplings: [geared<Dimension>("lift", "turn", scaled(1 / 360, jackRise))] },
     sites: touching([
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         at: {
           part: "crank-grip",
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         symmetry: "round",
         aperture: scaled(2, crankGripRadius),
         length: crankGripLength,
       },
       {
         id: "saddle",
-        kind: "surface",
         at: { part: "saddle", align: { y: "max" } },
         width: saddleWidth,
         depth: saddleWidth,
@@ -329,3 +280,14 @@ export function createWheelServiceJack(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+type Connection = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  Dimension
+>;
+
+type Paint = Readonly<{ color: string; surface: "steel" }>;

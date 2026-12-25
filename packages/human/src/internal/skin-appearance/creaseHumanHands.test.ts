@@ -1,0 +1,46 @@
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import { assert, describe, test } from "vitest";
+
+import type { IHumanHandCreases } from "./IHumanHandCreases";
+import { blanchHumanKnuckles } from "./blanchHumanKnuckles";
+import { creaseHumanHands } from "./creaseHumanHands";
+
+describe("creaseHumanHands", (): void => {
+  /** A flat right hand with its fingers along +Z, the index finger toward -X, millimetres. */
+  const bones: IAutoMovieResolvedBone[] = Object.entries({
+    rightHand: [0, 0], rightIndexProximal: [-30, 80], rightIndexIntermediate: [-30, 120], rightIndexDistal: [-30, 145],
+    rightLittleProximal: [30, 80], rightLittleIntermediate: [30, 110], rightLittleDistal: [30, 130],
+  }).map(([bone, [x, z]]: [string, number[]]): IAutoMovieResolvedBone =>
+    ({ bone, worldPosition: { x: x! / 1000, y: 0, z: z! / 1000 } }) as IAutoMovieResolvedBone);
+  const creases: IHumanHandCreases = creaseHumanHands(bones);
+  // (index - hand) x (little - index) of this hand points up, so the palm does.
+  const read = (x: number, z: number, up: number): number =>
+    creases.depth({ x: x / 1000, y: 0.008 * up, z: z / 1000 }, { x: 0, y: up, z: 0 });
+
+  test("folds the skin over a joint on both sides, deeper toward the palm", (): void => {
+    assert.closeTo(read(-30, 120, -1), 0.18, 1e-6);
+    assert.closeTo(read(-30, 120, 1), 0.4, 1e-6);
+    assert.isBelow(read(-30, 126, 1), 1e-6);
+    assert.isAbove(read(-30, 120 - 2.65, 1), 0.1);
+  });
+
+  test("draws the lines of the palm on the palm alone, within the reach that it names", (): void => {
+    assert.closeTo(read(0, 0.68 * 80, 1), 0.4, 1e-6);
+    assert.equal(read(0, 0.68 * 80, -1), 0);
+    assert.isTrue(creases.near({ x: 0, y: 0.01, z: 0.0544 }, { x: 0, y: 1, z: 0 }));
+    assert.isFalse(creases.near({ x: 0, y: 0.01, z: 0.02 }, { x: 0, y: 1, z: 0 }));
+  });
+
+  test("pales the crest of the index knuckle more than that of the little one", (): void => {
+    const pale: Float32Array = blanchHumanKnuckles(
+      bones, [-0.03, -0.01, 0.081, 0.03, -0.01, 0.081, 0, -0.01, 0.081], [0, -1, 0, 0, -1, 0, 0, -1, 0],
+    );
+    assert.closeTo(pale[0]!, 0.28 / 0.42, 1e-6);
+    assert.closeTo(pale[1]!, 0.23 * 0.28 / 0.42, 1e-6);
+    assert.isBelow(pale[2]!, 1e-6);
+  });
+
+  test("leaves a figure without hands bare", (): void => {
+    assert.equal(creaseHumanHands([]).depth({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), 0);
+  });
+});

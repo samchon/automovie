@@ -12,5 +12,6 @@ export function boundPairBend(
   rates: Float64Array,
   scratch: Float64Array,
 ): number {
-  return boundPartBend(links, a, common, first, last, moves, rates, scratch) + boundPartBend(links, b, common, first, last, moves, rates, scratch);
+  return boundPartBend(links, a, common, first, last, moves, rates, scratch) +
+    boundPartBend(links, b, common, first, last, moves, rates, scratch);
 }

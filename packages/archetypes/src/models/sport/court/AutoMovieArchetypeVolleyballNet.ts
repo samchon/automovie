@@ -1,15 +1,26 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
-import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
-import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Volleyball Net. */
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
+import { VOLLEYBALL_NET_BANDS } from "../../../internal/field-and-court/VOLLEYBALL_NET_BANDS";
+import { VOLLEYBALL_NET_UNITS } from "../../../internal/field-and-court/VOLLEYBALL_NET_UNITS";
+import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
+import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
+
+/** A volleyball net between two posts at the height of its class, with its antennae. */
 export namespace AutoMovieArchetypeVolleyballNet {
   /**
    * A volleyball net with class-specific height, side antennas and post grips.
    *
    * The net extends along X. Top marks its upper edge and its two posts stand
-   * on the floor.
+   * on the floor. With a measured `mesh` the netting hangs limp under its band and
+   * gives under a ball.
    *
    * @param params The identifier, net class and optional dimensions. The class
    *   supplies the top height.
@@ -21,14 +32,19 @@ export namespace AutoMovieArchetypeVolleyballNet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVolleyballNet.Affordance,
-    AutoMovieArchetypeGoal.Dimension
+    AutoMovieArchetypeVolleyballNet.Dimension
   > {
     return createVolleyballNetArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `width`, `board`: the net's length and how far it hangs from its top.
+   * - `height`: its top over the floor, which its class fixes.
+   * - `offset`: a post's distance outside the side line.
+   * - `post`: a post's height.
+   * - `mass`: the net with its posts, kilograms.
    */
   export type Dimension =
     | "board"
@@ -49,8 +65,15 @@ export namespace AutoMovieArchetypeVolleyballNet {
    * - `top`: the net's top edge at its class's height, a ledge the net's whole
    *   length (`width`). Its frame sits at the middle with `+Y` up and `+X`
    *   along the net.
+   * - `Hem`, with a measured `mesh` only: where the netting is tied.
    */
-  export type Affordance = "leftPost" | "rightPost" | "top";
+  export type Affordance = "leftPost" | "rightPost" | "top" | Hem;
+
+  /** The places at which the netting is tied: along its top and at its two lower corners. */
+  export type Hem = "hemTop" | "hemFootLeft" | "hemFootRight";
+
+  /** The class a net is hung for. */
+  export type Net = "men" | "women";
 
   /** What the net is made of, metres. */
   export interface IBuild {
@@ -68,26 +91,57 @@ export namespace AutoMovieArchetypeVolleyballNet {
     twine: number;
   }
 
-  /** The stock net: the rules' lines, band and antennae, an authored mesh. */
+  /** The stock net: the rules' lines, band and antennae, an estimated mesh. */
   export const BUILD: Readonly<IBuild> = VOLLEYBALL_NET_BUILD;
 
-  /** What this family takes beside the dimensions every goal shares. */
+  /** What the author states beside the sizes. */
   export interface IOwn {
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
+
+    /** What was measured of the netting. Absent, it hangs still. */
+    mesh?: AutoMovieArchetypeFieldGoal.IMesh;
   }
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = IOwn & { location: IAutoMovieCompilerLocation;
-    /** Density relative to the unweighted parts of this model. */
+  export type IParams = IOwn & {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "post" | "net" | "band" | "antenna",
+      string
+    >>>;
+
+    /** The model's id, unique in a scene; `volleyballNet` when absent. */
+    id?: string;
+
+    /** The class whose top the net has; drawn from the seed when absent. */
+    net?: Net;
+
+    /** Density of the netting and its band relative to the unweighted parts of this model; a `mesh` weighs the netting itself. */
     netDensity: number; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number;
     /**
      * `published`, the rules' net, when absent; a `specimen` is a net of another
      * size, such as a children's one, whose sizes and `height` the author states
      * in place of a class.
      */
-    sizes?: "published" | "specimen"; } & Pick<
-    AutoMovieArchetypeGoal.IParams,
-    "id" | "width" | "height" | "board" | "offset" | "post" | "mass" | "net"
-  >;
+    sizes?: "published" | "specimen";
+  } & Partial<Record<Dimension, number>>;
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    VOLLEYBALL_NET_UNITS;
+
+  /** The sizes the rules give. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    VOLLEYBALL_NET_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    net: kindsOf<Net>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

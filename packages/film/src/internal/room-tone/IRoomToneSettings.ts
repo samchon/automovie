@@ -5,4 +5,7 @@ export interface IRoomToneSettings {
 
   /** Crossfade and free-edge fade length, in seconds. */
   crossfadeSeconds: number;
+
+  /** Length of the noise before it repeats, in seconds. */
+  loopSeconds: number;
 }

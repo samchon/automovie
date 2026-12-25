@@ -1,19 +1,20 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentWay,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { ESCALATOR_BANDS } from "../../../internal/passenger-conveyance/ESCALATOR_BANDS";
+import { ESCALATOR_BUILD } from "../../../internal/passenger-conveyance/ESCALATOR_BUILD";
+import { ESCALATOR_COLORS } from "../../../internal/passenger-conveyance/ESCALATOR_COLORS";
+import { ESCALATOR_GROUNDS } from "../../../internal/passenger-conveyance/ESCALATOR_GROUNDS";
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
-import { treadEscalatorArchetype } from "../../../internal/passenger-conveyance/treadEscalatorArchetype";
+import { declareEscalatorWay } from "../../../internal/passenger-conveyance/declareEscalatorWay";
 
-/**
- * Creates a deterministic escalator fixture and exposes its construction
- * parameters.
- */
+/** Declares an escalator whose steps run between two floors. */
 export namespace AutoMovieArchetypeEscalator {
   /**
    * An escalator between two floors: a lower landing at `y = 0` before the
@@ -22,10 +23,10 @@ export namespace AutoMovieArchetypeEscalator {
    * landing at `y = rise`.
    *
    * The lower comb line lies across `x` at `z = 0` and the step band rises
-   * toward `+Z`. The model draws the fixed structure: landing plates, the step
-   * band's coarse top surface and the two handrails. The steps that move are a
-   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, and `moving`
-   * clears their place in this one.
+   * toward `+Z`. The channel `run` states how many metres the band has gone: its
+   * steps climb to the upper comb, turn down and come back below without end,
+   * always level, and a negative value runs them down. The two handrails are
+   * drawn still, since a smooth rail looks the same while it runs.
    *
    * The inclination and the speed rating are KONE's offered values, unless the
    * author states an incline and transitions of their own. EN 115-1
@@ -49,6 +50,55 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /**
+   * The way over the steps from one floor to the other, for the object that places
+   * the escalator. It is as wide as the steps, bends where they do and runs one way,
+   * as the band does.
+   *
+   * @param props The two floors and the direction of the band.
+   * @returns The way between the two floors.
+   */
+  export function way(
+    props: AutoMovieArchetypeEscalator.IWayProps,
+  ): IAutoMovieEnvironmentWay {
+    return declareEscalatorWay(props);
+  }
+
+  /** A site of the escalator on which a body walks. */
+  export type Ground =
+    | "lowerLanding"
+    | "lowerRun"
+    | "lowerBend"
+    | "incline"
+    | "upperBend"
+    | "upperRun"
+    | "upperLanding";
+
+  /** Both landings and the steps between them, for `grounds` of the object that places it. */
+  export const GROUNDS: readonly Ground[] = ESCALATOR_GROUNDS;
+
+  /** What a way over an escalator joins. */
+  export interface IWayProps {
+    /** Name of the way, `steps` when absent. */
+    id?: string;
+
+    /** Anchor of the place before the lower landing. */
+    lower: IAutoMovieEnvironmentWay["from"];
+
+    /** Anchor of the place behind the upper landing. */
+    upper: IAutoMovieEnvironmentWay["to"];
+
+    /** Which way the band runs, as the sign of the channel `run` does. */
+    runs: "up" | "down";
+
+    /**
+     * Clear height over the steps, metres; open to the sky when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    height?: number;
+  }
+
+  /**
    * The affordance ids. The steps rise toward `+Z` from the lower comb at `Z =
    * 0`:
    *
@@ -62,13 +112,36 @@ export namespace AutoMovieArchetypeEscalator {
    *   `railOffset` outside the steps' edges at the `handrail` height, along the lower
    *   horizontal run of steps. Each is a handle a hand grips in a power grip
    *   round its specified diameter, framed at the run's middle with `+Y` up and `+X` along
-   *   `+Z`, the run's length long; any turn about it is the same grasp.
+   *   `+Z`, the run's length long. Its panel stands below it, so the hand closes
+   *   from above.
+   * - `step0`, `step1` and so on: the tops of the steps, numbered from the lower
+   *   comb along the way they climb, each one step `pitch` deep. A rider stands
+   *   on one and is carried. At rest the first ones climb and the last ones hang
+   *   below.
+   * - `leftGrip0`, `rightGrip0` and so on: the stretch of each handrail above the
+   *   step of that number, one step pitch long, which runs with it. It stays level
+   *   where the rail rises, and is taken as the handrails are.
+   * - `lowerCurve`, `inclineFoot`, `inclineHead`, `upperCurve`: the places on the
+   *   middle line of the steps where they leave the lower floor's level, begin the
+   *   straight incline, end it, and reach the upper floor's level.
+   * - `lowerRun`, `lowerBend`, `incline`, `upperBend`, `upperRun`: the ground that the
+   *   steps are to a body that walks over them, a surface each, the steps' `width`
+   *   across. They follow one another through the middles of the treads: level, up the
+   *   lower curve, up the straight incline, up the upper curve and level.
    */
   export type Affordance =
     | "lowerLanding"
     | "upperLanding"
     | "leftHandrail"
-    | "rightHandrail";
+    | "rightHandrail"
+    | "lowerCurve"
+    | "inclineFoot"
+    | "inclineHead"
+    | "upperCurve"
+    | Exclude<Ground, "lowerLanding" | "upperLanding">
+    | `step${number}`
+    | `leftGrip${number}`
+    | `rightGrip${number}`;
 
   /** The dimensions drawn from bands. */
   export type Drawn = "rise" | "width" | "handrail";
@@ -87,23 +160,6 @@ export namespace AutoMovieArchetypeEscalator {
     | "level"
     | "upperRadius"
     | "lowerRadius";
-
-  /**
-   * A moving tread's affordance ids, in the tread's own frame, which the ride
-   * carries along the step band:
-   *
-   * - `tread`: the step's top at the origin, an unrotated surface frame with `+Y`
-   *   up, the step band's width across and one 0.4 m step pitch deep, where a
-   *   rider stands.
-   * - `leftRail`, `rightRail`: the stretch of handrail beside the step on `+X`
-   *   and `-X`, at the authored offset outside its edges at the handrail's height, that moves
-   *   with it. Each is a handle a hand grips in a power grip round its specified diameter,
-   *   one step pitch long, with `+Y` up and `+X` along `+Z`.
-   */
-  export type TreadAffordance = "tread" | "leftRail" | "rightRail";
-
-  /** A moving tread's width and depth in metres and mass in kilograms. */
-  export type TreadDimension = "width" | "depth" | "handrail" | "mass";
 
   /** KONE's offered inclinations, degrees (KONE 5.5). */
   export type Incline = 27.3 | 30 | 35;
@@ -177,7 +233,7 @@ export namespace AutoMovieArchetypeEscalator {
   /** What every escalator's author states. */
   interface ISharedParams extends Partial<Record<Drawn, number>> {
     /** Source of the builder call. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Installed mass in kilograms. */
     mass: number;
@@ -194,11 +250,11 @@ export namespace AutoMovieArchetypeEscalator {
     /** Storey rise in metres. */
     rise: number;
 
-    /**
-     * Whether the steps are models of their own, each a `tread`. The fixed band
-     * then lies under them instead of in their place. Absent, it stands for them.
-     */
-    moving?: boolean;
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units recorded in the model's draw provenance. */
@@ -209,24 +265,69 @@ export namespace AutoMovieArchetypeEscalator {
   export const BANDS: Readonly<Record<Drawn, IAutoMovieModelBand>> =
     ESCALATOR_BANDS;
 
-  /**
-   * One moving step as its own rigid model: a tread one pitch deep whose
-   * `tread` surface lies at its local origin, which the step band carries, with
-   * the handrail grip point above it on each side. The handrail moves with the
-   * steps, so the grip keeps this offset; along the transition curves the real
-   * handrail runs at its own radius, which this coarse offset does not follow.
-   *
-   * @param params Shared step geometry and the mass of the moving tread alone.
-   */
-  export function tread(
-    params: ITread,
-  ): IAutoMovieModelDeclaration<TreadAffordance, TreadDimension> {
-    return treadEscalatorArchetype(params);
+  /** The steps, the band's way back and what stands beside it, metres. */
+  export interface IBuild {
+    /**
+     * How deep a step is along the band.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch: number;
+
+    /**
+     * Radius on which the steps turn down behind each comb. They come back twice
+     * as far below, which leaves room for a step that hangs from its tread.
+     *
+     * @exclusiveMinimum 0
+     */
+    turn: number;
+
+    /**
+     * The panel beside the steps: how far it stands above them, its thickness and
+     * the gap that it leaves to them.
+     */
+    skirt: { above: number; thickness: number; gap: number };
+
+    /**
+     * What stands on the deck over the skirts and carries the handrails. The deck, the outer
+     * cladding and the soffit are as thick as the skirts.
+     */
+    balustrade: IBalustrade;
   }
 
-  /** Fixed geometry shared with the stationary frame, with its own mass and id. */
-  export interface ITread extends Pick<ISharedParams, "location" | "id" | "mass" | "plate" | "railOffset" | "railDiameter"> {
-    width: number;
-    handrail: number;
+  /** The panel under a handrail. */
+  export interface IBalustrade {
+    /**
+     * Its thickness, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    thickness: number;
+
+    /**
+     * How opaque it is: 1 for a sheet of metal, less for glass.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    opacity: number;
   }
+
+  /** The build of an escalator whose author states none; the sizes are estimates. */
+  export const BUILD: Readonly<IBuild> = ESCALATOR_BUILD;
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `landings`: the two floor plates.
+   * - `steps`: the steps.
+   * - `skirts`: the skirts beside the steps, the decks and the outer cladding.
+   * - `panels`: the panels under the handrails.
+   * - `rails`: the handrails.
+   */
+  export type Colored = "landings" | "steps" | "skirts" | "panels" | "rails";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    ESCALATOR_COLORS;
 }

@@ -4,10 +4,7 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { clone as clone64 } from "../engineCurveMath64/clone";
-import { admitContourBrackets64 } from "./admitContourBrackets64";
-import { admitContourEventsResult64 } from "./admitContourEventsResult64";
+import type { IAutoMovieAdmitContourEvents64 } from "../../../geometry/curve/IAutoMovieAdmitContourEvents64";
 import type {
   IAutoMoviePrepareContourDocument64Document,
 } from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
@@ -20,7 +17,10 @@ import type {
 import type {
   IAutoMoviePreparedContourEvent64,
 } from "../../../geometry/curve/IAutoMoviePreparedContourEvent64";
-import type { IAutoMovieAdmitContourEvents64 } from "../../../geometry/curve/IAutoMovieAdmitContourEvents64";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { admitContourBrackets64 } from "./admitContourBrackets64";
+import { admitContourEventsResult64 } from "./admitContourEventsResult64";
 
 /** Admit saved contour events and build the local section document. */
 export function admitContourDocument64(

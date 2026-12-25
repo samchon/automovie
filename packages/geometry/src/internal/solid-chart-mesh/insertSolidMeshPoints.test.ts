@@ -1,5 +1,5 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 
 import { nclose } from "@automovie/config";
@@ -66,6 +66,38 @@ describe("insertSolidMeshPoints", () => {
     });
   });
 
+  test("keeps a neighbour whose circumcircle misses the point", () => {
+    // A flat triangle, and beside it one whose circumcircle passes far from the point.
+    const flat: ReadonlyMap<number, AutoMovieVector2Tuple> = new Map<number, AutoMovieVector2Tuple>([
+      [0, [0, 0]],
+      [1, [10, 0]],
+      [2, [5, 1]],
+      [3, [-1, 8]],
+      [4, [5, 0.5]],
+    ]);
+    assert.deepEqual(insertSolidMeshPoints(flat, [], halves, keepAll), {
+      success: true,
+      value: [
+        halves[1],
+        { vertices: [4, 0, 1], lifts: [0, 0, 0] },
+        { vertices: [4, 1, 2], lifts: [0, 0, 0] },
+        { vertices: [4, 2, 0], lifts: [0, 0, 0] },
+      ],
+    });
+  });
+
+  test("does not cross a source edge, though the circumcircle beyond it holds the point", () => {
+    assert.deepEqual(insertSolidMeshPoints(chart([3, 1]), [{ a: 0, b: 2, turn: 0 }], halves, keepAll), {
+      success: true,
+      value: [
+        halves[1],
+        { vertices: [4, 0, 1], lifts: [0, 0, 0] },
+        { vertices: [4, 1, 2], lifts: [0, 0, 0] },
+        { vertices: [4, 2, 0], lifts: [0, 0, 0] },
+      ],
+    });
+  });
+
   test("joins a point on an unconstrained diagonal to the four corners", () => {
     assert.deepEqual(insertSolidMeshPoints(chart([2, 2]), [], halves, keepAll), {
       success: true,
@@ -114,7 +146,6 @@ describe("insertSolidMeshPoints", () => {
     );
   });
 
-  // Replaces legacy test_engine_geometry_solid_mesh_insert_collinear (#4818).
   test("inserts grid points that round off an existing diagonal onto alternating sides without collinear triangles", () => {
     const a: AutoMovieVector2Tuple = [20.916666666666668, 2.7791011935602015];
     const b: AutoMovieVector2Tuple = [22.15, 2.5374402202071407];
@@ -162,6 +193,7 @@ describe("insertSolidMeshPoints", () => {
       nclose(
         inserted.value.reduce((sum: number, triangle: Triangle): number => sum + area(triangle), 0),
         triangles.reduce((sum: number, triangle: Triangle): number => sum + area(triangle), 0),
+        1e-6,
       ),
     );
     const line: Set<number> = new Set([0, 1, 4, 5, 6]);

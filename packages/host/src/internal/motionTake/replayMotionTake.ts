@@ -49,8 +49,7 @@ export function replayMotionTake(
     ...(warnings.length !== 0 ? { warnings } : {}),
     value: {
       production: cut.production,
-      sample: layer.view.performance,
-      staged: layer.view.staged ?? null,
+      staged: layer.view.staged,
     },
   };
 }

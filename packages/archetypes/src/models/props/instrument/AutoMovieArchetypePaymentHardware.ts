@@ -5,9 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
+import { PAYMENT_COLORS } from "../../../internal/payment-hardware/PAYMENT_COLORS";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
+import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
 
 /** Declares the card and the terminal of a payment at a counter. */
 export namespace AutoMovieArchetypePaymentHardware {
@@ -31,8 +33,8 @@ export namespace AutoMovieArchetypePaymentHardware {
 
   /**
    * - Card: `grip`, `chipEnd`, `magstripe`, `tapFace`.
-   * - Terminal: `grip`, `tapZone`, `pinKeys`, `chipSlot`, `swipeSlot`,
-   *   `receiptSlot`, `tearBar`, and the key buttons `pin0` to `pin9`,
+   * - Terminal: `grip`, `tapZone`, `pinKeys`, `chipMouth`, `swipeMouth`,
+   *   `receiptMouth`, `tearBar`, and the key buttons `pin0` to `pin9`,
    *   `pinCancel` and `pinEnter`.
    */
   export type Affordance =
@@ -42,9 +44,9 @@ export namespace AutoMovieArchetypePaymentHardware {
     | "tapFace"
     | "tapZone"
     | "pinKeys"
-    | "chipSlot"
-    | "swipeSlot"
-    | "receiptSlot"
+    | "chipMouth"
+    | "swipeMouth"
+    | "receiptMouth"
     | "tearBar"
     | "pin0"
     | "pin1"
@@ -73,13 +75,42 @@ export namespace AutoMovieArchetypePaymentHardware {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - Card: `core`, `faces` (both laminates), `chip`, `stripe`.
+   * - Terminal: `housing` (the base, the paper cover and the swipe rail), `slot`
+   *   (the layer round the chip slot), `deck`, `screen`, `tearBar`, `keypad`,
+   *   `keys`, and the keys `cancel` and `enter`.
+   */
+  export type Colored =
+    | "core"
+    | "faces"
+    | "chip"
+    | "stripe"
+    | "housing"
+    | "slot"
+    | "deck"
+    | "screen"
+    | "tearBar"
+    | "keypad"
+    | "keys"
+    | "cancel"
+    | "enter";
+
+  /** The authored colors, for what an author leaves out. */
+  export const COLORS: Readonly<Record<Colored, string>> = PAYMENT_COLORS;
 
   /**
    * How a card and a terminal are made. A card reads the first four and a
@@ -119,17 +150,41 @@ export namespace AutoMovieArchetypePaymentHardware {
     /** The receipt slot's opening, of the depth; the deck takes the rest. */
     paperGap: number;
 
+    /** The bevel of the housing's blocks, of the height. */
+    bevel: number;
+
+    /** How far the screen's block is thick, of the height. */
+    screenRise: number;
+
+    /** The bevel of the screen's block, of its rise. */
+    screenBevel: number;
+
+    /** The bar that the receipt is torn on. */
+    tearBar: ITearBar;
+
     /** The screen on the deck, its `y` away from the user, of width and depth. */
     screen: IPatch;
 
     /** How far a key stands over the deck, in key travels. */
     keyHeight: number;
 
-    /** The least room between two keys, of a key's size. */
-    keyGap: number;
+    /** A key's bevel, in key travels. */
+    keyBevel: number;
 
     /** The keypad's plate beyond its outer keys, of a key's size. */
     keypadRim: number;
+  }
+
+  /** The section of the tear bar and its place, of the terminal's height. */
+  export interface ITearBar {
+    height: number;
+    depth: number;
+
+    /** How far it stands over the deck. */
+    rise: number;
+
+    /** Its bevel, of its own depth. */
+    bevel: number;
   }
 
   /** A rectangle on a face: its middle and sizes in shares of that face. */
@@ -140,14 +195,14 @@ export namespace AutoMovieArchetypePaymentHardware {
     height: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PAYMENT_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PAYMENT_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { paymentCard: {}, cardTerminal: {} };
@@ -155,8 +210,7 @@ export namespace AutoMovieArchetypePaymentHardware {
   /**
    * One size of each kind, in metres and kilograms. The card's three sizes are
    * those ISO/IEC 7810 gives an ID-1 card
-   * (https://www.iso.org/standard/31432.html); the rest is authored, not
-   * measured.
+   * (https://www.iso.org/standard/31432.html); the rest is an estimate.
    */
   export const REFERENCE = {
     paymentCard: {
@@ -178,4 +232,12 @@ export namespace AutoMovieArchetypePaymentHardware {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      paymentCard: true,
+      cardTerminal: true,
+    }),
+  } as const;
 }

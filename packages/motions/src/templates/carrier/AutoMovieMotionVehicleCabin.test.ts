@@ -1,25 +1,24 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
-import { onPart } from "../../internal/test/staging/onPart";
+import { onPart } from "../../internal/statement/onPart";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionVehicleCabin } from "./AutoMovieMotionVehicleCabin";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const STILL = turnedBy("y", 0);
 const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
 
 /** A desk that never moves, with a bar that slides along Z and has a grip on each side, and a lever that slides beside it. */
 const DESK: IAutoMovieRig = {
-  type: "rig", id: "desk", location,
+  type: "rig", id: "desk",
   links: [{ id: "frame", mass: null, solids: [] }, ...["bar", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN } }))],
   joints: [["bar", 0], ["lever", 0.8]].map(([id, x]) => ({
     id: `${id}Slide`, parent: "frame", child: String(id), frame: { position: { x: Number(x), y: 0, z: 0 }, rotation: STILL },
@@ -30,7 +29,7 @@ const DESK: IAutoMovieRig = {
   })),
 };
 const desk: IAutoMovieStagingBody = {
-  id: "desk", location, rig: DESK, fixed: true,
+  id: "desk", rig: DESK, fixed: true,
   start: { in: { type: "world" }, place: { position: { x: 0, y: 0.9, z: 0.45 }, rotation: STILL }, values: [{ of: "barSlide", value: 0 }, { of: "leverSlide", value: 0 }] },
 };
 const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
@@ -44,7 +43,7 @@ describe("Work at controls", (): void => {
       seconds: 3,
       bodies: [desk, placeReacher({ id: "left", length: 0.5, at: ORIGIN }), placeReacher({ id: "right", length: 0.5, at: { x: 0.4, y: 0, z: 0 } })],
       statements: [AutoMovieMotionVehicleCabin.operate({
-        id: "works", location, from: STAGE_START, bearings: [], aims: [],
+        id: "works", from: STAGE_START, bearings: [], aims: [],
         goes: {
           balanced: [], beats: [beat("held", 0.6), beat("changed", 0.6), beat("turned", 0.6), beat("reached", 0.6), beat("shifted", 0.4)],
           contacts: [

@@ -22,7 +22,10 @@ const NOTHING: IAskedRange = { least: 0, most: 0, leastRate: 0, mostRate: 0 };
  * target is served by the difference of both. A speed whose drift is not known gives none.
  * Neither does one that cannot be read, and the problem tells it.
  */
-export function speedRows({ props, ground, freedoms, speeds, findings }: IPoseProblem, pose: IAutoMovieResolvedPose): readonly ISpeedRow[] {
+export function speedRows(
+  { props, ground, freedoms, speeds, findings }: IPoseProblem,
+  pose: IAutoMovieResolvedPose,
+): readonly ISpeedRow[] {
   if (speeds.length === 0) return [];
   const scene: IMeasuringScene = sweepScene(ground, pose, props.part.unknowns);
   const found: ISpeedRow[] = [];
@@ -31,7 +34,10 @@ export function speedRows({ props, ground, freedoms, speeds, findings }: IPosePr
     let changes: readonly Float64Array[];
     let drifts: boolean;
     if (ask.type === "measure") {
-      const measured = takeStaged(measureAim(props.staging, scene, ask, speed.statement), findings);
+      const measured = takeStaged(
+        measureAim(props.staging, scene, ask, speed.statement),
+        findings,
+      );
       if (measured === null) continue;
       changes = measured.map(({ change }) => change);
       drifts = measured.every((one) => one.drifts);
@@ -41,11 +47,18 @@ export function speedRows({ props, ground, freedoms, speeds, findings }: IPosePr
       changes = related.change;
       ({ drifts } = related);
     } else {
-      const [a, b] = [takeStaged(moveFrameColumns(scene, ask.a), findings), takeStaged(moveFrameColumns(scene, ask.b), findings)];
+      const [a, b] = [
+        takeStaged(moveFrameColumns(scene, ask.a), findings),
+        takeStaged(moveFrameColumns(scene, ask.b), findings),
+      ];
       if (a === null || b === null) continue;
       // Fixed to the second frame with the attitude of the first, so its turn changes by the turning speed alone.
       const { multiply, inverse } = AutoMovieGeometryQuaternion;
-      const seen = offsetMoved(b, { x: 0, y: 0, z: 0 }, multiply(inverse(b.at.rotation), a.at.rotation));
+      const seen = offsetMoved(
+        b,
+        { x: 0, y: 0, z: 0 },
+        multiply(inverse(b.at.rotation), a.at.rotation),
+      );
       const compared = compareFrames(a, seen, [NOTHING, NOTHING, NOTHING]);
       changes = compared.change;
       ({ drifts } = compared);
@@ -53,7 +66,16 @@ export function speedRows({ props, ground, freedoms, speeds, findings }: IPosePr
     if (!drifts) continue;
     for (const { row, least, most } of rows) {
       const change: Float64Array = changes[row]!;
-      found.push({ speed, least, most, drift: change[freedoms.length]!, change: Float64Array.from(freedoms, ({ scale }, unknown: number): number => change[unknown]! * scale) });
+      found.push({
+        speed,
+        least,
+        most,
+        drift: change[freedoms.length]!,
+        change: Float64Array.from(
+          freedoms,
+          ({ scale }, unknown: number): number => change[unknown]! * scale,
+        ),
+      });
     }
   }
   return found;

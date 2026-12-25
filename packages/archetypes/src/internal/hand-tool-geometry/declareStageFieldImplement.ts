@@ -1,13 +1,13 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelPhysics,
 } from "@automovie/interface";
 
-import type { IStageImplementRod } from "./IStageImplementRod";
 import { touching } from "../contact-surfaces/touching";
+import type { IStageImplementRod } from "./IStageImplementRod";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * A field gun's implement: round rods stacked along `+Y` from its working end at
@@ -17,18 +17,17 @@ import { touching } from "../contact-surfaces/touching";
 export function declareStageFieldImplement(props: {
   id: string | undefined;
   name: string;
-  location: IAutoMovieCompilerLocation;
+  location?: IAutoMovieCompilerLocation;
   draw: IAutoMovieModelDraw<LongImplementDrawDimension>;
   rods: readonly [IStageImplementRod, ...IStageImplementRod[]];
   held: IStageImplementRod;
-  face: "normal" | "along";
   mass: { readonly dimension: "mass" };
   foot?: IAutoMovieModelDeclaration.IBind<number, LongImplementDrawDimension>;
   shares?: IAutoMovieModelDeclaration.INode<
     NonNullable<IAutoMovieModelPhysics["shares"]>,
     LongImplementDrawDimension
   >;
-}): IAutoMovieModelDeclaration<"face" | "shaft", LongImplementDrawDimension> {
+}): IAutoMovieModelDeclaration<"face" | "grip", LongImplementDrawDimension> {
   const { rods, held } = props;
   return {
     type: "model",
@@ -59,8 +58,6 @@ export function declareStageFieldImplement(props: {
     sites: touching([
       {
         id: "face",
-        kind: "surface",
-        direction: props.face,
         at: {
           ...(props.foot === undefined
             ? { part: rods[0].id, align: { y: "min" as const } }
@@ -69,15 +66,13 @@ export function declareStageFieldImplement(props: {
         },
       },
       {
-        id: "shaft",
-        kind: "bar",
+        id: "grip",
         symmetry: "round",
         at: {
           part: held.id,
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "two-hand",
         // Midway along the rod, a tapering one is as thick as the mean of its ends.
         aperture: { operator: "+", left: held.radius, right: held.top ?? held.radius },
         length: held.height,

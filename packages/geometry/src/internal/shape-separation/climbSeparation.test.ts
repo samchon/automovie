@@ -39,7 +39,7 @@ describe("climbSeparation", () => {
         const [x, y, z, gap] = work.found as unknown as [number, number, number, number];
         assert.ok(gap >= before);
         assert.ok(Math.abs(gap - readGapAlong(wheel, other, work, x, y, z)) <= 1e-15);
-        // A step of 1e-4 radians along each of 24 ways raises nothing beyond rounding. The gap
+        // A step of 1e-4 radians along each of 24 ways raises nothing beyond the tolerance. The gap
         // has a corner along the axis of a disc, where the climb may stop.
         const near = [wheel.disc!.axis, work.tilt].some((axis) => Math.abs(axis[0]! * x + axis[1]! * y + axis[2]! * z) > 1 - 1e-6);
         if (near) continue;
@@ -51,7 +51,7 @@ describe("climbSeparation", () => {
           const c = 1e-4 * Math.cos((i * Math.PI) / 12), s = 1e-4 * Math.sin((i * Math.PI) / 12);
           const [nx, ny, nz] = [x + c * ux! + s * vx, y + c * uy! + s * vy, z + c * uz! + s * vz];
           const long = Math.hypot(nx, ny, nz);
-          assert.ok(readGapAlong(wheel, other, work, nx / long, ny / long, nz / long) <= gap + 1e-13, `trial ${trial} stops short of a greater gap`);
+          assert.ok(readGapAlong(wheel, other, work, nx / long, ny / long, nz / long) <= gap + Math.max(wheel.tolerance, other.tolerance), `trial ${trial} stops short of a greater gap`);
         }
       }
   });

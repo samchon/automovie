@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOOM_MIC_BUILD } from "../../internal/desk-boom-mic/BOOM_MIC_BUILD";
+import { BOOM_MIC_COLORS } from "../../internal/desk-boom-mic/BOOM_MIC_COLORS";
 import { BOOM_MIC_UNITS } from "../../internal/desk-boom-mic/BOOM_MIC_UNITS";
 import { createDeskBoomMicArchetype } from "../../internal/desk-boom-mic/createDeskBoomMicArchetype";
 
@@ -28,7 +29,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
   /**
    * - `deskClamp`: the underside of the clamp's upper jaw, on the desk top.
-   * - `armGrip`: the lower arm below its springs.
+   * - `armGrip`: the whole free length of the lower arm below its springs.
    * - `micClip`: the shock mount's centre, facing along the microphone.
    * - `popFilterFace`: the filter's face toward the speaker.
    * - `baseYaw`, `lowerPitch`, `upperPitch`, `headTilt`: the arm's hinges, a
@@ -58,7 +59,6 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     | "lowerReach"
     | "upperDrop"
     | "upperReach"
-    | "gripLength"
     | "springDiameter"
     | "micDiameter"
     | "micLength"
@@ -75,11 +75,14 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** What the arm is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How an arm is made. */
@@ -96,29 +99,8 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     /** Diameter of the bar that holds the pop filter, of the arm's. */
     popArm: number;
 
-    /** Color of the clamp and of both arms, as `#rrggbb`. */
-    bodyColor: string;
-
-    /** Color of the post on the clamp. */
-    postColor: string;
-
-    /** Color of the springs. */
-    springColor: string;
-
-    /** Color of the shock ring. */
-    ringColor: string;
-
-    /** Color of the elastic cords in the ring. */
-    cordColor: string;
-
-    /** Color of the microphone. */
-    microphoneColor: string;
-
-    /** Color of the pop filter. */
-    popFilterColor: string;
-
-    /** Color of the bar that holds the pop filter. */
-    popArmColor: string;
+    /** Bevel of the clamp's jaws, of their thickness. */
+    jawBevel: number;
   }
 
   /** The springs of both arms. */
@@ -145,19 +127,44 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     cord: number;
   }
 
-  /** The build of an arm whose author states none; all of it is authored. */
+  /** The build of an arm whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = BOOM_MIC_BUILD;
+
+  /**
+   * What of an arm has a color of its own:
+   *
+   * - `body`: the clamp and both arms.
+   * - `post`: the post on the clamp.
+   * - `spring`: the springs.
+   * - `ring`: the shock ring.
+   * - `cord`: the elastic cords in the ring.
+   * - `microphone`: the microphone.
+   * - `popFilter`: the pop filter.
+   * - `popArm`: the bar that holds the pop filter.
+   */
+  export type Colored =
+    | "body"
+    | "post"
+    | "spring"
+    | "ring"
+    | "cord"
+    | "microphone"
+    | "popFilter"
+    | "popArm";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOOM_MIC_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BOOM_MIC_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored arm; not measured. */
+  /** One arm; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> = {
     clampWidth: 0.05,
     clampDepth: 0.07,
@@ -169,7 +176,6 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     lowerReach: 0.15,
     upperDrop: 0.08,
     upperReach: 0.28,
-    gripLength: 0.1,
     springDiameter: 0.01,
     micDiameter: 0.05,
     micLength: 0.16,

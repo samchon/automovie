@@ -18,19 +18,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  *   https://www.Wastequip.com/sites/default/files/2023-06/Steel_FEL_Containers_Brochure_032017_DIGITAL_0.pdf:
  *   the 2 and the 3 yd flat nestable container.
  */
-export const BIN_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeBin.Kind,
-    Readonly<
-      Partial<
-        Record<
-          AutoMovieArchetypeBin.Model,
-          Readonly<Partial<Record<AutoMovieArchetypeBin.Dimension, number>>>
-        >
-      >
-    >
-  >
-> = {
+export const BIN_MODELS = {
   wheelieBin: {
     "240L": {
       width: 0.585,
@@ -71,4 +59,14 @@ export const BIN_MODELS: Readonly<
       mass: 602 * AutoMovieArchetypeUnits.POUND,
     },
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeBin.Kind,
+    Readonly<
+      Record<
+        string,
+        Readonly<Partial<Record<AutoMovieArchetypeBin.Dimension, number>>>
+      >
+    >
+  >
+>;

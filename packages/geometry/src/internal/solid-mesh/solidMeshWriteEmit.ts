@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { solidMeshWriteNormal } from "./solidMeshWriteNormal";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import { solidMeshWriteNormal } from "./solidMeshWriteNormal";
 
 export function solidMeshWriteEmit(
   mesh: IAutoMovieSolidMesh.IMesh,

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 
 import type { IMorphPartition } from "./IMorphPartition";
 import { movesVertex } from "./movesVertex";
@@ -25,7 +28,8 @@ export function partitionMorphs(
     const listed: ArrayLike<number> | null = target.indices ?? null;
     const count: number = listed?.length ?? vertexCount;
     for (let k: number = 0; k < count; ++k) {
-      if (!movesVertex(target.positions, k) && !movesVertex(target.normals, k)) continue;
+      if (!movesVertex(target.positions, k) && !movesVertex(target.normals, k))
+        continue;
       const v: number = listed === null ? k : listed[k]!;
       if (owner[v] === -1) owner[v] = t;
       else joinDisjointSet(parent, owner[v]!, t);
@@ -55,8 +59,12 @@ export function partitionMorphs(
     return region + 1;
   });
 
-  const active: Set<number> = new Set(mesh.contact?.pairs.flat().filter((region): boolean => region >= 0));
-  const touching: ArrayLike<number> | undefined = active.size ? mesh.contact?.vertexRegions : undefined;
+  const active: Set<number> = new Set(
+    mesh.contact?.pairs.flat().filter((region): boolean => region >= 0),
+  );
+  const touching: ArrayLike<number> | undefined = active.size
+    ? mesh.contact?.vertexRegions
+    : undefined;
   const offset: number = regions.length + 1;
   const pieces: number = touching ? 2 * offset : offset;
   const pieceOfTriangle: Int32Array = new Int32Array(triangles);
@@ -73,7 +81,10 @@ export function partitionMorphs(
     pieceOfTriangle[f] = piece;
     start[piece + 1] = start[piece + 1]! + 1;
   }
-  for (let p: number = 0; p < pieces; ++p) start[p + 1] = start[p + 1]! + start[p]!;
+  for (let p: number = 0; p < pieces; ++p)
+    start[p +
+    1] = start[p +
+    1]! + start[p]!;
   const order: Int32Array = new Int32Array(triangles);
   const next: Int32Array = start.slice(0, pieces);
   for (let f: number = 0; f < triangles; ++f) {

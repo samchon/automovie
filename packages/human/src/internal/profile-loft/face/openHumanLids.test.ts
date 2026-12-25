@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanEye, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import type { IHumanHead } from "./IHumanHead";
+import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { drawHumanLids } from "./drawHumanLids";
+import { openHumanLids } from "./openHumanLids";
+
+const LENGTH: number = 30;
+
+function open(eye: Partial<IAutoMovieHumanEye> = {}): IHumanLidOpening {
+  const own: IAutoMovieHumanEye = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11, ...eye };
+  return openHumanLids([31, 1600, 80], { face: { intercanthalWidth: 32, eyePair: { left: own, right: own } } } as IAutoMovieHumanHeadIdentity);
+}
+
+/** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
+function skin(eye: Partial<IAutoMovieHumanEye>): readonly (readonly [over: number, ahead: number])[] {
+  const head: Partial<IHumanHead> = { front: () => 92, steep: () => 1 };
+  const { rows } = drawHumanLids(head as IHumanHead, open(eye));
+  const row: readonly AutoMovieVector3Tuple[] = rows[33]!;
+  return row.slice(3, 12).map(([, up, forward]) => [up - row[2]![1], forward]);
+}
+
+/** How far the skin goes back at the height nearest to one over the margin, against a lid without a crease of the same height. */
+function dent(eye: Partial<IAutoMovieHumanEye>, over: number): number {
+  const [creased, plain] = [skin(eye), skin({ ...eye, creaseDepth: 0 })];
+  const at: number = plain.reduce((best, [height], i) => (Math.abs(height - over) < Math.abs(plain[best]![0] - over) ? i : best), 0);
+  return plain[at]![1] - creased[at]![1];
+}
+
+describe("openHumanLids", () => {
+  test("tilts the line between the corners by the person's own angle about its middle", () => {
+    const own: IHumanLidOpening = open();
+    for (const [tilt, opening] of [[6.4, own], [0, open({ canthalTilt: 0 })], [-5, open({ canthalTilt: -5 })], [15, open({ canthalTilt: 15 })]] as const) {
+      const [inner, outer] = [opening.margin(0, "upper"), opening.margin(1, "upper")];
+      assert.ok(Math.abs(outer[1] - inner[1] - LENGTH * Math.tan(tilt * Math.PI / 180)) < 1e-9, `${tilt}`);
+      assert.ok(Math.abs(inner[1] + outer[1] - 2 * own.middle[1]) < 1e-9, `${tilt}`);
+      assert.equal(outer[0] - inner[0], LENGTH);
+    }
+  });
+
+  test("takes a stated default for the lid of a person who states nothing", () => {
+    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 0.1009 * LENGTH, creaseDepth: 0.00347 * LENGTH }));
+  });
+
+  test("creases the skin as deep and as high as the person states", () => {
+    for (const creaseHeight of [3.2, 7, 11]) {
+      const deep: number = dent({ creaseHeight, creaseDepth: 1.5 }, creaseHeight);
+      assert.ok(deep > 0.7 && deep < 1.6, `${creaseHeight}: ${deep}`);
+      assert.ok(Math.abs(dent({ creaseHeight, creaseDepth: 1.5 }, creaseHeight + 6)) < 0.2, `${creaseHeight}`);
+    }
+  });
+
+  test("grows and shrinks whole with the length of the opening", () => {
+    const [own, large]: [IHumanLidOpening, IHumanLidOpening] = [open(), open({ palpebralFissureLength: 1.2 * LENGTH })];
+    for (const [left, up] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+      assert.ok(Math.abs(large.breadth(left, up) - 1.2 * own.breadth(left, up)) < 1e-9, `${left} ${up}`);
+    assert.ok(Math.abs(large.crease.height - 1.2 * own.crease.height) < 1e-9);
+  });
+
+  test("widens the lid for a crease that would lie under the skin of the head", () => {
+    assert.equal(open({ creaseHeight: 7 }).breadth(0, 1), open().breadth(0, 1));
+    const high: IHumanLidOpening = open({ creaseHeight: 15 });
+    assert.ok(high.lap * high.breadth(0, 1) > 15);
+    assert.equal(high.breadth(0, -1), open().breadth(0, -1));
+  });
+});

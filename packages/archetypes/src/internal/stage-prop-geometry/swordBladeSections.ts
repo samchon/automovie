@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeLoft } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeLoft,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { quantity } from "../authored-measures/quantity";
@@ -20,9 +23,11 @@ const BENDS: readonly number[] = [0, 0.2, 0.4, 0.6, 0.8, 1];
  * line from shoulder to point, as a parabola that leaves the shoulder at the
  * slope of the turn that lays the point back.
  *
+ * A `fuller` hollows both flats alike. Where the ridge lies in it, the ridge is its
+ * bottom, so a blade keeps its section wherever the fuller has run out.
+ *
  * @param shape The kind's shape with the author's changes.
  * @returns The sections of a solid `loft`.
- * @todo A fuller waits for a solid `loft` of sections that are not convex.
  */
 export function swordBladeSections(
   shape: AutoMovieArchetypeSword.IShape,
@@ -31,6 +36,35 @@ export function swordBladeSections(
   const width = quantity<Dimension>("bladeWidth");
   const start: number = 1 - shape.pointLength;
   const half: number = 0.5 * shape.edgeThickness;
+  const { fuller, ridge: crest } = shape;
+
+  /** Half the thickness and the place across of one flat's corners, from the edge to the back. */
+  const flat = (at: number, ridge: number, back: number): readonly Corner[] => {
+    const edges: readonly [Corner, Corner] = [[half, 0.5], [back, -0.5]];
+    if (fuller === null) return [edges[0], [ridge, crest], edges[1]];
+    const thick = (share: number): number =>
+      share >= crest
+        ? half + ((ridge - half) * (0.5 - share)) / (0.5 - crest)
+        : back + ((ridge - back) * (share + 0.5)) / (crest + 0.5);
+    const front: number = fuller.place + 0.5 * fuller.width;
+    const rear: number = fuller.place - 0.5 * fuller.width;
+    const bottom: number = crest < front && crest > rear ? crest : fuller.place;
+    const left: number =
+      at >= fuller.ends
+        ? 0
+        : at <= fuller.full
+          ? 1
+          : (fuller.ends - at) / (fuller.ends - fuller.full);
+    return [
+      edges[0],
+      ...(crest > front ? [[ridge, crest] as const] : []),
+      [thick(front), front],
+      [thick(bottom) * (1 - fuller.depth * left), bottom],
+      [thick(rear), rear],
+      ...(crest < rear ? [[ridge, crest] as const] : []),
+      edges[1],
+    ];
+  };
 
   /** A section at a share of the length, its sizes shares of the shoulder's. */
   const section = (at: number, broad: number, thick: number, lean: number) => {
@@ -38,7 +72,10 @@ export function swordBladeSections(
       shape.curve * at * (1 - at),
       scaled(0.5 * shape.pointPlace * lean, width),
     );
-    const across = (share: number): Bind => sum(middle, scaled(share * broad, width));
+    const across = (share: number): Bind => sum(
+      middle,
+      scaled(share * broad, width),
+    );
     const ridge: number = 0.5 * shape.thickness * thick;
     const back: number = shape.double ? half : ridge * shape.spine;
     // The shoulder lies level on the guard once the blade is turned back.
@@ -46,16 +83,11 @@ export function swordBladeSections(
       at === 0 && shape.curve > 0
         ? scaled(-shape.curve, { operator: "/", left: z, right: length })
         : scaled(at, length);
-    return (
-      [
-        [half, 0.5],
-        [ridge, shape.ridge],
-        [back, -0.5],
-        [-back, -0.5],
-        [-ridge, shape.ridge],
-        [-half, 0.5],
-      ] as const
-    ).map(([x, share]) => {
+    const corners: readonly Corner[] = flat(at, ridge, back);
+    return [
+      ...corners,
+      ...corners.map(([x, share]): Corner => [-x, share]).reverse(),
+    ].map(([x, share]) => {
       const z: Bind = across(share);
       return { x, y: height(z), z };
     });
@@ -63,8 +95,26 @@ export function swordBladeSections(
 
   const { narrowing, thinning, pointFullness } = shape;
   const rounded: number = narrowing * pointFullness;
+  const bends: readonly number[] = shape.curve > 0 ? BENDS : [0, 1];
+  const shares: readonly number[] =
+    fuller === null
+      ? bends
+      : [
+          ...new Set([
+            ...bends,
+            ...[fuller.full, fuller.ends]
+              .map((at) => at / start)
+              .filter((share) => share > 0 && share < 1),
+          ]),
+        ].sort((a, b) => a - b);
+  const corners: number = flat(1, half, half).length;
+  /** Places over the point's thickness, as many as one flat has corners. */
+  const blunt: readonly number[] = Array.from(
+    { length: corners },
+    (_, k) => half * (1 - (2 * k) / (corners - 1)),
+  );
   return [
-    ...(shape.curve > 0 ? BENDS : [0, 1]).map((share) =>
+    ...shares.map((share) =>
       section(
         share * start,
         1 - (1 - narrowing) * share,
@@ -80,12 +130,11 @@ export function swordBladeSections(
     ),
     // The very point is as blunt as an edge.
     [
-      { x: half, y: length, z: half },
-      { x: half, y: length, z: 0 },
-      { x: half, y: length, z: -half },
-      { x: -half, y: length, z: -half },
-      { x: -half, y: length, z: 0 },
-      { x: -half, y: length, z: half },
+      ...blunt.map((z) => ({ x: half, y: length, z })),
+      ...blunt.map((z) => ({ x: -half, y: length, z })).reverse(),
     ],
   ];
 }
+
+/** Half the thickness, and the place across as a share of the width from the middle line. */
+type Corner = readonly [half: number, share: number];

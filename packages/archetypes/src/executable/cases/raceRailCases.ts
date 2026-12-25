@@ -5,7 +5,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   "race-rail-150-m-turns": {
     create: () =>
-      AutoMovieArchetypeRaceRail.create({ location: { file: "src/executable/cases/raceRailCases.ts", line: 8, column: 7 },  radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20 },
+      AutoMovieArchetypeRaceRail.create({ radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20 },
         2,
       ),
     promises: [
@@ -58,7 +58,6 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   "race-rail-of-a-half-mile-track": {
     create: () =>
       AutoMovieArchetypeRaceRail.create({
-        location: { file: "src/executable/cases/raceRailCases.ts", line: 61, column: 7 },
         lap: 804.672, radius: 70, height: 1.05, post: 0.045, spacing: 6, mass: 20,
       }),
     promises: [
@@ -75,7 +74,6 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   "race-rail-lap-shorter-than-its-turns": {
     create: () =>
       AutoMovieArchetypeRaceRail.create({
-        location: { file: "src/executable/cases/raceRailCases.ts", line: 77, column: 7 },
         lap: 900, radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20,
       }),
     faults: "lap",

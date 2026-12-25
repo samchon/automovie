@@ -1,12 +1,12 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
+import { HUMAN_LIP_EXTINCTION } from "./HUMAN_LIP_EXTINCTION";
+import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
-import { HUMAN_LIP_EXTINCTION } from "./HUMAN_LIP_EXTINCTION";
-import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 
 /**
@@ -43,20 +43,25 @@ export function bakeHumanSkinMarks(
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
   if (headroom !== null) {
-    const bare: number[] = headroom.full.map((rise: number): number => encodeHumanSrgb(1 / rise));
+    const bare: number[] = headroom.full.map((rise: number): number =>
+      encodeHumanSrgb(1 / rise),
+    );
     for (let i: number = 0; i < pixels.length; ++i) pixels[i] = bare[i % 3]!;
   }
   const count: number = tints.length;
   const cover: Float64Array = new Float64Array(count);
   // What a full mark takes from each channel; below zero, what it adds.
   const taken: Float64Array = Float64Array.from(
-    tints.flatMap(({ ratio }: IHumanSkinMarkTint): readonly number[] => ratio), (ratio: number): number => 1 - ratio,
+    tints.flatMap(({ ratio }: IHumanSkinMarkTint): readonly number[] => ratio),
+    (ratio: number): number => 1 - ratio,
   );
   const weights: [number, number, number] = [0, 0, 0];
   const rise: [number, number, number] = [1, 1, 1];
   const local: [number, number, number] = [1, 1, 1];
   // An image cannot be lighter than the skin under it.
-  const vermilion: readonly number[] = (lip?.ratio ?? [1, 1, 1]).map((ratio: number): number => Math.min(1, ratio));
+  const vermilion: readonly number[] = (lip?.ratio ?? [1, 1, 1]).map(
+    (ratio: number): number => Math.min(1, ratio),
+  );
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   let lastT: number = -1;
   let lastMarked: boolean = false;
@@ -82,7 +87,13 @@ export function bakeHumanSkinMarks(
         lastLipped = lip !== null && lip.triangles[t] === 1;
         lastPored = pores !== null && pores.triangles[t] === 1;
         lastNailed = nails !== null && nails.triangles[t] === 1;
-        if (lastMarked || lastLipped || lastPored || lastNailed || headroom !== null) {
+        if (
+          lastMarked ||
+          lastLipped ||
+          lastPored ||
+          lastNailed ||
+          headroom !== null
+        ) {
           const tri: number = 3 * t;
           const a: number = 2 * indices[tri]!;
           const b: number = 2 * indices[tri + 1]!;
@@ -96,7 +107,14 @@ export function bakeHumanSkinMarks(
           area = ux * vy - uy * vx;
         }
       }
-      if (!lastMarked && !lastLipped && !lastPored && !lastNailed && headroom === null) continue;
+      if (
+        !lastMarked &&
+        !lastLipped &&
+        !lastPored &&
+        !lastNailed &&
+        headroom === null
+      )
+        continue;
       const px: number = (x + 0.5) / size - u0;
       const py: number = vTex - v0;
       const w1: number = (px * vy - py * vx) / area;
@@ -138,7 +156,10 @@ export function bakeHumanSkinMarks(
       const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
       const pigment: number = red > 0 ? lip!.detail(t, weights)[1] : 0;
       const lips = (c: 0 | 1 | 2): number =>
-        (1 - red * (1 - vermilion[c]!)) * Math.exp(-red * pigment * HUMAN_LIP_EXTINCTION[c]);
+        (1 -
+          red * (1 -
+          vermilion[c]!)) *
+          Math.exp(-red * pigment * HUMAN_LIP_EXTINCTION[c]);
       const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
       if (!touched && red === 0 && deep <= 0) continue;
       if (headroom !== null) headroom.read(t, weights, rise);

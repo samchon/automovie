@@ -6,7 +6,8 @@ export function joinFaults(faults: readonly IFault[]): IFault[] {
   const joined: IFault[] = [];
   for (const fault of faults) {
     const before: IFault | undefined = joined.at(-1);
-    if (before === undefined || before.interval.end < fault.interval.start) joined.push(fault);
+    if (before === undefined || before.interval.end < fault.interval.start)
+      joined.push(fault);
     else
       joined[joined.length - 1] = {
         ...(fault.weight > before.weight ? fault : before),

@@ -20,6 +20,11 @@ test("a mix in turn holds every source at its own weight", (): void => {
     });
 });
 
+test("a window takes its part of what lies under it and leaves the other shares", (): void => {
+  // A window of weight 0.4 under a picture of weight 0.2 has half of the 0.8 below.
+  assert.deepEqual(mixShares([0.8, 0.4, 0.2], (index): boolean => index === 1), [1, 0.5, 0.2]);
+});
+
 test("two sources keep the second's exact weight", (): void => {
   assert.deepEqual(mixShares([1 - 0.1, 0.1]), [1, 0.1]);
 });

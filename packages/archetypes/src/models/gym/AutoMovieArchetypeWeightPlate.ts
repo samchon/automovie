@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { WEIGHT_PLATE_COLOR } from "../../internal/strength-equipment/WEIGHT_PLATE_COLOR";
 import { WEIGHT_PLATE_UNITS } from "../../internal/strength-equipment/WEIGHT_PLATE_UNITS";
 import { createWeightPlate } from "../../internal/strength-equipment/createWeightPlate";
 
@@ -69,9 +70,12 @@ export namespace AutoMovieArchetypeWeightPlate {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /** The authored color of a weight plate. */
+  export const COLOR: string = WEIGHT_PLATE_COLOR;
+
   /** One plate, weighed and measured. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `weightPlate` when absent. */
     id?: string;

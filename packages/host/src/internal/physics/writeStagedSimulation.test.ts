@@ -8,17 +8,15 @@ import { describe, test } from "vitest";
 
 import { writeStagedSimulation } from "./writeStagedSimulation";
 
-const LOCATION = { file: "ball.ts", line: 1, column: 1 };
-
 /** A ball that leaves a height of 1 m upward and flies freely for some seconds. */
 function fly(end: number): IAutoMovieStaging {
   return {
-    type: "staging", id: "flight", location: LOCATION, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    type: "staging", id: "flight", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "end" },
     bodies: [{
-      id: "ball", location: LOCATION,
+      id: "ball",
       rig: {
-        type: "rig", id: "ball", location: LOCATION,
+        type: "rig", id: "ball",
         links: [{ id: "ball", solids: [], mass: { mass: 0.4, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.002, y: 0.002, z: 0.002 }, products: { x: 0, y: 0, z: 0 } } }],
       },
       start: {
@@ -26,7 +24,7 @@ function fly(end: number): IAutoMovieStaging {
         velocity: { linear: { x: 0, y: 6, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
       },
     }],
-    statements: [{ type: "instant", id: "end", location: LOCATION, at: { type: "second", second: end } }],
+    statements: [{ type: "instant", id: "end", at: { type: "second", second: end } }],
   };
 }
 

@@ -2,7 +2,8 @@ import type { IAutoMovieFilmShotKey, IAutoMovieShot } from "..";
 
 /** Inspect a local shot on its film clock without selecting an edit occurrence. */
 export interface IAutoMovieCompilerFilmInlineShot
-  extends IAutoMovieShot,
+  extends
+    IAutoMovieShot,
     Pick<IAutoMovieFilmShotKey, "sequenceId" | "entryId" | "production"> {
   readonly shotId?: never;
 }

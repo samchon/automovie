@@ -1,18 +1,18 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieDirection, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingAimFrame, IAutoMovieStagingGoal } from "@automovie/interface";
 
-import { DIRECTION_NAMES } from "../staging-reading/DIRECTION_NAMES";
 
 /**
  * A wish at the instant `start` that one frame stands in another one as told. A number holds
  * a direction there, and every direction that is not named is open.
  */
 export function wishFrame({ id, around = { type: "world" }, of, hold, speed, ...more }: wishFrame.IProps): IAutoMovieStagingGoal {
-  const directions: IAutoMovieDirections = Object.fromEntries(DIRECTION_NAMES.map((name): [string, IAutoMovieDirection] => {
+  const directions: IAutoMovieDirections = Object.fromEntries(Reading.DIRECTION_NAMES.map((name): [string, IAutoMovieDirection] => {
     const wanted: number | IAutoMovieDirection = hold[name] ?? { type: "open" };
     return [name, typeof wanted === "number" ? { type: "held", value: wanted } : wanted];
   }));
   return {
-    type: "goal", id, location: { file: "wished.ts", line: 1, column: 1 }, when: { type: "moment", at: { type: "instant", id: "start" } },
+    type: "goal", id, when: { type: "moment", at: { type: "instant", id: "start" } },
     aim: { type: "frame", in: around, frame: of, hold: directions, ...speed }, ...more,
   };
 }

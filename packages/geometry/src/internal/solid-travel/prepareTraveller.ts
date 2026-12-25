@@ -1,16 +1,23 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { EnvironmentFault } from "../environment-runtime/EnvironmentFault";
-import { inverse, multiply, normalize } from "../rotation/quaternion";
 import { turnOfVector } from "../rotation-vector/turnOfVector";
 import { vectorOfTurn } from "../rotation-vector/vectorOfTurn";
+import { inverse, multiply, normalize } from "../rotation/quaternion";
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import { addScaled, scale, subtract } from "../vectors/vector3";
 import type { ITraveller } from "./ITraveller";
 
-const REST: ITraveller.IPace = { until: Infinity, velocity: { x: 0, y: 0, z: 0 }, turn: 0 };
+const REST: ITraveller.IPace = {
+  until: Infinity,
+  velocity: { x: 0, y: 0, z: 0 },
+  turn: 0,
+};
 
 /**
  * Read the solids and the stops of a body that moves. From stop to stop its origin runs straight and it
@@ -30,15 +37,25 @@ export function prepareTraveller(
         undefined, undefined, time));
     else kept.push({ time, position, rotation: normalize(rotation) });
   }
-  if (!kept.length) tell(new EnvironmentFault([...path, "stops"], `${id} has no stop, so it stands nowhere.`));
+  if (!kept.length)
+    tell(new EnvironmentFault([...path, "stops"], `${id} has no stop, so it stands nowhere.`));
   const read: ITraveller.ISolid[] = solids.flatMap((solid, i) => {
     const { value: body, ...result } = prepareSurfaceGap(solid);
-    if (!result.success) for (const { reason } of result.errors) tell(new EnvironmentFault([...path, "solids", i], reason));
+    if (!result.success)
+      for (const { reason } of result.errors)
+      tell(new EnvironmentFault([...path, "solids", i], reason));
     if (body === null) return [];
     const [x, y, z] = body.centre;
-    return [{ id: solid.id, body, reach: Math.sqrt(x! * x! + y! * y! + z! * z!) + body.reach }];
+    return [
+      {
+        id: solid.id,
+        body,
+        reach: Math.sqrt(x! * x! + y! * y! + z! * z!) + body.reach,
+      },
+    ];
   });
-  if (!solids.length) tell(new EnvironmentFault([...path, "solids"], `${id} has no solid, so it touches nothing.`));
+  if (!solids.length)
+    tell(new EnvironmentFault([...path, "solids"], `${id} has no solid, so it touches nothing.`));
   if (!kept.length || !read.length) return null;
 
   /** The turn from each stop to the next, as an axis times radians. */
@@ -49,7 +66,14 @@ export function prepareTraveller(
     return turn;
   });
   const part: Float64Array = new Float64Array(4);
-  return { id, solids: read, start: kept[0]!.time, end: kept.at(-1)!.time, place, pace };
+  return {
+    id,
+    solids: read,
+    start: kept[0]!.time,
+    end: kept.at(-1)!.time,
+    place,
+    pace,
+  };
 
   /** The last stop that is passed, -1 before the first. */
   function passed(time: number): number {
@@ -62,12 +86,26 @@ export function prepareTraveller(
     const k: number = Math.max(0, passed(time));
     const from = kept[k]!;
     const to = kept[k + 1];
-    if (!to || time <= from.time) return { position: from.position, rotation: from.rotation };
+    if (!to || time <= from.time)
+      return { position: from.position, rotation: from.rotation };
     const share: number = (time - from.time) / (to.time - from.time);
     const [x, y, z] = turns[k]!;
     turnOfVector(share * x!, share * y!, share * z!, part, 0);
-    return { position: addScaled(from.position, subtract(to.position, from.position), share),
-      rotation: normalize(multiply(from.rotation, { x: part[0]!, y: part[1]!, z: part[2]!, w: part[3]! })) };
+    return {
+      position: addScaled(
+        from.position,
+        subtract(to.position, from.position),
+        share,
+      ),
+      rotation: normalize(
+        multiply(from.rotation, {
+          x: part[0]!,
+          y: part[1]!,
+          z: part[2]!,
+          w: part[3]!,
+        }),
+      ),
+    };
   }
 
   function pace(time: number): ITraveller.IPace {
@@ -78,7 +116,10 @@ export function prepareTraveller(
     if (!from) return { ...REST, until: to.time };
     const seconds: number = to.time - from.time;
     const [x, y, z] = turns[k]!;
-    return { until: to.time, velocity: scale(subtract(to.position, from.position), 1 / seconds),
-      turn: Math.sqrt(x! * x! + y! * y! + z! * z!) / seconds };
+    return {
+      until: to.time,
+      velocity: scale(subtract(to.position, from.position), 1 / seconds),
+      turn: Math.sqrt(x! * x! + y! * y! + z! * z!) / seconds,
+    };
   }
 }

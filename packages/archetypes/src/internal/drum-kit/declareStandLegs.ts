@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * The three legs of a stand, each from its column at 45 degrees down to the
  * floor: the parts `<id>Leg0` to `<id>Leg2`.
@@ -43,3 +41,5 @@ export function declareStandLegs<D extends string>(
     color,
   }));
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

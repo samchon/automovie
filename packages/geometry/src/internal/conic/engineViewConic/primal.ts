@@ -1,7 +1,6 @@
-
-import { projectedPatch } from "./projectedPatch";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import { projectedPatch } from "./projectedPatch";
 
 /** Project prepared algebra-valued geometry to numeric lookup data. */
 export function primal<T>(

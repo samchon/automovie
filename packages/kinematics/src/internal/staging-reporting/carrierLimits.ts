@@ -43,7 +43,7 @@ export function carrierLimits(
   const { rig } = staging.bodies[number]!;
   const shortest: number = staging.staging.tolerance.time;
   const flights: readonly IAutoMovieMotionInterval[] = masses
-    .filter(({ bodies, loads }) => loads.length === 0 && bodies.includes(number))
+    .filter(({ bodies, load }) => load === null && bodies.includes(number))
     .map(({ interval }) => interval);
   return rig.carriers.flatMap((carrier, index) => {
     const own = rig.rig.carriers![index]!;
@@ -53,27 +53,43 @@ export function carrierLimits(
       limit: number | undefined,
       unit: AutoMovieStagingUnit,
       [least, most]: readonly [number, number],
-      read: (support: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval, resolution: number) => IMeasureSource,
+      read: (
+        support: IAutoMovieResolvedFrame,
+        interval: IAutoMovieMotionInterval,
+        resolution: number,
+      ) => IMeasureSource,
     ): readonly IAskedLimit[] =>
       limit === undefined
         ? []
         : [{
             ...askLimit(own.link, field, limit, unit, (interval) => {
               const source: IMeasureSource = sourceParts(
-                findSupports(motion, number, carrier, interval).map(({ frame, interval: during }) => ({ interval: during, source: read(frame, during, READ * limit) })),
+                findSupports(motion, number, carrier, interval).map((
+                  { frame, interval: during },
+                ) => ({ interval: during, source: read(frame, during, READ * limit) })),
               );
               return [askWithin(source, least * limit, most * limit, 0, READ * limit)];
             }),
             without: flights,
           }];
-    const travel = (of: "gain" | "roll") => (support: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval): IMeasureSource =>
+    const travel = (of: "gain" | "roll") => (
+      support: IAutoMovieResolvedFrame,
+      interval: IAutoMovieMotionInterval,
+    ): IMeasureSource =>
       sourceTravel(prepareTrack(context, support, link, interval), of, shortest);
     // The vertical is that of the world, whatever turns below the link.
-    const upright = (of: "turn" | "turnGain") => (support: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval): IMeasureSource => {
+    const upright = (of: "turn" | "turnGain") => (
+      support: IAutoMovieResolvedFrame,
+      interval: IAutoMovieMotionInterval,
+    ): IMeasureSource => {
       const turn = (frame: IAutoMovieResolvedFrame): IMeasureSource => sourceTravel(prepareTrack(context, linkFrame(-1, -1), frame, interval), of, shortest);
       return support.type === "fixed" && support.body < 0 ? turn(link) : sourceLess(turn(link), turn(support));
     };
-    const speed = (support: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval, resolution: number): IMeasureSource => {
+    const speed = (
+      support: IAutoMovieResolvedFrame,
+      interval: IAutoMovieMotionInterval,
+      resolution: number,
+    ): IMeasureSource => {
       const reader: IMeasureReader = { type: "speed", from: support, to: link, turning: false, want: { x: 0, y: 0, z: 0 } };
       return sourceMeasure(context, reader, interval, null, resolution)!;
     };

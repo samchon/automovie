@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-
 /*
  * Existing kernel consumers make the second coordinate periodic; all mixed
  * orders stay exact.

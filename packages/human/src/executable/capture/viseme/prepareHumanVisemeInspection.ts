@@ -1,28 +1,26 @@
-import { AutoMovieGeometryMeshInspectionOperations as Inspection } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations,
+} from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple,
   AutoMovieViseme,
-  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
+  IAutoMovieSignedMeshQuery,
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_CLOSED } from "../../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
-import { HUMAN_VISEME_TONGUE_CONTACTS } from "../../../internal/skin-rig/HUMAN_VISEME_TONGUE_CONTACTS";
-import type { IHumanVisemeTongueContact } from "../../../internal/skin-rig/IHumanVisemeTongueContact";
-import { viewPreparedMesh } from "../../../internal/skin-rig/archive/viewPreparedMesh";
-import { humanVisemeTongueLandmarks } from "../../../internal/skin-rig/humanVisemeTongueLandmarks";
-import { prepareHumanMouthLiningQuery } from "../../../internal/skin-rig/prepareHumanMouthLiningQuery";
+import type { IHumanMouthLining } from "../../../internal/skin-rig/IHumanMouthLining";
+import { pickHumanMouthLining } from "../../../internal/skin-rig/pickHumanMouthLining";
 import { readHumanMouthRimSides } from "../../../internal/skin-rig/readHumanMouthRimSides";
+import { faceHumanCaptureAction } from "../faceHumanCaptureAction";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
+import { expressHumanCaptureSounds } from "./expressHumanCaptureSounds";
 
 /**
  * Measure each isolated viseme on the posed mouth in body coordinates.
@@ -30,24 +28,29 @@ import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
  * The lining faces the air, so a negative signed distance places a tongue
  * vertex in flesh. The sign is undefined at an open boundary. Count those
  * queries separately so a missing surface cannot pass as containment.
- * For contact, carry each rest landmark on its actual triangle. For PP,
- * measure each rim vertex against the opposite lip's segments.
- * A survey of other oral parts can reuse its prepared lining for speech.
+ * For PP, measure each rim vertex against the opposite lip's segments.
  */
 export function prepareHumanVisemeInspection(
   prepared: IAutoMovieHumanPreparedSkin,
-  mouth: IAutoMovieHumanOralAnatomy,
-  lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(
-    prepared,
-  ),
 ): IHumanVisemeInspection {
-  const body: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+  const body: IAutoMovieMesh = prepared.bodyMesh;
+  const lining: IHumanMouthLining = pickHumanMouthLining(prepared);
+  // The copies along a seam are one place at rest and stay one in every pose.
+  const places: number[] = [];
+  const at: readonly number[] = AutoMovieGeometryMath.weldMeshVertices(
+    lining.vertices.flatMap((v: number): number[] =>
+      Array.from(body.positions.slice(3 * v, 3 * v + 3)),
+    ),
+  ).vertices.map((place: number, i: number): number => {
+    places[place] ??= lining.vertices[i]!;
+    return place;
+  });
+  const oral: number[] = lining.indices.map((i: number): number => at[i]!);
   const triangles: ArrayLike<number> = body.indices!;
   const sides: Int8Array = readHumanMouthRimSides(
     triangles,
     prepared.coordinates,
     prepared.owners,
-    undefined,
     body.positions,
   );
   const upper: number[] = [];
@@ -59,8 +62,8 @@ export function prepareHumanVisemeInspection(
       body.positions[3 * a + 2]! - body.positions[3 * b + 2]!,
     );
 
-  // Each commissure closes both sides even when the incident band triangles
-  // assign it a side. Include the shared endpoints in both polylines.
+  // Each commissure closes both sides though the rim's two paths
+  // give it to one. Include the shared endpoints in both polylines.
   for (const [from, to] of [
     [upper, lower],
     [lower, upper],
@@ -75,68 +78,32 @@ export function prepareHumanVisemeInspection(
     )
       to.push(from.at(-1)!);
   }
-  const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.mouthMeshes.find(
-    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
-      part.name === "mouth.tongue",
-  )!.mesh);
-  const landmarks: ReturnType<typeof humanVisemeTongueLandmarks> =
-    humanVisemeTongueLandmarks(mouth.tongue, mouth);
-  const nearest: ReturnType<typeof Inspection.createSignedMeshQuery> = Inspection.createSignedMeshQuery(
-    mesh,
-  );
-  function track(
-    point: AutoMovieVector3Tuple,
-  ): (
-    posed: Float64Array,
-  ) => THREE.Vector3 {
-    const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
-    const start: number = 3 * hit.triangle;
-    const corners: number[] = [
-      mesh.indices![start]!, mesh.indices![start + 1]!, mesh.indices![start + 2]!,
-    ];
-    const rest: THREE.Vector3[] = corners.map((v: number): THREE.Vector3 =>
-      new THREE.Vector3().fromArray(mesh.positions, 3 * v),
-    );
-    const weights: number[] = THREE.Triangle.getBarycoord(
-      new THREE.Vector3().fromArray(hit.point),
-      rest[0]!, rest[1]!, rest[2]!, new THREE.Vector3(),
-    )!.toArray();
-    return (posed: Float64Array): THREE.Vector3 => {
-      const result: THREE.Vector3 = new THREE.Vector3();
-      corners.forEach((v: number, i: number): void => {
-        result.addScaledVector(
-          new THREE.Vector3().fromArray(posed, 3 * v),
-          weights[i]!,
-        );
-      });
-      return result;
-    };
-  }
-  const tip: (posed: Float64Array) => THREE.Vector3 = track(
-    landmarks.points.tip,
-  );
-  const dorsum: (posed: Float64Array) => THREE.Vector3 = track(
-    landmarks.points.dorsum,
-  );
-  const targets: IAutoMovieMeshMorphTarget[] = (body.targets ?? []).filter(
-    (target: IAutoMovieMeshMorphTarget): boolean =>
-      target.name.startsWith("viseme_"),
-  );
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
   return {
     measure: (
       viseme: AutoMovieViseme,
+      beside: Readonly<Record<string, number>> = {},
     ): IAutoMovieInspectionDiagnostics.IFinding[] => {
-      const expressionWeights: Record<string, number> = {};
-      for (const target of targets)
-        expressionWeights[target.name] =
-          viseme !== "sil" && target.name === `viseme_${viseme}` ? 1 : 0;
-      const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
+      const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.applyPose(
+        faceHumanCaptureAction(viseme, { ...expressHumanCaptureSounds({ [viseme]: 1 }), ...beside }).pose,
+      );
       if (!update.success)
         throw new Error(update.errors.map((e) => e.reason).join("; "));
       const posed: Float64Array = probe.positions();
       const tongue: Float64Array = probe.partPositions("mouth.tongue");
-      const query: ReturnType<typeof lining> = lining(posed);
+      const query: IAutoMovieSignedMeshQuery =
+        AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(
+          {
+            positions: places.flatMap((v: number): number[] =>
+              Array.from(posed.subarray(3 * v, 3 * v + 3)),
+            ),
+            normals: null,
+            uvs: null,
+            indices: oral,
+            skin: null,
+          },
+          { boundary: "open" },
+        );
       let outside: number = 0;
       let boundary: number = 0;
       let penetration: number = 0;
@@ -154,18 +121,6 @@ export function prepareHumanVisemeInspection(
         { name: "boundary", value: boundary, unit: "vertices", limit: 0 },
         { name: "penetration", value: penetration, unit: "mm", limit: 0 },
       ];
-      const contact: IHumanVisemeTongueContact | undefined =
-        HUMAN_VISEME_TONGUE_CONTACTS[viseme];
-      if (contact !== undefined) {
-        const point: THREE.Vector3 = (contact.point === "tip" ? tip : dorsum)(tongue);
-        const place: THREE.Vector3 = new THREE.Vector3().fromArray(landmarks.places[contact.place]);
-        measurements.push({
-          name: `${contact.point} to ${contact.place}`,
-          value: 1000 * point.distanceTo(place),
-          unit: "mm",
-          limit: HUMAN_MOUTH_PRIOR_MUCOSA,
-        });
-      }
       if (viseme === "PP") {
         const line: THREE.Line3 = new THREE.Line3();
         const sample: THREE.Vector3 = new THREE.Vector3();
@@ -206,7 +161,7 @@ export function prepareHumanVisemeInspection(
         paths: [],
         category: defect ? "error" : "warning",
         confidence: "confirmed",
-        message: `${viseme} tongue containment and oral contact`,
+        message: `${viseme} tongue containment and lip contact`,
         witness: { measurements },
       }];
     },

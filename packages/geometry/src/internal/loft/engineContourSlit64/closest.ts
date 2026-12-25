@@ -1,11 +1,11 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieContourSlit64 } from "../../../geometry/curve/IAutoMovieContourSlit64";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { add } from "../../curve/engineCurveMath64/add";
 import { scale } from "../../curve/engineCurveMath64/scale";
 import { sub } from "../../curve/engineCurveMath64/sub";
 import { segmentShare } from "../../segment-geometry/segmentShare";
-import type { IAutoMovieContourSlit64 } from "../../../geometry/curve/IAutoMovieContourSlit64";
 
 /** Project a point onto a finite segment; a zero-length segment keeps its endpoint. */
 export function closest(

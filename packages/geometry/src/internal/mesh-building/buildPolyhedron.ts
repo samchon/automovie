@@ -1,4 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
+
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
@@ -53,7 +55,7 @@ export function buildPolyhedron(
       // Own cross-product dot can overflow binary64 on large coordinates.
       if (turn < -straight || turn === Infinity)
         throw new Error(`polyhedron face[${face}] must be convex`);
-      turning += Math.atan2(Math.max(0, turn), dot(incoming, outgoing));
+      turning += atan2Binary64(Math.max(0, turn), dot(incoming, outgoing));
       incoming = outgoing;
     }
     // A closed planar ring turns a whole number of times; one turn is 2 pi,

@@ -1,5 +1,3 @@
-import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
@@ -14,6 +12,8 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { ENVIRONMENT_MEDIA } from "./ENVIRONMENT_MEDIA";
 import { MATERIAL_MEDIA } from "./MATERIAL_MEDIA";
 import { checkAsset } from "./checkAsset";

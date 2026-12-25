@@ -23,16 +23,26 @@ export function preparePoissonGrid(props: {
   /** Whether a place keeps the distance from every point. */
   free(point: IAutoMovieVector2, points: readonly IAutoMovieVector2[]): boolean;
   /** Whether one point stands nearer than the distance to all of a rectangle inside one cell. */
-  covers(middle: IAutoMovieVector2, halfX: number, halfY: number, points: readonly IAutoMovieVector2[]): boolean;
+  covers(
+    middle: IAutoMovieVector2,
+    halfX: number,
+    halfY: number,
+    points: readonly IAutoMovieVector2[],
+  ): boolean;
 } {
   const { min, max, distance } = props;
+  const reach: number = distance * distance;
   const cell: number = distance / Math.SQRT2;
   const columns: number = Math.floor((max.x - min.x) / cell) + 1;
   const rows: number = Math.floor((max.y - min.y) / cell) + 1;
   // An entry is one above the point's index: 0 is an empty cell.
-  const all: Uint32Array | null = props.dense ? new Uint32Array(columns * rows) : null;
+  const all: Uint32Array | null = props.dense
+    ? new Uint32Array(columns * rows)
+    : null;
   const taken: Map<number, number> = new Map();
-  const read = (at: number): number => all === null ? (taken.get(at) ?? 0) : all[at]!;
+  const read = (at: number): number => all === null
+    ? (taken.get(at) ?? 0)
+    : all[at]!;
   return {
     cell,
     columns,
@@ -51,14 +61,31 @@ export function preparePoissonGrid(props: {
   };
 
   /** Whether a point stands nearer than the distance to the farthest corner of a rectangle about a place. */
-  function meets(x: number, y: number, halfX: number, halfY: number, points: readonly IAutoMovieVector2[]): boolean {
+  function meets(
+    x: number,
+    y: number,
+    halfX: number,
+    halfY: number,
+    points: readonly IAutoMovieVector2[],
+  ): boolean {
     const column: number = Math.floor((x - min.x) / cell);
     const row: number = Math.floor((y - min.y) / cell);
-    for (let j: number = Math.max(0, row - 2); j <= Math.min(rows - 1, row + 2); ++j)
-      for (let i: number = Math.max(0, column - 2); i <= Math.min(columns - 1, column + 2); ++i) {
+    for (
+      let j: number = Math.max(0, row - 2);
+      j <= Math.min(rows - 1, row + 2);
+      ++j
+    )
+      for (
+        let i: number = Math.max(0, column - 2);
+        i <= Math.min(columns - 1, column + 2);
+        ++i
+      ) {
         const other: number = read(j * columns + i);
-        if (other !== 0 && Math.hypot(
-          Math.abs(points[other - 1]!.x - x) + halfX, Math.abs(points[other - 1]!.y - y) + halfY) < distance) return true;
+        if (other === 0) continue;
+        const point: IAutoMovieVector2 = points[other - 1]!;
+        const dx: number = Math.abs(point.x - x) + halfX;
+        const dy: number = Math.abs(point.y - y) + halfY;
+        if (dx * dx + dy * dy < reach) return true;
       }
     return false;
   }

@@ -25,13 +25,24 @@ export function readSectionLayers(
 ): IAutoMovieRenderSectionLayer[] {
   const identities: IInspectionIdentities = readInspectionIdentities(scene);
   const layers: { layer: string; positions: number[]; indices: number[] }[] = [...patterns].map(
-    (layer: string) => ({ layer, positions: [], indices: [] }));
+    (layer: string) => ({ layer, positions: [], indices: [] }),
+  );
   for (const { path, object } of listRenderInspectionPaths(scene)) {
-    if (!isMesh(object) || isBatchedMesh(object) || !object.geometry.hasAttribute("position")) continue;
+    if (
+      !isMesh(object) ||
+      isBatchedMesh(object) ||
+      !object.geometry.hasAttribute("position")
+    )
+      continue;
     const identity: string = identities.objects.get(object)!;
     const chosen: typeof layers = layers.filter(({ layer }): boolean =>
-      matchInspectionIdentity(path, identity, layer));
-    if (chosen.length === 0 || !isObjectVisibleInHierarchy(object) || left(path, identity, object))
+      matchInspectionIdentity(path, identity, layer),
+    );
+    if (
+      chosen.length === 0 ||
+      !isObjectVisibleInHierarchy(object) ||
+      left(path, identity, object)
+    )
       continue;
     const posed: Float64Array = readPose(object);
     const faces: number[] = readFaces(object.geometry);
@@ -57,12 +68,15 @@ function readPose(mesh: THREE.Mesh): Float64Array {
   const count: number = mesh.geometry.getAttribute("position").count;
   const posed: Float64Array = new Float64Array(count * 3);
   const point: THREE.Vector3 = new THREE.Vector3();
-  for (let i: number = 0; i < count; ++i) mesh.getVertexPosition(i, point).toArray(posed, i * 3);
+  for (let i: number = 0; i < count; ++i)
+    mesh.getVertexPosition(i, point).toArray(posed, i * 3);
   return posed;
 }
 
 /** Vertex triples of the faces in the draw range. */
-function readFaces({ index, drawRange, attributes }: THREE.BufferGeometry): number[] {
+function readFaces(
+  { index, drawRange, attributes }: THREE.BufferGeometry,
+): number[] {
   const end: number = Math.min(
     index?.count ?? attributes.position!.count,
     drawRange.start + drawRange.count,
@@ -76,9 +90,12 @@ function readFaces({ index, drawRange, attributes }: THREE.BufferGeometry): numb
 /** The world matrix of a mesh, or one for each of its instances. */
 function listPlacements(mesh: THREE.Mesh): THREE.Matrix4[] {
   if (!isInstancedMesh(mesh)) return [mesh.matrixWorld];
-  return Array.from({ length: mesh.count }, (_: unknown, i: number): THREE.Matrix4 => {
-    const world: THREE.Matrix4 = new THREE.Matrix4();
-    mesh.getMatrixAt(i, world);
-    return world.premultiply(mesh.matrixWorld);
-  });
+  return Array.from(
+    { length: mesh.count },
+    (_: unknown, i: number): THREE.Matrix4 => {
+      const world: THREE.Matrix4 = new THREE.Matrix4();
+      mesh.getMatrixAt(i, world);
+      return world.premultiply(mesh.matrixWorld);
+    },
+  );
 }

@@ -9,7 +9,9 @@ export function atPieceVertex<Result>(
   let piece: number = 0;
   let local: number = vertex;
   for (; piece < pieces.length - 1; ++piece) {
-    const count: number = pieces[piece]!.geometry.getAttribute("position").count;
+    const count: number = pieces[piece]!.geometry.getAttribute(
+      "position",
+    ).count;
     if (local < count) break;
     local -= count;
   }

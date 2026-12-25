@@ -2,13 +2,55 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-/** Radius of the lock's saddle and horns, and their gap to the oar, metres. */
-const HORN: number = 0.004;
+/**
+ * An oarlock: two horns on a saddle under the oar, on a shank that turns in the
+ * boat with the oar's sweep. The oar lifts between the horns.
+ *
+ * @returns The lock's parts, all of which the sweep's joint carries, and how deep they
+ *   are forged into each other.
+ */
+export function declareOarlock<D extends string>({
+  name,
+  about,
+  rise,
+  loom,
+  thick,
+  shank,
+  closed,
+  color,
+}: IOarlock<D>): {
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
+  fit: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, D>;
+} {
+  const around = sum<D>(scaled<D>(0.5, loom), thick);
+  const under = scaled<D>(-1, around);
+  const horn = scaled<D>(0.5, thick);
+  const bar = (
+    id: string,
+    radius: IAutoMovieModelDeclaration.IBind<number, D>,
+    from: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>,
+    to: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
+    id: `lock-${name}-${id}`,
+    shape: { type: "strut", radius, from, to },
+    color,
+    surface: "steel",
+  });
+  const parts = [
+    bar("shank", scaled<D>(0.5, shank), about(scaled<D>(-1, rise), 0), about(under, 0)),
+    bar("saddle", horn, about(under, under), about(under, around)),
+    bar("horn-0", horn, about(under, under), about(around, under)),
+    bar("horn-1", horn, about(under, around), about(around, around)),
+    ...(closed ? [bar("keeper", horn, about(around, under), about(around, around))] : []),
+  ];
+  return { parts, fit: { parts: parts.map(({ id }) => id), depth: horn } };
+}
 
 /** One lock about an oar's pivot. */
 interface IOarlock<D extends string> {
@@ -27,44 +69,14 @@ interface IOarlock<D extends string> {
   /** The oar's diameter where it lies in the lock. */
   loom: IAutoMovieModelDeclaration.IBind<number, D>;
 
+  /** Diameter of the saddle and the horns, which leave half of it free round the oar. */
+  thick: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** Diameter of the shank. */
+  shank: IAutoMovieModelDeclaration.IBind<number, D>;
+
   /** Whether a keeper closes the horns over the oar. */
   closed: boolean;
 
   color: string;
-}
-
-/**
- * An oarlock: two horns on a saddle under the oar, on a shank that turns in the
- * boat with the oar's sweep. The oar lifts between the horns.
- *
- * @returns The lock's parts, all of which the sweep's joint carries.
- */
-export function declareOarlock<D extends string>({
-  name,
-  about,
-  rise,
-  loom,
-  closed,
-  color,
-}: IOarlock<D>): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
-  const around = sum<D>(scaled<D>(0.5, loom), 2 * HORN);
-  const under = scaled<D>(-1, around);
-  const bar = (
-    id: string,
-    radius: number,
-    from: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>,
-    to: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
-    id: `lock-${name}-${id}`,
-    shape: { type: "strut", radius, from, to },
-    color,
-    surface: "steel",
-  });
-  return [
-    bar("shank", 1.5 * HORN, about(scaled<D>(-1, rise), 0), about(under, 0)),
-    bar("saddle", HORN, about(under, under), about(under, around)),
-    bar("horn-0", HORN, about(under, under), about(around, under)),
-    bar("horn-1", HORN, about(under, around), about(around, around)),
-    ...(closed ? [bar("keeper", HORN, about(around, under), about(around, around))] : []),
-  ];
 }

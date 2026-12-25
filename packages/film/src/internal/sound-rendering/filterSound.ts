@@ -15,7 +15,9 @@ export function filterSound(
 ): Float64Array {
   const q: number = filter.q ?? Math.SQRT1_2;
   let corner: number = -1;
-  let [b0, b1, b2, a1, a2]: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  let [b0, b1, b2, a1, a2]: [number, number, number, number, number] = [
+    0, 0, 0, 0, 0,
+  ];
   let [x1, x2, y1, y2]: [number, number, number, number] = [0, 0, 0, 0];
   for (let index: number = 0; index < samples.length; ++index) {
     const frequency: number = Math.min(hz(index), sampleRate * 0.499);
@@ -27,7 +29,8 @@ export function filterSound(
       const a0: number = 1 + alpha;
       const edge: number = filter.pass === "low" ? 1 - cosine : 1 + cosine;
       b0 = (filter.pass === "band" ? alpha : edge / 2) / a0;
-      b1 = (filter.pass === "band" ? 0 : filter.pass === "low" ? edge : -edge) / a0;
+      b1 =
+        (filter.pass === "band" ? 0 : filter.pass === "low" ? edge : -edge) / a0;
       b2 = filter.pass === "band" ? -b0 : b0;
       a1 = (-2 * cosine) / a0;
       a2 = (1 - alpha) / a0;

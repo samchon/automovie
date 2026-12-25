@@ -17,8 +17,14 @@ export function runOut(
 ): IAutoMovieStagedCurve {
   const after = (time: number, way: number, share: number): ICurveKnot => ({
     second: second + time * seconds,
-    value: value.map((from: number, c: number): number => from + way * seconds * rate[c]!),
+    value: value.map(
+      (from: number, c: number): number => from + way * seconds * rate[c]!,
+    ),
     rate: rate.map((from: number): number => share * from),
   });
-  return knotCurve(kind, [after(0, 0, 1), after(0.5, 5 / 12, 0.5), after(1, 0.5, 0)]);
+  return knotCurve(kind, [
+    after(0, 0, 1),
+    after(0.5, 5 / 12, 0.5),
+    after(1, 0.5, 0),
+  ]);
 }

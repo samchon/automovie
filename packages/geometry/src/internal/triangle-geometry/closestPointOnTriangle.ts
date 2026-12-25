@@ -53,7 +53,8 @@ export function closestPointOnTriangle(
     return bpx * bpx + bpy * bpy + bpz * bpz;
   }
   const vc: number = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+  // Where A and B coincide AB has no length, and AC tells the nearest point.
+  if (vc <= 0 && d1 >= 0 && d3 <= 0 && d1 > d3) {
     const along: number = d1 / (d1 - d3);
     weights[0] = 1 - along;
     weights[1] = along;

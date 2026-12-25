@@ -1,37 +1,40 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { measureHumanLidTurn } from "../eye-rig/measureHumanLidTurn";
+import { turnHumanLidRay } from "../eye-rig/turnHumanLidRay";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
-import { readHumanLashFrame } from "./readHumanLashFrame";
+import { readHumanLashSeat } from "./readHumanLashSeat";
 
 /**
  * Pose every lash of one side on the current skin.
  *
- * A shaft is rigid and turns with the triangle under its root.
+ * A shaft is rigid, and so is the margin that holds its root. So it turns as the root goes
+ * about the middle of the eye, and not with the triangle under it: the triangles of a margin
+ * shear and fold as the lid closes.
  *
- * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `attach`: the placing.
+ * @reference [mGear](https://github.com/mgear-dev/mgear): the joints of a lid that turn about the middle of the eye and carry what is fixed to its edge
  *
  * @param rows The side's rows.
- * @param positions Current skin positions, metres.
+ * @param positions Current skin positions with the head at rest, metres.
  * @param out Receives the shafts.
- * @throws {Error} If the triangle under a root has collapsed.
  */
 export function sampleHumanLashShafts(
   rows: readonly IHumanLashRow[],
   positions: ArrayLike<number>,
   out: IHumanLashShafts,
 ): void {
-  const frame: Float64Array = new Float64Array(12);
   const { points }: IHumanLashShafts = out;
   let at: number = 0;
-  for (const { roots } of rows)
+  for (const { eye, roots } of rows)
     for (const root of roots) {
-      if (!readHumanLashFrame(positions, root, frame))
-        throw new Error(
-          `The ${root.side} ${root.row} lash ${root.order} has a degenerate posed margin at vertex ${root.corners[0]}`,
-        );
-      const { path }: typeof root = root;
-      for (let k: number = 0; k < path.length; k += 3)
-        for (let axis: number = 0; axis < 3; ++axis)
-          points[at++] = frame[axis]! + path[k]! * frame[3 + axis]! +
-            path[k + 1]! * frame[6 + axis]! + path[k + 2]! * frame[9 + axis]!;
+      const { seat, path }: typeof root = root;
+      const now: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
+      const [x, y, z]: AutoMovieVector3Tuple = measureHumanLidTurn(V.sub(seat, eye), V.sub(now, eye));
+      for (let k: number = 0; k < path.length; k += 3) {
+        const way: AutoMovieVector3Tuple = turnHumanLidRay([path[k]!, path[k + 1]!, path[k + 2]!], x, y, z);
+        for (let c: number = 0; c < 3; ++c) points[at++] = now[c]! + way[c]!;
+      }
     }
 }

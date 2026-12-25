@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
 import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
@@ -18,11 +20,14 @@ import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
  * the fused triangle scan appends each region's triples in triangle-buffer
  * order exactly as a dedicated scan would, and the welded-vertex numbering is
  * an opaque relabeling the Dijkstra relaxation never compares numerically.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the shortest paths over a mesh
  */
 export function prepareImplicitRegionIndex(
   input: IImplicitRegionIndexInput,
 ): IImplicitRegionIndex {
-  const { regions, restPositions, vertexRegions } = input;
+  const { regions, restPositions, vertexRegions, deviation = DRAWN_DEVIATION } = input;
+  if (!(deviation > 0)) throw new Error("A sampled contact field needs a deviation above zero.");
   const regionCount: number = regions.length;
   const indices: ArrayLike<number> | null | undefined = input.indices;
 
@@ -38,7 +43,7 @@ export function prepareImplicitRegionIndex(
   function gridOf(r: number): Grid {
     let grid: Grid | null = grids[r]!;
     if (grid === null) {
-      grid = prepareImplicitGrid(regions[r]!);
+      grid = prepareImplicitGrid(regions[r]!, deviation);
       grids[r] = grid;
     }
     return grid;
@@ -187,7 +192,8 @@ export function prepareImplicitRegionIndex(
   function networkOf(r: number): IRegionNetwork {
     const known: IRegionNetwork | undefined = networks[r];
     if (known !== undefined) return known;
-    vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length)[0];
+    vToPhys ??=
+      weldImplicitRegionVertices(restPositions, vertexRegions.length);
     const weld: Int32Array = vToPhys;
     const nodes: Map<number, number> = new Map();
     for (const v of membersOf(r)) {
@@ -205,12 +211,15 @@ export function prepareImplicitRegionIndex(
       const from: number = place[a]!;
       const end: number = place[b]!;
       if (from === end) return;
-      const long: number = Math.hypot(
+      const long: number = hypotBinary64(
         restPositions[3 * b]! - restPositions[3 * a]!,
         restPositions[3 * b + 1]! - restPositions[3 * a + 1]!,
         restPositions[3 * b + 2]! - restPositions[3 * a + 2]!,
       );
-      for (const [u, w] of [[from, end], [end, from]] as const) {
+      for (const [u, w] of [
+        [from, end],
+        [end, from],
+      ] as const) {
         to[edges] = w;
         length[edges] = long;
         next[edges] = head[u]!;
@@ -242,14 +251,13 @@ export function prepareImplicitRegionIndex(
       return null;
     }
     const pos: ArrayLike<number> = restPositions;
-    const maxDist: number = Math.max(
-      0.04,
-      2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius),
-    );
+    // Past both fields' supports the seam bounds nothing.
+    const maxDist: number =
+      2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius);
     const sources: IShortestPathEntry[] = [];
     const network: IRegionNetwork = networkOf(selfR);
     for (const [u, w] of seamEdgesOf(key)) {
-      const d: number = Math.hypot(
+      const d: number = hypotBinary64(
         pos[3 * u]! - pos[3 * w]!,
         pos[3 * u + 1]! - pos[3 * w + 1]!,
         pos[3 * u + 2]! - pos[3 * w + 2]!,

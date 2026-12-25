@@ -11,7 +11,11 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A frame on a floor base with a saddle, a handlebar and a crank that carries
@@ -28,6 +32,7 @@ export function declareExerciseBike(
   AutoMovieArchetypeExerciseBike.Affordance,
   AutoMovieArchetypeExerciseBike.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.exerciseBike, ...params.colors };
   type Dimension = AutoMovieArchetypeExerciseBike.Dimension;
   type Id = AutoMovieArchetypeExerciseBike.Affordance;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
@@ -53,7 +58,6 @@ export function declareExerciseBike(
   const tube = { dimension: "tube" } as const;
   const crankRadius = { dimension: "crankRadius" } as const;
   const mass = { dimension: "mass" } as const;
-  const steel = "#55595f";
   const { flywheel, saddleSlide, barSlide } = params;
   const ahead = quantity<Dimension>("flywheelAhead");
   const stay = quantity<Dimension>("stay");
@@ -61,7 +65,10 @@ export function declareExerciseBike(
   const pin = quantity<Dimension>("pin");
   // The stays run past whichever stands farther ahead, the stem or the flywheel.
   const front = { operator: "max", left: reach, right: ahead } as const;
-  const apart = sum(scaled(0.5, quantity<Dimension>("flywheelThickness")), scaled(2, stay));
+  const apart = sum(
+    scaled(0.5, quantity<Dimension>("flywheelThickness")),
+    scaled(2, stay),
+  );
   const slides: Joint[] = [
     ...(saddleSlide?.rise === undefined ? [] : [{
       id: "saddleRise", kind: "slider",
@@ -100,17 +107,25 @@ export function declareExerciseBike(
   ): Part[] => {
     const foot = { part: "base", align: { y: "max" }, offset: { z } } as const;
     if (!rises)
-      return [{ id: names[0], color: steel, shape: { type: "strut", radius: tube, from: foot, to: end } }];
+      return [{ id: names[0], color: colors.frame, shape: { type: "strut", radius: tube, from: foot, to: end } }];
     const wall = { outer: tube, inner: pin };
     return [
       {
-        id: names[0], color: steel,
+        id: names[0],
+        color: colors.frame,
         shape: {
           type: "tube",
-          stations: [{ y: 0, ...wall }, { y: { operator: "-", left: top, right: baseHeight }, ...wall }],
+          stations: [
+            { y: 0, ...wall },
+            { y: { operator: "-", left: top, right: baseHeight }, ...wall },
+          ],
         },
       },
-      { id: names[1], color: "#8a8d91", shape: { type: "strut", radius: pin, from: foot, to: end } },
+      {
+        id: names[1],
+        color: colors.alloy,
+        shape: { type: "strut", radius: pin, from: foot, to: end },
+      },
     ];
   };
   const bars = { y: handlebarHeight, z: reach };
@@ -133,7 +148,7 @@ export function declareExerciseBike(
     parts: [
       {
         id: "base",
-        color: "#2c2f33",
+        color: colors.base,
         shape: {
           type: "box",
           width: quantity<Dimension>("width"),
@@ -148,7 +163,7 @@ export function declareExerciseBike(
       ),
       ...post(["stem", "barPin"], barSlide?.rise !== undefined, reach, handlebarHeight, { part: "handlebar" }),
       ...(barSlide?.shift === undefined ? [] : [{
-        id: "barSlide", color: "#8a8d91",
+        id: "barSlide", color: colors.alloy,
         shape: {
           type: "strut", radius: pin,
           from: { part: "handlebar", axes: "model", offset: { z: scaled(-1, quantity<Dimension>("barShift")) } },
@@ -157,7 +172,7 @@ export function declareExerciseBike(
       } satisfies Part]),
       ...(flywheel === undefined
         ? [{
-            id: "downTube", color: steel,
+            id: "downTube", color: colors.frame,
             shape: {
               type: "strut", radius: tube,
               from: { part: null, offset: { y: bracket } },
@@ -166,7 +181,7 @@ export function declareExerciseBike(
           } satisfies Part]
         : [
             {
-              id: "flywheel", color: "#6d7278", surface: "steel",
+              id: "flywheel", color: colors.flywheel, surface: "steel",
               shape: {
                 type: "strut", radius: scaled(0.5, quantity<Dimension>("flywheelDiameter")),
                 from: { part: null, offset: { x: scaled(-0.5, quantity<Dimension>("flywheelThickness")), y: bracket, z: ahead } },
@@ -174,7 +189,7 @@ export function declareExerciseBike(
               },
             } satisfies Part,
             ...sides.map(({ side, sign }): Part => ({
-              id: `stay-${side}`, color: steel,
+              id: `stay-${side}`, color: colors.frame,
               shape: {
                 type: "strut", radius: stay,
                 from: { part: null, offset: { x: scaled(sign, apart), y: bracket } },
@@ -182,8 +197,10 @@ export function declareExerciseBike(
               },
             })),
             // Crossbars join the stays at the crank, at the flywheel and at the stem.
-            ...([["bottomBracket", 0], ["flywheelAxle", ahead], ["stemBridge", reach]] as const).map(([name, z]): Part => ({
-              id: name, color: steel,
+            ...([["bottomBracket", 0], ["flywheelAxle", ahead], ["stemBridge", reach]] as const).map((
+              [name, z],
+            ): Part => ({
+              id: name, color: colors.frame,
               shape: {
                 type: "strut", radius: stay,
                 from: { part: null, offset: { x: scaled(-1, apart), y: bracket, z } },
@@ -193,7 +210,7 @@ export function declareExerciseBike(
           ]),
       {
         id: "saddle",
-        color: "#22262b",
+        color: colors.saddle,
         shape: {
           type: "box",
           width: saddleWidth,
@@ -203,7 +220,7 @@ export function declareExerciseBike(
       },
       {
         id: "handlebar",
-        color: "#1d1f22",
+        color: colors.handlebar,
         shape: {
           type: "strut",
           radius: { operator: "*", left: 0.5, right: grip },
@@ -218,7 +235,7 @@ export function declareExerciseBike(
         },
       },
       {
-        id: "axle", color: steel,
+        id: "axle", color: colors.frame,
         shape: {
           type: "strut", radius: crankRadius,
           from: { part: null, offset: { x: { operator: "*", left: -0.5, right: stance }, y: bracket } },
@@ -228,7 +245,7 @@ export function declareExerciseBike(
       ...sides.flatMap(({ side, sign }): Part[] => [
         {
           id: `crank-${side}`,
-          color: "#8a8d91",
+          color: colors.alloy,
           shape: {
             type: "strut",
             radius: crankRadius,
@@ -250,7 +267,7 @@ export function declareExerciseBike(
         },
         {
           id: `pedal-${side}`,
-          color: "#22262b",
+          color: colors.pedals,
           shape: {
             type: "box",
             width: pedalWidth,
@@ -262,7 +279,9 @@ export function declareExerciseBike(
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
-      ...([["seatPost", saddleSlide, aft], ["stem", barSlide, reach]] as const).flatMap(([id, slide, z]) =>
+      ...([["seatPost", saddleSlide, aft], ["stem", barSlide, reach]] as const).flatMap((
+        [id, slide, z],
+      ) =>
         slide?.rise === undefined
           ? []
           : [{ parent: { part: "base", align: { y: "max" } as const, offset: { z } }, child: { part: id, align: { y: "min" } as const } }]),
@@ -284,7 +303,9 @@ export function declareExerciseBike(
     joints: touching([
       {
         id: "crank",
-        kind: "crank",
+        kind: "hinge",
+        label: "crank",
+        endless: true,
         at: {
           part: null,
           offset: { x: { operator: "*", left: 0.5, right: stance }, y: bracket },
@@ -293,30 +314,26 @@ export function declareExerciseBike(
         radius: crank,
         carries: ["axle", "crank-left", "crank-right"],
       },
-      // @todo The pedals turn without effort and the flywheel does not run on by
-      // itself. It waits for the engine's resistance of a joint, a brake and what the
-      // joint carries keeps turning, which this ratio then takes beside it.
       ...(flywheel === undefined ? [] : [{
-        id: "flywheel", kind: "crank",
+        id: "flywheel", kind: "hinge", endless: true,
         at: {
           part: null, offset: { y: bracket, z: ahead },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         radius: scaled(0.5, quantity<Dimension>("flywheelDiameter")),
-        follows: { type: "ratio", id: "crank", ratio: quantity<Dimension>("flywheelRatio") },
         carries: ["flywheel"],
         rides: null,
       } satisfies Joint]),
       ...slides,
       ...sides.map(({ side }): Joint => ({
         id: `${side}Spindle`,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: `pedal-${side}`, align: { y: "max" }, axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         rides: "crank",
-        follows: { type: "ratio", id: "crank", ratio: -1 },
         carries: [],
       })),
       ...sides.map(
@@ -325,7 +342,9 @@ export function declareExerciseBike(
           pedal,
         }): Joint => ({
           id: pedal,
-          kind: "pedal",
+          kind: "slider",
+          axis: PRESSED,
+          label: "pedal",
           at: { part: `pedal-${side}`, align: { y: "max" } },
           width: pedalWidth,
           depth: pedalDepth,
@@ -335,16 +354,13 @@ export function declareExerciseBike(
       ),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "saddle",
-        kind: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleDepth,
         width: saddleWidth,
-        astride: true,
         // The rider's feet rest on the two pedals the crank carries.
-        footrests: { left: "leftPedal", right: "rightPedal" },
-      },
+      }),
       ...sides.map(
         ({
           grip: site,
@@ -352,7 +368,6 @@ export function declareExerciseBike(
           end,
         }): Site => ({
           id: site,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: "handlebar",
@@ -361,12 +376,21 @@ export function declareExerciseBike(
             offset: { x: { operator: "*", left: -sign * 0.5, right: hand } },
             facing: upright,
           },
-          grip: "power",
           aperture: grip,
           length: hand,
         }),
       ),
     ]),
+    rig: {
+      couplings: [
+        // A staging lets the wheel and the pedals run down together; the wheel does not
+        // turn on under still pedals.
+        ...(flywheel === undefined
+          ? []
+          : [geared<Dimension>("flywheel", "crank", quantity<Dimension>("flywheelRatio"))]),
+        ...sides.map(({ side }) => geared<Dimension>(`${side}Spindle`, "crank", -1)),
+      ],
+    },
     relations: [
       { type: "on", things: ["seatPost", "stem"], of: "base" },
       // The saddle keeps the whole head of what carries it, wherever it is set.

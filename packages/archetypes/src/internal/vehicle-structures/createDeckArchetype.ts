@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
-import { statedLimits } from "../authored-measures/statedLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { DECK_COLORS } from "./DECK_COLORS";
@@ -16,9 +16,6 @@ import { DECK_RULES } from "./DECK_RULES";
 import { DECK_UNITS } from "./DECK_UNITS";
 import type { IBoxRow } from "./IBoxRow";
 import { declareBoxes } from "./declareBoxes";
-
-type Dim = AutoMovieArchetypeDeck.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 
 /** A stretch of weather deck with a guardrail along each side. */
 export function createDeckArchetype(
@@ -45,17 +42,33 @@ export function createDeckArchetype(
     left: { operator: "-", left: height, right: toprail },
     right: lowest,
   };
-  const toprailRadius: Bind<number> = { operator: "*", left: 0.5, right: toprail };
-  const post: Bind<number> = { operator: "-", left: height, right: toprailRadius };
+  const toprailRadius: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: toprail,
+  };
+  const post: Bind<number> = {
+    operator: "-",
+    left: height,
+    right: toprailRadius,
+  };
   const railRadius: Bind<number> = { operator: "*", left: 0.5, right: rail };
-  const lowestAxis: Bind<number> = { operator: "+", left: lowest, right: railRadius };
+  const lowestAxis: Bind<number> = {
+    operator: "+",
+    left: lowest,
+    right: railRadius,
+  };
   const step: Bind<number> = { operator: "+", left: rail, right: opening };
   const clear: Bind<number> = {
     operator: "-",
     left: beam,
     right: { operator: "*", left: 2, right: breadth },
   };
-  const bore: Bind<number> = { operator: "-", left: toprailRadius, right: wall };
+  const bore: Bind<number> = {
+    operator: "-",
+    left: toprailRadius,
+    right: wall,
+  };
   const sides = [
     { side: "left", edge: "max", sign: 1 },
     { side: "right", edge: "min", sign: -1 },
@@ -98,16 +111,12 @@ export function createDeckArchetype(
           options: {
             iso5480: { limits: DECK_RULES },
             specimen: {
-              limits: statedLimits<Dim>(
-                DECK_GUARD,
-                DECK_UNITS,
-                Object.fromEntries(
+              limits: authoredLimits<Dim>(DECK_UNITS, Object.fromEntries(
                   Object.keys(DECK_GUARD).map((key) => [
                     key,
                     `The guardrail has a ${key}.`,
                   ]),
-                ),
-              ),
+                )),
             },
           },
         },
@@ -134,7 +143,7 @@ export function createDeckArchetype(
           maximum: null,
           open: "minimum",
           unit: "m",
-          source: "Authored deck stretch length in metres.",
+          source: "Deck stretch length in metres.",
         },
         beam: {
           required: true,
@@ -142,7 +151,7 @@ export function createDeckArchetype(
           maximum: null,
           open: "minimum",
           unit: "m",
-          source: "Authored ship beam wider than its two stanchions.",
+          source: "Ship beam wider than its two stanchions.",
         },
         plate: {
           required: true,
@@ -150,7 +159,7 @@ export function createDeckArchetype(
           maximum: null,
           open: "minimum",
           unit: "m",
-          source: "Authored deck plate thickness in metres.",
+          source: "Deck plate thickness in metres.",
         },
       },
     }, DECK_GUARD),
@@ -184,6 +193,11 @@ export function createDeckArchetype(
         }),
       ),
     ],
+    // The stanchions reach the top rail's axis, and the lower rails run through them.
+    fits: sides.map(({ side }) => ({
+      parts: [`stanchion-${side}`, `toprail-${side}`, `rail-${side}`],
+      depth: { operator: "max" as const, left: toprailRadius, right: railRadius },
+    })),
     connections: [
       ...placed.connections,
       ...sides.map(
@@ -242,7 +256,6 @@ export function createDeckArchetype(
     sites: touching([
       ...sides.map(({ side }) => ({
         id: `${side}Rail` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: `toprail-${side}`,
@@ -253,13 +266,11 @@ export function createDeckArchetype(
             along: { x: 0, y: 0, z: 1 },
           },
         },
-        grip: "power" as const,
         aperture: toprail,
         length,
       })),
       {
-        id: "deck",
-        kind: "surface",
+        id: "top",
         at: { part: "plate", align: { y: "max" } },
         width: clear,
         depth: length,
@@ -268,3 +279,6 @@ export function createDeckArchetype(
     physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
   };
 }
+type Dim = AutoMovieArchetypeDeck.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;

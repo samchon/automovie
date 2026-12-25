@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -14,6 +16,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { DJ_BUILD } from "./DJ_BUILD";
+import { DJ_COLORS } from "./DJ_COLORS";
 import { DJ_UNITS } from "./DJ_UNITS";
 
 type Dimension = AutoMovieArchetypeDjDeck.Dimension;
@@ -44,7 +47,8 @@ export function createDjDeckArchetype(
     ...DJ_BUILD,
     ...params.build,
   };
-  const { layout, deck, rim, fingers, cap: grip, ...paint } = form;
+  const { layout, deck, rim, fingers, cap: grip } = form;
+  const colors = { ...DJ_COLORS, ...params.colors };
   const [highest, , lowest] = layout.knobs;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
@@ -71,6 +75,13 @@ export function createDjDeckArchetype(
   const cueZ = difference(scaled(0.5, depth), buttonSize);
   const cueTop = sum(height, scaled(form.cueRise, buttonTravel));
 
+  // Turned to either end, the outer ends of a knob's mark lie side by side.
+  const knobEnd: number =
+    180 -
+    (Math.asin(form.knobMark[0] / 2 / (form.knobMarkBehind + form.knobMark[2] / 2)) *
+      180) /
+      Math.PI;
+
   const platters = SIDES.map(({ side, sign, spin }) => ({
     side,
     spin,
@@ -92,7 +103,12 @@ export function createDjDeckArchetype(
       sideways: false,
     },
     { id: "channelFaderRight", x: mixerX, z: channelZ, sideways: false },
-    { id: "crossfader", x: 0, z: scaled(layout.crossfader, depth), sideways: true },
+    {
+      id: "crossfader",
+      x: 0,
+      z: scaled(layout.crossfader, depth),
+      sideways: true,
+    },
   ] as const;
   const cues = SIDES.map(({ side, sign }) => ({
     id: `cue${side}` as const,
@@ -107,10 +123,15 @@ export function createDjDeckArchetype(
       scaled(form.slot[0], buttonSize),
       sum(faderTravel, scaled(form.slot[1], buttonSize)),
     );
-    return roundedOutline<Dimension>(size.x, size.z, scaled(form.slotCorner, buttonSize), {
-      x,
-      y: z,
-    });
+    return roundedOutline<Dimension>(
+      size.x,
+      size.z,
+      scaled(form.slotCorner, buttonSize),
+      {
+        x,
+        y: z,
+      },
+    );
   };
   const feet = ([-1, 1] as const).flatMap((x) =>
     ([-1, 1] as const).map((z) => ({
@@ -146,17 +167,18 @@ export function createDjDeckArchetype(
         reason: "The platters fit the console's depth.",
       },
       {
-        terms: { height: deck, buttonTravel: -1.2 },
+        // It stands out by its rise and goes down no farther than the deck's underside.
+        terms: { height: deck, buttonTravel: -1 },
         minimum: 0,
-        reason: "A pressed button stays in the deck.",
+        reason: "A button at rest still stands in its opening.",
       },
       {
         terms: { knobTravel: -1 },
-        minimum: -170,
+        minimum: -knobEnd,
         reason: "A knob stops before it meets its other end.",
       },
-      // @todo The relations move one joint at a time. A relation over several
-      // joints at once replaces this row.
+      // The relations move one joint at a time, so this row holds for the
+      // joints together.
       {
         terms: {
           depth: Math.abs(layout.crossfader - layout.channel),
@@ -182,13 +204,13 @@ export function createDjDeckArchetype(
     ],
     parts: [
       ...feet.map(({ id }) =>
-        roundPart<Dimension>(id, scaled(form.footRadius, width), foot, paint.footColor),
+        roundPart<Dimension>(id, scaled(form.footRadius, width), foot, colors.foot),
       ),
       bevelledBlock(
         "console",
         { x: width, y: difference(deckBottom, foot), z: depth },
         scaled(form.consoleBevel, height),
-        paint.consoleColor,
+        colors.console,
       ),
       extrudedPart(
         "deck",
@@ -198,7 +220,7 @@ export function createDjDeckArchetype(
           scaled(form.plateCorner, width),
         ),
         deckThickness,
-        paint.deckColor,
+        colors.deck,
         [
           ...faders.map(slot),
           ...cues.map(({ x }) =>
@@ -216,19 +238,19 @@ export function createDjDeckArchetype(
           `spindle${side}`,
           scaled(form.spindleRadius, platterDiameter),
           scaled(form.spindleHeight, platterHeight),
-          paint.spindleColor,
+          colors.spindle,
         ),
         roundPart<Dimension>(
           `platter${side}`,
           scaled(0.5, platterDiameter),
           platterHeight,
-          paint.platterColor,
+          colors.platter,
         ),
         roundPart<Dimension>(
           `platterRim${side}`,
           scaled(rim / 2, platterDiameter),
           scaled(form.rimHeight, platterHeight),
-          paint.rimColor,
+          colors.rim,
           scaled(0.5, platterDiameter),
         ),
         boxPart<Dimension>(
@@ -236,7 +258,7 @@ export function createDjDeckArchetype(
           scaled(form.platterMark[0], platterDiameter),
           scaled(form.platterMark[1], platterHeight),
           scaled(form.platterMark[2], platterDiameter),
-          paint.markColor,
+          colors.mark,
         ),
       ]),
       ...knobs.flatMap(({ id }) => [
@@ -244,7 +266,7 @@ export function createDjDeckArchetype(
           `${id}Shaft`,
           scaled(form.knobShaft, knobDiameter),
           scaled(form.knobGap, knobDiameter),
-          paint.spindleColor,
+          colors.spindle,
         ),
         {
           id: `${id}Knob`,
@@ -262,14 +284,14 @@ export function createDjDeckArchetype(
               },
             ],
           },
-          color: paint.knobColor,
+          color: colors.knob,
         },
         boxPart<Dimension>(
           `${id}Mark`,
           scaled(form.knobMark[0], knobDiameter),
           scaled(form.knobMark[1], knobDiameter),
           scaled(form.knobMark[2], knobDiameter),
-          paint.markColor,
+          colors.mark,
         ),
       ]),
       ...faders.flatMap(({ id, sideways }) => {
@@ -294,20 +316,20 @@ export function createDjDeckArchetype(
             stem.x,
             sum(scaled(form.capGap, buttonSize), scaled(0.5, deckThickness)),
             stem.z,
-            paint.stemColor,
+            colors.stem,
           ),
           bevelledBlock<Dimension>(
             `${id}Cap`,
             { x: cap.x, y: capHeight, z: cap.z },
             scaled(form.capBevel, buttonSize),
-            paint.faderColor,
+            colors.fader,
           ),
           boxPart<Dimension>(
             `${id}Mark`,
             mark.x,
             scaled(form.faderMark[1], buttonSize),
             mark.z,
-            paint.faderMarkColor,
+            colors.faderMark,
           ),
         ];
       }),
@@ -316,11 +338,11 @@ export function createDjDeckArchetype(
           `${id}Cap`,
           {
             x: buttonSize,
-            y: sum(deckThickness, scaled(0.5, buttonTravel)),
+            y: sum(deckThickness, scaled(form.cueRise - 1, buttonTravel)),
             z: buttonSize,
           },
           scaled(form.cueBevel, buttonTravel),
-          paint.cueColor,
+          colors.cue,
         ),
       ),
     ],
@@ -375,7 +397,8 @@ export function createDjDeckArchetype(
     joints: [
       ...platters.map(({ side, spin }) => ({
         id: spin,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: `platter${side}`,
           align: { y: "max" as const },
@@ -390,7 +413,8 @@ export function createDjDeckArchetype(
       })),
       ...knobs.map(({ id }) => ({
         id,
-        kind: "knob" as const,
+        kind: "hinge" as const,
+        label: "knob",
         at: { part: `${id}Knob`, align: { y: "max" as const }, facing: UP },
         travel: knobTravel,
         reverse: knobTravel,
@@ -415,7 +439,9 @@ export function createDjDeckArchetype(
       })),
       ...cues.map(({ id }) => ({
         id,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: { part: `${id}Cap`, align: { y: "max" as const }, facing: UP },
         travel: buttonTravel,
         carries: [`${id}Cap`],
@@ -425,8 +451,6 @@ export function createDjDeckArchetype(
     sites: touching([
       {
         id: "eqKnobs",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: knobTop, z: scaled((highest + lowest) / 2, depth) },
@@ -437,13 +461,28 @@ export function createDjDeckArchetype(
       },
       {
         id: "cueButtons",
-        kind: "surface",
-        direction: "normal",
         at: { part: null, offset: { y: cueTop, z: cueZ }, facing: UP },
         width: sum(scaled(2 * layout.platter.x, width), buttonSize),
         depth: buttonSize,
       },
     ]),
+    rig: {
+      // What turns about an upright axis and what slides across turn over in the mirror.
+      symmetries: sidesAlike(
+        [
+          ["leftPlatter", "rightPlatter"],
+          ["channelFaderLeft", "channelFaderRight"],
+          ["cueLeft", "cueRight"],
+          ...BANDS.map((band) => [`eq${band}Left`, `eq${band}Right`] as const),
+        ],
+        "x",
+        [
+          ...SIDES.map(({ spin }) => ({ of: spin })),
+          ...knobs.map(({ id }) => ({ of: id })),
+          { of: "crossfader" },
+        ],
+      ),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

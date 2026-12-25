@@ -8,16 +8,21 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
-
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
+import { SHAKER_COLOR } from "./SHAKER_COLOR";
 
 /** A shaker's hollow cap standing on its open rim. */
 export function createShakerCap(
   params: AutoMovieArchetypeBarHospitality.IShakerCapParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const {
+    kind: _kind,
+    location,
+    id,
+    build,
+    color = SHAKER_COLOR,
+    ...fixed
+  } = params;
   const made = { ...BAR_HOSPITALITY_BUILD.shakerCap, ...build };
   const wall = quantity<Dimension>("wallThickness");
   const neck = scaled(0.5, quantity<Dimension>("neckDiameter"));
@@ -73,13 +78,13 @@ export function createShakerCap(
             { y: height, outer: crown, inner: scaled(made.crown, neck) },
           ],
         },
-        color: made.color,
+        color,
         surface: "steel",
       },
       {
         id: "top",
         shape: { type: "cylinder", radius: crown, height: wall },
-        color: made.color,
+        color,
         surface: "steel",
       },
     ],
@@ -93,18 +98,16 @@ export function createShakerCap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
           offset: { y: scaled(0.5 * made.straight, height) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: scaled(2, radius),
         length: scaled(made.straight, height),
       },
-      { id: "seat", kind: "socket", at: { part: null } },
+      { id: "seat", at: { part: null } },
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),
@@ -113,3 +116,6 @@ export function createShakerCap(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+
+type Affordance = AutoMovieArchetypeBarHospitality.Affordance;

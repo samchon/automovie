@@ -11,5 +11,9 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  */
 export const HANDCUFFS_MODELS = {
   "700C": { maximumLength: 0.227, mass: 0.283 },
-  "700C-6X": { maximumLength: 0.318, chain: 5.5 * AutoMovieArchetypeUnits.INCH, mass: 0.298 },
+  "700C-6X": {
+    maximumLength: 0.318,
+    chain: 5.5 * AutoMovieArchetypeUnits.INCH,
+    mass: 0.298,
+  },
 } as const;

@@ -6,10 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { LONG_CANE_BANDS } from "../../../internal/handheld-accessories/LONG_CANE_BANDS";
+import { LONG_CANE_COLORS } from "../../../internal/handheld-accessories/LONG_CANE_COLORS";
 import { LONG_CANE_UNITS } from "../../../internal/handheld-accessories/LONG_CANE_UNITS";
 import { createLongCaneArchetype } from "../../../internal/handheld-accessories/createLongCaneArchetype";
 
-/** Constructs the long cane archetype from its recipe. */
+/** Declares a blind traveller's long white cane. */
 export namespace AutoMovieArchetypeLongCane {
   /**
    * A long white cane: a straight rigid shaft swept ahead of a blind
@@ -56,9 +57,15 @@ export namespace AutoMovieArchetypeLongCane {
     | "gripDiameter"
     | "foot";
 
+  /** What of a cane has a colour of its own. */
+  export type Colored = keyof typeof LONG_CANE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = LONG_CANE_COLORS;
+
   /** Source and independent measurements. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;
     diameter: number;
@@ -67,6 +74,9 @@ export namespace AutoMovieArchetypeLongCane {
     gripDiameter: number;
     /** Length of the red foot, metres; a quarter metre when absent. */
     foot?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The lengths one maker offers. The author may state any other. */

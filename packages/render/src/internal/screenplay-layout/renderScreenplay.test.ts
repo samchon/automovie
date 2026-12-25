@@ -10,7 +10,6 @@ function script(tree?: IAutoMovieScriptNode[] | null): IAutoMovieScript {
   return {
     logline: "A cook loses a knife.",
     theme: "Loss",
-    cast: [],
     beats: [
       { id: "b1", name: "Search", summary: "She looks.", durationHint: 1 },
       { id: "b2", name: "Find", summary: "She finds it.", durationHint: 1 },
@@ -101,10 +100,10 @@ describe("renderScreenplay", (): void => {
     );
   });
 
-  test("refuses a script with no beats", (): void => {
-    assert.throws(
-      () => renderScreenplay({ ...script(null), beats: [] }),
-      /script has no beats/,
+  test("writes the header alone of a script without beats", (): void => {
+    assert.equal(
+      renderScreenplay({ ...script(null), beats: [] }),
+      "LOGLINE: A cook loses a knife.\nTHEME: Loss\n",
     );
   });
 });

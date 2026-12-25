@@ -8,8 +8,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IRadialLimbs } from "./IRadialLimbs";
 
-type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;
-
 /**
  * Soft limbs as chains of round links, each on a ball joint at its root.
  *
@@ -65,7 +63,10 @@ export function declareRadialLimbs<D extends string, Id extends string>(
         // The limb runs to `-Z`, so a turn about this axis brings it outward.
         lateral: { x: Math.sin(angle), y: -Math.cos(angle), z: 0 },
         carries: [part],
-        rides: link === 1 ? null : nameOf(limbs.joint(index), link - 1),
+        rides:
+          link === 1
+            ? (limbs.rides?.(index) ?? null)
+            : nameOf(limbs.joint(index), link - 1),
       });
     }
   }
@@ -75,3 +76,5 @@ export function declareRadialLimbs<D extends string, Id extends string>(
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
   };
 }
+
+type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;

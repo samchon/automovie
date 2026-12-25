@@ -9,8 +9,8 @@ import { gatherClearanceSolids } from "./gatherClearanceSolids";
  * Take the solids of one link for a proof.
  *
  * A surface of triangles gives the corners of the box around it, because its own ones
- * would be too many to go through at every step. A ground has no such points, since it
- * ends nowhere below.
+ * would be too many to go through at every step. A ground gives no such points, since it
+ * may end nowhere below and stands in the world wherever its link is.
  *
  * @param slack Metres of the proof. A prism stands out of its cylinder by an eighth of
  *   it at most, so two of them take a quarter.
@@ -20,11 +20,20 @@ export function prepareClearancePart(
   link: number,
   slack: number,
 ): IClearancePart {
-  const solids: IClearanceSolid[] = gatherClearanceSolids(bodies, link, slack / 8);
+  const solids: IClearanceSolid[] = gatherClearanceSolids(
+    bodies,
+    link,
+    slack / 8,
+  );
   const ball: Float64Array = bodies.balls.slice(4 * link, 4 * link + 4);
   const hull: number[] = [];
   for (const solid of solids) {
-    if (solid.type === "ground" || (solid.type === "surface" && solid.floor !== null)) return { link, solids, ball, hull: null, span: 0, axes: null };
+    if (
+      solid.type === "ground" ||
+      (solid.type === "surface" &&
+      solid.solid.kind === "terrain")
+    )
+      return { link, solids, ball, hull: null, span: 0, axes: null };
     if (solid.type === "surface")
       for (let corner: number = 0; corner < 8; ++corner) {
         for (let axis: number = 0; axis < 3; ++axis)
@@ -33,18 +42,29 @@ export function prepareClearancePart(
       }
     else {
       const { vertices, radius } = solid.corners;
-      for (let at: number = 0; at < vertices.length; at += 3) hull.push(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, radius);
+      for (let at: number = 0; at < vertices.length; at += 3)
+        hull.push(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, radius);
       // The prism of the proof may stand out a little more than the prepared one.
-      if (solid.spread > 0) ball[3] = Math.max(ball[3]!, furthest(hull.length - (4 * vertices.length) / 3));
+      if (solid.spread > 0)
+        ball[3] =
+          Math.max(ball[3]!, furthest(hull.length - (4 * vertices.length) / 3));
     }
   }
-  return { link, solids, ball, hull: Float64Array.from(hull), span: furthest(0), axes: findOwnAxes(solids) };
+  return {
+    link,
+    solids,
+    ball,
+    hull: Float64Array.from(hull),
+    span: furthest(0),
+    axes: findOwnAxes(solids),
+  };
 
   /** Greatest distance of the points from a place in the list on. */
   function furthest(from: number): number {
     let most: number = 0;
     for (let at: number = from; at < hull.length; at += 4)
-      most = Math.max(most, Math.hypot(hull[at]! - ball[0]!, hull[at + 1]! - ball[1]!, hull[at + 2]! - ball[2]!));
+      most =
+        Math.max(most, Math.hypot(hull[at]! - ball[0]!, hull[at + 1]! - ball[1]!, hull[at + 2]! - ball[2]!));
     return most;
   }
 }

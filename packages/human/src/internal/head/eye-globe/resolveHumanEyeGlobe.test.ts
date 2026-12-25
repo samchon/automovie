@@ -5,11 +5,25 @@ import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
 import { humanEyeGlobeDerive } from "./humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "./resolveHumanEyeGlobe";
 
-test("a measured eyeball keeps its measures and takes the means for the others", (): void => {
+test("a measured eyeball keeps its measures and takes the means in its size for the others", (): void => {
   assert.deepEqual(resolveHumanEyeGlobe(), HUMAN_EYE_GLOBE_MEAN);
-  assert.deepEqual(resolveHumanEyeGlobe({ diameter: 26, pupilDiameter: 7 }), {
-    ...HUMAN_EYE_GLOBE_MEAN, radial: 13, pupilRadius: 3.5,
-  });
+  const { axialLength, cornealRadius, limbusRadius, radial }: typeof HUMAN_EYE_GLOBE_MEAN = HUMAN_EYE_GLOBE_MEAN;
+  const drawn: ReturnType<typeof resolveHumanEyeGlobe> = resolveHumanEyeGlobe({ diameter: 26, pupilDiameter: 7 });
+  assert.equal(drawn.radial, 13);
+  assert.equal(drawn.pupilRadius, 3.5);
+  assert.ok(Math.abs(drawn.axialLength / axialLength - 13 / radial) < 1e-12);
+  assert.ok(Math.abs(drawn.cornealRadius / cornealRadius - 13 / radial) < 1e-12);
+  assert.ok(Math.abs(drawn.limbusRadius / limbusRadius - 13 / radial) < 1e-12);
+});
+
+test("the iris and the cornea of an infant fit its eyeball of 17 mm", (): void => {
+  const infant: ReturnType<typeof resolveHumanEyeGlobe> = resolveHumanEyeGlobe({ diameter: 17 });
+  const { apex, axial, limbus } = humanEyeGlobeDerive(infant);
+  const adult: ReturnType<typeof humanEyeGlobeDerive> = humanEyeGlobeDerive(HUMAN_EYE_GLOBE_MEAN);
+  const size: number = 8.5 / HUMAN_EYE_GLOBE_MEAN.radial;
+  assert.ok(infant.pupilRadius < infant.limbusRadius && infant.limbusRadius < infant.cornealRadius);
+  for (const [drawn, grown] of [[apex, adult.apex], [axial, adult.axial], [limbus, adult.limbus]])
+    assert.ok(Math.abs(drawn! - size * grown!) < 1e-9);
 });
 
 test("the cornea and the back of the eyeball span its axial length", (): void => {

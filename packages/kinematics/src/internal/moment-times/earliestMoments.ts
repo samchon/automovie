@@ -25,8 +25,10 @@ export function earliestMoments(
   });
   early[0] = 0;
   const leaving: IMomentEdge[][] = Array.from(times, (): IMomentEdge[] => []);
-  for (const edge of heldEdges(rows, [], floor, state)) leaving[edge.from].push(edge);
+  for (const edge of heldEdges(rows, [], floor, state))
+    leaving[edge.from].push(edge);
   relaxMoments(leaving, 0, early, slack);
   return shift.map((after: number, moment: number): number =>
-    set[moment] === 0 ? after : early[set[moment]] + after);
+    set[moment] === 0 ? after : early[set[moment]] + after,
+  );
 }

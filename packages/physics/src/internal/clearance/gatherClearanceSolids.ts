@@ -19,13 +19,17 @@ export function gatherClearanceSolids(
   spread?: number,
 ): IClearanceSolid[] {
   return links[link]!.solids.map((solid, number): IClearanceSolid => {
-    if (solid.kind === "terrain") {
+    if (solid.kind === "terrain" && solid.ground.depth === undefined) {
       const { rule } = solid.ground;
-      if (rule.kind === "constant") return { type: "ground", solid, height: rule.value, slopeX: 0, slopeZ: 0 };
-      if (rule.kind === "plane") return { type: "ground", solid, height: rule.originHeight, slopeX: rule.slopeX, slopeZ: rule.slopeZ };
+      if (rule.kind === "constant")
+        return { type: "ground", solid, height: rule.value, slopeX: 0, slopeZ: 0 };
+      if (rule.kind === "plane")
+        return { type: "ground", solid, height: rule.originHeight, slopeX: rule.slopeX, slopeZ: rule.slopeZ };
     }
-    if (solid.kind === "terrain" || solid.kind === "mesh") return packSurface(solid, trees[link]![number]!);
-    if (solid.kind !== "cylinder") return { type: "convex", solid, corners: cores[link]![number]!, spread: 0 };
+    if (solid.kind === "terrain" || solid.kind === "mesh")
+      return packSurface(solid, trees[link]![number]!);
+    if (solid.kind !== "cylinder")
+      return { type: "convex", solid, corners: cores[link]![number]!, spread: 0 };
     let sides: number = CYLINDER_SIDES;
     // The least even number of sides that stand out by no more.
     if (spread !== undefined) for (sides = 4; out(sides) > spread; sides += 2);

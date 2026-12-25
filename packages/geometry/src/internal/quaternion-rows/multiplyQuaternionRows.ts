@@ -1,5 +1,4 @@
-import type { ISweepRotation } from "./ISweepRotation";
-
+import type { IQuaternionRowTarget } from "./IQuaternionRowTarget";
 
 /** Write the product `a b`. */
 export function multiplyQuaternionRows(
@@ -7,7 +6,7 @@ export function multiplyQuaternionRows(
   ai: number,
   b: ArrayLike<number>,
   bi: number,
-  out: ISweepRotation.IMultiplyOut,
+  out: IQuaternionRowTarget,
   oi: number,
 ): void {
   const ax: number = a[ai]!;

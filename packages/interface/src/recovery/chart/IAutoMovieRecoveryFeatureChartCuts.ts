@@ -13,7 +13,7 @@ import type {
  * observation. Ideal midpoint subdivision preserves PL geometry in real
  * arithmetic; diagnostics separately report upward coordinate-rounding bounds
  * and measured area changes. observationDisplacementUpperMm is the largest
- * midpoint displacement bound only; later quarter/chord subdivision and fitting
+ * midpoint displacement bound only; later corner and chord subdivision and fitting
  * errors require separate accounting. Positive areas, coherent winding, links
  * and actual cut-bank incidence are checked. Outputs can be disks, annuli,
  * slits or closed surfaces; no UV map is certified. Both banks follow

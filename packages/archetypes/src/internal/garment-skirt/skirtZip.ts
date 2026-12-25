@@ -19,7 +19,9 @@ export function skirtZip(
   points: readonly IAutoMovieGarmentDeclaration.Construction[];
   runs: readonly IAutoMovieGarmentDeclaration.IRun[];
 } {
-  const [from, to] = up ? [`${side}.seat`, `${side}.waist`] : [`${side}.waist`, `${side}.seat`];
+  const [from, to] = up
+    ? [`${side}.seat`, `${side}.waist`]
+    : [`${side}.waist`, `${side}.seat`];
   const bend: string = `${side}.above`;
   if (teeth === undefined)
     return { points: [], runs: [{ id: `${side}.hip`, from, bend, ...curve }] };

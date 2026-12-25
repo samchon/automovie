@@ -38,7 +38,9 @@ export function planRecoveryChartRefinement(
       refusals.push(...trial.refusal);
       reasons.set(
         original.id,
-        trial.refusal.some(({ path }: IAutoMovieRecoveryError.IAdmission): boolean => path === "$input.maxLeaves")
+        trial.refusal.some(
+          ({ path }: IAutoMovieRecoveryError.IAdmission): boolean => path === "$input.maxLeaves",
+        )
           ? "patches"
           : "precision",
       );
@@ -78,7 +80,8 @@ export function planRecoveryChartRefinement(
       );
       for (const leaf of affected) {
         // A neighbour's division may have replaced this part already.
-        if (!current.some(({ id }: IPlanLeaf): boolean => id === leaf.id)) continue;
+        if (!current.some(({ id }: IPlanLeaf): boolean => id === leaf.id))
+          continue;
         const closure: ReturnType<typeof closeRecoveryChartRefinement> =
           closeRecoveryChartRefinement({
             leaves: current,

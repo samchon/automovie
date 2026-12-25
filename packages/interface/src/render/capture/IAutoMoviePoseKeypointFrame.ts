@@ -1,15 +1,12 @@
-import type { IAutoMoviePoseKeypointActor } from "../scene/IAutoMoviePoseKeypointActor";
+import type { IAutoMoviePoseKeypointPlay } from "../scene/IAutoMoviePoseKeypointPlay";
 
 /**
- * One output frame of the pose-keypoint sidecar: the dominant beat and every
- * performing actor's projected joints.
+ * One output frame of the pose-keypoint sidecar: every play that the picture
+ * mixes, with the projected joints of its bodies.
  *
  * Unlike the caption sidecar, which stores run-length spans because a caption
  * holds for a whole shot, the pose sidecar stores every frame, because poses
  * change every frame.
- *
- * @todo Waits for the engine to read every joint and named frame of any rig.
- *   Then their projected positions replace the human keypoints here.
  */
 export interface IAutoMoviePoseKeypointFrame {
   /**
@@ -21,12 +18,9 @@ export interface IAutoMoviePoseKeypointFrame {
   frame: number;
 
   /**
-   * Beat of the dominant shot, live on ties. Use the shot id without its
-   * `shot:` prefix, or the shot id itself when it has none. A gap has a null
-   * beat and an empty actor list.
+   * The plays from the bottom of the picture to the top: one in a shot, two in
+   * a transition, more where layers lie over the edit, and none in a gap. A frame
+   * that could not be read has none either and is named among the misses.
    */
-  beat: string | null;
-
-  /** Every resolvable performing actor's keypoints on this frame, possibly none. */
-  actors: IAutoMoviePoseKeypointActor[];
+  plays: IAutoMoviePoseKeypointPlay[];
 }

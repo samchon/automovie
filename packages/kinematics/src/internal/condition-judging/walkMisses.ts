@@ -13,7 +13,10 @@ export function walkMisses<Part>(
   spans: readonly IAutoMovieMotionInterval[],
   first: Part | null,
   enclose: (start: number, end: number, before: Part | null) => Part,
-  look: (part: Part, interval: IAutoMovieMotionInterval) => "halve" | "go" | "stop",
+  look: (
+    part: Part,
+    interval: IAutoMovieMotionInterval,
+  ) => "halve" | "go" | "stop",
 ): void {
   let before: Part | null = first;
   const visit = ({ start, end }: IAutoMovieMotionInterval): boolean => {
@@ -21,7 +24,9 @@ export function walkMisses<Part>(
     const next = look(part, { start, end });
     if (next === "stop") return true;
     const middle: number = start + (end - start) / 2;
-    if (next === "halve" && middle > start && middle < end) return visit({ start, end: middle }) || visit({ start: middle, end });
+    if (next === "halve" && middle > start && middle < end)
+      return visit({ start, end: middle }) ||
+      visit({ start: middle, end });
     before = part;
     return false;
   };

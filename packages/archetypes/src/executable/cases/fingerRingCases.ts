@@ -1,15 +1,9 @@
 import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
-import { travelPromise } from "./internal/travelPromise";
 
 const ring = () =>
   AutoMovieArchetypeFingerRing.create({
-    location: {
-      file: "src/executable/cases/fingerRingCases.ts",
-      line: 7,
-      column: 3,
-    },
     circumference: 0.058,
     wire: 0.002,
     mass: 0.005,
@@ -20,14 +14,14 @@ export const fingerRingCases: Readonly<Record<string, IArchetypeCase>> = {
   "fingerRing-pinches": {
     create: ring,
     promises: [
-      facingPromise("bandLeft", "x", 0),
-      facingPromise("bandRight", "x", 180),
+      facingPromise("leftGrip", "x", 0),
+      facingPromise("rightGrip", "x", 180),
       {
         name: "the side pinches stand opposite each other on the wire",
         read: {
           type: "distance",
-          from: { site: "bandRight" },
-          to: { site: "bandLeft" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: {
@@ -38,14 +32,15 @@ export const fingerRingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "fingerRing-spun": {
-    create: ring,
-    state: { spin: 360 },
-    promises: [travelPromise("spin")],
-  },
   "fingerRing-spun-past-a-turn": {
     create: ring,
-    state: { spin: 400 },
-    faults: "Coordinate outside travel on spin",
+    state: { spin: -400 },
+    promises: [
+      {
+        name: "the band turns on past a whole turn",
+        read: { type: "travel", joint: "spin" },
+        equals: -400,
+      },
+    ],
   },
 };

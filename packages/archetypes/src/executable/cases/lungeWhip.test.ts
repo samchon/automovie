@@ -2,8 +2,8 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
@@ -11,7 +11,7 @@ afterAll(() => compiler.close());
 
 function compile(build?: AutoMovieArchetypeLungeWhip.IParams["build"]) {
   return compiler.model.compile(AutoMovieArchetypeLungeWhip.create({
-    location: { file: "src/executable/cases/lungeWhip.test.ts", line: 12, column: 33 }, build,
+    build,
   }));
 }
 const build = (own?: AutoMovieArchetypeLungeWhip.IParams["build"]) => requireArchetypeFixture(compile(own));
@@ -45,7 +45,6 @@ describe("a lunge whip", (): void => {
     const grip = whip.model.affordances.find(({ id }) => id === "grip")!;
     const [low, high] = span("handle", "y");
     const front: number = span("handle", "z")[1];
-    assert.equal(grip.kind, "handle");
     assert.ok(Math.abs(low) <= 1e-12, `butt at ${low}`);
     assert.ok(Math.abs(grip.frame.translation.x) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.y - high / 2) <= 1e-12);

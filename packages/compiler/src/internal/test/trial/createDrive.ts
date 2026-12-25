@@ -6,7 +6,6 @@ import { momentAt } from "./momentAt";
 import { onBody } from "./onBody";
 import { placeBody } from "./placeBody";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_WORLD } from "./TRIAL_WORLD";
@@ -34,7 +33,7 @@ export function createDrive(added: readonly IAutoMovieStagingStatement[]): IAuto
     statements: [
       momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
       {
-        type: "path", id: "drives", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+        type: "path", id: "drives", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
         course: {
           type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
           points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: 4 } }],

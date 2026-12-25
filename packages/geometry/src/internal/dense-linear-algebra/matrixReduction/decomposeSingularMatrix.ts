@@ -3,6 +3,7 @@ import {
   type IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { SolverRefusal } from "../../refusal/SolverRefusal";
 
@@ -14,12 +15,20 @@ import { SolverRefusal } from "../../refusal/SolverRefusal";
  * their left directions stay unresolved. LAPACK's preconditioning, scaled-pair
  * rotations and high relative accuracy are not ported.
  *
+ * The computed product of two columns with m entries is uncertain by m eps times
+ * their lengths. A smaller product is no evidence of an angle, so the rotations
+ * end there, and never below 64 eps, where the rounding of the rotations
+ * themselves would keep them going.
+ *
  * Throws for budgets or dimensions out of range, ragged rows, an exhausted
  * sweep budget, unrepresentable singular values or a reconstruction residual
- * above eight times the orthogonality tolerance.
+ * above eight times that angle.
  *
  * The one-sided construction follows LAPACK DGESVJ:
  * https://www.netlib.org/lapack/lapack_routine/dgesvj.f
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the one-sided Jacobi
+ * decomposition
  */
 export function decomposeSingularMatrix(
   rows: readonly (readonly number[])[],
@@ -27,12 +36,7 @@ export function decomposeSingularMatrix(
 ): IAutoMovieSingularDecomposition {
   const height: number = rows.length;
   const width: number = rows[0]?.length ?? 0;
-  if (
-    budget.maxEntries < 1 ||
-    budget.maxSweeps < 1 ||
-    budget.orthogonalityTolerance < 64 * Number.EPSILON ||
-    budget.orthogonalityTolerance > 0.01
-  )
+  if (budget.maxEntries < 1 || budget.maxSweeps < 1)
     throw new Error("singular-matrix: positive work budgets required");
   if (height < 1 || width < 1)
     throw new SolverRefusal("missingEvidence", "singular-matrix: nonempty dimensions required");
@@ -61,7 +65,7 @@ export function decomposeSingularMatrix(
   for (let c: number = 0; c < width; c++) rightData[c * width + c] = 1;
 
   const nullCutoff: number = 8 * Number.EPSILON * Math.max(height, width);
-  const tol: number = budget.orthogonalityTolerance;
+  const tol: number = Math.max(64, height) * Number.EPSILON;
   let sweeps: number = 0;
   let maximumCorrelation: number = 0;
   let converged: boolean = scale === 0 || width === 1;
@@ -104,24 +108,12 @@ export function decomposeSingularMatrix(
         // The small root of t^2 + ((bb-aa)/ab)t - 1 = 0 avoids
         // a subtraction of nearby values and never needs a squared ratio.
         const twoAb: number = 2 * ab;
-        const ad: number = difference < 0 ? -difference : difference;
-        const a2: number = twoAb < 0 ? -twoAb : twoAb;
-        const maxD: number = ad > a2 ? ad : a2;
-        const hypD: number =
-          maxD === 0
-            ? 0
-            : maxD > 1e-150 && maxD < 1e150
-              ? Math.sqrt(difference * difference + twoAb * twoAb)
-              : Math.hypot(difference, twoAb);
         const denominator: number =
-          difference + (difference < 0 ? -1 : 1) * hypD;
+          difference +
+          (difference < 0 ? -1 : 1) * hypotBinary64(difference, twoAb);
         const tangent: number =
           denominator === 0 ? 1 : twoAb / denominator;
-        const absT: number = tangent < 0 ? -tangent : tangent;
-        const cosine: number =
-          absT < 1e150
-            ? 1 / Math.sqrt(1 + tangent * tangent)
-            : 1 / Math.hypot(1, tangent);
+        const cosine: number = 1 / hypotBinary64(1, tangent);
         const sine: number = cosine * tangent;
         for (let r: number = 0; r < height; r++) {
           const x: number = colData[aOff + r]!;
@@ -159,7 +151,7 @@ export function decomposeSingularMatrix(
     } else {
       value = 0;
       for (let r: number = 0; r < height; r++)
-        value = Math.hypot(value, colData[colOff + r]!);
+        value = hypotBinary64(value, colData[colOff + r]!);
     }
     lengths[c] = value;
     order[c] = c;
@@ -223,10 +215,13 @@ export function decomposeSingularMatrix(
       const rOff: number = column * width;
       let reconstructed: number = 0;
       for (let index: number = 0; index < width; index++)
-        reconstructed += scaledLeft[lOff + index]! * orderedRight[rOff + index]!;
+        reconstructed +=
+          scaledLeft[lOff +
+          index]! * orderedRight[rOff +
+          index]!;
       const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
-      errorNorm = Math.hypot(errorNorm, reconstructed - original);
-      originalNorm = Math.hypot(originalNorm, original);
+      errorNorm = hypotBinary64(errorNorm, reconstructed - original);
+      originalNorm = hypotBinary64(originalNorm, original);
     }
   }
   const relativeResidual: number =

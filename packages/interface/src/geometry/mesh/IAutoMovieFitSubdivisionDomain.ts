@@ -7,8 +7,7 @@ import type { IAutoMovieSubdivisionLevel } from "./IAutoMovieSubdivisionLevel";
  *
  * All positions are local metre triples; anchors constrain original controls
  * while limit targets constrain the refined surface. Supply finite controls and
- * targets in a manifold quad domain. The fitter refuses targets on interior
- * creases and incomplete solves. The caller checks support adequacy and the
+ * targets in a manifold quad domain. The caller checks support adequacy and the
  * fitted surface against the required measurements.
  */
 export namespace IAutoMovieFitSubdivisionDomain {
@@ -31,17 +30,16 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * rule.
    *
    * The input is a manifold quad crop with a caller-owned support collar.
-   * Active limit targets incident to an interior sharp edge are refused because
-   * their limit masks are not smooth/boundary masks. Other support creases
-   * retain their actual affine refinement and sharpness. The caller must
+   * A limit target on a crease takes the limit mask of that crease, and every
+   * crease keeps its affine refinement and sharpness. The caller must
    * validate support against the whole joined consumer and preserve physical
    * measurements not implied by point equations. No embedding, no-fold,
    * clinical measurement, or pose guarantee is made.
    *
    * The synchronous solve borrows inputs. Supply one anchor and one optional
    * limit target per source vertex. Region faces use safe source ordinals.
-   * Fixed surrounding controls preserve the consumer's support. Controls,
-   * targets, solved geometry or residuals that overflow cause refusal.
+   * Fixed surrounding controls preserve the consumer's support. Values past the
+   * range of numbers throw.
    */
   export interface IProps {
     /**
@@ -105,9 +103,13 @@ export namespace IAutoMovieFitSubdivisionDomain {
     maximumEqualityError: number;
 
     /**
-     * Three solver iteration counts in X, Y, Z order; each corresponds to a
-     * completed coordinate solve.
+     * Whether all three coordinate solves met the constraints. Otherwise the
+     * constraints contradict each other, the domain meets them as closely as
+     * least squares allow, and `maximumEqualityError` tells how far it misses.
      */
+    converged: boolean;
+
+    /** Three solver iteration counts in X, Y, Z order. */
     iterations: number[];
   }
 }

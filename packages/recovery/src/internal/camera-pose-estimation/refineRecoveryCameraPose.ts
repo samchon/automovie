@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPoseRefinement,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryPoseModelCreation,
   IAutoMovieRecoveryPoseResidualsLinearize,
 } from "@automovie/interface";
@@ -21,12 +22,15 @@ import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignS
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 
 /**
  * Refine one calibrated relative pose on an unchanged paired pixel subset.
  *
  * Each pair gives one residual, its signed Sampson distance, and the pose has
- * five unknowns, so five pairs are the least it can use.
+ * five unknowns, so five pairs are the least it can use. A setting without a
+ * meaning is assumed and named in `findings`.
  */
 export function refineRecoveryCameraPose(
   initial: IAutoMovieRecoveryCameraPoseRefinement.IInitial,
@@ -34,12 +38,17 @@ export function refineRecoveryCameraPose(
   secondPoints: readonly (readonly [number, number])[],
   first: IAutoMovieRecoveryCameraChartCreation.IResult,
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
-  policy: IAutoMovieRecoveryCameraPoseRefinement.IPolicy,
+  given: IAutoMovieRecoveryCameraPoseRefinement.IPolicy,
 ): IAutoMovieRecoveryCameraPoseRefinement.IResult {
-  if (firstPoints.length !== secondPoints.length || policy.lossScalePx <= 0)
-    throw new Error(
-      "camera-refinement: fixed paired subset and positive loss scale required",
-    );
+  if (firstPoints.length !== secondPoints.length)
+    throw new Error("camera-refinement: fixed paired subset required");
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const policy: IAutoMovieRecoveryCameraPoseRefinement.IPolicy = settleRecoverySettings(
+    given,
+    "$policy",
+    ["lossScalePx", "minimumDesignRatio", "maxIterations", "maxSweeps"],
+    found,
+  );
   if (firstPoints.length < UNKNOWNS)
     throw new RecoverySolverRefusal(
       "missingEvidence",
@@ -53,7 +62,8 @@ export function refineRecoveryCameraPose(
     let cost: number = 0;
     for (const error of errors) {
       if (error === null) return null;
-      cost += measureRecoverySoftLoss(Math.abs(error.signedSampsonPx), policy.lossScalePx).cost;
+      cost +=
+        measureRecoverySoftLoss(Math.abs(error.signedSampsonPx), policy.lossScalePx).cost;
     }
     return { model, cost };
   }
@@ -61,7 +71,11 @@ export function refineRecoveryCameraPose(
   const length: number = Math.hypot(...initial.translation);
   const pose: IPose = {
     rotation: initial.rotation.slice(),
-    translation: [initial.translation[0] / length, initial.translation[1] / length, initial.translation[2] / length],
+    translation: [
+      initial.translation[0] / length,
+      initial.translation[1] / length,
+      initial.translation[2] / length,
+    ],
   };
   const measured: IEvaluation | null = evaluate(pose);
   if (measured === null)
@@ -81,7 +95,10 @@ export function refineRecoveryCameraPose(
         );
         const design: IRecoveryDesignStep = factorRecoveryDesignStep(
           {
-            rows: linear.jacobian.map((row: readonly number[], at: number): number[] =>
+            rows: linear.jacobian.map((
+              row: readonly number[],
+              at: number,
+            ): number[] =>
               row.map((value: number): number => value * weights[at]!),
             ),
             right: linear.residuals.map((value: number, at: number): number => -value * weights[at]!),
@@ -101,12 +118,16 @@ export function refineRecoveryCameraPose(
     RECOVERY_LEAST_SQUARES_RULES,
   );
   const { termination } = fit;
-  if (termination === "stalled" || termination === "nonfinite" || termination === "interrupted")
+  if (
+    termination === "stalled" ||
+    termination === "nonfinite" ||
+    termination === "interrupted"
+  )
     throw new RecoverySolverRefusal(
       termination === "nonfinite" ? "nonfinite" : "stalled",
       "camera-refinement: no damped step decreases the pixel objective",
     );
-  return {
+  return noteRecoverySettings({
     ...fit.state,
     fundamental: fit.evaluation.model.matrix,
     converged: termination !== "iteration-budget",
@@ -116,7 +137,7 @@ export function refineRecoveryCameraPose(
     initialCost: measured.cost,
     finalCost: fit.evaluation.cost,
     minimumLocalDesignRatio,
-  };
+  }, found);
 }
 
 /** Three turns and the direction of the baseline. */

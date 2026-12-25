@@ -14,7 +14,6 @@ import type {
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieTrackSeed,
   IAutoMovieTrackedPoint,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
@@ -85,9 +84,6 @@ describe("renderDrawnVideo", (): void => {
             },
             ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
           }));
-        },
-        speak: async (): Promise<void> => {
-          events.push("speak");
         },
         flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
           events.push(`flow ${call.seconds} ${call.next}`);
@@ -267,32 +263,10 @@ describe("renderDrawnVideo", (): void => {
   test("encodes a silent film without the soundtrack its production supplies", async (): Promise<void> => {
     for (const [silent, sounds] of [[false, true], [true, false]] as const) {
       const { props }: IHost = host(SUBJECT, { audio: "score.wav", silent });
-      const { args }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      const { args, audio }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
       assert.equal(args.includes("score.wav"), sounds);
+      assert.deepEqual(audio, sounds ? [{ source: "score.wav" }] : []);
     }
-  });
-
-  test("reports the sound host failure before drawing a transparent layer",async (): Promise<void> => {
-    const cause: Error = new Error("Dialogue track rejected by the draw host");
-    const { events, props }: IHost = host({
-      ...SUBJECT,
-      sound: { lines: [], cues: [], speakers: [] },
-    }, { background: "transparent" });
-    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
-      ...props,
-      session: {
-        ...props.session,
-        async speak(): Promise<void> {
-          throw cause;
-        },
-      },
-    });
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "audio");
-    assert.equal(result.errors[0]?.path, "$input.session.speak");
-    assert.equal(result.errors[0]?.value, cause);
-    assert.deepEqual(events, []);
   });
 
   test("asks for two frames beyond the one it writes, never more", async (): Promise<void> => {
@@ -534,7 +508,7 @@ describe("renderDrawnVideo", (): void => {
       densityGain: 1,
       pan: 0,
       attenuation: 1 / 1.08,
-      contact: { participants: [{ subject: "door", material: "wood", sizeMeters: 0.9 }], impactSpeed: 2 },
+      contact: { participants: [{ subject: "door", material: "wood", edges: [0.9, 0.045, 0.045] }], impactSpeed: 2 },
       seed: 7,
     };
     const read = async (path: string): Promise<Uint8Array> => sources.get(path)!;
@@ -689,9 +663,7 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(asked, ["linear:1,9", "linear:1,9"]);
     assert.deepEqual(await render("relative", true), { pass: "depth", kind: "relative-inverse", near: "bright" });
     assert.deepEqual(asked, ["relative", "relative"]);
-    assert.deepEqual(await render(undefined, false), {
-      pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 0, farMetres: 20 }],
-    });
+    assert.deepEqual(await render(undefined, false), { pass: "depth", kind: "relative-inverse", near: "bright" });
   });
 
   test("records each track beside the channels and ends it at the cut", async (): Promise<void> => {
@@ -784,73 +756,6 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(refused.success, false);
     assert.equal(refused.errors[0]?.path, "$input.controls.tracks");
     assert.deepEqual(bare.events, []);
-  });
-
-  test("counts each whole-body landmark's drawn frames from the pose pass", async (): Promise<void> => {
-    const face: IAutoMovieDrawnSurfacePoint = {
-      path: "hero", topology: "sha256:hero", corner: 3, barycentric: [1, 0, 0],
-    };
-    const landmarks: IAutoMovieWholeBodyLandmark[] = [
-      { index: 48, site: face },
-      { index: 19, site: face },
-    ];
-    const given: (number | undefined)[] = [];
-    function session(
-      props: IAutoMovieRenderDrawnVideoProps,
-      answers: boolean,
-    ): IAutoMovieRenderDrawnVideoProps["session"] {
-      return {
-        ...props.session,
-        frame: async (
-          seconds, passes, _diagnostics, _background, _diagnosticPass, options,
-        ): Promise<IAutoMovieDrawnPass[]> => {
-          given.push(options?.landmarks?.length);
-          return passes.map((pass): IAutoMovieDrawnPass => ({
-            pass,
-            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
-            ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
-            // The mouth point is seen at the first frame and hidden after.
-            ...(pass === "pose" && answers
-              ? {
-                  landmarks: [
-                    { index: 48, path: "hero", state: seconds === 0 ? "drawn" as const : "hidden" as const },
-                    { index: 19, path: "hero", state: "undrawn" as const },
-                  ],
-                }
-              : {}),
-          }));
-        },
-      };
-    }
-    const { props }: IHost = host(SUBJECT, {
-      controls: { passes: ["depth", "pose"], frameDir: "controls", pose: "coco-wholebody", landmarks },
-    });
-    const result: IAutoMovieDrawnVideoResult = requireVideoValue(
-      await renderDrawnVideo({ ...props, session: session(props, true) }),
-    );
-    assert.deepEqual(given, [2, 2]);
-    assert.deepEqual(result.landmarks, [
-      { index: 48, path: "hero", drawn: 1, hidden: 1, unavailable: 0, undrawn: 0 },
-      { index: 19, path: "hero", drawn: 0, hidden: 0, unavailable: 0, undrawn: 2 },
-    ]);
-
-    const silent: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
-      ...props, session: session(props, false),
-    });
-    assert.equal(silent.success, false);
-    assert.equal(silent.errors[0]?.reason, "Control frame 0 reports 0 of 2 landmarks");
-
-    for (const controls of [
-      { passes: ["depth" as const], frameDir: "controls", pose: "coco-wholebody" as const, landmarks },
-      { passes: ["pose" as const], frameDir: "controls", landmarks },
-      { passes: ["pose" as const], frameDir: "controls", pose: "coco-wholebody" as const, landmarks: [{ index: 30, site: face }] },
-    ]) {
-      const bare: IHost = host(SUBJECT, { controls });
-      const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
-      assert.equal(refused.success, false);
-      assert.equal(refused.errors[0]?.path, "$input.controls.landmarks");
-      assert.deepEqual(bare.events, []);
-    }
   });
 
   test("draws the passes at their settings and refuses one that is not drawn or takes no such value", async (): Promise<void> => {

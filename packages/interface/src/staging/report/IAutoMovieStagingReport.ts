@@ -1,3 +1,4 @@
+import type { AutoMovieStagingReportPart } from "./AutoMovieStagingReportPart";
 import type { IAutoMovieStagingReportComfort } from "./IAutoMovieStagingReportComfort";
 import type { IAutoMovieStagingReportCorrection } from "./IAutoMovieStagingReportCorrection";
 import type { IAutoMovieStagingReportLimit } from "./IAutoMovieStagingReportLimit";
@@ -24,26 +25,41 @@ export interface IAutoMovieStagingReport {
   /** Digest of the motion it speaks of. */
   readonly motion: string;
 
+  /**
+   * The parts that the staging asked for. What another part would tell was not asked, and
+   * its absence says nothing about the motion.
+   */
+  readonly asked: readonly AutoMovieStagingReportPart[];
+
   /** One entry for each occurrence of a statement, in the author's order. */
   readonly statements: readonly IAutoMovieStagingReportStatement[];
 
   /**
    * Where the played motion left a base or the way that was laid for a wish, by how much
    * and for what, in order of body, coordinate and time. A staging with neither has none.
+   * `null` when it was not asked.
    */
-  readonly corrections: readonly IAutoMovieStagingReportCorrection[];
+  readonly corrections: readonly IAutoMovieStagingReportCorrection[] | null;
 
   /**
    * Limits of the rigs, read again from the finished motion. Only limits that
-   * are exceeded or that could not be tested are listed.
+   * are exceeded or that could not be tested are listed. The strength of a coordinate is
+   * read when `effort` was asked. One that states no strength stands there as untested with the
+   * greatest force or moment that it had to give.
    */
   readonly limits: readonly IAutoMovieStagingReportLimit[];
 
-  /** Pairs of bodies that came near each other or were not tested. */
+  /**
+   * Pairs of bodies that came too near to each other, that a statement speaks of or that were
+   * not tested. With `near` also those that only came near.
+   */
   readonly pairs: readonly IAutoMovieStagingReportPair[];
 
-  /** Ease of every body whose rig states a comfort, in the order of the bodies. */
-  readonly comfort: readonly IAutoMovieStagingReportComfort[];
+  /**
+   * Ease of every body whose rig states a comfort, in the order of the bodies. `null` when
+   * it was not asked.
+   */
+  readonly comfort: readonly IAutoMovieStagingReportComfort[] | null;
 
   /** Rounds that were used up before the result settled. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];

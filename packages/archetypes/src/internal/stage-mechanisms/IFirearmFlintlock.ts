@@ -28,6 +28,9 @@ export interface IFirearmFlintlock {
   /** The cock's radius. */
   jaw: number;
 
+  /** The end of the cock's thumb piece from its head, up and back. */
+  spur: Readonly<Record<"up" | "back", number>>;
+
   /** The cock's travel back from its fired rest to half cock, degrees. */
   half: number;
 

@@ -12,15 +12,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { POLEARM_COLORS } from "./POLEARM_COLORS";
 
-type Affordance = AutoMovieArchetypePolearm.Affordance;
-type Dimension = AutoMovieArchetypePolearm.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const STEEL = "#c9ccd1";
 /**
- * A round shaft on its butt, and on a spear or a lance a steel head: a socket
+ * A round shaft on its butt, and where it has one a steel head: a socket
  * that narrows from the shaft to the blade's root, and a blade whose lozenge
  * section widens and then narrows to the point. The head weighs its own mass,
  * shared between socket and blade, and the shaft the rest.
@@ -28,9 +23,9 @@ const STEEL = "#c9ccd1";
 export function declarePolearm(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePolearm.IParams,
+  { name, headed, gripped }: AutoMovieArchetypePolearm.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind } = params;
-  const bare: boolean = kind === "staff";
+  const colors = { ...POLEARM_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const mass = quantity<Dimension>("mass");
@@ -70,8 +65,8 @@ export function declarePolearm(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "shaft",
-      color: "#b98d5b",
-      ...(bare ? {} : { share: difference(1, headShare) }),
+      color: colors.shaft,
+      ...(headed ? { share: difference(1, headShare) } : {}),
       shape: {
         type: "cylinder",
         radius: scaled(0.5, diameter),
@@ -82,11 +77,11 @@ export function declarePolearm(
   const connections: Node<IAutoMovieModelConnection>[] = [
     { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
   ];
-  if (!bare) {
+  if (headed) {
     parts.push(
       {
         id: "socket",
-        color: STEEL,
+        color: colors.head,
         share: { operator: "*", left: headShare, right: socketShare },
         shape: {
           type: "tube",
@@ -98,7 +93,7 @@ export function declarePolearm(
       },
       {
         id: "head",
-        color: STEEL,
+        color: colors.head,
         share: {
           operator: "*",
           left: headShare,
@@ -136,23 +131,19 @@ export function declarePolearm(
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
-  const top = { part: bare ? "shaft" : "head", align: { y: "max" } } as const;
+  const top = { part: headed ? "head" : "shaft", align: { y: "max" } } as const;
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "shaft",
-      kind: "bar",
       symmetry: "round",
       at: { part: "shaft", facing: behind },
-      grip: "two-hand",
       aperture: diameter,
       length,
     },
-    { id: "tip", kind: "surface", direction: "along", at: top },
-    { id: "point", kind: "surface", direction: "along", at: top },
+    { id: "tip", at: top },
+    { id: "point", at: top },
     {
       id: "butt",
-      kind: "surface",
-      direction: "along",
       at: {
         part: "shaft",
         align: { y: "min" },
@@ -160,10 +151,9 @@ export function declarePolearm(
       },
     },
   ];
-  if (kind === "lance")
+  if (gripped)
     sites.push({
       id: "grip",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "shaft",
@@ -171,23 +161,27 @@ export function declarePolearm(
         offset: { y: quantity<Dimension>("gripHeight") },
         facing: behind,
       },
-      grip: "power",
       aperture: diameter,
       length: quantity<Dimension>("gripLength"),
     });
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: kind,
+    id: params.id ?? params.kind,
+    name,
     draw,
     parts,
     connections,
     sites: touching(sites),
     physics: {
       mass,
-      material: bare ? "wood" : "composite",
-      acoustic: bare ? "wood" : "metal",
+      material: headed ? "composite" : "wood",
+      acoustic: headed ? "metal" : "wood",
     },
   };
 }
+type Affordance = AutoMovieArchetypePolearm.Affordance;
+type Dimension = AutoMovieArchetypePolearm.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

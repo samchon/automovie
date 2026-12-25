@@ -6,6 +6,7 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { standsStill } from "./standsStill";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * One person, `a`, stands at the origin, faces +Z and does something.
@@ -23,7 +24,7 @@ export function standingCase(
   return {
     name,
     stage: (person) => {
-      const placed: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+      const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
       const others: readonly IPlacedModel[] = beside(person);
       return {
         seconds, bodies: [GROUND, placed.body, ...others.map(({ body }) => body)], declarations: [placed.declaration, ...others.map(({ declaration }) => declaration)],

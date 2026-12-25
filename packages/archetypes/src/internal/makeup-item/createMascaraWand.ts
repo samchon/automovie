@@ -3,32 +3,31 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
+import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
-
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-const COLOR: string = "#8a2f52";
+import { makeupCoat } from "./makeupCoat";
 
 /**
  * A mascara wand out of its tube, lying toward `+Z` on the rim of its cap and on
  * its brush: a cap with a hollow skirt, a rod and a brush.
  *
- * @todo Waits for a brush of the engine whose bristles bend sideways under a
- *   load, and for a stuff that passes from one thing to another. Then `brush`
- *   gives way to the lashes and leaves the tube's mascara on them.
+ * With a stated `give` the channel `lean` bends the brush to either side, away from the
+ * lashes it goes through. With a stated `mascara` the channel `mascara` brings it on the
+ * brush, from none to all over.
  */
 export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraWandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, give, mascara, build, colors, ...fixed } = params;
+  const { belly: widest, tip, end, root } = { ...MAKEUP_ITEM_BUILDS.mascaraWand, ...build };
+  const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
   const capDiameter = quantity<Dimension>("capDiameter");
@@ -38,7 +37,29 @@ export function createMascaraWand(
   const stemRadius = scaled(0.5, quantity<Dimension>("stemDiameter"));
   const brushLength = quantity<Dimension>("brushLength");
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
-  const belly = scaled(0.5, brushLength);
+  const belly = scaled(widest, brushLength);
+  const head = {
+    type: "loft",
+    outer: [
+      { y: 0, radius: stemRadius },
+      { y: belly, radius: brushRadius },
+      { y: brushLength, radius: scaled(tip, brushRadius) },
+    ],
+  } as const;
+  const coat =
+    mascara === undefined
+      ? null
+      : makeupCoat({ channel: "mascara", material: "mascaraCoat", color: mascara });
+  const bend = bentByShare<Dimension>({
+    name: "lean",
+    part: "brush",
+    about: { x: 1, y: 0, z: 0 },
+    sag: give,
+    length: brushLength,
+    held: "first",
+    bothWays: true,
+    ...(coat === null ? {} : { coat: "mascaraCoat" }),
+  });
   const skirtDepth = quantity<Dimension>("skirtDepth");
   /** The cap's length beyond its hollow skirt. */
   const solid = difference<Dimension>(capLength, skirtDepth);
@@ -72,13 +93,14 @@ export function createMascaraWand(
                   brushDiameter: "The brush is a positive diameter.",
                   mass: "The wand has a positive mass.",
                 }),
-                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                ...authoredLimits<Dimension>(MAKEUP_ITEM_UNITS, {
                   skirtDepth: "The skirt takes the tube's neck.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              // Estimates, which stand until the author states the sizes.
+              laws: {
                 skirtDepth: scaled(0.45, capLength),
-              }),
+              },
             },
           },
         },
@@ -86,7 +108,7 @@ export function createMascaraWand(
       // Every row orders the lengths or widths of tube, cap, rod and brush.
       constraints: [
         {
-          terms: { capLength: 0.85, skirtDepth: -1 },
+          terms: { capLength: 1 - end.length - root, skirtDepth: -1 },
           minimum: 0,
           reason: "The cap is closed beyond its skirt.",
         },
@@ -105,14 +127,11 @@ export function createMascaraWand(
           minimum: 0,
           reason: "The brush passes through the neck.",
         },
-        {
-          terms: { brushDiameter: 1, stemDiameter: -1 },
-          minimum: 0,
-          reason: "The brush is wider than its rod.",
-        },
       ],
     },
     stands: true,
+    // Cap and brush bear on the table, and the rod between them stays over it.
+    relations: [{ type: "above", things: ["stem"] }],
     parts: [
       {
         id: "capSkirt",
@@ -123,7 +142,7 @@ export function createMascaraWand(
             { y: skirtDepth, outer: capRadius, inner: neckRadius },
           ],
         },
-        color: COLOR,
+        color: painted.cap,
         surface: "plastic",
       },
       {
@@ -131,12 +150,12 @@ export function createMascaraWand(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.8, capRadius) },
-            { y: scaled(0.1, capLength), outer: capRadius },
+            { y: 0, outer: scaled(end.radius, capRadius) },
+            { y: scaled(end.length, capLength), outer: capRadius },
             { y: solid, outer: capRadius },
           ],
         },
-        color: COLOR,
+        color: painted.cap,
         surface: "plastic",
       },
       {
@@ -146,27 +165,23 @@ export function createMascaraWand(
           stations: [
             { y: 0, outer: stemRadius },
             {
-              y: sum(sum(skirtDepth, scaled(0.05, capLength)), stemLength),
+              y: sum(sum(skirtDepth, scaled(root, capLength)), stemLength),
               outer: stemRadius,
             },
           ],
         },
-        color: "#c9c9cc",
+        color: painted.rod,
         surface: "plastic",
       },
       {
         id: "brush",
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: stemRadius },
-            { y: belly, outer: brushRadius },
-            { y: brushLength, outer: scaled(0.4, brushRadius) },
-          ],
-        },
-        color: "#111013",
+        shape: head,
+        color: painted.brush,
         surface: "fabric",
       },
+      ...(coat === null
+        ? []
+        : [{ id: "mascaraCoat", shape: head, material: "mascaraCoat", density: 0 }]),
     ],
     connections: [
       {
@@ -208,24 +223,33 @@ export function createMascaraWand(
         parent: { part: "stem", align: { y: "max" } },
         child: { part: "brush", align: { y: "min" } },
       },
+      ...(coat === null
+        ? []
+        : [{ parent: { part: "brush" }, child: { part: "mascaraCoat" } }]),
     ],
+    ...(coat === null ? {} : { materials: coat.materials, outputs: coat.outputs }),
+    ...(bend.bends === undefined ? {} : { bends: bend.bends }),
+    ...(give === undefined && coat === null
+      ? {}
+      : {
+          rig: {
+            channels: [...(bend.rig?.channels ?? []), ...(coat?.channels ?? [])],
+          },
+        }),
     sites: touching([
       {
         id: "capGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "cap",
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: capDiameter,
         length: solid,
       },
       {
         id: "seat",
-        kind: "socket",
         at: {
           part: "capSkirt",
           align: { y: "max" },
@@ -234,8 +258,6 @@ export function createMascaraWand(
       },
       {
         id: "wandTip",
-        kind: "surface",
-        direction: "along",
         at: { part: "brush", align: { y: "max" } },
       },
     ]),
@@ -246,3 +268,6 @@ export function createMascaraWand(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;

@@ -12,7 +12,10 @@ export class SolverRefusal extends Error {
   /** Why the operation stopped. */
   public readonly termination: Exclude<AutoMovieSolverTermination, "infeasible">;
 
-  public constructor(termination: Exclude<AutoMovieSolverTermination, "infeasible">, message: string) {
+  public constructor(
+    termination: Exclude<AutoMovieSolverTermination, "infeasible">,
+    message: string,
+  ) {
     super(message);
     this.termination = termination;
   }

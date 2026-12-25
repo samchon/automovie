@@ -4,8 +4,8 @@ import { test } from "vitest";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { QUADRUPED_INPUTS } from "../../../executable/cases/internal/QUADRUPED_INPUTS";
-import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeHorse } from "../equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../equid/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
@@ -22,10 +22,10 @@ const OWN = {
   donkey: (seed: number) => AutoMovieArchetypeDonkey.create(QUADRUPED_INPUTS.donkey, seed),
   mule: (seed: number) => AutoMovieArchetypeMule.create(QUADRUPED_INPUTS.mule, seed),
   dog: (seed: number) => AutoMovieArchetypeDog.create(QUADRUPED_INPUTS.dog, seed),
-  cat: (seed: number) => AutoMovieArchetypeCat.create(QUADRUPED_INPUTS.cat, seed),
+  cat: (seed: number) => AutoMovieArchetypeCat.create({}, seed),
   ox: (seed: number) => AutoMovieArchetypeOx.create(QUADRUPED_INPUTS.ox, seed),
   camel: (seed: number) => AutoMovieArchetypeCamel.create(QUADRUPED_INPUTS.camel, seed),
-  deer: (seed: number) => AutoMovieArchetypeDeer.create(QUADRUPED_INPUTS.deer, seed),
+  deer: (seed: number) => AutoMovieArchetypeDeer.create({}, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {

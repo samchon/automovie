@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SCENIC_PARADE_BANNER_UNITS } from "./SCENIC_PARADE_BANNER_UNITS";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
@@ -13,19 +15,22 @@ export function createScenicParadeBannerArchetype(
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
-  const { location, id, sheet, ...fixed } = params;
-  return declareScenicParadeBanner({
-    family: "scenicParadeBanner",
-    units: SCENIC_PARADE_BANNER_UNITS,
-    seed,
-    fixed,
-    limits: {
-      width: { required: true, minimum: "poleDiameter", maximum: null, open: "minimum", unit: "m", source: "The poles must be separate." },
-      panelHeight: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured panel height." },
-      depth: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Panel thickness." },
-      poleHeight: { required: true, minimum: "panelHeight", maximum: null, open: "minimum", unit: "m", source: "Bare grip below the panel." },
-      poleDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured pole diameter." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Complete two-pole banner." },
+  const { location, id, sheet, colors, ...fixed } = params;
+  return declareScenicParadeBanner(
+    {
+      family: "scenicParadeBanner",
+      units: SCENIC_PARADE_BANNER_UNITS,
+      seed,
+      fixed,
+      limits: {
+        width: { ...authoredLimit("m", "The poles must be separate."), minimum: "poleDiameter" },
+        panelHeight: authoredLimit("m", "Measured panel height."),
+        depth: authoredLimit("m", "Panel thickness."),
+        poleHeight: { ...authoredLimit("m", "Bare grip below the panel."), minimum: "panelHeight" },
+        poleDiameter: authoredLimit("m", "Measured pole diameter."),
+        mass: authoredLimit("kg", "Complete two-pole banner."),
+      },
     },
-  }, { location, id, sheet });
+    { location, id, sheet, colors },
+  );
 }

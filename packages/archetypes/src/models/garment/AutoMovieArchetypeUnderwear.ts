@@ -1,10 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
-  IAutoMovieGarmentStretchSet,
+  IAutoMovieDressing,
+  IAutoMovieGarmentCoverage,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSupport,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
+import { UNDERWEAR_BLOCKS } from "../../internal/underwear/UNDERWEAR_BLOCKS";
 import { UNDERWEAR_COVERAGE } from "../../internal/underwear/UNDERWEAR_COVERAGE";
 import { UNDERWEAR_CUTS } from "../../internal/underwear/UNDERWEAR_CUTS";
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
@@ -137,7 +140,7 @@ export namespace AutoMovieArchetypeUnderwear {
 
   /** How boxer briefs are cut. A size is a share of the wearer's own. */
   export interface IBoxerBriefsCut {
-    /** Width round the hips. */
+    /** Width round the hips and the seat, of the greater girth of both. */
     readonly hips: number;
 
     /** Width round the thigh. */
@@ -166,6 +169,118 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly boxerBriefs: IBoxerBriefsCut;
   }
 
+  /** The proportions of a bra that no cut names. */
+  export interface IBraBlock {
+    /** The neck's girth, of its half width. */
+    readonly collar: number;
+
+    /** Height of the underbust line above the waist where it was not measured, of `hpsToWaistBack`. */
+    readonly underbust: number;
+
+    /** Least depth of the hem, of the underarm's. */
+    readonly hem: number;
+
+    /** Distance of the armhole's narrowest place from the centre, of the shoulder's. */
+    readonly pitch: number;
+
+    /** Roundness of the neckline. */
+    readonly bend: number;
+
+    /**
+     * How long the handles of the curves are, each a share:
+     *
+     * - `bust`: the side's below the bust line, of that line's level; at least as long
+     *   as the way up to the underarm.
+     * - `taper`: the same with a stated `taper`, of the way down to the underbust line.
+     * - `waist`: the side's above the waist, of the way up to the underarm.
+     * - `hem`: the side's above the hem, of the way up to the bust line.
+     * - `underarm`: the armhole's in from the underarm, of the way to its narrowest place.
+     * - `strap`: the armhole's down from the strap, of the height of the strap over the
+     *   underarm.
+     * - `neck`: the neckline's down from the shoulder, of its depth, to which `bend` is
+     *   added.
+     */
+    readonly handles: Readonly<
+      Record<"bust" | "taper" | "waist" | "hem" | "underarm" | "strap" | "neck", number>
+    >;
+
+    /**
+     * How far each armhole bows toward its corner, and how far that corner drops, of the
+     * way down from the strap.
+     */
+    readonly armhole: Readonly<Record<"front" | "back", { readonly curve: number; readonly drop: number }>>;
+  }
+
+  /** The proportions of briefs that no cut names. */
+  export interface IBriefsBlock {
+    /** Where the crotch seam lies, of the way from the narrowest place to the back leg. */
+    readonly split: number;
+
+    /** Least cloth above the leg opening, of the seat's girth. */
+    readonly least: number;
+
+    /** Width the front gives to the back, of a quarter. */
+    readonly reduction: number;
+
+    /**
+     * How far each waistband falls at the centre, of half the cross seam, and how full its
+     * curve is.
+     */
+    readonly dip: Readonly<Record<"front" | "back", { readonly fall: number; readonly shape: number }>>;
+
+    /** How far the front leg leaves the side level, of the way to the crotch. */
+    readonly front: { readonly side: number };
+
+    readonly back: {
+      /** How far the back leg leaves the side and the crotch straight. */
+      readonly handle: number;
+
+      /** Where the plain curve has its middle, of its length. */
+      readonly plain: number;
+
+      /** The middle at full coverage, of the seat's width and height. */
+      readonly full: { readonly x: number; readonly y: number };
+
+      /**
+       * Degrees the leg runs there at full coverage, and its handles at full coverage and
+       * on the plain curve, of the seat's width.
+       */
+      readonly middle: { readonly turn: number; readonly handle: { readonly full: number; readonly plain: number } };
+    };
+  }
+
+  /** The proportions of boxer briefs that no cut names. A height is a share of the hips to the upper leg. */
+  export interface IBoxerBriefsBlock {
+    /** What the waistband rises further at each seam. */
+    readonly lift: { readonly centre: number; readonly side: number; readonly front: number };
+
+    /** The front's and the back's share of the width round the hips and the seat. Both sides share the rest. */
+    readonly hips: { readonly front: number; readonly back: number };
+
+    /** The inset's and the back's share of the leg. The side takes the rest. */
+    readonly leg: { readonly inset: number; readonly back: number };
+
+    /** Share of the crotch seam that is sewn to the front instead of the inset. */
+    readonly tusk: number;
+
+    /** Share of the whole height that the inset takes below the front. */
+    readonly inset: number;
+
+    /**
+     * The seam between the front and the inset, in widths of the crotch piece: its handles
+     * on the `front`, at the inset's `top` and at its `tip`. `slant` is where the inset's
+     * edge leads one width higher, of its width at the hem.
+     */
+    readonly curve: { readonly front: number; readonly top: number; readonly tip: number; readonly slant: number };
+  }
+
+  /** The proportions of each garment that no cut names. */
+  export interface IBlocks {
+    readonly bra: IBraBlock;
+    readonly briefs: IBriefsBlock;
+    readonly boxerBriefs: IBoxerBriefsBlock;
+  }
+
   /** The measures, the cloth and the resolution of a set. */
   export interface IParams {
     readonly measures: IMeasures;
@@ -179,6 +294,12 @@ export namespace AutoMovieArchetypeUnderwear {
 
     /** The author's own figures in place of those of the chosen cut in {@link CUTS}. */
     readonly cut?: { readonly [Garment in keyof ICuts]?: Partial<ICuts[Garment]> };
+
+    /**
+     * The author's own proportions in place of those of {@link BLOCKS}. A group is replaced
+     * whole, so one that changes in part starts from the group there.
+     */
+    readonly block?: { readonly [Garment in keyof IBlocks]?: Partial<IBlocks[Garment]> };
 
     /**
      * The knitted cloth on this wearer. `at` is the centre of the waist. The
@@ -211,11 +332,25 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly spacing?: number;
   }
 
+  /** The chosen garments as layers of a dressing, inner first, with the skin that they must cover. */
+  export interface ISet {
+    readonly layers: readonly ILayer[];
+    readonly coverage: IAutoMovieGarmentCoverage;
+  }
+
+  /** One garment of the set, named by its kind. */
+  export interface ILayer extends Omit<IAutoMovieDressing.ILayer, "garment"> {
+    readonly garment: IAutoMovieGarmentDeclaration;
+  }
+
   /** The source blocks' own cut and the close sports cut that `fit` names. */
   export const CUTS: Readonly<Record<"block" | "close", ICuts>> = UNDERWEAR_CUTS;
 
+  /** The proportions of FreeSewing's `bibi`, `umbra` and `bruce`. */
+  export const BLOCKS: Readonly<IBlocks> = UNDERWEAR_BLOCKS;
+
   /** Both regions required to show an opaque sports set in a capture. */
-  export const COVERAGE: IAutoMovieGarmentStretchSet["coverage"] = UNDERWEAR_COVERAGE;
+  export const COVERAGE: IAutoMovieGarmentCoverage = UNDERWEAR_COVERAGE;
 
   /** A sports set of a bra and boxer briefs. */
   export const SPORTS: Readonly<IAutoMovieHumanUnderwear> = {
@@ -233,13 +368,13 @@ export namespace AutoMovieArchetypeUnderwear {
    *
    * @param params The wearer's measures and the cloth.
    * @param underwear The garments and their colour.
-   * @returns The layers, support and coverage requirements for fitting.
+   * @returns The layers and the coverage that a dressing takes.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
     underwear: IAutoMovieHumanUnderwear,
-  ): IAutoMovieGarmentStretchSet {
+  ): ISet {
     return declareUnderwear(location, params, underwear);
   }
 }

@@ -47,13 +47,14 @@ const SITES: readonly string[] = [
 ];
 
 function cut(params: AutoMovieArchetypeHoodie.IParams): ReturnType<typeof cutGarment> {
-  return cutGarment(AutoMovieArchetypeHoodie.draft({ file: "src/models/garment/AutoMovieArchetypeHoodie.test.ts", line: 48, column: 21 }, params));
+  return cutGarment(AutoMovieArchetypeHoodie.draft(undefined, params));
 }
 
 function closures(params: AutoMovieArchetypeHoodie.IParams, sites: readonly string[]): number {
   const result = cut(params);
   assert.ok(result.success, JSON.stringify(result));
   assert.deepEqual(result.value.sites.map(({ id }) => id).sort(), [...sites].sort());
+  assert.deepEqual((result.value.solids ?? []).map(({ id }) => id), sites.filter((id) => id === "zip"));
   return result.value.closures.length;
 }
 
@@ -138,5 +139,20 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       assert.ok(!result.success, path);
       assert.ok(result.errors.some((error) => error.path === path), JSON.stringify(result.errors));
     }
+  });
+
+  it("draws the hood by the author's own shares", (): void => {
+    const closure = (hood?: Partial<AutoMovieArchetypeHoodie.IHood>): number => {
+      const result = cut({ ...PULLOVER, hood });
+      assert.ok(result.success, JSON.stringify(result));
+      const { points } = result.value.pattern.panels.find(({ id }) => id === "left.hood")!.edges.find(({ id }) => id === "closure")!;
+      const [a, b] = [points[0]!, points.at(-1)!];
+      return Math.hypot(b.x - a.x, b.y - a.y);
+    };
+    assert.ok(Math.abs(closure() - TORSO.head * AutoMovieArchetypeHoodie.HOOD.closure) < 1e-9);
+    assert.ok(Math.abs(closure({ closure: 0.12 }) - TORSO.head * 0.12) < 1e-9);
+    const flat = cut({ ...PULLOVER, hood: { height: 0 } });
+    assert.ok(!flat.success);
+    assert.ok(flat.errors.some(({ path }) => path === "$.hood.height"), JSON.stringify(flat.errors));
   });
 });

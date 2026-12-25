@@ -8,9 +8,9 @@ import { CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRI
 import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
 import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the cricket wicket from its recipe. */
+/** A cricket wicket: three stumps with two bails on them. */
 export namespace AutoMovieArchetypeCricketWicket {
   /**
    * A cricket wicket at the origin, with three separately named stumps and two
@@ -45,9 +45,6 @@ export namespace AutoMovieArchetypeCricketWicket {
    */
   export type Kind = "senior" | "specimen";
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ senior: true, specimen: true });
-
   /**
    * The affordance ids, each an unrotated socket frame with `+Y` up that a
    * delivery aims at or an inspection reads:
@@ -72,7 +69,12 @@ export namespace AutoMovieArchetypeCricketWicket {
    * - `width`: over the outer edges of the stumps.
    * - `diameter`: a stump's.
    * - `buried`: a stump's length in the ground; none of it when absent.
-   * - `groove`: how deep the groove lies below the domed top.
+   * - `groove`, `grooveWidth`: how deep the groove lies below the domed top, and how
+   *   wide it is; 0.34 of a stump's diameter when absent.
+   * - `crown`: how wide the dome still is at its top; 0.8 of a stump's diameter when
+   *   absent.
+   * - `grooveFoot`, `grooveTop`: at which angle from `X` the groove cuts the stump's
+   *   round and the dome's top, degrees, which follow from the others.
    * - `barrelLength`, `barrelDiameter`: a bail's thick middle.
    * - `longSpigot`, `shortSpigot`: a bail's thin ends, the longer one outward.
    * - `spigotDiameter`: both spigots'.
@@ -84,6 +86,10 @@ export namespace AutoMovieArchetypeCricketWicket {
     | "diameter"
     | "buried"
     | "groove"
+    | "grooveWidth"
+    | "crown"
+    | "grooveFoot"
+    | "grooveTop"
     | "barrelLength"
     | "barrelDiameter"
     | "longSpigot"
@@ -103,9 +109,24 @@ export namespace AutoMovieArchetypeCricketWicket {
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CRICKET_WICKET_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `wood`: the stumps and the bails.
+   */
+  export type Colored = "wood";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cricketWicket;
+
   /** The parameters: the kind, and any dimension that kind leaves open. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which wicket; `senior` when absent. */
     kind?: Kind;

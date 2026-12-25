@@ -1,30 +1,30 @@
 import type {
-  AutoMovieSkinJoint,
-  IAutoMovieExpressionJoint,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperFloor,
   IAutoMovieHumanTongueMotion,
+  IAutoMovieSkinFloor,
 } from "@automovie/interface";
 
-/** A Human's tongue helpers, their motions, their floor and their weights. */
+import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanHelper } from "./IHumanHelper";
+
+/** The chain of a tongue, by the anatomy of its mouth: its helpers, their motions, their floor and their weights. */
 export interface IHumanTongueRig {
   /** The tongue helpers under `jaw`, each after its parent, `tongueBase` first. */
-  helpers: IAutoMovieHelperBone[];
+  helpers: IHumanHelper[];
 
   /** Each tongue pose field's motions of the helpers. */
   motions: IAutoMovieHumanTongueMotion[];
 
-  /** ARKit `tongueOut`'s motions of the helpers. */
-  expressionJoints: IAutoMovieExpressionJoint[];
+  /** The motions of the helpers by the tongue's channels. */
+  expressionJoints: IHumanChannelMotion[];
 
   /** The floor of the mouth, which stops every pose of the helpers. */
-  floor: IAutoMovieHelperFloor;
+  floor: IAutoMovieSkinFloor;
 
   /**
    * The weights a rest point of the tongue carries.
    *
    * @param point The point, metres.
-   * @returns Each joint with a positive weight and its weight, unnormalized.
+   * @returns Each joint with a positive weight and its weight, one in sum.
    */
-  weigh(point: readonly number[]): Map<AutoMovieSkinJoint, number>;
+  weigh(point: readonly number[]): Map<string, number>;
 }

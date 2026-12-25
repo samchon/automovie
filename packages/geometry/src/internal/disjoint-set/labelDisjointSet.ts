@@ -7,6 +7,10 @@ import { findDisjointSet } from "./findDisjointSet";
  * `engine_island.c` links them, so the labels do not depend on the links'
  * order.
  */
+/**
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the joining of two
+ * trees
+ */
 export function labelDisjointSet(
   size: number,
   links: Iterable<readonly [number, number]>,
@@ -18,5 +22,6 @@ export function labelDisjointSet(
     parent[Math.max(first, second)] = Math.min(first, second);
   }
   return parent.map((_: number, at: number): number =>
-    findDisjointSet(parent, at));
+    findDisjointSet(parent, at),
+  );
 }

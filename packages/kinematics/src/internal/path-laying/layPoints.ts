@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingCoursePoints, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingCoursePoints,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -12,17 +16,6 @@ import { orderPoints } from "./orderPoints";
 import { readPart } from "./readPart";
 import { standAt } from "./standAt";
 import { tellWay } from "./tellWay";
-
-/** Share of the extent of a course below which two places are one. */
-const ROUNDING = 1e-9;
-
-/** A place that the way passes. */
-interface IStop {
-  readonly value: readonly number[];
-
-  /** Number of the declared point, or `null` for the begin and for a place that leads around. */
-  readonly point: number | null;
-}
 
 /**
  * Lay a way through points, over their seconds where these are stated and else over the
@@ -49,8 +42,13 @@ export function layPoints(
   findings: StagedFinding[],
 ): IWayShape & { readonly attitude: IAutoMovieStagedCurve | null } {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
-  const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(a.reduce((sum, value, c) => sum + (value - b[c]!) ** 2, 0));
-  const size = (one: readonly number[]): number => apart(one, one.map(() => 0));
+  const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
+    a.reduce((sum, value, c) => sum + (value - b[c]!) ** 2, 0),
+  );
+  const size = (one: readonly number[]): number => apart(
+    one,
+    one.map(() => 0),
+  );
   const { points } = course;
   const round: number = Math.max(0, course.round ?? 0);
   if (round !== (course.round ?? 0))
@@ -59,13 +57,23 @@ export function layPoints(
       reason: "The way cannot miss its points by less than nothing, so it passes them.", fix: "State a round of 0 or more.",
     }, ["course", "round"]));
 
-  const places: readonly (readonly number[])[] = points.map((point) => list(point.place));
+  const places: readonly (readonly number[])[] = points.map((point) =>
+    list(point.place),
+  );
   const from: readonly number[] = list(start.at.position);
-  const extent: number = places.reduce((most, place) => Math.max(most, apart(place, from)), 0);
-  const same = (a: readonly number[], b: readonly number[]): boolean => apart(a, b) <= ROUNDING * extent;
-  const order: number[] = seconds ? [...orderPoints(seconds, findings)] : points.map((_, index) => index);
+  const extent: number = places.reduce(
+    (most, place) => Math.max(most, apart(place, from)),
+    0,
+  );
+  const same = (a: readonly number[], b: readonly number[]): boolean => apart(a, b) <=
+    ROUNDING * extent;
+  const order: number[] = seconds
+    ? [...orderPoints(seconds, findings)]
+    : points.map((_, index) => index);
   // A first point at the begin itself says where the way begins.
-  let entered: boolean = seconds !== null && order.length > 0 && seconds[order[0]!] === 0;
+  let entered: boolean = seconds !== null &&
+    order.length > 0 &&
+    seconds[order[0]!] === 0;
   if (entered && apart(from, places[order[0]!]!) > tolerance) {
     const [first] = order.splice(0, 1);
     entered = false;
@@ -89,23 +97,38 @@ export function layPoints(
     }
     stops.push({ value, point });
   }
-  const duration: number = seconds && order.length > 0 ? seconds[order.at(-1)!]! : 0;
+  const duration: number = seconds && order.length > 0
+    ? seconds[order.at(-1)!]!
+    : 0;
   const timed: boolean = seconds !== null && duration > 0;
   const passes: number[] = points.map(() => 1);
   let place: IWayPart;
   let corners: readonly number[] = [];
   if (stops.length === 1 || (seconds && !timed)) {
-    findings.push(tellWay({
-      kind: "missing", value: stops.length, expected: "A place apart from the begin, at a later moment",
-      reason: "Nothing is left that leads away from the begin, so the frame stays there.", fix: "State another place or a later moment, or leave the path out.",
-    }, ["course", "points"], "warning"));
+    findings.push(
+      tellWay(
+        {
+          kind: "missing",
+          value: stops.length,
+          expected: "A place apart from the begin, at a later moment",
+          reason: "Nothing is left that leads away from the begin, so the frame stays there.",
+          fix: "State another place or a later moment, or leave the path out.",
+        },
+        ["course", "points"],
+        "warning",
+      ),
+    );
     ({ place } = standAt(stops[0]!.value, 0));
   } else {
     leadAround();
     const metres: number[] = [0];
-    for (let index: number = 1; index < stops.length; ++index) metres.push(metres[index - 1]! + apart(stops[index]!.value, stops[index - 1]!.value));
+    for (let index: number = 1; index < stops.length; ++index)
+      metres.push(metres[index - 1]! + apart(stops[index]!.value, stops[index - 1]!.value));
     const whole: number = metres.at(-1)!;
-    const way: readonly IWayPoint[] = stops.map(({ value, point: number }, index) => {
+    const way: readonly IWayPoint[] = stops.map((
+      { value, point: number },
+      index,
+    ) => {
       const point: IAutoMovieStagingCoursePoints.IPoint | null = number === null ? null : points[number]!;
       const corner: boolean = point?.corner ?? false;
       const velocity: readonly number[] = point?.velocity ? list(point.velocity) : [0, 0, 0];
@@ -117,17 +140,24 @@ export function layPoints(
         }, ["course", "points", number!, "velocity"]));
       // The parameter is the share of the time, or that of the distance, along which each metre leads one metre on.
       const stated: readonly number[] | null = !point?.velocity || (corner && index > 0) ? null
-        : timed ? velocity.map((one) => one * duration) : speed > 0 ? velocity.map((one) => (one / speed) * whole) : null;
-      const ahead: readonly number[] | null = timed ? (start.rate ? list(start.rate).map((one) => one * duration) : null)
+        : timed ? velocity.map((one) => one * duration) : speed > 0 ? velocity.map((
+          one,
+        ) => (one / speed) * whole) : null;
+      const ahead: readonly number[] | null = timed ? (start.rate ? list(start.rate).map((
+        one,
+      ) => one * duration) : null)
         : start.along && list(start.along).map((one) => one * whole);
       return {
         at: timed ? (number === null ? 0 : seconds![number]! / duration) : metres[index]! / whole, value, corner, round,
         slope: stated ?? (index === 0 ? ahead : null),
-        bend: index === 0 && ahead && !timed && start.bend ? list(start.bend).map((one) => one * whole * whole) : null,
+        bend: index === 0 && ahead && !timed && start.bend ? list(start.bend).map((
+          one,
+        ) => one * whole * whole) : null,
       };
     });
     place = joinPoints(way, timed, same);
-    corners = way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : []));
+    corners =
+      way.flatMap(({ at, corner }, index) => (corner && index > 0 && index < way.length - 1 ? [at] : []));
     // A point that the way leaves out is passed at its own second, or where the way is there already.
     points.forEach((_, point) => {
       const known: number = stops.findIndex((stop) => stop.point === point);
@@ -135,12 +165,28 @@ export function layPoints(
     });
   }
 
-  const exact: boolean = round === 0 && stops.filter(({ point }) => point !== null).length === points.length;
+  const exact: boolean = round === 0 &&
+    stops.filter(({ point }) => point !== null).length === points.length;
   return {
-    place, passes, corners, backward: () => false,
-    farthest: exact ? 0 : passes.reduce((most, at, index) => Math.max(most, apart(readPart(place, 3, at), places[index]!)), 0),
+    place,
+    passes,
+    corners,
+    backward: () => false,
+    farthest: exact
+      ? 0
+      : passes.reduce(
+          (most, at, index) =>
+            Math.max(most, apart(readPart(place, 3, at), places[index]!)),
+          0,
+        ),
     attitude: course.attitude.type === "keyed"
-      ? keyTurns(course.attitude, start.at.rotation, { points, passes, keys, duration: timed ? duration : null }, findings) : null,
+      ? keyTurns(
+          course.attitude,
+          start.at.rotation,
+          { points, passes, keys, duration: timed ? duration : null },
+          findings,
+        )
+      : null,
   };
 
   /** Lead a way that begins exactly away from its first place around to the left. */
@@ -148,15 +194,46 @@ export function layPoints(
     if (timed || !start.along) return;
     const V = AutoMovieGeometryVector3;
     const ahead: IAutoMovieVector3 = V.normalize(start.along);
-    const chord: readonly number[] = stops[1]!.value.map((value, c) => value - stops[0]!.value[c]!);
-    if (list(ahead).reduce((sum, value, c) => sum + value * chord[c]!, 0) > -(1 - 1e-12) * size(chord)) return;
+    const chord: readonly number[] = stops[1]!.value.map(
+      (value, c) => value - stops[0]!.value[c]!,
+    );
+    if (
+      list(ahead).reduce((sum, value, c) => sum + value * chord[c]!, 0) >
+      -(1 - OPPOSITE) * size(chord)
+    )
+      return;
     const left: IAutoMovieVector3 = V.cross({ x: 0, y: 1, z: 0 }, ahead);
-    const aside: IAutoMovieVector3 = V.length(left) > 1e-6 ? V.normalize(left) : { x: 1, y: 0, z: 0 };
-    stops.splice(1, 0, { point: null, value: list(V.addScaled(start.at.position, aside, size(chord) / 2)) });
+    const aside: IAutoMovieVector3 = V.length(left) > UPRIGHT
+      ? V.normalize(left)
+      : { x: 1, y: 0, z: 0 };
+    stops.splice(1, 0, {
+      point: null,
+      value: list(V.addScaled(start.at.position, aside, size(chord) / 2)),
+    });
     findings.push(tellWay({
       kind: "missing", value: 180, expected: "A first direction that is not opposite to the first point",
       reason: "The way begins in exactly the opposite direction to its first point, and nothing says to which side it turns. It turns to the left.",
       fix: "Lead the way aside by one more point.",
     }, ["course", "points", 0], "warning"));
   }
+}
+
+/** Share of the extent of a course below which two places are one. */
+const ROUNDING = 1e-9;
+
+/**
+ * How far the cosine between two directions may lie above -1 for them to be opposite. It
+ * is an angle of about a millionth.
+ */
+const OPPOSITE = 1e-12;
+
+/** Sine of the angle to the vertical up to which a direction has no left of its own. */
+const UPRIGHT = 1e-6;
+
+/** A place that the way passes. */
+interface IStop {
+  readonly value: readonly number[];
+
+  /** Number of the declared point, or `null` for the begin and for a place that leads around. */
+  readonly point: number | null;
 }

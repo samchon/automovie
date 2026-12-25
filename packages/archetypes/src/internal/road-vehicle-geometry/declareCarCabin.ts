@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { CarDimension } from "./CarDimension";
@@ -31,7 +32,10 @@ export function declareCarCabin(
   const mirrorFoot: Bind<number> = difference(roof, mirror.below);
   const onConsole = { part: "console", align: { y: "max" } } as const;
   const gearFoot = { ...onConsole, offset: { z: gear.ahead } } as const;
-  const gearHead = { ...onConsole, offset: { y: gear.height, z: gear.ahead } } as const;
+  const gearHead = {
+    ...onConsole,
+    offset: { y: gear.height, z: gear.ahead },
+  } as const;
   // The lever rises forward, so that its sleeve stands off the console.
   const brakeFoot = {
     ...onConsole,
@@ -155,7 +159,9 @@ export function declareCarCabin(
           }
         : {
             id: "parkingBrakeButton",
-            kind: "button",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
             at: { part: "parking-button", align: { y: "max" } },
             travel: l.d.buttonPress,
             carries: ["parking-button"],
@@ -165,24 +171,20 @@ export function declareCarCabin(
     sites: [
       {
         id: "gearKnob",
-        kind: "handle",
         symmetry: "round",
         at: { part: "gear-knob" },
-        grip: "power",
         aperture: 2 * gear.knob,
       },
       ...(lever
         ? [
             {
               id: "parkingBrakeGrip" as const,
-              kind: "handle" as const,
               symmetry: "round" as const,
               at: {
                 part: "parking-grip",
                 axes: "model" as const,
                 facing: { out: UP, along: "y" as const },
               },
-              grip: "power" as const,
               aperture: 2 * parking.sleeve,
               length: parking.grip,
             },
@@ -190,7 +192,6 @@ export function declareCarCabin(
         : []),
       {
         id: "rearviewMirror",
-        kind: "surface",
         at: {
           part: "mirror-rear",
           align: { z: "min" },

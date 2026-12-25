@@ -5,8 +5,6 @@ import type {
 
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
-type Bind = IAutoMovieModelDeclaration.IBind<number, LongImplementDrawDimension>;
-
 /** One round rod of a field implement. */
 export interface IStageImplementRod extends Omit<
   IAutoMovieModelElement,
@@ -24,3 +22,5 @@ export interface IStageImplementRod extends Omit<
   /** Measured mass of the rod, kilograms, where it has one of its own. */
   mass?: Bind;
 }
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, LongImplementDrawDimension>;

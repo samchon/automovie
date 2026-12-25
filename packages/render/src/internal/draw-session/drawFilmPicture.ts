@@ -2,10 +2,10 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
-import { clearFiller } from "./clearFiller";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import type { IDrawFilm } from "./IDrawFilm";
+import { clearFiller } from "./clearFiller";
 import { readMixedSources } from "./readMixedSources";
 import { renderDrawFilmLayer } from "./renderDrawFilmLayer";
 
@@ -23,7 +23,11 @@ export function drawFilmPicture<
 ): void {
   const { props }: IDrawFilm<TRenderer> = film;
   if (film.filler) {
-    clearFiller(props.renderer, film.filler, !readPassTraits(props.pass).filler);
+    clearFiller(
+      props.renderer,
+      film.filler,
+      !readPassTraits(props.pass).filler,
+    );
     return;
   }
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
@@ -36,7 +40,10 @@ export function drawFilmPicture<
     renderDrawFilmLayer(props, camera, sampled);
     props.beauty.hold(composition.shown.slot);
   }
-  const sources: ReturnType<typeof readMixedSources> = readMixedSources(composition, props.pass);
+  const sources: ReturnType<typeof readMixedSources> = readMixedSources(
+    composition,
+    props.pass,
+  );
   if (sources.length === 0) {
     props.renderer.setRenderTarget(null);
     props.renderer.clear();

@@ -19,7 +19,10 @@ export function applyLightShadow(
   // The frame may give the light another shadow, so it comes first.
   const changed: boolean = kind.frameShadow(built, light.shadow);
   const { shadow }: ILightKind.Caster = caster;
-  setShadowSource(shadow, kind.sourceWidth(light.shadow?.sourceSize ?? 0, built));
+  setShadowSource(
+    shadow,
+    kind.sourceWidth(light.shadow?.sourceSize ?? 0, built),
+  );
   if (light.shadow === undefined) {
     if (changed) shadow.camera.updateProjectionMatrix();
     return;

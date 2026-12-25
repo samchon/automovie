@@ -104,7 +104,9 @@ export namespace AutoMovieKinematicsPoseJoining {
    *
    * The cost is one step for each knot and unknown.
    */
-  export function join(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
+  export function join(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
     return joinPoses(props);
   }
 }

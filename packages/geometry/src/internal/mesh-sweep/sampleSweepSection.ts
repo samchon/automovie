@@ -3,6 +3,10 @@ import type {
   IAutoMovieSweepSection,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
@@ -11,7 +15,7 @@ import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
 import { SWEEP_POLAR_MINIMUM_SAMPLES } from "./SWEEP_POLAR_MINIMUM_SAMPLES";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 import { parameterizeSweepSection } from "./parameterizeSweepSection";
 
 /** Sample positive radii in metres at evenly spaced polar angles. */
@@ -32,19 +36,15 @@ export function sampleSweepSection(
       if (r <= 0)
         throw new Error(`radial section radius ${k} must be positive`);
     });
-    const radius: (angle: number) => number = interpolateSpline({
+    // Between two positive radii the curve stays between them.
+    const radius: (angle: number) => number = interpolateMonotone({
       knots: section.radii.map(
         (_: number, k: number): number => (2 * Math.PI * k) / m,
       ),
       values: section.radii,
       period: 2 * Math.PI,
     });
-    return angles.map((angle: number): number => {
-      const value: number = radius(angle);
-      if (value <= 0)
-        throw new Error(`radial section is not positive at angle ${angle}`);
-      return value;
-    });
+    return angles.map(radius);
   }
   const curve: ISampleSweepSectionCurve = parameterizeSweepSection(section);
   if (
@@ -71,8 +71,8 @@ export function sampleSweepSection(
       const a: number = half[q % 2 === 0 ? q : (q + 1) % 4]!;
       const b: number = half[q % 2 === 0 ? q + 1 : q]!;
       return (
-        powBinary64(powBinary64(Math.abs(Math.cos(angle) / a), n) +
-          powBinary64(Math.abs(Math.sin(angle) / b), n), -1 / n)
+        powBinary64(powBinary64(Math.abs(cosBinary64(angle) / a), n) +
+          powBinary64(Math.abs(sinBinary64(angle) / b), n), -1 / n)
       );
     });
   }
@@ -88,9 +88,9 @@ export function sampleSweepSection(
   for (let i: number = 0; i <= samples; ++i) {
     const t: number = i / samples;
     const p: IAutoMovieSweepSection.IPoint = curve.point(t);
-    if (Math.hypot(p.x, p.y) === 0)
+    if (hypotBinary64(p.x, p.y) === 0)
       throw new Error("section curve passes through its origin");
-    const raw: number = Math.atan2(p.y, p.x);
+    const raw: number = atan2Binary64(p.y, p.x);
     let phi: number = raw;
     if (i > 0) {
       let step: number = raw - previousRaw;
@@ -106,11 +106,12 @@ export function sampleSweepSection(
     previous = phi;
     previousRaw = raw;
   }
-  if (Math.abs(phis[samples]! - phis[0]! - 2 * Math.PI) > 1e-6)
+  // The walk turns a whole number of times, so anything within half a turn of one is one.
+  if (Math.abs(phis[samples]! - phis[0]! - 2 * Math.PI) > Math.PI)
     throw new Error("section curve must turn once about its origin");
   function angleAt(t: number, near: number): number {
     const p: IAutoMovieSweepSection.IPoint = curve.point(t);
-    return nearestCycle(Math.atan2(p.y, p.x), near, 2 * Math.PI);
+    return nearestCycle(atan2Binary64(p.y, p.x), near, 2 * Math.PI);
   }
   return angles.map((target: number): number => {
     // the target on the walk's unwrapped scale
@@ -128,6 +129,6 @@ export function sampleSweepSection(
         "middle",
       ),
     );
-    return Math.hypot(p.x, p.y);
+    return hypotBinary64(p.x, p.y);
   });
 }

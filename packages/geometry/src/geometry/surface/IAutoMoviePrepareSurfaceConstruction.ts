@@ -3,6 +3,7 @@ import type {
   IAutoMovieSurfaceCurveRig,
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
+
 import type { IAutoMovieSweepRig } from "../sweep/IAutoMovieSweepRig";
 
 /**

@@ -1,5 +1,6 @@
 import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryAnalyticRealizationInput,
@@ -7,8 +8,9 @@ import type {
   IAutoMovieRecoveryRefusal,
 } from "@automovie/interface";
 
-import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { matchesRecoveryPoint } from "../curve-conversion/matchesRecoveryPoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 
 /**
  * Realize admitted named analytic domains from saved curve coefficients and
@@ -199,7 +201,7 @@ export function realizeRecoveryAnalyticDomains(
             "A binding requires one saved millimetre curve span and named port",
           );
         bound.add(key);
-        const saved: readonly (readonly number[])[] | undefined = curves.get(
+        const saved: readonly Readonly<AutoMovieVector3Tuple>[] | undefined = curves.get(
           binding.curveName,
         )?.spans[binding.span],
           owner:
@@ -216,9 +218,7 @@ export function realizeRecoveryAnalyticDomains(
           if (
             owner.controlIds[k]! < 0 ||
             !point ||
-            saved[k]![0]! * 0.001 !== point.x ||
-            saved[k]![1]! * 0.001 !== point.y ||
-            saved[k]![2]! * 0.001 !== point.z
+            !matchesRecoveryPoint(saved[k]!, point)
           )
             throw new RecoveryRefusal(
               "conflict",
@@ -275,7 +275,9 @@ export function realizeRecoveryAnalyticDomains(
     }
     try {
       const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
-        AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(domain.geometry);
+        AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(
+          domain.geometry,
+        );
       if (!realization.success || !realization.value.complete) {
         const diagnostics: string[] = [
           ...new Set([...(realization.value?.diagnostics ?? []), ...(!realization.success ? realization.errors.map((

@@ -1,26 +1,18 @@
 ---
 name: verification
-description: Verifies anatomical invariants in unit tests and realistic skin through visual capture.
+description: Tests the laws and the skin of the figure, measures its cost and decides whether a change is accepted.
 ---
 
 # Verification
 
 ## Automated tests
 
+- Change each authored measure and require the drawn skin to follow it, also on one side alone.
 - Use synthetic or analytic bodies, and require bilateral symmetry only under symmetric inputs.
+- Compare the drawn skin with the collision solids and contact sites at the same landmarks, for people of different builds.
 - Require that a polygon-only request leaves skin preparation unused.
 - For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
-- The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting its output.
-
-## Capture
-
-Inspect and correct the figure in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), and judge every form and pose by human anatomy.
-
-- **Whole figure:** draw it from the front, the back and both sides. Then draw close up the eyes, nose, mouth, ears, hands, feet, joints and skin folds, each from every side that shows it. Include the nostrils and the soles from below.
-- **A part:** draw that part with both sides of each changed connection, and the assembled figure.
-- **Range:** capture at nominal inputs and near each boundary of the supported range, and the full affected pose or expression matrix before merge.
-
-To locate a defect, measure the same sections on the profiles, lofted parts, combined surface, bound neutral and posed mesh, and find the first stage that changes them. For a trial of a cause, capture only the affected region with `--at` selectors.
+- The `capture` and `inspect` scripts and their variants skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting its output.
 
 ## Cost
 
@@ -28,11 +20,10 @@ Profile construction, realization and skin preparation with the environment vari
 
 ## Accept a change
 
-Accept a pushed revision only when its affected unit suites, [CI workflows](../../../../../.agents/skills/development/testing/running.md#ci) and matched captures of the changed regions and their neighbours pass on that exact revision. The accepting agent opens those captures itself, and checks on the actual diff that:
+Accept a pushed revision only when its affected unit suites, [CI workflows](../../../../../.agents/skills/development/testing/running.md#ci) and matched [captures](../inspection/SKILL.md#views) of the changed regions and their neighbors pass on that exact revision. The accepting agent opens those captures itself, and checks on the actual diff that:
 
 - each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has its [basis](../research/SKILL.md#basis) recorded;
-- [no value or branch of the rig](../construction/rig.md#joint-frames) serves one motion;
 - unrelated regions are unchanged and failed trials are gone;
 - no stage takes longer than before at fixed detail and accuracy.
 
-A relation that replaces hardcoded values must keep the accepted form of the reference body in matched views. Any other replacement needs a measured, visible improvement without regression beside it. For equivalent results, prefer fewer profiles and points.
+A law that replaces hardcoded values must keep the accepted form of the reference body in matched views. Any other replacement needs a measured, visible improvement without regression beside it.

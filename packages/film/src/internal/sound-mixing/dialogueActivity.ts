@@ -22,7 +22,11 @@ export function dialogueActivity(
   const frames: number[] = Array.from(levels);
   function mean(gate: number): number {
     const passed: number[] = frames.filter((level): boolean => level > gate);
-    return passed.length ? Math.sqrt(passed.reduce((sum, level): number => sum + level * level, 0) / passed.length) : 0;
+    return passed.length
+      ? Math.sqrt(
+          passed.reduce((sum, level): number => sum + level * level, 0) / passed.length,
+        )
+      : 0;
   }
   const first: number = mean(Math.sqrt(1e-7));
   if (first === 0) return frames.map((): number => 0);
@@ -30,6 +34,9 @@ export function dialogueActivity(
   return frames.map((level): number => {
     if (level <= 0) return 0;
     const above: number = 20 * Math.log10(level / loudness);
-    return Math.min(1, Math.max(0, (above + closedBelowDb) / (openAboveDb + closedBelowDb)));
+    return Math.min(
+      1,
+      Math.max(0, (above + closedBelowDb) / (openAboveDb + closedBelowDb)),
+    );
   });
 }

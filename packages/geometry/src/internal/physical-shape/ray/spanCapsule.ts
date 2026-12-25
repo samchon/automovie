@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
 import { spanSphere } from "./spanSphere";
 
@@ -33,7 +34,7 @@ export function spanCapsule(
 
   /** The span in the cylinder, when the line enters it through its side. */
   function side(): IPhysicalShapeRaySpan | undefined {
-    const share: number = Math.hypot(along.x, along.z);
+    const share: number = hypotBinary64(along.x, along.z);
     if (share === 0) return undefined;
     // The cylinder's cross-section is a disk, met by the line's shadow.
     const disk: IPhysicalShapeRaySpan | undefined = spanSphere(

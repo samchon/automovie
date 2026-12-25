@@ -3,14 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PET_BOWL_BANDS } from "../../../internal/pet-bowl/PET_BOWL_BANDS";
+import { PET_BOWL_COLORS } from "../../../internal/pet-bowl/PET_BOWL_COLORS";
 import { PET_BOWL_REFERENCE } from "../../../internal/pet-bowl/PET_BOWL_REFERENCE";
 import { PET_BOWL_UNITS } from "../../../internal/pet-bowl/PET_BOWL_UNITS";
 import { createBowlArchetype } from "../../../internal/pet-bowl/createBowlArchetype";
 import { createFoodBagArchetype } from "../../../internal/pet-bowl/createFoodBagArchetype";
 import { createScoopArchetype } from "../../../internal/pet-bowl/createScoopArchetype";
+import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
 /** Declares a weighted floor bowl, its food scoop and an open bag of food. */
 export namespace AutoMovieArchetypePetBowl {
@@ -22,12 +26,14 @@ export namespace AutoMovieArchetypePetBowl {
    * rim and its inner wall narrows to a flat floor. The `foodScoop` kind is a
    * hollow open cup with a straight handle reaching along `+Z`. The `foodBag`
    * kind is an open bag of four thin walls with its label on `+Z`, holding dry
-   * food up to its `fill`. The bag and its food are one rigid body, so a pour
-   * is a separate stream from its `mouth`.
+   * food up to its `fill`. The food slides level as the bag tilts, as far as its
+   * `repose` lets it, and the channel `filling` takes from it as a share of the
+   * whole bag. With a `stream` stated, the channel `pouring`, a share of its flow and 0 at
+   * rest, lets food fall over the `mouth`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -56,7 +62,7 @@ export namespace AutoMovieArchetypePetBowl {
    *
    * - `rimGrip`: a bowl's precision grip across the rim wall on its `+Z` side.
    * - `inside`: a bowl's upper inner floor, facing up.
-   * - `base`: a bowl's underside, facing down.
+   * - `rest`: a bowl's underside, facing down.
    * - `grip`: a scoop's handle grip, taken from above along the `+Z` handle.
    * - `cup`: a scoop's upper inner floor, facing up.
    * - `bagGrip`: a bag's power grip on its `+X` side, across its depth.
@@ -66,7 +72,7 @@ export namespace AutoMovieArchetypePetBowl {
   export type Affordance =
     | "rimGrip"
     | "inside"
-    | "base"
+    | "rest"
     | "grip"
     | "cup"
     | "bagGrip"
@@ -137,7 +143,7 @@ export namespace AutoMovieArchetypePetBowl {
    * - `bagHeight`: the open top above the floor.
    * - `wallThickness`: the film's thickness.
    * - `fill`: the food's depth above the bag's floor.
-   * - `mass`: the bag with its food.
+   * - `mass`: the empty bag. Its food weighs by `foodDensity`.
    */
   export type IParams = IBowlParams | IScoopParams | IFoodBagParams;
 
@@ -146,11 +152,11 @@ export namespace AutoMovieArchetypePetBowl {
     /** Selects the floor bowl. */
     kind: "bowl";
 
-    /** The shell's and the foot ring's colours; the stock ones when absent. */
-    colors?: Readonly<Partial<Record<"shell" | "foot", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"bowl">, string>>>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;
@@ -161,11 +167,11 @@ export namespace AutoMovieArchetypePetBowl {
     /** Selects the food scoop. */
     kind: "foodScoop";
 
-    /** The cup's and the handle's colours; the stock ones when absent. */
-    colors?: Readonly<Partial<Record<"cup" | "handle", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"foodScoop">, string>>>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;
@@ -177,26 +183,49 @@ export namespace AutoMovieArchetypePetBowl {
     kind: "foodBag";
 
     /**
-     * The food's density over the bag film's, by which the two share the mass;
-     * 0.45, authored for dry food, when absent.
+     * Density of the food as it lies, kilograms per cubic metre; 400, an
+     * estimate for dry food, when absent.
      */
     foodDensity?: number;
 
-    /** The bag's and the food's colours; the stock ones when absent. */
-    colors?: Readonly<Partial<Record<"bag" | "food", string>>>;
+    /** Greatest slope at which the food still lies, degrees; 35, an estimate, when absent. */
+    repose?: number;
+
+    /**
+     * How deep an indenter sank into the food; the food is hard when absent. Food that
+     * gives way keeps its form in the bag: it does not slide, nor does its level fall.
+     */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** How the food falls over the `mouth`. Absent, none falls. */
+    stream?: AutoMovieArchetypePourVessel.IStream;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"foodBag">, string>>>;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;
   }
 
+  /**
+   * What of a kind has a color of its own: a bowl's `shell` and `foot` ring, a
+   * scoop's `cup` and `handle`, a `bag` and its `food`.
+   */
+  export type Colored<Name extends Kind> = keyof (typeof PET_BOWL_COLORS)[Name];
+
+  /** The authored colors of each kind. */
+  export const COLORS: {
+    readonly [Name in Kind]: Readonly<Record<Colored<Name>, string>>;
+  } = PET_BOWL_COLORS;
+
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PET_BOWL_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<
       Kind,
@@ -204,21 +233,30 @@ export namespace AutoMovieArchetypePetBowl {
     >
   > = PET_BOWL_BANDS;
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind. Its sizes are estimates. */
   export interface IReference {
-    /** One authored layout of the floor bowl. */
+    /** The floor bowl. */
     readonly bowl: Readonly<Record<BowlDimension, number>>;
 
-    /** One authored layout of the food scoop. */
+    /** The food scoop. */
     readonly foodScoop: Readonly<Record<ScoopDimension, number>>;
 
-    /** One authored layout of the food bag. */
+    /** The food bag. */
     readonly foodBag: Readonly<Record<FoodBagDimension, number>>;
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = PET_BOWL_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      bowl: true,
+      foodScoop: true,
+      foodBag: true,
+    }),
+  } as const;
 }

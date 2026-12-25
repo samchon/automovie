@@ -58,6 +58,7 @@ describe("readPassSettings", (): void => {
 
   test("keeps the depth texts of earlier addresses", (): void => {
     assert.deepEqual(readPassSettings(DEPTH_PASS, "inverse:0.5,20"), { range: "inverse", near: 0.5, far: 20 });
+    assert.equal(readPassSettings(DEPTH_PASS).range, "relative");
     const relative: IAutoMovieInspectionPass.IValues = readPassSettings(DEPTH_PASS, "relative");
     assert.equal(relative.range, "relative");
     assert.deepEqual(

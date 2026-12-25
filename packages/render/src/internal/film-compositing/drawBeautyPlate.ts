@@ -1,9 +1,12 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type * as THREE from "three";
 
-import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
+import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyPlateProps } from "./IDrawBeautyPlateProps";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
+import { drawPanorama } from "./drawPanorama";
 
 /**
  * Draw the `graphics` plate of the placed scene onto the canvas: with optics or
@@ -18,10 +21,26 @@ export function drawBeautyPlate(
   beauty: IDrawBeauty,
   props: IDrawBeautyPlateProps,
 ): void {
+  if (props.camera instanceof PanoramaCamera) {
+    const pixels: number = props.supersample ?? 1;
+    drawPanorama(
+      beauty.renderer,
+      props.camera,
+      true,
+      (camera: THREE.Camera, width: number, height: number): void =>
+        drawBeautyPlate(beauty, {
+          ...props,
+          camera,
+          width: width * pixels,
+          height: height * pixels,
+        }),
+    );
+    return;
+  }
   const optics: IAutoMovieFilmOptics | undefined = props.scene.optics?.(
     props.seconds,
   );
-  if (optics === undefined && readSceneMedium(props.scene.scene) === null) {
+  if (optics === undefined && readSceneMedia(props.scene.scene).length === 0) {
     beauty.renderer.render(props.scene.scene, props.camera);
     return;
   }

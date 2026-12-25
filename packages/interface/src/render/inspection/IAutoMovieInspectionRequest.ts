@@ -138,4 +138,12 @@ export interface IAutoMovieInspectionRequest {
    * nothing drawn. Empty asks none.
    */
   pick: IAutoMovieInspectionPickPoint[];
+
+  /**
+   * Which drawn parts are tested against each other: `none`; `required`, those of
+   * the layers that the subject states as required; `frame`, all at the drawn
+   * second; `motion`, also between the frame before and this one. Absent: `frame` in
+   * a capture, and `required` in the viewer and in the frames of a delivered film.
+   */
+  collisions?: "none" | "required" | "frame" | "motion";
 }

@@ -72,6 +72,7 @@ export async function readDrawResultParts(
       call.width,
       call.height,
       call.scale,
+      call.labelFont,
     );
     const labels: IAutoMovieInspectionLabel[] = placement.labels;
     const metadata: IAutoMovieDrawResult = {
@@ -104,7 +105,6 @@ export async function readDrawResultParts(
       ...(props.instanceInspection === undefined ? {} : { instanceInspection: props.instanceInspection }),
       ...(props.picks === undefined ? {} : { picks: props.picks }),
       ...(props.tracked === undefined ? {} : { tracked: props.tracked }),
-      ...(props.landmarks === undefined ? {} : { landmarks: props.landmarks }),
       ...(props.motionTrails === undefined
         ? {}
         : { motionTrails: props.motionTrails }),
@@ -114,7 +114,7 @@ export async function readDrawResultParts(
         props.scene,
         readPassSettings(props.pass, call.request.settings[props.pass.id]),
       ),
-      ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
+      ...(props.voices === undefined ? {} : { voices: props.voices }),
       camera: props.resolved.record,
       ...(props.filmCameras === undefined
         ? {}

@@ -1,12 +1,12 @@
-import type { AutoMovieHumanoidRegion } from "@automovie/interface";
+import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 
+/** Whether a region lies in the middle of the body, and so has no twin. */
 export function resolveHumanoidSurfaceMedian(
-  region: AutoMovieHumanoidRegion,
+  region: string,
 ): boolean {
   return (
     !region.endsWith("Left") &&
     !region.endsWith("Right") &&
-    region !== "liver" &&
-    region !== "spleen"
+    HUMANOID_SURFACE_REGION_TABLE[region]?.twin === undefined
   );
 }

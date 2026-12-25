@@ -1,10 +1,13 @@
+import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
-import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
-import { prepareNearestOnSegment } from "../disturbance/internal/planar-polygon-edges/prepareNearestOnSegment";
+import type { IGarmentLevel } from "./IGarmentLevel";
+
+const { segmentShare } = AutoMovieGeometrySegmentGeometryOperations;
 
 /**
  * List the particles the support holds, each with its height.
@@ -23,16 +26,21 @@ export function levelGarment(
   const levels: Map<number, number> = new Map();
   for (const { opening, depth } of cut.holds) {
     if (depth !== undefined)
-      for (const { id, edges } of cut.pattern.panels) {
-        const readers = edges.flatMap((edge) => edge.opening !== opening ? []
-          : edge.points.slice(1).map((point, i) =>
-            prepareNearestOnSegment(edge.points[i]!, point)));
-        if (readers.length)
+      for (const { id, edges, openings = [] } of cut.pattern.panels) {
+        const runs = [...edges, ...openings.flatMap(({ lips }) => lips)].flatMap((edge) =>
+          edge.opening !== opening
+            ? []
+            : edge.points.slice(1).map((end, i) => ({
+                from: edge.points[i]!,
+                along: { x: end.x - edge.points[i]!.x, y: end.y - edge.points[i]!.y },
+              })),
+        );
+        if (runs.length)
           for (const [i, point] of topology.flat.entries()) {
             if (topology.panels[i] !== id) continue;
-            const below: number = readers.reduce((least, read) =>
-              Math.min(least, read(point).distance), Infinity);
-            if (below <= depth) levels.set(topology.particles[i]!, level - below);
+            const below: number = Math.min(...runs.map((run) => measureOff(point, run)));
+            if (below <= depth)
+              levels.set(topology.particles[i]!, level - below);
           }
       }
     // An opening's last run also ends on the rim.
@@ -44,4 +52,16 @@ export function levelGarment(
         }
   }
   return Array.from(levels, ([particle, height]) => ({ particle, height }));
+}
+
+/** Metres from a place of a flat piece to a straight run of its edge. */
+function measureOff(
+  { x, y }: IAutoMovieVector2,
+  { from, along }: { readonly from: IAutoMovieVector2; readonly along: IAutoMovieVector2 },
+): number {
+  const share: number = segmentShare(
+    (x - from.x) * along.x + (y - from.y) * along.y,
+    along.x * along.x + along.y * along.y,
+  );
+  return Math.hypot(x - from.x - share * along.x, y - from.y - share * along.y);
 }

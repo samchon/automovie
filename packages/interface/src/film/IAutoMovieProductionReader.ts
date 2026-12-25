@@ -1,15 +1,19 @@
-import type { IAutoMovieSequenceDisplay } from "../cinematics";
-import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
+import type {
+  IAutoMovieSequenceDisplay,
+  IAutoMovieSequenceShot,
+} from "../cinematics";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
 } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "../motion";
+import type { IAutoMovieMotionInterval } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
+import type { IAutoMovieFilmCutMeasure } from "./IAutoMovieFilmCutMeasure";
 import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
 import type { IAutoMovieFilmStack } from "./IAutoMovieFilmStack";
@@ -46,26 +50,31 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    * which plays on.
    */
   readonly continuity: readonly IAutoMovieProductionReader.IContinuity[];
-  /**
-   * Select the retained performance of a particular play before trimming.
-   *
-   * Preserve its original film clock and scope across edits. Refuse gaps,
-   * unbound plays and unknown entry ids without looking up another source.
-   */
-  performance(
-    entryId: string,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /** One measure for each hard cut between two plays of one scene, in the order of the edit. */
+  readonly cuts: readonly IAutoMovieFilmCutMeasure[];
   /**
    * Select the compiled staging of a particular play before trimming, on its own clock.
    *
-   * Refuse gaps, unbound plays, unknown entry ids and a play whose scene names a
-   * performance.
+   * Refuse gaps, unbound plays and unknown entry ids.
    */
   staging(
     entryId: string,
   ): IAutoMovieResult<IAutoMovieStagingCompilation, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
-   * Map a performance interval to this play's visible production seconds.
+   * Read what the relations of a play's staging bear at a second on the staging's own clock.
+   *
+   * There is one entry for each relation of its motion, in their order, and `null` for one
+   * that does not hold then or bears nothing. The compiler finds them when they are asked, so
+   * unlike all other reads this one needs its session. A closed or edited one is a `stale`
+   * finding. Refuse the same entries as `staging`.
+   */
+  stagingLoads(
+    entryId: string,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieResult<readonly (IAutoMovieStagedLoad | null)[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Map an interval of the staging to this play's visible production seconds.
    *
    * Include transition handles, the source origin, trim and playback rate.
    * An empty intersection yields null. Refuse gaps and unknown plays.
@@ -75,7 +84,9 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
     interval: IAutoMovieMotionInterval,
   ): IAutoMovieResult<IAutoMovieProductionReader.IProjection | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /** Address an encoded frame by integer index without a seconds round trip. */
-  frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  frame(
+    index: number,
+  ): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * The same picture and refusals as read, or present when given a side.
    * Publish only each shot's identity and clock, omitting scene buffers.
@@ -101,7 +112,7 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   /**
    * Place the camera of layer without its picture.
    *
-   * The performance is read only when the camera frames a performer. A refusal
+   * The motion is read only when the camera frames a body. A refusal
    * of the focus or of an unread pose is left to layer.
    */
   layerCamera(
@@ -137,15 +148,14 @@ export namespace IAutoMovieProductionReader {
     /** The play after the cut. */
     readonly entryId: string;
     readonly node: string;
-    readonly component: IAutoMovieNodeChannel["path"];
+    readonly component: IAutoMovieSequenceShot.IContinuity["component"];
     /**
-     * What the comparison covers. `root` is the place of the body as a whole:
-     * its joints were not compared, so the pose may differ across the cut.
-     * `links` are the places of its links in the world, and `values` its coordinates.
+     * What the comparison covers: `links` are the places of the links of the body in the
+     * world, and `values` its coordinates.
      */
-    readonly compared: "root" | "links" | "values";
-    /** The link or the coordinate that `change` belongs to. Absent for `root`. */
-    readonly part?: string;
+    readonly compared: "links" | "values";
+    /** The link or the coordinate that `change` belongs to. */
+    readonly part: string;
     /** Measured change, in metres for translation and radians for rotation. */
     readonly change: number;
     /** The declared inclusive maximum, in the unit of `change`. */
@@ -159,7 +169,7 @@ export namespace IAutoMovieProductionReader {
     /** Closing second, excluded unless endInclusive is true. */
     readonly end: number;
     /**
-     * Corresponding interval on the original performance clock.
+     * Corresponding interval on the clock of the staging.
      *
      * Preserve uncut endpoints exactly. A smaller end than the input end
      * means the play cut away the observation's closing witness.
@@ -176,7 +186,7 @@ export namespace IAutoMovieProductionReader {
   export interface ILayerClock {
     /** Seconds on the shot's own clock. */
     readonly shotSecond: number;
-    /** Seconds on the clock of the play's performance. */
+    /** Seconds on the clock of the play's staging. */
     readonly filmSecond: number;
   }
 
@@ -184,7 +194,7 @@ export namespace IAutoMovieProductionReader {
     readonly productionSecond: number;
     /** Entry owning this instant on the central edit, null in a gap. */
     readonly live: string | null;
-    /** Entry or clip with the greatest weight among the plays, live on ties and null without a play. */
+    /** Entry or clip that takes most of the picture among the plays, live on ties and null without a play. */
     readonly shown: string | null;
     readonly picture:
       | IAutoMovieFilmLayer<View>

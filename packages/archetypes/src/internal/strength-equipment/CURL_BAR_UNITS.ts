@@ -8,5 +8,10 @@ export const CURL_BAR_UNITS: Readonly<
   Record<AutoMovieArchetypeCurlBar.Dimension, AutoMovieModelUnit>
 > = {
   ...BAR_SLEEVE_UNITS,
-  diameter: "m", mass: "kg", middle: "m", inner: "m", outer: "m", camber: "m",
+  diameter: "m",
+  mass: "kg",
+  middle: "m",
+  inner: "m",
+  outer: "m",
+  camber: "m",
 };

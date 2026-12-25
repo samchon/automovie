@@ -4,12 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLUB_BUILD_MODELS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import { BASEBALL_BAT_COLORS } from "../../../internal/stage-prop-geometry/BASEBALL_BAT_COLORS";
 
-/** Canonical producer and authoring contract for BaseballBat. */
+/** Declares a wooden baseball bat. */
 export namespace AutoMovieArchetypeBaseballBat {
   /**
    * A wooden baseball bat with its own grip and barrel contact.
@@ -54,8 +57,8 @@ export namespace AutoMovieArchetypeBaseballBat {
    *   tenths of the bat.
    * - `tipDiameter`: the barrel's at its tip; the full barrel's. A torpedo bat's
    *   is less.
-   * - `hands`: the run of the handle above the knob that both hands take; 0.25 m,
-   *   or the whole handle where it is shorter.
+   * - `hands`: the run of the handle above the knob that both hands take; the
+   *   whole of it.
    */
   export type Followed = "handleLength" | "tipDiameter" | "hands";
 
@@ -89,11 +92,11 @@ export namespace AutoMovieArchetypeBaseballBat {
    *   same grasp.
    * - `primaryGrip`, `supportGrip`: separate single-hand halves of that run,
    *   nearest the barrel and knob respectively.
-   * - `strike`: the barrel's sweet spot, `sweet` below the bat's tip on the
+   * - `face`: the barrel's sweet spot, `sweet` below the bat's tip on the
    *   barrel's `+Z` surface, where a swing meets the ball. Its `+Y` points
    *   out of the barrel along `+Z` and its `+X` along the model's `+X`.
    */
-  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "strike";
+  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "face";
 
   /**
    * The four measured maple bats, each fixing its length and mass:
@@ -103,11 +106,11 @@ export namespace AutoMovieArchetypeBaseballBat {
    * - `t153`: 35.2 in, 34 oz.
    * - `t156`: 35.1 in, 34.5 oz.
    */
-  export type Model = "s154" | "s155" | "t153" | "t156";
+  export type Model = keyof typeof CLUB_BUILD_MODELS.bat;
 
   /** The bat's sizes and identity. */
   export interface IParams extends Partial<Record<Shape | Followed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     diameter: number;
     handleDiameter: number;
 
@@ -125,5 +128,22 @@ export namespace AutoMovieArchetypeBaseballBat {
 
     /** The model's id, unique in a scene; `club` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "wood";
+
+  /** The authored colours of a baseball bat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BASEBALL_BAT_COLORS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(CLUB_BUILD_MODELS.bat),
+  } as const;
 }

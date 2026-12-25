@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
 
-import { nclose } from "@automovie/config";
 import type {
   AutoMovieRecoveryHumanPhotoField,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanMeasurements,
   IAutoMovieHumanSurveyPrior,
 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanMeasurements } from "../../generation/anatomy/AutoMovieHumanMeasurements";
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import type { IAutoMovieHumanMeasurements } from "../../typings/IAutoMovieHumanMeasurements";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = { type: "mass", massKg: 78, ageYears: 30 };
@@ -72,32 +71,27 @@ test("an omitted measurement stays out of the observations and takes an estimate
     assert.equal(value.measures[item.key], item.value);
   }
   for (const item of value.estimate.missing) assert.equal(anatomy[item.key], undefined);
-  // ISO 8559-1 5.3.12 top hip girth: no survey, the mean of waist and hip girths.
+  // ISO 8559-1 5.3.12 top hip girth: no survey took it, so nobody has it who does not state it.
   const missing: AutoMovieHumanParameters.IUnresolved | undefined = value.estimate.missing.find(
     (item: AutoMovieHumanParameters.IUnresolved): boolean => item.key === "highHipCircumference",
   );
   assert.equal(missing?.reason, "unmodelled");
-  assert.ok(nclose(
-    value.measures.highHipCircumference,
-    (value.measures.waistCircumference + value.measures.hipCircumference) / 2,
-    1e-9,
-  ));
+  assert.equal(value.measures.highHipCircumference, undefined);
 
-  // Without stature no survey model applies: the resolver takes the female
-  // ANSUR II mean stature, 1628.5 mm.
+  // Without a sex no population is chosen for the estimate. The resolver takes
+  // the mean woman of ANSUR 1988, 1629.4 mm tall.
   const empty: AutoMovieHumanMeasurements.IConversion = convert({});
   assert.deepEqual(empty.parameters.body.anatomy, {});
   assert.equal(empty.estimate.inferred.length, 0);
   assert.equal(empty.measures.sex, "female");
-  assert.equal(empty.measures.stature, 1628.5);
+  assert.equal(empty.measures.stature, 1629.4);
 });
 
-test("reads only the compact measurement fields", (): void => {
+test("reads a measure of the body beside the compact ones", (): void => {
   const anatomy: IAutoMovieHumanBodyAnatomy = { sex: "male", stature: 1756, highHipCircumference: 1100 };
   const value: AutoMovieHumanMeasurements.IConversion = convert(anatomy);
-  assert.deepEqual(value.estimate.observed, { sex: "male", stature: 1756 });
-  assert.equal(value.parameters.body.anatomy.highHipCircumference, undefined);
-  assert.notEqual(value.measures.highHipCircumference, 1100);
+  assert.deepEqual(value.estimate.observed, anatomy);
+  assert.equal(value.measures.highHipCircumference, 1100);
 });
 
 test("keeps every measure a front and side photo can set", (): void => {
@@ -149,13 +143,15 @@ test("measurements keep their values and the natural waist tape encloses its cal
   assert.ok(m.waistCircumference <= 2 * (m.waistBreadth + m.waistDepth) + 1e-9);
 });
 
-test("editing one measurement leaves the others and the survey estimates unchanged", (): void => {
+test("editing one measurement keeps the others and moves the estimates that go with it", (): void => {
   const before: AutoMovieHumanMeasurements.IConversion = convert(createMeasurements());
   assert.notEqual(before.estimate.inferred.length, 0);
-  for (const [key, edited] of [
-    ["chestDepth", 250],
-    ["thighCircumference", 620],
-    ["biacromialBreadth", 380],
+  function estimate(value: AutoMovieHumanMeasurements.IConversion, key: keyof IAutoMovieHumanBodyAnatomy): number {
+    return value.estimate.inferred.find((item): boolean => item.key === key)!.value;
+  }
+  for (const [key, edited, beside] of [
+    ["thighCircumference", 640, "lowerThighCircumference"],
+    ["hipCircumference", 1030, "hipBreadth"],
   ] as const) {
     const measurements: IAutoMovieHumanMeasurements = createMeasurements();
     measurements[key] = edited;
@@ -163,8 +159,7 @@ test("editing one measurement leaves the others and the survey estimates unchang
     assert.equal(after.measures[key], edited);
     for (const [other, supplied] of Object.entries(measurements))
       assert.equal(after.measures[other as keyof IAutoMovieHumanMeasurements], supplied);
-    // The predictions depend on sex, stature and the covariates alone.
-    assert.deepEqual(after.estimate.inferred, before.estimate.inferred);
+    assert.ok(estimate(after, beside) > estimate(before, beside));
   }
 });
 
@@ -178,12 +173,13 @@ test("keeps the baseline head as a detached copy", (): void => {
   assert.deepEqual(head, createHumanParameterExample().head);
 });
 
-test("reports values beyond their bounds", (): void => {
+test("takes every size of a person and reports only what can be no size", (): void => {
   const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
-  assert.equal(convert({ sex: "male", stature: 2500 }).measures.stature, 2500);
-  assert.equal(convert({ chestDepth: 30 }).measures.chestDepth, 30);
-  assert.deepEqual(paths({ stature: 2501 }, PRIOR, head), ["$.body.anatomy.stature"]);
-  assert.deepEqual(paths({ chestDepth: 29.5 }, PRIOR, head), ["$.body.anatomy.chestDepth"]);
+  // A premature baby and the tallest man on record.
+  for (const stature of [350, 2720])
+    assert.equal(convert({ sex: "male", stature }).measures.stature, stature);
+  assert.deepEqual(paths({ stature: 0 }, PRIOR, head), ["$.body.anatomy.stature"]);
+  assert.deepEqual(paths({ chestDepth: -30 }, PRIOR, head), ["$.body.anatomy.chestDepth"]);
 });
 
 test("reports contradictory measurements at one level", (): void => {

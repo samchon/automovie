@@ -16,7 +16,9 @@ export function maskRoots(
 ): Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> {
   const byNode: ReturnType<
     typeof AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex
-  > = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(props.mask);
+  > = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(
+    props.mask,
+  );
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = new Map();
   props.scene.traverse((object: THREE.Object3D): void => {
     const entry: IAutoMovieSemanticMaskEntry | undefined = byNode.get(

@@ -18,6 +18,7 @@ import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmission
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
+import { settleRecoveryCameraScene } from "./settleRecoveryCameraScene";
 import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
 import { relocateRecoveryCameraViews } from "./relocateRecoveryCameraViews";
@@ -33,7 +34,8 @@ import { selectRecoveryCameraViews } from "./selectRecoveryCameraViews";
  * component and remain in its bounded attempt/work ledger. Images that no
  * qualified observation ties to the component form further ones. A view that
  * gives no pixel chart is left out with a finding and stays in the result
- * without a pose; two usable views are enough.
+ * without a pose; two usable views are enough. A setting without a meaning is
+ * assumed and named.
  *
  * Completion stays partial: accepted-sparse-component does not mean all images
  * registered, metric dimensions, material truth or an editable surface. Inspect
@@ -58,7 +60,9 @@ export function estimateRecoveryCameraScene(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-scene-admission"));
-    const selection: IRecoveryCameraViewSelection = selectRecoveryCameraViews(input);
+    const selection: IRecoveryCameraViewSelection = selectRecoveryCameraViews(
+      input,
+    );
     const { objectId, named, order, unusable }: IRecoveryCameraViewSelection = selection;
     const findings: IAutoMovieRecoveryError[] = [...selection.findings];
     let seedViews: IAutoMovieRecoveryCameraSceneInput["seedViews"];
@@ -73,7 +77,7 @@ export function estimateRecoveryCameraScene(
           "Name two usable views or leave the choice to the evidence.",
         ));
     }
-    const { seedViews: _named, ...given } = input;
+    const { seedViews: _named, ...given } = settleRecoveryCameraScene(input, findings);
     const chosen: IAutoMovieRecoveryCameraSceneInput = {
       ...given,
       objectId,
@@ -86,15 +90,16 @@ export function estimateRecoveryCameraScene(
     if (!admission.success)
       return interruptedRecovery(operator, {
         ...admission,
+        value: null,
         errors: [...findings, ...relocateRecoveryCameraViews(admission.errors, order)],
       });
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = admission.value;
     const stable: IAutoMovieRecoveryCameraSceneInput = {
       ...chosen,
-      seedPolicy: { ...input.seedPolicy },
-      seedBudget: { ...input.seedBudget },
-      policy: { ...input.policy },
-      budget: { ...input.budget },
+      seedPolicy: { ...chosen.seedPolicy },
+      seedBudget: { ...chosen.seedBudget },
+      policy: { ...chosen.policy },
+      budget: { ...chosen.budget },
       views: chosen.views.map(
         (view: (typeof chosen.views)[number]): typeof view => ({
           ...view,

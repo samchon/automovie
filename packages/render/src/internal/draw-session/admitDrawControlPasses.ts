@@ -23,7 +23,8 @@ export function admitDrawControlPasses(
     );
     let reason: string;
     if (found === undefined)
-      reason = `Control pass "${pass}" is not one of ${offered.map(({ id }: IAutoMovieInspectionPass): string => id).join(", ")}`;
+      reason =
+        `Control pass "${pass}" is not one of ${offered.map(({ id }: IAutoMovieInspectionPass): string => id).join(", ")}`;
     else if (pass === BEAUTY_PASS.id)
       reason =
         'Control pass "beauty" is the film itself; name only the guide passes drawn beside it';

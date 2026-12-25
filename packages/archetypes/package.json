@@ -70,6 +70,10 @@
         "types": "./lib/models/weapons/index.d.ts",
         "default": "./lib/models/weapons/index.mjs"
       },
+      "./garment": {
+        "types": "./lib/models/garment/index.d.ts",
+        "default": "./lib/models/garment/index.mjs"
+      },
       "./gym": {
         "types": "./lib/models/gym/index.d.ts",
         "default": "./lib/models/gym/index.mjs"

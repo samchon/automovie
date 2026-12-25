@@ -1,5 +1,9 @@
 import * as fs from "node:fs";
-import { type ResolveFnOutput, type ResolveHookContext, registerHooks } from "node:module";
+import {
+  registerHooks,
+  type ResolveFnOutput,
+  type ResolveHookContext,
+} from "node:module";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -21,10 +25,18 @@ import { workspaceEntries } from "./workspaceEntries.ts";
  * @param entry The program's file.
  */
 export async function runSource(root: string, entry: string): Promise<void> {
-  const cacheDir: string = path.join(root, "node_modules", ".cache", "automovie", "run");
+  const cacheDir: string = path.join(
+    root,
+    "node_modules",
+    ".cache",
+    "automovie",
+    "run",
+  );
   await removeAbandonedRuns(cacheDir);
   fs.mkdirSync(cacheDir, { recursive: true });
-  const outdir: string = fs.mkdtempSync(path.join(cacheDir, `bundle-${process.pid}-`));
+  const outdir: string = fs.mkdtempSync(
+    path.join(cacheDir, `bundle-${process.pid}-`),
+  );
   process.once("exit", (): void => removeRunFolder(outdir));
   const program: string = fs.realpathSync(entry);
   const bundled: Map<string, string> = await bundleTests(
@@ -43,7 +55,10 @@ export async function runSource(root: string, entry: string): Promise<void> {
     resolve(
       specifier: string,
       context: ResolveHookContext,
-      next: (specifier: string, context?: Partial<ResolveHookContext>) => ResolveFnOutput,
+      next: (
+        specifier: string,
+        context?: Partial<ResolveHookContext>,
+      ) => ResolveFnOutput,
     ): ResolveFnOutput {
       // The packages publish CommonJS, whose `import()` also takes a file path.
       const resolved: ResolveFnOutput = next(

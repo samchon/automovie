@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
@@ -14,7 +17,7 @@ export const DOOR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDoor.Hardware | "sliding",
     Readonly<
-      Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
@@ -30,7 +33,12 @@ export const DOOR_BANDS: Readonly<
       "degrees",
       45,
       78,
-      "Hampton Products, PPR Levers Degree of Motion: a lever turns 45 to 78 degrees to draw the latch (https://hampton-products.zendesk.com/hc/en-us/articles/360052645693-PPR-Levers-Degree-of-Motion)",
+      {
+        type: "web",
+        title: "Hampton Products, PPR Levers Degree of Motion",
+        address: "https://hampton-products.zendesk.com/hc/en-us/articles/360052645693-PPR-Levers-Degree-of-Motion",
+        reads: "a lever turns 45 to 78 degrees to draw the latch",
+      },
     ),
   },
   knob: {

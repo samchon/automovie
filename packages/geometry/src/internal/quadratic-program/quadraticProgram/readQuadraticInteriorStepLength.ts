@@ -1,6 +1,5 @@
 import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
-
 /**
  * Largest step up to one keeping scalar and orthant pairs nonnegative.
  *

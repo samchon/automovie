@@ -12,7 +12,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { cardDeck, cardHand, singleCard, matchbox, matchStick, chessClock } =
   AutoMovieArchetypeTabletopSocialProps.REFERENCE;
-const FILE = "src/executable/cases/tabletopSocialPropsCases.ts";
 const TOP = cardDeck.cards - 1;
 const LOWER = Math.floor(cardDeck.cards / 2);
 
@@ -22,7 +21,6 @@ type Changes = Partial<
 
 const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 22, column: 3 },
     kind: "cardDeck",
     ...cardDeck,
     ...changes,
@@ -30,7 +28,6 @@ const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "matchbox",
     ...matchbox,
     ...changes,
@@ -38,7 +35,6 @@ const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 38, column: 3 },
     kind: "matchStick",
     ...matchStick,
     ...changes,
@@ -46,7 +42,6 @@ const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const clock = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 46, column: 3 },
     kind: "chessClock",
     ...chessClock,
     ...changes,
@@ -54,7 +49,6 @@ const clock = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const card = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 58, column: 3 },
     kind: "singleCard",
     ...singleCard,
     ...changes,
@@ -72,7 +66,6 @@ const TAROT = {
 /** An author's own long box of six matches. */
 const fireplaceBox = (): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 78, column: 3 },
     kind: "matchbox",
     matches: 6,
     width: 0.045,
@@ -90,10 +83,14 @@ const fireplaceBox = (): IAutoMovieModelDeclaration =>
     mass: 0.02,
   });
 
-/** An author's own small clock. */
-const travelClock = (): IAutoMovieModelDeclaration =>
+/** An author's own small clock in the last seconds of one player. */
+const travelClock = (
+  reading: AutoMovieArchetypeTabletopSocialProps.IChessClockParams["reading"] = {
+    left: "0:09",
+    right: "4:58",
+  },
+): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeTabletopSocialProps.create({
-    location: { file: FILE, line: 99, column: 3 },
     kind: "chessClock",
     width: 0.12,
     height: 0.05,
@@ -106,6 +103,7 @@ const travelClock = (): IAutoMovieModelDeclaration =>
     buttonRise: 0.008,
     buttonTravel: 0.005,
     mass: 0.12,
+    reading,
   });
 
 const faulty = (
@@ -155,7 +153,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-hand-fanned": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.create({
-        location: { file: FILE, line: 99, column: 7 },
         kind: "cardHand",
         ...cardHand,
       }),
@@ -251,7 +248,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-deck-of-long-cards": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.create({
-        location: { file: FILE, line: 262, column: 7 },
         kind: "cardDeck",
         ...TAROT,
         cards: 33,
@@ -290,7 +286,6 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-card-hand-of-three-long-cards": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.create({
-        location: { file: FILE, line: 299, column: 7 },
         kind: "cardHand",
         ...TAROT,
         cards: 3,
@@ -327,7 +322,7 @@ export const tabletopSocialPropsCases: Readonly<
       spanPromise("x", "cardWidth"),
       spanPromise("z", "cardLength"),
       spanPromise("y", "cardThickness", ["card0"]),
-      ...placedAt("base", { x: 0, y: 0, z: 0 }),
+      ...placedAt("rest", { x: 0, y: 0, z: 0 }),
       ...placedAt("top", { x: 0, y: singleCard.cardThickness, z: 0 }),
       facingPromise("top", "y", 0),
       {
@@ -348,13 +343,12 @@ export const tabletopSocialPropsCases: Readonly<
       spanPromise("x", "cardWidth"),
       spanPromise("z", "cardLength"),
       ...placedAt("pivot", { x: 0.035 - 0.015, y: 0, z: 0.015 - 0.06 }),
-      ...placedAt("slot", { x: 0, y: 0.0002, z: 0.06 }),
+      ...placedAt("mouth", { x: 0, y: 0.0002, z: 0.06 }),
     ],
   },
   "tabletop-social-props-card-of-a-loose-deck": {
     create: () =>
       AutoMovieArchetypeTabletopSocialProps.createDeckOfCards({
-        location: { file: FILE, line: 367, column: 7 },
         cards: 3,
         ...singleCard,
       })[2]!,
@@ -369,7 +363,7 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-single-card-pivot-off-the-card": faulty(
-    () => card({ fanInset: 0.04 }),
+    () => card({ fanInset: 0.07 }),
     "The fan's pivot lies on the card.",
   ),
   "tabletop-social-props-single-card-wide-margin": faulty(
@@ -381,13 +375,13 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-card-deck-pivot-off-the-card": faulty(
-    () => deck({ fanInset: 0.04 }),
+    () => deck({ fanInset: 0.07 }),
     "The fan's pivot lies on the card.",
   ),
-  "tabletop-social-props-card-deck-wide-card": faulty(
-    () => deck({ cardWidth: 0.1 }),
-    "A card is longer than it is wide.",
-  ),
+  "tabletop-social-props-card-deck-wide-card": {
+    create: () => deck({ cardWidth: 0.1 }),
+    promises: [RESTING_PROMISE],
+  },
   "tabletop-social-props-matchbox-closed": {
     create: () => box(),
     promises: [
@@ -513,8 +507,8 @@ export const tabletopSocialPropsCases: Readonly<
     "The match heads fit side by side in the tray.",
   ),
   "tabletop-social-props-matchbox-long-head": faulty(
-    () => box({ headLength: 0.03 }),
-    "The fingers hold more stick than there is head.",
+    () => box({ headLength: 0.05 }),
+    "The head covers an end of the stick.",
   ),
   "tabletop-social-props-matchbox-thick-stick": faulty(
     () => box({ stickWidth: 0.004 }),
@@ -526,7 +520,7 @@ export const tabletopSocialPropsCases: Readonly<
   ),
   "tabletop-social-props-matchbox-strip-past-the-sleeve": faulty(
     () => box({ strikeLength: 0.06 }),
-    "The striking strips lie on the sleeve.",
+    "strikeStrip reaches",
   ),
   "tabletop-social-props-match-stick-rest": {
     create: () => match(),
@@ -545,14 +539,15 @@ export const tabletopSocialPropsCases: Readonly<
         equals: { read: { type: "dimension", id: "headLength" } },
       },
       {
-        name: "the fingers stay clear of the head",
+        name: "the bare stick is free up to the head",
         read: {
           type: "distance",
           from: { site: "grip" },
           to: { parts: ["head"], align: { z: "min" } },
           along: "z",
         },
-        least: { read: { type: "size", site: "grip", of: "length" } },
+        equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 },
+        within: 1e-9,
       },
     ],
   },
@@ -576,8 +571,8 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-match-stick-long-head": faulty(
-    () => match({ headLength: 0.03 }),
-    "The fingers hold more stick than there is head.",
+    () => match({ headLength: 0.05 }),
+    "The head covers an end of the stick.",
   ),
   "tabletop-social-props-match-stick-thick-stick": faulty(
     () => match({ stickWidth: 0.004 }),
@@ -671,24 +666,28 @@ export const tabletopSocialPropsCases: Readonly<
     OTHER_KIND_REASON,
   ),
   "tabletop-social-props-chess-clock-tall-display": faulty(
-    () => clock({ displayHeight: 0.075, width: 0.4, displayWidth: 0.15 }),
-    "The displays fit on the front.",
+    () => clock({ displayHeight: 0.09, width: 0.5, displayWidth: 0.2 }),
+    "displayLeft reaches",
   ),
   "tabletop-social-props-chess-clock-wide-display": faulty(
-    () => clock({ displayWidth: 0.095 }),
-    "The two displays stand apart on the front.",
+    () => clock({ displayWidth: 0.11 }),
+    "displayLeft enters",
   ),
   "tabletop-social-props-chess-clock-narrow-display": faulty(
     () => clock({ displayWidth: 0.04 }),
     "The reading fits across its display.",
   ),
+  "tabletop-social-props-chess-clock-long-reading": faulty(
+    () => travelClock({ left: "1:30:00" }),
+    "The reading fits across its display.",
+  ),
   "tabletop-social-props-chess-clock-wide-button": faulty(
-    () => clock({ buttonDiameter: 0.09, depth: 0.1 }),
-    "The two buttons stand apart on the top.",
+    () => clock({ buttonDiameter: 0.11, depth: 0.12 }),
+    "buttonLeft enters",
   ),
   "tabletop-social-props-chess-clock-shallow-case": faulty(
     () => clock({ depth: 0.03 }),
-    "The buttons fit across the top.",
+    "buttonLeft reaches",
   ),
   "tabletop-social-props-chess-clock-deep-press": faulty(
     () => clock({ buttonTravel: 0.02 }),

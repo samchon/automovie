@@ -1,10 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IPatchGauss } from "./IPatchGauss";
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchOperators } from "./IPatchOperators";
 import type { IPatchRim } from "./IPatchRim";
-import type { IPatchGauss } from "./IPatchGauss";
 import type { IPatchSums } from "./IPatchSums";
 import { patchTriangleNormal } from "./patchTriangleNormal";
 import { preparePatchSolver } from "./preparePatchSolver";

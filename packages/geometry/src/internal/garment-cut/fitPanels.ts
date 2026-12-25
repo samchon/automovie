@@ -13,40 +13,71 @@ import { draftPanel } from "./draftPanel";
 // step that brings less than half of what the tangents promise (Dennis and
 // Schnabel, Numerical Methods for Unconstrained Optimization and Nonlinear
 // Equations, 1983, 6.3), so that the error falls with every step. The fit ends
-// when every length holds within its own rounding, or fails when no step helps.
+// when every length holds within its own rounding. Where no step helps, the unknowns
+// stay at the last values, which miss the lengths least, and the miss is told.
+/**
+ * @reference [SciPy](https://github.com/scipy/scipy): the Newton step and the estimated
+ * Jacobian
+ */
 export function fitPanels(
   garment: ICutInput["garment"],
   values: Map<string, number>,
-): Map<string, ICutChart> {
+): { charts: Map<string, ICutChart>; faults: string[] } {
+  const faults: string[] = [];
+  const failed: Set<IAutoMovieGarmentDeclaration.IFitting> = new Set();
   const pieces: Map<string, IAutoMovieGarmentDeclaration.IPiece> = new Map();
   for (const piece of garment.pieces) {
-    if (pieces.has(piece.id)) throw new RangeError(`Repeated piece ${piece.id}`);
+    if (pieces.has(piece.id))
+      throw new RangeError(`Repeated piece ${piece.id}`);
     pieces.set(piece.id, piece);
   }
   if (!pieces.size) throw new RangeError("A pattern needs at least one piece");
   const pending: Set<string> = new Set();
   for (const unknown of garment.unknowns ?? []) {
-    if (!unknown.id || values.has(unknown.id)) throw new RangeError(`Invalid unknown ${unknown.id}`);
+    if (!unknown.id || values.has(unknown.id)) {
+      faults.push(`Invalid unknown ${unknown.id}`);
+      continue;
+    }
     values.set(unknown.id, cutAmount(values, unknown.from ?? 0));
     pending.add(unknown.id);
   }
   const cache: Map<string, ICutChart> = new Map();
-  const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(({ when }) => cutPresent(values, when));
-  const fitted: Set<string> = new Set(steps.flatMap(({ unknowns }) => unknowns));
+  const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(
+    ({ when }) => cutPresent(values, when),
+  );
+  const fitted: Set<string> = new Set(
+    steps.flatMap(({ unknowns }) => unknowns),
+  );
   for (const { unknowns } of garment.solve ?? [])
     for (const name of unknowns) if (!fitted.has(name)) pending.delete(name);
   for (const step of steps) {
     const names: readonly string[] = step.unknowns;
-    if (!names.length || !step.lengths.length || (step.first ? names.length !== 1 : names.length !== step.lengths.length))
-      throw new RangeError("A fitting needs as many equations as unknowns, or one first-fit variable");
-    for (const name of names)
-      if (!pending.delete(name)) throw new RangeError(`Unknown ${name} must be solved exactly once`);
-    while (!(step.first ? residuals(step)[0] === 0 || step.lengths.some(holds) : step.lengths.every(holds))) {
+    if (
+      !names.length ||
+      !step.lengths.length ||
+      (step.first ? names.length !== 1 : names.length !== step.lengths.length)
+    ) {
+      failed.add(step);
+      faults.push("A fitting needs as many equations as unknowns, or one first-fit variable");
+      continue;
+    }
+    const again: string[] = names.filter((name) => !pending.delete(name));
+    if (again.length) {
+      failed.add(step);
+      faults.push(...again.map((name) => `Unknown ${name} must be solved exactly once`));
+      continue;
+    }
+    while (
+      !(step.first
+        ? residuals(step)[0] === 0 || step.lengths.some(holds)
+        : step.lengths.every(holds))
+    ) {
       const errors: number[] = residuals(step);
       const rows: number[][] = errors.map((): number[] => []);
       for (const name of names) {
         const initial: number = values.get(name)!;
-        const h: number = Math.sqrt(Number.EPSILON) * Math.max(1, Math.abs(initial));
+        const h: number = Math.sqrt(Number.EPSILON) *
+          Math.max(1, Math.abs(initial));
         values.set(name, initial + h);
         cache.clear();
         const shifted: number[] = residuals(step);
@@ -55,15 +86,29 @@ export function fitPanels(
           row.push((shifted[i]! - errors[i]!) / ((initial + h) - initial));
       }
       const delta: number[] | null = solveDenseSystem(rows, errors);
-      if (!delta) throw new RangeError(`Singular length constraints for ${names.join(", ")}`);
+      if (!delta) {
+        cache.clear();
+        failed.add(step);
+        faults.push(`Singular length constraints for ${names.join(", ")}`);
+        break;
+      }
       const starts: number[] = names.map((name) => values.get(name)!);
       const size: number = largest(errors);
-      for (let share: number = 1; ; share /= 2) {
-        for (const [i, name] of names.entries()) values.set(name, starts[i]! - share * delta[i]!);
+      let stuck: boolean = false;
+      for (let share: number = 1;; share /= 2) {
+        for (const [i, name] of names.entries())
+          values.set(name, starts[i]! - share * delta[i]!);
         cache.clear();
-        const moved: boolean = names.some((name, i) => values.get(name) !== starts[i]);
-        if (!moved) throw new RangeError(`Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`);
-        if (reaches((1 - share / 2) * size)) break;
+        const moved: boolean = names.some(
+          (name, i) => values.get(name) !== starts[i],
+        );
+        if (!moved) stuck = true;
+        if (stuck || reaches((1 - share / 2) * size)) break;
+      }
+      if (stuck) {
+        failed.add(step);
+        faults.push(`Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`);
+        break;
       }
     }
 
@@ -82,20 +127,23 @@ export function fitPanels(
     const value: number = values.get(unknown.id)!;
     if (pending.has(unknown.id) || value <= cutAmount(values, unknown.above ?? 0)
       || value >= cutAmount(values, unknown.below))
-      throw new RangeError(`Unsolved or out-of-range unknown ${unknown.id}`);
+      faults.push(`Unsolved or out-of-range unknown ${unknown.id}`);
   }
-  for (const step of steps)
+  // A fitting that failed has told its own lengths already.
+  for (const step of steps) if (!failed.has(step))
     for (const length of step.lengths)
       if (!holds(length))
-        throw new RangeError(`A later fitting changed the lengths for ${step.unknowns.join(", ")}`);
+        faults.push(`A later fitting changed the lengths for ${step.unknowns.join(", ")}`);
   const charts: Map<string, ICutChart> = new Map();
   for (const name of pieces.keys()) charts.set(name, chart(name));
-  return charts;
+  return { charts, faults };
 
   function chart(name: string): ICutChart {
     const previous: ICutChart | undefined = cache.get(name);
     if (previous) return previous;
-    const piece: IAutoMovieGarmentDeclaration.IPiece | undefined = pieces.get(name);
+    const piece: IAutoMovieGarmentDeclaration.IPiece | undefined = pieces.get(
+      name,
+    );
     if (!piece) throw new RangeError(`Unknown piece ${name}`);
     const current: ICutChart = draftPanel(piece, values);
     cache.set(name, current);
@@ -107,7 +155,8 @@ export function fitPanels(
     for (const ref of runs) {
       if (!cutPresent(values, ref.when)) continue;
       const value: number | undefined = chart(ref.piece).lengths.get(ref.run);
-      if (value === undefined) throw new RangeError(`Unknown fitting run ${ref.piece}.${ref.run}`);
+      if (value === undefined)
+        throw new RangeError(`Unknown fitting run ${ref.piece}.${ref.run}`);
       length += value;
     }
     return length;

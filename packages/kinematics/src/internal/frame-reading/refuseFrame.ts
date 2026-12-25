@@ -14,5 +14,11 @@ export function refuseFrame(
   reason: string,
   fix: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>> {
-  return refuseWay("AutoMovieKinematicsFrameReading.place", { kind, value, expected, reason, fix });
+  return refuseWay("AutoMovieKinematicsFrameReading.place", {
+    kind,
+    value,
+    expected,
+    reason,
+    fix,
+  });
 }

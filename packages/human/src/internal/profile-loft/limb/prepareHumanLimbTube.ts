@@ -34,7 +34,7 @@ export function prepareHumanLimbTube(
   const measures: IHumanLimbMeasures = measureHumanLimb(form, body);
   const skin: IHumanLimbSkin = fitHumanLimb(form, measures, miss);
   const { reach, stations } = form;
-  const seat: number = reach.band?.to ?? reach.root;
+  const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best, { place }, i) =>
     Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best, 0);
   const ahead = (point: AutoMovieVector3Tuple, place: number): number => {

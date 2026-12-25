@@ -9,13 +9,30 @@ import { readBase } from "./readBase";
  *
  * @param now The rest shapes at that second.
  */
-export function readStartBases(one: Pick<ILooseCase, "matters" | "props">, now: Float64Array, second: number): Float64Array {
+export function readStartBases(
+  one: Pick<ILooseCase, "matters" | "props">,
+  now: Float64Array,
+  second: number,
+): Float64Array {
   let out: Float64Array = now;
   for (const change of one.props.changes) {
-    if (change.type !== "shape" || !(second > change.during.start && second < change.during.end)) continue;
-    const share: number = (second - change.during.start) / (change.during.end - change.during.start);
-    const wanted: Float64Array = readBase({ matters: one.matters, props: { ...one.props, changes: [change] } }, out, change.during.end);
-    out = out.map((value, k) => (value === wanted[k] ? value : (value - share * wanted[k]) / (1 - share)));
+    if (
+      change.type !== "shape" ||
+      !(second > change.during.start &&
+      second < change.during.end)
+    )
+      continue;
+    const share: number = (second -
+      change.during.start) /
+      (change.during.end -
+      change.during.start);
+    const wanted: Float64Array = readBase(
+      { matters: one.matters, props: { ...one.props, changes: [change] } },
+      out,
+      change.during.end,
+    );
+    out =
+      out.map((value, k) => (value === wanted[k] ? value : (value - share * wanted[k]) / (1 - share)));
   }
   return out;
 }

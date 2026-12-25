@@ -7,5 +7,5 @@ import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 export interface ISoftPropCordSurface {
   readonly surface: IAutoMovieSoftBodySurface;
   readonly topology: ISoftPropCordTopology;
-  readonly source: AutoMovieRenderCollisionSource.ICord;
+  readonly source: AutoMovieRenderCollisionSource.ICapsules;
 }

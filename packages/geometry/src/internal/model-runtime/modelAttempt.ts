@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { ModelIssues } from "./ModelIssues";
 import { modelResult } from "./modelResult";

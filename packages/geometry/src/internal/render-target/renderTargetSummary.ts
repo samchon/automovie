@@ -14,8 +14,8 @@ export function renderTargetSummary(
   }: { fresh: boolean; drift: IAutoMovieRenderTargetDrift[] } =
     compareRenderTarget(props);
   return fresh
-    ? `fresh: ${props.report.target.digest}`
-    : `stale: report ${props.report.target.digest} against current ${props.current.digest}; ${drift
+    ? `fresh: ${props.reported.digest}`
+    : `stale: report ${props.reported.digest} against current ${props.current.digest}; ${drift
         .map(
           (entry: IAutoMovieRenderTargetDrift): string =>
             `${entry.field} ${entry.reported} -> ${entry.current}`,

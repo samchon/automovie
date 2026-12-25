@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionSoundEvent, IAutoMovieSoundRoom } from "@automovie/interface";
+import type {
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieSoundRoom,
+} from "@automovie/interface";
 
 /**
  * Id of the room that an event sounds in: the one it names, or else the first

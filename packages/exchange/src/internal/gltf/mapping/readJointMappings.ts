@@ -24,7 +24,9 @@ export function readJointMappings(
     {
       vocabulary: "vrm",
       entries: slots.map(
-        ({ bone, node }: IHumanoidSlot): IAutoMovieGltfInspection.IMappedJoint => ({
+        (
+          { bone, node }: IHumanoidSlot,
+        ): IAutoMovieGltfInspection.IMappedJoint => ({
           joint: bone,
           node,
         }),

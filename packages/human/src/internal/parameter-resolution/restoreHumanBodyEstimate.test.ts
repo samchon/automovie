@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 
-test("zero completed years stays unsupported and round-trips exactly", (): void => {
+test("zero completed years is named and round-trips exactly", (): void => {
   const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody(
     { sex: "female", stature: 1600 },
@@ -13,10 +13,11 @@ test("zero completed years stays unsupported and round-trips exactly", (): void 
   );
   assert.ok(result.success);
   assert.equal(result.value.prior?.ageYears, 0);
-  assert.equal(result.value.inferred.length, 0);
+  assert.deepEqual(result.warnings?.map(({ path }) => path), ["$.prior.ageYears"]);
   const restored: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
     AutoMovieHumanParameters.restoreBodyEstimate(result.value.identity);
-  assert.deepEqual(restored, result);
+  assert.ok(restored.success);
+  assert.deepEqual(restored.value, result.value);
 });
 
 test("saved survey evidence replays separately from author measurements", (): void => {

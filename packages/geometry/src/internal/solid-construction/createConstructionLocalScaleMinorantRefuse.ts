@@ -2,7 +2,6 @@ import type {
   IAutoMovieConstructionLocalScaleMinorant,
 } from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
 
-
 /** Refuse with the failing numerical stage and the owner's reason. */
 export function createConstructionLocalScaleMinorantRefuse(
   stage: IAutoMovieConstructionLocalScaleMinorant.IRefused["stage"],

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import { frameNeeds } from "./frameNeeds";
 
@@ -13,7 +16,10 @@ export function bearingBody(
   bodies: readonly IAutoMovieResolvedBody[],
 ): number {
   const free = (side: number): number =>
-    frameNeeds(frames[side]).map(([body]: readonly [number, number]): number => body).find((body: number): boolean => !bodies[body].fixed) ?? -1;
+    frameNeeds(frames[side]).map(([body]: readonly [number, number]): number => body).find((
+      body: number,
+    ): boolean => !bodies[body].fixed) ??
+      -1;
   const second: number = free(1);
   return second < 0 ? free(0) : second;
 }

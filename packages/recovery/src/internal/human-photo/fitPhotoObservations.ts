@@ -5,19 +5,23 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
 import type { IPhotoFitRequest } from "../../photo/IPhotoFitRequest";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
 import type { IPhotoObservation } from "../../photo/IPhotoObservation";
-import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
 import type { IPhotoPart } from "../../photo/IPhotoPart";
 import type { IPhotoPartEstimate } from "../../photo/IPhotoPartEstimate";
 import type { IPhotoRecovery } from "../../photo/IPhotoRecovery";
-import { fitPhotoFace, photoFaceScale, type IPhotoFaceFit } from "../../photo/fit";
+import {
+  fitPhotoFace,
+  photoFaceScale,
+  type IPhotoFaceFit,
+} from "../../photo/fit";
 import type { IPhotoRegion } from "../../photo/runtime";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
 import { measureRecoveryHumanPhoto } from "./measureRecoveryHumanPhoto";
-import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
 
 /**
  * Measure the marks and fit the head to the portraits.
@@ -25,14 +29,19 @@ import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
  * With additional neutral views only comparable portraits shape the head. One
  * that is not comparable, or whose estimate spreads beyond the tolerance, is
  * named, and the preferred portrait's estimate stands.
+ *
+ * @param request The observations and what is known of the person.
+ * @param unread Places of the photos that could not be read, when the observations come
+ *   from photos. Whoever read them has told about these and about a lack of any photo.
  */
 export function fitPhotoObservations(
   request: IPhotoFitRequest,
+  unread?: ReadonlySet<number>,
 ): IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission> {
   const { views, portrait, baseline, appearance, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  if (!views.length)
-    errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a marked photo."));
+  if (!views.length && !unread)
+    errors.push(refusePhotoInput("$input.views", 0, "at least one view", "Supply a marked photo."));
   const crops: Map<number, IPhotoRegion | null> = admitPhotoPortraits(
     views,
     portrait,
@@ -56,7 +65,13 @@ export function fitPhotoObservations(
       marks,
       measurement.anatomy.stature,
     );
-    const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale, portrait?.model, portrait);
+    const fit: IPhotoFaceFit = fitPhotoFace(
+      head,
+      face,
+      scale,
+      portrait?.model,
+      portrait,
+    );
     fits.set(index, fit);
     if (!portrait?.neutral || comparable(fit)) head = fit.head;
   }
@@ -73,14 +88,16 @@ export function fitPhotoObservations(
   const sources: Record<string, number> = {};
   if (portrait?.neutral) {
     // A negative tolerance is already named and cannot judge a spread.
-    const tolerance: number = portrait.neutral.tolerance < 0 ? Infinity : portrait.neutral.tolerance;
+    const tolerance: number = portrait.neutral.tolerance < 0
+      ? Infinity
+      : portrait.neutral.tolerance;
     const ranges: Map<string, [number, number]> = new Map();
     for (const index of indices) {
       const fit: IPhotoFaceFit | undefined = fits.get(index);
       const path: string = `$input.views[${index}].face`;
       if (!fit || !comparable(fit)) {
-        errors.push(
-          refuseRecoveryHumanPhoto(
+        if (!unread?.has(index)) errors.push(
+          refusePhotoInput(
             path,
             index,
             "a calibrated frontal face with measured cheek width and closed lips",
@@ -101,7 +118,7 @@ export function fitPhotoObservations(
           range[0] = Math.min(range[0], value);
           range[1] = Math.max(range[1], value);
           if (range[1] - range[0] > tolerance)
-            errors.push(refuseRecoveryHumanPhoto(
+            errors.push(refusePhotoInput(
               path, value, `${field} spread within ${tolerance} mm`,
               "Verify the subject, expression, scale and landmarks in the selected photos.",
             ));
@@ -138,5 +155,7 @@ export function fitPhotoObservations(
       appearance,
     }),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

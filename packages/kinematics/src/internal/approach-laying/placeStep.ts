@@ -22,5 +22,9 @@ export function placeStep(
     const order: number = index % 4;
     return value / done / (order === 0 ? 1 : order === 1 ? whole : order === 2 ? whole * whole : whole * whole * whole);
   });
-  return { times: step.times.map((at) => begin + at * whole), coefficients, sizes };
+  return {
+    times: step.times.map((at) => begin + at * whole),
+    coefficients,
+    sizes,
+  };
 }

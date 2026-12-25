@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieShotEasing } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieShotEasing,
+} from "@automovie/interface";
 
 import type { IKeySegment } from "./IKeySegment";
 import { prepareShotEasing } from "./prepareShotEasing";
@@ -19,8 +22,13 @@ export function prepareKeyTrack(
   const eases: ((share: number) => number)[] = [];
   let previous: number = -Infinity;
   for (const { seconds, easing } of keys) {
-    const ease: ReturnType<typeof prepareShotEasing> = prepareShotEasing(easing);
-    if (!ease || !(seconds >= 0 && seconds > previous && seconds < Infinity)) return null;
+    const ease: ReturnType<typeof prepareShotEasing> = prepareShotEasing(
+      easing,
+    );
+    if (!ease || !(seconds >= 0 &&
+      seconds > previous &&
+      seconds < Infinity))
+      return null;
     eases.push(ease);
     previous = seconds;
   }
@@ -30,7 +38,9 @@ export function prepareKeyTrack(
   return (second: number, side?: AutoMovieCompilerSide): IKeySegment => {
     if (side === "left") {
       const at: number = times.indexOf(second);
-      if (at > 0 && keys[at - 1]!.easing === "step") return { from: at - 1, to: at - 1, share: 0 };
+      if (at > 0 && keys[at -
+        1]!.easing === "step")
+        return { from: at - 1, to: at - 1, share: 0 };
     }
     if (second <= times[0]!) return { from: 0, to: 0, share: 0 };
     if (second >= times[last]!) return { from: last, to: last, share: 0 };
@@ -41,7 +51,13 @@ export function prepareKeyTrack(
       if (times[mid]! <= second) from = mid;
       else to = mid;
     }
-    const share: number = eases[from]!((second - times[from]!) / (times[to]! - times[from]!));
-    return share <= 0 ? { from, to: from, share: 0 } : share >= 1 ? { from: to, to, share: 0 } : { from, to, share };
+    const share: number = eases[from]!(
+      (second - times[from]!) / (times[to]! - times[from]!),
+    );
+    return share <= 0
+      ? { from, to: from, share: 0 }
+      : share >= 1
+        ? { from: to, to, share: 0 }
+        : { from, to, share };
   };
 }

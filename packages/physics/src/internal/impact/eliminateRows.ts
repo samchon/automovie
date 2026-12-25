@@ -26,8 +26,12 @@ export function eliminateRows(
     const own: number = matrix[row * size + row];
     return own > 0 ? 1 / Math.sqrt(own) : 0;
   });
-  const left: Float64Array = matrix.map((value, at) => value * scale[Math.floor(at / size)] * scale[at % size]);
-  const right: Float64Array = rights.map((value, at) => value * (scale[Math.floor(at / count)] || 1));
+  const left: Float64Array = matrix.map(
+    (value, at) => value * scale[Math.floor(at / size)] * scale[at % size],
+  );
+  const right: Float64Array = rights.map(
+    (value, at) => value * (scale[Math.floor(at / count)] || 1),
+  );
   const terms: Float64Array = right.map(Math.abs);
   const by: number[] = new Array<number>(size).fill(-1);
   const share: Float64Array = new Float64Array(size);
@@ -53,9 +57,16 @@ export function eliminateRows(
     rows.push(row);
     columns.push(column);
     for (const i of openRows) {
-      const factor: number = left[i * size + column] / left[row * size + column];
+      const factor: number = left[i * size +
+        column] /
+        left[row * size +
+        column];
       if (factor === 0) continue;
-      for (const j of openColumns) left[i * size + j] -= factor * left[row * size + j];
+      for (const j of openColumns)
+        left[i * size +
+        j] -=
+        factor * left[row * size +
+        j];
       for (let k: number = 0; k < count; ++k) {
         const term: number = factor * right[row * count + k];
         right[i * count + k] -= term;
@@ -72,16 +83,26 @@ export function eliminateRows(
     for (let k: number = 0; k < count; ++k) {
       let value: number = right[rows[at] * count + k];
       for (let later: number = at + 1; later < rows.length; ++later)
-        value -= left[rows[at] * size + columns[later]] * solution[columns[later] * count + k];
-      solution[columns[at] * count + k] = value / left[rows[at] * size + columns[at]];
+        value -=
+          left[rows[at] * size +
+          columns[later]] * solution[columns[later] * count +
+          k];
+      solution[columns[at] * count +
+        k] =
+        value / left[rows[at] * size +
+        columns[at]];
     }
   return {
     solution: solution.map((value, at) => value * scale[Math.floor(at / count)]),
     spare: [...openRows].map((row) => ({
       row,
       by: by[row],
-      rest: right.slice(row * count, (row + 1) * count).map((value) => value / (scale[row] || 1)),
-      scale: terms.slice(row * count, (row + 1) * count).map((value) => value / (scale[row] || 1)),
+      rest: right.slice(row * count, (row + 1) * count).map(
+        (value) => value / (scale[row] || 1),
+      ),
+      scale: terms.slice(row * count, (row + 1) * count).map(
+        (value) => value / (scale[row] || 1),
+      ),
     })),
   };
 }

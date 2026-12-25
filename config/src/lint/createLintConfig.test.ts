@@ -21,7 +21,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../website/scripts",
     "../test/fixtures",
     "../../../test/src/internal/skin/checkSkinReadback",
-    "../../gallery/src",
+    "../../website/src",
     "../geometry/lib/index",
     "@automovie/geometry/src",
     "automovie/lib/internal",
@@ -29,13 +29,13 @@ test("import restrictions distinguish private paths from public or similarly nam
     assert.ok(restricted(specifier), specifier);
   for (const specifier of [
     "../testing/helpers",
-    "../../gallery/GalleryAddress",
+    "../../config/ConfigAddress",
     "../geometry/library",
     "./src/local",
     "../src/internal/photo-training/trainFaceFit",
-    "@automovie/gallery",
-    "@automovie/gallery/checks",
-    "@automovie/gallery/compute",
+    "@automovie/website",
+    "@automovie/website/checks",
+    "@automovie/website/compute",
     "@automovie/host/executable",
     "@automovie/geometry",
     "automovie",
@@ -66,7 +66,9 @@ test("a published package reaches no private member by name or by path, and a pr
     buildLintConfig(undefined, members, "packages/shape").rules!["boundaries/element-types"] as unknown as [string, IElementTypes];
   assert.deepEqual(rules, [{ from: "package", disallow: ["private", "test"] }]);
   assert.deepEqual(
-    elements.filter(({ type }: IElement): boolean => type === "private").map(({ pattern }: IElement): string => pattern),
+    elements.filter(({ type }: IElement): boolean => type === "private").map((
+      { pattern }: IElement,
+    ): string => pattern),
     ["bench/**", "site/**"],
   );
 });
@@ -78,17 +80,33 @@ test("a member's folder decides its rules in whatever folder the lint tool works
   const workspace: string = path.join(root, "workspace");
   const shape: string = path.join(workspace, "packages", "shape");
   const bench: string = path.join(workspace, "bench");
-  for (const folder of [elsewhere, shape, bench]) fs.mkdirSync(folder, { recursive: true });
-  fs.writeFileSync(path.join(workspace, "pnpm-workspace.yaml"), "packages:\n  - bench\n  - packages/*\n");
-  fs.writeFileSync(path.join(shape, "package.json"), JSON.stringify({ name: "@unit/shape" }));
-  fs.writeFileSync(path.join(bench, "package.json"), JSON.stringify({ name: "@unit/bench", private: true }));
+  for (const folder of [elsewhere, shape, bench])
+    fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(
+    path.join(workspace, "pnpm-workspace.yaml"),
+    "packages:\n  - bench\n  - packages/*\n",
+  );
+  fs.writeFileSync(
+    path.join(shape, "package.json"),
+    JSON.stringify({ name: "@unit/shape" }),
+  );
+  fs.writeFileSync(
+    path.join(bench, "package.json"),
+    JSON.stringify({ name: "@unit/bench", private: true }),
+  );
 
   vi.spyOn(process, "cwd").mockReturnValue(elsewhere);
   onTestFinished((): void => void vi.restoreAllMocks());
   assert.ok(restrictions(createLintConfig(shape))("@unit/bench"));
   assert.ok(!restrictions(createLintConfig(bench))("@unit/bench"));
-  assert.throws((): unknown => createLintConfig(path.join(shape, "src")), /is no member of the workspace/u);
-  assert.throws((): unknown => createLintConfig(elsewhere), /No pnpm-workspace\.yaml lies at or above/u);
+  assert.throws(
+    (): unknown => createLintConfig(path.join(shape, "src")),
+    /is no member of the workspace/u,
+  );
+  assert.throws(
+    (): unknown => createLintConfig(elsewhere),
+    /No pnpm-workspace\.yaml lies at or above/u,
+  );
   const own: ReturnType<typeof createLintConfig> = (await import("../../lint.config")).default;
   assert.ok(restrictions(own)("../../website/scripts"));
 });
@@ -104,13 +122,19 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
 });
 
 /** Whether the config's import patterns refuse a specifier. */
-function restrictions(config: ReturnType<typeof createLintConfig>): (specifier: string) => boolean {
+function restrictions(
+  config: ReturnType<typeof createLintConfig>,
+): (
+  specifier: string,
+) => boolean {
   const setting: unknown = config.rules!["no-restricted-imports"];
   const [, options]: [string, IImportRestrictions] = setting as [string, IImportRestrictions];
   const patterns: RegExp[] = options.patterns.map(
     (item: IImportPattern): RegExp => new RegExp(item.regex, "iu"),
   );
-  return (specifier: string): boolean => patterns.some((pattern: RegExp): boolean => pattern.test(specifier));
+  return (specifier: string): boolean => patterns.some(
+    (pattern: RegExp): boolean => pattern.test(specifier),
+  );
 }
 
 interface IElementTypes {

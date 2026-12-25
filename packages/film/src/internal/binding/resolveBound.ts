@@ -1,31 +1,31 @@
 import type {
-  IAutoMovieCompilerMotion, IAutoMovieCompilerQueryContext, IAutoMovieResult, IAutoMovieShotBound,
-  IAutoMovieShotFrame, IAutoMovieShotSecond,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieShotBound,
+  IAutoMovieShotMoment,
 } from "@automovie/interface";
 
+import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import type { IRatio } from "../edit-clock/IRatio";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameTime } from "../edit-clock/frameTime";
 import { prepareFrameClock } from "../production-clock/prepareFrameClock";
-
-type IDeclared = IAutoMovieCompilerQueryContext.IData<
-  Exclude<IAutoMovieShotBound, IAutoMovieShotFrame | IAutoMovieShotSecond>>;
+import type { IFilmResult } from "./IFilmResult";
 
 /**
  * The film second of an endpoint, or null when it names none.
  *
- * @param declared Finds what the movement of the scene declares: the instants
- *   and cues of a performance, or the moments of a staging.
+ * @param declared Finds the moments that the staging of the scene declares.
  */
 export function resolveBound(
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotBound>,
-  declared: (bound: IDeclared) => IAutoMovieResult<number, IAutoMovieCompilerMotion.IFinding, null>,
-  reject: (errors: readonly IAutoMovieCompilerMotion.IFinding[]) => void,
+  declared: (bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>) => IFilmResult<number>,
+  reject: (errors: readonly IFilmFinding[]) => void,
 ): IRatio | null {
   if (bound.type === "frame")
     return Number.isSafeInteger(bound.frame) && bound.frame >= 0 && prepareFrameClock(bound.rate)
       ? frameTime(bound.frame, bound.rate) : null;
-  if (bound.type === "second") return bound.seconds >= 0 ? exactSeconds(bound.seconds) : null;
+  if (bound.type === "second")
+    return bound.seconds >= 0 ? exactSeconds(bound.seconds) : null;
   const result: ReturnType<typeof declared> = declared(bound);
   if (!result.success) {
     reject(result.errors);

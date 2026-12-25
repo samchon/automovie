@@ -8,11 +8,18 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-import { STAGE_FOOTWEAR_TINTS } from "./STAGE_FOOTWEAR_TINTS";
+import { STAGE_FOOTWEAR_COLORS } from "./STAGE_FOOTWEAR_COLORS";
 
 type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** What each kind is called. */
+const NAMES: Readonly<Record<AutoMovieArchetypeStageFootwear.Kind, string>> = {
+  shoe: "stage slip-on shoe",
+  sock: "stage ankle sock",
+};
 
 /** An outline drawn in X and Z and raised along Y. */
 const LEVEL = { x: 90 } as const;
@@ -29,7 +36,7 @@ export function declareStageFootwear(
   Dimension
 > {
   const { kind } = params;
-  const color: string = STAGE_FOOTWEAR_TINTS[kind];
+  const { upper: color, pull } = { ...STAGE_FOOTWEAR_COLORS[kind], ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -52,8 +59,8 @@ export function declareStageFootwear(
     segments: 12,
   });
   const uppers = [
-    { id: "left-upper", grip: "heelLeft", out: 1 },
-    { id: "right-upper", grip: "heelRight", out: -1 },
+    { id: "left-upper", grip: "leftGrip", out: 1 },
+    { id: "right-upper", grip: "rightGrip", out: -1 },
   ] as const;
   const beside = scaled(0.5, sum(width, wall));
   // The pull loop's two ends above the upper and behind the heel.
@@ -74,7 +81,7 @@ export function declareStageFootwear(
     type: "model",
     location: params.location,
     id: params.id ?? `stage-${kind}`,
-    name: kind === "shoe" ? "stage slip-on shoe" : "stage ankle sock",
+    name: NAMES[kind],
     draw,
     parts: [
       {
@@ -142,13 +149,21 @@ export function declareStageFootwear(
       },
       {
         id: "pull",
-        color: "#eaaf54",
+        color: pull,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("pullDiameter")),
           from: right!,
           to: left!,
         },
+      },
+    ],
+    // The pull's stays start inside the heel, and it ends in them.
+    fits: [
+      { parts: ["heel", "left-pull-stay", "right-pull-stay"], depth: scaled(0.5, wall) },
+      {
+        parts: ["pull", "left-pull-stay", "right-pull-stay"],
+        depth: { operator: "max", left: stay, right: scaled(0.5, quantity<Dimension>("pullDiameter")) },
       },
     ],
     connections: [
@@ -192,15 +207,13 @@ export function declareStageFootwear(
     ],
     sites: touching([
       {
-        id: "hold",
-        kind: "handle",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "pull",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
-        grip: "power",
         aperture: quantity<Dimension>("pullDiameter"),
         length: span,
       },
@@ -209,7 +222,6 @@ export function declareStageFootwear(
         ({ id: upper, grip, out }) =>
           ({
             id: grip,
-            kind: "handle",
             symmetry: "none",
             at: {
               part: upper,
@@ -220,13 +232,11 @@ export function declareStageFootwear(
                 along: { x: 0, y: -1, z: 0 },
               },
             },
-            grip: "precision",
             aperture: wall,
           }) as const,
       ),
       {
-        id: "opening",
-        kind: "aperture",
+        id: "mouth",
         at: {
           part: null,
           offset: { y: rim, z: half.z },
@@ -237,13 +247,13 @@ export function declareStageFootwear(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: sole, z: difference(seat, half.z) },
         },
       },
     ]),
+    rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -4,6 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 import { at } from "../../curve/engineViewParameter/at";
 import { contains } from "../../curve/engineViewParameter/contains";
 import { prepare as prepareParameter } from "../../curve/engineViewParameter/prepare";
@@ -13,8 +15,6 @@ import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures
 import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 
 /**
  * Attach a coefficient source to a capped chain from its pole parameter.

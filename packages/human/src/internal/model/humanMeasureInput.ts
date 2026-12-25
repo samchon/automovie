@@ -8,11 +8,75 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { STATIONS } from "./STATIONS";
-import { TAPES } from "./TAPES";
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
+import type { HumanMeasureOf } from "./HumanMeasureOf";
+import type { IHumanMeasure } from "./IHumanMeasure";
+import { humanMeasurePlaces } from "./humanMeasurePlaces";
 
+/** Read from a declared person what one measure needs, and nothing else. */
+export function humanMeasureInput(
+  member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
+  name: keyof IAutoMovieBodyMeasure,
+): IMeasureInput {
+  const row: IHumanMeasure = HUMAN_MEASURES[name];
+  switch (row.type) {
+    case "joint": {
+      const places: ReturnType<typeof humanMeasurePlaces> = humanMeasurePlaces(row);
+      const stations: IStation[] = [];
+      const observations = member.child("observations");
+      for (let i: number = 0; observations; ++i) {
+        const item = observations.child(i);
+        if (!item) break;
+        const joint: Joint = item.child("joint")!.value;
+        const place = places.find((one) => one.joint === joint);
+        if (!place || item.child("posture")!.value !== "T") continue;
+        stations.push({
+          joint,
+          frame: item.child("frame")!.value,
+          source: item.child("source")!.value,
+          point: item.child(place.tip ? "toward" : "center")?.value,
+        });
+      }
+      return { type: "joint", name: name as HumanMeasureOf<"joint">, stations };
+    }
+    case "mass": {
+      const prior = member.field("prior")?.value;
+      const massKg = member.field("massKg")?.value;
+      return {
+        type: "mass",
+        prior,
+        massKg,
+        stature: prior?.type === "bmi" && massKg === undefined
+          ? member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value
+          : undefined,
+      };
+    }
+    case "head":
+      return {
+        type: "head",
+        name: name as HumanMeasureOf<"head">,
+        value: member.child("parameters")!.child("head")?.child(row.field)?.value,
+      };
+    case "pair": {
+      const extremities = member.child("parameters")!.child("extremities");
+      const read = (side: "left" | "right"): number | undefined => row.part === "hands"
+        ? extremities?.child("hands")?.child(side)?.child(row.field)?.value
+        : extremities?.child("feet")?.child(side)?.child(row.field)?.value;
+      return { type: "pair", name: name as HumanMeasureOf<"pair">, left: read("left"), right: read("right") };
+    }
+    case "tape": {
+      const body = member.child("parameters")!.child("body")!.child("anatomy")!;
+      const value: number | undefined = body.child(row.field)?.value;
+      const tape: HumanMeasureOf<"tape"> = name as HumanMeasureOf<"tape">;
+      const prior = value === undefined ? member.field("prior")?.value : undefined;
+      // An estimate rests on every stated dimension, a stated one on itself.
+      return prior === undefined
+        ? { type: "tape", name: tape, anatomy: { [row.field]: value } }
+        : { type: "tape", name: tape, prior, massKg: member.field("massKg")?.value, anatomy: body.value };
+    }
+  }
+}
 type Joint = AutoMovieHumanJointName;
-type Name = keyof IAutoMovieBodyMeasure;
 
 interface IStation {
   readonly joint: Joint;
@@ -23,13 +87,13 @@ interface IStation {
 
 interface IJointInput {
   readonly type: "joint";
-  readonly name: keyof typeof STATIONS;
+  readonly name: HumanMeasureOf<"joint">;
   readonly stations: readonly IStation[];
 }
 
 interface ITapeInput {
   readonly type: "tape";
-  readonly name: keyof typeof TAPES;
+  readonly name: HumanMeasureOf<"tape">;
   readonly anatomy: IAutoMovieHumanBodyAnatomy;
   readonly prior?: IAutoMovieHumanSurveyPrior;
   readonly massKg?: number;
@@ -43,79 +107,16 @@ interface IMassInput {
 }
 
 interface IHeadInput {
-  readonly type: "headRadius";
-  readonly circumference: number;
+  readonly type: "head";
+  readonly name: HumanMeasureOf<"head">;
+  readonly value: number | undefined;
 }
 
 interface IPairInput {
   readonly type: "pair";
-  readonly name: "handBreadth" | "footBreadth" | "footLength" | "heel";
+  readonly name: HumanMeasureOf<"pair">;
   readonly left: number | undefined;
   readonly right: number | undefined;
 }
 
 type IMeasureInput = IJointInput | ITapeInput | IMassInput | IHeadInput | IPairInput;
-
-export function humanMeasureInput(
-  member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
-  name: Name,
-): IMeasureInput {
-  if (Object.hasOwn(STATIONS, name)) {
-    const selected: keyof typeof STATIONS = name as keyof typeof STATIONS;
-    const joints: readonly Joint[] = STATIONS[selected];
-    const stations: IStation[] = [];
-    const observations = member.child("observations");
-    for (let i: number = 0; observations; ++i) {
-      const row = observations.child(i);
-      if (!row) break;
-      const joint: Joint = row.child("joint")!.value;
-      if (!joints.includes(joint) || row.child("posture")!.value !== "T") continue;
-      const tip: boolean = selected === "hand" && joint.endsWith("Distal");
-      stations.push({
-        joint, frame: row.child("frame")!.value, source: row.child("source")!.value,
-        point: row.child(tip ? "toward" : "center")?.value,
-      });
-    }
-    return { type: "joint", name: selected, stations };
-  }
-  if (name === "mass") {
-    const prior = member.field("prior")?.value;
-    const massKg = member.field("massKg")?.value;
-    return {
-      type: "mass", prior, massKg,
-      stature: prior?.type === "bmi" && massKg === undefined
-        ? member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value
-        : undefined,
-    };
-  }
-  const parameters = member.child("parameters")!;
-  if (name === "headRadius")
-    return { type: "headRadius", circumference: parameters.child("head")!.child("circumference")!.value };
-  if (name === "handBreadth") {
-    const hands = parameters.child("extremities")?.child("hands");
-    return {
-      type: "pair", name, left: hands?.child("left")?.child(name)?.value,
-      right: hands?.child("right")?.child(name)?.value,
-    };
-  }
-  if (name === "footBreadth" || name === "footLength" || name === "heel") {
-    const feet = parameters.child("extremities")?.child("feet");
-    const key = name === "heel" ? "footLength" : name;
-    return {
-      type: "pair", name, left: feet?.child("left")?.child(key)?.value,
-      right: feet?.child("right")?.child(key)?.value,
-    };
-  }
-  const selected = name as keyof typeof TAPES;
-  const key = TAPES[selected];
-  const body = parameters.child("body")!.child("anatomy")!;
-  const value = body.child(key)?.value;
-  if (value !== undefined || key === "stature" || key === "forearmCircumference")
-    return { type: "tape", name: selected, anatomy: { [key]: value } };
-  const prior = member.field("prior")?.value;
-  if (!prior) return { type: "tape", name: selected, anatomy: {} };
-  return {
-    type: "tape", name: selected, prior, massKg: member.field("massKg")?.value,
-    anatomy: { sex: body.child("sex")?.value, stature: body.child("stature")?.value },
-  };
-}

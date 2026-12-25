@@ -7,6 +7,7 @@ import { ProductionReader } from "../reader/ProductionReader";
 import type { ISourceRange } from "./ISourceRange";
 import { activeSpans } from "./activeSpans";
 import { exactSeconds } from "./exactSeconds";
+import { layerCover } from "./layerCover";
 import { layoutEdit } from "./layoutEdit";
 import { scheduleEdit } from "./scheduleEdit";
 
@@ -170,8 +171,8 @@ test("lays clips over plays and gaps by their weights without changing the lengt
   const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...base, layers: [{ id: "top", clips: [clip] }] }, all);
   assert.ok(result.success);
   assert.equal(result.value.display.duration, 2);
-  assert.deepEqual(result.value.display.layers?.map(({ id, clips }) => [id, clips.map(({ start, end }) => [start, end])]),
-    [["top", [[0.5, 1.5]]]]);
+  assert.deepEqual(result.value.display.layers?.map(({ id, clips }) => [id, clips.map(({ start, end, weights }) => [start, end, weights])]),
+    [["top", [[0.5, 1.5, clip.weights]]]]);
   const frames = scheduleEdit(result.value).value!.frames;
   assert.deepEqual(frames.map(({ live, shown, weights }) => [live, shown, weights]), [
     ["a", "a", undefined], ["a", "a", undefined], ["a", "a", [1, 0]], ["a", "a", [0.75, 0.25]],
@@ -192,6 +193,24 @@ test("lays clips over plays and gaps by their weights without changing the lengt
     assert.deepEqual(faulty.value.layers.map(({ entry }) => [entry.start, entry.end]), laid);
     if (field === "weights") assert.deepEqual(faulty.value.layers[0]!.weights, [{ at: 0, weight: 1 }]);
   }
+});
+
+test("keeps the weights under a clip that lies in a window, and shows what takes most of the picture", (): void => {
+  const half = { left: 0.5, top: 0, right: 1, bottom: 1 } as const;
+  const clip = { id: "over", shot: { type: "reference", target: "shot", id: "s" }, trim: { type: "seconds", start: 1, duration: 1 },
+    playbackRate: 1, start: 0, weights: [{ at: 0, weight: 0.8 }, { at: 0.5, weight: 0.8, place: half }] } as const;
+  const one: typeof play = { ...play, playbackRate: 1, trim: { type: "seconds", start: 1, duration: 1 } };
+  const result: ReturnType<typeof layoutEdit> = layoutEdit(
+    { ...edit, entries: [one], layers: [{ id: "top", clips: [clip] }] }, new Map([...sources, ["over", range]]));
+  assert.ok(result.success);
+  const layer = result.value.layers[0]!;
+  assert.equal(layerCover(layer, { n: 0n, d: 1n }).window!.place.left, 0);
+  assert.equal(layerCover(layer, { n: 1n, d: 4n }).window!.place.left, 0.25);
+  assert.deepEqual(layerCover(layer, { n: 1n, d: 1n }).window,
+    { cover: 0.8, crop: { left: 0, top: 0, right: 1, bottom: 1 }, place: half, matte: null });
+  // Four fifths of the whole picture, and of its half: 0.8 is more than 0.2, and 0.4 is less than 0.6.
+  assert.deepEqual(scheduleEdit(result.value).value!.frames.map(({ shown, weights }) => [shown, weights]),
+    [["over", [1, 0.8]], ["over", [1, 0.8]], ["a", [1, 0.8]], ["a", [1, 0.8]]]);
 });
 
 test("projects each occurrence through its own handles and preserves the clipped witness clock", (): void => {

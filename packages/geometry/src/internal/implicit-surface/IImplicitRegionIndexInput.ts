@@ -12,4 +12,12 @@ export interface IImplicitRegionIndexInput {
   indices?: ArrayLike<number> | null;
   /** Optional rest outward vertex normals for triangle orientation voting. */
   restNormals?: ArrayLike<number> | null;
+  /**
+   * Farthest that the surface of a sampled field may stand off between its
+   * samples, metres. The samples along each axis follow from it. One millimetre
+   * by default, as for a drawn curve.
+   *
+   * @exclusiveMinimum 0
+   */
+  deviation?: number;
 }

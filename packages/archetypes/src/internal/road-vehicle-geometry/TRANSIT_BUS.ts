@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import { TRANSIT_BUS_FLOOR } from "./TRANSIT_BUS_FLOOR";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
+import { shellDensity } from "../vehicle-structures/shellDensity";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const TYRE = 0.305;
@@ -12,7 +14,7 @@ const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
  * references below give the 40 ft 2 in body, its 102 in width, the bumpers that
  * fill its 41 ft envelope, the height over the diesel model's air conditioner,
  * the 95 in headroom, the wheelbase, the 305/70R22.5 tyre, the curb weight and
- * the pole. Every other figure is authored. The front wheel housing leaves the
+ * the pole. Every other figure is estimated. The front wheel housing leaves the
  * steered tyre its turn to the lock.
  *
  * @reference New Flyer, Xcelsior brochure, 2020, 40-foot model,
@@ -26,7 +28,7 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
   length: 482 * INCH,
   width: 102 * INCH,
   height: 126 * INCH,
-  floor: TRANSIT_BUS_FLOOR,
+  floor: 14 * INCH,
   ceiling: 95 * INCH,
   floorThickness: 0.16,
   roofThickness: 0.27,
@@ -44,9 +46,11 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     over: 0.055,
     sheet: 0.04,
   },
+  doorways: [
+    { id: "front", station: 5.05, pole: -1 },
+    { id: "rear", station: -1.35, pole: 1 },
+  ],
   door: {
-    front: 5.05,
-    rear: -1.35,
     leaf: 0.45,
     height: 2.06,
     panel: 0.98,
@@ -55,7 +59,16 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     gap: 0.0175,
   },
   window: { sill: 0.93, endSill: 1.02, pitch: 1.45, post: 0.07 },
-  lamp: { width: 0.32, height: 0.15, depth: 0.035, inset: 0.17, above: 0.295 },
+  lamp: {
+    width: 0.32,
+    height: 0.15,
+    depth: 0.035,
+    inset: 0.17,
+    above: 0.295,
+    indicator: 0.07,
+    beam: { intensity: 15000, range: 80, cone: 30, full: 8 },
+    lenses: VEHICLE_LENS_LIGHT,
+  },
   cooler: { width: 1.65, length: 2.6, start: -2.95 },
   seat: {
     height: 0.46,
@@ -81,12 +94,6 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     head: { width: 0.14, height: 0.18, depth: 0.12 },
   },
   mass: 27_750 * AutoMovieArchetypeUnits.POUND,
-  glassDensity: 0.4,
-  bodyColor: "#bfcccf",
-  darkColor: "#2d343a",
-  glassColor: "#48616d",
-  seatColor: "#306f80",
-  poleColor: "#e5b229",
-  headlampColor: "#e4e4df",
-  tailLampColor: "#a53f39",
+  // 6 mm of glass in a wall of 75.
+  glassDensity: shellDensity(MATERIAL_DENSITIES.glass, 0.006 / 0.075),
 };

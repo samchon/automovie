@@ -8,7 +8,7 @@ export class AutoMovieRenderScreenplay {
 
   /**
    * Serialize a validated script into plain screenplay text with one terminal
-   * newline. A script with no beats throws before serialization.
+   * newline. A script without beats gives what it states besides them.
    *
    * A tree supplies the intent header and is walked depth-first in declared
    * child order. Script commit must already have validated its single intent,

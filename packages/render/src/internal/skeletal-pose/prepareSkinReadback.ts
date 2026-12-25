@@ -88,42 +88,7 @@ export function prepareSkinReadback(
         const rows: number = Math.ceil(vertexCount / side);
         const width: number = rows === 1 ? vertexCount : side;
         renderer.readRenderTargetPixels(target, 0, 0, width, rows, pixels);
-        const unrollEnd: number = outLength - (outLength % 12);
-        let i: number = 0;
-        let j: number = 0;
-        for (; i < unrollEnd; i += 12, j += 16) {
-          if (
-            pixels[j + 3] !== sentinel ||
-            pixels[j + 7] !== sentinel ||
-            pixels[j + 11] !== sentinel ||
-            pixels[j + 15] !== sentinel
-          ) {
-            const bad: number =
-              pixels[j + 3] !== sentinel
-                ? 0
-                : pixels[j + 7] !== sentinel
-                  ? 1
-                  : pixels[j + 11] !== sentinel
-                    ? 2
-                    : 3;
-            throw new Error(
-              `No skinning output for ${part} vertex ${i / 3 + bad}.`,
-            );
-          }
-          positions[i] = pixels[j]!;
-          positions[i + 1] = pixels[j + 1]!;
-          positions[i + 2] = pixels[j + 2]!;
-          positions[i + 3] = pixels[j + 4]!;
-          positions[i + 4] = pixels[j + 5]!;
-          positions[i + 5] = pixels[j + 6]!;
-          positions[i + 6] = pixels[j + 8]!;
-          positions[i + 7] = pixels[j + 9]!;
-          positions[i + 8] = pixels[j + 10]!;
-          positions[i + 9] = pixels[j + 12]!;
-          positions[i + 10] = pixels[j + 13]!;
-          positions[i + 11] = pixels[j + 14]!;
-        }
-        for (; i < outLength; i += 3, j += 4) {
+        for (let i: number = 0, j: number = 0; i < outLength; i += 3, j += 4) {
           if (pixels[j + 3] !== sentinel)
             throw new Error(`No skinning output for ${part} vertex ${i / 3}.`);
           positions[i] = pixels[j]!;

@@ -1,14 +1,17 @@
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { AXES } from "./AXES";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
-import type { handAt } from "./handAt";
+import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { joinedPalms } from "./joinedPalms";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -23,34 +26,36 @@ import { swung } from "./swung";
  * All places, degrees and seconds are chosen.
  */
 export function signalCases(): readonly IStagedCase[] {
-  const place = (out: number, up: number, ahead: number, palm: handAt.IPlace["palm"], fingers: handAt.IPlace["fingers"] = UP, from: handAt.IPlace["from"] = "chest"): handAt.IPlace => ({ from, out, up, ahead, fingers, palm });
+  /** So many arms from a link of the body, or so many legs from where it stands. */
+  const place = (out: number, up: number, ahead: number, palm: handAt.IPlace["palm"], fingers: handAt.IPlace["fingers"] = AXES.up, from: handAt.IPlace["from"] = "chest"): handAt.IPlace =>
+    ({ from, ...(from === "world" ? { out: limbs.leg(out), up: limbs.leg(up), ahead: limbs.leg(ahead) } : limbs.reach(out, up, ahead)), fingers, palm });
   const right = (at_: handAt.IPlace, fingers: handCase.IHand["fingers"] = FINGERS.eased): Pick<handCase.IStroke, "hands"> => ({ hands: { right: { fingers, at: at_ } } });
   const once = (kind: string, stroke: Omit<handCase.IStroke, "arrives" | "lasts">): IStagedCase => handCase(`gesture-${kind}`, { strokes: [{ ...stroke, arrives: 0.35, lasts: 0.35 }], back: 0.35 });
   const often = (kind: string, near: Pick<handCase.IStroke, "hands" | "meets">, far: Pick<handCase.IStroke, "hands" | "meets">, count: number, cycle: number): IStagedCase =>
     handCase(`gesture-${kind}`, { strokes: swung(near, far, { arrives: 0.35, count, cycle, rests: 0.35 }), back: 0.35 });
-  const cheers = (up: number): Pick<handCase.IStroke, "hands"> => ({ hands: onSides({ fingers: FINGERS.eased, at: place(0.25, up, 0.12, AHEAD, UP, "head") }) });
-  const before = { out: 0, up: -0.08, ahead: 0.22, fingers: AHEAD, palm: INWARD };
+  const cheers = (up: number): Pick<handCase.IStroke, "hands"> => ({ hands: onSides({ fingers: FINGERS.eased, at: place(0.431, up, 0.207, AXES.ahead, AXES.up, "head") }) });
+  const before = { ...limbs.reach(0, -0.138, 0.379), fingers: AXES.ahead, palm: handAt.INWARD };
   return [
-    often("wave", right(place(0.25, 0.15, 0.12, AHEAD, UP, "head")), right(place(0.34, 0.15, 0.12, AHEAD, UP, "head")), 3, 0.32),
-    once("raiseHand", right(place(0.18, 0.38, 0.12, AHEAD, UP, "head"))),
-    often("cheer", cheers(0.32), cheers(0.22), 1, 0.35),
-    once("stopPalm", right(place(0.16, 0.08, 0.3, AHEAD))),
-    once("thumbsDown", right(place(0.16, 0, 0.23, { x: 1, y: 0, z: 0 }, AHEAD), FINGERS.thumbUp)),
+    often("wave", right(place(0.431, 0.259, 0.207, AXES.ahead, AXES.up, "head")), right(place(0.586, 0.259, 0.207, AXES.ahead, AXES.up, "head")), 3, 0.32),
+    once("raiseHand", right(place(0.31, 0.655, 0.207, AXES.ahead, AXES.up, "head"))),
+    often("cheer", cheers(0.552), cheers(0.379), 1, 0.35),
+    once("stopPalm", right(place(0.276, 0.138, 0.517, AXES.ahead))),
+    once("thumbsDown", right(place(0.276, 0, 0.397, AXES.left, AXES.ahead), FINGERS.thumbUp)),
     handCase("gesture-point", {
       strokes: [{ arrives: 0.35, lasts: 0.35, hands: { right: { fingers: FINGERS.one } } }], back: 0.35,
-      aims: [{ frame: onPart("a", "rightIndexTip"), axis: UP, toward: worldAt({ x: 1.5, y: 2.2, z: 3 }), within: 3, arrives: 0.35 }],
-      also: [promised("the hand is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: onPart("a", "rightPalm"), along: UP }, { least: 0.2 })],
+      aims: [{ frame: onPart("a", "rightIndexTip"), axis: AXES.up, toward: worldAt({ x: 1.5, y: 2.2, z: 3 }), within: 3, arrives: 0.35 }],
+      also: [seen.past("rightPalm", onPart("a"), AXES.up, "gesture/stroke0", { least: limbs.arm(0.345) })],
     }),
-    once("palmsUp", { hands: onSides({ fingers: FINGERS.eased, at: place(0.2, -0.22, 0.23, UP, AHEAD) }) }),
-    often("beckon", right(place(0.16, 0.02, 0.26, BACK)), right(place(0.16, 0.06, 0.19, BACK)), 2, 0.32),
-    often("fistPump", right(place(0.22, 1.27, 0.23, BACK, UP, "world"), FINGERS.fist), right(place(0.22, 1.15, 0.23, BACK, UP, "world"), FINGERS.fist), 2, 0.4),
+    once("palmsUp", { hands: onSides({ fingers: FINGERS.eased, at: place(0.345, -0.379, 0.397, AXES.up, AXES.ahead) }) }),
+    often("beckon", right(place(0.276, 0.034, 0.448, AXES.back)), right(place(0.276, 0.103, 0.328, AXES.back)), 2, 0.32),
+    often("fistPump", right(place(0.237, 1.366, 0.247, AXES.back, AXES.up, "world"), FINGERS.fist), right(place(0.237, 1.237, 0.247, AXES.back, AXES.up, "world"), FINGERS.fist), 2, 0.4),
     // Both palms go the same way to their middle, where they meet.
-    often("clap", { hands: onSides({ fingers: FINGERS.flat, at: { ...before, out: 0.04 } }) }, joinedPalms(FINGERS.flat, before), 4, 0.3),
+    often("clap", { hands: onSides({ fingers: FINGERS.flat, at: { ...before, out: limbs.arm(0.069) } }) }, joinedPalms(FINGERS.flat, before), 4, 0.3),
     // One goes ahead while the other one goes back.
-    often("rubHands", ...[0.015, -0.015].map((ahead): Pick<handCase.IStroke, "hands"> => ({
-      hands: { left: { fingers: FINGERS.flat, at: { ...before, ahead: 0.22 + ahead } }, right: { fingers: FINGERS.flat, at: { ...before, ahead: 0.22 - ahead } } },
+    often("rubHands", ...[0.026, -0.026].map((ahead): Pick<handCase.IStroke, "hands"> => ({
+      hands: { left: { fingers: FINGERS.flat, at: { ...before, ahead: limbs.arm(0.379 + ahead) } }, right: { fingers: FINGERS.flat, at: { ...before, ahead: limbs.arm(0.379 - ahead) } } },
     })) as [Pick<handCase.IStroke, "hands">, Pick<handCase.IStroke, "hands">], 2, 0.3),
-    handCase("gesture-palmsTogether", { strokes: [{ arrives: 0.4, lasts: 0.6, ...joinedPalms(FINGERS.flat, { ...before, up: 0.03, ahead: 0.28, fingers: UP }) }], back: 0.4 }),
+    handCase("gesture-palmsTogether", { strokes: [{ arrives: 0.4, lasts: 0.6, ...joinedPalms(FINGERS.flat, { ...before, up: limbs.arm(0.052), ahead: limbs.arm(0.483), fingers: AXES.up }) }], back: 0.4 }),
     bow(),
     standingCase("gesture-squareShoulders", 1.3, () => [playRows("opens", 0.3, [[0, { "chest.flexion": 0 }], [0.3, { "chest.flexion": -8 }], [0.35, { "chest.flexion": -8 }]])]),
   ];
@@ -59,16 +64,11 @@ export function signalCases(): readonly IStagedCase[] {
 /** The pelvis inclines over the planted feet and carries the trunk with it, stays and rises again. */
 function bow(): IStagedCase {
   const inclines = (id: string, from: number, degrees: number, arrives: number, lasts: number) => AutoMovieMotionReach.look({
-    id, location: here(), from: at(STAGE_START.id, from), frame: onPart("a"), axis: UP, within: 3, arrives, lasts,
+    id, location: here(), from: at(STAGE_START.id, from), frame: onPart("a"), axis: AXES.up, within: 3, arrives, lasts,
     toward: worldAt({ x: 0, y: 1000 * Math.cos((degrees * Math.PI) / 180), z: 1000 * Math.sin((degrees * Math.PI) / 180) }),
   });
   return standingCase("gesture-bow", 1.8, () => [
     inclines("bows", 0.3, 30, 0.4, 0.35), inclines("rises", 1.05, 0, 0.45, 0),
-    promised("the head is ahead of the hips", here(), at("bows/arrival"), { type: "angle", a: { type: "world" }, axisA: UP, b: { type: "aimed", from: onPart("a"), axis: UP, toward: onPart("a", "head") }, axisB: UP }, { least: 24 }),
+    promised("the head is ahead of the hips", here(), at("bows/arrival"), { type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a"), axis: AXES.up, toward: onPart("a", "head") }, axisB: AXES.up }, { least: 24 }),
   ]);
 }
-
-const UP = { x: 0, y: 1, z: 0 };
-const AHEAD = { x: 0, y: 0, z: 1 };
-const BACK = { x: 0, y: 0, z: -1 };
-const INWARD = { x: -1, y: 0, z: 0 };

@@ -23,7 +23,7 @@ Decode the exact candidate under the [capture timing rules](../visual-debugging/
 
 ### Measurement and comparison
 
-After the first viewing, open the cited studies and check the exported beats, actors, props and contacts in the [delivery camera](../motion/shot.md#frame-the-action). For a pace or attention finding, time cue to outcome in source and delivery, compare the [acting rhythm findings](../production/checks.md#acting-rhythm-checks) and locate the movement at fault in a [slow-motion draft](../video/rendering/preview.md#preview-the-cut).
+After the first viewing, open the cited studies and check the exported beats, actors, props and contacts in the [delivery camera](../motion/shot.md#frame-the-action). For a pace or attention finding, time cue to outcome in source and delivery, compare the [motion audit findings](../production/checks.md#motion-audit) and locate the movement at fault in a [slow-motion draft](../video/rendering/preview.md#preview-the-cut).
 
 Compare each release unit and the running time with the commission. Trace a shortfall to the performed action, recorded speech or edit, and locate any promised event missing from the cut.
 

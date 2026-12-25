@@ -1,4 +1,11 @@
-/** GLSL ES 3.00 forms of the engine's procedural lattice functions, behind an include guard. */
+/**
+ * GLSL ES 3.00 forms of the engine's procedural lattice functions, behind an
+ * include guard, for a fragment shader.
+ *
+ * An octave whose waves span fewer pixels than four fades towards its mean, and
+ * is gone at two, the shortest wave that a grid of pixels carries. Finer ones
+ * would flicker as the picture moves.
+ */
 export const PROCEDURAL_NOISE_GLSL: string = /* glsl */ `
 #ifndef AUTOMOVIE_PROCEDURAL_NOISE
 #define AUTOMOVIE_PROCEDURAL_NOISE
@@ -38,8 +45,10 @@ float autoMovieProceduralFractal( uint seed, uint layer, int octaves, float lacu
 	float total = 0.0;
 	float frequency = 1.0;
 	float amplitude = 1.0;
+	float pixel = max( max( length( dFdx( q ) ), length( dFdy( q ) ) ), 1e-30 );
 	for ( int octave = 0; octave < octaves; ++ octave ) {
-		sum += amplitude * autoMovieProceduralNoise( seed, layer + uint( octave ), q * frequency );
+		float seen = clamp( 1.0 / ( 2.0 * pixel * frequency ) - 1.0, 0.0, 1.0 );
+		if ( seen > 0.0 ) sum += seen * amplitude * autoMovieProceduralNoise( seed, layer + uint( octave ), q * frequency );
 		total += amplitude;
 		frequency *= lacunarity;
 		amplitude *= gain;

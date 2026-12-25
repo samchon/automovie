@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieProductionAcousticResponse,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
 
@@ -8,17 +11,37 @@ export interface ISoundRooms {
    * The first echoes of a sound in a room, or null where the room is unknown or
    * faulty, declares no face, or no echo reaches the listener.
    */
-  echoes(id: string | null, source: IAutoMovieVector3, listener: IAutoMovieVector3): IRoomEchoes | null;
+  echoes(
+    id: string | null,
+    source: IAutoMovieVector3,
+    listener: IAutoMovieVector3,
+  ): IRoomEchoes | null;
 
   /**
    * Let a sound reverberate in a room. `referenceMeters` is the distance at which
    * its direct sound has the level that `add` writes for a gain of one. After
    * `echoed` faces, whose echoes are heard on their own, the reverberation holds
    * the later ones alone.
+   *
+   * @returns Whether `add` is called once, during `mix`. It is not where the sound
+   *   has no room, or one that is unknown or faulty.
    */
   send(id: string | null | undefined, path: string, referenceMeters: number,
-    add: (bus: Float32Array<ArrayBufferLike>, gain: number) => void, echoed?: number): void;
+    add: ISoundRooms.IAdd, echoed?: number): boolean;
+
+  /**
+   * Let a sound reverberate as a response of the listener's room without a finding
+   * says. `add` is called once, during `mix`, and writes the sound as it is heard
+   * directly for a gain of one.
+   */
+  respond(response: IAutoMovieProductionAcousticResponse.IAvailable, add: ISoundRooms.IAdd): void;
 
   /** Add the reverberation of every room to a mix of the same length. */
   mix(pcm: Float32Array<ArrayBufferLike>): void;
+}
+
+/** Members of the rooms of a mix. */
+export namespace ISoundRooms {
+  /** Add one sound to the samples that reverberate together. */
+  export type IAdd = (bus: Float32Array<ArrayBufferLike>, gain: number) => void;
 }

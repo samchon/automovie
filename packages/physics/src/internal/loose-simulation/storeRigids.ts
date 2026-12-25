@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPartedPieces,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
@@ -17,73 +21,169 @@ const SHARE: number = 1 / 10;
  * Store free roots and the coordinates of loose joints as cubics.
  *
  * What a body has beside them is told by nothing here. So its place is `null` when something
- * leads it, and so is each coordinate that is not loose.
+ * leads it, and so is each coordinate that is not loose. A link that came off is told in the world from then on.
  *
  * @returns The curves of each body in the order of the request.
  */
-export function storeRigids({ props: { bodies, interval }, rigids, shifts, joints, groups, distance, angle }: ILooseCase, frames: readonly ILooseFrame[]): readonly IAutoMovieResolvedPieces[] {
-  const jumps: readonly number[] = shifts.flatMap(({ move }) => listJumps(move));
+export function storeRigids(
+  { props: { bodies, interval }, rigids, shifts, joints, groups, distance, angle }: ILooseCase,
+  frames: readonly ILooseFrame[],
+): readonly IAutoMovieResolvedPieces[] {
+  const jumps: readonly number[] = shifts.flatMap(({ move }) =>
+    listJumps(move),
+  );
   /** Whether something inside a body jumps there, so that its root has two speeds. */
   function parts(second: number): boolean {
     return jumps.some((jump) => Math.abs(jump - second) <= SAME);
   }
   function repeats(one: ILooseSample, other: ILooseSample): boolean {
-    return one.rigids.every((value, k) => value === other.rigids[k]) && one.swings.every((value, k) => value === other.swings[k]);
+    return one.rigids.every((value, k) => value === other.rigids[k]) &&
+      one.swings.every((
+      value,
+      k,
+    ) => value === other.swings[k]);
   }
   // The first state of a frame is the last one of the frame before, unless something that leads jumps there.
-  const samples: readonly ILooseSample[] = frames.flatMap(({ states }, frame) => {
-    const before: readonly ILooseSample[] = frame === 0 ? [] : frames[frame - 1].states;
-    return before.length > 0 && !parts(states[0].second) && repeats(before[before.length - 1], states[0]) ? states.slice(1) : states;
-  });
+  const samples: readonly ILooseSample[] = frames.flatMap(
+    ({ states }, frame) => {
+      const before: readonly ILooseSample[] = frame === 0
+        ? []
+        : frames[frame - 1].states;
+      return before.length > 0 && !parts(states[0].second) && repeats(before[before.length - 1], states[0])
+        ? states.slice(1)
+        : states;
+    },
+  );
   const seconds: readonly number[] = samples.map(({ second }) => second);
-  function gather(kind: IAutoMovieStagedCurve["kind"], width: 1 | 3 | 4, times: Float64Array, pieces: readonly Float64Array[], from: number): IAutoMovieStagedCurve {
-    const coefficients: Float64Array = new Float64Array(4 * width * pieces.length);
-    for (const [piece, own] of pieces.entries()) coefficients.set(own.subarray(4 * from, 4 * (from + width)), 4 * width * piece);
+  /** Number of the last state of a second, or of the first one of all. */
+  function lastOf(second: number): number {
+    const next: number = seconds.findIndex((own) => own > second);
+    return Math.max(0, (next < 0 ? seconds.length : next) - 1);
+  }
+  function gather(
+    kind: IAutoMovieStagedCurve["kind"],
+    width: 1 | 3 | 4,
+    times: Float64Array,
+    pieces: readonly Float64Array[],
+    from: number,
+  ): IAutoMovieStagedCurve {
+    const coefficients: Float64Array = new Float64Array(
+      4 * width * pieces.length,
+    );
+    for (const [piece, own] of pieces.entries())
+      coefficients.set(own.subarray(4 * from, 4 * (from + width)), 4 * width * piece);
     return { kind, width, times, coefficients };
   }
 
-  function storeRoot(rigid: number): Pick<IAutoMovieResolvedPieces, "place" | "attitude"> {
+  /** @param from Number of the first state that counts. */
+  function storeRoot(
+    rigid: number,
+    from: number = 0,
+  ): Pick<IAutoMovieResolvedPartedPieces, "place" | "attitude"> {
     const rows: Float64Array[] = [];
-    for (const { second, side, rigids: states } of samples) {
-      const root: Float64Array = writeRoot(rigids[rigid].shape, side === "left" && parts(second) ? Math3.adjacentFloat64(second, false) : second, states.subarray(STATE * rigid, STATE * (rigid + 1)), 1);
+    const timesOf: number[] = seconds.slice(from);
+    for (const { second, side, rigids: states } of samples.slice(from)) {
+      const root: Float64Array = writeRoot(
+        rigids[rigid].shape,
+        side === "left" && parts(second)
+          ? Math3.adjacentFloat64(second, false)
+          : second,
+        states.subarray(STATE * rigid, STATE * (rigid + 1)),
+        1,
+      );
       const before: Float64Array | undefined = rows[rows.length - 1];
       // Both signs of a quaternion are one attitude. The curve stays on one side.
-      const sign: number = before && before[3] * root[3] + before[4] * root[4] + before[5] * root[5] + before[6] * root[6] < 0 ? -1 : 1;
-      const [x, y, z, w]: readonly number[] = [3, 4, 5, 6].map((k) => sign * root[k]);
+      const sign: number = before && before[3] * root[3] + before[4] * root[4] + before[5] * root[5] + before[6] * root[6] < 0
+        ? -1
+        : 1;
+      const [x, y, z, w]: readonly number[] = [3, 4, 5, 6].map(
+        (k) => sign * root[k],
+      );
       const [a, b, c]: readonly number[] = [10, 11, 12].map((k) => root[k]);
-      rows.push(Float64Array.of(
-        root[0], root[1], root[2], x, y, z, w, root[7], root[8], root[9],
-        (a * w + b * z - c * y) / 2, (b * w + c * x - a * z) / 2, (c * w + a * y - b * x) / 2, -(a * x + b * y + c * z) / 2,
-      ));
+      rows.push(
+        Float64Array.of(
+          root[0],
+          root[1],
+          root[2],
+          x,
+          y,
+          z,
+          w,
+          root[7],
+          root[8],
+          root[9],
+          (a * w + b * z - c * y) / 2,
+          (b * w + c * x - a * z) / 2,
+          (c * w + a * y - b * x) / 2,
+          -(a * x + b * y + c * z) / 2,
+        ),
+      );
     }
-    const { times, pieces } = fitRows(seconds, rows, (found, row) => {
-      if (Math.sqrt((found[0] - row[0]) ** 2 + (found[1] - row[1]) ** 2 + (found[2] - row[2]) ** 2) > SHARE * distance) return false;
+    if (rows.length === 1) {
+      // What comes off at the very end still has its place and its speed there.
+      const [row] = rows;
+      timesOf.push(timesOf[0] + 1);
+      rows.push(row.map((value, k) => (k < 7 ? value + row[k + 7] : value)));
+    }
+    const { times, pieces } = fitRows(timesOf, rows, (found, row) => {
+      if (
+        Math.sqrt((found[0] - row[0]) ** 2 + (found[1] - row[1]) ** 2 + (found[2] - row[2]) ** 2) > SHARE * distance
+      )
+        return false;
       const size: number = Math.sqrt(found[3] ** 2 + found[4] ** 2 + found[5] ** 2 + found[6] ** 2);
       let square: number = 0;
-      for (let k: number = 3; k < 7; ++k) square += (found[k] / size - row[k]) ** 2;
+      for (let k: number = 3; k < 7; ++k)
+        square += (found[k] / size - row[k]) ** 2;
       // The distance of two unit quaternions is half of the small angle between them.
       return 2 * Math.sqrt(square) <= SHARE * angle;
     });
-    return { place: gather("place", 3, times, pieces, 0), attitude: gather("attitude", 4, times, pieces, 3) };
+    return {
+      place: gather("place", 3, times, pieces, 0),
+      attitude: gather("attitude", 4, times, pieces, 3),
+    };
   }
 
   const degrees: number = Math3.degrees(1);
   return bodies.map(({ body, rig, pieces: given }, index) => {
-    const root = groups.find((group) => group.index === index && group.joints === 0);
-    const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(() => null);
+    const root = groups.find(
+      (group) => group.index === index && group.joints === 0,
+    );
+    const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
+      () => null,
+    );
     for (const { child, first, freedoms, lever } of joints) {
       if (rigids[child].index !== index) continue;
       for (const [k, { coordinate, turns }] of freedoms.entries()) {
         const unit: number = turns ? degrees : 1;
-        const rows: readonly Float64Array[] = samples.map((sample) => Float64Array.of(unit * sample.turns[first + k], unit * sample.swings[first + k]));
+        const rows: readonly Float64Array[] = samples.map((sample) =>
+          Float64Array.of(
+            unit * sample.turns[first + k],
+            unit * sample.swings[first + k],
+          ),
+        );
         const most: number = SHARE * (turns ? degrees * Math.min(angle, distance / lever) : distance);
-        const { times, pieces } = fitRows(seconds, rows, (found, row) => Math.abs(found[0] - row[0]) <= most);
+        const { times, pieces } = fitRows(
+          seconds,
+          rows,
+          (found, row) => Math.abs(found[0] - row[0]) <= most,
+        );
         coordinates[coordinate] = gather("scalar", 1, times, pieces, 0);
       }
     }
+    const parted: readonly IAutoMovieResolvedPartedPieces[] = joints.flatMap(({ child, off }) =>
+      (off && rigids[child].index === index && samples.length > 0
+        ? [{ link: rigids[child].link, ...storeRoot(child, lastOf(off.second)) }]
+        : []));
     return {
-      body, interval, holder: -1, ...(root ? storeRoot(root.first) : { place: null, attitude: null }), coordinates,
-      still: given ? given.still.slice() : Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      ...(parted.length > 0 ? { parted } : {}),
+      body,
+      interval,
+      holder: -1,
+      ...(root ? storeRoot(root.first) : { place: null, attitude: null }),
+      coordinates,
+      still: given
+        ? given.still.slice()
+        : Float64Array.from(rig.coordinates, ({ rest }) => rest),
     };
   });
 }

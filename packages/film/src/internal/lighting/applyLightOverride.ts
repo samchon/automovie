@@ -1,8 +1,9 @@
 import type {
-  IAutoMovieLightBase,
   IAutoMovieLight,
-  IAutoMovieTransform,
+  IAutoMovieLightBase,
   IAutoMovieLightOverride,
+  IAutoMovieLightPattern,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 /**
@@ -27,10 +28,11 @@ export function applyLightOverride(
     case "directional":
       return { ...base, type: "directional" };
     case "point":
-      return { ...base, type: "point", range: override.range ?? light.range };
+      return { ...base, ...lightPattern(light), type: "point", range: override.range ?? light.range };
     case "spot":
       return {
         ...base,
+        ...lightPattern(light),
         type: "spot",
         range: override.range ?? light.range,
         coneAngle: override.coneAngle ?? light.coneAngle,
@@ -44,6 +46,14 @@ export function applyLightOverride(
         height: override.height ?? light.height,
       };
   }
+}
+
+// No track writes the pattern, so the light keeps the staged one.
+function lightPattern(light: IAutoMovieLightPattern): IAutoMovieLightPattern {
+  return {
+    ...(light.distribution === undefined ? {} : { distribution: light.distribution }),
+    ...(light.picture === undefined ? {} : { picture: light.picture }),
+  };
 }
 
 // Preserve staged transform identity when neither animated channel moved.

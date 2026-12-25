@@ -1,3 +1,4 @@
+import { DECK_GUARD } from "../../internal/vehicle-structures/DECK_GUARD";
 import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
@@ -6,7 +7,6 @@ import { partReaches } from "./internal/partReaches";
 /** A short deck whose guardrail is wholly its author's. */
 const lowDeck = (changes: Partial<AutoMovieArchetypeDeck.IParams> = {}) =>
   AutoMovieArchetypeDeck.create({
-    location: { file: "src/executable/cases/deckCases.ts", line: 8, column: 3 },
     length: 2,
     beam: 1.2,
     plate: 0.01,
@@ -26,7 +26,6 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
   "deck-4-by-1.4": {
     create: () =>
       AutoMovieArchetypeDeck.create({
-        location: { file: "src/executable/cases/deckCases.ts", line: 10, column: 7 },
         length: 4,
         beam: 1.4,
         plate: 0.02,
@@ -51,7 +50,7 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["rail-left-1"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.23,
+        equals: DECK_GUARD.lowest,
         within: 1e-12,
       },
       {
@@ -64,7 +63,6 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
   "deck-3-by-1.4": {
     create: () =>
       AutoMovieArchetypeDeck.create({
-        location: { file: "src/executable/cases/deckCases.ts", line: 47, column: 7 },
         length: 3,
         beam: 1.4,
         plate: 0.02,
@@ -78,7 +76,7 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["stanchion-left-1"] },
           along: "z",
         },
-        equals: 1.5,
+        equals: DECK_GUARD.spacing,
         within: 1e-12,
       },
     ],

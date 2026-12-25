@@ -13,7 +13,7 @@ import { environmentRig } from "./environmentRig";
 
 const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
-function thing(id: string, geometry: IAutoMovieEnvironmentCollisionShape["geometry"], material: string | null = null): IAutoMovieEnvironmentCollisionShape {
+function thing(id: string, geometry: IAutoMovieEnvironmentCollisionShape["geometry"], material: IAutoMovieEnvironmentCollisionShape["material"] = null): IAutoMovieEnvironmentCollisionShape {
   return {
     id, entryId: id, partId: null, anchored: true, material, geometry,
     frame: { ...still, position: { x: 4, y: 0.5, z: 0 } },
@@ -27,7 +27,7 @@ function ground(
   return thing("yard/lawn", {
     kind: "ground", spaceId: "yard", surfaceId: "lawn", key: "lawn", rule, holes,
     boundary: [{ x: 0, z: 0 }, { x: 6, z: 0 }, { x: 6, z: 2 }, { x: 0, z: 2 }],
-  }, "grass");
+  }, { id: "grass", friction: [{ against: "sole", static: 0.5, kinetic: 0.4, source: "a pull test" }] });
 }
 
 function read(anchored: readonly IAutoMovieEnvironmentCollisionShape[], movable: readonly IAutoMovieEnvironmentCollisionShape[] = []): Omit<IAutoMovieRig, "location"> {
@@ -45,7 +45,10 @@ describe("The rig of an environment", (): void => {
     assert.equal(rig.links[0]!.mass, null);
     assert.deepEqual(rig.links[0]!.solids.map(({ id, kind, material }) => [id, kind, material]), [["yard/lawn", "terrain", "grass"], ["wall", "box", "unknown"]]);
     assert.deepEqual(rig.sites?.map((site) => site.id), ["yard/lawn", "yard/lawn#patch", "bench/seat", "ground#contact"]);
-    assert.deepEqual(rig.materials?.map((material) => material.id), ["grass", "unknown"]);
+    assert.deepEqual(rig.materials, [
+      { id: "grass", pairs: [{ with: "sole", friction: 0.5, sliding: 0.4 }] },
+      { id: "unknown" },
+    ]);
     const admitted = admitMade(rig);
     if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
   });

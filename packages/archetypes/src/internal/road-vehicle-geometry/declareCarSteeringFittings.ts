@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { CarDimension } from "./CarDimension";
@@ -20,7 +21,7 @@ const RIM = { part: "steering-rim" } as const;
 export function declareCarSteeringFittings(
   l: ICarLayout,
   start: "key" | "button",
-): Required<ICarGroup> {
+): Required<Omit<ICarGroup, "couplings">> {
   const { horn, stalk, shroud, ignition } = l.build;
   const { hornPress, buttonPress } = l.d;
   const starter = start === "key" ? "ignition-cylinder" : "start-button";
@@ -79,7 +80,9 @@ export function declareCarSteeringFittings(
     joints: touching([
       {
         id: "hornPad",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "horn-pad", align: { y: "max" } },
         carries: ["horn-pad"],
         rides: "wheel",
@@ -97,7 +100,7 @@ export function declareCarSteeringFittings(
       start === "key"
         ? {
             id: "ignition",
-            kind: "knob",
+            kind: "hinge",
             at: { part: starter, align: { y: "max" } },
             travel: ignition.turn,
             carries: [starter],
@@ -106,7 +109,9 @@ export function declareCarSteeringFittings(
           }
         : {
             id: "startButton",
-            kind: "button",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
             at: { part: starter, align: { y: "max" } },
             travel: buttonPress,
             carries: [starter],
@@ -116,7 +121,6 @@ export function declareCarSteeringFittings(
     sites: [
       {
         id: "turnSignalGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "turn-stalk",
@@ -125,7 +129,6 @@ export function declareCarSteeringFittings(
           offset: { x: -0.5 * stalk.grip },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "precision",
         aperture: 2 * stalk.radius,
         length: stalk.grip,
       },

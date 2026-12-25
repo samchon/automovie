@@ -5,11 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BOX_BUILD } from "./BOX_BUILD";
+import { BOX_COLORS } from "./BOX_COLORS";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
 
@@ -30,11 +32,14 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const { location, id, sideHandles, flaps, load, rating, build, ...fixed } =
+  const { location, id, sideHandles, flaps, load, rating, build, colors: chosen, ...fixed } =
     params;
   const made = { ...BOX_BUILD, ...build };
+  const colors = { ...BOX_COLORS, ...chosen };
   const { bar } = made;
-  const flapped = flaps === undefined ? undefined : declareBoxFlaps(made.flapColor);
+  const flapped = flaps === undefined
+    ? undefined
+    : declareBoxFlaps(colors.flaps);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -88,12 +93,13 @@ export function createBoxArchetype(
             ]
           : []),
         {
-          terms: { height: 1, board: -4 },
+          // A floor and the top, which is two flaps over each other or one board.
+          terms: { height: 1, board: flapped === undefined ? -2 : -3 },
           minimum: 0,
           reason: "The walls stand taller than the boards over and under them.",
         },
         ...(["width", "depth"] as const).map((side) => ({
-          terms: { [side]: 1, board: -4 },
+          terms: { [side]: 1, board: -2 },
           minimum: 0,
           reason: "The walls stand apart around the hollow.",
         })),
@@ -123,7 +129,7 @@ export function createBoxArchetype(
       },
     },
     parts: [
-      ...declareHollowCarton(flapped !== undefined, made.boardColor),
+      ...declareHollowCarton(flapped !== undefined, colors.board),
       ...(load === undefined
         ? []
         : [
@@ -135,7 +141,7 @@ export function createBoxArchetype(
             },
           ]),
       ...(flapped === undefined ? [] : flapped.parts),
-      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, made.barColor)) : []),
+      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar, colors.bars)) : []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
@@ -179,17 +185,14 @@ export function createBoxArchetype(
           };
           return bars
             ? {
-                id: side.id,
-                kind: "handle",
+                id: `${side.id}Grip`,
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
-                grip: "power",
                 aperture: 2 * bar.radius,
                 length: bar.length,
               }
             : {
-                id: side.id,
-                kind: "handle",
+                id: `${side.id}Grip`,
                 symmetry: "none",
                 at: {
                   part: "box",
@@ -197,14 +200,12 @@ export function createBoxArchetype(
                   offset: { y: halfOf(height, 1) },
                   facing,
                 },
-                grip: "two-hand",
                 length: depth,
               };
         },
       ),
       {
         id: "top",
-        kind: "stack-top",
         at:
           flapped === undefined
             ? { part: "boxTop", align: { y: "max" } }
@@ -217,8 +218,7 @@ export function createBoxArchetype(
         ],
       },
       {
-        id: "front",
-        kind: "surface",
+        id: "face",
         at: {
           part: "box",
           align: { y: "min", z: "max" },
@@ -229,6 +229,17 @@ export function createBoxArchetype(
         depth: height,
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ...(flapped === undefined
+          ? []
+          : ([
+              ["leftFlap", "rightFlap"],
+              ["leftFlapEdge", "rightFlapEdge"],
+            ] as const)),
+      ]),
+    },
     physics: {
       mass: gross,
       material: "paper",
@@ -315,7 +326,7 @@ function declareBar(
   side: (typeof SIDES)[number],
   bar: AutoMovieArchetypeBox.IBar,
   color: string,
-):IAutoMovieModelElement[] {
+): IAutoMovieModelElement[] {
   const wall = { part: "box", align: { x: side.edge, y: "center" } } as const;
   const x: number = side.out * bar.stand;
   const along = (end: number): number => (end * bar.length) / 2;
@@ -348,6 +359,10 @@ function declareBar(
 }
 
 const LENGTH = {
-  minimum: 0, maximum: null, required: true, unit: "m", open: "minimum",
+  minimum: 0,
+  maximum: null,
+  required: true,
+  unit: "m",
+  open: "minimum",
   source: "Positive carton dimensions with room for the selected mounts.",
 } as const;

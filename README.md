@@ -120,10 +120,7 @@ Check out the documents on the [website](https://automovie.dev/docs/):
 
 ### 🔗 Appendix
 
-- [Gallery](https://automovie.dev/gallery/)
-  - [Scene studies](https://automovie.dev/scenes/)
-  - [Motions](https://automovie.dev/motions/)
-  - [Archetypes](https://automovie.dev/archetypes/)
+- [Archetypes](https://automovie.dev/archetypes/)
 - [⇲ API Documents](https://automovie.dev/api/)
 
 ## Sponsors

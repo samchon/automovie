@@ -7,6 +7,7 @@ import type {
 import { ICE_SKATE_REFERENCE } from "../../../internal/sport-implements/ICE_SKATE_REFERENCE";
 import { ICE_SKATE_UNITS } from "../../../internal/sport-implements/ICE_SKATE_UNITS";
 import { createIceSkateArchetype } from "../../../internal/sport-implements/createIceSkateArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** Constructs one hockey skate. */
 export namespace AutoMovieArchetypeIceSkate {
@@ -117,9 +118,24 @@ export namespace AutoMovieArchetypeIceSkate {
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Shape, number>> = ICE_SKATE_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `boot`, `toeCap`, `ankleShell`: the boot, its toe and what goes round the ankle.
+   * - `runner`, `edges`: the steel and its two ground edges.
+   * - `holders`: what holds the steel under the boot.
+   */
+  export type Colored = "boot" | "toeCap" | "ankleShell" | "runner" | "edges" | "holders";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.iceSkate;
+
   /** The author states the mass and every main section, sizes in metres. */
   export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** The whole skate's mass, kilograms. */
     mass: number;

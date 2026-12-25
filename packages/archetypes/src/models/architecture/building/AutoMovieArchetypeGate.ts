@@ -1,15 +1,18 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
+import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
 import { GATE_BUILD } from "../../../internal/building-openings/GATE_BUILD";
+import { GATE_COLORS } from "../../../internal/building-openings/GATE_COLORS";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../../internal/building-openings/GATE_UNITS";
 import { createGateArchetype } from "../../../internal/building-openings/createGateArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs a turnstile or a speed gate beside the lane it closes. */
 export namespace AutoMovieArchetypeGate {
@@ -19,6 +22,10 @@ export namespace AutoMovieArchetypeGate {
    *
    * The floor-level `passage` records the nominal lane span. The `top` surface
    * occupies the `-X` cabinet at its measured height.
+   *
+   * The gate bars the lane until its channel `release`, which stands for its
+   * reader, is above 0. Then the wings open, or the arms turn, which are caught
+   * again at the next one and never turn back beyond the last.
    *
    * @param params Required gate kind, optional lane selection and scene ID, and
    *   applicable dimensions. The default ID is `gate`.
@@ -40,13 +47,18 @@ export namespace AutoMovieArchetypeGate {
   export type Kind = "turnstile" | "speedGate";
 
   /** The admitted gate kinds in turnstile then speed-gate order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ turnstile: true, speedGate: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    turnstile: true,
+    speedGate: true,
+  });
 
   /**
    * Width labels in millimetres. Turnstiles use `457`, `508` or `559` and speed
    * gates use `615` or `915`.
    */
-  export type Passage = "457" | "508" | "559" | "615" | "915";
+  export type Passage = {
+    [K in Kind]: keyof (typeof GATE_PASSAGES)[K];
+  }[Kind];
 
   /** Catalogue nominal lane spans recorded in metres by kind and width label. */
   export const PASSAGES: Readonly<
@@ -98,7 +110,7 @@ export namespace AutoMovieArchetypeGate {
    * to that kind.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /** Selects the cabinet and barrier arrangement and its measurement bands. */
@@ -119,6 +131,9 @@ export namespace AutoMovieArchetypeGate {
 
     /** What the gate is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a gate is made to, metres unless stated. */
@@ -144,25 +159,31 @@ export namespace AutoMovieArchetypeGate {
       gap: number;
       swing: number;
     };
-
-    /** Colour of the cabinets, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the arms, the hub and the posts, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of a speed gate's wings, as `#rrggbb`. */
-    wingColor: string;
   }
 
   /** The build a gate takes where the author states none. */
   export const BUILD: Readonly<IBuild> = GATE_BUILD;
 
   /**
+   * What of a gate has a color of its own:
+   *
+   * - `cabinet`: the cabinets.
+   * - `metal`: the arms, the hub and the posts.
+   * - `wing`: a speed gate's wings.
+   */
+  export type Colored = "cabinet" | "metal" | "wing";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = GATE_COLORS;
+
+  /**
    * Free dimensions by gate kind. The lane width comes from the catalogue
    * selection.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = GATE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

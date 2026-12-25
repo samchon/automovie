@@ -1,0 +1,231 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
+
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
+import { HUMAN_FACE_MOTIONS } from "./HUMAN_FACE_MOTIONS";
+import { HUMAN_FACE_PLACES } from "./HUMAN_FACE_PLACES";
+import type { IHumanFaceMotion } from "./IHumanFaceMotion";
+import type { IHumanFacePlace } from "./IHumanFacePlace";
+import type { IHumanFaceRegion } from "./IHumanFaceRegion";
+import type { IHumanFaceSideStations } from "./IHumanFaceSideStations";
+import type { IHumanFaceStations } from "./IHumanFaceStations";
+import { centreHumanLip } from "./centreHumanLip";
+import { sideHumanFaceStations } from "./sideHumanFaceStations";
+
+/**
+ * Move the skin of a person's face as its muscles do, one target for each channel.
+ *
+ * The places of `HUMAN_FACE_PLACES` are found on this face by its own stations. Each motion states
+ * how far some of them go, in distances between this person's eyes, and one smooth field through
+ * these shifts moves the skin between them and dies out round them. A vertex keeps the part of the
+ * shift that `mobility` leaves it.
+ *
+ * The lips touch without being joined, so a distance across the mouth would tie them together. A
+ * fourth coordinate parts them: it grows from the corners of the mouth to its middle, one way for the
+ * upper lip and the other way for the lower one, and dies out towards the nose and the chin.
+ *
+ * Calculated: one small system of equations for each motion, a row for each stated place. Nothing is
+ * iterated.
+ *
+ * @reference H. Wendland, "Piecewise polynomial, positive definite and compactly supported radial
+ *   functions of minimal degree", Adv. Comput. Math. 4, 1995, 389-396, doi:10.1007/BF02123482: the
+ *   field of the shifts, whose system always has a solution in up to five dimensions.
+ *
+ * @param input The skin of the head, the positions of the whole skin in metres, the stations of the
+ *   face, what each vertex of the region keeps of a shift, 0 to 1, and the greatest error of a point
+ *   that is allowed, metres.
+ * @param notes Hears of each motion whose places are not all apart on this face. Places that are one
+ *   move together by the mean of their shifts.
+ * @returns The shifts of each channel, named by it, by rising vertex.
+ */
+export function moveHumanFaceSkin({ region, positions, stations, mobility, accuracy }: {
+  readonly region: IHumanFaceRegion;
+  readonly positions: ArrayLike<number>;
+  readonly stations: IHumanFaceStations;
+  readonly mobility: Float64Array;
+  readonly accuracy: number;
+}, notes: IAutoMovieConstructionDiagnostic[]): IAutoMovieMeshMorphTarget[] {
+  const leastShift: number = leastHumanShift(accuracy);
+  const sides: Readonly<Record<1 | -1, IHumanFaceSideStations>> = {
+    1: sideHumanFaceStations(stations, 1),
+    [-1]: sideHumanFaceStations(stations, -1),
+  };
+  const unit: number = V.distance(sides[1].globe, mirror(sides[-1].globe));
+  const reach: number = REACH * unit;
+  const { vertices, lips }: IHumanFaceRegion = region;
+  const points: Float64Array = new Float64Array(4 * vertices.length);
+  vertices.forEach((v: number, row: number): void => {
+    const at: AutoMovieVector3Tuple = [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
+    points.set([...at, part(at, lips[row]!)], 4 * row);
+  });
+
+  /** The fourth coordinate, half the reach of the field in the middle of a lip. */
+  function part([, y, z]: AutoMovieVector3Tuple, lip: number): number {
+    const { stomion, subnasale, sublabiale }: IHumanFaceSideStations = sides[1];
+    const end: number = lip > 0 ? subnasale[1] : sublabiale[1];
+    return lip * 0.5 * reach * centreHumanLip(Math.abs(z), sides[1], LIP) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(end, stomion[1], y);
+  }
+
+  const known: Map<string, ICentre> = new Map();
+  /** A place with the depth of the skin's vertex nearest to it. */
+  function find(name: keyof typeof HUMAN_FACE_PLACES, side: 1 | -1): ICentre {
+    const place: IHumanFacePlace = HUMAN_FACE_PLACES[name];
+    const key: string = `${name} ${side}`;
+    const found: ICentre | undefined = known.get(key);
+    if (found !== undefined) return found;
+    const at: AutoMovieVector3Tuple = [0, 0, 0];
+    for (const [station, share] of Object.entries(place.of) as [keyof IHumanFaceSideStations, number][])
+      for (let k: number = 0; k < 3; ++k) at[k]! += share * sides[side][station][k]!;
+    for (let k: number = 0; k < 3; ++k) at[k]! += unit * (place.by?.[k] ?? 0);
+    at[2] *= side;
+    let nearest: number = Infinity;
+    let depth: number = at[0];
+    for (let n: number = 0; n < vertices.length; ++n) {
+      if (mobility[n] === 0 || (place.lip !== undefined && lips[n] !== place.lip)) continue;
+      const far: number = Math.hypot(points[4 * n]! - at[0], points[4 * n + 1]! - at[1], points[4 * n + 2]! - at[2]);
+      if (far >= nearest) continue;
+      nearest = far;
+      depth = points[4 * n]!;
+    }
+    const centre: ICentre = [depth, at[1], at[2], part([depth, at[1], at[2]], place.lip ?? 0)];
+    known.set(key, centre);
+    return centre;
+  }
+
+  /** Whether a place lies on the median plane, where both sides are one. */
+  function single(name: keyof typeof HUMAN_FACE_PLACES): boolean {
+    const place: IHumanFacePlace = HUMAN_FACE_PLACES[name];
+    return (place.by?.[2] ?? 0) === 0 &&
+      Object.keys(place.of).every((station): boolean => MEDIAN.has(station as keyof IHumanFaceSideStations));
+  }
+
+  /** One field through the shifts of some places, written as a target. */
+  function move(name: string, stated: readonly IStated[]): IAutoMovieMeshMorphTarget {
+    const groups: IGroup[] = [];
+    for (const one of stated) {
+      const centre: ICentre = find(one.place, one.side);
+      const same: IGroup | undefined = groups.find((group: IGroup): boolean =>
+        Math.hypot(...centre.map((x: number, k: number): number => x - group.centre[k]!)) < leastShift);
+      if (same === undefined) groups.push({ centre, stated: [one] });
+      else same.stated.push(one);
+    }
+    for (const { stated: met } of groups)
+      if (met.length > 1) notes.push({
+        node: name,
+        contract: "the places of a motion lie apart",
+        detail: `${met.map(({ place }): string => place).join(" and ")} are one place on this face, which moves by the mean of their shifts.`,
+      });
+    const centres: ICentre[] = groups.map(({ centre }): ICentre => centre);
+    const near = (at: ArrayLike<number>, row: number, centre: ICentre): number => {
+      const d: number = Math.hypot(
+        at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
+        at[4 * row + 2]! - centre[2], at[4 * row + 3]! - centre[3],
+      ) / reach;
+      return d >= 1 ? 0 : AutoMovieGeometryMath.pow(1 - d, 5) * (5 * d + 1);
+    };
+    const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(
+      centres.map((a: ICentre): number[] => centres.map((b: ICentre): number => near(a, 0, b))),
+    );
+    // The system of places that lie apart always has a solution.
+    const pulls: number[][] = [0, 1, 2].map((k: number): number[] =>
+      solve!(groups.map(({ stated: met }): number =>
+        unit * met.reduce((sum: number, { shift }): number => sum + shift[k]!, 0) / met.length)),
+    );
+    const moved: number[] = [];
+    const shifts: number[] = [];
+    vertices.forEach((v: number, row: number): void => {
+      const shift: AutoMovieVector3Tuple = [0, 0, 0];
+      centres.forEach((centre: ICentre, n: number): void => {
+        const share: number = near(points, row, centre);
+        if (share !== 0) for (let k: number = 0; k < 3; ++k) shift[k]! += share * pulls[k]![n]!;
+      });
+      const kept: AutoMovieVector3Tuple = [
+        shift[0] * mobility[row]!, shift[1] * mobility[row]!, shift[2] * mobility[row]!,
+      ];
+      if (Math.hypot(...kept) < leastShift) return;
+      moved.push(v);
+      shifts.push(...kept);
+    });
+    return { name, indices: moved, positions: shifts, normals: null };
+  }
+
+  return Object.entries(HUMAN_FACE_MOTIONS).flatMap(([name, motion]): IAutoMovieMeshMorphTarget[] => {
+    if (motion.sides !== "each") {
+      const all: readonly IStated[] = [
+        ...state(motion.shifts, 1),
+        ...state(motion.shifts, -1).filter(({ place }) => !single(place)),
+      ];
+      // One side states the same places, so its field is a part of the whole one: its own shifts,
+      // half of those between the sides, and none across.
+      const part = (side: 1 | -1): readonly IStated[] => all.map((one: IStated): IStated => {
+        const share: number = single(one.place) ? 0.5 : one.side === side ? 1 : 0;
+        const [x, y, z]: AutoMovieVector3Tuple = one.shift;
+        return { ...one, shift: [share * x, share * y, share * z] };
+      });
+      return [
+        move(name, all),
+        ...(motion.sides === "both" ? [move(`${name}Right`, part(1)), move(`${name}Left`, part(-1))] : []),
+      ];
+    }
+    return ([[1, "Right"], [-1, "Left"]] as const).map(([side, suffix]): IAutoMovieMeshMorphTarget =>
+      move(`${name}${suffix}`, [
+        ...state(motion.shifts, side),
+        ...state(motion.across ?? {}, side === 1 ? -1 : 1),
+      ]));
+  });
+}
+
+/** A place forward, up and to the right, and its way off the line between the lips, metres. */
+type ICentre = readonly [number, number, number, number];
+
+/** The places of a motion that are one on this face. */
+interface IGroup {
+  readonly centre: ICentre;
+  readonly stated: IStated[];
+}
+
+/** A place on one side of the face and its shift in the figure's frame. */
+interface IStated {
+  readonly place: keyof typeof HUMAN_FACE_PLACES;
+  readonly side: 1 | -1;
+  readonly shift: AutoMovieVector3Tuple;
+}
+
+function state(shifts: IHumanFaceMotion.IShifts, side: 1 | -1): IStated[] {
+  return (Object.entries(shifts) as [IStated["place"], AutoMovieVector3Tuple][]).map(
+    ([place, [forward, up, out]]): IStated => ({ place, side, shift: [forward, up, side * out] }),
+  );
+}
+
+function mirror([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  return [x, y, -z];
+}
+
+/**
+ * How far from a place its shift reaches, in distances between the eyes.
+ *
+ * Derived: with the shifts. Of reaches from 0.5 to 1.6, 0.7 and 0.9 leave the least of the measured
+ * motions with the same places, and 0.9 asks for the fewest of them.
+ */
+const REACH: number = 0.9;
+
+/**
+ * The lips are wholly parted up to this share of the way from the middle to the corner of the mouth.
+ *
+ * Own: about where the two red parts begin to taper.
+ */
+const LIP: number = 0.6;
+
+/** The stations on the median plane. */
+const MEDIAN: ReadonlySet<keyof IHumanFaceSideStations> = new Set([
+  "nasion", "pronasale", "subnasale", "stomion", "labraleInferius", "sublabiale", "pogonion", "menton",
+] as const);

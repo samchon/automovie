@@ -1,34 +1,40 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanEyeGlobe,
-  IAutoMovieHumanFaceLandmarks,
+  IAutoMovieHumanFace,
+  IAutoMovieHumanJointRange,
   IAutoMovieHumanOralAnatomy,
-  IAutoMovieHumanPreparedSkinJaw,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinPreparationStage,
+  IAutoMovieModel,
 } from "@automovie/interface";
 
+import type { IBoneEnd } from "../body-correctives/IBoneEnd";
+import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
-import type { IHumanStageKeeper } from "./IHumanStageKeeper";
+import type { IHumanEyePiece } from "./IHumanEyePiece";
+import type { IHumanJawLimits } from "./IHumanJawLimits";
+import type { IHumanSkinChain } from "./IHumanSkinChain";
+import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
+import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
-  /**
-   * Complete left eye, limb and digit frames, keyed like the right side.
-   * Use world millimetres with +X forward, +Y up and +Z anatomical right.
-   * Omission reflects the right side across the midsagittal plane.
-   */
-  leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
-
   /** Revision key identifying the shape input (default `"default"`). */
   revision?: string;
 
-  /** Skeleton id published in `skeleton.id` (default `"human-realistic"`). */
+  /** Name of the rig that the skin is bound to. Without it the preparation's own name holds. */
   skeletonId?: string;
 
   /** Bake and resolve skin contact by default. */
   contact?: boolean;
+
+  /**
+   * Greatest error of a point of the drawn skin that is allowed, metres. Without it
+   * `HUMAN_SKIN_ACCURACY` holds.
+   *
+   * @exclusiveMinimum 0
+   */
+  accuracy?: number;
 
   /**
    * Receive elapsed milliseconds after each cold stage. Observer work is
@@ -38,7 +44,7 @@ export interface IPrepareHumanSkinOptions {
 
   /**
    * Optional bounded sub-stage profiling observer for cold preparation hot
-   * loops (`bodyTransfer`, `bodyWeights`, `faceBinding`, `lining`,
+   * loops (`bodyWeights`, `faceBinding`, `lining`,
    * `faceUnits`, `model`). Emits aggregated sub-stage timings and
    * repeated-work counters only when supplied; observer work is excluded from
    * parent stage clocks and function-valued options are omitted from content
@@ -59,37 +65,26 @@ export interface IPrepareHumanSkinOptions {
   /** Keep the results of stages. The skin is the same. */
   keep?: IHumanStageKeeper;
 
-  /** Lash and contact stations in mm per continuous lid and pocket chart. */
-  lidMargins?: Readonly<Record<string, {
-    readonly anterior: number;
-    readonly posterior: number;
-  }>>;
-
   /**
-   * Independent globes in metres. A name ending in `.mirror` binds to
-   * `leftEye`, the other to `rightEye`. Either side may be omitted. Only
+   * The globes of the eyes. Either side may be omitted. Only
    * a supplied globe with lid bindings replaces that side's carried shapes.
    */
-  eyePieces?: readonly {
-    name: string;
-    positions: readonly number[];
-    indices: readonly number[];
-  }[];
-
-  /** Measures of the globes, which place the iris and the pupil. Without them the mean of adults holds. */
-  eyeGlobe?: IAutoMovieHumanEyeGlobe.IDimensions;
+  eyePieces?: readonly IHumanEyePiece[];
 
   /**
-   * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`
-   * follow `head`. The lower teeth and gum follow `jaw`. The tongue blends
-   * the jaw with tongue helpers. Its rest thickness sets the half-amplitude
-   * wavelength of the strain correction and the reach of consonant contact.
+   * The teeth, the gums and the tongue. The tongue bends with the chain
+   * `tongue`, which follows from `mouth`.
    */
-  mouthPieces?: readonly {
-    name: string;
-    positions: readonly number[];
-    indices: readonly number[];
-  }[];
+  mouthPieces?: readonly IHumanSkinPiece[];
+
+  /** Further parts, such as a beard, a trunk or a wing. The skin gives them after those of the mouth. */
+  pieces?: readonly IHumanSkinPiece[];
+
+  /** The chains of links that these parts bend with. Each name is its own and none is `tongue`. */
+  chains?: readonly IHumanSkinChain[];
+
+  /** Materials of these parts beside those that every skin has. */
+  materials?: IAutoMovieModel["materials"];
 
   /**
    * The mouth whose fissure the skin opens (millimetres): its teeth place the
@@ -98,14 +93,26 @@ export interface IPrepareHumanSkinOptions {
    */
   mouth: IAutoMovieHumanOralAnatomy;
 
-  /** Registered recipient jaw motion. Omission selects the unmeasured chord calibration. */
-  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
+  /** How far this person's jaw goes. Without it the means of adults hold. */
+  jaw?: IHumanJawLimits;
+
+  /** How far this person's eyes turn. Without it the measured adults hold. */
+  eyeTurn?: IAutoMovieHumanFace["eyeTurn"];
+
+  /** Joints of this person that go otherwise than usual. Without it all have the usual ranges. */
+  jointRanges?: readonly IAutoMovieHumanJointRange[];
+
+  /** The bone ends that this person's bent hinges bare. Without them the skin over a hinge stays as the blend bends it. */
+  boneEnds?: readonly IBoneEnd[];
+
+  /** This person's own strength of the motions of the face. Without it each is the usual one. */
+  gains?: IAutoMovieHumanFace["gains"];
 
   /**
-   * The face's landmarks (millimetres), which register MakeHuman's HM08 face
-   * onto the skin: its targets and its `head` and `jaw` weights.
+   * The face's landmarks (millimetres), which register the measured face units
+   * onto the skin: their targets and their `head` and `jaw` weights.
    */
-  faceLandmarks: IAutoMovieHumanFaceLandmarks;
+  faceLandmarks: IHumanFaceStations;
 
   /**
    * The realization's geometry diagnostics, retained on the prepared skin as

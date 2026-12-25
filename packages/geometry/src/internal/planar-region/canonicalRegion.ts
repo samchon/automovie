@@ -1,13 +1,14 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieVector2,
   IAutoMovieRegionRing,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { planarRegionFailure } from "./planarRegionFailure";
+import type { IRegionCorner } from "./IRegionCorner";
+import { admitRegionRings } from "./admitRegionRings";
 
 /**
  * Validate one planar region and lay its rings out canonically, without cutting
@@ -17,7 +18,8 @@ import { planarRegionFailure } from "./planarRegionFailure";
  * hole clockwise by reversing a ring when its signed area disagrees, and the
  * rings are concatenated outer first, then holes in declared order.
  * `sourceIndices` records each canonical point's index in the flattened input.
- * The input rings are only read.
+ * Where a hole touches another ring, both have the corner, and both name the one
+ * of the input that comes first at that place. The input rings are only read.
  *
  * `label` names the region in the returned diagnostic, so `triangulateRegion`
  * says `polygon` while a loft names the failing section, and the author learns
@@ -34,37 +36,24 @@ export function canonicalRegion(
   holes: ReadonlyArray<readonly IAutoMovieVector2[]>,
   label: string,
 ): IAutoMovieResult<Omit<IAutoMovieRegionTriangulation, "triangles">, IAutoMovieGeometryError, null> {
-  const failure = planarRegionFailure({ outer, holes }, label);
-  if (failure !== null) return failure;
+  const admitted = admitRegionRings({ outer, holes }, label);
+  if (!admitted.success) return admitted;
   const points: IAutoMovieVector2[] = [];
   const sourceIndices: number[] = [];
   const rings: IAutoMovieRegionRing[] = [];
   let area: number = 0;
-  [outer, ...holes].forEach(
-    (ring: readonly IAutoMovieVector2[], index: number): void => {
-      const copy: IAutoMovieVector2[] = ring.map(
-        (point: IAutoMovieVector2): IAutoMovieVector2 => ({
-          x: point.x,
-          y: point.y,
-        }),
-      );
-      const local: number[] = copy.map(
-        (_point: IAutoMovieVector2, at: number): number => at,
-      );
+  admitted.value.forEach(
+    (ring: IRegionCorner[], index: number): void => {
       // Reversal maps corner k to corner size - 1 - k. A loft refuses sections
       // whose rings disagree in winding, so every section is reversed or none
       // is, and corner k of one section still answers to corner k of the next.
-      if (measurePlanarArea(copy) > 0 !== (index === 0)) {
-        copy.reverse();
-        local.reverse();
+      if (measurePlanarArea(ring) > 0 !== (index === 0)) ring.reverse();
+      rings.push({ start: points.length, count: ring.length });
+      for (const { x, y, source } of ring) {
+        points.push({ x, y });
+        sourceIndices.push(source);
       }
-      const start: number = points.length;
-      rings.push({ start, count: copy.length });
-      copy.forEach((point: IAutoMovieVector2, at: number): void => {
-        points.push(point);
-        sourceIndices.push(start + local[at]!);
-      });
-      area += measurePlanarArea(copy);
+      area += measurePlanarArea(ring);
     },
   );
   return { success: true, value: { points, sourceIndices, rings, area } };

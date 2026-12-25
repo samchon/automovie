@@ -1,6 +1,5 @@
 import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,22 +25,22 @@ export interface IMotionFixtureTrack {
 export interface IMotionFixture {
   nodes: IMotionFixtureNode[];
   tracks: IMotionFixtureTrack[];
-  bones: Map<AutoMovieHumanoidBone, number>;
+  bones: Map<string, number>;
 }
 
 /** How a rig is authored. None of it changes the posture it shows. */
 export interface IMotionFixtureOptions {
   /** World rest rotation of a bone's node; identity when absent. */
-  axes?: (bone: AutoMovieHumanoidBone) => IAutoMovieQuaternion;
+  axes?: (bone: string) => IAutoMovieQuaternion;
 
   /** World rotation of a static node inserted halfway above a bone. */
-  helpers?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieQuaternion>>;
+  helpers?: Partial<Record<string, IAutoMovieQuaternion>>;
 }
 
 /** Bones in parent-first order with world offsets in metres, in a T-pose. */
 export const MOTION_FIXTURE_BONES: readonly (readonly [
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidBone | null,
+  string,
+  string | null,
   readonly [number, number, number],
 ])[] = [
   ["hips", null, [0, 1, 0]],
@@ -68,7 +67,7 @@ export const MOTION_FIXTURE_TIMES: readonly number[] = [0, 0.5, 1];
 /** Degrees at each time about one world axis, by bone. */
 export const MOTION_FIXTURE_TURNS: Partial<
   Record<
-    AutoMovieHumanoidBone,
+    string,
     readonly ["x" | "y" | "z", readonly [number, number, number]]
   >
 > = {
@@ -99,11 +98,11 @@ export const MOTION_FIXTURE_HIPS: readonly (readonly [
  * the way from one key to the next.
  */
 export function motionFixtureTurn(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   key: number,
   fraction: number = 0,
 ): IAutoMovieQuaternion {
-  const turn: (typeof MOTION_FIXTURE_TURNS)[AutoMovieHumanoidBone] =
+  const turn: (typeof MOTION_FIXTURE_TURNS)[string] =
     MOTION_FIXTURE_TURNS[bone];
   if (turn === undefined) return Quaternion.identity();
   const from: number = turn[1][key]!;
@@ -128,7 +127,7 @@ export function createMotionFixture({
   const nodes: IMotionFixtureNode[] = [];
   const worlds: IAutoMovieQuaternion[] = [];
   const tracks: IMotionFixtureTrack[] = [];
-  const bones: Map<AutoMovieHumanoidBone, number> = new Map();
+  const bones: Map<string, number> = new Map();
   function add(
     name: string,
     parent: number | null,

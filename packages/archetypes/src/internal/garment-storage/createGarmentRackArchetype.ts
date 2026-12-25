@@ -7,17 +7,17 @@ import type {
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { touching } from "../contact-surfaces/touching";
+import { GARMENT_STORAGE_COLORS } from "./GARMENT_STORAGE_COLORS";
 import { drawGarmentStorage } from "./drawGarmentStorage";
-
-type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
-type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** A steel-tube garment rack: two posts on feet, a hanging rail and a lower rail. */
 export function createGarmentRackArchetype(
   params: AutoMovieArchetypeGarmentStorage.IGarmentRackParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const painted = { ...GARMENT_STORAGE_COLORS, ...params.colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -42,7 +42,7 @@ export function createGarmentRackArchetype(
       from: { part: null, offset: { x: mul(-1, postX), y } },
       to: { part: null, offset: { x: postX, y } },
     },
-    color: "#8a8f96",
+    color: painted.rail,
   });
   const post = (
     side: "left" | "right",
@@ -57,7 +57,7 @@ export function createGarmentRackArchetype(
         from: { part: null, offset: { x, y: postRadius } },
         to: { part: null, offset: { x, y: railY } },
       },
-      color: "#55595f",
+      color: painted.frame,
     },
     {
       id: `foot-${side}`,
@@ -68,7 +68,7 @@ export function createGarmentRackArchetype(
         from: { part: null, offset: { x, y: postRadius, z: mul(-1, footZ) } },
         to: { part: null, offset: { x, y: postRadius, z: footZ } },
       },
-      color: "#55595f",
+      color: painted.frame,
     },
   ];
   const postGrip = (
@@ -76,7 +76,6 @@ export function createGarmentRackArchetype(
     part: string,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "bar",
     symmetry: "round",
     at: {
       part,
@@ -99,6 +98,10 @@ export function createGarmentRackArchetype(
         from: ["foot-left", "foot-right", "rail"],
       },
     ],
+    // The posts stand in the feet, and the rails end in the posts' axes.
+    fits: [
+      { parts: ["post-left", "post-right", "foot-left", "foot-right", "rail", "lower-rail"], depth: postRadius },
+    ],
     parts: [
       ...post("left", postX),
       ...post("right", mul(-1, postX)),
@@ -106,10 +109,9 @@ export function createGarmentRackArchetype(
       rail("lower-rail", lowerRailHeight),
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "rail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rail",
@@ -121,7 +123,16 @@ export function createGarmentRackArchetype(
       },
       postGrip("leftPost", "post-left"),
       postGrip("rightPost", "post-right"),
-    ],
+    ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftPost", "rightPost"],
+      ]),
+    },
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
+type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

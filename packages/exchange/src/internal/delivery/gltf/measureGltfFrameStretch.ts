@@ -2,8 +2,6 @@ import type { IAutoMovieExportObservation } from "@automovie/interface";
 
 import { measureLength3 } from "./measureLength3";
 
-type Vector = [number, number, number];
-
 /**
  * How far a stretched placement separates the stored tangent frame from the gradients
  * of the texture axes, which place a relief on the drawn surface.
@@ -40,8 +38,16 @@ export function measureGltfFrameStretch(
   let ratio: number = 0;
   let flattened: number = 0;
   for (let i: number = 0; 3 * i < normals.length; ++i) {
-    const n: Vector = [normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!];
-    const t: Vector = [tangents[4 * i]!, tangents[4 * i + 1]!, tangents[4 * i + 2]!];
+    const n: Vector = [
+      normals[3 * i]!,
+      normals[3 * i + 1]!,
+      normals[3 * i + 2]!,
+    ];
+    const t: Vector = [
+      tangents[4 * i]!,
+      tangents[4 * i + 1]!,
+      tangents[4 * i + 2]!,
+    ];
     const sign: number = tangents[4 * i + 3]!;
     const normal: Vector = unit(move(dual, n));
     const first: Vector = unit(move([a, b, c], t));
@@ -64,10 +70,24 @@ export function measureGltfFrameStretch(
     }
   }
   return [
-    { type: "measured", metric: "angle-rad", maximum: angle, bound: null, witness: ["vertex", String(turned)] },
-    { type: "measured", metric: "scale", maximum: ratio, bound: null, witness: ["vertex", String(flattened)] },
+    {
+      type: "measured",
+      metric: "angle-rad",
+      maximum: angle,
+      bound: null,
+      witness: ["vertex", String(turned)],
+    },
+    {
+      type: "measured",
+      metric: "scale",
+      maximum: ratio,
+      bound: null,
+      witness: ["vertex", String(flattened)],
+    },
   ];
 }
+
+type Vector = [number, number, number];
 
 function cross(p: Vector, q: Vector): Vector {
   return [

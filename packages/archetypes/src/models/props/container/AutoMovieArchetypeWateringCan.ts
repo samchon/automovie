@@ -5,9 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 import { WATERING_CAN_REFERENCE } from "../../../internal/watering-can/WATERING_CAN_REFERENCE";
 import { WATERING_CAN_UNITS } from "../../../internal/watering-can/WATERING_CAN_UNITS";
 import { createWateringCanArchetype } from "../../../internal/watering-can/createWateringCanArchetype";
+import { WATERING_CAN_COLORS } from "../../../internal/watering-can/WATERING_CAN_COLORS";
+import { WATERING_CAN_BUILD } from "../../../internal/watering-can/WATERING_CAN_BUILD";
 
 /** Declares a watering can with two handles, an inclined spout and a rose. */
 export namespace AutoMovieArchetypeWateringCan {
@@ -20,9 +23,12 @@ export namespace AutoMovieArchetypeWateringCan {
    * outlet, and runs straight to its end `spoutRise` higher and `spoutReach`
    * farther out, where it carries a rose.
    *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, lets
+   * water out of the rose, one even thread from each hole.
+   *
    * @param params Source location, optional scene ID and the authored
    *   dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -38,18 +44,18 @@ export namespace AutoMovieArchetypeWateringCan {
   /**
    * Places of the can:
    *
-   * - `rearHandle`: the upright bar at the back, gripped from behind.
-   * - `topHandle`: the bar over the cover, running along `Z`, taken from above.
-   * - `spout`: the mouth at the end of the spout, pointing along it.
+   * - `rearGrip`: the upright bar at the back, gripped from behind.
+   * - `topGrip`: the bar over the cover, running along `Z`, taken from above.
+   * - `mouth`: the mouth at the end of the spout, pointing along it.
    * - `roseHead`: the face of the rose, pointing along the spout.
-   * - `fillOpening`: the round opening in the cover, `+Y` into the can.
+   * - `fillMouth`: the round opening in the cover, `+Y` into the can.
    */
   export type Affordance =
-    | "rearHandle"
-    | "topHandle"
-    | "spout"
+    | "rearGrip"
+    | "topGrip"
+    | "mouth"
     | "roseHead"
-    | "fillOpening";
+    | "fillMouth";
 
   /**
    * Authored measurements, metres except `mass` in kilograms:
@@ -69,6 +75,7 @@ export namespace AutoMovieArchetypeWateringCan {
    * - `topHandleSpan`: the distance between the top handle's two feet.
    * - `gripLength`: the straight bar the holder's hand needs on either handle.
    * - `gripClearance`: the room the holder's fingers need behind either bar.
+   *   Either is checked only where it is stated.
    * - `mass`: the empty can.
    */
   export type AuthoredDimension =
@@ -109,22 +116,71 @@ export namespace AutoMovieArchetypeWateringCan {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WATERING_CAN_UNITS;
 
-  /** No dimension has a measured range; every value is authored. */
+  /** No dimension has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
   /**
-   * One authored can for display and for callers without a measured specimen.
-   * Pass it, or your own, to {@link create}.
+   * One can for display and for callers without a measured specimen. Its sizes
+   * are estimates. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     WATERING_CAN_REFERENCE;
 
+  /** What of the can has a colour of its own. */
+  export type Colored = keyof typeof WATERING_CAN_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WATERING_CAN_COLORS;
+
+  /** The rose's face and the holes in it, a square grid of them. */
+  export interface IBuild {
+    /**
+     * How many rows there are, and as many columns.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    rows: number;
+
+    /** The outer rows' middles off the face's middle, of its radius. */
+    reach: number;
+
+    /** A hole's radius, of the face's radius. */
+    hole: number;
+
+    /** The face's thickness, of the can's wall. */
+    face: number;
+  }
+
+  /** The water that leaves the rose, all its holes together. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** The estimated face and holes. */
+  export const BUILD: Readonly<IBuild> = WATERING_CAN_BUILD;
+
+  /** The sizes of the holder's hand, which a can may go without. */
+  export type HandDimension = "gripLength" | "gripClearance";
+
   /** Source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams
+    extends Record<Exclude<AuthoredDimension, HandDimension>, number>,
+      Partial<Record<HandDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wateringCan`. */
     id?: string;
+
+    /** How the rose is pierced, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** The water that leaves the rose. Absent, nothing pours. */
+    stream?: IStream;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

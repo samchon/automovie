@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import { applyFilmMediumPass } from "./applyFilmMediumPass";
-import { applySceneMedium } from "./applySceneMedium";
+import { applySceneMedia } from "./applySceneMedia";
 import { createFilmMediumPass } from "./createFilmMediumPass";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
@@ -41,7 +41,7 @@ function host(
 
 function hazy(): THREE.Scene {
   const scene: THREE.Scene = new THREE.Scene();
-  applySceneMedium(scene, { scattering: 0.1, absorption: 0.2, anisotropy: 0 });
+  applySceneMedia(scene, [{ scattering: 0.1, absorption: 0.2, anisotropy: 0 }]);
   scene.add(new THREE.PointLight(0xffffff, 2, 10));
   return scene;
 }
@@ -63,7 +63,7 @@ describe("applyFilmMediumPass", (): void => {
     const { renderer, draws } = host(pass, prior);
     const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(6, 4);
     applyFilmMediumPass(pass, { renderer, scene: hazy(), camera: new THREE.PerspectiveCamera(), linear, index: 2 });
-    const program: THREE.RawShaderMaterial | undefined = pass.programs.get("point:none");
+    const program: THREE.RawShaderMaterial | undefined = pass.programs.get("1|point:none");
     assert.deepEqual(draws, [
       { target: pass.target, autoClear: true, material: program, scene: pass.frame },
       { target: linear, autoClear: false, material: pass.copy, scene: pass.frame },
@@ -79,7 +79,7 @@ describe("applyFilmMediumPass", (): void => {
     const pass: IFilmMediumPass = createFilmMediumPass();
     const { renderer } = host(pass, null);
     const scene: THREE.Scene = new THREE.Scene();
-    applySceneMedium(scene, { scattering: 0.1, absorption: 0.2, anisotropy: 0 });
+    applySceneMedia(scene, [{ scattering: 0.1, absorption: 0.2, anisotropy: 0 }]);
     const light: THREE.PointLight = new THREE.PointLight();
     light.castShadow = true;
     const map: THREE.WebGLCubeRenderTarget = new THREE.WebGLCubeRenderTarget(4);
@@ -89,11 +89,11 @@ describe("applyFilmMediumPass", (): void => {
     scene.add(light);
     const props = { renderer, scene, camera: new THREE.PerspectiveCamera(), linear: new THREE.WebGLRenderTarget(2, 2), index: 0 };
     applyFilmMediumPass(pass, props);
-    assert.deepEqual([...pass.programs.keys()], ["point:none"]);
+    assert.deepEqual([...pass.programs.keys()], ["1|point:none"]);
     renderer.shadowMap.enabled = true;
     applyFilmMediumPass(pass, props);
-    assert.deepEqual([...pass.programs.keys()], ["point:none", "point:point"]);
-    assert.equal(pass.programs.get("point:point")?.uniforms.uShadow0?.value, map.depthTexture);
+    assert.deepEqual([...pass.programs.keys()], ["1|point:none", "1|point:point"]);
+    assert.equal(pass.programs.get("1|point:point")?.uniforms.uShadow0?.value, map.depthTexture);
   });
 
   test("restores the renderer's target and autoClear when a draw throws", (): void => {

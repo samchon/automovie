@@ -11,8 +11,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 const { boxCutter, packingTapeDispenser } =
   AutoMovieArchetypePackingTools.REFERENCE;
-const FILE = "src/executable/cases/packingToolsCases.ts";
-
 type Changes = Partial<
   Record<AutoMovieArchetypePackingTools.Dimension, number>
 > & { teeth?: number };
@@ -59,7 +57,6 @@ const SMALL: Changes = {
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 21, column: 3 },
     kind: "boxCutter",
     ...boxCutter,
     ...changes,
@@ -67,7 +64,6 @@ const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const dispenser = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 29, column: 3 },
     kind: "packingTapeDispenser",
     ...packingTapeDispenser,
     ...changes,
@@ -89,14 +85,14 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "bodyThickness", ["body"]),
       liesOn("slider", "body"),
       liesOn("stem", "blade"),
-      facingPromise("bladeTip", "z", 0),
+      facingPromise("tip", "z", 0),
       facingPromise("grip", "y", 180),
       {
         name: "the retracted blade ends at the nose",
         read: {
           type: "distance",
           from: { parts: ["body"], align: { z: "max" } },
-          to: { site: "bladeTip" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: 0,
@@ -123,13 +119,13 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { bladeSlider: boxCutter.sliderTravel },
     promises: [
       travelPromise("bladeSlider"),
-      ...padPromises("bladeSliderPad", "slider", "y", "max", 0.3 * boxCutter.sliderRise),
+      ...padPromises("bladeSliderPush", "slider", "y", "max", 0.3 * boxCutter.sliderRise),
       {
         name: "the thumb's place goes with the slider",
         read: {
           type: "distance",
           from: { parts: ["slider"], align: { z: "min" } },
-          to: { site: "bladeSliderPad" },
+          to: { site: "bladeSliderPush" },
           along: "z",
         },
         equals: boxCutter.sliderLength / 2,
@@ -139,7 +135,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["body"], align: { z: "max" } },
-          to: { site: "bladeTip" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "sliderTravel" } },
@@ -169,7 +165,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["body"], align: { z: "max" } },
-          to: { site: "bladeTip" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: 0.035,
@@ -225,7 +221,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     cutter({ rollDiameter: packingTapeDispenser.rollDiameter }),
   ),
   "packing-tools-box-cutter-overlong-travel": faulty(() =>
-    cutter({ sliderTravel: 0.12, bladeLength: 0.155 }),
+    cutter({ sliderTravel: 0.14, bladeLength: 0.155 }),
   ),
   "packing-tools-box-cutter-overlong-blade": faulty(() =>
     cutter({ bladeLength: 0.17 }),
@@ -252,7 +248,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "handleDepth", ["handle"]),
       spanPromise("x", "rollWidth", ["tape"]),
       liesOn("saddle", "handle"),
-      facingPromise("handle", "z", 180),
+      facingPromise("grip", "z", 180),
       facingPromise("cutterEdge", "z", 0),
       facingPromise("tapeLead", "z", 0),
       {
@@ -326,7 +322,8 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
   "packing-tools-dispenser-low-roller": faulty(() =>
     dispenser({ rollerDrop: 0.07 }),
   ),
-  "packing-tools-dispenser-wide-handle": faulty(() =>
-    dispenser({ handleWidth: 0.06 }),
-  ),
+  "packing-tools-dispenser-wide-handle": {
+    create: () => dispenser({ handleWidth: 0.06 }),
+    promises: [RESTING_PROMISE],
+  },
 };

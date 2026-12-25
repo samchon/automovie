@@ -1,8 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerFilm,
-  IAutoMovieConstraintError,
-  IAutoMovieCompilerMotion,
+import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieResult,
@@ -16,6 +16,7 @@ import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
+import { continueStagedTake } from "./continueStagedTake";
 import { motionTakeConstraint } from "./motionTakeConstraint";
 import { readMotionTakeArtifact } from "./readMotionTakeArtifact";
 import { readMotionTakeSource } from "./readMotionTakeSource";
@@ -41,7 +42,7 @@ export async function prepareMotionTake(
 ): Promise<
   IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
@@ -65,7 +66,9 @@ async function prepare(
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
   const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
     await readMotionTakeSource(root, props.source, saved);
-  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [...changes];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
+    ...changes,
+  ];
   if (props.create?.mode === "branch" && recipe.branch === undefined)
     return refuse(
       "$input.create.mode",
@@ -88,11 +91,10 @@ async function prepare(
   let parent: IAutoMovieHostMotionTakeSource | undefined;
   let parentCut: IResolvedMotionTakeCut | undefined;
   let originalRequest: IAutoMovieCompilerFilm.ITake | undefined;
-  let previous: AutoMovieCompiler | undefined;
   // Whether a warning already tells what makes the take another one than the saved.
   let isExplained: boolean = changes.length !== 0;
   if (recipe.branch) {
-    previous = compiler.open(recipe.branch.source);
+    const previous: AutoMovieCompiler = compiler.open(recipe.branch.source);
     const original: IMotionTakeArtifact =
       await readMotionTakeArtifact(root, recipe.branch.artifact, previous.film);
     const originalInputs: IMotionTakeSourceRecord = await readMotionTakeSource(
@@ -200,26 +202,18 @@ async function prepare(
           });
   warnings.push(...(admitted.warnings ?? []));
   if (!admitted.success) {
-    if (artifact === undefined) return { ...admitted, value: { cut }, warnings };
+    if (artifact === undefined)
+      return { ...admitted, value: { cut }, warnings };
     if (!isExplained) warnings.push(...admitted.errors);
   }
-  let continuation: IAutoMovieCompilerMotion.IBranch | undefined;
-  if (recipe.branch?.edit && parentCut && previous) {
-    const performed = parentCut.production.performance(parentCut.occurrence.entryId);
-    warnings.push(...(performed.warnings ?? []));
-    // Without a continuation the take still plays. Only its editable copy is missing.
-    if (!performed.success) warnings.push(...performed.errors);
-    else {
-      const joined = previous.motion.author.branch(performed.value, {
-        ...recipe.branch.edit,
-        savedSecond: parentCut.occurrence.filmSecond,
-      });
-      warnings.push(...(joined.warnings ?? []));
-      if (joined.success) continuation = joined.value;
-      else warnings.push(...joined.errors);
-    }
-  }
-  const take: IAutoMovieMotionTake = admitted.success ? admitted.value : artifact!.take;
+  const restaged: ReturnType<typeof continueStagedTake> | undefined =
+    recipe.branch?.staging !== undefined && parentCut !== undefined
+      ? continueStagedTake(current, recipe.branch.staging, parentCut)
+      : undefined;
+  warnings.push(...(restaged?.findings ?? []));
+  const take: IAutoMovieMotionTake = admitted.success
+    ? admitted.value
+    : artifact!.take;
   return {
     success: true,
     value: {
@@ -227,7 +221,7 @@ async function prepare(
       take,
       recipe,
       cut,
-      ...(continuation ? { continuation } : {}),
+      ...(restaged?.value ? { restaged: restaged.value } : {}),
       ...(parent === undefined ? {} : { parent }),
       ...(parentCut === undefined ? {} : { parentCut }),
     },
@@ -240,7 +234,7 @@ async function prepare(
     expected: string,
     reason: string,
     fix: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError | IAutoMovieCompilerFinding> {
     return {
       success: false,
       value: null,

@@ -4,9 +4,6 @@ import * as THREE from "three";
 
 import type { IFilmLookTextures } from "./IFilmLookTextures";
 
-/** Texels in one row of the channels' own table, a width every device takes. */
-const ROW: number = 1024;
-
 /**
  * Put a look's tables into textures of 32-bit floats, which hold values below 0
  * and above 1. The shader reads single texels and interpolates them itself, so
@@ -14,7 +11,9 @@ const ROW: number = 1024;
  *
  * @throws When the look has a fault, naming it.
  */
-export function createFilmLookTextures(look: IAutoMovieFilmLook): IFilmLookTextures {
+export function createFilmLookTextures(
+  look: IAutoMovieFilmLook,
+): IFilmLookTextures {
   const fault: string | null = AutoMovieFilmLook.findFault(look);
   if (fault !== null) throw new Error(fault);
   const { curves, lattice }: IAutoMovieFilmLook = look;
@@ -44,9 +43,19 @@ export function createFilmLookTextures(look: IAutoMovieFilmLook): IFilmLookTextu
   };
 }
 
-function texels(values: readonly number[], count: number): Float32Array<ArrayBuffer> {
+/** Texels in one row of the channels' own table, a width every device takes. */
+const ROW: number = 1024;
+
+function texels(
+  values: readonly number[],
+  count: number,
+): Float32Array<ArrayBuffer> {
   const out: Float32Array<ArrayBuffer> = new Float32Array(4 * count);
-  for (let from: number = 0, to: number = 0; from < values.length; from += 3, to += 4) {
+  for (
+    let from: number = 0, to: number = 0;
+    from < values.length;
+    from += 3, to += 4
+  ) {
     out[to] = values[from]!;
     out[to + 1] = values[from + 1]!;
     out[to + 2] = values[from + 2]!;
@@ -54,7 +63,9 @@ function texels(values: readonly number[], count: number): Float32Array<ArrayBuf
   return out;
 }
 
-function prepare<T extends THREE.DataTexture | THREE.Data3DTexture>(texture: T): T {
+function prepare<T extends THREE.DataTexture | THREE.Data3DTexture>(
+  texture: T,
+): T {
   texture.format = THREE.RGBAFormat;
   texture.type = THREE.FloatType;
   texture.minFilter = THREE.NearestFilter;

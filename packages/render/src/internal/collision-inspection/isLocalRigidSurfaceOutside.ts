@@ -5,6 +5,7 @@ import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
 import { countCrossings } from "./countCrossings";
+import { isAffineMatrix } from "./isAffineMatrix";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { safeCoordinates } from "./safeCoordinates";
 
@@ -29,17 +30,9 @@ export function isLocalRigidSurfaceOutside(
   holderTopology: ICollisionTopology,
   holderWorld: THREE.Matrix4,
 ): boolean {
-  const eh: readonly number[] = holderWorld.elements;
-  const em: readonly number[] = moverWorld.elements;
   if (
-    eh[3] !== 0 ||
-    eh[7] !== 0 ||
-    eh[11] !== 0 ||
-    eh[15] !== 1 ||
-    em[3] !== 0 ||
-    em[7] !== 0 ||
-    em[11] !== 0 ||
-    em[15] !== 1 ||
+    !isAffineMatrix(holderWorld) ||
+    !isAffineMatrix(moverWorld) ||
     isSingularTransform(holderWorld)
   )
     return false;

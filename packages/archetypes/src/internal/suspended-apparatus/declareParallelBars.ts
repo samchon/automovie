@@ -10,11 +10,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IParallelBarsForm } from "./IParallelBarsForm";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeParallelBars.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { saggingBar } from "../rig-ties/saggingBar";
+import type { IParallelBarsForm } from "./IParallelBarsForm";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * Two level bars side by side, each on two uprights that stand on a girder.
@@ -22,26 +21,40 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
  * The two girders are joined at both ends to one frame, or have a foot outward
  * under each upright, which leaves the way in open.
  *
- * @todo The rails stay straight under a swing. The engine's elastic rod, which
- *   bends by its load and springs back, replaces the stiff rails.
+ * Rails with a sag give between their posts, each as far as its own channel says.
  */
 export function declareParallelBars(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeParallelBars.IParams,
   form: IParallelBarsForm,
+  sags: boolean,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeParallelBars.Affordance, Dimension> {
+  const colors = { ...SUSPENDED_COLORS.parallelBars, ...params.colors };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const spacing = quantity<Dimension>("spacing");
   const posts = quantity<Dimension>("posts");
   const girder = quantity<Dimension>("girder");
-  const frame = "#5a5f66";
   const sides = [
     { name: "left", bar: "barLeft", side: 1 },
     { name: "right", bar: "barRight", side: -1 },
   ] as const;
-  const ends = [{ name: "front", ahead: 1 }, { name: "back", ahead: -1 }] as const;
+  const ends = [
+    { name: "front", ahead: 1 },
+    { name: "back", ahead: -1 },
+  ] as const;
+  const give = sags
+    ? sides.map(({ name, bar }) => saggingBar<Dimension>({
+        part: `bar-${name}`,
+        name: bar,
+        start: scaled(0.5, difference(length, posts)),
+        span: posts,
+        sag: quantity<Dimension>("sag"),
+        // An oval has the model's X as its own.
+        ...(form.oval && { about: { x: 1, y: 0, z: 0 } }),
+      }))
+    : null;
   const across = scaled(0.5, diameter);
   const along = scaled(0.5, quantity<Dimension>("rise"));
   const under = scaled(-0.5, quantity<Dimension>("rise"));
@@ -49,13 +62,17 @@ export function declareParallelBars(
     type: "model", location: params.location, id: params.id ?? "parallelBars",
     name: form.name,
     draw,
+    ...(give && {
+      bends: give.map(({ bend }) => bend),
+      rig: { channels: give.flatMap(({ channels }) => channels) },
+    }),
     parts: [
       ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
         const x = scaled(side * 0.5, spacing);
         return [
           {
             id: `bar-${name}`,
-            color: "#c9a36b",
+            color: colors.bars,
             shape: {
               ...(form.oval ? { type: "oval" as const, across, along } :
                 { type: "strut" as const, radius: across }),
@@ -65,12 +82,12 @@ export function declareParallelBars(
           },
           {
             id: `girder-${name}`,
-            color: frame,
+            color: colors.frame,
             shape: { type: "box", width: girder, height: girder, depth: sum(posts, scaled(2, girder)) },
           },
           ...ends.map(({ name: end, ahead }): Node<IAutoMovieModelElement> => ({
             id: `upright-${name}-${end}`,
-            color: frame,
+            color: colors.frame,
             shape: {
               type: "strut",
               radius: quantity<Dimension>("upright"),
@@ -85,7 +102,7 @@ export function declareParallelBars(
           ...(form.feet
             ? ends.map(({ name: end }): Node<IAutoMovieModelElement> => ({
                 id: `foot-${name}-${end}`,
-                color: frame,
+                color: colors.frame,
                 shape: { type: "box", width: quantity<Dimension>("foot"), height: girder, depth: girder },
               }))
             : []),
@@ -95,7 +112,7 @@ export function declareParallelBars(
         ? []
         : ends.map(({ name }): Node<IAutoMovieModelElement> => ({
             id: `crossbar-${name}`,
-            color: frame,
+            color: colors.frame,
             shape: { type: "box", width: difference(spacing, girder), height: girder, depth: girder },
           }))),
     ],
@@ -125,7 +142,6 @@ export function declareParallelBars(
     ],
     sites: touching(sides.map(({ name, bar }) => ({
       id: bar,
-      kind: "bar",
       symmetry: form.oval ? "half" : "round",
       at: {
         part: `bar-${name}`,
@@ -151,3 +167,6 @@ export function declareParallelBars(
     },
   };
 }
+type Dimension = AutoMovieArchetypeParallelBars.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

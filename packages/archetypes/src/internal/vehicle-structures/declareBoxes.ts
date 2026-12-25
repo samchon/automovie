@@ -24,12 +24,10 @@ export function declareBoxes<D extends string>(
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
   return {
-    parts: rows.map(
-      ({ size: [width, height, depth], on, by, ...part }) => ({
-        ...part,
-        shape: { type: "box", width, height, depth },
-      }),
-    ),
+    parts: rows.map(({ size: [width, height, depth], on, by, ...part }) => ({
+      ...part,
+      shape: { type: "box", width, height, depth },
+    })),
     connections: rows.map(({ id, on, by }) => ({
       parent: on,
       child: by === undefined ? { part: id } : { part: id, align: by },

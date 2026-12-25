@@ -2,26 +2,22 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRBRUSH_PADDLE_BUILD } from "./HAIRBRUSH_PADDLE_BUILD";
-import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
 import { HAIRBRUSH_ROUND_BUILD } from "./HAIRBRUSH_ROUND_BUILD";
+import { HAIR_CARE_COLORS } from "./HAIR_CARE_COLORS";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
 import { declareRoundHead } from "./declareRoundHead";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
+/** Radius of a bristle whose author states none, metres; an estimate. */
+const PIN: number = 0.001;
 /** Bristles of each column of a paddle whose author counts none, an oval field. */
 const FIELD: readonly number[] = [5, 7, 9, 9, 9, 7, 5];
-/** Rings of a round brush whose author counts none, and the bristles of each. */
-const RINGS: number = 8;
-const ROUND: number = 12;
-
 /**
  * A hairbrush lying along `+Z` from the butt of its handle: a paddle on its
  * flat back with its bristles up, or a round brush on its butt and bristles.
@@ -30,19 +26,38 @@ export function createHairbrush(
   params: AutoMovieArchetypeHairCare.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, head, location, id, build: _build, ...sizes } = params;
+  const {
+    kind: _kind,
+    head,
+    location,
+    id,
+    build: _build,
+    colors: _colors,
+    ...sizes
+  } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleThickness = quantity<Dimension>("handleThickness");
   const paddle = params.head === "paddle" ? params : null;
   const field = paddle?.bristleField ?? FIELD;
   const plate = { ...HAIRBRUSH_PADDLE_BUILD, ...paddle?.build };
+  const barrel = {
+    ...HAIRBRUSH_ROUND_BUILD,
+    ...(params.head === "round" ? params.build : {}),
+  };
+  const flat = { ...HAIR_CARE_COLORS.paddle, ...paddle?.colors };
+  const turned = {
+    ...HAIR_CARE_COLORS.round,
+    ...(params.head === "round" ? params.colors : {}),
+  };
   const form =
     params.head === "paddle"
-      ? declarePaddleHead(field, plate)
-      : declareRoundHead(params.rings ?? RINGS, params.ringBristles ?? ROUND, {
-          ...HAIRBRUSH_ROUND_BUILD,
-          ...params.build,
-        });
+      ? declarePaddleHead(field, plate, flat)
+      : declareRoundHead(
+          params.rings ?? RINGS,
+          params.ringBristles ?? ROUND,
+          barrel,
+          turned,
+        );
   const reasons: Partial<Record<Dimension, string>> = {
     handleLength: "The handle has a positive length.",
     handleWidth: "The handle has a positive width.",
@@ -64,17 +79,18 @@ export function createHairbrush(
       family: "hairCare",
       units: HAIR_CARE_UNITS,
       seed,
-      fixed: { ...sizes, bristleRadius: sizes.bristleRadius ?? HAIRBRUSH_PIN },
+      fixed: { ...sizes, bristleRadius: sizes.bristleRadius ?? PIN },
       laws:
         paddle === null
           ? undefined
-          : openLaws<Dimension>(paddle, {
+          : {
+              // An estimate, which stands until the author states the spacing.
               bristleSpacing: scaled(0.08, quantity<Dimension>("headLength")),
-            }),
+            },
       limits:
         paddle === null
           ? undefined
-          : statedLimits<Dimension>(paddle, HAIR_CARE_UNITS, {
+          : authoredLimits<Dimension>(HAIR_CARE_UNITS, {
               bristleSpacing: "Bristles stand apart along a column.",
             }),
       choices: {
@@ -87,11 +103,6 @@ export function createHairbrush(
         },
       },
       constraints: [
-        {
-          terms: { headWidth: 1, handleWidth: -1 },
-          minimum: 0,
-          reason: "The handle runs into a wider head.",
-        },
         ...(paddle === null
           ? []
           : [
@@ -118,7 +129,7 @@ export function createHairbrush(
           to: form.neck,
           start: scaled(0.5, handleThickness),
         },
-        color: "#5a2a3a",
+        color: (paddle === null ? turned : flat).handle,
         surface: "plastic",
       },
       ...form.parts,
@@ -128,7 +139,6 @@ export function createHairbrush(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         // The bar's own axes: +Y runs along it and -Z is its upper side.
         at: {
@@ -137,7 +147,6 @@ export function createHairbrush(
           offset: { y: scaled(0.5, handleLength) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleThickness,
         length: handleLength,
       },
@@ -151,3 +160,7 @@ export function createHairbrush(
     },
   };
 }
+/** Rings of a round brush whose author counts none, and the bristles of each. */
+const RINGS: number = 8;
+
+const ROUND: number = 12;

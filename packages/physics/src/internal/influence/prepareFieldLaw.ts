@@ -1,11 +1,13 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
-import type { IPull } from "./IPull";
+
 import { addWrench } from "./addWrench";
 import { listFrameSeconds } from "./listFrameSeconds";
-import { preparePull } from "./preparePull";
+import { prepareFlowSolid } from "./prepareFlowSolid";
 import { reachLink } from "./reachLink";
 import { readPoint } from "./readPoint";
 import { readSize } from "./readSize";
@@ -15,9 +17,8 @@ import { turnVector } from "./turnVector";
 /**
  * Prepare a field that pulls each link by itself.
  *
- * Its even part pulls at the centre of mass. A centre pulls every part of the volume of the link, so a long
- * body is pulled apart and turned, and the pull stays finite when the centre comes inside. A link without
- * a volume is pulled as a point at its centre of mass.
+ * It pulls at the centre of mass, so a body of several links is pulled apart and turned by a centre. Nearer
+ * to it than the ball that has the volume of the link, the pull falls evenly to 0, as it does within a ball.
  *
  * @param masses The mass of each link, kilograms.
  */
@@ -30,18 +31,42 @@ export function prepareFieldLaw(
 ): IInfluenceLaw {
   const { statement, during, size, even, central, in: axes } = law;
   const frame: Float64Array = new Float64Array(FRAME);
-  const reached: readonly number[] = [...own.keys()].filter((link) => reachLink(law, number, link)?.length !== 0);
-  const pulls: ReadonlyMap<number, IPull> = new Map(central === 0 ? [] : reached.map((link) => [link, preparePull(own[link].solids, own[link].centre)] as const));
-  const spheres: readonly (readonly [link: number, x: number, y: number, z: number, radius: number])[] = [...pulls].flatMap(([link, { solid }]) =>
-    (solid ? [] : own[link].solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [[link, ...sphere] as const] : []))));
+  const reached: readonly number[] = [...own.keys()].filter(
+    (link) => reachLink(law, number, link)?.length !== 0,
+  );
+  /** The radius of the ball with the volume of each link that a centre pulls. */
+  const balls: ReadonlyMap<number, number> = new Map(
+    central === 0
+      ? []
+      : reached.map((link) => {
+          const volume: number = own[link].solids.reduce(
+            (sum, solid) => sum + (prepareFlowSolid(solid, link)?.volume ?? 0),
+            0,
+          );
+          return [link, Math3.pow((3 * volume) / (4 * Math.PI), 1 / 3)] as const;
+        }),
+  );
+  const spheres: readonly (readonly [link: number, x: number, y: number, z: number, radius: number])[] = [...balls].flatMap((
+    [link, ball],
+  ) =>
+    (ball > 0 ? [] : own[link].solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [[link, ...sphere] as const] : []))));
   return {
-    statement, during, links: reached, doubts: reached.map(() => 0), signs: [], carry: null, entry: null, parts: null,
-    even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((value, at) => at % 4 === 0 || value === 0)
+    statement, during, links: reached, doubts: reached.map(() => 0), signs: [], entry: null, parts: null,
+    even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((
+      value,
+      at,
+    ) => at % 4 === 0 || value === 0)
       && axes.move.attitude.times.length === 2,
     seconds: [size, axes].flatMap(listFrameSeconds),
-    inside: spheres.length === 0 ? null : (second, links): readonly [link: number, depth: number] => {
+    inside: spheres.length === 0 ? null : (
+      second,
+      links,
+    ): readonly [link: number, depth: number] => {
       readAxes(second, links, frame);
-      return spheres.reduce<readonly [link: number, depth: number]>((deepest, [link, x, y, z, radius]) => {
+      return spheres.reduce<readonly [link: number, depth: number]>((
+        deepest,
+        [link, x, y, z, radius],
+      ) => {
         const [px, py, pz] = readPoint(links[body], FRAME * link, { x, y, z });
         const depth: number = radius - Math.sqrt((px - frame[0]) ** 2 + (py - frame[1]) ** 2 + (pz - frame[2]) ** 2);
         return depth > deepest[1] ? [link, depth] : deepest;
@@ -53,18 +78,19 @@ export function prepareFieldLaw(
       for (const link of reached) {
         const place: [number, number, number] = readPoint(links[body], FRAME * link, own[link].centre);
         const mass: number = masses[link];
-        if (even) addWrench(links[body], link, place, turnVector(frame, even, share * mass), out);
-        const pull: IPull | undefined = pulls.get(link);
-        if (!pull) continue;
-        const [at, all]: [number, Float64Array] = [FRAME * link, links[body]];
-        const [x, y, z]: readonly number[] = [frame[0] - all[at], frame[1] - all[at + 1], frame[2] - all[at + 2]];
-        const { mean, whole } = pull.read(
-          all[at + 3] * x + all[at + 6] * y + all[at + 9] * z, all[at + 4] * x + all[at + 7] * y + all[at + 10] * z, all[at + 5] * x + all[at + 8] * y + all[at + 11] * z,
+        if (even)
+          addWrench(links[body], link, place, turnVector(frame, even, share * mass), out);
+        const ball: number | undefined = balls.get(link);
+        if (ball === undefined) continue;
+        const way: readonly number[] = place.map((one, axis) => one - frame[axis]);
+        const far: number = Math.max(
+          ball,
+          Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]),
         );
-        const force: readonly number[] = [3, 6, 9].map((row) =>
-          -share * central * mass * (all[at + row] * mean[0] + all[at + row + 1] * mean[1] + all[at + row + 2] * mean[2]));
-        // Every part is pulled to the centre of the field, so the sum has no moment about it.
-        addWrench(all, link, whole ? place : frame, force, out);
+        // The centre itself has no direction and gives nothing.
+        if (far === 0) continue;
+        const pull: number = (-share * central * mass) / (far * far * far);
+        addWrench(links[body], link, place, way.map((one) => pull * one), out);
       }
     },
   };

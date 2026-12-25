@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigCoupling,
   IAutoMovieRigCouplingRod,
   IAutoMovieRigCouplingSwing,
+  IAutoMovieRigFlow,
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
@@ -448,10 +449,10 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(faults({ sites: [{ ...site, turns: { about: { ...up, x: 1 }, count: 2 } }] }), [["range", "sites.0.turns.about"]]);
     for (const count of [1, 2.5]) assert.deepEqual(faults({ sites: [{ ...site, turns: { about: up, count } }] }), [["range", "sites.0.turns.count"]]);
 
-    const blown = (out: IAutoMovieVector3, face: number): Partial<IAutoMovieRig> => ({ links: [{ ...root, flow: { face: 0.4, sides: [{ out, face }] } }, ...others] });
-    assert.ok(admit(blown(up, 1.4)).success);
-    assert.deepEqual(faults(blown({ ...up, y: 2 }, 1.4)), [["range", "links.0.flow.sides.0.out"]]);
-    assert.deepEqual(faults(blown(up, -1)), [["range", "links.0.flow.sides.0.face"]]);
+    const blown = (flow: IAutoMovieRigFlow): Partial<IAutoMovieRig> => ({ links: [{ ...root, flow }, ...others] });
+    assert.ok(admit(blown({ drag: 0.4, lift: 0, settles: 1 })).success);
+    for (const part of ["drag", "lift", "settles"] as const)
+      assert.deepEqual(faults(blown({ [part]: -1 })), [["range", `links.0.flow.${part}`]]);
 
     const sum = (holds: string): Partial<IAutoMovieRig> => ({
       couplings: [{ type: "sum", id: "gear", terms: ["j1", "j2"].map((of) => ({ coordinate: { of }, factor: 1 })), range: { least: 0, most: 0 }, holds: { of: holds } }],

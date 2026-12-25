@@ -3,6 +3,8 @@ import type {
   IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
 
+import { validateFractal } from "./validateFractal";
+
 /**
  * Admit a procedural pattern: streams within [0, 2³² − 1], at least one octave
  * of positive lacunarity and gain, nonzero directions, at least one operand and
@@ -31,20 +33,7 @@ export function validateProceduralPattern(
       );
       return;
     case "noise":
-      stream(pattern.layer);
-      collector.range(
-        `${path}.octaves`,
-        pattern.octaves,
-        1,
-        Infinity,
-        "noise octaves",
-      );
-      collector.positive(
-        `${path}.lacunarity`,
-        pattern.lacunarity,
-        "noise lacunarity",
-      );
-      collector.positive(`${path}.gain`, pattern.gain, "noise gain");
+      validateFractal(pattern, path, collector);
       place(pattern.at);
       return;
     case "cells":

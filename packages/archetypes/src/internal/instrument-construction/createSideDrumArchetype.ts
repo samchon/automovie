@@ -5,19 +5,15 @@ import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { rodPart } from "../device-parts/rodPart";
 import { declareDrum } from "../drum-kit/declareDrum";
-import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { SIDE_DRUM_BUILD } from "./SIDE_DRUM_BUILD";
-
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { SIDE_DRUM_COLORS } from "./SIDE_DRUM_COLORS";
 
 /**
  * A side drum standing on its lower hoop: a hollow shell, a skin and a hoop at
@@ -29,10 +25,11 @@ export function createSideDrumArchetype(
   params: AutoMovieArchetypeSideDrum.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSideDrum.Affordance, Dimension> {
-  const { shell, skin, hoop, rods, snares, paint } = {
+  const { shell, skin, hoop, rods, snares } = {
     ...SIDE_DRUM_BUILD,
     ...params.build,
   };
+  const colors = { ...SIDE_DRUM_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const foot = scaled<Dimension>(hoop.proud, depth);
@@ -42,7 +39,7 @@ export function createSideDrumArchetype(
     { x: 0, y: foot, z: 0 },
     false,
     { shell, skin, hoop },
-    paint,
+    colors,
   );
   // A rod goes through the rims of both hoops, half way between two of them
   // beside the sling, and through its lug, which stands in the shell's wall.
@@ -63,7 +60,7 @@ export function createSideDrumArchetype(
             parts: [
               {
                 id: `rod${index + 1}`,
-                color: paint.chrome,
+                color: colors.chrome,
                 shape: {
                   type: "strut" as const,
                   radius: scaled<Dimension>(rods.thick / 2, diameter),
@@ -79,7 +76,7 @@ export function createSideDrumArchetype(
                 difference(rim, wall),
                 scaled(rods.lug.high, depth),
                 scaled(rods.lug.wide, diameter),
-                paint.chrome,
+                colors.chrome,
               ),
             ],
             connection: {
@@ -97,13 +94,16 @@ export function createSideDrumArchetype(
     : Array.from({ length: snares.count }, (_, index) => {
         const radius = scaled<Dimension>(snares.thick / 2, diameter);
         const y = difference<Dimension>(foot, radius);
-        const z = scaled<Dimension>(snares.wide * (index / (snares.count - 1) - 0.5), diameter);
+        const z = scaled<Dimension>(
+          snares.wide * (index / (snares.count - 1) - 0.5),
+          diameter,
+        );
         return rodPart<Dimension>(
           `snare${index + 1}`,
           radius,
           { x: scaled(-snares.long / 2, diameter), y, z },
           { x: scaled(snares.long / 2, diameter), y, z },
-          paint.snares,
+          colors.snares,
           false,
         );
       });
@@ -118,41 +118,39 @@ export function createSideDrumArchetype(
       seed,
       fixed: params,
       choices: {
-        kind: {
-          value: "sideDrum",
-          options: {
-            ...INSTRUMENT_OPTIONS,
-            sideDrum: statedOrPublished(INSTRUMENT_BANDS.sideDrum, INSTRUMENT_BUILD_UNITS, params),
-          },
-        },
+        kind: { value: "sideDrum", options: INSTRUMENT_OPTIONS },
       },
     },
-    parts: [
-      ...drum.parts,
-      ...tension.flatMap((rod) => rod.parts),
-      ...strands,
-    ],
-    connections: [
-      ...drum.connections,
-      ...tension.map((rod) => rod.connection),
-    ],
+    parts: [...drum.parts, ...tension.flatMap((rod) => rod.parts), ...strands],
+    // A rod goes through the rims of both hoops and its lug, which stands in the shell's wall.
+    fits: tension.flatMap(({ parts: [rod, lug] }) => [
+      { parts: ["shellHoop", "shellResonantHoop", rod!.id, lug!.id], depth: scaled(rods!.thick / 2, diameter) },
+      { parts: ["shell", lug!.id], depth: scaled(shell / 2, diameter) },
+    ]),
+    connections: [...drum.connections, ...tension.map((rod) => rod.connection)],
     relations: strands.length === 0
       ? []
       : [
-          { type: "apart", things: strands.map(({ id }) => id), from: strands.map(({ id }) => id) },
-          { type: "apart", things: strands.map(({ id }) => id), from: ["shellResonantHoop"] },
+          {
+            type: "apart",
+            things: strands.map(({ id }) => id),
+            from: strands.map(({ id }) => id),
+          },
+          {
+            type: "apart",
+            things: strands.map(({ id }) => id),
+            from: ["shellResonantHoop"],
+          },
         ],
     sites: touching([
       {
         id: "head",
-        kind: "surface",
         at: { part: "shellHead", align: { y: "max" } },
         width: diameter,
         depth: diameter,
       },
       {
         id: "sling",
-        kind: "hook",
         at: {
           part: null,
           offset: {
@@ -162,6 +160,13 @@ export function createSideDrumArchetype(
         },
       },
     ]),
-    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }
+type Dimension = AutoMovieArchetypeInstrument.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

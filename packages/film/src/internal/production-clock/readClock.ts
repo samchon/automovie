@@ -46,19 +46,36 @@ export function readClock(): IAutoMovieFilmFrameClock {
   ): ReturnType<IAutoMovieFilmFrameClock["boundary"]> {
     if (errors.length !== 0) return { success: false, value: null, errors };
     if (value !== null) return { success: true, value };
-    return { success: false, value: null, errors: [filmFinding(
-      "film.clock", "clock", [name], input, "A representable whole clock value", reason, fix,
-    )] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        filmFinding(
+          "film.clock",
+          "clock",
+          [name],
+          input,
+          "A representable whole clock value",
+          reason,
+          fix,
+        ),
+      ],
+    };
   }
   return {
-    rate(pair: number | readonly [number, number]): ReturnType<IAutoMovieFilmFrameClock["rate"]> {
+    rate(
+      pair: number | readonly [number, number],
+    ): ReturnType<IAutoMovieFilmFrameClock["rate"]> {
       if (typeof pair === "number") return numericRate(pair);
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] =
         clockInputs([["framesPerSecond", pair[0], 1, 0], ["framesPerSecond", pair[1], 1, 1]]);
       if (errors.length) return { success: false, value: null, errors };
       return { success: true, value: prepareFrameClock({ numerator: pair[0], denominator: pair[1] })!.rate };
     },
-    ticksPerFrame(pair: readonly [number, number], rate: IAutoMovieProductionFrameRate): ReturnType<IAutoMovieFilmFrameClock["ticksPerFrame"]> {
+    ticksPerFrame(
+      pair: readonly [number, number],
+      rate: IAutoMovieProductionFrameRate,
+    ): ReturnType<IAutoMovieFilmFrameClock["ticksPerFrame"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
       errors.push(...clockInputs([["secondsPerTick", pair[0], 1, 0], ["secondsPerTick", pair[1], 1, 1]]));
@@ -66,18 +83,26 @@ export function readClock(): IAutoMovieFilmFrameClock {
         "This time base gives a fractional or unsafe tick count per frame.",
         "Use a time base that divides the frame period exactly.");
     },
-    boundary(frame: number, step: number): ReturnType<IAutoMovieFilmFrameClock["boundary"]> {
+    boundary(
+      frame: number,
+      step: number,
+    ): ReturnType<IAutoMovieFilmFrameClock["boundary"]> {
       return result(clockInputs([["frame", frame, 0], ["ticksPerFrame", step]]),
         frameBoundaryTick(frame, step), "frame", frame,
         "The frame boundary exceeds the safe tick range.", "Use a shorter span or a coarser exact clock.");
     },
-    frame(tick: number, step: number): ReturnType<IAutoMovieFilmFrameClock["frame"]> {
+    frame(
+      tick: number,
+      step: number,
+    ): ReturnType<IAutoMovieFilmFrameClock["frame"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] =
         clockInputs([["tick", tick, 0], ["ticksPerFrame", step]]);
       return result(errors, errors.length === 0 && tick % step === 0 ? tick / step : null, "tick", tick,
         "The stream timestamp lies between frame boundaries.", "Supply an exact frame boundary.");
     },
-    gridTick(request: IAutoMovieProductionFrameBoundaryToGridTick.IProps): ReturnType<IAutoMovieFilmFrameClock["gridTick"]> {
+    gridTick(
+      request: IAutoMovieProductionFrameBoundaryToGridTick.IProps,
+    ): ReturnType<IAutoMovieFilmFrameClock["gridTick"]> {
       const { frame, frameRate, ticksPerSecond, rounding } = request;
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = clockInputs([["frame", frame, 0]]);
       const clock: IPreparedFrameClock | null = prepare(frameRate, errors, "frameRate");
@@ -101,7 +126,9 @@ export function readClock(): IAutoMovieFilmFrameClock {
         errors.push(filmFinding("film.clock", "clock", ["originFrame"], originFrame,
           "A frame no later than the requested frame", "The elapsed time is negative.", "Use the opening frame."));
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
-      if (clock !== null && validOpening && Number.isSafeInteger(originFrame) && originFrame >= 0) {
+      if (
+        clock !== null && validOpening && Number.isSafeInteger(originFrame) && originFrame >= 0
+      ) {
         const previous: number | null = originFrame === 0 ? null : clock.seconds(originFrame - 1);
         const next: number | null = originFrame === 0 ? null : clock.seconds(originFrame + 1);
         const validOpening: boolean = originFrame === 0
@@ -113,8 +140,11 @@ export function readClock(): IAutoMovieFilmFrameClock {
             "The opening cut does not belong to the opening frame.",
             "Supply an opening second strictly between the neighbouring output frames."));
       }
-      if (clock === null || errors.length) return { success: false, value: null, errors };
-      if (frame === originFrame || openingSecond === undefined || originFrame === 0)
+      if (clock === null || errors.length)
+        return { success: false, value: null, errors };
+      if (
+        frame === originFrame || openingSecond === undefined || originFrame === 0
+      )
         return { success: true, value: clock.seconds(frame - originFrame)! };
       const seconds: number = displayTime(subtractTime(frameTime(frame, rate), exactSeconds(openingSecond)));
       return result(errors, seconds > 0 ? seconds : null, "openingSecond", openingSecond,

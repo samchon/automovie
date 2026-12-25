@@ -1,23 +1,27 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
-import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
-import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
 import type {
-  IAutoMovieConstructionSkinCut,
-} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionBandEdge,
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
 import type {
   IAutoMovieConstructionPortField,
 } from "../../geometry/construction/IAutoMovieConstructionPortField";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
+import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -100,10 +104,12 @@ export function carriedConstructionSplitEdge(
       const root1 = railReaders.jet1At(chi);
       if (!root1.success) return root1;
       const { first: r1, jet1: j } = root1.value;
-      const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-        [r1, j.u],
-        [1, j.v],
-      ]);
+      const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+        [
+          [r1, j.u],
+          [1, j.v],
+        ],
+      );
       return {
         ...root1,
         value: {

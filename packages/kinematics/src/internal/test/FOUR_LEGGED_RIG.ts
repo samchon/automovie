@@ -35,7 +35,6 @@ function bar(id: string, mass: number, length: number, radius: number): IAutoMov
 export const FOUR_LEGGED_RIG: IAutoMovieRig = {
   type: "rig",
   id: "four-legged",
-  location: { file: "rigs.ts", line: 2, column: 1 },
   materials: [{ id: "horn", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
   links: [
     bar("croup", 180, 0.6, 0.28), bar("loin", 40, 0.6, 0.28), bar("chest", 160, 0.6, 0.28),

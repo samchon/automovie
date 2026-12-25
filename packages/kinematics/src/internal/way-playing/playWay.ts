@@ -1,0 +1,273 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingOpponentLimit,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
+import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import type { AutoMovieKinematicsPathPlaying } from "../../services/AutoMovieKinematicsPathPlaying";
+import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { lineCurve } from "../curve-writing/lineCurve";
+import { findingsOf } from "../finding-placing/findingsOf";
+import { stagingFinding } from "../finding-placing/stagingFinding";
+import type { IPasses } from "../leg-solving/IPasses";
+import { missingTime } from "../schedule-setting/missingTime";
+import { unitOf } from "../staging-opening/unitOf";
+import type { IPlayedWay } from "./IPlayedWay";
+import type { IWay } from "./IWay";
+import { rollLimit } from "./rollLimit";
+import { slopeOnWay } from "./slopeOnWay";
+import { timeWay } from "./timeWay";
+
+/**
+ * Give a way its seconds and write it as curves of time.
+ *
+ * A bank that turns faster than the rig allows is played, and told unless the time that it lacks is
+ * less than the tolerance. A way without the heading or the bank that nothing states is played and
+ * told as well. The same holds for the nearest way that an answer gives beside its finding.
+ */
+export function playWay(props: {
+  readonly passes: Pick<IPasses, "layWay" | "timeWay" | "playWay" | "tell">;
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly way: IWay;
+  readonly seconds: Float64Array;
+}): IAutoMovieStagingResult<IPlayedWay> {
+  const { passes, staging, way, seconds } = props;
+  const resolved: IAutoMovieResolvedStatement = staging.statements[way.statement]!;
+  const interval: IAutoMovieMotionInterval = {
+    start: seconds[resolved.from]!,
+    end: seconds[resolved.to]!,
+  };
+  const duration: number = interval.end - interval.start;
+
+  let laid: AutoMovieKinematicsPathLaying.ILaid;
+  let progress: IAutoMovieStagedCurve;
+  let slower: number = 0;
+  if (way.laid === null) {
+    // The parameter of a way that was laid over time is already the share of it.
+    const shape: IAutoMovieStagingResult<
+      AutoMovieKinematicsPathLaying.ILaid,
+      AutoMovieKinematicsPathLaying.ILaid | null
+    > = passes.layWay(unitOf(staging, way.statement), {
+      way: {
+        ...way.course,
+        seconds: Float64Array.from(
+          way.moments ?? [],
+          (moment) => seconds[moment]! - interval.start,
+        ),
+      },
+      tolerance: staging.staging.tolerance,
+    });
+    if (shape.value === null)
+      return { success: false, value: null, errors: [...findingsOf(shape)] };
+    findingsOf(shape).forEach((finding) => passes.tell(finding));
+    laid = shape.value;
+    progress = lineCurve("scalar", 0, duration, [0], [1]);
+  } else {
+    laid = way.laid;
+    const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn(
+      { ...props, laid, interval },
+    );
+    if (timing.value === null)
+      return { success: false, value: null, errors: [...findingsOf(timing)] };
+    if (!timing.success)
+      findingsOf(timing).forEach((finding) => passes.tell(finding));
+    progress = timing.value.timing.progress;
+    slower = timing.value.slower;
+  }
+
+  const turns: Turns = turnsOf(props, resolved, interval);
+  const answer: IAutoMovieStagingResult<
+    AutoMovieKinematicsPathPlaying.IPlayed,
+    AutoMovieKinematicsPathPlaying.IPlayed | null
+  > = passes.playWay(unitOf(staging, way.statement), {
+    place: laid.place,
+    attitude: laid.attitude,
+    ...turns,
+    progress,
+    begin: interval.start,
+    tolerance: staging.staging.tolerance,
+  });
+  const played: AutoMovieKinematicsPathPlaying.IPlayed | null = answer.value;
+  if (played === null)
+    return { success: false, value: null, errors: [...findingsOf(answer)] };
+  findingsOf(answer).forEach((finding) => passes.tell(finding));
+  const limit: IAutoMovieStagingOpponentLimit | null = rollLimit(staging, way);
+  // A lean that balances the turning falls with the square of the time, and its rate with the third power.
+  const power: 1 | 3 = turns.bank !== null && "type" in turns.bank ? 3 : 1;
+  const missing: number = limit === null || played.roll === null
+    ? 0
+    : missingTime(played.roll, limit.limit.value, power, duration);
+  if (
+    limit !== null &&
+    played.roll !== null &&
+    missing > staging.staging.tolerance.time
+  )
+    passes.tell(
+      stagingFinding({
+        kind: "missed",
+        segments: ["during"],
+        value: duration,
+        expected: `About ${Number((duration + missing).toPrecision(6))} s`,
+        reason: `The bank of this way changes by ${Number(played.roll.toPrecision(6))} degrees per second, and its rig allows ${limit.limit.value}. It is played as fast as that.`,
+        fix: "Give the way more time, or a wider turn.",
+      }),
+    );
+  return {
+    success: true,
+    value: {
+      way,
+      interval,
+      place: played.place,
+      attitude: played.attitude,
+      bends: bendsOf(interval, progress),
+      slower,
+    },
+  };
+}
+
+/** What a way turns by beside its own direction, over its seconds. */
+type Turns = Pick<AutoMovieKinematicsPathPlaying.IProps, "heading" | "bank" | "balance">;
+
+/** A timing with the speed at the end that it could not keep. */
+interface ITimedWay {
+  readonly timing: AutoMovieKinematicsPathTiming.ITiming;
+  readonly slower: number;
+}
+
+/**
+ * Time a way for its seconds. A stated speed at the end that asks for less time than there
+ * is gives way to the greatest one that this time allows, and the seconds stay. Of everything else that
+ * the time forbids the nearest timing stands beside what is told.
+ */
+function timeIn(props: {
+  readonly passes: Pick<IPasses, "timeWay">;
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly way: IWay;
+  readonly seconds: Float64Array;
+  readonly laid: AutoMovieKinematicsPathLaying.ILaid;
+  readonly interval: IAutoMovieMotionInterval;
+}): IAutoMovieStagingResult<ITimedWay, ITimedWay | null> {
+  const { way, laid, interval, seconds } = props;
+  const duration: number = interval.end - interval.start;
+  const request: Parameters<typeof timeWay>[0] = {
+    passes: props.passes,
+    staging: props.staging,
+    way,
+    laid,
+    duration,
+    marks: way.marks.map(([point, moment]) => [
+      point,
+      seconds[moment]! - interval.start,
+    ]),
+  };
+  const timing: ReturnType<IPasses["timeWay"]> = timeWay(request);
+  if (timing.success)
+    return { success: true, value: { timing: timing.value, slower: 0 } };
+  const nearest: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = {
+    ...timing,
+    value: timing.value === null ? null : { timing: timing.value, slower: 0 },
+  };
+  const most: number | null = way.shortest?.most ?? null;
+  if (most === null || duration <= most) return nearest;
+  // A cubic pace from the speed at the begin covers the whole way with this last speed.
+  const end: number = (3 *
+    (1 -
+    (slopeOnWay(laid.place, 0, way.course.start.rate) *
+    duration) / 2)) /
+    duration;
+  if (end < 0) return nearest;
+  const eased: ReturnType<IPasses["timeWay"]> = timeWay({ ...request, end });
+  if (!eased.success) return nearest;
+  const { course } = way.course;
+  const stated: number = AutoMovieGeometryVector3.length(
+    (course.type === "points" ? course.points.at(-1)!.velocity : undefined) ?? { x: 0, y: 0, z: 0 },
+  );
+  return {
+    success: true,
+    value: {
+      timing: eased.value,
+      slower: Math.max(0, stated - end * laid.length),
+    },
+  };
+}
+
+/** The heading and the bank of a way as curves over its seconds, and the weight that balances it. */
+function turnsOf(
+  { passes, staging, way, seconds }: Parameters<typeof playWay>[0],
+  { moments }: IAutoMovieResolvedStatement,
+  { start, end }: IAutoMovieMotionInterval,
+): Turns {
+  const { course } = way.path;
+  const none: Turns = { heading: null, bank: null, balance: null };
+  if (course.type === "rate" || course.attitude.type === "free") return none;
+  const weight: AutoMovieKinematicsPathPlaying.IBalanced = {
+    type: "balanced",
+    fall: AutoMovieGeometryVector3.length(staging.staging.gravity),
+  };
+  const balance: Turns["balance"] = course.attitude.balanced ? weight : null;
+  if (course.attitude.type !== "along") return { ...none, balance };
+  // The moments of the interval and of the points stand before those of the turns.
+  const stops: readonly { readonly at?: unknown }[] =
+    course.type === "points"
+      ? course.points
+      : course.type === "surface"
+        ? course.places
+        : [];
+  let next: number = 2 + stops.filter(({ at }) => at !== undefined).length;
+  const turns: { -readonly [Name in keyof Turns]: Turns[Name] } = {
+    ...none,
+    balance,
+  };
+  for (const name of ["heading", "bank"] as const) {
+    const turn = course.attitude[name];
+    if (turn === undefined) continue;
+    if (turn === "balanced") {
+      turns.bank = weight;
+      continue;
+    }
+    const keys: Int32Array = typeof turn === "number"
+      ? new Int32Array(0)
+      : moments.subarray(next, (next += turn.keys.length));
+    const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write(
+      {
+        scalar: turn,
+        seconds: Array.from(keys, (moment) => seconds[moment]! - start),
+        interval: { start: 0, end: end - start },
+      },
+    );
+    if (curve !== null) {
+      turns[name] = curve;
+      continue;
+    }
+    passes.tell(
+      stagingFinding({
+        kind: "missing",
+        severity: "warning",
+        segments: ["course", "attitude", name],
+        value: null,
+        expected: "A key at a moment that comes",
+        reason: `No key of the ${name} of this way has a second, so nothing states it. The way is played without it.`,
+        fix: "State a key at a moment that happens, or a plain number.",
+      }),
+    );
+  }
+  return turns;
+}
+
+/** Both ends and every knot of the pace between them, in seconds of the staging. */
+function bendsOf(
+  interval: IAutoMovieMotionInterval,
+  progress: IAutoMovieStagedCurve
+): Float64Array {
+  const inner: readonly number[] = Array.from(
+    progress.times.subarray(1, -1),
+    (second) => interval.start + second,
+  );
+  return Float64Array.of(interval.start, ...inner, interval.end);
+}

@@ -3,7 +3,7 @@ import {
 } from "../../../../geometry/construction/AutoMovieGeometryConstruction";
 import { AutoMovieGeometryLoftSectionConnect } from "../../../../geometry/loft/AutoMovieGeometryLoftSectionConnect";
 import { AutoMovieGeometryLoftSectionSource } from "../../../../geometry/loft/AutoMovieGeometryLoftSectionSource";
-import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewAxis } from "../../../../geometry/surface/AutoMovieGeometryViewAxis";
 import { AutoMovieGeometryLoftJet } from "../../../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryViewLoft } from "../../../../geometry/loft/AutoMovieGeometryViewLoft";

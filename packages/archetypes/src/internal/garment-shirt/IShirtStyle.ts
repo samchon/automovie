@@ -1,4 +1,9 @@
-import type { IAutoMovieGarmentLimit, IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
+  IAutoMovieGarmentSolid,
+} from "@automovie/interface";
 
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 
@@ -15,6 +20,11 @@ export interface IShirtStyle {
 
   /** What lies on the torso, such as a patch pocket or a belt. */
   readonly parts?: readonly IGarmentPart[];
+
+  /** Openings that are cut into each front, such as the mouth of a pocket whose bag is a part. */
+  readonly openings?: Readonly<
+    Record<"left" | "right", readonly IAutoMovieGarmentDeclaration.IOpening[]>
+  >;
 
   /** Both facings are sewn together, so that the front does not open. */
   readonly closed?: true;
@@ -36,6 +46,9 @@ export interface IShirtStyle {
 
   /** Places that hands touch besides those of `neck` and `parts`. */
   readonly sites: readonly IAutoMovieGarmentSite[];
+
+  /** Solids at these sites, such as buttons. */
+  readonly solids?: readonly IAutoMovieGarmentSolid[];
 
   /** Admitted ranges of its own dimensions, besides those of `neck` and `parts`. */
   readonly limits?: readonly IAutoMovieGarmentLimit[];

@@ -1,12 +1,14 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { HELICOPTER_BANDS } from "../../../internal/helicopter-geometry/HELICOPTER_BANDS";
 import { HELICOPTER_BUILD } from "../../../internal/helicopter-geometry/HELICOPTER_BUILD";
+import { HELICOPTER_COLORS } from "../../../internal/helicopter-geometry/HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "../../../internal/helicopter-geometry/HELICOPTER_UNITS";
 import { createHelicopter } from "../../../internal/helicopter-geometry/createHelicopter";
 
@@ -60,7 +62,9 @@ export namespace AutoMovieArchetypeHelicopter {
    *   pedals.
    * - `leftFrontDoor` and the rest: a door's hinge at its front edge; a positive
    *   turn opens it. `leftFrontDoorHandle` is outside it, `leftFrontDoorPull`
-   *   inside and `leftFrontSill` the edge a person climbs over.
+   *   inside and `leftFrontSill` the edge a person climbs over. A shut door is
+   *   held until its channel `leftFrontDoorRelease`, a pull of either handle, is
+   *   above 0.
    * - `leftFrontSeat` and the rest: the four seats, facing `+Z`. The pilot's is
    *   the right one in front.
    * - `rightCollective`, `leftCollective`: the levers on the left of the front
@@ -127,9 +131,12 @@ export namespace AutoMovieArchetypeHelicopter {
   export type Dimension = DrawnDimension | FormDimension;
 
   /** The model id and any fixed dimensions. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>>, Record<FormDimension, number> {
+  export interface IParams
+    extends
+      Partial<Record<DrawnDimension, number>>,
+      Record<FormDimension, number> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The scene model id, which defaults to helicopter. */
     id?: string;
@@ -143,6 +150,9 @@ export namespace AutoMovieArchetypeHelicopter {
 
     /** What the helicopter is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a helicopter is made to, metres unless stated. */
@@ -172,6 +182,9 @@ export namespace AutoMovieArchetypeHelicopter {
     /** The thickness of a blade's trailing edge. */
     trailing: number;
 
+    /** A blade's thickest place behind its leading edge, as a share of its chord. */
+    thickest: number;
+
     /** How far the engine's bay reaches behind the cabin. */
     engine: number;
 
@@ -183,6 +196,9 @@ export namespace AutoMovieArchetypeHelicopter {
 
     /** Share of the cabin's height below the panes. */
     waist: number;
+
+    /** How far the rear cross tube stands ahead of the skids' rear ends, in skid radii. */
+    crossTube: number;
 
     /**
      * The doors: the front one's hinge behind the windshield's foot, both widths,
@@ -250,7 +266,7 @@ export namespace AutoMovieArchetypeHelicopter {
     /**
      * A collective lever: its middle beside the seat, its hinge over the floor
      * and behind the seat's front edge, its length with its grip, the grip's
-     * length and radius, and the degrees it rises.
+     * length and radius, the radius of the rod, and the degrees it rises.
      */
     collective: {
       beside: number;
@@ -259,13 +275,14 @@ export namespace AutoMovieArchetypeHelicopter {
       length: number;
       grip: number;
       radius: number;
+      rod: number;
       raise: number;
     };
 
     /**
      * The pedals: how far ahead of the seat, how high over the floor and how far
-     * apart a pair stands, a pedal's width and height, and how far the left one
-     * goes ahead.
+     * apart a pair stands, a pedal's width, height and thickness, and how far the
+     * left one goes ahead.
      */
     pedals: {
       ahead: number;
@@ -273,6 +290,7 @@ export namespace AutoMovieArchetypeHelicopter {
       apart: number;
       width: number;
       tall: number;
+      thickness: number;
       travel: number;
     };
 
@@ -287,34 +305,37 @@ export namespace AutoMovieArchetypeHelicopter {
       depth: number;
       base: number;
     };
-
-    /** The colour of the shell. */
-    bodyColor: string;
-
-    /** The colour of skids, mast, hub and handles. */
-    trimColor: string;
-
-    /** The colour of both rotors' blades. */
-    bladeColor: string;
-
-    /** The colour of the panes. */
-    glassColor: string;
-
-    /** The colour of the seats. */
-    seatColor: string;
-
-    /** The colour of the console and the controls. */
-    controlColor: string;
   }
 
   /** The build a helicopter takes where the author states none. */
   export const BUILD: Readonly<IBuild> = HELICOPTER_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the shell.
+   * - `trim`: the skids, the mast, the hub, the handles and the seat bases.
+   * - `blades`: those of both rotors.
+   * - `glass`: the panes.
+   * - `controls`: the console and what the pilot moves.
+   * - `seats`: their own.
+   */
+  export type Colored =
+    | "body"
+    | "trim"
+    | "blades"
+    | "glass"
+    | "seats"
+    | "controls";
+
+  /** The authored colors of a helicopter whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HELICOPTER_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HELICOPTER_UNITS;
 
   /** The R44 II's dimensions and mass band, with their sources. */
-  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     HELICOPTER_BANDS;
 }

@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Place one frame of a motion at a second, as seen from one side, with its angular velocity

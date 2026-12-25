@@ -22,7 +22,10 @@ export function prepareExportClip(
   let knots: Map<number, number> | undefined;
   const errors: IAutoMovieExportError[] = [];
   const channels: IAutoMovieExportSource.IChannel[] = [];
-  const seen: IExportChannelPathTrie = { children: new Map(), paths: new Set() };
+  const seen: IExportChannelPathTrie = {
+    children: new Map(),
+    paths: new Set(),
+  };
   if (!id.length) errors.push(exportFrameError("id", id, "a named occurrence"));
   if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite output interval"));
@@ -97,7 +100,11 @@ export function prepareExportClip(
     channel: IAutoMovieExportSource.IChannel,
     field: string,
   ): void {
-    const duplicate: boolean = !claimExportChannelPath(seen, channel.source, channel.path);
+    const duplicate: boolean = !claimExportChannelPath(
+      seen,
+      channel.source,
+      channel.path,
+    );
     if (!channel.source.length || duplicate)
       errors.push(
         exportFrameError(

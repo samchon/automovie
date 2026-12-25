@@ -17,7 +17,6 @@ const model = (parts: IAutoMovieModelPart[]): IAutoMovieModel => ({
   name: null,
   origin: "generated",
   parts,
-  skeleton: null,
   body: null,
   materials: [],
   asset: null,

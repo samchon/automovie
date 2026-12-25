@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryMeshRayQueryOperations as Ray,
 } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieMeshRayCaster,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -12,17 +13,15 @@ import type { IHumanLashRoot } from "../../../internal/eyelashes/IHumanLashRoot"
 import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
-import { readHumanLashFrame } from "../../../internal/eyelashes/readHumanLashFrame";
-import type { IPreparedMeshBuffers } from "../../../internal/skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
+import { readHumanLashSeat } from "../../../internal/eyelashes/readHumanLashSeat";
 import type { IHumanLashMeasurement } from "./IHumanLashMeasurement";
 import type { IHumanLashObstacle } from "./IHumanLashObstacle";
 
 /**
  * Prepare measurements of posed lashes against the posed skin.
  *
- * The lid triangles of each eye are the rest triangles with every corner
- * within `LID_REACH` of its globe centre, selected once. Each measurement
+ * The lid triangles of a set are the rest triangles with every corner as near
+ * to its globe centre as its lashes reach from there. Each measurement
  * reads the current positions of those triangles, so it follows blinks,
  * correctives and head motion. Shaft pieces are cast against them through
  * the core ray caster; the first piece starts on its own skin triangle, so a
@@ -40,32 +39,32 @@ export function prepareHumanLashInspection(
   shafts: IHumanLashShafts,
   globe?: IHumanLashObstacle,
 ) => IHumanLashMeasurement {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const rest: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ??
-    skin.bodyMesh.indices;
+  const rest: ArrayLike<number> = skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   if (!indices) throw new Error("Lash inspection needs an indexed skin");
-  const lids: Record<"left" | "right", Uint32Array> = {
-    left: select("leftEye"),
-    right: select("rightEye"),
-  };
+  const lids: WeakMap<IHumanLashSet, Uint32Array> = new WeakMap();
   return measure;
 
-  function select(bone: "leftEye" | "rightEye"): Uint32Array {
+  /** The skin that lashes of a length can touch from their roots. */
+  function select(side: "left" | "right", roots: readonly IHumanLashRoot[], length: number): Uint32Array {
+    const bone = `${side}Eye` as const;
     const frame: IAutoMovieResolvedBone | undefined = skin.restBones.find(
       (entry: IAutoMovieResolvedBone): boolean => entry.bone === bone,
     );
     if (frame === undefined) return new Uint32Array();
     const { x, y, z }: IAutoMovieVector3 = frame.worldPosition;
+    let reach: number = 0;
+    for (const lash of roots) {
+      const root: AutoMovieVector3Tuple = readHumanLashSeat(rest, lash);
+      reach = Math.max(reach, length + Math.hypot(root[0] - x, root[1] - y, root[2] - z));
+    }
     const near: number[] = [];
     for (let offset: number = 0; offset + 2 < indices!.length; offset += 3) {
       let inside: boolean = true;
       for (let corner: number = 0; corner < 3 && inside; ++corner) {
         const v: number = 3 * indices![offset + corner]!;
         inside =
-          Math.hypot(rest[v]! - x, rest[v + 1]! - y, rest[v + 2]! - z) <= LID_REACH;
+          Math.hypot(rest[v]! - x, rest[v + 1]! - y, rest[v + 2]! - z) <= reach;
       }
       if (inside)
         near.push(indices![offset]!, indices![offset + 1]!, indices![offset + 2]!);
@@ -89,17 +88,20 @@ export function prepareHumanLashInspection(
       ...set.rows[0].roots,
       ...set.rows[1].roots,
     ];
-    const frame: Float64Array = new Float64Array(12);
     let attachment: number = 0;
     roots.forEach((root: IHumanLashRoot, lash: number): void => {
       const start: number = 3 * rings * lash;
-      readHumanLashFrame(positions, root, frame);
+      const on: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
       attachment = Math.max(attachment, Math.hypot(
-        points[start]! - frame[0]!, points[start + 1]! - frame[1]!, points[start + 2]! - frame[2]!,
+        points[start]! - on[0], points[start + 1]! - on[1], points[start + 2]! - on[2],
       ));
     });
+    const upper: number = set.rows[0].roots.length;
+    const lengths: [number, number] = [longest(0, upper), longest(upper, set.count)];
+    const lid: Uint32Array = lids.get(set) ?? select(set.side, roots, Math.max(...lengths));
+    lids.set(set, lid);
     const lidCrossings: number = crossings(
-      caster(positions, lids[set.side]),
+      caster(positions, lid),
       ROOT_CONTACT,
     );
     let globeCrossings: number | null = null;
@@ -108,7 +110,6 @@ export function prepareHumanLashInspection(
       globeCrossings = crossings(caster(globe.positions, globe.indices), 0);
       globeClearance = clearance(globe.positions);
     }
-    const upper: number = set.rows[0].roots.length;
     const [rowClearance, rowContacts]: [number, number] = separate(upper);
     return {
       side: set.side,
@@ -119,7 +120,7 @@ export function prepareHumanLashInspection(
       globeClearance,
       rowClearance,
       rowContacts,
-      longest: [longest(0, upper), longest(upper, set.count)],
+      longest: lengths,
     };
 
     function crossings(
@@ -233,13 +234,6 @@ export function prepareHumanLashInspection(
     }
   }
 }
-
-/**
- * ESTIMATE: reach of the lid triangles from the globe centre, metres. A
- * margin lies about 13 mm from the centre and the longest admitted lash is
- * 15 mm.
- */
-const LID_REACH: number = 0.03;
 
 /**
  * Travel along a first piece within which a hit is its own root, metres;

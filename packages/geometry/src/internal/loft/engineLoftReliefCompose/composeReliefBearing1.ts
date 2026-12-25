@@ -1,5 +1,6 @@
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 
 /**
  * Compose the first-order bearing direction frame `(e, e_s, e_t)` and its

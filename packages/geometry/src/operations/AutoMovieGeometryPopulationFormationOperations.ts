@@ -1,6 +1,6 @@
-import { assertFormationSlot as internalAssertFormationSlot } from "../internal/population-formation/assertFormationSlot";
-
-/** Shared population formation operations. */
-export namespace AutoMovieGeometryPopulationFormationOperations {
-  export const assertFormationSlot = internalAssertFormationSlot;
-}
+/**
+ * Shared population formation operations.
+ *
+ * @module
+ */
+export { assertFormationSlot } from "../internal/population-formation/assertFormationSlot";

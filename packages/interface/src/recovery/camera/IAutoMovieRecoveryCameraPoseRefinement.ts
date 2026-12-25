@@ -1,3 +1,5 @@
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
+
 /** Callable local refinement of a fixed calibrated pixel correspondence subset. */
 
 export namespace IAutoMovieRecoveryCameraPoseRefinement {
@@ -100,5 +102,11 @@ export namespace IAutoMovieRecoveryCameraPoseRefinement {
      * undamped Jacobian.
      */
     minimumLocalDesignRatio: number;
+
+    /**
+     * Settings that had no meaning, each with the value assumed for it. Absent
+     * when all had one.
+     */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 }

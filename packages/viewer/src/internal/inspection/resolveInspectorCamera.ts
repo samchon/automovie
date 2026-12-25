@@ -1,9 +1,15 @@
-import type { IAutoMovieInspectionView } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionFocus,
+  IAutoMovieInspectionView,
+} from "@automovie/interface";
 import {
+  AutoMovieRenderInspection,
   AutoMovieRenderInspectionRequest,
   type AutoMovieRenderInspectionCamera,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
+  type IAutoMovieRenderViewerSubjectBounds,
 } from "@automovie/render";
 
 import { refuseCamera } from "../display/refuseCamera";
@@ -12,7 +18,8 @@ import { refuseCamera } from "../display/refuseCamera";
  * The camera the inspector draws a placed second through: one of the request's views,
  * written as `text`, resolved against the subject's delivery camera and named
  * views at `seconds`, a named view with a focus framed on what the inspection
- * selects.
+ * selects. A focus that frames nothing is told to `unframed`, and the view frames all
+ * that is drawn.
  *
  * A copy of the delivery camera takes the subject raster's aspect, as a capture
  * of the subject sets it, so a view frames what a capture of the same view
@@ -28,12 +35,21 @@ export function resolveInspectorCamera(
   const { instance, text }: typeof props = props;
   const view: IAutoMovieInspectionView =
     AutoMovieRenderInspectionRequest.parseView(text);
+  function frame(
+    focus: IAutoMovieInspectionFocus | null,
+  ): IAutoMovieRenderViewerSubjectBounds | null {
+    const box: IAutoMovieRenderViewerSubjectBounds | null =
+      props.inspection.bounds(focus);
+    if (box !== null || focus === null) return box;
+    props.unframed?.(AutoMovieRenderInspection.describeMissedFocus(text));
+    return props.inspection.bounds();
+  }
   const resolved: AutoMovieRenderInspectionCamera.IResolveViewResult =
     props.resolveView({
       view,
       text,
       bounds:
-        view.type === "named" ? props.inspection.bounds(view.focus) : null,
+        view.type === "named" ? frame(view.focus) : null,
       camera: props.copyCamera(
         instance.camera,
         instance.width / instance.height,
@@ -78,4 +94,9 @@ interface IResolveInspectorCameraProps {
    * The placed second.
    */
   seconds: number;
+
+  /**
+   * Told when the focus of the view frames nothing.
+   */
+  unframed?: (finding: IAutoMovieConstraintError) => void;
 }

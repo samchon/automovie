@@ -23,7 +23,10 @@ export function humanToothLabialProfile(
 ): [number, number][] {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   return crown.rows.map(({ above, outline }): [number, number] => {
-    const [x, y]: AutoMovieVector3Tuple = crown.at(above, outline[outline.length / 4]!);
+    const [x, y]: AutoMovieVector3Tuple = crown.at(
+      above,
+      outline[outline.length / 4]!,
+    );
     return [x, y];
   });
 }

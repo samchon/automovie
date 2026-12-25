@@ -6,7 +6,11 @@ import type {
 
 import { prepareRecoveryOpenSlabGraph } from "../internal/section-connectivity/prepareRecoveryOpenSlabGraph";
 
-/** Observes ordinary open-arc transport between saved cuts. */
+/**
+ * Observes ordinary open-arc transport between saved cuts.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryOpenSlabGraph {
   /**
    * Prepares open-slab incidence queries over borrowed millimetre arrays.

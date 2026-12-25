@@ -1,17 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A hand sanding block whose wood grip sits in one thin abrasive sheet.
@@ -26,7 +24,8 @@ export function createSandingBlock(
   AutoMovieArchetypeWoodworkingTool.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, ...fixed } = params;
+  const painted = { ...WOODWORKING_TOOLS_COLORS, ...colors };
   const blockLength = { dimension: "blockLength" } as const;
   const blockWidth = { dimension: "blockWidth" } as const;
   const blockHeight = { dimension: "blockHeight" } as const;
@@ -83,7 +82,7 @@ export function createSandingBlock(
         {
           terms: { blockHeight: 1, sheetRise: -1 },
           minimum: 0,
-          reason: "The sheet's ends rise no higher than the block.",
+          reason: "The block rises from the sheet's ends to its top.",
         },
       ],
     },
@@ -91,7 +90,7 @@ export function createSandingBlock(
       {
         id: "sheet",
         shape: { type: "extrusion", outer: sheetOutline, depth: blockWidth },
-        color: "#3b2f2a",
+        color: painted.sheet,
         density: MATERIAL_DENSITIES.paper,
       },
       {
@@ -110,7 +109,7 @@ export function createSandingBlock(
             ),
           ],
         },
-        color: "#b58b5a",
+        color: painted.block,
         density: MATERIAL_DENSITIES.beech,
       },
     ],
@@ -126,21 +125,17 @@ export function createSandingBlock(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "block",
           align: { y: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: blockWidth,
         length: scaled(2, topHalf),
       },
       {
         id: "gritFace",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "sheet",
@@ -155,3 +150,6 @@ export function createSandingBlock(
     physics: { mass, material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

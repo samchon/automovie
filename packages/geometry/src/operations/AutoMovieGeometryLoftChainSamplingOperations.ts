@@ -1,20 +1,13 @@
-import { admitLayerStation as internalAdmitLayerStation } from "../internal/loft/loftChainSampling/admitLayerStation";
-import { locateLayerBracket as internalLocateLayerBracket } from "../internal/loft/loftChainSampling/locateLayerBracket";
-import { readLoftChainCoefficients as internalReadLoftChainCoefficients } from "../internal/loft/loftChainSampling/readLoftChainCoefficients";
-import { readLoftChainDerivative as internalReadLoftChainDerivative } from "../internal/loft/loftChainSampling/readLoftChainDerivative";
-import { readLoftChainFrame as internalReadLoftChainFrame } from "../internal/loft/loftChainSampling/readLoftChainFrame";
-import { readLoftChainLayerBracket as internalReadLoftChainLayerBracket } from "../internal/loft/loftChainSampling/readLoftChainLayerBracket";
-import { readLoftChainLift as internalReadLoftChainLift } from "../internal/loft/loftChainSampling/readLoftChainLift";
-import { readLoftChainSection as internalReadLoftChainSection } from "../internal/loft/loftChainSampling/readLoftChainSection";
-
-/** Shared loft chain sampling operations. */
-export namespace AutoMovieGeometryLoftChainSamplingOperations {
-  export const admitLayerStation = internalAdmitLayerStation;
-  export const locateLayerBracket = internalLocateLayerBracket;
-  export const readLoftChainCoefficients = internalReadLoftChainCoefficients;
-  export const readLoftChainDerivative = internalReadLoftChainDerivative;
-  export const readLoftChainFrame = internalReadLoftChainFrame;
-  export const readLoftChainLayerBracket = internalReadLoftChainLayerBracket;
-  export const readLoftChainLift = internalReadLoftChainLift;
-  export const readLoftChainSection = internalReadLoftChainSection;
-}
+/**
+ * Shared loft chain sampling operations.
+ *
+ * @module
+ */
+export { admitLayerStation } from "../internal/loft/loftChainSampling/admitLayerStation";
+export { locateLayerBracket } from "../internal/loft/loftChainSampling/locateLayerBracket";
+export { readLoftChainCoefficients } from "../internal/loft/loftChainSampling/readLoftChainCoefficients";
+export { readLoftChainDerivative } from "../internal/loft/loftChainSampling/readLoftChainDerivative";
+export { readLoftChainFrame } from "../internal/loft/loftChainSampling/readLoftChainFrame";
+export { readLoftChainLayerBracket } from "../internal/loft/loftChainSampling/readLoftChainLayerBracket";
+export { readLoftChainLift } from "../internal/loft/loftChainSampling/readLoftChainLift";
+export { readLoftChainSection } from "../internal/loft/loftChainSampling/readLoftChainSection";

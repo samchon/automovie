@@ -1,5 +1,11 @@
 import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieRigSolid,
+  IAutoMovieRigSolidMesh,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { CYLINDER_SIDES } from "./CYLINDER_SIDES";
@@ -40,7 +46,9 @@ export function prepareClearance({
         fix: "List each carrier before what it carries.",
       });
     for (const [number, solid] of own.solids.entries()) {
-      const fault: string | null = solid.kind === "mesh" ? surfaceFault(solid) : null;
+      const fault: string | null = solid.kind === "mesh"
+        ? surfaceFault(solid)
+        : null;
       if (fault !== null)
         tell(link, {
           kind: "range",
@@ -51,15 +59,25 @@ export function prepareClearance({
           fix: "Repair the triangles, or state that the surface is open.",
         });
       if (solid.kind === "mesh") {
-        const surface: IAutoMovieRigSolidMesh | null = fault === null ? solid : mendSurface(solid);
-        if (surface) add(link, solids, surface, buildSurfaceTree(placeSurfaceCorners(surface)));
+        const surface: IAutoMovieRigSolidMesh | null = fault === null
+          ? solid
+          : mendSurface(solid);
+        if (surface)
+          add(link, solids, surface, buildSurfaceTree(placeSurfaceCorners(surface)));
         continue;
       }
-      if (solid.kind !== "terrain" || solid.ground.rule.kind === "constant" || solid.ground.rule.kind === "plane") {
+      if (
+        solid.kind !== "terrain" ||
+        (solid.ground.depth === undefined &&
+          (solid.ground.rule.kind === "constant" ||
+          solid.ground.rule.kind === "plane"))
+      ) {
         add(link, solids, solid, null);
         continue;
       }
-      const ground: ReturnType<typeof buildGroundTree> = buildGroundTree(solid.ground);
+      const ground: ReturnType<typeof buildGroundTree> = buildGroundTree(
+        solid.ground,
+      );
       if (ground) add(link, solids, solid, ground.tree);
       if (!ground?.isWhole)
         tell(link, {
@@ -72,30 +90,50 @@ export function prepareClearance({
         });
     }
   }
-  const cores: (Separation.ISeparationCore | null)[][] = links.map(({ solids }) => solids.map(core));
+  const cores: (Separation.ISeparationCore | null)[][] = links.map(
+    ({ solids }) => solids.map(core),
+  );
   const balls: Float64Array = new Float64Array(4 * links.length);
   for (const [link, { solids }] of links.entries())
     encloseLink(
       cores[link]!,
-      // The triangles of a ground end below, and the ground does not.
+      // The triangles of a ground may end where it does not, and it stands in the world wherever its link is.
       trees[link]!.map((tree, number) => solids[number]!.kind === "terrain" ? null : tree),
       balls.subarray(4 * link, 4 * link + 4),
     );
-  const value: AutoMoviePhysicsClearancePreparing.IPrepared = { links, balls, trees, cores, faults };
-  return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+  const value: AutoMoviePhysicsClearancePreparing.IPrepared = {
+    links,
+    balls,
+    trees,
+    cores,
+    faults,
+  };
+  return errors.length > 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 
-  function tell(link: number, fault: Parameters<typeof clearanceFinding>[1]): void {
+  function tell(
+    link: number,
+    fault: Parameters<typeof clearanceFinding>[1],
+  ): void {
     errors.push(clearanceFinding(producer, fault));
     faults[link] ??= fault.reason;
   }
 
-  function add(link: number, solids: IAutoMovieRigSolid[], solid: IAutoMovieRigSolid, tree: Float64Array | null): void {
+  function add(
+    link: number,
+    solids: IAutoMovieRigSolid[],
+    solid: IAutoMovieRigSolid,
+    tree: Float64Array | null,
+  ): void {
     solids.push(solid);
     trees[link]!.push(tree);
   }
 
   function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
     if (solid.kind === "mesh" || solid.kind === "terrain") return null;
-    return solid.kind === "cylinder" ? encloseCylinder(solid, CYLINDER_SIDES) : Separation.prepareSeparationCore(solid);
+    return solid.kind === "cylinder"
+      ? encloseCylinder(solid, CYLINDER_SIDES)
+      : Separation.prepareSeparationCore(solid);
   }
 }

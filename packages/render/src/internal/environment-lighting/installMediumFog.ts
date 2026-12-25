@@ -1,8 +1,5 @@
 import * as THREE from "three";
 
-/** What marks a chunk that is already changed. */
-const MARK: string = "vFogView";
-
 /**
  * Let the shaders of three.js draw an even medium along the ray.
  *
@@ -24,6 +21,9 @@ export function installMediumFog(): void {
   }
   for (const [chunk, source] of edits) chunks[chunk] = source;
 }
+
+/** What marks a chunk that is already changed. */
+const MARK: string = "vFogView";
 
 const VARYING: readonly [string, string] = [
   "varying float vFogDepth;",

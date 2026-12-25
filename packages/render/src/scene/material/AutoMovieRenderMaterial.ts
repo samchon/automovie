@@ -1,7 +1,6 @@
 import type {
-  IAutoMovieMaterial,
-  IAutoMovieRenderTextureResidency,
   IAutoMovieFilmView,
+  IAutoMovieMaterial,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -11,7 +10,6 @@ import { applyPracticalSurfaceMaterials as applyPracticalSurfaceMaterialsImpleme
 import { applyRenderShaderPatches } from "../../internal/material-textures/applyRenderShaderPatches";
 import { buildRenderMaterial } from "../../internal/material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../../internal/material-textures/createDefaultRenderMaterial";
-import { readMaterialTextureSources as readMaterialTextureSourcesImplementation } from "../../internal/material-textures/readMaterialTextureSources";
 import type { SHADER_LINES } from "../../internal/shader-program/SHADER_LINES";
 import { editShader as editShaderImplementation } from "../../internal/shader-program/editShader";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
@@ -20,26 +18,6 @@ import type { IAutoMovieRenderMaterialShaderPatch } from "./IAutoMovieRenderMate
 
 /** Public operations for Auto Movie Render Material. */
 export namespace AutoMovieRenderMaterial {
-  /** Scene state and previously retained observations for one texture scope. */
-  export interface IReadMaterialTextureSourcesProps {
-    /** Stable scope that groups the renderer observations. */
-    scope: string;
-    /** Renderer whose extensions determine the area-light texture sources. */
-    renderer: IReadMaterialTextureSourcesPropsRenderer;
-    /** Scene whose live material textures are observed. */
-    scene: THREE.Scene;
-    /** Earlier rows retained by the caller for the same renderer. */
-    retained?: readonly NonNullable<
-      IAutoMovieRenderTextureResidency["runtimeTextures"]
-    >[number][];
-  }
-
-  /** The renderer object of {@link IReadMaterialTextureSourcesProps}. */
-  export type IReadMaterialTextureSourcesPropsRenderer = {
-    /** Selects float area-light tables when `OES_texture_float_linear` exists. */
-    extensions: Pick<THREE.WebGLRenderer["extensions"], "has">;
-  };
-
   /** One patch operation applied to the same caller-owned shader value. */
   export interface IShaderPatchApplication<Shader> {
     /** Update the shader in place after any earlier patches have run. */
@@ -172,28 +150,5 @@ export namespace AutoMovieRenderMaterial {
    */
   export function createDefault(): THREE.MeshStandardMaterial {
     return createDefaultRenderMaterial();
-  }
-
-  /**
-   * Read actual implicit material and area-light lookup objects for one scope.
-   * Shader factories publish the same Texture reference they bind. The area
-   * pair follows WebGLLights' real extension choice without initializing
-   * tables. Caller-retained rows belong to this same renderer, survive material
-   * removal, and are dropped only after actual texture/context release. Current
-   * scope use labels are replaced on each observation; obsolete rows remain
-   * retained-only. Each row follows an actual Texture wrapper, not mutable
-   * UUIDs. Distinct wrappers retain their own current upload keys; the engine
-   * shares equivalent Source/key pairs. Reobserving one wrapper replaces its
-   * old state, matching native cache-key reference retirement after upload.
-   * This is a reachable current-state bound; a host requiring upload-transition
-   * peak storage supplies the previous phase separately until that phase's
-   * native release is observed. These are reachable-storage bounds, never a
-   * claim of current GLuint count. No shader, texture state or GPU lifetime is
-   * changed by the observation.
-   */
-  export function readMaterialTextureSources(
-    props: AutoMovieRenderMaterial.IReadMaterialTextureSourcesProps,
-  ): NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]>[number][] {
-    return readMaterialTextureSourcesImplementation(props);
   }
 }

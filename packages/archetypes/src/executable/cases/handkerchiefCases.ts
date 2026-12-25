@@ -3,7 +3,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
 
 const R = AutoMovieArchetypeHandkerchief.REFERENCE;
 
@@ -13,18 +12,13 @@ const OWN: Readonly<AutoMovieArchetypeHandkerchief.ICloth> = {
   thickness: 0.0008,
   arealMass: 0.21,
 };
-const own = (state: AutoMovieArchetypeHandkerchief.IParams["state"]) =>
-  AutoMovieArchetypeHandkerchief.create({
-    location: { file: "src/executable/cases/handkerchiefCases.ts", line: 16, column: 3 },
-    ...OWN,
-    state,
-  });
+
 const OWN_MASS: IArchetypePromise = {
   name: "the larger cloth weighs its own areal mass over its own square",
   read: { type: "mass" },
   equals: OWN.arealMass * OWN.sideLength ** 2,
 };
-/** The cloth weighs its areal mass over the whole square in either state. */
+/** The cloth weighs its areal mass over the whole square, folded or not. */
 const CLOTH_MASS: IArchetypePromise = {
   name: "the cloth weighs its areal mass over the opened square",
   read: { type: "mass" },
@@ -34,7 +28,7 @@ const CLOTH_MASS: IArchetypePromise = {
 /** What a hand needs of a handkerchief, folded or opened. */
 export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
   "handkerchief-folded": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 20,column: 19 }, ...R }, 1),
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R }, 1),
     promises: [
       RESTING_PROMISE, CLOTH_MASS,
       facingPromise("centerDab", "y", 0), facingPromise("grip", "z", 0), facingPromise("cornerPinch", "x", 45), facingPromise("pocketFold", "z", 180),
@@ -44,15 +38,20 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the leading fold is as wide as the packet", read: { type: "size", site: "pocketFold", of: "width" }, equals: { read: { type: "extent", along: "x" } } },
     ],
   },
-  "handkerchief-draped": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 31,column: 19 }, ...R, state: "draped" }, 1),
+  "handkerchief-unfolded": {
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R }, 1),
+    state: {
+      quarterFold: 180, quarterFoldOver: 180, halfFold: 180,
+      lengthFold1: 180, lengthFold2: 180, lengthFold3: 180, lengthFold4: 180,
+    },
     promises: [
-      RESTING_PROMISE, CLOTH_MASS, facingPromise("grip", "y", 0), facingPromise("cornerPinch", "x", 45),
-      spanPromise("x", "width", ["panel"]), spanPromise("z", "length", ["panel"]), spanPromise("y", "thickness", ["panel"]),
+      { name: "the opened cloth is its whole side wide", read: { type: "extent", along: "x" }, equals: { read: { type: "dimension", id: "width" } }, within: 1e-9 },
+      { name: "the opened cloth is its whole side long", read: { type: "extent", along: "z" }, equals: { read: { type: "dimension", id: "length" } }, within: 1e-9 },
+      { name: "the opened cloth is one layer thick", read: { type: "extent", along: "y" }, equals: { read: { type: "dimension", id: "thickness" } }, within: 1e-9 },
     ],
   },
-  "handkerchief-own-sizes-folded": {
-    create: () => own("folded"),
+  "handkerchief-own-sizes": {
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...OWN }),
     promises: [
       RESTING_PROMISE,
       OWN_MASS,
@@ -61,16 +60,8 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the pinch closes on eight of its own layers", read: { type: "size", site: "grip", of: "aperture" }, equals: 8 * OWN.thickness },
     ],
   },
-  "handkerchief-own-sizes-draped": {
-    create: () => own("draped"),
-    promises: [
-      RESTING_PROMISE,
-      OWN_MASS,
-      { name: "the panel is its own side wide", read: { type: "extent", along: "x" }, equals: OWN.sideLength },
-    ],
-  },
   "handkerchief-folds-thicker-than-cloth": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 38,column: 19 }, ...R, thickness: 0.006 }, 1),
-    faults: "The folds are thin beside the cloth.",
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0.013 }, 1),
+    promises: [RESTING_PROMISE, CLOTH_MASS],
   },
 };

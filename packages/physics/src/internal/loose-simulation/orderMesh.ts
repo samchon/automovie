@@ -12,10 +12,15 @@ import type { ILooseThread } from "./ILooseThread";
  * @param held Numbers in the part of its points that something holds.
  * @param threads Its threads.
  */
-export function orderMesh({ count, mesh: { cells, parents } }: Pick<ILooseMatter, "count" | "mesh">, held: ReadonlySet<number>, threads: readonly ILooseThread[]): ILooseMeshOrder {
+export function orderMesh(
+  { count, mesh: { cells, parents } }: Pick<ILooseMatter, "count" | "mesh">,
+  held: ReadonlySet<number>,
+  threads: readonly ILooseThread[],
+): ILooseMeshOrder {
   const width: number = cells.length / parents.length;
   const around: number[][] = Array.from({ length: count }, () => []);
-  for (const [at, point] of cells.entries()) around[point].push(Math.floor(at / width));
+  for (const [at, point] of cells.entries())
+    around[point].push(Math.floor(at / width));
   const ranks: Int32Array = new Int32Array(count).fill(-1);
   const queue: number[] = [];
   function reach(point: number): void {
@@ -48,6 +53,12 @@ export function orderMesh({ count, mesh: { cells, parents } }: Pick<ILooseMatter
     reach(point);
     follow();
   }
-  const firsts: readonly number[] = threads.map(({ points }) => points.reduce((least, point) => Math.min(least, ranks[point]), count));
-  return { cells: order, branches, threads: [...threads.keys()].sort((a, b) => firsts[a] - firsts[b] || a - b) };
+  const firsts: readonly number[] = threads.map(({ points }) =>
+    points.reduce((least, point) => Math.min(least, ranks[point]), count),
+  );
+  return {
+    cells: order,
+    branches,
+    threads: [...threads.keys()].sort((a, b) => firsts[a] - firsts[b] || a - b),
+  };
 }

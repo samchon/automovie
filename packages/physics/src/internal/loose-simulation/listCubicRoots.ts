@@ -1,6 +1,3 @@
-/** Halvings of a share, down to its last bit. */
-const HALVINGS: number = 60;
-
 /**
  * List where a cubic changes its sign between 0 and 1, in rising order.
  *
@@ -9,7 +6,9 @@ const HALVINGS: number = 60;
  *
  * @param read The cubic.
  */
-export function listCubicRoots(read: (share: number) => number): readonly number[] {
+export function listCubicRoots(
+  read: (share: number) => number,
+): readonly number[] {
   const [y0, a, b, y1]: readonly number[] = [0, 1 / 3, 2 / 3, 1].map(read);
   // Its coefficients from four of its values.
   const cube: number = (9 / 2) * (y1 - 3 * b + 3 * a - y0);
@@ -21,7 +20,11 @@ export function listCubicRoots(read: (share: number) => number): readonly number
     const far: number = -(square + (square < 0 ? -1 : 1) * Math.sqrt(inner));
     bends.push(far / (3 * cube), rise / far);
   }
-  const cuts: readonly number[] = [0, ...bends.filter((share) => share > 0 && share < 1).sort((one, other) => one - other), 1];
+  const cuts: readonly number[] = [
+    0,
+    ...bends.filter((share) => share > 0 && share < 1).sort((one, other) => one - other),
+    1,
+  ];
   return cuts.slice(1).flatMap((end, piece) => {
     let [low, high]: [number, number] = [cuts[piece], end];
     const above: boolean = read(low) > 0;
@@ -34,3 +37,6 @@ export function listCubicRoots(read: (share: number) => number): readonly number
     return [(low + high) / 2];
   });
 }
+
+/** Halvings of a share, down to its last bit. */
+const HALVINGS: number = 60;

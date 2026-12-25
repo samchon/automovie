@@ -7,7 +7,6 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/earbudsCases.ts";
 const REFERENCE = AutoMovieArchetypeEarbuds.REFERENCE;
 
 const bud = (
@@ -15,7 +14,6 @@ const bud = (
   changes: Partial<typeof REFERENCE.earbud> = {},
 ) =>
   AutoMovieArchetypeEarbuds.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "earbud",
     side,
     ...REFERENCE.earbud,
@@ -28,7 +26,6 @@ const charging = (
   > = {},
 ) =>
   AutoMovieArchetypeEarbuds.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "chargingCase",
     ...REFERENCE.chargingCase,
     ...changes,
@@ -42,8 +39,8 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       MASS_PROMISE,
       spanPromise("y", "stemLength", ["stem"]),
-      facingPromise("earWear", "x", 180),
-      facingPromise("touchTap", "x", 0),
+      facingPromise("wear", "x", 180),
+      facingPromise("touchPush", "x", 0),
       {
         name: "the ear tip sits on the head",
         read: { type: "gap", from: ["head"], to: ["tip"] },
@@ -54,8 +51,8 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-right": {
     create: () => bud("right"),
     promises: [
-      facingPromise("earWear", "x", 0),
-      facingPromise("touchTap", "x", 180),
+      facingPromise("wear", "x", 0),
+      facingPromise("touchPush", "x", 180),
     ],
   },
   "earbuds-chargingCase": {
@@ -66,12 +63,12 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "caseWidth"),
       spanPromise("y", "caseHeight"),
       spanPromise("z", "caseDepth"),
-      facingPromise("lidPad", "z", 0),
+      facingPromise("lidPush", "z", 0),
       {
         name: "a thumb's pad finds the lid's front",
         read: {
           type: "distance",
-          from: { site: "lidPad" },
+          from: { site: "lidPush" },
           to: { parts: ["lidWall"], align: { z: "max" } },
           along: "z",
         },
@@ -95,7 +92,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { lid: REFERENCE.chargingCase.lidAngle },
     promises: [
       travelPromise("lid"),
-      facingPromise("lidPad", "z", REFERENCE.chargingCase.lidAngle),
+      facingPromise("lidPush", "z", REFERENCE.chargingCase.lidAngle),
       {
         name: "the open lid stands behind the pockets",
         read: {
@@ -111,7 +108,6 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-large": {
     create: () =>
       AutoMovieArchetypeEarbuds.create({
-        location: { file: FILE, line: 117, column: 7 },
         kind: "earbud",
         side: "left",
         headDiameter: 0.02,
@@ -128,7 +124,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "headDiameter", ["head"]),
       {
         name: "the tip ends where its author drew it",
-        read: { type: "distance", from: { at: {} }, to: { site: "earWear" }, along: "x" },
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "x" },
         equals: -0.019,
       },
     ],
@@ -136,7 +132,6 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-chargingCase-large": {
     create: () =>
       AutoMovieArchetypeEarbuds.create({
-        location: { file: FILE, line: 142, column: 7 },
         kind: "chargingCase",
         caseWidth: 0.09,
         caseHeight: 0.06,
@@ -154,7 +149,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "caseHeight"),
       {
         name: "the lid's flat front ends at its corners",
-        read: { type: "size", site: "lidPad", of: "width" },
+        read: { type: "size", site: "lidPush", of: "width" },
         equals: 0.066,
       },
     ],
@@ -168,7 +163,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     "earbuds-stem-past-its-head": [{ stemDiameter: 0.01 }, "The stem's end lies inside the round head."],
   }),
   ...faultyCases(charging, {
-    "earbuds-chargingCase-lid-taller-than-base": [{ lidHeight: 0.025 }, "The base is at least as tall as the lid."],
+    "earbuds-chargingCase-all-lid": [{ caseHeight: 0.017 }, "The deck lies above the case's floor."],
     "earbuds-chargingCase-pockets-that-meet": [{ caseWidth: 0.05 }, "Both pockets lie apart and inside the case's walls."],
     "earbuds-chargingCase-pocket-through-its-wall": [{ caseDepth: 0.02 }, "A pocket lies between the front and back walls."],
   }),

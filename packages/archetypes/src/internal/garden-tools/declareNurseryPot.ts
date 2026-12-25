@@ -9,11 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeGardenTool.NurseryPotDimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-type Draw = NonNullable<IAutoMovieModelDeclaration<string, Dimension>["draw"]>;
-
 /**
  * The parts of an open nursery pot: its floor, its flaring wall and the band
  * round its rim, one wall thickness proud of the wall.
@@ -86,7 +81,6 @@ export function declareNurseryPot(
     ],
     grip: {
       id: "pot",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "pot",
@@ -94,7 +88,6 @@ export function declareNurseryPot(
         axes: "model",
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "power",
       aperture: difference(scaled(0.5, sum(potTop, potBottom)), wall),
       length: difference(foot, wall),
     },
@@ -106,9 +99,9 @@ export function declareNurseryPot(
         reason: "The pot's walls leave room inside its bottom.",
       },
       {
-        terms: { potTopDiameter: 1, potWall: -2, potBottomDiameter: -1 },
+        terms: { potTopDiameter: 1, potWall: -4 },
         minimum: 0,
-        reason: "A nursery pot flares upward.",
+        reason: "The pot's walls leave room inside its rim.",
       },
       {
         terms: { potHeight: rim, potWall: -1 },
@@ -123,3 +116,8 @@ export function declareNurseryPot(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeGardenTool.NurseryPotDimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+
+type Draw = NonNullable<IAutoMovieModelDeclaration<string, Dimension>["draw"]>;

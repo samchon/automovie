@@ -37,7 +37,6 @@ function driven(id: string, least: number, most: number, speed: number, moment: 
 export const EXCAVATOR_RIG: IAutoMovieRig = {
   type: "rig",
   id: "excavator",
-  location: { file: "rigs.ts", line: 3, column: 1 },
   materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
   links: [
     box("base", 6000, { x: 1.2, y: 0.4, z: 1.6 }, { x: 0, y: 0.4, z: 0 }),

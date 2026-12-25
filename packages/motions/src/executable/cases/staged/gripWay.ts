@@ -2,15 +2,17 @@ import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovi
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { beat } from "./beat";
-import type { sized } from "./sized";
+import { beat } from "../../../internal/whole-body/beat";
+import type { sized } from "../../../internal/whole-body/sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 /** The person `a` goes on hands and feet from hold to hold, and no hold is left before the one before it has been taken. */
 export namespace gripWay {
+  export const LIMBS: readonly Limb[] = ["leftHand", "rightHand", "leftFoot", "rightFoot"];
+
   export type Limb = "leftHand" | "rightHand" | "leftFoot" | "rightFoot";
 
   /** What a limb bears on. Its span is that of the move. `null`, it is free. */
@@ -38,7 +40,7 @@ export namespace gripWay {
   /** The act `climbs`: `ready`, `move<n>`, counted from 1, and `rested`. */
   export function climbs({ facing, begins, moves, stands }: IClimb): IAutoMovieStagingGroup {
     const nameOf = (index: number): string => (index === 0 ? "ready" : `move${index}`);
-    const contacts: readonly IContact[] = LIMBS.flatMap((limb) => {
+    const contacts: readonly IContact[] = gripWay.LIMBS.flatMap((limb) => {
       const own = [{ index: 0, hold: begins[limb] }, ...moves.flatMap(([which, hold], index) => (which === limb ? [{ index: index + 1, hold }] : []))];
       return own.flatMap(({ index, hold }, order) => {
         const next: number | undefined = own[order + 1]?.index;
@@ -61,6 +63,5 @@ export namespace gripWay {
   }
 }
 
-const LIMBS: readonly gripWay.Limb[] = ["leftHand", "rightHand", "leftFoot", "rightFoot"];
 const READY: number = 0.3;
 const RESTS: number = 0.5;

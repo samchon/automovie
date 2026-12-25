@@ -11,9 +11,13 @@ import { workspacePackages } from "./workspacePackages.ts";
  */
 export function installedSpecifiers(root: string): RegExp {
   const names: Set<string> = new Set(
-    workspacePackages(root).flatMap(({ installed }: IWorkspacePackage): string[] => installed),
+    workspacePackages(root).flatMap(
+      ({ installed }: IWorkspacePackage): string[] => installed,
+    ),
   );
   // Every suite imports Vitest, which Node resolves from the bundle's folder.
   names.delete("vitest");
-  return new RegExp(`^(?:#|(?:${[...names].map(escapePattern).join("|")})(?:/|$))`);
+  return new RegExp(
+    `^(?:#|(?:${[...names].map(escapePattern).join("|")})(?:/|$))`,
+  );
 }

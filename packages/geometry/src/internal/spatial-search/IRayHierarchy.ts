@@ -36,10 +36,7 @@ export interface IRayHierarchy {
   order: Int32Array;
 
   /**
-   * XYZ triples in traversal order, or one per referenced vertex for a refit.
+   * XYZ triples in traversal order.
    */
   corner: Float64Array;
-
-  /** For a refit, three vertex indices per original triangle in mesh order. */
-  indices?: Uint32Array;
 }

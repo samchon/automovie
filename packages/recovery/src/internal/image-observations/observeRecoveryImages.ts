@@ -9,15 +9,20 @@ import type {
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
-import { completeRecovery } from "../operation-results/completeRecovery";
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
+import { completeRecovery } from "../operation-results/completeRecovery";
 import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { nameRecoveryMembers } from "../operation-results/nameRecoveryMembers";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
+import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryCoverageOutline } from "./IRecoveryCoverageOutline";
+import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
 import { traceRecoveryCoverage } from "./traceRecoveryCoverage";
+
+/** A sixteenth of the channel lies above the noise that compression leaves in an even background. */
+const THRESHOLD: IRecoverySettingRule = { above: 0, most: 255, assumed: 16 };
 
 /**
  * Measure opaque silhouettes using a supplied fixed RGB background and
@@ -27,7 +32,8 @@ import { traceRecoveryCoverage } from "./traceRecoveryCoverage";
  * deletion changes the measured mask. Any number of parts and holes is
  * observed, also where the picture cuts them. A missing or repeated name gets a
  * stand-in and a missing provenance stays empty; both are named, and the view is
- * measured all the same. Quantization reports assume
+ * measured all the same. A threshold outside (0, 255] is taken as 16 and a limit
+ * without a meaning is lifted, each with a finding. Quantization reports assume
  * correctly classified pixels and do not certify segmentation, rigidity or
  * calibration.
  */
@@ -53,7 +59,6 @@ export function observeRecoveryImages(
     return {
       objectId: capture.objectId,
       frame: capture.frame,
-      method: "fixed-background-channel-distance-v1",
       views,
     };
   }
@@ -92,31 +97,32 @@ export function observeRecoveryImages(
 
     errors.push(...capture.findings);
     const { rgb, threshold }: IAutoMovieRecoveryImageInput["background"] =
-      input.background;
+      settleRecoverySettings(
+        input.background,
+        "$input.background",
+        ["threshold"],
+        errors,
+        { threshold: THRESHOLD },
+      );
+    const budget: IAutoMovieRecoveryImageInput["budget"] = settleRecoverySettings(
+      input.budget,
+      "$input.budget",
+      ["maxViews", "maxPixels", "maxRows"],
+      errors,
+    );
     if (
       rgb[0] < 0 ||
       rgb[0] > 255 ||
       rgb[1] < 0 ||
       rgb[1] > 255 ||
       rgb[2] < 0 ||
-      rgb[2] > 255 ||
-      threshold <= 0 ||
-      threshold > 255
+      rgb[2] > 255
     )
       return refuse(
         "$input.background", input.background,
-        "invalid-capture: fixed RGB background requires byte channels and a threshold in (0, 255]",
+        "invalid-capture: fixed RGB background requires byte channels",
       );
-    if (
-      input.budget.maxViews < 1 ||
-      input.budget.maxPixels < 1 ||
-      input.budget.maxRows < 1
-    )
-      return refuse(
-        "$input.budget", input.budget,
-        "invalid-capture: positive view, pixel and row budgets required",
-      );
-    if (input.views.length === 0 || input.views.length > input.budget.maxViews)
+    if (input.views.length === 0 || input.views.length > budget.maxViews)
       return refuse("$input.views", input.views.length, "invalid-capture: view count is outside the view budget");
     const names: string[] = nameRecoveryMembers(
       input.views.map(({ id }): string => id),
@@ -138,9 +144,9 @@ export function observeRecoveryImages(
       }
       const count: number = view.width * view.height;
       pixels += count;
-      if (pixels > input.budget.maxPixels)
+      if (pixels > budget.maxPixels)
         return refuse(
-          "$input.budget.maxPixels", { pixels, limit: input.budget.maxPixels },
+          "$input.budget.maxPixels", { pixels, limit: budget.maxPixels },
           "budget-exhausted: total image pixels exceed maxPixels",
         );
       if (names[index] !== view.id || !view.pixelProvenance.trim())
@@ -209,10 +215,10 @@ export function observeRecoveryImages(
           last = column;
         }
         if (runs === 0) continue;
-        if (retained + rows.length >= input.budget.maxRows) {
+        if (retained + rows.length >= budget.maxRows) {
           record(
             "$input.budget.maxRows",
-            { view: index, limit: input.budget.maxRows },
+            { view: index, limit: budget.maxRows },
             "budget-exhausted: occupied support rows exceed maxRows",
           );
           continue scan;
@@ -252,13 +258,22 @@ export function observeRecoveryImages(
           ...view.camera,
           principalPointPx: [...view.camera.principalPointPx],
         },
-        outlines: outlines.map(({ part, hole, cropped, points, errors: deviations }: IRecoveryCoverageOutline) => ({
-          part,
-          hole,
-          cropped,
-          pointsMm: points.map(([u, v]: [number, number]): [number, number] => [(u - ppX) * pitch, (ppY - v) * pitch]),
-          errorsMm: deviations.map((error: number): number => error * pitch),
-        })),
+        outlines: outlines.map(
+          (
+            { part, hole, cropped, points, errors: deviations }: IRecoveryCoverageOutline,
+          ) => ({
+            part,
+            hole,
+            cropped,
+            pointsMm: points.map(
+              ([u, v]: [number, number]): [number, number] => [
+                (u - ppX) * pitch,
+                (ppY - v) * pitch,
+              ],
+            ),
+            errorsMm: deviations.map((error: number): number => error * pitch),
+          }),
+        ),
         rows,
         quantizationMm: view.camera.pixelPitchMm / 2,
       });

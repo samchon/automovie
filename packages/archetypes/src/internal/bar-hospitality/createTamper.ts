@@ -5,10 +5,9 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
+import { BAR_HOSPITALITY_COLORS } from "./BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
-
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
 
 /** A loose tamper standing on its face. */
 export function createTamper(
@@ -18,10 +17,11 @@ export function createTamper(
   AutoMovieArchetypeBarHospitality.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors, ...fixed } = params;
   const { parts, connections, grip } = declareTamper({
     on: { part: null },
     build: { ...BAR_HOSPITALITY_BUILD.tamper, ...build },
+    colors: { ...BAR_HOSPITALITY_COLORS.tamper, ...colors },
   });
   const face = quantity<Dimension>("tamperDiameter");
   return {
@@ -58,7 +58,6 @@ export function createTamper(
       grip,
       {
         id: "seat",
-        kind: "surface",
         at: {
           part: "tamperFace",
           align: { y: "min" },
@@ -75,3 +74,5 @@ export function createTamper(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;

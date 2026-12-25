@@ -9,8 +9,8 @@ export namespace IAutoMovieResolveProductionFrameRate {
    * The exact frame rate a record carries beside its `fps` display scalar, in
    * lowest terms.
    *
-   * When `frameRate` is present it is the identity, reduced by
-   * {@link canonicalProductionFrameRate}, and `fps` must equal its quotient
+   * When `frameRate` is present it is the identity, reduced to its lowest terms,
+   * and `fps` must equal its quotient
    * exactly as a double; when it is absent, `fps` must be a positive safe
    * integer and reads as `fps/1`. A fractional rate therefore always travels as
    * an explicit numerator and denominator, because a decimal such as `29.97`

@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanLimbRest,
-  IAutoMovieHumanSkeletonLaw,
-} from "@automovie/interface";
+import type { AutoMovieBodySide, AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
+import type { IHumanHandBones } from "../../hand/IHumanHandBones";
+import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
+import type { IHumanLimbRest } from "../IHumanLimbRest";
 import { humanSkeletonLawOf } from "./humanSkeletonLawOf";
 
-const S: number = 1700;
 const TOLERANCE: number = 1e-9;
 
-const HEAD: IAutoMovieHumanSkeletonLaw.IHead = {
+const HEAD: IHumanSkeletonLaw.IHead = {
   neck: [24, 1450, 0],
   atlas: [30, 1540, 0],
   skull: [32, 1555, 0],
@@ -30,7 +26,7 @@ const HEAD: IAutoMovieHumanSkeletonLaw.IHead = {
 
 describe("humanSkeletonLawOf", () => {
   const out: IAutoMovieHumanCalibrationBone[] = humanSkeletonLawOf({
-    stature: S,
+    spine: { lordotic: 0, kyphotic: 0 },
     limbs: { arm, leg },
     sternoclavicular: [28, 1390, 25],
     head: HEAD,
@@ -54,15 +50,12 @@ describe("humanSkeletonLawOf", () => {
     );
   });
 
-  test("runs the trunk on the line from the mid-hip through the omphalion and xiphion levels to the neck", () => {
-    // Over the hip at 0.518 S, the boundaries at 0.245 and 0.617 of 0.3425 S.
+  test("runs the trunk of a straight spine on the line from the mid-hip through the omphalion and xiphion levels to the neck", () => {
     // The line climbs from [0, 880] to [24, 1450].
-    const lumbar: number = 0.518 * S + 0.245 * 0.3425 * S;
-    const thoracic: number = 0.518 * S + 0.617 * 0.3425 * S;
-    const at = (y: number): AutoMovieVector3Tuple => [24 * (y - 880) / 570, y, 0];
-    expect("hips", [0, 880, 0], at(lumbar));
-    expect("spine", at(lumbar), at(thoracic));
-    expect("chest", at(thoracic), HEAD.neck);
+    const at = (share: number): AutoMovieVector3Tuple => [24 * share, 880 + 570 * share, 0];
+    expect("hips", [0, 880, 0], at(0.245));
+    expect("spine", at(0.245), at(0.617));
+    expect("chest", at(0.617), HEAD.neck);
   });
 
   test("stands the neck, head, jaw and eyes on the head's own joints", () => {
@@ -104,8 +97,8 @@ describe("humanSkeletonLawOf", () => {
 
   test("stands each leg on its hip, knee and ankle and moves the foot under the stance", () => {
     for (const [side, s] of SIDES) {
-      const l: IAutoMovieHumanLimbRest.ILeg = leg(side);
-      // The foot's centres move by the stance shift (5, 7 s) in x and z.
+      const l: IHumanLimbRest.ILeg = leg(side);
+      // The foot's centres move by the stance shift (5, 0, 7 s).
       const moved = (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0] + 5, p[1], p[2] + 7 * s];
       const ball: AutoMovieVector3Tuple = moved(l.foot.ball);
       const transverse: AutoMovieVector3Tuple = moved(l.foot.transverse);
@@ -140,13 +133,13 @@ describe("humanSkeletonLawOf", () => {
   }
 });
 
-const SIDES: readonly (readonly [AutoMovieHumanSide, number])[] = [
+const SIDES: readonly (readonly [AutoMovieBodySide, number])[] = [
   ["left", 1],
   ["right", -1],
 ];
 
 /** Hip at 880 mm, 90 mm to each side, the knee and ankle below it. */
-function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
+function leg(side: AutoMovieBodySide): IHumanLimbRest.ILeg {
   const s: number = side === "left" ? 1 : -1;
   const toe = (i: number, joints: number): AutoMovieVector3Tuple[] =>
     Array.from({ length: joints }, (_: unknown, j: number): AutoMovieVector3Tuple => [150 + 15 * j, 20, s * (100 + 10 * i)]);
@@ -154,12 +147,10 @@ function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
     hip: [0, 880, s * 90],
     knee: [10, 470, s * 95],
     ankle: [-5, 80, s * 100],
-    shift: [5, 7 * s],
+    shift: [5, 0, 7 * s],
     foot: {
       ankle: [-5, 80, s * 100],
-      malleoli: { lateral: [-5, 80, s * 130], medial: [-5, 90, s * 70] },
       transverse: [30, 60, s * 101],
-      heads: [],
       ball: [140, 20, s * 105],
       toes: [toe(0, 3), toe(1, 4), toe(2, 4), toe(3, 4), toe(4, 4)],
     },
@@ -167,20 +158,15 @@ function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
 }
 
 /** Shoulder, elbow and wrist down the side, a hand whose digits are distinct straight rows. */
-function arm(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.IArm {
+function arm(side: AutoMovieBodySide): IHumanLimbRest.IArm {
   const s: number = side === "left" ? 1 : -1;
-  const row = (x: number, z: number): IAutoMovieHumanHandBones.IDigit => ({ centres: digit(x, z).map(sided(s)), dorsal: [0, 0, s] });
+  const row = (x: number, z: number): IHumanHandBones.IDigit => ({ centres: digit(x, z).map(sided(s)) });
   return {
     bones: { shoulder: [0, 1380, s * 170], elbow: [0, 1100, s * 200], wrist: [0, 860, s * 250] },
     hand: {
-      frame: { along: [0, -1, 0], across: [0, 0, s], palmar: [-1, 0, 0] },
-      radialCenter: 0,
       fingers: { Index: row(2, 10), Middle: row(1, 0), Ring: row(0, -10), Little: row(-1, -20) },
       thumb: row(10, 20),
-      knuckle: [0, 830, s * 260],
-      crease: [0, 840, s * 260],
     },
-    projection: 0,
   };
 }
 

@@ -1,19 +1,28 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { FIELD_GOAL_KINDS } from "../../../internal/field-and-court/FIELD_GOAL_KINDS";
-import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
-import type { AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Field Goal. */
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { FIELD_GOAL_BANDS } from "../../../internal/field-and-court/FIELD_GOAL_BANDS";
+import { FIELD_GOAL_UNITS } from "../../../internal/field-and-court/FIELD_GOAL_UNITS";
+import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
+
+/** The goal of a field sport or of ice hockey: a mouth of two posts and a crossbar with a net. */
 export namespace AutoMovieArchetypeFieldGoal {
   /**
    * A rectangular field, court or ice goal with a scoring opening.
    *
    * Two posts and a crossbar stand in the XY plane. The field faces +Z, and
    * mouth marks the scoring aperture. Behind it a net hangs on stays, unless
-   * `pocket` is `null`. The net is drawn and stops no ball yet.
+   * `pocket` is `null`. The net stops a ball, and with a measured `mesh` it hangs
+   * limp and gives under it.
    *
-   * @param params The sport, the goal's mass and any size the author fixes
-   *   within the sport's band.
+   * @param params The goal's mass, and either the sport whose goal it is or the
+   *   mouth and the bars of a goal of no sport.
    * @param seed Draws the sizes left out.
    * @returns The model declaration.
    */
@@ -22,14 +31,19 @@ export namespace AutoMovieArchetypeFieldGoal {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFieldGoal.Affordance,
-    AutoMovieArchetypeGoal.Dimension
+    AutoMovieArchetypeFieldGoal.Dimension
   > {
     return createFieldGoalArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `width`, `height`: the mouth between the posts and under the crossbar.
+   * - `bar`: the section of the posts and the crossbar.
+   * - `lean`, `slope`: how far the rear net leans over its height and its length up
+   *   that slope, both worked out from `pocket`.
+   * - `mass`: the whole goal's, kilograms.
    */
   export type Dimension = "bar" | "height" | "lean" | "mass" | "slope" | "width";
 
@@ -48,14 +62,25 @@ export namespace AutoMovieArchetypeFieldGoal {
    * - `mouth`: the scoring opening in the goal's plane `Z = 0`, an unrotated
    *   frame at the ground's middle between the posts. The opening is `width`
    *   along `X` and `height` up from the ground.
+   * - `Hem`, with a measured `mesh` only: where the net is tied to the crossbar, the
+   *   posts, the stays and the ground behind.
    */
-  export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost";
-
-  /** Goals of the same rectangular frame family, in catalogue order. */
-  export const KINDS: readonly Kind[] = FIELD_GOAL_KINDS;
+  export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost" | Hem;
 
   /**
-   * The sport whose goal supplies the geometry and bands:
+   * The edges at which the net is tied: under the crossbar, at the crest behind it and
+   * along the ground at the rear, and on each side at the post, the top, the rear and
+   * the ground.
+   */
+  export type Hem =
+    | "hemCrossbar"
+    | "hemCrest"
+    | "hemFoot"
+    | `hem${"Post" | "Top" | "Rear" | "Side"}${"Left" | "Right"}`;
+
+  /**
+   * The sport whose goal gives what the author leaves out: the mouth, the bars, the
+   * frame's section and colour, and the net.
    *
    * - `footballGoal`: a football goal.
    * - `fieldHockeyGoal`: a field hockey goal.
@@ -69,6 +94,9 @@ export namespace AutoMovieArchetypeFieldGoal {
     | "iceHockeyGoal"
     | "lacrosseGoal"
     | "handballGoal";
+
+  /** What has a color of its own: the `frame` of posts and crossbar, each `stay` and the `net`. */
+  export type Colored = "frame" | "stay" | "net";
 
   /** The net behind a goal and the stays it hangs on, metres. */
   export interface IPocket {
@@ -86,30 +114,70 @@ export namespace AutoMovieArchetypeFieldGoal {
     stay: number;
   }
 
-  /** What this family takes beside the dimensions every goal shares. */
-  export interface IOwn {
-    /** Sizes in place of the sport's authored net, or `null` for no net. */
-    pocket?: Partial<IPocket> | null;
+  /** How the posts and the crossbar are made. */
+  export interface IFrame {
+    /** Round pipe or square bar. */
+    section: "round" | "square";
   }
 
-  /** The author states the mass; the sport's bands hold the sizes left out. */
-  export interface IParams extends IOwn, Pick<
-    AutoMovieArchetypeGoal.IParams,
-    "id" | "width" | "height" | "bar" | "mass"
-  > {
-    location: IAutoMovieCompilerLocation;
+  /**
+   * What was measured of a net, which then hangs limp where it is tied and gives under
+   * a ball.
+   */
+  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+    /**
+     * Mass of the net with its twine, kilograms per square metre of its face.
+     *
+     * @exclusiveMinimum 0
+     */
+    weight: number;
+  }
+
+  /**
+   * The author states the mass, and without a `kind` the `width`, the `height` and
+   * the `bar` too. A frame and a net left out are then those of a football goal.
+   */
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "lean" | "slope">, number>>,
+      Partial<IFrame> {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, as `#rrggbb`; the frame has that of its sport. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** The model's id, unique in a scene; `fieldGoal` when absent. */
+    id?: string;
 
     /** The whole goal's mass, kilograms. */
     mass: number;
 
-    /** The sport profile. */
-    kind: Kind;
+    /** The sport whose goal it is; a street or a children's goal has none. */
+    kind?: Kind;
 
-    /**
-     * `published`, the rules' mouth and posts, when absent; a `specimen` is a
-     * street or a children's goal whose `width`, `height` and `bar` the author
-     * states.
-     */
-    sizes?: "published" | "specimen";
+    /** Sizes in place of the estimated net, or `null` for no net. */
+    pocket?: Partial<IPocket> | null;
+
+    /** What was measured of the net. Absent, it hangs still. */
+    mesh?: IMesh;
   }
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    FIELD_GOAL_UNITS;
+
+  /** The mouth and the bars that each sport's rules give. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
+  > = FIELD_GOAL_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      footballGoal: true,
+      fieldHockeyGoal: true,
+      iceHockeyGoal: true,
+      lacrosseGoal: true,
+      handballGoal: true,
+    }),
+  } as const;
 }

@@ -222,7 +222,7 @@ describe("How far links move against each other", (): void => {
   test("two wagons 10 mm apart are proven clear with two readings while their train drives 600 m around a curve", (): void => {
     const upright: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const wagon: IAutoMovieRig = {
-      type: "rig", id: "wagon", location: { file: "rigs.ts", line: 11, column: 1 }, materials: [{ id: "steel", friction: 0.4, restitution: 0, compliance: 0, damping: 0 }], sites: [],
+      type: "rig", id: "wagon", materials: [{ id: "steel", friction: 0.4, restitution: 0, compliance: 0, damping: 0 }], sites: [],
       links: [{
         id: "body", mass: null,
         solids: [{ kind: "box", id: "hull", material: "steel", halfExtents: { x: 1.4, y: 1.5, z: 5 }, transform: { position: { x: 0, y: 1.5, z: 0 }, rotation: upright } }],

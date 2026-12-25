@@ -45,9 +45,7 @@ export function frameInspectorView(
   const framed: string | null = AutoMovieRenderInspectionCamera.frame({
     record,
     bounds,
-    sizes: point
-      ? [...ownersOf(inspection), ...wholeOf(instance.scene)]
-      : [],
+    sizes: point ? [...ownersOf(inspection), ...wholeOf(instance.scene)] : [],
     width: instance.width,
     height: instance.height,
     delivery: AutoMovieRenderInspectionCamera.readLens(instance.camera),
@@ -72,16 +70,12 @@ function ownersOf(inspection: IInspectorLive["inspection"]): IBounds[] {
     for (const path of paths) owners.add(path);
   }
   return [...owners].flatMap((path: string): IBounds[] => {
-    try {
-      const box: IBounds | null = inspection.bounds({
-        type: "pattern",
-        pattern: AutoMovieRenderInspectionPath.select(path, true),
-      });
-      return box === null ? [] : [box];
-    } catch {
-      // An owner with nothing drawn has no size to give.
-      return [];
-    }
+    // An owner with nothing drawn has no size to give.
+    const box: IBounds | null = inspection.bounds({
+      type: "pattern",
+      pattern: AutoMovieRenderInspectionPath.select(path, true),
+    });
+    return box === null ? [] : [box];
   });
 }
 

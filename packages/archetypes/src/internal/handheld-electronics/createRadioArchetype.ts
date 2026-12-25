@@ -1,23 +1,23 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+
 import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { RADIO_BUILD } from "./RADIO_BUILD";
+import { RADIO_MODELS } from "./RADIO_MODELS";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const CASE = "#2c2f33";
+import { RADIO_COLORS } from "./RADIO_COLORS";
 
 /**
  * An upright two-way radio with its `speaker` facing model `+Z`: a slotted front
@@ -29,7 +29,8 @@ export function createRadioArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRadio.Affordance, Dimension> {
   const build = { ...RADIO_BUILD, ...params.build };
-  const { antenna, grille, talk } = build;
+  const { antenna, grille, pointer, talk } = build;
+  const colors = { ...RADIO_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
@@ -48,8 +49,9 @@ export function createRadioArchetype(
       depth: scaled(talk.depth, thickness),
       travel: scaled(talk.travel, thickness),
     },
+    talk,
     { depth: shell, z: shellZ },
-    { key: "#15171a", plate: CASE },
+    { key: colors.key, plate: colors.case },
   );
   const knobs = (["volume", "channel"] as const).map((id) => ({
     id,
@@ -60,11 +62,11 @@ export function createRadioArchetype(
       `${id}Knob`,
       "top",
       rectangleOutline(
-        scaled(0.08 * build[id].diameter, width),
-        scaled(0.4 * build[id].diameter, width),
-        { x: 0, y: scaled(0.25 * build[id].diameter, width) },
+        scaled(pointer.width * build[id].diameter, width),
+        scaled(pointer.length * build[id].diameter, width),
+        { x: 0, y: scaled(pointer.y * build[id].diameter, width) },
       ),
-      "#d8dade",
+      colors.pointer,
     ),
   }));
   const pressed = {
@@ -77,14 +79,14 @@ export function createRadioArchetype(
     location: params.location,
     id: params.id ?? "device",
     name: "walkie-talkie",
-    draw: drawHandheldDevice("walkieTalkie", params, seed),
+    draw: drawHandheldDevice<AutoMovieArchetypeRadio.Dimension>("radio", HANDHELD_DEVICE_UNITS, RADIO_MODELS, params, seed),
     parts: [
-      extrudedPart("body", deviceOutline(build.corner, { "x-min": key }), shell, CASE),
+      extrudedPart("body", deviceOutline(build.corner, { "x-min": key }), shell, colors.case),
       extrudedPart(
         "facePlate",
         deviceOutline(build.corner),
         plate,
-        "#3a3e44",
+        colors.face,
         Array.from({ length: grille.slots }, (_, index) =>
           rectangleOutline<Dimension>(
             scaled(grille.width, width),
@@ -103,14 +105,14 @@ export function createRadioArchetype(
         "antenna",
         scaled(antenna.diameter / 2, width),
         scaled(antenna.length, height),
-        "#15171a",
+        colors.antenna,
       ),
       ...knobs.map((knob) =>
         roundPart<Dimension>(
           `${knob.id}Knob`,
           scaled(knob.diameter / 2, width),
           scaled(knob.height, height),
-          "#15171a",
+          colors.knob,
         ),
       ),
       ...key.parts,
@@ -133,7 +135,9 @@ export function createRadioArchetype(
     joints: [
       {
         id: "talk",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: pressed,
         travel: scaled(talk.travel, thickness),
         carries: ["talkKey"],
@@ -141,7 +145,8 @@ export function createRadioArchetype(
       },
       ...knobs.map((knob) => ({
         id: knob.id,
-        kind: "knob" as const,
+        kind: "hinge" as const,
+        label: "knob",
         at: { part: `${knob.id}Knob`, align: { y: "max" as const } },
         travel: knob.travel,
         carries: [`${knob.id}Knob`, `${knob.id}Pointer`],
@@ -151,21 +156,17 @@ export function createRadioArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: middle },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: height,
       },
       {
         id: "speaker",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: middle, z: face },
@@ -175,8 +176,7 @@ export function createRadioArchetype(
         depth: height,
       },
       {
-        id: "talkPad",
-        kind: "surface",
+        id: "talkPush",
         at: pressed,
         rides: "talk",
         width: scaled(talk.length, height),
@@ -190,3 +190,5 @@ export function createRadioArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeRadio.Dimension;

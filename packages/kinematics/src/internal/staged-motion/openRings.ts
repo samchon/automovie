@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { ReportFinding } from "./ReportFinding";
 import { listHolders } from "./listHolders";
@@ -29,7 +32,10 @@ export function openRings(
     const { part, ring } = found;
     const last: number = ring[ring.length - 1]!;
     report({
-      kind: "cycle", segments: ["bodies", ring[0]!], value: ring, expected: "A body of the ring in the frame of the world",
+      kind: "cycle",
+      segments: ["bodies", ring[0]!],
+      value: ring,
+      expected: "A body of the ring in the frame of the world",
       reason: `From ${part.start} s on each of ${ring.map((body) => bodies[body]!.id).join(", ")} is placed by the next one, so ${bodies[last]!.id} is placed in the world.`,
       fix: "State the root of one of them in the frame of the world there.",
     });

@@ -3,8 +3,8 @@
  * states others, metres, and
  * how far a ring swings and sways either way, degrees.
  *
- * The norm gives the floor anchors and the greatest floor cable. The other sizes
- * are authored within what it allows.
+ * The norm gives the floor anchors and the greatest floor cable. The other
+ * sizes are estimated within what it allows.
  *
  * @reference https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=32,
  *   MAG 3 §1.5, §2.3 and §2.4: cables of at most 1 cm, supports at least 260 cm
@@ -12,6 +12,10 @@
  */
 export const STILL_RINGS_REFERENCE = {
   strapThickness: 0.006,
+  /**
+   * An estimate of the wire rope and its sleeve that carry one ring, which the norm does not
+   * give. It changes how thick the line above a strap looks.
+   */
   cable: 0.012,
   beamLength: 3.24,
   beamHeight: 0.1,

@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieEnvironmentFinish, IAutoMovieModel, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieRigidTransform,
+  IAutoMovieEnvironmentFinish,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -17,9 +21,34 @@ export function environmentSolid(
   for (const [index, form] of forms.entries()) {
     const name: string = String(index);
     const transform = compose(of(frame.position, frame.rotation), form.frame);
-    parts.push({ id: name, name, material: id, geometry: form.geometry, transform, attachedBone: null });
-    shapes.push({ ...form.solid!, id: name, transform: { position: transform.translation, rotation: transform.rotation } });
+    parts.push({
+      id: name,
+      name,
+      material: id,
+      geometry: form.geometry,
+      transform,
+      attachedBone: null,
+    });
+    shapes.push({
+      ...form.solid!,
+      id: name,
+      transform: {
+        position: transform.translation,
+        rotation: transform.rotation,
+      },
+    });
   }
-  return { shapes, scene: { id, name: id, origin: "generated", parts, materials: [environmentMaterial(id, finish)],
-    acoustic: materialSound(finish.material), asset: null, body: null, skeleton: null } };
+  return {
+    shapes,
+    scene: {
+      id,
+      name: id,
+      origin: "generated",
+      parts,
+      materials: [environmentMaterial(id, finish)],
+      acoustic: materialSound(finish.material),
+      asset: null,
+      body: null,
+    },
+  };
 }

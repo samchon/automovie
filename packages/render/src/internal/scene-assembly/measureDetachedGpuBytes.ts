@@ -5,6 +5,8 @@ import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import type { ISkinSlopes } from "./ISkinSlopes";
+import { readSkinSlopes } from "./readSkinSlopes";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
@@ -21,6 +23,12 @@ export function measureDetachedGpuBytes(
   let detachedGeometryCount: number = 0;
   let morphEntryBytes: number = 0;
   for (const part of parts.values()) {
+    // The pieces of a part share one table of slopes.
+    const first: IPreparedShapePiece | undefined = part.pieces[0];
+    const slopes: ISkinSlopes | undefined =
+      first === undefined ? undefined : readSkinSlopes(first.mesh.geometry);
+    if (slopes !== undefined && slopes !== readSkinSlopes(first!.geometry))
+      geometryBytes += slopes.texture.image.data!.byteLength;
     for (let i: number = 0; i < part.pieces.length; ++i) {
       const piece: IPreparedShapePiece = part.pieces[i]!;
       const live: THREE.BufferGeometry = piece.mesh.geometry;

@@ -9,7 +9,6 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import { spanPromise }from "./internal/spanPromise";
 
-const FILE = "src/executable/cases/jewelrySmallCases.ts";
 const REFERENCE = AutoMovieArchetypeJewelrySmall.REFERENCE;
 
 /** A wide hoop with a short drop for the other ear, of an author's own. */
@@ -33,7 +32,6 @@ const earring = (
   side: "left" | "right" = "left",
 ) =>
   AutoMovieArchetypeJewelrySmall.create({
-    location: { file: FILE, line: 13, column: 3 },
     kind: "earring",
     side,
     ...REFERENCE.earring,
@@ -42,7 +40,6 @@ const earring = (
 
 const bracelet = (changes: Partial<typeof REFERENCE.bracelet> = {}) =>
   AutoMovieArchetypeJewelrySmall.create({
-    location: { file: FILE, line: 22, column: 3 },
     kind: "bracelet",
     ...REFERENCE.bracelet,
     ...changes,
@@ -50,7 +47,6 @@ const bracelet = (changes: Partial<typeof REFERENCE.bracelet> = {}) =>
 
 const hairpin = (changes: Partial<typeof REFERENCE.decorativeHairpin> = {}) =>
   AutoMovieArchetypeJewelrySmall.create({
-    location: { file: FILE, line: 30, column: 3 },
     kind: "decorativeHairpin",
     ...REFERENCE.decorativeHairpin,
     ...changes,
@@ -71,7 +67,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
           REFERENCE.earring.dropLength +
           REFERENCE.earring.stoneDiameter,
       },
-      facingPromise("wearLobeLeft", "y", 180),
+      facingPromise("leftLobeWear", "y", 180),
     ],
   },
   "jewelrySmall-earring-swung": {
@@ -79,7 +75,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("dropSwing"),
     promises: [
       travelPromise("dropSwing"),
-      ...placedAt("pinchGrip", { z: -swungStone(REFERENCE.earring, 60) }),
+      ...placedAt("grip", { z: -swungStone(REFERENCE.earring, 60) }),
     ],
   },
   "jewelrySmall-earring-own-sizes": {
@@ -88,8 +84,8 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       travelPromise("dropSwing", "reverse"),
-      facingPromise("wearLobeRight", "y", 180),
-      ...placedAt("pinchGrip", { z: swungStone(OWN_EARRING, OWN_EARRING.swing) }),
+      facingPromise("rightLobeWear", "y", 180),
+      ...placedAt("grip", { z: swungStone(OWN_EARRING, OWN_EARRING.swing) }),
     ],
   },
   "jewelrySmall-bracelet-own-sizes": {
@@ -100,7 +96,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "diameter"),
       {
         name: "the opening is the bangle less its wire on both sides",
-        read: { type: "size", site: "wearWrist", of: "radius" },
+        read: { type: "size", site: "wristWear", of: "radius" },
         equals: 0.058 / 2 - 0.009,
       },
     ],
@@ -133,16 +129,16 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "extent", along: "y", end: "min", parts: ["leftProng"] },
         equals: 0,
       },
-      facingPromise("wearHair", "z", 0),
+      facingPromise("hairWear", "z", 0),
     ],
   },
   ...faultyCases(earring, {
-    "jewelrySmall-earring-hoop-all-wire": [{ hoopDiameter: 0.0025 }, "A hoop has an opening inside its wire."],
-    "jewelrySmall-earring-stone-thinner-than-wire": [{ stoneDiameter: 0.0005 }, "The stone is thicker than the wire that holds it."],
+    "jewelrySmall-earring-hoop-all-wire": [{ hoopDiameter: 0.0015 }, "A hoop has an opening inside its wire."],
+    "jewelrySmall-earring-stone-thinner-than-wire": [{ stoneDiameter: 0.0005 }, "The stone shows round the wire that holds it."],
     "jewelrySmall-earring-swung-over": [{ swing: 95 }, "The drop hangs below its hoop all the way."],
   }),
   ...faultyCases(bracelet, {
-    "jewelrySmall-bracelet-all-wire": [{ diameter: 0.01 }, "A bangle has an opening inside its wire."],
+    "jewelrySmall-bracelet-all-wire": [{ diameter: 0.007 }, "A bangle has an opening inside its wire."],
   }),
   ...faultyCases(hairpin, {
     "jewelrySmall-decorativeHairpin-prongs-that-meet": [{ prongSpacing: 0.001 }, "leftProng enters"],

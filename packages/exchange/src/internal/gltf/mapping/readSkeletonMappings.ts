@@ -7,8 +7,6 @@ import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
 import { optionalObject } from "../properties/optionalObject";
 
-const EXTENSION: string = "KHR_character_skeleton_mapping";
-
 /**
  * Reads the joint maps of `KHR_character_skeleton_mapping`, in code-unit order of
  * their names and of their joints.
@@ -41,7 +39,8 @@ export function readSkeletonMappings(
       findings,
       (): [string, unknown][] => {
         const found: [string, unknown][] = Object.entries(object(from(), place));
-        if (found.length === 0) throw new ImportFault(place, "It names nothing.");
+        if (found.length === 0)
+          throw new ImportFault(place, "It names nothing.");
         return found;
       },
       [],
@@ -92,3 +91,5 @@ export function readSkeletonMappings(
       joints.length !== 0,
   );
 }
+
+const EXTENSION: string = "KHR_character_skeleton_mapping";

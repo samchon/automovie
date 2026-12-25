@@ -1,12 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { touching } from "../contact-surfaces/touching";
+import { INFANT_COLORS } from "./INFANT_COLORS";
 import { INFANT_UNITS } from "./INFANT_UNITS";
-
-
-/** An authored place of the supporting hand up the back, and how far a head falls. */
-const BACK: number = 0.55;
-const NECK: number = 45;
 
 /**
  * A swaddled infant: a coarse bundle with a head, carried as a prop. Its seat
@@ -20,6 +17,7 @@ export function createInfantArchetype(
   AutoMovieArchetypeInfant.Affordance,
   AutoMovieArchetypeInfant.Dimension
 > {
+  const colors = { ...INFANT_COLORS, ...params.colors };
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const mass = { dimension: "mass" } as const;
@@ -27,15 +25,23 @@ export function createInfantArchetype(
   const headMass = { dimension: "headMass" } as const;
   const length = { dimension: "length" } as const;
   const body = { operator: "-", left: length, right: head } as const;
-  const back = { operator: "*", left: { dimension: "back" }, right: body } as const;
+  const back = {
+    operator: "*",
+    left: { dimension: "back" },
+    right: body,
+  } as const;
   const radius = { operator: "*", left: 0.5, right: head } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: -1, y: 0, z: 0 },
   } as const;
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured swaddled prop span.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured swaddled prop span.",
   } as const;
   return {
     type: "model",
@@ -63,13 +69,13 @@ export function createInfantArchetype(
       {
         id: "bundle",
         shape: { type: "box", width, height: body, depth },
-        color: "#e9e1d3",
+        color: colors.bundle,
         mass: { operator: "-", left: mass, right: headMass },
       },
       {
         id: "head",
         shape: { type: "sphere", radius },
-        color: "#e7c1a3",
+        color: colors.head,
         mass: headMass,
       },
     ],
@@ -101,21 +107,17 @@ export function createInfantArchetype(
     sites: touching([
       {
         id: "seat",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "bundle",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
-        grip: "power",
         aperture: depth,
         length: width,
       },
       {
         id: "nape",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "bundle",
           align: { y: "max", z: "min" },
@@ -125,8 +127,6 @@ export function createInfantArchetype(
       },
       {
         id: "back",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "bundle",
           align: { y: "min", z: "min" },
@@ -137,15 +137,18 @@ export function createInfantArchetype(
       },
       {
         id: "mouth",
-        kind: "socket",
         at: {
           part: "head",
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
-      { id: "head", kind: "socket", at: { part: "head" } },
+      { id: "head", at: { part: "head" } },
     ]),
     physics: { mass, material: "fabric" },
   };
 }
+/** An estimated place of the supporting hand up the back, and how far a head falls. */
+const BACK: number = 0.55;
+
+const NECK: number = 45;

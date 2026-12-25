@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingOpponent } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingOpponent,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import { refuseWay } from "../path-laying/refuseWay";
@@ -24,15 +27,6 @@ const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 const TOLD = 1e-9;
 
 const ORIGIN: IPlanePoint = { x: 0, z: 0 };
-
-/** The lines around one convex part of a ground. */
-interface IBorder {
-  /** Those inside of which the whole end lies. */
-  readonly whole: readonly IPlaceShape[];
-
-  /** Those inside of which its origin does. */
-  readonly origin: readonly IPlaceShape[];
-}
 
 /**
  * Find the nearest place to a wanted one that the chain reaches at both ends of its contact
@@ -60,34 +54,70 @@ export function choosePlace(
   limits: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly ITakenPlace[], tolerance: number, findings: StagedFinding[],
 ): INearestPlace {
   const name: string = staging.statements[statement]!.address.path.join("/");
-  const tell = (finding: Parameters<typeof refuseWay>[1], severity: StagedFinding["severity"] = "error"): void => {
-    findings.push(...refuseWay(PRODUCER, finding, ["statements", statement]).errors.map((one) => ({ ...one, severity })));
+  const tell = (
+    finding: Parameters<typeof refuseWay>[1],
+    severity: StagedFinding["severity"] = "error",
+  ): void => {
+    findings.push(
+      ...refuseWay(PRODUCER, finding, ["statements", statement]).errors.map((
+        one,
+      ) => ({ ...one, severity })),
+    );
   };
-  const shapes: readonly (readonly IPlanePoint[])[] = (readOutline(staging, tip, tolerance) ?? [[ORIGIN]]).map((part) => turnOutline(part, faces, yaw));
+  const shapes: readonly (readonly IPlanePoint[])[] = (readOutline(staging, tip, tolerance) ?? [[ORIGIN]]).map(
+    (part) => turnOutline(part, faces, yaw),
+  );
   const corners: readonly IPlanePoint[] = shapes.flat();
   const parts = readOutline(staging, ground, tolerance);
-  const owner = ground.type === "fixed" && ground.body !== -1 ? staging.bodies[ground.body]! : null;
+  const owner = ground.type === "fixed" && ground.body !== -1
+    ? staging.bodies[ground.body]!
+    : null;
   const by: IAutoMovieStagingOpponent = {
-    type: "limit", body: owner?.id ?? "", part: (owner && ground.type === "fixed" && owner.rig.sites[ground.site]?.id) || "", field: "surface", limit: { value: 0, unit: "m" },
+    type: "limit",
+    body: owner?.id ?? "",
+    part: (owner && ground.type === "fixed" && owner.rig.sites[ground.site]?.id) || "",
+    field: "surface",
+    limit: { value: 0, unit: "m" },
   };
   // Nothing lies inside of a point or of an edge, so there the origin of the end counts.
   const borders: readonly IBorder[] = parts?.length
-    ? parts.map((part) => ({ whole: borderShapes(part, part.length > 2 ? corners : [ORIGIN], by), origin: borderShapes(part, [ORIGIN], by) }))
+    ? parts.map((part) => ({
+        whole: borderShapes(part, part.length > 2 ? corners : [ORIGIN], by),
+        origin: borderShapes(part, [ORIGIN], by),
+      }))
     : [{ whole: [], origin: [] }];
   const { id, rig } = staging.bodies[tip.body]!;
   const areas: readonly (readonly IPlaceShape[])[] = takenShapes(taken, shapes);
-  const find = (side: keyof IBorder, more: readonly IPlaceShape[], beside: typeof areas = []): INearestPlace | null =>
+  const find = (
+    side: keyof IBorder,
+    more: readonly IPlaceShape[],
+    beside: typeof areas = [],
+  ): INearestPlace | null =>
     borders.reduce<INearestPlace | null>((best, border) => {
-      const found: INearestPlace | null = nearestPlace(wanted, [...more, ...border[side]], aside, beside);
+      const found: INearestPlace | null = nearestPlace(
+        wanted,
+        [...more, ...border[side]],
+        aside,
+        beside,
+      );
       return found && (!best || found.moved < best.moved) ? found : best;
     }, null);
-  const reached = (grown: number): readonly IPlaceShape[] => [...reachShapes(spots, reach, grown, id, rig.rig.ends![end]!.id), ...limits];
+  const reached = (grown: number): readonly IPlaceShape[] => [
+    ...reachShapes(spots, reach, grown, id, rig.rig.ends![end]!.id),
+    ...limits,
+  ];
 
   const inside: INearestPlace | null = find("whole", reached(0), areas);
   if (inside) return inside;
-  const beside: INearestPlace | null = areas.length ? find("origin", reached(0), areas) : null;
-  const above: INearestPlace | null = beside === null && areas.length ? find("whole", reached(0)) : null;
-  const partly: INearestPlace | null = beside ?? above ?? find("origin", reached(0));
+  const beside: INearestPlace | null = areas.length
+    ? find("origin", reached(0), areas)
+    : null;
+  const above: INearestPlace | null = beside === null && areas.length
+    ? find("whole", reached(0))
+    : null;
+  const partly: INearestPlace | null = beside ??
+    above ??
+    find("origin", reached(0));
   if (beside === null && partly !== null && areas.length)
     tell({
       kind: "conflict",
@@ -97,9 +127,31 @@ export function choosePlace(
       fix: "Let one of them rest elsewhere or at another time, or let the carrier pass nearer to free ground.",
     });
   if (partly) {
-    const over: number = corners.reduce((most, corner) => Math.max(most, borders.reduce((least, { origin }) => Math.min(
-      least, origin.reduce((far, side) => Math.max(far, excessOver(side, { x: partly.x + corner.x, z: partly.z + corner.z })), 0),
-    ), Infinity)), 0);
+    const over: number = corners.reduce(
+      (most, corner) =>
+        Math.max(
+          most,
+          borders.reduce(
+            (least, { origin }) =>
+              Math.min(
+                least,
+                origin.reduce(
+                  (far, side) =>
+                    Math.max(
+                      far,
+                      excessOver(side, {
+                        x: partly.x + corner.x,
+                        z: partly.z + corner.z,
+                      }),
+                    ),
+                  0,
+                ),
+              ),
+            Infinity,
+          ),
+        ),
+      0,
+    );
     if (over > tolerance)
       tell({
         kind: "missed",
@@ -112,7 +164,10 @@ export function choosePlace(
   }
 
   // Where the greatest reach did not count. Grown so far that it holds this place, it does not count either.
-  const near: INearestPlace | null = find("origin", [...reachShapes(spots.map((spot) => ({ ...spot, far: false })), reach, 0, id, ""), ...limits]);
+  const near: INearestPlace | null = find("origin", [
+    ...reachShapes(spots.map((spot) => ({ ...spot, far: false })), reach, 0, id, ""),
+    ...limits,
+  ]);
   if (!near) {
     tell({
       kind: "conflict",
@@ -121,12 +176,19 @@ export function choosePlace(
       reason: `No place within the border and the stated directions of ${name} is as far from the chain's first joint as it is long when it is bent the most. The nearest place on the ground is taken.`,
       fix: "Let the carrier pass farther away, or state a wider ground.",
     });
-    return find("origin", limits) ?? find("origin", []) ?? { ...wanted, moved: 0, by: null };
+    return find("origin", limits) ??
+      find("origin", []) ??
+      { ...wanted, moved: 0, by: null };
   }
   const longest: number = spots.reduce(
     (most, { x, z, height }) => Math.max(most, Math.sqrt((near.x - x) ** 2 + (near.z - z) ** 2 + height ** 2)), 0,
   ) - reach.most;
-  const missing: number = AutoMovieGeometryMath.bracketedBisection((grown) => find("origin", reached(grown)) === null, 0, longest, TOLD * longest);
+  const missing: number = AutoMovieGeometryMath.bracketedBisection(
+    (grown) => find("origin", reached(grown)) === null,
+    0,
+    longest,
+    TOLD * longest,
+  );
   tell({
     kind: "missed",
     value: missing,
@@ -135,4 +197,13 @@ export function choosePlace(
     fix: "Shorten the contact, slow the carrier down, or bring it nearer to the ground.",
   });
   return find("origin", reached(missing + TOLD * longest)) ?? near;
+}
+
+/** The lines around one convex part of a ground. */
+interface IBorder {
+  /** Those inside of which the whole end lies. */
+  readonly whole: readonly IPlaceShape[];
+
+  /** Those inside of which its origin does. */
+  readonly origin: readonly IPlaceShape[];
 }

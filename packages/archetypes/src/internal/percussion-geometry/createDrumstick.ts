@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
 import { touching } from "../contact-surfaces/touching";
+import { DRUMSTICK_COLOR } from "./DRUMSTICK_COLOR";
 
 /**
  * A wooden drumstick along +Y, with its butt at the origin.
@@ -20,10 +21,11 @@ export function createDrumstick(
   params: AutoMovieArchetypeDrumstick.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDrumstick.Affordance, never> {
   const length: number = params.length ?? 16 * AutoMovieArchetypeUnits.INCH;
-  const diameter: number = params.diameter ?? 0.565 * AutoMovieArchetypeUnits.INCH;
+  const diameter: number = params.diameter ??
+    0.565 * AutoMovieArchetypeUnits.INCH;
   const { bead } = params;
   const shaft: number = params.shaftFraction * length;
-  const color: string = params.color ?? "#c58b54";
+  const color: string = params.color ?? DRUMSTICK_COLOR;
   return {
     type: "model",
     location: params.location,
@@ -55,6 +57,7 @@ export function createDrumstick(
       },
       { id: "bead", shape: { type: "sphere", radius: bead }, color },
     ],
+    fits: [{ parts: ["neck", "bead"], depth: bead }],
     connections: [
       {
         parent: { part: null, offset: { y: length } },
@@ -70,7 +73,6 @@ export function createDrumstick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -78,13 +80,10 @@ export function createDrumstick(
           offset: { y: params.grip },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: diameter,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "bead",
           align: { z: "max" },

@@ -56,5 +56,7 @@ export namespace IAutoMovieRenderAccumulateFilmSamplesProps {
     seconds: number;
     /** The sample's zero-based place in drawing order. */
     index: number;
+    /** Samples that the frame is the mean of. */
+    count: number;
   }
 }

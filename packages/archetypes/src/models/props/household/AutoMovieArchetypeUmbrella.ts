@@ -4,13 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_BUILD";
+import { UMBRELLA_COLORS } from "../../../internal/handheld-accessories/UMBRELLA_COLORS";
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
 import { UMBRELLA_UNITS } from "../../../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../../../internal/handheld-accessories/createUmbrellaArchetype";
 import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
-/** Constructs the umbrella archetype from its recipe. */
+/** Declares a stick umbrella, open or closed. */
 export namespace AutoMovieArchetypeUmbrella {
   /**
    * A stick umbrella, open over the head or closed and carried.
@@ -40,7 +42,7 @@ export namespace AutoMovieArchetypeUmbrella {
     return createUmbrellaArchetype(params, seed);
   }
 
-  /** Authored radius of the shaft, metres. */
+  /** Estimated radius of the shaft, metres. */
   export const SHAFT: number = UMBRELLA_BUILD.shaftRadius;
 
   /**
@@ -51,6 +53,19 @@ export namespace AutoMovieArchetypeUmbrella {
 
   /** How an umbrella is built that states nothing else. */
   export const BUILD: Readonly<IBuild> = UMBRELLA_BUILD;
+
+  /**
+   * What of an umbrella has a color of its own:
+   *
+   * - `handle`: the handle.
+   * - `metal`: the shaft, the ferrule, the runner and the stretchers.
+   * - `rib`: the ribs.
+   * - `canopy`: the cloth.
+   */
+  export type Colored = "handle" | "metal" | "rib" | "canopy";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = UMBRELLA_COLORS;
 
   /**
    * The affordance ids:
@@ -86,7 +101,7 @@ export namespace AutoMovieArchetypeUmbrella {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Handle grip diameter, metres. */
     gripDiameter: number;
@@ -96,12 +111,16 @@ export namespace AutoMovieArchetypeUmbrella {
 
     /**
      * One of BLUNT's models, or `specimen` for the author's own `length`, `canopy`
-     * and `mass`; one of BLUNT's drawn from the seed when absent.
+     * and `mass`. Absent, the seed draws one of BLUNT's, or the specimen where all
+     * three are stated.
      */
     model?: Model;
 
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `umbrella` when absent. */
     id?: string;
@@ -144,21 +163,6 @@ export namespace AutoMovieArchetypeUmbrella {
 
     /** Radius of a stretcher. */
     stretcherRadius: number;
-
-    /** Degrees of a rib between two rows of the table that opens it. */
-    step: number;
-
-    /** Color of the handle, `#rrggbb`. */
-    handleColor: string;
-
-    /** Color of the shaft, the ferrule, the runner and the stretchers. */
-    metalColor: string;
-
-    /** Color of the ribs. */
-    ribColor: string;
-
-    /** Color of the cloth. */
-    canopyColor: string;
   }
 
   /** A model's read figures, by dimension. */
@@ -171,7 +175,7 @@ export namespace AutoMovieArchetypeUmbrella {
    * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
    * - `specimen`: any other, whose length, canopy and mass the author states.
    */
-  export type Model = "classic" | "exec" | "specimen";
+  export type Model = keyof typeof UMBRELLA_MODELS | "specimen";
 
   /**
    * Each read model whole: closed length, open canopy and mass,
@@ -181,4 +185,15 @@ export namespace AutoMovieArchetypeUmbrella {
    */
   export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> =
     UMBRELLA_MODELS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      classic: true,
+      exec: true,
+    }),
+  } as const;
 }

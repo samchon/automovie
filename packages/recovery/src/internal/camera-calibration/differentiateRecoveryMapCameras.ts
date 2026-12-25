@@ -13,7 +13,10 @@ export function differentiateRecoveryMapCameras(
   layout: readonly IRecoveryMapCameraBlock[],
   poses: readonly IAutoMovieRecoveryMapPose[],
 ): ([number, number, number][] | null)[] {
-  return layout.map((block: IRecoveryMapCameraBlock, view: number): [number, number, number][] | null => {
+  return layout.map((
+    block: IRecoveryMapCameraBlock,
+    view: number,
+  ): [number, number, number][] | null => {
     if (block.freedom !== "direction") return null;
     const translation: [number, number, number] = poses[view]!.translation;
     const tangent: [number, number, number][] | null =

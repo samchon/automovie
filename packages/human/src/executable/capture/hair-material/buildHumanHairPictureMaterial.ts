@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import { fadeHumanHairMaterial } from "../../../internal/hair-material/fadeHumanHairMaterial";
 import type { IHumanHairPicture } from "../../../internal/scalp-hair/IHumanHairPicture";
+import { buildHumanHairTexture } from "./buildHumanHairTexture";
 
 /**
  * Build the surface of cards that show one picture of hairs.
@@ -15,11 +16,9 @@ import type { IHumanHairPicture } from "../../../internal/scalp-hair/IHumanHairP
  */
 export function buildHumanHairPictureMaterial(
   surface: IAutoMovieMaterial,
-  { width, height, shade }: IHumanHairPicture,
+  picture: IHumanHairPicture,
 ): THREE.MeshPhysicalMaterial {
-  const texture: THREE.DataTexture = new THREE.DataTexture(shade, width, height);
-  texture.generateMipmaps = true;
-  texture.anisotropy = 8;
+  const texture: THREE.DataTexture = buildHumanHairTexture(picture);
   const material: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
     fadeHumanHairMaterial(surface, "shade"),
     (): THREE.Texture => texture,

@@ -1,6 +1,5 @@
-
-import { readPolarSectorJet } from "./readPolarSectorJet";
 import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
+import { readPolarSectorJet } from "./readPolarSectorJet";
 
 /**
  * The fullness that puts a sector's middle at a radius: the inverse of the

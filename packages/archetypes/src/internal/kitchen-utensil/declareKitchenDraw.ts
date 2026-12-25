@@ -7,12 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { KITCHEN_UTENSIL_UNITS } from "./KITCHEN_UTENSIL_UNITS";
-
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Kind = AutoMovieArchetypeKitchenUtensil.Kind;
 
 /**
  * The draw of one utensil kind: its authored dimensions as required limits, its
@@ -48,9 +43,9 @@ export function declareKitchenDraw(props: {
   const own: IAutoMovieModelOption<Dimension> = {
     limits: {
       ...authoredLimits(KITCHEN_UTENSIL_UNITS, props.reasons),
-      ...statedLimits(props.fixed, KITCHEN_UTENSIL_UNITS, reasons),
+      ...authoredLimits(KITCHEN_UTENSIL_UNITS, reasons),
     },
-    laws: openLaws(props.fixed, laws),
+    laws,
   };
   const other = (kind: Kind): IAutoMovieModelOption<Dimension> =>
     kind === props.kind ? own : {};
@@ -75,3 +70,6 @@ export function declareKitchenDraw(props: {
     constraints: props.constraints,
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Kind = AutoMovieArchetypeKitchenUtensil.Kind;

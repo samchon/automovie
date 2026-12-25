@@ -1,4 +1,9 @@
-import type { AutoMovieCompilerSide, AutoMovieStagingUnit, IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  AutoMovieStagingUnit,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 
 import type { ITouchPair } from "../surface-touch/ITouchPair";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -33,11 +38,24 @@ export function sourceRound(
   shortest: number,
 ): IMeasureSource {
   const track: ITrack = prepareTrack(context, pair.flat, pair.round, whole);
-  const speed = (second: number, side: AutoMovieCompilerSide): number | IMeasureOpen => {
+  const speed = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): number | IMeasureOpen => {
     const end = track.read(second, side);
     if ("type" in end) return end;
     const [x, z]: readonly [number, number] = passSurface(end, pair);
     return part === "x" ? x : part === "z" ? z : Math.sqrt(x * x + z * z);
   };
-  return sourceWay({ speed, absent, order, unit, begun: whole.start, ended: whole.end, edges: track.cuts, resolution, shortest });
+  return sourceWay({
+    speed,
+    absent,
+    order,
+    unit,
+    begun: whole.start,
+    ended: whole.end,
+    edges: track.cuts,
+    resolution,
+    shortest,
+  });
 }

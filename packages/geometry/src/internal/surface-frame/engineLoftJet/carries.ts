@@ -1,4 +1,3 @@
-
 import { AutoMovieGeometryLoftSection } from "../../../geometry/loft/AutoMovieGeometryLoftSection";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 

@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeShrub {
     stemRadius: number;
   }
 
-  /** A boxwood's form, authored where its sources give no figure. */
+  /** A boxwood's form, estimated where its sources give no figure. */
   export const FORM: Readonly<IForm> = SHRUB_PROPORTIONS;
 
   /** The parts that have a color of their own. */
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeShrub {
   /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Where its sizes come from; `published` when absent. */
     source?: Source;

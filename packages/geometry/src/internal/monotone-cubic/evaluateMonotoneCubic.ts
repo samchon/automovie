@@ -1,5 +1,8 @@
 import { cubicHermiteValue } from "../interpolation/interpolation/cubicHermiteValue";
-import { periodicWidth, positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
+import {
+  periodicWidth,
+  positiveModulo,
+} from "../scalar-arithmetic/scalarArithmetic";
 import { locateSpan } from "../sorted-search/locateSpan";
 
 /** Evaluate the curve at `x`. */

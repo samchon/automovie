@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { isDrawn } from "../three-kinds/isDrawn";
+import { drawChosenMaterials } from "../raster-processing/drawChosenMaterials";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ISubsurfaceStage } from "./ISubsurfaceStage";
 import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
@@ -47,7 +47,8 @@ export function drawWithSubsurface(
   const view: THREE.Vector4 = gl.getCurrentViewport(new THREE.Vector4());
   const follows: boolean = scene.matrixWorldAutoUpdate;
   if (follows) scene.updateMatrixWorld();
-  if (camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
+  if (camera.parent === null && camera.matrixWorldAutoUpdate)
+    camera.updateMatrixWorld();
   const seen: Set<THREE.Object3D> = new Set(
     meshes.filter(
       (mesh: THREE.Mesh): boolean =>
@@ -100,21 +101,7 @@ export function drawWithSubsurface(
     const autoClear: boolean = gl.autoClear;
     const clear: THREE.Color = gl.getClearColor(new THREE.Color());
     const clearAlpha: number = gl.getClearAlpha();
-    const castShadows: THREE.WebGLShadowMap["render"] = shadows.render;
-    const shown: Array<() => void> = [];
-    function show(): void {
-      for (const step of shown.splice(0)) step();
-    }
     try {
-      scene.traverseVisible((object: THREE.Object3D): void => {
-        if (isDrawn(object)) hide(object);
-      });
-      // Three lists what it will draw before it draws the shadow maps, so what
-      // was hidden from the picture still casts its shadow.
-      shadows.render = (...props: Parameters<typeof castShadows>): void => {
-        show();
-        castShadows.apply(shadows, props);
-      };
       scene.background = null;
       gl.autoClear = true;
       gl.setClearColor(0x000000, 0);
@@ -124,7 +111,13 @@ export function drawWithSubsurface(
         each.scissor.copy(view);
       }
       gl.setRenderTarget(stage.light);
-      gl.render(scene, camera);
+      drawChosenMaterials(
+        gl,
+        scene,
+        (object: THREE.Object3D, one: THREE.Material): boolean =>
+          seen.has(object) && readSubsurfaceRadius(one) > 0,
+        (): void => gl.render(scene, camera),
+      );
 
       const uniforms: Record<string, THREE.IUniform> = stage.material.uniforms;
       uniforms.uProjection!.value.copy(camera.projectionMatrix);
@@ -133,30 +126,10 @@ export function drawWithSubsurface(
       gl.setRenderTarget(stage.spread);
       gl.render(stage.frame, stage.camera);
     } finally {
-      shadows.render = castShadows;
-      show();
       scene.background = background;
       gl.autoClear = autoClear;
       gl.setClearColor(clear, clearAlpha);
       gl.setRenderTarget(target, face, level);
     }
-
-    /** Take an object out of the picture's list, or its other materials. */
-    function hide(object: THREE.Object3D & { material: THREE.Material | THREE.Material[] }): void {
-      const { material }: typeof object = object;
-      if (!seen.has(object)) {
-        const mask: number = object.layers.mask;
-        shown.push((): void => { object.layers.mask = mask; });
-        object.layers.mask = 0;
-      } else if (Array.isArray(material)) {
-        shown.push((): void => { object.material = material; });
-        object.material = material.map((one: THREE.Material): THREE.Material =>
-          readSubsurfaceRadius(one) > 0 ? one : HIDDEN,
-        );
-      }
-    }
   }
 }
-
-/** Stands for a material that does not scatter; three draws nothing with it. */
-const HIDDEN: THREE.Material = new THREE.MeshBasicMaterial({ visible: false });

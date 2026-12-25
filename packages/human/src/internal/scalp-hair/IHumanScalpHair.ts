@@ -17,6 +17,14 @@ export interface IHumanScalpHair {
    */
   readonly guides: number;
 
+  /**
+   * Hairs of the head that they stand for.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  readonly follicles: number;
+
   /** Hairs of the cut. */
   readonly strands: IHumanHairStrands;
 
@@ -29,7 +37,7 @@ export interface IHumanScalpHair {
   /**
    * Make what draws the cut, in figure metres and without another surface query.
    *
-   * @param blend Pigmented strands of a mixture, null for a single colour.
+   * @param blend Colours of the hairs, null where they are all alike.
    */
   readonly create: (blend?: IHumanHairBlend | null) => IHumanHairCover;
 }

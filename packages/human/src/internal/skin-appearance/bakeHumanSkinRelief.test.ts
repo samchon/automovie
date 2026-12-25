@@ -5,7 +5,6 @@ import { test } from "vitest";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
-import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 
@@ -123,12 +122,32 @@ test("the stored normal shades the surface gradient of the height on slanted ski
   assert.ok(steepest > 0.15, String(steepest));
 });
 
-test("marks multiply bare white by their ratio in linear light", (): void => {
+test("a sine of 0.05 mm over 1 mm stands as steep in the image as on the skin", (): void => {
+  const positions: number[] = [0, 0, 0, 0, 0.01, 0, 0, 0.01, 0.01, 0, 0, 0.01];
+  const normals: number[] = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0];
+  const corners: number[] = [0, 1, 2, 0, 2, 3];
+  const unwrap: IHumanSkinUnwrap = layout({ positions, normals, corners }, 512, 0.00002);
+  const pixels: Uint8Array = bakeHumanSkinRelief(
+    unwrap, rasterizeHumanSkinTexels(unwrap), positions, normals, Uint8Array.of(1, 1),
+    (point: readonly number[]): number => 0.00005 * Math.sin((2 * Math.PI * point[1]!) / 0.001),
+  );
+  let steepest: number = 0;
+  for (let i: number = 0; i < pixels.length; i += 3) {
+    const [x, y, z]: number[] = [0, 1, 2].map((c: number): number => pixels[i + c]! / 127.5 - 1);
+    steepest = Math.max(steepest, Math.hypot(x!, y!) / z!);
+  }
+  // The steepest slope is 2 pi 0.05 / 1.
+  assert.ok(Math.abs(steepest / 0.314 - 1) < 0.02, String(steepest));
+});
+
+test.each([
+  { spotted: [0.16, 0.12, 0.11], inflamed: [1, 0.24, 0.34] },
+  { spotted: [0.6, 0.45, 0.4], inflamed: [0.95, 0.7, 0.75] },
+  { spotted: [0.04, 0.03, 0.02], inflamed: [0.8, 0.1, 0.15] },
+] as const)("marks multiply bare white by their ratio in linear light: $spotted and $inflamed", ({ spotted, inflamed }): void => {
   const surface: ReturnType<typeof arc> = arc();
   const unwrap: IHumanSkinUnwrap = layout(surface, 128, 0.0008);
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
-  // The spot below over the skin below, in linear light.
-  const spotted: readonly [number, number, number] = [0.1588, 0.1183, 0.1109];
   const pixels: Uint8Array = bakeHumanSkinMarks(unwrap, owners, {
     sample(triangle: number, _a: number, _b: number, _c: number, out: number[] | Float64Array): void {
       out[0] = triangle === 0 ? 1 : 0;
@@ -147,32 +166,25 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
         },
       },
     },
-    { ratio: HUMAN_SKIN_MARK_COLOR.inflamed, local: null },
+    { ratio: inflamed, local: null },
   ]);
   function bytes(triangle: number): number[] {
     const at: number = owners.indexOf(triangle);
     assert.ok(at >= 0);
     return [...pixels.subarray(3 * at, 3 * at + 3)];
   }
-  function linear(hex: string): number[] {
-    const color: ReturnType<typeof AutoMovieGeometryMath.srgbHexToLinearColor> =
-      AutoMovieGeometryMath.srgbHexToLinearColor(hex);
-    return [color.r, color.g, color.b];
-  }
   function decode(value: readonly number[]): number[] {
-    return linear("#" + value.map((v: number): string => v.toString(16).padStart(2, "0")).join(""));
+    const { r, g, b }: ReturnType<typeof AutoMovieGeometryMath.srgbHexToLinearColor> =
+      AutoMovieGeometryMath.srgbHexToLinearColor("#" + value.map((v: number): string => v.toString(16).padStart(2, "0")).join(""));
+    return [r, g, b];
   }
-  // UMA's colours at eight bits: skin, spot and redness.
-  const skin: number[] = linear("#944f38");
-  const spot: number[] = linear("#3d180e");
-  const red: number[] = linear("#b83029");
   const full: number[] = decode(bytes(0));
   const half: number[] = decode(bytes(1));
-  const inflamed: number[] = decode(bytes(2));
+  const red: number[] = decode(bytes(2));
   for (let c: number = 0; c < 3; ++c) {
-    assert.ok(Math.abs(full[c]! - spot[c]! / skin[c]!) < 0.006, `pigment ${c}`);
-    assert.ok(Math.abs(half[c]! - (1 + full[c]!) / 2) < 0.006, `half ${c}`);
-    assert.ok(Math.abs(inflamed[c]! - (red[c]! / skin[c]!) / (red[0]! / skin[0]!)) < 0.006, `red ${c}`);
+    assert.ok(Math.abs(full[c]! - spotted[c]!) < 0.006, `pigment ${c}`);
+    assert.ok(Math.abs(half[c]! - (1 + spotted[c]!) / 2) < 0.006, `half ${c}`);
+    assert.ok(Math.abs(red[c]! - inflamed[c]!) < 0.006, `red ${c}`);
   }
   assert.deepEqual(bytes(3), [255, 255, 255]);
   assert.deepEqual([...pixels.subarray(0, 3)], [255, 255, 255]);

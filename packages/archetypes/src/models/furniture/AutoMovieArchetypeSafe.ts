@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SAFE_BUILD } from "../../internal/storage-mechanisms/SAFE_BUILD";
+import { SAFE_COLORS } from "../../internal/storage-mechanisms/SAFE_COLORS";
 import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
 import { SAFE_UNITS } from "../../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../../internal/storage-mechanisms/createSafeArchetype";
@@ -16,6 +18,10 @@ export namespace AutoMovieArchetypeSafe {
    * The body is centred in X and rests on the floor. The front door fills the
    * opening between the two stiles and two horizontal rails, and behind it the
    * safe is hollow. The lever and the dial ride the door.
+   *
+   * Who opens it raises the channel `combination` above 0, throws the `handle`
+   * and swings the `door`. The shut door is held until then. An open door moves
+   * freely and is held again once it is shut with the handle level.
    *
    * @example
    *   const safe = AutoMovieArchetypeSafe.create({
@@ -46,7 +52,7 @@ export namespace AutoMovieArchetypeSafe {
    *   and half way up. It opens toward `+Z` up to `swing`.
    * - `handle`: the lever, which lies level toward the hinge and goes down by
    *   `handleTurn` about its spindle.
-   * - `dial`: the combination dial, which turns `dialTurn` either way.
+   * - `dial`: the combination dial, which turns either way without a stop.
    * - `floor`: the bottom inside, where things are put.
    * - `shelf1` onward: the shelves from the lowest, where the author asks for
    *   some.
@@ -76,7 +82,6 @@ export namespace AutoMovieArchetypeSafe {
    *   axis to its end, its thickness and its room before the door.
    * - `handleTurn`: how far the lever goes down, degrees.
    * - `dialDiameter`, `dialDepth`: the dial's own sizes.
-   * - `dialTurn`: how far the dial turns either way, degrees.
    * - `mass`: the empty safe, kilograms.
    */
   export type Dimension =
@@ -98,8 +103,19 @@ export namespace AutoMovieArchetypeSafe {
     | "dialHeight"
     | "dialDiameter"
     | "dialDepth"
-    | "dialTurn"
     | "mass";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the walls, the door's frame and the shelves.
+   * - `door`: the door.
+   * - `fittings`: the lever with its spindle, and the dial.
+   */
+  export type Colored = "body" | "door" | "fittings";
+
+  /** The authored colors of a safe whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SAFE_COLORS;
 
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -108,7 +124,7 @@ export namespace AutoMovieArchetypeSafe {
   /** Source location, the hinge side, and what the author states otherwise. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** `left` places the hinge on `-X` and `right` on `+X`. */
     hinge: "left" | "right";
@@ -122,11 +138,31 @@ export namespace AutoMovieArchetypeSafe {
 
     /** Scene object ID, defaulting to `safe`. */
     id?: string;
+
+    /** How its lock is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The lock of a safe. */
+  export interface IBuild {
+    /**
+     * The share of the lever's turn up to which the bolts still hold the door.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    release: number;
+  }
+
+  /** The estimated lock. */
+  export const BUILD: Readonly<IBuild> = SAFE_BUILD;
 
   /**
    * The sizes until an author states others: AMSEC's BFX6030 outside, its
-   * opening, door and weight, and authored sizes for the rest.
+   * opening, door and weight, and estimates for the rest.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> = SAFE_REFERENCE;
 }

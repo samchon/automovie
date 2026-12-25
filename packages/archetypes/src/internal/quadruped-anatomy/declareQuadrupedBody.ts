@@ -7,22 +7,18 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
+import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedProportionsBodyMass } from "./IQuadrupedProportionsBodyMass";
 import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
-import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
-import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
-import { declareQuadrupedEntity } from "./declareQuadrupedEntity";
+import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
+import { declareQuadrupedContacts } from "./declareQuadrupedContacts";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedHead } from "./declareQuadrupedHead";
 import { declareQuadrupedJoints } from "./declareQuadrupedJoints";
 import { declareQuadrupedLimb } from "./declareQuadrupedLimb";
 import { declareQuadrupedSkin } from "./declareQuadrupedSkin";
 import { measureQuadruped } from "./measureQuadruped";
-
-type Value = IAutoMovieModelDeclaration.IBind<number, string>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
 
 /**
  * A four-legged animal's body, standing square on level ground and facing `+Z`
@@ -33,21 +29,23 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
  * hindquarters meet under the back at the line of the hip joints, and the trunk
  * is the root.
  *
- * Spread the parts, connections and joints into the animal's declaration beside
- * its own, and take `entity` and the physics' `shares` over as they stand.
+ * Spread the parts, connections, unknown measures, equations and joints into the animal's declaration beside
+ * its own, state its `contacts` in the rig with the trunk as root, and take the physics'
+ * `shares` over as they stand.
  *
- * @todo Waits for a tree of bones as data that the compiler lays, mirrors and
- *   covers with a skin. It replaces the named bones here, so that any number of
- *   legs, necks and tail bones can be stated.
+ * Its bones are named, one trunk with four limbs, a neck, a head and a tail.
  */
 export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Required<
   Pick<
     IAutoMovieModelDeclaration<AutoMovieArchetypeQuadrupedBody.Bone>,
-    "parts" | "connections" | "joints" | "entity"
+    "parts" | "connections" | "unknowns" | "equations" | "joints"
   >
 > &
-  Pick<IAutoMovieModelPhysics, "shares"> {
-  const { body, withers, section, foot, ears } = props;
+  Pick<IAutoMovieModelPhysics, "shares"> & {
+    /** Where it touches the world. */
+    readonly contacts: readonly ILeggedContact<string>[];
+  } {
+  const { body, withers, section, ears } = props;
   const { croup } = body;
   const ofHeight = (share: number): number => share * withers;
   /** The same measure the other way along its axis. */
@@ -69,8 +67,6 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   const torso = {
     type: "oval",
     ...section,
-    sides: QUADRUPED_BARREL_SIDES,
-    latitudes: QUADRUPED_BARREL_LATITUDES,
   } as const;
   /** A barrel's half-depth under the back. */
   const loin: Anchor = {
@@ -129,7 +125,9 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
         };
   const { dock } = body.tail;
   /** The share of the barrel's half-depth a tail's root stands off. */
-  const docked: Value = typeof dock === "number" ? scaled(dock, torso.along) : 0;
+  const docked: Value = typeof dock === "number"
+    ? scaled(dock, torso.along)
+    : 0;
   // A share of the barrel's half-depth up and back from the hindquarters' end.
   const tailRoot: Anchor =
     typeof dock === "number"
@@ -245,13 +243,13 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       },
     ),
   ];
-  for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
-    parts.push(
-      ...declareQuadrupedLimb(limb, body, withers, {
-        x: limb.startsWith("left") ? track : scaled(-1, track),
-        z: limb.endsWith("Fore") ? middle : behind,
-      }),
-    );
+  const limbs = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) =>
+    declareQuadrupedLimb(limb, body, withers, {
+      x: scaled(QUADRUPED_LIMB_PLACES[limb].across, track),
+      z: scaled(QUADRUPED_LIMB_PLACES[limb].ahead, trunk),
+    }),
+  );
+  parts.push(...limbs.flatMap((limb) => limb.parts));
   const head = declareQuadrupedHead(body, withers);
   parts.push(...head.parts, declareQuadrupedSkin(props));
   return {
@@ -269,8 +267,10 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       },
       ...head.connections,
     ],
+    unknowns: limbs.flatMap(({ unknowns }) => unknowns),
+    equations: limbs.flatMap(({ equations }) => equations),
     joints: declareQuadrupedJoints(props),
-    entity: declareQuadrupedEntity(body, foot, props.muzzleRadius),
+    contacts: declareQuadrupedContacts(body, props.muzzleRadius),
     ...(mass === undefined
       ? {}
       : {
@@ -283,6 +283,10 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
         }),
   };
 }
+type Value = IAutoMovieModelDeclaration.IBind<number, string>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
 
 /** A bar's far end from its near one, fractions of the height at the withers. */
 interface IOffset {

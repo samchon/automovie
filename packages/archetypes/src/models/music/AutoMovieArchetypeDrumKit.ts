@@ -5,9 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { DRUM_KIT_BUILD } from "../../internal/drum-kit/DRUM_KIT_BUILD";
+import { DRUM_KIT_COLORS } from "../../internal/drum-kit/DRUM_KIT_COLORS";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
+import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -36,6 +37,8 @@ export namespace AutoMovieArchetypeDrumKit {
    * - `hiHat`, `rideCymbal`, `crashCymbal`: the bow of each cymbal on the
    *   drummer's side, between its bell and its edge.
    * - `kickPedal`, `hiHatPedal`: hinges at the heels, pressing the toes down.
+   * - `kickPlate`, `hiHatPlate`: the top of each pedal's plate, where the sole
+   *   lies, `+X` to the drummer's left. It goes down with its hinge.
    * - `kickBeater`: the beater's swing onto the batter head; follows
    *   `kickPedal`.
    * - `hiHatRod`: the upper hi-hat's way down onto the lower one; follows
@@ -54,6 +57,8 @@ export namespace AutoMovieArchetypeDrumKit {
     | "crashCymbal"
     | "kickPedal"
     | "hiHatPedal"
+    | "kickPlate"
+    | "hiHatPlate"
     | "kickBeater"
     | "hiHatRod"
     | "rideTilt"
@@ -113,11 +118,14 @@ export namespace AutoMovieArchetypeDrumKit {
 
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** What the kit is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a kit is made. */
@@ -151,9 +159,6 @@ export namespace AutoMovieArchetypeDrumKit {
 
     /** The throne's seat, in its diameters. */
     seat: ISeat;
-
-    /** Colours. */
-    paint: IPaint;
   }
 
   /** The beater and its axle. */
@@ -188,8 +193,23 @@ export namespace AutoMovieArchetypeDrumKit {
     /** How far a hung cymbal tips either way, degrees. */
     tilt: number;
 
+    /** What the felts and the weight of a hung cymbal do to its tilt. */
+    felt: IFelt;
+
     /** Width and depth of the place a stick strikes on the bow. */
     struck: number;
+  }
+
+  /** How a struck cymbal comes to rest on its felts. */
+  export interface IFelt {
+    /** Moment that levels it, newton metres per radian. */
+    stiffness: number;
+
+    /** Moment that slows it, newton metres per radian per second. */
+    damping: number;
+
+    /** Moment below which it does not start to tip, newton metres. */
+    friction: number;
   }
 
   /** One row of a bell. */
@@ -206,8 +226,8 @@ export namespace AutoMovieArchetypeDrumKit {
     /** Thickness of the shell, of the diameter. */
     shell: number;
 
-    /** Thickness of a skin, of the depth; an authored 0.03 when absent. */
-    skin?: number;
+    /** Thickness of a skin, of the depth. */
+    skin: number;
 
     /** The hoops round both skins. */
     hoop: IHoop;
@@ -284,6 +304,9 @@ export namespace AutoMovieArchetypeDrumKit {
     /** Width of that felt. */
     feltWide: number;
 
+    /** The nut over each cymbal: how wide and how high it is. */
+    nut: { readonly width: number; readonly height: number };
+
     /** How far the rod stands over a hung cymbal's lower face. */
     overHung: number;
 
@@ -331,39 +354,6 @@ export namespace AutoMovieArchetypeDrumKit {
     bevel: number;
   }
 
-  /** Colours of a kit. */
-  export interface IPaint {
-    /** Stands, legs, hoops and the beater's rod. */
-    chrome: string;
-
-    /** Rails, posts and the axle of a pedal. */
-    steel: string;
-
-    /** Felts of the cymbals. */
-    felt: string;
-
-    /** The seat. */
-    seat: string;
-
-    /** The beater's head. */
-    beater: string;
-
-    /** A pedal's plate. */
-    plate: string;
-
-    /** Its heel block. */
-    heel: string;
-
-    /** The drums' shells. */
-    shell: string;
-
-    /** Their skins. */
-    skin: string;
-
-    /** The cymbals. */
-    cymbal: string;
-  }
-
   /** The bass drum's spurs. */
   export interface ISpurs {
     /** Their place behind the batter head, of the drum's depth. */
@@ -373,14 +363,43 @@ export namespace AutoMovieArchetypeDrumKit {
     out: number;
   }
 
-  /** The build of a kit whose author states none; all of it is authored. */
+  /** The build of a kit whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DRUM_KIT_BUILD;
+
+  /**
+   * What of a kit has a color of its own:
+   *
+   * - `chrome`: stands, legs, hoops and the beater's rod.
+   * - `steel`: rails, posts and the axle of a pedal.
+   * - `felt`: felts of the cymbals.
+   * - `seat`: the seat.
+   * - `beater`: the beater's head.
+   * - `plate`: a pedal's plate.
+   * - `heel`: a pedal's heel block.
+   * - `shell`: the drums' shells.
+   * - `skin`: the drums' skins.
+   * - `cymbal`: the cymbals.
+   */
+  export type Colored =
+    | "chrome"
+    | "steel"
+    | "felt"
+    | "seat"
+    | "beater"
+    | "plate"
+    | "heel"
+    | "shell"
+    | "skin"
+    | "cymbal";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = DRUM_KIT_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRUM_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
@@ -389,7 +408,7 @@ export namespace AutoMovieArchetypeDrumKit {
    * One kit in metres, degrees and kilograms. The drums are Yamaha's shell pack
    * SBP2F5 without its second tom: bass drum 22 x 17 in, floor tom 16 x 15 in,
    * tom 12 x 8 in, snare drum 14 x 5.5 in. The cymbals, the throne, the pedals,
-   * every place and the mass are authored, not measured.
+   * every place and the mass are estimates.
    *
    * @reference https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/drum_sets/stage_custom_birch/specs.html
    */

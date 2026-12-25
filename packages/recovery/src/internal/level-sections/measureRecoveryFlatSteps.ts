@@ -1,5 +1,8 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryIndexedMesh,
+} from "@automovie/interface";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
@@ -16,8 +19,12 @@ export function measureRecoveryFlatSteps(
 ): number {
   const edges: Map<number, number[]> = new Map();
   function keys(face: number): number[] {
-    const t: number[] = skin.triangles[face]!.map((i: number): number => skin.canon[i]!);
-    return [0, 1, 2].map((k: number): number => keyRecoveryMeshEdge(t[k]!, t[(k + 1) % 3]!));
+    const t: number[] = skin.triangles[face]!.map(
+      (i: number): number => skin.canon[i]!,
+    );
+    return [0, 1, 2].map((k: number): number =>
+      keyRecoveryMeshEdge(t[k]!, t[(k + 1) % 3]!),
+    );
   }
   for (const face of faces)
     for (const edge of keys(face)) {
@@ -27,7 +34,8 @@ export function measureRecoveryFlatSteps(
     }
   let widest: number = 0;
   for (const piece of walkRecoveryComponents(faces, (face: number): number[] =>
-    keys(face).flatMap((edge: number): number[] => edges.get(edge)!))) {
+    keys(face).flatMap((edge: number): number[] => edges.get(edge)!),
+  )) {
     let area: number = 0,
       border: number = 0;
     for (const face of piece) {
@@ -40,7 +48,8 @@ export function measureRecoveryFlatSteps(
       )) / 2;
       for (const [k, edge] of keys(face).entries())
         if (edges.get(edge)!.length === 1)
-          border += Math.hypot(...AutoMovieGeometrySolidVector.sub(p[(k + 1) % 3]!, p[k]!));
+          border +=
+            Math.hypot(...AutoMovieGeometrySolidVector.sub(p[(k + 1) % 3]!, p[k]!));
     }
     if (border > 0) widest = Math.max(widest, (2 * area) / border);
   }

@@ -8,6 +8,19 @@ import { readSwings } from "./readSwings";
  *
  * @param side Whether what leads counts as it was before this second or as it goes on.
  */
-export function sampleState(one: ILooseCase, { places, speeds, rigids, turns }: ILooseState, second: number, side: "left" | "right"): ILooseSample {
-  return { second, side, places, speeds, rigids, turns, swings: readSwings(one, rigids, turns, second, side) };
+export function sampleState(
+  one: ILooseCase,
+  { places, speeds, rigids, turns }: ILooseState,
+  second: number,
+  side: "left" | "right",
+): ILooseSample {
+  return {
+    second,
+    side,
+    places,
+    speeds,
+    rigids,
+    turns,
+    swings: readSwings(one, rigids, turns, second, side),
+  };
 }

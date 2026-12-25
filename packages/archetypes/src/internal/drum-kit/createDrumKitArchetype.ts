@@ -10,12 +10,15 @@ import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { geared } from "../rig-ties/geared";
+import { stroked } from "../rig-ties/stroked";
+import { DRUM_KIT_BUILD } from "./DRUM_KIT_BUILD";
+import { DRUM_KIT_COLORS } from "./DRUM_KIT_COLORS";
+import { DRUM_UNITS } from "./DRUM_UNITS";
 import { declareCymbal } from "./declareCymbal";
 import { declareDrum } from "./declareDrum";
 import { declareFootPedal } from "./declareFootPedal";
 import { declareStandLegs } from "./declareStandLegs";
-import { DRUM_KIT_BUILD } from "./DRUM_KIT_BUILD";
-import { DRUM_UNITS } from "./DRUM_UNITS";
 
 type Dimension = AutoMovieArchetypeDrumKit.Dimension;
 
@@ -40,7 +43,7 @@ const TOE_DOWN = {
  * A seated kit for a right-handed drummer who faces `+Z`: the hi-hat and crash
  * on the drummer's left (`+X`), the ride and floor tom on the right. The bass
  * drum's batter head lies at `Z` zero and the beater strikes it upright. The ride
- * and the crash tip on their felts.
+ * and the crash tip on their felts and swing there until they come to rest.
  */
 export function createDrumKitArchetype(
   params: AutoMovieArchetypeDrumKit.IParams,
@@ -57,8 +60,8 @@ export function createDrumKitArchetype(
     feet,
     headings,
     seat,
-    paint,
   } = { ...DRUM_KIT_BUILD, ...params.build };
+  const colors = { ...DRUM_KIT_COLORS, ...params.colors };
   /** Height of a cymbal over its bow's lower face, in diameters. */
   const crown = cymbal.bow + cymbal.bell[cymbal.bell.length - 1]!.up;
   const throneHeight = quantity<Dimension>("throneHeight");
@@ -117,7 +120,7 @@ export function createDrumKitArchetype(
       { x: 0, y: bassAxis, z: 0 },
       true,
       drum,
-      paint,
+      colors,
     ),
     declareDrum(
       "snare",
@@ -125,7 +128,7 @@ export function createDrumKitArchetype(
       { ...snareAt, y: snareBottom },
       false,
       drum,
-      paint,
+      colors,
     ),
     declareDrum(
       "tomHigh",
@@ -133,7 +136,7 @@ export function createDrumKitArchetype(
       { ...tomAt, y: tomBottom },
       false,
       drum,
-      paint,
+      colors,
     ),
     declareDrum(
       "tomFloor",
@@ -141,7 +144,7 @@ export function createDrumKitArchetype(
       { ...floorTomAt, y: floorTomBottom },
       false,
       drum,
-      paint,
+      colors,
     ),
   ];
 
@@ -158,7 +161,7 @@ export function createDrumKitArchetype(
       bore,
       true,
       cymbal,
-      paint.cymbal,
+      colors.cymbal,
     ),
     declareCymbal(
       "hiHatLower",
@@ -167,7 +170,7 @@ export function createDrumKitArchetype(
       bore,
       false,
       cymbal,
-      paint.cymbal,
+      colors.cymbal,
     ),
   ];
   const hung = [
@@ -190,7 +193,15 @@ export function createDrumKitArchetype(
     },
   ] as const;
   const cymbals = hung.map(({ id, at, y }) =>
-    declareCymbal(id, cymbalDiameter, { ...at, y }, bore, true, cymbal, paint.cymbal),
+    declareCymbal(
+      id,
+      cymbalDiameter,
+      { ...at, y },
+      bore,
+      true,
+      cymbal,
+      colors.cymbal,
+    ),
   );
   const nuts = [
     {
@@ -213,15 +224,18 @@ export function createDrumKitArchetype(
     y: scaled(strike.axle, bassDiameter),
     z: scaled(-1, beaterRadius),
   };
-  const kickAt = { x: 0, z: difference(axle.z, scaled(pedal.toe, pedalLength)) };
+  const kickAt = {
+    x: 0,
+    z: difference(axle.z, scaled(pedal.toe, pedalLength)),
+  };
   const hiHatPedalAt = {
     x: hiHatAt.x,
     z: difference(hiHatAt.z, scaled(pedal.under, pedalLength)),
   };
   const pedalSize = { length: pedalLength, height: pedalHeight };
   const pedals = [
-    declareFootPedal("kickPedal", pedalSize, kickAt, pedal, paint),
-    declareFootPedal("hiHatPedal", pedalSize, hiHatPedalAt, pedal, paint),
+    declareFootPedal("kickPedal", pedalSize, kickAt, pedal, colors),
+    declareFootPedal("hiHatPedal", pedalSize, hiHatPedalAt, pedal, colors),
   ];
   const beaterLength = scaled(strike.rod, bassDiameter);
   const beater = (part: string, reach: typeof beaterLength | 0) => ({
@@ -233,7 +247,10 @@ export function createDrumKitArchetype(
     },
     child: { part },
   });
-  const axleEnd = (side: 1 | -1) => scaled((pedal.frame / 2) * side, pedalLength);
+  const axleEnd = (side: 1 | -1) => scaled(
+    (pedal.frame / 2) * side,
+    pedalLength,
+  );
   const kickRadius = scaled(pedal.rail / 2, pedalLength);
 
   const throneAt = { x: 0, z: behind("throneBack") };
@@ -263,7 +280,7 @@ export function createDrumKitArchetype(
       },
       round: true,
     },
-    color: paint.chrome,
+    color: colors.chrome,
   });
   /** The middle of the bow between its bell and its edge, toward the drummer. */
   const bow = (id: string, diameter: typeof cymbalDiameter) => ({
@@ -358,14 +375,14 @@ export function createDrumKitArchetype(
             },
           ],
         },
-        color: paint.seat,
+        color: colors.seat,
       },
       rodPart(
         "throneStand",
         pole,
         { ...throneAt, y: scaled(feet.throne, throneDiameter) },
         { ...throneAt, y: seatBottom },
-        paint.chrome,
+        colors.chrome,
         false,
       ),
       ...declareStandLegs(
@@ -374,7 +391,7 @@ export function createDrumKitArchetype(
         scaled(legs.throne, throneDiameter),
         legRadius,
         headings.throne,
-        paint.chrome,
+        colors.chrome,
       ),
       ...drums.flatMap(({ parts }) => parts),
       spur(1),
@@ -384,7 +401,7 @@ export function createDrumKitArchetype(
         pole,
         { y: scaled((drum.hoop.wide + 1 - drum.shell) / 2, bassDiameter), z: tomAt.z },
         { y: tomMiddle, z: tomAt.z },
-        paint.chrome,
+        colors.chrome,
         true,
       ),
       rodPart(
@@ -396,7 +413,7 @@ export function createDrumKitArchetype(
           y: tomMiddle,
           z: tomAt.z,
         },
-        paint.chrome,
+        colors.chrome,
         false,
       ),
       rodPart(
@@ -404,7 +421,7 @@ export function createDrumKitArchetype(
         pole,
         { ...snareAt, y: scaled(feet.snare, snareDiameter) },
         { ...snareAt, y: snareBottom },
-        paint.chrome,
+        colors.chrome,
         false,
       ),
       ...declareStandLegs(
@@ -413,7 +430,7 @@ export function createDrumKitArchetype(
         scaled(legs.snare, snareDiameter),
         legRadius,
         headings.snare,
-        paint.chrome,
+        colors.chrome,
       ),
       ...headings.floorTom.map((turn, index) => {
         const foot = (y: typeof pole | typeof floorTomBottom) => ({
@@ -431,7 +448,7 @@ export function createDrumKitArchetype(
             to: foot(sum(floorTomBottom, scaled(0.5, floorTomDepth))),
             round: true,
           },
-          color: paint.chrome,
+          color: colors.chrome,
         };
       }),
       ...hiHat.flatMap(({ parts }) => parts),
@@ -442,7 +459,7 @@ export function createDrumKitArchetype(
           difference(lowerHatTop, scaled(crown, hiHatDiameter)),
           sum(pedalHeight, scaled(stand.overPedal, pedalLength)),
         ),
-        paint.chrome,
+        colors.chrome,
         bore,
       ),
       ...declareStandLegs(
@@ -451,14 +468,14 @@ export function createDrumKitArchetype(
         standSpread,
         legRadius,
         headings.hiHat,
-        paint.chrome,
+        colors.chrome,
       ),
       rodPart(
         "hiHatRod",
         spike,
         { ...hiHatAt, y: sum(pedalHeight, scaled(pedal.thickness / 2, pedalLength)) },
         { ...hiHatAt, y: sum(hiHatHeight, scaled(stand.overHiHat, standDiameter)) },
-        paint.chrome,
+        colors.chrome,
         false,
       ),
       ...cymbals.flatMap(({ parts }) => parts),
@@ -468,7 +485,7 @@ export function createDrumKitArchetype(
           pole,
           { ...at, y: scaled(feet.cymbal, standSpread) },
           { ...at, y: difference(y, felt) },
-          paint.chrome,
+          colors.chrome,
           false,
         ),
         ...declareStandLegs<Dimension>(
@@ -477,13 +494,13 @@ export function createDrumKitArchetype(
           standSpread,
           legRadius,
           turns,
-          paint.chrome,
+          colors.chrome,
         ),
         roundPart<Dimension>(
           `${id}Felt`,
           scaled(stand.feltWide, pole),
           felt,
-          paint.felt,
+          colors.felt,
           bore,
         ),
         rodPart<Dimension>(
@@ -491,12 +508,18 @@ export function createDrumKitArchetype(
           spike,
           { ...at, y: difference(y, felt) },
           { ...at, y: sum(y, scaled(stand.overHung, standDiameter)) },
-          paint.chrome,
+          colors.chrome,
           false,
         ),
       ]),
       ...nuts.map(({ id }) =>
-        roundPart<Dimension>(`${id}Nut`, pole, pole, paint.chrome, spike),
+        roundPart<Dimension>(
+          `${id}Nut`,
+          scaled(stand.nut.width, pole),
+          scaled(stand.nut.height, standDiameter),
+          colors.chrome,
+          spike,
+        ),
       ),
       ...pedals.flatMap(({ parts }) => parts),
       ...([1, -1] as const).map((side) =>
@@ -505,7 +528,7 @@ export function createDrumKitArchetype(
           kickRadius,
           { x: axleEnd(side), y: kickRadius, z: axle.z },
           { x: axleEnd(side), ...axle },
-          paint.steel,
+          colors.steel,
           true,
         ),
       ),
@@ -514,14 +537,14 @@ export function createDrumKitArchetype(
         scaled(strike.bar, kickRadius),
         { x: axleEnd(-1), ...axle },
         { x: axleEnd(1), ...axle },
-        paint.steel,
+        colors.steel,
         false,
       ),
-      roundPart("beaterRod", scaled(strike.wire, kickRadius), beaterLength, paint.chrome),
+      roundPart("beaterRod", scaled(strike.wire, kickRadius), beaterLength, colors.chrome),
       {
         id: "beaterHead",
         shape: { type: "sphere", radius: beaterRadius },
-        color: paint.beater,
+        color: colors.beater,
       },
     ],
     connections: [
@@ -563,7 +586,6 @@ export function createDrumKitArchetype(
         id: "kickBeater",
         kind: "hinge",
         at: { part: null, offset: axle, facing: TOE_DOWN },
-        follows: { type: "ratio", id: "kickPedal", ratio: strike.gearing },
         carries: ["beaterRod", "beaterHead"],
         rides: null,
       },
@@ -577,13 +599,10 @@ export function createDrumKitArchetype(
         },
         // The whole press shuts the cymbals.
         travel: quantity<Dimension>("hiHatGap"),
-        follows: { type: "stroke", id: "hiHatPedal" },
         carries: ["hiHat", "hiHatBell", "hiHatNut", "hiHatRod"],
         rides: null,
       },
       ...hung.map(({ id, at, y, tilt }) => ({
-        // @todo No joint returns to rest by itself. Once one can, gravity levels a
-        // struck cymbal again.
         id: tilt,
         kind: "hinge" as const,
         at: { part: null, offset: { ...at, y }, facing: EDGE_DOWN },
@@ -596,15 +615,12 @@ export function createDrumKitArchetype(
     sites: touching([
       {
         id: "seat",
-        kind: "surface",
         at: { part: "throneSeat", align: { y: "max" }, facing: UP },
         width: throneDiameter,
         depth: throneDiameter,
       },
       {
         id: "bassDrum",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "bassDrumHead",
           axes: "model",
@@ -622,31 +638,48 @@ export function createDrumKitArchetype(
         ] as const
       ).map(({ id, diameter }) => ({
         id,
-        kind: "surface" as const,
-        direction: "normal" as const,
         at: { part: `${id}Head`, align: { y: "max" as const }, facing: UP },
         width: diameter,
         depth: diameter,
       })),
       {
         id: "hiHat",
-        kind: "surface",
-        direction: "normal",
         at: bow("hiHat", hiHatDiameter),
         rides: "hiHatRod",
         width: scaled(cymbal.struck, hiHatDiameter),
         depth: scaled(cymbal.struck, hiHatDiameter),
       },
+      ...(["kick", "hiHat"] as const).map((of) => ({
+        id: `${of}Plate` as const,
+        at: { part: `${of}PedalPlate`, align: { y: "max" as const }, facing: UP },
+        width: scaled(pedal.plate, pedalLength),
+        depth: pedalLength,
+      })),
       ...hung.map(({ id, tilt }) => ({
         id,
-        kind: "surface" as const,
-        direction: "normal" as const,
         at: bow(id, cymbalDiameter),
         rides: tilt,
         width: scaled(cymbal.struck, cymbalDiameter),
         depth: scaled(cymbal.struck, cymbalDiameter),
       })),
     ]),
+    rig: {
+      couplings: [
+        geared<Dimension>("kickBeater", "kickPedal", strike.gearing),
+        stroked<Dimension>("hiHatRod", "hiHatPedal"),
+      ],
+      coordinates: hung.map(({ tilt }) => ({
+        coordinate: { of: tilt },
+        ...cymbal.felt,
+      })),
+      loose: [
+        {
+          type: "joints",
+          id: "hungCymbals",
+          joints: hung.map(({ tilt }) => tilt),
+        },
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

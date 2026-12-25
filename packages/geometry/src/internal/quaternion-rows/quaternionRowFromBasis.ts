@@ -1,7 +1,6 @@
-
 import { readBasisQuaternion } from "../rotation/readBasisQuaternion";
+import type { IQuaternionRowTarget } from "./IQuaternionRowTarget";
 import { writeBasisQuaternionRow } from "./writeBasisQuaternionRow";
-import type { ISweepRotation } from "./ISweepRotation";
 
 /**
  * Write the unit quaternion of the rotation taking `+X`, `+Y`, `+Z` to three
@@ -12,7 +11,7 @@ export function quaternionRowFromBasis(
   xi: number,
   yi: number,
   zi: number,
-  out: ISweepRotation.IFromBasisOut,
+  out: IQuaternionRowTarget,
   oi: number,
 ): void {
   readBasisQuaternion(

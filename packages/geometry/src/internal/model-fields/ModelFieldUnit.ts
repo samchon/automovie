@@ -13,6 +13,7 @@ export type ModelFieldUnit =
   | "1/m"
   | "1/s"
   | "s"
+  | "m/s"
   | "m/s2"
   | "kg/s2"
   | "kg/m/s2"

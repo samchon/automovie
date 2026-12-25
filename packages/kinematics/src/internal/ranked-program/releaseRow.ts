@@ -11,7 +11,11 @@ import { RANKED_LIMITS } from "./RANKED_LIMITS";
  * @reference darnstrom/daqp 23adf78c95d9 `src/auxiliary.c`
  * `daqp_remove_blocking` (MIT). Rows that are held are passed over.
  */
-export function releaseRow(state: IRankedState, toward: Float64Array, endless: boolean): boolean {
+export function releaseRow(
+  state: IRankedState,
+  toward: Float64Array,
+  endless: boolean,
+): boolean {
   const { active, multipliers, held, side } = state;
   const zero: number = endless ? RANKED_LIMITS.width : RANKED_LIMITS.sign;
   let least: number = Infinity;
@@ -30,7 +34,9 @@ export function releaseRow(state: IRankedState, toward: Float64Array, endless: b
   }
   if (blocking < 0) return false;
   for (let position: number = 0; position < toward.length; ++position) {
-    const step: number = endless ? toward[position]! : toward[position]! - multipliers[position]!;
+    const step: number = endless
+      ? toward[position]!
+      : toward[position]! - multipliers[position]!;
     multipliers[position] = multipliers[position]! + least * step;
   }
   state.status[active[blocking]!] = 0;

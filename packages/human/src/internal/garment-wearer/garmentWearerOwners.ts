@@ -1,7 +1,12 @@
-/** A wrist can cross a waist tape. Retain the trunk and continuous seat and leg charts. */
+import { pickHumanSurfaceOwners } from "../skin-rig/pickHumanSurfaceOwners";
+
+const WORN: ReadonlySet<string> =
+  pickHumanSurfaceOwners(({ region }) => region === "trunk" || region === "leg");
+
+/**
+ * Which owners a tape of the trunk goes round: the trunk, and the legs, which
+ * carry the skin of the hips. A wrist can cross the plane of a waist tape.
+ */
 export function garmentWearerOwners(owners: readonly string[]): boolean[] {
-  return owners.map((name) =>
-    /^(?:trunk(?:\.crotch)?|(?:band\.)?(?:leg|breast)|root\.arm)(?:\.mirror)?$/u.test(name) ||
-    /^(?:leg|gluteal|breast)\.(?:left|right)$/u.test(name) ||
-    /^blend\.(?:leg|gluteal|breast)\.(?:left|right)\.(?:trunk|leg\.(?:left|right))$/u.test(name));
+  return owners.map((name) => WORN.has(name));
 }

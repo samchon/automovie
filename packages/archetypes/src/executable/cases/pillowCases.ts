@@ -5,10 +5,11 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 
-const FILE = "src/executable/cases/pillowCases.ts";
 const REFERENCE = AutoMovieArchetypePillow.REFERENCE;
 
 type Changes = Partial<Record<AutoMovieArchetypePillow.Dimension, number>> & {
+  name?: string;
+  color?: string;
   build?: Partial<AutoMovieArchetypePillow.IBuild>;
 };
 
@@ -17,7 +18,6 @@ const pillow = (
   changes: Changes = {},
 ) =>
   AutoMovieArchetypePillow.create({
-    location: { file: FILE, line: 15, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -96,7 +96,6 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
     ...rest("throwCushion"),
     create: () =>
       AutoMovieArchetypePillow.create({
-        location: { file: FILE, line: 124, column: 7 },
         kind: "throwCushion",
       }),
   },
@@ -121,6 +120,8 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   }),
   "pillow-lumbar-rest": rest("throwCushion", {
+    name: "lumbar cushion",
+    color: "#355e3b",
     width: 0.5,
     length: 0.3,
     thickness: 0.12,

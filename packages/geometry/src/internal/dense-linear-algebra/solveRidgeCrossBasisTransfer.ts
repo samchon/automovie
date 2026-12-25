@@ -9,8 +9,10 @@ import { prepareDenseCholesky } from "./prepareDenseCholesky";
  * Uses the exact `targetCols x targetCols` identity damping `lambda I` (never
  * rectangular `eye(rows, cols)`).
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
- * `gnm/openxr_to_pca/expression_basis_conversion.py:24-47`.
+ * @reference [GNM](https://github.com/google/GNM): the regularized transfer between two
+ * bases,
+ * `gnm/shape/conversion/openxr/openxr_to_pca/expression_basis_conversion.py:24-47` at
+ * 786bc242b0c3 (Apache-2.0)
  */
 export function solveRidgeCrossBasisTransfer(
   source: Float64Array,

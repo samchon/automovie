@@ -10,6 +10,9 @@ import type { IBvhInput } from "./IBvhInput";
  * orangeduck's BVHView, `bvhview.c` at cd7ba3330d. MIT License, Copyright (c)
  * 2021 Daniel Holden. Bytes that are no UTF-8 are read as Windows-1252, which older
  * programs write, with a finding.
+ *
+ * @reference [BVHView](https://github.com/orangeduck/BVHView): a keyword read in any
+ * letter case
  */
 export function bvhInput(
   bytes: Uint8Array,

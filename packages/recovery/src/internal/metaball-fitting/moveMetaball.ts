@@ -1,5 +1,8 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { IAutoMovieMetaball, AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import type {
+  IAutoMovieMetaball,
+  AutoMovieVector3Tuple as Point,
+} from "@automovie/interface";
 
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { createMetaball } from "./createMetaball";
@@ -25,9 +28,17 @@ export function moveMetaball(
   const center: Point = V.add(ball.center, shift);
   const growth: number | undefined = step[4];
   const hardness: number =
-    growth === undefined ? ball.strength : 1 + (ball.strength - 1) * Math.exp(growth);
-  const size: number = ball.radius * metaballSizeRatio(ball.strength) * Math.exp(step[3]!);
-  if (!(hardness > 1 && hardness < Infinity && size > 0 && size < Infinity)) return null;
+    growth === undefined
+      ? ball.strength
+      : 1 + (ball.strength - 1) * Math.exp(growth);
+  const size: number = ball.radius *
+    metaballSizeRatio(ball.strength) *
+    Math.exp(step[3]!);
+  if (!(hardness > 1 &&
+    hardness < Infinity &&
+    size > 0 &&
+    size < Infinity))
+    return null;
   if (
     V.norm(shift) > surface.distance(ball.center) &&
     surface.inside(ball.center) &&

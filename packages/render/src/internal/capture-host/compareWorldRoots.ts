@@ -52,8 +52,7 @@ export async function compareWorldRoots(
     return refuse({ type: "incomparable", reason: "clock" });
   if (
     matched.type === "played-cue" &&
-    (left.cue?.kind !== right.cue?.kind ||
-      left.cue?.source !== right.cue?.source)
+    left.cue?.kind !== right.cue?.kind
   )
     return refuse({ type: "incomparable", reason: "cue" });
   let phase: IAutoMovieRetainedWorldRootComparison.IComparedPhase | undefined;

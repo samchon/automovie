@@ -12,15 +12,31 @@ test("expects each file the manifest promises, though neither the disk nor the a
       module: "lib/index.mjs",
       types: "lib/index.d.ts",
       exports: {
-        ".": { types: "./lib/index.d.ts", import: "./lib/index.mjs", default: "./lib/index.mjs" },
+        ".": {
+          types: "./lib/index.d.ts",
+          import: "./lib/index.mjs",
+          default: "./lib/index.mjs",
+        },
         "./guides/*.md": "./guides/*.md",
       },
     },
   };
-  const complete: string[] = ["src/index.ts", "lib/index.d.ts", "lib/index.mjs", "guides/one.md"];
-  assert.deepEqual(sdkArchiveErrors(manifest, complete.slice(0, 3), complete), []);
+  const complete: string[] = [
+    "src/index.ts",
+    "lib/index.d.ts",
+    "lib/index.mjs",
+    "guides/one.md",
+  ];
   assert.deepEqual(
-    sdkArchiveErrors(manifest, ["src/index.ts", "lib/index.d.ts"], ["src/index.ts", "lib/index.d.ts"]),
+    sdkArchiveErrors(manifest, complete.slice(0, 3), complete),
+    [],
+  );
+  assert.deepEqual(
+    sdkArchiveErrors(
+      manifest,
+      ["src/index.ts", "lib/index.d.ts"],
+      ["src/index.ts", "lib/index.d.ts"],
+    ),
     ["Missing packed file lib/index.mjs", "No packed file matches guides/*.md"],
   );
 });
@@ -48,7 +64,9 @@ test("checks packed members independently of the barrel and the SDK symbol walk"
     "Missing packed file lib/internal/shape.js",
   ]);
   for (const missing of published)
-    assert.deepEqual(sdkArchiveErrors(manifest, disk, published.filter((file: string): boolean => file !== missing)),
+    assert.deepEqual(sdkArchiveErrors(manifest, disk, published.filter((
+      file: string,
+    ): boolean => file !== missing)),
       [`Missing packed file ${missing}`]);
   for (const extra of [...excluded, "lib/unknown.js"])
     assert.deepEqual(sdkArchiveErrors(manifest, disk, [...published, extra]),

@@ -13,4 +13,3 @@ The subject skill defines what to inspect.
 | [One request, one picture](../../../packages/render/docs/instrument.md#one-request-one-picture) | Write the request of a capture |
 | [Comparison](comparison.md) | Set two captures against each other |
 | [Correction rounds](correction-rounds.md) | Inspect and correct a subject in pictures |
-| [Scaffold prompting](../scaffold-prompting/SKILL.md) | Edit Capture, Comparison or Correction rounds, which the scaffold ships to productions |

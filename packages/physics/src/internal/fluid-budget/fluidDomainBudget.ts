@@ -7,7 +7,7 @@ import { fluidCourantNumber } from "../fluid-courant/fluidCourantNumber";
 
 /**
  * Count one fluid domain's cells, faces, eight-byte state payload, step budget,
- * worst-case cell updates and spray particle cap, with its Courant number.
+ * worst-case cell updates and most living drops, with its Courant number.
  */
 export function fluidDomainBudget(
   domain: IAutoMovieFluidDomain,
@@ -16,8 +16,9 @@ export function fluidDomainBudget(
   const faces: number =
     (domain.grid.columns + 1) * domain.grid.rows +
     domain.grid.columns * (domain.grid.rows + 1);
-  let sprayParticleCap: number = 0;
-  for (const spray of domain.sprays) sprayParticleCap += spray.maxParticles;
+  let dropCap: number = 0;
+  for (const { rate, lifetime } of domain.emitters)
+    dropCap += Math.ceil(rate * lifetime);
   return {
     domain: domain.id,
     cells,
@@ -25,7 +26,7 @@ export function fluidDomainBudget(
     stateBytes: 8 * (cells + faces),
     maxSteps: domain.solver.maxSteps,
     worstCaseCellUpdates: cells * domain.solver.maxSteps,
-    sprayParticleCap,
+    dropCap,
     courant: fluidCourantNumber(domain),
   };
 }

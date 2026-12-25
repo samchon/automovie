@@ -8,5 +8,5 @@ export type IStageWeaponHead = Pick<
     AutoMovieArchetypeStageWeaponProp.Affordance,
     AutoMovieArchetypeStageWeaponProp.Dimension
   >,
-  "parts" | "connections" | "joints" | "sites"
+  "parts" | "fits" | "connections" | "joints" | "sites"
 >;

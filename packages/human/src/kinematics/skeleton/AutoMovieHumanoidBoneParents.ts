@@ -1,16 +1,14 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /**
  * The fixed parent of every humanoid bone, `null` for the hips.
  *
  * A rig may leave out an optional bone. Its children then attach to the nearest
  * present ancestor, so follow this table upward until a bone the rig has.
  *
- * Reference: the parent columns of VRM 1.0 `humanoid.md` (vrm-c/vrm-specification
- * at 94e82dd346fa).
+ * Reference: the parent columns of the humanoid of VRM 1.0
+ * (https://github.com/vrm-c/vrm-specification).
  */
 export const AutoMovieHumanoidBoneParents: Readonly<
-  Record<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null>
+  Record<string, string | null>
 > = {
   hips: null,
   spine: "hips",

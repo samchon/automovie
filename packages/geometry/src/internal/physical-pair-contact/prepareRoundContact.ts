@@ -9,13 +9,7 @@ import {
 import type { IRoundContact } from "./IRoundContact";
 import { prepareAxis } from "./prepareAxis";
 
-/*
- * The closed-form contact of two round shapes. Where the cores meet, no
- * direction is nearest: crossing axes take their common perpendicular, turned
- * from the first centre toward the second, and otherwise the first capsule's
- * local X axis, or the first sphere's, which is perpendicular to every capsule
- * axis it lies along, as `physicalShapeNearest` chooses for a core it meets.
- */
+/** Prepare a round shape for the closed-form contact of two such shapes. */
 export function prepareRoundContact(
   shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
   frame: ReturnType<typeof preparePhysicalShapeFrame> =

@@ -1,11 +1,12 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
-  IAutoMovieVector2,
   IAutoMovieResult,
   IAutoMovieRevolveProfile,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { meshOf } from "../mesh-building/meshOf";
 import type { IFormBudget } from "./IFormBudget";
@@ -16,6 +17,12 @@ import { formDirections } from "./formDirections";
 // Manifold 84d02588223e1a9a19b458c10b9eed397f96ee1e,
 // src/constructors.cpp:307-440. Use local Y as the axis, keep open rims,
 // duplicate the UV seam only and emit one fan triangle per pole sector.
+/**
+ * Revolve a meridian around Y in profile order with one vertex per pole.
+ *
+ * @reference [Manifold](https://github.com/elalish/manifold): the revolution of a
+ * profile
+ */
 export function revolveProfile(
   { profile, segments }: IAutoMovieRevolveProfile.IProps,
   budget: IFormBudget,
@@ -38,7 +45,8 @@ export function revolveProfile(
         path: `$input.profile[${i}]`, value: point,
       });
     vertices += point.x === 0 ? 1 : segments + 1;
-    if (previous) triangles += previous.x === 0 || point.x === 0 ? segments : 2 * segments;
+    if (previous)
+      triangles += previous.x === 0 || point.x === 0 ? segments : 2 * segments;
   }
   const failure: ReturnType<typeof formCapacityFailure> =
     formCapacityFailure(vertices, 3 * triangles, budget);
@@ -55,7 +63,8 @@ export function revolveProfile(
   for (const [i, point] of profile.entries()) {
     const previous: IAutoMovieVector2 | undefined = profile[i - 1];
     const base: number = positions.length / 3;
-    if (previous) length += Math.hypot(point.x - previous.x, point.y - previous.y);
+    if (previous)
+      length += hypotBinary64(point.x - previous.x, point.y - previous.y);
     if (point.x === 0) {
       positions.push(0, point.y, 0);
       uvs.push(0, length);

@@ -194,7 +194,10 @@ export function createRecoveryCameraEstimate(
     allPositiveDepthCounts: [],
     homography: null,
   };
-  function pick(points: readonly [number, number][], indices: readonly number[]): [number, number][] {
+  function pick(
+    points: readonly [number, number][],
+    indices: readonly number[],
+  ): [number, number][] {
     return indices.map((at: number): [number, number] => points[at]!);
   }
   /** What the pairs say about one motion before its geometry is measured. */
@@ -210,22 +213,38 @@ export function createRecoveryCameraEstimate(
       reasons.push("inlier-fraction");
     return { score, refinement, reasons, measured: null };
   }
-  function measure(reading: IReading, matrix: readonly number[] | null): IReading {
+  function measure(
+    reading: IReading,
+    matrix: readonly number[] | null,
+  ): IReading {
     const { score, reasons } = reading;
     if (matrix === null || score.indices.length <= PAIRS)
       return { ...reading, reasons: [...reasons, "insufficient-calibrated-support"] };
-    const measured: IRecoveryCameraMotionMeasurement = measureRecoveryCameraMotion(matrix, score.indices, first, second, charts, p, b);
+    const measured: IRecoveryCameraMotionMeasurement = measureRecoveryCameraMotion(
+      matrix,
+      score.indices,
+      first,
+      second,
+      charts,
+      p,
+      b,
+    );
     return { ...reading, measured, reasons: [...reasons, ...measured.reasons] };
   }
   /** Write one reading into the published record. */
   function adopt({ score, refinement, measured }: IReading): void {
-    observations.matches.forEach((match: (typeof observations.matches)[number]): void => {
-      match.epipolarInlier = false;
-    });
-    for (const at of score.indices) observations.matches[at]!.epipolarInlier = true;
+    observations.matches.forEach(
+      (match: (typeof observations.matches)[number]): void => {
+        match.epipolarInlier = false;
+      },
+    );
+    for (const at of score.indices)
+      observations.matches[at]!.epipolarInlier =
+      true;
     consensus.inliers = score.indices.length;
     consensus.inlierFraction = score.indices.length / matches.length;
-    consensus.finalRefinementConverged = refinement?.converged === true && measured?.supportKept !== false;
+    consensus.finalRefinementConverged =
+      refinement?.converged === true && measured?.supportKept !== false;
     consensus.optimizerFits = (refinement?.fits ?? []).map(
       (
         fit: NonNullable<typeof refinement>["fits"][number],
@@ -241,19 +260,25 @@ export function createRecoveryCameraEstimate(
         minimumLocalDesignRatio: fit.minimumLocalDesignRatio,
       }),
     );
-    consensus.finalDesignSingularRatio = refinement?.fits.at(-1)?.minimumLocalDesignRatio ?? null;
+    consensus.finalDesignSingularRatio =
+      refinement?.fits.at(-1)?.minimumLocalDesignRatio ?? null;
     if (measured === null) return;
     consensus.medianSymmetricPointLinePx = measured.medianSymmetricPointLinePx;
     consensus.p90SymmetricPointLinePx = measured.p90SymmetricPointLinePx;
-    consensus.positiveDepthFraction = measured.pose?.positiveDepthFraction ?? null;
-    consensus.medianParallaxRadians = measured.pose?.medianParallaxRadians ?? null;
-    consensus.allPositiveDepthCounts = measured.pose?.allPositiveDepthCounts.slice() ?? [];
+    consensus.positiveDepthFraction =
+      measured.pose?.positiveDepthFraction ?? null;
+    consensus.medianParallaxRadians =
+      measured.pose?.medianParallaxRadians ?? null;
+    consensus.allPositiveDepthCounts =
+      measured.pose?.allPositiveDepthCounts.slice() ?? [];
     consensus.inlierImageHullFractions = [
       measureHullFraction(pick(first, score.indices), input.views[0]!),
       measureHullFraction(pick(second, score.indices), input.views[1]!),
     ];
   }
-  function publish({ measured }: IReading): IAutoMovieRecoveryCameraRelativePose {
+  function publish(
+    { measured }: IReading,
+  ): IAutoMovieRecoveryCameraRelativePose {
     const { rotation, translation, relativeProjectionDiscrepancy } = measured!.pose!;
     return {
       gauge: "first-camera-unit-baseline",
@@ -325,7 +350,9 @@ export function createRecoveryCameraEstimate(
     if (still) shared.push("pure-rotation");
     else if (homography.forbiddenOverlapFound) {
       const readings: IReading[] = [main];
-      const plane: number[] = homography.score.indices.map((local: number): number => indices[local]!);
+      const plane: number[] = homography.score.indices.map(
+        (local: number): number => indices[local]!,
+      );
       for (const motion of solveRecoveryPlanarMotions(
         homography.model!.matrix,
         pick(first, plane),
@@ -333,7 +360,11 @@ export function createRecoveryCameraEstimate(
         charts,
         b.maxSingularSweeps,
       )) {
-        const { matrix } = createRecoveryPoseModel(motion, charts[0], charts[1]);
+        const { matrix } = createRecoveryPoseModel(
+          motion,
+          charts[0],
+          charts[1],
+        );
         let refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult;
         try {
           refined = refineRecoveryEpipolarModel(
@@ -351,8 +382,14 @@ export function createRecoveryCameraEstimate(
           consensus.localRefinementRefusals++;
           continue;
         }
-        const reading: IReading = measure(open(refined.score, refined), refined.matrix);
-        if (!readings.some((other: IReading): boolean => sharesMotion(other, reading))) readings.push(reading);
+        const reading: IReading = measure(
+          open(refined.score, refined),
+          refined.matrix,
+        );
+        if (
+          !readings.some((other: IReading): boolean => sharesMotion(other, reading))
+        )
+          readings.push(reading);
       }
       readings.sort(
         (one: IReading, other: IReading): number =>
@@ -360,7 +397,10 @@ export function createRecoveryCameraEstimate(
           (excelsRecoveryResiduals(one.score, other.score) ? -1 : excelsRecoveryResiduals(other.score, one.score) ? 1 : 0),
       );
       main = readings[0]!;
-      alternatives = readings.slice(1).filter(({ reasons }: IReading): boolean => reasons.length === 0);
+      alternatives =
+        readings.slice(1).filter((
+        { reasons }: IReading,
+      ): boolean => reasons.length === 0);
       adopt(main);
     } else if (!homography.conditionalTrialTargetMet)
       // A plane that was not found could hide a second motion.
@@ -377,7 +417,9 @@ export function createRecoveryCameraEstimate(
       ...observations,
       consensus,
       pose: publish(main),
-      alternatives: alternatives.map((reading: IReading): IAutoMovieRecoveryCameraPairAlternative => ({
+      alternatives: alternatives.map((
+        reading: IReading,
+      ): IAutoMovieRecoveryCameraPairAlternative => ({
         pose: publish(reading),
         inliers: reading.score.indices.length,
         medianSymmetricPointLinePx: reading.measured!.medianSymmetricPointLinePx!,
@@ -405,7 +447,10 @@ export function createRecoveryCameraEstimate(
 }
 
 /** The part of an image that the convex hull of its points covers. */
-function measureHullFraction(points: readonly [number, number][], view: { width: number; height: number }): number {
+function measureHullFraction(
+  points: readonly [number, number][],
+  view: { width: number; height: number },
+): number {
   const hull: IAutoMovieVector3[] = AutoMovieGeometryMath.prepareConvexHull2D()(
     points.map(
       (point: [number, number]): IAutoMovieVector3 => ({
@@ -426,7 +471,8 @@ function measureHullFraction(points: readonly [number, number][], view: { width:
 
 /** Whether two readings are one motion within the end of the search. */
 function sharesMotion(one: IReading, other: IReading): boolean {
-  const a: IRecoveryCameraMotionMeasurement["pose"] = one.measured?.pose ?? null,
+  const a: IRecoveryCameraMotionMeasurement["pose"] = one.measured?.pose ??
+    null,
     b: IRecoveryCameraMotionMeasurement["pose"] = other.measured?.pose ?? null;
   if (a === null || b === null) return false;
   return (

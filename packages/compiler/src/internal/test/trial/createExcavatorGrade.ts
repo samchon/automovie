@@ -18,7 +18,6 @@ import { placeBody } from "./placeBody";
 import { placeGround } from "./placeGround";
 import { poseExcavator } from "./poseExcavator";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import type { TrialVariant } from "./TrialVariant";
@@ -40,7 +39,7 @@ export function createExcavatorGrade(scale: number, variant: TrialVariant): IAut
     };
   };
   const way = (id: string, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference, points: readonly IAutoMovieStagingCoursePoints.IPoint[]): IAutoMovieStagingPath => ({
-    type: "path", id, location: TRIAL_LOCATION, during: spanOf(from, to), pace: { type: "fastest" },
+    type: "path", id, during: spanOf(from, to), pace: { type: "fastest" },
     course: { type: "points", frame: level, in: onBody("machine", "tracks"), attitude: { type: "free" }, points },
   });
   return {
@@ -49,15 +48,15 @@ export function createExcavatorGrade(scale: number, variant: TrialVariant): IAut
     statements: [
       momentAt("begin", 0),
       {
-        type: "cycle", id: "grade", location: TRIAL_LOCATION, from: atMoment("begin"), until: { type: "passes", count: 3 }, period: {},
+        type: "cycle", id: "grade", from: atMoment("begin"), until: { type: "passes", count: 3 }, period: {},
         shift: { in: onBody("machine", "tracks"), by: { position: TRIAL_ORIGIN.position, rotation: turnBy("y", 8) } },
         members: [{
           phase: 0,
           statements: [
-            { type: "instant", id: "down", location: TRIAL_LOCATION, bounds: [{ after: atEdge("grade", "begin"), least: 0, most: 0 }] },
-            { type: "instant", id: "stop", location: TRIAL_LOCATION, bounds: [{ after: atMoment("down"), least: 0 }] },
+            { type: "instant", id: "down", bounds: [{ after: atEdge("grade", "begin"), least: 0, most: 0 }] },
+            { type: "instant", id: "stop", bounds: [{ after: atMoment("down"), least: 0 }] },
             {
-              type: "relation", id: "cut", location: TRIAL_LOCATION, during: spanOf(atMoment("down"), atMoment("stop")), meet: "frames",
+              type: "relation", id: "cut", during: spanOf(atMoment("down"), atMoment("stop")), meet: "frames",
               a: onBody("ground", "floor"), b: level, hold: { x: { type: "open" }, z: { type: "open" }, turnY: { type: "open" } },
             },
             way("draw", atMoment("down"), atMoment("stop"), [point(9, 0, 0), point(6, 0, 0)]),

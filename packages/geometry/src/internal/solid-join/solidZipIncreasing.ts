@@ -1,8 +1,7 @@
-
 import { solidCycleReduce } from "../solid-cycle/solidCycleReduce";
+import type { ISolidZip } from "./ISolidZip";
 import { SOLID_ZIP_TWO_PI } from "./SOLID_ZIP_TWO_PI";
 import { solidZipWrap } from "./solidZipWrap";
-import type { ISolidZip } from "./ISolidZip";
 
 export function solidZipIncreasing(
   s: ISolidZip.ISequence,

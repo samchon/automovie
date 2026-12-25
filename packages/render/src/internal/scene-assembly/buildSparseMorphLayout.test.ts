@@ -3,8 +3,6 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -41,12 +39,6 @@ import { buildSparseMorphLayout } from "./buildSparseMorphLayout";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
-
-const IDENTITY: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
 
 describe("buildSparseMorphLayout", (): void => {
   test("packs CSR offsets, RGBA32F positions and optional RGBA16F normals with exact VRAM byte accounting", (): void => {
@@ -231,9 +223,9 @@ describe("buildSparseMorphLayout", (): void => {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [{ bone: "hips", parent: null, rest: IDENTITY, constraint: null }],
+      rig: {
+        rig: { type: "rig", id: "rig", links: [{ id: "hips", mass: null, solids: [] }] },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       },
     };
 
@@ -361,8 +353,7 @@ describe("buildSparseMorphLayout", (): void => {
         idx % 3 === 0 ? v + 0.1 : v,
       );
       a.applyShape({ positions: new Map([["skin", shifted]]) });
-      const pose: IAutoMoviePose = { skeleton: "rig", root: null, joints: [] };
-      a.applyPose(pose);
+      a.applyPose({ root: null, values: [] });
       partA.morphTargetInfluences![0] = 1;
       const reshaped: THREE.Vector3 = partA.getVertexPosition(0, new THREE.Vector3());
       assert.ok(nclose(reshaped.x, 0.1, 1e-6));
@@ -456,7 +447,6 @@ describe("buildSparseMorphLayout", (): void => {
           transform: null,
         },
       ],
-      skeleton: null,
     };
     const built = buildSceneModel(model);
     const mesh: THREE.Mesh = built.parts.get("patch") as THREE.Mesh;
@@ -494,12 +484,13 @@ describe("buildSparseMorphLayout", (): void => {
           wear: {
             seed: 7,
             angle: 30,
-            edge: {
+            layers: [{
+              at: "convex",
               color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
               roughness: 0.85,
               width: 0.05,
               amount: 0.5,
-            },
+            }],
           },
         },
       ],
@@ -531,7 +522,6 @@ describe("buildSparseMorphLayout", (): void => {
           transform: null,
         },
       ],
-      skeleton: null,
     };
 
     const built = buildSceneModel(model);
@@ -750,7 +740,6 @@ describe("buildSparseMorphLayout", (): void => {
       asset: null,
       materials: [],
       body: null,
-      skeleton: null,
       parts: [
         {
           id: "pos-and-norm",

@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieFormationMotionState } from "./IAutoMovieFormationMotionState";
 import type { IAutoMovieFormationSlotState } from "./IAutoMovieFormationSlotState";
@@ -18,6 +19,8 @@ export namespace IAutoMoviePlaceFormationSlot {
     position: IAutoMovieVector3;
     /** Designed world-space heading of this member at rest, in degrees. */
     facingDeg: number;
+    /** Designed world-space rotation at rest, the heading alone when absent. */
+    rotation?: IAutoMovieQuaternion;
     /** The unit's world-space origin. */
     anchor: IAutoMovieVector3;
     /** The unit's designed world-space heading in degrees. */

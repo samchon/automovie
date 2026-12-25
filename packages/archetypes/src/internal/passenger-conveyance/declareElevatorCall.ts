@@ -7,14 +7,13 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
 import { quantity } from "../authored-measures/quantity";
 import { declareElevatorButton } from "./declareElevatorButton";
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-
 /**
  * A landing call station: a faceplate whose back is centred on a wall's face, and the
  * button in it.
  */
 export function declareElevatorCall(
   at: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection["parent"], Dimension>,
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>,
 ): ReturnType<typeof declareElevatorButton> {
   return declareElevatorButton({
     plate: "call-station",
@@ -26,5 +25,8 @@ export function declareElevatorCall(
     depth: quantity("stationDepth"),
     button: quantity("callButton"),
     travel: quantity("callTravel"),
+    colors,
   });
 }
+
+type Dimension = AutoMovieArchetypeElevator.Dimension;

@@ -4,9 +4,6 @@ import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModel
 
 /**
  * Bounded supporting face. OSM2World AttachmentConnector.java:86–105.
- *
- * @todo Waits for the engine to rest and move bodies on any surface or joint.
- *   Then a surface with a load, or a model with joints, replaces this type.
  */
 export interface IAutoMovieEnvironmentSupport {
   /** Stable surface id in the containing space. */
@@ -34,6 +31,10 @@ export interface IAutoMovieEnvironmentSupport {
   readonly material: AutoMovieModelMaterial | null;
   /** Explicit acoustic finish takes precedence over a known material mapping. */
   readonly acoustic: AutoMovieAcousticMaterial | null;
+  /** Greatest weight it bears in all, newtons, null if unknown. */
+  readonly load: number | null;
+  /** Greatest weight it bears on each square metre, newtons, null if unknown. */
+  readonly pressure: number | null;
   /** First eligible departure in film seconds, null if unrestricted. */
   readonly availableStart: number | null;
 }

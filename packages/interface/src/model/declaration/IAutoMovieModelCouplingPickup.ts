@@ -1,3 +1,4 @@
+import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
@@ -5,7 +6,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * a blind's slat is picked up by the stack that rises below it, or a telescope's
  * next section is drawn out by the one before it.
  *
- * Both joints slide in the same direction and neither rides the other. This one stays at rest until the
+ * Both joints slide in the same direction and neither rides the other. The follower stays at rest until the
  * leader's point is `gap` from its own, measured along that direction, then keeps
  * that distance.
  *
@@ -15,31 +16,42 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  *
  * @example
  *   // The second slat lies 4 mm above the first once the stack has reached it.
- *   const follows: IAutoMovieModelCouplingPickup = {
+ *   const coupling: IAutoMovieModelCouplingPickup = {
  *     type: "pickup",
- *     id: "slatLift0",
+ *     id: "secondSlat",
+ *     leader: { of: "slatLift0" },
+ *     follower: { of: "slatLift1" },
  *     point: { part: "slat-0" },
  *     against: { part: "slat-1" },
  *     gap: 0.004,
  *   };
  */
 export interface IAutoMovieModelCouplingPickup {
-  /** Discriminator. */
-  type: "pickup";
+  /** The variant. */
+  readonly type: "pickup";
 
-  /** The id of the sliding joint that reaches it. */
-  id: string;
+  /** Id among the couplings. */
+  readonly id: string;
+
+  /** The joint that leads. */
+  readonly leader: IAutoMovieRigCoordinate;
+
+  /** The joint that follows. */
+  readonly follower: IAutoMovieRigCoordinate;
 
   /** The point that arrives, on a part the leader moves. */
-  point: IAutoMovieModelAnchor;
+  readonly point: IAutoMovieModelAnchor;
 
-  /** The point it arrives at, on a part this joint moves. */
-  against: IAutoMovieModelAnchor;
+  /** The point it arrives at, on a part the follower moves. */
+  readonly against: IAutoMovieModelAnchor;
 
   /**
    * Distance left between the two points along the slide, metres; 0 when absent.
    *
    * @minimum 0
    */
-  gap?: number;
+  readonly gap?: number;
+
+  /** As `IAutoMovieRigCouplingTable.holds`. */
+  readonly holds?: true;
 }

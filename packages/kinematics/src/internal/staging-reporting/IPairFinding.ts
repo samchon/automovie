@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingOutcome } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingOutcome,
+} from "@automovie/interface";
 
 /** What was found of two bodies over a time. */
 export interface IPairFinding {

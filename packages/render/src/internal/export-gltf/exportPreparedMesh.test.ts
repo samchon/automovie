@@ -9,30 +9,24 @@ import type {
 import * as THREE from "three";
 import { test } from "vitest";
 
-import type { IPreparedMeshBuffers } from "../scene-assembly/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "../scene-assembly/attachPreparedMeshBuffers";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
-import { readPreparedMeshBuffers } from "../scene-assembly/readPreparedMeshBuffers";
 import { createModel } from "../test/engine/createModel";
 
 /**
- * A decoded archive or a split piece keeps its base attributes in typed views
- * behind boxing getters. Reading a getter retires the view for every reader of
- * the same model, so an export must read the views and leave Render's
- * by-reference upload intact.
+ * A decoded archive and a split piece hold their streams in typed arrays. An
+ * export reads them and leaves them for Render, which uploads them as they are.
  */
-test("exports a prepared mesh from its typed views and leaves them for Render", async (): Promise<void> => {
+test("exports a mesh of typed arrays and leaves them for Render", async (): Promise<void> => {
   // A unit square of two counterclockwise triangles, exact in binary32.
-  const views: Required<Pick<IPreparedMeshBuffers, "positions" | "normals" | "uvs" | "indices">> = {
+  const views: {
+    readonly positions: Float32Array; readonly normals: Float32Array; readonly uvs: Float32Array; readonly indices: Uint16Array;
+  } = {
     positions: Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0),
     normals: Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1),
     uvs: Float32Array.of(0, 0, 1, 0, 1, 1, 0, 1),
     indices: Uint16Array.of(0, 1, 2, 0, 2, 3),
   };
-  const mesh: IAutoMovieMesh = {
-    positions: [], normals: null, uvs: null, indices: null, skin: null,
-  };
-  attachPreparedMeshBuffers(mesh, { ...views });
+  const mesh: IAutoMovieMesh = { ...views, skin: null };
   const model: IAutoMovieModel = createModel(null);
   model.parts[0]!.geometry = { type: "mesh", mesh };
   const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
@@ -56,12 +50,8 @@ test("exports a prepared mesh from its typed views and leaves them for Render", 
   const written: ReturnType<typeof plan.value.write> = plan.value.write();
   assert.ok(written.success);
 
-  // The export read neither getter, so every view is still attached.
-  const remaining: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
-  for (const key of ["positions", "normals", "uvs", "indices"] as const) {
-    assert.strictEqual(remaining?.[key], views[key], `${key} view`);
-    assert.ok(Object.getOwnPropertyDescriptor(mesh, key)?.get !== undefined, `${key} getter`);
-  }
+  for (const key of ["positions", "normals", "uvs", "indices"] as const)
+    assert.strictEqual(mesh[key], views[key], `${key} array`);
 
   // The delivery carries the views' values.
   const gltf: GLTF = await new GLTFLoader().parseAsync(written.value.files[0]!.bytes.buffer, "");

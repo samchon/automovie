@@ -5,12 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { scaled } from "../authored-measures/scaled";
-
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  D
->;
+import { BOUT_ENDS } from "./BOUT_ENDS";
 
 /**
  * The outline of a violin's, a cello's or a guitar's body as one ring of an
@@ -45,14 +40,13 @@ export function bowedOutline<D extends string>(
     },
     from,
     to,
-    segments: 18,
   });
   const waist = (side: 1 | -1): Point<D>[] =>
     form.waist.map((point) => ({
       x: scaled(side * grow * point.wide, size.waist),
       y: up(point.up),
     }));
-  const { lowerEnd = 45, upperEnd = 35 } = form;
+  const { lowerEnd = BOUT_ENDS.lower, upperEnd = BOUT_ENDS.upper } = form;
   return [
     bout(size.lowerBout, form.lower, form.lower, -180 - lowerEnd, lowerEnd),
     ...waist(1),
@@ -60,3 +54,9 @@ export function bowedOutline<D extends string>(
     ...waist(-1).reverse(),
   ];
 }
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  D
+>;

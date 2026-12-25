@@ -8,7 +8,8 @@ import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
  *
  * @param weights Three numbers of scratch.
  * @param out Receives the point, then the unit normal of its triangle.
- * @returns The distance.
+ * @param within Give up beyond this distance.
+ * @returns The distance, or `Infinity` when nothing is nearer than `within`. Nothing is written then.
  */
 export function nearestSurfacePoint(
   tree: Float64Array,
@@ -17,20 +18,59 @@ export function nearestSurfacePoint(
   z: number,
   weights: Float64Array,
   out: Float64Array,
+  within: number = Infinity,
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
-  let least: number = Infinity;
-  let nearest: number = corners;
+  let least: number = within * within;
+  let nearest: number = -1;
   descend(0);
+  if (nearest < 0) return Infinity;
   const at: number = nearest;
   AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-    x, y, z, tree[at]!, tree[at + 1]!, tree[at + 2]!, tree[at + 3]!, tree[at + 4]!, tree[at + 5]!, tree[at + 6]!, tree[at + 7]!, tree[at + 8]!, weights,
+    x,
+    y,
+    z,
+    tree[at]!,
+    tree[at + 1]!,
+    tree[at + 2]!,
+    tree[at + 3]!,
+    tree[at + 4]!,
+    tree[at + 5]!,
+    tree[at + 6]!,
+    tree[at + 7]!,
+    tree[at + 8]!,
+    weights,
   );
   for (let axis: number = 0; axis < 3; ++axis)
-    out[axis] = weights[0]! * tree[at + axis]! + weights[1]! * tree[at + 3 + axis]! + weights[2]! * tree[at + 6 + axis]!;
-  const bx: number = tree[at + 3]! - tree[at]!, by: number = tree[at + 4]! - tree[at + 1]!, bz: number = tree[at + 5]! - tree[at + 2]!;
-  const cx: number = tree[at + 6]! - tree[at]!, cy: number = tree[at + 7]! - tree[at + 1]!, cz: number = tree[at + 8]! - tree[at + 2]!;
-  const nx: number = by * cz - bz * cy, ny: number = bz * cx - bx * cz, nz: number = bx * cy - by * cx;
+    out[axis] =
+      weights[0]! * tree[at +
+      axis]! + weights[1]! * tree[at +
+      3 +
+      axis]! + weights[2]! * tree[at +
+      6 +
+      axis]!;
+  const bx: number = tree[at +
+    3]! -
+    tree[at]!, by: number = tree[at +
+    4]! -
+    tree[at +
+    1]!, bz: number = tree[at +
+    5]! -
+    tree[at +
+    2]!;
+  const cx: number = tree[at +
+    6]! -
+    tree[at]!, cy: number = tree[at +
+    7]! -
+    tree[at +
+    1]!, cz: number = tree[at +
+    8]! -
+    tree[at +
+    2]!;
+  const nx: number = by * cz -
+    bz * cy, ny: number = bz * cx -
+    bx * cz, nz: number = bx * cy -
+    by * cx;
   const length: number = Math.hypot(nx, ny, nz);
   out[3] = nx / length;
   out[4] = ny / length;
@@ -42,10 +82,25 @@ export function nearestSurfacePoint(
     const count: number = tree[from + 7]!;
     if (count > 0) {
       const first: number = corners + 9 * tree[from + 6]!;
-      for (let triangle: number = first; triangle < first + 9 * count; triangle += 9) {
+      for (
+        let triangle: number = first;
+        triangle < first + 9 * count;
+        triangle += 9
+      ) {
         const square: number = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-          x, y, z, tree[triangle]!, tree[triangle + 1]!, tree[triangle + 2]!, tree[triangle + 3]!, tree[triangle + 4]!, tree[triangle + 5]!,
-          tree[triangle + 6]!, tree[triangle + 7]!, tree[triangle + 8]!, weights,
+          x,
+          y,
+          z,
+          tree[triangle]!,
+          tree[triangle + 1]!,
+          tree[triangle + 2]!,
+          tree[triangle + 3]!,
+          tree[triangle + 4]!,
+          tree[triangle + 5]!,
+          tree[triangle + 6]!,
+          tree[triangle + 7]!,
+          tree[triangle + 8]!,
+          weights,
         );
         if (square < least || (square === least && triangle < nearest)) {
           least = square;

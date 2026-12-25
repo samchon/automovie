@@ -1,10 +1,3 @@
-import { AutoMovieGeometryPlanarAreaOperations } from "../../operations/AutoMovieGeometryPlanarAreaOperations";
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidJoinOperations } from "../../operations/AutoMovieGeometrySolidJoinOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -12,20 +5,24 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
 import type { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieGeometrySolidTrim";
-
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
+import * as AutoMovieGeometryPlanarAreaOperations from "../../operations/AutoMovieGeometryPlanarAreaOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidJoinOperations from "../../operations/AutoMovieGeometrySolidJoinOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
-
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
 import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
-import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
-const pointInTupleRing = AutoMovieGeometryPlanarIntersectionOperations.pointInTupleRing;
 const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
@@ -133,7 +130,7 @@ export function solidTrimCreate(
       surface.period === undefined
         ? v
         : v + surface.period * Math.round((mean - v) / surface.period);
-    return pointInTupleRing(polygon, u, w);
+    return placeInRing([u, w], polygon) > 0;
   }
 
   // Square to the loop in the first fundamental form, of unit world speed,

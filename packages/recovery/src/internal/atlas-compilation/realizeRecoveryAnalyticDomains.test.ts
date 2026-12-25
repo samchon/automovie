@@ -22,7 +22,7 @@ describe("realizeRecoveryAnalyticDomains", (): void => {
   function tube(id: string): IAutoMovieRecoveryAnalyticDomain {
     const controls: IAutoMovieVector3[] = [];
     const patches: IAutoMovieBicubicAtlasGeometry.IPatch[] = [];
-    const boundaryAuthorities: IAutoMovieBicubicAtlasGeometry.IBoundaryAuthority[] = [];
+    const boundaryAuthorities: NonNullable<IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"]> = [];
     lower.spans.forEach((span, k: number): void => {
       const base: number = controls.length;
       for (let row: number = 0; row < 4; row++)
@@ -91,10 +91,10 @@ describe("realizeRecoveryAnalyticDomains", (): void => {
     assert.deepEqual(first.points, lower.spans[0].map((p) => [p[0] * 0.001, p[1] * 0.001, p[2] * 0.001]));
   });
 
-  test("refuses coefficients that differ from their saved curve in the last unit", (): void => {
+  test("refuses coefficients that differ from their saved curve by more than rounding", (): void => {
     const domain: IAutoMovieRecoveryAnalyticDomain = tube("tube");
     const controls: IAutoMovieVector3[] = domain.geometry.controls.map(
-      (point: IAutoMovieVector3, i: number): IAutoMovieVector3 => (i === 1 ? { ...point, x: point.x + Number.EPSILON * 0.001 } : point),
+      (point: IAutoMovieVector3, i: number): IAutoMovieVector3 => (i === 1 ? { ...point, x: point.x + 1e-9 } : point),
     );
     assert.deepEqual(diagnostics({ ...domain, geometry: { ...domain.geometry, controls } }), [
       "Native analytic coefficients differ from their saved curve's forward unit authority",

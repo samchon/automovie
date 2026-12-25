@@ -1,17 +1,17 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
-import { BARBELL_RULE } from "../../internal/load-models/BARBELL_RULE";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
-/** Constructs the barbell archetype from its recipe. */
+/** A weightlifting barbell: the long steel bar that weight plates slide onto. */
 export namespace AutoMovieArchetypeBarbell {
   /**
    * The kinds of bar, by the IWF's rules:
@@ -54,23 +54,38 @@ export namespace AutoMovieArchetypeBarbell {
    * - `between`: between the two inner collars.
    * - `shoulder`: the width of an inner collar, which the first disc sits against.
    * - `sleeve`: a sleeve's diameter.
+   * - `whip`: how far the inner collars go down at most against the shaft's middle.
    */
   export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc"
-    | "between" | "shoulder" | "sleeve";
+    | "between" | "shoulder" | "sleeve" | "whip";
 
   /**
-   * The parameters: the kind, and any dimension of a bar of another build. The
-   * kind's published figure holds for each size of the bar left out.
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `sleeves`, `discs`: each its own.
+   */
+  export type Colored = "shaft" | "sleeves" | "discs";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.barbell;
+
+  /**
+   * The parameters. A bar of a `kind` takes its length, diameter and mass from the
+   * rules where the author states none. A bar without one is its author's own, who
+   * states all three.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /** Distance between grip centres and length of each occupied grip, metres. */
     grip: number;
     hand: number;
     /** Per-side kilograms. A nonzero load requires stack thickness and outer diameter in metres. */
     load: number;
-    /** Which bar. */
-    kind: Kind;
+    /** Which of the rules' bars; the author's own when absent. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `barbell` when absent. */
     id?: string;
@@ -85,8 +100,12 @@ export namespace AutoMovieArchetypeBarbell {
    * disc's radius up. `gripLeft` (on `+X`) and `gripRight` are where the two
    * hands hold it, taken from the `-Z` side, `grip` apart.
    *
-   * @param params The kind, any dimension the author fixes, and the load.
-   * @param seed Selects any free catalogue dimensions.
+   * A shaft with a stated `whip` bends. The channel `whip` says how many metres the
+   * inner collars lie below the shaft's middle, negative where they lie above it. The
+   * staging sets it, since the load does not bend the shaft by itself.
+   *
+   * @param params The kind or the bar's own sizes, the hands and the load.
+   * @param seed The draw's seed.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -99,27 +118,6 @@ export namespace AutoMovieArchetypeBarbell {
     return createBarbellArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ mens: true, womens: true });
-
-  /**
-   * The distance between the inner collars, metres (IWF, the rules on the
-   * barbell).
-   */
-  export const BETWEEN: number = BARBELL_RULE.between;
-
-  /** A sleeve's diameter, metres (IWF, the rules on the barbell). */
-  export const SLEEVE: number = BARBELL_RULE.sleeve;
-
-  /** The largest disc's diameter, metres (IWF, the rules on the barbell). */
-  export const DISC: number = BARBELL_RULE.disc;
-
-  /**
-   * The inner collar's width, which the first disc sits against, metres (IWF,
-   * the rules on the barbell: 30 mm).
-   */
-  export const SHOULDER: number = BARBELL_RULE.shoulder;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -127,6 +125,14 @@ export namespace AutoMovieArchetypeBarbell {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = BARBELL_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      mens: true,
+      womens: true,
+    }),
+  } as const;
 }

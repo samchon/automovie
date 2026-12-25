@@ -6,6 +6,7 @@ import type {
 
 import { CABLE_MACHINE_UNITS } from "../../internal/strength-equipment/CABLE_MACHINE_UNITS";
 import { createCableMachine } from "../../internal/strength-equipment/createCableMachine";
+import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 
 /**
  * A machine that lifts a stack of weights by a cable: an adjustable column, a
@@ -94,9 +95,27 @@ export namespace AutoMovieArchetypeCableMachine {
   /** Every size is the author's, so no dimension has a band. */
   export const BANDS = {} as const;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the posts, the beams and the seat's.
+   * - `metal`: the rods, the cables and the carriage.
+   * - `stack`: the plates that are lifted.
+   * - `handle`: the pulley and what the hand holds.
+   * - `pads`: the seat and the knee roller.
+   * - `footplates`: what the feet press on.
+   */
+  export type Colored = "frame" | "stack" | "handle" | "metal" | "footplates" | "pads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.cableMachine;
+
   /** One machine. Lengths are in metres. */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `cableMachine` when absent. */
     id?: string;

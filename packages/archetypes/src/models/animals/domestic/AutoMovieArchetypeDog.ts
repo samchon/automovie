@@ -4,10 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { DOG_COLORS } from "../../../internal/quadruped-anatomy/DOG_COLORS";
 import { DOG_RECIPE_MODELS } from "../../../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
 import { type DogCohort } from "../../../internal/quadruped-anatomy/DogCohort";
 import { QUADRUPED_UNITS } from "../../../internal/quadruped-anatomy/QUADRUPED_UNITS";
 import { createDogArchetype } from "../../../internal/quadruped-anatomy/createDogArchetype";
+import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 
@@ -19,7 +23,7 @@ export namespace AutoMovieArchetypeDog {
    * Pet, Show and Sled supply the body, neck and foot measurements. The limbs
    * take their segment ratios and neutral angles from the dm_control dog
    * skeleton because the cohort's tape landmarks are on the surface. An
-   * optional collar surrounds the neck and adds a straight lead.
+   * optional collar surrounds the neck and adds a lead.
    *
    * Every proportion, size and joint range can be the author's own by `build`,
    * for another breed or a puppy.
@@ -38,16 +42,20 @@ export namespace AutoMovieArchetypeDog {
   }
 
   /**
-   * The joints, each under its bone's ID, and the contact `lead`, a rein grasp
-   * on the shaft of the fitted lead.
+   * The joints and sites of every four-legged animal. A dog has its joints, each
+   * under its bone's ID, and with a collar the contact `lead`, a rein grasp on the
+   * shaft of the lead, and `leadRing`, where the lead is fast to the collar.
    */
-  export type Affordance = "lead" | AutoMovieArchetypeQuadrupedBody.Bone;
+  export type Affordance = CreateCohortQuadrupedAffordance;
 
-  /** Dimensions in metres of the optional collar and straight lead. */
-  export interface ICollar extends AutoMovieArchetypeQuadrupedLead.IParams {
-    /** Height of the hand holding the middle of the lead. Omit for a level lead. */
-    handHeight?: number;
-  }
+  /** What has a color of its own: the `coat`, with the ears, and the `tail`. */
+  export type Colored = keyof typeof DOG_COLORS;
+
+  /** The authored colors of a dog whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DOG_COLORS;
+
+  /** Dimensions in metres of the optional collar and lead. */
+  export type ICollar = AutoMovieArchetypeQuadrupedLead.IParams;
 
   /**
    * Sets the required mass and optional provenance and tack.
@@ -55,7 +63,7 @@ export namespace AutoMovieArchetypeDog {
    * Omit the collar to build a bare dog.
    */
   export interface IParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene-unique model ID. Defaults to `dog`. */
     id?: string;
     /**
@@ -74,12 +82,16 @@ export namespace AutoMovieArchetypeDog {
      * the place of the stock dog's limb chains.
      */
     build?: AutoMovieArchetypeQuadrupedBody.IBuild;
-    /** Authored neck fitting and straight lead. Omit it for a bare dog. */
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+    /** Authored neck fitting and lead. Omit it for a bare dog. */
     collar?: ICollar;
+    /** A saddle, a harness or other tack, laid on this animal's own body. */
+    tack?: AutoMovieArchetypeEquid.IWornTack;
   }
 
   /**
-   * A 22 kg authoring preset for the gallery's specimen.
+   * A preset of 22 kg, an estimate.
    *
    * Pass that mass explicitly to `create`. The cohort measurement table
    * supplies separate heights and girths.
@@ -104,4 +116,9 @@ export namespace AutoMovieArchetypeDog {
       >
     >
   > = DOG_RECIPE_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    cohort: kindsOf<DogCohort>(DOG_RECIPE_MODELS),
+  } as const;
 }

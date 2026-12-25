@@ -8,26 +8,21 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/accessoryWearableCases.ts";
 const REFERENCE = AutoMovieArchetypeAccessoryWearable.REFERENCE;
 
-const belt = (changes: Partial<typeof REFERENCE.belt> = {}) =>
+const belt = (changes: Partial<AutoMovieArchetypeAccessoryWearable.IParams> = {}) =>
+  AutoMovieArchetypeAccessoryWearable.create({ ...REFERENCE, ...changes });
+
+/** A belt that is as long as the estimated waist needs. */
+const { length: _, ...STRAP } = REFERENCE;
+const fitted = (changes: Partial<AutoMovieArchetypeAccessoryWearable.IParams> = {}) =>
   AutoMovieArchetypeAccessoryWearable.create({
-    location: { file: FILE, line: 15, column: 3 },
-    kind: "belt",
-    ...REFERENCE.belt,
+    ...STRAP,
+    waist: AutoMovieArchetypeAccessoryWearable.WAIST,
     ...changes,
   });
 
-const fastened = (changes: Partial<typeof REFERENCE.fastenedBelt> = {}) =>
-  AutoMovieArchetypeAccessoryWearable.create({
-    location: { file: FILE, line: 23, column: 3 },
-    kind: "fastenedBelt",
-    ...REFERENCE.fastenedBelt,
-    ...changes,
-  });
-
-/** What the open and the fastened belt promise. */
+/** What an open and a closed belt promise. */
 export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = {
   "accessoryWearable-belt": {
     create: () => belt(),
@@ -57,7 +52,7 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     state: travelEndState("pinHinge"),
     promises: [
       travelPromise("pinHinge"),
-      facingPromise("pin", "y", REFERENCE.belt.pinTravel),
+      facingPromise("pin", "y", REFERENCE.pinTravel),
       {
         name: "the lifted pin leaves the frame open for the tongue",
         read: {
@@ -75,41 +70,29 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     state: { pinHinge: 130 },
     faults: "Coordinate outside travel on pinHinge",
   },
-  "accessoryWearable-fastenedBelt": {
-    create: () => fastened(),
+  "accessoryWearable-belt-closed": {
+    create: () => fitted(),
+    state: { closed: 1 },
     promises: [
-      RESTING_PROMISE,
       MASS_PROMISE,
-      spanPromise("y", "buckleWidth", ["buckle"]),
+      facingPromise("wear", "z", 0),
       {
-        name: "the strap leaves its breadth free inside",
-        read: { type: "extent", along: "x", parts: ["strap"] },
-        equals: {
-          read: { type: "dimension", id: "breadth" },
-          plus: { read: { type: "dimension", id: "thickness" }, times: 2 },
-        },
+        name: "the closed belt goes round the waist's depth, and its layers lie on that",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "depth" } },
+        within: 0.03,
       },
       {
-        name: "the tongue runs on past the buckle and the keeper",
-        read: {
-          type: "crossings",
-          from: { at: { x: 0.08, y: 0.025 } },
-          to: { at: { x: 0.08, y: 0.025, z: 0.2 } },
-          parts: ["tongue"],
-        },
-        least: 1,
+        name: "the closed belt goes round the waist's breadth",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "breadth" } },
+        within: 0.03,
       },
       {
-        name: "the keeper lies beside the buckle",
-        read: { type: "gap", from: ["keeper"], to: ["buckle"] },
-        least: 0.001,
+        name: "the tongue has run on through the buckle",
+        read: { type: "distance", from: { site: "buckle" }, to: { site: "tongueTip" }, along: "x" },
+        most: -0.05,
       },
-      {
-        name: "the keeper holds the tongue",
-        read: { type: "gap", from: ["keeper"], to: ["tongue"] },
-        most: 0,
-      },
-      facingPromise("waistWear", "y", 0),
     ],
   },
   "accessoryWearable-belt-wide": {
@@ -121,35 +104,32 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
       spanPromise("z", "buckleWidth", ["buckle"]),
     ],
   },
-  "accessoryWearable-fastenedBelt-slim": {
-    create: () => fastened({ breadth: 0.26, depth: 0.18, thickness: 0.003 }),
+  "accessoryWearable-belt-fitted-slim": {
+    create: () => fitted({ waist: { breadth: 0.26, depth: 0.18 }, thickness: 0.003, lap: 60 }),
     promises: [
       RESTING_PROMISE,
-      spanPromise("y", "buckleWidth", ["buckle"]),
+      spanPromise("x", "length"),
+      spanPromise("z", "buckleWidth", ["buckle"]),
       {
-        name: "the keeper lies beside the buckle",
+        name: "the keeper lies behind the buckle",
         read: { type: "gap", from: ["keeper"], to: ["buckle"] },
         least: 0.001,
       },
-      {
-        name: "the keeper holds the tongue",
-        read: { type: "gap", from: ["keeper"], to: ["tongue"] },
-        most: 0,
-      },
     ],
   },
-  "accessoryWearable-fastenedBelt-too-narrow-for-its-keeper": {
-    create: () => fastened({ breadth: 0.08 }),
-    faults: true,
+  "accessoryWearable-belt-that-closes": {
+    create: () => belt({ waist: 0.85 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "length"), facingPromise("tongueTip", "x", 180)],
+  },
+  "accessoryWearable-belt-as-thick-as-wide": {
+    create: () => belt({ width: 0.003 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   ...faultyCases(belt, {
-    "accessoryWearable-belt-without-strap": [{ length: 0.15 }, "A strap runs between the tongue and the keeper."],
+    "accessoryWearable-belt-shorter-than-the-waist": [{ waist: 1.2 }, "The strap goes round the waist and through its buckle."],
+    "accessoryWearable-belt-without-strap": [{ length: 0.14 }, "A strap runs between the tongue and the keeper."],
     "accessoryWearable-belt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-belt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
     "accessoryWearable-belt-pin-into-strap": [{ pinTravel: 200 }, "A pin turned half round lies on the strap behind it."],
-  }),
-  ...faultyCases(fastened, {
-    "accessoryWearable-fastenedBelt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-fastenedBelt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
+    "accessoryWearable-belt-round-no-waist": [{ waist: { breadth: 0, depth: 0.2 } }, "A closed belt leaves room from side to side."],
   }),
 };

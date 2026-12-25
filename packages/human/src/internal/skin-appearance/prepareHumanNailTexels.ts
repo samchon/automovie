@@ -1,4 +1,5 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
@@ -20,7 +21,7 @@ import { weighHumanNailMoon } from "./weighHumanNailMoon";
  * @param regions The located regions.
  * @param corners Three vertices per triangle.
  * @param coordinates Owner, station and phase per vertex.
- * @param tone Colours of the bed and the edge.
+ * @param tone Colours of the regions, of which the bed and the edge are read.
  * @param factors Vertex colours over the base, three per vertex.
  * @returns The reader, or null without nails.
  */
@@ -29,21 +30,35 @@ export function prepareHumanNailTexels(
     Pick<IHumanSkinRegions, "nail" | "edge" | "nailPlaces" | "nailSides" | "nailRoots">,
   corners: ArrayLike<number>,
   coordinates: ArrayLike<number>,
-  tone: Pick<IHumanSkinTone, "nail" | "edge">,
+  { regions }: Pick<IHumanSkinTone, "regions">,
   factors: ArrayLike<number>,
 ): IHumanNailTexels | null {
   if (nail.vertices.length === 0) return null;
+  const [bedColor, edgeColor]: readonly (readonly [number, number, number])[] = [regions.nail!.rgb, regions.edge!.rgb];
   const plate: Uint8Array = new Uint8Array(nailPlaces.length);
   for (const { vertices } of [nail, edge])
     for (let i: number = 0; i < vertices.length; ++i) plate[vertices[i]!] = 1;
-  const around: Map<number, readonly number[]> = averageSkin(plate, corners, coordinates, factors);
+  const around: Map<number, readonly number[]> = averageSkin(
+    plate,
+    corners,
+    coordinates,
+    factors,
+  );
   const bareOf = (vertex: number, c: number): number => {
-    const beside: number | undefined = plate[vertex] === 1 ? around.get(coordinates[3 * vertex]!)?.[c] : undefined;
+    const beside: number | undefined = plate[vertex] === 1
+      ? around.get(coordinates[3 * vertex]!)?.[c]
+      : undefined;
     if (beside !== undefined) return beside;
     return factors[3 * vertex + c]!;
   };
-  function locate(triangle: number, weights: readonly [number, number, number]): { share: number; bed: number; whole: number } {
-    const whole: number = weights.reduce((sum: number, weight: number): number => sum + Math.max(0, weight), 0);
+  function locate(
+    triangle: number,
+    weights: readonly [number, number, number],
+  ): { share: number; bed: number; whole: number } {
+    const whole: number = weights.reduce(
+      (sum: number, weight: number): number => sum + Math.max(0, weight),
+      0,
+    );
     let own: number = 0;
     let place: number = 0;
     let side: number = 0;
@@ -57,10 +72,10 @@ export function prepareHumanNailTexels(
       root += weight / whole * nailRoots[vertex]!;
     }
     // No colour of a nail reaches a vertex of the skin, where the next triangle has none.
-    const touched: number = smoothHumanRelief(0, REACH, own / whole);
+    const touched: number = U.smoothstepBetween(0, REACH, own / whole);
     return {
-      share: touched * (1 - smoothHumanRelief(1, 1 + BLEND, place)) *
-        (1 - smoothHumanRelief(1, 1 + FLANK, side)) * smoothHumanRelief(-BLEND, 0, root),
+      share: touched * (1 - U.smoothstepBetween(1, 1 + BLEND, place)) *
+        (1 - U.smoothstepBetween(1, 1 + FLANK, side)) * U.smoothstepBetween(-BLEND, 0, root),
       bed: weighHumanNailBed(place, side) * (1 - PALE * weighHumanNailMoon(place, side)),
       whole,
     };
@@ -82,7 +97,7 @@ export function prepareHumanNailTexels(
           // The nail's own colour is the light one of its vertices.
           if (plate[vertex] === 1) out[c] = factors[3 * vertex + c]!;
         }
-        const nailed: number = share === 0 ? 0 : out[c]! * (1 - bed * (1 - tone.nail.rgb[c]! / tone.edge.rgb[c]!));
+        const nailed: number = share === 0 ? 0 : out[c]! * (1 - bed * (1 - bedColor![c]! / edgeColor![c]!));
         out[c] = drawn > 0 ? Math.min(1, (share * nailed + (1 - share) * bare) / drawn) : 1;
       }
     },
@@ -99,18 +114,23 @@ function averageSkin(
   const sums: Map<number, number[]> = new Map();
   for (let i: number = 0; i < corners.length; i += 3) {
     const own: number | undefined = [0, 1, 2].map((k: number): number => corners[i + k]!).find(
-      (v: number): boolean => plate[v] === 1);
+      (v: number): boolean => plate[v] === 1,
+    );
     if (own === undefined) continue;
     for (let k: number = 0; k < 3; ++k) {
       const v: number = corners[i + k]!;
       if (plate[v] === 1) continue;
       const sum: number[] = sums.get(coordinates[3 * own]!) ?? [0, 0, 0, 0];
-      for (let c: number = 0; c < 3; ++c) sum[c] = sum[c]! + factors[3 * v + c]!;
+      for (let c: number = 0; c < 3; ++c)
+        sum[c] = sum[c]! + factors[3 * v +
+        c]!;
       sum[3] = sum[3]! + 1;
       sums.set(coordinates[3 * own]!, sum);
     }
   }
-  return new Map([...sums].map(([owner, [r, g, b, count]]): [number, readonly number[]] =>
+  return new Map([...sums].map((
+    [owner, [r, g, b, count]],
+  ): [number, readonly number[]] =>
     [owner, [r! / count!, g! / count!, b! / count!]]));
 }
 

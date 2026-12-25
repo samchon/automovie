@@ -1,10 +1,10 @@
 /**
- * One compact instance set whose individual slot identities exceed the bounded
+ * One population whose individual slot identities exceed the bounded
  * palette allocation.
  */
 export interface IAutoMovieSemanticMaskGap {
-  /** Compiled instance-set id. */
-  instanceSet: string;
+  /** Id of the compiled population. */
+  population: string;
 
   /** Slots that went unaddressed. */
   slots: number;

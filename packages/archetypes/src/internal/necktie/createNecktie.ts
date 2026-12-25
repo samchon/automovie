@@ -1,24 +1,23 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { NECKTIE_COLORS } from "./NECKTIE_COLORS";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
 /**
  * A four-in-hand hanging from its knot, its front toward `+Z`.
  *
- * @todo Waits for a cloth of the engine that runs in a closed loop and slides
- *   through a knot. Then `loop` opens as the knot goes down and passes over a
- *   head.
+ * A measured `loop` is a limp ring that is fast at the knot.
  */
 export function createNecktie(
   params: AutoMovieArchetypeNecktie.INecktieParams,
@@ -27,7 +26,8 @@ export function createNecktie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, sheet, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, collar: matter, colors, bulge = BULGE, ...fixed } = params;
+  const painted = { ...NECKTIE_COLORS, ...colors };
   const limp = sheetOf(sheet, "y", ["knot"]);
   const length = quantity("length");
   const knotSize = quantity("knotSize");
@@ -38,6 +38,7 @@ export function createNecktie(
   const tail = scaled(0.5, quantity("tailWidth"));
   const knot = scaled(0.5, knotSize);
   const neck = scaled(0.5, quantity("knotBase"));
+  const rise = quantity("tailRise");
   const knotBottom = difference(length, knotSize);
   const loopY = difference(length, knot);
   return {
@@ -58,35 +59,30 @@ export function createNecktie(
             necktie: {
               limits: {
                 ...NECKTIE_LIMITS.necktie.limits,
-                ...statedLimits<AutoMovieArchetypeNecktie.Dimension>(
-                  fixed,
-                  NECKTIE_UNITS,
-                  { knotBase: "The blades leave the knot with a width." },
-                ),
+                ...authoredLimits<AutoMovieArchetypeNecktie.Dimension>(NECKTIE_UNITS, {
+                  knotBase: "The blades leave the knot with a width.",
+                  tailRise: "The tail ends above the wide blade's point.",
+                }),
               },
-              laws: openLaws<AutoMovieArchetypeNecktie.Dimension>(fixed, {
+              laws: {
                 knotBase: scaled(0.5, knotSize),
-              }),
+                tailRise: wide,
+              },
             },
           },
         },
       },
-      // Every row orders the lengths and widths along the one tie.
+      // Every row orders the lengths along the one tie.
       constraints: [
-        {
-          terms: { knotSize: 1, knotBase: -1 },
-          minimum: 0,
-          reason: "The knot narrows toward the blades.",
-        },
         {
           terms: { length: 1, knotSize: -1, bladeWidth: -0.5 },
           minimum: 0,
           reason: "The pointed blade ends below the knot.",
         },
         {
-          terms: { bladeWidth: 1, tailWidth: -1 },
+          terms: { length: 1, knotSize: -1, tailRise: -1 },
           minimum: 0,
-          reason: "The front blade is the wide one.",
+          reason: "The tail ends below the knot.",
         },
       ],
     },
@@ -104,7 +100,7 @@ export function createNecktie(
           ],
           depth: thickness,
         },
-        color: "#3a2247",
+        color: painted.blade,
         surface: "fabric",
         ...limp,
       },
@@ -113,14 +109,14 @@ export function createNecktie(
         shape: {
           type: "extrusion",
           outer: [
-            { x: scaled(-1, tail), y: wide },
-            { x: tail, y: wide },
+            { x: scaled(-1, tail), y: rise },
+            { x: tail, y: rise },
             { x: neck, y: knotBottom },
             { x: scaled(-1, neck), y: knotBottom },
           ],
           depth: thickness,
         },
-        color: "#32203d",
+        color: painted.tail,
         surface: "fabric",
         ...limp,
       },
@@ -130,17 +126,18 @@ export function createNecktie(
           type: "loft",
           outer: [
             chamferedSection("xz", knotBottom, neck, thickness, tube),
-            chamferedSection("xz", length, knot, scaled(1.5, thickness), tube),
+            chamferedSection("xz", length, knot, scaled(bulge / 2, thickness), tube),
           ],
         },
-        color: "#3a2247",
+        color: painted.knot,
         surface: "fabric",
       },
       {
         id: "loop",
         shape: { type: "torus", radius: collarRadius, tube: thickness },
-        color: "#3a2247",
+        color: painted.loop,
         surface: "fabric",
+        ...cordOf(matter, ["knot"]),
       },
     ],
     connections: [
@@ -175,7 +172,6 @@ export function createNecktie(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: loopY, z: scaled(-1, collarRadius) },
@@ -184,7 +180,6 @@ export function createNecktie(
       },
       {
         id: "knot",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "knot",
@@ -192,14 +187,12 @@ export function createNecktie(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         // The knot's width at half its height.
         aperture: sum(knot, neck),
         length: knotSize,
       },
       {
         id: "wideBlade",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "wideBlade",
@@ -207,21 +200,18 @@ export function createNecktie(
           offset: { y: sum(wide, neck), z: tube },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: neck,
       },
       {
         id: "narrowBlade",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "tail",
           axes: "model",
-          offset: { y: sum(wide, neck), z: scaled(-1, tube) },
+          offset: { y: sum(rise, neck), z: scaled(-1, tube) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: neck,
       },
@@ -229,3 +219,6 @@ export function createNecktie(
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }
+
+/** Depth of a knot at its top where the author states none, in cloths; estimated. */
+const BULGE: number = 3;

@@ -1,6 +1,7 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import { skinShapeSteps } from "./archive/skinShapeSteps";
+import { packVertexIndices } from "./packVertexIndices";
 
 /**
  * Convert morph targets in place to the compact typed buffers stored by
@@ -21,7 +22,7 @@ export function compactHumanSkinTargets(
     if (target.normals !== null)
       target.normals = compactMorphNormals(target.normals);
     if (target.indices !== undefined && target.indices !== null)
-      target.indices = compactTargetIndices(target.indices);
+      target.indices = packVertexIndices(target.indices);
   }
 }
 
@@ -57,17 +58,4 @@ function compactMorphNormals(
     out[i] = q === 0 ? 0 : q / 16383.5;
   }
   return out;
-}
-
-function compactTargetIndices(field: ArrayLike<number>): Uint32Array {
-  if (field instanceof Uint32Array) return field;
-  const len: number = field.length;
-  const copy: Uint32Array = new Uint32Array(len);
-  for (let i: number = 0; i < len; ++i) {
-    const v: number = field[i]!;
-    if ((v >>> 0) !== v)
-      throw new Error("Skin vertex index exceeds the compact range");
-    copy[i] = v;
-  }
-  return copy;
 }

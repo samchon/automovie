@@ -11,9 +11,18 @@ import { remapPart } from "./remapPart";
  * @param until The parameter from which on it has its own value.
  * @param end The last parameter of the curve.
  */
-export function fadeOffset(part: IWayPart, offset: readonly number[], until: number, end: number = 1): IWayPart {
+export function fadeOffset(
+  part: IWayPart,
+  offset: readonly number[],
+  until: number,
+  end: number = 1,
+): IWayPart {
   const width: number = offset.length;
-  const borders: readonly (readonly [at: number, was: number])[] = [[0, 0], [until, until], ...(until < end ? [[end, end] as const] : [])];
+  const borders: readonly (readonly [at: number, was: number])[] = [
+    [0, 0],
+    [until, until],
+    ...(until < end ? [[end, end] as const] : []),
+  ];
   const { times, coefficients } = remapPart(part, width, borders);
   const all: number[] = [...coefficients];
   times.slice(0, -1).forEach((at, piece) => {

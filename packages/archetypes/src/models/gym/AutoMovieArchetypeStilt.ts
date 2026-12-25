@@ -6,8 +6,9 @@ import type {
 
 import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
 import { createStilt } from "../../internal/balance-apparatus/createStilt";
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 
-/** Public operations for Auto Movie Archetype Stilt. */
+/** One walking stilt, strapped to the leg of a stilt walker. */
 export namespace AutoMovieArchetypeStilt {
   /**
    * A walking stilt: a foot platform strapped under the foot on an upright pole
@@ -60,10 +61,25 @@ export namespace AutoMovieArchetypeStilt {
     Record<Dimension, AutoMovieModelUnit>
   > = STILT_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pole`, `platform`, `strap`, `brace`, `cuff`: each its own.
+   */
+  export type Colored = "pole" | "platform" | "strap" | "brace" | "cuff";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.stilt;
+
   /** Measurements of one specimen. */
-  export interface IParams
-    extends Record<"height" | "length" | "width" | "platform" | "poleDiameter" | "mass", number> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Record<
+    "height" | "length" | "width" | "platform" | "poleDiameter" | "mass",
+    number
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** The strap over the foot; none when absent. */
     strap?: IStrap;

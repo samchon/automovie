@@ -6,6 +6,7 @@ import type {
 
 import { composeRootPivot as composeRootPivotRigidTransform } from "../../internal/rigid-transforms/composeRootPivot";
 import {
+  blend as blendRigidTransform,
   bone as boneRigidTransform,
   inverse as inverseRigidTransform,
   prepareCompose as prepareComposeRigidTransform,
@@ -147,6 +148,23 @@ export namespace AutoMovieGeometryRigidTransform {
     local: IAutoMovieRigidTransform,
   ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
     return prepareParentRigidTransform(local);
+  }
+
+  /**
+   * Blend frames by weight into one frame, as dual quaternion skinning blends
+   * the joints of a vertex: a turn about one axis and a slide along it blend
+   * into a share of both, and the result never shears or shrinks.
+   *
+   * @param frames The frames, at least one.
+   * @param weights One weight for each frame, at least 0 and not all 0. Only
+   *   their ratio counts.
+   * @returns The blended frame.
+   */
+  export function blend(
+    frames: readonly IAutoMovieRigidTransform[],
+    weights: readonly number[],
+  ): IAutoMovieRigidTransform {
+    return blendRigidTransform(frames, weights);
   }
 
   /**

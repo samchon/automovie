@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
 import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
-import { easeHumanHair as ease } from "../scalp-hair/easeHumanHair";
-import { HUMAN_BROW_HAIRS } from "./HUMAN_BROW_HAIRS";
+import { HUMAN_BROW_GROOM } from "./HUMAN_BROW_GROOM";
+import type { IHumanBrowGroom } from "./IHumanBrowGroom";
 import type { IHumanBrowLayout } from "./IHumanBrowLayout";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
@@ -11,7 +11,7 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
 /**
  * Lay every hair of one brow over the front view of its middle line.
  *
- * There are 208 guides of three hairs. The first rows
+ * The groom gives the locks and their lengths. The first rows
  * grow upright, the rows over the body cross each other and the tail follows
  * the temple. Each hair has its own root, tip, bend, width and shade.
  *
@@ -19,40 +19,64 @@ import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
  * which covers the same share of a pixel. The line is the fitted one and the width
  * is that of `IAutoMovieHumanBrowAppearance`.
  *
- * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`, ported
- *   with its style controls at rest. It blends a hair by an opacity, and draws one
- *   middle line and one width for its own face.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the layout of its brows, ported
+ *   with its style controls at rest. It blends a hair by an opacity, and draws one middle line
+ *   and one width for its own face
  *
  * @param line Middle line of one side.
  * @param side The wearer's side.
  * @param thickness Authored factor on the brow's height.
  * @param density Authored density.
+ * @param seed The person's seed.
+ * @param length Mean length of a hair over the body of the brow, millimetres.
  */
 export function layoutHumanBrowHairs(
   line: IHumanBrowLine,
   side: "left" | "right",
   thickness: number,
   density: number,
+  seed: number,
+  length: number = HUMAN_BROW_GROOM.length.body,
 ): IHumanBrowLayout {
   const { stations }: IHumanBrowLine = line;
-  const { guides, cluster, segments }: typeof HUMAN_BROW_HAIRS = HUMAN_BROW_HAIRS;
+  const { perMm, cluster, segments, length: long, width: wide }: IHumanBrowGroom = HUMAN_BROW_GROOM;
   const guide: ReturnType<typeof interpolateHumanBrowGuide> = interpolateHumanBrowGuide(
-    stations.map(([lateral, height]: readonly [number, number], i: number): [number, number, number] => {
-      const along: number = i / (stations.length - 1);
-      return [lateral, height, (0.009 * (1 - along) + 0.002 * along) * thickness];
-    }),
+    stations.map(
+      (
+        [lateral, height]: readonly [number, number],
+        i: number,
+      ): [number, number, number] => {
+        const along: number = i / (stations.length - 1);
+        return [
+          lateral,
+          height,
+          (wide.head * (1 - along) + wide.tail * along) * thickness,
+        ];
+      },
+    ),
   );
-  const span: number = 1000 * stations.reduce((sum: number, [lateral, height]: readonly [number, number], i: number): number =>
+  const span: number = 1000 * stations.reduce((
+    sum: number,
+    [lateral, height]: readonly [number, number],
+    i: number,
+  ): number =>
     i === 0 ? 0 : sum + Math.hypot(lateral - stations[i - 1]![0], height - stations[i - 1]![1]), 0);
+  const guides: number = Math.max(1, Math.round(perMm * span));
 
   /** The middle line, straight on past either end. */
-  function section(t: number): readonly [lateral: number, height: number, width: number] {
+  function section(
+    t: number,
+  ): readonly [lateral: number, height: number, width: number] {
     const held: number = AutoMovieGeometryMath.clamp(t, 0, 1);
     const at: ReturnType<typeof guide> = guide(held);
     if (held === t) return at;
     const inner: ReturnType<typeof guide> = guide(held === 0 ? STEP : 1 - STEP);
     const beyond: number = Math.abs(t - held) / STEP;
-    return [at[0] + beyond * (at[0] - inner[0]), at[1] + beyond * (at[1] - inner[1]), at[2]];
+    return [
+      at[0] + beyond * (at[0] - inner[0]),
+      at[1] + beyond * (at[1] - inner[1]),
+      at[2],
+    ];
   }
 
   const rows: number = segments + 1;
@@ -60,45 +84,66 @@ export function layoutHumanBrowHairs(
   const places: Float64Array = new Float64Array(3 * count);
   const shades: Float32Array = new Float32Array(guides * cluster);
   const sign: number = side === "right" ? 1 : -1;
-  const random: IHumanHairRandom = createHumanHairRandom(side === "left" ? 3135 : 27752);
+  const random: IHumanHairRandom = createHumanHairRandom(
+    (side === "left" ? 3135 : 27752) ^ Math.imul(seed, 0x9e3779b9),
+  );
   const rand: () => number = random.next;
   const noise: () => number = (): number => random.next() - 0.5;
   const way: Float64Array = new Float64Array(2 * rows);
   let vertex: number = 0;
   for (let n: number = 0; n < guides; ++n) {
     const t0: number = 0.012 + 0.923 * (n + rand()) / guides;
-    const inner: number = 1 - ease(0.015, 0.27, t0);
-    const outer: number = ease(0.57, 0.98, t0);
+    const inner: number = 1 - U.smoothstepBetween(0.015, 0.27, t0);
+    const outer: number = U.smoothstepBetween(0.57, 0.98, t0);
     const band: number = 2 * ((0.618034 * n + 0.21 * rand()) % 1) - 1;
     const row: number = band * (0.91 - 0.44 * inner) - 0.48 * inner;
-    const wave: number = 0.095 * Math.sin(38 * t0 + sign) + 0.06 * Math.sin(66 * t0);
+    const wave: number = 0.095 * Math.sin(38 * t0 + sign) +
+      0.06 * Math.sin(66 * t0);
     const flat: number = -0.06 + 0.11 * row + wave + 0.42 * noise();
     const upright: number = 0.62 + 0.47 * noise();
     const goal: number = flat + inner * (upright - flat);
-    const reach: number = (7.1 - 3.55 * outer + inner * (1.72 - 7.1 + 3.55 * outer)) *
-      (0.82 + 0.39 * rand()) + 1.72 * noise();
+    const open: number = long.body + outer * (long.tail - long.body);
+    const reach: number = length / long.body *
+      ((open + inner * (long.head - open)) *
+      (0.82 + 0.39 * rand()) + 1.72 * noise());
     const arch: number = 0.08 + 0.17 * rand();
     for (let strand: number = 0; strand < cluster; ++strand) {
       const stray: boolean = rand() < 0.057;
       const t: number = t0 + noise() * (0.028 + 0.045 * inner);
-      const root: number = row + 0.52 * noise() + (stray ? 0.21 * Math.sign(row) : 0);
+      const root: number = row +
+        0.52 * noise() +
+        (stray ? 0.21 * Math.sign(row) : 0);
       const end: number = goal + 0.63 * noise() + (stray ? 1.21 * noise() : 0);
-      const length: number = reach * (0.74 + 0.54 * rand()) * (1 - 0.22 * Math.abs(root)) * (stray ? 0.79 : 1);
+      const stretch: number = reach *
+        (0.74 +
+        0.54 * rand()) *
+        (1 -
+        0.22 * Math.abs(root)) *
+        (stray ? 0.79 : 1);
       const bend: number = arch + 0.21 * noise() + 0.079 * inner;
       const tilt: number = 0.36 * noise();
       const lift: number = 0.13 + 0.42 * rand();
-      const edge: number = ease(0.68, 1.26, Math.abs(root));
-      const radius: number = (0.035 + 0.03 * rand()) * (1 - 0.23 * edge) * (1 - 0.28 * outer) *
+      const edge: number = U.smoothstepBetween(0.68, 1.26, Math.abs(root));
+      const radius: number = (0.035 +
+        0.03 * rand()) * (1 -
+        0.23 * edge) * (1 -
+        0.28 * outer) *
         (1 - 0.23 * inner) * (0.57 + 0.65 * density);
       shades[cluster * n + strand] = 0.43 + 0.53 * rand();
-      const alpha: number = (0.61 + 0.25 * rand()) * (stray ? 0.52 : 1) * 0.96 * ease(0, 0.3, density) *
-        (0.56 + 0.57 * density) * (0.38 + 0.62 * ease(0.01, 0.19, t)) * (1 - 0.34 * outer) * (1 - 0.38 * edge);
+      const alpha: number = (0.61 +
+        0.25 * rand()) * (stray ? 0.52 : 1) * 0.96 * U.smoothstepBetween(0, 0.3, density) *
+        (0.56 +
+          0.57 * density) * (0.38 +
+          0.62 * U.smoothstepBetween(0.01, 0.19, t)) * (1 -
+          0.34 * outer) * (1 -
+          0.38 * edge);
       for (let k: number = 0; k < rows; ++k) {
         const u: number = k / segments;
         const [lateral, height, width]: ReturnType<typeof section> =
-          section(t + u * (1 - 0.66 * inner * (1 - u)) * length / span);
+          section(t + u * (1 - 0.66 * inner * (1 - u)) * stretch / span);
         const rise: number = root + u * (1 - 0.41 * outer) * (end - root) +
-          bend * Math.sin(Math.PI * u) * (0.9 - 0.34 * root) + 0.15 * tilt * Math.sin(2 * Math.PI * u);
+          bend * Math.sin(Math.PI * u) * (0.9 -
+            0.34 * root) + 0.15 * tilt * Math.sin(2 * Math.PI * u);
         way[2 * k] = lateral;
         way[2 * k + 1] = height + rise * width / 2;
       }
@@ -109,10 +154,16 @@ export function layoutHumanBrowHairs(
         const dx: number = way[after]! - way[before]!;
         const dy: number = way[after + 1]! - way[before + 1]!;
         const opacity: number = AutoMovieGeometryMath.clamp(
-          alpha * (0.25 + 0.75 * ease(0, 0.33, u)) * (1 - 0.75 * ease(0.57, 1, u)), 0, 1,
+          alpha * (0.25 + 0.75 * U.smoothstepBetween(0, 0.33, u)) * (1 - 0.75 * U.smoothstepBetween(0.57, 1, u)),
+          0,
+          1,
         );
-        const taper: number = (0.65 + 0.35 * ease(0, 0.24, u)) * (1 - 0.92 * u * u);
-        const mass: number = 0.001 * radius * taper * opacity / Math.max(1e-6, Math.hypot(dx, dy));
+        const taper: number = (0.65 +
+          0.35 * U.smoothstepBetween(0, 0.24, u)) *
+          (1 -
+          0.92 * u * u);
+        const mass: number = 0.001 * radius * taper * opacity /
+          Math.max(1e-6, Math.hypot(dx, dy));
         const stand: number = 0.001 * (0.052 + lift * Math.sin(2.73 * u));
         for (const s of [-1, 1]) {
           places[vertex++] = way[2 * k]! - s * dy * mass;

@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
 import type { IHermiteField } from "./IHermiteField";
@@ -47,7 +48,7 @@ export function fitHermiteField(
       const ux: number = cx - x;
       const uy: number = cy - y;
       const uz: number = cz - z;
-      const r: number = Math.hypot(ux, uy, uz);
+      const r: number = hypotBinary64(ux, uy, uz);
       if (r === 0) continue;
       const r3: number = powBinary64(r, 3);
       const scale: number = 3 * r;

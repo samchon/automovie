@@ -6,12 +6,13 @@ import type {
   IAutoMovieModelFriction,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FLOOR_HAZARD_REFERENCE } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_REFERENCE";
 import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_UNITS";
 import { FLOOR_WATER_LOOKS } from "../../../internal/floor-hazard-patch/FLOOR_WATER_LOOKS";
 import { WET_FLOOR_SIGN_BUILD } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_BUILD";
+import { WET_FLOOR_SIGN_COLORS } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_COLORS";
 import { createFloorHazardPatchArchetype } from "../../../internal/floor-hazard-patch/createFloorHazardPatchArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a puddle, a wet floor patch or the sign that warns of one. */
 export namespace AutoMovieArchetypeFloorHazardPatch {
@@ -21,7 +22,8 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    *
    * The water weighs what its outline and thickness hold. The sign is a model of
    * its own, so a hand can carry it to the water: two panels lean together
-   * under a cap with a carrying bar, one facing `+Z` and one `-Z`.
+   * under a cap with a carrying bar, one facing `+Z` and one `-Z`, and fold
+   * flat to be carried.
    *
    * @param params The kind, source location, an optional scene ID and that
    *   kind's sizes. A size of another kind is reported.
@@ -55,8 +57,10 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    * - `perimeter`: the water's surface inside the stated outline, `+Y` up.
    * - `center`: the water's surface over the centroid of its volume, `+Y` up.
    * - `signGrip`: the sign's carrying bar along `+X`, `+Y` up.
+   * - `frontFold`: the front panel's hinge under the cap, from standing to
+   *   folded. `backFold`, the other panel's, follows it.
    */
-  export type Affordance = "perimeter" | "center" | "signGrip";
+  export type Affordance = "perimeter" | "center" | "signGrip" | "frontFold" | "backFold";
 
   /**
    * The water's `thickness`, or the sign's `width`, `height` up to the middle of
@@ -113,7 +117,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   /** What every kind states. */
   export interface IBase {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `floorHazard`. */
     id?: string;
@@ -152,6 +156,9 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
 
       /** What differs from {@link SIGN_BUILD}. */
       build?: Partial<ISignBuild>;
+
+      /** What differs from {@link SIGN_COLORS}, as `#rrggbb`. */
+      colors?: Readonly<Partial<Record<SignColored, string>>>;
     };
 
   /** A sign's cap and carrying bar, in metres unless stated, and its warning. */
@@ -173,12 +180,6 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
 
     /** The outline of the warning on each panel and the hole in it. */
     warning: { outline: readonly IMark[]; hole: readonly IMark[] };
-
-    /** Color of the panels, the cap and the bar, as `#rrggbb`. */
-    signColor: string;
-
-    /** Color of the warning. */
-    warningColor: string;
   }
 
   /** A point of the warning from the panel's middle, in widths of the panel. */
@@ -187,8 +188,20 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     y: number;
   }
 
-  /** The stock cap, bar, warning and colors: all of it is authored. */
+  /** The stock cap, bar and warning. The sizes are estimates that an author can state over. */
   export const SIGN_BUILD: Readonly<ISignBuild> = WET_FLOOR_SIGN_BUILD;
+
+  /**
+   * What of a sign has a color of its own:
+   *
+   * - `sign`: the panels, the cap and the bar.
+   * - `warning`: the warning.
+   */
+  export type SignColored = "sign" | "warning";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const SIGN_COLORS: Readonly<Record<SignColored, string>> =
+    WET_FLOOR_SIGN_COLORS;
 
   /** Water or a sign. */
   export type IParams = IWaterParams | ISignParams;
@@ -199,10 +212,13 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   > = { puddle: {}, wetFloorPatch: {}, wetFloorSign: {} };
 
   /**
-   * One authored layout of each kind, not measured from any.
+   * One layout of each kind; its sizes are estimates.
    *
    * The friction of both waters is rubber's on wet concrete.
    */
   export const REFERENCE: { readonly [K in Kind]: IReference<K> } =
     FLOOR_HAZARD_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

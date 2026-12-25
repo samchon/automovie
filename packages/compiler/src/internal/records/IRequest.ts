@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerQueryContext } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
+} from "@automovie/interface";
 
 import type { IFrame } from "./IFrame";
 import type { IRecord } from "./IRecord";
@@ -33,5 +36,5 @@ export interface IRequest extends ISelection {
   context?: IAutoMovieCompilerQueryContext;
 
   /** The finding that was thrown to end the request. */
-  refusal?: IAutoMovieCompilerFinding<"duplicate" | "cycle">;
+  refusal?: IAutoMovieCompilerFinding<"cycle">;
 }

@@ -1,5 +1,12 @@
 import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import * as path from "node:path";
 
 import { hashBytes } from "../file/hashBytes";
@@ -28,13 +35,16 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
   function file(address: string): string {
     return path.join(folder, hashText(address) + ".bin");
   }
-  async function read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> {
+  async function read(
+    address: string,
+  ): Promise<IAutoMovieCompilerStorage.IStored | null> {
     try {
       const bytes: Buffer = await readFile(file(address));
       await touchFile(file(address));
       // A slice of a Buffer shares its memory, and the reader of these bytes needs a copy.
       return {
-        generation: hashBytes(bytes), size: bytes.length,
+        generation: hashBytes(bytes),
+        size: bytes.length,
         bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length),
       };
     } catch (error) {
@@ -42,7 +52,9 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
       throw error;
     }
   }
-  async function publish(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
+  async function publish(
+    request: IAutoMovieCompilerStorage.IWrite,
+  ): Promise<boolean> {
     await mkdir(folder, { recursive: true });
     const target: string = file(request.address);
     const reservation: string = target + ".lock";
@@ -53,11 +65,12 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
       try {
         ticket = await reserveRenderOutput(staging, reservation, target);
       } catch (error) {
-        if (readErrorCode(error) === "AUTOMOVIE_RESERVED")
-          return false;
+        if (readErrorCode(error) === "AUTOMOVIE_RESERVED") return false;
         throw error;
       }
-      const prior: IAutoMovieCompilerStorage.IStored | null = await read(request.address);
+      const prior: IAutoMovieCompilerStorage.IStored | null = await read(
+        request.address,
+      );
       if ((prior?.generation ?? null) !== request.expected) return false;
       await writeFile(stage, request.bytes, { flag: "wx" });
       await rename(stage, target);
@@ -65,7 +78,9 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
     } finally {
       await Promise.all([
         rm(staging, { recursive: true }),
-        ticket === undefined ? undefined : releaseRenderOutput(reservation, ticket),
+        ticket === undefined
+          ? undefined
+          : releaseRenderOutput(reservation, ticket),
       ]);
     }
   }

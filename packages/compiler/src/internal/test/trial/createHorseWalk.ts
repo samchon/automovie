@@ -20,7 +20,6 @@ import { placeBody } from "./placeBody";
 import { placeGround } from "./placeGround";
 import { readHorseWalk } from "./readHorseWalk";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import type { TrialVariant } from "./TrialVariant";
@@ -47,9 +46,12 @@ const HEIGHT: number = 0.66;
  * Only a hoof whose stance is cut has a stated place, because the middle of what is
  * left is not the middle of its stance.
  *
- * @reference The rise of the trunk by 33.4 mm at 1.655 m and the nod of the head by
- *   4.5 degrees to either side are those that `AutoMovieMotionEquineGait` in the
- *   motions package holds with their sources. Their phase is test data.
+ * The phase of the trunk and of the head is test data.
+ *
+ * @reference Rhodin et al. 2022, Animals 12:3053: the rise of the trunk by 33.4 mm at
+ *   withers of 1.655 m.
+ * @reference Dunbar et al. 2008, J Exp Biol 211:3889: the nod of the head by 9 degrees in
+ *   all, so 4.5 to either side.
  */
 export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMovieStaging {
   const w: number = withers;
@@ -101,7 +103,7 @@ export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMo
     statements: [
       momentAt("begin", 0), momentAt("end", last * period),
       {
-        type: "cycle", id: "walk", location: TRIAL_LOCATION, from: atMoment("begin"), until: { type: "passes", count: 1 },
+        type: "cycle", id: "walk", from: atMoment("begin"), until: { type: "passes", count: 1 },
         period: { least: period, most: period },
         members: HORSE_WALK.landing.map(({ side, place, share }) => ({
           phase: share,
@@ -117,7 +119,7 @@ export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMo
       cut(0, "leftForeAfter", 1, spanOf(atMoment("begin", period))),
       cut(1, "rightHindAfter", 1.25, spanOf(atMoment("begin", 1.25 * period))),
       {
-        type: "path", id: "travels", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 0 },
+        type: "path", id: "travels", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 0 },
         course: {
           type: "points", frame: onBody("horse"), in: TRIAL_WORLD,
           points: [{ place: { x: 0, y: HEIGHT * w, z: 0 } }, { place: { x: 0, y: HEIGHT * w, z: last * period * speed } }],

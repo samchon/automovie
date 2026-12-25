@@ -21,16 +21,26 @@ export function pushSpring(
   const length: number = Math.sqrt(x * x + y * y + z * z);
   if (length <= most * give)
     return { force: [-x / give, -y / give, -z / give], slips: false, stiffness: [1 / give, 0, 0, 0, 1 / give, 0, 0, 0, 1 / give], along: [0, 0, 0] };
-  const [a, b, c]: [number, number, number] = [x / length, y / length, z / length];
+  const [a, b, c]: [number, number, number] = [
+    x / length,
+    y / length,
+    z / length,
+  ];
   const side: number = most / length;
   return {
     force: [-most * a, -most * b, -most * c],
     slips: true,
     along: [a, b, c],
     stiffness: [
-      side * (1 - a * a), -side * a * b, -side * a * c,
-      -side * b * a, side * (1 - b * b), -side * b * c,
-      -side * c * a, -side * c * b, side * (1 - c * c),
+      side * (1 - a * a),
+      -side * a * b,
+      -side * a * c,
+      -side * b * a,
+      side * (1 - b * b),
+      -side * b * c,
+      -side * c * a,
+      -side * c * b,
+      side * (1 - c * c),
     ],
   };
 }

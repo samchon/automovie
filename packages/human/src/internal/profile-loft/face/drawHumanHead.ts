@@ -1,19 +1,21 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { placeHumanSketches } from "../limb/placeHumanSketches";
-import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
 
-const DETAIL: number = 2.8;
+const DETAIL: number = 1.4;
 
 /** Directions of half a sketch in degrees: the back and the side of the head, the cheek, and the nose and the mouth. */
 const TURNS: readonly number[] = [
   ...Array.from({ length: 21 }, (_, i) => -90 + 6 * i), ...Array.from({ length: 12 }, (_, i) => 33 + 3 * i),
-  ...Array.from({ length: 16 }, (_, i) => 67.5 + 1.5 * i),
+  ...Array.from({ length: 31 }, (_, i) => 67.5 + 0.75 * i),
 ];
 /** Distances of the sketches in millimetres: under the chin, over the face from the chin to the brow, and over the vault. */
 const CHIN: number = 1.3;
@@ -30,9 +32,11 @@ const BEHIND: number = 2;
 /**
  * Draw the head in level sketches from the neck to the vertex. Under the lids and
  * the lips, which are parts of their own, the skin steps back behind them.
+ *
+ * @param lids Openings of the left eye, and in the mirror of the right one where it differs.
  */
 export function drawHumanHead(
-  { tube, carry, steep }: IHumanHead, lids: IHumanLidOpening, mouth: IHumanMouth,
+  { tube, carry, steep }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const places: number[] = [
@@ -40,12 +44,15 @@ export function drawHumanHead(
     ...placeHumanSketches(tube, TURNS, STEP, [BROW, to - CLOSE]).slice(1),
   ];
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
-    const half: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
+    const bare: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
       const [x, y, z] = carry(tube.at(place, turn));
-      const point: AutoMovieVector3Tuple = i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
-      return turn > 0 ? sinkUnderLips(sinkUnderLids(point, lids, steep), mouth, steep) : point;
+      return i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
     });
-    return [...half, ...half.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
+    const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((point, i) =>
+      (TURNS[i]! > 0 ? sinkUnderLips(sinkUnderLids(point, own, steep), mouth, steep) : point));
+    const left: AutoMovieVector3Tuple[] = sink(lids[0]);
+    const right: AutoMovieVector3Tuple[] = lids[1] ? sink(lids[1]) : left;
+    return [...left, ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
   });
   const middle = (row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
     [0, row.reduce((sum, [, y]) => sum + y, 0) / row.length, row.reduce((sum, [, , z]) => sum + z, 0) / row.length];
@@ -61,7 +68,7 @@ function sinkUnderLids(
   const share: number = beside(left, up);
   if (share >= 1) return [x, y, z];
   const floor: number = eye[2] + shell(radius - FLOOR, left, up);
-  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) * steep(x, y) - (1 - smoothHumanShare(share / lap)) * Math.max(0, z - floor)];
+  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, share / lap)) * Math.max(0, z - floor)];
 }
 
 function sinkUnderLips(
@@ -72,5 +79,5 @@ function sinkUnderLips(
   if (x > half + breadth || Math.abs(y - line) > half || z < ahead - half) return [x, y, z];
   const off: number = beside(x, y);
   if (off >= breadth) return [x, y, z];
-  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - smoothHumanShare(off / lap)) * Math.max(0, z - ahead + BEHIND)];
+  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - U.smoothstepBetween(0, 1, off / lap)) * Math.max(0, z - ahead + BEHIND)];
 }

@@ -9,10 +9,10 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
-import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
+import { FINGER_RING_COLORS } from "./FINGER_RING_COLORS";
 import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
 
 type Dimension = AutoMovieArchetypeFingerRing.Dimension;
@@ -25,14 +25,14 @@ const FINGER: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
  * pads close on the wire along the finger and can turn a worn ring.
  */
 const PINCHES = [
-  { id: "bandLeft", x: 1, y: 0, along: { x: 0, y: 1, z: 0 } },
-  { id: "bandRight", x: -1, y: 0, along: { x: 0, y: 1, z: 0 } },
-  { id: "hold", x: 0, y: 1, along: FINGER },
+  { id: "leftGrip", x: 1, y: 0, along: { x: 0, y: 1, z: 0 } },
+  { id: "rightGrip", x: -1, y: 0, along: { x: 0, y: 1, z: 0 } },
+  { id: "grip", x: 0, y: 1, along: FINGER },
 ] as const;
 
 /** A plain ring of round wire in the XY plane, the finger along Z. */
 export function createFingerRingArchetype(
-  params: AutoMovieArchetypeFingerRing.IParams,
+  { location, id: named, colors, ...fixed }: AutoMovieArchetypeFingerRing.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const wire = quantity("wire");
@@ -43,20 +43,20 @@ export function createFingerRingArchetype(
   );
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "fingerRing",
+    location,
+    id: named ?? "fingerRing",
     name: "finger ring",
-    draw: takeStatedSizes<Dimension>({
+    draw: {
       family: "fingerRing",
       units: FINGER_RING_UNITS,
       seed,
-      fixed: params,
+      fixed,
       bands: FINGER_RING_BANDS,
       limits: authoredLimits<Dimension>(FINGER_RING_UNITS, {
         wire: "A wire has a diameter.",
         mass: "A ring has a weight.",
       }),
-    }),
+    },
     parts: [
       {
         id: "band",
@@ -66,9 +66,8 @@ export function createFingerRingArchetype(
           tube,
           radii: "face",
           round: true,
-          segments: FINGER_RING_PIECES,
         },
-        color: "#d4af37",
+        color: colors?.band ?? FINGER_RING_COLORS.band,
         surface: "steel",
       },
     ],
@@ -78,12 +77,12 @@ export function createFingerRingArchetype(
     joints: [
       {
         id: "spin",
-        kind: "wheel",
+        kind: "hinge",
+        endless: true,
         at: {
           part: null,
           facing: { out: FINGER, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: 360,
         carries: ["band"],
         rides: null,
       },
@@ -100,24 +99,25 @@ export function createFingerRingArchetype(
           Dimension
         > => ({
           id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: null,
             offset: { x: scaled(x, radius), y: scaled(y, radius) },
             facing: { out: { x, y, z: 0 }, along },
           },
-          grip: "precision",
           aperture: wire,
         }),
       ),
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: FINGER } },
         depth: wire,
       },
     ]),
+    // The band turns about the finger, which lies in the mirror.
+    rig: {
+      symmetries: sidesAlike([["leftGrip", "rightGrip"]], "x", [{ of: "spin" }]),
+    },
     physics: {
       mass: quantity("mass"),
       material: "steel",

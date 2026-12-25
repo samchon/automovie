@@ -2,45 +2,36 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
-  IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { AXLE } from "./AXLE";
 
-type Dimension = AutoMovieArchetypeBicycle.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-/**
- * Authored pitch of the chain, half an inch, metres. A wheel of so many teeth has
- * about that many pitches round it.
- */
-const PITCH: number = 0.0127;
-
-/** Authored thickness of a chainring and a sprocket, metres. */
-const PLATE: number = 0.003;
-
-/** Authored half height of the chain's links, metres. */
-const LINK: number = 0.004;
-
-/** Arms that hold a chainring to its crank. */
-const ARMS: number = 5;
-
 /**
  * The chainring on the crank, the sprocket on the rear wheel and the chain over
  * both, on the bicycle's right.
  *
+ * The chain is one closed row of links round the two wheels, and the `crank` moves
+ * each of them on by one place for each tooth of the chainring.
+ *
  * @param gear The gear the chain lies on; none leaves the drive out.
- * @todo The compiler has no chain that runs round two wheels as they turn. The
- *   chain is drawn where it lies and does not travel along itself.
+ * @param color The colour of all three.
+ * @param build How they are made.
  */
-export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): {
+export function declareBicycleChain(
+  gear: AutoMovieArchetypeBicycle.IGear | undefined,
+  color: string,
+  build: AutoMovieArchetypeBicycle.IChain,
+): {
   parts: Node<IAutoMovieModelElement>[];
+  fits: Node<IAutoMovieModelFit>[];
   connections: Node<IAutoMovieModelConnection>[];
   repeats: Node<IAutoMovieModelRepeat>[];
   /** What the crank carries. */
@@ -49,14 +40,30 @@ export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): 
   driven: string[];
 } {
   if (gear === undefined)
-    return { parts: [], connections: [], repeats: [], driving: [], driven: [] };
-  const ring: number = (gear.chainring * PITCH) / (2 * Math.PI);
-  const sprocket: number = (gear.sprocket * PITCH) / (2 * Math.PI);
+    return { parts: [], fits: [], connections: [], repeats: [], driving: [], driven: [] };
+  const ring: number = (gear.chainring * build.pitch) / (2 * Math.PI);
+  const sprocket: number = (gear.sprocket * build.pitch) / (2 * Math.PI);
   const x = scaled<Dimension>(-1, quantity<Dimension>("chainLine"));
   const height = quantity<Dimension>("bottomBracket");
-  const steel = { color: "#6d7176", density: MATERIAL_DENSITIES.steel };
+  const steel = { color, density: MATERIAL_DENSITIES.steel };
   const front = { part: null, offset: { x, y: height }, ...AXLE };
   const back = { part: "axle-rear", offset: { x }, ...AXLE };
+  // How far either straight run leans from the line between the axles, degrees, and
+  // its length between the places where it touches the two wheels.
+  const between = quantity<Dimension>("chainstay");
+  const lean = {
+    function: "asin" as const,
+    // One wheel's radius less the other's, of the way between the axles.
+    of: difference<Dimension>(
+      { operator: "/", left: sum<Dimension>(between, ring - sprocket), right: between },
+      1,
+    ),
+  };
+  const run = {
+    length: { operator: "*" as const, left: between, right: { function: "cos" as const, of: lean } },
+  };
+  // Half of the way round the sprocket.
+  const behind = { radius: sprocket, turn: difference<Dimension>(90, lean) };
   return {
     parts: [
       {
@@ -65,9 +72,9 @@ export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): 
         shape: {
           type: "tube",
           stations: [-0.5, 0.5].map((share) => ({
-            y: share * PLATE,
+            y: share * build.plate,
             outer: ring,
-            inner: 0.8 * ring,
+            inner: build.ring * ring,
           })),
         },
       },
@@ -77,67 +84,99 @@ export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): 
         ...steel,
         shape: {
           type: "strut",
-          radius: LINK,
+          radius: build.link,
           from: { part: null },
-          to: { part: null, offset: { x: 0.85 * ring } },
+          to: { part: null, offset: { x: build.reach * ring } },
         },
       },
       {
         id: "sprocket",
         ...steel,
-        shape: { type: "cylinder", radius: sprocket, height: PLATE },
+        shape: { type: "cylinder", radius: sprocket, height: build.plate },
       },
-      ...([1, -1] as const).map((sign) => ({
-        // The run the crank pulls, above, and the one that comes back below.
-        id: sign > 0 ? "chain-upper" : "chain-lower",
+      {
+        // Seen from its side, along Y from pin to pin.
+        id: "chain-link",
         color: steel.color,
-        drawn: true as const,
+        drawn: true,
         shape: {
-          type: "strut" as const,
-          radius: LINK,
-          from: { part: null, offset: { x, y: sum<Dimension>(height, sign * ring) } },
-          to: {
-            part: "axle-rear",
-            axes: "model" as const,
-            offset: { x, y: sign * sprocket },
-          },
+          type: "extrusion",
+          outer: ([1, -1] as const).flatMap((sign) => [
+            {
+              center: { x: 0, y: (sign * build.pitch) / 2 },
+              radii: { x: build.link, y: build.link },
+              from: sign > 0 ? 0 : 180,
+              to: sign > 0 ? 180 : 360,
+              segments: 6,
+            },
+            { x: -sign * build.waist * build.link, y: 0 },
+          ]),
+          depth: build.width,
         },
-      })),
-      ...(
-        [
-          ["chain-front", ring, 180],
-          ["chain-rear", sprocket, 0],
-        ] as const
-      ).map(([id, radius, from]) => ({
-        id,
-        color: steel.color,
-        drawn: true as const,
-        shape: {
-          type: "torus" as const,
-          radius,
-          tube: LINK,
-          arc: { from, to: from + 180 },
-        },
-      })),
+      },
+    ],
+    // The links lie over each other and over the teeth of both wheels. The ring's arms
+    // start in the crank's axle and end in the ring, and the sprocket sits on its axle.
+    fits: [
+      { parts: ["chain-link", "chainring", "sprocket"], depth: build.link },
+      { parts: ["chainring", "chainring-arm"], depth: build.link },
+      { parts: ["axle-rear", "sprocket"], depth: build.plate / 2 },
     ],
     connections: [
       { parent: front, child: { part: "chainring" } },
-      { parent: front, child: { part: "chain-front" } },
       { parent: back, child: { part: "sprocket" } },
-      { parent: back, child: { part: "chain-rear" } },
+      {
+        parent: {
+          part: null,
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        child: { part: "chain-link" },
+      },
     ],
     repeats: [
       {
         parts: ["chainring-arm"],
         at: { part: "chainring" },
         course: { type: "circle" },
-        count: ARMS,
+        count: build.arms,
+      },
+      {
+        parts: ["chain-link"],
+        // From the rearmost place of the sprocket up and over it, forward to the ring.
+        at: {
+          part: "axle-rear",
+          axes: "model",
+          offset: { x },
+          facing: {
+            out: { x: 1, y: 0, z: 0 },
+            along: { to: { part: null, offset: { x, y: height } } },
+          },
+          reach: { x: -sprocket },
+        },
+        course: {
+          type: "path",
+          closed: true,
+          link: build.pitch,
+          pieces: [
+            behind,
+            run,
+            { radius: ring, turn: sum<Dimension>(180, scaled<Dimension>(2, lean)) },
+            run,
+            behind,
+          ],
+        },
+        // Equal steps over the whole way round, by a hair closer than their pitch.
+        spacing: { most: build.pitch },
+        travels: { id: "chain", by: { of: "crank" }, step: 360 / gear.chainring },
       },
     ],
     driving: [
       "chainring",
-      ...Array.from({ length: ARMS }, (_, k) => `chainring-arm-${k}`),
+      ...Array.from({ length: build.arms }, (_, k) => `chainring-arm-${k}`),
     ],
     driven: ["sprocket"],
   };
 }
+type Dimension = AutoMovieArchetypeBicycle.Dimension;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

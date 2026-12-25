@@ -1,12 +1,16 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidFoot } from "../../geometry/solid/IAutoMovieSolidFoot";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import type { ISolidFootJet } from "./ISolidFootJet";
 import { SOLID_FOOT_STEPS } from "./SOLID_FOOT_STEPS";
-import type { IAutoMovieSolidFoot } from "../../geometry/solid/IAutoMovieSolidFoot";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidFootOf(
   surface: IAutoMovieSolidSurface,
@@ -72,7 +76,10 @@ export function solidFootOf(
         E * delta[0] ** 2 + 2 * F * delta[0] * delta[1] + G * delta[1] ** 2,
       ),
     );
-    const bound: number = Math.max(AutoMovieGeometrySolidVector.norm(r), tolerance);
+    const bound: number = Math.max(
+      AutoMovieGeometrySolidVector.norm(r),
+      tolerance,
+    );
     let k: number = length > bound && length > 0 ? bound / length : 1;
     let trial: number = 0;
     while (

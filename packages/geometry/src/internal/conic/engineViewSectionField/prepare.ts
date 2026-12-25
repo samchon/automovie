@@ -1,13 +1,13 @@
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { AD } from "../engineConicFieldJet/AD";
 import { fromStation } from "../engineConicFieldJet/fromStation";
 import { source as prepareSource } from "../engineConicPreparation/source";
 import { primal } from "../engineViewConic/primal";
-import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /**
  * Prepare extent and effective shoulder jets at one regular station.

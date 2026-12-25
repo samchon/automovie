@@ -42,7 +42,9 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
 
   /**
    * Values of coordinates at moments. A coordinate that a key does not name is
-   * joined across that key.
+   * joined across that key. Keys of different coordinates may be listed in any order.
+   * Those of one coordinate follow each other as they are listed, except where their
+   * distance in time is stated.
    */
   readonly keys: readonly IAutoMovieStagingKeys.IKey[];
 

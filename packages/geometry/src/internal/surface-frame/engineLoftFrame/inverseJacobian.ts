@@ -13,7 +13,10 @@ export function inverseJacobian(
     Math.hypot(p[0], p[1], p[2]),
   );
   const px: [number, number, number] = AutoMovieGeometrySolidVector.cross(p, x);
-  const ppx: [number, number, number] = AutoMovieGeometrySolidVector.cross(p, px);
+  const ppx: [number, number, number] = AutoMovieGeometrySolidVector.cross(
+    p,
+    px,
+  );
   return [0, 1, 2].map(
     (k: number): number => x[k]! + px[k]! / 2 + c * ppx[k]!,
   ) as [number, number, number];

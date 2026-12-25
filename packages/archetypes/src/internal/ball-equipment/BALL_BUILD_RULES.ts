@@ -2,9 +2,14 @@ import type { IAutoMovieModelLimit } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import { noted } from "../authored-measures/noted";
 import { ruleLimit } from "../authored-measures/ruleLimit";
-import { BALL_BUILD_RANDA_SOURCE } from "./BALL_BUILD_RANDA_SOURCE";
 import { BALL_BUILD_USBC_SOURCE } from "./BALL_BUILD_USBC_SOURCE";
+
+/**
+ * The R&A Rules of Equipment, Part 4.
+ */
+const BALL_BUILD_RANDA_SOURCE: string = "R&A Rules of Equipment, Part 4, 4.2 and 4.3 (https://www.randa.org/roe/the-rules-of-equipment/part-4-conformance-of-balls)";
 
 type Dimension = AutoMovieArchetypeBall.Dimension;
 
@@ -34,7 +39,7 @@ export const BALL_BUILD_RULES: Readonly<
     mass: {
       ...ruleLimit<Dimension>(
         "kg", 0, 16 * AutoMovieArchetypeUnits.POUND,
-        `${BALL_BUILD_USBC_SOURCE}: not exceeding 16.00 lb, with no minimum`,
+        noted(BALL_BUILD_USBC_SOURCE, "not exceeding 16.00 lb, with no minimum"),
       ),
       open: "minimum",
     },

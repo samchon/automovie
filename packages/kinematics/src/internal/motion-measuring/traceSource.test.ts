@@ -17,7 +17,7 @@ const sourceOf = (value: (second: number) => number | null, cuts: readonly numbe
     // A hair inside, so a jump at a cut is read from the side of its span.
     const [first, last] = [value(from + 1e-9), value(to - 1e-9)];
     if (first === null || last === null) return { type: "open", missing: "a scale", halve: false };
-    return { type: "range", least: Math.min(first, last), most: Math.max(first, last), first, last, by: "samples", bend: 0, state: null };
+    return { type: "range", least: Math.min(first, last), most: Math.max(first, last), first, last, by: "samples", samples: null, state: null };
   };
   return {
     unit: "m", cuts, enclose: at,

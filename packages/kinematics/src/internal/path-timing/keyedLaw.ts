@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { stagedFinding } from "../staged-motion/stagedFinding";
 import { GREATEST_RATE } from "./GREATEST_RATE";
 import type { IKeyedAnchor } from "./IKeyedAnchor";
 import type { IKeyedKnot } from "./IKeyedKnot";
@@ -14,7 +15,6 @@ import { keyedPieces } from "./keyedPieces";
 import { refuseKeyedRate } from "./refuseKeyedRate";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
-import type { timesFinding } from "./timesFinding";
 
 /**
  * The pace of a whole way whose marks state their seconds.
@@ -27,24 +27,49 @@ export function keyedLaw(
   props: Pick<AutoMovieKinematicsPathTiming.IProps, "marks" | "rests" | "start" | "end" | "tolerance">,
 ): IAutoMovieStagingResult<ITimingLaw, ITimingLaw> {
   const { rests, end, tolerance } = props;
-  const { anchors, told }: ReturnType<typeof keyedAnchors> = keyedAnchors(props);
+  const { anchors, told }: ReturnType<typeof keyedAnchors> = keyedAnchors(
+    props,
+  );
   const knotsOf = (all: readonly IKeyedAnchor[]): readonly IKeyedKnot[] => [
     all[0],
-    ...all.slice(1).flatMap((anchor: IKeyedAnchor, part: number): readonly IKeyedKnot[] => keyedKnots(all[part], anchor, rests, 0)),
+    ...all.slice(1).flatMap((
+      anchor: IKeyedAnchor,
+      part: number,
+    ): readonly IKeyedKnot[] => keyedKnots(all[part], anchor, rests, 0)),
   ];
-  const pause: number = rests.filter(({ at }): boolean => at >= 1).reduce((sum: number, { seconds }): number => sum + seconds, 0);
-  const draw = (duration: number): Pick<ITimingPieces, "times" | "coefficients"> => {
+  const pause: number = rests.filter(({ at }): boolean => at >= 1).reduce(
+    (sum: number, { seconds }): number => sum + seconds,
+    0,
+  );
+  const draw = (
+    duration: number,
+  ): ITimingPieces => {
     // A mark at the end is the end itself, which the last part leads to.
-    const over: number = anchors.findIndex(({ at, second }: IKeyedAnchor, index: number): boolean =>
+    const over: number = anchors.findIndex((
+      { at, second }: IKeyedAnchor,
+      index: number,
+    ): boolean =>
       index > 0 && second >= duration - (at >= 1 ? pause : 0) - tolerance / 2);
-    const passed: readonly IKeyedAnchor[] = over < 0 ? anchors : anchors.slice(0, over);
+    const passed: readonly IKeyedAnchor[] = over < 0
+      ? anchors
+      : anchors.slice(0, over);
     const last: IKeyedAnchor = passed[passed.length - 1];
-    return keyedPieces([...knotsOf(passed), ...keyedKnots(last, { at: 1, second: duration, rate: end }, rests, pause)]);
+    return keyedPieces([
+      ...knotsOf(passed),
+      ...keyedKnots(last, { at: 1, second: duration, rate: end }, rests, pause),
+    ]);
   };
-  const answer = (law: Omit<ITimingLaw, "scales" | "draw">): IAutoMovieStagingResult<ITimingLaw, ITimingLaw> => {
-    const errors: readonly ReturnType<typeof timesFinding>[] = [...told, ...(refuseKeyedRate(knotsOf(anchors))?.errors ?? [])];
+  const answer = (
+    law: Omit<ITimingLaw, "scales" | "draw">,
+  ): IAutoMovieStagingResult<ITimingLaw, ITimingLaw> => {
+    const errors: readonly ReturnType<typeof stagedFinding>[] = [
+      ...told,
+      ...(refuseKeyedRate(knotsOf(anchors))?.errors ?? []),
+    ];
     const value: ITimingLaw = { ...law, scales: false, draw };
-    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
   };
 
   const last: IKeyedAnchor = anchors[anchors.length - 1];
@@ -68,11 +93,15 @@ export function keyedLaw(
   const fixed: number = last.second + waits + pause;
   // A stated speed bounds the time of the part beside it.
   const longest = (part: number, rate: number | null): number =>
-    rate === null || rate === 0 ? Infinity : (GREATEST_RATE * ways[part]) / (rate * shares[part]);
-  const most: number = fixed + Math.min(longest(0, last.rate), longest(ways.length - 1, end));
+    rate === null || rate === 0
+      ? Infinity
+      : (GREATEST_RATE * ways[part]) / (rate * shares[part]);
+  const most: number = fixed +
+    Math.min(longest(0, last.rate), longest(ways.length - 1, end));
   return answer({
     least: Math.min(most, fixed + tolerance),
     most: most === Infinity ? null : most,
-    refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, most),
+    refuse: (duration: number): IAutoMovieStagingResult<never> =>
+      refuseLongTime(duration, most),
   });
 }

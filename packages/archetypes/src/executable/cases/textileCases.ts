@@ -1,3 +1,4 @@
+import { HAND_TOOL_DRAW_MODELS } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
@@ -14,7 +15,6 @@ function ownStandard(
   change: Partial<Record<AutoMovieArchetypeScenicStandard.StatedDimension, number>>,
 ) {
   return AutoMovieArchetypeScenicStandard.create({
-    location: { file: "src/executable/cases/textileCases.ts", line: 17, column: 10 },
     kind: "banner",
     length: 2.4,
     shaftDiameter: 0.05,
@@ -30,7 +30,6 @@ function ownParadeBanner(
   change: Partial<AutoMovieArchetypeScenicParadeBanner.IParams>,
 ) {
   return AutoMovieArchetypeScenicParadeBanner.create({
-    location: { file: "src/executable/cases/textileCases.ts", line: 34, column: 10 },
     width: 4,
     panelHeight: 1.1,
     depth: 0.003,
@@ -85,7 +84,7 @@ function at(
 /** A towel or sheet laid flat, pinched at its four corners. */
 function flat(model: "towel" | "sheet"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCloth.create({ location: { file: "src/executable/cases/textileCases.ts", line: 55, column: 19 },  ...TEXTILE_INPUTS.cloth[model] }),
+    create: () => AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth[model] }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -102,7 +101,7 @@ function flat(model: "towel" | "sheet"): IArchetypeCase {
 /** A line laid straight along X with a hold at each end. */
 function line(model: "rope" | "lace"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCord.create({ location: { file: "src/executable/cases/textileCases.ts", line: 72, column: 19 },  ...TEXTILE_INPUTS.cord[model] }),
+    create: () => AutoMovieArchetypeCord.create({ ...TEXTILE_INPUTS.cord[model] }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -116,9 +115,10 @@ function line(model: "rope" | "lace"): IArchetypeCase {
 /** A thick mooring rope of an author's sizes. */
 function ownRope(change: Partial<AutoMovieArchetypeCord.IParams>) {
   return AutoMovieArchetypeCord.create({
-    location: { file: "src/executable/cases/textileCases.ts", line: 118, column: 10 },
     id: "mooring-rope",
     model: "rope",
+    name: "mooring rope",
+    color: "#e7e2d2",
     length: 12,
     diameter: 0.048,
     linearMass: 1.4,
@@ -131,7 +131,6 @@ function standard(
   kind: AutoMovieArchetypeScenicStandard.Kind,
   create: IArchetypeCase["create"] = () =>
     AutoMovieArchetypeScenicStandard.create({
-      location: { file: "src/executable/cases/textileCases.ts", line: 87, column: 5 },
       kind,
       ...TEXTILE_INPUTS.standard,
     }),
@@ -259,7 +258,6 @@ function standard(
 function paradeBanner(
   create: IArchetypeCase["create"] = () =>
     AutoMovieArchetypeScenicParadeBanner.create({
-      location: { file: "src/executable/cases/textileCases.ts", line: 217, column: 5 },
       ...TEXTILE_INPUTS.parade,
     }, 1),
 ): IArchetypeCase {
@@ -427,7 +425,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-towel": flat("towel"),
   "textile-sheet": flat("sheet"),
   "textile-flag": {
-    create: () => AutoMovieArchetypeCloth.create({ location: { file: "src/executable/cases/textileCases.ts", line: 350, column: 19 },  ...TEXTILE_INPUTS.cloth.flag }),
+    create: () => AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth.flag }),
     promises: [
       RESTING,
       measures("y", "staffLength"),
@@ -440,13 +438,13 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the hand closes around the measured diameter",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: 0.0275,
+        equals: TEXTILE_INPUTS.cloth.flag.staffDiameter,
         within: 1e-9,
       },
       {
         name: "the usable grip ends where the hoist begins",
         read: { type: "size", site: "grip", of: "length" },
-        equals: 1.95 - 0.755,
+        equals: TEXTILE_INPUTS.cloth.flag.staffLength - TEXTILE_INPUTS.cloth.flag.width,
         within: 1e-9,
       },
       at("grip", "y", "staffLength", (1.95 - 0.755) / (2 * 1.95)),
@@ -503,7 +501,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "textile-table-knife": {
-    create: () => AutoMovieArchetypeTableKnife.create({ location: { file: "src/executable/cases/textileCases.ts", line: 358, column: 19 },  ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
+    create: () => AutoMovieArchetypeTableKnife.create({ ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
     promises: [
       RESTING,
       measures("y", "length"),
@@ -527,7 +525,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the tip ends the straight edge, one width of the blade before its end",
         read: { type: "distance", from: { site: "face" }, to: { site: "tip" }, along: "y" },
-        equals: 0.125 / 2 - 0.017,
+        equals: HAND_TOOL_DRAW_MODELS.knife.eichenlaub.blade / 2 - HAND_TOOL_DRAW_MODELS.knife.eichenlaub.bladeWidth,
         within: 1e-9,
       },
       {

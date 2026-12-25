@@ -45,5 +45,5 @@ function propose(
     typeof piece.model === "object" && piece.model.type === "model"
       ? { ...piece.model, id }
       : piece.model;
-  return { ...piece, model, prop: piece.prop ?? { articulation: null } };
+  return { ...piece, model, prop: piece.prop ?? {} };
 }

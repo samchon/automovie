@@ -18,18 +18,30 @@ export function listImportedNodes(
   function visit(object: THREE.Object3D, parent: string | null): void {
     const plain: string = `${parent === null ? "" : `${parent}/`}${object.name === "" ? "node" : object.name}`;
     let path: string = plain;
-    for (let count: number = 2; nodes.has(path); ++count) path = `${plain}~${count}`;
+    for (let count: number = 2; nodes.has(path); ++count)
+      path = `${plain}~${count}`;
     nodes.set(path, {
       object,
       parent,
       index: nodeOf?.(object) ?? null,
       rest: {
-        translation: { x: object.position.x, y: object.position.y, z: object.position.z },
-        rotation: { x: object.quaternion.x, y: object.quaternion.y, z: object.quaternion.z, w: object.quaternion.w },
+        translation: {
+          x: object.position.x,
+          y: object.position.y,
+          z: object.position.z,
+        },
+        rotation: {
+          x: object.quaternion.x,
+          y: object.quaternion.y,
+          z: object.quaternion.z,
+          w: object.quaternion.w,
+        },
         scale: { x: object.scale.x, y: object.scale.y, z: object.scale.z },
       },
       materials: isMesh(object)
-        ? [object.material].flat().map((material: THREE.Material): string => material.name)
+        ? [object.material].flat().map(
+            (material: THREE.Material): string => material.name,
+          )
         : null,
     });
     for (const child of object.children) visit(child, path);

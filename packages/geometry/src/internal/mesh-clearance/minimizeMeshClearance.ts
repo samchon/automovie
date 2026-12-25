@@ -1,7 +1,3 @@
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { missGeometry } from "../geometry-result/missGeometry";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solveBoundedDisplacement } from "../quadratic-program/solveBoundedDisplacement";
 import type {
   AutoMovieMeshDepthAxis,
   IAutoMovieGeometryError,
@@ -12,9 +8,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { missGeometry } from "../geometry-result/missGeometry";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solveBoundedDisplacement } from "../quadratic-program/solveBoundedDisplacement";
 import type { IMinimizeMeshClearanceConstraint } from "./IMinimizeMeshClearanceConstraint";
 import type { IMinimizeMeshClearanceMeasuredItem } from "./IMinimizeMeshClearanceMeasuredItem";
-
 import { measureMeshClearance } from "./measureMeshClearance";
 
 export function minimizeMeshClearance(
@@ -40,7 +39,9 @@ export function minimizeMeshClearance(
   function answer(
     value: IAutoMovieMinimizeMeshClearance.IResult,
   ): IAutoMovieResult<IAutoMovieMinimizeMeshClearance.IResult, IAutoMovieGeometryError> {
-    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
   }
   const witnesses: IAutoMovieMeshClearanceWitness[] = [];
   let measured: IMinimizeMeshClearanceMeasuredItem[];
@@ -158,12 +159,17 @@ export function minimizeMeshClearance(
       missGeometry(
         "construction",
         "The least travel that restores the clearance was not found; every vertex goes as far as its largest deficit, which restores it.",
-        { path: "$input.front", value: solved.errors.map(({ reason }: IAutoMovieGeometryError): string => reason) },
+        { path: "$input.front", value: solved.errors.map((
+          { reason }: IAutoMovieGeometryError,
+        ): string => reason) },
       ),
     );
   return answer(
     vertices.map(
-      (vertex: number, i: number): IAutoMovieMinimizeMeshClearance.IVertexTravel => ({
+      (
+        vertex: number,
+        i: number,
+      ): IAutoMovieMinimizeMeshClearance.IVertexTravel => ({
         vertex,
         distance: solved.success ? solved.value.travel[i]! * unit : upper[i]!,
       }),

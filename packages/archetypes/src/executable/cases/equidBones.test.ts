@@ -1,14 +1,15 @@
+import { HORSE_LENGTHS } from "../../internal/quadruped-anatomy/HORSE_LENGTHS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
-import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -65,7 +66,7 @@ for (const [name, family, input, index] of [
           : AutoMovieGeometryTransform.compose(worldFrame(entry.parent), entry.rest);
       };
       const span = worldFrame("leftForeHumerus").translation.z - worldFrame("leftHindFemur").translation.z;
-      assert.ok(Math.abs(span - withersHeight * 0.813) < 1e-6);
+      assert.ok(Math.abs(span - withersHeight * HORSE_LENGTHS.trunk) < 1e-6);
     }
   });
 }

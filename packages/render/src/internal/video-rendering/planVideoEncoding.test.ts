@@ -33,7 +33,7 @@ describe("planVideoEncoding", (): void => {
       durationSeconds: 2,
       frameDir: "frames",
       outputPath: "out.mp4",
-      audio: null,
+      audio: [],
     }));
     assert.equal(plan.frameCount, 48);
     assert.deepEqual(plan.frameRate, { numerator: 24, denominator: 1 });
@@ -58,7 +58,7 @@ describe("planVideoEncoding", (): void => {
       durationSeconds: 2,
       frameDir: "f",
       outputPath: "o.mp4",
-      audio: null,
+      audio: [],
     }));
     assert.deepEqual(plan.frameRate, { numerator: 25, denominator: 2 });
     assert.equal(value(plan.args, "-framerate"), "25/2");
@@ -73,7 +73,7 @@ describe("planVideoEncoding", (): void => {
       durationSeconds: 1,
       frameDir: "f",
       outputPath: "o.mp4",
-      audio: "voice.wav",
+      audio: [{ source: "voice.wav" }],
     }));
     const inputs: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
       arg === "-i" ? plan.args.slice(index + 1, index + 2) : [],
@@ -97,9 +97,32 @@ describe("planVideoEncoding", (): void => {
     assert.ok(plan.args.indexOf("-t") > plan.args.indexOf("-ac"));
   });
 
+  test("muxes several sound tracks in their order, each with its role and language", (): void => {
+    const audio: IAutoMovieVideoEncodingPlan["audio"] = [
+      { source: "mix.wav", role: "mix", language: "eng" },
+      { source: "commentary.wav", role: "commentary" },
+      { source: "effects.wav" },
+    ];
+    const plan: IAutoMovieVideoEncodingPlan = requireVideoValue(planVideoEncoding({
+      spec: spec(24), durationSeconds: 1, frameDir: "f", outputPath: "o.mp4", audio,
+    }));
+    const values = (flag: string): string[] =>
+      plan.args.flatMap((arg: string, index: number): string[] =>
+        arg === flag ? plan.args.slice(index + 1, index + 2) : [],
+      );
+    assert.deepEqual(plan.audio, audio);
+    assert.deepEqual(values("-i").slice(1), ["mix.wav", "commentary.wav", "effects.wav"]);
+    assert.deepEqual(values("-map"), ["0:v:0", "1:a:0", "2:a:0", "3:a:0"]);
+    assert.deepEqual(values("-metadata:s:a:0"), ["title=mix", "language=eng"]);
+    assert.deepEqual(values("-metadata:s:a:1"), ["title=commentary"]);
+    assert.deepEqual(values("-metadata:s:a:2"), []);
+    // One sound format for all: its options name no stream.
+    assert.deepEqual(values("-c:a"), ["aac"]);
+  });
+
   test("encodes in a stated format with its codec, colour and sound", (): void => {
     const plan = (delivery: IAutoMovieDeliveryFormat, width: number = 64): ReturnType<typeof planVideoEncoding> =>
-      planVideoEncoding({ spec: { ...spec(24, width), delivery }, durationSeconds: 1, frameDir: "f", outputPath: `o.${delivery.container}`, audio: "voice.wav" });
+      planVideoEncoding({ spec: { ...spec(24, width), delivery }, durationSeconds: 1, frameDir: "f", outputPath: `o.${delivery.container}`, audio: [{ source: "voice.wav" }] });
     const prores: string[] = requireVideoValue(plan(DELIVERY_FORMATS["prores-hq"])).args;
     for (const [flag, expected] of [["-c:v", "prores_ks"], ["-pix_fmt", "yuv422p10le"], ["-profile:v", "3"], ["-color_range", "tv"], ["-c:a", "pcm_s24le"]])
       assert.equal(value(prores, flag!), expected, flag);
@@ -130,12 +153,12 @@ describe("planVideoEncoding", (): void => {
       [{ ...h264, video: { ...h264.video, color: { ...h264.video.color, transfer: 99 } } }, /colour transfer 99 has no conversion/],
     ];
     for (const [delivery, reason] of cases) {
-      const result = planVideoEncoding({ spec: { ...spec(24), delivery }, durationSeconds: 1, frameDir: "f", outputPath: `o.${delivery.container}`, audio: null });
+      const result = planVideoEncoding({ spec: { ...spec(24), delivery }, durationSeconds: 1, frameDir: "f", outputPath: `o.${delivery.container}`, audio: [] });
       assert.ok(!result.success);
       assert.equal(result.errors[0]?.kind, "delivery");
       assert.match(result.errors[0]?.reason ?? "", reason);
     }
-    const named = planVideoEncoding({ spec: { ...spec(24), delivery: prores }, durationSeconds: 1, frameDir: "f", outputPath: "o.mp4", audio: null });
+    const named = planVideoEncoding({ spec: { ...spec(24), delivery: prores }, durationSeconds: 1, frameDir: "f", outputPath: "o.mp4", audio: [] });
     assert.ok(!named.success);
     assert.match(named.errors[0]?.reason ?? "", /is a mov file/);
   });
@@ -144,7 +167,7 @@ describe("planVideoEncoding", (): void => {
     const fps: number = 24000 / 1001;
     for (const durationSeconds of [9 / fps, 9009 / 24000]) {
       const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({
-        spec: spec(fps), durationSeconds, frameDir: "f", outputPath: "o", audio: null,
+        spec: spec(fps), durationSeconds, frameDir: "f", outputPath: "o", audio: [],
       });
       assert.ok(result.success);
       assert.equal(result.value.frameCount, 9);
@@ -160,7 +183,7 @@ describe("planVideoEncoding", (): void => {
       { fps: -24, duration: 1 },
     ];
     for (const { fps, duration } of clocks) {
-      const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(fps), durationSeconds: duration, frameDir: "f", outputPath: "o", audio: null });
+      const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(fps), durationSeconds: duration, frameDir: "f", outputPath: "o", audio: [] });
       assert.equal(result.success, false);
       assert.equal(result.value, null);
       assert.equal(result.errors[0]?.kind, "clock");
@@ -171,7 +194,7 @@ describe("planVideoEncoding", (): void => {
       );
     }
     assert.equal(
-      requireVideoValue(planVideoEncoding({ spec: spec(24), durationSeconds: 1_000_000, frameDir: "f", outputPath: "o", audio: null })).frameCount,
+      requireVideoValue(planVideoEncoding({ spec: spec(24), durationSeconds: 1_000_000, frameDir: "f", outputPath: "o", audio: [] })).frameCount,
       24_000_000,
     );
   });
@@ -184,7 +207,7 @@ describe("planVideoEncoding", (): void => {
       { width: -2, height: 36 },
     ];
     for (const { width, height } of rasters) {
-      const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(24, width, height), durationSeconds: 1, frameDir: "f", outputPath: "o", audio: null });
+      const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(24, width, height), durationSeconds: 1, frameDir: "f", outputPath: "o", audio: [] });
       assert.equal(result.success, false);
       assert.equal(result.value, null);
       assert.equal(result.errors[0]?.kind, "raster");
@@ -193,10 +216,11 @@ describe("planVideoEncoding", (): void => {
         new RegExp(`raster of ${width}x${height} is not positive and even`),
       );
     }
-    const blank: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(24), durationSeconds: 1, frameDir: "f", outputPath: "o", audio: "  " });
+    const blank: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(24), durationSeconds: 1, frameDir: "f", outputPath: "o", audio: [{ source: "voice.wav" }, { source: "  " }] });
     assert.equal(blank.success, false);
     assert.equal(blank.value, null);
     assert.equal(blank.errors[0]?.kind, "audio");
+    assert.equal(blank.errors[0]?.path, "$input.audio[1].source");
     assert.match(blank.errors[0]?.reason ?? "", /soundtrack path is blank/);
   });
 });

@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
 import { SOLID_RAIL_STEPS } from "./SOLID_RAIL_STEPS";
 import { solidRailSolveSection } from "./solidRailSolveSection";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Solve (S-from).m=0 and |S-from|²=width² from a nearby chart start.

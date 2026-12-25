@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
-
 /*
  * A directed boundary occurrence in an explicit native cover.
  */

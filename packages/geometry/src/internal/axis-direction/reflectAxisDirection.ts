@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AXIS_DIRECTION_MINIMUM_NORMAL } from "./AXIS_DIRECTION_MINIMUM_NORMAL";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { unitAxisDirection } from "./unitAxisDirection";
 
 /**
@@ -17,7 +17,7 @@ export function reflectAxisDirection(
   // A component past the root of a third of the largest double overflows
   // the squared norm, which then reflects through the unit normal.
   if (
-    squaredNorm >= AXIS_DIRECTION_MINIMUM_NORMAL &&
+    squaredNorm >= MINIMUM_NORMAL_BINARY64 &&
     Math.max(...direction.map(Math.abs)) <= Math.sqrt(Number.MAX_VALUE / 3)
   )
     return AutoMovieGeometrySolidVector.sub(

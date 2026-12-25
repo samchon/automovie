@@ -1,14 +1,13 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocation,
   IAutoMovieCompilerModel,
-  IAutoMovieCompilerMotion,
-  IAutoMovieCompilerRegistry,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmFrameClock,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelProducts,
-  IAutoMovieMotionPerformance,
-  IAutoMoviePerformanceReader,
   IAutoMovieResult,
+  IAutoMovieStaging,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -23,10 +22,16 @@ import type {
 } from "./index";
 import { rootKey } from "./internal/records/inputs/rootKey";
 import { DECLARATION_KINDS } from "./internal/session/DECLARATION_KINDS";
-import type { IServices, ISession, IView } from "./internal/session";
+import type { ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
-import { filmSequence } from "./internal/test/filmSequence";
-import { program } from "./internal/test/program";
+import { countInstalls } from "./internal/test/countInstalls";
+import { createBarrierStaging } from "./internal/test/createBarrierStaging";
+import { stillBall, stillFilm } from "./internal/test/stillFilm";
+
+/** A declaration that nothing else in these tests names. */
+function other(id: string): IAutoMovieModelDeclaration {
+  return { ...box(), id };
+}
 
 function width(model: IAutoMovieCompilerModel): number {
   const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IExtent | null> =
@@ -36,13 +41,12 @@ function width(model: IAutoMovieCompilerModel): number {
 }
 
 function stage(): IAutoMovieEnvironmentDeclaration {
-  const location: IAutoMovieEnvironmentDeclaration["location"] = { file: "stage.ts", line: 1, column: 1 };
   return {
-    type: "environment", id: "stage", location,
+    type: "environment", id: "stage",
     entries: [{
-      type: "place", id: "crate", location,
+      type: "place", id: "crate",
       place: { offset: { x: 5, y: 0, z: 0 } },
-      content: { type: "object", model: { type: "reference", target: "model", id: "box", location } },
+      content: { type: "object", model: { type: "reference", target: "model", id: "box" } },
     }],
   };
 }
@@ -71,7 +75,7 @@ test("open independent entries and retain a source across a refused batch and li
   const other: AutoMovieCompiler = compiler.open("second");
   assert.equal(other.add(box(4)).value, true);
   const pin: IAutoMovieCompilerPin = compiler.pin();
-  assert.equal(compiler.edit({ update: [box(3)], remove: [{ type: "program", id: "missing" }] }).success, false);
+  assert.equal(compiler.edit({ update: [box(3)], remove: [{ type: "model", id: "missing" }] }).success, false);
   assert.equal(width(compiler.model), 3);
   assert.equal(compiler.update(box(2)).value, true);
   assert.equal(width(pin.model), 1);
@@ -86,7 +90,7 @@ test("open independent entries and retain a source across a refused batch and li
   assert.ok(!compiler.model.product("box", { type: "restExtent" }).success);
   assert.equal(width(other.model), 4);
   compiler.close();
-  const expired: ReturnType<IAutoMovieCompilerMotion["author"]["program"]> = pin.motion.author.program(program("late"));
+  const expired: ReturnType<IAutoMovieCompilerPin["staging"]["compile"]> = pin.staging.compile({ staging: stillBall("late") });
   assert.ok(!expired.success);
   assert.equal(expired.errors[0].kind, "stale");
 });
@@ -106,7 +110,7 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
       assert.ok(compiler.add(box(3)).success);
       assert.equal(placedWidth(compiler.environment), 3);
       runs.length = 0;
-      assert.ok(compiler.add(program("unrelated")).success);
+      assert.ok(compiler.add(other("unrelated")).success);
       assert.equal(placedWidth(compiler.environment), 3);
       assert.deepEqual(runs, []);
       assert.ok(compiler.update(box(7)).success);
@@ -115,7 +119,7 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
       assert.deepEqual(pin.environment.compile("stage"), missing);
       const fresh = new AutoMovieCompiler({ capacity: 0 });
       try {
-        assert.ok(fresh.replace([stage(), box(7), program("unrelated")]).success);
+        assert.ok(fresh.replace([stage(), box(7), other("unrelated")]).success);
         assert.deepEqual(compiler.environment.compile("stage"), fresh.environment.compile("stage"));
       } finally {
         fresh.close();
@@ -128,38 +132,75 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
   }
 });
 
+test("an environment builds the entries of the option that is chosen, and tells a choice that nobody made", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  const compiler = new AutoMovieCompiler();
+  try {
+    assert.ok(compiler.add(box()).success);
+    const [entry] = stage().entries;
+    assert.ok(entry?.type === "place");
+    const stop = (option: string, x: number, axis: string = "line"): typeof entry =>
+      ({ ...entry, id: "stop", when: { axis, option }, place: { offset: { x, y: 0, z: 0 } } });
+    const yard = (line: string, ...more: readonly (typeof entry)[]): IAutoMovieEnvironmentDeclaration =>
+      ({ ...stage(), choices: { line }, entries: [stop("tram", 5), stop("taxi", 20), ...more] });
+    const placed = (result: ReturnType<typeof compiler.environment.compile>): readonly number[] =>
+      result.value!.placements.map(({ bounds }) => (bounds!.min.x + bounds!.max.x) / 2);
+    for (const [line, x] of [["tram", 5], ["taxi", 20]] as const) {
+      const built = compiler.environment.compile(yard(line));
+      assert.ok(built.success);
+      assert.deepEqual(placed(built), [x]);
+    }
+    const unasked = compiler.environment.compile(yard("tram", { ...stop("rain", 40, "weather"), id: "shelter" }));
+    assert.ok(!unasked.success);
+    assert.deepEqual(unasked.errors.map(({ kind, segments }) => [kind, segments]),
+      [["reference", ["entries", 2, "when", "axis"]]]);
+    assert.deepEqual(placed(unasked), [5]);
+    const twice = compiler.environment.compile(yard("tram", stop("tram", 40)));
+    assert.ok(!twice.success);
+    assert.deepEqual(placed(twice), [5]);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("inline placements share one source index across model demands and see edits", async () => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  const bindings: string[] = [];
+  let runs: number = 0;
   const session: ISession = createSession({
     observe(event) {
-      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) bindings.push(event.type);
+      if (event.type === "execute") ++runs;
     },
   }, productionServices);
   const db = session.database;
   const view = session.open("");
-  const other = program("unrelated");
+  const beside = other("unrelated");
   const original = stage();
   const entry = original.entries[0];
   assert.ok(entry.type === "place");
-  const scene: IAutoMovieEnvironmentDeclaration = {
+  const sceneOf = (id: string, length: number): IAutoMovieEnvironmentDeclaration => ({
     ...original,
-    entries: Array.from({ length: 32 }, (_, i) => ({
+    id,
+    entries: Array.from({ length }, (_, i) => ({
       ...entry, id: "crate" + i, place: { offset: { x: i * 5, y: 0, z: 0 } },
     })),
+  });
+  const scene: IAutoMovieEnvironmentDeclaration = sceneOf("stage", 32);
+  /** How much runs until a scene stands. */
+  const workOf = (node: IAutoMovieEnvironmentDeclaration): number => {
+    runs = 0;
+    assert.ok(view.environment.compile(node).success);
+    return runs;
   };
   try {
-    assert.ok(db.submit("", [box(), other]).success);
-    const root = db.snapshot("")!.roots.get(rootKey(DECLARATION_KINDS, other))!;
+    assert.ok(db.submit("", [box(), beside]).success);
+    const root = db.snapshot("")!.roots.get(rootKey(DECLARATION_KINDS, beside))!;
     const bytes = root.bytes;
     let visits = 0;
     Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });
-    // After the edit the test of the older publication binds anew, and the demand is then served from it.
-    for (const [size, expected] of [[1, ["execute"]], [3, ["execute", "reuse"]]] as const) {
+    for (const size of [1, 3]) {
       if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
       visits = 0;
-      bindings.length = 0;
       const result = view.environment.compile(scene);
       assert.ok(result.success);
       assert.equal(result.value.placements.length, scene.entries.length);
@@ -168,12 +209,12 @@ test("inline placements share one source index across model demands and see edit
         assert.equal(bounds.max.x - bounds.min.x, size);
       }
       assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
-      assert.deepEqual(bindings, expected);
     }
-    bindings.length = 0;
-    const seeded = view.environment.compile({ ...scene, seed: 123 });
-    assert.ok(seeded.success);
-    assert.equal(bindings.length, scene.entries.length);
+    // The model is there by now. Entries that share it add no work, and each entry that draws its own does.
+    assert.equal(workOf(sceneOf("many", 32)), workOf(sceneOf("few", 2)));
+    const [, three, four, five] = [2, 3, 4, 5].map((length) => workOf({ ...sceneOf("drawn" + length, length), seed: 123 }));
+    assert.ok(four! > three!);
+    assert.equal(five! - four!, four! - three!);
     const scoped = view.environment.compile({
       ...original,
       entries: [entry, { ...entry, id: "local", place: { offset: { x: 10, y: 0, z: 0 } },
@@ -212,16 +253,17 @@ test("reject detached data and symbols at their source without replacing the acc
   assert.ok(compiler.add(box()).success);
   const data: Uint8Array = new Uint8Array(4);
   structuredClone(data, { transfer: [data.buffer] });
+  const location: IAutoMovieCompilerLocation = { file: "box.ts", line: 4, column: 1 };
   const next: ReturnType<typeof box> & { payload: unknown[] } = {
-    ...box(2), payload: [data, data.buffer, Symbol("value"), (): number => 3],
+    ...box(2), location, payload: [data, data.buffer, Symbol("value"), (): number => 3],
   };
   const result: ReturnType<typeof compiler.update> = compiler.update(next);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error) => [error.kind, error.path, error.sources]), [
-    ["unsupported", "$.update[0].payload[0]", [next.location]],
-    ["unsupported", "$.update[0].payload[1]", [next.location]],
-    ["unsupported", "$.update[0].payload[2]", [next.location]],
-    ["function", "$.update[0].payload[3]", [next.location]],
+    ["unsupported", "$.update[0].payload[0]", [location]],
+    ["unsupported", "$.update[0].payload[1]", [location]],
+    ["unsupported", "$.update[0].payload[2]", [location]],
+    ["function", "$.update[0].payload[3]", [location]],
   ]);
   assert.equal(width(compiler.model), 1);
   compiler.close();
@@ -230,21 +272,22 @@ test("reject detached data and symbols at their source without replacing the acc
 test("inline admission refuses symbols before content encoding", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
-  const input: ReturnType<typeof box> & { payload: symbol } = { ...box(), payload: Symbol() };
+  const location: IAutoMovieCompilerLocation = { file: "box.ts", line: 4, column: 1 };
+  const input: ReturnType<typeof box> & { payload: symbol } = { ...box(), location, payload: Symbol() };
   const result: ReturnType<IAutoMovieCompilerModel["product"]> =
     compiler.model.product(input, { type: "restExtent" });
   assert.ok(!result.success);
   assert.equal(result.errors[0].kind, "unsupported");
-  assert.deepEqual(result.errors[0].sources, [input.location]);
+  assert.deepEqual(result.errors[0].sources, [location]);
   compiler.close();
 });
 
 test("share a computed table across entries while isolating writable results and released pins", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
-  const executions: string[] = [];
+  let runs: number = 0;
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
     observe(event: IAutoMovieCompilerExecution): void {
-      if (event.type === "execute") executions.push(event.name);
+      if (event.type === "execute") ++runs;
     },
   });
   const pin: IAutoMovieCompilerPin = compiler.pin();
@@ -260,6 +303,7 @@ test("share a computed table across entries while isolating writable results and
   const first: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(source);
   assert.ok(first.success);
   assert.deepEqual([...first.value.subarray(0, 4)], [1, 0, 0, 1]);
+  assert.ok(runs > 0);
   first.value.fill(0);
   source.normals.fill(0);
   const invalid: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(source);
@@ -267,25 +311,26 @@ test("share a computed table across entries while isolating writable results and
   assert.equal(invalid.errors[0].kind, "range");
   assert.deepEqual(invalid.errors[0].segments, ["normals", 0]);
   pin.release();
+  const before: number = runs;
   const stale: ReturnType<IAutoMovieCompilerModel["tangents"]> = pin.model.tangents(triangle());
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
   const repeated: ReturnType<IAutoMovieCompilerModel["tangents"]> = other.model.tangents(triangle());
   assert.ok(repeated.success);
   assert.deepEqual([...repeated.value.subarray(0, 4)], [1, 0, 0, 1]);
-  assert.deepEqual(executions, ["model.tangents", "model.tangents"]);
+  assert.equal(runs, before);
   compiler.close();
 });
 
-test("request environment, motion and film independently through the public root", async (): Promise<void> => {
+test("request environment, staging and film independently through the public root", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
   assert.ok(compiler.environment.compile({
-    type: "environment", id: "empty", entries: [], location: program("empty").location,
+    type: "environment", id: "empty", entries: [],
   }).success);
   assert.ok(!compiler.environment.compile("empty").success);
-  assert.ok(compiler.motion.author.program(program("local")).success);
-  assert.ok(!compiler.motion.author.program("local").success);
+  assert.ok(compiler.staging.compile({ staging: stillBall("local") }).success);
+  assert.ok(!compiler.staging.compile({ staging: "local" }).success);
   const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
   const rate: ReturnType<typeof clock.rate> = clock.rate([48000, 2002]);
   assert.ok(rate.success);
@@ -295,124 +340,69 @@ test("request environment, motion and film independently through the public root
   compiler.close();
 });
 
-test("the request-scoped observer sees only actual placements with completion timing across reads, edits and refusals", async () => {
+test("the observer sees a compile of a staging and its end only when what it says has changed", async (): Promise<void> => {
   const sdk = await import("./index");
-  const events: { name: string; closed: boolean }[] = [];
+  const events: { closed: boolean }[] = [];
   const compiler = new sdk.AutoMovieCompiler({
     observe(event, onComplete) {
-      if (event.type === "service" && event.name.startsWith("motion.action.")) {
-        const record = { name: event.name, closed: false };
-        events.push(record);
-        onComplete?.(() => { record.closed = true; });
-      }
+      if (event.type !== "execute") return;
+      const record = { closed: false };
+      events.push(record);
+      onComplete?.(() => { record.closed = true; });
     },
   });
-  const { location } = program("signal");
-  function scene(end: number, bound?: number): IAutoMovieMotionPerformance {
-    return {
-      type: "performance", id: "scene", location,
-      performers: [{
-        id: "box", location, source: { type: "spawn", subject: box(), frame: {
-          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-        } },
-        actions: [{
-          id: "call", location, bindings: [], program: {
-            ...program("signal"), parameters: [{ type: "seconds", name: "t", clock: "film", default: end }],
-            commands: [{ type: "emit", id: "event", location, name: "tick", instant: "t" }], outputs: ["event"],
-          },
-          ...(bound !== undefined && { duration: { policy: "exact", seconds: bound } }),
-        }],
-      }],
-    };
+  /** Whether something ran since the last question. Everything that began has ended. */
+  function ran(): boolean {
+    assert.ok(events.every((event) => event.closed));
+    return events.splice(0).length > 0;
   }
-  function check(count: number): void {
-    assert.equal(events.length, count);
-    for (const event of events) {
-      assert.equal(event.name, "motion.action.box.call");
-      assert.equal(event.closed, true);
-    }
-    events.length = 0;
+  function moved(angle: number, end: number = 10): IAutoMovieStaging {
+    return createBarrierStaging({ angle, end });
   }
   try {
-    assert.ok(compiler.add(scene(1)).success);
-    const first = compiler.motion.author.prepare("scene");
+    assert.ok(compiler.add(moved(80)).success);
+    const first = compiler.staging.compile({ staging: "barrier" });
     assert.ok(first.success);
-    assert.equal(first.value.interval.end, 1);
-    check(1);
-    assert.ok(compiler.add(program("other")).success);
-    assert.ok(compiler.motion.author.prepare("scene").success);
-    assert.ok(first.value.read({ filmSecond: 0.5 }).success);
-    check(0);
-    assert.ok(compiler.update(scene(2, 1)).success);
-    const refused = compiler.motion.author.prepare("scene");
-    assert.ok(!refused.success && refused.errors.some((issue) => issue.kind === "timing"));
-    check(1);
-    assert.ok(!compiler.motion.author.prepare("scene").success);
-    check(0);
-    assert.ok(compiler.update(scene(2)).success);
-    const updated = compiler.motion.author.prepare("scene");
+    assert.equal(first.value.motion.interval.end, 10);
+    assert.ok(ran());
+    assert.ok(compiler.add(other("unrelated")).success);
+    assert.ok(compiler.staging.compile({ staging: "barrier" }).success);
+    assert.equal(ran(), false);
+    // A hinge that ends at 90 degrees cannot stand at 120, and what is told once is kept.
+    assert.ok(compiler.update(moved(120)).success);
+    const missed = compiler.staging.compile({ staging: "barrier" });
+    assert.ok(!missed.success && missed.errors.length > 0);
+    assert.ok(ran());
+    assert.deepEqual(compiler.staging.compile({ staging: "barrier" }), missed);
+    assert.equal(ran(), false);
+    assert.ok(compiler.update(moved(80, 5)).success);
+    const updated = compiler.staging.compile({ staging: "barrier" });
     assert.ok(updated.success);
-    assert.equal(updated.value.interval.end, 2);
-    assert.equal(first.value.interval.end, 1);
-    check(1);
+    assert.equal(updated.value.motion.interval.end, 5);
+    assert.equal(first.value.motion.interval.end, 10);
+    assert.ok(ran());
   } finally {
     compiler.close();
   }
 });
 
-test("a reader outlives its declaration and its session", async (): Promise<void> => {
-  const sdk: typeof import("./index") = await import("./index");
-  const executions: string[] = [];
-  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
-    observe(event: IAutoMovieCompilerExecution): void {
-      if (event.type === "execute") executions.push(event.name);
-    },
-  });
-  assert.ok(compiler.add({
-    type: "performance", id: "empty", location: program("empty").location, performers: [],
-  }).success);
-  const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = compiler.motion.author.prepare("empty");
-  assert.ok(prepared.success);
-  const reader: IAutoMoviePerformanceReader = prepared.value;
-  assert.ok(compiler.remove("performance", "empty").success);
-  compiler.close();
-  assert.deepEqual(executions, ["motion.performance"]);
-  const instants: IAutoMoviePerformanceReader.IInstant[] = [
-    { filmSecond: 0 }, { filmSecond: -1 }, { filmSecond: 0 },
-  ];
-  const samples: ReturnType<typeof reader.batch> = reader.batch(instants);
-  assert.deepEqual(samples.map((sample) => sample.success), [true, false, true]);
-  assert.deepEqual(samples, instants.map((instant) => reader.read(instant)));
-  assert.deepEqual(executions, ["motion.performance"]);
-});
-
-test("model and motion leave the film registry untouched until first film use", async (): Promise<void> => {
+test("a family is installed by its first use and once for all entries", async (): Promise<void> => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  let installs: number = 0;
-  const executions: string[] = [];
-  const session: ISession = createSession({
-    observe(event: IAutoMovieCompilerExecution): void {
-      if (event.type === "execute" || event.type === "service") executions.push(event.name);
-    },
-  }, {
-    ...productionServices,
-    film(registry: IAutoMovieCompilerRegistry): ReturnType<IServices["film"]> {
-      ++installs;
-      return productionServices.film(registry);
-    },
-  });
+  const { services, installed } = countInstalls(productionServices);
+  const session: ISession = createSession({}, services);
   const view: IView = session.open("scene");
   assert.equal(session.database.store.queries.size, 0);
-  session.database.submit("scene", [box(), program("p")]);
+  session.database.submit("scene", [box(), stillBall("p")]);
+  assert.deepEqual(installed, [] as readonly string[]);
   assert.equal(width(view.model), 1);
-  assert.ok(view.motion.author.program("p").success);
-  assert.equal(installs, 0);
-  assert.deepEqual([...session.database.store.queries.keys(), ...executions]
-    .filter((name: string): boolean => /^(film|human)[./]/u.test(name)), []);
+  assert.deepEqual(installed, ["model"]);
+  assert.ok(view.staging.compile({ staging: "p" }).success);
+  assert.ok(installed.includes("staging") && !installed.includes("film"));
   assert.ok(view.film.clock.rate(24).success);
   assert.ok(session.open("another").film.clock.rate(30).success);
-  assert.equal(installs, 1);
+  assert.ok(installed.includes("film"));
+  assert.equal(new Set(installed).size, installed.length);
   session.database.close();
 });
 
@@ -429,8 +419,10 @@ test("standalone model and environment compilers isolate declarations, edits and
     assert.equal(model.add(box(2)).value, true);
     assert.equal(executions.length, 0);
     assert.equal(width(model), 2);
-    assert.ok(executions.includes("model.product"));
-    assert.ok(executions.every((name: string): boolean => name.startsWith("model.")));
+    const cold: number = executions.length;
+    assert.ok(cold > 0);
+    assert.equal(width(model), 2);
+    assert.equal(executions.length, cold);
     assert.equal(environment.add(stage()).value, true);
     const missing = environment.compile("stage");
     assert.ok(!missing.success);
@@ -491,43 +483,40 @@ test("equal model keys do not transfer publication ownership between standalone 
   }
 });
 
-test("motion binding locates a refused window at each inline performance use", async (): Promise<void> => {
-  const { AutoMovieCompilerMotion } = await import("./index");
-  const motion = new AutoMovieCompilerMotion();
+test("a refused staging is located at each place where it is written, and by its name without one", async (): Promise<void> => {
+  const { AutoMovieCompilerStaging } = await import("./index");
+  const compiler = new AutoMovieCompilerStaging();
   try {
-    for (const line of [7, 21, 7]) {
-      const location = program("empty", undefined, line).location;
-      const result = motion.author.prepare({ type: "performance", id: "empty", location, performers: [] },
-        { interval: { start: 0, end: 1 } });
+    const staging: IAutoMovieStaging = { ...stillBall("still"), end: { type: "instant", id: "never" } };
+    const places: readonly (readonly IAutoMovieCompilerLocation[])[] = [7, 21, 7, null].map(
+      (line) => line === null ? [] : [{ file: "yard.ts", line, column: 1 }],
+    );
+    for (const [location] of places) {
+      const result = compiler.compile({ staging: { ...staging, ...(location && { location }) } });
       assert.ok(!result.success);
-      const error = result.errors[0];
+      const [error] = result.errors;
       assert.ok(error?.domain === "compiler");
-      assert.equal(error.producer, "motion.window");
-      assert.equal(error.path, "$");
-      assert.deepEqual(error.sources, [location]);
+      assert.deepEqual(error.sources, location ? [location] : []);
     }
   } finally {
-    motion.close();
+    compiler.close();
   }
 });
 
-test("standalone motion and film readers outlive their own compiler sessions", async (): Promise<void> => {
+test("a compiled motion and a film reader outlive their own compiler sessions", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
-  const motion = new sdk.AutoMovieCompilerMotion();
+  const staging = new sdk.AutoMovieCompilerStaging();
   const film = new sdk.AutoMovieCompilerFilm();
   try {
-    assert.equal(motion.replace([{
-      type: "performance", id: "empty", location: program("empty").location, performers: [],
-    }]).value, true);
-    const performance = motion.author.prepare("empty");
-    assert.ok(performance.success);
-    motion.close();
-    const stale = motion.author.prepare("empty");
+    assert.equal(staging.replace([stillBall("still")]).value, true);
+    const compiled = staging.compile({ staging: "still" });
+    assert.ok(compiled.success);
+    staging.close();
+    const stale = staging.compile({ staging: "still" });
     assert.ok(!stale.success);
-    assert.equal(stale.errors[0].kind, "stale");
-    assert.ok(performance.value.read({ filmSecond: 0 }).success);
-    assert.ok(!performance.value.read({ filmSecond: -1 }).success);
-    assert.equal(film.edit({ add: [filmSequence(100, 0)] }).value, true);
+    assert.equal(stale.errors[0]?.kind, "stale");
+    assert.deepEqual(compiled.value.motion.interval, { start: 0, end: 2 });
+    assert.equal(film.edit({ add: [stillFilm(100, 0)] }).value, true);
     const playback = film.prepare("film");
     assert.ok(playback.success);
     film.close();
@@ -538,31 +527,7 @@ test("standalone motion and film readers outlive their own compiler sessions", a
     assert.ok(playback.value.frame(47).success);
     assert.ok(!playback.value.frame(48).success);
   } finally {
-    motion.close();
-    film.close();
-  }
-});
-
-test("a film plays a performance that has a prop", async (): Promise<void> => {
-  const { AutoMovieCompilerFilm } = await import("./index");
-  const film = new AutoMovieCompilerFilm();
-  try {
-    const sequence = filmSequence(100, 0);
-    const [entry] = sequence.entries;
-    assert.ok(entry?.type === "play" && entry.shot.type === "shot");
-    const { shot } = entry;
-    assert.ok(shot.scene.type === "scene" && "performance" in shot.scene && shot.scene.performance.type === "performance");
-    const { location, performance } = shot.scene;
-    const production = film.prepare({ ...sequence, entries: [{ ...entry, shot: { ...shot, scene: { ...shot.scene, performance: {
-      ...performance,
-      props: [{
-        id: "crate", location, points: {},
-        frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      }],
-    } } } }] });
-    assert.ok(production.success);
-    assert.ok(production.value.frame(0).success);
-  } finally {
+    staging.close();
     film.close();
   }
 });
@@ -571,42 +536,39 @@ test("root family instances share one lazy registry and borrow their entry lifet
   const sdk: typeof import("./index") = await import("./index");
   const root = new sdk.AutoMovieCompiler();
   try {
-    const { model, environment, motion, film } = root;
+    const { model, environment, staging, film } = root;
     assert.ok(model instanceof sdk.AutoMovieCompilerModel);
     assert.ok(environment instanceof sdk.AutoMovieCompilerEnvironment);
-    assert.ok(motion instanceof sdk.AutoMovieCompilerMotion);
+    assert.ok(staging instanceof sdk.AutoMovieCompilerStaging);
     assert.ok(film instanceof sdk.AutoMovieCompilerFilm);
     assert.equal(root.model, model);
     assert.equal(root.environment, environment);
-    assert.equal(root.motion, motion);
+    assert.equal(root.staging, staging);
     assert.equal(root.film, film);
-    const other = root.open("other");
-    assert.notEqual(other.model, model);
-    assert.equal(root.replace([box(2), stage(), program("wait"), filmSequence(100, 0)]).value, true);
+    const second = root.open("second");
+    assert.notEqual(second.model, model);
+    assert.equal(root.replace([box(2), stage(), stillBall("wait"), stillFilm(100, 0)]).value, true);
     const queries = root["session"].database.store.queries;
     assert.equal(queries.size, 0);
     assert.equal(width(model), 2);
-    assert.ok(queries.has("model.product"));
-    // The model installer also owns the shared pattern-cut query.
-    assert.ok([...queries.keys()].every((name: string): boolean =>
-      name.startsWith("model.") || name === "garment.cut"));
+    const modelOnly: number = queries.size;
+    assert.ok(modelOnly > 0);
     assert.equal(placedWidth(environment), 2);
-    assert.ok(queries.has("environment.layout"));
+    assert.ok(queries.size > modelOnly);
     assert.equal(model.update(box(4)).value, true);
     model.close();
     assert.equal(placedWidth(environment), 4);
-    assert.ok(!other.model.compile("box").success);
-    assert.ok(motion.author.program("wait").success);
-    assert.ok(queries.has("motion.program"));
-    assert.ok(![...queries.keys()].some((name: string): boolean => name.startsWith("film.")));
+    assert.ok(!second.model.compile("box").success);
+    assert.ok(staging.compile({ staging: "wait" }).success);
+    const withoutFilm: number = queries.size;
     assert.ok(film.prepare("film").success);
-    assert.ok(queries.has("film.projection"));
+    assert.ok(queries.size > withoutFilm);
     root.close();
     assert.equal(queries.size, 0);
     const stale = environment.compile("stage");
     assert.ok(!stale.success);
     assert.equal(stale.errors[0].kind, "stale");
-    assert.ok(!other.add(box()).success);
+    assert.ok(!second.add(box()).success);
   } finally {
     root.close();
   }

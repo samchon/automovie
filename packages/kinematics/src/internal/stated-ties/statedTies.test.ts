@@ -1,0 +1,120 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve, IAutoMovieStagingCoupling, IAutoMovieStagingCouplingMember, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import type { ISampled } from "../least-work/ISampled";
+import { createContext } from "../motion-measuring/createContext";
+import { readState } from "../pose-solve/readState";
+import { solvePose } from "../pose-solve/solvePose";
+import { stateProblem } from "../pose-solve/stateProblem";
+import { acceptStaged } from "../test/acceptStaged";
+import { askPose } from "../test/askPose";
+import { drawChain } from "../test/drawChain";
+import { playStated } from "../test/playStated";
+import { stateBodies } from "../test/stateBodies";
+import { followTie } from "./followTie";
+import { sampleTie } from "./sampleTie";
+import { tieFaults } from "./tieFaults";
+
+describe("A coupling that a staging states", (): void => {
+  const during = { type: "interval", from: { type: "instant", id: "start" }, to: null } as const;
+  const wheel = drawChain("wheel", [{ length: 0.5 }]);
+  const turnOf = (body: string): IAutoMovieStagingCouplingMember => ({ type: "coordinate", coordinate: { body, of: "joint-1" } });
+  const couple = (tie: IAutoMovieStagingCoupling["tie"]): IAutoMovieStagingStatement => ({ type: "coupling", id: "tied", during, tie });
+  const difference = (factor: number) => ({
+    type: "sum" as const, terms: [{ coordinate: turnOf("drive"), factor: 1 }, { coordinate: turnOf("driven"), factor: 0 - factor }], range: { least: 0, most: 0 },
+  });
+  /** The two wheels, the first of which stands at 30 degrees, with the tie as the only thing asked. */
+  const askTied = (tie: IAutoMovieStagingCoupling["tie"], value: number = 30) => {
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ id: "drive", rig: wheel, fixed: true, values: [{ of: "joint-1", value }] }, { id: "driven", rig: wheel, fixed: true }], statements: [couple(tie)],
+    });
+    return askPose(stated, { part: { statements: Int32Array.of(stated.numbers.get("tied")!), unknowns: stated.unknowns, after: new Int32Array() } });
+  };
+  /** A movement of stated curves, as whatever checks one reads it. */
+  const play = (props: Omit<playStated.IProps, "end">): { readonly movement: AutoMovieKinematicsBaseChecking.IProps; readonly number: number } => {
+    const { staging, schedule, motion, numberOf } = playStated({ ...props, end: 4 });
+    return {
+      number: numberOf("tied"),
+      movement: {
+        staging, schedule, pieces: createContext({ staging, schedule, motion }, null).pieces, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+        masses: [], clearances: [], wanted: [], interval: { start: 0, end: 4 }, last: null,
+      },
+    };
+  };
+  const sample = ({ movement, number }: ReturnType<typeof play>, second: number): ISampled => {
+    const seen: ISampled | string = sampleTie(movement, number, followTie(movement, number), second, "right");
+    assert.ok(typeof seen !== "string", `${second}: ${seen as string}`);
+    return seen;
+  };
+
+  test("two bodies share the way to the nearest pose that keeps it", (): void => {
+    const { bodies } = acceptStaged(solvePose(askTied(difference(2)))).pose;
+    // The least sum of squares of (a - 30) and b with a = 2 b.
+    [24, 12].forEach((wanted, body) => assert.ok(Math.abs(bodies[body]!.values[0]! - wanted) < 0.1, `${body}: ${bodies[body]!.values[0]}`));
+  });
+
+  test("a table has the slope of each side at one of its rows", (): void => {
+    const problem = stateProblem(askTied({
+      type: "table", leader: turnOf("drive"), follower: turnOf("driven"), rows: [{ leader: -170, follower: -170 }, { leader: 0, follower: 0 }, { leader: 170, follower: 34 }],
+    }, 0));
+    const [row] = readState(problem, problem.props.near).rows.flat();
+    assert.equal(row!.along!(Float64Array.of(-1, 0)), null);
+    const [falling, growing] = [row!.change, row!.along!(Float64Array.of(1, 0))!];
+    assert.ok(Math.abs(falling[0]! + falling[1]!) < 1e-6 * falling[1]!);
+    assert.ok(Math.abs(growing[0]! + 0.2 * growing[1]!) < 1e-6 * growing[1]!);
+  });
+
+  test("one that binds for a while keeps what it finds where it engages", (): void => {
+    const drive = [0, 40] as const;
+    const played = play({
+      bodies: [{ id: "drive", rig: wheel, fixed: true, values: { "joint-1": drive } }, { id: "driven", rig: wheel, fixed: true }],
+      statements: [couple({ ...difference(1), at: "engaged", while: [{ coordinate: turnOf("drive"), range: { least: 40, most: 80 } }] })],
+    });
+    const { movement, number } = played;
+    for (const second of [0.5, 3]) assert.equal(sample(played, second).weight, 0);
+    // It engages at 1 s and 40 degrees, and the drive has gone 20 degrees on.
+    assert.ok(Math.abs(sample(played, 1.5).remains - 20) < 0.2);
+    const { value } = AutoMovieKinematicsStatementMeasuring.follow({ ...movement, statement: number, second: 1.5, side: "left" });
+    assert.ok(value?.state.engaged && Math.abs(value.state.at - 40) < 0.2);
+
+    const { faults, missing } = tieFaults(movement, number, followTie(movement, number), { start: 0, end: 4 });
+    assert.equal(missing, null);
+    assert.equal(faults.length, 1);
+    const { start, end } = faults[0]!.interval;
+    assert.ok(start > 0.9 && start < 1.1 && end > 1.9 && end < 2.1);
+  });
+
+  test("a turn between two frames counts on beyond half a turn", (): void => {
+    const times: Float64Array = Float64Array.from({ length: 9 }, (_, index) => index / 2);
+    const coefficients: Float64Array = new Float64Array(4 * 4 * 8);
+    // A quarter turn each second about the axis of the thread, so half of that for the quaternion.
+    const speed: number = Math.PI / 4;
+    for (let piece: number = 0; piece < 8; ++piece) {
+      const [from, to] = [speed * times[piece]!, speed * times[piece + 1]!];
+      const parts = [[0, 0, 0, 0], [Math.sin(from), speed * Math.cos(from), Math.sin(to), speed * Math.cos(to)], [0, 0, 0, 0], [Math.cos(from), -speed * Math.sin(from), Math.cos(to), -speed * Math.sin(to)]];
+      parts.forEach(([a, b, c, d], axis) => AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * (4 * piece + axis), 0.5, a!, b!, c!, d!));
+    }
+    const attitude: IAutoMovieStagedCurve = { kind: "attitude", width: 4, times, coefficients };
+    const thread = (advance: number): ReturnType<typeof play> => play({
+      bodies: [{ id: "bolt", rig: wheel, fixed: true }, { id: "nut", rig: wheel, attitude, place: [0, [0, advance / 4], 0] }],
+      statements: [
+        {
+          type: "relation", id: "threaded", during, meet: "frames", a: { type: "body", body: "bolt" }, b: { type: "body", body: "nut" },
+          hold: { y: { type: "open" }, turnY: { type: "open" } },
+        },
+        couple({
+          type: "sum", range: { least: 0, most: 0 },
+          terms: [{ coordinate: { type: "direction", relation: "threaded", direction: "y" }, factor: 1 }, { coordinate: { type: "direction", relation: "threaded", direction: "turnY" }, factor: -0.01 / 360 }],
+        }),
+      ],
+    });
+    for (const second of [1, 2.5, 3.75]) assert.ok(sample(thread(0.01), second).weight <= 1, `${second}`);
+    // Without an advance three quarters of a turn are missing at 3 s.
+    assert.ok(Math.abs(sample(thread(0), 3).remains + 0.0075) < 1e-4);
+  });
+});

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 
 /**
  * Minimizes a sparse Gram quadratic within original-coordinate bounds.
@@ -40,6 +41,15 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 export function solveRecoveryChartBox(
   input: IAutoMovieRecoveryChartBoxSolve.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartBoxSolve.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartBoxSolve.IResult | null> {
+  return settleRecoveryInput(input, ["maxIterations", "gradientTolerance"], solve, {
+    // At 0 the solve ends at a gradient of exactly 0 or at its cap.
+    gradientTolerance: { least: 0, assumed: 0 },
+  });
+}
+
+function solve(
+  input: IAutoMovieRecoveryChartBoxSolve.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartBoxSolve.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartBoxSolve.IResult | null> {
   function refuse(
     path: string,
     value: unknown,
@@ -55,15 +65,11 @@ export function solveRecoveryChartBox(
   }
   const count: number = input.hessian.length,
     width: number = 3 * count;
-  if (
-    input.rhs.length !== width ||
-    input.maxIterations < 1 ||
-    input.gradientTolerance < 0
-  )
+  if (input.rhs.length !== width)
     return refuse(
-      "$input",
-      { rhs: input.rhs.length, expectedRhs: width, maxIterations: input.maxIterations, gradientTolerance: input.gradientTolerance },
-      "Box solve requires matching dimensions, bounds, RHS and explicit iteration/gradient budgets",
+      "$input.rhs",
+      { rhs: input.rhs.length, expectedRhs: width },
+      "Box solve requires three RHS entries for each control",
     );
   for (let axis: number = 0; axis < 3; axis++)
     if (input.lower[axis]! > input.upper[axis]!)
@@ -233,13 +239,17 @@ export function solveRecoveryChartBox(
       }
       const g1: number = gradient[o + 1]!;
       if (g1 !== 0) {
-        const av1: number = g1 > 0 ? values[o + 1]! - lower1 : upper1 - values[o + 1]!;
+        const av1: number = g1 > 0
+          ? values[o + 1]! - lower1
+          : upper1 - values[o + 1]!;
         const m1: number = Math.min(Math.abs(g1), originalLipschitz * av1);
         if (m1 > result) result = m1;
       }
       const g2: number = gradient[o + 2]!;
       if (g2 !== 0) {
-        const av2: number = g2 > 0 ? values[o + 2]! - lower2 : upper2 - values[o + 2]!;
+        const av2: number = g2 > 0
+          ? values[o + 2]! - lower2
+          : upper2 - values[o + 2]!;
         const m2: number = Math.min(Math.abs(g2), originalLipschitz * av2);
         if (m2 > result) result = m2;
       }
@@ -436,7 +446,9 @@ export function solveRecoveryChartBox(
     const nextMetric: number = metric(next, originalGradient);
     iterations++;
     // Objectives that differ by their own rounding are equal; the gradient decides.
-    const rounding: number = Number.EPSILON * (Math.abs(nextObjective) + Math.abs(bestObjective));
+    const rounding: number = Number.EPSILON *
+      (Math.abs(nextObjective) +
+      Math.abs(bestObjective));
     if (
       nextObjective < bestObjective - rounding ||
       (nextObjective <= bestObjective + rounding && nextMetric < bestMetric)

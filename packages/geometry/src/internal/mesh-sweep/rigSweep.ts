@@ -1,32 +1,36 @@
 import type {
   IAutoMovieBoneBuffer,
+  IAutoMovieOrientedPlane,
   IAutoMovieQuaternion,
   IAutoMovieRigSweep,
   IAutoMovieSweep,
-  IAutoMovieOrientedPlane,
   IAutoMovieSweepSection,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { blendQuaternionRows } from "../quaternion-rows/blendQuaternionRows";
 import { multiplyQuaternionRows } from "../quaternion-rows/multiplyQuaternionRows";
 import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRow";
-import { slerpQuaternionRows } from "../quaternion-rows/slerpQuaternionRows";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import { preserveSweepVolume } from "../sweep-volume/preserveSweepVolume";
 import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
-import type { IRigSweepBindBones } from "./IRigSweepBindBones";
 import type { IRigSweepProbe } from "./IRigSweepProbe";
 import type { IRigSweepScaleSlot } from "./IRigSweepScaleSlot";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
 import { compileSweep } from "./compileSweep";
 import { orientSweep } from "./orientSweep";
 import { sampleParameterSweep } from "./sampleParameterSweep";
+import { sweepTentWeights } from "./sweepTentWeights";
 import { transportSweepSpine } from "./transportSweepSpine";
-import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
-import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /** Prepare a sweep rig open for sample registration. */
 export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
@@ -35,9 +39,9 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     compileSweep(sweep);
   if (binding !== undefined) {
     if (binding.points.length !== sweep.spine.points.length)
-      throw new Error("sweep binding needs one bone per spine point");
+      throw new Error("sweep binding needs one joint per spine point");
     if (binding.stations.length !== sweep.stations.length)
-      throw new Error("sweep binding needs one bone or joint per station");
+      throw new Error("sweep binding needs the joints of every station");
   }
   const frameAt: Map<number, number> = new Map();
   const scaleAt: Map<number, IRigSweepScaleSlot> = new Map();
@@ -114,6 +118,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
         sample(b, v, cell),
       ],
       span: b - a,
+      frame: 12 * frame(u),
     });
     return slot;
   }
@@ -149,23 +154,12 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
         }),
       );
     } else {
-      // the trapezoid rule over the cell from half the spacing below to half the spacing above, each axis
-      function tent(below: number, above: number): number[][] {
-        const total: number = below + above;
-        return total === 0
-          ? [[0, 1]]
-          : [
-              [-below / 2, below / (2 * total)],
-              [0, 0.5],
-              [above / 2, above / (2 * total)],
-            ];
-      }
       const angle: number = 2 * Math.PI * v;
-      const cos: number = Math.cos(angle);
-      const sin: number = Math.sin(angle);
-      const around: number[][] = tent(cell[2], cell[3]);
-      for (const [du, wu] of tent(cell[0], cell[1])) {
-        const at: number = Math.min(1, Math.max(0, u + du!));
+      const cos: number = cosBinary64(angle);
+      const sin: number = sinBinary64(angle);
+      const around: Array<[number, number]> = sweepTentWeights(cell[2], cell[3]);
+      for (const [du, wu] of sweepTentWeights(cell[0], cell[1])) {
+        const at: number = Math.min(1, Math.max(0, u + du));
         slots.push(
           registerScale(at, (row: ISweepSectionRow | undefined): void => {
             let r: number = 0;
@@ -173,10 +167,10 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
             for (const [dv, wv] of around) {
               const value: number =
                 row === undefined
-                  ? surface.profile(at, v + dv!)
-                  : row.profile(v + dv!);
-              positive ||= wu! > 0 && wv! > 0 && value > 0;
-              r += wu! * wv! * value;
+                  ? surface.profile(at, v + dv)
+                  : row.profile(v + dv);
+              positive ||= value > 0;
+              r += wu * wv * value;
             }
             if (r < 0 || (positive && r === 0) || overflowsBinary64(r))
               throw new Error("averaged sweep radius is not representable");
@@ -267,10 +261,19 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
         const ax: number = (scratch[9]! - scratch[6]!) / span;
         const ay: number = (scratch[10]! - scratch[7]!) / span;
         const az: number = (scratch[11]! - scratch[8]!) / span;
-        const nx: number = ry * az - rz * ay;
-        const ny: number = rz * ax - rx * az;
-        const nz: number = rx * ay - ry * ax;
-        const size: number = Math.hypot(nx, ny, nz);
+        // A path that turns back stands still at that point and keeps its direction.
+        let reach: number = 0;
+        for (const value of scratch) reach = Math.max(reach, Math.abs(value));
+        const still: boolean =
+          hypotBinary64(ax, ay, az) * span <= weldDistance(reach);
+        const along: number = definition.frame + 9;
+        const dx: number = still ? rig.frames[along]! : ax;
+        const dy: number = still ? rig.frames[along + 1]! : ay;
+        const dz: number = still ? rig.frames[along + 2]! : az;
+        const nx: number = ry * dz - rz * dy;
+        const ny: number = rz * dx - rx * dz;
+        const nz: number = rx * dy - ry * dx;
+        const size: number = hypotBinary64(nx, ny, nz);
         if (size <= 0 || overflowsBinary64(size))
           throw new Error("sweep probe is not representable");
         const o: number = 6 * p;
@@ -346,7 +349,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
   };
   // the posed sweep: spine, orientation and, with joint stations, volume
   function bind(
-    bones: IRigSweepBindBones,
+    bones: IAutoMovieRigSweep.IPropsBinding,
   ): (motion: IAutoMovieBoneBuffer | null) => void {
     const n: number = sweep.spine.points.length;
     const s: number = sweep.stations.length;
@@ -383,12 +386,12 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
       const q: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
       planes.set([q.x, q.y, q.z, q.w], 4 * k);
     });
-    const turned: Float64Array = new Float64Array(8);
-    const joints: boolean[] = bones.stations.map(
-      (b: number[]): boolean => b.length === 2,
-    );
+    const weights: number[][] = bones.stations.map((shares): number[] => shares.map(({ weight }) => weight));
+    const joints: boolean[] = weights.map(({ length }): boolean => length > 1);
+    const turned: Float64Array = new Float64Array(4 * Math.max(...weights.map(({ length }) => length)));
+    const { volumeDeviation }: typeof props = props;
     const volume: (() => number) | null =
-      props.preserveVolume && joints.some((j: boolean): boolean => j)
+      volumeDeviation !== undefined && joints.some((j: boolean): boolean => j)
         ? preserveSweepVolume({
             surface,
             orientation,
@@ -396,7 +399,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
             scaleU,
             girth,
             scales: rig.scales,
-            writeFrame,
+            deviation: volumeDeviation,
           })
         : null;
     return (motion: IAutoMovieBoneBuffer | null): void => {
@@ -416,11 +419,11 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
       motion.turn(last, ends, 6, transport.end, 0);
       transport.update();
       for (let k: number = 0; k < s; ++k) {
-        const pair: number[] = bones.stations[k]!;
-        for (let j: number = 0; j < pair.length; ++j) {
+        const shares: IAutoMovieRigSweep.IStationShare[] = bones.stations[k]!;
+        for (let j: number = 0; j < shares.length; ++j) {
           multiplyQuaternionRows(
             motion.rotations,
-            4 * pair[j]!,
+            4 * shares[j]!.bone,
             planes,
             4 * k,
             turned,
@@ -428,19 +431,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
           );
           normalizeQuaternionRow(turned, 4 * j);
         }
-        if (pair.length === 2)
-          slerpQuaternionRows(
-            turned,
-            0,
-            turned,
-            4,
-            0.5,
-            orientation.rotations,
-            4 * k,
-          );
-        else
-          for (let a: number = 0; a < 4; ++a)
-            orientation.rotations[4 * k + a] = turned[a]!;
+        blendQuaternionRows(turned, weights[k]!, orientation.rotations, 4 * k);
       }
       orientation.update();
       for (let f: number = 0; f < frameU.length; ++f)

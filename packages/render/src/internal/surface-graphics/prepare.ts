@@ -1,16 +1,17 @@
+import { AutoMovieFilmRenderNode } from "@automovie/film";
 import {
   AutoMovieGeometryAffordanceArticulation,
   AutoMovieGeometryRenderTexture,
+  AutoMovieGeometryTypography,
 } from "@automovie/geometry";
-import { AutoMovieFilmRenderNode } from "@automovie/film";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieConstraintError,
   IAutoMovieFilmOptics,
   IAutoMovieFont,
   IAutoMovieGeometryError,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieSurfaceGraphicLayerImage,
@@ -23,16 +24,20 @@ import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/ma
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
 import { decodeFontSources } from "../font-decoding/decodeFontSources";
+import { loadBrowserFonts } from "../font-decoding/loadBrowserFonts";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { assignTextureColorSpace } from "../material-textures/assignTextureColorSpace";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
@@ -40,6 +45,7 @@ import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
+import { followSurfaceGraphic } from "./followSurfaceGraphic";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
 import { readSurfaceRelief } from "./readSurfaceRelief";
 import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
@@ -52,14 +58,17 @@ import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
  * carry the whole face. A
  * fixed surface rides the mounted model root. An articulated surface rides
  * its built rigid part, keeping the authored model-rest reading frame even
- * when that part is already posed.
+ * when that part is already posed. On a surface that bends, such as a shirt, the
+ * graphic bends with it.
  *
  * Each root holds one group per key, clipped to a declared outline. Use the
  * returned `apply` to select the key at a shot-local second. Each placed prop
  * keeps its own key state.
  *
- * Listed fonts decode before graphics are built. Text with no font uses the
- * system UI font. Images carried by the model decode from their PNG bytes.
+ * Listed fonts decode before graphics are built. The browser holds those of a
+ * text whose letters it has to shape until the shot retires. Text with no font
+ * uses the system UI font, with a warning that another host may draw other
+ * letters. Images carried by the model decode from their PNG bytes.
  * Other images use the supplied loader. Textures use sRGB and start with the
  * image's top row at the face's top.
  *
@@ -98,6 +107,7 @@ export async function prepare(
   const activeTracks: IAutoMovieSurfaceGraphicTrack[] = [];
   const feeds: ISurfaceGraphicFeed[] = [];
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
   // Whether the feed targets hold display-encoded pictures from the film
   // response stage, which their materials decode, or plain linear light.
@@ -114,18 +124,53 @@ export async function prepare(
   }
 
   try {
+    const files: Map<string, Uint8Array> = new Map();
     const decoded: Awaited<ReturnType<typeof decodeFontSources>> = await decodeFontSources(
       {
         sources: props.shot.fonts ?? [],
         ...(props.readFontAsset === undefined ? {} : { readAsset: props.readFontAsset }),
       },
+      files,
     );
     if (!decoded.success) errors.push(...decoded.errors);
     const fonts: Map<string, IAutoMovieFont> = decoded.value ?? new Map();
+    const shaped: Set<string> = new Set();
+    for (const { graphic } of tracks.flatMap(({ keys }) => keys))
+      for (const layer of graphic.layers)
+        if (
+          layer.kind === "text" &&
+          layer.font !== undefined &&
+          AutoMovieGeometryTypography.needsShaping(layer.text)
+        )
+          for (const id of [layer.font, ...(layer.fallbacks ?? [])]) shaped.add(id);
+    const { families, errors: untaken }: Awaited<ReturnType<typeof loadBrowserFonts>> =
+      await loadBrowserFonts({
+        ids: shaped,
+        files,
+        sources: props.shot.fonts ?? [],
+        owned,
+      });
+    errors.push(...untaken);
     for (const [trackIndex, track] of tracks.entries()) {
       const path: string = `$input.shot.surfaceGraphics[${trackIndex}]`;
-      function tell(field: string, value: unknown, expected: string, reason: string, fix: string, kind: "type" | "range" = "type"): void {
-        errors.push({ domain: "constraint", kind, severity: "error", path: `${path}.${field}`, value, expected, reason, fix });
+      function tell(
+        field: string,
+        value: unknown,
+        expected: string,
+        reason: string,
+        fix: string,
+        kind: "type" | "range" = "type",
+      ): void {
+        errors.push({
+          domain: "constraint",
+          kind,
+          severity: "error",
+          path: `${path}.${field}`,
+          value,
+          expected,
+          reason,
+          fix,
+        });
       }
       const label: string =
         AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName(
@@ -138,31 +183,43 @@ export async function prepare(
       const object: IAutoMovieRenderModelObject | undefined = props.resolveNode(
         track.node,
       );
-      const surface: IAutoMovieAffordance | undefined = (
+      const surface: IAutoMovieModelPlace | undefined = (
         model?.affordances ?? []
       ).find(
-        (entry: IAutoMovieAffordance): boolean => entry.id === track.surface,
+        (entry: IAutoMovieModelPlace): boolean => entry.id === track.surface,
       );
       if (model === undefined) {
-        tell("node", track.node, "A scene node naming a declared model",
+        tell(
+          "node",
+          track.node,
+          "A scene node naming a declared model",
           `Surface graphic "${label}" has no declared prop model`,
-          "Name a staged model that carries the graphic's reading surface.");
+          "Name a staged model that carries the graphic's reading surface.",
+        );
         continue;
       }
       if (object === undefined) {
-        tell("node", track.node, "A scene node whose model is mounted.",
+        tell(
+          "node",
+          track.node,
+          "A scene node whose model is mounted.",
           `Surface graphic "${label}" has no mounted prop model`,
-          "Mount the prop before its graphics.");
+          "Mount the prop before its graphics.",
+        );
         continue;
       }
       if (
-        surface?.kind !== "surface" ||
-        surface.width! <= 0 ||
-        surface.depth! <= 0
+        surface === undefined ||
+        !(surface.width! > 0) ||
+        !(surface.depth! > 0)
       ) {
-        tell("surface", track.surface, "A model surface with a positive width and depth.",
-          `Surface graphic "${label}" names no sized "surface" affordance of model "${model.id}"`,
-          "Name a sized surface on the intended prop model.");
+        tell(
+          "surface",
+          track.surface,
+          "A model surface with a positive width and depth.",
+          `Surface graphic "${label}" names no contact with a width and a depth on model "${model.id}"`,
+          "Name a sized surface on the intended prop model.",
+        );
         continue;
       }
 
@@ -172,16 +229,21 @@ export async function prepare(
           model.affordances,
           model.parts,
         );
-      const rigid: THREE.Object3D | undefined = carrier && object.parts.get(carrier.id);
+      const rigid: THREE.Object3D | undefined = carrier &&
+        object.parts.get(carrier.id);
       if (surface.rides !== undefined && rigid === undefined)
         tell("surface", track.surface, "A surface on a part that is built and moves.",
           `Surface graphic "${label}" stands on its prop, because the articulation "${surface.rides}" has no built rigid carrier`,
           "Name a built part in the articulation.");
-      const parent: THREE.Object3D = surface.rides === undefined ? object.object : rigid ?? object.object;
+      const parent: THREE.Object3D = surface.rides === undefined
+        ? object.object
+        : (rigid ?? object.object);
 
       /** The raster of a feed, no longer than the renderer stores. */
       const edge: number = props.capabilities?.textureEdge ?? Infinity;
-      function rasterOf(layer: IAutoMovieSurfaceGraphicLayerFeed): { readonly width: number; readonly height: number; readonly long: number } {
+      function rasterOf(
+        layer: IAutoMovieSurfaceGraphicLayerFeed,
+      ): { readonly width: number; readonly height: number; readonly long: number } {
         const wide: number = AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
           layer,
           surface!.width!,
@@ -215,17 +277,23 @@ export async function prepare(
           const id: string = surfaceGraphicImageKey(model, layer.asset);
           if (!textures.has(id) && !images.has(id)) images.set(id, layer);
         }
+      const faults: IDrawFault[] = [];
       for (const [id, layer] of images) {
         let texture: THREE.Texture;
         try {
           texture = await loadSurfaceGraphicImage(model, layer, label, props);
         } catch (error) {
-          tell("keys", layer.asset, "An image that can be read.",
+          tell(
+            "keys",
+            layer.asset,
+            "An image that can be read.",
             `Surface graphic "${label}" leaves out the image "${layer.asset}": ${error instanceof Error ? error.message : String(error)}`,
-            "Carry the image in the model, or supply a loader that finds it.");
+            "Carry the image in the model, or supply a loader that finds it.",
+          );
           continue;
         }
         textures.set(id, texture);
+        faults.push(...readDrawFaults(texture));
         // Surface images are sRGB with their first row at v = 0.
         assignTextureColorSpace(texture, THREE.SRGBColorSpace);
         texture.flipY = false;
@@ -235,10 +303,12 @@ export async function prepare(
       const root: THREE.Group = new THREE.Group();
       root.name = label;
       root.userData[SURFACE_GRAPHIC_KEY] = true;
+      for (const fault of faults) setDrawFault(root, fault);
       const { translation, rotation }: typeof surface.frame = surface.frame;
       root.position.set(translation.x, translation.y, translation.z);
       root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
-      if (carrier !== undefined && carrier.transform !== null && (surface.rides === undefined || rigid !== undefined) &&
+      if (carrier !== undefined && carrier.transform !== null && (surface.rides === undefined ||
+        rigid !== undefined) &&
           !bindSurfaceGraphicReadingFrame(root, carrier.transform))
         tell("surface", track.surface, "A surface on a part with an extent along every axis.",
           `Surface graphic "${label}" rides the part "${carrier.id}", whose scale of 0 leaves no place for it`,
@@ -246,8 +316,13 @@ export async function prepare(
       parent.add(root);
       roots.push(root);
       const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
-        parent, root, surface.width!, surface.depth!, surface.outline,
+        parent,
+        root,
+        surface.width!,
+        surface.depth!,
+        surface.outline,
       );
+      const sheets: ISurfaceGraphicSheet[] = [];
       const groups: THREE.Group[] = track.keys.map(
         (
           key: IAutoMovieSurfaceGraphicTrack["keys"][number],
@@ -293,13 +368,15 @@ export async function prepare(
             ...(surface.outline === undefined
               ? {}
               : { outline: surface.outline }),
-            ...(relief === undefined ? {} : { relief }),
+            ...(relief === undefined ? {} : { relief, sheets }),
             image: (asset: string): THREE.Texture | undefined =>
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
+            families,
             owned,
           });
           if (!built.success) errors.push(...built.errors);
+          warnings.push(...(built.warnings ?? []));
           const group: THREE.Group = built.value;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.mesh = meshes[index]!;
@@ -314,6 +391,7 @@ export async function prepare(
           return group;
         },
       );
+      if (relief !== undefined) followSurfaceGraphic(root, relief, sheets);
       keyGroups.push(groups);
       activeTracks.push(track);
     }
@@ -325,7 +403,8 @@ export async function prepare(
   let disposed: boolean = false;
   const mounted: IAutoMovieRenderSurfaceGraphicsObject = {
     apply: (view): void => {
-      if (view.shotId !== props.shot.id) throw new RangeError("Unexpected surface graphic shot");
+      if (view.shotId !== props.shot.id)
+        throw new RangeError("Unexpected surface graphic shot");
       for (const [index, track] of activeTracks.entries()) {
         const shown: number | undefined = view.surfaceGraphics.find((item) =>
           item.node === track.node && item.surface === track.surface)?.key;
@@ -335,7 +414,8 @@ export async function prepare(
           code: "graphic-key-unknown",
           message: `The surface "${track.surface}" of "${track.node}" shows no graphic: it has no key ${shown ?? "for this moment"}.`,
         });
-        for (const [key, group] of keyGroups[index]!.entries()) group.visible = key === shown;
+        for (const [key, group] of keyGroups[index]!.entries())
+          group.visible = key === shown;
       }
     },
     renderFeeds: (
@@ -417,6 +497,6 @@ export async function prepare(
     },
   };
   return errors.length === 0
-    ? { success: true, value: mounted }
-    : { success: false, value: roots.length === 0 ? null : mounted, errors };
+    ? { success: true, value: mounted, warnings }
+    : { success: false, value: roots.length === 0 ? null : mounted, errors, warnings };
 }

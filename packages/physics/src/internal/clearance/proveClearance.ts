@@ -1,4 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceFinding } from "./IClearanceFinding";
@@ -21,9 +25,6 @@ const SLACK: number = 0.001;
 /** Share of a parameter at which halving ends when the request states no resolution. */
 const RESOLUTION: number = 1 / 1_048_576;
 
-/** Share of the slack by which a loop may be open and count as closed. */
-const LOOP_SHARE: number = 0.1;
-
 /**
  * Prove each pair over the domain.
  *
@@ -36,31 +37,64 @@ export function proveClearance(
   const { bodies, pairs } = asked;
   const { faults: broken, links } = bodies;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  for (const [list, listed] of [["pairs", pairs], ["closed", asked.closed ?? []]] as const)
+  for (
+    const [list, listed] of
+    [["pairs", pairs], ["closed", asked.closed ?? []]] as const
+  )
     for (const [number, { a, b }] of listed.entries())
       for (const [side, link] of [["a", a], ["b", b]] as const)
         if (links[link] === undefined)
           refuse("reference", [list, number, side], link, `The number of one of the ${links.length} links`, `Number ${number} of the ${list} names link ${link}, and there are ${links.length} links.`, "Name a link that was prepared.");
   const slack: number = asked.slack > 0 ? asked.slack : SLACK;
-  if (slack !== asked.slack) refuse("range", ["slack"], asked.slack, "A length above 0", `The slack is ${asked.slack}, and without one a pair that touches is halved without an end. ${SLACK} m is taken.`, "Give a slack above 0.");
-  const domain: AutoMoviePhysicsClearanceProof.IProps["domain"] = asked.domain.map((range, k) => {
-    const { from, to } = range;
-    if (from <= to) return range;
-    refuse("range", ["domain", k], [from, to], "A range whose first end is not the greater one", `Parameter ${k} runs from ${from} to ${to}.`, "Exchange the two ends.");
-    return { ...range, from: to, to: from };
-  });
-  const isRange: boolean = domain.every(({ from, to }) => Number.isFinite(from) && Number.isFinite(to));
-  const resolution: Float64Array = Float64Array.from(domain, ({ from, to }, k) => {
-    if (asked.resolution[k]! > 0) return asked.resolution[k]!;
-    refuse("range", ["resolution", k], k < asked.resolution.length ? asked.resolution[k]! : null, "A width above 0 for each parameter", `Parameter ${k} has no width at which halving ends. The part ${RESOLUTION} of its range is taken.`, "Give one resolution above 0 for each parameter.");
-    return RESOLUTION * (to - from) || 1;
-  });
+  if (slack !== asked.slack)
+    refuse("range", ["slack"], asked.slack, "A length above 0", `The slack is ${asked.slack}, and without one a pair that touches is halved without an end. ${SLACK} m is taken.`, "Give a slack above 0.");
+  const domain: AutoMoviePhysicsClearanceProof.IProps["domain"] = asked.domain.map(
+    (range, k) => {
+      const { from, to } = range;
+      if (from <= to) return range;
+      refuse(
+        "range",
+        ["domain", k],
+        [from, to],
+        "A range whose first end is not the greater one",
+        `Parameter ${k} runs from ${from} to ${to}.`,
+        "Exchange the two ends.",
+      );
+      return { ...range, from: to, to: from };
+    },
+  );
+  const isRange: boolean = domain.every(
+    ({ from, to }) => Number.isFinite(from) && Number.isFinite(to),
+  );
+  const resolution: Float64Array = Float64Array.from(
+    domain,
+    ({ from, to }, k) => {
+      if (asked.resolution[k]! > 0) return asked.resolution[k]!;
+      refuse(
+        "range",
+        ["resolution", k],
+        k < asked.resolution.length ? asked.resolution[k]! : null,
+        "A width above 0 for each parameter",
+        `Parameter ${k} has no width at which halving ends. The part ${RESOLUTION} of its range is taken.`,
+        "Give one resolution above 0 for each parameter.",
+      );
+      return RESOLUTION * (to - from) || 1;
+    },
+  );
   const { bend, ...rest } = asked;
-  if (domain.length !== 1 && asked.until === "first") refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
-  if (domain.length !== 1 && bend !== undefined) refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters, so they are not read.`, "Leave out the speeds.");
-  const until: AutoMoviePhysicsClearanceProof.IProps["until"] = domain.length === 1 ? asked.until : "whole";
+  if (domain.length !== 1 && asked.until === "first")
+    refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
+  if (domain.length !== 1 && bend !== undefined)
+    refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters, so they are not read.`, "Leave out the speeds.");
+  const until: AutoMoviePhysicsClearanceProof.IProps["until"] = domain.length === 1
+    ? asked.until
+    : "whole";
   const props: AutoMoviePhysicsClearanceProof.IProps = {
-    ...rest, slack, domain, resolution, until,
+    ...rest,
+    slack,
+    domain,
+    resolution,
+    until,
     ...(asked.closed && { closed: asked.closed.filter(({ a, b }) => links[a] && links[b]) }),
     ...(domain.length === 1 && bend && { bend }),
   };
@@ -69,14 +103,28 @@ export function proveClearance(
   const parts: Map<number, IClearancePart> = new Map();
   const faults: (string | null)[] = pairs.map((pair) => {
     if (!isRange) return "A parameter has a range that is no number.";
-    const lost: number | undefined = [pair.a, pair.b].find((link) => links[link] === undefined);
+    const lost: number | undefined = [pair.a, pair.b].find(
+      (link) => links[link] === undefined,
+    );
     if (lost !== undefined) return `There is no link ${lost}.`;
-    return pair.type === "measured" ? null : broken[pair.a] ?? broken[pair.b] ?? faultOf(pair);
+    return pair.type === "measured"
+      ? null
+      : (broken[pair.a] ?? broken[pair.b] ?? faultOf(pair));
   });
   const tested: IClearancePair[] = [];
-  for (const [number, pair] of pairs.entries()) if (faults[number] === null) tested.push(prepare(pair, number));
-  const closed: readonly IClearancePair[] = props.closed === undefined ? [] : props.closed.map(prepare);
-  const findings: IClearanceFinding[] = tested.map(() => ({ least: Infinity, admitted: false, done: false, unbound: false, deepest: 0, spans: [] }));
+  for (const [number, pair] of pairs.entries())
+    if (faults[number] === null) tested.push(prepare(pair, number));
+  const closed: readonly IClearancePair[] = props.closed === undefined
+    ? []
+    : props.closed.map(prepare);
+  const findings: IClearanceFinding[] = tested.map(() => ({
+    least: Infinity,
+    admitted: false,
+    done: false,
+    unbound: false,
+    deepest: 0,
+    spans: [],
+  }));
   const walk: IClearanceWalk = {
     props,
     links,
@@ -84,16 +132,25 @@ export function proveClearance(
     closed,
     open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
-    work: createClearanceWorkspace([...parts.values()].flatMap(({ solids }) => solids)),
+    work: createClearanceWorkspace(
+      [...parts.values()].flatMap(({ solids }) => solids),
+    ),
     met: false,
   };
-  const enough: boolean = tested.length === 0 || (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
-  const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((_, number) => {
+  const enough: boolean = tested.length === 0 ||
+    (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
+  const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((
+    _,
+    number,
+  ) => {
     const fault: string | null = faults[number]!;
-    if (fault !== null) return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
+    if (fault !== null)
+      return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
     return conclude(number, tested.findIndex((pair) => pair.number === number), enough);
   });
-  return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+  return errors.length > 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 
   function refuse(
     kind: AutoMovieStagingFindingKind,
@@ -103,7 +160,16 @@ export function proveClearance(
     reason: string,
     fix: string,
   ): void {
-    errors.push(clearanceFinding("AutoMoviePhysicsClearanceProof.prove", { kind, segments, value, expected, reason, fix }));
+    errors.push(
+      clearanceFinding("AutoMoviePhysicsClearanceProof.prove", {
+        kind,
+        segments,
+        value,
+        expected,
+        reason,
+        fix,
+      }),
+    );
   }
 
   function partOf(link: number): IClearancePart {
@@ -116,45 +182,90 @@ export function proveClearance(
 
   function faultOf(pair: AutoMoviePhysicsClearanceProof.IPair): string | null {
     const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
-    if (first.length === 0 || second.length === 0) return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
+    if (first.length === 0 || second.length === 0)
+      return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
     const fault: string | null = clearanceFault(pair.type, first, second);
     if (fault !== null || pair.type === "inside") return fault;
     return proofFault(pair, partOf(pair.a), partOf(pair.b), slack);
   }
 
-  function prepare(pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured, number: number): IClearancePair {
-    const a: IClearancePart = pair.type === "measured" ? around(pair.a, pair.ballA) : partOf(pair.a);
-    const b: IClearancePart = pair.type === "measured" ? around(pair.b, pair.ballB) : partOf(pair.b);
+  function prepare(
+    pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured,
+    number: number,
+  ): IClearancePair {
+    const a: IClearancePart = pair.type === "measured"
+      ? around(pair.a, pair.ballA)
+      : partOf(pair.a);
+    const b: IClearancePart = pair.type === "measured"
+      ? around(pair.b, pair.ballB)
+      : partOf(pair.b);
     return {
-      number, type: pair.type, a, b, gap: pair.gap,
+      number,
+      type: pair.type,
+      a,
+      b,
+      gap: pair.gap,
       balls: Float64Array.of(...a.ball, ...b.ball),
       common: walkToCommonLink(parents, pair.a, pair.b),
       read: pair.type === "measured" ? pair.read : null,
     };
   }
 
-  function around(link: number, { centre: { x, y, z }, radius }: AutoMoviePhysicsClearanceProof.IBall): IClearancePart {
-    return { link, solids: [], ball: Float64Array.of(x, y, z, radius), hull: null, span: 0, axes: null };
+  function around(
+    link: number,
+    { centre: { x, y, z }, radius }: AutoMoviePhysicsClearanceProof.IBall,
+  ): IClearancePart {
+    return {
+      link,
+      solids: [],
+      ball: Float64Array.of(x, y, z, radius),
+      hull: null,
+      span: 0,
+      axes: null,
+    };
   }
 
-  function conclude(number: number, index: number, whole: boolean): AutoMoviePhysicsClearanceProof.IAnswer {
+  function conclude(
+    number: number,
+    index: number,
+    whole: boolean,
+  ): AutoMoviePhysicsClearanceProof.IAnswer {
     const { least, admitted, unbound, spans } = findings[index]!;
     const { gap }: IClearancePair = tested[index]!;
-    if (unbound) return { pair: number, type: "untested", least: -Infinity, spans: [], reason: "No bound of the motion of these two links exists." };
-    if (!admitted) return { pair: number, type: "undecided", least: -Infinity, spans: [], reason: "No pose of the domain is admitted." };
-    const type: "clear" | "below" | "undecided" = spans.length === 0 ? "clear" : spans.some(({ worst }) => worst !== null) ? "below" : "undecided";
+    if (unbound)
+      return { pair: number, type: "untested", least: -Infinity, spans: [], reason: "No bound of the motion of these two links exists." };
+    if (!admitted)
+      return { pair: number, type: "undecided", least: -Infinity, spans: [], reason: "No pose of the domain is admitted." };
+    const type: "clear" | "below" | "undecided" = spans.length === 0
+      ? "clear"
+      : spans.some(({ worst }) => worst !== null)
+        ? "below"
+        : "undecided";
     return {
       pair: number,
       type,
       least: least + gap,
-      spans: domain.length === 1 ? joinUnproven([...spans].sort((one, other) => one.from[0]! - other.from[0]!)) : spans,
+      spans: domain.length === 1
+        ? joinUnproven(
+            [...spans].sort((one, other) => one.from[0]! - other.from[0]!),
+          )
+        : spans,
       reason: reasonOf(type, whole),
     };
   }
 
-  function reasonOf(type: "clear" | "below" | "undecided", whole: boolean): string | null {
-    if (type === "clear") return walk.met ? null : "No admitted pose was found, though none is ruled out as finely as it was looked for. Every one that exists keeps the gap.";
+  function reasonOf(
+    type: "clear" | "below" | "undecided",
+    whole: boolean,
+  ): string | null {
+    if (type === "clear")
+      return walk.met ? null : "No admitted pose was found, though none is ruled out as finely as it was looked for. Every one that exists keeps the gap.";
     if (type === "below") return null;
-    return whole ? "The distances of these solids, or the pose, are not known well enough to tell." : `The ${props.most} poses were used up.`;
+    return whole
+      ? "The distances of these solids, or the pose, are not known well enough to tell."
+      : `The ${props.most} poses were used up.`;
   }
 }
+
+/** Share of the slack by which a loop may be open and count as closed. */
+const LOOP_SHARE: number = 0.1;

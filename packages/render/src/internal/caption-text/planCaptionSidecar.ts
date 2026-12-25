@@ -2,13 +2,13 @@ import type {
   IAutoMovieBeatCaption,
   IAutoMovieCaptionEntry,
   IAutoMovieCaptionSidecar,
-  IAutoMoviePlanCaptionSidecarProps,
   IAutoMovieCompilerFilm,
+  IAutoMoviePlanCaptionSidecarProps,
 } from "@automovie/interface";
 
 import { productionSchedule } from "../production-scheduling/productionSchedule";
-import { shownSource } from "../production-scheduling/shownSource";
 import { shotBeat } from "../production-scheduling/shotBeat";
+import { shownSource } from "../production-scheduling/shownSource";
 import { buildBeatCaptions } from "./buildBeatCaptions";
 
 /**
@@ -19,9 +19,13 @@ import { buildBeatCaptions } from "./buildBeatCaptions";
 export function planCaptionSidecar(
   props: IAutoMoviePlanCaptionSidecarProps,
 ): IAutoMovieCaptionSidecar {
-  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(props.production);
+  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
+    props.production,
+  );
   const fps: number = schedule.rate.numerator / schedule.rate.denominator;
-  const captions: Map<string, IAutoMovieBeatCaption> = buildBeatCaptions(props.script);
+  const captions: Map<string, IAutoMovieBeatCaption> = buildBeatCaptions(
+    props.script,
+  );
   const entries: IAutoMovieCaptionEntry[] = [];
   schedule.frames.forEach((sample: IAutoMovieCompilerFilm.IFrame): void => {
     const frame: number = sample.index;
@@ -48,5 +52,10 @@ export function planCaptionSidecar(
       slug: authored?.slug ?? null,
     });
   });
-  return { target: props.production.sequenceId, fps, frameCount: schedule.frames.length, entries };
+  return {
+    target: props.production.sequenceId,
+    fps,
+    frameCount: schedule.frames.length,
+    entries,
+  };
 }

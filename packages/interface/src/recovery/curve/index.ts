@@ -18,6 +18,7 @@ export type * from "./IAutoMovieRecoveryHermiteCurve";
 export type * from "./IAutoMovieRecoveryNativeCurveOwner";
 export type * from "./IAutoMovieRecoveryOpenCurveGroup";
 export type * from "./IAutoMovieRecoveryOpenCurvePair";
+export type * from "./IAutoMovieRecoveryOpenCurveTip";
 export type * from "./IAutoMovieRecoveryOrderedContour";
 export type * from "./IAutoMovieRecoverySavedCurveBinding";
 export type * from "./IAutoMovieRecoverySourcePortReferenceCurve";

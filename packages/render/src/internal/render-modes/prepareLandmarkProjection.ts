@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { ILandmarkFrame } from "./ILandmarkFrame";
-import type { IPoseLandmarks } from "./IPoseLandmarks";
+import type { ILandmarkPixel } from "./ILandmarkPixel";
 
 /**
  * What gives the pixel of a world point through the frame's camera, also one
@@ -13,13 +13,13 @@ export function prepareLandmarkProjection({
   height,
 }: Pick<ILandmarkFrame, "camera" | "width" | "height">): (
   point: THREE.Vector3,
-) => IPoseLandmarks.IPixel | null {
+) => ILandmarkPixel | null {
   const matrix: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
     camera.projectionMatrix,
     camera.matrixWorldInverse,
   );
   const clip: THREE.Vector4 = new THREE.Vector4();
-  return ({ x, y, z }: THREE.Vector3): IPoseLandmarks.IPixel | null => {
+  return ({ x, y, z }: THREE.Vector3): ILandmarkPixel | null => {
     clip.set(x, y, z, 1).applyMatrix4(matrix);
     if (clip.w <= 1e-9) return null;
     return {

@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
-/** Public operations for Auto Movie Archetype Pulling Boat. */
+/** Declares a launch rowed by two people on each thwart. */
 export namespace AutoMovieArchetypePullingBoat {
   /**
    * Pulling boat.

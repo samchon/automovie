@@ -12,18 +12,9 @@ import type { IDeliveryVideoDetector } from "./IDeliveryVideoDetector";
 import type { IDeliveryVideoFrame } from "./IDeliveryVideoFrame";
 import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
 import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
+import { createUnlistedAudio } from "./createUnlistedAudio";
 import { isDeliveryRatio } from "./isDeliveryRatio";
 import { readDeliveryVideoMarkers } from "./readDeliveryVideoMarkers";
-
-const STREAM_LINE_RE: RegExp =
-  /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u;
-const SHOWINFO_PREFIX_RE: RegExp = /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u;
-const TIMEBASE_CONFIG_RE: RegExp = /^config in time_base:\s*(\d+)\/(\d+),/u;
-const SHOWINFO_ROW_RE: RegExp =
-  /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u;
-const METADATA_PREFIX_RE: RegExp = /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u;
-const METADATA_FRAME_RE: RegExp = /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u;
-const METADATA_ENTRY_RE: RegExp = /^([^=\s]+)=(\S+)$/u;
 
 /**
  * Parse native decode records as they arrive. Retain the frame clocks
@@ -44,7 +35,7 @@ export function createDeliveryVideoLog(
     transitions.set(detector.end, { detector, edge: "end" });
   }
   let videoIndex: number | undefined;
-  let audioIndex: number | undefined;
+  const audioIndices: number[] = [];
   let listingInput: boolean = false;
   let inputListed: boolean = false;
   let timeBase: IAutoMovieDeliveryContentAudit.Ratio | undefined;
@@ -71,7 +62,7 @@ export function createDeliveryVideoLog(
       if (match !== null) {
         const index: number = Number(match[1]);
         if (match[2] === "Video") videoIndex ??= index;
-        if (match[2] === "Audio") audioIndex ??= index;
+        if (match[2] === "Audio") audioIndices.push(index);
       }
     }
 
@@ -124,21 +115,19 @@ export function createDeliveryVideoLog(
   }
 
   async function finish(
-    expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameRate" | "frameCount">,
+    expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameRate" | "frameCount" | "sounds">,
   ): Promise<IDeliveryDecode> {
-    const audio: IAutoMovieDeliveryContentAudit.IStream =
-      !inputListed || audioIndex !== undefined
-        ? {
-            success: false,
-            type: "uncovered",
-            reason: inputListed
-              ? "The listed audio stream has not been decoded"
-              : "The delivery input stream listing was incomplete",
-          }
-        : { success: false, type: "missing" };
-    const inventory: Pick<IDeliveryDecode, "audio" | "audioIndex"> = {
-      audio,
-      ...(audioIndex === undefined ? {} : { audioIndex }),
+    const inventory: Pick<IDeliveryDecode, "audio" | "audioIndices"> = {
+      audio: inputListed
+        ? audioIndices.map(
+            (): IAutoMovieDeliveryContentAudit.IStream => ({
+              success: false,
+              type: "uncovered",
+              reason: "The listed audio stream has not been decoded",
+            }),
+          )
+        : createUnlistedAudio(expected),
+      audioIndices,
     };
     if (inputListed && videoIndex === undefined)
       return { video: { success: false, type: "missing" }, ...inventory };
@@ -164,8 +153,11 @@ export function createDeliveryVideoLog(
 
     const clock: IAutoMovieFilmFrameClock =
       sharedClock ?? new AutoMovieFilmFrameClock();
-    const rate: IAutoMovieProductionFrameRate | null = clock.rate(expected.frameRate).value;
-    const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+    const rate: IAutoMovieProductionFrameRate | null = clock.rate(
+      expected.frameRate,
+    ).value;
+    const step: number | null = rate &&
+      clock.ticksPerFrame(timeBase, rate).value;
     const continuous: boolean =
       frames.length === expected.frameCount &&
       step !== null &&
@@ -205,3 +197,13 @@ export function createDeliveryVideoLog(
 
   return { push, finish };
 }
+const STREAM_LINE_RE: RegExp =
+  /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u;
+const SHOWINFO_PREFIX_RE: RegExp = /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u;
+const TIMEBASE_CONFIG_RE: RegExp = /^config in time_base:\s*(\d+)\/(\d+),/u;
+const SHOWINFO_ROW_RE: RegExp =
+  /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u;
+const METADATA_PREFIX_RE: RegExp = /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u;
+const METADATA_FRAME_RE: RegExp = /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u;
+
+const METADATA_ENTRY_RE: RegExp = /^([^=\s]+)=(\S+)$/u;

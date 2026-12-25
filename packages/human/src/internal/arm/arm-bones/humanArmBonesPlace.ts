@@ -1,15 +1,14 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanArmBones,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanArmBones } from "../IHumanArmBones";
 import { HUMAN_ARM_BONES_RADIALE } from "./HUMAN_ARM_BONES_RADIALE";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "./HUMAN_ARM_BONES_STYLION_WRIST";
 
 /**
- * The landmarks from the shoulder centre, the bind's bone directions and
- * the two lengths.
+ * The joints from the shoulder's centre, the bones' directions in the bind and
+ * the two lengths. The elbow lies above radiale and the wrist past stylion, both
+ * on the line of the forearm.
  *
  * @param shoulder Glenohumeral centre, left frame.
  * @param upper Unit direction of the humerus in the bind.
@@ -25,7 +24,7 @@ export function humanArmBonesPlace(
   acromionRadiale: number,
   radialeStylion: number,
   acromionProjection: number,
-): IAutoMovieHumanArmBones.IBones {
+): IHumanArmBones.IBones {
   if (acromionRadiale <= 0 || radialeStylion <= 0)
     throw new Error(
       "An arm needs positive acromion-radiale and radiale-stylion lengths",
@@ -42,32 +41,14 @@ export function humanArmBonesPlace(
     shoulder,
     AutoMovieGeometrySolidVector.scale(upper, humerus),
   );
-  const radiale: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
-    elbow,
-    AutoMovieGeometrySolidVector.scale(
-      lower,
-      HUMAN_ARM_BONES_RADIALE * acromionRadiale,
-    ),
-  );
-  const stylion: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
-    radiale,
-    AutoMovieGeometrySolidVector.scale(lower, radialeStylion),
-  );
-  const wrist: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
-    stylion,
-    AutoMovieGeometrySolidVector.scale(lower, HUMAN_ARM_BONES_STYLION_WRIST),
-  );
+  const forearm: number =
+    HUMAN_ARM_BONES_RADIALE * acromionRadiale + radialeStylion + HUMAN_ARM_BONES_STYLION_WRIST;
   return {
     shoulder,
     elbow,
-    radiale,
-    stylion,
-    wrist,
-    upper,
-    lower,
-    humerus,
-    forearm: HUMAN_ARM_BONES_RADIALE * acromionRadiale + radialeStylion + HUMAN_ARM_BONES_STYLION_WRIST,
-    acromionRadiale,
-    acromionProjection,
+    wrist: AutoMovieGeometrySolidVector.add(
+      elbow,
+      AutoMovieGeometrySolidVector.scale(lower, forearm),
+    ),
   };
 }

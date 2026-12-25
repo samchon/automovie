@@ -5,13 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SHOT_BANDS } from "../../../internal/sport-implements/SHOT_BANDS";
 import { SHOT_REFERENCE } from "../../../internal/sport-implements/SHOT_REFERENCE";
 import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../../../internal/sport-implements/createShotArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Canonical producer and authoring contract for Shot. */
+/** Declares a shot for competition. */
 export namespace AutoMovieArchetypeShot {
   /**
    * The categories:
@@ -38,20 +39,30 @@ export namespace AutoMovieArchetypeShot {
   > = SHOT_REFERENCE;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `shot`: the ball.
+   */
+  export type Colored = "shot";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.shot;
+
+  /**
    * The parameters: the category, and any free dimension the author states, inside
    * the rule's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
-    /** Which category. */
-    kind: Kind;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+    /** Whose rules it keeps; its author's own where absent, who then states its sizes. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `shot` when absent. */
     id?: string;
   }
-
-  /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -83,4 +94,12 @@ export namespace AutoMovieArchetypeShot {
   > {
     return createShotArchetype(params, seed);
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      men: true,
+      women: true,
+    }),
+  } as const;
 }

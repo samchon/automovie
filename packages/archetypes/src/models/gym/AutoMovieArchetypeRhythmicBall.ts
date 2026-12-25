@@ -9,13 +9,14 @@ import type {
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../../internal/training-apparatus/createRhythmicBallArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the rhythmic ball archetype from its recipe. */
+/** The rubber ball of rhythmic gymnastics. */
 export namespace AutoMovieArchetypeRhythmicBall {
   /**
-   * A rubber competition ball for rhythmic gymnastics, filled with air: its mass
-   * lies in its skin. It rests at the origin.
-   * `grip` gives throws and catches its centre and diameter. `palm` marks the
+   * A rubber ball for rhythmic gymnastics, filled with air: its mass lies in its
+   * skin. It rests at the origin.
+   * `grip` gives throws and catches its centre and diameter. `push` marks the
    * lower pole where the upward-facing hand can bear the ball in a held pose.
    *
    * @param params The ball's mass, any other diameter, and its measured squeeze
@@ -40,17 +41,32 @@ export namespace AutoMovieArchetypeRhythmicBall {
    * - `grip`: the ball's centre, one radius above the floor, an unrotated frame
    *   where a hand closes round the ball's whole diameter; any turn is the same
    *   grasp.
-   * - `palm`: the ball's lowest point at the model's origin, where it rests on an
+   * - `push`: the ball's lowest point at the model's origin, where it rests on an
    *   open palm. Its `+Y` points down, out of the ball.
    */
-  export type Affordance = "grip" | "palm";
+  export type Affordance = "grip" | "push";
 
   /** Diameter in metres and mass in kilograms. */
   export type Dimension = "diameter" | "mass";
 
-  /** Fixed dimensions and the scene model id. */
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `ball`: all of it.
+   */
+  export type Colored = "ball";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.rhythmicBall;
+
+  /** The parameters: the ball's mass and what else its author states. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+
+    /** Kilograms. A competition ball weighs 400 g or more (World Gymnastics, RG 4). */
     mass: number;
 
     /** How deep the ball sinks under a measured load; rigid when absent. */
@@ -77,7 +93,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
     Record<Dimension, AutoMovieModelUnit>
   > = RHYTHMIC_BALL_UNITS;
 
-  /** Official diameter band. The rules specify only a lower mass limit. */
+  /** The norm's diameters. It names only a least mass, which is no band. */
   export const BANDS: Readonly<Record<"diameter", IAutoMovieModelBand>> =
     RHYTHMIC_BALL_BANDS;
 }

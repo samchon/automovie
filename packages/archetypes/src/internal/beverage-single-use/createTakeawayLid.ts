@@ -8,9 +8,8 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
+import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
-
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
 
 /** The lid of a takeaway cup by itself, its skirt standing at `Y` zero. */
 export function createTakeawayLid(
@@ -20,14 +19,15 @@ export function createTakeawayLid(
   AutoMovieArchetypeBeverageSingleUse.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, color, ...fixed } = params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.lid, ...build };
   const skirt = scaled<Dimension>(made.skirt, quantity<Dimension>("lidHeight"));
   const straw: boolean = params.strawDiameter !== undefined;
-  const { constraints, parts, connections, sites } = declareTakeawayLid({
+  const lid = declareTakeawayLid({
     rim: skirt,
     straw,
     build: made,
+    color: color ?? TAKEAWAY_CUP_COLORS.lid,
   });
   return {
     type: "model",
@@ -60,27 +60,26 @@ export function createTakeawayLid(
           },
         },
       },
-      constraints,
+      constraints: lid.constraints,
     },
-    parts,
-    connections,
+    parts: lid.parts,
+    connections: lid.connections,
+    relations: lid.relations,
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lidSkirt",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: sum<Dimension>(
           quantity<Dimension>("rimDiameter"),
           scaled(2, quantity<Dimension>("wallThickness")),
         ),
         length: skirt,
       },
-      ...sites,
+      ...lid.sites,
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),
@@ -89,3 +88,5 @@ export function createTakeawayLid(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;

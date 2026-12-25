@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { refitRayHierarchyBoxes } from "../mesh-ray-query/refitRayHierarchyBoxes";
-import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import { triangleDistance2 } from "../mesh-separation/triangleDistance2";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
 import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
@@ -30,6 +30,11 @@ import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
  * pair whose boxes meet is tested by the crossing query's strict predicate,
  * and, within `margin`, by whether the two faces point against each other and
  * lie within that distance (`triangleDistance2`).
+ *
+ * @reference [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh): a hit given
+ * to the caller while it traverses
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the refit of a
+ * moved model
  */
 export function prepareMeshSelfContact(
   mesh: IAutoMovieMesh,
@@ -200,9 +205,15 @@ export function prepareMeshSelfContact(
         const c0: number[] = nested[0]!;
         const c1: number[] = nested[1]!;
         const c2: number[] = nested[2]!;
-        c0[0] = flat[0]!; c0[1] = flat[1]!; c0[2] = flat[2]!;
-        c1[0] = flat[3]!; c1[1] = flat[4]!; c1[2] = flat[5]!;
-        c2[0] = flat[6]!; c2[1] = flat[7]!; c2[2] = flat[8]!;
+        c0[0] = flat[0]!;
+        c0[1] = flat[1]!;
+        c0[2] = flat[2]!;
+        c1[0] = flat[3]!;
+        c1[1] = flat[4]!;
+        c1[2] = flat[5]!;
+        c2[0] = flat[6]!;
+        c2[1] = flat[7]!;
+        c2[2] = flat[8]!;
       }
 
       // Separating-plane early rejection for overlapping-AABB pairs (Moller
@@ -245,10 +256,32 @@ export function prepareMeshSelfContact(
           ny = uz * vx - ux * vz;
           nz = ux * vy - uy * vx;
         }
-        const d0: number = (b0x - a0x) * nx + (b0y - a0y) * ny + (b0z - a0z) * nz;
-        const d1: number = (b[3]! - a0x) * nx + (b[4]! - a0y) * ny + (b[5]! - a0z) * nz;
-        const d2: number = (b[6]! - a0x) * nx + (b[7]! - a0y) * ny + (b[8]! - a0z) * nz;
-        if ((d0 > sep && d1 > sep && d2 > sep) || (d0 < -sep && d1 < -sep && d2 < -sep))
+        const d0: number = (b0x -
+          a0x) * nx +
+          (b0y -
+          a0y) * ny +
+          (b0z -
+          a0z) * nz;
+        const d1: number = (b[3]! -
+          a0x) * nx +
+          (b[4]! -
+          a0y) * ny +
+          (b[5]! -
+          a0z) * nz;
+        const d2: number = (b[6]! -
+          a0x) * nx +
+          (b[7]! -
+          a0y) * ny +
+          (b[8]! -
+          a0z) * nz;
+        if (
+          (d0 > sep &&
+          d1 > sep &&
+          d2 > sep) ||
+          (d0 < -sep &&
+          d1 < -sep &&
+          d2 < -sep)
+        )
           return true;
         let mx: number;
         let my: number;
@@ -269,15 +302,38 @@ export function prepareMeshSelfContact(
           my = wz * qx - wx * qz;
           mz = wx * qy - wy * qx;
         }
-        const e0: number = (a0x - b0x) * mx + (a0y - b0y) * my + (a0z - b0z) * mz;
-        const e1: number = (a[3]! - b0x) * mx + (a[4]! - b0y) * my + (a[5]! - b0z) * mz;
-        const e2: number = (a[6]! - b0x) * mx + (a[7]! - b0y) * my + (a[8]! - b0z) * mz;
+        const e0: number = (a0x -
+          b0x) * mx +
+          (a0y -
+          b0y) * my +
+          (a0z -
+          b0z) * mz;
+        const e1: number = (a[3]! -
+          b0x) * mx +
+          (a[4]! -
+          b0y) * my +
+          (a[5]! -
+          b0z) * mz;
+        const e2: number = (a[6]! -
+          b0x) * mx +
+          (a[7]! -
+          b0y) * my +
+          (a[8]! -
+          b0z) * mz;
         return (
-          (e0 > sep && e1 > sep && e2 > sep) || (e0 < -sep && e1 < -sep && e2 < -sep)
+          (e0 > sep &&
+            e1 > sep &&
+            e2 > sep) ||
+            (e0 < -sep &&
+            e1 < -sep &&
+            e2 < -sep)
         );
       }
 
-      visitMeshSelfPairs(tree, box, margin, gap, (s: number, t: number): void => {
+      visitMeshSelfPairs(tree, box, margin, gap, (
+        s: number,
+        t: number,
+      ): void => {
         const sp: number = 6 * s;
         const tp: number = 6 * t;
         const sx0: number = bounds[sp]!;
@@ -377,7 +433,8 @@ export function prepareMeshSelfContact(
           // Consumers reducing a dense contact avoid a quadratic witness list.
           // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/MeshBVH.js#L679-L696
           const distance: number = Math.sqrt(distance2);
-          if (onFacing === undefined) facing.push({ triangle, other, distance });
+          if (onFacing === undefined)
+            facing.push({ triangle, other, distance });
           else onFacing(triangle, other, distance);
         }
       }, normals, normalBounds);

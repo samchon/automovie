@@ -14,14 +14,12 @@ import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { CART_BARROW_CONSTRAINTS } from "./CART_BARROW_CONSTRAINTS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
-import { drawCart } from "./drawCart";
+import { designCart } from "./designCart";
 import { placeCart } from "./placeCart";
-
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(
@@ -31,10 +29,19 @@ export function createWheelbarrowArchetype(
   AutoMovieArchetypeWheelbarrow.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("wheelbarrow", params, drawCart("wheelbarrow", params, seed), [
-    declareWheelbarrow(),
-  ]);
+  return declareCart(
+    designCart(
+      "wheelbarrow",
+      { forms: [declareWheelbarrow()], constraints: CART_BARROW_CONSTRAINTS },
+      params,
+    ),
+    params,
+    seed,
+  );
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /**
  * A tray that opens upward, on a tubular frame whose two rails run back from the
@@ -68,15 +75,18 @@ function declareWheelbarrow(): ICartForm {
   // The rails bend up to the handles just behind the floor they carry.
   const bend = difference(floorBack, tube);
   const deck = difference(trayHeight, rail);
-  const beside = sum(sum(scaled(0.5, wheelWidth), quantity<Dimension>("wheelRoom")), rail);
+  const beside = sum(
+    sum(scaled(0.5, wheelWidth), quantity<Dimension>("wheelRoom")),
+    rail,
+  );
   const spread = scaled(0.5, quantity<Dimension>("frameWidth"));
 
   const steel = {
-    color: "#8a8d91",
+    color: "steel",
     density: MATERIAL_DENSITIES.steel,
     hollow: quantity<Dimension>("frameWall"),
   };
-  const painted = { color: "#4f7f5a", density: MATERIAL_DENSITIES.steel };
+  const painted = { color: "tray", density: MATERIAL_DENSITIES.steel };
   const seat = difference(wheel, quantity<Dimension>("tyreDepth"));
   const rim = quantity<Dimension>("rimWidth");
   const ring = (
@@ -128,7 +138,7 @@ function declareWheelbarrow(): ICartForm {
       },
       {
         id: "wheel",
-        color: "#22262b",
+        color: "rubber",
         density: MATERIAL_DENSITIES.rubber,
         surface: "rubber",
         shape: {
@@ -143,7 +153,7 @@ function declareWheelbarrow(): ICartForm {
       {
         // A pressed disc between the tyre and the axle it turns on.
         id: "wheelRim",
-        color: "#8a8d91",
+        color: "steel",
         density: MATERIAL_DENSITIES.aluminium,
         shape: {
           type: "tube",
@@ -160,7 +170,7 @@ function declareWheelbarrow(): ICartForm {
           radius: rail,
           from: placeCart(scaled(-1, beside), wheel, axle),
           to: placeCart(beside, wheel, axle),
-          color: "#8a8d91",
+          color: "steel",
           density: MATERIAL_DENSITIES.steel,
         },
         ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
@@ -186,7 +196,7 @@ function declareWheelbarrow(): ICartForm {
               radius: grip,
               from: placeCart(hand, handleHeight, back),
               to: placeCart(hand, handleHeight, sum(back, gripLength)),
-              color: "#22262b",
+              color: "rubber",
               density: MATERIAL_DENSITIES.rubber,
             },
             {
@@ -216,6 +226,19 @@ function declareWheelbarrow(): ICartForm {
         }),
       ]),
     ],
+    // The frame's tubes meet in their axes, the grips' and the tray's nose between them.
+    fits: [
+      {
+        parts: [
+          "axle", "trayWalls",
+          ...CART_SIDES.flatMap(({ side }) =>
+            ["rail", "shaft", "grip", "leg", "stay", "brace"].map((bar) => `${bar}-${side}`),
+          ),
+        ],
+        depth: rail,
+      },
+      { parts: ["tray", "trayWalls"], depth: sheet },
+    ],
     connections: [
       {
         parent: placeCart(0, trayHeight, floorFront),
@@ -230,7 +253,8 @@ function declareWheelbarrow(): ICartForm {
     joints: [
       {
         id: "wheelSpin",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...placeCart(0, wheel, axle), ...AXLE },
         rollingRadius: wheel,
         strength: FREE_AXLE,
@@ -241,20 +265,17 @@ function declareWheelbarrow(): ICartForm {
     sites: [
       ...CART_SIDES.map(({ side }) => ({
         id: `${side}Handle` as const,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `grip-${side}`,
           axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: gripDiameter,
         length: gripLength,
       })),
       {
         id: "load",
-        kind: "surface",
         at: { part: "tray", align: { y: "max" } },
         width: difference(floorWidth, scaled(2, sheet)),
         depth: difference(floorLength, scaled(2, sheet)),

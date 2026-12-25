@@ -25,6 +25,11 @@ export function deriveRecoveryGradientTolerance(
     largestRow = Math.max(largestRow, sum);
   }
   if (inverse === 0) return share;
-  const ratio: number = system.conditionRatio > system.rankTolerance ? system.conditionRatio : 1;
-  return Math.max((share * ratio) / Math.sqrt(3 * inverse), Number.EPSILON * largestRow);
+  const ratio: number = system.conditionRatio > system.rankTolerance
+    ? system.conditionRatio
+    : 1;
+  return Math.max(
+    (share * ratio) / Math.sqrt(3 * inverse),
+    Number.EPSILON * largestRow,
+  );
 }

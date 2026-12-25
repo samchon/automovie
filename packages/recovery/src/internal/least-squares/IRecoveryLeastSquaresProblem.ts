@@ -16,7 +16,10 @@ export interface IRecoveryLeastSquaresProblem<
   readonly evaluate: (state: State) => Evaluation | null;
 
   /** Linearize the problem at a measured state. */
-  readonly factor: (state: State, evaluation: Evaluation) => IRecoveryLeastSquaresModel<Step>;
+  readonly factor: (
+    state: State,
+    evaluation: Evaluation,
+  ) => IRecoveryLeastSquaresModel<Step>;
 
   /** Move a state by one increment, or `null` where it leaves the numbers. */
   readonly move: (state: State, step: Step) => State | null;

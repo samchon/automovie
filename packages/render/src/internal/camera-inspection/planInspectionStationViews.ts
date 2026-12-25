@@ -1,51 +1,37 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
-import type { IStationView } from "./IStationView";
-import { isViewName } from "./isViewName";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /**
- * Plan fixed views for observation stations with a pose.
+ * Plan fixed views for observation stations with a pose, beside the views a
+ * production states itself.
  *
- * Order keys by code unit. Refuse duplicate or illegal station names. Keep
- * staged-obstacle clearance when selecting station eyes.
+ * Order names by code unit. A stated view takes the place of the station view
+ * of its name.
  */
 export function planInspectionStationViews(
   groups: readonly AutoMovieRenderInspectionCamera.IStationGroup[],
+  own: Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>,
 ): Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>> {
-  const views: Map<string, IStationView> = new Map();
+  const views: Map<string, (seconds: number) => IAutoMovieRenderDrawView> =
+    new Map();
   for (const { building, space, stations } of groups)
-    for (const station of stations) {
-      if (station.pose === null) continue;
-      const key: string = `station/${space}/${station.id}`;
-      if (!isViewName(key))
-        throw new Error(
-          `Station view "${key}" of space "${space}" station "${station.id}" is not an inspection view name, which holds no @, :, ;, , or space`,
-        );
-      const prior: IStationView | undefined = views.get(key);
-      if (prior !== undefined)
-        throw new Error(
-          `Station view "${key}" of space "${space}" station "${station.id}" is owed by both building "${prior.building}" and building "${building}"`,
-        );
-      views.set(key, {
-        building,
-        view: {
-          position: station.pose.position,
-          target: station.pose.target,
-        },
-      });
+    for (const { id, pose } of stations) {
+      if (pose === null) continue;
+      const view: IAutoMovieRenderDrawView = {
+        position: pose.position,
+        target: pose.target,
+      };
+      views.set(
+        `station/${building}/${space}/${id}`,
+        (): IAutoMovieRenderDrawView => view,
+      );
     }
+  for (const [name, view] of Object.entries(own)) views.set(name, view);
   return Object.fromEntries(
-    [...views.keys()]
-      .sort(AutoMovieGeometryText.compareCodeUnits)
-      .map(
-        (
-          key: string,
-        ): [string, (seconds: number) => IAutoMovieRenderDrawView] => {
-          const view: IAutoMovieRenderDrawView = views.get(key)!.view;
-          return [key, (): IAutoMovieRenderDrawView => view];
-        },
-      ),
+    [...views].sort(([left], [right]) =>
+      AutoMovieGeometryText.compareCodeUnits(left, right),
+    ),
   );
 }

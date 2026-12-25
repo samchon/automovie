@@ -1,24 +1,19 @@
+import { POTTERY_WHEEL_SIZE } from "../../../internal/handheld-accessories/POTTERY_WHEEL_SIZE";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypePotteryWheel.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypePotteryWheel", (): void => {
   test("turns the 300 mm head at 450 mm, the clay centred on it", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypePotteryWheel.create({ location: LOCATION }),
+        AutoMovieArchetypePotteryWheel.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -26,10 +21,10 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     );
     const head = publication.model.affordances.find(({ id }) => id === "head");
     assert.ok(head !== undefined);
-    assert.ok(Math.abs(head.frame.translation.y - 0.45) <= 1e-12);
+    assert.ok(Math.abs(head.frame.translation.y - POTTERY_WHEEL_SIZE.height) <= 1e-12);
     assert.deepEqual(head.parts, ["head"]);
     assert.ok(
-      Math.abs(archetypeExtent(reader, "x", ["head"]).size - 0.3) <= 1e-12,
+      Math.abs(archetypeExtent(reader, "x", ["head"]).size - POTTERY_WHEEL_SIZE.head) <= 1e-12,
     );
     assert.ok(
       Math.abs(archetypeExtent(reader, "y", ["head"]).high - 0.45) <= 1e-12,
@@ -45,7 +40,6 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypePotteryWheel.create({
-          location: LOCATION,
           id: "wheel",
         }),
       ),
@@ -64,7 +58,7 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     assert.ok(
       raise !== undefined && outside !== undefined && inside !== undefined,
     );
-    assert.equal(raise.travel, 0.1);
+    assert.equal(raise.travel, POTTERY_WHEEL_SIZE.rise);
     assert.ok(raise.parts !== undefined, "the raise states what it carries");
     // The hollow wall is published as the cells of its ring.
     assert.deepEqual(
@@ -107,7 +101,6 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypePotteryWheel.create({
-            location: LOCATION,
             fixed: { mark },
           }),
         ),

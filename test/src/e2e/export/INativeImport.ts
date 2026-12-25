@@ -14,7 +14,10 @@ export interface INativeImport {
   blender<T>(args?: readonly string[], file?: string): Promise<T>;
 
   /** Import one file of the folder, the first if omitted, and report it. */
-  godot<T, O = never>(args?: readonly string[], file?: string): Promise<IGodotScene<T, O>>;
+  godot<T, O = never>(
+    args?: readonly string[],
+    file?: string,
+  ): Promise<IGodotScene<T, O>>;
 
   /** Write other files in the place of those of the same name. */
   replace(files: readonly IAutoMovieExportFile[]): Promise<void>;

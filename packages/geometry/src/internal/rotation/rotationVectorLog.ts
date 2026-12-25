@@ -3,19 +3,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { vectorOfTurn } from "../rotation-vector/vectorOfTurn";
+
 /** Read the shortest rotation vector in radians, either quaternion sign. */
 export function rotationVectorLog(
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  const norm: number = Math.hypot(rotation.x, rotation.y, rotation.z);
-  const sign: number = rotation.w < 0 ? -1 : 1;
-  const scale: number =
-    norm > 1e-12
-      ? (2 * Math.atan2(norm, Math.abs(rotation.w)) * sign) / norm
-      : 2 * sign;
-  return {
-    x: rotation.x * scale,
-    y: rotation.y * scale,
-    z: rotation.z * scale,
-  };
+  const vector: Float64Array = new Float64Array(3);
+  vectorOfTurn(rotation.x, rotation.y, rotation.z, rotation.w, vector, 0);
+  return { x: vector[0]!, y: vector[1]!, z: vector[2]! };
 }

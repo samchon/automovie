@@ -30,20 +30,43 @@ export function findFirst(
   combine: (parts: readonly (ILeafPart | null)[]) => IEnclosed,
   shortest: number,
 ): number | null {
-  const answers: readonly (boolean | null)[] = windows.map(({ miss }) => answerMiss(miss));
+  const answers: readonly (boolean | null)[] = windows.map(({ miss }) =>
+    answerMiss(miss),
+  );
   const from: number = answers.indexOf(true);
   if (from < 0) return null;
   if (from === 0) return windows[0]!.interval.start;
-  const behind: number = answers.findIndex((one, index) => index > from && one !== true);
+  const behind: number = answers.findIndex(
+    (one, index) => index > from && one !== true,
+  );
   // A short window beside it may be called false only because its answer changes in it.
   let begin: number = from;
-  while (begin > 0 && windows[begin - 1]!.interval.end - windows[begin - 1]!.interval.start <= shortest) --begin;
-  const spans: readonly IAutoMovieMotionInterval[] = windows.slice(begin, behind < 0 ? undefined : behind).map(({ interval }) => interval);
-  const before: readonly (ILeafPart | null)[] | null = windows[begin - 1]?.parts ?? null;
-  const walk = (look: (miss: IEnclosed, interval: IAutoMovieMotionInterval) => "halve" | "go" | "stop"): void =>
+  while (
+    begin > 0 &&
+    windows[begin -
+    1]!.interval.end - windows[begin -
+    1]!.interval.start <= shortest
+  )
+    --begin;
+  const spans: readonly IAutoMovieMotionInterval[] = windows.slice(begin, behind < 0 ? undefined : behind).map(
+    ({ interval }) => interval,
+  );
+  const before: readonly (ILeafPart | null)[] | null = windows[begin -
+    1]?.parts ??
+    null;
+  const walk = (
+    look: (
+      miss: IEnclosed,
+      interval: IAutoMovieMotionInterval,
+    ) => "halve" | "go" | "stop",
+  ): void =>
     walkMisses<readonly (ILeafPart | null)[]>(
-      spans, before,
-      (start, end, known) => leaves.map((leaf, index) => leaf.enclose(start, end, known?.[index] ?? null)),
+      spans,
+      before,
+      (start, end, known) =>
+        leaves.map((leaf, index) =>
+          leaf.enclose(start, end, known?.[index] ?? null),
+        ),
       (parts, interval) => look(combine(parts), interval),
     );
 
@@ -65,7 +88,9 @@ export function findFirst(
 
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);
-    return miss.least >= least - 0.25 || end - start <= shortest ? "go" : "halve";
+    return miss.least >= least - 0.25 || end - start <= shortest
+      ? "go"
+      : "halve";
   });
   const enough: number = Math.min(1, least + 0.25);
   walk((miss, { start, end }) => {

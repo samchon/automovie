@@ -1,4 +1,5 @@
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
+import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
 
 /**
  * What the read models of a kind give for one dimension, from which the compiler
@@ -20,7 +21,7 @@ export interface IAutoMovieModelFigures<Dimension extends string = string> {
   unit: AutoMovieModelUnit;
 
   /** Where the figures were read, and what borrows them. */
-  source: string;
+  source: IAutoMovieModelSource;
 
   /**
    * A lower end read elsewhere, in place of the least figure, which it may not

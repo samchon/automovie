@@ -5,7 +5,6 @@ import {
 import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 
 import { AutoMovieFilmSemanticMaskColors } from "../../render/AutoMovieFilmSemanticMaskColors";
-
 import type { IClaim } from "./IClaim";
 
 const hashRenderId32 = AutoMovieGeometryRenderIdEncodingOperations.hashRenderId32;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
@@ -11,19 +12,26 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
 import { WET_FLOOR_SIGN_BUILD } from "./WET_FLOOR_SIGN_BUILD";
+import { WET_FLOOR_SIGN_COLORS } from "./WET_FLOOR_SIGN_COLORS";
 
 type Dimension = AutoMovieArchetypeFloorHazardPatch.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const PANELS = [
-  { name: "front", side: 1, face: "max", turn: 0 },
-  { name: "back", side: -1, face: "min", turn: 180 },
+  { name: "front", hinge: "frontFold", side: 1, face: "max", turn: 0 },
+  { name: "back", hinge: "backFold", side: -1, face: "min", turn: 180 },
 ] as const;
 
-/** Two plastic panels leaning together under a cap with a carrying bar. */
+/**
+ * Two plastic panels leaning together under a cap with a carrying bar.
+ *
+ * Each panel swings in about the upper edge of its inner face until both lie face to
+ * face, and the back one follows the front one.
+ */
 export function declareWetFloorSign(
   params: AutoMovieArchetypeFloorHazardPatch.ISignParams,
   seed?: number,
@@ -31,11 +39,19 @@ export function declareWetFloorSign(
   AutoMovieArchetypeFloorHazardPatch.Affordance,
   Dimension
 > {
-  const { build, location: _location, id: _id, kind: _kind, ...fixed } = params;
-  const { bar, rod, rise, cap, capDepth, warning, ...paint } = {
+  const {
+    build,
+    colors: chosen,
+    location: _location,
+    id: _id,
+    kind: _kind,
+    ...fixed
+  } = params;
+  const { bar, rod, rise, cap, capDepth, warning } = {
     ...WET_FLOOR_SIGN_BUILD,
     ...build,
   };
+  const colors = { ...WET_FLOOR_SIGN_COLORS, ...chosen };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const panel = quantity<Dimension>("panel");
@@ -88,6 +104,8 @@ export function declareWetFloorSign(
         type: "apart",
         things: [{ part: "panel-front", end: "y-min" }],
         from: [{ part: "panel-back", end: "y-min" }],
+        // Folded, they lie on each other.
+        poses: [[{ joint: "frontFold", at: [0] }]],
       },
     ],
     stands: true,
@@ -102,7 +120,7 @@ export function declareWetFloorSign(
         const out = { x: 0, y: 0, z: side };
         return [{
           id: `panel-${name}`,
-          color: paint.signColor,
+          color: colors.sign,
           surface: "plastic",
           shape: {
             type: "strut",
@@ -121,7 +139,7 @@ export function declareWetFloorSign(
         },
         {
           id: `warning-${name}`,
-          color: paint.warningColor,
+          color: colors.warning,
           shape: {
             type: "sheet",
             outline: drawn(warning.outline),
@@ -131,7 +149,7 @@ export function declareWetFloorSign(
       }),
       {
         id: "cap",
-        color: paint.signColor,
+        color: colors.sign,
         surface: "plastic",
         shape: {
           type: "box",
@@ -143,7 +161,7 @@ export function declareWetFloorSign(
       ...([-1, 1] as const).map(
         (side): Node<IAutoMovieModelElement> => ({
           id: side < 0 ? "handle-post-right" : "handle-post-left",
-          color: paint.signColor,
+          color: colors.sign,
           surface: "plastic",
           shape: {
             type: "strut",
@@ -159,7 +177,7 @@ export function declareWetFloorSign(
       ),
       {
         id: "handle",
-        color: paint.signColor,
+        color: colors.sign,
         surface: "plastic",
         shape: {
           type: "strut",
@@ -194,10 +212,29 @@ export function declareWetFloorSign(
         }),
       ),
     ],
+    joints: PANELS.map(({ name, hinge, side }): Node<IAutoMovieModelJoint<AutoMovieArchetypeFloorHazardPatch.Affordance>> => ({
+      id: hinge,
+      kind: "hinge",
+      at: {
+        part: null,
+        offset: { y: upperEdge },
+        facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+      },
+      // Until the inner edge of its foot is below the hinge.
+      travel: {
+        function: "atan",
+        of: {
+          operator: "/",
+          left: scaled(0.5, difference(spread, panel)),
+          right: upperEdge,
+        },
+      },
+      carries: [`panel-${name}`, `warning-${name}`],
+      rides: null,
+    })),
     sites: touching([
       {
         id: "signGrip",
-        kind: "handle",
         symmetry: "round",
         materialPart: "handle",
         at: {
@@ -205,11 +242,11 @@ export function declareWetFloorSign(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "hook",
         aperture: 2 * rod,
         length: bar - 2 * rod,
       },
     ]),
+    rig: { couplings: [geared<Dimension>("backFold", "frontFold")] },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "plastic",

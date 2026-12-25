@@ -1,14 +1,16 @@
-
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 import type { IQuadraticResiduals } from "./IQuadraticResiduals";
 import type { QuadraticData } from "./QuadraticData";
 import { scaledNorm } from "./scaledNorm";
-import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
-import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 /**
  * Measure the iterate and write its unnormalized Hessian product in standard
  * IEEE-754 binary64 arithmetic (Clarabel.rs b6aa042,
  * `src/solver/implementations/default/residuals.rs`).
+ *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the residuals of
+ * an iterate
  */
 export function measureQuadraticIterate(
   data: QuadraticData,

@@ -4,11 +4,9 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
-
-type Affordance = AutoMovieArchetypeRitualProps.Affordance;
-type Dimension = AutoMovieArchetypeRitualProps.Dimension;
 
 /**
  * A stick of incense along `+Y`: a bamboo core, a scented coating above the
@@ -18,7 +16,8 @@ export function createIncenseStick(
   params: AutoMovieArchetypeRitualProps.IIncenseStickParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, ...fixed } = params;
+  const painted = { ...RITUAL_PROPS_COLORS, ...colors };
   const length = { dimension: "length" } as const;
   const core = { dimension: "coreDiameter" } as const;
   const coated = { dimension: "coatedDiameter" } as const;
@@ -63,7 +62,7 @@ export function createIncenseStick(
             { y: length, outer: coreRadius },
           ],
         },
-        color: "#c9a066",
+        color: painted.splint,
       },
       {
         id: "coating",
@@ -74,7 +73,7 @@ export function createIncenseStick(
             { y: length, outer: coatedRadius, inner: coreRadius },
           ],
         },
-        color: "#5a3a2a",
+        color: painted.coating,
       },
       {
         id: "ember",
@@ -85,13 +84,12 @@ export function createIncenseStick(
             { y: add(length, coated), outer: coreRadius },
           ],
         },
-        color: "#e05a1f",
+        color: painted.ember,
       },
     ],
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "core",
@@ -100,14 +98,12 @@ export function createIncenseStick(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: core,
         length: bare,
       },
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
+        holds: { turnY: { type: "open" } },
         symmetry: "round",
         at: { part: "ember", align: { y: "max" } },
       },
@@ -115,3 +111,6 @@ export function createIncenseStick(
     physics: { mass, material: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeRitualProps.Affordance;
+
+type Dimension = AutoMovieArchetypeRitualProps.Dimension;

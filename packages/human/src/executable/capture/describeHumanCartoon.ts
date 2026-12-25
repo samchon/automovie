@@ -26,6 +26,7 @@ function formOf(name: string, cards: boolean): IAutoMovieRenderCartoonForm {
   if (name.startsWith("mouth.")) return { form: "surface" };
   if (name.startsWith("brows.") || name.startsWith("lashes."))
     return { form: "ink" };
+  if (name === "scalp.strokes") return { form: "omit" };
   if (name === "scalp.strands") return { form: cards ? "omit" : "mass" };
   if (name.startsWith("scalp.")) return { form: "mass" };
   return {

@@ -1,3 +1,4 @@
+import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -16,7 +17,7 @@ function guide(
 
 describe("prepareGuideCorrection", () => {
   test("keeps a row that already meets its guides", () => {
-    const base: Float64Array = new Float64Array(512).fill(0.4);
+    const base: Float64Array = new Float64Array(SWEEP_GUIDE_DIRECTIONS).fill(0.4);
     const correct: (base: Float64Array, u: number) => Float64Array =
       prepareGuideCorrection([
       guide(0, (): number => 0.4),
@@ -29,7 +30,7 @@ describe("prepareGuideCorrection", () => {
   test("shifts every direction by an equal guide excess", () => {
     // Every guide reads 0.1 above the row, so the periodic correction is the
     // constant 0.1 round the turn.
-    const base: Float64Array = new Float64Array(512).fill(1);
+    const base: Float64Array = new Float64Array(SWEEP_GUIDE_DIRECTIONS).fill(1);
     const correct: (base: Float64Array, u: number) => Float64Array =
       prepareGuideCorrection([
       guide(1, (): number => 1.1),
@@ -51,15 +52,15 @@ describe("prepareGuideCorrection", () => {
       }),
       guide(Math.PI, (): number => 1),
     ]);
-    correct(new Float64Array(512).fill(1), 0.25);
-    correct(new Float64Array(512).fill(1), 0.75);
+    correct(new Float64Array(SWEEP_GUIDE_DIRECTIONS).fill(1), 0.25);
+    correct(new Float64Array(SWEEP_GUIDE_DIRECTIONS).fill(1), 0.75);
     assert.deepEqual(reads, [0.25, 0.75]);
   });
 
   test("refuses guides that make the radius vanish", () => {
     // The row is 1 at the two guides and 0.2 elsewhere; guides of 0.1 pull the
     // whole turn down by 0.9.
-    const base: Float64Array = new Float64Array(512).fill(0.2);
+    const base: Float64Array = new Float64Array(SWEEP_GUIDE_DIRECTIONS).fill(0.2);
     base[0] = 1;
     base[256] = 1;
     const correct: (base: Float64Array, u: number) => Float64Array =

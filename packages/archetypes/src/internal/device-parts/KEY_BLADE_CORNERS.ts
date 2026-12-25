@@ -1,6 +1,6 @@
 /**
  * Corners of a pin-tumbler blade as shares of its length and width: a straight
- * back, a pointed tip and five cuts of unequal depth. Authored.
+ * back, a pointed tip and five cuts of unequal depth. Estimated.
  */
 export const KEY_BLADE_CORNERS: readonly {
   /** Place along the blade, a share of its length. */

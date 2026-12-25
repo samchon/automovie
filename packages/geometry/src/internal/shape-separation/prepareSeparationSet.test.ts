@@ -33,7 +33,7 @@ const chain: ISeparationSet.IBody = {
   bones: ["a", "b", "c", "d"],
   segments: ["a", "b", "c", "d"].map((bone) => ({ bone, shapes: [sphere(0.1)] })),
   joints: [{ parent: "a", child: "b" }, { parent: "b", child: "c" }, { parent: "c", child: "d" }],
-  collisionExclusions: [{ a: "d", b: "b", reason: "they touch at rest" }],
+  collisionExclusions: [{ a: "d", b: "b" }],
 };
 
 describe("prepareSeparationSet", () => {

@@ -19,6 +19,7 @@ export const TISSUE_BOX_UNITS: Readonly<
   stackGap: "m",
   gatherWidth: "m",
   fanWidth: "m",
+  fanHeight: "m",
   tipWidth: "m",
   fanSway: "m",
   tipSway: "m",

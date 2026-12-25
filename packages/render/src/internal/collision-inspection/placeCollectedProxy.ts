@@ -5,7 +5,7 @@ import type { ICollisionPartRead } from "./ICollisionPartRead";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import { applyProxyBounds } from "./applyProxyBounds";
 
-/** Place the entry of one part that its batch or cord has read. */
+/** Give a proxy the part that was read for it, and its padded bounds. */
 export function placeCollectedProxy(
   proxy: IPersistentBodyProxy,
   read: ICollisionPartRead,
@@ -14,7 +14,6 @@ export function placeCollectedProxy(
   proxy.part = read.part;
   proxy.surface = read.surface;
   proxy.reason = read.reason;
-  proxy.shapeCollider = null;
   proxy.bounded = false;
   if (geometry === null) return;
   if (geometry.kind === "envelope") {
@@ -28,7 +27,6 @@ export function placeCollectedProxy(
         geometry.collider.shape,
       )(geometry.collider.pose),
     );
-    proxy.shapeCollider = geometry.collider;
   } catch (_error) {
     proxy.bounded = false;
   }

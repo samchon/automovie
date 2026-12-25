@@ -5,12 +5,6 @@ import type {
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * The line of aim over a handgun's part `barrel` and the barrel's muzzle.
  *
@@ -37,25 +31,23 @@ export function declareHandgunSights(
   return [
     {
       id: "sight",
-      kind: "surface",
       at: { ...breech, offset: { y: height, z: -behind } },
     },
     {
       id: "frontSight",
-      kind: "surface",
       at: {
         ...breech,
         offset: {
           y: height,
-          z: behind === 0 ? radius : { operator: "-", left: radius, right: behind },
+          z: behind === 0
+            ? radius
+            : { operator: "-", left: radius, right: behind },
         },
       },
     },
     {
       id: "muzzle",
-      kind: bore === undefined ? "surface" : "socket",
       depth: bore,
-      direction: "along",
       at: {
         part: "barrel",
         align: { y: "max" },
@@ -65,3 +57,9 @@ export function declareHandgunSights(
     },
   ];
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

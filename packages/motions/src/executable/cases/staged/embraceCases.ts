@@ -1,18 +1,25 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
-import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
-import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
-import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { companyCase } from "./companyCase";
@@ -20,11 +27,11 @@ import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { partnerCase } from "./partnerCase";
-import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Two persons in each other's arms, hand in hand, or with the head of one on the shoulder of the
@@ -32,21 +39,18 @@ import { tilted } from "./tilted";
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
  *
- * @todo A hand that squeezes the other one waits for flesh that gives way. Here its fingers close
- *   on the other hand a moment after the palms have met.
+ * The fingers close on the other hand a moment after the palms have met.
  */
 export function embraceCases(): readonly IStagedCase[] {
   return [...hugs(), ...clasps(), ...handholds(), ...rested()];
 }
 
 type IGrip = AutoMovieMotionClosing.IGrip;
-type IPat = AutoMovieMotionSocial.IHug.IPat;
 type IPerson = "a" | "b";
 
 const PEOPLE = ["a", "b"] as const;
 const OTHER = { a: "b", b: "a" } as const;
-const BEGIN = at(STAGE_START.id, 0.3);
-const HOMES: readonly AutoMovieMotionReach.IThrough.IPlace[] = PEOPLE.flatMap((person) => (["left", "right"] as const).map((side) => goesHome({ person, side, arrives: 0.6 })));
+const HOMES: readonly AutoMovieMotionReach.IThrough.IPlace[] = PEOPLE.flatMap((person) => SIDES.map((side) => goesHome({ person, side, arrives: 0.6 })));
 
 /** An end of one person on the skin of the other one. Nothing closes on it. */
 function on(person: IPerson, end: string, site: string, tilt?: number): IGrip {
@@ -56,6 +60,11 @@ function on(person: IPerson, end: string, site: string, tilt?: number): IGrip {
 /** The breast bones stay a gap apart. The gap has no part in how the chests turn. */
 function gap(metres: number): IGrip {
   return { grip: { a: onPart("a", "sternum"), b: facing(shifted(onPart("b", "sternum"), { y: metres })), hold: { x: OPEN, z: OPEN, ...tilted(30) } }, closes: null };
+}
+
+/** An end that pats, and how many seconds after the arms have closed it begins. */
+interface IPat extends Omit<AutoMovieMotionReach.IRepeat, keyof IAutoMovieMotionStart> {
+  readonly begins: number;
 }
 
 interface IHug {
@@ -82,12 +91,12 @@ function hugged(name: string, { apart = 0.42, beside = false, arrives = 0.7, las
   return companyCase(name, {
     seconds: 0.3 + arrives + lasts + 0.6 + 0.3, persons: persons ?? [{ id: "a" }, beside ? { id: "b", at: { x: -0.45, y: 0, z: 0 } } : { id: "b", at: { x: 0, y: 0, z: apart }, facing: 180 }],
     does: () => [
-      AutoMovieMotionSocial.hug({
-        id: "hugs", location: here(), from: BEGIN, holds, arrives, loads: 0, lasts, stance: UNSTATED, returns, pats,
-        sways: sways === undefined ? null : {
-          on: PEOPLE.map((person) => ({ type: "frame", frame: onPart(person, "chest"), in: { type: "world" }, move: AXES.left })), law: { type: "wave", period: sways[1], sines: [{ amplitude: sways[0], phase: 0 }] }, ramp: 0.4,
-        },
-      }),
+      AutoMovieMotionGrappling.hold({ id: "hugs", location: here(), from: BEGIN, holds, arrives, loads: 0, lasts, stance: UNSTATED, returns }),
+      ...pats.map(({ begins, ...pat }, index) => AutoMovieMotionReach.repeat({ ...pat, id: `pats${index}`, location: here(), from: at("hugs/closed", begins) })),
+      ...(sways === undefined ? [] : [AutoMovieMotionPosture.layOver({
+        id: "sways", location: here(), from: at("hugs/closed"), lasts: at("hugs/leaves"), law: { type: "wave", period: sways[1], sines: [{ amplitude: sways[0], phase: 0 }] }, ramp: 0.4,
+        on: PEOPLE.map((person) => ({ type: "frame", frame: onPart(person, "chest"), in: { type: "world" }, move: AXES.left })),
+      })]),
       ...also(),
     ],
   });
@@ -99,7 +108,7 @@ function hugs(): readonly IStagedCase[] {
   const [first, ...others] = backs;
   const round = (metres: number, more: readonly IGrip[] = []): IHug["holds"] => [first!, ...others, gap(metres), ...more];
   // Two heads that go past each other on the same side.
-  const heads = PEOPLE.map((person): IGrip => ({ grip: { ...laidOn([person, "rightCheek"], [OTHER[person], "rightShoulderTop"], { shift: { y: 0.03 } }), hold: TOUCHING }, closes: null }));
+  const heads = PEOPLE.map((person): IGrip => ({ grip: { ...laidOn([person, "rightCheek"], [OTHER[person], "rightShoulderTop"], { shift: { y: 0.03 } }), hold: OPEN_TURNS }, closes: null }));
   const patted = (person: IPerson, end: string, site: string, count: number, cycle: number): IPat => {
     const [palm, back] = [onPart(person, end), onPart(OTHER[person], site)];
     return {
@@ -140,23 +149,23 @@ function rubbed(count: number, seconds: number): IPat {
 
 /** Each lays one palm on the shoulder of the other one that is before it. */
 function clasps(): readonly IStagedCase[] {
-  const clasped = (side: AutoMovieHumanSide): IStagedCase => hugged(`social-shoulderClasp${side === "right" ? "" : "-left"}`, {
-    apart: 0.5, arrives: 0.5, lasts: 0.8, holds: [on("a", `${side}Palm`, `${side === "right" ? "left" : "right"}ShoulderTop`), on("b", `${side}Palm`, `${side === "right" ? "left" : "right"}ShoulderTop`)],
+  const clasped = (side: AutoMovieBodySide): IStagedCase => hugged(`social-shoulderClasp${side === "right" ? "" : "-left"}`, {
+    apart: 0.5, arrives: 0.5, lasts: 0.8, holds: [on("a", `${side}Palm`, `${otherOf(side)}ShoulderTop`), on("b", `${side}Palm`, `${otherOf(side)}ShoulderTop`)],
   });
   return [clasped("right"), clasped("left")];
 }
 
 /** Side by side, the near hands lie in each other. */
 function handholds(): readonly IStagedCase[] {
-  type IHolds = { readonly side?: AutoMovieHumanSide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
-  const joined = (name: string, { side = "right", shift, closes = "at once", digits, also = () => [] }: IHolds): IStagedCase => {
-    const given: AutoMovieHumanSide = side === "right" ? "left" : "right";
+  type IHolds = { readonly side?: AutoMovieBodySide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly open?: Parameters<typeof graspOf>[0]["open"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
+  const joined = (name: string, { side = "right", shift, closes = "at once", digits, open = "eased", also = () => [] }: IHolds): IStagedCase => {
+    const given: AutoMovieBodySide = otherOf(side);
     const grip = palmsMeet(onPart("a", `${side}Palm`), shifted(onPart("b", `${given}Palm`), shift), "along", 35);
-    const grasps = [graspOf({ side, on: "b", open: "eased", ...(digits === undefined ? {} : { digits }) }), graspOf({ person: "b", side: given, on: "a", open: "eased", ...(digits === undefined ? {} : { digits }) })];
+    const grasps = [graspOf({ side, on: "b", open, ...(digits === undefined ? {} : { digits }) }), graspOf({ person: "b", side: given, on: "a", open, ...(digits === undefined ? {} : { digits }) })];
     return companyCase(name, {
       seconds: 0.3 + 0.7 + 0.15 + 1.2 + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 } }],
       does: () => [
-        AutoMovieMotionGrappling.clinch({
+        AutoMovieMotionGrappling.hold({
           id: "holds", location: here(), from: BEGIN, holds: [{ grip, closes: closes === "at once" ? grasps[0]! : null }], arrives: 0.7, loads: 0.15, lasts: 1.2, stance: UNSTATED,
           returns: [goesHome({ side, arrives: 0.6 }), goesHome({ person: "b", side: given, arrives: 0.6 })],
         }),
@@ -171,8 +180,19 @@ function handholds(): readonly IStagedCase[] {
     joined("social-act-hand-hold-wrapped", {}), joined("social-act-hand-hold-loose", { closes: "never" }), joined("social-act-hand-hold", { closes: "later" }),
     joined("social-act-hand-hold-left", { side: "left", digits: ["Index", "Middle", "Ring", "Little"] }),
     // Half a finger higher or lower, the fingers of one hand go into the gaps of the other one.
-    joined("social-act-hand-hold-laced-first", { shift: { x: LACED } }), joined("social-act-hand-hold-laced-second", { shift: { x: -LACED } }),
+    joined("social-act-hand-hold-laced-first", { shift: { x: LACED }, open: "five", also: () => [laces("a")] }), joined("social-act-hand-hold-laced-second", { shift: { x: -LACED }, open: "five", also: () => [laces("b")] }),
   ];
+}
+
+/** As the palms meet, each finger between two others stands in the middle of its gap. The right hand of `a` meets the left one of `b`. */
+function laces(outermost: IPerson): IAutoMovieStagingStatement {
+  const hand = { a: "right", b: "left" } as const;
+  // From the side of the thumbs on, the two hands in turn.
+  const row = FOUR.flatMap((digit) => [outermost, OTHER[outermost]].map((body) => ({ pad: onPart(body, `${hand[body]}${digit}Pad`), spread: { body, of: `${hand[body]}${digit}Proximal`, axis: "abduction" } })));
+  const [first, ...others] = row.slice(1, -1).map(({ pad, spread }, index): AutoMovieMotionClosing.IThread.IMember => ({
+    frame: pad, gap: [row[index]!.pad, row[index + 2]!.pad], by: [spread], hold: { x: bounded(LACED / 2), y: OPEN, z: OPEN },
+  }));
+  return AutoMovieMotionClosing.thread({ id: "laces", location: here(), from: BEGIN, members: [first!, ...others], arrives: at("holds/contact"), lasts: 0 });
 }
 
 /** The cheek lies on the near shoulder of somebody who stands to the right. */
@@ -185,15 +205,12 @@ function rested(): readonly IStagedCase[] {
     // The other one lays an arm round the far shoulder and the own cheek on the head.
     partnerCase("social-act-head-on-shoulder", {
       partner, back: 0.6, touches: [{ arrives: 0.7, lasts: 1.2, ends: [cheek, { who: "b", end: "leftPalm", on: "leftShoulderTop", tilt: 60, fingers: "eased" }, { who: "b", end: "leftCheek", on: "crown", tilt: 75 }] }],
-      also: () => [promised("the trunk leans over", here(), at("touch0/contact"), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: AXES.right }, { least: 0.05 })],
+      also: () => [seen.moved("head", STAGE_START.id, "touch0/contact", { least: limbs.leg(0.054) }, AXES.right)],
     }),
   ];
 }
 
+const FOUR = ["Index", "Middle", "Ring", "Little"] as const;
+
 /** Metres of half the way from one finger to the next. */
 const LACED: number = 0.01;
-
-const OPEN = { type: "open" } as const;
-
-/** One place, however both are turned. */
-const TOUCHING: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

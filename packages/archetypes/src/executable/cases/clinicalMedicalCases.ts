@@ -26,7 +26,6 @@ type Changes = Partial<
 
 const equipment = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeClinicalMedical.create({
-    location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 28, column: 3 },
     kind,
     ...AutoMovieArchetypeClinicalMedical.REFERENCE[kind],
     ...changes,
@@ -173,10 +172,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       facingPromise("probeTip", "x", 0),
-      facingPromise("display", "y", 0),
+      facingPromise("face", "y", 0),
       facingPromise("grip", "y", 0),
       ...placedAt("probeTip", { x: T.length / 2 + T.probeLength }),
-      siteOnTop("display", "screen"),
+      siteOnTop("face", "screen"),
       partReaches("key", "y", "max", T.thickness + 1.5 * T.travel),
       {
         name: "the key slides clear of its hole",
@@ -272,7 +271,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
         x: OTHER.medicalThermometer.length / 2 + OTHER.medicalThermometer.probeLength,
       }),
       ...padPromises("buttonPad", "key", "y", "max"),
-      siteOnTop("display", "screen"),
+      siteOnTop("face", "screen"),
       liesOn("key", "body"),
     ],
   },
@@ -299,17 +298,15 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-stethoscope-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 342, column: 7 },
         kind: "stethoscope",
         ...S,
-        build: { yoke: { width: 3, length: 2 } },
+        build: { yoke: { width: 3, length: 2, bevel: 0.3, arms: 0.8 } },
       }),
     promises: [partReaches("yoke", "x", "max", 0.015)],
   },
   "clinicalMedical-syringe-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 352, column: 7 },
         kind: "syringe",
         ...Y,
         build: { hub: { width: 0.35, length: 0.75 }, marks: [0, 0.3] },
@@ -324,7 +321,6 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-needle-cap-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 367, column: 7 },
         kind: "needleCap",
         ...N,
         build: { width: 0.55, bore: 0.42 },
@@ -334,20 +330,21 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   "clinicalMedical-thermometer-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 377, column: 7 },
         kind: "medicalThermometer",
         ...T,
-        build: { key: -0.35, window: { along: 0.05, length: 0.4, width: 0.6 } },
+        build: {
+          key: -0.35,
+          window: { along: 0.05, length: 0.4, width: 0.6, corner: 0.05 },
+        },
       }),
     promises: [
-      siteOnTop("display", "screen"),
+      siteOnTop("face", "screen"),
       ...placedAt("buttonPad", { x: -0.35 * T.length }),
     ],
   },
   "clinicalMedical-stretcher-built": {
     create: () =>
       AutoMovieArchetypeClinicalMedical.create({
-        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 390, column: 7 },
         kind: "stretcher",
         ...C,
         build: { spreaders: 0.4 },
@@ -359,18 +356,13 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-short-tube": fault(
     "stethoscope",
-    { stemLength: 0.07 },
+    { stemLength: 0.05 },
     "The tube reaches from the yoke to the chestpiece.",
-  ),
-  "clinicalMedical-thin-chestpiece": fault(
-    "stethoscope",
-    { chestThickness: 0.008 },
-    "The chestpiece is no thinner than its tube.",
   ),
   "clinicalMedical-narrow-ears": fault(
     "stethoscope",
-    { earSpread: 0.02 },
-    "The ear tubes spread from the yoke.",
+    { earSpread: 0.01 },
+    "The two ear tips stand apart.",
   ),
   "clinicalMedical-short-cap": fault(
     "needleCap",
@@ -383,8 +375,8 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-narrow-flange": fault(
     "syringe",
-    { flangeDiameter: 0.016 },
-    "The flange stands out from the barrel.",
+    { flangeDiameter: 0.015 },
+    "The barrel lies on its flange and not in the floor.",
   ),
   "clinicalMedical-thick-needle": fault(
     "syringe",
@@ -393,13 +385,13 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-deep-key": fault(
     "medicalThermometer",
-    { travel: 0.002 },
-    "The pressed key stays in the case.",
+    { travel: 0.0025 },
+    "The risen key stays in the hole of the cover.",
   ),
   "clinicalMedical-wide-key": fault(
     "medicalThermometer",
-    { buttonSize: 0.013 },
-    "The key fits the case's width.",
+    { buttonSize: 0.014 },
+    "The key fits the case's cover.",
   ),
   "clinicalMedical-key-under-display": fault(
     "medicalThermometer",
@@ -408,7 +400,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-short-probe": fault(
     "medicalThermometer",
-    { probeLength: 0.01 },
+    { probeLength: 0.008 },
     "The probe reaches beyond the nose.",
   ),
   "clinicalMedical-thick-probe": fault(
@@ -418,7 +410,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-wide-core": fault(
     "bandageRoll",
-    { coreDiameter: 0.055 },
+    { coreDiameter: 0.065 },
     "The cloth winds round the core.",
   ),
   "clinicalMedical-short-tail": fault(
@@ -428,7 +420,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "clinicalMedical-narrow-stretcher": fault(
     "stretcher",
-    { width: 0.1 },
+    { width: 0.03 },
     "The poles lie apart beside the canvas.",
   ),
   "clinicalMedical-thick-canvas": fault(

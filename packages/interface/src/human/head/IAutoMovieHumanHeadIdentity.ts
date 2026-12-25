@@ -19,8 +19,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Head length: glabella to opisthocranion, the longest midline length of the
    * vault, millimetres.
    *
-   * @minimum 80
-   * @maximum 260
+   * @exclusiveMinimum 0
    */
   length: number;
 
@@ -28,8 +27,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Cephalic index: maximum head breadth (eurion to eurion) over head length,
    * times 100, dimensionless.
    *
-   * @minimum 60
-   * @maximum 110
+   * @exclusiveMinimum 0
    */
   cephalicIndex: number;
 
@@ -37,8 +35,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Head circumference: maximum circumference just above the brow ridges and
    * around the back of the vault, millimetres.
    *
-   * @minimum 300
-   * @maximum 700
+   * @exclusiveMinimum 0
    */
   circumference: number;
 
@@ -49,8 +46,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Stature over head height is about 5.3 at age 2 and 8.0 in late adolescence
    * (UM-HSRI-77-17).
    *
-   * @minimum 80
-   * @maximum 320
+   * @exclusiveMinimum 0
    */
   height: number;
 
@@ -59,8 +55,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * to gnathion, millimetres, following the [FaceBase inter-landmark
    * protocol](https://www.facebase.org/resources/human/facial_norms/notes/).
    *
-   * @minimum 40
-   * @maximum 180
+   * @exclusiveMinimum 0
    */
   faceHeight: number;
 
@@ -68,8 +63,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Face width: zygion to zygion, between the most lateral points of the
    * zygomatic arches, millimetres.
    *
-   * @minimum 50
-   * @maximum 200
+   * @exclusiveMinimum 0
    */
   faceWidth: number;
 
@@ -77,8 +71,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Mandibular width: gonion to gonion, between the angles of the mandible,
    * millimetres.
    *
-   * @minimum 40
-   * @maximum 180
+   * @exclusiveMinimum 0
    */
   mandibularWidth: number;
 
@@ -86,8 +79,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Minimum frontal width: frontotemporale to frontotemporale, the narrowest
    * forehead between the temporal crests, millimetres.
    *
-   * @minimum 50
-   * @maximum 160
+   * @exclusiveMinimum 0
    */
   minimumFrontalWidth: number;
 
@@ -96,29 +88,32 @@ export interface IAutoMovieHumanHeadIdentity {
    * millimetres, as measured with a ruler in children by Verkouteren et al.
    * (2022, Eur J Oral Sci 130(3):e12869): 42.8 to 55.3 mm from 6 to 18 years.
    *
-   * @minimum 5
-   * @maximum 90
+   * @exclusiveMinimum 0
    */
   mouthOpening: number;
 
   /**
    * Lateral excursion of the lower incisors to one side, millimetres, from the
-   * dental midline. The study reports 9.1 to 10.4 mm. With paired jaw
-   * registration the SDK records the larger of two neutral-corrected
-   * excursions here. A single measurement cannot establish symmetry.
+   * dental midline. The study reports 9.1 to 10.4 mm. Both sides take it.
    *
    * @minimum 0
-   * @maximum 25
    */
   mandibularLaterotrusion: number;
+
+  /**
+   * Protrusion of the lower incisors, millimetres: how far the jaw comes forward
+   * from the closed bite. Absent: 8 mm on a mean head, along the head's length.
+   *
+   * @minimum 0
+   */
+  mandibularProtrusion?: number;
 
   /**
    * Bitragion menton arc: the surface arc from tragion to tragion passing under
    * the chin through the menton, a taut tape, millimetres (ANSUR 1988, Gordon
    * et al. 1989). Absent: ANSUR 1988's women's or men's line on the face width.
    *
-   * @minimum 150
-   * @maximum 500
+   * @exclusiveMinimum 0
    */
   bitragionMentonArc?: number;
 
@@ -127,8 +122,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * under the nose through the subnasale, a taut tape, millimetres (ANSUR
    * 1988). Absent: ANSUR 1988's line on the face width.
    *
-   * @minimum 150
-   * @maximum 500
+   * @exclusiveMinimum 0
    */
   bitragionSubnasaleArc?: number;
 
@@ -137,8 +131,8 @@ export interface IAutoMovieHumanHeadIdentity {
    * contour, degrees below the Frankfort plane, backward from the menton
    * (Ellenbogen and Karlin's submental tangent). Absent: 20 degrees (declared).
    *
-   * @minimum -30
-   * @maximum 60
+   * @minimum -90
+   * @maximum 90
    */
   submentalInclination?: number;
 
@@ -146,18 +140,12 @@ export interface IAutoMovieHumanHeadIdentity {
    * Subnasale ahead of the soft-tissue glabella, parallel to the Frankfort
    * plane in the midsagittal plane, millimetres (negative: behind). Absent:
    * ANSUR 1988's women's or men's mean offset over the mean head length.
-   *
-   * @minimum -40
-   * @maximum 40
    */
   subnasaleAheadOfGlabella?: number;
 
   /**
    * Soft-tissue glabella ahead of the soft-tissue nasion, parallel to the
    * Frankfort plane, millimetres. Absent: as `subnasaleAheadOfGlabella`.
-   *
-   * @minimum -15
-   * @maximum 30
    */
   glabellaAheadOfNasion?: number;
 
@@ -165,9 +153,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * Soft-tissue glabella above the soft-tissue nasion, normal to the Frankfort
    * plane, millimetres. Absent: ANSUR 1988's women's or men's mean share of the
    * height from menton to nasion.
-   *
-   * @minimum -10
-   * @maximum 60
    */
   glabellaAboveNasion?: number;
 
@@ -175,9 +160,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * Soft pogonion ahead of the soft-tissue glabella, parallel to the Frankfort
    * plane, millimetres (negative: behind). With `pogonionAboveMenton`, places
    * the chin's most prominent point. Absent: as `subnasaleAheadOfGlabella`.
-   *
-   * @minimum -60
-   * @maximum 40
    */
   pogonionAheadOfGlabella?: number;
 
@@ -187,7 +169,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * stomion.
    *
    * @minimum 0
-   * @maximum 60
    */
   pogonionAboveMenton?: number;
 
@@ -196,8 +177,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * depth t-n), the mean of both sides, millimetres. Absent: FaceBase's women's
    * or men's ratio of means on the head length.
    *
-   * @minimum 70
-   * @maximum 180
+   * @exclusiveMinimum 0
    */
   tragionNasionDepth?: number;
 
@@ -206,8 +186,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * facial depth t-sn), the mean of both sides, millimetres. Absent: as
    * `tragionNasionDepth`.
    *
-   * @minimum 70
-   * @maximum 180
+   * @exclusiveMinimum 0
    */
   tragionSubnasaleDepth?: number;
 
@@ -216,8 +195,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * depth t-gn), the mean of both sides, millimetres. Absent: as
    * `tragionNasionDepth`.
    *
-   * @minimum 80
-   * @maximum 200
+   * @exclusiveMinimum 0
    */
   tragionGnathionDepth?: number;
 
@@ -225,9 +203,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * Upper lip protrusion: labrale superius ahead of the subnasale-soft pogonion
    * line, millimetres (Legan and Burstone). Absent: their norm, 3 on FaceBase's
    * women's or men's mean face height.
-   *
-   * @minimum -10
-   * @maximum 20
    */
   upperLipProtrusion?: number;
 
@@ -235,9 +210,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * Lower lip protrusion: labrale inferius ahead of the subnasale-soft pogonion
    * line, millimetres (Legan and Burstone). Absent: their norm, 2 on FaceBase's
    * women's or men's mean face height.
-   *
-   * @minimum -10
-   * @maximum 20
    */
   lowerLipProtrusion?: number;
 
@@ -246,8 +218,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * (ANSUR), millimetres. Absent: FaceBase's women's or men's ratio of means
    * t-t / eu-eu on the head breadth.
    *
-   * @minimum 90
-   * @maximum 200
+   * @exclusiveMinimum 0
    */
   bitragionBreadth?: number;
 
@@ -256,8 +227,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * midsagittal plane (Farkas, n-prn), millimetres. Absent: FaceBase's ratio of
    * means n-prn / n-sn on the nose height.
    *
-   * @minimum 20
-   * @maximum 80
+   * @exclusiveMinimum 0
    */
   nasalBridgeLength?: number;
 
@@ -266,9 +236,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * plane, millimetres (negative: above). It places the eyes in the height of the
    * face. Absent: ANSUR 1988's women's or men's mean share of the head height, from
    * sellion to the outer orbital rim.
-   *
-   * @minimum -10
-   * @maximum 30
    */
   exocanthionBelowNasion?: number;
 
@@ -277,8 +244,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * straight ahead (ANSUR II), millimetres. It places the eyeballs behind the
    * lids. Absent: each eyeball stands behind the middle of its own fissure.
    *
-   * @minimum 40
-   * @maximum 90
+   * @exclusiveMinimum 0
    */
   interpupillaryDistance?: number;
 
@@ -287,9 +253,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * eye looking straight ahead, along the Frankfort plane, millimetres (negative: in front).
    * It places the eyeballs in the depth of the face. Absent, the eye lies as far ahead of
    * the outer orbital rim as the average of the person's sex.
-   *
-   * @minimum -5
-   * @maximum 30
    */
   corneaBehindNasion?: number;
 
@@ -298,8 +261,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * of the head with the head in the Frankfort plane (ANSUR II), millimetres.
    * Absent: ANSUR II's women's or men's line on the head circumference.
    *
-   * @minimum 80
-   * @maximum 180
+   * @exclusiveMinimum 0
    */
   tragionTopOfHead?: number;
 
@@ -309,8 +271,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Absent: ANSUR 1988's women's or men's mean share of the height from subnasale
    * to menton.
    *
-   * @minimum 40
-   * @maximum 120
+   * @exclusiveMinimum 0
    */
   upperFacialHeight?: number;
 
@@ -318,8 +279,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * Upper lip height: subnasale to stomion, the three-dimensional distance
    * (FaceBase sn-sto), millimetres. Absent: as `upperFacialHeight`.
    *
-   * @minimum 8
-   * @maximum 40
+   * @exclusiveMinimum 0
    */
   upperLipHeight?: number;
 
@@ -328,8 +288,7 @@ export interface IAutoMovieHumanHeadIdentity {
    * of the head in the coronal plane, a taut tape (ANSUR 1988), millimetres.
    * Absent: ANSUR 1988's women's or men's line on the head circumference.
    *
-   * @minimum 250
-   * @maximum 450
+   * @exclusiveMinimum 0
    */
   bitragionCoronalArc?: number;
 
@@ -341,7 +300,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * is left to the posterior outline's minimum energy.
    *
    * @minimum 0
-   * @maximum 150
    */
   cervicalArrowApexBehindTragion?: number;
 
@@ -350,7 +308,6 @@ export interface IAutoMovieHumanHeadIdentity {
    * Absent: as `cervicalArrowApexBehindTragion`.
    *
    * @minimum 0
-   * @maximum 150
    */
   cervicalArrowApexBelowTragion?: number;
 

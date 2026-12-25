@@ -93,7 +93,10 @@ export function smoothCartoonNormals(
     );
     highest = Math.max(highest, rates[v]!);
   }
-  const stages: number = Math.min(MOST, Math.ceil((Math.sqrt(1 + 16 * highest) - 1) / 2));
+  const stages: number = Math.min(
+    MOST,
+    Math.ceil((Math.sqrt(1 + 16 * highest) - 1) / 2),
+  );
 
   let now: Float32Array = start;
   for (let step: number = 0; step < STEPS && stages > 0; ++step) {

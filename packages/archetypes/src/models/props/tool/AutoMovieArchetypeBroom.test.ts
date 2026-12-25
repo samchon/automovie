@@ -7,7 +7,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import {
   prepareStationery,
@@ -61,13 +61,11 @@ describe("AutoMovieArchetypeBroom", (): void => {
       const diameter: number | undefined = broom.dimensions.shaftDiameter;
       assert.ok(diameter !== undefined, `${seed}`);
       const head: number = archetypeExtent(reader, "y", ["head"]).high;
-      const shaft = broom.affordances.find((site) => site.id === "shaft")!;
-      assert.equal(shaft.grip, "two-hand");
+      const shaft = broom.affordances.find((site) => site.id === "grip")!;
       assert.equal(shaft.symmetry, "round");
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
       for (const id of ["lowerGrip", "upperGrip"] as const) {
         const grip = broom.affordances.find((site) => site.id === id)!;
-        assert.equal(grip.grip, "power", id);
         assert.equal(grip.symmetry, "round", id);
         assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - diameter) <= 1e-12, `${seed} ${id} aperture`);
         near(
@@ -124,7 +122,7 @@ describe("AutoMovieArchetypeBroom", (): void => {
       assert.ok(model.masses.bristles! < model.masses.head!, "the bristles are lighter than the wood");
       same(stationerySite(model, "upperGrip").frame.translation.y, params.upperGripHeight, "upper hand");
       same(stationerySite(model, "lowerGrip").frame.translation.y, params.lowerGripHeight, "lower hand");
-      same(stationerySite(model, "shaft").aperture!, shaftDiameter!, "round the shaft");
+      same(stationerySite(model, "grip").aperture!, shaftDiameter!, "round the shaft");
       same(stationerySite(model, "face").width!, width!, "the whole head sweeps");
     }
   });

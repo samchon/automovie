@@ -19,18 +19,18 @@ export class AutoMovieRecoveryPhotoSession {
    * @param budget Limits of the host. Without them a file of any length is
    * read, and each detector gets the pixels its model set states.
    * @param backends Backends in order of preference. When one fails, the
-   * session stays with the next.
+   * session stays with the next. Without any, every read fails as `backend`.
    * @param set The detectors to run.
    */
   public constructor(
     private readonly models: string = "/models/photo",
     private readonly budget: IPhotoDetectorBudget = {},
-    private readonly backends: readonly PhotoDetectorBackend[] = ["webgl", "cpu"],
+    private readonly backends: readonly PhotoDetectorBackend[] = [
+      "webgl",
+      "cpu",
+    ],
     private readonly set: IPhotoModelSet = PHOTO_MODEL_SET,
-  ) {
-    if (backends.length === 0)
-      throw new Error("Name at least one backend for the photo session.");
-  }
+  ) {}
 
   /** Abort an outstanding read and release the detectors before changing subjects. */
   public close(): void {
@@ -41,6 +41,9 @@ export class AutoMovieRecoveryPhotoSession {
 
   /**
    * Read one image and the regions of detectors that read one.
+   *
+   * While an earlier read still runs, this one fails as `busy` and the earlier
+   * one goes on.
    *
    * @param file The local photo file.
    * @param face One region, several, or null to skip those detectors.
@@ -53,9 +56,11 @@ export class AutoMovieRecoveryPhotoSession {
   ): Promise<IPhotoDetectorResult<IPhotoDetection>> {
     external?.throwIfAborted();
     if (this.pending)
-      throw new Error("Await the previous photo read or close the session.");
+      return { success: false, reason: "busy", message: "Await the previous photo read or close the session." };
     if (this.budget.bytes !== undefined && file.size > this.budget.bytes)
       return { success: false, reason: "budget", message: "Choose a file within the detection byte budget." };
+    if (this.backends.length === 0)
+      return { success: false, reason: "backend", message: "Name at least one backend for the photo session." };
     const current: AbortController = new AbortController();
     this.pending = current;
     const signal: AbortSignal = external
@@ -67,7 +72,12 @@ export class AutoMovieRecoveryPhotoSession {
       for (;;) {
         if (!this.session) {
           const opened: IPhotoDetectorResult<IPhotoDetectorSession> =
-            await PhotoDetector.open(this.models, this.backends[this.turn], signal, this.set);
+            await PhotoDetector.open(
+              this.models,
+              this.backends[this.turn],
+              signal,
+              this.set,
+            );
           if (signal.aborted && opened.success) opened.value.close();
           signal.throwIfAborted();
           if (!opened.success) {

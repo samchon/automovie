@@ -24,6 +24,7 @@ describe("measureSweepVolumeChanges", () => {
     };
     const changes: Float64Array = measureSweepVolumeChanges(
       surface as IAutoMovieSweepSurface,
+      400,
     );
     assert.equal(reads.length, 801);
     assert.deepEqual([reads[0], reads[400], reads[800]], [0, 0.5, 1]);

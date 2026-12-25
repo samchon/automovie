@@ -1,8 +1,8 @@
-import type { IAutoMovieVector2, IAutoMovieRandom } from "@automovie/interface";
+import type { IAutoMovieRandom, IAutoMovieVector2 } from "@automovie/interface";
 
+import { POISSON_POINT_BYTES } from "../poisson-disk/POISSON_POINT_BYTES";
 import { countPointsApart } from "../poisson-disk/countPointsApart";
 import { growPoissonDisk } from "../poisson-disk/growPoissonDisk";
-import { POISSON_POINT_BYTES } from "../poisson-disk/POISSON_POINT_BYTES";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 
 /**
@@ -28,7 +28,15 @@ export function samplePoissonDisk(
     );
   let drawn: number = 0;
   const draw = (): number => random.float(drawn++);
-  const points: IAutoMovieVector2[] = [{ x: draw() * width, y: draw() * depth }];
-  growPoissonDisk({ min: { x: 0, y: 0 }, max: { x: width, y: depth }, distance, points, draw });
+  const points: IAutoMovieVector2[] = [
+    { x: draw() * width, y: draw() * depth },
+  ];
+  growPoissonDisk({
+    min: { x: 0, y: 0 },
+    max: { x: width, y: depth },
+    distance,
+    points,
+    draw,
+  });
   return points;
 }

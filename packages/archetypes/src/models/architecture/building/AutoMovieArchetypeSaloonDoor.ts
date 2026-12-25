@@ -1,9 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
+import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_BUILD } from "../../../internal/building-openings/SALOON_DOOR_BUILD";
 import { SALOON_DOOR_OPENINGS } from "../../../internal/building-openings/SALOON_DOOR_OPENINGS";
@@ -74,7 +77,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   > = SALOON_DOOR_UNITS;
 
   /** Catalogue clear-width labels `30in`, `32in` and `36in`. */
-  export type Opening = "30in" | "32in" | "36in";
+  export type Opening = keyof typeof SALOON_DOOR_OPENINGS;
 
   /**
    * Clear width in metres for each opening label.
@@ -85,7 +88,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     gap: number;
     mass: number;
 
@@ -104,6 +107,9 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
     /** What the doors are made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** Color of the leaves, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** What a pair of saloon doors is made to, metres unless stated. */
@@ -117,8 +123,20 @@ export namespace AutoMovieArchetypeSaloonDoor {
     /** What stays free between the two leaves. */
     meeting: number;
 
-    /** Colour of the leaves, as `#rrggbb`. */
-    color: string;
+    /** What brings a leaf that is let go back to the middle. */
+    spring: ISpring;
+  }
+
+  /** A leaf's spring hinge. */
+  export interface ISpring {
+    /** Moment that draws the leaf back, newton metres per radian. */
+    stiffness: number;
+
+    /** Moment that slows it, newton metres per radian per second. */
+    damping: number;
+
+    /** Moment below which a leaf at rest does not start, newton metres. */
+    friction: number;
   }
 
   /** The build the doors take where the author states none. */
@@ -129,6 +147,11 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * leaves.
    */
   export const BANDS: Readonly<
-    Record<"height" | "thickness", IAutoMovieModelBand>
+    Record<"height" | "thickness", IAutoMovieModelValue>
   > = SALOON_DOOR_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    size: kindsOf<Opening>(SALOON_DOOR_OPENINGS),
+  } as const;
 }

@@ -48,8 +48,6 @@ export function prepareExportWorld(
     frame: ReturnType<AutoMovieRenderExport.IClip["read"]>,
     time: number,
   ): ArrayLike<number>[] | IAutoMovieExportError => {
-    if (frame.deferredDrivers.length)
-      return exportFrameError("frame.deferredDrivers", time, "a final pose with all drivers resolved");
     const values: ArrayLike<number>[] = new Array(channels.length);
     for (const slot of weights) {
       const key: string = channels[slot]!.node;
@@ -133,7 +131,8 @@ export function prepareExportWorld(
         for (let row: number = 0; row < 3; ++row) {
           const index: number = 4 * column + row;
           const withinLimit: boolean =
-            Math.abs(restored.elements[index]! - local.elements[index]!) <= limit;
+            Math.abs(restored.elements[index]! - local.elements[index]!) <=
+              limit;
           if (!withinLimit) return false;
         }
       }

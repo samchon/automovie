@@ -1,12 +1,14 @@
+import type { IAutoMovieWorldBounds } from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
+import type { looseCells } from "./looseCells";
+
 /**
- * The solids of all bodies of a motion beside those of a camera, prepared once
- * for every question of their distance.
+ * The solids and loose parts of all bodies of a motion, and all that stands still around
+ * them, beside the balls of a camera, prepared once for every question of their distance.
  *
- * All links stand in one list. A proof lets go of the slack, so each ball of the
- * camera is larger by it, and what is proven to touch none of them stays outside
- * the true ball.
+ * All links stand in one list. Each ball of the camera is
+ * larger by the slack, so what touches none of them stays outside the true ball.
  */
 export interface ICameraLinks {
   /** Number of the ball that keeps the camera's own radius free. */
@@ -15,20 +17,37 @@ export interface ICameraLinks {
   /** Number of the ball that stands for a line of sight, as thick as the slack alone. */
   readonly sight: number;
 
-  /** Number of the link that stands for everything at rest. */
-  readonly world: number;
-
-  /** Radius of the camera's ball with the slack, metres. */
-  readonly reach: number;
-
-  /** Metres by which a proof may leave a distance short. */
+  /** Metres by which a ball is too large, and the shortest step of a sweep. */
   readonly slack: number;
+
+  /** Metres that the camera keeps free around itself, without the slack. */
+  readonly radius: number;
 
   /** Number of the first link of each body. Its further links follow in order. */
   readonly first: readonly number[];
 
-  /** Every link with a solid, by the number of its body and its own number in the list. */
-  readonly solids: readonly { readonly body: number; readonly link: number; readonly id: string }[];
+  /** Every link with a solid, by its number in the list. */
+  readonly solids: readonly {
+    readonly link: number;
+
+    /** What a finding calls it: `body/link`, or the id of a thing that stands still. */
+    readonly id: string;
+
+    /** Number of the body that moves it, or the bounds in the world in which a thing that stands still meets the camera's ball. */
+    readonly of: number | IAutoMovieWorldBounds;
+  }[];
+
+  /** Every loose part that has points. Where these are is read from each sample. */
+  readonly loose: readonly (NonNullable<ReturnType<typeof looseCells>> & {
+    /** What a finding calls it: `body/part`. */
+    readonly id: string;
+
+    /** Number of the body that has it. */
+    readonly of: number;
+
+    /** Number of the part in the rig. */
+    readonly part: number;
+  })[];
 
   /** The prepared solids of the whole list. */
   readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;

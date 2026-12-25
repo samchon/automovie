@@ -3,7 +3,10 @@ import type { IPhotoPart } from "../IPhotoPart";
 import type { IPhotoPartOptions } from "../IPhotoPartOptions";
 
 /** How to read a portrait of another detector, another range or another set of measures. */
-export interface IPhotoFaceOptions extends Pick<IPhotoPartOptions, "limits" | "tiltDegrees"> {
+export interface IPhotoFaceOptions extends Pick<
+  IPhotoPartOptions,
+  "limits" | "tiltDegrees"
+> {
   /** The detector's points by name. MediaPipe's Face Mesh by default. */
   sites?: IFaceSiteTable;
 

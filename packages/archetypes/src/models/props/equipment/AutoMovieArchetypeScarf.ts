@@ -16,18 +16,18 @@ export namespace AutoMovieArchetypeScarf {
    * Declare a scarf in the way `drape` lays it.
    *
    * `flat` lies on Y zero, its width along `X` and its length along `Z`, its left
-   * end toward `+Z`. It is the cloth a textile law lays: the law reads the part
-   * `panel` and the dimensions `width`, `length`, `thickness` and `arealMass`,
-   * and the performance states what holds the ends.
+   * end toward `+Z`. With its measured `sheet` it is limp and nothing holds it, so
+   * hands that take its places lay it round a neck and tie it. Without, it is a
+   * stiff strip.
    *
    * The other drapes stand as they are worn, the wearer facing `+Z`: a gathered
    * roll round the neck with both ends hanging straight down in front. Several
-   * wraps are drawn as the one stiff roll they gather to. The ends are limp once
-   * their cloth is measured.
+   * wraps are drawn as the one roll they gather to, which keeps its form. The ends
+   * are limp once their cloth is measured.
    *
    * @param params Source location, optional scene ID, drape and its authored
    *   dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeScarf {
    * roll's own `gatherDiameter`, the `tailWidth` its ends are folded to and how
    * far the left end hangs below the roll, or below a `parisKnot`'s knot,
    * `leftTailLength`. `knotSize` is the edge of the knot and `knotCut` how much of
-   * its corners is cut, an authored eighth of it while not stated. Neither the
+   * its corners is cut, an estimated eighth of it while not stated. Neither the
    * roll nor the knot enters the neck.
    *
    * The compiler measures `wrapRadius`, which runs to the middle of the roll,
@@ -110,10 +110,19 @@ export namespace AutoMovieArchetypeScarf {
     number
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `scarf`. */
     id?: string;
+
+    /** Color of the cloth, as `#rrggbb`; a dark red when absent. */
+    color?: string;
+
+    /**
+     * What was measured of the cloth, its warp along the `length`. A flat scarf is
+     * then limp as a whole and a worn one at its ends. Absent, it is stiff.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** A scarf spread out flat. */
@@ -138,9 +147,6 @@ export namespace AutoMovieArchetypeScarf {
      * @exclusiveMinimum 0
      */
     turn?: number;
-
-    /** The ends' measured cloth. Absent, they are stiff. */
-    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** A scarf over the nape or wrapped round the neck. */
@@ -171,14 +177,14 @@ export namespace AutoMovieArchetypeScarf {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SCARF_UNITS;
 
-  /** No range is measured; every value is authored. */
+  /** No range is measured; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
   /**
-   * One authored layout of each drape for display and for callers without a
-   * measured scarf. No product was measured for it.
+   * One layout of each drape for display and for callers without a measured
+   * scarf. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE = SCARF_REFERENCE;
 }

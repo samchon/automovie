@@ -7,6 +7,8 @@ import type {
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /** A padded top on four legs. */
 export function declareBench(
@@ -16,6 +18,7 @@ export function declareBench(
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
+  const colors = { ...LOAD_COLORS.bench, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -40,11 +43,13 @@ export function declareBench(
     parts: [
       {
         id: "pad",
-        color: "#2c2f33",
+        color: colors.pads,
         shape: { type: "box", width, height: pad, depth: length },
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
-      ...corners.map(({ name, x, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
+      ...corners.map((
+        { name, x, z },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
         // Under the pad's corner, inset from its two edges, and down to the floor.
         const under: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeBench.Dimension> = {
           part: "pad",
@@ -57,7 +62,7 @@ export function declareBench(
         };
         return {
           id: `leg-${name}`,
-          color: "#b8bcc2",
+          color: colors.metal,
           shape: {
             type: "strut",
             radius: leg,
@@ -86,15 +91,13 @@ export function declareBench(
     ],
     sites: touching([
       {
-        id: "surface",
-        kind: "surface",
+        id: "top",
         at: { part: "pad", align: { y: "max" } },
         width,
         depth: length,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "pad",
           align: { y: "max", z: "max" },
@@ -102,10 +105,9 @@ export function declareBench(
         },
         depth: seat,
         width,
-      },
+      }),
       {
         id: "edge",
-        kind: "surface",
         at: { part: "pad", align: { x: "max", y: "max" } },
         depth: length,
       },

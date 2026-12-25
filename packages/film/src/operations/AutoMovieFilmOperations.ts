@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+} from "@automovie/interface";
 
 import { installFilm } from "../internal/binding/installFilm";
 import { AutoMovieFilmFrameClock } from "./AutoMovieFilmFrameClock";

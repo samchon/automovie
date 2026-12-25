@@ -1,4 +1,3 @@
-import type { IStationeryDrawKindModels } from "./IStationeryDrawKindModels";
 import type { StationeryDrawFigures } from "./StationeryDrawFigures";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 
@@ -12,11 +11,16 @@ import type { StationeryDrawKind } from "./StationeryDrawKind";
  *   https://docs.rs-online.com/86b9/A700000015142764.pdf: 232 x 3 x 349 mm and
  *   190 g.
  */
-export const STATIONERY_DRAW_MODELS: Readonly<{
-  [K in StationeryDrawKind]?: Readonly<Record<IStationeryDrawKindModels[K], StationeryDrawFigures>>;
-}> = {
+export const STATIONERY_DRAW_MODELS = {
   clipboard: {
     "56055": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.168 },
     "604037": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.19 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      StationeryDrawKind,
+      Readonly<Record<string, StationeryDrawFigures>>
+    >
+  >
+>;

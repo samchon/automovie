@@ -8,7 +8,9 @@ import type { IPhotoSegmentRequest } from "../photo-segment/IPhotoSegmentRequest
 import { segmentPhoto } from "../photo-segment/segmentPhoto";
 
 /** One photo per worker. Never transfer a caller-owned image buffer back. */
-self.onmessage = async (event: MessageEvent<IPhotoSegmentRequest>): Promise<void> => {
+self.onmessage = async (
+  event: MessageEvent<IPhotoSegmentRequest>,
+): Promise<void> => {
   const result: IPhotoDetectorResult<IPhotoSegmentation> = await segmentPhoto(
     event.data,
     { "tflite-segmenter": TFLITE_SEGMENTER_ENGINE },

@@ -10,7 +10,7 @@ Supply a reference image when appearance is decided. It shows:
 - a plain contrasting background or real transparency, because a gradient or reflective floor joins the shape
 - even diffuse light, because a shadow becomes a dark patch in the texture
 - a distant front or three-quarter view with a long lens, because perspective distortion becomes geometry
-- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbours
+- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbors
 
 If the model crops or removes backgrounds, provide a square image with a real alpha channel to protect the silhouette.
 
@@ -46,4 +46,4 @@ Rig a generated body with a service that accepts the target skeleton or a model 
 
 <!-- @reference [Meshy prompting](https://docs.meshy.ai/en/webapp/guides/prompting), [Tripo text to model](https://developers.tripo3d.com/en/docs/generation-text-to-model/standard) and [Rodin Gen-2.5](https://docs.hyper3d.ai/en/api-specification/rodin-gen2-5) document model-specific guidance and prompt fields. -->
 
-Use text alone only when no image or shape is available. With other inputs, describe only what they do not show. Use the model's negative field for exclusions when it has one. If the model starts from a generated image, write the prompt for that image.
+Use text alone only when no image or shape is available. With other inputs, describe only what they do not show. If the model starts from a generated image, write the prompt for that image.

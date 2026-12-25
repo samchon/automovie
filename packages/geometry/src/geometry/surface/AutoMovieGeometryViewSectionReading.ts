@@ -1,4 +1,3 @@
-
 import * as implementation from "../../internal/conic/engineViewSectionReading";
 import type { IAutoMovieViewConic } from "../loft/IAutoMovieViewConic";
 import type { IAutoMovieViewSectionField } from "../loft/IAutoMovieViewSectionField";

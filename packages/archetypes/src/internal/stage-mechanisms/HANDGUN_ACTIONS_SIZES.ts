@@ -1,14 +1,15 @@
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
-import { HANDGUN_RACK } from "./HANDGUN_RACK";
+import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
 
-/** Authored places, sizes and colors of a handgun's build. */
+/** Estimated places and sizes of a handgun's build. */
 export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> = {
   bore: 0.015,
   barrel: 0.0075,
   grip: 0.03,
   density: 0.5,
   trigger: { width: 0.008, height: 0.02, depth: 0.006, drop: 0.02 },
+  release: 0.5,
   calibre: 0.009,
   well: 0.004,
   sheet: 0.001,
@@ -20,16 +21,19 @@ export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> =
     sight: 0.01,
     face: 0.085,
     port: 0.024,
-    rack: HANDGUN_RACK,
+    rack: 0.04,
   },
   revolverBore: 0.0115,
   chambers: 0.012,
   chamber: 0.0136,
   cylinder: 0.04,
+  cartridge: { radius: 0.48, length: 0.95 },
+  post: { width: 0.003, length: 0.012, foot: 0.9 },
   frame: 0.03,
   strap: { width: 0.014, lap: 0.01 },
   spur: 0.045,
   hammer: 0.004,
+  hammerTravel: HANDGUN_ACTIONS_HAMMER,
   tip: 0.015,
   door: { thickness: 0.004, height: 0.0128, length: 0.015 },
   gate: 90,
@@ -39,11 +43,4 @@ export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> =
   windage: 0.0006,
   plug: 0.012,
   lock: FIREARM_FLINTLOCK,
-  steelColor: "#2c2f33",
-  gripColor: "#2c2f33",
-  woodColor: "#6b4a2f",
-  fittingColor: "#55595f",
-  magazineColor: "#3f4246",
-  roundColor: "#b08d57",
-  ballColor: "#55595f",
 };

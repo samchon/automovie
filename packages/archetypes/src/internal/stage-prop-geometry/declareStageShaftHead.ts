@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageShaftProp } from "../../models/props/equipment/AutoMovieArchetypeStageShaftProp";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -11,31 +10,29 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
-type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const PADDING = "#53575b";
-
 /**
- * An upright head with round ends, up to the display height. A halberd has an
- * axe toward `+X` and a hook opposite, both from the head's middle.
+ * An upright head with round ends, up to the display height. An axe stands from its
+ * middle toward `+X` and a hook opposite, where it has them.
+ *
+ * @param axe The outline of the axe and the hook, on a head that has them.
  */
 export function declareStageShaftHead(
-  kind: AutoMovieArchetypeStageShaftProp.Kind,
+  axe: Readonly<AutoMovieArchetypeStageWeaponProp.IAxe> | undefined,
+  color: string,
 ): IStageWeaponHead {
   const dim = quantity<Dimension>;
   const height = dim("height");
   const radius = scaled(0.5, dim("headWidth"));
   const reach = dim("axeReach");
   const blade = dim("axeLength");
-  /** A flat side of the halberd; heights are shares of the axe's length. */
+  /** The flat axe or hook; heights are shares of the axe's length. */
   const side = (
     id: string,
     out: Bind,
     outline: readonly (readonly [x: number, y: number])[],
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
-    color: PADDING,
+    color,
     shape: {
       type: "extrusion",
       depth: dim("headDepth"),
@@ -45,10 +42,9 @@ export function declareStageShaftHead(
       })),
     },
   });
-  const halberd: boolean = kind === "halberd";
   const ornament = {
     id: "ornament",
-    color: PADDING,
+    color,
     shape: {
       type: "strut",
       radius,
@@ -62,25 +58,39 @@ export function declareStageShaftHead(
   } as const;
   const beside = { part: null, offset: { y: dim("axeHeight") } } as const;
   return {
-    parts: halberd
+    parts: axe
       ? [
           ornament,
           side("sideOrnament", reach, [
-            [0, -0.2],
-            [0.85, -0.5],
-            [1, -0.2],
-            [1, 0.2],
-            [0.85, 0.5],
-            [0, 0.2],
+            [0, -0.5 * axe.root],
+            [axe.corner, -0.5],
+            [1, -0.5 * axe.edge],
+            [1, 0.5 * axe.edge],
+            [axe.corner, 0.5],
+            [0, 0.5 * axe.root],
           ]),
           side("hook", scaled(-1, dim("hookReach")), [
-            [0, 0.15],
-            [1, -0.05],
-            [0, -0.15],
+            [0, 0.5 * axe.hook],
+            [1, -axe.droop],
+            [0, -0.5 * axe.hook],
           ]),
         ]
       : [ornament],
-    connections: halberd
+    // The padding stands round the shaft's end, and an axe's sides start on its axis.
+    fits: [
+      { parts: ["shaft", "ornament"], depth: radius },
+      ...(axe
+        ? [{
+            parts: ["shaft", "ornament", "sideOrnament", "hook"],
+            depth: {
+              operator: "max" as const,
+              left: radius,
+              right: scaled(0.5, dim("shaftDiameter")),
+            },
+          }]
+        : []),
+    ],
+    connections: axe
       ? [
           { parent: beside, child: { part: "sideOrnament" } },
           { parent: beside, child: { part: "hook" } },
@@ -88,23 +98,17 @@ export function declareStageShaftHead(
       : [],
     sites: [
       {
-        id: "point",
-        kind: "surface",
-        direction: "along",
+        id: "tip",
         at: { part: null, offset: { y: height } },
       },
-      ...(halberd
+      ...(axe
         ? ([
             {
               id: "edge",
-              kind: "surface",
-              direction: "normal",
               at: { part: "sideOrnament", station: { edge: 2, at: 0.5 } },
             },
             {
               id: "rear",
-              kind: "surface",
-              direction: "normal",
               at: {
                 part: "hook",
                 farthest: { x: -1, y: 0, z: 0 },
@@ -120,3 +124,6 @@ export function declareStageShaftHead(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

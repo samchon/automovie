@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { CHESS_BOARD_COLORS } from "../../../internal/handheld-accessories/CHESS_BOARD_COLORS";
 import { createChessBoardArchetype } from "../../../internal/handheld-accessories/createChessBoardArchetype";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
@@ -35,16 +40,28 @@ export namespace AutoMovieArchetypeChessBoard {
   /** Square side and whole board side in metres, and board mass in kilograms. */
   export type Dimension = "square" | "side" | "border" | "thickness" | "mass";
 
+  /** What of a chessboard has a colour of its own. */
+  export type Colored = keyof typeof CHESS_BOARD_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CHESS_BOARD_COLORS;
+
   /** Measurements and source for the board. */
   export interface IParams extends IBoard {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `chessBoard`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Record of square size, uniform border, slab thickness and mass. */
   export interface IBoard {
-    /** Square side in metres, FIDE section 3.3 (50 to 60 mm). */
+    /**
+     * Square side in metres. A tournament board has 0.05 to 0.06 (FIDE Standards
+     * of Chess Equipment, section 3.3, through February 2026).
+     */
     square: number;
 
     /** Border on each side in metres. */

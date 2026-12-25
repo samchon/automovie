@@ -44,20 +44,24 @@ export function serviceSegmentBounds(
       max[axis] = Math.max(max[axis], point[axis]);
     }
   let radius: number = 0;
-  if ("radius" in segment) radius = segment.radius;
-  else for (const span of serviceSegmentSpanBounds(segment)) for (const axis of ["x", "y", "z"] as const) {
+  // A radius below zero encloses nothing beyond the centre line.
+  if ("radius" in segment) radius = Math.max(0, segment.radius);
+  else for (const span of serviceSegmentSpanBounds(segment)) for (
+    const axis of
+    ["x", "y", "z"] as const
+  ) {
     min[axis] = Math.min(min[axis], span.min[axis]);
     max[axis] = Math.max(max[axis], span.max[axis]);
   }
   // Padding extreme route bounds by the radius can overflow to Infinity.
-  if (("radius" in segment && radius <= 0) || [min.x, min.y, min.z, max.x, max.y, max.z].some(
+  if ([min.x, min.y, min.z, max.x, max.y, max.z].some(
     (value) => Math.abs(value) + radius === Infinity,
   )) return {
     success: false, value: null, errors: [{
       domain: "constraint", kind: "range", severity: "error", path: "$service.segment.route",
-      value: segment.route, expected: "Finite bounds padded by a positive radius",
+      value: segment.route, expected: "Finite bounds padded by the radius",
       reason: "The segment cannot be enclosed by a finite padded box.",
-      fix: "Use finite coordinates and a positive radius that fits the coordinate range.",
+      fix: "Use finite coordinates and a radius that fits the coordinate range.",
     }],
   };
   return {

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
 } from "@automovie/interface";
 
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
@@ -33,6 +34,7 @@ export function declareCastors<D extends string, Id extends string>(
   rows: readonly ICastorRow<D, Id>[],
 ): {
   parts: Node<IAutoMovieModelElement, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
   joints: ICastorJoint<D, Id>[];
 } {
@@ -89,6 +91,14 @@ export function declareCastors<D extends string, Id extends string>(
         }),
       ];
     }),
+    // The axle ends in the fork's legs, which run up into the crown.
+    fits: rows.flatMap((row): Node<IAutoMovieModelFit, D>[] => {
+      const legs = SIDES.map(({ side }) => `fork-${row.id}-${side}`);
+      return [
+        { parts: [`pin-${row.id}`, ...legs], depth: scaled(0.5, row.leg) },
+        { parts: [`crown-${row.id}`, ...legs], depth: scaled(0.5, crownOf(row)) },
+      ];
+    }),
     connections: rows.flatMap((row): Node<IAutoMovieModelConnection, D>[] => [
       {
         parent: { part: null, offset: { x: row.x, y: row.radius, z: axleOf(row) }, ...AXLE },
@@ -103,7 +113,8 @@ export function declareCastors<D extends string, Id extends string>(
       ...(row.swivel === null ? [] : [swivelOf(row, row.swivel)]),
       {
         id: row.roll,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: null, offset: { x: row.x, y: row.radius, z: axleOf(row) }, ...AXLE },
         rollingRadius: row.radius,
         strength: FREE_AXLE,
@@ -125,10 +136,13 @@ function axleOf<D extends string, Id extends string>(
 function crownOf<D extends string, Id extends string>(
   row: ICastorRow<D, Id>,
 ): Bind<number, D> {
-  return difference(row.under, sum(scaled(2, row.radius), scaled(0.5, row.leg)));
+  return difference(
+    row.under,
+    sum(scaled(2, row.radius), scaled(0.5, row.leg)),
+  );
 }
 
-/** The fork's turn about its pin, half a turn each way: the two ends meet. */
+/** The fork's turn about its pin, which has no stop. */
 function swivelOf<D extends string, Id extends string>(
   row: ICastorRow<D, Id>,
   id: Id,
@@ -136,13 +150,15 @@ function swivelOf<D extends string, Id extends string>(
   return {
     id,
     kind: "hinge",
+    endless: true,
     at: {
       part: null,
       offset: { x: row.x, y: row.under, z: row.z },
-      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: row.toward } },
+      facing: {
+        out: { x: 0, y: 1, z: 0 },
+        along: { x: 0, y: 0, z: row.toward },
+      },
     },
-    travel: 180,
-    reverse: 180,
     carries: [
       `crown-${row.id}`,
       `pin-${row.id}`,

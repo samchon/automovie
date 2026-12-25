@@ -53,17 +53,26 @@ export function applyPracticalSurfaceMaterials(
   const told: THREE.Object3D[] = [];
   for (const { node } of view.practicalSurfaces) {
     const model: IAutoMovieRenderModelObject | undefined = resolveNode(node);
-    for (const object of model === undefined ? [] : [model.object, ...model.parts.values()])
+    for (
+      const object of
+      model === undefined ? [] : [model.object, ...model.parts.values()]
+    )
       clearDrawFaults(object, UNAPPLIED);
   }
   for (const track of view.practicalSurfaces) {
-    const model: IAutoMovieRenderModelObject | undefined = resolveNode(track.node);
+    const model: IAutoMovieRenderModelObject | undefined = resolveNode(
+      track.node,
+    );
     const part: THREE.Object3D | undefined = model?.parts.get(track.part);
     function leave(reason: string): void {
       const holder: THREE.Object3D | undefined = part ?? model?.object;
       if (holder === undefined) return;
       told.push(holder);
-      setDrawFault(holder, { code: UNAPPLIED, about: `${track.part}/${track.slot ?? ""}/${track.material}`, message: `${cue} keeps its material: ${reason}.` });
+      setDrawFault(holder, {
+        code: UNAPPLIED,
+        about: `${track.part}/${track.slot ?? ""}/${track.material}`,
+        message: `${cue} keeps its material: ${reason}.`,
+      });
     }
     const cue: string = `Practical surface "${track.node}" part "${track.part}"${track.slot === undefined ? "" : ` slot ${track.slot}`}`;
     const meshes: THREE.Mesh[] = listPartMeshes(part);

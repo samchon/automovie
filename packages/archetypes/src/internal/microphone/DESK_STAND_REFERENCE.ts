@@ -1,4 +1,4 @@
-/** Authored desk stand dimensions in metres and kilograms; none was measured. */
+/** The dimensions of a desk stand in metres and kilograms. They are estimates that an author can state over. */
 export const DESK_STAND_REFERENCE: Readonly<
   Record<
     | "baseDiameter"

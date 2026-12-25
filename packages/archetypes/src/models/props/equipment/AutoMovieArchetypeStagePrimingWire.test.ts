@@ -7,18 +7,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeStagePrimingWire.test.ts",
-  line: 16,
-  column: 1,
-} as const;
 
 /**
  * The 1862 Ordnance Manual, p. 134: iron wire 0.175 in through, a 2 in ring, a
@@ -47,7 +41,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePrimingWire.create(
-          { location: LOCATION, mass: FIELD_MASS },
+          { mass: FIELD_MASS },
           1,
         ),
       ),
@@ -62,7 +56,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePrimingWire.create(
-          { location: LOCATION, mass: FIELD_MASS },
+          { mass: FIELD_MASS },
           1,
         ),
       ),
@@ -98,7 +92,6 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       { length: 16 * INCH, wire: 0.2 * INCH, ring: 2.5 * INCH, pointLength: INCH },
     ]) {
       const declaration = AutoMovieArchetypeStagePrimingWire.create({
-        location: LOCATION,
         mass: FIELD_MASS,
         ...own,
       });
@@ -117,7 +110,6 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeStagePrimingWire.create({
-        location: LOCATION,
         mass: FIELD_MASS,
         length: 2.5 * INCH,
       }),
@@ -132,7 +124,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStagePrimingWire.create(
-          { location: LOCATION, mass: FIELD_MASS },
+          { mass: FIELD_MASS },
           1,
         ),
       ),
@@ -140,7 +132,6 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     const face = publication.model.affordances.find(({ id }) => id === "face");
     assert.ok(grip !== undefined && face !== undefined);
-    assert.equal(grip.grip, "precision");
     near(grip.frame.translation, { x: 0, y: RING / 2, z: 0 }, "the ring's middle");
     near(
       AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, {
@@ -156,6 +147,5 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       "across the ring",
     );
     near(face.frame.translation, { x: 0, y: 10 * INCH, z: 0 }, "the point");
-    assert.equal(face.direction, "along");
   });
 });

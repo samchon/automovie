@@ -1,0 +1,16 @@
+import type { IAutoMovieCompilerGenerator } from "../../session";
+import type { DeclarationKinds } from "../records/inputs/DeclarationKinds";
+import type { IDeclarationKind } from "../records/inputs/IDeclarationKind";
+import { DECLARATION_KINDS } from "./DECLARATION_KINDS";
+
+/** The kinds of declaration of the compiler, and those that the generators of a session add. */
+export function sessionKinds(
+  generators: readonly IAutoMovieCompilerGenerator[],
+): DeclarationKinds {
+  if (generators.length === 0) return DECLARATION_KINDS;
+  return new Map<string, IDeclarationKind>([
+    ...generators.flatMap(({ products, rows }) =>
+      Object.keys(products).map((type) => [type, { rows: rows?.[type] ?? {} }] as const)),
+    ...DECLARATION_KINDS,
+  ]);
+}

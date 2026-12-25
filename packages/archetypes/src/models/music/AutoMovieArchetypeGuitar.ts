@@ -1,10 +1,15 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
 import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
+import { GUITAR_COLORS } from "../../internal/stringed-instruments/GUITAR_COLORS";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
-/** Public operations for Auto Movie Archetype Guitar. */
+/** Declares a steel-string guitar with frets, strings and tuning pegs. */
 export namespace AutoMovieArchetypeGuitar {
   /**
    * A steel-string guitar with a hollow waisted body, numbered fret and string
@@ -66,12 +71,14 @@ export namespace AutoMovieArchetypeGuitar {
    *   fret, midway between it and the fret before it (the nut for `fret1`), each
    *   a bar between the outer strings at the frets' height with `+X` along `+Z`.
    *   The frets stand at equal-temperament distances from the nut.
+   * - `string1Fret1` to the last fret of `string6`: the same place on one string, at its
+   *   underside, framed as the bar of its fret.
    * - `string1` to `string6`: each string's underside from the nut to the
    *   saddle, a bar framed at its middle with `+X` along it toward the nut.
    *   `string1` is the high E on the `+Z` edge, the player's right hand's side of
    *   the neck seen from the body; the outer strings span the build's share of
    *   the nut's width at the nut and the saddle's at the saddle.
-   * - `string1Peg` to `string6Peg`: each string's tuning peg, turned either way.
+   * - `string1Peg` to `string6Peg`: each string's tuning peg, turned either way without a stop.
    * - `lap`: the waist's `+Z` side with its normal toward the player's thigh
    *   when the neck points left and the board faces out.
    * - A left-handed guitar has `string1` and `lap` on the `-Z` side.
@@ -86,12 +93,13 @@ export namespace AutoMovieArchetypeGuitar {
     | "strapTail"
     | "strapHeel"
     | `fret${number}`
+    | `string${number}Fret${number}`
     | `string${number}`;
 
   /** Authored sizes in metres, mass in kilograms and ratios without units. */
   export type IParams = Partial<Record<"scale" | "nut" | "saddle", number>> &
     Record<"bodyLength" | "bodyWidth" | "bodyDepth" | "mass" | "neckThickness", number> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /**
@@ -108,6 +116,9 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** What the guitar is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
 
   /** How a guitar is made. */
@@ -156,24 +167,6 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** The tuning pegs, three on either side. */
     pegs: IPegs;
-
-    /** Colour of the back and the sides. */
-    sideColor: string;
-
-    /** Colour of the soundboard. */
-    topColor: string;
-
-    /** Colour of the neck, its heel and the headstock. */
-    neckColor: string;
-
-    /** Colour of the fingerboard and the bridge. */
-    boardColor: string;
-
-    /** Colour of the nut, the saddle and the strap buttons. */
-    boneColor: string;
-
-    /** Colour of the frets, the strings and the tuners. */
-    metalColor: string;
 
     /** Chamfer of the neck's, the heel's and the headstock's sections, of half their depth. */
     sectionChamfer: number;
@@ -288,11 +281,23 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** The posts' distance from the middle, of the headstock's width. */
     across: number;
-
-    /** How far a peg turns either way, degrees. */
-    turn: number;
   }
 
   /** The build of a guitar whose author states none. */
   export const BUILD: Readonly<IBuild> = GUITAR_BUILD;
+
+  /**
+   * What of a guitar has a color of its own:
+   *
+   * - `side`: the back and the sides.
+   * - `top`: the soundboard.
+   * - `neck`: the neck, its heel and the headstock.
+   * - `board`: the fingerboard and the bridge.
+   * - `bone`: the nut, the saddle and the strap buttons.
+   * - `metal`: the frets, the strings and the tuners.
+   */
+  export type Colored = "side" | "top" | "neck" | "board" | "bone" | "metal";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = GUITAR_COLORS;
 }

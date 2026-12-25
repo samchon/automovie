@@ -1,8 +1,19 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
-import { BALANCE_BEAM_NORMS_SOURCE } from "./BALANCE_BEAM_NORMS_SOURCE";
+
+/**
+ * World Gymnastics Apparatus Norms, WAG 3, balance beam measurements.
+ */
+const BALANCE_BEAM_NORMS_SOURCE: IAutoMovieModelSource = {
+  type: "web",
+  title: "World Gymnastics Apparatus Norms, WAG 3 §2.1",
+  address: "https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf",
+};
 
 /** The balance beam's competition tolerances. */
 export const BALANCE_BEAM_BANDS: Readonly<

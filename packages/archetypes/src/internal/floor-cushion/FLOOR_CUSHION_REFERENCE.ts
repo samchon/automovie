@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 
-/** One authored layout for each floor cushion kind, without a measured product. */
+/** One floor cushion of each kind. The sizes are estimates that an author can state over. */
 export const FLOOR_CUSHION_REFERENCE: Readonly<{
   zabuton: Readonly<
     Record<AutoMovieArchetypeFloorCushion.ZabutonDimension | "mass", number>

@@ -8,32 +8,38 @@ import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 import { declareOar } from "./declareOar";
-
-type Affordance = AutoMovieArchetypeScenicShip.Affordance;
-type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * An oared ship's benches along both sides of the passage, and before each an
  * oar in a lock on the deck's edge.
  *
  * @param benches How many benches stand along each side.
+ * @param colors The ship's colours.
+ * @param build How the ship is built.
  */
-export function declareShipOars(benches: number): ShipFittings & {
+export function declareShipOars(
+  benches: number,
+  colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
+  { benchSupport }: AutoMovieArchetypeScenicShip.IBuild,
+): ShipFittings & {
   /** Where the rail's posts stand clear of the oars. */
   posts: Expr[];
-
-  /** Each rower's one oar, for the ship's running gear. */
-  rowers: { oars: ReturnType<typeof declareOar<Affordance, Dimension>>["pulled"][] }[];
 } {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
   // Over the edge that the rail's posts stand on.
-  const edge: Expr = difference<Dimension>(scaled<Dimension>(0.5, own("beam")), own("railRadius"));
+  const edge: Expr = difference<Dimension>(
+    scaled<Dimension>(0.5, own("beam")),
+    own("railRadius"),
+  );
   // A bench stands before the middle of its oar's handle.
   const seat: Expr = difference<Dimension>(
     edge,
-    difference<Dimension>(own("oarInboard"), scaled<Dimension>(0.5, own("gripLength"))),
+    difference<Dimension>(
+      own("oarInboard"),
+      scaled<Dimension>(0.5, own("gripLength")),
+    ),
   );
   const astern: number = Math.floor(benches / 2);
   const places: Expr[] = Array.from({ length: benches }, (_, k): Expr => {
@@ -70,6 +76,7 @@ export function declareShipOars(benches: number): ShipFittings & {
           handle: `oar-${side}-${k}`,
           tip: `oarTip-${side}-${k}`,
         },
+        colors,
         rise: own("lock"),
         about: (up, fore) => ({
           part: null,
@@ -90,31 +97,39 @@ export function declareShipOars(benches: number): ShipFittings & {
         size: [own("benchWidth"), own("benchBoard"), own("benchDepth")] as const,
         on: { part: null, offset: { x, y: sum<Dimension>(deck, own("benchHeight")), z } },
         by: { y: "max" as const },
-        color: "#ad7d4e",
+        color: colors.benches,
         surface: "wood" as const,
       },
       {
         id: `bench-support-${name}`,
         size: [
-          scaled<Dimension>(0.55, own("benchWidth")),
+          scaled<Dimension>(benchSupport.width, own("benchWidth")),
           difference<Dimension>(own("benchHeight"), own("benchBoard")),
-          scaled<Dimension>(0.5, own("benchDepth")),
+          scaled<Dimension>(benchSupport.depth, own("benchDepth")),
         ] as const,
         on: { part: `bench-${name}`, align: { y: "min" as const } },
         by: { y: "max" as const },
-        color: "#715338",
+        color: colors.supports,
         surface: "wood" as const,
       },
     ]),
   );
   return {
     parts: [...seats.parts, ...rows.flatMap(({ oar }) => oar.parts)],
+    fits: rows.flatMap(({ oar }) => oar.fits),
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
     joints: rows.flatMap(({ oar }) => oar.joints),
-    sites: rows.flatMap(({ name, oar }) => [
+    // The shank stands in the deck, and the saddle over it.
+    relations: [
       {
+        type: "apart",
+        things: rows.map(({ name }) => `lock-${name}-saddle`),
+        from: ["hull-topsides"],
+      },
+    ],
+    sites: rows.flatMap(({ name, oar }) => [
+      sitting({
         id: `rower-${name}` as const,
-        kind: "seat" as const,
         at: {
           part: `bench-${name}`,
           align: { y: "max" as const, z: "min" as const },
@@ -122,10 +137,9 @@ export function declareShipOars(benches: number): ShipFittings & {
         },
         width: own("benchWidth"),
         depth: own("benchDepth"),
-      },
+      }),
       ...oar.sites,
     ]),
-    rowers: rows.map(({ oar }) => ({ oars: [oar.pulled] })),
     posts: [
       scaled<Dimension>(-0.5, own("straight")),
       // Half a bench's step ahead of every lock.
@@ -136,3 +150,7 @@ export function declareShipOars(benches: number): ShipFittings & {
     ],
   };
 }
+type Affordance = AutoMovieArchetypeScenicShip.Affordance;
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -186,9 +186,6 @@ export function SceneGraph(props: { film: ILandingFilm }): ReactElement {
         <p className="am-graph-passage" aria-live="polite">
           {passage(film, focus, broken, last)}
         </p>
-        <p className="am-graph-note">
-          This illustration leaves the original take unchanged.
-        </p>
       </div>
     </div>
   );

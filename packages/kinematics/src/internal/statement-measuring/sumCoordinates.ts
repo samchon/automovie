@@ -8,17 +8,27 @@ import type { IMeasuringScene } from "./IMeasuringScene";
  *
  * @returns `null` when the body is not in the pose.
  */
-export function sumCoordinates(scene: IMeasuringScene, { body, coordinates }: IAutoMovieResolvedCoordinateUse): IComparison | null {
+export function sumCoordinates(
+  scene: IMeasuringScene,
+  { body, coordinates }: IAutoMovieResolvedCoordinateUse,
+): IComparison | null {
   const state = scene.pose.bodies.find((one) => one.body === body);
   if (state === undefined) return null;
-  const own: IMeasuringScene.IColumns | undefined = scene.columns.find((one) => one.body === body);
+  const own: IMeasuringScene.IColumns | undefined = scene.columns.find(
+    (one) => one.body === body,
+  );
   const change: Float64Array = new Float64Array(scene.width + 1);
   let value: number = 0;
   for (const coordinate of coordinates) {
     value += state.values[coordinate]!;
     const column: number = own?.freedoms.indexOf(6 + coordinate) ?? -1;
     if (column >= 0) change[own!.first + column] = 1;
-    else if (state.rates !== null) change[scene.width] = change[scene.width]! + state.rates[coordinate]!;
+    else if (state.rates !== null)
+      change[scene.width] = change[scene.width]! + state.rates[coordinate]!;
   }
-  return { value: Float64Array.of(value), change: [change], drifts: state.rates !== null };
+  return {
+    value: Float64Array.of(value),
+    change: [change],
+    drifts: state.rates !== null,
+  };
 }

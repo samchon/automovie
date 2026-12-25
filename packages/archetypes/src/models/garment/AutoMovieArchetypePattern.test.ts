@@ -18,7 +18,7 @@ const BLOCK: AutoMovieArchetypePattern.IBlock & Record<"waist", number> = {
 
 describe("AutoMovieArchetypePattern", (): void => {
   test("cuts one block's eased waist, dart intake, hem, length and gross area", (): void => {
-    const result = cutGarment(AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypePattern.test.ts", line: 21, column: 31 }, [BLOCK]));
+    const result = cutGarment(AutoMovieArchetypePattern.draft(undefined, [BLOCK]));
     assert.ok(result.success, JSON.stringify(result));
     const cut = result.value;
     assert.equal(cut.pattern.panels.length, 1);
@@ -33,7 +33,7 @@ describe("AutoMovieArchetypePattern", (): void => {
 
   test("adds the cut allowance outside the stitch line", (): void => {
     const width: number = BLOCK.waist + BLOCK.ease;
-    const cut = cutGarment(AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypePattern.test.ts", line: 36, column: 28 }, [
+    const cut = cutGarment(AutoMovieArchetypePattern.draft(undefined, [
       { ...BLOCK, hem: width, dart: undefined, allowance: 0.01 },
     ]));
     assert.ok(cut.success, JSON.stringify(cut));
@@ -44,7 +44,7 @@ describe("AutoMovieArchetypePattern", (): void => {
   });
 
   test("refuses a referenced waist without its wearer", (): void => {
-    const cut = cutGarment(AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypePattern.test.ts", line: 47, column: 28 }, [
+    const cut = cutGarment(AutoMovieArchetypePattern.draft(undefined, [
       { ...BLOCK, waist: { type: "section", section: "waist", arc: "frontLeft" } },
     ]));
     assert.ok(!cut.success);
@@ -54,8 +54,8 @@ describe("AutoMovieArchetypePattern", (): void => {
 
   test("reproduces the same cut for the same blocks", (): void => {
     assert.deepEqual(
-      cutGarment(AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypePattern.test.ts", line: 57, column: 18 }, [BLOCK])),
-      cutGarment(AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypePattern.test.ts", line: 58, column: 18 }, [BLOCK])),
+      cutGarment(AutoMovieArchetypePattern.draft(undefined, [BLOCK])),
+      cutGarment(AutoMovieArchetypePattern.draft(undefined, [BLOCK])),
     );
   });
 
@@ -68,7 +68,7 @@ describe("AutoMovieArchetypePattern", (): void => {
       [{ dart: { intake: 0, depth: 0.1 } }, "front.dart.intake"],
       [{ dart: { intake: 0.02, depth: 0.6 } }, "front.dart.depth"],
     ] satisfies [Partial<AutoMovieArchetypePattern.IBlock>, string][]) {
-      const result = cutGarment(AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypePattern.test.ts", line: 71, column: 33 }, [{ ...BLOCK, ...change }]));
+      const result = cutGarment(AutoMovieArchetypePattern.draft(undefined, [{ ...BLOCK, ...change }]));
       assert.ok(!result.success, field);
       assert.ok(
         result.errors.some((error) => error.path.includes(field)),

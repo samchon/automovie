@@ -23,7 +23,6 @@ describe("reconstructRecoveryOpenRun", (): void => {
     return {
       bundle,
       graph: {
-        criticalPolicy: "boundary-regular-path-v1",
         intervals: [{ beforeSection: 0, afterSection: 1, pairs: [{ before: 0, after: 0, reverseAfter: false }], unresolved: [] }],
         orientations: [[1], [1]],
         diagnostics: [],

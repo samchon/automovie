@@ -1,10 +1,14 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
@@ -43,7 +47,10 @@ export function solidRailSolveSection(
       return warnings.length === 0 ? sampled : { ...sampled, warnings };
     const j = sampled.value;
     if (j === null) return settled(null);
-    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, from);
+    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+      j.p,
+      from,
+    );
     const f1: number = AutoMovieGeometrySolidVector.dot(r, m);
     const f2: number = AutoMovieGeometrySolidVector.dot(r, r) - width * width;
     const done: boolean =

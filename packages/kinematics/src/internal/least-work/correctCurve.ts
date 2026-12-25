@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { addCurves } from "./addCurves";
 import { chainCurves } from "./chainCurves";
@@ -17,7 +20,10 @@ export function correctCurve(
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve {
   const knots: readonly number[] = curveKnots(curve);
-  const [first, last]: readonly [number, number] = [Math.min(start, knots[0]!), Math.max(end, knots.at(-1)!)];
+  const [first, last]: readonly [number, number] = [
+    Math.min(start, knots[0]!),
+    Math.max(end, knots.at(-1)!),
+  ];
   return chainCurves([
     ...(first < start ? [cutCurve(curve, first, start)] : []),
     addCurves(cutCurve(curve, start, end), cutCurve(correction, start, end)),

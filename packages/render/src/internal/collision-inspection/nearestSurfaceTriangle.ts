@@ -15,6 +15,9 @@ import type { INearestSurfaceTriangle } from "./INearestSurfaceTriangle";
  * triangle whose box squared distance exceeds the running best. Ties break by
  * smallest triangle ordinal so the winning triangle matches a linear scan in
  * submitted order.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the distance
+ * traversal of a hierarchy
  */
 export function nearestSurfaceTriangle(
   surface: ICollisionTriangleSurface,
@@ -81,7 +84,11 @@ export function nearestSurfaceTriangle(
 
   visit(
     hierarchy,
-    AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(hierarchy, query, bestSq),
+    AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(
+      hierarchy,
+      query,
+      bestSq,
+    ),
   );
   return {
     nearest: owner < 0 ? Infinity : Math.sqrt(bestSq),

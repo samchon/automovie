@@ -5,22 +5,21 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
+import { MEDAL_COLORS } from "./MEDAL_COLORS";
 import { MEDAL_REFERENCE } from "./MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
-type Dimension = AutoMovieArchetypeMedal.Dimension;
-
 /** A round medal on a closed loop of ribbon whose top is the origin. */
 export function createMedalArchetype(
-  { location, id, sheet, ...stated }: AutoMovieArchetypeMedal.IParams,
+  { location, id, sheet, colors: chosen, ...stated }: AutoMovieArchetypeMedal.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMedal.Affordance, Dimension> {
+  const colors = { ...MEDAL_COLORS, ...chosen };
   const ribbon = quantity<Dimension>("ribbon");
   const ribbonWidth = quantity<Dimension>("ribbonWidth");
   const ribbonThickness = quantity<Dimension>("ribbonThickness");
@@ -49,7 +48,7 @@ export function createMedalArchetype(
         units: MEDAL_UNITS,
         seed,
         fixed: stated,
-        ...statedOrPublished<Dimension>(MEDAL_BANDS, MEDAL_UNITS, stated),
+        bands: MEDAL_BANDS,
         constraints: [
           {
             terms: { ribbon: 0.5, ribbonThickness: -1, holdHeight: -1 },
@@ -75,7 +74,7 @@ export function createMedalArchetype(
             { y: ribbonWidth, radius: inner },
           ],
         },
-        color: "#1f4fa3",
+        color: colors.ribbon,
         density: MATERIAL_DENSITIES.polyester,
         // The loop is fast at the disc's ring alone, so it opens over a head.
         ...sheetOf(sheet, "x", ["seam"]),
@@ -88,7 +87,7 @@ export function createMedalArchetype(
           from: { part: null, offset: { y: middle, z: scaled<Dimension>(-0.5, thickness) } },
           to: { part: null, offset: { y: middle, z: scaled<Dimension>(0.5, thickness) } },
         },
-        color: "#c9a227",
+        color: colors.disc,
         density: MATERIAL_DENSITIES.steel,
       },
     ],
@@ -104,20 +103,17 @@ export function createMedalArchetype(
     ],
     sites: touching([
       {
-        id: "hold",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: sum<Dimension>(foot, quantity<Dimension>("holdHeight")) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "lateral",
         aperture: scaled<Dimension>(2, outer.z),
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "disc",
           align: { y: "min" },
@@ -127,7 +123,6 @@ export function createMedalArchetype(
       },
       {
         id: "nape",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: scaled<Dimension>(-1, ribbonThickness) },
@@ -136,7 +131,6 @@ export function createMedalArchetype(
       },
       {
         id: "seam",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: foot },
@@ -147,3 +141,5 @@ export function createMedalArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeMedal.Dimension;

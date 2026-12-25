@@ -4,14 +4,13 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
-import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
+import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
 import { humanMouthCrownLingualBounds } from "./humanMouthCrownLingualBounds";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 import { readHumanCrownSketch } from "./readHumanCrownSketch";
-
-const TEETH: IAutoMovieHumanToothPlacement[] = createHumanSkinTubeFace().mouth.teeth;
 
 test("a sketch passes through its points and reads a circle's points as a circle", (): void => {
   const points: AutoMovieVector2Tuple[] = Array.from({ length: 8 }, (_, k): AutoMovieVector2Tuple =>
@@ -25,49 +24,80 @@ test("a sketch passes through its points and reads a circle's points as a circle
   for (const [x, y] of readings) assert.ok(Math.abs(Math.hypot(x, y) / 3 - 1) < 2e-3);
 });
 
-test("every crown keeps its measured width at the contacts and its neck at the gum", (): void => {
-  for (const tooth of TEETH) {
-    const { rows, tip }: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(tooth);
-    const widths: number[] = rows.map(({ outline }) => 2 * Math.max(...outline.map(([side]) => side)));
-    const depths: number[] = rows.map(({ outline }) => {
-      const fronts: number[] = outline.map(([, front]) => front);
-      return Math.max(...fronts) - Math.min(...fronts);
-    });
-    assert.ok(Math.abs(Math.max(...widths) / tooth.crown.width - 1) < 0.02, tooth.name);
-    assert.ok(Math.abs(widths[0]! / tooth.crown.neck - 1) < 0.02, tooth.name);
-    assert.ok(Math.abs(Math.max(...depths) / tooth.crown.depth - 1) < 0.1, tooth.name);
-    // The crown closes above every sketch.
-    assert.equal(Math.sign(tip[1] - tooth.neck[1]), Math.sign(tooth.axis[1]));
-    assert.ok(rows.every(({ above }) => above < tooth.crown.height));
-  }
-});
+describe.each(Object.entries(HUMAN_TEST_FACES))("the crowns of a %s face", (_name, face): void => {
+  const TEETH: IAutoMovieHumanToothPlacement[] = face.mouth.teeth;
 
-test("neighbouring crowns stay apart at every sketch", (): void => {
-  const right: IAutoMovieHumanToothPlacement[] = TEETH.filter((tooth) => tooth.neck[2] > 0);
-  for (const [i, tooth] of right.entries()) {
-    const next: IAutoMovieHumanToothPlacement | undefined = right[i + 1];
-    if (next?.jaw !== tooth.jaw) continue;
-    const places = (t: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple[] => {
-      const { rows, at }: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(t);
-      return rows.flatMap(({ above, outline }) => outline.map((reading) => at(above, reading)));
-    };
-    // The plane between them stands square to the mean of their directions.
-    const along: [number, number] = [tooth.along[0] + next.along[0], tooth.along[2] + next.along[2]];
-    const read = ([x, , z]: AutoMovieVector3Tuple): number => x * along[0] + z * along[1];
-    assert.ok(
-      Math.max(...places(tooth).map(read)) < Math.min(...places(next).map(read)),
-      `${tooth.name} crosses ${next.name}`,
-    );
-  }
+  test("every crown keeps its measured width at the contacts, its neck at the gum and its depth", (): void => {
+    for (const tooth of TEETH) {
+      const { width, depth, height, neck, kind } = tooth.crown;
+      const { rows, tip }: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(tooth);
+      // The curve passes through every eighth reading, the points of the law's own sketch.
+      const points: AutoMovieVector2Tuple[][] =
+        rows.map(({ outline }) => outline.filter((_, i) => i % 8 === 0) as AutoMovieVector2Tuple[]);
+      const widthOf = (row: number): number => 2 * Math.max(...points[row]!.map(([side]) => side));
+      const contact: number = rows.findIndex(({ above }) =>
+        Math.abs(above - HUMAN_MOUTH_PRIOR_CROWN[kind].contact * height) < 1e-9);
+      assert.ok(Math.abs(widthOf(contact) - width) < 1e-9, tooth.name);
+      assert.ok(Math.abs(widthOf(0) - neck) < 1e-9, tooth.name);
+      const reach: number = Math.max(...points.flat().map(([, front]) => Math.abs(front)));
+      assert.ok(Math.abs(2 * reach - depth) < 1e-9, tooth.name);
+      // The crown closes above every sketch.
+      assert.equal(Math.sign(tip[1] - tooth.neck[1]), Math.sign(tooth.axis[1]));
+      assert.ok(rows.every(({ above }) => above < height));
+
+      // A crown of twice the size has twice every length.
+      const twice: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections({
+        ...tooth, crown: { ...tooth.crown, width: 2 * width, depth: 2 * depth, height: 2 * height, neck: 2 * neck },
+      });
+      for (const [i, { above, outline }] of twice.rows.entries()) {
+        assert.ok(Math.abs(above - 2 * rows[i]!.above) < 1e-9, tooth.name);
+        for (const [k, reading] of outline.entries())
+          for (const axis of [0, 1] as const)
+            assert.ok(Math.abs(reading[axis] - 2 * rows[i]!.outline[k]![axis]) < 1e-9, tooth.name);
+      }
+    }
+  });
+
+  test("wear of two millimetres shortens a crown by two and leaves the rest", (): void => {
+    for (const tooth of TEETH) {
+      const [whole, worn] = [undefined, 2].map((wear) =>
+        humanToothCrownSections({ ...tooth, crown: { ...tooth.crown, ...(wear && { wear }) } })) as [
+          ReturnType<typeof humanToothCrownSections>, ReturnType<typeof humanToothCrownSections>,
+        ];
+      const lost: number = Math.hypot(...whole.tip.map((value, k) => value - worn.tip[k]!));
+      assert.ok(Math.abs(lost - 2) < 1e-9, tooth.name);
+      assert.deepEqual(worn.rows[0], whole.rows[0]);
+      assert.ok(worn.rows.every(({ above }) => above < tooth.crown.height - 2));
+    }
+  });
+
+  test("neighbouring crowns stay apart at every sketch", (): void => {
+    const right: IAutoMovieHumanToothPlacement[] = TEETH.filter((tooth) => tooth.side === "right");
+    for (const [i, tooth] of right.entries()) {
+      const next: IAutoMovieHumanToothPlacement | undefined = right[i + 1];
+      if (next?.jaw !== tooth.jaw) continue;
+      const places = (t: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple[] => {
+        const { rows, at }: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(t);
+        return rows.flatMap(({ above, outline }) => outline.map((reading) => at(above, reading)));
+      };
+      // The plane between them stands square to the mean of their directions.
+      const along: [number, number] = [tooth.along[0] + next.along[0], tooth.along[2] + next.along[2]];
+      const read = ([x, , z]: AutoMovieVector3Tuple): number => x * along[0] + z * along[1];
+      assert.ok(
+        Math.max(...places(tooth).map(read)) < Math.min(...places(next).map(read)),
+        `${tooth.name} crosses ${next.name}`,
+      );
+    }
+  });
 });
 
 test("a tongue section is bounded by the crowns beside it alone", (): void => {
   const tooth: IAutoMovieHumanToothPlacement = {
-    name: "lower.right.firstMolar", jaw: "lower",
+    name: "lower.right.firstMolar", jaw: "lower", side: "right",
     crown: { name: "firstMolar", kind: "molar", width: 10, depth: 8, height: 8, neck: 10 },
     neck: [0, 0, 20], axis: [0, 1, 0], along: [-1, 0, 0], out: [0, 0, 1],
   };
-  const mirror: IAutoMovieHumanToothPlacement = { ...tooth, neck: [0, 0, -20], out: [0, 0, -1] };
+  const mirror: IAutoMovieHumanToothPlacement = { ...tooth, side: "left", neck: [0, 0, -20], out: [0, 0, -1] };
   const [beside, over, ahead] = humanMouthCrownLingualBounds([tooth, mirror], [
     { x: 0, from: 1, to: 6 }, { x: 0, from: 9, to: 12 }, { x: 8, from: 1, to: 6 },
   ]);

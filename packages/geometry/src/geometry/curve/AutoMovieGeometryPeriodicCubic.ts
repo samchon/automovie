@@ -1,4 +1,3 @@
-
 import { createPeriodicCubic } from "../../internal/periodic-cubic/createPeriodicCubic";
 import type { IAutoMoviePeriodicCubic } from "../construction/IAutoMoviePeriodicCubic";
 

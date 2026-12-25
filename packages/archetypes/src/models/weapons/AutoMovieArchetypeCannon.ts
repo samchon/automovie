@@ -3,22 +3,24 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHARES";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
+import { CANNON_COLORS } from "../../internal/stage-mechanisms/CANNON_COLORS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
-import { SWIVEL_GUN_BUILD } from "../../internal/stage-mechanisms/SWIVEL_GUN_BUILD";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Constructs the cannon archetype from its recipe. */
+/** Declares a field gun on its carriage. */
 export namespace AutoMovieArchetypeCannon {
   /**
-   * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on
-   * its M1841 carriage, as the 1862 Ordnance Manual gives them.
+   * A cannon on its carriage: where the author states nothing else, the 6-pdr
+   * bronze field gun, Model 1839-1844, on its M1841 carriage, as the 1862
+   * Ordnance Manual gives them.
    *
    * The gun stands on level ground, its axle across `X` at the origin's `Z`,
    * its muzzle toward `+Z`. `muzzle` is the muzzle's face, `+Y` along the bore;
@@ -64,7 +66,7 @@ export namespace AutoMovieArchetypeCannon {
   /**
    * The kinds of cannon:
    *
-   * - `fieldGun`: the 6-pdr field gun.
+   * - `fieldGun`: a field gun, the 6-pdr or one of the author's own sizes.
    * - `navalGun`: a 32-pounder naval gun on its truck carriage.
    * - `mortar`: a mortar on its bed.
    * - `swivelGun`: a swivel gun on its yoke.
@@ -91,7 +93,7 @@ export namespace AutoMovieArchetypeCannon {
     navalGun: never;
 
     /** The US 10-inch siege mortar and the 24-pounder Coehorn, model 1841. */
-    mortar: "siege10" | "coehorn24";
+    mortar: keyof typeof CANNON_MODELS.mortar;
 
     /** None: a swivel gun has no read models. */
     swivelGun: never;
@@ -137,8 +139,8 @@ export namespace AutoMovieArchetypeCannon {
    * - `axle`: the axle's middle, from which the carriage is drawn.
    * - `leftWheel`, `rightWheel`: each wheel's top, where a cannoneer takes the
    *   spokes to run the gun up; each rides its wheel's spin.
-   * - `traverse`: a swivel gun's pin turning about the vertical in its socket;
-   *   its `elevation` rides it.
+   * - `traverse`: a swivel gun's pin turning about the vertical in its socket
+   *   without a stop; its `elevation` rides it.
    * - `tiller`: a swivel gun's tiller behind the breech, where the hand pans and
    *   tilts it; it rides `elevation`.
    * - `recoil`: a field or naval gun's whole carriage running back by its
@@ -210,6 +212,23 @@ export namespace AutoMovieArchetypeCannon {
     | "bedWidth"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `tube`: the tube and its trunnions.
+   * - `wood`: a carriage, its wheels, a bed or a tiller.
+   * - `iron`: a field gun's axle and elevating screw, and a swivel gun's pin and yoke.
+   */
+  export type Colored =
+    | "tube"
+    | "wood"
+    | "iron";
+
+  /** The authored colors of each kind whose author states none. */
+  export const COLORS: Readonly<
+    Record<Kind, Readonly<Record<Colored, string>>>
+  > = CANNON_COLORS;
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -225,7 +244,7 @@ export namespace AutoMovieArchetypeCannon {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which cannon. */
     kind: K;
@@ -235,20 +254,33 @@ export namespace AutoMovieArchetypeCannon {
 
     /**
      * `published`, the read piece, when absent; a `specimen` is another gun of its
-     * kind, whose sizes the author states. The field gun is the read one only.
+     * kind, whose sizes the author states.
      */
-    sizes?: K extends "fieldGun" ? "published" : "published" | "specimen";
+    sizes?: "published" | "specimen";
 
     /** Sizes in place of the kind's in `BUILDS`. */
-    build?: Partial<IKindBuilds[K]>;
+    build?: IOwnBuild<K>;
 
-    /** The model's id, unique in a scene; `cannon` when absent. */
+    /** What differs from the kind's in {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 
+  /**
+   * What an author states of a kind's build. A row of it, such as a carriage,
+   * takes the kind's own value where the author states none.
+   */
+  export type IOwnBuild<K extends Kind> = {
+    readonly [P in keyof IKindBuilds[K]]?: IKindBuilds[K][P] extends number
+      ? number
+      : Readonly<Partial<IKindBuilds[K][P]>>;
+  };
+
   /** What each kind is made of beside its dimensions. */
   export interface IKindBuilds {
-    /** The field gun's unread parts. */
+    /** A field gun's tube, carriage, screw and service. */
     fieldGun: IFieldGunBuild;
 
     /** A naval gun's tube and carriage. */
@@ -261,7 +293,10 @@ export namespace AutoMovieArchetypeCannon {
     swivelGun: ISwivelGunBuild;
   }
 
-  /** The 6-pdr's parts without a published figure: shares, and its colors. */
+  /**
+   * A field gun's build: its measures, and the shares of the parts for which the
+   * 6-pdr has no published figure.
+   */
   export interface IFieldGunBuild {
     /** The cascabel's knob radius over the base-ring's. */
     cascabel: number;
@@ -279,38 +314,138 @@ export namespace AutoMovieArchetypeCannon {
     /** The share of the trail handspike that stands behind the trail's end. */
     handspike: number;
 
-    /** Color of the tube, as `#rrggbb`. */
-    tubeColor: string;
+    /** The tube beside its `length` and `bore`. */
+    tube: Readonly<IFieldGunTube>;
 
-    /** Color of the trail, the stock and the wheels. */
-    woodColor: string;
+    /** The carriage beside its `trunnionHeight`, `wheelDiameter` and `track`. */
+    carriage: Readonly<IFieldGunCarriage>;
 
-    /** Color of the axle and the elevating screw. */
-    ironColor: string;
+    /** The elevating screw. */
+    screw: Readonly<IFieldGunScrew>;
+
+    /** What the crew serves the gun with. */
+    service: Readonly<IFieldGunService>;
+  }
+
+  /** A field gun's tube, metres unless stated. */
+  export interface IFieldGunTube {
+    /** The bore's length. */
+    boreLength: number;
+
+    /** From the rear of the base-ring to the face of the muzzle. */
+    baseRing: number;
+
+    /** The diameters of the base-ring and of the swell of the muzzle. */
+    breech: number;
+    swell: number;
+
+    /** The trunnions' diameter and the length of each. */
+    trunnion: number;
+    trunnionLength: number;
+
+    /** Between the rimbases. */
+    rimbases: number;
+
+    /** From the trunnions' axis to the face of the muzzle. */
+    trunnionToFace: number;
+
+    /** The tube's mass, kilograms. */
+    mass: number;
+
+    /**
+     * What the breech bears on a support at the rear of the base-ring, the tube
+     * hung on its trunnions, kilograms.
+     */
+    preponderance: number;
+
+    /**
+     * The vent's angle to the bore's axis, degrees; below 90 its outer end leans
+     * to the rear.
+     */
+    vent: number;
+  }
+
+  /** A field gun's carriage, metres unless stated. */
+  export interface IFieldGunCarriage {
+    /** The trunnions' axis behind the axle. */
+    trunnionBehind: number;
+
+    /** Between the points where the trail and the wheels touch the ground. */
+    trailContact: number;
+
+    /** From the front of the wheels to the end of the trail. */
+    trailEnd: number;
+
+    /** Between the insides of the trunnion-plates. */
+    plates: number;
+
+    /** How far the muzzle rises and sinks, degrees. */
+    elevation: number;
+    depression: number;
+
+    /** The axle's whole length and its arm's diameter. */
+    axle: number;
+    arm: number;
+
+    /** The tire's width. */
+    tyre: number;
+
+    /** How many spokes each wheel has. */
+    spokes: number;
+
+    /** The masses of one wheel and of the axle, kilograms. */
+    wheelMass: number;
+    axleMass: number;
+  }
+
+  /** A field gun's elevating screw, metres. */
+  export interface IFieldGunScrew {
+    /** Its diameter. */
+    bar: number;
+
+    /** How far one turn moves it. */
+    pitch: number;
+  }
+
+  /** What a field gun is served with, metres. */
+  export interface IFieldGunService {
+    /** The lanyard from the primer to its toggle, and the toggle. */
+    lanyard: number;
+    toggle: Readonly<{ diameter: number; length: number }>;
+
+    /** The primer's long tube, and its wire's length, which fires it. */
+    tube: number;
+    wire: number;
+
+    /** The trail handspike's length. */
+    handspike: number;
   }
 
   /** A cast tube round its bore. */
   export interface ITubeBuild {
-    /** The tube's outside radius over the bore's. */
+    /** The tube's outside radius at the breech over the bore's. */
     tube: number;
+
+    /** The outside radius at the muzzle, a share of the breech's. The tube tapers between. */
+    muzzle: number;
 
     /** The solid breech behind the bore, in bore diameters. */
     bottom: number;
 
     /** The vent ahead of the breech's end, a share of the tube's length. */
     vent: number;
-
-    /** Color of the tube and its trunnions, as `#rrggbb`. */
-    tubeColor: string;
-
-    /** Color of a carriage, a bed or a tiller. */
-    woodColor: string;
   }
 
   /** A naval gun's tube and carriage. */
   export interface INavalGunBuild extends ITubeBuild {
     /** The trunnions behind the tube's middle, a share of its length. */
     trunnion: number;
+
+    /** The trunnions' diameter, in bore diameters. */
+    trunnionWidth: number;
+
+    /** A truck's width over the tube's outside radius. */
+    truckWidth: number;
 
     /**
      * The carriage's length, width over its cheeks and height, the thickness of
@@ -339,30 +474,37 @@ export namespace AutoMovieArchetypeCannon {
 
     /** The bed's height, a share of its width. */
     bed: number;
+
+    /** The angle above level at which the tube is fixed on its bed, degrees. */
+    laid: number;
   }
 
   /** A swivel gun's tube, yoke and tiller. */
   export interface ISwivelGunBuild extends ITubeBuild {
     /**
-     * The pin above its socket, the yoke's arms' height and spread, metres, the
+     * The pin above its socket, the height and the spread of the yoke's arms, which
+     * carry the tube by its trunnions, metres, the
      * tilt either way, degrees, and the tiller's length, metres.
      */
     swivel: { pin: number; arm: number; spread: number; tilt: number; tiller: number };
 
-    /** Color of the pin and the yoke. */
-    ironColor: string;
+    /** The radii of the pin, of an arm with its trunnion and of the tiller over the breech's. */
+    radii: { pin: number; arm: number; tiller: number };
   }
 
-  /** The stock builds: all of them are authored. */
+  /** The stock builds: all of them are estimates but the 6-pdr's measures. */
   export const BUILDS: Readonly<{ [K in Kind]: Readonly<IKindBuilds[K]> }> = {
     fieldGun: FIELD_GUN_SHARES,
     navalGun: CANNON_PIECES_SIZES,
     mortar: CANNON_PIECES_SIZES,
-    swivelGun: SWIVEL_GUN_BUILD,
+    swivelGun: CANNON_PIECES_SIZES,
   };
 
   /** The range of each dimension a model leaves open, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = CANNON_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

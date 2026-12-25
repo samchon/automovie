@@ -1,5 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { bounded } from "../../../internal/statement/bounded";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -7,8 +10,8 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -16,16 +19,20 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
 import { goesAlong } from "./goesAlong";
 import { graspOf } from "./graspOf";
 import { laidOn } from "./laidOn";
-import { promised } from "./promised";
+import { limbs } from "./limbs";
 import { standsUntil } from "./standsUntil";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * One person is borne by one or two others: lifted before the chest, on a hip, over the shoulders,
@@ -37,12 +44,12 @@ import { tilted } from "./tilted";
 export function borneCases(): readonly IStagedCase[] {
   return [
     borne("social-act-lift-child", { holds: [palm("left", "rightRibs"), palm("right", "leftRibs")], at: before({ y: 0.12, z: 0.27 }), bends: legs(20, 30) }),
-    ...(["left", "right"] as const).map((side) => borne(side === "left" ? "social-act-hip-carry" : "social-act-hip-carry-right", onHip(side))),
+    ...SIDES.map((side) => borne(side === "left" ? "social-act-hip-carry" : "social-act-hip-carry-right", onHip(side))),
     borne("social-act-hip-carry-walk", { ...onHip("left"), walks: { step: 0.36, steps: 6, seconds: 0.5 } }),
     // Across the shoulders, face down, with the head to the left of the bearer.
     borne("social-rescue-over-shoulder", {
       holds: [{ grip: laidOn(["b", "abdomen"], ["a", "yoke"], { tilt: 50 }), closes: null }, palm("right", "rightWrist"), palm("left", "leftThighFront")], at: shifted(shifted(onPart("a"), { x: -0.12, y: 0.62, z: -0.05 }, turnedBy("y", 90)), undefined, turnedBy("x", 90)),
-      hold: { ...tilted(20), x: OPEN, y: OPEN, z: OPEN, turnY: { type: "bounded", least: -20, most: 20 } }, bends: legs(20, 20), lift: 1.4,
+      hold: { ...tilted(20), x: OPEN, y: OPEN, z: OPEN, turnY: bounded(20) }, bends: legs(20, 20), lift: 1.4,
     }),
     seatedOnHands(), dragged(),
   ];
@@ -50,11 +57,9 @@ export function borneCases(): readonly IStagedCase[] {
 
 type IGrip = AutoMovieMotionClosing.IGrip;
 
-const OPEN = { type: "open" } as const;
-const BEGIN = at(STAGE_START.id, 0.3);
 const SOLES: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
-function palm(side: AutoMovieHumanSide, site: string, person: string = "a"): IGrip {
+function palm(side: AutoMovieBodySide, site: string, person: string = "a"): IGrip {
   return { grip: laidOn([person, `${side}Palm`], ["b", site], { tilt: 60 }), closes: graspOf({ person, side, on: "b" }) };
 }
 
@@ -70,8 +75,8 @@ function legs(thighs: number, shanks: number): readonly [IAutoMovieMotionBend, .
 }
 
 /** Astride one hip of the bearer, whose arm on that side goes round the back and whose other hand holds a thigh. */
-function onHip(side: AutoMovieHumanSide): IBorne {
-  const [out, other]: readonly [number, AutoMovieHumanSide] = side === "left" ? [1, "right"] : [-1, "left"];
+function onHip(side: AutoMovieBodySide): IBorne {
+  const [out, other]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   return { holds: [palm(side, "lowerBack"), palm(other, `${side}ThighOuter`)], at: before({ x: out * 0.24, y: 0.12, z: 0.06 }, out * -90), bends: legs(50, 60) };
 }
 
@@ -103,12 +108,12 @@ function borne(name: string, { holds, at: place, hold, bends, lift = 1, walks }:
     seconds: total + 0.8, persons: [{ id: "a", moves: true }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.5 }, facing: 180, moves: true }],
     does: () => [
       standsUntil("b", at("holds/closed")), bears("a", STAGE_START, at("holds/closed"), ["a"], "a waits"), bears("a", at("holds/closed"), walks === undefined ? at("lands/arrival") : at("carries/arrival"), ["a", "b"], "a bears"),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds, arrives: reach, loads: 0.2, lasts: lift + up + down, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds, arrives: reach, loads: 0.2, lasts: lift + up + down, stance: UNSTATED, returns: [] }),
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: place, hold: hold ?? { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends, arrives: lift, lasts: up }),
       ...(walks === undefined ? [bears("a", at("lands/arrival"), null, ["a"], "a stands")] : [goesAlong({ ...walks, id: "goes", from: at("carries/arrival"), carries: ["b"] })]),
       ...landed("b", at("carries/end"), down, way),
-      promised("the other one is up", here(), at("carries/arrival"), { type: "distance", from: held(onPart("b", "leftSole"), STAGE_START), to: onPart("b", "leftSole"), along: AXES.up }, { least: 0.05 }),
+      seen.moved(onPart("b", "leftSole"), STAGE_START.id, "carries/arrival", { least: limbs.metre(0.05, "b") }, AXES.up),
     ],
   });
 }
@@ -147,7 +152,7 @@ function seatedOnHands(): IStagedCase {
       AutoMovieMotionContact.bear({
         id: "bearers", location: here(), from: at("holds/closed"), lasts: null, balanced: ["a", "b", "c"], pose: UNSTATED, ends: [...footholds("a", 0), ...footholds("c", 0)],
       }),
-      AutoMovieMotionGrappling.clinch({
+      AutoMovieMotionGrappling.hold({
         id: "holds", location: here(), from: BEGIN, arrives: reach, loads: 0.2, lasts: lift + up + down, stance: UNSTATED, returns: [],
         holds: [
           under("a", "leftPalm", "leftThighOuter"), under("c", "rightPalm", "rightThighOuter"), palm("right", "leftBack", "a"), palm("left", "rightBack", "c"),
@@ -155,7 +160,7 @@ function seatedOnHands(): IStagedCase {
       }),
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: seat, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends: legs(90, 90), arrives: lift, lasts: up }), ...landed("b", at("carries/end"), down, 0),
-      promised("the thighs are ahead of the hips", here(), at("carries/arrival"), { type: "distance", from: onPart("b"), to: onPart("b", "leftKnee"), along: AXES.ahead }, { least: 0.2 }),
+      seen.past(onPart("b", "leftKnee"), onPart("b"), AXES.ahead, "carries/arrival", { least: limbs.metre(0.2, "b") }),
     ],
   });
 }
@@ -168,16 +173,16 @@ function dragged(): IStagedCase {
     seconds: 0.3 + 0.7 + 0.2 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.35 }, moves: true }],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("holds/closed"))),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds: [palm("left", "leftRibs"), palm("right", "rightRibs")], arrives: 0.7, loads: 0.2, lasts: at("drags/end", 0.3), stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds: [palm("left", "leftRibs"), palm("right", "rightRibs")], arrives: 0.7, loads: 0.2, lasts: at("drags/end", 0.3), stance: UNSTATED, returns: [] }),
       AutoMovieMotionPassage.steps({ ...gaitOf(gait), id: "drags", location: here(), from: at("holds/closed") }),
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),
-      ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.rest({
-        id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: onPart("ground", "top"), b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, stance: UNSTATED,
+      ...SIDES.map((side) => AutoMovieMotionContact.rest({
+        id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: GROUND_TOP, b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, ...OPEN_TURNS }, stance: UNSTATED,
       })),
-      promised("the other one comes along", here(), at("drags/end"), { type: "distance", from: held(hips, STAGE_START), to: hips, along: AXES.back }, { least: 1 }),
+      seen.moved(hips, STAGE_START.id, "drags/end", { least: 1 }, AXES.back),
     ],
   });
 }
 
-const LEVEL = { type: "bounded", least: -15, most: 15 } as const;
+const LEVEL = bounded(15);

@@ -1,7 +1,7 @@
 /**
  * An authored retractable pen. The barrel and its button make up the 143 mm
  * length and the 11 mm body of a common gel pen; the button's own size and
- * travel are authored, not measured.
+ * travel are estimates.
  */
 export const CLICK_PEN_INPUTS = {
   length: 0.135,

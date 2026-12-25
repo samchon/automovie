@@ -28,15 +28,12 @@ function prepare(
       (): void => undefined,
     );
   }
-  // Exercise two codec versions with the same underlying skin identity.
-  const skin = (spec as { skinSpec?: unknown } | null)?.skinSpec ?? spec;
   const identity: string = `sha256:${createHash("sha256")
-    .update(JSON.stringify(skin ?? null))
+    .update(JSON.stringify(spec ?? null))
     .digest("hex")}`;
   const archive: Uint8Array = createSkinArchiveFixture(
     identity,
     7,
-    (spec as { version?: string } | null)?.version,
     host.digest,
   );
   console.log("fixture prepare stdout noise");
@@ -45,7 +42,7 @@ function prepare(
 }
 
 /** The host may call the entry without inspecting its private properties. */
-export const prepareHumanSkinArchive: typeof prepare = new Proxy(prepare, {
+export const prepareArchive: typeof prepare = new Proxy(prepare, {
   get(): never {
     throw new Error("The host inspected the preparation entry.");
   },

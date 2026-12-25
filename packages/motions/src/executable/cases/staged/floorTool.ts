@@ -1,14 +1,17 @@
 import { AutoMovieArchetypeBroom, AutoMovieArchetypeMop } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { barGrip } from "./barGrip";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
 
@@ -49,8 +52,8 @@ export namespace floorTool {
     const point = ([x, z, , when]: IStroke): propAct.IPoint => [x, z, when];
     const stop = ([x, z, leans, when]: IStroke): propAct.IStop => [shaftAt(kind, x, z, leans), when];
     return [
-      propAct.slides({ id, from, on: onPart("ground", "top"), end: onPart(kind, "face"), arrives: first[3], tilt: SIZES[kind].tilt, points: [[first[0], first[1]], point(second), ...others.map(point)] }),
-      propAct.leads(`${id} leans`, from, shifted(onPart(kind, "upperGrip")), [stop(first), stop(second), ...others.map(stop)], { ...propAct.ANYHOW, y: { type: "open" } }),
+      propAct.slides({ id, from, on: GROUND_TOP, end: onPart(kind, "face"), arrives: first[3], tilt: SIZES[kind].tilt, points: [[first[0], first[1]], point(second), ...others.map(point)] }),
+      propAct.leads(`${id} leans`, from, shifted(onPart(kind, "upperGrip")), [stop(first), stop(second), ...others.map(stop)], { ...propAct.ANYHOW, y: OPEN }),
     ];
   }
 
@@ -60,8 +63,6 @@ export namespace floorTool {
     return worldAt({ x, y: upper * Math.cos(angle), z: z - upper * Math.sin(angle) });
   }
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Metres from the middle line of the shaft to its surface. */
 const RADIUS: number = 0.0125;

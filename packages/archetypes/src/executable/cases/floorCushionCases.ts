@@ -10,12 +10,10 @@ type Changes = Partial<
   Record<AutoMovieArchetypeFloorCushion.Dimension, number>
 >;
 
-const FILE = "src/executable/cases/floorCushionCases.ts";
 const REFERENCE = AutoMovieArchetypeFloorCushion.REFERENCE;
 
 const zabuton = (changes: Changes = {}) =>
   AutoMovieArchetypeFloorCushion.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "zabuton",
     ...REFERENCE.zabuton,
     ...changes,
@@ -23,7 +21,6 @@ const zabuton = (changes: Changes = {}) =>
 
 const pouf = (changes: Changes = {}) =>
   AutoMovieArchetypeFloorCushion.create({
-    location: { file: FILE, line: 25, column: 3 },
     kind: "pouf",
     ...REFERENCE.pouf,
     ...changes,
@@ -31,7 +28,6 @@ const pouf = (changes: Changes = {}) =>
 
 const beanBag = (changes: Changes = {}) =>
   AutoMovieArchetypeFloorCushion.create({
-    location: { file: FILE, line: 33, column: 3 },
     kind: "beanBag",
     ...REFERENCE.beanBag,
     ...changes,
@@ -226,7 +222,6 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
   "floor-cushion-half-empty-bean-bag": {
     create: () =>
       AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 216, column: 7 },
         kind: "beanBag",
         ...REFERENCE.beanBag,
         height: 0.22,

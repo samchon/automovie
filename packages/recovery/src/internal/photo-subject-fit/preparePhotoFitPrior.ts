@@ -11,10 +11,22 @@ import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 export function preparePhotoFitPrior(
   { parameters, priorCovariance }: IPhotoSubjectModel,
 ): IPhotoFitProblem["prior"] | null {
-  const known: number[] = parameters.flatMap((item: IPhotoSubjectModel.IParameter, j: number): number[] => (item.prior ? [j] : []));
-  const covariance: readonly (readonly number[])[] = priorCovariance ?? known.map((j: number): number[] =>
+  const known: number[] = parameters.flatMap(
+    (item: IPhotoSubjectModel.IParameter, j: number): number[] => (item.prior
+      ? [j]
+      : []),
+  );
+  const covariance: readonly (readonly number[])[] = priorCovariance ?? known.map((
+    j: number,
+  ): number[] =>
     known.map((k: number): number => (k === j ? parameters[j]!.prior!.deviation ** 2 : 0)));
-  if (covariance.length !== known.length || covariance.some((row: readonly number[]): boolean => row.length !== known.length)) return null;
+  if (
+    covariance.length !== known.length ||
+    covariance.some((
+    row: readonly number[],
+  ): boolean => row.length !== known.length)
+  )
+    return null;
   const root: number[][] = [];
   const inverse: number[][] = [];
   for (let i: number = 0; i < known.length; i++) {
@@ -22,9 +34,14 @@ export function preparePhotoFitPrior(
     for (let k: number = 0; k <= i; k++) {
       let value: number = covariance[i]![k]!;
       // Plain rejection of an unequal pair also rejects NaN.
-      if (!(Math.abs(value - covariance[k]![i]!) <= known.length * Number.EPSILON * Math.sqrt(covariance[i]![i]! * covariance[k]![k]!)))
+      if (
+        !(Math.abs(value - covariance[k]![i]!) <=
+        known.length * Number.EPSILON * Math.sqrt(covariance[i]![i]! * covariance[k]![k]!))
+      )
         return null;
-      for (let s: number = 0; s < k; s++) value -= row[s]! * (root[k] ?? row)[s]!;
+      for (let s: number = 0; s < k; s++)
+        value -= row[s]! * (root[k] ??
+        row)[s]!;
       if (k === i && !(value > 0 && value < Infinity)) return null;
       row.push(k === i ? Math.sqrt(value) : value / root[k]![k]!);
     }

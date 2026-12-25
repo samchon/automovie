@@ -6,11 +6,11 @@
  * that it is internally tangent to the cap: at rest it lies wholly inside the
  * head and the closed silhouette and every head contact are unchanged; widening
  * its radius pushes it out of the muzzle, the flare. Its radius and how far it
- * sits back from the nose are authored coarse construction, not measured
+ * sits back from the nose are estimated coarse construction, not measured
  * anatomy, and it carries no mass of its own: a share of zero under the head's
  * source share.
  */
-/** Authored nostril construction as fractions of the head. */
+/** Estimated nostril construction as fractions of the head. */
 export interface IQuadrupedNostrilsProfile {
   /**
    * Each nostril's radius over the head capsule's, in (0, 1).

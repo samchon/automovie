@@ -1,27 +1,43 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieGarmentWearer, IAutoMovieHumanSkinInstance } from "@automovie/interface";
+import type { IAutoMovieGarmentWearer, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { it } from "vitest";
+import { beforeAll, it, onTestFinished } from "vitest";
 
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
-import { prepareHumanGarmentTube } from "../test/skin-rig/prepareHumanGarmentTube";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { poseGarmentWearer } from "./poseGarmentWearer";
 
+let skin: IAutoMovieHumanPreparedSkin;
+beforeAll((): void => {
+  skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+}, 900_000);
+
+/** The middle of the waist, as the wearer's own measures find it. */
+function waistOf(bound: Wearer.IBinding): Wearer.IMeasurement["waist"] {
+  const taken = bound.measure();
+  if (!taken.success) assert.fail(JSON.stringify(taken.errors));
+  return taken.value.waist;
+}
+
 it("opens the fitting stance with one released skin instance and preserves the rest rows", () => {
-  const original = prepareHumanGarmentTube();
   const instances: IAutoMovieHumanSkinInstance[] = [];
-  const instantiate = original.instantiate.bind(original);
-  original.instantiate = () => {
-    const instance = instantiate();
+  const { instantiate } = skin;
+  skin.instantiate = () => {
+    const instance = instantiate.call(skin);
     instances.push(instance);
     return instance;
   };
-  const neutral = poseGarmentWearer(original, []);
+  onTestFinished((): void => {
+    skin.instantiate = instantiate;
+  });
+  const neutral = poseGarmentWearer(skin, []);
   assert.ok(neutral.success);
   assert.equal(instances.length, 0);
-  const posed = poseGarmentWearer(original, [
-    { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
-    { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+  const posed = poseGarmentWearer(skin, [
+    { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 10 },
+    { coordinate: { of: "rightUpperLeg", axis: "abduction" }, value: 10 },
   ]);
   if (!posed.success) assert.fail(JSON.stringify(posed.errors));
   assert.equal(instances.length, 1);
@@ -30,9 +46,9 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(posed.value.joints.rightLowerLeg!.z > neutral.value.joints.rightLowerLeg!.z);
   assert.deepEqual(posed.value.indices, neutral.value.indices);
   assert.ok(Array.from(posed.value.positions).some((x, i) => x !== neutral.value.positions[i]));
-  // A stance past a limit is worn as asked, and that is told.
-  const past = poseGarmentWearer(original, [
-    { bone: "leftUpperLeg", abduction: 60, flexion: null, twist: null },
+  // A stance past a limit is worn at the limit, and that is told.
+  const past = poseGarmentWearer(skin, [
+    { coordinate: { of: "leftUpperLeg", axis: "abduction" }, value: 60 },
   ]);
   if (!past.success) assert.fail(JSON.stringify(past.errors));
   assert.ok(past.warnings?.some(({ severity, reason }) => severity === "warning" && reason.includes("leftUpperLeg")));
@@ -41,16 +57,14 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(instances[1]!.disposed);
 });
 
-it("keeps the leg and seat in a paired loft's envelope through the root blend", () => {
-  const skin = prepareHumanGarmentTube();
-  const names = ["leg.left", "leg.right", "blend.leg.left.trunk", "blend.leg.right.trunk",
-    "gluteal.left", "blend.gluteal.right.leg.right", "breast.left", "arm.right", "foot.left"];
+it("measures the trunk and the legs, and no arm or foot", () => {
+  const names = ["trunk", "leg.left", "leg.right", "arm.right", "leg.left.foot", "tail"];
   const coordinates = skin.coordinates.slice();
   for (let i: number = 0; i < names.length; ++i) coordinates[i*3] = i;
   const bound = Wearer.prepare({ ...skin, coordinates, owners: names });
   if (!bound.success) assert.fail(JSON.stringify(bound.errors));
   assert.deepEqual(names.map((_, i) => bound.value.neutral.accepts!(i)),
-    [true, true, true, true, true, true, true, false, false]);
+    [true, true, true, false, false, false]);
 });
 
 it("splits an asymmetric rectangular torso at anatomical planes", () => {
@@ -85,14 +99,41 @@ it("keeps anatomical arcs on a translated torso facing along +X", () => {
   const center = { x: 2, y: 0.5, z: 3 };
   const leftUpperLeg = { x: 2, y: 0.15, z: 2.9 };
   const rightUpperLeg = { x: 2, y: 0.16, z: 3.1 };
-  const result = Wearer.section({ positions, indices, joints: { leftUpperLeg, rightUpperLeg } }, center);
+  const pairs = [["leftUpperLeg", "rightUpperLeg"]] as const;
+  const result = Wearer.section({ positions, indices, joints: { leftUpperLeg, rightUpperLeg }, pairs }, center);
   assert.ok(result.success);
   assert.ok(nclose(result.value.frontLeft, 0.32, 1e-12));
   assert.ok(nclose(result.value.frontRight, 0.22, 1e-12));
   assert.ok(nclose(result.value.backLeft, 0.28, 1e-12));
   assert.ok(nclose(result.value.backRight, 0.18, 1e-12));
   for (const joints of [{ leftUpperLeg }, { leftUpperLeg, rightUpperLeg: leftUpperLeg }])
-    assert.ok(!Wearer.section({ positions, indices, joints }, center).success);
+    assert.ok(!Wearer.section({ positions, indices, joints, pairs }, center).success);
+});
+
+it("faces a cut across the nearest pair of joints, whatever the wearer calls them", () => {
+  // The hips lie along X and the elbows along Z, as in a body turned at its waist.
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const y of [0, 1]) positions.push(-0.1, y, -0.08, 0.2, y, -0.08, 0.2, y, 0.12, -0.1, y, 0.12);
+  for (let i: number = 0; i < 4; ++i) {
+    const j: number = (i + 1) % 4;
+    indices.push(i, i + 4, j, j, i + 4, j + 4);
+  }
+  const wearer: IAutoMovieGarmentWearer = {
+    positions, indices,
+    joints: {
+      nearHip: { x: 0.1, y: 0.1, z: 0 }, offHip: { x: -0.1, y: 0.1, z: 0 },
+      nearElbow: { x: 0, y: 0.9, z: -0.05 }, offElbow: { x: 0, y: 0.9, z: 0.05 },
+    },
+    pairs: [["nearHip", "offHip"], ["nearElbow", "offElbow"]],
+  };
+  const low = Wearer.section(wearer, { x: 0, y: 0.2, z: 0 });
+  const high = Wearer.section(wearer, { x: 0, y: 0.8, z: 0 });
+  assert.ok(low.success && high.success);
+  assert.ok(nclose(low.value.frontLeft, 0.32, 1e-12));
+  // Up there +X is in front and -Z on the left.
+  assert.ok(nclose(high.value.frontLeft, 0.28, 1e-12));
+  assert.ok(nclose(high.value.backRight, 0.22, 1e-12));
 });
 
 it("closes a split waist only over a declared seam on both sides of the cut", () => {
@@ -119,22 +160,21 @@ it("closes a split waist only over a declared seam on both sides of the cut", ()
 });
 
 it("keeps a prior posed snapshot and rejects stale pose and skin generations", () => {
-  const skin = prepareHumanGarmentTube();
   const bound = Wearer.prepare(skin);
   assert.ok(bound.success);
-  const section = bound.value.section({x:0,y:1.05,z:0});
+  const section = bound.value.section(waistOf(bound.value));
   assert.ok(section.success);
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
   const first = bound.value.pose(instance,0);
   assert.ok(first.success);
   const x: number = first.value.positions[0]!;
-  instance.patch({root:{translation:{x:1,y:0,z:0},rotation:{x:0,y:0,z:0,w:1},scale:{x:1,y:1,z:1}}});
+  instance.patch({root:{position:{x:1,y:0,z:0},rotation:{x:0,y:0,z:0,w:1}}});
   assert.ok(!bound.value.pose(instance,0).success);
   const next = bound.value.pose(instance,instance.poseRevision);
   assert.ok(next.success);
   assert.ok(nclose(next.value.positions[0]!,x+1,1e-9));
   assert.ok(nclose(first.value.positions[0]!,x,1e-12));
-  const other = prepareHumanGarmentTube().instantiate();
+  const other = bindHumanTube(false).skin.instantiate();
   assert.ok(!bound.value.pose(other,0).success);
   other.dispose();
   instance.dispose();
@@ -142,7 +182,6 @@ it("keeps a prior posed snapshot and rejects stale pose and skin generations", (
 });
 
 it("requires the native skin hip landmarks and their anatomical handedness", () => {
-  const skin = prepareHumanGarmentTube();
   const restBones = skin.restBones.filter(({ bone }) => bone !== "leftUpperLeg" && bone !== "rightUpperLeg");
   assert.ok(!Wearer.prepare({ ...skin, restBones }).success);
   const reflected = skin.restBones.map((bone) => ({
@@ -152,22 +191,22 @@ it("requires the native skin hip landmarks and their anatomical handedness", () 
 });
 
 it("carries the transverse cut with the prepared skin even when the hips stack vertically", () => {
-  const skin = prepareHumanGarmentTube();
   const bound = Wearer.prepare(skin);
   assert.ok(bound.success);
   const instance = skin.instantiate();
   try {
-    // A centre shifted forward gives the short arc on the +X (front) side.
-    const level = bound.value.section({ x: 0.02, y: 1.05, z: 0 });
-    assert.ok(level.success);
-    assert.ok(level.value.frontLeft < level.value.backLeft);
+    // A centre shifted forward shortens the arc on the +X (front) side.
+    const waist = waistOf(bound.value);
+    const center = { ...waist, x: waist.x + 0.02 };
+    const [middle, level] = [bound.value.section(waist), bound.value.section(center)];
+    assert.ok(middle.success && level.success);
+    assert.ok(level.value.frontLeft < middle.value.frontLeft && level.value.backLeft > middle.value.backLeft);
     instance.patch({ root: {
-      translation: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      scale: { x: 1, y: 1, z: 1 },
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     } });
     const pose = bound.value.pose(instance, instance.poseRevision);
     assert.ok(pose.success);
-    const tilted = Wearer.section(pose.value, { x: 0.02, y: 0, z: 1.05 });
+    const tilted = Wearer.section(pose.value, { x: center.x, y: -center.z, z: center.y });
     if (!tilted.success) assert.fail(JSON.stringify(tilted.errors));
     for (const side of ["frontLeft", "frontRight", "backLeft", "backRight"] as const)
       assert.ok(nclose(tilted.value[side], level.value[side], 1e-9));

@@ -214,6 +214,24 @@ describe("staged camera and light delivery", (): void => {
         "lightMotions[2].tracks[0]", "lightMotions[2].tracks[1]"]);
   });
 
+  test("moves the field of view of the camera by its address, in radians", (): void => {
+    const plan: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
+      id: "zoom", scene: stage(), duration: 2,
+      shot: { camera: "wide", cameraMotion: {
+        id: "narrow", duration: 2, loop: "none", name: null,
+        tracks: [{ channel: { kind: "pointer", pointer: "/cameras/wide/fovY", valueType: "scalar" },
+          interpolation: "linear", times: [0, 2], values: [60, 30] }],
+      } },
+    });
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(plan.value.channels, [
+      { source: ["scene", "stage", "camera", "wide"], path: "yfov", interpolation: "LINEAR", times: [0, 2] },
+    ]);
+    const rows: readonly ArrayLike<number>[] | IAutoMovieExportError = plan.value.sample!(1, "at");
+    assert.ok(!("domain" in rows));
+    assert.ok(Math.abs(rows[0]![0]! - Math.PI / 4) < 1e-15);
+  });
+
   test("writes out a blinking and a swinging light to the end of the shot", (): void => {
     function bind(
       loop: IAutoMovieClip["loop"],
@@ -326,13 +344,13 @@ describe("staged camera and light delivery", (): void => {
             scene.lights = opening;
             scene.cameras.push({ ...scene.cameras[0]!, id: "close", fovY: 45 });
             return {
-              scene, clip: null, topology: "constant", outcomes: [], aspectRatio: 2,
+              scene, clip: null, topology: "constant", aspectRatio: 2,
               camera: entry.entry === 0 ? "wide" : "close",
               crop: entry.entry === 0 ? { left: 0, top: 0, right: 1, bottom: 1 } : crop,
-              omitted: { cameraIntent: [{
-                start: 0.75, framing: "wide", move: "static", focalLength: 50, fNumber: 2,
-                focus: { x: 0, y: 0, z: -3 }, focusPull: { start: 0.75, end: 1, to: { x: 0, y: 0, z: -5 } },
-              }] },
+              outcomes: entry.entry === 0 ? [{
+                source: ["cameraIntent", "focus"], feature: "focus", status: "unsupported", destination: null,
+                evidence: [{ type: "unknown", metric: null, reason: "The file holds no focus." }],
+              }] : [],
             };
           },
         };
@@ -401,7 +419,7 @@ describe("staged camera and light delivery", (): void => {
     }
   });
 
-  test("delivers the stage and names an unapproved cone, a collapsed transition, an unknown aspect or an omitted panel", async (): Promise<void> => {
+  test("delivers the stage and names an unapproved cone, a collapsed transition, an unknown aspect or a panel", async (): Promise<void> => {
     async function told(scene: IAutoMovieSceneDisplay, options: IAutoMovieExportScene): Promise<readonly unknown[][]> {
       const plan: Awaited<ReturnType<typeof prepare>> = await prepare(scene, options);
       assert.ok(plan.success, JSON.stringify(plan));
@@ -433,7 +451,30 @@ describe("staged camera and light delivery", (): void => {
     area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
     assert.deepEqual(await told(area, request), [["loss", light("panel"), "area-light"]]);
     assert.deepEqual(await told(area, {
-      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "unsupported" }],
+      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "approximated" }],
     }), []);
+    const panel: Awaited<ReturnType<typeof prepare>> = await prepare(area, {
+      ...request, target: { ...request.target, extensions: ["KHR_lights_punctual", "KHR_materials_emissive_strength"] },
+    });
+    assert.ok(panel.success);
+    const written: ReturnType<typeof panel.value.write> = panel.value.write();
+    assert.ok(written.success);
+    const lit: GLTF = await new GLTFLoader().parseAsync(written.value.files[0]!.bytes.buffer, "");
+    lit.scene.updateMatrixWorld(true);
+    const mesh: THREE.Object3D | undefined = lit.scene.getObjectByProperty("isMesh", true);
+    assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial);
+    assert.equal(mesh.material.emissiveIntensity, 30);
+    assert.deepEqual(mesh.material.emissive.toArray(), [1, 0.5, 0.25]);
+    // The light turns its panel of 2 by 3 m a quarter around the vertical, and it emits towards -X.
+    const position: THREE.BufferAttribute = mesh.geometry.getAttribute("position");
+    const corners: THREE.Vector3[] = [0, 1, 2].map((i: number): THREE.Vector3 =>
+      new THREE.Vector3().fromBufferAttribute(position, i));
+    assert.deepEqual(corners.map((corner: THREE.Vector3): number[] => corner.toArray()), [
+      [-1, -1.5, 0], [-1, 1.5, 0], [1, 1.5, 0],
+    ]);
+    const face: THREE.Vector3 = new THREE.Triangle(
+      ...corners.map((corner: THREE.Vector3): THREE.Vector3 => corner.applyMatrix4(mesh.matrixWorld)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3],
+    ).getNormal(new THREE.Vector3());
+    assert.ok(face.distanceTo(new THREE.Vector3(-1, 0, 0)) < 1e-12);
   });
 });

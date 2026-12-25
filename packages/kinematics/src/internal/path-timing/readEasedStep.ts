@@ -9,7 +9,11 @@ export function readEasedStep(
   // small speed is left over from a difference of large numbers there.
   if (share > bends[1]) {
     const rest: number = 1 - share;
-    return [1 - (thirds[2] * rest * rest * rest) / 6, (thirds[2] * rest * rest) / 2, -thirds[2] * rest];
+    return [
+      1 - (thirds[2] * rest * rest * rest) / 6,
+      (thirds[2] * rest * rest) / 2,
+      -thirds[2] * rest,
+    ];
   }
   const late: number = Math.max(0, share - bends[0]);
   const change: number = thirds[1] - thirds[0];

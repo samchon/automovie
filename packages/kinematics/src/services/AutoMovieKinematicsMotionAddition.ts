@@ -1,4 +1,7 @@
 import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -8,7 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { addLaws } from "../internal/motion-addition/addLaws";
+import { raiseFrames } from "../internal/motion-addition/raiseFrames";
 import { tolerateFactors } from "../internal/motion-addition/tolerateFactors";
+import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
 
 /** Lay the additions over a movement. */
 export namespace AutoMovieKinematicsMotionAddition {
@@ -112,6 +117,14 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /** Turn about these axes as a rotation vector, degrees. */
     readonly turn: IAutoMovieStagedCurve;
+
+    /**
+     * Second just before which the speed of the frame still counts. Then both curves are those
+     * of a speed of 1 metre and 1 degree per second in each axis, and the caller multiplies each
+     * axis by the speed of the frame there, as seen from the frame that states the axes. Absent,
+     * the curves are whole.
+     */
+    readonly moving?: number;
   }
 
   /**
@@ -149,7 +162,92 @@ export namespace AutoMovieKinematicsMotionAddition {
    * know how exactly to measure. The least of all its targets counts. The error of the written
    * curves, which {@link add} keeps within the tolerance, comes on top.
    */
-  export function tolerate(props: Omit<IProps, "follows">): readonly IFactorTolerance[] {
+  export function tolerate(
+    props: Omit<IProps, "follows">,
+  ): readonly IFactorTolerance[] {
     return tolerateFactors(props);
+  }
+
+  /** Frames that additions move over a finished movement. */
+  export interface IRaising {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** The second of each moment. */
+    readonly seconds: Float64Array;
+
+    /** The finished movement, with nothing of an addition on a frame in it. */
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /** The frames, those that share a body together. No two of them have a body in common. */
+    readonly parts: readonly IRaisedPart[];
+
+    /** What stands against the additions. */
+    readonly held: readonly IHeldLink[];
+  }
+
+  /** Frames that are led to their places together. */
+  export interface IRaisedPart {
+    /** From the first begin to the last end of the additions. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * The roots and coordinates that may move for them, and the statements that have to go on
+     * holding, such as the relation by which a body is carried.
+     */
+    readonly part: IAutoMovieResolvedPart;
+
+    /** Weight of each freedom's departure from the movement, in the order of the unknowns. */
+    readonly costs: Float64Array;
+
+    /**
+     * Seconds at which the pose is solved: where the additions bend, and as many between as
+     * their curves need. Both ends of the interval are added.
+     */
+    readonly keys: readonly number[];
+
+    /** Seconds over which the quickest of the additions grows. One that is there at once has 0. */
+    readonly ramp: number;
+
+    /** Where the additions want their frames at a second. */
+    readonly moved: (
+      second: number,
+      side: AutoMovieCompilerSide,
+    ) => readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
+  }
+
+  /** A link that a contact, a goal or a path holds. */
+  export interface IHeldLink {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
+
+    /** When it is held. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /**
+   * Lead frames to where additions want them, over a movement that is finished.
+   *
+   * The pose is solved once at each key, from the movement there, and the differences are joined
+   * by cubics. Nothing is searched between the keys, and no span grows.
+   *
+   * An addition ranks behind every wish, so a held link stays where the movement has it, with the
+   * same velocity. The limb that ends in it gives way as far as it can, and what this leaves of
+   * the addition is played. Before and behind such a time the difference goes over between what
+   * the link allows and what is wanted as fast as the additions grow or change by themselves, and
+   * the keys in it are left out. So nothing jumps where a foot is set down.
+   *
+   * What falls short of an addition is told at it as a warning, with the seconds and the size.
+   * A second at which a body has no place is told and left out.
+   *
+   * @returns The differences, one or more for each body, to be laid over the movement.
+   */
+  export function raise(
+    props: IRaising,
+  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
+    return raiseFrames(props);
   }
 }

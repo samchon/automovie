@@ -1,9 +1,9 @@
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-
-/** Sine below which the least turn has no axis that rounding does not choose. It would turn a million times as fast as the cord. */
-const UNSETTLED: number = 1e-6;
 
 /**
  * The least turn from where a body would carry the direction of a cord to where the cord
@@ -26,7 +26,10 @@ export function turnLooseCord(
   body: IAutoMovieVector3,
 ): { readonly turn: IAutoMovieQuaternion; readonly spin: IAutoMovieVector3 } | null {
   const { add, addScaled, cross, dot, scale } = AutoMovieGeometryVector3;
-  const [rest, length]: readonly [number, number] = [Math.sqrt(dot(carried, carried)), Math.sqrt(dot(along, along))];
+  const [rest, length]: readonly [number, number] = [
+    Math.sqrt(dot(carried, carried)),
+    Math.sqrt(dot(along, along)),
+  ];
   if (rest === 0 || length === 0) return null;
   const from: IAutoMovieVector3 = scale(carried, 1 / rest);
   const goal: IAutoMovieVector3 = scale(along, 1 / length);
@@ -35,8 +38,22 @@ export function turnLooseCord(
   if (size < UNSETTLED) return null;
   // The half turn between two directions: its axis times its sine, and its cosine.
   const axis: IAutoMovieVector3 = cross(from, scale(middle, 1 / size));
-  const turn: IAutoMovieQuaternion = { x: axis.x, y: axis.y, z: axis.z, w: size / 2 };
-  const change: IAutoMovieVector3 = scale(addScaled(rate, goal, -dot(goal, rate)), 1 / length);
-  const about: number = (dot(middle, body) - dot(cross(from, goal), change)) / (1 + dot(from, goal));
+  const turn: IAutoMovieQuaternion = {
+    x: axis.x,
+    y: axis.y,
+    z: axis.z,
+    w: size / 2,
+  };
+  const change: IAutoMovieVector3 = scale(
+    addScaled(rate, goal, -dot(goal, rate)),
+    1 / length,
+  );
+  const about: number = (dot(middle, body) -
+    dot(cross(from, goal), change)) /
+    (1 +
+    dot(from, goal));
   return { turn, spin: addScaled(cross(goal, change), goal, about) };
 }
+
+/** Sine below which the least turn has no axis that rounding does not choose. It would turn a million times as fast as the cord. */
+const UNSETTLED: number = 1e-6;

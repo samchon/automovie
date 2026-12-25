@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStaging } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBodyBases } from "./IBodyBases";
@@ -24,7 +31,8 @@ export function rootTracks(
   const half: number = AutoMovieGeometryMath.radians(1) / 2;
   const { position, rotation }: Partial<IPlaceState["at"]> = begins?.at ?? {};
   const linear = begins?.velocity.linear;
-  const turning = begins && AutoMovieGeometryQuaternion.multiply({ ...AutoMovieGeometryVector3.scale(begins.velocity.angular, half), w: 0 }, begins.at.rotation);
+  const turning = begins &&
+    AutoMovieGeometryQuaternion.multiply({ ...AutoMovieGeometryVector3.scale(begins.velocity.angular, half), w: 0 }, begins.at.rotation);
   return [
     {
       name: `the place of ${id}`,

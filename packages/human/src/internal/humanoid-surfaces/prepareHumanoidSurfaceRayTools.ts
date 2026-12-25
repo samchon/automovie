@@ -1,33 +1,23 @@
 import {
   AutoMovieGeometryConvexHullOperations,
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryPhysicalShapeOperations,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaceRays,
-  IAutoMovieHumanoidSurfaceRegions,
-  IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieSkeleton,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
-
+import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
-
+import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
-import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
@@ -37,56 +27,41 @@ import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
 
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
 const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
-const prepareResolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose;
-const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
 const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
-const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 const add = AutoMovieGeometryVector3.add;
 const normalize = AutoMovieGeometryVector3.normalize;
 const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
+/** @param rest Place of each link in the T-pose, in the world of the solids. */
 export function prepareHumanoidSurfaceRayTools(
-  skeleton: IAutoMovieSkeleton,
+  rest: ReadonlyMap<string, IAutoMovieRigidTransform>,
   profile: IHumanoidSurfaceProfile,
-  neutral?: readonly IHumanoidNeutralBounds[],
-  callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IHumanoidSurfaceRayTools {
   // Each segment's bounds, by its place in the profile.
-  const measured: readonly IHumanoidNeutralBounds[] =
-    neutral ?? prepareHumanoidNeutralBounds(profile);
-  // Each bone's first segment, at the bone's index. Shape ray readers are
+  const measured: readonly IAutoMoviePhysicalShapeBounds.IResult[] =
+    prepareHumanoidNeutralBounds(profile);
+  // Each bone's first segment, by the bone's name. Shape ray readers are
   // initialized lazily on first ray trace of that bone, sharing one face hull
   // between exit and lazy normal readers so un-traced bones never build hulls.
-  const segments: (ILazySegmentReading | undefined)[] = [];
+  const segments: Map<string, ILazySegmentReading> = new Map();
   for (const [place, part] of profile.segments.entries()) {
-    const index: number =
-      BONE_INDEX[part.bone as AutoMovieHumanoidBone];
-    if (segments[index] !== undefined) continue;
-    segments[index] = {
+    if (segments.has(part.bone)) continue;
+    segments.set(part.bone, {
       segment: part,
       bounds: measured[place]!,
       shapes: undefined,
-    };
+    });
   }
-  const rest: IAutoMovieResolvedBones = indexResolvedBones(
-    prepareResolvePose(skeleton)({
-      skeleton: skeleton.id,
-      root: null,
-      joints: [],
-    }),
-  );
-  function at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
-    const r: IAutoMovieResolvedBone | undefined =
-      rest[BONE_INDEX[bone]];
+  function at(bone: string): IAutoMovieRigidTransform {
+    const r: IAutoMovieRigidTransform | undefined = rest.get(bone);
     if (r === undefined) throw new Error(`Surfaces need the rig bone ${bone}`);
     return r;
   }
-  function segment(bone: AutoMovieHumanoidBone): ILazySegmentReading {
-    const s: ILazySegmentReading | undefined =
-      segments[BONE_INDEX[bone]];
+  function segment(bone: string): ILazySegmentReading {
+    const s: ILazySegmentReading | undefined = segments.get(bone);
     if (s === undefined)
       throw new Error(`Surfaces need the profile segment ${bone}`);
     return s;
@@ -98,14 +73,10 @@ export function prepareHumanoidSurfaceRayTools(
     const part: IHumanoidSurfaceSegment = entry.segment;
     const built: IHumanoidSurfaceShapeReading[] = part.shapes.map(
       (shape: IAutoMoviePhysicalShape): IHumanoidSurfaceShapeReading => {
-        let hull: IAutoMoviePhysicalHullFaces.IHull | undefined;
-        if (shape.kind === "hull") {
-          hull = shape.hull ?? callHulls?.get(shape);
-          if (hull === undefined) {
-            hull = buildPhysicalHullFaces(shape.points, false);
-            callHulls?.set(shape, hull);
-          }
-        }
+        const hull: IAutoMoviePhysicalHullFaces.IHull | undefined = shape.kind === "hull"
+          ? shape.hull ?? buildPhysicalHullFaces(shape.points, false)
+          : undefined;
+        // The normal turns across an edge over half of what pressed skin gives.
         let boundNormal: IHumanoidSurfaceRayNormal | undefined;
         return {
           shape,
@@ -117,6 +88,7 @@ export function prepareHumanoidSurfaceRayTools(
             boundNormal ??= preparePhysicalShapeNormal(
               shape,
               hull,
+              HUMANOID_SKIN_GIVE / 2,
             )(part.neutral);
             return boundNormal(point, fallback);
           },
@@ -126,49 +98,38 @@ export function prepareHumanoidSurfaceRayTools(
     entry.shapes = built;
     return built;
   }
-  function bounds(bone: AutoMovieHumanoidBone): IHumanoidSurfaceRayBounds {
+  function bounds(bone: string): IAutoMoviePhysicalShapeBounds.IResult {
     const known: IAutoMoviePhysicalShapeBounds.IResult = segment(bone).bounds;
     return { min: { ...known.min }, max: { ...known.max } };
   }
   function local(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-    forward?: IAutoMovieVector3,
-  ): IAutoMovieHumanoidSurfaces.IFrame {
-    const r: IAutoMovieResolvedBone = at(bone);
-    const inverse: IAutoMovieQuaternion = inverseQuaternion(r.worldRotation);
+  ): IHumanoidSurfaceFrame {
+    const r: IAutoMovieRigidTransform = at(bone);
+    const inverse: IAutoMovieQuaternion = inverseQuaternion(r.rotation);
     return {
       bone,
       point: rotateVector(
         inverse,
-        subtract(world, r.worldPosition),
+        subtract(world, r.position),
       ),
       normal: rotateVector(
         inverse,
         normalize(direction),
       ),
-      ...(forward === undefined
-        ? {}
-        : {
-            forward: rotateVector(
-              inverse,
-              normalize(forward),
-            ),
-          }),
     };
   }
-  // The body's stature, the top of its colliders at rest above the floor
-  // at zero, as `measureAutoMovieHumanoidBody` reads it; read by the first
-  // station placed by a level.
+  // The body's stature: the top of its colliders at rest above the floor at zero.
   let stature: number = -Infinity;
   for (const known of measured) stature = Math.max(stature, known.max.y);
   function station(
-    s: IAutoMovieHumanoidSurfaceRegions.IOrigin,
+    s: IHumanoidSurfaceRegion.IOrigin,
   ): IAutoMovieVector3 {
     if (s.type === "level") {
-      const from: IAutoMovieVector3 = at(s.bone).worldPosition;
-      const to: IAutoMovieVector3 = at(s.toward).worldPosition;
+      const from: IAutoMovieVector3 = at(s.bone).position;
+      const to: IAutoMovieVector3 = at(s.toward).position;
       const share: number = (s.level * stature - from.y) / (to.y - from.y);
       if (share < 0 || share > 1)
         throw new Error(
@@ -177,7 +138,7 @@ export function prepareHumanoidSurfaceRayTools(
       return prepareLerp(from, to)(share);
     }
     if (s.toward === "centre") {
-      const b: IHumanoidSurfaceRayBounds = bounds(s.bone);
+      const b: IAutoMoviePhysicalShapeBounds.IResult = bounds(s.bone);
       const middle: IAutoMovieVector3 = add(b.min, b.max);
       middle.x *= 0.5;
       middle.y *= 0.5;
@@ -185,15 +146,15 @@ export function prepareHumanoidSurfaceRayTools(
       return middle;
     }
     return prepareLerp(
-      at(s.bone).worldPosition,
-      at(s.toward).worldPosition,
+      at(s.bone).position,
+      at(s.toward).position,
     )(s.share);
   }
   /**
    * Every entry tests all original colliders and the same miss gate.
    */
   function trace(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IHumanoidSurfaceRayTrace {
@@ -216,10 +177,10 @@ export function prepareHumanoidSurfaceRayTools(
     return { point, direction: d, left };
   }
   function surface(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-  ): IAutoMovieHumanoidSurfaceRays.ISurfacePoint {
+  ): IHumanoidSurfaceRayTools.ISurfacePoint {
     const hit: IHumanoidSurfaceRayTrace = trace(bone, origin, direction);
     return {
       point: hit.point,
@@ -227,7 +188,7 @@ export function prepareHumanoidSurfaceRayTools(
     };
   }
   function exit(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IAutoMovieVector3 {

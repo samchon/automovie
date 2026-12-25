@@ -7,17 +7,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSledgehammer } from "./AutoMovieArchetypeSledgehammer";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeSledgehammer.test.ts",
-  line: 14,
-  column: 1,
-} as const;
 
 /** Shagbark hickory's 800 kg/m^3 dried (The Wood Database), the handle's least wood. */
 const HICKORY: number = 800;
@@ -43,7 +37,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
-            location: LOCATION,
             kind: "sledgehammer",
             length,
             head,
@@ -74,7 +67,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
-        location: LOCATION,
         kind: "sledgehammer",
         length: 0.9,
         head: 0.2,
@@ -92,7 +84,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
-            location: LOCATION,
             kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
@@ -109,7 +100,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       compiler.model.compile(
         AutoMovieArchetypeSledgehammer.create(
           {
-            location: LOCATION,
             kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
@@ -130,7 +120,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     };
     const face = publication.model.affordances.find(({ id }) => id === "face");
     const shaft = publication.model.affordances.find(
-      ({ id }) => id === "shaft",
+      ({ id }) => id === "grip",
     );
     assert.ok(face !== undefined && shaft !== undefined);
     near(
@@ -161,7 +151,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       face.width !== undefined && Math.abs(face.width - head.x.size) <= 1e-12,
       "across the whole face",
     );
-    assert.equal(shaft.grip, "two-hand");
     near(
       shaft.frame.translation,
       { x: 0, y: (head.y.high + 0.9) / 2, z: 0 },
@@ -186,7 +175,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       compiler.model.compile(
         AutoMovieArchetypeSledgehammer.create(
           {
-            location: LOCATION,
             kind: "pickaxe",
             length: 0.9,
             headMass: 3.5,
@@ -230,7 +218,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       },
     ]) {
       const declaration = AutoMovieArchetypeSledgehammer.create({
-        location: LOCATION,
         kind: "pickaxe",
         length: 0.9,
         headMass: 3.2,
@@ -266,7 +253,6 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
-        location: LOCATION,
         kind: "pickaxe",
         length: 0.9,
         headMass: 3.2,

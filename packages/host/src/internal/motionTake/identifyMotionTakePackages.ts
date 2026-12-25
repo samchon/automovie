@@ -1,6 +1,8 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import * as path from "node:path";
 
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashText } from "../file/hashText";
 import type { IProductionPackage } from "../production/imports/IProductionPackage";
 import { followProductionPackages } from "../production/imports/followProductionPackages";
@@ -35,12 +37,13 @@ export async function identifyMotionTakePackages(
     starts,
     "production",
   );
+  const hash: InstalledFileHash = createInstalledFileHash();
   const copies: Map<string, string[]> = new Map();
   for (const { folder, manifest } of packages) {
     if (manifest.name === undefined)
       throw new Error(`take-provenance: the package in ${folder} has no name`);
     const digest: string = hashText(
-      JSON.stringify(await hashPackageFiles(folder, "")),
+      JSON.stringify(await hashPackageFiles(folder, "", hash)),
     );
     const versions: string[] = copies.get(manifest.name) ?? [];
     // A private package may have no version; its digest identifies it alone.

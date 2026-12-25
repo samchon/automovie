@@ -3,10 +3,6 @@ import type { AutoMovieViseme } from "./AutoMovieViseme";
 /**
  * One phoneme's viseme over a half-open interval on the film-global emission
  * clock, in frames that may be fractional.
- *
- * @todo Waits for the engine to drive the scalar channels that a model
- *   declares. Then those channels, and a table from sound to their weights,
- *   replace this type.
  */
 export interface IAutoMovieDialogueMouthRange {
   /** Inclusive start on the emission clock, in film frames; may be fractional. */

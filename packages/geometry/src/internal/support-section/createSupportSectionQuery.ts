@@ -3,6 +3,7 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISupportSectionCorner } from "./ISupportSectionCorner";
@@ -109,7 +110,7 @@ export function createSupportSectionQuery(
     // The sweep's order is exact; only the first corner is chosen here, as the
     // one at the lowest angle about the centre.
     const angles: number[] = result.map(({ point }): number =>
-      Math.atan2(point[1] - centre[1], point[0] - centre[0]),
+      atan2Binary64(point[1] - centre[1], point[0] - centre[0]),
     );
     const start: number = angles.indexOf(Math.min(...angles));
     return {

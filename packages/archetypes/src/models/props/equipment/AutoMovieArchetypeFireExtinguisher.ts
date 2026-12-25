@@ -3,16 +3,18 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
+import type { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
+import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 
-/** Public operations for Auto Movie Archetype Fire Extinguisher. */
+/** Declares a stored-pressure fire extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {
   /**
    * A stored-pressure fire extinguisher standing on its base.
    *
    * The cylinder stands along `+Y` from the base's centre at the origin. Its
-   * valve sits on top: `handle` is the carrying handle on the valve with the
+   * valve sits on top: `grip` is the carrying handle on the valve with the
    * lever over it, both in one hand; `lever` is the operating lever, a hinge
    * squeezed down onto the handle to discharge; `pin` is the safety pin between
    * the two, a slider pulled out along `+X` before the lever can move; `ring` is
@@ -38,7 +40,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * The affordance ids. The cylinder stands along `+Y` with the valve on top,
    * the horn toward `+Z` and the handle and lever reaching back toward `-Z`:
    *
-   * - `handle`: the carrying handle behind the valve with the lever above it, a
+   * - `grip`: the carrying handle behind the valve with the lever above it, a
    *   handle one hand closes on from above in a power grip, the palm on the
    *   lever and the fingers under the carrying handle, round the two together,
    *   its `+Y` up and its `+X` along `-Z`; the grasp exists at one turn only.
@@ -55,7 +57,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    *   socket whose `+Y` is the discharge direction along `+Z`.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "lever"
     | "leverTip"
     | "pin"
@@ -64,16 +66,9 @@ export namespace AutoMovieArchetypeFireExtinguisher {
 
   /**
    * The units: one maker's dry-chemical extinguishers by the pounds of agent
-   * they hold, 2.5 to 30, or `authored`, whose sizes the author states.
+   * they hold, 2.5 to 30, or `specimen`, whose sizes the author states.
    */
-  export type Kind =
-    | "lb2_5"
-    | "lb5"
-    | "lb10"
-    | "lb10Short"
-    | "lb20"
-    | "lb30"
-    | "authored";
+  export type Kind = keyof typeof FIRE_EXTINGUISHER_MODELS | "specimen";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({
@@ -83,7 +78,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     lb10Short: true,
     lb20: true,
     lb30: true,
-    authored: true,
+    specimen: true,
   });
 
   /**
@@ -164,21 +159,45 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     tipInset: number;
   }
 
+  /** What of an extinguisher has a colour of its own. */
+  export type Colored = keyof typeof FIRE_EXTINGUISHER_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = FIRE_EXTINGUISHER_COLORS;
+
   /**
-   * Source location, unit and scene id, and the four sizes of an `authored`
+   * Source location, unit and scene id, and the four sizes of a `specimen`
    * unit, which every other kind fixes and reports.
    */
   export interface IParams extends Partial<Record<UnitDimension, number>> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which unit; the 5 lb one when absent. */
     kind?: Kind;
 
-    /** Sizes of any unit's head in place of the authored ones. */
+    /** Sizes of any unit's head in place of the estimated ones. */
     head?: Readonly<Partial<IHead>>;
 
     /** The model's id, unique in a scene; `extinguisher` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    kind: kindsOf<Exclude<Kind, "specimen">>({
+      lb2_5: true,
+      lb5: true,
+      lb10: true,
+      lb10Short: true,
+      lb20: true,
+      lb30: true,
+    }),
+  } as const;
 }

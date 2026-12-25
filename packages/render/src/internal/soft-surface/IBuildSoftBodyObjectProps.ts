@@ -14,7 +14,8 @@ export interface IBuildSoftBodyObjectProps {
   surface: IAutoMovieSoftBodySurface;
 
   /**
-   * Borrowed material; absent input creates the existing double-sided default.
+   * Borrowed material; without one the neutral default is drawn, with the fault
+   * `material-missing`.
    */
   material?: THREE.Material;
 

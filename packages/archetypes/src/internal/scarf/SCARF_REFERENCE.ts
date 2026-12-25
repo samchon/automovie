@@ -13,10 +13,15 @@ const WORN = {
   tailWidth: 0.09,
 } as const;
 
-/** One authored layout of each drape; no scarf was measured for it. */
+/** One layout of each drape. The sizes are estimates that an author can state over. */
 export const SCARF_REFERENCE = {
   flat: { drape: "flat", ...CLOTH },
   drapedOpen: { drape: "drapedOpen", ...WORN, leftTailLength: 0.55 },
   singleLoop: { drape: "singleLoop", ...WORN, leftTailLength: 0.26 },
-  parisKnot: { drape: "parisKnot", ...WORN, leftTailLength: 0.2, knotSize: 0.07 },
+  parisKnot: {
+    drape: "parisKnot",
+    ...WORN,
+    leftTailLength: 0.2,
+    knotSize: 0.07,
+  },
 } as const;

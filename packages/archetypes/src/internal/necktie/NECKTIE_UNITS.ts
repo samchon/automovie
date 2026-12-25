@@ -16,6 +16,7 @@ export const NECKTIE_UNITS: Readonly<
   collarRadius: "m",
   thickness: "m",
   knotBase: "m",
+  tailRise: "m",
   knotHeight: "m",
   wingNeck: "m",
   mass: "kg",

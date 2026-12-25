@@ -6,7 +6,6 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
   IAutoMovieDrawDepthResult,
@@ -24,7 +23,6 @@ import type {
   IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -71,7 +69,7 @@ export namespace AutoMovieHostRender {
      */
     delivery?: string;
 
-    /** Directory and source identity for retaining native render frames. */
+    /** Directory for retaining native render frames. */
     checkpoint: ICheckpointRequest | null;
 
     /** The remaining options, keyed by the capture request grammar. */
@@ -84,18 +82,9 @@ export namespace AutoMovieHostRender {
 
     /**
      * The settings of the pose pass, which name what it draws, a landmark set
-     * that the subject adds for its own bodies among it; `coco18` when absent.
-     *
-     * @todo Waits for a compiled rig to carry its landmark sets. Then `human`
-     *   holds the two COCO sets as such data, and `landmarks` leaves.
+     * that the subject adds for its own bodies among it; `bone-segments` when absent.
      */
     pose?: string;
-
-    /**
-     * Figure surface points the `coco-wholebody` pose pass draws as feet and
-     * inner-face keypoints, reported per figure in the control record.
-     */
-    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
     /** Whether the forward optical flow is written beside the guide passes. */
     flow?: boolean;
@@ -136,18 +125,11 @@ export namespace AutoMovieHostRender {
   /** The command-line part of a render checkpoint. */
   export interface ICheckpointRequest {
     /**
-     * Directory relative to the production root or absolute. With a given
-     * identity it holds the frames of that one. Otherwise each set of inputs
-     * has its own folder below it.
+     * Directory relative to the production root or absolute. Each set of inputs
+     * has its own folder below it. The host tells the sets apart by the
+     * production's files, the browser, the packages and the request.
      */
     directory: string;
-    /**
-     * SHA-256 of the source inputs, dependencies and assets.
-     *
-     * @default read by the host from the production's files, the browser, the
-     *   packages and the request
-     */
-    identity?: string;
   }
 
   /** Inputs to the `automovie render` command operation. */
@@ -181,8 +163,8 @@ export namespace AutoMovieHostRender {
     readonly background: "scene" | "transparent";
 
     /**
-     * Whether a `scene` delivery carries the film's sound. The figures speak in
-     * the picture either way.
+     * Whether a `scene` delivery carries the film's sound. The picture is the
+     * same either way.
      *
      * @default "film"
      */
@@ -225,16 +207,9 @@ export namespace AutoMovieHostRender {
     tracks?: readonly IAutoMovieTrackSeed[];
     /**
      * The settings of the `pose` pass, which name what it draws, written to its
-     * channel's convention record; `coco18` when absent.
+     * channel's convention record; `bone-segments` when absent.
      */
     pose?: string;
-    /**
-     * Figure surface points the `coco-wholebody` pose pass draws as feet and
-     * inner-face keypoints. Each landmark's drawn, hidden, unavailable and
-     * undrawn frames are written into `<out>/controls/record.json`. They need
-     * the `pose` pass with the `coco-wholebody` preset.
-     */
-    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
     /**
      * Write the forward optical flow from each frame to the next into
      * `<out>/controls/`, as `IAutoMovieControlRecordFlow` states. It needs at
@@ -323,19 +298,6 @@ export namespace AutoMovieHostRender {
       diagnosticPass?: string,
       options?: IAutoMovieRenderDrawFrameOptions,
     ): Promise<IAutoMovieDrawnPass[]>;
-
-    /**
-     * Provide the dialogue mouths before the first draw.
-     *
-     * @todo Waits for `film` to return the parameters a sound moves as
-     *   ordinary channels, and for `render` to open a session with them. Then
-     *   anything can move with a sound, and this method, the plan in
-     *   `capturePreparedSession` and the held track of the checkpoint go.
-     *
-     * @param track The dialogue mouth track.
-     * @returns When the subject has taken the track.
-     */
-    speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
 
     /**
      * Measure the forward optical flow from the film picture at
@@ -465,13 +427,13 @@ export namespace AutoMovieHostRender {
      *
      * @param spec The spec it was encoded with.
      * @param plan Its frame count and exact rate.
-     * @param sound Whether a soundtrack was muxed.
+     * @param sounds How many sound tracks were muxed.
      * @returns The ordered duration and streams.
      */
     orderPresentation(
       spec: IAutoMovieRenderSpec,
       plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
-      sound: boolean,
+      sounds: number,
     ): IAutoMovieAuditEncodedPresentationExpected;
 
     /**

@@ -16,8 +16,6 @@ export type * from "./IAutoMovieMasterProductionSound";
 export type * from "./IAutoMovieMotionResourceConsumer";
 export type * from "./IAutoMovieProductionAudioProbe";
 export type * from "./IAutoMovieProductionAudioProcessing";
-export type * from "./IAutoMovieProductionAudioProcessingMono";
-export type * from "./IAutoMovieProductionAudioProcessingStereo";
 export type * from "./IAutoMovieProductionCheckDelivery";
 export type * from "./IAutoMovieProductionSoundAnalysis";
 export type * from "./IAutoMovieProductionSoundCue";

@@ -21,7 +21,7 @@ describe("Touches that change one side alone, and touches of single solids", ():
     const moment: number = 0.4 * mass * RADIUS * RADIUS;
     return {
       rig: {
-        type: "rig", id: "one", location: { file: "sides.ts", line: 1, column: 1 }, materials: [glass],
+        type: "rig", id: "one", materials: [glass],
         links: [{ id: "root", solids, mass: { mass, centre: zero, moments: { x: moment, y: moment, z: moment }, products: zero } }],
       },
       digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],

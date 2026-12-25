@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
-
 /**
  * Measure the minimum distance over all segments.
  *

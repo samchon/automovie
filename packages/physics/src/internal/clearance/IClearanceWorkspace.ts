@@ -1,10 +1,18 @@
-import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
+import type {
+  AutoMovieGeometrySeparationOperations,
+  AutoMovieGeometrySurfaceGapOperations,
+} from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
 
 /** Buffers that readings of distances share one after another. */
 export interface IClearanceWorkspace {
   readonly separation: AutoMovieGeometrySeparationOperations.ISeparationWorkspace;
+  /** A triangle of each side as a convex solid, filled anew for each one that is read. */
+  readonly triangles: readonly [
+    AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle,
+    AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle,
+  ];
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;

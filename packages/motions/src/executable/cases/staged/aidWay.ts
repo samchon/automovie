@@ -1,8 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { barGrip } from "./barGrip";
 import { propAct } from "./propAct";
@@ -12,7 +12,7 @@ import { walkWay } from "./walkWay";
 export namespace aidWay {
   /** A handle of a thing whose length runs ahead, which the hand closes on from above. */
   export interface IHandle {
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
     readonly thing: string;
     readonly site: string;
 
@@ -28,7 +28,7 @@ export namespace aidWay {
   /** The hand comes to the handle of a thing that stands on its `tip`, and leads it from then on: the act `<side> takes`. */
   export function takes(handle: IHandle, stands: IAutoMovieVector3): IAutoMovieStagingGroup {
     const { side, thing } = handle;
-    return propAct.takes({ id: `${side} takes`, from: at(STAGE_START.id, 0.2), thing, grip: grip(handle), lies: worldAt(stands), base: "tip", arrives: ARRIVES, closes: { side, digits: ALL, open: "cupped" }, clear: 0.02 });
+    return propAct.takes({ id: `${side} takes`, from: at(STAGE_START.id, 0.2), thing, grip: grip(handle), lies: worldAt(stands), base: "tip", arrives: ARRIVES, closes: { side, ...propAct.WHOLE_HAND }, clear: 0.02 });
   }
 
   /** The hand comes to a handle of a thing that something else leads, until a moment or to the end: the act `<side> holds`. */
@@ -71,4 +71,3 @@ export namespace aidWay {
 }
 
 const ARRIVES: number = 0.6;
-const ALL = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;

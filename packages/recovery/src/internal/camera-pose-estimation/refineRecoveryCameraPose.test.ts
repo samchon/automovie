@@ -78,8 +78,8 @@ describe("refineRecoveryCameraPose", (): void => {
     }
   });
 
-  test("refuses fewer pairs than unknowns, unpaired points and a nonpositive loss scale", (): void => {
-    const run = (count: number, secondCount: number, loss: number): unknown =>
+  test("refuses fewer pairs than unknowns and unpaired points, and names an assumed loss scale", (): void => {
+    const run = (count: number, secondCount: number, loss: number): IAutoMovieRecoveryCameraPoseRefinement.IResult =>
       refineRecoveryCameraPose(
         perturbed(),
         fixture.pixels[0].slice(0, count),
@@ -91,11 +91,9 @@ describe("refineRecoveryCameraPose", (): void => {
     // One residual for each pair meets the five unknowns of the pose.
     assert.throws(() => run(4, 4, 1), { termination: "missingEvidence" });
     assert.doesNotThrow(() => run(5, 5, 1));
-    const cases: [number, number, number][] = [
-      [9, 8, 1],
-      [9, 9, 0],
-    ];
-    for (const [count, secondCount, loss] of cases)
-      assert.throws(() => run(count, secondCount, loss), /fixed paired subset and positive loss scale/u, `${count}, ${secondCount}, ${loss}`);
+    assert.throws(() => run(9, 8, 1), /fixed paired subset/u);
+    const { findings, ...assumed } = run(9, 9, 0);
+    assert.deepEqual(findings?.map(({ path }) => path), ["$policy.lossScalePx"]);
+    assert.deepEqual(assumed, run(9, 9, 1));
   });
 });

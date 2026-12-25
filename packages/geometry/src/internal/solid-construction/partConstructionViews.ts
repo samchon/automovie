@@ -5,13 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { frameConstructionViews } from "./frameConstructionViews";
 import { partConstructionViewsFullness } from "./partConstructionViewsFullness";
 import { partConstructionViewsPair } from "./partConstructionViewsPair";
-import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
-import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 export function partConstructionViews(
   view: IAutoMovieConstructionView | IAutoMovieConstructionSource,

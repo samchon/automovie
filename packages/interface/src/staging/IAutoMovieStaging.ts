@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieStagingBody } from "./IAutoMovieStagingBody";
 import type { IAutoMovieStagingClearance } from "./IAutoMovieStagingClearance";
 import type { IAutoMovieStagingStatement } from "./IAutoMovieStagingStatement";
+import type { AutoMovieStagingReportPart } from "./report/AutoMovieStagingReportPart";
 import type { IAutoMovieInstantReference } from "./term/IAutoMovieInstantReference";
 import type { IAutoMovieTolerance } from "./term/IAutoMovieTolerance";
 
@@ -52,4 +53,10 @@ export interface IAutoMovieStaging extends IAutoMovieCompilerNode {
    * statement names.
    */
   readonly end?: IAutoMovieInstantReference;
+
+  /**
+   * What the report shall tell beside its answers. It changes no motion. Absent, nothing
+   * more is worked out, and the report says so.
+   */
+  readonly report?: readonly AutoMovieStagingReportPart[];
 }

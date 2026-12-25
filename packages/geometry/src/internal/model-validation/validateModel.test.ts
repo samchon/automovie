@@ -21,7 +21,6 @@ const VALID_MODEL: IAutoMovieModel = {
   id: "box-prop",
   name: "Box Prop",
   origin: "generated",
-  skeleton: null,
   materials: [MAT],
   parts: [
     {
@@ -72,7 +71,7 @@ describe("validateModel", (): void => {
           {
             ...VALID_MODEL.parts[0]!,
             material: "missing-mat",
-            attachedBone: "hips",
+            attachedBone: "chassis",
           },
         ],
       },
@@ -106,19 +105,18 @@ describe("validateModel", (): void => {
           normals: null,
           uvs: null,
           indices: [0, 1, 2],
-          skin: null,
-          partSkin: { joints, binds, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
+          skin: { joints, binds, boneIndices: [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] },
         },
       },
     });
-    assert.deepEqual(validateModel({ model: { ...VALID_MODEL, parts: [bar("thigh"), bar("shin"), sheath(["thigh", "shin"])] } }), { success: true, value: null });
+    assert.deepEqual(validateModel({ model: { ...VALID_MODEL, parts: [bar("strut"), bar("stay"), sheath(["strut", "stay"])] } }), { success: true, value: null });
 
-    const skinned: IAutoMovieModel["parts"][number] = { ...sheath(["thigh", "shin"]), id: "cuff" };
+    const skinned: IAutoMovieModel["parts"][number] = { ...sheath(["strut", "stay"]), id: "cuff" };
     const flat = { ...rest, scale: { x: 1, y: 0, z: 1 } };
     const refused = validateModel({
       model: {
         ...VALID_MODEL,
-        parts: [bar("thigh"), skinned, sheath(["thigh", "cuff", "thigh", "sheath", "tail"], "hips", [rest, rest, rest, flat])],
+        parts: [bar("strut"), skinned, sheath(["strut", "cuff", "strut", "sheath", "tail"], "chassis", [rest, rest, rest, flat])],
       },
     });
     assert.equal(refused.success, false);
@@ -127,13 +125,13 @@ describe("validateModel", (): void => {
       refused.errors.map((v) => v.path).filter((path) => path.startsWith("$input.parts[2]")),
       [
         "$input.parts[2].attachedBone",
-        "$input.parts[2].geometry.mesh.partSkin.binds",
-        "$input.parts[2].geometry.mesh.partSkin.binds[3].scale.y",
+        "$input.parts[2].geometry.mesh.skin.binds",
+        "$input.parts[2].geometry.mesh.skin.binds[3].scale.y",
         "$input.parts[2].attachedBone",
-        "$input.parts[2].geometry.mesh.partSkin.joints[1]",
-        "$input.parts[2].geometry.mesh.partSkin.joints[2]",
-        "$input.parts[2].geometry.mesh.partSkin.joints[3]",
-        "$input.parts[2].geometry.mesh.partSkin.joints[4]",
+        "$input.parts[2].geometry.mesh.skin.joints[1]",
+        "$input.parts[2].geometry.mesh.skin.joints[2]",
+        "$input.parts[2].geometry.mesh.skin.joints[3]",
+        "$input.parts[2].geometry.mesh.skin.joints[4]",
       ],
     );
   });

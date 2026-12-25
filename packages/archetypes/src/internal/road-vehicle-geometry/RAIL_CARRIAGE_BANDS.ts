@@ -14,6 +14,10 @@ export const RAIL_CARRIAGE_BANDS: Readonly<
   seatHeight: AutoMovieArchetypeBand.metres(
     17 * AutoMovieArchetypeUnits.INCH,
     19 * AutoMovieArchetypeUnits.INCH,
-    "U.S. Access Board RVAA Committee Final Report, Appendix §V.1, Transfer Seat Details (https://www.access-board.gov/advisory-committee-reports/rail/rvaac-report/#v-transfer-seat-details)",
+    {
+      type: "web",
+      title: "U.S. Access Board RVAA Committee Final Report, Appendix §V.1, Transfer Seat Details",
+      address: "https://www.access-board.gov/advisory-committee-reports/rail/rvaac-report/#v-transfer-seat-details",
+    },
   ),
 };

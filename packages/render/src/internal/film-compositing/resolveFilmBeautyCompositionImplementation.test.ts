@@ -37,6 +37,15 @@ test("keeps any number of pictures and colours in order at their own weights", (
   );
 });
 
+test("a layer with a window counts for no sum, and alone it lies over the rest", (): void => {
+  const all = { left: 0, top: 0, right: 1, bottom: 1 };
+  const inset = { weight: 0.75, window: { cover: 0.75, crop: all, place: all, matte: null } };
+  const [picture, rest] = resolveFilmBeautyCompositionImplementation([inset]).sources;
+  assert.ok(picture!.type === "picture" && picture.layer === inset);
+  assert.equal(rest!.weight, 1);
+  assert.equal(resolveFilmBeautyCompositionImplementation([{ weight: 1 }, inset]).sources.length, 2);
+});
+
 test("a colour alone is a picture of its own", (): void => {
   assert.deepEqual(
     resolveFilmBeautyCompositionImplementation([{ type: "color", color: WHITE, weight: 1 }]).sources,

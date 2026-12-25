@@ -1,7 +1,6 @@
 import type { IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * An even box with the sites `top`, `bottom` and `middle`.
@@ -26,10 +25,10 @@ export function placeBox(props: {
     surface: { type: "patch", outline: [{ x: -half.x, z: -half.z }, { x: half.x, z: -half.z }, { x: half.x, z: half.z }, { x: -half.x, z: half.z }] },
   });
   return {
-    id, location: STAGE_LOCATION, ...(mass === null ? { fixed: true } : {}),
+    id, ...(mass === null ? { fixed: true } : {}),
     start: { in: { type: "world" }, place: { position: at, rotation: level }, ...(velocity === undefined ? {} : { velocity: { linear: velocity } }) },
     rig: {
-      type: "rig", id, location: STAGE_LOCATION,
+      type: "rig", id,
       materials: [{ id: "wood", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
       links: [{
         id: "box",

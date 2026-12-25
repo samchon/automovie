@@ -6,27 +6,27 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { STAGE_JACKET_LAWS } from "./STAGE_JACKET_LAWS";
 import { STAGE_JACKET_REFERENCE } from "./STAGE_JACKET_REFERENCE";
 import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
-
-type Dimension = AutoMovieArchetypeStageJacket.Dimension;
-type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { STAGE_JACKET_COLORS } from "./STAGE_JACKET_COLORS";
 
 /**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
  * middle open, hung below two square sleeves. A zipper stands in the opening and
  * a round handle at each collar edge. Each front is cut for a pocket whose bag
  * hangs behind it.
+ *
+ * Where the cloth was measured, the fronts hang limp from the shoulder with their
+ * pockets, and the panels of each sleeve from its opening.
  */
 export function createStageJacketArchetype(
   params: AutoMovieArchetypeStageJacket.IParams,
@@ -35,6 +35,11 @@ export function createStageJacketArchetype(
   AutoMovieArchetypeStageJacket.Affordance,
   AutoMovieArchetypeStageJacket.Dimension
 > {
+  const { colors, ...fixed } = params;
+  const { cloth, seam, zipper, pull, collar } = {
+    ...STAGE_JACKET_COLORS,
+    ...colors,
+  };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const length = quantity<Dimension>("length");
@@ -55,12 +60,14 @@ export function createStageJacketArchetype(
   const pocketDrop = quantity<Dimension>("pocketDrop");
   const lining = quantity<Dimension>("lining");
   const measure = {
-    required: true, minimum: 0, maximum: null, unit: "m", open: "minimum",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    unit: "m",
+    open: "minimum",
     source: "Measure the rigid stage jacket in metres.",
   } as const;
   const track: Amount = sum(zipTravel, scaled(2, zipStop));
-  const cloth: string = "#437b89";
-  const seam: string = "#30616e";
   const panel: Amount = difference(length, sleeveLength);
   const front: Amount = sum(scaled(0.5, depth), wall);
   const sideDepth: Amount = sum(
@@ -76,8 +83,22 @@ export function createStageJacketArchetype(
   // The inner sleeve wall sits on the side seam, clear of the exit.
   const sleeveX: Amount = sum(scaled(0.5, sum(width, sleeveWidth)), wall);
   const sides = [
-    { side: "left", sign: 1, center: sleeveX, x: scaled(0.5, width), outer: "max", inner: "min" },
-    { side: "right", sign: -1, center: scaled(-1, sleeveX), x: scaled(-0.5, width), outer: "min", inner: "max" },
+    {
+      side: "left",
+      sign: 1,
+      center: sleeveX,
+      x: scaled(0.5, width),
+      outer: "max",
+      inner: "min",
+    },
+    {
+      side: "right",
+      sign: -1,
+      center: scaled(-1, sleeveX),
+      x: scaled(-0.5, width),
+      outer: "min",
+      inner: "max",
+    },
   ] as const;
   const collars = [
     {
@@ -162,20 +183,16 @@ export function createStageJacketArchetype(
     type: "model", location: params.location, id: params.id ?? "stageJacket",
     name: "short-sleeve stage jacket",
     draw: withReference<Dimension>({
-      family: "stageJacket", seed, fixed: params,
+      family: "stageJacket", seed, fixed,
       units: STAGE_JACKET_UNITS,
-      laws: openLaws<Dimension>(params, STAGE_JACKET_LAWS),
+      laws: STAGE_JACKET_LAWS,
       limits: {
-        ...statedLimits<Dimension>(
-          params,
-          STAGE_JACKET_UNITS,
-          Object.fromEntries(
+        ...authoredLimits<Dimension>(STAGE_JACKET_UNITS, Object.fromEntries(
             Object.keys(STAGE_JACKET_LAWS).map((key) => [
               key,
               `The jacket has a ${key}.`,
             ]),
-          ),
-        ),
+          )),
         width: measure, depth: measure, length: measure,
         sleeveWidth: measure, sleeveLength: measure, zipTravel: measure,
         mass: { ...measure, unit: "kg", source: "Weigh the assembled jacket." },
@@ -227,6 +244,9 @@ export function createStageJacketArchetype(
               ),
             ],
           },
+          ...sheetOf(params.sheet, "y", [frontSeam(side)], {
+            carries: bags.filter(({ on }) => on === `${side}-front`).map(({ id }) => id),
+          }),
         },
         {
           id: `${side}-side`,
@@ -248,6 +268,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: sleeveDepth,
             },
+            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
           }),
         ),
         ...["back", "front"].map(
@@ -260,6 +281,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: wall,
             },
+            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
           }),
         ),
       ]),
@@ -270,7 +292,7 @@ export function createStageJacketArchetype(
       },
       {
         id: "closurePath",
-        color: "#b6c2b7",
+        color: zipper,
         shape: {
           type: "box",
           width: opening,
@@ -280,7 +302,7 @@ export function createStageJacketArchetype(
       },
       {
         id: "zipPull",
-        color: "#f2b644",
+        color: pull,
         shape: {
           type: "box",
           width: quantity<Dimension>("pullWidth"),
@@ -291,7 +313,7 @@ export function createStageJacketArchetype(
       ...collars.map(
         ({ stripe, from, to }): Node<IAutoMovieModelElement> => ({
           id: stripe,
-          color: "#e4a344",
+          color: collar,
           shape: {
             type: "strut",
             radius: collarRadius,
@@ -309,7 +331,9 @@ export function createStageJacketArchetype(
         }),
       ),
       ...sides.flatMap(
-        ({ side, x, center, outer, inner }): Node<IAutoMovieModelConnection>[] => [
+        (
+          { side, x, center, outer, inner },
+        ): Node<IAutoMovieModelConnection>[] => [
           {
             parent: {
               part: null,
@@ -418,7 +442,6 @@ export function createStageJacketArchetype(
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>>[] => [
           {
             id: `${side}SleeveOpening`,
-            kind: "aperture",
             at: {
               part: `${side}-sleeve-front`,
               align: { y: "max", z: "min" },
@@ -429,7 +452,6 @@ export function createStageJacketArchetype(
           },
           {
             id: `${side}SleeveExit`,
-            kind: "socket",
             at: {
               part: null,
               offset: { x: center, y: shoulder },
@@ -444,14 +466,12 @@ export function createStageJacketArchetype(
           sign,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>> => ({
           id,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: stripe,
             axes: "model",
             facing: { out: { x: 0, y: 0, z: sign } },
           },
-          grip: "power",
           aperture: quantity<Dimension>("collarDiameter"),
           length: collarLength,
         }),
@@ -468,33 +488,30 @@ export function createStageJacketArchetype(
           return [
             {
               id: `lapel${suffix}`,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: `${side}-front`,
                 align: { x: inner, y: "max", z: "max" },
+                // The middle of the panel's upper half.
                 offset: { y: scaled(-0.25, panel) },
                 facing: { out, along },
               },
-              grip: "precision",
               aperture: wall,
             },
             {
               id: `frontEdge${suffix}`,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: `${side}-front`,
                 align: { x: inner, z: "max" },
+                // The middle of its lower half.
                 offset: { y: scaled(-0.25, panel) },
                 facing: { out, along },
               },
-              grip: "precision",
               aperture: wall,
             },
             {
               id: `pocket${suffix}`,
-              kind: "aperture",
               at: {
                 part: `${side}-front`,
                 align: { z: "max" },
@@ -509,7 +526,6 @@ export function createStageJacketArchetype(
             },
             {
               id: `shoulderSeam${suffix}`,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: "back",
@@ -517,14 +533,28 @@ export function createStageJacketArchetype(
                 offset: { x: scaled(sign, quantity<Dimension>("shoulderSeam")) },
                 facing: { out: { x: 0, y: 0, z: -1 }, along },
               },
-              grip: "precision",
               aperture: wall,
+            },
+            {
+              id: frontSeam(side),
+              at: { part: `${side}-front`, align: { y: "max" } },
+              width: quantity<Dimension>("frontWidth"),
+              depth: wall,
             },
           ];
         },
       ),
-      { id: "wear", kind: "socket", at: { part: null } },
+      { id: "wear", at: { part: null } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }
+
+/** The site of the seam from which a front hangs. */
+function frontSeam(side: "left" | "right"): AutoMovieArchetypeStageJacket.Affordance {
+  return side === "left" ? "frontSeamLeft" : "frontSeamRight";
+}
+type Dimension = AutoMovieArchetypeStageJacket.Dimension;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

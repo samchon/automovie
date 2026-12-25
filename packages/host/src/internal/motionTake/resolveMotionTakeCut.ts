@@ -13,8 +13,8 @@ import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 /**
  * Retain this source independently of subsequent edits to the same sequence.
  *
- * @todo One wrong declaration still ends the cut, though the compiler keeps the sound ones.
- *   It waits for a record of a take that states the errors of its source.
+ * The cut is made of the sound declarations. The errors of the others are among the
+ * warnings, at every opening of the take, since each one builds its source again.
  */
 export function resolveMotionTakeCut(
   compiler: AutoMovieCompiler,
@@ -23,15 +23,18 @@ export function resolveMotionTakeCut(
 ): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieCompilerFinding, AutoMovieHostMotionTake.ICutTimeline | null> {
   const submitted: ReturnType<AutoMovieCompiler["replace"]> =
     compiler.replace(source.declarations);
-  if (!submitted.success) return { ...submitted, value: null };
+
   const prepared: ReturnType<IAutoMovieCompilerFilm["prepare"]> =
     compiler.film.prepare(source.sequence);
   const warnings: IAutoMovieCompilerFinding[] = [
+    ...(submitted.success ? [] : submitted.errors),
     ...(submitted.warnings ?? []),
     ...(prepared.warnings ?? []),
   ];
   if (!prepared.success) return { ...prepared, warnings };
-  const cut: AutoMovieHostMotionTake.ICutTimeline = { production: prepared.value };
+  const cut: AutoMovieHostMotionTake.ICutTimeline = {
+    production: prepared.value,
+  };
   const anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> =
     compiler.film.anchor(
       {
@@ -46,7 +49,11 @@ export function resolveMotionTakeCut(
   return anchored.success
     ? {
         success: true,
-        value: { ...cut, occurrence: anchored.value, anchor: anchored.value.saved },
+        value: {
+          ...cut,
+          occurrence: anchored.value,
+          anchor: anchored.value.saved,
+        },
         warnings,
       }
     : { ...anchored, value: cut, warnings };

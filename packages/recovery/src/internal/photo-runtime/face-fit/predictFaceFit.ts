@@ -1,13 +1,13 @@
 import type { IPhotoFace } from "../../../photo/runtime/structures/IPhotoFace";
 import type { IPhotoFacePoint } from "../../../photo/runtime/structures/IPhotoFacePoint";
-import { correctFaceSpans } from "./correctFaceSpans";
 import { FACE_SPANS } from "./FACE_SPANS";
-import { faceProjection } from "./faceProjection";
 import type { IFaceModel } from "./IFaceModel";
 import type { IFaceSiteTable } from "./IFaceSiteTable";
 import type { IPoint } from "./IPoint";
 import type { IProjection } from "./IProjection";
 import { MEDIAPIPE_FACE_SITES } from "./MEDIAPIPE_FACE_SITES";
+import { correctFaceSpans } from "./correctFaceSpans";
+import { faceProjection } from "./faceProjection";
 import { readFaceSites } from "./readFaceSites";
 
 /** Correct the chords of a neutral front view, by head field and in photo pixels. */

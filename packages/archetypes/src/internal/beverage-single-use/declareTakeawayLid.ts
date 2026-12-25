@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -11,11 +12,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
  * The lid of a takeaway cup over a rim at height `rim`: a skirt that grips the
@@ -26,13 +22,15 @@ export function declareTakeawayLid(props: {
   rim: IAutoMovieModelDeclaration.IBind<number, Dimension>;
   straw: boolean;
   build: AutoMovieArchetypeBeverageSingleUse.ILidBuild;
+  color: string;
 }): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
+  relations: Node<IAutoMovieModelRelation<never>>[];
   sites: Node<IAutoMovieModelSite<Affordance>>[];
   constraints: IAutoMovieModelConstraint<Dimension>[];
 } {
-  const { rim, straw, build } = props;
+  const { rim, straw, build, color } = props;
   const rimRadius = scaled(0.5, quantity<Dimension>("rimDiameter"));
   const wall = quantity<Dimension>("wallThickness");
   const lidHeight = quantity<Dimension>("lidHeight");
@@ -40,7 +38,7 @@ export function declareTakeawayLid(props: {
   const sipRadius = scaled(0.5, sip);
   const lidRadius = difference<Dimension>(rimRadius, scaled(2, wall));
   const top = sum<Dimension>(rim, lidHeight);
-  const spoutPlace = difference<Dimension>(lidRadius, scaled(1.2, sip));
+  const spoutPlace = difference<Dimension>(lidRadius, scaled(build.spoutInset, sip));
   const circle = (y: Bind, radius: Bind, segments: number) => [
     {
       center: { x: 0, y },
@@ -50,7 +48,7 @@ export function declareTakeawayLid(props: {
       segments,
     },
   ];
-  const skin = { color: build.color, surface: "plastic" } as const;
+  const skin = { color, surface: "plastic" } as const;
   return {
     parts: [
       {
@@ -95,7 +93,10 @@ export function declareTakeawayLid(props: {
               ? [
                   circle(
                     0,
-                    scaled(0.55, quantity<Dimension>("strawDiameter")),
+                    scaled(
+                      build.strawHole / 2,
+                      quantity<Dimension>("strawDiameter"),
+                    ),
                     12,
                   ),
                 ]
@@ -110,10 +111,10 @@ export function declareTakeawayLid(props: {
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(1.1, sip), inner: sipRadius },
+            { y: 0, outer: scaled(build.spoutRoot, sip), inner: sipRadius },
             {
               y: scaled(build.spout, lidHeight),
-              outer: scaled(0.8, sip),
+              outer: scaled(build.spoutTop, sip),
               inner: sipRadius,
             },
           ],
@@ -139,36 +140,27 @@ export function declareTakeawayLid(props: {
         child: { part: "spout", align: { y: "min" } },
       },
     ],
+    relations: [{ type: "on", things: ["spout"], of: "lid" }],
     sites: [
       {
         id: "lip",
-        kind: "surface",
-        direction: "normal",
         at: { part: "spout", align: { y: "max" } },
-        width: scaled(1.6, sip),
-        depth: scaled(1.6, sip),
+        width: scaled(2 * build.spoutTop, sip),
+        depth: scaled(2 * build.spoutTop, sip),
       },
       {
         id: "lidRim",
-        kind: "surface",
-        direction: "normal",
         at: { part: null, offset: { y: top } },
         width: scaled(2, lidRadius),
         depth: scaled(2, lidRadius),
       },
     ],
-    // @todo A relation names parts and sites, not a hole. One that keeps the spout
-    // clear of the straw's hole replaces the last row.
+    // The last row keeps the spout clear of the straw's hole.
     constraints: [
       {
-        terms: { lidHeight: 1, wallThickness: -2 },
+        terms: { lidHeight: 1, wallThickness: -1 },
         minimum: 0,
         reason: "The lid's plate lies above the rim.",
-      },
-      {
-        terms: { rimDiameter: 0.5, wallThickness: -2, sipDiameter: -3 },
-        minimum: 0,
-        reason: "The drinking spout stands on the lid ahead of its middle.",
       },
       ...(straw
         ? [
@@ -176,8 +168,8 @@ export function declareTakeawayLid(props: {
               terms: {
                 rimDiameter: 0.5,
                 wallThickness: -2,
-                sipDiameter: -2.3,
-                strawDiameter: -0.55,
+                sipDiameter: -build.spoutInset - build.spoutRoot,
+                strawDiameter: -build.strawHole / 2,
               },
               minimum: 0,
               reason: "The straw's hole lies clear of the spout.",
@@ -187,3 +179,8 @@ export function declareTakeawayLid(props: {
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
+type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

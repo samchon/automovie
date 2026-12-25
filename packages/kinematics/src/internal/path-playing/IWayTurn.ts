@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A turn of a frame about one of its own axes over time. */
 export interface IWayTurn {

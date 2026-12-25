@@ -26,10 +26,18 @@ import { assertFolderName } from "./assertFolderName";
 export function readProductionLayout(root: string): IProductionLayout {
   const given: Readonly<Record<string, unknown>> = readFields(root);
   const fields: Record<Field, string> = {
-    media: given.media === undefined ? DEFAULT_LAYOUT.media : admit(root, "media", given.media),
-    records: given.records === undefined ? DEFAULT_LAYOUT.records : admit(root, "records", given.records),
-    subjects: given.subjects === undefined ? DEFAULT_LAYOUT.subjects : admit(root, "subjects", given.subjects),
-    checks: given.checks === undefined ? DEFAULT_LAYOUT.checks : admit(root, "checks", given.checks),
+    media: given.media === undefined
+      ? DEFAULT_LAYOUT.media
+      : admit(root, "media", given.media),
+    records: given.records === undefined
+      ? DEFAULT_LAYOUT.records
+      : admit(root, "records", given.records),
+    subjects: given.subjects === undefined
+      ? DEFAULT_LAYOUT.subjects
+      : admit(root, "subjects", given.subjects),
+    checks: given.checks === undefined
+      ? DEFAULT_LAYOUT.checks
+      : admit(root, "checks", given.checks),
   };
   const cache: string | null =
     given.cache === undefined
@@ -38,7 +46,10 @@ export function readProductionLayout(root: string): IProductionLayout {
   const media: string = path.join(root, fields.media);
   const records: string = path.join(root, fields.records);
   if (cache !== null)
-    for (const [field, folder] of [["media", media], ["records", records]] as const)
+    for (
+      const [field, folder] of
+      [["media", media], ["records", records]] as const
+    )
       if (isProductionCheckPathWithin(cache, folder))
         throw new Error(
           `automovie.layout.${field} must lie outside automovie.layout.cache, which may be deleted at any time.`,
@@ -94,7 +105,11 @@ function readFields(root: string): Readonly<Record<string, unknown>> {
 /** Admit a path below the production, also after its links are resolved. */
 function admit(root: string, field: Field | "cache", value: unknown): string {
   const refusal: string = `automovie.layout.${field} must be a path below the production`;
-  if (typeof value !== "string" || value.trim() === "" || path.isAbsolute(value))
+  if (
+    typeof value !== "string" ||
+    value.trim() === "" ||
+    path.isAbsolute(value)
+  )
     throw new Error(`${refusal}, such as "${field === "cache" ? ".cache/film" : DEFAULT_LAYOUT[field]}".`);
   const target: string = path.join(root, value);
   let existing: string = target;

@@ -13,13 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeStartingBlock.Dimension;
-type Affordance = AutoMovieArchetypeStartingBlock.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Pins under the rail where the author gives no count; authored. */
-const SPIKES: number = 5;
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * A rail back from the origin, pinned to the track, and on it two clamps that
@@ -35,6 +29,7 @@ export function declareStartingBlock(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStartingBlock.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...TRACK_COLORS.startingBlock, ...params.colors };
   const rail = quantity<Dimension>("rail");
   const railHeight = quantity<Dimension>("railHeight");
   const railLength = quantity<Dimension>("railLength");
@@ -49,11 +44,16 @@ export function declareStartingBlock(
   const behind = sum(setback, spacing);
   // Half of the free rail between the clamps belongs to each.
   const between = scaled(0.5, difference(spacing, clamp));
+  // The runner faces `+Z`, so the right foot is the one toward `-X`.
+  const [front, rear] =
+    params.frontFoot === "left"
+      ? (["max", "min"] as const)
+      : (["min", "max"] as const);
   const plates = [
     {
       name: "front",
-      side: "min",
-      inner: "max",
+      side: front,
+      inner: rear,
       z: scaled(-1, setback),
       // The plates lean back, against the sense of a turn about +X.
       lean: scaled(-1, quantity<Dimension>("angle")),
@@ -62,8 +62,8 @@ export function declareStartingBlock(
     },
     {
       name: "rear",
-      side: "max",
-      inner: "min",
+      side: rear,
+      inner: front,
       z: scaled(-1, behind),
       lean: scaled(-1, quantity<Dimension>("rearAngle")),
       forward: between,
@@ -79,12 +79,12 @@ export function declareStartingBlock(
     parts: [
       {
         id: "rail",
-        color: "#8a8d91",
+        color: colors.rail,
         shape: { type: "box", width: rail, height: railHeight, depth: railLength },
       },
       {
         id: "spike",
-        color: "#5b5f64",
+        color: colors.fitting,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("spikeDiameter")),
@@ -95,7 +95,7 @@ export function declareStartingBlock(
       ...plates.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
         {
           id: `${name}Clamp`,
-          color: "#5b5f64",
+          color: colors.fitting,
           shape: {
             type: "box",
             width: rail,
@@ -105,12 +105,12 @@ export function declareStartingBlock(
         },
         {
           id: `${name}Plate`,
-          color: "#2c2f33",
+          color: colors.plate,
           shape: { type: "box", width: plateWidth, height: plateHeight, depth: thickness },
         },
         {
           id: `${name}Cover`,
-          color: "#a3342b",
+          color: colors.cover,
           surface: "rubber",
           shape: { type: "box", width: plateWidth, height: plateHeight, depth: cover },
         },
@@ -188,7 +188,6 @@ export function declareStartingBlock(
     sites: touching(plates.map(
       ({ name }): Node<IAutoMovieModelSite<Affordance>> => ({
         id: name,
-        kind: "surface",
         at: {
           part: `${name}Cover`,
           align: { z: "max" },
@@ -201,3 +200,10 @@ export function declareStartingBlock(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }
+type Dimension = AutoMovieArchetypeStartingBlock.Dimension;
+type Affordance = AutoMovieArchetypeStartingBlock.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Pins under the rail where the author gives no count; estimated. */
+const SPIKES: number = 5;

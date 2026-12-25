@@ -46,21 +46,26 @@ describe("admitRecoveryCameraScene", (): void => {
       assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, seedViews }), /two different views/u, seedViews.join());
   });
 
-  test("takes any number of views without a limit and refuses a senseless limit", (): void => {
+  /** The charts come beside the name of the one control that was replaced. */
+  function assertSettled(changed: IAutoMovieRecoveryCameraSceneInput, path: string): void {
+    const result = admitRecoveryCameraScene(changed);
+    assert.ok(!result.success, path);
+    assert.deepEqual(result.errors.map((finding) => finding.path), [path]);
+    assert.equal(result.value?.length, 5, path);
+  }
+
+  test("takes any number of views without a limit and lifts a senseless limit", (): void => {
     const source: IAutoMovieRecoveryCameraSceneInput = input();
     assert.equal(requireRecoveryValue(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, maxViews: undefined } })).length, 5);
-    for (const limit of [{ maxViews: 1 }, { maxSeedPairs: 0 }])
-      assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, ...limit } }),
-        /invalid view or seed pair limit/u,
-        Object.keys(limit).join(),
-      );
+    assertSettled({ ...source, budget: { ...source.budget, maxViews: 1 } }, "$input.budget.maxViews");
+    assertSettled({ ...source, budget: { ...source.budget, maxSeedPairs: 0 } }, "$input.budget.maxSeedPairs");
   });
 
   test("takes a total of the run from one up", (): void => {
     const source: IAutoMovieRecoveryCameraSceneInput = input();
     for (const field of ["maxCameraAttempts", "maxTotalResectionTrials", "maxTriangulations", "maxJointFits"]) {
       assert.ok(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, [field]: 1 } }).success, field);
-      assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, [field]: 0 } }), /invalid total of the run/u, field);
+      assertSettled({ ...source, budget: { ...source.budget, [field]: 0 } }, `$input.budget.${field}`);
     }
   });
 
@@ -72,13 +77,12 @@ describe("admitRecoveryCameraScene", (): void => {
     assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, maxPixels: 29 } }), /aggregate pixels exceed/u);
   });
 
-  test("admits the seed and map controls", (): void => {
+  test("settles the seed and map controls", (): void => {
     const source: IAutoMovieRecoveryCameraSceneInput = input();
-    assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, seedPolicy: { ...source.seedPolicy, samplingConfidence: 1 } }),
-      /invalid seed policy/u,
-    );
-    assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, minimumResectionTrials: 600 } }),
-      /invalid map budget/u,
+    assertSettled({ ...source, seedPolicy: { ...source.seedPolicy, samplingConfidence: 1 } }, "$input.seedPolicy.samplingConfidence");
+    assertSettled(
+      { ...source, budget: { ...source.budget, minimumResectionTrials: source.budget.maxResectionTrials + 1 } },
+      "$input.budget.minimumResectionTrials",
     );
   });
 });

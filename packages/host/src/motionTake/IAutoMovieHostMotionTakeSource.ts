@@ -1,6 +1,6 @@
 import type {
+  IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
-  IAutoMovieCompilerMotion,
   IAutoMovieMotionTakeProvenance,
 } from "@automovie/interface";
 
@@ -46,7 +46,11 @@ export interface IAutoMovieHostMotionTakeSource {
     /** Production-relative trusted module that registered the original. */
     source: string;
 
-    /** Use the saved parent occurrence for the film second and performer scope. */
-    edit?: Omit<IAutoMovieCompilerMotion.IBranchEdit, "savedSecond">;
+    /**
+     * What happens after the saved second of the play. Its second 0 is that second. A
+     * body of the same id and rig that states no `start` begins in the state that the
+     * original has there.
+     */
+    staging?: IAutoMovieCompilerStaging.IRequest["staging"];
   };
 }

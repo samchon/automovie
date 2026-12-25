@@ -25,7 +25,12 @@ export function releaseRecord(store: IStore, record: IRecord): void {
       next.beside = null;
     }
     for (const edge of next.edges)
-      if (edge.type === "record" && --edge.record.readers === 0 && (!edge.record.answer || edge.record.address === null))
+      if (
+        edge.type === "record" &&
+        --edge.record.readers === 0 &&
+        (!edge.record.answer ||
+        edge.record.address === null)
+      )
         left.push(edge.record);
     next.edges = [];
     charge(store, next, "input", new Map());

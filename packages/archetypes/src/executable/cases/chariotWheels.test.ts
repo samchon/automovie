@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -40,7 +40,7 @@ describe("a chariot of Carter's", (): void => {
   ][])
     test(`${model} has wheels ${centimetres} cm across`, (): void => {
       const chariot = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/chariotWheels.test.ts", line: 42, column: 32 },  kind: "chariot", ...CART_INPUTS.chariot, model }, 1)),
+        compiler.model.compile(AutoMovieArchetypeCart.create({ kind: "chariot", ...CART_INPUTS.chariot, model }, 1)),
       );
       const reader = requireArchetypeFixture(
         compiler.model.prepare(chariot, { tables: ["extent"], sites: [] }),

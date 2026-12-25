@@ -1,42 +1,38 @@
 import type {
   IAutoMoviePlantingBudget,
   IAutoMoviePlantingBudgetInput,
-  IAutoMoviePlantingFoliage,
-  IAutoMoviePlantingStructure,
 } from "@automovie/interface";
 
+import { growthRounds } from "../model-vegetation/growthRounds";
+import { organsOf } from "../planting-growth/organsOf";
+
 /**
- * Measure a recipe's complete-tree branch and leaf upper counts and optional
- * member products without deriving geometry.
+ * Measure a recipe's branch and organ upper counts, fully grown and untrimmed, and
+ * optional member products without deriving geometry.
  */
 export function plantingBudget(
   props: IAutoMoviePlantingBudgetInput,
 ): IAutoMoviePlantingBudget {
   const { domain }: typeof props = props;
-  const structure: IAutoMoviePlantingStructure = domain.structure;
-  const foliage: IAutoMoviePlantingFoliage | null = domain.foliage;
-  const children: number = structure.children.length;
-  const spread: number = 1 + structure.lengthJitter;
   let worstCaseBranches: number = 0;
-  let worstCaseLeaves: number = 0;
-  let level: number = 1;
-  let reach: number = structure.length * spread;
-  for (let at: number = 0; at < structure.levels; ++at) {
-    worstCaseBranches += level;
-    if (foliage !== null && at >= foliage.minLevel)
-      worstCaseLeaves += level * Math.floor(foliage.density * reach);
-    level *= children;
-    reach *= structure.lengthRatio * spread;
+  let worstCaseOrgans: number = 0;
+  for (const { depth, count, length, sections } of growthRounds(domain.growth)) {
+    worstCaseBranches += count * sections;
+    for (const organ of domain.organs) {
+      const each: number = organsOf(organ, depth, length);
+      // A count can overflow, and an overflown count of none is still none.
+      if (each > 0) worstCaseOrgans += count * each;
+    }
   }
   const members: number = props.cluster === undefined ? 1 : props.cluster.count;
   return {
     domain: domain.id,
     worstCaseBranches,
-    worstCaseLeaves,
+    worstCaseOrgans,
     maxBranches: domain.budget.maxBranches,
-    maxLeaves: domain.budget.maxLeaves,
+    maxOrgans: domain.budget.maxOrgans,
     members,
     worstCaseBranchInstances: worstCaseBranches * members,
-    worstCaseLeafInstances: worstCaseLeaves * members,
+    worstCaseOrganInstances: worstCaseOrgans * members,
   };
 }

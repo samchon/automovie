@@ -123,7 +123,9 @@ export namespace AutoMovieKinematicsWorkSharing {
    * is not compared, so the check of the whole movement still decides. The cost is
    * one key for each span and for each symmetry of what is solved.
    */
-  export function share(props: IProps): IAutoMovieStagingResult<readonly ISource[]> {
+  export function share(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly ISource[]> {
     return { success: true, value: shareSpans(props) };
   }
 
@@ -133,7 +135,9 @@ export namespace AutoMovieKinematicsWorkSharing {
    * They meet the same wishes there as at their own place. A correction of a body that
    * the copy does not name is refused.
    */
-  export function carry(props: ICarryProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  export function carry(
+    props: ICarryProps,
+  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
     return carrySolution(props);
   }
 }

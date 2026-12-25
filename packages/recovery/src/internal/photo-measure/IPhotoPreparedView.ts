@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryPhotoView } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryPhotoView,
+} from "@automovie/interface";
 
 import type { IPhotoRow } from "./IPhotoRow";
 

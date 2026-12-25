@@ -1,7 +1,12 @@
 import type {
-  AutoMovieFilmFindingKind, IAutoMovieCompilerOwner,
-  IAutoMovieCompilerQueryContext, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
-  IAutoMovieFilmSequenceKey, IAutoMovieResult, IAutoMovieSequence,
+  AutoMovieFilmFindingKind,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
+  IAutoMovieCompilerSelection,
+  IAutoMovieFilmSequenceKey,
+  IAutoMovieResult,
+  IAutoMovieSequence,
 } from "@automovie/interface";
 
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -29,12 +34,16 @@ export function bindEdit(
   request: IAutoMovieCompilerRequest,
   input: string | IAutoMovieFilmSequenceKey | IAutoMovieSequence,
 ): IFilmResult<IBoundEdit, IBoundEdit | null> {
-  const selection: IAutoMovieCompilerSelection<"sequence"> = typeof input === "string" ?
-    { target: "sequence", id: input } : input.type === "sequence" ?
-      { target: "sequence", id: input.id } : { target: "sequence", id: input.sequenceId, scope: input.scope ?? [] };
+  const selection: IAutoMovieCompilerSelection<"sequence"> = typeof input === "string"
+    ? { target: "sequence", id: input }
+    : input.type === "sequence"
+      ? { target: "sequence", id: input.id }
+      : { target: "sequence", id: input.sequenceId, scope: input.scope ?? [] };
   const selected: IAutoMovieCompilerSelection<"shot">[] = [];
   const projection: IFilmResult<IBoundEdit["sequence"] | null> =
-    request.run<IBoundEdit["sequence"] | null, AutoMovieFilmFindingKind>({ selection }, (context: IAutoMovieCompilerQueryContext) => {
+    request.run<IBoundEdit["sequence"] | null, AutoMovieFilmFindingKind>({ selection }, (
+      context: IAutoMovieCompilerQueryContext,
+    ) => {
       const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieSequence> | undefined =
         context.member("sequence", selection.id, selection.scope);
       if (!member) return { success: false, value: null, errors: [{
@@ -42,7 +51,9 @@ export function bindEdit(
         path: "", value: selection.id, segments: ["sequence"], sources: [], iterations: [],
         expected: "A sequence declared in this scope", reason: "The selected edit is absent.",
         fix: "Choose an available sequence or supply the missing declaration.",
-        feasible: { kind: "alternatives", values: context.index("sequence", selection.scope).map((item) => item.id) },
+        feasible: { kind: "alternatives", values: context.index("sequence", selection.scope).map((
+          item,
+        ) => item.id) },
       }] };
       const entries: IBoundEdit["sequence"]["entries"] = member.field("entries")!.value;
       const scope: readonly IAutoMovieCompilerOwner[] = eachOwner(selection);
@@ -61,7 +72,10 @@ export function bindEdit(
   const sequence: IBoundEdit["sequence"] | null = projection.value;
   if (!sequence) return refuse("film.edit", "edit", ["sequence"], selection.id,
     "An existing sequence", "The selected edit is absent.", "Choose a sequence in this scope.");
-  const found: IFindings = { errors: [], warnings: [...(projection.warnings ?? [])] };
+  const found: IFindings = {
+    errors: [],
+    warnings: [...(projection.warnings ?? [])],
+  };
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange | null> = new Map();
   const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
@@ -74,14 +88,27 @@ export function bindEdit(
   }
   for (const [index, entry] of sequence.entries.entries()) {
     if (entry.type !== "play") continue;
-    const bound: ReturnType<typeof bindShot> = bindShot(request, selected[next++]!);
+    const bound: ReturnType<typeof bindShot> = bindShot(
+      request,
+      selected[next++]!,
+    );
     const { value, warnings } = bound;
-    if (!bound.success && !value) failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
+    if (!bound.success && !value)
+      failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
     else gather(found, bound, index);
     keep(entry.id, value);
   }
-  for (const [i, layer] of (sequence.layers ?? []).entries()) for (const [j, clip] of layer.clips.entries())
+  for (const [i, layer] of (sequence.layers ?? []).entries()) for (
+    const [j, clip] of
+    layer.clips.entries()
+  )
     keep(clip.id, gather(found, bindShot(request, selected[next++]!), ["layers", i, "clips", j]));
-  const edit: IEdit | null = gather(found, layoutEdit(sequence, ranges, failures));
-  return conclude<IBoundEdit | null>(edit && { sequence, edit, bindings }, found);
+  const edit: IEdit | null = gather(
+    found,
+    layoutEdit(sequence, ranges, failures),
+  );
+  return conclude<IBoundEdit | null>(
+    edit && { sequence, edit, bindings },
+    found,
+  );
 }

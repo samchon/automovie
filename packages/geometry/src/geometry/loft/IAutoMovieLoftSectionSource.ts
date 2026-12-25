@@ -1,4 +1,3 @@
-
 import type { IAutoMovieLoftSectionSourceBinding } from "./IAutoMovieLoftSectionSourceBinding";
 import type { IAutoMovieLoftSectionSourceFamily } from "./IAutoMovieLoftSectionSourceFamily";
 import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";

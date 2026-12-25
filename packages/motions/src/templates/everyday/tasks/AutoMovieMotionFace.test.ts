@@ -3,15 +3,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionFace } from "./AutoMovieMotionFace";
 
@@ -33,7 +32,7 @@ describe("Things that are brought before a face and worked there", (): void => {
       seconds: 4.5, gravity: 0,
       bodies: [arm("shows", -0.3), placeReacher({ id: "helps", length: 0.5, at: { x: -0.3, y: 0, z: 1.1 }, facing: 180 }), placeReacher({ id: "eye", length: 0.2, at: { x: -1.2, y: 0, z: 0.2 } }), arm("works", 0.3), table],
       statements: [AutoMovieMotionFace.present({
-        id: "reads", location, from: STAGE_START, arrives: 1, lasts: 0.4, stance: UNSTATED,
+        id: "reads", from: STAGE_START, arrives: 1, lasts: 0.4, stance: UNSTATED,
         shows: { type: "placed", end: onPart("shows", "tip"), target: worldAt(place) },
         helps: [{ a: onPart("shows", "tip"), b: onPart("helps", "tip"), hold: OPEN }],
         aims: [{ frame: onPart("eye", "tip"), axis: { x: 0, y: 1, z: 0 }, toward: onPart("shows", "tip"), within: 2, arrives: 0.8 }],
@@ -68,7 +67,7 @@ describe("Things that are brought before a face and worked there", (): void => {
     const played = playActs({
       seconds: 2, bodies: [arm("arm", 0), table],
       statements: [AutoMovieMotionFace.present({
-        id: "views", location, from: STAGE_START, arrives: 1, lasts: 0.6, stance: UNSTATED, helps: [], aims: [], works: [], returns: [],
+        id: "views", from: STAGE_START, arrives: 1, lasts: 0.6, stance: UNSTATED, helps: [], aims: [], works: [], returns: [],
         shows: { type: "laid", touch: { a: onTable(0.1), b: onPart("arm", "tip"), hold: OPEN } },
       })],
     });
@@ -81,7 +80,7 @@ describe("Things that are brought before a face and worked there", (): void => {
     const played = playActs({
       seconds: 4, bodies: [arm("arm", 0), arm("other", 0.6), table],
       statements: [AutoMovieMotionFace.strikeMatch({
-        id: "strikes", location, from: STAGE_START, arrives: 1, takes: 0.3, burns: 0.5, stance: UNSTATED,
+        id: "strikes", from: STAGE_START, arrives: 1, takes: 0.3, burns: 0.5, stance: UNSTATED,
         strikes: { a: onPart("table", "top"), b: onPart("arm", "tip"), hold: SLIDES, way: along(-0.1) },
         holds: [{ end: onPart("other", "tip"), target: worldAt(holds), stance: UNSTATED }],
         carries: { end: onPart("arm", "tip"), target: worldAt(lit), arrives: 0.7, stance: UNSTATED },

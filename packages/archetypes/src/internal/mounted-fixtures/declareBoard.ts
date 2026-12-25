@@ -1,52 +1,45 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
-
 import { touching } from "../contact-surfaces/touching";
-import { BOARD_NAMES } from "./BOARD_NAMES";
-
-type Dimension = AutoMovieArchetypeBoard.Dimension;
-type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
- * A board flat on the wall with its bottom edge at `mount`, and for a writing
- * board a tray along that edge.
+ * A board flat on the wall with its bottom edge at `mount`, and a tray along
+ * that edge where it has one.
  */
 export function declareBoard(
-  kind: AutoMovieArchetypeBoard.Kind,
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
+  form: AutoMovieArchetypeBoard.IForm,
+  params: AutoMovieArchetypeBoard.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoard.Affordance, Dimension> {
   const width: Quantity = { dimension: "width" };
   const height: Quantity = { dimension: "height" };
   const depth: Quantity = { dimension: "depth" };
-  const hasTray: boolean = kind !== "noticeBoard";
   const foot = {
     part: null,
     offset: { y: { dimension: "mount" } },
   } as const;
   return {
     type: "model",
-    location,
-    id: id ?? kind,
-    name: BOARD_NAMES[kind],
+    location: params.location,
+    id: params.id ?? params.kind ?? form.name,
+    name: form.name,
     draw,
     parts: [
       {
         id: "board",
-        color: COLORS[kind],
+        color: params.colors?.board ?? form.color,
         shape: { type: "box", width, height, depth },
       },
-      ...(hasTray
+      ...(form.tray
         ? [
             {
               id: "tray",
-              color: "#b9bec4",
+              color: params.colors?.tray ?? FIXTURE_COLORS.board.tray,
               shape: {
                 type: "box" as const,
                 width,
@@ -57,12 +50,16 @@ export function declareBoard(
           ]
         : []),
     ],
+    // The tray's back half holds the board's lower edge.
+    fits: form.tray
+      ? [{ parts: ["board", "tray"], depth: { operator: "*", left: 0.5, right: { dimension: "trayHeight" } } }]
+      : [],
     connections: [
       {
         parent: foot,
         child: { part: "board", align: { y: "min", z: "min" } },
       },
-      ...(hasTray
+      ...(form.tray
         ? [
             {
               parent: foot,
@@ -74,7 +71,6 @@ export function declareBoard(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "board",
           align: { z: "max" },
@@ -83,11 +79,10 @@ export function declareBoard(
         width,
         depth: height,
       },
-      ...(hasTray
+      ...(form.tray
         ? [
             {
-              id: "tray" as const,
-              kind: "ledge" as const,
+              id: "top" as const,
               at: {
                 part: "tray",
                 align: { y: "max" as const, z: "max" as const },
@@ -104,9 +99,6 @@ export function declareBoard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBoard.Dimension;
 
-const COLORS: Readonly<Record<AutoMovieArchetypeBoard.Kind, string>> = {
-  whiteboard: "#f7f7f7",
-  blackboard: "#2f4f3f",
-  noticeBoard: "#b98a5a",
-};
+type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;

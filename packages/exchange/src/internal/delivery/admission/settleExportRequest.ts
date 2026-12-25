@@ -30,41 +30,79 @@ export function settleExportRequest(
   const production: IAutoMovieExportSource.IProduction | null = generation.production;
   if (request.type === "production") {
     if (production === null) {
-      tell("binding", "production", request.production, "The requested production",
-        "The generation holds no production clock.", "Bind the requested production before capture.");
+      tell(
+        "binding",
+        "production",
+        request.production,
+        "The requested production",
+        "The generation holds no production clock.",
+        "Bind the requested production before capture.",
+      );
       return null;
     }
     if (request.production !== production.id)
       tell("binding", "production", request.production, "The requested production",
         `The captured clock belongs to "${production.id}". That one is delivered.`,
         "Bind the requested production before capture.");
-    const frameRate: IAutoMovieProductionFrameRate | null = catalog.compiler().film.clock.rate([
-      production.frameRate.numerator,
-      production.frameRate.denominator,
-    ]).value;
+    const frameRate: IAutoMovieProductionFrameRate | null = catalog.compiler().film.clock.rate(
+      [production.frameRate.numerator, production.frameRate.denominator],
+    ).value;
     const { evaluation } = request;
-    const start: number = evaluation.type === "frame" ? evaluation.frame : evaluation.start;
-    const limit: number = evaluation.type === "frame" ? start + 1 : evaluation.end;
+    const start: number = evaluation.type === "frame"
+      ? evaluation.frame
+      : evaluation.start;
+    const limit: number = evaluation.type === "frame"
+      ? start + 1
+      : evaluation.end;
     const end: number = Math.min(limit, production.frames);
-    if (frameRate === null || !Number.isSafeInteger(production.frames) || start >= end) {
-      tell("interval", "evaluation", start, "A nonempty interval on the exact output clock",
+    if (
+      frameRate === null ||
+      !Number.isSafeInteger(production.frames) ||
+      start >= end
+    ) {
+      tell(
+        "interval",
+        "evaluation",
+        start,
+        "A nonempty interval on the exact output clock",
         "The frame range or its rational rate is invalid.",
-        "Use integral frames inside the production and a positive rational rate.");
+        "Use integral frames inside the production and a positive rational rate.",
+      );
       return null;
     }
     if (limit > end)
       tell("interval", "evaluation", limit, `At most ${end} frames`,
         "The range passes the last frame of the production. It ends there.", "Shorten the range.");
-    const segments: IAutoMovieExportSource.ISegment[] = cover(production.segments, start, end);
+    const segments: IAutoMovieExportSource.ISegment[] = cover(
+      production.segments,
+      start,
+      end,
+    );
     if (segments.length === 0) return null;
+    const lacking: string[] = request.files === "single"
+      ? ["KHR_animation_pointer", "KHR_node_visibility"].filter(
+          (name): boolean => !request.target.extensions.includes(name),
+        )
+      : [];
+    if (lacking.length)
+      tell("policy", "files", "single", `A recipient with ${lacking.join(" and ")}`,
+        "One file shows its shots one at a time by these extensions. Each shot is written to a file of its own.",
+        "Select a compatible recipient or a file for each shot.");
     return {
       request: {
         ...request,
+        files: lacking.length ? "shots" : request.files,
         production: production.id,
-        target: settleTarget(new Set(segments.map(({ scene }): string => scene))),
+        target: settleTarget(
+          new Set(segments.map(({ scene }): string => scene)),
+        ),
         evaluation: evaluation.type === "frame"
           ? evaluation
-          : { type: "range", start: segments[0]!.start, end: segments.at(-1)!.end },
+          : {
+              type: "range",
+              start: segments[0]!.start,
+              end: Math.max(...segments.map((segment): number => segment.end)),
+            },
       },
       clock: { ...production, frameRate },
       segments,
@@ -74,7 +112,9 @@ export function settleExportRequest(
     tell("binding", "production", production.id, "A subject-local clock",
       "A production clock cannot bind a local evaluation. The subject is written on its own clock.",
       "Supply subject-local evaluations.");
-  const evaluation: IAutoMovieExportEvaluation = settleEvaluation(request.evaluation);
+  const evaluation: IAutoMovieExportEvaluation = settleEvaluation(
+    request.evaluation,
+  );
   if (request.type !== "scene")
     return { request: { ...request, evaluation }, clock: production, segments: [] };
   const stage: IAutoMovieSceneDisplay | undefined = generation.scenes.find(
@@ -82,7 +122,9 @@ export function settleExportRequest(
   );
   const ratio: number = Math.fround(request.aspectRatio ?? 0);
   // Detect binary32 conversion overflow of the viewport aspect ratio.
-  const framed: boolean = !stage?.cameras.length || (ratio > 0 && ratio < Infinity);
+  const framed: boolean = !stage?.cameras.length ||
+    (ratio > 0 &&
+    ratio < Infinity);
   if (!framed)
     tell("binding", "aspectRatio", request.aspectRatio ?? null, "A positive viewport aspect ratio",
       "The camera framing is ambiguous. It is written for 16 to 9.", "Supply viewport width divided by height.");
@@ -97,44 +139,52 @@ export function settleExportRequest(
     segments: [],
   };
 
-  /** The segments inside the interval. A later cut ends the shot it overlaps. */
+  /** The segments inside the interval, by their starts. Each keeps what it shares with another. */
   function cover(
     sources: readonly IAutoMovieExportSource.ISegment[],
     start: number,
     end: number,
   ): IAutoMovieExportSource.ISegment[] {
     const segments: IAutoMovieExportSource.ISegment[] = [];
+    const usable: IAutoMovieExportSource.ISegment[] = sources.filter(
+      (segment): boolean => {
+        const sound: boolean = Number.isSafeInteger(segment.start) &&
+          Number.isSafeInteger(segment.end) &&
+          segment.end > segment.start;
+        if (!sound)
+          broken(segment.start, "A segment holds no frame. The delivery goes without it.");
+        return sound;
+      },
+    );
     let next: number = start;
-    for (const segment of sources) {
-      if (!Number.isSafeInteger(segment.start) || !Number.isSafeInteger(segment.end) || segment.end <= segment.start) {
-        broken(segment.start, "A segment holds no frame. The delivery goes without it.");
-        continue;
-      }
+    for (const segment of usable.sort((a, b): number => a.start - b.start)) {
       const first: number = Math.max(start, segment.start);
       const last: number = Math.min(end, segment.end);
       if (last <= first) continue;
-      const prior: IAutoMovieExportSource.ISegment | undefined = segments.at(-1);
-      if (prior && first < prior.end) {
-        const later: boolean = first > prior.start;
-        broken(first, later
-          ? "A segment overlaps the one before it, which ends where this one starts."
-          : "A segment starts before the one before it. The delivery goes without it.");
-        if (!later) continue;
-        segments[segments.length - 1] = { ...prior, end: first };
-      } else if (first > next) broken(next, "No segment covers the frames from here to the next one.");
+      if (first > next)
+        broken(next, "No segment covers the frames from here to the next one.");
       segments.push({ ...segment, start: first, end: last });
-      next = last;
+      next = Math.max(next, last);
     }
-    if (next < end) broken(next, "No segment covers the frames from here to the end.");
+    if (next < end)
+      broken(next, "No segment covers the frames from here to the end.");
     return segments;
   }
 
   function broken(frame: number, reason: string): void {
-    tell("interval", "production.segments", frame, "Contiguous segments in output order", reason,
-      "Cover the entire requested interval exactly once.");
+    tell(
+      "interval",
+      "production.segments",
+      frame,
+      "A segment for every frame",
+      reason,
+      "Cover the entire requested interval.",
+    );
   }
 
-  function settleEvaluation(source: IAutoMovieExportEvaluation): IAutoMovieExportEvaluation {
+  function settleEvaluation(
+    source: IAutoMovieExportEvaluation,
+  ): IAutoMovieExportEvaluation {
     if (source.type === "rest") return source;
     const { clips } = catalog;
     settleExportClips(generation.clips, errors, clips);
@@ -142,7 +192,10 @@ export function settleExportRequest(
       const clip: IAutoMovieExportSource.IClip | undefined = bound(source.clip);
       if (clip === undefined) return { type: "rest" };
       if (source.seconds > clip.duration) outside(source.clip, clip.duration);
-      return { ...source, seconds: Math.min(Math.max(0, source.seconds), clip.duration) };
+      return {
+        ...source,
+        seconds: Math.min(Math.max(0, source.seconds), clip.duration),
+      };
     }
     const spans: IAutoMovieExportClips.IClip[] = [];
     const names: Set<string> = new Set();
@@ -164,7 +217,9 @@ export function settleExportRequest(
   }
 
   function bound(id: string): IAutoMovieExportSource.IClip | undefined {
-    const clip: IAutoMovieExportSource.IClip | undefined = catalog.clips.get(id);
+    const clip: IAutoMovieExportSource.IClip | undefined = catalog.clips.get(
+      id,
+    );
     if (clip === undefined)
       tell("binding", "evaluation", id, "A bound evaluation",
         "No usable evaluation has this ID. The subject is written without it.", "Bind the clip to this subject.");
@@ -172,15 +227,24 @@ export function settleExportRequest(
   }
 
   function outside(id: string, duration: number): void {
-    tell("interval", "evaluation", id, `Times from 0 to ${duration} seconds`,
-      "The request reads past the end of the clip. It ends there.", "Choose times within the clip duration.");
+    tell(
+      "interval",
+      "evaluation",
+      id,
+      `Times from 0 to ${duration} seconds`,
+      "The request reads past the end of the clip. It ends there.",
+      "Choose times within the clip duration.",
+    );
   }
 
   /** A hard cone has no counterpart in glTF, which needs two angles. */
-  function settleTarget(stages: ReadonlySet<string>): IAutoMovieExportOptions.ITarget {
+  function settleTarget(
+    stages: ReadonlySet<string>,
+  ): IAutoMovieExportOptions.ITarget {
     const { target } = request;
     const { spotPenumbra } = target;
-    if (spotPenumbra !== undefined && spotPenumbra > 0 && spotPenumbra <= 1) return target;
+    if (spotPenumbra !== undefined && spotPenumbra > 0 && spotPenumbra <= 1)
+      return target;
     const spots: boolean = target.extensions.includes("KHR_lights_punctual") &&
       generation.scenes.some(({ id, lights }): boolean =>
         stages.has(id) && lights.some(({ type }: IAutoMovieLight): boolean => type === "spot"));

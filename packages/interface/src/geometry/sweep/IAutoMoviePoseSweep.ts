@@ -4,9 +4,6 @@ import type { IAutoMovieSweepBinding } from "./IAutoMovieSweepBinding";
 
 /**
  * Authored sweep and resolved pose inputs for bone-driven regeneration.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export namespace IAutoMoviePoseSweep {
   /**
@@ -25,8 +22,7 @@ export namespace IAutoMoviePoseSweep {
     sweep: IAutoMovieSweep;
 
     /**
-     * Authored bone identities aligned with rest spine controls and stations.
-     * Station tuples choose one bone or a two-bone rotation midpoint.
+     * The joints that carry the controls of the spine and turn the stations.
      */
     binding: IAutoMovieSweepBinding;
 
@@ -43,10 +39,13 @@ export namespace IAutoMoviePoseSweep {
     posed: readonly IAutoMovieResolvedBone[];
 
     /**
-     * True settles one joint-based scale factor against the authored rest
-     * volume for two-bone stations. Omission disables settlement. Where no scale
-     * reaches that volume, the nearest is kept and the miss is told.
+     * Largest share of the authored rest volume by which the posed one may differ
+     * from it. One scale factor of the stations of several joints is then settled to it.
+     * Omission leaves the volume free. Where no scale reaches that volume, the
+     * nearest is kept and the miss is told.
+     *
+     * @exclusiveMinimum 0
      */
-    preserveVolume?: boolean;
+    volumeDeviation?: number;
   }
 }

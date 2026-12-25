@@ -1,6 +1,5 @@
-
-import { policy } from "./policy";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import { policy } from "./policy";
 
 /** Compute each guide's curvature independently, in callback order. */
 export function curvatures<T>(

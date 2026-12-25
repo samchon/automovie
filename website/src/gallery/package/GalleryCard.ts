@@ -6,8 +6,10 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
+import { lightSubject } from "../../stage/lightSubject";
+import { tokenColor } from "../../stage/tokenColor";
+import { viewAngles } from "../../stage/viewAngles";
 import type { IGalleryCard } from "../structures/IGalleryCard";
 import { GalleryArchetype } from "./GalleryArchetype";
 
@@ -22,9 +24,9 @@ export namespace GalleryCard {
    *
    * @param subject The producer's export name.
    * @param variant Its first kind, or the empty text when it has none.
-   * @returns The card.
+   * @returns The card, also of a model built with findings, and those findings.
    */
-  export function build(subject: string, variant: string): IAutoMovieResult<IGalleryCard, IAutoMovieError, null> {
+  export function build(subject: string, variant: string): IAutoMovieResult<IGalleryCard, IAutoMovieError, IGalleryCard | null> {
     const prepared = GalleryArchetype.build({
       subject,
       variant,
@@ -32,24 +34,15 @@ export namespace GalleryCard {
       state: {},
       affordances: false,
     });
-    if (!prepared.success) return { ...prepared, value: null };
-    const built = prepared.value;
+    let built: GalleryArchetype.IBuilt;
+    if (prepared.success) built = prepared.value;
+    else if (prepared.value !== null) built = prepared.value;
+    else return { ...prepared, value: null };
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     const scene: THREE.Scene = new THREE.Scene();
-    const style: CSSStyleDeclaration = getComputedStyle(
-      document.documentElement,
-    );
-    scene.background = new THREE.Color(
-      style.getPropertyValue("--am-viewport").trim() || "#e9ebef",
-    );
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a83, 1.3));
-    const sun: THREE.DirectionalLight = new THREE.DirectionalLight(
-      0xffffff,
-      1.4,
-    );
-    sun.position.set(2, 4, 3);
-    scene.add(sun);
+    scene.background = tokenColor(document.documentElement, "--am-viewport");
+    lightSubject(scene);
 
     // The model turns about the middle of its footprint.
     const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
@@ -60,17 +53,11 @@ export namespace GalleryCard {
     scene.add(pivot);
 
     // A model without a drawn part still has a size to frame.
-    const size: number = Math.max(1e-3, box.getSize(new THREE.Vector3()).length());
+    const radius: number = Math.max(1e-3, box.getSize(new THREE.Vector3()).length() / 2);
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 4 / 3);
-    ViewReach.fitDepth(camera, size / 2, size * 1.9);
-    const target: THREE.Vector3 = new THREE.Vector3(0, centre.y, 0);
-    camera.position
-      .copy(target)
-      .add(
-        new THREE.Vector3(...NamedView.toward("three-quarter"))
-          .multiplyScalar(size * 1.9),
-      );
-    camera.lookAt(target);
+    const away: number = ViewReach.whole(camera, radius);
+    ViewReach.fitDepth(camera, radius, away);
+    ViewReach.stand(camera, new THREE.Vector3(0, centre.y, 0), viewAngles("three-quarter"), away);
 
     const value: IGalleryCard = {
       scene,

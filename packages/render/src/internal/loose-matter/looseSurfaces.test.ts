@@ -41,6 +41,9 @@ function volumeOf({ place, points, triangles }: ILooseSurface, at: readonly numb
 /** Two triangles over the unit square in the plane of x and y. */
 const SQUARE: readonly number[] = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
 
+/** Area of the section of a cord of 32 sides for each square of its radius. */
+const SECTION: number = 16 * Math.sin(Math.PI / 16);
+
 describe("surfaces of loose matter", (): void => {
   test("draws a sheet as a closed shell of its thickness, also where it is cut apart", (): void => {
     assert.ok(Math.abs(volumeOf(looseSheet([0, 1, 2, 0, 2, 3], 0.1, 4), SQUARE) - 0.1) < 1e-6);
@@ -60,13 +63,28 @@ describe("surfaces of loose matter", (): void => {
   });
 
   test("draws an open cord with two ends and a closed one with none", (): void => {
-    const area: number = 6 * Math.sin(Math.PI / 6) * 0.01;
-    assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
+    const area: number = SECTION * 0.01;
+    assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
+    // Half a ball on each end adds almost a whole one, which its flat sides fall short of.
+    const line: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
+    const ball: number = volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, line, "round"), line) - 2 * area;
+    assert.ok(ball > 0.8 * (4 / 3) * Math.PI * 0.001 && ball < (4 / 3) * Math.PI * 0.001);
     // A ring that leaves its plane, so the last side of the tube does not meet the first by itself.
     const ring: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] =>
       [Math.cos((Math.PI * i) / 8), Math.sin((Math.PI * i) / 8), 0.3 * Math.sin((Math.PI * i) / 4)]).flat();
     const cells: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] => [i, (i + 1) % 16]).flat();
-    assert.ok(volumeOf(looseCord(cells, 0.05, ring), ring) > 0);
+    assert.ok(volumeOf(looseCord(cells, (): number => 0.05, ring), ring) > 0);
+  });
+
+  test("draws a cord of changing radius as cones, whose normals stand square to their sides", (): void => {
+    const places: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
+    const surface: ILooseSurface = looseCord([0, 1, 1, 2], (point): number => 0.3 - 0.1 * point, places);
+    const volume: number = [[0.3, 0.2], [0.2, 0.1]].reduce((sum, [a, b]): number => sum + (SECTION / 3) * (a! * a! + a! * b! + b! * b!), 0);
+    assert.ok(Math.abs(volumeOf(surface, places) - volume) < 1e-6);
+    const normals: Float32Array = new Float32Array(3 * surface.points.length);
+    surface.place(Float32Array.from(places), new Float32Array(normals.length), normals);
+    // The radius loses 0.1 in each metre, so the side leans back by that slope.
+    assert.ok(Math.abs(normals[1]! - 0.1 / Math.hypot(1, 0.1)) < 1e-6, `${normals[1]}`);
   });
 
   test("lays the pieces of a cut cord end to end, in whatever order and direction they come", (): void => {

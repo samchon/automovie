@@ -10,6 +10,7 @@ export const AXILLARY_CRUTCH_UNITS: Readonly<
   diameter: "m",
   mass: "kg",
   gripLength: "m",
+  gripDiameter: "m",
   gripHeight: "m",
   splitHeight: "m",
   railHeight: "m",

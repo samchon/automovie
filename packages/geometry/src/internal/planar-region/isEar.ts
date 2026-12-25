@@ -1,6 +1,5 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import type { exactPlanarSide } from "../planar-outline/exactPlanarSide";
 import { planarSide } from "../planar-outline/planarSide";
 import { insideOrOnTriangle } from "./insideOrOnTriangle";
 
@@ -10,13 +9,15 @@ import { insideOrOnTriangle } from "./insideOrOnTriangle";
  * A vertex on the proposed diagonal blocks the cut too: skipping it can leave
  * only a zero-area chain for the remaining triangulation. A bridge repeats its
  * endpoints by index; those copies are the triangle's own corners, not
- * blockers. The side of a line allows for rounding unless another one is given.
+ * blockers.
+ *
+ * @param rounding How far each coordinate may be off.
  */
 export function isEar(
   points: readonly IAutoMovieVector2[],
   ring: readonly number[],
   at: number,
-  side: typeof exactPlanarSide = planarSide,
+  rounding: number = 0,
 ): boolean {
   const size: number = ring.length;
   const previousAt: number = (at + size - 1) % size;
@@ -24,7 +25,7 @@ export function isEar(
   const previous: IAutoMovieVector2 = points[ring[previousAt]!]!;
   const corner: IAutoMovieVector2 = points[ring[at]!]!;
   const next: IAutoMovieVector2 = points[ring[nextAt]!]!;
-  if (side(previous, corner, next) !== 1) return false;
+  if (planarSide(previous, corner, next, rounding) !== 1) return false;
   return ring.every((vertex: number): boolean => {
     if (
       vertex === ring[previousAt] ||
@@ -33,7 +34,7 @@ export function isEar(
     )
       return true;
     return (
-      insideOrOnTriangle(previous, corner, next, points[vertex]!, side) === false
+      insideOrOnTriangle(previous, corner, next, points[vertex]!, rounding) === false
     );
   });
 }

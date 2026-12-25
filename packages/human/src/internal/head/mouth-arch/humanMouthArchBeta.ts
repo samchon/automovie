@@ -1,5 +1,4 @@
-import type { IAutoMovieHumanMouthArch } from "@automovie/interface";
-
+import type { IHumanMouthArch } from "../IHumanMouthArch";
 import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
 import { humanMouthArchShape } from "./humanMouthArchShape";
 
@@ -10,7 +9,7 @@ import { humanMouthArchShape } from "./humanMouthArchShape";
  * @param lateral Lateral place from the midline, mm.
  */
 export function humanMouthArchBeta(
-  a: IAutoMovieHumanMouthArch.IArch,
+  a: IHumanMouthArch.IArch,
   lateral: number,
 ): number {
   return HUMAN_MOUTH_ARCH_BETA *

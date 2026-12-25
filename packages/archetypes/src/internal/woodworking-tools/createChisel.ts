@@ -6,17 +6,15 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { WOODWORKING_TOOLS_BUILDS } from "./WOODWORKING_TOOLS_BUILDS";
+import { WOODWORKING_TOOLS_COLORS } from "./WOODWORKING_TOOLS_COLORS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
-
 /**
  * A wood chisel with its butt on the origin and everything on one axis
- * toward `+Y`: turned handle, ferrule round its front end, tapered neck, a
- * shoulder that widens to the blade, then the flat blade with a one-sided bevel
+ * toward `+Y`: turned handle, ferrule round its front end, neck, a
+ * shoulder that runs into the blade, then the flat blade with a one-sided bevel
  * at its tip.
  */
 export function createChisel(
@@ -26,7 +24,9 @@ export function createChisel(
   AutoMovieArchetypeWoodworkingTool.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, build: made, ...fixed } = params;
+  const build = { ...WOODWORKING_TOOLS_BUILDS.chisel, ...made };
+  const painted = { ...WOODWORKING_TOOLS_COLORS, ...colors };
   const handleLength = { dimension: "handleLength" } as const;
   const handleDiameter = { dimension: "handleDiameter" } as const;
   const ferruleLength = { dimension: "ferruleLength" } as const;
@@ -94,31 +94,6 @@ export function createChisel(
           reason: "The ferrule bore wraps the handle's diameter.",
         },
         {
-          terms: { handleDiameter: 1, buttDiameter: -1 },
-          minimum: 0,
-          reason: "The handle tapers to its butt.",
-        },
-        {
-          terms: { handleDiameter: 1, waistDiameter: -1 },
-          minimum: 0,
-          reason: "The handle's waist is no thicker than its ends.",
-        },
-        {
-          terms: { handleDiameter: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The neck's root is set in the handle's front end.",
-        },
-        {
-          terms: { neckDiameter: 1, bladeThickness: -1 },
-          minimum: 0,
-          reason: "The neck narrows to the blade's thickness.",
-        },
-        {
-          terms: { bladeWidth: 1, bladeThickness: -1 },
-          minimum: 0,
-          reason: "The shoulder widens from the neck's end to the blade.",
-        },
-        {
           terms: { neckLength: 1, shoulderLength: -1 },
           minimum: 0,
           reason: "The shoulder lies within the neck's length.",
@@ -132,12 +107,12 @@ export function createChisel(
           type: "tube",
           stations: [
             { y: 0, outer: scaled(0.5, buttDiameter) },
-            { y: scaled(0.1, handleLength), outer: halfHandle },
-            { y: scaled(0.55, handleLength), outer: scaled(0.5, waistDiameter) },
+            { y: scaled(build.butt, handleLength), outer: halfHandle },
+            { y: scaled(build.waist, handleLength), outer: scaled(0.5, waistDiameter) },
             { y: handleLength, outer: halfHandle },
           ],
         },
-        color: "#8a5a32",
+        color: painted.handle,
         density: MATERIAL_DENSITIES.beech,
       },
       {
@@ -149,7 +124,7 @@ export function createChisel(
             { y: handleLength, outer: halfFerrule, inner: halfHandle },
           ],
         },
-        color: "#b9bec4",
+        color: painted.ferrule,
         density: MATERIAL_DENSITIES.steel,
       },
       {
@@ -161,7 +136,7 @@ export function createChisel(
             { y: shoulderStart, outer: halfThickness },
           ],
         },
-        color: "#c4c9ce",
+        color: painted.blade,
         density: MATERIAL_DENSITIES.steel,
       },
       {
@@ -173,27 +148,24 @@ export function createChisel(
             shoulder(halfWidth, neckEnd),
           ],
         },
-        color: "#c4c9ce",
+        color: painted.blade,
         density: MATERIAL_DENSITIES.steel,
       },
       {
         id: "blade",
         shape: {
           type: "loft",
-          outer: [
-            bladeProfile(scaled(-1, halfWidth)),
-            bladeProfile(halfWidth),
-          ],
+          outer: [bladeProfile(scaled(-1, halfWidth)), bladeProfile(halfWidth)],
         },
-        color: "#c4c9ce",
+        color: painted.blade,
         density: MATERIAL_DENSITIES.steel,
         surface: "steel",
       },
     ],
+    relations: [{ type: "on", things: ["neck"], of: "handle" }],
     sites: touching([
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "handle",
@@ -201,14 +173,11 @@ export function createChisel(
           offset: { y: scaled(0.5, freeHandle) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: freeHandle,
       },
       {
         id: "strikeButt",
-        kind: "surface",
-        direction: "normal",
         symmetry: "round",
         at: {
           part: "handle",
@@ -220,8 +189,6 @@ export function createChisel(
       },
       {
         id: "bladeEdge",
-        kind: "surface",
-        direction: "along",
         symmetry: "none",
         at: {
           part: "blade",
@@ -234,3 +201,7 @@ export function createChisel(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = Readonly<{ x: Value; y: Value; z: Value }>;

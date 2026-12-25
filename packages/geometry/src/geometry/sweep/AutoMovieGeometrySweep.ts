@@ -4,7 +4,6 @@ import {
   type IAutoMovieFitSubdivisionLimit,
   type IAutoMovieGeometryError,
   type IAutoMovieInterpolateMonotone,
-  type IAutoMovieInterpolateSpline,
   type IAutoMovieLocateSurfaceCoordinate,
   type IAutoMovieLocateSurfaceVertices,
   type IAutoMovieLocateSweepPoint,
@@ -46,7 +45,6 @@ import { compileSweepGuide as compileSweepGuideImplementation } from "../../inte
 import { compileSweepProfile as compileSweepProfileImplementation } from "../../internal/mesh-sweep/compileSweepProfile";
 import { frameSweepSpine as frameSweepSpineImplementation } from "../../internal/mesh-sweep/frameSweepSpine";
 import { interpolateMonotone as interpolateMonotoneImplementation } from "../../internal/mesh-sweep/interpolateMonotone";
-import { interpolateSpline as interpolateSplineImplementation } from "../../internal/mesh-sweep/interpolateSpline";
 import { loadSweepSpine as loadSweepSpineImplementation } from "../../internal/mesh-sweep/loadSweepSpine";
 import { locateSweepPoint as locateSweepPointImplementation } from "../../internal/mesh-sweep/locateSweepPoint";
 import { meshSweep as meshSweepImplementation } from "../../internal/mesh-sweep/meshSweep";
@@ -83,24 +81,24 @@ import { measureSweepVolume as measureSweepVolumeImplementation } from "../../in
 import { momentSweepSections as momentSweepSectionsImplementation } from "../../internal/sweep-volume/momentSweepSections";
 import { preserveSweepVolume as preserveSweepVolumeImplementation } from "../../internal/sweep-volume/preserveSweepVolume";
 import { settleSweepVolume as settleSweepVolumeImplementation } from "../../internal/sweep-volume/settleSweepVolume";
+import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
+import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
+import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
+import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
+import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieCompileSweepFeature } from "./IAutoMovieCompileSweepFeature";
 import type { IAutoMovieCompileSweepFeatureOutput } from "./IAutoMovieCompileSweepFeatureOutput";
 import type { IAutoMovieCompileSweepGuideOutput } from "./IAutoMovieCompileSweepGuideOutput";
 import type { IAutoMovieOrientSweep } from "./IAutoMovieOrientSweep";
-import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
-import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
-import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
 import type { IAutoMoviePreserveSweepVolume } from "./IAutoMoviePreserveSweepVolume";
-import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
 import type { IAutoMovieSampleParameterSweep } from "./IAutoMovieSampleParameterSweep";
 import type { IAutoMovieSolveSubdivisionLimit } from "./IAutoMovieSolveSubdivisionLimit";
-import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
-import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
-import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
-import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
 import type { IAutoMovieSweepRig } from "./IAutoMovieSweepRig";
+import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 
 /** Public operations for Auto Movie Engine Sweep. */
 export namespace AutoMovieGeometrySweep {
@@ -142,14 +140,14 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Compile a positive radius or scale over the full spine.
    *
-   * Require increasing knots spanning `0` to `1`. Refuse invalid data and
-   * nonpositive or nonfinite spline queries.
+   * Require positive values on increasing knots spanning `0` to `1`. Between two
+   * knots the curve stays between their values.
    *
    * @param entries Positive values on increasing knots from u 0 to 1
    * @param what The owning guide or scale's diagnostic name
-   * @returns The compiled profile, refusing a non-positive query result
-   * @throws Error for a profile that does not span the spine, invalid
-   *   knot/value data or an invalid queried result
+   * @returns The compiled profile
+   * @throws Error for a profile that does not span the spine or invalid
+   *   knot/value data
    */
   export function compileSweepProfile(
     entries: readonly IAutoMovieSweep.IKnot[],
@@ -211,8 +209,8 @@ export namespace AutoMovieGeometrySweep {
    * @param props.girth Shared radial correction factors, refreshed in place by
    *   the owning rig
    * @param props.scales Receives the final scale per registered slot
-   * @param props.writeFrame The rig's packed-frame serializer used during
-   *   compilation
+   * @param props.deviation Largest share of the rest volume by which the settled
+   *   one may differ from it
    * @returns A pose writer that updates the supplied scale buffer in place and
    *   returns the volume reached over the volume at rest: exactly 1 where it is
    *   kept, else that of the nearest scale
@@ -421,8 +419,9 @@ export namespace AutoMovieGeometrySweep {
    * (2008). Authored end tangents set direction.
    *
    * @param spine The spine, only read.
-   * @returns The compiled path or the finding at its unsupported control,
-   *   tangent or start normal.
+   * @returns The compiled path, with a warning at each point where it turns back or that
+   *   falls on the one before, and at a normal or end tangent that gives no direction. It
+   *   fails when the points are all one place.
    */
   export function frameSweepSpine(
     spine: IAutoMovieSweepSpine,
@@ -505,28 +504,6 @@ export namespace AutoMovieGeometrySweep {
   }
 
   /**
-   * Build a C2 spline under tension with a sampled overshoot policy.
-   *
-   * The scan does not bound extrema, and positive knots can yield negative
-   * values. Open knots extend flat and periodic knots wrap. Empty, nonfinite
-   * or unordered knots, mismatched values and an invalid period throw.
-   *
-   * @param props.knots Abscissae, finite and strictly increasing.
-   * @param props.values Ordinates, one per knot, finite.
-   * @param props.period Repeat length of a periodic curve; omitted, the curve
-   *   is open.
-   * @returns The interpolant, which evaluates after a binary search over the
-   *   knots.
-   * @throws Error when the knots are empty, unsorted or not finite, the values
-   *   do not match them, or a period does not exceed the knot span.
-   */
-  export function interpolateSpline(
-    props: IAutoMovieInterpolateSpline.IProps,
-  ): (x: number) => number {
-    return interpolateSplineImplementation(props);
-  }
-
-  /**
    * Write regular or explicit quad cage patches.
    *
    * Preserve order, weld wrapped geometry and keep separate seam UV slots.
@@ -572,8 +549,8 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Prepare a spine transport from the authored path.
    *
-   * The frame table is optional. Refusals locate an inadmissible tangent or
-   * transport premise on the authored spine.
+   * The frame table is optional. Findings locate their cause on the authored spine, as
+   * those of `frameSweepSpine` do.
    *
    * @param spine The spine, only read.
    * @param frames Whether the transport builds its frame table.
@@ -662,13 +639,19 @@ export namespace AutoMovieGeometrySweep {
    *
    * Extend Hyun et al. (2005), Section 3.1, with section first moments for
    * off-centre profiles. Self-intersections count overlapping volume more than
-   * once.
+   * once. The grid is doubled until that moves the volume by no more than the
+   * permitted share of it.
    *
    * @param surface A compiled sweep, only read.
+   * @param deviation Permitted share of the volume, above 0.
    * @returns Cubic metres, and how far a grid half as fine is from them.
+   * @throws RangeError when the deviation is not above 0.
    */
-  export function measureSweepVolume(surface: IAutoMovieSweepSurface): IAutoMovieSweepVolume {
-    return measureSweepVolumeImplementation(surface);
+  export function measureSweepVolume(
+    surface: IAutoMovieSweepSurface,
+    deviation: number,
+  ): IAutoMovieSweepVolume {
+    return measureSweepVolumeImplementation(surface, deviation);
   }
 
   /**
@@ -688,9 +671,8 @@ export namespace AutoMovieGeometrySweep {
    *   without it.
    * @param props.caps Whether to close both ends; omitted, true.
    * @param props.shading `flat` or `smooth`; omitted, `flat`.
-   * @returns A new mesh with normals and metric UVs, or a chart or ring finding.
-   * @throws Error when a section kernel cannot evaluate, or cap triangulation
-   *   cannot find a numerical bridge or ear.
+   * @returns A new mesh with normals and metric UVs, or what the spine, a station, a
+   *   guide, the scale, a feature or a row lacks.
    */
   export function meshSweep(
     props: IAutoMovieMeshSweep.IProps,
@@ -701,17 +683,21 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Prepare unscaled section areas and first moments.
    *
-   * Read the midpoints of 400 axial steps. Each row gives area in square
-   * metres and moments in cubic metres.
+   * Read the midpoint of each axial step. Each row gives area in square metres
+   * and moments in cubic metres. A sweep by parameter is less its holes.
    *
    * @param surface A compiled sweep, only read.
-   * @returns Area, `M_x` and `M_y` per step, `3 * 400` numbers in square and
+   * @param steps Sections along the sweep.
+   * @param directions Readings round each section.
+   * @returns Area, `M_x` and `M_y` per step, `3 * steps` numbers in square and
    *   cubic metres.
    */
   export function momentSweepSections(
     surface: IAutoMovieSweepSurface,
+    steps: number,
+    directions: number,
   ): Float64Array {
-    return momentSweepSectionsImplementation(surface);
+    return momentSweepSectionsImplementation(surface, steps, directions);
   }
 
   /**
@@ -770,7 +756,7 @@ export namespace AutoMovieGeometrySweep {
    * Pose bound sweeps and move free geometry with its assigned bones.
    *
    * Keep topology, names and tier counts. Unbound geometry stays at rest.
-   * Volume preservation defaults to false. A sweep whose joints cannot keep its
+   * The volume is kept where a deviation is stated. A sweep whose joints cannot keep its
    * volume takes the nearest one and is an error beside the network. Unknown
    * bindings or rejected sweeps throw.
    *
@@ -779,7 +765,8 @@ export namespace AutoMovieGeometrySweep {
    *   rings; omitted entries stay at rest.
    * @param props.rest Bones at rest.
    * @param props.posed The same bones posed.
-   * @param props.preserveVolume Passed to every sweep's posing; omitted, false.
+   * @param props.volumeDeviation Passed to every sweep's posing; omitted, the
+   *   volume is free.
    * @returns The posed network, a new record, a failure when a volume is missed.
    * @throws Error when a binding names an unknown sweep, node, curve or ring,
    *   or a sweep's posing refuses.
@@ -793,8 +780,8 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Pose a sweep's spine and section frames with their assigned bones.
    *
-   * Use the sweep deformation of Hyun et al. (2005). A two-bone joint takes
-   * the midpoint rotation. Optional volume preservation adjusts joint scales
+   * Use the sweep deformation of Hyun et al. (2005). A station of several
+   * joints takes the rotation that their shares weigh. Optional volume preservation adjusts joint scales
    * after features. Where no scale keeps the volume, the sweep has the nearest one
    * and the miss is an error beside it. Source sections are shared.
    *
@@ -804,8 +791,9 @@ export namespace AutoMovieGeometrySweep {
    * @param props.binding Bones of its spine points and stations.
    * @param props.rest Bones at rest.
    * @param props.posed The same bones posed.
-   * @param props.preserveVolume Whether to rescale joint sections to the rest
-   *   volume; omitted, false.
+   * @param props.volumeDeviation Largest share of the rest volume by which the
+   *   posed one may differ after joint sections are rescaled; omitted, the volume
+   *   is free.
    * @returns The posed sweep, a new record sharing the rest sweep's sections, a
    *   failure when its volume is missed.
    * @throws Error when the binding does not align with the sweep, a bone is
@@ -883,7 +871,7 @@ export namespace AutoMovieGeometrySweep {
    *
    * At sweep endpoints use the local tangent plane. Bound through points and
    * direction references follow their bone. Refuse a normal approach or
-   * invalid spine transport during update.
+   * spine whose points all lie in one place during update.
    *
    * @param props.name The curve's name, for diagnostics.
    * @param props.curve The curve, only read.
@@ -929,8 +917,9 @@ export namespace AutoMovieGeometrySweep {
    *   inspection uses raw sweep observation writers and the actual regenerated
    *   network curves after the girth solve; these are separate evaluation
    *   stages.
-   * @param props.preserveVolume Whether bound sweeps keep their rest volume at
-   *   joint stations; omitted, false.
+   * @param props.volumeDeviation Largest share of the rest volume by which bound
+   *   sweeps may differ from it when joint stations are rescaled; omitted, the
+   *   volume is free.
    * @returns The rig.
    * @throws Error when a name is unknown or repeated, a binding names nothing
    *   in the network or comes without rest bones, a count is not a positive
@@ -960,8 +949,9 @@ export namespace AutoMovieGeometrySweep {
    *   surface.
    * @param props.binding Bone indices of its spine points and stations, as
    *   `IAutoMovieSweepBinding` names them; omitted, the sweep stays at rest.
-   * @param props.preserveVolume Whether posing restores the rest volume at
-   *   joint stations.
+   * @param props.volumeDeviation Largest share of the rest volume by which a
+   *   posed one may differ after joint stations are rescaled; omitted, the volume
+   *   is free.
    * @returns The rig, open for registration.
    * @throws Error when `compileSweep` refuses the sweep, the binding does not
    *   align with it, a slot is registered after `seal`, or a probe cell is
@@ -976,19 +966,21 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Estimate the scale that brings a posed sweep to its rest volume.
    *
-   * Use the secant adjustment of Hyun et al. (2005), Section 4.4, to a volume
-   * tolerance of `1e-6`, and a bracketed search where the secant does not
-   * settle. Where no factor reaches the volume, the nearest is an error's value.
+   * Use the secant adjustment of Hyun et al. (2005), Section 4.4, while each step
+   * halves the miss, then a bracketed search. Where no factor reaches the volume,
+   * the nearest is an error's value.
    *
    * @param target The rest volume, cubic metres.
    * @param volume The posed volume at a joint factor.
+   * @param deviation Permitted share of the rest volume.
    * @returns The last factor tried.
    */
   export function settleSweepVolume(
     target: number,
     volume: (factor: number) => number,
+    deviation: number,
   ): IAutoMovieResult<number, IAutoMovieGeometryError> {
-    return settleSweepVolumeImplementation(target, volume);
+    return settleSweepVolumeImplementation(target, volume, deviation);
   }
 
   /**
@@ -1041,16 +1033,14 @@ export namespace AutoMovieGeometrySweep {
    *
    * Use centripetal Catmull-Rom from Yuksel, Schaefer and Keyser (2011) and
    * optional double-reflection frames from Wang, Juttler, Zheng and Liu
-   * (2008). Degenerate geometry or nonfinite input throws on update.
+   * (2008). A point where the path turns back takes the direction in which it goes on.
    *
    * @param count Number of spine points, at least two.
    * @param frames Whether to build the frame table; a curve sampled for points
    *   only omits it.
    * @returns The transport, its arrays zero until written.
-   * @throws Error when `count` is below two; and from `update` when a point,
-   *   the normal or an end tangent is not finite, two consecutive points
-   *   coincide, the path reverses at a point, the normal is parallel to the
-   *   first tangent, or the tangent vanishes somewhere on the path.
+   * @throws Error when `count` is below two; and from `update` when all points lie
+   *   in one place.
    */
   export function transportSweepSpine(
     count: number,

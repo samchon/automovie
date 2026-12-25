@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import type {
-  IAutoMovieCompiledInstanceSet,
-  IAutoMovieRenderSubject,
+  IAutoMovieCompiledPopulation,
+  IAutoMovieRenderContent,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
   IAutoMovieSemanticMaskError,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { modelsFixture } from "../internal/test/engine/modelsFixture";
+
 import { sceneFixture } from "../internal/test/engine/sceneFixture";
+import { AutoMovieFilmRenderNode } from "./AutoMovieFilmRenderNode";
 import { AutoMovieFilmRenderSemanticMask } from "./AutoMovieFilmRenderSemanticMask";
 import { AutoMovieFilmSemanticMaskColors } from "./AutoMovieFilmSemanticMaskColors";
 
@@ -18,15 +19,14 @@ interface ISemanticMaskVerificationCase {
   path: string;
 }
 
-/** The five-node tower scene with its box models. */
-function subject(): IAutoMovieRenderSubject {
+/** The five-node tower scene. */
+function subject(): IAutoMovieRenderContent {
   return {
     scene: sceneFixture(),
-    models: modelsFixture(),
   };
 }
 
-function maskOf(input: IAutoMovieRenderSubject = subject()): IAutoMovieSemanticMask {
+function maskOf(input: IAutoMovieRenderContent = subject()): IAutoMovieSemanticMask {
   const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask(input);
   assert.ok(result.success, JSON.stringify(result));
   return result.value;
@@ -39,7 +39,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
    *
    * Scenarios, on the tower scene of five nodes:
    *
-   * 1. The mask is of protocol `automovie.semantic-mask.v2` on a black background.
+   * 1. The mask is of protocol `automovie.semantic-mask.v3` on a black background.
    * 2. The mask has five entries in ascending id order and five distinct colours.
    * 3. The same subject gives the same digest; a scene of six nodes gives a mask of
    *    six entries and another digest.
@@ -47,7 +47,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
    */
   test("deriveSemanticMask gives every drawable of a render subject its own colour under its own id, so a pixel can be read back as the thing it shows", (): void => {
     const mask: IAutoMovieSemanticMask = maskOf();
-    assert.deepEqual([mask.protocol, mask.background], ["automovie.semantic-mask.v2", "#000000"], "protocol and background");
+    assert.deepEqual([mask.protocol, mask.background], ["automovie.semantic-mask.v3", "#000000"], "protocol and background");
     const ids: string[] = mask.entries.map(
       (entry: IAutoMovieSemanticMaskEntry): string => entry.id,
     );
@@ -64,7 +64,6 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     const grown: IAutoMovieSemanticMask =
       maskOf({
         scene: sceneFixture({ extra: true }),
-        models: modelsFixture(),
       });
     assert.ok(maskOf()
         .digest === mask.digest &&
@@ -73,7 +72,6 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     const duplicate = sceneFixture().nodes[0]!;
     const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask({
       scene: { ...sceneFixture(), nodes: [duplicate, duplicate] },
-      models: modelsFixture(),
     });
     assert.ok(!result.success);
     assert.equal(result.value, null);
@@ -82,28 +80,36 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(error.semanticId, `node:${duplicate.id}`);
   });
 
-  test("a formation has a colour of its own beside the nodes of the scene, and so has each member but its heroes", (): void => {
-    const formations = [
+  test("a population has a colour of its own beside the nodes of the scene, and so has each member but its heroes", (): void => {
+    const populations = [
       { id: "guard", count: 3, heroes: [{ slot: 1, actor: "captain" }] }, { id: "crowd", count: 0, heroes: [] },
-    ] as unknown as IAutoMovieRenderSubject["formations"];
-    const entries = maskOf({ ...subject(), formations }).entries;
-    assert.deepEqual(entries.filter(({ kind }) => kind === "formation").map(({ nodes }) => nodes), [["formation:crowd"], ["formation:guard"]]);
-    assert.deepEqual(entries.filter(({ kind }) => kind === "formation-slot").map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })), [
-      { id: "formation-slot:guard#0", owner: "formation:guard", nodes: [], slot: { instanceSet: "guard", index: 0 } },
-      { id: "formation-slot:guard#2", owner: "formation:guard", nodes: [], slot: { instanceSet: "guard", index: 2 } },
+    ] as unknown as IAutoMovieRenderContent["populations"];
+    const entries = maskOf({ ...subject(), populations }).entries;
+    assert.deepEqual(entries.filter(({ kind }) => kind === "population").map(({ nodes }) => nodes), [["population:crowd"], ["population:guard"]]);
+    assert.deepEqual(entries.filter(({ kind }) => kind === "population-slot").map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })), [
+      { id: "population-slot:guard#0", owner: "population:guard", nodes: [], slot: { population: "guard", index: 0 } },
+      { id: "population-slot:guard#2", owner: "population:guard", nodes: [], slot: { population: "guard", index: 2 } },
     ]);
     assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 9);
   });
 
-  test("the particles of an effect have a colour of their own", (): void => {
-    const effects = [{ id: "ash", zone: "crater", kind: "volcanic ash" }] as unknown as IAutoMovieRenderSubject["effects"];
-    const entry = maskOf({ ...subject(), effects }).entries.find(({ id }) => id === "effect:ash");
-    assert.deepEqual([entry?.kind, entry?.label, entry?.owner, entry?.nodes], ["effect", "volcanic ash", null, ["effect:crater:ash"]]);
+  test("a flame, a picture on a face and the particles of an effect have colours of their own", (): void => {
+    const drawables = [
+      AutoMovieFilmRenderNode.flame({ id: "wick", node: "candle" }),
+      AutoMovieFilmRenderNode.surfaceGraphic({ node: "kiosk", surface: "screen" }),
+      AutoMovieFilmRenderNode.effect({ id: "ash", zone: "crater", kind: "volcanic ash" }),
+    ];
+    const entries = maskOf({ ...subject(), drawables }).entries.filter(({ kind }) => kind !== "node");
+    assert.deepEqual(entries.map(({ id, label, owner, nodes }) => [id, label, owner, nodes]), [
+      ["effect:ash", "volcanic ash", null, ["effect:crater:ash"]],
+      ["flame:candle/wick", null, "node:candle", ["flame:candle/wick"]],
+      ["surface-graphic:kiosk/screen", null, "node:kiosk", ["surface-graphic:kiosk/screen"]],
+    ]);
   });
 
   test("a drawable of any kind has a colour of its own under its own id", (): void => {
-    const drawables: IAutoMovieRenderSubject["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
-      owner: "node:house", nodes: ["smoke:chimney"], materials: [], cost: null }];
+    const drawables: IAutoMovieRenderContent["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
+      owner: "node:house", nodes: ["smoke:chimney"] }];
     const entries = maskOf({ ...subject(), drawables }).entries;
     const entry = entries.find(({ id }) => id === "smoke:chimney");
     assert.deepEqual([entry?.kind, entry?.label, entry?.owner, entry?.nodes], ["smoke", "grey", "node:house", ["smoke:chimney"]]);
@@ -124,14 +130,14 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(error.limit, limit);
   });
 
-  function forest(count: number): IAutoMovieRenderSubject {
-    // The mask reads the identity and the size of a set, and nothing of its layout.
-    return { ...subject(), instanceSets: [{ id: "forest", count } as IAutoMovieCompiledInstanceSet] };
+  function forest(count: number): IAutoMovieRenderContent {
+    // The mask reads the identity, the size and the heroes of a population, and nothing of its layout.
+    return { ...subject(), populations: [{ id: "forest", count, heroes: [] } as unknown as IAutoMovieCompiledPopulation] };
   }
 
   test("gives each tree of a large forest its own colour and keeps the other colours", (): void => {
     const mask: IAutoMovieSemanticMask = maskOf(forest(100_000));
-    // Five nodes, the set and its trees.
+    // Five nodes, the population and its trees.
     assert.equal(mask.entries.length, 100_006);
     const colors: Set<string> = new Set(mask.entries.map((entry): string => entry.color));
     assert.equal(colors.size, 100_006);
@@ -141,14 +147,14 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     for (const { id, color } of maskOf(forest(1)).entries) assert.equal(nodes.get(id) ?? color, color);
   });
 
-  test("addresses a set by the group it is drawn under and a member by its slot", (): void => {
-    const entries: IAutoMovieSemanticMaskEntry[] = maskOf(forest(2)).entries.filter(({ id }): boolean => id.startsWith("instance-"));
+  test("addresses a population by the group it is drawn under and a member by its slot", (): void => {
+    const entries: IAutoMovieSemanticMaskEntry[] = maskOf(forest(2)).entries.filter(({ id }): boolean => id.startsWith("population"));
     assert.deepEqual(
       entries.map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })),
       [
-        { id: "instance-set:forest", owner: null, nodes: ["instance-set:forest"], slot: null },
-        { id: "instance-slot:forest#0", owner: "instance-set:forest", nodes: [], slot: { instanceSet: "forest", index: 0 } },
-        { id: "instance-slot:forest#1", owner: "instance-set:forest", nodes: [], slot: { instanceSet: "forest", index: 1 } },
+        { id: "population:forest", owner: null, nodes: ["population:forest"], slot: null },
+        { id: "population-slot:forest#0", owner: "population:forest", nodes: [], slot: { population: "forest", index: 0 } },
+        { id: "population-slot:forest#1", owner: "population:forest", nodes: [], slot: { population: "forest", index: 1 } },
       ],
     );
   });
@@ -188,7 +194,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
         kind: "unsupported", path: "$input.version",
       },
       {
-        input: { ...mask, protocol: "foreign.semantic-mask.v2" },
+        input: { ...mask, protocol: "foreign.semantic-mask.v3" },
         kind: "unsupported", path: "$input.protocol",
       },
       { input: { ...mask, entries: {} }, kind: "invalid", path: "$input.entries" },

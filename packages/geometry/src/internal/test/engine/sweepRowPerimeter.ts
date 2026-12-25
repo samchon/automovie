@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySweep } from "../../../geometry/sweep/AutoMovieGeometrySweep";
-import { AutoMovieGeometrySubdivisionRefinementOperations } from "../../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
+import * as AutoMovieGeometrySubdivisionRefinementOperations from "../../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
 import type {
   IAutoMovieSubdivisionSurface,
   IAutoMovieSurfaceCage,

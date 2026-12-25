@@ -28,7 +28,7 @@ const pond: IAutoMovieFluidDomain = {
   solid: [false, false],
   sources: [],
   drains: [],
-  sprays: [],
+  emitters: [],
 };
 
 function at(step: number, depth: number[], domain: string = "pond"): IAutoMovieFluidState {

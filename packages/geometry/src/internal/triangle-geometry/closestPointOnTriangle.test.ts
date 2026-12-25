@@ -59,6 +59,13 @@ describe("closestPointOnTriangle", () => {
     assert.equal(nearest([3, 0, 1], A, B, far)[3], 1);
     assert.equal(nearest([6, 0, 0], A, B, far)[3], 4);
     assert.deepEqual(nearest([1, 2, 2], A, A, A), [1, 0, 0, 9]);
+    // Two corners at one place leave the edge to the third.
+    for (const corners of [[A, A, C], [A, C, A], [C, A, A], [A, C, C], [C, A, C], [C, C, A]] as const)
+      for (const [y, distance2] of [[-3, 9], [0, 0], [0.5, 0], [2, 0], [5, 9]]) {
+        const found: number[] = nearest([0, y!, 0], ...corners);
+        assert.equal(found[3], distance2);
+        assert.equal(corners.reduce((sum: number, corner: number[], k: number): number => sum + found[k]! * corner[1]!, 0), Math.max(0, Math.min(2, y!)));
+      }
   });
 
   test("agrees with an independent distance around a skew triangle", () => {

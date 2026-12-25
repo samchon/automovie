@@ -8,7 +8,13 @@ export function sayLimit(
   by: PathLimitKind,
 ): string {
   const { limit }: AutoMovieKinematicsPathTiming.ITrack = along[track];
-  const name: string = by === "speed" ? "speed" : by === "acceleration" ? "gain of speed" : by === "braking" ? "loss of speed" : "change of acceleration";
+  const name: string = by === "speed"
+    ? "speed"
+    : by === "acceleration"
+      ? "gain of speed"
+      : by === "braking"
+        ? "loss of speed"
+        : "change of acceleration";
   return limit === null
     ? `the greatest ${name} of curve ${track}`
     : `the greatest ${name} of curve ${track}, the limit "${limit.field}" of "${limit.part}" on "${limit.body}"`;

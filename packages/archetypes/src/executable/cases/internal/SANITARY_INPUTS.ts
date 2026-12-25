@@ -1,9 +1,14 @@
-/** Site measurements used only for the bathroom test installation. */
+/** Site measurements used only for the test installation of the plumbed fixtures. */
 export const SANITARY_INPUTS = {
   washbasin: {
     kind: "washbasin", mass: 16, rim: 0.865, floorThickness: 0.015,
     tapDiameter: 0.04, spoutDiameter: 0.02, leverWidth: 0.015,
     leverHeight: 0.012, leverDepth: 0.09,
+  },
+  kitchenSink: {
+    kind: "kitchenSink", mass: 45, floorThickness: 0.0015, worktop: 0.04,
+    panel: 0.018, knee: 0.05, tapDiameter: 0.04, spoutDiameter: 0.02,
+    leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
   },
   toilet: {
     kind: "toilet", width: 0.37, mass: 38, ring: 0.025, lid: 0.02,

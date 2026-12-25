@@ -2,39 +2,42 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieVector2,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
-
-type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeGoal.Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeGoal.Dimension>;
+import { declareNetPanel } from "./declareNetPanel";
+import { netHem } from "./netHem";
 
 /**
  * The stays behind a goal's mouth and the four nets between them: over the top,
  * down the rear and one on each side.
  *
- * @todo The nets are drawn and stop nothing. The compiler's cloth cannot yet hang
- *   from a frame and give under a ball; such a cloth replaces the four.
+ * With a measured mesh each net hangs limp from the frame and the stays along all
+ * its edges.
  *
  * @param x A post's middle on `+X` for `1` and on `-X` for `-1`.
+ * @param colors Those of the stays and of the netting.
+ * @param mesh What was measured of the net; absent, it hangs still.
  */
 export function declareGoalPocket(
   { base, crest, pitch, twine, stay }: AutoMovieArchetypeFieldGoal.IPocket,
   x: (side: 1 | -1) => Bound<number>,
+  colors: Readonly<{ stay: string; net: string }>,
+  mesh?: AutoMovieArchetypeFieldGoal.IMesh,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
+  sites: Node<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Hem>>[];
 } {
   const height = { dimension: "height" } as const;
   const slope = { dimension: "slope" } as const;
-  const steel = "#c9ccd0";
   // The lowest twine of a net lies on the ground.
   const foot: number = twine / 2;
+  const deep: number = 4 * stay;
   const sides = [
-    ["left", 1],
-    ["right", -1],
+    ["left", "Left", 1],
+    ["right", "Right", -1],
   ] as const;
   const rod = (
     id: string,
@@ -42,7 +45,7 @@ export function declareGoalPocket(
     to: Bound<{ x: number; y: number; z: number }>,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: steel,
+    color: colors.stay,
     shape: {
       type: "strut",
       radius: stay,
@@ -50,55 +53,56 @@ export function declareGoalPocket(
       to: { part: null, offset: to },
     },
   });
-  const net = (
-    id: string,
-    corners: readonly Bound<IAutoMovieVector2>[],
-  ): Node<IAutoMovieModelElement> => ({
-    id,
-    color: "#f2f2f2",
-    shape: { type: "net", corners, pitch, width: twine, depth: twine },
-  });
-  return {
-    parts: [
-      ...sides.flatMap(([side, sign]) => [
-        rod(`stay-top-${side}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: -crest }),
-        rod(`stay-rear-${side}`, { x: x(sign), y: stay, z: -base }, { x: x(sign), y: height, z: -crest }),
-        // Along the ground, resting on it.
-        rod(`stay-foot-${side}`, { x: x(sign), y: stay, z: 0 }, { x: x(sign), y: stay, z: -base }),
-        net(`net-${side}`, [
-          { x: 0, y: foot },
-          { x: base, y: foot },
-          { x: crest, y: height },
-          { x: 0, y: height },
-        ]),
-      ]),
-      rod("stay-foot-rear", { x: x(-1), y: stay, z: -base }, { x: x(1), y: stay, z: -base }),
-      net("net-top", [
-        { x: x(-1), y: -crest },
-        { x: x(1), y: -crest },
-        { x: x(1), y: 0 },
-        { x: x(-1), y: 0 },
-      ]),
-      net("net-rear", [
-        { x: x(-1), y: foot },
-        { x: x(1), y: foot },
-        { x: x(1), y: slope },
-        { x: x(-1), y: slope },
-      ]),
-    ],
-    connections: [
-      // A side's net runs back from its post.
-      ...sides.map(([side, sign]): Node<IAutoMovieModelConnection> => ({
-        parent: {
-          part: null,
-          offset: { x: x(sign) },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+  const net = { color: colors.net, pitch, twine, mesh } as const;
+  const panels = [
+    // A side's net runs back from its post.
+    ...sides.map(([side, name, sign]) =>
+      declareNetPanel<AutoMovieArchetypeFieldGoal.Dimension>(
+        {
+          ...net,
+          id: `net-${side}`,
+          corners: [
+            { x: 0, y: foot },
+            { x: base, y: foot },
+            { x: crest, y: height },
+            { x: 0, y: height },
+          ],
+          held: [`hemPost${name}`, `hemTop${name}`, `hemRear${name}`, `hemSide${name}`],
         },
-        child: { part: `net-${side}` },
-      })),
+        {
+          parent: {
+            part: null,
+            offset: { x: x(sign) },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+          },
+        },
+      ),
+    ),
+    declareNetPanel<AutoMovieArchetypeFieldGoal.Dimension>(
       {
-        parent: { part: null, offset: { y: height }, turn: { x: 90 } },
-        child: { part: "net-top" },
+        ...net,
+        id: "net-top",
+        corners: [
+          { x: x(-1), y: -crest },
+          { x: x(1), y: -crest },
+          { x: x(1), y: 0 },
+          { x: x(-1), y: 0 },
+        ],
+        held: ["hemCrossbar", "hemCrest", "hemTopLeft", "hemTopRight"],
+      },
+      { parent: { part: null, offset: { y: height }, turn: { x: 90 } } },
+    ),
+    declareNetPanel<AutoMovieArchetypeFieldGoal.Dimension>(
+      {
+        ...net,
+        id: "net-rear",
+        corners: [
+          { x: x(-1), y: foot },
+          { x: x(1), y: foot },
+          { x: x(1), y: slope },
+          { x: x(-1), y: slope },
+        ],
+        held: ["hemCrest", "hemFoot", "hemRearLeft", "hemRearRight"],
       },
       {
         // Up from the ground to the back of the top. The leaning net's lower edge
@@ -113,10 +117,41 @@ export function declareGoalPocket(
           reach: { z: foot },
         },
         child: {
-          part: "net-rear",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
+    ),
+  ];
+  return {
+    parts: [
+      ...sides.flatMap(([side, , sign]) => [
+        rod(`stay-top-${side}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: -crest }),
+        rod(`stay-rear-${side}`, { x: x(sign), y: stay, z: -base }, { x: x(sign), y: height, z: -crest }),
+        // Along the ground, resting on it.
+        rod(`stay-foot-${side}`, { x: x(sign), y: stay, z: 0 }, { x: x(sign), y: stay, z: -base }),
+      ]),
+      // The net folds down over it from the top to the rear.
+      rod("stay-crest", { x: x(-1), y: height, z: -crest }, { x: x(1), y: height, z: -crest }),
+      rod("stay-foot-rear", { x: x(-1), y: stay, z: -base }, { x: x(1), y: stay, z: -base }),
+      ...panels.flatMap(({ parts }) => parts),
     ],
+    connections: panels.flatMap(({ connections }) => connections),
+    sites:
+      mesh === undefined
+        ? []
+        : [
+            netHem("hemCrossbar", { x: x(-1), y: height, z: 0 }, { x: x(1), y: height, z: 0 }, { x: 0, y: 1, z: 0 }, deep),
+            netHem("hemCrest", { x: x(-1), y: height, z: -crest }, { x: x(1), y: height, z: -crest }, { x: 0, y: 1, z: -1 }, deep),
+            netHem("hemFoot", { x: x(-1), y: foot, z: -base }, { x: x(1), y: foot, z: -base }, { x: 0, y: 0, z: -1 }, deep),
+            ...sides.flatMap(([, name, sign]): Node<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Hem>>[] => [
+              netHem(`hemPost${name}`, { x: x(sign), y: 0, z: 0 }, { x: x(sign), y: height, z: 0 }, { x: sign, y: 0, z: 0 }, deep),
+              netHem(`hemTop${name}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: -crest }, { x: sign, y: 1, z: 0 }, deep),
+              netHem(`hemRear${name}`, { x: x(sign), y: 0, z: -base }, { x: x(sign), y: height, z: -crest }, { x: sign, y: 0, z: -1 }, deep),
+              netHem(`hemSide${name}`, { x: x(sign), y: foot, z: 0 }, { x: x(sign), y: foot, z: -base }, { x: sign, y: 0, z: 0 }, deep),
+            ]),
+          ],
   };
 }
+type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeFieldGoal.Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeFieldGoal.Dimension>;

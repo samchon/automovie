@@ -35,12 +35,20 @@ export function correctionTime(
   open: IOpenSet,
 ): IAutoMovieMotionInterval {
   const { staging, schedule } = props;
-  const first: readonly IFinding[] = findings.filter(({ interval }): boolean => interval.start === violated.start);
-  const last: readonly IFinding[] = findings.filter(({ interval }): boolean => interval.end === violated.end);
+  const first: readonly IFinding[] = findings.filter(
+    ({ interval }): boolean => interval.start === violated.start,
+  );
+  const last: readonly IFinding[] = findings.filter(
+    ({ interval }): boolean => interval.end === violated.end,
+  );
   const [before, after]: readonly [number, number] = statedFade();
   const full: number = crossingSeconds(staging, roots, open);
-  let start: number = violated.start - (edgeOver(first, "begin") ?? (before >= 0 ? before : full));
-  let end: number = violated.end + (edgeOver(last, "end") ?? (after >= 0 ? after : full));
+  let start: number = violated.start -
+    (edgeOver(first, "begin") ??
+    (before >= 0 ? before : full));
+  let end: number = violated.end +
+    (edgeOver(last, "end") ??
+    (after >= 0 ? after : full));
 
   const cut = (second: number): void => {
     if (second < violated.start) start = Math.max(start, second);
@@ -48,7 +56,10 @@ export function correctionTime(
   };
   for (const number of open.statements)
     for (const second of targetSeconds(props, staging.statements[number]!))
-      if (!findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)) cut(second);
+      if (
+        !findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)
+      )
+        cut(second);
   for (const { unknown, interval } of placed) {
     if (!open.unknowns.has(unknown)) continue;
     if (interval.end <= violated.start) start = Math.max(start, interval.end);
@@ -57,21 +68,36 @@ export function correctionTime(
   start = Math.max(start, schedule.seconds[0]!);
   end = Math.min(end, schedule.seconds[1]!);
   for (const [body, { from, to }] of staging.bodies.entries()) {
-    if (![...open.unknowns].some((one: number): boolean => one >= roots[body]! && one < roots[body + 1]!)) continue;
+    if (
+      ![...open.unknowns].some((one: number): boolean => one >= roots[body]! && one < roots[body + 1]!)
+    )
+      continue;
     start = Math.max(start, schedule.seconds[from]!);
     end = Math.min(end, schedule.seconds[to]!);
   }
-  return { start: Math.min(start, violated.start), end: Math.max(end, violated.end) };
+  return {
+    start: Math.min(start, violated.start),
+    end: Math.max(end, violated.end),
+  };
 
   /** Seconds of an edge when all that fails at this end fails right behind one, else nothing. */
-  function edgeOver(ones: readonly IFinding[], side: "begin" | "end"): number | null {
+  function edgeOver(
+    ones: readonly IFinding[],
+    side: "begin" | "end",
+  ): number | null {
     let longest: number | null = null;
     for (const { statement: number, interval } of ones) {
       if (number < 0) return null;
       const one: IAutoMovieResolvedStatement = staging.statements[number]!;
-      const over: number = (one.statement.type === "relation" ? one.statement[side]?.over : undefined) ?? 0;
-      const { start: begins, end: ends }: IAutoMovieMotionInterval = statementInterval(one, schedule)!;
-      const near: boolean = side === "begin" ? interval.start === begins + over : interval.end === ends - over;
+      const over: number = (one.statement.type === "relation" ? one.statement[side]?.over : undefined) ??
+        0;
+      const { start: begins, end: ends }: IAutoMovieMotionInterval = statementInterval(
+        one,
+        schedule,
+      )!;
+      const near: boolean = side === "begin"
+        ? interval.start === begins + over
+        : interval.end === ends - over;
       if (over === 0 || !near) return null;
       longest = Math.max(longest ?? 0, over);
     }
@@ -85,10 +111,22 @@ export function correctionTime(
       if (one.statement.type !== "base") continue;
       const fade: IAutoMovieStagingBaseCorrection.IFade | undefined = one.statement.correction?.fade;
       const body: number = one.bodies[0]!;
-      const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
-      if (fade === undefined || interval === null || !meetsTime(interval, violated)) continue;
-      if (![...open.unknowns].some((unknown: number): boolean => unknown >= roots[body]! && unknown < roots[body + 1]!)) continue;
-      longest = [Math.max(longest[0], fade.before), Math.max(longest[1], fade.after)];
+      const interval: IAutoMovieMotionInterval | null = statementInterval(
+        one,
+        schedule,
+      );
+      if (
+        fade === undefined ||
+        interval === null ||
+        !meetsTime(interval, violated)
+      )
+        continue;
+      if (
+        ![...open.unknowns].some((unknown: number): boolean => unknown >= roots[body]! && unknown < roots[body + 1]!)
+      )
+        continue;
+      longest =
+        [Math.max(longest[0], fade.before), Math.max(longest[1], fade.after)];
     }
     return longest;
   }

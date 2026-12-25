@@ -5,7 +5,11 @@
  * @param width Cells of an edge.
  * @param reach Cells to each side of a mean.
  */
-export function blurHumanHairField(field: Float32Array, width: number, reach: number): Float32Array {
+export function blurHumanHairField(
+  field: Float32Array,
+  width: number,
+  reach: number,
+): Float32Array {
   let from: Float32Array = field.slice();
   let to: Float32Array = new Float32Array(field.length);
   const share: number = 1 / (2 * reach + 1);

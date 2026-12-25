@@ -16,7 +16,8 @@ export function finiteInputs(
     if (typeof value === "number" && !Number.isFinite(value))
       errors.push(familyFinding(producer, "range", [...path], null,
         "A scalar is outside the finite number range.", "Supply a finite number in the declared unit."));
-    if (!value || typeof value !== "object" || ArrayBuffer.isView(value)) return;
+    if (!value || typeof value !== "object" || ArrayBuffer.isView(value))
+      return;
     for (const [key, child] of Object.entries(value)) {
       path.push(Array.isArray(value) ? Number(key) : key);
       visit(child);

@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
 
-/** Public operations for Auto Movie Archetype Food Portion. */
+/** A plated portion of food: a steak, a piece cut from it or a morsel. */
 export namespace AutoMovieArchetypeFoodPortion {
   /**
    * A plated portion of food: a steak cut at the table, a bite-sized piece of
@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeFoodPortion {
    *
    * The portion is a slab standing on its underside at the origin, its width
    * along `X`. `top` is its upper face, the surface a knife saws and a fork's
-   * tines pin, facing `+Y`; `base` is the underside, the socket set on a plate;
+   * tines pin, facing `+Y`; `rest` is the underside, the socket set on a plate;
    * `pick` is the centre of its upper face, where a fork's tines or chopstick
    * tips take it.
    *
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeFoodPortion {
   export type Kind = "steak" | "piece" | "morsel";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ steak: true, piece: true, morsel: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    steak: true,
+    piece: true,
+    morsel: true,
+  });
 
   /**
    * The affordance ids. The portion is a slab standing on its underside at the
@@ -49,11 +53,11 @@ export namespace AutoMovieArchetypeFoodPortion {
    *
    * - `top`: the upper face at the portion's height, the surface a knife saws and
    *   a fork's tines pin, its width along `X` by its depth along `Z`.
-   * - `base`: the underside at the origin, the socket set down on a plate.
+   * - `rest`: the underside at the origin, the socket set down on a plate.
    * - `pick`: the centre of the upper face, a socket where a fork's tines or
    *   chopstick tips take the portion.
    */
-  export type Affordance = "top" | "base" | "pick";
+  export type Affordance = "top" | "rest" | "pick";
 
   /** The width, the height, the depth and the mass. */
   export type Dimension = keyof ISize;
@@ -61,13 +65,16 @@ export namespace AutoMovieArchetypeFoodPortion {
   /** Source location, kind and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which portion. */
     kind: Kind;
 
-    /** Sizes that differ from the kind's authored ones. */
+    /** Sizes that differ from the kind's estimated ones. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** The food's colour, as `#rrggbb`; the kind's when absent. */
+    color?: string;
 
     /** How deep the food gives under measured loads; absent, it is firm. */
     squeeze?: IAutoMovieModelYieldSqueeze;
@@ -90,4 +97,7 @@ export namespace AutoMovieArchetypeFoodPortion {
     /** The portion's mass, kilograms. */
     mass: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

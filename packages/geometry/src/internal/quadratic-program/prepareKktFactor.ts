@@ -1,4 +1,3 @@
-import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IKktNumericFactor } from "./IKktNumericFactor";
 import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
@@ -7,11 +6,10 @@ import type { IQuadraticEdge } from "./IQuadraticEdge";
 import type { IQuadraticFactor } from "./IQuadraticFactor";
 import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
 import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
+import { SAFE_OPERAND_BOUND } from "./SAFE_OPERAND_BOUND";
+import { SPLIT_FACTOR } from "./SPLIT_FACTOR";
 import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
-
-const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
-const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
 
 /**
  * Bind numeric data to one ordered KKT sparsity pattern.
@@ -20,6 +18,8 @@ const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
  * their prepared order. Values in those slots can change, including to or
  * from zero.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the
+ * factorization in kept storage
  * @throws {RangeError} The binding changes the prepared dimensions or slots.
  */
 export function prepareKktFactor(
@@ -517,6 +517,9 @@ export function prepareKktFactor(
     /**
      * Refactor the changed diagonal in existing numeric storage using standard
      * binary64 QDLDL factorization (Clarabel.rs b6aa042, `src/qdldl/qdldl.rs`).
+     *
+     * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the
+     * factorization of changed values
      */
     function refactor(
       factor: IKktNumericFactor,
@@ -824,6 +827,9 @@ function postorderEliminationTree(
 /**
  * Top-level QDLDL numeric factorization with 4-column fundamental-supernode
  * panel scatter updates (Clarabel.rs b6aa042, `src/qdldl/qdldl.rs`).
+ *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the numeric
+ * factorization
  */
 function refactorNumeric(
   size: number,
@@ -1873,6 +1879,9 @@ function subDot4(
 /**
  * Top-level fast binary64 residual against the unregularized KKT matrix
  * (Clarabel.rs b6aa042, `src/solver/implementations/default/kktsolver.rs`).
+ *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the residual of
+ * the refinement
  */
 function residualFastTop(
   size: number,

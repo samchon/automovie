@@ -1,6 +1,5 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
+  AutoMovieBodySide,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -19,34 +18,63 @@ import type { sdkStage } from "./sdkStage";
  * ends.
  */
 export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
-  const { id, person, location, from, at: spot, metres, steps, seconds, within } = props;
+  const { id, person, from, at: spot, metres, steps, seconds, within } = props;
   const { on, beside, facing, kept, moment, near, stood } = sdkFrames;
   const { facing: heading = 0 } = spot;
   const floor: IAutoMovieFrameReference = on("floor", "top");
-  const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
-  const side = (step: number): AutoMovieHumanSide => (step % 2 === 0 ? "right" : "left");
+  const each: readonly number[] = Array.from(
+    { length: steps },
+    (_, index) => index + 1,
+  );
+  const side = (step: number): AutoMovieBodySide => (step % 2 === 0
+    ? "right"
+    : "left");
   const stride: number = metres / (steps - 1);
-  const gone = (step: number): number => stride * Math.min(Math.max(step, 0), steps - 1);
+  const gone = (step: number): number => stride *
+    Math.min(Math.max(step, 0), steps - 1);
 
   // At a landing the hips are between both feet.
   const middle = (step: number): number => (gone(step - 1) + gone(step)) / 2;
   const along = (way: number): IAutoMovieFrameReference => {
     const radians: number = (heading * Math.PI) / 180;
-    return beside(floor, { x: spot.x + way * Math.sin(radians), z: spot.z + way * Math.cos(radians), turn: heading });
+    return beside(floor, {
+      x: spot.x + way * Math.sin(radians),
+      z: spot.z + way * Math.cos(radians),
+      turn: heading,
+    });
   };
   const footprint = (way: number, step: number): IAutoMovieFrameReference =>
     beside(along(way), { x: side(step) === "left" ? 0.1 : -0.1, z: 0.04 });
-  const hips = (way: number, y: number, distance: number = 0.04): Pick<IBeat, "root" | "named"> => ({
-    root: { frame: on(person), in: along(way), place: { x: 0, z: 0 }, facing: 0, spread: { distance, angle: 8 } },
-    named: [{ frame: on(person), in: stood(on(person), moment("start")), place: { y }, spread: { distance: 0.03, angle: 8 } }],
+  const hips = (
+    way: number,
+    y: number,
+    distance: number = 0.04,
+  ): Pick<IBeat, "root" | "named"> => ({
+    root: {
+      frame: on(person),
+      in: along(way),
+      place: { x: 0, z: 0 },
+      facing: 0,
+      spread: { distance, angle: 8 },
+    },
+    named: [
+      {
+        frame: on(person),
+        in: stood(on(person), moment("start")),
+        place: { y },
+        spread: { distance: 0.03, angle: 8 },
+      },
+    ],
   });
   // A longer step brings the hips lower.
   const lowered: number = -0.015 - 0.11 * stride ** 2;
   const swing: number = ((1 - SHARED) * seconds) / 2;
 
   return AutoMovieMotionPassage.course({
-    id, location, from,
-    contacts: [-1, 0, ...each].flatMap((step): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
+    id, from,
+    contacts: [-1, 0, ...each].flatMap((
+      step,
+    ): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const lands: string = step < 1 ? "begin" : `land${step}`;
       const sole: AutoMovieMotionPassage.ICourse.IContact = {
         a: step < 1 ? floor : footprint(gone(step), step),
@@ -91,7 +119,6 @@ export declare namespace sdkWalk {
   export interface IProps {
     readonly id: string;
     readonly person: string;
-    readonly location: IAutoMovieCompilerLocation;
 
     /** When the weight begins to leave the first foot. The person has stood still until then. */
     readonly from: IAutoMovieInstantReference;
@@ -121,5 +148,15 @@ const SHARED: number = 0.22;
 
 /** A moment of the walk. What is not stated of it is open. */
 function beat(name: string, arrives: number, more: Partial<IBeat>): IBeat {
-  return { name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [], ...more };
+  return {
+    name,
+    arrives,
+    sets: null,
+    turns: null,
+    root: null,
+    named: [],
+    joints: [],
+    free: [],
+    ...more,
+  };
 }

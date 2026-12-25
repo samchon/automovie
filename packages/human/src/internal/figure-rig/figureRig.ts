@@ -1,9 +1,18 @@
-import type { IAutoMovieModelProducts, IAutoMovieRigChannel, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieRigSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieRigChannel,
+  IAutoMovieRigJoint,
+  IAutoMovieRigLink,
+  IAutoMovieRigSite,
+} from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
+import { SKIN_PRESSED } from "./SKIN_PRESSED";
+import { chestChannel } from "./chestChannel";
 import { eyeSite } from "./eyeSite";
 import { figureChannels } from "./figureChannels";
 import { figureCouplings } from "./figureCouplings";
@@ -15,6 +24,7 @@ import { figureJoints } from "./figureJoints";
 import { figureLandmarks } from "./figureLandmarks";
 import { figureLinks } from "./figureLinks";
 import { figureMirror } from "./figureMirror";
+import { figureRelations } from "./figureRelations";
 import { figureShares } from "./figureShares";
 import { footSites } from "./footSites";
 import { handSites } from "./handSites";
@@ -22,33 +32,78 @@ import { regionSites } from "./regionSites";
 
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
- * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face
- * and the surfaces that touch.
+ * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face,
+ * the give of the breastbone, the mouths of speech, the surfaces that touch and what the
+ * arms keep from the trunk.
  *
  * Nobody measured a comfort, a speed or a stiffness of these joints, so none is stated.
  */
-export function figureRig(id: string, figure: IHumanFigure): IAutoMovieModelProducts["rig"] {
+export function figureRig(
+  id: string,
+  figure: IHumanFigure,
+): IAutoMovieModelProducts["rig"] {
   const { ENDS, SKIN } = AutoMovieHumanRigIds;
   const eyes = figureEyes(figure);
   const jaw = figureJaw(figure);
-  const girdles: readonly IFigureGirdle[] = FIGURE_SIDES.flatMap((side) => figureGirdle(figure, side) ?? []);
-  const links: readonly IAutoMovieRigLink[] = [...figureLinks(figure), ...girdles.map(({ link }) => link), ...eyes.links, ...jaw.links];
-  const joints: readonly IAutoMovieRigJoint[] = [...figureJoints(figure, girdles), ...eyes.joints, ...jaw.joints];
+  const girdles: readonly IFigureGirdle[] = FIGURE_SIDES.flatMap(
+    (side) => figureGirdle(figure, side) ?? [],
+  );
+  const links: readonly IAutoMovieRigLink[] = [
+    ...figureLinks(figure),
+    ...girdles.map(({ link }) => link),
+    ...eyes.links,
+    ...jaw.links,
+  ];
+  const joints: readonly IAutoMovieRigJoint[] = [
+    ...figureJoints(figure, girdles),
+    ...eyes.joints,
+    ...jaw.joints,
+  ];
   const own: readonly IAutoMovieRigSite[] = [
     ...FIGURE_SIDES.flatMap((side) => [...handSites(figure, side), ...footSites(figure.solids, side)]),
     ...eyeSite(figure),
   ];
-  const sites: readonly IAutoMovieRigSite[] = [...own, ...regionSites(figure, new Set(own.map((site) => site.id)))];
+  const sites: readonly IAutoMovieRigSite[] = [
+    ...own,
+    ...regionSites(figure, new Set(own.map((site) => site.id))),
+  ];
   const ends = figureEnds(joints, sites);
-  const channels: readonly IAutoMovieRigChannel[] = figureChannels(eyes.joints.length > 0);
+  const channels: readonly IAutoMovieRigChannel[] = [
+    ...figureChannels(eyes.joints.length > 0),
+    chestChannel(figure.solids),
+  ];
   return {
-    type: "rig", id, links, joints, sites, ends, channels,
-    couplings: [...figureCouplings(links), ...girdles.map(({ coupling }) => coupling), ...jaw.couplings],
-    shares: figureShares(),
-    carriers: [{ link: "hips", ends: [ENDS.leftHeel, ENDS.leftToes, ENDS.rightHeel, ENDS.rightToes] }],
-    symmetries: [figureMirror([links, joints, sites, ends].flatMap((parts) => parts.map((part) => part.id)), channels.map((channel) => channel.id))],
-    materials: [{ id: SKIN, friction: SKIN_FRICTION }],
+    type: "rig",
+    id,
+    links,
+    joints,
+    sites,
+    ends,
+    channels,
+    couplings: [
+      ...figureCouplings(links, figure.limits),
+      ...girdles.flatMap(({ coupling, whole }) => [coupling, whole]),
+      ...jaw.couplings,
+    ],
+    shares: figureShares(figure),
+    relations: figureRelations(figure, joints),
+    carriers: [
+      {
+        link: "hips",
+        ends: [ENDS.leftHeel, ENDS.leftToes, ENDS.rightHeel, ENDS.rightToes],
+      },
+    ],
+    symmetries: [
+      figureMirror(
+        [links, joints, sites, ends].flatMap((parts) =>
+          parts.map((part) => part.id),
+        ),
+        channels.map((channel) => channel.id),
+      ),
+    ],
+    materials: [{ id: SKIN, friction: SKIN_FRICTION, pressed: SKIN_PRESSED }],
     landmarks: figureLandmarks(figure),
+    sounds: Object.entries(AutoMovieHumanSounds).map(([id, values]) => ({ id, values })),
   };
 }
 

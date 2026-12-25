@@ -35,7 +35,7 @@ const frame = (body: number): IAutoMovieResolvedFrame => ({
 const stated = (
   id: string, from: number, to: number, bodies: readonly number[], statement: object, more: Partial<IAutoMovieResolvedStatement> = {},
 ): IAutoMovieResolvedStatement => ({
-  address: { path: [id], passes: [] }, location: { file: "case.ts", line: 1, column: 1 }, from, to, cuts: Int32Array.of(),
+  address: { path: [id], passes: [] }, from, to, cuts: Int32Array.of(),
   statement: { id, ...statement } as unknown as IAutoMovieResolvedStatement["statement"],
   frames: bodies.map(frame), bodies: Int32Array.of(), sets: [], statements: Int32Array.of(), moments: Int32Array.of(from, to), coordinates: [], rank: null,
   ...more,

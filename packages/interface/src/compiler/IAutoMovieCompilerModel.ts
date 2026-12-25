@@ -1,8 +1,4 @@
 import type {
-  AutoMovieHumanJointName,
-  AutoMovieHumanPoseChannel,
-  AutoMovieHumanoidRegion,
-  AutoMovieHumanoidSocket,
   AutoMovieModelMaterial,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
@@ -10,22 +6,17 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
-  IAutoMovieHumanInput,
   IAutoMovieModelArchives,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "..";
+import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
 
 /**
  * Demand independent projections of a declared or supplied model.
- *
- * @todo Waits for the engine to resolve joints by the identifiers a rig
- *   declares. Then a joint identifier, resolved to an index once, replaces the
- *   bone names here.
  */
 export interface IAutoMovieCompilerModel {
   /**
@@ -72,8 +63,9 @@ export interface IAutoMovieCompilerModel {
   /**
    * Derive a four-component tangent and handedness per vertex.
    *
-   * Refuse singular or nonconformal UV charts and conflicting frames at a
-   * shared vertex. An exported basis must agree with derivative shading.
+   * A triangle without area in the texture takes the tangent of its neighbours. A
+   * vertex whose triangles disagree on the frame has no single tangent, so the request
+   * fails there: split the vertex at the seam first.
    */
   tangents(
     request: IAutoMovieCompilerModel.ITangents,
@@ -108,7 +100,7 @@ export declare namespace IAutoMovieCompilerModel {
   /** A string selects the shared model id space. Other roots keep their tag. */
   export type ISource =
     | string
-    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | "human" | "skin" | "dressing">;
+    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">>;
 
   /** Typed selection or one-shot declaration. */
   export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
@@ -118,12 +110,8 @@ export declare namespace IAutoMovieCompilerModel {
   /** Additional inputs required by the state or material being measured. */
   export interface IArguments {
     readonly bodyMeasure: IAutoMovieCompilerModel.IBodyMeasure;
-    readonly control: IAutoMovieCompilerModel.IControl;
-    readonly kinematics: IAutoMovieCompilerModel.IKinematics;
-    readonly humanoidSite: IAutoMovieCompilerModel.IHumanoidSite;
-    readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
+    readonly site: IAutoMovieCompilerModel.ISite;
     readonly appearance: IAutoMovieCompilerModel.IAppearance;
-    readonly dressed: IAutoMovieCompilerModel.IDressed;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
     readonly surface: IAutoMovieCompilerModel.ISurface;
@@ -139,58 +127,27 @@ export declare namespace IAutoMovieCompilerModel {
     readonly name: keyof IAutoMovieBodyMeasure;
   }
 
-  export interface IControl {
-    readonly path: AutoMovieHumanPoseChannel;
-    readonly pose: IAutoMovieHumanInput.IPose;
-  }
-
-  /** Select one material frame from the measured side of the body. */
-  export interface IHumanoidSite {
+  /** One place of a body whose generator measures its places one by one. */
+  export interface ISite {
     /**
-     * Select a measured socket or region. Refuse missing measurements.
-     * A palm bearing places a flat support through the mid-hand while
-     * clearing the fixed thumb root. Moving digits still require a pose.
+     * Name under which the generator measures the place. A name that it does not have,
+     * and a place whose measures are missing, are refused.
      */
-    readonly site:
-      | AutoMovieHumanoidSocket
-      | AutoMovieHumanoidRegion
-      | "palmBearingLeft"
-      | "palmBearingRight";
-  }
-
-  /** Pose the measured modules on the canonical rig. */
-  export interface IPolygonModules {
-    /** Sparse canonical pose. Omit to request the T-pose bind. */
-    readonly pose?: IAutoMoviePose;
+    readonly site: string;
   }
 
   /** Apply the subject's surface choices to the neutral skin. */
   export interface IAppearance {
     /**
-     * Square skin image edge in pixels. Refuse an image too small for the
-     * face charts. Changing this size leaves the anatomical bind unchanged.
+     * Square skin image edge in pixels. Where the face does not fit into it, the image
+     * is drawn larger. An edge that is no positive whole number gives the default. A
+     * warning tells either. Changing this size leaves the anatomical bind unchanged.
      *
      * @minimum 1
      * @multipleOf 1
      * @default 4096
      */
     readonly size?: number;
-  }
-
-  export interface IKinematics {
-    readonly pose: IAutoMovieHumanInput.IPose;
-    /**
-     * Request these joint frames or omit for the full skeleton.
-     *
-     * Require observed pivots, parents and frame references for the requested
-     * chains and validate all supplied pose channels. An unrelated branch,
-     * bind registration and skin measurements are not prerequisites.
-     */
-    readonly joints?: readonly AutoMovieHumanJointName[];
-  }
-
-  export interface IDressed {
-    readonly pose: IAutoMovieHumanInput.IPose;
   }
 
   export interface ISection {
@@ -241,17 +198,19 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
+    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "site" | "polygon" | "polygonBind" | "polygonModules"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">
         : Name extends "rig"
-          ? IAutoMovieCompilerModel.IInput<"human" | "skin">
+          ? IAutoMovieCompilerModel.IInput<Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">>
           : Name extends "cut"
             ? IAutoMovieCompilerModel.IInput<"garment">
-            : Name extends "wearer" | "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
-              ? IAutoMovieCompilerModel.IInput<"dressing">
-              : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+            : Name extends "wearer"
+              ? IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">>
+              : Name extends "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
+                ? IAutoMovieCompilerModel.IInput<"dressing">
+                : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 
   /** One product discriminator, independent of the source's spelling. */
   export interface ISelection<Name extends keyof IAutoMovieModelProducts> {

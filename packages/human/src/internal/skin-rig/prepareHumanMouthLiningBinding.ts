@@ -1,13 +1,14 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { foldHumanArch } from "../head/mouth-construction/foldHumanArch";
+import { humanCrownReach } from "../head/mouth-construction/humanCrownReach";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { HUMAN_MOUTH_FLOOR } from "./HUMAN_MOUTH_FLOOR";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
-import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Prepare where a point of the mouth's lining is bound.
@@ -25,7 +26,7 @@ import { smoothstep5 } from "./smoothstep5";
  * bound above the plane has none of the jaw. The bed of the lower gum and the
  * lining before the incisors' lingual faces are all the jaw's. The rest is the
  * floor of the mouth and the soft tissue beside it, of which the jaw's share
- * falls towards the throat (`HUMAN_MOUTH_FLOOR`), as in the skin beneath it.
+ * falls towards the throat (`FLOOR`), as in the skin beneath it.
  * The share runs from the one to the other within `FADE` lengths of the arch. The lining of
  * the vestibule, between the lips and cheeks and the arches' outer faces, and
  * the cheeks' behind the last molars, is free: the skin's preparation fills it
@@ -49,9 +50,11 @@ export function prepareHumanMouthLiningBinding(
   share: number;
   bound: boolean;
 } {
-  const teethInput: readonly IAutoMovieHumanToothPlacement[] = mouth.teeth;
-  const upper: Float64Array = lingualLine(teethInput, "upper");
-  const lower: Float64Array = lingualLine(teethInput, "lower");
+  // The binding has one form for both sides.
+  const upperRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(mouth.teeth, "upper");
+  const lowerRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(mouth.teeth, "lower");
+  const upper: Float64Array = lingualLine(upperRow);
+  const lower: Float64Array = lingualLine(lowerRow);
   const contact: Float64Array = Float64Array.from(mouth.contact);
   const height: ReturnType<typeof prepareHumanOcclusalHeight> =
     prepareHumanOcclusalHeight(mouth, contact);
@@ -68,9 +71,9 @@ export function prepareHumanMouthLiningBinding(
   // the same bone, including its buccal edge over the attached gum.
   const cover: number = HUMAN_MOUTH_PRIOR_MUCOSA / 2;
   const clearance: number = cover + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const upperTeeth: Float64Array = packTeeth(teethInput, "upper", clearance);
-  const lowerTeeth: Float64Array = packTeeth(teethInput, "lower", clearance);
-  const arch: IArch | null = measureLowerArch(teethInput);
+  const upperTeeth: Float64Array = packTeeth(upperRow, clearance);
+  const lowerTeeth: Float64Array = packTeeth(lowerRow, clearance);
+  const arch: IArch | null = measureLowerArch(lowerRow);
   const floor: (x: number) => number = prepareFloor(arch);
   // Without a lower arch there is no bed.
   const fade: number = FADE * (arch?.length ?? 1);
@@ -94,7 +97,9 @@ export function prepareHumanMouthLiningBinding(
       };
     const soft: number = px >= lingual ? 1 : floor(px);
     const bed: number =
-      soft === 1 ? 1 : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / fade);
+      soft === 1
+        ? 1
+        : 1 - AutoMovieGeometryUnitStepOperations.smootherstepClamped(bedDistance(lowerTeeth, px, py, z) / fade);
     return {
       share: soft + bed * (1 - soft),
       bound:
@@ -145,16 +150,14 @@ interface IArch {
   length: number;
 }
 
-function measureLowerArch(teeth: readonly IAutoMovieHumanToothPlacement[]): IArch | null {
-  const lower: readonly IAutoMovieHumanToothPlacement[] = teeth.filter(
-    (t: IAutoMovieHumanToothPlacement): boolean =>
-      t.jaw === "lower" && t.neck[2] > 0,
-  );
+function measureLowerArch(
+  lower: readonly IAutoMovieHumanToothPlacement[],
+): IArch | null {
   const first: IAutoMovieHumanToothPlacement | undefined = lower[0];
   const last: IAutoMovieHumanToothPlacement | undefined =
     lower[lower.length - 1];
   if (first === undefined || last === undefined) return null;
-  const front: number = first.neck[0] + first.axis[0] * first.crown.height;
+  const front: number = first.neck[0] + first.axis[0] * humanCrownReach(first.crown);
   const back: number =
     last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
   return { front, length: front - back };
@@ -164,35 +167,26 @@ function measureLowerArch(teeth: readonly IAutoMovieHumanToothPlacement[]): IArc
 function prepareFloor(arch: IArch | null): (x: number) => number {
   if (arch === null) return (): number => 1;
   const { front, length }: IArch = arch;
-  return (x: number): number => {
-    const depth: number = (front - x) / length;
-    let [from, share]: readonly [number, number] = HUMAN_MOUTH_FLOOR[0]!;
-    if (depth <= from) return share;
-    for (const [to, next] of HUMAN_MOUTH_FLOOR) {
-      if (depth < to)
-        return share + ((next - share) * (depth - from)) / (to - from);
-      from = to;
-      share = next;
-    }
-    return share;
-  };
+  return (x: number): number =>
+    1 - AutoMovieGeometryUnitStepOperations.smootherstepClamped((front - x) / (FLOOR * length));
 }
+
+/**
+ * Where the floor of the mouth no longer follows the jaw, in lengths of the lower
+ * arch behind the incisors' edge.
+ *
+ * ESTIMATE: the root of the tongue and the hyoid bone, to which the floor's muscles
+ * run from the mandible.
+ */
+const FLOOR: number = 1.6;
 
 function packTeeth(
   teeth: readonly IAutoMovieHumanToothPlacement[],
-  jaw: "upper" | "lower",
   clearance: number,
 ): Float64Array {
-  let count: number = 0;
-  for (let i: number = 0; i < teeth.length; ++i) {
-    const t: IAutoMovieHumanToothPlacement = teeth[i]!;
-    if (t.jaw === jaw && t.neck[2] > 0) ++count;
-  }
-  const packed: Float64Array = new Float64Array(9 * count);
+  const packed: Float64Array = new Float64Array(9 * teeth.length);
   let o: number = 0;
-  for (let i: number = 0; i < teeth.length; ++i) {
-    const t: IAutoMovieHumanToothPlacement = teeth[i]!;
-    if (t.jaw !== jaw || t.neck[2] <= 0) continue;
+  for (const t of teeth) {
     packed[o] = t.neck[0];
     packed[o + 1] = t.neck[1];
     packed[o + 2] = t.neck[2];
@@ -232,13 +226,8 @@ function attached(
  */
 function lingualLine(
   teeth: readonly IAutoMovieHumanToothPlacement[],
-  jaw: "upper" | "lower",
 ): Float64Array {
   const faces: number[][] = teeth
-    .filter(
-      (t: IAutoMovieHumanToothPlacement): boolean =>
-        t.jaw === jaw && t.neck[2] > 0,
-    )
     .map((t: IAutoMovieHumanToothPlacement): number[] => [
       t.neck[0] - (t.out[0] * t.crown.depth) / 2,
       t.neck[2] - (t.out[2] * t.crown.depth) / 2,

@@ -6,7 +6,7 @@ Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic
 
 Use one definition per subject or action, and vary it through parameters or a seed. A catalog case uses the same definition and parameters as the scene it verifies.
 
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, and give any state outside motion an explicit owner. Start a continuation from the prior film's final state snapshots.
+Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, and give any state outside motion an explicit owner. Continue an earlier passage through `continues` of `compiler.staging.compile`.
 
 ## Places
 
@@ -14,7 +14,7 @@ Build a place as [environments](../3d-modeling/environments.md) sets out. A piec
 
 Merge the views its spaces publish before the production's own, so a production view of the same name replaces the published one.
 
-Actors who use overlapping floors or cross between supports cite the walkable surfaces they stand on in their staged support windows.
+Actors who use overlapping floors or cross between supports cite the walkable surface that bears them at each moment.
 
 ## Shots and films
 
@@ -22,7 +22,7 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the [compiler](sdk.md#compiler)'s `film` facade and play it by the published camera and timeline.
 
-- Return each performer's scene path in `inspectionPerformance` from the film's `create`. When the film has a Human performer, also return the compiled performance as `humanPerformance`, and pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check a film without one through [`motion.audit.continuity`](../production/checks.md#acting-rhythm-checks).
+- Supply the drawn model of each staged body in `playback.bodies`, bound to its rig.
 - Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, after `apply`, or its feed layers stay empty.
 - Implement `seekShot` for transitions in `playback`.
 
@@ -32,6 +32,6 @@ Move modules that workspace productions share to `packages/<name>` with their un
 
 ## Documenting source
 
-Beside each authored value and relied-on default, name the fact or decision it realizes, and refer to that decision from dependent values. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage.
+Beside each authored value and relied-on default, name the fact or decision it realizes, and refer to that decision from dependent values. Explain a staging choice that changes how a beat reads. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage.
 
 Write doc comments under the [writing rules](../prompting/documentation.md).

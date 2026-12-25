@@ -9,11 +9,10 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
+import { HAT_COLORS } from "./HAT_COLORS";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
-
-type Dimension = AutoMovieArchetypeHat.Dimension;
 
 /**
  * A baseball cap standing on its crown's rim, an arched visor toward `+Z`.
@@ -45,9 +44,13 @@ export function createBaseballCap(
     build.outline[build.pinch] ?? middle;
   const climb = (rise: number) => scaled(build.arch * rise, visor);
   const edge = (reach: number) => sum(rim, scaled(reach, visor));
-  const round = (y: typeof height | typeof wall | 0, radius: typeof rim | typeof inside) =>
+  const round = (
+    y: typeof height | typeof wall | 0,
+    radius: typeof rim | typeof inside,
+  ) =>
     ({ y, radius });
-  const look = { color: "#27496d", surface: "fabric" } as const;
+  const { hat: color } = { ...HAT_COLORS.baseballCap, ...params.colors };
+  const look = { color, surface: "fabric" } as const;
   return {
     type: "model",
     location: params.location,
@@ -76,7 +79,7 @@ export function createBaseballCap(
       }),
       constraints: [
         {
-          terms: { depth: 1, thickness: -4 },
+          terms: { depth: 1, thickness: -2 },
           minimum: 0,
           reason: "The crown wall leaves room for a head.",
         },
@@ -86,7 +89,7 @@ export function createBaseballCap(
           reason: "The crown rises above the visor.",
         },
         {
-          terms: { height: 1 - build.side, thickness: -2 },
+          terms: { height: 1 - build.side, thickness: -1 },
           minimum: 0,
           reason: "The dome closes over the crown's side.",
         },
@@ -122,7 +125,10 @@ export function createBaseballCap(
               const low = climb(rise);
               const high = sum(low, thickness);
               const tip = edge(reach);
-              const at = (z: typeof seam | typeof tip, y: typeof low | typeof high) =>
+              const at = (
+                z: typeof seam | typeof tip,
+                y: typeof low | typeof high,
+              ) =>
                 ({ part: null, turn: { y: turn }, reach: { y, z } }) as const;
               return [at(seam, low), at(tip, low), at(tip, high), at(seam, high)];
             },
@@ -131,12 +137,14 @@ export function createBaseballCap(
         ...look,
       },
     ],
+    // The visor is sewn into the crown's cloth.
+    fits: [{ parts: ["side", "visor"], depth: scaled(0.5, thickness) }],
     connections: [
       { parent: { part: null, offset: { y: wall } }, child: { part: "crown" } },
     ],
     sites: touching([
       ...([
-        ["hold", { ...pinched, turn: -pinched.turn }],
+        ["grip", { ...pinched, turn: -pinched.turn }],
         ["leftBrim", pinched],
         ["frontBrim", middle],
       ] as const).map(([id, { turn, reach, rise }]) =>
@@ -152,7 +160,7 @@ export function createBaseballCap(
           thickness,
         ),
       ),
-      ...hatSeat(inside),
+      ...hatSeat(inside, build.palm),
     ]),
     physics: {
       mass: quantity("mass"),
@@ -161,3 +169,5 @@ export function createBaseballCap(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeHat.Dimension;

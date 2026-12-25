@@ -270,7 +270,7 @@ describe("published cut", () => {
           return {
             ...entry,
             trim: {
-              type: "seconds", location: entry.location,
+              type: "seconds",
               start: index === 0 ? 0 : 2, duration: index === 0 ? 0.6 : 0.4,
             },
           };
@@ -418,6 +418,21 @@ describe("render checkpoint resume", () => {
       assert.deepEqual(reused.frames, resumed.frames);
       assert.equal(reused.source.sha256, resumed.source.sha256);
       assert.deepEqual(await fs.readFile(host.video), previous);
+
+      // A damaged stored frame is drawn again, and the film is the same.
+      steer.unavailable = false;
+      const kept: string = path.join(reused.checkpoint.directory, "frame-1.bin");
+      await fs.appendFile(kept, "corruption");
+      const repaired = await renderVideoImplementation(input, host.run);
+      assert.ok(repaired.success);
+      const set: string = kept.replace(".bin", ".damaged");
+      const told = repaired.warnings?.find(({ path }) => path === "delivery.checkpoint");
+      assert.equal(told?.value, set);
+      const redone = await host.readReport();
+      assert.deepEqual(attempted, [0.25]);
+      assert.deepEqual(redone.checkpoint.redrawn, [{ file: set, reason: told?.reason }]);
+      assert.ok(redone.findings.includes(told?.reason));
+      assert.deepEqual(await fs.readFile(host.video), previous);
     });
   });
 });
@@ -432,6 +447,8 @@ describe("lip-sync findings", () => {
     lagMilliseconds: 250,
     correlation: 0.9,
     samples: 12,
+    unread: 0,
+    constant: null,
     verdict: "fail",
   };
 
@@ -464,13 +481,15 @@ describe("lip-sync findings", () => {
             lagMilliseconds: 0,
             correlation: 0.1,
             samples: 12,
+            unread: 2,
+            constant: null,
             verdict: "inconclusive",
           },
           {
             line: "hum",
             actor: "ann",
             status: "unmeasured",
-            reason: "envelope-jaw",
+            reason: "voice-not-staged",
           },
         ]),
         host.run,
@@ -482,7 +501,7 @@ describe("lip-sync findings", () => {
         listed.sound.lipSync.map((entry: IAutoMovieDialogueLipSync): string =>
           entry.status === "measured" ? entry.verdict : entry.reason,
         ),
-        ["inconclusive", "envelope-jaw"],
+        ["inconclusive", "voice-not-staged"],
       );
     });
   });
@@ -582,7 +601,8 @@ describe("render delivery", () => {
           report.status,
           report.video,
           report.source.sha256,
-          report.delivery.streams.audio.type,
+          report.delivery.streams.audio,
+          report.delivery.expected.sounds,
           report.delivery.findings[0].outcome,
           report.profile,
         ],
@@ -590,7 +610,8 @@ describe("render delivery", () => {
           "published",
           "film.mp4",
           host.sha256(host.silent()),
-          "missing",
+          [],
+          [],
           "drawn",
           [],
         ],
@@ -1014,7 +1035,7 @@ describe("render delivery", () => {
         /audio: The decoded stream does not cover the commissioned presentation/u,
       );
       assert.equal(
-        (await host.readReport()).delivery.streams.audio.end.ticks,
+        (await host.readReport()).delivery.streams.audio[0].end.ticks,
         36_000,
       );
       assert.deepEqual(await fs.readFile(host.video), host.soundtrack(750));
@@ -1031,8 +1052,8 @@ describe("render delivery", () => {
           approved.status,
           approved.delivery.findings[1].outcome,
           approved.delivery.findings[1].firstOutputFrame,
-          approved.delivery.streams.audio.end.ticks,
-          approved.delivery.streams.audio.trailingPadding,
+          approved.delivery.streams.audio[0].end.ticks,
+          approved.delivery.streams.audio[0].trailingPadding,
         ],
         ["published", "intentional", undefined, 48_000, 24_000],
       );
@@ -1262,8 +1283,6 @@ describe("control channels", () => {
             }),
           );
         },
-        // No sound list, so the dialogue mouths are never handed.
-        speak: async (): Promise<void> => {},
         // No --flow, so no forward flow is measured.
         flow: async (): Promise<never> => {
           throw new Error("measured flow without --flow");
@@ -1581,8 +1600,6 @@ describe("transparent layer", () => {
               }),
             );
           },
-          // No sound list, so the dialogue mouths are never handed.
-          speak: async (): Promise<void> => {},
           // No --flow, so no forward flow is measured.
           flow: async (): Promise<never> => {
             throw new Error("measured flow without --flow");

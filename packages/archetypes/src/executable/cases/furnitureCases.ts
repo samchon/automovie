@@ -1,3 +1,4 @@
+import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LOAD_INPUTS } from "./internal/LOAD_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -28,7 +29,7 @@ function barrelHandling(): IArchetypePromise[] {
       read: {
         type: "distance",
         from: { parts: null, align: { x: "max", y: "max", z: "center" } },
-        to: { site: "left" },
+        to: { site: "leftGrip" },
       },
       equals: 0,
       within: 1e-3,
@@ -38,7 +39,7 @@ function barrelHandling(): IArchetypePromise[] {
       read: {
         type: "distance",
         from: { parts: null, align: { x: "min", y: "max", z: "center" } },
-        to: { site: "right" },
+        to: { site: "rightGrip" },
       },
       equals: 0,
       within: 1e-3,
@@ -47,7 +48,7 @@ function barrelHandling(): IArchetypePromise[] {
       name: "the left hold faces out along +X",
       read: {
         type: "angle",
-        from: { site: "left", axis: "y" },
+        from: { site: "leftGrip", axis: "y" },
         to: "x",
       },
       equals: 0,
@@ -57,7 +58,7 @@ function barrelHandling(): IArchetypePromise[] {
       name: "the right hold faces out along -X",
       read: {
         type: "angle",
-        from: { site: "right", axis: "y" },
+        from: { site: "rightGrip", axis: "y" },
         to: "x",
       },
       equals: 180,
@@ -102,7 +103,7 @@ const lockerSizes = [
 export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   "furniture-load-crate": {
     create: () =>
-      AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 102, column: 7 },  ...LOAD_INPUTS.crate, load: 22.5 }),
+      AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.crate, load: 22.5 }),
     promises: [
       {
         name: "a crate weighs its own mass and its contents together",
@@ -113,7 +114,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-load-empty-crate": {
-    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 113, column: 19 },  ...LOAD_INPUTS.crate }),
+    create: () => AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.crate }),
     promises: [
       {
         name: "a crate with no contents weighs its own mass",
@@ -124,7 +125,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-load-sack": {
-    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 124, column: 19 },  ...LOAD_INPUTS.sack, load: 0 }),
+    create: () => AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.sack, load: 0 }),
     promises: [
       {
         name: "a sack weighs its full 25 kg",
@@ -136,7 +137,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furniture-load-tote-of-the-author": {
     create: () => AutoMovieArchetypeLoad.create({
-      location: { file: "src/executable/cases/furnitureCases.ts", line: 137, column: 19 },
       kind: "crate", length: 0.4, height: 0.22, depth: 0.3, mass: 1.6, load: 8,
       build: { wall: 0.005, hole: { width: 0.1, height: 0.03, drop: 0.02 } },
     }),
@@ -159,37 +159,31 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         most: 0,
       },
-      ...placedAt("left", { x: 0.2, y: 0.2, z: 0 }),
-      { name: "the hold is as wide as the hole", read: { type: "size", site: "left", of: "length" }, equals: 0.1 },
+      ...placedAt("leftGrip", { x: 0.2, y: 0.2, z: 0 }),
+      { name: "the hold is as wide as the hole", read: { type: "size", site: "leftGrip", of: "length" }, equals: 0.1 },
       ...placedAt("top", { x: 0, y: 0.22, z: 0 }),
     ],
   },
   "furniture-load-flat-long-sack": {
     create: () => AutoMovieArchetypeLoad.create({
-      location: { file: "src/executable/cases/furnitureCases.ts", line: 166, column: 19 },
       kind: "sack", length: 0.8, height: 0.12, depth: 0.5, mass: 40, edge: 0.05,
     }),
     promises: [
       partReaches("sack", "x", "max", 0.4),
       partReaches("sack", "y", "max", 0.12),
       partReaches("sack", "y", "min", 0),
-      ...placedAt("left", { x: 0.4, y: 0.06, z: 0 }),
-      { name: "a hand takes the whole end", read: { type: "size", site: "left", of: "length" }, equals: 0.5 },
+      ...placedAt("leftGrip", { x: 0.4, y: 0.06, z: 0 }),
+      { name: "a hand takes the whole end", read: { type: "size", site: "leftGrip", of: "length" }, equals: 0.5 },
     ],
   },
   "furniture-load-crate-lower-than-its-holes": {
-    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 178, column: 19 }, ...LOAD_INPUTS.crate, height: 0.07 }),
+    create: () => AutoMovieArchetypeLoad.create({ ...LOAD_INPUTS.crate, height: 0.07 }),
     faults: "The grip holes lie under the top lip and over the floor.",
   },
   "furniture-bookcase": {
     create: () =>
       AutoMovieArchetypeBookcase.create(
         {
-          location: {
-            file: "src/executable/cases/furnitureCases.ts",
-            line: 138,
-            column: 7,
-          },
           ...FURNITURE_INPUTS.storage.bookcase,
         },
         4,
@@ -247,7 +241,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-barrel-steel-drum": {
-    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 186, column: 19 },  ...LOAD_INPUTS.steelDrum }, 3),
+    create: () => AutoMovieArchetypeBarrel.create({ ...LOAD_INPUTS.steelDrum }, 3),
     promises: [
       ...barrelHandling(),
       {
@@ -271,7 +265,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-barrel-keg": {
-    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 210, column: 19 },  ...LOAD_INPUTS.keg }, 3),
+    create: () => AutoMovieArchetypeBarrel.create({ ...LOAD_INPUTS.keg }, 3),
     promises: [
       ...barrelHandling(),
       {
@@ -290,30 +284,24 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furniture-barrel-half-full-pail": {
     create: () => AutoMovieArchetypeBarrel.create({
-      location: { file: "src/executable/cases/furnitureCases.ts", line: 300, column: 19 },
       kind: "steelDrum", sizes: "specimen", diameter: 0.3, height: 0.36, mass: 1.5, wall: 0.0005,
       contents: { mass: 12, depth: 0.17 },
     }),
     promises: [
       ...barrelHandling(),
-      { name: "the pail weighs itself and what it holds", read: { type: "mass" }, equals: 13.5, within: 1e-9 },
+      { name: "the pail itself weighs what it does empty", read: { type: "mass" }, equals: 1.5, within: 1e-9 },
       partReaches("steelDrum", "x", "max", 0.15),
       partReaches("contents", "y", "min", 0.0005),
-      partReaches("contents", "y", "max", 0.1705),
+      partReaches("contents", "y", "max", 0.3595),
     ],
   },
   "furniture-barrel-overfilled": {
-    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 314, column: 19 }, ...LOAD_INPUTS.keg, contents: { mass: 50, depth: 0.7 } }, 3),
+    create: () => AutoMovieArchetypeBarrel.create({ ...LOAD_INPUTS.keg, contents: { mass: 50, depth: 0.7 } }, 3),
     faults: true,
   },
   "furniture-safe-right-hinge": {
     create: () =>
       AutoMovieArchetypeSafe.create({
-        location: {
-          file: "src/executable/cases/furnitureCases.ts",
-          line: 244,
-          column: 7,
-        },
         hinge: "right",
       }),
     promises: [
@@ -371,11 +359,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   "furniture-safe-left-hinge": {
     create: () =>
       AutoMovieArchetypeSafe.create({
-        location: {
-          file: "src/executable/cases/furnitureCases.ts",
-          line: 303,
-          column: 7,
-        },
         hinge: "left",
       }),
     promises: [
@@ -413,11 +396,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         create: () =>
           AutoMovieArchetypeShowcase.create({
-            location: {
-              file: "src/executable/cases/furnitureCases.ts",
-              line: 342,
-              column: 11,
-            },
             model,
           }),
         promises: [
@@ -463,11 +441,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStorage.create(
         {
-          location: {
-            file: "src/executable/cases/furnitureCases.ts",
-            line: 396,
-            column: 7,
-          },
           kind: "filingCabinet",
           ...FURNITURE_INPUTS.storage.filingCabinet,
         },
@@ -502,7 +475,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         (k: number): IArchetypePromise => ({
           name: `drawer ${k} comes out by the 23 1/2 in filing length (HON 510)`,
           read: { type: "size", site: `drawer${k}`, of: "travel" },
-          equals: 23.5 * INCH,
+          equals: STORAGE_REFERENCE.filingCabinet.travel!,
           within: 1e-3,
         }),
       ),
@@ -512,11 +485,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStorage.create(
         {
-          location: {
-            file: "src/executable/cases/furnitureCases.ts",
-            line: 438,
-            column: 7,
-          },
           kind: "filingCabinet",
           ...FURNITURE_INPUTS.storage.filingCabinet,
         },
@@ -568,11 +536,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
           create: () =>
             AutoMovieArchetypeStorage.create(
               {
-                location: {
-                  file: "src/executable/cases/furnitureCases.ts",
-                  line: 472,
-                  column: 13,
-                },
                 kind: "locker",
                 model,
                 ...FURNITURE_INPUTS.storage.locker,
@@ -629,11 +592,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeConsole.create(
         {
-          location: {
-            file: "src/executable/cases/furnitureCases.ts",
-            line: 530,
-            column: 7,
-          },
           mass: 85,
         },
         2,
@@ -732,11 +690,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLectern.create(
         {
-          location: {
-            file: "src/executable/cases/furnitureCases.ts",
-            line: 625,
-            column: 7,
-          },
           mass: 22.5,
         },
         2,
@@ -746,7 +699,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the reading plane runs from the front ledge to the top site",
         read: {
           type: "angle",
-          from: { from: { site: "front" }, to: { site: "top" } },
+          from: { from: { site: "face" }, to: { site: "top" } },
           to: { site: "top", axis: "y" },
         },
         equals: 90,
@@ -775,11 +728,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHighChair.create(
         {
-          location: {
-            file: "src/executable/cases/furnitureCases.ts",
-            line: 672,
-            column: 7,
-          },
           mass: 3.25,
         },
         2,

@@ -1,5 +1,5 @@
+import { REMOTE_MODELS } from "../../internal/handheld-electronics/REMOTE_MODELS";
 import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
@@ -14,23 +14,17 @@ import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
-const location = {
-  file: "src/executable/cases/ownDeviceCases.ts",
-  line: 17,
-  column: 18,
-} as const;
-
 /** A screen as large as this share of the case. */
 const screenSize = (width: number, depth: number): readonly IArchetypePromise[] => [
   {
     name: "the screen is as wide as the display",
-    read: { type: "size", site: "screen", of: "width" },
+    read: { type: "size", site: "face", of: "width" },
     equals: width,
     within: 1e-9,
   },
   {
     name: "the screen is as high as the display",
-    read: { type: "size", site: "screen", of: "depth" },
+    read: { type: "size", site: "face", of: "depth" },
     equals: depth,
     within: 1e-9,
   },
@@ -42,7 +36,6 @@ const phone = (
   build: Partial<AutoMovieArchetypePhone.IBuild> = {},
 ) =>
   AutoMovieArchetypePhone.create({
-    location,
     sizes: "specimen",
     width: 0.068,
     height: 0.15,
@@ -53,8 +46,8 @@ const phone = (
       glass: 0.12,
       corner: 0.1,
       display: { width: 0.9, height: 0.9 },
-      lens: { y: 0.88, diameter: 0.2 },
-      sideButton: { at: 0.6, length: 0.09, breadth: 0.4, depth: 0.2, travel: 0.1 },
+      lens: { y: 0.88, diameter: 0.2, glass: 0.94 },
+      sideButton: { at: 0.6, length: 0.09, breadth: 0.4, depth: 0.2, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
       ...build,
     },
   });
@@ -64,7 +57,6 @@ const camera = (
   changes: Partial<Record<AutoMovieArchetypeCamera.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeCamera.create({
-    location,
     sizes: "specimen",
     width: 0.115,
     height: 0.07,
@@ -75,7 +67,7 @@ const camera = (
     build: {
       shoulder: 0.9,
       lens: { diameter: 0.6, glass: 0.8, set: 0.4 },
-      shutter: { diameter: 0.5, depth: 0.15, travel: 0.05 },
+      shutter: { diameter: 0.5, depth: 0.15, travel: 0.05, key: 0.9, room: 1.2 },
       display: { width: 0.6, height: 0.75 },
       viewfinder: { x: 0.25, y: 0.93, width: 0.1, height: 0.06 },
     },
@@ -86,7 +78,6 @@ const tablet = (
   changes: Partial<Record<AutoMovieArchetypeTablet.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeTablet.create({
-    location,
     sizes: "specimen",
     width: 0.16,
     height: 0.24,
@@ -96,9 +87,9 @@ const tablet = (
     build: {
       glass: 0.2,
       corner: 0.05,
-      display: { width: 0.85, height: 0.9 },
+      display: { width: 0.85, height: 0.9, corner: 0.02 },
       lens: { x: 0.4, y: 0.93, diameter: 0.06 },
-      topButton: { at: -0.3, length: 0.1, breadth: 0.4, depth: 0.25, travel: 0.1 },
+      topButton: { at: -0.3, length: 0.1, breadth: 0.4, depth: 0.25, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
     },
   });
 
@@ -108,7 +99,6 @@ const remote = (
   keys: Partial<AutoMovieArchetypeRemote.IBuild["keys"]> = {},
 ) =>
   AutoMovieArchetypeRemote.create({
-    location,
     sizes: "specimen",
     width: 0.045,
     height: 0.17,
@@ -131,7 +121,6 @@ const radio = (
   build: Partial<AutoMovieArchetypeRadio.IBuild> = {},
 ) =>
   AutoMovieArchetypeRadio.create({
-    location,
     sizes: "specimen",
     width: 0.055,
     height: 0.11,
@@ -139,7 +128,7 @@ const radio = (
     mass: 0.25,
     ...changes,
     build: {
-      talk: { at: 0.6, length: 0.25, breadth: 0.4, depth: 0.12, travel: 0.05 },
+      talk: { at: 0.6, length: 0.25, breadth: 0.4, depth: 0.12, travel: 0.05, plate: 1.3, opening: 1.05, room: 1.2 },
       antenna: { x: -0.3, diameter: 0.16, length: 0.8 },
       volume: { x: 0.3, diameter: 0.2, height: 0.1, travel: 180 },
       channel: { x: 0.02, diameter: 0.22, height: 0.07, travel: 330 },
@@ -174,7 +163,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-phone-with-its-lens-over-the-edge": {
-    create: () => phone({}, { lens: { y: 0.97, diameter: 0.2 } }),
+    create: () => phone({}, { lens: { y: 0.97, diameter: 0.2, glass: 0.94 } }),
     faults: "touch or cross",
   },
   "device-camera-of-an-own-size": {
@@ -203,11 +192,11 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-camera-x100vi-viewfinder": {
-    create: () => AutoMovieArchetypeCamera.create({ location, model: "x100vi" }),
+    create: () => AutoMovieArchetypeCamera.create({ model: "x100vi" }),
     promises: [
       {
         name: "the window lies over the screen",
-        read: { type: "distance", from: { site: "screen" }, to: { site: "viewfinder" }, along: "y" },
+        read: { type: "distance", from: { site: "face" }, to: { site: "viewfinder" }, along: "y" },
         least: 0.03,
       },
     ],
@@ -262,11 +251,11 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-remote-button-pressed": {
-    create: () => AutoMovieArchetypeRemote.create({ location, model: "siri" }),
+    create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
     state: travelEndState("button"),
     promises: [
-      partReaches("buttonCap", "z", "max", (0.5 - AutoMovieArchetypeRemote.BUILD.travel) * 0.00925),
-      partReaches("key0Cap", "z", "max", 0.00925 / 2),
+      partReaches("buttonCap", "z", "max", (0.5 - AutoMovieArchetypeRemote.BUILD.travel) * REMOTE_MODELS.siri.thickness),
+      partReaches("key0Cap", "z", "max", REMOTE_MODELS.siri.thickness / 2),
     ],
   },
   "device-remote-with-touching-keys": {
@@ -308,11 +297,9 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
       radio({}, { volume: { x: 0.4, diameter: 0.2, height: 0.1, travel: 180 } }),
     faults: "volumeKnob reaches",
   },
-  "device-dispatch-own-remote": {
+  "device-remote-of-the-stock-build": {
     create: () =>
-      AutoMovieArchetypeDevice.create({
-        location,
-        kind: "remote",
+      AutoMovieArchetypeRemote.create({
         sizes: "specimen",
         width: 0.05,
         height: 0.15,

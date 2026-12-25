@@ -9,7 +9,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { shutUntil } from "../rig-ties/shutUntil";
+import { OVERHEAD_BIN_BUILD } from "./OVERHEAD_BIN_BUILD";
+import { OVERHEAD_BIN_COLORS } from "./OVERHEAD_BIN_COLORS";
 import { OVERHEAD_BIN_UNITS } from "./OVERHEAD_BIN_UNITS";
 
 type Dimension = AutoMovieArchetypeOverheadBin.Dimension;
@@ -18,9 +22,6 @@ type Outline = readonly IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelOutlinePoint,
   Dimension
 >[];
-
-const SHELL: string = "#e4e2dc";
-const DOOR: string = "#d6d3cc";
 
 const ENDS = [
   { name: "left", sign: -0.5 },
@@ -34,9 +35,8 @@ const ENDS = [
  * Every outline is a side view: local X runs forward, local Y up and the
  * thickness across the bin, so left (`+X` of the model) is local `-Z`.
  *
- * @todo The compiler has no interlock between two joints and no joint that a
- *   spring or a catch holds at one end: the latch does not free the door, and
- *   the open door stays up only while a performance holds it.
+ * The latch holds the shut door until it is pressed. The open door stays where
+ * it is left.
  */
 export function createOverheadBinArchetype(
   params: AutoMovieArchetypeOverheadBin.IParams,
@@ -45,7 +45,9 @@ export function createOverheadBinArchetype(
   AutoMovieArchetypeOverheadBin.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, build: made, colors: painted, ...fixed } = params;
+  const build = { ...OVERHEAD_BIN_BUILD, ...made };
+  const colors = { ...OVERHEAD_BIN_COLORS, ...painted };
   const corner = quantity<Dimension>("cornerRadius");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -123,28 +125,32 @@ export function createOverheadBinArchetype(
       constraints: [
         {
           terms: { height: 1, cornerRadius: -2 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "Two rounded rear corners fit in the shell's height.",
         },
         {
           terms: { depth: 1, cornerRadius: -1 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "A rounded rear corner fits in the shell's depth.",
         },
         {
           terms: { cornerRadius: 1, wall: -1 },
-          minimum: 0.01,
+          minimum: 0,
+          open: "minimum",
           reason: "The rear corners stay round inside the wall.",
         },
         {
           terms: { bulge: 1, wall: -1 },
-          minimum: 0.005,
+          minimum: 0,
+          open: "minimum",
           reason: "The door curves inside its own wall too.",
         },
         {
-          terms: { width: 1, wall: -2, latchWidth: -1 },
+          terms: { width: 1, latchWidth: -1 },
           minimum: 0,
-          reason: "The latch fits on the door between the end walls.",
+          reason: "The latch is no wider than the door.",
         },
         {
           terms: { bulge: 1, latchReach: -1 },
@@ -166,7 +172,7 @@ export function createOverheadBinArchetype(
     parts: [
       {
         id: "shell",
-        color: SHELL,
+        color: colors.shell,
         shape: {
           type: "extrusion",
           outer: [
@@ -191,12 +197,12 @@ export function createOverheadBinArchetype(
       },
       ...ENDS.map(({ name }) => ({
         id: `end-${name}`,
-        color: SHELL,
+        color: colors.shell,
         shape: { type: "extrusion" as const, outer: lining, depth: wall },
       })),
       {
         id: "door",
-        color: DOOR,
+        color: colors.door,
         shape: {
           type: "extrusion",
           outer: [
@@ -221,7 +227,7 @@ export function createOverheadBinArchetype(
       },
       ...ENDS.map(({ name }) => ({
         id: `cheek-${name}`,
-        color: DOOR,
+        color: colors.door,
         shape: {
           type: "extrusion" as const,
           outer: [
@@ -240,7 +246,7 @@ export function createOverheadBinArchetype(
       })),
       {
         id: "latch",
-        color: "#7a7f86",
+        color: colors.latch,
         surface: "plastic",
         shape: {
           type: "box",
@@ -296,7 +302,8 @@ export function createOverheadBinArchetype(
       },
       {
         id: "latch",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: {
           part: "latch",
           align: { z: "max" },
@@ -309,8 +316,7 @@ export function createOverheadBinArchetype(
     ],
     sites: touching([
       {
-        id: "opening",
-        kind: "aperture",
+        id: "mouth",
         at: {
           ...model,
           part: "shell",
@@ -322,7 +328,6 @@ export function createOverheadBinArchetype(
       },
       {
         id: "shelfSurface",
-        kind: "surface",
         // The level floor in front of the rounded rear corner.
         at: {
           ...model,
@@ -334,6 +339,15 @@ export function createOverheadBinArchetype(
         depth: difference(depth, corner),
       },
     ]),
+    rig: {
+      couplings: [
+        shutUntil<Dimension>(
+          "doorHinge",
+          "latch",
+          scaled(build.release, quantity<Dimension>("latchTravel")),
+        ),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
+  IAutoMovieVideoSoundTrack,
 } from "@automovie/interface";
 
 import { describeFrames } from "../capture-guides/describeFrames";
@@ -20,7 +21,8 @@ import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /**
  * Admit a drawn video's exact clock, raster and format and plan the one FFmpeg
- * run that encodes its frames, with an optional soundtrack.
+ * run that encodes its frames, with its sound tracks. A format without sound
+ * leaves them out.
  *
  * The frame count is `durationSeconds × fps` and must be a whole number of at
  * least one that a double holds exactly, so the clock has no partial frame to
@@ -44,7 +46,9 @@ export function planVideoEncoding(
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
   const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
-  const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null = clock.rate(fps).value;
+  const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null = clock.rate(
+    fps,
+  ).value;
   const frameCount: number | null = frameRate && clock.frameCount(
     props.durationSeconds, frameRate, "exact",
   ).value;
@@ -88,19 +92,26 @@ export function planVideoEncoding(
       `A video raster of ${width}x${height} is not positive and ${down === 2 ? "even on both sides" : across === 2 ? "even in width" : "whole"}`,
       "Choose another raster, or a pixel format of full colour resolution.",
     );
-  if (props.audio !== null && props.audio.trim() === "")
+  const blank: number = props.audio.findIndex(
+    ({ source }: IAutoMovieVideoSoundTrack): boolean => source.trim() === "",
+  );
+  if (blank !== -1)
     return refuseVideoEncoding(
-      "audio", "$input.audio", props.audio, "A soundtrack path or null.",
+      "audio", `$input.audio[${blank}].source`, props.audio[blank]!.source,
+      "The path of a complete soundtrack.",
       "A video's soundtrack path is blank",
-      "Supply the complete soundtrack path or select a silent output.",
+      "Supply the complete soundtrack path or leave the track out.",
     );
 
-  const film: IVideoArguments["film"] = { frameCount, audio: props.audio };
+  const audio: readonly IAutoMovieVideoSoundTrack[] =
+    format.audio === null ? [] : props.audio;
+  const film: IVideoArguments["film"] = { frameCount, audio };
   return {
     success: true,
     value: {
       frameCount,
       frameRate,
+      audio,
       args: [
         "-v",
         "warning",

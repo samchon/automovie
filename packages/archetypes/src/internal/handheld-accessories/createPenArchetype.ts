@@ -1,11 +1,14 @@
-import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { PEN_COLORS } from "./PEN_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
 
-/** An authored ballpoint's point and the hold behind its tip, metres. */
+/** An estimated ballpoint's point and the hold behind its tip, metres. */
 const POINT = { pointLength: 0.012, tipDiameter: 0.001, pinch: 0.03 } as const;
 
 /**
@@ -22,7 +25,8 @@ export function createPenArchetype(
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
-  const { location, id, clickButton, ...barrel } = params;
+  const { location, id, clickButton, colors: own, ...barrel } = params;
+  const colors = { ...PEN_COLORS, ...own };
   const draw = drawStationery(
     "pen",
     {
@@ -56,7 +60,7 @@ export function createPenArchetype(
             },
           },
         },
-        color: "#2a4d8f",
+        color: colors.barrel,
       },
       {
         id: "point",
@@ -74,7 +78,7 @@ export function createPenArchetype(
             },
           ],
         },
-        color: "#c9ccd0",
+        color: colors.point,
       },
       ...(clicks
         ? [
@@ -99,7 +103,7 @@ export function createPenArchetype(
                   },
                 },
               },
-              color: "#c9ccd0",
+              color: colors.button,
             } as const,
           ]
         : []),
@@ -114,7 +118,9 @@ export function createPenArchetype(
       ? [
           {
             id: "clickButton",
-            kind: "button",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
             at: {
               part: "clickButton",
               align: { y: "max" },
@@ -131,7 +137,6 @@ export function createPenArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...tip,
@@ -140,20 +145,16 @@ export function createPenArchetype(
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "along",
         at: { ...tip, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       ...(clicks
         ? [
             {
               id: "clickButtonPad",
-              kind: "surface",
               at: {
                 part: "clickButton",
                 align: { y: "max" },

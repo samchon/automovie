@@ -4,31 +4,36 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import type { IPercussionLockSizes } from "./IPercussionLockSizes";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 
-type Dimension = StagePeriodGunConstructionDimension;
-
 /**
  * A percussion lock on the right of the breech, toward `-X`, and the ramrod
  * under the barrel: the nipple a cap sits on and the side hammer, which rests
- * with its nose on it and is drawn back by the thumb on its spur. The rod draws
- * forward until its tail leaves the pipe.
+ * with its nose on it and is drawn back by the thumb on its spur. The sear
+ * catches the cocked hammer until the gun's joint `trigger` lets it go. The rod
+ * draws forward until its tail leaves the pipe.
  *
  * @param breech The breech's place along the gun.
+ * @param sizes Its sizes.
+ * @param colors The colors of its parts and of a cap.
  * @param rod The ramrod's length, from the muzzle back, and its line below the
  *   barrel's.
  * @param cap Whether a cap sits on the nipple.
+ * @param freed The last travel of `trigger` at which the sear holds, metres.
  */
 export function declarePercussionLock(
   breech: number,
   sizes: Readonly<IPercussionLockSizes>,
+  colors: Readonly<Record<"lock" | "cap", string>>,
   rod: Readonly<{ length: number; below: number }>,
   cap: boolean,
+  freed: number,
 ): IFirearmMechanism<AutoMovieArchetypeStagePercussionRifle.Lock, Dimension> {
-  const steel: string = sizes.steelColor;
+  const steel: string = colors.lock;
   const pivot = {
     part: null,
     offset: {
@@ -58,11 +63,15 @@ export function declarePercussionLock(
     ? [
         {
           id: "cap",
-          color: sizes.capColor,
+          color: colors.cap,
           shape: {
             type: "tube",
             stations: [
-              { y: -0.5 * sizes.nippleHeight, outer: bore + sizes.cap, inner: bore },
+              {
+                y: -0.5 * sizes.nippleHeight,
+                outer: bore + sizes.cap,
+                inner: bore,
+              },
               { y: 0, outer: bore + sizes.cap, inner: bore },
               { y: sizes.cap, outer: bore + sizes.cap },
               { y: crown, outer: bore + sizes.cap },
@@ -156,8 +165,6 @@ export function declarePercussionLock(
     ],
     joints: [
       {
-        // @todo The trigger moves nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn hammer until the trigger moves.
         id: "cock",
         kind: "hinge",
         at: {
@@ -183,11 +190,9 @@ export function declarePercussionLock(
       },
     ],
     sites: [
-      { id: "nipple", kind: "socket", at: top },
+      { id: "nipple", at: top },
       {
         id: "hammer",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "hammer-spur",
           align: { y: "max" },
@@ -197,5 +202,10 @@ export function declarePercussionLock(
         },
       },
     ],
+    rig: {
+      couplings: [caughtUntil("cock", "trigger", freed, [sizes.cock])],
+    },
   };
 }
+
+type Dimension = StagePeriodGunConstructionDimension;

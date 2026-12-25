@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
-import { STAGE_BAYONET_MASS } from "./STAGE_BAYONET_MASS";
 
 /**
- * Authored build of a Land Pattern socket bayonet, metres, and its mass. The
+ * Estimated build of a Land Pattern socket bayonet, metres, and the mass of an
+ * inert stand-in, kilograms. The
  * slot takes the stud of `AutoMovieArchetypeLongGun.LOCK`.
  */
 export const STAGE_BAYONET_SIZES: Readonly<AutoMovieArchetypeStageBayonet.IBuild> = {
@@ -17,7 +17,5 @@ export const STAGE_BAYONET_SIZES: Readonly<AutoMovieArchetypeStageBayonet.IBuild
   gap: 0.0005,
   slot: 0.006,
   slotEnd: 0.026,
-  mass: STAGE_BAYONET_MASS,
-  socketColor: "#8d9096",
-  bladeColor: "#c4c7cc",
+  mass: 0.12,
 };

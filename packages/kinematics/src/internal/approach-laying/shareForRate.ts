@@ -1,16 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { stepProduct } from "./stepProduct";
-
-/**
- * Share at which a movement meets a target whose rate goes against its way.
- *
- * A choice. Of 0.5, 0.68, 0.85 and 1 it lets the coordinate pass its target least: by
- * 0.076 of the way for a rate of -1 times the mean one. It is a share, so it holds for
- * every size.
- */
-const AGAINST = 0.85;
 
 /**
  * The share of its step at which a movement has the asked rate at its target.
@@ -24,5 +16,19 @@ const AGAINST = 0.85;
 export function shareForRate(step: IUnitStep, rate: number): number {
   if (rate < 0) return AGAINST;
   if (rate >= stepProduct(step, step.low)) return step.low;
-  return AutoMovieGeometryMath.bracketedBisection((share) => stepProduct(step, share) > rate, step.low, 1, 1e-13);
+  return AutoMovieGeometryMath.bracketedBisection(
+    (share) => stepProduct(step, share) > rate,
+    step.low,
+    1,
+    FINEST,
+  );
 }
+
+/**
+ * Share at which a movement meets a target whose rate goes against its way.
+ *
+ * A choice. Of 0.5, 0.68, 0.85 and 1 it lets the coordinate pass its target least: by
+ * 0.076 of the way for a rate of -1 times the mean one. It is a share, so it holds for
+ * every size.
+ */
+const AGAINST = 0.85;

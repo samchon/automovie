@@ -32,41 +32,75 @@ export function preparePairTable(
   const meetings: readonly IPairMeeting[] = findMeetings(context);
   const touches: readonly ITouch[] = findTouches(context, meetings);
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
-    const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((part) => part.body === body).map(({ solids }) => [...solids]);
+    const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((
+      part,
+    ) => part.body === body).map(
+      ({ solids }) => [...solids],
+    );
     const rules = rigs[body]!.flatMap(({ a, b }) => [a.solids, b.solids]);
-    return splitSolids(body, rig, [...sets, ...rules].filter(({ length }) => length > 0));
+    return splitSolids(
+      body,
+      rig,
+      [...sets, ...rules].filter(({ length }) => length > 0),
+    );
   });
   return {
-    all, meetings, times: cutTimes(),
-    moves: motion.bodies.map(({ rig }, body) => rig.links.some((_, link) => movesLink(motion, body, link))),
+    all,
+    meetings,
+    times: cutTimes(),
+    moves: motion.bodies.map(({ rig }, body) =>
+      rig.links.some((_, link) => movesLink(motion, body, link)),
+    ),
     during: ({ start, end }) => {
       const second: number = start + (end - start) / 2;
       const isNow = (interval: IAutoMovieMotionInterval): boolean => interval.start <= second && second <= interval.end;
-      const present: readonly number[] = [...motion.bodies.keys()].filter((body) => motion.bodies[body]!.exists.some(isNow));
+      const present: readonly number[] = [...motion.bodies.keys()].filter(
+        (body) => motion.bodies[body]!.exists.some(isNow),
+      );
       const rules: Parameters<typeof pairLaw>[0] = {
-        staging, rigs, second,
+        staging,
+        rigs,
+        second,
         touches: touches.filter(({ interval }) => isNow(interval)),
-        meetings: meetings.filter(({ interval }) => isNow(interval)).map((one) => ({
-          ...one, bodiesA: groupBodies(context, one.a, second, "right"), bodiesB: groupBodies(context, one.b, second, "right"),
-        })),
+        meetings: meetings.filter(({ interval }) => isNow(interval)).map(
+          (one) => ({
+            ...one,
+            bodiesA: groupBodies(context, one.a, second, "right"),
+            bodiesB: groupBodies(context, one.b, second, "right"),
+          }),
+        ),
       };
-      return { present, units: all.filter(({ body }) => present.includes(body)), lawOf: (a, b) => pairLaw(rules, a, b) };
+      return {
+        present,
+        units: all.filter(({ body }) => present.includes(body)),
+        lawOf: (a, b) => pairLaw(rules, a, b),
+      };
     },
   };
 
   function cutTimes(): readonly IAutoMovieMotionInterval[] {
     const { start, end } = motion.interval;
-    const ends = (interval: IAutoMovieMotionInterval): readonly number[] => [interval.start, interval.end];
+    const ends = (interval: IAutoMovieMotionInterval): readonly number[] => [
+      interval.start,
+      interval.end,
+    ];
     const cuts: readonly number[] = [
       ...edges,
-      ...motion.bodies.flatMap((body) => [...existenceEdges(body), ...body.placements.flatMap(({ interval }) => ends(interval))]),
+      ...motion.bodies.flatMap((body) => [...existenceEdges(body), ...body.placements.flatMap((
+        { interval },
+      ) => ends(interval))]),
       ...meetings.flatMap(({ interval }) => ends(interval)),
       ...touches.flatMap(({ core, interval }) => [...ends(interval), ...ends(core)]),
       // What a body carries belongs to its group, and changes with the relations.
       ...(meetings.length > 0 ? motion.relations.flatMap(({ interval }) => ends(interval)) : []),
     ];
-    const inside: readonly number[] = [...new Set(cuts)].filter((cut) => cut > start && cut < end).sort((a, b) => a - b);
+    const inside: readonly number[] = [...new Set(cuts)].filter((cut) => cut > start && cut < end).sort(
+      (a, b) => a - b,
+    );
     const borders: readonly number[] = [start, ...inside, end];
-    return borders.slice(1).map((to, index) => ({ start: borders[index]!, end: to }));
+    return borders.slice(1).map((to, index) => ({
+      start: borders[index]!,
+      end: to,
+    }));
   }
 }

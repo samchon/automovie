@@ -4,15 +4,15 @@ import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import type { IViteConfigLoader } from "../page/IViteConfigLoader";
-import { createPageArchivePlugin } from "../page/createPageArchivePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
-import { createSkinKeyStorePlugin } from "../page/createSkinKeyStorePlugin";
-import { createSkinWorkerPlugin } from "../page/createSkinWorkerPlugin";
+import { createPageArchivePlugin } from "../page/createPageArchivePlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { findProductionViteConfig } from "../page/findProductionViteConfig";
 import { formatPageFileBase } from "../page/formatPageFileBase";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
+import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
+import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
 
 /** Start the production inspector and return its cleanup handle. */
 export async function serveInspectorPage(
@@ -33,12 +33,12 @@ export async function serveInspectorPage(
       script: (specifier: string): string =>
         `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${props.captureCommand === undefined ? "undefined" : `AutoMovieViewerInspector.offerCommand(${JSON.stringify(props.captureCommand)}, ${JSON.stringify(props.captureShell)})`},\n  readSound: AutoMovieViewerInspector.createSoundReader(window.location.origin + ${JSON.stringify(formatPageFileBase(path.resolve(props.root)))}),\n});\n`,
     }, configFile);
-  let skin: IPageArchivePlugin | undefined;
+  let archivePlugin: IPageArchivePlugin | undefined;
   let server: IViteCreateServerResult | undefined;
   let closing: Promise<void> | undefined;
   async function release(): Promise<void> {
     try {
-      await skin?.close();
+      await archivePlugin?.close();
     } finally {
       try {
         await server?.close();
@@ -53,7 +53,9 @@ export async function serveInspectorPage(
   }
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
-    skin = createPageArchivePlugin(props.root, port, {
+    const sdkIdentity = createProductionSdkReader(props.root, "process");
+    archivePlugin = createPageArchivePlugin(props.root, port, {
+      sdkIdentity,
       modulePath: path.resolve(props.root, props.module),
     });
     server = await vite.createServer({
@@ -62,10 +64,9 @@ export async function serveInspectorPage(
         // The inspector is a long-lived dev server where out-of-band disk
         // deletions, truncations or external rebuilds must take effect
         // immediately; keep disk authoritative instead of caching in RAM.
-        skin,
-        createMotionTrackPlugin(props.root, port),
-        createSkinWorkerPlugin(props.root, port),
-        createSkinKeyStorePlugin(props.root, port),
+        archivePlugin,
+        createMotionTrackPlugin(props.root, port, sdkIdentity),
+        createPositionPagePlugin(props.root),
       ],
       server: { host: "127.0.0.1", port, strictPort: true, open: false },
     });

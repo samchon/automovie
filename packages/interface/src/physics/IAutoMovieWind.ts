@@ -2,9 +2,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 
 /**
  * A wind: a mean flow and seeded gusts carried along it.
- *
- * @todo Waits for the engine to apply one velocity field of air to rigid
- *   bodies, cloth and particles. Then that one field replaces this type.
  */
 export interface IAutoMovieWind {
   /** The mean velocity, world metres per second, the way it blows. */
@@ -15,6 +12,13 @@ export interface IAutoMovieWind {
 
   /** How the mean grows with height; uniform when absent. */
   shear?: IAutoMovieWind.IShear;
+
+  /**
+   * Kilograms per cubic metre of what flows. Absent, that of air at sea level, 1.225.
+   *
+   * @exclusiveMinimum 0
+   */
+  density?: number;
 }
 
 /** The parts of {@link IAutoMovieWind}. */

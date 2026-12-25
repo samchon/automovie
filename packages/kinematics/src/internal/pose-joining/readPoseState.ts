@@ -64,7 +64,10 @@ export function readPoseState(
 
   const ahead: number = unknown.root ? 7 : 0;
   const width: number = ahead + unknown.coordinates.length;
-  const state: IPoseState = { values: new Float64Array(width), rates: new Float64Array(width) };
+  const state: IPoseState = {
+    values: new Float64Array(width),
+    rates: new Float64Array(width),
+  };
   unknown.coordinates.forEach((coordinate, index) => {
     state.values[ahead + index] = body.values[coordinate]!;
     state.rates[ahead + index] = body.rates?.[coordinate] ?? 0;
@@ -76,9 +79,16 @@ export function readPoseState(
     if (held.link) {
       const { body: number, link } = held.link;
       const carrier = pose.bodies.find((one) => one.body === number);
-      const swept: AutoMovieKinematicsTreeSweep.ISweep | null = carrier ? takeStaged(AutoMovieKinematicsTreeSweep.sweep({
-        rig: staging.bodies[number]!.rig, pose: carrier, want: { links: Int32Array.of(link), velocities: true },
-      }), told) : null;
+      const swept: AutoMovieKinematicsTreeSweep.ISweep | null = carrier
+        ? takeStaged(
+            AutoMovieKinematicsTreeSweep.sweep({
+              rig: staging.bodies[number]!.rig,
+              pose: carrier,
+              want: { links: Int32Array.of(link), velocities: true },
+            }),
+            told,
+          )
+        : null;
       if (!swept) {
         const name: string = staging.bodies[number]!.id;
         told.push(tellJoin({
@@ -93,11 +103,22 @@ export function readPoseState(
       frame = swept.frames.subarray(7 * link, 7 * link + 7);
       velocity = swept.velocities!.subarray(6 * link, 6 * link + 6);
     }
-    localizeRoot(body.root, body.velocity ?? { linear: NONE, angular: NONE }, frame, velocity, state);
+    localizeRoot(
+      body.root,
+      body.velocity ?? { linear: NONE, angular: NONE },
+      frame,
+      velocity,
+      state,
+    );
   }
   if (!base) return state;
 
-  const under: IAutoMovieResolvedPieces | null = findPieces(base, unknown.body, second, side);
+  const under: IAutoMovieResolvedPieces | null = findPieces(
+    base,
+    unknown.body,
+    second,
+    side,
+  );
   if (!under) {
     told.push(tellJoin({
       kind: "missing",
@@ -109,9 +130,19 @@ export function readPoseState(
     return state;
   }
 
-  const below: IPoseState = { values: new Float64Array(width), rates: new Float64Array(width) };
+  const below: IPoseState = {
+    values: new Float64Array(width),
+    rates: new Float64Array(width),
+  };
   const read = (curve: IAutoMovieStagedCurve, offset: number): void =>
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, below.values, below.rates, offset);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      side,
+      below.values,
+      below.rates,
+      offset,
+    );
   const apart: boolean = unknown.root && under.holder !== held.relation;
   if (apart)
     told.push(tellJoin({

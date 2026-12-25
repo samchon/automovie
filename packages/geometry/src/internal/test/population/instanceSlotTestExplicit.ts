@@ -1,4 +1,4 @@
-import type { IAutoMovieInstanceSetPlacement, IAutoMovieQuaternion } from "@automovie/interface";
+import type { IAutoMoviePopulationMembers, IAutoMovieQuaternion } from "@automovie/interface";
 import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacement";
 
 /**
@@ -6,7 +6,7 @@ import { instanceSlotTestPlacement as placement } from "./instanceSlotTestPlacem
  */
 export function instanceSlotTestExplicit(
   quarterAboutX: IAutoMovieQuaternion,
-): IAutoMovieInstanceSetPlacement {
+): IAutoMoviePopulationMembers {
   return placement({
     count: 3,
     facingDeg: 0,

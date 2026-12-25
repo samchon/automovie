@@ -1,6 +1,3 @@
-export * from "./furnishing";
-export * from "./hobby";
-export * from "./household";
 export * from "./AutoMovieArchetypeAshtray";
 export * from "./AutoMovieArchetypeBook";
 export * from "./AutoMovieArchetypeCandle";
@@ -22,6 +19,8 @@ export * from "./AutoMovieArchetypeSpoon";
 export * from "./AutoMovieArchetypeStandingLamp";
 export * from "./AutoMovieArchetypeTableware";
 export * from "./AutoMovieArchetypeTissue";
-export * from "./AutoMovieArchetypeTray";
 export * from "./AutoMovieArchetypeUmbrella";
 export * from "./AutoMovieArchetypeUmbrellaRunner";
+export * from "./furnishing";
+export * from "./hobby";
+export * from "./household";

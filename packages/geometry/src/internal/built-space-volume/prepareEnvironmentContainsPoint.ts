@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,7 +11,7 @@ import { requireBuiltSpace } from "./requireBuiltSpace";
  * undeclared space id throws.
  */
 export function prepareEnvironmentContainsPoint(
-  environment: IAutoMovieBuiltEnvironment,
+  environment: IAutoMovieSpaceLayer,
   spaceId: string,
 ): (point: IAutoMovieVector3) => boolean {
   requireBuiltSpace(environment, spaceId);

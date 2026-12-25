@@ -1,8 +1,11 @@
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 
-/** One figure of a garment with the range its family admits. */
+/**
+ * One figure of a garment with the range its family admits. A figure outside it is cut as
+ * it is stated, and a finding names it.
+ */
 export interface IAutoMovieGarmentLimit {
-  /** The parameter a refusal names. */
+  /** The parameter that a finding names. */
   readonly path: string;
 
   /** Check the figure only under this condition. */
@@ -27,6 +30,12 @@ export interface IAutoMovieGarmentLimit {
 
   /** The figure must not be greater than this. */
   readonly maximum?: IAutoMovieGarmentDeclaration.Amount;
+
+  /**
+   * How a figure outside the range is told. `warning` suits one that the garment can still be
+   * sewn and worn with. Absent: as an error.
+   */
+  readonly severity?: "warning";
 
   /** Why the garment needs the range. */
   readonly reason: string;

@@ -6,10 +6,12 @@ import type {
   IAutoMovieSurfaceGraphic,
 } from "../cinematics";
 import type { IAutoMovieCompilerEnvironment } from "../compiler";
-import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } from "../environment";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentLightSet,
+} from "../environment";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
-import type { IAutoMoviePerformanceReader } from "../motion";
 import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
 import type { IAutoMovieStagedSample } from "../staging/compiled/IAutoMovieStagedSample";
 import type { IAutoMovieFontSource } from "../typography";
@@ -19,14 +21,9 @@ export interface IAutoMovieFilmView {
   readonly shotId: string;
   /** Seconds since the start of this shot's source interval. */
   readonly shotSecond: number;
-  /** Poses, corrected surfaces and the corresponding absolute film second. */
-  readonly performance: IAutoMoviePerformanceReader.ISample;
-  /**
-   * The bodies of a scene that names a staging. `performance` then holds none. Null or
-   * absent for a scene that names a performance.
-   */
-  readonly staged?: IAutoMovieFilmView.IStaged | null;
-  /** Null for a performance without a stage. */
+  /** The bodies of the scene. */
+  readonly staged: IAutoMovieFilmView.IStaged;
+  /** Null for a scene without an environment. */
   readonly environment: IAutoMovieCompiledEnvironment | null;
   /** Retained rest draws for the stage, including generated terrain and construction. */
   readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
@@ -92,6 +89,11 @@ export namespace IAutoMovieFilmView {
     readonly mesh: IAutoMovieMesh;
     /** Evaluated chromaticity and luminance including any glow modulation. */
     readonly emission: IAutoMovieFlameCue.IEmission;
+    /**
+     * Whether the light comes from all the way through the mesh, as from burning
+     * gas, which hides nothing behind it. Otherwise the surface itself glows.
+     */
+    readonly translucent: boolean;
     /** Whether the requested side of this instant lies in the burning interval. */
     readonly visible: boolean;
   }

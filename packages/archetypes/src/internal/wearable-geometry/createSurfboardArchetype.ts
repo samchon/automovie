@@ -6,8 +6,6 @@ import type {
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { SURFBOARD_FIN_REFERENCE } from "./SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_LAWS } from "./SURFBOARD_LAWS";
@@ -15,18 +13,6 @@ import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "./SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
 import { declareSurfboard } from "./declareSurfboard";
-
-type Dimension = AutoMovieArchetypeSurfboard.Dimension;
-
-/** A distance of the rider's from the board's middle, which an author may give. */
-const place = (required: boolean): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "An authored distance on the deck from the board's middle.",
-  ...(required ? { required: true } : {}),
-});
 
 /** Declare a shortboard, a maker's or one of its author's own sizes. */
 export function createSurfboardArchetype(
@@ -36,7 +22,7 @@ export function createSurfboardArchetype(
   AutoMovieArchetypeSurfboard.Affordance,
   Dimension
 > {
-  const { model, fins = "none" } = params;
+  const { model, fins = "none", location, id, colors, ...fixed } = params;
   // The palms stand by both of their distances or not at all.
   const palms: boolean =
     params.palmAhead !== undefined || params.palmSpacing !== undefined;
@@ -46,19 +32,15 @@ export function createSurfboardArchetype(
         family: "surfboard",
         units: SURFBOARD_UNITS,
         seed,
-        fixed: params,
-        laws: openLaws<Dimension>(params, SURFBOARD_LAWS),
+        fixed,
+        laws: SURFBOARD_LAWS,
         limits: {
-          ...statedLimits<Dimension>(
-            params,
-            SURFBOARD_UNITS,
-            Object.fromEntries(
+          ...authoredLimits<Dimension>(SURFBOARD_UNITS, Object.fromEntries(
               Object.keys(SURFBOARD_LAWS).map((key) => [
                 key,
                 `The board has a ${key}.`,
               ]),
-            ),
-          ),
+            )),
           mass: authoredLimit("kg", "Weigh the finished item in kilograms."),
           frontFoot: place(false),
           rearFoot: place(false),
@@ -75,30 +57,19 @@ export function createSurfboardArchetype(
           {
             terms: { width: 1, frontWidth: -1 },
             minimum: 0,
-            reason: "The board is widest at its middle.",
+            reason: "The hands hold the rails at the board's middle, its widest place.",
           },
           {
             terms: { width: 1, rearWidth: -1 },
             minimum: 0,
-            reason: "The board is widest at its middle.",
-          },
-          {
-            terms: { noseRocker: 1, noseRise: -1 },
-            minimum: 0,
-            reason: "The nose rises to its tip.",
-          },
-          {
-            terms: { tailRocker: 1, tailRise: -1 },
-            minimum: 0,
-            reason: "The tail rises to its end.",
+            reason: "The hands hold the rails at the board's middle, its widest place.",
           },
           {
             terms: { thickness: 0.5, railRound: -1 },
             minimum: 0,
             reason: "A rail is rounded within half the thickness.",
           },
-          // @todo Geometry's relation `apart` finds no depth between two sites that
-          // overlap in one plane. One that measures such an overlap replaces this row.
+          // The two hands lie in one plane, so this row keeps them beside each other.
           ...(palms
             ? [
                 {
@@ -162,3 +133,15 @@ export function createSurfboardArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSurfboard.Dimension;
+
+/** A distance of the rider's from the board's middle, which an author may give. */
+const place = (required: boolean): IAutoMovieModelLimit<Dimension> => ({
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  source: "A distance on the deck from the board's middle.",
+  ...(required ? { required: true } : {}),
+});

@@ -21,6 +21,7 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { GUITAR_COLORS } from "./GUITAR_COLORS";
 import { bowedOutline } from "./bowedOutline";
 import { declareStrings } from "./declareStrings";
 
@@ -55,13 +56,14 @@ const ALONG: IAutoMovieModelAnchor.IFacing = {
  * The strings run over the frets from the nut to the saddle, higher at the
  * saddle. `fret<n>` is where a fingertip stops them behind the `n`th fret, midway to
  * fret `n - 1`: the frets are the equal-tempered stops of the scale length from
- * the nut.
+ * the nut. `string<m>Fret<n>` is the same place on one string.
  */
 export function declareGuitar(
   params: AutoMovieArchetypeGuitar.IParams,
   build: AutoMovieArchetypeGuitar.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGuitar.Affordance, Dimension> {
+  const colors = { ...GUITAR_COLORS, ...params.colors };
   const nut = quantity<Dimension>("nut");
   const saddle = quantity<Dimension>("saddle");
   const scale = quantity<Dimension>("scale");
@@ -103,12 +105,23 @@ export function declareGuitar(
   const halfAt = (below: Bind): Bind =>
     sum(scaled(0.5, nut), {
       operator: "*",
-      left: { operator: "/", left: difference(quantity<Dimension>("guitarFingerboardMidWidth"), nut), right: reach },
+      left: {
+        operator: "/",
+        left: difference(quantity<Dimension>("guitarFingerboardMidWidth"), nut),
+        right: reach,
+      },
       right: below,
     });
   /** One section square to the neck, with its middle's height. */
   const section = (y: Bind, halfWidth: Bind, halfDepth: Bind, z: Bind) =>
-    chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, scaled(build.sectionChamfer, halfDepth), { x: 0, other: z });
+    chamferedSection<Dimension>(
+      "xz",
+      y,
+      halfWidth,
+      halfDepth,
+      scaled(build.sectionChamfer, halfDepth),
+      { x: 0, other: z },
+    );
   const loft = (
     id: string,
     outer: readonly (readonly IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>[])[],
@@ -147,15 +160,20 @@ export function declareGuitar(
   });
   const tunerY = (beyond: number): Bind =>
     difference(headFace(beyond), sum(thick, scaled(build.postRadius, nut)));
-  /** A point on a string's nut or saddle end from the neck's own top at the nut. */
+  /** A point between the outer strings, which lie at -1 and 1, at the nut or the saddle, from the neck's own top at the nut. */
   const edge = (side: number, end: "nut" | "saddle"): Anchor => ({
     part: "neck",
     align: { x: "center", y: "max", z: "max" },
     offset: end === "nut"
       ? { x: scaled(side / 2, span), z: sum(board, low) }
-      : { x: scaled(side / 2, saddle), y: scaled(-1, scale), z: sum(board, tall) },
+      : {
+          x: scaled(side / 2, saddle),
+          y: scaled(-1, scale),
+          z: sum(board, tall),
+        },
   });
-  const cross = (side: 1 | -1): Anchor => ({
+  /** Where that line of the strings passes over a fret's place. */
+  const cross = (side: number): Anchor => ({
     part: null,
     cast: {
       from: edge(side, "nut"),
@@ -185,11 +203,11 @@ export function declareGuitar(
         "body",
         outline(1),
         scaled(1 - 2 * build.plate, bodyDepth),
-        build.sideColor,
+        colors.side,
         [outline(1 - 2 * build.side)],
       ),
-      extrudedPart<Dimension>("back", outline(1), plate, build.sideColor),
-      extrudedPart<Dimension>("belly", outline(1), plate, build.topColor, [
+      extrudedPart<Dimension>("back", outline(1), plate, colors.side),
+      extrudedPart<Dimension>("belly", outline(1), plate, colors.top, [
         circleOutline(scaled(build.soundHole.wide / 2, bodyWidth), {
           x: 0,
           y: scaled(build.soundHole.up, bodyLength),
@@ -204,22 +222,22 @@ export function declareGuitar(
           difference(bodyDepth, scaled(build.heelMiddle[1], heelHalf)),
         ),
         section(scaled(build.heelTop, reach), halfAt(scaled(1 - build.heelTop, reach)), neckHalf, neckZ),
-      ], build.neckColor),
+      ], colors.neck),
       loft("neck", [
         section(0, halfAt(reach), neckHalf, neckZ),
         section(reach, halfAt(0), neckHalf, neckZ),
-      ], build.neckColor),
+      ], colors.neck),
       loft("fingerboard", [
         section(difference(reach, boardLength), halfAt(boardLength), scaled(0.5, board), sum(bodyDepth, scaled(0.5, board))),
         section(reach, halfAt(0), scaled(0.5, board), sum(bodyDepth, scaled(0.5, board))),
-      ], build.boardColor),
-      rodPart<Dimension>("fretWire", fret, { z: scaled(-0.5, nut) }, { z: scaled(0.5, nut) }, build.metalColor, false),
-      boxPart<Dimension>("nut", scaled(build.nutLength, nut), sum(board, low), nut, build.boneColor),
+      ], colors.board),
+      rodPart<Dimension>("fretWire", fret, { z: scaled(-0.5, nut) }, { z: scaled(0.5, nut) }, colors.metal, false),
+      boxPart<Dimension>("nut", scaled(build.nutLength, nut), sum(board, low), nut, colors.bone),
       loft("headstock", [
         headSection(0, scaled(0.5, nut)),
         headSection(build.headTaper * params.head, scaled(0.5, headWidth)),
         headSection(params.head, scaled(0.5, headWidth)),
-      ], build.neckColor),
+      ], colors.neck),
       bevelledBlock<Dimension>(
         "bridge",
         {
@@ -228,17 +246,17 @@ export function declareGuitar(
           z: scaled(build.bridge.long, bodyWidth),
         },
         scaled(build.bridgeBevel, bridgeHigh),
-        build.boardColor,
+        colors.board,
       ),
       boxPart<Dimension>(
         "saddle",
         scaled(build.saddleSize[0] * build.bridge.broad, bodyLength),
         sum(board, tall),
         scaled(build.saddleSize[1], saddle),
-        build.boneColor,
+        colors.bone,
       ),
-      roundPart<Dimension>("tailButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), build.boneColor),
-      roundPart<Dimension>("heelButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), build.boneColor),
+      roundPart<Dimension>("tailButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), colors.bone),
+      roundPart<Dimension>("heelButton", scaled(build.strapButton[0], nut), scaled(build.strapButton[1], nut), colors.bone),
       ...strings.flatMap(({ id, across, radius, beyond, side }) => {
         const height = (under: Bind): Bind => sum(face, sum(under, radius));
         const atNut = { x: reach, y: height(low), z: scaled(across, span) };
@@ -247,7 +265,7 @@ export function declareGuitar(
         const x = sum(reach, beyond);
         const y = tunerY(beyond);
         return [
-          rodPart<Dimension>(id, radius, atSaddle, atNut, build.metalColor, false),
+          rodPart<Dimension>(id, radius, atSaddle, atNut, colors.metal, false),
           rodPart<Dimension>(
             `${id}Tail`,
             radius,
@@ -257,7 +275,7 @@ export function declareGuitar(
               z: atSaddle.z,
             },
             atSaddle,
-            build.metalColor,
+            colors.metal,
             false,
           ),
           rodPart<Dimension>(
@@ -265,7 +283,7 @@ export function declareGuitar(
             radius,
             atNut,
             { x, y: sum(headFace(beyond), scaled(build.postRise[0], nut)), z: difference(post, scaled(build.postRadius * side, nut)) },
-            build.metalColor,
+            colors.metal,
             false,
           ),
           rodPart<Dimension>(
@@ -273,23 +291,23 @@ export function declareGuitar(
             scaled(build.postRadius, nut),
             { x, y, z: post },
             { x, y: sum(headFace(beyond), scaled(build.postRise[1], nut)), z: post },
-            build.metalColor,
+            colors.metal,
             false,
           ),
-          boxPart<Dimension>(`${id}Gear`, scaled(build.gear[0], nut), scaled(build.gear[1], nut), scaled(build.gear[2], nut), build.metalColor),
+          boxPart<Dimension>(`${id}Gear`, scaled(build.gear[0], nut), scaled(build.gear[1], nut), scaled(build.gear[2], nut), colors.metal),
           rodPart<Dimension>(
             `${id}Peg`,
             scaled(build.pegRadius, nut),
             { x, y, z: post },
             { x, y, z: sum(scaled(side / 2, headWidth), scaled(build.pegReach[0] * side, nut)) },
-            build.metalColor,
+            colors.metal,
             false,
           ),
           bevelledBlock<Dimension>(
             `${id}PegHead`,
             { x: scaled(build.pegHead[0], nut), y: scaled(build.pegHead[1], nut), z: scaled(build.pegHead[2], nut) },
             scaled(build.pegHeadBevel, nut),
-            build.metalColor,
+            colors.metal,
           ),
         ];
       }),
@@ -325,7 +343,9 @@ export function declareGuitar(
     relations: [
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fretWire"] },
-      { type: "apart", things: STRINGS.map(({ id }) => id), from: STRINGS.map(({ id }) => id) },
+      { type: "apart", things: STRINGS.map(({ id }) => id), from: STRINGS.map((
+        { id },
+      ) => id) },
       ...STRINGS.map(({ id }) => ({
         type: "apart" as const,
         things: [`${id}End`],
@@ -336,23 +356,20 @@ export function declareGuitar(
       { type: "above", things: ["headstock", ...STRINGS.map(({ id }) => `${id}PegHead`)] },
     ],
     joints: STRINGS.map(({ id }) => ({
-      // @todo No engine function winds a cord onto a part. Once one can, a turned
-      // peg turns its post, draws its string and tunes it.
+      // A peg turns alone. Its post stands still and its string stays drawn tight.
       id: `${id}Peg` as const,
-      kind: "knob" as const,
+      kind: "hinge" as const,
+      endless: true as const,
       at: {
         part: `${id}Peg`,
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      travel: build.pegs.turn,
-      reverse: build.pegs.turn,
       carries: [`${id}Peg`, `${id}PegHead`],
       rides: null,
     })),
     sites: touching([
       {
         id: "lap",
-        kind: "surface",
         materialPart: "body",
         at: {
           part: null,
@@ -366,8 +383,8 @@ export function declareGuitar(
         width: scaled(build.lapContact, bodyLength),
         depth: bodyDepth,
       },
-      { id: "strapTail", kind: "hook", materialPart: "tailButton", at: tail },
-      { id: "strapHeel", kind: "hook", materialPart: "heelButton", at: heelSide },
+      { id: "strapTail", materialPart: "tailButton", at: tail },
+      { id: "strapHeel", materialPart: "heelButton", at: heelSide },
       ...declareStrings<Dimension>(
         6,
         { at: { part: null, offset: { x: reach, y: sum(face, low) } }, span },
@@ -376,7 +393,6 @@ export function declareGuitar(
       ),
       {
         id: "neck",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "neck",
@@ -384,12 +400,10 @@ export function declareGuitar(
           offset: { z: board },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         length: reach,
       },
       {
         id: "body",
-        kind: "surface",
         materialPart: "belly",
         at: {
           part: null,
@@ -425,7 +439,6 @@ export function declareGuitar(
         sites: touching([
           {
             id: "fret",
-            kind: "bar",
             symmetry: "half",
             at: {
               part: null,
@@ -436,6 +449,14 @@ export function declareGuitar(
             },
             length: { between: [cross(1), cross(-1)] },
           },
+          ...strings.map(({ id, across }) => ({
+            id: `${id}Fret` as const,
+            at: {
+              ...cross(2 * across),
+              axes: "model" as const,
+              facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+          })),
         ]),
         at: {
           part: null,

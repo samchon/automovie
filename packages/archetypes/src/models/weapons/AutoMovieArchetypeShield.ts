@@ -1,25 +1,24 @@
 import type {
+  AutoMovieAcousticMaterial,
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SHIELD_BANDS } from "../../internal/stage-prop-geometry/SHIELD_BANDS";
-import { SHIELD_BINDING } from "../../internal/stage-prop-geometry/SHIELD_BINDING";
-import { SHIELD_BOARD } from "../../internal/stage-prop-geometry/SHIELD_BOARD";
-import { SHIELD_BOSS } from "../../internal/stage-prop-geometry/SHIELD_BOSS";
-import { SHIELD_GRIP } from "../../internal/stage-prop-geometry/SHIELD_GRIP";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SHIELD_FORMS } from "../../internal/stage-prop-geometry/SHIELD_FORMS";
 import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS";
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
 import { createShieldArchetype } from "../../internal/stage-prop-geometry/createShieldArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SHIELD_COLORS } from "../../internal/stage-prop-geometry/SHIELD_COLORS";
 
-/** Constructs the shield archetype from its recipe. */
+/** Declares a round shield, held in the fist or strapped to the forearm. */
 export namespace AutoMovieArchetypeShield {
   /**
-   * A buckler, round shield or strapped digital stage shield.
+   * A round shield: a fist-held buckler, a larger round shield, or one strapped to
+   * the forearm.
    *
    * The board stands on its centre with its face toward `+Z`, under a hollow
    * `boss`. A buckler and a round shield have a hole behind the boss, and the
@@ -56,22 +55,42 @@ export namespace AutoMovieArchetypeShield {
   export type Kind = "buckler" | "round" | "strapped";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ buckler: true, round: true, strapped: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    buckler: true,
+    round: true,
+    strapped: true,
+  });
 
   /** How a shield's edge ends: in a strip round it or in the board itself. */
   export type Edge = "bound" | "plain";
 
-  /** Authored thickness of the board by kind, metres, where the author states none. */
-  export const BOARD: Readonly<Record<Kind, number>> = SHIELD_BOARD;
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = SHIELD_FORMS;
 
-  /** Authored radius of the boss, metres, where the author states none. */
-  export const BOSS: number = SHIELD_BOSS;
+  /** What a shield is built of and how it is held. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
 
-  /**
-   * Authored diameter of the grip bar, which is the grip's `aperture`, metres,
-   * where the author states none.
-   */
-  export const GRIP: number = SHIELD_GRIP;
+    /**
+     * How it is held: by a bar across a hole behind the boss, at its `centre`, or
+     * `strapped`, by a grip to one side and a loop round the forearm.
+     */
+    hold: "centre" | "strapped";
+
+    /** How its edge ends. */
+    edge: Edge;
+
+    /** What it is of as a whole; the boss and the binding of a foam one are foam. */
+    material: AutoMovieModelMaterial;
+
+    /** What it sounds as. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /** The board's colour, as `#rrggbb`, and its density against the other parts'. */
+    color: string;
+    density: number;
+  }
 
   /**
    * The affordance ids:
@@ -81,7 +100,7 @@ export namespace AutoMovieArchetypeShield {
    *   beside the middle, its length along `+Y`.
    * - `face`: the whole front, facing `+Z`, as wide and as high as the diameter.
    * - `boss`: the top of the boss's dome, facing `+Z`.
-   * - `rim`: the top of the edge, facing up.
+   * - `edge`: the top of the edge, facing up.
    * - `forearm`: the rear loop's interior on the strapped stage shield.
    * - `rim-negative-x` and `rim-positive-x`: lateral marks on the strapped stage
    *   shield.
@@ -92,7 +111,7 @@ export namespace AutoMovieArchetypeShield {
     | "grip"
     | "face"
     | "boss"
-    | "rim"
+    | "edge"
     | "slung"
     | "forearm"
     | "rim-negative-x"
@@ -104,7 +123,7 @@ export namespace AutoMovieArchetypeShield {
    * - `diameter`: across the board, metres.
    * - `mass`: kilograms.
    *
-   * And, metres, each with an authored value where the author is silent:
+   * And, metres, each with an estimated value where the author is silent:
    *
    * - `boardThickness`: the board from face to back.
    * - `binding`: a bound edge's strip, thick outward and proud of either face.
@@ -114,7 +133,7 @@ export namespace AutoMovieArchetypeShield {
    *   `bossRadius` long when absent, and on a strapped shield clear between its
    *   posts.
    *
-   * A buckler and a round shield only:
+   * Of a shield held at its centre only:
    *
    * - `holeRadius`: the hand's hole; `bossRadius` less twice `bossWall` when
    *   absent.
@@ -163,7 +182,7 @@ export namespace AutoMovieArchetypeShield {
      * The Wallace Collection's bucklers A315 and A316, or one of the author's
      * own diameter and mass.
      */
-    buckler: "a315" | "a316" | "specimen";
+    buckler: keyof typeof SHIELD_MODELS.buckler | "specimen";
 
     /** None: a round shield has no read models. */
     round: never;
@@ -197,7 +216,7 @@ export namespace AutoMovieArchetypeShield {
 
   /** What a bound edge measures on any kind where its author says nothing. */
   export const BINDING: Readonly<Partial<Record<Dimension, number>>> =
-    SHIELD_BINDING;
+    SHIELD_REFERENCE.bound;
 
   /**
    * What each kind measures where its author says nothing, with the edge it has
@@ -224,7 +243,7 @@ export namespace AutoMovieArchetypeShield {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which shield. */
     kind: K;
@@ -241,12 +260,23 @@ export namespace AutoMovieArchetypeShield {
      */
     edge?: Edge;
 
+    /** What differs from the kind's build in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
+
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS} and from the board's in `FORMS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** The band of each free dimension a model leaves, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = SHIELD_BANDS;
+  /** What has a colour of its own. */
+  export type Colored = "board" | "boss" | "grip" | "binding" | "straps";
+
+  /** The authored colours of what stands on a shield's board whose author states none. */
+  export const COLORS: Readonly<Record<Exclude<Colored, "board">, string>> =
+    SHIELD_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -6,11 +6,12 @@ export interface IDeliveryDecode {
    */
   video: IAutoMovieDeliveryContentAudit.IStream;
   /**
-   * Audio availability before the host's separate decode.
+   * Each listed audio stream before the host's separate decode; empty when the
+   * file has none.
    */
-  audio: IAutoMovieDeliveryContentAudit.IStream;
+  audio: IAutoMovieDeliveryContentAudit.IStream[];
   /**
-   * The listed primary audio stream for the second decoder pass.
+   * The indices of the listed audio streams, each for a decoder pass of its own.
    */
-  audioIndex?: number;
+  audioIndices: number[];
 }

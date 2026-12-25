@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieSequenceShot } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieSequenceShot,
+} from "@automovie/interface";
 
 import type { IRatio } from "./IRatio";
 import type { ISourceEvent } from "./ISourceEvent";
@@ -28,12 +31,17 @@ export function centralRange(
     offset = exactSeconds(trim.start);
     limit = addTime(offset, exactSeconds(trim.duration));
   } else {
-    const [first, ...sameStart]: ISourceEvent[] = events.filter(({ id }): boolean => id === trim.start);
-    const [last, ...sameEnd]: ISourceEvent[] = events.filter(({ id }): boolean => id === trim.end);
+    const [first, ...sameStart]: ISourceEvent[] = events.filter(
+      ({ id }): boolean => id === trim.start,
+    );
+    const [last, ...sameEnd]: ISourceEvent[] = events.filter(
+      ({ id }): boolean => id === trim.end,
+    );
     if (first) offset = first.second;
     if (last) limit = last.second;
     if (!first || !last || sameStart.length || sameEnd.length)
-      reason = "Each boundary must name one event of the shot. The shot is taken from its begin, or to its end, where it does not.";
+      reason =
+        "Each boundary must name one event of the shot. The shot is taken from its begin, or to its end, where it does not.";
   }
   const early: boolean = offset.n < 0n;
   const late: boolean = subtractTime(length, limit).n < 0n;
@@ -41,6 +49,7 @@ export function centralRange(
   if (late) limit = length;
   if (subtractTime(limit, offset).n <= 0n) return { offset: zero, limit: length,
     reason: "The trim reverses time or selects nothing of the shot. The whole shot is taken." };
-  if (early || late) reason = "The trim leaves the source. The part inside the shot is taken.";
+  if (early || late)
+    reason = "The trim leaves the source. The part inside the shot is taken.";
   return { offset, limit, reason };
 }

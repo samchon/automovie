@@ -3,14 +3,15 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the pull up bar archetype from its recipe. */
+/** A bar on two posts to hang or swing from: a pull-up bar or a horizontal bar. */
 export namespace AutoMovieArchetypePullUpBar {
   /**
    * A bar to hang from: a gym's pull-up bar or gymnastics' horizontal bar, a
@@ -21,6 +22,10 @@ export namespace AutoMovieArchetypePullUpBar {
    * take it from below at any place along its length. Each upright stands on a
    * floor plate. The horizontal bar is held by four cables to the floor, and a
    * gym's bar too when its cables are stated.
+   *
+   * The horizontal bar gives under a gymnast, and a gym's bar too when its `sag` is
+   * stated. The channel `barSag` says how many metres the middle then lies below its
+   * place at rest, up to `sag`. The staging sets it.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
@@ -39,14 +44,10 @@ export namespace AutoMovieArchetypePullUpBar {
   /**
    * The kinds of bar:
    *
-   * - `gym`: a gym's pull-up bar.
+   * - `gym`: a pull-up bar, of its author's own sizes.
    * - `horizontalBar`: gymnastics' horizontal bar.
    */
   export type Kind = "gym" | "horizontalBar";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ gym: true, horizontalBar: true });
-
 
   /**
    * The affordance ids: `bar`, the bar's middle on its axis, `+Y` up, hung from
@@ -66,11 +67,12 @@ export namespace AutoMovieArchetypePullUpBar {
    * - `plate`, `plateThickness`: the side and the thickness of a floor plate.
    * - `guySpan`, `guyDepth`: between the floor anchors along the bar and across it.
    * - `guyDiameter`: a cable's thickness.
+   * - `sag`: how far the bar's middle goes down at most.
    */
   export type Dimension =
     | "height" | "length" | "diameter" | "mass" | "upright"
     | "top" | "plate" | "plateThickness"
-    | "guySpan" | "guyDepth" | "guyDiameter";
+    | "guySpan" | "guyDepth" | "guyDiameter" | "sag";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -78,25 +80,42 @@ export namespace AutoMovieArchetypePullUpBar {
   > = PULL_UP_BAR_UNITS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `bar`: what the hands take.
+   * - `frame`: the uprights and their plates.
+   * - `guys`: the wires.
+   */
+  export type Colored = "bar" | "frame" | "guys";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.pullUpBar;
+
+  /**
    * The parameters: the kind and its dimensions.
+   *
+   * A bar without a kind is a pull-up bar.
    *
    * The norm's measure holds for each size of a horizontal bar left out. Its
    * height is stated by the bar's axis or by its upper edge.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Radius of either post in metres. */
     upright: number;
     mass: number;
   } & (
-    | { kind: "gym"; height: number; length: number; diameter: number }
+    | { kind?: "gym"; height: number; length: number; diameter: number }
     | { kind: "horizontalBar"; height?: undefined }
     | { kind: "horizontalBar"; height: number; top?: undefined }
   );
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = PULL_UP_BAR_BANDS;
 }

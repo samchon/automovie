@@ -2,6 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { noted } from "../authored-measures/noted";
 import { TENT_DRAWING } from "./TENT_DRAWING";
 import { TENT_UNHCR } from "./TENT_UNHCR";
 
@@ -9,11 +10,16 @@ import { TENT_UNHCR } from "./TENT_UNHCR";
 const drawn = (size: number): IAutoMovieModelBand =>
   AutoMovieArchetypeBand.metres(0.97 * size, 1.03 * size, TENT_DRAWING);
 
-/** The band of each free dimension, by kind. */
+/** The band of each size that the drawing states, by kind. */
 export const TENT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTent.Kind,
-    Readonly<Record<AutoMovieArchetypeTent.Dimension, IAutoMovieModelBand>>
+    Readonly<
+      Record<
+        Exclude<AutoMovieArchetypeTent.Dimension, "canvas">,
+        IAutoMovieModelBand
+      >
+    >
   >
 > = {
   reliefFamily: {
@@ -33,12 +39,7 @@ export const TENT_BANDS: Readonly<
     innerHeight: AutoMovieArchetypeBand.metres(
       0.97 * 1.75,
       1.75,
-      `${TENT_DRAWING}; the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height`,
-    ),
-    canvas: AutoMovieArchetypeBand.metres(
-      0.0005,
-      0.001,
-      "Authored thickness of one layer of tent canvas; the specification states 275 to 350 g a square metre and no thickness",
+      noted(TENT_DRAWING, "the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height"),
     ),
     mass: AutoMovieArchetypeBand.of("kg", 49, 53, TENT_UNHCR),
   },

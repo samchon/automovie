@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRenderSoftPropFrame,
   IAutoMovieSoftBodySurface,
   IAutoMovieSoftBounds,
 } from "@automovie/interface";
@@ -9,6 +10,7 @@ import type { ICordCurve } from "./ICordCurve";
 import type { ICordFrame } from "./ICordFrame";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
+import { countCordSides } from "./countCordSides";
 import { findSoftPropCordFault } from "./findSoftPropCordFault";
 import { frameCord } from "./frameCord";
 import { measureCordError } from "./measureCordError";
@@ -22,15 +24,16 @@ import { softPropCordTopology } from "./softPropCordTopology";
  * The tube follows a smooth curve through the particles. Its sections have as
  * many sides, and its curve as many chords, as keep both within half a pixel of
  * the round shape ({@link measureCordError}). A cord whose last particle is at
- * the first is a ring; any other has flat ends. The first texture coordinate
- * goes once around the cord and the second runs in metres along it.
+ * the first is a ring; any other has flat ends, or half a ball on each. The first
+ * texture coordinate goes once around the cord, from where its twist puts it, and
+ * the second runs in metres along it.
  *
- * @param radius One radius for all particles or one for each, metres.
+ * @param line The radius for all particles or for each, metres, the twist and the ends.
  * @param previous The triangles of an earlier frame, used again if they fit.
  */
 export function softPropCordSurface(
   surface: IAutoMovieSoftBodySurface,
-  radius: number | readonly number[],
+  { radius, twist, ends }: Omit<IAutoMovieRenderSoftPropFrame.ILine, "type">,
   previous: ISoftPropCordTopology | undefined,
   view?: IAutoMovieRenderSoftPropView,
 ): ISoftPropCordSurface | null {
@@ -40,10 +43,11 @@ export function softPropCordSurface(
       ? new Array<number>(positions.length / 3 | 0).fill(radius)
       : radius;
   const widest: number = Math.max(...given);
-  if (findSoftPropCordFault(surface, given) !== null) return null;
+  if (findSoftPropCordFault(surface, given, twist) !== null) return null;
 
   const points: number[] = [];
   const radii: number[] = [];
+  const twists: number[] = [];
   for (let offset: number = 0; offset < positions.length; offset += 3) {
     const x: number = positions[offset]!;
     const y: number = positions[offset + 1]!;
@@ -58,6 +62,7 @@ export function softPropCordSurface(
     ) {
       points.push(x, y, z);
       radii.push(given[offset / 3]!);
+      twists.push(twist?.[offset / 3] ?? 0);
     }
   }
   if (points.length < 6) return null;
@@ -67,6 +72,7 @@ export function softPropCordSurface(
     {
       points,
       radii,
+      twists,
       // Three points at least, because a cord that only returns is no ring.
       closed:
         points.length > 9 &&
@@ -75,10 +81,7 @@ export function softPropCordSurface(
     error,
   );
   const frames: readonly ICordFrame[] = frameCord(curve);
-  const sides: number =
-    widest <= error
-      ? 3
-      : Math.max(3, Math.ceil(Math.PI / Math.acos(1 - error / widest)));
+  const sides: number = countCordSides(widest, error);
   const vertices: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
@@ -94,7 +97,11 @@ export function softPropCordSurface(
       .addScaledVector(frame.binormal, Math.sin(angle));
   }
   function push(frame: ICordFrame, width: number, u: number, v: number): void {
-    normals.push(Math.fround(normal.x), Math.fround(normal.y), Math.fround(normal.z));
+    normals.push(
+      Math.fround(normal.x),
+      Math.fround(normal.y),
+      Math.fround(normal.z),
+    );
     // The extents follow the exact Float32 vertices uploaded to the mesh.
     vertex.set(
       Math.fround(frame.place.x + width * outward.x),
@@ -106,6 +113,31 @@ export function softPropCordSurface(
     box.expandByPoint(vertex);
   }
   const last: number = frames.length - 1;
+  const round: boolean = ends === "round" && !curve.closed;
+  /** Rings of half a ball, from its pole to the last one before the end of the tube. */
+  const steps: number = round ? Math.ceil(sides / 4) : 0;
+  function pushDome(ring: number, turn: 1 | -1): void {
+    const frame: ICordFrame = frames[ring]!;
+    const width: number = curve.radii[ring]!;
+    for (let step: number = 0; step < steps; ++step) {
+      const angle: number = (Math.PI / 2) * ((turn < 0 ? step : step + 1) / steps);
+      const [across, along]: readonly [number, number] = turn < 0
+        ? [Math.sin(angle), -Math.cos(angle)]
+        : [Math.cos(angle), Math.sin(angle)];
+      const center: ICordFrame = {
+        ...frame,
+        place: frame.place.clone().addScaledVector(frame.tangent, width * along),
+      };
+      // The arc from the end of the tube, so the texture runs on at its scale.
+      const arc: number = turn < 0 ? angle - Math.PI / 2 : angle;
+      for (let side: number = 0; side <= sides; ++side) {
+        aim(frame, side);
+        normal.copy(outward).multiplyScalar(across).addScaledVector(frame.tangent, along);
+        push(center, width * across, side / sides, frame.length + width * arc);
+      }
+    }
+  }
+  pushDome(0, -1);
   frames.forEach((frame: ICordFrame, ring: number): void => {
     // A cord that gets thinner turns its surface towards its thin end.
     const [from, to]: readonly [number, number] = curve.closed
@@ -121,7 +153,9 @@ export function softPropCordSurface(
       push(frame, curve.radii[ring]!, side / sides, frame.length);
     }
   });
-  if (!curve.closed)
+  pushDome(last, 1);
+  const capped: boolean = !curve.closed && !round;
+  if (capped)
     for (const [ring, turn] of [
       [0, -1],
       [last, 1],
@@ -143,11 +177,11 @@ export function softPropCordSurface(
     max: { x: box.max.x, y: box.max.y, z: box.max.z },
   };
   const topology: ISoftPropCordTopology =
-    previous?.ringCount === frames.length &&
+    previous?.ringCount === frames.length + 2 * steps &&
     previous.sides === sides &&
-    previous.closed === curve.closed
+    previous.capped === capped
       ? previous
-      : softPropCordTopology(frames.length, sides, curve.closed);
+      : softPropCordTopology(frames.length + 2 * steps, sides, capped);
   return {
     surface: {
       domain: surface.domain,

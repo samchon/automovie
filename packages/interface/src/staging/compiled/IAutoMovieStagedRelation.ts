@@ -21,22 +21,4 @@ export interface IAutoMovieStagedRelation {
    * or -1 when it gives the whole.
    */
   readonly lead: number;
-
-  /**
-   * Number of the curve of the point of touch in the world, or -1 when the
-   * frames themselves meet.
-   */
-  readonly point: number;
-
-  /**
-   * Number of the curve of the force on `b` in the axes of `a`, newtons, or -1
-   * when it was not computed.
-   */
-  readonly force: number;
-
-  /**
-   * Number of the curve of the moment on `b` about the point of touch, in the
-   * axes of `a`, newton metres, or -1 when it was not computed.
-   */
-  readonly moment: number;
 }

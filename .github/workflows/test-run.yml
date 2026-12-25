@@ -9,14 +9,7 @@ on:
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"
-      - "gallery/**"
       - "test/**"
-      - "website/scripts/profile*"
-      - "website/src/motions/profile/**"
-      - "website/src/motions/**"
-      - "website/src/scenes/internal/scene-take-key/**"
-      - "website/package.json"
-      - "website/tsconfig.json"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -61,7 +54,7 @@ jobs:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |
           if ('${{ matrix.suite }}' -eq 'rest') {
-            pnpm --filter=./config --filter=./packages/** --filter=./gallery `
+            pnpm --filter=./config --filter=./packages/** `
               '--filter=!@automovie/human' '--filter=!@automovie/motions' '--filter=!@automovie/archetypes' `
               -r --no-bail --no-sort --fail-if-no-match test
           } else {
@@ -82,9 +75,6 @@ jobs:
         run: |
           pnpm --filter @automovie/motions --fail-if-no-match node:grip *> $null
           if ($LASTEXITCODE -ne 0) { throw "Reference hand grip check failed." }
-      - name: Rank motion tests including passing cases
-        if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
-        run: node --experimental-strip-types website/scripts/profileReport.mts --tests "${{ runner.temp }}/motion-tests.json"
       - name: Save motion test timings and failures
         if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -113,15 +103,6 @@ jobs:
   #       env:
   #         CASE_LEDGER: ${{ runner.temp }}/case-ledger
   #         MOTION_CASE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-  #     - name: Play every gallery scene simulation and judge its checks
-  #       if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-  #       run: |
-  #         $shard = [int]$env:SHARD + 1
-  #         pnpm --filter @automovie/gallery --fail-if-no-match test:cases "--shard=$shard/$env:TOTAL"
-  #       env:
-  #         CASE_LEDGER: ${{ runner.temp }}/case-ledger
-  #         SHARD: ${{ matrix.shard }}
-  #         TOTAL: ${{ strategy.job-total }}
   #     - name: Save every case verdict and worker death
   #       if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
   #       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

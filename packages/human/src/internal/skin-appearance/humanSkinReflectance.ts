@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
+import { HUMAN_SKIN_TISSUE } from "./HUMAN_SKIN_TISSUE";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
+import type { IHumanSkinTissue } from "./IHumanSkinTissue";
 
 /**
  * Linear sRGB reflectance of skin from its chromophore volume fractions.
@@ -9,14 +13,13 @@ import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
  * with the wavelength in nm: eumelanin `6.6e10 l^-3.33`, pheomelanin
  * `2.9e14 l^-4.75` and the bloodless baseline
  * `0.0244 + 8.53 exp(-(l - 154) / 66.2)`. The dermis holds whole blood at
- * 150 g/L and their fixed 75 percent oxygenation. Its extinction is Prahl's
+ * 150 g/L at the oxygenation of the person. Its extinction is Prahl's
  * table ("Optical Absorption of Hemoglobin", Oregon Medical Laser Center,
  * 1999). Reduced scattering is their Mie and Rayleigh fit
  * `14.74 l^-0.22 + 2.2e11 l^-4`, halved in the dermis.
  *
  * Light spreads by the diffusion equation in both layers, the approximation
- * that their multipole rests on. The epidermis is 60 um thick (Jacques 1998,
- * "Skin Optics", Oregon Medical Laser Center News) and the dermis has no lower
+ * that their multipole rests on. The epidermis is as thick as the person's and the dermis has no lower
  * end. The fluence `f` obeys `-D f'' + a f = s exp(-t z)` with the absorption
  * `a`, the reduced scattering `s`, `t = a + s` and `D = 1 / 3t`. Fluence and
  * flux are continuous between the layers. At the surface light of the inside is
@@ -38,25 +41,28 @@ import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
  * Admitted pigments reach the 16 mean skin colours of Xiao et al. (2017,
  * "Characterising the variations in ethnic skin colours", Skin Res Technol
  * 23:21-29) within 0.45 CIELAB units on average and 1.3 at most, once the surface's
- * share is added as the instrument saw it. The former Kubelka-Munk dermis
- * under an absorbing filter missed them by 9.7. Unverified: the paper's
+ * share is added as the instrument saw it. A Kubelka-Munk dermis under an
+ * absorbing filter misses them by 9.7. Unverified: the paper's
  * illuminant, taken here as D65. Melanin at zero makes the eumelanin share
  * exactly irrelevant. Callers admit the parameter domains.
  *
  * @param melanin Epidermal melanin volume fraction.
  * @param eumelaninShare Eumelanin share of that melanin.
  * @param haemoglobin Dermal blood volume fraction.
+ * @param tissue Thickness of the epidermis and oxygenation of the blood.
  */
 export function humanSkinReflectance(
   melanin: number,
   eumelaninShare: number,
   haemoglobin: number,
+  { epidermisMm, oxygenation }: IHumanSkinTissue = HUMAN_SKIN_TISSUE,
 ): IHumanSkinReflectance {
   const {
     eumelanin,
     pheomelanin,
     baseline: baseSpec,
-    blood,
+    oxygenated,
+    deoxygenated,
     scattering,
     weights,
   }: ISpectrum = SPECTRUM;
@@ -74,13 +80,16 @@ export function humanSkinReflectance(
     const baseline: number = baseSpec[i]!;
     const scattered: number = scattering[i]!;
     let upper: number =
-      melanin * (eumelaninShare * eumelanin[i]! + oneMinusEu * pheomelanin[i]!) +
+      melanin * (eumelaninShare * eumelanin[i]! +
+        oneMinusEu * pheomelanin[i]!) +
       oneMinusMelanin * baseline;
-    let lower: number = haemoglobin * blood[i]! + oneMinusHb * baseline;
+    let lower: number = haemoglobin *
+        (oxygenation * oxygenated[i]! + (1 - oxygenation) * deoxygenated[i]!) +
+      oneMinusHb * baseline;
     upper = part(upper, scattered);
     lower = part(lower, 0.5 * scattered);
     const reflectance: number = (1 - SURFACE) *
-      leave(upper, scattered, lower, 0.5 * scattered);
+      leave(upper, scattered, lower, 0.5 * scattered, epidermisMm);
     s0 += reflectance * w0[i]!;
     s1 += reflectance * w1[i]!;
     s2 += reflectance * w2[i]!;
@@ -88,7 +97,11 @@ export function humanSkinReflectance(
   const r: number = Math.min(1, Math.max(0, s0));
   const g: number = Math.min(1, Math.max(0, s1));
   const b: number = Math.min(1, Math.max(0, s2));
-  const clipped: number = Math.max(Math.abs(r - s0), Math.abs(g - s1), Math.abs(b - s2));
+  const clipped: number = Math.max(
+    Math.abs(r - s0),
+    Math.abs(g - s1),
+    Math.abs(b - s2),
+  );
   return { rgb: [r, g, b], clipped };
 }
 
@@ -98,20 +111,21 @@ export function humanSkinReflectance(
  *
  * In the upper layer `f = p cosh kz + q sinh kz + u exp(-tz)`, below it
  * `f = c exp(-m(z - d)) + v exp(-w(z - d))`. The two conditions between the
- * layers and the one at the surface leave one equation for `q`.
+ * layers and the one at the surface leave one equation for `q`. The upper layer is `d`
+ * millimetres thick.
  */
-function leave(a: number, s: number, b: number, r: number): number {
+function leave(a: number, s: number, b: number, r: number, d: number): number {
   const t: number = a + s;
   const w: number = b + r;
   const upper: number = 1 / (3 * t);
   const lower: number = 1 / (3 * w);
   const k: number = Math.sqrt(a / upper);
   const m: number = Math.sqrt(b / lower);
-  const passed: number = Math.exp(-t * EPIDERMIS);
+  const passed: number = Math.exp(-t * d);
   const u: number = s / (a - upper * t * t);
   const v: number = (r * passed) / (b - lower * w * w);
   const rim: number = 2 * BOUNDARY * upper;
-  const grown: number = Math.exp(k * EPIDERMIS);
+  const grown: number = Math.exp(k * d);
   const cosh: number = (grown + 1 / grown) / 2;
   const sinh: number = (grown - 1 / grown) / 2;
   const held: number = u * (1 + rim * t);
@@ -131,7 +145,9 @@ function leave(a: number, s: number, b: number, r: number): number {
  */
 function part(absorption: number, scattering: number): number {
   const pole: number = scattering / 2;
-  return Math.abs(absorption - pole) < 1e-6 * pole ? pole * (1 + 1e-6) : absorption;
+  return Math.abs(absorption - pole) < 1e-6 * pole
+    ? pole * (1 + 1e-6)
+    : absorption;
 }
 
 /** Per-wavelength absorption, scattering and normalized channel weights. */
@@ -139,28 +155,19 @@ interface ISpectrum {
   readonly eumelanin: Float64Array;
   readonly pheomelanin: Float64Array;
   readonly baseline: Float64Array;
-  readonly blood: Float64Array;
+  readonly oxygenated: Float64Array;
+  readonly deoxygenated: Float64Array;
   readonly scattering: Float64Array;
   readonly weights: readonly [Float64Array, Float64Array, Float64Array];
 }
 
-/** Source: epidermis thickness in mm (Jacques 1998). */
-const EPIDERMIS: number = 0.06;
-
-/** Source: index of refraction of the skin surface (Donner and Jensen 2006). */
-const IOR: number = 1.4;
-
-/** Reflection of the surface at normal incidence. */
-const SURFACE: number = ((IOR - 1) / (IOR + 1)) ** 2;
+const { index: IOR, reflection: SURFACE }: typeof HUMAN_SKIN_SURFACE = HUMAN_SKIN_SURFACE;
 
 /** Share of diffuse light that the surface throws back inside (Jensen et al. 2001). */
 const INSIDE: number = -1.44 / (IOR * IOR) + 0.71 / IOR + 0.668 + 0.0636 * IOR;
 
 /** Mismatch factor of the surface's boundary condition. */
 const BOUNDARY: number = (1 + INSIDE) / (1 - INSIDE);
-
-/** Source: blood oxygenation, the fixed value of Donner and Jensen (2006). */
-const OXYGENATION: number = 0.75;
 
 /** Source: oxyhaemoglobin molar extinction, 400 to 700 nm by 10 nm, 1/(cm M) (Prahl 1999). */
 const OXY: readonly number[] = [
@@ -200,7 +207,8 @@ function prepareSpectrum(): ISpectrum {
   const eumelanin: Float64Array = new Float64Array(count);
   const pheomelanin: Float64Array = new Float64Array(count);
   const baseline: Float64Array = new Float64Array(count);
-  const blood: Float64Array = new Float64Array(count);
+  const oxygenated: Float64Array = new Float64Array(count);
+  const deoxygenated: Float64Array = new Float64Array(count);
   const scattering: Float64Array = new Float64Array(count);
   const weights: [Float64Array, Float64Array, Float64Array] = [
     new Float64Array(count),
@@ -215,10 +223,9 @@ function prepareSpectrum(): ISpectrum {
     baseline[i] = 0.0244 + 8.53 * Math.exp(-(lambda - 154) / 66.2);
     // Whole blood in 1/mm: ln(10) e 150 g/L / 64,500 g/mol per cm, a
     // tenth of it per mm.
-    blood[i] =
-      (0.1 * Math.LN10 * 150 *
-        (OXYGENATION * OXY[i]! + (1 - OXYGENATION) * DEOXY[i]!)) /
-      64500;
+    const held: number = (0.1 * Math.LN10 * 150) / 64500;
+    oxygenated[i] = held * OXY[i]!;
+    deoxygenated[i] = held * DEOXY[i]!;
     scattering[i] =
       14.74 * AutoMovieGeometryMath.pow(lambda, -0.22) +
       2.2e11 * AutoMovieGeometryMath.pow(lambda, -4);
@@ -248,7 +255,8 @@ function prepareSpectrum(): ISpectrum {
     eumelanin,
     pheomelanin,
     baseline,
-    blood,
+    oxygenated,
+    deoxygenated,
     scattering,
     weights,
   };

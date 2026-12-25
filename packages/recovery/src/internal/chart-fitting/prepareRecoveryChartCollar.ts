@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
@@ -13,6 +14,12 @@ import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
  * follows the boundary data and not a share of the chart.
  */
 export function prepareRecoveryChartCollar(
+  input: IAutoMovieRecoveryChartCollar.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartCollar.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartCollar.IResult | null> {
+  return settleRecoveryInput(input, ["maxLeaves"], partition);
+}
+
+function partition(
   input: IAutoMovieRecoveryChartCollar.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartCollar.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartCollar.IResult | null> {
   function refuse(
@@ -29,15 +36,7 @@ export function prepareRecoveryChartCollar(
     );
   }
   if (input.knots.length !== 4)
-    return refuse(
-      "$input.knots", input.knots.length,
-      "Four side knot arrays and a positive safe leaf budget are required",
-    );
-  if (input.maxLeaves < 1)
-    return refuse(
-      "$input.maxLeaves", input.maxLeaves,
-      "Four side knot arrays and a positive safe leaf budget are required",
-    );
+    return refuse("$input.knots", input.knots.length, "Four side knot arrays are required");
   for (let side: number = 0; side < 4; side++) {
     const knots: readonly number[] = input.knots[side]!;
     if (knots.length < 2 || knots[0] !== 0 || knots.at(-1) !== 1)
@@ -46,9 +45,14 @@ export function prepareRecoveryChartCollar(
       if (i > 0 && knots[i]! <= knots[i - 1]!)
         return refuse(`$input.knots[${side}][${i}]`, knots[i], "Collar side knots must be strictly increasing");
   }
-  function lines(first: readonly number[], second: readonly number[]): [number, number] {
+  function lines(
+    first: readonly number[],
+    second: readonly number[],
+  ): [number, number] {
     const inner: number[] = [...first.slice(1, -1), ...second.slice(1, -1)];
-    return inner.length === 0 ? [1 / 2, 1 / 2] : [Math.min(...inner), Math.max(...inner)];
+    return inner.length === 0
+      ? [1 / 2, 1 / 2]
+      : [Math.min(...inner), Math.max(...inner)];
   }
   const [uL, uR]: [number, number] = lines(input.knots[0], input.knots[2]);
   const [vD, vU]: [number, number] = lines(input.knots[1], input.knots[3]);
@@ -82,7 +86,8 @@ export function prepareRecoveryChartCollar(
     { id: "corner.top-left", bounds: [0, uL, vU, 1] },
     { id: "corner.top-right", bounds: [uR, 1, vU, 1] },
   ];
-  if (uL < uR && vD < vU) roots.push({ id: "center", bounds: [uL, uR, vD, vU] });
+  if (uL < uR && vD < vU)
+    roots.push({ id: "center", bounds: [uL, uR, vD, vU] });
   for (const side of RecoveryTensorSide.ALL)
     for (let i: number = 0; i + 1 < cuts[side]!.length; i++) {
       // The band reaches from the side to the frame line that faces it.

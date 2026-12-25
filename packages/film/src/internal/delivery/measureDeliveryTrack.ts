@@ -1,4 +1,9 @@
-import type { IAutoMovieExportError, IAutoMovieExportOutcome, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryPlan,
+} from "@automovie/interface";
 
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
@@ -25,8 +30,21 @@ export function measureDeliveryTrack(
   const sampled: boolean = channel.interpolation === "sampled";
   const metric: IDeliveryTrack["metric"] = capture.metrics[slot]!;
   if (capture.snapshot) {
-    outcomes.push({ feature: "animation", source, status: "baked", destination: null,
-      evidence: [{ type: "measured", metric, maximum: 0, bound: 0, witness: ["local-second", String(start)] }] });
+    outcomes.push({
+      feature: "animation",
+      source,
+      status: "baked",
+      destination: null,
+      evidence: [
+        {
+          type: "measured",
+          metric,
+          maximum: 0,
+          bound: 0,
+          witness: ["local-second", String(start)],
+        },
+      ],
+    });
     return null;
   }
   const width: number = capture.rows[0]![slot]!.length;
@@ -63,8 +81,13 @@ export function measureDeliveryTrack(
     observedBuffer !== undefined && observedCount > 0
       ? observedBuffer.subarray(0, observedCount)
       : undefined;
-  const track: IDeliveryTrack = { channel, width, metric, keys,
-    ...(observations ? { observations, observed: observedCount } : {}) };
+  const track: IDeliveryTrack = {
+    channel,
+    width,
+    metric,
+    keys,
+    ...(observations ? { observations, observed: observedCount } : {}),
+  };
   const rawTimes: readonly number[] = streams[0]!.times;
   const times: Float32Array = new Float32Array(rawTimes.length);
   for (let i: number = 0; i < rawTimes.length; ++i) times[i] = rawTimes[i]!;
@@ -89,7 +112,11 @@ export function measureDeliveryTrack(
       for (let k: number = 0; k < row.length; ++k) data[cursor++] = row[k]!;
     }
     const first: number = offset + (cubic ? width : 0);
-    const distance: number = trackResidual(channel.path, data.subarray(first, first + width), keys.get(time)!);
+    const distance: number = trackResidual(
+      channel.path,
+      data.subarray(first, first + width),
+      keys.get(time)!,
+    );
     // trackResidual returns Infinity sentinel on degenerate tuples or overflow.
     if (distance === Infinity) return deliveryTrackError("binding", JSON.stringify(source), time,
       "A finite distance", "The decoded key cannot be measured.", "Check the source and destination tuples.");
@@ -110,14 +137,54 @@ export function measureDeliveryTrack(
       witness = track.witness!;
     }
   }
-  outcomes.push({ source, destination: null, feature: "timing", status: drift ? "approximated" : "preserved",
-    evidence: [{ type: "measured", metric: "time-s", maximum: drift, bound: drift, witness: ["second", String(shift)] }] });
+  outcomes.push({
+    source,
+    destination: null,
+    feature: "timing",
+    status: drift ? "approximated" : "preserved",
+    evidence: [
+      {
+        type: "measured",
+        metric: "time-s",
+        maximum: drift,
+        bound: drift,
+        witness: ["second", String(shift)],
+      },
+    ],
+  });
   const index: number = outcomes.length;
-  outcomes.push({ source, destination: null, feature: "animation",
+  outcomes.push({
+    source,
+    destination: null,
+    feature: "animation",
     status: sampled ? "baked" : maximum ? "approximated" : "preserved",
-    evidence: [{ type: "measured", metric, maximum, bound: null,
-      witness: [sampled ? "sampled-curve" : "declared-curve", channel.interpolation,
-        "local-second", String(witness), "keys", String(ordered.length)] }] });
-  return verifyDeliveryObservations(track, start, ordered, times, data, outcomes, index, samples, sampled ? 0 : -1,
-    cubic ? declared[0]! : null);
+    evidence: [
+      {
+        type: "measured",
+        metric,
+        maximum,
+        bound: null,
+        witness: [
+          sampled ? "sampled-curve" : "declared-curve",
+          channel.interpolation,
+          "local-second",
+          String(witness),
+          "keys",
+          String(ordered.length),
+        ],
+      },
+    ],
+  });
+  return verifyDeliveryObservations(
+    track,
+    start,
+    ordered,
+    times,
+    data,
+    outcomes,
+    index,
+    samples,
+    sampled ? 0 : -1,
+    cubic ? declared[0]! : null,
+  );
 }

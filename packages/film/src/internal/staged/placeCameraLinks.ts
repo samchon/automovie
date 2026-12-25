@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedSampleBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ICameraLinks } from "./ICameraLinks";
 
@@ -13,7 +16,8 @@ export function placeCameraLinks(
   sample: readonly IAutoMovieStagedSampleBody[],
   out: Float64Array,
 ): void {
-  for (let link: number = 0; link < bodies.links.length; ++link) out.set([0, 0, 0, 0, 0, 0, 1], 7 * link);
+  for (let link: number = 0; link < bodies.links.length; ++link)
+    out.set([0, 0, 0, 0, 0, 0, 1], 7 * link);
   for (const ball of [camera, sight]) out.set([eye.x, eye.y, eye.z], 7 * ball);
   for (const [number, body] of sample.entries())
     if (body.type === "present") out.set(body.frames, 7 * first[number]!);

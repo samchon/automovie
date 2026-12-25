@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanOralCavitySection } from "../lofting/IAutoMovieHumanOralCavitySection";
+import type { IAutoMovieHumanDentition } from "./IAutoMovieHumanDentition";
 import type { IAutoMovieHumanTongueRest } from "./IAutoMovieHumanTongueRest";
 import type { IAutoMovieHumanToothPlacement } from "./IAutoMovieHumanToothPlacement";
 
@@ -41,17 +42,17 @@ export interface IAutoMovieHumanOralAnatomy {
    */
   cervical: [number, number];
 
-  /** Contact line's height at shares 0, 1/16 .. 1 of the half width. */
+  /** Contact line's height at even shares of the half width, from the midline to the corner. */
   contact: number[];
-
-  /** Half-height of the slit at the midline. */
-  slit: number;
 
   /** Forward place of the lips at the stomion on the midline. */
   front: number;
 
-  /** Teeth, upper then lower, right then left, from the midline back. */
+  /** Teeth, upper then lower, right then left, from the midline back. A lost one keeps its place. */
   teeth: IAutoMovieHumanToothPlacement[];
+
+  /** Form of the gums. */
+  gum: Required<IAutoMovieHumanDentition.IGum>;
 
   /** Upper incisal edge at the midline, `[x, y]`. */
   edge: [number, number];

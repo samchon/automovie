@@ -30,7 +30,13 @@ test("keeps what the entry and executables reach and deletes the rest with its t
     ["src/internal/test/fixture.ts", []],
   ]);
   const result: IUnusedFiles = classifyUnusedFiles(
-    [...imports.keys(), "src/used.ts", "src/tool.ts", "src/orphan.ts", "src/internal/test/idle.ts"],
+    [
+      ...imports.keys(),
+      "src/used.ts",
+      "src/tool.ts",
+      "src/orphan.ts",
+      "src/internal/test/idle.ts",
+    ],
     imports,
   );
   assert.deepEqual(result.deleted, ["src/orphan.ts"]);
@@ -46,13 +52,22 @@ test("never lets a test keep a file alive", () => {
     ["src/index.ts", []],
     ["src/helper.test.ts", ["src/helper.ts"]],
   ]);
-  const result: IUnusedFiles = classifyUnusedFiles(["src/index.ts", "src/helper.ts", "src/helper.test.ts"], imports);
+  const result: IUnusedFiles = classifyUnusedFiles(
+    ["src/index.ts", "src/helper.ts", "src/helper.test.ts"],
+    imports,
+  );
   assert.deepEqual(result.deleted, ["src/helper.ts"]);
   assert.deepEqual(result.leaving, ["src/helper.test.ts"]);
 });
 
 test("keeps a suite of any ending that TypeScript compiles", () => {
-  const files: string[] = ["src/index.ts", "src/a.test.ts", "src/b.test.tsx", "src/c.test.mts", "src/d.test.cts"];
+  const files: string[] = [
+    "src/index.ts",
+    "src/a.test.ts",
+    "src/b.test.tsx",
+    "src/c.test.mts",
+    "src/d.test.cts",
+  ];
   const result: IUnusedFiles = classifyUnusedFiles(files, new Map());
   assert.deepEqual(result, { deleted: [], leaving: [] });
 });
@@ -63,12 +78,18 @@ test("deletes a fixture that imports dead logic, with the tests that use it", ()
     ["src/internal/test/stale.ts", ["src/old.ts"]],
     ["src/internal/test/fresh.ts", []],
     ["src/old.ts", ["src/older.ts"]],
-    ["src/uses.test.ts", ["src/internal/test/stale.ts", "src/internal/test/fresh.ts"]],
+    [
+      "src/uses.test.ts",
+      ["src/internal/test/stale.ts", "src/internal/test/fresh.ts"],
+    ],
   ]);
   const result: IUnusedFiles = classifyUnusedFiles(
     [...imports.keys(), "src/older.ts"],
     imports,
   );
   assert.deepEqual(result.deleted, ["src/old.ts", "src/older.ts"]);
-  assert.deepEqual(result.leaving, ["src/internal/test/stale.ts", "src/uses.test.ts"]);
+  assert.deepEqual(result.leaving, [
+    "src/internal/test/stale.ts",
+    "src/uses.test.ts",
+  ]);
 });

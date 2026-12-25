@@ -10,7 +10,6 @@ export type * from "./IAutoMovieMapSurfaceTier";
 export type * from "./IAutoMovieMetaball";
 export type * from "./IAutoMoviePoseSurfaceNetwork";
 export type * from "./IAutoMoviePrepareBicubicAtlasBoundary64";
-export type * from "./IAutoMoviePrepareBicubicAtlasBoundary64Binding";
 export type * from "./IAutoMoviePreparedSurface";
 export type * from "./IAutoMoviePreparedSurfaceFrame";
 export type * from "./IAutoMovieRealizeBicubicAtlas64";

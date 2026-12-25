@@ -1,9 +1,12 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { ISectionJet1 } from "../../loft/engineLoftSectionNative/ISectionJet1";
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
-import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 /** A station's plane, section controls and optional lift controls. */
 export interface IStation {

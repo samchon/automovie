@@ -1,15 +1,18 @@
-import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
 import { carrySolidBlendRailRibbon1 } from "./carrySolidBlendRailRibbon1";
 import { carrySolidBlendRailSquare } from "./carrySolidBlendRailSquare";
-import { smootherstepJet } from "../unit-step/smootherstepJet";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * A reversed transverse jet cannot be patched locally into the old strip.

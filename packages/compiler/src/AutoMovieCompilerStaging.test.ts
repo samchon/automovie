@@ -4,23 +4,22 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 
-const location = { file: "ball.ts", line: 1, column: 1 };
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const ball: IAutoMovieRig = {
-  type: "rig", id: "ball", location, links: [{
+  type: "rig", id: "ball", links: [{
     id: "ball",
     mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: { x: 0, y: 0, z: 0 } },
     solids: [],
   }],
 };
 const falls = (id: string): IAutoMovieStaging => ({
-  type: "staging", id, location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+  type: "staging", id, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
   gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "stop" },
   bodies: [{
-    id: "ball", location, rig: { type: "reference", target: "rig", id: "ball", location },
+    id: "ball", rig: { type: "reference", target: "rig", id: "ball" },
     start: { in: { type: "world" }, place: { position: { x: 0, y: 5, z: 0 }, rotation: still } },
   }],
-  statements: [{ type: "instant", id: "stop", location, at: { type: "second", second: 1 } }],
+  statements: [{ type: "instant", id: "stop", at: { type: "second", second: 1 } }],
 });
 
 describe("Stagings of a session", (): void => {

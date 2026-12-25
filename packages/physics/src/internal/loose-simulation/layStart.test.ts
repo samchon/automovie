@@ -28,7 +28,7 @@ describe("A sheet at the begin", (): void => {
   function begin(points: readonly number[], place: readonly number[]): ILooseCase {
     const rig: IAutoMovieResolvedRig = {
       rig: {
-        type: "rig", id: "one", location: { file: "sheet.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
+        type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
         loose: [{
           type: "sheet", id: "strip", triangles: Uint32Array.of(0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4), thickness: 0.001, density: 0.2, stretch: 5000, shear: 2000, bend: 1e-5, material: "linen", damping: 0.5,
           rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1), fixed: [{ link: "root", points: Uint32Array.of(0) }],
@@ -76,7 +76,7 @@ describe("A sheet at the begin", (): void => {
     const from: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
     assert.ok(from.swept);
     const state: ILooseState = {
-      ...from, step: 1 / 960, calm: 3,
+      ...from, step: 1 / 960, jumped: true,
       swept: {
         ...from.swept, wear: from.swept.wear.map((_, k) => k / 100), radii: from.swept.radii.map((radius, k) => radius / (k + 1)),
         glues: [
@@ -89,8 +89,8 @@ describe("A sheet at the begin", (): void => {
     const read = unpackMemory(one, packMemory(one, state, 0));
     assert.equal(read.begins, false);
     assert.deepEqual(read.state.swept, state.swept);
-    assert.deepEqual([read.state.step, read.state.calm, read.state.level], [state.step, state.calm, state.level]);
-    for (const name of ["places", "speeds", "before", "past", "rates", "rest", "bases"] as const) assert.deepEqual(read.state[name], state[name], name);
+    assert.deepEqual([read.state.step, read.state.jumped], [state.step, state.jumped]);
+    for (const name of ["places", "speeds", "before", "past", "rest", "bases"] as const) assert.deepEqual(read.state[name], state[name], name);
 
     const [whole] = packMemory(one, state, 0);
     const short = unpackMemory(one, [{ ...whole, memory: whole.memory.subarray(0, whole.memory.length - 2) }]);

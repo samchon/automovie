@@ -1,12 +1,17 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinPoint } from "../IHumanSkinPoint";
 import { limitHumanOffset } from "../limitHumanOffset";
+import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * Heights over the bare skin as shares of half the plate's breadth: the plate,
@@ -18,8 +23,14 @@ import { smoothHumanShare } from "./smoothHumanShare";
  */
 const PLATE: number = 0.04;
 const DROP: number = 0.22;
+/**
+ * The free edge stands over the skin of the tip by this much more. ESTIMATE: a plate
+ * is about half a millimetre thick, on a half breadth of six. An edge lower than a
+ * cell of the skin would break into teeth.
+ */
+const EDGE: number = 0.05;
 /** The plate falls from this distance on beside the banks, and from the second one at the corners of the free edge. Its sides end at the last. */
-const FALL = { bank: 0.7, edge: 0.92, end: 1.4 } as const;
+const FALL = { bank: 0.7, edge: 1, end: 1.4 } as const;
 
 /**
  * The plate is stiff: it is one section, carried straight along the digit
@@ -36,14 +47,15 @@ const BODY: number = 0.45;
 /** Sketches by their shares of the plate's length. */
 const ALONG: readonly number[] = [-0.18, -0.1, -0.025, 0.05, 0.125, 0.25, 0.5, 0.7, 0.85, 0.94, 1];
 /**
- * At the free edge the last sketch closes towards the middle of the tip before
- * it, by these shares of the way. The skin of the tip closes round there, so
- * sketches laid on that skin would run through each other.
+ * At the free edge the last sketch closes towards the middle of the digit under
+ * it, by these shares of the way. The skin of the tip closes round before it, so
+ * sketches laid on that skin, or a middle farther out, would run through each other.
  */
 const FRONT: readonly number[] = [0.12, 0.35, 0.65];
+/** The plate and its free edge are thinner than a cell of the digit's skin. */
+const DETAIL: number = HUMAN_DIGIT_DETAIL / 2;
 /** Points of half a sketch as shares of its half breadth. */
 const ACROSS: readonly number[] = [0.2, 0.4, 0.52, 0.62, 0.71, 0.8, 0.9, 1];
-const DETAIL: number = 0.7;
 
 /** Draw the plate of a nail. What shows of it is the nail alone; the bank round it belongs to the digit. */
 export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovieGeometryLoftAssembly.ISketch {
@@ -55,12 +67,12 @@ export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovie
   /** Point of the outer side. */
   const put = (share: number, x: number): IHumanSkinPoint => {
     const start: number = FALL.bank + free(share) * (FALL.edge - FALL.bank);
-    const fall: number = smoothHumanShare((distance(share, x) - start) / (FALL.end - start));
+    const fall: number = U.smoothstepBetween(0, 1, (distance(share, x) - start) / (FALL.end - start));
     const bare: AutoMovieVector3Tuple = skin(share, x);
     const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
     const lift: AutoMovieVector3Tuple = V.sub(V.add(skin(middle, x), V.scale(way, share - middle)), bare);
     const stiff: number = (1 - fall) * (1 - (1 - STIFF.tip) * free(share)) * Math.max(0, V.dot(lift, normal));
-    return { at: V.add(bare, V.scale(normal, wide * (PLATE - DROP * fall) + stiff)), out: normal };
+    return { at: V.add(bare, V.scale(normal, wide * (PLATE + EDGE * free(share) * (1 - fall) - DROP * fall) + stiff)), out: normal };
   };
   const halfAt = (share: number): number => {
     const power: number = share < 0.5 ? HUMAN_NAIL_BLUNT.root : HUMAN_NAIL_BLUNT.edge;
@@ -78,7 +90,7 @@ export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovie
   const rows: AutoMovieVector3Tuple[][] = ALONG.map((share, i) =>
     [under(i, -0.92, RIM), ...outer.map((x) => put(share, x * halfAt(share)).at), under(i, 0.92, RIM), under(i, 0, BODY)]);
   const edge: AutoMovieVector3Tuple[] = rows.at(-1)!;
-  const inside: AutoMovieVector3Tuple = V.combine([0, 90, 180, 270].map((turn) => [1 / 4, tube.at((placeAt(1) + tube.reach.to) / 2, turn)]));
+  const inside: AutoMovieVector3Tuple = V.combine([0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]));
   rows.push(...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))));
   // The root closes in the middle of its sketch.
   const start: AutoMovieVector3Tuple = V.scale(V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!), 1 / 2);

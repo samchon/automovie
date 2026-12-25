@@ -1,18 +1,30 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieFontGlyph,
-  IAutoMovieFontKerning,
   IAutoMovieLayoutText,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { FIT } from "./FIT";
-import { SPACE } from "./SPACE";
+import type { IFontFace } from "./IFontFace";
+import { breakTextLines } from "./breakTextLines";
 import { codePointName } from "./codePointName";
+import { composeMarks } from "./composeMarks";
+import { fontFaces } from "./fontFaces";
+import { needsShaping } from "./needsShaping";
 
+/**
+ * Set a text in its box, one glyph for each code point from left to right.
+ *
+ * Text that does not fit is set past the box, and a code point that no font maps
+ * is left out, each with a finding. Only a size, box or alignment without
+ * meaning gives no layout.
+ */
 export function layoutText(
   props: IAutoMovieLayoutText.IProps,
-): IAutoMovieResult<IAutoMovieLayoutText.IResult, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<
+  IAutoMovieLayoutText.IResult,
+  IAutoMovieConstraintError,
+  IAutoMovieLayoutText.IResult | null
+> {
   function finding(
     kind: "range" | "type",
     field: string,
@@ -52,144 +64,116 @@ export function layoutText(
       "Choose one of the declared text alignments.",
     ));
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const scale: number = props.size / font.unitsPerEm;
 
-  const glyphs: Map<number, IAutoMovieFontGlyph> = new Map(
-    font.glyphs.map(
-      (glyph: IAutoMovieFontGlyph): [number, IAutoMovieFontGlyph] => [
-        glyph.codePoint,
-        glyph,
-      ],
-    ),
-  );
-  const kerning: Map<string, number> = new Map(
-    font.kerning.map((pair: IAutoMovieFontKerning): [string, number] => [
-      `${pair.left},${pair.right}`,
-      pair.value,
-    ]),
-  );
-  function advance(glyph: number): number {
-    return glyphs.get(glyph)!.advance;
-  }
-  function kern(left: number, right: number): number {
-    return kerning.get(`${left},${right}`) ?? 0;
-  }
+  if (needsShaping(props.text))
+    errors.push(finding("type", "text", props.text,
+      "A writing that needs no shaping",
+      "The text has letters that join, run from right to left or carry separate marks; each is set as its own glyph from left to right",
+      "Draw this text as a layer of a surface graphic, where the browser shapes it in the same font, or write it in another script.",
+    ));
+  const faces: IFontFace[] = fontFaces(props);
+  const lines: ISetLine[] = breakTextLines(
+    composeMarks(props.text),
+    ({ text }: IAutoMovieLayoutText.ITextLine): boolean =>
+      fits(setLine(text, faces), box.width),
+  ).map(({ text }: IAutoMovieLayoutText.ITextLine): ISetLine => {
+    const line: ISetLine = setLine(text, faces);
+    const word: ISetLine = setLine(text.trimEnd(), faces);
+    if (!fits(word, box.width))
+      errors.push(finding("range", "text", { word: text, width: word.width },
+        `A word at most ${box.width} m wide`,
+        `The word "${text.trimEnd()}" is wider than the ${box.width} m box and is set past it`,
+        "Use a wider box, a smaller font size or a shorter word.",
+      ));
+    return line;
+  });
+  for (const codePoint of new Set(
+    lines.flatMap(({ missing }: ISetLine): readonly number[] => missing),
+  ))
+    errors.push(finding("type", "text",
+      { character: String.fromCodePoint(codePoint), codePoint },
+      "A glyph for each authored code point",
+      `The font maps no glyph to ${codePointName(codePoint)}, nor does a fallback, so it is left out`,
+      "Add a fallback font that covers this code point or replace the character.",
+    ));
 
-  // Every code point must be drawable before anything is set.
-  const paragraphs: number[][] = props.text
-    .split("\n")
-    .map((paragraph: string, line: number): number[] =>
-      [...paragraph].map((character: string, column: number): number => {
-        const codePoint: number = character.codePointAt(0)!;
-        if (!glyphs.has(codePoint))
-          errors.push(finding("type", "text", { character, codePoint, line, column },
-            "A glyph for each authored code point",
-            `The font maps no glyph to ${codePointName(codePoint)}; it is never substituted`,
-            "Choose a font covering this code point or replace the character.",
-          ));
-        return codePoint;
-      }),
-    );
-  if (errors.length !== 0) return { success: false, value: null, errors };
-
-  // Width in metres of a run of code points, kerning between neighbours.
-  function width(run: readonly number[]): number {
-    let units: number = 0;
-    for (let at: number = 0; at < run.length; ++at)
-      units +=
-        advance(run[at]!) +
-        (at + 1 < run.length ? kern(run[at]!, run[at + 1]!) : 0);
-    return units * scale;
-  }
-
-  // Greedy wrap: break before the character that overflows, at the last space.
-  const lines: number[][] = [];
-  for (const [paragraphIndex, paragraph] of paragraphs.entries()) {
-    let line: number[] = [];
-    let measured: number = 0;
-    for (const codePoint of paragraph) {
-      measured +=
-        (line.length > 0
-          ? kern(line[line.length - 1]!, codePoint) * scale
-          : 0) +
-        advance(codePoint) * scale;
-      line.push(codePoint);
-      if (measured <= box.width + FIT) continue;
-      const space: number = line.lastIndexOf(SPACE);
-      if (space < 0) {
-        const word: string = String.fromCodePoint(...line);
-        return {
-          success: false,
-          value: null,
-          errors: [
-            finding(
-              "range",
-              "text",
-              { word, width: measured, paragraph: paragraphIndex },
-              `A word at most ${box.width} m wide`,
-              `The word "${word}" is wider than the ${box.width} m box`,
-              "Use a wider box, a smaller font size or a shorter word.",
-            ),
-          ],
-        };
-      }
-      lines.push(line.slice(0, space));
-      line = line.slice(space + 1);
-      measured = width(line);
-      if (measured > box.width + FIT) {
-        const word: string = String.fromCodePoint(...line);
-        return {
-          success: false,
-          value: null,
-          errors: [
-            finding(
-              "range",
-              "text",
-              { word, width: measured, paragraph: paragraphIndex },
-              `A word at most ${box.width} m wide`,
-              `The word "${word}" is wider than the ${box.width} m box`,
-              "Use a wider box, a smaller font size or a shorter word.",
-            ),
-          ],
-        };
-      }
-    }
-    lines.push(line);
-  }
-
+  const scale: number = faces[0]!.scale;
   const pitch: number =
     lineHeight * (font.ascender - font.descender + font.lineGap) * scale;
   const first: number = box.height - font.ascender * scale;
-  const bottom: number =
-    first - (lines.length - 1) * pitch + font.descender * scale;
-  if (bottom < -FIT)
-    return { success: false, value: null, errors: [finding("range", "text",
-      { lines: lines.length, height: box.height - bottom },
+  const height: number =
+    (font.ascender - font.descender) * scale + (lines.length - 1) * pitch;
+  // Ten operations round this height and the one the author worked out.
+  if (height > box.height * (1 + 10 * Number.EPSILON))
+    errors.push(finding("range", "text",
+      { lines: lines.length, height },
       `Lines requiring at most ${box.height} m of height`,
-      `The text's ${lines.length} lines need ${box.height - bottom} m and overflow the ${box.height} m box height`,
+      `The text's ${lines.length} lines need ${height} m and overflow the ${box.height} m box height`,
       "Increase the box height or reduce the font size, line spacing, or line count.",
-    )] };
+    ));
 
-  const placed: IAutoMovieLayoutText.IGlyph[] = [];
-  const set: IAutoMovieLayoutText.ILine[] = lines.map(
-    (line: number[], index: number): IAutoMovieLayoutText.ILine => {
-      const lineWidth: number = width(line);
-      const baseline: number = first - index * pitch;
-      let x: number =
-        align === "start"
-          ? 0
-          : align === "center"
-            ? (box.width - lineWidth) / 2
-            : box.width - lineWidth;
-      line.forEach((codePoint: number, at: number): void => {
-        placed.push({ codePoint, x, y: baseline, line: index });
-        x +=
-          (advance(codePoint) +
-            (at + 1 < line.length ? kern(codePoint, line[at + 1]!) : 0)) *
-          scale;
+  const value: IAutoMovieLayoutText.IResult = {
+    glyphs: [],
+    lines: [],
+    scales: faces.map(({ scale }: IFontFace): number => scale),
+  };
+  for (const [index, { glyphs, width }] of lines.entries()) {
+    const baseline: number = first - index * pitch;
+    const start: number =
+      align === "start"
+        ? 0
+        : align === "center"
+          ? (box.width - width) / 2
+          : box.width - width;
+    for (const { codePoint, font, x } of glyphs)
+      value.glyphs.push({
+        codePoint,
+        font,
+        x: start + x,
+        y: baseline,
+        line: index,
       });
-      return { width: lineWidth, baseline };
-    },
-  );
-  return { success: true, value: { glyphs: placed, lines: set, scale } };
+    value.lines.push({ width, baseline });
+  }
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
+}
+
+/** One line from its own start, metres. */
+interface ISetLine {
+  glyphs: { codePoint: number; font: number; x: number }[];
+  width: number;
+  missing: number[];
+}
+
+/** Whether a line is no wider than the box but for the rounding of its sum. */
+function fits({ glyphs, width }: ISetLine, room: number): boolean {
+  // Every advance and every kerning is scaled and added.
+  return width <= room * (1 + 4 * (glyphs.length + 1) * Number.EPSILON);
+}
+
+/** Set code points side by side, each from the first font that maps it. */
+function setLine(text: string, faces: readonly IFontFace[]): ISetLine {
+  const line: ISetLine = { glyphs: [], width: 0, missing: [] };
+  for (const character of text) {
+    // A joiner, a soft hyphen or a variation selector has no picture of its own.
+    if (/\p{Default_Ignorable_Code_Point}/u.test(character)) continue;
+    const codePoint: number = character.codePointAt(0)!;
+    const font: number = faces.findIndex(({ glyphs }: IFontFace): boolean =>
+      glyphs.has(codePoint),
+    );
+    if (font === -1) {
+      line.missing.push(codePoint);
+      continue;
+    }
+    const { glyphs, kerning, scale }: IFontFace = faces[font]!;
+    const before: ISetLine["glyphs"][number] | undefined = line.glyphs.at(-1);
+    if (before?.font === font)
+      line.width +=
+        (kerning.get(`${before.codePoint},${codePoint}`) ?? 0) * scale;
+    line.glyphs.push({ codePoint, font, x: line.width });
+    line.width += glyphs.get(codePoint)!.glyph.advance * scale;
+  }
+  return line;
 }

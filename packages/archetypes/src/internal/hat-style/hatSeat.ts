@@ -8,27 +8,26 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeHat.Dimension;
-
 /**
  * The places every hat has on its axis: the inside top that rests on a head, the
  * top a hand is laid over, and the opening the head enters.
  *
  * @param opening The clear radius of the opening.
+ * @param flat How much of the crown's diameter lies flat enough on top for a hand.
  * @returns The `wear`, `crownTop` and `band` sites.
  */
 export function hatSeat(
   opening: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  flat: number,
 ): readonly IAutoMovieModelDeclaration.INode<
   IAutoMovieModelSite<AutoMovieArchetypeHat.Affordance>,
   Dimension
 >[] {
   const height = quantity("height");
-  const palm = scaled(0.4, quantity("depth"));
+  const palm = scaled(flat, quantity("depth"));
   return [
     {
       id: "wear",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: difference(height, quantity("thickness")) },
@@ -37,8 +36,6 @@ export function hatSeat(
     },
     {
       id: "crownTop",
-      kind: "surface",
-      direction: "normal",
       at: {
         part: null,
         offset: { y: height },
@@ -49,7 +46,6 @@ export function hatSeat(
     },
     {
       id: "band",
-      kind: "circular-aperture",
       at: {
         part: null,
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -58,3 +54,5 @@ export function hatSeat(
     },
   ];
 }
+
+type Dimension = AutoMovieArchetypeHat.Dimension;

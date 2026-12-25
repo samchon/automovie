@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
 
 /**
- * An authored jacket, valve, hose and second stage where the author states none,
- * metres. No product was measured for it.
+ * An estimated jacket, valve, hose and second stage where the author states
+ * none, metres. No product was measured for it.
  */
 export const SCUBA_SET_REFERENCE: Readonly<
   Record<AutoMovieArchetypeScubaSet.ShapeDimension, number>

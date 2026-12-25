@@ -11,7 +11,7 @@ import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { partMass } from "../../../internal/test/archetypes/partMass";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
 
@@ -19,7 +19,7 @@ const HICKORY = 800;
 
 function axe(seed: number, pollInset = 0, headMass?: number) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeForestAxe.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeForestAxe.test.ts", line: 17, column: 5 },  pollInset, headMass }, seed),
+    AutoMovieArchetypeForestAxe.create({ pollInset, headMass }, seed),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
   const { properties, dimensions, affordances } = publication.model;
@@ -29,7 +29,7 @@ function axe(seed: number, pollInset = 0, headMass?: number) {
 type Axe = ReturnType<typeof axe>;
 
 function edgeOf(tool: Axe): number {
-  const width: number | undefined = tool.affordances.find(({ id }) => id === "face")!.width;
+  const width: number | undefined = tool.affordances.find(({ id }) => id === "edge")!.width;
   assert.ok(width !== undefined, "the face states its edge");
   return width;
 }
@@ -75,11 +75,11 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
       assert.ok(headMass !== undefined && headLength !== undefined, `${seed}`);
       // Hickory over the handle above the head weighs the whole less the head.
       const diameter: number = Math.sqrt((4 * (tool.body.mass - headMass)) / (Math.PI * HICKORY * (length - edge)));
-      const shaft = tool.affordances.find(({ id }) => id === "shaft")!;
+      const shaft = tool.affordances.find(({ id }) => id === "grip")!;
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-9, `${seed} handle diameter`);
       assert.ok(shaft.length !== undefined && Math.abs(shaft.length - (length - edge)) <= 1e-12, `${seed} the bare handle above the head`);
       assert.ok(Math.abs(archetypeExtent(tool.reader, "z").low + diameter / 2) <= 1e-9, `${seed} poll flush with the handle's back`);
-      const face = tool.affordances.find(({ id }) => id === "face")!;
+      const face = tool.affordances.find(({ id }) => id === "edge")!;
       assert.ok(Math.abs(face.frame.translation.z - (headLength - diameter / 2)) <= 1e-9, `${seed} edge ahead of the handle`);
       assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-9, `${seed} face along +Z`);
     }

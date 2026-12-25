@@ -26,10 +26,10 @@ import type { IAutoMovieSemanticMaskGap } from "./IAutoMovieSemanticMaskGap";
  */
 export interface IAutoMovieSemanticMask {
   /** Mask format. */
-  version: 2;
+  version: 3;
 
   /** Versioned palette-derivation protocol. */
-  protocol: "automovie.semantic-mask.v2";
+  protocol: "automovie.semantic-mask.v3";
 
   /** Reserved background colour, never assigned to an entry. */
   background: "#000000";
@@ -38,11 +38,11 @@ export interface IAutoMovieSemanticMask {
   entries: IAutoMovieSemanticMaskEntry[];
 
   /**
-   * Instance sets whose per-slot colours were not allocated, and why.
+   * Populations whose per-slot colours were not allocated, and why.
    *
    * A mask is bounded evidence: it cannot carry one entry per slot for an
-   * arbitrarily large instanced set. A set listed here is still addressable as
-   * a whole through its `instance-set` entry; only per-slot identity is absent,
+   * arbitrarily large population. One listed here is still addressable as
+   * a whole through its `population` entry; only per-slot identity is absent,
    * and it is reported rather than quietly approximated. The present derivation
    * gives every slot a colour or refuses the subject, so it leaves this empty.
    */

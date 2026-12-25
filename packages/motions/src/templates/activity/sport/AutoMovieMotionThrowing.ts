@@ -33,7 +33,10 @@ import type { AutoMovieMotionHandling } from "../../interaction/handling/AutoMov
  */
 export namespace AutoMovieMotionThrowing {
   /** How a body goes while it throws, catches or hits: the footfalls of a stride, a run-up or a jump. */
-  export interface IGoes extends Omit<AutoMovieMotionPassage.ICourse, keyof IAutoMovieMotionStart> {}
+  export interface IGoes extends Omit<
+    AutoMovieMotionPassage.ICourse,
+    keyof IAutoMovieMotionStart
+  > {}
 
   /** A thing that is thrown. */
   export interface IThrowObject extends AutoMovieMotionStrike.ILaunch {
@@ -81,7 +84,10 @@ export namespace AutoMovieMotionThrowing {
         moments: [
           ...(["turn", "release"] as const).map((name): StatementDraft => after(name, at(`throws/${name}`), 0)), after("finish", at("throws/end"), 0),
           ...(launch.leaves.type === "place" ? [after("arrival", at("throws/arrival"), 0)] : []),
-          ...guides.map(({ lets }: IThrowObject.IGuide, index: number): StatementDraft => comes(`lets${index}`, at("turn"), lets)), back.end,
+          ...guides.map((
+            { lets }: IThrowObject.IGuide,
+            index: number,
+          ): StatementDraft => comes(`lets${index}`, at("turn"), lets)), back.end,
         ],
         // A throw that is called off still stands.
         lasting: [
@@ -89,7 +95,10 @@ export namespace AutoMovieMotionThrowing {
           AutoMovieMotionStrike.launch({ ...launch, id: "throws", location, from: at("begin") }),
         ],
         way: [
-          ...guides.map((guide: IThrowObject.IGuide, index: number): StatementDraft => joined(`guides${index}`, during(at("begin"), at(`lets${index}`)), guide.a, guide.b, guide)),
+          ...guides.map((
+            guide: IThrowObject.IGuide,
+            index: number,
+          ): StatementDraft => joined(`guides${index}`, during(at("begin"), at(`lets${index}`)), guide.a, guide.b, guide)),
           ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("release"), lasts: 0 })]),
           ...back.way,
         ],
@@ -140,23 +149,28 @@ export namespace AutoMovieMotionThrowing {
    */
   export function catchObject(props: ICatchObject): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ goes, holds, arrives, loads, gives, lasts: stays, stance }) => {
-      const until = stays === null ? null : at("leaves");
-      return {
-        moments: [
-          comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads), ...(stays === null ? [] : [comes("leaves", at("closed"), stays)]),
-          after("end", at(gives === null ? "closed" : "way/gives/arrival"), 0),
-        ],
-        lasting: [
-          ...(goes === null ? [] : [AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("begin") })]),
-          ...borne(stance, at("end")),
-        ],
-        way: [
-          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => until }),
-          ...stood(during(at("begin"), at("contact")), at("contact"), stance),
-          ...(gives === null ? [] : [brought("gives", location, at("contact"), gives, until)]),
-        ],
-      };
-    });
+    return act(
+      props,
+      ({ goes, holds, arrives, loads, gives, lasts: stays, stance }) => {
+        const until = stays === null ? null : at("leaves");
+        return {
+          moments: [
+            comes("contact", at("begin"), arrives),
+            follows("closed", at("contact"), loads),
+            ...(stays === null ? [] : [comes("leaves", at("closed"), stays)]),
+            after("end", at(gives === null ? "closed" : "way/gives/arrival"), 0),
+          ],
+          lasting: [
+            ...(goes === null ? [] : [AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("begin") })]),
+            ...borne(stance, at("end")),
+          ],
+          way: [
+            ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => until }),
+            ...stood(during(at("begin"), at("contact")), at("contact"), stance),
+            ...(gives === null ? [] : [brought("gives", location, at("contact"), gives, until)]),
+          ],
+        };
+      },
+    );
   }
 }

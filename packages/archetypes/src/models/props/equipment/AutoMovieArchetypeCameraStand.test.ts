@@ -12,11 +12,6 @@ const stand = (
   dimensions: Partial<Record<AutoMovieArchetypeCameraStand.Dimension, number>>,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeCameraStand.create({
-    location: {
-      file: "src/models/props/equipment/AutoMovieArchetypeCameraStand.test.ts",
-      line: 14,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

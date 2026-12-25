@@ -1,13 +1,16 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieFilmFindingKind, IAutoMovieAffordance, IAutoMovieCompilerEnvironment, IAutoMovieCompilerFinding,
-  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView,
+  AutoMovieFilmFindingKind,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFinding,
+  IAutoMovieEnvironmentLightSet,
+  IAutoMovieFilmView,
+  IAutoMovieModelPlace,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { flameAir } from "./flameAir";
-import { flameHeight } from "./flameHeight";
 
 export function flameFindings(
   cues: NonNullable<IBinding["shot"]["flames"]>,
@@ -20,18 +23,38 @@ export function flameFindings(
   const lights: Set<string> = new Set();
   for (const [i, cue] of cues.entries()) {
     const { id, node, emitter, light, seed, size, emission, on } = cue;
-    function fault(path: string[], value: unknown, expected: string, reason: string): void {
-      errors.push(filmFinding("film.flame", "presentation", ["flames", i, ...path], value, expected, reason,
-        "Correct this cue on the selected placement and light set."));
+    function fault(
+      path: string[],
+      value: unknown,
+      expected: string,
+      reason: string,
+    ): void {
+      errors.push(
+        filmFinding(
+          "film.flame",
+          "presentation",
+          ["flames", i, ...path],
+          value,
+          expected,
+          reason,
+          "Correct this cue on the selected placement and light set.",
+        ),
+      );
     }
-    if (ids.has(id)) fault(["id"], id, "A unique shot-local cue id", "Another flame uses this id.");
+    if (ids.has(id))
+      fault(["id"], id, "A unique shot-local cue id", "Another flame uses this id.");
     ids.add(id);
-    const selected: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter((draw): boolean => draw.placement === node);
-    if (selected.length !== 1) fault(["node"], node, "One placed model", "Unknown or ambiguous placement.");
+    const selected: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter(
+      (draw): boolean => draw.placement === node,
+    );
+    if (selected.length !== 1)
+      fault(["node"], node, "One placed model", "Unknown or ambiguous placement.");
     else {
-      const sites: IAutoMovieAffordance[] = (selected[0]!.model.affordances ?? []).filter((site): boolean => site.id === emitter);
-      if (sites.length !== 1 || sites[0]!.rides !== undefined)
-        fault(["emitter"], emitter, "One fixed affordance", "Missing, ambiguous or articulated emitter.");
+      const sites: IAutoMovieModelPlace[] = (selected[0]!.model.affordances ?? []).filter(
+        (site): boolean => site.id === emitter,
+      );
+      if (sites.length !== 1)
+        fault(["emitter"], emitter, "One affordance", "Missing or ambiguous emitter.");
     }
     if (!Number.isSafeInteger(seed) || seed < 0)
       fault(["seed"], seed, "A nonnegative safe integer", "Invalid flame seed.");
@@ -40,19 +63,12 @@ export function flameFindings(
         fault(["size", field], value, "A positive finite value", "Invalid flame size.");
     }
     const { gravity } = flameAir(cue);
-    if (!(gravity > 0)) fault(["gravity"], cue.gravity, "An acceleration above zero", "Hot gas has no direction to rise in.");
-    if (size.kind === "open") {
+    if (gravity <= 0)
+      fault(["gravity"], cue.gravity, "An acceleration above zero", "Hot gas has no direction to rise in.");
+    positive("radius", size.radius);
+    if (size.height !== undefined) positive("height", size.height);
+    if (size.heatRelease !== undefined)
       positive("heatRelease", size.heatRelease);
-      // IAutoMovieFlameCue.ISizeOpen declares the fuel-bed minimum in metres.
-      if (size.diameter < 0.04)
-        fault(["size", "diameter"], size.diameter, "A finite diameter of at least 0.04 metres", "Invalid fuel bed.");
-      else if (gravity > 0 && size.heatRelease > 0 && flameHeight(size.heatRelease, size.diameter, gravity) <= 0)
-        fault(["size", "heatRelease"], size.heatRelease, "Enough heat for a flame of one piece over this bed",
-          "The fire is a glowing bed without a flame.");
-    } else {
-      if (size.kind === "small") positive("height", size.height);
-      positive("radius", size.radius);
-    }
     if (on && (on.start < 0 || on.start >= on.end || on.end > duration))
       fault(["on"], on, "A nonempty interval inside the shot", "Invalid burning interval.");
     if (light !== undefined) {
@@ -75,7 +91,8 @@ export function flameFindings(
       if (luminance <= 0)
         fault(["emission", "luminance"], luminance, "Positive finite luminance in cd/m²", "Invalid surface luminance.");
       if (![color.r, color.g, color.b].every((value: number): boolean => value >= 0 && value <= 1) ||
-        (color.hex !== null && color.hex.toLowerCase() !== AutoMovieGeometryMath.linearColorToSrgbHex(color).toLowerCase()))
+        (color.hex !== null &&
+          color.hex.toLowerCase() !== AutoMovieGeometryMath.linearColorToSrgbHex(color).toLowerCase()))
         fault(["emission", "color"], color, "Linear RGB in the unit interval with a matching optional label",
           "Invalid emission color.");
     }

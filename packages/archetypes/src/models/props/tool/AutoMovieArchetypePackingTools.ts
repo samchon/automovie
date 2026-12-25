@@ -5,11 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOOLS_BANDS";
+import { PACKING_TOOLS_COLORS } from "../../../internal/packing-tools/PACKING_TOOLS_COLORS";
 import { PACKING_TOOLS_REFERENCE } from "../../../internal/packing-tools/PACKING_TOOLS_REFERENCE";
 import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOOLS_UNITS";
+import { TAPE_DISPENSER_BUILD } from "../../../internal/packing-tools/TAPE_DISPENSER_BUILD";
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
-import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 
 /**
  * Declares packing tools: a retractable box cutter and a hand-held packing-tape
@@ -23,12 +26,12 @@ export namespace AutoMovieArchetypePackingTools {
    * the nose. A packing-tape dispenser stands on its pistol handle with its
    * front to `+Z`: the tape runs from the roll down under a rubber roller, which
    * presses it on the box, and up to the cutter, where its free end waits. The
-   * blade does not snap, and the strip of tape neither runs out nor thins the
-   * roll.
+   * channel `unwound` is the share of its tape that has been drawn off, and the roll
+   * gets thinner by it. The cutter's blade is one piece.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -49,11 +52,11 @@ export namespace AutoMovieArchetypePackingTools {
    *
    * - `grip`: the box cutter's body, a power grip across its thickness.
    * - `bladeSlider`: the box cutter's slider, moving the blade along `+Z`.
-   * - `bladeSliderPad`: the hollow on top of the slider where the thumb pushes,
+   * - `bladeSliderPush`: the hollow on top of the slider where the thumb pushes,
    *   facing `+Y` and riding `bladeSlider`.
-   * - `bladeTip`: the box cutter's cutting tip, facing `+Z` and riding
+   * - `tip`: the box cutter's cutting tip, facing `+Z` and riding
    *   `bladeSlider`.
-   * - `handle`: the tape dispenser's pistol handle, a power grip along `+Y` with
+   * - `grip`: the tape dispenser's pistol handle, a power grip along `+Y` with
    *   the palm behind it.
    * - `roller`: the rubber roller that presses the tape on, a crank about `+X`.
    *   A negative turn feeds tape.
@@ -65,9 +68,8 @@ export namespace AutoMovieArchetypePackingTools {
   export type Affordance =
     | "grip"
     | "bladeSlider"
-    | "bladeSliderPad"
-    | "bladeTip"
-    | "handle"
+    | "bladeSliderPush"
+    | "tip"
     | "roller"
     | "tapeRoll"
     | "cutterEdge"
@@ -136,13 +138,17 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** Source location, optional scene ID and box-cutter measurements. */
   export interface IBoxCutterParams
-    extends Record<BoxCutterDimension, number>,
+    extends
+      Record<BoxCutterDimension, number>,
       Partial<Record<BoxCutterOpenDimension, number>> {
     /** How it is made, over {@link CUTTER_BUILD}. */
     build?: Partial<IBoxCutterBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BoxCutterColored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which packing tool. */
     kind: "boxCutter";
@@ -153,8 +159,15 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** Source location, optional scene ID and dispenser measurements. */
   export interface IPackingTapeDispenserParams
-    extends Record<PackingTapeDispenserDimension, number>,
+    extends
+      Record<PackingTapeDispenserDimension, number>,
       Partial<Record<PackingTapeDispenserOpenDimension, number>> {
+    /** How it is made, over {@link DISPENSER_BUILD}. */
+    build?: Partial<ITapeDispenserBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<DispenserColored, string>>>;
+
     /**
      * Points of the cutter across the tape.
      *
@@ -162,7 +175,7 @@ export namespace AutoMovieArchetypePackingTools {
      */
     teeth?: number;
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which packing tool. */
     kind: "packingTapeDispenser";
@@ -178,14 +191,14 @@ export namespace AutoMovieArchetypePackingTools {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PACKING_TOOLS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No size has a measured range; every one is an estimate that an author can state over. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PACKING_TOOLS_BANDS;
 
   /**
-   * One authored layout for each kind. No product was measured for either.
-   * Pass it, or your own values, to {@link create}.
+   * One layout of each kind. Its sizes are estimates. Pass it, or your own
+   * values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     boxCutter: Readonly<Record<BoxCutterDimension, number>>;
@@ -213,9 +226,6 @@ export namespace AutoMovieArchetypePackingTools {
 
     /** The hollow between them, where the thumb lies. */
     hollow: IBoxCutterHollow;
-
-    /** The colours. */
-    paint: IBoxCutterPaint;
   }
 
   /** The hollow between them, where the thumb lies. */
@@ -227,18 +237,102 @@ export namespace AutoMovieArchetypePackingTools {
     up: number;
   }
 
-  /** The colours. */
-  export interface IBoxCutterPaint {
-    /** Of the body. */
-    body: string;
+  /** The making of a box cutter whose author states none. The sizes are estimates that an author can state over. */
+  export const CUTTER_BUILD: Readonly<IBoxCutterBuild> = BOX_CUTTER_BUILD;
 
-    /** Of the blade. */
-    blade: string;
+  /** How a tape dispenser is made. */
+  export interface ITapeDispenserBuild {
+    /** Depth of the bar that holds the cutter, of the cutter's. */
+    bar: number;
 
-    /** Of the slider and its stem. */
-    slider: string;
+    /** Height of the cutter's points, of its depth. */
+    tooth: number;
+
+    /** How far below the roller's axis the plate holds its pin, of its radius. */
+    gusset: number;
+
+    /** How far the plate reaches past the roller's axis, of the roller's radius. */
+    nose: number;
+
+    /** Height of the saddle on the handle, in thicknesses of the frame. */
+    saddle: number;
+
+    /** Room between the tape and the plate and the saddle, in thicknesses of the frame. */
+    clear: number;
+
+    /**
+     * The plate's top over the hub: its width, and its height over the axle's
+     * middle, both in radii of the axle.
+     */
+    shoulder: { width: number; height: number };
+
+    /** The densities, of the plastic frame's. */
+    density: IDispenserDensity;
   }
 
-  /** The making of a box cutter whose author states none. All of it is authored: none was measured. */
-  export const CUTTER_BUILD: Readonly<IBoxCutterBuild> = BOX_CUTTER_BUILD;
+  /** What each matter of a dispenser weighs, of the plastic frame's density. */
+  export interface IDispenserDensity {
+    /** The wound film. */
+    roll: number;
+
+    /** The hub, as hollow as it is. */
+    hub: number;
+
+    /** The axle, the pin and the cutter. */
+    steel: number;
+
+    /** The roller. */
+    rubber: number;
+  }
+
+  /** The making of a dispenser whose author states none; all of it is an estimate. */
+  export const DISPENSER_BUILD: Readonly<ITapeDispenserBuild> =
+    TAPE_DISPENSER_BUILD;
+
+  /**
+   * What of a box cutter has a color of its own:
+   *
+   * - `body`: the body.
+   * - `blade`: the blade.
+   * - `slider`: the slider and its stem.
+   */
+  export type BoxCutterColored = "body" | "blade" | "slider";
+
+  /**
+   * What of a tape dispenser has a color of its own:
+   *
+   * - `handle`: the handle and the hub.
+   * - `frame`: the frame.
+   * - `steel`: the axle, the pin and the cutter.
+   * - `roll`: the wound tape.
+   * - `tape`: the tape that runs to the cutter.
+   * - `roller`: the roller.
+   */
+  export type DispenserColored =
+    | "handle"
+    | "frame"
+    | "steel"
+    | "roll"
+    | "tape"
+    | "roller";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A box cutter. */
+    boxCutter: Readonly<Record<BoxCutterColored, string>>;
+
+    /** A tape dispenser. */
+    packingTapeDispenser: Readonly<Record<DispenserColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = PACKING_TOOLS_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      boxCutter: true,
+      packingTapeDispenser: true,
+    }),
+  } as const;
 }

@@ -23,15 +23,18 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
  * other after initialization; only bodies whose transform, geometry, or pose
  * changed on the current frame update `dynamicTree` and query `fixedTree` and
  * `dynamicTree`.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the broadphase of two
+ * trees
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the query of active
+ * bodies alone
  */
 export interface IPersistentCollisionWorld {
   readonly root: THREE.Object3D;
-  readonly layerId: string;
   readonly readings: ICollisionGeometryReadings;
   readonly nodes: readonly IPersistentSceneNode[];
   readonly proxies: readonly IPersistentBodyProxy[];
-  readonly proxyById: ReadonlyMap<string, IPersistentBodyProxy>;
-  /** Batches of instances and cords, each with the parts it gives. */
+  /** Meshes of many parts, each with the parts it gives. */
   readonly batches: readonly IPersistentCollisionBatch[];
   readonly assemblies: readonly IPersistentAssemblyEntry[];
   readonly bodies: readonly string[];

@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { askTie } from "../stated-ties/askTie";
 import type { AskedDirection } from "./AskedDirection";
 import type { StatementAsk } from "./StatementAsk";
 import { askHold } from "./askHold";
@@ -21,7 +22,7 @@ import { tellMeasured } from "./tellMeasured";
  * gives none either, because no pose can fulfil it. What cannot be read is left out, and why is told.
  */
 export function askStatement(
-  props: Pick<AutoMovieKinematicsStatementMeasuring.IProps, "staging" | "second" | "side" | "seconds" | "ways" | "moved" | "rolled">,
+  props: Pick<AutoMovieKinematicsStatementMeasuring.IProps, "staging" | "second" | "side" | "seconds" | "ways" | "moved" | "rolled" | "tied">,
   number: number,
   findings: StagedFinding[],
 ): readonly StatementAsk[] {
@@ -29,54 +30,121 @@ export function askStatement(
   const { tolerance } = staging.staging;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement, frames } = resolved;
-  const hold = (meets: boolean, directions: Parameters<typeof askHold>[2], own: Partial<typeof tolerance> | undefined): readonly StatementAsk[] => {
-    const met: Pick<typeof tolerance, "distance" | "angle"> = { ...tolerance, ...own };
-    const asked: readonly AskedDirection[] = askHold(resolved, number, directions, seconds, second, side, findings).map((one, axis: number): AskedDirection =>
+  const hold = (
+    meets: boolean,
+    directions: Parameters<typeof askHold>[2],
+    own: Partial<typeof tolerance> | undefined,
+  ): readonly StatementAsk[] => {
+    const met: Pick<typeof tolerance, "distance" | "angle"> = {
+      ...tolerance,
+      ...own,
+    };
+    const asked: readonly AskedDirection[] = askHold(resolved, number, directions, seconds, second, side, findings).map((
+      one,
+      axis: number,
+    ): AskedDirection =>
       (one?.type === "range" ? { type: "range", ...orderBounds(one, axis < 3 ? met.distance : met.angle, number, findings) } : one));
     // Where the surfaces begin to lie on each other they have not slipped yet, wherever that is.
     const begins: boolean = meets && seconds[resolved.from] === second;
     // Just before it begins and just after it ends, both sides close in or part with the stated speed.
-    const speed: number = statement.type !== "relation" ? 0
-      : side === "left" && seconds[resolved.from] === second ? -(statement.begin?.speed ?? 0)
-        : side === "right" && seconds[resolved.to] === second ? statement.end?.speed ?? 0 : 0;
-    const wanted: readonly AskedDirection[] = asked.map((one, axis: number): AskedDirection => {
-      if (begins && (axis === 0 || axis === 2)) return null;
-      if (speed === 0 || axis !== 1 || one?.type !== "range") return one;
-      return { ...one, leastRate: one.leastRate + speed, mostRate: one.mostRate + speed };
-    });
-    const touch = meets ? askSurfaces(staging, resolved, number, wanted, props.rolled ?? [], findings) : { surfaces: null, directions: wanted };
-    return [{ type: "hold", a: frames[0]!, b: frames[1]!, ...touch, tolerance: met }];
+    const speed: number = statement.type !== "relation"
+      ? 0
+      : side === "left" && seconds[resolved.from] === second
+        ? -(statement.begin?.speed ?? 0)
+        : side === "right" && seconds[resolved.to] === second
+          ? (statement.end?.speed ?? 0)
+          : 0;
+    const wanted: readonly AskedDirection[] = asked.map(
+      (one, axis: number): AskedDirection => {
+        if (begins && (axis === 0 || axis === 2)) return null;
+        if (speed === 0 || axis !== 1 || one?.type !== "range") return one;
+        return {
+          ...one,
+          leastRate: one.leastRate + speed,
+          mostRate: one.mostRate + speed,
+        };
+      },
+    );
+    const touch = meets
+      ? askSurfaces(
+          staging,
+          resolved,
+          number,
+          wanted,
+          props.rolled ?? [],
+          findings,
+        )
+      : { surfaces: null, directions: wanted };
+    return [
+      { type: "hold", a: frames[0]!, b: frames[1]!, ...touch, tolerance: met },
+    ];
   };
 
   switch (statement.type) {
     case "relation":
-      return hold(statement.meet === "surfaces", statement.hold ?? {}, statement.tolerance);
+      return hold(
+        statement.meet === "surfaces",
+        statement.hold ?? {},
+        statement.tolerance,
+      );
     case "goal": {
-      if (statement.aim.type === "frame") return hold(false, statement.aim.hold ?? {}, statement.aim.tolerance);
+      if (statement.aim.type === "frame")
+        return hold(false, statement.aim.hold ?? {}, statement.aim.tolerance);
       const { readers, aim } = resolveMeasures(resolved, seconds);
       const reader: IMeasureReader = readers[0]!;
-      const own: number = aim!.tolerance ?? (reader.type === "angle" ? tolerance.angle : tolerance.distance);
-      return askMeasure(staging, number, reader, orderBounds(askRange(aim!, second, side), own, number, findings), own, findings);
+      const own: number = aim!.tolerance ??
+        (reader.type === "angle" ? tolerance.angle : tolerance.distance);
+      return askMeasure(
+        staging,
+        number,
+        reader,
+        orderBounds(askRange(aim!, second, side), own, number, findings),
+        own,
+        findings,
+      );
     }
     case "keys":
-      return [{ type: "values", values: askKeys(resolved, statement, seconds, second, side), tolerance: { ...tolerance, ...statement.tolerance } }];
+      return [
+        {
+          type: "values",
+          values: askKeys(resolved, statement, seconds, second, side),
+          tolerance: { ...tolerance, ...statement.tolerance },
+        },
+      ];
     case "path": {
       if (statement.course.type === "rate") return [];
-      const way: AutoMovieKinematicsStatementMeasuring.IWay | undefined = props.ways.find((one) => one.statement === number);
+      const way: AutoMovieKinematicsStatementMeasuring.IWay | undefined = props.ways.find(
+        (one) => one.statement === number,
+      );
       if (way === undefined) {
-        findings.push(tellMeasured(
-          number, "missing", "The place of the way at this second", "A frame follows a way, and where the way is at this second is not given, so the pose does not follow it.",
-          "Lay and time the way first, and hand its place on.",
-        ));
+        findings.push(
+          tellMeasured(
+            number,
+            "missing",
+            "The place of the way at this second",
+            "A frame follows a way, and where the way is at this second is not given, so the pose does not follow it.",
+            "Lay and time the way first, and hand its place on.",
+          ),
+        );
         return [];
       }
-      return [{
-        type: "place", frame: frames[0]!, in: frames[1]!, at: way.at, velocity: way.velocity, shift: true,
-        turn: statement.course.attitude.type !== "free", tolerance: { ...tolerance, ...statement.tolerance },
-      }];
+      return [
+        {
+          type: "place",
+          frame: frames[0]!,
+          in: frames[1]!,
+          at: way.at,
+          velocity: way.velocity,
+          shift: true,
+          turn: statement.course.attitude.type !== "free",
+          tolerance: { ...tolerance, ...statement.tolerance },
+        },
+      ];
     }
     case "addition":
-      return props.moved.filter((one) => one.statement === number).map(({ target, at, velocity, shift, turn }): StatementAsk => {
+      return props.moved.filter((one) => one.statement === number).map((
+        { target, at, velocity, shift, turn },
+      ): StatementAsk => {
         // Each frame of the list stands before the one whose axes its shift has.
         const before: number = statement.on.slice(0, target).filter((one) => one.type === "frame").length;
         return {
@@ -86,7 +154,11 @@ export function askStatement(
       });
     case "meeting":
       // Solids that may pass through each other keep no distance.
-      return statement.law.type === "pass" ? [] : [{ type: "solids", asked: null, tolerance: tolerance.distance }];
+      return statement.law.type === "pass"
+        ? []
+        : [{ type: "solids", asked: null, tolerance: tolerance.distance }];
+    case "coupling":
+      return askTie(props, number, statement, findings);
     case "base":
     case "condition":
     case "cut":
@@ -94,6 +166,7 @@ export function askStatement(
     case "instant":
     case "lock":
     case "manner":
+    case "release":
     case "replace":
     case "shape":
       return [];

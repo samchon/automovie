@@ -1,0 +1,127 @@
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLooseSheet,
+  IAutoMovieRigSolidMesh,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IGarmentLevel } from "./IGarmentLevel";
+import { readGarmentNear } from "./readGarmentNear";
+
+/**
+ * Ask the simulation of loose parts for a cloth on surfaces that stand still, itself included.
+ *
+ * Nothing rubs, so the shape at rest does not depend on the way there.
+ *
+ * @param sheet The cloth, whose rest shape is where it begins.
+ * @param thickness Metres of the cloth.
+ * @param solids What it lies on, raised by `raiseObstacles`.
+ * @param levels Points that stay at a height of the wearer's frame, whichever way the weight acts.
+ * @param stitches Pairs of points that are drawn together.
+ * @param seconds How long it moves at most, the time included in which its holds shut.
+ */
+export function requestGarment(
+  sheet: IAutoMovieRigLooseSheet,
+  thickness: number,
+  solids: readonly IAutoMovieRigSolidMesh[],
+  levels: readonly IGarmentLevel[],
+  stitches: readonly (readonly [number, number])[],
+  gravity: IAutoMovieVector3,
+  seconds?: number,
+): AutoMoviePhysicsLooseSimulation.IProps {
+  /** What rests on something keeps so much more, since it is known to within so much. */
+  const near: number = readGarmentNear(thickness);
+  const cloth: IAutoMovieRigLooseSheet = {
+    ...sheet,
+    thickness: sheet.thickness + near,
+    ...(sheet.panels && {
+      panels: sheet.panels.map((panel) => ({ ...panel, thickness: (panel.thickness ?? sheet.thickness) + near })),
+    }),
+  };
+  const always = { start: SECONDS.start, end: Infinity };
+  const part: AutoMoviePhysicsLooseSimulation.IPart = { body: CLOTH, link: null, loose: 0 };
+  function pointOf(point: number): AutoMoviePhysicsLooseSimulation.IEnd {
+    return { type: "points", body: CLOTH, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) };
+  }
+  const closes: number = seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2);
+  const slides = { type: "meets", friction: 0, restitution: 0 } as const;
+  return {
+    bodies: [{ body: CLOTH, rig: rigOf(cloth), loose: [0], shape: [], pieces: {
+      body: CLOTH, interval: SECONDS, holder: -1, ...STANDS, coordinates: [], still: new Float64Array(0),
+    } }],
+    led: [
+      { body: WORLD, link: 0, solid: null, material: null, move: STANDS },
+      ...solids.map((solid, index) => ({ body: WORLD, link: index + 1, solid, material: null, move: STANDS })),
+    ],
+    holds: [
+      ...stitches.map(([a, b], index): AutoMoviePhysicsLooseSimulation.IHold => ({
+        statement: index, during: always, a: pointOf(a), b: pointOf(b), directions: EVERY, turns: false, closes, breaks: null,
+      })),
+      ...levels.map(({ particle, height }, index): AutoMoviePhysicsLooseSimulation.IHold => ({
+        statement: stitches.length + index, during: always, a: pointOf(particle),
+        b: { type: "link", body: WORLD, link: 0, at: { position: { x: 0, y: height, z: 0 }, rotation: STILL } },
+        directions: UP, turns: false, closes, breaks: null,
+      })),
+    ],
+    contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
+      statement: stitches.length + levels.length + index, a: [part], b: [other], during: always, response: slides, resists: null, breaks: null,
+    })),
+    changes: [],
+    laws: [],
+    gravity,
+    tolerance: { distance: near, angle: TURN, time: SECONDS.end },
+    interval: SECONDS,
+    start: "settled",
+    ...(seconds !== undefined && { settling: stitches.length + levels.length > 0 ? seconds - closes : seconds }),
+    // The time to settle is bounded, so nothing has to be cut off.
+    most: Infinity,
+  };
+}
+
+/** Bodies of the request: the cloth, and all on which it lies. */
+const [CLOTH, WORLD]: readonly [number, number] = [0, 1];
+
+/** Degrees that nobody sees at a cloth. A guess. */
+const TURN: number = 1;
+
+/** Seconds in which stitches are drawn together, before everything rests. Nobody sees that time. A guess. */
+const DRAWN: number = 1 / 8;
+
+/** The one frame that is played behind the rest. */
+const SECONDS = { start: 0, end: 1 / 60 } as const;
+
+const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+const UP: Float64Array = Float64Array.of(0, 1, 0);
+const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function still(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
+  return {
+    kind,
+    width: values.length as IAutoMovieStagedCurve["width"],
+    times: Float64Array.of(0, 1),
+    coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])),
+  };
+}
+
+/** What stands at the origin of the world. */
+const STANDS: AutoMoviePhysicsInfluencePreparing.IMove = {
+  place: still("place", [0, 0, 0]),
+  attitude: still("attitude", [0, 0, 0, 1]),
+};
+
+/** A rig that is nothing but its cloth. */
+function rigOf(sheet: IAutoMovieRigLooseSheet): IAutoMovieResolvedRig {
+  const { id } = sheet;
+  return {
+    rig: {
+      type: "rig", id,
+      links: [{ id: "root", mass: null, solids: [] }], loose: [sheet],
+    },
+    digest: id,
+    links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+    coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+  };
+}

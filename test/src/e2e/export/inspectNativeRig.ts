@@ -111,10 +111,7 @@ export async function inspectNativeRig(
         return result;
       })),
     };
-    assert.deepEqual(
-      used,
-      new Set(eight ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1]),
-    );
+    assert.deepEqual(used, new Set(eight ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1]));
     for (const imported of [author.meshes[0]!, rig]) {
       assert.equal(imported.groups, eight ? 8 : 2);
       assert.equal(imported.faces, 1);
@@ -150,9 +147,7 @@ export async function inspectNativeRig(
         }
         // Godot truncates each skin weight to UNORM16 independently. The
         // second bank contributes the only translation, without renormalizing.
-        const total: number = imported === rig
-          ? (7 * 4095 + 36863) / 65535
-          : 1;
+        const total: number = imported === rig ? (7 * 4095 + 36863) / 65535 : 1;
         const shift: number = (imported === rig ? 36863 / 65535 : 9 / 16) * frame /
           2;
         const expected: [number, number][] = eight

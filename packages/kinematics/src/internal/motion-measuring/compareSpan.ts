@@ -11,8 +11,8 @@ import type { IMeasureSpan } from "./IMeasureSpan";
 /**
  * Compare the values of one span with the bounds of a question.
  *
- * A comparison counts only when it is true, so a number that is not finite answers
- * nothing.
+ * Values that were read are compared each at its own second. A comparison counts only when it is
+ * true, so a number that is not finite answers nothing.
  */
 export function compareSpan(
   source: IMeasureSource,
@@ -22,27 +22,51 @@ export function compareSpan(
   question: IMeasureQuestion | null,
 ): IMeasureSpan {
   const interval = { start, end };
-  if (value.type === "open" || question === null) return { interval, value, above: null, below: null, keeps: null };
+  if (value.type === "open" || question === null)
+    return { interval, value, above: null, below: null, keeps: null };
+  const { cubicRange, cubicValue } = AutoMovieGeometryCubicPieceOperations;
+  const seconds: number = end - start;
+  const rangeOver = (cubic: Float64Array): readonly [number, number] => {
+    if (value.samples !== null) {
+      const apart: readonly number[] = value.samples.map(
+        ([second, one]) => one - cubicValue(cubic, 0, second - start),
+      );
+      return [
+        apart.reduce((a, b) => Math.min(a, b)),
+        apart.reduce((a, b) => Math.max(a, b)),
+      ];
+    }
+    if (source.less && seconds > 0) return source.less(start, end, cubic);
+    const range = cubicRange(cubic, 0, 0, seconds);
+    return [value.least - range.greatest, value.most - range.least];
+  };
   const less = (bound: IMeasureBound): IEnclosed => {
     const cubic: Float64Array = bound.from(start);
-    const seconds: number = end - start;
-    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, seconds);
-    const wide: readonly [number, number] = [value.least - range.greatest, value.most - range.least];
-    const [least, most] = source.less && seconds > 0 ? source.less(start, end, cubic) : wide;
+    const [least, most] = rangeOver(cubic);
     return {
       least,
       most,
       first: value.first - cubic[0]!,
-      last: value.last - AutoMovieGeometryCubicPieceOperations.cubicValue(cubic, 0, seconds),
+      last: value.last - cubicValue(cubic, 0, seconds),
     };
   };
   const above: IEnclosed | null = question.least && less(question.least);
   const over: IEnclosed | null = question.most && less(question.most);
-  const below: IEnclosed | null = over && { least: -over.most, most: -over.least, first: -over.first, last: -over.last };
-  const given: readonly IEnclosed[] = [above, below].filter((one) => one !== null);
+  const below: IEnclosed | null = over &&
+    { least: -over.most, most: -over.least, first: -over.first, last: -over.last };
+  const given: readonly IEnclosed[] = [above, below].filter(
+    (one) => one !== null,
+  );
   const { tolerance } = question;
   return {
-    interval, value, above, below,
-    keeps: given.some((one) => one.most < -tolerance) ? false : given.every((one) => one.least >= -tolerance) ? true : null,
+    interval,
+    value,
+    above,
+    below,
+    keeps: given.some((one) => one.most < -tolerance)
+      ? false
+      : given.every((one) => one.least >= -tolerance)
+        ? true
+        : null,
   };
 }

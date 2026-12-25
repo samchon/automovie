@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieGarmentDeclaration, IAutoMovieVector2,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
-import type { ICutChart } from "./ICutChart";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import type { ICutChart } from "./ICutChart";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutHoles } from "./cutHoles";
 
@@ -16,7 +17,9 @@ export function cutWidth(
   for (const part of width.across) {
     const chart: ICutChart | undefined = charts.get(part.piece);
     if (!chart) throw new RangeError(`Unknown panel ${part.piece}`);
-    const y: number = cutCoordinates(values, chart.landmarks).point(part.point).y;
+    const y: number = cutCoordinates(values, chart.landmarks).point(
+      part.point,
+    ).y;
     let found: boolean = false;
     for (const edge of chart.panel.edges) {
       for (let i: number = 1; i < edge.points.length; ++i)
@@ -25,14 +28,21 @@ export function cutWidth(
     }
     // A dart takes its own width away, whichever way its ring runs.
     for (const ring of cutHoles(chart.panel)) {
-      const width: number = ring.reduce((total, point, i) => total + crossing(point, ring[(i + 1) % ring.length]!, y), 0);
+      const width: number = ring.reduce(
+        (total, point, i) => total + crossing(point, ring[(i + 1) % ring.length]!, y),
+        0,
+      );
       sum -= measurePlanarArea(ring) < 0 ? -width : width;
     }
     if (!found) throw new RangeError(`Width outside ${part.piece}`);
   }
   return sum;
 
-  function crossing(a: IAutoMovieVector2, b: IAutoMovieVector2, y: number): number {
+  function crossing(
+    a: IAutoMovieVector2,
+    b: IAutoMovieVector2,
+    y: number,
+  ): number {
     if ((a.y > y) === (b.y > y)) return 0;
     const x: number = a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y));
     return a.y < b.y ? x : -x;

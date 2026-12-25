@@ -20,6 +20,14 @@ export function shortenRuns(
 ): { readonly parts: number[]; readonly kept: number } {
   const kept: number = waits < duration ? 1 : duration / (2 * waits);
   const weights: readonly number[] = weighRuns(runs, lengths);
-  const sum: number = weights.reduce((total: number, weight: number): number => total + weight, 0);
-  return { parts: weights.map((weight: number): number => ((duration - kept * waits) * weight) / sum), kept };
+  const sum: number = weights.reduce(
+    (total: number, weight: number): number => total + weight,
+    0,
+  );
+  return {
+    parts: weights.map(
+      (weight: number): number => ((duration - kept * waits) * weight) / sum,
+    ),
+    kept,
+  };
 }

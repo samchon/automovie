@@ -12,15 +12,16 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
 import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
 import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
 import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
-import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
-import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
+import { readSha256Hex } from "../delivery-verification/readSha256Hex";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
@@ -121,8 +122,7 @@ export async function run(
   });
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
-    (_: unknown, index: number): string =>
-      framePath(sheetFiles, index),
+    (_: unknown, index: number): string => framePath(sheetFiles, index),
   );
   await folder.claim([
     ...plan.cells.map(
@@ -232,6 +232,7 @@ export async function run(
         layout.cell.height,
         layout.reduction,
         layout.lines,
+        subject.labelFont,
       );
 
       // A proven still stands in for its draw. Writing its own bytes back
@@ -319,7 +320,7 @@ export async function run(
       }
       const picture: IAutoMovieRasterImage = drawing.picture;
       for (const label of drawing.labels)
-        stampRasterLabel(picture, label.text, labelScale, label);
+        stampRasterLabel(picture, label.text, labelScale, label, subject.labelFont);
       // A deeper file is the still itself, or stays beside the view made of it.
       const file: string = `${cell.name}.png`;
       const { source } = drawing;
@@ -334,7 +335,7 @@ export async function run(
       if (source !== undefined && source.curve !== null) {
         kept = {
           file: `${cell.name}.source.png`,
-          fileSha256: digestRasterBytes(source.bytes).slice("sha256:".length),
+          fileSha256: readSha256Hex(digestRasterBytes(source.bytes)),
           curve: source.curve,
         };
         await folder.claim([kept.file]);
@@ -359,7 +360,7 @@ export async function run(
         success: true,
         file,
         hash: hashRasterImage(picture),
-        fileSha256: digestRasterBytes(bytes).slice("sha256:".length),
+        fileSha256: readSha256Hex(digestRasterBytes(bytes)),
         ...(kept === undefined ? {} : { source: kept }),
         backend: drawing.backend ?? null,
         camera: drawing.camera ?? null,
@@ -436,6 +437,7 @@ export async function run(
           tolerance: request.tolerance,
           budget: request.budget,
           raster: { width: subject.width, height: subject.height },
+          ...(subject.labelFont === undefined ? {} : { labelFont: subject.labelFont }),
           ...(diagnostics === undefined ? {} : { diagnostics }),
         });
   // A complete folder holds what an unjournaled capture writes, nothing more.

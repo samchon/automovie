@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
@@ -18,12 +18,6 @@ import {
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const location = {
-  file: "src/models/props/tool/AutoMovieArchetypeRake.test.ts",
-  line: 14,
-  column: 18,
-} as const;
 
 const SPEC = { length: 1.52, width: 0.36, mass: 1.25 } as const;
 
@@ -38,10 +32,14 @@ function near(
   );
 }
 
-function build(params: Omit<AutoMovieArchetypeRake.IParams, "location">) {
+function build(
+  params:
+    | Omit<AutoMovieArchetypeRake.INamedParams, "location">
+    | Omit<AutoMovieArchetypeRake.IFormedParams, "location">,
+) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeRake.create({ location, ...params }),
+      AutoMovieArchetypeRake.create({ ...params }),
     ),
   );
   const { model } = publication;
@@ -75,7 +73,7 @@ describe("AutoMovieArchetypeRake", (): void => {
       [{ ...SPEC, kind: "hoe" as const, length: 0.1 }, "length"],
     ] as const) {
       const faulty = compiler.model.compile(
-        AutoMovieArchetypeRake.create({ location, kind: "rake", ...bad }),
+        AutoMovieArchetypeRake.create({ kind: "rake", ...bad }),
       );
       const faults = requireDrawnFaults(faulty, `${field}`);
       assert.ok(
@@ -123,9 +121,8 @@ describe("AutoMovieArchetypeRake", (): void => {
   test("holds the handle above the head in two hands round its own thickness", (): void => {
     for (const kind of ["rake", "hoe"] as const) {
       const { model: rake, reader } = build({ kind, ...SPEC });
-      const shaft = rake.affordances.find(({ id }) => id === "shaft")!;
+      const shaft = rake.affordances.find(({ id }) => id === "grip")!;
       const handle = archetypeExtent(reader, "y", ["handle"]);
-      assert.equal(shaft.grip, "two-hand");
       assert.ok(
         shaft.aperture !== undefined &&
           Math.abs(
@@ -164,7 +161,7 @@ describe("AutoMovieArchetypeRake", (): void => {
 
   test("parts a rake's tines with open gaps, as many as stated", (): void => {
     for (const [params, tines] of [
-      [{ location, kind: "rake", ...SPEC }, 14],
+      [{ kind: "rake", ...SPEC }, 14],
       [OWN_LONG_TOOL_INPUTS.rake, 20],
     ] as const) {
       const rake = AutoMovieArchetypeRake.create(params);
@@ -224,7 +221,31 @@ describe("AutoMovieArchetypeRake", (): void => {
     );
     assertArchetypeFault(
       AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, bladeHeight: 0.015 }),
-      "The hoe's blade reaches below its head.",
+      "The blade reaches below its head.",
+    );
+  });
+
+  test("builds a tool with no name here from its head, and reports a size it leaves out or has no part for", (): void => {
+    // A wide pusher whose blade reaches the ground.
+    const sizes = {
+      length: 1.3, width: 0.7, headSize: 0.04, reach: 0.05, thickness: 0.004,
+      bladeHeight: 0.3, handleDiameter: 0.035, mass: 2.2,
+    } as const;
+    const form = { name: "a snow pusher", head: "blade" } as const;
+    const { model, reader } = build({ form, ...sizes });
+    assert.equal(model.id, "ground-tool");
+    assert.ok(Math.abs(archetypeExtent(reader, "x", ["tines"]).size - sizes.width) <= 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["head"]).high - sizes.bladeHeight) <= 1e-9);
+    const { reach: _reach, ...rest } = sizes;
+    assertArchetypeFault(
+      AutoMovieArchetypeRake.create({ form, ...rest }),
+      "a snow pusher has a stated reach.",
+    );
+    requireDrawnFaults(
+      compiler.model.compile(
+        AutoMovieArchetypeRake.create({ kind: "rake", ...SPEC, bladeHeight: 0.2 }),
+      ),
+      "tines have no blade",
     );
   });
 });

@@ -19,7 +19,6 @@ export const exportSource: IAutoMovieExportSource = {
         name: null,
         body: null,
         asset: null,
-        skeleton: null,
         materials: [],
         parts: [
           {

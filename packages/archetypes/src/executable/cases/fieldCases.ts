@@ -1,9 +1,14 @@
+import { WATER_POLO_GOAL_BANDS } from "../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { FIELD_GOAL_BANDS } from "../../internal/field-and-court/FIELD_GOAL_BANDS";
+import { PUTTING_GREEN_HOLE } from "../../internal/field-and-court/PUTTING_GREEN_HOLE";
+import { TENNIS_NET_BANDS } from "../../internal/field-and-court/TENNIS_NET_BANDS";
+import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 import { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
@@ -22,7 +27,7 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 
 /** One inch, metres. */
-const INCH: number = 0.0254;
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 const DEGREE: number = Math.PI / 180;
 
@@ -34,7 +39,6 @@ const ownBlock = (
   changes: Partial<AutoMovieArchetypeStartingBlock.IParams> = {},
 ) =>
   AutoMovieArchetypeStartingBlock.create({
-    location: { file: "src/executable/cases/fieldCases.ts", line: 31, column: 3 },
     model: "specimen",
     setback: 0.15,
     spacing: 0.3,
@@ -61,7 +65,6 @@ const shotCircle = (
   changes: Partial<AutoMovieArchetypeThrowingCircle.IParams> = {},
 ) =>
   AutoMovieArchetypeThrowingCircle.create({
-    location: { file: "src/executable/cases/fieldCases.ts", line: 32, column: 3 },
     event: "shot",
     mass: 90,
     lineHeight: 0.01,
@@ -85,7 +88,6 @@ const javelinRunway = (
   changes: Partial<AutoMovieArchetypeThrowingCircle.IParams> = {},
 ) =>
   AutoMovieArchetypeThrowingCircle.create({
-    location: { file: "src/executable/cases/fieldCases.ts", line: 55, column: 3 },
     event: "javelin",
     mass: 600,
     lineHeight: 0.01,
@@ -104,14 +106,13 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   "ice-hockey-goal-zero-pipe": {
     create: () => AutoMovieArchetypeFieldGoal.create({
       ...SPORT_INPUTS.iceHockeyGoal,
-      location: { file: "src/executable/cases/fieldCases.ts", line: 22, column: 7 },
       kind: "iceHockeyGoal",
       bar: 0,
     }, 1),
-    faults: "Value outside Measure the goal pipe diameter.",
+    faults: "Value outside Measure the goal's posts and crossbar.",
   },
   "field-basketball-hoop": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 29, column: 93 } }, 1),
+    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop }, 1),
     promises: [
       {
         name: "the ring's clear opening faces up",
@@ -130,7 +131,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     [22.5, 67.5].map((hold): [string, IArchetypeCase] => [
       `field-basketball-hoop-held-at-${hold}`,
       {
-        create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 48, column: 23 }, hold }, 1),
+        create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, hold }, 1),
         promises: (["rimLeft", "rimRight"] as const).map((site) => ({
           name: `${site} lies ${hold} degrees round from the ring's front`,
           read: { type: "angle", from: { site, axis: "y" }, to: "z" },
@@ -141,7 +142,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ]),
   ),
   "field-football-goal": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 44, column: 86 }, kind: "footballGoal" }, 1),
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal" }, 1),
     promises: [
       {
         name: "the mouth is 7.32 m between the posts",
@@ -151,7 +152,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["post-left"], align: { x: "min" } },
           along: "x",
         },
-        equals: 7.32,
+        equals: FIELD_GOAL_BANDS.footballGoal.width!.value,
         within: 1e-12,
       },
       {
@@ -162,13 +163,13 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["crossbar"], align: { y: "min" } },
           along: "y",
         },
-        equals: 2.44,
+        equals: FIELD_GOAL_BANDS.footballGoal.height!.value,
         within: 1e-12,
       },
     ],
   },
   "field-football-goal-net": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 166, column: 47 }, kind: "footballGoal" }, 1),
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal" }, 1),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -177,9 +178,9 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("net-rear", "y", "min", 0, 0.003),
       // Its upper edge ends at the crossbar's height, behind its front face: the
       // square twine of 4 mm, leaning, lifts its rear corner over that.
-      partReaches("net-rear", "y", "max", 2.44 + 0.002 * (Math.cos(LEAN) + 2 * Math.sin(LEAN))),
+      partReaches("net-rear", "y", "max", FIELD_GOAL_BANDS.footballGoal.height!.value + 0.002 * (Math.cos(LEAN) + 2 * Math.sin(LEAN))),
       partReaches("net-top", "z", "min", -0.9, 0.003),
-      partReaches("net-top", "y", "center", 2.44, 0.003),
+      partReaches("net-top", "y", "center", FIELD_GOAL_BANDS.footballGoal.height!.value, 0.003),
       partReaches("net-left", "x", "center", 3.72, 0.003),
       partReaches("net-left", "z", "min", -2, 0.003),
       partReaches("net-right", "x", "center", -3.72, 0.003),
@@ -188,8 +189,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-street-goal": {
     create: () => AutoMovieArchetypeFieldGoal.create({
-      location: { file: "src/executable/cases/fieldCases.ts", line: 183, column: 47 },
-      kind: "footballGoal", sizes: "specimen", width: 1.8, height: 1.2, bar: 0.05, mass: 9,
+      section: "round", colors: { frame: "#e3702a" }, width: 1.8, height: 1.2, bar: 0.05, mass: 9,
       pocket: { base: 0.7, crest: 0.7, pitch: 0.1, stay: 0.012 },
     }),
     promises: [
@@ -202,16 +202,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-goal-without-a-net": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.iceHockeyGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 199, column: 47 }, kind: "iceHockeyGoal", pocket: null }, 1),
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.iceHockeyGoal, kind: "iceHockeyGoal", pocket: null }, 1),
     promises: [partReaches("post-left", "z", "min", -0.025), MASS_PROMISE],
   },
   "field-goal-net-that-leans-forward": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 203, column: 47 }, kind: "footballGoal", pocket: { base: 0.5, crest: 0.9 } }, 1),
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal", pocket: { base: 0.5, crest: 0.9 } }, 1),
     faults: "Value outside The rear net comes no farther forward at the ground than at the crossbar.",
   },
   "field-yard-hoop-on-its-pole": {
     create: () => AutoMovieArchetypeBasketballHoop.create({
-      location: { file: "src/executable/cases/fieldCases.ts", line: 207, column: 52 },
       sizes: "specimen", width: 1.1, board: 0.7, thickness: 0.03, height: 2.4, ring: 0.42, bar: 0.016,
       offset: 0.12, mass: 32, drop: 0.12, pole: { radius: 0.045, behind: 0.5 },
       basket: { loops: 8, length: 0.4, mouth: 0.3 },
@@ -230,15 +229,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-hoop-with-a-bare-ring": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 229, column: 52 }, basket: null }, 1),
+    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, basket: null }, 1),
     promises: [partReaches("ring", "y", "max", 3.05), MASS_PROMISE],
   },
   "field-hoop-pole-in-the-board": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 233, column: 52 }, pole: { radius: 0.06, behind: 0.05 } }, 1),
+    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, pole: { radius: 0.06, behind: 0.05 } }, 1),
     faults: true,
   },
   "field-pool-edge-deck": {
-    create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/executable/cases/fieldCases.ts", line: 71, column: 81 }, kind: "deckEdge" }, 1),
+    create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge }, 1),
     promises: [
       {
         name: "the water line is 0.3 m below the deck",
@@ -265,7 +264,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-putting-green": {
-    create: () => AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, location: { file: "src/executable/cases/fieldCases.ts", line: 98, column: 89 } }, 4),
+    create: () => AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen }, 4),
     promises: [
       {
         name: "the cup bottoms 4 in below the green",
@@ -281,14 +280,13 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the hole is 4.25 in across",
         read: { type: "extent", parts: ["cupBottom"], along: "x" },
-        equals: 4.25 * INCH,
+        equals: PUTTING_GREEN_HOLE.diameter,
         within: 1e-9,
       },
     ],
   },
   "field-miniature-golf-hole": {
     create: () => AutoMovieArchetypePuttingGreen.create({
-      location: { file: "src/executable/cases/fieldCases.ts", line: 290, column: 50 },
       side: 2, mass: 60, hole: { diameter: 0.14, depth: 0.08, floor: 0.01 },
     }),
     promises: [
@@ -299,18 +297,18 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-tennis-net": {
-    create: () => AutoMovieArchetypeTennisNet.create({ ...SPORT_INPUTS.tennisNet, location: { file: "src/executable/cases/fieldCases.ts", line: 120, column: 83 } }, 1),
+    create: () => AutoMovieArchetypeTennisNet.create({ ...SPORT_INPUTS.tennisNet }, 1),
     promises: [
       {
         name: "the panels span the posts, 0.914 m outside the doubles court on each side",
         read: { type: "extent", parts: ["net-left", "net-right"], along: "x" },
-        equals: 10.97 + 2 * 0.914,
+        equals: 10.97 + 2 * TENNIS_NET_BANDS.offset!.value,
         within: 1e-9,
       },
       {
         name: "the net's lowest point is the 0.914 m centre height",
         read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
-        equals: 0.914,
+        equals: TENNIS_NET_BANDS.height!.value,
         within: 1e-9,
       },
       // What stops the ball rises with the cord to the posts.
@@ -321,7 +319,6 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-short-court-net": {
     create: () => AutoMovieArchetypeTennisNet.create({
-      location: { file: "src/executable/cases/fieldCases.ts", line: 325, column: 47 },
       sizes: "specimen", width: 6, height: 0.8, post: 0.9, offset: 0.3, bar: 0.08, mass: 12, netDensity: 0.05,
       build: { cord: 0.006, strap: 0.04, above: 0.01, tape: 0.05 },
     }),
@@ -336,7 +333,6 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-children-volleyball-net": {
     create: () => AutoMovieArchetypeVolleyballNet.create({
-      location: { file: "src/executable/cases/fieldCases.ts", line: 341, column: 51 },
       sizes: "specimen", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1, mass: 22,
       netDensity: 0.05, postDiameter: 0.08, meshDepth: 0.004, antennaRadius: 0.005,
       build: { side: 2.8, antenna: 0.6, band: 0.05 },
@@ -355,13 +351,12 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   "field-volleyball-net-of-a-class-and-own-sizes": {
     create: () => AutoMovieArchetypeVolleyballNet.create({
       ...SPORT_INPUTS.volleyballNet,
-      location: { file: "src/executable/cases/fieldCases.ts", line: 360, column: 51 },
       sizes: "specimen", net: "men", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1,
     }),
     faults: true,
   },
   "field-volleyball-net-men": {
-    create: () => AutoMovieArchetypeGoal.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/fieldCases.ts", line: 142, column: 82 }, kind: "volleyballNet", net: "men" }, 1),
+    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, net: "men" }, 1),
     promises: [
       {
         name: "the net's top is 2.43 m above the floor",
@@ -371,7 +366,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["net"], align: { y: "max" } },
           along: "y",
         },
-        equals: 2.43,
+        equals: VOLLEYBALL_NET_CLASSES.men.height,
         within: 1e-9,
       },
       {
@@ -383,7 +378,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-starting-block": {
-    create: () => AutoMovieArchetypeStartingBlock.create({ ...SPORT_INPUTS.startingBlock, location: { file: "src/executable/cases/fieldCases.ts", line: 164, column: 91 } }, 1),
+    create: () => AutoMovieArchetypeStartingBlock.create({ ...SPORT_INPUTS.startingBlock }, 1),
     promises: [
       {
         name: "the rail runs back from its front end at the origin",
@@ -408,7 +403,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the front plate stands against the rail's left side",
+        name: "the front plate stands against the rail on the runner's right",
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { x: "min" } },
@@ -419,7 +414,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the rear plate stands against the rail's right side",
+        name: "the rear plate stands against the rail on the runner's left",
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { x: "max" } },
@@ -455,7 +450,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the front plate's face leans back by the set angle",
         read: {
           type: "angle",
-          from: { site: "front", axis: "y" },
+          from: { site: "face", axis: "y" },
           to: "z",
         },
         equals: { read: { type: "dimension", id: "angle" } },
@@ -475,7 +470,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the two plate faces are parallel",
         read: {
           type: "angle",
-          from: { site: "front", axis: "y" },
+          from: { site: "face", axis: "y" },
           to: { site: "rear", axis: "y" },
         },
         equals: 0,
@@ -493,7 +488,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "clampLength", ["rearClamp"]),
       spanPromise("y", "clampHeight", ["rearClamp"]),
       spanPromise("x", "plateWidth", ["frontCover"]),
-      facingPromise("front", "z", 30),
+      facingPromise("face", "z", 30),
       facingPromise("rear", "z", 20),
       partReaches("spike-1", "y", "min", -0.012),
       partReaches("spike-3", "y", "max", 0),
@@ -501,6 +496,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rearClamp", "z", "max", -0.45),
       partReaches("rearPlate", "y", "min", 0.045, 1e-6),
       partReaches("rearPlate", "x", "min", 0.03, 1e-6),
+    ],
+  },
+  "field-starting-block-left-foot-in-front": {
+    create: () => ownBlock({ frontFoot: "left" }),
+    promises: [
+      partReaches("frontPlate", "x", "min", 0.03, 1e-6),
+      partReaches("rearPlate", "x", "max", -0.03, 1e-6),
+      partReaches("frontClamp", "z", "max", -0.15),
+      facingPromise("face", "z", 30),
     ],
   },
   "field-starting-block-plates-apart": {
@@ -521,21 +525,21 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...faultyCases(ownBlock, {
     "field-starting-block-overturned-plate": [{ angle: 95 }, "Footplate tilt from upright"],
-    "field-starting-block-without-a-rail": [{ rail: undefined }, "The specimen's rail has a width."],
+    "field-starting-block-without-a-rail": [{ rail: undefined }, "The rail has a width."],
     "field-starting-block-of-a-maker-resized": [
       { model: "PBS-01" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of PBS-01",
     ],
   }),
   "field-ice-patch": {
-    create: () => AutoMovieArchetypeIcePatch.create({ location: { file: "src/executable/cases/fieldCases.ts", line: 265, column: 55 },  width: 2.4, length: 4, thickness: 0.025 }, 1),
+    create: () => AutoMovieArchetypeIcePatch.create({ width: 2.4, length: 4, thickness: 0.025 }, 1),
     promises: [
       {
         name: "the ice surface lies at local Y zero",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "surface" },
+          to: { site: "top" },
           along: "y",
         },
         equals: 0,
@@ -567,7 +571,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-throwing-circle-shot": {
-    create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, location: { file: "src/executable/cases/fieldCases.ts", line: 304, column: 93 },  event: "shot" }, 1),
+    create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "shot" }, 1),
     promises: [
       {
         name: "the thrower stands on the circle's top, its line above the floor",
@@ -621,6 +625,16 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rightSectorLine", "x", "max", -1.5 * Math.sin(20 * DEGREE)),
     ],
   },
+  "field-throwing-circle-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeThrowingCircle.create({ mass: 70, lineHeight: 0.01, diameter: 1.8 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("rim", "x", "max", 0.906),
+      // The lines begin clear of the circle, whose size is its author's.
+      partReaches("leftSectorLine", "x", "min", 1.03 * Math.sin(17.46 * DEGREE)),
+    ],
+  },
   "field-throwing-circle-wider-than-the-rule": {
     create: () => shotCircle({ diameter: 2.2 }),
     promises: [RESTING_PROMISE, partReaches("rim", "x", "max", 1.11)],
@@ -628,11 +642,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(shotCircle, {
     "field-throwing-circle-board-in-the-rim": [
       { stopHeight: 0.014 },
-      "The stop board stands on the rim.",
+      "Extrusion depth must be positive",
     ],
     "field-throwing-circle-board-thinner-than-the-rim": [
       { stopWidth: 0.009 },
-      "The stop board reaches the ground outside the rim.",
+      "A box needs three positive dimensions",
     ],
     "field-throwing-circle-sector-through-the-board": [
       { sectorNear: 1.3 },
@@ -653,14 +667,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("leftEdgeLine", "x", "max", 1.54),
       partReaches("leftEdgeLine", "z", "min", -32),
       partReaches("leftEndLine", "x", "max", 2.3),
-      partReaches("leftEndLine", "z", "min", 6 * Math.cos(14.48 * DEGREE) - 6),
+      partReaches("leftEndLine", "z", "min", 6 * Math.cos(Math.asin(1.5 / 6)) - 6),
       partReaches("rightEndLine", "x", "min", -2.3),
-      partReaches("leftSectorLine", "x", "min", 6.08 * Math.sin(14.48 * DEGREE)),
+      partReaches("leftSectorLine", "x", "min", 6.08 * (1.5 / 6)),
       partReaches(
         "rightSectorLine",
         "z",
         "max",
-        16.08 * Math.cos(14.48 * DEGREE) - 6,
+        16.08 * Math.cos(Math.asin(1.5 / 6)) - 6,
       ),
     ],
   },
@@ -669,13 +683,13 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING_PROMISE, partReaches("runway", "z", "min", -20)],
   },
   ...faultyCases(javelinRunway, {
-    "field-throwing-runway-sector-off-the-arc": [
+    "field-throwing-runway-with-a-sector-of-its-own": [
       { sector: 40 },
-      "The sector's lines pass from the arc's centre through its ends.",
+      "Only an object with the part it measures has it.",
     ],
   }),
   "field-throwing-circle-javelin": {
-    create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, location: { file: "src/executable/cases/fieldCases.ts", line: 331, column: 93 },  event: "javelin" }, 1),
+    create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "javelin" }, 1),
     promises: [
       {
         name: "the javelin runway ends over the origin on the arc's middle",
@@ -714,7 +728,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-water-polo-goal": {
-    create: () => AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 359, column: 91 } }, 1),
+    create: () => AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal }, 1),
     promises: [
       {
         name: "the mouth is 3 m between the posts",
@@ -735,7 +749,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["crossbar"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.9,
+        equals: WATER_POLO_GOAL_BANDS.height!.value,
         within: 1e-9,
       },
     ],

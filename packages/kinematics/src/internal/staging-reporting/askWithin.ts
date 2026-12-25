@@ -23,7 +23,10 @@ export function askWithin(
   tolerance: number = 0,
   resolution: number = tolerance / 4,
 ): ISourceQuestion {
-  const greatest: number = Math.max(0, ...[least, most].map((one) => Math.abs(one)).filter((one) => one < Infinity));
+  const greatest: number = Math.max(
+    0,
+    ...[least, most].map((one) => Math.abs(one)).filter((one) => one < Infinity),
+  );
   return {
     source,
     question: {

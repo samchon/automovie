@@ -3,24 +3,16 @@ import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
 import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 
-function findRoot(parent: Int32Array, index: number): number {
-  let root: number = index;
-  while (parent[root] !== root) root = parent[root]!;
-  let cur: number = index;
-  while (parent[cur] !== root) {
-    const next: number = parent[cur]!;
-    parent[cur] = root;
-    cur = next;
-  }
-  return root;
-}
-
-function joinRoots(parent: Int32Array, a: number, b: number): void {
-  const ra: number = findRoot(parent, a);
-  const rb: number = findRoot(parent, b);
-  if (ra !== rb) parent[rb] = ra;
-}
-
+/**
+ * Count the pieces that shared edges join, with the Euler number, the rims, the sides and the genus of each.
+ *
+ * The rim of a manifold piece that is wound one way has one next vertex at each vertex, so its cycles are walked
+ * without any position, and a deformed mesh keeps them.
+ *
+ * @reference PositionBasedDynamics `IndexedFaceMesh::buildNeighbors` at
+ *   aa62c44f0d43956452e1f960a40333ec2d6d3ea5, and the boundary loops of Geometry Central,
+ *   https://geometry-central.net/surface/surface_mesh/boundaries/.
+ */
 export function measureMeshPieces(
   mesh: IAutoMovieMesh,
   includeBoundaryCycles: boolean = false,
@@ -43,10 +35,7 @@ export function measureMeshPieces(
   // Every undirected edge in ordinal order, indexed by a flat call-local
   // Int32Array linked list per lower welded vertex identity.
   const firstEdge: Int32Array = new Int32Array(identities).fill(-1);
-  let edgeCap: number = Math.max(
-    16,
-    Math.min(indices.length, identities * 3),
-  );
+  let edgeCap: number = Math.max(16, Math.min(indices.length, identities * 3));
   let nextEdge: Int32Array = new Int32Array(edgeCap);
   let edgeLow: Int32Array = new Int32Array(edgeCap);
   let edgeHigh: Int32Array = new Int32Array(edgeCap);
@@ -187,9 +176,7 @@ export function measureMeshPieces(
   let queue: Int32Array | null = null;
 
   const outEdge: Int32Array | null =
-    includeBoundaryCycles === true
-      ? new Int32Array(identities).fill(-1)
-      : null;
+    includeBoundaryCycles === true ? new Int32Array(identities).fill(-1) : null;
 
   const result: IAutoMovieMeshPiece[] = new Array<IAutoMovieMeshPiece>(
     pieceCount,
@@ -366,9 +353,7 @@ export function measureMeshPieces(
           const e: number = oe[vertex]!;
           oe[vertex] = -1;
           const forward: boolean = edgeForwardCount[e] === 1;
-          cycle.push(
-            indices[forward ? edgeSlotLow0[e]! : edgeSlotHigh0[e]!]!,
-          );
+          cycle.push(indices[forward ? edgeSlotLow0[e]! : edgeSlotHigh0[e]!]!);
           vertex = forward ? edgeHigh[e]! : edgeLow[e]!;
         } while (vertex !== start);
         cycles.push(cycle);
@@ -379,4 +364,22 @@ export function measureMeshPieces(
     }
   }
   return result;
+}
+
+function findRoot(parent: Int32Array, index: number): number {
+  let root: number = index;
+  while (parent[root] !== root) root = parent[root]!;
+  let cur: number = index;
+  while (parent[cur] !== root) {
+    const next: number = parent[cur]!;
+    parent[cur] = root;
+    cur = next;
+  }
+  return root;
+}
+
+function joinRoots(parent: Int32Array, a: number, b: number): void {
+  const ra: number = findRoot(parent, a);
+  const rb: number = findRoot(parent, b);
+  if (ra !== rb) parent[rb] = ra;
 }

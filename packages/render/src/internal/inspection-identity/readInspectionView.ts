@@ -129,7 +129,7 @@ export function readInspectionView(
         );
         if (
           cross <=
-          1e-12 *
+          ALONG *
             Math.hypot(up.x, up.y, up.z) *
             Math.hypot(sight.x, sight.y, sight.z)
         )
@@ -221,3 +221,9 @@ export function readInspectionView(
     ...{ orthographic, follow, focus },
   });
 }
+
+/**
+ * Sine below which an up direction lies along the line of sight. The components that
+ * are read round by less, so that a smaller one gives the camera a chance roll.
+ */
+const ALONG: number = 1e-12;

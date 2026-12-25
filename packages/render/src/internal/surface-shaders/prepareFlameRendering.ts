@@ -5,7 +5,7 @@ import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMov
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import { orderInsideContainers } from "../render-order/orderInsideContainers";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import { createFlameMaterial } from "./createFlameMaterial";
+import { createGlowMaterial } from "./createGlowMaterial";
 import { flameMeshGeometry } from "./flameMeshGeometry";
 
 /**
@@ -35,10 +35,15 @@ export function prepareFlameRendering(
   }
 
   function mount(cue: Cue): Mesh | null {
-    const name: string = AutoMovieFilmRenderNode.autoMovieFlameNodeName(cue.node, cue.id);
+    const name: string = AutoMovieFilmRenderNode.autoMovieFlameNodeName(
+      cue.node,
+      cue.id,
+    );
     const known: Mesh | undefined = meshes.get(name);
     if (known) return known;
-    const parent: THREE.Object3D | undefined = props.resolveNode(cue.node)?.object;
+    const parent: THREE.Object3D | undefined = props.resolveNode(
+      cue.node,
+    )?.object;
     if (!parent) {
       missing.add(name);
       return null;
@@ -46,7 +51,7 @@ export function prepareFlameRendering(
     missing.delete(name);
     const mesh: Mesh = new THREE.Mesh(
       flameMeshGeometry(cue.mesh),
-      createFlameMaterial(cue.emission.color, cue.emission.luminance),
+      createGlowMaterial(cue.translucent),
     );
     meshes.set(name, mesh);
     mesh.name = name;
@@ -56,8 +61,14 @@ export function prepareFlameRendering(
 
   /** Write the triangles into the buffers that are there, or make new ones for another size. */
   function shape(mesh: Mesh, cue: Cue): void {
-    const positions: THREE.BufferAttribute = readBufferAttribute(mesh.geometry, "position");
-    const normals: THREE.BufferAttribute = readBufferAttribute(mesh.geometry, "normal");
+    const positions: THREE.BufferAttribute = readBufferAttribute(
+      mesh.geometry,
+      "position",
+    );
+    const normals: THREE.BufferAttribute = readBufferAttribute(
+      mesh.geometry,
+      "normal",
+    );
     const indices: THREE.BufferAttribute | null = mesh.geometry.index;
     if (positions.array.length !== cue.mesh.positions.length ||
         normals.array.length !== (cue.mesh.normals?.length ?? 0) ||
@@ -93,7 +104,9 @@ export function prepareFlameRendering(
       mesh.quaternion.copy(rotation);
       mesh.visible = cue.visible;
       const { color, luminance } = cue.emission;
-      mesh.material.color.setRGB(color.r, color.g, color.b).multiplyScalar(luminance);
+      mesh.material.color.setRGB(color.r, color.g, color.b).multiplyScalar(
+        luminance,
+      );
       shape(mesh, cue);
     }
     for (const mesh of meshes.values()) {
@@ -104,7 +117,13 @@ export function prepareFlameRendering(
   }
   try {
     apply(props.view);
-    return { apply, dispose, get missing(): readonly string[] { return [...missing]; } };
+    return {
+      apply,
+      dispose,
+      get missing(): readonly string[] {
+        return [...missing];
+      },
+    };
   } catch (error) {
     dispose();
     throw error;

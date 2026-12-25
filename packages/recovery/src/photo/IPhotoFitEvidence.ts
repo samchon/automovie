@@ -1,3 +1,5 @@
+import type { IAutoMovieRecoveryError } from "@automovie/interface";
+
 import type { IPhotoPartFit } from "./IPhotoPartFit";
 
 /** Where the values of a parameter document came from, bound to that document. */
@@ -10,6 +12,9 @@ export interface IPhotoFitEvidence {
 
   /** Save separately from the parameters. Contains no picture, marks, pose or pixel scale. */
   document: string;
+
+  /** Fields of an earlier form that the present parameters no longer have. */
+  findings?: IAutoMovieRecoveryError.IAdmission[];
 }
 
 export namespace IPhotoFitEvidence {

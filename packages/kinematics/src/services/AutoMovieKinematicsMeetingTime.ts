@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,11 +10,8 @@ import { findMeeting } from "../internal/moment-times/findMeeting";
 export namespace AutoMovieKinematicsMeetingTime {
   /** What is asked. */
   export interface IProps {
-    /**
-     * Place of the target over the seconds, metres, in the frame that is left. For
-     * two that go to each other it is the way from the first to the second.
-     */
-    readonly target: IAutoMovieStagedCurve;
+    /** Reads the target at a second. */
+    readonly target: IReadTarget;
 
     /**
      * Who goes. One goes to the target, or two go to each other.
@@ -28,8 +24,35 @@ export namespace AutoMovieKinematicsMeetingTime {
     /** No meeting outside these seconds counts. */
     readonly interval: IAutoMovieMotionInterval;
 
+    /**
+     * Seconds between two readings, such as those of one picture.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly step: number;
+
     /** Seconds within which two times are one. */
     readonly tolerance: number;
+  }
+
+  /** Read the target at a second of the interval, or tell why it cannot be read there. */
+  export type IReadTarget = (second: number) => IAutoMovieStagingResult<ITarget>;
+
+  /** The target at one second. */
+  export interface ITarget {
+    /**
+     * Its place, metres, in the frame that is left. For two that go to each other it is the
+     * way from the first to the second.
+     */
+    readonly at: IAutoMovieVector3;
+
+    /**
+     * Its speed away from who goes there, metres per second, and 0 where it stands or comes
+     * nearer. Who goes arrives with it, as far as the own greatest speed allows.
+     *
+     * @minimum 0
+     */
+    readonly recedes: number;
   }
 
   /** One that goes. */
@@ -42,9 +65,6 @@ export namespace AutoMovieKinematicsMeetingTime {
 
     /** Speed along its way when it leaves, metres per second. */
     readonly start: number;
-
-    /** Speed along its way when it arrives, metres per second. */
-    readonly end: number;
 
     /** Greatest speed, metres per second, or `null` for none that is stated. */
     readonly speed: number | null;
@@ -93,19 +113,22 @@ export namespace AutoMovieKinematicsMeetingTime {
   /**
    * Find the first second at which the target is within reach of who goes there.
    *
-   * No earlier second in the interval is possible under the limits and with the time
-   * that each wants to take, whatever the target does between two readings, because its
-   * own speed bounds each step. So the author names a moving target and no second, and
-   * gets the earliest one. A later target place changes the answer by itself. A meeting
-   * that lasts less than an eighth of the tolerance may be passed over.
+   * The target and what can be covered are read at each step, and a straight line between
+   * two readings gives the second. So the author names a moving target and no second, and
+   * gets the earliest one. A later target place changes the answer by itself. The answer is
+   * sampled, not proved: a meeting that begins and ends between two readings is passed over.
    *
    * For a target that cannot be reached within the interval the answer is the second at which
    * the least distance is left, beside a finding `missed` with that distance. Who goes without
    * any limit covers every distance at once, beside a finding `missing`.
    *
-   * It reads no rig. The cost grows with the pieces of the target's curve.
+   * It reads no rig, and the target only through its reader, so a place that a sweep, a curve
+   * or a distance between surfaces gives is met alike. The cost is one reading for each step
+   * up to the meeting. Where the reader fails there is no meeting, and its findings are told.
    */
-  export function find(props: IProps): IAutoMovieStagingResult<IMeeting, IMeeting> {
+  export function find(
+    props: IProps,
+  ): IAutoMovieStagingResult<IMeeting, IMeeting | null> {
     return findMeeting(props);
   }
 }

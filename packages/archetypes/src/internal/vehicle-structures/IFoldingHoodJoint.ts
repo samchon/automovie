@@ -19,7 +19,4 @@ export interface IFoldingHoodJoint {
 
   /** A hood hangs on the body itself. */
   rides: null;
-
-  /** The middle gore's share of the lip's turn. */
-  follows?: { type: "ratio"; id: "hood"; ratio: number };
 }

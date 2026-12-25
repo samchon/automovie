@@ -7,7 +7,11 @@ import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -15,23 +19,24 @@ type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** The two ends, where the arch has closed in again below its widest place. */
-const TIPS = [
-  { id: "leftTip", sign: 1, angle: -20 },
-  { id: "rightTip", sign: -1, angle: 200 },
-] as const;
-
 /**
  * A springy arch standing on its two tips, open between them.
  *
- * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
- *   one straight, untapered strut). Then the arch widens over a head and holds
- *   it.
+ * With its `spread` stated the arch widens evenly from its top, by the channel
+ * `spread`. Without it the arch is stiff.
  */
 export function createHeadband(
   params: AutoMovieArchetypeHairClip.IHeadbandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { spread, colors, build, ...sizes } = params;
+  const { closing } = { ...HAIR_CLIP_BUILDS.headband, ...build };
+  const painted = { ...HAIR_CLIP_COLORS, ...colors };
+  /** The two ends, where the arch has closed in again below its widest place. */
+  const tips = [
+    { id: "leftTip", sign: 1, angle: -closing },
+    { id: "rightTip", sign: -1, angle: 180 + closing },
+  ] as const;
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
   return {
@@ -43,7 +48,7 @@ export function createHeadband(
       family: "hairClip",
       units: HAIR_CLIP_UNITS,
       seed,
-      fixed: params,
+      fixed: sizes,
       choices: { kind: { value: "headband", options: HAIR_CLIP_LIMITS } },
     },
     parts: [
@@ -60,21 +65,28 @@ export function createHeadband(
                 x: sum(scaled(0.5, quantity("width")), tube),
                 y: sum(quantity("height"), tube),
               },
-              from: -20,
-              to: 200,
+              from: -closing,
+              to: 180 + closing,
             },
           ],
         },
-        color: "#2b2620",
+        color: painted.band,
         surface: "plastic",
       },
     ],
+    ...bentByShare<Dimension>({
+      name: "spread",
+      part: "arch",
+      about: { x: 0, y: 0, z: 1 },
+      sag: spread,
+      length: scaled(2, quantity("height")),
+      held: 0.5,
+    }),
     stands: true,
     sites: touching([
-      ...TIPS.map(
+      ...tips.map(
         ({ id, sign, angle }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: "arch",
@@ -85,13 +97,11 @@ export function createHeadband(
               along: { x: 0, y: 1, z: 0 },
             },
           },
-          grip: "precision",
           aperture: thickness,
         }),
       ),
       {
-        id: "crownWear",
-        kind: "socket",
+        id: "wear",
         at: {
           part: "arch",
           station: { arc: 0, angle: 90 },
@@ -101,6 +111,10 @@ export function createHeadband(
         },
       },
     ]),
+    // The links of a band that spreads have no names here, so no map can pair them.
+    ...(spread === undefined
+      ? { rig: { symmetries: sidesAlike([["leftTip", "rightTip"]]) } }
+      : {}),
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

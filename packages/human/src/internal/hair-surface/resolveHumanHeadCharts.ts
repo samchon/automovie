@@ -1,27 +1,18 @@
+import { HUMAN_SURFACE_PARTS } from "../skin-rig/HUMAN_SURFACE_PARTS";
+
 /**
- * Resolve the charts that carry the forehead and cranial wall.
+ * Charts of the wall that carries the forehead and the scalp.
  *
- * The native realization keeps the whole head on its `trunk`. The generated
- * body carries it on `head.mass`, which continues into a separate `trunk`
- * below the neck. Each reader bounds the surface geometrically, so admitting the
- * trunk never adds the generated torso.
+ * The neck runs into the trunk without a border, so both charts count, and each
+ * reader bounds the surface by height or by the hairline.
  *
  * @param owners Surface owner names by owner index.
- * @returns The owner indices of every present head chart.
- * @throws {Error} When no head chart exists or a name repeats.
+ * @returns The owner indices of the head's wall and the trunk.
  */
 export function resolveHumanHeadCharts(
   owners: readonly string[],
 ): ReadonlySet<number> {
-  const charts: Set<number> = new Set();
-  for (const name of ["trunk", "head.mass"]) {
-    const chart: number = owners.indexOf(name);
-    if (chart < 0) continue;
-    if (owners.lastIndexOf(name) !== chart)
-      throw new Error(`Expected one head surface owner named ${name}.`);
-    charts.add(chart);
-  }
-  if (charts.size === 0)
-    throw new Error("Expected a head surface owner, either trunk or head.mass.");
-  return charts;
+  const { head, trunk }: typeof HUMAN_SURFACE_PARTS = HUMAN_SURFACE_PARTS;
+  const names: ReadonlySet<string> = new Set([...head!.owners, ...trunk!.owners]);
+  return new Set(owners.flatMap((name: string, i: number): number[] => (names.has(name) ? [i] : [])));
 }

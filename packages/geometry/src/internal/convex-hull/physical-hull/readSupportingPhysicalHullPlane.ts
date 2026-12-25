@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import type { IPhysicalHullPlane } from "./IPhysicalHullPlane";
 
 /**
@@ -36,11 +37,7 @@ export function readSupportingPhysicalHullPlane(
   const rx: number = ay * bz - az * by;
   const ry: number = az * bx - ax * bz;
   const rz: number = ax * by - ay * bx;
-  const areaSq: number = rx * rx + ry * ry + rz * rz;
-  const area: number =
-    areaSq > 1e-290 && areaSq < 1e290
-      ? Math.sqrt(areaSq)
-      : Math.hypot(rx, ry, rz);
+  const area: number = hypotBinary64(rx, ry, rz);
 
   // Collinear or coincident triples span no plane.
   if (area <= minimumArea) return null;

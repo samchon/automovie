@@ -1,7 +1,6 @@
-
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { IControls } from "./IControls";
-import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 /** Read a section's local 2-jet at phase `t` from the basis controls. */
 export function section(

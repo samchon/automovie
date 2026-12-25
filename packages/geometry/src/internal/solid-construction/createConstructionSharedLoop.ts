@@ -1,26 +1,25 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidSharedCurve } from "../../geometry/solid/AutoMovieGeometrySolidSharedCurve";
-
-import { createConstructionWidths } from "./createConstructionWidths";
-import type {
-  IAutoMovieConstructionSharedLoop,
-} from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionPortCurve,
 } from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import type {
+  IAutoMovieConstructionSharedLoop,
+} from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
+import { AutoMovieGeometrySolidSharedCurve } from "../../geometry/solid/AutoMovieGeometrySolidSharedCurve";
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
 import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import { createConstructionWidths } from "./createConstructionWidths";
 
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

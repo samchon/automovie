@@ -20,7 +20,8 @@ export async function prepareDrawFilm<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
 >(film: IDrawFilm<TRenderer>): Promise<(camera: THREE.Camera) => void> {
   const { props }: IDrawFilm<TRenderer> = film;
-  if (film.filler) return (camera: THREE.Camera): void => drawFilmPicture(film, camera, undefined);
+  if (film.filler)
+    return (camera: THREE.Camera): void => drawFilmPicture(film, camera, undefined);
   for (const drawing of film.composition?.beforeShown ?? [])
     await holdDrawFilmLayer(props, drawing);
   let sampled: IAutoMovieFilmOptics | undefined;

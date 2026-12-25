@@ -3,16 +3,15 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { STAGE_FITTED_CARRIER_LAWS } from "./STAGE_FITTED_CARRIER_LAWS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "./STAGE_FITTED_CARRIER_REFERENCE";
 import { STAGE_FITTED_CARRIER_UNITS } from "./STAGE_FITTED_CARRIER_UNITS";
+import { STAGE_FITTED_CARRIER_COLORS } from "./STAGE_FITTED_CARRIER_COLORS";
 
 type Dimension = AutoMovieArchetypeStageFittedCarrier.Dimension;
 
@@ -29,6 +28,8 @@ export function createStageFittedCarrierArchetype(
   AutoMovieArchetypeStageFittedCarrier.Affordance,
   AutoMovieArchetypeStageFittedCarrier.Dimension
 > {
+  const { colors: stated, ...fixed } = params;
+  const colors = { ...STAGE_FITTED_CARRIER_COLORS, ...stated };
   const wall = dim("wall");
   const display = dim("display");
   const across = dim("openingDepth");
@@ -45,24 +46,20 @@ export function createStageFittedCarrierArchetype(
       {
         family: "stageFittedCarrier",
         units: STAGE_FITTED_CARRIER_UNITS,
-        fixed: params,
+        fixed,
         limits: {
           ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, {
-            display: "Authored length of the padded sword it holds.",
+            display: "Length of the padded sword it holds.",
             mass: "Weigh the empty carrier.",
           }),
-          ...statedLimits<Dimension>(
-            params,
-            STAGE_FITTED_CARRIER_UNITS,
-            Object.fromEntries(
+          ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, Object.fromEntries(
               Object.keys(STAGE_FITTED_CARRIER_LAWS).map((key) => [
                 key,
                 `The carrier has a ${key}.`,
               ]),
-            ),
-          ),
+            )),
         },
-        laws: openLaws<Dimension>(params, STAGE_FITTED_CARRIER_LAWS),
+        laws: STAGE_FITTED_CARRIER_LAWS,
         constraints: [
           {
             terms: {
@@ -93,14 +90,14 @@ export function createStageFittedCarrierArchetype(
     parts: [
       {
         id: "base",
-        color: "#49415c",
+        color: colors.base,
         shape: { type: "box", width: outer.x, height: wall, depth: outer.z },
       },
       ...(["left-wall", "right-wall"] as const).map(
         (id) =>
           ({
             id,
-            color: "#756688",
+            color: colors.sides,
             shape: { type: "box", width: wall, height: channel, depth: outer.z },
           }) as const,
       ),
@@ -108,7 +105,7 @@ export function createStageFittedCarrierArchetype(
         (id) =>
           ({
             id,
-            color: "#8a789c",
+            color: colors.ends,
             shape: {
               type: "box",
               width: across,
@@ -138,7 +135,6 @@ export function createStageFittedCarrierArchetype(
     sites: touching([
       {
         id: "mouth",
-        kind: "socket",
         at: { part: "base", align: { y: "max" }, offset: { y: channel } },
       },
       ...(
@@ -150,7 +146,6 @@ export function createStageFittedCarrierArchetype(
         ([id, above]) =>
           ({
             id,
-            kind: "socket",
             at: {
               part: "base",
               align: { y: "max" },
@@ -161,7 +156,6 @@ export function createStageFittedCarrierArchetype(
       ),
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "right-wall",
           align: { x: "min", y: "max" },

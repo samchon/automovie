@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
+import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { measureCameraNearClip } from "./measureCameraNearClip";
 
 describe("measureCameraNearClip", (): void => {
@@ -54,7 +56,7 @@ describe("measureCameraNearClip", (): void => {
       const plain = measureCameraNearClip(props);
       assert.deepEqual(measureCameraNearClip(props, share.open), plain);
       assert.equal(share.opens, 1);
-      assert.equal(share.vertices.size, 6 * 5 * 5);
+      assert.equal(share.vertices!.seen.filter((seen: number): boolean => seen === 1).length, 6 * 5 * 5);
     } finally {
       dispose();
     }
@@ -91,18 +93,18 @@ describe("measureCameraNearClip", (): void => {
 });
 
 interface IShare {
-  vertices: Map<number, THREE.Vector3>;
+  vertices: ICameraWorldVertexCache | undefined;
   opens: number;
-  open(): Map<number, THREE.Vector3>;
+  open(vertexCount: number): ICameraWorldVertexCache;
 }
 
 function createShare(): IShare {
   const share: IShare = {
-    vertices: new Map(),
+    vertices: undefined,
     opens: 0,
-    open: (): Map<number, THREE.Vector3> => {
+    open: (vertexCount: number): ICameraWorldVertexCache => {
       ++share.opens;
-      return share.vertices;
+      return (share.vertices ??= createCameraWorldVertexCache(vertexCount));
     },
   };
   return share;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryPlanarIntersectionOperations as Planar } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
+import * as Planar from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 
 type P = [number, number];
 

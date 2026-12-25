@@ -17,6 +17,7 @@ export function createTextureCache(
     textureEdge,
     pending: new Map<string, Promise<THREE.Texture>>(),
     sources: new Map<string, THREE.Texture>(),
+    bytes: new Map<string, THREE.Texture>(),
     origins: new Map<string, string | null>(),
     issued: [],
     uncertainRetirements: new Set<THREE.Texture>(),

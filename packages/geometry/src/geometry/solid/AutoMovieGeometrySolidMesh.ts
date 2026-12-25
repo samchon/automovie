@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidMeshCreate } from "../../internal/solid-mesh/solidMeshCreate";
 import { solidMeshEvaluate } from "../../internal/solid-mesh/solidMeshEvaluate";

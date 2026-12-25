@@ -22,7 +22,7 @@ export function NumberField({ label, value, max, change }: INumberField): ReactE
     <input type="number" inputMode="decimal" min={0} max={max} step="any" value={value ?? ""}
       onChange={(event: ChangeEvent<HTMLInputElement>): void => {
         const n: number = event.currentTarget.valueAsNumber;
-        if (max !== undefined && (n < 0 || n > max)) {
+        if (n < 0 || (max !== undefined && n > max)) {
           event.currentTarget.reportValidity();
           return;
         }

@@ -30,7 +30,9 @@ export async function sourceLocation(
       sourcefile: file,
       sourcemap: "inline",
       sourcesContent: false,
-      define: defineLocations(({ value }: ILocationMarker): string => JSON.stringify(value(file))),
+      define: defineLocations(({ value }: ILocationMarker): string =>
+        JSON.stringify(value(file)),
+      ),
     },
   );
   if (!/\brequire\b/u.test(code)) return code;

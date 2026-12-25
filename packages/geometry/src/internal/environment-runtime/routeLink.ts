@@ -1,5 +1,9 @@
-import type { IAutoMovieEnvironmentRouteGraph, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
 export function routeLink(
@@ -8,17 +12,26 @@ export function routeLink(
   direction: "from-to" | "to-from" | "both" = "both", fixtureId: string | null = null,
 ): void {
   let length: number = 0;
-  for (const { points } of sections) for (let i: number = 1; i < points.length; ++i) {
+  for (const { points } of sections) for (
+    let i: number = 1;
+    i < points.length;
+    ++i
+  ) {
     const a = points[i - 1]!;
     const b = points[i]!;
-    length += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    length += hypotBinary64(a.x - b.x, a.y - b.y, a.z - b.z);
   }
   // Cumulative route section length can overflow to Infinity.
-  if (!sections.length || length === Infinity) throw new RangeError("Invalid route section");
-  for (const portal of [from, to]) if (!state.portals.includes(portal)) state.portals.push(portal);
-  if (direction !== "to-from") state.links.push({ connectorId, from: from.id, to: to.id, length, sections, fixtureId });
+  if (!sections.length || length === Infinity)
+    throw new RangeError("Invalid route section");
+  for (const portal of [from, to])
+    if (!state.portals.includes(portal)) state.portals.push(portal);
+  if (direction !== "to-from")
+    state.links.push({ connectorId, from: from.id, to: to.id, length, sections, fixtureId });
   if (direction !== "from-to") state.links.push({
-    connectorId, from: to.id, to: from.id, length, fixtureId, sections: [...sections].reverse().map((section) => {
+    connectorId, from: to.id, to: from.id, length, fixtureId, sections: [...sections].reverse().map((
+      section,
+    ) => {
       const reversed: IAutoMovieVector3[] = [...section.points].reverse();
       return { ...section, points: [reversed[0]!, reversed[1]!, ...reversed.slice(2)] };
     }),

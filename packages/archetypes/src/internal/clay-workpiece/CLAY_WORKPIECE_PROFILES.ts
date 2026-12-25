@@ -9,7 +9,10 @@ const FOOT = {
   round: 0.25,
 } as const;
 
-/** The authored profile of each stage: a dome, a bowl, a cylinder, a pot. */
+/**
+ * The profile of each stage: a dome, a bowl, a cylinder, a pot. They are
+ * estimates that an author can state over.
+ */
 export const CLAY_WORKPIECE_PROFILES: Readonly<
   Record<
     AutoMovieArchetypeClayWorkpiece.Kind,

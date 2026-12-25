@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftSectionSource";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";

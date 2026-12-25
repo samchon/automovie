@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
 } from "@automovie/interface";
@@ -10,31 +10,14 @@ import { serviceNetwork } from "../test/engine/serviceFixturesInternal/serviceNe
 import { validateServiceNetwork } from "./validateServiceNetwork";
 
 test("service validation reports only later duplicate declarations in source order", () => {
-  const environment: IAutoMovieBuiltEnvironment = {
-    version: 1,
+  const environment: IAutoMovieSpaceLayer = {
     id: "building",
-    units: "meter",
-    buildings: [{ id: "unit", element: "root", space: "room" }],
-    elements: [{
-      id: "root",
-      kind: "building",
-      parent: null,
-      transform: {
-        translation: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      model: null,
-      space: "room",
-    }],
-    models: [],
-    modelReferences: [],
+    units: [{ id: "unit", spaces: ["room"] }],
+    elements: [{ id: "root", kind: "building", space: "room" }],
     spaces: [{ id: "room", kind: "room", parent: null, cells: [] }],
     boundaries: [],
     openings: [],
     connectors: [],
-    surfaces: [],
-    walkable: [],
   };
   const network: IAutoMovieServiceNetwork = {
     version: 1,

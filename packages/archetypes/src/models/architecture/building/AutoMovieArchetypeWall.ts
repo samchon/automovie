@@ -4,12 +4,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { WALL_FORMS } from "../../../internal/mounted-fixtures/WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the wall archetype from its recipe. */
+/**
+ * Declares a piece of wall, high enough to lean on or low enough to sit on or climb
+ * over.
+ */
 export namespace AutoMovieArchetypeWall {
   /**
    * A piece of wall: a full-height wall to lean on, or a low wall to sit on,
@@ -47,14 +51,30 @@ export namespace AutoMovieArchetypeWall {
   export type Kind = "full" | "low";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ full: true, low: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    full: true,
+    low: true,
+  });
+
+  /** What a wall is by its traits. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    readonly name: string;
+
+    /** Whether its top is a `seat` too, to sit or perch on. */
+    readonly seat: boolean;
+  }
+
+  /** The traits of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = WALL_FORMS;
 
   /**
    * The affordance ids:
    *
    * - `face`: the `+Z` face.
    * - `top`: the front edge of the top, facing `+Z`.
-   * - `seat`: a low wall's top as a seat facing `+Z`, to sit or perch on.
+   * - `seat`: a low wall's top as a seat facing `+Z`, to sit or perch on, or
+   *   that of any wall whose form has one.
    */
   export type Affordance = "face" | "top" | "seat";
 
@@ -73,11 +93,36 @@ export namespace AutoMovieArchetypeWall {
     Record<Dimension, AutoMovieModelUnit>
   > = WALL_UNITS;
 
-  /** Measured span, height, depth and complete mass, before any impact. */
-  export interface IParams extends Record<Exclude<Dimension, "fractureEnergy">, number> {
-    location: IAutoMovieCompilerLocation;
+  /** The parameters: a named wall, or one of the author's own traits. */
+  export type IParams = IKindParams | IFormedParams;
+
+  /** A named wall. */
+  export interface IKindParams extends ISharedParams {
     /** Which wall. */
     kind: Kind;
+
+    /** A named wall has the traits of its kind. */
+    form?: never;
+  }
+
+  /** A wall of the author's own traits. */
+  export interface IFormedParams extends ISharedParams {
+    /** Its traits. */
+    form: IForm;
+
+    /** Traits stand in place of a kind. */
+    kind?: never;
+  }
+
+  /** Measured span, height, depth and complete mass, before any impact. */
+  interface ISharedParams extends Record<
+    Exclude<Dimension, "fractureEnergy">,
+    number
+  > {
+    location?: IAutoMovieCompilerLocation;
+
+    /** The wall's color in place of the authored one. */
+    colors?: Readonly<Partial<Record<"wall", string>>>;
 
     /** The model's id, unique in a scene; `wall` when absent. */
     id?: string;
@@ -99,7 +144,7 @@ export namespace AutoMovieArchetypeWall {
   /**
    * The breach: a rectangle on the wall's face, metres. Every masonry block
    * whose centre lies inside it breaks off, so the hole's edges follow the
-   * courses' joints.
+   * courses' joints. It may reach past the wall's edges.
    */
   export interface IBreach {
     /** Its centre along `+X` from the wall's centre. */
@@ -132,4 +177,7 @@ export namespace AutoMovieArchetypeWall {
    */
   export const MODULE: Readonly<{ length: number; height: number }> =
     WALL_MASONRY_MODULE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

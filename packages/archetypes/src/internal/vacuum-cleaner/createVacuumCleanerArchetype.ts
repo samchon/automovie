@@ -12,8 +12,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { VACUUM_CLEANER_BUILD } from "./VACUUM_CLEANER_BUILD";
+import { VACUUM_CLEANER_COLORS } from "./VACUUM_CLEANER_COLORS";
 import { VACUUM_CLEANER_UNITS } from "./VACUUM_CLEANER_UNITS";
 
 type Dimension = AutoMovieArchetypeVacuumCleaner.Dimension;
@@ -36,8 +38,9 @@ export function createVacuumCleanerArchetype(
   params: AutoMovieArchetypeVacuumCleaner.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...VACUUM_CLEANER_BUILD, ...build };
+  const colors = { ...VACUUM_CLEANER_COLORS, ...chosen };
   const headWidth = quantity<Dimension>("headWidth");
   const headDepth = quantity<Dimension>("headDepth");
   const headHeight = quantity<Dimension>("headHeight");
@@ -62,9 +65,15 @@ export function createVacuumCleanerArchetype(
   const top = sum<Dimension>(axis, wandLength);
   const rear = difference<Dimension>(neck, reach);
   const crown = sum<Dimension>(top, reach);
-  const wheelX = sum<Dimension>(halfWidth, scaled(0.5 + form.wheelGap, wheelWidth));
+  const wheelX = sum<Dimension>(
+    halfWidth,
+    scaled(0.5 + form.wheelGap, wheelWidth),
+  );
   const knuckle = scaled(form.knuckle / 2, wandDiameter);
-  const canisterFoot = sum<Dimension>(headHeight, scaled(form.canisterLift, wandDiameter));
+  const canisterFoot = sum<Dimension>(
+    headHeight,
+    scaled(form.canisterLift, wandDiameter),
+  );
   const wandFront = sum<Dimension>(neck, wandRadius);
   const triggerZ = difference<Dimension>(neck, scaled(form.triggerBack, reach));
   const under = difference<Dimension>(crown, radius);
@@ -73,7 +82,10 @@ export function createVacuumCleanerArchetype(
     scaled(form.housingDrop, travel),
   );
   const housingTop = difference<Dimension>(crown, scaled(0.5, radius));
-  const triggerFoot = difference<Dimension>(under, scaled(1 + form.triggerHeight, travel));
+  const triggerFoot = difference<Dimension>(
+    under,
+    scaled(1 + form.triggerHeight, travel),
+  );
   const sideParts: Node<IAutoMovieModelElement>[] = SIDES.flatMap(
     ({ name, sign }): Node<IAutoMovieModelElement>[] => [
       {
@@ -103,7 +115,7 @@ export function createVacuumCleanerArchetype(
             },
           ],
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "rubber",
       },
       {
@@ -122,13 +134,16 @@ export function createVacuumCleanerArchetype(
           to: {
             part: null,
             offset: {
-              x: scaled(sign, sum<Dimension>(halfWidth, scaled(1 + form.wheelGap, wheelWidth))),
+              x: scaled(
+                sign,
+                sum<Dimension>(halfWidth, scaled(1 + form.wheelGap, wheelWidth)),
+              ),
               y: wheelRadius,
               z: neck,
             },
           },
         },
-        color: form.metal,
+        color: colors.metal,
         surface: "steel",
       },
       {
@@ -139,7 +154,7 @@ export function createVacuumCleanerArchetype(
           height: wandDiameter,
           depth: wandDiameter,
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       {
@@ -150,7 +165,7 @@ export function createVacuumCleanerArchetype(
           height: difference(housingTop, housingFoot),
           depth: scaled(form.housingLength, reach),
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "plastic",
       },
     ],
@@ -179,7 +194,10 @@ export function createVacuumCleanerArchetype(
         parent: {
           part: null,
           offset: {
-            x: scaled((form.triggerWidth / 2 + form.triggerGap) * sign, diameter),
+            x: scaled(
+              (form.triggerWidth / 2 + form.triggerGap) * sign,
+              diameter,
+            ),
             y: housingFoot,
             z: triggerZ,
           },
@@ -307,7 +325,7 @@ export function createVacuumCleanerArchetype(
             ),
           ],
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       ...sideParts,
@@ -322,7 +340,7 @@ export function createVacuumCleanerArchetype(
           },
           to: { part: null, offset: { x: knuckle, y: axis, z: neck } },
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "plastic",
       },
       {
@@ -333,7 +351,7 @@ export function createVacuumCleanerArchetype(
           from: { part: null, offset: { y: axis, z: neck } },
           to: { part: null, offset: { y: top, z: neck } },
         },
-        color: form.metal,
+        color: colors.metal,
         surface: "aluminium",
       },
       {
@@ -347,7 +365,7 @@ export function createVacuumCleanerArchetype(
             { y: canisterHeight, outer: scaled(form.canisterEdge, canisterRadius) },
           ],
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       {
@@ -358,7 +376,7 @@ export function createVacuumCleanerArchetype(
           height: scaled(form.mountHeight, canisterHeight),
           depth: sum(wandRadius, scaled(0.5, canisterRadius)),
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "plastic",
       },
       {
@@ -375,7 +393,7 @@ export function createVacuumCleanerArchetype(
             { x: 0, y: top, z: neck },
           ],
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "plastic",
       },
       {
@@ -386,7 +404,7 @@ export function createVacuumCleanerArchetype(
           height: scaled(form.triggerHeight, travel),
           depth: scaled(form.triggerLength, reach),
         },
-        color: form.triggerColor,
+        color: colors.trigger,
         surface: "plastic",
       },
     ],
@@ -424,13 +442,14 @@ export function createVacuumCleanerArchetype(
     joints: [
       {
         id: "wheelSpin",
-        kind: "wheel",
+        kind: "hinge",
         at: {
           part: null,
           offset: { x: wheelX, y: wheelRadius, z: neck },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 360,
+        reverse: 360,
         rollingRadius: wheelRadius,
         strength: FREE_AXLE,
         carries: ["wheelLeft", "wheelRight"],
@@ -458,7 +477,9 @@ export function createVacuumCleanerArchetype(
       },
       {
         id: "powerTrigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: null,
           offset: { y: triggerFoot, z: triggerZ },
@@ -471,8 +492,7 @@ export function createVacuumCleanerArchetype(
     ],
     sites: touching([
       {
-        id: "powerTriggerPad",
-        kind: "surface",
+        id: "powerTriggerPush",
         at: {
           part: "trigger",
           align: { y: "min" },
@@ -482,8 +502,7 @@ export function createVacuumCleanerArchetype(
         depth: scaled(form.triggerWidth, diameter),
       },
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: null,
@@ -493,14 +512,12 @@ export function createVacuumCleanerArchetype(
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: diameter,
         length: difference(reach, diameter),
         rides: "neckHinge",
       },
       {
         id: "floorHead",
-        kind: "surface",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

@@ -1,10 +1,13 @@
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionWidth,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { CreateConstructionWidthsWidthLaw } from "./CreateConstructionWidthsWidthLaw";
 import type { ICreateConstructionWidthsLawContact } from "./ICreateConstructionWidthsLawContact";
 import { createConstructionWidthsAcross } from "./createConstructionWidthsAcross";
@@ -14,9 +17,6 @@ import { createConstructionWidthsPeriodic } from "./createConstructionWidthsPeri
 import { createConstructionWidthsToward } from "./createConstructionWidthsToward";
 import { createConstructionWidthsTurn } from "./createConstructionWidthsTurn";
 import { readSolidFoldContactChords } from "./readSolidFoldContactChords";
-import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 

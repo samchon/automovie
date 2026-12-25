@@ -5,7 +5,6 @@ import {
   AutoMovieArchetypeTrousers,
 } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
   IAutoMovieGarmentDeclaration,
@@ -52,8 +51,8 @@ export function declareHumanOutfit(
 
   /** What a shirt, a coat and a hoodie share, each wider and longer than the one below. */
   const top = (ease: number, length: number, fabric: IAutoMovieGarmentFabric = TWILL, collar: number = 0.05): Omit<AutoMovieArchetypeShirt.IParams, "stations" | "frontDrop"> => {
-    // FreeSewing's brian (MIT), `designs/brian/src/base.mjs` 26-27 and 76-84: the width of a
-    // neckline and its depth behind from the girth of the neck, by default with 5% of ease.
+    // As in FreeSewing's body block: the width of a neckline and its depth behind from the
+    // girth of the neck, by default with 5% of ease.
     const halfNeck: number = m.neck * (1 + collar) / 4.8;
     // A slim armpit alone gives an armhole shorter than its sleeve is wide, whose cap
     // would have no height. An estimated share of the arm's girth keeps it deep enough.
@@ -73,10 +72,10 @@ export function declareHumanOutfit(
         // The cuff starts apart from its sleeve, and clear of the thumb and the fingers.
         reach: distance(arm, hand) - 0.05,
       },
-      chest: quarters(m.chest / 4), chestEase: quarters(ease),
-      hip: quarters(m.seat / 4), hipEase: quarters(ease),
-      // Without darts a narrower waist would put all of its flare into the side seams. As in
-      // GarmentCode (MIT), `assets/garment_programs/tee.py`, the sides run straight to the hem.
+      chest: halves(m.chest), chestEase: halves(4 * ease),
+      hip: halves(m.seat), hipEase: halves(4 * ease),
+      // Without darts a narrower waist would put all of its flare into the side seams. As
+      // in GarmentCode's shirt, the sides run straight to the hem.
       levels: [],
       allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
       density: fabric.density, torso, depth, slope: m.shoulderSlope,
@@ -109,7 +108,7 @@ export function declareHumanOutfit(
     stretch: number,
     fabric: IAutoMovieGarmentFabric = TWILL,
   ): IAutoMovieDressing.ILayer => ({
-    id, location: LOCATION, fabric, clearance: 0.001, stretch, at, color, garment,
+    id, fabric, clearance: 0.001, stretch, at, color, garment,
     ...(garment.closures?.length ? { fastened: garment.closures.map((closure) => closure.id) } : {}),
   });
   const leg: AutoMovieArchetypeTrousers.ILeg = {
@@ -119,9 +118,8 @@ export function declareHumanOutfit(
     kneeGirth: kneeCircumference / 1000 + 0.08, hem: 0.4, passage: 0.34,
     inseam: waist.y - fork - joint("leftFoot").y,
   };
-  // FreeSewing's penelope (MIT), `designs/penelope/src/utils.mjs` 1-27 and `shape.mjs` 8-60 and
-  // 164: the size of the darts from the eased seat and waist, where they stand and how deep they
-  // go. The back's centre seam takes up its own share first.
+  // As in FreeSewing's skirt: the size of the darts from the eased seat and waist, where
+  // they stand and how deep they go. The back's centre seam takes up its own share first.
   const [eased, over]: [number, number] = [1.01 * m.waist, 1.01 * (m.seat - m.waist)];
   const intake = {
     front: 0.006888 * eased + Math.max(0, Math.min(over, 0.344 * eased) - 0.2 * eased) / 4,
@@ -131,9 +129,9 @@ export function declareHumanOutfit(
     { quarter: `front${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.front, depth: 0.45 * m.waistToSeat },
     { quarter: `back${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.back, depth: 0.5 * m.waistToSeat },
   ]);
-  const trousers: IAutoMovieDressing.ILayer = layer("trousers", AutoMovieArchetypeTrousers.draft(LOCATION, {
-    density: TWILL.density, waist: halves(m.waist, m.waistBack), waistEase: quarters(WAIST_EASE * m.waist / 4),
-    seat: halves(m.seat, m.seatBack), seatEase: quarters(SEAT_EASE * m.seat / 4),
+  const trousers: IAutoMovieDressing.ILayer = layer("trousers", AutoMovieArchetypeTrousers.draft(undefined, {
+    density: TWILL.density, waist: halves(m.waist, m.waistBack), waistEase: halves(WAIST_EASE * m.waist),
+    seat: halves(m.seat, m.seatBack), seatEase: halves(SEAT_EASE * m.seat),
     crotch: { front: m.crossSeamFront, back: m.crossSeam - m.crossSeamFront },
     crotchEase: { front: 0.01, back: 0.02 }, centre: { front: 0.01, back: CENTRE_BACK },
     rise: fork, depth: m.waistToSeat, side: m.waistToSeatSide, band: 0.035, left: leg, right: leg, levels: [], darts,
@@ -146,26 +144,25 @@ export function declareHumanOutfit(
   const layers = (): IAutoMovieDressing.ILayer[] => {
     if (outfit === "hoodie") {
       const cut = top(0.04, 0.06);
-      return [layer("hoodie", AutoMovieArchetypeHoodie.draft(LOCATION, {
+      return [layer("hoodie", AutoMovieArchetypeHoodie.draft(undefined, {
         ...cut, kind: "pullover", head: m.neck + 0.24, halfNeck: 0.1, frontDrop: 0.145 + rise({ ...cut, halfNeck: 0.1 }),
         pocket: { level: 0.05, height: 0.18, width: 0.28, top: 0.18 }, strings: { length: 0.2, width: 0.01 }, hoodUp: false,
       }), shoulders(0.01), "#adb5bc", 0.126)];
     }
     // The chest and the shoulders take up some of a length that is measured upright, so
-    // these hems hang below the widest part of the seat.
-    // FreeSewing's simon (MIT), `designs/simon/src/shared.mjs` `calculateReduction` with its
-    // default options: the sides take three quarters of what the eased chest has over the
-    // eased waist, 15% each. The rest goes there into darts and stays here as ease.
-    // `options.mjs` 32 and 68 there: 2% of ease in the collar and 15% over the hips, here
-    // at least as much as the trousers below have over the seat.
+    // these hems hang below the widest part of the seat. As in FreeSewing's shirt with its
+    // default options, the sides take three quarters of what the eased chest has over the
+    // eased waist, 15% each. The rest goes there into darts and stays here as ease. It also
+    // gives 2% of ease in the collar and 15% over the hips, here at least as much as the
+    // trousers below have over the seat.
     const wide = top(0.15 * m.chest / 4, 0.08, SHIRTING, 0.02);
     // Its neckline is as long as the neck with the collar's ease, and as deep as that takes, less
     // than half its width.
-    const shirt = { ...wide, halfNeck: 1.02 * m.neck / 4.8, frontDrop: { neckline: 1.02 * m.neck }, hipEase: quarters(Math.max(1.15 * m.hips, (1 + SEAT_EASE) * m.seat) / 4 - m.seat / 4), levels: [{
-      drop: tip - wide.depth - waist.y, arcs: quarters(m.waist / 4),
-      ease: quarters((1.15 * m.chest - 0.75 * 1.15 * (m.chest - m.waist) - m.waist) / 4),
+    const shirt = { ...wide, halfNeck: 1.02 * m.neck / 4.8, frontDrop: { neckline: 1.02 * m.neck }, hipEase: halves(Math.max(1.15 * m.hips, (1 + SEAT_EASE) * m.seat) - m.seat), levels: [{
+      drop: tip - wide.depth - waist.y, arcs: halves(m.waist),
+      ease: halves(1.15 * m.chest - 0.75 * 1.15 * (m.chest - m.waist) - m.waist),
     }] };
-    const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(LOCATION, {
+    const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(undefined, {
       ...shirt, left: { ...shirt.left, rolled: 0.1 }, stations: buttons({ ...shirt, frontDrop: shirt.halfNeck }, 6),
       // Four rows of cloth across the band let it bend round the neck and its leaf over it.
       collar: { standHeight: 0.03, leafWidth: 0.045, spacing: 0.0075 }, breastPocket: true,
@@ -176,7 +173,7 @@ export function declareHumanOutfit(
     const frontDrop: number = coat.depth - 0.03 + rise(coat);
     return [
       worn,
-      layer("coat", AutoMovieArchetypeCoat.draft(LOCATION, {
+      layer("coat", AutoMovieArchetypeCoat.draft(undefined, {
         ...coat, kind: "trench", stations: buttons({ ...coat, frontDrop }, 4), frontDrop,
         // The collar meets the lapels where the neckline would lie without them.
         collar: { width: 0.08, standHeight: 0.03, gorge: coat.halfNeck, lapel: 0.08, notch: 0.03 },
@@ -185,15 +182,14 @@ export function declareHumanOutfit(
       }), shoulders(0.012), "#cbb899", 0.126),
     ];
   };
-  return { type: "dressing", id: outfit, location: LOCATION, wearer, layers: [trousers, ...layers()] };
+  return { type: "dressing", id: outfit, wearer, layers: [trousers, ...layers()] };
 }
 
-function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
-  return { frontLeft: value, frontRight: value, backLeft: value, backRight: value };
-}
-
-/** Quarters of a girth whose back is measured on its own, as FreeSewing's titan is cut. */
-function halves(girth: number, back: number): AutoMovieArchetypeTrousers.IQuarters {
+/**
+ * Quarters of a girth, even or with a back that is measured on its own, as FreeSewing's titan
+ * is cut.
+ */
+function halves(girth: number, back: number = girth / 2): AutoMovieArchetypeTrousers.IQuarters {
   const front: number = (girth - back) / 2;
   return { frontLeft: front, frontRight: front, backLeft: back / 2, backRight: back / 2 };
 }
@@ -202,17 +198,14 @@ function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/executable/capture/outfit/declareHumanOutfit.ts", line: 1, column: 1,
-};
-
 /** Half the width of a neckline that lies on the neck's sides, metres. */
 const HALF_NECK: number = 0.075;
 
 /**
  * What trousers have over the waist, as a share of it.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs` 447.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): how its trouser block
+ *   divides a girth
  */
 const WAIST_EASE: number = 0.02;
 

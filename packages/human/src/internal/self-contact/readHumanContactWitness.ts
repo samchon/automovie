@@ -1,14 +1,14 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
-import type { IHumanContactWitness } from "./IHumanContactWitness";
-import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 
 /** Report one measured pair without serializing positions or construction objects. */
 export function readHumanContactWitness(
   inspection: IHumanContactInspection,
-  pair: IHumanSelfContactPair | null,
+  pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair | null,
 ): { paths: string[]; description: string } {
-  const witness: IHumanContactWitness | undefined = pair?.witness;
+  const witness: AutoMovieGeometryMeshInspectionOperations.IRegionContactWitness | undefined = pair?.witness;
   if (witness === undefined) return { paths: [], description: "" };
   const a: IHumanContactTrace = inspection.trace(witness.triangle);
   const b: IHumanContactTrace = inspection.trace(witness.other);

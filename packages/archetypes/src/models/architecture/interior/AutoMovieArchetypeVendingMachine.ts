@@ -3,11 +3,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { PACKET_COLORS } from "../../../internal/cabinet-and-appliance/PACKET_COLORS";
+import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
 import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
+import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_COLORS";
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 
-/** Public operations for Auto Movie Archetype Vending Machine. */
+/** A snack vending machine with trays behind glass, keys, slots and a bin. */
 export namespace AutoMovieArchetypeVendingMachine {
   /**
    * A snack vending machine: trays of packets behind a window, the controls
@@ -45,7 +49,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    *
    * - `key1`, `key2` and on: the keypad's buttons from the upper left, row by row,
    *   pressed along `-Z` by the build's travel.
-   * - `display`: the display at its middle, a surface.
+   * - `face`: the display at its middle, a surface.
    * - `noteSlot`, `cardReader`, `coinSlot`: sockets where a note, a card or a coin
    *   goes in.
    *
@@ -63,7 +67,7 @@ export namespace AutoMovieArchetypeVendingMachine {
   export type Affordance =
     | "front"
     | "side"
-    | "display"
+    | "face"
     | "bin"
     | "flap"
     | "flapFace"
@@ -92,7 +96,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Empty vending machine mass, kilograms. */
     mass: number;
@@ -111,6 +115,15 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * Colors of the packets, each as `#rrggbb`, taken in turn; {@link PACKETS}
+     * when absent.
+     */
+    packetColors?: readonly [string, ...string[]];
   }
 
   /** An opening in the column of controls, metres. */
@@ -151,6 +164,9 @@ export namespace AutoMovieArchetypeVendingMachine {
 
   /** What a vending machine is made to, metres unless stated. */
   export interface IBuild {
+    /** The density of the cabinet, its trays and controls, kilograms per cubic metre. */
+    density: number;
+
     /** The thickness of the cabinet's walls. */
     wall: number;
 
@@ -179,7 +195,8 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /**
      * The packets at the front of each tray: how many side by side, none for
-     * empty trays, one packet's size, and its density against the cabinet's.
+     * empty trays, one packet's size, and its density, kilograms per cubic
+     * metre.
      */
     goods: {
       columns: number;
@@ -214,29 +231,38 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /** The slots. */
     slots: Readonly<Record<SlotId, IOpening>>;
-
-    /** Colour of the cabinet and its front, as `#rrggbb`. */
-    cabinetColor: string;
-
-    /** Colour of the bin, its flap and the keypad's plate, as `#rrggbb`. */
-    trimColor: string;
-
-    /** Colour of the window, as `#rrggbb`. */
-    glassColor: string;
-
-    /** Colour of the display, as `#rrggbb`. */
-    displayColor: string;
-
-    /** Colour of the keys, as `#rrggbb`. */
-    keyColor: string;
-
-    /** Colour of the trays, as `#rrggbb`. */
-    trayColor: string;
-
-    /** Colours of the packets, each as `#rrggbb`, taken in turn. */
-    packetColors: readonly [string, ...string[]];
   }
 
   /** The build a vending machine takes where the author states none. */
   export const BUILD: Readonly<IBuild> = VENDING_MACHINE_BUILD;
+
+  /**
+   * What of a vending machine has a color of its own:
+   *
+   * - `cabinet`: the cabinet and its front.
+   * - `trim`: the bin, its flap and the keypad's plate.
+   * - `glass`: the window.
+   * - `display`: the display.
+   * - `key`: the keys.
+   * - `tray`: the trays.
+   */
+  export type Colored =
+    | "cabinet"
+    | "trim"
+    | "glass"
+    | "display"
+    | "key"
+    | "tray";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    VENDING_MACHINE_COLORS;
+
+  /** The colors of the packets where the author states none; all are authored. */
+  export const PACKETS: readonly [string, ...string[]] = PACKET_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<AutoMovieArchetypeMachine.Model>(SERVICE_CABINET_MODELS.vendingMachine),
+  } as const;
 }

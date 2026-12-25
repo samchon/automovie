@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
 
-/** Cosine-rule evaluation independent of the two stored ruler readings. */
+/** Distance between the edges of the incisors at a turn of the jaw, millimetres. */
 export function humanJawCircleDistance(
-  jaw: IAutoMovieHumanPreparedSkinJaw.IInterincisal,
+  jaw: Pick<IAutoMovieHumanPreparedSkinJaw, "phase" | "minimumDistance" | "diameter">,
   radians: number,
 ): number {
   return Math.hypot(

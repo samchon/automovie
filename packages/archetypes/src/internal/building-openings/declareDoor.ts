@@ -9,18 +9,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { shutUntil } from "../rig-ties/shutUntil";
+import { stroked } from "../rig-ties/stroked";
+import { DOOR_COLORS } from "./DOOR_COLORS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
+import type { IDoorMotion } from "./IDoorMotion";
 
 /**
- * A leaf in a frame of two jambs and a head. A sliding frame has no jamb on the
- * side its leaf runs out past.
+ * A leaf in a frame of two jambs and a head. A sliding leaf runs out between the
+ * two halves of the jamb on its side, as into the pocket of a wall.
  *
  * The latch's bolt stands out of the leaf's edge and goes in as the lever or the
  * knob turns; the deadbolt's comes out as its thumbturn does. Each lies in an
  * opening of the jamb. The leaf is one solid, so a drawn bolt lies inside its
- * wood.
+ * wood. A shut leaf stays shut while either bolt still lies in its opening.
  *
  * A hinged leaf breaks out of its frame whole, with its hardware, and the frame
  * stays.
@@ -28,17 +33,19 @@ import type { DoorDrawDimension } from "./DoorDrawDimension";
 export function declareDoor(
   params: AutoMovieArchetypeDoor.IParams,
   draw: IAutoMovieModelDraw<DoorDrawDimension>,
-  joint: "leaf" | "hinge",
+  joint: "leaf" | "hinge" | "slide",
   build: AutoMovieArchetypeDoor.IBuild,
+  { name, runs: sliding, locks }: Readonly<IDoorMotion>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
 > {
   type Node<T> = IAutoMovieModelDeclaration.INode<T, DoorDrawDimension>;
   type Length = IAutoMovieModelDeclaration.IBind<number, DoorDrawDimension>;
-  const { id = "door", location, kind, hinge } = params;
-  const hardware = kind === "sliding" ? undefined : params.hardware;
-  const deadbolt = kind === "sliding" ? undefined : params.deadbolt;
+  const colors = { ...DOOR_COLORS, ...params.colors };
+  const { id = "door", location, hinge } = params;
+  const hardware = locks ? params.hardware : undefined;
+  const deadbolt = locks ? params.deadbolt : undefined;
   const { jamb: JAMB, bar: BAR, plate, pull, latchBolt, strike } = build;
   const {
     rose: ROSE_DEPTH,
@@ -50,9 +57,10 @@ export function declareDoor(
   const thickness = { dimension: "thickness" } as const;
   const backset = { dimension: "backset" } as const;
   const grip = { dimension: "grip" } as const;
-  const sliding = kind === "sliding";
   const turns = hardware === "lever" || hardware === "knob";
-  const grasp: Length = hardware === "plate" ? pull.y : { dimension: "hardwareHeight" };
+  const grasp: Length = hardware === "plate"
+    ? pull.y
+    : { dimension: "hardwareHeight" };
   const above: Length = {
     operator: "+",
     left: grasp,
@@ -79,6 +87,10 @@ export function declareDoor(
       { id: "jamb-right", of: "min", on: "max", side: "left" },
     ] as const
   ).filter((jamb) => !sliding || jamb.side !== hinge);
+  const halves = [
+    { id: "jamb-pocket-front", out: 1, near: "min" },
+    { id: "jamb-pocket-back", out: -1, near: "max" },
+  ] as const;
   const faces = [
     { id: "pull", edge: "max", out: 1 },
     { id: "push", edge: "min", out: -1 },
@@ -86,7 +98,11 @@ export function declareDoor(
 
   // From the latch edge toward the hinges: the backset, and there a lever's arm.
   const axis: Length = { operator: "*", left: side.sign, right: backset };
-  const tip: Length = { operator: "*", left: side.sign, right: { operator: "+", left: backset, right: grip } };
+  const tip: Length = {
+    operator: "*",
+    left: side.sign,
+    right: { operator: "+", left: backset, right: grip },
+  };
 
   // What the jamb beside the latch edge is cut out for, by its middle's height.
   const strikes = [
@@ -119,7 +135,7 @@ export function declareDoor(
     ...jambs.map(
       (jamb): Node<IAutoMovieModelElement> => ({
         id: jamb.id,
-        color: build.frameColor,
+        color: colors.frame,
         shape: isStruck(jamb.of)
           ? {
               type: "extrusion",
@@ -139,14 +155,30 @@ export function declareDoor(
           : { type: "box", width: JAMB, height: tall, depth: build.frame },
       }),
     ),
+    ...(sliding ? halves : []).map(
+      (half): Node<IAutoMovieModelElement> => ({
+        id: half.id,
+        color: colors.frame,
+        shape: {
+          type: "box",
+          width: JAMB,
+          height: tall,
+          depth: {
+            operator: "-",
+            left: build.frame / 2 - strike,
+            right: scaled(0.5, thickness),
+          },
+        },
+      }),
+    ),
     {
       id: "head",
-      color: build.frameColor,
+      color: colors.frame,
       shape: { type: "box", width, height: JAMB, depth: build.frame },
     },
     {
       id: "leaf",
-      color: build.leafColor,
+      color: colors.leaf,
       shape: { type: "box", width, height, depth: thickness },
     },
   ];
@@ -169,6 +201,23 @@ export function declareDoor(
               child: { part: jamb.id, align: { x: jamb.on, y: "min" } },
             },
     ),
+    ...(sliding ? halves : []).map(
+      (half): Node<IAutoMovieModelConnection> => ({
+        parent: {
+          part: "leaf",
+          align: {
+            x: side.hinge,
+            y: "min",
+            z: half.near === "min" ? "max" : "min",
+          },
+          offset: { z: half.out * strike },
+        },
+        child: {
+          part: half.id,
+          align: { x: side.latch, y: "min", z: half.near },
+        },
+      }),
+    ),
     {
       parent: { part: "leaf", align: { y: "max" } },
       child: { part: "head", align: { y: "min" } },
@@ -177,7 +226,6 @@ export function declareDoor(
   const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>>[] = [
     {
       id: "aperture",
-      kind: "aperture",
       at: { part: null, offset: { x: middle } },
       width: opening,
       height,
@@ -189,11 +237,15 @@ export function declareDoor(
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
-      const off: Length = { operator: "*", left: out, right: { dimension: "projection" } };
+      const off: Length = {
+        operator: "*",
+        left: out,
+        right: { dimension: "projection" },
+      };
       latched.push(`${face}-stem`, `${face}-grip`);
       parts.push({
         id: `${face}-stem`,
-        color: build.metalColor,
+        color: colors.metal,
         shape: {
           type: "strut",
           radius: BAR,
@@ -204,7 +256,7 @@ export function declareDoor(
       if (hardware === "lever")
         parts.push({
           id: `${face}-grip`,
-          color: build.metalColor,
+          color: colors.metal,
           shape: {
             type: "strut",
             radius: BAR,
@@ -216,7 +268,7 @@ export function declareDoor(
       else {
         parts.push({
           id: `${face}-grip`,
-          color: build.metalColor,
+          color: colors.metal,
           shape: {
             type: "sphere",
             radius: { operator: "/", left: grip, right: 2 },
@@ -229,9 +281,7 @@ export function declareDoor(
       }
       sites.push({
         id: face,
-        kind: "handle",
         symmetry: "none",
-        grip: "power",
         at: {
           part: `${face}-grip`,
           axes: "model",
@@ -251,7 +301,7 @@ export function declareDoor(
       fixed.push("push-plate");
       parts.push({
         id: "push-plate",
-        color: build.metalColor,
+        color: colors.metal,
         shape: {
           type: "box",
           width: plate.width,
@@ -265,7 +315,6 @@ export function declareDoor(
       });
       sites.push({
         id: face,
-        kind: "surface",
         at: {
           part: "push-plate",
           facing: { out: outward, along: { x: 1, y: 0, z: 0 } },
@@ -278,7 +327,7 @@ export function declareDoor(
       fixed.push(`${face}-bar`);
       parts.push({
         id: `${face}-bar`,
-        color: build.metalColor,
+        color: colors.metal,
         shape: {
           type: "strut",
           radius: BAR,
@@ -294,9 +343,7 @@ export function declareDoor(
       });
       sites.push({
         id: face,
-        kind: "handle",
         symmetry: "none",
-        grip: "power",
         at: {
           part: `${face}-bar`,
           axes: "model",
@@ -320,7 +367,7 @@ export function declareDoor(
   if (turns) {
     parts.push({
       id: "latch-bolt",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "box",
         width: latchBolt.throw,
@@ -336,19 +383,19 @@ export function declareDoor(
   if (deadbolt !== undefined) {
     parts.push({
       id: "deadbolt-bolt",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "strut",
         radius: bolt.diameter / 2,
-        from: edgeAt(above, SUNK),
-        to: edgeAt(above, SUNK + bolt.throw),
+        from: edgeAt(above, bolt.sunk),
+        to: edgeAt(above, bolt.sunk + bolt.throw),
       },
     });
     fixed.push("deadbolt-cylinder", "deadbolt-keyway", "deadbolt-rose");
     deadbolted.push("deadbolt-thumbturn");
     parts.push({
       id: "deadbolt-cylinder",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "strut",
         radius: {
@@ -365,7 +412,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-keyway",
-      color: build.keywayColor,
+      color: colors.keyway,
       shape: {
         type: "box",
         width: {
@@ -391,7 +438,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-rose",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "strut",
         radius: {
@@ -405,7 +452,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-thumbturn",
-      color: build.boltColor,
+      color: colors.bolt,
       shape: {
         type: "box",
         width: { dimension: "deadboltThumbturnLength" },
@@ -422,7 +469,6 @@ export function declareDoor(
     });
     sites.push({
       id: "keyhole",
-      kind: "socket",
       at: {
         ...at("max", {
           y: above,
@@ -458,7 +504,6 @@ export function declareDoor(
   };
   sites.push({
     id: "knockPanel",
-    kind: "surface",
     at: {
       ...hingeEdge,
       // Midway between the two edges.
@@ -473,7 +518,7 @@ export function declareDoor(
     type: "model",
     location,
     id,
-    name: sliding ? "sliding door" : "hinged door",
+    name,
     draw,
     parts,
     connections,
@@ -500,7 +545,7 @@ export function declareDoor(
     joints: [
       sliding
         ? {
-            id: "slide",
+            id: joint,
             kind: "slider",
             at: {
               ...at("max", { y: grasp }),
@@ -531,7 +576,7 @@ export function declareDoor(
         ? [
             {
               id: "latch" as const,
-              kind: "knob" as const,
+              kind: "hinge" as const,
               at: {
                 ...at(side.pin, { y: grasp }),
                 facing: {
@@ -547,7 +592,6 @@ export function declareDoor(
               kind: "slider" as const,
               at: { ...edgeAt(grasp), facing: { out: UP, along: inward } },
               travel: latchBolt.throw,
-              follows: { type: "stroke" as const, id: "latch" as const },
               carries: ["latch-bolt"],
             },
           ]
@@ -557,7 +601,7 @@ export function declareDoor(
         : [
             {
               id: "deadboltThumbturn" as const,
-              kind: "knob" as const,
+              kind: "hinge" as const,
               at: {
                 ...at("min", {
                   y: above,
@@ -576,14 +620,55 @@ export function declareDoor(
                 facing: { out: UP, along: { x: -side.sign, y: 0, z: 0 } },
               },
               travel: bolt.throw,
-              follows: {
-                type: "stroke" as const,
-                id: "deadboltThumbturn" as const,
-              },
               carries: ["deadbolt-bolt"],
             },
           ]),
     ],
+    ...(turns || deadbolt !== undefined
+      ? {
+          rig: {
+            couplings: [
+              ...(turns
+                ? [
+                    stroked<DoorDrawDimension>("latchBolt", "latch"),
+                    shutUntil<DoorDrawDimension>(
+                      joint,
+                      "latch",
+                      scaled(latchBolt.release, { dimension: "latchTurn" }),
+                    ),
+                  ]
+                : []),
+              ...(deadbolt === undefined
+                ? []
+                : [
+                    stroked<DoorDrawDimension>("deadbolt", "deadboltThumbturn"),
+                    {
+                      // Thrown while the leaf stands open, it holds nothing.
+                      type: "sum" as const,
+                      id: "deadboltCatch",
+                      terms: [{ coordinate: { of: joint }, factor: 1 }],
+                      range: { least: 0, most: 0 },
+                      while: [
+                        {
+                          coordinate: { of: joint },
+                          range: { least: 0, most: 0 },
+                        },
+                        {
+                          coordinate: { of: "deadboltThumbturn" },
+                          range: {
+                            least: scaled(bolt.holds, {
+                              dimension: "deadboltTurn",
+                            }),
+                            most: { dimension: "deadboltTurn" } as const,
+                          },
+                        },
+                      ],
+                    },
+                  ]),
+            ],
+          },
+        }
+      : {}),
     ...(sliding
       ? {}
       : {
@@ -610,8 +695,5 @@ export function declareDoor(
     },
   };
 }
-
-/** How far a drawn deadbolt's end lies behind the leaf's edge, metres. */
-const SUNK: number = 0.0005;
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

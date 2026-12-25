@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
+import type { QuadrupedJoints } from "./QuadrupedJoints";
 
 /** What decides a four-legged animal's body. */
 export interface IDeclareQuadrupedBodyProps {
@@ -16,13 +17,10 @@ export interface IDeclareQuadrupedBodyProps {
   /** Radius at the muzzle, in metres. */
   muzzleRadius: IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** What it stands on: hooves, or its digits' pads. */
-  foot: "hoof" | "paw";
+  /** What the joints of this kind of animal allow. */
+  joints: QuadrupedJoints;
 
-  /** Measured limb joint angles. */
-  angles: Readonly<IQuadrupedJointAngles>;
-
-  /** The author's own joint ranges, over the species'. */
+  /** The author's own joint ranges, over those of `joints`. */
   ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
 
   /**

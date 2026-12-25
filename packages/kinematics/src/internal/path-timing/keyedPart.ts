@@ -15,16 +15,32 @@ export function keyedPart(
   to: number,
   all: readonly AutoMovieKinematicsPathTiming.IRest[],
 ): IKeyedPart {
-  const rests: readonly AutoMovieKinematicsPathTiming.IRest[] = all.filter(({ at }): boolean =>
+  const rests: readonly AutoMovieKinematicsPathTiming.IRest[] = all.filter((
+    { at },
+  ): boolean =>
     at > from + PLACE_ROUNDING && at < to - PLACE_ROUNDING);
-  const places: readonly number[] = [from, ...rests.map(({ at }): number => at), to];
-  const ways: readonly number[] = places.slice(1).map((place: number, part: number): number => place - places[part]);
+  const places: readonly number[] = [
+    from,
+    ...rests.map(({ at }): number => at),
+    to,
+  ];
+  const ways: readonly number[] = places.slice(1).map(
+    (place: number, part: number): number => place - places[part],
+  );
   const roots: readonly number[] = ways.map(Math.sqrt);
-  const sum: number = roots.reduce((total: number, root: number): number => total + root, 0);
+  const sum: number = roots.reduce(
+    (total: number, root: number): number => total + root,
+    0,
+  );
   return {
     rests,
-    waits: rests.reduce((total: number, { seconds }): number => total + seconds, wait),
+    waits: rests.reduce(
+      (total: number, { seconds }): number => total + seconds,
+      wait,
+    ),
     ways,
-    shares: rests.length === 0 ? [1] : roots.map((root: number): number => root / sum),
+    shares: rests.length === 0
+      ? [1]
+      : roots.map((root: number): number => root / sum),
   };
 }

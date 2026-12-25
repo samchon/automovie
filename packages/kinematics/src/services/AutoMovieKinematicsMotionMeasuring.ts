@@ -17,7 +17,7 @@ import { measureMotion } from "../internal/motion-measuring/measureMotion";
 import { traceMotion } from "../internal/motion-measuring/traceMotion";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
-/** Read one measure from a motion, with what lies between two looks. */
+/** Read one measure from a motion. */
 export namespace AutoMovieKinematicsMotionMeasuring {
   /** What is asked. */
   export interface IProps {
@@ -57,14 +57,14 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     readonly side: AutoMovieCompilerSide;
 
     /**
-     * Bounds of which only is asked whether the measure keeps them. The work stops
-     * where that is known. `null` asks for the range of the values.
+     * Bounds of which only is asked whether the measure keeps them. The second at which the
+     * answer changes is then found. `null` asks for the values.
      */
     readonly question: IQuestion | null;
 
     /**
      * Width between the least and the greatest value, in the unit of the measure, at
-     * which a span is fine enough.
+     * which a span of a proven range is fine enough.
      *
      * @exclusiveMinimum 0
      */
@@ -85,7 +85,10 @@ export namespace AutoMovieKinematicsMotionMeasuring {
   }
 
   /** What is asked for a curve. */
-  export interface ITraceProps extends Pick<IProps, "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"> {
+  export interface ITraceProps extends Pick<
+    IProps,
+    "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"
+  > {
     /** Seconds over which it is written. They have to last. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -121,17 +124,19 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * what is missing. Only a measure that has no value at any second of the interval, or that
    * the statement does not have, gives no curve.
    */
-  export function trace(props: ITraceProps): IAutoMovieStagingResult<ITraced, ITraced | null> {
+  export function trace(
+    props: ITraceProps,
+  ): IAutoMovieStagingResult<ITraced, ITraced | null> {
     return traceMotion(props);
   }
 
   /**
-   * Bound a measure over every part of an interval.
+   * Tell the values of a measure over every part of an interval.
    *
-   * The two numbers of a span hold at every instant of it where a bound of the
-   * motion exists, and the span says so. Where none exists they are those of the
-   * instants that were read, and the span says that. So a value that is exceeded
-   * for a hundredth of a second between two pictures is not missed in silence.
+   * A coordinate, its rates and a comfort are polynomials between two knots, so the two numbers of
+   * such a span hold at every instant of it, and the span says so. Every other measure is read at the
+   * knots, in the middle between two of them and at least 30 times in a second. Its numbers are those
+   * of these readings, and the span says that. What comes and goes between two readings is not found.
    *
    * One definition serves goals, conditions, events and reports. A measure that
    * the rigs, the masses or a missing service leave open is `unknown` with what is
@@ -144,9 +149,11 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * no value. A caller tells that as untested and goes on, since the motion stays as it is.
    *
    * It changes nothing and reads no picture. The cost grows with the pieces of the
-   * curves that move the measure and with the logarithm of the resolution.
+   * curves that move the measure and with the length of the interval.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
+  export function measure(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
     return measureMotion(props);
   }
 }

@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
-
 /**
  * Tell whether inputs declare touch offsets or splits, which belong to a chain.
  */

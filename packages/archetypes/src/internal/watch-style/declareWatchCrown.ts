@@ -9,19 +9,16 @@ import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/Auto
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeWatch.Dimension;
-type Affordance = AutoMovieArchetypeWatch.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * The winding crown standing out of the middle of one side of the case, turning
- * about its own axis.
+ * about its own axis without limit.
  *
  * @param left Whether the crown stands at 9 o'clock, toward `-X`, instead of 3
  *   o'clock.
+ * @param color The crown's color.
  * @returns The crown part, its knob joint and the pinch round it.
  */
-export function declareWatchCrown(left: boolean): {
+export function declareWatchCrown(left: boolean, color: string): {
   part: Node<IAutoMovieModelElement>;
   joint: Node<IAutoMovieModelJoint<Affordance>>;
   site: Node<IAutoMovieModelSite<Affordance>>;
@@ -47,29 +44,32 @@ export function declareWatchCrown(left: boolean): {
           offset: { x: scaled(sign, reach) },
         },
       },
-      color: "#8f9399",
+      color,
       surface: "steel",
     },
     joint: {
       id: "crown",
-      kind: "knob",
+      kind: "hinge",
+      label: "knob",
+      endless: true,
       at: { part: "crown", axes: "model", facing },
-      travel: 360,
       carries: ["crown"],
       rides: null,
     },
     site: {
       id: "crownPinch",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "crown",
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: sign, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: diameter,
       length: reach,
     },
   };
 }
+type Dimension = AutoMovieArchetypeWatch.Dimension;
+type Affordance = AutoMovieArchetypeWatch.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

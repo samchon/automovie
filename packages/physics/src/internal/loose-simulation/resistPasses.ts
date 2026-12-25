@@ -14,30 +14,66 @@ import { listSunken } from "./listSunken";
  * goes through a triangle of the other, and where a point of one lies inside the volume of the other. There it takes back
  * the way of both against each other as far as it can, as a friction does.
  */
-export function resistPasses({ one, meshes: { passes }, sweep, from, laps }: ILooseRun): void {
+export function resistPasses(
+  { one, meshes: { passes }, sweep, from, laps }: ILooseRun,
+): void {
   if (passes.size === 0) return;
-  const { matters, owners } = one;
+  const { owners } = one;
   const { places, before } = sweep;
   const all: readonly { readonly own: number; readonly place: ILoosePierced }[] = [
-    ...listPierced(one, passes, before).map((place) => ({ own: 2, place })), ...listSunken(one, passes, before).map((place) => ({ own: 1, place })),
+    ...listPierced(one, passes, before).map((place) => ({ own: 2, place })),
+    ...listSunken(one, passes, before).map((place) => ({ own: 1, place })),
   ];
   const counts: Map<ILooseCross, number> = new Map();
-  for (const { place: { cross } } of all) counts.set(cross, (counts.get(cross) ?? 0) + 1);
+  for (const { place: { cross } } of all)
+    counts.set(cross, (counts.get(cross) ?? 0) + 1);
   for (const { own, place: { cross, points, shares } } of all) {
     const { rule: { resists, still }, first, second } = cross;
-    function read(values: Float64Array, count: number = points.length): readonly number[] {
-      return [0, 1, 2].map((axis) => points.slice(0, count).reduce((sum, point, k) => sum + shares[k] * values[3 * point + axis], 0));
+    function read(
+      values: Float64Array,
+      count: number = points.length,
+    ): readonly number[] {
+      return [0, 1, 2].map((axis) =>
+        points.slice(0, count).reduce(
+          (sum, point, k) => sum + shares[k] * values[3 * point + axis],
+          0,
+        ),
+      );
     }
     const turned: boolean = owners[points[0]] !== first;
-    const lever: ILooseLever = { points, shares, rigid: -1, arm: [0, 0, 0], still: still === null || first === second ? null : turned ? (still === 0 ? 1 : 0) : still };
+    const lever: ILooseLever = {
+      points,
+      shares,
+      rigid: -1,
+      arm: [0, 0, 0],
+      still: still === null || first === second
+        ? null
+        : turned
+          ? still === 0
+            ? 1
+            : 0
+          : still,
+    };
     const start: readonly number[] = read(before);
-    const { force } = holdSlip(sweep, lever, read(places).map((value, axis) => value - start[axis]), resists / counts.get(cross)!);
-    const size: number = Math.sqrt(force[0] ** 2 + force[1] ** 2 + force[2] ** 2);
+    const { force } = holdSlip(
+      sweep,
+      lever,
+      read(places).map((value, axis) => value - start[axis]),
+      resists / counts.get(cross)!,
+    );
+    const size: number = Math.sqrt(
+      force[0] ** 2 + force[1] ** 2 + force[2] ** 2,
+    );
     if (size === 0) continue;
     // The sum is that of the second matter.
     const sign: number = turned ? 1 : -1;
-    gatherPush(laps, first * matters.length + second, {
-      force: force.map((value) => sign * value), place: read(places, own), normal: force.map((value) => (sign * value) / size), approach: read(from.speeds).map((value) => -sign * value), depth: 0, strikes: false,
+    gatherPush(laps, cross, {
+      force: force.map((value) => sign * value),
+      place: read(places, own),
+      normal: force.map((value) => (sign * value) / size),
+      approach: read(from.speeds).map((value) => -sign * value),
+      depth: 0,
+      strikes: false,
     });
   }
 }

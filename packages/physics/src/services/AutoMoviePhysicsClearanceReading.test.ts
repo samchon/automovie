@@ -24,11 +24,11 @@ describe("The distance of solids at one pose", (): void => {
     indices: Uint32Array.from([[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]].flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d])),
   });
   /** Ground 4 metres wide with a slope along x and a square hole of 1 metre around the origin. */
-  const ground = (slopeX: number, rule: IAutoMovieHeightRule = { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }): IAutoMovieRigSolid => {
+  const ground = (slopeX: number, rule: IAutoMovieHeightRule = { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }, depth?: number): IAutoMovieRigSolid => {
     const square = (half: number): readonly { x: number; z: number }[] => [{ x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half }];
     return {
       kind: "terrain", id: "ground", material: "earth",
-      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule, boundary: square(2), holes: [square(0.5)] },
+      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule, boundary: square(2), holes: [square(0.5)], ...(depth === undefined ? {} : { depth }) },
     };
   };
   /** Heights at every metre from -2 to 2 along both sides. */
@@ -198,12 +198,60 @@ describe("The distance of solids at one pose", (): void => {
     assert.ok(back.normal.y > 0);
   });
 
+  test("a capsule over waves of ground has the distance of a dense sampling", (): void => {
+    const [radius, half, cell]: readonly [number, number, number] = [0.1, 0.4, 0.1];
+    const wave = (x: number): number => 0.3 * Math.sin(Math.PI * x);
+    const ripples = ground(0, {
+      kind: "heightfield", originX: -2, originZ: -2, spacingX: cell, spacingZ: 4, columns: 41, rows: 2,
+      samples: Array.from({ length: 82 }, (_, index) => wave(cell * (index % 41) - 2)),
+    });
+    // The heights between two samples lie on a straight line. Everything stays the same along z, so the nearest place is in the plane of the capsule.
+    const height = (x: number): number => {
+      const from: number = Math.min(39, Math.floor((x + 2) / cell + 1e-9));
+      const share: number = (x + 2) / cell - from;
+      return (1 - share) * wave(cell * from - 2) + share * wave(cell * (from + 1) - 2);
+    };
+    for (const [x, y, lean] of [[1.25, 0.5, 80], [1.2, 0.6, 30], [1.35, 0.35, 100], [-1.3, 0.8, 90]] as const) {
+      const turn: number = (lean * Math.PI) / 180;
+      const reading = read("apart", [rod(radius, half)], [ripples], at(x, y, 1, { x: 0, y: 0, z: Math.sin(turn / 2), w: Math.cos(turn / 2) }));
+      let sampled: number = Infinity;
+      for (let along: number = -200; along <= 200; ++along) {
+        const [px, py]: [number, number] = [x - (half * along * Math.sin(turn)) / 200, y + (half * along * Math.cos(turn)) / 200];
+        for (let step: number = 0; step <= 800; ++step) {
+          const gx: number = -2 + step / 200;
+          sampled = Math.min(sampled, Math.hypot(px - gx, py - height(gx)));
+        }
+      }
+      // Two samples of each side are at most 0.005 metres from the nearest places, so their distance is longer by far less than a millimetre.
+      close(reading.distance, sampled - radius, 0.001);
+    }
+  });
+
   test("a ground goes on below as far as anything lies", (): void => {
     const heights = ground(0, grid(() => 0));
     // In the hole and beside the outer wall, then within the ground, where the wall of the hole is nearest.
     close(read("apart", [ball(0.1)], [heights], at(0.1, -30, 0)).distance, 0.3);
     close(read("apart", [ball(0.1)], [heights], at(2.5, -3000, 0)).distance, 0.4);
     close(read("apart", [ball(0.1)], [heights], at(1, -30, 0)).distance, -0.6);
+  });
+
+  test("a ground of a stated depth ends there, so that a solid stands free below it", (): void => {
+    const slope: number = 0.75;
+    const steep: number = Math.hypot(slope, 1);
+    for (const rule of [undefined, grid((x) => slope * x)])
+      for (const depth of [0, 0.2]) {
+        const deck = ground(slope, rule, depth);
+        // Its face at x = 1 is at 0.75, and its underside lies lower by the depth.
+        close(read("apart", [ball(0.1)], [deck], at(1, 1.75, 0)).distance, 1 / steep - 0.1);
+        const below = read("apart", [ball(0.1)], [deck], at(1, 0.25 - depth, 0));
+        close(below.distance, 0.5 / steep - 0.1);
+        assert.ok(below.normal.y > 0);
+        // Far below it, wherever the link that carries it is said to be.
+        assert.ok(read("apart", [ball(0.1)], [deck], at(1, -30, 0), at(7, 8, 9, QUARTER)).distance > 25);
+      }
+    // In a flat deck of 0.2 a crumb is in it, and a box that rests on it by a millimetre is told so.
+    close(read("apart", [ball(0.01)], [ground(0, undefined, 0.2)], at(1.2, -0.05, 0)).distance, -0.06);
+    close(read("apart", [box(0.3, 0.1, 0.3)], [ground(0, undefined, 0.2)], at(1.2, 0.099, 0.4)).distance, -0.001);
   });
 
   test("a flat solid that rests in the ground by a millimetre is told so, wherever the link of the ground is", (): void => {

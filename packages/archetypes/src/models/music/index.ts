@@ -1,4 +1,3 @@
-export * from "./devices";
 export * from "./AutoMovieArchetypeBugle";
 export * from "./AutoMovieArchetypeCymbal";
 export * from "./AutoMovieArchetypeDrumstick";
@@ -9,3 +8,4 @@ export * from "./AutoMovieArchetypeSideDrum";
 export * from "./AutoMovieArchetypeUprightPiano";
 export * from "./AutoMovieArchetypeViolin";
 export * from "./AutoMovieArchetypeViolinBow";
+export * from "./devices";

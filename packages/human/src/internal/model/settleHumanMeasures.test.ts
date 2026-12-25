@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie/interface";
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 import { predictHumanMeasures } from "./predictHumanMeasures";
@@ -22,14 +22,14 @@ function paths(findings: readonly IAutoMovieHumanError[]): string[] {
 }
 
 test("returns measures that agree as they came", (): void => {
-  const person: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   const { measures, findings } = settle(person);
   assert.equal(measures, person);
   assert.deepEqual(findings, []);
 });
 
 test("moves the bridge of a nose to the nearest length that closes its triangle", (): void => {
-  const person: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   const { height, protrusion } = person.head.face.nose;
   const least: number = Math.abs(height - protrusion);
   person.head.nasalBridgeLength = least - 5;
@@ -45,20 +45,20 @@ test("moves the bridge of a nose to the nearest length that closes its triangle"
 });
 
 test("ends contradictions of the head, the eye, the tape and one hand of the same person", (): void => {
-  const person: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   person.body.anatomy.waistBreadth = 300;
   person.body.anatomy.waistDepth = 220;
   person.body.anatomy.waistCircumference = 600;
   person.head.upperLipProtrusion = 20;
   person.head.lowerLipProtrusion = -10;
-  person.head.face.eyeGlobe = { irisDiameter: 8, pupilDiameter: 9 };
+  person.head.face.eyeGlobe = { left: { irisDiameter: 8, pupilDiameter: 9 }, right: {} };
   const hand: NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"]>["left"] =
     person.extremities!.hands!.left;
   hand.palmLength = hand.handLength + 4;
   const { measures, findings } = settle(person);
   assert.deepEqual(refusals(measures), []);
   const moved: string[] = paths(findings);
-  for (const group of ["$.body.anatomy.waist", "$.head.", "$.head.face.eyeGlobe.", "$.extremities.hands.left."])
+  for (const group of ["$.body.anatomy.waist", "$.head.", "$.head.face.eyeGlobe.left.", "$.extremities.hands.left."])
     assert.ok(moved.some((path: string): boolean => path.startsWith(group)), group);
   assert.ok(moved.every((path: string): boolean => !path.startsWith("$.extremities.hands.right.")));
   assert.deepEqual(measures.extremities!.hands!.right, person.extremities!.hands!.right);

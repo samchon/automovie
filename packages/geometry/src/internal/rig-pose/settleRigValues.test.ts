@@ -1,0 +1,61 @@
+import type { IAutoMovieRig, IAutoMovieRigCoupling, IAutoMovieRigFreedom } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { INumberedRig } from "./INumberedRig";
+import { findRigNumber } from "./findRigNumber";
+import { numberRig } from "./numberRig";
+import { settleRigValues } from "./settleRigValues";
+
+const LEVEL = { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+
+/** Wheels beside each other on one frame. A wheel and its joint have one id. */
+function wheelsOf(
+  wheels: Readonly<Record<string, Partial<IAutoMovieRigFreedom>>>,
+  couplings: readonly IAutoMovieRigCoupling[],
+): INumberedRig {
+  return numberRig({
+    type: "rig", id: "drive", couplings,
+    links: ["frame", ...Object.keys(wheels)].map((id) => ({ id, mass: null, solids: [] })),
+    joints: Object.entries(wheels).map(([id, more]) => ({
+      id, parent: "frame", child: id, frame: LEVEL,
+      motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0, ...more }] },
+    })),
+  } satisfies IAutoMovieRig);
+}
+
+const follows = (id: string, leader: string, factor: number): IAutoMovieRigCoupling => ({
+  type: "table", id: `${id}#follows`, leader: { of: leader }, follower: { of: id },
+  rows: [{ leader: 0, follower: 0 }, { leader: 360, follower: 360 * factor }], repeats: true,
+});
+
+const turnOf = (rig: INumberedRig, values: Float64Array, of: string): number =>
+  values[findRigNumber(rig.coordinates, { of })]!;
+
+describe("settleRigValues", (): void => {
+  test("settles a long chain of leaders alike from whichever end it is stated", (): void => {
+    const count: number = 5000;
+    const ids: readonly string[] = Array.from({ length: count }, (_, i) => `wheel-${i}`);
+    const wheels = Object.fromEntries(ids.map((id) => [id, {}]));
+    // Each wheel turns against the one before it, as geared wheels do.
+    const chain: readonly IAutoMovieRigCoupling[] = ids.slice(1).map((id, i) => follows(id, ids[i]!, -1));
+    for (const couplings of [chain, [...chain].reverse()]) {
+      const rig: INumberedRig = wheelsOf(wheels, couplings);
+      const values: Float64Array = settleRigValues(rig, { values: [{ coordinate: { of: ids[0]! }, value: 30 }] });
+      ids.forEach((id, i): void => assert.ok(Math.abs(turnOf(rig, values, id) - (i % 2 ? -30 : 30)) < 1e-6));
+    }
+  });
+
+  test("reads the range of a follower behind what narrows it", (): void => {
+    const rig: INumberedRig = wheelsOf(
+      {
+        crank: {}, gate: {},
+        flap: { rangeBy: { coordinate: { of: "gate" }, rows: [{ at: 0, least: 0, most: 0 }, { at: 90, least: 0, most: 45 }] } },
+      },
+      [follows("flap", "crank", 1), follows("gate", "crank", 0.5)],
+    );
+    const values: Float64Array = settleRigValues(rig, { values: [{ coordinate: { of: "crank" }, value: 60 }] });
+    // At 30 degrees the gate leaves a third of the way to the flap, which asks for all of it.
+    assert.deepEqual(["crank", "gate", "flap"].map((id) => Math.round(1e9 * turnOf(rig, values, id)) / 1e9), [60, 30, 15]);
+  });
+});

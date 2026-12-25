@@ -3,8 +3,8 @@ import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } fro
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipLink } from "./IClipLink";
-import { clipPlaceAt } from "./clipPlaceAt";
 import { placeClipSpot } from "./placeClipSpot";
 import { sweepClipLinks } from "./sweepClipLinks";
 
@@ -35,7 +35,7 @@ describe("A recorded tree with mirrored links", (): void => {
           const swept = sweepClipLinks(rests.map((rest, index) => link(`${index}`, index - 1, rest)), ({ rest }) => rest);
           rests.forEach((_, index) => {
             const world = (point: IAutoMovieVector3): IAutoMovieVector3 => rests.slice(0, index + 1).reduceRight((place, rest) => lift(rest, place), point);
-            assert.ok(V.distance(clipPlaceAt(swept.places, 3 * index), world(V.create(0, 0, 0))) < 1e-12);
+            assert.ok(V.distance(vectorAt(swept.places, 3 * index), world(V.create(0, 0, 0))) < 1e-12);
             // A spot is stated in the metres of the recording, so it is not made larger with its link.
             const size: number = index === 0 ? 2 : 1;
             const spot = placeClipSpot(swept, { link: index, at: { position: at, rotation: STILL } });

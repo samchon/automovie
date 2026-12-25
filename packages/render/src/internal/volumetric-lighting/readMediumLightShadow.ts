@@ -35,6 +35,7 @@ export function readMediumLightShadow(
         ? compares ? "point" : "cube"
         : moments ? "vsm" : compares ? "pcf" : "basic",
     map: texture,
+    position: new THREE.Vector3().setFromMatrixPosition(caster.matrixWorld),
     views:
       kind.faces === 6
         ? []

@@ -1,5 +1,7 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
-import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieEventTrim } from "./IAutoMovieEventTrim";
 import type { IAutoMovieShot } from "./IAutoMovieShot";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
@@ -35,31 +37,60 @@ export interface IAutoMovieSequenceShot extends IAutoMovieCompilerNode {
    * Omit or leave empty to skip channel checks.
    */
   readonly continuity?: readonly IAutoMovieSequenceShot.IContinuity[];
+  /**
+   * What the hard cut into this play does to the subjects that both shots declare.
+   *
+   * A statement that does not hold is a finding. Two subjects that change their
+   * side or their order without a statement are a warning, so state a crossing of
+   * the line that is meant. The edit plays as it is.
+   */
+  readonly cut?: readonly IAutoMovieSequenceShot.ICutRule[];
 }
 
 export namespace IAutoMovieSequenceShot {
+  /** One statement about a cut, over the measures of `IAutoMovieFilmCutMeasure`. */
+  export type ICutRule = ICutPairRule | ICutSubjectRule;
+
+  /** Whether the cut changes how two subjects stand to the camera. */
+  export interface ICutPairRule {
+    /** `side` of the line of both on which the camera stands, or their `order` across the picture. */
+    readonly type: "side" | "order";
+    /** Ids of two subjects, in any order. */
+    readonly between: readonly [string, string];
+    /** True where the cut has to change it, false where it has to stay. */
+    readonly changes: boolean;
+  }
+
+  /** How far the cut may change the picture of one subject. */
+  export interface ICutSubjectRule {
+    /** `size` in doublings of the height, negative where it shrinks, or `turn` of the camera about the subject in radians. */
+    readonly type: "size" | "turn";
+    /** Id of the subject. */
+    readonly of: string;
+    /** Inclusive least change. Absent, no limit. */
+    readonly minimum?: number;
+    /** Inclusive greatest change. Absent, no limit. */
+    readonly maximum?: number;
+  }
+
   /**
    * Compare the outgoing left limit and the incoming start.
    *
-   * Require the same staged prop node in the same scene on both sides.
-   * Refuse missing channel data or an ambiguous boundary. Never substitute
-   * a rest transform or a different placement of the same model.
-   *
-   * The channel is that of the node itself. A body whose root matches passes
-   * even when its joints do not; the reader of the edit names what it compared.
+   * Both plays show the same scene, and the body has the same rig on both sides.
+   * Every link or channel of it is compared, and the reader of the edit names the
+   * one that changes most. A body that cannot be compared is a finding. A rest
+   * pose never stands in for it.
    */
   export interface IContinuity {
+    /** Id of the body in the staging. */
     readonly node: string;
-    readonly component: IAutoMovieNodeChannel["path"];
-    /**
-     * The one link of a body of a staging that has to continue. Absent, the whole
-     * body. A performance measures no link, so there it is refused.
-     */
+    /** Place or turn of the links, or the values of the channels. */
+    readonly component: "translation" | "rotation" | "weights";
+    /** The one link that has to continue. Absent, the whole body. Weights have no link. */
     readonly link?: string;
     /**
      * Inclusive maximum change in metres for translation, radians along the
-     * shortest arc for rotation, or maximum absolute component difference
-     * for dimensionless scale and weights.
+     * shortest arc for rotation, or in the unit of the channel for weights.
      *
      * @minimum 0
      */

@@ -13,7 +13,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHandhold.create(
         {
-          location: { file: "src/executable/cases/handholdCases.ts", line: 13, column: 7 },
           ...BUILDING_INPUTS.pole,
         },
         3,
@@ -42,7 +41,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHandhold.create(
         {
-          location: { file: "src/executable/cases/handholdCases.ts", line: 41, column: 7 },
           ...BUILDING_INPUTS.strap,
         },
         3,
@@ -75,7 +73,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHandhold.create(
         {
-          location: { file: "src/executable/cases/handholdCases.ts", line: 41, column: 7 },
           ...BUILDING_INPUTS.strap,
           strap: "625 mm, 100 g",
         },
@@ -108,7 +105,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-strap-specimen": {
     create: () =>
       AutoMovieArchetypeHandhold.create({
-        location: { file: "src/executable/cases/handholdCases.ts", line: 41, column: 7 },
         kind: "strap",
         sizes: "specimen",
         height: 1.9,
@@ -137,7 +133,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-pole-specimen": {
     create: () =>
       AutoMovieArchetypeHandhold.create({
-        location: { file: "src/executable/cases/handholdCases.ts", line: 13, column: 7 },
         kind: "pole",
         sizes: "specimen",
         height: 2.2,
@@ -157,11 +152,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeClimbingHold.create(
         {
-          location: {
-            file: "src/executable/cases/handholdCases.ts",
-            line: 72,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.climbingHold,
         },
         3,
@@ -217,11 +207,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeClimbingHold.create(
         {
-          location: {
-            file: "src/executable/cases/handholdCases.ts",
-            line: 124,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.climbingHold,
           width: 0.05,
         },
@@ -238,11 +223,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-climbing-hold-long-rail": {
     create: () =>
       AutoMovieArchetypeClimbingHold.create({
-        location: {
-          file: "src/executable/cases/handholdCases.ts",
-          line: 240,
-          column: 7,
-        },
         width: 0.6,
         rise: 0.03,
         depth: 0.02,
@@ -273,11 +253,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-climbing-hold-volume": {
     create: () =>
       AutoMovieArchetypeClimbingHold.create({
-        location: {
-          file: "src/executable/cases/handholdCases.ts",
-          line: 274,
-          column: 7,
-        },
         width: 0.4,
         rise: 0.35,
         depth: 0.25,
@@ -312,11 +287,6 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeClimbingHold.create(
         {
-          location: {
-            file: "src/executable/cases/handholdCases.ts",
-            line: 133,
-            column: 7,
-          },
           ...MOUNTED_FIXTURE_INPUTS.climbingHold,
           depth: 0,
         },

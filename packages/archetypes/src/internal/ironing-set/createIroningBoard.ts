@@ -6,22 +6,14 @@ import type {
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { IRONING_BOARD_BUILD } from "./IRONING_BOARD_BUILD";
+import { IRONING_SET_COLORS } from "./IRONING_SET_COLORS";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
-
-type Dimension = AutoMovieArchetypeIroningSet.Dimension;
-type Affordance = AutoMovieArchetypeIroningSet.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Element = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelElement,
-  Dimension
->;
 
 /**
  * A standing ironing board, its tapered nose toward `+Z`, on two frames crossed
@@ -34,8 +26,9 @@ export function createIroningBoard(
   params: AutoMovieArchetypeIroningSet.IBoardParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...IRONING_BOARD_BUILD, ...build };
+  const colors = { ...IRONING_SET_COLORS.ironingBoard, ...chosen };
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("boardLength");
   const width = quantity<Dimension>("boardWidth");
@@ -81,7 +74,7 @@ export function createIroningBoard(
       from: { part: null, offset: { x: scaled(-1, half), y, z } },
       to: { part: null, offset: { x: half, y, z } },
     },
-    color: surface === "rubber" ? form.foot : form.frame,
+    color: surface === "rubber" ? colors.foot : colors.frame,
     surface,
   });
   const leg = (name: string, x: Bind, low: Bind, high: Bind): Element => ({
@@ -92,7 +85,7 @@ export function createIroningBoard(
       from: { part: null, offset: { x, y: radius, z: low } },
       to: { part: null, offset: { x, y: bearing, z: high } },
     },
-    color: form.frame,
+    color: colors.frame,
     surface: "steel",
   });
   return {
@@ -105,15 +98,16 @@ export function createIroningBoard(
       units: IRONING_SET_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, {
+      // Estimates, which stand until the author states the sizes.
+      laws: {
         noseWidth: scaled(0.4, width),
         restWidth: scaled(0.6, width),
         rearFoot: scaled(0.44, length),
         frontFoot: scaled(0.16, length),
         outerFrameWidth: scaled(0.68, width),
         innerFrameWidth: scaled(0.48, width),
-      }),
-      limits: statedLimits<Dimension>(fixed, IRONING_SET_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(IRONING_SET_UNITS, {
         noseWidth: "The nose ends in a positive width.",
         restWidth: "The rest holds an iron.",
         rearFoot: "The rear feet stand behind the board's middle.",
@@ -149,14 +143,9 @@ export function createIroningBoard(
           reason: "The nose is part of the board's length.",
         },
         {
-          terms: { height: 1, boardThickness: -1, legDiameter: -3 },
+          terms: { height: 1, boardThickness: -1, legDiameter: -(form.folded + 0.5) },
           minimum: 0,
           reason: "The folded frames lie between floor and top.",
-        },
-        {
-          terms: { boardWidth: 1, noseWidth: -1 },
-          minimum: 0,
-          reason: "The nose is no wider than the board.",
         },
         {
           terms: { boardWidth: 1, outerFrameWidth: -1 },
@@ -187,7 +176,7 @@ export function createIroningBoard(
       {
         id: "top",
         shape: { type: "extrusion", outer: outline, depth: thickness },
-        color: form.cloth,
+        color: colors.cloth,
         surface: "fabric",
       },
       {
@@ -198,7 +187,7 @@ export function createIroningBoard(
           height: scaled(form.rest, thickness),
           depth: rest,
         },
-        color: form.frame,
+        color: colors.frame,
         surface: "steel",
       },
       leg("outerLegLeft", outer, rear, front),
@@ -250,18 +239,7 @@ export function createIroningBoard(
         },
         travel: {
           point: { part: "outerTop" },
-          plane: { part: null, offset: { y: scaled(2.5, diameter) } },
-        },
-        follows: {
-          type: "level",
-          id: "boardHeight",
-          point: { part: "outerTop" },
-          against: {
-            part: "top",
-            axes: "model",
-            offset: { y: scaled(-0.5, sum<Dimension>(thickness, diameter)) },
-          },
-          step: 1,
+          plane: { part: null, offset: { y: scaled(form.folded, diameter) } },
         },
         carries: [
           "outerLegLeft",
@@ -280,7 +258,6 @@ export function createIroningBoard(
           offset: { y: pin, z: middle },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        follows: { type: "ratio", id: "outerFrame", ratio: 2 },
         carries: ["innerLegLeft", "innerLegRight", "innerTop", "innerFoot"],
         rides: "outerFrame",
       },
@@ -288,7 +265,6 @@ export function createIroningBoard(
     sites: touching([
       {
         id: "boardTop",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: height, z: scaled(-0.5, nose) },
@@ -299,7 +275,6 @@ export function createIroningBoard(
       },
       {
         id: "taperedNose",
-        kind: "surface",
         at: {
           part: null,
           offset: {
@@ -313,12 +288,29 @@ export function createIroningBoard(
       },
       {
         id: "ironRest",
-        kind: "surface",
         at: { part: "restPlate", align: { y: "max" } },
         width: restWidth,
         depth: rest,
       },
     ]),
+    rig: {
+      couplings: [
+        {
+          type: "linkage",
+          id: "outerRest",
+          leader: { of: "boardHeight" },
+          follower: { of: "outerFrame" },
+          point: { part: "outerTop" },
+          against: {
+            part: "top",
+            axes: "model",
+            offset: { y: scaled(-0.5, sum<Dimension>(thickness, diameter)) },
+          },
+          along: { x: 0, y: 1, z: 0 },
+        },
+        geared<Dimension>("innerFrame", "outerFrame", 2),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",
@@ -326,3 +318,11 @@ export function createIroningBoard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeIroningSet.Dimension;
+type Affordance = AutoMovieArchetypeIroningSet.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Element = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelElement,
+  Dimension
+>;

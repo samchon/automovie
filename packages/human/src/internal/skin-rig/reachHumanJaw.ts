@@ -13,7 +13,9 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 export function reachHumanJaw(
   motion: string, asked: number, least: number, most: number, notes: IAutoMovieConstructionDiagnostic[],
 ): number {
-  const reached: number = Number.isNaN(asked) ? Math.max(0, least) : Math.min(most, Math.max(least, asked));
+  const reached: number = Number.isNaN(asked)
+    ? Math.max(0, least)
+    : Math.min(most, Math.max(least, asked));
   if (reached !== asked) notes.push({
     node: "jaw",
     contract: "the jaw reaches the pose asked for",

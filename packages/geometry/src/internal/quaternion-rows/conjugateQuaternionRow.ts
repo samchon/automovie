@@ -1,11 +1,10 @@
-import type { ISweepRotation } from "./ISweepRotation";
-
+import type { IQuaternionRowTarget } from "./IQuaternionRowTarget";
 
 /** Write the inverse of a unit quaternion, its conjugate. */
 export function conjugateQuaternionRow(
   q: ArrayLike<number>,
   i: number,
-  out: ISweepRotation.IConjugateOut,
+  out: IQuaternionRowTarget,
   oi: number,
 ): void {
   const x: number = q[i]!;

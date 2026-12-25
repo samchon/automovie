@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 
@@ -41,28 +44,76 @@ export function integrateRate({
   for (const [index, to] of knots.slice(1).entries()) {
     const from: number = knots[index]!;
     const seconds: number = to - from;
-    const before: ISpeed = to <= first ? { speed, change: 0 } : speedAt(from, "right");
+    const before: ISpeed = to <= first
+      ? { speed, change: 0 }
+      : speedAt(from, "right");
     const after: ISpeed = from >= last ? REST : speedAt(to, "left");
-    writeCubicPiece(cubic, 0, seconds, before.speed, before.change, after.speed, after.change);
+    writeCubicPiece(
+      cubic,
+      0,
+      seconds,
+      before.speed,
+      before.change,
+      after.speed,
+      after.change,
+    );
     const [c0, c1, c2, c3] = cubic as unknown as readonly [number, number, number, number];
-    const gone = (u: number): number => u * (c0 + u * (c1 / 2 + u * (c2 / 3 + (u * c3) / 4)));
+    const gone = (u: number): number => u *
+      (c0 +
+      u * (c1 / 2 +
+      u * (c2 / 3 +
+      (u *
+      c3) / 4)));
     const speedIn = (u: number): number => c0 + u * (c1 + u * (c2 + u * c3));
-    const missed: number = (Math.abs(c3) * seconds * seconds * seconds * seconds) / 64;
-    const parts: number = Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(missed / tolerance))));
+    const missed: number = (Math.abs(c3) *
+      seconds *
+      seconds *
+      seconds *
+      seconds) /
+      64;
+    const parts: number = Math.max(
+      1,
+      Math.ceil(Math.sqrt(Math.sqrt(missed / tolerance))),
+    );
     const piece: Float64Array = new Float64Array(4);
     for (let part: number = 1; part <= parts; ++part) {
-      const [low, high]: readonly [number, number] = [(seconds * (part - 1)) / parts, (seconds * part) / parts];
-      writeCubicPiece(piece, 0, high - low, value + gone(low), speedIn(low), value + gone(high), speedIn(high));
+      const [low, high]: readonly [number, number] = [
+        (seconds * (part - 1)) / parts,
+        (seconds * part) / parts,
+      ];
+      writeCubicPiece(
+        piece,
+        0,
+        high - low,
+        value + gone(low),
+        speedIn(low),
+        value + gone(high),
+        speedIn(high),
+      );
       coefficients.push(...piece);
       times.push(part === parts ? to : from + high);
     }
     value += gone(seconds);
   }
-  return { kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) };
+  return {
+    kind: "scalar",
+    width: 1,
+    times: Float64Array.from(times),
+    coefficients: Float64Array.from(coefficients),
+  };
 
   function speedAt(second: number, side: AutoMovieCompilerSide): ISpeed {
-    const [values, changes]: readonly [Float64Array, Float64Array] = [new Float64Array(1), new Float64Array(1)];
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(rate, second, side, values, changes);
+    const [values, changes]: readonly [Float64Array, Float64Array] = [
+      new Float64Array(1),
+      new Float64Array(1),
+    ];
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      rate,
+      second,
+      side,
+      values,
+      changes,
+    );
     return { speed: values[0]!, change: changes[0]! };
   }
 }

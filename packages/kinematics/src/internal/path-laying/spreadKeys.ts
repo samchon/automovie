@@ -6,7 +6,9 @@
  *
  * @param known The parameter of each key, or `null`.
  */
-export function spreadKeys(known: readonly (number | null)[]): readonly number[] {
+export function spreadKeys(
+  known: readonly (number | null)[],
+): readonly number[] {
   const placed: number[] = [];
   while (placed.length < known.length) {
     const first: number = placed.length;
@@ -15,11 +17,14 @@ export function spreadKeys(known: readonly (number | null)[]): readonly number[]
       placed.push(own);
       continue;
     }
-    const next: number = known.findIndex((one, index) => index > first && one !== null);
+    const next: number = known.findIndex(
+      (one, index) => index > first && one !== null,
+    );
     const count: number = (next === -1 ? known.length : next) - first;
     const before: number = first === 0 ? 0 : placed[first - 1]!;
     const after: number = next === -1 ? 1 : known[next]!;
-    for (let key: number = 1; key <= count; ++key) placed.push(before + ((after - before) * key) / (next === -1 ? count : count + 1));
+    for (let key: number = 1; key <= count; ++key)
+      placed.push(before + ((after - before) * key) / (next === -1 ? count : count + 1));
   }
   return placed;
 }

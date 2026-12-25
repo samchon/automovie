@@ -2,16 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { withReference } from "../authored-measures/withReference";
-import { LANDING_MAT_LAYOUTS } from "./LANDING_MAT_LAYOUTS";
+import { LANDING_MAT_PADS } from "./LANDING_MAT_PADS";
 import { LANDING_MAT_REFERENCE } from "./LANDING_MAT_REFERENCE";
 import { LANDING_MAT_UNITS } from "./LANDING_MAT_UNITS";
 import { declareLandingMat } from "./declareLandingMat";
-
-type Dimension = AutoMovieArchetypeLandingMat.Dimension;
-
-/** The least of a bed that shows behind its pads, metres. */
-const LEAST: number = 0.001;
 
 /** Declare a landing mat. */
 export function createLandingMatArchetype(
@@ -21,15 +17,7 @@ export function createLandingMatArchetype(
   AutoMovieArchetypeLandingMat.Affordance,
   Dimension
 > {
-  const high = params.kind === "highJump";
-  const layout = params.layout ?? "without front pads";
-  const padded = !high && layout === "with front pads";
-  const reference = high
-    ? LANDING_MAT_REFERENCE.highJump
-    : {
-        ...LANDING_MAT_REFERENCE.poleVault,
-        ...LANDING_MAT_LAYOUTS.poleVault[layout],
-      };
+  const { kind, frontPads = false } = params;
   return declareLandingMat(
     withReference<Dimension>(
       {
@@ -38,32 +26,29 @@ export function createLandingMatArchetype(
         seed,
         fixed: params,
         limits: authoredLimits<Dimension>(LANDING_MAT_UNITS, {
+          length: "The bed is as long as a landing needs.",
+          width: "The bed is as wide as a landing needs.",
+          height: "The bed stands above the floor.",
           mass: "Weigh the complete mat.",
         }),
-        constraints: padded
-          ? [
-              {
-                terms: { length: 1, padLength: -1 },
-                minimum: LEAST,
-                reason: "The bed lies behind its pads.",
-              },
-              {
-                terms: { width: 1, boxGap: -1 },
-                minimum: 0,
-                reason: "The front pads stand on both sides of the box.",
-              },
-            ]
-          : [],
-        choices: {
-          kind: {
-            value: params.kind,
-            options: { highJump: {}, poleVault: {} },
-          },
-        },
+        choices: frontPads
+          ? {}
+          : {
+              parts: foreignSizes<Dimension>(LANDING_MAT_UNITS, [
+                "length",
+                "width",
+                "height",
+                "mass",
+              ]),
+            },
       },
-      reference,
+      {
+        ...(kind === undefined ? {} : LANDING_MAT_REFERENCE[kind]),
+        ...(frontPads ? LANDING_MAT_PADS : {}),
+      },
     ),
     params,
-    padded,
   );
 }
+
+type Dimension = AutoMovieArchetypeLandingMat.Dimension;

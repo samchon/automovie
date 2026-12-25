@@ -19,5 +19,8 @@ export interface IStatementLook {
    * Where its round surface is at a known slip at a second, `null` where it touches nothing,
    * or what is missing. `null` when it asks for no slip of a round surface.
    */
-  readonly rolled: ((second: number, side: AutoMovieCompilerSide) => AutoMovieKinematicsStatementMeasuring.IRolled | string | null) | null;
+  readonly rolled: ((
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => AutoMovieKinematicsStatementMeasuring.IRolled | string | null) | null;
 }

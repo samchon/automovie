@@ -1,5 +1,4 @@
 import { AutoMovieHostInspect, AutoMovieHostPage } from "@automovie/host";
-import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -14,6 +13,7 @@ import {
   type Route,
 } from "playwright";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
 import { loadPlainVite } from "./loadPlainVite";
@@ -26,8 +26,8 @@ export async function test_e2e_human_skin_store(): Promise<void> {
   // The test bundles only the capture loader and a small skin.
   const vite: loadPlainVite.IVite = loadPlainVite("human");
   const key: string = randomBytes(32).toString("hex");
-  const locate = await AutoMovieHostPage.skinArchiveLocator(root);
-  const file: string = locate("v1", key);
+  const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
+  const file: string = locate(key);
   const page: AutoMovieHostInspect.IServedPage =
     await AutoMovieHostInspect.servePage({
       root,
@@ -44,7 +44,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     // The middleware routes live on the server root, not under the page's
     // entry document.
     const base: string = new URL(page.url).origin;
-    const url: string = `${base}/__automovie/human-skin/v1/${key}`;
+    const url: string = `${base}/__automovie/archive/skin/${key}`;
     assert.equal((await fetch(url, { headers })).status, 204);
     const bytes = new Uint8Array(createSkinArchiveFixture(`sha256:${key}`));
     const put: RequestInit = { method: "PUT", headers, body: bytes };
@@ -54,10 +54,6 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
     assert.equal((await fetch(url, { ...put, body: damaged })).status, 400);
     assert.deepEqual(new Uint8Array(await readFile(file)), bytes);
-    assert.equal(
-      (await fetch(url.replace("/v1/", "/v2/"), { headers })).status,
-      204,
-    );
     assert.equal(
       (
         await fetch(url, {
@@ -81,7 +77,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     await truncate(file, 2 ** 31);
     const invalid: Response = await fetch(url, { headers });
     assert.equal(invalid.status, 204);
-    assert.equal(invalid.headers.get("X-AutoMovie-Skin-Refusal"), "size");
+    assert.equal(invalid.headers.get("X-AutoMovie-Archive-Refusal"), "size");
     bytes.set(createSkinArchiveFixture(`sha256:${key}`, 8));
     assert.equal((await fetch(url, put)).status, 204);
     assert.deepEqual(new Uint8Array(await readFile(file)), bytes);
@@ -92,7 +88,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     // esbuild resolves transitively through vite, so an entry without a prepare
     // export answers 501 and stores nothing; an isolated production with neither
     // esbuild nor vite also answers 501 cleanly.
-    const prepareUrl: string = `${base}/__automovie/human-skin/prepare`;
+    const prepareUrl: string = `${base}/__automovie/archive/skin/prepare`;
     const spec = { subject: "integration", resolution: 1 };
     const identity: string = `sha256:${createHash("sha256")
       .update(JSON.stringify(spec))
@@ -105,7 +101,6 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         method: "POST",
         headers: { ...headers, ...extra },
         body: JSON.stringify({
-          version: "v1",
           identity,
           entry: "src/executable/subjects.ts",
           spec,
@@ -123,7 +118,6 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       403,
     );
     assert.equal((await fetch(prepareUrl, { headers })).status, 405);
-    assert.equal((await postPrepare({ version: "v0" })).status, 400);
     assert.equal(
       (await postPrepare({ identity: `sha256:${"z".repeat(64)}` })).status,
       400,
@@ -134,7 +128,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     assert.equal(typeof (await missingExport.json()).error, "string");
     assert.equal(
       (
-        await fetch(`${base}/__automovie/human-skin/v1/${identity.slice(7)}`, {
+        await fetch(`${base}/__automovie/archive/skin/${identity.slice(7)}`, {
           headers,
         })
       ).status,
@@ -161,7 +155,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       try {
         const bareOrigin: string = new URL(barePage.url).origin;
         const bareRefused: Response = await fetch(
-          `${bareOrigin}/__automovie/human-skin/prepare`,
+          `${bareOrigin}/__automovie/archive/skin/prepare`,
           {
             method: "POST",
             headers: {
@@ -169,7 +163,6 @@ export async function test_e2e_human_skin_store(): Promise<void> {
               Origin: bareOrigin,
             },
             body: JSON.stringify({
-              version: "v1",
               identity,
               entry: "subjects.ts",
               spec,
@@ -190,9 +183,13 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     // outside Chromium, the host verifies and publishes the archive, and
     // independent preparations of one input are bit-identical.
     const hostRoot: string = path.join(repositoryRoot(), "packages", "host");
-    const childVersions: readonly string[] = ["v999999998", "v999999999"];
-    const locateChild = await AutoMovieHostPage.skinArchiveLocator(hostRoot);
-    const childStore = (version: string): string => locateChild(version, identity.slice(7));
+    // An input of its own keeps each run apart in the package's cache.
+    const childSpec = { ...spec, run: key };
+    const childIdentity: string = `sha256:${createHash("sha256")
+      .update(JSON.stringify(childSpec))
+      .digest("hex")}`;
+    const locateChild = await AutoMovieHostPage.archiveLocator(hostRoot, "skin");
+    const childFile: string = locateChild(childIdentity.slice(7));
     const childPage: AutoMovieHostInspect.IServedPage =
       await AutoMovieHostInspect.servePage({
         root: hostRoot,
@@ -228,65 +225,60 @@ export async function test_e2e_human_skin_store(): Promise<void> {
           "omitHumanSkinFixture.ts",
         ),
       );
-      const expected: Buffer = createSkinArchiveFixture(
-        identity,
-        7,
-        childVersions[1]!.slice(1),
-      );
+      const expected: Buffer = createSkinArchiveFixture(childIdentity);
       const childBase: string = new URL(childPage.url).origin;
-      const childPrepareUrl: string = `${childBase}/__automovie/human-skin/prepare`;
+      const childPrepareUrl: string = `${childBase}/__automovie/archive/skin/prepare`;
       const childPost = (fields: Record<string, unknown>): Promise<Response> =>
         fetch(childPrepareUrl, {
           method: "POST",
           headers: childHeaders,
           body: JSON.stringify({
-            version: childVersions[1],
-            identity,
+            identity: childIdentity,
             entry,
-            spec: { skinSpec: spec, version: childVersions[1]!.slice(1) },
+            spec: childSpec,
             ...fields,
           }),
         });
       // A failing entry answers 500 and an entry without a prepare export
       // 501; neither stores anything.
       assert.equal((await childPost({ spec: { mode: "fail" } })).status, 500);
-      assert.equal(existsSync(childStore(childVersions[1])), false);
+      assert.equal(existsSync(childFile), false);
       assert.equal((await childPost({ entry: omit })).status, 501);
-      assert.equal(existsSync(childStore(childVersions[1])), false);
+      assert.equal(existsSync(childFile), false);
       const cold: Response = await childPost({});
       assert.equal(cold.status, 200);
       assert.deepEqual(await cold.json(), {
-        identity,
+        identity: childIdentity,
         bytes: expected.byteLength,
         source: "prepared",
       });
-      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
+      assert.deepEqual(await readFile(childFile), expected);
       const repeat: Response = await childPost({});
       assert.deepEqual(await repeat.json(), {
-        identity,
+        identity: childIdentity,
         bytes: expected.byteLength,
         source: "hit",
       });
-      await rm(childStore(childVersions[1]), { force: true });
+      await rm(childFile, { force: true });
       assert.equal((await childPost({})).status, 200);
-      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
+      assert.deepEqual(await readFile(childFile), expected);
       // Corrupt-file recovery: replace: true rebuilds and atomically overwrites
       // a valid-sized damaged archive on disk instead of hitting it.
       await writeFile(
-        childStore(childVersions[1]),
+        childFile,
         Buffer.alloc(expected.byteLength, 0x55),
       );
       const replaced: Response = await childPost({ replace: true });
       assert.equal(replaced.status, 200);
       assert.deepEqual(await replaced.json(), {
-        identity,
+        identity: childIdentity,
         bytes: expected.byteLength,
         source: "prepared",
       });
-      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
+      assert.deepEqual(await readFile(childFile), expected);
       // The browser path serves what the child stored.
       const nodeServed: Response = await fetch(
-        `${childBase}/__automovie/human-skin/${childVersions[1]}/${identity.slice(7)}`,
+        `${childBase}/__automovie/archive/skin/${childIdentity.slice(7)}`,
         { headers: childHeaders },
       );
       assert.equal(nodeServed.status, 200);
@@ -294,46 +286,17 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         new Uint8Array(await nodeServed.arrayBuffer()),
         new Uint8Array(expected),
       );
-      // Version isolation: under another version the same identity prepares
-      // anew rather than hitting the stored archive.
-      const isolated: Response = await childPost({
-        version: childVersions[0],
-        spec: { skinSpec: spec, version: childVersions[0]!.slice(1) },
-      });
-      assert.deepEqual(
-        await readFile(childStore(childVersions[0])),
-        createSkinArchiveFixture(identity, 7, childVersions[0]!.slice(1)),
-      );
-      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
-      assert.deepEqual(await isolated.json(), {
-        identity,
-        bytes: expected.byteLength,
-        source: "prepared",
-      });
     } finally {
       try {
         await childPage.close();
       } finally {
-        for (const version of childVersions)
-          await rm(path.dirname(childStore(version)), {
-            recursive: true,
-            force: true,
-          });
+        await rm(childFile, { force: true });
       }
     }
-    const script: string = (
-      await build({
-        entryPoints: [
-          path.join(root, "src/internal/test/skin-rig/loadHumanSkinTube.ts"),
-        ],
-        platform: "browser",
-        format: "iife",
-        globalName: "Tube",
-        bundle: true,
-        write: false,
-        define: { "process.env.NODE_ENV": '"production"' },
-      })
-    ).outputFiles[0]!.text;
+    const script: string = await bundleForBrowser(
+      path.join(root, "src/internal/test/skin-rig/loadHumanSkinTube.ts"),
+      "Tube",
+    );
     const browser: Browser = await chromium.launch();
     const storedFiles: Set<string> = new Set();
     try {
@@ -350,12 +313,12 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       const uploads: number[] = [];
       tab.on("request", (request: Request): void => {
         const match: RegExpExecArray | null =
-          /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
+          /^\/__automovie\/archive\/skin\/([0-9a-f]{64})$/u.exec(
             new URL(request.url()).pathname,
           );
         if (match === null) return;
         if (request.method() === "PUT") {
-          storedFiles.add(locate(match[1]!, match[2]!));
+          storedFiles.add(locate(match[1]!));
           uploads.push(request.postDataBuffer()?.byteLength ?? 0);
         }
       });
@@ -365,10 +328,10 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       tab.on("response", (response): void => {
         if (response.status() !== 200) return;
         const match: RegExpExecArray | null =
-          /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
+          /^\/__automovie\/archive\/skin\/([0-9a-f]{64})$/u.exec(
             new URL(response.url()).pathname,
           );
-        if (match !== null) storedFiles.add(locate(match[1]!, match[2]!));
+        if (match !== null) storedFiles.add(locate(match[1]!));
       });
       const [hostCoordinates, hostStages]: [number, number] =
         await tab.evaluate<[number, number]>(loadHostTube);

@@ -1,15 +1,19 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
-import { SOLID_JOIN_CONTINUITY } from "./SOLID_JOIN_CONTINUITY";
-import { settleSolidBlendColumn } from "./settleSolidBlendColumn";
-import { solidRibbonFromJet } from "./solidRibbonFromJet";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
 import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
 import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
+import { SOLID_JOIN_CONTINUITY } from "./SOLID_JOIN_CONTINUITY";
+import { settleSolidBlendColumn } from "./settleSolidBlendColumn";
+import { solidRibbonFromJet } from "./solidRibbonFromJet";
 
 /**
  * Build host-first and part-last ribbons scaled to their chord.
@@ -61,14 +65,27 @@ export function solidJoinRibbons(
   const bv1: number = b.v[1];
   const bv2: number = b.v[2];
   const ori: number = host.orientation;
-  const start: IAutoMovieBlendCrossJet = solidRibbonFromJet(b, -rail.across[0], -rail.across[1], chord / hostSpeed);
-  const end: IAutoMovieBlendCrossJet = solidRibbonFromJet(a, rail.partAcross[0], rail.partAcross[1], chord / partSpeed);
+  const start: IAutoMovieBlendCrossJet = solidRibbonFromJet(
+    b,
+    -rail.across[0],
+    -rail.across[1],
+    chord / hostSpeed,
+  );
+  const end: IAutoMovieBlendCrossJet = solidRibbonFromJet(
+    a,
+    rail.partAcross[0],
+    rail.partAcross[1],
+    chord / partSpeed,
+  );
   const outward: AutoMovieVector3Tuple = [
     (bu1 * bv2 - bu2 * bv1) * ori,
     (bu2 * bv0 - bu0 * bv2) * ori,
     (bu0 * bv1 - bu1 * bv0) * ori,
   ];
-  const settled: IAutoMovieBlendColumn = settleSolidBlendColumn({ start, end }, continuity);
+  const settled: IAutoMovieBlendColumn = settleSolidBlendColumn(
+    { start, end },
+    continuity,
+  );
   return {
     success: true,
     value: {

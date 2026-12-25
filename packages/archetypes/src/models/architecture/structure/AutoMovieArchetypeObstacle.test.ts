@@ -4,7 +4,7 @@ import { OBSTACLE_INPUTS } from "../../../executable/cases/internal/OBSTACLE_INP
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCrosstie } from "./AutoMovieArchetypeCrosstie";
 import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarrier";
@@ -18,13 +18,12 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 function own(kind: AutoMovieArchetypeObstacle.Kind, seed: number) {
-  const location = { file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 19, column: 3 };
   switch (kind) {
-    case "crosstie": return AutoMovieArchetypeCrosstie.create({ location, ...OBSTACLE_INPUTS.crosstie }, seed);
-    case "sandbag": return AutoMovieArchetypeSandbag.create({ location, ...OBSTACLE_INPUTS.sandbag }, seed);
-    case "jerseyBarrier": return AutoMovieArchetypeJerseyBarrier.create({ location }, seed);
-    case "crowdBarrier": return AutoMovieArchetypeCrowdBarrier.create({ location, ...OBSTACLE_INPUTS.crowdBarrier }, seed);
-    case "ropeAndPosts": return AutoMovieArchetypeRopeStanchions.create({ location, ...OBSTACLE_INPUTS.ropeAndPosts }, seed);
+    case "crosstie": return AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie }, seed);
+    case "sandbag": return AutoMovieArchetypeSandbag.create({ ...OBSTACLE_INPUTS.sandbag }, seed);
+    case "jerseyBarrier": return AutoMovieArchetypeJerseyBarrier.create({}, seed);
+    case "crowdBarrier": return AutoMovieArchetypeCrowdBarrier.create({ ...OBSTACLE_INPUTS.crowdBarrier }, seed);
+    case "ropeAndPosts": return AutoMovieArchetypeRopeStanchions.create({ ...OBSTACLE_INPUTS.ropeAndPosts }, seed);
   }
 }
 
@@ -41,20 +40,15 @@ test("each saved obstacle reproduces the physical model of its own producer", ()
   for (const kind of AutoMovieArchetypeObstacle.KINDS)
     for (const seed of [1, 7]) {
       const chosen = AutoMovieArchetypeObstacle.create({
-        location: { file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 40, column: 22 },
         kind, ...OBSTACLE_INPUTS[kind],
       }, seed);
       assert.deepEqual(body(chosen), body(own(kind, seed)), `${kind}@${seed}`);
     }
 });
 
-const LOCATION = {
-  file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 51, column: 7,
-} as const;
-
 test("saws a crosstie to its author's own section and length", () => {
   const { bounds } = body(AutoMovieArchetypeCrosstie.create({
-    location: LOCATION, mass: 90, height: 0.2, width: 0.24, length: 2.6,
+    mass: 90, height: 0.2, width: 0.24, length: 2.6,
   }));
   const span = (axis: "x" | "y" | "z"): number => bounds.max[axis] - bounds.min[axis];
   for (const [axis, size] of [["x", 2.6], ["y", 0.2], ["z", 0.24]] as const)
@@ -63,7 +57,7 @@ test("saws a crosstie to its author's own section and length", () => {
 
 test("casts a barrier to its author's own size and reports one whose faces do not fit", () => {
   const barrier = (size: { height: number; width: number }) =>
-    AutoMovieArchetypeJerseyBarrier.create({ location: LOCATION, ...size }, 1);
+    AutoMovieArchetypeJerseyBarrier.create({ ...size }, 1);
   const { bounds } = body(barrier({ height: 1.1, width: 0.7 }));
   assert.ok(Math.abs(bounds.max.y - bounds.min.y - 1.1) <= 1e-12);
   assertArchetypeFault(barrier({ height: 0.3, width: 0.7 }), /upper faces rise/);
@@ -72,7 +66,6 @@ test("casts a barrier to its author's own size and reports one whose faces do no
 
 test("reports a foreign dimension and a missing mass independently", () => {
   const built = compiler.model.compile(AutoMovieArchetypeObstacle.create({
-    location: { file: "src/models/architecture/structure/AutoMovieArchetypeObstacle.test.ts", line: 49, column: 40 },
     kind: "sandbag", ropeDiameter: 0.03,
   }, 1));
   const faults = requireDrawnFaults(built);

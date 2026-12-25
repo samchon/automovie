@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
@@ -10,7 +13,9 @@ import { parseHumanDocument } from "./parseHumanDocument";
 export function restoreHumanParameters(
   identity: string,
 ): IAutoMovieResult<AutoMovieHumanParameters.IAdmission, IAutoMovieHumanError, null> {
-  const parsed: IAutoMovieResult<unknown, IAutoMovieHumanError, null> = parseHumanDocument(identity);
+  const parsed: IAutoMovieResult<unknown, IAutoMovieHumanError, null> = parseHumanDocument(
+    identity,
+  );
   if (!parsed.success) return parsed;
   const input: unknown = parsed.value;
   if (typeof input !== "object" || input === null || Array.isArray(input))
@@ -21,10 +26,16 @@ export function restoreHumanParameters(
       "syntax", "$.schema", `schema ${HUMAN_PARAMETER_SCHEMA_VERSION}`,
       "The measurement schema is missing or incompatible.",
     ));
-  const admission: ReturnType<typeof admitHumanParameters> = admitHumanParameters(envelope.parameters, true, envelope);
+  const admission: ReturnType<typeof admitHumanParameters> = admitHumanParameters(
+    envelope.parameters,
+    true,
+    envelope,
+  );
   return admission.success ? admission : refuse(...admission.errors);
 
-  function refuse(...errors: readonly IAutoMovieHumanError[]): IAutoMovieResult.IFailure<null, IAutoMovieHumanError> {
+  function refuse(
+    ...errors: readonly IAutoMovieHumanError[]
+  ): IAutoMovieResult.IFailure<null, IAutoMovieHumanError> {
     return { success: false, value: null, errors };
   }
 }

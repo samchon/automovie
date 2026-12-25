@@ -8,11 +8,19 @@ const MODELS: Readonly<Record<IRecoveryPhotoLensModel.Id, IRecoveryPhotoLensMode
   pinhole: {
     coefficients: [],
     straight: true,
-    distort: (x: number, y: number, _: readonly number[], out: AutoMovieVector2Tuple): void => {
+    distort: (
+      x: number,
+      y: number,
+      _: readonly number[],
+      out: AutoMovieVector2Tuple,
+    ): void => {
       out[0] = x;
       out[1] = y;
     },
-    differentiate: (): IRecoveryPhotoLensModel.IDerivative => ({ ray: [1, 0, 0, 1], coefficients: [[], []] }),
+    differentiate: (): IRecoveryPhotoLensModel.IDerivative => ({
+      ray: [1, 0, 0, 1],
+      coefficients: [[], []],
+    }),
     slope: (radius: number): number => (radius >= 0 ? 1 : 0),
   },
   brown: createBrownPhotoLensModel(2),

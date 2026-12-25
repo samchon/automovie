@@ -3,10 +3,10 @@ import type {
   IAutoMovieProductionCheck,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import type { SpawnSyncReturns } from "node:child_process";
 import * as path from "node:path";
+
+import { sdkCommand } from "./internal/sdkCommand";
 
 /**
  * An installed production checks a delivery camera from its authored module.
@@ -14,27 +14,11 @@ import * as path from "node:path";
  * stage retains the measured blocker, time window and subject projection.
  */
 export function test_sdk_camera_precheck(): void {
-  const root: string = process.cwd();
-  const entry: string = path.join(
-    "test",
-    "features",
-    "sdk",
-    "internal",
-    "cameraPrecheckTargets.ts",
-  );
-  const manifest: string = createRequire(path.join(root, "package.json")).resolve(
-    "automovie/package.json",
-  );
-  const { bin }: { bin: { automovie: string } } = JSON.parse(
-    readFileSync(manifest, "utf8"),
-  );
-  const result: SpawnSyncReturns<string> = spawnSync(
-    process.execPath,
-    [
-      path.resolve(path.dirname(manifest), bin.automovie),
+  const result: SpawnSyncReturns<string> = sdkCommand({
+    args: [
       "check",
       "--module",
-      entry,
+      path.join(sdkCommand.MODULES, "cameraPrecheckTargets.ts"),
       "--subject",
       "court",
       "--only",
@@ -44,23 +28,8 @@ export function test_sdk_camera_precheck(): void {
       "staging",
       "--json",
     ],
-    {
-      cwd: root,
-      env: {
-        ...process.env,
-        NODE_OPTIONS: undefined,
-        CHROME_PATH: path.join(
-          root,
-          path.dirname(entry),
-          "unavailable-chromium",
-        ),
-      },
-      encoding: "utf8",
-      timeout: 20_000,
-      windowsHide: true,
-    },
-  );
-  assert.ifError(result.error);
+    browser: false,
+  });
   assert.equal(result.status, 1, result.stderr);
   const report: IAutoMovieProductionCheck.IReport = JSON.parse(result.stdout);
   assert.equal(report.blocked, true);

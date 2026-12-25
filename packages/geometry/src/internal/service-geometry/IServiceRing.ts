@@ -1,4 +1,7 @@
-import type { IAutoMovieOrientedPlane, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieOrientedPlane,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The outline of a run at one point of its route. */
 export interface IServiceRing {

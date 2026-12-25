@@ -1,15 +1,16 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
-import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
@@ -19,6 +20,7 @@ import { laidOn } from "./laidOn";
 import { palmsMeet } from "./palmsMeet";
 import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * Two or three persons who walk side by side and hold each other: hand in hand, arm in arm, one who
@@ -44,22 +46,22 @@ export function walkTogetherCases(): readonly IStagedCase[] {
     ...(["right", "left"] as const).flatMap((side) => {
       const suffix: string = side === "right" ? "" : "-left";
       // The far hand of the helper takes the near forearm, and the near one lies on the back.
-      const [near, far]: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = side === "right" ? ["left", "right"] : ["right", "left"];
+      const [near, far]: readonly [AutoMovieBodySide, AutoMovieBodySide] = side === "right" ? ["left", "right"] : ["right", "left"];
       return [
-        walked(`social-act-walk-alone${suffix}`, { others: [{ id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 } }], holds: [takes("b", far, "a", `${side}Forearm`), lies(["b", `${near}Palm`], ["a", "lowerBack"], 60)] }),
+        walked(`social-act-walk-alone${suffix}`, { others: [{ id: "b", at: { x: 0.45 * outOf(side), y: 0, z: 0 } }], holds: [takes("b", far, "a", `${side}Forearm`), lies(["b", `${near}Palm`], ["a", "lowerBack"], 60)] }),
         escorted(`collaboration-escort${suffix}`, side, [takes("b", far, "a", `${side}Elbow`), lies(["b", `${near}Palm`], ["a", "upperBack"], 60)]),
       ];
     }),
   ];
 }
 
-type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
+type IHolds = AutoMovieMotionGrappling.IHold["holds"];
 
 /** A palm that lies somewhere, and one whose fingers close there too. */
 function lies(end: laidOn.ISkin, on: laidOn.ISkin, tilt: number): AutoMovieMotionClosing.IGrip {
   return { grip: laidOn(end, on, { tilt }), closes: null };
 }
-function takes(person: string, side: AutoMovieHumanSide, whom: string, site: string): AutoMovieMotionClosing.IGrip {
+function takes(person: string, side: AutoMovieBodySide, whom: string, site: string): AutoMovieMotionClosing.IGrip {
   return { grip: laidOn([person, `${side}Palm`], [whom, site], { tilt: 60 }), closes: graspOf({ person, side, on: whom }) };
 }
 
@@ -82,7 +84,7 @@ function walked(name: string, { others, holds, step = 0.36, steps = 6, inStep = 
   return companyCase(name, {
     seconds: 0.3 + 0.7 + 0.1 + goesAlong.lasts(way) + 0.6, persons: everybody.map((person) => ({ ...person, moves: true })),
     does: () => [
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds, arrives: 0.7, loads: 0.1, lasts: goesAlong.lasts(way), stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds, arrives: 0.7, loads: 0.1, lasts: goesAlong.lasts(way), stance: UNSTATED, returns: [] }),
       ...everybody.flatMap(({ id }, index) => [
         standsUntil(id, at("holds/closed")),
         // Inner foot with inner foot, unless they go in step.
@@ -94,21 +96,19 @@ function walked(name: string, { others, holds, step = 0.36, steps = 6, inStep = 
 }
 
 /** One leads the other one by the elbow, with a palm between the shoulders. */
-function escorted(name: string, side: AutoMovieHumanSide, holds: IHolds): IStagedCase {
+function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStagedCase {
   const gait = { step: 0.3, seconds: 0.5, steps: 6 } as const;
   return companyCase(name, {
-    seconds: 0.3 + 0.7 + 0.1 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 }, moves: true }],
+    seconds: 0.3 + 0.7 + 0.1 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0.45 * outOf(side), y: 0, z: 0 }, moves: true }],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("leads/closed"))),
-      AutoMovieMotionHostage.hold({
-        id: "leads", location: here(), from: at(STAGE_START.id, 0.3), holds, arrives: 0.7, loads: 0.1, stance: UNSTATED, returns: [], points: null,
-        moves: { type: "walks", steps: [gaitOf(gait), gaitOf({ ...gait, person: "b" })] },
-      }),
+      AutoMovieMotionGrappling.hold({ id: "leads", location: here(), from: BEGIN, holds, arrives: 0.7, loads: 0.1, lasts: at("b walks/end"), stance: UNSTATED, returns: [] }),
+      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
       ...["a", "b"].map((person) => gone(person, "leads/leaves", 1.5)),
     ],
   });
 }
 
 function gone(person: string, when: string, metres: number): ReturnType<typeof promised> {
-  return promised(`${person} has gone the way`, here(), at(when), { type: "distance", from: held(onPart(person), STAGE_START), to: onPart(person), along: AXES.ahead }, { least: metres });
+  return seen.moved(onPart(person), STAGE_START.id, when, { least: metres }, AXES.ahead);
 }

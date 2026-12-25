@@ -1,8 +1,14 @@
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Bollard. */
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { createBollardArchetype } from "../../../internal/street-fixtures/createBollardArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
+
+/** Declares a steel bollard on the ground. */
 export namespace AutoMovieArchetypeBollard {
   /**
    * A ground-standing steel bollard with a shaft grip and a top surface.
@@ -36,7 +42,7 @@ export namespace AutoMovieArchetypeBollard {
    * - `R-1007-08`: an 8.625 in pipe, 200 lb.
    * - `R-1007-10`: a 10.750 in pipe, 284 lb.
    */
-  export type Model = "R-1007-04" | "R-1007-06" | "R-1007-08" | "R-1007-10";
+  export type Model = keyof typeof STREET_FIXTURE_MODELS.bollard;
 
   /**
    * The affordance ids:
@@ -64,15 +70,21 @@ export namespace AutoMovieArchetypeBollard {
    */
   export type Dimension = "diameter" | "height" | "mass";
 
+  /** The parts whose color an author may choose: the pipe. */
+  export type Colored = "shaft";
+
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
    * pipe diameter and mass.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The measured pipe model, drawn from the seed when omitted. */
     model?: Model;
@@ -82,4 +94,9 @@ export namespace AutoMovieArchetypeBollard {
      */
     source?: "published" | "specimen";
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(STREET_FIXTURE_MODELS.bollard),
+  } as const;
 }

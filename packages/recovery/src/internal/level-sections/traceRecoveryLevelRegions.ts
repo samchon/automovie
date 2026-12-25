@@ -42,7 +42,11 @@ export function traceRecoveryLevelRegions(
         let best: number = 0;
         if (previous !== undefined)
           for (let i: number = 1; i < nexts.length; i++)
-            if (turn(previous, point, nexts[i]!) > turn(previous, point, nexts[best]!)) best = i;
+            if (
+              turn(previous, point, nexts[i]!) >
+              turn(previous, point, nexts[best]!)
+            )
+              best = i;
         const [next] = nexts.splice(best, 1) as [number];
         previous = point;
         point = next;
@@ -60,33 +64,52 @@ export function traceRecoveryLevelRegions(
         } else path.push(point);
       }
     }
-  cycles.sort((a: ICycle, b: ICycle): number => Math.abs(b.area) - Math.abs(a.area));
+  cycles.sort(
+    (a: ICycle, b: ICycle): number => Math.abs(b.area) - Math.abs(a.area),
+  );
   const parents: number[] = cycles.map((cycle: ICycle, i: number): number => {
-    for (let j: number = i - 1; j >= 0; j--) if (contains(cycles[j]!, cycle)) return j;
+    for (let j: number = i - 1; j >= 0; j--)
+      if (contains(cycles[j]!, cycle)) return j;
     return -1;
   });
   const depth: number[] = [];
   for (const [i, { area }] of cycles.entries())
     depth.push((parents[i]! < 0 ? 0 : depth[parents[i]!]!) + Math.sign(area));
-  return cycles.flatMap(({ points }: ICycle, i: number): IRecoveryLevelRegion[] =>
-    depth[i] === 0
-      ? []
-      : [{
-          outer: points,
-          holes: cycles.flatMap((hole: ICycle, j: number): number[][] => (parents[j] === i ? [hole.points] : [])),
-          upward: depth[i]! > 0,
-        }],
+  return cycles.flatMap(
+    ({ points }: ICycle, i: number): IRecoveryLevelRegion[] =>
+      depth[i] === 0
+        ? []
+        : [
+            {
+              outer: points,
+              holes: cycles.flatMap(
+                (hole: ICycle, j: number): number[][] => (parents[j] === i
+                  ? [hole.points]
+                  : []),
+              ),
+              upward: depth[i]! > 0,
+            },
+          ],
   );
   function contains(outer: ICycle, inner: ICycle): boolean {
     const own: Set<number> = new Set(outer.points);
-    const probe: number | undefined = inner.points.find((p: number): boolean => !own.has(p));
+    const probe: number | undefined = inner.points.find(
+      (p: number): boolean => !own.has(p),
+    );
     if (probe === undefined) return false;
     const [x, y]: Readonly<AutoMovieVector2Tuple> = at(probe);
     let inside: boolean = false;
     for (let i: number = 0; i < outer.points.length; i++) {
       const [ax, ay]: Readonly<AutoMovieVector2Tuple> = at(outer.points[i]!),
-        [bx, by]: Readonly<AutoMovieVector2Tuple> = at(outer.points[(i + 1) % outer.points.length]!);
-      if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside;
+        [bx, by]: Readonly<AutoMovieVector2Tuple> = at(
+          outer.points[(i + 1) % outer.points.length]!,
+        );
+      if (ay > y !== by > y && x < ax + ((y -
+        ay) /
+        (by -
+        ay)) * (bx -
+        ax))
+        inside = !inside;
     }
     return inside;
   }

@@ -7,7 +7,10 @@ import { editShader } from "../shader-program/editShader";
  */
 export function reliefWeightVertex(vertexShader: string): string {
   return editShader(vertexShader, [
-    { place: "common", after: "attribute float reliefWeight;\nvarying float vReliefWeight;" },
+    {
+      place: "common",
+      after: "attribute float reliefWeight;\nvarying float vReliefWeight;",
+    },
     { place: "begin_vertex", after: "vReliefWeight = reliefWeight;" },
   ]);
 }

@@ -15,7 +15,9 @@ import type { IReaders } from "./IReaders";
  * @throws An assertion if a program is missing or is of another version.
  */
 export async function openReaders(): Promise<IReaders> {
-  const readers: readonly IReader[] = JSON.parse(await readFile(path.join(__dirname, "readers.json"), "utf8"));
+  const readers: readonly IReader[] = JSON.parse(
+    await readFile(path.join(__dirname, "readers.json"), "utf8"),
+  );
   const opened: ReadonlyMap<string, IOpened> = new Map(await Promise.all(
     readers.map(async (reader: IReader): Promise<[string, IOpened]> => [reader.name, await openReader(reader)]),
   ));
@@ -24,7 +26,9 @@ export async function openReaders(): Promise<IReaders> {
   return {
     blender: blender.executable,
     godot: godot.executable,
-    recipient: [...opened.values()].map(({ title }: IOpened): string => title).join(" and "),
+    recipient: [...opened.values()].map(({ title }: IOpened): string => title).join(
+      " and ",
+    ),
   };
 }
 
@@ -40,15 +44,25 @@ interface IOpened {
   readonly title: string;
 }
 
-async function openReader({ name, version, variable, versionArguments }: IReader): Promise<IOpened> {
+async function openReader(
+  { name, version, variable, versionArguments }: IReader,
+): Promise<IOpened> {
   const executable: string | undefined = process.env[variable];
   assert.ok(executable, `${variable} must name ${name} ${version}.`);
-  const { stdout }: { stdout: string } = await promisify(execFile)(executable, [...versionArguments], {
-    encoding: "utf8", timeout: 30000, killSignal: "SIGKILL",
-  });
+  const { stdout }: { stdout: string } = await promisify(execFile)(
+    executable,
+    [...versionArguments],
+    {
+      encoding: "utf8",
+      timeout: 30000,
+      killSignal: "SIGKILL",
+    },
+  );
   const answer: string | undefined = /\d+\.\w+(?:\.\w+)*/u.exec(stdout)?.[0];
   const parts: number = version.split(".").length;
-  const started: string | undefined = answer?.split(".").slice(0, parts).join(".");
+  const started: string | undefined = answer?.split(".").slice(0, parts).join(
+    ".",
+  );
   assert.equal(started, version, `${name} answers ${stdout.trim()}`);
   return { executable, title: `${name} ${started}` };
 }

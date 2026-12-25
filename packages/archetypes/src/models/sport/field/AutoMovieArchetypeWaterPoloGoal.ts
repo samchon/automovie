@@ -1,23 +1,25 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_BUILD } from "../../../internal/field-and-court/WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_UNITS } from "../../../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../../../internal/field-and-court/createWaterPoloGoalArchetype";
+import type { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 
-/** Constructs the water polo goal archetype from its recipe. */
+/** A floating water polo goal with its frame, floats and net. */
 export namespace AutoMovieArchetypeWaterPoloGoal {
   /**
    * One floating water polo goal for deep water. The front of the aperture is Z
    * = 0, the waterline is Y = 0 and the playing area lies along +Z. The
    * recorded goal mouth is the inside opening from water to crossbar, without
    * counting the posts or the net. Frame and aperture dimensions follow the
-   * federation. The net, its stays and the floats are `build`.
+   * federation. The net, its stays and the floats are `build`. The net's cords are
+   * stiff; with a measured `mesh` the netting hangs limp and gives under a ball.
    *
    * @param params The pocket's depth and the goal's mass; the rules fix the rest.
    * @param seed The draw's seed.
@@ -37,11 +39,44 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
    * The affordance id `mouth`: the scoring opening in the goal's front plane `Z
    * = 0`, an unrotated frame at the waterline midway between the posts. The
    * opening is the inside `width` along `X` and the inside `height` from the
-   * water to the crossbar, without the posts.
+   * water to the crossbar, without the posts. With a measured `mesh` the `Hem` ids
+   * say where the netting is tied.
    */
-  export type Affordance = "mouth";
-  /** Inside mouth width and height, post section, cleared pocket depth and mass. */
-  export type Dimension = "width" | "height" | "bar" | "depth" | "mass";
+  export type Affordance = "mouth" | Hem;
+
+  /**
+   * The edges at which the netting is tied: under the crossbar and at the rail behind
+   * it, and on each side at the post, the top stay and the rear stay.
+   */
+  export type Hem =
+    | "hemCrossbar"
+    | "hemRail"
+    | `hem${"Post" | "Top" | "Rear"}${"Left" | "Right"}`;
+
+  /**
+   * Inside mouth width and height, post section, cleared pocket depth and mass. With a
+   * `mesh`, `drop`, `run` and `slope` are how far its top falls to the rear, how
+   * far it runs back and its length, worked out from the others.
+   */
+  export type Dimension =
+    | "width"
+    | "height"
+    | "bar"
+    | "depth"
+    | "mass"
+    | "drop"
+    | "run"
+    | "slope";
+
+  /** What was measured of the netting. */
+  export interface IMesh extends AutoMovieArchetypeFieldGoal.IMesh {
+    /**
+     * The width of one mesh, metres. `rows` and `columns` are not read then.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch: number;
+  }
 
   /** The goal behind its mouth, metres and counts. */
   export interface IBuild {
@@ -65,12 +100,17 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     cord: number;
   }
 
-  /** The stock build: all of it is authored. */
+  /** The stock build. The sizes are estimates that an author can state over. */
   export const BUILD: Readonly<IBuild> = WATER_POLO_GOAL_BUILD;
 
   /** The author states the pocket's depth and the mass. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "drop" | "run" | "slope">, number>
+  > {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"frame" | "net", string>>>;
 
     /**
      * The clear pocket behind the mouth, metres.
@@ -91,6 +131,9 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
 
+    /** What was measured of the netting. Absent, its cords are stiff. */
+    mesh?: IMesh;
+
     /** The model's id, unique in a scene; `waterPoloGoal` when absent. */
     id?: string;
   }
@@ -100,6 +143,6 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_GOAL_UNITS;
   /** The opening and the bar section the rules fix. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     WATER_POLO_GOAL_BANDS;
 }

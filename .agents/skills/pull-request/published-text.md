@@ -11,6 +11,6 @@ Commits, issues, pull requests and comments never name:
 
 Close a resolved issue as soon as its fix is committed and verified by passing tests or CI, without waiting for the pull request to merge. Cite the pull request, resolving commit SHA and passing check run in the closing comment. Reopen an issue if its fix is reverted or regresses.
 
-Keep an issue open while its checks fail, its verification is incomplete, its acceptance requires unpassed visual still or bake inspection, or it is an umbrella tracker with open child issues.
+Keep an issue open while its checks fail, its verification is incomplete, its acceptance requires a visual inspection it has not passed, or it is an umbrella tracker with open child issues.
 
 When an issue's acceptance needs the merged result, end its resolving commit with `Close #n: <title>` instead, and confirm before merging that its fix remains.

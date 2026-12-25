@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
 import { humanBranches } from "./humanBranches";
 import { humanFinding } from "./humanFinding";
 
@@ -22,15 +23,28 @@ export function humanBoneObservations(
   const indices = new Map<Joint, number>();
   const centers = new Map<Joint, Point>();
   const observations: IAutoMovieHumanInput.IObservation[] = [];
-  function refuse(path: (string | number)[], expected: string, reason: string): void {
-    errors.push(humanFinding("human.skeleton", "range", ["bones", posture, ...path], expected, reason));
+  function refuse(
+    path: (string | number)[],
+    expected: string,
+    reason: string,
+  ): void {
+    errors.push(
+      humanFinding(
+        "human.skeleton",
+        "range",
+        ["bones", posture, ...path],
+        expected,
+        reason,
+      ),
+    );
   }
   for (const [index, row] of rows.entries()) {
     if (!row || typeof row.joint !== "string") {
       refuse([index, "joint"], "a named anatomical station", "Missing joint.");
       continue;
     }
-    if (indices.has(row.joint)) refuse([index, "joint"], "one station per pivot", `Duplicate ${row.joint}.`);
+    if (indices.has(row.joint))
+      refuse([index, "joint"], "one station per pivot", `Duplicate ${row.joint}.`);
     else indices.set(row.joint, index);
     if (typeof row.source !== "string" || !row.source.trim())
       refuse([index, "source"], "an anatomical source", "Unattributed bone.");
@@ -45,7 +59,8 @@ export function humanBoneObservations(
   humanBranches((_region, _side, parent, groups, end) => {
     let center: Point | undefined;
     for (const [slot, group] of groups.entries()) {
-      const joint = group.find((name) => !name.endsWith("Scapula") && !name.endsWith("Subtalar"))!;
+      // Of coincident controls the one with a channel names the station.
+      const joint = (group.find((name) => !(name in HUMAN_RIDING_JOINTS)) ?? group[0])!;
       const index = indices.get(joint);
       if (index === undefined) {
         refuse([], `a directed station for ${joint}`, "Incomplete anatomical path.");
@@ -57,17 +72,22 @@ export function humanBoneObservations(
       const axis = V.normalize(direction);
       if (!slot) {
         center = centers.get(joint);
-        if (!transverse || !finite(transverse) || V.equals(V.cross(axis, transverse), ZERO))
+        if (
+          !transverse || !finite(transverse) || V.equals(V.cross(axis, transverse), ZERO)
+        )
           refuse([index, "transverse"], "a transverse datum independent of the path", "Undefined anatomical frame.");
         if (!center) {
           const origin = parent === null ? ZERO : centers.get(parent);
-          if (!offset) refuse([index, "offset"], "a branch origin", `Missing offset for ${joint}.`);
+          if (!offset)
+            refuse([index, "offset"], "a branch origin", `Missing offset for ${joint}.`);
           if (origin && offset) center = V.add(origin, offset);
         } else if (offset)
           refuse([index, "offset"], "only the preceding endpoint", `${joint} already follows its parent.`);
       } else {
-        if (offset) refuse([index, "offset"], "only the preceding endpoint", "A continuation cannot override its parent length.");
-        if (transverse) refuse([index, "transverse"], "a datum at the branch start only", "The path transports its initial frame.");
+        if (offset)
+          refuse([index, "offset"], "only the preceding endpoint", "A continuation cannot override its parent length.");
+        if (transverse)
+          refuse([index, "transverse"], "a datum at the branch start only", "The path transports its initial frame.");
       }
       if (!center) continue;
       const toward: Point = V.addScaled(center, axis, length);
@@ -89,9 +109,14 @@ export function humanBoneObservations(
   });
   for (const index of indices.values())
     refuse([index, "joint"], "one anatomical station per pivot", "Unknown or coincident control.");
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: observations };
+  return errors.length
+    ? { success: false, value: null, errors }
+    : { success: true, value: observations };
 }
 
 function finite(v: Point): boolean {
-  return !!v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+  return !!v &&
+    Number.isFinite(v.x) &&
+    Number.isFinite(v.y) &&
+    Number.isFinite(v.z);
 }

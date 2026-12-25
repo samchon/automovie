@@ -3,8 +3,8 @@ import * as THREE from "three";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IDrawnEdges } from "./IDrawnEdges";
+import type { IHierarchy } from "./IHierarchy";
 import type { IRigidTopologyCache } from "./IRigidTopologyCache";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
 import { buildDrawnEdges } from "./buildDrawnEdges";
 import { buildSurfaceComponents } from "./buildSurfaceComponents";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
@@ -18,7 +18,7 @@ export function readRigidTopologyCache(
   topology: ICollisionTopology,
 ): {
   readonly surface: () => ICollisionTriangleSurface;
-  readonly hierarchy: () => ITriangleHierarchy;
+  readonly hierarchy: () => IHierarchy;
   readonly components: () => Uint32Array;
   readonly representatives: () => Float64Array;
   readonly edges: () => IDrawnEdges;
@@ -42,11 +42,12 @@ export function readRigidTopologyCache(
   }
   return {
     surface: readLocalSurface,
-    hierarchy: (): ITriangleHierarchy =>
+    hierarchy: (): IHierarchy =>
       (entry.localHierarchy ??= buildTriangleHierarchy(readLocalSurface())),
     components: readComponents,
     representatives: (): Float64Array => {
-      if (entry.localRepresentatives !== undefined) return entry.localRepresentatives;
+      if (entry.localRepresentatives !== undefined)
+        return entry.localRepresentatives;
       const components: Uint32Array = readComponents();
       const points: Float64Array = new Float64Array(3 * components.length);
       const point: THREE.Vector3 = new THREE.Vector3();

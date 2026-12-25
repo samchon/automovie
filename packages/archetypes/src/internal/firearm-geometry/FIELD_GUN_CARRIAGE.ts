@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 
 /**
  * The 6-pdr field gun's M1841 carriage, as the 1862 Ordnance Manual gives it
@@ -6,25 +7,8 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * ground at `y = 0`, its axle across `X` at `z = 0`, its muzzle toward `+Z`.
  */
 export const FIELD_GUN_CARRIAGE: Readonly<
-  Record<
-    | "trunnionHeight"
-    | "trunnionBehind"
-    | "trailContact"
-    | "trailEnd"
-    | "plates"
-    | "elevation"
-    | "depression"
-    | "wheel"
-    | "track"
-    | "axle"
-    | "arm"
-    | "tyre"
-    | "spokes"
-    | "mass"
-    | "wheelMass"
-    | "axleMass",
-    number
-  >
+  AutoMovieArchetypeCannon.IFieldGunCarriage &
+    Record<"trunnionHeight" | "wheel" | "track" | "mass", number>
 > = {
   /**
    * The trunnions' axis above the ground, 43.1 in.

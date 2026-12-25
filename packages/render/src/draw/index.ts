@@ -1,4 +1,3 @@
-export * from "./AutoMovieRenderDialogueMouthRecorder";
 export * from "./AutoMovieRenderDraw";
 export * from "./AutoMovieRenderDrawFilm";
 export * from "./AutoMovieRenderDrawGlobals";
@@ -19,6 +18,6 @@ export * from "./IAutoMovieRenderDrawSubject";
 export * from "./IAutoMovieRenderDrawView";
 export * from "./IAutoMovieRenderDrawnVideoProps";
 export type * from "./IAutoMovieRenderMotionTrailSource";
-export type * from "./IAutoMovieRenderTrailChannel";
 export type * from "./IAutoMovieRenderPreviewProps";
 export * from "./IAutoMovieRenderReplaceDrawInspectionProps";
+export type * from "./IAutoMovieRenderTrailChannel";

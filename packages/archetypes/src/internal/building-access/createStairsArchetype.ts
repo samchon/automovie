@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_BUILD } from "./STAIRS_BUILD";
 import { STAIRS_LANDING } from "./STAIRS_LANDING";
@@ -22,7 +21,7 @@ export function createStairsArchetype(
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const { steps, riser, tread, railHeight, railDiameter, landing, mass, rail } = params;
+  const { steps, riser, tread, width, railHeight, railDiameter, landing, mass, rail } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension> = {
     family: "stairs",
     units: STAIRS_UNITS,
@@ -31,6 +30,7 @@ export function createStairsArchetype(
       steps,
       riser,
       tread,
+      width,
       railHeight,
       railDiameter,
       landing,
@@ -40,13 +40,16 @@ export function createStairsArchetype(
     limits: {
       steps: countLimit(2, "A flight has a step below its landing."),
       tread: authoredLimit("m", "A tread has a depth."),
+      ...(width === undefined
+        ? {}
+        : { width: authoredLimit("m", "A person walks up the flight.") }),
       mass: {
         required: true,
         minimum: 0,
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored mass per riser",
+        source: "A positive mass per riser",
       },
       ...(landing === undefined
         ? {}
@@ -57,7 +60,7 @@ export function createStairsArchetype(
               maximum: null,
               open: "minimum",
               unit: "m",
-              source: "Positive authored landing depth",
+              source: "A positive landing depth",
             },
           }),
     },
@@ -75,14 +78,17 @@ export function createStairsArchetype(
         : {}),
     },
     choices: {
-      occupancy: { value: params.occupancy, options: STAIRS_OCCUPANCIES },
+      // A class only decides a width that the author leaves open.
+      ...(width === undefined || params.occupancy !== undefined
+        ? { occupancy: { value: params.occupancy, options: STAIRS_OCCUPANCIES } }
+        : {}),
       rail: {
         value: rail,
         options: { left: {}, right: {}, both: {}, none: {} },
       },
     },
   };
-  return declareStairs({ ...params, rail }, takeStatedSizes(draw), {
+  return declareStairs({ ...params, rail }, draw, {
     ...STAIRS_BUILD,
     ...params.build,
   });

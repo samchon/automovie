@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { proveClearance } from "../internal/clearance/proveClearance";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
@@ -94,7 +97,11 @@ export namespace AutoMoviePhysicsClearanceProof {
   export type Place = (at: Float64Array, out: Float64Array) => void;
 
   /** Write a bound of the motion of all links between two points of the domain. */
-  export type Vary = (from: Float64Array, to: Float64Array, out: Float64Array) => void;
+  export type Vary = (
+    from: Float64Array,
+    to: Float64Array,
+    out: Float64Array,
+  ) => void;
 
   /** Write a bound of the rates of all links between two seconds. */
   export type Bend = (from: number, to: number, out: Float64Array) => void;
@@ -259,7 +266,9 @@ export namespace AutoMoviePhysicsClearanceProof {
    * the pairs that are near each other and with the logarithm of the slack, and
    * not with the length of time in which they are far apart.
    */
-  export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
+  export function prove(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
     return proveClearance(props);
   }
 }

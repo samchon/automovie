@@ -27,12 +27,12 @@ export function readCaptureObservation(
   value: unknown,
 ): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
   const raw: IFields | null = fieldsOf(value);
-  if (raw === null || (raw.type === undefined && raw.state === undefined))
+  if (raw === null || raw.state === undefined)
     return refuse("missing", "$input", null, "No capture record was supplied.",
       "Supply the stored capture record for the selected round.");
   const record: IRecord | null = readRecord(raw);
-  if (record?.type !== "complete")
-    return refuse("unfinished", "$input.type", raw.type ?? raw.state,
+  if (record?.state !== "complete")
+    return refuse("unfinished", "$input.state", raw.state,
       "The capture record does not describe a completed round.",
       "Complete the capture before reading its observations.");
   const { subject, rows, comparison }: IFields = record.fields;

@@ -1,19 +1,22 @@
-import { AutoMovieGeometrySolidJoinOperations } from "../../operations/AutoMovieGeometrySolidJoinOperations";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-
-import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
-import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
-import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
-import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
-import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
 import type {
   IAutoMovieConstructionSeedTrace,
 } from "../../geometry/construction/IAutoMovieConstructionSeedTrace";
 import type { IAutoMovieSolidFoot } from "../../geometry/solid/IAutoMovieSolidFoot";
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometrySolidJoinOperations from "../../operations/AutoMovieGeometrySolidJoinOperations";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
+import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
+import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
+import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
+import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
 
 type ISolidFootJet = AutoMovieGeometrySolidJoinOperations.ISolidFootJet;
 const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;

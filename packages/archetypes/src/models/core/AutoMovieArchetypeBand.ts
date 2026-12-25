@@ -2,40 +2,45 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelFigures,
+  IAutoMovieModelSource,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { createArchetypeBand } from "../../internal/seeded-parameters/createArchetypeBand";
-
-/** States a family's finite measurement bands with their units and sources. */
+/** States a family's published ranges and single sizes with their units and sources. */
 export namespace AutoMovieArchetypeBand {
-  /**
-   * Source label of a mass that no source gives.
-   *
-   * Pass `true` for `provisional` with it: a furniture family then requires the
-   * mass from its author and never draws it.
-   */
-  export const TYPICAL_MASS: string =
-    "Authored typical product mass";
-
   /**
    * State an inclusive band of finite measurements.
    *
    * @param unit Unit shared by both endpoints.
    * @param minimum Lower endpoint in `unit`.
-   * @param maximum Upper endpoint in `unit`. Equal endpoints fix a value.
-   * @param source Reference or measurement supporting the interval.
-   * @param provisional Pass `true` to record an estimate or a secondary source.
-   *   The marker is omitted otherwise.
+   * @param maximum Upper endpoint in `unit`.
+   * @param source Where the range was read, or why it is a fair estimate.
    * @returns The band record, ready for an applicable dimension.
    */
   export function of(
     unit: AutoMovieModelUnit,
     minimum: number,
     maximum: number,
-    source: string,
-    provisional?: boolean,
+    source: IAutoMovieModelSource,
   ): IAutoMovieModelBand {
-    return createArchetypeBand(unit, minimum, maximum, source, provisional);
+    return { minimum, maximum, unit, source };
+  }
+
+  /**
+   * State the one published size of a preset, which holds where the author states
+   * none.
+   *
+   * @param unit Unit of the size.
+   * @param value The size in `unit`.
+   * @param source Where the size was read, or why it is a fair estimate.
+   * @returns The size, ready for an applicable dimension.
+   */
+  export function value(
+    unit: AutoMovieModelUnit,
+    value: number,
+    source: IAutoMovieModelSource,
+  ): IAutoMovieModelValue {
+    return { value, unit, source };
   }
 
   /**
@@ -43,17 +48,15 @@ export namespace AutoMovieArchetypeBand {
    *
    * @param minimum Lower endpoint in metres.
    * @param maximum Upper endpoint in metres.
-   * @param source Reference or measurement supporting the interval.
-   * @param provisional Pass `true` to mark an estimate or secondary source.
+   * @param source Where the range was read, or why it is a fair estimate.
    * @returns The corresponding metre band.
    */
   export function metres(
     minimum: number,
     maximum: number,
-    source: string,
-    provisional?: boolean,
+    source: IAutoMovieModelSource,
   ): IAutoMovieModelBand {
-    return createArchetypeBand("m", minimum, maximum, source, provisional);
+    return of("m", minimum, maximum, source);
   }
 
   /**
@@ -63,7 +66,7 @@ export namespace AutoMovieArchetypeBand {
    * @param rows The read records, each holding the figure under `dimension` or
    *   not.
    * @param dimension The figure the band spans.
-   * @param source Reference or measurement supporting the interval.
+   * @param source Where the range was read, or why it is a fair estimate.
    * @param fixed An end the source states itself, in metres, in place of the
    *   one the figures give.
    * @returns The unprocessed observations.
@@ -71,7 +74,7 @@ export namespace AutoMovieArchetypeBand {
   export function across<Dimension extends string>(
     rows: IAutoMovieModelFigures<Dimension>["rows"],
     dimension: Dimension,
-    source: string,
+    source: IAutoMovieModelSource,
     fixed: Pick<IAutoMovieModelFigures<Dimension>, "least" | "most"> = {},
   ): IAutoMovieModelFigures<Dimension> {
     return {

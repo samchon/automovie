@@ -1,4 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
@@ -37,7 +41,10 @@ export function readClearances({
   const lost: Set<number> = new Set();
   for (const [number, { type, a, b }] of pairs.entries()) {
     if (7 * Math.max(a, b) + 7 > places.length) lost.add(number);
-    const ends: readonly (AutoMoviePhysicsClearancePreparing.ILink | undefined)[] = [bodies.links[a], bodies.links[b]];
+    const ends: readonly (AutoMoviePhysicsClearancePreparing.ILink | undefined)[] = [
+      bodies.links[a],
+      bodies.links[b],
+    ];
     const [first, second] = ends;
     if (first === undefined || second === undefined) {
       lost.add(number);
@@ -65,35 +72,57 @@ export function readClearances({
       }));
       continue;
     }
-    const fault: string | null = clearanceFault(type, first.solids, second.solids);
+    const fault: string | null = clearanceFault(
+      type,
+      first.solids,
+      second.solids,
+    );
     if (fault === null) continue;
     lost.add(number);
-    errors.push(clearanceFinding(producer, {
-      kind: "unsupported",
-      segments: ["pairs", number],
-      value: null,
-      expected: "Two links whose solids have a distance",
-      reason: fault,
-      fix: "State the pair with another solid, or leave it out.",
-    }));
+    errors.push(
+      clearanceFinding(producer, {
+        kind: "unsupported",
+        segments: ["pairs", number],
+        value: null,
+        expected: "Two links whose solids have a distance",
+        reason: fault,
+        fix: "State the pair with another solid, or leave it out.",
+      }),
+    );
   }
 
   const solids: Map<number, IClearanceSolid[]> = new Map();
   for (const [number, { a, b }] of pairs.entries())
     for (const link of [a, b])
-      if (!lost.has(number) && !solids.has(link)) solids.set(link, gatherClearanceSolids(bodies, link));
-  const work: IClearanceWorkspace = createClearanceWorkspace([...solids.values()].flat());
-  if (errors.length > 0) return { success: false, value: pairs.map((pair, number) => (lost.has(number) ? null : read(pair))), errors };
+      if (!lost.has(number) && !solids.has(link))
+        solids.set(link, gatherClearanceSolids(bodies, link));
+  const work: IClearanceWorkspace = createClearanceWorkspace(
+    [...solids.values()].flat(),
+  );
+  if (errors.length > 0)
+    return { success: false, value: pairs.map((
+    pair,
+    number,
+  ) => (lost.has(number) ? null : read(pair))), errors };
   return { success: true, value: pairs.map(read) };
 
-  function read({ type, a, b, gap }: AutoMoviePhysicsClearanceReading.IProps["pairs"][number]): AutoMoviePhysicsClearanceReading.IReading {
+  function read(
+    { type, a, b, gap }: AutoMoviePhysicsClearanceReading.IProps["pairs"][number],
+  ): AutoMoviePhysicsClearanceReading.IReading {
     const ball: IClearanceReadout = createClearanceReadout();
-    const far: boolean = near !== undefined && readBallDistance(type, bodies.balls, a, b, places, ball) >= gap + near;
+    const far: boolean = near !== undefined &&
+      readBallDistance(type, bodies.balls, a, b, places, ball) >= gap + near;
     const { best } = work;
-    if (!far) readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, Infinity, work);
+    if (!far)
+      readLinkDistance(type, solids.get(a)!, 7 * a, solids.get(b)!, 7 * b, places, Infinity, work);
     const { normal, pointA, pointB } = far ? ball : best;
     // A depth that is there stands for one that is only not passed.
-    const apart: number = (pointB.x - pointA.x) * normal.x + (pointB.y - pointA.y) * normal.y + (pointB.z - pointA.z) * normal.z;
+    const apart: number = (pointB.x -
+      pointA.x) * normal.x +
+      (pointB.y -
+      pointA.y) * normal.y +
+      (pointB.z -
+      pointA.z) * normal.z;
     return {
       distance: far ? ball.near : apart,
       // Adding a spread and taking it away again may round.
@@ -106,6 +135,10 @@ export function readClearances({
 
   /** Metres by which the prisms of a link stand out of its cylinders at most. */
   function roundness(link: number): number {
-    return solids.get(link)!.reduce((most, solid) => solid.type === "convex" ? Math.max(most, solid.spread) : most, 0);
+    return solids.get(link)!.reduce(
+      (most, solid) =>
+        solid.type === "convex" ? Math.max(most, solid.spread) : most,
+      0,
+    );
   }
 }

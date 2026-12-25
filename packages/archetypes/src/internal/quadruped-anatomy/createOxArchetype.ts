@@ -2,12 +2,14 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
+import { OX_COLORS } from "./OX_COLORS";
 import { OX_EARS } from "./OX_EARS";
 import { OX_HORNS } from "./OX_HORNS";
-import { buildOxBody } from "./buildOxBody";
+import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
+import { OX_PROFILE } from "./OX_PROFILE";
+import { OX_SPECIES } from "./OX_SPECIES";
+import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 import { declareOxHead } from "./declareOxHead";
-import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
 /** Kathani surface measurements with explicit limb controls and tack. */
@@ -17,14 +19,24 @@ export function createOxArchetype(
 ): IAutoMovieModelDeclaration<
   CreateCohortQuadrupedAffordance | "poll" | "horns" | "hind"
 > {
-  const { withers, girth } = OX_BODY_MEASURES;
-  const { horns, ears } = params;
+  const { horns, ears, rig } = params;
+  const { digit = OX_LIMB_SEGMENTS.digit } = rig;
+  const key = "kathani-working-bullock";
   return declareQuadrupedAnimal<"poll" | "horns" | "hind">({
-    ...params, seed, family: "ox", angles: CAPRINE_JOINT_ANGLES, name: "Kathani working ox",
-    cohort: "kathani-working-bullock",
+    ...params,
+    ...OX_SPECIES,
+    seed,
+    cohort: key,
     rows: [{
-      key: "kathani-working-bullock",
-      body: buildOxBody(params.rig), withers, girth, foot: "hoof", ears: true,
+      ...OX_SPECIES.cohorts[key],
+      key,
+      ears: true,
+      body: buildQuadrupedBodyProfile({
+        ...OX_PROFILE,
+        measures: { ...OX_PROFILE.measures, neck: rig.neck },
+        fore: [...rig.fore, digit],
+        hind: [...rig.hind, digit],
+      }),
       // The stock horns and ears grow with the animal.
       fragments: ({ body, scale }) => [declareOxHead(
         horns === false ? undefined : {
@@ -33,6 +45,7 @@ export function createOxArchetype(
         body.head.ears !== undefined ? undefined : {
           ...OX_EARS, length: OX_EARS.length * scale, radius: OX_EARS.radius * scale, ...ears,
         },
+        { ...OX_COLORS, ...params.colors },
       )],
     }],
   });

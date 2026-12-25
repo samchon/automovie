@@ -1,33 +1,29 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceExtents,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { CONTACT } from "./CONTACT";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
+import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 // The bone stands at (0, 1, 0), unturned.
-const at = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => ({
-  bone,
-  localRotation: IDENTITY,
-  worldPosition: { x: 0, y: 1, z: 0 },
-  worldRotation: IDENTITY,
+const at = (): IAutoMovieRigidTransform => ({
+  position: { x: 0, y: 1, z: 0 },
+  rotation: IDENTITY,
 });
 // Every bone's box is 1 deep at its thinnest.
-const bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds = () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 1, z: 3 } });
+const bounds: (bone: string) => IAutoMovieSubjectBox = () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 1, z: 3 } });
 
-function frame(x: number, nz: number): IAutoMovieHumanoidSurfaces.IFrame {
+function frame(x: number, nz: number): IHumanoidSurfaceFrame {
   return { bone: "chest", point: { x, y: 0, z: 0 }, normal: { x: 0, y: 0, z: nz } };
 }
 
-function regions(entries: Partial<Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>>): Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame> {
-  return entries as Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>;
+function regions(entries: Partial<Record<string, IHumanoidSurfaceFrame>>): Record<string, IHumanoidSurfaceFrame> {
+  return entries as Record<string, IHumanoidSurfaceFrame>;
 }
 
 describe("humanoidSurfaceExtents", () => {
@@ -45,6 +41,6 @@ describe("humanoidSurfaceExtents", () => {
 
   test("keeps at least the contact radius", () => {
     const out = humanoidSurfaceExtents(regions({ chestLeft: frame(0, 1), chestRight: frame(0.001, 1) }), at, bounds);
-    assert.equal(out.chestLeft, CONTACT);
+    assert.equal(out.chestLeft, HUMANOID_SKIN_GIVE);
   });
 });

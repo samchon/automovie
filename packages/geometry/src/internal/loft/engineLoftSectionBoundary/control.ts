@@ -2,7 +2,6 @@ import type {
   IAutoMovieLoftSectionBoundaryControls,
 } from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
 
-
 /** Tell whether transformed control rows are complete, of fixed size and representable. */
 export function control(value: IAutoMovieLoftSectionBoundaryControls): boolean {
   return [value.value, value.slope, value.curvature].every(

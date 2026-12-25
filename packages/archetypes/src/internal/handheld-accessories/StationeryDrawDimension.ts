@@ -24,4 +24,5 @@ export type StationeryDrawDimension =
   | "clipLength"
   | "clipRise"
   | "clipTail"
+  | "clipKick"
   | "clipThickness";

@@ -1,7 +1,7 @@
 import type { IAutoMovieSequenceDisplay } from "@automovie/interface";
 
-import type { IRatio } from "./IRatio";
 import type { ILayerSpan } from "./ILayerSpan";
+import type { IRatio } from "./IRatio";
 import type { ISpan } from "./ISpan";
 
 export interface IEdit {

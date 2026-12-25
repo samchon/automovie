@@ -1,3 +1,6 @@
+import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { KERB_BANDS } from "../../internal/street-fixtures/KERB_BANDS";
+import { STREET_FIXTURE_MODELS } from "../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { SMALL_CONE } from "./internal/SMALL_CONE";
 import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -13,7 +16,7 @@ import { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/
 import { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -70,7 +73,7 @@ describe("a bollard", (): void => {
     ] as const;
     const seen = new Set<number>();
     for (let seed: number = 0; seed < 100; ++seed) {
-      const bollard = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeBollard.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 71, column: 78 }, }, seed)));
+      const bollard = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeBollard.create({ }, seed)));
       const width: number = size(bollard, "x");
       const at: number = models.findIndex(
         ([inches, pounds]) =>
@@ -89,7 +92,7 @@ describe("a bollard", (): void => {
 
 describe("a crowd barrier", (): void => {
   const barrier = requireArchetypeFixture(
-    obstacleCompiler.model.compile(AutoMovieArchetypeCrowdBarrier.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 101, column: 36 }, ...OBSTACLE_INPUTS.crowdBarrier }, 9)),
+    obstacleCompiler.model.compile(AutoMovieArchetypeCrowdBarrier.create({ ...OBSTACLE_INPUTS.crowdBarrier }, 9)),
   );
   const { length, tube, spacing } = barrier.model.dimensions;
   const inner: number = length! - 2 * tube!;
@@ -118,7 +121,6 @@ describe("a crowd barrier", (): void => {
 
   test("grips its top rail along the length between the posts", (): void => {
     const rail = barrier.model.affordances.find((site) => site.id === "rail")!;
-    assert.equal(rail.kind, "bar");
     near(rail.aperture!, tube!, "diameter", 1e-12);
     near(rail.length!, inner, "length", 1e-9);
   });
@@ -126,7 +128,7 @@ describe("a crowd barrier", (): void => {
 
 describe("a step and a kerb", (): void => {
   test("stand on the ground with their backs at the origin", (): void => {
-    const step = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 127, column: 73 },
+    const step = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({
         kind: "step",
         length: 1,
         height: 0.196,
@@ -145,20 +147,20 @@ describe("a step and a kerb", (): void => {
   });
 
   test("offer the HB2 unit's top and its front edge", (): void => {
-    const kerb = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 146, column: 73 },  kind: "kerb", height: 0.12 })));
+    const kerb = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.12 })));
     const [bottom, crown] = span(kerb, "y");
     near(crown - bottom, 0.255, "full HB2", 1e-12);
     near(bottom, -0.135, "bedded depth", 1e-12);
     const top = kerb.model.affordances.find(({ id }) => id === "top")!;
     near(top.frame.translation.y, 0.12, "top", 1e-12);
     near(top.frame.translation.z, 0.0625, "middle", 1e-12);
-    near(top.width!, 0.915, "width", 1e-12);
-    near(top.depth!, 0.125, "depth", 1e-12);
+    near(top.width!, archetypeRange(KERB_BANDS.kerb.length!).minimum, "width", 1e-12);
+    near(top.depth!, archetypeRange(KERB_BANDS.kerb.depth!).minimum, "depth", 1e-12);
     const edge = kerb.model.affordances.find(({ id }) => id === "edge")!;
     near(edge.frame.translation.y, 0.12, "edge height", 1e-12);
-    near(edge.frame.translation.z, 0.125, "edge front", 1e-12);
-    near(edge.length!, 0.915, "edge length", 1e-12);
-    const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 159, column: 52 },
+    near(edge.frame.translation.z, archetypeRange(KERB_BANDS.kerb.depth!).minimum, "edge front", 1e-12);
+    near(edge.length!, archetypeRange(KERB_BANDS.kerb.length!).minimum, "edge length", 1e-12);
+    const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({
       kind: "kerb",
       height: 0,
     }));
@@ -173,7 +175,7 @@ describe("a step and a kerb", (): void => {
 describe("a lamp post", (): void => {
   // Wave's 12 ft shaft on its 9 1/4 in base under Sternberg's luminaire.
   test("carries its published luminaire and base, with a post bar above the base", (): void => {
-    const lamp = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeLampPost.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 174, column: 73 },  ...STREET_INPUTS.lampPost }, 3)));
+    const lamp = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeLampPost.create({ ...STREET_INPUTS.lampPost }, 3)));
     near(size(lamp, "x", ["luminaire"]), 21 * INCH, "luminaire width");
     near(size(lamp, "y", ["luminaire"]), 40 * INCH, "luminaire height");
     near(size(lamp, "x", ["base"]), 9.25 * INCH, "base");
@@ -190,7 +192,7 @@ describe("a STOP sign post", (): void => {
   test("draws the MUTCD's two octagons on a 2 in post with their lower edge at 7 ft", (): void => {
     const sides = new Set<number>();
     for (let seed: number = 0; seed < 32; ++seed) {
-      const sign = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeSignPost.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 190, column: 75 },  ...STREET_INPUTS.signPost }, seed)));
+      const sign = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeSignPost.create({ ...STREET_INPUTS.signPost }, seed)));
       const width: number = size(sign, "x", ["sign"]);
       const inches: number = Math.round(width / INCH);
       assert.ok(inches === 30 || inches === 36, `${seed}: ${width}`);
@@ -202,7 +204,7 @@ describe("a STOP sign post", (): void => {
       ["STOP 30 in", 30],
       ["STOP 36 in", 36],
     ] as const) {
-      const sign = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeSignPost.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 202, column: 75 },  ...STREET_INPUTS.signPost, model }, 1)));
+      const sign = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeSignPost.create({ ...STREET_INPUTS.signPost, model }, 1)));
       near(span(sign, "y", ["sign"])[0], 7 * FOOT, `${model} bottom`);
       near(size(sign, "x", ["post"]), 2 * INCH, `${model} post`);
       near(sign.model.affordances.find(({ id }) => id === "post")!.length!, 7 * FOOT, `${model} bar`);
@@ -228,9 +230,9 @@ describe("a STOP sign post", (): void => {
 describe("a traffic cone", (): void => {
   test("offers a handle at its top", (): void => {
     for (const seed of [0, 9]) {
-      const cone = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeTrafficCone.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 228, column: 75 },  ...(seed === 0 ? SMALL_CONE : { ...STREET_INPUTS.trafficCone, model: "cone 28 in" as const }) }, seed)));
-      near(size(cone, "x", ["base"]), seed === 0 ? SMALL_CONE.base : 13.4 * INCH, "base");
-      near(size(cone, "x", ["cone-1"]), seed === 0 ? SMALL_CONE.foot : 9.8 * INCH, "foot");
+      const cone = requireArchetypeFixture(obstacleCompiler.model.compile(AutoMovieArchetypeTrafficCone.create({ ...(seed === 0 ? SMALL_CONE : { ...STREET_INPUTS.trafficCone, model: "cone 28 in" as const }) }, seed)));
+      near(size(cone, "x", ["base"]), seed === 0 ? SMALL_CONE.base : STREET_FIXTURE_MODELS.trafficCone["cone 28 in"].figures.base, "base");
+      near(size(cone, "x", ["cone-1"]), seed === 0 ? SMALL_CONE.foot : STREET_FIXTURE_MODELS.trafficCone["cone 28 in"].figures.foot, "foot");
       near(cone.model.properties!.mass, seed === 0 ? SMALL_CONE.mass : 7 * AutoMovieArchetypeUnits.POUND, "mass", 1e-9);
       near(
         cone.model.affordances.find(({ id }) => id === "top")!.frame.translation.y,

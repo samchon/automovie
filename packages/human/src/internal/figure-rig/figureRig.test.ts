@@ -1,10 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieGeometryPoseResolutionOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometrySwingTwistRange,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -19,8 +17,11 @@ import type {
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
+import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import { figurePalms } from "./figurePalms";
 import { figureWarnings } from "./figureWarnings";
@@ -29,8 +30,8 @@ type Rig = IAutoMovieModelProducts["rig"];
 
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const person: IAutoMovieHumanInput = {
-  type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 },
-  parameters: M_AVERAGE.params, massKg: M_AVERAGE.mass,
+  type: "human", id: "person",
+  parameters: HUMAN_TEST_PEOPLE.averageMan.params, massKg: HUMAN_TEST_PEOPLE.averageMan.mass,
 };
 
 function rigOf(input: IAutoMovieHumanInput): Rig {
@@ -76,7 +77,7 @@ describe("The rig of a person", (): void => {
 
   test("its parts weigh what the person weighs", (): void => {
     const total: number = rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0);
-    assert.ok(nclose(total, M_AVERAGE.mass, 0.001));
+    assert.ok(nclose(total, HUMAN_TEST_PEOPLE.averageMan.mass, 0.001));
   });
 
   test("both arms raised to the side give the T-pose in which the person was measured", (): void => {
@@ -97,14 +98,18 @@ describe("The rig of a person", (): void => {
   test("the girdle takes its part of a raise to the side, and the arm stands where it was raised to", (): void => {
     const humanoid = compiler.model.product(person, { type: "humanoid" });
     assert.ok(humanoid.success);
-    const follows = AutoMovieGeometryPoseResolutionOperations.settleJointFollows(humanoid.value.skeleton);
+    const follows = settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
+      const [x, y, z] = humanoid.value.joints.find((joint) => joint.bone === bone)!.position;
+      return { x, y, z };
+    });
     for (const [side, out] of [["left", 1], ["right", -1]] as const) {
       const follow = follows.find(({ of }) => of === `${side}UpperArm`)!;
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === `${side}UpperArm`);
       assert.ok(coupling?.type === "swing");
       const rows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       for (const raise of [40, 90, 120, 150]) {
-        const turn: number = AutoMovieGeometryPoseResolutionOperations.jointFollowTurn(follow, raise);
+        const over: number = Math.max(0, raise - follow.after);
+        const turn: number = (follow.share * over ** 2) / (over + follow.ease);
         assert.ok(Math.abs(between(rows, raise - turn) - turn) < 0.1, `${side} ${raise}`);
         const frames = framesOf(rig, {
           [`${side}Shoulder`]: { abduction: turn }, [`${side}UpperArm`]: { y: -out * (raise - turn) },
@@ -116,6 +121,44 @@ describe("The rig of a person", (): void => {
     }
   });
 
+  test("a shin turns inward as its knee bends, and is free only as far as the whole turn allows", (): void => {
+    for (const side of ["left", "right"]) {
+      const bone = `${side}LowerLeg`;
+      const { motion } = rig.joints!.find(({ id }) => id === bone)!;
+      const tie = rig.couplings!.find((one) => one.type === "table" && one.follower.of === bone);
+      assert.ok(motion.type === "axes" && tie?.type === "table");
+      assert.deepEqual([tie.leader, tie.follower], [{ of: bone, axis: "flexion" }, { of: bone, axis: "twistFollows" }]);
+      const [led, free] = ["twistFollows", "twist"].map((name) => motion.axes.find(({ id }) => id === name)!);
+      assert.deepEqual(led!.direction, free!.direction);
+      const turn = (bend: number): number => between(tie.rows.map(({ leader, follower }) => [leader, follower]), bend);
+      const { rows, coordinate } = free!.rangeBy!;
+      assert.deepEqual(coordinate, tie.leader);
+      const whole = (bend: number): readonly number[] => (["least", "most"] as const).map((end) => turn(bend) + between(rows.map((row) => [row.at, row[end]]), bend));
+      // The published joint of the knee turns by 13.18 at 60 and is measured up to 120.
+      assert.equal(turn(60), -13.18);
+      assert.equal(turn(150), turn(120));
+      for (const [bend, least, most] of [[0, 0, 0], [45, -20, 10], [90, -40, 20], [150, -40, 20]] as const) {
+        const [low, high] = whole(bend);
+        assert.ok(nclose(low!, least, 1e-9) && nclose(high!, most, 1e-9), `${bone} ${bend}`);
+      }
+    }
+  });
+
+  test("a shrug raises the shoulder without its arm, and a way ahead takes it ahead, on both sides alike", (): void => {
+    for (const side of ["left", "right"]) {
+      const at = (values: Readonly<Record<string, number>>): IAutoMovieVector3 =>
+        V.subtract(framesOf(rig, { [`${side}Shoulder`]: values }).get(`${side}UpperArm`)!.position, rest.get(`${side}UpperArm`)!.position);
+      assert.ok(at({ abduction: 20 }).y > 0.02 && at({ abduction: -10 }).y < 0);
+      assert.ok(at({ flexion: 15 }).z > 0.02 && at({ flexion: -15 }).z < -0.02);
+      const { motion } = rig.joints!.find(({ id }) => id === `${side}Shoulder`)!;
+      const sum = rig.couplings!.find((one) => one.id === `${side}Shoulder.raise`);
+      assert.ok(motion.type === "axes" && sum?.type === "sum");
+      // Neither turn alone leaves the whole by more than the other one can give back.
+      const [led, free] = ["abductionFollows", "abduction"].map((name) => motion.axes.find(({ id }) => id === name)!.range!);
+      assert.ok(nclose(free!.least + led!.most, sum.range.least, 1e-9) && nclose(free!.most + led!.least, sum.range.most, 1e-9));
+    }
+  });
+
   test("the border of an upper arm beside its girdle is the one to which the skin holds it", (): void => {
     for (const side of ["left", "right"] as const) {
       const bone = `${side}UpperArm` as const;
@@ -124,9 +167,8 @@ describe("The rig of a person", (): void => {
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === bone);
       assert.ok(motion.type === "ball" && motion.border && girdle.type === "axes" && coupling?.type === "swing");
       const { axis, border: { pole, from, rows } } = motion;
-      const skin = AutoMovieGeometrySwingTwistRange.humanoid(bone, AutoMovieHumanDefaultHumanoidRom[bone]!)!;
-      const read = AutoMovieGeometrySwingTwistRange.prepareRead(skin);
-      const radius = AutoMovieGeometrySwingTwistRange.prepareRadius(skin);
+      const { axes, border, reach: farthest } = DEFAULT_HUMANOID_ROM[bone]!.swingTwist!;
+      const skin = prepareLimbReach({ axes: axes!, border: border!, reach: farthest });
       const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       const reach = [...rows, { ...rows[0]!, at: 360 }].map(({ at, most }) => [at, most] as const);
       const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => (V.angleBetween(a, b) * 180) / Math.PI;
@@ -136,8 +178,8 @@ describe("The rig of a person", (): void => {
         const way: IAutoMovieVector3 = V.add(V.scale(pole, Math.cos(r)), V.scale(outward, Math.sin(r)));
         const turn: number = between(follows, degrees(coupling.from, way));
         const swing: IAutoMovieQuaternion = Q.prepareAxisAngle(V.normalize(V.cross(axis, way)))(degrees(axis, way));
-        const placed = read(Q.multiply(Q.prepareAxisAngle(girdle.axes[0]!.direction)(turn), Q.multiply(frame.rotation, swing)));
-        return placed.swing - radius(placed.azimuth);
+        return skin.past(Q.rotateVector(
+          Q.multiply(Q.prepareAxisAngle(girdle.axes[0]!.direction)(turn), Q.multiply(frame.rotation, swing)), skin.along));
       };
       for (let azimuth: number = 5; azimuth < 360; azimuth += 15) {
         const most: number = between(reach, azimuth);
@@ -152,7 +194,7 @@ describe("The rig of a person", (): void => {
     const { motion } = rig.joints!.find(({ id }) => id === "leftUpperLeg")!;
     assert.ok(motion.type === "axes");
     const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
-    const { swingDeg, abductionFlexed } = AutoMovieHumanDefaultHumanoidRom.leftUpperLeg!;
+    const { swingDeg, abductionFlexed } = DEFAULT_HUMANOID_ROM.leftUpperLeg!;
     const most = (flexion: number): number => between(rows.map((row) => [row.at, row.most]), flexion);
     const least = (flexion: number): number => between(rows.map((row) => [row.at, row.least]), flexion);
     // Nearly bent through, the cone is what ends the way aside, and before that the range alone.
@@ -211,6 +253,19 @@ describe("The rig of a person", (): void => {
     }
   });
 
+  test("the skin gives way as stiffly as it was measured, and less the deeper it is pressed", (): void => {
+    const [skin] = rig.materials!;
+    const { greatest, rows } = skin!.pressed!;
+    assert.ok(rig.sites!.every(({ material }) => material === skin!.id));
+    const slopes: readonly number[] = rows.map(({ force, depth }, index) => {
+      const before = rows[index - 1] ?? { force: 0, depth: 0 };
+      return (force - before.force) / (depth - before.depth);
+    });
+    assert.ok(nclose(slopes[0]!, 260, 1e-6) && nclose(slopes.at(-1)!, 540, 1e-6));
+    assert.ok(slopes.every((slope, index) => slope > (slopes[index - 1] ?? 0)));
+    assert.ok(greatest > rows.at(-1)!.depth);
+  });
+
   test("the palm lies on the lower side of the hand, halfway to the middle finger", (): void => {
     for (const side of ["left", "right"]) {
       const site = rig.sites!.find(({ id }) => id === `${side}Palm`)!;
@@ -259,7 +314,7 @@ describe("The rig of a person", (): void => {
   test("a body whose shared surfaces fail names each place that it lacks", (): void => {
     const humanoid = compiler.model.product(person, { type: "humanoid" });
     assert.ok(humanoid.success);
-    const { regions, warnings } = figurePalms(humanoid.value.skeleton, []);
+    const { regions, warnings } = figurePalms({ joints: humanoid.value.joints, axes: new Map(), solids: [] });
     assert.equal(regions, null);
     const named: readonly string[] = warnings.flatMap(({ value }) => String(value).split(", "));
     assert.deepEqual([...named].sort(), Object.values(FIGURE_REGIONS).filter((id) => !/(Sole|Heel|Tip)$/u.test(id)).sort());
@@ -322,6 +377,15 @@ describe("The rig of a person", (): void => {
     const [nose, eye, ear] = ["body.0", "body.15", "body.17"].map((id) => whole!.get(id)!) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
     assert.ok(nose.z > eye.z && nose.y < eye.y && ear.x > eye.x && ear.z < eye.z);
     for (const [id, point] of body!) assert.deepEqual(point, whole!.get(id));
+
+    // The ears stand as far apart as they were measured on this person.
+    const ears = rigOf({
+      ...person, parameters: { ...person.parameters!, head: { ...person.parameters!.head, bitragionBreadth: 150 } },
+    }).landmarks![0]!.points.filter(({ id }) => ["body.16", "body.17"].includes(id)).map(({ source: [place] }): number => {
+      assert.ok(place?.type === "joint" && place.joint === "head");
+      return place.offset!.x;
+    });
+    assert.ok(nclose(ears[1]! - ears[0]!, 0.15, 1e-9), String(ears));
   });
 
   test("both eyes look to one side together, down as they bend, and from the measured centres", (): void => {
@@ -364,9 +428,48 @@ describe("The rig of a person", (): void => {
     const chin: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.08 };
     const opened: IAutoMovieVector3 = Q.rotateVector(rotation, chin);
     assert.ok(opened.y < chin.y && opened.z < chin.z);
-    const tie = rig.couplings!.find((coupling) => coupling.type === "table");
-    assert.deepEqual([tie?.leader, tie?.follower], [{ of: "jawOpen" }, { of: "jaw", axis: "flexion" }]);
-    assert.deepEqual(tie?.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
+    const tie = rig.couplings!.find((coupling) => coupling.type === "table" && coupling.follower.of === "jaw");
+    assert.ok(tie?.type === "table");
+    assert.deepEqual([tie.leader, tie.follower], [{ of: "jawOpen" }, { of: "jaw", axis: "flexion" }]);
+    assert.deepEqual(tie.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
+  });
+
+  test("forearm and hand keep out of the trunk by as much as they do when the arm hangs", (): void => {
+    const apart = rig.relations!.flatMap((relation) => relation.type === "apart" ? [relation] : []);
+    const pairs = apart.map(({ a, b }) => [...a, ...b].join("/")).sort();
+    assert.deepEqual(pairs, ["left", "right"].flatMap((side) => ["LowerArm", "Hand"].flatMap((bone) =>
+      ["hips", "spine", "chest"].map((trunk) => `${side}${bone}/${trunk}`))).sort());
+    for (const { a: [arm], b: [trunk], gap, tolerance } of apart) {
+      assert.ok(gap <= 0 && tolerance > 0, `${arm} ${trunk} ${gap}`);
+      const other = apart.find(({ a, b }) => a[0] === arm!.replace("left", "right") && b[0] === trunk)!;
+      assert.ok(nclose(gap, other.gap, 0.001), `${arm} ${trunk}`);
+    }
+    // A hand hangs far below the chest, so it may not enter it at all.
+    assert.equal(apart.find(({ id }) => id === "leftHand/chest")!.gap, 0);
+  });
+
+  test("the breastbone gives way by the measured share of a chest's own depth", (): void => {
+    const pressed = (of: Rig) => of.channels!.find(({ id }) => id === "compression")!;
+    const { unit, rest: still, range } = pressed(rig);
+    assert.deepEqual([unit, still, range!.least], ["m", 0, 0]);
+    // The average man's chest is as deep as those that were pressed in by 40 to 50 mm.
+    assert.ok(range!.most! > 0.04 && range!.most! < 0.065, String(range!.most));
+    const deeper: Rig = rigOf({
+      ...person,
+      parameters: {
+        ...HUMAN_TEST_PEOPLE.averageMan.params,
+        body: { ...HUMAN_TEST_PEOPLE.averageMan.params.body, anatomy: { ...HUMAN_TEST_PEOPLE.averageMan.params.body!.anatomy!, chestDepth: 270 } },
+      },
+    });
+    assert.ok(pressed(deeper).range!.most! > range!.most!);
+  });
+
+  test("each sound of speech moves channels of the face within their ranges", (): void => {
+    const known: ReadonlySet<string> = new Set(rig.channels!.map(({ id }) => id));
+    for (const { id, values } of rig.sounds!)
+      for (const { of, value } of values)
+        assert.ok(known.has(of) && value > 0 && value <= 1, `${id} ${of}`);
+    assert.deepEqual(rig.sounds!.find(({ id }) => id === "sil"), { id: "sil", values: [] });
   });
 
   test("a keypoint picture draws every point that it has and no other", (): void => {
@@ -413,10 +516,13 @@ describe("The rig of a person", (): void => {
     };
     const rounded: string | undefined = figureWarnings(rig).map(({ value }) => String(value)).find((value) => value.startsWith("crown, "));
     assert.match(rounded!, /nose.*leftElbow.*rightKnee/u);
+    const deep: readonly string[] = rig.relations!.flatMap((relation) =>
+      relation.type === "apart" && relation.gap < 0 ? [relation.id] : []);
     const assumed: readonly string[] = [
-      "coco18", "coco-wholebody", "skin",
+      ...(deep.length === 0 ? [] : [deep.join(", ")]),
+      "coco-wholebody", "skin",
       "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
-      "leftUpperLeg.flexion, rightUpperLeg.flexion", "leftLowerLeg, rightLowerLeg",
+      "leftUpperLeg.flexion, rightUpperLeg.flexion", "compression",
       "jawLeft, jawRight, jawForward", "mouth, chin, leftJaw, rightJaw", rounded!, rig.shares!.map(({ id }) => id).join(", "),
     ];
     const legs: string = ["left", "right"].flatMap((side) =>
@@ -429,6 +535,11 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(named(unweighed), [...assumed, "null"].sort());
     const missing = compiler.model.product(unweighed, { type: "rig" }).warnings?.filter(({ value }) => value === null);
     assert.deepEqual(missing?.map(({ path }) => path.endsWith("massKg")), [true]);
+    // An age outside of the measured ones is told for the arms, not only for the legs.
+    const told = (age?: number): string => figureWarnings(rig, age).find(({ value }) => value === single)!.reason;
+    for (const age of [8, 90]) assert.match(told(age), new RegExp(`This person is ${age}, where nobody measured it`, "u"));
+    for (const age of [15, 40, 83]) assert.doesNotMatch(told(age), /nobody measured it/u);
+    assert.match(told(), /Nobody stated the age/u);
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
     const stiff: Rig = { ...rig, joints: rig.joints!.filter(({ id }) => id !== "jaw") };

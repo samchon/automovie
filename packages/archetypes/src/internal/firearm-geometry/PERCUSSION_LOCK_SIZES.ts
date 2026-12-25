@@ -1,6 +1,9 @@
 import type { IPercussionLockSizes } from "./IPercussionLockSizes";
 
-/** Authored sizes and colors of a percussion lock and its rifle's ramrod. */
+/**
+ * The sizes of a percussion lock and its rifle's ramrod. They are estimates
+ * that an author can state over.
+ */
 export const PERCUSSION_LOCK_SIZES: Readonly<IPercussionLockSizes> = {
   side: 0.014,
   pivotDrop: 0.012,
@@ -23,6 +26,4 @@ export const PERCUSSION_LOCK_SIZES: Readonly<IPercussionLockSizes> = {
   pipe: 0.0018,
   pipeLength: 0.02,
   pipeBack: 0.02,
-  steelColor: "#55595f",
-  capColor: "#b87333",
 };

@@ -1,5 +1,6 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import { boundLoftSolid } from "./boundLoftSolid";
+import { enterLoftFrame } from "./enterLoftFrame";
 import { windLoftSolid } from "./windLoftSolid";
 
 /**
@@ -21,29 +22,41 @@ export function pruneLoftComposition(
   if (tree.type === "part") {
     if (tree.root === null) return tree;
     const { solid } = tree;
-    const px: number = tree.mirrored ? -x : x;
+    const [px, py, pz] = enterLoftFrame(tree.frame, x, y, z);
     const reach: number = spread + limit + solid.rise;
     /** Whether triangles under a node may lie in reach. */
     const touches = (node: number): boolean => {
-      if (boundLoftSolid(solid, node, px, y, z) >= reach * reach) return false;
+      if (boundLoftSolid(solid, node, px, py, pz) >= reach * reach) return false;
       const second: number = solid.nodes[2 * node + 1]!;
       return second < 0 || touches(solid.nodes[2 * node]!) || touches(second);
     };
     let root: number | null = touches(tree.root) ? tree.root : null;
     while (root !== null && solid.nodes[2 * root + 1]! > 0) {
-      const [first, second]: [number, number] = [solid.nodes[2 * root]!, solid.nodes[2 * root + 1]!];
+      const [first, second]: [number, number] = [
+        solid.nodes[2 * root]!,
+        solid.nodes[2 * root + 1]!,
+      ];
       const one: boolean = touches(first);
       if (one && touches(second)) break;
       root = one ? first : second;
     }
-    const turns: number = windLoftSolid(tree, px, y, z);
-    return root !== null || turns > 0 ? { ...tree, root, middle: { x: px, y, z, turns } } : null;
+    const turns: number = windLoftSolid(tree, px, py, pz);
+    return root !== null || turns > 0
+      ? { ...tree, root, middle: { x: px, y: py, z: pz, turns } }
+      : null;
   }
   // Two readings farther apart than the radius do not blend.
   const children: ILoftComposition[] = [];
   const { radius } = tree;
   for (const [order, child] of tree.children.entries()) {
-    const kept: ILoftComposition | null = pruneLoftComposition(child, x, y, z, spread, limit + radius);
+    const kept: ILoftComposition | null = pruneLoftComposition(
+      child,
+      x,
+      y,
+      z,
+      spread,
+      limit + radius,
+    );
     const full: boolean = kept?.type === "part" && kept.root === null;
     if (tree.type === "union") {
       if (kept && full) return kept;

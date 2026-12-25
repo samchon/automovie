@@ -1,9 +1,6 @@
 import type { IAutoMovieJointNaming } from "../../motion/IAutoMovieJointNaming";
 import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
 
-/** Each node's joint under one convention. */
-type Reading<Joint extends string> = readonly (Joint | undefined)[];
-
 /**
  * Reads which nodes name which joints of a rig under the convention that
  * describes the hierarchy best.
@@ -21,6 +18,8 @@ type Reading<Joint extends string> = readonly (Joint | undefined)[];
  * Copyright (c) 2022 saturday06. Its fallback that guesses bones from the shape of
  * the hierarchy is left out.
  *
+ * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
+ * the count of matching names
  * @param names Each node's name, or null for a node that cannot be a joint.
  * @param parents Each node's parent index, an acyclic forest.
  */
@@ -82,6 +81,9 @@ export function claimJoints<Joint extends string>(
   return claims;
 }
 
+/** Each node's joint under one convention. */
+type Reading<Joint extends string> = readonly (Joint | undefined)[];
+
 function readNames<Joint extends string>(
   names: readonly (string | null)[],
   canonical: readonly (string | null)[],
@@ -107,7 +109,8 @@ function countPlaced<Joint extends string>(
   for (const [node, joint] of reading.entries()) {
     if (joint === undefined || !scored[node]) continue;
     let expected: Joint | null = rig[joint];
-    while (expected !== null && !present.has(expected)) expected = rig[expected];
+    while (expected !== null && !present.has(expected))
+      expected = rig[expected];
     let ancestor: number | undefined = parents[node];
     while (ancestor !== undefined && reading[ancestor] === undefined)
       ancestor = parents[ancestor];

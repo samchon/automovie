@@ -1,8 +1,10 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import type { IGaussLegendreRule } from "../numeric-integration/IGaussLegendreRule";
+import { gaussLegendreRule } from "../numeric-integration/gaussLegendreRule";
+import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
 import { flux } from "./flux";
@@ -23,7 +25,7 @@ export function integrate(
   const result: IRadialIntegral = { integral: 0, gradient: [0, 0] };
   if (q0 <= 0 || polygon.length < 3) return result;
   // Both edge integrands are polynomials of degree twice the power.
-  const nodes: number = Math.max(4, power + 1);
+  const rule: IGaussLegendreRule = gaussLegendreRule(Math.max(4, power + 1));
   const support2: number = radius2 * q0;
   const exterior: number = (radius2 *
     powBinary64(q0, power + 1)) /
@@ -63,14 +65,14 @@ export function integrate(
             (t: number): number => flux(square(t), q0, radius2, power),
             lo,
             hi,
-            nodes,
+            rule,
           );
         const height: number = gauss(
           (t: number): number =>
             powBinary64(Math.max(0, q0 - square(t) / radius2), power),
           lo,
           hi,
-          nodes,
+          rule,
         );
         result.gradient[0] += edge[1] * height;
         result.gradient[1] -= edge[0] * height;

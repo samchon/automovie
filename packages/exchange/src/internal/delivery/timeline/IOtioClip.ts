@@ -1,14 +1,19 @@
+import type { IAutoMovieSequenceClipKey } from "@automovie/interface";
+
 import type { IOtioRange } from "./IOtioRange";
 
-/** One cut entry laid on the output frame grid, before it is written. */
+/** One entry or layer clip laid on the output frame grid, before it is written. */
 export interface IOtioClip {
   /** Clip with media or gap with filler. */
   kind: "clip" | "gap";
 
-  /** Index in the cut. */
+  /** Input path of the entry or clip. */
+  at: string;
+
+  /** Index in the cut. The clips of the layers are counted on from it, layer by layer. */
   entry: number;
 
-  /** `{entry}:{shot}` or `{entry}:{entryId}`, unique in the cut. */
+  /** `{entry}:{shot}` or `{entry}:{entryId}`, unique in the timeline. Empty for a gap of a layer. */
   name: string;
 
   /** Output frame the clip starts at. */
@@ -31,6 +36,9 @@ export interface IOtioClip {
 
   /** Blend into this clip from the previous one. */
   transition: IOtioClip.ITransition | null;
+
+  /** Coverage that the track cannot state. Absent when the clip covers all under it. */
+  weights?: readonly IAutoMovieSequenceClipKey[];
 }
 export namespace IOtioClip {
   /** A blend around the cut before its clip. */

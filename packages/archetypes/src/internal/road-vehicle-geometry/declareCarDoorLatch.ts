@@ -6,12 +6,11 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import type { CarDimension } from "./CarDimension";
 import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * A door's inside latch: a lever along the door on a stem that slides in a cup
@@ -86,14 +85,18 @@ export function declareCarDoorLatch(door: {
     connections: [
       { parent: at(stand, latch.ahead), child: { part: lever } },
       {
-        parent: { ...at(0, latch.ahead + latch.stemAhead), turn: { z: 90 * sign } },
+        parent: {
+          ...at(0, latch.ahead + latch.stemAhead),
+          turn: { z: 90 * sign },
+        },
         child: { part: cup, align: { y: "min" } },
       },
     ],
     joints: [
       {
         id: `${role}InteriorDoorLatch`,
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
         at: {
           part: lever,
           align: { x: sign > 0 ? "max" : "min" },
@@ -107,3 +110,5 @@ export function declareCarDoorLatch(door: {
     sites: [],
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

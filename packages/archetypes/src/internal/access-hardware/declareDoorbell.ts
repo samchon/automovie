@@ -6,17 +6,17 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A wall doorbell facing `+Z`, its mount face at Z zero. */
 export function declareDoorbell(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -37,21 +37,21 @@ export function declareDoorbell(
       bevelledBlock(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
-        scaled(0.2, plateDepth),
-        build.plateColor,
+        scaled(build.plateBevel, plateDepth),
+        colors.plate,
       ),
       roundPart(
         "collar",
         scaled(0.5 * build.collarOuter, buttonDiameter),
         scaled(build.collarHeight, buttonDepth),
-        build.collarColor,
+        colors.collar,
         scaled(0.5 * build.collarInner, buttonDiameter),
       ),
       roundPart(
         "buttonCap",
         scaled(0.5, buttonDiameter),
         buttonDepth,
-        build.buttonColor,
+        colors.button,
       ),
     ],
     connections: [
@@ -64,7 +64,9 @@ export function declareDoorbell(
     joints: [
       {
         id: "button",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "buttonCap",
           align: { y: "max" },
@@ -79,8 +81,6 @@ export function declareDoorbell(
     sites: touching([
       {
         id: "mountPlane",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "plate",
           align: { z: "min" },
@@ -93,3 +93,5 @@ export function declareDoorbell(
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

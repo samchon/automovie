@@ -39,8 +39,9 @@ export namespace AutoMovieKinematicsBaseLaying {
    * pace that passes its end leads a coordinate on behind its last key until the
    * movement is over, while the base lasts, and it rests there. At an earlier key
    * that rate runs out beside the next movement. An even, a fastest and a damped pace
-   * go straight from key to key and rest at each that states no rate. A value of a
-   * share goes to its parts, by their stated shares or by the least sum of their
+   * go straight from key to key. An even and a fastest one go through a key that states no
+   * rate at the speed that both ways beside it give, and rest where the value turns back and at
+   * the last key. A damped one rests at each that states none. A value of a share goes to its parts, by their stated shares or by the least sum of their
    * comfort, and so do the limits of a fastest pace.
    *
    * A root is laid along its way, and the places of a base count in that way. A base
@@ -84,7 +85,9 @@ export namespace AutoMovieKinematicsBaseLaying {
    * The cost grows with the keys and the passes, and for a root in a moving frame and a
    * ring with the pieces that the tolerance needs.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
+  export function lay(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
     return layBases(props);
   }
 }

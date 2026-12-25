@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/
 
 /**
  * A racing double's sizes that the read shell and scull do not publish, metres,
- * kilograms and degrees, where its author states none. Every figure is authored.
+ * kilograms and degrees, where its author states none. Every figure is an
+ * estimate.
  *
  * `hullMass` is the least a double may weigh in a race, which builders aim at,
  * and no shell's own weight. `workHeight` lies between the 0.14 and 0.18 m of a

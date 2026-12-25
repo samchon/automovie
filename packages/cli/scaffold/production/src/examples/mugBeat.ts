@@ -2,7 +2,6 @@ import {
   AutoMovieArchetypeDrinkware,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import {
   AutoMovieMotionHandling,
   AutoMovieMotionTouch,
@@ -16,16 +15,6 @@ import type { IWears } from "./shows";
 import { stage, UNSTATED } from "./stage";
 import type { IStaged } from "./stage";
 import { ahead, walks } from "./walks";
-
-/**
- * @todo The compiler has no build step that writes the position of a
- *   declaration. Once it has one, no example states a position.
- */
-const location: IAutoMovieCompilerLocation = {
-  file: "src/examples/mugBeat.ts",
-  line: 69,
-  column: 1,
-};
 
 /** Metres from the drinker to the front edge of the bench, and its size. */
 const EDGE: number = 0.16;
@@ -70,14 +59,12 @@ export function mugBeat(): IStaged {
   const palm = frame("ana", "rightPalm");
   return stage({
     id: "mugBeat",
-    location,
     people: [{ human: adult("ana", WOMAN), at: { x: 0, z: -1.6, facing: 0 } }],
     things: [
       {
         model: AutoMovieArchetypeTable.create(
           {
             id: "bench",
-            location,
             kind: "workbench",
             height: HEIGHT,
             depth: DEPTH,
@@ -92,7 +79,6 @@ export function mugBeat(): IStaged {
         model: AutoMovieArchetypeDrinkware.create(
           {
             id: "mug",
-            location,
             kind: "mug",
             wall: 0.004,
             handleLoop: 0.052,
@@ -107,27 +93,25 @@ export function mugBeat(): IStaged {
       },
     ],
     statements: [
-      ...lives("ana", location, [1.3, 9.4]),
+      ...lives("ana", [1.3, 9.4]),
       // Short, slow steps and little swing of the arms show how tired she is.
-      ...walks({
+      walks({
         id: "walks",
         person: "ana",
-        location,
         from: moment("start", 0.2),
         places: ahead({ x: 0, z: -1.6, facing: 0 }, 0, 4),
         seconds: 0.75,
         first: "left",
-        arms: 9,
+        arms: { swings: 0.16 },
       }),
       AutoMovieMotionHandling.pickUp({
         id: "picks",
-        location,
         from: moment("walks/end"),
         // She lifts it clear of the bench before it moves aside.
         support: { a: PLACE, b: facing(frame("mug")), clear: 0.08 },
         grip: {
           a: frame("ana", "rightPalm", { y: 0.02, z: 0.05 }),
-          b: facing(frame("mug", "handle")),
+          b: facing(frame("mug", "grip")),
           hold: FIRM,
         },
         arrives: SECONDS.reach,
@@ -141,7 +125,6 @@ export function mugBeat(): IStaged {
       }),
       AutoMovieMotionTouch.touch({
         id: "drinks",
-        location,
         from: moment("picks/lifts"),
         ends: [
           {
@@ -173,7 +156,6 @@ export function mugBeat(): IStaged {
       }),
       AutoMovieMotionHandling.putDown({
         id: "puts",
-        location,
         from: moment("drinks/leaves"),
         // The act `picks` holds the mug until it stands and is let go.
         grip: null,
@@ -194,7 +176,6 @@ export function mugBeat(): IStaged {
       shows({
         id: "smiles",
         person: "ana",
-        location,
         from: moment("puts/begin"),
         rows: [
           { after: 0, wears: {} },

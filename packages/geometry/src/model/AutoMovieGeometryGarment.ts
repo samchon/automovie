@@ -10,14 +10,18 @@ import type {
 } from "@automovie/interface";
 
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
-import { finishGarments } from "../internal/garment-finish/finishGarments";
 import { installCut } from "../internal/garment-cut/installCut";
+import { nameGarmentPart } from "../internal/garment-cut/nameGarmentPart";
+import { placeGarmentSolids } from "../internal/garment-cut/placeGarmentSolids";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
+import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
 export namespace AutoMovieGeometryGarment {
   /** Register the cut once per database and return its request-scoped call. */
-  export function install(registry: IAutoMovieCompilerRegistry): ReturnType<typeof installCut> {
+  export function install(
+    registry: IAutoMovieCompilerRegistry,
+  ): ReturnType<typeof installCut> {
     return installCut(registry);
   }
 
@@ -63,5 +67,29 @@ export namespace AutoMovieGeometryGarment {
     at: (particle: number) => IAutoMovieVector3,
   ): IAutoMovieRigidTransform | null {
     return readGarmentSite(site, at);
+  }
+
+  /**
+   * Name the part of a dressing's model that draws a layer, or one form of a solid on it.
+   *
+   * @param solid Id of the solid. Absent: the cloth of the layer.
+   * @param form Which of the solid's forms, by its place in the cut.
+   */
+  export function namePart(layer: string, solid?: string, form?: number): string {
+    return nameGarmentPart(layer, solid, form);
+  }
+
+  /**
+   * Put the solids of a cut garment on its cloth, as parts of a model with their materials. A
+   * solid whose site is folded to nothing is left out.
+   *
+   * @param positions Where each draw vertex of the cloth lies, as `XYZ` triples.
+   */
+  export function placeSolids(
+    layer: string,
+    cut: Pick<IAutoMovieGarmentCut, "solids" | "topology">,
+    positions: ArrayLike<number>,
+  ): ReturnType<typeof placeGarmentSolids> {
+    return placeGarmentSolids(layer, cut, positions);
   }
 }

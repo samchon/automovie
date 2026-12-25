@@ -1,6 +1,5 @@
-
-import { length as sectionLength } from "../engineViewSectionConic/length";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { length as sectionLength } from "../engineViewSectionConic/length";
 
 /**
  * Measure native-piece arclength, optionally in a diagonal axis-scale metric.

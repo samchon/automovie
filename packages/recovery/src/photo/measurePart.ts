@@ -19,6 +19,7 @@ import type { IPhotoFacePoint } from "./runtime/structures/IPhotoFacePoint";
  * @param part Names, shape, conditions and measures of the part.
  * @param sites The detector's points of each name. Several points are averaged.
  * @param points The detector's points in photo pixels, NaN where it saw none.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function measurePart<Condition extends string>(
   part: IPhotoPart<Condition>,

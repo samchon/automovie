@@ -11,12 +11,9 @@ import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovi
  *   https://www.shein.tw/gladney-Adjustable-6-Slot-Floor-Sword-Stand-Bamboo-Rack-Matte-Black-Vertical-Display-For-Katanas-Tantos-Replicas-Up-To-55lbs-p-389724431.html:
  *   69.5 x 22 x 66 cm.
  */
-export const WEAPON_RACK_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeWeaponRack.Model,
-    Readonly<Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>>>
-  >
-> = {
+export const WEAPON_RACK_MODELS = {
   medievalExtreme: { width: 0.66, depth: 0.23, height: 0.84, base: 0.03 },
   gladney: { width: 0.695, depth: 0.22, height: 0.66 },
-};
+} satisfies Readonly<
+  Record<string, Readonly<Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>>>>
+>;

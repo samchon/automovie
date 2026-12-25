@@ -14,7 +14,14 @@ import type {
  * is looked up again.
  */
 export class StatementWalk {
-  private readonly at = { frames: 0, bodies: 0, sets: 0, statements: 0, moments: 0, coordinates: 0 };
+  private readonly at = {
+    frames: 0,
+    bodies: 0,
+    sets: 0,
+    statements: 0,
+    moments: 0,
+    coordinates: 0,
+  };
 
   public constructor(private readonly statement: IAutoMovieResolvedStatement) {}
 

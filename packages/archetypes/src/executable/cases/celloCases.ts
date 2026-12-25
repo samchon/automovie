@@ -9,6 +9,7 @@ import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
+const { BUILD, BOW_BUILD } = AutoMovieArchetypeCello;
 const { cello: C, bow: B } = AutoMovieArchetypeCello.REFERENCE;
 
 type Kind = AutoMovieArchetypeCello.Kind;
@@ -16,7 +17,6 @@ type Changes = Partial<Record<AutoMovieArchetypeCello.Dimension, number>>;
 
 const instrument = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeCello.create({
-    location: { file: "src/executable/cases/celloCases.ts", line: 16, column: 3 },
     kind,
     ...AutoMovieArchetypeCello.REFERENCE[kind],
     ...changes,
@@ -57,13 +57,13 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("chestContact", "z", 180),
       ...placedAt("upperBoutLeft", {
         x: C.upperBout / 2,
-        y: C.endpinLength + 0.79 * C.bodyLength,
+        y: C.endpinLength + (1 - BUILD.outline.upper) * C.bodyLength,
       }),
       ...placedAt("chestContact", { x: 0, z: -FRONT }),
       ...placedAt("bridge", {
         x: 0,
         y: C.endpinLength + C.bodyLength - C.bodyStop,
-        z: FRONT + C.bridgeHeight - 0.08 * C.stringSpacing,
+        z: FRONT + C.bridgeHeight - (BUILD.strings.thick / 2) * C.stringSpacing,
       }),
       partReaches("belly", "x", "max", C.lowerBout / 2, 0.002),
       partReaches("belly", "y", "max", C.endpinLength + C.bodyLength, 0.002),
@@ -71,6 +71,11 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("bridge", "z", "min", FRONT),
       partReaches("nut", "y", "min", NUT_HEIGHT),
       ...STRINGS.map(ringsFreely),
+      // An octave up lies in the middle of the open string.
+      ...placedAt("string1Stop12", { y: NUT_HEIGHT - (C.bodyStop + C.neckLength) / 2 }),
+      ...placedAt("string4Bow", {
+        y: NUT_HEIGHT - (C.bodyStop + C.neckLength + C.boardLength) / 2,
+      }),
       {
         name: "the strings lie side by side",
         read: { type: "gap", from: ["string2"], to: ["string3"] },
@@ -84,21 +89,23 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cello-peg-turned": {
     create: () => instrument("cello"),
-    state: travelEndState("string1Peg"),
-    promises: [travelPromise("string1Peg"), ringsFreely("string1")],
+    state: { string1Peg: 540 },
+    promises: [
+      { name: "the peg turns on past a whole turn", read: { type: "travel", joint: "string1Peg" }, equals: 540 },
+      ringsFreely("string1"),
+    ],
   },
   "cello-endpin-in": {
     create: () => instrument("cello"),
     state: travelEndState("endpinDraw"),
     promises: [
-      ...placedAt("endpin", { y: 0.9 * C.endpinLength }),
+      ...placedAt("endpin", { y: BUILD.endpin.draw * C.endpinLength }),
       partReaches("belly", "y", "max", C.endpinLength + C.bodyLength, 0.002),
     ],
   },
   "cello-small": {
     create: () =>
       AutoMovieArchetypeCello.create({
-        location: { file: "src/executable/cases/celloCases.ts", line: 118, column: 7 },
         kind: "cello",
         bodyLength: 0.69,
         lowerBout: 0.4,
@@ -127,7 +134,6 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-bow-short": {
     create: () =>
       AutoMovieArchetypeCello.create({
-        location: { file: "src/executable/cases/celloCases.ts", line: 147, column: 7 },
         kind: "bow",
         length: 0.66,
         stickDiameter: 0.008,
@@ -164,7 +170,7 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("grip", "y", 0),
       ...placedAt("tip", { x: B.length / 2 }),
       partReaches("screw", "x", "min", -B.length / 2),
-      partReaches("hair", "x", "max", B.length / 2 - 1.2 * B.stickDiameter),
+      partReaches("hair", "x", "max", B.length / 2 - BOW_BUILD.head * B.stickDiameter),
       {
         name: "the hair hangs clear of the stick",
         read: { type: "gap", from: ["hair"], to: ["stick"] },
@@ -180,11 +186,11 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-narrow-lower-bout": fault(
     "cello",
     { lowerBout: 0.3 },
-    "The lower bout is the widest.",
+    "The waist is narrower than the lower bout.",
   ),
   "cello-narrow-neck": fault(
     "cello",
-    { neckWidth: 0.03 },
+    { neckWidth: 0.024 },
     "Four strings fit over the neck.",
   ),
   "cello-wide-bridge": fault(
@@ -195,7 +201,7 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-bow-long-frog": fault(
     "bow",
     { frogLength: 0.3 },
-    "The frog is short beside the stick.",
+    "The winding ahead of the frog ends before the tip's head.",
   ),
   "cello-hair-on-cello": fault("cello", { hairDrop: 0.02 }, OTHER_KIND_REASON),
 };

@@ -2,7 +2,7 @@
 
 Use a render for pose, camera and shape, and accepted canon references for appearance.
 
-For approximate composition, label the render as the pose and camera reference. For required geometry, render a supported structural control in the adapter's convention under [channel alignment](../motion/shot.md#align-the-controls), at the output size. Resolve conflicting inputs before increasing control strength.
+For approximate composition, label the render as the pose and camera reference. For required geometry, render a supported structural control in the adapter's convention under [channel alignment](../motion/shot.md#align-the-controls), at the output size. Restyle with image-to-image control, and add structural controls if geometry drifts. Resolve conflicting inputs before increasing control strength.
 
 ## Shot frames
 

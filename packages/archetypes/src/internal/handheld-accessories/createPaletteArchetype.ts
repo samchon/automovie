@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
@@ -7,6 +8,7 @@ import type {
 import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -14,19 +16,23 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { PALETTE_FORMS } from "./PALETTE_FORMS";
 import { PALETTE_SIZES } from "./PALETTE_SIZES";
 
-type Dimension = AutoMovieArchetypePalette.Dimension;
-
 /**
- * A flat board centred on the origin and held by one edge: a painter's palette
- * on the thumb, a piece of cloth pinched at its edge while it is sewn, or a
- * ribbon's length stretched for a ceremonial cut.
+ * A flat board centred on the origin and held by one edge: on the thumb through
+ * its hole, as a painter's palette is, or pinched, as a cloth that is sewn or a
+ * ribbon that is cut.
  */
 export function createPaletteArchetype(
   params: AutoMovieArchetypePalette.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePalette.Affordance, Dimension> {
   const { kind } = params;
+  const form: AutoMovieArchetypePalette.IForm = {
+    ...PALETTE_FORMS[kind],
+    ...params.form,
+  };
+  const color: string = params.color ?? form.color;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const thickness = quantity<Dimension>("thickness");
@@ -37,14 +43,14 @@ export function createPaletteArchetype(
     location: params.location,
     id: params.id ?? kind,
     name: kind,
-    draw: drawPalette(params),
+    draw: drawPalette(params, form),
     parts: [
-      kind === "palette"
+      form.hole
         ? extrudedPart<Dimension>(
             "board",
             rectangleOutline(width, depth),
             thickness,
-            "#b8925a",
+            color,
             [
               circleOutline(scaled(0.5, quantity("thumbHole")), {
                 x: hold,
@@ -53,25 +59,23 @@ export function createPaletteArchetype(
             ],
           )
         : {
-            // @todo Waits for the engine to part a sheet along a cut and to
-            //   pierce it. Then a needle and scissors open this part.
+            // One flat sheet, which a staging can cut.
             id: "board",
             shape: { type: "box", width, height: thickness, depth },
-            color: "#d9d2c3",
-            ...sheetOf(params.sheet, "x", ["hold"]),
+            color,
+            ...sheetOf(params.sheet, "x", ["grip"]),
           },
     ],
     connections: [
       {
-        // The palette's outline lies in its own X and Y.
-        parent: { part: null, turn: { x: kind === "palette" ? -90 : 0 } },
+        // The outline round a hole lies in its own X and Y.
+        parent: { part: null, turn: { x: form.hole ? -90 : 0 } },
         child: { part: "board" },
       },
     ],
     sites: touching([
       {
-        id: "hold",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: "board",
@@ -79,13 +83,11 @@ export function createPaletteArchetype(
           offset: { x: hold, y: scaled(-0.5, thickness) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
         length: quantity("holdLength"),
       },
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "board",
           axes: "model",
@@ -99,15 +101,29 @@ export function createPaletteArchetype(
     ]),
     physics: {
       mass: quantity("mass"),
-      material: kind === "palette" ? "wood" : "felt",
+      material: form.material,
     },
   };
 }
 
-/** Each kind's authored sizes under the author's own; only a palette has a hole. */
+type Dimension = AutoMovieArchetypePalette.Dimension;
+
+const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
+  width: "m",
+  depth: "m",
+  thickness: "m",
+  held: "m",
+  inset: "m",
+  holdLength: "m",
+  thumbHole: "m",
+  mass: "kg",
+};
+
+/** Each kind's estimated sizes under the author's own; only a holed board has a hole's. */
 function drawPalette(
   params: AutoMovieArchetypePalette.IParams,
-): IAutoMovieModelDraw<Dimension, { kind: AutoMovieArchetypePalette.Kind }> {
+  form: AutoMovieArchetypePalette.IForm,
+): IAutoMovieModelDraw<Dimension> {
   const within = (
     reason: string,
     maximum: Dimension,
@@ -120,37 +136,27 @@ function drawPalette(
     depth: authoredLimit("m", "The board has a depth."),
     thickness: authoredLimit("m", "The board has a thickness."),
     mass: authoredLimit("kg", "The board has a mass."),
-    held: { ...within("The hand leaves a working face.", "width"), open: "both" },
+    held: {
+      ...within("The hand leaves a working face.", "width"),
+      open: "both",
+    },
     inset: within("The hold lies in the band left to the hand.", "held"),
     holdLength: within("The hold lies on the board.", "depth"),
+    ...(form.hole
+      ? { thumbHole: within("Wood stays round the thumb hole.", "inset") }
+      : {}),
   };
   return {
     family: "palette",
-    units: {
-      width: "m",
-      depth: "m",
-      thickness: "m",
-      held: "m",
-      inset: "m",
-      holdLength: "m",
-      thumbHole: "m",
-      mass: "kg",
-    },
+    units: UNITS,
     fixed: { ...PALETTE_SIZES[params.kind], ...params.fixed },
+    limits,
     choices: {
       kind: {
         value: params.kind,
-        options: {
-          palette: {
-            limits: {
-              ...limits,
-              thumbHole: within("Wood stays round the thumb hole.", "inset"),
-            },
-          },
-          cloth: { limits },
-          ribbon: { limits },
-        },
+        options: { palette: {}, cloth: {}, ribbon: {} },
       },
+      parts: foreignSizes<Dimension>(UNITS, Object.keys(limits) as Dimension[]),
     },
   };
 }

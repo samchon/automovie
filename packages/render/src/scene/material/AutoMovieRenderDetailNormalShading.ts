@@ -55,6 +55,8 @@ export namespace AutoMovieRenderDetailNormalShading {
     fragmentShader: string,
     code: string,
   ): string {
-    return editShader(fragmentShader, [{ place: "tangentNormal", before: code }]);
+    return editShader(fragmentShader, [
+      { place: "tangentNormal", before: code },
+    ]);
   }
 }

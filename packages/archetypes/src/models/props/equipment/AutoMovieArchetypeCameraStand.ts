@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CAMERA_STAND_BUILD } from "../../../internal/camera-stand/CAMERA_STAND_BUILD";
+import { CAMERA_STAND_COLORS } from "../../../internal/camera-stand/CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
 import { createCameraStandArchetype } from "../../../internal/camera-stand/createCameraStandArchetype";
 
@@ -30,9 +32,9 @@ export namespace AutoMovieArchetypeCameraStand {
   export type Kind = "tripod" | "ringLightStand";
 
   /**
-   * - `mountSocket`: the seat of the camera or phone on the clamp's lower jaw.
+   * - `mount`: the seat of the camera or phone on the clamp's lower jaw.
    * - `lensTarget`: the gaze point in the middle of the clamp, which is the
-   *   ring's middle too, facing `+Z`.
+   *   ring's middle too, facing `+Z`, where a production lights a ring light.
    * - `heightCollar`: the grip at the top of the column's sleeve.
    * - `powerSwitch`: the button below that grip.
    * - `height`: the column's draw.
@@ -44,7 +46,7 @@ export namespace AutoMovieArchetypeCameraStand {
    *   and pushed up into the leg.
    */
   export type Affordance =
-    | "mountSocket"
+    | "mount"
     | "lensTarget"
     | "heightCollar"
     | "powerSwitch"
@@ -96,26 +98,14 @@ export namespace AutoMovieArchetypeCameraStand {
     /** The knob's thickness, of its own diameter. */
     knob: number;
 
+    /** How far the knob's middle lies below the grip, of the knob's diameter. */
+    knobBelow: number;
+
+    /** The clamp's back plate, of the plates' width, and its bevel, of their thickness. */
+    clamp: Readonly<{ back: number; bevel: number }>;
+
     /** The three legs. */
     leg: ILeg;
-
-    /** Colour of the legs, the head and the clamp's post, as `#rrggbb`. */
-    legColor: string;
-
-    /** Colour of the column and the legs' lower rods, as `#rrggbb`. */
-    tubeColor: string;
-
-    /** Colour of the hub and the sleeve, as `#rrggbb`. */
-    hubColor: string;
-
-    /** Colour of the power switch, as `#rrggbb`. */
-    knobColor: string;
-
-    /** Colour of the phone clamp, as `#rrggbb`. */
-    clampColor: string;
-
-    /** Colour of the ring light, as `#rrggbb`. */
-    ringColor: string;
   }
 
   /** One leg of two sections. */
@@ -139,24 +129,42 @@ export namespace AutoMovieArchetypeCameraStand {
     fold: number;
   }
 
-  /** The build of a stand whose author states none; all of it is authored. */
+  /** The build of a stand whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CAMERA_STAND_BUILD;
+
+  /**
+   * What of a stand has a color of its own:
+   *
+   * - `leg`: the legs, the head and the clamp's post.
+   * - `tube`: the column and the legs' lower rods.
+   * - `hub`: the hub and the sleeve.
+   * - `knob`: the power switch.
+   * - `clamp`: the phone clamp.
+   * - `ring`: the ring light.
+   */
+  export type Colored = "leg" | "tube" | "hub" | "knob" | "clamp" | "ring";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAMERA_STAND_COLORS;
 
   /** Source location, optional scene ID, the kind, its dimensions and build. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
     /** What the stand is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CAMERA_STAND_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { tripod: {}, ringLightStand: {} };
@@ -182,7 +190,7 @@ export namespace AutoMovieArchetypeCameraStand {
     mass: 1.2,
   } as const;
 
-  /** One authored layout of each kind; not measured. */
+  /** One layout of each kind; its sizes are estimates. */
   export const REFERENCE = {
     tripod: layout,
     ringLightStand: {
@@ -194,4 +202,12 @@ export namespace AutoMovieArchetypeCameraStand {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      tripod: true,
+      ringLightStand: true,
+    }),
+  } as const;
 }

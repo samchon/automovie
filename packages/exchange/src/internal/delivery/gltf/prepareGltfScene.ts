@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerFilm } from "@automovie/compiler";
 import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
+  IAutoMovieCameraProjection,
   IAutoMovieExportError,
   IAutoMovieExportObservation,
   IAutoMovieExportOutcome,
@@ -15,10 +16,12 @@ import { EXPORT_FALLBACKS } from "../admission/EXPORT_FALLBACKS";
 import { exportError } from "../admission/exportError";
 import { reportExportFields } from "../admission/reportExportFields";
 import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfCamera } from "./IGltfCamera";
 import type { IGltfLight } from "./IGltfLight";
 import { fitsGltfProjection } from "./fitsGltfProjection";
 import { fitsGltfSpot } from "./fitsGltfSpot";
 import { levelGltfTransform } from "./levelGltfTransform";
+import { writeGltfPanel } from "./writeGltfPanel";
 
 /**
  * Preserve the staged camera and punctual-light frames in source order.
@@ -27,10 +30,13 @@ import { levelGltfTransform } from "./levelGltfTransform";
  * intensity is in lux and point and spot intensity in candela on both sides.
  * Source incidence uses a squared range window and a minimum distance. The
  * extension permits different near and cutoff laws, so local-light radiance
- * is not guaranteed, even when every parameter transfers exactly.
+ * is not guaranteed, even when every parameter transfers exactly. An area light
+ * has no punctual form and becomes a glowing panel of its size.
  *
  * A camera or light that no recipient could place is left out and told. A number of a
- * light beyond the range of its field is written at the nearest limit and told.
+ * light beyond the range of its field is written at the nearest limit and told. A
+ * panorama, a shifted frame and the pattern of a light have no glTF form, so the
+ * nearest plain camera or light is written and told.
  *
  * @see https://github.com/KhronosGroup/glTF/tree/f6925ecaa292418b810369de31949e898e81a467/extensions/2.0/Khronos/KHR_lights_punctual
  */
@@ -48,12 +54,18 @@ export function prepareGltfScene(
   const file: string = `scene.${request.target.format}`;
   const aspect: number | undefined = request.aspectRatio;
   if (request.crop) {
-    const result: ReturnType<IAutoMovieCompilerFilm["crop"]> = film.crop(request.crop);
+    const result: ReturnType<IAutoMovieCompilerFilm["crop"]> = film.crop(
+      request.crop,
+    );
     if (!result.success) {
       for (const finding of result.errors)
         errors.push(exportError("binding", "crop", scene.id, finding.expected,
           `${finding.reason} The full picture is written.`, finding.fix));
-    } else if (!result.value.whole) asset.crop = { ...result.value.crop };
+    } else {
+      for (const finding of result.warnings ?? [])
+        errors.push(exportError("binding", "crop", scene.id, finding.expected, finding.reason, finding.fix));
+      if (!result.value.whole) asset.crop = { ...result.value.crop };
+    }
     if (asset.crop) omit("crop", ["scene", scene.id, "crop"],
       "Standard glTF displays the full projection. Apply the display crop separately.");
   }
@@ -63,7 +75,8 @@ export function prepareGltfScene(
   if (!staged)
     errors.push(exportError("binding", "camera", request.camera!, "A staged camera",
       "The active camera is missing. The first one of the stage takes its place.", "Select a camera in this stage."));
-  asset.activeCamera = (staged ? request.camera : undefined) ?? scene.cameras[0]?.id;
+  asset.activeCamera =
+    (staged ? request.camera : undefined) ?? scene.cameras[0]?.id;
   for (const camera of scene.cameras) {
     const before: number = errors.length;
     const near: number = Math.fround(camera.near);
@@ -72,12 +85,20 @@ export function prepareGltfScene(
     if (near <= 0 || near >= far || far === Infinity)
       errors.push(exportError("binding", "camera.clip", camera.id, "Ordered positive finite clip planes",
         "The clip planes do not survive projection precision. The camera is left out.", "Choose distinct representable distances."));
+    const projection: IAutoMovieCameraProjection = camera.projection ?? { type: "perspective" };
     const yfov: number = camera.fovY * Math.PI / 180;
     const radians: number = Math.fround(yfov);
-    if (radians <= 0 || radians >= Math.PI)
+    const ymag: number | null = projection.type === "orthographic" ? projection.height / 2 : null;
+    const xmag: number = (ymag ?? 1) * (aspect ?? 1);
+    if (ymag !== null) {
+      if (before === errors.length && ![ymag, xmag, 1 / ymag, 1 / xmag, 2 / (far - near)].every(positive))
+        errors.push(exportError("binding", "camera.projection", camera.id, "A finite orthographic matrix",
+          "Projection coefficients overflow or collapse. The camera is left out.", "Adjust the height of the picture or the clipping distances."));
+    } else if (radians <= 0 || radians >= Math.PI)
       errors.push(exportError("binding", "camera.fovY", camera.id, "A field of view between zero and pi",
         "The perspective projection degenerates at recipient precision. The camera is left out.", "Choose a representable field of view."));
     if (
+      ymag === null &&
       aspect !== undefined &&
       before === errors.length &&
       !fitsGltfProjection(radians, Math.fround(aspect), near, far)
@@ -91,8 +112,7 @@ export function prepareGltfScene(
       camera.id,
       notes,
     );
-    if (!matrix || aspect === undefined || before !== errors.length)
-      continue;
+    if (!matrix || aspect === undefined || before !== errors.length) continue;
     const index: number = asset.nodes.length;
     asset.roots.push(index);
     asset.cameraNodes.set(camera.id, `/nodes/${index}`);
@@ -101,22 +121,25 @@ export function prepareGltfScene(
       camera: asset.cameras.length,
       matrix,
     });
-    asset.cameras.push({
-      type: "perspective",
-      extras: asset.crop && camera.id === asset.activeCamera
-        ? { crop: asset.crop }
-        : undefined,
-      perspective: {
-        aspectRatio: aspect,
-        yfov,
-        znear: camera.near,
-        zfar: camera.far,
-      },
-    });
+    const extras: IGltfCamera["extras"] = asset.crop && camera.id === asset.activeCamera
+      ? { crop: asset.crop }
+      : undefined;
+    const clip: { znear: number; zfar: number } = { znear: camera.near, zfar: camera.far };
+    asset.cameras.push(ymag === null
+      ? { type: "perspective", extras, perspective: { aspectRatio: aspect, yfov, ...clip } }
+      : { type: "orthographic", extras, orthographic: { xmag, ymag, ...clip } });
+    const lost: string | null = projection.type === "panorama"
+      ? "glTF has no panorama. The camera is written as a perspective one with its field of view."
+      : projection.shiftX || projection.shiftY
+        ? "glTF has no shift of the frame. The camera is written without it."
+        : null;
+    if (lost !== null)
+      errors.push(exportError("binding", "camera.projection", camera.id, "A centred perspective or orthographic projection",
+        lost, "Draw the picture with the renderer, or stage a centred camera for the file."));
     outcomes.push({
       source: ["scene", scene.id, "camera", camera.id],
       feature: "camera",
-      status: "preserved",
+      status: lost === null ? "preserved" : "approximated",
       destination: { file, pointer: `/nodes/${index}` },
       evidence: [
         {
@@ -128,19 +151,17 @@ export function prepareGltfScene(
       ],
     });
   }
-  if (asset.activeCamera !== undefined && !asset.cameraNodes.has(asset.activeCamera))
+  if (
+    asset.activeCamera !== undefined &&
+    !asset.cameraNodes.has(asset.activeCamera)
+  )
     asset.activeCamera = asset.cameraNodes.keys().next().value;
   for (const light of scene.lights) {
     const source: string[] = ["scene", scene.id, "light", light.id];
-    if (light.type === "area") {
-      omit(
-        "area-light",
-        source,
-        "A finite emitting panel has no punctual equivalent.",
-      );
-      continue;
-    }
-    if (!request.target.extensions.includes("KHR_lights_punctual")) {
+    if (
+      light.type !== "area" &&
+      !request.target.extensions.includes("KHR_lights_punctual")
+    ) {
       omit(
         "light",
         source,
@@ -156,14 +177,23 @@ export function prepareGltfScene(
       notes,
     );
     const tint: number[] = [light.color.r, light.color.g, light.color.b];
-    const color: number[] = tint.map((value: number): number => Math.min(1, Math.max(0, value)));
-    if (color.some((value: number, axis: number): boolean => value !== tint[axis]))
+    const color: number[] = tint.map((value: number): number =>
+      Math.min(1, Math.max(0, value)),
+    );
+    if (
+      color.some((value: number, axis: number): boolean => value !== tint[axis])
+    )
       errors.push(exportError("binding", "light.color", light.id, "Representable linear RGB",
         "The light color is outside the recipient domain. It is written at the nearest limit.", "Use linear components from zero to one."));
     let range: number | undefined;
-    if (light.type !== "directional" && light.range !== 0) {
+    if (
+      light.type !== "directional" &&
+      light.type !== "area" &&
+      light.range !== 0
+    ) {
       // The smallest normal binary32 number keeps a tiny cutoff from meaning none.
-      if (light.range > 0 && light.range < Infinity) range = Math.min(largest, Math.max(smallest, light.range));
+      if (light.range > 0 && light.range < Infinity)
+        range = Math.min(largest, Math.max(smallest, light.range));
       if (range !== light.range)
         errors.push(exportError("binding", "light.range", light.id, "Zero or a positive representable range",
           range === undefined
@@ -172,14 +202,75 @@ export function prepareGltfScene(
           "Supply a representable range in metres."));
     }
     if (light.intensity !== 0 && !positive(light.intensity)) {
-      errors.push(exportError("binding", "light.intensity", light.id, "Representable nonnegative intensity",
-        "The intensity cannot be represented by the recipient. The light is left out.", "Supply a finite intensity in source units."));
+      errors.push(
+        exportError(
+          "binding",
+          "light.intensity",
+          light.id,
+          "Representable nonnegative intensity",
+          "The intensity cannot be represented by the recipient. The light is left out.",
+          "Supply a finite intensity in source units.",
+        ),
+      );
       continue;
     }
     if (!matrix) continue;
+    if (light.type === "area") {
+      if (!positive(light.width / 2) || !positive(light.height / 2)) {
+        errors.push(
+          exportError(
+            "binding",
+            "light.size",
+            light.id,
+            "A positive representable width and height",
+            "The panel has no area at recipient precision. The light is left out.",
+            "Supply both sizes in metres.",
+          ),
+        );
+        continue;
+      }
+      const strong: boolean = request.target.extensions.includes(
+        "KHR_materials_emissive_strength",
+      );
+      const mesh: number | null = writeGltfPanel(asset, light, color, strong);
+      if (mesh === null) {
+        errors.push(
+          exportError(
+            "capacity",
+            "limits.outputBytes",
+            request.limits.outputBytes,
+            "Room for the panel of an area light",
+            "The panel exceeds the output capacity. The light is left out.",
+            "Provide sufficient byte capacity.",
+          ),
+        );
+        continue;
+      }
+      const index: number = asset.nodes.length;
+      asset.roots.push(index);
+      asset.nodes.push({ name: asset.name("node", light.id), matrix, mesh });
+      outcomes.push({
+        source,
+        feature: "area-light",
+        status: "approximated",
+        destination: { file, pointer: `/nodes/${index}` },
+        evidence: [
+          {
+            type: "unknown",
+            metric: "illuminance-lux",
+            reason: strong
+              ? "The panel glows with its luminance. It lights other surfaces only where the recipient traces emitters."
+              : "The panel glows up to one nit without KHR_materials_emissive_strength. It lights other surfaces only where the recipient traces emitters.",
+          },
+          ...notes,
+        ],
+      });
+      continue;
+    }
     let spot: IGltfLight["spot"];
     if (light.type === "spot") {
-      const fraction: number = request.target.spotPenumbra ?? EXPORT_FALLBACKS.spotPenumbra;
+      const fraction: number = request.target.spotPenumbra ??
+        EXPORT_FALLBACKS.spotPenumbra;
       const stated: number = light.coneAngle * Math.PI / 180;
       const outer: number = Math.min(stated, Math.PI / 2);
       if (outer !== stated)
@@ -201,6 +292,11 @@ export function prepareGltfScene(
       }
       spot = { innerConeAngle: inner, outerConeAngle: outer };
     }
+    if (light.type !== "directional")
+      for (const part of ["distribution", "picture"] as const)
+        if (light[part] !== undefined)
+          errors.push(exportError("binding", `light.${part}`, light.id, "A light alike in every direction it reaches",
+            `A punctual light has no ${part}. The light is written without it.`, "Light the recipient's scene with a pattern of its own."));
     const index: number = asset.nodes.length;
     asset.roots.push(index);
     asset.nodes.push({

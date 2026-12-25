@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieEnvironmentLightSet } from "../IAutoMovieEnvironmentLightSet";
+import type { IAutoMovieEnvironmentCoupling } from "./IAutoMovieEnvironmentCoupling";
 import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
 
 /**
@@ -9,10 +10,6 @@ import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
  *
  * Lengths are metres, angles are degrees, `+Y` is up, and a plan is seen on the
  * `XZ` plane. Each identifier is one literal segment, even with slashes.
- *
- * @todo Waits for the compiler to read a scene's surroundings from one root
- *   that lists placed models and surfaces. Then that one root replaces this
- *   type.
  */
 export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode {
   readonly type: "environment";
@@ -24,6 +21,13 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
    */
   seed?: number;
 
+  /**
+   * The option chosen on each axis that the conditions of its entries name, such as the
+   * season or the state of a street. Absent, nothing is chosen, and an entry with a
+   * condition is left out with a finding.
+   */
+  readonly choices?: Readonly<Record<string, string>>;
+
   /** World frame of the environment; the identity when absent. */
   frame?: IAutoMovieRigidTransform;
 
@@ -32,6 +36,9 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
    * nothing about dependency: an entry can stand on a later one.
    */
   entries: readonly IAutoMovieEnvironmentEntry[];
+
+  /** Joints of placed things that follow joints of others; none when absent. */
+  readonly couplings?: readonly IAutoMovieEnvironmentCoupling[];
 
   /** Omitted or empty means there are no named light selections. */
   readonly lightSets?: readonly IAutoMovieEnvironmentDeclaration.ILightSet[];

@@ -6,7 +6,7 @@ import type { IAutoMovieFilmView } from "./IAutoMovieFilmView";
 /**
  * Read a retained shot by absolute film second.
  *
- * Each read resolves the camera and performance at the same instant.
+ * Each read resolves the camera and the bodies at the same instant.
  * Refuse times outside the half-open source interval.
  */
 export interface IAutoMovieShotReader extends IAutoMovieCompilerReader<

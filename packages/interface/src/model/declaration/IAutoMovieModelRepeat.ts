@@ -1,13 +1,16 @@
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 import type { IAutoMovieModelCourseCircle } from "./IAutoMovieModelCourseCircle";
 import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
 import type { IAutoMovieModelCourseOffset } from "./IAutoMovieModelCourseOffset";
 import type { IAutoMovieModelCourseOval } from "./IAutoMovieModelCourseOval";
+import type { IAutoMovieModelCoursePath } from "./IAutoMovieModelCoursePath";
 import type { IAutoMovieModelCoursePlaces } from "./IAutoMovieModelCoursePlaces";
 import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelTravel } from "./IAutoMovieModelTravel";
 
 /**
  * Parts repeated along a course with their joints and sites: the slats of a
@@ -22,7 +25,8 @@ import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
  * null, copy: "next" }`.
  *
  * The copies of the part `post` are `post-0`, `post-1` and so on, which the rest
- * of the model names. A connection whose child is repeated is repeated with it,
+ * of the model names. A list of parts outside the repeat may name `post` itself and takes
+ * every copy: the joint that carries a broom's head carries all its tufts. A connection whose child is repeated is repeated with it,
  * and a part without one stands on its copy's frame.
  *
  * Eight hinged ribs round a shaft, each held 12 mm from its axis, are `{ parts:
@@ -53,6 +57,12 @@ export interface IAutoMovieModelRepeat {
   /** The sites of one copy, named as its joints are. */
   sites?: readonly IAutoMovieModelSite[];
 
+  /**
+   * The couplings of one copy, which join those of the model's rig. Their ids are copied as
+   * those of the joints, and a joint outside the repeat keeps its name.
+   */
+  couplings?: readonly IAutoMovieModelRepeat.ICoupling[];
+
   /** Where the course lies or starts; the model's own frame when absent. */
   at?: IAutoMovieModelAnchor;
 
@@ -63,25 +73,26 @@ export interface IAutoMovieModelRepeat {
     | IAutoMovieModelCourseHelix
     | IAutoMovieModelCourseOffset
     | IAutoMovieModelCourseLine
+    | IAutoMovieModelCoursePath
     | IAutoMovieModelCoursePlaces
     | IAutoMovieModelCourseSpan;
 
   /**
-   * How many copies the repeat makes. A `line` with a `length` may leave it to its
-   * `spacing`, `places` to the length of their list, and an `oval` always does;
-   * every other course asks for it.
+   * How many copies the repeat makes. A `line` with a `length`, a `path` and an `oval` may
+   * leave it to their `spacing`, and `places` to the length of their list. Every other
+   * course asks for it. On a `path` and an `oval` it stands alone, for equal steps over the
+   * whole course, or on an open `path` beside a distance as `spacing`.
    *
    * @type uint32
    * @minimum 1
-   * @maximum 10000
    */
   count?: number;
 
   /**
-   * From one copy to the next along an `oval` or a `line`: a distance in metres,
-   * or on a line the `most` or `least` that equal steps over its `length` may
-   * measure. Where the steps do not divide an oval, its last copy stands nearer
-   * to the first than this.
+   * From one copy to the next along an `oval`, a `path` or a `line`: a distance in
+   * metres, or the `most` or `least` that equal steps over the whole course may measure,
+   * on a line over its `length`. Where a distance does not divide a closed course, its last
+   * copy stands nearer to the first than this.
    *
    * @exclusiveMinimum 0
    */
@@ -158,10 +169,19 @@ export interface IAutoMovieModelRepeat {
    * @minimum 0
    */
   mass?: number;
+
+  /** What moves the copies along the course. Absent, each stays on its place. */
+  travels?: IAutoMovieModelTravel;
 }
 
 /** Limits that give the number of copies. */
 export namespace IAutoMovieModelRepeat {
+  /** A tie between joints, in a form that names nothing of a rig but coordinates. */
+  export type ICoupling = Exclude<
+    IAutoMovieModelCoupling,
+    { readonly type: "latch" | "loop" | "rod" | "swing" }
+  >;
+
   /** The fewest equal steps that are no longer than this. */
   export interface IMost {
     /**

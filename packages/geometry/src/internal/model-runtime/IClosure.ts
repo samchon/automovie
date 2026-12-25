@@ -1,0 +1,33 @@
+/** What closes a loop of two joints, and how closely it is followed. Travels are in the unit of each joint. */
+export interface IClosure {
+  /** How far the loop is open, metres, where both joints are given. At rest it is closed. */
+  readonly miss: (driver: number, followed: number) => number;
+
+  /** Both ends of the driving joint, the first one at or below 0 and the last one at or above it. */
+  readonly ends: readonly [number, number];
+
+  /** How far the loop may be open between two rows, metres. */
+  readonly within: number;
+
+  /** How far it may be open at a row, which is rounding alone, metres. */
+  readonly met: number;
+
+  /** The farthest that the followed joint goes between two rows. */
+  readonly most: number;
+
+  /** A small travel of a joint, over which the change of the distance is read. */
+  readonly probe: number;
+}
+export namespace IClosure {
+  /** Places of the driving and of the followed joint. */
+  export type Row = readonly [driver: number, followed: number];
+
+  /** How far a loop can be followed. */
+  export interface IResult {
+    /** The rows, the driving joint's places rising, with rest among them. */
+    readonly rows: readonly Row[];
+
+    /** Places of the driving joint beyond which the loop cannot be closed. */
+    readonly stops: readonly number[];
+  }
+}

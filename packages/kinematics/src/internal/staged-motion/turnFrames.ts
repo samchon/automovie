@@ -1,12 +1,19 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrame, IAutoMovieRigidTransform, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { FramePlacer } from "./FramePlacer";
 import type { FrameTurner } from "./FrameTurner";
 import { followFrames } from "./followFrames";
 
-const STILL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const STILL: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
  * Prepare the place of single frames of a written motion, each to be read alone.
@@ -27,9 +34,14 @@ export function turnFrames(
   paths: readonly (readonly (string | number)[])[],
   tolerance: number,
 ): { readonly turners: readonly FrameTurner[]; readonly errors: readonly StagedFinding[] } {
-  const seconds: readonly (number | null)[] = motion.instants.map(({ second }) => second);
+  const seconds: readonly (number | null)[] = motion.instants.map(
+    ({ second }) => second,
+  );
   const comes = (frame: IAutoMovieResolvedFrame): boolean =>
-    frame.type !== "derived" || ((frame.moment < 0 || seconds[frame.moment] !== null) && frame.of.every(comes));
+    frame.type !== "derived" ||
+      ((frame.moment < 0 ||
+      seconds[frame.moment] !== null) &&
+      frame.of.every(comes));
   const links: Map<string, FramePlacer> = new Map();
   const turners: FrameTurner[] = [];
   const errors: StagedFinding[] = [];
@@ -42,11 +54,18 @@ export function turnFrames(
       turners.push(() => ({ at: frame.transform, angular: STILL.position }));
       continue;
     }
-    const key: string | null = frame.type === "fixed" ? `${frame.body} ${frame.link}` : null;
-    let placer: FramePlacer | undefined = key === null ? undefined : links.get(key);
+    const key: string | null = frame.type === "fixed"
+      ? `${frame.body} ${frame.link}`
+      : null;
+    let placer: FramePlacer | undefined = key === null
+      ? undefined
+      : links.get(key);
     if (!placer) {
-      const followed: IAutoMovieResolvedFrame = frame.type === "fixed" ? { ...frame, site: -1, transform: STILL } : frame;
-      placer = followFrames(producer, motion, [followed], seconds, [paths[index]!], tolerance, errors);
+      const followed: IAutoMovieResolvedFrame = frame.type === "fixed"
+        ? { ...frame, site: -1, transform: STILL }
+        : frame;
+      placer =
+        followFrames(producer, motion, [followed], seconds, [paths[index]!], tolerance, errors);
       if (key !== null) links.set(key, placer);
     }
     const place: FramePlacer = placer;
@@ -54,7 +73,12 @@ export function turnFrames(
       const [placed] = place(second, side);
       if (!placed) return null;
       const { at, velocity: { angular } } = placed;
-      return { at: frame.type === "fixed" ? AutoMovieGeometryRigidTransform.prepareCompose(at)(frame.transform) : at, angular };
+      return {
+        at: frame.type === "fixed"
+          ? AutoMovieGeometryRigidTransform.prepareCompose(at)(frame.transform)
+          : at,
+        angular,
+      };
     });
   }
   return { turners, errors };

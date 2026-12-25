@@ -9,7 +9,9 @@ export function jointMoves(
 ): boolean {
   const name = modelPartName(part);
   const seen: Set<string> = new Set();
-  let joint: string | null | undefined = name === null ? null : owners.get(name);
+  let joint: string | null | undefined = name === null
+    ? null
+    : owners.get(name);
   while (joint && !seen.has(joint)) {
     if (joint === id) return true;
     seen.add(joint);

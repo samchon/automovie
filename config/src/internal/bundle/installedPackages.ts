@@ -26,7 +26,9 @@ export function installedPackages(root: string): EsbuildPlugin {
       const folders: Map<string, string> = new Map();
       build.onResolve(
         { filter: installedSpecifiers(root) },
-        (args: EsbuildResolveArgs): Promise<EsbuildResolveResult> | undefined => {
+        (
+          args: EsbuildResolveArgs,
+        ): Promise<EsbuildResolveResult> | undefined => {
           // The resolution below reaches this callback again; let it through.
           if (args.pluginData === nested) return undefined;
           const key: string = [args.kind, packageFolder(args.resolveDir, folders), args.path].join("\0");

@@ -7,6 +7,7 @@ import type {
 import { WALL_CLOCK_REFERENCE } from "../../../internal/wall-clock/WALL_CLOCK_REFERENCE";
 import { WALL_CLOCK_UNITS } from "../../../internal/wall-clock/WALL_CLOCK_UNITS";
 import { createWallClockArchetype } from "../../../internal/wall-clock/createWallClockArchetype";
+import { WALL_CLOCK_COLORS } from "../../../internal/wall-clock/WALL_CLOCK_COLORS";
 
 /** Declares a wall clock with three geared hands. */
 export namespace AutoMovieArchetypeWallClock {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeWallClock {
    * positive turn runs clockwise as seen from the front.
    *
    * @param params Source location, optional scene ID and the measurements.
-   * @param seed Compiler seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -54,7 +55,7 @@ export namespace AutoMovieArchetypeWallClock {
    * - `handThickness`: a hand and an hour's mark.
    * - `mass`: the whole clock, kilograms.
    *
-   * Those of {@link Lesser} follow an authored share where they are left out.
+   * Those of {@link Lesser} follow an estimated share where they are left out.
    */
   export type Dimension =
     | "diameter"
@@ -96,16 +97,25 @@ export namespace AutoMovieArchetypeWallClock {
   /** Source location, optional scene ID and the measurements. */
   export type IParams = IMeasures & {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wallClock`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   };
+
+  /** What of the clock has a colour of its own. */
+  export type Colored = keyof typeof WALL_CLOCK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = WALL_CLOCK_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WALL_CLOCK_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: IMeasures = WALL_CLOCK_REFERENCE;
 }

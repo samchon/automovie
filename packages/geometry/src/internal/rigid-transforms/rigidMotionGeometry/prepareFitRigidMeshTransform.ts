@@ -2,6 +2,11 @@ import { type IAutoMovieFitRigidMeshTransform } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import {
+  atan2Binary64,
+  cosBinary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 import { repeats } from "../../numeric-search/repeats";
 
 /**
@@ -18,7 +23,7 @@ import { repeats } from "../../numeric-search/repeats";
  * cancellation between a large translation and a rotated absolute
  * coordinate.
  *
- * Horn's absolute-orientation method (JOSA A 4, 1987, pp. 629??42, section 4)
+ * Horn's absolute-orientation method (JOSA A 4, 1987, pp. 629-642, section 4)
  * maximizes q^T N q for a unit quaternion. N is symmetric 4 by 4; its largest
  * eigenvector gives the least-squares proper rotation. Scale is fixed at one.
  * Cyclic Jacobi rotations diagonalize N to floating precision. Normalizing
@@ -102,9 +107,9 @@ export function prepareFitRigidMeshTransform(
           changed = true;
           const pp: number = n[4 * p + p];
           const qq: number = n[4 * q + q];
-          const angle: number = Math.atan2(2 * pq, qq - pp) / 2;
-          const c: number = Math.cos(angle);
-          const s: number = Math.sin(angle);
+          const angle: number = atan2Binary64(2 * pq, qq - pp) / 2;
+          const c: number = cosBinary64(angle);
+          const s: number = sinBinary64(angle);
           for (let k: number = 0; k < 4; k++) {
             if (k !== p && k !== q) {
               const kp: number = n[4 * k + p];

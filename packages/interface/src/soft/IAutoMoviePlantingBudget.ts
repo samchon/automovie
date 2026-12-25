@@ -9,28 +9,28 @@ export interface IAutoMoviePlantingBudget {
   domain: string;
 
   /**
-   * Full-tree branch-count upper bound before growth-stage or pruning
-   * omissions.
+   * Upper bound on the branches, each a straight section of a limb, of the plant fully
+   * grown and untrimmed.
    */
   worstCaseBranches: number;
 
   /**
-   * Leaf-count upper bound from the full unpruned tree and maximum length
-   * jitter, or `0` for a recipe with no foliage rule; this is not the exact
-   * count for one seed.
+   * Upper bound on the organs of all kinds, from the full untrimmed plant with every
+   * limb as large as the largest of its kind, or `0` for a recipe without any; this is
+   * not the exact count for one seed.
    *
-   * Derived from the density rule and the branching law rather than read off
-   * {@link maxLeaves}: a cap is what the recipe promises not to exceed, not what
+   * Derived from the densities and the growth rather than read off
+   * {@link maxOrgans}: a cap is what the recipe promises not to exceed, not what
    * it costs, and a bare winter branch that reported its cap would hand a
-   * render budget a bill for foliage nobody grows.
+   * render budget a bill for what nobody grows.
    */
-  worstCaseLeaves: number;
+  worstCaseOrgans: number;
 
   /** Declared branch cap. */
   maxBranches: number;
 
-  /** Declared leaf cap. */
-  maxLeaves: number;
+  /** Declared organ cap. */
+  maxOrgans: number;
 
   /** Cluster members requested, or `1` when the recipe stands alone. */
   members: number;
@@ -38,6 +38,6 @@ export interface IAutoMoviePlantingBudget {
   /** {@link worstCaseBranches} over every member. */
   worstCaseBranchInstances: number;
 
-  /** {@link worstCaseLeaves} over every member. */
-  worstCaseLeafInstances: number;
+  /** {@link worstCaseOrgans} over every member. */
+  worstCaseOrganInstances: number;
 }

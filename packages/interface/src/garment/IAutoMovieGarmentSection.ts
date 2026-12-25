@@ -1,13 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * Transverse skin arc lengths in metres, split at the wearer's sagittal and coronal planes.
- *
- * @todo Waits for the engine to place cloth around a closed curve that any
- *   wearer declares. Then that curve replaces the named parts here.
+ * Lengths in metres of the closed curve that a cut across the wearer leaves on its surface, in
+ * the four parts between the upright planes through the centre, one from front to back and one
+ * from side to side. Any part of any wearer has them, such as a trunk, a limb or a horse's barrel.
  */
 export interface IAutoMovieGarmentSection {
-  /** Anatomical centre defining the sagittal and coronal cuts. */
+  /** Where both planes cross, inside the curve. */
   readonly center: IAutoMovieVector3;
   readonly frontLeft: number;
   readonly frontRight: number;

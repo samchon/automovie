@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { F_AVERAGE_PARAMETERS } from "../../F_AVERAGE_PARAMETERS";
-import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTATION";
 
 /**
  * An authored finish for a capture subject: the baked skin and eyes, the hair,
@@ -12,8 +11,9 @@ import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTAT
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   ...F_AVERAGE_PARAMETERS,
   // Brown hair goes with brown eyes. The skin is lightly pigmented. Its colour is
-  // drawn without the reflection of its surface, which the light adds.
-  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.024, haemoglobin: 0.006, iris: "brown" },
+  // drawn without the reflection of its surface, which the light adds. The share of eumelanin
+  // is the one that Donner and Jensen (2006) illustrate.
+  pigmentation: { melanin: 0.024, eumelaninShare: 0.7, haemoglobin: 0.006, iris: "brown" },
   appearance: {
     // A young adult has only the lines that every skin has.
     // Oil that gives every region of the face about four fifths of its measured mean gloss.

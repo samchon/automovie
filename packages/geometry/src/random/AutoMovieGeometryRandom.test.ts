@@ -1,9 +1,8 @@
 import { AutoMovieGeometryRandom } from "./AutoMovieGeometryRandom";
-import { throwsError } from "@automovie/config";
+import { namedFacts, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { makeRng } from "../internal/test/engine/makeRng";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 
 describe("AutoMovieGeometryRandom", (): void => {
   test("uses only the low eight bits of each FNV-1a byte", (): void => {

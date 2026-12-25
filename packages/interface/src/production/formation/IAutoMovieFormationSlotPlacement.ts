@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
 /**
@@ -26,4 +27,10 @@ export interface IAutoMovieFormationSlotPlacement {
    * member's facing offsets, not wrapped to any range.
    */
   facingDeg: number;
+
+  /**
+   * World-space unit rotation: the rest rotation turned by the unit's heading
+   * and tilt, with the member's own heading and tilt inside it.
+   */
+  rotation: IAutoMovieQuaternion;
 }

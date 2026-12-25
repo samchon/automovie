@@ -37,9 +37,12 @@ export function soundPropagationProfileFindings(
     if (profile.spectral.bands.length === 0)
       errors.push(productionSoundFinding("range", "$input.profile.spectral.bands", profile.spectral.bands,
         "One or more bands", "sound propagation absorption needs at least one band",
-        "Declare the loss of each band, or choose the law \"none\"."));
+        'Declare the loss of each band, or choose the law "none".'));
     let below: number = 0;
-    for (const [i, { hz, absorptionDbPerMeter }] of profile.spectral.bands.entries()) {
+    for (
+      const [i, { hz, absorptionDbPerMeter }] of
+      profile.spectral.bands.entries()
+    ) {
       if (hz <= below)
         errors.push(productionSoundFinding("range", `$input.profile.spectral.bands[${i}].hz`, hz,
           `A frequency above ${below} Hz`, "sound propagation bands must have positive, rising frequencies",

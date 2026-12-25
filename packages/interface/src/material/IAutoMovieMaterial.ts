@@ -134,7 +134,9 @@ export interface IAutoMovieMaterial {
   ior?: number;
 
   /**
-   * Non-negative transmission volume thickness in metres.
+   * Non-negative thickness of the body behind the surface, in metres. It
+   * changes the render where `transmission` is above zero, and with
+   * {@link subsurfaceRadius}.
    *
    * @minimum 0
    */
@@ -149,8 +151,7 @@ export interface IAutoMovieMaterial {
 
   /**
    * Linear texture whose green channel, `[0, 1]`, multiplies {@link thickness}
-   * per texel, so one surface can vary in volume thickness. Like `thickness`,
-   * it changes the render only where `transmission` is above zero.
+   * per texel, so one surface can vary in thickness.
    */
   thicknessTexture?: AutoMovieTextureBinding | null;
 
@@ -222,7 +223,14 @@ export interface IAutoMovieMaterial {
    * where it entered, in metres. A beauty picture spreads the diffuse light by
    * a diffusion profile of that deviation across the surface seen, so shadows
    * and creases soften by the same width at every distance and picture size.
-   * Light that passes through a thin part to its far side is not drawn.
+   *
+   * Light also passes through a thin part to its far side, less by the same
+   * profile the thicker the part is. Under `"soft"` scene shadows a lamp's shadow
+   * map gives that thickness, so another body in between stops the light. A lamp
+   * without a shadow and the light of the surroundings pass by the declared
+   * {@link thickness}, or not at all without one. Behind a `"pcf"` or `"vsm"`
+   * shadow map nothing passes.
+   *
    * Omission keeps the ordinary physical response; glTF has no counterpart.
    */
   subsurfaceRadius?: IAutoMovieMaterial.ISubsurfaceRadius;
@@ -265,9 +273,9 @@ export interface IAutoMovieMaterial {
   procedural?: IAutoMovieProceduralSurface;
 
   /**
-   * Edge wear and crease grime placed per fragment by the distance to the
-   * mesh's feature edges, measured at bind pose. Omitted, the surface is
-   * uniform from edge to cavity.
+   * Layers of wear, dirt, dust or growth, each placed per fragment by the
+   * feature edges, the normal or a noise at bind pose. Omitted, the surface is
+   * uniform.
    */
   wear?: IAutoMovieMaterialWear;
 }

@@ -1,19 +1,26 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerBundle, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import { createRequire } from "node:module";
-import { hashText } from "../file/hashText";
-import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
-import { createCompilerStorage } from "./createCompilerStorage";
-import { loadCompilerBundle } from "./loadCompilerBundle";
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerBundle,
+  type IAutoMovieCompilerStorage,
+} from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 import { readFile, realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 
+import { hashText } from "../file/hashText";
+import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import type { ISourcePositions } from "../source-position/ISourcePositions";
+import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
+import { createSourcePositions } from "../source-position/createSourcePositions";
 import type { IMotionArchive } from "./IMotionArchive";
 import { asksPreparation } from "./asksPreparation";
+import { createCompilerStorage } from "./createCompilerStorage";
+import { loadCompilerBundle } from "./loadCompilerBundle";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
 import { writeMotionPageModule } from "./writeMotionPageModule";
@@ -24,13 +31,20 @@ import { writeMotionPageModule } from "./writeMotionPageModule";
  * the directive `"use prepared"` at its top, wherever it lies, or by lying in a
  * folder named `motion-tracks`. Keep one current result per imported entry
  * until the Vite server closes.
+ *
+ * @param sdkIdentity Reads the present identity of the SDK at each import.
  */
-export function createMotionTrackPlugin(root: string, port: number): Plugin {
+export function createMotionTrackPlugin(
+  root: string,
+  port: number,
+  sdkIdentity: () => Promise<string> = createProductionSdkReader(root, "process"),
+): Plugin {
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
   const sources: Map<string, string> = new Map();
+  const positions: ISourcePositions = createSourcePositions(root);
   let compiler: AutoMovieCompiler | undefined;
   let active: IAutoMovieCompilerBundle | undefined;
   let inputs: string[] = [];
@@ -100,7 +114,8 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       try {
         if (closed) throw new Error("The motion server has closed");
         const newer: readonly [number, string] | undefined = addresses.get(entry);
-        if (newer !== undefined && newer[0] > requested) return writeMotionPageModule(archives.get(newer[1])!);
+        if (newer !== undefined && newer[0] > requested)
+          return writeMotionPageModule(archives.get(newer[1])!);
         const esbuild: typeof Esbuild = loadProductionDependency(
           root,
           "esbuild",
@@ -109,13 +124,15 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
         let watched: string[] = inputs;
         const refreshed: Awaited<ReturnType<typeof AutoMovieCompiler.refresh>> =
           await AutoMovieCompiler.refresh(
-            await readProductionSdkIdentity(root, "process"),
+            await sdkIdentity(),
             async (): Promise<Uint8Array> => {
               const output: Esbuild.BuildResult<{ write: false; metafile: true }> = await esbuild.build({
                 absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,
                 platform: "node", format: "cjs", metafile: true, logLevel: "silent",
               });
-              watched = Object.keys(output.metafile.inputs).map((file: string): string => path.resolve(root, file));
+              watched = Object.keys(output.metafile.inputs).map((
+                file: string,
+              ): string => path.resolve(root, file));
               return output.outputFiles[0]!.contents;
             },
             active,
@@ -137,7 +154,8 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           compiler?.close();
           compiler = next;
         }
-        if (compiler === undefined) throw new Error("The initial compiler bundle was not supplied");
+        if (compiler === undefined)
+          throw new Error("The initial compiler bundle was not supplied");
         active = { ...refreshed.value, bytes: null };
         inputs = watched;
         for (const input of inputs) this.addWatchFile(input);
@@ -151,6 +169,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
             format: "cjs",
             metafile: true,
             logLevel: "silent",
+            plugins: [createPositionBundlePlugin(positions)],
             logOverride: {
               "unsupported-dynamic-import": "error",
               "unsupported-require-call": "error",

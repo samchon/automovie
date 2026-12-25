@@ -5,7 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { HANDCUFFS_COLORS } from "../../../internal/wearable-geometry/HANDCUFFS_COLORS";
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
+import { HANDCUFFS_BUILD } from "../../../internal/wearable-geometry/HANDCUFFS_BUILD";
 import { HANDCUFFS_MODELS } from "../../../internal/wearable-geometry/HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "../../../internal/wearable-geometry/HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "../../../internal/wearable-geometry/HANDCUFFS_UNITS";
@@ -54,10 +57,12 @@ export namespace AutoMovieArchetypeHandcuffs {
    *   about the ring's axis. The rest closes it into the lock box at the drawn
    *   perimeter; a positive travel swings it out, away from the double strand,
    *   as far as `opening`, and a negative travel closes it tighter through the
-   *   lock box, as far as `tightening`.
+   *   lock box, as far as `tightening`. A pawl in the box lets it close alone.
+   *   The rig's channels `wornKey` and `linkedKey` turn the key in each box from
+   *   0 to 1, and a turned key lifts its pawl.
    * - `keyhole`, `linkedKeyhole`: each lock box's keyhole in its upper face, `+Y`
    *   out of it.
-   * - `hold`: the chain at its middle, `+X` along it, a power grip round the
+   * - `grip`: the chain at its middle, `+X` along it, a power grip round the
    *   links; any turn about the chain is the same grasp.
    */
   export type Affordance =
@@ -67,7 +72,7 @@ export namespace AutoMovieArchetypeHandcuffs {
     | "linkedSwing"
     | "keyhole"
     | "linkedKeyhole"
-    | "hold";
+    | "grip";
 
   /**
    * The dimensions, metres unless stated:
@@ -104,7 +109,7 @@ export namespace AutoMovieArchetypeHandcuffs {
     | "boxHeight"
     | "boxWidth";
 
-  /** The sizes that an authored reference fills where none is stated. */
+  /** The sizes that an estimate fills where none is stated. */
   export type IReference = Readonly<
     Record<"play" | "opening" | "tightening", number>
   >;
@@ -120,23 +125,51 @@ export namespace AutoMovieArchetypeHandcuffs {
    * - `700C`: the Model 700C, its cuffs joined by a short chain.
    * - `700C-6X`: the Model 700C-6X, its extended chain.
    */
-  export type Model = "700C" | "700C-6X";
+  export type Model = keyof typeof HANDCUFFS_MODELS;
 
   /** Manufacturer masses, maximum overall lengths and published chain lengths. */
   export const MODELS = HANDCUFFS_MODELS;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `strands`: the strands and their pivots.
+   * - `boxes`: the lock boxes.
+   * - `chain`: the chain.
+   */
+  export type Colored = "strands" | "boxes" | "chain";
+
+  /** The authored colors of a pair of handcuffs whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HANDCUFFS_COLORS;
 
   /** The parameters: one of the maker's models, or the author's own pair. */
   export type IParams = IMadeParams | IOwnParams;
 
   /** What both kinds of pair state. */
   export interface IBase
-    extends Readonly<Record<HardwareDimension, number>>,
+    extends
+      Readonly<Record<HardwareDimension, number>>,
       Readonly<Partial<Record<keyof IReference | "slotDepth" | "perimeter", number>>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The scene identifier, `handcuffs` when absent. */
     readonly id?: string;
+
+    /** What differs from `BUILD`. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** How a cuff's lock is made. */
+  export interface IBuild {
+    /** Degrees that the single strand turns from one tooth to the next. */
+    tooth: number;
+  }
+
+  /** The estimated lock of a pair whose author states none. */
+  export const BUILD: Readonly<IBuild> = HANDCUFFS_BUILD;
 
   /** A Peerless pair, closed inside the perimeter the maker prints. */
   export interface IMadeParams extends IBase {
@@ -168,6 +201,11 @@ export namespace AutoMovieArchetypeHandcuffs {
   export const BANDS: Readonly<Record<"perimeter", IAutoMovieModelBand>> =
     HANDCUFFS_BANDS;
 
-  /** The authored clearance and swings of a pair that states none. */
+  /** The estimated clearance and swings of a pair that states none. */
   export const REFERENCE: IReference = HANDCUFFS_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(HANDCUFFS_MODELS),
+  } as const;
 }

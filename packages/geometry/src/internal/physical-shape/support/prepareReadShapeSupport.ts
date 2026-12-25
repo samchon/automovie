@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
@@ -165,7 +166,7 @@ export function prepareReadShapeSupport(
 function vecLen(x: number, y: number, z: number): number {
   const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
   return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
-    ? Math.hypot(x, y, z)
+    ? hypotBinary64(x, y, z)
     : Math.sqrt(x * x + y * y + z * z);
 }
 

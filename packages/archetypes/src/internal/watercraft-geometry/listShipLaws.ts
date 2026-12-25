@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import type { IShipForm } from "./IShipForm";
 
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Law = IAutoMovieModelDeclaration.IArithmetic<Dimension>;
@@ -12,16 +13,16 @@ type Laws = Partial<Record<Dimension, Law>>;
 
 const own = (dimension: Dimension) => quantity<Dimension>(dimension);
 
-/** Authored shares of the beam, or of the length for `helmAt`, by kind. */
-const FORM: Readonly<
+/** Estimated shares of the beam, by the hull's lines. */
+const LINES: Readonly<
   Record<
-    AutoMovieArchetypeScenicShip.Kind,
-    Record<"sternWidth" | "quarterBeam" | "runWidth" | "keelWidth" | "helmAt", number>
+    IShipForm["lines"],
+    Record<"sternWidth" | "quarterBeam" | "runWidth" | "keelWidth", number>
   >
 > = {
-  oared: { sternWidth: 0.14, quarterBeam: 0.45, runWidth: 0.05, keelWidth: 0.07, helmAt: -0.322 },
-  squareSail: { sternWidth: 0.58, quarterBeam: 0.6, runWidth: 0.2, keelWidth: 0.35, helmAt: -0.322 },
-  wheelhouse: { sternWidth: 0.9, quarterBeam: 0.8, runWidth: 0.75, keelWidth: 0.15, helmAt: 0.16 },
+  fine: { sternWidth: 0.14, quarterBeam: 0.45, runWidth: 0.05, keelWidth: 0.07 },
+  round: { sternWidth: 0.58, quarterBeam: 0.6, runWidth: 0.2, keelWidth: 0.35 },
+  square: { sternWidth: 0.9, quarterBeam: 0.8, runWidth: 0.75, keelWidth: 0.15 },
 };
 
 /** The section area under water at a station, per metre of draft. */
@@ -31,7 +32,10 @@ const mean = (bottom: Dimension, water: Dimension): Law =>
 /** What the underwater ends hold per metre of draft, but for the middle body. */
 const ENDS: Law = {
   operator: "*",
-  left: scaled<Dimension>(0.25, difference<Dimension>(own("length"), own("straight"))),
+  left: scaled<Dimension>(
+    0.25,
+    difference<Dimension>(own("length"), own("straight")),
+  ),
   right: sum<Dimension>(
     sum<Dimension>(mean("stemWidth", "runWidth"), own("stemWidth")),
     scaled<Dimension>(2, mean("stemWidth", "quarterBeam")),
@@ -57,19 +61,20 @@ const ASKED: Law = {
  *   bottom's width, in place of the form that gives the mass.
  */
 export function listShipLaws(
-  kind: AutoMovieArchetypeScenicShip.Kind,
+  { lines, helm, oars, sails }: IShipForm,
   weighed: boolean,
 ): Laws {
-  const form = FORM[kind];
+  const form = LINES[lines];
   const quarter = mean("stemWidth", "quarterBeam");
-  const hull: Laws = {
+  return {
     straight: scaled<Dimension>(2 / 3, own("length")),
     waterline: scaled<Dimension>(0.87, own("beam")),
     stemWidth: scaled<Dimension>(0.035, own("beam")),
     sternWidth: scaled<Dimension>(form.sternWidth, own("beam")),
     quarterBeam: scaled<Dimension>(form.quarterBeam, own("beam")),
     runWidth: scaled<Dimension>(form.runWidth, own("beam")),
-    helmAt: scaled<Dimension>(form.helmAt, own("length")),
+    // A house stands ahead of the middle, an open helm well aft.
+    helmAt: scaled<Dimension>(helm === "house" ? 0.16 : -0.322, own("length")),
     rudderLength: scaled<Dimension>(0.035, own("length")),
     ...(weighed
       ? {
@@ -100,21 +105,18 @@ export function listShipLaws(
             }),
           },
         }),
+    ...(oars
+      ? {
+          benchFirst: scaled<Dimension>(0.11, own("length")),
+          benchPitch: scaled<Dimension>(0.1, own("length")),
+        }
+      : {}),
+    ...(sails ? { yardLength: scaled<Dimension>(0.95, own("beam")) } : {}),
+    ...(helm === "house"
+      ? {
+          houseWidth: scaled<Dimension>(0.49, own("beam")),
+          houseLength: scaled<Dimension>(0.23, own("length")),
+        }
+      : {}),
   };
-  switch (kind) {
-    case "oared":
-      return {
-        ...hull,
-        benchFirst: scaled<Dimension>(0.11, own("length")),
-        benchPitch: scaled<Dimension>(0.1, own("length")),
-      };
-    case "squareSail":
-      return { ...hull, yardLength: scaled<Dimension>(0.95, own("beam")) };
-    case "wheelhouse":
-      return {
-        ...hull,
-        houseWidth: scaled<Dimension>(0.49, own("beam")),
-        houseLength: scaled<Dimension>(0.23, own("length")),
-      };
-  }
 }

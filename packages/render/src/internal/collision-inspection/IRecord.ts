@@ -1,4 +1,4 @@
-import type { ICollisionSourceCord } from "./ICollisionSourceCord";
+import type { ICollisionSourceCapsules } from "./ICollisionSourceCapsules";
 import type { ICollisionSourceInstances } from "./ICollisionSourceInstances";
 import type { ICollisionSourceIntangible } from "./ICollisionSourceIntangible";
 
@@ -7,5 +7,5 @@ import type { ICollisionSourceIntangible } from "./ICollisionSourceIntangible";
  */
 export type IRecord =
   | ICollisionSourceInstances
-  | ICollisionSourceCord
+  | ICollisionSourceCapsules
   | ICollisionSourceIntangible;

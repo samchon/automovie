@@ -8,12 +8,6 @@ import { CYMBAL_COLORS } from "./CYMBAL_COLORS";
 /** Diameter of a cymbal whose author states none: the crash of lesson 11. */
 const DIAMETER: number = 16 * AutoMovieArchetypeUnits.INCH;
 
-/** Authored thickness of the felt under a cymbal whose author states none, metres. */
-const FELT: number = 0.008;
-
-/** Authored rock of a cymbal either way whose author states none, degrees. */
-const TILT: number = 12;
-
 /**
  * A suspended cymbal on a straight tripod stand, rocking on the felt that lies
  * on the mast's top.
@@ -116,15 +110,19 @@ export function createCymbal(
     sites: touching([
       {
         id: "edge",
-        kind: "surface",
         at: { part: "plate", align: { y: "max", z: "min" } },
       },
       {
         id: "bell",
-        kind: "surface",
         at: { part: "bell", align: { y: "max" } },
       },
     ]),
     physics: { mass: params.mass, material: "composite", acoustic: "metal" },
   };
 }
+
+/** Estimated thickness of the felt under a cymbal whose author states none, metres. */
+const FELT: number = 0.008;
+
+/** Estimated rock of a cymbal either way whose author states none, degrees. */
+const TILT: number = 12;

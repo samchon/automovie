@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { IFieldGunScrew } from "./IFieldGunScrew";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 
 /**
  * The elevating screw (Mordecai, Artillery for the United States Land
@@ -12,7 +12,7 @@ import type { IFieldGunScrew } from "./IFieldGunScrew";
  * howitzer's screw, which Mordecai says is "finished in the same manner as
  * the screw for a field carriage".
  */
-export const FIELD_GUN_SCREW: Readonly<IFieldGunScrew> = {
+export const FIELD_GUN_SCREW: Readonly<AutoMovieArchetypeCannon.IFieldGunScrew> = {
   bar: 2 * AutoMovieArchetypeUnits.INCH,
   pitch: AutoMovieArchetypeUnits.INCH / 10,
 };

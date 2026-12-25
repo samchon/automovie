@@ -5,8 +5,12 @@ import type { INativeImport } from "./INativeImport";
 import { readGltfJson } from "./readGltfJson";
 
 /** Seek both native importers using only the relocated manifest's cut and clock. */
-export async function inspectNativeTimeline({ format, files, blender, godot }: INativeImport): Promise<void> {
-  const bytes: ReadonlyMap<string, Uint8Array> = new Map(files.map(({ name, bytes }): [string, Uint8Array] => [name, bytes]));
+export async function inspectNativeTimeline(
+  { format, files, blender, godot }: INativeImport,
+): Promise<void> {
+  const bytes: ReadonlyMap<string, Uint8Array> = new Map(
+    files.map(({ name, bytes }): [string, Uint8Array] => [name, bytes]),
+  );
   const assets: string[] = ["shot-1/scene." + format, "shot-5/scene." + format];
   assert.deepEqual(
     new Set(bytes.keys()),
@@ -16,7 +20,9 @@ export async function inspectNativeTimeline({ format, files, blender, godot }: I
       "timeline.json",
     ]),
   );
-  const timeline: IExportTimeline = JSON.parse(new TextDecoder().decode(bytes.get("timeline.json")));
+  const timeline: IExportTimeline = JSON.parse(
+    new TextDecoder().decode(bytes.get("timeline.json")),
+  );
   assert.equal(timeline.version, 1);
   assert.equal(timeline.interval, "half-open");
   assert.equal(timeline.terminal, "hold-last-frame");
@@ -42,8 +48,14 @@ export async function inspectNativeTimeline({ format, files, blender, godot }: I
       assert.equal(json.accessors[sampler.input]!.count, 1);
     }
     const seeks: string[] = ["timeline", "0", String(shot.last - shot.begin)];
-    const author: { meshes: number[][]; optics: IOptics[] } = await blender(seeks, shot.asset);
-    const runtime: IGodotScene<number[], IOptics> = await godot(seeks, shot.asset);
+    const author: { meshes: number[][]; optics: IOptics[] } = await blender(
+      seeks,
+      shot.asset,
+    );
+    const runtime: IGodotScene<number[], IOptics> = await godot(
+      seeks,
+      shot.asset,
+    );
     assert.equal(author.meshes.length, 1);
     // At two metres the 60-degree frustum is 4/sqrt(3) metres high.
     // The marker is half a metre below the axis and one metre to either side.

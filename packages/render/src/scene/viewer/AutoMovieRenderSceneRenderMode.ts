@@ -21,8 +21,8 @@ export namespace AutoMovieRenderSceneRenderMode {
   export interface IApplyOptions {
     /**
      * Camera-space depth range of the depth pass: both ends and the law, or
-     * the far end in metres of a linear range from the camera; defaults to
-     * `AutoMovieRenderDepthNormalizationRange`.
+     * the far end in metres of a linear range from the camera; linear between
+     * the camera's clip planes when absent.
      */
     depthRange?: number | IAutoMovieDepthRange;
     /**

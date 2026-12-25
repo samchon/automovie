@@ -9,6 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
+import { SUSPENDED_COLORS } from "./SUSPENDED_COLORS";
 
 /**
  * A square raised platform with a post at each corner and ropes round it at the
@@ -16,17 +18,18 @@ import { touching } from "../contact-surfaces/touching";
  * corners to the posts, which stand farther out; they vanish where a post stands at
  * the corner itself.
  *
- * @todo The ropes stay straight when a body leans on them. The engine's elastic
- *   line, which gives by its load and springs back, replaces the stiff ropes.
+ * With a stated give each rope runs straight from either corner to what leans on its
+ * middle, as far outward as its own channel says.
  */
 export function declareRing(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,
-  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location" | "give" | "colors">,
   levels: readonly number[],
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
 > {
+  const colors = { ...SUSPENDED_COLORS.ring, ...params.colors };
   const size = { dimension: "size" } as const;
   const platform = { dimension: "platform" } as const;
   const topRope = { dimension: "topRope" } as const;
@@ -56,20 +59,63 @@ export function declareRing(
   // Each rope runs toward positive X or Z between two corners and faces the canvas.
   const [first, second, third, fourth] = corners;
   const sides = [
-    { name: "north", from: second, to: first, along: x, out: { x: 0, y: 0, z: -1 } },
-    { name: "south", from: third, to: fourth, along: x, out: { x: 0, y: 0, z: 1 } },
-    { name: "east", from: fourth, to: first, along: z, out: { x: -1, y: 0, z: 0 } },
-    { name: "west", from: third, to: second, along: z, out: { x: 1, y: 0, z: 0 } },
+    {
+      name: "north",
+      from: second,
+      to: first,
+      along: x,
+      out: { x: 0, y: 0, z: -1 },
+      lean: -1,
+    },
+    {
+      name: "south",
+      from: third,
+      to: fourth,
+      along: x,
+      out: { x: 0, y: 0, z: 1 },
+      lean: 1,
+    },
+    {
+      name: "east",
+      from: fourth,
+      to: first,
+      along: z,
+      out: { x: -1, y: 0, z: 0 },
+      lean: 1,
+    },
+    {
+      name: "west",
+      from: third,
+      to: second,
+      along: z,
+      out: { x: 1, y: 0, z: 0 },
+      lean: -1,
+    },
   ] as const;
   const highest: number = Math.max(...levels);
+  // A level rope has its own X upward, so a turn about it takes the middle sideways.
+  const gives = params.give === undefined
+    ? []
+    : sides.flatMap(({ name, lean }) =>
+        levels.map((_, index) => saggingBar<AutoMovieArchetypeRing.Dimension>({
+          part: `${name}Rope${index + 1}`,
+          span: size,
+          sag: { dimension: "give" },
+          about: { x: lean, y: 0, z: 0 },
+          wire: true,
+        })));
   return {
     type: "model", location: params.location, id: params.id ?? "ring",
     name: "ring",
     draw,
+    ...(gives.length > 0 && {
+      bends: gives.map(({ bend }) => bend),
+      rig: { channels: gives.flatMap(({ channels }) => channels) },
+    }),
     parts: [
       {
         id: "platform",
-        color: "#3a3d42",
+        color: colors.platform,
         shape: {
           type: "box",
           width: deck,
@@ -78,9 +124,11 @@ export function declareRing(
         },
       },
       ...corners.map(
-        (corner): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
+        (
+          corner,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
           id: `${corner.id}Post`,
-          color: "#c9ccd1",
+          color: colors.posts,
           shape: {
             type: "strut",
             radius: { operator: "*", left: 0.5, right: postDiameter },
@@ -90,12 +138,15 @@ export function declareRing(
         }),
       ),
       ...levels.flatMap(
-        (level: number, index: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension>[] => {
+        (
+          level: number,
+          index: number,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension>[] => {
           const height = scaled(level / highest, topRope);
           return [
             ...sides.map((side) => ({
               id: `${side.name}Rope${index + 1}`,
-              color: "#b22222",
+              color: colors.ropes,
               shape: {
                 type: "strut" as const,
                 radius: scaled(0.5, rope),
@@ -105,7 +156,7 @@ export function declareRing(
             })),
             ...corners.map((corner) => ({
               id: `${corner.id}Tie${index + 1}`,
-              color: "#c9ccd1",
+              color: colors.posts,
               shape: {
                 type: "strut" as const,
                 radius: scaled(0.5, rope),
@@ -118,6 +169,20 @@ export function declareRing(
         },
       ),
     ],
+    // A tie runs from its post's axis to the corner where two ropes meet.
+    fits: [
+      ...corners.map(({ id }) => ({
+        parts: [`${id}Post`, ...levels.map((_, index) => `${id}Tie${index + 1}`)],
+        depth: scaled(0.5, postDiameter),
+      })),
+      ...levels.map((_, index) => ({
+        parts: [
+          ...sides.map(({ name }) => `${name}Rope${index + 1}`),
+          ...corners.map(({ id }) => `${id}Tie${index + 1}`),
+        ],
+        depth: scaled(0.5, rope),
+      })),
+    ],
     connections: [
       {
         parent: { part: null },
@@ -127,7 +192,6 @@ export function declareRing(
     sites: touching([
       ...corners.map((corner) => ({
         id: corner.id,
-        kind: "surface" as const,
         at: {
           part: `${corner.id}Post`,
           align: { y: "max" as const },
@@ -137,20 +201,17 @@ export function declareRing(
       })),
       ...sides.map((side) => ({
         id: `${side.name}Rope` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: `${side.name}Rope${levels.indexOf(highest) + 1}`,
           axes: "model" as const,
           facing: { out: side.out, along: side.along },
         },
-        grip: "power" as const,
         aperture: rope,
         length: size,
       })),
       {
         id: "canvas",
-        kind: "surface",
         at: { part: "platform", align: { y: "max" } },
         width: size,
         depth: size,

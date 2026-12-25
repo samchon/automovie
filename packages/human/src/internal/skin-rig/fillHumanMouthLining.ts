@@ -1,10 +1,8 @@
+import { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
-import type { IHumanHarmonicField } from "./IHumanHarmonicField";
-import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
-import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /**
@@ -15,8 +13,7 @@ import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding
  * neighbouring vertices, the lips' rims and the mucosa bound to the bone, are
  * their own: the Laplace equation with cotangent edge weights, each clamped at
  * zero so every share stays within its bounds' range, solved by conjugate
- * gradients with a diagonal preconditioner. Seam copies on one nanometre
- * grid point are one node. No edge crosses the lips' slit, so the field jumps
+ * gradients with a diagonal preconditioner. No edge crosses the lips' slit, so the field jumps
  * there as the rims do and closes round the commissures as a cut's harmonic
  * field does at its tips.
  *
@@ -33,17 +30,12 @@ export function fillHumanMouthLining(input: {
   /** `[owner, station, phase]` per vertex. */
   coordinates: readonly number[];
   owners: readonly string[];
-  /** Each vertex's first copy on the physical seam grid. */
-  coincident: Int32Array;
-  /** First ring of the recessed port and its corresponding rim vertices. */
-  crease?: ReadonlyMap<number, number>;
   /** The mouth, millimetres. */
   mouth: IAutoMovieHumanOralAnatomy;
   boneIndices: number[];
   weights: number[];
-  harmonicProfile?: IHumanHarmonicProfile;
 }): IHumanMouthLiningField | null {
-  const { positions, indices, coordinates, owners, coincident, mouth }: typeof input = input;
+  const { positions, indices, coordinates, owners, mouth }: typeof input = input;
   const { boneIndices, weights }: typeof input = input;
   const vertexCount: number = positions.length / 3;
   const stride: number = vertexCount > 0 ? boneIndices.length / vertexCount : 4;
@@ -52,68 +44,38 @@ export function fillHumanMouthLining(input: {
     if (HUMAN_MOUTH_LINING_OWNERS.has(name)) lining[oi] = 1;
   });
 
-  // A node is free when every copy on it is free lining.
   const binding: ReturnType<typeof prepareHumanMouthLiningBinding> =
     prepareHumanMouthLiningBinding(mouth);
   const free: Uint8Array = new Uint8Array(vertexCount);
   for (let v: number = 0; v < vertexCount; ++v)
-    if (coincident[v] === v) free[v] = 1;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const node: number = coincident[v]!;
-    if (free[node] === 0) continue;
     if (
-      lining[coordinates[3 * v]!] === 0 ||
-      binding([
+      lining[coordinates[3 * v]!] === 1 &&
+      !binding([
         positions[3 * v]! * 1000,
         positions[3 * v + 1]! * 1000,
         positions[3 * v + 2]! * 1000,
       ]).bound
     )
-      free[node] = 0;
-  }
+      free[v] = 1;
 
-  // Derived: a constant displacement along the first material edge
-  // preserves the port's crease tangent. Clamp this ring to the rim before
-  // solving so the next ring sees the same boundary in every channel.
-  const fixed: Map<number, number> = new Map();
-  if (input.crease)
-    for (const [v, host] of input.crease) {
-      const node: number = coincident[v]!;
-      if (!free[node]) continue;
-      fixed.set(node, host);
-      free[node] = 0;
-    }
-  const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions,
-    indices,
-    coincident,
-    free,
-    fixed,
-    input.harmonicProfile,
-  );
-  const crease: Map<number, number> = new Map();
-  if (fixed.size)
-    for (let v: number = 0; v < vertexCount; ++v) {
-      if (!lining[coordinates[3 * v]!]) continue;
-      const host: number | undefined = fixed.get(coincident[v]!);
-      if (host === undefined) continue;
-      crease.set(v, host);
-      for (let k: number = 0; k < stride; ++k) {
-        boneIndices[stride * v + k] = boneIndices[stride * host + k]!;
-        weights[stride * v + k] = weights[stride * host + k]!;
-      }
-    }
+  const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions,
+      indices,
+      free,
+    });
+  const { row, boundary }: typeof field = field;
+  const n: number = field.vertices.length;
+  if (n === 0) return null;
   const vertices: number[] = [];
   const rows: number[] = [];
-  if (field === null)
-    return crease.size ? { field, vertices, rows, crease } : null;
-  const { unknown, nodes, boundary, solve }: IHumanHarmonicField = field;
-  const n: number = nodes.length;
 
   // The joints on the bounds by their mass there, and each one's pull on its
   // free neighbours.
   const mass: Map<number, Float64Array> = new Map();
-  boundary((i: number, node: number, w: number): void => {
+  boundary.row.forEach((i: number, e: number): void => {
+    const node: number = boundary.vertex[e]!;
+    const w: number = boundary.weight[e]!;
     for (let k: number = 0; k < stride; ++k) {
       const share: number = weights[stride * node + k]!;
       if (!(share > 0)) continue;
@@ -132,14 +94,13 @@ export function fillHumanMouthLining(input: {
   const joints: number[] = [...mass.keys()].sort(
     (a: number, b: number): number => totals.get(b)! - totals.get(a)! || a - b,
   );
-  if (joints.length === 0)
-    return crease.size ? { field: null, vertices, rows, crease } : null;
+  if (joints.length === 0) return null;
 
   // Solve (D - W_ff) x = W_fb b for every joint but the heaviest, which takes
   // the rest: the field of shares summing to one sums to one.
   const fields: Float64Array[] = joints.map(
     (joint: number, k: number): Float64Array =>
-      k === 0 ? new Float64Array(n) : solve(mass.get(joint)!),
+      k === 0 ? new Float64Array(n) : field.solve(mass.get(joint)!, 1),
   );
   for (let i: number = 0; i < n; ++i) {
     let rest: number = 1;
@@ -147,7 +108,7 @@ export function fillHumanMouthLining(input: {
     fields[0]![i] = rest;
   }
 
-  // Each free node's largest joints, normalized, on every copy.
+  // Each free node's largest joints, normalized.
   const solvedJoint: Int32Array = new Int32Array(stride * n);
   const solvedShare: Float64Array = new Float64Array(stride * n);
   const solved: Uint8Array = new Uint8Array(n);
@@ -172,7 +133,7 @@ export function fillHumanMouthLining(input: {
     }
   }
   for (let v: number = 0; v < vertexCount; ++v) {
-    const i: number = unknown[coincident[v]!]!;
+    const i: number = row[v]!;
     if (i === -1 || solved[i] === 0) continue;
     vertices.push(v);
     rows.push(i);
@@ -181,5 +142,5 @@ export function fillHumanMouthLining(input: {
       weights[stride * v + k] = solvedShare[stride * i + k]!;
     }
   }
-  return { field, vertices, rows, crease };
+  return { field, vertices, rows };
 }

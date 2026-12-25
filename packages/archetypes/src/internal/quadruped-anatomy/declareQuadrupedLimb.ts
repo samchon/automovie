@@ -7,26 +7,23 @@ import type {
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
+import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
-import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
-import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 import { measureQuadruped } from "./measureQuadruped";
-
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
+import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 
 /**
  * One limb: a bar for each of its four bones from its uppermost joint down, and
- * a fore limb's shoulder blade.
+ * the shoulder blade of a limb that has one.
  *
  * Each bar above the digit ends round, as a joint's condyles do, and the digit
  * keeps its flat sole. The blade is drawn on the midline, from the point it
  * turns about halfway to the shoulder joint, so it stays inside the trunk in
  * any posture.
  *
- * The uppermost joint stands at the height that puts the sole on the floor, or
- * at its stated height when the body states the limb as a source rig's chain,
- * whose one scale then puts the sole on the floor.
+ * One measure puts the sole on the floor: the height of the uppermost joint, or,
+ * when the body states the limb as a source rig's chain below a joint of a stated
+ * height, the one factor of its lengths.
  *
  * @param top How far that joint lies to the left and ahead, metres.
  */
@@ -35,9 +32,8 @@ export function declareQuadrupedLimb(
   body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,
   withers: number,
   top: Readonly<Record<"x" | "z", IAutoMovieModelDeclaration.IBind<number, string>>>,
-): readonly Part[] {
-  const fore: boolean = limb === "leftFore" || limb === "rightFore";
-  const side: "fore" | "hind" = fore ? "fore" : "hind";
+): Limb {
+  const { end: side, blade: scapulaId } = QUADRUPED_LIMB_PLACES[limb];
   const chain: Readonly<IQuadrupedProportionsChain> | undefined =
     body.chains?.[side];
   const lengths: QuadrupedProportionsLimbValues | undefined = body.lengths[side];
@@ -52,6 +48,17 @@ export function declareQuadrupedLimb(
   ] as const;
   const look = { color: body.colors.coat, opacity: 0 } as const;
   const ofHeight = (share: number): number => share * withers;
+  /** The measure that puts the sole on the floor. */
+  const by: string = `${limb}${chain === undefined ? "Height" : "Scale"}`;
+  const slope: number = chain === undefined
+    ? angles![3]
+    : chain.offsets[3].ahead;
+  const floor: Pick<Limb, "unknowns" | "equations"> = {
+    unknowns: [chain === undefined
+      ? { id: by, min: 0, max: 2 * withers, start: withers }
+      : { id: by, min: 0.1, max: 10, start: 1 }],
+    equations: [{ type: "on", of: soleQuadrupedLimb(bones[3], slope), plane: { part: null } }],
+  };
   const bars: Part[] = bones.map(
     (
       bone: AutoMovieArchetypeQuadrupedBody.LimbBone,
@@ -63,7 +70,8 @@ export function declareQuadrupedLimb(
             ? {
                 part: null,
                 offset: top,
-                stands: soleQuadrupedLimb(bones[3], angles![3]),
+                axes: "model",
+                moves: [{ by, slide: { x: 0, y: 1, z: 0 } }],
               }
             : {
                 part: null,
@@ -91,21 +99,22 @@ export function declareQuadrupedLimb(
               : {
                   ...joint,
                   axes: "model",
-                  reach: {
-                    y: -chain.offsets[k]!.down,
-                    z: chain.offsets[k]!.ahead,
-                  },
+                  moves: [{
+                    by,
+                    slide: {
+                      x: 0,
+                      y: -chain.offsets[k]!.down,
+                      z: chain.offsets[k]!.ahead,
+                    },
+                  }],
                 },
-          ...(chain !== undefined && k === 0
-            ? { scale: { chain: bones, floor: true } as const }
-            : {}),
         },
         ...(shares === undefined ? {} : { share: shares[k]! }),
         ...(k === 3 && body.foot !== undefined ? { surface: body.foot } : {}),
       };
     },
   );
-  if (limb !== "leftFore" && limb !== "rightFore") return bars;
+  if (scapulaId === null) return { parts: bars, ...floor };
 
   // The blade beyond the point it turns about.
   const scapula = body.scapula ?? AutoMovieArchetypeQuadrupedBody.SCAPULA;
@@ -117,18 +126,30 @@ export function declareQuadrupedLimb(
     offset: { x: scaled(-1, top.x) },
     turn: { x: -scapula.slope },
   };
-  return [
-    {
-      ...look,
-      id: QUADRUPED_SCAPULA_BONES[limb],
-      shape: {
-        type: "strut",
-        radius: measureQuadruped(body.bones.upperLimb, withers),
-        from: { ...blade, reach: { y: reach } },
-        to: { ...blade, reach: { y: 0.5 * reach } },
+  return {
+    parts: [
+      {
+        ...look,
+        id: scapulaId,
+        shape: {
+          type: "strut",
+          radius: measureQuadruped(body.bones.upperLimb, withers),
+          from: { ...blade, reach: { y: reach } },
+          to: { ...blade, reach: { y: 0.5 * reach } },
+        },
+        ...(shares === undefined ? { density: 0 } : { share: 0 }),
       },
-      ...(shares === undefined ? { density: 0 } : { share: 0 }),
-    },
-    ...bars,
-  ];
+      ...bars,
+    ],
+    ...floor,
+  };
 }
+
+/** The bars of a limb with the measure that stands it on the floor. */
+type Limb = Required<
+  Pick<IAutoMovieModelDeclaration, "parts" | "unknowns" | "equations">
+>;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;

@@ -8,15 +8,14 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { HANDHOLD_COLORS } from "./HANDHOLD_COLORS";
 
 /**
  * A pole from the floor to the overhead rail's height, or a strap hanging from a
  * short run of that rail: a clamp round the rail, a tape, and a loop whose two
  * sides spread to the ends of the grip.
  *
- * @todo The tape turns stiffly about the rail. Webbing that bends along its
- *   length needs the engine's cord or cloth, which then replaces the one hinge of
- *   the strap by the tape's own bending.
+ * The strap swings about the rail, and its tape bends along the rail.
  */
 export function declareHandhold(
   params: AutoMovieArchetypeHandhold.IParams,
@@ -26,6 +25,7 @@ export function declareHandhold(
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
+  const colors = { ...HANDHOLD_COLORS, ...params.colors };
   const { kind, strap, id = "handhold", location } = params;
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;
@@ -45,7 +45,7 @@ export function declareHandhold(
       parts: [
         {
           id: "pole",
-          color: build.poleColor,
+          color: colors.pole,
           surface: "steel",
           shape: {
             type: "strut",
@@ -58,14 +58,12 @@ export function declareHandhold(
       sites: touching([
         {
           id: "pole",
-          kind: "bar",
           symmetry: "round",
           at: {
             part: "pole",
             axes: "model",
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "power",
           aperture: diameter,
           length: height,
         },
@@ -96,7 +94,7 @@ export function declareHandhold(
     parts: [
       {
         id: "rail",
-        color: build.railColor,
+        color: colors.rail,
         surface: "steel",
         shape: {
           type: "strut",
@@ -106,19 +104,18 @@ export function declareHandhold(
         },
       },
       {
-        // Half again as wide as the tape it holds.
         id: "clamp",
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "strut",
           radius: sum(radius, build.clamp),
-          from: place(scaled(-0.75, tape)),
-          to: place(scaled(0.75, tape)),
+          from: place(scaled(-0.5 * build.clampWidth, tape)),
+          to: place(scaled(0.5 * build.clampWidth, tape)),
         },
       },
       {
         id: "strap",
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "box",
           width: tape,
@@ -128,7 +125,7 @@ export function declareHandhold(
       },
       ...sides.map(({ part, x }) => ({
         id: part,
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "strut" as const,
           section: { width: tape, depth: tape },
@@ -138,7 +135,7 @@ export function declareHandhold(
       })),
       {
         id: "grip",
-        color: build.strapColor,
+        color: colors.strap,
         shape: {
           type: "strut",
           radius: scaled(0.5, tape),
@@ -165,34 +162,41 @@ export function declareHandhold(
         },
         travel: build.swing,
         reverse: build.swing,
-        carries: ["clamp", "strap", ...sides.map(({ part }) => part), "grip"],
+        carries: ["clamp", "strap"],
         rides: null,
+      },
+    ],
+    bends: [
+      {
+        id: "tape",
+        part: "strap",
+        about: { x: 0, y: 0, z: 1 },
+        turn: build.give,
+        longest: tape,
+        halvings: HALVINGS,
+        carries: [...sides.map(({ part }) => part), "grip"],
       },
     ],
     sites: touching([
       {
         id: "rail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rail",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: run,
       },
       {
         id: "strap",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "hook",
         aperture: tape,
         length: build.opening,
       },
@@ -200,3 +204,6 @@ export function declareHandhold(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+
+/** Authored fineness: four links follow the curve of a tape. */
+const HALVINGS: number = 2;

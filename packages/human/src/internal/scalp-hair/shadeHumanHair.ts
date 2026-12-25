@@ -1,9 +1,9 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { coarsenHumanHairGrid } from "./coarsenHumanHairGrid";
-import { easeHumanHair } from "./easeHumanHair";
 
 /**
  * Bake how much light reaches every point of a cut through the hair over it.
@@ -17,11 +17,9 @@ import { easeHumanHair } from "./easeHumanHair";
  * under the hair reads the same grid, and the cones widen on skin that faces down,
  * across which the hanging hair turns.
  *
- * @reference Humanoit src/hair-studio/locks/optics.js at 7c9c898 (MIT),
- *   `densityGrid`, and src/hair-studio/strand-light.js, `bakeStrandLight`, ported.
- *   It reads the grid in a shader for lights that move.
- * @reference Humanoit src/hair-studio/strand-shadow.js at ab8ca9cf (MIT),
- *   `strandVisibility`: the light of the skin under the hair.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the grid of the density and the
+ *   light baked from it, ported, and the light of the skin under the hair. It reads the grid
+ *   in a shader for lights that move
  *
  * @param strands Hair of the cut.
  * @param centre Middle of the head, figure metres.
@@ -95,9 +93,22 @@ export function shadeHumanHair(
   const sky: Float32Array = new Float32Array(count * points);
   const tilts: Float32Array = new Float32Array(3 * count * points);
   for (let i: number = 0; i < sky.length; ++i) {
-    const px: number = positions[3 * i]!;
-    const py: number = positions[3 * i + 1]!;
-    const pz: number = positions[3 * i + 2]!;
+    const [px, py, pz]: number[] = [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
+    const x: number = (px! - ox!) * scale;
+    const y: number = (py! - oy!) * scale;
+    const z: number = (pz! - oz!) * scale;
+    sky[i] = open(px!, py!, pz!);
+    tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
+    tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
+    tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
+  }
+
+  const wide: ReturnType<typeof coarsenHumanHairGrid> = coarsenHumanHairGrid(
+    data.map((depth: number): number => Math.min(FULL, depth)), [w!, h!, l!],
+  );
+
+  /** Light that comes down a cone, outward and up, from the hair it crosses. */
+  function open(px: number, py: number, pz: number): number {
     const x: number = (px - ox!) * scale;
     const y: number = (py - oy!) * scale;
     const z: number = (pz - oz!) * scale;
@@ -114,15 +125,8 @@ export function shadeHumanHair(
       const reach: number = CONE[ring + 1]!;
       depth += CONE[ring]! * sample(x + reach * dx, y + reach * dy, z + reach * dz);
     }
-    sky[i] = Math.exp(-1.9 * STRENGTH * depth);
-    tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
-    tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
-    tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
+    return Math.exp(-1.9 * STRENGTH * depth);
   }
-
-  const wide: ReturnType<typeof coarsenHumanHairGrid> = coarsenHumanHairGrid(
-    data.map((depth: number): number => Math.min(FULL, depth)), [w!, h!, l!],
-  );
 
   /** `strandVisibility` of the source, its light from the sky alone. */
   function reach(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number {
@@ -133,7 +137,7 @@ export function shadeHumanHair(
     const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
     const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
     // Below the jaw and the back of the head.
-    const spread: number = SPREAD * step * easeHumanHair(0.08, 0.60, -ny);
+    const spread: number = SPREAD * step * U.smoothstepBetween(0.08, 0.60, -ny);
     let depth: number = 1.7 * wide(
       x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
       3.5 * spread,
@@ -164,7 +168,7 @@ export function shadeHumanHair(
     return 0.4 * Math.exp(-2.9 * step * least) + 0.6 * Math.exp(-2.9 * step * depth);
   }
 
-  return { sky, tilts, reach };
+  return { sky, tilts, open, reach };
 }
 
 /** Weight and distance in steps of each sample over the skin, straight out of it. */

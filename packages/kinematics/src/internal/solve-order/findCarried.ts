@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedOrder, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedOrder,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { holdOf } from "./holdOf";
@@ -21,15 +24,34 @@ export function findCarried(
   open: ReadonlySet<number>,
   kept: { readonly rows: Int32Array; readonly based: ReadonlySet<number> },
 ): { readonly carried: readonly IAutoMovieResolvedOrder.ICarried[]; readonly holders: readonly (IBodyHolder | null)[] } {
-  const holders: readonly (IBodyHolder | null)[] = staging.bodies.map((_, body: number): IBodyHolder | null => {
+  const holders: readonly (IBodyHolder | null)[] = staging.bodies.map((
+    _,
+    body: number,
+  ): IBodyHolder | null => {
     const relation: number = leaders[body]!;
-    if (relation < 0 || kept.rows.includes(relation) || kept.based.has(body) || open.has(roots[body]!) === false) return null;
-    for (let unknown: number = roots[body]! + 1; unknown < roots[body + 1]!; ++unknown) if (open.has(unknown)) return null;
+    if (
+      relation < 0 || kept.rows.includes(relation) || kept.based.has(body) || open.has(roots[body]!) === false
+    )
+      return null;
+    for (
+      let unknown: number = roots[body]! + 1;
+      unknown < roots[body + 1]!;
+      ++unknown
+    )
+      if (
+      open.has(unknown)
+    )
+      return null;
     return holdOf(staging.statements[relation]!, body);
   });
   const depth = (body: number): number => {
     let steps: number = 0;
-    for (let at: number = body; at >= 0 && holders[at]; at = holders[at]!.holder) ++steps;
+    for (
+      let at: number = body;
+      at >= 0 && holders[at];
+      at = holders[at]!.holder
+    )
+      ++steps;
     return steps;
   };
   const carried: readonly IAutoMovieResolvedOrder.ICarried[] = holders

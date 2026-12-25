@@ -1,9 +1,7 @@
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
+import { WATER } from "./WATER";
 import { measureSolids } from "./measureSolids";
-
-/** Density of water, kg/m³. It stands for a thing of which nobody stated what it weighs. */
-const WATER: number = 1_000;
 
 /**
  * Assume the kilograms of a thing whose mass nobody stated: that of its volume in water, or

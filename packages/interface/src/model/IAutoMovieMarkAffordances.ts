@@ -1,5 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
+import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubjectBox";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 
 /** What draws a model's joints and sites as inspection marks. */
 export namespace IAutoMovieMarkAffordances {
@@ -9,16 +10,15 @@ export namespace IAutoMovieMarkAffordances {
     path: string;
 
     /** The joints and sites, their frames in the model's space. */
-    affordances: readonly IAutoMovieAffordance[];
+    affordances: readonly IAutoMovieModelPlace[];
 
     /** The model's frame in the world, with unit scale; the origin when absent. */
     placement?: IAutoMovieTransform | undefined;
 
     /**
-     * Length of the arrow along each frame's `+Y`, metres.
-     *
-     * @exclusiveMinimum 0
+     * The box of the drawn model, in metres. The arrow along each frame's `+Y`
+     * is a fifth of its diagonal, so a ring and a ship show theirs alike.
      */
-    arrow: number;
+    bounds: IAutoMovieSubjectBox;
   }
 }

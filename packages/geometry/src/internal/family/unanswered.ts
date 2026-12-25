@@ -4,6 +4,10 @@ import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 export function unanswered<Finding extends IAutoMovieError>(
   thing: IAutoMovieResult<unknown, Finding, unknown>,
 ): IAutoMovieResult.IFailure<null, Finding> {
-  return { success: false, value: null, errors: thing.success ? [] : thing.errors,
-    ...(thing.warnings && { warnings: thing.warnings }) };
+  return {
+    success: false,
+    value: null,
+    errors: thing.success ? [] : thing.errors,
+    ...(thing.warnings && { warnings: thing.warnings }),
+  };
 }

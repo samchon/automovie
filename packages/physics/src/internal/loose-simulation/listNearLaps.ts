@@ -33,23 +33,48 @@ export function listNearLaps(
   { places, speeds, laps }: Pick<ILooseState, "places" | "speeds" | "laps">,
   length: number,
 ): readonly ILooseLapPair[] {
-  const { cords, owners, masses, pieces, ties, distance, props: { gravity } } = one;
+  const { cords, owners, masses, radii, pieces, ties, distance, props: { gravity } } = one;
   const count: number = pieces.length / 2;
   if (weave.crosses.size === 0 || count < 2) return [];
   const { last, gone } = recallLap(laps, weave.chains, masses.length);
-  const mean: readonly number[] = [0, 1, 2].map((axis) => masses.reduce((sum, _, point) => sum + speeds[3 * point + axis] / masses.length, 0));
-  const fast: readonly number[] = Array.from(masses, (_, point) => Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (speeds[3 * point + axis] - mean[axis]) ** 2, 0)));
+  const mean: readonly number[] = [0, 1, 2].map((axis) =>
+    masses.reduce(
+      (sum, _, point) => sum + speeds[3 * point + axis] / masses.length,
+      0,
+    ),
+  );
+  const fast: readonly number[] = Array.from(masses, (_, point) =>
+    Math.sqrt(
+      [0, 1, 2].reduce(
+        (sum, axis) => sum + (speeds[3 * point + axis] - mean[axis]) ** 2,
+        0,
+      ),
+    ),
+  );
   const time: number = Math.min(length, LONGEST);
-  const falls: number = time * time * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) + distance / 2;
-  const groups: readonly (readonly number[])[] = Array.from({ length: count }, (_, piece) => [pieces[2 * piece], pieces[2 * piece + 1]]);
-  const goes: readonly number[] = groups.map(([a, b]) => 2 * time * Math.max(fast[a], fast[b]) + falls);
-  const boxes: Float64Array = boundPoints([places], groups, groups.map(([a], piece) => cords[owners[a]].cord.radius + goes[piece]));
+  const falls: number = time * time * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) +
+    distance / 2;
+  const groups: readonly (readonly number[])[] = Array.from(
+    { length: count },
+    (_, piece) => [pieces[2 * piece], pieces[2 * piece + 1]],
+  );
+  const goes: readonly number[] = groups.map(
+    ([a, b]) => 2 * time * Math.max(fast[a], fast[b]) + falls,
+  );
+  /** How much farther than the cord what lies on the ends of each piece keeps others away. */
+  const loaded: readonly number[] = groups.map(([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius);
+  const boxes: Float64Array = boundPoints(
+    [places],
+    groups,
+    groups.map(([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece]),
+  );
   const tree: IBoxTree = buildBoxTree(boxes);
   const fixed: ReadonlySet<number> = new Set(ties.map(({ point }) => point));
 
   const listed: Map<number, ILooseLapPair> = new Map();
   function add(a: number, b: number, cross: ILooseCross): void {
-    if (!listed.has(a * count + b)) listed.set(a * count + b, { a, b, cross, last: last(a, b), gone: gone(a, b) });
+    if (!listed.has(a * count + b))
+      listed.set(a * count + b, { a, b, cross, last: last(a, b), gone: gone(a, b) });
   }
   function meet(a: number, b: number, cross: ILooseCross): void {
     if ([...groups[a], ...groups[b]].every((point) => fixed.has(point))) return;
@@ -62,12 +87,20 @@ export function listNearLaps(
   for (let a: number = 0; a < count; ++a)
     for (const b of findBoxes(tree, boxes, boxes, a, a + 1)) {
       const cross: ILooseCross | null = findCross(one, weave, a, b);
-      if (cross && readFoot(one, masses.length + a, b, places).length < cross.near + goes[a] + goes[b]) meet(a, b, cross);
+      if (
+        cross &&
+        readFoot(one, masses.length + a, b, places).length < cross.near + loaded[a] + loaded[b] + goes[a] + goes[b]
+      )
+        meet(a, b, cross);
     }
   // What is stuck holds however far it is drawn away.
   for (const { a, b, mark } of laps) {
-    const own: number = a < masses.length ? weave.chains.around[a][0] : a - masses.length;
-    const cross: ILooseCross | null = mark === 3 ? findCross(one, weave, own, b) : null;
+    const own: number = a < masses.length
+      ? weave.chains.around[a][0]
+      : a - masses.length;
+    const cross: ILooseCross | null = mark === 3
+      ? findCross(one, weave, own, b)
+      : null;
     if (cross?.rule.kind === "sticks") add(a, b, cross);
   }
   return [...listed.values()];

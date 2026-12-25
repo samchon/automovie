@@ -1,57 +1,40 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryRenderMaterialOperations } from "../../operations/AutoMovieGeometryRenderMaterialOperations";
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
-  IAutoMovieAffordance,
-  IAutoMovieBone,
   IAutoMovieConstraintValidation,
-  IAutoMovieHelperBone,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieValidateModel,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
+import * as AutoMovieGeometryRenderMaterialOperations from "../../operations/AutoMovieGeometryRenderMaterialOperations";
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
-
+import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
-
 import { validateColor } from "../validation-diagnostics/validateColor";
-
+import { materialTextureSlots } from "./materialTextureSlots";
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
-import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";
-import { validateJointConstraint } from "./validateJointConstraint";
-import { validateJointFollows } from "./validateJointFollows";
-import { validateJointSumLimits } from "./validateJointSumLimits";
-import { validateLookAt } from "./validateLookAt";
 import { validateMaterialLobes } from "./validateMaterialLobes";
 import { validateMaterialOverlays } from "./validateMaterialOverlays";
 import { validateMaterialProcedural } from "./validateMaterialProcedural";
 import { validateMaterialWear } from "./validateMaterialWear";
 import { validateModelImages } from "./validateModelImages";
 import { validatePartSkin } from "./validatePartSkin";
-import { validateProfileCapabilities } from "./validateProfileCapabilities";
-import { validateSkeletonGraph } from "./validateSkeletonGraph";
-import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
+import { validateSkinRig } from "./validateSkinRig";
 import { validateTextureReference } from "./validateTextureReference";
 import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
-import { validateVisemeJoints } from "./validateVisemeJoints";
 
-const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMode;
-import { materialTextureSlots } from "./materialTextureSlots";
 
 /**
- * Assemble id/reference, primitive/mesh, skeleton (with declared joint axes),
- * gaze, transform, body/profile/affordance and material checks in stable
- * order.
+ * Assemble id/reference, primitive/mesh, transform, rig, body/profile/affordance and material
+ * checks in stable order.
  */
 export function validateModel(
   props: IAutoMovieValidateModel.IProps,
@@ -64,15 +47,8 @@ export function validateModel(
   const materialIds: Set<string> = new Set(
     model.materials.map((m: IAutoMovieMaterial): string => m.id),
   );
-  const boneNames: Set<AutoMovieHumanoidBone> = new Set(
-    (model.skeleton?.bones ?? []).map(
-      (b: IAutoMovieBone): AutoMovieHumanoidBone => b.bone,
-    ),
-  );
-  const helperNames: Set<AutoMovieSkinHelperBone> = new Set(
-    (model.skeleton?.helpers ?? []).map(
-      (h: IAutoMovieHelperBone): AutoMovieSkinHelperBone => h.bone,
-    ),
+  const boneNames: Set<string> = new Set(
+    model.rig?.rig.links.map(({ id }): string => id),
   );
 
   validateUniqueValues(
@@ -93,18 +69,6 @@ export function validateModel(
     "part id",
     collector,
   );
-  validateUniqueValues(
-    (model.skeleton?.bones ?? []).map(
-      (b: IAutoMovieBone, i: number): [AutoMovieHumanoidBone, string] => [
-        b.bone,
-        `${path}.skeleton.bones[${i}].bone`,
-      ],
-    ),
-    "skeleton bone",
-    collector,
-  );
-  if (model.skeleton !== null)
-    validateSkeletonGraph(model.skeleton, `${path}.skeleton`, collector);
 
   if (model.parts.length === 0)
     collector.push(
@@ -127,7 +91,7 @@ export function validateModel(
       collector.push(
         "type",
         `${pp}.attachedBone`,
-        `attachedBone "${part.attachedBone}" is not a bone of this model's skeleton`,
+        `attachedBone "${part.attachedBone}" is not a link of this model's rig`,
         part.attachedBone,
       );
     switch (part.geometry.type) {
@@ -140,12 +104,12 @@ export function validateModel(
           `${pp}.geometry.mesh`,
           boneNames,
           collector,
-          helperNames,
         );
-        if (part.geometry.mesh.partSkin !== undefined)
+        if (part.geometry.mesh.skin?.binds)
           validatePartSkin(
             part,
-            part.geometry.mesh.partSkin,
+            part.geometry.mesh.skin,
+            part.geometry.mesh.skin.binds,
             model.parts,
             pp,
             collector,
@@ -179,15 +143,14 @@ export function validateModel(
       part.transform !== null &&
       part.attachedBone === null &&
       part.geometry.type === "mesh" &&
-      (part.geometry.mesh.skin?.method === "dual-quaternion" ||
-        part.geometry.mesh.partSkin?.method === "dual-quaternion")
+      part.geometry.mesh.skin?.method === "dual-quaternion"
     ) {
       // The shader conjugates each joint transform by the part transform, which
       // stays rigid only under a uniform scale.
       const { x, y, z }: { x: number; y: number; z: number } =
         part.transform.scale;
       const tolerance: number =
-        1e-9 * Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+        weldDistance(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)));
       if (Math.abs(x - y) > tolerance || Math.abs(x - z) > tolerance)
         collector.push(
           "range",
@@ -198,66 +161,15 @@ export function validateModel(
     }
   });
 
-  model.skeleton?.bones.forEach((bone: IAutoMovieBone, i: number): void => {
-    const bp: string = `${path}.skeleton.bones[${i}]`;
-    validateTransformScalars({
-      transform: bone.rest,
-      path: `${bp}.rest`,
-      label: "skeleton bone rest transform",
-      collector,
-    });
-    if (bone.constraint !== null)
-      validateJointConstraint(bone.constraint, `${bp}.constraint`, collector);
-    if (bone.axes !== undefined)
-      for (const issue of validateClinicalJointAxesBasis(
-        bone.axes,
-        `${bp}.axes`,
-      ))
-        collector.push("range", issue.path, issue.expected, issue.value);
-  });
-
-  if (model.skeleton !== null) {
-    validateJointFollows(model.skeleton, `${path}.skeleton`, collector);
-    validateJointSumLimits(model.skeleton, `${path}.skeleton`, collector);
-    validateSkeletonHelpers(model.skeleton, `${path}.skeleton`, collector);
-  }
-
-  if (model.lookAt !== undefined)
-    validateLookAt(model.lookAt, model.skeleton, `${path}.lookAt`, collector);
-
-  if (model.expressionJoints !== undefined)
-    validateExpressionJoints(
-      model.expressionJoints,
-      model.skeleton,
-      model.lookAt,
-      `${path}.expressionJoints`,
-      collector,
-    );
-
-  if (model.visemeJoints !== undefined)
-    validateVisemeJoints(
-      model.visemeJoints,
-      model.skeleton,
-      `${path}.visemeJoints`,
-      collector,
-    );
+  validateSkinRig(model, path, collector);
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 
-  const profileValidation: IAutoMovieConstraintValidation = validateProfileCapabilities(
-    {
-      profiles: model.profiles ?? [],
-    },
-  );
-  if (!profileValidation.success)
-    collector.items.push(...profileValidation.errors);
-  collector.items.push(...(profileValidation.warnings ?? []));
-
-  const affordances: IAutoMovieAffordance[] | null = model.affordances ?? null;
+  const affordances: IAutoMovieModelPlace[] | null = model.affordances ?? null;
   if (affordances !== null) {
     validateUniqueValues(
       affordances.map(
-        (a: IAutoMovieAffordance, i: number): [string, string] => [
+        (a: IAutoMovieModelPlace, i: number): [string, string] => [
           a.id,
           `${path}.affordances[${i}].id`,
         ],
@@ -265,7 +177,7 @@ export function validateModel(
       "affordance id",
       collector,
     );
-    affordances.forEach((affordance: IAutoMovieAffordance, i: number): void =>
+    affordances.forEach((affordance: IAutoMovieModelPlace, i: number): void =>
       validateAffordance(affordance, `${path}.affordances[${i}]`, collector),
     );
     validateAffordanceArticulation(

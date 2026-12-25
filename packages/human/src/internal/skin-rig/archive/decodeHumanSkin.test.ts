@@ -1,41 +1,30 @@
 import type {
-  IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { createHumanTubeConstruction } from "../../test/skin-rig/createHumanTubeConstruction";
+import { stateHumanValues } from "../../test/skin-rig/stateHumanValues";
 import { compactHumanSkin } from "../compactHumanSkin";
-import { humanSpeechLining } from "../humanSpeechLining";
 import { pickHumanMouthLining } from "../pickHumanMouthLining";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
-import { PREPARED_MESH_BUFFERS } from "./PREPARED_MESH_BUFFERS";
-import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
-describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void => {
-  const mesh: IAutoMovieConstructionRealization.IMesh =
-    createHumanSkinTubeMesh();
-  const frames: Map<string, IAutoMovieHumanSegmentFrame> =
-    createHumanSkinTubeFrames();
+describe("decodeHumanSkin", (): void => {
   const face: ReturnType<typeof createHumanSkinTubeFace> =
     createHumanSkinTubeFace();
   const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
     face.mouth.tongue;
-  const options: Skin.IPrepareOptions = {
-    ...face,
+  const construction: Skin.IConstruction = createHumanTubeConstruction(1, {
     eyePieces: [
       {
         name: "eye.globe",
+        joint: "rightEye",
+        iris: { side: "right" },
         positions: [
           0.092, 1.58, 0.032, 0.08, 1.592, 0.032, 0.068, 1.58, 0.032,
         ],
@@ -45,11 +34,16 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     mouthPieces: [
       {
         name: "mouth.teeth.lower",
+        joint: "jaw",
+        material: "human.enamel",
         positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0, 0.09, 1.53, -0.01],
         indices: [0, 1, 2],
       },
       {
         name: "mouth.tongue",
+        joint: "jaw",
+        material: "human.tongue",
+        chain: "tongue",
         positions: [
           tip / 1000,
           tipTop / 1000,
@@ -64,21 +58,17 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
         indices: [0, 1, 2],
       },
     ],
-  };
+  });
   const maximumBytes: number = 64 * 1024 * 1024;
-  const identity: string = Skin.identity(mesh, frames, options);
-  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(
-    mesh,
-    frames,
-    options,
-  );
+  const identity: string = Skin.identity(construction);
+  const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
   const bytes: Uint8Array<ArrayBuffer> = Skin.encode(
     prepared,
     identity,
     maximumBytes,
   );
 
-  test("decodes into non-enumerable typed buffers without eagerly boxing base attributes", (): void => {
+  test("decodes every stream into a typed array that the skin owns", (): void => {
     const unaligned: Uint8Array = new Uint8Array(bytes.length + 3);
     unaligned.set(bytes, 3);
     const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
@@ -94,35 +84,11 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       ...decoded.mouthMeshes.map((part): IAutoMovieMesh => part.mesh),
     ];
     for (const decodedMesh of decodedMeshes) {
-      assert.equal(
-        Object.prototype.propertyIsEnumerable.call(
-          decodedMesh,
-          PREPARED_MESH_BUFFERS,
-        ),
-        false,
-      );
-      const buffers: IPreparedMeshBuffers | undefined =
-        readPreparedMeshBuffers(decodedMesh);
-      assert.ok(buffers !== undefined);
-      assert.ok(buffers.positions instanceof Float32Array);
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(decodedMesh, "positions")?.get,
-        "function",
-      );
-      if (buffers.normals !== undefined) {
-        assert.ok(buffers.normals instanceof Float32Array);
-        assert.equal(
-          typeof Object.getOwnPropertyDescriptor(decodedMesh, "normals")?.get,
-          "function",
-        );
-      }
-      if (buffers.indices !== undefined) {
-        assert.ok(buffers.indices instanceof Uint16Array);
-        assert.equal(
-          typeof Object.getOwnPropertyDescriptor(decodedMesh, "indices")?.get,
-          "function",
-        );
-      }
+      assert.ok(decodedMesh.positions instanceof Float32Array);
+      if (decodedMesh.normals !== null)
+        assert.ok(decodedMesh.normals instanceof Float32Array);
+      if (decodedMesh.indices !== null)
+        assert.ok(decodedMesh.indices instanceof Uint16Array);
       for (const target of decodedMesh.targets ?? []) {
         assert.ok(target.positions instanceof Float32Array);
         if (target.normals !== null)
@@ -132,71 +98,37 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       }
     }
 
-    const bodyBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(
-      decoded.bodyMesh,
-    )!;
-    assert.equal(bodyBuffers.positions!.length, prepared.bodyMesh.positions.length);
-    assert.equal(bodyBuffers.indices!.length, prepared.bodyMesh.indices!.length);
+    assert.deepEqual(decoded.bodyMesh.positions, prepared.bodyMesh.positions);
+    assert.deepEqual(decoded.bodyMesh.indices, prepared.bodyMesh.indices);
+    assert.deepEqual(Object.keys(decoded.bodyMesh), Object.keys(prepared.bodyMesh));
     assert.ok(decoded.bodyMesh.skin!.boneIndices instanceof Uint16Array);
     assert.ok(decoded.bodyMesh.skin!.weights instanceof Float32Array);
   });
 
-  test("preserves public JSON, Array.isArray and mutation invalidation on lazy materialization", (): void => {
-    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
-      bytes,
+  test("refuses a stored point without weight by its part", (): void => {
+    const { skin } = prepared.bodyMesh;
+    const weights: Float32Array = Float32Array.from(skin!.weights);
+    const stride: number = weights.length / (prepared.bodyMesh.positions.length / 3);
+    weights.fill(0, 5 * stride, 6 * stride);
+    const torn: Uint8Array<ArrayBuffer> = Skin.encode(
+      { ...prepared, bodyMesh: { ...prepared.bodyMesh, skin: { ...skin!, weights } } },
       identity,
       maximumBytes,
     );
-    assert.deepEqual(
-      Object.keys(decoded.bodyMesh),
-      Object.keys(prepared.bodyMesh),
+    assert.throws(
+      (): unknown => Skin.decode(torn, identity, maximumBytes),
+      (error: Error): boolean =>
+        error.message.includes(`point 5 of ${prepared.coordinate(5).owner} at`),
     );
-    const jsonRoundTrip: IAutoMovieMesh = JSON.parse(
-      JSON.stringify(decoded.bodyMesh),
-    ) as IAutoMovieMesh;
-    assert.equal(Array.isArray(jsonRoundTrip.positions), true);
-    assert.equal(Array.isArray(jsonRoundTrip.indices), true);
-    assert.deepEqual(jsonRoundTrip.positions, prepared.bodyMesh.positions);
-    assert.deepEqual(jsonRoundTrip.indices, prepared.bodyMesh.indices);
-
-    const fresh: IAutoMovieHumanPreparedSkin = Skin.decode(
-      bytes,
-      identity,
-      maximumBytes,
-    );
-    const buffers: IPreparedMeshBuffers = readPreparedMeshBuffers(
-      fresh.bodyMesh,
-    )!;
-    assert.ok(buffers.positions instanceof Float32Array);
-    const boxed: number[] | Float32Array = fresh.bodyMesh.positions;
-    assert.equal(Array.isArray(boxed), true);
-    assert.equal(buffers.positions, undefined);
-    assert.equal(
-      Object.getOwnPropertyDescriptor(fresh.bodyMesh, "positions")?.get,
-      undefined,
-    );
-    assert.strictEqual(fresh.bodyMesh.positions, boxed);
-    boxed[0] = 42;
-    assert.equal(fresh.bodyMesh.positions[0], 42);
-
-    const eyeMesh: IAutoMovieMesh = fresh.eyeMeshes[0]!.mesh;
-    const eyeBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(eyeMesh)!;
-    assert.ok(eyeBuffers.positions instanceof Float32Array);
-    eyeMesh.positions = [1, 2, 3];
-    assert.equal(eyeBuffers.positions, undefined);
-    assert.deepEqual(eyeMesh.positions, [1, 2, 3]);
   });
 
-  test("decodes sparse-u8-rgb and u8-norm colours directly into Float32Array without boxing", (): void => {
-    const sparseColors: number[] = Array.from(
-      { length: prepared.bodyMesh.positions.length },
-      (_: unknown, i: number): number =>
-        i < 3 ? Math.fround(Math.round(0.4 * 255) / 255) : 1,
+  test("gives back few and many colours as they were", (): void => {
+    const { length } = prepared.bodyMesh.positions;
+    const sparseColors: Float32Array = Float32Array.from({ length }, (_, i): number =>
+      i < 3 ? 102 / 255 : 1,
     );
-    const denseColors: number[] = Array.from(
-      { length: prepared.bodyMesh.positions.length },
-      (_: unknown, i: number): number =>
-        Math.fround(((i * 17) % 256) / 255),
+    const denseColors: Float32Array = Float32Array.from({ length }, (_, i): number =>
+      ((i * 17) % 256) / 255,
     );
     for (const colors of [sparseColors, denseColors]) {
       const tinted: IAutoMovieHumanPreparedSkin = {
@@ -213,197 +145,62 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
         identity,
         encoded.length,
       );
-      const buffers: IPreparedMeshBuffers = readPreparedMeshBuffers(
-        decoded.bodyMesh,
-      )!;
-      assert.ok(buffers.colors instanceof Float32Array);
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(decoded.bodyMesh, "colors")?.get,
-        "function",
-      );
-      assert.equal(buffers.colors.length, colors.length);
+      const drawn: IAutoMovieMesh["colors"] = decoded.bodyMesh.colors;
+      assert.ok(drawn instanceof Float32Array);
+      assert.equal(drawn.length, colors.length);
       for (let i: number = 0; i < colors.length; ++i)
-        assert.equal(Object.is(buffers.colors[i], colors[i]), true);
+        assert.equal(Object.is(drawn[i], colors[i]), true);
       assert.deepEqual(Skin.encode(decoded, identity, encoded.length), encoded);
-      // Re-encoding a decoded skin must never box or detach its typed buffers.
-      assert.ok(buffers.positions instanceof Float32Array);
-      assert.ok(buffers.normals instanceof Float32Array);
-      assert.ok(buffers.colors instanceof Float32Array);
-      assert.ok(buffers.indices instanceof Uint16Array);
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(decoded.bodyMesh, "positions")?.get,
-        "function",
-      );
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(decoded.bodyMesh, "normals")?.get,
-        "function",
-      );
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(decoded.bodyMesh, "colors")?.get,
-        "function",
-      );
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(decoded.bodyMesh, "indices")?.get,
-        "function",
-      );
     }
   });
 
-  test("attaches private typed buffers on cold preparation and rejects oversized sparse colour counts", (): void => {
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      mesh,
-      frames,
-      options,
-    );
-    const coldBuffers: IPreparedMeshBuffers | undefined =
-      readPreparedMeshBuffers(cold.bodyMesh);
-    assert.ok(coldBuffers !== undefined);
-    assert.ok(coldBuffers.positions instanceof Float32Array);
-    assert.ok(coldBuffers.normals instanceof Float32Array);
-    assert.ok(coldBuffers.indices instanceof Uint16Array);
-    assert.equal(
-      typeof Object.getOwnPropertyDescriptor(cold.bodyMesh, "positions")?.get,
-      "function",
-    );
-    assert.equal(
-      typeof Object.getOwnPropertyDescriptor(cold.bodyMesh, "indices")?.get,
-      "function",
-    );
+  test("prepares the typed arrays that an archive holds", (): void => {
+    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
+    assert.ok(cold.bodyMesh.positions instanceof Float32Array);
+    assert.ok(cold.bodyMesh.normals instanceof Float32Array);
+    assert.ok(cold.bodyMesh.indices instanceof Uint16Array);
     const coldEncoded: Uint8Array<ArrayBuffer> = Skin.encode(
       cold,
       identity,
       maximumBytes,
     );
     assert.deepEqual(coldEncoded, bytes);
-    assert.equal(
-      typeof Object.getOwnPropertyDescriptor(cold.bodyMesh, "positions")?.get,
-      "function",
-    );
-
-    // A signed archive whose sparse-u8-rgb count exceeds the payload budget
-    // must be refused before allocating the expanded Float32Array.
-    const sparseColors: number[] = Array.from(
-      { length: prepared.bodyMesh.positions.length },
-      (_: unknown, i: number): number =>
-        i < 3 ? Math.fround(Math.round(0.4 * 255) / 255) : 1,
-    );
-    const tinted: IAutoMovieHumanPreparedSkin = {
-      ...prepared,
-      bodyMesh: { ...prepared.bodyMesh, colors: sparseColors },
-    };
-    const encoded: Uint8Array<ArrayBuffer> = Skin.encode(
-      tinted,
-      identity,
-      maximumBytes,
-    );
-    const raw: Buffer = Buffer.from(encoded);
-    const headerLength: number = Number(raw.readBigUInt64LE(0));
-    const start: number = 8 + headerLength;
-    const header: Record<string, unknown> = JSON.parse(
-      raw.toString("utf8", 8, start),
-    ) as Record<string, unknown>;
-    const meta: Record<string, string> = header.__metadata__ as Record<
-      string,
-      string
-    >;
-    const originalCount: string = `"encoding":"sparse-u8-rgb","count":${sparseColors.length}`;
-    assert.ok(meta.skin!.includes(originalCount));
-    meta.skin = meta.skin!.replace(
-      originalCount,
-      `"encoding":"sparse-u8-rgb","count":${Math.floor(maximumBytes / 4) * 3}`,
-    );
-    const nextHeaderBytes: Buffer = Buffer.from(JSON.stringify(header), "utf8");
-    const paddedHeaderLength: number = 8 * Math.ceil(nextHeaderBytes.length / 8);
-    const payload: Buffer = raw.subarray(start, raw.length - 32);
-    const forged: Buffer = Buffer.alloc(8 + paddedHeaderLength + payload.length + 32);
-    forged.writeBigUInt64LE(BigInt(paddedHeaderLength), 0);
-    nextHeaderBytes.copy(forged, 8);
-    forged.fill(0x20, 8 + nextHeaderBytes.length, 8 + paddedHeaderLength);
-    payload.copy(forged, 8 + paddedHeaderLength);
-    createHash("sha256")
-      .update(forged.subarray(0, forged.length - 32))
-      .digest()
-      .copy(forged, forged.length - 32);
-    assert.throws(
-      (): IAutoMovieHumanPreparedSkin => Skin.decode(forged, identity, maximumBytes),
-      /bounds/u,
-    );
   });
 
-  test("attachPreparedMeshBuffers preserves Uint32Array indices and omitted optional keys", (): void => {
-    const meshObject: IAutoMovieMesh = {
-      positions: [],
-      normals: null,
-      uvs: null,
-      indices: null,
-      skin: null,
-    };
-    const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
-    const indices: Uint32Array = new Uint32Array([0, 1, 2]);
-    attachPreparedMeshBuffers(meshObject, { positions, indices });
-    assert.equal("colors" in meshObject, false);
-    assert.equal("reliefWeights" in meshObject, false);
-    assert.equal(meshObject.normals, null);
-    assert.equal(meshObject.uvs, null);
-    const attached: IPreparedMeshBuffers = readPreparedMeshBuffers(meshObject)!;
-    assert.strictEqual(attached.positions, positions);
-    assert.strictEqual(attached.indices, indices);
-    assert.deepEqual(meshObject.indices, [0, 1, 2]);
-    assert.equal(attached.indices, undefined);
-  });
-
-  test("narrows fitting Uint32Array indices to Uint16Array on compaction", (): void => {
+  test("narrows indices to 16 bits on compaction where they fit", (): void => {
     const narrowMesh: IAutoMovieMesh = {
-      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
-      uvs: null,
-      indices: null,
-      skin: null,
-    };
-    attachPreparedMeshBuffers(narrowMesh, {
       positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
       normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
       indices: new Uint32Array([0, 1, 2]),
-    });
+      uvs: null,
+      skin: null,
+    };
     compactHumanSkin({
       ...prepared,
       bodyMesh: narrowMesh,
       eyeMeshes: [],
       mouthMeshes: [],
     });
-    const compacted: IPreparedMeshBuffers = readPreparedMeshBuffers(narrowMesh)!;
-    assert.ok(compacted.indices instanceof Uint16Array);
-    assert.deepEqual(Array.from(compacted.indices), [0, 1, 2]);
+    assert.deepEqual(narrowMesh.indices, Uint16Array.of(0, 1, 2));
 
     const wideMesh: IAutoMovieMesh = {
-      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
-      uvs: null,
-      indices: null,
-      skin: null,
-    };
-    attachPreparedMeshBuffers(wideMesh, {
       positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
       normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
       indices: new Uint32Array([0, 1, 70000]),
-    });
+      uvs: null,
+      skin: null,
+    };
     compactHumanSkin({
       ...prepared,
       bodyMesh: wideMesh,
       eyeMeshes: [],
       mouthMeshes: [],
     });
-    const wideBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(wideMesh)!;
-    assert.ok(wideBuffers.indices instanceof Uint32Array);
-    assert.deepEqual(Array.from(wideBuffers.indices), [0, 1, 70000]);
+    assert.deepEqual(wideMesh.indices, Uint32Array.of(0, 1, 70000));
   });
 
-  test("keeps private typed buffers unboxed across CPU body, mouth, lining and tongue evaluation", (): void => {
-    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(
-      mesh,
-      frames,
-      options,
-    );
+  test("evaluates a decoded skin as the prepared one, and writes the arrays of neither", (): void => {
+    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(construction);
     const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
       bytes,
       identity,
@@ -417,13 +214,11 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       tongue: Float64Array;
     } => {
       pickHumanMouthLining(skin);
-      humanSpeechLining(skin);
       const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
       try {
         assert.ok(
           instance.patch({
-            joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
-            expressionWeights: { jawOpen: 0.5, tongueOut: 1 },
+            values: stateHumanValues({ leftLowerArm: { flexion: 60 }, jawOpen: 0.5, tongueOut: 1 }),
           }).success,
         );
         const body: Float64Array = instance.positions().slice();
@@ -439,46 +234,19 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
         instance.dispose();
       }
     };
+    const meshes = (skin: IAutoMovieHumanPreparedSkin): readonly IAutoMovieMesh[] => [
+      skin.bodyMesh,
+      ...skin.eyeMeshes.map((eye): IAutoMovieMesh => eye.mesh),
+      ...skin.mouthMeshes.map(
+        (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh,
+      ),
+    ];
+    const before: readonly IAutoMovieMesh[] = structuredClone(meshes(cold));
     const coldOut: ReturnType<typeof evaluate> = evaluate(cold);
     const decodedOut: ReturnType<typeof evaluate> = evaluate(decoded);
     assert.deepEqual(decodedOut.body, coldOut.body);
     assert.deepEqual(decodedOut.lower, coldOut.lower);
     assert.deepEqual(decodedOut.tongue, coldOut.tongue);
-    for (const skin of [cold, decoded]) {
-      const checked: readonly IAutoMovieMesh[] = [
-        skin.bodyMesh,
-        ...skin.eyeMeshes.map((eye): IAutoMovieMesh => eye.mesh),
-        ...skin.mouthMeshes.map(
-          (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh,
-        ),
-      ];
-      for (const targetMesh of checked) {
-        const buffers: IPreparedMeshBuffers | undefined =
-          readPreparedMeshBuffers(targetMesh);
-        assert.ok(buffers !== undefined);
-        assert.ok(buffers.positions instanceof Float32Array);
-        assert.ok(buffers.normals instanceof Float32Array);
-        assert.ok(buffers.indices instanceof Uint16Array);
-        assert.equal(
-          typeof Object.getOwnPropertyDescriptor(targetMesh, "positions")?.get,
-          "function",
-        );
-        assert.equal(
-          typeof Object.getOwnPropertyDescriptor(targetMesh, "normals")?.get,
-          "function",
-        );
-        assert.equal(
-          typeof Object.getOwnPropertyDescriptor(targetMesh, "indices")?.get,
-          "function",
-        );
-        if (buffers.colors !== undefined) {
-          assert.ok(buffers.colors instanceof Float32Array);
-          assert.equal(
-            typeof Object.getOwnPropertyDescriptor(targetMesh, "colors")?.get,
-            "function",
-          );
-        }
-      }
-    }
+    for (const skin of [cold, decoded]) assert.deepEqual(meshes(skin), before);
   });
 });

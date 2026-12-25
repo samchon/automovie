@@ -8,7 +8,7 @@ export interface IPrepareHumanParameterRigResult {
   /** Content address in compiler storage. */
   readonly address: string;
 
-  /** Canonical digest of the projected parameter-rig input. */
+  /** Canonical digest of the placement that was calibrated. */
   readonly inputDigest: string;
 
   /**

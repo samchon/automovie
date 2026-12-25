@@ -38,10 +38,16 @@ export function fitRecoveryPhotoChart(
     const straight: (AutoMovieVector2Tuple | null)[] = pixels.map(
       (pixel: Readonly<AutoMovieVector2Tuple>): AutoMovieVector2Tuple | null => correct?.(pixel) ?? null,
     );
-    if (straight.some((pixel: AutoMovieVector2Tuple | null): boolean => pixel === null)) return null;
+    if (
+      straight.some((pixel: AutoMovieVector2Tuple | null): boolean => pixel === null)
+    )
+      return null;
     pixels = straight as AutoMovieVector2Tuple[];
   }
-  function predict(h: readonly number[], [x, y]: Readonly<AutoMovieVector2Tuple>): AutoMovieVector2Tuple | null {
+  function predict(
+    h: readonly number[],
+    [x, y]: Readonly<AutoMovieVector2Tuple>,
+  ): AutoMovieVector2Tuple | null {
     const w: number = h[6]! * x + h[7]! * y + h[8]!;
     if (w === 0) return null;
     const px: number = (h[0]! * x + h[1]! * y + h[2]!) / w;
@@ -49,7 +55,11 @@ export function fitRecoveryPhotoChart(
     if (lens === undefined) return [px, py];
     const k: readonly number[] = lens.matrix;
     const v: number = (py - k[5]!) / k[4]!;
-    return sampleRecoveryPhotoLens((px - k[2]! - k[1]! * v) / k[0]!, v, lens).pixel;
+    return sampleRecoveryPhotoLens(
+      (px - k[2]! - k[1]! * v) / k[0]!,
+      v,
+      lens,
+    ).pixel;
   }
   return {
     fit(indices: readonly number[]) {
@@ -65,7 +75,9 @@ export function fitRecoveryPhotoChart(
         homography,
         errors: corners.map(({ site, pixel }: IRecoveryPhotoCorner): number => {
           const image: AutoMovieVector2Tuple | null = predict(homography, site);
-          return image === null ? Infinity : Math.hypot(image[0] - pixel[0], image[1] - pixel[1]);
+          return image === null
+            ? Infinity
+            : Math.hypot(image[0] - pixel[0], image[1] - pixel[1]);
         }),
       };
     },

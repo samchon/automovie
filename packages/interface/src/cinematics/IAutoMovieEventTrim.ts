@@ -9,7 +9,7 @@ import type { IAutoMovieCompilerLocation } from "../compiler";
  */
 export interface IAutoMovieEventTrim {
   readonly type: "events";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /** Inclusive event id in this shot. */
   readonly start: string;
   /** Exclusive event id in this shot. */

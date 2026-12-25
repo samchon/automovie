@@ -27,9 +27,9 @@ import { prepareHumanSkinFacets } from "./prepareHumanSkinFacets";
  * Triangles without area take the chart of a neighbour. Such a triangle draws
  * nothing, and a chart of its own would waste atlas space.
  *
- * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp,
- *   `ClusteredCharts`, ported with its default weights, cost limit and single iteration.
- *   It is derived from thekla_atlas (MIT); https://github.com/jpcy/xatlas
+ * @reference [xatlas](https://github.com/jpcy/xatlas): its clustered charts, ported with
+ *   their default weights, cost limit and single iteration. It is derived from thekla_atlas
+ *   (MIT)
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.
@@ -220,7 +220,11 @@ export function segmentHumanSkinCharts(
       const pair: number = opposite[edge]!;
       if (pair < 0) continue;
       const other: number = facet[(pair / 3) | 0]!;
-      if (owner[other] !== -1 || chart.refused.has(other) || seenStamp[other] === stamp)
+      if (
+        owner[other] !== -1 ||
+        chart.refused.has(other) ||
+        seenStamp[other] === stamp
+      )
         continue;
       seenStamp[other] = stamp;
       const value: number = cost(chart, other);

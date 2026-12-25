@@ -14,7 +14,11 @@ import {
   observeRecoveryOpenContinuation,
 } from "../internal/section-connectivity/observeRecoveryOpenContinuation";
 
-/** Observes open-curve continuation for previously fitted sections. */
+/**
+ * Observes open-curve continuation for previously fitted sections.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryOpenContinuation {
   /**
    * Measures adjacent open-arc transport at saved stations.

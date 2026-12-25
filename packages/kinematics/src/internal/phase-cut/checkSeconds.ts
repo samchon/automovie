@@ -22,7 +22,9 @@ export function checkSeconds(
   const [begin, end]: Float64Array = seconds;
   const used: ReadonlySet<number> = new Set<number>([
     ...bodies.flatMap(({ from, to }): readonly number[] => [from, to]),
-    ...statements.flatMap(({ from, to, cuts, moments: named }): readonly number[] => [from, to, ...cuts, ...named]),
+    ...statements.flatMap((
+      { from, to, cuts, moments: named },
+    ): readonly number[] => [from, to, ...cuts, ...named]),
   ]);
   return [...moments.keys()]
     .filter((moment: number): boolean =>

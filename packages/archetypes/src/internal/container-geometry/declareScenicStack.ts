@@ -8,13 +8,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import type { IScenicLayer } from "./IScenicLayer";
 
-type Dimension = "width" | "height" | "depth" | "mass";
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Section = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelRoundSection,
-  Dimension
->;
-
 /**
  * Hollow tapered layers standing one on another from the ground up, each a wall
  * and, where it closes the hollow, a plate at its foot or its head.
@@ -117,3 +110,10 @@ export function declareScenicStack(
   }
   return { parts, connections };
 }
+type Dimension = "width" | "height" | "depth" | "mass";
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Section = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelRoundSection,
+  Dimension
+>;

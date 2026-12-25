@@ -1,6 +1,5 @@
 import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
 
-
 /** The `kind: "prepared"` variant of `Event`. */
 export interface IAutoMovieConstructionSplitBandTraceEventPrepared {
   /** Discriminator: the columns are prepared. */

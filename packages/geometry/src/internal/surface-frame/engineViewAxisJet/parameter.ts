@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-import { AutoMovieGeometryViewParameter } from "../../../geometry/surface/AutoMovieGeometryViewParameter";
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import { AutoMovieGeometryViewParameter } from "../../../geometry/surface/AutoMovieGeometryViewParameter";
 
 /** Carry a station-frame jet into a selected root or angle coordinate. */
 export function parameter(

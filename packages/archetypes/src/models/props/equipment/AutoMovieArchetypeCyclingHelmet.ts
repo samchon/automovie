@@ -1,16 +1,23 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
+import { CYCLING_HELMET_COLORS } from "../../../internal/wearable-geometry/CYCLING_HELMET_COLORS";
 import { createCyclingHelmetArchetype } from "../../../internal/wearable-geometry/createCyclingHelmetArchetype";
 
-/** Constructs a cycling helmet with side holds and a crown seat. */
+/** Constructs a cycling helmet with side grips and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {
   /**
    * Build a cycling helmet with its rim at model Y zero and front along `+Z`.
    *
-   * The helmet is held by its sides. The `hold` faces out of the right side
+   * The helmet is held by its sides. The `grip` faces out of the right side
    * wall (`-X`), `holdShare` of the height up: a power grasp with the palm on
    * the shell's outside and the fingers up the wall over the dome, which lifts
-   * and carries it. The `brace` mirrors it on the left wall (`+X`), where the
+   * and carries it. The `supportGrip` mirrors it on the left wall (`+X`), where the
    * second hand takes it to put it on with both hands. The `wear` socket faces
    * down from the inside crown at `domeHeight`, one `thickness` below the
    * shell's top unless the author states another.
@@ -26,8 +33,8 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     return createCyclingHelmetArchetype(params, seed);
   }
 
-  /** Side `hold` and `brace`, and the downward crown `wear` socket. */
-  export type Affordance = "hold" | "brace" | "wear";
+  /** Side `grip` and `supportGrip`, and the downward crown `wear` socket. */
+  export type Affordance = "grip" | "supportGrip" | "wear";
 
   /**
    * Shell width along X, front-to-back depth along Z and height along Y in
@@ -35,10 +42,19 @@ export namespace AutoMovieArchetypeCyclingHelmet {
    */
   export type Dimension = WornPropDrawDimension;
 
+  /** The part that has a color of its own: the shell. */
+  export type Colored = "shell";
+
+  /** The authored colors of a cycling helmet whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CYCLING_HELMET_COLORS;
+
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     width: number;
     height: number;
     depth: number;
@@ -56,4 +72,8 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     /** Outline of the flat top over the rim's; 0.12 when omitted. */
     topShare?: number;
   }
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WORN_PROP_DRAW_UNITS;
 }

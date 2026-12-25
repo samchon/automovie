@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieFilmColorLayer,
+  IAutoMovieFilmStack,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
@@ -20,7 +21,8 @@ import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/ap
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
-import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
+import { bindDrawnSources } from "../internal/drawn-sources/bindDrawnSources";
+import { mountSoftPropSource } from "../internal/drawn-sources/mountSoftPropSource";
 import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
 import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
@@ -69,7 +71,7 @@ export namespace AutoMovieRenderDraw {
   /** The capture-plan fields needed to plan one draw page call. */
   export interface IPlanCallProps {
     /** The width and height of the capture subject. */
-    subject: Pick<IAutoMovieCaptureSubject, "width" | "height">;
+    subject: Pick<IAutoMovieCaptureSubject, "width" | "height" | "labelFont">;
     /** The times covered by the capture plan, in seconds. */
     times: readonly Pick<IAutoMovieCaptureTime, "seconds">[];
     /** The planned raster layout of the capture cell. */
@@ -123,17 +125,23 @@ export namespace AutoMovieRenderDraw {
     name: string,
     scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot"> & Partial<Pick<IAutoMovieRenderDrawScene, "scene">>,
     seconds: number,
-  ): IAutoMoviePlaybackLayer[] | null {
+  ): ILayer[] | null {
     return planDrawLayers(name, scene, seconds);
+  }
+
+  /** A planned playback layer with the window it may be limited to. */
+  export interface ILayer extends IAutoMoviePlaybackLayer {
+    /** The part of the film to which the layer is limited. Absent, all of it. */
+    window?: IAutoMovieFilmStack.IWindow;
   }
 
   /** The transition layers and placement selected for a picture. */
   export interface IPlanPicture {
     readonly filler?: IPlanDrawPictureResult["filler"];
     /** Transition layers, or null outside a transition. */
-    layers: IAutoMoviePlaybackLayer[] | null;
+    layers: ILayer[] | null;
     /** The layer shown most, or null outside a transition. */
-    shown: IAutoMoviePlaybackLayer | null;
+    shown: ILayer | null;
     /** The entry and shot placed, or null without a cut. */
     placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
   }
@@ -170,6 +178,11 @@ export namespace AutoMovieRenderDraw {
      * @maximum 1
      */
     weight: number;
+    /**
+     * The part of the film to which the picture is limited, over the layers
+     * before it. Absent, all of the film.
+     */
+    window?: IAutoMovieFilmStack.IWindow;
   }
 
   /** The layers a transition picture draws, in plan order. */
@@ -206,15 +219,15 @@ export namespace AutoMovieRenderDraw {
    * Return null outside a transition.
    */
   export function composeLayers(
-    layers: readonly IAutoMoviePlaybackLayer[] | null,
-    shown: IAutoMoviePlaybackLayer | null,
+    layers: readonly ILayer[] | null,
+    shown: ILayer | null,
     backdrop?: IAutoMovieFilmColorLayer,
   ): AutoMovieRenderDraw.ILayerComposition | null {
     return composeDrawLayers(layers, shown, backdrop);
   }
 
   /**
-   * Sample bounded world-origin trails for the paths matching the drawn pose.
+   * Sample world-origin trails for the paths matching the drawn pose.
    * Each time uses the entry the film picture actually shows. Entry changes,
    * declared playback breaks and missing samples separate segments. An object
    * or ancestor change also starts a segment unless the producer authorizes the
@@ -224,9 +237,8 @@ export namespace AutoMovieRenderDraw {
    * `motionTrails`, a trail also carries every channel registered for its path,
    * and changes in what the object does or in its support split segments.
    *
-   * An empty trail request takes no placements. Invalid time or more than 16
-   * patterns rejects before placement, and more than 64 selected paths rejects
-   * before sampling. Selection first places the drawn second; sampling then
+   * An empty trail request takes no placements. Invalid time rejects before
+   * placement. Selection first places the drawn second; sampling then
    * shares one awaited placement across paths at each planned second. The
    * caller must place the drawn second again before observing or painting it.
    * An optional current check stops obsolete work between placements and
@@ -252,7 +264,10 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
   ): IAutoMovieRenderDrawScene {
-    return bindDrawSceneSoftProps(subject, read);
+    return bindDrawnSources(subject, [{
+      id: "soft-props",
+      mount: (stage) => mountSoftPropSource(stage, ({ seconds }) => read(seconds)),
+    }]);
   }
 
   /**
@@ -286,7 +301,7 @@ export namespace AutoMovieRenderDraw {
    *    which restores the previous inspection and places the shown layer on its
    *    own entry's clock, at each of the request's trail times and then at the
    *    call's second, by `seekShot` when it is a transition's outgoing shot, so
-   *    marks, trails, diagnostics, mouths, the camera record and every
+   *    marks, trails, diagnostics, the camera record and every
    *    structural pass follow the shot on screen. When the subject supplies
    *    diagnostics, the draw observes the settled scene on the requested
    *    diagnostic passes before applying the fresh inspection. Consecutive
@@ -320,9 +335,6 @@ export namespace AutoMovieRenderDraw {
    * inside a transition is placed as that transition's picture shows it,
    * through `seekShot`. Without `seekShot`, such a framing second shows the live
    * shot alone, like any picture inside a transition.
-   *
-   * `speak` hands a subject with `speak` the film's dialogue mouths; each
-   * result's `mouths` are what the subject read for the drawn second.
    *
    * ```ts
    * import { AutoMovieRenderDraw } from "@automovie/render";
@@ -382,6 +394,8 @@ export namespace AutoMovieRenderDraw {
    *   capture or delivery.
    * @param byShot Whether the subject was placed by `seekShot`; absent or false
    *   for `seek`.
+   * @param collisions Which drawn parts are tested against each other; absent
+   *   as the mode has it.
    * @returns The producer's findings and coverage at the subject clock, or
    *   undefined when diagnostics are absent.
    * @throws {Error} If the producer returns another sample's time or frame.
@@ -392,8 +406,9 @@ export namespace AutoMovieRenderDraw {
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     auditRaster?: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
     byShot: boolean = false,
+    collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
   ): IAutoMovieInspectionDiagnostics | undefined {
-    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot);
+    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot, undefined, undefined, collisions);
   }
 
   /**

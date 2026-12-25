@@ -8,13 +8,12 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
+import { VALVE_COLORS } from "./VALVE_COLORS";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
 
 type Dimension = AutoMovieArchetypeValve.Dimension;
-
-const IRON: string = "#4d5357";
-const RED: string = "#c8102e";
 
 /** The two ends of the pipe and of the body, the gate's slot between them. */
 const ENDS = [
@@ -30,7 +29,16 @@ export function createValve(
   params: AutoMovieArchetypeValve.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeValve.Affordance, Dimension> {
-  const { location, id, model, source, ...fixed } = params;
+  const {
+    location,
+    id,
+    model,
+    source,
+    spokes: count = 4,
+    colors: stated,
+    ...fixed
+  } = params;
+  const colors = { ...VALVE_COLORS, ...stated };
   const pipeLength = quantity<Dimension>("pipeLength");
   const stem = scaled(0.5, quantity<Dimension>("stemDiameter"));
   const rim = quantity<Dimension>("rimDiameter");
@@ -56,17 +64,25 @@ export function createValve(
     axes: "model",
     turn: {},
   } as const;
-  const spokes = [0, 90, 180, 270].map(
-    (y) =>
+  const spokes = Array.from({ length: count }, (_, index) => index).map(
+    (index) =>
       ({
-        id: `spoke-${y}`,
+        id: `spoke-${index}`,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("spokeDiameter")),
-          from: { ...hub, turn: { y }, reach: { x: stem } },
-          to: { ...hub, turn: { y }, reach: { x: difference(radius, rim) } },
+          from: {
+            ...hub,
+            turn: { y: (360 * index) / count },
+            reach: { x: stem },
+          },
+          to: {
+            ...hub,
+            turn: { y: (360 * index) / count },
+            reach: { x: difference(radius, rim) },
+          },
         },
-        color: RED,
+        color: colors.wheel,
       }) as const,
   );
   return {
@@ -116,13 +132,15 @@ export function createValve(
         },
 
         {
-          terms: { pipeLength: 1, bodyLength: -1 },
+          terms: { pipeLength: 1, gateThickness: -1 },
           minimum: 0,
-          reason: "The pipe runs out of the valve on both sides.",
+          open: "minimum",
+          reason: "The pipe stands on both sides of the gate.",
         },
         {
           terms: { bodyDiameter: 1, bore: -1, pipeWall: -2 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The body closes round the pipe.",
         },
         {
@@ -137,14 +155,16 @@ export function createValve(
         },
         {
           terms: { bodyLength: 1, gateThickness: -1 },
-          minimum: 0.001,
+          minimum: 0,
+          open: "minimum",
           reason: "The body stands on both sides of the gate.",
         },
         {
-          // Under a dished top, one wall thick over one wall of dish.
-          terms: { bonnetHeight: 1, pipeWall: -1, bore: -1 },
+          // The raised gate keeps clear of the top by the relation below.
+          terms: { bonnetHeight: 1, pipeWall: -2 },
           minimum: 0,
-          reason: "The raised gate stays under the bonnet's top.",
+          open: "minimum",
+          reason: "The bonnet is hollow under its dished top.",
         },
       ],
     },
@@ -171,7 +191,7 @@ export function createValve(
           [
             {
               id: end.pipe,
-              color: IRON,
+              color: colors.body,
               surface: "steel",
               shape: {
                 type: "tube",
@@ -184,7 +204,7 @@ export function createValve(
             },
             {
               id: end.body,
-              color: IRON,
+              color: colors.body,
               surface: "steel",
               shape: {
                 type: "tube",
@@ -200,7 +220,7 @@ export function createValve(
       {
         // The body round the gate: closed below, open into the bonnet.
         id: "chamber",
-        color: IRON,
+        color: colors.body,
         surface: "steel",
         shape: {
           type: "extrusion",
@@ -221,7 +241,7 @@ export function createValve(
       {
         // From the pipe's top, inside the body, to the stem.
         id: "bonnet",
-        color: IRON,
+        color: colors.body,
         shape: {
           type: "tube",
           segments: 32,
@@ -240,12 +260,12 @@ export function createValve(
       {
         // A disc across the bore.
         id: "gate",
-        color: "#b9bec4",
+        color: colors.stem,
         shape: { type: "cylinder", radius: inner, height: gate },
       },
       {
         id: "stem",
-        color: "#b9bec4",
+        color: colors.stem,
         shape: {
           type: "strut",
           radius: stem,
@@ -258,7 +278,7 @@ export function createValve(
       },
       {
         id: "rim",
-        color: RED,
+        color: colors.wheel,
         shape: {
           type: "torus",
           radius: difference(radius, scaled(0.5, rim)),
@@ -308,16 +328,15 @@ export function createValve(
     joints: touching([
       {
         id: "wheel",
-        kind: "wheel",
+        kind: "hinge",
+        label: "wheel",
         at: hub,
-        grip: "power",
         radius,
+        aperture: rim,
         carries: ["rim", ...spokes.map((spoke) => spoke.id)],
         // As many turns as the screw needs to raise the gate by the bore.
         travel: scaled(360, { operator: "/", left: bore, right: lead }),
         // Closed at rest, it opens one way only.
-        // @todo It waits for the engine to read `reverse` of a wheel, which it
-        // turns as far to either side now, the gate down through the body.
         reverse: 0,
       },
       {
@@ -328,15 +347,13 @@ export function createValve(
           offset: { y: body },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        follows: {
-          type: "ratio",
-          id: "wheel",
-          ratio: { operator: "/", left: lead, right: 360 },
-        },
         carries: ["gate"],
         rides: null,
       },
     ]),
+    rig: {
+      couplings: [geared<Dimension>("gate", "wheel", { operator: "/", left: lead, right: 360 })],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

@@ -15,14 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
 import { swordBladeSections } from "./swordBladeSections";
 
-type Affordance = AutoMovieArchetypeSword.Affordance;
-type Dimension = AutoMovieArchetypeSword.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-/** How far along the blade its edges and flat are met. */
-const MIDDLE = 0.5;
-
 /**
  * A ground blade above a guard, a grip and a pommel, balanced at its measured
  * point.
@@ -33,12 +25,13 @@ const MIDDLE = 0.5;
 export function declareSword(
   params: AutoMovieArchetypeSword.IParams,
   shape: AutoMovieArchetypeSword.IShape,
+  colors: Readonly<Record<AutoMovieArchetypeSword.Colored, string>>,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const bladeLength = quantity<Dimension>("bladeLength");
   const bladeWidth = quantity<Dimension>("bladeWidth");
   const hiltLength = quantity<Dimension>("hiltLength");
-  const { bow, guardForm, guardHeight } = shape;
+  const { bow, fuller, guardForm, guardHeight } = shape;
   const pommelHeight: number = shape.cap ?? 2 * shape.pommel;
   const grip: Bind = difference(hiltLength, guardHeight + pommelHeight);
   const radius: number = 0.5 * shape.guard;
@@ -58,7 +51,11 @@ export function declareSword(
               outer: 0.5 * (radius + 0.5 * shape.grip),
               inner: 0.5 * shape.grip,
             },
-            { y: 0, outer: 0.5 * (radius + 0.5 * shape.grip) - guardHeight, inner: 0 },
+            {
+              y: 0,
+              outer: 0.5 * (radius + 0.5 * shape.grip) - guardHeight,
+              inner: 0,
+            },
           ],
         };
       case "cross":
@@ -74,24 +71,24 @@ export function declareSword(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "blade",
-      color: shape.bladeColor,
+      color: colors.blade,
       shape: { type: "loft", outer: swordBladeSections(shape) },
     },
     {
       id: "guard",
-      color: shape.guardColor,
+      color: colors.guard,
       share: shape.hilt[0],
       shape: guard(),
     },
     {
       id: "grip",
-      color: shape.gripColor,
+      color: colors.grip,
       share: shape.hilt[1],
       shape: { type: "cylinder", radius: 0.5 * shape.grip, height: grip },
     },
     {
       id: "pommel",
-      color: shape.pommelColor,
+      color: colors.pommel,
       share: shape.hilt[2],
       shape:
         shape.cap === null
@@ -108,7 +105,7 @@ export function declareSword(
     parts.push(
       {
         id: "bow",
-        color: shape.guardColor,
+        color: colors.guard,
         share: 0.5 * bow.share,
         shape: {
           type: "strut",
@@ -120,7 +117,7 @@ export function declareSword(
       },
       {
         id: "bowEnd",
-        color: shape.guardColor,
+        color: colors.guard,
         share: 0.5 * bow.share,
         shape: {
           type: "strut",
@@ -129,7 +126,10 @@ export function declareSword(
           from: knee,
           to: {
             part: null,
-            offset: { y: sum(scaled(-1, hiltLength), 0.5 * pommelHeight), z: shape.pommel },
+            offset: {
+              y: sum(scaled(-1, hiltLength), 0.5 * pommelHeight),
+              z: shape.pommel,
+            },
           },
         },
       },
@@ -172,10 +172,17 @@ export function declareSword(
   ];
 
   /** A line from outside the blade to its middle, along one of the model's axes. */
-  const met = (from: Readonly<{ x: Bind; z: Bind }>, toward: "x" | "z", sign: 1 | -1) => ({
+  const met = (
+    from: Readonly<{ x: Bind; z: Bind }>,
+    toward: "x" | "z",
+    sign: 1 | -1,
+  ) => ({
     part: "blade",
     cast: {
-      from: { part: "blade", offset: { ...from, y: scaled(MIDDLE, bladeLength) } },
+      from: {
+        part: "blade",
+        offset: { ...from, y: scaled(MIDDLE, bladeLength) },
+      },
       toward: { x: 0, y: 0, z: 0, [toward]: -sign },
     },
     axes: "model" as const,
@@ -186,6 +193,7 @@ export function declareSword(
   });
   const start: number = 1 - shape.pointLength;
   const reached: number = Math.min(MIDDLE / start, 1);
+  const broad: number = 1 - (1 - shape.narrowing) * reached;
   /** The blade's middle line where it is met, off the line to the point. */
   const middle: Bind = sum(
     shape.curve * MIDDLE * (1 - MIDDLE),
@@ -202,7 +210,6 @@ export function declareSword(
       .map(
         (hold): Node<IAutoMovieModelSite<Affordance>> => ({
           id: hold.id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: "grip",
@@ -211,7 +218,6 @@ export function declareSword(
               along: { x: 0, y: hold.along, z: 0 },
             },
           },
-          grip: shape.hands === 2 ? "two-hand" : "power",
           aperture: shape.grip,
           length: grip,
         }),
@@ -224,8 +230,6 @@ export function declareSword(
       .map(
         (edge): Node<IAutoMovieModelSite<Affordance>> => ({
           id: edge.id,
-          kind: "ledge",
-          direction: "normal",
           at: met(
             { x: 0, z: sum(middle, scaled(edge.side, bladeWidth)) },
             "z",
@@ -236,16 +240,26 @@ export function declareSword(
       ),
     {
       id: "flat",
-      kind: "surface",
-      direction: "normal",
-      at: met({ x: shape.thickness, z: middle }, "x", 1),
+      // Something flat lies on the rim of a fuller and not in it.
+      at: met(
+        {
+          x: shape.thickness,
+          z:
+            fuller === null
+              ? middle
+              : sum(
+                  middle,
+                  scaled((fuller.place + 0.5 * fuller.width) * broad, bladeWidth),
+                ),
+        },
+        "x",
+        1,
+      ),
       width: bladeLength,
-      depth: scaled(1 - (1 - shape.narrowing) * reached, bladeWidth),
+      depth: scaled(broad, bladeWidth),
     },
     {
-      id: "point",
-      kind: "surface",
-      direction: "along",
+      id: "tip",
       at: { part: "blade", offset: { y: bladeLength } },
     },
   ];
@@ -257,6 +271,19 @@ export function declareSword(
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
     draw,
     parts,
+    fits: [
+      // A curved blade leans back in the guard.
+      ...(shape.curve > 0
+        ? [{
+            parts: ["blade", "guard"],
+            depth: { operator: "/" as const, left: scaled(shape.curve, bladeWidth), right: bladeLength },
+          }]
+        : []),
+      // The bow runs out of the guard and into the pommel.
+      ...(bow === null
+        ? []
+        : [{ parts: ["guard", "bow", "bowEnd", "pommel"], depth: Math.max(bow.radius, 0.5 * guardHeight) }]),
+    ],
     connections,
     relations: [
       { type: "apart", things: ["blade"], from: ["grip", "pommel"] },
@@ -281,3 +308,11 @@ export function declareSword(
     },
   };
 }
+type Affordance = AutoMovieArchetypeSword.Affordance;
+type Dimension = AutoMovieArchetypeSword.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/** How far along the blade its edges and flat are met. */
+const MIDDLE = 0.5;

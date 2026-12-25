@@ -7,7 +7,7 @@ import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartiti
 /**
  * Chart a rest surface and lay the charts out on one square image.
  *
- * Triangles of group one take the requested texel, and every other triangle
+ * Triangles of a group above zero take the requested texel, and every other triangle
  * takes the finest texel that still lets the whole surface fit. Each chart is
  * projected orthogonally and scaled uniformly, so a texel is a square of known
  * rest-surface size up to the chart's bounded slant.
@@ -19,10 +19,10 @@ import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartiti
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.
  * @param physical Dense physical identity per vertex.
- * @param groups Group per triangle, one for the finer texel.
- * @param size Image edge, pixels. It doubles until the group-one charts fit.
- * @param texel Rest-surface edge of a group-one texel, metres.
- * @throws {RangeError} When no image of 65,536 pixels holds the group-one charts.
+ * @param groups Group per triangle, zero for the coarser texel.
+ * @param size Image edge, pixels. It doubles until the charts of the finer texel fit.
+ * @param texel Rest-surface edge of a finer texel, metres.
+ * @throws {RangeError} When no image of 65,536 pixels holds the charts of the finer texel.
  */
 export function unwrapHumanSkin(
   positions: ArrayLike<number>,
@@ -47,7 +47,7 @@ export function unwrapHumanSkin(
   const triCount: number = corners.length / 3;
   for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {
     const c: number = chart[t]!;
-    if (groups[t] === 1) fine[c] = 1;
+    if (groups[t]! > 0) fine[c] = 1;
     const f: number = 9 * c;
     const f0: number = frames[f]!;
     const f1: number = frames[f + 1]!;
@@ -116,9 +116,12 @@ export function unwrapHumanSkin(
   }
   while (!lay()) {
     edge *= 2;
-    if (!(edge <= LARGEST)) throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
+    if (!(edge <=
+      LARGEST))
+      throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
   }
 
+  // Pixel of the origin of each chart's frame, across and down.
   const origins: Float64Array = new Float64Array(2 * count);
   for (let i: number = 0; i < origins.length; ++i)
     origins[i] = places[i]! + GUTTER - low[i]! * density[i >> 1]!;
@@ -162,9 +165,20 @@ export function unwrapHumanSkin(
         const py: number = positions[v3 + 1]!;
         const pz: number = positions[v3 + 2]!;
         uvs[2 * split] =
-          (o0 + (px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!) * d) / edge;
+          (o0 +
+            (px * frames[f]! +
+            py * frames[f +
+            1]! +
+            pz * frames[f +
+            2]!) * d) / edge;
         uvs[2 * split + 1] =
-          (o1 + (px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!) * d) / edge;
+          (o1 +
+            (px * frames[f +
+            3]! +
+            py * frames[f +
+            4]! +
+            pz * frames[f +
+            5]!) * d) / edge;
       }
     }
   }
@@ -175,7 +189,6 @@ export function unwrapHumanSkin(
     indices,
     uvs: Float32Array.from(uvs),
     density,
-    origins,
   };
 }
 

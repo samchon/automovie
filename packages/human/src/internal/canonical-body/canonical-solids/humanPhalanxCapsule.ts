@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMoviePhysicalShapeCapsule, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePhysicalShapeCapsule,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // The proximal ball is centred on the carrier pivot. At a fingertip the
 // outer cap reaches the measured end, while joint balls meet centre to centre.
@@ -25,7 +31,10 @@ export function humanPhalanxCapsule(
     halfLength,
     transform: {
       position: V.scale(axis, halfLength / span),
-      rotation: AutoMovieGeometryMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis),
+      rotation: AutoMovieGeometryMath.rotationBetween(
+        { x: 0, y: 1, z: 0 },
+        axis,
+      ),
     },
   };
 }

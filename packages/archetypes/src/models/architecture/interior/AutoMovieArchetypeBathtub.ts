@@ -1,8 +1,12 @@
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Bathtub. */
+import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+
+/** A bath built in between walls, with an apron and a well to sit in. */
 export namespace AutoMovieArchetypeBathtub {
   /**
    * A wall-backed bathtub with a front rim and a well floor.
@@ -30,7 +34,7 @@ export namespace AutoMovieArchetypeBathtub {
    * The affordance ids. The bath stands against the wall at `Z = 0`, its length
    * along `X` and its apron, the front wall, on `+Z`:
    *
-   * - `rim`: the apron top's outer edge at the `rim` height, a ledge the bath's
+   * - `edge`: the apron top's outer edge at the `edge` height, a ledge the bath's
    *   `length` long with `+Y` up and `+X` along it, where a hand steadies the
    *   bather and which a step in or out clears.
    * - `top`: the apron's top face at rim height, an unrotated surface frame at
@@ -49,7 +53,7 @@ export namespace AutoMovieArchetypeBathtub {
    */
   export type Affordance =
     | "bottom"
-    | "rim"
+    | "edge"
     | "top"
     | "seat"
     | "backrest";
@@ -67,7 +71,7 @@ export namespace AutoMovieArchetypeBathtub {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the bath of the read sheet. `specimen` is one
      * the author measured, who then states every dimension.
@@ -75,6 +79,9 @@ export namespace AutoMovieArchetypeBathtub {
     source?: "published" | "specimen";
     /** Rim to well floor, including freeboard above the overflow. */
     wellDepth: number;
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

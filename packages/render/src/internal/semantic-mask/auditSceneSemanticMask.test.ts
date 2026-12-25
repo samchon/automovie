@@ -27,13 +27,13 @@ describe("auditSceneSemanticMask", (): void => {
     // A stray mesh and a stray empty object at the top level.
     scene.add(new THREE.Mesh(), new THREE.Object3D());
     const mask: IAutoMovieSemanticMask = {
-      version: 2,
-      protocol: "automovie.semantic-mask.v2",
+      version: 3,
+      protocol: "automovie.semantic-mask.v3",
       background: "#000000",
       entries: [
         entry("wall", "element", ["tower/hall-wall", "tower/vault-wall"]),
         entry("lantern", "node", ["lantern"]),
-        entry("crowd", "instance-set", ["crowd"]),
+        entry("crowd", "population", ["crowd"]),
       ],
       unaddressed: [],
       digest: "digest",

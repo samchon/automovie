@@ -95,7 +95,8 @@ export namespace IAutoMovieModelPhysics {
    * Drop and rebound distances from the same contact height.
    *
    * For vertical free flight under the same gravity, the normal coefficient
-   * is the square root of rise divided by drop. Refuse a rise above the drop.
+   * is the square root of rise divided by drop. A rise above the drop is an error and
+   * counts as one of the whole drop.
    */
   export interface IRebound {
     readonly type: "rebound";

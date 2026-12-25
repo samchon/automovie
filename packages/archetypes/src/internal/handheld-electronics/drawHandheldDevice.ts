@@ -1,76 +1,45 @@
 import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieModelDraw,
-  IAutoMovieModelOption,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
-import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
-import type { IHandheldDeviceInputs } from "./IHandheldDeviceInputs";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-/** What every device measures. */
-const CASE = ["width", "height", "thickness", "mass"] as const;
 
 /** A maker's device whole with its measured mass, or one of the author's own. */
-export function drawHandheldDevice(
-  kind: AutoMovieArchetypeDevice.Kind,
-  params: IHandheldDeviceInputs,
+export function drawHandheldDevice<D extends string>(
+  family: string,
+  units: Readonly<Record<D, AutoMovieModelUnit>>,
+  models: Readonly<Record<string, Readonly<Record<D, number>>>>,
+  params: Readonly<Partial<Record<D, number>>> & {
+    readonly sizes?: "published" | "specimen";
+    readonly model?: string;
+  },
   seed: number | undefined,
-): IAutoMovieModelDraw<Dimension> {
-  const option = (
-    of: AutoMovieArchetypeDevice.Kind,
-  ): IAutoMovieModelOption<Dimension> => ({
-    choices: {
-      sizes: specimenChoice<Dimension>(
-        params.sizes,
-        {},
-        HANDHELD_DEVICE_UNITS,
-        {
-          depth: {
-            required: true,
-            minimum: "thickness",
-            maximum: null,
-            open: "minimum",
-            unit: "m",
-            source: "The lens stands before the body.",
-          },
-        },
-        {
-          choices: {
-            model: {
-              value: params.model,
-              options: Object.fromEntries(
-                Object.entries<AutoMovieArchetypeDevice.Figures>(
-                  HANDHELD_DEVICE_MODELS[of],
-                ).map(([model, figures]) => [model, { figures }]),
-              ),
-            },
-          },
-          fixes: of === "camera" ? [...CASE, "depth"] : CASE,
-        },
-      ),
-    },
-  });
-  const { width, height, thickness, depth, mass } = params;
+  limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>,
+): IAutoMovieModelDraw<D> {
+  // The makers' figures belong to their models, so none is a band.
+  const bands: Partial<Record<D, IAutoMovieModelBand>> = {};
   return {
-    family: "device",
-    units: HANDHELD_DEVICE_UNITS,
+    family,
+    units,
     seed,
-    fixed: { width, height, thickness, depth, mass },
+    fixed: params,
     choices: {
-      kind: {
-        value: kind,
-        options: {
-          phone: option("phone"),
-          camera: option("camera"),
-          remote: option("remote"),
-          tablet: option("tablet"),
-          walkieTalkie: option("walkieTalkie"),
+      sizes: specimenChoice<D>(params.sizes, bands, units, limits, {
+        choices: {
+          model: {
+            value: params.model,
+            options: Object.fromEntries(
+              Object.entries<Readonly<Record<D, number>>>(models).map(
+                ([model, figures]) => [model, { figures }],
+              ),
+            ),
+          },
         },
-      },
+        fixes: Object.keys(units) as D[],
+      }),
     },
   };
 }

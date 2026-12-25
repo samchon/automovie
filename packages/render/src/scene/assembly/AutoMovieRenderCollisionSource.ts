@@ -2,19 +2,19 @@ import type { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 import { bindCollisionAssembly } from "../../internal/collision-inspection/bindCollisionAssembly";
-import { bindCollisionCord } from "../../internal/collision-inspection/bindCollisionCord";
+import { bindCollisionCapsules } from "../../internal/collision-inspection/bindCollisionCapsules";
 import { bindCollisionInstances } from "../../internal/collision-inspection/bindCollisionInstances";
 import { bindCollisionIntangible } from "../../internal/collision-inspection/bindCollisionIntangible";
 import { bindCollisionJointedBody } from "../../internal/collision-inspection/bindCollisionJointedBody";
 import { buildCollisionAssemblySource } from "../../internal/collision-inspection/buildCollisionAssemblySource";
-import { readBoundCollisionCord } from "../../internal/collision-inspection/readBoundCollisionCord";
+import { readBoundCollisionCapsules } from "../../internal/collision-inspection/readBoundCollisionCapsules";
 import { readBoundCollisionInstances } from "../../internal/collision-inspection/readBoundCollisionInstances";
 import { readCollisionAssembly } from "../../internal/collision-inspection/readCollisionAssembly";
 import { readCollisionAssemblyContacts } from "../../internal/collision-inspection/readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "../../internal/collision-inspection/readCollisionAssemblyGroups";
 import { readCollisionJointedBody } from "../../internal/collision-inspection/readCollisionJointedBody";
+import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it
@@ -45,11 +45,15 @@ export namespace AutoMovieRenderCollisionSource {
     readonly slots: readonly number[];
   }
 
-  /** The points a cord tube was drawn through. */
-  export interface ICord {
+  /**
+   * Round solids that together enclose a drawn mesh, one capsule for each segment
+   * between two of the points: the pieces of a rope, the threads of a net, a branch
+   * or a boom.
+   */
+  export interface ICapsules {
     /**
-     * Tube radius in object-local metres: a positive one for all points or one
-     * for each point.
+     * Radius in object-local metres: a positive one for all points or one for
+     * each point.
      *
      * @exclusiveMinimum 0
      */
@@ -61,7 +65,10 @@ export namespace AutoMovieRenderCollisionSource {
      *
      * @minItems 6
      */
-    readonly points: readonly number[];
+    readonly points: ArrayLike<number>;
+
+    /** Two point numbers for each capsule. Without it every point joins the next. */
+    readonly segments?: ArrayLike<number>;
   }
 
   /**
@@ -78,14 +85,17 @@ export namespace AutoMovieRenderCollisionSource {
   }
 
   /**
-   * Record a drawn cord's particles and radius, or clear the record with null.
+   * Record the round solids that enclose a drawn mesh, or clear the record with
+   * null. A check then takes each of them as a part of its own.
    *
-   * @param object The tube mesh drawn for the cord.
-   * @param source Its particles and radius, or null for a surface that is not a
-   *   cord.
+   * @param object The drawn mesh.
+   * @param source Its capsules, or null for a surface that is read by itself.
    */
-  export function bindCord(object: THREE.Object3D, source: ICord | null): void {
-    bindCollisionCord(object, source);
+  export function bindCapsules(
+    object: THREE.Object3D,
+    source: ICapsules | null,
+  ): void {
+    bindCollisionCapsules(object, source);
   }
 
   /**
@@ -268,12 +278,12 @@ export namespace AutoMovieRenderCollisionSource {
   }
 
   /**
-   * Read drawn cord particles, or undefined for a surface without a record.
+   * Read the solids that enclose a mesh, or undefined for one without a record.
    *
    * @param object A visible mesh.
-   * @returns The cord record, or undefined for any other surface.
+   * @returns The capsules, or undefined for any other surface.
    */
-  export function cord(object: THREE.Object3D): ICord | undefined {
-    return readBoundCollisionCord(object);
+  export function capsules(object: THREE.Object3D): ICapsules | undefined {
+    return readBoundCollisionCapsules(object);
   }
 }

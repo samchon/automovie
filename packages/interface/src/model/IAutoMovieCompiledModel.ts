@@ -6,11 +6,11 @@ import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMoviePhysicalHullFaces } from "../physics/IAutoMoviePhysicalHullFaces";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
 import type { IAutoMovieMeshGeometry } from "./IAutoMovieMeshGeometry";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
 import type { IAutoMovieModelFriction } from "./declaration/IAutoMovieModelFriction";
@@ -46,13 +46,13 @@ export interface IAutoMovieCompiledModel<
   cells: ReadonlyMap<string, IAutoMovieCompiledModel.ICell>;
 
   /** The joints, the nested models' joints and sites, then the sites, at rest. */
-  affordances: (IAutoMovieAffordance & { id: Id })[];
+  affordances: (IAutoMovieModelPlace & { id: Id })[];
 
   /**
-   * The links, masses and effectors available to motion laws.
+   * The links, masses and sites available to motion laws.
    *
-   * A declaration supplies a rig through an explicit entity, running gear or
-   * ball joints. Without any of these, return `null`. Hinges and sliders
+   * A declaration supplies them by the `root` of its rig or by ball
+   * joints. Without either, return `null`. Hinges and sliders
    * alone still expose their affordances and sites.
    */
   entity: IAutoMovieEntity | null;
@@ -111,13 +111,13 @@ export interface IAutoMovieCompiledModel<
   /** The sets of parts a hit breaks off. */
   fractures: readonly IAutoMovieCompiledModel.IFragment[];
 
-  /** The taut lines laid again between their ends at every joint value. */
+  /** The lines laid again between their ends at every joint value. */
   spans: readonly IAutoMovieCompiledModel.ILine[];
 
   /**
-   * The beam every blade of a `foliage` part turns on in the wind, by part id:
-   * its declared `stem` carrying, as `leaves`, the area of one blade before it
-   * varies. A foliage without a stem has none.
+   * The beam every copy of a scattered `pattern` turns on in the wind, by part id:
+   * its declared `stem` carrying, as `leaves`, the area of one copy before it
+   * varies. A pattern without a stem has none.
    */
   stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
 
@@ -277,7 +277,7 @@ export namespace IAutoMovieCompiledModel {
     model: IAutoMovieCompiledModel<Id, Dimension>;
   }
 
-  /** A taut line between two ends. */
+  /** A line between two ends. */
   export interface ILine {
     /** Id of the part that draws the line. */
     id: string;
@@ -287,6 +287,12 @@ export namespace IAutoMovieCompiledModel {
 
     /** The other end. */
     to: ILineEnd;
+
+    /** What it passes between them, in order. Absent, it runs from one to the other. */
+    through?: readonly ILinePass[];
+
+    /** The free stretches that take its slack, counted from `from`. Absent, all do. */
+    hangs?: readonly number[];
 
     /** Radius, metres, or `null` for a flat line. */
     radius: number | null;
@@ -309,6 +315,23 @@ export namespace IAutoMovieCompiledModel {
      * hangs. Absent, none was stated.
      */
     deviation?: number;
+  }
+
+  /** A guide of a line, or a round body it runs over. */
+  export interface ILinePass {
+    /** The guide, or the centre of the body. */
+    at: ILineEnd;
+
+    /**
+     * The body, or `null` for a guide. Its unit directions are in the frame of what
+     * `at` is fixed to. Without an `axis` it is a sphere, and without a `side` the
+     * line goes the shorter way round.
+     */
+    round: {
+      radius: number;
+      axis: IAutoMovieVector3 | null;
+      side: IAutoMovieVector3 | null;
+    } | null;
   }
 
   /** Where a line is made fast. */

@@ -3,39 +3,31 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the pool edge archetype from its recipe. */
+/** The edge of a swimming pool: its deck and wall, or a starting block to dive from. */
 export namespace AutoMovieArchetypePoolEdge {
-  /**
-   * The kinds:
-   *
-   * - `deckEdge`: the pool's deck edge alone.
-   * - `startingPlatform`: the deck edge with a starting platform on it.
-   */
-  export type Kind = "deckEdge" | "startingPlatform";
-
   /**
    * Pool-edge contact identifiers, in the model's local frame.
    *
-   * Both kinds expose `deck`, `deckFace`, `wall`, `edge`, `water`, and
-   * `restLedge`. `startingPlatform` also exposes `platform`, `front`, and
-   * `backstrokeGrip`. See {@link create} for their frames and uses.
+   * Every edge has `top`, `deckFace`, `wall`, `edge`, `water` and `restLedge`. One
+   * with a starting platform also has `platform`, `face` and `backstrokeGrip`. See
+   * {@link create} for their frames and uses.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "deckFace"
     | "wall"
     | "edge"
     | "water"
     | "restLedge"
     | "platform"
-    | "front"
+    | "face"
     | "backstrokeGrip";
 
   /**
@@ -48,6 +40,7 @@ export namespace AutoMovieArchetypePoolEdge {
    *   width out from the wall.
    * - `platformHeight`: the platform's top above the water, at its middle.
    * - `platformSize`: its top, square.
+   * - `slab`: its top's thickness; an estimated 0.04 when absent.
    * - `slope`: its top's fall toward the water, degrees.
    * - `steepness`, `fall`: what the compiler measures on the top, its angle from
    *   upright in degrees and how far its front lies below its back.
@@ -66,6 +59,7 @@ export namespace AutoMovieArchetypePoolEdge {
     | "ledgeWidth"
     | "platformHeight"
     | "platformSize"
+    | "slab"
     | "gripHeight"
     | "slope"
     | "steepness"
@@ -77,22 +71,25 @@ export namespace AutoMovieArchetypePoolEdge {
     | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension the author states, inside the
-   * rule's range or not. A `startingPlatform` needs its `gripHeight`, `grip` and
-   * `handRoom`, which a `deckEdge` does not take. World Aquatics asks for
-   * backstroke grips 0.3 to 0.6 m above the water (FR 2.7).
+   * The parameters: whether a starting platform stands on the edge, and any free
+   * dimension the author states, inside the rule's range or not. A platform needs its
+   * `gripHeight`, `grip` and `handRoom`, which an edge without one does not take.
+   * World Aquatics asks for backstroke grips 0.3 to 0.6 m above the water (FR 2.7).
    */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "wall" | "pedestal" | "platform" | "grip",
+      string
+    >>>;
     deck: number;
     ledge: number;
     mass: number;
-    /** Which segment. */
-    kind: Kind;
-
-    /** Thickness of a starting platform's top, metres; an authored 0.04 when absent. */
-    slab?: number;
+    /** Whether a starting platform stands on the edge; none when absent. */
+    platform?: boolean;
 
     /** The model's id, unique in a scene; `poolEdge` when absent. */
     id?: string;
@@ -106,17 +103,17 @@ export namespace AutoMovieArchetypePoolEdge {
    * is `freeboard` metres below the lip and the floor is `poolDepth` below
    * that.
    *
-   * `deck` marks the lip. `edge` is the transverse ledge, with its normal up.
+   * `top` marks the lip. `edge` is the transverse ledge, with its normal up.
    * `deckFace` and `wall` are bounded surfaces on the same wall part. The deck
    * face points up and carries palm and foot contact during `edgeExit`. The
    * wall face points into the pool. `restLedge` marks the submerged ledge's
    * outer edge.
    *
-   * A `startingPlatform` adds the sloping `platform` face, its `front` ledge,
+   * A starting platform adds the sloping `platform` face, its `face` ledge,
    * and the horizontal `backstrokeGrip` bar. A separate ladder can be placed at
    * the wall.
    *
-   * @param params Segment kind, optional scene ID and fixed dimensions.
+   * @param params The platform, optional scene ID and fixed dimensions.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -130,16 +127,14 @@ export namespace AutoMovieArchetypePoolEdge {
     return createPoolEdgeArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ deckEdge: true, startingPlatform: true });
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = POOL_EDGE_UNITS;
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = POOL_EDGE_BANDS;
+  /** The band of each free dimension. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {
+    ...POOL_EDGE_BANDS.wall,
+    ...POOL_EDGE_BANDS.platform,
+  };
 }

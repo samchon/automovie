@@ -111,15 +111,15 @@ describe("stencilSubdivisionLimit", () => {
     // including as the far end of the first edge that reaches it.
     assert.throws(
       () => stencilSubdivisionLimit([[0, 1, 2, 9]], 4),
-      /fit face 0 names vertex 9 out of range/,
+      /face 0 corner 3 must index a cage vertex/,
     );
     assert.throws(
       () => stencilSubdivisionLimit([[0, -1, 2, 3]], 4),
-      /fit face 0 names vertex -1 out of range/,
+      /face 0 corner 1 must index a cage vertex/,
     );
     assert.throws(
       () => stencilSubdivisionLimit([[0, 1, 2, 3]], 5),
-      /fit vertex 4 belongs to no face/,
+      /vertex 4 belongs to no face/,
     );
     // Two quads touching only at vertex 0 give it four boundary edges.
     assert.throws(
@@ -131,7 +131,7 @@ describe("stencilSubdivisionLimit", () => {
           ],
           7,
         ),
-      /fit vertex 0 has 4 boundary edges/,
+      /vertex 0 joins more than one fan of faces/,
     );
   });
 });

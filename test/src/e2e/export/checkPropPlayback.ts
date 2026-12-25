@@ -1,25 +1,23 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieExportFile, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieExportFile,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import { AutoMovieRenderExport } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
-import type { IPlayedModel } from "../../internal/export/IPlayedModel";
 import { exportProbes } from "../../internal/export/exportProbes";
-import { playedClip } from "../../internal/export/playedClip";
-import { stagedTimes } from "../../internal/export/stagedTimes";
+import { EXPORT_BOUND } from "./EXPORT_BOUND";
 import type { createExportProp } from "./createExportProp";
 
-/** Half a millimetre between any point of the delivered prop and its source. */
-const BOUND: number = 0.0005;
-
 /**
- * Measure handle geometry and prop rotation through each change of its holder.
+ * Measure the handles of a prop and the turn of its parts through each change of its holder.
  * The scenarios verify the hands at the prop on the source.
  */
 export async function checkPropPlayback(
-  { model, played, handles }: createExportProp.IExportProp,
+  { played, place, handles }: createExportProp.IExportProp,
   format: "glb" | "gltf",
   recipient: string,
   receive: (
@@ -27,20 +25,16 @@ export async function checkPropPlayback(
     keys: number[],
     probes: number[],
     pointers: string[][],
+    tracks: number,
   ) => Promise<number[][][]>,
 ): Promise<void> {
-  const frame = (second: number): IAutoMovieRigidTransform => played.place(model.id, null, second);
-  const duration: number = played.motion.interval.end;
-  const times: number[] = stagedTimes(played.motion, duration);
-  const clip: modelExport.IMeasuredClip = playedClip({
-    model, duration, times,
-    // The pose is continuous when the holder changes, including opposite quaternion signs.
-    read(seconds: number): IPlayedModel.IFrame {
-      const { position, rotation } = frame(seconds);
-      return { root: { translation: position, rotation } };
-    },
-  }, BOUND);
-  const { files, report } = await deliverExport(modelExport({ model, clip, format, recipient }));
+  const { model, times } = played;
+  const { files, report } = await deliverExport(
+    AutoMovieRenderExport.performance({
+      ...played.performance, format, recipient,
+      request: { surfaceTolerance: EXPORT_BOUND },
+    }),
+  );
   const pointers = handles.map(({ part }) => {
     const partIds = new Set(
       model.parts
@@ -50,7 +44,7 @@ export async function checkPropPlayback(
     assert.ok(partIds.size > 0);
     const group = report.outcomes
       .filter(({ feature, source }) =>
-        feature === "geometry" && source[3] !== undefined && partIds.has(source[3]),
+        feature === "geometry" && source.at(-2) === "part" && partIds.has(source.at(-1)!),
       )
       .map(({ destination }) => destination?.pointer)
       .filter((pointer): pointer is string => pointer !== undefined);
@@ -58,28 +52,34 @@ export async function checkPropPlayback(
     return group;
   });
   const probes: number[] = exportProbes(times);
-  const readers = await receive(files, times, probes, pointers);
+  const readers = await receive(files, [...times], probes, pointers, played.tracks);
   assert.ok(readers.length);
+  const rests: readonly THREE.Quaternion[] = handles.map(({ part }) => {
+    const rest = model.parts.find(({ id, name }) => id === part || name === part)?.transform?.rotation;
+    return rest ? new THREE.Quaternion(rest.x, rest.y, rest.z, rest.w).normalize() : new THREE.Quaternion();
+  });
   for (const rows of readers) {
     assert.equal(rows.length, probes.length);
     assert.deepEqual(rows[0], rows.at(-1));
   }
   for (const [i, t] of probes.entries()) {
-    const placed: IAutoMovieRigidTransform = frame(t);
+    const placed: IAutoMovieRigidTransform = place(t);
     const { x, y, z, w } = placed.rotation;
     const rotation = new THREE.Quaternion(x, y, z, w).normalize();
-    for (const rows of readers) {
-      const turn = new THREE.Quaternion().fromArray(rows[i]!).normalize();
-      assert.ok(turn.angleTo(rotation) <= 0.0005, String(t));
-    }
     const compose = AutoMovieGeometryRigidTransform.prepareCompose(placed);
     for (const [index, { at }] of handles.entries()) {
-      const { position } = compose({ position: at, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+      const { position } = compose({
+        position: at,
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      });
       const handle = new THREE.Vector3(position.x, position.y, position.z);
       for (const rows of readers) {
-        const measured = new THREE.Vector3().fromArray(rows[i]!, 4 + index * 3);
+        const turn = new THREE.Quaternion().fromArray(rows[i]!, 7 * index).normalize();
+        // A turn by so many radians moves a point one metre away by so many metres.
+        assert.ok(turn.angleTo(rotation.clone().multiply(rests[index]!)) <= EXPORT_BOUND, String(t));
+        const measured = new THREE.Vector3().fromArray(rows[i]!, 7 * index + 4);
         const error = measured.distanceTo(handle);
-        assert.ok(error <= BOUND, JSON.stringify({ t, error }));
+        assert.ok(error <= EXPORT_BOUND, JSON.stringify({ t, error }));
       }
     }
   }

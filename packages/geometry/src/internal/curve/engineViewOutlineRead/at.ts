@@ -1,6 +1,10 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
 import type { IOutlineStation } from "./IOutlineStation";
@@ -8,7 +12,6 @@ import { applyOutlineStation } from "./applyOutlineStation";
 import { readOutlinePolynomial } from "./readOutlinePolynomial";
 import { readOutlineStation } from "./readOutlineStation";
 import { valueAt } from "./valueAt";
-import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /** Read the value, parameter jets and any physical station jets. */
 export function at(

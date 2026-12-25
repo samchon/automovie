@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import { declareSock } from "../../internal/garment-sock/declareSock";
 
@@ -51,6 +54,8 @@ export namespace AutoMovieArchetypeSock {
      * @exclusiveMinimum 0
      */
     readonly density: number;
+    /** What was measured of the fabric besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
     /**
      * Straight pieces each curve is drawn with.
      *
@@ -79,7 +84,7 @@ export namespace AutoMovieArchetypeSock {
    * @returns The sock's halves, seam and sites for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
     return declareSock(location, params);

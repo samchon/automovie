@@ -14,10 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
-
-type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
-type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A closed flat band: two bends with an upper and a lower run between them.
@@ -29,6 +26,7 @@ export function createLoopBand(
   params: AutoMovieArchetypeResistanceBand.ILoopParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.resistanceBand, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -37,10 +35,23 @@ export function createLoopBand(
   const outside = sum(inside, thickness);
   /** From a bend's axis to the middle of either run. */
   const run = sum(inside, scaled(0.5, thickness));
-  const color = params.color ?? "#1f2124";
   const ends = [
-    { part: "bend-near", grip: "near", hole: "nearLoop", z: 0, side: -1, arc: { from: 180, to: 360 } },
-    { part: "bend-far", grip: "far", hole: "farLoop", z: length, side: 1, arc: { from: 0, to: 180 } },
+    {
+      part: "bend-near",
+      grip: "near",
+      hole: "nearLoop",
+      z: 0,
+      side: -1,
+      arc: { from: 180, to: 360 },
+    },
+    {
+      part: "bend-far",
+      grip: "far",
+      hole: "farLoop",
+      z: length,
+      side: 1,
+      arc: { from: 0, to: 180 },
+    },
   ] as const;
   const turns = { swing: "swing", aim: "aim", twist: "twist" } as const;
   const runs = [
@@ -75,16 +86,13 @@ export function createLoopBand(
         },
         pull: {
           minimum: 0, maximum: null, unit: "N",
-          source: "Measured force that draws the band to twice its length.",
+          source: "The band draws back while it is longer than at rest.",
         },
       },
-      constraints: [
-        { terms: { thickness: 1, width: -1 }, maximum: 0, reason: "The band is no thicker than it is wide." },
-      ],
     },
     parts: ends.map(({ part, arc }): Node<IAutoMovieModelElement> => ({
       id: part,
-      color,
+      color: colors.band,
       surface: "rubber",
       shape: {
         type: "tube",
@@ -122,26 +130,32 @@ export function createLoopBand(
         rides: turns.twist,
       },
     ],
-    // @todo Nothing pulls the two ends together, so `pull` has no effect. The
-    // engine's elastic line, which answers each elongation with its measured
-    // force, takes these lines and reads `pull`.
+    ...(params.pull !== undefined && {
+      // Twice as long, the band pulls with its measured force.
+      rig: {
+        coordinates: [{
+          coordinate: { of: "stretch" },
+          stiffness: { operator: "/", left: quantity<Dimension>("pull"), right: length },
+        }],
+      },
+    }),
     lines: runs.map(({ name, side }): Node<IAutoMovieModelLine> => ({
       id: `run-${name}`,
-      color,
+      color: colors.band,
       section: { width, thickness, across: { x: 1, y: 0, z: 0 } },
       from: { part: "bend-near", axes: "model", offset: { y: scaled(side, run) } },
       to: { part: "bend-far", axes: "model", offset: { y: scaled(side, run) } },
     })),
-    sites: touching(ends.flatMap(({ part, grip, hole, side }): Node<IAutoMovieModelSite<Affordance>>[] => [
+    sites: touching(ends.flatMap((
+      { part, grip, hole, side },
+    ): Node<IAutoMovieModelSite<Affordance>>[] => [
       {
         id: grip,
-        kind: "handle",
         symmetry: "half",
         at: {
           part, axes: "model",
           facing: { out: { x: 0, y: 0, z: side }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: scaled(2, outside),
         length: width,
       },
@@ -150,7 +164,6 @@ export function createLoopBand(
         : [
             {
               id: hole,
-              kind: "circular-aperture",
               at: {
                 part, axes: "model",
                 facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: side } },
@@ -162,7 +175,6 @@ export function createLoopBand(
         ? [
             {
               id: "tread",
-              kind: "surface",
               at: {
                 part, axes: "model", offset: { y: outside },
                 facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -176,3 +188,7 @@ export function createLoopBand(
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }
+type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
+type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

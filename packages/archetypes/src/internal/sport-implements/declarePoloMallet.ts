@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
@@ -12,24 +11,21 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypePoloMallet.Dimension;
-type Affordance = AutoMovieArchetypePoloMallet.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A cigar-shaped head lying across the foot of a cane, with a wrapped grip and a
  * wrist sling at the top.
  *
  * The cane goes into the head as far as its middle. Where the author measured
- * its whip, the cane bends between the head and the grip, and the head rides its
- * lowest link on a hinge that does not turn.
+ * its whip, the cane bends between the head and the grip, and the head goes along
+ * with its lowest link.
  */
 export function declarePoloMallet(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePoloMallet.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.poloMallet, ...params.colors };
   const headLength = quantity<Dimension>("headLength");
   const headDiameter = quantity<Dimension>("headDiameter");
   const length = quantity<Dimension>("length");
@@ -71,13 +67,13 @@ export function declarePoloMallet(
     parts: [
       {
         id: "head",
-        color: "#d9c7a0",
+        color: colors.head,
         density: params.headDensity,
         shape: { type: "strut", radius, round: true, from: end(-1), to: end(1) },
       },
       {
         id: "shaft",
-        color: "#c8a86b",
+        color: colors.cane,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("caneDiameter")),
@@ -87,7 +83,7 @@ export function declarePoloMallet(
       },
       {
         id: "grip",
-        color: "#2b2622",
+        color: colors.grip,
         shape: {
           type: "strut",
           radius: scaled(0.5, gripDiameter),
@@ -98,7 +94,7 @@ export function declarePoloMallet(
       {
         // A square loop hanging by one corner down the back of the grip.
         id: "sling",
-        color: "#4a3b2a",
+        color: colors.sling,
         shape: {
           type: "path",
           radius: scaled(0.5, slingDiameter),
@@ -112,6 +108,8 @@ export function declarePoloMallet(
         },
       },
     ],
+    // The cane goes to the head's axis.
+    fits: [{ parts: ["head", "shaft"], depth: radius }],
     connections: [
       {
         parent: {
@@ -136,44 +134,31 @@ export function declarePoloMallet(
               part: "shaft",
               about: { x: 1, y: 0, z: 0 },
               ...whip,
+              carries: ["head", ...(whip.carries ?? [])],
             } satisfies IAutoMovieModelBend,
-          ],
-          joints: [
-            {
-              id: "headSeat",
-              kind: "hinge",
-              at: { part: "shaft", align: { y: "min" } },
-              carries: ["head"],
-            } satisfies Node<IAutoMovieModelJoint<Affordance>>,
           ],
         }),
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "grip", axes: "model", facing: held },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },
       {
         id: "sling",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "sling",
           offset: { y: scaled(-1, half) },
           facing: held,
         },
-        grip: "power",
         aperture: slingHeight,
         length: slingHeight,
       },
       {
         id: "head",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "head",
           axes: "model",
@@ -182,8 +167,6 @@ export function declarePoloMallet(
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "head",
           axes: "model",
@@ -196,3 +179,8 @@ export function declarePoloMallet(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypePoloMallet.Dimension;
+type Affordance = AutoMovieArchetypePoloMallet.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

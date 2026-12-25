@@ -1,4 +1,3 @@
-
 import { SOLID_SHARED_CURVE_GRID } from "../../internal/solid-join/SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "../../internal/solid-join/SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "../../internal/solid-join/SOLID_SHARED_CURVE_STEPS";

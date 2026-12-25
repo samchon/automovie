@@ -1,6 +1,8 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanLipRelief } from "./IHumanLipRelief";
 import { noiseHumanIris } from "./noiseHumanIris";
+import { streamHumanPattern } from "./streamHumanPattern";
 
 /**
  * Trace the furrows of both lips over a chart of the resting mouth.
@@ -9,15 +11,17 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * Those of the upper lip spread away from the middle, and those of the lower stand
  * straighter. More than half of them fork, and short fine ones lie between. The tissue
  * that a furrow pushes aside stands as a low shoulder on both sides and catches the
- * light. The colour varies in soft patches and not with the furrows, whose shade the light
- * draws.
+ * light. Ridges are a little pale and dry, and the recesses keep the deeper colour of
+ * the lip. That is pigment: the shade of a furrow is left to the light. Soft patches, a
+ * fine grain and few dry flakes break the lines up. The furrows run out toward the smooth
+ * wet seam and toward the border.
  *
- * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips and their colour, ported without dry flakes and moist beads
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips, their surface and their colour, ported without its moist beads and the noise of single texels
  *
  * @param seed Pattern, an unsigned 32-bit integer.
  */
 export function furrowHumanLips(seed: number): IHumanLipRelief {
-  const rand: () => number = stream(73459 + seed);
+  const rand: () => number = streamHumanPattern(73459 + seed);
   const field: Float32Array = new Float32Array(WIDTH * 2 * HALF);
   const trace = (
     upper: boolean, x: number, begin: number, end: number, bend: number, span: number, depth: number,
@@ -26,7 +30,7 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const rate: number = 4 + 6 * rand();
     for (let y: number = Math.ceil(begin); y < end; ++y) {
       const t: number = (y - begin) / (end - begin);
-      const envelope: number = smoothHumanRelief(0, 0.24, t) * (1 - smoothHumanRelief(0.58, 1, t));
+      const envelope: number = U.smoothstepBetween(0, 0.24, t) * (1 - U.smoothstepBetween(0.58, 1, t));
       const drift: number = Math.sin(phase + t * rate);
       const centre: number = x + bend * t + 0.85 * drift + 0.22 * Math.sin(phase + 15 * t);
       const radius: number = span * (0.71 + 0.29 * envelope + 0.11 * drift);
@@ -63,8 +67,10 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const x: number = across * WIDTH;
     const h: number = Math.abs(place) * HALF;
     // The seam, the border and the corners stay level.
-    const fade: number = smoothHumanRelief(0, 12, Math.min(h, HALF - h)) * smoothHumanRelief(0, 52, Math.min(x, WIDTH - x));
+    const fade: number = U.smoothstepBetween(0, 12, Math.min(h, HALF - h)) * U.smoothstepBetween(0, 52, Math.min(x, WIDTH - x));
     if (fade === 0) return LEVEL;
+    const away: number = Math.abs(place);
+    const core: number = U.smoothstepBetween(0.025, 0.19, away) * U.smoothstepBetween(0, 0.3, 1 - away);
     const y: number = place > 0 ? HALF - h : HALF + h;
     const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) - 1;
     const bent: number = Math.max(0, Math.min(WIDTH - 1.001, x + 3.7 * wave(18, 32, 1) + 1.1 * wave(5, 11, 2)));
@@ -76,19 +82,15 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
       return field[start]! + (bent - at) * (field[start + 1]! - field[start]!);
     };
     const roll: number = Math.max(-1, Math.min(1, line(near) + (row - near) * (line(near + 1) - line(near))));
+    const group: number = wave(10, 8, 4);
+    const fine: number = wave(3, 4, 5);
+    const flake: number = U.smoothstepBetween(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
+      U.smoothstepBetween(21, 60, h);
     return [
-      fade * DEPTH * roll,
-      fade * (0.14 * wave(32, 24, 3) + 0.12 * wave(10, 8, 4)),
+      fade * core * DEPTH * Math.max(-1, Math.min(1, 1.34 * roll + 0.048 * fine + 0.058 * group + 0.22 * flake)),
+      fade * U.smoothstepBetween(0, 0.14, 1 - away) * PIGMENT *
+        (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),
     ];
-  };
-}
-
-/** Uniform stream of the source: a linear congruence over 32 bits. */
-function stream(seed: number): () => number {
-  let state: number = seed >>> 0;
-  return (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
   };
 }
 
@@ -98,7 +100,10 @@ const WIDTH: number = 512;
 /** Rows of the chart from the seam to either border. */
 const HALF: number = 128;
 
-/** ESTIMATE: depth of a whole furrow, metres. The common ones are half as deep. */
-const DEPTH: number = 0.00009;
+/** Derived: depth of a whole furrow at the source's own relief of the lips, 0.3 of its range, metres. */
+const DEPTH: number = 0.000061;
+
+/** Derived: share of the pigment that is laid on. The source keeps it in bytes about their middle, so half of it remains. */
+const PIGMENT: number = 0.5;
 
 const LEVEL: readonly [number, number] = [0, 0];

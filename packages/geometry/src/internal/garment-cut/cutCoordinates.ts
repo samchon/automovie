@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { cutAmount } from "./cutAmount";
@@ -36,7 +39,8 @@ export function cutCoordinates(
         : term.measure === "x" ? x : y);
     }
     // Own coordinate accumulation can overflow binary64.
-    if (Math.abs(total) === Infinity) throw new RangeError("Unrepresentable coordinate");
+    if (Math.abs(total) === Infinity)
+      throw new RangeError("Unrepresentable coordinate");
     return total;
   }
 }

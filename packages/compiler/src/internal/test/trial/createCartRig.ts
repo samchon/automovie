@@ -1,6 +1,5 @@
 import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 
 /** A wheel of 0.25 m. Its axle is the joint `<id>Hub` along `X`, and its tread is the site `<id>Tread`. */
@@ -29,7 +28,7 @@ export function createCartRig(id: string, wheels: readonly IWheel[]): IAutoMovie
   // The local +Y of a cylinder is its axis, which lies along X here.
   const across: IAutoMovieRigidTransform = { position: TRIAL_ORIGIN.position, rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 } };
   return {
-    type: "rig", id, location: TRIAL_LOCATION,
+    type: "rig", id,
     materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
     links: [link("bed"), ...wheels.flatMap(({ id: wheel, steers }) => [
       ...(steers === true ? [link(`${wheel}Arm`)] : []),

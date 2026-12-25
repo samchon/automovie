@@ -1,6 +1,9 @@
 import type {
-  IAutoMoviePhysicalShape, IAutoMoviePrimitiveShape, IAutoMovieRigidTransform,
-  IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePrimitiveShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
@@ -9,9 +12,12 @@ import { tessellate } from "../primitive-meshing/tessellate";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
 
-// Newton f895949fd4a4 newton/_src/geometry/inertia.py:169-389,
-// tests/test_inertia.py:109,165-212,308. Rotate the symmetry axis to Y.
-// Here the cone's base is at +height/2 so the centroid has positive Y.
+/**
+ * The form of a primitive about the Y axis. The base of a cone is at half its height, so its
+ * centroid has a positive Y.
+ *
+ * @reference [Newton](https://github.com/newton-physics/newton): the inertia of each primitive
+ */
 export function primitiveForm(
   shape: Exclude<IAutoMoviePrimitiveShape, { type: "plane" }>,
   frame: IAutoMovieTransform = identity(),
@@ -21,21 +27,30 @@ export function primitiveForm(
     position: { x: 0, y: 0, z: 0 },
     rotation: localRotation,
   };
-  const base: IAutoMoviePhysicalShape.IBase = { id: "", material: "", transform };
+  const base: IAutoMoviePhysicalShape.IBase = {
+    id: "",
+    material: "",
+    transform,
+  };
   const centroid: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let solid: IAutoMoviePhysicalShape;
   let volume: number;
   let unit: IAutoMovieVector3;
   if (shape.type === "box") {
     const { width: x, height: y, depth: z } = shape;
-    if (x <= 0 || y <= 0 || z <= 0) throw new RangeError("A box needs three positive dimensions");
-    solid = { ...base, kind: "box", halfExtents: { x: x / 2, y: y / 2, z: z / 2 } };
+    if (x <= 0 || y <= 0 || z <= 0)
+      throw new RangeError("A box needs three positive dimensions");
+    solid =
+      { ...base, kind: "box", halfExtents: { x: x / 2, y: y / 2, z: z / 2 } };
     volume = x * y * z;
-    unit = { x: (y * y + z * z) / 12, y: (x * x + z * z) / 12, z: (x * x + y * y) / 12 };
+    unit =
+      { x: (y * y + z * z) / 12, y: (x * x + z * z) / 12, z: (x * x + y * y) / 12 };
   } else {
     const r: number = shape.radius;
     const h: number = shape.type === "sphere" ? 0 : shape.height;
-    if (r <= 0 || (shape.type !== "sphere" && h <= 0)) throw new RangeError("Invalid radius or height");
+    if (r <= 0 || (shape.type !== "sphere" &&
+      h <= 0))
+      throw new RangeError("Invalid radius or height");
     if (shape.type === "sphere" || shape.type === "capsule") {
       const halfLength: number = h / 2;
       if (shape.type === "capsule" && halfLength === 0)
@@ -50,10 +65,13 @@ export function primitiveForm(
       let axial: number;
       const positions: number[] = tessellate(shape).positions;
       const pointCount: number = positions.length / 3;
-      const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(pointCount);
+      const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+        pointCount,
+      );
       for (let j: number = 0; j < pointCount; ++j) {
         const i: number = 3 * j;
-        points[j] = { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
+        points[j] =
+          { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
       }
       const hull = buildPhysicalHullFaces(points);
       solid = { ...base, kind: "hull", points: hull.vertices, hull };
@@ -78,6 +96,13 @@ export function primitiveForm(
     Math.max(unit.x, unit.y, unit.z) === Infinity
   )
     throw new RangeError("Primitive moments out of range");
-  return { geometry: { type: "primitive", shape }, frame, solid, centroid, unit, volume,
-    inertiaRotation: localRotation };
+  return {
+    geometry: { type: "primitive", shape },
+    frame,
+    solid,
+    centroid,
+    unit,
+    volume,
+    inertiaRotation: localRotation,
+  };
 }

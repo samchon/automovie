@@ -31,7 +31,6 @@ function pair(): Atlas {
   return recipe;
 }
 
-// Ported from the legacy host test_engine_geometry_bicubic_atlas_parameters.
 describe("realizeBicubicAtlas64", () => {
   test("keeps each corner's own chart parameters through shared vertices", () => {
     const realized = realizeBicubicAtlas64(pair(), { retainTriangleParameters: true });

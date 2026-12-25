@@ -8,7 +8,6 @@ import type { IAutoMovieRig } from "@automovie/interface";
 export const CLOTHED_RIG: IAutoMovieRig = {
   type: "rig",
   id: "banner",
-  location: { file: "rigs.ts", line: 9, column: 1 },
   materials: [{ id: "linen", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
   links: [{ id: "base", mass: null, solids: [] }, { id: "pole", mass: null, solids: [] }],
   joints: [{

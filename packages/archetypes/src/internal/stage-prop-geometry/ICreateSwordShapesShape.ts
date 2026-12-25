@@ -1,8 +1,5 @@
 /** What a kind of blade is beyond its drawn dimensions, lengths in metres. */
 export interface ICreateSwordShapesShape {
-  /** How many hands the grip takes. */
-  hands: 1 | 2;
-
   /** Whether the back of the blade is sharpened too. */
   double: boolean;
 
@@ -29,6 +26,9 @@ export interface ICreateSwordShapesShape {
    * 0.5 at the true edge, -0.5 at the back.
    */
   ridge: number;
+
+  /** The hollow along both flats, or none. */
+  fuller: null | ICreateSwordShapesShape.IFuller;
 
   /** Share of the width left where the point begins. */
   narrowing: number;
@@ -80,20 +80,29 @@ export interface ICreateSwordShapesShape {
    * sum to 1 with the bow's.
    */
   hilt: readonly [guard: number, grip: number, pommel: number];
-
-  /** The blade's colour. */
-  bladeColor: string;
-
-  /** The colour of the guard and its bow. */
-  guardColor: string;
-
-  /** The grip's colour. */
-  gripColor: string;
-
-  /** The pommel's colour. */
-  pommelColor: string;
 }
 export namespace ICreateSwordShapesShape {
+  /** A hollow that runs along both flats of a blade from its shoulder. */
+  export interface IFuller {
+    /**
+     * Where its middle runs, as a share of the blade's width from the middle line:
+     * 0.5 at the true edge, -0.5 at the back.
+     */
+    place: number;
+
+    /** Its width as a share of the blade's. */
+    width: number;
+
+    /** Share of half the blade's thickness there that each side takes away, below 1. */
+    depth: number;
+
+    /** Share of the blade's length up to which it keeps its whole depth. */
+    full: number;
+
+    /** Share of the blade's length at which it has run out, more than `full`. */
+    ends: number;
+  }
+
   /** A knuckle bow. */
   export interface IBow {
     /** How far its middle line stands before the grip's axis. */

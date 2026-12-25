@@ -1,8 +1,10 @@
 import type { ILooseClose } from "./ILooseClose";
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseLever } from "./ILooseLever";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
 import { RISES } from "./RISES";
+import { crossOf } from "./crossOf";
 import { gatherPush } from "./gatherPush";
 import { holdSlip } from "./holdSlip";
 import { isSoft } from "./isSoft";
@@ -17,44 +19,124 @@ import { weighLever } from "./weighLever";
  * @param close What is near, by where both are nearest at the begin of the step.
  * @reference [Codim-IPC](https://github.com/ipc-sim/Codim-IPC): points against triangles and edges against edges, with a thickness
  */
-export function meetMeshes({ one, sweep, from, glues, laps, bounces }: ILooseRun, close: readonly ILooseClose[]): void {
-  const { matters, owners, meshes, distance, props: { gravity } } = one;
+export function meetMeshes(
+  { one, sweep, from, glues, laps, bounces }: ILooseRun,
+  close: readonly ILooseClose[],
+): void {
+  const { owners, meshes, distance, props: { gravity } } = one;
   const { places, before, length } = sweep;
-  const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
+  const weight: number = Math.sqrt(
+    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+  );
   const slow: number = 2 * weight * RISES * distance;
-  for (const { points, shares, own, up, gap, need, still, cross } of close) {
-    const { rule, first, second } = cross;
+  for (const { points, shares, own, up, gap, need, still, cross: whole } of close) {
+    const cross: ILooseCross = crossOf(one, whole, points, shares, own);
+    const { rule, first } = cross;
     function read(all: Float64Array): readonly number[] {
-      return [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * all[3 * point + axis], 0));
+      return [0, 1, 2].map((axis) =>
+        points.reduce(
+          (sum, point, k) => sum + shares[k] * all[3 * point + axis],
+          0,
+        ),
+      );
     }
     const now: readonly number[] = read(places);
-    const depth: number = need - (up[0] * now[0] + up[1] * now[1] + up[2] * now[2]);
+    const depth: number = need -
+      (up[0] * now[0] +
+      up[1] * now[1] +
+      up[2] * now[2]);
     if (!(depth > 0)) continue;
     if (rule.kind === "sticks" && own === 1) {
-      const [a, b, c]: readonly (readonly number[])[] = [1, 2, 3].map((k) => [0, 1, 2].map((axis) => places[3 * points[k] + axis]));
-      const [u, v]: readonly (readonly number[])[] = [b, c].map((corner) => corner.map((value, axis) => value - a[axis]));
-      const side: number = (u[1] * v[2] - u[2] * v[1]) * up[0] + (u[2] * v[0] - u[0] * v[2]) * up[1] + (u[0] * v[1] - u[1] * v[0]) * up[2];
-      glues.push({ statement: rule.statement, point: points[0], solid: -1, points: points.slice(1), weights: shares.slice(1).map((share) => -share), anchor: [0, 0, side < 0 ? -need : need], bears: Infinity });
+      const [a, b, c]: readonly (readonly number[])[] = [1, 2, 3].map((k) =>
+        [0, 1, 2].map((axis) => places[3 * points[k] + axis]),
+      );
+      const [u, v]: readonly (readonly number[])[] = [b, c].map((corner) =>
+        corner.map((value, axis) => value - a[axis]),
+      );
+      const side: number = (u[1] * v[2] -
+        u[2] * v[1]) * up[0] +
+        (u[2] * v[0] -
+        u[0] * v[2]) * up[1] +
+        (u[0] * v[1] -
+        u[1] * v[0]) * up[2];
+      glues.push({
+        statement: rule.statement,
+        point: points[0],
+        solid: -1,
+        points: points.slice(1),
+        weights: shares.slice(1).map((share) => -share),
+        anchor: [0, 0, side < 0 ? -need : need],
+        bears: Infinity,
+      });
       continue;
     }
-    const lever: ILooseLever = { points, shares, rigid: -1, arm: [0, 0, 0], still };
-    const area: number = points.slice(0, own).reduce((sum, point, k) => sum + shares[k] * meshes!.areas[point], 0) || points.slice(own).reduce((sum, point, k) => sum - shares[own + k] * meshes!.areas[point], 0);
-    const push: number = pressDepth(rule, from.give, area, depth, need - gap, weighLever(sweep, lever, up), length);
-    pushLever(sweep, lever, up.map((value) => push * value));
-    const [slip, start]: readonly (readonly number[])[] = [read(from.speeds), read(before)];
-    const way: readonly number[] = read(places).map((value, axis) => value - start[axis]);
+    const lever: ILooseLever = {
+      points,
+      shares,
+      rigid: -1,
+      arm: [0, 0, 0],
+      still,
+    };
+    const area: number = points.slice(0, own).reduce((sum, point, k) => sum + shares[k] * meshes!.areas[point], 0) ||
+      points.slice(own).reduce((
+      sum,
+      point,
+      k,
+    ) => sum - shares[own + k] * meshes!.areas[point], 0);
+    const push: number = pressDepth(
+      rule,
+      from.give,
+      area,
+      depth,
+      need - gap,
+      weighLever(sweep, lever, up),
+      length,
+    );
+    pushLever(
+      sweep,
+      lever,
+      up.map((value) => push * value),
+    );
+    const [slip, start]: readonly (readonly number[])[] = [
+      read(from.speeds),
+      read(before),
+    ];
+    const way: readonly number[] = read(places).map(
+      (value, axis) => value - start[axis],
+    );
     const rise: number = way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
-    const { force: drag } = holdSlip(sweep, lever, way.map((value, axis) => value - rise * up[axis]), rule.friction * push);
+    const { force: drag } = holdSlip(
+      sweep,
+      lever,
+      way.map((value, axis) => value - rise * up[axis]),
+      rule.friction * push,
+    );
     // The sum is that of the second matter. Within one matter both sides count alike.
     const turned: boolean = owners[points[0]] !== first;
     const sign: number = turned ? 1 : -1;
-    const closes: number = -(up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]);
-    const strikes: boolean = gap > need && !isSoft(rule) && closes > 0 && closes * closes > slow;
-    const place: readonly number[] = [0, 1, 2].map((axis) => points.slice(0, own).reduce((sum, point, k) => sum + shares[k] * places[3 * point + axis], 0));
-    const sum: ILooseSum = gatherPush(laps, first * matters.length + second, {
-      force: up.map((value, axis) => sign * (push * value + drag[axis])), place, normal: up.map((value) => sign * value), approach: slip.map((value) => -sign * value), depth: 0, strikes,
+    const closes: number = -(up[0] * slip[0] +
+      up[1] * slip[1] +
+      up[2] * slip[2]);
+    const strikes: boolean = gap > need &&
+      !isSoft(rule) &&
+      closes > 0 &&
+      closes * closes > slow;
+    const place: readonly number[] = [0, 1, 2].map((axis) =>
+      points.slice(0, own).reduce(
+        (sum, point, k) => sum + shares[k] * places[3 * point + axis],
+        0,
+      ),
+    );
+    const sum: ILooseSum = gatherPush(laps, cross, {
+      force: up.map((value, axis) => sign * (push * value + drag[axis])),
+      place,
+      normal: up.map((value) => sign * value),
+      approach: slip.map((value) => -sign * value),
+      depth: 0,
+      strikes,
     });
     const parts: number = rule.restitution * closes;
-    if (strikes && parts * parts > slow) bounces.push({ lever, solid: -1, up, parts, sum, turned });
+    if (strikes && parts * parts > slow)
+      bounces.push({ lever, solid: -1, up, parts, sum, turned });
   }
 }

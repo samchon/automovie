@@ -8,14 +8,14 @@ import { practicalMaterials } from "./practicalMaterials";
 import { surfaceGraphics } from "./surfaceGraphics";
 
 const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "reader", model: {
-  id: "display", name: null, origin: "generated", asset: null, body: null, skeleton: null,
+  id: "display", name: null, origin: "generated", asset: null, body: null,
   parts: [{ id: "screen", name: null, material: "dark", transform: null, attachedBone: null,
     geometry: { type: "primitive", shape: { type: "box", width: 1, height: 0.05, depth: 1 } } }],
   materials: ["dark", "lit"].map((id: string, value: number): IAutoMovieMaterial => ({
     id, name: null, baseColor: { r: value, g: value, b: value, a: 1, hex: null }, metallic: 0, roughness: 1,
     emissive: null, opacity: 1, baseColorTexture: null,
   })),
-  affordances: [{ kind: "surface", id: "face", width: 1, depth: 1, extent: null, frame: {
+  affordances: [{ id: "face", width: 1, depth: 1, extent: null, frame: {
     translation: { x: 0, y: 0.025, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
   } }],
 } }];

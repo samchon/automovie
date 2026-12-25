@@ -18,6 +18,8 @@ import { fitRecoveryChartSurface } from "../internal/chart-fitting/fitRecoveryCh
  * an area fit.
  * Optional PL gradients constrain observed slopes without certifying G1 or
  * embedding.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export namespace AutoMovieRecoveryChartSurface {
   /**

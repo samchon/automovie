@@ -1,6 +1,13 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { COMB_COLORS } from "../../../internal/handheld-accessories/COMB_COLORS";
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
-import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -24,7 +31,7 @@ export namespace AutoMovieArchetypeComb {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeComb.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createCombArchetype(params, seed);
   }
@@ -46,9 +53,15 @@ export namespace AutoMovieArchetypeComb {
     | "toothGap"
     | "toothThickness"
     | "mass";
+  /** What of a comb has a colour of its own. */
+  export type Colored = keyof typeof COMB_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = COMB_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;
     width: number;
@@ -58,5 +71,12 @@ export namespace AutoMovieArchetypeComb {
     toothWidth?: number;
     toothGap?: number;
     toothThickness?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
 }

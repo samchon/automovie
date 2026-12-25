@@ -1,8 +1,7 @@
-
-import { length } from "../engineViewSectionConic/length";
-import { prepare } from "../engineViewSectionConic/prepare";
 import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { length } from "../engineViewSectionConic/length";
+import { prepare } from "../engineViewSectionConic/prepare";
 
 /** Prepare and measure a numeric candidate before admission. */
 export function measure(

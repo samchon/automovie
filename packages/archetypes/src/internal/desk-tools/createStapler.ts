@@ -11,10 +11,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
 
 /**
  * A stapler on its base, its mouth toward `+Z`: a cap over a staple magazine
@@ -25,8 +23,9 @@ export function createStapler(
   params: AutoMovieArchetypeDeskTools.IStaplerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...DESK_TOOLS_BUILDS.stapler, ...made };
+  const colors = { ...DESK_TOOLS_COLORS.stapler, ...chosen };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const base = quantity<Dimension>("baseHeight");
@@ -101,23 +100,23 @@ export function createStapler(
       },
       constraints: [
         {
-          terms: { length: 1, width: -2 },
+          terms: { length: 1, width: -0.5 },
           minimum: 0,
           reason: "The arm is longer than its round front.",
         },
       ],
     },
     parts: [
-      strip("base", base, build.bodyColor),
+      strip("base", base, colors.body),
       {
         id: "pedestal",
         shape: {
           type: "box",
-          width: scaled(0.8, width),
+          width: scaled(build.pedestal, width),
           height: throat,
           depth: post,
         },
-        color: build.bodyColor,
+        color: colors.body,
         surface: "steel",
       },
       {
@@ -126,9 +125,9 @@ export function createStapler(
           type: "box",
           width: scaled(magazine.width, width),
           height: anvil,
-          depth: scaled(0.1, length),
+          depth: scaled(build.anvilDepth, length),
         },
-        color: build.steelColor,
+        color: colors.steel,
         surface: "steel",
       },
       {
@@ -146,25 +145,24 @@ export function createStapler(
             { x: scaled(-1, inner), y: deep },
             { x: scaled(-1, side), y: deep },
           ],
-          depth: scaled(0.98, length),
+          depth: scaled(magazine.length, length),
         },
-        color: build.steelColor,
+        color: colors.steel,
         surface: "steel",
       },
       {
-        // @todo No engine function takes a part of a strip away. Once one can, each
-        // press drives the foremost staple out through the paper.
+        // The strip stays whole. A staple that is driven is a thing of its own.
         id: "staples",
         shape: {
           type: "box",
-          width: scaled(1.8, inner),
-          height: scaled(0.8, difference<Dimension>(deep, wall)),
+          width: scaled(2 * build.strip.width, inner),
+          height: scaled(build.strip.height, difference<Dimension>(deep, wall)),
           depth: scaled(build.staples, length),
         },
-        color: build.steelColor,
+        color: colors.steel,
         surface: "steel",
       },
-      strip("cap", scaled(1 - magazine.height, arm), build.capColor),
+      strip("cap", scaled(1 - magazine.height, arm), colors.cap),
     ],
     connections: [
       {
@@ -182,7 +180,7 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: base, z: scaled(0.49, length) },
+          offset: { y: base, z: scaled(magazine.length / 2, length) },
         },
         child: { part: "anvil", align: { y: "min", z: "max" } },
       },
@@ -193,7 +191,7 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: sum(open, wall), z: scaled(0.49, length) },
+          offset: { y: sum(open, wall), z: scaled(magazine.length / 2, length) },
         },
         child: { part: "staples", align: { y: "min", z: "max" } },
       },
@@ -237,28 +235,27 @@ export function createStapler(
     ],
     sites: touching([
       {
-        id: "pressPad",
-        kind: "surface",
+        id: "push",
         at: {
           part: null,
+          // The middle of the cap's front half.
           offset: { y: sum(open, arm), z: scaled(0.25, length) },
         },
         width,
-        depth: scaled(0.3, length),
+        // The front half of the cap, away from the post.
+        depth: halfLength,
         rides: "capLift",
       },
       {
         id: "magazine",
-        kind: "cavity",
         at: { part: null, offset: { y: sum(open, wall) } },
         width: scaled(2, inner),
-        depth: scaled(0.98, length),
+        depth: scaled(magazine.length, length),
         height: difference<Dimension>(deep, wall),
         rides: "pressTop",
       },
       {
-        id: "throat",
-        kind: "aperture",
+        id: "mouth",
         at: {
           part: null,
           offset: { y: base, z: halfLength },
@@ -269,8 +266,7 @@ export function createStapler(
         rides: null,
       },
       {
-        id: "base",
-        kind: "surface",
+        id: "rest",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -287,3 +283,6 @@ export function createStapler(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;

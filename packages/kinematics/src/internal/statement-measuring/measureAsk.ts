@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
+import { measureTie } from "../stated-ties/measureTie";
 import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
@@ -27,13 +28,17 @@ export function measureAsk(
     case "place":
       return takeStaged(measurePlace(scene, ask), findings) ?? [];
     case "measure":
-      return takeStaged(measureAim(staging, scene, ask, statement), findings) ?? [];
+      return takeStaged(measureAim(staging, scene, ask, statement), findings) ??
+        [];
     case "seen":
       return takeStaged(measureSeen(scene, ask), findings) ?? [];
     case "comfort":
-      return takeStaged(measureComfort(staging, scene, ask, statement), findings) ?? [];
+      return takeStaged(measureComfort(staging, scene, ask, statement), findings) ??
+        [];
     case "values":
       return measureValues(staging, scene, ask, statement, findings);
+    case "tie":
+      return measureTie(staging, scene, ask, statement, findings);
     case "solids":
       return measureSolids(scene, ask, statement, findings);
   }

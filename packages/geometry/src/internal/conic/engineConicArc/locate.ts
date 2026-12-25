@@ -1,8 +1,7 @@
-
-import { guide } from "./guide";
-import { half } from "./half";
 import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import { guide } from "./guide";
+import { half } from "./half";
 
 /** Locate the ray of a phase once, for both numeric and source readers. */
 export function locate(

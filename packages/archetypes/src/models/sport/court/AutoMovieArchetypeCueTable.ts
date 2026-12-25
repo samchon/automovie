@@ -9,6 +9,7 @@ import { CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BA
 import { CUE_TABLE_REFERENCE } from "../../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "../../../internal/sport-implements/CUE_TABLE_UNITS";
 import { createCueTableArchetype } from "../../../internal/sport-implements/createCueTableArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** A 9 ft pool table with six pockets. */
 export namespace AutoMovieArchetypeCueTable {
@@ -114,11 +115,27 @@ export namespace AutoMovieArchetypeCueTable {
     Record<Dimension, AutoMovieModelUnit>
   > = CUE_TABLE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cloth`: the bed.
+   * - `rails`: the cushions' rails and the legs.
+   * - `cabinet`: the box under the bed.
+   * - `bags`: the pockets.
+   */
+  export type Colored = "cabinet" | "bags" | "cloth" | "rails";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cueTable;
+
   /** The whole table's mass, and any drawn dimension to fix. */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "cut">, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Mass of the whole table, kilograms. */
     mass: number;

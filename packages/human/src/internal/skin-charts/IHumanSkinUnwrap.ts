@@ -25,10 +25,4 @@ export interface IHumanSkinUnwrap {
 
   /** Pixels per metre of each chart along its tangent and bitangent. */
   readonly density: Float64Array;
-
-  /**
-   * Two numbers per chart: the pixel place of the chart frame's origin, so a
-   * rest point `p` lies at pixel `origin + density (p . tangent, p . bitangent)`.
-   */
-  readonly origins: Float64Array;
 }

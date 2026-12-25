@@ -2,16 +2,26 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 
 /**
- * Tell in which frames even the finest steps did not keep the laws, once for all of them.
+ * Tell in which frames the fixed number of steps left more than the tolerance, once for all of them.
  *
- * @param way In what these frames were made, as a part of the sentence.
+ * @param rested The second since which everything rests, when these frames only led to that rest. What was left unmet
+ *   before it the later steps have met, so there only what may have gone through another counts.
  */
-export function tellFaults({ report, meshes }: ILooseCase, frames: readonly ILooseFrame[], way: string): void {
-  const all: readonly ILooseFrame[] = frames.filter(({ fault }) => fault !== null);
+export function tellFaults(
+  { report, distance }: ILooseCase,
+  frames: readonly Pick<ILooseFrame, "start" | "end" | "fault">[],
+  rested: number | null = null,
+): void {
+  const all = frames.filter(
+    ({ fault, end }) => fault !== null && (rested === null || fault.passes || end > rested),
+  );
   if (all.length === 0) return;
   const [{ start, fault }] = all;
-  const finest: string = meshes ? "1/15360" : "1/7680";
-  report.tell("undecided", [start, fault!.value], `steps of ${finest} second or longer`,
-    `Between seconds ${start} and ${all[all.length - 1].end}${way} steps of ${finest} second are still too long in ${all.length} of ${frames.length} stretches of time. In the first of them ${fault!.reason}. What the last round found is played there.`,
-    "Move what leads less abruptly, take fewer pieces, or allow a greater tolerance.");
+  report.tell(
+    "undecided",
+    [start, fault!.value],
+    `steps that are known to within ${distance} metres`,
+    `Between seconds ${start} and ${all[all.length - 1].end}${rested === null ? "" : " on the way to the rest"} ${all.length} of ${frames.length} stretches of time are not known as well as that. In the first of them ${fault!.reason}. What the last round found ${rested === null ? "is played there" : "was taken there"}.`,
+    "Move what leads less abruptly, take fewer pieces, or allow a greater tolerance.",
+  );
 }

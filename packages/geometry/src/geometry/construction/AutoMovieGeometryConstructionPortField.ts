@@ -1,4 +1,3 @@
-
 import { constantConstructionPortField } from "../../internal/construction-port/constantConstructionPortField";
 import { periodicConstructionPortField } from "../../internal/construction-port/periodicConstructionPortField";
 import type { IAutoMovieConstructionPortField } from "./IAutoMovieConstructionPortField";

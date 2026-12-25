@@ -7,8 +7,6 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A solid block centred on its origin with every edge and corner cut by one
  * bevel, as a moulded or machined housing has.
@@ -44,3 +42,5 @@ export function bevelledBlock<D extends string>(
     color,
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

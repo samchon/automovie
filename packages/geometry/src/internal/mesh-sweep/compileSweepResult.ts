@@ -1,14 +1,25 @@
 import type {
   IAutoMovieGeometryError,
+  IAutoMovieOrientedPlane,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
-  IAutoMovieOrientedPlane,
   IAutoMovieSweepPath,
   IAutoMovieSweepSection,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -25,25 +36,18 @@ import type { ISweepDomainPoint } from "./ISweepDomainPoint";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
 import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
 import { SWEEP_GUIDE_STEP } from "./SWEEP_GUIDE_STEP";
+import { attemptSweep } from "./attemptSweep";
 import { checkSweepFeature } from "./checkSweepFeature";
 import { compileLoop } from "./compileLoop";
 import { compileSweepGuide } from "./compileSweepGuide";
 import { compileSweepProfile } from "./compileSweepProfile";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 import { loadSweepSpine } from "./loadSweepSpine";
 import { orientSweep } from "./orientSweep";
 import { pathSweepTransport } from "./pathSweepTransport";
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
 import { prepareSweepFeature } from "./prepareSweepFeature";
 import { sampleSweepSection } from "./sampleSweepSection";
-import type {
-  IAutoMovieCompileSweepFeatureOutput,
-} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
-import type {
-  IAutoMovieCompileSweepGuideOutput,
-} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
-import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Compile an evaluable sweep in metres. */
 export function compileSweepResult(
@@ -82,46 +86,53 @@ export function compileSweepResult(
         { path: `$input.sweep.stations[${k}].holes`, value: s.holes },
       );
   }
-  const loops: ICompiledLoop[] = byParameter
-    ? Array.from(
-        { length: 1 + holes },
-        (_: unknown, l: number): ICompiledLoop =>
-          compileLoop(
-            stations.map(
-              (s: IAutoMovieSweep.IParameterStation): IAutoMovieSweepSection =>
-                l === 0 ? s.section : s.holes![l - 1]!,
-            ),
-            knots,
-            l,
-          ),
-      )
-    : [];
-  const radii: number[][] = byParameter
-    ? []
-    : stations.map((s: IAutoMovieSweep.IParameterStation): number[] =>
-        sampleSweepSection({
-          section: s.section,
-          count: SWEEP_GUIDE_DIRECTIONS,
-        }),
+  const loops: ICompiledLoop[] = [];
+  const radii: number[][] = [];
+  if (byParameter)
+    for (let l: number = 0; l <= holes; ++l) {
+      const sections: IAutoMovieSweepSection[] = stations.map(
+        (s: IAutoMovieSweep.IParameterStation): IAutoMovieSweepSection =>
+          l === 0 ? s.section : s.holes![l - 1]!,
       );
+      const loop = attemptSweep(
+        "$input.sweep.stations", sections, () => compileLoop(sections, knots, l),
+      );
+      if (!loop.success) return loop;
+      loops.push(loop.value);
+    }
+  else
+    for (const [k, { section }] of stations.entries()) {
+      const sampled = attemptSweep(
+        `$input.sweep.stations[${k}].section`, section,
+        () => sampleSweepSection({ section, count: SWEEP_GUIDE_DIRECTIONS }),
+      );
+      if (!sampled.success) return sampled;
+      radii.push(sampled.value);
+    }
   const profiles: Array<(u: number) => number> = byParameter
     ? []
     : Array.from(
         { length: SWEEP_GUIDE_DIRECTIONS },
         (_: unknown, d: number): ((u: number) => number) =>
-          interpolateSpline({
+          interpolateMonotone({
             knots,
             values: radii.map((r: number[]): number => r[d]!),
           }),
       );
-  const guides: IAutoMovieCompileSweepGuideOutput[] = (sweep.guides ?? [])
-    .map(compileSweepGuide)
-    .sort(
-      (
-        a: IAutoMovieCompileSweepGuideOutput,
-        b: IAutoMovieCompileSweepGuideOutput,
-      ): number => a.angle - b.angle,
+  const guides: IAutoMovieCompileSweepGuideOutput[] = [];
+  for (const [k, guide] of (sweep.guides ?? []).entries()) {
+    const compiled = attemptSweep(
+      `$input.sweep.guides[${k}]`, guide, () => compileSweepGuide(guide, k),
     );
+    if (!compiled.success) return compiled;
+    guides.push(compiled.value);
+  }
+  guides.sort(
+    (
+      a: IAutoMovieCompileSweepGuideOutput,
+      b: IAutoMovieCompileSweepGuideOutput,
+    ): number => a.angle - b.angle,
+  );
   for (const [k, g] of guides.entries()) {
     if (k > 0 && g.angle === guides[k - 1]!.angle)
       return refuseGeometry("surface", "sweep guides must have distinct directions", {
@@ -131,11 +142,15 @@ export function compileSweepResult(
   }
   const correctRow: ReturnType<typeof prepareGuideCorrection> | undefined =
     guides.length === 0 ? undefined : prepareGuideCorrection(guides);
-  const scale: ((u: number) => number) | null =
-    sweep.scale === undefined
-      ? null
-      : compileSweepProfile(sweep.scale, "sweep scale");
-  (sweep.features ?? []).forEach(checkSweepFeature);
+  const scaled = attemptSweep(
+    "$input.sweep.scale", sweep.scale,
+    (): ((u: number) => number) | null =>
+      sweep.scale === undefined
+        ? null
+        : compileSweepProfile(sweep.scale, "sweep scale"),
+  );
+  if (!scaled.success) return scaled;
+  const scale: ((u: number) => number) | null = scaled.value;
   const featureRadius: number =
     (sweep.features?.length ?? 0) === 0
       ? 0
@@ -147,20 +162,26 @@ export function compileSweepResult(
             ),
           0,
         ) / Math.max(1, radii.length * SWEEP_GUIDE_DIRECTIONS);
-  const features: IAutoMovieCompileSweepFeatureOutput[] = (
-    sweep.features ?? []
-  ).map(
-    (f: IAutoMovieSweep.IFeature): IAutoMovieCompileSweepFeatureOutput =>
-      prepareSweepFeature(
-        f,
-        {
-          length: path.length,
-          // The mean station radius spaces a feature's knots in metres.
-          radius: featureRadius,
-        },
-        guided,
-      ),
-  );
+  const features: IAutoMovieCompileSweepFeatureOutput[] = [];
+  for (const [k, feature] of (sweep.features ?? []).entries()) {
+    const prepared = attemptSweep(
+      `$input.sweep.features[${k}]`, feature,
+      (): IAutoMovieCompileSweepFeatureOutput => {
+        checkSweepFeature(feature, k);
+        return prepareSweepFeature(
+          feature,
+          {
+            length: path.length,
+            // The mean station radius spaces a feature's knots in metres.
+            radius: featureRadius,
+          },
+          guided,
+        );
+      },
+    );
+    if (!prepared.success) return prepared;
+    features.push(prepared.value);
+  }
 
   function row(u: number): Float64Array {
     const base: Float64Array = new Float64Array(SWEEP_GUIDE_DIRECTIONS);
@@ -214,7 +235,7 @@ export function compileSweepResult(
       if (loop !== 0) throw new Error("a sweep by direction has one loop");
       const r: number = directional(u, v, radii);
       const angle: number = 2 * Math.PI * v;
-      return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
+      return { x: r * cosBinary64(angle), y: r * sinBinary64(angle) };
     }
     const compiled: ICompiledLoop | undefined = loops[loop];
     if (compiled === undefined) throw new Error(`sweep has no loop ${loop}`);
@@ -237,7 +258,7 @@ export function compileSweepResult(
     // A finite scale and section point can overflow their product.
     if (overflowsBinary64(x) || overflowsBinary64(y))
       throw new Error("scaled sweep section overflows");
-    const length: number = Math.hypot(x, y);
+    const length: number = hypotBinary64(x, y);
     if (
       (length === 0 && (p.x !== 0 || p.y !== 0)) ||
       overflowsBinary64(length)
@@ -249,7 +270,7 @@ export function compileSweepResult(
     const u: number = Math.min(1, Math.max(0, input));
     if (!byParameter) return directional(u, v, radii);
     const p: IAutoMovieSweepSection.IPoint = shaped(u, v, 0);
-    const value: number = Math.hypot(p.x, p.y);
+    const value: number = hypotBinary64(p.x, p.y);
     return value;
   }
   function prepareRow(input: number, dense: boolean = true): ISweepSectionRow {
@@ -300,14 +321,16 @@ export function compileSweepResult(
     knots: Float64Array.from(knots),
     fixed: sweep.orientation === "fixed",
   });
-  stations.forEach((s: IAutoMovieSweep.IParameterStation, k: number): void => {
-    if (s.rotation === undefined) return;
+  for (const [k, s] of stations.entries()) {
+    if (s.rotation === undefined) continue;
     const q: IAutoMovieQuaternion = s.rotation;
-    if (Math.hypot(q.x, q.y, q.z, q.w) === 0)
-      throw new Error("sweep station rotation must be a non-zero quaternion");
+    if (hypotBinary64(q.x, q.y, q.z, q.w) === 0)
+      return refuseGeometry("surface", "sweep station rotation must be a non-zero quaternion", {
+        path: `$input.sweep.stations[${k}].rotation`, value: q,
+      });
     orientation.given[k] = 1;
     orientation.rotations.set([q.x, q.y, q.z, q.w], 4 * k);
-  });
+  }
   orientation.update();
   const scratch: Float64Array = new Float64Array(12);
   function vector(at: number): IAutoMovieVector3 {
@@ -386,5 +409,5 @@ export function compileSweepResult(
     writeFrame: (u: number, out: Float64Array, at: number): void =>
       orientation.frame(u, out, at),
   };
-  return { success: true, value: surface };
+  return { ...loaded, value: surface };
 }

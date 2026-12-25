@@ -1,15 +1,12 @@
 import type { IAutoMovieRecoveryCameraResidualsScore } from "@automovie/interface";
 
 /**
- * Keep finite residuals whose magnitude is at most the supplied positive
- * finite pixel threshold.
+ * Keep finite residuals whose magnitude is at most the supplied pixel threshold.
  */
 export function scoreRecoveryCameraResiduals(
   residuals: readonly (number | null)[],
   thresholdPx: number,
 ): IAutoMovieRecoveryCameraResidualsScore.IResult {
-  if (thresholdPx <= 0)
-    throw new Error("camera-score: positive pixel threshold required");
   const indices: number[] = [],
     values: number[] = [];
   for (let at: number = 0; at < residuals.length; at++) {

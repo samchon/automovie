@@ -23,9 +23,8 @@ function stands(
 /** One of the reference ships with its author's changes. */
 const ship =
   (kind: AutoMovieArchetypeScenicShip.Kind) =>
-  (change: Partial<AutoMovieArchetypeScenicShip.IParams> = {}) =>
+  (change: Partial<AutoMovieArchetypeScenicShip.ISharedParams> = {}) =>
     AutoMovieArchetypeScenicShip.create({
-      location: { file: "src/executable/cases/scenicShipCases.ts", line: 28, column: 5 },
       ...WATERCRAFT_INPUTS.scenicShip[kind],
       ...change,
     });
@@ -45,32 +44,27 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
         {
-          location: {
-            file: "src/executable/cases/scenicShipCases.ts",
-            line: 25,
-            column: 7,
-          },
           ...WATERCRAFT_INPUTS.scenicShip.oared,
         },
         1,
       ),
     promises: [
-      stands("the walkway runs down the middle", "deck", "x", 0),
+      stands("the walkway runs down the middle", "top", "x", 0),
       {
         name: "the walkway passes between the benches of both sides",
         read: { type: "gap", from: ["bench-port-1"], to: ["bench-starboard-1"] },
-        least: { read: { type: "size", site: "deck", of: "width" } },
+        least: { read: { type: "size", site: "top", of: "width" } },
       },
-      stands("the walkway stands at the freeboard", "deck", "y", 0.65),
+      stands("the walkway stands at the freeboard", "top", "y", 0.65),
       {
         name: "the walkway is as wide as the boarding gap is deep; its width is authored",
-        read: { type: "size", site: "deck", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: { read: { type: "size", site: "boarding", of: "depth" } },
         within: 1e-9,
       },
       {
         name: "the walkway runs the middle two-thirds",
-        read: { type: "size", site: "deck", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: 40 / 3,
         within: 1e-9,
       },
@@ -145,16 +139,15 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       { walkway: 2 },
       "The passage runs between the benches of both sides.",
     ],
+    "scenic-ship-locks-sunk-into-the-deck": [
+      { lock: 0.04 },
+      "lock-port-0-saddle enters",
+    ],
   }),
   "scenic-ship-square-sail": {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
         {
-          location: {
-            file: "src/executable/cases/scenicShipCases.ts",
-            line: 76,
-            column: 7,
-          },
           ...WATERCRAFT_INPUTS.scenicShip.squareSail,
         },
         1,
@@ -177,7 +170,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the lowest sail ends 2.6 m over the deck",
         read: { type: "extent", along: "y", parts: ["sail-0-0"], end: "min" },
-        equals: 2.5 + 2.6,
+        equals: WATERCRAFT_INPUTS.scenicShip.squareSail.freeboard + 2.6,
         within: 1e-9,
       },
       {
@@ -212,6 +205,28 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "its third yard crosses it",
         read: { type: "gap", from: ["yard-0-2"], to: ["mast-0"] },
         most: 1e-3,
+      },
+    ],
+  },
+  "scenic-ship-longship": {
+    create: () =>
+      AutoMovieArchetypeScenicShip.create({
+        kind: "own",
+        name: "longship",
+        form: { lines: "fine", built: "wood", helm: "oar", oars: true, sails: true },
+        length: 20, beam: 4.4, draft: 0.8, freeboard: 0.65,
+        masts: [{ at: 0, height: 9, yards: 1 }],
+      }),
+    promises: [
+      {
+        name: "a ship of oars and a sail has its mast between the benches of both sides",
+        read: { type: "gap", from: ["mast-0"], to: ["bench-port-1", "bench-starboard-1"] },
+        least: 0.3,
+      },
+      {
+        name: "its sail hangs over the rowers' rail",
+        read: { type: "gap", from: ["sail-0-0"], to: ["rail-starboard"] },
+        least: 0.1,
       },
     ],
   },
@@ -256,11 +271,6 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
         {
-          location: {
-            file: "src/executable/cases/scenicShipCases.ts",
-            line: 103,
-            column: 7,
-          },
           ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
         },
         1,

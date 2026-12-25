@@ -1,6 +1,6 @@
-import { Box3, Mesh } from "three";
+import { Box3, type Mesh } from "three";
 
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { readCameraMeshBox } from "./readCameraMeshBox";
 
 /**
  * Enclose the current world geometry of a required subject's admitted meshes.
@@ -17,17 +17,9 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
  */
 export function boundCameraSubject(meshes: readonly Mesh[]): Box3 | undefined {
   const combined: Box3 = new Box3();
-  const world: Box3 = new Box3();
   for (const mesh of meshes) {
-    if (isAutoMovieSkinnedMesh(mesh)) mesh.computeBoundingBox();
-    else if (mesh.geometry.boundingBox === null)
-      mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = isAutoMovieSkinnedMesh(mesh)
-      ? mesh.boundingBox
-      : mesh.geometry.boundingBox;
-    // An empty or inverted box has no drawn extent; a flat one still frames.
-    if (local === null || local.isEmpty()) return undefined;
-    world.copy(local).applyMatrix4(mesh.matrixWorld);
+    const world: Box3 | undefined = readCameraMeshBox(mesh);
+    if (world === undefined) return undefined;
     combined.union(world);
   }
   return combined.isEmpty() ? undefined : combined;

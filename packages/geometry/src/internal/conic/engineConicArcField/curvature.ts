@@ -1,6 +1,5 @@
-
-import { weight } from "./weight";
 import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
+import { weight } from "./weight";
 
 /** Endpoint curvature, in inverse source length. */
 export function curvature<T>(ops: IAutoMovieAlgebra<T>, a: T, b: T, r: T): T {

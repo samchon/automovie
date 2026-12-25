@@ -33,7 +33,7 @@ describe("A sheet that is parted", (): void => {
       type: "sheet", id: "cloth", material: "linen", triangles: Uint32Array.from(triangles), rest: Float64Array.from(rest), fixed: [], thickness: 0.001, density: 0.2, stretch: 5000, shear: 2500, bend: 1e-5,
     };
     const mesh: ILooseMesh = createMesh(declared);
-    return prepareSheet(createFindingReport("test"), { index: 0, part: { body: 0, link: null, loose: 0 }, declared, material: null, first: 0, count: mesh.count, radius: 0.0005, mesh, rest: declared.rest }, declared);
+    return prepareSheet(createFindingReport("test"), { index: 0, part: { body: 0, link: null, loose: 0 }, declared, materials: [{ id: declared.material, material: null }], first: 0, count: mesh.count, radius: 0.0005, mesh, rest: declared.rest }, declared);
   }
   /** Area of each piece that hangs together, from the least to the greatest. */
   function measure({ cells, count, points, weights }: ILooseMesh, rest: Float64Array): number[] {

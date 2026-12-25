@@ -2,13 +2,13 @@ import type { IAutoMoviePlantingCluster } from "./IAutoMoviePlantingCluster";
 import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
 
 /**
- * Recipe and optional multiplicity for counting the complete unpruned tree
- * without emitting geometry. plantingBudget walks levels using the child count
- * and maximum length jitter, and floors density times maximum branch length for
- * eligible foliage levels. Growth stage and pruning do not reduce this upper
+ * Recipe and optional multiplicity for counting the complete untrimmed plant
+ * without emitting geometry. plantingBudget walks the growth round by round with the
+ * largest limb of each kind, and floors each organ's density times that limb's
+ * length for the levels that bear it. Age and trimming do not reduce this upper
  * report; declared caps are reported separately rather than clipping it.
  *
- * Callers must bound the recipe depth before this linear walk. This helper
+ * Callers must bound the growth's rounds before this linear walk. This helper
  * performs no validation, no pairing check and no allocation proportional to
  * the reported population; unchecked products may overflow. Inputs are borrowed
  * unchanged and the fresh scalar result is caller-owned. validatePlantingDomain
@@ -17,9 +17,8 @@ import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
  */
 export interface IAutoMoviePlantingBudgetInput {
   /**
-   * Recipe supplying bounded levels, branching, maximum length jitter, optional
-   * foliage and declared branch/leaf caps; no admission runs inside
-   * plantingBudget.
+   * Recipe supplying the growth, organs and declared branch/organ caps; no admission
+   * runs inside plantingBudget.
    */
   domain: IAutoMoviePlantingDomain;
 

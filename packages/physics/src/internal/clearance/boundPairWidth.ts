@@ -25,15 +25,27 @@ export function boundPairWidth(
   to: Float64Array,
   scratch: Float64Array,
 ): number {
-  const ground: IClearanceGround | undefined = [...a.solids, ...b.solids].find(isGround);
-  const steep: number = ground === undefined ? 1 : Math.hypot(ground.slopeX, 1, ground.slopeZ) * (a.hull === null ? 1 : -1);
+  const ground: IClearanceGround | undefined = [...a.solids, ...b.solids].find(
+    isGround,
+  );
+  const steep: number = ground === undefined
+    ? 1
+    : Math.hypot(ground.slopeX, 1, ground.slopeZ) * (a.hull === null ? 1 : -1);
   let [x, y, z]: [number, number, number] = ground === undefined
     ? [normal[0]!, normal[1]!, normal[2]!]
     : [-ground.slopeX / steep, 1 / steep, -ground.slopeZ / steep];
   const first: number = between(from);
   if (common >= 0) {
     turnDirection(from, 7 * common, -1, x, y, z, scratch);
-    turnDirection(to, 7 * common, 1, scratch[0]!, scratch[1]!, scratch[2]!, scratch);
+    turnDirection(
+      to,
+      7 * common,
+      1,
+      scratch[0]!,
+      scratch[1]!,
+      scratch[2]!,
+      scratch,
+    );
     [x, y, z] = [scratch[0]!, scratch[1]!, scratch[2]!];
   }
   return Math.min(first, between(to));
@@ -42,18 +54,28 @@ export function boundPairWidth(
     return -reach(a, places, 1) - reach(b, places, -1);
   }
   /** How far a side reaches along the direction, or against it. */
-  function reach({ link, hull, solids }: IClearancePart, places: Float64Array, sign: 1 | -1): number {
+  function reach(
+    { link, hull, solids }: IClearancePart,
+    places: Float64Array,
+    sign: 1 | -1,
+  ): number {
     let most: number = -Infinity;
     if (hull === null) {
       for (const solid of solids) {
-        if (solid.type !== "ground" || solid.slopeX !== ground?.slopeX || solid.slopeZ !== ground.slopeZ) return Infinity;
+        if (
+          solid.type !== "ground" ||
+          solid.slopeX !== ground?.slopeX ||
+          solid.slopeZ !== ground.slopeZ
+        )
+          return Infinity;
         most = Math.max(most, solid.height / Math.abs(steep));
       }
       return most;
     }
     for (let at: number = 0; at < hull.length; at += 4) {
       placePoint(places, 7 * link, hull, at, scratch);
-      most = Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]!);
+      most =
+        Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]!);
     }
     return most;
   }

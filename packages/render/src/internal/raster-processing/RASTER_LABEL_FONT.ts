@@ -1,8 +1,9 @@
-import type { IRasterLabelFont } from "./IRasterLabelFont";
+import type { IAutoMovieRasterLabelFont } from "@automovie/interface";
+
 import { RASTER_LABEL_GLYPHS } from "./RASTER_LABEL_GLYPHS";
 
-/** The font of every label, legend and sheet caption burned into a picture. */
-export const RASTER_LABEL_FONT: IRasterLabelFont = {
+/** The font of every label, legend and sheet caption for which an author supplies none. */
+export const RASTER_LABEL_FONT: IAutoMovieRasterLabelFont = {
   glyphWidth: 3,
   glyphHeight: 5,
   spacing: 1,

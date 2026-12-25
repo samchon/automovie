@@ -16,11 +16,9 @@ export const ALBEDO_PASS: IAutoMovieRenderPass = {
   description: "Each surface in its material's base colour without light, on black.",
   parameters: [],
   apply: (scene: THREE.Scene): IAutoMovieRenderModeHandle =>
-    applyStructuralMode(
-      scene,
-      (): IAutoMovieRenderModeHandle =>
-        overrideRenderModeMaterials(scene, "albedo", createAlbedoMaterial, {
-          coverage: false,
-        }),
+    applyStructuralMode(scene, (): IAutoMovieRenderModeHandle =>
+      overrideRenderModeMaterials(scene, "albedo", createAlbedoMaterial, {
+        coverage: false,
+      }),
     ),
 };

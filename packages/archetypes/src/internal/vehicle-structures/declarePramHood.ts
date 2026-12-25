@@ -7,18 +7,18 @@ import { scaled } from "../authored-measures/scaled";
 import { AXLE } from "./AXLE";
 import { declareFoldingHood } from "./declareFoldingHood";
 
-type Dimension = AutoMovieArchetypePram.Dimension;
-
 /**
  * A folding hood over the front end of the bed, which turns about a line across
  * the tops of the side walls.
  *
  * @param hood The hood's figures; none when absent.
  * @param across The bassinet's outside width.
+ * @param color The hood's colour.
  */
 export function declarePramHood(
   hood: AutoMovieArchetypePram.IHood | undefined,
   across: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  color: string,
 ): ReturnType<typeof declareFoldingHood<Dimension>> {
   return declareFoldingHood<Dimension>(
     hood,
@@ -33,6 +33,8 @@ export function declarePramHood(
       ...AXLE,
     },
     across,
-    "#2e3b57",
+    color,
   );
 }
+
+type Dimension = AutoMovieArchetypePram.Dimension;

@@ -41,7 +41,7 @@ import { prepareHumanScalpShade } from "./prepareHumanScalpShade";
  *   a skinned head, or a drawn body that does not match the prepared skin.
  */
 export function prepareHumanAppearanceMount(
-  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "lidMargins" | "restBones" | "revision">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones" | "revision" | "model">,
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
 ): IHumanAppearanceMount {
@@ -93,10 +93,10 @@ export function prepareHumanAppearanceMount(
     pose.copy(body.matrixWorld).invert().multiply(head.matrixWorld).multiply(inverse).multiply(bind);
     return new THREE.Quaternion().setFromRotationMatrix(pose);
   });
-  const shade: IHumanScalpShade = prepareHumanScalpShade(body, bodyMesh, readSource);
+  const shade: IHumanScalpShade = prepareHumanScalpShade(body, skin, readSource);
   let shownHair: IAutoMovieHumanScalpHair | undefined;
-  let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
+  let shownSeed: number | undefined;
   let hairFindings: readonly IHumanAppearanceFinding[] = [];
   let browFindings: readonly IHumanAppearanceFinding[] = [];
   let disposed: boolean = false;
@@ -118,13 +118,9 @@ export function prepareHumanAppearanceMount(
     side: "left" | "right",
     input: IAutoMovieHumanBrowAppearance,
   ): IAutoMovieHumanBrowAppearance {
-    const thickness: number = input.thickness ?? 1;
-    const density: number = input.density ?? 0.85;
-    const color: IAutoMovieHumanBrowAppearance["color"] = input.color;
+    const next: IAutoMovieHumanBrowAppearance = structuredClone(input);
     const prior: IAutoMovieHumanBrowAppearance | undefined = shownBrows?.[side];
-    return prior !== undefined && prior.thickness === thickness && prior.density === density && prior.color === color
-      ? prior
-      : { thickness, density, color };
+    return prior !== undefined && JSON.stringify(prior) === JSON.stringify(next) ? prior : next;
   }
 
   return {
@@ -145,15 +141,14 @@ export function prepareHumanAppearanceMount(
         left: snapshotBrow("left", pair.left),
         right: snapshotBrow("right", pair.right),
       };
+      const seed: number | undefined = choice?.skin?.seed;
       // Stage everything that can fail before the first visible change.
-      const seed: number = choice?.skin?.seed ?? 0;
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
         shownHair === undefined || seed !== shownSeed || JSON.stringify(scalp) !== JSON.stringify(shownHair);
       const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair, seed) : undefined;
-      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right ||
-          (next !== undefined && seed !== shownSeed)) {
+      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right || seed !== shownSeed) {
         const findings: IHumanAppearanceFinding[] = [];
-        brows.apply(readBrows(next, findings), seed);
+        brows.apply(readBrows(next, findings, seed));
         browFindings = findings;
       }
       if (draw !== undefined) {
@@ -163,8 +158,8 @@ export function prepareHumanAppearanceMount(
       }
       hair.detail(distance);
       shownHair = scalp;
-      shownSeed = seed;
       shownBrows = next;
+      shownSeed = seed;
     },
     update(): void {
       check();

@@ -1,4 +1,3 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
@@ -7,6 +6,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { MOP_COLORS } from "./MOP_COLORS";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 import { sweptGrips } from "./sweptGrips";
@@ -18,26 +19,28 @@ import { sweptGrips } from "./sweptGrips";
  * stays flat on the floor while the shaft leans.
  */
 export function createMopArchetype(
-  params: AutoMovieArchetypeMop.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeMop.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMop.Affordance,
   LongImplementDrawDimension
 > {
+  const colors = { ...MOP_COLORS, ...chosen };
   const width = quantity<LongImplementDrawDimension>("width");
   const headHeight = quantity<LongImplementDrawDimension>("headHeight");
-  const shaftDiameter = quantity<LongImplementDrawDimension>("shaftDiameter");
   const swivel = quantity<LongImplementDrawDimension>("swivel");
-  /** A height over the pad, in thicknesses of the shaft. */
-  const above = (times: number) =>
-    sum<LongImplementDrawDimension>(headHeight, scaled(times, shaftDiameter));
-  const cross = scaled<LongImplementDrawDimension>(0.8, shaftDiameter);
-  const foot = scaled<LongImplementDrawDimension>(1.6, shaftDiameter);
+  const cross = quantity<LongImplementDrawDimension>("crossSize");
+  const foot = quantity<LongImplementDrawDimension>("footWidth");
+  const middle = sum<LongImplementDrawDimension>(
+    headHeight,
+    quantity("crossHeight"),
+  );
   const tool = declareGroundTool(
     { part: "head", align: { y: "min" } },
-    above(1.4),
+    sum(middle, scaled(0.5, cross)),
     quantity("length"),
     MATERIAL_DENSITIES.beech,
+    colors.shaft,
   );
   return {
     type: "model",
@@ -49,25 +52,24 @@ export function createMopArchetype(
       {
         id: "head",
         shape: { type: "box", width, height: headHeight, depth: quantity("headDepth") },
-        color: "#d9dde2",
+        color: colors.pad,
         density: MATERIAL_DENSITIES.polypropylene,
       },
       {
-        // Low enough for the shaft to lie down beside it.
         id: "foot",
         shape: {
           type: "box",
           width: foot,
-          height: scaled(0.45, shaftDiameter),
+          height: quantity("footHeight"),
           depth: foot,
         },
-        color: "#3f6fb0",
+        color: colors.joint,
         density: MATERIAL_DENSITIES.polypropylene,
       },
       {
         id: "cross",
         shape: { type: "box", width: cross, height: cross, depth: cross },
-        color: "#3f6fb0",
+        color: colors.joint,
         density: MATERIAL_DENSITIES.polypropylene,
       },
       tool.part,
@@ -78,7 +80,7 @@ export function createMopArchetype(
         parent: { part: "head", align: { y: "max" } },
         child: { part: "foot", align: { y: "min" } },
       },
-      { parent: { part: null, offset: { y: above(1) } }, child: { part: "cross" } },
+      { parent: { part: null, offset: { y: middle } }, child: { part: "cross" } },
     ],
     joints: [
       {
@@ -105,7 +107,7 @@ export function createMopArchetype(
         carries: ["head", "foot"],
       },
     ],
-    sites: touching([...tool.sites, ...sweptGrips()]),
+    sites: touching([tool.face, { id: "grip", ...tool.hold }, ...sweptGrips()]),
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

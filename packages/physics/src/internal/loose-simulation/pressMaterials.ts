@@ -1,0 +1,42 @@
+import type {
+  IAutoMovieRigMaterial,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { AutoMoviePhysicsPressing } from "../../services/AutoMoviePhysicsPressing";
+import type { IFinding } from "../findings/IFinding";
+import { answerWith } from "../findings/answerWith";
+import { createFinding } from "../findings/createFinding";
+import { prepareLayers } from "./prepareLayers";
+
+/** Read how deep a load presses each of two materials, and how much of that stays. */
+export function pressMaterials(
+  { materials, force, area }: AutoMoviePhysicsPressing.IProps,
+): IAutoMovieStagingResult<AutoMoviePhysicsPressing.IPressed, AutoMoviePhysicsPressing.IPressed> {
+  const told: IFinding[] = [];
+  const load: number = force > 0 ? force : 0;
+  if (load > 0 && !(area > 0))
+    told.push(createFinding(PRODUCER, "range", [force, area], "an area above 0 square metres", `A load of ${force} newtons lies on ${area} square metres. Matter with measured rows gives way under it as far as it can.`, "Give the area of the touch."));
+  const pressure: number = load === 0 ? 0 : area > 0 ? load / area : Infinity;
+  function sink(material: IAutoMovieRigMaterial | null): number {
+    if (!material?.pressed)
+      return Math.min((material?.compliance ?? 0) * load, material?.maximumCompression ?? Infinity);
+    const { pressed } = material;
+    const [depth] = prepareLayers([{ side: 0, pressed }]).reach(pressure, true);
+    const most: number = pressed.rows[pressed.rows.length - 1].force / pressed.area;
+    if (pressure > most && area > 0)
+      told.push(createFinding(PRODUCER, "range", [pressure, most], "a pressure within the measured rows", `"${material.id}" was pressed with at most ${most} pascals and carries ${pressure} here. Its rows go on as steeply as before, and it gives way by ${depth} metres.`, "Measure it under a greater force, or let the load lie on a larger area."));
+    return depth;
+  }
+  const [first, second] = materials;
+  const depths: readonly [number, number] = [sink(first), sink(second)];
+  return answerWith({
+    depths,
+    stays: [
+      (first?.pressed?.keeps ?? 0) * depths[0],
+      (second?.pressed?.keeps ?? 0) * depths[1],
+    ] as const,
+  }, told);
+}
+
+const PRODUCER: string = "AutoMoviePhysicsPressing.press";

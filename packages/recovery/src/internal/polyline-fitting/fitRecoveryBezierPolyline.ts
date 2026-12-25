@@ -15,6 +15,7 @@ import type {
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 
 /**
  * Fits a millimetre polyline within tolerance and a span budget.
@@ -44,6 +45,21 @@ export function fitRecoveryBezierPolyline(
   IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
   IAutoMoviePolylineFit | null
 > {
+  return settleRecoveryInput(
+    input,
+    ["toleranceMm", "maxSpans"],
+    (settled: IAutoMoviePolylineFitInput): ReturnType<typeof fit> => fit(settled, observeCorrespondence),
+  );
+}
+
+function fit(
+  input: IAutoMoviePolylineFitInput,
+  observeCorrespondence: Parameters<typeof fitRecoveryBezierPolyline>[1],
+): IAutoMovieResult<
+  IAutoMoviePolylineFit,
+  IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+  IAutoMoviePolylineFit | null
+> {
   function refuse(
     path: string,
     value: unknown,
@@ -60,12 +76,6 @@ export function fitRecoveryBezierPolyline(
   const n: number = input.pointsMm.length;
   if (n < (input.closed ? 3 : 2))
     return refuse("$input.pointsMm", n, "Fitting needs ordered physical observations");
-  if (input.toleranceMm <= 0 || input.maxSpans < 1)
-    return refuse(
-      input.toleranceMm <= 0 ? "$input.toleranceMm" : "$input.maxSpans",
-      input.toleranceMm <= 0 ? input.toleranceMm : input.maxSpans,
-      "Fitting needs a positive tolerance and a span budget of at least one",
-    );
   for (const [index, corner] of input.corners.entries())
     if (corner < 0 || corner >= n)
       return refuse(`$input.corners[${index}]`, corner, "Corner index does not address an observation");
@@ -151,7 +161,9 @@ export function fitRecoveryBezierPolyline(
     const first: number = ordered[k]!,
       last: number = ordered[k + 1]!;
     const left: AutoMovieVector3Tuple | null = declared.has(first % n)
-      ? unit(AutoMovieGeometryCurveMath64.sub(points[first + 1]!, points[first]!))
+      ? unit(
+          AutoMovieGeometryCurveMath64.sub(points[first + 1]!, points[first]!),
+        )
       : tangent(first);
     const right: AutoMovieVector3Tuple | null = declared.has(last % n)
       ? unit(AutoMovieGeometryCurveMath64.sub(points[last - 1]!, points[last]!))
@@ -219,9 +231,20 @@ export function fitRecoveryBezierPolyline(
       return retain(refuse(`$input.pointsMm[${job.first}]`, { first: job.first, last: job.last }, "Curve fitting arithmetic is unresolved"));
     let errors: IFitErrors = initial;
     let parameters: readonly number[] = u;
-    let current: IFitState = { u, controls, cost: cost(p, u, weights, controls), motion: Infinity };
+    let current: IFitState = {
+      u,
+      controls,
+      cost: cost(p, u, weights, controls),
+      motion: Infinity,
+    };
     while (errors.bound > input.toleranceMm) {
-      const next: IFitState | null = improve(p, weights, job.left, job.right, current);
+      const next: IFitState | null = improve(
+        p,
+        weights,
+        job.left,
+        job.right,
+        current,
+      );
       if (next === null) break;
       current = next;
       const nextErrors: IFitErrors | null = error(p, next.u, next.controls);
@@ -239,7 +262,12 @@ export function fitRecoveryBezierPolyline(
       if (next.motion < nextErrors.bound - input.toleranceMm) break;
     }
     if (errors.bound <= input.toleranceMm || p.length === 2) {
-      observeCorrespondence?.(spans.length, job.first, job.last, parameters.slice());
+      observeCorrespondence?.(
+        spans.length,
+        job.first,
+        job.last,
+        parameters.slice(),
+      );
       // A cubic fit carries exactly four Bernstein controls.
       spans.push([controls[0]!, controls[1]!, controls[2]!, controls[3]!]);
       retainedThrough = job.last;
@@ -284,6 +312,9 @@ export function fitRecoveryBezierPolyline(
  * following Schneider's tangent-constrained adaptive fit. The local weighted
  * solve and the Bernstein chord estimate govern this implementation.
  * https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
+ *
+ * @reference [Graphics Gems](https://github.com/erich666/GraphicsGems): the fit of two
+ * handles along fixed tangents
  */
 function solve(
   p: AutoMovieVector3Tuple[],
@@ -558,7 +589,11 @@ function error(
     );
   for (let i: number = 0; i < p.length - 1; i++) {
     const restricted: AutoMovieBernsteinPolynomial64 =
-      AutoMovieGeometryBernsteinSubdivision64.restrict(controls, u[i]!, u[i + 1]!);
+      AutoMovieGeometryBernsteinSubdivision64.restrict(
+        controls,
+        u[i]!,
+        u[i + 1]!,
+      );
     const chord: AutoMovieBernsteinPolynomial64 =
       AutoMovieGeometryBernsteinAlgebra64.elevate([p[i]!, p[i + 1]!], 3);
     const estimate: number = Math.max(

@@ -20,7 +20,9 @@ export function renderDrawFilmLayer<
   camera: THREE.Camera,
   sampled: IAutoMovieFilmOptics | undefined,
 ): void {
-  const traits: IAutoMovieRenderPass.ISettledTraits = readPassTraits(props.pass);
+  const traits: IAutoMovieRenderPass.ISettledTraits = readPassTraits(
+    props.pass,
+  );
   if (!traits.response) {
     props.surface(camera);
     return;

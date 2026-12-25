@@ -17,11 +17,17 @@ const LEAST_SLOPE = 1 / 10;
  * back: what it has gone. That way is straight, so a limit of the change of acceleration
  * is kept in the least time. Without that limit the two sweeps are cheaper for a number.
  */
-export function isOneLength(tracks: readonly ITimingTrack[], from: number, to: number): boolean {
+export function isOneLength(
+  tracks: readonly ITimingTrack[],
+  from: number,
+  to: number,
+): boolean {
   if (tracks.length !== 1) return false;
   const [track]: readonly ITimingTrack[] = tracks;
   if (track.along) return true;
   if (track.jerk === Infinity) return false;
   const { least, greatest }: IPlainRange = slopeRange(track, from, to);
-  return least > 0 ? least >= LEAST_SLOPE * greatest : greatest < 0 && greatest <= LEAST_SLOPE * least;
+  return least > 0
+    ? least >= LEAST_SLOPE * greatest
+    : greatest < 0 && greatest <= LEAST_SLOPE * least;
 }

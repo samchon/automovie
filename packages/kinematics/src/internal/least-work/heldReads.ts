@@ -4,8 +4,6 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { carryingFrame } from "./carryingFrame";
 import { wholeBody } from "./wholeBody";
 
-type IUnknown = IAutoMovieResolvedPart.IUnknown;
-
 /**
  * Add to what a statement reads the bodies that hold those in it, since a held root moves
  * with every joint of its holder.
@@ -16,8 +14,14 @@ export function heldReads(
 ): readonly IUnknown[] {
   const reads: IUnknown[] = [...unknowns];
   const seen: Set<number> = new Set();
-  const open: number[] = unknowns.filter(({ root }): boolean => root).map(({ body }): number => body);
-  for (let body: number | undefined = open.pop(); body !== undefined; body = open.pop()) {
+  const open: number[] = unknowns.filter(({ root }): boolean => root).map(
+    ({ body }): number => body,
+  );
+  for (
+    let body: number | undefined = open.pop();
+    body !== undefined;
+    body = open.pop()
+  ) {
     if (seen.has(body)) continue;
     seen.add(body);
     for (const { body: held, holder } of pieces) {
@@ -30,3 +34,5 @@ export function heldReads(
   }
   return reads;
 }
+
+type IUnknown = IAutoMovieResolvedPart.IUnknown;

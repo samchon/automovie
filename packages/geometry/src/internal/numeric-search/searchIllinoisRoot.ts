@@ -1,15 +1,14 @@
 import type { IAutoMovieRootSearch } from "@automovie/interface";
 
+import { foldRootSearch } from "./bracketedSearch/foldRootSearch";
 import { refuseRootSearch } from "./refuseRootSearch";
 
 /**
- * Search a bracket for a root by the Illinois rule, stopping at the first
- * reading within the residual tolerance.
+ * Search a bracket for a root by the steps of `bracketedRootSearch`, stopping
+ * at the first reading within the residual tolerance.
  *
- * Regula falsi that halves the stored value of the end kept twice in a row
- * (Dowell and Jarratt, A modified regula falsi method for computing the root
- * of an equation, BIT 11, 1971). The search stops at the first argument whose
- * reading is null.
+ * A reading of null ends the search. So do `iterations` steps, which is told
+ * with the last argument and what is left of the bracket.
  */
 export function searchIllinoisRoot(
   f: (x: number) => number | null,
@@ -18,43 +17,28 @@ export function searchIllinoisRoot(
   tolerance: number,
   iterations: number,
 ): IAutoMovieRootSearch {
-  let x0: number = a;
-  let x1: number = b;
-  const r0: number | null = f(x0);
-  if (r0 === null) return refuseRootSearch({ type: "evaluation", at: x0 }, x0);
-  const r1: number | null = f(x1);
-  if (r1 === null) return refuseRootSearch({ type: "evaluation", at: x1 }, x1);
-  let f0: number = r0;
-  let f1: number = r1;
-  if (f0 === 0) return { success: true, value: x0 };
-  if (f1 === 0) return { success: true, value: x1 };
-  // A product that underflows to zero brackets no sign change either.
-  if (f0 * f1 >= 0)
-    return refuseRootSearch({ type: "bracket" }, { a, b, fa: f0, fb: f1 });
-  let side: number = 0;
-  let x: number = x0;
-  for (let i: number = 0; i < iterations; i++) {
-    x = (x0 * f1 - x1 * f0) / (f1 - f0);
-    const fx: number | null = f(x);
-    if (fx === null) return refuseRootSearch({ type: "evaluation", at: x }, x);
-    if (Math.abs(fx) <= tolerance) return { success: true, value: x };
-    if (fx * f1 < 0) {
-      // The root lies between x and x1: x0's end is replaced, and x1's end
-      // is kept as the new x0. Keeping it again next step is its second
-      // time in a row, so the step records x0 as kept.
-      x0 = x1;
-      f0 = f1;
-      x1 = x;
-      f1 = fx;
-      side = -1;
-    } else {
-      // x1's end is replaced while x0 stays: halve x0's value after the
-      // second time it stays, the Illinois step.
-      x1 = x;
-      f1 = fx;
-      if (side === -1) f0 /= 2;
-      side = -1;
-    }
+  /** A reading that is near enough counts as the root itself. */
+  function met(value: number): number {
+    return Math.abs(value) <= tolerance ? 0 : value;
   }
-  return { success: true, value: x };
+  const r0: number | null = f(a);
+  if (r0 === null) return refuseRootSearch({ type: "evaluation", at: a }, a);
+  const r1: number | null = f(b);
+  if (r1 === null) return refuseRootSearch({ type: "evaluation", at: b }, b);
+  const [fa, fb]: [number, number] = [met(r0), met(r1)];
+  if (fa !== 0 && fb !== 0 && fa > 0 === fb > 0)
+    return refuseRootSearch({ type: "bracket" }, { a, b, fa, fb });
+  return foldRootSearch<null>(
+    (x: number): readonly [number | null, null] => {
+      if (x === a) return [fa, null];
+      if (x === b) return [fb, null];
+      const value: number | null = f(x);
+      return [value === null ? null : met(value), null];
+    },
+    null,
+    a,
+    b,
+    Number.MIN_VALUE,
+    iterations,
+  ).search;
 }

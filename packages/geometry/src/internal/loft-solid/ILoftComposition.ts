@@ -1,3 +1,4 @@
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 
@@ -9,17 +10,19 @@ export namespace ILoftComposition {
     readonly type: "part";
     /** Share that the part keeps in a join, per vertex of the solid. Without it the share is whole. */
     readonly holds?: Float64Array;
+    /** One over the widest round that leaves the folds of the skin open, per vertex of the solid. Without it no fold narrows a join. */
+    readonly folds?: Float64Array;
     readonly name: string;
     readonly solid: ILoftSolid;
-    /** Reflect the part across the plane x = 0. */
-    readonly mirrored: boolean;
+    /** Place at which the part stands. Null means as it is drawn. */
+    readonly frame: ILoftFrame | null;
     /**
      * Node of the solid's hierarchy that holds every triangle in reach. The
      * whole solid has the root, zero. Null means that the part fills the place.
      */
     readonly root: number | null;
     /**
-     * Middle of the place, before the part's reflection, and the winding number
+     * Middle of the place, in the part's own coordinates, and the winding number
      * there. A part that belongs to no place yet has none.
      */
     readonly middle?: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
@@ -27,7 +30,7 @@ export namespace ILoftComposition {
   export interface IBlend {
     /** A difference takes every later child away from the first. */
     readonly type: "union" | "difference";
-    /** Width of the transition between children. Zero leaves an edge. */
+    /** Greatest width of the transition between children. Beside a fold it is narrower. Zero leaves an edge. */
     readonly radius: number;
     readonly children: readonly ILoftComposition[];
   }
@@ -36,6 +39,8 @@ export namespace ILoftComposition {
     distance: number;
     /** Share that the closest skin keeps in a join. */
     hold: number;
+    /** One over the widest round that leaves the folds of the closest skin open. Zero without a fold. */
+    fold: number;
     /** Weights sum to one. A part that is taken away weighs negative. */
     parts: { part: IPart; weight: number; reading: ILoftSolidReading }[];
   }

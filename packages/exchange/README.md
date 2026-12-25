@@ -63,7 +63,7 @@ For a document that glTF Transform has already parsed, `AutoMovieIngestDocument.
 
 A meter such as 6/4 may have two beats or six. The score marks it `ambiguous` and reads it as six until you pass `grouping`.
 
-The `read` functions return only the sounded MIDI keys and report the rest in `unsupported` and `findings`.
+The `read` functions return only the sounded MIDI keys and report the rest in `unsupported` and `findings`. They play out grace notes and ornaments: by what the file states about their time and steps, and otherwise by convention. `unsupported` lists each one read by convention, so that you can place its notes yourself.
 
 ## Read pictures and fonts
 
@@ -97,15 +97,20 @@ These changes ask for an edit in code that was written against an earlier versio
 
 - `AutoMovieIngestMotion.prepare` returns the take and the tree of the file for `AutoMovieKinematicsClipFitting.fit`, in place of a human skeleton with its motion. Drop `mapping`, `skeleton`, `motionId`, `tolerance` and `sampleRate`, and state the map in the call of the fit.
 - `mapping`, `expressions` and `lookAt` of a read motion are `declared.pairs`, `declared.channels` and `declared.gaze`. No reader proposes a bone by its name. Call `AutoMovieIngestJoints.propose` for that.
-- `AutoMovieIngestExternalModel.adoptMotion` takes an `IAutoMovieClipMap` in place of `sourceRig`, `mapping` and `translationScale`, and gives the arguments of a fit. It lists in `findings` what it used to refuse.
+- `AutoMovieIngestExternalModel` is gone with its profiles, because a file is read the same way whatever body it shows and whatever it shall serve. `AutoMovieIngestGltf.inspect` replaces `inspectBytes`: its `mappings` and `AutoMovieIngestJoints.propose` give the joints that `humanoidBones` held, and its `nodes` and `takes` what `motion` held. `AutoMovieIngestMotion.readGltf` and `prepare` replace `adoptMotion`, with `AutoMovieIngestMotion.ownMap` for a take on its own model. `AutoMovieIngestJoints.resolver` replaces `boneResolver`.
+- An imported model states its levels and files alone. Drop `profile` and `humanoidBones` from `imported` and from each of its levels.
 - `IAutoMovieMotionImport.IReading` has no `version`. Compare `receipt.key` to learn whether an imported motion changed.
 - `readGltf` and `readVrma` report what they repair or leave out in `source.reading.findings`, where they used to refuse the file. Check that list if your code relied on the error.
 - The readers of fonts, scores, sounds, pictures, looks, models and motion take a part that breaks its format out of the result, or read it in a stated way, and list it in `findings`. They used to throw. Check `findings` where your code caught that error.
 - `admitReceipt` and `admitRecording` return a sound that differs from its receipt, with each difference in `findings`.
 - The source format of a WAVE file may be of any encoding, channel count and speaker layout. Code that took it for 16-bit PCM in one or two channels must test its fields.
+- `AutoMovieIngestMusicXml.read` returns the notes of grace notes and ornaments, which it used to leave out, and `division` is then at least 960. Use `decode` for the notes as written.
+- A timeline has a video track for each layer of the sequence, between the entries and the sound. Find the sound by the `kind` of a track and not by its position.
+- `AutoMovieExport.captureShape` takes the edited rig whole, as `frame.rig`, in place of `restTransforms`. The captured shape has no `restFrames`. Read the joints of an export from `rig` of its model, whose links and joints carry ids of your own choice, and find a link or a joint in a report by that id.
+- A joint of an exported model takes no scale. State a change of size in the mesh, or as a shape of it.
 - A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
+- `IAutoMovieExportTimeline` has no `schema`, which decided nothing. Leave it out.
 
 These changes need no edit:
 
-- `schema` of `IAutoMovieExportTimeline` is optional, deprecated and ignored.
 - `garmentSurfaces` takes the seconds of the record when you pass none.

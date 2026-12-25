@@ -15,6 +15,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderBudgetPreflight,
   AutoMovieRenderCapture,
   AutoMovieRenderDraw,
   AutoMovieRenderFilmDisplay,
@@ -24,6 +25,7 @@ import {
   AutoMovieRenderInspectionOverlay,
   AutoMovieRenderPass,
   AutoMovieRenderVideo,
+  type IAutoMovieRenderCost,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
   type IAutoMovieRenderPass,
@@ -45,10 +47,10 @@ import { chooseInspectorPass } from "./chooseInspectorPass";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { createInspectorSound } from "./createInspectorSound";
 import { createInspectorStages } from "./createInspectorStages";
+import { differsBeyondInspectorTrails } from "./differsBeyondInspectorTrails";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
 import { disposeInspectorStages } from "./disposeInspectorStages";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
-import { differsBeyondInspectorTrails } from "./differsBeyondInspectorTrails";
 import { drawInspectorFiller } from "./drawInspectorFiller";
 import { drawInspectorPass } from "./drawInspectorPass";
 import { dropInspectorTrails } from "./dropInspectorTrails";
@@ -258,7 +260,10 @@ export function mountInspectorScene(
           instance,
         );
         if (!first.success) {
-          report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
+          report.error(
+            first.errors.map(({ reason }) => reason).join("\n"),
+            first.errors,
+          );
           instance.dispose();
           return;
         }
@@ -728,6 +733,7 @@ export function mountInspectorScene(
           now.error = null;
           report.error(null);
         }
+        report.frame?.(snapshot.seconds);
         return;
       }
       const authoredDiagnostics: IAutoMovieInspectionDiagnostics | undefined =
@@ -737,6 +743,7 @@ export function mountInspectorScene(
           "viewer",
           undefined,
           isInspectorTransitionByShot({ shown: layer }),
+          wanted.inspection.collisions,
         );
       // The subject's own values are read with the scene as placed and told with its picture.
       const values: IAutoMovieViewerInspectorScene.IValue[] =
@@ -805,24 +812,26 @@ export function mountInspectorScene(
           now.dirty = true;
         }
       }
-      const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
-        AutoMovieRenderDraw.reportMarkFindings(
-          authoredDiagnostics,
-          props.name,
-          { filmTime: snapshot.seconds },
-          markFindings,
-        );
-
       // The pictures of one view share its camera.
       const viewed: Map<string, IViewed> = new Map();
+      const viewFindings: IAutoMovieConstraintError[] = [];
       for (const cell of cells)
         if (!viewed.has(cell.view))
           attempt(now, cell, (): void => {
             viewed.set(
               cell.view,
-              viewCamera(now, snapshot.seconds, cell, "shown"),
+              viewCamera(now, snapshot.seconds, cell, "shown", (finding): void => {
+                viewFindings.push(finding);
+              }),
             );
           });
+      const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
+        AutoMovieRenderDraw.reportMarkFindings(
+          authoredDiagnostics,
+          props.name,
+          { filmTime: snapshot.seconds },
+          [...viewFindings, ...markFindings],
+        );
       const cameras: readonly THREE.Camera[] = [...viewed.values()].map(
         ({ camera }: IViewed): THREE.Camera => camera,
       );
@@ -830,10 +839,23 @@ export function mountInspectorScene(
         ? null
         : pickPoints(now, snapshot, cameras, trailMarks);
       const legends: (readonly IAutoMovieInspectionLegendEntry[])[] = [];
+      const costs: (readonly IAutoMovieRenderCost[])[] = [];
       for (const pass of new Set(cells.map((cell) => cell.pass)))
         for (const cell of cells)
           if (cell.pass === pass)
-            attempt(now, cell, (): void => paintCell(cell));
+            attempt(now, cell, (): void => {
+              // Only stated limits have a picture measured.
+              if (fine || instance.costLimits === undefined || now.compositor === null)
+                paintCell(cell);
+              else
+                costs.push(
+                  AutoMovieRenderBudgetPreflight.measurePicture({
+                    renderer: now.compositor,
+                    scene: instance.scene,
+                    draw: (): void => paintCell(cell),
+                  }).costs,
+                );
+            });
       // The pass an inspection failed in left the scene as placed.
       if (now.inspected === undefined) now.lifted = true;
       if (now.cells.every((cell) => cell.error !== null))
@@ -924,9 +946,19 @@ export function mountInspectorScene(
       );
       if (renamed) report.legend(joinInspectorLegends(legends));
       for (const value of values) report.value?.(value);
-      if (diagnostics !== undefined) {
-        observeInspectorDiagnostics(diagnosticLog, diagnostics, snapshot);
-        report.diagnostics?.(diagnostics);
+      const told: IAutoMovieInspectionDiagnostics | undefined =
+        costs.length === 0
+          ? diagnostics
+          : AutoMovieRenderBudgetPreflight.tellCosts(
+              diagnostics,
+              props.name,
+              { filmTime: snapshot.seconds },
+              costs,
+              instance.costLimits!,
+            );
+      if (told !== undefined) {
+        observeInspectorDiagnostics(diagnosticLog, told, snapshot);
+        report.diagnostics?.(told);
       }
       reportInspectorLabels({ now, report, playing: snapshot.playing });
       if (picks !== null) {
@@ -955,6 +987,7 @@ export function mountInspectorScene(
         now.error = null;
         report.error(null);
       }
+      report.frame?.(snapshot.seconds);
     } catch (error) {
       fail(now, snapshot, error);
     }
@@ -966,6 +999,7 @@ export function mountInspectorScene(
     seconds: number,
     cell: Pick<IInspectorCell, "view" | "order">,
     purpose: "shown" | "held",
+    unframed?: (finding: IAutoMovieConstraintError) => void,
   ): IViewed {
     function open(): (typeof now.cameras)[number]["shown"] {
       return {
@@ -980,6 +1014,7 @@ export function mountInspectorScene(
       text: cell.view,
       inspection: now.inspection,
       seconds,
+      ...(unframed === undefined ? {} : { unframed }),
     });
   }
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LACE_UP_SHOE_COLORS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_COLORS";
 import { LACE_UP_SHOE_REFERENCE } from "../../../internal/wearable-geometry/LACE_UP_SHOE_REFERENCE";
 import { LACE_UP_SHOE_UNITS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_UNITS";
 import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/createLaceUpShoeArchetype";
@@ -12,8 +13,8 @@ import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/c
 export namespace AutoMovieArchetypeLaceUpShoe {
   /**
    * Build a shoe resting on its sole at Y=0 with its toe toward +Z. The upper is
-   * hollow from the heel to the toe and open behind the tongue. The `laceLeft`
-   * and `laceRight` circular apertures sit at the upper mouths of the rear
+   * hollow from the heel to the toe and open behind the tongue. The `leftLaceMouth`
+   * and `rightLaceMouth` circular apertures sit at the upper mouths of the rear
    * eyelets. Left is +X.
    *
    * @param params The sole's authored footprint, the shoe's mass, and any of its
@@ -29,29 +30,39 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   }
 
   /**
-   * `laceLeft` and `laceRight` are the two rear eyelet apertures beside the
+   * `leftLaceMouth` and `rightLaceMouth` are the two rear eyelet apertures beside the
    * tongue. `wear` is the heel's seat on the sole, `heelSeat` ahead of the heel's
-   * wall. `opening` is where the foot goes in, level with the collar.
+   * wall. `mouth` is where the foot goes in, level with the collar. `toes` turns
+   * the toe up about the ball, from flat to `toeBend`.
    */
-  export type Affordance = "laceLeft" | "laceRight" | "wear" | "opening";
+  export type Affordance =
+    | "leftLaceMouth"
+    | "rightLaceMouth"
+    | "wear"
+    | "mouth"
+    | "toes";
 
   /** The sole's footprint in metres and the shoe's mass in kilograms. */
   export type FootprintDimension = "length" | "width" | "mass";
 
   /**
-   * The places along and across the sole, metres, each an authored share of the
-   * footprint where the author states none. Lengths along Z start at the sole's
-   * middle.
+   * The places along and across the sole, metres, each an estimated share of
+   * the footprint where the author states none. Lengths along Z start at the
+   * sole's middle.
    *
    * - `heelWidth`, `heelDepth`: the heel's width and how deep it rounds.
    * - `ball`: forward to the widest line, where the toe begins to round.
    * - `vamp`: forward to where the upper closes over the foot.
    * - `railWidth`, `railReach`: a lace rail's width and how far its middle lies
    *   from the shoe's.
+   * - `railEnds`: how much longer a rail is than its row of eyelets.
+   * - `tipWidth`: the upper where it closes at the toe's end.
    * - `tongueWidth`, `tongueLength`: the tongue's.
    * - `eyeletReach`: from the shoe's middle across to an eyelet's.
    * - `eyeletBack`, `eyeletPitch`: back to the rear eyelet, and from one eyelet to
    *   the next.
+   * - `tabWidth`: the tab between a rail and an eyelet; three of the eyelet's wires
+   *   unless stated.
    */
   export type PlaceDimension =
     | "heelWidth"
@@ -60,6 +71,9 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     | "vamp"
     | "railWidth"
     | "railReach"
+    | "railEnds"
+    | "tipWidth"
+    | "tabWidth"
     | "tongueWidth"
     | "tongueLength"
     | "eyeletReach"
@@ -70,7 +84,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   export type Dimension = FootprintDimension | PlaceDimension | keyof IReference;
 
   /**
-   * The sizes in metres that an authored reference fills where none is stated:
+   * The sizes in metres that an estimate fills where none is stated:
    *
    * - `soleThickness`, `wall`, `tongueThickness`: the sole's, the upper's and the
    *   tongue's thickness.
@@ -96,22 +110,42 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     >
   >;
 
-  /** The authored heights, thicknesses and eyelets of a shoe that states none. */
+  /** The estimated heights, thicknesses and eyelets of a shoe that states none. */
   export const REFERENCE: IReference = LACE_UP_SHOE_REFERENCE;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LACE_UP_SHOE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `sole`: the sole.
+   * - `upper`: the upper, the lace rails and the tabs that hold the eyelets.
+   * - `tongue`: the tongue.
+   * - `eyelets`: the eyelets.
+   */
+  export type Colored = "sole" | "upper" | "tongue" | "eyelets";
+
+  /** The authored colors of a lace-up shoe whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LACE_UP_SHOE_COLORS;
+
   /** Where the shoe is declared, its measures and an optional scene identity. */
   export interface IParams
-    extends Record<FootprintDimension, number>,
+    extends
+      Record<FootprintDimension, number>,
       Partial<Record<PlaceDimension | keyof IReference, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Unique scene prop id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How far the toe turns up at the ball, degrees; 60, an estimate, when absent. */
+    readonly toeBend?: number;
 
     /**
      * Pairs of open eyelets, `3` when absent.

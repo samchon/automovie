@@ -11,6 +11,9 @@ export interface IMediumShading<Light extends THREE.Light = THREE.Light> {
   /** The uniforms, one declaration a line. */
   readonly uniforms: string;
 
+  /** Values of the uniforms that the functions declare for all lights at once. */
+  readonly shared?: Readonly<Record<string, unknown>>;
+
   /**
    * Statements that narrow `float near` and `float far`, the metres along the
    * unit ray `ray` from `origin` between which the light can reach. They may

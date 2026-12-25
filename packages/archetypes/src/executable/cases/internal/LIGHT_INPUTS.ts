@@ -1,9 +1,11 @@
+import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
+
 /** Synthetic construction inputs in metres and kilograms for practical-light specimens. */
 export const LIGHT_INPUTS = {
   candle: { kind: "candle", length: 0.255, diameter: 0.022, mass: 0.0645 },
   fireTorch: {
     kind: "fireTorch",
-    length: 20 * 0.0254,
+    length: 20 * AutoMovieArchetypeUnits.INCH,
     diameter: 0.035,
     headDiameter: 0.065,
     mass: 0.235,

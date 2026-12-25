@@ -32,7 +32,10 @@ export function bundledTests(): Vite.Plugin<IBundledTests> {
     if (vitest === undefined) return;
     const esbuild: Esbuild = loadEsbuild(root);
     const added: string[] = [];
-    for (const file of new Set(files.map((name: string): string => path.resolve(name)))) {
+    for (
+      const file of
+      new Set(files.map((name: string): string => path.resolve(name)))
+    ) {
       if (entries.has(file) || !fs.existsSync(file)) continue;
       if (!(await isLoaderBound(esbuild, file))) added.push(file);
     }

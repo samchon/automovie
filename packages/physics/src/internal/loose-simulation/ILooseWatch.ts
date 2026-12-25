@@ -1,3 +1,5 @@
+import type { ILooseRoom } from "./ILooseRoom";
+
 /** Which parts of sheets, volumes and cords may meet for a while. */
 export interface ILooseWatch {
   /** Places of all points when they were searched. */
@@ -11,4 +13,7 @@ export interface ILooseWatch {
 
   /** Numbers of two edges without a common point, one after the other. */
   readonly edges: Uint32Array;
+
+  /** How far points were from the solids. */
+  readonly room: ILooseRoom;
 }

@@ -4,16 +4,15 @@ import type { AutoMovieArchetypeSculptingStand } from "../../models/props/househ
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SCULPTING_STAND_COLORS } from "./SCULPTING_STAND_COLORS";
 import { SCULPTING_STAND_UNITS } from "./SCULPTING_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeSculptingStand.Dimension;
 
-/** The authored law of the lesser size whose author states none. */
+/** The estimated law of the lesser size whose author states none. */
 const LAWS = {
   rimLength: scaled<Dimension>(2 / 7, { dimension: "discDiameter" }),
 } as const;
@@ -26,7 +25,8 @@ export function createSculptingStandArchetype(
   AutoMovieArchetypeSculptingStand.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors, ...fixed } = params;
+  const painted = { ...SCULPTING_STAND_COLORS, ...colors };
   const height = { dimension: "height" } as const;
   const discDiameter = { dimension: "discDiameter" } as const;
   const discThickness = { dimension: "discThickness" } as const;
@@ -41,7 +41,7 @@ export function createSculptingStandArchetype(
       units: SCULPTING_STAND_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, LAWS),
+      laws: LAWS,
       limits: {
         ...authoredLimits<Dimension>(SCULPTING_STAND_UNITS, {
           height: "The disc's top stands where the hands work.",
@@ -52,7 +52,7 @@ export function createSculptingStandArchetype(
           baseThickness: "The base is a plate.",
           mass: "The stand weighs something.",
         }),
-        ...statedLimits<Dimension>(fixed, SCULPTING_STAND_UNITS, {
+        ...authoredLimits<Dimension>(SCULPTING_STAND_UNITS, {
           rimLength: "The fingers take a run of the disc's edge.",
         }),
       },
@@ -63,14 +63,9 @@ export function createSculptingStandArchetype(
           reason: "The column rises between the base and the disc.",
         },
         {
-          terms: { discDiameter: 1, columnDiameter: -1 },
-          minimum: 0,
-          reason: "The disc's edge lies clear of the column.",
-        },
-        {
           terms: { discDiameter: 1, rimLength: -1 },
           minimum: 0,
-          reason: "The run for the fingers is no longer than the disc is wide.",
+          reason: "The fingers' run lies on the disc's edge.",
         },
       ],
     },
@@ -83,7 +78,7 @@ export function createSculptingStandArchetype(
           radius: scaled<Dimension>(0.5, { dimension: "baseDiameter" }),
           height: baseThickness,
         },
-        color: "#3f454b",
+        color: painted.base,
       },
       {
         id: "column",
@@ -95,7 +90,7 @@ export function createSculptingStandArchetype(
             sum(discThickness, baseThickness),
           ),
         },
-        color: "#5b6168",
+        color: painted.column,
       },
       {
         id: "disc",
@@ -104,7 +99,7 @@ export function createSculptingStandArchetype(
           radius: scaled<Dimension>(0.5, discDiameter),
           height: discThickness,
         },
-        color: "#a9784a",
+        color: painted.disc,
         surface: "wood",
       },
     ],
@@ -125,7 +120,8 @@ export function createSculptingStandArchetype(
     joints: [
       {
         id: "turn",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { part: "column", align: { y: "max" } },
         carries: ["disc"],
         strength: FREE_AXLE,
@@ -135,19 +131,17 @@ export function createSculptingStandArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "disc", align: { y: "max" } },
       },
       {
-        id: "rim",
-        kind: "handle",
+        id: "edge",
         symmetry: "none",
         at: {
           part: "disc",
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: discThickness,
         length: { dimension: "rimLength" },
       },

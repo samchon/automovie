@@ -9,6 +9,8 @@ test("linear colours of the mouth return the measured CIELAB means", (): void =>
     "human.enamel": [85.3, -1.5, 16.3],
     "human.gingiva": [50.6, 24.2, 15.2],
     "human.tongue": [53.31, 20.63, 7.6],
+    // The lining takes the gums' colour.
+    "human.mucosa": [50.6, 24.2, 15.2],
   };
   assert.deepEqual(HUMAN_MOUTH_MATERIALS.map(({ id }): string => id), Object.keys(measured));
   for (const { id, baseColor } of HUMAN_MOUTH_MATERIALS) {

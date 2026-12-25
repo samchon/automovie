@@ -5,7 +5,10 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
  * through -Z. The three other quarters are exact turns of the first, so the four
  * axis points are exact.
  */
-export function circleControls(arcs: number, handle: number): [number, number][] {
+export function circleControls(
+  arcs: number,
+  handle: number,
+): [number, number][] {
   const quarter: [number, number][] = [];
   for (let arc: number = 0; arc < arcs; ++arc) {
     const [x, z]: [number, number] = circlePoint(arc / arcs);

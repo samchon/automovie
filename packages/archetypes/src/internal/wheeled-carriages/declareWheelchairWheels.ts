@@ -14,26 +14,20 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 import type { measureWheelchair } from "./measureWheelchair";
 
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
-
-/** Stays that hold a handrim to its wheel. */
-const STAYS: number = 6;
-
 /**
  * The two spoked rear wheels. A self-propelled chair's handrim is a hoop on short
  * stays from the wheel's rim, clear of it by a hand's fingers, and turns with it.
  *
  * @param at The chair's shared places.
  * @param rims Whether each wheel has a handrim.
- * @param spokes How many spokes each wheel has.
+ * @param counts How many spokes each wheel has, and how many stays hold a handrim to it.
  * @param locks Whether a lock can hold each wheel, which then turns freely only
  *   while it is off.
  */
 export function declareWheelchairWheels(
   at: ReturnType<typeof measureWheelchair>,
   rims: boolean,
-  spokes: number,
+  counts: Readonly<Record<"wheel" | "rim", number>>,
   locks: boolean,
 ): IWheelchairFittings & {
   repeats: NonNullable<
@@ -44,7 +38,10 @@ export function declareWheelchairWheels(
   const tyreDepth = quantity<Dimension>("tyreDepth");
   const wheelRim = quantity<Dimension>("wheelRim");
   const rimTube: Bind<number> = scaled(0.5, quantity<Dimension>("rimTube"));
-  const rimRadius: Bind<number> = scaled(0.5, quantity<Dimension>("rimDiameter"));
+  const rimRadius: Bind<number> = scaled(
+    0.5,
+    quantity<Dimension>("rimDiameter"),
+  );
   // The middle of the wheel's rim from its axle, and of the hoop from its tyre's.
   const root: Bind<number> = difference(
     at.wheel,
@@ -54,7 +51,7 @@ export function declareWheelchairWheels(
     scaled(0.5, tyreWidth),
     sum(quantity<Dimension>("rimGap"), rimTube),
   );
-  const alloy = { color: "#b9bcc0", density: MATERIAL_DENSITIES.aluminium };
+  const alloy = { color: "alloy", density: MATERIAL_DENSITIES.aluminium };
   const sides = WHEELCHAIR_SIDES.map(({ side, sign }) => {
     const id = `wheel-${side}`;
     const place = {
@@ -74,12 +71,16 @@ export function declareWheelchairWheels(
         hubLength: quantity<Dimension>("hubLength"),
         axle: scaled(0.5, quantity<Dimension>("axleDiameter")),
         spoke: scaled(0.5, quantity<Dimension>("spokeDiameter")),
-        spokes,
+        spokes: counts.wheel,
       },
       finish: {
-        tyre: { color: "#22262b", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
+        tyre: {
+          color: "rubber",
+          density: MATERIAL_DENSITIES.rubber,
+          surface: "rubber",
+        },
         rim: alloy,
-        spoke: { color: "#b9bcc0", density: MATERIAL_DENSITIES.steel },
+        spoke: { color: "alloy", density: MATERIAL_DENSITIES.steel },
       },
     });
     return { side, sign, id, place, wheel };
@@ -100,12 +101,19 @@ export function declareWheelchairWheels(
               ...alloy,
               shape: {
                 type: "strut" as const,
-                radius: scaled(0.5, rimTube),
+                radius: scaled(0.5, quantity<Dimension>("rimStay")),
                 from: { part: null, offset: { x: root, y: scaled(sign / 2, tyreWidth) } },
                 to: { part: null, offset: { x: rimRadius, y: scaled(sign, out) } },
               },
             },
           ]
+        : []),
+    ]),
+    fits: sides.flatMap(({ side, id, wheel }) => [
+      ...wheel.fits,
+      // A hoop's stays run from the wheel's rim into the hoop.
+      ...(rims
+        ? [{ parts: [id, `${id}-rim`, `handrim-${side}`, `handrim-${side}-stay`], depth: rimTube }]
         : []),
     ]),
     connections: sides.flatMap(({ side, sign, id, wheel }) => [
@@ -127,7 +135,7 @@ export function declareWheelchairWheels(
               parts: [`handrim-${side}-stay`],
               at: { part: id },
               course: { type: "circle" as const },
-              count: STAYS,
+              count: counts.rim,
             },
           ]
         : []),
@@ -135,14 +143,14 @@ export function declareWheelchairWheels(
     joints: touching(sides.flatMap(({ side, sign, place, wheel }) => [
       {
         id: `${side}Spin` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at: place,
         carries: [
           ...wheel.moving,
           ...(rims
             ? [
                 `handrim-${side}`,
-                ...Array.from({ length: STAYS }, (_, k) => `handrim-${side}-stay-${k}`),
+                ...Array.from({ length: counts.rim }, (_, k) => `handrim-${side}-stay-${k}`),
               ]
             : []),
         ],
@@ -156,7 +164,7 @@ export function declareWheelchairWheels(
             {
               // The hoop a hand turns, which goes round with the wheel.
               id: `${side}Rim` as const,
-              kind: "wheel" as const,
+              kind: "hinge" as const,
               at: {
                 part: `handrim-${side}`,
                 axes: "model" as const,
@@ -166,7 +174,6 @@ export function declareWheelchairWheels(
                 },
               },
               carries: [],
-              grip: "power" as const,
               aperture: quantity<Dimension>("rimTube"),
               radius: rimRadius,
             },
@@ -176,3 +183,6 @@ export function declareWheelchairWheels(
     sites: [],
   };
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;

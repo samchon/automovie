@@ -5,6 +5,15 @@ export interface IHumanHairShade {
   /** Share of the sky's light, point by point, from zero to one. */
   readonly sky: Float32Array;
 
+  /**
+   * Share of the sky's light at any place in the hair, by the same law as `sky`.
+   *
+   * @param x Forward place, figure metres.
+   * @param y Upward place, figure metres.
+   * @param z Rightward place, figure metres.
+   */
+  readonly open: (x: number, y: number, z: number) => number;
+
   /** Slope of the hair's density toward its open side, three numbers per point. */
   readonly tilts: Float32Array;
 

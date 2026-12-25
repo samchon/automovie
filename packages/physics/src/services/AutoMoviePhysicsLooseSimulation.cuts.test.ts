@@ -24,7 +24,7 @@ describe("Cords that are cut", (): void => {
       rest: Float64Array.from({ length: 33 }, (_, k) => (k % 3 === 1 ? -(k - 1) / 30 : 0)), fixed: [{ link: "root", points: Uint32Array.of(0) }],
     };
     const rig: IAutoMovieResolvedRig = {
-      rig: { type: "rig", id: "one", location: { file: "cord.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }], loose: [cord] },
+      rig: { type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }], loose: [cord] },
       digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
     };

@@ -58,14 +58,8 @@ describe("focusRenderInspection", (): void => {
     );
   });
 
-  test("refuses a focus that frames nothing", (): void => {
-    assert.throws(
-      (): unknown => focusRenderInspection({ focus: { type: "pattern", pattern: "zzz" }, objects, marks }),
-      { message: 'Inspection focus "zzz" matches nothing drawn' },
-    );
-    assert.throws(
-      (): unknown => focusRenderInspection({ focus: { type: "flagged" }, objects, marks: [note] }),
-      { message: "Inspection focus @flagged has nothing to frame: no mark is flagged" },
-    );
+  test("gives no box for a focus that frames nothing", (): void => {
+    assert.equal(focusRenderInspection({ focus: { type: "pattern", pattern: "zzz" }, objects, marks }), null);
+    assert.equal(focusRenderInspection({ focus: { type: "flagged" }, objects, marks: [note] }), null);
   });
 });

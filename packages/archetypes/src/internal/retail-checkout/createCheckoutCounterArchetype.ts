@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { touching } from "../contact-surfaces/touching";
+import { RETAIL_CHECKOUT_COLORS } from "./RETAIL_CHECKOUT_COLORS";
 import { drawRetailCheckout } from "./drawRetailCheckout";
 
 /** A retail checkout counter with belt, scanner glass, customer ledge and bagging hook. */
@@ -12,6 +13,7 @@ export function createCheckoutCounterArchetype(
   AutoMovieArchetypeRetailCheckout.Affordance,
   AutoMovieArchetypeRetailCheckout.Dimension
 > {
+  const painted = { ...RETAIL_CHECKOUT_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
@@ -29,7 +31,11 @@ export function createCheckoutCounterArchetype(
   const baggingReach = { dimension: "baggingReach" } as const;
   const baggingRadius = { dimension: "baggingRadius" } as const;
   const halfLength = { operator: "/", left: length, right: 2 } as const;
-  const halfWire = { operator: "/", left: { dimension: "wireDiameter" }, right: 2 } as const;
+  const halfWire = {
+    operator: "/",
+    left: { dimension: "wireDiameter" },
+    right: 2,
+  } as const;
   const beltRadius = { operator: "/", left: beltThickness, right: 2 } as const;
   const beltRun = {
     operator: "-",
@@ -37,7 +43,11 @@ export function createCheckoutCounterArchetype(
     right: beltRadius,
   } as const;
   const plateTop = { operator: "-", left: height, right: inlayProud } as const;
-  const plateBottom = { operator: "-", left: plateTop, right: topThickness } as const;
+  const plateBottom = {
+    operator: "-",
+    left: plateTop,
+    right: topThickness,
+  } as const;
   const hookY = {
     operator: "-",
     left: { operator: "-", left: plateBottom, right: baggingRadius },
@@ -73,7 +83,7 @@ export function createCheckoutCounterArchetype(
           height: toeKick,
           depth: { operator: "-", left: depth, right: { operator: "*", left: 2, right: toeRecess } },
         },
-        color: "#4a4d52",
+        color: painted.plinth,
       },
       {
         id: "body",
@@ -83,12 +93,12 @@ export function createCheckoutCounterArchetype(
           height: { operator: "-", left: plateBottom, right: toeKick },
           depth,
         },
-        color: "#9aa0a6",
+        color: painted.body,
       },
       {
         id: "top",
         shape: { type: "box", width: length, height: topThickness, depth },
-        color: "#b8bcc2",
+        color: painted.top,
       },
       {
         id: "belt",
@@ -111,7 +121,7 @@ export function createCheckoutCounterArchetype(
           depth: beltWidth,
         },
         surface: "rubber",
-        color: "#2f3236",
+        color: painted.belt,
       },
       {
         id: "scanner-bed",
@@ -122,7 +132,7 @@ export function createCheckoutCounterArchetype(
           depth: scannerWidth,
         },
         surface: "glass",
-        color: "#7ea2b3",
+        color: painted.scannerBed,
       },
       {
         id: "ledge",
@@ -133,7 +143,7 @@ export function createCheckoutCounterArchetype(
           depth: ledgeDepth,
         },
         surface: "wood",
-        color: "#b08a60",
+        color: painted.ledge,
       },
       {
         id: "bagging-hook",
@@ -152,9 +162,11 @@ export function createCheckoutCounterArchetype(
           ],
         },
         surface: "steel",
-        color: "#c0c4ca",
+        color: painted.hook,
       },
     ],
+    // The belt is let into the top plate.
+    fits: [{ parts: ["top", "belt"], depth: beltThickness }],
     connections: [
       {
         parent: { part: null },
@@ -186,11 +198,16 @@ export function createCheckoutCounterArchetype(
         child: { part: "ledge", align: { x: "center", y: "max", z: "min" } },
       },
     ],
+    relations: [
+      { type: "on", things: ["scanner-bed"], of: "top" },
+      { type: "on", things: ["ledge"], of: "body" },
+      // The belt is let into the top plate alone.
+      { type: "apart", things: ["belt"], from: ["body"] },
+    ],
     stands: true,
     sites: touching([
       {
         id: "belt",
-        kind: "surface",
         at: {
           part: "belt",
           align: { x: "center", y: "max", z: "center" },
@@ -202,7 +219,6 @@ export function createCheckoutCounterArchetype(
       },
       {
         id: "scannerBed",
-        kind: "surface",
         at: {
           part: "scanner-bed",
           align: { x: "center", y: "max", z: "center" },
@@ -214,7 +230,6 @@ export function createCheckoutCounterArchetype(
       },
       {
         id: "baggingHook",
-        kind: "hook",
         at: {
           part: "bagging-hook",
           axes: "model",
@@ -224,7 +239,6 @@ export function createCheckoutCounterArchetype(
       },
       {
         id: "customerLedge",
-        kind: "surface",
         at: {
           part: "ledge",
           align: { x: "center", y: "max", z: "center" },

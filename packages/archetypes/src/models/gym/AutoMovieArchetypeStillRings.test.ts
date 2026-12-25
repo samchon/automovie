@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeStillRings } from "./AutoMovieArchetypeStillRings";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeStillRings.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.rings;
 /** An author's own low frame for a training hall. */
 const low = {
@@ -20,7 +19,7 @@ const low = {
 
 describe("AutoMovieArchetypeStillRings", (): void => {
   test("builds the frame at an author's own sizes and hangs both rings from its beam", (): void => {
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeStillRings.create({ location, ...low }));
+    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...low }));
     const beam = archetypeExtent(reader, "y", ["beam"]);
     assertNear(beam.low, 4.8, "the pivots' height");
     assertNear(beam.size, 0.14, "beam height");
@@ -40,7 +39,7 @@ describe("AutoMovieArchetypeStillRings", (): void => {
 
   test("swings one ring sideways and turns it round while the other stays", (): void => {
     for (const [params, seed] of [[gym, 1], [low, undefined]] as const) {
-      const { reader, site } = prepareArchetype(AutoMovieArchetypeStillRings.create({ location, ...params }, seed));
+      const { reader, site } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...params }, seed));
       const pivot = site("leftPivot");
       const rest = site("leftGrip");
       const other = site("rightGrip");
@@ -60,8 +59,8 @@ describe("AutoMovieArchetypeStillRings", (): void => {
   });
 
   test("lets a ring swing and sway as far as its author states", (): void => {
-    const { joints } = AutoMovieArchetypeStillRings.create({ location, ...low, swing: 60, sway: 25 });
-    const { model } = prepareArchetype(AutoMovieArchetypeStillRings.create({ location, ...low, swing: 60, sway: 25 }));
+    const { joints } = AutoMovieArchetypeStillRings.create({ ...low, swing: 60, sway: 25 });
+    const { model } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...low, swing: 60, sway: 25 }));
     const size = model.dimensions as Record<string, number>;
     assertNear(size.swing!, 60, "swing");
     assertNear(size.sway!, 25, "sway");
@@ -71,14 +70,14 @@ describe("AutoMovieArchetypeStillRings", (): void => {
         assert.deepEqual("travel" in joint && joint.travel, { dimension }, joint.id);
       }
     assertArchetypeFault(
-      AutoMovieArchetypeStillRings.create({ location, ...low, swing: 120 }),
+      AutoMovieArchetypeStillRings.create({ ...low, swing: 120 }),
       /stays below the beam/,
     );
   });
 
   test("reports a ring without a weight", (): void => {
     assertArchetypeFault(
-      AutoMovieArchetypeStillRings.create({ location, ...low, ringMass: 0 }),
+      AutoMovieArchetypeStillRings.create({ ...low, ringMass: 0 }),
       /One wooden ring/,
     );
   });

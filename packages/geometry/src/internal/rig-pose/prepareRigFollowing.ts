@@ -1,0 +1,106 @@
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieRigPose,
+} from "@automovie/interface";
+
+import { AutoMovieGeometryRigidTransform } from "../../math/algebra/AutoMovieGeometryRigidTransform";
+import type { INumberedRig } from "./INumberedRig";
+import type { IPosedRig } from "./IPosedRig";
+import type { IRigPoser } from "./IRigPoser";
+import { linkPlace } from "./linkPlace";
+import { linkTurn } from "./linkTurn";
+import { listRigFollowers } from "./listRigFollowers";
+import { placeLinks } from "./placeLinks";
+import { prepareJointValues } from "./prepareJointValues";
+
+/**
+ * Let a drawn rig follow another rig of the same body, such as the one that a staging moves.
+ *
+ * Links with the same id are the same link, and channels with the same id the same channel. The
+ * frames of a shared link need not agree: the drawn one keeps the offset that it has at rest from
+ * the other one. The values of its joint are read off its place, so the two joints need not have
+ * the same axes, and what the drawn rig alone has follows from them.
+ *
+ * A shared link stands where the other rig puts it. The exception is one whose joint turns or
+ * slides here by an axis that follows others and that the other rig does not have, such as a jaw
+ * which one rig only opens and the other one also pushes aside by a channel. It is placed by its
+ * values, the read ones with the followed one, and so is every link that hangs on it.
+ *
+ * @param lead The other rig with its places at rest, where the drawn one rests, both in the frame
+ *   of the model.
+ * @returns What poses the drawn rig from a pose of the other one in that same frame.
+ */
+export function prepareRigFollowing(
+  poser: IRigPoser,
+  lead: { readonly rig: Pick<INumberedRig, "links" | "coordinates">; readonly rest: Pick<IPosedRig, "frames"> },
+): (posed: IPosedRig) => IPosedRig {
+  const { rig, rest } = poser;
+  const numbers: ReadonlyMap<string, number> = new Map(
+    lead.rig.links.map(({ id }, index) => [id, index]),
+  );
+  const shared = rig.links.flatMap(({ id }, link) => {
+    const number: number | undefined = numbers.get(id);
+    if (number === undefined) return [];
+    const offset: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareRelative(
+      frameOf(lead.rest.frames, number),
+    )(frameOf(rest.frames, link));
+    return [{ id, link, number, offset }];
+  });
+  const valuesOf: ReturnType<typeof prepareJointValues> = prepareJointValues(rig);
+  const own: ReadonlySet<number> = listOwnPlaced();
+  const channels = lead.rig.coordinates.flatMap(({ of, motion }, number) => {
+    if (motion !== "channel") return [];
+    const same: number = rig.coordinates.findIndex(
+      (one) => one.motion === "channel" && one.of === of,
+    );
+    return same < 0 ? [] : [{ number, same }];
+  });
+  const frames: Float64Array = new Float64Array(rest.frames.length);
+
+  return ({ values, frames: moved }) => {
+    const led = shared.map(({ id, link, number, offset }) => ({
+      id,
+      link,
+      place: AutoMovieGeometryRigidTransform.prepareCompose(frameOf(moved, number))(offset),
+    }));
+    frames.set(rest.frames);
+    placeLinks(
+      rig, rest.values, frames, 0, rig.links.length - 1, null,
+      new Map(led.map(({ id, place }) => [id, place])),
+    );
+    return poser.pose(
+      {
+        root: null,
+        values: [
+          ...channels.map(({ number, same }) => valueOf(same, values[number]!)),
+          ...shared.flatMap(({ link }) =>
+            valuesOf(link, frames).map(([number, value]) => valueOf(number, value)),
+          ),
+        ],
+      },
+      new Map(led.flatMap(({ id, link, place }) => own.has(link) ? [] : [[id, place]])),
+    );
+  };
+
+  /** The links that this rig places by its own values, with all that hang on them. */
+  function listOwnPlaced(): ReadonlySet<number> {
+    const found: Set<number> = new Set();
+    const followers: ReadonlySet<number> = new Set(listRigFollowers(rig, new Set()));
+    rig.links.forEach(({ parent, first, count }, link): void => {
+      if (found.has(parent) || rig.coordinates.slice(first, first + count).some(
+        ({ of, axis }, index) => followers.has(first + index) &&
+          !lead.rig.coordinates.some((one) => one.of === of && one.axis === axis),
+      )) found.add(link);
+    });
+    return found;
+  }
+
+  function valueOf(number: number, value: number): IAutoMovieRigPose.IValue {
+    const { of, axis } = rig.coordinates[number]!;
+    return { coordinate: axis === null ? { of } : { of, axis }, value };
+  }
+}
+
+function frameOf(frames: ArrayLike<number>, link: number): IAutoMovieRigidTransform {
+  return { position: linkPlace(frames, link), rotation: linkTurn(frames, link) };
+}

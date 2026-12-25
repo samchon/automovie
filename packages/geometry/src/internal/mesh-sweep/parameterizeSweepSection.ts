@@ -4,6 +4,8 @@ import type {
   IAutoMovieSweepSectionRadial,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -51,8 +53,8 @@ export function parameterizeSweepSection(
         const p: number = 2 * Math.PI * (t - Math.floor(t));
         const q: number = Math.min(3, Math.floor(p / (Math.PI / 2)));
         const power: number = powers[q]!;
-        const c: number = Math.cos(p);
-        const s: number = Math.sin(p);
+        const c: number = cosBinary64(p);
+        const s: number = sinBinary64(p);
         const a: number = c >= 0 ? section.right : section.left;
         const b: number = s >= 0 ? section.up : section.down;
         return {

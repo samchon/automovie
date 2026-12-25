@@ -19,4 +19,7 @@ export interface ISweptLinks {
    * second in world axes, or `null` when the pose has no speeds.
    */
   readonly velocities: Float64Array | null;
+
+  /** Links that came off. Each stands by itself, and no freedom of the body carries it. */
+  readonly parted: ReadonlySet<number>;
 }

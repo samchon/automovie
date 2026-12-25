@@ -41,7 +41,9 @@ export function classifyUnusedFiles(
   for (let size: number = -1; size !== gone.size; ) {
     size = gone.size;
     for (const file of dependents)
-      if ((imports.get(file) ?? []).some((target: string): boolean => gone.has(target)))
+      if (
+        (imports.get(file) ?? []).some((target: string): boolean => gone.has(target))
+      )
         gone.add(file);
   }
   return {

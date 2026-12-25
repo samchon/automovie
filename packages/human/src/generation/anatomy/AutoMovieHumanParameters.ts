@@ -1,17 +1,20 @@
 import type {
+  AutoMovieHumanSex,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanPose,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { HumanMeasureName } from "../../internal/measure-estimate/HumanMeasureName";
+import { createHumanPerson } from "../../internal/measure-estimate/createHumanPerson";
 import { admitHumanParameters } from "../../internal/parameter-resolution/admitHumanParameters";
 import { decodeHumanParameters } from "../../internal/parameter-resolution/decodeHumanParameters";
 import { estimateHumanBody } from "../../internal/parameter-resolution/estimateHumanBody";
 import { listHumanParameterLimits } from "../../internal/parameter-resolution/listHumanParameterLimits";
+import { listHumanParameterUnits } from "../../internal/parameter-resolution/listHumanParameterUnits";
 import { replayHumanParameters } from "../../internal/parameter-resolution/replayHumanParameters";
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
@@ -19,56 +22,76 @@ import { restoreHumanParameters } from "../../internal/parameter-resolution/rest
 
 /** Human observations, neutral identity and survey inference before surface generation. */
 export namespace AutoMovieHumanParameters {
+  /** Few measures that make a person. All others are the most likely ones under these. */
+  export interface IRecord {
+    readonly sex: AutoMovieHumanSex;
+
+    /** Measures as they were taken, in millimetres, and the mass in kilograms, which the whole body then shows. */
+    readonly measures?: Readonly<Partial<Record<HumanMeasureName, number>>>;
+
+    /**
+     * Share of all people of the sex that lie under this person, above 0 and below 1. Each
+     * holds among those who have the measures before it, so `{ stature: 0.05, mass: 0.5 }` is
+     * a short person of the usual mass for that height.
+     */
+    readonly percentiles?: Readonly<Partial<Record<HumanMeasureName, number>>>;
+
+    /**
+     * Weight on the scale in kilograms. It goes with the person and changes no measure.
+     * Omitted, it is the most likely one.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly massKg?: number;
+
+    /** Share by which the right hand, foot, eye and ear are larger than the left ones. Omitted, both sides are alike. */
+    readonly apart?: number;
+  }
+
+  /** What a `human` declaration states of a person, ready to be spread into it. */
+  export interface IPerson {
+    readonly massKg: number;
+    readonly parameters: IAutoMovieHumanParameters;
+  }
+
+  /**
+   * Complete a person from a few measures or percentiles, such as a woman at the
+   * 5th percentile of the stature.
+   *
+   * The survey is that of {@link estimateBody}: adults of the US Army. A stature of a
+   * child gives the proportions of an adult on the same straight lines.
+   */
+  export function fromRecord(record: IRecord): IPerson {
+    return createHumanPerson(record);
+  }
+
   /** An estimated right-side or whole-body observation in millimetres. */
   export interface IPrediction {
     /** Measurement site and protocol as defined in IAutoMovieHumanBodyAnatomy. */
-    readonly key: Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex" | "stature">;
+    readonly key: Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
     /**
      * Conditional mean in millimetres.
      *
      * @exclusiveMinimum 0
      */
     readonly value: number;
-    /** US Army working database. Each sex has a separate fit. */
-    readonly survey: "ANSUR 1988" | "ANSUR II";
-    /** Source measurement column or difference of columns. */
-    readonly column: string;
     /**
-     * Number of working-database records used for fitting.
-     *
-     * @type int64
-     * @minimum 1
-     */
-    readonly samples: number;
-    /**
-     * Number of held-out predictions inside the size support region.
-     *
-     * @type int64
-     * @minimum 1
-     */
-    readonly validation: number;
-    /**
-     * Ten-fold root mean squared prediction error in millimetres.
+     * Standard deviation of this measure among adults of the same sex with the
+     * same known measures, in millimetres.
      *
      * @minimum 0
      */
-    readonly rmseMm: number;
-    /**
-     * Empirical 95th percentile of absolute prediction error in millimetres.
-     *
-     * @minimum 0
-     */
-    readonly p95Mm: number;
+    readonly deviationMm: number;
   }
 
   /** A field for which no supported estimate was available. */
   export interface IUnresolved {
     readonly key: keyof IAutoMovieHumanBodyAnatomy;
-    /** Missing model or covariates, survey limits or disagreement. */
-    readonly reason: "unmodelled" | "covariates" | "age" | "size" | "conflict";
+    /** No survey took it, sex or covariates are missing, or an observation contradicts it. */
+    readonly reason: "unmodelled" | "covariates" | "conflict";
   }
 
-  /** Survey observations, prediction evidence and unsupported sites. */
+  /** Survey observations, predictions and sites without one. */
   export interface IBodyEstimate {
     /**
      * Author field names, units and observation protocols.
@@ -88,7 +111,7 @@ export namespace AutoMovieHumanParameters {
     readonly observed: Readonly<IAutoMovieHumanBodyAnatomy>;
     /** Separate covariates used for the fit, or `null` where they could not be read and nothing was estimated. */
     readonly prior: IAutoMovieHumanSurveyPrior | null;
-    /** Per-site estimates, each bound to its survey and validation population. */
+    /** Per-site estimates, each with its deviation. */
     readonly inferred: readonly IPrediction[];
     /** Omitted sites with no usable estimate. */
     readonly missing: readonly IUnresolved[];
@@ -97,24 +120,25 @@ export namespace AutoMovieHumanParameters {
   }
 
   /**
-   * Estimate absent body measures from sex, stature and mass or BMI.
+   * Estimate absent body measures from sex, mass or BMI and every supplied measure.
    *
-   * Uses sex-specific US Army working databases. Age gates eligibility and
-   * does not change the conditional mean. Each model requires an observed
-   * age group and a stature and mass inside the survey support ellipse.
-   * Prediction errors apply to that survey population. They cannot establish
-   * the anatomy of an individual or the accuracy in a different population.
-   * The error summaries pool all eligible sizes within a survey and sex.
-   * The separate fits may mix 1988 and ANSUR II sites. They model no joint
-   * covariance. Only the natural waist and stylion tape bounds and the
-   * posterior crotch subarc are checked across observations and estimates.
+   * The measures of adults vary together, and an absent one is the mean among
+   * people who share the known ones. So any known measure improves the others,
+   * and the estimates of one person belong together. The deviation tells how far
+   * such people lie from the estimate. It holds for the surveyed population of
+   * the US Army and does not establish the anatomy of an individual.
+   *
+   * A measure more than three deviations from the mean of its sex, or an age
+   * outside of 17 to 58 years, is named in a warning and still estimated from.
+   * The natural waist and stylion tape bounds and the posterior crotch subarc
+   * are checked across observations and estimates.
    *
    * Supplied measurements take precedence. Findings follow body declaration
    * order, then age and the selected mass descriptor. A failure still has its
    * estimate: a number outside its range counts as the nearest admitted one, an
    * observation that cannot be read or contradicts an earlier one as missing.
    * Covariates that cannot be read predict nothing, and `prior` is then `null`.
-   * Unsupported estimates remain absent and appear in missing.
+   * A measure that no survey took remains absent and appears in missing.
    */
   export function estimateBody(
     standard: IAutoMovieHumanBodyAnatomy,
@@ -152,16 +176,14 @@ export namespace AutoMovieHumanParameters {
 
   /** Author observations and their interpretation under one survey policy. */
   export interface IResolution {
-    /** Save author.identity and estimate.identity to replay without pose. */
+    /** Save author.identity and estimate.identity to replay. */
     readonly author: IAdmission;
     /** Observed body sites, prediction errors and unresolved sites. */
     readonly estimate: IBodyEstimate;
     /** Neutral input with accepted predictions added at missing body sites. */
-    readonly parameters: Readonly<Omit<IAutoMovieHumanParameters, "pose">>;
+    readonly parameters: Readonly<IAutoMovieHumanParameters>;
     /** Body resolver defaults fill remaining gaps only in this projection. */
     readonly measures: Readonly<IAutoMovieHumanBodyMeasures>;
-    /** Detached clinical channels, absent when no pose was requested. */
-    readonly pose?: Readonly<IAutoMovieHumanPose>;
   }
 
   /**
@@ -169,13 +191,11 @@ export namespace AutoMovieHumanParameters {
    *
    * Supplied body observations override the estimates of {@link estimateBody}.
    * Head, extremities, appearance and pigmentation retain their own fields.
-   * Pose uses nominal joint ranges and the jaw and tongue input domains.
-   * Person-specific jaw trajectories require a registered rig.
    *
-   * Findings follow body, prior, remaining neutral groups and pose, then
-   * undeclared top-level fields. A failure still has its resolution, mended as
+   * Findings follow body, prior and the remaining groups, then undeclared
+   * top-level fields. A failure still has its resolution, mended as
    * {@link admit} and {@link estimateBody} describe.
-   * To repeat neutral resolution, pass both identities to {@link replay}.
+   * To repeat a resolution, pass both identities to {@link replay}.
    */
   export function resolve(
     parameters: IAutoMovieHumanParameters,
@@ -190,7 +210,7 @@ export namespace AutoMovieHumanParameters {
    * The caller supplies a well-typed record. Use {@link decode} for
    * external documents whose field types and categories are unknown.
    *
-   * Reports pose, measurements outside their domains and contradictory
+   * Reports measurements outside their domains and contradictory
    * observations at shared sites. Findings follow field declaration order and
    * then undeclared keys in UTF-16 order within each group. Construction may
    * impose further constraints. No priors or meshes are evaluated.
@@ -210,16 +230,29 @@ export namespace AutoMovieHumanParameters {
   }
 
   /**
-   * List the smallest and largest value that {@link admit} accepts for each
-   * numeric field, in the unit of the field.
+   * List the smallest and largest value of each numeric field whose meaning
+   * bounds it, such as an angle or a share. A length has no such limit: every
+   * positive one is admitted, and {@link resolve} warns of an unusual one.
    *
    * @param group Path of a group, such as `"head"`. Its fields are then named
-   *   from there, such as `"face.mouth.width"`. Omit it for all fields.
+   *   from there, such as `"face.nose.nostrilAngle"`. Omit it for all fields.
    */
   export function limits(
     group: string = "",
   ): Readonly<Record<string, { readonly minimum: number; readonly maximum: number }>> {
     return listHumanParameterLimits(group);
+  }
+
+  /**
+   * List the unit of each length, angle and index. A field without
+   * an entry, such as a density, names its unit in its own description.
+   *
+   * @param group Path of a group, as {@link limits} takes it.
+   */
+  export function units(
+    group: string = "",
+  ): Readonly<Record<string, "millimetre" | "degree" | "percent" | "ratio">> {
+    return listHumanParameterUnits(group);
   }
 
   /**

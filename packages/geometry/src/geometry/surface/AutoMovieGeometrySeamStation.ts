@@ -1,4 +1,3 @@
-
 import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
 import { readLoftSeamCurvatures } from "../../internal/loft/loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../../internal/loft/loftSeamSpline/readLoftSeamSlopes";

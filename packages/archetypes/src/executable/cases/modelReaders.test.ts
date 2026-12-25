@@ -5,7 +5,7 @@ import { MUG_INPUTS } from "./internal/MUG_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
@@ -24,11 +24,11 @@ function impact(declaration: IAutoMovieModelDeclaration) {
 }
 
 function bottle(fill: number) {
-  return impact(AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 25, column: 17 },  ...impactBottle(fill) }));
+  return impact(AutoMovieArchetypeDrinkware.create({ ...impactBottle(fill) }));
 }
 
 function door() {
-  return impact(AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 29, column: 17 },  hinge: "right", hardware: "lever", kind: "hinged" }, 31));
+  return impact(AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 31));
 }
 
 function strike({ reader }: ReturnType<typeof impact>, energy: number, z = 2) {
@@ -72,8 +72,8 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
   // the fracture energy of a full half-litre specimen.
   for (const subject of [
     bottle(0.5),
-    impact(AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 73, column: 12 },  ...MUG_INPUTS })),
-    impact(AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 74, column: 12 },
+    impact(AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS })),
+    impact(AutoMovieArchetypeDrinkware.create({
       kind: "beerBottle", model: "oi30416", wall: 0.0025, neckHeight: 0.06,
       fill: 1, fullContents: 0.33,
     })),
@@ -83,7 +83,6 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
 function stockBow() {
   return requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBow.create({
-      location: { file: "src/executable/cases/modelReaders.test.ts", line: 83, column: 5 },
       kind: "crossbow", triggerTravel: 0.004, spanning: "cranequin",
     }, 7),
   ));
@@ -140,7 +139,7 @@ test("both string spans keep their rest lengths as the crank drives the display"
 /** A barrier: one top surface of a stated size and a stated mass. */
 function barrier() {
   return requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeJerseyBarrier.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 134, column: 28 }, length: 3 }, 4)),
+    compiler.model.compile(AutoMovieArchetypeJerseyBarrier.create({ length: 3 }, 4)),
   );
 }
 

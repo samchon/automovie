@@ -54,7 +54,7 @@ describe("delivery decode planning", () => {
   });
 
   test("selects one audio stream and emits floating PCM with timing diagnostics", () => {
-    const args: string[] = planDeliveryAudioDecode("take with sound.mov");
+    const args: string[] = planDeliveryAudioDecode("take with sound.mov", 0);
     assert.deepEqual(args.slice(7), [
       "-i", "take with sound.mov", "-map", "0:a:0", "-vn", "-af",
       "aformat=sample_fmts=flt,ashowinfo", "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1",

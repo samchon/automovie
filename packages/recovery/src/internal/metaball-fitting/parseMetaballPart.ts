@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMetaball,
   IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieMetaball,
 } from "@automovie/interface";
 
 /**

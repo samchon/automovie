@@ -7,9 +7,9 @@ import type {
 import { createNaturalSpline } from "../curve-interpolation/createNaturalSpline";
 import { deriveNaturalSpline } from "../curve-interpolation/deriveNaturalSpline";
 import { evaluateNaturalSpline } from "../curve-interpolation/evaluateNaturalSpline";
+import type { IJoinedLoftSections } from "./IJoinedLoftSections";
 import type { ILoftLoopCurve } from "./ILoftLoopCurve";
 import type { ILoftOutline } from "./ILoftOutline";
-import type { IJoinedLoftSections } from "./IJoinedLoftSections";
 import type { IPreparedLoftLoop } from "./IPreparedLoftLoop";
 import { joinLoftSections } from "./joinLoftSections";
 import { prepareLoftOutline } from "./prepareLoftOutline";
@@ -75,9 +75,18 @@ export function prepareLoftLoop(
       };
     return held.rows;
   }
-  function plain(station: number, phase: number, within: number): ILoftLoopCurve {
+  function plain(
+    station: number,
+    phase: number,
+    within: number,
+  ): ILoftLoopCurve {
     const sum: ILoftLoopCurve = {
-      p: [0, 0], s: [0, 0], t: [0, 0], ss: [0, 0], st: [0, 0], tt: [0, 0],
+      p: [0, 0],
+      s: [0, 0],
+      t: [0, 0],
+      ss: [0, 0],
+      st: [0, 0],
+      tt: [0, 0],
     };
     for (const [i, [value, first, second]] of weigh(station).entries()) {
       if (value === 0 && first === 0 && second === 0) continue;
@@ -108,7 +117,11 @@ export function prepareLoftLoop(
     const rows: [number, number, number][] = stations.map((s) => [s, 0, 0]);
     for (const { station, point } of guide.points) {
       const at: number = 1000 * station;
-      if (!(at > stations[0]! && at < stations.at(-1)!) || rows.some((r) => r[0] === at))
+      if (
+        !(at > stations[0]! &&
+        at < stations.at(-1)!) ||
+        rows.some((r) => r[0] === at)
+      )
         return "a guide's stations lie inside the loop, once each and between its sections";
       const { p } = plain(at, joint, joint);
       rows.push([at, 1000 * point[0] - p[0], 1000 * point[1] - p[1]]);

@@ -12,6 +12,7 @@ import { MAGAZINE_REFERENCE } from "./MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "./MAGAZINE_ROUND";
 import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 import { declareMagazine } from "./declareMagazine";
+import { MAGAZINE_LAWS } from "./MAGAZINE_LAWS";
 
 type Dimension = AutoMovieArchetypeMagazine.Dimension;
 
@@ -32,6 +33,11 @@ const LOADED: readonly IAutoMovieModelConstraint<Dimension>[] = [
     minimum: 0,
     reason: "A round's nose is a part of its length.",
   },
+  {
+    terms: { length: 0.5, followerDrop: -1, roundDiameter: -1, follower: -1, wall: -1 },
+    minimum: 0,
+    reason: "The follower lies in the upper half under the topmost round.",
+  },
 ];
 
 /** Declare a pistol's or a rifle's box magazine for the screen. */
@@ -40,6 +46,7 @@ export function createMagazineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMagazine.Affordance, Dimension> {
   const { kind, loaded = false } = params;
+  const { colors: _colors, build: _build, ...fixed } = params;
   const choice = (
     name: AutoMovieArchetypeMagazine.Kind,
   ): ReturnType<typeof specimenChoice<Dimension>> =>
@@ -54,8 +61,31 @@ export function createMagazineArchetype(
         family: "magazine",
         units: MAGAZINE_UNITS,
         seed,
-        fixed: params,
+        fixed,
+        laws: {
+          ...MAGAZINE_LAWS.box,
+          ...(loaded ? MAGAZINE_LAWS.round : {}),
+        },
         limits: {
+          upperCurve: {
+            required: true,
+            minimum: 0,
+            maximum: "curve",
+            unit: "m",
+            source: "The upper half bends by a part of the curve.",
+          },
+          ...(loaded
+            ? {
+                tipDiameter: {
+                  required: true,
+                  minimum: 0,
+                  maximum: "roundDiameter",
+                  open: "minimum",
+                  unit: "m",
+                  source: "A round narrows to its point.",
+                },
+              }
+            : {}),
           curve: {
             required: true,
             minimum: 0,
@@ -79,6 +109,12 @@ export function createMagazineArchetype(
             terms: { depth: 1, curve: -1, lipLength: -1 },
             minimum: 0,
             reason: "The lips lie on the walls.",
+          },
+          {
+            terms: { length: 0.5, wall: -1, front: -1 },
+            minimum: 0,
+            open: "minimum",
+            reason: "The front wall ends in the upper half.",
           },
           {
             terms: { length: 0.5, followerDrop: -1, follower: -1, wall: -1 },
@@ -108,6 +144,7 @@ export function createMagazineArchetype(
                         roundDiameter: "A round has a diameter.",
                         roundLength: "A round has a length.",
                         noseLength: "A round has a nose.",
+                        tipDiameter: "A round has a point.",
                         rounds: "The rounds have a mass.",
                       }),
                     },

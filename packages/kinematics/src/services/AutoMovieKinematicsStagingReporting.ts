@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedMass,
+  IAutoMovieResolvedViolation,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAssumed,
   IAutoMovieStagingHeld,
@@ -10,6 +11,7 @@ import type {
 
 import { reportStaging } from "../internal/staging-reporting/reportStaging";
 import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
@@ -17,7 +19,10 @@ import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMo
 /** Write what was asked and what the finished motion shows of it. */
 export namespace AutoMovieKinematicsStagingReporting {
   /** What is asked. */
-  export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion"> {
+  export interface IProps extends Pick<
+    AutoMovieKinematicsMotionMeasuring.IProps,
+    "staging" | "schedule" | "motion"
+  > {
     /**
      * Frames that belong to another movement than this one. A frame with the rule `base` is
      * found here by what it says. One that is missing leaves what reads it untested. Absent,
@@ -54,8 +59,21 @@ export namespace AutoMovieKinematicsStagingReporting {
     /** Work that stopped at its number of rounds. */
     readonly rounds: readonly IAutoMovieStagingReportRound[];
 
+    /**
+     * What the last check read of the distances in the very movement that `motion` is written
+     * from. A pair that it has read is not read again. Absent, all pairs are read here.
+     */
+    readonly measured?: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
+
     /** What could not be tested, for example because a rig lacks a number. */
     readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
+
+    /**
+     * What the last check of the motion found missed. A limit that is read here has its own
+     * answer, so only the others are told from there, such as bodies that their contacts do
+     * not bear. Absent, no such miss is known.
+     */
+    readonly violations?: readonly IAutoMovieResolvedViolation[];
 
     /**
      * What was decided for the author while times, ways and poses were found. They are
@@ -78,8 +96,8 @@ export namespace AutoMovieKinematicsStagingReporting {
   /**
    * Make the report from the motion that is played.
    *
-   * Every answer is measured again. No solve reports its own success, so what a
-   * later correction has broken is seen. A solve only adds why something was not
+   * Every answer is measured on the motion itself, or taken from the last check of it. No
+   * solve reports its own success, so what a later correction has broken is seen. A solve only adds why something was not
    * reached and whether that is proven.
    *
    * Each occurrence of a statement has an entry, in the author's order. One whose
@@ -91,10 +109,15 @@ export namespace AutoMovieKinematicsStagingReporting {
    * `AutoMovieKinematicsReportLocating` puts in another one when lines have moved
    * and nothing else.
    *
+   * What costs more than the check of the motion and what no picture needs is worked out only
+   * where the staging asks for it in `report`.
+   *
    * It refuses a motion that belongs to another staging. The cost is that of
    * measuring every statement and every limit once.
    */
-  export function report(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
+  export function report(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
     return reportStaging(props);
   }
 }

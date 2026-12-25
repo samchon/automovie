@@ -22,7 +22,9 @@ const choices = {
   curl: { I: "I (straight)", II: "II", III: "III", IV: "IV", V: "V", VI: "VI", VII: "VII", VIII: "VIII (coiled)" },
   hairline: { round: "Round", mShaped: "M-shaped", bellShaped: "Bell-shaped",
     triangular: "Triangular", rectangular: "Rectangular" },
-} satisfies { [K in Exclude<keyof IAutoMovieHumanScalpHair, "length">]: Record<IAutoMovieHumanScalpHair[K], string> };
+} satisfies {
+  [K in "color" | "style" | "curl" | "hairline"]: Record<Extract<IAutoMovieHumanScalpHair[K], string>, string>;
+};
 
 /** Longest side of the picture given to the hair model, twice what the packaged one reads. */
 const LONGEST: number = 1024;
@@ -160,11 +162,14 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
 
   function choice(field: keyof typeof choices, label: string): ReactElement {
     const options = Object.entries(choices[field]);
+    const chosen = value[field];
     return <label>{label}
-      <select value={value[field]} onChange={(event): void => {
+      <select value={typeof chosen === "string" ? chosen : ""} onChange={(event): void => {
         const option = options.find(([key]) => key === event.currentTarget.value);
         if (option) onChange({ ...value, [field]: option[0] });
       }}>
+        {/* A field stated as data has no name in the list. It stays until a name is chosen. */}
+        {typeof chosen !== "string" && <option value="" disabled>As stated in the parameters</option>}
         {options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>;
@@ -220,7 +225,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
       <p>Choose the cut, curl, hairline and straightened length yourself. Zero length means a shaved scalp.</p>
       <div className="am-photo-fields">{choice("color", "Color")}{choice("style", "Cut")}</div>
       <div className="am-photo-fields">{choice("curl", "Curl")}{choice("hairline", "Hairline")}</div>
-      <NumberField label="Longest strand (mm)" value={value.length} max={1500}
+      <NumberField label="Longest strand (mm)" value={value.length}
         change={(length) => { if (length !== undefined) onChange({ ...value, length }); }} />
       <button type="button" onClick={() => { move({}); onChange(initial); }}>Reset hair</button>
     </div>

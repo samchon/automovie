@@ -8,9 +8,9 @@ import type {
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
-/** Public operations for Auto Movie Archetype Rack. */
+/** A squat rack: two uprights with hooks that hold a barbell. */
 export namespace AutoMovieArchetypeRack {
   /**
    * A squat rack: two uprights bored with holes, each with a hook a barbell rests
@@ -35,12 +35,6 @@ export namespace AutoMovieArchetypeRack {
   > {
     return createRack(params, seed);
   }
-
-  /** The kinds of rack: `squat`, a squat rack of two uprights with bar hooks. */
-  export type Kind = "squat";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ squat: true });
 
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,
@@ -77,11 +71,25 @@ export namespace AutoMovieArchetypeRack {
   > = RACK_UNITS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the uprights, the feet and the tie.
+   * - `metal`: the hooks and the safety bars.
+   */
+  export type Colored = "frame" | "metal";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.rack;
+
+  /**
    * The parameters. A rack that states neither `lowest`, `pitch` nor `pins` holds
    * a bar at every height the competition rules ask for.
    */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     height: number;
     width: number;
     mass: number;
@@ -106,14 +114,12 @@ export namespace AutoMovieArchetypeRack {
     pins?: number;
     /** Diameter of a hole, metres; a share of the pitch when absent. */
     hole?: number;
-    /** Length of the feet ahead of each upright, metres; authored when absent. */
+    /** Length of the feet ahead of each upright, metres; estimated when absent. */
     front?: number;
-    /** Length of the feet behind each upright, metres; authored when absent. */
+    /** Length of the feet behind each upright, metres; estimated when absent. */
     rear?: number;
     /** An arm under each hook that catches the bar; none when absent. */
     safety?: ISafety;
-    /** Which rack. There is one kind, so nothing depends on it. */
-    kind?: Kind;
 
     /** The model's id, unique in a scene; `rack` when absent. */
     id?: string;
@@ -131,8 +137,6 @@ export namespace AutoMovieArchetypeRack {
     thickness: number;
   }
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = RACK_BANDS;
+  /** The band of the pin that a bar rests on. */
+  export const BANDS: Readonly<Record<"pin", IAutoMovieModelBand>> = RACK_BANDS;
 }

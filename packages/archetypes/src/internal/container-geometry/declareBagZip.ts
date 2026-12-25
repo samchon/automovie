@@ -5,9 +5,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
-
-type Dimension = AutoMovieArchetypeBag.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import type { IBagMade } from "./IBagMade";
 
 /**
  * A zip track along the top, its pull sliding from one end to the other.
@@ -17,7 +15,7 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
  *   lies on the side of the seam that stays.
  */
 export function declareBagZip(
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
   aside: number,
 ): IBagFittings {
   const { radius, reach } = build.zip;
@@ -40,7 +38,7 @@ export function declareBagZip(
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
-        color: build.trimColor,
+        color: build.colors.trim,
       },
       {
         id: "zip-pull",
@@ -57,7 +55,7 @@ export function declareBagZip(
             },
           },
         },
-        color: build.metalColor,
+        color: build.colors.metal,
       },
     ],
     connections: [],
@@ -78,7 +76,6 @@ export function declareBagZip(
     sites: [
       {
         id: "zipTrack",
-        kind: "bar",
         symmetry: "none",
         at: { part: null, offset: { x: start, y, z } },
         to: { part: null, offset: { x: end, y, z } },
@@ -86,17 +83,18 @@ export function declareBagZip(
       },
       {
         id: "zipPull",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "zip-pull",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: 2 * radius,
         length: quantity<Dimension>("zipPullLength"),
       },
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBag.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

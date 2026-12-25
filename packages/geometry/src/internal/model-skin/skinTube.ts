@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelLengthShare, IAutoMovieModelShapeSkin, IAutoMovieVector3,
+  IAutoMovieModelLengthShare,
+  IAutoMovieModelShapeSkin,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { radialDirections } from "../model-form/radialDirections";
@@ -7,20 +9,35 @@ import { roundSegments } from "../model-form/roundSegments";
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
-import { add, addScaled, cross, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  addScaled,
+  cross,
+  distance,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
 
-// Blender 93044e114a5b source/blender/modifiers/intern/MOD_skin.cc:585-614
-// and tests/python/modeling/modifiers/skin_modifier.py:32-37
-// place a joint frame halfway through the turn. The normalized sum of
-// the two unit tangents gives that plane even for unequal bar lengths.
+/**
+ * Lay the surface of a tube through its sections. The section of a joint lies in the plane that
+ * halves the turn, which the sum of both unit directions gives for bars of any length.
+ *
+ * @reference [Blender](https://github.com/blender/blender): a joint's frame halfway through the turn, the method alone
+ */
 export function skinTube(
   target: ISkinSurface,
   tube: IAutoMovieModelShapeSkin.ITube,
   rows: readonly ISkinSection[],
 ): void {
-  const sides: number = tube.sides ?? roundSegments(Math.max(...rows.flatMap(({ across, along }) => [across, along])), 360);
+  const sides: number = tube.sides ??
+    roundSegments(Math.max(...rows.flatMap((
+    { across, along },
+  ) => [across, along])), 360);
   if (rows.length < 2) throw new RangeError("A skin tube needs two sections");
   const last: number = rows.length - 1;
   const tangents: IAutoMovieVector3[] = [];
@@ -29,7 +46,8 @@ export function skinTube(
     const a = rows[i]!.center;
     const b = rows[i + 1]!.center;
     const step: number = distance(a, b);
-    if (step <= 0) throw new RangeError("Consecutive skin sections need distinct centers");
+    if (step <= 0)
+      throw new RangeError("Consecutive skin sections need distinct centers");
     span += step;
     tangents.push(normalize(subtract(b, a)));
   }
@@ -37,12 +55,17 @@ export function skinTube(
   const end: number = depth(tube.end);
   // An ellipse is a circle of its larger radius pressed flat, which moves no edge
   // farther off the curve.
-  const widest = (deep: number, { across, along }: ISkinSection): number => deep > 0 ? Math.max(deep, across, along) : 0;
+  const widest = (deep: number, { across, along }: ISkinSection): number => deep > 0
+    ? Math.max(deep, across, along)
+    : 0;
   const latitudes: number = tube.latitudes ??
     roundSegments(Math.max(widest(start, rows[0]!), widest(end, rows[last]!)), 90);
   if (latitudes < 1 || !Number.isSafeInteger(latitudes))
     throw new RangeError("A skin tube needs a positive latitude count");
-  const rings: number = rows.length + (Number(start > 0) + Number(end > 0)) * (latitudes - 1);
+  const rings: number = rows.length +
+    (Number(start > 0) +
+    Number(end > 0)) * (latitudes -
+    1);
   target.reserve(rings * sides + 2, 6 * sides * rings);
   const circle = radialDirections(sides);
   const indices: number[] = target.indices;
@@ -54,9 +77,11 @@ export function skinTube(
     const outgoing = tangents[i];
     const normal = normalize(row.normal ?? (incoming && outgoing
       ? add(incoming, outgoing) : (incoming ?? outgoing)!));
-    if (length(normal) <= 0) throw new RangeError("A reversing skin tube needs a section normal");
+    if (length(normal) <= 0)
+      throw new RangeError("A reversing skin tube needs a section normal");
     const transported: IAutoMovieVector3 | undefined = priorNormal && priorAxis
-      ? rotateVector(shortestArcBetween(priorNormal, normal), priorAxis) : undefined;
+      ? rotateVector(shortestArcBetween(priorNormal, normal), priorAxis)
+      : undefined;
     // Project model X onto the section. Where X is the normal, carry
     // the previous axis by the shortest turn, or start a circular frame.
     let along = normalize(cross(normal, { x: 1, y: 0, z: 0 }));
@@ -81,7 +106,10 @@ export function skinTube(
     const emit = target.bind(row.influences);
     if (i === 0) {
       previous = emit(addScaled(row.center, normal, -start));
-      if (start) for (let k: number = latitudes - 1; k > 0; --k) dome(-start, k);
+      if (start)
+        for (let k: number = latitudes -
+        1; k > 0; --k)
+        dome(-start, k);
     }
     ring(row.center, 1);
     if (i === last) {
@@ -91,12 +119,13 @@ export function skinTube(
         indices.push(previous + j, previous + (j + 1) % sides, pole);
     }
 
-    // Three.js 7817146e973c src/geometries/CapsuleGeometry.js:29,77-114,
-    // 134-177 and CylinderGeometry.js:194-269. Scale the quarter circle
-    // axially by depth and radially by the section's two semi-axes.
+    // A quarter circle, as long as the depth and as wide as the section's two half axes.
     function dome(depth: number, k: number): void {
       const angle: number = (Math.PI / 2) * (k / latitudes);
-      ring(addScaled(row.center, normal, depth * Math.sin(angle)), Math.cos(angle));
+      ring(
+        addScaled(row.center, normal, depth * Math.sin(angle)),
+        Math.cos(angle),
+      );
     }
 
     function ring(center: IAutoMovieVector3, factor: number): void {
@@ -121,7 +150,8 @@ export function skinTube(
       }
       for (let j: number = 0; j < sides; ++j) {
         const next: number = j + 1 === sides ? 0 : j + 1;
-        if (first === previous + 1) indices.push(previous, first + next, first + j);
+        if (first === previous + 1)
+          indices.push(previous, first + next, first + j);
         else indices.push(previous + j, previous + next, first + j,
           first + j, previous + next, first + next);
       }
@@ -129,10 +159,15 @@ export function skinTube(
     }
   }
 
-  function depth(spec: number | IAutoMovieModelLengthShare | undefined): number {
-    const value: number = typeof spec === "object" ? spec.share * span : spec ?? 0;
+  function depth(
+    spec: number | IAutoMovieModelLengthShare | undefined,
+  ): number {
+    const value: number = typeof spec === "object"
+      ? spec.share * span
+      : (spec ?? 0);
     // Multiplying share * span can overflow binary64.
-    if (value < 0 || value === Infinity) throw new RangeError("Invalid skin dome depth");
+    if (value < 0 || value === Infinity)
+      throw new RangeError("Invalid skin dome depth");
     return value;
   }
 }

@@ -6,6 +6,8 @@
 | --- | --- |
 | Add or change a layer, source kind, claim, host population, review lineage or stage activation, or read an older production layout | [Claims](.agents/skills/claims/SKILL.md) |
 
+Never add a claim, exclusion or folder for one production or story. When a true citation is refused or a false one passes, correct the rule for every production.
+
 - Keep `AutoMovieEvidenceConfig.create` and its option types backward compatible.
 - Import only types from `@wrtnlabs/evidence`, so that creating a configuration never loads the checker.
 - After upgrading it, run the test that compares `createFileSelection` with its `EvidenceFileGlob`. Add no second matcher.

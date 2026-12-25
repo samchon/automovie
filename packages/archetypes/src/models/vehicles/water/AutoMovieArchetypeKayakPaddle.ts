@@ -3,14 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
+import { KAYAK_PADDLE_BUILD } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BUILD";
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
+import { KAYAK_PADDLE_COLORS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_COLORS";
 import { createKayakPaddleArchetype } from "../../../internal/watercraft-geometry/createKayakPaddleArchetype";
 
-/** Constructs the kayak paddle archetype from its recipe. */
+/** Declares a kayak's paddle with a blade at either end. */
 export namespace AutoMovieArchetypeKayakPaddle {
   /**
    * Build a straight kayak paddle of two halves joined at a ferrule.
@@ -22,7 +26,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *
    * @param params Source location, optional scene ID and any size. An omitted
    *   length is drawn from the range the read paddle is sold in, and every other
-   *   omitted size is that paddle's or authored.
+   *   omitted size is that paddle's or estimated.
    * @param seed Required to draw an omitted length within its band.
    * @returns The model declaration with its authored contacts.
    */
@@ -48,7 +52,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *   middle; any turn about it is the same grasp.
    * - `leftTip`, `rightTip`: each blade's outer end at half the paddle's `length`
    *   from the middle, a surface whose `+Y` points away from the shaft along
-   *   the paddle, two thirds of the `bladeWidth` across, where the blade enters
+   *   the paddle, as wide as the blade's `tip`, where the blade enters
    *   the water first.
    * - `feather`: the right half's turn about the shaft, `featherTurn` to either
    *   side, which carries its grip, blade and tip.
@@ -84,19 +88,51 @@ export namespace AutoMovieArchetypeKayakPaddle {
     | "bladeRidge"
     | "ferruleLength"
     | "featherTurn";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `shaft`, `blade`: both halves' shaft and blades.
+   * - `ferrule`: the sleeve in the middle.
+   */
+  export type Colored =
+    | "shaft"
+    | "blade"
+    | "ferrule";
+
+  /** The authored colors of a kayak paddle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    KAYAK_PADDLE_COLORS;
+
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  /** The authored size of each part whose maker publishes none. */
+  /** How a kayak paddle is made. */
+  export interface IBuild {
+    /** The outline of either blade. */
+    blade: IPaddleBlade;
+
+    /** Diameter of the ferrule, of the shaft's. */
+    ferrule: number;
+  }
+
+  /** The making of a kayak paddle whose author states none. */
+  export const BUILD: Readonly<IBuild> = KAYAK_PADDLE_BUILD;
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     KAYAK_PADDLE_REFERENCE;
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KAYAK_PADDLE_UNITS;
   /** The read paddle's length, which its maker sells in a range, and its blade and mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     KAYAK_PADDLE_BANDS;
 }

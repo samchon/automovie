@@ -6,16 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_TEST_FACES } from "../test/skin-rig/HUMAN_TEST_FACES";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
-describe("prepareHumanMouthLiningBinding", (): void => {
-  const mouth: IAutoMovieHumanOralAnatomy = createHumanSkinTubeFace().mouth;
+describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanMouthLiningBinding on a %s face", (_size, { mouth }): void => {
   const bind = prepareHumanMouthLiningBinding(mouth);
   const right = (jaw: "upper" | "lower"): IAutoMovieHumanToothPlacement[] =>
     mouth.teeth.filter(
       (t: IAutoMovieHumanToothPlacement): boolean =>
-        t.jaw === jaw && t.neck[2] > 0,
+        t.jaw === jaw && t.side === "right",
     );
   const lingual = (t: IAutoMovieHumanToothPlacement): number =>
     t.neck[0] - (t.out[0] * t.crown.depth) / 2;
@@ -27,6 +26,10 @@ describe("prepareHumanMouthLiningBinding", (): void => {
     contact - (mouth.contact[0]! - (mouth.vestibule.y - mouth.vestibule.down)) / 2;
   const [upperCentral] = right("upper");
   const [lowerCentral] = right("lower");
+  // The lip's side of the vestibule, 1 mm under the gum that begins at the neck.
+  const labial: number =
+    upperCentral!.neck[0] + (upperCentral!.out[0] * upperCentral!.crown.depth) / 2;
+  const free: number = Math.min(above, upperCentral!.neck[1] - 1);
 
   test("binds the palate behind the upper incisors to the head and the lower gum to the jaw", (): void => {
     assert.deepEqual(bind([lingual(upperCentral!) - 3, above, 0]), {
@@ -41,7 +44,7 @@ describe("prepareHumanMouthLiningBinding", (): void => {
       });
   });
 
-  test("lets the jaw's share of the floor fall towards the throat as MakeHuman's does", (): void => {
+  test("lets the jaw's share of the floor fall from the whole at the incisors to none at the throat", (): void => {
     const teeth: IAutoMovieHumanToothPlacement[] = right("lower");
     const last: IAutoMovieHumanToothPlacement = teeth[teeth.length - 1]!;
     const front: number =
@@ -52,11 +55,9 @@ describe("prepareHumanMouthLiningBinding", (): void => {
     const low: number = Math.min(...teeth.map((t): number => t.neck[1])) - 2 * (front - back);
     const at = (depth: number): number =>
       bind([front - depth * (front - back), low, 0]).share;
-    // HM08's jaw weights at its cavity's median vertices below the teeth.
-    for (const [depth, share] of [
-      [0.246, 0.905], [0.51, 0.794], [0.835, 0.411], [1.475, 0.025], [2, 0],
-    ] as const)
-      assert.ok(Math.abs(at(depth) - share) < 1e-9, `${depth}: ${at(depth)}`);
+    assert.equal(at(0), 1);
+    assert.ok(Math.abs(at(0.8) - 0.5) < 1e-9, `${at(0.8)}`);
+    assert.equal(at(2), 0);
     for (let k: number = 1; k <= 200; ++k)
       assert.ok(at(k / 100) <= at((k - 1) / 100));
   });
@@ -77,9 +78,10 @@ describe("prepareHumanMouthLiningBinding", (): void => {
   test("keeps the soft floor ahead of the arch as the jaw opens", (): void => {
     const teeth: IAutoMovieHumanToothPlacement[] = right("lower");
     const last: IAutoMovieHumanToothPlacement = teeth[teeth.length - 1]!;
-    // The way of the last molar about the jaw's joint, 37 degrees at 54 mm.
-    const way: number = 2 * 54 * Math.sin((37 / 2) * Math.PI / 180);
     const [x, y, z] = last.neck;
+    // The way of the last molar about the jaw's joint as it opens by 37 degrees.
+    const way: number =
+      2 * Math.hypot(x - mouth.jaw[0], y - mouth.jaw[1]) * Math.sin((37 / 2) * Math.PI / 180);
     const bed: number = y - 6;
     for (let k: number = 1; k <= 340; ++k) {
       const distance: number = k / 10;
@@ -89,171 +91,37 @@ describe("prepareHumanMouthLiningBinding", (): void => {
   });
 
   test("leaves the vestibule before the arches and the cheek behind the last molar free", (): void => {
-    const labial: number =
-      upperCentral!.neck[0] + (upperCentral!.out[0] * upperCentral!.crown.depth) / 2;
-    assert.equal(bind([labial + 1, above, 0]).bound, false);
+    assert.equal(bind([labial + 1, free, 0]).bound, false);
     const molars: IAutoMovieHumanToothPlacement[] = right("upper");
     const last: IAutoMovieHumanToothPlacement = molars[molars.length - 1]!;
     assert.equal(bind([last.neck[0] - 8, above, last.neck[2] + 4]).bound, false);
   });
 
-  test("closure-prepare guard: skips mouth, contact, vestibule and teeth reads after prepare and isolates caller mutations", (): void => {
-    const fresh: IAutoMovieHumanOralAnatomy = createHumanSkinTubeFace().mouth;
-    const contactCopy: number[] = [...fresh.contact];
-    const vestibuleCopy: IAutoMovieHumanOralAnatomy["vestibule"] = {
-      ...fresh.vestibule,
-    };
-    const teethCopy: IAutoMovieHumanToothPlacement[] = fresh.teeth.map(
-      (t: IAutoMovieHumanToothPlacement): IAutoMovieHumanToothPlacement => ({
-        ...t,
-        neck: [...t.neck] as [number, number, number],
-        along: [...t.along] as [number, number, number],
-        out: [...t.out] as [number, number, number],
-        crown: { ...t.crown },
-      }),
-    );
+  test("keeps the mouth it was given, and gives each answer as its own", (): void => {
+    const given: IAutoMovieHumanOralAnatomy = structuredClone(mouth);
+    const query: ReturnType<typeof prepareHumanMouthLiningBinding> =
+      prepareHumanMouthLiningBinding(given);
+    given.contact.fill(-999);
+    given.vestibule.x = -999;
+    given.vestibule.sweep = 999;
+    for (const { neck } of given.teeth) neck.fill(-999);
+    given.teeth.length = 0;
 
-    let mouthReads: number = 0;
-    let contactReads: number = 0;
-    let vestibuleReads: number = 0;
-    let toothReads: number = 0;
-    const trackedContact: number[] = new Proxy(contactCopy, {
-      get(target: number[], prop: string | symbol): unknown {
-        if (typeof prop === "string" && /^\d+$/.test(prop)) ++contactReads;
-        return Reflect.get(target, prop, target);
-      },
-    });
-    const trackedVestibule: IAutoMovieHumanOralAnatomy["vestibule"] = new Proxy(
-      vestibuleCopy,
-      {
-        get(
-          target: IAutoMovieHumanOralAnatomy["vestibule"],
-          prop: string | symbol,
-        ): unknown {
-          if (typeof prop === "string") ++vestibuleReads;
-          return Reflect.get(target, prop, target);
-        },
-      },
-    );
-    const trackedTeeth: IAutoMovieHumanToothPlacement[] = new Proxy(teethCopy, {
-      get(
-        target: IAutoMovieHumanToothPlacement[],
-        prop: string | symbol,
-      ): unknown {
-        if (typeof prop === "string" && /^\d+$/.test(prop)) ++toothReads;
-        return Reflect.get(target, prop, target);
-      },
-    });
-    const trackedMouth: IAutoMovieHumanOralAnatomy = new Proxy(
-      {
-        ...fresh,
-        contact: trackedContact,
-        vestibule: trackedVestibule,
-        teeth: trackedTeeth,
-      },
-      {
-        get(
-          target: IAutoMovieHumanOralAnatomy,
-          prop: string | symbol,
-        ): unknown {
-          if (
-            prop === "contact" ||
-            prop === "width" ||
-            prop === "cant" ||
-            prop === "vestibule" ||
-            prop === "teeth"
-          )
-            ++mouthReads;
-          return Reflect.get(target, prop, target);
-        },
-      },
-    );
+    const palate: [number, number, number] = [lingual(upperCentral!) - 3, above, 0];
+    const [upperNeck, lowerNeck] = [upperCentral!.neck, lowerCentral!.neck];
+    for (const [point, expected] of [
+      [[lowerNeck[0], lowerNeck[1] - 1, lowerNeck[2]], { share: 1, bound: true }],
+      [[labial + 1, free, 0], { share: 0, bound: false }],
+      [palate, { share: 0, bound: true }],
+      [[upperNeck[0], upperNeck[1] + 1, upperNeck[2]], { share: 0, bound: true }],
+      [[labial + 5, below, 0], { share: 1, bound: false }],
+    ] satisfies [[number, number, number], { share: number; bound: boolean }][])
+      assert.deepEqual(query(point), expected);
 
-    const boundQuery: ReturnType<typeof prepareHumanMouthLiningBinding> =
-      prepareHumanMouthLiningBinding(trackedMouth);
-    const mouthAfter: number = mouthReads;
-    const contactAfter: number = contactReads;
-    const vestibuleAfter: number = vestibuleReads;
-    const toothAfter: number = toothReads;
-    assert.ok(mouthAfter > 0 && contactAfter > 0);
-    assert.ok(vestibuleAfter > 0 && toothAfter > 0);
-
-    // Snapshot isolation: mutate every source array/object after preparation.
-    contactCopy.fill(-999);
-    vestibuleCopy.x = -999;
-    vestibuleCopy.sweep = 999;
-    for (const t of teethCopy) {
-      t.neck[0] = -999;
-      t.neck[1] = -999;
-    }
-    teethCopy.length = 0;
-
-    const labialUpper: number =
-      upperCentral!.neck[0] +
-      (upperCentral!.out[0] * upperCentral!.crown.depth) / 2;
-    const probes: readonly {
-      point: readonly [number, number, number];
-      expected: { share: number; bound: boolean };
-    }[] = [
-      {
-        point: [
-          lowerCentral!.neck[0],
-          lowerCentral!.neck[1] - 1,
-          lowerCentral!.neck[2],
-        ],
-        expected: { share: 1, bound: true },
-      },
-      {
-        point: [labialUpper + 1, above, 0],
-        expected: { share: 0, bound: false },
-      },
-      {
-        point: [lingual(upperCentral!) - 3, above, 0],
-        expected: { share: 0, bound: true },
-      },
-      {
-        point: [
-          upperCentral!.neck[0],
-          upperCentral!.neck[1] + 1,
-          upperCentral!.neck[2],
-        ],
-        expected: { share: 0, bound: true },
-      },
-      {
-        point: [labialUpper + 5, below, 0],
-        expected: { share: 1, bound: false },
-      },
-    ];
-    const firstResult: { share: number; bound: boolean } = boundQuery(
-      probes[0]!.point,
-    );
-    for (const probe of probes) {
-      const actual: { share: number; bound: boolean } = boundQuery(probe.point);
-      assert.deepEqual(actual, probe.expected);
-    }
-    // Output non-aliasing and signed-zero lateral parity (-0 vs +0).
-    const posZero: { share: number; bound: boolean } = boundQuery([
-      lingual(upperCentral!) - 3,
-      above,
-      0,
-    ]);
-    const negZero: { share: number; bound: boolean } = boundQuery([
-      lingual(upperCentral!) - 3,
-      above,
-      -0,
-    ]);
-    assert.notEqual(posZero, firstResult);
-    assert.notEqual(posZero, negZero);
-    posZero.bound = false;
-    assert.deepEqual(negZero, { share: 0, bound: true });
-    assert.deepEqual(boundQuery([lingual(upperCentral!) - 3, above, 0]), {
-      share: 0,
-      bound: true,
-    });
-
-    assert.equal(mouthReads, mouthAfter);
-    assert.equal(contactReads, contactAfter);
-    assert.equal(vestibuleReads, vestibuleAfter);
-    assert.equal(toothReads, toothAfter);
+    const first: ReturnType<typeof query> = query(palate);
+    first.bound = false;
+    // Neither side of the median plane answers for the other's zero.
+    assert.deepEqual(query([palate[0], palate[1], -0]), { share: 0, bound: true });
+    assert.deepEqual(query(palate), { share: 0, bound: true });
   });
 });

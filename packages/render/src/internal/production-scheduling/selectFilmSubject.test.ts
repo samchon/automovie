@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, onTestFinished, test } from "vitest";
+import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
@@ -10,22 +9,25 @@ import type {
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
   IAutoMovieSoftBodySurface,
-  IAutoMovieWaterFeature,
+  IAutoMovieStagedEvent,
+  IAutoMovieStagedMotion,
+  IAutoMovieFluidFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
+import { AutoMovieRenderDrawnSource } from "../../film/AutoMovieRenderDrawnSource";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
-import { filmEffectWorld } from "../test/engine/filmEffectWorld";
+import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -88,7 +90,7 @@ describe("selectFilmSubject", (): void => {
       try {
         return mounted.inspectPlaced?.({
           scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
-          time: { filmTime: 0 }, mode: "delivery",
+          time: { filmTime: 0 }, mode: "delivery", collisions: "frame",
         });
       } finally {
         mounted.dispose();
@@ -151,80 +153,53 @@ describe("selectFilmSubject", (): void => {
       [bare.durationSeconds, bare.fps, bare.width, bare.height],
       [4, 24, 1280, 720],
     );
-    for (const key of ["delivery", "sound", "speak", "cut", "sequence", "playedCues", "views", "shading", "beforeDraw"] as const)
+    for (const key of ["delivery", "sound", "voices", "cut", "sequence", "playedCues", "views", "shading", "beforeDraw"] as const)
       assert.equal(key in bare, false, key);
     const sized: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({}, { width: 640, height: 360 }).film).create();
     assert.deepEqual([sized.width, sized.height], [640, 360]);
   });
 
-  test("adds the mark kinds a physical performance implies after the production's own", async (): Promise<void> => {
-    const performance: NonNullable<IAutoMovieRenderFilmProduction["performance"]> = {
-      bodies: [],
-      frame: () => {
-        throw new Error("never read");
-      },
-      contacts: [],
-      metresPerNewton: 0.01,
-    };
+  test("adds the mark kinds of its staged plays after the production's own", async (): Promise<void> => {
     const plain: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({ markKinds: ["prop"] }).film).create();
     assert.deepEqual(plain.markKinds, ["prop"]);
-    const full: IAutoMovieRenderDrawScene = await selectFilmSubject(
-      "f",
-      film({
-        markKinds: ["prop"],
-        performance: { ...performance, maximumArrowLength: 1, supports: { wrenches: [], interval: 1 } },
-      }).film,
-    ).create();
-    assert.deepEqual(full.markKinds, [
-      "prop",
-      "joint",
-      "bone",
-      "contact",
-      "contact/clamped",
-      "support/allocated",
-      "support/shortfall",
-    ]);
+    const production: IAutoMovieProductionReader = stageTestProduction(
+      createTestProduction([{ shot: "yard", duration: 4 }]), { "play-0": { bodies: ["cart"] } });
+    const full: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({ markKinds: ["prop"], playback: { production } }).film).create();
+    assert.deepEqual(full.markKinds, ["prop", "joint", "bone", "contact", "force"]);
   });
 
-  test("draws the garment level of each placed frame beside the film's soft props", async (): Promise<void> => {
+  test("draws the level of a surface at each placed frame beside the film's soft props", async (): Promise<void> => {
     const surface = (domain: string, step: number): IAutoMovieSoftBodySurface => ({
       domain, step,
       bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } },
       mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null },
     });
-    const garments: IAutoMovieRenderFilmProduction.IGarments = {
+    const surfaces: IAutoMovieRenderSurfaces = {
       detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 0.5 } },
       interval: 0.5,
-      wearers: () => [{
-        actor: "hero",
-        positions: () => [[0, 0, 0, 1, 0, 0, 0, 1, 0]],
-        levels: [{
-          id: "full", drift: 0,
-          layers: () => [{
-            finish: { id: "wool", baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null }, metallic: 0, roughness: 1 },
-            history: {
-              subject: "coat", item: "coat", cut: "m", material: "wool", start: 0, end: 8,
-              sample: (time: number) => ({ support: "hero", time, surface: surface("coat", 0) }),
-            },
-          }],
-        }],
+      sources: () => [{
+        id: "sail",
+        bounds: () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } }),
+        levels: [{ id: "full", drift: 0, open: () => () => [{ subject: "sail", surface: surface("sail", 0), status: "derived" }] }],
       }],
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({
       playback: { production: createTestProduction([{ shot: "a", duration: 4 }]) },
-      softPropsAt: () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }],
-      garments,
+      drawn: [
+        AutoMovieRenderDrawnSource.softProps("flag", () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }]),
+        AutoMovieRenderDrawnSource.surfaces("rigging", surfaces),
+      ],
     }).film).create();
     const names = (): string[] => mounted.scene.children.map(({ name }: THREE.Object3D): string => name);
     await mounted.seek(1);
-    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    assert.deepEqual(names(), ["soft:flag", "soft:sail"]);
     await mounted.seekShot?.("a", 2, 2);
-    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    assert.deepEqual(names(), ["soft:flag", "soft:sail"]);
     mounted.dispose();
 
-    const bare: ReturnType<typeof film> = film({ garments });
+    const bare: ReturnType<typeof film> = film({ drawn: [AutoMovieRenderDrawnSource.surfaces("rigging", surfaces)] });
     const undressed: IAutoMovieRenderDrawScene = await selectFilmSubject("f", bare.film).create();
-    assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["garment-undrawn"]);
+    assert.deepEqual(readDrawFaults(undressed.scene).map(({ code }) => code), ["surface-undrawn"]);
     undressed.dispose();
   });
 
@@ -248,6 +223,32 @@ describe("selectFilmSubject", (): void => {
       });
       assert.deepEqual(report?.findings.filter(({ check }) => check === "staged-body").map(({ code, paths }) => [code, paths]),
         [["body-undrawn", ["horse"]]]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("tells how far each bound actor of the shown play stands in its open sound", async (): Promise<void> => {
+    const rig = {
+      rig: { sounds: [{ id: "aa", values: [{ of: "jaw", value: 20 }] }, { id: "bark", values: [{ of: "jaw", value: 10 }] }] },
+      links: [], coordinates: [{ of: "jaw", axis: null, rest: 0 }], shares: [],
+    };
+    const production: IAutoMovieProductionReader = stageTestProduction(
+      createTestProduction([{ shot: "yard", duration: 4 }]), { "play-0": {
+        bodies: ["ann", "rex", "cart", "gone"], gone: ["gone"], values: [5],
+        motion: { bodies: [
+          { id: "ann", rig }, { id: "rex", rig }, { id: "cart", rig: { ...rig, rig: {} } }, { id: "gone", rig },
+        ] as unknown as IAutoMovieStagedMotion["bodies"] },
+      } });
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({ playback: { production }, sound: {
+      lines: [], cues: [], speakers: [
+        { speaker: "a", actor: "ann" }, { speaker: "b", actor: "rex", sound: "bark" },
+        { speaker: "c", actor: "cart" }, { speaker: "d", actor: "gone" }, { speaker: "e", actor: "nobody" },
+      ],
+    } }).film).create();
+    try {
+      await mounted.seek(1);
+      assert.deepEqual(mounted.voices?.(), [0.25, 0.5, null, null, null]);
     } finally {
       mounted.dispose();
     }
@@ -281,7 +282,7 @@ describe("selectFilmSubject", (): void => {
     };
     const { film: source, record } = film({ playback });
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
-      "f", source, undefined, undefined, (compiler) => compiler.events("missing"),
+      "f", source, (compiler) => compiler.events("missing"),
     ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
@@ -302,7 +303,7 @@ describe("selectFilmSubject", (): void => {
   test("reports an unavailable inspection play only during capture and delivery", async (): Promise<void> => {
     const { film: source, record } = film({
       playback: { production: createTestProduction([{ shot: "studio", duration: 4 }]) },
-      inspectionPerformance: { source: { entryId: "absent" }, paths: {} },
+      inspectionAttention: { entryId: "absent", subjects: ["cart"], interval: { start: 0, end: 4 }, paths: {} },
     });
     const mounted = await selectFilmSubject("inspection", source).create();
     try {
@@ -312,10 +313,10 @@ describe("selectFilmSubject", (): void => {
       };
       const preview = mounted.inspectPlaced?.({ ...sample, mode: "viewer" });
       assert.ok(preview);
-      assert.ok(!preview.findings.some(({ check }) => check === "performance-admission"));
+      assert.ok(!preview.findings.some(({ check }) => check === "attention-admission"));
       for (const mode of ["capture", "delivery"] as const) {
         const diagnostics = mounted.inspectPlaced?.({ ...sample, mode });
-        const finding = diagnostics?.findings.find(({ check }) => check === "performance-admission");
+        const finding = diagnostics?.findings.find(({ check }) => check === "attention-admission");
         assert.ok(finding?.source);
         assert.equal(finding.source.domain, "compiler");
         assert.equal(finding.category, "error");
@@ -353,14 +354,14 @@ describe("selectFilmSubject", (): void => {
     let seen: IAutoMovieCompilerFilm.IEvent[] = [];
     const mounted = await selectFilmSubject(
       "film", film({ playback: { production }, events: [own] }).film,
-      undefined, undefined, (compiler, reader) => {
+      (compiler, reader) => {
         const events = compiler.events(reader);
         if (events.success) seen = [...events.value];
         return events;
       },
     ).create();
     try {
-      assert.deepEqual(seen.map(({ id, interaction }) => [id, interaction]), [["thunder", null]]);
+      assert.deepEqual(seen.map(({ id }) => id), ["thunder"]);
       assert.deepEqual(mounted.events, [
         own,
         { id: "thunder", seconds: 0.5, source: `${seen[0]!.entryId}/yard`, label: "thunder" },
@@ -371,43 +372,32 @@ describe("selectFilmSubject", (): void => {
     }
   });
 
-  test("projects interactions on the retained trim and 2x production clock", async (): Promise<void> => {
-    const cue: IAutoMovieInteractionEvent = {
-      id: "offer",
-      kind: "attach",
-      source: "scriptedCue",
-      time: 2,
-      actor: "giver",
-      target: "giver",
-      object: "bottle",
-      point: null,
-      actionIndex: 0,
-      reaction: null,
+  test("projects staged events on the retained trim and 2x production clock", async (): Promise<void> => {
+    const staged: IAutoMovieStagedEvent = {
+      second: 2, statement: { path: ["offer"], passes: [] }, kind: "begin", bodies: Int32Array.of(0),
+      relation: -1, normal: null, point: { x: 1, y: 2, z: 3 }, impulse: null, speed: null,
     };
     const production = createTestProduction([{
       shot: "handoff", start: 1, duration: 2, rate: 2,
-      events: [{ id: "before-trim", seconds: 0.5 }, { id: cue.id, seconds: cue.time }],
+      events: [{ id: "before-trim", seconds: 0.5 }, { id: "offer", seconds: staged.second }],
     }]);
     const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
       [{ shot: "handoff", seconds: 1.625 }];
     const mounted = await selectFilmSubject(
       "film", film({ playback: { production, discontinuities } }).film,
-      undefined, undefined, (compiler, reader) => {
+      (compiler, reader) => {
         const events = compiler.events(reader);
         if (!events.success) return events;
         assert.deepEqual(events.value.map((event) => event.id), ["offer"]);
-        const { time, ...interaction } = cue;
-        return { success: true, value: events.value.map((event) => ({
-          ...event, interaction: {
-            ...interaction, filmSecond: time, occurrence: null, velocity: null,
-            normal: null, impulse: null, exit: null, force: null,
-          },
-        })) };
+        return { success: true, value: events.value.map((event) => ({ ...event, staged })) };
       },
     ).create();
     try {
       assert.deepEqual(mounted.playedCues, [
-        { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
+        {
+          id: "offer", kind: "begin", bodies: [], point: { x: 1, y: 2, z: 3 }, normal: null, impulse: null, speed: null,
+          entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5,
+        },
       ]);
       assert.equal(mounted.production, production);
       assert.equal(mounted.trailDiscontinuities, discontinuities);
@@ -420,28 +410,20 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
-    const result: ReturnType<typeof compiler.motion.physics.effects> = compiler.motion.physics.effects({
-      type: "shot",
-      contract: {
-        id: "pond",
-        beat: "beat",
-        source: { module: "test", export: "pond" },
-        durationSeconds: 2,
-        participants: [],
-        opening: [],
-        closing: [],
-        camera: { intent: "frame", requiredSubjects: [], maxOcclusionRatio: 1 },
-        events: [],
-        reviewFrames: [],
-      },
-      world: filmEffectWorld(),
-      fixedStepSeconds: 1 / 24,
-      cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
-    });
-    assert.ok(result.success);
-    const effects: readonly IAutoMovieCompiledEffect[] = result.value;
+    const effects: readonly IAutoMovieCompiledEffect[] = [{
+      version: 1,
+      id: "mist",
+      zone: "yard",
+      kind: "fog",
+      bounds: { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 1, z: 1 } },
+      seed: 3,
+      recipe: filmEffectRecipe(),
+      start: 0,
+      end: 2,
+      intensity: { from: 1, to: 1 },
+      fixedStepDuration: 1 / 24,
+      digest: "mist",
+    }];
     // A walled two-cell dam with one upward jet, flowing from step zero.
     const dam: IAutoMovieFluidDomain = {
       version: 1,
@@ -455,7 +437,7 @@ describe("selectFilmSubject", (): void => {
       solid: [false, false],
       sources: [],
       drains: [],
-      sprays: [
+      emitters: [
         {
           id: "jet",
           column: 0,
@@ -467,18 +449,15 @@ describe("selectFilmSubject", (): void => {
           spread: 0,
           size: 0.02,
           seed: 7,
-          maxParticles: 4,
-          lodDistance: 1,
         },
       ],
     };
-    const pool: IAutoMovieWaterFeature = {
+    const pool: IAutoMovieFluidFeature = {
       id: "pool",
       environment: "house",
       space: "court",
       domain: "dam",
-      kind: "pond",
-      mode: "flowing",
+      mode: "simulated",
       boundaries: [],
       material: null,
     };
@@ -488,7 +467,9 @@ describe("selectFilmSubject", (): void => {
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "f",
-      film({ playback, shotEffects: { pond: { effects, fluidDomains: [dam], waterFeatures: [pool] } } }).film,
+      film({ playback, drawn: [AutoMovieRenderDrawnSource.shotEffects("water", {
+        pond: { effects, fluidDomains: [dam], fluidFeatures: [pool] },
+      })] }).film,
     ).create();
     const group: THREE.Object3D | undefined = mounted.scene.getObjectByName("shot-effects");
     assert.ok(group !== undefined);
@@ -507,7 +488,7 @@ describe("selectFilmSubject", (): void => {
     try {
       assert.deepEqual(
         group.children.map((object: THREE.Object3D): string => object.name),
-        ["effect:yard:mist", "water:dam", "water-spray"],
+        ["effect:yard:mist", "fluid:dam", "fluid-drops"],
       );
       await mounted.seekShot!("pond", 0.5, 0.125);
       const early = drawn();
@@ -515,7 +496,7 @@ describe("selectFilmSubject", (): void => {
         early.filter((object) => !object.visible || object.values.length === 0).map((object) => object.name),
         [],
       );
-      const water: THREE.Object3D | undefined = group.getObjectByName("water:dam");
+      const water: THREE.Object3D | undefined = group.getObjectByName("fluid:dam");
       assert.ok(water instanceof THREE.Mesh);
       const bounds: THREE.Box3 | null = water.geometry.boundingBox;
       assert.ok(bounds !== null);
@@ -540,12 +521,12 @@ describe("selectFilmSubject", (): void => {
     mounted.dispose();
   });
 
-  test("lowers the contact its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {
+  test("lowers the event its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {
     const source = {
-      shot: "shot:fixture", wooden: true,
+      shot: "shot:fixture",
       events: [
-        { id: "early", kind: "contact", seconds: 0.5 },
-        { id: "knock", kind: "contact", seconds: 2 },
+        { id: "early", seconds: 0.5 },
+        { id: "knock", seconds: 2 },
       ],
     } as const;
     const subject: IAutoMovieRenderDrawScene = await selectFilmSubject(
@@ -568,21 +549,12 @@ describe("selectFilmSubject", (): void => {
     // The trimmed entry plays shot second 1 onward at twice the rate from
     // film second zero, so shot second 2 sounds at film second 0.5: frame 12.
     assert.deepEqual(lowered.events.map(
-        (event: IAutoMovieProductionSoundEvent): [
-          string, number, IAutoMovieProductionSoundEvent.IContactParticipant["material"][],
-        ] => [
-          event.id,
-          event.frame,
-          event.contact!.participants.map(
-            (
-              participant: IAutoMovieProductionSoundEvent.IContactParticipant,
-            ): IAutoMovieProductionSoundEvent.IContactParticipant["material"] => participant.material,
-          ),
-        ],
-      ), [["0:shot:fixture:knock", 12, ["wood"]]]);
-    assert.ok(nclose(lowered.events[0]!.distanceMeters, 3, 1e-12));
+        (event: IAutoMovieProductionSoundEvent): [string, number] => [event.id, event.frame],
+      ), [["0:shot:fixture:knock", 12]]);
+    // The camera stands 4 m from the ball.
+    assert.ok(nclose(lowered.events[0]!.distanceMeters, 4, 1e-12));
 
-    // The untrimmed occurrence includes both contacts.
+    // The untrimmed occurrence includes both events.
     const whole: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
       film({

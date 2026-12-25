@@ -12,6 +12,81 @@ const O3D_ERR_BOUND_B: number = (3 + 28 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const O3D_ERR_BOUND_C: number =
   (26 + 288 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
 
+/**
+ * Exact adaptive-precision 3D orientation predicate (Shewchuk 1997).
+ *
+ * Returns `det([a - d, b - d, c - d])`: positive when `d` lies below the
+ * right-hand plane of `(a, b, c)`, negative when `d` lies above it (positive
+ * right-hand tetrahedron volume `dot((b - a) x (c - a), d - a) = -orient3d`),
+ * and `0` when coplanar. The Stage-A fast filter uses stack-local scalars only
+ * with zero heap allocations and zero module-level mutable scratch arrays.
+ *
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * adaptive test, `src/orient3d.js:1-220` at 4b3c7422fd (Unlicense / Public Domain)
+ */
+export function orient3d(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+): number {
+  const adx: number = ax - dx;
+  const bdx: number = bx - dx;
+  const cdx: number = cx - dx;
+  const ady: number = ay - dy;
+  const bdy: number = by - dy;
+  const cdy: number = cy - dy;
+  const adz: number = az - dz;
+  const bdz: number = bz - dz;
+  const cdz: number = cz - dz;
+
+  const bdxcdy: number = bdx * cdy;
+  const cdxbdy: number = cdx * bdy;
+
+  const cdxady: number = cdx * ady;
+  const adxcdy: number = adx * cdy;
+
+  const adxbdy: number = adx * bdy;
+  const bdxady: number = bdx * ady;
+
+  const det: number =
+    adz * (bdxcdy - cdxbdy) +
+    bdz * (cdxady - adxcdy) +
+    cdz * (adxbdy - bdxady);
+
+  const permanent: number =
+    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
+    (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
+    (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz);
+
+  const errbound: number = O3D_ERR_BOUND_A * permanent;
+  if (det > errbound || -det > errbound) return det;
+
+  return orient3dAdapt(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+    permanent,
+  );
+}
+
 function tailInit(
   xtail: number,
   ytail: number,
@@ -138,7 +213,8 @@ function orient3dAdapt(
   )
     return det;
 
-  errbound = O3D_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
+  errbound =
+    O3D_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
   det +=
     adz * (bdx * cdytail + cdy * bdxtail - (bdy * cdxtail + cdx * bdytail)) +
     adztail * (bdx * cdy - bdy * cdx) +
@@ -178,9 +254,36 @@ function orient3dAdapt(
     return len;
   }
 
-  const atLen: number = tailInit(adxtail, adytail, bdx, bdy, cdx, cdy, atB, atC);
-  const btLen: number = tailInit(bdxtail, bdytail, cdx, cdy, adx, ady, btC, btA);
-  const ctLen: number = tailInit(cdxtail, cdytail, adx, ady, bdx, bdy, ctA, ctB);
+  const atLen: number = tailInit(
+    adxtail,
+    adytail,
+    bdx,
+    bdy,
+    cdx,
+    cdy,
+    atB,
+    atC,
+  );
+  const btLen: number = tailInit(
+    bdxtail,
+    bdytail,
+    cdx,
+    cdy,
+    adx,
+    ady,
+    btC,
+    btA,
+  );
+  const ctLen: number = tailInit(
+    cdxtail,
+    cdytail,
+    adx,
+    ady,
+    bdx,
+    bdy,
+    ctA,
+    ctB,
+  );
 
   const bctLen: number = shewchukSum(btLen, btC, ctLen, ctB, bct);
   finLen = finAdd(finLen, shewchukScale(bctLen, bct, adz, s16), s16);
@@ -206,91 +309,19 @@ function orient3dAdapt(
 
   if (adxtail !== 0) {
     if (bdytail !== 0) finLen = tailAdd(finLen, adxtail, bdytail, cdz, cdztail);
-    if (cdytail !== 0) finLen = tailAdd(finLen, -adxtail, cdytail, bdz, bdztail);
+    if (cdytail !== 0)
+      finLen = tailAdd(finLen, -adxtail, cdytail, bdz, bdztail);
   }
   if (bdxtail !== 0) {
     if (cdytail !== 0) finLen = tailAdd(finLen, bdxtail, cdytail, adz, adztail);
-    if (adytail !== 0) finLen = tailAdd(finLen, -bdxtail, adytail, cdz, cdztail);
+    if (adytail !== 0)
+      finLen = tailAdd(finLen, -bdxtail, adytail, cdz, cdztail);
   }
   if (cdxtail !== 0) {
     if (adytail !== 0) finLen = tailAdd(finLen, cdxtail, adytail, bdz, bdztail);
-    if (bdytail !== 0) finLen = tailAdd(finLen, -cdxtail, bdytail, adz, adztail);
+    if (bdytail !== 0)
+      finLen = tailAdd(finLen, -cdxtail, bdytail, adz, adztail);
   }
 
   return fin[finLen - 1]!;
-}
-
-/**
- * Exact adaptive-precision 3D orientation predicate (Shewchuk 1997).
- *
- * Returns `det([a - d, b - d, c - d])`: positive when `d` lies below the
- * right-hand plane of `(a, b, c)`, negative when `d` lies above it (positive
- * right-hand tetrahedron volume `dot((b - a) x (c - a), d - a) = -orient3d`),
- * and `0` when coplanar. The Stage-A fast filter uses stack-local scalars only
- * with zero heap allocations and zero module-level mutable scratch arrays.
- *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/orient3d.js:1-220`.
- */
-export function orient3d(
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  dx: number,
-  dy: number,
-  dz: number,
-): number {
-  const adx: number = ax - dx;
-  const bdx: number = bx - dx;
-  const cdx: number = cx - dx;
-  const ady: number = ay - dy;
-  const bdy: number = by - dy;
-  const cdy: number = cy - dy;
-  const adz: number = az - dz;
-  const bdz: number = bz - dz;
-  const cdz: number = cz - dz;
-
-  const bdxcdy: number = bdx * cdy;
-  const cdxbdy: number = cdx * bdy;
-
-  const cdxady: number = cdx * ady;
-  const adxcdy: number = adx * cdy;
-
-  const adxbdy: number = adx * bdy;
-  const bdxady: number = bdx * ady;
-
-  const det: number =
-    adz * (bdxcdy - cdxbdy) +
-    bdz * (cdxady - adxcdy) +
-    cdz * (adxbdy - bdxady);
-
-  const permanent: number =
-    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
-    (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
-    (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz);
-
-  const errbound: number = O3D_ERR_BOUND_A * permanent;
-  if (det > errbound || -det > errbound) return det;
-
-  return orient3dAdapt(
-    ax,
-    ay,
-    az,
-    bx,
-    by,
-    bz,
-    cx,
-    cy,
-    cz,
-    dx,
-    dy,
-    dz,
-    permanent,
-  );
 }

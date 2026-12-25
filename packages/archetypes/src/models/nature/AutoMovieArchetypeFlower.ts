@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeFlower {
     leafRise: number;
   }
 
-  /** An oxeye daisy's form, authored where its source gives no figure. */
+  /** An oxeye daisy's form, estimated where its source gives no figure. */
   export const FORM: Readonly<IForm> = FLOWER_PROPORTIONS;
 
   /** The parts that have a color of their own. */
@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeFlower {
       >
     > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Mass of the live shoot, kilograms. */
     mass: number;

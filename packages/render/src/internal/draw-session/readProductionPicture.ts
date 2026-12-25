@@ -6,7 +6,10 @@ export function readProductionPicture(
   seconds: number,
 ): IAutoMovieProductionReader.IFrame<IAutoMovieProductionReader.IClock> {
   const frame: ReturnType<IAutoMovieProductionReader["plan"]> =
-    production.plan(seconds, seconds === production.duration ? "left" : undefined);
+    production.plan(
+      seconds,
+      seconds === production.duration ? "left" : undefined,
+    );
   if (!frame.success)
     throw new RangeError(frame.errors.map((finding) => finding.reason).join(" "), {
       cause: frame.errors,

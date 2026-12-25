@@ -1,10 +1,7 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
   IAutoMovieExportFile,
@@ -13,15 +10,14 @@ import type {
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieHelperBone,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieResolvedBone,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
   type Document,
-  type AnimationChannel,
   type Node,
   type Primitive,
   type Root,
@@ -31,11 +27,12 @@ import {
   type vec3,
   WebIO,
 } from "@gltf-transform/core";
-import { describe, onTestFinished, test } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
+import { createSkinRig } from "../../../internal/test/export/createSkinRig";
 import type { IGltfAsset } from "./IGltfAsset";
 import { createGltfNames } from "./createGltfNames";
 import { prepareGltfRig } from "./prepareGltfRig";
@@ -104,10 +101,8 @@ describe("joint hierarchy and inverse binds", (): void => {
   test.each(["rest", "motion"] as const)("cannot certify a reduction from bind cancellation or endpoint-only samples in %s", async (kind: "rest" | "motion"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
-    model.skeleton = { id: "rig", bones: names.map((bone: AutoMovieHumanoidBone): IAutoMovieBone => ({
-      bone, parent: bone === "hips" ? null : "hips", rest: transform(0), constraint: null,
-    })) };
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.rig = createSkinRig(names.map((name) => [name, name === "hips" ? null : "hips", 0]));
     mesh.skin = {
       joints: names, influences: 8,
       boneIndices: [0, 1, 2].flatMap((): number[] => [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -161,10 +156,8 @@ describe("joint hierarchy and inverse binds", (): void => {
   test("measures discarded mass separately from world-space weight reduction at the composed pose", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
-    model.skeleton = { id: "rig", bones: names.map((bone: AutoMovieHumanoidBone): IAutoMovieBone => ({
-      bone, parent: bone === "hips" ? null : "hips", rest: transform(0), constraint: null,
-    })) };
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.rig = createSkinRig(names.map((name) => [name, name === "hips" ? null : "hips", 0]));
     mesh.skin = {
       joints: names, influences: 8,
       boneIndices: [0, 1, 2].flatMap((): number[] => [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -238,17 +231,10 @@ describe("joint hierarchy and inverse binds", (): void => {
       assert.equal(spatial.bound, null);
     }
   });
-  test("stretch on a weighted helper leaves the next helper's rigid frame alone", async (): Promise<void> => {
+  test("leaves out a scale on a joint, which would stretch what hangs from it", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const constraint: IAutoMovieHelperBone["constraint"] = { flexion: null, abduction: null, twist: null };
-    model.skeleton = {
-      id: "rig", bones: [{ bone: "hips", parent: null, rest: transform(1), constraint: null }],
-      helpers: [
-        { bone: "tongueRoot", parent: "hips", rest: transform(2), constraint },
-        { bone: "tongueTip", parent: "tongueRoot", rest: transform(1), constraint },
-      ],
-    };
+    model.rig = createSkinRig([["hips", null, 1], ["tongueRoot", "hips", 2], ["tongueTip", "tongueRoot", 1]]);
     mesh.skin = {
       joints: ["tongueRoot", "tongueTip"],
       boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
@@ -258,118 +244,86 @@ describe("joint hierarchy and inverse binds", (): void => {
     const [base, child]: Node[] = doc.getRoot().listSkins()[0]!.listJoints();
     assert.equal(base!.getWorldTranslation()[0], 13);
     assert.equal(child!.getWorldTranslation()[0], 14);
-    base!.setScale([2, 1, 1]);
-    assert.equal(child!.getWorldTranslation()[0], 14);
-    assert.equal(child!.getWorldScale()[0], 1);
-    for (const scope of ["joint", "stretch"] as const) {
-      const clip: IAutoMovieExportSource.IClip = {
-        id: "elongate", duration: 1,
-        channels: [{ source: ["model", model.id, scope, "tongueRoot"], path: "scale", interpolation: "LINEAR", times: [0, 1] }],
-        sample: (time: number): number[][] => [[1 + time, 1, 1]],
-      };
-      const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
-        request: {
-          type: "model", model: model.id, revision: "rig",
-          target: { format: "glb", recipient: "glTF Transform", extensions: [], influences: 4 },
-          evaluation: { type: "clips", clips: [{ id: clip.id, start: 0, end: 1 }] },
-          limits: { outputBytes: 65536, captureBytes: 100, samples: 4 },
-          required: ["animation", "skin"], allow: [], budgets: [],
-        },
-        source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
-          revision: "rig", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
-          models: [model], clips: [clip], scenes: [], production: null, resources: [], outcomes: [],
-          release(): void {},
-        }) },
-      });
-      assert.ok(admission.success);
-      const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admission.value.prepare();
-      if (scope === "joint") {
-        assert.ok(plan.success, JSON.stringify(plan));
-        plan.value.dispose();
-        // A rigid joint has no scale to write, so the channel is left out.
-        assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "binding" && error.value === "scale"));
-        assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.path === "required" && error.value === "animation"));
-        continue;
-      }
-      assert.ok(plan.success);
-      const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
-      assert.ok(delivery.success);
-      await checkGltfFiles(delivery.value.files);
-      const animated: Root = (await new WebIO().readBinary(delivery.value.files[0]!.bytes)).getRoot();
-      const [parent, tip]: Node[] = animated.listSkins()[0]!.listJoints();
-      const channel: AnimationChannel = animated.listAnimations()[0]!.listChannels()[0]!;
-      assert.equal(channel.getTargetNode(), parent);
-      assert.equal(channel.getTargetPath(), "scale");
-      const scale: vec3 = [0, 0, 0];
-      channel.getSampler()!.getOutput()!.getElement(1, scale);
-      parent!.setScale(scale);
-      assert.equal(parent!.getWorldScale()[0], 2);
-      assert.equal(tip!.getWorldTranslation()[0], 4);
-      assert.equal(tip!.getWorldScale()[0], 1);
-    }
+    const clip: IAutoMovieExportSource.IClip = {
+      id: "elongate", duration: 1,
+      channels: [{ source: ["model", model.id, "joint", "tongueRoot"], path: "scale", interpolation: "LINEAR", times: [0, 1] }],
+      sample: (time: number): number[][] => [[1 + time, 1, 1]],
+    };
+    const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: {
+        type: "model", model: model.id, revision: "rig",
+        target: { format: "glb", recipient: "glTF Transform", extensions: [], influences: 4 },
+        evaluation: { type: "clips", clips: [{ id: clip.id, start: 0, end: 1 }] },
+        limits: { outputBytes: 65536, captureBytes: 100, samples: 4 },
+        required: ["animation", "skin"], allow: [], budgets: [],
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "rig", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], clips: [clip], scenes: [], production: null, resources: [], outcomes: [],
+        release(): void {},
+      }) },
+    });
+    assert.ok(admission.success);
+    const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admission.value.prepare();
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.kind === "binding" && error.value === "scale"));
+    assert.ok(plan.warnings?.some((error: IAutoMovieExportError): boolean => error.path === "required" && error.value === "animation"));
     base!.getParentNode()!.setTranslation([4, 0, 0]);
     assert.equal(base!.getWorldTranslation()[0], 15);
     assert.equal(child!.getWorldTranslation()[0], 16);
   });
 
-  test("exports two linked wagons as two roots of one skin", async (): Promise<void> => {
+  test("exports two linked wagons as one skin", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    // The interface names joints by human words only, so the wagons are "hips" and "chest".
-    model.skeleton = { id: "train", bones: [
-      { bone: "hips", parent: null, rest: transform(1), constraint: null },
-      { bone: "chest", parent: null, rest: transform(5), constraint: null },
-    ] };
+    model.rig = createSkinRig([["engine", null, 1], ["wagon", "engine", 4]]);
     mesh.skin = {
-      joints: ["hips", "chest"],
+      joints: ["engine", "wagon"],
       boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
     };
     const doc: Document = await read(model, "glb");
     const [front, rear]: Node[] = doc.getRoot().listSkins()[0]!.listJoints();
-    assert.equal(front!.getParentNode(), rear!.getParentNode());
+    assert.equal(front, rear!.getParentNode());
     assert.equal(rear!.getWorldTranslation()[0] - front!.getWorldTranslation()[0], 4);
   });
 
-  test("reports each driving field of a joint once, with its name", async (): Promise<void> => {
+  test("reports each driving field of a rig once, with its name", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     triangle(model);
-    model.skeleton = {
-      id: "rig", bones: [{ bone: "hips", parent: null, rest: transform(1), constraint: null }],
-      helpers: [
-        { bone: "tongueRoot", parent: "hips", rest: transform(2), slide: null, closure: null,
-          constraint: { flexion: null, abduction: null, twist: null }, follow: { source: "hips", terms: [] } },
-      ],
+    const skin: IAutoMovieSkinRig = createSkinRig([["crank", null, 1], ["wheel", "crank", 2]]);
+    model.rig = {
+      ...skin,
+      rig: { ...skin.rig, couplings: [
+        { type: "sum", id: "chain", terms: [{ coordinate: { of: "wheel" }, factor: 1 }], range: { least: 0, most: 0 } },
+      ] },
       floors: [],
     };
     const outcomes: IAutoMovieExportOutcome[] = [];
     const errors: IAutoMovieExportError[] = [];
     prepareGltfRig(
       { nodes: [{ name: "m" }], movable: new Map(), name: createGltfNames("source") } as unknown as IGltfAsset,
-      model.skeleton, 0, ["model", "m"], "m.glb", outcomes, errors, "",
+      model.rig, 0, ["model", "m"], "m.glb", outcomes, errors, "",
     );
     assert.deepEqual(errors, []);
     assert.deepEqual(
       outcomes.filter(({ feature }: IAutoMovieExportOutcome): boolean => feature === "driver")
         .map(({ source }: IAutoMovieExportOutcome): readonly string[] => source),
-      [["model", "m", "joint", "tongueRoot", "follow"]],
+      [["model", "m", "rig", "couplings"]],
     );
   });
 
   test("keeps the first of two joints and opens a cycle before attachment FK", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     triangle(model);
-    model.skeleton = { id: "rig", bones: [
-      { bone: "hips", parent: null, rest: transform(0), constraint: null },
-      { bone: "spine", parent: "hips", rest: transform(1), constraint: null },
-      { bone: "spine", parent: "hips", rest: transform(2), constraint: null },
-    ] };
+    model.rig = createSkinRig([["hips", null, 0], ["spine", "hips", 1]]);
+    const [spine] = model.rig.rig.joints!;
+    model.rig = { ...model.rig, rig: { ...model.rig.rig, joints: [spine!, { ...spine!, id: "second" }] } };
     model.parts[0]!.attachedBone = "spine";
     const duplicate: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb", 8, true);
     assert.deepEqual(changed(duplicate), [JSON.stringify(["model", model.id, "joint", "spine"])]);
-    model.skeleton.bones[2]!.bone = "chest";
-    model.skeleton.bones[2]!.parent = "spine";
-    model.skeleton.bones[1]!.parent = "chest";
+    model.rig = createSkinRig([["hips", null, 0], ["spine", "chest", 1], ["chest", "spine", 2]]);
     const cycle: Awaited<ReturnType<typeof prepare>> = await prepare(model, "glb", 8, true);
     assert.deepEqual(changed(cycle), [JSON.stringify(["model", model.id, "joint", "chest"])]);
 
@@ -384,10 +338,8 @@ describe("joint hierarchy and inverse binds", (): void => {
   test("matches a CPU bend dominated by slot five and reports unlicensed reduction", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
-    model.skeleton = { id: "rig", bones: names.map((bone: AutoMovieHumanoidBone): IAutoMovieBone => ({
-      bone, parent: bone === "hips" ? null : "hips", rest: transform(bone === "hips" ? 1 : 2), constraint: null,
-    })) };
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.rig = createSkinRig(names.map((name) => name === "hips" ? [name, null, 1] : [name, "hips", 2]));
     mesh.skin = {
       joints: names, influences: 8,
       boneIndices: [0, 1, 2].flatMap((): number[] => [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -397,13 +349,8 @@ describe("joint hierarchy and inverse binds", (): void => {
     const root: Root = doc.getRoot();
     const skin: Skin = root.listSkins()[0]!;
     const primitive: Primitive = root.listMeshes()[0]!.listPrimitives()[0]!;
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
-    const rig = compiler.motion.query.prepareRig({ skeleton: model.skeleton });
-    assert.ok(rig.success);
-    const sample = rig.value.read({ pose: { skeleton: model.skeleton.id, root: null, joints: [] } });
-    assert.ok(sample.success);
-    const rest: readonly IAutoMovieResolvedBone[] = sample.value.bones;
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig);
+    const rest: readonly IAutoMovieResolvedBone[] = AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.rest.frames);
     const posed: IAutoMovieResolvedBone[] = structuredClone([...rest]);
     const head: IAutoMovieResolvedBone = posed.find((bone: IAutoMovieResolvedBone): boolean => bone.bone === "head")!;
     head.worldRotation = { x: 0, y: 0, z: 1, w: 0 };
@@ -447,28 +394,20 @@ describe("joint hierarchy and inverse binds", (): void => {
     assert.ok(mass?.type === "measured" && mass.maximum === 0.25);
   });
 
-  test.each(["glb", "gltf"] as const)("reports a corrective network that is omitted without a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
+  test.each(["glb", "gltf"] as const)("reports the folds of a skin that are omitted without a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    model.skeleton = { id: "rig", bones: [
-      { bone: "hips", parent: null, rest: transform(0), constraint: null },
-      { bone: "spine", parent: "hips", rest: transform(1), constraint: null },
-    ] };
-    const still: IAutoMovieResolvedBone["worldRotation"] = { x: 0, y: 0, z: 0, w: 1 };
+    model.rig = createSkinRig([["hips", null, 0], ["spine", "hips", 1]]);
     mesh.skin = {
       joints: ["hips", "spine"],
       boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       correctives: {
-        network: {
-          vertices: 1,
-          hidden: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(1), values: Float32Array.of(1) },
-          output: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
-          blend: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
-        },
-        joints: [{ bone: "spine", parent: "hips", before: still, after: still }],
-        swings: [], turns: [0, 0, 0, 1], carriers: ["spine"], moved: [1],
-        places: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
+        moved: [1],
+        folds: [{
+          center: { x: 0, y: 0, z: 0 }, radius: { x: 1, y: 1, z: 1 }, plateau: 0, share: 1, passes: 1, from: 0.5, to: 1,
+          swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 0, z: 1 } }],
+        }],
       },
     };
     let releases: number = 0;
@@ -551,7 +490,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     const mesh: IAutoMovieMesh = triangle(model);
     model.parts.push({ ...model.parts[0]!, id: "link", transform: transform(7, 2),
       geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } } });
-    mesh.partSkin = {
+    mesh.skin = {
       joints: ["link"], binds: [transform(1, 2)], boneIndices: Array(12).fill(0),
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
     };
@@ -574,13 +513,10 @@ describe("joint hierarchy and inverse binds", (): void => {
     assert.equal(Math.hypot(...skinned.getWorldTranslation()), 0);
   });
 
-  test("ignores skeletal rest scale, keeps palette order and reports unlicensed DQ", async (): Promise<void> => {
+  test("keeps palette order and reports unlicensed DQ", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    model.skeleton = { id: "rig", bones: [
-      { bone: "spine", parent: "hips", rest: transform(2, 5), constraint: null },
-      { bone: "hips", parent: null, rest: transform(1, 4), constraint: null },
-    ] };
+    model.rig = createSkinRig([["spine", "hips", 2], ["hips", null, 1]]);
     mesh.skin = {
       joints: ["spine", "hips"], boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
       weights: [0.25, 0.75, 0, 0, 0.25, 0.75, 0, 0, 0.25, 0.75, 0, 0],

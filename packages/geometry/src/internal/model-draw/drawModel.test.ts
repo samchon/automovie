@@ -8,8 +8,8 @@ import { modelArithmetic } from "./modelArithmetic";
 const box: IAutoMovieModelDraw = {
   family: "box", units: { width: "m", height: "m", sum: "m" },
   bands: {
-    width: { unit: "m", minimum: 1, maximum: 3, source: "design" },
-    height: { unit: "m", minimum: 1, maximum: 3, source: "design" },
+    width: { unit: "m", minimum: 1, maximum: 3, source: { type: "estimate", reason: "design" } },
+    height: { unit: "m", minimum: 1, maximum: 3, source: { type: "estimate", reason: "design" } },
   },
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
@@ -35,7 +35,7 @@ test("midpoints cover finite ranges even when their sum or width overflows", ():
   ] as const) {
     const result: ReturnType<typeof drawModel> = drawModel({
       family: "scale", units: { x: "" }, unseeded: "midpoint",
-      bands: { x: { unit: "", source: "design", minimum, maximum, whole: integer || undefined } },
+      bands: { x: { unit: "", source: { type: "estimate", reason: "design" }, minimum, maximum, whole: integer || undefined } },
     });
     assert.ok(result.success);
     assert.equal(result.value.dimensions.x, expected);
@@ -45,7 +45,7 @@ test("midpoints cover finite ranges even when their sum or width overflows", ():
 test("unseeded axes skip incompatible options and preserve explicit choices", (): void => {
   const input: IAutoMovieModelDraw = {
     family: "rack", unseeded: "midpoint", units: { slots: "" },
-    bands: { slots: { minimum: 1, maximum: 8, whole: true, source: "capacity", unit: "" } },
+    bands: { slots: { minimum: 1, maximum: 8, whole: true, source: { type: "estimate", reason: "capacity" }, unit: "" } },
     constraints: [{ terms: { slots: 1 }, minimum: 2.2, maximum: 6.9, reason: "load" }],
   };
   const options = { wide: { fixed: { slots: 6 } }, absent: { fixed: { slots: 9 } }, medium: {} };
@@ -68,14 +68,62 @@ test("unseeded axes skip incompatible options and preserve explicit choices", ()
   }
 });
 
-test("a size is drawn as stated and each premise that it breaks is named", (): void => {
+test("a size is drawn as stated, with a warning past its band and an error against a row", (): void => {
   const result = drawModel({ ...box, fixed: { width: 7, height: 0.5 },
     constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }] });
   assert.ok(!result.success);
   assert.deepEqual(result.value?.dimensions, { height: 0.5, width: 7, sum: 7.5 });
   assert.deepEqual(result.errors.map(({ segments }) => segments),
-    [["fixed", "height"], ["fixed", "width"], ["constraints", 0]]);
-  assert.deepEqual(result.errors[1]!.feasible, { kind: "range", minimum: 1, maximum: 3, unit: "m" });
+    [["constraints", 0]]);
+  assert.deepEqual(result.warnings?.map(({ segments, severity }) => [segments, severity]),
+    [[["fixed", "height"], "warning"], [["fixed", "width"], "warning"]]);
+  assert.deepEqual(result.warnings![1]!.feasible, { kind: "range", minimum: 1, maximum: 3, unit: "m" });
+});
+
+test("a stated size takes the place of its law and figure, and a limit beside them binds only it", (): void => {
+  const above = { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "a sum" } as const;
+  const input: IAutoMovieModelDraw = { ...box, unseeded: "midpoint", limits: { sum: above } };
+  const followed = drawModel(input);
+  assert.ok(followed.success && !followed.warnings);
+  assert.equal(followed.value.dimensions.sum, 4);
+  const stated = drawModel({ ...input, fixed: { sum: 9 } });
+  assert.ok(stated.success && !stated.warnings);
+  assert.deepEqual(stated.value.dimensions, { height: 2, width: 2, sum: 9 });
+  const flat = drawModel({ ...input, fixed: { sum: 0 } });
+  assert.ok(!flat.success);
+  assert.deepEqual(flat.errors.map(({ segments }) => segments), [["fixed", "sum"]]);
+  assert.equal(flat.value?.dimensions.sum, 0);
+  const catalogue = (width: number) => drawModel({ family: "ball", units: { width: "m" }, fixed: { width },
+    choices: { size: { value: "five", options: { five: { figures: { width: 0.22 } } } } } });
+  const same = catalogue(0.22);
+  assert.ok(same.success && !same.warnings);
+  assert.deepEqual(same.value.provenance.figures, { width: "five" });
+  const other = catalogue(0.25);
+  assert.ok(other.success);
+  assert.equal(other.value.dimensions.width, 0.25);
+  assert.deepEqual(other.value.provenance.figures, {});
+  assert.deepEqual(other.warnings?.map(({ segments, value }) => [segments, value]), [[["fixed", "width"], 0.25]]);
+});
+
+test("the one published size of a preset fills in, and gives way to a stated one without a warning", (): void => {
+  const bed = (fixed: Readonly<Partial<Record<"width", number>>>) => drawModel({ family: "bed", units: { width: "m" }, seed: 7, fixed,
+    bands: { width: { unit: "m", value: 1.6, source: { type: "document", title: "a catalogue", place: "page 4" } } } });
+  const published = bed({});
+  assert.ok(published.success && !published.warnings);
+  assert.equal(published.value.dimensions.width, 1.6);
+  const own = bed({ width: 1.83 });
+  assert.ok(own.success && !own.warnings);
+  assert.equal(own.value.dimensions.width, 1.83);
+  const wrong = bed({ width: -1.83 });
+  assert.ok(!wrong.success);
+  assert.deepEqual(wrong.errors.map(({ segments, reason }) => [segments, reason.includes("a catalogue, page 4")]), [[["fixed", "width"], true]]);
+});
+
+test("a stated size on the wrong side of zero for its band is an error", (): void => {
+  const trial = (minimum: number, width: number) => drawModel({ family: "rod", units: { width: "m" }, fixed: { width },
+    bands: { width: { unit: "m", minimum, maximum: 3, source: { type: "estimate", reason: "design" } } } }).success;
+  assert.deepEqual([[1, 0], [1, -1], [0, 0], [0, -1], [-1, -2], [1, 0.1]].map(([least, width]) => trial(least!, width!)),
+    [false, false, true, false, true, true]);
 });
 
 test("a size without a seed takes the middle of its band, and one that nothing supplies is left out", (): void => {
@@ -93,7 +141,7 @@ test("a size without a seed takes the middle of its band, and one that nothing s
 
 test("an unknown option gives way to the first that fits the other choices", (): void => {
   const band = (minimum: number, maximum: number) =>
-    ({ bands: { width: { unit: "m", minimum, maximum, source: "maker" } } }) as const;
+    ({ bands: { width: { unit: "m", minimum, maximum, source: { type: "estimate", reason: "maker" } } } }) as const;
   const result = drawModel({ family: "catalogue", units: { width: "m" }, fixed: { width: 5 },
     choices: { model: { value: "none", options: { big: band(4, 6), small: band(1, 3), vast: band(4, 9) } } } });
   assert.ok(!result.success);
@@ -117,6 +165,17 @@ test("rounding alone breaks neither a row nor a dependent limit, and a real miss
   const short = trial(0.3 - 1e-14);
   assert.ok(!short.success);
   assert.deepEqual(short.errors.map(({ segments }) => segments), [["fixed", "spare"], ["constraints", 0]]);
+});
+
+test("a row leaves out the bounds that it calls open", (): void => {
+  const trial = (inner: number, open?: "minimum" | "maximum" | "both") => drawModel({
+    family: "ring", units: { inner: "m", outer: "m" }, fixed: { inner, outer: 1 },
+    constraints: [{ terms: { outer: 1, inner: -1 }, minimum: 0, maximum: 0.5, reason: "wall", ...(open && { open }) }],
+  }).success;
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner)), [true, true, true]);
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner, "minimum")), [true, true, false]);
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner, "maximum")), [false, true, true]);
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner, "both")), [false, true, false]);
 });
 
 test("each dimension owns a stream and fixed siblings restrict a coupled band", (): void => {
@@ -145,7 +204,7 @@ test("eligible options account for dependent axes before consuming a random draw
     ...box, seed: 9, fixed: { width: 3 }, units: { ...box.units, mass: "kg" },
     choices: {
       style: { options: {
-        small: { narrows: { width: { minimum: 1, maximum: 2, source: "small", unit: "m" } } },
+        small: { narrows: { width: { minimum: 1, maximum: 2, source: { type: "estimate", reason: "small" }, unit: "m" } } },
         missing: { limits: { mass: { unit: "kg", minimum: 0, maximum: null, source: "scale", required: true } } },
         wrong: { choices: { size: { value: "S", options: { S: { figures: { width: 1 } }, L: {} } } } },
         large: { fixed: { mass: 7 }, limits: {
@@ -159,7 +218,10 @@ test("eligible options account for dependent axes before consuming a random draw
   assert.deepEqual(result.value.provenance.models, { style: "large" });
   assert.equal(result.value.dimensions.mass, 7);
   const style = trial.choices!.style!;
-  assert.ok(!drawModel({ ...trial, choices: { style: { ...style, value: "small" } } }).success);
+  const small = drawModel({ ...trial, choices: { style: { ...style, value: "small" } } });
+  assert.ok(small.success);
+  assert.equal(small.value.dimensions.width, 3);
+  assert.deepEqual(small.warnings?.map(({ segments }) => segments), [["fixed", "width"]]);
   const impossible = drawModel({ ...trial, fixed: { width: 3, mass: -1 } });
   assert.ok(!impossible.success);
   for (const name of Object.keys(style.options)) assert.ok(impossible.errors[0]!.reason.includes(name));
@@ -179,19 +241,6 @@ test("a nested option cannot replace a required parent measurement with an optio
     [["choices", "variant", "options", "child", "limits", "mass"], ["fixed", "mass"]]);
 });
 
-test("legacy provisional ranges cannot fix or narrow a measurement", (): void => {
-  const width = { provisional: true, unit: box.units.width!,
-    minimum: 1, maximum: 3, source: "estimate" };
-  const result: ReturnType<typeof drawModel> = drawModel({
-    ...box, seed: 7, bands: { ...box.bands, width },
-  });
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors[0]!.segments, ["bands", "width"]);
-  assert.ok(!drawModel({ ...box, seed: 7,
-    choices: { style: { options: { only: { narrows: { width } } } } },
-  }).success);
-});
-
 test("an invalid option cannot hide missing required author measurements", (): void => {
   const result: ReturnType<typeof drawModel> = drawModel({
     family: "mounted", units: { mass: "kg" },
@@ -204,9 +253,9 @@ test("an invalid option cannot hide missing required author measurements", (): v
 
 test("attribute an impossible selection to a measurement only when it rules out every candidate", (): void => {
   const input: IAutoMovieModelDraw = {
-    family: "catalogue", seed: 1, units: { width: "m", mass: "kg" }, fixed: { width: 4 },
+    family: "catalogue", seed: 1, units: { width: "m", mass: "kg" }, fixed: { width: -4 },
   };
-  const narrow = { bands: { width: { unit: "m", minimum: 1, maximum: 3, source: "catalogue" } } } as const;
+  const narrow = { bands: { width: { unit: "m", minimum: 1, maximum: 3, source: { type: "estimate", reason: "catalogue" } } } } as const;
   const weighed = { limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "scale" } } } as const;
   const mixed = drawModel({ ...input, choices: { model: { options: { narrow, weighed } } } });
   assert.ok(!mixed.success);
@@ -214,14 +263,19 @@ test("attribute an impossible selection to a measurement only when it rules out 
   const same = drawModel({ ...input, choices: { model: { options: { narrow, other: narrow } } } });
   assert.ok(!same.success);
   assert.deepEqual(same.errors.map((error) => error.segments), [["fixed", "width"]]);
-  assert.equal(same.errors[0]!.value, 4);
+  assert.equal(same.errors[0]!.value, -4);
+  // A size past the ranges of every candidate rules none of them out.
+  const wide = drawModel({ ...input, fixed: { width: 4 }, choices: { model: { options: { narrow, weighed } } } });
+  assert.ok(wide.success);
+  assert.deepEqual([wide.value.provenance.models.model, wide.value.dimensions.width], ["narrow", 4]);
+  assert.deepEqual(wide.warnings?.map(({ segments }) => segments), [["fixed", "width"]]);
   const catalogue = { figures: { width: 2 } };
   const computed = { laws: { width: { operator: "+", left: 1, right: 2 } } } as const;
   const nested = { choices: { fit: { options: { catalogue, computed } } } };
-  const derived = drawModel({ ...input, choices: { model: { options: { narrow, nested } } } });
-  assert.ok(!derived.success);
-  assert.deepEqual(derived.errors.map((error) => error.segments), [["fixed", "width"]]);
-  assert.equal(derived.errors[0]!.value, 4);
+  const derived = drawModel({ ...input, fixed: { width: 4 }, choices: { model: { options: { narrow, nested } } } });
+  assert.ok(derived.success && !derived.warnings);
+  assert.deepEqual(derived.value.provenance.models, { model: "nested", fit: "computed" });
+  assert.equal(derived.value.dimensions.width, 4);
 });
 
 test("constraints on arithmetic results are checked after resolving their inputs", (): void => {
@@ -240,10 +294,11 @@ test("lesser spans retain units and both operands must be valid", (): void => {
     () => ({ value: 1 })), RangeError);
 });
 
-test("a draw reports both fixed range errors, missing seeds and incompatible units", (): void => {
+test("a draw reports a size of zero, one past its range, missing seeds and incompatible units", (): void => {
   const invalid: ReturnType<typeof drawModel> = drawModel({ ...box, fixed: { width: 0, height: 4 } });
   assert.ok(!invalid.success);
-  assert.deepEqual(invalid.errors.map((e) => e.segments), [["fixed", "height"], ["fixed", "width"]]);
+  assert.deepEqual(invalid.errors.map((e) => e.segments), [["fixed", "width"]]);
+  assert.deepEqual(invalid.warnings?.map((e) => e.segments), [["fixed", "height"]]);
   assert.ok(!drawModel(box).success);
   assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
 });
@@ -262,53 +317,6 @@ test("independent options never probe a fixed measurement outside their branches
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((e) => e.segments), [["fixed", "width"]]);
   assert.equal(reads, 2); // Finite input validation and measurement binding.
-});
-
-test("equivalent steel gauge uses full developed area and three independent roles", (): void => {
-  const trial: IAutoMovieModelDraw = {
-    family: "plate", units: { mass: "kg", span: "m", height: "m", thickness: "m" },
-    laws: { thickness: { source: "Bauforumstahl2018.steelSheetThickness", inputs: [
-      { variable: "height", dimension: "height" }, { variable: "width", dimension: "span" },
-      { variable: "mass", dimension: "mass" },
-    ] } },
-  };
-  const fixed = { mass: 15.7, span: 2, height: 1 };
-  const result = drawModel({ ...trial, fixed });
-  assert.ok(result.success && Math.abs(result.value.dimensions.thickness! - 0.001) < 1e-18);
-  assert.ok(!drawModel({ ...trial, fixed: { ...fixed, span: 0 } }).success);
-  assert.ok(!drawModel({ ...trial, fixed, units: { ...trial.units, mass: "m" } }).success);
-});
-
-test("the FishBase total length estimate yields kilograms only for the selected population", (): void => {
-  const trial: IAutoMovieModelDraw = { family: "trout", units: { length: "m", mass: "kg" },
-    laws: { mass: { source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
-      inputs: [{ variable: "totalLength", dimension: "length" }] } } };
-  for (const length of [0.254, 0.3, 0.381]) {
-    const result = drawModel({ ...trial, fixed: { length } });
-    assert.ok(result.success);
-    assert.ok(Math.abs(result.value.dimensions.mass! - 0.00933 * (length * 100) ** 3.03 / 1000) < 1e-12);
-  }
-  for (const length of [0.253, 0.382]) assert.ok(!drawModel({ ...trial, fixed: { length } }).success);
-  assert.ok(!drawModel({ ...trial, units: { length: "kg", mass: "kg" }, fixed: { length: 0.3 } }).success);
-});
-
-test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass units", (): void => {
-  const trial: IAutoMovieModelDraw = {
-    family: "tree", units: { diameter: "m", biomass: "kg", stem: "kg" },
-    fixed: { diameter: 1 },
-    laws: {
-      biomass: { source: "Jenkins2003.douglasFir.aboveground", inputs: [{ variable: "dbh", dimension: "diameter" }] },
-      stem: { source: "Jenkins2003.douglasFir.stem", inputs: [{ variable: "dbh", dimension: "diameter" }] },
-    },
-  };
-  const result: ReturnType<typeof drawModel> = drawModel(trial);
-  assert.ok(result.success);
-  const total: number = Math.exp(-2.2304) * 100 ** 2.4435;
-  const fraction: number = Math.exp(-0.3737 - 0.018055) + Math.exp(-2.098 - 0.011432);
-  assert.ok(Math.abs(result.value.dimensions.biomass! / total - 1) < 1e-14);
-  assert.ok(Math.abs(result.value.dimensions.stem! / total - fraction) < 1e-14);
-  for (const diameter of [0.024, 2.11])
-    assert.ok(!drawModel({ ...trial, fixed: { diameter } }).success);
 });
 
 test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
@@ -341,7 +349,7 @@ test("wearer dimensions remain measured through laws, options and unit checks", 
     wearer: { radius: "forearmRadius", mass: "mass" },
     laws: { diameter: { operator: "*", left: 2, right: { dimension: "radius" } } },
   };
-  const measurements = { forearmRadius: 0.04, mass: 73 };
+  const measurements = { forearmRadius: { value: 0.04, unit: "m" }, mass: { value: 73, unit: "kg" } } as const;
   const result = drawModel(draw, measurements);
   assert.ok(result.success);
   assert.deepEqual(result.value.dimensions, { radius: 0.04, diameter: 0.08, mass: 73 });
@@ -352,4 +360,8 @@ test("wearer dimensions remain measured through laws, options and unit checks", 
     measured: {}, other: { fixed: { radius: 0.04 } },
   } } } }, measurements);
   assert.ok(result2.success && result2.value.provenance.models.size === "measured");
+  const unknown = drawModel({ ...draw, wearer: { radius: "girth", mass: "mass" } }, measurements);
+  assert.ok(!unknown.success);
+  assert.match(unknown.errors[0]!.reason, /no measure girth/);
+  assert.equal(unknown.value?.dimensions.mass, 73);
 });

@@ -11,22 +11,6 @@ import type { IWheelServiceDimensions } from "./IWheelServiceDimensions";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { WHEEL_SERVICE_UNITS } from "./WHEEL_SERVICE_UNITS";
 
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
-/** One component as its own file declares it, before its draw and physics. */
-type Component<Id extends string> = Omit<
-  IAutoMovieModelDeclaration<Id, Dimension>,
-  "id" | "type" | "location" | "draw" | "physics"
-> &
-  Readonly<{
-    family: string;
-    /** The sizes this component has or must fit. */
-    dimensions: readonly (keyof IWheelServiceDimensions)[];
-    constraints: readonly IAutoMovieModelConstraint<Dimension>[];
-    material: AutoMovieModelMaterial;
-    rests?: AutoMovieModelMaterial;
-  }>;
-
 /** Declare a mating component with its own mass and the sizes it shares. */
 export function declareWheelServicePart<Id extends string>(
   { id, location, mass, sizes }: AutoMovieArchetypeWheelService.IParams,
@@ -64,3 +48,19 @@ export function declareWheelServicePart<Id extends string>(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+
+/** One component as its own file declares it, before its draw and physics. */
+type Component<Id extends string> = Omit<
+  IAutoMovieModelDeclaration<Id, Dimension>,
+  "id" | "type" | "location" | "draw" | "physics"
+> &
+  Readonly<{
+    family: string;
+    /** The sizes this component has or must fit. */
+    dimensions: readonly (keyof IWheelServiceDimensions)[];
+    constraints: readonly IAutoMovieModelConstraint<Dimension>[];
+    material: AutoMovieModelMaterial;
+    rests?: AutoMovieModelMaterial;
+  }>;

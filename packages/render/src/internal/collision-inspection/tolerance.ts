@@ -1,7 +1,5 @@
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-/** Exact binary64 value of `32 * 2^-23` (`2^-18`). */
-const TOLERANCE_SCALE: number = 32 / 8_388_608;
 
 /**
  * Pose error plus the single-precision allowance at these coordinates.
@@ -16,14 +14,9 @@ export function tolerance(
 ): number {
   return (
     error +
-    TOLERANCE_SCALE *
-      Math.max(
-        Math.abs(first.x),
-        Math.abs(first.y),
-        Math.abs(first.z),
-        Math.abs(second.x),
-        Math.abs(second.y),
-        Math.abs(second.z),
-      )
+    AutoMovieGeometrySingleRounding.reach(
+      first.x, first.y, first.z,
+      second.x, second.y, second.z,
+    )
   );
 }

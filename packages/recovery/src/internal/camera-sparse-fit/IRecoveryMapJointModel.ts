@@ -22,5 +22,8 @@ export interface IRecoveryMapJointModel extends IRecoveryLeastSquaresModel<IAuto
   readonly minimumPointDesignRatio: number;
 
   /** Solve for a nonnegative damping, retaining the metric on request. */
-  readonly solve: (damping: number, retainMetric?: boolean) => IRecoveryLeastSquaresStep<IAutoMovieRecoveryMapJointStep>;
+  readonly solve: (
+    damping: number,
+    retainMetric?: boolean,
+  ) => IRecoveryLeastSquaresStep<IAutoMovieRecoveryMapJointStep>;
 }

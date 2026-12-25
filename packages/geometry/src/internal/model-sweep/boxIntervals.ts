@@ -1,12 +1,16 @@
 import {
-  type IMotionKeyFraction as F, MOTION_KEY_ONE, MOTION_KEY_ZERO,
-  addMotionKeyFractions as add, divideMotionKeyFractions as divide,
+  MOTION_KEY_ONE,
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions as add,
+  divideMotionKeyFractions as divide,
   roundMotionKeyFraction as round,
-  scaleMotionKeyFraction as scale, subtractMotionKeyFractions as sub,
+  scaleMotionKeyFraction as scale,
+  subtractMotionKeyFractions as sub,
+  type IMotionKeyFraction as F,
 } from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
-import { compareSweepRoots as compare } from "./compareSweepRoots";
 import type { ISweepRoot } from "./ISweepRoot";
+import { compareSweepRoots as compare } from "./compareSweepRoots";
 import { sweepQuadraticRoot } from "./sweepQuadraticRoot";
 
 // Closed intervals retain isolated tangencies. For each directed axis the
@@ -26,16 +30,24 @@ export function boxIntervals(
     // cross axis: rotate both moving factors back in the scalar triple
     // product. Values at 0, 90, 180 degrees give a+b, a+c, a-b.
     // For t = tan(theta/2), multiply through by positive 1+t^2.
-    // OCCT e9852726 math_TrigonometricFunctionRoots.cxx:367-376,452-453.
     const terms: Polynomial[] = row.map((a: F, j: number): Polynomial => {
       const b: F = next[i]![j]!;
       const c: F | undefined = opposite?.[i]?.[j];
-      return c ? [a, sub(sub(scale(b, 2n), a), c), c] : [a, sub(b, a), MOTION_KEY_ZERO];
+      return c
+        ? [a, sub(sub(scale(b, 2n), a), c), c]
+        : [a, sub(b, a), MOTION_KEY_ZERO];
     });
     const center: Polynomial = terms.shift()!;
-    let radii: Polynomial[] = [[MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO]];
+    let radii: Polynomial[] = [
+      [MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO],
+    ];
     for (const p of terms) {
-      if (p[0].numerator === 0n && p[1].numerator === 0n && p[2].numerator === 0n) continue;
+      if (
+        p[0].numerator === 0n &&
+        p[1].numerator === 0n &&
+        p[2].numerator === 0n
+      )
+        continue;
       // A quadratic's Bernstein coefficients bound it on the whole
       // quadrant. Branch only for projections whose sign is unresolved.
       const s0: bigint = p[0].numerator;
@@ -157,7 +169,11 @@ export function boxIntervals(
   function nonpositive(p: Polynomial): Span[] {
     if (p[2].numerator === 0n) {
       const exact: F = divide(scale(p[0], -1n), p[1]);
-      const root: ISweepRoot = { low: round(exact, -1), high: round(exact, 1), exact };
+      const root: ISweepRoot = {
+        low: round(exact, -1),
+        high: round(exact, 1),
+        exact,
+      };
       return p[1].numerator > 0n ? [[zero, root]] : [[root, one]];
     }
     // Geometry's square-free Sturm count encloses distinct roots, including
@@ -169,7 +185,8 @@ export function boxIntervals(
     let sign: number = roots.afterStart;
     if (roots.atStart === 0) spans.push([zero, zero]);
     for (const root of roots.interior) {
-      if (root.count !== 1) throw new RangeError(`Unresolved roots in [${root.start}, ${root.end}]`);
+      if (root.count !== 1)
+        throw new RangeError(`Unresolved roots in [${root.start}, ${root.end}]`);
       const boundary: ISweepRoot = sweepQuadraticRoot(p, root);
       spans.push([sign < 0 ? left : boundary, boundary]);
       sign = root.after;

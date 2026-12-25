@@ -2,14 +2,13 @@ import type * as THREE from "three";
 
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { ICutSide } from "./ICutSide";
+import type { IHierarchy } from "./IHierarchy";
 import type { ISearchCrossingProps } from "./ISearchCrossingProps";
 import type { ISurfaceCut } from "./ISurfaceCut";
-import type { ITriangleHierarchy } from "./ITriangleHierarchy";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { areSurfacesSeparated } from "./areSurfacesSeparated";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { cutSurfaces } from "./cutSurfaces";
 import { measureCutSides } from "./measureCutSides";
+import { readSurfaceHierarchy } from "./readSurfaceHierarchy";
 import { spendCollisionWork } from "./spendCollisionWork";
 import { tolerance } from "./tolerance";
 import { witness } from "./witness";
@@ -23,13 +22,16 @@ import { witness } from "./witness";
  * centimetre through a sheet is a centimetre deep, however wide the sheet is.
  * Surfaces that only touch have a side of no depth and are clear.
  */
-export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOutcome {
+export function searchCrossing(
+  props: ISearchCrossingProps,
+): CollisionWitnessOutcome {
   const { first, second, allowance, budget, observeAllowed }: ISearchCrossingProps = props;
-  const [firstTree, secondTree]: ITriangleHierarchy[] = [first, second].map(
-    ({ surface }: ISearchCrossingProps.IPart): ITriangleHierarchy =>
-      surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
-  );
-  if (first.surface.triangles.length === 0 || second.surface.triangles.length === 0)
+  const firstTree: IHierarchy = readSurfaceHierarchy(first.surface);
+  const secondTree: IHierarchy = readSurfaceHierarchy(second.surface);
+  if (
+    first.surface.triangles.length === 0 ||
+    second.surface.triangles.length === 0
+  )
     return { success: true, type: "clear" };
   if (
     !spendCollisionWork(
@@ -43,12 +45,12 @@ export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOut
   const gap: number = -allowance(first.id, undefined, undefined);
   if (
     gap > 0 &&
-    !areSurfacesSeparated(first.surface, firstTree!, second.surface, secondTree!, gap)
+    !areSurfacesSeparated(first.surface, firstTree, second.surface, secondTree, gap)
   )
     return witness(first.surface.values[first.surface.triangles[0]!]!, 0);
 
   const cut: ISurfaceCut = cutSurfaces(
-    first.surface, firstTree!, second.surface, secondTree!,
+    first.surface, firstTree, second.surface, secondTree,
     first.owns === undefined && second.owns === undefined
       ? undefined
       : (point: THREE.Vector3): boolean =>
@@ -57,8 +59,28 @@ export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOut
   if (cut.point === null) return { success: true, type: "clear" };
   const spend = (): boolean => spendCollisionWork(budget, "comparisons", 1);
   const parts = [
-    { mover: first, holder: second, measured: measureCutSides(first.surface, cut.edges[0], second.surface, secondTree!, spend) },
-    { mover: second, holder: first, measured: measureCutSides(second.surface, cut.edges[1], first.surface, firstTree!, spend) },
+    {
+      mover: first,
+      holder: second,
+      measured: measureCutSides(
+        first.surface,
+        cut.edges[0],
+        second.surface,
+        secondTree,
+        spend,
+      ),
+    },
+    {
+      mover: second,
+      holder: first,
+      measured: measureCutSides(
+        second.surface,
+        cut.edges[1],
+        first.surface,
+        firstTree,
+        spend,
+      ),
+    },
   ];
   const known: { mover: ISearchCrossingProps.IPart; holder: ISearchCrossingProps.IPart; parted: boolean; sides: readonly ICutSide[] }[] = [];
   for (const { mover, holder, measured } of parts) {
@@ -73,7 +95,10 @@ export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOut
   const { mover, holder, sides }: typeof chosen = chosen;
   for (const { depth, vertex, nearest } of sides) {
     const point: THREE.Vector3 = mover.surface.values[vertex]!;
-    const error: number = tolerance(mover.surface.error + holder.surface.error, point);
+    const error: number = tolerance(
+      mover.surface.error + holder.surface.error,
+      point,
+    );
     const joint: string | undefined = mover.surface.label?.(vertex);
     const other: string | undefined = holder.surface.label?.(nearest);
     const allowed: number = allowance(mover.id, joint, other);

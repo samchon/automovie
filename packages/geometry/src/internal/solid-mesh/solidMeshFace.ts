@@ -1,5 +1,3 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -7,6 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieGridSolidMeshGrid } from "../../geometry/curve/IAutoMovieGridSolidMeshGrid";
+import type { IAutoMovieOpenSolidMeshResult } from "../../geometry/solid/IAutoMovieOpenSolidMeshResult";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidMeshOperations from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
@@ -16,11 +21,6 @@ import { solidMeshAppendIncidence } from "./solidMeshAppendIncidence";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
-import type { IAutoMovieGridSolidMeshGrid } from "../../geometry/curve/IAutoMovieGridSolidMeshGrid";
-import type { IAutoMovieOpenSolidMeshResult } from "../../geometry/solid/IAutoMovieOpenSolidMeshResult";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
-import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidMeshWriteEmit = AutoMovieGeometrySolidMeshOperations.solidMeshWriteEmit;
@@ -109,9 +109,15 @@ export function solidMeshFace(
   // Validate that projection while pairing the native incidences.
   const inspect = (): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =>
     openSolidMesh(
-      prepared.chart, triangles, plan.constraints, prepared.trim.length,
-      prepared.domain.length, input.stations[0]!, input.stations[input.stations.length - 1]!,
-      input.surface.period, path,
+      prepared.chart,
+      triangles,
+      plan.constraints,
+      prepared.trim.length,
+      prepared.domain.length,
+      input.stations[0]!,
+      input.stations[input.stations.length - 1]!,
+      input.surface.period,
+      path,
     );
   const opening: ReturnType<typeof inspect> = profiler === undefined
     ? inspect()

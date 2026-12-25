@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
-import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { moveViewerClock } from "../playback/moveViewerClock";
+import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
 /**

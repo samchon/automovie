@@ -2,8 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The back of a band round the neck, from shoulder to shoulder with the centre
  * back at the chart's origin and the right shoulder at positive `X`: the runs
@@ -12,8 +10,8 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * Each side has its own length, the unknowns `left.neckBack` and
  * `right.neckBack`.
  *
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/collars.py`
- *   130-176, `Turtle`: the band.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the band of a
+ *   turtleneck
  */
 export function collarBack(props: {
   id: string;
@@ -42,3 +40,5 @@ export function collarBack(props: {
     ],
   };
 }
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

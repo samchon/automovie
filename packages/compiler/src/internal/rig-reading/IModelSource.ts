@@ -13,11 +13,11 @@ export interface IModelSource extends Pick<
   | "affordances"
   | "contacts"
   | "entity"
-  | "restLinks"
   | "statedRig"
   | "masses"
   | "moments"
   | "unweighed"
+  | "fills"
   | "fixedParts"
   | "features"
   | "lines"
@@ -31,7 +31,4 @@ export interface IModelSource extends Pick<
 > {
   /** Id of the declaration. */
   readonly id: string;
-
-  /** The wheels and belts it runs on, or `null` when it declares none. */
-  readonly gear: IAutoMovieModelProducts["runningGear"];
 }

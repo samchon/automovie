@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 /**
- * Return a value a parameter takes.
+ * Return a value a parameter takes. A choice that a subject may extend takes any
+ * name, because the bodies of a picture decide what it shows.
  *
  * @throws When it is of another type, outside the range or no choice, naming
  *   the pass, the parameter and what is taken.
@@ -23,12 +24,17 @@ export function admitPassValue(
       )
         return value;
       const unit: string = parameter.unit === "" ? "" : ` in ${parameter.unit}`;
-      const least: string = minimum === -Infinity ? "" : ` of at least ${minimum}`;
+      const least: string = minimum === -Infinity
+        ? ""
+        : ` of at least ${minimum}`;
       const most: string = maximum === Infinity ? "" : ` of at most ${maximum}`;
       return refuse(`a number${unit}${least}${most}`);
     }
     case "choice":
       if (
+        (parameter.extensible === true &&
+          typeof value === "string" &&
+          value !== "") ||
         parameter.choices.some(
           ({ id }: IAutoMovieInspectionPass.IOption): boolean => id === value,
         )

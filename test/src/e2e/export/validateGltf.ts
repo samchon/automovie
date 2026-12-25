@@ -24,10 +24,15 @@ export async function validateGltf(
     uri: name.slice(folder.length),
     maxIssues: 0,
     writeTimestamp: false,
-    externalResourceFunction: async (uri: string): Promise<Uint8Array> => read(folder + uri),
+    externalResourceFunction: async (uri: string): Promise<Uint8Array> =>
+      read(folder + uri),
   });
   assert.equal(issues.truncated, false);
-  assert.equal(issues.numErrors + issues.numWarnings, 0, `invalid glTF ${name}: ${JSON.stringify(issues)}`);
+  assert.equal(
+    issues.numErrors + issues.numWarnings,
+    0,
+    `invalid glTF ${name}: ${JSON.stringify(issues)}`,
+  );
 }
 
 interface IValidator {

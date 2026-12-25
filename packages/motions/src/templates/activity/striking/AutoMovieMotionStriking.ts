@@ -1,5 +1,9 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
+import type { IDelivered } from "../../../internal/statement/IDelivered";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
@@ -14,13 +18,11 @@ import { meets } from "../../../internal/statement/meets";
 import { returned } from "../../../internal/statement/returned";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import type { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import type { AutoMovieMotionSocial } from "../../interaction/social/AutoMovieMotionSocial";
 import type { AutoMovieMotionThrowing } from "../sport/AutoMovieMotionThrowing";
 
@@ -34,27 +36,7 @@ import type { AutoMovieMotionThrowing } from "../sport/AutoMovieMotionThrowing";
  */
 export namespace AutoMovieMotionStriking {
   /** A blow of a whole body. */
-  export interface IBlow extends AutoMovieMotionStrike.IStrike {
-    /** What holds the thing that strikes, from the begin on. Empty where an end of the body strikes. */
-    readonly grips: readonly IAutoMovieMotionJoin[];
-
-    /** Until when it is held. `null`, to the end of the staging. */
-    readonly holds: IAutoMovieInstantReference | null;
-
-    /**
-     * How the body goes from the begin on: a step, a lunge and the way back, a pivot, a whole turn,
-     * a run-up, a stride or a jump. An end that touches there is no bearing of the act. Its beat
-     * `high` is the moment `goes/high` of the act, so a blow in the air has that moment as
-     * `delivery`. `null`, the bearings alone bear the body.
-     */
-    readonly goes: AutoMovieMotionThrowing.IGoes | null;
-
-    /** What else is held up from its own arrival to the end of the act, such as the other fist or a shield, counted from the begin. */
-    readonly raises: readonly AutoMovieMotionReach.IThrough.IPlace[];
-
-    /** Where ends go when the blow has run out, counted from `finish`. Empty, further statements or nobody say it. */
-    readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
-  }
+  export interface IBlow extends IDelivered {}
 
   /**
    * Wind up, meet a target with speed, run on and come back.
@@ -74,7 +56,7 @@ export namespace AutoMovieMotionStriking {
     return act(props, (given) => delivered(props.location, given));
   }
 
-  /** A body that is ready to fight. */
+  /** A body that is on guard. */
   export interface IGuard extends IAutoMovieMotionStart {
     /**
      * How the body goes from the begin on, as for a blow: feet that are set one after the other, or
@@ -84,7 +66,9 @@ export namespace AutoMovieMotionStriking {
 
     /**
      * What is held up, such as two fists, the hilt and the point of a blade, a shield or the horns.
-     * Each is counted from the begin and follows its target until the act ends.
+     * Each is counted from the begin and follows its target until the act ends. A body that guards
+     * something has its root here, and its target is of the type `between`: the opponent and what is
+     * guarded, with weights that say how near to each.
      *
      * @minItems 1
      */
@@ -113,12 +97,19 @@ export namespace AutoMovieMotionStriking {
    * hands are other places and other beats. A held thing is in its grips by a statement of the
    * author.
    *
+   * A defender on a court who stays between an attacker and the basket, a goalkeeper who shifts
+   * between the ball and the goal, and a dog that keeps a sheep from a gate are this act too, with a
+   * hand toward the ball as a further place. They follow without delay. One who reacts late has a law
+   * of the type `lag` laid over the joints with `AutoMovieMotionPosture.layOver`.
+   *
    * @returns The act with the moments `begin`, `arrival` and `end`. A guard to the end of the
    *   staging has no `end`. A beat `set` of `goes` comes at `goes/set`.
    */
   export function guard(props: IGuard): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ goes, raises, arrives, lasts: stays, sways, looks, stance }) => {
+    return act(props, (
+      { goes, raises, arrives, lasts: stays, sways, looks, stance },
+    ) => {
       const { moments, end } = meets("arrival", arrives, stays);
       return {
         moments,
@@ -127,11 +118,20 @@ export namespace AutoMovieMotionStriking {
           ...borne(stance, end),
         ],
         way: [
-          ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
+          ...raises.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),
-          ...looks.map((look: AutoMovieMotionSocial.IAttends, index: number): StatementDraft =>
+          ...looks.map((
+            look: AutoMovieMotionSocial.IAttends,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("arrival"), lasts: end })),
-          ...sways.map((sway: IGuard["sways"][number], index: number): StatementDraft =>
+          ...sways.map((
+            sway: IGuard["sways"][number],
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPosture.layOver({ ...sway, id: `sways${index}`, location, from: at("arrival"), lasts: end })),
         ],
       };
@@ -190,7 +190,9 @@ export namespace AutoMovieMotionStriking {
    */
   export function defend(props: IDefend): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ reads, goes, answers, arrives, contact, lasts, returns, stance }) => {
+    return act(props, (
+      { reads, goes, answers, arrives, contact, lasts, returns, stance },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       return {
         moments: [
@@ -202,12 +204,66 @@ export namespace AutoMovieMotionStriking {
           ...borne(stance, at("end")),
         ],
         way: [
-          ...answers.map((answer: IDefend.IAnswer, index: number): StatementDraft =>
+          ...answers.map((
+            answer: IDefend.IAnswer,
+            index: number,
+          ): StatementDraft =>
             brought(`answers${index}`, location, at("read"), { ...answer, arrives: at("arrival") }, at("leaves"))),
           ...stood(during(at("read"), at("arrival")), at("arrival"), stance),
           ...back.way,
         ],
       };
     });
+  }
+
+  /** Blows that follow each other. */
+  export interface IExchange extends IAutoMovieMotionStart {
+    /**
+     * The blows in order. Whoever strikes and whoever answers may change from one to the next.
+     *
+     * @minItems 1
+     */
+    readonly blows: readonly [IExchange.ITurn, ...IExchange.ITurn[]];
+  }
+  export namespace IExchange {
+    /** One blow and what is done against it. */
+    export interface ITurn {
+      /**
+       * When it begins, counted from the contact of the blow before, the first one from the begin. A
+       * counter begins at once, and a combination while the end before still runs on.
+       */
+      readonly when: AutoMovieMotionWhen;
+
+      readonly blow: Omit<IBlow, keyof IAutoMovieMotionStart>;
+
+      /** Answers of one or more bodies, each counted from the begin of this blow. Empty, nobody answers it. */
+      readonly answers: readonly Omit<IDefend, keyof IAutoMovieMotionStart | "contact">[];
+    }
+  }
+
+  /**
+   * Trade blows: a combination, a counter, a round of parry and riposte.
+   *
+   * Blow 1 is the act `blow1` in it, and its second answer `answer1x1`, both counted from 0. What
+   * they meet decides whether an answer stops a blow.
+   *
+   * @returns The act with the moments `begin`, `set0`, `contact0` and so on for each blow, and `end`,
+   *   which comes with the end of the last blow.
+   */
+  export function exchange(props: IExchange): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ blows }) => ({
+      moments: [
+        ...blows.flatMap(({ when }: IExchange.ITurn, index: number): readonly StatementDraft[] => [
+          comes(`set${index}`, at(index === 0 ? "begin" : `contact${index - 1}`), when), after(`contact${index}`, at(`blow${index}/contact`), 0),
+        ]),
+        after("end", at(`blow${blows.length - 1}/end`), 0),
+      ],
+      lasting: blows.flatMap(({ blow: given, answers }: IExchange.ITurn, index: number): readonly StatementDraft[] => [
+        blow({ ...given, id: `blow${index}`, location, from: at(`set${index}`) }),
+        ...answers.map((answer, which): StatementDraft => defend({ ...answer, id: `answer${index}x${which}`, location, from: at(`set${index}`), contact: at(`contact${index}`) })),
+      ]),
+      way: [],
+    }));
   }
 }

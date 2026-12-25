@@ -18,6 +18,8 @@ import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
  * (`d3afe76132fc`, `src/BulletCollision/BroadphaseCollision/btDbvt.cpp`, zlib
  * license), which expands a leaf along its predicted movement.
  *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): a leaf widened along
+ * its movement
  * @param tree Tree of moving parts. A leaf the proxy holds belongs to it.
  * @param proxy The proxy at its new placement.
  * @param previous Its padded bounds one step earlier as `minX, minY, minZ,

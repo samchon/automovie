@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { AutoMovieRenderFormation } from "../../scene/formation/AutoMovieRenderFormation";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import { AutoMovieRenderPopulation } from "../../scene/formation/AutoMovieRenderPopulation";
+import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAutoMovieRenderPopulationObject";
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
@@ -13,8 +13,8 @@ import { visitInstancePickSurfaces } from "./visitInstancePickSurfaces";
 function withBatch(
   check: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, mesh: THREE.InstancedMesh) => void,
 ): void {
-  const runtime: IAutoMovieRenderFormationViewerObject =
-    AutoMovieRenderFormation.buildInstancedFormation(createFormationShadowInputs(1, false));
+  const runtime: IAutoMovieRenderPopulationObject =
+    AutoMovieRenderPopulation.buildPopulation(createFormationShadowInputs(1, false));
   const scene: THREE.Scene = new THREE.Scene();
   scene.add(runtime.object);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
@@ -54,7 +54,7 @@ test("frame placement follows the instance reader while finite budgets keep batc
         AutoMovieRenderInspection.prepareRayQuery({ scene, camera, triangleBudget, opaqueOnly: false });
       assert.ok(result.success);
       assert.equal(result.value.triangles, 0);
-      assert.deepEqual(result.value.skipped, ["formation:shadow-unit/" + mesh.name]);
+      assert.deepEqual(result.value.skipped, ["population:shadow-unit/" + mesh.name]);
     }
   });
 });

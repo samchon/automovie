@@ -1,11 +1,10 @@
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { IBedInputs } from "./IBedInputs";
 
-/** A mattress is mostly foam: authored, against the other parts. */
+
+/** A mattress is mostly foam: an estimate against the other parts. */
 const FOAM: number = 0.3;
 
-const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
-  frameColor: "#8a6a4a",
-  mattressColor: "#e7e3da",
+const PLATFORM: IBedInputs.IPlatformBuild = {
   headboardRise: 0.4,
   headboardThickness: 0.04,
   footRadius: 0.03,
@@ -19,13 +18,11 @@ const PLATFORM: AutoMovieArchetypeBed.IPlatformBuild = {
   mattressDensity: FOAM,
 };
 
-/** The authored build of each kind, with the measured or ruled values named. */
-export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
+/** The build of each kind, an estimate where no measured or ruled value is named. */
+export const BED_BUILD: IBedInputs.IBuild = {
   single: PLATFORM,
   double: PLATFORM,
   bunk: {
-    frameColor: "#c8a77a",
-    mattressColor: "#e7e3da",
     post: 0.05,
     bar: 0.03,
     base: 0.03,
@@ -42,8 +39,6 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     mattressDensity: FOAM,
   },
   crib: {
-    frameColor: "#c9cdd2",
-    mattressColor: "#e7e3da",
     slat: 0.02,
     bar: 0.03,
     post: 0.05,
@@ -54,15 +49,13 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     mattressDensity: FOAM,
   },
   hospital: {
-    frameColor: "#c9cdd2",
-    mattressColor: "#e7e3da",
-    tyreColor: "#3a3d42",
     // BED_GOBED: the litter top's range and the 6 in (15.2 cm) casters.
     lowest: 0.368,
     highest: 0.737,
     caster: 0.152,
     casterWidth: 0.03,
     casterRoom: 0.02,
+    casterMount: 0.5,
     casterTrail: 0.03,
     casterArm: 0.008,
     casterSpread: 1 / 3,
@@ -74,21 +67,20 @@ export const BED_BUILD: AutoMovieArchetypeBed.IBuild = {
     columnPlay: 0.001,
     deck: 0.04,
     panel: 0.02,
-    // BED_GOBED: backrest 0 to 60 degrees. Its share of the length is authored.
+    // BED_GOBED: backrest 0 to 60 degrees. Its share of the length is an
+    // estimate.
     backrest: 0.4,
     backrestTurn: 60,
     mattressDensity: FOAM,
   },
   gurney: {
-    frameColor: "#c9cdd2",
-    mattressColor: "#e7e3da",
-    tyreColor: "#3a3d42",
     // BED_PRIME: the height range and "Caster diameter 8" (20 cm)".
     lowest: 0.527,
     highest: 0.864,
     caster: 0.2,
     casterWidth: 0.04,
     casterRoom: 0.02,
+    casterMount: 0.5,
     casterTrail: 0.03,
     casterArm: 0.008,
     chassis: 0.06,

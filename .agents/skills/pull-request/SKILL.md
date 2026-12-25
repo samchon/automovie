@@ -5,7 +5,7 @@ description: Commits work, publishes issues and comments, and opens, updates and
 
 # Pull request
 
-What to do once the user authorizes a commit, push, publication or merge, directly or through a brief.
+These pages apply once the user authorizes a commit, push, publication or merge, directly or through a brief.
 
 | Read | For |
 | --- | --- |

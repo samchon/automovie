@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
-
 /**
  * Rotation matrix of a frame.
  *

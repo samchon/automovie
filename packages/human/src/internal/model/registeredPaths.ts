@@ -55,7 +55,9 @@ export function registeredPaths(
   }
   humanBranches((region, side, parent, branch, endpoint): void => {
     const groups = selected === undefined ? branch :
-      branch.map((group) => group.filter((joint) => selected.has(joint))).filter((group) => group.length);
+      branch.map((group) => group.filter((joint) => selected.has(joint))).filter((
+        group,
+      ) => group.length);
     if (!groups.length) return;
     const end = branch[groups.length]?.[0] ?? endpoint;
     const id: AutoMovieHumanJointName = groups[0]![0]!;
@@ -70,7 +72,8 @@ export function registeredPaths(
         else if (landmark && !equal(current.center, landmark.center))
           errors.push(humanParameterError("constraint", current.path + ".center", first, "Coincident controls have different centres."));
       }
-      if (landmark) points.push({ id: first, position: landmark.center, joints: group });
+      if (landmark)
+        points.push({ id: first, position: landmark.center, joints: group });
     }
     if (points.length !== groups.length) return;
     const start: ILandmark = landmarks.get(id)!;
@@ -107,7 +110,9 @@ export function registeredPaths(
         const translation: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(position, origin);
         const length: number = Math.hypot(delta.x, delta.y, delta.z);
         // Detects arithmetic overflow in segment displacement.
-        if (length === Infinity || Math.hypot(translation.x, translation.y, translation.z) === Infinity)
+        if (
+          length === Infinity || Math.hypot(translation.x, translation.y, translation.z) === Infinity
+        )
           errors.push(humanParameterError("measurement", landmarks.get(bone)!.path, "finite segment dimensions", "Joint displacement overflow."));
         bones.push({
           bone, parent: previous, length,

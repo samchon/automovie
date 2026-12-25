@@ -2,8 +2,9 @@ import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
+  IAutoMovieCaptureSampling,
+  IAutoMovieCaptureSamplingMovement,
   IAutoMovieCaptureSubject,
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
   IAutoMovieDrawDepthResult,
@@ -19,8 +20,8 @@ import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
 import { flowDrawSession } from "../internal/draw-session/flowDrawSession";
+import { movementDrawSession } from "../internal/draw-session/movementDrawSession";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
-import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawFrameOptions } from "./IAutoMovieRenderDrawFrameOptions";
 import type { IAutoMovieRenderDrawFrameTransport } from "./IAutoMovieRenderDrawFrameTransport";
@@ -34,15 +35,13 @@ import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
  *
  * Every picture a host saves comes through `draw`, `drawing` or `frame`, which
  * call the page's draw function and decode what it returns; the session never
- * screenshots the page and injects no style into it. `speak` hands the subject
- * the film's dialogue mouths before the first picture. Each call is bounded by
+ * screenshots the page and injects no style into it. Each call is bounded by
  * the session's timeout, so a subject that never reports ready fails the call
  * with the cell or frame it was drawing instead of holding the host forever.
  * `draw`, `drawing` and `frame` calls may overlap: the page draws them one at
  * a time in call order, reading one back while it places the next, and a
  * call's timeout starts once the call before it has answered, so its wait
- * behind that call spends none of it. Call `speak` and `close` while no draw
- * is pending.
+ * behind that call spends none of it. Call `close` while no draw is pending.
  *
  * ```ts
  * const session = await AutoMovieRenderDrawSession.open({
@@ -106,17 +105,6 @@ export class AutoMovieRenderDrawSession {
     props: AutoMovieRenderDrawSession.IOpenProps,
   ): Promise<AutoMovieRenderDrawSession> {
     return new AutoMovieRenderDrawSession(await openDrawSession(props));
-  }
-
-  /**
-   * Hand the page's subject the film's dialogue mouths over `track`, before the
-   * first picture; every later picture carries the mouths the subject read.
-   *
-   * It rejects when the page's call throws or does not answer within the
-   * timeout.
-   */
-  public speak(track: IAutoMovieDialogueMouthTrack): Promise<void> {
-    return speakDrawSession(this.session_, track);
   }
 
   /**
@@ -185,7 +173,10 @@ export class AutoMovieRenderDrawSession {
    * in both where the flow is unknown. It is ordered and timed with the draw
    * calls, and rejects naming `what`.
    */
-  public flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array> {
+  public flow(
+    call: IAutoMovieDrawFlowCall,
+    what: string,
+  ): Promise<Float32Array> {
     return flowDrawSession(this.session_, call, what);
   }
 
@@ -200,6 +191,19 @@ export class AutoMovieRenderDrawSession {
     what: string,
   ): Promise<IAutoMovieDrawDepthResult> {
     return depthDrawSession(this.session_, call, what);
+  }
+
+  /**
+   * The seconds a capture by movement draws: the frames between which nothing
+   * goes farther than the stated share of the picture through the subject's own
+   * camera. A range outside the subject comes back as it is, for the plan to
+   * refuse. It rejects naming `what`.
+   */
+  public movement(
+    sampling: IAutoMovieCaptureSamplingMovement,
+    what: string,
+  ): Promise<IAutoMovieCaptureSampling> {
+    return movementDrawSession(this.session_, sampling, what);
   }
 
   /** Close the page. */

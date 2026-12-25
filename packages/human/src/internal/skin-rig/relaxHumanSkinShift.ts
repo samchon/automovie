@@ -26,7 +26,10 @@ export function relaxHumanSkinShift(
   const ends: number[] = [];
   const pulls: number[] = [];
   for (let s: number = 0; s < from.length; ++s) {
-    const [low, high]: [number, number] = [Math.min(from[s]!, to[s]!), Math.max(from[s]!, to[s]!)];
+    const [low, high]: [number, number] = [
+      Math.min(from[s]!, to[s]!),
+      Math.max(from[s]!, to[s]!),
+    ];
     if (low < 0) continue;
     const key: number = low * length + high;
     const known: number | undefined = edges.get(key);
@@ -59,7 +62,10 @@ export function relaxHumanSkinShift(
   for (let s: number = 0; s < from.length; ++s)
     for (let axis: number = 0; axis < 3; ++axis) {
       const pull: number = weight[s]! * want[3 * s + axis]!;
-      for (const [v, sign] of [[from[s]!, 1], [to[s]!, -1]] as const) {
+      for (const [v, sign] of [
+        [from[s]!, 1],
+        [to[s]!, -1],
+      ] as const) {
         if (v < 0) continue;
         diagonal[3 * v + axis]! += weight[s]!;
         residual[3 * v + axis]! += sign * pull;
@@ -73,9 +79,11 @@ export function relaxHumanSkinShift(
   let last: number = Infinity;
   for (let turn: number = 0; turn < TURNS; ++turn) {
     let size: number = 0;
-    for (let i: number = 0; i < length; ++i) size += residual[i]! ** 2 / diagonal[i]!;
+    for (let i: number = 0; i < length; ++i)
+      size += residual[i]! ** 2 / diagonal[i]!;
     if (size <= PRECISION * first) return;
-    for (let i: number = 0; i < length; ++i) step[i] = residual[i]! / diagonal[i]! + size / last * step[i]!;
+    for (let i: number = 0; i < length; ++i)
+      step[i] = residual[i]! / diagonal[i]! + size / last * step[i]!;
     apply(step, image);
     let along: number = 0;
     for (let i: number = 0; i < length; ++i) along += step[i]! * image[i]!;

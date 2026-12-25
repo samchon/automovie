@@ -6,8 +6,10 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import { prepareTestRelaxedProjector } from "../test/implicit-surface/prepareTestRelaxedProjector";
+import { readTestSurface } from "../test/implicit-surface/readTestSurface";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
@@ -67,7 +69,7 @@ function turn(axis: [number, number, number], angle: number): IAutoMovieQuaterni
 
 function bone(position: [number, number, number], rotation: IAutoMovieQuaternion): IAutoMovieResolvedBone {
   return {
-    bone: "hips",
+    bone: "chassis",
     localRotation: rotation,
     worldPosition: { x: position[0], y: position[1], z: position[2] },
     worldRotation: rotation,
@@ -792,7 +794,7 @@ describe("prepareImplicitContact", () => {
       alphas: Float64Array.from(field.alphas),
       betas: Float64Array.from(field.betas),
     };
-    const grid = prepareImplicitGrid(field);
+    const grid = prepareImplicitGrid(field, DRAWN_DEVIATION);
     const grad: Float64Array = new Float64Array(3);
     // Cut plane is at x = -HALF + 0.05 * 2 * HALF = -0.09 m (and +0.09 m).
     // 20 mm past the capsule skin (x = ±0.12 m), across the full annular
@@ -931,9 +933,11 @@ describe("prepareImplicitContact", () => {
       expected((opening(0.02) - opening(h + 0.02)) / (4 * Math.PI), Math.hypot(0.02, apothem)),
       Math.hypot(0.02, apothem),
     );
-    // Radially outside near the rim (x = 0.07, y = 0.005): strictly positive.
-    const outsideSide: number = surface.signedDistance(0.07, 0.005, 0, positions);
-    assert.ok(outsideSide > 0.018, `expected > +0.018 m radially outside, got ${outsideSide}`);
+    // Radially outside near the rim no closed form is short, so every triangle is read.
+    // The corner at x = 0.05 is the nearest point, 0.02 m away.
+    const side = readTestSurface(positions, indices, [0.07, 0.005, 0]);
+    assert.ok(Math.abs(side.nearest - 0.02) < 1e-15);
+    near(surface.signedDistance(0.07, 0.005, 0, positions), side.distance, side.nearest);
   });
 
   test("bounds seam-connected displacement by half rest geodesic distance without tearing seam edges", (): void => {
@@ -1094,22 +1098,23 @@ describe("prepareImplicitContact", () => {
     const openSurf = prepareRegionSurface(cPos, cMembers, cVR, 0, noopGrad, cIdx, cNorm)!();
     assert.equal(openSurf.open, true);
     openSurf.refit(cPos);
-    assert.ok(openSurf.signedDistance(0, 0.08, 0, cPos) < -0.02, "deep inside taco cylinder must be negative");
-    assert.ok(openSurf.signedDistance(0, -0.02, 0, cPos) > 0.02, "outside taco cylinder must be positive");
+    // The winding number is read to 1.3e-3, and the distance is scaled by twice of it.
+    const checked = (y: number): number => {
+      const { distance, nearest } = readTestSurface(cPos, cIdx, [0, y, 0]);
+      const actual: number = openSurf.signedDistance(0, y, 0, cPos);
+      assert.ok(Math.abs(actual - distance) <= 2 * 1.3e-3 * nearest, `expected ${distance} m at y=${y}, got ${actual}`);
+      return actual;
+    };
+    assert.ok(checked(0.08) < 0, "deep inside taco cylinder must be negative");
+    assert.ok(checked(-0.02) > 0, "outside taco cylinder must be positive");
     assert.equal(openSurf.clears(0, -0.1, 0, 0.02, cPos, 0.001), true, "a ball far below the cylinder is free");
     assert.equal(openSurf.clears(0, 0.1, 0, 0.002, cPos, 0.001), false, "a ball within the cylinder is not");
     assert.equal(openSurf.clears(0, 0.1, 0, 0.2, cPos, 0.001), false, "nor is one that holds it");
-    // Traverse straight through the folded cut rim in 2 mm steps: signedDistance must be
-    // C0-continuous with zero sign-flip cliff (bounded well below 5 mm per 2 mm step).
-    let prev: number = openSurf.signedDistance(0, -0.02, 0, cPos);
+    // Straight through the folded cut rim in 2 mm steps. The exact distance has no cliff
+    // away from the surface, so each step is held to it.
     for (let step: number = 1; step <= 50; ++step) {
       const y: number = -0.02 + 0.002 * step;
-      const cur: number = openSurf.signedDistance(0, y, 0, cPos);
-      assert.ok(
-        Math.abs(cur - prev) < 0.005,
-        `discontinuity across folded cut rim at y=${y.toFixed(3)}: prev=${prev}, cur=${cur}`,
-      );
-      prev = cur;
+      const cur: number = checked(y);
       // A limit keeps every result below it and lets any other only stay above.
       for (const limit of [0, 0.001, 0.02, 1]) {
         const within: number = openSurf.signedDistance(0, y, 0, cPos, undefined, limit);

@@ -1,15 +1,18 @@
-import type { AutoMovieStagingUnit, IAutoMovieResolvedCoordinateUse } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieResolvedCoordinateUse,
+} from "@automovie/interface";
 
+import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { rateUnit } from "../motion-measuring/rateUnit";
 import { sourceCoordinate } from "../motion-measuring/sourceCoordinate";
 import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
-import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { sourceRows } from "./sourceRows";
+import { statedRates } from "./statedRates";
 
 /**
  * The range, the speed and the acceleration that a rig states for each of its coordinates.
@@ -17,10 +20,16 @@ import { sourceRows } from "./sourceRows";
  * A coordinate is one cubic between two knots, so its extremes and those of its rates are
  * exact, and no instant is searched.
  */
-export function coordinateLimits(context: IMeasureContext, number: number): readonly IAskedLimit[] {
+export function coordinateLimits(
+  context: IMeasureContext,
+  number: number,
+): readonly IAskedLimit[] {
   const { motion, staging } = context;
   const { rig } = staging.bodies[number]!;
-  return rig.coordinates.flatMap(({ by, least, link, most, of, unit }, coordinate) => {
+  return rig.coordinates.flatMap((
+    { by, least, most, unit },
+    coordinate,
+  ) => {
     const part: string = nameCoordinate(rig, coordinate);
     const near: number = coordinateAllowance(rig, coordinate, staging.staging.tolerance);
     const use: IAutoMovieResolvedCoordinateUse = { body: number, coordinates: Int32Array.of(coordinate), shares: null };
@@ -30,15 +39,20 @@ export function coordinateLimits(context: IMeasureContext, number: number): read
     if (most < Infinity)
       asked.push(askLimit(part, "range", most, unit, (interval) => [askWithin(sourceCoordinate(motion, use, interval, 0, unit), -Infinity, most, near)]));
     if (by)
-      for (const [field, value, column, low, high] of [["rangeBy.least", least, 1, 0, Infinity], ["rangeBy.most", most, 2, -Infinity, 0]] as const)
+      for (
+        const [field, value, column, low, high] of
+        [["rangeBy.least", least, 1, 0, Infinity], ["rangeBy.most", most, 2, -Infinity, 0]] as const
+      )
         asked.push(askLimit(part, field, value, unit, (interval) => [
           askWithin(sourceRows(context, number, coordinate, by.coordinate, by.rows, 3, column, interval), low, high, near),
         ]));
     if (motion.bodies[number]!.coordinates[coordinate]! < 0) return asked;
 
-    const { acceleration, speed }: { readonly acceleration?: number; readonly speed?: number } =
-      (link < 0 ? rig.rig.channels?.find(({ id }) => id === of) : coordinateFreedomOf(rig, coordinate)) ?? {};
-    for (const [field, value, order] of [["speed", speed, 1], ["acceleration", acceleration, 2]] as const) {
+    const { acceleration, speed } = statedRates(rig, coordinate);
+    for (
+      const [field, value, order] of
+      [["speed", speed, 1], ["acceleration", acceleration, 2]] as const
+    ) {
       if (value === undefined) continue;
       // The contract has no unit for a rate of anything but metres and degrees.
       const rate: AutoMovieStagingUnit = rateUnit(unit, order) ?? "1";

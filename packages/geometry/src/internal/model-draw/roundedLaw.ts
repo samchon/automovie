@@ -1,8 +1,5 @@
 import type { IRounded } from "./IRounded";
 
-/** Units in the last place by which the rounding inside a law may move each input. */
-const UNITS: number = 4;
-
 /**
  * How far rounding may move the result of a law. The law is taken as backward stable:
  * its rounding does no more than a move of each input by a few units of that input's own
@@ -14,11 +11,15 @@ const UNITS: number = 4;
  *   backward error.
  */
 export function roundedLaw(
-  value: number, inputs: ReadonlyMap<string, IRounded>, evaluate: (name: string, moved: number) => number,
+  value: number, inputs: ReadonlyMap<string, IRounded>, evaluate: (
+    name: string,
+    moved: number,
+  ) => number,
 ): number {
   let error: number = Number.EPSILON * Math.abs(value);
   for (const [name, input] of inputs) {
-    const step: number = input.error + UNITS * Number.EPSILON * Math.abs(input.value);
+    const step: number = input.error +
+      UNITS * Number.EPSILON * Math.abs(input.value);
     let most: number = 0;
     if (step) for (const moved of [input.value - step, input.value + step]) {
       try {
@@ -32,3 +33,6 @@ export function roundedLaw(
   }
   return error;
 }
+
+/** Units in the last place by which the rounding inside a law may move each input. */
+const UNITS: number = 4;

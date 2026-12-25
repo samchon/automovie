@@ -3,37 +3,13 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
-import { prepareWorldSurfaceHeight } from "./prepareWorldSurfaceHeight";
+import { prepareWorldGround } from "./prepareWorldGround";
 
-/**
- * Prepare the height of the selected world terrain, null for absent support.
- */
+/** Prepare the height of the ground under a point, null where there is none. */
 export function prepareReadGroundHeight(
   surfaces: readonly IAutoMovieWorldSurface[],
 ): (point: IAutoMovieGroundQueryPoint) => number | null {
-  const readers: readonly {
-    contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-    height: (point: IAutoMovieGroundQueryPoint) => number;
-  }[] = surfaces.map(
-    (
-      surface: IAutoMovieWorldSurface,
-    ): {
-      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-      height: (point: IAutoMovieGroundQueryPoint) => number;
-    } => ({
-      contains: prepareSurfaceContainsPoint(surface.polygon),
-      height: prepareWorldSurfaceHeight(surface),
-    }),
-  );
+  const under: ReturnType<typeof prepareWorldGround> = prepareWorldGround(surfaces);
   return (point: IAutoMovieGroundQueryPoint): number | null =>
-    readers
-      .find(
-        ({
-          contains,
-        }: {
-          contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-        }): boolean => contains(point),
-      )
-      ?.height(point) ?? null;
+    under(point)?.height ?? null;
 }

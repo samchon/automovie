@@ -1,4 +1,4 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
@@ -23,7 +23,7 @@ export function prepareFilmIndirectTargets(
   )
     return stage.targets;
   releaseFilmIndirectTargets(stage);
-  const [normal, raw, visibility] = AutoMovieFilmPass.occlusionTargets(
+  const [normal, raw, visibility] = AutoMovieGeometryFilmPassOperations.planFilmOcclusionTargets(
     width,
     height,
   );

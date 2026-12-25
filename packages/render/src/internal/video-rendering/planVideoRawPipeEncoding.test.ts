@@ -25,14 +25,14 @@ describe("planVideoRawPipeEncoding", (): void => {
       durationSeconds: 2,
       frameDir: "frames",
       outputPath: "out/film.mp4",
-      audio: "mix.wav",
+      audio: [{ source: "mix.wav" }],
     }));
     const pipePlan: IAutoMovieVideoEncodingPlan = requireVideoValue(planVideoRawPipeEncoding({
       spec: SPEC,
       durationSeconds: 2,
       frameDir: "frames",
       outputPath: "out/film.mp4",
-      audio: "mix.wav",
+      audio: [{ source: "mix.wav" }],
     }));
     assert.equal(pipePlan.frameCount, filePlan.frameCount);
     assert.deepEqual(pipePlan.frameRate, filePlan.frameRate);

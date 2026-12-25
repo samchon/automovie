@@ -1,14 +1,13 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
 /**
  * The places several parts of one chair share, metres.
@@ -60,7 +59,10 @@ export function measureWheelchair(rims: boolean): {
       difference(scaled(0.5, quantity<Dimension>("width")), rim),
       scaled(0.5, quantity<Dimension>("tyreWidth")),
     ),
-    pin: difference(quantity<Dimension>("seatDepth"), quantity<Dimension>("casterSetback")),
+    pin: difference(
+      quantity<Dimension>("seatDepth"),
+      quantity<Dimension>("casterSetback"),
+    ),
     under,
     lower: sum(under, scaled(0.5, tube)),
     seatAt: (end, below, x = 0) =>
@@ -74,8 +76,14 @@ export function measureWheelchair(rims: boolean): {
         : {
             part: null,
             cast: {
-              from: { part: null, offset: edge, turn: { x: scaled(-1, sum(90, tilt)) } },
-              stop: { plane: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } } },
+              from: {
+                part: null,
+                offset: edge,
+                turn: { x: scaled(-1, sum(90, tilt)) },
+              },
+              stop: {
+                plane: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
+              },
             },
             axes: "model",
             offset: { x },
@@ -84,3 +92,7 @@ export function measureWheelchair(rims: boolean): {
           },
   };
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

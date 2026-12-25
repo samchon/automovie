@@ -1,6 +1,5 @@
-
-import { solidCycleReduce } from "./solidCycleReduce";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import { solidCycleReduce } from "./solidCycleReduce";
 
 export function solidCycleStation(
   cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,

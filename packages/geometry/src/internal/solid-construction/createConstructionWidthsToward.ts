@@ -1,10 +1,14 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 /*
  * The traced curve's geodesic curvature in one side's surface, signed
@@ -79,8 +83,14 @@ export function createConstructionWidthsToward(
 
   // The side's square direction and the normal the rail turns toward.
   const own: ISolidSurfaceJet1 = side === "part" ? a : b;
-  const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(own.u, own.v);
-  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(n, p.tangent);
+  const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    own.u,
+    own.v,
+  );
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    n,
+    p.tangent,
+  );
   const length: number = AutoMovieGeometrySolidVector.norm(d);
   if (length <= 0) return { success: true, value: 0 };
   const target: AutoMovieVector3Tuple =

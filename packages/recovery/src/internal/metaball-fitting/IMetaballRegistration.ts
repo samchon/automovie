@@ -8,7 +8,7 @@ export interface IMetaballRegistration {
   /** Component names in the given order, with stand-ins for blank or repeated ones. */
   ids: string[];
 
-  /** Copy of the registration, with stand-ins for a blank frame or pose. */
+  /** Copy of the registration, with stand-ins for a blank frame or pose and a unit without a length. */
   registration: IAutoMovieRecoveryRegistration;
 
   /** One line for every stand-in. */

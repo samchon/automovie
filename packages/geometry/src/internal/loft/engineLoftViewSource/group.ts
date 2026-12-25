@@ -1,9 +1,8 @@
-
-import { readViewOutlineError } from "../../curve/engineViewOutline/readViewOutlineError";
-import { curve } from "./curve";
 import type { AutoMovieLoftViewSourceOutlines } from "../../../geometry/loft/AutoMovieLoftViewSourceOutlines";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import { readViewOutlineError } from "../../curve/engineViewOutline/readViewOutlineError";
+import { curve } from "./curve";
 
 /** Admit every quarter, even after another fails. */
 export function group(

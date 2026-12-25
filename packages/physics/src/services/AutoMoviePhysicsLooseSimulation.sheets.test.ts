@@ -19,7 +19,7 @@ describe("Sheets and volumes that are moved", (): void => {
   /** One loose part on a root that stands at the origin. */
   function body(number: number, loose: IAutoMovieRigLoose): IBody {
     const rig: IAutoMovieResolvedRig = {
-      rig: { type: "rig", id: `body${number}`, location: { file: "sheets.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose: [loose] },
+      rig: { type: "rig", id: `body${number}`, links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose: [loose] },
       digest: `body${number}`, links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
     };
@@ -84,6 +84,31 @@ describe("Sheets and volumes that are moved", (): void => {
     near(end[0].places[3 * 25 + 1], -LONG - 0.005, 0.001, "height of the held point");
   });
 
+  test("a sheet without weight or damping comes to rest out of a strained begin", (): void => {
+    const long: number = 1.03 * LONG;
+    const { end } = simulate({
+      bodies: [body(0, {
+        type: "sheet", id: "strip", ...grid(2, 8, (x, y) => [0.1 * x, -LONG * y, 0]), thickness: 0.001, density: DENSITY, stretch: 1000, shear: 500, bend: 1e-6, material: "linen", damping: 0,
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2, 24, 25, 26), at: Float64Array.of(0, 0, 0, 0.05, 0, 0, 0.1, 0, 0, 0, -long, 0, 0.05, -long, 0, 0.1, -long, 0) }],
+      })],
+      gravity: { x: 0, y: 0, z: 0 },
+    });
+    near(end[0].places[3 * 13 + 1], -long / 2, 0.001, "height of the middle");
+  });
+
+  test("a sheet without weight rests once the hold that draws it is shut", (): void => {
+    const { end } = simulate({
+      bodies: [body(0, { type: "sheet", id: "patch", ...grid(4, 4, (x, y) => [0.1 * x, -0.1 * y, 0]), thickness: 0.001, density: DENSITY, stretch: 1000, shear: 500, bend: 1e-4, material: "linen", damping: 0, fixed: [] })],
+      led: [{ body: 9, link: 0, solid: null, material: null, move: stands }],
+      holds: [{
+        statement: 5, during: always, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: false, closes: 1, breaks: null,
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(2), weights: Float64Array.of(1) }, b: { type: "link", body: 9, link: 0, at: { position: { x: 0.05, y: 0.2, z: 0 }, rotation: still } },
+      }],
+      gravity: { x: 0, y: 0, z: 0 },
+    });
+    near(end[0].places[3 * 2 + 1], 0.2, 0.001, "height of the held point");
+  });
+
   test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", (): void => {
     const { end, loads } = simulate({
       bodies: [body(0, {
@@ -94,6 +119,29 @@ describe("Sheets and volumes that are moved", (): void => {
     for (let point: number = 0; point < 25; ++point) near(end[0].places[3 * point + 1], 0.002, 0.001, `height of point ${point}`);
     const borne: number = loads.filter((load) => load.body === 9).reduce((sum, { force }) => sum + force.coefficients[4 * (3 * (force.times.length - 2) + 1)], 0);
     near(borne, -GRAVITY * 0.04, 0.02 * GRAVITY * 0.04, "push on the plate");
+  });
+
+  test("a run of triangles slides and creeps by its own material", (): void => {
+    const [half, slope]: readonly [number, number] = [0.2, 0.5];
+    const [sine, cosine]: readonly [number, number] = [slope, Math.sqrt(1 - slope * slope)];
+    /** Two pieces of cloth side by side on a slope, of which only the second one is smooth. */
+    const [rough, smooth] = [0, 1].map((side) => grid(2, 2, (x, z) => [0.3 * side + half * x, 0.0021, -half * z]));
+    const cloth: IBody = body(0, {
+      type: "sheet", id: "cloth", rest: Float64Array.of(...rough.rest, ...smooth.rest), triangles: Uint32Array.from([...rough.triangles, ...Array.from(smooth.triangles, (point) => point + 9)]),
+      thickness: 0.004, density: 1, stretch: 5000, shear: 2500, bend: 1e-3, material: "linen", damping: 0, fixed: [], panels: [{ from: 8, count: 8, material: "silk" }],
+    });
+    const silk: IAutoMovieRigMaterial = { id: "silk", friction: 0, restitution: 0 };
+    const plate: IAutoMovieRigMaterial = { id: "plate", restitution: 0, pairs: [{ with: "linen", friction: 1 }, { with: "silk", friction: 0 }] };
+    const { end, assumed } = simulate({
+      bodies: [{ ...cloth, rig: { ...cloth.rig, rig: { ...cloth.rig.rig, materials: [linen, silk] } } }],
+      led: [{ body: 9, link: 0, material: plate, solid: { kind: "box", id: "plate", material: "plate", halfExtents: { x: 5, y: 0.1, z: 5 }, transform: { position: { x: 0, y: -0.1, z: 0 }, rotation: still } }, move: stands }],
+      gravity: { x: sine * GRAVITY, y: -cosine * GRAVITY, z: 0 },
+      start: [{ part: { body: 0, link: null, loose: 0 }, places: Float64Array.of(...rough.rest, ...smooth.rest), speeds: new Float64Array(54), rest: null, memory: new Float64Array(0) }],
+      interval: { start: 0, end: 0.2 },
+    });
+    near(end[0].places[3 * 4], half / 2, 0.001, "place of the rough piece");
+    near(end[0].places[3 * 13], 0.3 + half / 2 + (sine * GRAVITY * 0.2 ** 2) / 2, 0.005, "place of the smooth piece");
+    assert.deepEqual(assumed.map(({ friction }) => friction).sort((a, b) => a - b), [0, 1]);
   });
 
   test("a sheet that sticks below a plate with less than its weight lets go, and tells where", (): void => {
@@ -141,5 +189,28 @@ describe("Sheets and volumes that are moved", (): void => {
     });
     const top: number = [0, 1, 2, 3].reduce((sum, corner) => sum + end[0].places[3 * (4 * layers + corner) + 1] / 4, 0);
     near(top, high - (density * GRAVITY * high ** 2) / (2 * stiffness), 0.001, "height of the top");
+  });
+
+  test.each([0, 0.3, 0.5])("matter that is pulled along one line draws in across it by its stated share %s", (contraction): void => {
+    // One tetrahedron strains evenly. No force acts on its two free points, so no stress but that along the
+    // edge between the two held ones is left, whatever its shape is.
+    const long: number = 1.1;
+    const { end } = simulate({
+      bodies: [body(0, {
+        type: "volume", id: "block", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0.5, 1, 0, 0.5, 0, 1), tetrahedra: Uint32Array.of(0, 1, 2, 3),
+        density: 10, stiffness: 10_000, contraction, material: "linen", damping: 0.95,
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1), at: Float64Array.of(0, 0, 0, long, 0, 0) }],
+      })],
+      gravity: { x: 0, y: 0, z: 0 },
+    });
+    // The stress across, m s + (m / o) (l s² - 1 - o) l s with o = 1 - 2 n, is zero there. For a small pull it is s = 1 - n (l - 1).
+    const open: number = 1 - 2 * contraction;
+    const wide: number = Math.sqrt((1 + open - open / long) / long);
+    const { places } = end[0];
+    // The block may turn about the line of its pull.
+    for (const point of [2, 3]) {
+      near(places[3 * point], 0.5 * long, 0.001, "place along the pull");
+      near(Math.hypot(places[3 * point + 1], places[3 * point + 2]), wide, 0.001, "distance from the line of the pull");
+    }
   });
 });

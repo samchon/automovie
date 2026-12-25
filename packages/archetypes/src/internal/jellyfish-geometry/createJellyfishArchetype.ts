@@ -7,42 +7,58 @@ import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { JELLYFISH_BUILD } from "./JELLYFISH_BUILD";
+import { JELLYFISH_COLORS } from "./JELLYFISH_COLORS";
 import { JELLYFISH_UNITS } from "./JELLYFISH_UNITS";
-
-type Dimension = AutoMovieArchetypeJellyfish.Dimension;
-type Affordance = AutoMovieArchetypeJellyfish.Affordance;
 
 /**
  * A domed bell with trailing tentacles and mouth arms.
  *
- * @todo Waits for an engine function that deforms a closed soft shell by a
- *   declared strain. Then the bell's wall closes at its margin with each pulse,
- *   in place of the rigid dome.
+ * The channel `contraction` carries the bell from its open to its closed form,
+ * narrower and higher with a wall as thick as before, and its slides carry the
+ * tentacles' roots inward with the margin.
  */
 export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
+  const { location, id, build, colors: own, ...fixed } = params;
   const made = { ...JELLYFISH_BUILD, ...build };
+  const colors = { ...JELLYFISH_COLORS, ...own };
   const bellHeight = { dimension: "bellHeight" } as const;
   const bellWall = { dimension: "bellWall" } as const;
   const tentacleLength = { dimension: "tentacleLength" } as const;
   const radius = scaled<Dimension>(0.5, { dimension: "bellDiameter" });
+  // From the middle of the bell's wall.
+  const margin = difference(radius, scaled(0.5, bellWall));
+  const inward = scaled(made.pulse, margin);
+  const bell = (
+    out: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+    height: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ) =>
+    ({
+      type: "dome",
+      radii: { x: out, y: height, z: out },
+      wall: bellWall,
+      latitude: { from: 0, to: 90 },
+    }) as const;
+  const rims = Array.from({ length: made.tentacles }, (_, index) => ({
+    id: `margin${index + 1}` as const,
+    angle: ((2 * Math.PI) / made.tentacles) * index,
+  }));
   const tentacles = declareRadialLimbs<Dimension, Affordance>({
     count: made.tentacles,
     links: made.tentacleLinks,
     part: (index) => `thread${index + 1}`,
     joint: (index) => `tentacle${index + 1}`,
     radius: scaled(made.tentacleRadius, bellWall),
-    // From the middle of the bell's wall.
-    root: { along: 0, out: difference(radius, scaled(0.5, bellWall)) },
+    root: { along: 0, out: margin },
+    rides: (index) => rims[index]!.id,
     tip: {
       along: scaled(-1, tentacleLength),
       out: scaled(made.tentacleSpread, radius),
     },
     limits: {},
-    color: made.color,
+    color: colors.tentacles,
   });
   const arms = declareRadialLimbs<Dimension, Affordance>({
     count: made.arms,
@@ -59,7 +75,7 @@ export function createJellyfishArchetype(
       out: scaled(made.armSpread, radius),
     },
     limits: {},
-    color: made.color,
+    color: colors.arms,
   });
   return {
     type: "model",
@@ -94,21 +110,66 @@ export function createJellyfishArchetype(
     parts: [
       {
         id: "bell",
-        color: made.color,
+        color: colors.bell,
         opacity: made.opacity,
-        shape: {
-          type: "dome",
-          radii: { x: radius, y: bellHeight, z: radius },
-          wall: bellWall,
-          latitude: { from: 0, to: 90 },
-        },
+        shape: bell(radius, bellHeight),
       },
       ...arms.parts,
       ...tentacles.parts,
     ],
     connections: [placeAt<Dimension>("bell", {}, undefined, { x: 90 })],
-    joints: [...tentacles.joints, ...arms.joints],
-    entity: { effectors: [] },
+    joints: [
+      ...rims.map(({ id, angle }) => ({
+        id,
+        kind: "slider" as const,
+        at: {
+          part: null,
+          facing: {
+            out: { x: 0, y: 0, z: 1 },
+            along: { x: -Math.cos(angle), y: -Math.sin(angle), z: 0 },
+          },
+        },
+        travel: inward,
+        carries: [],
+        rides: null,
+      })),
+      ...tentacles.joints,
+      ...arms.joints,
+    ],
+    rig: {
+      channels: [
+        {
+          id: "contraction",
+          unit: "share",
+          range: { least: 0, most: 1 },
+          rest: 0,
+        },
+      ],
+      couplings: rims.map(({ id }) => ({
+        type: "table" as const,
+        id: `${id}#contraction`,
+        leader: { of: "contraction" },
+        follower: { of: id },
+        rows: [
+          { leader: 0, follower: 0 },
+          { leader: 1, follower: inward },
+        ],
+      })),
+    },
+    formings: [
+      {
+        id: "closes",
+        part: "bell",
+        by: { of: "contraction" },
+        rows: [
+          { at: 0 },
+          {
+            at: 1,
+            shape: bell(difference(radius, inward), scaled(made.rise, bellHeight)),
+          },
+        ],
+      },
+    ],
     physics: {
       mass: { dimension: "mass" },
       material: "skin",
@@ -116,3 +177,6 @@ export function createJellyfishArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeJellyfish.Dimension;
+
+type Affordance = AutoMovieArchetypeJellyfish.Affordance;

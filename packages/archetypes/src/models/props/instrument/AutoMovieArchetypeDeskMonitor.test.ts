@@ -12,11 +12,6 @@ const monitor = (
   dimensions: Partial<Record<AutoMovieArchetypeDeskMonitor.Dimension, number>>,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeDeskMonitor.create({
-    location: {
-      file: "src/models/props/instrument/AutoMovieArchetypeDeskMonitor.test.ts",
-      line: 14,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { GLOVE_COLORS } from "./GLOVE_COLORS";
 
 type Dimension = AutoMovieArchetypeGlove.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -23,24 +24,6 @@ type Connection = IAutoMovieModelDeclaration.INode<
   Dimension
 >;
 
-/** The finger stalls of each kind from the thumb's side on, with their lengths. */
-const STALLS: Readonly<
-  Record<
-    AutoMovieArchetypeGlove.Kind,
-    readonly { readonly id: string; readonly length: Dimension }[]
-  >
-> = {
-  fielder: [
-    { id: "index", length: "length" },
-    { id: "middle", length: "middleLength" },
-    { id: "ring", length: "ringLength" },
-    { id: "little", length: "littleLength" },
-  ],
-  catcher: [{ id: "fingers", length: "length" }],
-};
-
-const LEATHER = "#8b4513";
-const LACING = "#c79a62";
 
 /**
  * A ball glove lying open on its back, the wrist's opening toward `-Z`, the
@@ -53,8 +36,13 @@ const LACING = "#c79a62";
 export function declareGlove(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeGlove.IParams,
+  {
+    name,
+    stalls,
+  }: { name: string; stalls: readonly AutoMovieArchetypeGlove.IStall[] },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGlove.Affordance, Dimension> {
   const { hand = "left", webStraps = 5 } = params;
+  const colors = { ...GLOVE_COLORS, ...params.colors };
   // Palm up and fingers ahead, a left hand's thumb points to `+X`.
   const side: 1 | -1 = hand === "left" ? 1 : -1;
   const width = quantity<Dimension>("width");
@@ -85,10 +73,16 @@ export function declareGlove(
   const connections: Connection[] = [];
 
   /** One flat panel by its size and its middle, `x` counted toward the thumb. */
-  const panel = (id: string, size: Point, x: Length, y: Length, z: Length): void => {
+  const panel = (
+    id: string,
+    size: Point,
+    x: Length,
+    y: Length,
+    z: Length,
+  ): void => {
     parts.push({
       id,
-      color: LEATHER,
+      color: colors.leather,
       shape: { type: "box", width: size.x, height: size.y, depth: size.z },
     });
     connections.push({
@@ -104,7 +98,7 @@ export function declareGlove(
     parts.push(
       {
         id,
-        color: LEATHER,
+        color: colors.leather,
         shape: {
           type: "loft",
           closed: true,
@@ -118,7 +112,7 @@ export function declareGlove(
       },
       {
         id: `${id}Tip`,
-        color: LEATHER,
+        color: colors.leather,
         shape: {
           type: "loft",
           outer: [
@@ -164,7 +158,7 @@ export function declareGlove(
     middle,
     scaled(0.5, sum(root, heel)),
   );
-  const stalls = STALLS[params.kind];
+
   stalls.forEach(({ id, length }, index) => {
     stall(
       id,
@@ -231,7 +225,11 @@ export function declareGlove(
   connections.push({
     parent: {
       part: null,
-      offset: { x: scaled(side, sum(edge, webBottom)), y: middle, z: ahead(heel) },
+      offset: {
+        x: scaled(side, sum(edge, webBottom)),
+        y: middle,
+        z: ahead(heel),
+      },
       facing: {
         out: {
           x: scaled(side, difference(quantity<Dimension>("webTop"), webBottom)),
@@ -254,7 +252,7 @@ export function declareGlove(
     ];
     parts.push({
       id: `web-${index}`,
-      color: LACING,
+      color: colors.web,
       shape: {
         type: "convex",
         points: [0, webThickness].flatMap((depth: Length) =>
@@ -267,7 +265,11 @@ export function declareGlove(
             {
               part: "thumb",
               align: { x: "max" as const, y: "min" as const, z: inner },
-              offset: { x: scaled(-1, depth), y: reach, z: scaled(side, corner) },
+              offset: {
+                x: scaled(-1, depth),
+                y: reach,
+                z: scaled(side, corner),
+              },
             },
           ]),
         ),
@@ -282,7 +284,7 @@ export function declareGlove(
     type: "model",
     location: params.location,
     id: params.id ?? "glove",
-    name: params.kind === "fielder" ? "fielder's glove" : "catcher's mitt",
+    name,
     draw,
     parts,
     connections,
@@ -302,7 +304,6 @@ export function declareGlove(
     sites: touching([
       {
         id: "hand",
-        kind: "socket",
         at: {
           part: "glove",
           align: { x: "center", y: "max", z: "min" },
@@ -312,8 +313,6 @@ export function declareGlove(
       },
       {
         id: "pocket",
-        kind: "surface",
-        direction: "normal",
         // In the corner between the web and the fingers.
         at: {
           part: "glove",

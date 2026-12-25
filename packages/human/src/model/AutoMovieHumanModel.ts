@@ -1,12 +1,9 @@
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import { prepareHumanDisplay } from "../internal/canonical-body/canonical-body/prepareHumanDisplay";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
   IAutoMovieGarmentSolver,
-  IAutoMovieHumanBindBone,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -19,27 +16,30 @@ import type { IHumanPolygonContactProfile } from "../internal/model/IHumanPolygo
 import type { IHumanPolygonContacts } from "../internal/model/IHumanPolygonContacts";
 import type { IHumanRings } from "../internal/model/IHumanRings";
 import type { IHumanSites } from "../internal/model/IHumanSites";
+import type { IHumanRigPlacement } from "../internal/model/IHumanRigPlacement";
 import type { IPrepareHumanParameterRigRequest } from "../internal/model/IPrepareHumanParameterRigRequest";
 import type { IPrepareHumanParameterRigResult } from "../internal/model/IPrepareHumanParameterRigResult";
 import { decodeHumanParameterRig } from "../internal/model/decodeHumanParameterRig";
 import { encodeHumanParameterRig } from "../internal/model/encodeHumanParameterRig";
-import type { humanParameterRig } from "../internal/model/humanParameterRig";
 import { humanParameterRigAddress } from "../internal/model/humanParameterRigAddress";
 import { humanPolygonContacts } from "../internal/model/humanPolygonContacts";
 import { humanRings } from "../internal/model/humanRings";
-import type { IHumanPrunedMesh } from "../internal/skin-charts/IHumanPrunedMesh";
 import { installHumanModel } from "../internal/model/installHumanModel";
+import { placeHumanRig } from "../internal/model/placeHumanRig";
 import { prepareHumanParameterRig } from "../internal/model/prepareHumanParameterRig";
 import { prepareHumanSites } from "../internal/model/prepareHumanSites";
-import { projectHumanParameterRigInput } from "../internal/model/projectHumanParameterRigInput";
 import { pruneCoveredHumanSkin } from "../internal/model/pruneCoveredHumanSkin";
 import { verifyHumanArchive } from "../internal/model/verifyHumanArchive";
 import { verifyHumanPreparation } from "../internal/model/verifyHumanPreparation";
+import type { IHumanPrunedMesh } from "../internal/skin-charts/IHumanPrunedMesh";
 
 /** Human projections installed by the model family in the shared database. */
 export namespace AutoMovieHumanModel {
-  /** Projected parameter input read by calibrated Human parameter-rig derivation. */
-  export type IParameterRigInput = humanParameterRig.IInput;
+  /** The measures of a person from which the parameter rig is placed. */
+  export type IParameterRigInput = placeHumanRig.IInput;
+
+  /** All that the calibration of a parameter rig reads, whose digest names the rig. */
+  export type IParameterRigPlacement = IHumanRigPlacement;
 
   /** Calibrated Human skeleton, native bind, resolved measures and observations. */
   export type IParameterRig = IHumanParameterRig;
@@ -59,14 +59,16 @@ export namespace AutoMovieHumanModel {
   /** Contact policy of the parts of a polygon figure. */
   export type IPolygonContacts = IHumanPolygonContacts;
 
-  /** Measured sites of one body, read on its placed bones. */
+  /** Measured sites of one body, read on its placed links. */
   export type ISites = IHumanSites;
 
   /** One site of a body in the world. */
   export type IPlacedSite = IHumanPlacedSite;
 
   /** Resolve polygon sections from measured bind bones without constructing a skin. */
-  export function rings(bones: Parameters<typeof humanRings>[0]): ReturnType<typeof humanRings> {
+  export function rings(
+    bones: Parameters<typeof humanRings>[0],
+  ): ReturnType<typeof humanRings> {
     return humanRings(bones);
   }
 
@@ -92,16 +94,25 @@ export namespace AutoMovieHumanModel {
   export function prepareSites(
     model: Pick<IAutoMovieCompilerModel, "product">,
     source: IAutoMovieCompilerModel.IInput<"human">,
-    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
+    sites: readonly IAutoMovieCompilerModel.ISite["site"][],
   ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, null> {
-    return prepareHumanSites(sites, (site) => model.product(source, { type: "humanoidSite", site }));
+    return prepareHumanSites(sites, (site) =>
+      model.product(source, { type: "site", site }),
+    );
   }
 
-  /** Project Human parameters strictly to fields read by `human.parameterRig`. */
-  export function projectParameterRigInput(
+  /**
+   * Place the joints of a person from the measures. The digest of the placement is the
+   * input digest of the stored rig.
+   */
+  export function placeParameterRig(
     input: IParameterRigInput,
-  ): IParameterRigInput {
-    return projectHumanParameterRigInput(input);
+  ): IAutoMovieResult<
+    IParameterRigPlacement,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    null
+  > {
+    return placeHumanRig(input);
   }
 
   /** Derive the content-addressed storage key for a calibrated parameter rig. */
@@ -169,22 +180,20 @@ export namespace AutoMovieHumanModel {
     return verifyHumanArchive(preparation, archive);
   }
 
-  /** Project canonical motion slots into the measured polygon bind order. */
-  export function prepareDisplay(
-    humanoid: IAutoMovieModelProducts.IHumanoid,
-    bind: readonly IAutoMovieHumanBindBone[],
-  ): ReturnType<typeof prepareHumanDisplay> {
-    return prepareHumanDisplay(humanoid, bind, (bone) => AutoMovieGeometryBoneIndex[bone]);
-  }
-
   /**
    * Calculate persons, their skins and what they wear for the model service.
    *
    * @param solver Lays cloth that has no closed form. Absent, only stated fits are laid.
    */
-  export function provider(solver?: IAutoMovieGarmentSolver): IAutoMovieCompilerModelProvider {
+  export function provider(
+    solver?: IAutoMovieGarmentSolver,
+  ): IAutoMovieCompilerModelProvider {
     return {
-      products: { human: [...HUMAN_PRODUCTS, "solids"], skin: HUMAN_PRODUCTS, dressing: HUMAN_PRODUCTS },
+      products: {
+        human: [...HUMAN_PRODUCTS, "solids"],
+        skin: HUMAN_PRODUCTS,
+        dressing: HUMAN_PRODUCTS,
+      },
       archives: ["skin"],
       install: (registry) => installHumanModel(registry, solver),
     };

@@ -1,17 +1,19 @@
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import { phase as capPhase } from "../engineLoftCapRead/phase";
-import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
-import { phase as sectionPhase } from "../engineLoftSection/phase";
-
-import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
-import { legacyPhase } from "./legacyPhase";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftPhaseReading } from "../../../geometry/loft/IAutoMovieLoftPhaseReading";
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import * as AutoMovieGeometrySurfaceFrameOperations from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import { phase as capPhase } from "../engineLoftCapRead/phase";
+import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
+import { phase as sectionPhase } from "../engineLoftSection/phase";
+import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
+import { coefficientPhase } from "./coefficientPhase";
 
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;
@@ -78,7 +80,7 @@ export function phaseSampler(
     const at = source.value?.(t);
     if (at?.success === false) return at;
     const local: IPhaseSamplerLocal =
-      at === undefined ? legacyPhase(chain, c!, t) : at.value;
+      at === undefined ? coefficientPhase(chain, c!, t) : at.value;
     const p: [number, number, number] = place(f, local.p[0]!, local.p[1]!);
     const dt: [number, number, number] = [0, 0, 0];
     for (let k: number = 0; k < 3; k++)

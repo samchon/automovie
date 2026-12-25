@@ -6,10 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
+import { TAP_COLORS } from "../../../internal/plumbing-fixtures/TAP_COLORS";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";
 import { createTapArchetype } from "../../../internal/plumbing-fixtures/createTapArchetype";
 
-/** Constructs the tap archetype from its recipe. */
+/** A single-lever mixer tap, which turns for heat and lifts for flow. */
 export namespace AutoMovieArchetypeTap {
   /**
    * A single-lever mixer tap of a sink or a basin.
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeTap {
    * It stands on the counter at the origin, its body rising along `+Y` and its
    * spout reaching out along `+Z` over the basin, toward whoever uses it.
    * `lever` is the lever's hub on the body's top, a knob turned about its
-   * upright axis, `+Y` up toward the hand that comes from above; `spout` the
+   * upright axis, `+Y` up toward the hand that comes from above; `mouth` the
    * spout's mouth, facing down, where the water comes out and a hand or a glass
    * is held under.
    *
@@ -35,7 +36,6 @@ export namespace AutoMovieArchetypeTap {
     return createTapArchetype(params, seed);
   }
 
-
   /**
    * The affordance ids:
    *
@@ -43,9 +43,9 @@ export namespace AutoMovieArchetypeTap {
    * - `lift`: the lever's lift about a level axis across the body's back edge, a
    *   hinge that lets the water run. It rides `lever`, so a turned lever lifts
    *   in its turned plane.
-   * - `spout`: the spout's mouth, facing down.
+   * - `mouth`: the spout's mouth, facing down.
    */
-  export type Affordance = "lever" | "lift" | "spout";
+  export type Affordance = "lever" | "lift" | "mouth";
 
   /** The dimensions of the published series. */
   export type Published = "height" | "reach" | "outlet";
@@ -79,13 +79,29 @@ export namespace AutoMovieArchetypeTap {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TAP_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the body and the spout.
+   * - `lever`: the lever.
+   */
+  export type Colored = "body" | "lever";
+
+  /** The authored colors of a mixer whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TAP_COLORS;
+
   /** The parameters: the author's measures and any published one to fix. */
   export interface IParams
-    extends Partial<Record<Published, number>>,
+    extends
+      Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `tap` when absent. */
     id?: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * `published`, when absent, is a mixer of the read series. `specimen` is one
      * the author measured, who then states every dimension.

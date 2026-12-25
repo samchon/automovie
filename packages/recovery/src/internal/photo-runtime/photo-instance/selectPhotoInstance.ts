@@ -12,7 +12,10 @@ export function selectPhotoInstance(
   for (const instance of instances)
     if (
       instance.detector === detector &&
-      (best === null || (instance.score ?? -Infinity) > (best.score ?? -Infinity))
+      (best === null ||
+        (instance.score ??
+        -Infinity) > (best.score ??
+        -Infinity))
     )
       best = instance;
   return best;

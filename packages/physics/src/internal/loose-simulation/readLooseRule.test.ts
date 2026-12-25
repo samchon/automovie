@@ -34,6 +34,16 @@ describe("What two parts do where they meet", (): void => {
     assert.deepEqual(sides?.map(({ damping }) => damping), [null, null]);
   });
 
+  test("matter that keeps a part of its depth gives back the root of the rest at most", (): void => {
+    const sand = (keeps: number, more: Partial<IAutoMovieRigMaterial> = {}): IAutoMovieRigMaterial => ({ id: "sand", pressed: { area: 0.01, rows: [{ force: 100, depth: 0.02 }], greatest: 0.04, keeps }, ...more });
+    const read = (one: IAutoMovieRigMaterial, other: IAutoMovieRigMaterial | null): number => readLooseRule([], A, B, one, other, 0.5).restitution;
+    assert.deepEqual([read(sand(1), null), read(sand(0.75), null), read(sand(0.75, { restitution: 0.3 }), null)], [0, 0.5, 0.3]);
+    // Alike layers over each other halve the share of the one that keeps something.
+    assert.deepEqual([read(sand(1), sand(1)), read(sand(1), sand(0))], [0, Math.SQRT1_2]);
+    const pair: IContact = { statement: 1, a: [A], b: [B], during: { start: 0, end: 1 }, response: { type: "meets", restitution: 0.9 }, resists: null, breaks: null };
+    assert.equal(readLooseRule([pair], A, B, sand(1), null, 0.5).restitution, 0.9);
+  });
+
   test("the later statement counts, also one that says no more than that they meet", (): void => {
     const during = { start: 0, end: 1 };
     const both = { a: [A], b: [B], during, resists: null, breaks: null };

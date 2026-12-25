@@ -11,6 +11,7 @@ export const BELL_FRAME_UNITS: Readonly<
   height: "m",
   postWidth: "m",
   roofRise: "m",
+  eaves: "m",
   plinthHeight: "m",
   stepDepth: "m",
   bellDiameter: "m",
@@ -20,10 +21,5 @@ export const BELL_FRAME_UNITS: Readonly<
   clapperLength: "m",
   clapperTravel: "degrees",
   mass: "kg",
-  mouthDrop: "m",
-  mouthRadius: "m",
-  mouthReach: "m",
-  clapperLean: "degrees",
-  clapperThrow: "m",
   clapperDrop: "m",
 };

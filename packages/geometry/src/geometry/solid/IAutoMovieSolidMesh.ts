@@ -1,7 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IAutoMovieSolidMeshPlan } from "./IAutoMovieSolidMeshPlan";
 import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMeshPlan } from "./IAutoMovieSolidMeshPlan";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** Data and callback contracts shared by the SolidMesh operations. */

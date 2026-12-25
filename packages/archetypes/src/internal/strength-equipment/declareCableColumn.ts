@@ -11,13 +11,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { geared } from "../rig-ties/geared";
 import type { ICableColumnIds } from "./ICableColumnIds";
 import type { ICableMachineForm } from "./ICableMachineForm";
 import { declareSwivel } from "./declareSwivel";
-
-type Affordance = AutoMovieArchetypeCableMachine.Affordance;
-type Dimension = AutoMovieArchetypeCableMachine.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * One column with its weight stack, its pulley and the handle that hangs from
@@ -38,8 +36,7 @@ export function declareCableColumn(
   ids: ICableColumnIds,
   x: Length,
 ): ICableMachineForm {
-  const STEEL = "#3a3d42";
-  const BRIGHT = "#b8bcc2";
+  const colors = { ...STRENGTH_COLORS.cableMachine, ...params.colors };
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const width = quantity<Dimension>("width");
@@ -62,64 +59,102 @@ export function declareCableColumn(
   const moves = params.high !== params.low;
   const whole = params.selected === params.stackMass;
   const id = (part: string): string => `${part}${name}`;
-  const facing = { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } } as const;
+  const facing = {
+    out: { x: 0, y: 0, z: -1 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   const carried = moves ? ids.carriage : null;
   const carriage = [id("carriage"), id("pulley-arm")];
 
   const post = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-    id: id(part), color: STEEL,
-    shape: { type: "box", width: tube, height: difference(height, scaled(2, tube)), depth: tube },
+    id: id(part),
+    color: colors.frame,
+    shape: {
+      type: "box",
+      width: tube,
+      height: difference(height, scaled(2, tube)),
+      depth: tube,
+    },
   });
   const beam = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-    id: id(part), color: STEEL,
+    id: id(part),
+    color: colors.frame,
     shape: { type: "box", width: tube, height: tube, depth },
   });
-  const plates = (part: string, tall: Length): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-    id: id(part), color: "#55595f",
-    shape: { type: "box", width: stackWidth, height: tall, depth: quantity<Dimension>("stackDepth") },
+  const plates = (
+    part: string,
+    tall: Length,
+  ): ICableMachineForm.Node<IAutoMovieModelElement> => ({
+    id: id(part),
+    color: colors.stack,
+    shape: {
+      type: "box",
+      width: stackWidth,
+      height: tall,
+      depth: quantity<Dimension>("stackDepth"),
+    },
   });
-  const rod = (part: string, side: 1 | -1): ICableMachineForm.Node<IAutoMovieModelElement> => {
+  const rod = (
+    part: string,
+    side: 1 | -1,
+  ): ICableMachineForm.Node<IAutoMovieModelElement> => {
     const at = sum(x, scaled(side * 0.5, quantity<Dimension>("rodSpacing")));
     return {
-      id: id(part), color: BRIGHT,
+      id: id(part),
+      color: colors.metal,
       shape: {
-        type: "strut", radius: scaled(0.5, quantity<Dimension>("rod")),
+        type: "strut",
+        radius: scaled(0.5, quantity<Dimension>("rod")),
         from: { part: null, offset: { x: at, y: tube, z: between } },
-        to: { part: null, offset: { x: at, y: difference(height, tube), z: between } },
+        to: {
+          part: null,
+          offset: { x: at, y: difference(height, tube), z: between },
+        },
       },
     };
   };
   const grips = params.hands === undefined
     ? [{ id: ids.grip, at: 0 as Length, length: handleLength }]
     : [
-        { id: "leftGrip" as const, at: scaled(0.5, quantity<Dimension>("hands")), length: quantity<Dimension>("hand") },
-        { id: "rightGrip" as const, at: scaled(-0.5, quantity<Dimension>("hands")), length: quantity<Dimension>("hand") },
+        {
+          id: "leftGrip" as const,
+          at: scaled(0.5, quantity<Dimension>("hands")),
+          length: quantity<Dimension>("hand"),
+        },
+        {
+          id: "rightGrip" as const,
+          at: scaled(-0.5, quantity<Dimension>("hands")),
+          length: quantity<Dimension>("hand"),
+        },
       ];
   /** The cable's end, `yoke` before the handle's axis. */
   const end = {
-    part: id("handle"), axes: "model",
+    part: id("handle"),
+    axes: "model",
     offset: { y: params.yoke === undefined ? 0 : quantity<Dimension>("yoke") },
   } as const;
 
   return {
     parts: [
       beam("base"), beam("top"), post("post-front"), post("post-rear"),
-      ...["foot-front", "foot-rear"].map((part): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-        id: id(part), color: STEEL,
+      ...["foot-front", "foot-rear"].map((
+        part,
+      ): ICableMachineForm.Node<IAutoMovieModelElement> => ({
+        id: id(part), color: colors.frame,
         shape: { type: "box", width, height: tube, depth: tube },
       })),
       rod("rod-left", 1), rod("rod-right", -1),
       ...(whole ? [] : [plates("stack-resting", resting)]),
       plates("stack-lifted", lifted),
       {
-        id: id("carriage"), color: BRIGHT,
+        id: id("carriage"), color: colors.metal,
         shape: {
           type: "box", width: tube,
           height: quantity<Dimension>("carriageHeight"), depth: quantity<Dimension>("carriageDepth"),
         },
       },
       {
-        id: id("pulley-arm"), color: BRIGHT,
+        id: id("pulley-arm"), color: colors.metal,
         shape: {
           type: "strut", radius: scaled(0.5, quantity<Dimension>("pulleyArm")),
           from: { part: id("carriage"), align: { z: "min" } },
@@ -127,7 +162,7 @@ export function declareCableColumn(
         },
       },
       {
-        id: id("pulley"), color: "#1d1f22",
+        id: id("pulley"), color: colors.handle,
         shape: {
           type: "strut", radius: scaled(0.5, pulley),
           from: { part: null, offset: { ...axle, x: sum(x, scaled(-0.5, quantity<Dimension>("pulleyWidth"))) } },
@@ -135,7 +170,7 @@ export function declareCableColumn(
         },
       },
       {
-        id: id("handle"), color: "#1d1f22",
+        id: id("handle"), color: colors.handle,
         shape: {
           type: "strut", radius: scaled(0.5, handleDiameter),
           from: { part: null, offset: { ...held, x: sum(x, scaled(-0.5, handleLength)) } },
@@ -168,7 +203,7 @@ export function declareCableColumn(
     joints: [
       ...(moves
         ? [{
-            id: ids.carriage, kind: "slider", grip: "power",
+            id: ids.carriage, kind: "slider",
             at: {
               part: id("carriage"), align: { z: "min" }, axes: "model",
               facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
@@ -180,7 +215,9 @@ export function declareCableColumn(
         : []),
       // At rest the cable hangs. The pulley swivels with it about the vertical.
       ...declareSwivel<Affordance>(ids, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, carried).map(
-        ({ facing: turned, ...hinge }): ICableMachineForm.Node<IAutoMovieModelJoint<Affordance>> => ({
+        (
+          { facing: turned, ...hinge },
+        ): ICableMachineForm.Node<IAutoMovieModelJoint<Affordance>> => ({
           ...hinge, kind: "hinge",
           at: { part: null, offset: axle, facing: turned },
           carries: hinge.id === ids.swing ? [id("pulley")] : [],
@@ -203,41 +240,45 @@ export function declareCableColumn(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("lift"),
-        follows: {
-          type: "ratio", id: ids.draw,
-          ratio: { operator: "/", left: 1, right: quantity<Dimension>("ratio") },
-        },
         carries: [id("stack-lifted")],
         rides: null,
       },
     ],
-    // @todo The cable starts at each pulley's axle and is straight between its
-    // ends, and the stack does not pull the handle back. A line that runs over
-    // round parts and carries one tension along its way replaces these three
-    // pieces, and with it the stack's travel follows without the ratio joint.
+    couplings: [
+      geared<Dimension>(ids.stack, ids.draw, { operator: "/", left: 1, right: quantity<Dimension>("ratio") }),
+    ],
+    // The cable starts at each pulley's axle and is straight between its ends.
     lines: [
       {
-        id: id("cable-stack"), color: BRIGHT, radius: cable,
+        id: id("cable-stack"), color: colors.metal, radius: cable,
         from: { part: id("stack-lifted"), align: { y: "max" } },
         to: { part: id("top"), align: { y: "min" } },
       },
       {
-        id: id("cable-top"), color: BRIGHT, radius: cable,
+        id: id("cable-top"), color: colors.metal, radius: cable,
         from: { part: id("top"), align: { y: "min", z: "min" } },
         to: { part: id("pulley") },
       },
-      { id: id("cable-hand"), color: BRIGHT, radius: cable, from: { part: id("pulley") }, to: end },
+      { id: id("cable-hand"), color: colors.metal, radius: cable, from: { part: id("pulley") }, to: end },
       ...(params.yoke === undefined
         ? []
-        : (["min", "max"] as const).map((side): ICableMachineForm.Node<IAutoMovieModelLine> => ({
-            id: id(`yoke-${side}`), color: "#1d1f22", radius: cable,
+        : (["min", "max"] as const).map((
+          side,
+        ): ICableMachineForm.Node<IAutoMovieModelLine> => ({
+            id: id(`yoke-${side}`), color: colors.handle, radius: cable,
             from: end, to: { part: id("handle"), align: { y: side } },
           }))),
     ],
-    sites: grips.map((grip): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
-      id: grip.id, kind: "handle", symmetry: "round",
+    sites: grips.map((
+      grip,
+    ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
+      id: grip.id, symmetry: "round",
       at: { part: id("handle"), axes: "model", offset: { x: grip.at }, facing },
-      grip: "power", aperture: handleDiameter, length: grip.length,
+      aperture: handleDiameter, length: grip.length,
     })),
   };
 }
+type Affordance = AutoMovieArchetypeCableMachine.Affordance;
+type Dimension = AutoMovieArchetypeCableMachine.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

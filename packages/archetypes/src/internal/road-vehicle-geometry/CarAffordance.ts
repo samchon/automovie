@@ -24,10 +24,8 @@
  *   the lock-to-lock turn to either side, positive to the left.
  * - `frontLeftWheel`, `frontRightWheel`: the front road wheels' steering, each
  *   about the upright through its centre, positive to the left, following
- *   `wheel` by its Ackermann angle, so the
- *   inner wheel of a turn steers more than the outer; a `wheel` articulation
- *   because a road wheel steers to either side of straight, which a `knob`'s
- *   range from 0 does not allow; each rides its wheel's suspension.
+ *   `wheel` by its Ackermann angle, so the inner wheel of a turn steers
+ *   more than the outer; each rides its wheel's suspension.
  * - `frontLeftSuspension`, `frontRightSuspension`, `rearLeftSuspension`,
  *   `rearRightSuspension`: each road wheel's vertical suspension travel on the
  *   chassis, a slider running up along its frame's `+X`, a positive travel
@@ -43,6 +41,9 @@
  * - `accelerator`: the accelerator pedal under the driver's right foot.
  * - `bonnet`: the bonnet's hinge at its rear edge; a positive travel lifts its
  *   front.
+ * - `wiper`, `passengerWiper`: the hinges of the two windscreen wipers, which rest
+ *   along the screen's foot; a positive travel swings them up the glass toward the
+ *   driver's side, and the passenger's follows the driver's.
  * - `bonnetGrip`: a hook grip on the middle of the bonnet's leading edge, `+Y`
  *   ahead toward the opener and `+X` along the edge, riding `bonnet`.
  * - `boot`, `load`: a sedan's boot lid or a hatchback's tailgate, a positive
@@ -176,6 +177,8 @@ export type CarAffordance =
   | "passengerSeatBack"
   | "rearSeatBack"
   | "wheel"
+  | "wiper"
+  | "passengerWiper"
   | "frontLeftWheel"
   | "frontRightWheel"
   | "frontLeftSuspension"

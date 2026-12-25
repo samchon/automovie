@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
-import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
+import { refusePhotoInput } from "./refusePhotoInput";
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import { comparePhotoSubject } from "./comparePhotoSubject";
 
 /**
@@ -31,9 +32,18 @@ export function comparePhotoSurface(
   locate: (field: string) => string,
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  function invalid(path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
-    errors.push(refuseRecoveryHumanPhoto("$input.mesh." + path, value, "finite indexed triangles with positive height",
-      "Supply the upright mesh in metres with complete position and index triples."));
+  function invalid(
+    path: string,
+    value: unknown,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+    errors.push(
+      refusePhotoInput(
+        "$input.mesh." + path,
+        value,
+        "finite indexed triangles with positive height",
+        "Supply the upright mesh in metres with complete position and index triples.",
+      ),
+    );
     return { success: false, value: null, errors };
   }
   if ("cut" in mesh) return compare(mesh, () => mesh);
@@ -44,7 +54,7 @@ export function comparePhotoSurface(
     return invalid("indices.length", indices.length);
   for (let i = 0; i < positions.length; ++i) {
     // Detects arithmetic overflow when converting metres to millimetres.
-    if (Math.abs(positions[i]! * 1000) === Infinity)
+    if (Math.abs(positions[i]! * MILLIMETRES_PER_METRE) === Infinity)
       return invalid(`positions[${i}]`, mesh.positions[i]!);
   }
   if ((coordinates === undefined) !== (owners === undefined) ||
@@ -63,15 +73,27 @@ export function comparePhotoSurface(
   const missing: Set<readonly string[]> = new Set();
   if (owners !== undefined)
     for (const { name, region } of subject.sections)
-      if (region !== undefined && !region.some((owner: string): boolean => owners.includes(owner))) {
+      if (
+        region !== undefined &&
+        !region.some((owner: string): boolean => owners.includes(owner))
+      ) {
         missing.add(region);
-        errors.push(refuseRecoveryHumanPhoto("$input.mesh.owners", owners, `an owner of the region of "${name}": ${region.join(", ")}`,
-          "Name the mesh's owners as the subject declares them, or omit them."));
+        errors.push(
+          refusePhotoInput(
+            "$input.mesh.owners",
+            owners,
+            `an owner of the region of "${name}": ${region.join(", ")}`,
+            "Name the mesh's owners as the subject declares them, or omit them.",
+          ),
+        );
       }
   const readers: Map<string, AutoMovieGeometryMeshExtract.IUpright> = new Map();
-  function read(region: readonly string[] | undefined): AutoMovieGeometryMeshExtract.IUpright | null {
+  function read(
+    region: readonly string[] | undefined,
+  ): AutoMovieGeometryMeshExtract.IUpright | null {
     if (region !== undefined && missing.has(region)) return null;
-    if (region === undefined && readers.size > 0) return readers.values().next().value!;
+    if (region === undefined && readers.size > 0)
+      return readers.values().next().value!;
     const key: string = JSON.stringify(region ?? null);
     const found: AutoMovieGeometryMeshExtract.IUpright = readers.get(key) ??
       AutoMovieGeometryMeshExtract.prepareUpright(mesh as Exclude<typeof mesh, AutoMovieGeometryMeshExtract.IUpright>,
@@ -80,21 +102,28 @@ export function comparePhotoSurface(
     return found;
   }
   const first: readonly string[] | undefined =
-    subject.sections.find(({ region }) => region !== undefined && !missing.has(region))?.region;
+    subject.sections.find(
+      ({ region }) => region !== undefined && !missing.has(region),
+    )?.region;
   return compare(read(first)!, read);
 
   function compare(
     whole: AutoMovieGeometryMeshExtract.IUpright,
-    choose: (region: readonly string[] | undefined) => AutoMovieGeometryMeshExtract.IUpright | null,
+    choose: (
+      region: readonly string[] | undefined,
+    ) => AutoMovieGeometryMeshExtract.IUpright | null,
   ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
     const top: number = whole.crown - whole.floor;
     // Detects arithmetic overflow in the height of the model.
-    if (top <= 0 || top === Infinity)
-      return invalid("positions", top);
+    if (top <= 0 || top === Infinity) return invalid("positions", top);
     const cuts: Map<string, [number, number][]> = new Map();
     const result: ReturnType<typeof comparePhotoSubject> = comparePhotoSubject(
       subject, views, subject.height === undefined ? {} : { [subject.height]: top }, known, locate,
-      (height: number, direction: AutoMovieVector3Tuple, { region }: IAutoMovieRecoveryPhotoSubject.ISection): number | undefined => {
+      (
+        height: number,
+        direction: AutoMovieVector3Tuple,
+        { region }: IAutoMovieRecoveryPhotoSubject.ISection,
+      ): number | undefined => {
         if (height <= 0 || height > top) return undefined;
         const restricted: boolean = region !== undefined;
         const key: string = JSON.stringify([height, region ?? null]);
@@ -103,7 +132,9 @@ export function comparePhotoSurface(
           const cut: IAutoMovieMeshSectionCut | undefined = choose(region)?.cut(height, restricted);
           if (cut === undefined) return undefined;
           const ambiguous: boolean = restricted && (cut.outer.length !== 1 || cut.flags.length !== 0);
-          points = ambiguous ? [] : cut.loops.flatMap(({ points }: IAutoMovieMeshSectionChain): [number, number][] => points);
+          points = ambiguous ? [] : cut.loops.flatMap((
+            { points }: IAutoMovieMeshSectionChain,
+          ): [number, number][] => points);
           cuts.set(key, points);
         }
         if (points.length === 0) return undefined;

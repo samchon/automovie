@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmLayer, IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMovieFilmLayer,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 import { pictureLayers } from "./pictureLayers";
 import { readProductionPicture } from "./readProductionPicture";
@@ -9,5 +12,6 @@ export function liveLayer(
   seconds: number,
 ): IAutoMovieFilmLayer<IAutoMovieProductionReader.IClock> | null {
   const { picture, live } = readProductionPicture(production, seconds);
-  return pictureLayers(picture).find(({ entryId }): boolean => entryId === live) ?? null;
+  return pictureLayers(picture).find(({ entryId }): boolean => entryId === live) ??
+    null;
 }

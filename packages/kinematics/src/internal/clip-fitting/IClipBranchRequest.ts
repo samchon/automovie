@@ -17,5 +17,8 @@ export interface IClipBranchRequest {
   readonly winds: readonly boolean[];
 
   /** The solutions at a second, `before` where the attitude leaves a coordinate open. */
-  readonly solve: (second: number, before: readonly number[]) => readonly IClipAngles[];
+  readonly solve: (
+    second: number,
+    before: readonly number[],
+  ) => readonly IClipAngles[];
 }

@@ -1,11 +1,16 @@
-import type { IAutoMovieRecoveryRegistration } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryRegistration,
+} from "@automovie/interface";
 
+import { settleRecoveryRegistration } from "../mesh-observations/settleRecoveryRegistration";
 import { nameRecoveryMembers } from "../operation-results/nameRecoveryMembers";
+import { describeRecoverySettings } from "../operation-settings/describeRecoverySettings";
 import type { IMetaballRegistration } from "./IMetaballRegistration";
 
 /**
- * Snapshot the declared source registration without applying it again. Missing
- * and repeated names get stand-ins, which are the same for the same input, so a
+ * Snapshot the declared source registration without applying it again. A unit
+ * without a length and missing or repeated names get stand-ins, which are the same for the same input, so a
  * source still matches the parts saved from it.
  */
 export function admitMetaballRegistration(
@@ -13,11 +18,17 @@ export function admitMetaballRegistration(
   registration: IAutoMovieRecoveryRegistration,
   ids: string[],
 ): IMetaballRegistration {
-  if (ids.length === 0) throw new RangeError("Expected at least one component.");
-  const diagnostics: string[] = [];
+  if (ids.length === 0)
+    throw new RangeError("Expected at least one component.");
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const { metresPerUnit }: IAutoMovieRecoveryRegistration =
+    settleRecoveryRegistration(registration, "registration", found);
+  const diagnostics: string[] = describeRecoverySettings(found);
   function name(value: string, role: "source" | "frame" | "pose"): string {
     if (value.trim() !== "") return value;
-    diagnostics.push(`The ${role} has no name and is called "unnamed-${role}".`);
+    diagnostics.push(
+      `The ${role} has no name and is called "unnamed-${role}".`,
+    );
     return `unnamed-${role}`;
   }
   const names: string[] = nameRecoveryMembers(ids, "part");
@@ -28,7 +39,7 @@ export function admitMetaballRegistration(
     source: name(source, "source"),
     ids: names,
     registration: {
-      units: registration.units,
+      metresPerUnit,
       handedness: registration.handedness,
       frame: name(registration.frame, "frame"),
       componentPolicy: registration.componentPolicy,

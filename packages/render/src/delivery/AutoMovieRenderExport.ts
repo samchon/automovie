@@ -1,24 +1,28 @@
+import { AutoMovieExport } from "@automovie/exchange";
 import type {
-  AutoMovieHumanoidBone,
+  AutoMovieCompilerSide,
+  IAutoMovieClip,
+  IAutoMovieExportDelivery,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
+  IAutoMovieExportReport,
+  IAutoMovieExportScene,
   IAutoMovieExportSource,
-  IAutoMovieJointAxes,
   IAutoMovieModel,
-  IAutoMovieMotion,
+  IAutoMovieMotionInterval,
   IAutoMoviePlaybackTimeline,
   IAutoMovieProductionFrameRate,
-  IAutoMovieResolveOutput,
-  IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
-  IAutoMovieShotDisplay,
+  IAutoMovieShot,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import { prepareExportClip } from "../internal/export-production/prepareExportClip";
-import { prepareExportMotion } from "../internal/export-production/prepareExportMotion";
 import { prepareExportOptics } from "../internal/export-production/prepareExportOptics";
+import { prepareExportPerformance } from "../internal/export-production/prepareExportPerformance";
 import { prepareExportProduction } from "../internal/export-production/prepareExportProduction";
 import { prepareExportStaged } from "../internal/export-production/prepareExportStaged";
 import type { IAutoMovieRenderBody } from "../scene/mesh/IAutoMovieRenderBody";
@@ -26,12 +30,101 @@ import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRender
 import type { IAutoMovieRenderBodyMotion } from "../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderModelObject } from "../scene/mesh/IAutoMovieRenderModelObject";
 
-/** Bind a film's prepared editorial timeline to its immutable delivery evaluator. */
+/** Deliver what a staged motion or a film plays, as the renderer draws it. */
 export namespace AutoMovieRenderExport {
   /**
+   * Write a staged performance with all of its subjects into one file.
+   *
+   * People, animals, vehicles, machines and what they hold are all bodies of the motion and are
+   * written alike, each as a placement of one scene that one clip moves. The `warnings` name
+   * what the file cannot hold, such as a loose part or a lamp that is switched on, and every
+   * subject that could not be written. It fails only where no file can come of the request.
+   */
+  export function writePerformance(
+    { names, resolve, signal, ...props }: IWritePerformance,
+  ): Promise<IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport>> {
+    return AutoMovieExport.write({ ...prepareExportPerformance(props), names, resolve, signal });
+  }
+
+  /** A staged performance and what its file waits for. */
+  export interface IWritePerformance
+    extends IPerformance, Pick<AutoMovieExport.IWriteProps, "names" | "resolve" | "signal"> {}
+
+  /**
+   * State the request and the source of a staged performance without writing it.
+   *
+   * Export both from a module for the command `export`, or pass them to `AutoMovieExport.admit`
+   * to look at the plan first. The models are drawn when the source is acquired.
+   */
+  export function performance(props: IPerformance): AutoMovieExport.IProps {
+    return prepareExportPerformance(props);
+  }
+
+  /** A staged motion, the models that show its bodies and the program that will read them. */
+  export interface IPerformance extends Pick<AutoMovieExport.IModelProps, "format" | "recipient"> {
+    /**
+     * Name of the performance. The scene and the clip of the file have it.
+     *
+     * @minLength 1
+     */
+    readonly id: string;
+
+    /** The compiled motion. */
+    readonly motion: IAutoMovieStagedMotion;
+
+    /** Read every body at a second of the interval, as the player of the motion gives them. */
+    readonly read: (second: number, side: AutoMovieCompilerSide) => Pick<IAutoMovieStagedSample, "bodies">;
+
+    /**
+     * The seconds to write, both ends included. The clip counts from the first of them. Absent,
+     * the whole motion.
+     */
+    readonly interval?: IAutoMovieMotionInterval;
+
+    /** What is written. A body that no subject shows is left out. */
+    readonly subjects: readonly ISubject[];
+
+    /** Seconds of the motion that have to be keys beside those in which its law can change. */
+    readonly times?: readonly number[];
+
+    /** Placements that no body moves, cameras, lights and the rest of the scene around the subjects. */
+    readonly scene?: Partial<Omit<IAutoMovieSceneDisplay, "id">>;
+
+    /** The models of the placements in `scene`, each once. */
+    readonly models?: readonly IAutoMovieModel[];
+
+    /**
+     * Clips that play beside the bodies, such as the one of {@link prepareOptics}. Each is as
+     * long as the interval and counts from its first second.
+     */
+    readonly additional?: readonly IAutoMovieExportSource.IClip[];
+
+    /** Fields of the request that differ from what follows from the subjects. */
+    readonly request?: Partial<Omit<IAutoMovieExportScene, "type" | "scene">>;
+
+    /** What the models themselves do not hold, such as external pictures. */
+    readonly generation?: Partial<Omit<IAutoMovieExportSource.IGeneration, "revision" | "models" | "scenes" | "clips">>;
+  }
+
+  /** A body of the motion and the model that shows it. */
+  export interface ISubject extends Pick<IAutoMovieRenderBody, "joints"> {
+    /** Id of the body in the motion. */
+    readonly body: string;
+
+    /** Name of its placement in the file. Absent, that of the body. */
+    readonly id?: string;
+
+    /** The model. Several subjects can share one. */
+    readonly model: IAutoMovieModel;
+
+    /** A drawn copy of the model at rest that nothing else moves. Absent, one is made. */
+    readonly target?: IAutoMovieRenderModelObject;
+  }
+
+  /**
    * Bind final world poses to a fixed export hierarchy. Each seek evaluates
-   * the selected world frame once. An unrepresentable local transform or
-   * unresolved driver stops delivery at the affected sample.
+   * the selected world frame once. An unrepresentable local transform stops
+   * delivery at the affected sample.
    */
   export function prepareClip(
     props: IClip,
@@ -64,10 +157,19 @@ export namespace AutoMovieRenderExport {
      */
     readonly read: (
       seconds: number, side: "at" | "before" | "after",
-    ) => Pick<IAutoMovieResolveOutput, "world" | "weights" | "deferredDrivers">;
+    ) => IFrame;
 
     /** Independent local clips already retimed to the same output duration, in delivery order. */
     readonly additional?: readonly IAutoMovieExportSource.IClip[];
+  }
+
+  /** The final frame of a composition at one second. */
+  export interface IFrame {
+    /** World matrix of each node, 16 numbers by columns. */
+    readonly world: Map<string, number[]>;
+
+    /** Weights of the morph targets of each node that has any, in mesh target order. */
+    readonly weights: Map<string, number[]>;
   }
 
   /** One property of a final world frame expressed in the recipient hierarchy. */
@@ -99,38 +201,6 @@ export namespace AutoMovieRenderExport {
   }
 
   /**
-   * Bind one admitted native motion to an exclusive Render model. Sample
-   * the player's final joint transforms and mesh weights in clip seconds.
-   * Root travel uses translation and rotation. The player ignores pose root
-   * scale. The caller owns the model and reserves it until the lease expires.
-   */
-  export function prepareMotion(
-    props: IMotion,
-  ): IAutoMovieResult<IAutoMovieExportSource.IClip, IAutoMovieExportError, null> {
-    return prepareExportMotion(props);
-  }
-
-  /** A native clip and a dedicated model object built from the same generation. */
-  export interface IMotion {
-    /** Delivery address of the model or its staged placement. */
-    readonly source: readonly ["model", string] | readonly ["scene", string, "placement", string];
-    /** Generated model supplying the rigid hierarchy and target order. */
-    readonly model: IAutoMovieModel;
-    /** Detached, exclusively owned playback instance. */
-    readonly target: IAutoMovieRenderModelObject;
-    /** One motion cycle on its original clock. */
-    readonly motion: IAutoMovieMotion;
-    /** Clinical joint axes used by the original player. */
-    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-    /** Apply joint limits in the same order as playback. Defaults to false. */
-    readonly clampToRom?: boolean;
-    /** Clinical neutral frames of the playback instance. */
-    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-    /** Additional mandatory contact, handoff or extremum seconds on this cycle. */
-    readonly times?: readonly number[];
-  }
-
-  /**
    * Bind one body of a compiled staging to an exclusive Render model, whatever its rig
    * is. Every sample writes the model as the renderer does and reads its local
    * transforms and weights. Times count from the begin of the interval.
@@ -147,7 +217,13 @@ export namespace AutoMovieRenderExport {
   }
 
   /** A body of a compiled staging and a dedicated model object that draws it. */
-  export interface IStaged extends Pick<IMotion, "source" | "model" | "target"> {
+  export interface IStaged {
+    /** Delivery address of the model or its staged placement. */
+    readonly source: readonly ["model", string] | readonly ["scene", string, "placement", string];
+    /** Generated model supplying the rigid hierarchy and target order. */
+    readonly model: IAutoMovieModel;
+    /** Detached, exclusively owned playback instance. */
+    readonly target: IAutoMovieRenderModelObject;
     /** Unique clip identity in the pinned generation. */
     readonly id: string;
     /** Rig and joints of the body, from the same declaration as the model. */
@@ -159,9 +235,15 @@ export namespace AutoMovieRenderExport {
   }
 
   /** The clip of a staged body and what of its movement it does not carry. */
-  export interface IStagedClip extends IAutoMovieExportSource.IClip, Pick<IAutoMovieRenderBodyBinding, "bare" | "silent"> {
+  export interface IStagedClip
+    extends
+      IAutoMovieExportSource.IClip,
+      Pick<IAutoMovieRenderBodyBinding, "bare" | "silent"> {
     /** Loose parts, by id. They stay in the file as the model has them. */
     readonly loose: readonly string[];
+
+    /** What the motion changes in the picture of the body and the clip cannot hold. */
+    readonly outcomes: readonly IAutoMovieExportOutcome[];
   }
 
   /**
@@ -251,12 +333,10 @@ export namespace AutoMovieRenderExport {
     readonly clip: IAutoMovieExportSource.IClip | null;
 
     /**
-     * Omitted native tracks of any kind the shot has. The adapter reports the
-     * ones active in the selected range without publishing cue content or
-     * loading resources. A motion that `clip` carries is not omitted.
+     * Omitted tracks that the shot declares. The adapter reports the ones active
+     * in the selected range without publishing cue content or loading resources.
      */
-    readonly omitted?: Partial<Omit<IAutoMovieShotDisplay,
-      "id" | "name" | "scene" | "duration" | "camera" | "fonts" | "interactions">>;
+    readonly omitted?: Pick<IAutoMovieShot, "surfaceGraphics" | "practicalSurfaces" | "flames" | "adjustments">;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];
@@ -280,7 +360,16 @@ export namespace AutoMovieRenderExport {
   export interface IOptics extends Pick<IClip, "id" | "duration" | "clock"> {
     /** Resolved opening stage, including inherited photometric settings. */
     readonly scene: Pick<IAutoMovieSceneDisplay, "id" | "cameras" | "lights">;
-    /** Native tracks from the same admitted shot. */
-    readonly shot: Pick<IAutoMovieShotDisplay, "camera" | "cameraMotion" | "lightMotions">;
+    /** The camera of the scene that the occurrence shows and what moves it and the lights. */
+    readonly shot: {
+      /** Id of the camera in `scene`. */
+      readonly camera: string;
+
+      /** What moves the camera. Null, it keeps its place and lens. */
+      readonly cameraMotion: IAutoMovieClip | null;
+
+      /** What moves the lights. Absent, they keep their settings. */
+      readonly lightMotions?: readonly IAutoMovieClip[];
+    };
   }
 }

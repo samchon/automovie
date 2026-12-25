@@ -18,7 +18,7 @@ export function drawFollowers(border?: IAutoMovieRigJointBall.IBorder): IAutoMov
     type: "axes", axes: [{ id: "only", motion, direction: motion === "turn" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 }, range: { least, most }, rest: 0 }],
   });
   return {
-    type: "rig", id: "followers", location: { file: "followers.ts", line: 1, column: 1 },
+    type: "rig", id: "followers",
     links: ["ground", "mast", "collar", "crank", "piston"].map((id) => ({ id, mass: null, solids: [] })),
     joints: [
       joint("mast", 0, {

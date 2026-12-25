@@ -33,7 +33,11 @@ export function liftHumanSkinTone(
   readonly wall: readonly number[] | null;
   readonly headroom: IHumanSkinHeadroom;
 } {
-  const full: [number, number, number] = [snap(lift[0]), snap(lift[1]), snap(lift[2])];
+  const full: [number, number, number] = [
+    snap(lift[0]),
+    snap(lift[1]),
+    snap(lift[2]),
+  ];
   const own: Float32Array = new Float32Array(factors.length);
   const risen: Float32Array = new Float32Array(factors.length);
   const raised: Float32Array = new Float32Array(factors.length);
@@ -48,10 +52,14 @@ export function liftHumanSkinTone(
   }
   const wallRise: number[] | null = wall === null
     ? null
-    : wall.color.map((color: number, c: number): number => room(color, full[c]!));
+    : wall.color.map((color: number, c: number): number =>
+        room(color, full[c]!),
+      );
   const lifted: number[] | null = wallRise === null
     ? null
-    : wallRise.map((value: number, c: number): number => value * wall!.color[c]!);
+    : wallRise.map(
+        (value: number, c: number): number => value * wall!.color[c]!,
+      );
   for (let c: number = 0; c < 3; ++c) {
     most[c] = Math.min(1, Math.max(most[c]!, lifted?.[c] ?? 0));
     for (let i: number = c; i < raised.length; i += 3)

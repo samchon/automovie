@@ -9,9 +9,9 @@ import type { ICarLayout } from "./ICarLayout";
 export function thickenCarFlank(
   l: ICarLayout,
 ): IAutoMovieModelDeclaration.IBind<number, CarDimension> {
-  return l.kind === "pickup"
+  return l.body.rear === "bed"
     ? difference(l.half, scaled(0.5, l.d.bedWidth))
-    : l.kind === "van"
+    : l.body.rear === "room"
       ? l.build.sheet.wall
       : l.build.sheet.skin;
 }

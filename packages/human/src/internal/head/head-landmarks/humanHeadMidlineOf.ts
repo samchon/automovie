@@ -1,6 +1,12 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
+import type { HumanHeadboardLandmark } from "../head-prior/HumanHeadboardLandmark";
+import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 
 /** Drop of a circular chin's 45-degree point under its foremost one, per radius. */
@@ -17,14 +23,12 @@ const SAGITTA: number = 1 - Math.SQRT1_2;
 export function humanHeadMidlineOf(
   measures: Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature">, head: IAutoMovieHumanHeadIdentity,
 ): IHumanHeadMidline {
-  const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female" ? 0 : 1];
+  const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female"
+    ? 0
+    : 1];
   /** Mean distance of `a` ahead of `b`, at this head's length. */
-  function ahead(a: Landmark, b: Landmark): number {
-    return ((mean[a][0] - mean[b][0]) * head.length) / mean.headLength;
-  }
-  /** Mean share of the way from `a` to `b` at which `p` stands, `0` forward or `1` down. */
-  function share(p: Landmark, a: Landmark, b: Landmark, axis: 0 | 1): number {
-    return (mean[p][axis] - mean[a][axis]) / (mean[b][axis] - mean[a][axis]);
+  function ahead(a: HumanHeadboardLandmark, b: HumanHeadboardLandmark): number {
+    return ((mean[a][0] - mean[b][0]) * head.length) / HUMAN_MEASURE_TABLE[measures.sex].headLength[0]!;
   }
 
   const menton: number = measures.stature - head.height;
@@ -72,13 +76,16 @@ export function humanHeadMidlineOf(
   // The chin's circular turn puts the gnathion one sagitta behind the pogonion
   // and above the menton. With a measured pogonion height that sagitta is
   // constant; else it varies linearly with the lower facial height.
-  const lipShare: number = share("stomion", "subnasale", "menton", 1);
-  const chin: number = 1 - share("promenton", "stomion", "menton", 1);
+  const lipShare: number = shareHumanHeadboard(mean, "stomion", "subnasale", "menton", 1);
+  const chin: number = 1 - shareHumanHeadboard(mean, "promenton", "stomion", "menton", 1);
   const turnHeight: number | undefined = head.pogonionAboveMenton;
   const slope: number = turnHeight === undefined
     ? SAGITTA * chin * (measured === undefined ? 1 - lipShare : 1)
     : 0;
-  const sagitta: number = SAGITTA * (turnHeight ?? -chin * (measured?.[1] ?? 0));
+  const sagitta: number = SAGITTA *
+    (turnHeight ??
+    -chin * (measured?.[1] ??
+    0));
   const offset: number = sagitta - pgx;
   const rise: number = noseRise - sagitta;
   const a: number = slope * slope + (1 - slope) ** 2;
@@ -97,12 +104,9 @@ export function humanHeadMidlineOf(
   const turn: number = turnHeight ?? chin * (sto - menton);
   const pg: number = menton + turn;
   const g: number = n + (head.glabellaAboveNasion ??
-    -share("glabella", "sellion", "menton", 1) * (n - menton));
+    -shareHumanHeadboard(mean, "glabella", "sellion", "menton", 1) * (n - menton));
   return { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured };
 }
 
 /** A landmark's forward place and height. */
 type P2 = [number, number];
-
-/** A landmark of the survey's mean heads. */
-type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength">;

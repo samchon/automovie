@@ -3,16 +3,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
-import { BOXING_GLOVE_FORM } from "../../internal/training-apparatus/BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the boxing glove archetype from its recipe. */
+/** One padded boxing glove with its cuff. */
 export namespace AutoMovieArchetypeBoxingGlove {
   /**
    * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff
@@ -39,14 +41,6 @@ export namespace AutoMovieArchetypeBoxingGlove {
   }
 
   /**
-   * The cuff's width and height as a share of the fist's, about three quarters
-   * as IBA Appendix 11's side view draws it: a construction proportion read off
-   * the figure, which places no contact. It holds until the author states a
-   * `cuffShare`.
-   */
-  export const CUFF: number = BOXING_GLOVE_FORM.cuffShare;
-
-  /**
    * The affordance ids:
    *
    * - `wear`: the socket the hand goes into, `+Y` out of the cuff.
@@ -66,11 +60,13 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * - `thumb`, `thumbLength`: the thumb's thickness and its length along `Z`.
    * - `swell`: the share of the fist's length over which it swells from the cuff,
    *   and over which it rounds off again.
+   * - `bevel`: how much of half the width and the height each corner of a section is cut
+   *   by, a share.
    * - `knuckles`: the face's width and height as a share of the fist's.
    */
   export type Dimension =
     | "length" | "height" | "width" | "cuff" | "mass"
-    | "cuffShare" | "thumb" | "thumbLength" | "swell" | "knuckles";
+    | "cuffShare" | "thumb" | "thumbLength" | "swell" | "bevel" | "knuckles";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -78,7 +74,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > = BOXING_GLOVE_UNITS;
 
   /** The glove weights the rules set. */
-  export type Weight = "8oz" | "10oz" | "12oz";
+  export type Weight = keyof typeof BOXING_GLOVE_WEIGHTS;
 
   /**
    * Each weight's mass, kilograms: IBA rule 45.6, "8, 10 and
@@ -89,11 +85,24 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > = BOXING_GLOVE_WEIGHTS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `leather`: all of it.
+   */
+  export type Colored = "leather";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.boxingGlove;
+
+  /**
    * The parameters: the weight, and any free dimension the author states, inside
    * its published range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     width: number;
 
     /** The hand it is worn on, whose thumb it shows; the left when absent. */
@@ -102,8 +111,11 @@ export namespace AutoMovieArchetypeBoxingGlove {
     /** How deep the padding gives under a measured load; rigid when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
-    /** The glove's weight by the rules; drawn from the seed when neither it nor a `mass` is stated. */
-    weight?: Weight;
+    /**
+     * The glove's weight by the rules, or a `specimen`'s, whose author states its
+     * `mass`; drawn from the seed when absent.
+     */
+    weight?: Weight | "specimen";
 
     /** The model's id, unique in a scene; `boxingGlove` when absent. */
     id?: string;
@@ -111,6 +123,14 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<"length" | "height" | "cuff", IAutoMovieModelBand>
+    Record<"length" | "height" | "cuff", IAutoMovieModelBand | IAutoMovieModelValue>
   > = BOXING_GLOVE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    weight: kindsOf<Weight>(BOXING_GLOVE_WEIGHTS),
+  } as const;
 }

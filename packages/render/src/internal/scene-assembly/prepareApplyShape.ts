@@ -1,10 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieAxisFrame,
-  IAutoMovieBone,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
-  IAutoMovieTransform,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -13,9 +9,10 @@ import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovi
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { IModelSkinDrawing } from "../skeletal-pose/IModelSkinDrawing";
 import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
-import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
+import { readModelSkins } from "../skeletal-pose/readModelSkins";
 import { writeRestBoneInverses } from "../skeletal-pose/writeRestBoneInverses";
 import type { IAdmittedShapeUpdate } from "./IAdmittedShapeUpdate";
 import type { IPartMorphSupport } from "./IPartMorphSupport";
@@ -25,32 +22,38 @@ import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
+import type { IRigRest } from "./IRigRest";
+import type { ISkinSlopes } from "./ISkinSlopes";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { admitShapeUpdate } from "./admitShapeUpdate";
+import { readRigRest } from "./readRigRest";
+import { samePlainValue } from "./samePlainValue";
 import { widenShapeMorphs } from "./widenShapeMorphs";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
 import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
+import { writeShapeSlopes } from "./writeShapeSlopes";
 
-/** Rest local transform of a helper's stretch bone: the frame's own origin. */
-const IDENTITY_REST: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
+/**
+ * Metres, or parts of a unit quaternion, by which a link may differ from where it was and
+ * stay there. The place of a link in its parent is worked out from places in the model, so it
+ * takes a rounding when only the parent moved.
+ */
+const ROUNDING: number = 1e-12;
 
 /**
  * Bind one instance's rest-shape writer: the pieces each part scatters into,
  * the owned geometries detached clones join, the owned CSR morph layouts
  * detached delta updates join, and the rig whose inverse binds and pose writer
- * follow bone rest frames (#5154).
+ * follow the rest of its links (#5154).
  *
  * An update leaves out what {@link admitShapeUpdate} finds no place for, with a
  * fault on the root for each, before mutating any state. It rewrites rest
- * positions and normals through {@link writeRestShapeGeometry}, gives the morph
+ * positions and normals through {@link writeRestShapeGeometry} and the slopes of the
+ * weights through {@link writeShapeSlopes}, gives the morph
  * layouts entries for newly moved vertices through {@link widenShapeMorphs}, writes
  * optional tangent-frame transported morph deltas through
- * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
- * onto the new rest and refreshes inverse binds through
+ * {@link writeShapeMorphDeltas}, gives the drawing of the skins the new
+ * shape and refreshes inverse binds through
  * {@link writeRestBoneInverses}, then invalidates every skinned pose exactly
  * as `applyPose` does. An update that rewrote anything, or that failed and so may
  * have rewritten part of the rest shape, reports one change through `onChange`.
@@ -59,7 +62,7 @@ const IDENTITY_REST: IAutoMovieTransform = {
  * @param parts The rewrite target of each drawn part, by part id.
  * @param owned The instance's owned geometries; detached clones join it.
  * @param ownedMorphLayouts The instance's owned sparse morph layouts; detached delta layouts join it.
- * @param rig The rig-side inputs, or null for a model without a skeleton.
+ * @param rig The rig-side inputs, or null for a model without a rig.
  * @param readDetachedGpuBytes Optional lazy reader of cumulative detached GPU
  *   bytes owned by this instance, invoked only when `shape.onDiagnostics` is set.
  * @param onChange Optional observer of each update that changed the rest shape.
@@ -74,23 +77,10 @@ export function prepareApplyShape(
   readDetachedGpuBytes?: () => IAutoMovieRenderDetachedGpuBytes,
   onChange?: () => void,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
-  const boneIndexByName: Map<AutoMovieHumanoidBone, number> | null =
-    rig === null
-      ? null
-      : new Map(
-          rig.skeleton.bones.map(
-            (
-              b: IAutoMovieBone,
-              index: number,
-            ): [AutoMovieHumanoidBone, number] => [b.bone, index],
-          ),
-        );
-  const patchedBones: IAutoMovieBone[] | null =
-    rig === null ? null : [...rig.skeleton.bones];
-  const patchedSkeleton: IAutoMovieSkeleton | null =
-    rig === null ? null : { ...rig.skeleton, bones: patchedBones! };
-  const restLocals: Map<THREE.Object3D, IAutoMovieTransform> | null =
-    rig === null ? null : buildInitialRestLocals(rig);
+  const skins: IModelSkinDrawing | null = readModelSkins(root);
+  let currentRig: IAutoMovieSkinRig | undefined = rig?.rig;
+  /** Where each link rests, worked out for the first new rig. */
+  let restLocals: Map<THREE.Object3D, IAutoMovieRigidTransform> | null = null;
   const restBoneInversesWorkspace: IRestBoneInversesWorkspace = {
     stamp: 0,
     entries: new Map(),
@@ -112,20 +102,25 @@ export function prepareApplyShape(
     IPreparedShapePart,
     Map<string, IPartMorphSupport>
   > = new Map();
+  const slopesByPart: Map<string, ISkinSlopes> = new Map();
   const contactRestPositionsByPart: Map<string, Float64Array> = new Map();
   const contactRestNormalsByPart: Map<string, Float64Array> = new Map();
-  let hasBoundRestFrames: boolean = false;
-  let lastRestFrames:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
-    | undefined;
 
   return (given: IAutoMovieRenderShapeUpdate): void => {
     // Every entry is judged before anything rewrites, so one that does not fit
     // never leaves its part half reshaped.
     clearDrawFaults(root, "shape-entry");
     const { shape, grown }: IAdmittedShapeUpdate = admitShapeUpdate(
-      given, parts, rig, morphSupportByPart,
-      (about, message): void => setDrawFault(root, { code: "shape-entry", about, message: `${message} The rest of the update is drawn.` }),
+      given,
+      parts,
+      rig,
+      morphSupportByPart,
+      (about, message): void =>
+        setDrawFault(root, {
+          code: "shape-entry",
+          about,
+          message: `${message} The rest of the update is drawn.`,
+        }),
     );
     const onDiagnostics:
       | ((diagnostics: IAutoMovieRenderShapeDiagnostics) => void)
@@ -157,15 +152,11 @@ export function prepareApplyShape(
     let rewritten: boolean = false;
     let settled: boolean = false;
     try {
-      if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
-        const rigOutcome: {
-          readonly restBonesUpdated: number;
-          readonly poseWriterRebound: boolean;
-        } = rewriteRig(rig!, shape.restTransforms, shape.restFrames);
-        restBonesUpdated = rigOutcome.restBonesUpdated;
+      if (shape.rig !== undefined && !samePlainValue(shape.rig, currentRig)) {
+        restBonesUpdated = rewriteRig(rig!, shape.rig);
         if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
-        poseWriterRebound = rigOutcome.poseWriterRebound;
-        if (restBonesUpdated > 0 || poseWriterRebound) rewritten = true;
+        poseWriterRebound = true;
+        rewritten = true;
       }
       if (shape.positions !== undefined)
         for (const [id, positions] of shape.positions) {
@@ -190,7 +181,8 @@ export function prepareApplyShape(
             restWriteWorkspace,
           );
           const contactRestChanged: boolean =
-            part.contact !== undefined &&
+            skins !== null &&
+            skins.has(id) &&
             updateContactRestSnapshot(
               id,
               positions,
@@ -199,7 +191,13 @@ export function prepareApplyShape(
               contactRestNormalsByPart,
             );
           if (restWriteWorkspace.lastChanged || contactRestChanged) {
-            part.contact?.({ positions, normals: written });
+            const slopes: ISkinSlopes | undefined = writeShapeSlopes(
+              part,
+              positions,
+              slopesByPart.get(id),
+            );
+            if (slopes !== undefined) slopesByPart.set(id, slopes);
+            if (skins?.has(id)) skins.reshape(id, positions, written);
             rewritten = true;
           }
         }
@@ -227,7 +225,7 @@ export function prepareApplyShape(
             morphStats,
           );
           if (morphDeltaWorkspace.lastChanged === true) {
-            part.contact?.({ morphDeltas: deltas });
+            if (skins?.has(id)) skins.retarget(id, deltas);
             rewritten = true;
           }
         }
@@ -266,99 +264,32 @@ export function prepareApplyShape(
     }
   };
 
-  function rewriteRig(
-    target: IPreparedShapeRig,
-    restTransforms:
-      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieTransform>>
-      | undefined,
-    restFrames?: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
-    >,
-  ): {
-    readonly restBonesUpdated: number;
-    readonly poseWriterRebound: boolean;
-  } {
-    // The rest translation is the bone's persistent local position; poses
-    // never rewrite it. Rotations stay with the live pose until `applyPose`.
-    let updatedBones: number = 0;
-    if (restTransforms !== undefined) {
-      for (const bone of Object.keys(
-        restTransforms,
-      ) as AutoMovieHumanoidBone[]) {
-        const rest: IAutoMovieTransform | undefined = restTransforms[bone];
-        if (rest === undefined) continue;
-        const object: THREE.Bone = target.bones.get(bone)!;
-        const prevRest: IAutoMovieTransform | undefined = restLocals!.get(
-          object,
-        );
-        if (prevRest !== undefined && sameRestTransform(prevRest, rest))
-          continue;
-        object.position.set(
-          rest.translation.x,
-          rest.translation.y,
-          rest.translation.z,
-        );
-        const index: number | undefined = boneIndexByName!.get(bone);
-        const original: IAutoMovieBone | undefined =
-          index === undefined ? undefined : target.skeleton.bones[index];
-        // Snapshot the caller's transform so scratch reuse before the next
-        // `applyPose` cannot mutate inverse binds, `rebind`, or contact rests.
-        const ownedRest: IAutoMovieTransform =
-          original !== undefined && rest === original.rest
-            ? original.rest
-            : {
-                translation: {
-                  x: rest.translation.x,
-                  y: rest.translation.y,
-                  z: rest.translation.z,
-                },
-                rotation: {
-                  x: rest.rotation.x,
-                  y: rest.rotation.y,
-                  z: rest.rotation.z,
-                  w: rest.rotation.w,
-                },
-                scale: {
-                  x: rest.scale.x,
-                  y: rest.scale.y,
-                  z: rest.scale.z,
-                },
-              };
-        restLocals!.set(object, ownedRest);
-        if (index !== undefined && original !== undefined) {
-          patchedBones![index] =
-            ownedRest === original.rest
-              ? original
-              : { ...original, rest: ownedRest };
-        }
-        updatedBones += 1;
-      }
+  /** Put every link at the rest of a new rig. @returns How many links rest elsewhere now. */
+  function rewriteRig(target: IPreparedShapeRig, given: IAutoMovieSkinRig): number {
+    // The caller may change its own rig and give it again.
+    const next: IAutoMovieSkinRig = structuredClone(given);
+    restLocals ??= listRestLocals(target);
+    const { links }: IRigRest = readRigRest(next);
+    let moved: number = 0;
+    for (const { id, local } of links) {
+      const object: THREE.Bone = target.bones.get(id)!;
+      if (sameLocal(restLocals.get(object)!, local)) continue;
+      // The live turns stay until the next pose.
+      object.position.copy(local.position);
+      restLocals.set(object, local);
+      ++moved;
     }
-    const framesChanged: boolean =
-      restFrames !== undefined &&
-      (!hasBoundRestFrames || !sameRestFrames(lastRestFrames, restFrames));
-    if (updatedBones === 0 && !framesChanged)
-      return { restBonesUpdated: 0, poseWriterRebound: false };
-    if (updatedBones > 0) {
+    if (moved > 0)
       writeRestBoneInverses(
         root,
-        restLocals!,
+        restLocals,
         target.skeletons,
         restBoneInversesWorkspace,
       );
-      for (const part of parts.values())
-        part.contact?.({ skeleton: patchedSkeleton! });
-    }
-    const nextFramesSnapshot:
-      | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
-      | undefined =
-      restFrames === undefined ? undefined : cloneRestFrames(restFrames);
-    if (restFrames !== undefined) {
-      hasBoundRestFrames = true;
-      lastRestFrames = nextFramesSnapshot;
-    }
-    target.rebind(patchedSkeleton!, nextFramesSnapshot);
-    return { restBonesUpdated: updatedBones, poseWriterRebound: true };
+    skins?.rebind(next);
+    currentRig = next;
+    target.rebind(next);
+    return moved;
   }
 }
 
@@ -400,120 +331,30 @@ function updateContactRestSnapshot(
   return true;
 }
 
-function sameRestTransform(
-  a: IAutoMovieTransform,
-  b: IAutoMovieTransform,
+/** Where every node that a skin binds rests in the one above it. */
+function listRestLocals(
+  { rig, bones, skeletons }: IPreparedShapeRig,
+): Map<THREE.Object3D, IAutoMovieRigidTransform> {
+  const locals: Map<THREE.Object3D, IAutoMovieRigidTransform> = new Map(
+    readRigRest(rig).links.map(({ id, local }) => [bones.get(id)!, local]),
+  );
+  // What stands for a link that the rig does not have keeps its place.
+  for (const skeleton of skeletons)
+    for (const bone of skeleton.bones)
+      if (!locals.has(bone))
+        locals.set(bone, { position: bone.position.clone(), rotation: bone.quaternion.clone() });
+  return locals;
+}
+
+function sameLocal(
+  a: IAutoMovieRigidTransform,
+  b: IAutoMovieRigidTransform,
 ): boolean {
   return (
-    a.translation.x === b.translation.x &&
-    a.translation.y === b.translation.y &&
-    a.translation.z === b.translation.z &&
-    a.rotation.x === b.rotation.x &&
-    a.rotation.y === b.rotation.y &&
-    a.rotation.z === b.rotation.z &&
-    a.rotation.w === b.rotation.w &&
-    a.scale.x === b.scale.x &&
-    a.scale.y === b.scale.y &&
-    a.scale.z === b.scale.z
+    AXES.every((axis): boolean => Math.abs(a.position[axis] - b.position[axis]) <= ROUNDING) &&
+    AXES.every((axis): boolean => Math.abs(a.rotation[axis] - b.rotation[axis]) <= ROUNDING) &&
+    Math.abs(a.rotation.w - b.rotation.w) <= ROUNDING
   );
 }
 
-function sameAxisFrame(
-  a: IAutoMovieAxisFrame | undefined,
-  b: IAutoMovieAxisFrame | undefined,
-): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  return a.sign === b.sign && a.neutral === b.neutral;
-}
-
-function sameRestFrames(
-  a:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
-    | undefined,
-  b:
-    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
-    | undefined,
-): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  const keysA: AutoMovieHumanoidBone[] = Object.keys(
-    a,
-  ) as AutoMovieHumanoidBone[];
-  const keysB: AutoMovieHumanoidBone[] = Object.keys(
-    b,
-  ) as AutoMovieHumanoidBone[];
-  if (keysA.length !== keysB.length) return false;
-  for (let i: number = 0; i < keysA.length; ++i) {
-    const bone: AutoMovieHumanoidBone = keysA[i]!;
-    const fa: IAutoMovieRestFrame | undefined = a[bone];
-    const fb: IAutoMovieRestFrame | undefined = b[bone];
-    if (fa === fb) continue;
-    if (fa === undefined || fb === undefined) return false;
-    if (
-      !sameAxisFrame(fa.flexion, fb.flexion) ||
-      !sameAxisFrame(fa.abduction, fb.abduction) ||
-      !sameAxisFrame(fa.twist, fb.twist)
-    )
-      return false;
-  }
-  return true;
-}
-
-function cloneRestFrames(
-  frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>,
-): Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>> {
-  const out: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {};
-  for (const bone of Object.keys(frames) as AutoMovieHumanoidBone[]) {
-    const entry: IAutoMovieRestFrame | undefined = frames[bone];
-    if (entry === undefined) continue;
-    out[bone] = {
-      ...(entry.flexion === undefined
-        ? {}
-        : {
-            flexion: {
-              sign: entry.flexion.sign,
-              neutral: entry.flexion.neutral,
-            },
-          }),
-      ...(entry.abduction === undefined
-        ? {}
-        : {
-            abduction: {
-              sign: entry.abduction.sign,
-              neutral: entry.abduction.neutral,
-            },
-          }),
-      ...(entry.twist === undefined
-        ? {}
-        : {
-            twist: {
-              sign: entry.twist.sign,
-              neutral: entry.twist.neutral,
-            },
-          }),
-    };
-  }
-  return out;
-}
-
-function buildInitialRestLocals(
-  target: IPreparedShapeRig,
-): Map<THREE.Object3D, IAutoMovieTransform> {
-  const restLocals: Map<THREE.Object3D, IAutoMovieTransform> = new Map();
-  for (const b of target.skeleton.bones) {
-    const object: THREE.Bone | undefined = target.bones.get(b.bone);
-    if (object !== undefined) restLocals.set(object, b.rest);
-  }
-  for (const helper of target.skeleton.helpers ?? []) {
-    const frame: THREE.Object3D | undefined = target.frames.get(helper.bone);
-    if (frame === undefined) continue;
-    restLocals.set(frame, helper.rest);
-    const stretch: THREE.Object3D | undefined = readHelperSkinBone(frame);
-    if (stretch !== undefined) restLocals.set(stretch, IDENTITY_REST);
-  }
-  for (const { bone, helper } of target.rollHelpers)
-    restLocals.set(bone, helper.rest);
-  return restLocals;
-}
-
+const AXES = ["x", "y", "z"] as const;

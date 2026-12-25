@@ -24,7 +24,9 @@ export function pairLinks(
   }
   const all: readonly (readonly [number, readonly ISolidUnit[]])[] = [...links];
   return all.flatMap(([a, ones], index) =>
-    all.slice(index + 1).flatMap(([b, others]): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => {
+    all.slice(index + 1).flatMap((
+      [b, others],
+    ): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => {
       if (!moves[ones[0]!.body] && !moves[others[0]!.body]) return [];
       let least: IPairLaw | null = null;
       for (const one of ones)

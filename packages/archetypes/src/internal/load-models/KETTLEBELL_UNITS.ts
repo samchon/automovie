@@ -6,7 +6,8 @@ import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArc
 export const KETTLEBELL_UNITS: Readonly<
   Record<AutoMovieArchetypeKettlebell.Dimension, AutoMovieModelUnit>
 > = {
-  window: "m", height: "m",
+  window: "m",
+  height: "m",
   diameter: "m",
   handleDiameter: "m",
   mass: "kg",

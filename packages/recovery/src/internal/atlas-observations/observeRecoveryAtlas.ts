@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryChartAssembly,
   IAutoMovieRecoveryChartBoundary,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoveryRefusal,
@@ -17,6 +18,7 @@ import {
   createRecoveryChartBoundary,
 } from "../chart-boundaries/createRecoveryChartBoundary";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import {
   computeRecoveryAtlasObservationNormals,
 } from "./computeRecoveryAtlasObservationNormals";
@@ -27,15 +29,18 @@ import {
   prepareRecoveryAtlasObservationSource,
 } from "./prepareRecoveryAtlasObservationSource";
 import { publishRecoveryAtlasObservation } from "./publishRecoveryAtlasObservation";
+import { settleRecoveryAtlasInput } from "./settleRecoveryAtlasInput";
 
 /**
  * Fit the selected registered source interval domain as private charts with
  * shared physical boundaries.
  */
 export function observeRecoveryAtlas(
-  input: IAutoMovieRecoveryAtlasObservationInput,
+  given: IAutoMovieRecoveryAtlasObservationInput,
   observe?: ((record: object) => void) | undefined,
 ): IAutoMovieRecoveryAtlasObservation {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
   const {
     order,
     selection,
@@ -68,12 +73,8 @@ export function observeRecoveryAtlas(
   const representedFaces: Set<number> = new Set(),
     encounteredFaces: Set<number> = new Set();
   const planeOwners: Map<string, number> = new Map();
+  const flatFaces: Set<number> = new Set();
   const priorityFaces: Set<number> = new Set(input.priorityFaces ?? []);
-  for (const face of priorityFaces)
-    if (face < 0 || face >= input.triangles.length)
-      throw new Error(
-        "Private work priorities must address original source faces",
-      );
   for (const interval of selection.intervals) {
     if (
       visitedIntervals >= input.maxIntervals ||
@@ -89,10 +90,14 @@ export function observeRecoveryAtlas(
         ...index.cut(afterMm),
       ]),
     ].sort((a: number, b: number): number => a - b);
+    // A face that lies in a level plane is seen from both sides of the plane
+    // and belongs to the interval that is visited first.
     const observed: IAutoMovieRecoveryEventRegion.IResult = region({
       beforeMm,
       afterMm,
-      candidates,
+      candidates: candidates.filter(
+        (face: number): boolean => !flatFaces.has(face),
+      ),
       ports: [],
     });
     visitedIntervals++;
@@ -105,14 +110,7 @@ export function observeRecoveryAtlas(
         ],
       ),
     );
-    const nodes: Map<string, (typeof observed.nodes)[number]> = new Map(),
-      occurrences: Map<string, (typeof observed.occurrences)[number]> = new Map(
-        observed.occurrences.map(
-          (
-            row: (typeof observed.occurrences)[number],
-          ): [string, (typeof observed.occurrences)[number]] => [row.id, row],
-        ),
-      );
+    const nodes: Map<string, (typeof observed.nodes)[number]> = new Map();
     for (const node of observed.nodes)
       if (!nodes.has(node.incidenceId)) nodes.set(node.incidenceId, node);
     for (const cell of observed.cells) encounteredFaces.add(cell.face);
@@ -146,48 +144,24 @@ export function observeRecoveryAtlas(
       const supportedTopology: boolean =
         component.topology.manifold &&
         component.topology.orientable === true &&
-        component.cycles.length > 0 &&
-        component.topology.euler === 2 - component.cycles.length &&
         component.cycles.every(
           (cycle: (typeof component.cycles)[number]): boolean =>
             cycle.orientation === "coherent",
         );
-      const cycleSides: string[] = component.cycles.map(
-        (cycle: (typeof component.cycles)[number]): string => {
-          const labels: Set<string> = new Set(
-            cycle.occurrences.map(
-              (row: (typeof cycle.occurrences)[number]): string =>
-                occurrences.get(row.id)!.side,
-            ),
-          );
-          return labels.size === 1 ? [...labels][0]! : "mixed";
-        },
-      );
-      const annular: boolean =
-        supportedTopology &&
-        component.cycles.length === 2 &&
-        cycleSides.includes("before") &&
-        cycleSides.includes("after");
-      let generalDisk: boolean =
-        supportedTopology && !annular && component.cycles.length > 1;
       if (pending.length >= input.maxCharts)
         mark("chart-work-prefix-exhausted", "limit");
       else if (!supportedTopology)
         mark(
-          "component-is-not-a-qualified-orientable-genus-zero-surface-with-boundary",
+          "component-is-not-an-orientable-surface",
           "topology",
         );
       else if (
         component.cells.some(
           (id: number): boolean =>
-            observed.cells[id]!.stratum.kind === "plane" ||
             observed.cells[id]!.sourceGeometryRank !== 2,
         )
       )
-        mark(
-          "plane-stratum-or-degenerate-source-cell-needs-separate-chart-owner",
-          "collapsed",
-        );
+        mark("component-holds-a-face-without-area", "collapsed");
       const {
         creaseFaces,
         featureEdges,
@@ -201,66 +175,8 @@ export function observeRecoveryAtlas(
           mark,
           reason,
         });
-      const cycle: (typeof component.cycles)[number] | undefined =
-        component.cycles[0];
-      type Run = { side: "before" | "after" | "physical"; nodes: string[] };
-      const runs: Run[] = [];
-      if (!reason && cycle && !annular && component.cycles.length === 1) {
-        const sides: ("before" | "after" | "physical")[] =
-          cycle.occurrences.map(
-            (
-              item: (typeof cycle.occurrences)[number],
-            ): "before" | "after" | "physical" =>
-              occurrences.get(item.id)!.side,
-          );
-        const start: number = sides.findIndex(
-          (side: string, i: number): boolean =>
-            side !== sides[(i + sides.length - 1) % sides.length],
-        );
-        if (start < 0) generalDisk = true;
-        else
-          for (let k: number = 0; k < sides.length; k++) {
-            const i: number = (start + k) % sides.length,
-              side: Run["side"] = sides[i]!,
-              a: string = cycle.nodes[i]!,
-              b: string = cycle.nodes[(i + 1) % sides.length]!;
-            if (!runs.length || runs.at(-1)!.side !== side)
-              runs.push({ side, nodes: [a, b] });
-            else runs.at(-1)!.nodes.push(b);
-            if (
-              side === "physical" &&
-              !occurrences.get(cycle.occurrences[i]!.id)!.physicalBoundary
-            )
-              mark(
-                "boundary-path-lacks-physical-source-incidence",
-                "topology",
-              );
-          }
-        if (
-          runs.length !== 4 ||
-          runs.filter((run: Run): boolean => run.side === "before").length !==
-            1 ||
-          runs.filter((run: Run): boolean => run.side === "after").length !==
-            1 ||
-          runs.filter((run: Run): boolean => run.side === "physical").length !==
-            2
-        )
-          generalDisk = true;
-      }
       if (!reason)
         try {
-          const start: number = runs.findIndex(
-            (run: Run): boolean => run.side === "before",
-          ),
-            ordered: Run[] =
-              annular || generalDisk
-                ? []
-                : Array.from(
-                    { length: 4 },
-                    (_: unknown, i: number): Run => runs[(start + i) % 4]!,
-                  );
-          if (!annular && !generalDisk && ordered[2]!.side !== "after")
-            generalDisk = true;
           const vertexIds: string[] = [
             ...new Set(
               component.cells.flatMap((id: number): string[] =>
@@ -331,7 +247,6 @@ export function observeRecoveryAtlas(
           }
           const prepared: ReturnType<typeof observeRecoveryAtlasChart> = observeRecoveryAtlasChart(
             {
-              occurrences,
               input,
               name,
               positions,
@@ -345,9 +260,6 @@ export function observeRecoveryAtlas(
               pending,
               inventory,
               outcomes,
-              annular,
-              generalDisk,
-              ordered,
             },
           );
           if (prepared.success) continue;
@@ -390,8 +302,10 @@ export function observeRecoveryAtlas(
       });
     }
     for (const cell of observed.cells)
-      if (cell.stratum.kind === "plane")
+      if (cell.stratum.kind === "plane") {
         plane(cell.face, cell.stratum.coordinateMm, `cell:${cell.id}`);
+        if (cell.dimension === 2) flatFaces.add(cell.face);
+      }
     for (const occurrence of observed.occurrences)
       if (occurrence.side !== "physical")
         plane(
@@ -424,7 +338,7 @@ export function observeRecoveryAtlas(
       unsupportedComponents,
     });
   }
-  return publishRecoveryAtlasObservation({
+  return noteRecoverySettings(publishRecoveryAtlasObservation({
     input,
     pending,
     boundaryOwner,
@@ -448,7 +362,7 @@ export function observeRecoveryAtlas(
     },
     unsupportedCount: (): number => unsupportedComponents,
     observe,
-  });
+  }), found);
 }
 
 interface IObserveRecoveryAtlasInventoryItem {

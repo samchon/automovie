@@ -23,7 +23,12 @@ export function photoFaceScale(
   );
   const from: number | undefined = link && levels[link.from];
   const to: number | undefined = link && levels[link.to];
-  if (!reference && (known === undefined || from === undefined || to === undefined))
+  if (
+    !reference &&
+    (known === undefined ||
+    from === undefined ||
+    to === undefined)
+  )
     return undefined;
   const millimetres: number | undefined = reference ? length : known;
   const span: number | undefined = reference ? pixels : from! - to!;

@@ -1,7 +1,7 @@
 import type { IAutoMovieFluidSurface } from "@automovie/interface";
 import type * as THREE from "three";
 
-/** A viewer-owned water surface bound to one fluid domain. */
+/** A viewer-owned fluid surface bound to one fluid domain. */
 export interface IAutoMovieRenderFluidSurfaceObject {
   /** Add this mesh to the current scene. */
   object: THREE.Mesh;

@@ -8,8 +8,13 @@ import { curveStretch } from "./curveStretch";
  * A piece that begins where it began before keeps its numbers to the last bit. Outside
  * the times of the curve its pieces stand still.
  */
-export function rewriteCurve(curve: IAutoMovieStagedCurve, times: Float64Array): IAutoMovieStagedCurve {
-  const coefficients: Float64Array = new Float64Array(4 * curve.width * (times.length - 1));
+export function rewriteCurve(
+  curve: IAutoMovieStagedCurve,
+  times: Float64Array,
+): IAutoMovieStagedCurve {
+  const coefficients: Float64Array = new Float64Array(
+    4 * curve.width * (times.length - 1),
+  );
   for (let piece: number = 0; piece < times.length - 1; ++piece)
     coefficients.set(
       curveStretch(curve, { start: times[piece]!, end: times[piece + 1]! })!.coefficients,

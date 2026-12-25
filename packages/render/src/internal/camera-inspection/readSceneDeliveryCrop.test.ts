@@ -7,6 +7,15 @@ import { applySceneDeliveryCrop } from "./applySceneDeliveryCrop";
 import { readSceneDeliveryCrop } from "./readSceneDeliveryCrop";
 
 describe("readSceneDeliveryCrop", (): void => {
+  test("reads back the window of a parallel camera, whose picture it cuts alike", (): void => {
+    const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(-4, 4, 2, -2, 0.1, 10);
+    applySceneDeliveryCrop(camera, { left: 0.5, top: 0, right: 1, bottom: 0.5 });
+    assert.deepEqual(readSceneDeliveryCrop(camera), { left: 0.5, top: 0, right: 1, bottom: 0.5 });
+    // The middle of the upper right quarter stands in the middle of the picture.
+    const seen: THREE.Vector3 = new THREE.Vector3(2, 1, -1).applyMatrix4(camera.projectionMatrix);
+    assert.ok(Math.hypot(seen.x, seen.y) < 1e-12);
+  });
+
   test("reads back the crop applySceneDeliveryCrop installed", (): void => {
     const crop: IAutoMovieDeliveryCrop = { left: 0.25, top: 0.125, right: 0.75, bottom: 0.875 };
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 2);

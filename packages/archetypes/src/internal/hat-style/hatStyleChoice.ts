@@ -5,8 +5,6 @@ import { foreignLimits } from "../authored-measures/foreignLimits";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_STYLES } from "./HAT_STYLES";
 
-type Dimension = AutoMovieArchetypeHat.Dimension;
-
 /**
  * The style of a hat as a choice of its draw, so a style that no hat has and a
  * size that the chosen style lacks are reported by name.
@@ -33,3 +31,5 @@ export function hatStyleChoice(
     ),
   };
 }
+
+type Dimension = AutoMovieArchetypeHat.Dimension;

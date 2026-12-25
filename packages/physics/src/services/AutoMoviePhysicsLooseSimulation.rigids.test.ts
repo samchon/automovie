@@ -2,6 +2,8 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieResolvedRig,
   IAutoMovieRigAxis,
+  IAutoMovieRigBreaking,
+  IAutoMovieRigCouplingLoop,
   IAutoMovieRigLink,
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
@@ -41,7 +43,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
   }
   function resolve(links: readonly IAutoMovieRigLink[], more: Partial<IAutoMovieResolvedRig> = {}, declared: Partial<IAutoMovieResolvedRig["rig"]> = {}): IAutoMovieResolvedRig {
     return {
-      rig: { type: "rig", id: "one", location: { file: "rigid.ts", line: 1, column: 1 }, links, materials: [wood], ...declared }, digest: "one",
+      rig: { type: "rig", id: "one", links, materials: [wood], ...declared }, digest: "one",
       links: links.map(({ id }, k) => ({ id, parent: k - 1, last: links.length - 1, joint: k - 1, first: k === 0 ? -1 : k - 1, count: k === 0 ? 0 : 1 })),
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null, ...more,
     };
@@ -238,7 +240,58 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const load = found.loads.find(({ body }) => body === 9);
     assert.ok(load);
     near(load.force.coefficients[load.force.coefficients.length - 8], -3 * G, 0.01, "weight of three");
+    assert.deepEqual(found.pushed.map(({ body }) => body), [9]);
+    assert.ok(found.pushed[0].force >= 3 * G - 0.01, `the plate is pushed by ${found.pushed[0].force}`);
     assert.deepEqual(found.assumed.map(({ friction, sliding, restitution }) => [friction, sliding, restitution]), [[0.5, 0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, 0]]);
+  });
+
+  test("a ball in a lift that speeds up presses with its weight and with what speeds it up", (): void => {
+    const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius: 0.05, transform: { position: zero, rotation: still } };
+    const [mass, inertia]: [number, number] = [0.3, 0.4 * 0.3 * 0.05 * 0.05];
+    for (const rise of [2, -3]) {
+      // The floor goes by a t² / 2.
+      const place: IAutoMovieStagedCurve = { ...curve("place", [0, 0, 0]), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, rise / 2, 0, 0, 0, 0, 0) };
+      const found = simulate({
+        bodies: [free(0, mass, [inertia, inertia, inertia], [ball])], led: [{ ...plate(), move: { place, attitude: curve("attitude", about(0)) } }],
+        contacts: [answers(0.5)], start: [at(0, [0, 0.05, 0])],
+      });
+      near(last(found)[1], 0.05 + (rise * 0.25) / 2, 0.001, "height of the ball");
+      const { force } = found.loads.find(({ body }) => body === 9)!;
+      near(force.coefficients[force.coefficients.length - 8], -mass * (G + rise), 0.01 * mass * G, "push on the floor");
+    }
+  });
+
+  test("a body at rest on the wall of a turning drum presses outward without any weight", (): void => {
+    const [radius, spin, half]: [number, number, number] = [10, 1, 0.1];
+    // The attitude about z by its series, in pieces that are too short to tell it from the turn.
+    const count: number = 40;
+    const times: Float64Array = Float64Array.from({ length: count + 1 }, (_, k) => k / count);
+    const rate: number = spin / 2;
+    const attitude: IAutoMovieStagedCurve = {
+      kind: "attitude", width: 4, times,
+      coefficients: Float64Array.from([...times.subarray(0, count)].flatMap((second) => {
+        const [sine, cosine]: [number, number] = [Math.sin(rate * second), Math.cos(rate * second)];
+        return [
+          0, 0, 0, 0, 0, 0, 0, 0,
+          sine, rate * cosine, -(rate ** 2 * sine) / 2, -(rate * rate * rate * cosine) / 6,
+          cosine, -rate * sine, -(rate ** 2 * cosine) / 2, (rate * rate * rate * sine) / 6,
+        ];
+      })),
+    };
+    const wall: IAutoMovieRigSolid = {
+      kind: "box", id: "wall", material: "stone", halfExtents: { x: 1, y: 0.5, z: 1 }, transform: { position: { x: 0, y: -radius - half - 0.5, z: 0 }, rotation: still },
+    };
+    const found = simulate({
+      bodies: [crate(0, 2, [half, half, half])], led: [{ ...plate(), solid: wall, move: { place: curve("place", [0, 0, 0]), attitude } }], contacts: [answers(0.5)],
+      gravity: zero, start: [at(0, [0, -radius, 0], 0, [spin * radius, 0, 0, 0, 0, (spin * 180) / Math.PI])], interval: { start: 0, end: 1 },
+    });
+    const [x, y] = last(found);
+    near(Math.hypot(x, y), radius, 0.001, "distance from the axis");
+    const { force } = found.loads.find(({ body }) => body === 9)!;
+    const [right, up]: readonly number[] = [12, 8].map((back) => force.coefficients[force.coefficients.length - back]);
+    // Two kilograms at 10 m/s².
+    near((right * x + up * y) / radius, 2 * spin ** 2 * radius, 0.2, "push outward");
+    near((right * y - up * x) / radius, 0, 0.2, "push along the wall");
   });
 
   test("a ball rebounds by the share that is stated", (): void => {
@@ -485,6 +538,29 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     }
     const found = last(simulate({ bodies: [chain(1, length, mass, { rest: 90, stiffness, damping: 0.05 })] }));
     near(turnOf(found), low, 0.004, "turn");
+  });
+
+  test("a vessel on a hinge weighs what it holds at the begin", (): void => {
+    const [length, mass]: [number, number] = [0.5, 0.4];
+    const spring: Partial<IAutoMovieRigAxis> = { rest: 90, stiffness: 1, damping: 0.05 };
+    const { rig: hung, pieces, ...body }: IBody = chain(1, length, mass, spring);
+    assert.ok(pieces);
+    // Full it holds as much again at the same place, and it is empty at rest.
+    const links: readonly IAutoMovieRigLink[] = hung.rig.links.map((link) => (link.mass === null ? link : {
+      ...link, contents: [{
+        share: 0, channels: [{ id: "filling", factor: 1 }],
+        rows: [{ share: 0, mass: { ...link.mass, mass: 0, moments: zero } }, { share: 1, mass: link.mass }],
+      }],
+    }));
+    const rig: IAutoMovieResolvedRig = {
+      ...hung, rig: { ...hung.rig, links },
+      coordinates: [...hung.coordinates, { of: "filling", axis: null, link: -1, motion: "channel", unit: "share", least: 0, most: 1, rest: 0, by: null }],
+    };
+    for (const share of [0, 0.5, 1]) {
+      const filled: IBody = { ...body, rig, pieces: { ...pieces, coordinates: [null, null], still: Float64Array.of(0, share) } };
+      const plain: IBody = chain(1, length, mass * (1 + share), spring);
+      near(turnOf(last(simulate({ bodies: [filled] }))), turnOf(last(simulate({ bodies: [plain] }))), 1e-6, `turn while ${share} of it is full`);
+    }
   });
 
   test("a hinge stops at its bound and holds by its friction", (): void => {
@@ -1105,6 +1181,91 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     for (const { force: { coefficients } } of loads) for (const axis of [0, 1, 2]) sums[axis] += coefficients[coefficients.length - 12 + 4 * axis];
     assert.ok(loads.length > 0);
     for (const sum of sums) near(sum, 0, 1e-9, "force on the whole body");
+  });
+
+  /** The same body whose joint bears no more than stated. */
+  function weak(body: IBody, joint: number, breaks: IAutoMovieRigBreaking): IBody {
+    return { ...body, rig: { ...body.rig, rig: { ...body.rig.rig, joints: body.rig.rig.joints!.map((one, k) => (k === joint ? { ...one, breaks } : one)) } } };
+  }
+
+  test("a link whose joint bears too little comes off with its place and its speeds, and stays off", (): void => {
+    // A rod that turns about its end pulls with m w² l / 2.
+    const [length, turning]: [number, number] = [0.4, 10];
+    const spun: IState = { ...swung(1, length, 0), speeds: Float64Array.of(0, 0, 0, 0, 0, (turning * 180) / Math.PI) };
+    const pull: number = (turning * turning * length) / 2;
+    const props = { gravity: zero, start: [spun] };
+    assert.deepEqual(simulate({ ...props, bodies: [weak(chain(1, length, 1), 0, { force: 1.1 * pull })] }).events, [], "it bears that pull");
+    const bodies = [weak(chain(1, length, 1), 0, { force: 0.9 * pull })];
+    const found = simulate({ ...props, bodies });
+    assert.deepEqual(found.events.map(({ kind, a, b }) => [kind, a.link, b?.link]), [["parted", 1, 0]]);
+    const [{ second }] = found.events;
+    const [from, to]: [number, number] = [turning * second, turning * 0.5];
+    const [way, half]: [number, number] = [(turning * length * (0.5 - second)) / 2, length / 2];
+    // Its middle goes straight on while it turns as before.
+    near(last(found)[0], half * Math.sin(from) + way * Math.cos(from) - half * Math.sin(to), 0.005, "side");
+    near(last(found)[1], -half * Math.cos(from) + way * Math.sin(from) + half * Math.cos(to), 0.005, "height");
+    near(found.end[0].speeds[5], spun.speeds[5], 1, "turning speed");
+    assert.deepEqual(found.pieces[0].parted?.map(({ link }) => link), [1]);
+    assert.deepEqual(found.end[0].parted?.map(({ link }) => link), [1]);
+    const first = simulate({ ...props, bodies, interval: { start: 0, end: 0.25 } });
+    const rest = simulate({ ...props, bodies, start: first.end, interval: { start: 0.25, end: 0.5 } });
+    assert.deepEqual(rest.events, []);
+    for (const k of [0, 1]) near(last(rest)[k], last(found)[k], 0.001, "a request that goes on");
+  });
+
+  test("what hangs on a link that comes off goes along with it, and what carried it stays", (): void => {
+    // The third joint bears one rod, the second one two and the first one three.
+    const bodies = [weak(chain(3, 0.3, 1), 1, { force: 1.5 * G })];
+    const found = simulate({ bodies, start: [swung(3, 0.3, 0)] });
+    assert.deepEqual(found.events.map(({ kind, a, b }) => [kind, a.link, b?.link]), [["parted", 2, 1]]);
+    const fallen: number = (G * (0.5 - found.events[0].second) ** 2) / 2;
+    const places = last(found);
+    for (const [link, height] of [0, -0.3 - fallen, -0.6 - fallen].entries()) near(places[7 * link + 1], height, 0.002, `height of link ${link + 1}`);
+  });
+
+  test("a joint is held to its played motion as far as its strength reaches", (): void => {
+    // A level rod asks for m g l / 2 about its end.
+    const [length, mass]: [number, number] = [0.4, 1];
+    const weight: number = (mass * G * length) / 2;
+    const start = [swung(1, length, Math.PI / 2)];
+    function driven(strength: number): AutoMoviePhysicsLooseSimulation.IDrive {
+      return { body: 0, coordinate: 0, during: always, wanted: curve("scalar", [90]), raising: strength, lowering: strength, yields: null };
+    }
+    const bodies = [chain(1, length, mass)];
+    near(turnOf(last(simulate({ bodies, start, drives: [driven(2 * weight)] }))), Math.PI / 2, 0.003, "strong enough");
+    near(turnOf(last(told({ bodies, start, drives: [driven(Infinity)] }, ["missing"]))), Math.PI / 2, 0.003, "without a stated strength");
+    const seconds: number = 0.3;
+    const weak = told({ bodies, start, drives: [driven(weight / 2)], interval: { start: 0, end: seconds } }, ["missed"]);
+    const inertia: number = (mass * length * length) / 3;
+    const [turn] = follow(([own, speed]) => [speed, (weight / 2 - weight * Math.sin(own)) / inertia], [Math.PI / 2, 0], seconds);
+    near(turnOf(last(weak)), turn, 0.02, "it sinks against what is left of its strength");
+    const [stiffness, damping]: [number, number] = [20, 5];
+    const sprung = simulate({ bodies, start, drives: [{ ...driven(1000), yields: { stiffness, damping } }], interval: { start: 0, end: 3 } });
+    let own: number = Math.PI / 2;
+    for (let round: number = 0; round < 50; ++round) own = Math.PI / 2 - (weight * Math.sin(own)) / stiffness;
+    near(turnOf(last(sprung)), own, 0.005, "it hangs lower by its spring");
+  });
+
+  test("a loop that bears too little opens for good and leaves the links to their joints", (): void => {
+    const length: number = 0.4;
+    const plain: IBody = chain(1, length, 1);
+    const level: IState = swung(1, length, Math.PI / 2);
+    // A level rod that hangs on both ends pulls with half of its weight at each.
+    function hung(force: number): IBody {
+      const couplings: readonly IAutoMovieResolvedRig.ICoupling[] = [{
+        type: "loop", hold: { turnZ: { type: "open" } },
+        a: { link: 0, transform: { position: { x: length, y: 0, z: 0 }, rotation: still } }, b: { link: 1, transform: { position: { x: 0, y: -length, z: 0 }, rotation: still } },
+      }];
+      const declared: IAutoMovieRigCouplingLoop = { type: "loop", id: "pin", a: "root", b: "link1", hold: { turnZ: { type: "open" } }, breaks: { force } };
+      return { ...plain, rig: { ...plain.rig, couplings, rig: { ...plain.rig.rig, couplings: [declared] } } };
+    }
+    near(turnOf(last(simulate({ bodies: [hung(0.75 * G)], start: [level] }))), Math.PI / 2, 0.003, "it bears half of the weight");
+    const bodies = [hung(0.25 * G)];
+    const first = simulate({ bodies, start: [level], interval: { start: 0, end: 0.1 } });
+    assert.deepEqual(first.end[0].opened, [0]);
+    const rest = simulate({ bodies, start: first.end, interval: { start: 0.1, end: 0.3 } });
+    const [turn] = follow(([own, speed]) => [speed, ((-3 / 2) * G * Math.sin(own)) / length], [Math.PI / 2, 0], 0.3);
+    near(turnOf(last(rest)), turn, 0.05, "it swings down");
   });
 
   test("a request that goes on gives the bits of one long request", (): void => {

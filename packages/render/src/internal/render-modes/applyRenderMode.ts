@@ -34,8 +34,9 @@ import { readPassSettings } from "../render-passes/readPassSettings";
  * its complete owner callback and cause; nested owned cleanup still runs
  * independently beneath the active boundary.
  *
- * The caller renders the scene as it stands, so `pose` draws every bone unless
- * `values` asks for a keypoint set. `relative` depth writes the reciprocal
+ * The caller renders the scene as it stands, so `pose` draws every bone and
+ * `depth` is linear between the camera's clip planes unless `values` asks for
+ * another form. `relative` depth writes the reciprocal
  * distance and `outline` the depths, bodies and normals that only the pass's
  * drawer turns into a picture; `AutoMovieRenderScenePass.render` uses it.
  */
@@ -60,9 +61,11 @@ function directValues(
   if (pass === POSE_PASS) return { keypoints: "bone-segments" };
   if (pass === OUTLINE_PASS && edgeWidth !== undefined)
     return { width: edgeWidth };
-  if (pass === DEPTH_PASS && depthRange !== undefined)
-    return typeof depthRange === "number"
-      ? { near: 0, far: depthRange }
-      : { range: depthRange.law, near: depthRange.near, far: depthRange.far };
+  if (pass === DEPTH_PASS)
+    return depthRange === undefined
+      ? { range: "linear" }
+      : typeof depthRange === "number"
+        ? { range: "linear", near: 0, far: depthRange }
+        : { range: depthRange.law, near: depthRange.near, far: depthRange.far };
   return {};
 }

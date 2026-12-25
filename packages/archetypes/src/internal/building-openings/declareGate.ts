@@ -12,10 +12,15 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import { tieTripodArms } from "../turnstile/tieTripodArms";
+import { GATE_COLORS } from "./GATE_COLORS";
 
 type Dimension = AutoMovieArchetypeGate.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
+/** A cabinet at `+X` and the wing it would carry. */
 const LEFT = {
   name: "left",
   joint: "leftWing",
@@ -24,6 +29,7 @@ const LEFT = {
   outer: "max",
 } as const;
 
+/** A cabinet at `-X` and the wing it would carry. */
 const RIGHT = {
   name: "right",
   joint: "rightWing",
@@ -39,9 +45,24 @@ const ARMS = [
   { id: "arm-hanging-2", turn: 240 },
 ] as const;
 
+/** The cabinets of each kind and the arms of its hub; without arms each cabinet has a wing. */
+const KINDS: Readonly<
+  Record<
+    AutoMovieArchetypeGate.Kind,
+    Readonly<{
+      name: string;
+      sides: readonly (typeof LEFT | typeof RIGHT)[];
+      arms: readonly (typeof ARMS)[number][];
+    }>
+  >
+> = {
+  turnstile: { name: "turnstile", sides: [RIGHT], arms: ARMS },
+  speedGate: { name: "speed gate", sides: [LEFT, RIGHT], arms: [] },
+};
+
 /**
- * Cabinets beside a lane: one at `-X` with a hub of three arms for a turnstile,
- * or one on either side with a wing each for a speed gate.
+ * Cabinets beside a lane: one at `-X` with a hub of three arms, or one on either
+ * side with a wing each.
  *
  * The hub leans half a right angle out of the cabinet and down, and each arm
  * leans as far from the hub's axis, so one lies level across the lane while the
@@ -51,17 +72,17 @@ const ARMS = [
 export function declareGate(
   params: AutoMovieArchetypeGate.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-  { hub, wing, cabinetColor, metalColor, wingColor }: AutoMovieArchetypeGate.IBuild,
+  { hub, wing }: AutoMovieArchetypeGate.IBuild,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGate.Affordance, Dimension> {
-  const { kind, lane, id = "gate", location } = params;
+  const colors = { ...GATE_COLORS, ...params.colors };
+  const { lane, id = "gate", location } = params;
   const passage = quantity<Dimension>("passage");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const length = quantity<Dimension>("length");
   const barrier = quantity<Dimension>("barrier");
-  const turnstile: boolean = kind === "turnstile";
-  const sides = turnstile ? [RIGHT] : [LEFT, RIGHT];
-  const label: string = turnstile ? "turnstile" : "speed gate";
+  const { name: label, sides, arms } = KINDS[params.kind];
+  const armed: boolean = arms.length > 0;
   // From the lane's middle to a wing's axis, and from there to its free edge.
   const axis = difference<Dimension>(scaled(0.5, passage), wing.post / 2);
   const leaf = difference<Dimension>(axis, wing.gap / 2);
@@ -85,15 +106,15 @@ export function declareGate(
       ...sides.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: `cabinet-${name}`,
-          color: cabinetColor,
+          color: colors.cabinet,
           shape: { type: "box", width, height, depth: length },
         }),
       ),
-      ...(turnstile
+      ...(armed
         ? [
             {
               id: "hub",
-              color: metalColor,
+              color: colors.metal,
               shape: {
                 type: "strut" as const,
                 radius: hub.radius,
@@ -114,13 +135,13 @@ export function declareGate(
             },
             {
               id: "hub-head",
-              color: metalColor,
+              color: colors.metal,
               shape: { type: "sphere" as const, radius: hub.radius },
             },
-            ...ARMS.map(
+            ...arms.map(
               ({ id: arm, turn }): Node<IAutoMovieModelElement> => ({
                 id: arm,
-                color: metalColor,
+                color: colors.metal,
                 shape: {
                   type: "strut",
                   radius: scaled(0.5, quantity("arm")),
@@ -137,12 +158,12 @@ export function declareGate(
         : sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
             {
               id: `post-${name}`,
-              color: metalColor,
+              color: colors.metal,
               shape: { type: "cylinder", radius: wing.post / 2, height: tall },
             },
             {
               id: `wing-${name}`,
-              color: wingColor,
+              color: colors.wing,
               shape: {
                 type: "box",
                 width: leaf,
@@ -159,7 +180,7 @@ export function declareGate(
           child: { part: `cabinet-${name}`, align: { x: inner, y: "min" } },
         }),
       ),
-      ...(turnstile
+      ...(armed
         ? [{ parent: hubEnd, child: { part: "hub-head" } }]
         : sides.flatMap(
             ({ name, sign, outer }): Node<IAutoMovieModelConnection>[] => [
@@ -177,14 +198,14 @@ export function declareGate(
             ],
           )),
     ],
-    joints: turnstile
+    joints: armed
       ? [
           {
             id: "barrierArm",
             kind: "hinge",
             at: hubEnd,
             travel: hub.turn,
-            carries: ["hub", "hub-head", ...ARMS.map((arm) => arm.id)],
+            carries: ["hub", "hub-head", ...arms.map((arm) => arm.id)],
             rides: null,
           },
         ]
@@ -214,23 +235,20 @@ export function declareGate(
     sites: touching([
       {
         id: "passage",
-        kind: "aperture",
         at: { part: null },
         width: passage,
         height,
       },
       {
         id: "top",
-        kind: "surface",
         at: { part: "cabinet-right", align: { y: "max" } },
         width,
         depth: length,
       },
-      ...(turnstile
+      ...(armed
         ? [
             {
               id: "armBar" as const,
-              kind: "bar" as const,
               symmetry: "round" as const,
               // The outer half, clear of the hub.
               at: {
@@ -239,12 +257,19 @@ export function declareGate(
                 facing: { out: { x: 0, y: 1, z: 0 }, along: "y" as const },
               },
               to: { part: "arm", align: { y: "max" as const } },
-              grip: "power" as const,
               aperture: quantity<Dimension>("arm"),
             },
           ]
         : []),
     ]),
+    rig: armed
+      ? tieTripodArms<Dimension>("barrierArm", hub.turn)
+      : {
+          channels: [releaseChannel("release")],
+          couplings: sides.map(({ joint }) =>
+            shutUntilAny<Dimension>(joint, [{ by: "release" }]),
+          ),
+        },
     physics: {
       mass: quantity("mass"),
       material: "composite",

@@ -1,7 +1,6 @@
-
-import { representable } from "./representable";
 import type { ILoftSectionBasis } from "./ILoftSectionBasis";
 import type { LoftSectionBasisRows } from "./LoftSectionBasisRows";
+import { representable } from "./representable";
 
 /**
  * Extend endpoint basis coefficients quadratically by a station displacement.

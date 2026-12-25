@@ -1,7 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
+import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { TABLET_MODELS } from "../../../internal/handheld-electronics/TABLET_MODELS";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
-import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
+import { TABLET_COLORS } from "../../../internal/handheld-electronics/TABLET_COLORS";
 
 /**
  * Constructs an upright tablet with a bezelled front screen, a power key in its
@@ -9,7 +18,7 @@ import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
  */
 export namespace AutoMovieArchetypeTablet {
   /**
-   * Build the tablet resting on its bottom edge with `screen` facing model
+   * Build the tablet resting on its bottom edge with `face` facing model
    * `+Z`.
    *
    * Both catalogue configurations use a 179.5 by 248.6 by 7 millimetre body.
@@ -25,7 +34,7 @@ export namespace AutoMovieArchetypeTablet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTablet.Affordance,
-    AutoMovieArchetypeDevice.Dimension
+    AutoMovieArchetypeTablet.Dimension
   > {
     return createTabletArchetype(params, seed);
   }
@@ -37,7 +46,7 @@ export namespace AutoMovieArchetypeTablet {
    * - `wifi`: the Wi-Fi model, 477 g.
    * - `cellular`: the Wi-Fi + Cellular model, 481 g.
    */
-  export type Model = "wifi" | "cellular";
+  export type Model = keyof typeof TABLET_MODELS;
 
   /**
    * Catalogue case width, height and thickness in metres, and configuration
@@ -47,17 +56,17 @@ export namespace AutoMovieArchetypeTablet {
 
   /**
    * - `grip`: the centred full-height power grip on the back.
-   * - `screen`: the display on the front, inside its bezel.
+   * - `face`: the display on the front, inside its bezel.
    * - `lens`: the camera on the back.
    * - `topButton`: the power key in the top edge, pressed down along `-Y`.
-   * - `topButtonPad`: that key's face, moving with it.
+   * - `topButtonPush`: that key's face, moving with it.
    */
   export type Affordance =
     | "grip"
     | "lens"
-    | "screen"
+    | "face"
     | "topButton"
-    | "topButtonPad";
+    | "topButtonPush";
 
   /** A maker's tablet or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
@@ -72,19 +81,21 @@ export namespace AutoMovieArchetypeTablet {
 
   /** A tablet of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 
   /** What every tablet takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a tablet is made. */
@@ -95,8 +106,11 @@ export namespace AutoMovieArchetypeTablet {
     /** Radius of the case's corners, of the width. */
     corner: number;
 
-    /** The lit part of the front, of the width and the height. */
-    display: { width: number; height: number };
+    /**
+     * The lit part of the front, of the width and the height, and the radius of
+     * its corners of the width.
+     */
+    display: { width: number; height: number; corner: number };
 
     /**
      * The rear lens: its `x` from the middle toward `+X` of the width, its height
@@ -105,9 +119,26 @@ export namespace AutoMovieArchetypeTablet {
     lens: { x: number; y: number; diameter: number };
 
     /** The power key; its `at` runs from the middle toward `+X`. */
-    topButton: AutoMovieArchetypeDevice.IEdgeKey;
+    topButton: AutoMovieArchetypePhone.IEdgeKey;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = TABLET_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "shell" | "glass" | "key" | "lens" | "display";
+
+  /** The authored colours of a tablet whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TABLET_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HANDHELD_DEVICE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = TABLET_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

@@ -1,186 +1,150 @@
+import {
+  AutoMovieGeometrySolidQuaternion as Q,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanOralAnatomy,
-  IAutoMovieHumanToothPlacement,
+  IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
-import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
-import { HUMAN_CONDYLE_LAW } from "./HUMAN_CONDYLE_LAW";
-import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
-import type { IHumanJawLaw } from "./IHumanJawLaw";
+import { humanCrownReach } from "../head/mouth-construction/humanCrownReach";
+import type { IHumanJawLimits } from "./IHumanJawLimits";
 import type { IHumanJawRig } from "./IHumanJawRig";
-import { guideHumanJaw } from "./guideHumanJaw";
 import { humanJawAngles } from "./humanJawAngles";
+import { humanJawCircle } from "./humanJawCircle";
+import { humanJawCircleDistance } from "./humanJawCircleDistance";
+import { humanJawFlexion } from "./humanJawFlexion";
 
 /**
- * Approximate an unregistered jaw from a jaw law. A registered skin instead
- * uses deriveRegisteredHumanJaw and its own incisal observations.
+ * Derive a person's jaw from the joint, the teeth and the measures of the head.
  *
- * The law's head reaches this one by the similarity in the midsagittal plane
- * that carries its eyes' midpoint and lower incisors' edge onto this head's,
- * landmarks both heads have. It places the pivot, turns each channel's axis and
- * scales each slide.
+ * The jaw opens by a turn about its joint, until the edges of the central incisors
+ * stand the measured mouth opening apart. A side shift turns it about the condyle of
+ * that side by as much as carries the lower incisors the measured way aside. A
+ * protrusion slides it forward and down the front teeth. The motions add up.
  *
- * One hinge under the head carries the mandible. An opening turns about one
- * centre below the condyle, where Mehl et al. 2025 place it: 32 mm below and
- * level with the condyle at full opening. A side shift turns about the near
- * condyle while the far one glides along its path (`guideHumanJaw`). Side shifts,
- * protrusion and opening add up: the jaw is shifted as from its closed place and
- * the opened jaw rides on it. Each channel's turn is split into the
- * jaw's clinical angles in the engine's order (twist, then abduction, then
- * flexion, nearest the bone). `residual` is the slide a turn about the joint
- * leaves of the channel's motion, so `jawOpen` leaves none unless a pivot was
- * observed elsewhere.
+ * ESTIMATE: `jawOpen` at full weight is `OPEN` of the widest opening. A condyle
+ * lies as far from the median plane as the angle of the jaw: adults measure
+ * 100.9 mm between the condyles (computed tomography of 434 adults, University of
+ * Maryland thesis d681a052-e3a1-42c7-8f48-ac88e8151213) and 100.8 mm between the
+ * angles (Weinberg et al. 2016).
  *
- * ESTIMATE: the flexion limit opens the lower incisors' edge by the mean mouth
- * opening of both sexes along its chord. This is not a measured distance
- * between the two dental arches.
- *
- * References: MakeHuman community, MPFB2 d9648f3,
- * `src/mpfb/data/rigs/standard/rig.default.json` (CC0), the `jaw` bone;
- * A. C. Mehl et al., Clin. Oral Investig. 29:530, 2025,
- * doi:10.1007/s00784-025-06619-4.
- *
- * @param eye The eye midpoint in sagittal projection, millimetres.
- * @param mouth The mouth, millimetres.
- * @param law The jaw's landmarks and channels.
- * @param observedPivot This person's own hinge, metres.
- * @param notes Takes each motion that ends short of what it asks for.
+ * @param mouth The teeth, the joint and the place of the lips, millimetres. Without
+ *   incisors the contact of the lips stands for their edges.
+ * @param limits How far this person's jaw goes. Omitted, the means of adults hold.
+ * @param joint The joint of the skeleton, metres. Omitted, the mouth's own.
+ * @param notes Takes an entry for each motion that ends short of its measure.
  * @returns The jaw's joint and channels, metres and degrees.
  */
 export function deriveHumanJawRig(
-  eye: readonly number[],
-  mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth">,
-  law: IHumanJawLaw = HUMAN_JAW_LAW,
-  observedPivot?: AutoMovieVector3Tuple,
+  mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "jaw" | "front" | "stomion">,
+  limits: IHumanJawLimits = MEAN,
+  joint: AutoMovieVector3Tuple = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanJawRig {
-  const centrals: IAutoMovieHumanToothPlacement[] = mouth.teeth
-    .filter((t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "lower")
-    .sort(
-      (
-        a: IAutoMovieHumanToothPlacement,
-        b: IAutoMovieHumanToothPlacement,
-      ): number =>
-        Math.abs(a.neck[2]) - Math.abs(b.neck[2]),
-    )
-    .slice(0, 2);
-  if (centrals.length !== 2)
-    throw new Error("A jaw needs the lower central incisors.");
-  function edge(t: IAutoMovieHumanToothPlacement, k: number): number {
-    return t.neck[k]! + t.axis[k]! * t.crown.height;
+  const pivot: AutoMovieVector3Tuple = V.scale(joint, 1000);
+  /** Middle of the two central edges of one jaw. */
+  function edge(jaw: "upper" | "lower"): AutoMovieVector3Tuple {
+    const edges: AutoMovieVector3Tuple[] = mouth.teeth
+      .filter(({ name }) => name === `${jaw}.left.centralIncisor` || name === `${jaw}.right.centralIncisor`)
+      .map(({ neck, axis, crown }) => V.add(neck, V.scale(axis, humanCrownReach(crown))));
+    return edges.length === 0
+      ? [mouth.front, mouth.stomion, 0]
+      : V.scale(edges.reduce((sum, point) => V.add(sum, point)), 1 / edges.length);
   }
-  const incisor: AutoMovieVector3Tuple = [
-    (edge(centrals[0]!, 0) + edge(centrals[1]!, 0)) / 2,
-    (edge(centrals[0]!, 1) + edge(centrals[1]!, 1)) / 2,
-    0,
-  ];
+  const upper: AutoMovieVector3Tuple = edge("upper");
+  const lower: AutoMovieVector3Tuple = edge("lower");
+  const lever: AutoMovieVector3Tuple = V.sub(lower, pivot);
+  const circle: ReturnType<typeof humanJawCircle> = humanJawCircle(lever, V.sub(upper, pivot));
+  const neutral: number = V.distance(upper, lower);
 
-  // The similarity k = u / U of complex numbers, where U and u run from the
-  // eyes' midpoint to the incisors' edge in the law's head and this one.
-  const ux: number = incisor[0] - eye[0]!;
-  const uy: number = incisor[1] - eye[1]!;
-  const [Ux, Uy] = law.incisor;
-  const norm: number = Ux * Ux + Uy * Uy;
-  const ka: number = (ux * Ux + uy * Uy) / norm;
-  const kb: number = (uy * Ux - ux * Uy) / norm;
-  const scale: number = Math.hypot(ka, kb);
-  function carry(v: readonly number[]): AutoMovieVector3Tuple {
-    return [
-      ka * v[0]! - kb * v[1]!,
-      kb * v[0]! + ka * v[1]!,
-      scale * (v[2] ?? 0),
-    ];
-  }
-  function turn(axis: readonly number[]): AutoMovieVector3Tuple {
-    const n: number = Math.hypot(axis[0]!, axis[1]!, axis[2]!);
-    const scaled: number = scale * n;
-    return [
-      (ka * axis[0]! - kb * axis[1]!) / scaled,
-      (kb * axis[0]! + ka * axis[1]!) / scaled,
-      axis[2]! / n,
-    ];
-  }
-  const centre: AutoMovieVector3Tuple = carry(law.pivot);
-  centre[0] += eye[0]!;
-  centre[1] += eye[1]!;
-  const pivot: AutoMovieVector3Tuple = observedPivot ? [
-    observedPivot[0] * 1000, observedPivot[1] * 1000, observedPivot[2] * 1000,
-  ] : centre;
-  const lever: AutoMovieVector3Tuple = [
-    incisor[0] - pivot[0],
-    incisor[1] - pivot[1],
-    incisor[2] - pivot[2],
-  ];
-  const reach: number = Math.hypot(lever[0], lever[1]);
-  // The chord of a quarter turn is the widest that a mouth is drawn with.
-  const opening: number = Math.min(OPENING, Math.SQRT2 * reach);
-  if (opening < OPENING) notes.push({
+  const asked: number = limits.mouthOpening;
+  const widest: number = humanJawCircleDistance(circle, QUARTER);
+  const reached: number = Math.min(asked, widest);
+  if (asked > widest) notes.push({
     node: "jaw", contract: "the opening of the mouth",
-    detail: `The incisors stand ${reach.toFixed(2)} mm from the joint of the jaw, too near to open by ${OPENING.toFixed(2)} mm. The jaw opens by ${opening.toFixed(2)} mm.`,
+    detail: `A quarter turn of the jaw opens the incisors by ${widest.toFixed(1)} mm, less than the ${asked.toFixed(1)} mm asked for. The jaw opens so far.`,
   });
+  // An opening no wider than the overlap at rest is taken as the way of the lower edges.
+  if (asked <= neutral) notes.push({
+    node: "jaw", contract: "the opening of the mouth",
+    detail: `The incisors stand ${neutral.toFixed(1)} mm apart at rest, no less than the opening of ${asked.toFixed(1)} mm. The lower ones go so far from rest.`,
+  });
+  const angle: number = reached > neutral
+    ? humanJawFlexion(circle, reached)
+    : 2 * Math.asin(Math.min(Math.SQRT1_2, reached / (2 * circle.reach)));
 
-  const offset: AutoMovieVector3Tuple = [
-    pivot[0] - centre[0],
-    pivot[1] - centre[1],
-    pivot[2] - centre[2],
-  ];
-  const guided: IHumanJawLaw = guideHumanJaw(law, HUMAN_CONDYLE_LAW, notes);
-  const channels: IHumanJawRig.IChannel[] = guided.channels.map(
-    (row: IHumanJawLaw["channels"][number]): IHumanJawRig.IChannel => {
-      const rotation: AutoMovieQuaternionTuple =
-        humanSkeletonMathFromAxisAngle(turn(row.axis), row.degrees);
-      // r = (R - I)(pivot - centre) + slide: what turning about the joint
-      // misses of turning about the law's centre and sliding.
-      const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(
-        rotation,
-        offset,
-      );
-      const slide: AutoMovieVector3Tuple = carry(row.slide);
-      const residual: AutoMovieVector3Tuple = [
-        turned[0] - offset[0] + slide[0],
-        turned[1] - offset[1] + slide[1],
-        turned[2] - offset[2] + slide[2],
-      ];
-      const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, lever);
-      const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> =
-        humanJawAngles(rotation);
-      return {
-        channel: row.channel,
-        flexion,
-        abduction,
-        twist,
-        rotation,
-        residual: [
-          residual[0] / 1000,
-          residual[1] / 1000,
-          residual[2] / 1000,
-        ],
-        incisorShift: [
-          (arm[0] + pivot[0] + residual[0] - incisor[0]) / 1000,
-          (arm[1] + pivot[1] + residual[1] - incisor[1]) / 1000,
-          (arm[2] + pivot[2] + residual[2] - incisor[2]) / 1000,
-        ],
-      };
-    },
-  );
+  /** The incisors' way for a turn about the joint and a slide after it. */
+  function channel(
+    name: IHumanJawRig.IChannel["channel"], rotation: AutoMovieQuaternionTuple, slide: AutoMovieVector3Tuple,
+  ): IHumanJawRig.IChannel {
+    const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> = humanJawAngles(rotation);
+    return {
+      channel: name, flexion, abduction, twist, rotation,
+      residual: V.scale(slide, 0.001),
+      incisorShift: V.scale(V.add(V.sub(Q.rotate(rotation, lever), lever), slide), 0.001),
+    };
+  }
+  // From the near condyle the incisors lie `lever[0]` ahead and half a jaw aside. A yaw t
+  // carries them `lever[0] sin t + half (1 - cos t)` over to that side.
+  const half: number = limits.mandibularWidth / 2;
+  const radius: number = Math.hypot(lever[0], half);
+  const lateral: number = Math.min(limits.mandibularLaterotrusion, radius + half);
+  const yaw: number = Math.atan2(half, lever[0]) + Math.asin((lateral - half) / radius);
+  function aside(name: "jawLeft" | "jawRight", side: 1 | -1): IHumanJawRig.IChannel {
+    const rotation: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 1, 0], -side * yaw * DEGREES);
+    const condyle: AutoMovieVector3Tuple = [0, 0, side * half];
+    return channel(name, rotation, V.sub(condyle, Q.rotate(rotation, condyle)));
+  }
+  const protrusion: number = limits.mandibularProtrusion ?? MEAN.mandibularProtrusion;
+  const flexionLimit: number = angle * DEGREES;
+  const metric: IAutoMovieHumanPreparedSkinJaw = {
+    ...circle,
+    lateral,
+    protrusion,
+    neutral,
+    maximum: humanJawCircleDistance(circle, angle),
+    travel: 2 * circle.reach * Math.sin(angle / 2),
+    flexionLimit,
+  };
   return {
-    pivot: observedPivot ?? [pivot[0] / 1000, pivot[1] / 1000, 0],
-    incisor: [incisor[0] / 1000, incisor[1] / 1000, 0],
-    headTurn: Math.atan2(kb, ka) * DEGREES,
-    reach: reach / 1000,
-    flexionLimit: 2 * Math.asin(opening / (2 * reach)) * DEGREES,
-    channels,
+    pivot: [...joint],
+    flexionLimit,
+    metric,
+    channels: [
+      channel("jawOpen", Q.fromAxisAngle([0, 0, -1], OPEN * flexionLimit), [0, 0, 0]),
+      aside("jawLeft", -1),
+      aside("jawRight", 1),
+      channel("jawForward", [0, 0, 0, 1], [protrusion, -Math.tan(GUIDE / DEGREES) * protrusion, 0]),
+    ],
   };
 }
 
-/** Chord of a full opening, mm, the mean of both sexes. */
-const OPENING: number =
-  (HUMAN_HEAD_ANATOMY_FACE.mouthOpening[0] +
-    HUMAN_HEAD_ANATOMY_FACE.mouthOpening[1]) / 2;
-
 const DEGREES: number = 180 / Math.PI;
+
+/** The widest opening that a mouth is drawn with, radians. */
+const QUARTER: number = Math.PI / 2;
+
+/** ESTIMATE: share of the widest opening at the full weight of `jawOpen`. */
+const OPEN: number = 2 / 3;
+
+/** ESTIMATE: fall of the lower incisors along the upper ones as the jaw comes forward, degrees. */
+const GUIDE: number = 10;
+
+/** Means of adults of both sexes. */
+const MEAN: Required<IHumanJawLimits> = ((): Required<IHumanJawLimits> => {
+  const of = (key: keyof IHumanJawLimits): number => {
+    const [women, men] = HUMAN_HEAD_ANATOMY_FACE[key].mean;
+    return (women + men) / 2;
+  };
+  return {
+    mouthOpening: of("mouthOpening"),
+    mandibularLaterotrusion: of("mandibularLaterotrusion"),
+    mandibularProtrusion: of("mandibularProtrusion"),
+    mandibularWidth: of("mandibularWidth"),
+  };
+})();

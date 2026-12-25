@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelLimit,
+  IAutoMovieModelSource,
 } from "@automovie/interface";
 
 /**
@@ -16,7 +17,7 @@ export function ruleLimit<D extends string>(
   unit: AutoMovieModelUnit,
   minimum: number | null,
   maximum: number | null,
-  source: string,
+  source: string | IAutoMovieModelSource,
 ): IAutoMovieModelLimit<D> {
   return { required: true, minimum, maximum, unit, source };
 }

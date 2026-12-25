@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
@@ -35,7 +38,9 @@ export function readSolids(
     if (start >= 0 && swept) places.set(swept.frames, 7 * start);
   });
   const moved: Map<number, IMovedFrame> = new Map();
-  const placed: readonly number[] = numbers.filter((number: number): boolean => {
+  const placed: readonly number[] = numbers.filter((
+    number: number,
+  ): boolean => {
     const { pair } = pairs[number]!;
     return [pair.a, pair.b].every((solid: number): boolean => {
       if (moved.has(solid)) return true;
@@ -61,22 +66,33 @@ export function readSolids(
     });
   });
 
-  const read: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = takeStaged(AutoMoviePhysicsClearanceReading.read({
-    bodies, places, pairs: placed.map((number: number) => pairs[number]!.pair), ...(near === null ? {} : { near }),
-  }), findings);
+  const read: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[] = takeStaged(
+    AutoMoviePhysicsClearanceReading.read({
+      bodies,
+      places,
+      pairs: placed.map((number: number) => pairs[number]!.pair),
+      ...(near === null ? {} : { near }),
+    }),
+    findings,
+  );
   const count: number = scene.width + 1;
   return read.flatMap((reading, index: number): readonly ISolidGap[] => {
     if (reading === null) return [];
     const { distance, exact, pointA, pointB, normal } = reading;
     const pair: number = placed[index]!;
     const change: Float64Array = new Float64Array(count);
-    const add = ({ at, columns }: IMovedFrame, point: IAutoMovieVector3, sign: 1 | -1): void => {
+    const add = (
+      { at, columns }: IMovedFrame,
+      point: IAutoMovieVector3,
+      sign: 1 | -1,
+    ): void => {
       const [x, y, z] = [point.x - at.position.x, point.y - at.position.y, point.z - at.position.z];
       const pull: readonly number[] = [
         normal.x, normal.y, normal.z, y * normal.z - z * normal.y, z * normal.x - x * normal.z, x * normal.y - y * normal.x,
       ];
       for (let column: number = 0; column < count; ++column)
-        for (const [row, factor] of pull.entries()) change[column] = change[column]! + sign * factor * columns[count * row + column]!;
+        for (const [row, factor] of pull.entries())
+          change[column] = change[column]! + sign * factor * columns[count * row + column]!;
     };
     const [a, b] = [moved.get(pairs[pair]!.pair.a)!, moved.get(pairs[pair]!.pair.b)!];
     add(b, pointB, 1);

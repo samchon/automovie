@@ -9,14 +9,12 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { cordOf } from "../yielding-parts/cordOf";
+import { HOSE_LINE_COLORS } from "./HOSE_LINE_COLORS";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
 
 type Dimension = AutoMovieArchetypeHoseLine.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const CANVAS: string = "#d8c9a3";
-const METAL: string = "#b8b8b8";
-const BODY: string = "#3d3d3d";
 
 /** Lays a part built up its `+Y` along the model's `+Z`. */
 const LENGTHWISE = { x: 90 } as const;
@@ -30,8 +28,9 @@ const LENGTHWISE = { x: 90 } as const;
  * the backup's grip, keeps its place. Shut, the bail leans forward by half its
  * swing, and it opens over the top toward the operator.
  *
- * @todo Waits for the engine to bend a slender part. Then the hose curves along
- *   its whole run in place of turning at one point.
+ * A hose whose matter was measured is limp from the coupling on, lies on what is
+ * below it and needs no bend of its own. Without it the run is straight and turns at
+ * one point behind the nozzle.
  */
 export function createHoseLineArchetype(
   params: AutoMovieArchetypeHoseLine.IParams,
@@ -39,6 +38,7 @@ export function createHoseLineArchetype(
   AutoMovieArchetypeHoseLine.Affordance,
   Dimension
 > {
+  const colors = { ...HOSE_LINE_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const outer = quantity<Dimension>("outer");
   const nozzle = quantity<Dimension>("nozzle");
@@ -61,6 +61,7 @@ export function createHoseLineArchetype(
     { id: "bailArm-right", side: -0.5, end: "min" },
     { id: "bailArm-left", side: 0.5, end: "max" },
   ] as const;
+  const limp: boolean = params.matter !== undefined;
   const size = (reason: string) => authoredLimit<Dimension>("m", reason);
   return {
     type: "model",
@@ -144,13 +145,29 @@ export function createHoseLineArchetype(
       ],
     },
     parts: [
-      roundPart("hose", radius, turn, CANVAS, bore),
-      {
-        id: "knuckle",
-        shape: { type: "sphere", radius },
-        color: CANVAS,
-      },
-      roundPart("lead", radius, quantity<Dimension>("coupling"), METAL, bore),
+      ...(limp
+        ? [
+            {
+              id: "hose",
+              shape: {
+                type: "strut",
+                radius,
+                from: { part: null },
+                to: bend,
+              },
+              color: colors.hose,
+              ...cordOf(params.matter, ["coupling"]),
+            } as const,
+          ]
+        : [
+            roundPart<Dimension>("hose", radius, turn, colors.hose, bore),
+            {
+              id: "knuckle",
+              shape: { type: "sphere", radius },
+              color: colors.hose,
+            } as const,
+          ]),
+      roundPart("lead", radius, quantity<Dimension>("coupling"), colors.fittings, bore),
       {
         // The bore narrows to the outlet through the nozzle.
         id: "nozzle",
@@ -165,7 +182,7 @@ export function createHoseLineArchetype(
             },
           ],
         },
-        color: BODY,
+        color: colors.nozzle,
       },
       {
         id: "bailAxle",
@@ -175,7 +192,7 @@ export function createHoseLineArchetype(
           from: { part: null, offset: { x: scaled(-0.5, bailWidth), z: hinge } },
           to: { part: null, offset: { x: scaled(0.5, bailWidth), z: hinge } },
         },
-        color: METAL,
+        color: colors.fittings,
       },
       ...arms.map(
         ({ id, side, end }) =>
@@ -187,18 +204,22 @@ export function createHoseLineArchetype(
               from: { part: null, offset: { x: scaled(side, bailWidth), z: hinge } },
               to: { part: "bailBar", align: { x: end } },
             },
-            color: METAL,
+            color: colors.fittings,
           }) as const,
       ),
       {
         id: "bailBar",
         shape: { type: "box", width: bailWidth, height: thickness, depth: thickness },
-        color: METAL,
+        color: colors.fittings,
       },
     ],
     connections: [
-      placeAt("hose", {}, undefined, LENGTHWISE),
-      { parent: bend, child: { part: "knuckle" } },
+      ...(limp
+        ? []
+        : [
+            placeAt<Dimension>("hose", {}, undefined, LENGTHWISE),
+            { parent: bend, child: { part: "knuckle" } } as const,
+          ]),
       placeAt("lead", { z: turn }, undefined, LENGTHWISE),
       placeAt("nozzle", { z: start }, undefined, LENGTHWISE),
       {
@@ -217,24 +238,30 @@ export function createHoseLineArchetype(
     // Checked with the bail shut and swung fully back.
     relations: [{ type: "apart", things: ["bailBar"], from: ["nozzle"] }],
     joints: [
-      {
-        id: "flex",
-        kind: "wheel",
-        at: bend,
-        travel: flex,
-        carries: ["knuckle"],
-      },
-      {
-        id: "flexPitch",
-        kind: "wheel",
-        at: {
-          ...bend,
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        travel: flex,
-        carries: ["hose"],
-        rides: "flex",
-      },
+      ...(limp
+        ? []
+        : [
+            {
+              id: "flex",
+              kind: "hinge",
+              at: bend,
+              travel: flex,
+              reverse: flex,
+              carries: ["knuckle"],
+            } as const,
+            {
+              id: "flexPitch",
+              kind: "hinge",
+              at: {
+                ...bend,
+                facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+              },
+              travel: flex,
+              reverse: flex,
+              carries: ["hose"],
+              rides: "flex",
+            } as const,
+          ]),
       {
         id: "bail",
         kind: "hinge",
@@ -251,53 +278,53 @@ export function createHoseLineArchetype(
     sites: touching([
       {
         id: "nozzle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
           offset: { z: sum(start, scaled(0.5, hold)) },
           facing: level,
         },
-        grip: "power",
         aperture: nozzleDiameter,
         length: hold,
       },
       {
         id: "bailTip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "bailBar" },
-        grip: "hook",
         aperture: thickness,
         length: bailWidth,
       },
       {
         id: "run",
-        kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { z: scaled(0.5, turn) }, facing: level },
-        rides: "flexPitch",
-        grip: "power",
+        at: { part: "hose", align: { y: "center" }, axes: "model", facing: level },
         aperture: outer,
         length: turn,
       },
       {
         id: "backup",
-        kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
+          part: "hose",
+          align: { y: "min" },
+          axes: "model",
           offset: { z: difference(start, quantity<Dimension>("spacing")) },
           facing: level,
         },
-        rides: "flexPitch",
-        grip: "power",
         aperture: outer,
         length: quantity<Dimension>("backup"),
       },
       {
+        id: "coupling",
+        at: {
+          part: "lead",
+          align: { y: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
+      {
         id: "tip",
-        kind: "socket",
         at: {
           part: null,
           offset: { z: length },

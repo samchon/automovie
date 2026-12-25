@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRESS_GLOVE_BUILD } from "../../../internal/dress-glove/DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "../../../internal/dress-glove/DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "../../../internal/dress-glove/DRESS_GLOVE_UNITS";
@@ -14,9 +15,10 @@ import { createDressGloveArchetype } from "../../../internal/dress-glove/createD
 export namespace AutoMovieArchetypeDressGlove {
   /**
    * Declare one glove standing on its open cuff, fingers up `+Y`, palm toward
-   * `+Z`, the thumb toward `+X` on a left glove and `-X` on a right one.
+   * `+Z`, the thumb toward `-X` on a left glove and `+X` on a right one.
    *
-   * Its fingers bend at the hand's joints and stay stiff between them.
+   * Its fingers bend at the hand's joints, each round like a knuckle, and stay
+   * stiff between them.
    *
    * @param params The required kind and side, source location, optional scene
    *   ID and the authored dimensions.
@@ -40,7 +42,7 @@ export namespace AutoMovieArchetypeDressGlove {
    * Places:
    *
    * - `wear`: the wrist inside the cuff, where a hand goes in upward.
-   * - `cuffOpening`: the cuff's mouth.
+   * - `cuffMouth`: the cuff's mouth.
    * - `cuffPull`: the palm side of the cuff's hem.
    * - `indexTipPull`, `middleTipPull`: the ends of two fingers.
    * - `digit1Knuckle` to `digit5End`: the bends of the thumb, `digit1`, and of the
@@ -48,7 +50,7 @@ export namespace AutoMovieArchetypeDressGlove {
    */
   export type Affordance =
     | "wear"
-    | "cuffOpening"
+    | "cuffMouth"
     | "cuffPull"
     | "indexTipPull"
     | "middleTipPull"
@@ -76,7 +78,7 @@ export namespace AutoMovieArchetypeDressGlove {
     side: "left" | "right";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `dressGlove`. */
     id?: string;
@@ -116,6 +118,9 @@ export namespace AutoMovieArchetypeDressGlove {
 
   /** The thumb of a glove. */
   export interface IThumb {
+    /** How far above the wrist it leaves the palm's edge, of the hand's length. */
+    root: number;
+
     /** Degrees it stands out from the fingers. */
     angle: number;
 
@@ -129,21 +134,22 @@ export namespace AutoMovieArchetypeDressGlove {
     curl: readonly [number, number];
   }
 
-  /** The build of a glove whose author states none; all of it is authored. */
+  /** The build of a glove whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = DRESS_GLOVE_BUILD;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRESS_GLOVE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { leather: {}, knit: {}, medical: {} };
 
   /**
-   * One authored layout of each kind on the same hand, for display and for
-   * callers without a measured hand. No product was measured for it.
+   * One layout of each kind on the same hand, for display and for callers
+   * without a measured hand. Its sizes are estimates that an author can state
+   * over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
@@ -173,4 +179,13 @@ export namespace AutoMovieArchetypeDressGlove {
       mass: 0.005,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      leather: true,
+      knit: true,
+      medical: true,
+    }),
+  } as const;
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieMaterial, IAutoMovieModelElement, IAutoMovieModelSubstance } from "@automovie/interface";
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieModelElement,
+  IAutoMovieModelSubstance,
+} from "@automovie/interface";
 
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
@@ -26,17 +30,30 @@ export function modelMaterial(
     issues.tell("model.assembly", "reference", [...path, "material"], `Missing material ${element.material}`, element.material);
   let texture = element.texture;
   if (texture && !images.has(texture.image)) {
-    issues.tell("model.assembly", "reference", [...path, "texture", "image"],
-      `Invalid embedded image or alpha cutoff on ${element.id}`, texture.image);
+    issues.tell(
+      "model.assembly",
+      "reference",
+      [...path, "texture", "image"],
+      `Invalid embedded image or alpha cutoff on ${element.id}`,
+      texture.image,
+    );
     texture = undefined;
   }
   let opacity: number = share("opacity", element.opacity ?? 1);
   if (texture && opacity !== 1) {
-    issues.tell("model.assembly", "unsupported", [...path, "opacity"],
-      `Invalid embedded image or alpha cutoff on ${element.id}`, opacity);
+    issues.tell(
+      "model.assembly",
+      "unsupported",
+      [...path, "opacity"],
+      `Invalid embedded image or alpha cutoff on ${element.id}`,
+      opacity,
+    );
     opacity = 1;
   }
-  const roughness: number = share("roughness", element.roughness ?? look?.roughness ?? UNSTATED_LOOK.roughness);
+  const roughness: number = share(
+    "roughness",
+    element.roughness ?? look?.roughness ?? UNSTATED_LOOK.roughness,
+  );
   const metallic: number = share("surface", look?.metallic ?? 0);
   let id: string = element.id;
   while (ids.has(id)) id = "#" + id;
@@ -53,7 +70,11 @@ export function modelMaterial(
   });
   return id;
 
-  function share(field: string, value: number, reason: string = `Invalid appearance for ${element.id}`): number {
+  function share(
+    field: string,
+    value: number,
+    reason: string = `Invalid appearance for ${element.id}`,
+  ): number {
     if (value >= 0 && value <= 1) return value;
     issues.tell("model.assembly", "range", [...path, field], reason, value);
     return Math.max(0, Math.min(1, value));

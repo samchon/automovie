@@ -19,18 +19,16 @@ Follow [model choice](../production/model-choice.md). These facts were checked o
 - [FLUX 3 Image](https://docs.bfl.ml/flux_3/flux3_image_overview.md) combines references, instruction edits and [bounding boxes](https://docs.bfl.ml/flux_3/flux3_image_bounding_boxes.md), each of which places or edits an element. [Klein](https://docs.bfl.ml/flux_3/flux3_image_klein.md) has downloadable weights under the FLUX Kommunity License and its own prompt upsampling guidance.
 - [Seedream](https://docs.byteplus.com/en/docs/modelark/image-generation-api) supports reference generation, instruction edits and, where supported, a related-image set through its sequential generation mode.
 - [Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference) uses Omni Reference to bind a subject in version 7 and its Edit Model in versions 8 and 9. Its separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) carry medium, color or texture.
-- [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) edits and combines reference subjects with Apache-2.0 weights. [Qwen-Image-2.1](https://huggingface.co/Qwen/Qwen-Image-2.1) adds native RGBA generation and editing under a research license. The family's licenses are not interchangeable.
+- [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) edits and combines reference subjects with Apache-2.0 weights. [Qwen-Image-2.1](https://huggingface.co/Qwen/Qwen-Image-2.1) adds native RGBA generation and editing under a research license.
 
 ## Stable Diffusion
 
-- [Stable Diffusion XL](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) is an open checkpoint family with compatible structural and image-reference adapters. SDXL 1.0 uses CreativeML Open RAIL++-M. Check a fine-tune's additional terms separately.
+- [Stable Diffusion XL](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) is an open checkpoint family with compatible structural and image-reference adapters. SDXL 1.0 uses CreativeML Open RAIL++-M.
 - [Stable Diffusion 3.5](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) is a separate family under the Stability Community License. Its official [ControlNets](https://huggingface.co/stabilityai/stable-diffusion-3.5-controlnets) provide Canny, depth and blur conditioning for 3.5 Large, not for SDXL or every 3.5 variant.
 
 ## Structure and identity adapters
 
-[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth, and [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) appearance or identity. Match each to the base checkpoint and tune their scales separately.
-
-Check the terms of the base, adapters including character LoRAs, face encoder and annotator separately, and weight licenses independently of code licenses.
+[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth, and [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) appearance or identity. Tune their scales separately.
 
 ## Multi-view and finishing
 

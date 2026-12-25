@@ -2,7 +2,6 @@ import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
 
-
 /**
  * Resample a face's draw-grid phases to a deterministic target count while
  * preserving strict monotonicity, `gridSolidMesh`'s half-period gap limit,

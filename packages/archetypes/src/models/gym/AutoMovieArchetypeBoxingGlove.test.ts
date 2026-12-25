@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBoxingGlove } from "./AutoMovieArchetypeBoxingGlove";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeBoxingGlove.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.boxing;
 /** An author's own large sparring glove for the right hand. */
 const sparring = {
@@ -20,7 +19,7 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
   test("shapes a fist, a cuff and a thumb on the hand's inner side at every size", (): void => {
     for (const [params, seed, inner] of [[gym, 1, -1], [sparring, undefined, 1]] as const) {
       const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeBoxingGlove.create({ location, ...params }, seed),
+        AutoMovieArchetypeBoxingGlove.create({ ...params }, seed),
       );
       const size = model.dimensions as Record<string, number>;
       // The rules' figure draws the cuff three quarters as wide as the fist.
@@ -46,7 +45,7 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
   test("weighs what its author states in place of one of the rules' weights", (): void => {
     const { weight: _weight, ...unweighed } = sparring;
     const { model } = prepareArchetype(
-      AutoMovieArchetypeBoxingGlove.create({ location, ...unweighed, mass: 0.41 }),
+      AutoMovieArchetypeBoxingGlove.create({ ...unweighed, weight: "specimen", mass: 0.41 }),
     );
     assertNear(model.properties!.mass, 0.41, "mass");
   });
@@ -57,7 +56,7 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
       source: "authored reading for this test",
     } as const;
     for (const given of [undefined, squeeze]) {
-      const { parts } = AutoMovieArchetypeBoxingGlove.create({ location, ...sparring, squeeze: given });
+      const { parts } = AutoMovieArchetypeBoxingGlove.create({ ...sparring, squeeze: given });
       for (const id of ["fist", "thumb", "cuff"])
         assert.deepEqual(parts.find((part) => part.id === id)!.yields, id === "cuff" ? undefined : given);
     }
@@ -65,7 +64,7 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
 
   test("reports a cuff or a thumb under the floor and a fist that never swells", (): void => {
     const create = (params: Partial<AutoMovieArchetypeBoxingGlove.IParams>) =>
-      AutoMovieArchetypeBoxingGlove.create({ location, ...sparring, ...params });
+      AutoMovieArchetypeBoxingGlove.create({ ...sparring, ...params });
     assertArchetypeFault(create({ cuffShare: 1.2 }), /The cuff lies above the floor/);
     assertArchetypeFault(create({ swell: 0.6 }), /swells before its middle/);
     assertArchetypeFault(create({ height: 0.04 }), /thumb reaches .* below/);

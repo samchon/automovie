@@ -5,15 +5,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeHobble } from "../animals/equine/AutoMovieArchetypeHobble";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeHobble } from "../animals/equid/AutoMovieArchetypeHobble";
 import { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeLiddedCase } from "../props/container/AutoMovieArchetypeLiddedCase";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
-const file = "src/models/core/AutoMovieArchetype.test.ts";
 const identity = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -22,14 +21,13 @@ const identity = {
 
 function door() {
   return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeDoor.create({ location: { file, line: 22, column: 5 }, hinge: "right", hardware: "lever", kind: "hinged" }, 3),
+    AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 3),
   ));
 }
 
 test("publishes a visual declaration and reports a degenerate dimension", () => {
   const declaration: IAutoMovieModelDeclaration = {
     type: "model", id: "bar", name: "bar",
-    location: { file, line: 27, column: 51 },
     draw: { family: "box", units: {} },
     parts: [{ id: "body", shape: { type: "box", width: 1, height: 2, depth: 3 } }],
     physics: null,
@@ -109,7 +107,7 @@ test("remembers absolute travel and preserves the rest state across an invalid p
 
 test("lays a strap between the two moving ends and reports an unknown line", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHobble.create({ location: { file, line: 109, column: 5 }, cannon: 0.05, strap: 0.3 }),
+    AutoMovieArchetypeHobble.create({ cannon: 0.05, strap: 0.3 }),
   ));
   assert.ok(model.model.spans.length > 0);
   const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["span"], sites: [] }));
@@ -178,9 +176,9 @@ test("publishes carried inertia and pull resistance about the hinge axis", () =>
   assert.ok(!faulty.success && faulty.errors.length > 0);
 });
 
-test("admits a small load and checks hinge travel, reporting unknown ids", () => {
+test("admits a small load and checks the lid's travel, reporting unknown ids", () => {
   const model = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeLiddedCase.create({ location: { file, line: 180, column: 5 }, model: "thon60" }, 4),
+    AutoMovieArchetypeLiddedCase.create({ model: "thon60" }, 4),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(model, {
     tables: ["cavity", "sweep"], sites: ["inside"],
@@ -199,7 +197,7 @@ test("admits a small load and checks hinge travel, reporting unknown ids", () =>
   const sweep = (joint: string) => reader.read({
     type: "sweep", start: { [joint]: [0] }, end: { [joint]: [90] }, obstacles: [],
   });
-  assert.equal(requireArchetypeFixture(sweep("hinge")).phase, null);
+  assert.equal(requireArchetypeFixture(sweep("lid")).phase, null);
   assert.ok(!cavity("missing").success);
   assert.ok(!sweep("missing").success);
 });
@@ -238,7 +236,6 @@ test("publishes a generated articulated scene in a stable frame", () => {
   const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["site"], sites: ["pull"] }));
   assert.ok(reader.joints.length > 0);
   assert.equal(scene.origin, "generated");
-  assert.equal(scene.skeleton, null);
   assert.equal(scene.asset, null);
   assert.ok(model.model.masses !== null);
   const frame = model.model.affordances.find(({ id }) => id === "pull")!.frame;

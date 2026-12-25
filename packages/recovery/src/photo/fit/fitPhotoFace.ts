@@ -28,6 +28,7 @@ import type { IPhotoFaceOptions } from "./IPhotoFaceOptions";
  *
  * @param model Optional learned corrections from loadFaceFit. They replace a
  *   projected span only when every check passes and their value is in range.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function fitPhotoFace(
   head: IAutoMovieHumanHeadIdentity, face: IPhotoFace, mmPerPixel?: number, model?: IFaceModel,
@@ -44,6 +45,8 @@ export function fitPhotoFace(
     },
   });
   let result: IAutoMovieHumanHeadIdentity = head;
-  for (const { field, value } of fit.estimates) result = writePhotoField(result, field, value);
+  for (const { field, value } of fit.estimates)
+    result =
+    writePhotoField(result, field, value);
   return { head: result, ...fit };
 }

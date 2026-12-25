@@ -7,10 +7,18 @@ import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
 import { createSurfaceGapTriangle } from "./createSurfaceGapTriangle";
 
 /** Create buffers for every pair of the given surfaces. */
-export function createSurfaceGapWorkspace(bodies: readonly ISurfaceGapBody[]): ISurfaceGapWorkspace {
-  const triangles: readonly [ISurfaceGapTriangle, ISurfaceGapTriangle] = [createSurfaceGapTriangle(), createSurfaceGapTriangle()];
+export function createSurfaceGapWorkspace(
+  bodies: readonly ISurfaceGapBody[],
+): ISurfaceGapWorkspace {
+  const triangles: readonly [ISurfaceGapTriangle, ISurfaceGapTriangle] = [
+    createSurfaceGapTriangle(),
+    createSurfaceGapTriangle(),
+  ];
   return {
-    separation: createSeparationWorkspace([...triangles, ...bodies.flatMap(({ cores }): readonly ISeparationCore[] => cores ?? [])]),
+    separation: createSeparationWorkspace([
+      ...triangles,
+      ...bodies.flatMap(({ cores }): readonly ISeparationCore[] => cores ?? []),
+    ]),
     triangles,
     placed: new Float64Array(14),
     relative: new Float64Array(12),

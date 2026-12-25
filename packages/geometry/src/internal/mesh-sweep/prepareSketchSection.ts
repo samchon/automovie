@@ -1,15 +1,9 @@
 import type { IAutoMovieSweepSectionSketch } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { GAUSS_LEGENDRE_FIVE } from "../surface-rig/GAUSS_LEGENDRE_FIVE";
-
-interface IPreparedSketchSection {
-  readonly segments: number;
-  readonly length: number;
-  sample(v: number): IAutoMovieSweepSectionSketch.ISample;
-  knots(): readonly { readonly v: number; readonly sharpness: number }[];
-}
 
 /**
  * Admit a mixed-degree 2D sketch section and precompute its arc-length table.
@@ -30,9 +24,18 @@ export function prepareSketchSection(
   const count: number = section.segments.length;
   const closure: number = weldDistance(
     section.segments.reduce(
-      (reach: number, segment: IAutoMovieSweepSectionSketch.ISegment): number => {
+      (
+        reach: number,
+        segment: IAutoMovieSweepSectionSketch.ISegment,
+      ): number => {
         const end = endOf(segment);
-        return Math.max(reach, Math.abs(segment.p0.x), Math.abs(segment.p0.y), Math.abs(end.x), Math.abs(end.y));
+        return Math.max(
+          reach,
+          Math.abs(segment.p0.x),
+          Math.abs(segment.p0.y),
+          Math.abs(end.x),
+          Math.abs(end.y),
+        );
       },
       0,
     ),
@@ -53,7 +56,7 @@ export function prepareSketchSection(
       let length: number = 0;
       for (const [node, weight] of GAUSS_LEGENDRE_FIVE) {
         const derivative = derivativeOf(segment, node);
-        length += weight * Math.hypot(derivative.x, derivative.y);
+        length += weight * hypotBinary64(derivative.x, derivative.y);
       }
       // Own quadrature length can overflow binary64 on huge control polygons.
       if (length <= 0 || length === Infinity)
@@ -63,7 +66,7 @@ export function prepareSketchSection(
       lengths[i] = length;
       const next: IAutoMovieSweepSectionSketch.ISegment =
         section.segments[(i + 1) % count]!;
-      if (Math.hypot(end.x - next.p0.x, end.y - next.p0.y) > closure)
+      if (hypotBinary64(end.x - next.p0.x, end.y - next.p0.y) > closure)
         throw new Error(
           `sketch section segment ${i} end does not close onto segment ${(i + 1) % count}`,
         );
@@ -128,6 +131,13 @@ export function prepareSketchSection(
         }),
       ),
   };
+}
+
+interface IPreparedSketchSection {
+  readonly segments: number;
+  readonly length: number;
+  sample(v: number): IAutoMovieSweepSectionSketch.ISample;
+  knots(): readonly { readonly v: number; readonly sharpness: number }[];
 }
 
 function endOf(

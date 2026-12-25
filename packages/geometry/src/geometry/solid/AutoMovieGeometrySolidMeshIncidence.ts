@@ -1,8 +1,12 @@
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidMeshIncidenceWalks } from "../../internal/solid-mesh/solidMeshIncidenceWalks";
-import type { IAutoMovieSolidMeshIncidence } from "./IAutoMovieSolidMeshIncidence";
 import type { IAutoMovieSolidMeshConstraints } from "./IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshIncidence } from "./IAutoMovieSolidMeshIncidence";
 
 /**
  * Native-chart halfedge incidence after shared constraint subdivision.

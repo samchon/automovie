@@ -8,7 +8,9 @@ export function readLightRay(
 ): { position: THREE.Vector3; direction: THREE.Vector3 } {
   // The target may hang from nothing, or from something that moved.
   updateWorldPlacement(light.target);
-  const position: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(light.matrixWorld);
+  const position: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
+    light.matrixWorld,
+  );
   return {
     position,
     direction: new THREE.Vector3()

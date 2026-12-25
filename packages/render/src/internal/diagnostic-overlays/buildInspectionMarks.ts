@@ -3,10 +3,10 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderInspectionMarkSet } from "../../scene/inspection/IAutoMovieRenderInspectionMarkSet";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import type { IBuiltAnalysisOverlay } from "./IBuiltAnalysisOverlay";
-import { setDrawFault } from "../draw-faults/setDrawFault";
 import { admitInspectionMark } from "./admitInspectionMark";
 import { createInspectionDots } from "./createInspectionDots";
 import { createInspectionStrokes } from "./createInspectionStrokes";

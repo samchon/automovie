@@ -1,14 +1,17 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { endpoint } from "./endpoint";
 import { find } from "./find";
 import { fits } from "./fits";
-import type {
-  IAutoMovieLoftSectionSourceBinding,
-} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
 
 /**
  * Validate a layer span's section endpoints.

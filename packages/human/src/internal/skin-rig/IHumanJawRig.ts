@@ -6,41 +6,19 @@ import type {
 
 /** A Human's jaw joint and the motions its ARKit jaw channels give it. */
 export interface IHumanJawRig {
-  /** The jaw joint, the mouth's centre of rotation, metres. */
+  /** The jaw joint, the centre about which the jaw opens, metres. */
   pivot: AutoMovieVector3Tuple;
 
-  /** The lower central incisors' edge at rest, metres. */
-  incisor: AutoMovieVector3Tuple;
-
   /**
-   * Sagittal turn, degrees: of the registered forward vector from +X, or of an
-   * unregistered head from the head of its jaw law, HM08's.
-   *
-   * @minimum -180
-   * @maximum 180
-   */
-  headTurn: number;
-
-  /**
-   * Lower incisal edge midpoint's perpendicular distance to the hinge axis, metres.
+   * Turn of the joint at the widest opening, degrees.
    *
    * @exclusiveMinimum 0
-   */
-  reach: number;
-
-  /**
-   * Maximum flexion in degrees under this jaw's calibration.
-   *
-   * @exclusiveMinimum 0
-   * @exclusiveMaximum 180
+   * @maximum 90
    */
   flexionLimit: number;
 
-  /** Registered frame and clinical measurement, absent on a legacy chord rig. */
-  registration?: {
-    axes: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-    metric: IAutoMovieHumanPreparedSkinJaw.IInterincisal;
-  };
+  /** What the jaw reaches in millimetres, as the prepared skin states it. */
+  metric: IAutoMovieHumanPreparedSkinJaw;
 
   /** Each channel's motion at weight 1. */
   channels: IHumanJawRig.IChannel[];
@@ -52,12 +30,9 @@ export namespace IHumanJawRig {
     channel: "jawOpen" | "jawLeft" | "jawRight" | "jawForward";
   }
 
-  /**
-   * The jaw's motion under one morph target at weight 1: an ARKit jaw
-   * channel's, or a viseme's (`viseme_<name>`).
-   */
+  /** The jaw's motion under one channel at weight 1. */
   export interface IMotion {
-    /** The target's name. */
+    /** The channel's name. */
     channel: string;
 
     /** The jaw's flexion, degrees. */

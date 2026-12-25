@@ -1,11 +1,10 @@
-import type { AutoMovieSkinJoint } from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
  * Return the joint a closeup follows in the rendered instance.
  * Throw with its name if the view would miss its intended subject.
  */
-export function requireHumanCaptureJoint<Joint extends AutoMovieSkinJoint>(
+export function requireHumanCaptureJoint<Joint extends string>(
   joints: ReadonlyMap<Joint, THREE.Object3D> | undefined,
   bone: Joint,
 ): THREE.Object3D {

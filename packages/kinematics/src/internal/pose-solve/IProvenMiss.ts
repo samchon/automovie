@@ -1,4 +1,7 @@
-import type { IAutoMovieQuantity, IAutoMovieStagingOpponentLimit } from "@automovie/interface";
+import type {
+  IAutoMovieQuantity,
+  IAutoMovieStagingOpponentLimit,
+} from "@automovie/interface";
 
 /** A miss that no pose within the ranges can avoid. */
 export interface IProvenMiss {

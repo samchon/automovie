@@ -4,6 +4,5 @@ export * from "./hair";
 export * from "./kinematics";
 export * from "./model";
 export * from "./rom";
-export * from "./schema";
 export * from "./skeleton";
 export * from "./typings";

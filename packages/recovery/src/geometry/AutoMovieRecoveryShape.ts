@@ -83,7 +83,11 @@ import {
   prepareRecoveryCriticalBrackets,
 } from "../internal/section-connectivity/prepareRecoveryCriticalBrackets";
 
-/** Measures recovered surface geometry and topology. */
+/**
+ * Measures recovered surface geometry and topology.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryShape {
   /**
    * Measures a connected oriented millimetre surface and all boundary cycles.
@@ -139,11 +143,7 @@ export namespace AutoMovieRecoveryShape {
     vertexFaces: ReadonlyMap<number, ReadonlySet<number>>,
     faceEdges: ReadonlyMap<number, ReadonlySet<number>>,
   ): Set<number> {
-    return collectRecoveryContourFaceSupport(
-      points,
-      vertexFaces,
-      faceEdges,
-    );
+    return collectRecoveryContourFaceSupport(points, vertexFaces, faceEdges);
   }
 
   /**
@@ -274,10 +274,10 @@ export namespace AutoMovieRecoveryShape {
 
   /**
    * Choose a stable starting occurrence on an oriented private disk boundary
-   * and measure its four physical perimeter quarters. Positions and measured
+   * and measure its physical length exactly. Positions and measured
    * offsets use millimetres. Use the supplied corner threshold in degrees and
-   * preserve the boundary's coherent direction. A boundary without such
-   * quarters calls the failure handler with the reason and its code.
+   * preserve the boundary's coherent direction. A collapsed or ambiguous
+   * boundary calls the failure handler with the reason and its code.
    */
   export function prepareDiskBoundary(
     input: IAutoMovieRecoveryDiskChart.IInput,

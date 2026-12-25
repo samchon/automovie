@@ -1,12 +1,1 @@
-export type * from "./IAutoMovieEditPlan";
-export type * from "./IAutoMovieShotActorProgram";
-export type * from "./IAutoMovieStage";
-export type * from "./IAutoMovieStageActor";
-export type * from "./IAutoMovieStageCamera";
-export type * from "./IAutoMovieStageLight";
-export type * from "./IAutoMovieStageLightArea";
-export type * from "./IAutoMovieStageLightDirectional";
-export type * from "./IAutoMovieStageLightPoint";
-export type * from "./IAutoMovieStageLightSpot";
 export type * from "./IAutoMovieStageSetPiece";
-export type * from "./IAutoMovieStageSupportWindow";

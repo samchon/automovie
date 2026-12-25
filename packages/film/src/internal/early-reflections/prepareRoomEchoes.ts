@@ -1,32 +1,24 @@
 import {
-  AutoMovieGeometryPlanarIntersectionOperations, AutoMovieGeometryVector3,
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieSoundRoom, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSoundRoom,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { facePlane } from "./facePlane";
+import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import type { IFacePlane } from "./IFacePlane";
 import type { IRoomEchoes } from "./IRoomEchoes";
+import { facePlane } from "./facePlane";
 import { prepareReflectionLoss } from "./prepareReflectionLoss";
 
 const { addScaled } = AutoMovieGeometryVector3;
-const { pointInPlanarRing } = AutoMovieGeometryPlanarIntersectionOperations;
 
-/**
- * Metres from a face within which a source stands on it, or sinks into it as a
- * foot into a floor. Its echo from that face arrives within three samples and is
- * part of the sound that it has at its own level.
- */
-const TOUCH: number = 0.01;
-
-/** Metres within which a point lies in a plane, after some mirrorings. */
-const FLAT: number = 1e-6;
-
-/** A face with everything that a way needs of it. */
-interface IReflector extends IFacePlane {
-  readonly outline: readonly IAutoMovieVector2[];
-  readonly loss: IRoomEchoes.ILoss | null;
-  readonly patches: readonly { readonly outline: readonly IAutoMovieVector2[]; readonly loss: IRoomEchoes.ILoss | null }[];
-}
+/** Whether a place lies in an outline, whose edge belongs to it. */
+const holds = (outline: readonly IAutoMovieVector2[], place: IAutoMovieVector2): boolean =>
+  AutoMovieGeometryPlanarGeometry.placeInRing(place, outline) >= 0;
 
 /**
  * Prepare the first reflections in a room from its faces.
@@ -46,29 +38,44 @@ interface IReflector extends IFacePlane {
  */
 export function prepareRoomEchoes(
   room: IAutoMovieSoundRoom,
-): (source: IAutoMovieVector3, listener: IAutoMovieVector3) => IRoomEchoes | null {
+): (
+  source: IAutoMovieVector3,
+  listener: IAutoMovieVector3,
+) => IRoomEchoes | null {
   const order: number = room.reflections ?? 1;
-  const lossOf: ReturnType<typeof prepareReflectionLoss> = prepareReflectionLoss(room);
-  const faces: IReflector[] = (order > 0 ? room.faces ?? [] : []).flatMap(
+  const lossOf: ReturnType<typeof prepareReflectionLoss> = prepareReflectionLoss(
+    room,
+  );
+  const faces: IReflector[] = (order > 0 ? (room.faces ?? []) : []).flatMap(
     ({ outline, absorption, patches = [] }): IReflector[] => {
       const plane: IFacePlane | null = facePlane(outline);
-      return plane === null ? [] : [{
-        ...plane,
-        outline: outline.map(plane.flatten),
-        loss: lossOf(absorption),
-        patches: patches.map((patch) => ({
-          outline: patch.outline.map(plane.flatten), loss: lossOf(patch.absorption),
-        })),
-      }];
-    });
+      return plane === null
+        ? []
+        : [
+            {
+              ...plane,
+              outline: outline.map(plane.flatten),
+              loss: lossOf(absorption),
+              patches: patches.map((patch) => ({
+                outline: patch.outline.map(plane.flatten),
+                loss: lossOf(patch.absorption),
+              })),
+            },
+          ];
+    },
+  );
 
-  function blocked(from: IAutoMovieVector3, to: IAutoMovieVector3, ends: readonly (IReflector | null)[]): boolean {
+  function blocked(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    ends: readonly (IReflector | null)[],
+  ): boolean {
     return faces.some((face): boolean => {
       if (ends.includes(face)) return false;
       const a: number = face.depth(from);
       const b: number = face.depth(to);
       return Math.min(a, b) < -FLAT && Math.max(a, b) > FLAT &&
-        pointInPlanarRing(face.flatten(between(from, to, a / (a - b))), face.outline);
+        holds(face.outline, face.flatten(between(from, to, a / (a - b))));
     });
   }
 
@@ -86,31 +93,44 @@ export function prepareRoomEchoes(
       if (a <= FLAT || b >= -FLAT) return null;
       const met: IAutoMovieVector3 = between(from, image, a / (a - b));
       const place: IAutoMovieVector2 = face.flatten(met);
-      if (!pointInPlanarRing(place, face.outline)) return null;
+      if (!holds(face.outline, place)) return null;
       const { loss }: Pick<IReflector, "loss"> =
-        face.patches.find((patch): boolean => pointInPlanarRing(place, patch.outline)) ?? face;
+        face.patches.find((patch): boolean => holds(patch.outline, place)) ??
+          face;
       if (loss === null || blocked(from, met, [left, face])) return null;
       losses.push(loss);
       from = met;
       left = face;
     }
-    return blocked(from, source, [left]) ? null : { image: path.at(-1)!.image, losses };
+    return blocked(from, source, [left])
+      ? null
+      : { image: path.at(-1)!.image, losses };
   }
 
   return (emitter, listener): IRoomEchoes | null => {
     // A source that sank into a face stands on it.
-    const source: IAutoMovieVector3 = faces.reduce((point, face): IAutoMovieVector3 => {
+    const source: IAutoMovieVector3 = faces.reduce((
+      point,
+      face,
+    ): IAutoMovieVector3 => {
       const depth: number = face.depth(point);
-      return depth < 0 && depth > -TOUCH && pointInPlanarRing(face.flatten(point), face.outline)
+      return depth < 0 && depth > -TOUCH && holds(face.outline, face.flatten(point))
         ? addScaled(point, face.normal, -depth)
         : point;
     }, emitter);
     const paths: IRoomEchoes.IPath[] = [];
-    function mirror(point: IAutoMovieVector3, path: Parameters<typeof follow>[2]): void {
+    function mirror(
+      point: IAutoMovieVector3,
+      path: Parameters<typeof follow>[2],
+    ): void {
       for (const face of faces) {
         const depth: number = face.depth(point);
         if (depth <= TOUCH) continue;
-        const image: IAutoMovieVector3 = addScaled(point, face.normal, -2 * depth);
+        const image: IAutoMovieVector3 = addScaled(
+          point,
+          face.normal,
+          -2 * depth,
+        );
         const next: Parameters<typeof follow>[2] = [...path, { face, image }];
         const heard: IRoomEchoes.IPath | null = follow(source, listener, next);
         if (heard) paths.push(heard);
@@ -118,14 +138,39 @@ export function prepareRoomEchoes(
       }
     }
     mirror(source, []);
-    return paths.length === 0 ? null : {
-      paths, order, speedOfSoundMetersPerSecond: room.size.speedOfSoundMetersPerSecond ?? 343,
-    };
+    return paths.length === 0
+      ? null
+      : {
+          paths,
+          order,
+          speedOfSoundMetersPerSecond: room.size.speedOfSoundMetersPerSecond ?? SPEED_OF_SOUND,
+        };
   };
 }
 
+/**
+ * Metres from a face within which a source stands on it, or sinks into it as a
+ * foot into a floor. Its echo from that face arrives within three samples and is
+ * part of the sound that it has at its own level.
+ */
+const TOUCH: number = 0.01;
+
+/** Metres within which a point lies in a plane, after some mirrorings. */
+const FLAT: number = 1e-6;
+
+/** A face with everything that a way needs of it. */
+interface IReflector extends IFacePlane {
+  readonly outline: readonly IAutoMovieVector2[];
+  readonly loss: IRoomEchoes.ILoss | null;
+  readonly patches: readonly { readonly outline: readonly IAutoMovieVector2[]; readonly loss: IRoomEchoes.ILoss | null }[];
+}
+
 /** The point at a share of the way from one point to another. */
-function between(from: IAutoMovieVector3, to: IAutoMovieVector3, share: number): IAutoMovieVector3 {
+function between(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  share: number,
+): IAutoMovieVector3 {
   return {
     x: from.x + (to.x - from.x) * share,
     y: from.y + (to.y - from.y) * share,

@@ -36,7 +36,12 @@ export async function readExportSource(
   )
     throw new Error("The export module must be a file inside the production.");
   const loaded: AutoMovieExport.IModule =
-    await importProductionModule<AutoMovieExport.IModule>(directory, entry, undefined, signal);
+    await importProductionModule<AutoMovieExport.IModule>(
+      directory,
+      entry,
+      undefined,
+      signal,
+    );
   const { resolveExportResource }: AutoMovieExport.IModule = loaded;
   if (resolveExportResource === undefined) return loaded;
   if (typeof resolveExportResource !== "function")

@@ -18,16 +18,36 @@ export function measureStatement(
   const ground: IMeasuringGround = prepareGround(props, [statement]);
   const scene: IMeasuringScene = sweepScene(ground, pose, unknowns);
   const findings: StagedFinding[] = [...ground.findings];
-  const compared: readonly IComparedRow[] = ground.asks.get(statement)!.flatMap((ask) => measureAsk(staging, scene, ask, statement, findings));
+  const compared: readonly IComparedRow[] = ground.asks.get(statement)!.flatMap(
+    (ask) => measureAsk(staging, scene, ask, statement, findings),
+  );
 
   const { width } = scene;
   const derivative: Float64Array = new Float64Array(width * compared.length);
-  compared.forEach(({ change }, row: number): void => derivative.set(change.subarray(0, width), width * row));
-  return answerWith({
-    rows: compared.map(({ part, pair, value, unit, tolerance, asked: { least, most, leastRate, mostRate } }): AutoMovieKinematicsStatementMeasuring.IRow => ({
-      part, pair, value, unit, least, most, tolerance, rate: value - least <= most - value ? leastRate : mostRate,
-    })),
-    derivative,
-    drift: compared.every(({ drifts }) => drifts) ? Float64Array.from(compared, ({ change }) => change[width]!) : null,
-  }, findings);
+  compared.forEach(({ change }, row: number): void =>
+    derivative.set(change.subarray(0, width), width * row),
+  );
+  return answerWith(
+    {
+      rows: compared.map(
+        (
+          { part, pair, value, unit, tolerance, asked: { least, most, leastRate, mostRate } },
+        ): AutoMovieKinematicsStatementMeasuring.IRow => ({
+          part,
+          pair,
+          value,
+          unit,
+          least,
+          most,
+          tolerance,
+          rate: value - least <= most - value ? leastRate : mostRate,
+        }),
+      ),
+      derivative,
+      drift: compared.every(({ drifts }) => drifts)
+        ? Float64Array.from(compared, ({ change }) => change[width]!)
+        : null,
+    },
+    findings,
+  );
 }

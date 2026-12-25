@@ -1,23 +1,44 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 
+const { INCH, POUND } = AutoMovieArchetypeUnits;
+
+const YOGA = { width: 0.66, thickness: 0.006 } as const;
+const GYM = { thickness: 0.5 * INCH, mass: 2.2 * POUND } as const;
+
 /**
- * The figures each size fixes, by kind: the Manduka PRO 6
- * mm at 71 in weighs 7.5 lb (3.4 kg) and at 85 in 4.3 kg (both at the
- * addresses `EXERCISE_MAT_MANDUKA_SOURCE` gives).
+ * Each mat that was read, whole, by kind.
+ *
+ * @reference https://www.manduka.com/products/manduka-pro-yoga-mat and
+ *   https://eu.manduka.com/blogs/faq/help-center-pro-series-yoga-mats-manduka-eu,
+ *   Manduka PRO yoga mat 6 mm: 71 and 85 in long, 26 in (66 cm) wide, 7.5 lb
+ *   (3.4 kg) at 71 in and 4.3 kg at 85 in.
+ * @reference https://www.desertcart.com.sa/products/47384932-amazon-basics-1-2-inch-extra-thick-exercise-yoga-mat,
+ *   Amazon Basics extra thick exercise mat, 74 x 24 x 0.5 in and 2.2 lb, and its
+ *   black variant, 73.2 x 24.3 x 0.5 in.
  */
 export const EXERCISE_MAT_SIZES = {
   gym: {
-    "74in": { length: 74 * AutoMovieArchetypeUnits.INCH, width: 24 * AutoMovieArchetypeUnits.INCH },
-    "73.2in": { length: 73.2 * AutoMovieArchetypeUnits.INCH, width: 24.3 * AutoMovieArchetypeUnits.INCH },
+    "74in": { ...GYM, length: 74 * INCH, width: 24 * INCH },
+    "73.2in": { ...GYM, length: 73.2 * INCH, width: 24.3 * INCH },
   },
   yoga: {
-    "71in": { length: 71 * AutoMovieArchetypeUnits.INCH, mass: 3.4 },
-    "85in": { length: 85 * AutoMovieArchetypeUnits.INCH, mass: 4.3 },
+    "71in": { ...YOGA, length: 71 * INCH, mass: 3.4 },
+    "85in": { ...YOGA, length: 85 * INCH, mass: 4.3 },
   },
-} as const satisfies {
-  [K in AutoMovieArchetypeExerciseMat.Kind]: Record<
-    AutoMovieArchetypeExerciseMat.IKindSizes[K],
-    Partial<Record<AutoMovieArchetypeExerciseMat.Dimension, number>>
-  >;
-};
+} as const satisfies Readonly<
+  Record<
+    AutoMovieArchetypeExerciseMat.Kind,
+    Readonly<
+      Record<
+        string,
+        Readonly<
+          Record<
+            Exclude<AutoMovieArchetypeExerciseMat.Dimension, "roll" | "core">,
+            number
+          >
+        >
+      >
+    >
+  >
+>;

@@ -1,3 +1,4 @@
+import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import type { IAutoMovieModelPublication } from "@automovie/interface";
 import { JACKET_INPUTS } from "../../../executable/cases/internal/JACKET_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
@@ -6,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageJacket } from "./AutoMovieArchetypeStageJacket";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
@@ -77,8 +78,8 @@ describe("AutoMovieArchetypeStageJacket", (): void => {
     const zip = jacket.affordances.find(({ id }) => id === "zip")!;
     const path = box(jacket, "closurePath");
     assert.equal(zip.travel, zipTravel);
-    assert.ok(Math.abs(path.at.y - path.size.height / 2 - (zip.frame.translation.y - 0.01)) <= 1e-15);
-    assert.ok(Math.abs(path.at.y + path.size.height / 2 - (zip.frame.translation.y + zipTravel + 0.01)) <= 1e-15);
+    assert.ok(Math.abs(path.at.y - path.size.height / 2 - (zip.frame.translation.y - STAGE_JACKET_REFERENCE.zipStop)) <= 1e-15);
+    assert.ok(Math.abs(path.at.y + path.size.height / 2 - (zip.frame.translation.y + zipTravel + STAGE_JACKET_REFERENCE.zipStop)) <= 1e-15);
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
       tables: ["pose"], sites: ["zip"],
     }));

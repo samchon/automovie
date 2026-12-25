@@ -49,7 +49,7 @@ describe("settled collision parts", (): void => {
       assert.deepEqual(widerBudget, { parts: 0, posedVertices: 17 });
       assert.deepEqual(wider.parts[0]?.group, {
         id: "crowd",
-        kind: "managed-formation",
+        kind: "deformable-body",
       });
       assert.equal(wider.parts[0]?.region, "sparse-chunk");
       // The first reader checks the zero-scale row before the deferred box.
@@ -171,6 +171,7 @@ describe("settled collision parts", (): void => {
             width: 640,
             height: 640,
             mode: "viewer",
+            collisions: "motion",
             place: (next: number): void => {
               // Both center consumers are finished before the first seek.
               work ??= matrices.reads - before;
@@ -264,7 +265,7 @@ function createBatch(
   mesh.name = "stock";
   bindCollisionInstances(mesh, {
     id: "crowd",
-    group: { id: "crowd", kind: "managed-formation" },
+    group: { id: "crowd", kind: "deformable-body" },
     region: "sparse-chunk",
     slots: Array.from(
       { length: count },

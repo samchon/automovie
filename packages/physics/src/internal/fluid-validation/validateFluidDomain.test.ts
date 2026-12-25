@@ -5,19 +5,15 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
-  IAutoMovieFluidSpray,
+  IAutoMovieFluidEmitter,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
-import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
-import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
-import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
-import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
 import { hasViolation } from "../test/archetypes/hasViolation";
 import { flatBasin } from "../test/motions/flatBasin";
 import { validateFluidDomain } from "./validateFluidDomain";
 
-const jet: IAutoMovieFluidSpray = {
+const jet: IAutoMovieFluidEmitter = {
   id: "jet",
   column: 0,
   row: 0,
@@ -28,8 +24,6 @@ const jet: IAutoMovieFluidSpray = {
   spread: 0.5,
   size: 0.02,
   seed: 7,
-  maxParticles: 10,
-  lodDistance: 5,
 };
 
 /** A stable 2 x 1 pond: Courant 0.1 sqrt(10 * 0.1) sqrt(2) < 1. */
@@ -53,7 +47,7 @@ function pond(partial: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidDoma
     solid: [false, false],
     sources: [{ id: "tap", column: 0, row: 0, flowRate: 1, start: 0, end: null }],
     drains: [{ id: "plug", column: 1, row: 0, flowRate: 1, sillLevel: 0, start: 0, end: 1 }],
-    sprays: [jet],
+    emitters: [jet],
     ...partial,
   };
 }
@@ -89,27 +83,9 @@ test("refuses lattice counts and sizes, then the arrays they size", () => {
       ["$input.sources[0].row", "cell row must be an integer within [0, -1]"],
       ["$input.drains[0].column", "cell column must be an integer within [0, 0.5]"],
       ["$input.drains[0].row", "cell row must be an integer within [0, -1]"],
-      ["$input.sprays[0].row", "cell row must be an integer within [0, -1]"],
+      ["$input.emitters[0].row", "cell row must be an integer within [0, -1]"],
     ],
   );
-});
-
-test("refuses a lattice over the cell budget with the excess as overshoot", () => {
-  const validation = validateFluidDomain({
-    domain: pond({ grid: { columns: 65_537, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } } }),
-  });
-  assert.ok(validation.success === false);
-  assert.deepEqual(validation.errors[0], {
-    domain: "constraint",
-    reason: "fluid lattice must hold at most 65536 cells, but declared 65537",
-    fix: "Use a value for $input.grid that meets the requirement (fluid lattice must hold at most 65536 cells, but declared 65537)",
-    kind: "range",
-    path: "$input.grid",
-    expected: "fluid lattice must hold at most 65536 cells, but declared 65537",
-    value: 65_537,
-    overshoot: 1,
-    severity: "error",
-  });
 });
 
 test("refuses solver scalars and an unstable step with its Courant excess", () => {
@@ -124,9 +100,9 @@ test("refuses solver scalars and an unstable step with its Courant excess", () =
     [
       ["$input.solver.drag", "drag must be >= 0, but was -1"],
       ["$input.solver.dryDepth", "dry depth must be >= 0, but was -1"],
-      ["$input.solver.maxSteps", "max steps must be an integer within [1, 100000]"],
+      ["$input.solver.maxSteps", "max steps must be an integer within [1, Infinity]"],
       [
-        "$input.solver.fixedStepSeconds",
+        "$input.solver.fixedStepDuration",
         `the explicit shallow-water step is stable only while dt·sqrt(g·referenceDepth)·sqrt(1/dx² + 1/dz²) <= 1, but the Courant number is ${Math.SQRT2}`,
       ],
     ],
@@ -148,20 +124,20 @@ test("skips the Courant comparison while an operand is nonpositive", () => {
         }),
       }),
     ),
-    [["$input.solver.fixedStepSeconds", "fixed step must be > 0, but was 0"]],
+    [["$input.solver.fixedStepDuration", "fixed step must be > 0, but was 0"]],
   );
 });
 
-test("refuses depths outside [0, referenceDepth] and water in a solid cell", () => {
+test("refuses depths outside [0, referenceDepth] and fluid in a solid cell", () => {
   assert.deepEqual(
     refusals(
       validateFluidDomain({
-        domain: pond({ depth: [0.2, 0.05], solid: [false, true], drains: [], sources: [], sprays: [] }),
+        domain: pond({ depth: [0.2, 0.05], solid: [false, true], drains: [], sources: [], emitters: [] }),
       }),
     ),
     [
-      ["$input.depth[0]", "water depth must be within [0, 0.1], but was 0.2"],
-      ["$input.depth[1]", "a solid cell must hold no water"],
+      ["$input.depth[0]", "fluid depth must be within [0, 0.1], but was 0.2"],
+      ["$input.depth[1]", "a solid cell must hold no fluid"],
     ],
   );
 });
@@ -178,13 +154,13 @@ test("refuses duplicate ids, solid sites, negative rates and inverted windows", 
             { id: "tap", column: 1, row: 0, flowRate: -1, start: 2, end: 1 },
           ],
           drains: [],
-          sprays: [],
+          emitters: [],
         }),
       }),
     ),
     [
       ["$input.sources[1].id", 'source id "tap" is duplicated'],
-      ["$input.sources[1]", "cell (1, 0) is solid and cannot host a declared source, drain, or spray"],
+      ["$input.sources[1]", "cell (1, 0) is solid and cannot host a declared source, drain, or emitter"],
       ["$input.sources[1].flowRate", "source flow rate must be >= 0, but was -1"],
       ["$input.sources[1].end", "activity end must be strictly after its start (2), but was 1"],
     ],
@@ -197,23 +173,24 @@ function basin(overrides: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidD
 }
 const source = (overrides: Partial<IAutoMovieFluidSource> = {}): IAutoMovieFluidSource => ({ id: "jet", column: 1, row: 1, flowRate: 0.05, start: 0, end: null, ...overrides });
 const drain = (overrides: Partial<IAutoMovieFluidDrain> = {}): IAutoMovieFluidDrain => ({ id: "return", column: 2, row: 2, flowRate: 0.05, sillLevel: 0, start: 0, end: null, ...overrides });
-const spray = (overrides: Partial<IAutoMovieFluidSpray> = {}): IAutoMovieFluidSpray => ({ ...jet, column: 1, row: 1, ...overrides });
+const emitter = (overrides: Partial<IAutoMovieFluidEmitter> = {}): IAutoMovieFluidEmitter => ({ ...jet, column: 1, row: 1, ...overrides });
 const validate = (domain: IAutoMovieFluidDomain): IAutoMovieConstraintValidation => validateFluidDomain({ domain });
 function reports(result: IAutoMovieConstraintValidation, expected: [AutoMovieViolationKind, string][]): void {
   for (const [kind, path] of expected) assert.ok(hasViolation(result, kind, path), `${kind} at ${path}`);
 }
-const STEP = "$input.solver.fixedStepSeconds";
+const STEP = "$input.solver.fixedStepDuration";
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
-test("refuses a lattice whose safe-integer sides multiply past the budget at the lattice, not its sides", () => {
+test("asks a lattice only for a value in each of its cells, however many they are", () => {
+  assert.ok(validate(flatBasin({ columns: 300, rows: 300, depth: 0.25 })).success);
   const overflowing = validate(basin({ grid: { columns: 2 ** 30, rows: 2 ** 30, cellX: 1, cellZ: 1, origin: ORIGIN } }));
-  reports(overflowing, [["range", "$input.grid"]]);
+  reports(overflowing, [["type", "$input.bed"], ["type", "$input.depth"], ["type", "$input.solid"]]);
   assert.ok(!hasViolation(overflowing, "type", "$input.grid.columns"));
   assert.ok(!hasViolation(overflowing, "type", "$input.grid.rows"));
 });
 
-test("refuses a weightless or shallow-referenced solver and a step budget past the cap", () => {
-  reports(validate(basin({ solver: { fixedStepDuration: 0, gravity: 0, drag: -1, dryDepth: -0.5, referenceDepth: 0, maxSteps: FLUID_MAX_STEPS + 1 } })), [
+test("refuses a weightless, shallow-referenced or stepless solver", () => {
+  reports(validate(basin({ solver: { fixedStepDuration: 0, gravity: 0, drag: -1, dryDepth: -0.5, referenceDepth: 0, maxSteps: 0 } })), [
     ["range", STEP],
     ["range", "$input.solver.gravity"],
     ["range", "$input.solver.drag"],
@@ -299,38 +276,17 @@ test("refuses flow sites off the lattice and flows that drain backwards or start
   );
 });
 
-test("refuses one source, drain or spray past each budget", () => {
-  reports(
-    validate(
-      basin({
-        sources: Array.from({ length: FLUID_MAX_FLOWS + 1 }, (_: unknown, at: number): IAutoMovieFluidSource => source({ id: `jet-${at}` })),
-        drains: Array.from({ length: FLUID_MAX_FLOWS + 1 }, (_: unknown, at: number): IAutoMovieFluidDrain => drain({ id: `drain-${at}` })),
-        sprays: Array.from({ length: FLUID_MAX_SPRAYS + 1 }, (_: unknown, at: number): IAutoMovieFluidSpray => spray({ id: `mist-${at}` })),
-      }),
-    ),
-    [
-      ["range", "$input.sources"],
-      ["range", "$input.drains"],
-      ["range", "$input.sprays"],
-    ],
-  );
+test("refuses a negative spread and admits a tiny finite direction", () => {
+  reports(validate(basin({ emitters: [emitter({ id: "under", spread: -0.5 })] })), [["range", "$input.emitters[0].spread"]]);
+  assert.ok(validate(basin({ emitters: [emitter({ direction: { x: 1e-200, y: 0, z: 0 } })] })).success);
 });
 
-test("refuses a negative spread and a particle cap past its budget and admits a tiny finite direction", () => {
-  reports(validate(basin({ sprays: [spray({ id: "over", maxParticles: FLUID_MAX_SPRAY_PARTICLES + 1 }), spray({ id: "under", spread: -0.5, maxParticles: 0 })] })), [
-    ["type", "$input.sprays[0].maxParticles"],
-    ["range", "$input.sprays[1].spread"],
-    ["type", "$input.sprays[1].maxParticles"],
-  ]);
-  assert.ok(validate(basin({ sprays: [spray({ direction: { x: 1e-200, y: 0, z: 0 } })] })).success);
-});
-
-test("refuses each spray field outside its interval and a zero direction", () => {
+test("refuses each emitter field outside its interval and a zero direction", () => {
   assert.deepEqual(
     refusals(
       validateFluidDomain({
         domain: pond({
-          sprays: [
+          emitters: [
             {
               ...jet,
               rate: 0,
@@ -338,8 +294,6 @@ test("refuses each spray field outside its interval and a zero direction", () =>
               speed: -1,
               spread: 2,
               size: 0,
-              lodDistance: 0,
-              maxParticles: 0,
               direction: { x: 0, y: 0, z: 0 },
             },
           ],
@@ -347,14 +301,12 @@ test("refuses each spray field outside its interval and a zero direction", () =>
       }),
     ),
     [
-      ["$input.sprays[0].rate", "spray rate must be > 0, but was 0"],
-      ["$input.sprays[0].lifetime", "spray lifetime must be > 0, but was 0"],
-      ["$input.sprays[0].speed", "spray speed must be >= 0, but was -1"],
-      ["$input.sprays[0].spread", "spray spread must be within [0, 1], but was 2"],
-      ["$input.sprays[0].size", "spray particle size must be > 0, but was 0"],
-      ["$input.sprays[0].lodDistance", "spray LOD distance must be > 0, but was 0"],
-      ["$input.sprays[0].maxParticles", "spray particle cap must be an integer within [1, 4096]"],
-      ["$input.sprays[0].direction", "spray direction must be a non-zero vector"],
+      ["$input.emitters[0].rate", "emitter rate must be > 0, but was 0"],
+      ["$input.emitters[0].lifetime", "emitter lifetime must be > 0, but was 0"],
+      ["$input.emitters[0].speed", "emitter speed must be >= 0, but was -1"],
+      ["$input.emitters[0].spread", "emitter spread must be within [0, 1], but was 2"],
+      ["$input.emitters[0].size", "drop size must be > 0, but was 0"],
+      ["$input.emitters[0].direction", "emitter direction must be a non-zero vector"],
     ],
   );
 });

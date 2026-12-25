@@ -10,16 +10,16 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 
 ## Import
 
-<!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange`, `AutoMovieRenderImportedModel` in `@automovie/render` and `IAutoMovieExternalModelProvenance` in `@automovie/interface`. -->
+<!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange` and `AutoMovieRenderImportedModel` in `@automovie/render`. -->
 
 1. Convert another format, such as FBX, to GLB. Record the converter and what was lost.
 2. Read the file with `AutoMovieIngestGltf.inspect` from `@automovie/exchange`, and settle its findings.
-3. Convert it in one step to metres and right-handed axes, with +Y up and the front toward +Z. Check a dimension you know. Put the origin at the base, or at the pivot of a hinged or mounted part.
+3. Convert it in one step to meters and right-handed axes, with +Y up and the front toward +Z. Put the origin at the base, or at the pivot of a hinged or mounted part.
 4. Load it with the glTF loader of Three.js, and wrap the loaded object with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
 5. Register a collision proxy and a measurement proxy, and place the contact sites on them. The engine infers neither from the mesh.
 6. Move a door or wheel by its node, named by its path in the file. Where it is fused, [separate](parts.md#parts) it first.
 
-The ingest profiles cover static models and human rigs. Before you adopt another rigged body, prove that its skin follows a staged action. [Rigging](rigging.md) says how to bind a new skin.
+Before you adopt a rigged body, prove that its skin follows a staged action. [Rigging](rigging.md) says how to bind a new skin.
 
 ## Cleanup
 

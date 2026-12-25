@@ -21,26 +21,19 @@ const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
   source: "Supply the measured empty service-cabinet mass in kilograms.",
 };
 
-/** What a machine's draw reads of its parameters. */
-interface IMachineDrawParams extends Readonly<
-  Partial<Record<Dimension, number>>
-> {
-  readonly model?: AutoMovieArchetypeMachine.Model;
-  readonly sizes?: "published" | "specimen";
-}
-
 /** The dimensions and catalogue models of the standing service machines. */
 export function drawMachine(
   kind: AutoMovieArchetypeMachine.Kind,
   params: IMachineDrawParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
+  const models: typeof AutoMovieArchetypeMachine.MODELS = SERVICE_CABINET_MODELS;
   const option = (
     of: AutoMovieArchetypeMachine.Kind,
   ): IAutoMovieModelOption<Dimension> => {
     const entries = Object.entries<
       Readonly<Partial<Record<Dimension, number>>>
-    >(SERVICE_CABINET_MODELS[of] ?? {});
+    >(models[of] ?? {});
     const catalogue =
       entries.length > 0
         ? {
@@ -91,4 +84,12 @@ export function drawMachine(
       },
     },
   };
+}
+
+/** What a machine's draw reads of its parameters. */
+interface IMachineDrawParams extends Readonly<
+  Partial<Record<Dimension, number>>
+> {
+  readonly model?: AutoMovieArchetypeMachine.Model;
+  readonly sizes?: "published" | "specimen";
 }

@@ -7,15 +7,14 @@ import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/bui
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { SALOON_DOOR_COLOR } from "./SALOON_DOOR_COLOR";
 
 /**
  * Two leaves that meet mid-opening, each on its own double-acting hinge in the
  * middle of its thickness, half that thickness in from its edge.
  *
- * @todo A gravity hinge lifts its leaf as it turns, so that the leaf falls shut
- *   from either side. The engine cannot turn a joint back by a spring or a
- *   weight; a rest angle and its torque on these two joints replace the motion
- *   that closes them now.
+ * A leaf that nobody moves swings about the middle on its spring until it comes
+ * to rest there.
  */
 export function declareSaloonDoor(
   params: AutoMovieArchetypeSaloonDoor.IParams,
@@ -36,8 +35,20 @@ export function declareSaloonDoor(
     build.jamb + build.meeting / 2,
   );
   const leaves = [
-    { part: "leaf-left", hinge: "leftLeaf", push: "leftPush", sign: 1, jamb: "max" },
-    { part: "leaf-right", hinge: "rightLeaf", push: "rightPush", sign: -1, jamb: "min" },
+    {
+      part: "leaf-left",
+      hinge: "leftLeaf",
+      push: "leftPush",
+      sign: 1,
+      jamb: "max",
+    },
+    {
+      part: "leaf-right",
+      hinge: "rightLeaf",
+      push: "rightPush",
+      sign: -1,
+      jamb: "min",
+    },
   ] as const;
   return {
     type: "model",
@@ -47,7 +58,7 @@ export function declareSaloonDoor(
     draw,
     parts: leaves.map(({ part }) => ({
       id: part,
-      color: build.color,
+      color: params.color ?? SALOON_DOOR_COLOR,
       shape: { type: "box", width: half, height, depth: thickness },
     })),
     connections: leaves.map(({ part, sign, jamb }) => ({
@@ -83,7 +94,6 @@ export function declareSaloonDoor(
     sites: touching([
       ...leaves.map(({ part, push }) => ({
         id: push,
-        kind: "surface" as const,
         at: {
           part,
           align: { z: "max" as const },
@@ -94,12 +104,24 @@ export function declareSaloonDoor(
       })),
       {
         id: "passage",
-        kind: "aperture",
         at: { part: null },
         width: opening,
         height: { operator: "+", left: gap, right: height },
       },
     ]),
+    rig: {
+      coordinates: leaves.map(({ hinge }) => ({
+        coordinate: { of: hinge },
+        ...build.spring,
+      })),
+      loose: [
+        {
+          type: "joints",
+          id: "leaves",
+          joints: leaves.map(({ hinge }) => hinge),
+        },
+      ],
+    },
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

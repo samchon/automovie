@@ -16,7 +16,8 @@ function evidence(value: unknown): string {
   return JSON.stringify(value, (_: string, item: unknown): unknown => {
     if (item === undefined) return { $undefined: true };
     if (Object.is(item, -0)) return { $number: "-0" };
-    if (typeof item === "number" && !Number.isFinite(item)) return { $number: String(item) };
+    if (typeof item === "number" && !Number.isFinite(item))
+      return { $number: String(item) };
     return item;
   });
 }

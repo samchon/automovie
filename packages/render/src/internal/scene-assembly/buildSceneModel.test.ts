@@ -1,19 +1,16 @@
-import { prepareRenderRig } from "../skeletal-pose/prepareRenderRig";
-import { readRenderRig } from "../skeletal-pose/readRenderRig";
-import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 
 import {
-  AutoMovieHumanoidBone,
   type IAutoMovieMaterial,
   type IAutoMovieMaterialWear,
   type IAutoMovieMeasureFeatureEdges,
   type IAutoMovieMesh,
   type IAutoMovieModel,
   type IAutoMovieModelPart,
-  type IAutoMoviePose,
+  type IAutoMovieRigPose,
   type IAutoMovieSampleProceduralSurface,
   type IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,9 +25,10 @@ import {
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { morphTargetDriversOf } from "../skeletal-pose/morphTargetDriversOf";
-import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
+import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
 import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
+import { bendTube } from "../test/render/bendTube";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
@@ -46,16 +44,16 @@ describe("attached bones", (): void => {
    *
    * Scenarios:
    *
-   * 1. `attachedBone: "rightHand"` on a skeleton without that bone is drawn on the
-   *    root, with a fault that names the part and the bone.
-   * 2. Negative twin: the same part attached to an existing bone rides that bone
+   * 1. `attachedBone: "rightHand"` on a rig without that link is drawn on the
+   *    root, with a fault that names the part and the link.
+   * 2. Negative twin: the same part attached to an existing link rides that link
    *    (parented under it, not the group).
    * 3. `attachedBone: null` still parents the part to the model group.
    *
    */
   test("draws a rigid part naming an absent attachment bone on the root, and names it", (): void => {
     function sword(
-      attachedBone: AutoMovieHumanoidBone | null,
+      attachedBone: string | null,
     ): IAutoMovieModelPart {
       return {
         ...primitivePart("sword", {
@@ -77,11 +75,11 @@ describe("attached bones", (): void => {
     assert.equal(astray.parts.get("sword")!.parent, astray.object);
     const [fault, ...others] = readDrawFaults(astray.parts.get("sword")!);
     assert.deepEqual([fault?.code, others.length], ["bone-missing", 0]);
-    assert.match(fault!.message, /"sword" .* no bone "rightHand"/u);
+    assert.match(fault!.message, /"sword" .* no link "rightHand"/u);
 
     // 2. negative twin: a known attachedBone rides that bone
     const model: ReturnType<typeof createModel> = createModel();
-    const knownBone: AutoMovieHumanoidBone = model.skeleton!.bones[0]!.bone;
+    const knownBone: string = model.rig!.rig.links[0]!.id;
     const built: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =
       AutoMovieRenderSceneLayout.buildModel({
         ...model,
@@ -239,7 +237,7 @@ describe("anisotropic highlights", (): void => {
       build(true, {}),
       build(true, {
         skin: {
-          joints: [base.skeleton!.bones[0]!.bone],
+          joints: [base.rig!.rig.links[0]!.id],
           boneIndices: new Array(16).fill(0),
           weights: Array.from({ length: 16 }, (_: unknown, k: number): number => (k % 4 === 0 ? 1 : 0)),
         },
@@ -394,12 +392,13 @@ describe("skinned wear", (): void => {
     const wear: IAutoMovieMaterialWear = {
       seed: 9,
       angle: 30,
-      edge: {
+      layers: [{
+        at: "convex",
         color: { r: 0.5, g: 0.45, b: 0.4, a: 1, hex: null },
         roughness: 0.9,
         width: 0.02,
         amount: 0.8,
-      },
+      }],
     };
     const model: IAutoMovieModel = createSkinnedTubeModel();
     model.materials = model.materials.map(
@@ -508,7 +507,7 @@ describe("skinned morph regions", (): void => {
    * 1. A skinned tube with a sparse target on ring 3 and a dense one on ring 13
    *    builds three skinned meshes: the part's, holding no targets, and two
    *    unnamed children holding `lower` and `upper` alone, each with its own
-   *    driver record.
+   *    weight record.
    * 2. With the spine flexed 50 degrees, which drives both targets, every
    *    vertex of every piece, the borders shared by two pieces included,
    *    poses within 1e-6 m of the engine's morphed and skinned vertex.
@@ -533,13 +532,16 @@ describe("skinned morph regions", (): void => {
     );
     for (const piece of pieces) assert.strictEqual(piece.skeleton, part.skeleton);
 
-    const pose: IAutoMoviePose = { skeleton: "tube-rig", root: null, joints: [{ bone: "spine", flexion: 50, abduction: null, twist: null }] };
-    prepareApplyPose(built, model.skeleton!)(pose);
+    const pose: IAutoMovieRigPose = bendTube(50);
+    assert.deepEqual(prepareRebindableApplyPose(built, model.rig!).apply(pose), []);
     built.object.updateMatrixWorld(true);
-    const rig = prepareRenderRig({ skeleton: model.skeleton! });
-    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, readRenderRig(rig, { pose: { skeleton: "tube-rig", root: null, joints: [] } }).bones);
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig!);
+    const posedRig = poser.pose(pose);
+    const bonesOf = ({ frames }: AutoMovieGeometryRigPoseOperations.IPosedRig) =>
+      AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, frames);
+    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, bonesOf(poser.rest));
     const expected: Float64Array = new Float64Array(mesh.positions.length);
-    skinInto(readRenderRig(rig, { pose: pose }).bones, expected, AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
+    skinInto(bonesOf(posedRig), expected, AutoMovieGeometryRigPoseOperations.prepareShapeWeights(mesh.targets!, poser)(posedRig));
     const sourceOf: Map<string, number> = new Map();
     for (let v: number = 0; v < mesh.positions.length / 3; ++v)
       sourceOf.set(Array.from(mesh.positions.slice(3 * v, 3 * v + 3), (x: number): string => Math.fround(x).toFixed(5)).join(), v);

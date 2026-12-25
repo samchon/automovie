@@ -1,7 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
+import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
-import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
+import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 
 /** Constructs an upright remote with two grasp frames and front keys that press. */
 export namespace AutoMovieArchetypeRemote {
@@ -18,7 +27,7 @@ export namespace AutoMovieArchetypeRemote {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRemote.Affordance,
-    AutoMovieArchetypeDevice.Dimension
+    AutoMovieArchetypeRemote.Dimension
   > {
     return createRemoteArchetype(params, seed);
   }
@@ -39,32 +48,36 @@ export namespace AutoMovieArchetypeRemote {
    */
   export type Affordance = "button" | "grip" | "pinch" | `key${number}`;
 
+  /** Apple's Siri Remote. */
+  export type Model = keyof typeof REMOTE_MODELS;
+
   /** A maker's remote or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams
-    extends ICommonParams,
-      Partial<Record<Dimension, number>> {
+    extends ICommonParams, Partial<Record<Dimension, number>> {
     sizes?: "published";
-    model?: "siri";
+    model?: Model;
   }
 
   /** A remote of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 
   /** What every remote takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a remote is made. Heights are measured up from its bottom edge. */
@@ -77,6 +90,12 @@ export namespace AutoMovieArchetypeRemote {
 
     /** The stroke of every key, of the thickness. */
     travel: number;
+
+    /** Room for a key behind it, in strokes, at least one. */
+    room: number;
+
+    /** A key's diameter, of its opening's. */
+    cap: number;
 
     /** The large button: its middle's height, and its diameter of the width. */
     button: { y: number; diameter: number };
@@ -96,9 +115,26 @@ export namespace AutoMovieArchetypeRemote {
     };
 
     /** How a hand holds it. */
-    hold: AutoMovieArchetypeDevice.IHold;
+    hold: AutoMovieArchetypePhone.IHold;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = REMOTE_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "case" | "face" | "button" | "key";
+
+  /** The authored colours of a remote whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = REMOTE_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HANDHELD_DEVICE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = REMOTE_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

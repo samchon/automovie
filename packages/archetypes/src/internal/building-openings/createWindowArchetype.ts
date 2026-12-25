@@ -4,13 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
 import { WINDOW_BUILD } from "./WINDOW_BUILD";
+import { WINDOW_SASHES } from "./WINDOW_SASHES";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
 import { declareWindow } from "./declareWindow";
 
-/** Declare a casement, hung or sliding window above its wall. */
+/** Declare a casement, hung or sliding window above its wall or in the hole of one. */
 export function createWindowArchetype(
   params: AutoMovieArchetypeWindow.IParams,
   seed?: number,
@@ -33,9 +35,17 @@ export function createWindowArchetype(
     ...params.build,
   };
   const { rail, handle } = build;
-  // Two sashes that share the opening have three rails across it.
-  const rails = (shared: AutoMovieArchetypeWindow.Kind): number =>
-    (params.kind === shared ? 3 : 2) * rail;
+  // The handle's band is a height over the floor, which a window in a hole does not know.
+  const walled: boolean = sillHeight !== undefined;
+  const bands = (kind: AutoMovieArchetypeWindow.Kind) =>
+    walled ? { bands: WINDOW_BANDS[kind] } : {};
+  const foot = walled ? { sillHeight: -1 } : {};
+  const shared = WINDOW_SASHES[params.kind];
+  // Two sashes that share a side of the opening have three rails along it.
+  const rails = (side: "width" | "height"): number =>
+    (shared === side ? 3 : 2) * rail;
+  // A sash that rises carries its handle on its bottom rail.
+  const onRail: boolean = shared === "height";
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension> = {
     family: "window",
     units: WINDOW_UNITS,
@@ -53,7 +63,7 @@ export function createWindowArchetype(
     limits: {
       width: {
         required: true,
-        minimum: rails("sliding"),
+        minimum: rails("width"),
         maximum: null,
         open: "minimum",
         unit: "m",
@@ -61,19 +71,18 @@ export function createWindowArchetype(
       },
       height: {
         required: true,
-        minimum: rails("hung"),
+        minimum: rails("height"),
         maximum: null,
         open: "minimum",
         unit: "m",
         source: "Opening height must exceed the sashes' rails",
       },
       sillHeight: {
-        required: true,
         minimum: 0,
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Positive authored sill height above the floor",
+        source: "A positive sill height above the floor",
       },
       mass: {
         required: true,
@@ -81,7 +90,7 @@ export function createWindowArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored window mass",
+        source: "A positive window mass",
       },
       fractureEnergy: {
         minimum: 0,
@@ -91,19 +100,22 @@ export function createWindowArchetype(
         source: "a pane breaks only under a positive impact energy",
       },
     },
+    ...(walled || onRail
+      ? {}
+      : { laws: { handleHeight: scaled(0.5, quantity("height")) } }),
     constraints: [
       // The handle's place is its author's height above the floor, as the sash's
-      // ends are. A hung sash carries its handle on its bottom rail instead.
-      ...(params.kind === "hung"
+      // ends are.
+      ...(onRail
         ? []
         : [
             {
-              terms: { handleHeight: 1, sillHeight: -1 },
+              terms: { handleHeight: 1, ...foot },
               minimum: handle.radius,
               reason: "The handle stands above the sill.",
             },
             {
-              terms: { handleHeight: 1, sillHeight: -1, height: -1 },
+              terms: { handleHeight: 1, ...foot, height: -1 },
               maximum: -handle.radius,
               reason: "The handle stands below the sash's top.",
             },
@@ -114,7 +126,7 @@ export function createWindowArchetype(
         value: params.kind,
         options: {
           casement: {
-            bands: WINDOW_BANDS.casement,
+            ...bands("casement"),
             limits: {
               swing: {
                 required: true,
@@ -127,7 +139,7 @@ export function createWindowArchetype(
             },
           },
           hung: {
-            bands: WINDOW_BANDS.hung,
+            ...bands("hung"),
             limits: {
               travel: {
                 required: true,
@@ -140,7 +152,7 @@ export function createWindowArchetype(
             },
           },
           sliding: {
-            bands: WINDOW_BANDS.sliding,
+            ...bands("sliding"),
             limits: {
               travel: {
                 required: true,
@@ -156,5 +168,5 @@ export function createWindowArchetype(
       },
     },
   };
-  return declareWindow(params, takeStatedSizes(draw), build);
+  return declareWindow(params, draw, build, shared);
 }

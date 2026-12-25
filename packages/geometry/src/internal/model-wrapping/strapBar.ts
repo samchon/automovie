@@ -1,10 +1,22 @@
-import type { IAutoMovieModelShapeStrap, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelShapeStrap,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
 import { facing } from "../rigid-transforms/transform/facing";
-import { addScaled, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  addScaled,
+  distance,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 
 /**
  * One straight bar of a strap. A round one has `+Y` along the run and `+X` out of the part, a
@@ -20,10 +32,18 @@ export function strapBar(
   const along: IAutoMovieVector3 = scale(subtract(b, a), 1 / run);
   const across: IAutoMovieVector3 = addScaled(out, along, -dot(out, along));
   const wide: number = length(across);
-  // Less than a millionth of a unit vector is the rounding of one along the run.
-  const up: IAutoMovieVector3 = wide > 1e-6 ? normalize(across) : perpendicularFrame(along).u;
+  // A direction along the run gives no side.
+  const up: IAutoMovieVector3 = wide > weldDistance(1)
+    ? normalize(across)
+    : perpendicularFrame(along).u;
   const middle: IAutoMovieVector3 = addScaled(a, along, run / 2);
   return "radius" in shape
-    ? primitiveForm({ type: "capsule", radius: shape.radius, height: run }, facing(middle, along, up))
-    : primitiveForm({ type: "box", width: run, height: shape.thickness, depth: shape.width }, facing(middle, up, along));
+    ? primitiveForm(
+        { type: "capsule", radius: shape.radius, height: run },
+        facing(middle, along, up),
+      )
+    : primitiveForm(
+        { type: "box", width: run, height: shape.thickness, depth: shape.width },
+        facing(middle, up, along),
+      );
 }

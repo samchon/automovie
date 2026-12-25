@@ -45,7 +45,15 @@ export function sumTriangleDipoles(
         out[o + 1]! += y;
         out[o + 2]! += z;
         for (let i = 0; i < 3; ++i)
-          out[o + 3 + i]! += area * (positions[a + i]! + positions[b + i]! + positions[c + i]!) / 3;
+          out[o +
+            3 +
+            i]! +=
+            area * (positions[a +
+            i]! +
+            positions[b +
+            i]! +
+            positions[c +
+            i]!) / 3;
       }
     for (let a = 0; a < 3; ++a) out[o + 3 + a]! /= areas[node]! || 1;
     const away = (at: Float64Array, from: number): number => {

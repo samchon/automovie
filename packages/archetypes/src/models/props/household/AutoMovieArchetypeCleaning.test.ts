@@ -4,15 +4,9 @@ import { describe, test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCleaning } from "./AutoMovieArchetypeCleaning";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeCleaning.test.ts",
-  line: 11,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeCleaning", (): void => {
   test("wipes with the underside: the face points down over the whole pad", (): void => {
@@ -21,8 +15,8 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeCleaning.create(
             kind === "sponge"
-              ? { location: LOCATION, ...ACCESSORY_INPUTS.cleaning.sponge }
-              : { location: LOCATION, kind },
+              ? { ...ACCESSORY_INPUTS.cleaning.sponge }
+              : { kind },
             4,
           ),
         ),
@@ -66,7 +60,6 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeCleaning.create(
             {
-              location: LOCATION,
               ...ACCESSORY_INPUTS.cleaning.sponge,
               squeeze: given,
             },
@@ -83,17 +76,14 @@ describe("AutoMovieArchetypeCleaning", (): void => {
     }
   });
 
-  test("pinches a cloth and squeezes a sponge through its thickness at mid-height", (): void => {
-    for (const [kind, grip] of [
-      ["cloth", "precision"],
-      ["sponge", "power"],
-    ] satisfies ["cloth" | "sponge", "precision" | "power"][]) {
+  test("holds a cloth and a sponge through the thickness at mid-height", (): void => {
+    for (const kind of ["cloth", "sponge"] as const) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeCleaning.create(
             kind === "sponge"
-              ? { location: LOCATION, ...ACCESSORY_INPUTS.cleaning.sponge }
-              : { location: LOCATION, kind },
+              ? { ...ACCESSORY_INPUTS.cleaning.sponge }
+              : { kind },
             1,
           ),
         ),
@@ -104,7 +94,6 @@ describe("AutoMovieArchetypeCleaning", (): void => {
       const y = archetypeExtent(reader, "y");
       const hold = publication.model.affordances.find(({ id }) => id === "grip");
       assert.ok(hold !== undefined);
-      assert.equal(hold.grip, grip);
       assert.ok(Math.abs(hold.frame.translation.y - y.size / 2) <= 1e-12);
       assert.ok(Math.abs((hold.aperture ?? 0) - y.size) <= 1e-12);
     }

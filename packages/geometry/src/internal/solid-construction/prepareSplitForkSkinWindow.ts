@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
+import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovieGeometryUnitStepOperations";
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 const smootherstepAcceleration = AutoMovieGeometryUnitStepOperations.smootherstepAcceleration;
 const smootherstepRate = AutoMovieGeometryUnitStepOperations.smootherstepRate;

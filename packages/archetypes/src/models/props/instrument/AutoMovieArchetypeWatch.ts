@@ -1,9 +1,16 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
+import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
+import { WATCH_COLORS } from "../../../internal/wearable-geometry/WATCH_COLORS";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
 
 /** Constructs a wristwatch, laid flat or closed round a wrist. */
@@ -36,7 +43,7 @@ export namespace AutoMovieArchetypeWatch {
   /**
    * Places:
    *
-   * - `hold`: the case, pinched across its width.
+   * - `grip`: the case, pinched across its width.
    * - `face`, `bezel`: the dial and the rim toward 12 o'clock.
    * - `wear`: the underside the wrist touches.
    * - `clasp`: the buckle, at the straight strap's end or under the closed one.
@@ -47,7 +54,7 @@ export namespace AutoMovieArchetypeWatch {
    */
   export type Affordance =
     | "face"
-    | "hold"
+    | "grip"
     | "wear"
     | "clasp"
     | "bezel"
@@ -62,13 +69,30 @@ export namespace AutoMovieArchetypeWatch {
    */
   export type Dimension = WornPropDrawDimension;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `case`: the case with its dial.
+   * - `strap`: the strap.
+   * - `buckle`: its buckle.
+   * - `crown`: the winding crown.
+   * - `hands`: the hands on the dial.
+   */
+  export type Colored = "case" | "strap" | "buckle" | "crown" | "hands";
+
+  /** The authored colors of a wristwatch whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = WATCH_COLORS;
+
   /** Source and measured dimensions shared by both strap forms. */
   export interface IBase {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wearable`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Strap thickness in metres. */
     thickness: number;
@@ -195,4 +219,12 @@ export namespace AutoMovieArchetypeWatch {
   export type IParams = (IFlat | IWorn) &
     (ICrowned | IUncrowned) &
     (IHanded | IUnhanded);
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WORN_PROP_DRAW_UNITS;
+
+  /** The published watch's case and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    WORN_PROP_DRAW_BANDS.watch;
 }

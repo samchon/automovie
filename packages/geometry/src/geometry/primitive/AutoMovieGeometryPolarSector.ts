@@ -1,4 +1,3 @@
-
 import { polarSectorFullnessAt } from "../../internal/polar-sector/polarSectorFullnessAt";
 import { readPolarSectorPoint } from "../../internal/polar-sector/readPolarSectorPoint";
 import { readPolarSectorRadius } from "../../internal/polar-sector/readPolarSectorRadius";

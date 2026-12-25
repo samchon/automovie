@@ -1,5 +1,11 @@
-import type { IAutoMovieExportRequest, IAutoMovieExportSource } from "../export";
-import type { IAutoMovieMeshMorphTarget, IAutoMovieMeshPartSkin, IAutoMovieMeshSkin } from "../model";
+import type {
+  IAutoMovieExportRequest,
+  IAutoMovieExportSource,
+} from "../export";
+import type {
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieMeshSkin,
+} from "../model";
 import type { IAutoMovieFilmDeliveryPlan } from "./IAutoMovieFilmDeliveryPlan";
 
 /**
@@ -48,7 +54,7 @@ export namespace IAutoMovieFilmDeliveryGeneration {
     readonly positions: Float32Array;
     readonly targets?: readonly IAutoMovieMeshMorphTarget[];
     /** Original influences on the same vertices before packing. */
-    readonly source: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin;
+    readonly source: IAutoMovieMeshSkin;
     /** Four joint slots per vertex in each destination set. */
     readonly indices: readonly (Uint8Array | Uint16Array)[];
     /** Four matching coefficients per vertex in each destination set. */

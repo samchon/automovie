@@ -1,9 +1,8 @@
-import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
-import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
-
-import { present } from "./present";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
+import * as AutoMovieGeometryLoftSectionConnectOperations from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
+import * as AutoMovieGeometryLoftSectionSourceOperations from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
+import { present } from "./present";
 
 const bounds = AutoMovieGeometryLoftSectionConnectOperations.bounds;
 const available = AutoMovieGeometryLoftSectionSourceOperations.regular;
@@ -31,10 +30,10 @@ export function regular(chain: IAutoMovieLoftChain): boolean {
       (a.sectionSource !== undefined || b.sectionSource !== undefined)
     )
       return false;
-    const legacy: boolean =
+    const basis: boolean =
       law?.kind === "basis" ||
       (law === undefined && chain.nativeSource === undefined);
-    if (legacy && (a.curvatures === undefined || b.curvatures === undefined))
+    if (basis && (a.curvatures === undefined || b.curvatures === undefined))
       return false;
   }
   return true;

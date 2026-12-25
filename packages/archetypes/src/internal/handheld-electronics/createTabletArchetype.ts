@@ -1,26 +1,26 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+
 import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { TABLET_BUILD } from "./TABLET_BUILD";
+import { TABLET_MODELS } from "./TABLET_MODELS";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const METAL = "#b4b8be";
+import { TABLET_COLORS } from "./TABLET_COLORS";
 
 /**
- * An upright tablet with its `screen` facing model `+Z`: a metal shell under one
+ * An upright tablet with its `face` toward model `+Z`: a metal shell under one
  * plate of glass, a bezel round the display, a power key in the top edge and a
  * lens on the back. What the display shows belongs to the renderer.
  */
@@ -30,6 +30,7 @@ export function createTabletArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTablet.Affordance, Dimension> {
   const build = { ...TABLET_BUILD, ...params.build };
   const { display, lens, topButton } = build;
+  const colors = { ...TABLET_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
@@ -48,8 +49,9 @@ export function createTabletArchetype(
       depth: scaled(topButton.depth, thickness),
       travel: scaled(topButton.travel, thickness),
     },
+    topButton,
     { depth: shell, z: shellZ },
-    { key: "#9ba0a7", plate: METAL },
+    { key: colors.key, plate: colors.shell },
   );
   const marks = [
     paintedMark<Dimension>(
@@ -59,9 +61,9 @@ export function createTabletArchetype(
       roundedOutline(
         scaled(display.width, width),
         scaled(display.height, height),
-        scaled(0.5 * build.corner, width),
+        scaled(display.corner, width),
       ),
-      "#0b1526",
+      colors.display,
     ),
     paintedMark<Dimension>(
       "lensGlass",
@@ -72,7 +74,7 @@ export function createTabletArchetype(
         x: scaled(-lens.x, width),
         y: scaled(lens.y - 0.5, height),
       }),
-      "#0a0f1c",
+      colors.lens,
     ),
   ];
   const pressed = {
@@ -85,10 +87,15 @@ export function createTabletArchetype(
     location: params.location,
     id: params.id ?? "device",
     name: "tablet",
-    draw: drawHandheldDevice("tablet", params, seed),
+    draw: drawHandheldDevice<AutoMovieArchetypeTablet.Dimension>("tablet", HANDHELD_DEVICE_UNITS, TABLET_MODELS, params, seed),
     parts: [
-      extrudedPart("body", deviceOutline(build.corner, { "y-max": key }), shell, METAL),
-      extrudedPart("glass", deviceOutline(build.corner), plate, "#17191d"),
+      extrudedPart(
+        "body",
+        deviceOutline(build.corner, { "y-max": key }),
+        shell,
+        colors.shell,
+      ),
+      extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass),
       ...key.parts,
       ...marks.map(({ part }) => part),
     ],
@@ -101,7 +108,9 @@ export function createTabletArchetype(
     joints: [
       {
         id: "topButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: pressed,
         travel: scaled(topButton.travel, thickness),
         carries: ["topKey"],
@@ -111,21 +120,17 @@ export function createTabletArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: middle },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: height,
       },
       {
-        id: "screen",
-        kind: "surface",
-        direction: "normal",
+        id: "face",
         at: {
           part: null,
           offset: { y: middle, z: face },
@@ -136,8 +141,6 @@ export function createTabletArchetype(
       },
       {
         id: "lens",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -149,8 +152,7 @@ export function createTabletArchetype(
         },
       },
       {
-        id: "topButtonPad",
-        kind: "surface",
+        id: "topButtonPush",
         at: pressed,
         rides: "topButton",
         width: scaled(topButton.length, width),
@@ -164,3 +166,5 @@ export function createTabletArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeTablet.Dimension;

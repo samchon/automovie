@@ -7,8 +7,11 @@ import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoM
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_UNITS } from "./SCARF_UNITS";
+import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
@@ -25,12 +28,15 @@ const PINCHES = [
   { id: "rightTail", x: 0, z: -0.5, out: { x: 0, y: 0, z: -1 } },
 ] as const;
 
-/** A woven strip lying flat, its width along X and its length along Z. */
+/**
+ * A woven strip lying flat, its width along X and its length along Z. A measured
+ * cloth is limp and free, so hands lay it round a neck by its ends.
+ */
 export function createFlatScarf(
   params: AutoMovieArchetypeScarf.IFlatParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { drape: _drape, location, id, ...fixed } = params;
+  const { drape: _drape, location, id, sheet, color = SCARF_LOOK.color, ...fixed } = params;
   const length = quantity("length");
   const width = quantity("width");
   const thickness = quantity("thickness");
@@ -50,18 +56,6 @@ export function createFlatScarf(
         thickness: "The weave has a thickness.",
         arealMass: "The cloth has a weight.",
       }),
-      constraints: [
-        {
-          terms: { length: 1, width: -2 },
-          minimum: 0,
-          reason: "A scarf is a long strip.",
-        },
-        {
-          terms: { width: 1, thickness: -4 },
-          minimum: 0,
-          reason: "The strip is wider than it is thick.",
-        },
-      ],
     },
     parts: [
       {
@@ -69,8 +63,9 @@ export function createFlatScarf(
         // single part called panel.
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#a33a3a",
-        surface: "fabric",
+        ...SCARF_LOOK,
+        color,
+        ...sheetOf(sheet, "z", ["wear"]),
       },
     ],
     connections: [
@@ -79,7 +74,6 @@ export function createFlatScarf(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "panel",
           align: { x: "center", y: "min", z: "center" },
@@ -90,7 +84,6 @@ export function createFlatScarf(
       ...PINCHES.map(
         ({ id, x, z, out }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: "panel",
@@ -98,11 +91,15 @@ export function createFlatScarf(
             offset: { x: scaled(x, width), z: scaled(z, length) },
             facing: { out, along: { x: out.z, y: 0, z: out.x } },
           },
-          grip: "precision",
           aperture: thickness,
         }),
       ),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftTail", "rightTail"],
+      ], "z"),
+    },
     physics: {
       massPer: {
         squareMetre: quantity("arealMass"),

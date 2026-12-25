@@ -6,7 +6,7 @@
  * inside the picture; finite coordinates remain the producer's obligation.
  */
 export interface IAutoMovieRasterLabel {
-  /** The text; characters outside the stamp's font draw blank. */
+  /** The text. A character that the stamp's font lacks is spelled as its code points. */
   text: string;
 
   /** Column of the box's top-left corner, in pixels from the left. */

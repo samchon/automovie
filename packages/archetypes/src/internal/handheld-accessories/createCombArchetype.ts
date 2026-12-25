@@ -1,22 +1,22 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { COMB_COLORS } from "./COMB_COLORS";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import { drawCareItem } from "./drawCareItem";
-
-type Dimension = AutoMovieArchetypeCareItem.Dimension;
 
 /** A pocket comb with its length along `+Z`, a spine over a row of teeth. */
 export function createCombArchetype(
   params: AutoMovieArchetypeComb.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeComb.Affordance, Dimension> {
+  const colors = { ...COMB_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
   const toothHeight = quantity<Dimension>("toothHeight");
@@ -34,7 +34,7 @@ export function createCombArchetype(
           height: difference(quantity("width"), toothHeight),
           depth: length,
         },
-        color: "#3a3a3a",
+        color: colors.spine,
       },
       {
         id: "tooth",
@@ -44,7 +44,7 @@ export function createCombArchetype(
           height: toothHeight,
           depth: toothWidth,
         },
-        color: "#4a4a4a",
+        color: colors.teeth,
       },
     ],
     repeats: [
@@ -74,20 +74,16 @@ export function createCombArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "spine",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "lateral",
         aperture: thickness,
         length,
       },
       {
         id: "face",
-        kind: "ledge",
-        direction: "normal",
         at: {
           part: null,
           offset: { z: scaled(0.5, length) },
@@ -103,3 +99,5 @@ export function createCombArchetype(
     },
   };
 }
+
+type Dimension = GroomingPropDrawDimension;

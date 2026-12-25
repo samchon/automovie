@@ -7,7 +7,6 @@ import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
-  IAutoMovieCompilerVerdict,
   IAutoMovieConstraintError,
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
@@ -25,21 +24,18 @@ import type {
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
   IAutoMovieInspectionCamera,
-  IAutoMovieMeasureRenderInventory,
   IAutoMovieMixFilmSound,
-  IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
-  IAutoMoviePerformanceReader,
   IAutoMoviePictureExposure,
   IAutoMoviePinholeCamera,
   IAutoMoviePlaybackEditorialMarker,
   IAutoMoviePoseKeypoint,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
-  IAutoMovieRenderInventory,
+  IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderTransitionSpan,
@@ -47,14 +43,12 @@ import type {
   IAutoMovieShotLightingInput,
   IAutoMovieShotReader,
   IAutoMovieStagedEvent,
+  IAutoMovieStagedGroup,
   IAutoMovieStagedMotion,
-  IAutoMovieResult,
   IAutoMovieTransition,
   IAutoMovieVector3,
 } from "..";
-
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
-import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 import type { IAutoMovieCompilerFilmBreakpoint } from "./IAutoMovieCompilerFilmBreakpoint";
 import type { IAutoMovieCompilerFilmClear } from "./IAutoMovieCompilerFilmClear";
 import type { IAutoMovieCompilerFilmFrameSample } from "./IAutoMovieCompilerFilmFrameSample";
@@ -64,43 +58,31 @@ import type { IAutoMovieCompilerFilmOverlap } from "./IAutoMovieCompilerFilmOver
 import type { IAutoMovieCompilerFilmRetainedPlay } from "./IAutoMovieCompilerFilmRetainedPlay";
 import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilmStartSample";
 import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
-import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
+import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
-/**
- * Each operation requests only its dependencies from the current source.
- *
- * @todo Waits for the engine's one declaration of a model by a registered
- *   generator, and its contacts that begin. Then those replace the human fields
- *   here.
- */
+/** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   /**
    * Find the spans in which a body of any kind stays still outside its declared
-   * holds, on the film clock.
+   * holds, on the clock of its staging.
    *
-   * A body is still while its joints move slower than a share of its own size
-   * per second. Whether a still span looks wrong is left to the editor. A body
-   * whose joints were not sampled is refused and never reported as moving.
-   *
-   * The bounds of a staged motion hold between two seconds too, so nothing that moves in
-   * it is missed.
+   * A body is still while its mass and its loose parts move slower than a share of its
+   * own size per second. The speeds are sampled at the frames of a film. Whether a still
+   * span looks wrong is left to the editor.
    */
   attention(
-    input: IAutoMovieCompilerFilm.IAttention | IAutoMovieCompilerFilm.IStagedAttention,
+    input: IAutoMovieCompilerFilm.IAttention,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Attribute frame costs to the displayed subject and its rendering passes.
-   * Preserve a partial inventory when uncertainty prevents a complete bound.
-   */
-  inventory(
-    input: IAutoMovieMeasureRenderInventory.IProps,
-  ): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, IAutoMovieRenderInventory | null>;
 
   readonly clock: IAutoMovieFilmFrameClock;
 
-  /** Resolve staged lights at a shot-local second, preserving independent writes on refusal. */
-  lighting(input: IAutoMovieShotLightingInput): IAutoMovieShotLightingInput.IResult;
+  /**
+   * Resolve staged lights at a shot-local second. A motion or a track that cannot be read
+   * is an error, and every other one is still written.
+   */
+  lighting(
+    input: IAutoMovieShotLightingInput,
+  ): IAutoMovieShotLightingInput.IResult;
 
   /** Admit stage membership once and read each completed stage by id. */
   buildup(
@@ -112,7 +94,10 @@ export interface IAutoMovieCompilerFilm {
     request: IAutoMovieClassifyPlaybackBoundary.IProps,
   ): IAutoMovieClassifyPlaybackBoundary.IResult;
 
-  /** Resolve the complete gate when omitted. Refuse reversed or out-of-gate edges. */
+  /**
+   * Resolve the complete gate when omitted. A window that reaches past the gate is cut
+   * to it and told in the warnings. Refuse one that leaves nothing of the gate.
+   */
   crop(
     crop?: IAutoMovieDeliveryCrop,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.ICrop, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -122,7 +107,7 @@ export interface IAutoMovieCompilerFilm {
     projection: IAutoMovieInspectionCamera.IProjectionIdentity,
   ): IAutoMovieResult<IAutoMoviePinholeCamera, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Project the performer's named joints through this view's actual shifted window. */
+  /** Project the links of a body through this view's actual shifted window. */
   keypoints(
     view: IAutoMovieFilmView,
     performer: string,
@@ -145,7 +130,10 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieSequenceDisplay, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** A standalone view. A push requiring a grid refuses without one. */
+  /**
+   * A standalone view. A push takes its samples from the grid. Without one, a finding
+   * tells it and the camera stands where it is intended.
+   */
   view(
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
     filmSecond: number,
@@ -167,7 +155,7 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.ISchedule, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve source cues, contacts and footfalls per play, including both blend sides. */
+  /** Resolve the declared events and those of the motion per play, including both blend sides. */
   events(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -180,7 +168,9 @@ export interface IAutoMovieCompilerFilm {
    * Report each unplaceable sound with its original constraint finding and
    * keep independent events. Reading the event timeline alone needs no mix.
    */
-  sound(production: IAutoMovieProductionReader): IAutoMovieMixFilmSound.IEventPreparation;
+  sound(
+    production: IAutoMovieProductionReader,
+  ): IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
    * Advance the transport. Commit only after placement succeeds.
@@ -195,7 +185,12 @@ export interface IAutoMovieCompilerFilm {
     elapsedWallSeconds: number,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IPlayback, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Refuse an invalid clock before reading cues. Preserve individual failures in order. */
+  /**
+   * Refuse an invalid clock before reading cues. Preserve individual failures in order.
+   *
+   * A gain or a pan past its range is taken at the end of the range, and the warnings of
+   * the cue tell it.
+   */
   audioStarts(
     clock: IAutoMovieCompilerFilm.ITransport,
     cues: readonly IAutoMovieCompilerFilm.ICue[],
@@ -206,7 +201,7 @@ export interface IAutoMovieCompilerFilm {
     null
   >;
 
-  /** Grade a shot or a particular play. Preserve sampled and continuous evidence. */
+  /** Grade a shot or a particular play at sampled frames. */
   inspect(
     request: IAutoMovieCompilerFilm.ICheck,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IReport, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -214,8 +209,9 @@ export interface IAutoMovieCompilerFilm {
   /**
    * Resolve a unique active play and side.
    *
-   * Use after for an interior instant. Refuse gaps, missing sides, inactive
-   * entries and ambiguous cuts or blends without an explicit selection.
+   * An interior instant has one sample, so before is read there as after and told in
+   * the warnings. Refuse gaps, inactive entries and ambiguous cuts or blends without
+   * an explicit selection.
    */
   anchor(
     occurrence: IAutoMovieCompilerFilm.IPlay | IAutoMovieFilmEntrySelection,
@@ -279,21 +275,24 @@ export interface IAutoMovieCompilerFilm {
 }
 
 export declare namespace IAutoMovieCompilerFilm {
-  /** A retained performance with the requested performers' keypoints. */
+  /** One body and seconds of the film. */
+  export interface ISpan {
+    /** Id of the body. */
+    readonly subject: string;
+    /** Film seconds. */
+    readonly start: number;
+    /** Film seconds, at or after the start. */
+    readonly end: number;
+  }
+
+  /** A compiled motion with the bodies to judge. */
   export interface IAttention {
-    readonly performance: IAutoMoviePerformanceReader;
+    readonly motion: IAutoMovieStagedMotion;
     readonly subjects: readonly string[];
     /** Film seconds to judge. Nothing in one shorter than `shortest` can be judged. */
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
-    readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];
-
-    /**
-     * Seconds between two observations, above zero. A motion that repeats
-     * exactly in this time reads as still, so give the period of the output
-     * frame where that matters. Omitted, 0.25.
-     */
-    readonly period?: number;
+    readonly holds?: readonly IAutoMovieCompilerFilm.ISpan[];
 
     /** Seconds of the shortest still span to report, above zero. Omitted, 1.5. */
     readonly shortest?: number;
@@ -307,13 +306,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly relativeSpeed?: number;
   }
 
-  /** A compiled motion with the bodies to judge. */
-  export interface IStagedAttention extends Omit<IAutoMovieCompilerFilm.IAttention, "performance" | "period"> {
-    readonly motion: IAutoMovieStagedMotion;
-  }
-
-  /** Nonblocking editorial observation for a single performer. */
-  export interface IAttentionSpan extends Readonly<IAutoMovieMotionHumanVerdicts.IActingSpan> {
+  /** A still span of one body, which blocks nothing. */
+  export interface IAttentionSpan extends IAutoMovieCompilerFilm.ISpan {
     /** World position in metres for the inspection marker. */
     readonly point: Readonly<IAutoMovieVector3>;
     /** Observed seconds. */
@@ -400,7 +394,7 @@ export declare namespace IAutoMovieCompilerFilm {
      * @exclusiveMinimum 0
      */
     readonly rate: number;
-    /** Linear gain. */
+    /** Linear gain, zero or more. */
     readonly gain: number;
     /**
      * Equal-power pan.
@@ -419,7 +413,10 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   /** An ended cue returns null. Missing or mismatched assets refuse only their cues. */
-  export interface IStart extends Pick<IAutoMovieCompilerFilm.ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
+  export interface IStart extends Pick<
+    IAutoMovieCompilerFilm.ICue,
+    "id" | "asset" | "digest" | "gain" | "pan"
+  > {
     /** Wall seconds until the start. */
     readonly delay: number;
     /** Offset and remaining duration in source seconds. */
@@ -472,8 +469,9 @@ export declare namespace IAutoMovieCompilerFilm {
     /** One gap or play, or all active entries and clips from the bottom to the top. */
     readonly entries: readonly [string, ...string[]];
     /**
-     * Weight of each entry in the finished picture, in the order of `entries`.
-     * Present when more than two plays overlap or a layer has an active clip.
+     * Weight of each entry in the finished picture, in the order of `entries`, as
+     * `IAutoMovieFilmStack.IShare.weight` states. Present when more than two plays
+     * overlap or a layer has an active clip.
      */
     readonly weights?: readonly number[];
     /** Source times per play. Empty for a gap. */
@@ -504,19 +502,14 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly productionSecond: number;
     /** Null for a subframe occurrence outside the encoded frame range. */
     readonly frame: number | null;
-    readonly action: IAutoMoviePerformanceReader.IEvent | null;
-    /** The originating track event, independent of any performer or action. */
-    readonly cue: IAutoMoviePerformanceReader.ICue | null;
-    /** Original touchdown, distinct from a shot event with the same id. */
-    readonly footfall: IAutoMoviePerformanceReader.IFootfall | null;
-    /** Physical occurrence before editing. Use shotSecond for shot-local windows. */
-    readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
-    /** The event of a compiled staging behind it. Null or absent for any other. */
+    /** The event of the motion behind it. Null or absent for any other. */
     readonly staged?: IAutoMovieStagedEvent | null;
+    /** The group of the staging that begins or ends. Null or absent for any other. */
+    readonly act?: IAutoMovieStagedGroup | null;
   }
 
   export interface ICheck {
-    readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure";
+    readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure" | "accuracy";
     /** A standalone shot uses film seconds. A play selects one entry on the edit clock. */
     readonly subject:
       | IAutoMovieFilmShotKey
@@ -536,16 +529,32 @@ export declare namespace IAutoMovieCompilerFilm {
       readonly limits: IAutoMoviePictureExposure.ILimits;
       readonly frames: readonly IAutoMovieCompilerFilm.IExposedFrame[];
     };
+    /**
+     * Read by `accuracy` only: whether the error that the staging lets count as met, such as a foot
+     * a little over its ground, could be seen where the target is nearest to the camera. One staging
+     * may pass in a wide shot and fail in a close one. Without it the check stays undecided.
+     */
+    readonly accuracy?: {
+      /**
+       * Lines of the picture.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly height: number;
+      /**
+       * Greatest error that may show, in pixels. From one half on it can change a pixel.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly pixels: number;
+    };
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
     /**
-     * Null requires continuous evidence.
-     *
-     * Otherwise both origin and interval use the subject's clock, including the
-     * phase of the selected play.
+     * The frames to judge, on the subject's clock with the phase of the selected play.
+     * Null takes those of the edit, or 24 a second for a shot alone.
      */
     readonly grid: IAutoMovieCompilerFilm.IGrid | null;
-    readonly representation: "proxy" | "display";
     /** Scoped visibility exceptions use the same clock as the half-open interval. */
     readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
@@ -568,15 +577,13 @@ export declare namespace IAutoMovieCompilerFilm {
 
   export interface IReport {
     readonly request: IAutoMovieCompilerFilm.ICheck;
-    readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
+    readonly verdict: IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
     /**
      * Intersect play frames with actual encoded indices.
      *
      * Retain a required off-grid start even if the span has no encoded frame.
      */
     readonly samples: readonly IAutoMovieCompilerFilm.ISample[];
-    /** Time domains on the film clock, with actual shapes and limit sides. */
-    readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
     readonly findings: readonly (
       | IAutoMovieCompilerLocated<IAutoMovieCameraError>
       | IAutoMovieCompilerFinding
@@ -596,14 +603,18 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
     /** The figures an `exposure` check decided on. */
     readonly exposure?: IAutoMoviePictureExposure;
+    /**
+     * The share of the points of the target that lie inside the picture, from 0 to 1,
+     * in a `framing` check. What hides them is not counted.
+     */
+    readonly framed?: number;
   }
 
-  /** Check the origin even for zero travel. Earlier uncertainty precludes a first hit. */
+  /** What a ball meets first on a straight way. The origin counts even for zero travel. */
   export type ISweep =
     | IAutoMovieCompilerFilmClear
     | IAutoMovieCompilerFilmOverlap
-    | IAutoMovieCompilerFilmHit
-    | IAutoMovieCompilerFilmUncertain;
+    | IAutoMovieCompilerFilmHit;
 
   export interface IAnchor extends IAutoMovieCompilerFilm.ISource {
     /** Preserve the version 1 entry index and shot-local sourceSeconds on disk. */

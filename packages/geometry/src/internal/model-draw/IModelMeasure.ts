@@ -6,4 +6,7 @@ export interface IModelMeasure {
    * in a sum.
    */
   readonly unit?: string;
+
+  /** Why the value is the nearest one and not the one asked for. */
+  readonly missed?: string;
 }

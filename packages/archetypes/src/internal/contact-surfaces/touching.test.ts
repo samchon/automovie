@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { sitting } from "./sitting";
 import { touching } from "./touching";
 
 type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
@@ -38,7 +39,7 @@ function reaches(surface: Site["surface"] | Joint["surface"]): readonly number[]
 }
 
 test("a handle touches along its length with half its thickness about it", (): void => {
-  const grip = { id: "grip", kind: "handle", symmetry: "none", at, length: 0.12 } as const;
+  const grip = { id: "grip", symmetry: "none", at, length: 0.12 } as const;
   assert.deepEqual(touched({ ...grip, aperture: 0.04 }).surface, { type: "span", length: 0.12, radius: 0.02 });
   assert.deepEqual(touched(grip).surface, { type: "span", length: 0.12 });
 });
@@ -46,59 +47,48 @@ test("a handle touches along its length with half its thickness about it", (): v
 test("a part gives its own thickness, and two ends give the length", (): void => {
   const to = { part: "far" } as const;
   assert.deepEqual(
-    touched({ id: "string", kind: "bar", symmetry: "round", at, to, aperture: { part: "string" } }).surface,
+    touched({ id: "string", symmetry: "round", at, to, aperture: { part: "string" } }).surface,
     { type: "span", length: { between: [at, to] }, radius: { part: "string" } },
   );
 });
 
 test("a face lies about its anchor and a seat behind its front edge", (): void => {
   const face = { id: "face", at, width: 0.4, depth: 0.2 } as const;
-  assert.deepEqual(touched({ ...face, kind: "surface" }).surface, { type: "rectangle", width: 0.4, depth: 0.2 });
-  assert.deepEqual(touched({ ...face, kind: "seat" }).surface, {
-    type: "patch",
-    outline: [{ x: -0.2, z: -0.2 }, { x: 0.2, z: -0.2 }, { x: 0.2, z: 0 }, { x: -0.2, z: 0 }],
-  });
+  assert.deepEqual(touched(face).surface, { type: "rectangle", width: 0.4, depth: 0.2 });
+  assert.deepEqual(sitting(face).surface.frame.position.z, -0.1);
 });
 
-test("a seat whose width a part gives lies behind its front edge too", (): void => {
+test("a seat keeps its surface where its author lists it", (): void => {
   const width = { part: "bench" } as const;
-  const { surface, surfaceFrame } = touched({ id: "bench", kind: "seat", at, width, depth: 0.3 });
-  assert.deepEqual(surface, { type: "rectangle", width, depth: 0.3 });
-  assert.deepEqual(surfaceFrame, {
-    position: { x: 0, y: 0, z: -0.15 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const { surface } = touched(sitting({ id: "bench", at, width, depth: 0.3 }));
+  assert.deepEqual(surface, {
+    type: "rectangle", width, depth: 0.3,
+    frame: { position: { x: 0, y: 0, z: -0.15 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
 });
 
 test("an opening stands on its lower edge, square to its way through", (): void => {
-  const { surface, surfaceFrame } = touched({ id: "way", kind: "aperture", at, width: 1, height: 2 });
-  assert.deepEqual(surface, { type: "rectangle", width: 1, depth: 2 });
-  assert.deepEqual(surfaceFrame?.position, { x: 0, y: 1, z: 0 });
+  const { surface } = touched({ id: "way", at, width: 1, height: 2 });
+  assert.ok(surface?.type === "rectangle" && surface.frame !== undefined);
+  assert.deepEqual([surface.width, surface.depth, surface.frame.position], [1, 2, { x: 0, y: 1, z: 0 }]);
   // The outward normal, +Y of the surface, runs along the way through, +Z of the opening.
-  assert.ok(surfaceFrame !== undefined);
-  const { x, y, z, w } = surfaceFrame.rotation;
+  const { x, y, z, w } = surface.frame.rotation;
   assert.ok(typeof x === "number" && typeof y === "number" && typeof z === "number" && typeof w === "number");
   assert.ok(Math.abs(2 * (y * z + w * x) - 1) <= 1e-15);
 });
 
-test("a round face keeps its radius at every corner and a wheel closes its rim", (): void => {
-  const faces = [
-    touched({ id: "bore", kind: "socket", at, radius: 0.03 }).surface,
-    pressed({ ...moves, id: "press", kind: "button", at, radius: 0.03 }).surface,
-  ];
-  for (const face of faces) {
-    const corners = reaches(face);
-    assert.ok(corners.length > 2);
-    for (const corner of corners) assert.ok(Math.abs(corner - 0.03) <= 1e-15);
-  }
-  const { surface } = pressed({ ...moves, id: "rim", kind: "wheel", at, radius: 0.2, aperture: 0.03 });
+test("a round face keeps its radius at every corner and a rim with a thickness is closed", (): void => {
+  const corners = reaches(touched({ id: "bore", at, radius: 0.03 }).surface);
+  assert.ok(corners.length > 2);
+  for (const corner of corners) assert.ok(Math.abs(corner - 0.03) <= 1e-15);
+  const { surface } = pressed({ ...moves, id: "rim", kind: "hinge", at, radius: 0.2, aperture: 0.03 });
   assert.ok(surface?.type === "line");
   assert.equal(surface.closed, true);
   assert.equal(surface.radius, 0.015);
 });
 
-test("a pedal is a rectangle about its middle", (): void => {
-  assert.deepEqual(pressed({ ...moves, id: "foot", kind: "pedal", at, width: 0.1, depth: 0.2 }).surface, {
+test("a tread is a rectangle about its middle", (): void => {
+  assert.deepEqual(pressed({ ...moves, id: "foot", kind: "slider", at, width: 0.1, depth: 0.2 }).surface, {
     type: "patch",
     outline: [{ x: -0.05, z: -0.1 }, { x: 0.05, z: -0.1 }, { x: 0.05, z: 0.1 }, { x: -0.05, z: 0.1 }],
   });
@@ -108,39 +98,38 @@ test("a size that depends on a dimension stays an expression of it", (): void =>
   const length = { dimension: "span" } as const;
   const radius = { dimension: "round" } as const;
   assert.deepEqual(
-    touched({ id: "grip", kind: "bar", symmetry: "round", at, length, radius }).surface,
+    touched({ id: "grip", symmetry: "round", at, length, radius }).surface,
     { type: "span", length, radius },
   );
 });
 
 test("only a round contact leaves a turn open", (): void => {
-  const bar = { id: "bar", kind: "bar", at, length: 1, aperture: 0.03 } as const;
+  const bar = { id: "bar", at, length: 1, aperture: 0.03 } as const;
   assert.deepEqual(touched({ ...bar, symmetry: "round" }).holds, { turnX: { type: "open" } });
   assert.equal(touched({ ...bar, symmetry: "half" }).holds, undefined);
   assert.equal(touched({ ...bar, symmetry: "none" }).holds, undefined);
   assert.deepEqual(
-    touched({ id: "top", kind: "surface", symmetry: "round", at, width: 1, depth: 1 }).holds,
+    touched({ id: "top", symmetry: "round", at, width: 1, depth: 1 }).holds,
     { turnY: { type: "open" } },
   );
 });
 
 test("what an author states stays, and stating it twice changes nothing", (): void => {
   const own: Site = {
-    id: "own", kind: "bar", symmetry: "round", at, length: 1, surface: { type: "point" },
+    id: "own", symmetry: "round", at, length: 1, surface: { type: "point" },
   };
   assert.deepEqual(touched(own), own);
-  const bar: Site = { id: "bar", kind: "bar", symmetry: "round", at, length: 1, aperture: 0.03 };
+  const bar: Site = { id: "bar", symmetry: "round", at, length: 1, aperture: 0.03 };
   assert.deepEqual(touched(touched(bar)), touched(bar));
 });
 
 test("a size that only the compiler measures leaves the surface unstated", (): void => {
   const sites: readonly Site[] = [
-    { id: "point", kind: "surface", at },
-    { id: "face", kind: "surface", at, outline: "face", width: 1, depth: 1 },
-    { id: "wall", kind: "handle", symmetry: "none", at, length: 1, aperture: { through: "rail" } },
-    { id: "bench", kind: "seat", at, width: 0.4, depth: { part: "bench" } },
+    { id: "point", at },
+    { id: "face", at, outline: "face", width: 1, depth: 1 },
+    { id: "wall", symmetry: "none", at, length: 1, aperture: { through: "rail" } },
   ];
   for (const site of touching(sites)) assert.equal(site.surface, undefined, site.id);
-  const plain: Joint = { ...moves, id: "press", kind: "button", at };
+  const plain: Joint = { ...moves, id: "press", kind: "slider", at };
   assert.deepEqual(pressed(plain), plain);
 });

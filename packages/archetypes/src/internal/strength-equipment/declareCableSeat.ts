@@ -9,9 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ICableMachineForm } from "./ICableMachineForm";
-
-type Affordance = AutoMovieArchetypeCableMachine.Affordance;
-type Dimension = AutoMovieArchetypeCableMachine.Dimension;
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The seat before a cable column, with the roller that holds the knees down or
@@ -21,9 +19,8 @@ type Dimension = AutoMovieArchetypeCableMachine.Dimension;
  */
 export function declareCableSeat(
   seat: AutoMovieArchetypeCableMachine.ISeat,
+  colors: Readonly<Record<AutoMovieArchetypeCableMachine.Colored, string>>,
 ): ICableMachineForm {
-  const STEEL = "#3a3d42";
-  const PAD = "#1f2124";
   const tube = quantity<Dimension>("tube");
   const height = quantity<Dimension>("seatHeight");
   const width = quantity<Dimension>("seatWidth");
@@ -46,16 +43,16 @@ export function declareCableSeat(
 
   return {
     parts: [
-      { id: "seat", color: PAD, shape: { type: "box", width, height: thickness, depth } },
+      { id: "seat", color: colors.pads, shape: { type: "box", width, height: thickness, depth } },
       {
-        id: "seat-post", color: STEEL,
+        id: "seat-post", color: colors.frame,
         shape: {
           type: "box", width: tube, depth: tube,
           height: difference(difference(height, thickness), tube),
         },
       },
       {
-        id: "seat-rail", color: STEEL,
+        id: "seat-rail", color: colors.frame,
         shape: {
           type: "box", width: tube, height: tube,
           depth: difference(scaled(-1, middle), scaled(0.5, tube)),
@@ -65,7 +62,7 @@ export function declareCableSeat(
         ? []
         : [
             {
-              id: "knee-roller", color: PAD,
+              id: "knee-roller", color: colors.pads,
               shape: {
                 type: "strut", radius: scaled(0.5, quantity<Dimension>("padDiameter")),
                 from: { part: null, offset: { x: scaled(-0.5, width), y: padY, z: padZ } },
@@ -73,7 +70,7 @@ export function declareCableSeat(
               },
             } satisfies ICableMachineForm.Node<IAutoMovieModelElement>,
             {
-              id: "knee-post", color: STEEL,
+              id: "knee-post", color: colors.frame,
               shape: {
                 type: "strut", radius: scaled(0.5, quantity<Dimension>("padPost")),
                 from: { part: null, offset: { y: tube, z: padZ } },
@@ -84,7 +81,7 @@ export function declareCableSeat(
       ...(plates === undefined
         ? []
         : feet.map(({ part }): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-            id: part, color: "#55595f", surface: "rubber",
+            id: part, color: colors.footplates, surface: "rubber",
             shape: {
               type: "box", width: plateWidth, height: plateLength,
               depth: quantity<Dimension>("plateThickness"),
@@ -111,19 +108,19 @@ export function declareCableSeat(
           }))),
     ],
     joints: [],
+    couplings: [],
     lines: [],
     sites: [
-      {
-        id: "seat", kind: "seat",
+      sitting({
+        id: "seat", 
         at: { part: "seat", align: { y: "max", z: "max" } },
-        width, depth, workingSeat: true,
-        ...(plates === undefined ? {} : { footrests: { left: "leftFoot", right: "rightFoot" } }),
-      },
+        width, depth,
+      }),
       ...(knees === undefined
         ? []
         : [{
             // The thighs press up against the roller's underside.
-            id: "kneeHold", kind: "bar", symmetry: "round", materialPart: "knee-roller",
+            id: "kneeHold", symmetry: "round", materialPart: "knee-roller",
             at: {
               part: null, offset: { y: padY, z: padZ },
               facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -133,8 +130,10 @@ export function declareCableSeat(
           } satisfies ICableMachineForm.Node<IAutoMovieModelSite<Affordance>>]),
       ...(plates === undefined
         ? []
-        : feet.map(({ id, part }): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
-            id, kind: "surface",
+        : feet.map((
+          { id, part },
+        ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
+            id, 
             at: {
               part, align: { z: "min" },
               facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
@@ -144,3 +143,6 @@ export function declareCableSeat(
     ],
   };
 }
+type Affordance = AutoMovieArchetypeCableMachine.Affordance;
+
+type Dimension = AutoMovieArchetypeCableMachine.Dimension;

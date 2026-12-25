@@ -1,7 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 
 /**
  * The site of a bar that stands upright, for a hand that comes from its own side with the thumb up.
@@ -11,6 +11,6 @@ import { turnedBy } from "../../../internal/test/staging/turnedBy";
  *
  * @param frame Middle of the thing, whose `+Y` is up.
  */
-export function upright(frame: IAutoMovieFrameReference, side: AutoMovieHumanSide = "right"): IAutoMovieFrameOffset {
+export function upright(frame: IAutoMovieFrameReference, side: AutoMovieBodySide = "right"): IAutoMovieFrameOffset {
   return shifted(frame, undefined, turnedBy("z", side === "right" ? 90 : -90));
 }

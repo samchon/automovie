@@ -15,6 +15,8 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
+import { PRAM_BUILD } from "./PRAM_BUILD";
+import { PRAM_COLORS } from "./PRAM_COLORS";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
 import { PRAM_UNITS } from "./PRAM_UNITS";
@@ -34,17 +36,8 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   maximum: null,
   open: "minimum",
   unit: "m",
-  source: "Authored pram bassinet or push-bar measurement in metres.",
+  source: "Pram bassinet or push-bar measurement in metres.",
 };
-
-/** Authored thickness of the brake's pedal, metres. */
-const PEDAL: number = 0.012;
-
-/** Authored room between a wheel and what stands beside or over it, metres. */
-const BESIDE: number = 0.005;
-
-/** Authored wall of a wheel's hub round its axle, metres. */
-const HUB: number = 0.008;
 
 /** Two sides, left at +X. */
 const SIDES = [
@@ -58,21 +51,20 @@ const ENDS = [
   { end: "back", edge: "min", sign: -1 },
 ] as const;
 
-const TUBE = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
-
 /**
  * A bassinet on a four-wheeled chassis, pushed by a bar at its back. Its front
  * wheels trail behind upright pins and turn to follow it, unless they are fixed.
  *
- * @todo The compiler has no running gear whose castors follow the way a pushed
- *   carrier goes, and no brake that holds a wheel: the swivels, and wheels whose
- *   brake is set, are left to a performance.
+ * Along the way of the pram each wheel rolls on its radius and each swivel turns
+ * its wheel behind the pin. The pressed pedal holds both rear wheels where they stand.
  */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
   const { brake } = params;
+  const colors = { ...PRAM_COLORS, ...params.colors };
+  const build = { ...PRAM_BUILD, ...params.build };
   const free: boolean = params.frontWheels !== "fixed";
   const width = quantity<Dim>("width");
   const depth = quantity<Dim>("depth");
@@ -82,8 +74,14 @@ export function createPramArchetype(
   const wall = quantity<Dim>("wall");
   const thickness = quantity<Dim>("wheelWidth");
 
-  const frontRadius: Bind<number> = scaled(0.5, quantity<Dim>("frontWheelDiameter"));
-  const rearRadius: Bind<number> = scaled(0.5, quantity<Dim>("rearWheelDiameter"));
+  const frontRadius: Bind<number> = scaled(
+    0.5,
+    quantity<Dim>("frontWheelDiameter"),
+  );
+  const rearRadius: Bind<number> = scaled(
+    0.5,
+    quantity<Dim>("rearWheelDiameter"),
+  );
   const gripRadius: Bind<number> = scaled(0.5, grip);
   // The whole length runs from the push bar's back over its reach, the bassinet
   // and the front wheels, whose axle lies under the bassinet's front.
@@ -96,13 +94,16 @@ export function createPramArchetype(
   // The bassinet's outside, as wide as between the wheels.
   const across: Bind<number> = difference(width, scaled(2, thickness));
   // From one leg's middle to the other's, each beside its wheel.
-  const barLength: Bind<number> = difference(across, sum(grip, 2 * BESIDE));
+  const barLength: Bind<number> = difference(across, sum(grip, 2 * build.beside));
   const middle: Bind<number> = scaled(0.5, difference(width, thickness));
   // A trailing wheel's crown passes over it to the pin it turns about.
-  const crown: Bind<number> = sum(scaled(2, frontRadius), sum(BESIDE, gripRadius));
+  const crown: Bind<number> = sum(
+    scaled(2, frontRadius),
+    sum(build.beside, gripRadius),
+  );
   const pin: Bind<number> = sum(ahead, quantity<Dim>("castorTrail"));
-  const head: Bind<number> = sum(crown, scaled(3, gripRadius));
-  const cloth = { color: "#3a4a6b", density: MATERIAL_DENSITIES.foamRubber };
+  const head: Bind<number> = sum(crown, scaled(build.head, gripRadius));
+  const cloth = { color: colors.cloth, density: MATERIAL_DENSITIES.foamRubber };
   const walls = declareTrayWalls<Dim>({
     floor: "bassinet",
     width: across,
@@ -111,7 +112,7 @@ export function createPramArchetype(
     wall,
     finish: cloth,
   });
-  const hood = declarePramHood(params.hood, across);
+  const hood = declarePramHood(params.hood, across, colors.hood);
   const wheels = ENDS.flatMap(({ end, sign: along }) =>
     SIDES.map(({ side, sign, swivel }) => {
       const radius = end === "front" ? frontRadius : rearRadius;
@@ -125,7 +126,6 @@ export function createPramArchetype(
         at,
         radius,
         rides: end === "front" && free ? swivel : null,
-        braked: end === "back" && brake !== undefined,
         wheel: declareSpokedWheel<Dim>({
           id: `${end}${side}Wheel`,
           at,
@@ -134,23 +134,37 @@ export function createPramArchetype(
             width: thickness,
             tyre: quantity<Dim>("tyreDepth"),
             rim: quantity<Dim>("wheelRim"),
-            hub: sum(gripRadius, HUB),
+            hub: sum(gripRadius, build.hub),
             hubLength: thickness,
             axle: gripRadius,
             spoke: scaled(0.5, quantity<Dim>("spokeDiameter")),
             spokes: params.spokes ?? 8,
           },
           finish: {
-            tyre: { color: "#1d1f22", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
-            rim: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
-            spoke: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
+            tyre: {
+              color: colors.tyres,
+              density: MATERIAL_DENSITIES.rubber,
+              surface: "rubber",
+            },
+            rim: { color: colors.wheels, density: MATERIAL_DENSITIES.nylon },
+            spoke: { color: colors.wheels, density: MATERIAL_DENSITIES.nylon },
           },
         }),
       };
     }),
   );
-  const bar = (id: string, from: Bar["from"], to: Bar["to"], color: string = TUBE.color): Bar => ({
-    id, radius: gripRadius, from, to, density: TUBE.density, color,
+  const bar = (
+    id: string,
+    from: Bar["from"],
+    to: Bar["to"],
+    color: string = colors.frame,
+  ): Bar => ({
+    id,
+    radius: gripRadius,
+    from,
+    to,
+    density: MATERIAL_DENSITIES.aluminium,
+    color,
   });
   const point = (x: Bind<number>, y: Bind<number>, z: Bind<number>) => ({
     part: null,
@@ -170,41 +184,48 @@ export function createPramArchetype(
         choices: { size: specimenChoice<Dim>(params.size, PRAM_BANDS, PRAM_UNITS) },
         limits: {
           wheelWidth: { ...POSITIVE_LENGTH, source: "Measure a wheel's thickness with its tyre." },
-          clearance: { ...POSITIVE_LENGTH, source: "Authored bassinet clearance above rear wheels." },
-          depth: { ...POSITIVE_LENGTH, source: "Authored bassinet depth." },
+          clearance: { ...POSITIVE_LENGTH, source: "Bassinet clearance above rear wheels." },
+          depth: { ...POSITIVE_LENGTH, source: "Bassinet depth." },
           floor: {
             ...POSITIVE_LENGTH,
             maximum: "depth",
             open: "both",
-            source: "Authored bassinet floor height inside depth.",
+            source: "Bassinet floor height inside depth.",
           },
           reach: {
             ...POSITIVE_LENGTH,
             maximum: "length",
             open: "both",
-            source: "Authored push-bar reach behind the bassinet.",
+            source: "Push-bar reach behind the bassinet.",
           },
-          grip: { ...POSITIVE_LENGTH, source: "Authored push-bar diameter." },
+          grip: { ...POSITIVE_LENGTH, source: "Push-bar diameter." },
         },
         constraints: [
           {
-            terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5, wall: -2.5 },
+            terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5, wall: -2 },
             minimum: 0,
             reason: "Bassinet interior must leave positive length ahead of the push bar.",
           },
           {
-            terms: { width: 1, wheelWidth: -2, grip: -1, wall: -2.5 },
+            terms: { width: 1, wheelWidth: -2, wall: -2 },
             minimum: 0,
             reason: "The bassinet's interior lies between the wheels.",
+          },
+          {
+            terms: { width: 1, wheelWidth: -2, grip: -1 },
+            minimum: 2 * build.beside,
+            reason: "The push bar runs from one of its rods to the other.",
           },
           {
             terms: { reach: 1, grip: 0.5, rearWheelDiameter: -0.5 },
             minimum: 0,
             reason: "The rear wheels stand under the push bar's reach.",
           },
-          ...(["frontWheelDiameter", "rearWheelDiameter"] as const).map((wheel) => ({
+          ...(["frontWheelDiameter", "rearWheelDiameter"] as const).map((
+            wheel,
+          ) => ({
             terms: { [wheel]: 0.5, tyreDepth: -1, wheelRim: -1, grip: -0.5 },
-            minimum: HUB,
+            minimum: build.hub,
             reason: "A wheel's spokes reach from its hub to its rim.",
           })),
           ...(free
@@ -213,7 +234,7 @@ export function createPramArchetype(
                   terms: {
                     rearWheelDiameter: 1, clearance: 1, frontWheelDiameter: -1, grip: -2,
                   },
-                  minimum: BESIDE,
+                  minimum: build.beside,
                   reason: "The front wheels turn about their pins under the bassinet.",
                 },
               ]
@@ -286,7 +307,7 @@ export function createPramArchetype(
           "bar",
           { part: "rightPushRod", align: { y: "max" } },
           { part: "leftPushRod", align: { y: "max" } },
-          "#2c2f33",
+          colors.handle,
         ),
       ]),
       ...(brake === undefined
@@ -297,15 +318,37 @@ export function createPramArchetype(
               shape: {
                 type: "box" as const,
                 width: brake.pedalWidth,
-                height: PEDAL,
+                height: build.pedal,
                 depth: brake.pedalLength,
               },
-              color: "#2c2f33",
+              color: colors.handle,
               density: MATERIAL_DENSITIES.nylon,
             },
           ]),
     ],
     repeats: wheels.flatMap(({ wheel }) => wheel.repeats),
+    // The tubes of the frame meet in their axes, and the push bar's rods in the tub's walls.
+    fits: [
+      ...wheels.flatMap(({ wheel }) => wheel.fits),
+      {
+        parts: ["bar", "leftPushRod", "rightPushRod", "leftWall", "rightWall", "backWall"],
+        depth: gripRadius,
+      },
+      ...ENDS.map(({ end }) => ({
+        parts: [
+          "bassinet",
+          ...(end === "back" || !free ? [`${end}Axle`] : []),
+          ...SIDES.map(({ side }) => `${end}${side}Leg`),
+        ],
+        depth: gripRadius,
+      })),
+      ...(free
+        ? SIDES.map(({ side }) => ({
+            parts: ["Leg", "Pin", "Crown", "Arm", "Stub"].map((part) => `front${side}${part}`),
+            depth: gripRadius,
+          }))
+        : []),
+    ],
     connections: [
       ...(brake === undefined
         ? []
@@ -332,13 +375,13 @@ export function createPramArchetype(
       ...hood.connections,
     ],
     joints: [
-      ...wheels.map(({ id, at, radius, rides, braked, wheel }) => ({
+      ...wheels.map(({ id, at, radius, rides, wheel }) => ({
         id: `${id}Spin` as const,
-        kind: "knob" as const,
+        kind: "hinge" as const,
         at,
         travel: 360,
         rollingRadius: radius,
-        ...(braked ? {} : { strength: FREE_AXLE }),
+        strength: FREE_AXLE,
         carries: wheel.moving,
         rides,
       })),
@@ -346,12 +389,12 @@ export function createPramArchetype(
         ? SIDES.map(({ side, sign, swivel }) => ({
             id: swivel,
             kind: "hinge" as const,
+            endless: true as const,
             at: {
               ...point(scaled(sign, middle), crown, pin),
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
             },
-            travel: 180,
-            reverse: 180,
+
             carries: [
               `front${side}Stub`, `front${side}Arm`, `front${side}Crown`, `front${side}Pin`,
             ],
@@ -386,7 +429,6 @@ export function createPramArchetype(
         : [
             {
               id: "brakePedal",
-              kind: "surface",
               at: {
                 part: "brakeLever",
                 align: { y: "max" },
@@ -398,7 +440,6 @@ export function createPramArchetype(
       {
         // Beside the middle, where a brake's pedal stands.
         id: "axleStep",
-        kind: "surface",
         at: {
           part: "backAxle",
           ...UPRIGHT,
@@ -406,17 +447,14 @@ export function createPramArchetype(
         },
       },
       {
-        id: "handle",
-        kind: "bar",
+        id: "grip",
         symmetry: "round",
         at: { part: "bar", ...UPRIGHT },
-        grip: "power",
         aperture: grip,
         length: barLength,
       },
       {
         id: "bassinet",
-        kind: "surface",
         at: { part: "bassinet", align: { y: "max" } },
         width: difference(across, scaled(2, wall)),
         depth: difference(bed, scaled(2, wall)),
@@ -436,6 +474,20 @@ export function createPramArchetype(
           { type: "apart", things: ["frontLeftWheel"], from: ["frontRightWheel"] },
         ]
       : [],
+    rig: {
+      couplings: [
+        ...hood.couplings,
+        ...(brake === undefined
+          ? []
+          : ["backLeftSpin", "backRightSpin"].map((spin) => ({
+              type: "latch" as const,
+              id: `${spin}Brake`,
+              locked: { of: spin },
+              by: { of: "brake" },
+              free: { least: 0, most: build.hold * brake.travel },
+            }))),
+      ],
+    },
     physics: { mass: quantity<Dim>("mass"), material: "composite", acoustic: "metal" },
   };
 }

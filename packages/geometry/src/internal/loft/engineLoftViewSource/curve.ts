@@ -1,7 +1,6 @@
-
-import { create } from "../../curve/engineViewOutline/create";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import { create } from "../../curve/engineViewOutline/create";
 
 /** Admit one outline curve, attaching its source identity to a failure. */
 export function curve(

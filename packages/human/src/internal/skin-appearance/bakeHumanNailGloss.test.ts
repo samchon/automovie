@@ -1,3 +1,4 @@
+import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import assert from "node:assert/strict";
 
 import { test } from "vitest";
@@ -30,7 +31,7 @@ test("a hollow of the skin loses oil and gains roughness by its depth, and a nai
   // Skin that stands out is smoother and oilier, and no value leaves its range.
   assert.deepEqual(bake(0, -0.1), [Math.round(255 * 0.5881), Math.round(255 * (0.5 + 0.1 * 0.4 * 0.24 / 0.1708))]);
   assert.deepEqual(bake(0, 9), [255, 0]);
-  assert.deepEqual(bake(1, 0.5), [Math.round(255 * 0.32), 255]);
+  assert.deepEqual(bake(1, 0.5), [Math.round(255 * HUMAN_GLOSS_ROUGHNESS.nail), 255]);
 });
 
 test("skin whose vertices are unevenly rough is so between them", (): void => {
@@ -49,7 +50,7 @@ test("the moist lips are smoother and reflect more than the skin round them", ()
   );
   for (let i: number = 0; i < 64; ++i) {
     const inside: boolean = i % 8 < 4;
-    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * 0.42) : 153);
+    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * HUMAN_GLOSS_ROUGHNESS.lip) : 153);
     assert.equal(gloss.strength[2 * i + 1], inside ? 204 : 128);
   }
 });
@@ -62,7 +63,7 @@ test("a nail's gloss ends where its reader ends it and not at its vertices", ():
   for (let i: number = 0; i < 64; ++i) {
     // The triangle spans two images, so its second corner has a quarter at the middle of a row.
     const inside: boolean = i % 8 < 4;
-    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * 0.32) : 153);
+    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * HUMAN_GLOSS_ROUGHNESS.nail) : 153);
     assert.equal(gloss.strength[2 * i + 1], inside ? 255 : 128);
   }
 });

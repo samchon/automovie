@@ -1,9 +1,11 @@
-import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
-import type { AutoMovieClinicalAxis, AutoMovieHumanoidBone } from "@automovie/interface";
-
-import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
+import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 
 /** Degrees by which the T-pose is turned about an axis where its clinical value is 0. */
-export function restAngle(bone: AutoMovieHumanoidBone, name: AutoMovieClinicalAxis): number {
-  return AutoMovieGeometryJointRomOperations.prepareToRigAngle(AutoMovieHumanoidRestFrame[bone]?.[name])(0)!;
+export function restAngle(
+  bone: string,
+  name: ClinicalAxis,
+): number {
+  const { sign = 1, neutral = 0 } = HUMANOID_REST_FRAMES[bone]?.[name] ?? {};
+  return (0 - neutral) / sign;
 }

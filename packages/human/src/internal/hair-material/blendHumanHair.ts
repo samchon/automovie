@@ -1,24 +1,36 @@
-import type { AutoMovieHumanHairColor, IAutoMovieColor } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieColor,
+} from "@automovie/interface";
 
-import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
+import type { HumanHairColor } from "./HumanHairColor";
 import type { IHumanHairBlend } from "./IHumanHairBlend";
-import type { IHumanHairMixture } from "./IHumanHairMixture";
+import type { IHumanHairPigment } from "./IHumanHairPigment";
 import { humanHairTint } from "./humanHairTint";
-import { shareHumanWhiteHair } from "./shareHumanWhiteHair";
+import { lightenHumanHair } from "./lightenHumanHair";
+import { resolveHumanHairPigment } from "./resolveHumanHairPigment";
 
 /**
- * Read how one person's strands differ in a mixture, null for a single colour.
+ * Read how the hairs of one head differ in colour, null where they do not.
  *
- * @param color Hair colour.
- * @param seed Appearance seed that draws the white share.
+ * @param color Authored colour.
+ * @param turn Change of a colour before it is drawn, none by default.
  */
-export function blendHumanHair(color: AutoMovieHumanHairColor, seed: number): IHumanHairBlend | null {
-  const mixture: IHumanHairMixture | undefined = HUMAN_HAIR_MIXTURES[color];
-  if (mixture === undefined) return null;
-  const base: IAutoMovieColor = humanHairTint(mixture.base);
-  const white: IAutoMovieColor = humanHairTint(mixture.white);
+export function blendHumanHair(
+  color: HumanHairColor,
+  turn: (color: IAutoMovieColor) => IAutoMovieColor = (own: IAutoMovieColor): IAutoMovieColor => own,
+): IHumanHairBlend | null {
+  const { base, white, dye }: IHumanHairPigment = resolveHumanHairPigment(color);
+  if (white === 0 && dye === null) return null;
+  const lightest: IAutoMovieColor = lightenHumanHair(color, turn);
+  const over = (own: IAutoMovieColor): AutoMovieVector3Tuple => {
+    const { r, g, b }: IAutoMovieColor = turn(own);
+    return [Math.min(1, r / lightest.r), Math.min(1, g / lightest.g), Math.min(1, b / lightest.b)];
+  };
   return {
-    share: shareHumanWhiteHair(mixture, seed),
-    pigment: [base.r / white.r, base.g / white.g, base.b / white.b],
+    share: white,
+    pigment: over(base),
+    white: over(humanHairTint("white")),
+    dye: dye === null ? null : { colour: over(dye.color), strength: dye.strength, from: dye.from, to: dye.to },
   };
 }

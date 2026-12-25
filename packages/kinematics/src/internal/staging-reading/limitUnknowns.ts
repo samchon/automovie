@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { ResolvedAtom } from "./ResolvedAtom";
 import { coordinateUnknowns } from "./coordinateUnknowns";
@@ -16,9 +19,17 @@ export function limitUnknowns(
   atoms: readonly ResolvedAtom[],
   may: ReadonlySet<number>,
 ): ReadonlySet<number> {
-  if (statement.type !== "goal" || (statement.by === undefined && statement.roots === undefined)) return may;
-  const named: Set<number> = new Set<number>(atoms.flatMap((atom): readonly number[] => {
-    if (atom.type === "coordinate" && atom.path[0] === "by") return coordinateUnknowns(staging, roots, atom.use);
+  if (
+    statement.type !== "goal" ||
+    (statement.by === undefined &&
+    statement.roots === undefined)
+  )
+    return may;
+  const named: Set<number> = new Set<number>(atoms.flatMap((
+    atom,
+  ): readonly number[] => {
+    if (atom.type === "coordinate" && atom.path[0] === "by")
+      return coordinateUnknowns(staging, roots, atom.use);
     return atom.type === "body" && atom.path[0] === "roots" ? [roots[atom.body]!] : [];
   }));
   const isRoot = (unknown: number): boolean => roots.includes(unknown);

@@ -1,4 +1,4 @@
-import type { IRigLayout } from "./IRigLayout";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
 /**
  * Find the last link that all links have in common which hold points of a loose part: what
@@ -7,7 +7,10 @@ import type { IRigLayout } from "./IRigLayout";
  * @returns The place of the link in the order, -1 when nothing holds the part, `null` when that
  *   cannot be told because of a fault that is named elsewhere.
  */
-export function findHoldingLink({ rig, names, links, places, whole }: IRigLayout, id: string): number | null {
+export function findHoldingLink(
+  { rig, names, links, places, whole }: Reading.IRigLayout,
+  id: string,
+): number | null {
   const found = names.frames.get(id);
   const part = found?.kind === "loose" ? rig.loose![found.index]! : null;
   if (whole === false || part === null || part.type === "joints") return null;

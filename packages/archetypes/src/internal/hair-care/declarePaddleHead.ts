@@ -2,11 +2,8 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
 import type { IHairbrushHead } from "./IHairbrushHead";
 import { declareHairbrushPin } from "./declareHairbrushPin";
-
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
 /**
  * A flat oval paddle whose bristles stand on a domed rubber cushion.
@@ -14,10 +11,12 @@ type Dimension = AutoMovieArchetypeHairCare.Dimension;
  * @param counts The number of bristles in each column across the cushion, from
  *   `-X` to `+X`; the columns share the cushion's width evenly.
  * @param form How the head is made.
+ * @param colors The brush's colors.
  */
 export function declarePaddleHead(
   counts: readonly number[],
   form: AutoMovieArchetypeHairCare.IPaddleBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHairCare.PaddleColored, string>>,
 ): IHairbrushHead {
   const columns = counts.map((count, index) => ({
     id: `bristle${index + 1}`,
@@ -39,10 +38,8 @@ export function declarePaddleHead(
   };
   const middle = sum<Dimension>(handleLength, scaled(0.5, headLength));
   const seat = sum<Dimension>(axis, scaled(0.5, headThickness));
-  const top = sum<Dimension>(
-    scaled(0.5, headThickness),
-    quantity<Dimension>("bristleLength"),
-  );
+  const dome = scaled<Dimension>(form.dome, headThickness);
+  const top = sum<Dimension>(dome, quantity<Dimension>("bristleLength"));
   return {
     butt: { part: null, offset: { y: axis } },
     neck: {
@@ -64,7 +61,7 @@ export function declarePaddleHead(
           ],
           depth: headThickness,
         },
-        color: form.headColor,
+        color: colors.head,
         surface: "plastic",
       },
       {
@@ -73,11 +70,11 @@ export function declarePaddleHead(
           type: "ellipsoid",
           radii: {
             x: scaled(form.cushion / 2, headWidth),
-            y: scaled(0.5, headThickness),
+            y: dome,
             z: scaled(form.cushion / 2, headLength),
           },
         },
-        color: form.cushionColor,
+        color: colors.cushion,
         surface: "rubber",
       },
       ...columns.map((column) =>
@@ -85,6 +82,7 @@ export function declarePaddleHead(
           column.id,
           { part: null },
           { part: null, offset: { y: top } },
+          colors.bristle,
         ),
       ),
     ],
@@ -110,8 +108,6 @@ export function declarePaddleHead(
     ],
     face: {
       id: "bristleFace",
-      kind: "surface",
-      direction: "normal",
       at: {
         part: "cushion",
         offset: { y: sum(top, quantity<Dimension>("bristleRadius")) },
@@ -121,3 +117,5 @@ export function declarePaddleHead(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeHairCare.Dimension;

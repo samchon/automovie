@@ -20,7 +20,7 @@ import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieAr
  *   the Kar 98k's 43.5 in, 23.4 in barrel and about 9 lb, an American assessment
  *   and not the maker's.
  */
-export const LONG_GUN_MODELS: typeof AutoMovieArchetypeLongGun.MODELS = {
+export const LONG_GUN_MODELS = {
   carbine: {
     r0977hb: { mass: 3.13 },
     r0979: { mass: 2.95 },
@@ -43,4 +43,13 @@ export const LONG_GUN_MODELS: typeof AutoMovieArchetypeLongGun.MODELS = {
       mass: 9 * AutoMovieArchetypeUnits.POUND,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeLongGun.Kind,
+      Readonly<
+        Record<string, Readonly<Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>>>>
+      >
+    >
+  >
+>;

@@ -1,50 +1,63 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
-import { CART_NAMES } from "./CART_NAMES";
-import { CART_RESTS } from "./CART_RESTS";
-import { CART_TOWED } from "../towing-geometry/CART_TOWED";
-import type { ICartForm } from "./ICartForm";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_UNITS } from "./CART_UNITS";
+import type { ICartDesign } from "./ICartDesign";
+import { paintSlots } from "./paintSlots";
 
 /**
- * A carrier of one kind, joined from the forms it is made of.
+ * A carrier joined from the forms it is made of.
  *
- * @todo A trolley and a wheelbarrow state no running gear. The compiler reads that
- *   of a steered, a tracked and a towed carrier, and none of one whose castors
- *   turn freely as it is pushed. Such a one states where these two roll.
+ * Along the way of any of them each wheel rolls on its radius, and a castor turns
+ * its wheel behind the pin.
  */
 export function declareCart(
-  kind: AutoMovieArchetypeCart.Kind,
+  design: ICartDesign,
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeCart.Dimension>,
-  forms: readonly ICartForm[],
+  seed: number | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const pushed = kind === "trolley" || kind === "wheelbarrow";
+  const { kind, build, limits, reference, catalogue } = design;
+  const { forms, constraints, laws, figures } = build;
   return {
     type: "model",
     id: params.id ?? "cart",
     location: params.location,
-    name: CART_NAMES[kind],
-    draw,
-    ...(pushed ? {} : { runningGear: CART_TOWED }),
-    parts: forms.flatMap((form) => form.parts),
+    name: design.name,
+    draw: withReference<AutoMovieArchetypeCart.Dimension>(
+      {
+        family: "cart",
+        units: CART_UNITS,
+        seed,
+        fixed: { ...params, ...figures },
+        limits: { ...limits, ...build.limits },
+        constraints,
+        ...(laws === undefined ? {} : { laws }),
+        choices: { kind: { value: kind, options: { [kind]: catalogue } } },
+      },
+      reference,
+    ),
+    parts: paintSlots(
+      forms.flatMap((form) => form.parts),
+      { ...CART_COLORS, ...params.colors },
+    ),
+    fits: forms.flatMap((form) => form.fits ?? []),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
+    rig: { couplings: forms.flatMap((form) => form.couplings ?? []) },
     sites: touching(forms.flatMap((form) => form.sites ?? [])),
     repeats: forms.flatMap((form) => form.repeats ?? []),
     relations: forms.flatMap((form) => form.relations ?? []),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",
-      acoustic: pushed ? "metal" : "wood",
-      ...CART_RESTS[kind],
+      acoustic: design.acoustic,
+      ...design.rests,
     },
   };
 }

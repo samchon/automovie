@@ -1,7 +1,10 @@
+import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { AutoMovieHumanIrisColor } from "../face/AutoMovieHumanIrisColor";
+import type { IAutoMovieHumanEyeAppearance } from "../face/IAutoMovieHumanEyeAppearance";
+import type { IAutoMovieHumanIris } from "../face/IAutoMovieHumanIris";
 
 /**
- * Constitutive skin pigmentation and iris colour.
+ * Constitutive pigmentation of the skin and the eyes.
  *
  * Skin colour is the layered absorption of melanin in the epidermis and
  * haemoglobin in the dermis, parameterised as volume fractions after the
@@ -39,6 +42,27 @@ export interface IAutoMovieHumanPigmentation {
    */
   haemoglobin: number;
 
-  /** Iris colour, the same for both eyes. */
-  iris: AutoMovieHumanIrisColor;
+  /**
+   * Thickness of the pigmented layer over the blood, millimetres; omitted, 0.06
+   * (Jacques 1998). Palms, soles and lips follow from it.
+   *
+   * @minimum 0.01
+   * @maximum 1
+   */
+  epidermisMm?: number;
+
+  /**
+   * Share of the blood that carries oxygen, dimensionless; omitted, 0.75 (Donner
+   * and Jensen 2006). A low share turns lips and nails blue.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  oxygenation?: number;
+
+  /** Colour of the irises, by a word or by its own colours. */
+  iris: AutoMovieHumanIrisColor | IAutoMovieHumanIris;
+
+  /** What each eye departs in from the usual one. An omitted side has the usual look. */
+  eyes?: Partial<IAutoMovieHumanPair<IAutoMovieHumanEyeAppearance>>;
 }

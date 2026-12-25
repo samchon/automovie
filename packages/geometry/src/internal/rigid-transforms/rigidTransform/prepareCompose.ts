@@ -7,6 +7,7 @@ import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometr
  * Prepare the placement in the world of frames given in a parent's frame:
  * `parent · local`.
  *
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): the product
  * @param parent The parent's world frame.
  * @returns A reader of the world frame of a frame `local` of the parent, its
  *   rotation renormalised.

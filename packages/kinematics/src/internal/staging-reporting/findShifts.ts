@@ -4,8 +4,8 @@ import type {
   IAutoMovieStagingOpponentStatement,
 } from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { statementInterval } from "../motion-measuring/statementInterval";
 import { statementBodies } from "./statementBodies";
 
 /**
@@ -16,18 +16,33 @@ import { statementBodies } from "./statementBodies";
  * part in.
  */
 export function findShifts(
-  { motion, schedule, staging }: IMeasureContext,
+  { schedule, staging }: IMeasureContext,
   number: number,
   { start, end }: IAutoMovieMotionInterval,
 ): readonly IAutoMovieStagingOpponentStatement[] {
   const named: readonly number[] = statementBodies(staging.statements[number]!);
-  const shifts = ({ bodies, statement, statements, ...one }: IAutoMovieResolvedStatement): boolean => {
-    if (statement.type !== "manner" || statement.shift === undefined) return false;
+  const shifts = (
+    { bodies, statement, statements, ...one }: IAutoMovieResolvedStatement,
+  ): boolean => {
+    if (statement.type !== "manner" || statement.shift === undefined)
+      return false;
     const { place, time } = statement.shift;
-    if (![time, place?.x, place?.y, place?.z].some((by) => by !== undefined && by !== 0)) return false;
-    if (statement.of === undefined ? !named.includes(bodies[0]!) : !statements.includes(number)) return false;
-    const during: IAutoMovieMotionInterval | null = statementInterval(one, schedule.seconds, motion.interval.end);
+    if (
+      ![time, place?.x, place?.y, place?.z].some((by) => by !== undefined && by !== 0)
+    )
+      return false;
+    if (
+      statement.of === undefined ? !named.includes(bodies[0]!) : !statements.includes(number)
+    )
+      return false;
+    const during: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      schedule,
+    );
     return during !== null && during.start <= end && during.end >= start;
   };
-  return staging.statements.filter(shifts).map(({ address }) => ({ type: "statement", statement: address }));
+  return staging.statements.filter(shifts).map(({ address }) => ({
+    type: "statement",
+    statement: address,
+  }));
 }

@@ -4,9 +4,6 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanPrunedMesh } from "./IHumanPrunedMesh";
 import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
 
@@ -21,8 +18,7 @@ import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
  * Intended for partial-body and garment-occluded skin culling alongside
  * `GarmentCoverageMask`.
  *
- * @reference GNM gnm/shape/gnm_xnp.py at 786bc242b0c37c40009c585baf5de4a3ee1c4539
- *   (Apache-2.0), `prune_vertices`, ported; https://github.com/google/GNM
+ * @reference [GNM](https://github.com/google/GNM): the pruning of vertices, ported
  *
  * @param mesh Immutable prepared skin mesh.
  * @param keepVertexMask Truthy/nonzero entry retains vertex `v`; falsy/zero prunes it.
@@ -33,15 +29,14 @@ export function pruneHumanSkinMeshVertices(
   keepVertexMask: ArrayLike<number | boolean>,
   coordinates?: ArrayLike<number>,
 ): IHumanPrunedMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
-  const positions: number[] | Float32Array = buffers?.positions ?? mesh.positions;
-  const normals: number[] | Float32Array | null = buffers?.normals ?? mesh.normals;
-  const uvs: number[] | Float32Array | null = buffers?.uvs ?? mesh.uvs;
-  const colors: number[] | Float32Array | undefined = buffers?.colors ?? mesh.colors;
+  const positions: number[] | Float32Array = mesh.positions;
+  const normals: number[] | Float32Array | null = mesh.normals;
+  const uvs: number[] | Float32Array | null = mesh.uvs;
+  const colors: number[] | Float32Array | undefined = mesh.colors;
   const relief: number[] | Float32Array | undefined =
-    buffers?.reliefWeights ?? mesh.reliefWeights;
+    mesh.reliefWeights;
   const indices: number[] | Uint16Array | Uint32Array | null =
-    buffers?.indices ?? mesh.indices;
+    mesh.indices;
 
   if (positions.length % 3 !== 0)
     throw new RangeError("pruneHumanSkinMeshVertices: positions must be triples.");
@@ -126,7 +121,9 @@ export function pruneHumanSkinMeshVertices(
   const prunedTargets: IAutoMovieMeshMorphTarget[] | undefined =
     mesh.targets === undefined
       ? undefined
-      : mesh.targets.map((morph: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget => {
+      : mesh.targets.map((
+        morph: IAutoMovieMeshMorphTarget,
+      ): IAutoMovieMeshMorphTarget => {
           const {
             indices: morphIndices,
             positions: deltas,
@@ -231,12 +228,12 @@ export function pruneHumanSkinMeshVertices(
         })();
 
   const prunedMesh: IAutoMovieMesh = {
-    positions: Array.isArray(prunedPositions) ? prunedPositions : [],
-    normals: Array.isArray(prunedNormals) ? prunedNormals : null,
-    uvs: Array.isArray(prunedUvs) ? prunedUvs : null,
-    indices: Array.isArray(prunedIndices) ? prunedIndices : null,
-    ...(Array.isArray(prunedColors) ? { colors: prunedColors } : {}),
-    ...(Array.isArray(prunedRelief) ? { reliefWeights: prunedRelief } : {}),
+    positions: prunedPositions,
+    normals: prunedNormals,
+    uvs: prunedUvs,
+    indices: prunedIndices,
+    ...(prunedColors === undefined ? {} : { colors: prunedColors }),
+    ...(prunedRelief === undefined ? {} : { reliefWeights: prunedRelief }),
     ...(mesh.physicalVertices === undefined
       ? {}
       : {
@@ -252,19 +249,6 @@ export function pruneHumanSkinMeshVertices(
     ...(prunedTargets === undefined ? {} : { targets: prunedTargets }),
     ...(prunedContact === undefined ? {} : { contact: prunedContact }),
   };
-
-  const typedBuffers: IPreparedMeshBuffers = {
-    ...(prunedPositions instanceof Float32Array ? { positions: prunedPositions } : {}),
-    ...(prunedNormals instanceof Float32Array ? { normals: prunedNormals } : {}),
-    ...(prunedUvs instanceof Float32Array ? { uvs: prunedUvs } : {}),
-    ...(prunedColors instanceof Float32Array ? { colors: prunedColors } : {}),
-    ...(prunedRelief instanceof Float32Array ? { reliefWeights: prunedRelief } : {}),
-    ...(prunedIndices instanceof Uint16Array || prunedIndices instanceof Uint32Array
-      ? { indices: prunedIndices }
-      : {}),
-  };
-  if (Object.keys(typedBuffers).length > 0)
-    attachPreparedMeshBuffers(prunedMesh, typedBuffers);
 
   return {
     mesh: prunedMesh,

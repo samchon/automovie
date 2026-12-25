@@ -1,10 +1,14 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryVector3 as Vector,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { assumeMass } from "../influence/assumeMass";
+import { readInner } from "../loose-simulation/readInner";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightCase } from "./IFlightCase";
 import { STATE } from "./STATE";
@@ -43,13 +47,24 @@ export function prepareFlightCase(
   if (near !== tolerance.distance || degrees !== tolerance.angle)
     report.tell("range", [tolerance.distance, tolerance.angle], "tolerances above 0", `Without an error that counts as met no search ends. ${near} metres and ${degrees} degrees are taken.`, "Give a distance and an angle above 0.");
 
-  const solids: readonly AutoMoviePhysicsFlight.ISolid[] = declared.map((one, solid) => {
-    const { response } = one;
-    if (!response || response === "sticks" || response.sliding === undefined || response.sliding <= response.friction) return one;
-    const { friction, sliding } = response;
-    report.tell("conflict", [solid, friction, sliding], "a friction in motion that is not above that at rest", `Solid ${solid} meets body ${given.body} with a friction of ${friction} at rest and of ${sliding} in motion, so it would let go and hold in turns. ${friction} counts for both.`, "Give the friction in motion a number that is at most that at rest.");
-    return { ...one, response: { ...response, sliding: friction } };
-  });
+  const solids: readonly AutoMoviePhysicsFlight.ISolid[] = declared.map(
+    (one, solid) => {
+      const { response } = one;
+      if (
+        !response || response === "sticks" || response.sliding === undefined || response.sliding <= response.friction
+      )
+        return one;
+      const { friction, sliding } = response;
+      report.tell(
+        "conflict",
+        [solid, friction, sliding],
+        "a friction in motion that is not above that at rest",
+        `Solid ${solid} meets body ${given.body} with a friction of ${friction} at rest and of ${sliding} in motion, so it would let go and hold in turns. ${friction} counts for both.`,
+        "Give the friction in motion a number that is at most that at rest.",
+      );
+      return { ...one, response: { ...response, sliding: friction } };
+    },
+  );
 
   const known: boolean = given.mass !== null && given.mass > 0;
   const mass: number = known ? given.mass! : assumeMass(given.solids);
@@ -66,12 +81,20 @@ export function prepareFlightCase(
   let weight: IAutoMovieVector3 = gravity;
   let reader: IFlightCase["outside"] = outside;
   if (outside) need("mass");
-  if (outside && outside.even && outside.limits.length === 0 && !outside.jumps.some((second) => second > from && second < to)) {
+  if (
+    outside &&
+    outside.even &&
+    outside.limits.length === 0 &&
+    !outside.jumps.some((
+    second,
+  ) => second > from && second < to)
+  ) {
     const state: Float64Array = new Float64Array(STATE);
     const force: Float64Array = new Float64Array(6);
     state[6] = 1;
     outside.read(from, state, force);
-    weight = Vector.addScaled(gravity, { x: force[0], y: force[1], z: force[2] }, 1 / mass);
+    weight =
+      Vector.addScaled(gravity, { x: force[0], y: force[1], z: force[2] }, 1 / mass);
     reader = null;
   }
 
@@ -83,12 +106,27 @@ export function prepareFlightCase(
   const greatest: number = Math.max(xx, yy, zz);
   const { links, read } = prepareLinks(report, given, solids);
   return {
-    report, number: given.body, body, mass, need, gravity: weight, outside: reader, solids, links,
-    meets: [...solids.keys()].filter((solid) => read[solid] && (solids[solid].response !== null || solids[solid].resists !== null)),
+    report,
+    number: given.body,
+    body,
+    mass,
+    need,
+    gravity: weight,
+    outside: reader,
+    solids,
+    links,
+    meets: [...solids.keys()].filter(
+      (solid) => read[solid] && (solids[solid].response !== null || solids[solid].resists !== null),
+    ),
     ball: round && only.kind === "sphere" ? only.radius : null,
-    equal: body.firm && [greatest - xx, greatest - yy, greatest - zz, Math.abs(yz), Math.abs(zx), Math.abs(xy)].every((one) => one <= ROUNDING * greatest),
-    distance: SHARE * near, angle: SHARE * Math3.radians(degrees),
-    near, close: Math3.radians(degrees),
+    thick: Math.max(near, ...(links?.cores[0] ?? []).map(readInner)),
+    equal: body.firm && [greatest - xx, greatest - yy, greatest - zz, Math.abs(yz), Math.abs(zx), Math.abs(xy)].every((
+      one,
+    ) => one <= ROUNDING * greatest),
+    distance: SHARE * near,
+    angle: SHARE * Math3.radians(degrees),
+    near,
+    close: Math3.radians(degrees),
   };
 }
 
@@ -98,13 +136,24 @@ function prepareLinks(
   { body, solids: own }: AutoMoviePhysicsFlight.IBody,
   solids: readonly AutoMoviePhysicsFlight.ISolid[],
 ): { readonly links: IFlightCase["links"]; readonly read: readonly boolean[] } {
-  if (own.length === 0 || solids.length === 0) return { links: null, read: solids.map(() => false) };
+  if (own.length === 0 || solids.length === 0)
+    return { links: null, read: solids.map(() => false) };
   const links: AutoMoviePhysicsClearancePreparing.IPrepared = report.take(
-    AutoMoviePhysicsClearancePreparing.prepare({ links: [own, ...solids.map(({ solid }) => [solid])].map((one) => ({ parent: -1, line: null, solids: one })) }),
+    AutoMoviePhysicsClearancePreparing.prepare({
+      links: [own, ...solids.map(({ solid }) => [solid])].map((one) => ({
+        parent: -1,
+        line: null,
+        solids: one,
+      })),
+    }),
   );
   const [moved, ...others] = links.links;
-  const read: readonly boolean[] = others.map((other) => moved.solids.length > 0 && other.solids.length > 0);
-  const lost: readonly number[] = [...solids.keys()].filter((solid) => !read[solid]);
+  const read: readonly boolean[] = others.map(
+    (other) => moved.solids.length > 0 && other.solids.length > 0,
+  );
+  const lost: readonly number[] = [...solids.keys()].filter(
+    (solid) => !read[solid],
+  );
   if (lost.length > 0)
     report.tell("missing", [body, ...lost], "solids with a face", `Between body ${body} and solid ${lost.join(", ")} one side has no triangle with an area, so there is nothing that could be met. The body is assumed to go through.`, "Give both sides a surface.");
   return { links, read };

@@ -1,17 +1,18 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
+import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
+import { KAYAK_COLORS } from "../../../internal/watercraft-geometry/KAYAK_COLORS";
 import { KAYAK_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
-import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
 
-/** The canonical producer and authoring contract for a kayak. */
+/** Declares a kayak with an open cockpit. */
 export namespace AutoMovieArchetypeKayak {
   /**
    * Build a sit-inside kayak with an open cockpit and footbraces on rails.
@@ -22,7 +23,7 @@ export namespace AutoMovieArchetypeKayak {
    * paddler's leg. The kayak has no rudder.
    *
    * The hull, the cockpit and the mass are the Pungo 120's until stated. Every
-   * other size is authored and may be stated too.
+   * other size is an estimate and may be stated too.
    *
    * @param params Source location, optional scene ID and any size, in metres,
    *   kilograms or degrees as listed in {@link UNITS}.
@@ -96,18 +97,21 @@ export namespace AutoMovieArchetypeKayak {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
   }
-  /** The authored size of each part whose maker publishes none. */
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     KAYAK_REFERENCE;
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KAYAK_UNITS;
   /** The Pungo 120's envelope, cockpit opening and bare hull mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     KAYAK_BANDS;
 
   /** How a kayak is made. A share is of the size that its text names. */
@@ -136,8 +140,6 @@ export namespace AutoMovieArchetypeKayak {
     /** The footbraces. */
     brace: IBrace;
 
-    /** The colours. */
-    paint: IPaint;
   }
 
   /** An end of the hull. */
@@ -218,15 +220,18 @@ export namespace AutoMovieArchetypeKayak {
     spare: number;
   }
 
-  /** The colours. */
-  export interface IPaint {
-    /** Of the hull and its decks. */
-    hull: string;
+  /**
+   * What has a color of its own: the `hull` with its decks, and the `fittings`,
+   * which are the cockpit's rim, the seat and the footbraces.
+   */
+  export type Colored = keyof typeof KAYAK_COLORS;
 
-    /** Of the cockpit's rim, the seat and the footbraces. */
-    fittings: string;
-  }
+  /** The authored colors of a kayak whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = KAYAK_COLORS;
 
-  /** The making of a kayak whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a kayak whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = KAYAK_BUILD;
 }

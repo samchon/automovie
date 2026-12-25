@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { EARBUDS_BUILDS } from "../../../internal/earbuds/EARBUDS_BUILDS";
+import { EARBUDS_COLORS } from "../../../internal/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
 import { createEarbud } from "../../../internal/earbuds/createEarbud";
 import { createEarbudCase } from "../../../internal/earbuds/createEarbudCase";
@@ -18,7 +20,7 @@ export namespace AutoMovieArchetypeEarbuds {
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -40,21 +42,21 @@ export namespace AutoMovieArchetypeEarbuds {
    * Places and controls:
    *
    * - `stemGrip`: a bud's pinch on the stem.
-   * - `earWear`: the face of the ear tip, toward the ear.
-   * - `touchTap`: a bud's outer face, tapped to pause.
+   * - `wear`: the face of the ear tip, toward the ear.
+   * - `touchPush`: a bud's outer face, tapped to pause.
    * - `caseGrip`: a case's pinch across its depth, from below.
    * - `lid`: a case's flip hinge at the back.
-   * - `lidPad`: the front of the lid, where a thumb pushes it open and shut.
+   * - `lidPush`: the front of the lid, where a thumb pushes it open and shut.
    * - `leftSlot`, `rightSlot`: the mouths of a case's two bud pockets, facing up,
    *   as deep as the pocket. A bud stands in one on its stem.
    */
   export type Affordance =
     | "stemGrip"
-    | "earWear"
-    | "touchTap"
+    | "wear"
+    | "touchPush"
     | "caseGrip"
     | "lid"
-    | "lidPad"
+    | "lidPush"
     | "leftSlot"
     | "rightSlot";
 
@@ -92,13 +94,16 @@ export namespace AutoMovieArchetypeEarbuds {
     side: "left" | "right";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `earbud`. */
     id?: string;
 
     /** What the bud is made to, over {@link BUILDS}. */
     build?: Partial<IBudBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BudColored, string>>>;
   }
 
   /** A charging case's parameters. */
@@ -107,13 +112,16 @@ export namespace AutoMovieArchetypeEarbuds {
     kind: "chargingCase";
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `earbudCase`. */
     id?: string;
 
     /** What the case is made to, over {@link BUILDS}. */
     build?: Partial<ICaseBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CaseColored, string>>>;
   }
 
   /** How a bud is made, in shares of its head's and its tip's radius. */
@@ -123,12 +131,6 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** The soft ear tip. */
     tip: ITip;
-
-    /** Color of the head and the stem, as `#rrggbb`. */
-    shellColor: string;
-
-    /** Color of the ear tip. */
-    tipColor: string;
   }
 
   /** An ear tip. */
@@ -154,11 +156,8 @@ export namespace AutoMovieArchetypeEarbuds {
     /** The bevelled corners, of the depth. */
     corner: number;
 
-    /** Color of the case and its lid, as `#rrggbb`. */
-    shellColor: string;
-
-    /** Color of the plate with the two pockets. */
-    deckColor: string;
+    /** The bevel of the hollow inside, of the one outside. */
+    innerCorner: number;
   }
 
   /** The build of each kind. */
@@ -167,8 +166,36 @@ export namespace AutoMovieArchetypeEarbuds {
     chargingCase: ICaseBuild;
   }
 
-  /** The builds whose author states none; all of it is authored. */
+  /** The builds whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = EARBUDS_BUILDS;
+
+  /**
+   * What of a bud has a color of its own:
+   *
+   * - `shell`: the head and the stem.
+   * - `tip`: the ear tip.
+   */
+  export type BudColored = "shell" | "tip";
+
+  /**
+   * What of a charging case has a color of its own:
+   *
+   * - `shell`: the case and its lid.
+   * - `deck`: the plate with the two pockets.
+   */
+  export type CaseColored = "shell" | "deck";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A bud. */
+    earbud: Readonly<Record<BudColored, string>>;
+
+    /** A charging case. */
+    chargingCase: Readonly<Record<CaseColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = EARBUDS_COLORS;
 
   /** Parameters of either kind. */
   export type IParams = IEarbudParams | ICaseParams;
@@ -177,23 +204,23 @@ export namespace AutoMovieArchetypeEarbuds {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     EARBUDS_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { earbud: {}, chargingCase: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured specimen. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * specimen. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: {
     readonly earbud: Omit<
       IEarbudParams,
-      "kind" | "location" | "id" | "side" | "build"
+      "kind" | "location" | "id" | "side" | "build" | "colors"
     >;
     readonly chargingCase: Omit<
       ICaseParams,
-      "kind" | "location" | "id" | "build"
+      "kind" | "location" | "id" | "build" | "colors"
     >;
   } = {
     earbud: {
@@ -213,4 +240,12 @@ export namespace AutoMovieArchetypeEarbuds {
       mass: 0.045,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      earbud: true,
+      chargingCase: true,
+    }),
+  } as const;
 }

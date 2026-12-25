@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -9,21 +12,29 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
-import type { FINGERS } from "./FINGERS";
+import type { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { inclined } from "./inclined";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
+import { metBy } from "./metBy";
 
 /**
  * Balls that a person throws and catches. All places are those of whoever acts, as `bodyWish`
@@ -36,6 +47,9 @@ export namespace ballAct {
   /** Metres from the middle of a ball to its skin, inside what its rule allows. */
   export const RADIUS = { basketball: 0.121, volleyball: 0.105, football: 0.11, handball: 0.094, tennis: 0.0335, baseball: 0.0368, golf: 0.0213, squash: 0.02, tableTennis: 0.02, padel: 0.0328 } as const satisfies Partial<Record<AutoMovieArchetypeBall.Kind, number>>;
 
+  /** The ball stays on the ground where it meets it. */
+  export const LANDS: IAutoMovieStagingStatement = metBy(["ball"], ["ground"], { type: "solid" });
+
   /** A ball without a place of its own. What holds it places it. */
   export function ball(kind: IKind, id: string = "ball"): IPlacedModel {
     return inHand.placed(flying(kind, ORIGIN, undefined, id));
@@ -44,7 +58,7 @@ export namespace ballAct {
   /** A ball whose middle is at a place of the world, and the speed that it has there. */
   export function flying(kind: IKind, { x, y, z }: IAutoMovieVector3, linear?: IAutoMovieVector3, id: string = "ball"): IPlacedModel {
     const { body, ...placed } = placeModel({
-      declaration: AutoMovieArchetypeBall.create({ location: here(), id, kind, grip: kind === "basketball" || kind === "football" || kind === "volleyball" ? "two-hand" : "power" }, 1), at: { x, y: y - RADIUS[kind], z },
+      declaration: AutoMovieArchetypeBall.create({ location: here(), id, kind }, 1), at: { x, y: y - RADIUS[kind], z },
     });
     const { start } = body;
     return { ...placed, body: start === undefined || linear === undefined ? body : { ...body, start: { ...start, velocity: { linear } } } };
@@ -52,13 +66,13 @@ export namespace ballAct {
 
   /** A ball in the air from the first second on, whose middle is at a place of the world with a speed after so many seconds. */
   export function coming(kind: IKind, { x, y, z }: IAutoMovieVector3, speed: IAutoMovieVector3, seconds: number): IPlacedModel {
-    const falls: number = 9.81 * seconds;
+    const falls: number = STAGE_GRAVITY * seconds;
     return flying(kind, { x: x - speed.x * seconds, y: y - speed.y * seconds - (falls * seconds) / 2, z: z - speed.z * seconds }, { ...speed, y: speed.y + falls });
   }
 
   /** A hand on a ball. */
   export interface IHand {
-    readonly side: AutoMovieHumanSide;
+    readonly side: AutoMovieBodySide;
 
     /** Direction from the middle of the ball to the palm. */
     readonly lies: IAutoMovieVector3;
@@ -117,14 +131,14 @@ export namespace ballAct {
 
   /** Throw a ball and open the hands: `turn`, `release`, `finish`, `end`, and `arrival` where it reaches a place. */
   export function throws({
-    id = "throw", person = "a", from = at(STAGE_START.id, 0.3), kind, ball: thing = "ball", hands, held = false, guides = [], release, back, leaves, preparation, delivery, finish = 0.35, chest, returns = 0,
+    id = "throw", person = "a", from = BEGIN, kind, ball: thing = "ball", hands, held = false, guides = [], release, back, leaves, preparation, delivery, finish = 0.35, chest, returns = 0,
   }: IThrow): readonly IAutoMovieStagingStatement[] {
     const place = { ball: thing, person, radius: RADIUS[kind] };
     const [first, ...others] = [...hands, ...guides].flatMap(({ side }) => digitBends(person, side, "eased"));
     const [begin, turn, gone] = [from, at(`${id}/turn`), at(`${id}/release`)];
     return [
       AutoMovieMotionThrowing.throwObject({
-        id, location: here(), from, thrown: onPart(thing, "grip"), grips: held ? [] : hands.map((hand) => grip(hand, place)), windup: { type: "place", release: bodyWish.spot(person, release), turn: back },
+        id, location: here(), from, thrown: onPart(thing, "grip"), grips: held ? [] : hands.map((hand) => grip(hand, place)), windup: { type: "place", release: bodyWish.spot(person, release), turn: limbs.metres(back, person) },
         leaves: "speed" in leaves
           ? { type: "speed", in: bodyWish.spot(person, release), velocity: { linear: leaves.speed }, speedTolerance: 0.3 }
           : { type: "place", target: leaves.target, arrives: leaves.arrives },
@@ -193,8 +207,8 @@ export namespace ballAct {
 
   /** A speed ahead that rises by so many degrees. */
   export function aimedUp(speed: number, degrees: number): IAutoMovieVector3 {
-    const angle: number = (degrees * Math.PI) / 180;
-    return { x: 0, y: speed * Math.sin(angle), z: speed * Math.cos(angle) };
+    const { y, z } = inclined(AXES.ahead, AXES.up, degrees);
+    return { x: 0, y: speed * y, z: speed * z };
   }
 
   /** The ball leaves a throw as many degrees over the level as asked: the moment `<id> soon` a twentieth of a second later. */
@@ -203,15 +217,15 @@ export namespace ballAct {
     const moment = `${id} soon`;
     const [fast, falls] = [Math.tan((degrees * Math.PI) / 180), 0.02];
     return [
-      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, seen.AHEAD),
-      seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, seen.UP),
+      { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, AXES.ahead),
+      seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, AXES.up),
     ];
   }
 
   /** A palm hangs beside the hips again, where the person now is. */
-  export function hangs(person: string, side: AutoMovieHumanSide, ahead: number, arrives: number = 0.6): AutoMovieMotionReach.IThrough.IPlace {
+  export function hangs(person: string, side: AutoMovieBodySide, ahead: number, arrives: number = 0.6): AutoMovieMotionReach.IThrough.IPlace {
     return ahead === 0 ? goesHome({ person, side, arrives })
-      : { end: onPart(person, `${side}Palm`), target: bodyWish.spot(person, { x: side === "left" ? 0.24 : -0.24, y: 0.82, z: ahead + 0.05 }), arrives, stance: UNSTATED };
+      : { end: onPart(person, `${side}Palm`), target: bodyWish.spot(person, { x: 0.24 * outOf(side), y: 0.82, z: ahead + 0.05 }), arrives, stance: UNSTATED };
   }
 
   /** The digits of a hand round a ball until it leaves. The throw opens them. */
@@ -225,9 +239,6 @@ export namespace ballAct {
   }
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const ZERO = { type: "held", value: 0 } as const;
-const about = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 const MIDDLE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
-const LIES: IAutoMovieDirections = { ...MIDDLE, turnX: about(10), turnY: { type: "open" }, turnZ: about(10) };
-const LEVEL: IAutoMovieDirections = { turnX: about(10), turnY: about(10), turnZ: about(10) };
+const LIES: IAutoMovieDirections = { ...MIDDLE, turnX: bounded(10), turnY: OPEN, turnZ: bounded(10) };
+const LEVEL: IAutoMovieDirections = { turnX: bounded(10), turnY: bounded(10), turnZ: bounded(10) };

@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment, IAutoMovieStagingAddress } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import { isSameStatement } from "./isSameStatement";
 

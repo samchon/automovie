@@ -1,8 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieRestFrame,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieSkinRig } from "@automovie/interface";
 
 import type { IAutoMovieRenderShapeDiagnostics } from "../inspection/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../skeletal/IAutoMovieRenderShapeMorphDelta";
@@ -13,9 +9,8 @@ import type { IAutoMovieRenderShapeMorphDelta } from "../skeletal/IAutoMovieRend
  * while a slider drags (#5154).
  *
  * Vertex connectivity, skin indices and weights, UVs and the list of morph
- * targets stay fixed; rest positions, rest normals, bone rest frames,
- * clinical rest frames and optional tangent-frame transported morph deltas
- * update in place. The first update detaches each rewritten piece from the
+ * targets stay fixed; rest positions, rest normals, the rig and optional
+ * tangent-frame transported morph deltas update in place. The first update detaches each rewritten piece from the
  * shared template geometry (and its mutable CSR morph delta textures when
  * `morphDeltas` is supplied), so sibling instances keep the prepared
  * template's shape. Later updates overwrite those owned buffers in place with
@@ -23,7 +18,7 @@ import type { IAutoMovieRenderShapeMorphDelta } from "../skeletal/IAutoMovieRend
  *
  * Contact and strain projectors refresh lazily on the next `applyPose` from
  * the instance's updated rest positions, rest normals, transported morph
- * deltas and patched bone rest transforms without mutating the shared
+ * deltas and rig without mutating the shared
  * template. Implicit contact reuses the template's pre-sampled HRBF voxel
  * grids through closed-form bone-local scaling and rigid carrier transport
  * rather than re-baking HRBF fields during a drag; an exact HRBF re-bake
@@ -50,27 +45,13 @@ export interface IAutoMovieRenderShapeUpdate {
   readonly normals?: ReadonlyMap<string, ArrayLike<number>>;
 
   /**
-   * New rest local transforms by humanoid bone. A listed bone's rest
-   * translation persists on its live bone and every skeleton binding it
-   * refreshes its inverse binds, the stretch conjugation of helper bones
-   * included; rest scale stays ignored, as the rig convention pins. The pose
-   * writer rebinds over the patched skeleton definition so resolved joint
-   * centres follow the new rests, while the live articulation and expression
-   * weights carry over until the next `applyPose`. Bones not listed keep
-   * their built rest frames.
+   * The whole rig of the new shape, with the same links on the same parents as before. Each
+   * link moves to its new rest place, every skeleton that binds it refreshes its inverse
+   * binds, and the next `applyPose` reads the new rig, while the live turns and expression
+   * weights carry over until then. The instance keeps the object that is given, so give a new
+   * one for each shape. Absent, the rig stays.
    */
-  readonly restTransforms?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieTransform>
-  >;
-
-  /**
-   * Optional updated clinical rest frames (e.g. neutral arm abduction or elbow
-   * flexion offsets derived from new limb proportions) forwarded to the
-   * rebound pose writer.
-   */
-  readonly restFrames?: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
-  >;
+  readonly rig?: IAutoMovieSkinRig;
 
   /**
    * Optional tangent-frame transported morph target deltas by part id. On

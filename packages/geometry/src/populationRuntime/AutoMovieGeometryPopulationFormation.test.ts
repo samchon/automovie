@@ -1,147 +1,8 @@
 import assert from "node:assert/strict";
-import { nclose, vclose } from "@automovie/config";
-import { IAutoMovieFormationDesign, IAutoMovieFormationMotion, type IAutoMovieFormationPlacement, type IAutoMovieFormationSlotMotion, type IAutoMovieFormationSlotPlacement, type IAutoMovieFormationStageMarkSet, type IAutoMovieSampledFormationMotion, IAutoMovieVector3, type IAutoMovieWorldSurface } from "@automovie/interface";
+import { namedFacts, nclose, vclose } from "@automovie/config";
+import { IAutoMoviePopulationDesign, IAutoMovieFormationMotion, type IAutoMoviePopulationPlacement, type IAutoMovieFormationSlotMotion, type IAutoMovieFormationSlotPlacement, type IAutoMovieFormationStageMarkSet, type IAutoMovieSampledFormationMotion, IAutoMovieVector3, type IAutoMovieWorldSurface } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
-import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
 import { AutoMovieGeometryPopulationFormation } from "./AutoMovieGeometryPopulationFormation";
-
-describe("AutoMovieGeometryPopulationFormation.formationSlotRecord", (): void => {
-  const UNIT: Parameters<
-    typeof AutoMovieGeometryPopulationFormation.formationSlotRecord
-  >[0] = {
-    id: "levy",
-    model: "member",
-    facingDeg: 30,
-    seed: 42,
-  };
-
-  const AT: IAutoMovieVector3 = { x: 1, y: 2.5, z: -3 };
-
-  /**
-   * One formation slot regenerates to the member record its identity law names.
-   *
-   * Literal node names and carried actor, model, heading and position are checked
-   * separately from phase. The phase checks repeatability, selected seed/slot
-   * differences and invariance under other record edits; they do not reconstruct
-   * the kernel's seeded numeric value.
-   *
-   * Scenarios:
-   *
-   * 1. An anonymous slot is named by the formation id and six-digit slot and carries
-   *    the base model, heading, supplied position and phase observed for the same
-   *    slot and seed.
-   * 2. The same slot with an actor is named by that actor and keeps the same phase.
-   * 3. Slot 0 pads to six digits and slot 1234567 keeps all seven.
-   * 4. The selected neighbouring slot and changed seed draw different phases, while
-   *    another actor, position, model or heading at the same slot and seed leaves
-   *    the phase unchanged within [0, 1).
-   */
-  test("one formation slot regenerates to the member record its identity law names", (): void => {
-    const phase: number = AutoMovieGeometryPopulationFormation.formationSlotRecord(
-      UNIT,
-      7,
-      {
-        actor: null,
-        position: AT,
-      },
-    ).motionPhase;
-    assert.ok(test12ValuesClose(
-        AutoMovieGeometryPopulationFormation.formationSlotRecord(UNIT, 7, {
-          actor: null,
-          position: AT,
-        }),
-        {
-          slot: 7,
-          node: "formation:levy:slot:000007",
-          actor: null,
-          model: "member",
-          position: { x: 1, y: 2.5, z: -3 },
-          facingDeg: 30,
-          motionPhase: phase,
-        },
-      ), "an anonymous slot is named by its formation and slot");
-    assert.ok(test12ValuesClose(
-        AutoMovieGeometryPopulationFormation.formationSlotRecord(UNIT, 7, {
-          actor: "captain",
-          position: AT,
-        }),
-        {
-          slot: 7,
-          node: "captain",
-          actor: "captain",
-          model: "member",
-          position: { x: 1, y: 2.5, z: -3 },
-          facingDeg: 30,
-          motionPhase: phase,
-        },
-      ), "a hero slot is named by its actor and keeps the slot's phase");
-
-    function recordPhase(
-      unit: typeof UNIT,
-      slot: number,
-      member: { actor: string | null; position: typeof AT },
-    ): number {
-      return AutoMovieGeometryPopulationFormation.formationSlotRecord(
-        unit,
-        slot,
-        member,
-      ).motionPhase;
-    }
-    assert.deepEqual(namedFacts([
-        [
-          "padded",
-          (): boolean =>
-            AutoMovieGeometryPopulationFormation.formationSlotRecord(UNIT, 0, {
-              actor: null,
-              position: AT,
-            }).node === "formation:levy:slot:000000",
-        ],
-        [
-          "wide",
-          (): boolean =>
-            AutoMovieGeometryPopulationFormation.formationSlotRecord(
-              UNIT,
-              1_234_567,
-              { actor: null, position: AT },
-            ).node === "formation:levy:slot:1234567",
-        ],
-        [
-          "neighbourDiffers",
-          (): boolean =>
-            recordPhase(UNIT, 8, { actor: null, position: AT }) !== phase,
-        ],
-        [
-          "seedDiffers",
-          (): boolean =>
-            recordPhase({ ...UNIT, seed: 43 }, 7, {
-              actor: null,
-              position: AT,
-            }) !== phase,
-        ],
-        [
-          "unmovedByTheRest",
-          (): boolean =>
-            nclose(
-              recordPhase({ ...UNIT, model: "other", facingDeg: 90 }, 7, {
-                actor: "banner",
-                position: { x: 9, y: 9, z: 9 },
-              }),
-              phase,
-              0,
-            ),
-        ],
-        ["unitInterval", (): boolean => phase >= 0 && phase < 1],
-      ]), {
-        padded: true,
-        wide: true,
-        neighbourDiffers: true,
-        seedDiffers: true,
-        unmovedByTheRest: true,
-        unitInterval: true,
-      }, "the node pads the slot and the phase follows only slot and seed");
-  });
-});
 
 describe("AutoMovieGeometryPopulationFormation reform", (): void => {
   const FILES: number = 4;
@@ -151,30 +12,31 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
   const COUNT: number = FILES * RANKS;
 
   /** Three ranks of four, the arrangement the unit is designed in. */
-  const line: Extract<IAutoMovieFormationDesign["layout"], { kind: "line" }> = {
-    kind: "line",
-    ranks: RANKS,
-    files: FILES,
-    spacing: { lateral: 2, depth: 3 },
+  const line: Extract<IAutoMoviePopulationDesign["layout"], { kind: "grid" }> = {
+    kind: "grid",
+    rows: RANKS,
+    columns: FILES,
+    spacing: { x: 2, z: 3 },
   };
 
   /**
    * The same twelve as four ranks of three, seated the other way round.
    *
-   * A column fills its files before its ranks where a line fills its ranks before
-   * its files, so no member keeps its place: this is a re-arrangement and not the
+   * It fills its columns before its rows where the design fills its rows before
+   * its columns, so no member keeps its place: this is a re-arrangement and not the
    * same arrangement at another spacing, which is what makes the midpoints below
    * readings of the blend rather than of a scale.
    */
-  const column: Extract<IAutoMovieFormationDesign["layout"], { kind: "column" }> =
+  const column: Extract<IAutoMoviePopulationDesign["layout"], { kind: "grid" }> =
     {
-      kind: "column",
-      ranks: FILES,
-      files: RANKS,
-      spacing: { lateral: 2, depth: 3 },
+      kind: "grid",
+      order: "columns",
+      rows: FILES,
+      columns: RANKS,
+      spacing: { x: 2, z: 3 },
     };
 
-  function unit(facingDeg: number = 0): IAutoMovieFormationPlacement {
+  function unit(facingDeg: number = 0): IAutoMoviePopulationPlacement {
     return {
       id: "block",
       count: COUNT,
@@ -187,7 +49,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
 
   /** One cue re-forming the unit across its whole window. */
   function reform(
-    layout: IAutoMovieFormationDesign["layout"],
+    layout: IAutoMoviePopulationDesign["layout"],
   ): IAutoMovieFormationMotion {
     const still: {
       translation: { x: number; y: number; z: number };
@@ -201,7 +63,6 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
     return {
       id: "close-ranks",
       formation: "block",
-      action: "hold",
       start: 1,
       end: 3,
       from: still,
@@ -246,7 +107,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
         "block",
       );
     function placed(
-      formation: IAutoMovieFormationPlacement,
+      formation: IAutoMoviePopulationPlacement,
       slot: number,
       time: number,
     ): IAutoMovieVector3 {
@@ -257,7 +118,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
       );
     }
 
-    const straight: IAutoMovieFormationPlacement = unit();
+    const straight: IAutoMoviePopulationPlacement = unit();
     function designed(slot: number): IAutoMovieVector3 {
       return AutoMovieGeometryPopulationFormation.formationSlotPosition(
         straight,
@@ -284,26 +145,26 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
         [
           "theTwoArrangementsPutItSomewhereElse",
           (): boolean =>
-            nclose(designed(SLOT).x, target(SLOT).x) === false &&
-            nclose(designed(SLOT).z, target(SLOT).z) === false,
+            nclose(designed(SLOT).x, target(SLOT).x, 1e-6) === false &&
+            nclose(designed(SLOT).z, target(SLOT).z, 1e-6) === false,
         ],
         [
           "beforeTheCueItStandsWhereItWasDesigned",
-          (): boolean => vclose(placed(straight, SLOT, 0.5), designed(SLOT)),
+          (): boolean => vclose(placed(straight, SLOT, 0.5), designed(SLOT), 1e-6),
         ],
         [
           "halfwayItStandsAtTheMidpointOfItsTwoPlaces",
-          (): boolean => vclose(placed(straight, SLOT, 2), midpoint),
+          (): boolean => vclose(placed(straight, SLOT, 2), midpoint, 1e-6),
         ],
         [
           "atTheEndItStandsWhereTheTargetPutsIt",
-          (): boolean => vclose(placed(straight, SLOT, 3), target(SLOT)),
+          (): boolean => vclose(placed(straight, SLOT, 3), target(SLOT), 1e-6),
         ],
         // Held rather than released: a unit that re-formed has re-formed, and a
         // cue closing is not the unit walking back to its design.
         [
           "afterTheCueItStaysThere",
-          (): boolean => vclose(placed(straight, SLOT, 9), target(SLOT)),
+          (): boolean => vclose(placed(straight, SLOT, 9), target(SLOT), 1e-6),
         ],
         // Every member, not the one read above: a blend that moved one member and
         // left the rest is not a re-form.
@@ -314,7 +175,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
               { length: COUNT },
               (_: unknown, slot: number): number => slot,
             ).every((slot: number): boolean =>
-              vclose(placed(straight, slot, 3), target(slot)),
+              vclose(placed(straight, slot, 3), target(slot), 1e-6),
             ),
         ],
       ]), {
@@ -332,7 +193,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
     // the re-form does not quietly pick a different frame for a turned unit. The
     // reading that separates the two frames needs a cue that turns the unit as it
     // re-forms, which is applied a layer up in `placeFormationSlot`.
-    const turned: IAutoMovieFormationPlacement = unit(90);
+    const turned: IAutoMoviePopulationPlacement = unit(90);
     const turnedMidpoint: { x: number; y: number; z: number } = {
       x: midpoint.z,
       y: midpoint.y,
@@ -341,7 +202,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
     assert.deepEqual(namedFacts([
         [
           "aTurnedUnitReFormsAboutItsOwnAxes",
-          (): boolean => vclose(placed(turned, SLOT, 2), turnedMidpoint),
+          (): boolean => vclose(placed(turned, SLOT, 2), turnedMidpoint, 1e-6),
         ],
         [
           "andItsEndsAreTheTurnedArrangement",
@@ -352,6 +213,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
                 { ...turned, layout: column },
                 SLOT,
               ),
+              1e-6,
             ),
         ],
       ]), {
@@ -362,9 +224,9 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
     // The target column carries its own tolerance while the designed line has
     // none, so a member ending on the exact column lattice read the wrong
     // layout's dressing.
-    const dressedColumn: IAutoMovieFormationDesign["layout"] = {
+    const dressedColumn: IAutoMoviePopulationDesign["layout"] = {
       ...column,
-      dressing: { lateral: 0.4, depth: 0.6 },
+      dressing: { x: 0.4, z: 0.6 },
     };
     const dressedCues: IAutoMovieFormationMotion[] = [reform(dressedColumn)];
     const dressed = AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(dressedCues, "block")(
@@ -391,6 +253,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
                   { ...straight, layout: dressedColumn },
                   slot,
                 ),
+                1e-6,
               ),
             ),
         ],
@@ -402,16 +265,16 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
               (_: unknown, slot: number): number => slot,
             ).some(
               (slot: number): boolean =>
-                vclose(dressedEnd(slot), target(slot)) === false,
+                vclose(dressedEnd(slot), target(slot), 1e-6) === false,
             ),
         ],
       ]), {
         everyMemberEndsOnItsDressedTargetPlace: true,
         theDressingMovesMembersOffTheExactTarget: true,
       }, "a re-form ends on the target arrangement's own dressing");
-    const finalLayout: IAutoMovieFormationDesign["layout"] = {
+    const finalLayout: IAutoMoviePopulationDesign["layout"] = {
       ...line,
-      spacing: { lateral: 4, depth: 1 },
+      spacing: { x: 4, z: 1 },
     };
     const secondCue: IAutoMovieFormationMotion = {
       ...reform(finalLayout),
@@ -452,14 +315,14 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
 
 describe("AutoMovieGeometryPopulationFormation.formationSlotPosition", (): void => {
   /** A short rank has three files at -4, 0 and 4 m on the formation's X axis. */
-  const rank: IAutoMovieFormationPlacement = {
+  const rank: IAutoMoviePopulationPlacement = {
     id: "rank",
     count: 3,
     layout: {
-      kind: "line",
-      ranks: 1,
-      files: 3,
-      spacing: { lateral: 4, depth: 3 },
+      kind: "grid",
+      rows: 1,
+      columns: 3,
+      spacing: { x: 4, z: 3 },
     },
     anchor: { x: 0, y: 0, z: 0 },
     facingDeg: 0,
@@ -480,32 +343,32 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotPosition", (): void 
    */
   test("A formation slot applies bounded seeded dressing, yaw and terrain relief", (): void => {
     const layout: Extract<
-      IAutoMovieFormationPlacement["layout"],
-      { kind: "line" }
+      IAutoMoviePopulationPlacement["layout"],
+      { kind: "grid" }
     > = {
-      kind: "line",
-      ranks: 4,
-      files: 3,
-      spacing: { lateral: 4, depth: 3 },
+      kind: "grid",
+      rows: 4,
+      columns: 3,
+      spacing: { x: 4, z: 3 },
     };
-    const formation: IAutoMovieFormationPlacement = {
+    const formation: IAutoMoviePopulationPlacement = {
       ...rank,
       count: 12,
       layout,
     };
-    const zero: IAutoMovieFormationPlacement = {
+    const zero: IAutoMoviePopulationPlacement = {
       ...formation,
-      layout: { ...layout, dressing: { lateral: 0, depth: 0 } },
+      layout: { ...layout, dressing: { x: 0, z: 0 } },
     };
-    const dressed: IAutoMovieFormationPlacement = {
+    const dressed: IAutoMoviePopulationPlacement = {
       ...formation,
-      layout: { ...layout, dressing: { lateral: 0.25, depth: 0.4 } },
+      layout: { ...layout, dressing: { x: 0.25, z: 0.4 } },
     };
-    const lateral: IAutoMovieFormationPlacement = {
+    const lateral: IAutoMoviePopulationPlacement = {
       ...formation,
-      layout: { ...layout, dressing: { lateral: 0.25, depth: 0 } },
+      layout: { ...layout, dressing: { x: 0.25, z: 0 } },
     };
-    const replayed: IAutoMovieFormationPlacement = structuredClone(dressed);
+    const replayed: IAutoMoviePopulationPlacement = structuredClone(dressed);
     const slots: number[] = Array.from(
       { length: formation.count },
       (_, slot): number => slot,
@@ -616,7 +479,7 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotPosition", (): void 
             0,
           ), `slot ${slot} uses its own slope height and retains any raised clearance`);
     }
-    const turned: IAutoMovieFormationPlacement = {
+    const turned: IAutoMoviePopulationPlacement = {
       ...rank,
       ground: [slope],
       facingDeg: 90,
@@ -659,13 +522,13 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotPosition", (): void 
         samples: [4, 5, 4, 4, 5, 4],
       },
     };
-    const crest: IAutoMovieFormationPlacement = {
+    const crest: IAutoMoviePopulationPlacement = {
       ...rank,
       layout: {
-        kind: "line",
-        ranks: 1,
-        files: 3,
-        spacing: { lateral: 2, depth: 3 },
+        kind: "grid",
+        rows: 1,
+        columns: 3,
+        spacing: { x: 2, z: 3 },
       },
       anchor: { x: 0, y: 5, z: 0 },
       ground: [ridge],
@@ -764,21 +627,20 @@ describe("AutoMovieGeometryPopulationFormation.formationSlotPosition", (): void 
 });
 
 describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): void => {
-  const design: IAutoMovieFormationDesign = {
+  const design: IAutoMoviePopulationDesign = {
     id: "band",
     model: "performer",
     count: 4,
     layout: {
-      kind: "line",
-      ranks: 2,
-      files: 2,
-      spacing: { lateral: 2, depth: 3 },
+      kind: "grid",
+      rows: 2,
+      columns: 2,
+      spacing: { x: 2, z: 3 },
     },
     anchor: { x: 10, y: 2, z: 20 },
     facingDeg: 90,
     seed: 7,
-    capabilities: [],
-    heroOverrides: [{ slot: 3, actor: "leader" }],
+    heroes: [{ slot: 3, actor: "leader" }],
   };
 
   const first: IAutoMovieFormationStageMarkSet = {
@@ -821,7 +683,7 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
     function at(
       slot: number,
       time: number,
-      unitDesign: IAutoMovieFormationDesign = design,
+      unitDesign: IAutoMoviePopulationDesign = design,
       cues: typeof motions = motions,
     ): IAutoMovieFormationSlotPlacement {
       const unit = AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
@@ -881,13 +743,13 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
     assert.ok(vclose(at(1, 6).position, { x: 13, y: 2, z: 19 }, epsilon), "second slot at exact endpoint");
     assert.ok(vclose(at(2, 7).position, { x: 13, y: 2, z: 21 }, epsilon), "untouched rear slot");
 
-    const blocked: IAutoMovieFormationDesign = {
+    const blocked: IAutoMoviePopulationDesign = {
       ...design,
       blocks: [
         {
           layout: design.layout,
           count: design.count,
-          offset: { lateral: 2, depth: 5 },
+          offset: { x: 2, z: 5 },
           facing: 90,
         },
       ],

@@ -5,9 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { GARMENT_STORAGE_UNITS } from "./GARMENT_STORAGE_UNITS";
 
 type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
@@ -50,7 +48,8 @@ const HANGER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "The arms fall from their joint to the trouser bar.",
   },
   {
-    terms: { width: 1, stock: -4 },
+    // The bar ends one stock inside either tip.
+    terms: { width: 1, stock: -2 },
     minimum: 0,
     reason: "The trouser bar has a free run between the arm tips.",
   },
@@ -58,7 +57,7 @@ const HANGER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
 
 const RACK_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { width: 1, postDiameter: -4 },
+    terms: { width: 1, postDiameter: -2 },
     minimum: 0,
     reason: "The rail has a free run between both posts.",
   },
@@ -74,31 +73,37 @@ const RACK_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
+/** What ties the sizes of each kind. */
+const TIES: Readonly<
+  Record<
+    AutoMovieArchetypeGarmentStorage.IParams["kind"],
+    Pick<IAutoMovieModelDraw<Dimension>, "laws" | "limits" | "constraints">
+  >
+> = {
+  clothesHanger: {
+    laws: { shoulderStock: scaled(1.7, { dimension: "stock" }) },
+    limits: authoredLimits<Dimension>(GARMENT_STORAGE_UNITS, {
+      shoulderStock: "The height of the arms at their joint.",
+    }),
+    constraints: HANGER_CONSTRAINTS,
+  },
+  garmentRack: { constraints: RACK_CONSTRAINTS },
+};
+
 /** The dimensions of the garment storage family. */
 export function drawGarmentStorage(
   params: AutoMovieArchetypeGarmentStorage.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   // Every dimension the author states is fixed, so a dimension of the other
-  // kind reaches the chosen kind's limits and is refused.
+  // kind reaches the chosen kind's limits and is reported.
   const { location: _location, id: _id, kind, ...fixed } = params;
   return {
     family: "garmentStorage",
     units: GARMENT_STORAGE_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    ...(params.kind === "clothesHanger"
-      ? {
-          laws: openLaws<Dimension>(params, {
-            shoulderStock: scaled(1.7, { dimension: "stock" }),
-          }),
-          limits: statedLimits<Dimension>(params, GARMENT_STORAGE_UNITS, {
-            shoulderStock: "The height of the arms at their joint.",
-          }),
-        }
-      : {}),
-    constraints:
-      kind === "clothesHanger" ? HANGER_CONSTRAINTS : RACK_CONSTRAINTS,
+    ...TIES[kind],
     choices: {
       kind: {
         value: kind,

@@ -11,14 +11,11 @@ import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/Aut
  *   https://www.toppc.ee/en/c/125-graphics-tablets/146202-wacom-pro-pen-2, and
  *   15 g, https://estore.wacom.com/en-us/kp504e.html
  */
-export const STYLUS_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeStylus.Model,
-    IAutoMovieModelOption<AutoMovieArchetypeStylus.Dimension> & {
-      figures: Readonly<Record<AutoMovieArchetypeStylus.Published, number>>;
-    }
-  >
-> = {
+export const STYLUS_MODELS = {
   surfacePen: { figures: { length: 0.145, diameter: 0.0095, mass: 0.02 } },
   proPen2: { figures: { length: 0.155, diameter: 0.015, mass: 0.015 } },
-};
+} satisfies Readonly<
+  Record<string, IAutoMovieModelOption<AutoMovieArchetypeStylus.Dimension> & {
+    figures: Readonly<Record<AutoMovieArchetypeStylus.Published, number>>;
+  }>
+>;

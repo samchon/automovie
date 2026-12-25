@@ -1,9 +1,7 @@
-import type { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type { IAutoMovieConstructionSource } from "@automovie/interface";
 
+import type * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
-
-type IConstructionSourceSlot = AutoMovieGeometrySolidConstructionOperations.IConstructionSourceSlot;
 
 /** A combined walk can capture the detached analytic body before drawing. */
 export interface IConstructionSelection {
@@ -12,3 +10,5 @@ export interface IConstructionSelection {
   readonly capture: boolean;
   readonly trace?: IConstructionVertexTrace;
 }
+
+type IConstructionSourceSlot = AutoMovieGeometrySolidConstructionOperations.IConstructionSourceSlot;

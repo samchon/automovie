@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IMassLoad } from "./IMassLoad";
 
@@ -10,5 +13,8 @@ export interface IBearingReader {
    *
    * @param about The place about which the moment is told.
    */
-  readonly read: (load: IMassLoad, about: IAutoMovieVector3) => IAutoMovieStagingResult<number>;
+  readonly read: (
+    load: IMassLoad,
+    about: IAutoMovieVector3,
+  ) => IAutoMovieStagingResult<number>;
 }

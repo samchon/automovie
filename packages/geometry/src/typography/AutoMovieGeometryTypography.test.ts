@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError } from "@automovie/config";
-import type { AutoMovieVector2Tuple, IAutoMovieFont, IAutoMovieFontGlyph, IAutoMovieFontSegment, IAutoMovieLayoutText, IAutoMovieMesh, IAutoMovieTessellation } from "@automovie/interface";
+import { nclose, ulps } from "@automovie/config";
+import type { AutoMovieVector2Tuple, IAutoMovieConstraintError, IAutoMovieFont, IAutoMovieFontGlyph, IAutoMovieFontSegment, IAutoMovieGeometryError, IAutoMovieLayoutText, IAutoMovieMesh, IAutoMovieResult, IAutoMovieTessellation } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { syntheticFont } from "../internal/test/engine/syntheticFont";
 import { AutoMovieGeometryTypography } from "./AutoMovieGeometryTypography";
+
+/** The value of an operation that has nothing to tell. */
+function whole<T>(result: IAutoMovieResult<T, IAutoMovieConstraintError | IAutoMovieGeometryError, unknown>): T {
+  assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
+  return result.value;
+}
 
 /** Distance from a point to a closed segment. */
 function distanceToSegment(
@@ -74,7 +80,9 @@ describe("AutoMovieGeometryTypography", (): void => {
    * 2. The triangulated `O` at 1 m per em covers its flattened outer ring's area
    *    minus its hole's within 10⁻⁹ relative error, and lies within the
    *    flattening bound of the exact 0.25 m² of its arcs.
-   * 3. The `+`, two crossing bars, is refused naming U+002B.
+   * 3. The `+`, two crossing bars of 0.06 m² with 0.01 m² in common, is one solid
+   *    shape of 0.11 m². A contour wound twice around itself is solid too, and one
+   *    wound against the contour around it is a hole.
    * 4. Every triangle of "LO" faces `+z` with positive area, and every normal is
    *    `+z`.
    * 5. The same inputs give identical buffers on two runs.
@@ -108,13 +116,13 @@ describe("AutoMovieGeometryTypography", (): void => {
     // 2. The O covers outer minus hole.
     const font: IAutoMovieFont = syntheticFont();
     function build(text: string): IAutoMovieTessellation {
-      return AutoMovieGeometryTypography.buildTextGeometry({
+      return whole(AutoMovieGeometryTypography.prepareTextGeometry({
         font,
         text,
         size: 1,
         box: { width: 2, height: 1 },
         tolerance,
-      });
+      }));
     }
     const o: IAutoMovieTessellation = build("O");
     const glyph: IAutoMovieFontGlyph = font.glyphs.find(
@@ -142,7 +150,33 @@ describe("AutoMovieGeometryTypography", (): void => {
     assert.ok(nclose(covered, 0.25, (2.6 + 1.4) * tolerance), "O within the flattening bound of its exact area");
 
     // 3. Crossing contours.
-    assert.ok(throwsError((): unknown => build("+"), ["U+002B", "touch or cross"]), "crossing contours are refused by code point");
+    const ink = (mesh: IAutoMovieTessellation): number =>
+      triangleAreas(mesh).reduce((a: number, b: number): number => a + b, 0);
+    const plus: IAutoMovieTessellation = build("+");
+    assert.ok(nclose(ink(plus), 0.11, ulps(0.11, 64, "double")), "crossing bars join");
+    assert.deepEqual(plus.positions.length / 3, 12, "the joined bars have 12 corners");
+    const square = (low: number, high: number, turn: 1 | -1): AutoMovieVector2Tuple[] => {
+      const ring: AutoMovieVector2Tuple[] = [[low, low], [high, low], [high, high], [low, high]];
+      return turn === 1 ? ring : ring.reverse();
+    };
+    const area = (...rings: AutoMovieVector2Tuple[][]): number =>
+      whole(AutoMovieGeometryTypography.regionsOfGlyph({
+        codePoint: 0x41,
+        advance: 0,
+        contours: rings.map((ring: AutoMovieVector2Tuple[]): IAutoMovieFontSegment[] =>
+          ring.map((start: AutoMovieVector2Tuple, at: number): IAutoMovieFontSegment => {
+            const end: AutoMovieVector2Tuple = ring[(at + 1) % ring.length]!;
+            return { start, control: [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2], end };
+          })),
+      }, 1, tolerance)).reduce((sum: number, { outer, holes }): number =>
+        [outer, ...(holes ?? [])].reduce((rest: number, ring, at: number): number => {
+          const size: number = Math.abs(shoelace(ring.map(({ x, y }): AutoMovieVector2Tuple => [x, y])));
+          return at === 0 ? rest + size : rest - size;
+        }, sum), 0);
+    assert.equal(area(square(0, 4, 1), square(1, 2, -1)), 15, "a contour against its surrounding is a hole");
+    assert.equal(area(square(0, 4, 1), square(1, 2, 1)), 16, "a contour along its surrounding is solid");
+    assert.equal(area(square(0, 4, 1), square(2, 6, 1)), 28, "overlapping strokes count once");
+    assert.equal(area([...square(0, 4, 1), ...square(0, 2, 1)]), 16, "a contour wound twice is solid");
 
     // 4. Facing.
     const lo: IAutoMovieTessellation = build("LO");
@@ -168,22 +202,23 @@ describe("AutoMovieGeometryTypography", (): void => {
    *    0.001 m³, the area its six written corners enclose times the depth, within
    *    10⁻⁹ relative error.
    * 2. Its z extent runs from 0 to the depth.
-   * 3. A zero depth is refused.
+   * 3. A zero depth gives no solid and says so.
    * 4. The same inputs give identical buffers on two runs.
+   * 5. A letter that no font has is told, and the others are raised.
    */
   test("raised lettering is a closed solid per letter whose volume is its ink area times its depth, rising from the face", (): void => {
     const font: IAutoMovieFont = syntheticFont();
-    function raise(depth: number): IAutoMovieMesh {
+    function letter(depth: number, text: string = "L"): ReturnType<typeof AutoMovieGeometryTypography.buildRaisedLettering> {
       return AutoMovieGeometryTypography.buildRaisedLettering({
         font,
-        text: "L",
+        text,
         size: 1,
         box: { width: 1, height: 1 },
         tolerance: 0.00005,
         depth,
       });
     }
-    const mesh: IAutoMovieMesh = raise(0.01);
+    const mesh: IAutoMovieMesh = whole(letter(0.01));
 
     // 1. Volume by the divergence theorem.
     let volume: number = 0;
@@ -201,17 +236,19 @@ describe("AutoMovieGeometryTypography", (): void => {
           p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!)) /
         6;
     }
-    assert.ok(nclose(volume, 0.001, 1e-12), "volume is area times depth");
+    assert.ok(nclose(volume, 0.001, ulps(0.005, 256)), "volume is area times depth");
 
     // 2. Rises from the face.
     const zs: number[] = p.filter((_: number, i: number): boolean => i % 3 === 2);
-    assert.ok(nclose(Math.min(...zs), 0, 1e-15) && nclose(Math.max(...zs), 0.01, 1e-15), "z spans 0 to the depth");
+    assert.ok(nclose(Math.min(...zs), 0, ulps(0.01, 2)) && nclose(Math.max(...zs), 0.01, ulps(0.01, 2)), "z spans 0 to the depth");
 
-    // 3. Depth refusal.
-    assert.ok(throwsError((): unknown => raise(0), "depth"), "zero depth refuses");
+    // 3. No depth.
+    const flat = letter(0);
+    assert.ok(!flat.success && flat.value === null);
+    assert.deepEqual(flat.errors.map(({ path }) => path), ["$input.depth"]);
 
     // 4. Determinism.
-    const again: IAutoMovieMesh = raise(0.01);
+    const again: IAutoMovieMesh = whole(letter(0.01));
     assert.ok(again.positions.length === p.length &&
         again.positions.every((v: number, i: number): boolean =>
           Object.is(v, p[i]),
@@ -219,11 +256,17 @@ describe("AutoMovieGeometryTypography", (): void => {
         again.indices!.every((v: number, i: number): boolean =>
           Object.is(v, indices[i]),
         ), "identical buffers");
+
+    // 5. A letter without a glyph.
+    const part = letter(0.01, "LZ");
+    assert.ok(!part.success);
+    assert.match(part.errors[0]!.reason, /U\+005A/u);
+    assert.deepEqual(part.value, mesh);
   });
 
   /**
    * Text layout advances glyphs by advance plus kerning, wraps at spaces, stacks
-   * lines from one ascender below the box top, and refuses what it cannot set.
+   * lines from one ascender below the box top, and tells what it cannot set.
    *
    * The font has units per em 1000, ascender 800, descender −200, line gap 0, `L`
    * advancing 600, `O` 700, space 250 and an L–O kerning pair of −50.
@@ -234,15 +277,20 @@ describe("AutoMovieGeometryTypography", (): void => {
    *    0.055 m, and the first baseline is 0.2 − 0.08 = 0.12 m in a 0.2 m box.
    * 2. Aligned to the end of a 0.13 m box `L` starts at 0.005 m, and centred at
    *    0.0025 m.
-   * 3. A 0.12 m box refuses "LO" as a word wider than the box; 0.13 m admits it.
-   * 4. A code point the font does not map is refused, naming `U+005A`.
+   * 3. In a 0.12 m box "LO" is set past it and told as wider; 0.13 m holds it.
+   * 4. A code point the font does not map is left out and told as `U+005A`.
    * 5. "L L" (0.145 m) in a 0.1 m box wraps at its space into two lines whose
    *    baselines are 0.1 m apart; a 0.2 m box holds them exactly and a 0.19 m box
-   *    refuses them as overflowing its height.
+   *    is told as overflowed in its height.
    * 6. `\n` breaks a line, and a line height of 1.5 spaces the baselines 0.15 m
    *    apart.
+   * 7. A code point that `font` does not map comes from the first fallback that
+   *    maps it, at the scale of that font and without kerning between the two.
+   * 8. Ideographs break anywhere but before a closing mark.
+   * 9. Letters that join, run from right to left or carry separate marks need
+   *    shaping; a mark that composes with its letter does not.
    */
-  test("text layout advances glyphs by advance plus kerning, wraps at spaces, stacks lines from one ascender below the box top, and refuses what it cannot set", (): void => {
+  test("text layout advances glyphs by advance plus kerning, wraps at spaces, stacks lines from one ascender below the box top, and tells what it cannot set", (): void => {
     const font: IAutoMovieFont = syntheticFont();
     function lay(
       text: string,
@@ -250,6 +298,14 @@ describe("AutoMovieGeometryTypography", (): void => {
       height: number,
       extra: Partial<IAutoMovieLayoutText.IProps> = {},
     ): IAutoMovieLayoutText.IResult {
+      return whole(set(text, width, height, extra));
+    }
+    function set(
+      text: string,
+      width: number,
+      height: number,
+      extra: Partial<IAutoMovieLayoutText.IProps> = {},
+    ): ReturnType<typeof AutoMovieGeometryTypography.layoutText> {
       return AutoMovieGeometryTypography.layoutText({
         font,
         text,
@@ -258,27 +314,36 @@ describe("AutoMovieGeometryTypography", (): void => {
         ...extra,
       });
     }
+    /** What is told, and how many glyphs are set all the same. */
+    function told(result: ReturnType<typeof AutoMovieGeometryTypography.layoutText>): [string, number] {
+      assert.ok(!result.success);
+      return [result.errors.map(({ reason }) => reason).join("\n"), result.value!.glyphs.length];
+    }
 
     // 1. Width, kerning and the first baseline.
     const lo: IAutoMovieLayoutText.IResult = lay("LO", 0.13, 0.2);
-    assert.ok(nclose(lo.lines[0]!.width, 0.125, 1e-12), "LO is 0.125 m wide");
-    assert.ok(nclose(lo.glyphs[0]!.x, 0, 1e-12) && nclose(lo.glyphs[1]!.x, 0.055, 1e-12), "O starts after L's kerned advance");
-    assert.ok(nclose(lo.lines[0]!.baseline, 0.12, 1e-12) &&
-        nclose(lo.glyphs[1]!.y, 0.12, 1e-12), "first baseline one ascender below the top");
+    assert.ok(nclose(lo.lines[0]!.width, 0.125, ulps(1, 8)), "LO is 0.125 m wide");
+    assert.ok(nclose(lo.glyphs[0]!.x, 0, ulps(1, 8)) && nclose(lo.glyphs[1]!.x, 0.055, ulps(1, 8)), "O starts after L's kerned advance");
+    assert.ok(nclose(lo.lines[0]!.baseline, 0.12, ulps(1, 8)) &&
+        nclose(lo.glyphs[1]!.y, 0.12, ulps(1, 8)), "first baseline one ascender below the top");
 
     // 2. Alignment.
-    assert.ok(nclose(lay("LO", 0.13, 0.2, { align: "end" }).glyphs[0]!.x, 0.005, 1e-12), "end alignment");
+    assert.ok(nclose(lay("LO", 0.13, 0.2, { align: "end" }).glyphs[0]!.x, 0.005, ulps(1, 8)), "end alignment");
     assert.ok(nclose(
         lay("LO", 0.13, 0.2, { align: "center" }).glyphs[0]!.x,
         0.0025,
-        1e-12,
+        ulps(1, 8),
       ), "centre alignment");
 
     // 3. A word wider than the box.
-    assert.ok(throwsError((): unknown => lay("LO", 0.12, 0.2), "wider than the"), "a 0.12 m box refuses LO");
+    const [wide, both] = told(set("LO", 0.12, 0.2));
+    assert.match(wide, /wider than the/u);
+    assert.equal(both, 2, "LO is set past a 0.12 m box");
 
     // 4. An unmapped code point.
-    assert.ok(throwsError((): unknown => lay("LZ", 1, 1), "U+005A"), "an unmapped code point is named");
+    const [unmapped, left] = told(set("LZ", 1, 1));
+    assert.match(unmapped, /U\+005A/u);
+    assert.equal(left, 1, "the other letter is set");
 
     // 5. Wrapping and the height limit.
     const wrapped: IAutoMovieLayoutText.IResult = lay("L L", 0.1, 0.2);
@@ -289,14 +354,38 @@ describe("AutoMovieGeometryTypography", (): void => {
         [0x4c, 0],
         [0x4c, 1],
       ], "wraps at the space");
-    assert.ok(nclose(wrapped.lines[0]!.baseline - wrapped.lines[1]!.baseline, 0.1, 1e-12), "baselines one line apart");
-    assert.ok(throwsError((): unknown => lay("L L", 0.1, 0.19), "overflow"), "a 0.19 m box overflows");
+    assert.ok(nclose(wrapped.lines[0]!.baseline - wrapped.lines[1]!.baseline, 0.1, ulps(1, 8)), "baselines one line apart");
+    assert.match(told(set("L L", 0.1, 0.19))[0], /overflow/u);
 
     // 6. Line breaks and line height.
     const spaced: IAutoMovieLayoutText.IResult = lay("L\nO", 1, 1, {
       lineHeight: 1.5,
     });
     assert.deepEqual(spaced.lines.length, 2, "newline breaks");
-    assert.ok(nclose(spaced.lines[0]!.baseline - spaced.lines[1]!.baseline, 0.15, 1e-12), "line height 1.5");
+    assert.ok(nclose(spaced.lines[0]!.baseline - spaced.lines[1]!.baseline, 0.15, ulps(1, 8)), "line height 1.5");
+
+    // 7. Fallback fonts.
+    const glyph = (codePoint: number): IAutoMovieFontGlyph => ({ codePoint, advance: 2000, contours: [] });
+    const cjk: IAutoMovieFont = {
+      ...font,
+      unitsPerEm: 2000,
+      glyphs: [0x4c, 0x6771, 0x4eac, 0x5854, 0x3002].map(glyph),
+      kerning: [],
+    };
+    const mixed: IAutoMovieLayoutText.IResult = lay("L\u6771L", 1, 1, { fallbacks: [cjk] });
+    assert.deepEqual(mixed.glyphs.map(({ font }): number => font), [0, 1, 0], "the first font that maps a letter draws it");
+    assert.ok(nclose(mixed.glyphs[2]!.x, 0.16, ulps(0.16, 4, "double")), "0.06 m of L and one em of 0.1 m");
+
+    // 8. Ideographs.
+    const tower: IAutoMovieLayoutText.IResult = lay("\u6771\u4eac\u5854\u3002", 0.3, 1, { fallbacks: [cjk] });
+    assert.deepEqual(tower.glyphs.map(({ line }): number => line), [0, 0, 1, 1], "a full stop opens no line");
+
+    // 9. Shaping.
+    const { needsShaping }: typeof AutoMovieGeometryTypography = AutoMovieGeometryTypography;
+    for (const text of ["\u0633\u0644\u0627\u0645", "\u05e9\u05dc\u05d5\u05dd", "\u0915\u093f", "q\u0301"])
+      assert.equal(needsShaping(text), true, text);
+    for (const text of ["Lo", "e\u0301", "\u6771\ufe00", "\u1112\u1161\u11ab"])
+      assert.equal(needsShaping(text), false, text);
+    assert.match(told(set("\u05e9", 1, 1))[0], /right to left/u);
   });
 });

@@ -13,7 +13,11 @@ export function nameRecoveryCapture(
   path: string,
 ): IRecoveryCaptureName {
   const findings: IAutoMovieRecoveryError.IAdmission[] = [];
-  function name(value: string, field: "objectId" | "frame", standIn: string): string {
+  function name(
+    value: string,
+    field: "objectId" | "frame",
+    standIn: string,
+  ): string {
     if (value.trim() !== "") return value;
     findings.push(recoveryAdmissionFinding(
       `${path}.${field}`,

@@ -1,4 +1,4 @@
-import type { IAutoMovieInstanceSetPlacement, IAutoMovieInstanceSlot } from "@automovie/interface";
+import type { IAutoMoviePopulationMembers, IAutoMoviePopulationSlot } from "@automovie/interface";
 import { AutoMovieGeometryPopulationRuntime } from "../../../populationRuntime/AutoMovieGeometryPopulationRuntime";
 
 /**
@@ -15,18 +15,18 @@ import { AutoMovieGeometryPopulationRuntime } from "../../../populationRuntime/A
  *
  * Population size and layout come from the supplied placement, preserving the
  * existing 2,000-member witnesses and smaller fixed-range twins; slot admission
- * and malformed-layout refusal remain with the reader returned by prepareInstanceSlot.
+ * and malformed-layout refusal remain with the reader returned by preparePopulationSlot.
  *
  * A portable caller owns the fresh result array and placement. The helper
  * executes no host, mutates no placement and replaces no global or foreign
  * method.
  */
 export function sampleInstanceVariationSlots(
-  placement: IAutoMovieInstanceSetPlacement,
-): IAutoMovieInstanceSlot[] {
-  const read = AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(placement);
+  placement: IAutoMoviePopulationMembers,
+): IAutoMoviePopulationSlot[] {
+  const read = AutoMovieGeometryPopulationRuntime.preparePopulationSlot(placement);
   return Array.from(
     { length: placement.count },
-    (_: unknown, slot: number): IAutoMovieInstanceSlot => read(slot),
+    (_: unknown, slot: number): IAutoMoviePopulationSlot => read(slot),
   );
 }

@@ -31,7 +31,6 @@ const hardware = (
   build?: Partial<AutoMovieArchetypeAccessHardware.IBuild>,
 ) =>
   AutoMovieArchetypeAccessHardware.create({
-    location: { file: "src/executable/cases/accessHardwareCases.ts", line: 19, column: 3 },
     kind,
     ...AutoMovieArchetypeAccessHardware.REFERENCE[kind],
     ...changes,
@@ -66,9 +65,9 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => hardware("key"),
     promises: [
       RESTING_PROMISE,
-      facingPromise("bladeTip", "x", 0),
+      facingPromise("tip", "x", 0),
       facingPromise("bowGrip", "y", 0),
-      ...placedAt("bladeTip", {
+      ...placedAt("tip", {
         x: key.bowSize / 2 + key.bladeLength,
         z: 0,
       }),
@@ -135,7 +134,7 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     promises: [
       RESTING_PROMISE,
-      ...placedAt("bladeTip", { x: 0.074, z: 0 }),
+      ...placedAt("tip", { x: 0.074, z: 0 }),
       partReaches("bow", "x", "min", -0.014),
       partReaches("blade", "x", "max", 0.074),
       partReaches("blade", "z", "min", -0.0055),
@@ -202,11 +201,6 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     "key",
     { cardWidth: 0.09 },
     OTHER_KIND_REASON,
-  ),
-  "accessHardware-blade-wider-than-bow": fault(
-    "key",
-    { bladeWidth: 0.02 },
-    "The blade is narrower than the bow.",
   ),
   "accessHardware-keys-touching": fault(
     "accessKeypad",

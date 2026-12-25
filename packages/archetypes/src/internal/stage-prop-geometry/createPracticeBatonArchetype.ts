@@ -3,13 +3,16 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "./CLUB_REFERENCE";
 import { declarePracticeBaton } from "./declarePracticeBaton";
-
-type Dimension = AutoMovieArchetypeClub.Dimension;
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /** Declare a practice baton. */
 export function createPracticeBatonArchetype(
@@ -19,6 +22,7 @@ export function createPracticeBatonArchetype(
   AutoMovieArchetypePracticeBaton.Affordance,
   Dimension
 > {
+  const { colors: _colors, ...fixed } = params;
   return declarePracticeBaton(
     params,
     withReference<Dimension>(
@@ -26,10 +30,22 @@ export function createPracticeBatonArchetype(
         family: "club",
         units: CLUB_BUILD_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
           mass: "Weigh the actual practice baton.",
+          gripLength: "The hand takes a run of the baton.",
         }),
+        laws: {
+          // The hand's place reaches both ways to the nearer of butt and blow.
+          gripLength: scaled(2, {
+            operator: "min",
+            left: quantity<Dimension>("hold"),
+            right: difference(
+              quantity<Dimension>("length"),
+              sum(quantity<Dimension>("hold"), quantity<Dimension>("sweet")),
+            ),
+          }),
+        },
         constraints: [
           {
             terms: { hold: 1, gripLength: -0.5 },
@@ -44,21 +60,17 @@ export function createPracticeBatonArchetype(
         ],
         choices: {
           kind: { value: "baton", options: { baton: {} } },
-          model: {
-            value: params.model,
-            options: {
-              mp24: { figures: CLUB_BUILD_MODELS.baton.mp24 },
-              mp26: { figures: CLUB_BUILD_MODELS.baton.mp26 },
-              specimen: {
-                limits: authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
-                  length: "The author's baton has a length.",
-                }),
-              },
-            },
-          },
+          model: modelChoice<Dimension>(
+            params.model,
+            CLUB_BUILD_MODELS.baton,
+            CLUB_BUILD_UNITS,
+            { length: "The author's baton has a length." },
+          ),
         },
       },
       CLUB_REFERENCE.baton,
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeClub.Dimension;

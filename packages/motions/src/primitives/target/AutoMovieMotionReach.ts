@@ -10,7 +10,6 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
-  IAutoMovieStagingStiffness,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,8 +24,8 @@ import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
 import { keeping } from "../../internal/statement/keeping";
-import { leading } from "../../internal/statement/leading";
 import { lasts } from "../../internal/statement/lasts";
+import { leading } from "../../internal/statement/leading";
 import { located } from "../../internal/statement/located";
 import { meets } from "../../internal/statement/meets";
 import { outward } from "../../internal/statement/outward";
@@ -61,9 +60,6 @@ export namespace AutoMovieMotionReach {
 
     /** How it comes there. Its begin is that of the act unless it states one. */
     readonly approach?: IAutoMovieStagingApproach;
-
-    /** How hard it stands there against a push. Absent, strength and mass decide. */
-    readonly stiffness?: IAutoMovieStagingStiffness;
 
     /** Coordinates that may move for it. Absent, all that move the end. */
     readonly by?: readonly IAutoMovieCoordinateReference[];
@@ -142,13 +138,21 @@ export namespace AutoMovieMotionReach {
   export function through(props: IThrough): IAutoMovieStagingGroup {
     return act(props, ({ targets }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `arrival${index - 1}`);
-      const placed: number = targets.findIndex(({ stance: { root, named } }: IThrough.IPlace): boolean => root !== null || named.length > 0);
+      const placed: number = targets.findIndex((
+        { stance: { root, named } }: IThrough.IPlace,
+      ): boolean => root !== null || named.length > 0);
       return {
         moments: [
-          ...targets.map(({ arrives }: IThrough.IPlace, index: number): StatementDraft => comes(`arrival${index}`, before(index), arrives)),
+          ...targets.map((
+            { arrives }: IThrough.IPlace,
+            index: number,
+          ): StatementDraft => comes(`arrival${index}`, before(index), arrives)),
           after("end", at(`arrival${targets.length - 1}`), 0),
         ],
-        way: targets.flatMap(({ stance, approach, ...target }: IThrough.IPlace, index: number): readonly StatementDraft[] => [
+        way: targets.flatMap((
+          { stance, approach, ...target }: IThrough.IPlace,
+          index: number,
+        ): readonly StatementDraft[] => [
           // A stated begin would end the overlap with the target before, so only the first ones have it.
           wish(`arrives${index}`, at(`arrival${index}`), { ...target, approach: approach ?? {} }, index === 0 ? at("begin") : undefined),
           ...based(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance.joints, `at${index}`),
@@ -248,7 +252,10 @@ export namespace AutoMovieMotionReach {
     return act(props, ({ places, touches, period, count }) => {
       // Every share lies in the present pass, so no moment behind it is asked for.
       const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value, "pass");
-      const sets = (id: string, value: number | null): readonly StatementDraft[] => (value === null ? [] : [after(id, share(value), 0)]);
+      const sets = (
+        id: string,
+        value: number | null,
+      ): readonly StatementDraft[] => (value === null ? [] : [after(id, share(value), 0)]);
       // Where no pass was before, this moment is the begin of the act.
       const before = (id: string): IAutoMovieInstantReference => ({ type: "instant", id, later: -1 });
       return {
@@ -259,7 +266,10 @@ export namespace AutoMovieMotionReach {
             phase: 0,
             // A pass is a scope of its own, so what the author named lies one further out.
             statements: located(location, [
-              ...outward(places).flatMap(({ share: from, until, sets: leaves, ...target }: IRepeat.IPlace, index: number): readonly StatementDraft[] => [
+              ...outward(places).flatMap((
+                { share: from, until, sets: leaves, ...target }: IRepeat.IPlace,
+                index: number,
+              ): readonly StatementDraft[] => [
                 ...sets(`placeSets${index}`, leaves),
                 wish(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target, leaves === null ? undefined : before(`placeSets${index}`)),
               ]),
@@ -314,19 +324,38 @@ export namespace AutoMovieMotionReach {
    * @returns The act with the moments `begin`, `arrival` and `end`.
    */
   export function look(props: ILook): IAutoMovieStagingGroup {
-    return act(props, ({ frame, axis, toward, within, arrives, lasts: stays, approach, by, rank }) => {
-      const { moments, end } = meets("arrival", arrives, stays);
-      return {
-        moments,
-        way: [stated({
-          type: "goal" as const, id: "points", when: windowOf(keeping("arrival", stays, end)), by, rank, approach: { from: at("begin"), ...approach },
-          aim: {
-            type: "measure" as const, within: { least: 0, most: within },
-            measure: { type: "angle" as const, a: frame, axisA: axis, b: { type: "aimed" as const, from: frame, axis, toward }, axisB: axis },
-          },
-        })],
-      };
-    });
+    return act(
+      props,
+      (
+        { frame, axis, toward, within, arrives, lasts: stays, approach, by, rank },
+      ) => {
+        const { moments, end } = meets("arrival", arrives, stays);
+        return {
+          moments,
+          way: [
+            stated({
+              type: "goal" as const,
+              id: "points",
+              when: windowOf(keeping("arrival", stays, end)),
+              by,
+              rank,
+              approach: { from: at("begin"), ...approach },
+              aim: {
+                type: "measure" as const,
+                within: { least: 0, most: within },
+                measure: {
+                  type: "angle" as const,
+                  a: frame,
+                  axisA: axis,
+                  b: { type: "aimed" as const, from: frame, axis, toward },
+                  axisB: axis,
+                },
+              },
+            }),
+          ],
+        };
+      },
+    );
   }
 
   /** Two groups that keep apart. */
@@ -360,15 +389,41 @@ export namespace AutoMovieMotionReach {
     return act(props, ({ a, b, margin, yields, lasts: stays }) => {
       const { moments, end } = lasts("begin", stays);
       const interval: IAutoMovieStagingInterval = during(at("begin"), end);
-      return { moments, way: [{ type: "meeting", id: "clear", during: interval, a, b, law: stated({ type: "clear" as const, margin, yields }) }] };
+      return {
+        moments,
+        way: [
+          {
+            type: "meeting",
+            id: "clear",
+            during: interval,
+            a,
+            b,
+            law: stated({ type: "clear" as const, margin, yields }),
+          },
+        ],
+      };
     });
   }
 
-  function wish(id: string, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, { end, target, hold, approach, stiffness, by, rank }: ITarget, from?: IAutoMovieInstantReference): StatementDraft {
+  function wish(
+    id: string,
+    when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
+    { end, target, hold, approach, by, rank }: ITarget,
+    from?: IAutoMovieInstantReference,
+  ): StatementDraft {
     return stated({
-      type: "goal" as const, id, when: windowOf(when), by, rank,
+      type: "goal" as const,
+      id,
+      when: windowOf(when),
+      by,
+      rank,
       approach: from === undefined ? approach : { from, ...approach },
-      aim: stated({ type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold }, stiffness }),
+      aim: {
+        type: "frame" as const,
+        in: target,
+        frame: end,
+        hold: { ...OPEN_TURNS, ...hold },
+      },
     });
   }
 }

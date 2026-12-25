@@ -6,24 +6,20 @@ import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
+import { UNBOUNDED_COLLISION_BUDGET } from "./UNBOUNDED_COLLISION_BUDGET";
 import { collisionGroupKey } from "./collisionGroupKey";
 import { explainUnreadInstances } from "./explainUnreadInstances";
-import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
-import { readCollisionCord } from "./readCollisionCord";
+import { readCollisionCapsules } from "./readCollisionCapsules";
 import { readCollisionInstances } from "./readCollisionInstances";
 
-const UNBOUNDED_BUDGET: ICollectCollisionPartsBudget = {
-  posedVertices: null,
-};
-
 /**
- * Read again the parts of a batch or cord that may have moved.
+ * Read again the parts of a batch that may have moved.
  *
  * An instance is read when its own placement changed. Every part is read when
  * the mesh, its geometry, material or record changed, and in every frame for a
@@ -41,17 +37,19 @@ export function syncCollisionBatch(
 ): boolean {
   const { mesh, fresh, members }: IPersistentCollisionBatch = batch;
   fresh.clear();
-  const cord: AutoMovieRenderCollisionSource.ICord | undefined =
-    readBoundCollisionCord(mesh);
-  if ((cord !== undefined) !== batch.cord) return false;
+  const capsules: AutoMovieRenderCollisionSource.ICapsules | undefined =
+    readBoundCollisionCapsules(mesh);
+  if ((capsules !== undefined) !== batch.capsules) return false;
   const instanced: THREE.InstancedMesh | undefined =
-    cord === undefined && isInstancedMesh(mesh) ? mesh : undefined;
-  if (cord === undefined && instanced === undefined) return false;
+    capsules === undefined && isInstancedMesh(mesh) ? mesh : undefined;
+  if (capsules === undefined && instanced === undefined) return false;
 
   const before: IPersistentCollisionBatch.IShared | null = batch.shared;
   const instances: AutoMovieRenderCollisionSource.IInstances | undefined =
-    instanced === undefined ? undefined : readBoundCollisionInstances(instanced);
-  const cyclic: boolean = mesh.userData.automovieFormationCycle !== undefined;
+    instanced === undefined
+      ? undefined
+      : readBoundCollisionInstances(instanced);
+  const cyclic: boolean = mesh.userData.automovieFormationClip !== undefined;
   const rigid: IRigidGeometry | undefined = readings.readRigid?.(mesh.geometry);
   const unread: string | undefined =
     instanced === undefined
@@ -62,11 +60,13 @@ export function syncCollisionBatch(
     cyclic ? 1 : 0,
     ...(instanced !== undefined
       ? [instanced.count]
-      : typeof cord!.radius === "number"
-        ? [cord!.radius]
-        : cord!.radius),
+      : typeof capsules!.radius === "number"
+        ? [capsules!.radius]
+        : capsules!.radius),
   ];
-  for (const value of cord?.points ?? instances?.slots ?? []) numbers.push(value);
+  for (const values of [capsules?.points ?? instances?.slots, capsules?.segments])
+    if (values)
+      for (let i: number = 0; i < values.length; ++i) numbers.push(values[i]!);
   const source: object | undefined = instances;
   const whole: boolean =
     before === null ||
@@ -98,14 +98,17 @@ export function syncCollisionBatch(
   ): void {
     fresh.set(part.id, { part, surface, reason });
     const member: IPersistentBodyProxy | undefined = members.get(part.id);
-    if (member === undefined || member.groupKey !== collisionGroupKey(part.group))
+    if (
+      member === undefined ||
+      member.groupKey !== collisionGroupKey(part.group)
+    )
       known = false;
   }
-  if (cord !== undefined)
-    readCollisionCord(mesh, batch.path, cord, UNBOUNDED_BUDGET, add);
+  if (capsules !== undefined)
+    readCollisionCapsules(mesh, batch.path, capsules, UNBOUNDED_COLLISION_BUDGET, add);
   else
     readCollisionInstances(
-      instanced!, batch.path, UNBOUNDED_BUDGET, add, readings,
+      instanced!, batch.path, UNBOUNDED_COLLISION_BUDGET, add, readings,
       whole ? undefined : (index: number): boolean => moved!.has(index),
       batch.placements,
     );

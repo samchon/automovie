@@ -1,7 +1,4 @@
-import type { IAutoMovieFilmFrameClock } from "@automovie/interface";
-
-import { statelessFilm } from "../compiler-services/statelessFilm";
-import { encodedGrid } from "./encodedGrid";
+import { withFrameGrid } from "./withFrameGrid";
 
 /** Derive each second from its integer index to avoid accumulated rounding. */
 export function buildEncodedFrameTimes(
@@ -9,11 +6,9 @@ export function buildEncodedFrameTimes(
   durationSeconds: number,
 ): number[] {
   if (fps <= 0 || durationSeconds <= 0) return [];
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
-  const { rate, count }: ReturnType<typeof encodedGrid> = encodedGrid(clock, fps, durationSeconds);
-  return Array.from({ length: count }, (_: unknown, index: number): number => {
-    const time: ReturnType<IAutoMovieFilmFrameClock["seconds"]> = clock.seconds(index, rate);
-    if (!time.success) throw new RangeError("Invalid encoded frame", { cause: time.errors });
-    return time.value;
-  });
+  return withFrameGrid(fps, (grid): number[] =>
+    Array.from({ length: grid.frame(durationSeconds) }, (_: unknown, index: number): number =>
+      grid.seconds(index),
+    ),
+  );
 }

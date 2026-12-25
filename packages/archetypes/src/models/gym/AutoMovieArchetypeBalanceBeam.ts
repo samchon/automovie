@@ -8,8 +8,9 @@ import type {
 import { BALANCE_BEAM_BANDS } from "../../internal/balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "../../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 
-/** Constructs the balance beam archetype from its recipe. */
+/** The balance beam of women's gymnastics: a narrow padded beam on two legs. */
 export namespace AutoMovieArchetypeBalanceBeam {
   /**
    * A competition balance beam with a narrow flat bearing surface, shaped sides,
@@ -32,12 +33,12 @@ export namespace AutoMovieArchetypeBalanceBeam {
 
   /* Companion dimensions and support for the competition balance beam. */
   /**
-   * The affordance id `surface`: the beam's flat top, where a gymnast's feet
+   * The affordance id `top`: the beam's flat top, where a gymnast's feet
    * and hands land, an unrotated frame at its middle `height` above the floor
    * with `+Y` up. It is the top's `width` across along `X` and the beam's
    * `length` along `Z`.
    */
-  export type Affordance = "surface";
+  export type Affordance = "top";
 
   /**
    * Length along Z, top height, top width, section width and depth, and total
@@ -59,9 +60,23 @@ export namespace AutoMovieArchetypeBalanceBeam {
     | "baseWidth" | "baseHeight" | "baseDepth"
     | "postWidth" | "postDepth" | "brace";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `beam`, `pads`: the beam and the padding of its ends.
+   * - `stands`, `feet`: the stands with their braces, and their feet.
+   */
+  export type Colored = "beam" | "pads" | "feet" | "stands";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.balanceBeam;
+
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Model id, defaulting to the producer id. */
     id?: string;

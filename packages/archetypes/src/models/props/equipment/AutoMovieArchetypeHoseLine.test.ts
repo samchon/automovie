@@ -2,21 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeHoseLine } from "./AutoMovieArchetypeHoseLine";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeHoseLine.test.ts",
-  line: 9,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeHoseLine", (): void => {
   test("lays the line its stated length along +Z from the origin into the nozzle and its tip, the hose wrapping its bore", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeHoseLine.create({ location: LOCATION }),
+        AutoMovieArchetypeHoseLine.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -63,7 +57,7 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
   test("holds the nozzle over its rear, the hand ending clear behind the bail it swings", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeHoseLine.create({ location: LOCATION, id: "line" }),
+        AutoMovieArchetypeHoseLine.create({ id: "line" }),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -117,7 +111,7 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
   test("bends the line behind the nozzle and backs it up round the hose on the run behind the bend", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeHoseLine.create({ location: LOCATION }),
+        AutoMovieArchetypeHoseLine.create({}),
       ),
     );
     const reader = requireArchetypeFixture(

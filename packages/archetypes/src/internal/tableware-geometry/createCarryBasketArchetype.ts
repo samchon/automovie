@@ -1,17 +1,34 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
-import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { angleLimit } from "../authored-measures/angleLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { BASKET_COLOR } from "./BASKET_COLOR";
+import { BASKET_MODELS } from "./BASKET_MODELS";
+import { BASKET_UNITS } from "./BASKET_UNITS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
 type Dimension = AutoMovieArchetypeCarryBasket.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const WICKER: string = "#b08d57";
+/** How far the bar folds down where its author says nothing, degrees. Estimated. */
+const FOLD: number = 80;
+
+/** The limits of the carrying bar. */
+const BAR = {
+  ...authoredLimits<Dimension>(BASKET_UNITS, {
+    grip: "Measured carrying handle bar diameter.",
+    clearance: "Measured carrying bar height above rim.",
+  }),
+  fold: {
+    ...angleLimit<Dimension>(0, 90, "The bar folds down toward the rim."),
+    open: "minimum",
+  },
+} as const;
 
 const WALLS = ["wallFront", "wallBack", "wallLeft", "wallRight"] as const;
 
@@ -26,13 +43,15 @@ const POSTS = [
  * that the bar folds down to one side.
  */
 export function createCarryBasketArchetype(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
+  params: AutoMovieArchetypeCarryBasket.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCarryBasket.Affordance,
   Dimension
 > {
-  const well = declareTrayWell<Dimension>(WICKER);
+  const { color = BASKET_COLOR, grip: bar, clearance, fold = FOLD } = params;
+  const drawn = drawTray(params, BASKET_MODELS, seed);
+  const well = declareTrayWell<Dimension>(color);
   const grip = quantity<Dimension>("grip");
   const gripRadius = scaled(0.5, grip);
   /** A post's axis at some height above the rim. */
@@ -48,7 +67,12 @@ export function createCarryBasketArchetype(
     location: params.location,
     id: params.id ?? "tray",
     name: "basket",
-    draw: drawTray("basket", params, seed),
+    draw: {
+      ...drawn,
+      units: BASKET_UNITS,
+      fixed: { ...drawn.fixed, grip: bar, clearance, fold },
+      limits: { ...drawn.limits, ...BAR },
+    },
     parts: [
       ...well.parts,
       ...POSTS.map((post) => ({
@@ -60,7 +84,7 @@ export function createCarryBasketArchetype(
           from: beside(post, scaled(-1, grip)),
           to: beside(post, top),
         },
-        color: WICKER,
+        color,
       })),
       {
         id: "handle",
@@ -70,7 +94,7 @@ export function createCarryBasketArchetype(
           from: beside(POSTS[1], top),
           to: beside(POSTS[0], top),
         },
-        color: WICKER,
+        color,
       },
     ],
     connections: well.connections,
@@ -92,15 +116,13 @@ export function createCarryBasketArchetype(
     sites: touching([
       well.inside,
       {
-        id: "handle",
-        kind: "bar",
+        id: "grip",
         symmetry: "round",
         at: {
           part: "handle",
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: grip,
         length: quantity<Dimension>("depth"),
       },
@@ -108,7 +130,8 @@ export function createCarryBasketArchetype(
     physics: {
       mass: quantity<Dimension>("mass"),
       material: params.material ?? "composite",
-      acoustic: "plastic",
+      // A stated matter brings its own sound.
+      ...(params.material === undefined ? { acoustic: "plastic" as const } : {}),
     },
   };
 }

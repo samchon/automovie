@@ -1,19 +1,25 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile";
 import type { IHumanPolygonContacts } from "./IHumanPolygonContacts";
 import { humanFinding } from "./humanFinding";
+import { humanJointTurns } from "./humanJointTurns";
+import { overlappingParts } from "./overlappingParts";
+import { restingLinks } from "./restingLinks";
 
 /**
- * Expand the profile filter only over emitted parts. Shape runs name their
- * module before the first dot. A segment name is the fallback for a capsule.
- * MuJoCo da8449a engine_collision_driver.c:514-557 excludes a body, its
- * direct neighbour and declared pairs. Uncarried parts stay eligible.
+ * Expand the profile filter only over emitted parts. Shape runs name their module before
+ * the first dot. A capsule has the name of its segment. As in MuJoCo, a body, its direct
+ * neighbour and declared pairs are excluded. Uncarried parts stay eligible. The pairs
+ * beside the neighbours are those that lie in each other anyway.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): which pairs are left
+ * out
  */
 export function humanPolygonContacts(
   input: humanPolygonContacts.IInput,
@@ -62,7 +68,13 @@ export function humanPolygonContacts(
       for (const j of groups.get(name)!)
         if (i < j) exclusions.push([part, input.partIds[j]!]);
   }
-  return { success: true, value: { give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF, exclusions } };
+  return {
+    success: true,
+    value: {
+      give: HUMANOID_SKIN_GIVE,
+      exclusions,
+    },
+  };
 }
 
 export namespace humanPolygonContacts {
@@ -77,12 +89,17 @@ export namespace humanPolygonContacts {
     profile: IHumanPolygonContactProfile,
     partIds: readonly string[],
   ): IInput {
+    const parts: readonly overlappingParts.IPart[] = restingLinks(profile);
     return {
       partIds,
-      segments: profile.segments.map(({ bone, shapes }) => ({ bone, shapes: shapes.map(({ id }) => id) })),
+      // A rig writes the id of the link before that of the solid.
+      segments: parts.map(({ bone, shapes }) => ({
+        bone,
+        shapes: shapes.map(({ id }) => id.startsWith(`${bone}/`) ? id.slice(bone.length + 1) : id),
+      })),
       pairs: [
-        ...profile.joints.map(({ parent, child }) => [parent, child] as const),
-        ...(profile.collisionExclusions ?? []).map(({ a, b }) => [a, b] as const),
+        ...parts.flatMap(({ bone, parent }) => parent === null ? [] : [[parent, bone] as const]),
+        ...overlappingParts(parts, humanJointTurns).map(({ a, b }) => [a, b] as const),
       ],
     };
   }

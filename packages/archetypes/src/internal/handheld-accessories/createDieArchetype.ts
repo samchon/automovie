@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -10,6 +9,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { circleOutline } from "../device-parts/circleOutline";
 import { paintedMark } from "../device-parts/paintedMark";
 import { DIE } from "./DIE";
+import { DIE_COLORS } from "./DIE_COLORS";
 import { declareTabletopSites } from "./declareTabletopSites";
 
 type Dimension = AutoMovieArchetypeDie.Dimension;
@@ -32,11 +32,36 @@ const PIPS: Readonly<
   Record<1 | 2 | 3 | 4 | 5 | 6, readonly (readonly [number, number])[]>
 > = {
   1: [[0, 0]],
-  2: [[-1, -1], [1, 1]],
-  3: [[-1, -1], [0, 0], [1, 1]],
-  4: [[-1, -1], [1, -1], [1, 1], [-1, 1]],
-  5: [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]],
-  6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
+  2: [
+    [-1, -1],
+    [1, 1],
+  ],
+  3: [
+    [-1, -1],
+    [0, 0],
+    [1, 1],
+  ],
+  4: [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ],
+  5: [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+    [0, 0],
+  ],
+  6: [
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [1, -1],
+    [1, 0],
+    [1, 1],
+  ],
 };
 
 /** A six-sided plastic die resting on one face. */
@@ -45,7 +70,8 @@ export function createDieArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDie.Affordance, Dimension> {
   const side = quantity<Dimension>("side");
   const spacing = quantity<Dimension>("pipSpacing");
-  const fixed = { ...DIE, ...params.fixed, mass: params.mass };
+  const fixed = { side: DIE.side, ...params.fixed, mass: params.mass };
+  const colors = { ...DIE_COLORS, ...params.colors };
   const pips = NUMBERS.flatMap(([face, number]) =>
     PIPS[number].map(([x, y], index) =>
       paintedMark<Dimension>(
@@ -56,7 +82,7 @@ export function createDieArchetype(
           x: scaled(x, spacing),
           y: scaled(y, spacing),
         }),
-        "#1b1b1b",
+        colors.pips,
       ),
     ),
   );
@@ -85,18 +111,18 @@ export function createDieArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(fixed, {
-        edge: scaled(0.06, side),
-        pip: scaled(0.18, side),
-        pipSpacing: scaled(0.25, side),
-      }),
+      {
+        edge: scaled(DIE.edge, side),
+        pip: scaled(DIE.pip, side),
+        pipSpacing: scaled(DIE.pipSpacing, side),
+      },
     ),
     parts: [
       bevelledBlock<Dimension>(
         "cube",
         { x: side, y: side, z: side },
         quantity("edge"),
-        "#f2f0ea",
+        colors.body,
       ),
       ...pips.map((pip) => pip.part),
     ],

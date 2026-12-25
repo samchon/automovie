@@ -49,7 +49,11 @@ export function admitRecordedLine(
     "soundDigest",
   );
   const phonemeChunks: IAutoMovieProductionPhonemeChunk[] | undefined =
-    readLinePhonemes(source.record.phonemeChunks, sound.frames, source.findings);
+    readLinePhonemes(
+      source.record.phonemeChunks,
+      sound.frames,
+      source.findings,
+    );
   const stated: unknown = source.record.origin ?? null;
   const known: boolean =
     typeof stated === "object" &&

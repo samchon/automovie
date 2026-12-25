@@ -4,7 +4,6 @@ import { createEmptyFilm } from "../internal/production-scheduling/createEmptyFi
 import { selectFilmSubject } from "../internal/production-scheduling/selectFilmSubject";
 import { selectFilmSubjects } from "../internal/production-scheduling/selectFilmSubjects";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
-import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProduction";
 
 /** Public operations for Auto Movie Render Film. */
 export namespace AutoMovieRenderFilm {
@@ -12,39 +11,19 @@ export namespace AutoMovieRenderFilm {
    * Expose one film as a draw subject for playback, capture and delivery.
    *
    * Each mount owns a fresh scene. Shot placement uses its own clock.
-   * Review reads the placed performance's preparation findings. Capture and
-   * delivery read its full verdicts once for the mount.
-   * A humanPerformance without a verdict reader is drawn, with a finding that nothing judges it.
    */
-  export function subject<VerdictSource>(
+  export function subject(
     name: string,
-    film: IAutoMovieRenderFilm<VerdictSource>,
-    readVerdicts?: (
-      source: VerdictSource,
-    ) => IAutoMovieRenderFilmProduction.IVerdicts,
-    readPreparedMotion?: (
-      source: VerdictSource,
-    ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
+    film: IAutoMovieRenderFilm,
   ): IAutoMovieRenderDrawSubject {
-    return selectFilmSubject(name, film, readVerdicts, readPreparedMotion);
+    return selectFilmSubject(name, film);
   }
 
-  /**
-   * Expose each named film through the production subject factory.
-   *
-   * A humanPerformance without a verdict reader is drawn, with a finding that nothing judges it.
-   * Other films ignore both readers.
-   */
-  export function subjects<VerdictSource>(
-    films: Readonly<Record<string, IAutoMovieRenderFilm<VerdictSource>>>,
-    readVerdicts?: (
-      source: VerdictSource,
-    ) => IAutoMovieRenderFilmProduction.IVerdicts,
-    readPreparedMotion?: (
-      source: VerdictSource,
-    ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
+  /** Expose each named film through the production subject factory. */
+  export function subjects(
+    films: Readonly<Record<string, IAutoMovieRenderFilm>>,
   ): AutoMovieRenderDrawSubjects {
-    return selectFilmSubjects(films, readVerdicts, readPreparedMotion);
+    return selectFilmSubjects(films);
   }
 
   /**

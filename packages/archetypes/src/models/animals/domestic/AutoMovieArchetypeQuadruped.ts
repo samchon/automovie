@@ -1,9 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { QUADRUPED_KINDS } from "../../../internal/quadruped-anatomy/QUADRUPED_KINDS";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
-import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeHorse } from "../equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../equid/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
@@ -36,25 +37,45 @@ export namespace AutoMovieArchetypeQuadruped {
   ): IAutoMovieModelDeclaration<Affordance> {
     const { kind, location, id } = params;
     switch (params.kind) {
-      case "horse": return PRODUCERS.horse(params, seed);
-      case "pony": return PRODUCERS.pony(params, seed);
-      case "donkey": return PRODUCERS.donkey(params, seed);
-      case "mule": return PRODUCERS.mule(params, seed);
-      case "dog": return PRODUCERS.dog(params, seed);
-      case "cat": return PRODUCERS.cat(params, seed);
-      case "ox": return PRODUCERS.ox(params, seed);
-      case "camel": return PRODUCERS.camel(params, seed);
-      case "deer": return PRODUCERS.deer(params, seed);
+      case "horse":
+        return PRODUCERS.horse(params, seed);
+      case "pony":
+        return PRODUCERS.pony(params, seed);
+      case "donkey":
+        return PRODUCERS.donkey(params, seed);
+      case "mule":
+        return PRODUCERS.mule(params, seed);
+      case "dog":
+        return PRODUCERS.dog(params, seed);
+      case "cat":
+        return PRODUCERS.cat(params, seed);
+      case "ox":
+        return PRODUCERS.ox(params, seed);
+      case "camel":
+        return PRODUCERS.camel(params, seed);
+      case "deer":
+        return PRODUCERS.deer(params, seed);
     }
     // Untyped callers can name an unknown species. Keep the supplied choice
     // and all admissible alternatives for the compiler to diagnose.
     return {
-      type: "model", location, id: id ?? "quadruped", name: "quadruped",
+      type: "model",
+      location,
+      id: id ?? "quadruped",
+      name: "quadruped",
       draw: {
-        family: "quadruped", units: {}, seed,
-        choices: { kind: { value: kind, options: Object.fromEntries(KINDS.map((key) => [key, {}])) } },
+        family: "quadruped",
+        units: {},
+        seed,
+        choices: {
+          kind: {
+            value: kind,
+            options: Object.fromEntries(KINDS.map((key) => [key, {}])),
+          },
+        },
       },
-      parts: [], physics: null,
+      parts: [],
+      physics: null,
     };
   }
   /**
@@ -93,12 +114,12 @@ export namespace AutoMovieArchetypeQuadruped {
   /**
    * The joint and site ids of every kind, each kind building its own subset:
    * the joints under their bones' ids, the equids' tack contacts, documented on
-   * `AutoMovieArchetypeEquine.Affordance`, the other kinds' equipment
+   * `AutoMovieArchetypeEquid.Affordance`, the other kinds' equipment
    * contacts, documented on `AutoMovieArchetypeQuadrupedEquipment.Affordance`,
    * and the ox's own, documented on `AutoMovieArchetypeOx.Affordance`.
    */
   export type Affordance =
-    | AutoMovieArchetypeEquine.Affordance
+    | AutoMovieArchetypeEquid.Affordance
     | AutoMovieArchetypeOx.Affordance
     | CreateCohortQuadrupedAffordance;
 
@@ -125,4 +146,7 @@ export namespace AutoMovieArchetypeQuadruped {
     camel: AutoMovieArchetypeCamel.create,
     deer: AutoMovieArchetypeDeer.create,
   } as const;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

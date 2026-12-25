@@ -7,15 +7,16 @@ import type {
 import { TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the transition rack archetype from its recipe. */
+/** The rack of a triathlon's transition area, where bicycles hang by the saddle. */
 export namespace AutoMovieArchetypeTransitionRack {
   /**
    * One bay of a triathlon transition rack: a horizontal bar on two A-frame
    * ends. Its origin is on the ground at the middle of the bay, the bar runs
    * along X and the bicycles stand along +Z and -Z of it. A bicycle racks by
    * its saddle nose on the bar's top (`bar`), the arrangement World Triathlon
-   * allows where the race racks by the saddle. The bar's height is authored so
+   * allows where the race racks by the saddle. The bar's height is set so that
    * the saddle rests on it with both wheels on the ground.
    *
    * @param params The bay's authored sizes and mass.
@@ -57,9 +58,22 @@ export namespace AutoMovieArchetypeTransitionRack {
     | "legDiameter"
     | "spread"
     | "mass";
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: all of it.
+   */
+  export type Colored = "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.transitionRack;
+
   /** The parameters: the bay as its author measured it; none is drawn. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     length: number;
     height: number;
     barDiameter: number;

@@ -20,4 +20,5 @@ export const UNEVEN_BARS_UNITS: Readonly<
   guySpan: "m",
   guyDepth: "m",
   guyDiameter: "m",
+  sag: "m",
 };

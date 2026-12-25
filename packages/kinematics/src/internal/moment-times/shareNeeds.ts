@@ -35,18 +35,47 @@ export function shareNeeds(
     rest -= weights.get(order[index]) as number;
     if (Math.abs(rest) <= EQUAL_WEIGHTS) continue;
     const [begin, end]: readonly number[] = order.slice(index, index + 2);
-    times.push({ from: begin, to: end, seconds: secondOf(end) - secondOf(begin), weight: rest });
+    times.push({
+      from: begin,
+      to: end,
+      seconds: secondOf(end) - secondOf(begin),
+      weight: rest,
+    });
   }
-  const sum = (side: number, read: (time: (typeof times)[number]) => number): number =>
-    times.reduce((total: number, time): number =>
-      time.weight * side > 0 ? total + Math.abs(time.weight) * read(time) : total, 0);
+  const sum = (
+    side: number,
+    read: (time: (typeof times)[number]) => number,
+  ): number =>
+    times.reduce(
+      (total: number, time): number =>
+        time.weight * side > 0
+          ? total + Math.abs(time.weight) * read(time)
+          : total,
+      0,
+    );
   const longer: number = sum(1, ({ seconds: length }): number => length);
   const shorter: number = sum(-1, ({ seconds: length }): number => length);
   const all: number = sum(1, (): number => 1) + sum(-1, (): number => 1);
   if (least - longer + shorter <= room + giving * Math.max(1, all)) return [];
 
-  const need = (begin: number, end: number, low: number, high: number): IShareNeed => ({
-    row: { duration: -1, from: begin, to: end, least: low, most: high, own: true, layer: 0, wish: 0, target: 0, weight: 0 },
+  const need = (
+    begin: number,
+    end: number,
+    low: number,
+    high: number,
+  ): IShareNeed => ({
+    row: {
+      duration: -1,
+      from: begin,
+      to: end,
+      least: low,
+      most: high,
+      own: true,
+      layer: 0,
+      wish: 0,
+      target: 0,
+      weight: 0,
+    },
     duration,
     split: times.length > 1,
   });
@@ -55,9 +84,13 @@ export function shareNeeds(
   const whole: number = side > 0 ? longer : shorter;
   const asked: number = side > 0 ? least + shorter : -least;
   const each: number = asked / sum(side, (): number => 1);
-  return times.map(({ from: begin, to: end, seconds: length, weight }): IShareNeed => {
-    if (weight * side < 0) return need(begin, end, -Infinity, length);
-    const share: number = whole > 0 ? (length * asked) / whole : each;
-    return side > 0 ? need(begin, end, share, Infinity) : need(begin, end, -Infinity, share);
-  });
+  return times.map(
+    ({ from: begin, to: end, seconds: length, weight }): IShareNeed => {
+      if (weight * side < 0) return need(begin, end, -Infinity, length);
+      const share: number = whole > 0 ? (length * asked) / whole : each;
+      return side > 0
+        ? need(begin, end, share, Infinity)
+        : need(begin, end, -Infinity, share);
+    },
+  );
 }

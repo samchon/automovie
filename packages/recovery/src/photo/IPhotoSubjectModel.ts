@@ -22,7 +22,10 @@ export interface IPhotoSubjectModel {
    *   as a pose. Give these parameters a path of their own for each photo.
    * @returns Null where the values describe no shape.
    */
-  readonly evaluate: (values: readonly number[], view: number) => IPhotoSubjectModel.IShape | null;
+  readonly evaluate: (
+    values: readonly number[],
+    view: number,
+  ) => IPhotoSubjectModel.IShape | null;
 }
 
 export namespace IPhotoSubjectModel {

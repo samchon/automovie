@@ -5,10 +5,10 @@ import type {
 
 import type { ILongImplementDrawKindModels } from "../../../internal/hand-tool-geometry/ILongImplementDrawKindModels";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { HAND_TOOL_DRAW_GRIP } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_KINDS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_KINDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
-import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawAffordance } from "../../../internal/hand-tool-geometry/LongImplementDrawAffordance";
 import type { LongImplementDrawBands } from "../../../internal/hand-tool-geometry/LongImplementDrawBands";
@@ -28,7 +28,7 @@ import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
 import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
-/** Constructs the long tool archetype from its recipe. */
+/** Declares any tool on a long shaft by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeLongTool {
   /**
    * Read a saved long implement recipe and call the producer for its kind.
@@ -70,22 +70,23 @@ export namespace AutoMovieArchetypeLongTool {
    * CCOHS recommends for a tool handle
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const ROD_GRIP: number = LONG_IMPLEMENT_DRAW_ROD_GRIP;
+  export const ROD_GRIP: number = HAND_TOOL_DRAW_GRIP;
 
   /**
    * The affordance ids across the long tools; each kind builds the subset its
    * own producer lists and places:
    *
-   * - `shaft`: the shaft or staff, a bar both hands hold at places along it.
-   * - `grip`: a single hand's hold: a shovel's D grip, a fishing rod's butt, the
-   *   middle of an axe's handle, a sling's finger loop or an atlatl's handle.
+   * - `grip`: the shaft or staff, a bar both hands hold at places along it, or a
+   *   single hand's hold: a shovel's D grip, a fishing rod's butt, a sling's
+   *   finger loop or an atlatl's handle.
+   * - `supportGrip`: a shovel's shaft, which the other hand holds.
    * - `step`: the tread over a shovel's blade, where a foot drives it.
    * - `tilt`, `roll`: the two hinges of a mop's pad.
-   * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
-   * - `point`: the floor point under an axe's head.
+   * - `lean`: the hinge about which a broom's bristles lean, if they do.
+   * - `edge`: an axe's edge toward `+Z`.
    * - `upperGrip`, `lowerGrip`: a broom's or mop's two hand places on its shaft.
    * - `face`: the working end: a broom's, mop's or shovel's face down onto the
-   *   ground, an axe's edge toward `+Z`, a rammer head's or handspike's lower
+   *   ground, a rammer head's or handspike's lower
    *   end, or a worm's point.
    * - `tip`: a fishing rod's end, or a sponge and rammer's sponge end.
    * - `rammer`, `sponge`: a sponge and rammer's two heads by name, the same
@@ -134,4 +135,7 @@ export namespace AutoMovieArchetypeLongTool {
     sling: AutoMovieArchetypeStageSling.create,
     atlatl: AutoMovieArchetypeStageAtlatl.create,
   } as const satisfies Readonly<Record<Kind, unknown>>;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

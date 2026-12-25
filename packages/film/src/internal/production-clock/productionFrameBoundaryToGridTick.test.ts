@@ -2,24 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
-import { canonicalProductionFrameRate } from "./canonicalProductionFrameRate";
 import { productionFrameBoundaryToGridTick } from "./productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "./resolveProductionFrameRate";
 
 const NTSC: IAutoMovieProductionFrameRate = { numerator: 24_000, denominator: 1_001 };
 const FILM: IAutoMovieProductionFrameRate = { numerator: 24, denominator: 1 };
-
-describe("canonicalProductionFrameRate", (): void => {
-  test("a scalar is a whole rate over one; a ratio reduces by its divisor", (): void => {
-    assert.deepEqual(canonicalProductionFrameRate(24), { numerator: 24, denominator: 1 });
-    assert.deepEqual(canonicalProductionFrameRate({ numerator: 48_000, denominator: 2_002 }), NTSC);
-  });
-
-  test("refuses a nonpositive scalar or term", (): void => {
-    assert.throws((): unknown => canonicalProductionFrameRate(0), /positive integer/);
-    assert.throws((): unknown => canonicalProductionFrameRate({ numerator: 24, denominator: 0 }), /positive integer terms/);
-  });
-});
 
 describe("resolveProductionFrameRate", (): void => {
   test("an exact rate must equal its stated fps as a double", (): void => {

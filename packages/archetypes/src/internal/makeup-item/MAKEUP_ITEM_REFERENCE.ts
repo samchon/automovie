@@ -5,7 +5,8 @@ import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/
  * specimen. A maker's figures give the compact's diameter and thickness, the
  * brush's whole length and mass and the mascara's diameter and whole length.
  * How the brush divides into handle, ferrule and bristles, how the mascara
- * divides into tube and cap, and every other figure are an authored choice.
+ * divides into tube and cap, and every other figure are estimates that an
+ * author can state over.
  *
  * @reference APG Packaging, ABS, Round Single Pan Compact with Mirror,
  *   APG-400090,

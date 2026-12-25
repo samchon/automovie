@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { NEMATODE_BUILD } from "../../../internal/nematode-geometry/NEMATODE_BUILD";
+import { NEMATODE_COLORS } from "../../../internal/nematode-geometry/NEMATODE_COLORS";
 import { NEMATODE_REFERENCE } from "../../../internal/nematode-geometry/NEMATODE_REFERENCE";
 import { NEMATODE_UNITS } from "../../../internal/nematode-geometry/NEMATODE_UNITS";
 import { createNematodeArchetype } from "../../../internal/nematode-geometry/createNematodeArchetype";
@@ -16,10 +17,10 @@ export namespace AutoMovieArchetypeNematode {
    * and tapering to both ends.
    *
    * The head's tip is at the origin and the body runs along `-Z`, as a body
-   * wave reads a chain. The authored size is that of a large parasitic
-   * roundworm, visible without a lens; state smaller sizes for a soil
-   * nematode. Each link lies on the floor, so a thin end does not hang in the
-   * air. `build` states the taper and with it the number of links.
+   * wave reads a chain. The size of the reference is that of a large parasitic
+   * roundworm, visible without a lens; state smaller sizes for a soil nematode.
+   * Each link lies on the floor, so a thin end does not hang in the air.
+   * `build` states the taper and with it the number of links.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the worm is made to.
@@ -60,14 +61,20 @@ export namespace AutoMovieArchetypeNematode {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `nematode`. */
     id?: string;
 
     /** What the worm is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the whole worm. */
+  export type Colored = "body";
 
   /** What a roundworm is made to, beside its measurements. */
   export interface IBuild {
@@ -81,19 +88,19 @@ export namespace AutoMovieArchetypeNematode {
 
     /** The turn of each hinge to either side, degrees. */
     bend: number;
-
-    /** The worm's colour. */
-    color: string;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = NEMATODE_BUILD;
+
+  /** The authored colors of the roundworm whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = NEMATODE_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     NEMATODE_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     NEMATODE_REFERENCE;
 }

@@ -27,11 +27,11 @@ const PANELS = [
  * A skirt sized by two sections of one wearer. Each quarter keeps its own arcs
  * and ease, and the widest section below the waist governs its hip.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/penelope/src/shape.mjs`
- *   103-105: the wider of two sections governs.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the wider of two
+ *   sections governs
  */
 export function declareSkirtFromSections(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   waist: string | IAutoMovieGarmentSection,
   hip: string | IAutoMovieGarmentSection,
   style: Skirt.IStyle,

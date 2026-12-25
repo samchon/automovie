@@ -12,7 +12,10 @@ import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 export function withCameraOcclusionScratch<Result>(
   run: (scratch: ICameraOcclusionScratch) => Result,
 ): Result {
-  const scratch: ICameraOcclusionScratch = { isolated: picture(), whole: picture() };
+  const scratch: ICameraOcclusionScratch = {
+    isolated: picture(),
+    whole: picture(),
+  };
   const retire: readonly (() => void)[] = [
     (): void => scratch.isolated.dispose(),
     (): void => scratch.whole.dispose(),

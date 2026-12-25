@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 /**
  * Numbers of the unknowns that a named coordinate stands for, all of a share. One whose

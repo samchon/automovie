@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 
 /**
- * One authored clip of a clipboard, metres. No clip was measured; an author who
- * has one states its sizes.
+ * One estimated clip of a clipboard, metres. No clip was measured; an author
+ * who has one states its sizes.
  */
 export const CLIPBOARD_CLIP: Readonly<AutoMovieArchetypeClipboard.IClip> = {
   clipWidth: 0.1,

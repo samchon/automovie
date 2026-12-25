@@ -16,6 +16,8 @@ import { sameSparseQuadraticValues } from "./sparseQuadratic/sameSparseQuadratic
 /**
  * Prepare a sparsity pattern once.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the cones and
+ * the update of their data
  * @param pattern The Hessian's and the constraints' patterns.
  * @returns A solver that reuses the elimination tree while the conic row
  * pattern agrees and the initial factor across consecutive right-hand-side

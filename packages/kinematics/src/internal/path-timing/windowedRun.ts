@@ -1,14 +1,13 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { averagePieces } from "./averagePieces";
-import { limitedSpans } from "./limitedSpans";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
@@ -38,11 +37,12 @@ export function windowedRun(
     free: least,
     most,
     tight: core.tight,
-    draw: (duration: number): IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> => {
+    draw: (
+      duration: number,
+    ): IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> => {
       const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = core.draw(Math.max(core.least, duration - window));
       if (!course.success) return course;
-      const mean: Pick<ITimingPieces, "times" | "coefficients"> = averagePieces(course.value, stretch, window);
-      const pieces: ITimingPieces = { ...mean, limited: limitedSpans(mean, tracks) };
+      const pieces: ITimingPieces = averagePieces(course.value, stretch, window);
       const reach: ITimingReach | null = worstReach(pieces, tracks);
       if (reach !== null && scaleSeconds(reach) > 1 + DURATION_CLOSENESS)
         return { ...refusePath({

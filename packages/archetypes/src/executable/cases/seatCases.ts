@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -14,12 +15,6 @@ import { standsOnFloor } from "./internal/standsOnFloor";
 /** Blackler et al. 2018's chair seat height band, 0.43 to 0.457 m. */
 const CHAIR: readonly [number, number] = [0.43, 0.457];
 
-const location = {
-  file: "src/executable/cases/seatCases.ts",
-  line: 8,
-  column: 1,
-} as const;
-
 type Change = Partial<Record<AutoMovieArchetypeSeat.AuthoredDimension, number>>;
 
 /** A one-place seat with a change laid over its display specimen. */
@@ -27,7 +22,6 @@ const single =
   (kind: "dining" | "office" | "armchair" | "stool" | "barStool") =>
   (change: Change = {}) =>
     AutoMovieArchetypeSeat.create({
-      location,
       kind,
       ...FURNITURE_INPUTS.seat[kind],
       ...change,
@@ -35,7 +29,6 @@ const single =
 
 const bench = (change: Change & { places?: number } = {}) =>
   AutoMovieArchetypeSeat.create({
-    location,
     kind: "bench",
     ...FURNITURE_INPUTS.seat.bench,
     ...change,
@@ -43,15 +36,38 @@ const bench = (change: Change & { places?: number } = {}) =>
 
 const sofa = (change: Change & { places?: number } = {}) =>
   AutoMovieArchetypeSeat.create({
-    location,
     kind: "sofa",
     ...FURNITURE_INPUTS.seat.sofa,
     ...change,
   });
 
+/** A chair no kind names: a dining chair whose sides are panels, on wood. */
+const wing = (change: Change = {}) =>
+  AutoMovieArchetypeSeat.create({
+    form: {
+      ...AutoMovieArchetypeSeat.FORMS.dining,
+      name: "wing chair",
+      arms: "panels",
+    },
+    seatHeight: 0.44,
+    seatDepth: 0.45,
+    seatWidth: 0.5,
+    backHeight: 0.6,
+    armHeight: 0.24,
+    slab: 0.04,
+    leg: 0.04,
+    panel: 0.03,
+    arm: 0.04,
+    cornerGap: 0.005,
+    gripInset: 0.03,
+    gripOffset: 0.1,
+    mass: 9,
+    ...change,
+  });
+
 const highChair = (
   change: Partial<Omit<AutoMovieArchetypeHighChair.IParams, "location">> = {},
-) => AutoMovieArchetypeHighChair.create({ location, mass: 3.25, ...change });
+) => AutoMovieArchetypeHighChair.create({ mass: 3.25, ...change });
 
 /** A leg's own thickness, metres, which the rim covers. */
 const LEG_DIAMETER: number = 0.04;
@@ -66,7 +82,6 @@ function disc(
     [`seat-${kind}-${seatHeight.toFixed(3)}-${seatWidth}`]: {
       create: () =>
         AutoMovieArchetypeSeat.create({
-          location,
           kind,
           ...FURNITURE_INPUTS.seat[kind],
           seatHeight,
@@ -125,7 +140,6 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-bench": {
     create: () =>
       AutoMovieArchetypeSeat.create({
-        location,
         kind: "bench",
         ...FURNITURE_INPUTS.seat.bench,
         seatHeight: (0.43 + 0.485) / 2,
@@ -165,7 +179,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-bench-three-places": {
     create: () =>
       AutoMovieArchetypeSeat.create(
-        { location, kind: "bench", ...FURNITURE_INPUTS.seat.bench, places: 3 },
+        { kind: "bench", ...FURNITURE_INPUTS.seat.bench, places: 3 },
         31,
       ),
     promises: [
@@ -180,7 +194,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-dining-one-place": {
     create: () =>
       AutoMovieArchetypeSeat.create(
-        { location, kind: "dining", ...FURNITURE_INPUTS.seat.dining },
+        { kind: "dining", ...FURNITURE_INPUTS.seat.dining },
         31,
       ),
     promises: [
@@ -196,7 +210,6 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location,
           kind: "backlessBench",
           ...FURNITURE_INPUTS.seat.backlessBench,
           places: 3,
@@ -212,7 +225,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a backless bench lies three places wide too",
-        read: { type: "size", site: "lie", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: 3 * 0.61,
         within: 1e-12,
       },
@@ -232,7 +245,6 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-bar-stool": {
     create: () =>
       AutoMovieArchetypeSeat.create({
-        location,
         kind: "barStool",
         ...FURNITURE_INPUTS.seat.barStool,
         seatHeight: 0.78,
@@ -254,13 +266,12 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...disc("stool", 0.43, 0.3),
   ...disc("stool", 0.457, 0.35),
-  ...disc("barStool", 1.067 - 12 * 0.0254, 0.3),
-  ...disc("barStool", 1.067 - 10 * 0.0254, 0.35),
+  ...disc("barStool", 1.067 - 12 * AutoMovieArchetypeUnits.INCH, 0.3),
+  ...disc("barStool", 1.067 - 10 * AutoMovieArchetypeUnits.INCH, 0.35),
   "seat-breakaway-chair": {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location,
           kind: "dining",
           ...FURNITURE_INPUTS.seat.dining,
           fractureEnergy: 40,
@@ -283,7 +294,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-dining-chair": {
     create: () =>
       AutoMovieArchetypeSeat.create(
-        { location, kind: "dining", ...FURNITURE_INPUTS.seat.dining },
+        { kind: "dining", ...FURNITURE_INPUTS.seat.dining },
         31,
       ),
     promises: [
@@ -357,6 +368,46 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "seat-by-its-parts": {
+    create: () => wing(),
+    promises: [
+      RESTING_PROMISE,
+      standsOnFloor("arm-"),
+      partReaches("arm-left", "y", "max", 0.68),
+      partReaches("arm-left", "x", "max", 0.29),
+      partReaches("back", "y", "max", 1.04),
+      ...placedAt("leftArm", { x: 0.27, y: 0.68, z: -0.0675 }),
+      MASS_PROMISE,
+    ],
+  },
+  "seat-by-its-parts-on-a-column": {
+    create: () =>
+      AutoMovieArchetypeSeat.create({
+        form: {
+          ...AutoMovieArchetypeSeat.FORMS.office,
+          name: "drafting stool",
+          pan: "round",
+          back: "none",
+          arms: "none",
+        },
+        ...FURNITURE_INPUTS.seat.stool,
+        slab: 0.05,
+        base: 0.28,
+        hub: 0.08,
+        column: 0.06,
+        spoke: 0.04,
+        caster: 0.05,
+        casterWidth: 0.024,
+        tube: 0.002,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      standsOnFloor("caster-"),
+      partReaches("seat", "y", "max", 0.45),
+      partReaches("seat", "x", "max", 0.16),
+      MASS_PROMISE,
+    ],
+  },
   "seat-sofa-high-feet": {
     create: () => sofa({ places: 3, seatHeight: 0.46, footHeight: 0.15 }),
     promises: [
@@ -381,7 +432,6 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-bench-fourteen-places": {
     create: () =>
       AutoMovieArchetypeSeat.create({
-        location,
         kind: "bench",
         ...FURNITURE_INPUTS.seat.bench,
         places: 14,
@@ -417,6 +467,12 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
     "seat-armchair-arms-past-the-front": [
       { armLength: 0.6 },
       "The arms end before the seat's front edge.",
+    ],
+  }),
+  ...faultyCases(wing, {
+    "seat-by-its-parts-with-a-footrest": [
+      { footrestDrop: 0.3 },
+      OTHER_KIND_REASON,
     ],
   }),
   ...faultyCases(bench, {
@@ -457,7 +513,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       standsOnFloor("leg-"),
       partReaches("side-left", "x", "max", 0.17),
       partReaches("back", "y", "max", 1),
-      ...placedAt("tray", { x: 0, y: 0.815, z: 0.155 }),
+      ...placedAt("top", { x: 0, y: 0.815, z: 0.155 }),
       {
         name: "the tray lies on both sides",
         read: { type: "gap", from: ["tray"], to: ["side-left"] },

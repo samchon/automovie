@@ -9,8 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeDiscus.Dimension;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A disc lying flat on the floor, level across its middle and tapering straight
@@ -23,6 +22,7 @@ export function declareDiscus(
   AutoMovieArchetypeDiscus.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.discus, ...params.colors };
   const thickness = quantity<Dimension>("thickness");
   const mass = quantity<Dimension>("mass");
   const flat = scaled(0.5, quantity<Dimension>("flat"));
@@ -35,12 +35,12 @@ export function declareDiscus(
     type: "model",
     location: params.location,
     id: params.id ?? "discus",
-    name: `${(params.kind)}'s discus`,
+    name: params.kind === undefined ? "discus" : `${params.kind}'s discus`,
     draw,
     parts: [
       {
         id: "disc",
-        color: "#8a8d91",
+        color: colors.disc,
         shape: {
           type: "tube",
           stations: [
@@ -54,12 +54,14 @@ export function declareDiscus(
       {
         // Its outer half stands clear of the body as the round edge.
         id: "rim",
-        color: "#c3c7cc",
+        color: colors.rim,
         surface: "steel",
         density: quantity<Dimension>("rimDensity"),
         shape: { type: "torus", radius: seat, tube: bar },
       },
     ],
+    // The rim's inner half lies in the body.
+    fits: [{ parts: ["disc", "rim"], depth: bar }],
     connections: [
       { parent: { part: null }, child: { part: "disc" } },
       {
@@ -70,15 +72,12 @@ export function declareDiscus(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: null, offset: { y: middle } },
-        grip: "hook",
         aperture: thickness,
       },
       {
-        id: "rim",
-        kind: "ledge",
+        id: "edge",
         at: { part: null, offset: { y: sum(middle, bar), z: seat } },
         length: quantity<Dimension>("hook"),
       },
@@ -86,3 +85,5 @@ export function declareDiscus(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+type Dimension = AutoMovieArchetypeDiscus.Dimension;

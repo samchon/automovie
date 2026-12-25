@@ -1,7 +1,7 @@
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
+import type { IViewerClock } from "../playback/IViewerClock";
 import { admitViewerClock } from "../playback/admitViewerClock";
 import { createViewerClock } from "../playback/createViewerClock";
-import type { IViewerClock } from "../playback/IViewerClock";
 
 /**
  * Start the clock of a canvas mount at the first second of its interval.

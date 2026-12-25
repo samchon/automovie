@@ -5,11 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
 import { touching } from "../contact-surfaces/touching";
 import { FACING_WEARER } from "./FACING_WEARER";
 import { HOLSTER_COLORS } from "./HOLSTER_COLORS";
-import { HOLSTER_THROAT_COLOR } from "./HOLSTER_THROAT_COLOR";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareSleeve } from "./declareSleeve";
 
@@ -19,14 +17,13 @@ import { declareSleeve } from "./declareSleeve";
  * for the blade running down through both.
  */
 export function declareBladeCarrier(
-  kind: AutoMovieArchetypeStageBladeCarrier.Kind,
+  kind: "scabbard" | "sheath",
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass?: number;
-    color?: string;
-    throatColor?: string;
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeHolster.BladeCarrierColored, string>>>;
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
@@ -51,7 +48,7 @@ export function declareBladeCarrier(
     across: { operator: "-", left: thickness, right: walls },
     along: { operator: "-", left: width, right: walls },
   } as const;
-  const color = params.color ?? HOLSTER_COLORS[kind];
+  const colors = { ...HOLSTER_COLORS[kind], ...params.colors };
   return {
     type: "model",
     location: params.location,
@@ -61,13 +58,13 @@ export function declareBladeCarrier(
     parts: [
       declareSleeve(
         "body",
-        color,
+        colors.body,
         { across: thickness, along: width, height: body },
         wall,
       ),
       {
         id: "tip",
-        color,
+        color: colors.body,
         shape: {
           type: "box",
           width: slot.across,
@@ -77,7 +74,7 @@ export function declareBladeCarrier(
       },
       declareSleeve(
         "throat",
-        params.throatColor ?? HOLSTER_THROAT_COLOR,
+        colors.throat,
         { across: lippedWidth, along: lippedDepth, height: throat },
         // The blade's slot runs on through the lipped metal.
         {
@@ -104,12 +101,10 @@ export function declareBladeCarrier(
     sites: touching([
       {
         id: "mouth",
-        kind: "socket",
         at: { part: "throat", align: { z: "max" }, turn: UPRIGHT },
       },
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "throat",
           align: { x: "min" },

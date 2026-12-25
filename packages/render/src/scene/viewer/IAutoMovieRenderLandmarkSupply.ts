@@ -1,10 +1,8 @@
 import type { IAutoMovieLandmarkSet } from "@automovie/interface";
 
 /**
- * A landmark set and the bodies of a subject that have it.
- *
- * @todo Waits for a compiled rig to carry its landmark sets. Then the pose pass
- *   reads them from the drawn rigs, and a subject names no bodies here.
+ * A landmark set for bodies whose rig states none of its name, such as an
+ * imported model, or in place of the one it states.
  */
 export interface IAutoMovieRenderLandmarkSupply {
   /** The set, drawn once for each body. */

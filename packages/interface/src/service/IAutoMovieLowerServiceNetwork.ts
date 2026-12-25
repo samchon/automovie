@@ -1,8 +1,9 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
+import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieSubjectContribution } from "../production/subject/IAutoMovieSubjectContribution";
+import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**
@@ -15,10 +16,19 @@ export namespace IAutoMovieLowerServiceNetwork {
    * cannot be drawn is missing among them, and the finding names it.
    */
   export type IResult = IAutoMovieResult<
-    IAutoMovieSubjectContribution,
+    IRuns,
     IAutoMovieConstraintError | IAutoMovieGeometryError,
-    IAutoMovieSubjectContribution
+    IRuns
   >;
+
+  /** The runs as models and their places. */
+  export interface IRuns {
+    /** One model for each drawn run. */
+    models: readonly IAutoMovieModel[];
+
+    /** Where each stands, under the id of its model. */
+    set: readonly IAutoMovieStageSetPiece[];
+  }
 
   /**
    * Service graph, served building and polygon resolution for generated run
@@ -52,7 +62,7 @@ export namespace IAutoMovieLowerServiceNetwork {
      * Borrowed served building used by both validation gates; its id must match
      * network.environment.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /**
      * Straight sides of a round run, a safe integer of at least 3. When absent,

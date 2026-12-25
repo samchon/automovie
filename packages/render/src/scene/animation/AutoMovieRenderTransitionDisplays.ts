@@ -1,7 +1,7 @@
 import type {
   IAutoMovieFilmBeautyLayer,
   IAutoMovieFilmColorLayer,
-  IAutoMovieFilmDisplayTextureResidency,
+  IAutoMovieFilmStack,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -12,7 +12,6 @@ import { disposeTransitionDisplays } from "../../internal/film-compositing/dispo
 import { drawTransitionOverlay } from "../../internal/film-compositing/drawTransitionOverlay";
 import { holdTransitionDisplay } from "../../internal/film-compositing/holdTransitionDisplay";
 import { mixStraightAlpha } from "../../internal/film-compositing/mixStraightAlpha";
-import { readTransitionDisplaysResidency } from "../../internal/film-compositing/readTransitionDisplaysResidency";
 
 /**
  * The canvas pictures of a transition's layers, held one at a time and then
@@ -56,14 +55,13 @@ export class AutoMovieRenderTransitionDisplays {
    * straight-alpha result in bytes.
    *
    * Each pixel's colour is first associated with its alpha (colour times alpha
-   * over 255), the associated colours and the alphas are mixed with the same
+   * over 255) in linear light, the associated colours and the alphas are mixed with the same
    * weight, `(1 - weight) * outgoing + weight * incoming`, and the colour is
    * divided by the mixed alpha back into straight colour, 0 where the mixed
    * alpha is 0, each rounded to the nearest byte. Mixing straight colour
    * instead lets a transparent pixel's black pull down every half-covered edge,
    * a dark fringe when the layer is composited (Porter and Duff, "Compositing
-   * Digital Images", 1984). Two opaque pixels mix exactly as straight colour
-   * does.
+   * Digital Images", 1984). Half of white over black gives half the light.
    *
    * With `incoming` null the mix is a fade toward a fully transparent pixel:
    * associated colour and alpha fall together, so the straight colour stays the
@@ -118,19 +116,17 @@ export class AutoMovieRenderTransitionDisplays {
   public dispose(): void {
     disposeTransitionDisplays(this.displays_);
   }
-
-  /**
-   * The compositor storage this owner holds for render-budget hosts: each
-   * compositor's three RGBA8 display copies at their current extent.
-   */
-  public residency(): IAutoMovieFilmDisplayTextureResidency[] {
-    return readTransitionDisplaysResidency(this.displays_);
-  }
 }
 export namespace AutoMovieRenderTransitionDisplays {
   /** A beauty layer whose picture was held in one copy slot. */
   export interface IHeldLayer extends IAutoMovieFilmBeautyLayer {
     /** The copy slot the layer's picture was held in. */
     slot: number;
+
+    /**
+     * The part of the film to which the picture is limited, over the layers
+     * before it. Absent, all of the film.
+     */
+    window?: IAutoMovieFilmStack.IWindow;
   }
 }

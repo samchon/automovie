@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
-import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
+import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
-import { prepareBranchSway } from "./prepareBranchSway";
-import { prepareWindField } from "./prepareWindField";
 
 describe("prepareBranchSway", () => {
   it("bends a cylindrical branch under a uniform crosswind", () => {
@@ -22,6 +20,17 @@ describe("prepareBranchSway", () => {
     assert.equal(response.angle(0), 0);
     assert.ok(Math.abs(response.angle(0.5) - degrees((slope * 7) / 8)) < 1e-12);
     assert.ok(Math.abs(response.angle(1) - degrees(slope)) < 1e-12);
+  });
+
+  it("bends by the density of what flows and by its own drag", () => {
+    const turn = (drag: number, density?: number): number =>
+      Math.tan((sway({ ...BRANCH, drag }, wind({ mean: CROSSWIND, ...(density === undefined ? {} : { density }) }))(1).angle(1) * Math.PI) / 180);
+    const plain = turn(1);
+    assert.ok(Math.abs(turn(1.2) - 1.2 * plain) < 1e-12);
+    // A current of water at the speed that gives the same pressure.
+    const slow = Math.sqrt(AIR_DENSITY / 1025);
+    const current = sway(BRANCH, wind({ mean: { x: slow * CROSSWIND.x, y: 0, z: slow * CROSSWIND.z }, density: 1025 }))(1);
+    assert.ok(Math.abs(Math.tan((current.angle(1) * Math.PI) / 180) - plain) < 1e-12);
   });
 
   it("reads no transverse load under axial flow and reads shear at the midpoint", () => {
@@ -93,17 +102,40 @@ describe("prepareBranchSway", () => {
     assert.equal(sway(BRANCH, { at: () => CROSSWIND, peak: Infinity }).peak, 90);
   });
 
-  it("refuses zero tip radius and critical damping during preparation", () => {
-    const still = wind({ mean: { x: 0, y: 0, z: 0 } });
-    for (const [branch, axis] of [
-      [{ ...BRANCH, tip: 0 }, "branch.tip"],
-      [{ ...BRANCH, damping: 1 }, "branch.damping"],
+  it("tells each number without a meaning and sways as the rest allows", () => {
+    const steady = wind({ mean: CROSSWIND });
+    const plain = sway(BRANCH, steady)(1).angle(1);
+    const upright = { ...BRANCH, direction: { x: 0, y: 0, z: 0 } };
+    for (const [branch, axis, turn] of [
+      [{ ...BRANCH, tip: 0 }, "branch.tip", 0],
+      [{ ...BRANCH, length: -2 }, "branch.length", 0],
+      [{ ...BRANCH, stiffness: 0 }, "branch.stiffness", 0],
+      [{ ...BRANCH, density: 0 }, "branch.density", plain],
+      [{ ...BRANCH, damping: 0 }, "branch.damping", plain],
+      [{ ...BRANCH, drag: -1 }, "branch.drag", plain],
+      [upright, "branch.direction", plain],
     ] as const) {
-      const result = prepareBranchSway(branch, still);
+      const result = AutoMoviePhysicsWind.sway(branch, steady);
       assert.ok(!result.success);
-      assert.equal(result.type, "branch");
-      assert.equal(result.axis, axis);
+      assert.deepEqual(result.errors.map((error) => [error.cause, error.axis]), [["branch", axis]]);
+      assert.equal(result.value(1).angle(1), turn);
+      assert.equal(result.value.peak, turn);
     }
+  });
+
+  it("follows each gust at once without a mass and damps it more beyond the critical ratio", () => {
+    const gusts = { intensity: 0.3, length: 4, seed: "breeze" };
+    const gusty = wind({ mean: CROSSWIND, gusts });
+    const light = AutoMoviePhysicsWind.sway({ ...BRANCH, density: 0 }, gusty).value;
+    const steady = sway(BRANCH, wind({ mean: CROSSWIND }))(0).angle(1);
+    const slope = (angle: number): number => Math.tan((angle * Math.PI) / 180);
+    const middle = { x: 3, y: 2, z: 2 };
+    for (const t of [0, 1.3, 7]) {
+      const swell = gusty.at(middle, t).x / CROSSWIND.x - 1;
+      // The load is linear in the gust about its mean.
+      assert.ok(Math.abs(slope(light(t).angle(1)) - slope(steady) * (1 + 2 * swell)) < 1e-12);
+    }
+    assert.ok(sway({ ...BRANCH, damping: 2 }, gusty).peak < sway(BRANCH, gusty).peak);
   });
 });
 
@@ -122,7 +154,7 @@ const CROSSWIND: IAutoMovieVector3 = { x: 8, y: 0, z: 0 };
 const RIGIDITY: number = (BRANCH.stiffness * Math.PI * 0.1 ** 4) / 4;
 
 function wind(props: IAutoMovieWind): AutoMoviePhysicsWind.IField {
-  const result = prepareWindField(props);
+  const result = AutoMoviePhysicsWind.prepare(props);
   assert.ok(result.success);
   return result.value;
 }
@@ -131,7 +163,7 @@ function sway(
   branch: AutoMoviePhysicsWind.IBranch,
   field: AutoMoviePhysicsWind.IField,
 ): AutoMoviePhysicsWind.ISway {
-  const result = prepareBranchSway(branch, field);
+  const result = AutoMoviePhysicsWind.sway(branch, field);
   assert.ok(result.success);
   return result.value;
 }

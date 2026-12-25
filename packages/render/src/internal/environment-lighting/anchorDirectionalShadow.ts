@@ -27,7 +27,9 @@ export function anchorDirectionalShadow(
     if (fitted) installSunShadowParts();
     // three.js reads the flag of its sun before that of a directional light.
     Object.assign(light, {
-      shadow: fitted ? new FittedSunShadow() : new THREE.DirectionalLight().shadow,
+      shadow: fitted
+        ? new FittedSunShadow()
+        : new THREE.DirectionalLight().shadow,
       isSunLight: fitted,
     });
   }
@@ -35,7 +37,12 @@ export function anchorDirectionalShadow(
   if (fitted) return false;
   const camera: THREE.OrthographicCamera = light.shadow.camera;
   const { left = -5, right = 5, bottom = -5, top = 5 } = bounds ?? {};
-  if (camera.left === left && camera.right === right && camera.bottom === bottom && camera.top === top)
+  if (
+    camera.left === left &&
+    camera.right === right &&
+    camera.bottom === bottom &&
+    camera.top === top
+  )
     return false;
   Object.assign(camera, { left, right, bottom, top });
   return true;
@@ -46,14 +53,18 @@ function hold(
   light: THREE.DirectionalLight,
   place: IAutoMovieLightShadow.IDirectional["anchor"] | null | undefined,
 ): void {
-  const existing: IDirectionalAnchor | undefined = DIRECTIONAL_ANCHORS.get(light);
+  const existing: IDirectionalAnchor | undefined = DIRECTIONAL_ANCHORS.get(
+    light,
+  );
   if (place === undefined) {
     if (existing === undefined) return;
     light.updateMatrix = existing.update;
     DIRECTIONAL_ANCHORS.delete(light);
     return;
   }
-  const anchor: THREE.Vector3 | null = place === null ? null : new THREE.Vector3().copy(place);
+  const anchor: THREE.Vector3 | null = place === null
+    ? null
+    : new THREE.Vector3().copy(place);
   if (existing !== undefined) {
     existing.anchor = anchor;
     return;
@@ -68,7 +79,8 @@ function hold(
       light.position.set(0, 0, 1).applyQuaternion(light.quaternion);
       if (parent !== null) light.position.transformDirection(parent);
     }
-    if (parent !== null) light.position.applyMatrix4(inverse.copy(parent).invert());
+    if (parent !== null)
+      light.position.applyMatrix4(inverse.copy(parent).invert());
     held.update.call(light);
   };
 }

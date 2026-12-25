@@ -12,6 +12,8 @@ import { measureAlphaCoverage } from "./measureAlphaCoverage";
  * Microsoft Corporation), DirectXTex/DirectXTexMipmaps.cpp. The chain averages
  * the unscaled alpha, as the source does by scaling a finished chain.
  *
+ * @reference [DirectXTex](https://github.com/microsoft/DirectXTex): the coverage kept
+ * in every mipmap
  * @param base The image itself; only read, and returned as the first level.
  * @param cutoff Alpha the test compares with.
  * @param srgb Whether the colour channels hold sRGB values.

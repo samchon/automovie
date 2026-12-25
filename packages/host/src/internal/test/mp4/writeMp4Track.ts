@@ -10,6 +10,10 @@ export function writeMp4Track(props: {
   timescale: number;
   /** Three letters, or absent for a file that names no language. */
   language?: string;
+  /** The name of the track in its user data; absent, a track without one. */
+  name?: string;
+  /** The whole payload of the user data, in place of a name. */
+  data?: Buffer;
   /** The sample entry; absent, an entry of zero fields. */
   entry?: Buffer;
   /** Edits as [movie ticks, media time, 16.16 rate]; the rate is 1 when absent. */
@@ -37,6 +41,11 @@ export function writeMp4Track(props: {
       0,
     ),
   );
+  const data: Buffer | undefined =
+    props.data ??
+    (props.name === undefined
+      ? undefined
+      : writeMp4Box("name", Buffer.from(props.name, "utf8")));
   return writeMp4Box(
     "trak",
     writeMp4Box(
@@ -100,5 +109,6 @@ export function writeMp4Track(props: {
         ),
       ),
     ),
+    ...(data === undefined ? [] : [writeMp4Box("udta", data)]),
   );
 }

@@ -19,9 +19,18 @@ export function boundSolids(
   slack: number,
   tolerance: number,
 ): readonly IComparedRow[] {
-  const nearest: number = solids.reduce((least: number, { distance }: ISolidGap): number => Math.min(least, distance), Infinity);
-  const chosen: number = solids.findIndex(({ distance }) => distance === nearest);
-  return solids.map(({ pair, distance, change, drifts }, index: number): IComparedRow => {
+  const nearest: number = solids.reduce(
+    (least: number, { distance }: ISolidGap): number =>
+      Math.min(least, distance),
+    Infinity,
+  );
+  const chosen: number = solids.findIndex(
+    ({ distance }) => distance === nearest,
+  );
+  return solids.map((
+    { pair, distance, change, drifts },
+    index: number,
+  ): IComparedRow => {
     const range: IAskedRange = asked ?? { least: gaps(pair), most: Infinity, leastRate: 0, mostRate: 0 };
     const most: number = index === chosen ? range.most : Infinity;
     return {

@@ -3,17 +3,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRDRYER_BUILD } from "./HAIRDRYER_BUILD";
+import { HAIR_CARE_COLORS } from "./HAIR_CARE_COLORS";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
-
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
-type Affordance = AutoMovieArchetypeHairCare.Affordance;
 
 /**
  * A pistol-grip dryer standing on its handle, its nozzle toward `+Z`: an open
@@ -23,8 +19,9 @@ export function createHairdryer(
   params: AutoMovieArchetypeHairCare.IDryerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
   const form = { ...HAIRDRYER_BUILD, ...build };
+  const colors = { ...HAIR_CARE_COLORS.hairdryer, ...chosen };
   const bodyRadius = scaled(0.5, quantity<Dimension>("bodyDiameter"));
   const bodyLength = quantity<Dimension>("bodyLength");
   const nozzleRadius = scaled(0.5, quantity<Dimension>("nozzleDiameter"));
@@ -56,11 +53,12 @@ export function createHairdryer(
       units: HAIR_CARE_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(params, {
+      // Estimates, which stand until the author states the sizes.
+      laws: {
         handleSetback: scaled(0.3, bodyLength),
         motorMass: scaled(0.35, quantity<Dimension>("mass")),
-      }),
-      limits: statedLimits<Dimension>(params, HAIR_CARE_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(HAIR_CARE_UNITS, {
         handleSetback: "The handle stands before the intake.",
         motorMass: "The motor has a positive mass.",
       }),
@@ -87,17 +85,20 @@ export function createHairdryer(
       },
       constraints: [
         {
-          terms: { bodyDiameter: 1, nozzleDiameter: -1 },
-          minimum: 0,
-          reason: "The nozzle narrows from the housing.",
-        },
-        {
-          terms: { handleSetback: 1, bodyLength: -form.shoulder, handleDepth: -0.5 },
+          terms: {
+            handleSetback: 1,
+            bodyLength: -form.shoulder,
+            handleDepth: -0.5,
+          },
           minimum: 0,
           reason: "The handle stands under the full round of the housing.",
         },
         {
-          terms: { bodyLength: form.narrowing, handleSetback: -1, handleDepth: -0.5 },
+          terms: {
+            bodyLength: form.narrowing,
+            handleSetback: -1,
+            handleDepth: -0.5,
+          },
           minimum: 0,
           reason: "The handle stands behind the housing's narrowing.",
         },
@@ -137,7 +138,7 @@ export function createHairdryer(
             },
           ],
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       {
@@ -145,7 +146,11 @@ export function createHairdryer(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: nozzleRadius, inner: scaled(form.nozzleBore, nozzleRadius) },
+            {
+              y: 0,
+              outer: nozzleRadius,
+              inner: scaled(form.nozzleBore, nozzleRadius),
+            },
             {
               y: nozzleLength,
               outer: scaled(form.tip, nozzleRadius),
@@ -153,7 +158,7 @@ export function createHairdryer(
             },
           ],
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "plastic",
       },
       {
@@ -169,7 +174,7 @@ export function createHairdryer(
           },
         },
 
-        color: form.dark,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -180,7 +185,7 @@ export function createHairdryer(
           tube: scaled(form.grilleWire, bodyRadius),
           sides: 6,
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -189,9 +194,12 @@ export function createHairdryer(
           type: "strut",
           radius: scaled(form.spokeWire, bodyRadius),
           from: { part: null },
-          to: { part: null, offset: { x: scaled(form.grilleReach, bodyRadius) } },
+          to: {
+            part: null,
+            offset: { x: scaled(form.grilleReach, bodyRadius) },
+          },
         },
-        color: form.dark,
+        color: colors.dark,
         surface: "steel",
       },
       {
@@ -203,7 +211,7 @@ export function createHairdryer(
             section(sum<Dimension>(handleLength, scaled(form.root, bodyRadius))),
           ],
         },
-        color: form.color,
+        color: colors.body,
         surface: "plastic",
       },
       {
@@ -214,7 +222,7 @@ export function createHairdryer(
           height: scaled(form.switchHeight, handleLength),
           depth: scaled(form.switchDepth, handleDepth),
         },
-        color: form.switchColor,
+        color: colors.switch,
         surface: "plastic",
       },
     ],
@@ -255,15 +263,13 @@ export function createHairdryer(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("switchTravel"),
-        grip: "precision",
         carries: ["powerSwitch"],
         rides: null,
       },
     ],
     sites: touching([
       {
-        id: "powerSwitchPad",
-        kind: "surface",
+        id: "powerSwitchPush",
         at: {
           part: "powerSwitch",
           align: { z: "max" },
@@ -275,29 +281,23 @@ export function createHairdryer(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: scaled(0.5, handleLength), z: back },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: handleDepth,
         length: handleLength,
       },
       {
         id: "nozzle",
-        kind: "surface",
-        direction: "along",
         at: { part: "nozzle", align: { y: "max" } },
         width: scaled(2 * form.tipBore, nozzleRadius),
         depth: scaled(2 * form.tipBore, nozzleRadius),
       },
       {
         id: "cordTail",
-        kind: "socket",
-        direction: "along",
         at: {
           part: null,
           offset: { z: back },
@@ -313,3 +313,6 @@ export function createHairdryer(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHairCare.Dimension;
+
+type Affordance = AutoMovieArchetypeHairCare.Affordance;

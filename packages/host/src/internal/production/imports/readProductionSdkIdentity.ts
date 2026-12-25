@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 
-import { hashInstalledFile } from "../../file/hashInstalledFile";
+import type { InstalledFileHash } from "../../file/InstalledFileHash";
+import { createInstalledFileHash } from "../../file/createInstalledFileHash";
 import { hashText } from "../../file/hashText";
 import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { hashPackageFiles } from "./hashPackageFiles";
@@ -15,14 +16,18 @@ import { readProductionSdkPackages } from "./readProductionSdkPackages";
  * can load, the SDK's and other authors' alike.
  * Use process lookup for draw hosts that load SDK packages from the enclosing
  * workspace. Production validation receipts start with declared dependencies.
+ *
+ * @param hash Hashes each file. Whoever reads the identity again hands the same one.
  */
 export async function readProductionSdkIdentity(
   root: string,
   scope: "production" | "process" = "production",
+  hash: InstalledFileHash = createInstalledFileHash(),
 ): Promise<string> {
   const packages: IResolvedSdkPackage[] = await readProductionSdkPackages(
     root,
     scope,
+    hash,
   );
   const checkouts: Map<string, string[]> = new Map();
   const unversioned: string[] = [];
@@ -48,16 +53,16 @@ export async function readProductionSdkIdentity(
         packages.map(({ folder, runtimeEntries, signature }) =>
           unversioned.includes(folder)
             ? Promise.resolve([])
-            : readRuntimeArtifacts(folder, runtimeEntries(), signature[2]),
+            : readRuntimeArtifacts(folder, runtimeEntries(), signature[2], hash),
         ),
       ),
       await Promise.all(
         [...checkouts].map(([checkout, folders]) =>
-          readCheckout(checkout, folders),
+          readCheckout(checkout, folders, hash),
         ),
       ),
       await Promise.all(
-        unversioned.map((folder: string) => hashPackageFiles(folder, "")),
+        unversioned.map((folder: string) => hashPackageFiles(folder, "", hash)),
       ),
     ]),
   );
@@ -68,6 +73,7 @@ async function readRuntimeArtifacts(
   folder: string,
   entries: readonly string[],
   hashed: readonly (readonly [string, string | null])[],
+  hash: InstalledFileHash,
 ): Promise<readonly (readonly [string, string | null])[]> {
   const extensions: Set<string> = new Set(entries.map(path.posix.extname));
   if (extensions.has(".js") || extensions.has(".cjs")) {
@@ -97,6 +103,7 @@ async function readRuntimeArtifacts(
         hashPackageFiles(
           folder,
           directory,
+          hash,
           (file: string): boolean =>
             extensions.has(path.posix.extname(file)) && !admitted.has(file),
         ),
@@ -117,6 +124,7 @@ function findCheckout(folder: string): string | null {
 async function readCheckout(
   checkout: string,
   folders: string[],
+  hash: InstalledFileHash,
 ): Promise<readonly [string, readonly (readonly [string, string | null])[]]> {
   const selected: string[] = [...folders].sort(
     AutoMovieGeometryText.compareCodeUnits,
@@ -130,7 +138,7 @@ async function readCheckout(
       (
         await Promise.all(
           selected.map((folder: string) =>
-            hashPackageFiles(checkout, folder),
+            hashPackageFiles(checkout, folder, hash),
           ),
         )
       ).flat(),
@@ -181,7 +189,7 @@ async function readCheckout(
     await Promise.all(
       changed.map(
         async (file: string) =>
-          [file, await hashInstalledFile(path.join(checkout, file))] as const,
+          [file, await hash(path.join(checkout, file))] as const,
       ),
     ),
   ];

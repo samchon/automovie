@@ -32,16 +32,28 @@ export function plaitHumanHair(
     const way: number = 2 * Math.PI * 1000 * along / rope.pitch;
     const place: number = Math.atan2(v, u);
     const turn: number = place + way * Math.cos(3 * place + uneven);
-    const ring: number = half * Math.hypot(u, v) * (0.8 + 0.2 * Math.sin(1.3 * way + 5 * place)) *
-      (1 + 0.14 * Math.sin(1.7 * way + uneven) + 0.08 * Math.sin(4.1 * way + 2 * uneven));
+    const ring: number = half * Math.hypot(u, v) * (0.8 +
+      0.2 * Math.sin(1.3 * way + 5 * place)) *
+      (1 +
+        0.14 * Math.sin(1.7 * way + uneven) +
+        0.08 * Math.sin(4.1 * way + 2 * uneven));
     const bend: number = 0.3 * half * Math.sin(0.55 * way + uneven);
     return [ring * Math.cos(turn) + bend, ring * Math.sin(turn)];
   }
-  const phase: number = 2 * Math.PI * (1000 * along / rope.pitch + strand / rope.strands);
+  const phase: number = 2 *
+    Math.PI *
+    (1000 * along / rope.pitch +
+    strand / rope.strands);
   if (rope.strands === 2) {
     const own: number = 0.52 * half;
-    return [0.48 * half * Math.cos(phase) + own * u, 0.48 * half * Math.sin(phase) + own * v];
+    return [
+      0.48 * half * Math.cos(phase) + own * u,
+      0.48 * half * Math.sin(phase) + own * v,
+    ];
   }
   const own: number = half * 1.25 / rope.strands;
-  return [(half - own) * Math.sin(phase) + own * u, 0.75 * own * Math.sin(2 * phase) + 0.8 * own * v];
+  return [
+    (half - own) * Math.sin(phase) + own * u,
+    0.75 * own * Math.sin(2 * phase) + 0.8 * own * v,
+  ];
 }

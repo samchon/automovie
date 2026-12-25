@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerQueryContext, IAutoMovieResult, IAutoMovieSequence, IAutoMovieSequenceDisplay,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieResult,
+  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -41,6 +44,12 @@ import { subtractTime } from "./subtractTime";
  */
 // OpenTimelineIO 363d71e8a986 track.cpp:221–271 and item.cpp:60–85.
 // GES 46ac40e2df22 ges-auto-transition.c:62–89 and ges-timeline-tree.c:856–907.
+/**
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * the ranges of a track and its transitions
+ * @reference [GStreamer](https://github.com/GStreamer/gstreamer): the automatic
+ * transition of its editing services, its principle alone
+ */
 export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,
   sources: ReadonlyMap<string, ISourceRange | null>,
@@ -52,18 +61,43 @@ export function layoutEdit(
   const laid: ILaidEntry[] = [];
   const zero: IRatio = exactSeconds(0);
   const one: IRatio = exactSeconds(1);
-  function fault(i: number, field: string, value: unknown, reason: string, fix: string): void {
-    found.errors.push(filmFinding("film.edit", "edit", i < 0 ? [field] : ["entries", i, field],
-      value, "An invertible edit inside the available source", reason, fix));
+  function fault(
+    i: number,
+    field: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
+    found.errors.push(
+      filmFinding(
+        "film.edit",
+        "edit",
+        i < 0 ? [field] : ["entries", i, field],
+        value,
+        "An invertible edit inside the available source",
+        reason,
+        fix,
+      ),
+    );
   }
-  if (clock === null) fault(-1, "rate", sequence.rate, "Invalid output rate.", "Use positive safe integer terms.");
-  if (!sequence.entries.length) fault(-1, "entries", [], "The edit has no picture.", "Add a play or filled gap.");
+  if (clock === null)
+    fault(-1, "rate", sequence.rate, "Invalid output rate.", "Use positive safe integer terms.");
+  if (!sequence.entries.length)
+    fault(-1, "entries", [], "The edit has no picture.", "Add a play or filled gap.");
   for (const [index, input] of sequence.entries.entries()) {
     const { id } = input;
-    const failure: IAutoMovieResult.IFailure<null, IFilmFinding> | undefined = failures?.get(index);
+    const failure: IAutoMovieResult.IFailure<null, IFilmFinding> | undefined = failures?.get(
+      index,
+    );
     if (failure) gather(found, failure, index);
     if (ids.has(id)) {
-      fault(index, "id", id, "Repeated entry id. Only the first entry of this id is played.", "Give each play or gap its own id.");
+      fault(
+        index,
+        "id",
+        id,
+        "Repeated entry id. Only the first entry of this id is played.",
+        "Give each play or gap its own id.",
+      );
       continue;
     }
     ids.add(id);
@@ -79,21 +113,40 @@ export function layoutEdit(
     if (failure) continue;
     const source: ISourceRange | null | undefined = sources.get(id);
     if (!source) {
-      if (source === undefined) fault(index, "shot", input.shot.id, "No bound source. The play is left out.", "Select an available shot.");
+      if (source === undefined)
+        fault(index, "shot", input.shot.id, "No bound source. The play is left out.", "Select an available shot.");
       continue;
     }
-    if (!(input.playbackRate > 0)) fault(index, "playbackRate", input.playbackRate,
+    if (!(input.playbackRate >
+      0)) fault(index, "playbackRate", input.playbackRate,
       "The source map has no positive inverse. The shot plays at its own speed.", "Choose a positive playback rate.");
-    const { offset, limit, reason }: ReturnType<typeof centralRange> = centralRange(input.trim, source);
-    if (reason !== null) fault(index, "trim", input.trim, reason, "Select increasing bounds inside the shot.");
-    const speed: IRatio = input.playbackRate > 0 ? exactSeconds(input.playbackRate) : one;
-    laid.push({ type: "play", index, input, source, offset, limit, speed,
-      played: scaleTime(subtractTime(limit, offset), { n: speed.d, d: speed.n }) });
+    const { offset, limit, reason }: ReturnType<typeof centralRange> = centralRange(
+      input.trim,
+      source,
+    );
+    if (reason !== null)
+      fault(index, "trim", input.trim, reason, "Select increasing bounds inside the shot.");
+    const speed: IRatio = input.playbackRate > 0
+      ? exactSeconds(input.playbackRate)
+      : one;
+    laid.push({
+      type: "play",
+      index,
+      input,
+      source,
+      offset,
+      limit,
+      speed,
+      played: scaleTime(subtractTime(limit, offset), { n: speed.d, d: speed.n }),
+    });
   }
   if (!clock || !laid.length) return conclude<IEdit | null>(null, found);
 
-  const transitions: ReturnType<typeof admitTransitions> = admitTransitions(laid,
-    (at, value, reason, fix): void => fault(at, "transition", value, reason, fix));
+  const transitions: ReturnType<typeof admitTransitions> = admitTransitions(
+    laid,
+    (at, value, reason, fix): void =>
+      fault(at, "transition", value, reason, fix),
+  );
   const spans: ISpan[] = [];
   let cursor: IRatio = zero;
   for (const [i, entry] of laid.entries()) {
@@ -102,11 +155,31 @@ export function layoutEdit(
     if (entry.type === "gap") {
       const { frames, input } = entry;
       cursor = addTime(start, frameTime(frames, clock.rate));
-      const [begin, end]: readonly [number, number] = [displayTime(start), displayTime(cursor)];
-      spans.push({ index, start, end: cursor, activeStart: start, activeEnd: cursor,
-        origin: zero, offset: zero, speed: one,
-        entry: { type: "gap", entryId: input.id, frames, filler: input.filler,
-          play: null, start: begin, end, activeStart: begin, activeEnd: end } });
+      const [begin, end]: readonly [number, number] = [
+        displayTime(start),
+        displayTime(cursor),
+      ];
+      spans.push({
+        index,
+        start,
+        end: cursor,
+        activeStart: start,
+        activeEnd: cursor,
+        origin: zero,
+        offset: zero,
+        speed: one,
+        entry: {
+          type: "gap",
+          entryId: input.id,
+          frames,
+          filler: input.filler,
+          play: null,
+          start: begin,
+          end,
+          activeStart: begin,
+          activeEnd: end,
+        },
+      });
       continue;
     }
     const { input, source, offset, limit, speed, played } = entry;
@@ -119,15 +192,38 @@ export function layoutEdit(
     const first: IRatio = subtractTime(offset, scaleTime(leading, speed));
     const last: IRatio = addTime(limit, scaleTime(trailing, speed));
     spans.push({
-      index, start, end: cursor, activeStart, activeEnd, offset, speed, origin: source.start, markers: source.markers ?? [],
+      index,
+      start,
+      end: cursor,
+      activeStart,
+      activeEnd,
+      offset,
+      speed,
+      origin: source.start,
+      markers: source.markers ?? [],
       entry: {
-        type: "play", entryId: input.id, filler: null, start: displayTime(start), end: displayTime(cursor),
-        activeStart: displayTime(activeStart), activeEnd: displayTime(activeEnd),
+        type: "play",
+        entryId: input.id,
+        filler: null,
+        start: displayTime(start),
+        end: displayTime(cursor),
+        activeStart: displayTime(activeStart),
+        activeEnd: displayTime(activeEnd),
         play: {
-          shotId: input.shot.id, playbackRate: displayTime(speed), transition,
+          shotId: input.shot.id,
+          playbackRate: displayTime(speed),
+          transition,
           played: displayTime(subtractTime(activeEnd, activeStart)),
-          central: { start: displayTime(offset), end: displayTime(limit), duration: displayTime(subtractTime(limit, offset)) },
-          trim: { start: displayTime(first), end: displayTime(last), duration: displayTime(subtractTime(last, first)) },
+          central: {
+            start: displayTime(offset),
+            end: displayTime(limit),
+            duration: displayTime(subtractTime(limit, offset)),
+          },
+          trim: {
+            start: displayTime(first),
+            end: displayTime(last),
+            duration: displayTime(subtractTime(last, first)),
+          },
         },
       },
     });
@@ -136,18 +232,31 @@ export function layoutEdit(
   // Detect overflow of computed displayTime(activeEnd) or collapsed span bounds.
   if (count === null || spans.some(({ entry }: ISpan): boolean =>
     entry.start >= entry.end || entry.activeEnd === Infinity)) {
-    fault(-1, "entries", sequence.id, "The edit exceeds clock precision.", "Use a shorter edit or longer distinguishable spans.");
+    fault(
+      -1,
+      "entries",
+      sequence.id,
+      "The edit exceeds clock precision.",
+      "Use a shorter edit or longer distinguishable spans.",
+    );
     return conclude<IEdit | null>(null, found);
   }
   const display: IAutoMovieSequenceDisplay = {
-    id: sequence.id, name: sequence.name, rate: clock.rate, duration: displayTime(cursor),
-    entries: spans.map((span: ISpan): IAutoMovieSequenceDisplay.IEntry => span.entry),
+    id: sequence.id,
+    name: sequence.name,
+    rate: clock.rate,
+    duration: displayTime(cursor),
+    entries: spans.map(
+      (span: ISpan): IAutoMovieSequenceDisplay.IEntry => span.entry,
+    ),
   };
   const boundaries: Map<number, IRatio> = new Map();
   for (const span of spans)
     for (const time of [span.start, span.activeStart, span.activeEnd, span.end]) {
       const displayed: number = displayTime(time);
-      const index: number | null = displayed === 0 ? 0 : exactFrameCount(clock, displayed);
+      const index: number | null = displayed === 0
+        ? 0
+        : exactFrameCount(clock, displayed);
       if (index === null) continue;
       const other: IRatio | undefined = boundaries.get(index);
       if (!other) boundaries.set(index, time);
@@ -156,9 +265,28 @@ export function layoutEdit(
     }
   const edit: IEdit = { display, spans, layers: [], count, boundaries };
   if (!sequence.layers?.length) return conclude<IEdit | null>(edit, found);
-  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ?? [];
-  return conclude<IEdit | null>({ ...edit, layers, display: { ...display,
-    layers: sequence.layers.map(({ id }, i: number): IAutoMovieSequenceDisplay.ILayer => ({ id,
-      clips: layers.flatMap(({ segments, entry }) => segments[1] === i && entry.type === "play" ? [entry] : []) })),
-  } }, found);
+  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ??
+    [];
+  return conclude<IEdit | null>(
+    {
+      ...edit,
+      layers,
+      display: {
+        ...display,
+        layers: sequence.layers.map(
+          ({ id }, i: number): IAutoMovieSequenceDisplay.ILayer => ({
+            id,
+            clips: layers.flatMap((
+              { segments, entry, weights },
+            ): IAutoMovieSequenceDisplay.IClip[] =>
+              segments[1] === i && entry.type === "play"
+                ? [weights ? { ...entry, weights } : entry]
+                : [],
+            ),
+          }),
+        ),
+      },
+    },
+    found,
+  );
 }

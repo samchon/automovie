@@ -1,31 +1,52 @@
-import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelChoice,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_BUILD } from "./DOOR_BUILD";
 import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
+import { DOOR_MOTIONS } from "./DOOR_MOTIONS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
+import { doorClearance } from "./doorClearance";
 
-/** Declare a framed door with a moving leaf and its hardware. */
+/**
+ * Declare a framed door with a moving leaf and its hardware.
+ *
+ * @param joint What the joint that opens the leaf is called. Absent, it is called
+ *   by how the leaf moves.
+ */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams,
   seed: number | undefined,
-  joint: "leaf" | "hinge",
+  joint?: "leaf",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
 > {
-  const build: AutoMovieArchetypeDoor.IBuild = { ...DOOR_BUILD, ...params.build };
+  const build: AutoMovieArchetypeDoor.IBuild = {
+    ...DOOR_BUILD,
+    ...params.build,
+  };
   const { width, height, thickness, mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
-  const { kind, hinge, hardware, deadbolt } = params;
-  const latchBackset = sized("backset", params.latchBackset, DOOR_SIZES.backset, {
-    backset,
-  });
+  const { kind = "hinged", hinge, hardware, deadbolt } = params;
+  const motion = DOOR_MOTIONS[kind];
+  const latchBackset = sized(
+    "backset",
+    params.latchBackset,
+    DOOR_SIZES.backset,
+    {
+      backset,
+    },
+  );
   const bands = (kit: keyof typeof DOOR_BANDS) => {
     const {
       mass: stockMass,
@@ -121,21 +142,16 @@ export function createDoorArchetype(
             deadboltTurn: deadbolt.turn,
           }),
     },
-    ...(kind === "sliding" || deadbolt === undefined
+    ...(!motion.locks || hardware === undefined || deadbolt === undefined
       ? {}
       : {
           constraints: constrainDoorDeadbolt(hardware, build),
         }),
-    ...(kind === "sliding"
+    ...(motion.runs
       ? {}
       : {
           laws: {
-            opening: {
-              type: "swing-clearance",
-              width: "width",
-              thickness: "thickness",
-              angle: "swing",
-            },
+            opening: doorClearance(),
           },
         }),
     limits: {
@@ -148,7 +164,7 @@ export function createDoorArchetype(
         backset: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive plate centre inset" },
       } : {}),
       ...(mass === undefined ? {} : {
-        mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "Positive authored mass of the framed assembly" },
+        mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "A positive mass of the framed assembly" },
       }),
       ...(force === undefined ? {} : {
         force: { minimum: 0, maximum: null, unit: "N", source: "A door opens freely or under a force." },
@@ -214,7 +230,7 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, draw, joint, build);
+  return declareDoor(params, draw, joint ?? motion.joint, build, motion);
 }
 
 /**
@@ -241,7 +257,10 @@ function sized<Name extends string>(
         limits: Object.fromEntries(
           keys.map((key) => [
             key,
-            authoredLimit(DOOR_UNITS[key], `The author's own ${what} has a ${key}.`),
+            authoredLimit(
+              DOOR_UNITS[key],
+              `The author's own ${what} has a ${key}.`,
+            ),
           ]),
         ),
       },

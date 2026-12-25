@@ -17,7 +17,12 @@ import type { ISurfaceMeeting } from "./ISurfaceMeeting";
  * @param sunk Metres along the line, 0 or more.
  * @returns `null` when the line meets nothing.
  */
-export function meetSurfaceLine(body: ISurfaceLineBody, from: IAutoMovieVector3, along: IAutoMovieVector3, sunk: number): ISurfaceMeeting | null {
+export function meetSurfaceLine(
+  body: ISurfaceLineBody,
+  from: IAutoMovieVector3,
+  along: IAutoMovieVector3,
+  sunk: number,
+): ISurfaceMeeting | null {
   let last: ISurfaceCrossing | null = null;
   let met: ISurfaceCrossing | null = null;
   for (const one of body.crossings(from, along, -sunk)) {
@@ -30,7 +35,9 @@ export function meetSurfaceLine(body: ISurfaceLineBody, from: IAutoMovieVector3,
     break;
   }
   // The start lies inside when the last thing that the line did before it was to go in.
-  const found: ISurfaceCrossing | null = last !== null && dot(last.normal, along) < 0 ? last : met;
+  const found: ISurfaceCrossing | null = last !== null && dot(last.normal, along) < 0
+    ? last
+    : met;
   if (found === null) return null;
   const point: IAutoMovieVector3 = addScaled(from, along, found.distance);
   return { ...found, point, bend: body.bend(point, found.normal) };

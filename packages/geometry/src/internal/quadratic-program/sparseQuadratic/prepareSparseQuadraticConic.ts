@@ -8,6 +8,8 @@ import { SPARSE_QUADRATIC_EQUALITY } from "./SPARSE_QUADRATIC_EQUALITY";
 /**
  * Bind fixed rows first, then each remaining finite inequality side.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the rows without
+ * a finite side left out
  * @param constraints The bound constraint pattern.
  * @param n The variable count.
  * @param edges The off-diagonal Hessian pattern with zero values.

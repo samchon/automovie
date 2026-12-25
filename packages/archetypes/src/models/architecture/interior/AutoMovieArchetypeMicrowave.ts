@@ -1,13 +1,18 @@
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
-import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Microwave. */
+import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
+import { MICROWAVE_COLORS } from "../../../internal/cabinet-and-appliance/MICROWAVE_COLORS";
+import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+
+/** A microwave oven for a worktop, with a door to pull open and keys to press. */
 export namespace AutoMovieArchetypeMicrowave {
   /**
-   * A countertop microwave with a cavity floor, a top support and a left-hinged
-   * door.
+   * A countertop microwave with a cavity floor, a top support, a left-hinged door
+   * with a bar to pull it by, and a panel of keys.
    *
    * The cavity floor and cabinet top retain their stack contacts. The door
    * opens by its build's `swing`, clear of the control panel. The
@@ -35,13 +40,17 @@ export namespace AutoMovieArchetypeMicrowave {
    * - `door`: the door's hinge on the front's `-X` edge, halfway up, its `+Y` the
    *   vertical axis and its `+X` along the leaf toward `+X`. It opens toward
    *   `+Z` by the build's `swing`, 90 degrees where none is stated.
+   * - `doorHandle`: the upright bar near the door's free edge, its `+Y` out of the
+   *   door's face; it rides `door`.
+   * - `key1`, `key2` and on: the panel's keys, buttons numbered in rows from the
+   *   upper left, each with its `+Y` out of its face.
    * - `floor`: the cavity's floor at its centre, a stack-top where a dish is set
    *   inside, unrotated with `+Y` up, its footprint the cavity's width
    *   (`cavityWidth`) by depth (`cavityDepth`).
    * - `top`: the cabinet's top at its centre, a stack-top where something is set
    *   on the microwave, its footprint the whole `width` by `depth`.
    */
-  export type Affordance = "door" | "floor" | "top";
+  export type Affordance = "door" | "doorHandle" | "floor" | "top" | `key${number}`;
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension =
@@ -55,7 +64,7 @@ export namespace AutoMovieArchetypeMicrowave {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 
@@ -67,6 +76,9 @@ export namespace AutoMovieArchetypeMicrowave {
 
     /** What it is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** What a microwave is made to, metres unless stated. */
@@ -90,13 +102,62 @@ export namespace AutoMovieArchetypeMicrowave {
     /** Degrees the door opens. */
     swing: number;
 
-    /** Colour of the cabinet, as `#rrggbb`. */
-    bodyColor: string;
+    /** The bar on the door. */
+    handle: IHandle;
 
-    /** Colour of the door and the control panel, as `#rrggbb`. */
-    darkColor: string;
+    /** The keys on the control panel, their field in its middle. */
+    keys: IKeys;
+  }
+
+  /** The bar that a hand pulls the door by, metres. */
+  export interface IHandle {
+    /** Its length. */
+    length: number;
+
+    /** Its radius, and that of its two posts. */
+    radius: number;
+
+    /** Its axis in from the door's free edge. */
+    inset: number;
+
+    /** Its axis out from the door's face. */
+    stand: number;
+  }
+
+  /** The field of keys, metres unless stated. */
+  export interface IKeys {
+    /** How many stand beside each other. */
+    columns: number;
+
+    /** How many rows there are. */
+    rows: number;
+
+    /** From one key's middle to the next one's. */
+    pitch: number;
+
+    /** The side of a key's square cap. */
+    size: number;
+
+    /** How far a cap stands out of the panel. */
+    depth: number;
+
+    /** How far a finger presses one in. */
+    travel: number;
   }
 
   /** The build a microwave takes where the author states none. */
   export const BUILD: Readonly<IBuild> = MICROWAVE_BUILD;
+
+  /**
+   * What of a microwave has a color of its own:
+   *
+   * - `body`: the cabinet.
+   * - `dark`: the door and the control panel.
+   * - `metal`: the bar on the door.
+   * - `key`: the keys.
+   */
+  export type Colored = "body" | "dark" | "metal" | "key";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = MICROWAVE_COLORS;
 }

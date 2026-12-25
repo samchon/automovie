@@ -8,14 +8,11 @@ import { spanOfWear } from "./spanOfWear";
 /** Numbers of what sticks before its points, of an edge in a cell and of a lip. */
 const [GLUE, EDGE, LIP]: readonly [number, number, number] = [9, 6, 3];
 
-/** Something with its place in the list of all parts. */
-interface IPlaced<Value> {
-  readonly place: number;
-  readonly value: Value;
-}
-
 /** Read what small steps keep of all parts, as `packSwept` wrote it. Whether it fits is told by the readers. */
-export function unpackSwept(one: Pick<ILooseCase, "meshes" | "matters" | "masses">, readers: readonly IMemoryReader[]): ILooseSwept {
+export function unpackSwept(
+  one: Pick<ILooseCase, "meshes" | "matters" | "masses">,
+  readers: readonly IMemoryReader[],
+): ILooseSwept {
   const wear: Float64Array = new Float64Array(one.meshes?.wear ?? 0);
   const radii: Float64Array = new Float64Array(one.masses.length);
   const glues: IPlaced<ILooseGlue>[] = [];
@@ -28,15 +25,42 @@ export function unpackSwept(one: Pick<ILooseCase, "meshes" | "matters" | "masses
     radii.set(take(count), first);
     const [stuck]: ArrayLike<number> & Iterable<number> = take(1);
     for (let k: number = 0; k < stuck; ++k) {
-      const [place, statement, point, solid, x, y, z, bears, corners]: ArrayLike<number> & Iterable<number> = take(GLUE);
+      const [place, statement, point, solid, x, y, z, bears, corners]: ArrayLike<number> & Iterable<number> = take(
+        GLUE,
+      );
       // Where the memory has ended the reader knows it, and no more of the count is read.
       if (corners === undefined) break;
-      glues.push({ place, value: { statement, point, solid, points: [...take(corners)], weights: [...take(corners)], anchor: [x, y, z], bears: bears < 0 ? Infinity : bears } });
+      glues.push({
+        place,
+        value: {
+          statement,
+          point,
+          solid,
+          points: [...take(corners)],
+          weights: [...take(corners)],
+          anchor: [x, y, z],
+          bears: bears < 0 ? Infinity : bears,
+        },
+      });
     }
-    for (const [place, statement, cell, x, y, z] of rows(EDGE)) entries.push({ place, value: { statement, matter, cell, place: [x, y, z] } });
+    for (const [place, statement, cell, x, y, z] of rows(EDGE))
+      entries.push({ place, value: { statement, matter, cell, place: [x, y, z] } });
     for (const [place, a, b] of rows(LIP)) lips.push({ place, value: [a, b] });
   }
-  return { wear, radii, freed: new Set(), glues: inOrder(glues), entries: inOrder(entries), lips: inOrder(lips) };
+  return {
+    wear,
+    radii,
+    freed: new Set(),
+    glues: inOrder(glues),
+    entries: inOrder(entries),
+    lips: inOrder(lips),
+  };
+}
+
+/** Something with its place in the list of all parts. */
+interface IPlaced<Value> {
+  readonly place: number;
+  readonly value: Value;
 }
 
 function inOrder<Value>(all: readonly IPlaced<Value>[]): readonly Value[] {

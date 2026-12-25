@@ -6,6 +6,9 @@ export interface ICordCurve {
   /** Radius at each point, metres. */
   readonly radii: readonly number[];
 
+  /** Turn of the section about the cord at each point, radians. */
+  readonly twists: readonly number[];
+
   /** Whether the last point is the first again. */
   readonly closed: boolean;
 }

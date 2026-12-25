@@ -9,29 +9,28 @@ import type {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinGrid64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
+import type {
+  IAutoMovieBicubicAtlasRegistry64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { sliceSortedRange } from "../../sorted-search/sliceSortedRange";
 import { addLineStation } from "../addLineStation";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { atlasSampleSide } from "../engineCurve/atlasSampleSide";
 import { bicubicAtlasVertex64 } from "../engineCurve/bicubicAtlasVertex64";
 import { triangulateParameterCell64 } from "../engineCurve/triangulateParameterCell64";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IEmitCursor } from "./IEmitCursor";
 import type { IEmitJetResult } from "./IEmitJetResult";
-import type {
-  IAutoMovieBicubicAtlasRegistry64,
-} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /** Emit a planned, registered bicubic atlas in chunks, then its summary. */
 export function* emit(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,
   registered: IAutoMovieBicubicAtlasRegistry64.IResult,
-  SIDES: readonly (readonly number[])[],
-  CORNERS: readonly (readonly [number, number, number])[],
 ): Generator<
   IAutoMovieBicubicAtlasTessellation64.IChunk,
   IAutoMovieBicubicAtlasTessellation64.ISummary,
@@ -40,12 +39,13 @@ export function* emit(
   const {
     plans,
     boundary,
+    fanVertices,
     norm,
     cross,
   }: IAutoMovieBicubicAtlasPlan64.IResult = prepared;
   const { root }: typeof boundary = boundary;
   const {
-    corners,
+    lastUses,
     patchEdges,
     occurrences,
     excessiveIncidence,
@@ -80,15 +80,6 @@ export function* emit(
       normal: regular ? scale64(n, 1 / length) : [0, 0, 0],
       regular,
     };
-  }
-  function edgeUV(side: number, t: number): [number, number] {
-    return side === 0
-      ? [t, 0]
-      : side === 1
-        ? [1, t]
-        : side === 2
-          ? [t, 1]
-          : [0, t];
   }
   const cursor: IEmitCursor = { nextIndex: input.vertexOffset ?? 0 };
   for (let p: number = 0; p < plans.length; p++) {
@@ -137,7 +128,7 @@ export function* emit(
     let chunk: IAutoMovieBicubicAtlasTessellation64.IChunk = fresh();
     function qualify(): void {
       chunk.diagnostics.push(
-        "Canonical position identity is separate from analytic normal fans; edges known by their control ids share their first retained owner. Outward orientation, G1, immersion, embedding and original-source fidelity are unverified.",
+        "Canonical position identity is separate from analytic normal fans; sides without a stated fan share the normal of the first emitted one. Outward orientation, G1, immersion, embedding and original-source fidelity are unverified.",
       );
       if (chunk.counts.unresolvedVertexNormals)
         chunk.diagnostics.push(
@@ -161,7 +152,7 @@ export function* emit(
     if (
       patchEdges[p]!.some(
         (edge: IAutoMovieBicubicAtlas64.IEdge | undefined): boolean =>
-          edge !== undefined && excessiveIncidence.has(edge.key),
+          edge !== undefined && excessiveIncidence.has(edge.authority),
       )
     )
       chunk.diagnostics.push(
@@ -190,28 +181,31 @@ export function* emit(
           chunk.diagnostics.push(
             `Rounded-coincident canonical phase views: ${edge.roundedCollisions}; exact identities remain distinct`,
           );
-        const binding: IAutoMovieBicubicAtlas64.IOccurrence["binding"] = occurrence.binding;
+        const { start, end }: IAutoMovieBicubicAtlas64.IOccurrence["binding"] =
+          occurrence.binding;
+        const direction: number = Math.sign(end - start),
+          first: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+            start,
+            end,
+            0,
+          ),
+          last: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+            start,
+            end,
+            1,
+          );
         for (const phase of edge.samples) {
           // Exact interval membership is checked by local(), not by its rounded view.
           if (
-            binding &&
-            (comparePhase(phase, canonicalPhase64(binding.start, binding.end, 0)) *
-              Math.sign(binding.end - binding.start) <
-              0 ||
-              comparePhase(phase, canonicalPhase64(binding.start, binding.end, 1)) *
-                Math.sign(binding.end - binding.start) >
-                0)
+            comparePhase(phase, first) * direction < 0 ||
+            comparePhase(phase, last) * direction > 0
           )
             continue;
           let t: number;
           try {
             t =
               occurrence.requests.get(phase.key) ??
-              (binding
-                ? canonicalLocal64(binding.start, binding.end, phase)
-                : occurrence.reverse
-                  ? 1 - phase.value
-                  : phase.value);
+              canonicalLocal64(start, end, phase);
           } catch (error) {
             const reason: string = `${patch.id}: arithmetic-unprocessed: boundary request ${phase.key}: ${error instanceof Error ? error.message : "unrepresentable inverse"}`;
             chunk.diagnostics.push(reason);
@@ -234,13 +228,7 @@ export function* emit(
             (
               a: IAutoMovieCanonicalBoundaryPhase64,
               b: IAutoMovieCanonicalBoundaryPhase64,
-            ): number =>
-              comparePhase(a, b) *
-              (binding
-                ? Math.sign(binding.end - binding.start)
-                : occurrence.reverse
-                  ? -1
-                  : 1),
+            ): number => comparePhase(a, b) * direction,
           );
       }
       const hs: Map<number, number[]> = new Map(
@@ -273,8 +261,6 @@ export function* emit(
         cursor,
         (): IAutoMovieBicubicAtlasTessellation64.IChunk => chunk,
         jet,
-        edgeUV,
-        SIDES,
       );
       for (const cell of plan.cells) {
         const coordinates: [number, number][] = [
@@ -295,19 +281,7 @@ export function* emit(
         ];
         const boundary: IAutoMovieBicubicAtlas64.ISample[] = coordinates.flatMap(
           ([u, v]: [number, number]): IAutoMovieBicubicAtlas64.ISample[] => {
-            const sides: number[] = [
-              v === 0 ? 0 : -1,
-              u === 1 ? 1 : -1,
-              v === 1 ? 2 : -1,
-              u === 0 ? 3 : -1,
-            ].filter((side: number): boolean => side >= 0);
-            const side: number =
-              sides.find(
-                (candidate: number): boolean =>
-                  occurrences[p]![candidate]?.binding !== undefined,
-              ) ??
-              sides[0] ??
-              -1;
+            const side: number = atlasSampleSide(occurrences[p]!, u, v);
             const phases: IAutoMovieCanonicalBoundaryPhase64[] | undefined =
               side < 0
                 ? undefined
@@ -403,11 +377,12 @@ export function* emit(
     qualify();
     yield chunk;
     for (const edge of patchEdges[p]!)
-      if (edge?.last === p) edge.vertices.clear();
-    for (const [slot] of CORNERS) {
-      const key: string = root(`control:${patch.controlIds[slot]}`);
-      if (corners.get(key)?.last === p) corners.delete(key);
-    }
+      for (const phase of edge?.samples ?? []) {
+        const point: string = root(`authority:${edge!.authority}:${phase.key}`);
+        if (lastUses.get(point) !== p) continue;
+        fanVertices.delete(point);
+        boundary.positions.delete(point);
+      }
   }
   return summary;
 }

@@ -9,7 +9,9 @@ import { rigFinding } from "./rigFinding";
  * A model states the range of each turn alone. The ball takes a quarter of an ellipse
  * between them, which is a guess wherever a swing has an end.
  */
-export function assumedBorders(joints: readonly IAutoMovieRigJoint[]): readonly IRigFinding[] {
+export function assumedBorders(
+  joints: readonly IAutoMovieRigJoint[],
+): readonly IRigFinding[] {
   const assumed: readonly string[] = joints
     .filter(({ motion }) => motion.type === "ball" && (motion.x.range !== null || motion.y.range !== null))
     .map(({ id }) => id);

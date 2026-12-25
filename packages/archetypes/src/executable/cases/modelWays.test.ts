@@ -1,0 +1,135 @@
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieEnvironmentWay,
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { compileEnvironment } from "../../internal/test/archetypes/compileEnvironment";
+import { environmentCompiler } from "../../internal/test/archetypes/environmentCompiler";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+
+/** What rounding leaves of a placed part, metres. */
+const PLACED = 1e-6;
+
+/** A level ground 10 m square whose corner lies at a place. */
+const ground = (id: string, offset: IAutoMovieVector3) => ({
+  id, type: "place" as const, place: { offset },
+  content: { type: "terrain" as const, width: 10, depth: 10, tolerance: 0.01,
+    finish: { color: "#889900" }, relief: { type: "plane" as const } },
+});
+
+/** The model at the origin with its way from a ground before it to one behind it. */
+const placed = (
+  model: IAutoMovieModelDeclaration<string, string>, grounds: readonly string[], way: IAutoMovieEnvironmentWay,
+  before: number, behind: Omit<IAutoMovieVector3, "x">,
+): IAutoMovieCompiledEnvironment => requireArchetypeFixture(
+  compileEnvironment({ id: "yard", entries: [
+    ground("near", { x: -5, y: 0, z: before - 10 }),
+    ground("far", { x: -5, ...behind }),
+    { id: "model", type: "place", content: AutoMovieArchetypeEnvironment.model({ model, grounds, ways: [way] }) },
+  ] }),
+);
+
+const graph = (place: IAutoMovieCompiledEnvironment) =>
+  requireArchetypeFixture(environmentCompiler.environment.routeGraph(place));
+
+/** A walker who takes the slope and the steps of a stair, along the middle line. */
+const walk = (
+  environment: IAutoMovieCompiledEnvironment, from: Omit<IAutoMovieVector3, "x">, to: Omit<IAutoMovieVector3, "x">,
+  states?: readonly IAutoMovieCompilerEnvironment.IState[],
+) => environmentCompiler.environment.route({
+  environment, spacing: 0.2, most: 20_000, ...(states && { states }),
+  from: { position: { x: 0, ...from } }, to: { position: { x: 0, ...to } },
+  body: {
+    shapes: [{ id: "body", material: "", kind: "capsule", radius: 0.2, halfLength: 0.65,
+      transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+    contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.7, step: 0.3, gap: 0.1,
+  },
+});
+
+const ENDS = { from: ["near"], to: ["far"] } as const;
+
+/** The bridge between two grounds, the far one a finger's width from its toe. */
+const bridged = (size: AutoMovieArchetypeDrawbridge.IParams = {}): IAutoMovieCompiledEnvironment => {
+  const { length } = { ...AutoMovieArchetypeDrawbridge.REFERENCE, ...size };
+  return placed(AutoMovieArchetypeDrawbridge.create(size), AutoMovieArchetypeDrawbridge.GROUNDS,
+    AutoMovieArchetypeDrawbridge.way(ENDS), 0, { y: 0, z: length + 0.03 });
+};
+
+const RISE = 4.5;
+
+/** The escalator between two floors, and the place where the upper one begins. */
+const climbed = (runs: "up" | "down") => {
+  const escalator = AutoMovieArchetypeEscalator.create({
+    rise: RISE, width: 1, incline: 30, speed: 0.5, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+  }, 6);
+  const head = prepareArchetype(escalator).site("upperLanding").z + 0.5;
+  const place = placed(escalator, AutoMovieArchetypeEscalator.GROUNDS,
+    AutoMovieArchetypeEscalator.way({ lower: ["near"], upper: ["far"], runs }), -1, { y: RISE, z: head });
+  return { place, head };
+};
+
+describe("a way over a model", () => {
+  test("joins both sides of a drawbridge at any size, and its leaf opens it", () => {
+    for (const size of [{}, { length: 6, width: 3.4, pin: 0.2 }]) {
+      const { length, width } = { ...AutoMovieArchetypeDrawbridge.REFERENCE, ...size };
+      const { links, portals } = graph(bridged(size));
+      assert.deepEqual(portals.map(({ spaceId }) => spaceId), ["yard/near", "yard/far"]);
+      for (const portal of portals) assert.ok(Math.abs(portal.width - width) < PLACED, String(portal.width));
+      assert.deepEqual(links.map(({ fixtureId }) => fixtureId), ["yard/model/deck", "yard/model/deck"]);
+      for (const link of links) assert.ok(Math.abs(link.length - length) < PLACED, String(link.length));
+    }
+  });
+
+  test("a raised drawbridge stands before its gate, and its heel stays", () => {
+    const { length, raise } = AutoMovieArchetypeDrawbridge.REFERENCE;
+    const { site, reader } = prepareArchetype(AutoMovieArchetypeDrawbridge.create());
+    const up = { leaf: [raise] };
+    assert.deepEqual(site("heel", up), site("heel"));
+    assert.ok(Math.abs(site("toe").z - length) < PLACED && Math.abs(site("toe").y) < PLACED);
+    assert.ok(site("toe", up).y > 0.9 * length, String(site("toe", up).y));
+    const { min } = requireArchetypeFixture(reader.read({
+      type: "extent", parts: ["leftBeam", "middleBeam", "rightBeam", "pin", "plank-0", "plank-13"],
+      state: up, along: { x: 0, y: 0, z: 1 },
+    }));
+    assert.ok(min > -PLACED, String(min));
+  });
+
+  test("a body walks straight over the lowered drawbridge, and not while it is up", () => {
+    const { length, raise } = AutoMovieArchetypeDrawbridge.REFERENCE;
+    const place = bridged();
+    const [from, to] = [{ y: 0, z: -1 }, { y: 0, z: length + 1 }];
+    const over = requireArchetypeFixture(walk(place, from, to));
+    assert.ok(Math.abs(over.length - length - 2) < PLACED, String(over.length));
+    assert.ok(!walk(place, from, to, [{ path: ["model"], state: { leaf: [raise] } }]).success);
+  });
+
+  test("a body walks up an escalator from floor to floor", () => {
+    const { place, head } = climbed("up");
+    const over = requireArchetypeFixture(walk(place, { y: 0, z: -2 }, { y: RISE, z: head + 1 }));
+    assert.ok(Math.abs(over.pieces.at(-1)!.to.position.y - RISE) < PLACED);
+    assert.ok(Math.abs(over.length - head - 3) < PLACED, String(over.length));
+  });
+
+  test("follows the steps of an escalator the way that its band runs", () => {
+    for (const [runs, end] of [["up", "from"], ["down", "to"]] as const) {
+      const { links, portals } = graph(climbed(runs).place);
+      assert.deepEqual(portals.map(({ spaceId }) => spaceId), ["yard/near", "yard/far"]);
+      for (const portal of portals) assert.ok(Math.abs(portal.width - 1) < PLACED, String(portal.width));
+      assert.deepEqual(links.map(({ from, fixtureId }) => [from, fixtureId]), [["yard/model/steps/" + end, null]]);
+      const { sections } = links[0]!;
+      assert.equal(sections.length, 5);
+      const straight = sections[2]!.points;
+      const [foot, top] = [straight[0]!, straight.at(-1)!];
+      assert.ok(Math.abs((top.y - foot.y) / (top.z - foot.z) - Math.tan(Math.PI / 6)) < PLACED);
+    }
+  });
+});

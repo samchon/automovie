@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
@@ -12,7 +15,8 @@ export function wrapSupport(placed: IModelPlacement): ISurfaceGapBody[] {
   return placed.forms.flatMap((form): ISurfaceGapBody[] => {
     const frame: IAutoMovieTransform = compose(placed.frame, form.frame);
     const transform: IAutoMovieRigidTransform = { position: frame.translation, rotation: frame.rotation };
-    if (form.solid) return bodies(prepareSurfaceGap({ ...form.solid, transform }).value);
+    if (form.solid)
+      return bodies(prepareSurfaceGap({ ...form.solid, transform }).value);
     const { mesh } = realizeGeometry(form.geometry);
     return bodies(prepareSurfaceGap({
       kind: "mesh", id: placed.element.id, material: "", transform,

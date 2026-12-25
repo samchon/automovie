@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
 
-/** Authored layouts of the board and the sawhorse; nothing was measured. */
+/** One layout of the board and one of the sawhorse. The sizes are estimates that an author can state over. */
 export const WOOD_STOCK_REFERENCE: Readonly<{
   board: Readonly<Record<AutoMovieArchetypeWoodStock.BoardDimension, number>>;
   sawhorse: AutoMovieArchetypeWoodStock.ISawhorseMeasures;

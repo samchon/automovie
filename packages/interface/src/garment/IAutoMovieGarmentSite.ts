@@ -26,26 +26,6 @@ export type IAutoMovieGarmentSite =
   | IAutoMovieGarmentSite.ISurface
   | IAutoMovieGarmentSite.ISocket;
 export namespace IAutoMovieGarmentSite {
-  interface IBase<Type extends string> {
-    readonly type: Type;
-
-    /**
-     * Unique among the garment's sites.
-     *
-     * @minLength 1
-     */
-    readonly id: string;
-
-    /** The garment has the site only under this condition. */
-    readonly when?: IAutoMovieGarmentDeclaration.IPresence;
-
-    /**
-     * The side of the cloth that faces the hand, such as `inner` on a collar
-     * leaf that is turned down. Absent: the piece's outer side.
-     */
-    readonly side?: "outer" | "inner";
-  }
-
   /**
    * An edge that fingers take, such as a hem, a cuff, a lapel or the front edge
    * of a coat. The frame lies in the middle of it with `+X` along it, `+Y` away
@@ -133,10 +113,30 @@ export namespace IAutoMovieGarmentSite {
    * An opening that is only part of a rim, such as the hem of an open coat, is
    * closed by a straight line between its ends, and its first run is the one at
    * the end that has the cloth to its left. An opening in separate parts has no
-   * one frame and is refused.
+   * one frame, so the site is left out and a finding tells it.
    */
   export interface IOpening {
     readonly type: "opening";
     readonly opening: string;
+  }
+
+  interface IBase<Type extends string> {
+    readonly type: Type;
+
+    /**
+     * Unique among the garment's sites.
+     *
+     * @minLength 1
+     */
+    readonly id: string;
+
+    /** The garment has the site only under this condition. */
+    readonly when?: IAutoMovieGarmentDeclaration.IPresence;
+
+    /**
+     * The side of the cloth that faces the hand, such as `inner` on a collar
+     * leaf that is turned down. Absent: the piece's outer side.
+     */
+    readonly side?: "outer" | "inner";
   }
 }

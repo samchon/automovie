@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
 
-/** An authored layout; no specimen was measured. */
+/** One layout. Its sizes are estimates that an author can state over. */
 export const SQUID_REFERENCE: Readonly<
   Record<AutoMovieArchetypeSquid.Dimension, number>
 > = {

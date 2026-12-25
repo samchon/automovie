@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 
+import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import type { IMetaballFace } from "./IMetaballFace";
 import type { IMetaballSurface } from "./IMetaballSurface";
 
@@ -49,7 +50,7 @@ export function measureMetaballDeviation(
       point[0] = x + dx;
       point[1] = y + dy;
       point[2] = z + dz;
-      const mm0: number = 1000 * surface.distance(point);
+      const mm0: number = MILLIMETRES_PER_METRE * surface.distance(point);
       distances[index] = mm0;
       order[index] = index;
       ++index;
@@ -58,7 +59,7 @@ export function measureMetaballDeviation(
       point[0] = u - dx;
       point[1] = v - dy;
       point[2] = w - dz;
-      const mm1: number = 1000 * surface.distance(point);
+      const mm1: number = MILLIMETRES_PER_METRE * surface.distance(point);
       distances[index] = mm1;
       order[index] = index;
       ++index;

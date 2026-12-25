@@ -1,11 +1,11 @@
 export type * from "./AutoMovieFilmFindingKind";
 export type * from "./IAutoMovieFilmBlend";
+export type * from "./IAutoMovieFilmCutMeasure";
 export type * from "./IAutoMovieFilmDeliveryGarment";
 export type * from "./IAutoMovieFilmDeliveryGeneration";
 export type * from "./IAutoMovieFilmDeliveryMeshes";
 export type * from "./IAutoMovieFilmDeliveryModel";
 export type * from "./IAutoMovieFilmDeliveryNode";
-export type * from "./IAutoMovieFilmDeliveryPerformance";
 export type * from "./IAutoMovieFilmDeliveryPlan";
 export type * from "./IAutoMovieFilmDeliveryPointer";
 export type * from "./IAutoMovieFilmDeliveryProduction";

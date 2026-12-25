@@ -19,8 +19,6 @@ import { atanBinary64 } from "./atanBinary64";
 import { highWord } from "./highWord";
 
 const PI: number = Math.PI; // 0x400921FB, 0x54442D18
-const PI_TAIL: number = 1.2246467991473532e-16; // 0x3CA1A626, 0x33145C07
-
 /**
  * Evaluate the angle of a direction identically on every IEEE 754 binary64 host, with
  * the special cases of `Math.atan2`.
@@ -29,6 +27,9 @@ const PI_TAIL: number = 1.2246467991473532e-16; // 0x3CA1A626, 0x33145C07
  * quotient is rounded before its arc tangent, so the error is below two units in the last
  * place and not below one.
  *
+ * @reference [V8](https://github.com/v8/v8): the arc tangent of two numbers as it
+ * adapts it
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): the arc tangent of two numbers
  * @returns The angle in radians from the positive `x` toward the positive `y`, from
  *   minus to plus pi.
  */
@@ -41,7 +42,8 @@ export function atan2Binary64(y: number, x: number): number {
   if (y === 0) angle = behind ? PI : 0;
   else if (x === 0) angle = PI / 2;
   else if (Math.abs(x) === Infinity)
-    angle = Math.abs(y) === Infinity ? (behind ? 3 * (PI / 4) : PI / 4) : behind ? PI : 0;
+    angle =
+      Math.abs(y) === Infinity ? (behind ? 3 * (PI / 4) : PI / 4) : behind ? PI : 0;
   else if (Math.abs(y) === Infinity) angle = PI / 2;
   else {
     // The quotient of two sizes this far apart could overflow or vanish.
@@ -55,3 +57,5 @@ export function atan2Binary64(y: number, x: number): number {
   }
   return below ? -angle : angle;
 }
+
+const PI_TAIL: number = 1.2246467991473532e-16; // 0x3CA1A626, 0x33145C07

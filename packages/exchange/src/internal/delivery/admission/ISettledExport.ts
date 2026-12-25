@@ -12,8 +12,8 @@ export interface ISettledExport {
   readonly clock: IAutoMovieExportSource.IProduction | null;
 
   /**
-   * Segments of the production in output order, inside the requested interval and
-   * without overlap. A gap between two of them stays a gap.
+   * Segments of the production in the order of their starts, inside the requested
+   * interval. Two of a dissolve overlap, and a gap between two of them stays a gap.
    */
   readonly segments: readonly IAutoMovieExportSource.ISegment[];
 }

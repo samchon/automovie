@@ -6,11 +6,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /**
  * Constructs an open crate or a filled sack with paired end grips and a stacking
@@ -48,13 +48,16 @@ export namespace AutoMovieArchetypeLoad {
   export type Kind = "crate" | "sack";
 
   /** Load kinds accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ crate: true, sack: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    crate: true,
+    sack: true,
+  });
 
   /**
-   * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
+   * `leftGrip` and `rightGrip` are the `+X` and `-X` end grips. `top` covers the
    * rectangular upper face.
    */
-  export type Affordance = "left" | "right" | "top";
+  export type Affordance = "leftGrip" | "rightGrip" | "top";
 
   /**
    * Length along X, height along Y and depth along Z in metres. `mass` is the
@@ -83,6 +86,9 @@ export namespace AutoMovieArchetypeLoad {
 
     /** Sizes in place of those of `CRATE_BUILD`. */
     build?: Partial<ICrateBuild>;
+
+    /** Color of its boards, as `#rrggbb`; an authored one when absent. */
+    color?: string;
   }
 
   /** What a crate is made of, metres unless stated. */
@@ -92,12 +98,9 @@ export namespace AutoMovieArchetypeLoad {
 
     /** The hole through each end, its upper edge `drop` under the crate's lip. */
     hole: { width: number; height: number; drop: number };
-
-    /** Colour of its boards, as `#rrggbb`. */
-    color: string;
   }
 
-  /** The stock crate: all of it is authored. */
+  /** The stock crate. The sizes are estimates that an author can state over. */
   export const CRATE_BUILD: Readonly<ICrateBuild> = LOAD_CRATE_BUILD;
 
   /** A filled sack, whose `mass` includes its contents. */
@@ -108,19 +111,25 @@ export namespace AutoMovieArchetypeLoad {
     /** Only zero is admitted: the contents are already in `mass`. */
     load?: number;
 
-    /** Radius of the sack's four long edges, metres; an authored 0.04 when absent. */
+    /** Radius of the sack's four long edges, metres; an estimated 0.04 when absent. */
     edge?: number;
 
     /** Colour of the cloth, as `#rrggbb`; an authored one when absent. */
     color?: string;
 
-    /** How deep an indenter sank into the filled sack. Without it the sack is rigid. */
+    /** How deep an indenter sank into the filled sack. Without it nothing sinks in. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /**
+     * How far its middle hangs below its two held ends at the most, metres. The channel
+     * `sackSag` then goes from 0 to it. Without it the sack stays straight.
+     */
+    sag?: number;
   }
 
   /** Where the load is declared, its measured box and its own mass. */
   interface ISharedParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     length: number;
     height: number;
     depth: number;
@@ -134,4 +143,7 @@ export namespace AutoMovieArchetypeLoad {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LOAD_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -1,15 +1,19 @@
 import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
-  IAutoMovieModelVehicle,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
+import { steeredWheelTable } from "./steeredWheelTable";
 
 type Affordance = AutoMovieArchetypeTransitBus.Affordance;
+type Joint = IAutoMovieModelDeclaration.IBind<IAutoMovieModelJoint<Affordance>, never>;
 
 const WHEELS = [
   { axle: "front", side: 1, spin: "frontLeftSpin", steer: "frontLeftWheel" },
@@ -23,15 +27,16 @@ const WHEELS = [
  * about the tyre's middle as the steering wheel asks.
  *
  * @param bus The bus that they carry.
- * @param cab The author's steering lock and ratio.
+ * @param cab The author's steering ratio and the lock of the axle's middle.
  */
 export function declareTransitBusWheels(
   bus: ITransitBusPlan,
-  cab: Pick<AutoMovieArchetypeTransitBus.ICab, "lock" | "ratio">,
+  cab: Pick<AutoMovieArchetypeTransitBus.ICab, "ratio" | "lock">,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
-  joints: readonly IAutoMovieModelJoint<Affordance>[];
-  runningGear: IAutoMovieModelVehicle.IAckermann<Affordance, never>;
+  fits: readonly IAutoMovieModelFit[];
+  joints: readonly Joint[];
+  couplings: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, never>[];
 }> {
   const { radius, width, inset } = bus.tyre;
   const { hub } = bus;
@@ -71,8 +76,12 @@ export function declareTransitBusWheels(
         ];
       }),
     ),
+    fits: WHEELS.map(({ axle, side }) => ({
+      parts: [`tyre-${axle}-${side}`, `hub-${axle}-${side}`],
+      depth: hub.inside,
+    })),
     joints: WHEELS.flatMap(
-      ({ axle, side, spin, steer }): IAutoMovieModelJoint<Affordance>[] => {
+      ({ axle, side, spin, steer }): Joint[] => {
         const centre = {
           part: null,
           offset: { x: side * pivot, y: radius, z: stations[axle] },
@@ -83,7 +92,7 @@ export function declareTransitBusWheels(
             : [
                 {
                   id: steer,
-                  kind: "wheel" as const,
+                  kind: "hinge" as const,
                   at: {
                     ...centre,
                     facing: {
@@ -93,20 +102,11 @@ export function declareTransitBusWheels(
                   },
                   carries: [],
                   rides: null,
-                  follows: {
-                    type: "ackermann" as const,
-                    id: "wheel",
-                    ratio: cab.ratio,
-                    wheelbase,
-                    offset: side * pivot,
-                    // Mean road-wheel angle between two rows of the table, degrees.
-                    step: 1,
-                  },
                 },
               ]),
           {
             id: spin,
-            kind: "knob",
+            kind: "hinge",
             at: { ...centre, ...AXLE },
             carries: [`tyre-${axle}-${side}`, `hub-${axle}-${side}`],
             rides: steer,
@@ -116,19 +116,23 @@ export function declareTransitBusWheels(
         ];
       },
     ),
-    runningGear: {
-      type: "ackermann",
-      wheelbase,
-      track: { along: "x", from: "frontRightWheel", to: "frontLeftWheel" },
-      rear: -bus.rear,
-      column: "wheel",
-      ratio: cab.ratio,
-      lock: cab.lock * cab.ratio,
-      wheels: WHEELS.map(({ spin, steer }) => ({
-        spin,
-        ...(steer === null ? {} : { steer }),
-        radius,
-      })),
-    },
+    couplings: WHEELS.flatMap(({ side, steer }) =>
+      steer === null
+        ? []
+        : [
+            {
+              type: "table" as const,
+              id: `${steer}Steering`,
+              leader: { of: "wheel" },
+              follower: { of: steer },
+              rows: steeredWheelTable<never>({
+                lock: cab.lock * cab.ratio,
+                ratio: cab.ratio,
+                wheelbase,
+                offset: side * pivot,
+              }),
+            },
+          ],
+    ),
   };
 }

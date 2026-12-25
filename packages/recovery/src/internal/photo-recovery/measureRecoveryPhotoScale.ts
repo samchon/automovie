@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -23,25 +26,39 @@ export function measureRecoveryPhotoScale(
   function tell(path: string, reason: string): void {
     errors.push(recoveryFinding(path, "refused", reason));
   }
-  const stated: number | null = siteUnitM !== null && siteUnitM > 0 ? siteUnitM : null;
-  if (siteUnitM !== null && stated === null) tell("$input.siteUnitM", "Use a positive length in metres.");
+  const stated: number | null = siteUnitM !== null && siteUnitM > 0
+    ? siteUnitM
+    : null;
+  if (siteUnitM !== null && stated === null)
+    tell("$input.siteUnitM", "Use a positive length in metres.");
   let lower: IBound | null = null,
     upper: IBound | null = null;
   const spans: number[] = [];
   const logarithms: number[] = [];
-  for (const [i, { between, distanceM, uncertaintyM, source, revision }] of distances.entries()) {
-    const span: number = Math.hypot(...between[1].map((value: number, k: number): number => value - between[0][k]!));
+  for (
+    const [i, { between, distanceM, uncertaintyM, source, revision }] of
+    distances.entries()
+  ) {
+    const span: number = Math.hypot(
+      ...between[1].map((value: number, k: number): number => value - between[0][k]!),
+    );
     spans.push(span);
     // Detects overflow of this code's own arithmetic.
     if (span <= 0 || span === Infinity) {
-      tell(`$input.distances[${i}].between`, "Use two distinct sites with finite separation.");
+      tell(
+        `$input.distances[${i}].between`,
+        "Use two distinct sites with finite separation.",
+      );
       continue;
     }
     if (
       !source.trim() || revision?.trim() === "" || distanceM <= 0 ||
       (uncertaintyM !== null && (uncertaintyM < 0 || uncertaintyM >= distanceM))
     ) {
-      tell(`$input.distances[${i}]`, "Check the source, revision, distance and error bound of the measurement.");
+      tell(
+        `$input.distances[${i}]`,
+        "Check the source, revision, distance and error bound of the measurement.",
+      );
       continue;
     }
     logarithms.push(Math.log(distanceM / span));
@@ -52,8 +69,16 @@ export function measureRecoveryPhotoScale(
     if (upper === null || most < upper.value) upper = { value: most, source };
   }
   // Each bound is a quotient of rounded numbers.
-  if (lower !== null && upper !== null && lower.value > upper.value * (1 + ROUNDING)) {
-    tell("$input.distances", `The lengths "${lower.source}" and "${upper.source}" contradict each other.`);
+  if (
+    lower !== null &&
+    upper !== null &&
+    lower.value > upper.value * (1 +
+    ROUNDING)
+  ) {
+    tell(
+      "$input.distances",
+      `The lengths "${lower.source}" and "${upper.source}" contradict each other.`,
+    );
     lower = null;
     upper = null;
   }
@@ -84,7 +109,9 @@ export function measureRecoveryPhotoScale(
           ({ distanceM }: Calibration.IDistance, i: number): number => spans[i]! * metresPerUnit - distanceM,
         ),
       };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }
 
 /** A difference, a norm, a sum and a quotient round a bound at most this much. */

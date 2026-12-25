@@ -1,15 +1,13 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieModelJoint,
-  IAutoMovieModelJointLimit,
   IAutoMovieModelJointTravel,
   IAutoMovieRigFactor,
+  IAutoMovieRigRange,
   IAutoMovieRigStrength,
 } from "@automovie/interface";
 
 import { MODEL_AFFORDANCE_FIELD } from "./MODEL_AFFORDANCE_FIELD";
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
-import { MODEL_COUPLING_FIELD } from "./MODEL_COUPLING_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
@@ -26,13 +24,8 @@ const TRAVEL: ModelField.ISlots<
   },
 };
 
-const RANGE: ModelField.IRecord<IAutoMovieAngleRange> = {
-  fields: { min: MODEL_PLACE.degrees, max: MODEL_PLACE.degrees },
-};
-
-const DIRECTION: ModelField.ISlots<IAutoMovieModelJointLimit.IDirection> = {
-  number: "degrees",
-  fields: { ahead: MODEL_PLACE.metres, down: MODEL_PLACE.metres },
+const RANGE: ModelField.IRecord<IAutoMovieRigRange> = {
+  fields: { least: MODEL_PLACE.degrees, most: MODEL_PLACE.degrees },
 };
 
 const FACTORS: ModelField<readonly IAutoMovieRigFactor[]> = {
@@ -40,7 +33,12 @@ const FACTORS: ModelField<readonly IAutoMovieRigFactor[]> = {
 };
 
 const EFFORT: ModelField.IRecord<IAutoMovieRigStrength.IDirection> = {
-  fields: { most: MODEL_PLACE.own, byValue: FACTORS, bySpeed: FACTORS, braking: MODEL_PLACE.own },
+  fields: {
+    most: MODEL_PLACE.own,
+    byValue: FACTORS,
+    bySpeed: FACTORS,
+    braking: MODEL_PLACE.own,
+  },
 };
 
 /** A joint, whose travel is in the unit of its kind. */
@@ -48,6 +46,9 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
   fields: {
     ...MODEL_AFFORDANCE_FIELD.fields,
     kind: MODEL_PLACE.fixed,
+    axis: modelAxesField(null),
+    endless: MODEL_PLACE.fixed,
+    label: MODEL_PLACE.word,
     at: MODEL_ANCHOR_FIELD,
     aperture: MODEL_PLACE.metres,
     depth: MODEL_PLACE.metres,
@@ -60,7 +61,6 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
     outline: { list: modelAxesField("m") },
     travel: TRAVEL,
     reverse: TRAVEL,
-    follows: MODEL_COUPLING_FIELD,
     carries: MODEL_PLACE.parts,
     rides: MODEL_PLACE.contact,
     beam: {
@@ -72,18 +72,7 @@ export const MODEL_JOINT_FIELD: ModelField.IRecord<IAutoMovieModelJoint> = {
       },
     },
     lateral: modelAxesField(null),
-    flexion: {
-      fields: {
-        ...RANGE.fields,
-        type: MODEL_PLACE.fixed,
-        side: MODEL_PLACE.fixed,
-        flexion: MODEL_PLACE.degrees,
-        extension: MODEL_PLACE.degrees,
-        range: RANGE,
-        bone: DIRECTION,
-        parent: DIRECTION,
-      },
-    },
+    flexion: { fields: { ...RANGE.fields, from: modelAxesField(null) } },
     abduction: RANGE,
     twist: RANGE,
   },

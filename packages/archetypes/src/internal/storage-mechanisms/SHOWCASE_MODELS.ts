@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 
 /**
  * Showcases by length and mass.
@@ -8,12 +7,7 @@ import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovi
  *   https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf:
  *   the length and the weight of both models.
  */
-export const SHOWCASE_MODELS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeShowcase.Model, "specimen">,
-    Readonly<Record<"length" | "mass", number>>
-  >
-> = {
+export const SHOWCASE_MODELS = {
   "PW/SC482": {
     length: 48 * AutoMovieArchetypeUnits.INCH,
     mass: 170 * AutoMovieArchetypeUnits.POUND,
@@ -22,4 +16,4 @@ export const SHOWCASE_MODELS: Readonly<
     length: 70 * AutoMovieArchetypeUnits.INCH,
     mass: 190 * AutoMovieArchetypeUnits.POUND,
   },
-};
+} satisfies Readonly<Record<string, Readonly<Record<"length" | "mass", number>>>>;

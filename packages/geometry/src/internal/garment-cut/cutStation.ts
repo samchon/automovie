@@ -1,6 +1,9 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-export function cutStation(points: readonly IAutoMovieVector2[], distance: number): IAutoMovieVector2 {
+export function cutStation(
+  points: readonly IAutoMovieVector2[],
+  distance: number,
+): IAutoMovieVector2 {
   if (distance === 0) return points[0]!;
   for (let i: number = 1; i < points.length; ++i) {
     const a: IAutoMovieVector2 = points[i - 1]!;

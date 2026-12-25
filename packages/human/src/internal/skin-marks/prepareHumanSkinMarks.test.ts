@@ -2,21 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { nclose, throwsError } from "@automovie/config";
-import type {
-  IAutoMovieHumanFreckles,
-  IAutoMovieHumanMoles,
-  IAutoMovieHumanSkinAppearance,
-  IAutoMovieMeshPhysicalVertices,
-} from "@automovie/interface";
+import type { IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
 
 import type { IHumanSkinMarkTable } from "./IHumanSkinMarkTable";
-import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
+import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
 import type { IHumanSkinMarks as IPreparedMarks } from "./IHumanSkinMarks";
 import type { IHumanSkinMarksInput as IPreparationInput } from "./IHumanSkinMarksInput";
-import { listHumanSkinMarkLayers } from "./listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks as prepareFields } from "./prepareHumanSkinMarks";
 
-/** Freckles, moles and acne as an author asks for them, with their weights. */
+/** Two fields by their density and one by its count, with their weights. */
 interface IHumanSkinMarksInput extends Omit<IPreparationInput, "fields"> {
   freckleWeights: ArrayLike<number>;
   moleWeights: ArrayLike<number>;
@@ -32,17 +26,34 @@ interface IHumanSkinMarks extends Pick<IPreparedMarks, "retainedBytes"> {
   sample(triangle: number, w0: number, w1: number, w2: number, out: [number, number, number]): void;
 }
 
-/** Lower the authored groups, prepare them and read them back by name. */
+/** Sharp round marks whose diameters spread to a third of the largest. */
+function plain(
+  name: string, stream: number, weights: ArrayLike<number>, seed: number | undefined,
+  population: IHumanSkinMarkField["population"], diameterMm: number, contrast: number,
+): IHumanSkinMarkField {
+  return {
+    name, stream, seed: seed ?? 0, weights, population, amount: 1, fade: 0, diameterMm, spread: 3, contrast,
+    variation: 0, softness: 0, irregularity: 0, relief: 0,
+  };
+}
+
+/** Prepare the fields and read them back by name. */
 function prepareHumanSkinMarks(source: IHumanSkinMarksInput): IHumanSkinMarks {
-  const layers: IHumanSkinMarkLayer[] = listHumanSkinMarkLayers(
-    source.appearance,
-    { freckle: source.freckleWeights, mole: source.moleWeights, acne: source.acneWeights } as
-      unknown as Parameters<typeof listHumanSkinMarkLayers>[1],
-    (): never => assert.fail("no named place was asked for"),
-  );
+  const { seed, freckles, moles, acne }: IAuthored = source.appearance;
+  const layers: IHumanSkinMarkField[] = [
+    ...(freckles === undefined ? [] : [plain(
+      "freckle", 1, source.freckleWeights, seed, { type: "density", perSquareCm: freckles.density }, freckles.diameterMm, freckles.contrast,
+    )]),
+    ...(moles === undefined ? [] : [plain(
+      "mole", 2, source.moleWeights, seed, { type: "ranked", count: moles.count }, moles.diameterMm, moles.contrast,
+    )]),
+    ...(acne === undefined ? [] : [plain(
+      "acne", 3, source.acneWeights, seed, { type: "density", perSquareCm: acne.density }, acne.diameterMm, acne.severity,
+    )]),
+  ];
   const marks: IPreparedMarks = prepareFields({ ...source, fields: layers });
   function read(name: string): IHumanSkinMarkTable {
-    const at: number = layers.findIndex((layer: IHumanSkinMarkLayer): boolean => layer.name === name);
+    const at: number = layers.findIndex((layer: IHumanSkinMarkField): boolean => layer.name === name);
     return at >= 0 ? marks.tables[at]! : ({ count: 0 } as IHumanSkinMarkTable);
   }
   return {
@@ -54,7 +65,7 @@ function prepareHumanSkinMarks(source: IHumanSkinMarksInput): IHumanSkinMarks {
       const all: number[] = layers.map((): number => 0);
       marks.sample(triangle, w0, w1, w2, all);
       ["freckle", "mole", "acne"].forEach((name: string, f: number): void => {
-        out[f] = all[layers.findIndex((layer: IHumanSkinMarkLayer): boolean => layer.name === name)] ?? 0;
+        out[f] = all[layers.findIndex((layer: IHumanSkinMarkField): boolean => layer.name === name)] ?? 0;
       });
     },
   };
@@ -94,7 +105,12 @@ interface IPatchOptions {
   wrap?: boolean;
 }
 
-type IAuthored = Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles" | "acne">;
+interface IAuthored {
+  seed?: number;
+  freckles?: { density: number; diameterMm: number; contrast: number };
+  moles?: { count: number; diameterMm: number; contrast: number };
+  acne?: { density: number; diameterMm: number; severity: number };
+}
 
 function fixture(): IFixture {
   return {
@@ -290,28 +306,18 @@ test("integrates density over a curved, seamed patch by its rest area", () => {
   assert.ok(nclose(total / seeds, expected, 4 * Math.sqrt(expected / seeds)), `mean ${total / seeds} of ${expected}`);
 });
 
-test("preserves fractional freckle and mole expectations", () => {
+test("preserves a fractional expectation", () => {
   // A 1 cm^2 patch at density 0.3 expects 0.3 freckles; 4000 seeds bound
-  // the mean by 4 * sqrt(0.3 / 4000). An expected 1.5 moles must draw one
-  // or two, each half the time; 4000 seeds bound the mean by
-  // 4 * 0.5 / sqrt(4000).
+  // the mean by 4 * sqrt(0.3 / 4000).
   const small: IFixture = fixture();
-  patch(small, { owner: "a", nu: 2, nv: 2, at: plane([0, 0, 0], 10, 10), freckle: ONE, mole: ONE });
+  patch(small, { owner: "a", nu: 2, nv: 2, at: plane([0, 0, 0], 10, 10), freckle: ONE });
   const seeds: number = 4000;
   let freckles: number = 0;
-  let moles: number = 0;
-  for (let seed: number = 0; seed < seeds; ++seed) {
+  for (let seed: number = 0; seed < seeds; ++seed)
     freckles += prepareHumanSkinMarks(
       input(small, { seed, freckles: { density: 0.3, diameterMm: 2, contrast: 1 } }),
     ).freckles.count;
-    const count: number = prepareHumanSkinMarks(
-      input(small, { seed, moles: { count: 1.5, diameterMm: 2, contrast: 1 } }),
-    ).moles.count;
-    assert.ok(count === 1 || count === 2, `seed ${seed} drew ${count} moles`);
-    moles += count;
-  }
   assert.ok(nclose(freckles / seeds, 0.3, 4 * Math.sqrt(0.3 / seeds)), `freckle mean ${freckles / seeds}`);
-  assert.ok(nclose(moles / seeds, 1.5, (4 * 0.5) / Math.sqrt(seeds)), `mole mean ${moles / seeds}`);
 });
 
 test("allocates moles by eligible area and follows interpolated eligibility", () => {
@@ -458,35 +464,28 @@ test("filters coverage conserving each mark's pigment and keeps small marks visi
   }
 });
 
-test("treats omitted and zero seeds alike and refuses seeds outside uint32", () => {
+test("draws at the largest seed and redraws every mark for another one", () => {
   const f: IFixture = fixture();
   patch(f, { owner: "a", nu: 6, nv: 6, at: plane([0, 0, 0], 30, 30), freckle: ONE, mole: ONE });
   const fields: IAuthored = {
     freckles: { density: 3, diameterMm: 3, contrast: 0.7 },
     moles: { count: 7, diameterMm: 3, contrast: 0.9 },
   };
-  const omitted: IHumanSkinMarks = prepareHumanSkinMarks(input(f, fields));
   const zero: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { ...fields, seed: 0 }));
   const largest: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { ...fields, seed: 0xffffffff }));
-  assert.ok(sameTable(omitted.freckles, zero.freckles) && sameTable(omitted.moles, zero.moles));
   assert.ok(largest.freckles.count > 0 && largest.moles.count === 7);
   assert.ok(!identical(largest.freckles.centre, zero.freckles.centre), "the largest seed redraws freckles");
   assert.ok(!identical(largest.moles.centre, zero.moles.centre), "the largest seed redraws moles");
-  for (const seed of [-1, 0x100000000, 1.5, Number.NaN])
-    assert.ok(throwsError((): unknown => prepareHumanSkinMarks(input(f, { ...fields, seed })), "seed"), `seed ${seed}`);
 });
 
-test("draws and retains nothing for zero density, count or contrast", () => {
+test("draws and retains nothing for a zero density or count", () => {
   const f: IFixture = fixture();
   const sheet: IPatch = patch(f, { owner: "a", nu: 4, nv: 4, at: plane([0, 0, 0], 20, 20), freckle: ONE, mole: ONE });
   const requests: IAuthored[] = [
     {},
     { freckles: { density: 0, diameterMm: 4, contrast: 1 } },
-    { freckles: { density: 40, diameterMm: 4, contrast: 0 } },
     { moles: { count: 0, diameterMm: 4, contrast: 1 } },
-    { moles: { count: 200, diameterMm: 4, contrast: 0 } },
     { acne: { density: 0, diameterMm: 5, severity: 1 } },
-    { acne: { density: 10, diameterMm: 5, severity: 0 } },
   ];
   for (const request of requests) {
     const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { ...request, seed: 5 }));
@@ -523,19 +522,10 @@ test("saturates coverage within [0, 1] at the largest density, size and contrast
   assert.ok(highest > 0.99, `highest ${highest}`);
 });
 
-test("refuses fields, weights and meshes outside their contracts", () => {
+test("refuses weights and meshes outside their contracts", () => {
   const f: IFixture = fixture();
   patch(f, { owner: "a", nu: 2, nv: 2, at: plane([0, 0, 0], 10, 10), freckle: ONE, mole: ONE });
   const cases: [IHumanSkinMarksInput, string][] = [
-    [input(f, { freckles: { density: 41, diameterMm: 3, contrast: 1 } }), "density"],
-    [input(f, { freckles: { density: 1, diameterMm: 1.9, contrast: 1 } }), "diameter"],
-    [input(f, { freckles: { density: 1, diameterMm: 3, contrast: 1.1 } }), "contrast"],
-    [input(f, { moles: { count: 201, diameterMm: 3, contrast: 1 } }), "count"],
-    [input(f, { moles: { count: 1, diameterMm: 6.5, contrast: 1 } }), "diameter"],
-    [input(f, { moles: { count: 1, diameterMm: 3, contrast: Number.NaN } }), "contrast"],
-    [input(f, { acne: { density: 11, diameterMm: 5, severity: 1 } }), "density"],
-    [input(f, { acne: { density: 1, diameterMm: 2.9, severity: 1 } }), "diameter"],
-    [input(f, { acne: { density: 1, diameterMm: 5, severity: 1.1 } }), "severity"],
     [input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }, -0.1), "filter"],
     [input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }, [0.1]), "one value per triangle"],
     [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), moleWeights: f.mole.map((): number => 1.5) }, "mole weight"],
@@ -547,10 +537,6 @@ test("refuses fields, weights and meshes outside their contracts", () => {
   ];
   for (const [request, fragment] of cases)
     assert.ok(throwsError((): unknown => prepareHumanSkinMarks(request), fragment), fragment);
-  // Weights of an unrequested field are never read.
-  assert.doesNotThrow((): unknown =>
-    prepareHumanSkinMarks({ ...input(f, { freckles: { density: 1, diameterMm: 3, contrast: 1 } }), moleWeights: [] }),
-  );
   const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }));
   assert.ok(throwsError((): void => marks.sample(8, 1, 0, 0, [0, 0, 0]), "outside the mesh"));
   assert.ok(throwsError((): unknown => marks.moles.point(1), "no mark"));
@@ -559,8 +545,8 @@ test("refuses fields, weights and meshes outside their contracts", () => {
 test("keeps each field's stream when other fields, contrast or counts change", () => {
   const f: IFixture = fixture();
   patch(f, { owner: "a", nu: 8, nv: 8, at: plane([0, 0, 0], 40, 40), freckle: ONE, mole: ONE });
-  const freckles: IAutoMovieHumanFreckles = { density: 2, diameterMm: 3, contrast: 0.5 };
-  const moles: IAutoMovieHumanMoles = { count: 6, diameterMm: 4, contrast: 0.9 };
+  const freckles: NonNullable<IAuthored["freckles"]> = { density: 2, diameterMm: 3, contrast: 0.5 };
+  const moles: NonNullable<IAuthored["moles"]> = { count: 6, diameterMm: 4, contrast: 0.9 };
   const both: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, freckles, moles }));
   const onlyFreckles: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, freckles }));
   const onlyMoles: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, moles }));
@@ -571,10 +557,7 @@ test("keeps each field's stream when other fields, contrast or counts change", (
   );
   assert.ok(nclose(faint.freckles.contrast, 0.1, 0) && nclose(faint.moles.contrast, 0.2, 0));
   assert.ok(identical(faint.freckles.centre, both.freckles.centre) && identical(faint.moles.radiusMm, both.moles.radiusMm));
-  // More moles keep the earlier draws; denser freckles keep every earlier
-  // freckle at its address and ordinal.
-  const more: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, moles: { ...moles, count: 9 } }));
-  assert.ok(identical(more.moles.centre.subarray(0, 18), both.moles.centre));
+  // Denser freckles keep every earlier
   const denser: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, freckles: { ...freckles, density: 3 } }));
   const kept: Set<string> = new Set();
   for (let m: number = 0; m < denser.freckles.count; ++m)
@@ -742,15 +725,7 @@ test("never transfers a mark across a fold or a posed contact", () => {
     freckle: (s: number): number => (Math.round(s * 81) * 0.5 <= 19.5 ? 1 : 0),
   });
   const authored: IAuthored = { seed: 9, freckles: { density: 6, diameterMm: 6, contrast: 1 } };
-  // Count every read of the rest positions the marks are prepared from.
-  let reads: number = 0;
-  const watched: number[] = new Proxy(f.positions, {
-    get(target: number[], key: string | symbol, receiver: unknown): unknown {
-      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
-      return Reflect.get(target, key, receiver);
-    },
-  });
-  const marks: IHumanSkinMarks = prepareHumanSkinMarks({ ...input(f, authored), positions: watched });
+  const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, authored));
   const below: [number, number][] = [];
   for (let m: number = 0; m < marks.freckles.count; ++m) {
     const x: number = marks.freckles.centre[3 * m]! * 1000;
@@ -769,9 +744,8 @@ test("never transfers a mark across a fold or a posed contact", () => {
     before.push(cover(marks, leaf, x / length, y / 20)[0]);
   }
   // Press the upper leaf onto the lower one in a pose written into the very
-  // buffer the marks were prepared from. Sampling reads no input and the
+  // buffer the marks were prepared from. The samples stay, and the
   // bindings still name lower-leaf triangles at their rest weights.
-  reads = 0;
   for (let v: number = 0; v < f.positions.length / 3; ++v)
     if (f.positions[3 * v + 2]! > 0) f.positions[3 * v + 2] = 0;
   below.forEach(([x, y]: [number, number], i: number): void => {
@@ -782,7 +756,6 @@ test("never transfers a mark across a fold or a posed contact", () => {
     const column: number = ((marks.freckles.triangle[m]! - leaf.firstTriangle) >> 1) % leaf.nu;
     assert.ok(column < 40, `freckle ${m} bound beyond the lower leaf`);
   }
-  assert.equal(reads, 0, "no input read after preparation");
 });
 
 test("binds every centre to its triangle so posed corners carry it", () => {
@@ -874,8 +847,8 @@ test("scatters inflamed spots by their own weights and stream", () => {
   assert.ok(nclose(counts[0] / seeds, 50, 4 * Math.sqrt(50 / seeds)), `face ${counts[0] / seeds}`);
   assert.ok(nclose(counts[1] / seeds, 25, 4 * Math.sqrt(25 / seeds)), `back ${counts[1] / seeds}`);
 
-  const freckles: IAutoMovieHumanFreckles = { density: 2, diameterMm: 6, contrast: 0.6 };
-  const moles: IAutoMovieHumanMoles = { count: 6, diameterMm: 4, contrast: 0.9 };
+  const freckles: NonNullable<IAuthored["freckles"]> = { density: 2, diameterMm: 6, contrast: 0.6 };
+  const moles: NonNullable<IAuthored["moles"]> = { count: 6, diameterMm: 4, contrast: 0.9 };
   const all: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, freckles, moles, acne }));
   assert.ok(sameTable(all.freckles, prepareHumanSkinMarks(input(f, { seed: 3, freckles })).freckles));
   assert.ok(sameTable(all.moles, prepareHumanSkinMarks(input(f, { seed: 3, moles })).moles));

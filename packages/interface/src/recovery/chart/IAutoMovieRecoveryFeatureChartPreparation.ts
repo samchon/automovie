@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryFeatureChartCuts,
 } from "../..";
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**
  * Prepare privately cut feature banks for a common four-arc boundary network.
@@ -56,6 +57,9 @@ export namespace IAutoMovieRecoveryFeatureChartPreparation {
      * reasons; no substitute chart is emitted.
      */
     unsupported: IResultUnsupportedItem[];
+
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
 
     /**
      * Number of admitted crease arcs used to split the source observation

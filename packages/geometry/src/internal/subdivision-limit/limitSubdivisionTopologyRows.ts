@@ -1,108 +1,82 @@
-import type {
-  IAutoMovieSubdivisionStencil,
-  IAutoMovieSubdivisionTopology,
-} from "@automovie/interface";
+import type { IAutoMovieSubdivisionTopology } from "@automovie/interface";
 
+import type { ISubdivisionRowWriter } from "../subdivision-fitting/ISubdivisionRowWriter";
+import type { ISubdivisionStencilRows } from "../subdivision-fitting/ISubdivisionStencilRows";
+import { prepareSubdivisionRowWriter } from "../subdivision-fitting/prepareSubdivisionRowWriter";
 import { refineSubdivisionStencils } from "../subdivision-fitting/refineSubdivisionStencils";
 import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
 import { prepareSubdivisionRingPositionWeights } from "../subdivision-ring/prepareSubdivisionRingPositionWeights";
-import { stencilSubdivisionGraphLimit } from "./stencilSubdivisionGraphLimit";
 
 /**
  * Catmull-Clark limit position rows over a quad topology's own vertex order.
  *
- * Vertices whose incident edges are smooth or boundary use the direct limit
- * masks of `stencilSubdivisionGraphLimit`, which equal the smooth and boundary
- * ring masks. Vertices incident to any interior sharp or fractional crease
- * compose one refinement step with `refineSubdivisionStencils` and apply the
- * exact ring limit position weights of
- * `prepareSubdivisionRingPositionWeights`, including semi-sharp decay.
+ * Smooth and boundary vertices apply the Halstead-Kass-DeRose / cubic B-spline
+ * masks straight from `topology.fanEdges`, `topology.fanCorners` and quad
+ * diagonals. Interior crease-adjacent vertices compose one refinement step with
+ * `prepareSubdivisionRingPositionWeights`, including the decay of a semi-sharp
+ * crease.
  */
 export function limitSubdivisionTopologyRows(
   topology: IAutoMovieSubdivisionTopology,
-  sourceRows: ReadonlyArray<ReadonlyMap<number, number>>,
-): Array<Map<number, number>> {
-  const vertexCount: number = topology.vertexCount;
-  const edgeCount: number = topology.edgeSharpness.length;
-  const custom: boolean[] = new Array<boolean>(vertexCount).fill(false);
-  for (let e: number = 0; e < edgeCount; ++e)
-    if (
-      topology.edgeCorners[2 * e + 1] !== -1 &&
-      topology.edgeSharpness[e]! > 0
-    ) {
-      custom[topology.edgeVertices[2 * e]!] = true;
-      custom[topology.edgeVertices[2 * e + 1]!] = true;
-    }
-  const faces: number[][] = [];
-  for (let f: number = 0; f + 1 < topology.faceOffsets.length; ++f)
-    faces.push(
-      topology.faceVertices.slice(
-        topology.faceOffsets[f]!,
-        topology.faceOffsets[f + 1]!,
-      ),
-    );
-  const direct: IAutoMovieSubdivisionStencil = stencilSubdivisionGraphLimit(
-    faces,
-    vertexCount,
-  );
-  const nextRows: Array<Map<number, number>> | null = custom.some(
-    (flag: boolean): boolean => flag,
-  )
-    ? refineSubdivisionStencils(topology, sourceRows)
+  source: ISubdivisionStencilRows,
+): ISubdivisionStencilRows {
+  const {
+    vertexCount, faceOffsets, faceVertices, edgeVertices, edgeCorners, edgeSharpness,
+    cornerFaces, fanEdgeOffsets, fanEdges, fanCornerOffsets, fanCorners,
+  }: typeof topology = topology;
+  const faceBase: number = vertexCount + edgeSharpness.length;
+
+  const creased: Set<number> = new Set<number>();
+  for (let e: number = 0; e < edgeSharpness.length; ++e)
+    if (edgeCorners[2 * e + 1] !== -1 && edgeSharpness[e]! > 0)
+      creased.add(edgeVertices[2 * e]!).add(edgeVertices[2 * e + 1]!);
+  const next: ISubdivisionStencilRows | null = creased.size > 0
+    ? refineSubdivisionStencils(topology, source)
     : null;
-  const cache: Map<string, number[]> = new Map();
-  const result: Array<Map<number, number>> = new Array<Map<number, number>>(
-    vertexCount,
+  const rings: Map<string, number[]> = new Map<string, number[]>();
+
+  const out: ISubdivisionRowWriter = prepareSubdivisionRowWriter(
+    vertexCount, source.columnCount, source.indices.length * 2,
   );
   for (let v: number = 0; v < vertexCount; ++v) {
-    const row: Map<number, number> = new Map();
-    if (custom[v] && nextRows !== null) {
-      const fanEdges: number[] = topology.fanEdges.slice(
-        topology.fanEdgeOffsets[v]!,
-        topology.fanEdgeOffsets[v + 1]!,
-      );
-      const fanCorners: number[] = topology.fanCorners.slice(
-        topology.fanCornerOffsets[v]!,
-        topology.fanCornerOffsets[v + 1]!,
-      );
-      const sharpness: number[] = fanEdges.map((e: number): number =>
-        decaySubdivisionSharpness(topology.edgeSharpness[e]!),
-      );
-      const key: string = `${fanCorners.length}:${sharpness.join(",")}`;
-      let ringWeights: number[] | undefined = cache.get(key);
-      if (ringWeights === undefined) {
-        ringWeights = prepareSubdivisionRingPositionWeights(
-          sharpness,
-          fanCorners.length,
-        );
-        cache.set(key, ringWeights);
+    const edges: readonly number[] =
+      fanEdges.slice(fanEdgeOffsets[v]!, fanEdgeOffsets[v + 1]!);
+    const corners: readonly number[] =
+      fanCorners.slice(fanCornerOffsets[v]!, fanCornerOffsets[v + 1]!);
+    const n: number = corners.length;
+    const far = (e: number): number =>
+      edgeVertices[2 * e]! + edgeVertices[2 * e + 1]! - v;
+    if (next !== null && creased.has(v)) {
+      const sharpness: number[] =
+        edges.map((e) => decaySubdivisionSharpness(edgeSharpness[e]!));
+      const key: string = `${n}:${sharpness.join(",")}`;
+      const ring: number[] =
+        rings.get(key) ?? prepareSubdivisionRingPositionWeights(sharpness, n);
+      rings.set(key, ring);
+      out.add(next, v, ring[0]!);
+      for (const [i, e] of edges.entries())
+        out.add(next, vertexCount + e, ring[1 + i]!);
+      for (const [i, corner] of corners.entries())
+        out.add(next, faceBase + cornerFaces[corner]!, ring[1 + edges.length + i]!);
+    } else if (edges.length === n + 1) {
+      // On an open boundary the fan begins and ends with the two boundary edges.
+      out.add(source, far(edges[0]!), 1 / 6);
+      out.add(source, v, 4 / 6);
+      out.add(source, far(edges[n]!), 1 / 6);
+    } else {
+      // Interior smooth quad vertex: (n^2 V + 4 sum(E) + sum(D)) / (n(n+5)).
+      const scale: number = 1 / (n * (n + 5));
+      out.add(source, v, n * n * scale);
+      for (const e of edges) out.add(source, far(e), 4 * scale);
+      for (const corner of corners) {
+        const f: number = cornerFaces[corner]!;
+        const start: number = faceOffsets[f]!;
+        if (faceOffsets[f + 1]! - start !== 4)
+          throw new Error(`fit face ${f} is not a quad`);
+        out.add(source, faceVertices[start + ((corner - start + 2) & 3)]!, scale);
       }
-      addWeighted(row, nextRows[v]!, ringWeights[0]!);
-      fanEdges.forEach((e: number, i: number): void => {
-        addWeighted(row, nextRows[vertexCount + e]!, ringWeights![1 + i]!);
-      });
-      fanCorners.forEach((corner: number, i: number): void => {
-        const face: number = topology.cornerFaces[corner]!;
-        addWeighted(
-          row,
-          nextRows[vertexCount + edgeCount + face]!,
-          ringWeights![1 + fanEdges.length + i]!,
-        );
-      });
-    } else
-      for (let k: number = direct.offsets[v]!; k < direct.offsets[v + 1]!; ++k)
-        addWeighted(row, sourceRows[direct.indices[k]!]!, direct.weights[k]!);
-    result[v] = row;
+    }
+    out.end();
   }
-  return result;
-}
-
-function addWeighted(
-  target: Map<number, number>,
-  source: ReadonlyMap<number, number>,
-  weight: number,
-): void {
-  if (weight === 0) return;
-  for (const [index, value] of source)
-    target.set(index, (target.get(index) ?? 0) + value * weight);
+  return out.rows();
 }

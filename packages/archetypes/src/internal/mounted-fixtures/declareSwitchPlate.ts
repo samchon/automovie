@@ -11,9 +11,6 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { ISwitchPlate } from "./ISwitchPlate";
 
-type Dimension = AutoMovieArchetypeSwitch.Dimension;
-
-
 /**
  * A plate flat on the wall at the control's height, open where the face goes
  * into it and as wide round that opening as its margin.
@@ -23,6 +20,7 @@ export function declareSwitchPlate(
     IAutoMovieModelOutlinePoint,
     Dimension
   >[],
+  color: string,
 ): ISwitchPlate {
   const beside = scaled(2, quantity<Dimension>("margin"));
   return {
@@ -33,7 +31,7 @@ export function declareSwitchPlate(
         sum(quantity<Dimension>("size"), beside),
       ),
       quantity<Dimension>("plateDepth"),
-      "#e9e6df",
+      color,
       [opening],
     ),
     connection: {
@@ -42,3 +40,5 @@ export function declareSwitchPlate(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSwitch.Dimension;

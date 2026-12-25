@@ -84,7 +84,7 @@ function bone(
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieResolvedBone {
   return {
-    bone: "hips",
+    bone: "chassis",
     localRotation: rotation,
     worldPosition: { x: position[0], y: position[1], z: position[2] },
     worldRotation: rotation,

@@ -1,5 +1,5 @@
 /**
- * Per-component numeric bounds for one staged-light channel.
+ * Range of each number of an animated value.
  */
 export interface IAutoMovieLightChannelBounds {
   /** Lower bound. */

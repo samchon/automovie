@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
 
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
 

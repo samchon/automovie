@@ -23,7 +23,10 @@ export function passThrough(
   bends: readonly [number, number],
   values: readonly Float64Array[],
 ): readonly ICurveTerm[] {
-  const [first, last]: readonly [number, number] = [seconds[0]!, seconds.at(-1)!];
+  const [first, last]: readonly [number, number] = [
+    seconds[0]!,
+    seconds.at(-1)!,
+  ];
   const times: Float64Array = Float64Array.of(
     from,
     bends[0] > from && bends[0] < first ? bends[0] : (from + first) / 2,
@@ -36,15 +39,23 @@ export function passThrough(
   const spanOf = (piece: number): number => times[piece + 1]! - times[piece]!;
   // The first unknown is the mean rate of the first piece and the last one that of the last piece, turned
   // over, so that all unknowns are rates. Those between them are the rates at the inner knots.
-  const rows: number[][] = Array.from({ length: inner + 2 }, () => Array.from({ length: inner + 2 }, () => 0));
+  const rows: number[][] = Array.from({ length: inner + 2 }, () =>
+    Array.from({ length: inner + 2 }, () => 0),
+  );
   const right: Float64Array[] = rows.map(() => new Float64Array(width));
   rows[0]![0] = 6;
   rows[0]![1] = -2;
   rows[inner + 1]![inner] = 2;
   rows[inner + 1]![inner + 1] = 6;
   for (let knot: number = 1; knot <= inner; ++knot) {
-    const [before, behind]: readonly [number, number] = [spanOf(knot - 1), spanOf(knot)];
-    const [near, far]: readonly [number, number] = [behind / (before + behind), before / (before + behind)];
+    const [before, behind]: readonly [number, number] = [
+      spanOf(knot - 1),
+      spanOf(knot),
+    ];
+    const [near, far]: readonly [number, number] = [
+      behind / (before + behind),
+      before / (before + behind),
+    ];
     const row: number[] = rows[knot]!;
     row[knot] = 4;
     if (knot > 1) row[knot - 1] = 2 * near;
@@ -57,12 +68,17 @@ export function passThrough(
     function addValue(at: number, factor: number): void {
       if (at === 0 || at === inner + 1) return;
       if (at === 1) row[0] = row[0]! - factor * spanOf(0);
-      else if (at === inner) row[inner + 1] = row[inner + 1]! - factor * spanOf(inner);
-      else right[knot] = right[knot]!.map((sum, c) => sum + factor * values[at - 2]![c]!);
+      else if (at === inner)
+        row[inner +
+        1] = row[inner +
+        1]! - factor * spanOf(inner);
+      else right[knot] =
+        right[knot]!.map((sum, c) => sum + factor * values[at - 2]![c]!);
     }
   }
   const solved = solveSizes(rows, right);
-  if (typeof solved === "number") throw new Error("A spline whose knots rise always has one answer.");
+  if (typeof solved === "number")
+    throw new Error("A spline whose knots rise always has one answer.");
 
   return Array.from({ length: width }, (_, c): ICurveTerm => {
     const valueAt = (at: number): number => {
@@ -76,6 +92,9 @@ export function passThrough(
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients, 4 * piece, spanOf(piece), valueAt(piece), rateAt(piece), valueAt(piece + 1), rateAt(piece + 1),
       );
-    return { times, coefficients, sizes: Float64Array.from({ length: width }, (_none, other) => (other === c ? 1 : 0)) };
+    return { times, coefficients, sizes: Float64Array.from({ length: width }, (
+      _none,
+      other,
+    ) => (other === c ? 1 : 0)) };
   });
 }

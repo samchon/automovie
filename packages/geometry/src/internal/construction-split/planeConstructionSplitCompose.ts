@@ -1,13 +1,16 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplit } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionSplit,
+} from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type {
   IAutoMovieConstructionSkinCut,
 } from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 import type {
   IAutoMovieConstructionSplitCompose,
 } from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 
 export function planeConstructionSplitCompose(
   declared: IAutoMovieConstructionSplit.IPlane,

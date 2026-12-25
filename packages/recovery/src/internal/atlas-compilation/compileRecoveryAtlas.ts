@@ -20,7 +20,6 @@ export function compileRecoveryAtlas(
     name: null,
     origin: "generated",
     parts: [],
-    skeleton: null,
     body: null,
     materials: [],
     asset: null,
@@ -45,7 +44,6 @@ export function compileRecoveryAtlas(
     recipeModel,
     compiledModel: recoveredModel(
       base.id,
-      "compileRecoveryAtlas.ts",
       generated.mesh.indices!.length
         ? [
             {

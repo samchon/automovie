@@ -1,8 +1,8 @@
 /**
  * What a struck body sounds as, by the measured constants of its substance.
  *
- * The production mixer rings the body as a free bar as long as its model's
- * largest edge, so any substance sounds from its data sheet: steel has a modulus
+ * The production mixer lets the body bend freely along the two longer edges of its
+ * shape, so any substance sounds from its data sheet: steel has a modulus
  * of 200e9 Pa, a density of 7850 kg/m³ and a loss factor near 0.001, and wood
  * along the grain 10e9 Pa, 600 kg/m³ and 0.01.
  */
@@ -42,10 +42,11 @@ export interface IAutoMovieAcousticSubstance {
   readonly contactSeconds: number;
 
   /**
-   * Thickness over length of the bar that rings. A stouter body rings higher.
+   * Thickness over length of what rings, for a body whose walls are thinner than
+   * its shape, such as a vessel. A stouter body rings higher. Omitted, the
+   * shortest edge of the shape is the thickness.
    *
    * @exclusiveMinimum 0
-   * @default 0.05
    */
   readonly slenderness?: number;
 }

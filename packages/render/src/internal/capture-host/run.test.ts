@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellComparison,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCaptureStorage,
   IAutoMovieCaptureSubject,
+  IAutoMovieCompiledPopulation,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieModel,
   IAutoMovieRunCaptureProps,
@@ -17,10 +19,10 @@ import type {
 
 import * as THREE from "three";
 
-import { AutoMovieRenderFormation } from "../../scene/formation/AutoMovieRenderFormation";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import { AutoMovieRenderPopulation } from "../../scene/formation/AutoMovieRenderPopulation";
+import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAutoMovieRenderPopulationObject";
 import { readFramePicks } from "../draw-session/readFramePicks";
-import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
+import { createModel } from "../test/engine/createModel";
 import { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
@@ -264,23 +266,59 @@ async function reference(): Promise<[string, string][]> {
 describe("run", (): void => {
   test("retains picked part inputs through merge reorder and equal-pixel geometry changes", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
-    const path: string = "formation:shadow-unit/slot/0/part/part-1";
+    // Two boxes side by side; the picked point lies on the one at the centre.
+    const boxes: IAutoMovieCompiledPopulation =
+      AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+        projectionRadii: new Map([["box", 0.5]]),
+        population: {
+          id: "boxes",
+          model: "box",
+          count: 2,
+          anchor: { x: 0, y: 0, z: 0 },
+          facingDeg: 0,
+          seed: 7,
+          variation: { scale: { min: 1, max: 1 }, palette: ["#ff0000"], traits: [] },
+          layout: {
+            kind: "explicit",
+            transforms: ["centre", "side"].map((id: string, index: number) => ({
+              id,
+              translation: { x: 2 * index, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            })),
+          },
+        },
+      });
+    const runtimeModel: string = boxes.prototypes[0]!.lod[0]!.runtimeModel;
+    const path: string = "population:boxes/member/centre/part/part-1";
     async function sample(round: string, reorder: boolean, width: number): Promise<IAutoMovieCaptureCompleteRecord> {
-      const input: ReturnType<typeof createFormationShadowInputs> = createFormationShadowInputs(1, false);
-      const model: IAutoMovieModel = input.models.get(input.formation.lod[0]!.runtimeModel)!;
-      model.parts[0]!.geometry = {
-        type: "primitive", shape: { type: "box", width, height: 0.6, depth: 0.2 },
+      const plain: IAutoMovieModel = createModel(null);
+      const box: IAutoMovieModel["parts"][number] = { ...plain.parts[0]!, name: "same display name" };
+      const parts: IAutoMovieModel["parts"] = [
+        {
+          ...box,
+          geometry: { type: "primitive", shape: { type: "box", width, height: 0.6, depth: 0.2 } },
+        },
+        { ...box, id: "part-2" },
+        { ...box, id: "part-3", material: "mat-2" },
+      ];
+      const model: IAutoMovieModel = {
+        ...plain,
+        id: runtimeModel,
+        materials: [plain.materials[0]!, { ...plain.materials[0]!, id: "mat-2" }],
+        parts: reorder ? [...parts].reverse() : parts,
       };
-      for (const part of model.parts) part.name = "same display name";
-      if (reorder) model.parts.reverse();
-      const runtime: IAutoMovieRenderFormationViewerObject =
-        AutoMovieRenderFormation.buildInstancedFormation(input);
+      const runtime: IAutoMovieRenderPopulationObject =
+        AutoMovieRenderPopulation.buildPopulation({
+          population: boxes,
+          models: new Map([[runtimeModel, model]]),
+        });
       const scene: THREE.Scene = new THREE.Scene();
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
       camera.position.z = 10;
       scene.add(runtime.object);
       try {
-        runtime.update(camera, 720, 0);
+        runtime.update(camera, 720);
         return await capture({
           subject: DUEL,
           request: "at=0&subject=duel&round=" + round,
@@ -289,7 +327,7 @@ describe("run", (): void => {
             labels: [],
             backend: "memory",
             camera: "0,0,10:0,0,0",
-            ...readFramePicks(scene, camera, [{ u: 0.5, v: 0.5 }], "formation"),
+            ...readFramePicks(scene, camera, [{ u: 0.5, v: 0.5 }], "boxes"),
           }),
         }, memory.storage);
       } finally {

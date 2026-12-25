@@ -9,7 +9,12 @@ export interface IHumanHairBody {
    * @param side One to go to the front of the body, minus one to its back.
    * @returns Whether the point was moved.
    */
-  readonly clear: (points: Float64Array, at: number, margin: number, side: number) => boolean;
+  readonly clear: (
+    points: Float64Array,
+    at: number,
+    margin: number,
+    side: number,
+  ) => boolean;
 
   /**
    * Side of the body on which a hair goes down.

@@ -14,7 +14,7 @@ function mouth(
 ): IAutoMovieHumanOralAnatomy {
   return humanMouthCreate({
     stomion: 1508, width: 25, upper: 8, lower: 10, gap: 0, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
-    sex: 1, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
+    sex: 1, accuracy: 1e-4, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
     ...(dentition && { dentition }),
   }, notes).mouth;
 }
@@ -28,6 +28,16 @@ const edge = ({ neck, axis, crown }: IAutoMovieHumanToothPlacement): number => n
 test("the upper incisors stand below the resting lip by the person's own display", (): void => {
   for (const incisorDisplay of [0.5, 3.4, 6])
     assert.ok(Math.abs(1508 - incisorDisplay - edge(tooth(mouth({ incisorDisplay }), "upper.right.centralIncisor"))) < 0.05);
+});
+
+test("an overbite that the crowns cannot take is named with the one they show", (): void => {
+  const told = (overbite: number): readonly string[] => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    mouth({ overbite, overjet: 0 }, 0, notes);
+    return notes.map(({ contract }) => contract);
+  };
+  // Without a way between them, edges that overlap by 6 mm run into each other.
+  assert.deepEqual(told(6), ["the overbite that was asked for"]);
 });
 
 test("a jaw whose angle lies ahead of the molars shortens the tongue and says so", (): void => {
@@ -61,4 +71,12 @@ test("one measured crown changes no other crown's size", (): void => {
   assert.equal(tooth(own, "upper.left.canine").crown.height, 13);
   assert.equal(tooth(own, "upper.left.lateralIncisor").crown.height, tooth(usual, "upper.left.lateralIncisor").crown.height);
   assert.equal(tooth(own, "lower.left.canine").crown.height, tooth(usual, "lower.left.canine").crown.height);
+});
+
+test("a side has its own crowns and a lost tooth keeps the places of the others", (): void => {
+  const [usual, own] = [mouth(), mouth({ left: { upper: { canine: { height: 13 } } }, missing: ["lower.left.canine"] })];
+  assert.equal(tooth(own, "upper.left.canine").crown.height, 13);
+  assert.deepEqual(tooth(own, "upper.right.canine"), tooth(usual, "upper.right.canine"));
+  assert.equal(tooth(own, "lower.left.canine").crown.missing, true);
+  assert.deepEqual(tooth(own, "lower.left.firstPremolar").neck, tooth(usual, "lower.left.firstPremolar").neck);
 });

@@ -13,7 +13,10 @@ export namespace AutoMovieRenderVertexDeformation {
    * material first compiles, and give meshes with different functions different
    * materials.
    */
-  export function inherit(material: THREE.Material, mesh: THREE.Object3D): void {
+  export function inherit(
+    material: THREE.Material,
+    mesh: THREE.Object3D,
+  ): void {
     installVertexDeformations(material, readVertexDeformations(mesh));
   }
 }

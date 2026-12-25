@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
-import type { IHumanHairAtlas, IHumanScalpHair } from "../../../internal/scalp-hair";
+import type { IHumanScalpHair } from "../../../internal/scalp-hair";
+import type { IHumanHairLayer } from "./IHumanHairLayer";
 
 /** One grown cut and the buffer built from it. */
 export interface IHumanHairCut {
@@ -11,8 +12,8 @@ export interface IHumanHairCut {
   /** Single hairs. */
   readonly geometry: THREE.BufferGeometry;
 
-  /** Strips over the locks, null for hair without locks. */
-  readonly cards: { readonly geometry: THREE.BufferGeometry; readonly atlas: IHumanHairAtlas } | null;
+  /** What draws the locks, in the order of drawing, empty for hair without locks. */
+  readonly layers: readonly IHumanHairLayer[];
 
   /**
    * Requested bytes of the resident buffers and pictures.

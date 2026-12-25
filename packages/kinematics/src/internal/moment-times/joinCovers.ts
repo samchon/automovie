@@ -6,15 +6,18 @@ import { coverDistance } from "./coverDistance";
  *
  * One that has not left covers none. One that cannot have its speed at the end yet keeps
  * the other from meeting it.
+ *
+ * @param end Speed with which they arrive, metres per second, as far as each can have it.
  */
 export function joinCovers(
   goers: readonly AutoMovieKinematicsMeetingTime.IGoer[],
   second: number,
+  end: number,
 ): number {
   let sum: number = 0;
   for (const goer of goers) {
     if (second <= goer.leaves) continue;
-    const { distance } = coverDistance(goer, second - goer.leaves);
+    const { distance } = coverDistance(goer, second - goer.leaves, end);
     if (distance === -Infinity) return distance;
     sum += distance;
   }

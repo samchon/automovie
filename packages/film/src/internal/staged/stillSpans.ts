@@ -1,50 +1,34 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import type { IStillMeasure } from "./IStillMeasure";
-
 /**
- * Find the spans of an interval in which every measure stays at or below a limit.
+ * Find the spans of an interval in which the speed at every sample stays at or below a limit.
  *
- * A piece is still when a bound of the speed says so. A bound is larger than the
- * speed also where nothing changes, so a piece is still too when the greatest
- * speed that was read in it, with what the bound of the piece adds to that of its
- * middle, stays within the limit. A motion that comes back to rest between two
- * readings makes the bound of the piece grow and is halved, so no frequency hides
- * between the readings. What is still open at an eighth of the shortest span
- * counts as moving.
- *
- * @todo What the bound of a piece adds to that of its middle is an estimate and no
- *   bound: a short leap between two readings can be missed. The bounds of a staged
- *   motion state `acceleration`, `spin` and `leap` now. The measures have to give them,
- *   and a piece is still when the speed at its middle, half its length times the
- *   acceleration and the leap together stay within the limit.
+ * The samples divide the interval evenly and stand on both of its ends. A span runs from
+ * its first still sample to its last one. What moves only between two samples is not seen,
+ * and no picture that is taken at the samples shows it either.
  *
  * @param shortest Seconds of the shortest span that is given.
+ * @param period Greatest number of seconds between two samples.
  */
 export function stillSpans(
   interval: IAutoMovieMotionInterval,
   shortest: number,
+  period: number,
   limit: number,
-  measures: readonly IStillMeasure[],
+  speed: (second: number) => number,
 ): IAutoMovieMotionInterval[] {
+  const { start, end } = interval;
   const spans: IAutoMovieMotionInterval[] = [];
-  const stack: IAutoMovieMotionInterval[] = [interval];
-  let open: IAutoMovieMotionInterval | null = null;
-  function close(): void {
-    if (open && open.end - open.start >= shortest) spans.push(open);
-    open = null;
+  const count: number = Math.max(1, Math.ceil((end - start) / period - 1e-6));
+  function at(sample: number): number {
+    return sample === count ? end : start + (end - start) * sample / count;
   }
-  while (stack.length) {
-    const { start, end }: IAutoMovieMotionInterval = stack.pop()!;
-    const middle: number = start + (end - start) / 2;
-    const still: boolean = measures.every(({ speed, bound }): boolean => {
-      const most: number = bound(start, end);
-      return most <= limit || Math.max(speed(start), speed(middle), speed(end)) + most - bound(middle, middle) <= limit;
-    });
-    if (still) open = open ? { start: open.start, end } : { start, end };
-    else if (end - start > shortest / 8 && middle > start && middle < end) stack.push({ start: middle, end }, { start, end: middle });
-    else close();
+  let first: number = 0;
+  for (let i: number = 0; i <= count + 1; ++i) {
+    if (i <= count && speed(at(i)) <= limit) continue;
+    if (i > first && at(i - 1) - at(first) >= shortest)
+      spans.push({ start: at(first), end: at(i - 1) });
+    first = i + 1;
   }
-  close();
   return spans;
 }

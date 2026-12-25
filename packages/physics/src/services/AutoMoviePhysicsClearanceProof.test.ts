@@ -251,16 +251,15 @@ describe("The distance of solids over time", (): void => {
       }
   });
 
-  test("two flat sides that slide along each other need few poses when speeds are known", (): void => {
+  test("two flat sides that slide along each other need fewer poses when speeds are known", (): void => {
     const slide = (rates: boolean): ReturnType<typeof film> => film(
       [link([block(0.1, 0.1, 0.1)]), link([block(2, 0.1, 1)])], 0, 1, (time) => [[time - 0.5, 0.2, 0], [0, 0, 0]], (time) => [time, 0, 0, 0, 0, 0],
       rates ? { bend: (_from, _to, out) => out.set([1, 0, 0, 0, 0, 0, 0, 0]) } : {},
     );
     assert.equal(slide(false).answer.type, "clear");
     assert.equal(slide(true).answer.type, "clear");
-    assert.equal(slide(true).poses, 2);
-    // At a slack of 1 millimetre the first bound looks after every 2 millimetres.
-    assert.ok(slide(false).poses > 200);
+    // Known speeds tell that both sides stay level, and a bound on the way alone does not.
+    assert.ok(slide(true).poses < slide(false).poses);
   });
 
   test("when the poses are used up it is undecided and says where", (): void => {
@@ -327,18 +326,18 @@ describe("The distance of solids over time", (): void => {
   });
 
   test("a round solid that turns in its own axis is as near as at rest", (): void => {
-    // A drum of radius 0.1 turns 1000 radians in a second beside a wall at 0.12.
+    // A drum of radius 0.1 turns 1000 radians in a second, or not at all, beside a wall at 0.12.
     const drum: IAutoMovieRigSolid = {
       kind: "cylinder", id: "drum", material: "stone", radius: 0.1, halfLength: 0.05,
       transform: at(0, 0, { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }),
     };
-    const spin = (gap: number, along: number): ReturnType<typeof film> => film(
-      [link([drum], -1, Z), link([block(0.1, 3, 1)])], gap, 1, (time) => [[0, along * time, 1000 * time], [0.22, 0, 0]], (time) => [along * time, 1000 * time, 0, 0, 0, 0],
-      { bend: (_from, _to, out) => out.set([along, 0, 1000, 0, 0, 0, 0, 0]) },
+    const spin = (gap: number, along: number, rate: number = 1000): ReturnType<typeof film> => film(
+      [link([drum], -1, Z), link([block(0.1, 3, 1)])], gap, 1, (time) => [[0, along * time, rate * time], [0.22, 0, 0]], (time) => [along * time, rate * time, 0, 0, 0, 0],
+      { bend: (_from, _to, out) => out.set([along, 0, rate, 0, 0, 0, 0, 0]) },
     );
     for (const along of [0, 1]) {
       assert.equal(spin(0.015, along).answer.type, "clear");
-      assert.equal(spin(0.015, along).poses, 2);
+      assert.equal(spin(0.015, along).poses, spin(0.015, along, 0).poses);
       assert.equal(spin(0.025, along).answer.type, "below");
     }
   });

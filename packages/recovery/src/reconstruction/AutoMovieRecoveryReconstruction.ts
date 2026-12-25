@@ -68,7 +68,11 @@ import {
 import { compareMetaballs as compareFields } from "../internal/metaball-fitting/compareMetaballs";
 import { reconstructMetaballs as replayFields } from "../internal/metaball-fitting/reconstructMetaballs";
 
-/** Compiles coefficient charts and reconstructs saved recovery records. */
+/**
+ * Compiles coefficient charts and reconstructs saved recovery records.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryReconstruction {
   /**
    * Replay version-one JSON in metres. Spacing and budgets apply per part.

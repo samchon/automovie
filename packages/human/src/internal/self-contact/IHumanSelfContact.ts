@@ -1,7 +1,8 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanSkinInstance } from "@automovie/interface";
 
 import type { IHumanContactInspection } from "./IHumanContactInspection";
-import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
+import type { IHumanTissuePlace } from "./IHumanTissuePlace";
 
 /**
  * The self-contact measurement bound to one prepared Human skin: the body
@@ -11,12 +12,23 @@ import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQu
  * roll helper's to the bone it rolls, and an oral lining vertex to `lining`;
  * each part is a region of its piece name.
  */
-export interface IHumanSelfContact extends IHumanSelfContactSurfaceQuery {
+export interface IHumanSelfContact extends AutoMovieGeometryMeshInspectionOperations.IMeshRegionContact {
   /** The parts after the body skin, in the order their vertices follow it. */
   parts: readonly string[];
 
   /** The instance's posed body skin and parts as one position array. */
   place(instance: IAutoMovieHumanSkinInstance): Float64Array;
+
+  /**
+   * Find where a pair is pressed deepest and what lies under the skin of each
+   * side there; `null` where the pair met nowhere.
+   *
+   * @param positions The posed positions that the pair was measured on.
+   */
+  tissue(
+    pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair,
+    positions: ArrayLike<number>,
+  ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null;
 
   /** A foreign preparation has no certified triangle correspondence. */
   inspect(

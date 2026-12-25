@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentOverlay } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentOverlay,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -9,9 +12,8 @@ type Run = IAutoMovieGarmentDeclaration.IRun;
 const SIDES = ["left", "right"] as const;
 
 /**
- * The kangaroo pocket, a patch that both hands enter from the sides. A pullover
- * has one across its closed front. On a zipper it ends beside both facings, half
- * on each side.
+ * The kangaroo pocket, a patch that both hands enter from the sides. It crosses a
+ * closed front. On a zipper it ends beside both facings, half on each side.
  */
 export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
   const { pocket, placket } = params;
@@ -29,14 +31,18 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
     around: "trunk",
     layer: 1,
   });
-  const run = (id: string, x: number, y: number): Run => ({ id, from: { x, y }, allowance: seam });
+  const run = (id: string, x: number, y: number): Run => ({
+    id,
+    from: { x, y },
+    allowance: seam,
+  });
   const mouth = (side: string, x: number, y: number): Run => ({
     id: `mouth.${side}`,
     from: { x, y },
     allowance: hem,
     opening: `${side}.pocket`,
   });
-  if (params.kind === "zipUp")
+  if (params.stations !== undefined)
     return {
       pieces: SIDES.map((side) => ({
         id: `${side}.pocket`,
@@ -70,19 +76,21 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
       })),
     };
   // One run on each piece below, counterclockwise from the lower right corner,
-  // with the chart's `X` toward the wearer's left.
+  // with the chart's `X` toward the wearer's left. The pieces state their `X` from
+  // the middle outward, so each row has the sign of its side.
   const rows = [
-    ["bottom", "right.front", wide, placket, level],
-    ["bottom", "right.placket", placket, 0, level],
-    ["bottom", "left.placket", 0, placket, level],
-    ["bottom", "left.front", placket, wide, level],
-    ["top", "left.front", narrow, placket, top],
-    ["top", "left.placket", placket, 0, top],
-    ["top", "right.placket", 0, placket, top],
-    ["top", "right.front", placket, narrow, top],
+    ["bottom", "right.front", -1, wide, placket, level],
+    ["bottom", "right.placket", -1, placket, 0, level],
+    ["bottom", "left.placket", 1, 0, placket, level],
+    ["bottom", "left.front", 1, placket, wide, level],
+    ["top", "left.front", 1, narrow, placket, top],
+    ["top", "left.placket", 1, placket, 0, top],
+    ["top", "right.placket", -1, 0, placket, top],
+    ["top", "right.front", -1, placket, narrow, top],
   ] as const;
-  const runs: Run[] = rows.map(([edge, piece, from, _to, y]) =>
-    run(`${edge}.${piece}`, piece.startsWith("left") ? from : -from, y));
+  const runs: Run[] = rows.map(([edge, piece, across, from, _to, y]) =>
+    run(`${edge}.${piece}`, across * from, y),
+  );
   return {
     pieces: [
       {
@@ -97,10 +105,18 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
         ],
       },
     ],
-    overlays: rows.map(([edge, piece, from, to, y]): IAutoMovieGarmentOverlay => ({
-      id: `pocket.${edge}.${piece}`,
-      runs: [{ panel: "pocket", edge: `${edge}.${piece}`, from: 0, to: 1 }],
-      onto: { piece, points: [{ x: from, y }, { x: to, y }] },
-    })),
+    overlays: rows.map(
+      ([edge, piece, _across, from, to, y]): IAutoMovieGarmentOverlay => ({
+        id: `pocket.${edge}.${piece}`,
+        runs: [{ panel: "pocket", edge: `${edge}.${piece}`, from: 0, to: 1 }],
+        onto: {
+          piece,
+          points: [
+            { x: from, y },
+            { x: to, y },
+          ],
+        },
+      }),
+    ),
   };
 }

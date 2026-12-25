@@ -1,4 +1,4 @@
-import type { IAutoMovieOrientedPlane, IAutoMovieSweepSurface } from "@automovie/interface";
+import type { IAutoMovieSweepSurface } from "@automovie/interface";
 
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
 
@@ -50,14 +50,11 @@ export namespace IAutoMoviePreserveSweepVolume {
     scales: Float64Array;
 
     /**
-     * Synchronous serializer for the rest frames used to compile the target. It
-     * writes metre origin XYZ then three unit XYZ axes at the supplied scalar
-     * offset.
+     * Largest share of the rest volume by which the settled volume may differ
+     * from it, and by which halving the grid may still move the rest volume.
+     *
+     * @exclusiveMinimum 0
      */
-    writeFrame: (
-      frame: IAutoMovieOrientedPlane,
-      out: Float64Array,
-      at: number,
-    ) => void;
+    deviation: number;
   }
 }

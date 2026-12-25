@@ -1,28 +1,26 @@
 import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 
-/** A centipede of few segments, every length a share of one; authored. */
+/**
+ * A centipede of few segments, every length a share of one. Every value is an
+ * estimate that an author can state over.
+ */
 export const MYRIAPOD_BUILD: AutoMovieArchetypeMyriapod.IBuild = {
   segments: 12,
   legless: 1,
   bend: 60,
   radius: 0.34,
   height: 0.62,
-  color: "#7a3b1e",
   leg: [
     [0.28, 0.58, -0.45],
     [0.85, 0.8, -0.55],
     [1.35, 0, -0.8],
   ],
   legRadius: 0.07,
-  legJoints: [
-    {},
-    { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } },
-  ],
+  legJoints: [{}, { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } }],
   feeler: [
     [0.15, 0.7, -0.2],
     [0.9, 0.9, 1.4],
   ],
   feelerRadius: 0.04,
   feelerJoints: [{}],
-  limbColor: "#c98a3c",
 };

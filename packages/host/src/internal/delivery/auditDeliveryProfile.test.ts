@@ -56,7 +56,7 @@ describe("auditDeliveryProfile", () => {
           width: 64,
           height: 48,
           frameRate: [24_000, 1001],
-          audio: false,
+          audio: 0,
         });
         assert.deepEqual(findings, []);
       },
@@ -82,7 +82,7 @@ describe("auditDeliveryProfile", () => {
       ...SOUND,
     });
     await withFile(bytes, async (file) => {
-      assert.deepEqual(await audit(host, file, true), [
+      assert.deepEqual(await audit(host, file, 1), [
         {
           media: "video",
           field: "frameRate",
@@ -110,7 +110,7 @@ describe("auditDeliveryProfile", () => {
       ...SOUND,
     });
     await withFile(silent, async (file) => {
-      assert.deepEqual(await audit(createHost(), file, true), [
+      assert.deepEqual(await audit(createHost(), file, 1), [
         {
           media: "audio",
           field: "track",
@@ -120,7 +120,7 @@ describe("auditDeliveryProfile", () => {
       ]);
     });
     await withFile(sounding, async (file) => {
-      assert.deepEqual(await audit(createHost(), file, false), [
+      assert.deepEqual(await audit(createHost(), file, 0), [
         {
           media: "audio",
           field: "track",
@@ -166,8 +166,9 @@ describe("auditDeliveryProfile", () => {
       policy.compareVideoProfile = (props) =>
         AutoMovieRenderDelivery.compareVideoProfile(props).slice(0, 1);
       for (const [audio, expected] of [
-        [true, "one audio track"],
-        [false, "no audio track"],
+        [1, "one audio track"],
+        [0, "no audio track"],
+        [3, "3 audio tracks"],
       ] as const)
         assert.deepEqual(await audit(refusing, path, audio), [
           codec,
@@ -178,11 +179,23 @@ describe("auditDeliveryProfile", () => {
             observed: "Opus (eng), Opus (kor)",
           },
         ]);
+      // As many tracks as were muxed: each is compared with the sound profile.
+      const channels: IDifference = { field: "channels", expected: "2", observed: "1" };
+      const judging: IHost = createHost({ audio: channels });
+      assert.deepEqual(
+        (await audit(judging, path, 2)).filter(
+          ({ media }: IDeliveryProfileFinding): boolean => media === "audio",
+        ),
+        [
+          { media: "audio", ...channels },
+          { media: "audio", ...channels },
+        ],
+      );
     });
     await withFile(
       writeMp4Box("moov", writeMp4Movie(24, picture, picture)),
       async (path) => {
-        assert.deepEqual(await audit(createHost(), path, false), [
+        assert.deepEqual(await audit(createHost(), path, 0), [
           {
             media: "video",
             field: "track",
@@ -214,7 +227,7 @@ describe("auditDeliveryProfile", () => {
               width: 64,
               height: 48,
               frameRate: [24, 1],
-              audio: false,
+              audio: 0,
             })
           ).map(
             (finding: IDeliveryProfileFinding): string =>
@@ -256,7 +269,7 @@ describe("auditDeliveryProfile", () => {
       const [finding, ...rest]: IDeliveryProfileFinding[] = await audit(
         host,
         file,
-        true,
+        1,
       );
       assert.deepEqual(rest, []);
       assert.equal(finding?.field, "probe");
@@ -310,7 +323,7 @@ const PROFILE: IAutoMovieProductionVideoProfile =
 function audit(
   host: IHost,
   file: string,
-  audio: boolean,
+  audio: number,
 ): Promise<IDeliveryProfileFinding[]> {
   return auditDeliveryProfile({
     render: host.render,

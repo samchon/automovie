@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { solidMeshLoopArc } from "./solidMeshLoopArc";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import { solidMeshLoopArc } from "./solidMeshLoopArc";
 
 export function solidMeshLoopAligned(
   mesh: IAutoMovieSolidMesh.IMesh,

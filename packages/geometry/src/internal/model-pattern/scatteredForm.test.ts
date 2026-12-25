@@ -67,3 +67,39 @@ test("a tone darkens whole copies, and a variation belongs to the part", (): voi
   assert.notDeepEqual(scatter(petal, rule, "shells"), mesh);
   assert.throws(() => scatter(petal, { ...rule, vary: { tone: 1.5 } }), /variation/);
 });
+
+test("a cover without its cuts bears a blade by its true area, and copies refuse what no mesh can hold", (): void => {
+  const blade: IAutoMovieModelShape = { type: "blade", length: 1, rows: 1, bend: 90,
+    widths: [{ at: 0, width: 0.1 }, { at: 1, width: 0.1 }] };
+  const { positions, indices } = scatter(blade, { type: "scatter", seed: 12,
+    place: { type: "cover", part: "soil", index: 1, pitch: 0 } });
+  // The slope's area is sqrt(3) / 2 and a blade's 0.1.
+  assert.equal(indices!.length, 9 * 6);
+  for (let start: number = 0; start < positions.length; start += 12) {
+    // The middle of a base lies on the slope x + y + z = 1.
+    const sum: number = [0, 1, 2, 3, 4, 5].reduce((s, k) => s + positions[start + k]! / 2, 0);
+    assert.ok(Math.abs(sum - 1) < 1e-12);
+  }
+  assert.throws(() => scatter(petal, { type: "scatter", seed: 1, place: { type: "rosette", at: { part: null },
+    count: 0xffffffff, divergence: 90, radius: { inner: 0, outer: 0 }, pitch: { inner: 0, outer: 0 } } }), /vertex count/);
+});
+
+test("a copy bends further along its own height and takes the light of what stands above it", (): void => {
+  const place: IAutoMovieModelShapePattern.IRosette = { type: "rosette", at: { part: null }, count: 1,
+    divergence: 0, radius: { inner: 0, outer: 0 }, pitch: { inner: 0, outer: 0 } };
+  const strip: IAutoMovieModelShape = { type: "sheet",
+    outline: [{ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 1 }, { x: -0.1, y: 1 }] };
+  const bent = scatter(strip, { type: "scatter", seed: 3, place, vary: { bend: 40 } }).positions;
+  const tips = [0, 1, 2, 3].map((k) => ({ y: bent[3 * k + 1]!, z: bent[3 * k + 2]! })).filter(({ y }) => y > 0.1);
+  assert.equal(tips.length, 2);
+  // The chord of an arc of length 1 that turns by a is 2 sin(a / 2) / a, and leans by a / 2.
+  const { y, z } = tips[0]!;
+  const turn: number = 2 * Math.atan2(-z, y);
+  assert.ok(Math.abs(turn) <= 40 * Math.PI / 180);
+  assert.ok(Math.abs(Math.hypot(y, z) - 2 * Math.sin(turn / 2) / turn) < 1e-12);
+  // Two level sheets of 0.2 m² at one place: neither shades the other in a column of 1 m².
+  const flat: IAutoMovieModelShapePattern.IScatter = { type: "scatter", seed: 3, shade: { cell: 1 },
+    place: { ...place, count: 2, pitch: { inner: 90, outer: 90 } } };
+  assert.ok(Array.from(scatter(strip, flat).colors!).every((c) => c === 1));
+  assert.throws(() => scatter(strip, { ...flat, shade: { cell: Number.MIN_VALUE } }), /shade cell/);
+});

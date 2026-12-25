@@ -7,10 +7,7 @@ import type {
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
 import { createLoadingTowerArchetype } from "../../../internal/mounted-fixtures/createLoadingTowerArchetype";
 
-/**
- * Declares a deterministic loading tower fixture and exposes its construction
- * parameters.
- */
+/** Declares a timber tower on wheels with a gangway. */
 export namespace AutoMovieArchetypeLoadingTower {
   /**
    * A fictional timber loading tower on four wheels with a stage gangway.
@@ -49,8 +46,8 @@ export namespace AutoMovieArchetypeLoadingTower {
    *   and `doorHeight` tall.
    *
    * The wheels are named `<side>-<end>-wheel`, such as `left-front-wheel`; the
-   * left ones stand on `-X`. Each is a crank that turns without a stop about
-   * `+X`, and a positive turn rolls the tower along `+Z`.
+   * left ones stand on `-X`. Each turns without a stop about `+X` and rolls on
+   * its `wheelRadius`, and a positive turn rolls the tower along `+Z`.
    */
   export type Affordance =
     | "boarding"
@@ -68,9 +65,9 @@ export namespace AutoMovieArchetypeLoadingTower {
    * walls' height above the platform (`parapetHeight`), a wheel's `wheelRadius`
    * and `wheelWidth`, metres, and the scenic `mass`, kilograms.
    *
-   * The running gear's own measures may be left out: the `wheelbase` between the
-   * front and rear axles is then half the depth, and a hub's `hubRadius` and its
-   * `hubReach` beyond the wheel are authored shares of the wheel's.
+   * The running gear's own measures may be left out: the `wheelbase` between
+   * the front and rear axles is then half the depth, and a hub's `hubRadius`
+   * and its `hubReach` beyond the wheel are estimated shares of the wheel's.
    */
   export type Dimension =
     | "width"
@@ -93,13 +90,17 @@ export namespace AutoMovieArchetypeLoadingTower {
 
   /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams
-    extends Record<Exclude<Dimension, RunningDimension>, number>,
+    extends
+      Record<Exclude<Dimension, RunningDimension>, number>,
       Partial<Record<RunningDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"timber" | "floor" | "trim" | "hub", string>>>;
   }
 
   /** Model lengths are metres and mass is kilograms. */

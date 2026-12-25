@@ -5,8 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { ACCESS_BUILD } from "../../../internal/access-hardware/ACCESS_BUILD";
+import { ACCESS_COLORS } from "../../../internal/access-hardware/ACCESS_COLORS";
 import { ACCESS_UNITS } from "../../../internal/access-hardware/ACCESS_UNITS";
 import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares the hardware that opens a door: key, card, keypad or bell. */
 export namespace AutoMovieArchetypeAccessHardware {
@@ -30,14 +33,14 @@ export namespace AutoMovieArchetypeAccessHardware {
   export type Kind = "key" | "keycard" | "accessKeypad" | "doorbell";
 
   /**
-   * - Key: `bowGrip`, `bladeTip`, `bladeAxis`.
+   * - Key: `bowGrip`, `tip`, `bladeAxis`.
    * - Keycard: `pinch`, `tapFace`.
    * - Keypad: `keys0` to `keys9`, `enterKey`, `cardZone`, `mountPlane`.
    * - Doorbell: `button`, `mountPlane`.
    */
   export type Affordance =
     | "bowGrip"
-    | "bladeTip"
+    | "tip"
     | "bladeAxis"
     | "pinch"
     | "tapFace"
@@ -77,12 +80,15 @@ export namespace AutoMovieArchetypeAccessHardware {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
-    /** Proportions of the kind's parts; authored ones where absent. */
+    /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Proportions of the parts, each a share of a size of its kind. */
@@ -96,6 +102,9 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Distance of that hole from the bow's middle, away from the blade. */
     bowHolePlace: number;
 
+    /** Where fingers hold the bow, from its middle toward the blade, a share of the bow. */
+    gripPlace: number;
+
     /**
      * The blade's corners counterclockwise from the shoulder's lower one:
      * `along` a share of its length, `across` of its width from its middle.
@@ -104,6 +113,22 @@ export namespace AutoMovieArchetypeAccessHardware {
 
     /** Height of a keypad's keys over the plate, a share of the key. */
     keyHeight: number;
+
+    /** Bevel of a keypad's keys, a share of the key. */
+    keyBevel: number;
+
+    /** Width of a keypad's card reader, a share of the plate's. */
+    readerWidth: number;
+
+    /** Height of the reader over the plate and its bevel, shares of a key. */
+    readerHeight: number;
+    readerBevel: number;
+
+    /** Bevel of a keypad's housing, a share of its depth. */
+    housingBevel: number;
+
+    /** Bevel of a doorbell's plate, a share of its depth. */
+    plateBevel: number;
 
     /** Outer diameter of a doorbell's collar, a multiple of the button's. */
     collarOuter: number;
@@ -114,42 +139,53 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Height of the collar, a share of the button's. */
     collarHeight: number;
 
-    /** Colour of a key's bow, as `#rrggbb`. */
-    bowColor: string;
+    /** The radius of a keycard's corners, of its short side. */
+    cardCorner: number;
 
-    /** Colour of a key's blade, as `#rrggbb`. */
-    bladeColor: string;
+    /** How much of a keycard's edge a hand may pinch, a share of its height. */
+    cardPinch: number;
 
-    /** Colour of a keycard, as `#rrggbb`. */
-    cardColor: string;
-
-    /** Colour of a keypad's housing, as `#rrggbb`. */
-    housingColor: string;
-
-    /** Colour of a keypad's card reader, as `#rrggbb`. */
-    readerColor: string;
-
-    /** Colour of a keypad's keys, as `#rrggbb`. */
-    keyColor: string;
-
-    /** Colour of its enter key, as `#rrggbb`. */
-    enterColor: string;
-
-    /** Colour of a doorbell's plate, as `#rrggbb`. */
-    plateColor: string;
-
-    /** Colour of the collar round its button, as `#rrggbb`. */
-    collarColor: string;
-
-    /** Colour of its button, as `#rrggbb`. */
-    buttonColor: string;
+    /** The middle of the half that is tapped, from the card's, a share of its width. */
+    cardTap: number;
   }
+
+  /** The proportions of hardware whose author states none; they are estimates. */
+  export const BUILD: Readonly<IBuild> = ACCESS_BUILD;
+
+  /**
+   * What of the hardware has a color of its own:
+   *
+   * - `bow`: a key's bow.
+   * - `blade`: a key's blade.
+   * - `card`: a keycard.
+   * - `housing`: a keypad's housing.
+   * - `reader`: a keypad's card reader.
+   * - `key`: a keypad's keys.
+   * - `enter`: a keypad's enter key.
+   * - `plate`: a doorbell's plate.
+   * - `collar`: the collar round a doorbell's button.
+   * - `button`: a doorbell's button.
+   */
+  export type Colored =
+    | "bow"
+    | "blade"
+    | "card"
+    | "housing"
+    | "reader"
+    | "key"
+    | "enter"
+    | "plate"
+    | "collar"
+    | "button";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = ACCESS_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ACCESS_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { key: {}, keycard: {}, accessKeypad: {}, doorbell: {} };
@@ -157,7 +193,7 @@ export namespace AutoMovieArchetypeAccessHardware {
   /**
    * One layout of each kind, in metres and kilograms. The keycard has the size
    * ISO/IEC 7810 gives an ID-1 card (https://www.iso.org/standard/31432.html);
-   * the rest is authored, not measured.
+   * the rest is an estimate.
    */
   export const REFERENCE = {
     key: {
@@ -194,4 +230,14 @@ export namespace AutoMovieArchetypeAccessHardware {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      key: true,
+      keycard: true,
+      accessKeypad: true,
+      doorbell: true,
+    }),
+  } as const;
 }

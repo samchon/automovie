@@ -3,7 +3,10 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSubdivisionLevel } from "@automovie/interface";
 
 import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
+import { identitySubdivisionStencils } from "./identitySubdivisionStencils";
+import { readSubdivisionStencil } from "./readSubdivisionStencil";
 import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
+import type { ISubdivisionStencilRows } from "./ISubdivisionStencilRows";
 
 /** A 3 x 3 vertex grid of four unit quads; vertex 4 is the interior one. */
 const grid: IAutoMovieSubdivisionLevel = admitSubdivisionCage({
@@ -16,8 +19,10 @@ const grid: IAutoMovieSubdivisionLevel = admitSubdivisionCage({
   ],
 });
 
-const identity = (count: number): Map<number, number>[] =>
-  Array.from({ length: count }, (_, index: number): Map<number, number> => new Map([[index, 1]]));
+const refined = (level: IAutoMovieSubdivisionLevel, source: ISubdivisionStencilRows): Map<number, number>[] => {
+  const table: ISubdivisionStencilRows = refineSubdivisionStencils(level.topology, source);
+  return Array.from({ length: table.rowCount }, (_, i: number): Map<number, number> => readSubdivisionStencil(table, i));
+};
 
 const edgeIndex = (level: IAutoMovieSubdivisionLevel, a: number, b: number): number => {
   const vertices: readonly number[] = level.topology.edgeVertices;
@@ -33,7 +38,7 @@ describe("refineSubdivisionStencils", () => {
       positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
       faces: [[0, 1, 2, 3]],
     });
-    const rows: Map<number, number>[] = refineSubdivisionStencils(square.topology, identity(4));
+    const rows: Map<number, number>[] = refined(square, identitySubdivisionStencils(4));
     // 4 vertex rows, 4 edge rows, 1 face row.
     assert.equal(rows.length, 9);
     // A boundary corner takes the crease mask 3/4, 1/8, 1/8 along its two boundary edges.
@@ -46,7 +51,7 @@ describe("refineSubdivisionStencils", () => {
   });
 
   test("gives a smooth valence-four vertex and a smooth interior edge their Catmull-Clark rows", () => {
-    const rows: Map<number, number>[] = refineSubdivisionStencils(grid.topology, identity(9));
+    const rows: Map<number, number>[] = refined(grid, identitySubdivisionStencils(9));
     // v' = (n - 2)/n v + sum(e)/n^2 + sum(f)/n^2 with n = 4: itself 1/2 + 4 faces * 1/16 * 1/4,
     // each edge neighbour 1/16 + 2 faces * 1/64, each diagonal 1 face * 1/64.
     assert.deepEqual(
@@ -79,13 +84,13 @@ describe("refineSubdivisionStencils", () => {
   });
 
   test("keeps every refined row an affine combination and composes through the source rows", () => {
-    const rows: Map<number, number>[] = refineSubdivisionStencils(grid.topology, identity(9));
+    const rows: Map<number, number>[] = refined(grid, identitySubdivisionStencils(9));
     for (const row of rows) assert.equal([...row.values()].reduce((sum: number, w: number): number => sum + w, 0), 1);
     // Collapse every coarse vertex onto source column 7: every refined row becomes {7: 1}.
-    const collapsed: Map<number, number>[] = refineSubdivisionStencils(
-      grid.topology,
-      Array.from({ length: 9 }, (): Map<number, number> => new Map([[7, 1]])),
-    );
+    const collapsed: Map<number, number>[] = refined(grid, {
+      ...identitySubdivisionStencils(9),
+      indices: new Int32Array(9).fill(7),
+    });
     for (const row of collapsed) assert.deepEqual(row, new Map([[7, 1]]));
   });
 });

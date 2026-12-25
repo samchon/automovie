@@ -1,6 +1,6 @@
 import { powBinary64 } from "../binary64/binary64Operations";
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
-import { DETERMINANT_PRODUCTS } from "./DETERMINANT_PRODUCTS";
+import { DETERMINANT_PRODUCTS } from "../matrix/matrixDifferentials/DETERMINANT_PRODUCTS";
 import { PRODUCT_GRID } from "./PRODUCT_GRID";
 
 /* Sum the actual origin tetrahedra when the direct intermediate overflows. */
@@ -31,7 +31,7 @@ export function exactSignedVolume(
       const product: bigint = u.significand * v.significand * w.significand;
       if (product !== 0n)
         sum +=
-          sign *
+          BigInt(sign) *
           (product <<
             BigInt(u.exponent + v.exponent + w.exponent - PRODUCT_GRID));
     }

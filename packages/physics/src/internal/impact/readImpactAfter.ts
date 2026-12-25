@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
@@ -19,7 +22,10 @@ export function readImpactAfter(
   const rates: Float64Array = (prepared?.rates ?? readFreedomRates(source)).slice();
   let turned: Vector = V.create();
   let moved: Vector = V.create();
-  for (const [at, { freedom, turn, way }] of (prepared?.movements ?? []).entries()) {
+  for (
+    const [at, { freedom, turn, way }] of
+    (prepared?.movements ?? []).entries()
+  ) {
     const change: number = prepared?.change[at] ?? 0;
     if (freedom >= 0) rates[freedom] += change;
     else {
@@ -27,10 +33,15 @@ export function readImpactAfter(
       moved = V.addScaled(moved, way, change);
     }
   }
-  const still: boolean = !(prepared?.change.some((change) => change !== 0) ?? false);
+  const still: boolean = !(prepared?.change.some((change) => change !== 0) ??
+    false);
   return {
-    linear: still ? linear : V.add(linear, V.add(moved, V.cross(turned, V.subtract(own, origin)))),
+    linear: still
+      ? linear
+      : V.add(linear, V.add(moved, V.cross(turned, V.subtract(own, origin)))),
     angular: still ? angular : V.addScaled(angular, turned, Math3.degrees(1)),
-    rates: rates.map((rate, freedom) => (source.freedoms[freedom].turns ? Math3.degrees(rate) : rate)),
+    rates: rates.map((rate, freedom) => (source.freedoms[freedom].turns
+      ? Math3.degrees(rate)
+      : rate)),
   };
 }

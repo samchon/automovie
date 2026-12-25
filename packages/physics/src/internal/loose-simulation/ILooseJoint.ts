@@ -1,5 +1,7 @@
 import type { IAutoMovieRigJointMotion } from "@automovie/interface";
 
+import type { ILooseBreaks } from "./ILooseBreaks";
+
 /** A loose joint: how a rigid body hangs on another one or on something led. */
 export interface ILooseJoint {
   /** Number of the rigid body that it moves. */
@@ -28,6 +30,15 @@ export interface ILooseJoint {
 
   /** Metres that turn an angle into a way, so that both can be weighed against each other. */
   readonly lever: number;
+
+  /** What it bears before the child comes off, or `null`. */
+  readonly breaks: ILooseBreaks | null;
+
+  /**
+   * The second from which on the child is off, with the values that the coordinates keep, radians and metres.
+   * `null` while it holds.
+   */
+  readonly off: { readonly second: number; readonly values: readonly number[] } | null;
 }
 export namespace ILooseJoint {
   /** One coordinate in radians or metres. */

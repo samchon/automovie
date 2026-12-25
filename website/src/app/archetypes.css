@@ -70,6 +70,12 @@
   padding: var(--am-space-3);
 }
 
+/* Findings about a model that is shown leave the lower part of it in view. */
+.am-viewport-findings {
+  bottom: auto;
+  max-height: 40%;
+}
+
 .am-viewport-error strong {
   display: block;
   margin-bottom: var(--am-space-2);
@@ -91,15 +97,6 @@
 .am-gallery-facts {
   grid-area: facts;
   min-width: 0;
-}
-
-.am-count {
-  border-radius: 999px;
-  background: var(--am-bg-hover);
-  color: var(--am-fg-muted);
-  padding: 0 0.45rem;
-  font-size: var(--am-text-xs);
-  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 767px) {

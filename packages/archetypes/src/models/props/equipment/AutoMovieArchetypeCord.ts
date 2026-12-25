@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { CORD_UNITS } from "../../../internal/textile-geometry/CORD_UNITS";
@@ -13,12 +14,12 @@ export namespace AutoMovieArchetypeCord {
    * A line held in the hands: a rope or a shoelace.
    *
    * It lies straight on the floor along `X`, centred over the origin, its axis
-   * one radius up: the line at rest, unstrained. A soft law laying, pulling or
-   * knotting it reads the centreline's ends from `firstEnd` and `secondEnd`, and
-   * the diameter and the mass per metre from `dimensions`.
+   * one radius up: the line at rest, unstrained. With its `matter` it is limp, and
+   * its ends `firstEnd` and `secondEnd` move with it. Without, it is a straight
+   * stiff bar.
    *
    * @param params The measured specimen and its source.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A declaration for the model compiler.
    */
   export function create(
@@ -67,9 +68,21 @@ export namespace AutoMovieArchetypeCord {
   export interface IParams extends Record<Dimension, number> {
     model: Model;
     id: string;
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** What it is called, such as a string; the model's name when absent. */
+    name?: string;
+
+    /** Color of the line, as `#rrggbb`; the model's when absent. */
+    color?: string;
+
+    /** What was measured of the line's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Neither line has a sourced sampling range. */
   export const BANDS = { rope: {}, lace: {} } as const;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: MODELS } as const;
 }

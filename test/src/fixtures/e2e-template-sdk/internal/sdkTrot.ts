@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 import { AutoMovieMotionPassage } from "@automovie/motions";
 
 import { sdkFrames } from "./sdkFrames";
@@ -29,12 +32,11 @@ export const sdkTrot = {
    * their stance, and the other two pass them in the air. That both feet of a pair go together
    * is a choice of the staging.
    */
-  steps: ({ id, dog, location, strides }: {
+  steps: ({ id, dog, strides }: {
     readonly id: string;
 
     /** Id of the body. */
     readonly dog: string;
-    readonly location: IAutoMovieCompilerLocation;
     readonly strides: number;
   }): IAutoMovieStagingGroup => {
     const { beside, facing, moment, near, on, stood } = sdkFrames;
@@ -56,7 +58,7 @@ export const sdkTrot = {
     };
     const [left, right] = [foot("leftFore", true), foot("rightHind", true)];
     return AutoMovieMotionPassage.steps({
-      id, location, from: start,
+      id, from: start,
       ends: [left.end, right.end, foot("rightFore", false).end, foot("leftHind", false).end], beside: [left.beside, right.beside],
       period: { least: TROT.stride, most: TROT.stride }, count: strides,
       shift: { in: { type: "world" }, by: { position: { x: 0, y: 0, z: TROT.stride * SPEED }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },

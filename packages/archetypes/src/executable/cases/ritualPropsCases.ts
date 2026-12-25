@@ -9,13 +9,10 @@ import { spanPromise } from "./internal/spanPromise";
 
 const { meditationCushion, prayerMat, incenseStick, incenseBurner } =
   AutoMovieArchetypeRitualProps.REFERENCE;
-const FILE = "src/executable/cases/ritualPropsCases.ts";
-
 type Changes = Partial<Record<AutoMovieArchetypeRitualProps.Dimension, number>>;
 
 const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 17, column: 3 },
     kind: "meditationCushion",
     ...meditationCushion,
     ...changes,
@@ -23,7 +20,6 @@ const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 25, column: 3 },
     kind: "prayerMat",
     ...prayerMat,
     ...changes,
@@ -31,7 +27,6 @@ const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 33, column: 3 },
     kind: "incenseStick",
     ...incenseStick,
     ...changes,
@@ -39,7 +34,6 @@ const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const burner = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeRitualProps.create({
-    location: { file: FILE, line: 41, column: 3 },
     kind: "incenseBurner",
     ...incenseBurner,
     ...changes,
@@ -56,15 +50,15 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => cushion(),
     promises: [
       RESTING_PROMISE,
-      spanPromise("x", "diameter", ["side"]),
+      spanPromise("x", "diameter", ["body"]),
       spanPromise("y", "height"),
-      facingPromise("seatSurface", "y", 0),
+      facingPromise("seat", "y", 0),
       {
         name: "the seat is the cushion's height up",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "seatSurface" },
+          to: { site: "seat" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -74,21 +68,22 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "seatSurface" },
+          to: { site: "seat" },
           along: "z",
         },
         equals: {
-          read: { type: "size", site: "seatSurface", of: "depth" },
+          read: { type: "size", site: "seat", of: "depth" },
           times: 0.5,
         },
       },
       {
         name: "the seat's corners lie on the round face",
-        read: { type: "size", site: "seatSurface", of: "width" },
-        most: {
-          read: { type: "extent", along: "x", parts: ["upperPanel"] },
-          times: 0.7,
+        read: { type: "size", site: "seat", of: "width" },
+        equals: {
+          read: { type: "dimension", id: "faceDiameter" },
+          times: Math.SQRT1_2,
         },
+        within: 1e-9,
       },
     ],
   },
@@ -162,7 +157,10 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
   "ritual-props-prayer-mat-foreign-dimension": faulty(() =>
     mat({ diameter: meditationCushion.diameter }),
   ),
-  "ritual-props-prayer-mat-square": faulty(() => mat({ width: 1.2 })),
+  "ritual-props-prayer-mat-square": {
+    create: () => mat({ width: 1.2 }),
+    promises: [RESTING_PROMISE, spanPromise("x", "width", ["mat"])],
+  },
   "ritual-props-prayer-mat-knees-off-the-mat": faulty(() =>
     mat({ kneeDistance: 0.05 }),
   ),
@@ -172,7 +170,6 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
   "ritual-props-prayer-mat-without-places": {
     create: () =>
       AutoMovieArchetypeRitualProps.create({
-        location: { file: FILE, line: 25, column: 3 },
         kind: "prayerMat",
         width: 0.9,
         length: 1.4,

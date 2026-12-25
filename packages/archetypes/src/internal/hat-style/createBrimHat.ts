@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
@@ -15,12 +16,10 @@ import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_BANDS } from "../wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
+import { HAT_COLORS } from "./HAT_COLORS";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
-
-type Dimension = AutoMovieArchetypeHat.Dimension;
-type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** A felt hat standing on its round brim, the crown toward `+Y`. */
 export function createBrimHat(
@@ -28,14 +27,16 @@ export function createBrimHat(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHat.Affordance, Dimension> {
   const build = { ...HAT_BUILD.brimHat, ...params.build };
-  const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     params.sizes === "specimen" ? {} : WORN_PROP_DRAW_BANDS.hat;
   const head = roundSize<Dimension>(
     "depth",
     "headRound",
     WORN_PROP_DRAW_UNITS,
     params,
-    { bands: bands.headRound === undefined ? {} : { headRound: bands.headRound } },
+    {
+      bands: bands.headRound === undefined ? {} : { headRound: bands.headRound },
+    },
   );
   /** The brim gives the hat's width, unless the author states the width. */
   const byBrim =
@@ -63,7 +64,8 @@ export function createBrimHat(
   const seat = difference(height, thickness);
   const inset = difference(rim, build.pinch);
   const lip = scaled(0.5, thickness);
-  const look = { color: "#3a3d42", surface: "fabric" } as const;
+  const { hat: color } = { ...HAT_COLORS.brimHat, ...params.colors };
+  const look = { color, surface: "fabric" } as const;
   /** A round of the hat at one height. */
   const round = (y: Amount, radius: Amount) => ({ y, radius, segments: 32 });
   return {
@@ -120,8 +122,8 @@ export function createBrimHat(
           : [
               {
                 terms: terms(0.5, -0.5),
-                minimum: bands.brim.minimum,
-                maximum: bands.brim.maximum,
+                minimum: "value" in bands.brim ? bands.brim.value : bands.brim.minimum,
+                maximum: "value" in bands.brim ? bands.brim.value : bands.brim.maximum,
                 reason: bands.brim.source,
               },
             ]),
@@ -136,7 +138,7 @@ export function createBrimHat(
           reason: "The crown wall lies between brim and top.",
         },
         {
-          terms: { ...terms(0, Math.min(1, build.taper)), thickness: -4 },
+          terms: { ...terms(0, Math.min(1, build.taper)), thickness: -2 },
           minimum: 0,
           reason: "The crown wall leaves room for a head.",
         },
@@ -174,7 +176,7 @@ export function createBrimHat(
     ],
     sites: touching([
       hatPinch(
-        "hold",
+        "grip",
         {
           part: null,
           offset: { x: scaled(-1, inset), y: lip },
@@ -200,7 +202,7 @@ export function createBrimHat(
         },
         thickness,
       ),
-      ...hatSeat(inside),
+      ...hatSeat(inside, build.taper),
     ]),
     physics: {
       mass: quantity("mass"),
@@ -209,3 +211,6 @@ export function createBrimHat(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHat.Dimension;
+
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;

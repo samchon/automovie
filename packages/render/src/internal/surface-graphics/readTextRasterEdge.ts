@@ -27,17 +27,25 @@ export function readTextRasterEdge(
   const clip: THREE.Matrix4 = new THREE.Matrix4()
     .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     .multiply(world);
-  const points: THREE.Vector4[] = corners.map(({ x, y, z }: THREE.Vector3): THREE.Vector4 =>
-    new THREE.Vector4(x, y, z, 1).applyMatrix4(clip));
+  const points: THREE.Vector4[] = corners.map(
+    ({ x, y, z }: THREE.Vector3): THREE.Vector4 =>
+      new THREE.Vector4(x, y, z, 1).applyMatrix4(clip),
+  );
   if (points.some(({ w }: THREE.Vector4): boolean => w <= 0)) return most;
-  const longest: number = Math.max(...points.map((point: THREE.Vector4, index: number): number => {
+  const longest: number = Math.max(...points.map((
+    point: THREE.Vector4,
+    index: number,
+  ): number => {
     const next: THREE.Vector4 = points[(index + 1) % points.length]!;
     return Math.hypot(
       ((next.x / next.w - point.x / point.w) * viewport.width) / 2,
       ((next.y / next.w - point.y / point.w) * viewport.height) / 2,
     );
   }));
-  return Math.min(most, Math.max(LEAST_EDGE, 2 ** Math.ceil(Math.log2(Math.max(longest, 1)))));
+  return Math.min(
+    most,
+    Math.max(LEAST_EDGE, 2 ** Math.ceil(Math.log2(Math.max(longest, 1)))),
+  );
 }
 
 /** A text smaller than this on the screen is not legible in any picture. */

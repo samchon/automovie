@@ -9,21 +9,15 @@ import type {
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
 import { touching } from "../contact-surfaces/touching";
 
-
-type Dimension = AutoMovieArchetypeCellFront.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * Upright round bars `spacing` apart, as many as fit across the cell, with flat
  * bars behind them every `brace` up to the ceiling.
  */
 export function declareCellFront(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  color: string,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCellFront.Affordance, Dimension> {
   const width: Quantity = { dimension: "width" };
   const height: Quantity = { dimension: "height" };
@@ -35,7 +29,6 @@ export function declareCellFront(
   const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
   // The flat bars stand against the back of the round bars.
   const back: Quantity = { operator: "*", left: diameter, right: -0.5 };
-  const color: string = "#5d6166";
   // From the plane of the first bar's outer face to that of the last's.
   const face = (
     copy: "first" | "last",
@@ -100,9 +93,7 @@ export function declareCellFront(
         sites: touching([
           {
             id: "bar",
-            kind: "bar",
             symmetry: "round",
-            grip: "power",
             at: {
               part: "bar",
               axes: "model",
@@ -137,3 +128,9 @@ export function declareCellFront(
     physics: { material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeCellFront.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

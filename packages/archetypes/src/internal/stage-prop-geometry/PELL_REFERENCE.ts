@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 
-/** What holds a pell up where its author says nothing, metres; all authored. */
+/** What holds a pell up where its author says nothing, metres; all estimates. */
 export const PELL_REFERENCE = {
   stand: {
     footSpan: 0.9,

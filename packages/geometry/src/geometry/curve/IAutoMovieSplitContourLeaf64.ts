@@ -1,4 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { IAutoMovieContourLoftCurves64 } from "./IAutoMovieContourLoftCurves64";
 
 /** Source-curve split point and chord-qualified restrictions on both sides. */

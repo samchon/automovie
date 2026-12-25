@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import { describe, test } from "vitest";
 import type { IAutoMovieSweepSectionSketch } from "@automovie/interface";
 
@@ -79,7 +79,7 @@ function assertSampleClose(
 ): void {
   for (const key of ["x", "y", "dx", "dy"] as const)
     assert.ok(
-      nclose(actual[key], expected[key], 1e-12),
+      nclose(actual[key], expected[key], ulps(4, 64)),
       `${key}: ${actual[key]} vs ${expected[key]}`,
     );
   assert.equal(actual.sharpness, expected.sharpness);
@@ -116,8 +116,8 @@ describe("sampleSketchSection", () => {
   test("keeps sharp square knots and concave cubic inflections", () => {
     const box = square(2);
     const corner = sampleSketchSection(box, 0.25);
-    assert.ok(nclose(corner.x, 2, 1e-12));
-    assert.ok(nclose(corner.y, 0, 1e-12));
+    assert.ok(nclose(corner.x, 2, ulps(2, 16)));
+    assert.ok(nclose(corner.y, 0, ulps(2, 16)));
     assert.equal(corner.sharpness, Infinity);
     assert.ok(Math.abs(sampleSketchSection(box, 0.125).x - 1) <= 1e-12);
     const curved = bean();

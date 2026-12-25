@@ -1,5 +1,3 @@
-import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import type {
   IAutoMovieMeasureModelContacts,
   IAutoMovieModel,
@@ -7,10 +5,11 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { modelPartMatrices } from "../model-parts/modelPartMatrices";
+import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
+import * as AutoMovieGeometryPrimitiveMeshingOperations from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import { measureMeshGap } from "../mesh-separation/measureMeshGap";
+import { modelPartMatrices } from "../model-parts/modelPartMatrices";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
-
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { share } from "./share";
 import { surveyed } from "./surveyed";

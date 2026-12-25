@@ -1,11 +1,7 @@
-import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieDialogueExpressionLayers,
   IAutoMovieDialogueVisemeCompilation,
-  IAutoMovieExpression,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieJoinDialogueVisemes,
   IAutoMovieProductionDialogueLine,
   IAutoMovieProductionLipSyncJoin,
@@ -13,8 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { joinDialogueVisemes } from "./joinDialogueVisemes";
-import { test12ValuesClose } from "../test/engine/test12ValuesClose";
-import { sampleDialogueExpression } from "./sampleDialogueExpression";
 
 const LINE: IAutoMovieProductionDialogueLine = { id: "l1", text: "map", language: "en", speaker: "ana", startFrame: 10, endFrame: 20 };
 
@@ -63,19 +57,11 @@ const rates: { sourceSampleRate: number; fps: number } = {
   fps: 24,
 };
 
-function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
-  return Object.entries(weights).reduce(
-    (best: [string, number], entry: [string, number | undefined]) =>
-      (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
-    ["", -1],
-  )[0];
-}
-
 describe("joinDialogueVisemes", (): void => {
   test("binds the unique speaker, starts at the first viseme and fills gaps between visemes with silence on the film clock", (): void => {
     // 2000 samples per frame at 24 fps from the line's frame 10.
     assert.deepEqual(joinDialogueVisemes(props({})), {
-      join: { success: true, value: { type: "available", actor: "actor-1", timing: "emission", composition: "mouth-layer-over-authored-expression" } },
+      join: { success: true, value: { type: "available", actor: "actor-1", timing: "emission" } },
       timeline: {
         line: "l1",
         actor: "actor-1",
@@ -106,19 +92,31 @@ describe("joinDialogueVisemes", (): void => {
     );
   });
 
-  test("refuses missing timing, a bad range or rate, and overlapping or overflowing visemes", (): void => {
-    assert.throws((): unknown => joinDialogueVisemes(props({ visemes: [] })), /no viseme timing/);
-    assert.throws((): unknown => joinDialogueVisemes(props({ fps: 0 })), /invalid range or rate/);
-    assert.throws((): unknown => joinDialogueVisemes(props({ visemes: [
+  test("keeps the free part of a viseme and warns of missing timing, a line without a span and an overlap", (): void => {
+    function read(overrides: Partial<IAutoMovieJoinDialogueVisemes.IProps>): unknown[] {
+      const { join, timeline } = joinDialogueVisemes(props(overrides));
+      return [join.success, join.warnings?.map(({ path }) => path), timeline?.ranges.map(({ startFrame, endFrame }) => [startFrame, endFrame])];
+    }
+    // 2000 samples per frame from frame 10, and the line ends at sample 20000.
+    assert.deepEqual(read({ visemes: [] }), [true, ["$input.visemes"], []]);
+    assert.deepEqual(read({ line: { ...LINE, startFrame: -1 } }), [true, ["$input.line"], []]);
+    assert.deepEqual(read({ line: { ...LINE, endFrame: 10 } }), [true, ["$input.line"], []]);
+    assert.deepEqual(read({ visemes: [
       { phoneme: "m", viseme: "PP", startSample: 0, endSample: 4000 },
       { phoneme: "a", viseme: "aa", startSample: 2000, endSample: 6000 },
-    ] })), /viseme\[1\] is outside or overlaps/);
-    assert.throws((): unknown => joinDialogueVisemes(props({ visemes: [
-      { phoneme: "a", viseme: "aa", startSample: 0, endSample: 22_000 },
-    ] })), /viseme\[0\] is outside or overlaps/);
+    ] }), [true, ["$input.visemes[1]"], [[10, 12], [12, 13]]]);
+    assert.deepEqual(read({ visemes: [
+      { phoneme: "a", viseme: "aa", startSample: -2000, endSample: 2000 },
+      { phoneme: "m", viseme: "PP", startSample: 4000, endSample: 4000 },
+      { phoneme: "a", viseme: "aa", startSample: 18_000, endSample: 22_000 },
+    ] }), [true, ["$input.visemes[0]", "$input.visemes[1]", "$input.visemes[2]"], [[10, 11], [11, 19], [19, 20]]]);
   });
 
-  test("supplied emission-frame visemes join explicitly, preserve gaps, and seek without history", (): void => {
+  test("throws for a rate that is not positive", (): void => {
+    assert.throws((): unknown => joinDialogueVisemes(props({ fps: 0 })), /positive rates/);
+  });
+
+  test("supplied emission-frame visemes join explicitly and preserve gaps", (): void => {
     const compiled: IAutoMovieDialogueVisemeCompilation =
       joinDialogueVisemes({
         line: line(),
@@ -138,7 +136,6 @@ describe("joinDialogueVisemes", (): void => {
             type: "available",
             actor: "actor",
             timing: "emission",
-            composition: "mouth-layer-over-authored-expression",
           },
         },
         ranges: [
@@ -147,44 +144,6 @@ describe("joinDialogueVisemes", (): void => {
           { startFrame: 17, endFrame: 19, viseme: "I" },
         ],
       }, "an explicit speaker join creates a gap-free emission-clock timeline");
-
-    const authored: IAutoMovieExpression = {
-      preset: "sad",
-      intensity: 0.75,
-      blendshapes: null,
-    };
-    const active: IAutoMovieDialogueExpressionLayers =
-      sampleDialogueExpression({
-        timeline: compiled.timeline,
-        frame: 13,
-        fps: 24,
-        authored,
-      });
-    const gapAfterSeek: IAutoMovieDialogueExpressionLayers =
-      sampleDialogueExpression({
-        timeline: compiled.timeline,
-        frame: 16,
-        fps: 24,
-        authored,
-      });
-    const activeAgain: IAutoMovieDialogueExpressionLayers =
-      sampleDialogueExpression({
-        timeline: compiled.timeline,
-        frame: 13,
-        fps: 24,
-        authored,
-      });
-    assert.ok(test12ValuesClose(authored, {
-        preset: "sad",
-        intensity: 0.75,
-        blendshapes: null,
-      }), "sampling leaves authored expression values unchanged");
-    assert.ok(heaviest(active.mouth.visemes) === "aa" &&
-        heaviest(gapAfterSeek.mouth.visemes) === "sil" &&
-        JSON.stringify(activeAgain.mouth.visemes) ===
-          JSON.stringify(active.mouth.visemes) &&
-        active.authored === authored &&
-        gapAfterSeek.authored === authored, "mouth-only sampling preserves authored emotion and arbitrary seek");
 
     assert.deepEqual({
         missingSpeaker: unavailableJoin(joinDialogueVisemes({
@@ -213,119 +172,5 @@ describe("joinDialogueVisemes", (): void => {
         missingActor: { type: "not-run", reason: "speaker-actor-not-found" },
         ambiguous: { type: "not-run", reason: "speaker-actor-ambiguous" },
       }, "missing and ambiguous speaker facts remain closed not-run outcomes");
-
-    assert.deepEqual({
-        absentTiming: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinDialogueVisemes({
-              line: line(),
-              bindings: [{ speaker: "narrator", actor: "actor" }],
-              visemes: [],
-              ...rates,
-            }),
-          "no viseme timing",
-        ),
-        overlap: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinDialogueVisemes({
-              line: line(),
-              bindings: [{ speaker: "narrator", actor: "actor" }],
-              visemes: [
-                {
-                  phoneme: "a",
-                  viseme: "aa",
-                  startSample: 4_000,
-                  endSample: 12_000,
-                },
-                {
-                  phoneme: "i",
-                  viseme: "I",
-                  startSample: 10_000,
-                  endSample: 16_000,
-                },
-              ],
-              ...rates,
-            }),
-          "overlaps",
-        ),
-      }, { absentTiming: true, overlap: true }, "corrupt final timing and invalid sampling are refused");
-
-    function joinWith(props: {
-      line?: IAutoMovieProductionDialogueLine;
-      visemes?: IAutoMovieProductionViseme[];
-      actor?: string;
-    }): IAutoMovieDialogueVisemeCompilation {
-      return joinDialogueVisemes({
-        line: props.line ?? line(),
-        bindings: [
-          {
-            speaker: "narrator",
-            actor: props.actor === undefined ? "actor" : props.actor,
-          },
-        ],
-        visemes: props.visemes ?? visemes,
-        ...rates,
-      });
-    }
-    assert.deepEqual({
-        negativeLineStart: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinWith({
-              line: { ...line(), startFrame: -1 },
-              visemes: [
-                { phoneme: "a", viseme: "aa", startSample: 0, endSample: 2_000 },
-              ],
-            }),
-          "invalid range",
-        ),
-        reversedLine: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinWith({ line: { ...line(), endFrame: 10 } }),
-          "invalid range",
-        ),
-        negativeViseme: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinWith({
-              visemes: [
-                { phoneme: "a", viseme: "aa", startSample: -1, endSample: 2_000 },
-              ],
-            }),
-          "outside or overlaps",
-        ),
-        emptyViseme: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinWith({
-              visemes: [
-                {
-                  phoneme: "a",
-                  viseme: "aa",
-                  startSample: 4_000,
-                  endSample: 4_000,
-                },
-              ],
-            }),
-          "outside or overlaps",
-        ),
-        beyondLine: throwsError(
-          (): IAutoMovieDialogueVisemeCompilation =>
-            joinWith({
-              visemes: [
-                {
-                  phoneme: "a",
-                  viseme: "aa",
-                  startSample: 18_000,
-                  endSample: 22_000,
-                },
-              ],
-            }),
-          "outside or overlaps",
-        ),
-      }, {
-        negativeLineStart: true,
-        reversedLine: true,
-        negativeViseme: true,
-        emptyViseme: true,
-        beyondLine: true,
-      }, "every malformed line and viseme boundary is refused at the join");
   });
 });

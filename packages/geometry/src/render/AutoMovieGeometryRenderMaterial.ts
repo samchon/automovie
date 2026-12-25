@@ -1,13 +1,10 @@
 import type {
-  AutoMovieBuiltinTexturePurpose,
   IAutoMovieMaterial,
-  IAutoMovieRequiredMaterialTexturePurposes,
   IAutoMovieResolveMaterial,
 } from "@automovie/interface";
 
 import { defaultRenderMaterial } from "../internal/render-material/defaultRenderMaterial";
 import { renderAlphaMode } from "../internal/render-material/renderAlphaMode";
-import { requiredRenderTexturePurposes } from "../internal/render-material/requiredRenderTexturePurposes";
 import { resolveRenderMaterial } from "../internal/render-material/resolveRenderMaterial";
 
 /** Public operations for Auto Movie Engine Render Material. */
@@ -38,18 +35,5 @@ export namespace AutoMovieGeometryRenderMaterial {
     props: IAutoMovieResolveMaterial.IProps,
   ): IAutoMovieMaterial {
     return resolveRenderMaterial(props);
-  }
-
-  /**
-   * Resolve implicit lookup consumers from the material/light declarations used.
-   * A radius builds its table even at zero. Overlay normal fallback is needed
-   * only without a base/detail normal map. Rectangular lighting requires its two
-   * tables only when a physically based surface is reachable in the same scope.
-   * This lists roles and computes neither pixels nor byte estimates.
-   */
-  export function requiredTexturePurposes(
-    props: IAutoMovieRequiredMaterialTexturePurposes.IProps,
-  ): AutoMovieBuiltinTexturePurpose[] {
-    return requiredRenderTexturePurposes(props);
   }
 }

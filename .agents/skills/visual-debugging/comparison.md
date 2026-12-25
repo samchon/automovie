@@ -1,12 +1,10 @@
 # Comparison
 
-Compare matching cells so only the factor under study differs, such as before and after a correction, a source and its result, a computed value and its picture, or playback and a seek.
+Compare matching cells so only the factor under study differs.
 
 ## Matched cells
 
 Match subject, time or pose, resolved camera, light, pass and raster size, reusing the earlier camera from its record. Measure pixel differences within one renderer backend, and compare different backends side by side.
-
-Report each unmatched cell with its cause.
 
 ## Reading the difference
 

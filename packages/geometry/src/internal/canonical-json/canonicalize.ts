@@ -50,7 +50,11 @@ export function canonicalize(value: unknown): string {
       }
     }
     // The streams of a mesh hold numbers alone, so they need no slot checks.
-    if (current instanceof Float32Array || current instanceof Uint16Array || current instanceof Uint32Array)
+    if (
+      current instanceof Float32Array ||
+      current instanceof Uint16Array ||
+      current instanceof Uint32Array
+    )
       return `[${Array.from(current, (item: number): string => encode(item, true)!).join(",")}]`;
     // Every JavaScript value the branches above did not return for is an
     // object, so no further type test can fail here.

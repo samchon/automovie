@@ -1,16 +1,28 @@
+import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
+import type { IDrawFault } from "../draw-faults/IDrawFault";
 import type { IModelPartTemplate } from "./IModelPartTemplate";
+import type { IRigRest } from "./IRigRest";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
 
 /** What every copy of one model shares, built once from its declaration. */
 export interface IModelTemplate {
+  /** The links of its rig at rest, or `null` for a model without one. */
+  readonly rest: IRigRest | null;
+
   readonly parts: readonly (IModelPartTemplate | IUndrawnPartTemplate)[];
   /** The findings of each part whose geometry had any, by part id. */
   readonly geometryFindings: ReadonlyMap<
     string,
     readonly IAutoMovieGeometryError[]
   >;
+  /** What is told of rigid parts that lie in each other, for a model with a rig. */
+  readonly overlaps: readonly IDrawFault[];
+
   /** Bytes of all sparse morph textures. */
   readonly morphBytes: number;
+
+  /** What the skins of the model are solved by, prepared at the first call. */
+  readonly skins: () => AutoMovieGeometrySkinKeys.IModel;
 }

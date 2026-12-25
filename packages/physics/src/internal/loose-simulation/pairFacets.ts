@@ -7,7 +7,9 @@ import type { ILooseMate } from "./ILooseMate";
  * Where more than two meet, each has all others. A triangle without an area has none, and two that
  * lie on the same three points do not count as neighbours.
  */
-export function pairFacets(facets: readonly ILooseFacet[]): readonly (readonly ILooseMate[])[] {
+export function pairFacets(
+  facets: readonly ILooseFacet[],
+): readonly (readonly ILooseMate[])[] {
   const beside: Map<string, (readonly [facet: number, corner: number, from: number])[]> = new Map();
   function keyOf({ points }: ILooseFacet, corner: number): string {
     const [a, b]: [number, number] = [points[corner], points[(corner + 1) % 3]];
@@ -22,7 +24,9 @@ export function pairFacets(facets: readonly ILooseFacet[]): readonly (readonly I
       beside.set(key, own);
     }
   }
-  return facets.flatMap((one, facet) => [0, 1, 2].map((corner): readonly ILooseMate[] => (one.area === 0 ? [] : beside.get(keyOf(one, corner))!
+  return facets.flatMap((one, facet) => [0, 1, 2].map((
+    corner,
+  ): readonly ILooseMate[] => (one.area === 0 ? [] : beside.get(keyOf(one, corner))!
     .filter(([other, start]) => other !== facet && facets[other].points[(start + 2) % 3] !== one.points[(corner + 2) % 3])
     .map(([other, start, from]) => ({ facet: other, corner: start, against: from === one.points[corner] })))));
 }

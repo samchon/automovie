@@ -16,11 +16,20 @@ export function sewnPoints(
   shut: readonly string[],
 ): readonly number[] {
   const joins: readonly (readonly [number, number])[] = [
-    ...overlays.flatMap(({ above, below }) => above.map((row, index): readonly [number, number] => [row, below[index]!])),
-    ...closures.filter(({ id }) => shut.includes(id)).map(({ left, right }): readonly [number, number] => [left, right]),
+    ...overlays.flatMap(({ above, below }) => above.map((
+      row,
+      index,
+    ): readonly [number, number] => [row, below[index]!])),
+    ...closures.filter(({ id }) => shut.includes(id)).map((
+      { left, right },
+    ): readonly [number, number] => [left, right]),
   ];
   const least: readonly number[] = AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
-    masses.length, joins.map(([one, other]): readonly [number, number] => [particles[one]!, particles[other]!]),
+    masses.length,
+    joins.map(([one, other]): readonly [number, number] => [
+      particles[one]!,
+      particles[other]!,
+    ]),
   );
   const numbers: Map<number, number> = new Map();
   return least.map((particle) => {

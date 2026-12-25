@@ -4,7 +4,7 @@ import type { IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
@@ -16,7 +16,6 @@ const LEGS = ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-b
 function prepare(seed: number) {
   const publication = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBench.create({
-      location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 13, column: 5 },
       ...GYM_INPUTS.bench,
     }, seed),
   ));
@@ -27,7 +26,6 @@ function prepare(seed: number) {
 function prepareAdjustable(changes: Partial<AutoMovieArchetypeBench.IAdjustableParams> = {}) {
   const publication = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBench.create({
-      location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 29, column: 5 },
       ...GYM_INPUTS.adjustableBench, ...changes,
     }),
   ));
@@ -50,12 +48,11 @@ function near(actual: number, expected: number, what: string): void {
 
 describe("AutoMovieArchetypeBench", (): void => {
   test("builds a flat bench of another make than the powerlifting rule's", (): void => {
-    const location = { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 54, column: 22 };
     // A short, low and narrow step bench.
     const own = {
-      kind: "flat", length: 0.9, width: 0.26, height: 0.35, mass: 9, pad: 0.04, leg: 0.02, inset: 0.1, seat: 0.25,
+      length: 0.9, width: 0.26, height: 0.35, mass: 9, pad: 0.04, leg: 0.02, inset: 0.1, seat: 0.25,
     } as const;
-    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeBench.create({ location, ...own }));
+    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeBench.create({ ...own }));
     near(archetypeExtent(reader, "z", ["pad"]).size, own.length, "length");
     near(archetypeExtent(reader, "x", ["pad"]).size, own.width, "width");
     near(archetypeExtent(reader, "y", ["pad"]).high, own.height, "height");
@@ -68,21 +65,20 @@ describe("AutoMovieArchetypeBench", (): void => {
       const x = archetypeExtent(reader, "x", [id]);
       near(Math.abs(x.low + x.high) / 2, own.width / 2 - own.leg, `${id} under the pad's edge`);
     }
-    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
-    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
-    assertArchetypeFault(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeFault(AutoMovieArchetypeBench.create({ ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
   });
 
   test("gives only in its pads and only as it was measured", (): void => {
-    const location = { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 81, column: 22 };
     const squeeze = {
       type: "squeeze", area: 0.03, readings: [{ load: 600, depth: 0.012 }], greatest: 0.04,
       source: "authored reading for this test",
     } as const;
     for (const given of [undefined, squeeze])
       for (const { parts } of [
-        AutoMovieArchetypeBench.create({ location, ...GYM_INPUTS.bench, squeeze: given }, 1),
-        AutoMovieArchetypeBench.create({ location, ...GYM_INPUTS.adjustableBench, squeeze: given }),
+        AutoMovieArchetypeBench.create({ ...GYM_INPUTS.bench, squeeze: given }, 1),
+        AutoMovieArchetypeBench.create({ ...GYM_INPUTS.adjustableBench, squeeze: given }),
       ])
         for (const part of parts)
           assert.deepEqual(part.yields, part.id === "pad" || part.id.endsWith("-pad") ? given : undefined, part.id);
@@ -117,7 +113,7 @@ describe("AutoMovieArchetypeBench", (): void => {
     for (const angle of [-inputs.decline, 0, 30, 45, inputs.incline]) {
       const turn = (angle * Math.PI) / 180;
       const state = { backAngle: [angle] };
-      const surface = site("surface", state);
+      const surface = site("top", state);
       near(surface.y, axle.y + arm.y * Math.cos(turn) - arm.z * Math.sin(turn), `${angle} height`);
       near(surface.z, axle.z + arm.z * Math.cos(turn) + arm.y * Math.sin(turn), `${angle} place`);
       assert.deepEqual(site("seat", state), seat);
@@ -132,11 +128,11 @@ describe("AutoMovieArchetypeBench", (): void => {
   test("raises the seat's front edge and leaves the back where it is", (): void => {
     const { site } = prepareAdjustable();
     const rest = site("seat");
-    const back = site("surface");
+    const back = site("top");
     for (const angle of [8, 20, 30]) {
       const state = { seatAngle: [angle] };
       assert.ok(site("seat", state).y > rest.y, `${angle}`);
-      assert.deepEqual(site("surface", state), back);
+      assert.deepEqual(site("top", state), back);
     }
   });
 
@@ -175,10 +171,9 @@ describe("AutoMovieArchetypeBench", (): void => {
   test("reports pads that would turn into each other and a head end that would fall into the base", (): void => {
     for (const [changes, reason] of [
       [{ gap: 0.01 }, /pass each other/],
-      [{ decline: 25 }, /stays above the base/],
+      [{ decline: 25 }, /back-pad enters .* into spine/],
     ] as const) {
       const faulty = compiler.model.compile(AutoMovieArchetypeBench.create({
-        location: { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 151, column: 47 },
         ...GYM_INPUTS.adjustableBench, ...changes,
       }));
       const faults = requireDrawnFaults(faulty);
@@ -209,7 +204,7 @@ describe("AutoMovieArchetypeBench", (): void => {
     const seat = bench.model.affordances.find(({ id }) => id === "seat")!;
     assert.ok(Math.abs(seat.frame.translation.y - pad.y.high) <= 1e-12, "on the pad's top");
     assert.ok(Math.abs(seat.frame.translation.z + (seat.depth ?? 0) / 2 - pad.z.high) <= 1e-12, "at the front end");
-    const surface = bench.model.affordances.find(({ id }) => id === "surface")!;
+    const surface = bench.model.affordances.find(({ id }) => id === "top")!;
     assert.ok(Math.abs((surface.depth ?? 0) - pad.z.size) <= 1e-12 && Math.abs((surface.width ?? 0) - pad.x.size) <= 1e-12, "the whole pad");
   });
 });

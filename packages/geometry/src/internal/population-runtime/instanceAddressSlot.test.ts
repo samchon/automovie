@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCompiledInstanceSet, IAutoMovieExplicitInstanceTransform } from "@automovie/interface";
+import type { IAutoMovieCompiledPopulation, IAutoMovieExplicitInstanceTransform } from "@automovie/interface";
 
 import { instanceAddress } from "./instanceAddress";
 import { instanceAddressSlot } from "./instanceAddressSlot";
@@ -18,16 +18,16 @@ const GRID = {
   id: "trees",
   count: 12,
   layout: { kind: "grid", rows: 3, columns: 4, spacing: { x: 1, z: 1 } },
-} as IAutoMovieCompiledInstanceSet;
+} as IAutoMovieCompiledPopulation;
 
 const EXPLICIT = {
   id: "rocks",
   count: 2,
   layout: { kind: "explicit", transforms: [transform("a"), transform("b"), transform("c")] },
-} as IAutoMovieCompiledInstanceSet;
+} as IAutoMovieCompiledPopulation;
 
 describe("instanceAddressSlot", () => {
-  test("inverts instanceAddress for every slot of a laid and an explicit set", () => {
+  test("inverts instanceAddress for every slot of a laid and an explicit population", () => {
     for (let slot: number = 0; slot < GRID.count; ++slot)
       assert.equal(instanceAddressSlot(GRID, instanceAddress(GRID, slot)), slot);
     for (let slot: number = 0; slot < EXPLICIT.count; ++slot)
@@ -35,12 +35,12 @@ describe("instanceAddressSlot", () => {
   });
 
   test("refuses a foreign prefix, a malformed index and a slot past the count", () => {
-    assert.equal(instanceAddressSlot(GRID, "instance:other:slot:000001"), null);
-    assert.equal(instanceAddressSlot(GRID, "instance:trees:slot:1"), null);
-    assert.equal(instanceAddressSlot(GRID, "instance:trees:slot:00001x"), null);
-    assert.equal(instanceAddressSlot(GRID, "instance:trees:slot:000012"), null);
+    assert.equal(instanceAddressSlot(GRID, "population:other:slot:000001"), null);
+    assert.equal(instanceAddressSlot(GRID, "population:trees:slot:1"), null);
+    assert.equal(instanceAddressSlot(GRID, "population:trees:slot:00001x"), null);
+    assert.equal(instanceAddressSlot(GRID, "population:trees:slot:000012"), null);
     // An explicit transform beyond the set's count is not a member.
-    assert.equal(instanceAddressSlot(EXPLICIT, "instance:rocks:c"), null);
-    assert.equal(instanceAddressSlot(EXPLICIT, "instance:rocks:z"), null);
+    assert.equal(instanceAddressSlot(EXPLICIT, "population:rocks:c"), null);
+    assert.equal(instanceAddressSlot(EXPLICIT, "population:rocks:z"), null);
   });
 });

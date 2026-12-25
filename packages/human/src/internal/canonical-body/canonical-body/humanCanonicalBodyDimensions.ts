@@ -1,65 +1,47 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanBodySources,
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieFigureBone,
+  IAutoMovieHumanFingerGirths,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
-import type { IHumanBodyDefinition } from "../../body-anatomy/body-anatomy/IHumanBodyDefinition";
+import { HUMAN_EYE_GLOBE_MEAN } from "../../head/eye-globe/HUMAN_EYE_GLOBE_MEAN";
+import type { IHumanRigPlacement } from "../../model/IHumanRigPlacement";
 import { humanCanonicalBodyDigitRadii } from "./humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 /** Native bind points and drawing dimensions in forward/up/left metres. */
 export function humanCanonicalBodyDimensions(
-  definition: IHumanBodyDefinition,
-  sources: IAutoMovieHumanBodySources.IOriginal,
-  anatomy: Omit<AutoMovieHumanCanonicalBind.IOutput, "earRayOffset">,
+  { measures, head, fingers, anatomy }: IHumanRigPlacement,
   scale: number,
-  calipers: "observed" | "resolved" = "observed",
 ): IBind[] {
-  const { params, measures } = definition;
   function girth(millimetres: number): number {
     return millimetres / 1000 / (2 * Math.PI);
   }
-  const headRadius: number = girth(params.head.circumference);
+  const headRadius: number = girth(head.circumference);
   const wristRadius = girth(measures.wristCircumference);
-  const hands = sources.limbs.arms;
-  const left = humanCanonicalBodyDigitRadii(
-    measures.sex,
-    hands.left.length / hands.scale,
-  );
-  const right = hands.left.length === hands.right.length
-    ? left
-    : humanCanonicalBodyDigitRadii(
-        measures.sex,
-        hands.right.length / hands.scale,
-      );
-  // A single observed caliper also constrains the inferred companion
-  // dimension. The registered polygon requires both axes for a section.
-  // Stock drawings without observations use the original girth rings.
-  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {
+  const digitsOf = (girths: IAutoMovieHumanFingerGirths): Readonly<Record<string, number>> =>
+    humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference, girths);
+  const digits = { left: digitsOf(fingers.left), right: digitsOf(fingers.right) };
+  const sections: Record<string, IAutoMovieFigureBone.ISection> = {
     head: {
-      breadth: params.head.length * params.head.cephalicIndex / 1e5,
-      depth: params.head.length / 1000,
+      breadth: head.length * head.cephalicIndex / 1e5,
+      depth: head.length / 1000,
     },
-  };
-  if (calipers === "resolved" || definition.sections.chest)
-    sections.chest = {
+    chest: {
       breadth: measures.chestBreadth / 1000,
       depth: measures.chestDepth / 1000,
-    };
-  if (calipers === "resolved" || definition.sections.waist)
-    sections.spine = {
+    },
+    spine: {
       breadth: measures.waistBreadth / 1000,
       depth: measures.waistDepth / 1000,
       height: measures.waistHeight / 1000,
-    };
-  if (calipers === "resolved" || definition.sections.hip)
-    sections.hips = {
+    },
+    hips: {
       breadth: measures.hipBreadth / 1000,
       depth: measures.buttockDepth / 1000,
-    };
+    },
+  };
   function radius(bone: string): number {
     const part: string = bone.replace(/^(left|right)/u, "");
     if (bone === "hips") return girth(measures.hipCircumference);
@@ -71,9 +53,8 @@ export function humanCanonicalBodyDimensions(
     // ESTIMATE without a source: about a mandibular ramus' half breadth. The
     // figure draws no jaw part and no collider reads it.
     if (bone === "jaw") return 0.12 * headRadius;
-    // The adult globe is 24 mm across in either sex (Bekerman, Gottlieb and
-    // Vaiman 2014, J. Ophthalmol. 503645).
-    if (part === "Eye") return 0.012;
+    // The rig is the same for every eyeball, and the drawn globe is the person's own.
+    if (part === "Eye") return HUMAN_EYE_GLOBE_MEAN.radial / 1000;
     if (part === "Shoulder" || part === "Scapula" || part === "UpperArm")
       return girth(measures.axillaryArmCircumference);
     if (part === "LowerArm") return girth(measures.forearmCircumference);
@@ -88,10 +69,13 @@ export function humanCanonicalBodyDimensions(
     // breadth is the measured ball's.
     if (part === "Midfoot")
       return 0.8 * girth(measures.ballOfFootCircumference);
-    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(bone);
+    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(
+      bone,
+    );
     if (toe !== null)
-      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! * scale;
-    return (bone.startsWith("left") ? left : right)[part]!;
+      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! *
+        scale;
+    return digits[bone.startsWith("right") ? "right" : "left"][part]!;
   }
   return anatomy.bones.map(
     (b): IBind => ({
@@ -135,7 +119,7 @@ export function humanCanonicalBodyDimensions(
 
 interface IBind {
   wristRadius?: number;
-  section?: IAutoMovieResolveHumanoidRingModules.ISection;
+  section?: IAutoMovieFigureBone.ISection;
   bone: string;
   parent: string | null;
   position: IAutoMovieVector3;

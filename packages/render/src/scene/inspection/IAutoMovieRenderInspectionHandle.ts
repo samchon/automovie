@@ -3,6 +3,7 @@ import type {
   IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
+  IAutoMovieRasterLabelFont,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -69,23 +70,22 @@ export interface IAutoMovieRenderInspectionHandle {
    * anchored at the centre of its drawn box, a label that would overlap one
    * placed before it listed in `dropped`. A host stamps `labels` on its still,
    * and a page places them as elements, so both show the same labels at the
-   * same places.
+   * same places. `font` is the one the host stamps in, the built-in set of ASCII
+   * letters without it.
    */
   labels: (
     camera: THREE.Camera,
     width: number,
     height: number,
     scale: number,
+    font?: IAutoMovieRasterLabelFont,
   ) => IAutoMovieInspectionLabelPlacement;
 
   /**
    * The world-space box of what the inspection leaves drawn now, marks
-   * included, or null when nothing is; or, given a view's focus, the box of the
-   * drawn objects and marks its pattern matches or of the drawn flagged marks.
-   * A view is framed on it.
-   *
-   * A focus that frames nothing throws, the flagged focus saying no mark is
-   * flagged.
+   * included; or, given a view's focus, the box of the drawn objects and marks
+   * its pattern matches or of the drawn flagged marks. Null when nothing of it is
+   * drawn. A view is framed on it.
    */
   bounds: (
     focus?: IAutoMovieInspectionFocus | null,

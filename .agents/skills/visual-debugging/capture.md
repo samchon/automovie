@@ -22,23 +22,23 @@ Select the whole, each unit alone, each unit with the neighbors it touches, each
 
 ### Views
 
-Take a second view of each shape, because one view can hide or foreshorten it. Frame a close-up from outside the subject.
+Add angles to expose occlusions and a second view to tell shape from foreshortening. Frame a close-up from outside the subject.
 
 ### Passes
 
 Draw every pass and overlay of a cell from the same subjects, camera, time and evaluated state. Draw each kind of thing in one color throughout a capture.
 
-Mark measured defect locations in a reserved color and name each finding in the legend. The measurement's owner supplies the locations. A mark shows where a measurement fired, never that the unmarked rest is right.
+Mark measured defect locations in a reserved color and name each finding in the legend. A mark shows where a measurement fired, never that the unmarked rest is right.
 
 ### Times
 
-Choose the cadence from the fastest movement in question. In diagnosis and final review, inspect every native frame, with adjacent frames, through decisive moves, contacts, cuts and joins.
+Choose the cadence from the fastest movement in question. In diagnosis and final review, inspect every native frame through decisive moves, contacts, cuts and joins.
 
 Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
 
 For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
-- Inspect at least 10 distinct frames per second, at most 0.1 seconds apart, and every native frame where the movement needs more.
+- Outside those moves, inspect distinct frames at most 0.1 seconds apart.
 - Plan the frames with the capture command's review plan, calling the command itself.
 - Report a repeating movement at half the native rate or faster as one the cut cannot show.
 - Match source and delivery times, and record the windows and frame indices.

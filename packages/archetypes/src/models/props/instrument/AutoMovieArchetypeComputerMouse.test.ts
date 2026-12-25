@@ -14,11 +14,6 @@ const device = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeComputerMouse.create({
-    location: {
-      file: "src/models/props/instrument/AutoMovieArchetypeComputerMouse.test.ts",
-      line: 16,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

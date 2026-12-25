@@ -1,8 +1,5 @@
 import { shareNearest } from "./shareNearest";
 
-/** A place in the world, metres. */
-type IPlace = readonly [number, number, number];
-
 /**
  * Find the least distance between two straight pieces.
  *
@@ -11,8 +8,18 @@ type IPlace = readonly [number, number, number];
  * @param c Begin of the second piece.
  * @param d Its end.
  */
-export function separatePieces(a: IPlace, b: IPlace, c: IPlace, d: IPlace): number {
+export function separatePieces(
+  a: IPlace,
+  b: IPlace,
+  c: IPlace,
+  d: IPlace,
+): number {
   const [s, t] = shareNearest(a, b, c, d);
-  const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => a[axis] - c[axis] + s * (b[axis] - a[axis]) - t * (d[axis] - c[axis]));
+  const [x, y, z]: readonly number[] = [0, 1, 2].map(
+    (axis) => a[axis] - c[axis] + s * (b[axis] - a[axis]) - t * (d[axis] - c[axis]),
+  );
   return Math.sqrt(x * x + y * y + z * z);
 }
+
+/** A place in the world, metres. */
+type IPlace = readonly [number, number, number];

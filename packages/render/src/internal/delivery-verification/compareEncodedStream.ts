@@ -20,7 +20,11 @@ export function compareEncodedStream(
   duration: IAutoMovieAuditEncodedPresentationExpected.IDuration,
 ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] {
   const found: IAutoMovieAuditEncodedPresentationExpected.IDifference[] = [];
-  function same(field: string, expected: string | number, observed: string | number | undefined): void {
+  function same(
+    field: string,
+    expected: string | number,
+    observed: string | number | undefined,
+  ): void {
     if (String(expected) !== String(observed))
       found.push({ path: `${path}.${field}`, expected: String(expected), observed: String(observed) });
   }
@@ -30,7 +34,9 @@ export function compareEncodedStream(
   if (order.kind === "video") {
     same("width", order.width, stream.width);
     same("height", order.height, stream.height);
-    const rate: readonly [bigint, bigint] | null = readProbedRatio(stream.avg_frame_rate);
+    const rate: readonly [bigint, bigint] | null = readProbedRatio(
+      stream.avg_frame_rate,
+    );
     if (
       rate === null ||
       rate[0] * BigInt(order.frameRate.denominator) !==
@@ -55,7 +61,9 @@ export function compareEncodedStream(
 
   if (stream.start_time === undefined || Number(stream.start_time) !== 0)
     same("start", "0", stream.start_time ?? "unknown");
-  const base: readonly [bigint, bigint] | null = readProbedRatio(stream.time_base);
+  const base: readonly [bigint, bigint] | null = readProbedRatio(
+    stream.time_base,
+  );
   const ticks: string = String(stream.duration_ts);
   if (base === null || !/^\d+$/u.test(ticks)) {
     found.push({

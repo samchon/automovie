@@ -29,6 +29,8 @@
  * features: `+` present, `-` absent, `0` not applicable. Mortensen et al.,
  * "PanPhon: A Resource for Mapping IPA Segments to Articulatory Feature
  * Vectors", COLING 2016.
+ *
+ * @reference [PanPhon](https://github.com/dmort27/panphon): the features of the sounds
  */
 export const IPA_FEATURES: ReadonlyMap<string, string> = new Map([
   ["ʘ", "--+-0--+-++-0-0"],

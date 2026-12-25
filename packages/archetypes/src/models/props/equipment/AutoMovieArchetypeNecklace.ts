@@ -1,16 +1,20 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
-import { NECKLACE_SIDE } from "../../../internal/handheld-accessories/NECKLACE_SIDE";
+import { NECKLACE_FORMS } from "../../../internal/handheld-accessories/NECKLACE_FORMS";
+import { NECKLACE_SIZES } from "../../../internal/handheld-accessories/NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired
@@ -18,8 +22,8 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
  */
 export namespace AutoMovieArchetypeNecklace {
   /**
-   * Build a rigid elliptical necklace lying in model XZ with its back at the
-   * origin and its pendant toward `+Z`.
+   * Build an elliptical necklace lying in model XZ with its back at the
+   * origin and its pendant toward `+Z`. With its `matter` it hangs from there.
    *
    * The drawn length and breadth set the nominal ellipse. Twenty-four straight
    * pieces approximate that centreline. A short, wide chain uses a shallower
@@ -47,18 +51,66 @@ export namespace AutoMovieArchetypeNecklace {
    */
   export type Kind = "chain" | "ribbon";
 
-  /** Both admitted closed-loop kinds in gallery order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ chain: true, ribbon: true });
+  /** Both admitted closed-loop kinds. */
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    chain: true,
+    ribbon: true,
+  });
+
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = NECKLACE_FORMS;
+
+  /** What a loop is made of and whether it opens. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /**
+     * What it opens by at the back, `claspLength` long, such as {@link CLASP};
+     * `null` for a loop that does not open.
+     */
+    clasp: Readonly<IClasp> | null;
+
+    /** What it is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** The colour of the loop and its clasp, as `#rrggbb`. */
+    color: string;
+
+    /** The colour of the pendant, as `#rrggbb`. */
+    pendant: string;
+  }
+
+  /** What has a color of its own: the `loop` with its clasp and the `pendant`. */
+  export type Colored = "loop" | "pendant";
+
+  /** The shape of a clasp, in shares of its length. */
+  export interface IClasp {
+    /** The body's radius; the gate lies on it. */
+    body: number;
+
+    /** The gate's radius. */
+    gate: number;
+
+    /** Where the gate hinges along the body, from its middle toward `+X`. */
+    hinge: number;
+
+    /** Where the gate ends, measured likewise. */
+    tip: number;
+
+    /** How far the gate swings open, degrees. */
+    opening: number;
+  }
 
   /**
-   * Rear `wear` and pendant `front` sockets, inner `opening`, and opposed
-   * `holdLeft` and `holdRight` along the loop. `clasp` is a chain's gate at the
+   * Rear `wear` and pendant `face` sockets, inner `mouth`, and opposed
+   * `holdLeft` and `holdRight` along the loop. `clasp` is the gate of one, at the
    * back, a hinge about `+Z` that swings its free end up to open.
    */
   export type Affordance =
     | "wear"
-    | "front"
-    | "opening"
+    | "face"
+    | "mouth"
     | "holdLeft"
     | "holdRight"
     | "clasp";
@@ -71,22 +123,25 @@ export namespace AutoMovieArchetypeNecklace {
 
   /**
    * The measured dimensions, the radius of the `thread`, the degrees from the
-   * back centre to each `hold`, and a chain's `claspLength`. The compiler finds
-   * the loop's half-axes `semiBreadth` and `semiDepth`.
+   * back centre to each `hold`, the pendant's `discThickness` and the
+   * `claspLength` of a loop with a clasp. The compiler finds the loop's half-axes `semiBreadth` and `semiDepth`.
    */
   export type Dimension =
     | MeasuredDimension
     | "thread"
     | "hold"
     | "claspLength"
+    | "discThickness"
     | "semiBreadth"
     | "semiDepth";
 
-  /** Degrees from the back centre to each grip beside a chain's clasp. */
-  export const CLASP: number = NECKLACE_CLASP;
+  /** The estimated clasp of a chain. */
+  export const CLASP: Readonly<IClasp> = NECKLACE_CLASP;
 
-  /** Degrees from the back centre to each grip at a ribbon's widest points. */
-  export const SIDE: number = NECKLACE_SIDE;
+  /** The estimated sizes each kind takes where its author states none. */
+  export const SIZES: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = NECKLACE_SIZES;
 
   /** Units for the saved loop perimeter, breadth, disc diameter and mass. */
   export const UNITS: Readonly<
@@ -102,7 +157,7 @@ export namespace AutoMovieArchetypeNecklace {
       Record<Exclude<Dimension, "semiBreadth" | "semiDepth">, number>
     > {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the chain or ribbon bands. */
     kind: Kind;
@@ -112,10 +167,22 @@ export namespace AutoMovieArchetypeNecklace {
      * ribbon.
      */
     id?: string;
+
+    /** What differs from the kind's build in {@link FORMS}. */
+    form?: Readonly<Partial<IForm>>;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What was measured of the chain's or ribbon's cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 
   /** Per-kind bands for the nominal perimeter, breadth, disc diameter and mass. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<MeasuredDimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<MeasuredDimension, IAutoMovieModelBand | IAutoMovieModelValue>>>
   > = NECKLACE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

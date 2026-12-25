@@ -9,11 +9,14 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import type { ICutInput } from "./ICutInput";
 
-// GarmentCode d44962997902 pygarment/garmentcode/params.py:11–54.
-// Dependents see earlier figures only. An unresolved figure invalidates
-// its readers without hiding failures in other branches of the draft.
+/**
+ * Read the figures of a garment in their order, each by the ones before it. One that cannot
+ * be read has no value, and neither has what reads it. The others keep theirs.
+ *
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): figures that depend on others
+ */
 export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieResult<
-  Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
+  Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>
 > {
   const values: Map<string, number> = new Map();
   const failed: Set<string> = new Set();
@@ -21,15 +24,29 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   for (const [i, figure] of (garment.figures ?? []).entries()) {
     if (!figure.id.length || values.has(figure.id) || failed.has(figure.id)) {
-      errors.push(familyFinding("garment.figures", "duplicate", ["figures", i, "id"],
-        figure.id, "A figure needs its own name.", "Give this figure a unique nonempty identifier."));
+      errors.push(
+        familyFinding(
+          "garment.figures",
+          "duplicate",
+          ["figures", i, "id"],
+          figure.id,
+          "A figure needs its own name.",
+          "Give this figure a unique nonempty identifier.",
+        ),
+      );
       continue;
     }
-    const value: number | null = evaluate(figure.value, ["figures", i, "value"]);
+    const value: number | null = evaluate(figure.value, [
+      "figures",
+      i,
+      "value",
+    ]);
     if (value === null) failed.add(figure.id);
     else values.set(figure.id, value);
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: values };
+  return errors.length
+    ? { success: false, value: values, errors }
+    : { success: true, value: values };
 
   function evaluate(
     expression: IAutoMovieGarmentDeclaration.Formula,
@@ -59,22 +76,44 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
       }
       const value: number | undefined = values.get(expression);
       if (value !== undefined) return value;
-      errors.push(familyFinding("garment.figures", "reference", path, expression,
-        "The referenced figure is unavailable.", "Declare the figure before this use."));
+      errors.push(
+        familyFinding(
+          "garment.figures",
+          "reference",
+          path,
+          expression,
+          "The referenced figure is unavailable.",
+          "Declare the figure before this use.",
+        ),
+      );
       return null;
     }
     switch (expression.type) {
       case "section":
       case "section-height": {
         const section: IAutoMovieGarmentSection | undefined =
-          Object.hasOwn(sections, expression.section) ? sections[expression.section] : undefined;
-        if (section) return expression.type === "section-height" ? section.center.y : section[expression.arc];
-        errors.push(familyFinding("garment.figures", "reference", [...path, "section"], expression.section,
-          "The dressing has no such measured section.", "Select a dressing with this section."));
+          Object.hasOwn(sections, expression.section)
+            ? sections[expression.section]
+            : undefined;
+        if (section)
+          return expression.type === "section-height" ? section.center.y : section[expression.arc];
+        errors.push(
+          familyFinding(
+            "garment.figures",
+            "reference",
+            [...path, "section"],
+            expression.section,
+            "The dressing has no such measured section.",
+            "Select a dressing with this section.",
+          ),
+        );
         return null;
       }
       case "tan": {
-        const evaluated: number | null = evaluate(expression.degrees, [...path, "degrees"]);
+        const evaluated: number | null = evaluate(expression.degrees, [
+          ...path,
+          "degrees",
+        ]);
         if (evaluated === null) return null;
         const angle: number = evaluated % 180;
         return Math.abs(angle) === 90 ? null : Math.tan(angle * Math.PI / 180);
@@ -85,8 +124,18 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         let tied: boolean = false;
         let ok: boolean = true;
         for (const [i, choice] of expression.values.entries()) {
-          const by: number | null = evaluate(choice.by, [...path, "values", i, "by"]);
-          const value: number | null = evaluate(choice.value, [...path, "values", i, "value"]);
+          const by: number | null = evaluate(choice.by, [
+            ...path,
+            "values",
+            i,
+            "by",
+          ]);
+          const value: number | null = evaluate(choice.value, [
+            ...path,
+            "values",
+            i,
+            "value",
+          ]);
           if (by === null || value === null) {
             ok = false;
             continue;
@@ -99,7 +148,10 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
             tied = true;
           }
         }
-        return ok && !tied ? answer : null;
+        if (ok && tied)
+          errors.push(familyFinding("garment.figures", "conflict", [...path, "values"], least,
+            "Several values share the least key. The first of them is taken.", "Give each value a key of its own."));
+        return ok ? answer : null;
       }
       case "least":
       case "most":
@@ -116,7 +168,8 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
           if (result === null) result = value;
           else if (expression.type === "sum") result += value;
           else if (expression.type === "product") result *= value;
-          else if (expression.type === "least") result = Math.min(result, value);
+          else if (expression.type === "least")
+            result = Math.min(result, value);
           else result = Math.max(result, value);
         }
         return ok ? result : null;

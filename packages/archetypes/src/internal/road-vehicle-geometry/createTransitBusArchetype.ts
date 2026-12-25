@@ -5,24 +5,29 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
-import { declareBars } from "../vehicle-structures/declareBars";
-import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
-import { declareStopButton } from "../vehicle-structures/declareStopButton";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { VEHICLE_LENSES } from "../vehicle-structures/VEHICLE_LENSES";
+import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
+import { declareStopButton } from "../vehicle-structures/declareStopButton";
+import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
 import { mirrored } from "../vehicle-structures/mirrored";
+import { stretchesBetween } from "../vehicle-structures/stretchesBetween";
+import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_CAB } from "./TRANSIT_BUS_CAB";
-import type { ITransitBusPlan } from "./ITransitBusPlan";
+import { TRANSIT_BUS_COLORS } from "./TRANSIT_BUS_COLORS";
 import { declareTransitBusCab } from "./declareTransitBusCab";
 import { declareTransitBusWheels } from "./declareTransitBusWheels";
 import { planTransitBus } from "./planTransitBus";
+import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 
 type BusDimension = AutoMovieArchetypeTransitBus.Dimension;
 type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
@@ -30,7 +35,7 @@ type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
 const SIDES = [-1, 1] as const;
 const UP = { x: 0, y: 1, z: 0 };
 
-/** A low-floor city bus with two curbside doorways, its seats and a driver's place. */
+/** A low-floor city bus with its curbside doorways, its seats and a driver's place. */
 export function createTransitBusArchetype(
   params: AutoMovieArchetypeTransitBus.IParams,
   seed?: number,
@@ -38,10 +43,10 @@ export function createTransitBusArchetype(
   AutoMovieArchetypeTransitBus.Affordance,
   BusDimension
 > {
-  const bus: ITransitBusPlan = planTransitBus({
-    ...TRANSIT_BUS,
-    ...params.build,
-  });
+  const bus: ITransitBusPlan = planTransitBus(
+    { ...TRANSIT_BUS, ...params.build },
+    { ...TRANSIT_BUS_COLORS, ...params.colors },
+  );
   const { door: leaf, pole, overhead, reader: taps, seat, rows } = bus;
   const { parts, connections } = declareBoxes<BusDimension>([
     ...shell(bus),
@@ -54,6 +59,7 @@ export function createTransitBusArchetype(
   const place = { ...TRANSIT_BUS_CAB, ...params.cab };
   const cab = declareTransitBusCab(bus, place);
   const wheels = declareTransitBusWheels(bus, place);
+  const lamps = declareVehicleLamps(SIDES.map((side) => `lamp-1-${side}`), bus.lamp);
   const runs = bays(bus).map(declareBays);
   const doorway: number = 2 * leaf.leaf;
   const standing =
@@ -68,13 +74,14 @@ export function createTransitBusArchetype(
           radius: 0.5 * pole.diameter,
           fittings: params.standingFittings,
         });
-  // The stop button faces the aisle from the rear doorway's stanchion.
+  // The stop button faces the aisle from the rearmost doorway's stanchion.
+  const [rearmost] = [...bus.doorways].sort((a, b) => a.station - b.station);
   const button =
-    params.standingFittings === undefined
+    params.standingFittings === undefined || rearmost === undefined
       ? undefined
       : declareStopButton({
           fittings: params.standingFittings,
-          part: "rearGrabRail-pole",
+          part: `${rearmost.id}GrabRail-pole`,
           radius: 0.5 * pole.diameter,
           out: 1,
         });
@@ -119,14 +126,24 @@ export function createTransitBusArchetype(
     location: params.location,
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
-    runningGear: wheels.runningGear,
-    draw: takeStatedSizes<BusDimension>({
+    materials: lamps.materials,
+    rig: {
+      channels: lamps.channels,
+      couplings: [
+        ...wheels.couplings,
+        // The two leaves of a doorway open together.
+        ...bus.doorways.map(({ id }) => geared<BusDimension>(`${id}DoorFollower`, `${id}Door`)),
+      ],
+    },
+    lights: lamps.lights,
+    outputs: lamps.outputs,
+    draw: {
       family: "transitBus",
       units: { aisleWidth: "m" },
       seed,
       fixed: { aisleWidth: params.aisleWidth },
       bands: { aisleWidth: TRANSIT_BUS_AISLE_BAND },
-    }),
+    },
     parts: [
       ...parts,
       ...runs.flatMap((run) => run.parts),
@@ -138,6 +155,7 @@ export function createTransitBusArchetype(
       ...(reader?.posts ?? []),
       ...(reader?.head.parts ?? []),
     ],
+    fits: [...wheels.fits, ...cab.fits, ...(standing?.fits ?? []), ...(button?.fits ?? [])],
     connections: [
       ...connections,
       ...runs.flatMap((run) => run.connections),
@@ -172,6 +190,19 @@ export function createTransitBusArchetype(
         things: ["steering-rim"],
         from: ["driver-back", "driver-cushion"],
       },
+      // An opening door passes the wheel housings and the next doorway's door.
+      ...bus.doorways.map(({ id }, index) => ({
+        type: "apart" as const,
+        things: leavesOf(id),
+        from: [
+          ...["front", "rear"].flatMap((axle) =>
+            ["inner", "cover", "end--1", "end-1"].map(
+              (sheet) => `wheel-housing-${axle}--1-${sheet}`,
+            ),
+          ),
+          ...bus.doorways.slice(index + 1).flatMap((next) => leavesOf(next.id)),
+        ],
+      })),
     ],
     joints: [
       ...cab.joints,
@@ -179,7 +210,7 @@ export function createTransitBusArchetype(
       ...(button?.joints ?? []),
       ...bus.doorways.flatMap(
       ({
-        door,
+        id: door,
       }): IAutoMovieModelJoint<AutoMovieArchetypeTransitBus.Affordance>[] =>
         (
           [
@@ -197,9 +228,6 @@ export function createTransitBusArchetype(
           carries: [`${id}-panel`, `${id}-window`, `${id}-cap`],
           rides: null,
           travel: leaf.leaf,
-          ...(sign === 1
-            ? {}
-            : { follows: { type: "ratio", id: `${door}Door`, ratio: 1 } }),
         })),
       ),
     ],
@@ -211,7 +239,6 @@ export function createTransitBusArchetype(
         : [
             {
               id: "fareReader" as const,
-              kind: "surface" as const,
               at: { part: "fare-reader", align: { y: "max" as const } },
               width: taps.head.width,
               depth: taps.head.depth,
@@ -219,15 +246,14 @@ export function createTransitBusArchetype(
           ]),
       ...bus.doorways.flatMap(
         ({
-          door,
-          z,
+          id: door,
+          station: z,
         }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<AutoMovieArchetypeTransitBus.Affordance>,
           BusDimension
         >[] => [
           {
             id: `${door}Doorway`,
-            kind: "aperture",
             at: {
               part: "deck",
               align: { y: "max" },
@@ -239,7 +265,6 @@ export function createTransitBusArchetype(
           },
           {
             id: `${door}Threshold`,
-            kind: "surface",
             at: {
               part: "deck",
               align: { y: "max" },
@@ -250,14 +275,12 @@ export function createTransitBusArchetype(
           },
           {
             id: `${door}GrabRail`,
-            kind: "bar",
             symmetry: "round",
             at: {
               part: `${door}GrabRail-pole`,
               axes: "model",
               facing: { out: { x: 1, y: 0, z: 0 }, along: UP },
             },
-            grip: "power",
             aperture: pole.diameter,
             length: bus.ceiling,
           },
@@ -266,21 +289,18 @@ export function createTransitBusArchetype(
       ...(rows.street[rows.seat] === undefined
         ? []
         : [
-            {
+            sitting({
               id: "seat" as const,
-              kind: "seat" as const,
               at: {
                 part: `street-${rows.seat}-cushion--1`,
                 align: { y: "max" as const, z: "max" as const },
               },
               width: seat.width,
               depth: seat.depth,
-              back: seat.back,
-            },
+            }),
           ]),
       {
         id: "aisle",
-        kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width: { dimension: "aisleWidth" },
         depth: 2 * (bus.end - bus.endWall),
@@ -412,8 +432,8 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
           by: { y: "min", z: end > 0 ? "min" : "max" },
           ...dark,
         },
-        ...SIDES.map(
-          (side): IBoxRow => ({
+        ...SIDES.flatMap((side): IBoxRow[] => [
+          {
             id: `lamp-${end}-${side}`,
             size: [lamp.width, lamp.height, lamp.depth],
             on: {
@@ -422,9 +442,16 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
               offset: { x: -lamp.inset * side, y: lamp.above },
             },
             by: { x: side > 0 ? "max" : "min", y: "min" },
-            color: end === 1 ? bus.headlampColor : bus.tailLampColor,
-          }),
-        ),
+            material: end === 1 ? VEHICLE_LENSES.head : VEHICLE_LENSES.tail,
+          },
+          {
+            id: `indicator-${end}-${side}`,
+            size: [lamp.width, lamp.indicator, lamp.depth],
+            on: { part: `lamp-${end}-${side}`, align: { y: "max" } },
+            by: { y: "min" },
+            material: side > 0 ? VEHICLE_LENSES.left : VEHICLE_LENSES.right,
+          },
+        ]),
       ];
     }),
   ];
@@ -448,18 +475,19 @@ function streetWall(bus: ITransitBusPlan): IBoxRow[] {
   ];
 }
 
-/** The curb side, open at the two doorways. */
+/** The curb side, open at its doorways. */
 function curbWall(bus: ITransitBusPlan): IBoxRow[] {
   const { rearAft, rearFore, frontAft, frontFore } = arches(bus);
-  const { front: entry, rear: exit, leaf } = bus.door;
   return [
-    sill(bus, -1, "curb-rear-sill-before-rear", -bus.end, rearAft),
-    arch(bus, -1, "curb-rear-arch-rear", "rear"),
-    sill(bus, -1, "curb-rear-sill-end", rearFore, exit - leaf),
-    sill(bus, -1, "curb-middle-sill-before-front", exit + leaf, frontAft),
-    arch(bus, -1, "curb-middle-arch-front", "front"),
-    sill(bus, -1, "curb-middle-sill-end", frontFore, entry - leaf),
-    sill(bus, -1, "curb-front-sill-end", entry + leaf, bus.end),
+    ...stretchesBetween(-bus.end, bus.end, [
+      [rearAft, rearFore],
+      [frontAft, frontFore],
+      ...openings(bus),
+    ]).map(([start, stop], index) =>
+      sill(bus, -1, `curb-sill-${index}`, start, stop),
+    ),
+    arch(bus, -1, "curb-arch-rear", "rear"),
+    arch(bus, -1, "curb-arch-front", "front"),
     {
       id: "curb-header",
       size: header(bus),
@@ -470,10 +498,22 @@ function curbWall(bus: ITransitBusPlan): IBoxRow[] {
   ];
 }
 
+/** From where to where each doorway opens the curb side. */
+function openings(bus: ITransitBusPlan): (readonly [number, number])[] {
+  const { leaf } = bus.door;
+  return bus.doorways.map(({ station }) => [station - leaf, station + leaf]);
+}
+
+/** The parts of a doorway's two leaves. */
+function leavesOf(doorway: AutoMovieArchetypeTransitBus.DoorwayId): string[] {
+  return ["Door", "DoorFollower"].flatMap((leaf) =>
+    ["cap", "window", "panel"].map((piece) => `${doorway}${leaf}-${piece}`),
+  );
+}
+
 /** The runs of window bays, each in equal steps no longer than the pitch. */
 function bays(bus: ITransitBusPlan): IBaysRow[] {
   const { window } = bus;
-  const { front: entry, rear: exit, leaf } = bus.door;
   const inner: number = bus.half - bus.wall;
   const bottom: number = bus.floor + window.sill;
   const top: number = bus.floor + bus.door.height;
@@ -494,9 +534,9 @@ function bays(bus: ITransitBusPlan): IBaysRow[] {
   });
   return [
     run(1, "street", -bus.end, bus.end),
-    run(-1, "curb-rear", -bus.end, exit - leaf),
-    run(-1, "curb-middle", exit + leaf, entry - leaf),
-    run(-1, "curb-front", entry + leaf, bus.end),
+    ...stretchesBetween(-bus.end, bus.end, openings(bus)).map(
+      ([start, stop], index) => run(-1, `curb-${index}`, start, stop),
+    ),
   ];
 }
 
@@ -605,7 +645,7 @@ function housings(bus: ITransitBusPlan): IBoxRow[] {
 /** Two leaves per doorway, each a panel, a window and a cap. */
 function doors(bus: ITransitBusPlan): IBoxRow[] {
   const { leaf: width, height, panel, cap, thickness, gap } = bus.door;
-  return bus.doorways.flatMap(({ door, z }) =>
+  return bus.doorways.flatMap(({ id: door, station: z }) =>
     (
       [
         [`${door}Door`, z],
@@ -719,14 +759,14 @@ function seats(bus: ITransitBusPlan): BusBoxRow[] {
 function bars(bus: ITransitBusPlan): IBarRow[] {
   const { diameter, across, beyondDoor } = bus.pole;
   // Each pole stands in the vestibule, clear of the way through the door.
-  return bus.doorways.map(({ door, z, pole }): IBarRow => {
+  return bus.doorways.map(({ id: door, station: z, pole }): IBarRow => {
     const at = { x: -across, z: z + pole * (bus.door.leaf + beyondDoor) };
     return {
       id: `${door}GrabRail-pole`,
       radius: 0.5 * diameter,
       from: { part: "deck", align: { y: "max" }, offset: at },
       to: { part: "roof", align: { y: "min" }, offset: at },
-      color: bus.poleColor,
+      ...bus.poles,
     };
   });
 }

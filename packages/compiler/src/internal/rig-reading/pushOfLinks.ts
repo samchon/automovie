@@ -1,5 +1,13 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigFlow, IAutoMovieRigLink, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigFlow,
+  IAutoMovieRigLink,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMoviePhysicsInfluencePreparing } from "@automovie/physics";
 
 import type { IModelTree } from "./IModelTree";
@@ -8,7 +16,11 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** The world, which stands still. */
 const WORLD: AutoMoviePhysicsInfluencePreparing.IFrameMoving = {
-  type: "moves", move: { place: stand("place", [0, 0, 0]), attitude: stand("attitude", [0, 0, 0, 1]) },
+  type: "moves",
+  move: {
+    place: stand("place", [0, 0, 0]),
+    attitude: stand("attitude", [0, 0, 0, 1]),
+  },
 };
 
 /**
@@ -27,7 +39,10 @@ export function pushOfLinks(
   out: IAutoMovieVector3,
   flow: IAutoMovieRigFlow | null,
 ): number {
-  return links.reduce((sum: number, { id, solids }: IAutoMovieRigLink): number => {
+  return links.reduce((
+    sum: number,
+    { id, solids }: IAutoMovieRigLink,
+  ): number => {
     if (solids.length === 0) return sum;
     const from: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(frames.get(id)!.rotation), out);
     const { value } = AutoMoviePhysicsInfluencePreparing.prepare({
@@ -45,6 +60,14 @@ export function pushOfLinks(
   }, 0);
 }
 
-function stand(kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve {
-  return { kind, width: values.length as 3 | 4, times: Float64Array.of(0, 1), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) };
+function stand(
+  kind: "place" | "attitude",
+  values: readonly number[],
+): IAutoMovieStagedCurve {
+  return {
+    kind,
+    width: values.length as 3 | 4,
+    times: Float64Array.of(0, 1),
+    coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])),
+  };
 }

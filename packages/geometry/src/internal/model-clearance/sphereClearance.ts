@@ -1,37 +1,27 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type IMotionKeyFraction as F, MOTION_KEY_ZERO as zero,
-  addMotionKeyFractions as add, divideMotionKeyFractions as divide,
-  multiplyMotionKeyFractions as mul, roundMotionKeyFraction as round,
-  sqrtMotionKeyFraction as sqrt, subtractMotionKeyFractions as sub,
-  toMotionKeyFraction as fraction,
-} from "../exact-polynomials/motionKeyFraction";
-import type { IGjkInterval } from "../physical-shape/gjk/IGjkInterval";
+import { addScaled, dot, subtract } from "../vectors/vector3";
 import type { IClearanceSolid } from "./IClearanceSolid";
 
-// JoltPhysics 7f019b736a Jolt/Geometry/RaySphere.h:54-93 and
-// UnitTests/Geometry/GJKTests.cpp:151-199. Enter from positive infinity,
-// so the larger signed root wins. An exact discriminant retains tangencies.
+/**
+ * The greatest travel along a unit direction at which two balls keep a gap, or `null` where one
+ * passes the other.
+ *
+ * Their centres are then as far apart as both radii and the gap, which is the greater root of
+ * a quadratic. It is read from the distance of the other centre from the line of travel, so a
+ * graze is not lost in the difference of two squares.
+ */
 export function sphereClearance(
   moving: IClearanceSolid, fixed: IClearanceSolid, direction: IAutoMovieVector3, gap: number,
-): IGjkInterval | null {
-  const radius: F = add(add(fraction(moving.radius), fraction(fixed.radius)), fraction(gap));
-  let speed: F = zero;
-  let projection: F = zero;
-  let squared: F = zero;
-  for (const key of ["x", "y", "z"] as const) {
-    const axis: F = fraction(direction[key]);
-    const delta: F = sub(fraction(fixed.points[0]![key]), fraction(moving.points[0]![key]));
-    speed = add(speed, mul(axis, axis));
-    projection = add(projection, mul(delta, axis));
-    squared = add(squared, mul(delta, delta));
-  }
-  const center: F = divide(projection, speed);
-  const width: F = sub(mul(center, center), divide(sub(squared, mul(radius, radius)), speed));
-  if (width.numerator < 0n) return null;
-  const high: number = sqrt(width, 1);
-  // Exact fraction square root can overflow binary64 to Infinity.
-  if (high === Infinity) throw new RangeError(`Unrepresentable contact of ${moving.name} with ${fixed.name}`);
-  return [round(add(center, fraction(sqrt(width, -1))), -1), round(add(center, fraction(high)), 1)];
+): number | null {
+  const way: IAutoMovieVector3 = subtract(centreOf(fixed), centreOf(moving));
+  const along: number = dot(way, direction);
+  const beside: IAutoMovieVector3 = addScaled(way, direction, -along);
+  const apart: number = moving.core.radius + fixed.core.radius + gap;
+  const left: number = apart * apart - dot(beside, beside);
+  return left < 0 ? null : along + Math.sqrt(left);
+}
+
+function centreOf({ core: { vertices } }: IClearanceSolid): IAutoMovieVector3 {
+  return { x: vertices[0]!, y: vertices[1]!, z: vertices[2]! };
 }

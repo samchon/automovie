@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsApproachLaying } from "../../services/AutoMovieKinematicsApproachLaying";
 import { turnBetween } from "../path-laying/turnBetween";
+import { holdParted } from "../pose-joining/holdParted";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IFurthest } from "./IFurthest";
@@ -40,17 +41,33 @@ export function layApproach(
   const pieces: IAutoMovieResolvedPieces[] = [];
   const beyond: AutoMovieKinematicsApproachLaying.IBeyond[] = [];
   for (const unknown of unknowns) {
-    const bodyOf = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose.IBody | undefined => pose.bodies.find((one) => one.body === unknown.body);
-    const targets: readonly INumberedTarget[] = kept.filter(({ number, pose, second }) => {
-      if (bodyOf(pose) !== undefined) return true;
-      findings.push(tellApproach({
-        kind: "reference", value: unknown.body, expected: `A pose of body ${unknown.body} at each target`,
-        reason: `Body ${unknown.body} moves, and the pose at ${second} s does not hold it. It passes this second without a target.`, fix: "Hand on solved poses with all bodies that move.",
-      }, number));
-      return false;
-    });
+    const bodyOf = (
+      pose: IAutoMovieResolvedPose,
+    ): IAutoMovieResolvedPose.IBody | undefined => pose.bodies.find(
+      (one) => one.body === unknown.body,
+    );
+    const targets: readonly INumberedTarget[] = kept.filter(
+      ({ number, pose, second }) => {
+        if (bodyOf(pose) !== undefined) return true;
+        findings.push(
+          tellApproach(
+            {
+              kind: "reference",
+              value: unknown.body,
+              expected: `A pose of body ${unknown.body} at each target`,
+              reason: `Body ${unknown.body} moves, and the pose at ${second} s does not hold it. It passes this second without a target.`,
+              fix: "Hand on solved poses with all bodies that move.",
+            },
+            number,
+          ),
+        );
+        return false;
+      },
+    );
     const begun: IAutoMovieResolvedPose.IBody | undefined = bodyOf(props.from);
-    const from: IAutoMovieResolvedPose.IBody | undefined = begun ?? (targets[0] && { ...bodyOf(targets[0].pose)!, velocity: null, rates: null });
+    const from: IAutoMovieResolvedPose.IBody | undefined = begun ??
+      (targets[0] &&
+      { ...bodyOf(targets[0].pose)!, velocity: null, rates: null });
     if (begun === undefined)
       findings.push(tellApproach({
         kind: from ? "missing" : "reference", value: unknown.body, expected: `Body ${unknown.body} at the begin`,
@@ -66,20 +83,30 @@ export function layApproach(
     let end: number = targets.at(-1)!.second;
     let place: IAutoMovieStagedCurve | null = null;
     let attitude: IAutoMovieStagedCurve | null = null;
-    const coordinates: (IAutoMovieStagedCurve | null)[] = Array.from(from.values, () => null);
+    const coordinates: (IAutoMovieStagedCurve | null)[] = Array.from(
+      from.values,
+      () => null,
+    );
     let index: number = 0;
-    for (const track of listTracks(props, unknown, from, targets, under, stepOf, findings)) {
+    for (
+      const track of
+      listTracks(props, unknown, from, targets, under, stepOf, findings)
+    ) {
       let laid = layTrack(track, new Set(), findings);
       let furthest: readonly IFurthest[] = findBeyond(track, laid);
       // A turn that is passed is laid again without an overlap, which cannot pass it.
-      const passed: readonly number[] = laid.turns.filter((turn) => furthest.some((one) => one.target === turn));
+      const passed: readonly number[] = laid.turns.filter((turn) =>
+        furthest.some((one) => one.target === turn),
+      );
       if (passed.length > 0) {
         laid = layTrack(track, new Set(passed), findings);
         furthest = findBeyond(track, laid);
       }
       const { curve } = laid;
       if (curve) end = Math.max(end, curve.times.at(-1)!);
-      const coordinate: number | "place" | "attitude" = track.kind === "scalar" ? unknown.coordinates[index++]! : track.kind;
+      const coordinate: number | "place" | "attitude" = track.kind === "scalar"
+        ? unknown.coordinates[index++]!
+        : track.kind;
       if (coordinate === "place") place = curve;
       else if (coordinate === "attitude") attitude = curve;
       else coordinates[coordinate] = curve;
@@ -92,15 +119,44 @@ export function layApproach(
         });
       }
     }
-    pieces.push({ body: unknown.body, interval: { start, end }, holder: -1, place, attitude, coordinates, still: from.values.slice() });
+    pieces.push({
+      body: unknown.body,
+      interval: { start, end },
+      holder: -1,
+      place,
+      attitude,
+      coordinates,
+      still: from.values.slice(),
+      ...(under?.parted
+        ? { parted: under.parted }
+        : holdParted(from, start)),
+    });
   }
-  const rank = ({ coordinate }: AutoMovieKinematicsApproachLaying.IBeyond): number => (coordinate === "place" ? -2 : coordinate === "attitude" ? -1 : coordinate);
-  return answerWith({ pieces, beyond: beyond.sort((a, b) => a.body - b.body || rank(a) - rank(b) || a.target - b.target) }, findings);
+  const rank = (
+    { coordinate }: AutoMovieKinematicsApproachLaying.IBeyond,
+  ): number => (coordinate === "place"
+    ? -2
+    : coordinate === "attitude"
+      ? -1
+      : coordinate);
+  return answerWith(
+    {
+      pieces,
+      beyond: beyond.sort(
+        (a, b) => a.body - b.body || rank(a) - rank(b) || a.target - b.target,
+      ),
+    },
+    findings,
+  );
 
   /** The curves that still run below a body, or `null` where nothing runs. */
-  function settleUnder(unknown: AutoMovieKinematicsApproachLaying.IUnknown): IAutoMovieResolvedPieces | null {
-    const under: IAutoMovieResolvedPieces | null = over && joinRunning(over, unknown.body, start);
-    const isHeld: boolean = over?.some(({ body, holder, interval }) => body === unknown.body && holder !== -1 && interval.end > start) ?? false;
+  function settleUnder(
+    unknown: AutoMovieKinematicsApproachLaying.IUnknown,
+  ): IAutoMovieResolvedPieces | null {
+    const under: IAutoMovieResolvedPieces | null = over &&
+      joinRunning(over, unknown.body, start);
+    const isHeld: boolean = over?.some(({ body, holder, interval }) => body === unknown.body && holder !== -1 && interval.end > start) ??
+      false;
     if (under === null || !unknown.root || !isHeld) return under;
     findings.push(tellApproach({
       kind: "conflict", value: unknown.body, expected: "The running curves of a root in the axes in which it moves on",

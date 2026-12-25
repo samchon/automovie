@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,6 +26,9 @@ const RADIAN: number = Math.PI / 180;
  * `s`, which holds at every swing. At half a turn the three columns lose one
  * direction, because the twist has no meaning there.
  *
+ * A link that came off is placed as the root is, by its own frame. What hangs on it
+ * follows it by the same joints.
+ *
  * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
  * `include/pinocchio/src/algorithm/kinematics.hxx`, `ForwardKinematicFirstStep`, and
  * `jacobian.hxx`, `JointJacobiansForwardStep`: one pass from parent to child, and one
@@ -45,24 +49,43 @@ export function sweepFrames(
   const frames: Float64Array = new Float64Array(7 * rig.links.length);
   const turns: Float64Array = new Float64Array(3 * count);
   const shifts: Float64Array = new Float64Array(3 * count);
-  const velocities: Float64Array | null = speeds ? new Float64Array(6 * rig.links.length) : null;
+  const velocities: Float64Array | null = speeds
+    ? new Float64Array(6 * rig.links.length)
+    : null;
   if (skip) skip.forEach((skipped: number, link: number): void => {
     if (!skipped) return;
     frames.fill(Number.NaN, 7 * link, 7 * link + 7);
     velocities?.fill(Number.NaN, 6 * link, 6 * link + 6);
   });
 
-  const { position, rotation } = pose.root;
-  const origin: IAutoMovieVector3 = position;
-  frames.set([position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w]);
+  const origin: IAutoMovieVector3 = pose.root.position;
+  const lay = (
+    link: number,
+    { position, rotation }: IAutoMovieRigidTransform,
+    velocity: IAutoMovieResolvedPose.IBody["velocity"],
+  ): void => {
+    const { x, y, z, w } = rotation;
+    frames.set([position.x, position.y, position.z, x, y, z, w], 7 * link);
+    if (!velocities || !velocity) return;
+    const { linear, angular } = velocity;
+    velocities.set(
+      [
+        linear.x,
+        linear.y,
+        linear.z,
+        RADIAN * angular.x,
+        RADIAN * angular.y,
+        RADIAN * angular.z,
+      ],
+      6 * link,
+    );
+  };
+  lay(0, pose.root, pose.velocity);
   for (let axis: number = 0; axis < 3; ++axis) {
     shifts[4 * axis] = 1;
     turns[9 + 4 * axis] = 1;
   }
-  if (velocities && pose.velocity) {
-    const { linear, angular } = pose.velocity;
-    velocities.set([linear.x, linear.y, linear.z, RADIAN * angular.x, RADIAN * angular.y, RADIAN * angular.z]);
-  }
+  const parted: Set<number> = new Set();
 
   const attitude: Float64Array = new Float64Array(4);
   const turn: Float64Array = new Float64Array(4);
@@ -71,7 +94,11 @@ export function sweepFrames(
   const matrix: Float64Array = new Float64Array(9);
   // The column of a turn about the unit direction in `held` at the joint's present place.
   const writeTurn = (freedom: number): void => {
-    const [x, y, z] = [place[0]! - origin.x, place[1]! - origin.y, place[2]! - origin.z];
+    const [x, y, z] = [
+      place[0]! - origin.x,
+      place[1]! - origin.y,
+      place[2]! - origin.z,
+    ];
     const [a, b, c] = [held[0]!, held[1]!, held[2]!];
     const at: number = 3 * freedom;
     turns[at] = a;
@@ -84,11 +111,27 @@ export function sweepFrames(
 
   for (let link: number = 1; link < rig.links.length; ++link) {
     if (skip?.[link]) continue;
+    const off = pose.parted?.find((one) => one.link === link);
+    if (off) {
+      parted.add(link);
+      lay(link, off.frame, off.velocity);
+      continue;
+    }
     const { parent, joint, first, count: own } = rig.links[link]!;
     const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
     const from: number = 7 * parent;
-    turnVector(frames, from + 3, frame.position.x, frame.position.y, frame.position.z, place, 0);
-    for (let axis: number = 0; axis < 3; ++axis) place[axis] = place[axis]! + frames[from + axis]!;
+    turnVector(
+      frames,
+      from + 3,
+      frame.position.x,
+      frame.position.y,
+      frame.position.z,
+      place,
+      0,
+    );
+    for (let axis: number = 0; axis < 3; ++axis)
+      place[axis] = place[axis]! + frames[from +
+      axis]!;
     turn[0] = frame.rotation.x;
     turn[1] = frame.rotation.y;
     turn[2] = frame.rotation.z;
@@ -96,13 +139,17 @@ export function sweepFrames(
     multiplyTurns(frames, from + 3, turn, 0, attitude, 0);
 
     if (motion.type === "axes")
-      motion.axes.forEach(({ motion: kind, direction }, index: number): void => {
+      motion.axes.forEach((
+        { motion: kind, direction },
+        index: number,
+      ): void => {
         const coordinate: number = first + index;
         const value: number = pose.values[coordinate]!;
         turnVector(attitude, 0, direction.x, direction.y, direction.z, held, 0);
         if (kind === "slide") {
           shifts.set(held, 3 * (6 + coordinate));
-          for (let axis: number = 0; axis < 3; ++axis) place[axis] = place[axis]! + value * held[axis]!;
+          for (let axis: number = 0; axis < 3; ++axis)
+            place[axis] = place[axis]! + value * held[axis]!;
           return;
         }
         writeTurn(6 + coordinate);
@@ -116,14 +163,21 @@ export function sweepFrames(
         y: axis.z * side.x - axis.x * side.z,
         z: axis.x * side.y - axis.y * side.x,
       };
-      const [x, y, twist] = [RADIAN * pose.values[first]!, RADIAN * pose.values[first + 1]!, RADIAN * pose.values[first + 2]!];
+      const [x, y, twist] = [
+        RADIAN * pose.values[first]!,
+        RADIAN * pose.values[first + 1]!,
+        RADIAN * pose.values[first + 2]!,
+      ];
       const swing: IAutoMovieVector3 = {
         x: x * side.x + y * across.x,
         y: x * side.y + y * across.y,
         z: x * side.z + y * across.z,
       };
       leftJacobian(swing.x, swing.y, swing.z, matrix, 0);
-      [side, across].forEach((direction: IAutoMovieVector3, index: number): void => {
+      [side, across].forEach((
+        direction: IAutoMovieVector3,
+        index: number,
+      ): void => {
         turnVector(
           attitude, 0,
           matrix[0]! * direction.x + matrix[1]! * direction.y + matrix[2]! * direction.z,
@@ -145,27 +199,57 @@ export function sweepFrames(
 
     if (!velocities) continue;
     const [behind, at] = [6 * parent, 6 * link];
-    const [wx, wy, wz] = [velocities[behind + 3]!, velocities[behind + 4]!, velocities[behind + 5]!];
-    const [ax, ay, az] = [place[0]! - frames[from]!, place[1]! - frames[from + 1]!, place[2]! - frames[from + 2]!];
+    const [wx, wy, wz] = [
+      velocities[behind + 3]!,
+      velocities[behind + 4]!,
+      velocities[behind + 5]!,
+    ];
+    const [ax, ay, az] = [
+      place[0]! - frames[from]!,
+      place[1]! - frames[from + 1]!,
+      place[2]! - frames[from + 2]!,
+    ];
     velocities[at] = velocities[behind]! + wy * az - wz * ay;
     velocities[at + 1] = velocities[behind + 1]! + wz * ax - wx * az;
     velocities[at + 2] = velocities[behind + 2]! + wx * ay - wy * ax;
     velocities[at + 3] = wx;
     velocities[at + 4] = wy;
     velocities[at + 5] = wz;
-    const [ox, oy, oz] = [place[0]! - origin.x, place[1]! - origin.y, place[2]! - origin.z];
+    const [ox, oy, oz] = [
+      place[0]! - origin.x,
+      place[1]! - origin.y,
+      place[2]! - origin.z,
+    ];
     for (let index: number = 0; index < own; ++index) {
       const column: number = 3 * (6 + first + index);
-      const slides: boolean = rig.coordinates[first + index]!.motion === "slide";
+      const slides: boolean = rig.coordinates[first +
+        index]!.motion ===
+        "slide";
       const rate: number = pose.rates![first + index]! * (slides ? 1 : RADIAN);
-      const [tx, ty, tz] = [turns[column]!, turns[column + 1]!, turns[column + 2]!];
-      velocities[at] = velocities[at]! + rate * (shifts[column]! + ty * oz - tz * oy);
-      velocities[at + 1] = velocities[at + 1]! + rate * (shifts[column + 1]! + tz * ox - tx * oz);
-      velocities[at + 2] = velocities[at + 2]! + rate * (shifts[column + 2]! + tx * oy - ty * ox);
+      const [tx, ty, tz] = [
+        turns[column]!,
+        turns[column + 1]!,
+        turns[column + 2]!,
+      ];
+      velocities[at] =
+        velocities[at]! + rate * (shifts[column]! + ty * oz -
+        tz * oy);
+      velocities[at +
+        1] =
+        velocities[at +
+        1]! + rate * (shifts[column +
+        1]! + tz * ox -
+        tx * oz);
+      velocities[at +
+        2] =
+        velocities[at +
+        2]! + rate * (shifts[column +
+        2]! + tx * oy -
+        ty * ox);
       velocities[at + 3] = velocities[at + 3]! + rate * tx;
       velocities[at + 4] = velocities[at + 4]! + rate * ty;
       velocities[at + 5] = velocities[at + 5]! + rate * tz;
     }
   }
-  return { frames, turns, shifts, velocities };
+  return { frames, turns, shifts, velocities, parted };
 }

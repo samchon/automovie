@@ -10,7 +10,6 @@ const myriapod = (
   > = {},
 ) =>
   AutoMovieArchetypeMyriapod.create({
-    location: { file: "src/executable/cases/myriapodCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

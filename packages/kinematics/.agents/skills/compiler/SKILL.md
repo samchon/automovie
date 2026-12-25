@@ -7,22 +7,20 @@ description: Compiles motion declarations for any rig, from binding and scheduli
 
 To test a pass for generality, add an operation or bind a declaration, read [Declarations](declarations.md).
 
-## Order the work
+## Track the reads
 
-- Record the keys on both sides of a window and the ancestors of its joints among its reads, because a changed key outside can change a sample inside.
-- Count entry states, contacts, cuts, subscribed events and mandatory checks among the demands on a movement. A trimmed movement can still supply a successor's entry.
-- A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. An action fails with another only through a declared hard dependency.
-- Keep planned events distinct from performed ones, and dispatch none when seeking a pose.
+- After an edit or a correction, play again only the bodies that changed, what hangs on them and the changed interval, up to the keys on both sides of it. Keep the other curves.
+- A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs.
 
 ## Agree on a clock
 
 - Project each shared instant once from its owning clock, and use `[start, end)` for adjacent spans with one-sided values at a cut. Frame rounding or an epsilon can transfer control to the wrong action.
 - Select an interval in film seconds before mapping it to local ones, because a rounded inverse can fall on either side of the cut.
-- Derive each role's feasible durations from its own entry and path, before the group's clock, and intersect the whole sets. The largest minimum of one role can lie in another role's gap. Keep a role that is not yet measured distinct from one that needs no time.
-- Publish one agreement to all roles. If none is feasible, publish the nearest and name which role misses it and by how much.
+- Give all moments of a staging their seconds in one plan. Meet the bounds first, those that paths and the limits of the rigs add included, then come nearest to what is preferred, then make the rest as short as a limit allows. Keep a movement that is not yet measured distinct from one that needs no time.
+- Where bounds contradict each other, miss one of them by as little as possible, play the rest and name every statement and limit of the conflict with the missing seconds.
 
 ## Join moving actions
 
-- Start from the displayed state at the cut, never from a pose at rest, and carry its rates, active supports and held objects. Match cycles at corresponding support phases.
-- Preserve constraints first, then decay residual offsets with continuous value and velocity, componentwise on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
+- Start from the displayed state at the cut, never from a pose at rest, and carry its rates, active supports and held objects.
+- Preserve constraints first, then ease out residual offsets with continuous value and velocity, componentwise on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
 - When an action is cut short, drop each of its events at or after the cut.

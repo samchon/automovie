@@ -5,7 +5,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /**
  * The sizes a console has until its author states others. The end panels'
- * thickness and the bay's sheet are authored.
+ * thickness and the bay's sheet are estimated.
  *
  * @reference Winsted, E-SOC control station specification sheet,
  *   https://www.winsted.com/media/25vlxeet/e-soc-specsheet.pdf: base consoles

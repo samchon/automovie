@@ -1,7 +1,7 @@
 import type { IAutoMovieCompiledFormationLod } from "../formation/IAutoMovieCompiledFormationLod";
 
 /**
- * One engine-compiled reusable prototype in a general instance set. Weight
+ * One engine-compiled reusable prototype of a population. Weight
  * participates in seeded per-slot selection; projectionRadius is the
  * unscaled reach of its model, stated or measured in the rest pose.
  */

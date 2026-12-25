@@ -18,16 +18,192 @@ import {
 } from "three";
 
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
-import { isLine } from "../three-kinds/isLine";
 import { isMaterial } from "../three-kinds/isMaterial";
-import { isMesh } from "../three-kinds/isMesh";
-import { isPoints } from "../three-kinds/isPoints";
-import { isSprite } from "../three-kinds/isSprite";
+import { DEPTH_ROUNDING } from "./DEPTH_ROUNDING";
 import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
+import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { projectedRectangle } from "./projectedRectangle";
-import { supportsRay } from "./supportsRay";
+
+/**
+ * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
+ */
+export function sampleCameraOcclusion(
+  props: ISampleCameraOcclusionProps,
+): IAutoMovieCameraInspection.IWitnesses | undefined {
+  const { scene, camera, target, bounds, cameraScene, triangleBudget } = props;
+  const { projection, frustum }: typeof cameraScene = cameraScene;
+  if (scene.overrideMaterial !== null) return undefined;
+
+  const rectangle: ICameraPixelRectangle = projectedRectangle(
+    bounds,
+    projection,
+  );
+  const candidates: Mesh[] = [];
+  const targetMeshes: Set<Object3D> = new Set();
+  target.traverse((object: Object3D): void => {
+    targetMeshes.add(object);
+  });
+
+  if (props.worldCurrent !== true) scene.updateMatrixWorld();
+  const uncertainBounds: Box3[] = [];
+  let triangles: number = 0;
+  let supportedTarget: boolean = true;
+  let unsupportedBlocker: boolean = false;
+  function overlaps(region: ICameraPixelRectangle): boolean {
+    return region.maxX >= rectangle.minX && region.minX <= rectangle.maxX &&
+      region.maxY >= rectangle.minY && region.minY <= rectangle.maxY;
+  }
+  for (const candidate of cameraScene.candidates) {
+    if (candidate.projected !== undefined && !overlaps(candidate.projected))
+      continue;
+    const onTarget: boolean = targetMeshes.has(candidate.object);
+    if (candidate.mesh === undefined) {
+      if (onTarget) supportedTarget = false;
+      else if (candidate.bounds === undefined) unsupportedBlocker = true;
+      else uncertainBounds.push(candidate.bounds);
+    } else {
+      triangles += candidate.triangles;
+      if (triangles > triangleBudget) return undefined;
+      candidates.push(candidate.mesh);
+    }
+  }
+  if (!supportedTarget || candidates.length === 0) return undefined;
+
+  const raycaster: Raycaster = new Raycaster();
+  raycaster.layers.mask = camera.layers.mask;
+  const targetCandidates: IRayCandidate[] = [];
+  const blockerCandidates: IRayCandidate[] = [];
+  for (const mesh of candidates) {
+    if (!mesh.layers.test(raycaster.layers)) continue;
+    const prepared: IRayCandidate = prepareCandidate(mesh);
+    if (targetMeshes.has(mesh)) targetCandidates.push(prepared);
+    else blockerCandidates.push(prepared);
+  }
+  if (targetCandidates.length === 0) return undefined;
+
+  const { inverse }: typeof cameraScene = cameraScene;
+  const nearDepth: number = camera.reversedDepth
+    ? 1
+    : camera.coordinateSystem === WebGLCoordinateSystem
+      ? -1
+      : 0;
+  const innerDepth: number = nearDepth === 1 ? 0.5 : (1 + nearDepth) / 2;
+  const interior: Vector3 = new Vector3();
+  const unknownHit: Vector3 = new Vector3();
+  const localRay: Ray = new Ray();
+  const hitWorld: Vector3 = new Vector3();
+  const fallbackIntersections: Intersection[] = [];
+  const witnesses: IAutoMovieCameraInspection.IWitnesses = {
+    blocked: 0,
+    clear: 0,
+  };
+
+  function traceGroup(
+    group: readonly IRayCandidate[],
+    earlyStopDistance: number | undefined,
+  ): IClosestRayHit | undefined {
+    let closest: IClosestRayHit | undefined;
+    for (let c: number = 0; c < group.length; ++c) {
+      const entry: IRayCandidate = group[c]!;
+      if (entry.stock !== null) {
+        closest = intersectStockCandidate(
+          entry.stock,
+          raycaster,
+          frustum,
+          localRay,
+          hitWorld,
+          closest,
+          earlyStopDistance,
+        );
+        if (
+          earlyStopDistance !== undefined &&
+          closest !== undefined &&
+          closest.distance < earlyStopDistance
+        )
+          return closest;
+      } else {
+        fallbackIntersections.length = 0;
+        entry.mesh.raycast(raycaster, fallbackIntersections);
+        for (let h: number = 0; h < fallbackIntersections.length; ++h) {
+          const hit: Intersection = fallbackIntersections[h]!;
+          if (!frustum.containsPoint(hit.point)) continue;
+          if (closest === undefined || hit.distance < closest.distance) {
+            if (closest === undefined)
+              closest = {
+                object: hit.object,
+                distance: hit.distance,
+                point: hit.point.clone(),
+              };
+            else {
+              closest.object = hit.object;
+              closest.distance = hit.distance;
+              closest.point.copy(hit.point);
+            }
+          }
+        }
+      }
+    }
+    return closest;
+  }
+
+  for (const u of SAMPLE_OFFSETS)
+    for (const v of SAMPLE_OFFSETS) {
+      const x: number = rectangle.minX + u * (rectangle.maxX - rectangle.minX);
+      const y: number = rectangle.minY + v * (rectangle.maxY - rectangle.minY);
+      raycaster.ray.origin.set(x, y, nearDepth).applyMatrix4(inverse);
+      interior.set(x, y, innerDepth).applyMatrix4(inverse);
+      raycaster.ray.direction
+        .subVectors(interior, raycaster.ray.origin)
+        .normalize();
+      if (raycaster.ray.direction.lengthSq() === 0) continue;
+
+      const subject: IClosestRayHit | undefined = traceGroup(
+        targetCandidates,
+        undefined,
+      );
+      if (subject === undefined) continue;
+      const subjectDistance: number = subject.distance;
+      const epsilon: number =
+        DEPTH_ROUNDING * Math.max(1, subjectDistance);
+      const blocker: IClosestRayHit | undefined =
+        blockerCandidates.length === 0
+          ? undefined
+          : traceGroup(
+              blockerCandidates,
+              witnesses.blocker !== undefined
+                ? subjectDistance - epsilon
+                : undefined,
+            );
+      if (
+        blocker !== undefined &&
+        blocker.distance < subjectDistance - epsilon
+      ) {
+        ++witnesses.blocked;
+        if (witnesses.blocker === undefined) {
+          witnesses.blocker = {
+            x: blocker.point.x,
+            y: blocker.point.y,
+            z: blocker.point.z,
+          };
+          witnesses.blockerPath =
+            readRenderInspectionEntityPath({ root: scene, object: blocker.object });
+        }
+      } else if (
+        !unsupportedBlocker &&
+        !uncertainBounds.some((bounds: Box3): boolean =>
+          bounds.containsPoint(raycaster.ray.origin) ||
+          (raycaster.ray.intersectBox(bounds, unknownHit) !== null &&
+            unknownHit.distanceTo(raycaster.ray.origin) <= subjectDistance + epsilon),
+        ) &&
+        (blocker === undefined || blocker.distance > subjectDistance + epsilon)
+      ) {
+        ++witnesses.clear;
+      } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
+    }
+  return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
+}
 
 interface IPreparedStockRayMesh {
   readonly mesh: Mesh;
@@ -61,14 +237,19 @@ function prepareCandidate(mesh: Mesh): IRayCandidate {
     !(position instanceof BufferAttribute) ||
     position.normalized ||
     position.itemSize !== 3 ||
-    (index !== null && (!(index instanceof BufferAttribute) || index.normalized))
+    (index !== null &&
+      (!(index instanceof
+      BufferAttribute) ||
+      index.normalized))
   )
     return { mesh, stock: null };
   if (mesh.geometry.boundingSphere === null)
     mesh.geometry.computeBoundingSphere();
   const localSphere: Sphere | null = mesh.geometry.boundingSphere;
   if (localSphere === null) return { mesh, stock: null };
-  const worldSphere: Sphere = localSphere.clone().applyMatrix4(mesh.matrixWorld);
+  const worldSphere: Sphere = localSphere.clone().applyMatrix4(
+    mesh.matrixWorld,
+  );
   const inverseMatrix: Matrix4 = new Matrix4().copy(mesh.matrixWorld).invert();
   const drawRange = mesh.geometry.drawRange;
   const start: number = Math.max(0, drawRange.start);
@@ -98,7 +279,7 @@ function prepareCandidate(mesh: Mesh): IRayCandidate {
 function intersectStockCandidate(
   candidate: IPreparedStockRayMesh,
   raycaster: Raycaster,
-  frustum: ISampleCameraOcclusionProps["frustum"],
+  frustum: ICameraRayScene["frustum"],
   localRay: Ray,
   hitWorld: Vector3,
   best: IClosestRayHit | undefined,
@@ -273,223 +454,4 @@ function intersectStockCandidate(
     }
   }
   return closest;
-}
-
-/**
- * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
- */
-export function sampleCameraOcclusion(
-  props: ISampleCameraOcclusionProps,
-): IAutoMovieCameraInspection.IWitnesses | undefined {
-  const { scene, camera, target, bounds, projection, frustum, triangleBudget } =
-    props;
-  if (scene.overrideMaterial !== null) return undefined;
-
-  const rectangle: ICameraPixelRectangle = projectedRectangle(
-    bounds,
-    projection,
-  );
-  const candidates: Mesh[] = [];
-  const targetMeshes: Set<Object3D> = new Set();
-  target.traverse((object: Object3D): void => {
-    targetMeshes.add(object);
-  });
-
-  if (props.worldCurrent !== true) scene.updateMatrixWorld();
-  const world: Box3 = new Box3();
-  const uncertainBounds: Box3[] = [];
-  let triangles: number = 0;
-  let supportedTarget: boolean = true;
-  let unsupportedBlocker: boolean = false;
-  function overlaps(region: ICameraPixelRectangle): boolean {
-    return region.maxX >= rectangle.minX && region.minX <= rectangle.maxX &&
-      region.maxY >= rectangle.minY && region.minY <= rectangle.maxY;
-  }
-  if (props.cameraScene !== undefined) {
-    for (const candidate of props.cameraScene.candidates) {
-      if (candidate.projected !== undefined && !overlaps(candidate.projected))
-        continue;
-      const onTarget: boolean = targetMeshes.has(candidate.object);
-      if (candidate.mesh === undefined) {
-        if (onTarget) supportedTarget = false;
-        else if (candidate.bounds === undefined) unsupportedBlocker = true;
-        else uncertainBounds.push(candidate.bounds);
-      } else {
-        triangles += candidate.triangles;
-        if (triangles > triangleBudget) return undefined;
-        candidates.push(candidate.mesh);
-      }
-    }
-  } else scene.traverseVisible((object: Object3D): void => {
-    if (triangles > triangleBudget || !object.layers.test(camera.layers))
-      return;
-    if (
-      !isMesh(object) &&
-      !isLine(object) &&
-      !isPoints(object) &&
-      !isSprite(object)
-    )
-      return;
-    const onTarget: boolean = targetMeshes.has(object);
-    if (!isMesh(object) || !supportsRay(object)) {
-      if (onTarget) supportedTarget = false;
-      else unsupportedBlocker = true;
-      return;
-    }
-    const entries: number =
-      object.geometry.index?.count ??
-      object.geometry.getAttribute("position").count;
-    const cost: number = Math.ceil(entries / 3);
-    if (object.geometry.boundingBox === null) {
-      if (triangles + cost > triangleBudget) {
-        triangles += cost;
-        return;
-      }
-      object.geometry.computeBoundingBox();
-    }
-    const local: Box3 | null = object.geometry.boundingBox;
-    if (local === null || local.isEmpty()) return;
-    world.copy(local).applyMatrix4(object.matrixWorld);
-    if (!frustum.intersectsBox(world)) return;
-    const region: ICameraPixelRectangle = projectedRectangle(world, projection);
-    if (!overlaps(region)) return;
-    triangles += cost;
-    candidates.push(object);
-  });
-  if (!supportedTarget || triangles > triangleBudget || candidates.length === 0)
-    return undefined;
-
-  const raycaster: Raycaster = new Raycaster();
-  raycaster.layers.mask = camera.layers.mask;
-  const targetCandidates: IRayCandidate[] = [];
-  const blockerCandidates: IRayCandidate[] = [];
-  for (const mesh of candidates) {
-    if (!mesh.layers.test(raycaster.layers)) continue;
-    const prepared: IRayCandidate = prepareCandidate(mesh);
-    if (targetMeshes.has(mesh)) targetCandidates.push(prepared);
-    else blockerCandidates.push(prepared);
-  }
-  if (targetCandidates.length === 0) return undefined;
-
-  const inverse: Matrix4 = props.cameraScene?.inverse ??
-    new Matrix4().copy(projection).invert();
-  const nearDepth: number = camera.reversedDepth
-    ? 1
-    : camera.coordinateSystem === WebGLCoordinateSystem
-      ? -1
-      : 0;
-  const innerDepth: number = nearDepth === 1 ? 0.5 : (1 + nearDepth) / 2;
-  const interior: Vector3 = new Vector3();
-  const unknownHit: Vector3 = new Vector3();
-  const localRay: Ray = new Ray();
-  const hitWorld: Vector3 = new Vector3();
-  const fallbackIntersections: Intersection[] = [];
-  const witnesses: IAutoMovieCameraInspection.IWitnesses = {
-    blocked: 0,
-    clear: 0,
-  };
-
-  function traceGroup(
-    group: readonly IRayCandidate[],
-    earlyStopDistance: number | undefined,
-  ): IClosestRayHit | undefined {
-    let closest: IClosestRayHit | undefined;
-    for (let c: number = 0; c < group.length; ++c) {
-      const entry: IRayCandidate = group[c]!;
-      if (entry.stock !== null) {
-        closest = intersectStockCandidate(
-          entry.stock,
-          raycaster,
-          frustum,
-          localRay,
-          hitWorld,
-          closest,
-          earlyStopDistance,
-        );
-        if (
-          earlyStopDistance !== undefined &&
-          closest !== undefined &&
-          closest.distance < earlyStopDistance
-        )
-          return closest;
-      } else {
-        fallbackIntersections.length = 0;
-        entry.mesh.raycast(raycaster, fallbackIntersections);
-        for (let h: number = 0; h < fallbackIntersections.length; ++h) {
-          const hit: Intersection = fallbackIntersections[h]!;
-          if (!frustum.containsPoint(hit.point)) continue;
-          if (closest === undefined || hit.distance < closest.distance) {
-            if (closest === undefined)
-              closest = {
-                object: hit.object,
-                distance: hit.distance,
-                point: hit.point.clone(),
-              };
-            else {
-              closest.object = hit.object;
-              closest.distance = hit.distance;
-              closest.point.copy(hit.point);
-            }
-          }
-        }
-      }
-    }
-    return closest;
-  }
-
-  for (const u of SAMPLE_OFFSETS)
-    for (const v of SAMPLE_OFFSETS) {
-      const x: number = rectangle.minX + u * (rectangle.maxX - rectangle.minX);
-      const y: number = rectangle.minY + v * (rectangle.maxY - rectangle.minY);
-      raycaster.ray.origin.set(x, y, nearDepth).applyMatrix4(inverse);
-      interior.set(x, y, innerDepth).applyMatrix4(inverse);
-      raycaster.ray.direction
-        .subVectors(interior, raycaster.ray.origin)
-        .normalize();
-      if (raycaster.ray.direction.lengthSq() === 0) continue;
-
-      const subject: IClosestRayHit | undefined = traceGroup(
-        targetCandidates,
-        undefined,
-      );
-      if (subject === undefined) continue;
-      const subjectDistance: number = subject.distance;
-      const epsilon: number =
-        32 * Number.EPSILON * Math.max(1, subjectDistance);
-      const blocker: IClosestRayHit | undefined =
-        blockerCandidates.length === 0
-          ? undefined
-          : traceGroup(
-              blockerCandidates,
-              witnesses.blocker !== undefined
-                ? subjectDistance - epsilon
-                : undefined,
-            );
-      if (
-        blocker !== undefined &&
-        blocker.distance < subjectDistance - epsilon
-      ) {
-        ++witnesses.blocked;
-        if (witnesses.blocker === undefined) {
-          witnesses.blocker = {
-            x: blocker.point.x,
-            y: blocker.point.y,
-            z: blocker.point.z,
-          };
-          witnesses.blockerPath =
-            readRenderInspectionEntityPath({ root: scene, object: blocker.object });
-        }
-      } else if (
-        !unsupportedBlocker &&
-        !uncertainBounds.some((bounds: Box3): boolean =>
-          bounds.containsPoint(raycaster.ray.origin) ||
-          (raycaster.ray.intersectBox(bounds, unknownHit) !== null &&
-            unknownHit.distanceTo(raycaster.ray.origin) <= subjectDistance + epsilon),
-        ) &&
-        (blocker === undefined || blocker.distance > subjectDistance + epsilon)
-      ) {
-        ++witnesses.clear;
-      } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
-    }
-  return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
 }

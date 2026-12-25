@@ -1,3 +1,4 @@
+import { STAIRS_BUILD } from "../../internal/building-access/STAIRS_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
@@ -13,7 +14,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 14, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 4,
         },
@@ -47,7 +47,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-stated-flight": {
     create: () =>
       AutoMovieArchetypeStairs.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 47, column: 7 },
         steps: 4,
         occupancy: "over50",
         riser: 0.15,
@@ -72,7 +71,26 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["post-high-left"] },
           along: "z",
         },
-        equals: 0.305,
+        equals: STAIRS_BUILD.extension,
+        within: 1e-9,
+      },
+    ],
+  },
+  "stairs-of-its-own-width": {
+    create: () =>
+      AutoMovieArchetypeStairs.create({
+        steps: 4,
+        width: 2.4,
+        riser: 0.15,
+        tread: 0.3,
+        mass: 40,
+        rail: "none",
+      }),
+    promises: [
+      {
+        name: "the flight is as wide as its author states",
+        read: { type: "size", site: "landing", of: "width" },
+        equals: 2.4,
         within: 1e-9,
       },
     ],
@@ -80,7 +98,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-with-a-deep-landing": {
     create: () =>
       AutoMovieArchetypeStairs.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 47, column: 7 },
         steps: 7,
         occupancy: "under50",
         riser: 0.17,
@@ -134,7 +151,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 78, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 1,
         },
@@ -146,7 +162,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 90, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 21,
         },
@@ -165,7 +180,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLadder.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 102, column: 7 },
           ...BUILDING_INPUTS.ladder,
           rungs: 31,
         },
@@ -184,7 +198,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeLadder.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 118, column: 7 },
           ...BUILDING_INPUTS.ladder,
           rungs: 2.5,
         },
@@ -196,7 +209,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeRamp.create(
         {
-          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 114, column: 7 },
           ...BUILDING_INPUTS.ramp,
           slope: 1 / 10,
         },
@@ -218,7 +230,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ramp-slope": {
     create: () =>
       AutoMovieArchetypeRamp.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 126, column: 7 },
         slope: 1 / 12,
         rise: 0.6,
         width: 1,
@@ -289,7 +300,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ramp-with-one-rail": {
     create: () =>
       AutoMovieArchetypeRamp.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 126, column: 7 },
         slope: 1 / 20,
         rise: 0.2,
         width: 1.4,
@@ -349,10 +359,29 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "ladder-leaning-as-stated": {
+    create: () =>
+      AutoMovieArchetypeLadder.create({
+        kind: "leaning",
+        lean: 0.5,
+        rungs: 8,
+        spacing: 0.3,
+        width: 0.35,
+        rungDiameter: 0.03,
+        mass: 1,
+      }),
+    promises: [
+      {
+        name: "a rung stands back from the foot by half its way up the ladder",
+        read: { type: "distance", from: { at: {} }, to: { site: "rung4" }, along: "z" },
+        equals: -0.6,
+        within: 1e-9,
+      },
+    ],
+  },
   "ladder-leaning": {
     create: () =>
       AutoMovieArchetypeLadder.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 175, column: 7 },
         kind: "leaning",
         rungs: 8,
         spacing: 0.3,
@@ -429,7 +458,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ladder-fixed": {
     create: () =>
       AutoMovieArchetypeLadder.create({
-        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 245, column: 7 },
         kind: "fixed",
         rungs: 4,
         spacing: 0.3,

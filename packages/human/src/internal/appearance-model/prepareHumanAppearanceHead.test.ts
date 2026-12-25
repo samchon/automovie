@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieHumanSkinInstancePatch,
   IAutoMovieMesh,
   IAutoMovieModelPart,
 } from "@automovie/interface";
@@ -25,10 +26,8 @@ import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium
 import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
-import { F_AVERAGE } from "../test/people/F_AVERAGE";
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
@@ -53,15 +52,14 @@ const KEYED: readonly Record<string, number>[] = [
 ];
 
 /** The delivered master of one generated person, before and after its archive. */
-describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s", (name, person) => {
+describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let decoded: IAutoMovieHumanPreparedSkin;
 
   beforeAll((): void => {
-    const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-      prepareHumanMasterSurface(person);
-    skin = AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
-    const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+    const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
+    skin = AutoMovieHumanPreparedSkin.prepare(surface);
+    const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
     // The master archive limit of #5152.
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(skin, identity, 15 * 1024 ** 2);
     decoded = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
@@ -73,15 +71,16 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     { length: 100, curl: "II" }, { length: 100, curl: "III" }, { length: 100, curl: "IV" },
   ] satisfies Partial<IAutoMovieHumanScalpHair>[])("wears %j outside the head", (edit): void => {
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
-    const { count, points, positions }: IHumanScalpHair["strands"] = hair.strands;
+    const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
     assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
-    const { cards, ribbons }: IHumanHairCover = hair.create();
-    // Hung hair keeps its single hairs, and every other hair lies on a card.
+    const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
+    // Hung hair keeps its single hairs, and every other hair lies on a strip.
     const singles: number = hair.strands.locks === undefined
       ? count
       : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
     assert.equal(ribbons.positions.length, 6 * points * singles);
     assert.equal(cards === null, singles === count);
+    assert.equal(strokes === null, cards === null);
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
     const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
     let inside: number = 0;
@@ -90,10 +89,14 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const checked: number = Math.min(count, 4000);
     for (let i: number = 0; i < checked; ++i) {
       let reach: number = 0;
+      // A wave and a gathering lock lengthen a hair by a few hundredths.
       for (let k: number = 1; k < points; ++k) {
         const at: number = i * points + k;
-        reach += Math.hypot(...difference(positions, at,
+        // A follicle may draw several short hairs, joined by links without width.
+        reach = radii[at - 1] === 0 && radii[at] === 0 ? 0 : reach + Math.hypot(...difference(positions, at,
           [positions[3 * at - 3]!, positions[3 * at - 2]!, positions[3 * at - 1]!]));
+        if (!("style" in edit) || edit.style !== "bob")
+          assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
         const ray: AutoMovieVector3Tuple = difference(positions, at, cranium.centre);
         const away: number = Math.hypot(...ray);
         const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
@@ -101,9 +104,6 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         ++inside;
         deepest = Math.max(deepest, skull - away);
       }
-      // A wave and a gathering lock lengthen a hair by a few hundredths.
-      if (!("style" in edit) || edit.style !== "bob")
-        assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
     }
     assert.equal(
       inside, 0,
@@ -118,7 +118,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const roots: AutoMovieVector3Tuple[] = Array.from({ length: Math.min(count, 8000) }, (_: unknown, i: number) =>
       [way[3 * points * i]!, way[3 * points * i + 1]!, way[3 * points * i + 2]!]);
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
-    const { positions }: IAutoMovieMesh = viewPreparedMesh(skin.bodyMesh);
+    const { positions }: IAutoMovieMesh = skin.bodyMesh;
     for (const side of ["left", "right"] as const) {
       const owner: number = skin.owners.indexOf(`auricle.${side}`);
       const ear: AutoMovieVector3Tuple[] = [];
@@ -142,6 +142,17 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.ok(forehead - eyes > 0.035 && forehead - eyes < 0.09, `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`);
   }, 300_000);
 
+  test("shares no pattern of hair with another person unless both state one seed", (): void => {
+    const roots = (revision: string, seed?: number): Float64Array => {
+      const { points, positions, count }: IHumanScalpHair["strands"] =
+        prepareHumanHeadHair({ ...skin, revision }, CROP, seed)!.strands;
+      return Float64Array.from({ length: 3 * Math.min(count, 100) }, (_: unknown, i: number): number =>
+        positions[3 * points * Math.floor(i / 3) + i % 3]!);
+    };
+    assert.notDeepEqual(roots("one"), roots("another"));
+    assert.deepEqual(roots("one", 5), roots("another", 5));
+  }, 300_000);
+
   test("keeps its archived brows and lashes through blink, wide, squint and wink", (): void => {
     const brows: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(BROWS);
     const copies: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
@@ -149,7 +160,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const sets: readonly IHumanLashSet[] = lashes(skin);
     const others: readonly IHumanLashSet[] = lashes(decoded);
     const cards: readonly IHumanLashCards[] = sets.map((set) =>
-      coverHumanLashes(set, viewPreparedMesh(skin.bodyMesh).positions));
+      coverHumanLashes(set, skin.bodyMesh.positions));
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
     const replay: IAutoMovieHumanSkinInstance = decoded.instantiate();
     const rest: Float64Array[] = sets.map((set) => set.sample(instance.positions()).points);
@@ -161,12 +172,12 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       { eyeBlinkLeft: 1 },
     ] satisfies Record<string, number>[]) {
       const label: string = `${name} ${JSON.stringify(weights)}`;
-      const expressionWeights: Record<string, number> = {
+      const patch: IAutoMovieHumanSkinInstancePatch = patchOf({
         eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeWideLeft: 0, eyeWideRight: 0,
         eyeSquintLeft: 0, eyeSquintRight: 0, ...weights,
-      };
-      assert.ok(instance.patch({ expressionWeights }).success, label);
-      assert.ok(replay.patch({ expressionWeights }).success, label);
+      });
+      assert.ok(instance.patch(patch).success, label);
+      assert.ok(replay.patch(patch).success, label);
       const positions: Float64Array = instance.positions();
       for (const [index, set] of sets.entries()) {
         const { side }: IHumanLashSet = set;
@@ -213,7 +224,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
     const prepared: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
     const sets: readonly IHumanLashSet[] = lashes(decoded).map((set) =>
-      coverHumanLashes(set, viewPreparedMesh(decoded.bodyMesh).positions).rails);
+      coverHumanLashes(set, decoded.bodyMesh.positions).rails);
     const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
       ...decoded,
       mouthMeshes: [...decoded.mouthMeshes, ...added.slice(1).map((part) => ({
@@ -230,11 +241,11 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     ] satisfies Record<string, number>[]) {
       const label: string = `${name} ${JSON.stringify(weights)}`;
       const keyed: boolean = KEYED.some((entry) => JSON.stringify(entry) === JSON.stringify(weights));
-      assert.ok(instance.patch({ expressionWeights: {
+      assert.ok(instance.patch(patchOf({
         eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeWideLeft: 0, eyeWideRight: 0,
         eyeSquintLeft: 0, eyeSquintRight: 0, browInnerUp: 0, browOuterUpLeft: 0,
         browDownLeft: 0, browDownRight: 0, ...weights,
-      } }).success, label);
+      })).success, label);
       for (const brow of prepared) {
         const live: Float32Array = brow.cards.sample(instance.positions()).positions;
         instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void => {
@@ -294,7 +305,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(dressed.losses, alone.losses);
     const ids: string[] = dressed.model.images!.map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
+    // One relief, and an iris of its own for each eye.
+    assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 3);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: dressed.model });
     assert.ok(report.success, report.success ? "" : JSON.stringify(report.errors.slice(0, 5)).slice(0, 2000));
@@ -302,6 +314,11 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);
   }, 600_000);
 });
+
+/** State the channels of the face with their shares. */
+function patchOf(shares: Readonly<Record<string, number>>): IAutoMovieHumanSkinInstancePatch {
+  return { values: Object.entries(shares).map(([of, value]) => ({ coordinate: { of }, value })) };
+}
 
 function meshOf(part: IAutoMovieModelPart): IAutoMovieMesh {
   assert.equal(part.geometry.type, "mesh");

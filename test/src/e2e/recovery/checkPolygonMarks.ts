@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { IRegeneration } from "./IRegeneration";
 
 /**
- * Remeasure the rendered ring vertices in the registered frame, in metres.
+ * Remeasure the rendered ring vertices, in metres.
  *
  * Each ring has the size that the person's own record states. The waist was
  * measured on a plane, so both modules beside it hold that ring. The chest is read
@@ -25,14 +25,17 @@ export function checkPolygonMarks(
     },
   ])
     for (const id of ids) {
-      assert.ok(height !== undefined && depth !== undefined && breadth !== undefined, id);
+      assert.ok(
+        height !== undefined && depth !== undefined && breadth !== undefined,
+        id,
+      );
       const vertices: number[] = parts[id]!;
       const forward: number[] = [];
       const left: number[] = [];
       for (let i: number = 0; i < vertices.length; i += 3)
         if (Math.abs(vertices[i + 1]! - height / 1000) <= PRECISION) {
-          forward.push(vertices[i]!);
-          left.push(vertices[i + 2]!);
+          left.push(vertices[i]!);
+          forward.push(vertices[i + 2]!);
         }
       for (const [name, values, size] of [
         ["depth", forward, depth],

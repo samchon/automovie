@@ -1,11 +1,11 @@
-import type { IAutoMovieFormationPlacement } from "@automovie/interface";
+import type { IAutoMoviePopulationPlacement } from "@automovie/interface";
 
 export function assertFormationSlot(
-  formation: IAutoMovieFormationPlacement,
+  population: Pick<IAutoMoviePopulationPlacement, "id" | "count">,
   slot: number,
 ): void {
-  if (slot < 0 || slot >= formation.count)
+  if (slot < 0 || slot >= population.count)
     throw new RangeError(
-      `Formation "${formation.id}" slot ${slot} is outside 0..${formation.count - 1}.`,
+      `Population "${population.id}" slot ${slot} is outside 0..${population.count - 1}.`,
     );
 }

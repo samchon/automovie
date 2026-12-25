@@ -1,8 +1,7 @@
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import { FIELD_IMPLEMENTS_SPONGE_RAMMER } from "./FIELD_IMPLEMENTS_SPONGE_RAMMER";
 import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
-import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
-import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 
@@ -10,7 +9,7 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
  * Sizes a long implement takes where its author states none, metres and
  * degrees. A fishing rod's hold is the published recommendation, an axe head's
  * thickness the retailer's and a field gun's implements the manual's; the rest
- * are authored.
+ * are estimated.
  */
 export const LONG_IMPLEMENT_REFERENCE: Readonly<
   Partial<
@@ -30,12 +29,14 @@ export const LONG_IMPLEMENT_REFERENCE: Readonly<
     step: 0.015,
   },
   fishingRod: {
-    gripLength: LONG_IMPLEMENT_DRAW_ROD_GRIP,
+    gripLength: HAND_TOOL_DRAW_GRIP,
     blankDiameter: 0.006,
   },
   forestAxe: {
-    headThickness: FOREST_AXE_HEAD_THICKNESS,
+    // The retailer's 2.6 cm at the poll.
+    headThickness: 0.026,
     bitThickness: 0.001,
+    bow: 0,
   },
   spongeRammer: {
     rammerLength: FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer,

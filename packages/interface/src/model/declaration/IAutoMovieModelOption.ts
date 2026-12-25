@@ -4,6 +4,7 @@ import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
+import type { IAutoMovieModelValue } from "./IAutoMovieModelValue";
 
 /**
  * What one option of a choice fixes, opens and offers next.
@@ -14,8 +15,9 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   /**
    * Measurements the author supplies only for this option.
    *
-   * Leave them out of other candidates. Refuse conflicting authored values
-   * for the same dimension along the selected path.
+   * Leave them out of other candidates. Where the draw or an option before this one
+   * along the selected path fixes the same dimension otherwise, an error tells it and the
+   * earlier value counts.
    */
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
@@ -24,7 +26,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
 
   /**
    * Dimensions this catalogue entry fixes, in their declared units. They win
-   * over every band, and over an author value for one of them, which a finding names.
+   * over every band. An author value wins over them, and a warning names one that differs.
    */
   figures?: Readonly<Partial<Record<Dimension, number>>>;
 
@@ -33,7 +35,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
    * author value for a dimension that only another option has is passed over with a
    * finding.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * Ranges this option allows within those that stand once every option is
@@ -48,6 +50,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
     Dimension,
     | IAutoMovieModelLaw<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IFunction<Dimension>
     | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 

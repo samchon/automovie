@@ -4,11 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
 import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the sled archetype from its recipe. */
+/** A push sled, also called a prowler, with two poles to push it by. */
 export namespace AutoMovieArchetypeSled {
   /**
    * A push sled: a weighted base on the floor with two upright poles a pusher
@@ -19,7 +21,7 @@ export namespace AutoMovieArchetypeSled {
    * rise from the base's back corners; `left` and `right` are the upper reach
    * of each, the pusher's left and right hand's handle (`left` at `+X`, the
    * pusher's left as it faces `+Z`), taken from behind (`-Z`) with the pole's
-   * axis along `+X` of the frame; `deck` is the base's top, where plates are
+   * axis along `+X` of the frame; `top` is the base's upper face, where plates are
    * loaded.
    *
    * @param params Measurements and source for one apparatus.
@@ -41,9 +43,9 @@ export namespace AutoMovieArchetypeSled {
    *
    * - `left`, `right`: the poles' tops, the pusher's left and right handles,
    *   taken from `-Z`.
-   * - `deck`: the base's top.
+   * - `top`: the base's top.
    */
-  export type Affordance = "left" | "right" | "deck";
+  export type Affordance = "left" | "right" | "top";
 
   /**
    * The free dimensions, metres unless stated:
@@ -53,10 +55,12 @@ export namespace AutoMovieArchetypeSled {
    * - `length`, `width`: the base's.
    * - `base`: the base's height.
    * - `pole`, `hand`: a pole's thickness and the part of it each hand takes.
+   * - `poleInset`: from the base's back edge to the poles' axes; a pole's thickness when
+   *   absent, an estimated place.
    * - `poleMass`: one pole's, kilograms, a part of `mass`.
    * - `mass`: kilograms, unloaded.
    */
-  export type Dimension = "height" | "spacing" | "length" | "width" | "base" | "pole" | "hand" | "poleMass" | "mass";
+  export type Dimension = "height" | "spacing" | "length" | "width" | "base" | "pole" | "poleInset" | "hand" | "poleMass" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -70,7 +74,7 @@ export namespace AutoMovieArchetypeSled {
    * - `Echo Dog`: Rogue's Echo Dog sled, 36.5 in long, 25 in wide and 37.5 in
    *   tall.
    */
-  export type Model = "Slice" | "Echo Dog";
+  export type Model = keyof typeof SLED_MODELS;
 
   /**
    * Each sled's figures, metres and kilograms, by catalogue number: Rogue's Slice
@@ -84,18 +88,33 @@ export namespace AutoMovieArchetypeSled {
   > = SLED_MODELS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `base`, `poles`: each its own.
+   */
+  export type Colored = "base" | "poles";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.sled;
+
+  /**
    * The measured push poles and base, metres and kilograms, and the author's own
    * sizes in place of the named sled's.
    */
   export interface IParams
-    extends Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
-      Partial<Record<"length" | "width" | "height" | "mass", number>> {
-    location: IAutoMovieCompilerLocation;
+    extends
+      Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
+      Partial<Record<"length" | "width" | "height" | "mass" | "poleInset", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /**
      * Rogue's sled, which gives the length, width, height and mass the author
-     * leaves out; drawn from the seed when absent.
+     * leaves out, or a `specimen`, whose author states all four; drawn from the
+     * seed when absent.
      */
-    model?: Model;
+    model?: Model | "specimen";
 
     /** The model's id, unique in a scene; `sled` when absent. */
     id?: string;
@@ -103,4 +122,12 @@ export namespace AutoMovieArchetypeSled {
 
   /** The band of each free dimension. */
   export const BANDS = {} as const;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(SLED_MODELS),
+  } as const;
 }

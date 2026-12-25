@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
@@ -65,7 +66,8 @@ export namespace AutoMovieMotionStrike {
   }
 
   /** An end that meets a target with speed. */
-  export interface IStrike extends IAutoMovieMotionStart, IAutoMovieMotionImpact, ITimes {
+  export interface IStrike
+    extends IAutoMovieMotionStart, IAutoMovieMotionImpact, ITimes {
     /**
      * How the coordinates come to the target that `windup` does not name. Its begin is that of
      * the act unless it states one. Behind a turning place it begins there.
@@ -85,7 +87,11 @@ export namespace AutoMovieMotionStrike {
    * @returns The act with the moments `begin`, `turn`, `contact` and `end`.
    */
   export function strike(props: IStrike): IAutoMovieStagingGroup {
-    return act(props, (given) => ({ moments: times("contact", given), lasting: standing(given), way: blow(given) }));
+    return act(props, (given) => ({
+      moments: times("contact", given),
+      lasting: standing(given),
+      way: blow(given),
+    }));
   }
 
   /** A blow with something that is held. */
@@ -114,7 +120,10 @@ export namespace AutoMovieMotionStrike {
       moments: times("contact", given),
       lasting: [
         ...standing(given),
-        ...given.grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`grip${index}`, during(at("begin"), given.holds), grip.a, grip.b, grip)),
+        ...given.grips.map((
+          grip: IAutoMovieMotionJoin,
+          index: number,
+        ): StatementDraft => joined(`grip${index}`, during(at("begin"), given.holds), grip.a, grip.b, grip)),
       ],
       way: blow(given),
     }));
@@ -133,7 +142,10 @@ export namespace AutoMovieMotionStrike {
   }
 
   /** The thing leaves with a stated speed. */
-  export interface ILeavesSpeed extends Required<Pick<IAutoMovieStagingAimFrame, "velocity" | "speedTolerance">>, Pick<IAutoMovieStagingAimFrame, "turnTolerance"> {
+  export interface ILeavesSpeed
+    extends
+      Required<Pick<IAutoMovieStagingAimFrame, "velocity" | "speedTolerance">>,
+      Pick<IAutoMovieStagingAimFrame, "turnTolerance"> {
     /** The variant. */
     readonly type: "speed";
 
@@ -157,7 +169,11 @@ export namespace AutoMovieMotionStrike {
   }
 
   /** A thing that is let go with speed. */
-  export interface ILaunch extends IAutoMovieMotionStart, Omit<IAutoMovieMotionStance, "joints">, ITimes {
+  export interface ILaunch
+    extends
+      IAutoMovieMotionStart,
+      Omit<IAutoMovieMotionStance, "joints">,
+      ITimes {
     /** The frame of the thing that flies, such as its middle. */
     readonly thrown: IAutoMovieFrameReference;
 
@@ -192,7 +208,10 @@ export namespace AutoMovieMotionStrike {
         moments: [...times("release", given), ...(leaves.type === "place" ? [comes("arrival", at("release"), leaves.arrives)] : [])],
         lasting: borne(given, at("end")),
         way: [
-          ...grips.map((grip: IAutoMovieMotionJoin, index: number): StatementDraft => joined(`grip${index}`, during(at("begin"), at("release")), grip.a, grip.b, grip)),
+          ...grips.map((
+            grip: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft => joined(`grip${index}`, during(at("begin"), at("release")), grip.a, grip.b, grip)),
           ...(windup.type === "joints"
             ? wound(windup.joints, "release")
             : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
@@ -224,8 +243,14 @@ export namespace AutoMovieMotionStrike {
    */
   export function send(props: ISend): IAutoMovieStagingGroup {
     return act(props, ({ thing, leaves }) => (leaves.type === "speed"
-      ? { moments: [after("end", at("begin"), 0)], way: [leaving(thing, at("begin"), leaves)] }
-      : { moments: [comes("end", at("begin"), leaves.arrives)], way: [placed("arrives", at("end"), thing, leaves.target, leaves.hold)] }));
+      ? {
+          moments: [after("end", at("begin"), 0)],
+          way: [leaving(thing, at("begin"), leaves)],
+        }
+      : {
+          moments: [comes("end", at("begin"), leaves.arrives)],
+          way: [placed("arrives", at("end"), thing, leaves.target, leaves.hold)],
+        }));
   }
 
   /** What may be met, and what then happens. */
@@ -234,7 +259,7 @@ export namespace AutoMovieMotionStrike {
     readonly id: string;
 
     /** Where the author calls it. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Nothing before this moment counts. */
     readonly after: IAutoMovieInstantReference;
@@ -286,12 +311,16 @@ export namespace AutoMovieMotionStrike {
    * @returns A group with the moments `begin`, `met` and `end`. `met` always comes, and
    *   `end` is that of the taken case.
    */
-  export function outcomes({ id, location, after: from, latest, cases, otherwise }: IOutcomes): IAutoMovieStagingGroup {
+  export function outcomes(
+    { id, location, after: from, latest, cases, otherwise }: IOutcomes,
+  ): IAutoMovieStagingGroup {
     const [first] = cases;
     // An answer stands in a case of the choice of this group, so what it names outside itself lies two further out.
-    const answer = (statements: readonly IAutoMovieStagingStatement[]): readonly IAutoMovieStagingStatement[] => {
+    const answer = (
+      statements: readonly IAutoMovieStagingStatement[],
+    ): readonly IAutoMovieStagingStatement[] => {
       const own: ReadonlySet<string> = idsOf(statements);
-      return outward(outward(statements, [own]), [own]);
+      return outward.statements(outward.statements(statements, [own]), [own]);
     };
     return {
       type: "group", id, location,
@@ -303,7 +332,9 @@ export namespace AutoMovieMotionStrike {
           type: "instant", id: "met",
           at: {
             type: "event", after: at("begin"),
-            that: { type: "any", of: [...cases.map(({ a, b }: IOutcomes.ICase) => touching(a, b)), { type: "active", statement: "late" }] },
+            that: { type: "any", of: [...cases.map((
+              { a, b }: IOutcomes.ICase,
+            ) => touching(a, b)), { type: "active", statement: "late" }] },
           },
         },
         {
@@ -318,27 +349,45 @@ export namespace AutoMovieMotionStrike {
     };
   }
 
-  function times(through: "contact" | "release", { preparation, delivery, finish }: ITimes): readonly StatementDraft[] {
-    return [follows("turn", at("begin"), preparation), follows(through, at("turn"), delivery), follows("end", at(through), finish)];
+  function times(
+    through: "contact" | "release",
+    { preparation, delivery, finish }: ITimes,
+  ): readonly StatementDraft[] {
+    return [
+      follows("turn", at("begin"), preparation),
+      follows(through, at("turn"), delivery),
+      follows("end", at(through), finish),
+    ];
   }
 
   /** What outlasts a blow that is called off. */
-  function standing({ between, law, ...stance }: Pick<IStrike, "between" | "law" | "bearings" | "balanced">): readonly StatementDraft[] {
+  function standing(
+    { between, law, ...stance }: Pick<IStrike, "between" | "law" | "bearings" | "balanced">,
+  ): readonly StatementDraft[] {
     return [
-      { type: "meeting", id: "touch", during: during(at("begin"), null), a: between.a, b: between.b, law },
+      {
+        type: "meeting",
+        id: "touch",
+        during: during(at("begin"), null),
+        a: between.a,
+        b: between.b,
+        law,
+      },
       ...borne(stance, at("end")),
     ];
   }
 
-  function blow({ end, target, hold, speed, stiffness, windup, approach, ...stance }: Omit<IStrike, "id" | "location">): readonly StatementDraft[] {
+  function blow(
+    { end, target, hold, speed, windup, approach, ...stance }: Omit<IStrike, "id" | "location">,
+  ): readonly StatementDraft[] {
     return [
       ...(windup.type === "joints"
         ? wound(windup.joints, "contact")
         : [{ ...placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn)), approach: { from: at("begin") } }]),
       stated({
         type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
-        approach: windup.type === "joints" ? { from: at("begin"), ...approach } : approach ?? {},
-        aim: stated({ type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold }, stiffness }),
+        approach: windup.type === "joints" ? { from: at("begin"), ...approach } : (approach ?? {}),
+        aim: { type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold } },
       }),
       ...(speed === null ? [] : [measured(
         "speed", at("contact"), { type: "rate", of: { type: "distance", from: target, to: end, along: speed.along } },
@@ -348,12 +397,23 @@ export namespace AutoMovieMotionStrike {
     ];
   }
 
-  function leaving(thrown: IAutoMovieFrameReference, moment: IAutoMovieInstantReference, { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed): Omit<IAutoMovieStagingGoal, "location"> {
+  function leaving(
+    thrown: IAutoMovieFrameReference,
+    moment: IAutoMovieInstantReference,
+    { in: carrier, velocity, speedTolerance, turnTolerance }: ILeavesSpeed,
+  ): Omit<IAutoMovieStagingGoal, "location"> {
     return {
-      type: "goal", id: "leavesWith", when: { type: "moment", at: moment },
+      type: "goal",
+      id: "leavesWith",
+      when: { type: "moment", at: moment },
       aim: stated({
-        type: "frame" as const, in: carrier, frame: thrown, velocity, speedTolerance, turnTolerance,
-        hold: { x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const }, ...OPEN_TURNS },
+        type: "frame" as const,
+        in: carrier,
+        frame: thrown,
+        velocity,
+        speedTolerance,
+        turnTolerance,
+        hold: { ...OPEN_PLACE, ...OPEN_TURNS },
       }),
     };
   }

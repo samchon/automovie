@@ -1,5 +1,4 @@
-import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
-import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
+import { GAUSS_LEGENDRE_8 } from "../numeric-integration/GAUSS_LEGENDRE_8";
 
 // The density's integral over a band, by the eight-point Gauss-Legendre rule.
 export function integrateSpectralVariance(
@@ -8,10 +7,11 @@ export function integrateSpectralVariance(
   high: number,
 ): number {
   const half: number = (high - low) / 2;
+  const { nodes, weights } = GAUSS_LEGENDRE_8;
   let sum: number = 0;
-  for (let k: number = 0; k < GAUSS_LEGENDRE_8_NODES.length; ++k)
+  for (let k: number = 0; k < nodes.length; ++k)
     sum +=
-      GAUSS_LEGENDRE_8_WEIGHTS[k]! *
-      density((low + high) / 2 + half * GAUSS_LEGENDRE_8_NODES[k]!);
+      weights[k]! *
+      density((low + high) / 2 + half * nodes[k]!);
   return sum * half;
 }

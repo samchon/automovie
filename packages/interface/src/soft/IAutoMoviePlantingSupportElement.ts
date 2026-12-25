@@ -1,5 +1,7 @@
+import type { IAutoMoviePlantingSupportFace } from "./IAutoMoviePlantingSupportFace";
+
 /** Visible environment element carrying the planting. */
-export interface IAutoMoviePlantingSupportElement {
+export interface IAutoMoviePlantingSupportElement extends IAutoMoviePlantingSupportFace {
   /** Discriminator. */
   kind: "element";
 

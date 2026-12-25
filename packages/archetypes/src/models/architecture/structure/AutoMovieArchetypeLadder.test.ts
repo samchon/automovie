@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieModelPublication,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,16 +7,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeLadder } from "./AutoMovieArchetypeLadder";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 const LEANING: AutoMovieArchetypeLadder.IParams = {
-  location: {
-    file: "src/models/architecture/structure/AutoMovieArchetypeLadder.test.ts",
-    line: 14,
-    column: 1,
-  },
   kind: "leaning",
   rungs: 8,
   spacing: 0.3,
@@ -36,7 +31,7 @@ function build(
 function site(
   ladder: IAutoMovieModelPublication.IRest,
   id: string,
-): IAutoMovieAffordance {
+): IAutoMovieModelPlace {
   const found = ladder.affordances.find((candidate) => candidate.id === id);
   assert.ok(found, id);
   return found;

@@ -17,7 +17,9 @@ export function declareHumanPolygonBody(
   }
   bindCollisionJointedBody(root, {
     parts: [...parts.values()],
-    exclusions: contacts.exclusions.map(([a, b]): [THREE.Object3D, THREE.Object3D] =>
+    exclusions: contacts.exclusions.map((
+      [a, b],
+    ): [THREE.Object3D, THREE.Object3D] =>
       [part(a), part(b)]),
     give: contacts.give,
   });

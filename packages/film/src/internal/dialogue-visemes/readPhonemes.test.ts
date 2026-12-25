@@ -1,3 +1,4 @@
+import type { IAutoMovieConstraintError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { IPA_FEATURES } from "./IPA_FEATURES";
@@ -6,7 +7,10 @@ import { readPhonemes } from "./readPhonemes";
 
 /** Each sound with its mouth shape, such as "m:PP a:aa". */
 function shapes(phonemes: string): string {
-  return readPhonemes(phonemes, 0).map(({ phoneme, viseme }): string => `${phoneme}:${viseme}`).join(" ");
+  const errors: IAutoMovieConstraintError[] = [];
+  const read: string = readPhonemes(phonemes, 0, errors).map(({ phoneme, viseme }): string => `${phoneme}:${viseme}`).join(" ");
+  assert.deepEqual(errors, []);
+  return read;
 }
 
 test("reads the longest sound, with or without its tie, and skips stress, length, tone and spaces", (): void => {
@@ -34,7 +38,7 @@ test("every sound made with closed lips closes them, and rounding a vowel rounds
   const at = (name: (typeof IPA_FEATURE_NAMES)[number]): number => IPA_FEATURE_NAMES.indexOf(name);
   for (const [symbol, features] of IPA_FEATURES) {
     assert.equal(features.length, IPA_FEATURE_NAMES.length);
-    const [read, ...rest] = readPhonemes(symbol, 0);
+    const [read, ...rest] = readPhonemes(symbol, 0, []);
     assert.equal(rest.length, 0);
     const viseme: string = read!.viseme;
     if (features[at("lab")] === "+" && features[at("cont")] === "-") assert.equal(viseme, "PP");
@@ -42,6 +46,9 @@ test("every sound made with closed lips closes them, and rounding a vowel rounds
   }
 });
 
-test("refuses a letter outside the alphabet, naming the chunk and code point", (): void => {
-  assert.throws((): unknown => readPhonemes("aЖa", 3), /chunk 3 contains "Ж" \(U\+0416\)/);
+test("passes over a letter outside the alphabet, naming the chunk and code point", (): void => {
+  const errors: IAutoMovieConstraintError[] = [];
+  assert.deepEqual(readPhonemes("aЖa", 3, errors).map(({ viseme }) => viseme), ["aa", "aa"]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0]!.reason, /chunk 3 contains "Ж" \(U\+0416\)/);
 });

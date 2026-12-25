@@ -120,7 +120,7 @@ describe("mixProductionRoomTone", (): void => {
     assert.ok(Math.abs(dbfs + 20) < 1, `${dbfs} dBFS`);
   });
 
-  test("beds of one tilt share a bank but not its history: each mixes as if alone", (): void => {
+  test("beds of one tilt do not touch each other: each mixes as if alone", (): void => {
     const a: IAutoMovieProductionRoomTone = bed({ endFrame: 4 });
     const b: IAutoMovieProductionRoomTone = bed({ id: "b", startFrame: 7, endFrame: FRAMES, seed: 2 });
     const both: Float32Array = mix([a, b]);
@@ -215,18 +215,22 @@ describe("mixProductionRoomTone", (): void => {
     assert.notDeepEqual(mix([bed({ seed: 2 })]), mix([bed({ seed: 1 })]));
   });
 
-  test("refuses, naming the bed, an overlap, a repeated id or an interval outside the film", (): void => {
+  test("names an overlap, a repeated id or an interval outside the film, and mixes what lies in it", (): void => {
     for (const beds of [
       [bed({ endFrame: 6 }), bed({ id: "b", startFrame: 5, endFrame: 9 })],
       [bed({ endFrame: 6 }), bed({ startFrame: 6, endFrame: 9 })],
-      [bed({ startFrame: 4, endFrame: 4 })],
+      [bed({}), bed({ id: "b", startFrame: 4, endFrame: 4 })],
       [bed({ startFrame: 6, endFrame: FRAMES + 1 })],
       [bed({ crossfadeSeconds: -0.1 })],
-    ])
-      assert.throws((): void => { mixProductionRoomTone(new Float32Array(RATE), plan(beds)); }, /Room tone "[ab]"/);
+    ]) {
+      const pcm: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
+      const warnings = mixProductionRoomTone(pcm, plan(beds));
+      assert.deepEqual(warnings.map(({ severity }) => severity), ["warning"]);
+      assert.match(warnings[0]!.reason, /Room tone "[ab]"/u);
+      assert.ok(pcm.some((sample: number): boolean => sample !== 0));
+    }
   });
-
-  test("mixes a tilt the filters cannot hold and reports the bed with the error", (): void => {
+  test("mixes a tilt the slope cannot hold and reports where it flattens", (): void => {
     const pcm: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
     const beds: IAutoMovieProductionRoomTone[] = [
       bed({ startFrame: 6, tiltDbPerOctave: -24 }),
@@ -234,7 +238,7 @@ describe("mixProductionRoomTone", (): void => {
     ];
     const warnings = mixProductionRoomTone(pcm, plan(beds));
     assert.deepEqual(warnings.map(({ path, severity }) => [path, severity]), [["$input.plan.roomTone[0].tiltDbPerOctave", "warning"]]);
-    assert.match(warnings[0]!.reason, /"a" asks for -24 dB per octave, but the closest filters miss an octave by [0-9.]+ dB/u);
+    assert.match(warnings[0]!.reason, /"a" asks for -24 dB per octave, but the slope flattens above 4000 Hz/u);
     assert.ok(pcm.every(Number.isFinite));
     assert.notEqual(pcm[2 * 18_000], 0);
   });

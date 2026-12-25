@@ -40,20 +40,20 @@ function stands(
 export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
   {
     "roundabout-deck-on-the-ground-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 41, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, height: 0.03 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, height: 0.03 }),
       faults: "The platform turns above the ground.",
     },
     "roundabout-spindle-wider-than-its-disc-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 45, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, spindleRadius: 1.6 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, spindleRadius: 1.6 }),
       faults: "The spindle stands inside the platform.",
     },
     "roundabout-bars-that-meet-faulty": {
       // Bars 30 mm thick, 20 mm from the axis: neighbours are 28 mm apart.
-      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 50, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.48 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.48 }),
       faults: "enters",
     },
     "roundabout-of-six-bars": {
-      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 53, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, bars: 6 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, bars: 6 }),
       promises: [
         {
           name: "the sixth bar stands a sixth of a turn from the first",
@@ -65,20 +65,20 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
     },
     "roundabout-of-more-bars-than-fit-faulty": {
       // Twelve bars 30 mm thick, 50 mm from the axis: neighbours are 26 mm apart.
-      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 64, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.45, bars: 12 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.45, bars: 12 }),
       faults: "enters",
     },
     "roundabout-bars-off-the-rim-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 54, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 0.01 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 0.01 }),
       faults: "over the edge of a face of",
     },
     "roundabout-hold-below-its-bar-faulty": {
-      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 58, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, gripLength: 0.9 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, gripLength: 0.9 }),
       faults: "A hand's hold lies on its bar.",
     },
     "roundabout-bars-close-but-apart": {
       // Bars 30 mm thick, 25 mm from the axis: neighbours are 35 mm apart.
-      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 63, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.475 }),
+      create: () => AutoMovieArchetypeRoundabout.create({ ...PLAYGROUND_INPUTS.roundabout, inboard: 1.475 }),
       promises: [
         {
           name: "neighbouring bars stand apart",
@@ -89,7 +89,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ],
     },
     "bollard-reliance-stands-36-in": {
-      create: () => AutoMovieArchetypeBollard.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 44, column: 21 },  model: "R-1007-04" }),
+      create: () => AutoMovieArchetypeBollard.create({ model: "R-1007-04" }),
       promises: [
         {
           name: "it stands 36 in",
@@ -101,7 +101,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ],
     },
     "fire-hydrant-american-darling": {
-      create: () => AutoMovieArchetypeFireHydrant.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 56, column: 21 },  ...STREET_INPUTS.hydrant }),
+      create: () => AutoMovieArchetypeFireHydrant.create({ ...STREET_INPUTS.hydrant }),
       promises: [
         {
           name: "it stands AMERICAN-Darling's 30.5 in",
@@ -131,11 +131,6 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
         {
           create: () =>
             AutoMovieArchetypeTrafficCone.create({
-              location: {
-                file: "src/executable/cases/fixtureDimensionCases.ts",
-                line: 85,
-                column: 13,
-              },
               baseHeight: 0.025,
               ...(inches === 18
                 ? {
@@ -165,7 +160,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ]),
     ),
     "lamp-post-wave": {
-      create: () => AutoMovieArchetypeLampPost.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 106, column: 21 },  ...STREET_INPUTS.lampPost }),
+      create: () => AutoMovieArchetypeLampPost.create({ ...STREET_INPUTS.lampPost }),
       promises: [
         {
           name: "the shaft's top stands 12 ft above the ground",

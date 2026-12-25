@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -11,7 +10,7 @@ import { bufferBones } from "./bufferBones";
 const S: number = Math.SQRT1_2;
 
 function bone(
-  name: AutoMovieHumanoidBone,
+  name: string,
   position: [number, number, number],
   rotation: [number, number, number, number],
 ): IAutoMovieResolvedBone {
@@ -24,10 +23,10 @@ function bone(
   };
 }
 
-// The hips rest a quarter turn about z at (1, 0, 0); the spine is level.
+// The chassis rests a quarter turn about z at (1, 0, 0); the mast is level.
 const rest: IAutoMovieResolvedBone[] = [
-  bone("hips", [1, 0, 0], [0, 0, S, S]),
-  bone("spine", [0, 0, 1], [0, 0, 0, 1]),
+  bone("chassis", [1, 0, 0], [0, 0, S, S]),
+  bone("mast", [0, 0, 1], [0, 0, 0, 1]),
 ];
 
 function near(actual: Float64Array, expected: number[], what: string): void {
@@ -53,8 +52,8 @@ describe("bufferBones", () => {
       );
     }
     buffer.update([
-      bone("hips", [0, 0, 5], [0, 0, 1, 0]),
-      bone("spine", [0, 0, 1], [0, 0, 0, 1]),
+      bone("chassis", [0, 0, 5], [0, 0, 1, 0]),
+      bone("mast", [0, 0, 1], [0, 0, 0, 1]),
     ]);
     buffer.reset();
     buffer.apply(0, p, 0, out, 0);
@@ -69,8 +68,8 @@ describe("bufferBones", () => {
     // Posed a half turn about z at (0, 0, 5): the motion is the half turn
     // after undoing the rest quarter turn, a quarter turn about z.
     buffer.update([
-      bone("hips", [0, 0, 5], [0, 0, 1, 0]),
-      bone("spine", [0, 0, 1], [0, 0, 0, 1]),
+      bone("chassis", [0, 0, 5], [0, 0, 1, 0]),
+      bone("mast", [0, 0, 1], [0, 0, 0, 1]),
     ]);
     const out: Float64Array = new Float64Array(3);
     // (2, 0, 0) is (1, 0, 0) from the rest origin, turned to (0, 1, 0).
@@ -79,18 +78,18 @@ describe("bufferBones", () => {
     buffer.turn(0, Float64Array.from([1, 0, 0]), 0, out, 0);
     near(out, [0, 1, 0], "turn");
     near(buffer.rotations.subarray(0, 4), [0, 0, S, S], "rotation");
-    // The unmoved spine keeps its points.
+    // The unmoved mast keeps its points.
     buffer.apply(1, Float64Array.from([3, 4, 5]), 0, out, 0);
-    near(out, [3, 4, 5], "spine");
+    near(out, [3, 4, 5], "mast");
   });
 
   test("indexes bones by name and refuses a mismatched pose", () => {
     const buffer: IAutoMovieBoneBuffer = bufferBones(rest);
-    assert.deepEqual(buffer.bones, ["hips", "spine"]);
-    assert.equal(buffer.index("spine"), 1);
+    assert.deepEqual(buffer.bones, ["chassis", "mast"]);
+    assert.equal(buffer.index("mast"), 1);
     assert.throws(
-      () => buffer.index("head"),
-      /^Error: bone head is missing from the rest or posed bones$/,
+      () => buffer.index("hook"),
+      /^Error: bone hook is missing from the rest or posed bones$/,
     );
     assert.throws(
       () => buffer.update(rest.slice(0, 1)),
@@ -98,7 +97,7 @@ describe("bufferBones", () => {
     );
     assert.throws(
       () => buffer.update([rest[1]!, rest[0]!]),
-      /^Error: posed bone 0 is spine, rest bone hips$/,
+      /^Error: posed bone 0 is mast, rest bone chassis$/,
     );
   });
 });

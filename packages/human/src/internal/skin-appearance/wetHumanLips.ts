@@ -1,3 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+
 import { listHumanLipRim } from "./listHumanLipRim";
 
 /**
@@ -26,7 +28,11 @@ export function wetHumanLips(
   function lined(vertex: number): boolean {
     return inLining[coordinates[3 * vertex]!] === 1;
   }
-  const rim: readonly number[] = listHumanLipRim(coordinates, indices, inLining);
+  const rim: readonly number[] = listHumanLipRim(
+    coordinates,
+    indices,
+    inLining,
+  );
   const wet: Float32Array = new Float32Array(positions.length / 3);
   for (let v: number = 0; v < wet.length; ++v) {
     if (!lined(v)) continue;
@@ -37,8 +43,7 @@ export function wetHumanLips(
         positions[3 * v + 1]! - positions[3 * r + 1]!,
         positions[3 * v + 2]! - positions[3 * r + 2]!,
       ));
-    const t: number = Math.max(0, Math.min(1, (near - WHOLE) / (GONE - WHOLE)));
-    wet[v] = 1 - t * t * (3 - 2 * t);
+    wet[v] = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(WHOLE, GONE, near);
   }
   return wet;
 }

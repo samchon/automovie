@@ -8,16 +8,16 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { TAP_BANDS } from "./TAP_BANDS";
+import { TAP_COLORS } from "./TAP_COLORS";
 import { TAP_UNITS } from "./TAP_UNITS";
-
-type Dimension = AutoMovieArchetypeTap.Dimension;
 
 /** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(
   params: AutoMovieArchetypeTap.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTap.Affordance, Dimension> {
-  const { location, id, source, ...fixed } = params;
+  const { location, id, source, colors: stated, ...fixed } = params;
+  const colors = { ...TAP_COLORS, ...stated };
   const height = quantity<Dimension>("height");
   const radius = scaled(0.5, quantity<Dimension>("spoutDiameter"));
   const back = scaled(-1, radius);
@@ -71,7 +71,7 @@ export function createTapArchetype(
           from: { part: null },
           to: { part: null, offset: { y: height } },
         },
-        color: "#c9ccd1",
+        color: colors.body,
       },
       {
         id: "spout",
@@ -85,7 +85,7 @@ export function createTapArchetype(
             offset: { y: axis, z: quantity<Dimension>("reach") },
           },
         },
-        color: "#c9ccd1",
+        color: colors.body,
       },
       {
         id: "lever",
@@ -95,7 +95,7 @@ export function createTapArchetype(
           height: leverHeight,
           depth: quantity<Dimension>("leverDepth"),
         },
-        color: "#b9bcc0",
+        color: colors.lever,
       },
     ],
     connections: [
@@ -108,7 +108,7 @@ export function createTapArchetype(
     joints: [
       {
         id: "lever",
-        kind: "knob",
+        kind: "hinge",
         // On the body's axis, a lever's height above its top.
         at: {
           part: "body",
@@ -116,7 +116,6 @@ export function createTapArchetype(
           offset: { y: leverHeight },
         },
         carries: [],
-        grip: "precision",
         aperture: leverWidth,
         travel: quantity<Dimension>("turn"),
       },
@@ -135,8 +134,7 @@ export function createTapArchetype(
     ],
     sites: touching([
       {
-        id: "spout",
-        kind: "socket",
+        id: "mouth",
         // Under the spout's end, one radius back from its tip.
         at: {
           part: "spout",
@@ -154,3 +152,5 @@ export function createTapArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeTap.Dimension;

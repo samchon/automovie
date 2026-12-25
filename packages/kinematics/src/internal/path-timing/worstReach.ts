@@ -1,75 +1,62 @@
-import type { ITimingCell } from "./ITimingCell";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingReach } from "./ITimingReach";
 import type { ITimingTrack } from "./ITimingTrack";
-import type { PathLimitKind } from "./PathLimitKind";
 import { limitShare } from "./limitShare";
 import { scaleSeconds } from "./scaleSeconds";
 import { timingCells } from "./timingCells";
 import { trackLimits } from "./trackLimits";
 
-/** Greatest share by which the factor of time may lie above the true one. */
-const CLOSENESS = 3e-5;
-
-/** Shortest part of a cell that is divided, a share of its length. */
-const SHORTEST_PART = 1e-12;
+/** Even steps at which each cell is read. */
+const STEPS = 8;
 
 /**
- * The limit that asks for the most time, with a bound of the share that is reached.
+ * The limit that asks for the most time, with the share that is reached.
  *
- * Each cell has an upper bound from ranges and lower ones at single seconds. A cell is
- * divided until its bound lies within the closeness of the greatest value found in any of
- * them. So no peak is missed, and the share is too large by one part in ten thousand at
- * most. The limits are compared by the factor of time after which each would be kept.
+ * In a cell one cubic of the time meets one of the track. Each limit is read there at even
+ * steps, both ends among them, and once more at the top of the parabola through the greatest
+ * share and its two neighbours. So the answer is sampled and no bound. On a straight way it is
+ * exact, because the speed is a parabola there and its changes are lines. The limits are
+ * compared by the factor of time after which each would be kept.
  *
- * @returns \`null\` when no track moves.
+ * @returns `null` when no track moves.
  */
 export function worstReach(
-  pieces: Pick<ITimingPieces, "times" | "coefficients">,
+  pieces: ITimingPieces,
   tracks: readonly ITimingTrack[],
 ): ITimingReach | null {
-  const cubics: readonly Float64Array[] = pieces.times.slice(1).map((_, piece: number): Float64Array =>
-    Float64Array.from(pieces.coefficients.slice(4 * piece, 4 * piece + 4)));
   let worst: ITimingReach | null = null;
   let factor: number = 0;
-  const meet = (track: ITimingTrack, by: PathLimitKind, ratio: number): void => {
-    const asked: number = scaleSeconds({ by, ratio });
-    if (asked <= factor) return;
-    factor = asked;
-    worst = { track: track.index, by, ratio };
-  };
-  const open: {
-    readonly track: ITimingTrack;
-    readonly by: PathLimitKind;
-    readonly cell: ITimingCell;
-    readonly from: number;
-    readonly to: number;
-  }[] = [];
-  for (const track of tracks) {
-    const cells: readonly ITimingCell[] = timingCells(pieces, track);
-    for (const by of trackLimits(track))
-      for (const cell of cells) {
-        const { from, to }: ITimingCell = cell;
-        for (const second of [from, (from + to) / 2, to])
-          meet(track, by, limitShare(track, cell, by, cubics[cell.piece], second, second));
-        open.push({ track, by, cell, from, to });
+  for (const track of tracks)
+    for (const cell of timingCells(pieces, track)) {
+      const { piece, from, to } = cell;
+      const cubic: Float64Array = Float64Array.from(
+        pieces.coefficients.slice(4 * piece, 4 * piece + 4),
+      );
+      const step: number = (to - from) / STEPS;
+      for (const by of trackLimits(track)) {
+        const read = (at: number): number =>
+          limitShare(track, cell, by, cubic, at === STEPS ? to : from + at * step);
+        const shares: readonly number[] = Array.from(
+          { length: STEPS + 1 },
+          (_, at: number): number => read(at),
+        );
+        const most: number = Math.max(...shares);
+        const at: number = shares.indexOf(most);
+        let ratio: number = most;
+        if (at > 0 && at < STEPS) {
+          const [before, after]: readonly number[] = [
+            shares[at - 1],
+            shares[at + 1],
+          ];
+          const bend: number = before - 2 * most + after;
+          if (bend < 0)
+            ratio = Math.max(most, read(at + (before - after) / (2 * bend)));
+        }
+        const asked: number = scaleSeconds({ by, ratio: Math.max(0, ratio) });
+        if (asked <= factor) continue;
+        factor = asked;
+        worst = { track: track.index, by, ratio };
       }
-  }
-  const bounds: { readonly track: ITimingTrack; readonly by: PathLimitKind; readonly ratio: number }[] = [];
-  for (const { track, by, cell, from, to } of open) {
-    const cubic: Float64Array = cubics[cell.piece];
-    const ratio: number = Math.max(0, limitShare(track, cell, by, cubic, from, to));
-    const asked: number = scaleSeconds({ by, ratio });
-    if (asked <= factor) continue;
-    if (asked <= factor * (1 + CLOSENESS) || to - from <= SHORTEST_PART * (cell.to - cell.from)) {
-      bounds.push({ track, by, ratio });
-      continue;
     }
-    const middle: number = (from + to) / 2;
-    for (const second of [(from + middle) / 2, (middle + to) / 2])
-      meet(track, by, limitShare(track, cell, by, cubic, second, second));
-    open.push({ track, by, cell, from, to: middle }, { track, by, cell, from: middle, to });
-  }
-  for (const { track, by, ratio } of bounds) meet(track, by, ratio);
   return worst;
 }

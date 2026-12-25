@@ -30,8 +30,10 @@ export function settleRows(state: IRankedState): void {
     const entries: Float64Array = rows[row]!;
     const at: number = state.settled;
     let square: number = 0;
-    for (let column: number = at; column < size; ++column) square += entries[column]! * entries[column]!;
-    if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * given[row]!) return;
+    for (let column: number = at; column < size; ++column)
+      square += entries[column]! * entries[column]!;
+    if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * given[row]!)
+      return;
     const length: number = Math.sqrt(square);
     const head: number = entries[at]!;
     const mirror: Float64Array = entries.slice(at);
@@ -39,12 +41,18 @@ export function settleRows(state: IRankedState): void {
     const factor: number = 1 / (length * (length + Math.abs(head)));
     const reflect = (target: Float64Array): void => {
       let sum: number = 0;
-      for (let entry: number = 0; entry < mirror.length; ++entry) sum += mirror[entry]! * target[at + entry]!;
+      for (let entry: number = 0; entry < mirror.length; ++entry)
+        sum += mirror[entry]! * target[at + entry]!;
       sum *= factor;
-      for (let entry: number = 0; entry < mirror.length; ++entry) target[at + entry] = target[at + entry]! - sum * mirror[entry]!;
+      for (let entry: number = 0; entry < mirror.length; ++entry)
+        target[at + entry] = target[at + entry]! - sum * mirror[entry]!;
     };
     reflect(vector);
-    for (let other: number = 0; other < rows.length; ++other) if (status[other] !== 2) reflect(rows[other]!);
+    for (let other: number = 0; other < rows.length; ++other)
+      if (
+      status[other] !== 2
+    )
+      reflect(rows[other]!);
     entries.fill(0, at);
     entries[at] = head > 0 ? -length : length;
     reflections.push({ at, vector: mirror, factor });
@@ -55,7 +63,8 @@ export function settleRows(state: IRankedState): void {
   for (let row: number = 0; row < rows.length; ++row) {
     if (status[row] === 2) continue;
     let value: number = 0;
-    for (let column: number = before; column < state.settled; ++column) value += rows[row]![column]! * vector[column]!;
+    for (let column: number = before; column < state.settled; ++column)
+      value += rows[row]![column]! * vector[column]!;
     least[row] = least[row]! - value;
     most[row] = most[row]! - value;
     status[row] = 0;

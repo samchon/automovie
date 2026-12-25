@@ -2,12 +2,15 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SEAT_COLORS } from "../../internal/seat-geometry/SEAT_COLORS";
+import { SEAT_FORMS } from "../../internal/seat-geometry/SEAT_FORMS";
 import { SEAT_REFERENCE } from "../../internal/seat-geometry/SEAT_REFERENCE";
 import { SEAT_UNITS } from "../../internal/seat-geometry/SEAT_UNITS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {
@@ -28,8 +31,17 @@ export namespace AutoMovieArchetypeSeat {
    *   );
    *   const built = compiler.model.compile(chair);
    *
-   * @param params The kind and the mass of a place, the places of a bench or a
-   *   sofa and any other size.
+   * @example
+   *   // A dining chair with side panels has no name here, so its parts are stated.
+   *   const wing = AutoMovieArchetypeSeat.create({
+   *     location,
+   *     form: { ...AutoMovieArchetypeSeat.FORMS.dining, name: "wing chair", arms: "panels" },
+   *     ...AutoMovieArchetypeSeat.REFERENCE.armchair,
+   *     mass: 14,
+   *   });
+   *
+   * @param params The kind or the parts, the mass of a place, the places of a
+   *   shared seat and any other size.
    * @param seed Decides nothing here, since no size is drawn. An environment may
    *   supply it.
    * @returns The model declaration for compiler.model.
@@ -78,8 +90,73 @@ export namespace AutoMovieArchetypeSeat {
     sofa: true,
   });
 
+  /** The parts of each named kind, to state another seat from. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = SEAT_FORMS;
+
   /**
-   * The affordance ids:
+   * The parts a seat has. Its sizes, limits, contacts and joints follow from
+   * them, whether or not the seat has a name among the kinds.
+   */
+  export type IForm = IPartsOnLegs | IPartsOnColumn | IPartsOnPlinth;
+
+  /** A seat on four legs. */
+  export interface IPartsOnLegs extends IParts {
+    /** Four legs, in the corners of a square pan or inside the rim of a round one. */
+    base: "legs";
+
+    /** Whether a bar for the feet joins the two front legs. */
+    footrest: boolean;
+  }
+
+  /** A seat that swivels on a column under the middle of its pan. */
+  export interface IPartsOnColumn extends IParts {
+    /** A column on a star base with a caster under the end of each spoke. */
+    base: "column";
+
+    /**
+     * How many spokes the star has; five keep a turned sitter from tipping.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    spokes: number;
+
+    /** Never: the bar joins two legs. */
+    footrest: false;
+  }
+
+  /** A seat on a box under its whole pan. */
+  export interface IPartsOnPlinth extends IParts {
+    /** A hollow box, flat on the floor or, with a `footHeight`, on four feet. */
+    base: "plinth";
+
+    /** Never: the bar joins two legs. */
+    footrest: false;
+  }
+
+  interface IParts {
+    /** What the seat is called. */
+    name: string;
+
+    /** The pan's outline; a round one is as deep as it is wide. */
+    pan: "square" | "round";
+
+    /** Whether it has a back, and whether that leans on a pin. */
+    back: "none" | "fixed" | "reclining";
+
+    /** Armrests on posts over the pan, or side panels down to the lower edge. */
+    arms: "none" | "posts" | "panels";
+
+    /** Whether cloth covers the pan, the back and the panels. */
+    upholstered: boolean;
+
+    /** Whether several sit on it side by side, which also gives room to lie. */
+    shared: boolean;
+  }
+
+  /**
+   * The affordance ids. Which a seat has follows from its parts; the kinds named
+   * here are those that have the part:
    *
    * - `seat`: where a person sits; every kind.
    * - `back`: the backrest's front face, leaned on; kinds with a back (every
@@ -92,12 +169,12 @@ export namespace AutoMovieArchetypeSeat {
    * - `leftFootrest`, `rightFootrest`: each half of that bar, on the sitter's
    *   left (`+X`) and right, the one each foot rests on; the bar stool's seat
    *   names them as its footrests.
-   * - `lie`: the whole sitting surface as a place to lie; the benches and the
+   * - `top`: the whole sitting surface as a place to lie; the benches and the
    *   sofa.
    * - `swivel`: an office chair's joint (a `hinge` about `+Y` through the
-   *   column) with 180 degrees of yaw each way and no stop where the ends meet;
+   *   column) that turns without a stop;
    *   it carries the seat, arms and arm posts, and the back through `recline`,
-   *   while the column and the five-star base stay fixed.
+   *   while the column and the star base stay fixed.
    * - `recline`: an office chair's backrest hinge along `-X` on the pin at the
    *   rear of the seat, riding `swivel`; its travel leans the back backward by
    *   up to `recline`, 25 degrees until stated, and carries the back.
@@ -106,7 +183,7 @@ export namespace AutoMovieArchetypeSeat {
    *   diagonally out of the corner.
    * - `backTopDrape`: on the sofa and armchair, the top face of the back, `+Y`
    *   up, where an arm lies.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`: hook
    *   grips near the corners, `+Y` down, to carry the seat between people, left
    *   `+X`, front `+Z`. A bench is taken by the slab's side edges, an armchair
    *   by its front and rear edges, and a sofa with a `footHeight` by the boards
@@ -118,10 +195,10 @@ export namespace AutoMovieArchetypeSeat {
    *   back.
    */
   export type Affordance =
-    | "frontLeftLift"
-    | "frontRightLift"
-    | "rearLeftLift"
-    | "rearRightLift"
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip"
     | "seat"
     | "back"
     | "grip"
@@ -130,7 +207,7 @@ export namespace AutoMovieArchetypeSeat {
     | "footrest"
     | "leftFootrest"
     | "rightFootrest"
-    | "lie"
+    | "top"
     | "swivel"
     | "recline"
     | "leftCornerSeat"
@@ -213,13 +290,29 @@ export namespace AutoMovieArchetypeSeat {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SEAT_UNITS;
 
+  /**
+   * What has a color of its own:
+   *
+   * - `wood`: the legs and feet, and a pan and a back without cloth.
+   * - `cloth`: a covered pan and back, the side panels and a plinth.
+   * - `metal`: a column with its base and casters, posts with their armrests, a
+   *   reclining back's pin and a footrest.
+   */
+  export type Colored = "wood" | "cloth" | "metal";
+
+  /** The authored colors of a seat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SEAT_COLORS;
+
   /** Selects a seat and any fixed dimensions for that kind. */
-  export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location: IAutoMovieCompilerLocation };
+  export type IParams = (ISingleParams | ISharedSeatParams | IFormedParams) & { readonly location?: IAutoMovieCompilerLocation };
 
   /** A seat for one. */
   export interface ISingleParams extends ISharedParams {
     /** Any one-place furniture kind: every kind but a bench or sofa. */
     kind: Exclude<Kind, "bench" | "backlessBench" | "sofa">;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /** Never present: only a bench or a sofa seats several. */
     places?: never;
@@ -230,6 +323,9 @@ export namespace AutoMovieArchetypeSeat {
     /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "backlessBench" | "sofa";
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /**
      * How many sit side by side.
      *
@@ -239,25 +335,48 @@ export namespace AutoMovieArchetypeSeat {
     places: number;
   }
 
+  /**
+   * A seat by its own parts. It has no reference sizes, so each size its parts
+   * need is stated, or taken from {@link REFERENCE} by its author.
+   */
+  export interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the seat has. */
+    form: IForm;
+
+    /**
+     * How many sit side by side on a shared seat.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    places?: number;
+  }
+
   /** The sizes each kind has until its author states others. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = SEAT_REFERENCE;
 
   /**
-   * The parameters every seat shares: its kind and id, and an
-   * override for any of its dimensions, in that dimension's unit. A size only
-   * another kind has is reported, and each one left out is its reference.
+   * The parameters every seat shares: its id, and an override for any of its
+   * dimensions, in that dimension's unit. A size of a part the seat does not
+   * have is reported, and each one a named kind leaves out is its reference.
    */
   interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
-    /** Which seat, which sets its contacts and sizes. */
-    kind: Kind;
-
     /** The empty seat's mass for each of its places, kilograms. */
     mass: number;
 
     /** The model's id, unique in a scene; `seat` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How the pan gives under a sitter, as measured; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
 
     /**
      * A breakaway seat's scene-specific fracture calibration, in joules: a hit
@@ -271,4 +390,7 @@ export namespace AutoMovieArchetypeSeat {
      */
     fractureEnergy?: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

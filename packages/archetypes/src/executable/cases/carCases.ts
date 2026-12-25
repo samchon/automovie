@@ -9,7 +9,7 @@ function sedan(
 ): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`car-sedan-${model}`]: {
-      create: () => AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/carCases.ts", line: 12, column: 21 },  ...CAR_INPUTS.sedan, kind: "sedan", model, seatHeight }, 7),
+      create: () => AutoMovieArchetypeCar.create({ ...CAR_INPUTS.sedan, kind: "sedan", model, seatHeight }, 7),
       promises: [
         {
           name: "the driver's seat stands on its cushion's top",
@@ -45,7 +45,7 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
   ...sedan("camry", 0.405),
   "car-van-transit-l1": {
     create: () =>
-      AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/carCases.ts", line: 48, column: 7 },
+      AutoMovieArchetypeCar.create({
         ...CAR_INPUTS.van,
         kind: "van",
         model: "transitL1",
@@ -68,7 +68,7 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-pickup-ranger-4x2": {
     create: () =>
-      AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/carCases.ts", line: 71, column: 7 },
+      AutoMovieArchetypeCar.create({
         ...CAR_INPUTS.pickup,
         kind: "pickup",
         model: "ranger4x2",

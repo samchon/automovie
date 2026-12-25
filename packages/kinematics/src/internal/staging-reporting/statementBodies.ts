@@ -3,7 +3,9 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 import { frameParts } from "../motion-measuring/frameParts";
 
 /** Numbers of all bodies that a statement names, each once and rising. */
-export function statementBodies({ bodies, coordinates, frames, sets }: IAutoMovieResolvedStatement): readonly number[] {
+export function statementBodies(
+  { bodies, coordinates, frames, sets }: IAutoMovieResolvedStatement,
+): readonly number[] {
   const named: readonly number[] = [
     ...bodies,
     ...coordinates.map(({ body }) => body),

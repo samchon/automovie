@@ -8,9 +8,11 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_BUILD } from "./HAT_BUILD";
+import { HAT_COLORS } from "./HAT_COLORS";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
+import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 
@@ -19,6 +21,9 @@ const DOWN = { x: 0, y: -1, z: 0 } as const;
 /**
  * A knitted beanie standing on its turned-up cuff. The cuff is two layers of
  * the knit, so it stands out from the single layer of the dome above it.
+ *
+ * With its `knit` measured the whole hat is limp: one sheet from the rim to the top, which
+ * carries the layer that is turned up round it.
  */
 export function createBeanie(
   params: AutoMovieArchetypeHat.IBeanie,
@@ -33,7 +38,13 @@ export function createBeanie(
   const inside = difference(dome, thickness);
   const layers = scaled(2, thickness);
   const lip = scaled(build.lip, cuff);
-  const look = { color: "#7a3b3b", surface: "fabric" } as const;
+  const limp: boolean = params.knit !== undefined;
+  /** The turned-up layer alone goes round a limp hat. */
+  const lining = limp ? dome : inside;
+  /** Where the dome begins. */
+  const root = limp ? 0 : cuff;
+  const { hat: color } = { ...HAT_COLORS.beanie, ...params.colors };
+  const look = { color, surface: "fabric" } as const;
   return {
     type: "model",
     location: params.location,
@@ -62,12 +73,12 @@ export function createBeanie(
       }),
       constraints: [
         {
-          terms: { depth: 1, thickness: -6 },
+          terms: { depth: 1, thickness: -4 },
           minimum: 0,
           reason: "The cuff leaves room for a head.",
         },
         {
-          terms: { height: 1, cuffHeight: -1, thickness: -2 },
+          terms: { height: 1, cuffHeight: -1, thickness: -1 },
           minimum: 0,
           reason: "The dome stands above the cuff.",
         },
@@ -84,34 +95,30 @@ export function createBeanie(
             { y: cuff, radius: rim },
           ],
           inner: [
-            { y: 0, radius: inside },
-            { y: cuff, radius: inside },
+            { y: 0, radius: lining },
+            { y: cuff, radius: lining },
           ],
         },
         ...look,
       },
-      /**
-       * @todo Waits for the engine to stretch a closed knitted tube over the body
-       *   that wears it. Then cuff and crown are that knit, with its measured
-       *   stretch, in place of two stiff shells of one size.
-       */
       {
         id: "crown",
         shape: {
           type: "dome",
-          radii: { x: dome, y: difference(height, cuff), z: dome },
+          radii: { x: dome, y: difference(height, root), z: dome },
           wall: thickness,
           latitude: { from: 0, to: 90 },
         },
         ...look,
+        ...sheetOf(params.knit, "y", ["wear"], { carries: ["cuff"] }),
       },
     ],
     connections: [
-      { parent: { part: null, offset: { y: cuff } }, child: { part: "crown" } },
+      { parent: { part: null, offset: { y: root } }, child: { part: "crown" } },
     ],
     sites: touching([
       hatPinch(
-        "hold",
+        "grip",
         {
           part: null,
           offset: { x: scaled(-1, dome), y: lip },
@@ -137,7 +144,7 @@ export function createBeanie(
         },
         layers,
       ),
-      ...hatSeat(inside),
+      ...hatSeat(inside, build.palm),
     ]),
     physics: {
       mass: quantity("mass"),

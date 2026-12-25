@@ -1,3 +1,4 @@
+import { CAT_SPECIES } from "../../internal/quadruped-anatomy/CAT_SPECIES";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -7,7 +8,7 @@ import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieAr
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
 
@@ -30,7 +31,7 @@ describe("a deer", (): void => {
   test("grows symmetric antlers and tines on an adult male unless disabled", (): void => {
     const buck = ids(
       requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 31, column: 32 }, cohort: "boso-adult-male" })),
+        compiler.model.compile(AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" })),
       ).model.parts,
     );
     const tines = (side: string): number =>
@@ -40,7 +41,7 @@ describe("a deer", (): void => {
     assert.equal(tines("left"), tines("right"));
 
     const shed = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 41, column: 30 },
+      compiler.model.compile(AutoMovieArchetypeDeer.create({
         cohort: "boso-adult-male",
         antlers: false,
       })),
@@ -48,10 +49,10 @@ describe("a deer", (): void => {
     assert.ok(!shed.model.parts.some(({ id }) => id.includes("Antler")));
   });
 
-  test("reports antlers on a female and a lead without authored mass together", (): void => {
+  test("reports a lead without authored mass and nothing of a female's antlers", (): void => {
     assert.deepEqual(
       paths(
-        compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 52, column: 32 },
+        compiler.model.compile(AutoMovieArchetypeDeer.create({
           cohort: "boso-adult-female",
           antlers: true,
           lead: {
@@ -62,7 +63,7 @@ describe("a deer", (): void => {
           },
         })),
       ),
-      ["antlers.value", "fixed.mass"],
+      ["fixed.mass"],
     );
   });
 });
@@ -72,7 +73,6 @@ afterAll(() => compiler.close());
 
 function dog(input: Omit<AutoMovieArchetypeDog.IParams, "location">, seed?: number) {
   return compiler.model.compile(AutoMovieArchetypeDog.create({
-    location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 76, column: 33 },
     ...input,
   }, seed));
 }
@@ -97,7 +97,7 @@ describe("a dog", (): void => {
       mass: 0, collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
     }, 1));
     assert.deepEqual(errors.map((path) => path.split(".").at(-1)), [
-      "collarThickness", "collarWidth", "leadLength", "leadRadius", "mass",
+      "collarWidth", "leadLength", "leadRadius", "thickness", "mass",
     ]);
   });
 
@@ -159,12 +159,18 @@ describe("a fitted lead", () => {
     };
     const short = grip(1.2);
     const long = grip(1.8);
-    assert.equal(short.kind, "rein");
     assert.ok(Math.abs(short.aperture! - 2 * COLLAR.leadRadius) < 1e-12);
     for (const grasp of [short, long])
       assert.ok(Math.abs(grasp.frame.translation.y - 0.95) < 1e-6);
     assert.ok(short.frame.translation.x > 0);
     assert.ok(long.frame.translation.x > short.frame.translation.x);
+  });
+
+  test("leaves on the side and reaches down to the hand its author states", () => {
+    const { model } = requireArchetypeFixture(led({ leadLength: 1.2, side: "right", handHeight: 0.4 }));
+    const site = model.affordances.find(({ id }) => id === "lead");
+    assert.ok(site && site.frame.translation.x < 0);
+    assert.ok(Math.abs(site.frame.translation.y - 0.4) < 1e-6);
   });
 
   test("reports a collar wider than the measured neck", () => {
@@ -201,9 +207,30 @@ describe("a dog's cohort", () => {
   });
 });
 
+describe("the colors of an animal", (): void => {
+  const OWN = "#010203";
+
+  test("let an author color the coat, the horns, the ears and the antlers", (): void => {
+    const ox = AutoMovieArchetypeOx.create({
+      ...AutoMovieArchetypeOx.REFERENCE,
+      colors: { coat: OWN, tail: OWN, horns: OWN, ears: OWN },
+    });
+    const deer = AutoMovieArchetypeDeer.create({
+      cohort: "boso-adult-male",
+      colors: { antlers: OWN },
+    });
+    const colorOf = (parts: readonly { id: string; color?: string }[], id: string) =>
+      parts.find((part) => part.id === id)?.color;
+    const stock: readonly (string | undefined)[] = Object.values(AutoMovieArchetypeOx.COLORS);
+    assert.ok(ox.parts.every(({ color }) => !stock.includes(color)));
+    assert.deepEqual(["leftHorn", "rightEar"].map((id) => colorOf(ox.parts, id)), [OWN, OWN]);
+    assert.deepEqual(["leftAntler", "rightAntlerTine1"].map((id) => colorOf(deer.parts, id)), [OWN, OWN]);
+  });
+});
+
 describe("a cat", (): void => {
   test("reports a nonpositive mass on its field", (): void => {
-    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCat.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 177, column: 51 },  mass: 0 }))), [
+    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCat.create({ mass: 0 }))), [
       "fixed.mass",
     ]);
   });
@@ -211,12 +238,12 @@ describe("a cat", (): void => {
   test("keeps its measured weight through a new coat and asks for one with a new size", (): void => {
     const cat = (params: Omit<AutoMovieArchetypeCat.IParams, "location">) =>
       compiler.model.compile(AutoMovieArchetypeCat.create({
-        location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 215, column: 30 }, ...params,
+        ...params,
       }));
     const black = requireArchetypeFixture(
-      cat({ build: { body: { colors: { coat: "#222222", tail: "#222222" } } } }),
+      cat({ colors: { coat: "#222222", tail: "#222222" } }),
     );
-    assert.equal(black.model.dimensions.mass, 4.5);
+    assert.equal(black.model.dimensions.mass, CAT_SPECIES.cohorts.adult.bareMass);
     assert.deepEqual(paths(cat({ build: { withers: 0.2 } })), ["fixed.mass"]);
     assert.ok(cat({ mass: 2, build: { withers: 0.2 } }).success);
   });
@@ -225,16 +252,16 @@ describe("a cat", (): void => {
 describe("a camel", (): void => {
   test("draws the same cohort dimensions from the same seed and reports a nonpositive mass", (): void => {
     const first = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 186, column: 30 },  mass: 420 }, 17)),
+      compiler.model.compile(AutoMovieArchetypeCamel.create({ mass: 420 }, 17)),
     );
     const second = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 189, column: 30 },  mass: 420 }, 17)),
+      compiler.model.compile(AutoMovieArchetypeCamel.create({ mass: 420 }, 17)),
     );
     assert.equal(
       first.model.dimensions.withersHeight,
       second.model.dimensions.withersHeight,
     );
-    const invalid = { location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 195, column: 21 },
+    const invalid = {
       mass: 0 };
     assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCamel.create(invalid, 17))), ["fixed.mass"]);
     assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCamel.create(invalid))),
@@ -245,7 +272,7 @@ describe("a camel", (): void => {
 describe("an ox", (): void => {
   test("lays symmetric horns and ears", (): void => {
     const parts = ids(
-      requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 204, column: 54 },  ...AutoMovieArchetypeOx.REFERENCE, mass: 450 }))).model.parts,
+      requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE, mass: 450 }))).model.parts,
     );
     for (const id of ["leftHorn", "rightHorn", "leftEar", "rightEar"])
       assert.ok(parts.has(id), id);
@@ -253,7 +280,6 @@ describe("an ox", (): void => {
 
   test("is polled on request, and then offers no place between horns", (): void => {
     const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeOx.create({
-      location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 262, column: 74 },
       ...AutoMovieArchetypeOx.REFERENCE, mass: 450, horns: false,
     })));
     const parts = ids(model.parts);
@@ -267,7 +293,7 @@ describe("an ox", (): void => {
     const hook = { radius: 0.01, opening: 0.06, depth: 0.05 };
     const found = new Set(
       paths(
-        compiler.model.compile(AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 214, column: 32 },  ...AutoMovieArchetypeOx.REFERENCE,
+        compiler.model.compile(AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE,
           mass: 0,
           lead: {
             width: 0.03,

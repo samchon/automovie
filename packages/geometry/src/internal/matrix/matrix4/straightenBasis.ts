@@ -5,8 +5,8 @@ import { cross } from "../../vectors/vector3/cross";
 import { dot } from "../../vectors/vector3/dot";
 import { length } from "../../vectors/vector3/length";
 import { normalize } from "../../vectors/vector3/normalize";
-import { alignedBasis } from "./alignedBasis";
 import { BASIS_ROUNDOFF } from "./BASIS_ROUNDOFF";
+import { alignedBasis } from "./alignedBasis";
 
 /**
  * The orthonormal right-handed basis nearest to three unit columns by

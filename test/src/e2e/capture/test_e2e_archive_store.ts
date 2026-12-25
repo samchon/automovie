@@ -2,7 +2,14 @@ import { AutoMovieHostInspect, AutoMovieHostPage } from "@automovie/host";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -19,13 +26,15 @@ import { loadPlainVite } from "./loadPlainVite";
  * 1. A stored archive returns bit for bit. Damaged bytes, an archive that names
  *    another producer, a write from another origin and a malformed name are
  *    refused, and the stored bytes stay.
- * 2. Another producer and another version do not see it.
+ * 2. Another producer does not see it.
  * 3. An entry prepares an archive outside the page. One that throws and one
  *    without the export store nothing.
  * 4. A second server reads what the first one stored, without preparing again.
  */
 export async function test_e2e_archive_store(): Promise<void> {
-  const root: string = await mkdtemp(path.join(os.tmpdir(), "automovie-archive-"));
+  const root: string = await mkdtemp(
+    path.join(os.tmpdir(), "automovie-archive-"),
+  );
   try {
     await writeProduction(root);
     const locate = await AutoMovieHostPage.archiveLocator(root, PRODUCER);
@@ -33,13 +42,20 @@ export async function test_e2e_archive_store(): Promise<void> {
     const identity: string = `sha256:${createHash("sha256")
       .update(JSON.stringify(spec))
       .digest("hex")}`;
-    const prepared: Buffer = createSkinArchiveFixture(identity, 7, "1", { producer: PRODUCER });
-    const file: string = locate("v1", identity.slice("sha256:".length));
+    const prepared: Buffer = createSkinArchiveFixture(identity, 7, {
+      producer: PRODUCER,
+    });
+    const file: string = locate(identity.slice("sha256:".length));
     const request = (origin: string, fields: object): Promise<Response> =>
       fetch(`${origin}/__automovie/archive/${PRODUCER}/prepare`, {
         method: "POST",
         headers: { "Sec-Fetch-Site": "same-origin", Origin: origin },
-        body: JSON.stringify({ version: "v1", identity, entry: "prepare.ts", spec, ...fields }),
+        body: JSON.stringify({
+          identity,
+          entry: "prepare.ts",
+          spec,
+          ...fields,
+        }),
       });
 
     await serve(root, async (origin: string): Promise<void> => {
@@ -47,13 +63,16 @@ export async function test_e2e_archive_store(): Promise<void> {
         "Sec-Fetch-Site": "same-origin", Origin: origin,
       };
       const key: string = randomBytes(32).toString("hex");
-      const address = (producer: string, version: string): string =>
-        `${origin}/__automovie/archive/${producer}/${version}/${key}`;
-      const url: string = address(PRODUCER, "v1");
+      const address = (producer: string): string =>
+        `${origin}/__automovie/archive/${producer}/${key}`;
+      const url: string = address(PRODUCER);
       const bytes = new Uint8Array(
-        createSkinArchiveFixture(`sha256:${key}`, 3, "1", { producer: PRODUCER }),
+        createSkinArchiveFixture(`sha256:${key}`, 3, { producer: PRODUCER }),
       );
-      const put = async (body: Uint8Array<ArrayBuffer>, extra: Record<string, string> = {}): Promise<number> =>
+      const put = async (
+        body: Uint8Array<ArrayBuffer>,
+        extra: Record<string, string> = {},
+      ): Promise<number> =>
         (await fetch(url, { method: "PUT", headers: { ...headers, ...extra }, body })).status;
 
       // 1. What is stored returns, and what is refused changes nothing.
@@ -63,17 +82,16 @@ export async function test_e2e_archive_store(): Promise<void> {
       damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
       assert.equal(await put(damaged), 400);
       assert.equal(await put(new Uint8Array(
-        createSkinArchiveFixture(`sha256:${key}`, 3, "1", { producer: "another" }),
+        createSkinArchiveFixture(`sha256:${key}`, 3, { producer: "another" }),
       )), 400);
       assert.equal(await put(bytes, { Origin: "https://example.org" }), 403);
-      assert.equal((await fetch(address("Not_A_Name", "v1"), { headers })).status, 403);
+      assert.equal((await fetch(address("Not_A_Name"), { headers })).status, 403);
       const stored: Response = await fetch(url, { headers });
       assert.equal(stored.status, 200);
       assert.deepEqual(new Uint8Array(await stored.arrayBuffer()), bytes);
 
-      // 2. The store tells producers and versions apart.
-      assert.equal((await fetch(address("another", "v1"), { headers })).status, 204);
-      assert.equal((await fetch(address(PRODUCER, "v2"), { headers })).status, 204);
+      // 2. The store tells producers apart.
+      assert.equal((await fetch(address("another"), { headers })).status, 204);
 
       // 3. Only an entry that prepares the archive stores one.
       assert.equal((await request(origin, { entry: "empty.ts" })).status, 501);
@@ -94,7 +112,7 @@ export async function test_e2e_archive_store(): Promise<void> {
         identity, bytes: prepared.byteLength, source: "hit",
       });
       const read: Response = await fetch(
-        `${origin}/__automovie/archive/${PRODUCER}/v1/${identity.slice("sha256:".length)}`,
+        `${origin}/__automovie/archive/${PRODUCER}/${identity.slice("sha256:".length)}`,
         { headers: { "Sec-Fetch-Site": "same-origin", Origin: origin } },
       );
       assert.equal(read.status, 200);
@@ -130,7 +148,7 @@ async function writeProduction(root: string): Promise<void> {
       `export function prepareArchive(spec: { fail?: boolean }) {`,
       `  if (spec.fail) throw new Error("invented preparation failed");`,
       `  const identity = "sha256:" + createHash("sha256").update(JSON.stringify(spec)).digest("hex");`,
-      `  return { identity, archive: createSkinArchiveFixture(identity, 7, "1", { producer: "${PRODUCER}" }) };`,
+      `  return { identity, archive: createSkinArchiveFixture(identity, 7, { producer: "${PRODUCER}" }) };`,
       `}`,
       ``,
     ].join("\n"),
@@ -144,13 +162,15 @@ async function serve(
   root: string,
   work: (origin: string) => Promise<void>,
 ): Promise<void> {
-  const page: AutoMovieHostInspect.IServedPage = await AutoMovieHostInspect.servePage({
-    root,
-    module: "subjects.ts",
-    port: null,
-    props: null,
-    vite: loadPlainVite("host"),
-  });
+  const page: AutoMovieHostInspect.IServedPage = await AutoMovieHostInspect.servePage(
+    {
+      root,
+      module: "subjects.ts",
+      port: null,
+      props: null,
+      vite: loadPlainVite("host"),
+    },
+  );
   try {
     await work(new URL(page.url).origin);
   } finally {

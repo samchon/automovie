@@ -6,10 +6,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { columnDensity } from "../vessel-contents/columnDensity";
+import { contentsOf } from "../vessel-contents/contentsOf";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
+import { FEEDING_BOTTLE_COLORS } from "./FEEDING_BOTTLE_COLORS";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
-
-type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;
 
 /** A hollow round plastic bottle, with milk in it or empty, under a hollow teat. */
 export function createFeedingBottleArchetype(
@@ -19,8 +20,10 @@ export function createFeedingBottleArchetype(
   AutoMovieArchetypeFeedingBottle.Affordance,
   Dimension
 > {
-  const { location, id, build: made, milk, ...fixed } = params;
+  const { location, id, build: made, colors: chosen, milk: poured, ...fixed } = params;
+  const milk = poured?.level === 0 ? undefined : poured;
   const build = { ...FEEDING_BOTTLE_BUILD, ...made };
+  const colors = { ...FEEDING_BOTTLE_COLORS, ...chosen };
   const { wall, neck, teat } = build;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
@@ -30,9 +33,28 @@ export function createFeedingBottleArchetype(
   const barrel = difference<Dimension>(height, teatLength);
   const outer = scaled<Dimension>(0.5, diameter);
   const inner = difference<Dimension>(outer, wall);
-  const teatRadius = scaled<Dimension>(0.5, quantity<Dimension>("teatDiameter"));
+  const teatRadius = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("teatDiameter"),
+  );
   const mouth = scaled(neck, teatRadius);
   const rest = difference<Dimension>(mass, teatMass);
+  const hollow = difference<Dimension>(barrel, 4 * wall);
+  const contents =
+    milk === undefined
+      ? null
+      : contentsOf<Dimension>({
+          id: "milkRoom",
+          shape: { type: "cylinder", radius: inner, height: hollow },
+          color: colors.milk,
+          on: { part: "barrel", align: { y: "min" }, offset: { y: 2 * wall } },
+          share: milk.level,
+          density: columnDensity<Dimension>(
+            quantity<Dimension>("milkMass"),
+            inner,
+            scaled<Dimension>(milk.level, hollow),
+          ),
+        });
   const span = authoredLimit<Dimension>(
     "m",
     "Measured span of the assembled bottle.",
@@ -97,32 +119,14 @@ export function createFeedingBottleArchetype(
             { y: barrel, outer, inner: mouth },
           ],
         },
-        color: build.barrelColor,
+        color: colors.barrel,
         opacity: build.barrelOpacity,
         mass:
           milk === undefined
             ? rest
             : difference(rest, quantity<Dimension>("milkMass")),
       },
-      ...(milk === undefined
-        ? []
-        : [
-            // @todo No engine function lets a liquid flow in a tilted vessel or
-            // leave through the teat. The solid charge stands still until then.
-            {
-              id: "milk",
-              shape: {
-                type: "cylinder" as const,
-                radius: inner,
-                height: scaled<Dimension>(
-                  milk.level,
-                  difference(barrel, 4 * wall),
-                ),
-              },
-              color: build.milkColor,
-              mass: quantity<Dimension>("milkMass"),
-            },
-          ]),
+      ...(contents?.parts ?? []),
       {
         id: "teat",
         shape: {
@@ -141,49 +145,44 @@ export function createFeedingBottleArchetype(
             },
           ],
         },
-        color: build.teatColor,
+        color: colors.teat,
         mass: teatMass,
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: "barrel", align: { y: "min" } } },
-      ...(milk === undefined
-        ? []
-        : [
-            {
-              parent: {
-                part: "barrel",
-                align: { y: "min" as const },
-                offset: { y: 2 * wall },
-              },
-              child: { part: "milk", align: { y: "min" as const } },
-            },
-          ]),
+      ...(contents?.connections ?? []),
       {
         parent: { part: "barrel", align: { y: "max" } },
         child: { part: "teat", align: { y: "min" } },
       },
     ],
+    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: barrel,
       },
       {
         id: "teat",
-        kind: "socket",
         at: { part: "teat", align: { y: "max" } },
       },
     ]),
-    physics: { mass, material: "plastic" },
+    physics: {
+      mass:
+        milk === undefined
+          ? mass
+          : difference(mass, quantity<Dimension>("milkMass")),
+      material: "plastic",
+    },
   };
 }
+
+type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;

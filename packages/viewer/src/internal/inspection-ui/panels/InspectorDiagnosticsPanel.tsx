@@ -3,10 +3,10 @@ import { useMemo, type ChangeEvent, type JSX } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
+import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
-import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
 import { groupInspectorIncidents } from "../../inspection/groupInspectorIncidents";
 import { showInspectorFinding } from "../../inspection/showInspectorFinding";
 import { InspectorRows } from "../InspectorRows";
@@ -44,7 +44,9 @@ export function InspectorDiagnosticsPanel(
     useInspectorReport(reports, INSPECTOR_REPORTS.incidents);
   const rows: IRow[] = useMemo(
     (): IRow[] =>
-      groupInspectorIncidents(incidents).flatMap((group: IInspectorIncidentGroup): IRow[] => [
+      groupInspectorIncidents(incidents).flatMap((
+        group: IInspectorIncidentGroup,
+      ): IRow[] => [
         { kind: "finding", id: group.id, group },
         ...group.visits.map(
           (visit: IInspectorIncidentGroup.IVisit): IRow => ({

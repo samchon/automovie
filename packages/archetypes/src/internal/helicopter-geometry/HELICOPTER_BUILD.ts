@@ -3,8 +3,8 @@ import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/Aut
 /**
  * The build of a light helicopter with two rows of two seats.
  *
- * How far the blades turn is the Robinson R44 II's. Everything else is authored
- * and was not measured, the gearing too.
+ * How far the blades turn is the Robinson R44 II's. Everything else is an
+ * estimate that an author can state over, the gearing too.
  *
  * @reference EASA, type-certificate data sheet EASA.IM.R.121, issue 07, model
  *   R44 II, https://www.easa.europa.eu/en/downloads/7929/en: section III.20,
@@ -15,10 +15,12 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
   mainRotor: { blades: 2, pitch: 12.5 },
   tailRotor: { blades: 2, left: 19, right: 16, gearing: 5.95, shaft: 0.03 },
   trailing: 0.002,
+  thickest: 0.25,
   engine: 0.75,
   skin: 0.03,
   glass: 0.005,
   waist: 0.45,
+  crossTube: 4,
   door: {
     ahead: 0.05,
     front: 0.8,
@@ -59,14 +61,17 @@ export const HELICOPTER_BUILD: AutoMovieArchetypeHelicopter.IBuild = {
     length: 0.45,
     grip: 0.13,
     radius: 0.014,
+    rod: 0.0098,
     raise: 25,
   },
-  pedals: { ahead: 0.5, height: 0.25, apart: 0.18, width: 0.09, tall: 0.16, travel: 0.07 },
+  pedals: {
+    ahead: 0.5,
+    height: 0.25,
+    apart: 0.18,
+    width: 0.09,
+    tall: 0.16,
+    thickness: 0.018,
+    travel: 0.07,
+  },
   console: { ahead: 0.4, width: 0.2, height: 0.6, depth: 0.12, base: 0.11 },
-  bodyColor: "#efeee9",
-  trimColor: "#8e8f8b",
-  bladeColor: "#34363a",
-  glassColor: "#a9c4d6",
-  seatColor: "#7d7468",
-  controlColor: "#26282b",
 };

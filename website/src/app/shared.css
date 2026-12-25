@@ -1,5 +1,5 @@
 /* The interface pieces every page shares: buttons, text links, section
-   titles, the copyable command, the rise of revealed blocks and the page for
+   titles, the breadcrumb, the copyable command, the rise of revealed blocks and the page for
    a missing address. DESIGN.md states the visual system. */
 
 /* Shared pieces */
@@ -56,10 +56,7 @@
 .am-button:focus-visible,
 .am-text-link:focus-visible,
 .am-command button:focus-visible,
-.am-rail a:focus-visible,
-.am-library-links a:focus-visible,
-.am-graph-switch:focus-visible,
-.am-figure-canvas-toggle:focus-visible {
+.am-graph-switch:focus-visible {
   outline: 2px solid var(--am-focus);
   outline-offset: 2px;
 }
@@ -165,4 +162,31 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+/* Text for a screen reader alone */
+.am-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The way back above a page's heading */
+.am-crumbs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  color: var(--am-fg-muted);
+  font-size: 0.875rem;
+}
+
+.am-crumbs a {
+  color: inherit;
+}
+
+.am-crumbs a:hover {
+  color: var(--am-fg);
 }

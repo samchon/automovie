@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { cutLength } from "./cutLength";
 import { cutStation } from "./cutStation";
@@ -25,11 +28,18 @@ export function cutNearest(
       const x: number = b.x - a.x;
       const y: number = b.y - a.y;
       const chord: number = Math.hypot(x, y);
-      const t: number = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (chord * chord)));
+      const t: number = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (chord * chord)),
+      );
       const gap: number = Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t);
       if (gap < nearest.gap) {
         const at: number = distance + chord * t;
-        const share: number = at <= 2 * near ? 0 : length - at <= 2 * near ? 1 : at / length;
+        const share: number = at <= 2 * near
+          ? 0
+          : length - at <= 2 * near
+            ? 1
+            : at / length;
         nearest = { gap, run: edge.id, share, place: share === 0 ? edge.points[0]!
           : share === 1 ? edge.points[edge.points.length - 1]! : cutStation(edge.points, share * length) };
       }

@@ -1,14 +1,14 @@
 /**
- * Share the existing head and jaw mass without borrowing from the neck.
+ * Divide the weight that the head and the jaw hold in a row between them.
  *
- * Like splitHumanFaceUnitJaw, retain every unrelated influence. If adding
- * the second bone would need a fifth slot, keep the original split.
+ * Every other influence stays. Where the row has no slot left for the second of the two, its
+ * lightest other influence gives way, and the head takes its weight.
  *
  * @param head Head palette index.
  * @param jaw Jaw palette index.
- * @param indices Four palette entries per vertex, rewritten in place.
+ * @param indices Palette entries per vertex, `stride` of them, rewritten in place.
  * @param weights Their weights, rewritten in place.
- * @returns The writer, reporting the stored jaw weight for inverse skinning.
+ * @returns The writer, which takes a vertex and the jaw's weight and gives the stored one.
  */
 export function prepareHumanJawRedistribution(
   head: number,
@@ -21,6 +21,7 @@ export function prepareHumanJawRedistribution(
     let fixed: number = -1;
     let moving: number = -1;
     let empty: number = -1;
+    let lightest: number = -1;
     let merged: boolean = false;
     const start: number = stride * vertex;
     for (let k: number = start; k < start + stride; ++k) {
@@ -29,7 +30,10 @@ export function prepareHumanJawRedistribution(
         continue;
       }
       const bone: number = indices[k]!;
-      if (bone !== head && bone !== jaw) continue;
+      if (bone !== head && bone !== jaw) {
+        if (lightest < 0 || weights[k]! <= weights[lightest]!) lightest = k;
+        continue;
+      }
       const slot: number = bone === head ? fixed : moving;
       if (slot >= 0) {
         // A padded primary slot may carry the normalization remainder.
@@ -44,12 +48,12 @@ export function prepareHumanJawRedistribution(
     const total: number = prior + (fixed < 0 ? 0 : weights[fixed]!);
     const value: number = Math.max(0, Math.min(share, total));
     if (value !== prior) {
-      if (fixed < 0) fixed = empty;
-      if (moving < 0) moving = empty;
-      if (fixed < 0 || moving < 0) return prior;
+      const freed: number = empty < 0 && (fixed < 0 || moving < 0) ? weights[lightest]! : 0;
+      if (fixed < 0) fixed = empty < 0 ? lightest : empty;
+      if (moving < 0) moving = empty < 0 ? lightest : empty;
       const first: number = Math.min(fixed, moving);
       const last: number = Math.max(fixed, moving);
-      const remaining: number = total - value;
+      const remaining: number = total + freed - value;
       const heavy: boolean = value > remaining;
       indices[first] = heavy ? jaw : head;
       indices[last] = heavy ? head : jaw;

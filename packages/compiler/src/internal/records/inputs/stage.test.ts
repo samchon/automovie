@@ -1,9 +1,16 @@
-import type { IAutoMovieMotionDefinition, IAutoMovieScene, IAutoMovieSuppliedModel } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieScene,
+  IAutoMovieSequence,
+  IAutoMovieSuppliedModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
+import { stillBall } from "../../test/stillFilm";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
@@ -11,24 +18,26 @@ import { collectionKey } from "./collectionKey";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
 
-const program: IAutoMovieMotionDefinition = {
-  type: "program", id: "one", location: { file: "a", line: 1, column: 1 },
-  parameters: [], commands: [], outputs: [],
+const location: IAutoMovieCompilerLocation = { file: "a", line: 1, column: 1 };
+const sequence: IAutoMovieSequence = {
+  type: "sequence", id: "one", name: null, location,
+  rate: { numerator: 24, denominator: 1 }, entries: [],
 };
 
 test("a declared and a supplied model cannot share an id, and a function is refused at its place", (): void => {
   const supplied: IAutoMovieSuppliedModel = {
     type: "supplied-model", id: "box", location: { file: "rig.ts", line: 2, column: 1 },
     source: { type: "rig", entity: {
-      profile: null, rig: { id: "box", bones: [] }, bodies: [], sites: [], slots: [], effectors: [],
+      root: { id: "root", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      joints: [], bodies: [], sites: [],
     } },
   };
-  const duplicate: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box(), supplied], 2);
+  const duplicate: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...box(), location: { file: "box.ts", line: 1, column: 1 } }, supplied], 2);
   assert.ok(!duplicate.success);
   assert.equal(duplicate.errors[0]!.kind, "duplicate");
   assert.deepEqual(duplicate.errors[0]!.sources.map((source) => source.file), ["box.ts", "rig.ts"]);
-  const invalid: IAutoMovieMotionDefinition & { payload: { build(): number } } = {
-    ...program, payload: { build: (): number => 1 },
+  const invalid: IAutoMovieSequence & { payload: { build(): number } } = {
+    ...sequence, payload: { build: (): number => 1 },
   };
   const refused: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [invalid], 2);
   assert.ok(!refused.success);
@@ -41,7 +50,7 @@ test("buffers are copied and map keys are ordered without a change of what was h
   const shared: Uint8Array = new Uint8Array(new SharedArrayBuffer(2));
   shared.set([4, 5]);
   const payload: Map<number, Uint8Array> = new Map([[10, bytes], [2, bytes.subarray(1)], [3, shared]]);
-  const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
+  const input: IAutoMovieSequence & { payload: typeof payload } = { ...sequence, payload };
   const accepted: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [input], 2);
   assert.ok(accepted.success);
   bytes.fill(0);
@@ -57,60 +66,126 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
+test("a declaration of a kind that nobody registered is told, and the others come in", (): void => {
+  const stranger = { ...sequence, type: "orchard", id: "plums" } as unknown as IAutoMovieSequence;
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [stranger, box()], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path }) => [kind, path]), [["unsupported", "$[0].type"]]);
+  assert.deepEqual([...taken.value.roots.values()].map(({ node }) => node.id), ["box"]);
+});
+
 test.each([
   { keys: [["a", 1], ["a", 1]], kind: "duplicate", index: 1 },
   { keys: [{ id: 1 }, { id: 2 }], kind: "unsupported", index: 0 },
 ])("$kind map keys are refused when they come in", ({ keys, kind, index }): void => {
   const payload: Map<unknown, number> = new Map();
   for (const key of keys) payload.set(key, payload.size);
-  const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
+  const input: IAutoMovieSequence & { payload: typeof payload } = { ...sequence, payload };
   const result: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [input], 2);
   assert.ok(!result.success);
   assert.equal(result.errors[0]!.kind, kind);
   assert.deepEqual(result.errors[0]!.segments, [0, "payload", index]);
-  assert.deepEqual(result.errors[0]!.sources, [program.location]);
+  assert.deepEqual(result.errors[0]!.sources, [sequence.location]);
 });
 
 test("what is wrong with one declaration is told and takes nothing from the others", (): void => {
-  const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
+  const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
   assert.ok(first.success);
   const original: IForest = first.value;
   const rejected: ReturnType<typeof stage> = stage(original, {
-    add: [{ ...program, location: { ...program.location, line: 2 } }],
-    update: [{ ...program, id: "unknown" }],
-    remove: [program],
+    add: [{ ...sequence, location: { ...location, line: 2 } }],
+    update: [{ ...sequence, id: "unknown" }],
+    remove: [sequence],
   }, 3);
   assert.ok(!rejected.success);
   assert.deepEqual(rejected.errors.map((error) => error.kind), ["duplicate", "reference", "duplicate"]);
   assert.deepEqual(rejected.errors[0]!.sources.map((source) => source.line), [1, 2]);
   assert.equal(rejected.value, original);
   assert.equal(stage(original, {}, 3).value, original);
-  assert.equal(stage(original, [program], 3).value, original);
+  assert.equal(stage(original, [sequence], 3).value, original);
   assert.equal(stage(original, [], 3).value.roots.size, 0);
   const misplaced: ReturnType<typeof stage> = stage(original, {
-    update: [{ ...program, location: { file: "bad", line: 0, column: 1 } }],
+    update: [{ ...sequence, location: { file: "bad", line: 0, column: 1 } }],
   }, 3);
   assert.ok(!misplaced.success);
   assert.equal(misplaced.errors[0]!.path, "$.update[0].location");
-  assert.equal(misplaced.value, original);
+  // A position is no content, so the declaration comes in without it.
+  assert.deepEqual([...misplaced.value.roots.values()].map(({ node }) => [node.id, node.sources]), [["one", []]]);
 
-  const broken: IAutoMovieMotionDefinition = { ...program, location: { file: "bad", line: 0, column: 1 } };
-  const partly: ReturnType<typeof stage> = stage(original, [{ ...program, id: "zero" }, broken, { ...broken, id: "new" }, box()], 3);
+  const broken: IAutoMovieSequence & { payload(): number } = { ...sequence, payload: (): number => 1 };
+  const partly: ReturnType<typeof stage> = stage(original, [{ ...sequence, id: "zero" }, broken, { ...broken, id: "new" }, box()], 3);
   assert.ok(!partly.success);
   assert.equal(partly.errors.length, 2);
   // The former one stays in its place, and one that was never sound is left out.
   const kept: readonly IRoot[] = [...partly.value.roots.values()];
   assert.deepEqual(kept.map(({ node }) => node.id), ["zero", "one", "box"]);
   assert.equal(kept[1], [...original.roots.values()][0]);
-  const mixed: ReturnType<typeof stage> = stage(original, { add: [box()], update: [{ ...program, id: "unknown" }], remove: [program] }, 3);
+  const mixed: ReturnType<typeof stage> = stage(original, { add: [box()], update: [{ ...sequence, id: "unknown" }], remove: [sequence] }, 3);
   assert.ok(!mixed.success);
   assert.deepEqual([...mixed.value.roots.values()].map(({ node }) => node.id), ["box"]);
 });
 
+test("a declaration without a source position is kept with all that is declared in it, and what is wrong names it by its path", (): void => {
+  const inner: IAutoMovieScene = {
+    type: "scene", id: "yard", name: null, environment: null, staging: stillBall("act"),
+  };
+  const user: IAutoMovieScene = {
+    type: "scene", id: "copy", name: null, environment: null,
+    staging: { type: "reference", id: "act", target: "staging", scope: [{ type: "scene", id: "yard" }] },
+  };
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [inner, user], 2);
+  assert.ok(taken.success);
+  const [yard, copy]: readonly IRoot[] = [...taken.value.roots.values()];
+  assert.deepEqual(yard!.node.sources, []);
+  assert.deepEqual(yard!.children.map(({ type, id }) => [type, id]), [["rig", "ball"], ["staging", "act"]]);
+  // The owners that a reference names are no declarations.
+  assert.deepEqual(copy!.children, []);
+
+  const twice: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [inner, inner], 2);
+  assert.ok(!twice.success);
+  assert.deepEqual(twice.errors.map(({ kind, path, sources }) => [kind, path, sources]), [["duplicate", "$[1].id", []]]);
+});
+
+test("a light set that repeats an id is told at both places, and its environment comes in", (): void => {
+  const dusk = (line: number): object => ({ id: "dusk", lights: [], location: { ...location, line } });
+  const yard = {
+    type: "environment", id: "yard", location, entries: [], lightSets: [dusk(2), dusk(3)],
+  } as object as IAutoMovieEnvironmentDeclaration;
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path, sources }) => [kind, path, sources.map(({ line }) => line)]),
+    [["duplicate", "$[0].lightSets[1].id", [2, 3]]]);
+  assert.deepEqual([...taken.value.roots.values()].map(({ node }) => node.id), ["yard"]);
+});
+
+test("entries of an environment share an id only as options that exclude each other", (): void => {
+  const stop = (option?: string): object => ({ type: "place", id: "stop", ...(option && { when: { axis: "line", option } }) });
+  const kindsOf = (...entries: readonly object[]): readonly string[] => {
+    const yard = { type: "environment", id: "yard", location, entries } as object as IAutoMovieEnvironmentDeclaration;
+    const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+    return taken.success ? [] : taken.errors.map(({ kind }) => kind);
+  };
+  assert.deepEqual(kindsOf(stop("tram"), stop("taxi")), []);
+  assert.deepEqual(kindsOf(stop("tram"), stop("taxi"), stop("tram")), ["duplicate"]);
+  assert.deepEqual(kindsOf(stop(), stop("taxi")), ["duplicate"]);
+  assert.deepEqual(kindsOf({ id: "stop" }), ["range"]);
+});
+
+test("a row without an id or a kind is told and left out by itself", (): void => {
+  const yard = {
+    type: "environment", id: "yard", location, entries: [{ type: "place" }, { type: "place", id: "stop" }, { id: "gate" }],
+  } as object as IAutoMovieEnvironmentDeclaration;
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path }) => [kind, path]), [["range", "$[0].entries[0].id"], ["range", "$[0].entries[2].type"]]);
+  const entries = [...taken.value.roots.values()][0]!.node.data.entries as readonly { readonly id: string }[];
+  assert.deepEqual(entries.map(({ id }) => id), ["stop"]);
+});
+
 test("a moved line is an edit, and the fields keep their objects", (): void => {
-  const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [program], 2);
+  const first: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
   assert.ok(first.success);
-  const moved: ReturnType<typeof stage> = stage(first.value, [{ ...program, location: { ...program.location, line: 8 } }], 3);
+  const moved: ReturnType<typeof stage> = stage(first.value, [{ ...sequence, location: { ...location, line: 8 } }], 3);
   assert.ok(moved.success);
   assert.notEqual(moved.value, first.value);
   const [before, after]: readonly IMember[] = [first.value, moved.value].map((forest) => [...forest.roots.values()][0]!.node);
@@ -121,21 +196,20 @@ test("a moved line is an edit, and the fields keep their objects", (): void => {
 test("edits and a replacement of everything give the same order of roots and children", (): void => {
   function scene(id: string): IAutoMovieScene {
     return {
-      type: "scene", id, name: null, location: program.location,
-      performance: { type: "performance", id: "act", performers: [], location: program.location },
+      type: "scene", id, name: null, location, environment: null, staging: { ...stillBall("act"), location },
     };
   }
   const east: IAutoMovieScene = scene("east/1");
   const west: IAutoMovieScene = scene("west");
-  const start: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [east, west, program], 2);
+  const start: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [east, west, sequence], 2);
   assert.ok(start.success);
   const next: IAutoMovieScene = { ...east, name: "East" };
   const last: IAutoMovieScene = scene("third");
-  const edited: ReturnType<typeof stage> = stage(start.value, { update: [next], remove: [program], add: [last] }, 3);
+  const edited: ReturnType<typeof stage> = stage(start.value, { update: [next], remove: [sequence], add: [last] }, 3);
   assert.ok(edited.success);
   assert.equal(stage(edited.value, [next, west, last], 4).value, edited.value);
   const [before, after]: readonly (IMember | undefined)[] = [start.value, edited.value]
-    .map((forest) => forest.collections.get(collectionKey("performance", [east]))?.members.get("act"));
-  assert.equal(after?.fields.get("performers"), before?.fields.get("performers"));
-  assert.equal(edited.value.collections.get(collectionKey("performance", [west]))?.members.size, 1);
+    .map((forest) => forest.collections.get(collectionKey("staging", [east]))?.members.get("act"));
+  assert.equal(after?.fields.get("bodies"), before?.fields.get("bodies"));
+  assert.equal(edited.value.collections.get(collectionKey("staging", [west]))?.members.size, 1);
 });

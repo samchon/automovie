@@ -1,15 +1,17 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { GROUND_TOP } from "./GROUND_TOP";
 
 /** A person who lies on the back from the first second on. */
 export namespace liesOnBack {
@@ -25,7 +27,7 @@ export namespace liesOnBack {
   }
 
   /** What lies bears the body to the end of the staging: the act `<person> lies`. */
-  export function stays(person: string, on: IAutoMovieFrameReference = onPart("ground", "top")): IAutoMovieStagingGroup {
+  export function stays(person: string, on: IAutoMovieFrameReference = GROUND_TOP): IAutoMovieStagingGroup {
     const bears = (end: string) => ({ a: on, b: onPart(person, end), hold: { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN } });
     return AutoMovieMotionContact.bear({
       id: `${person} lies`, location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
@@ -35,5 +37,4 @@ export namespace liesOnBack {
 
   /** Metres from the joint of the hips down to what the back lies on. It is chosen. */
   const DEEP: number = 0.11;
-  const OPEN = { type: "open" } as const;
 }

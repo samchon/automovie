@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { applySceneDeliveryCrop } from "./applySceneDeliveryCrop";
 
 function camera(): THREE.PerspectiveCamera {
@@ -44,6 +45,15 @@ describe("applySceneDeliveryCrop", (): void => {
       applySceneDeliveryCrop(cleared, crop);
       assert.equal(cleared.view?.enabled ?? false, false);
     }
+  });
+
+  test("cuts a crop that reaches past the gate and says so until another one is applied", (): void => {
+    const cut: THREE.PerspectiveCamera = camera();
+    applySceneDeliveryCrop(cut, { left: 0.5, top: -1, right: 2, bottom: 1 });
+    assert.deepEqual([cut.view?.offsetX, cut.view?.offsetY, cut.view?.width, cut.view?.height], [1, 0, 1, 1]);
+    assert.deepEqual(readDrawFaults(cut).map(({ code }) => code), ["crop-past-gate"]);
+    applySceneDeliveryCrop(cut, { left: 0.5, top: 0, right: 1, bottom: 1 });
+    assert.deepEqual(readDrawFaults(cut), []);
   });
 
   test("refuses a crop the engine does not admit and leaves the camera unchanged", (): void => {

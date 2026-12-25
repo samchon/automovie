@@ -20,7 +20,11 @@ export function validateRecoveryPhotoSharing(
   spec: IRecoveryPhotoSharingSpec,
 ): IAutoMovieResult<IRecoveryPhotoSharing, IAutoMovieRecoveryError.IAdmission, null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  const axes: readonly ["persons", "frames", "views"] = ["persons", "frames", "views"];
+  const axes: readonly ["persons", "frames", "views"] = [
+    "persons",
+    "frames",
+    "views",
+  ];
   for (const axis of axes)
     if (!Number.isSafeInteger(spec[axis]) || spec[axis] < 1)
       errors.push(...refuseRecoveryAdmission(
@@ -51,9 +55,15 @@ export function validateRecoveryPhotoSharing(
         success: true,
         value: {
           counts,
-          blockOf(kind: string, person: number, frame: number, view: number): number {
+          blockOf(
+            kind: string,
+            person: number,
+            frame: number,
+            view: number,
+          ): number {
             const shape: readonly [number, number, number] | undefined = spec.blocks[kind];
-            if (shape === undefined) throw new RangeError(`No unknown blocks are named "${kind}".`);
+            if (shape === undefined)
+              throw new RangeError(`No unknown blocks are named "${kind}".`);
             return (
               ((shape[0] === 1 ? 0 : person) * shape[1] + (shape[1] === 1 ? 0 : frame)) * shape[2] +
               (shape[2] === 1 ? 0 : view)

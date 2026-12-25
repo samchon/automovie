@@ -40,7 +40,10 @@ export function calibrateRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.multiply(fundamental, first.matrix),
   );
   const factors: IAutoMovieSingularDecomposition =
-    decomposeRecoveryMatrix([raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)], maxSweeps);
+    decomposeRecoveryMatrix(
+      [raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)],
+      maxSweeps,
+    );
   const largest: number = factors.singularValues[0]!;
   const ratio: number = factors.singularValues[1]! / largest;
   if (largest === 0 || ratio <= factors.relativeNullCutoff)

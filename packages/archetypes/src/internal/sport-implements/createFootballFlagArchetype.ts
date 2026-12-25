@@ -1,15 +1,24 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { withReference } from "../authored-measures/withReference";
 import { FOOTBALL_FLAG_BANDS } from "./FOOTBALL_FLAG_BANDS";
-import { FOOTBALL_FLAG_LENGTH } from "./FOOTBALL_FLAG_LENGTH";
-import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
-import { FOOTBALL_FLAG_WIDTH } from "./FOOTBALL_FLAG_WIDTH";
 import { declareFootballFlag } from "./declareFootballFlag";
 
-type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
+const { INCH } = AutoMovieArchetypeUnits;
+
+/**
+ * What a flag measures where its author says nothing, metres and degrees: the
+ * middle of what the rules allow, and an estimated fold.
+ */
+const REFERENCE = {
+  length: 15.5 * INCH,
+  width: 1.9 * INCH,
+  thickness: 0.06 * INCH,
+  fold: 80,
+} as const;
 
 /** Declare one flag of a flag football belt. */
 export function createFootballFlagArchetype(
@@ -27,18 +36,12 @@ export function createFootballFlagArchetype(
     mass: "kg",
   } as const;
   return declareFootballFlag(
-    takeStatedSizes<Dimension>({
+    withReference<Dimension>({
       family: "footballFlag",
       units,
       seed,
       bands: FOOTBALL_FLAG_BANDS,
-      fixed: {
-        length: params.length ?? FOOTBALL_FLAG_LENGTH,
-        width: params.width ?? FOOTBALL_FLAG_WIDTH,
-        thickness: params.thickness ?? FOOTBALL_FLAG_THICKNESS,
-        fold: params.fold ?? 80,
-        mass: params.mass,
-      },
+      fixed: params,
       limits: {
         ...authoredLimits<Dimension>(units, { mass: "Weigh the flag." }),
         fold: {
@@ -49,7 +52,9 @@ export function createFootballFlagArchetype(
           source: "A strip folds back on itself at most.",
         },
       },
-    }),
+    }, REFERENCE),
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeFootballFlag.Dimension;

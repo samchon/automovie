@@ -70,7 +70,13 @@ export namespace PhotoDetector {
     set: IPhotoModelSet = PHOTO_MODEL_SET,
     backend: PhotoDetectorBackend = "cpu",
   ): Promise<IPhotoSegmentation> {
-    return runPhotoSegmentWorker(frame, models, findPhotoSegmenter(set, id), backend, signal);
+    return runPhotoSegmentWorker(
+      frame,
+      models,
+      findPhotoSegmenter(set, id),
+      backend,
+      signal,
+    );
   }
 
   /**

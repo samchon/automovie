@@ -4,8 +4,9 @@ import type { IAutoMovieVector2 } from "./IAutoMovieVector2";
  * One authored outer contour with optional holes in a common local XY metre
  * frame.
  *
- * Use finite simple rings with nonzero area, contours separated from one
- * another and no duplicated closing point. Winding may be selected
+ * Use finite simple rings with nonzero area, contours that neither cross nor
+ * share a side, and no duplicated closing point. Two contours may touch in one
+ * point as long as the region still hangs together. Winding may be selected
  * independently for each input ring.
  */
 export interface IAutoMoviePlanarRegion {
@@ -18,7 +19,7 @@ export interface IAutoMoviePlanarRegion {
   outer: readonly IAutoMovieVector2[];
 
   /**
-   * Borrowed hole rings in declaration order, disjoint and strictly within the
+   * Borrowed hole rings in declaration order, beside each other and within the
    * outer ring. Omission or an empty list describes no voids.
    */
   holes?: readonly (readonly IAutoMovieVector2[])[] | undefined;

@@ -7,6 +7,8 @@ import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrum
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -14,11 +16,8 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { MOUSE_BUILD } from "./MOUSE_BUILD";
+import { MOUSE_COLORS } from "./MOUSE_COLORS";
 import { MOUSE_UNITS } from "./MOUSE_UNITS";
-
-type Dimension = AutoMovieArchetypeComputerMouse.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 
 /** A mouse whose buttons and wheel point `+Z`, or the flat pad it slides on. */
 export function createMouseArchetype(
@@ -32,16 +31,17 @@ export function createMouseArchetype(
     heel,
     plates,
     nose,
+    flank,
+    hold,
+    palm,
+    slide,
     wheel,
     corner,
-    padColor,
-    bodyColor,
-    buttonColor,
-    wheelColor,
   } = {
     ...MOUSE_BUILD,
     ...params.build,
   };
+  const colors = { ...MOUSE_COLORS, ...params.colors };
   const { thickness, finger } = plates;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
@@ -78,7 +78,7 @@ export function createMouseArchetype(
         reason: "A click is shorter than the button plate is thick.",
       },
       {
-        terms: { width: 0.3, wheelWidth: -1 },
+        terms: { width: finger.across, wheelWidth: -wheel.slot / 2 },
         minimum: 0,
         reason: "The wheel leaves a button on each side of it.",
       },
@@ -101,7 +101,7 @@ export function createMouseArchetype(
           "pad",
           roundedOutline(padWidth, padDepth, scaled(corner, padDepth)),
           padThickness,
-          padColor,
+          colors.pad,
         ),
       ],
       connections: [
@@ -110,8 +110,6 @@ export function createMouseArchetype(
       sites: touching([
         {
           id: "padSurface",
-          kind: "surface",
-          direction: "normal",
           at: {
             part: "pad",
             align: { z: "min" },
@@ -176,16 +174,16 @@ export function createMouseArchetype(
         shape: {
           type: "loft",
           outer: shell.map(({ z, side, top, height: share }) => {
-            const flank = [
-              { x: 0.88 * side, y: 0 },
-              { x: side, y: 0.3 },
-              { x: 0.97 * side, y: 0.65 },
-              { x: 0.3 * side + 0.7 * top, y: 0.9 },
+            const right = [
+              ...flank.map((at) => ({
+                x: at.side * side + at.top * top,
+                y: at.height,
+              })),
               { x: top, y: 1 },
             ];
             return [
-              ...flank,
-              ...flank.map(({ x, y }) => ({ x: -x, y })).reverse(),
+              ...right,
+              ...right.map(({ x, y }) => ({ x: -x, y })).reverse(),
             ].map(
               ({ x, y }): Point => ({
                 x: across(x),
@@ -195,7 +193,7 @@ export function createMouseArchetype(
             );
           }),
         },
-        color: bodyColor,
+        color: colors.body,
       },
       ...(["left", "right"] as const).map((side) => ({
         id: `${side}ButtonPlate`,
@@ -205,9 +203,9 @@ export function createMouseArchetype(
             plateSection(side === "left" ? 1 : -1, end),
           ),
         },
-        color: buttonColor,
+        color: colors.button,
       })),
-      roundPart("wheelRim", wheelRadius, wheelWidth, wheelColor),
+      roundPart("wheelRim", wheelRadius, wheelWidth, colors.wheel),
     ],
     connections: [
       {
@@ -225,7 +223,9 @@ export function createMouseArchetype(
     joints: [
       ...(["left", "right"] as const).map((side) => ({
         id: `${side}Button` as const,
-        kind: "button" as const,
+        kind: "slider" as const,
+        axis: PRESSED,
+        label: "button",
         at: {
           ...onTop(
             `${side}ButtonPlate`,
@@ -240,7 +240,8 @@ export function createMouseArchetype(
       })),
       {
         id: "scrollWheel",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: "wheelRim",
           align: { y: "center" },
@@ -254,40 +255,39 @@ export function createMouseArchetype(
     ],
     sites: touching([
       {
-        id: "bodyGrip",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
-          ...onTop("body", 0, -0.1),
+          ...onTop("body", 0, hold.along),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: width,
-        length: scaled(0.5, length),
+        length: scaled(hold.length, length),
       },
       {
         id: "palmRest",
-        kind: "surface",
-        direction: "normal",
         at: {
-          ...onTop("body", 0, -0.15),
+          ...onTop("body", 0, palm.along),
           facing: up,
         },
-        width: across(0.44),
-        depth: scaled(0.3, length),
+        width: across(palm.width),
+        depth: scaled(palm.length, length),
       },
       {
         id: "baseSlide",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "body",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: across(0.7),
-        depth: scaled(0.8, length),
+        width: across(slide.width),
+        depth: scaled(slide.length, length),
       },
     ]),
+    rig: { symmetries: sidesAlike([["leftButton", "rightButton"]]) },
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypeComputerMouse.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;

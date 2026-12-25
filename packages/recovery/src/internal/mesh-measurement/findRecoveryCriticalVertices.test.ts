@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMeshCriticalVertex, IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
 
+import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
 import { findRecoveryCriticalVertices } from "./findRecoveryCriticalVertices";
 
 describe("findRecoveryCriticalVertices", (): void => {
@@ -41,5 +42,25 @@ describe("findRecoveryCriticalVertices", (): void => {
       [0, 0, 1, 0, true],
     ]);
     assert.throws(() => findRecoveryCriticalVertices(closed, [0, 1, 0], [0, 1]), /must align with source vertices/u);
+  });
+
+  test("tells a mesh that is no surface only in the plane from one that is none beside it", (): void => {
+    /** The planar flag of every vertex with neither a closed nor an open fan. */
+    const irregular = ({ vertices, triangles }: solids.ISolid): boolean[] =>
+      findRecoveryCriticalVertices({ vertices, triangles, canon: Int32Array.from(vertices.keys()) }, [0, 0, 1])
+        .filter(({ manifold, border }): boolean => !manifold && !border)
+        .map(({ planar }): boolean => planar);
+    // Three faces meet in a level edge, and then in an edge that rises.
+    assert.deepEqual(irregular(solids.flapped([40, 10, 10], [40, 30, 10], [60, 20, 25])), [true, true]);
+    assert.deepEqual(irregular(solids.flapped([40, 10, 10], [40, 10, 30], [60, 10, 20])), [false, false]);
+    // Two pyramids tip to tip: each ends in one point beside the plane.
+    const foot = (z: number): [number, number, number][] => [[1, 0, z], [-1, 1, z], [-1, -1, z]];
+    assert.deepEqual(
+      irregular({
+        vertices: [[0, 0, 0], ...foot(-1), ...foot(1)],
+        triangles: [[0, 1, 2], [0, 2, 3], [0, 3, 1], [0, 5, 4], [0, 6, 5], [0, 4, 6]],
+      }),
+      [false],
+    );
   });
 });

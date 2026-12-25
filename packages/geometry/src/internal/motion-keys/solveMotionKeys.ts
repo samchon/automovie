@@ -48,7 +48,8 @@ export async function solveMotionKeys<T>(
     while (step.done !== true) {
       asked = step.value;
       const { pose }: IMotionKeyAsk = asked;
-      const [value, need]: readonly [Promise<T>, () => void] = early.get(pose) ?? start(pose);
+      const [value, need]: readonly [Promise<T>, () => void] = early.get(pose) ??
+        start(pose);
       early.delete(pose);
       need();
       taken.add(pose);

@@ -5,8 +5,8 @@ import type {
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
-import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
+import { BLINDS_BUILD } from "./BLINDS_BUILD";
+import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
 
 type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
@@ -70,19 +70,63 @@ const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
   },
 };
 
+/** The dimensions of the window covering family. */
+export function drawWindowCovering(
+  params: AutoMovieArchetypeWindowCovering.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<Dimension> {
+  // A dimension of another kind reaches the chosen kind's limits and is
+  // reported.
+  const {
+    location: _location,
+    id: _id,
+    colors: _colors,
+    kind,
+    ...sizes
+  } = params;
+  const {
+    spacings: _spacings,
+    fittings: _fittings,
+    cloth: _cloth,
+    build: _build,
+    ...fixed
+  }: Pick<
+    Partial<AutoMovieArchetypeWindowCovering.ICurtainParams>,
+    "spacings" | "fittings"
+  > &
+    Pick<AutoMovieArchetypeWindowCovering.ICurtainPanelParams, "cloth"> &
+    Pick<AutoMovieArchetypeWindowCovering.IBlindsParams, "build"> &
+    Partial<Record<Dimension, number>> = sizes;
+  return {
+    family: "windowCovering",
+    units: WINDOW_COVERING_UNITS,
+    ...(seed === undefined ? {} : { seed }),
+    fixed,
+    constraints: constraintsOf(params),
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          curtain: { limits: CURTAIN_LIMITS },
+          curtainPanel: { limits: CURTAIN_PANEL_LIMITS },
+          blinds: { limits: BLINDS_LIMITS },
+        },
+      },
+    },
+  };
+}
+
 /**
  * The order in which a curtain's parts lie along and before its rod.
  *
- * @todo The compiler's relations read distances at the ends of a joint's travel
- *   between parts of the model. None states that things keep their order along a
- *   line, which rings drawn past one another would break while apart, or that they
- *   keep before the wall, a plane of the room. Such relations replace these sums.
+ * They are sums of sizes, since rings that were drawn past one another would be
+ * apart again and the wall is a plane of the room, not a part.
  */
 function curtainConstraints(
   params: AutoMovieArchetypeWindowCovering.ICurtainParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
-  const { ring, tube, finial } = { ...CURTAIN_FITTINGS, ...params.fittings };
-  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  const { ring, tube, finial } = { ...CURTAIN_BUILD.fittings, ...params.fittings };
+  const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   return [
     {
       terms: { rodDiameter: ring - tube - 0.5 },
@@ -115,24 +159,19 @@ function curtainConstraints(
       minimum: 0,
       reason: "The wand ends above the bottom of the hem.",
     },
-    {
-      terms: { hemWidth: 1, wandDiameter: -1 },
-      minimum: 0,
-      reason: "The wand hangs in front of the leading hem.",
-    },
   ];
 }
 
 /**
- * The order in which the parts of a blind of this many slats lie.
+ * The order in which the parts of a blind lie.
  *
- * @todo The compiler's relations read every combination of the joints' ends, and
- *   a blind is raised only with its slats level. A relation that names the pose it
- *   holds in replaces these sums, except the cord's fit in its tassel.
+ * They hold with the slats level, as a blind is raised.
  */
 function blindsConstraints(
-  slatCount: number,
+  params: AutoMovieArchetypeWindowCovering.IBlindsParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
+  const { slatCount } = params;
+  const { fitting } = { ...BLINDS_BUILD, ...params.build };
   return [
     {
       terms: {
@@ -160,19 +199,19 @@ function blindsConstraints(
       reason: "The tilt wand ends above the bottom of the blind.",
     },
     {
-      terms: { headHeight: 1, wandDiameter: -2 },
+      terms: { headHeight: fitting, wandDiameter: -1 },
       minimum: 0,
       reason: "The tilt wand hangs in front of the slats.",
     },
     {
-      terms: { headHeight: 1, tasselDiameter: -2 },
+      terms: { headHeight: fitting, tasselDiameter: -1 },
       minimum: 0,
       reason: "The tassel hangs in front of the slats.",
     },
     {
-      terms: { tasselDiameter: 1, cordDiameter: -1 },
+      terms: { headHeight: fitting, cordDiameter: -1 },
       minimum: 0,
-      reason: "The tassel holds the end of the cord.",
+      reason: "The cord hangs in front of the slats.",
     },
   ];
 }
@@ -182,38 +221,5 @@ function constraintsOf(
   params: AutoMovieArchetypeWindowCovering.IParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
   if (params.kind === "curtain") return curtainConstraints(params);
-  return params.kind === "blinds" ? blindsConstraints(params.slatCount) : [];
-}
-
-/** The dimensions of the window covering family. */
-export function drawWindowCovering(
-  params: AutoMovieArchetypeWindowCovering.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<Dimension> {
-  // A dimension of another kind reaches the chosen kind's limits and is
-  // reported.
-  const { location: _location, id: _id, kind, ...sizes } = params;
-  const {
-    spacings: _spacings,
-    fittings: _fittings,
-    ...fixed
-  }: Partial<AutoMovieArchetypeWindowCovering.ICurtainParams> &
-    Partial<Record<Dimension, number>> = sizes;
-  return {
-    family: "windowCovering",
-    units: WINDOW_COVERING_UNITS,
-    ...(seed === undefined ? {} : { seed }),
-    fixed,
-    constraints: constraintsOf(params),
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          curtain: { limits: CURTAIN_LIMITS },
-          curtainPanel: { limits: CURTAIN_PANEL_LIMITS },
-          blinds: { limits: BLINDS_LIMITS },
-        },
-      },
-    },
-  };
+  return params.kind === "blinds" ? blindsConstraints(params) : [];
 }

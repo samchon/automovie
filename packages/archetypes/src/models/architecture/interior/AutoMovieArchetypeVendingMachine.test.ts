@@ -3,15 +3,9 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { MACHINE_INPUTS } from "../../../executable/cases/internal/MACHINE_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-
-const location = {
-  file: "src/models/architecture/interior/AutoMovieArchetypeVendingMachine.test.ts",
-  line: 10,
-  column: 18,
-} as const;
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(
@@ -28,7 +22,7 @@ test("stands each Crane Merchant at its brochure's width, 1830 mm height and 813
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeVendingMachine.create(
-          { location, model, mass: MACHINE_INPUTS.vendingMachine.mass },
+          { model, mass: MACHINE_INPUTS.vendingMachine.mass },
           2,
         ),
       ),

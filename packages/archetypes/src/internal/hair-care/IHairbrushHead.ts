@@ -9,9 +9,6 @@ import type {
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** What a brush head adds to the handle that runs into it. */
 export interface IHairbrushHead {
   /** Centre of the handle's butt. */
@@ -32,3 +29,6 @@ export interface IHairbrushHead {
   /** The working face. */
   face: Node<IAutoMovieModelSite<AutoMovieArchetypeHairCare.Affordance>>;
 }
+type Dimension = AutoMovieArchetypeHairCare.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

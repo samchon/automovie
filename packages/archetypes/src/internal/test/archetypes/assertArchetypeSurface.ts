@@ -1,13 +1,13 @@
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMesh,
   IAutoMovieMeshRayHit,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -42,8 +42,8 @@ export function assertArchetypeSurface(
     tables: ["mesh"], sites: [],
   }));
   const label: string = `${model.name} ${id}`;
-  const surface: IAutoMovieAffordance | undefined = model.affordances?.find(
-    (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
+  const surface: IAutoMovieModelPlace | undefined = model.affordances?.find(
+    (candidate: IAutoMovieModelPlace): boolean => candidate.id === id,
   );
   assert.ok(surface !== undefined, `${label} is listed`);
   assert.ok(

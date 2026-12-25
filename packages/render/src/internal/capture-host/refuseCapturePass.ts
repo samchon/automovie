@@ -32,7 +32,9 @@ export function refuseCapturePass(
       readPassSettings(pass, text);
     } catch (error: unknown) {
       return refuseCaptureAdmission(
-        "selection", `request.inspection.settings.${id}`, text,
+        "selection",
+        `request.inspection.settings.${id}`,
+        text,
         "Settings the pass takes.",
         error instanceof Error ? error.message : String(error),
         "State each setting within its range or leave it out.",

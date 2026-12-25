@@ -1,15 +1,15 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { HORSE_BACK } from "./HORSE_BACK";
-import { HORSE_BUTTOCK } from "./HORSE_BUTTOCK";
 import { HORSE_LENGTHS } from "./HORSE_LENGTHS";
 import { HORSE_STANCE } from "./HORSE_STANCE";
 
 /** The horse's body: the shared quadruped body's proportions and shapes. */
-export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
+export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass" | "colors"> = {
   lengths: HORSE_LENGTHS,
   stance: HORSE_STANCE,
-  back: HORSE_BACK,
-  buttock: HORSE_BUTTOCK,
+  // Estimated: the back where the saddle sits.
+  back: 0.95,
+  // The point of buttock behind the point of shoulder.
+  buttock: 185 / 172,
   withers: 0.05,
   neck: { root: 0.06, radius: 0.08 },
   head: {
@@ -17,14 +17,14 @@ export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
     nose: { drop: 0.31, ahead: 0.18 },
     radius: 0.06,
     mouth: 0.03,
-    // Salamanca-Carreño et al. 2020 (Animals 10:679, doi 10.3390/ani10040679, PMC7222724, Table S1): 150 adult horses (137 uncastrated males and 13 females), mean ear length 15.1813 cm (sum 2277.2 cm), mean ear width 7.8547 cm (sum 1178.2 cm), mean withers height 133.946 cm (sum 20091.9 cm; Table 3 rounds to 133.9 cm). Plate thickness (1/10 of width) and neutral splay are authored planar proxy geometry.
+    // Salamanca-Carreño et al. 2020 (Animals 10:679, doi 10.3390/ani10040679, PMC7222724, Table S1): 150 adult horses (137 uncastrated males and 13 females), mean ear length 15.1813 cm (sum 2277.2 cm), mean ear width 7.8547 cm (sum 1178.2 cm), mean withers height 133.946 cm (sum 20091.9 cm; Table 3 rounds to 133.9 cm). Plate thickness (1/10 of width) and neutral splay are estimated planar proxy geometry.
     ears: {
       length: 2277.2 / 20091.9,
       width: 1178.2 / 20091.9,
       plateThickness: 1178.2 / 20091.9 / 10,
       direction: { x: 0.3, y: 1, z: 0.1 },
     },
-    // An authored coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll) an authored coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and authored coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
+    // An estimated coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll), an estimated coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and estimated coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
     jaw: { radius: 0.5, hinge: 0.15 },
     lip: { radius: 0.4, root: 0.75 },
     nostrils: { radius: 0.3, back: 0.4 },
@@ -40,6 +40,5 @@ export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
   section: { across: 50.93, along: 76.7 },
   // Ünal et al. 2025 (Arch Anim Breed 68:253, Fig. 8, 24 Arabian and 24 Thoroughbred horses): 43.52 cm between the outer sides of the two shoulder joints (articulatio humeri) and 21.79 cm between their inner sides, at 154.85 cm at the withers. The joints' centres stand midway, a quarter of the two widths' sum from the median plane. The hind limbs share the plane (`ITrack`); it lies well inside its outer bound, half the width between the tuber coxae, 0.176 of the height at the withers in 172 Polish Koniks (47.7 over 135.5 cm; Animals 2026, doi 10.3390/ani16081190, Table 1).
   track: { shoulders: (43.52 + 21.79) / 4 / 154.85 },
-  colors: { coat: "#8a5a3a", tail: "#3a2a1e" },
   foot: "hoof",
 };

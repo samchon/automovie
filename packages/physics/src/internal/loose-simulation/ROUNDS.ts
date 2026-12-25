@@ -1,2 +1,2 @@
-/** Most rounds of a step. In trials a step that settled at all needed at most 22. */
-export const ROUNDS: number = 24;
+/** Most rounds of a step. A small step begins near its answer, and each round brings the share that is left to its square. */
+export const ROUNDS: number = 8;

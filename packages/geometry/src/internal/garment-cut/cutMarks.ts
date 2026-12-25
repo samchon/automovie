@@ -1,6 +1,9 @@
-import type { IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { cutCross } from "./cutCross";
 import { cutLength } from "./cutLength";
 import { cutNearest } from "./cutNearest";
@@ -27,9 +30,15 @@ export function cutMarks(
     if (!touch) continue;
     const { run, share, place } = touch;
     line[end] = place;
-    mark(run, share, cutLength(panel.edges.find((edge) => edge.id === run)!.points));
+    mark(
+      run,
+      share,
+      cutLength(panel.edges.find((edge) => edge.id === run)!.points),
+    );
   }
-  const loop: IAutoMovieVector2[] = panel.edges.flatMap((edge) => edge.points.slice(1));
+  const loop: IAutoMovieVector2[] = panel.edges.flatMap((edge) =>
+    edge.points.slice(1),
+  );
   for (const edge of panel.edges) {
     const length: number = cutLength(edge.points);
     let distance: number = 0;
@@ -37,7 +46,8 @@ export function cutMarks(
       const a: IAutoMovieVector2 = edge.points[i - 1]!;
       const b: IAutoMovieVector2 = edge.points[i]!;
       const chord: number = Math.hypot(b.x - a.x, b.y - a.y);
-      for (const t of cutCross(a, b, [line], near)) mark(edge.id, (distance + chord * t) / length, length);
+      for (const t of cutCross(a, b, [line], near))
+        mark(edge.id, (distance + chord * t) / length, length);
       distance += chord;
     }
   }
@@ -47,10 +57,22 @@ export function cutMarks(
     const b: IAutoMovieVector2 = line[i]!;
     const stops: number[] = [0, ...cutCross(a, b, [closed], near), 1];
     for (let j: number = 1; j < stops.length; ++j) {
-      if ((stops[j]! - stops[j - 1]!) * Math.hypot(b.x - a.x, b.y - a.y) <= 2 * near) continue;
+      if (
+        (stops[j]! -
+        stops[j -
+        1]!) * Math.hypot(b.x - a.x, b.y - a.y) <=
+        2 * near
+      )
+        continue;
       const t: number = (stops[j - 1]! + stops[j]!) / 2;
-      const middle: IAutoMovieVector2 = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-      if (!pointInPlanarRing(middle, loop) && cutNearest(panel, middle, near).gap > 2 * near)
+      const middle: IAutoMovieVector2 = {
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+      };
+      if (
+        placeInRing(middle, loop) < 0 &&
+        cutNearest(panel, middle, near).gap > 2 * near
+      )
         throw new RangeError(`${owner} leaves piece ${panel.id}`);
     }
   }
@@ -59,7 +81,13 @@ export function cutMarks(
   function mark(run: string, share: number, length: number): void {
     if (share === 0 || share === 1) return;
     for (const dart of panel.darts ?? [])
-      if (dart.edge === run && (share - dart.from) * length > 2 * near && (dart.to - share) * length > 2 * near)
+      if (
+        dart.edge === run &&
+        (share -
+        dart.from) * length > 2 * near &&
+        (dart.to -
+        share) * length > 2 * near
+      )
         throw new RangeError(`${owner} meets ${panel.id}.${run} inside a dart's mouth`);
     const known: number[] | undefined = marks.get(run);
     if (known) known.push(share);

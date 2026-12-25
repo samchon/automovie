@@ -3,12 +3,17 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
+import { figureOptions } from "../authored-measures/figureOptions";
+import { limitWithin } from "../authored-measures/limitWithin";
+import { optionalLimit } from "../authored-measures/optionalLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_BLADE_BANDS } from "../wearable-geometry/HOLSTER_BLADE_BANDS";
 import { HOLSTER_MODELS } from "./HOLSTER_MODELS";
@@ -16,54 +21,45 @@ import { HOLSTER_UNITS } from "./HOLSTER_UNITS";
 
 type Dimension = AutoMovieArchetypeHolster.Dimension;
 
-const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "Measured carrier dimension in metres.",
-};
+const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "m",
+  "Measured carrier dimension in metres.",
+);
 
-const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "kg",
-  source: "Measured carrier mass in kilograms.",
-};
+const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "kg",
+  "Measured carrier mass in kilograms.",
+);
 
-const THROAT_LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: "length",
-  open: "both",
-  unit: "m",
-  source: "Authored metal throat length shorter than the blade carrier.",
-};
-
-const THROAT_LIP: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "Authored throat lip overhang past the body width and thickness.",
+/** What the carrier of any blade states beside the blade's own fit. */
+const BLADE_CARRIER: Readonly<
+  Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>
+> = {
+  thickness: POSITIVE_LENGTH,
+  wall: POSITIVE_LENGTH,
+  throat: limitWithin(
+    "m",
+    "length",
+    "Metal throat length shorter than the blade carrier.",
+  ),
+  throatLip: authoredLimit(
+    "m",
+    "Throat lip overhang past the body width and thickness.",
+  ),
+  mass: optionalLimit("kg", "Measured carrier mass in kilograms."),
 };
 
 const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = countLimit(
   1,
-  "Authored whole number of arrow slots in the quiver.",
+  "Whole number of arrow slots in the quiver.",
 );
 
 const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
+  ...authoredLimit<Dimension>(
+    "degrees",
+    "Cartridge-box flap opening angle in degrees.",
+  ),
   maximum: 360,
-  open: "minimum",
-  unit: "degrees",
-  source: "Authored cartridge-box flap opening angle in degrees.",
 };
 
 /**
@@ -85,35 +81,16 @@ export function drawHolster(
   seed?: number,
   places: number | null = null,
 ): IAutoMovieModelDraw<Dimension> {
-  const { midRide, lowRide, highRide } = HOLSTER_MODELS.holster!;
   const { scabbard, sheath } = HOLSTER_BLADES;
   // The author states the size of the blade's carrier, or its source does.
   const made = (
     fit: AutoMovieArchetypeHolster.Fitted,
-    ranges: Readonly<Partial<Record<"length", IAutoMovieModelBand>>> = {},
-  ): IAutoMovieModelOption<Dimension> => {
-    const { length, width } = params;
-    const banded = length === undefined ? ranges.length : undefined;
-    return {
-      limits: {
-        ...(length === undefined && (banded ?? fit.length) !== undefined
-          ? {}
-          : { length: POSITIVE_LENGTH }),
-        ...(width === undefined && fit.width !== undefined
-          ? {}
-          : { width: POSITIVE_LENGTH }),
-      },
-      ...(banded === undefined ? {} : { bands: { length: banded } }),
-      laws: {
-        ...(length === undefined && fit.length !== undefined
-          ? { length: fit.length }
-          : {}),
-        ...(width === undefined && fit.width !== undefined
-          ? { width: fit.width }
-          : {}),
-      },
-    };
-  };
+    bands: Readonly<Partial<Record<"length", IAutoMovieModelBand | IAutoMovieModelValue>>> = {},
+  ): IAutoMovieModelOption<Dimension> => ({
+    limits: { length: POSITIVE_LENGTH, width: POSITIVE_LENGTH },
+    bands,
+    laws: fit,
+  });
   return {
     family: "holster",
     units: HOLSTER_UNITS,
@@ -155,31 +132,21 @@ export function drawHolster(
             },
             choices: {
               model: {
-                value: kind === "holster" ? params.model : undefined,
-                options: {
-                  midRide: { figures: midRide },
-                  lowRide: { figures: lowRide },
-                  highRide: { figures: highRide },
-                },
+                value: params.model,
+                options: figureOptions<Dimension>(HOLSTER_MODELS.holster!),
               },
             },
           },
           scabbard: {
-            limits: {
-              thickness: POSITIVE_LENGTH,
-              wall: POSITIVE_LENGTH,
-              throat: THROAT_LENGTH,
-              throatLip: THROAT_LIP,
-              mass: { ...POSITIVE_MASS, required: undefined },
-            },
+            limits: BLADE_CARRIER,
             choices: {
               blade: {
-                value: kind === "scabbard" ? params.blade : undefined,
+                value: params.blade,
                 options: {
-                  crecy: { laws: scabbard.crecy },
-                  regent: { laws: scabbard.regent },
-                  knight: { laws: scabbard.knight },
-                  poitiers: { laws: scabbard.poitiers },
+                  crecy: made(scabbard.crecy),
+                  regent: made(scabbard.regent),
+                  knight: made(scabbard.knight),
+                  poitiers: made(scabbard.poitiers),
                   sabre: made({}, HOLSTER_BLADE_BANDS.sabre),
                   katana: made({}, HOLSTER_BLADE_BANDS.katana),
                   rapier: made(scabbard.rapier),
@@ -188,16 +155,10 @@ export function drawHolster(
             },
           },
           sheath: {
-            limits: {
-              thickness: POSITIVE_LENGTH,
-              wall: POSITIVE_LENGTH,
-              throat: THROAT_LENGTH,
-              throatLip: THROAT_LIP,
-              mass: { ...POSITIVE_MASS, required: undefined },
-            },
+            limits: BLADE_CARRIER,
             choices: {
               blade: {
-                value: kind === "sheath" ? params.blade : undefined,
+                value: params.blade,
                 options: {
                   dagger: made(sheath.dagger),
                   knife: made(sheath.knife),

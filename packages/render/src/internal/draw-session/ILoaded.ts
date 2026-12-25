@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
@@ -30,11 +31,14 @@ export interface ILoaded {
    */
   renderer: THREE.WebGLRenderer;
 
+  /** What the renderer's context holds, for a subject that limits its costs. */
+  allocations?: IAutoMovieRenderAllocations;
+
   /** Logical renderer size read before each raster configuration. */
   rasterSize: THREE.Vector2;
 
   /**
-   * The subject's placement, inspection and dialogue mouths.
+   * The subject's placement and inspection.
    */
   placement: IDrawPlacement;
 

@@ -9,5 +9,12 @@ export function tellImpact(
   reason: string,
   fix: string,
 ): IFinding {
-  return createFinding("AutoMoviePhysicsImpact.resolve", kind, value, expected, reason, fix);
+  return createFinding(
+    "AutoMoviePhysicsImpact.resolve",
+    kind,
+    value,
+    expected,
+    reason,
+    fix,
+  );
 }

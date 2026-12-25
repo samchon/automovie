@@ -10,7 +10,11 @@ export interface IAutoMovieGarmentSpan {
 
   /** @minLength 1 */
   readonly panel: string;
-  /** @minLength 1 */
+  /**
+   * A run of the piece, or a lip of an opening inside it.
+   *
+   * @minLength 1
+   */
   readonly edge: string;
   /**
    * First station in sewing order.

@@ -13,7 +13,8 @@ export function listOutlineBodies(scene: THREE.Scene): IOutlineBody[] {
     const first: number | undefined = (
       [mesh.material].flat()[0] as THREE.ShaderMaterial | undefined
     )?.uniforms?.uBody?.value;
-    if (first !== undefined && !bodies.has(first)) bodies.set(first, { mesh, first });
+    if (first !== undefined && !bodies.has(first))
+      bodies.set(first, { mesh, first });
   }
   return [...bodies.values()].sort((a, b): number => a.first - b.first);
 }

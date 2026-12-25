@@ -13,6 +13,8 @@ import type { IPhotoRecovery } from "./IPhotoRecovery";
  * The selected portrait wins each field, followed by the first available
  * additional estimate. Pose, lip gap and scale describe the selected portrait.
  * A mark or portrait that cannot be used is left out and named.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function fitObservations(
   request: IPhotoFitRequest,

@@ -1,11 +1,8 @@
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 
-/*
- * Input contracts shared by the ox, camel and deer profile adapters.
- */
 /**
- * Reference shape in metres; each adapter documents measured versus authored
- * fields.
+ * Reference shape in metres. Each species' table tells which of them were
+ * measured and which are estimated.
  */
 export interface IQuadrupedBodyProfileMeasures {
   /**
@@ -27,6 +24,12 @@ export interface IQuadrupedBodyProfileMeasures {
    * Neck cylinder radius, not circumference.
    */
   neckRadius: QuadrupedProportion;
+
+  /**
+   * How far along the neck its coat passes into the trunk and into the head; the
+   * radius when absent.
+   */
+  neckBlend?: number;
 
   /**
    * Head capsule's complete axial extent, including both end caps.

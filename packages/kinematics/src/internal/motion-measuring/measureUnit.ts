@@ -1,10 +1,16 @@
-import type { AutoMovieStagingUnit, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IMeasureReader } from "./IMeasureReader";
 import { rateUnit } from "./rateUnit";
 
 /** The unit of a measure, or `null` for a rate that the contract does not have. */
-export function measureUnit(staging: IAutoMovieResolvedStaging, reader: IMeasureReader): AutoMovieStagingUnit | null {
+export function measureUnit(
+  staging: IAutoMovieResolvedStaging,
+  reader: IMeasureReader,
+): AutoMovieStagingUnit | null {
   switch (reader.type) {
     case "angle":
       return "deg";
@@ -33,6 +39,7 @@ export function measureUnit(staging: IAutoMovieResolvedStaging, reader: IMeasure
     }
     case "distance":
     case "slip":
+    case "travel":
     case "solids":
     case "support":
       return "m";

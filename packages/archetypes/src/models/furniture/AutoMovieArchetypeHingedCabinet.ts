@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs wardrobes and lockers whose doors swing and carry pulls. */
 export namespace AutoMovieArchetypeHingedCabinet {
@@ -100,25 +102,18 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * Blum CLIP top models with 95 or 110 degrees of wardrobe door travel, or
    * `specimen` with the author's own `swing`.
    */
-  export type Hinge = "CLIP top 95" | "CLIP top 110" | "specimen";
+  export type Hinge = keyof typeof STORAGE_MODELS.wardrobe | "specimen";
 
   /**
    * Paired width and depth of a Lyon single-tier locker body in inches, or
    * `specimen` with the author's own `width` and `depth`.
    */
-  export type LockerSize =
-    | "12x12"
-    | "12x15"
-    | "12x18"
-    | "15x18"
-    | "18x18"
-    | "18x21"
-    | "specimen";
+  export type LockerSize = keyof typeof STORAGE_MODELS.locker | "specimen";
 
   /** Optional scene ID and the sizes both kinds have. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | SharedDimension
+    "location" | "id" | "colors" | SharedDimension
   >;
 
   /**
@@ -158,5 +153,11 @@ export namespace AutoMovieArchetypeHingedCabinet {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = kindsOf<IParams["kind"]>({ wardrobe: true, locker: true });
+  export const KINDS: readonly IParams["kind"][] = kindsOf<IParams["kind"]>({
+    wardrobe: true,
+    locker: true,
+  });
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -7,7 +7,7 @@ Only talk with the user, pass on orders, and start or stop agents. Give all othe
 - Check the message queue at the start and end of each turn.
 - Answer user messages before anything else.
 - Answer a question without changing anything.
-- Report each outcome with its commit or run. Call a claim without one unverified.
+- Report each outcome with its commit or run.
 - Start a recurring report only when the user authorizes it.
 
 ## Agents

@@ -1,0 +1,110 @@
+import type {
+  IAutoMovieCompilerReference,
+  IAutoMovieDeclaration,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedRig,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRig,
+  IAutoMovieStagedState,
+  IAutoMovieStaging,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { findingsOf } from "../finding-placing/findingsOf";
+import type { IPasses } from "../leg-solving/IPasses";
+import { adoptState } from "./adoptState";
+import { goingOn } from "./goingOn";
+
+/**
+ * Admit the rigs and put numbers in place of names.
+ *
+ * The work goes on with whatever could be read. A body without a rig is left out by the
+ * reading, with what names it, and every other fault is mended or left out there as well. So
+ * one answer holds every fault of the declaration beside the staging that can be played.
+ *
+ * Links that only follow and that the staging does not name are left out of the rigs. Such are
+ * those of a chain, and whoever reads a frame of the motion places them from what leads them.
+ *
+ * All places in the findings are those of the declaration.
+ */
+export function readDeclaration(props: {
+  readonly passes: Pick<IPasses, "admitRig" | "readStaging" | "findReads">;
+  readonly staging: IAutoMovieStaging;
+
+  /** The state from which it goes on. Absent or `null`, nothing went before. */
+  readonly continues?: IAutoMovieStagedState | null;
+  readonly rig: (
+    reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
+}): IAutoMovieStagingResult<IRead, IRead | null> {
+  const { passes } = props;
+  const findings: IPasses.IFinding[] = [];
+  const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
+  props.staging.bodies.forEach((
+    body: IAutoMovieStagingBody,
+    index: number,
+  ): void => {
+    rigs[body.id] = null;
+    const here: readonly (string | number)[] = ["bodies", index, "rig"];
+    const inPlace: boolean = body.rig.type === "rig";
+    // A fault inside another declaration lies there. The body names it as its cause.
+    const place = (finding: IPasses.IFinding): IPasses.IFinding =>
+      inPlace
+        ? { ...finding, segments: [...here, ...finding.segments] }
+        : { ...finding, segments: here, causes: [{ ...finding, via: [{ segments: here }, ...(finding.via ?? [])] }] };
+    const found: IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null> =
+      body.rig.type === "rig" ? { success: true, value: body.rig } : props.rig(body.rig);
+    findings.push(...findingsOf(found).map(place));
+    if (found.value === null) return;
+    const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = passes.admitRig(
+      `${props.staging.id}/${body.id}`,
+      {
+        rig: found.value,
+        keep: AutoMovieKinematicsRigAdmission.named({ rig: found.value, staging: props.staging }),
+      },
+    );
+    // The answer of another declaration holds the errors of its rig already.
+    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((
+      { severity },
+    ) => inPlace || severity !== "error");
+    findings.push(...own.map(place));
+    rigs[body.id] = admitted.value;
+  });
+
+  const staging: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> = passes.readStaging(
+    props.staging.id,
+    { staging: props.staging, rigs, ...goingOn(rigs, adoptState(props.continues ?? null, rigs)) },
+  );
+  findings.push(...findingsOf(staging));
+  let value: IRead | null = null;
+  if (staging.value !== null) {
+    const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
+      props.staging.id,
+      { staging: staging.value },
+    );
+    findings.push(...findingsOf(reads));
+    if (reads.value !== null)
+      value = { staging: staging.value, reads: reads.value, rigs };
+  }
+  const errors: readonly IPasses.IFinding[] = findings.filter(
+    ({ severity }) => severity === "error",
+  );
+  const warnings: readonly IPasses.IFinding[] = findings.filter(
+    ({ severity }) => severity !== "error",
+  );
+  const beside = warnings.length === 0 ? {} : { warnings };
+  return errors.length === 0 && value !== null
+    ? { success: true, value, ...beside }
+    : { success: false, value, errors, ...beside };
+}
+
+/** A staging in numbers, with what each of its statements depends on. */
+interface IRead {
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly reads: IAutoMovieResolvedReads;
+
+  /** The admitted rig of each declared body, or `null`, for another reading of the same staging. */
+  readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
+}

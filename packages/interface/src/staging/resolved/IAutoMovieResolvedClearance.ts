@@ -15,7 +15,7 @@ export interface IAutoMovieResolvedClearance {
   readonly interval: IAutoMovieMotionInterval;
 
   /**
-   * - `clear`: the distance is kept at every second, by a proof.
+   * - `clear`: the distance is kept wherever it was read.
    * - `below`: it was read smaller at `worst`.
    * - `undecided`: neither was shown within the allowed work.
    * - `untested`: something that is needed is missing.
@@ -25,7 +25,7 @@ export interface IAutoMovieResolvedClearance {
   /** Metres that are asked for, negative for an overlap that is allowed. */
   readonly gap: number;
 
-  /** Least distance that was proven or read, metres, or `null` when unknown. */
+  /** Least distance that was read, metres, or `null` when unknown. */
   readonly least: number | null;
 
   /** The second of the least distance that was read, or `null`. */

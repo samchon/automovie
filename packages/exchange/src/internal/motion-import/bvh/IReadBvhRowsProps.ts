@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionImport, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionImport,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IBvhInput } from "./IBvhInput";
 import type { IBvhJoint } from "./IBvhJoint";

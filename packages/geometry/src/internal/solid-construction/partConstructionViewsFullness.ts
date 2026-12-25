@@ -1,8 +1,11 @@
-import type { IAutoMovieConstructionFullness, IAutoMovieConstructionOutline } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionFullness,
+  IAutoMovieConstructionOutline,
+} from "@automovie/interface";
 
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 import { partConstructionViewsLength } from "./partConstructionViewsLength";
 import { partConstructionViewsShare } from "./partConstructionViewsShare";
-import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 /** Convert a fullness to the operator's records. */
 export function partConstructionViewsFullness(

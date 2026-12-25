@@ -42,7 +42,7 @@ export interface IAutoMovieModelShapeStrut {
    * between a barbell's hand and collar when the grip reaches the collar. A
    * group of its mass goes on without it. Any other part, site, line or
    * connection that names it is left out then, with a finding. Takes a `radius` in metres or a
-   * `section`, without `length`, `rim`, `scale` or `clear`.
+   * `section`, without `length`, `rim` or `clear`.
    */
   vanish?: true;
 
@@ -56,9 +56,6 @@ export interface IAutoMovieModelShapeStrut {
    */
   rim?: "from" | "to";
 
-  /** Stretches a chain of bars that hangs from this one to the floor. */
-  scale?: IAutoMovieModelShapeStrut.IScale;
-
   /**
    * Moves the bar, once its anchors have laid it, along a direction until it
    * keeps a gap from other parts.
@@ -67,20 +64,20 @@ export interface IAutoMovieModelShapeStrut {
 }
 export namespace IAutoMovieModelShapeStrut {
   /**
-   * What a solid bar with flat ends weighs, where its thickness was not
-   * measured: its radius is the one whose cylinder has this mass.
+   * What a solid weighs, where its thickness was not measured. The radius of a
+   * bar with flat ends is the one whose cylinder has this mass.
    */
   export interface IWeight {
     /**
-     * Mass of the bar, kilograms. Absent, the bars that state none share evenly
-     * what the parts of `after` leave of the model's stated `mass`.
+     * Its mass, kilograms. Absent, the solids that state none share evenly what
+     * the parts of `after` leave of the model's stated `mass`.
      *
      * @exclusiveMinimum 0
      */
     mass?: number;
 
     /**
-     * Parts weighed before a bar without a `mass`, each by its own `mass`, else
+     * Parts weighed before a solid without a `mass`, each by its own `mass`, else
      * by its volume and relative density.
      *
      * @uniqueItems
@@ -100,24 +97,6 @@ export namespace IAutoMovieModelShapeStrut {
      * @exclusiveMinimum 0
      */
     minimum?: number;
-  }
-
-  /**
-   * One factor for the lengths of a chain, as a source rig's limb is fitted to a
-   * body whose hip stands at a stated height. Thicknesses stay as stated.
-   */
-  export interface IScale {
-    /**
-     * The bars of the chain from this one down, each hanging from the one before
-     * it.
-     *
-     * @minItems 1
-     * @uniqueItems
-     */
-    chain: readonly string[];
-
-    /** The lowest point of the last bar lies on the floor. */
-    floor: true;
   }
 
   /** A bar's length by its own thickness. */

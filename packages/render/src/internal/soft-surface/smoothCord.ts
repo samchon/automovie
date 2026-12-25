@@ -3,7 +3,7 @@ import type { ICordCurve } from "./ICordCurve";
 /**
  * Draw a smooth curve through the particles of a cord and divide it until no
  * chord leaves it by more than `error`, metres. The particles stay on it, and
- * the radius changes evenly between two of them.
+ * the radius and the twist change evenly between two of them.
  *
  * Every span is a cubic of the centripetal Catmull-Rom curve, which has no loop
  * or cusp within a span, and takes the number of chords that Wang's formula
@@ -15,7 +15,7 @@ import type { ICordCurve } from "./ICordCurve";
  *   between Two Bezier Curves or Surfaces", Zhejiang University Journal, 1984.
  */
 export function smoothCord(curve: ICordCurve, error: number): ICordCurve {
-  const { points, radii, closed }: ICordCurve = curve;
+  const { points, radii, twists, closed }: ICordCurve = curve;
   const last: number = radii.length - 1;
   function at(index: number): IPoint {
     const i: number = closed ? (index + last) % last : index;
@@ -23,20 +23,28 @@ export function smoothCord(curve: ICordCurve, error: number): ICordCurve {
   }
   const smooth: number[] = points.slice(0, 3);
   const widths: number[] = [radii[0]!];
+  const turns: number[] = [twists[0]!];
   for (let i: number = 0; i < last; ++i) {
     const p1: IPoint = at(i);
     const p2: IPoint = at(i + 1);
     // The inner control points of the span as a cubic Bezier curve. An open end
     // has no neighbour, so its span bends evenly as a parabola.
-    const from: IPoint | null = closed || i > 0 ? handle(at(i - 1), p1, p2) : null;
-    const to: IPoint | null = closed || i + 1 < last ? handle(at(i + 2), p2, p1) : null;
+    const from: IPoint | null = closed || i > 0
+      ? handle(at(i - 1), p1, p2)
+      : null;
+    const to: IPoint | null = closed || i + 1 < last
+      ? handle(at(i + 2), p2, p1)
+      : null;
     const b1: IPoint = from ?? level(p1, to ?? third(p2, p1), p2);
     const b2: IPoint = to ?? level(p2, from ?? third(p1, p2), p1);
     const bend: number = Math.max(
       Math.hypot(...map((k: number): number => p1[k]! - 2 * b1[k]! + b2[k]!)),
       Math.hypot(...map((k: number): number => b1[k]! - 2 * b2[k]! + p2[k]!)),
     );
-    const chords: number = Math.max(1, Math.ceil(Math.sqrt((0.75 * bend) / error)));
+    const chords: number = Math.max(
+      1,
+      Math.ceil(Math.sqrt((0.75 * bend) / error)),
+    );
     for (let chord: number = 1; chord <= chords; ++chord) {
       const t: number = chord / chords;
       const s: number = 1 - t;
@@ -46,9 +54,10 @@ export function smoothCord(curve: ICordCurve, error: number): ICordCurve {
             s * s * s * p1[k]! + 3 * s * s * t * b1[k]! +
             3 * s * t * t * b2[k]! + t * t * t * p2[k]!)));
       widths.push(s * radii[i]! + t * radii[i + 1]!);
+      turns.push(s * twists[i]! + t * twists[i + 1]!);
     }
   }
-  return { points: smooth, radii: widths, closed };
+  return { points: smooth, radii: widths, twists: turns, closed };
 }
 
 /** A point as its three coordinates. */

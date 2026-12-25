@@ -1,0 +1,41 @@
+import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import type { IAutoMovieRigPose, IAutoMovieRigRange, IAutoMovieSkinRig } from "@automovie/interface";
+
+import type { HumanCaptureStance } from "./HumanCaptureStance";
+import type { IHumanClinicalJoint } from "./IHumanClinicalJoint";
+import { holdHumanRigValues } from "./holdHumanRigValues";
+import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
+
+/**
+ * Stand one person in a stance, by the ranges of the person's own joints.
+ *
+ * A row that names both sides reads the range of each side. A joint that the
+ * body lacks or that has no range stays out, and an axis without a range at rest. Where one angle
+ * narrows the range of another one, the stance stops at what is left.
+ */
+export function prepareHumanCaptureStance(
+  skin: Pick<IAutoMovieSkinRig, "rig" | "readings">,
+): (stance: HumanCaptureStance) => readonly IAutoMovieRigPose.IValue[] {
+  const joints: ReadonlyMap<string, IHumanClinicalJoint> = new Map(
+    listHumanClinicalJoints(skin).map((joint) => [joint.bone, joint]),
+  );
+  const rig: RigPose.INumberedRig = RigPose.numberRig(skin.rig);
+  return (stance) => holdHumanRigValues(rig, Object.entries(stance).flatMap(
+    ([name, [flexion = null, abduction = null, twist = null] = [null]]): readonly IAutoMovieRigPose.IValue[] =>
+      (joints.has(name) ? [name] : [`left${name}`, `right${name}`]).flatMap((bone) => {
+        const joint: IHumanClinicalJoint | undefined = joints.get(bone);
+        const shares = { flexion, abduction, twist };
+        const angles = (joint?.axes ?? []).flatMap((axis): readonly (readonly [string, number])[] => {
+          const share: number | null = shares[axis.id];
+          return share === null ? [] : [[axis.id, angleOf(axis, share)]];
+        });
+        return joint && angles.length > 0 ? joint.state(Object.fromEntries(angles)) : [];
+      }),
+  ));
+}
+
+/** Degrees at a share of a range. Zero is the angle of the range nearest to clinical zero. */
+function angleOf({ least, most }: IAutoMovieRigRange, share: number): number {
+  const zero: number = Math.min(most, Math.max(least, 0));
+  return zero + Math.abs(share) * ((share < 0 ? least : most) - zero);
+}

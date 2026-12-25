@@ -5,18 +5,18 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
-import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
-import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { clone as clone64 } from "../engineCurveMath64/clone";
-import { sub as sub64 } from "../engineCurveMath64/sub";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import type {
   IAutoMovieRefineContourInteractions64,
 } from "../../../geometry/curve/IAutoMovieRefineContourInteractions64";
 import type {
   IAutoMovieRefineContourInteractions64Ring,
 } from "../../../geometry/curve/IAutoMovieRefineContourInteractions64Ring";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
+import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<

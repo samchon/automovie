@@ -16,13 +16,13 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
   Record<string, IAutoMovieEnvironmentDeclaration>
 > = {
   "environment-land": {
-    type: "environment", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 21, column: 5 },
+    type: "environment",
     id: "slope",
     seed: 5,
     entries: [
       {
         id: "ground",
-        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 27, column: 9 }, content:
+        type: "place", content:
           AutoMovieArchetypeEnvironment.terrain({
             width: 40,
             depth: 40,
@@ -34,7 +34,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 id: "yard",
                 height: { type: "local", height: 2.6 },
                 grade: {
-                  shoulder: 1,
+                  margin: 0.5,
                   cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
@@ -63,7 +63,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 ],
                 width: 3,
                 grade: {
-                  shoulder: 1.5,
+                  margin: 0.75,
                   cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
@@ -76,7 +76,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 height: 1.2,
                 finish: { color: "#618ca2" },
                 grade: {
-                  shoulder: 1,
+                  margin: 0.5,
                   cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
@@ -96,13 +96,13 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     ],
   },
   "environment-lift": {
-    type: "environment", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 74, column: 5 },
+    type: "environment",
     id: "tower",
     seed: 5,
     entries: [
       {
         id: "lift",
-        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 80, column: 9 }, content: AutoMovieArchetypeEnvironment.lift({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 77, column: 129 },
+        type: "place", content: AutoMovieArchetypeEnvironment.lift(undefined,
             {
               stops: { ground: 0, middle: 3.2, roof: 6.4 },
               rest: { stop: "middle", doors: "open" },
@@ -116,13 +116,13 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     ],
   },
   "environment-ride": {
-    type: "environment", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 95, column: 5 },
+    type: "environment",
     id: "park",
     seed: 5,
     entries: [
       {
         id: "ride",
-        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 101, column: 9 },
+        type: "place",
         content: AutoMovieArchetypeEnvironmentRide.trackedRide({
             path: {
               points: [
@@ -138,7 +138,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
               closed: true,
               tilt: [0, 0, 0, -25, -25, -25, -25, 0],
             },
-            car: AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 117, column: 18 }),
+            car: AutoMovieArchetypeEnvironmentRide.coasterCar(undefined),
             boarding: "boarding",
             rest: 10,
             stops: { entry: 3, exit: 8 },

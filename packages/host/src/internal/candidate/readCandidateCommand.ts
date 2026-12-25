@@ -116,7 +116,6 @@ export function readCandidateCommand(
   );
 }
 
-
 /** The parsed option values of one record command. */
 interface IValues {
   /** The admitted output name. */
@@ -131,7 +130,6 @@ interface IValues {
   /** The other options, each given at most once. */
   single: Record<string, string | undefined>;
 }
-
 
 /**
  * Parse the options one record command reads. The output name becomes a file

@@ -69,10 +69,22 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly rolled?: readonly AutoMovieKinematicsStatementMeasuring.IRolled[];
 
     /**
+     * What the stated ties of the part remember at this second. One that remembers something
+     * and has no entry is not kept, and that is told as missing. Absent, nobody gives one.
+     */
+    readonly tied?: readonly AutoMovieKinematicsStatementMeasuring.ITied[];
+
+    /**
      * Places at which additions want frames, at this second. They count after every wish
      * and before the smallness of the departure.
      */
     readonly moved: readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
+
+    /**
+     * Links that keep the place, the attitude and the velocity that they have in `near`. They
+     * count before every wish, like what a rig keeps. Absent, none does.
+     */
+    readonly stays?: readonly IStay[];
 
     /**
      * The solids that keep a distance, or `null` when none does. Their distances are
@@ -129,6 +141,15 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Greatest number of rounds. */
     readonly rounds: number;
+  }
+
+  /** A link that stays as it is. */
+  export interface IStay {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
   }
 
   /** The pose at another moment. */
@@ -194,8 +215,8 @@ export namespace AutoMovieKinematicsPoseSolve {
      * The bodies whose unknowns belong to the part. This is the pose that was
      * tested, to the last bit. When `near` has rates, so has this: those that keep
      * the statements true while everything outside the part moves on, on the asked
-     * side of the moment. Two solved moments can then be joined over a longer
-     * time without a further solve between them.
+     * side of the moment, and are the nearest to those of `near` that do. Two solved
+     * moments can then be joined over a longer time without a further solve between them.
      */
     readonly pose: IAutoMovieResolvedPose;
 
@@ -217,24 +238,10 @@ export namespace AutoMovieKinematicsPoseSolve {
     /**
      * Whether it is also the easiest near where the solve started, among those that serve
      * the wishes equally. A separate pose may be easier. A pose can meet every wish and
-     * still not have come to rest in this. It is false too when no rates were found with
-     * which the pose stays the easiest. Those that it has then keep the statements true and
-     * no more.
+     * still not have come to rest in this. It is false too when no rates were found that keep
+     * the statements true.
      */
     readonly eased: boolean;
-
-    /**
-     * How firm the pose is against a small change of what is asked. `null` when the rows
-     * that are met and the limits that are reached leave nothing free, when a wish is
-     * missed, and when a pair of solids presses.
-     *
-     * It is the least curvature of the cost along what they leave free, with their own
-     * bend counted, over the curvature that the cost has there by itself. So it is 1
-     * where `near` already serves the wishes, and 0 where this answer ceases to exist and
-     * the next one lies elsewhere. Below 0 the pose is no least of the cost, and `eased` is
-     * false.
-     */
-    readonly firm: number | null;
   }
 
   /** What one statement got. */
@@ -258,7 +265,9 @@ export namespace AutoMovieKinematicsPoseSolve {
   /**
    * Find the pose nearest to `near` that serves the statements by their ranks.
    *
-   * Ranges, couplings and closed loops of the rigs hold in every answer. A
+   * Ranges, couplings and closed loops of the rigs hold in every answer. A stated coupling
+   * counts right behind them and before every wish. It has no answer of its own, and a wish
+   * that it holds back names it. A
    * relation counts at both of its ends: when two bodies of the part hold each
    * other, both give way by their costs, unless the statement says who leads.
    * What a relation leaves open stays where it costs least, and a chain with a
@@ -278,7 +287,7 @@ export namespace AutoMovieKinematicsPoseSolve {
    * equal answers, so a caller that needs independence of its own order gives
    * none.
    *
-   * There is always a pose. What cannot be read or is not calculated yet asks nothing of it,
+   * There is always a pose. What cannot be read or measured on a pose asks nothing of it,
    * and an error names each such piece. A pose with errors is to be shown like any other.
    * A body that `near` leaves out begins at its rest values, and a freedom without a cost
    * above 0 costs 1. Both are told.
@@ -288,7 +297,9 @@ export namespace AutoMovieKinematicsPoseSolve {
    * reads. The cost of a round grows with the cube of the unknowns of the part,
    * and with the links above the frames that are read.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ISolved, ISolved> {
+  export function solve(
+    props: IProps,
+  ): IAutoMovieStagingResult<ISolved, ISolved> {
     return solvePose(props);
   }
 }

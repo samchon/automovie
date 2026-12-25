@@ -20,7 +20,7 @@ import { windowOf } from "../../../internal/statement/windowOf";
  */
 export function promised(
   id: string,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
   measure: IAutoMovieStagingMeasure,
   within: IAutoMovieStagingBound,

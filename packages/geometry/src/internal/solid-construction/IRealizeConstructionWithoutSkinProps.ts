@@ -1,8 +1,7 @@
-
-import type { IRealizationProfile } from "./IRealizationProfile";
 import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IRealizationProfile } from "./IRealizationProfile";
 
 /** Skin-disabled realization props extended with an optional diagnostic profile. */
 export interface IRealizeConstructionWithoutSkinProps

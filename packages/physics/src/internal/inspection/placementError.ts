@@ -6,8 +6,15 @@ export function placementError(
   expected: string,
   overshoot?: number,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind: overshoot === undefined ? "type" : "physics",
-    severity: "error", path, value, expected, overshoot,
+  return {
+    domain: "constraint",
+    kind: overshoot === undefined ? "type" : "physics",
+    severity: "error",
+    path,
+    value,
+    expected,
+    overshoot,
     reason: `The placed observation is not ${expected}.`,
-    fix: "Check the source transform, assignment and authored limits." };
+    fix: "Check the source transform, assignment and authored limits.",
+  };
 }

@@ -31,7 +31,15 @@ describe("createRecoveryChartBoundary", (): void => {
     assert.ok(bent.fit.curve.spans.some((span): boolean => span[3].every((x: number, k: number): boolean => x === [2, 0, 0][k])));
   });
 
-  test("refuses conflicting observations of one identity, collapsed edges and an invalid corner policy", (): void => {
+  test("owns boundaries under an assumed policy where the given one has no meaning", (): void => {
+    const owner = createRecoveryChartBoundary({ toleranceMm: 0, maxSpans: 0, cornerDegrees: 0 });
+    assert.deepEqual(owner.findings?.map((finding) => finding.path), ["$policy.toleranceMm", "$policy.maxSpans", "$policy.cornerDegrees"]);
+    const plain = createRecoveryChartBoundary({ toleranceMm: 1, maxSpans: 16, cornerDegrees: 45 });
+    assert.equal(plain.findings, undefined);
+    assert.deepEqual(owner.get(["a", "b", "c"], straight), plain.get(["a", "b", "c"], straight));
+  });
+
+  test("refuses conflicting observations of one identity and collapsed edges", (): void => {
     const owner = createRecoveryChartBoundary(policy);
     requireRecoveryValue(owner.get(["a", "b", "c"], straight));
     const cases: [Parameters<typeof owner.get>, RegExp][] = [
@@ -46,7 +54,6 @@ describe("createRecoveryChartBoundary", (): void => {
       assert.match(result.errors[0]!.reason, reason);
       assert.equal(owner.size(), 1);
     }
-    assert.throws(() => createRecoveryChartBoundary({ ...policy, cornerDegrees: 0 }), /strictly between zero and 180/u);
   });
 
   test("scales trie lookup and reversed deduplication linearly across N=8 vs N=64 boundaries without rescanning (#4834)", (): void => {

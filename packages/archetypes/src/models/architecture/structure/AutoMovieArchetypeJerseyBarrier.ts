@@ -1,9 +1,13 @@
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { JERSEY_BARRIER_LOWER_FACE } from "../../../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { createJerseyBarrierArchetype } from "../../../internal/street-fixtures/createJerseyBarrierArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
-/** Public operations for Auto Movie Archetype Jersey Barrier. */
+/** Declares a concrete road barrier with sloped sides. */
 export namespace AutoMovieArchetypeJerseyBarrier {
   /**
    * A concrete road barrier with its base, upper face and front edge retained
@@ -46,18 +50,25 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     | "curb"
     | "height"
     | "length"
+    | "lowerAngle"
     | "lowerFace"
     | "massPerMetre"
     | "top"
     | "width";
 
+  /** The parts whose color an author may choose: the concrete. */
+  export type Colored = "block";
+
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Lower-face slope above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
+  /** The published slope of the lower face above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
   export const LOWER_FACE: number = JERSEY_BARRIER_LOWER_FACE;
 }

@@ -26,17 +26,30 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
   const volumes: Float64Array = new Float64Array(owners.length);
   const faces: Uint32Array = new Uint32Array(owners.length);
   for (let t = 0; t < indices.length; t += 3) {
-    const [a, b, c] = [3 * indices[t]!, 3 * indices[t + 1]!, 3 * indices[t + 2]!];
+    const [a, b, c] = [
+      3 * indices[t]!,
+      3 * indices[t + 1]!,
+      3 * indices[t + 2]!,
+    ];
     ++faces[find(indices[t]!)]!;
-    volumes[find(indices[t]!)]! += p[a]! * (p[b + 1]! * p[c + 2]! - p[b + 2]! * p[c + 1]!)
+    volumes[find(indices[t]!)]! += p[a]! * (p[b +
+      1]! * p[c +
+      2]! -
+      p[b +
+      2]! * p[c +
+      1]!)
       + p[a + 1]! * (p[b + 2]! * p[c]! - p[b]! * p[c + 2]!)
       + p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
   }
-  const outer: number = volumes.reduce((best, volume, root) => (volume > volumes[best]! ? root : best), 0);
+  const outer: number = volumes.reduce(
+    (best, volume, root) => (volume > volumes[best]! ? root : best),
+    0,
+  );
 
   const kept: number[] = [];
   const places: Int32Array = new Int32Array(owners.length);
-  for (let v = 0; v < owners.length; ++v) if (find(v) === outer) places[v] = kept.push(v) - 1;
+  for (let v = 0; v < owners.length; ++v)
+    if (find(v) === outer) places[v] = kept.push(v) - 1;
   if (kept.length === owners.length) return surface;
   const loose: IAutoMovieConstructionDiagnostic[] = [];
   for (let root = 0; root < owners.length; ++root)
@@ -48,11 +61,19 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
         [0, 1, 2].map((axis) => p[3 * root + axis]!.toFixed(4)).join(", ")} metres.`,
     });
   const pick = (source: Float64Array, width: number): Float64Array =>
-    Float64Array.from({ length: width * kept.length }, (_, i) => source[width * kept[Math.floor(i / width)]! + i % width]!);
+    Float64Array.from(
+      { length: width * kept.length },
+      (_, i) => source[width * kept[Math.floor(i / width)]! + i % width]!,
+    );
   return {
-    ...surface, notes: [...surface.notes, ...loose],
-    positions: pick(p, 3), normals: pick(normals, 3), charts: pick(charts, 2),
+    ...surface,
+    notes: [...surface.notes, ...loose],
+    positions: pick(p, 3),
+    normals: pick(normals, 3),
+    charts: pick(charts, 2),
     owners: Int32Array.from(kept, (v) => owners[v]!),
-    indices: indices.filter((_, i) => find(indices[i - i % 3]!) === outer).map((v) => places[v]!),
+    indices: indices.filter((_, i) => find(indices[i - i % 3]!) === outer).map(
+      (v) => places[v]!,
+    ),
   };
 }

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -9,7 +8,7 @@ import { findWay } from "../internal/way-search/findWay";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceProof } from "./AutoMoviePhysicsClearanceProof";
 
-/** Find by which side a movement gets past what stands in its way. */
+/** Lead a movement past what stands in its way. */
 export namespace AutoMoviePhysicsWaySearch {
   /** What is asked. */
   export interface IProps {
@@ -17,18 +16,17 @@ export namespace AutoMoviePhysicsWaySearch {
     readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
 
     /**
-     * Seconds in which the movement may leave its way. It is on it at both ends.
+     * The seconds at which the way is read, such as the frames of a picture. The movement may
+     * leave its way between the first and the last one and is on it at both.
+     *
+     * @minItems 2
      */
-    readonly interval: IAutoMovieMotionInterval;
+    readonly seconds: readonly number[];
 
-    /** The pairs that count, each list up to a second, in order and to the end. */
+    /** The pairs that count, each list up to a second, in order. After the last one none does. */
     readonly stages: readonly IStage[];
 
-    /**
-     * The coordinates that may leave their way.
-     *
-     * @minItems 1
-     */
+    /** The coordinates that may leave their way. */
     readonly freedoms: readonly IFreedom[];
 
     /**
@@ -49,29 +47,28 @@ export namespace AutoMoviePhysicsWaySearch {
     readonly room: Room;
 
     /**
-     * Metres that the found way keeps beyond each gap.
+     * Metres beyond each gap to which the way is led, and by which a gap may be missed.
      *
-     * @minimum 0
+     * @exclusiveMinimum 0
      */
     readonly slack: number;
-
-    /** Larger gaps at some seconds, because a proof failed there before. */
-    readonly extra: readonly IExtra[];
-
-    /**
-     * Greatest number of poses that are placed.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly most: number;
   }
 
   /** Write the places of all links, or tell that no pose exists. */
-  export type Pose = (second: number, departures: Float64Array, out: Float64Array) => boolean;
+  export type Pose = (
+    second: number,
+    departures: Float64Array,
+    out: Float64Array,
+  ) => boolean;
 
   /** Write how a point of a link moves with each freedom. */
-  export type Lean = (second: number, departures: Float64Array, link: number, point: IAutoMovieVector3, out: Float64Array) => void;
+  export type Lean = (
+    second: number,
+    departures: Float64Array,
+    link: number,
+    point: IAutoMovieVector3,
+    out: Float64Array,
+  ) => void;
 
   /** Write the least and the greatest departure of each freedom. */
   export type Room = (second: number, out: Float64Array) => void;
@@ -95,82 +92,45 @@ export namespace AutoMoviePhysicsWaySearch {
     readonly cost: number;
   }
 
-  /** A gap that is larger for a time. */
-  export interface IExtra {
-    /** Seconds. */
-    readonly interval: IAutoMovieMotionInterval;
-
-    /** Metres beside the gap of every pair. */
-    readonly gap: number;
-  }
-
-  /** A way past everything, or what stands in the way. */
-  export type IFound = IWay | IBlocked;
-
-  /** A way that was found. */
+  /** How a movement gets past something. */
   export interface IWay {
-    /** The variant. */
-    readonly type: "found";
-
     /**
-     * How far each freedom leaves its way, radians or metres. It is 0 with the rate 0
-     * at both ends.
+     * How far each freedom leaves its way, radians or metres, or none where the declared
+     * way is kept. It is 0 with the rate 0 at both ends.
      */
     readonly departures: readonly IAutoMovieStagedCurve[];
 
-    /** Least distance beyond the gaps at the poses that were read, metres. */
-    readonly least: number;
+    /** What is still missed most, or `null` when every gap is kept at each second. */
+    readonly left: ILeft | null;
   }
 
-  /** No way was found. */
-  export interface IBlocked {
-    /**
-     * - `blocked`: a pair misses its gap at an end, where the way must be the
-     *   declared one.
-     * - `none`: neither a side that was tried nor a way over layers of time leads past.
-     *   It does not say that there is no way.
-     * - `undecided`: the poses were used up.
-     */
-    readonly type: "blocked" | "none" | "undecided";
-
-    /** Number of the pair that is in the way, in its stage. */
+  /** A pair that is still too near. */
+  export interface ILeft {
+    /** Number of the pair in its stage. */
     readonly pair: number;
 
-    /** Second at which it is. */
+    /** Second at which it is nearest. */
     readonly second: number;
 
-    /** Metres that are missing there at least, over everything that was tried. */
+    /** Metres below its gap. */
     readonly missing: number;
-
-    /** Why, in one sentence. */
-    readonly reason: string;
   }
 
   /**
-   * Find a departure from a way over a short time.
+   * Lead a movement around what it comes too near to over a short time.
    *
-   * It is asked only where a proof found a breach, for the few seconds around it,
-   * and never for a whole film. Which side is the shorter one can seldom be told from
-   * the breach alone, so several are looked at. A way past something is one more pose
-   * that is passed without a stop.
+   * It gets one more key at the deepest second, eased in and out. The key is the cheapest of
+   * up to eight sides around the motion, each compared by one pose, because the breach alone
+   * seldom tells which side is the shorter one. Where the way still touches beside that
+   * second, the key is held over all seconds that are missed, once.
    *
-   * Among the ways that were found, the one with the least squared acceleration of
-   * the departures by their costs is taken, and of two equal ones the one that was
-   * tried first. What moves meanwhile is where it is at each second, so a way behind
-   * something that passes is found too. The found way is read at poses and not proven: a
-   * proof follows it, and what that proof misses comes back as a larger gap.
-   *
-   * At an end nothing can leave its way. Where the declared way keeps its gap there and
-   * less than the slack beside it, as in a touch, the slack is asked in growing measure
-   * from that end on.
-   *
-   * It looks at a fixed number of sides first. Only where none of them leads past, it
-   * looks for a way over layers of time that may first go elsewhere, such as out of a
-   * pocket. There it knows three departures alone: both shifts of the points that meet,
-   * and one that leaves them as they are. So it is no search over all states, and its
-   * cost is bounded by `most`.
+   * What moves meanwhile is where it is at each second, so something that passes is passed
+   * behind. A second obstacle, a pocket out of which the way would first have to go back, and
+   * a pair that is too near up to an end are not solved but told, with the way that misses
+   * least. The way is read at the given seconds, so what passes between two of these is not
+   * seen. The cost is at most four readings of all seconds and about ten poses.
    */
-  export function find(props: IProps): IAutoMovieStagingResult<IFound> {
+  export function find(props: IProps): IAutoMovieStagingResult<IWay, IWay> {
     return findWay(props);
   }
 }

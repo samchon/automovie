@@ -6,7 +6,7 @@ import type {
 
 /** Append a nested result's errors and warnings under the caller's paths. */
 export function appendNested(
-  collector: IAutoMovieViolationAppendItemsSink,
+  collector: Pick<IAutoMovieViolationAppendItemsSink, "items">,
   validation: IAutoMovieResult<unknown, IAutoMovieConstraintError>,
   reroot: (path: string) => string,
 ): void {

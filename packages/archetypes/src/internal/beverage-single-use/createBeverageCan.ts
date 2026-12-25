@@ -10,27 +10,28 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { neverBack } from "../rig-ties/neverBack";
+import { pushedBy } from "../rig-ties/pushedBy";
+import { streamOf } from "../vessel-contents/streamOf";
+import { BEVERAGE_CAN_COLORS } from "./BEVERAGE_CAN_COLORS";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
-
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
  * A sealed, hollow drink can with a recessed lid. Its tab bends at the opening's
  * edge off a small plate that the rivet holds to the lid. Lifting the tab by its
- * finger end tips its nose over that edge, and the opening's flap folds down
- * into the can.
+ * finger end tips its nose over that edge and pushes the opening's flap down
+ * into the can. The flap stays there when the tab is laid back.
  */
 export function createBeverageCan(
   params: AutoMovieArchetypeBeverageSingleUse.ICanParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { kind: _kind, location, id, build, colors: chosen, stream, ...fixed } =
+    params;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
-  const { mouth, lift, fold } = made;
+  const colors = { ...BEVERAGE_CAN_COLORS, ...chosen };
+  const { mouth, rivet, sheet, finger, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
   const edge: number = mouth.centre - mouth.along;
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
@@ -60,7 +61,7 @@ export function createBeverageCan(
     {
       id: "bottom",
       shape: { type: "cylinder", radius: lidRadius, height: wall },
-      color: made.bodyColor,
+      color: colors.body,
       surface: "aluminium",
     },
     {
@@ -79,7 +80,7 @@ export function createBeverageCan(
           { y: height, outer: neckRadius, inner: lidRadius },
         ],
       },
-      color: made.bodyColor,
+      color: colors.body,
       surface: "aluminium",
     },
     {
@@ -97,7 +98,7 @@ export function createBeverageCan(
         ],
         depth: wall,
       },
-      color: made.endColor,
+      color: colors.end,
       surface: "aluminium",
     },
     {
@@ -106,36 +107,36 @@ export function createBeverageCan(
         type: "extrusion",
         outer: ellipse(
           scaled(-mouth.centre, lidRadius),
-          scaled(0.97 * mouth.across, lidRadius),
-          scaled(0.97 * mouth.along, lidRadius),
+          scaled(mouth.flap * mouth.across, lidRadius),
+          scaled(mouth.flap * mouth.along, lidRadius),
           24,
         ),
-        depth: scaled(0.5, wall),
+        depth: scaled(sheet, wall),
       },
-      color: made.flapColor,
+      color: colors.flap,
       surface: "aluminium",
     },
     {
       id: "rivet",
       shape: {
         type: "cylinder",
-        radius: scaled(0.12, tabWidth),
-        height: scaled(1.5, tabThickness),
+        radius: scaled(rivet.radius, tabWidth),
+        height: scaled(rivet.height, tabThickness),
       },
-      color: made.endColor,
+      color: colors.end,
       surface: "aluminium",
     },
     {
       id: "rivetPlate",
       shape: {
         type: "tube",
-        stations: [0, scaled(0.5, tabThickness)].map((y) => ({
+        stations: [0, scaled(rivet.thickness, tabThickness)].map((y) => ({
           y,
-          outer: scaled(0.16, tabWidth),
-          inner: scaled(0.12, tabWidth),
+          outer: scaled(rivet.plate, tabWidth),
+          inner: scaled(rivet.radius, tabWidth),
         })),
       },
-      color: made.tabColor,
+      color: colors.tab,
       surface: "aluminium",
     },
     {
@@ -157,15 +158,27 @@ export function createBeverageCan(
           },
         ],
         holes: [
-          ellipse(0, scaled(0.17, tabWidth), scaled(0.17, tabWidth), 10),
-          ellipse(fingerEnd, scaled(0.3, tabWidth), scaled(0.3, tabWidth), 12),
+          ellipse(0, scaled(rivet.hole, tabWidth), scaled(rivet.hole, tabWidth), 10),
+          ellipse(fingerEnd, scaled(finger, tabWidth), scaled(finger, tabWidth), 12),
         ],
         depth: tabThickness,
       },
-      color: made.tabColor,
+      color: colors.tab,
       surface: "aluminium",
     },
   ];
+  const drink =
+    stream === undefined
+      ? null
+      : streamOf<Dimension>({
+          ...stream,
+          id: "drink",
+          at: {
+            part: null,
+            offset: { y: height, z: neckRadius },
+            turn: { x: 90 },
+          },
+        });
   return {
     type: "model",
     location,
@@ -199,26 +212,16 @@ export function createBeverageCan(
           },
         },
       },
-      // @todo A relation names parts and sites, not a hole. One that names the
-      // tab's finger hole and the lid's opening replaces the last two rows.
+      // The last two rows keep the tab's finger hole and the lid's opening within
+      // their parts.
       constraints: [
-        {
-          terms: { diameter: 1, neckDiameter: -1 },
-          minimum: 0,
-          reason: "The neck is no wider than the can.",
-        },
         {
           terms: { height: 1, shoulderHeight: -2, recessDepth: -1 },
           minimum: 0,
           reason: "The can's two tapers and its recess fit in its height.",
         },
         {
-          terms: { neckDiameter: 0.5, wallThickness: -1, tabLength: -1 },
-          minimum: 0,
-          reason: "The tab lies on the lid inside the rim.",
-        },
-        {
-          terms: { tabLength: 1, tabWidth: -1.5 },
+          terms: { tabLength: 1, tabWidth: -(1 + finger + rivet.hole) },
           minimum: 0,
           reason: "The finger hole lies clear of the rivet.",
         },
@@ -233,7 +236,7 @@ export function createBeverageCan(
         },
       ],
     },
-    parts,
+    parts: [...parts, ...(drink?.parts ?? [])],
     connections: [
       {
         parent: { part: null },
@@ -260,7 +263,11 @@ export function createBeverageCan(
         parent: { part: null, offset: { y: body }, turn: { x: -90 } },
         child: { part: "pullTab", align: { z: "min" } },
       },
+      ...(drink?.connections ?? []),
     ],
+    ...(drink && { outputs: drink.outputs }),
+    // The tab lies on the lid inside the rim and lifts clear of it.
+    relations: [{ type: "apart", things: ["pullTab"], from: ["body"] }],
     joints: [
       {
         id: "pullTab",
@@ -282,11 +289,7 @@ export function createBeverageCan(
           offset: { y: body, z: mouthEdge },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        // @todo The nose pushes the real flap. The compiler has no follower that
-        // the contact of another part turns; that coupling replaces this stroke,
-        // which meets the nose only at the end of the tab's lift.
         travel: fold,
-        follows: { type: "stroke", id: "pullTab" },
         carries: ["mouthFlap"],
         rides: null,
       },
@@ -294,21 +297,18 @@ export function createBeverageCan(
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
           offset: { y: scaled(0.5, body) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: quantity<Dimension>("diameter"),
         length: difference<Dimension>(body, scaled(2, shoulder)),
         rides: null,
       },
       {
         id: "tabEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -318,15 +318,12 @@ export function createBeverageCan(
           },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: tabThickness,
         length: tabWidth,
         rides: "pullTab",
       },
       {
         id: "lip",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -340,14 +337,19 @@ export function createBeverageCan(
       },
       {
         id: "lidRim",
-        kind: "surface",
-        direction: "normal",
         at: { part: null, offset: { y: height } },
         width: scaled(2, neckRadius),
         depth: scaled(2, neckRadius),
         rides: null,
       },
     ]),
+    rig: {
+      ...(drink && { channels: drink.channels }),
+      couplings: [
+        pushedBy<Dimension>("mouthFlap", "pullTab", fold, lift),
+        neverBack<Dimension>("mouthFlap", fold),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "aluminium",
@@ -355,3 +357,8 @@ export function createBeverageCan(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
+type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

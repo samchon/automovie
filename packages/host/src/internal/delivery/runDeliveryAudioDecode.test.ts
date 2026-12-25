@@ -35,7 +35,7 @@ describe("runDeliveryAudioDecode", () => {
           output?.stdout?.(Buffer.alloc(8 * 8, 0x3f));
           return "";
         };
-        const stream = await runDeliveryAudioDecode("ffmpeg", file, 1, SILENCE, run);
+        const stream = await runDeliveryAudioDecode("ffmpeg", file, { streamIndex: 1, order: 0 }, SILENCE, run);
         assert.ok(stream.success);
         assert.equal(stream.index, 1);
         assert.deepEqual(stream.end, { ticks: 5, timeBase: [1, 8] });
@@ -53,7 +53,7 @@ describe("runDeliveryAudioDecode", () => {
           runs += 1;
           return "";
         };
-        assert.deepEqual(await runDeliveryAudioDecode("ffmpeg", file, 0, SILENCE, run), {
+        assert.deepEqual(await runDeliveryAudioDecode("ffmpeg", file, { streamIndex: 0, order: 0 }, SILENCE, run), {
           success: false,
           type: "uncovered",
           reason: "The selected track is not audio",

@@ -1,5 +1,3 @@
-import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
-
 /** Rest skin triangles and the material chart of each vertex. */
 export interface IHumanLashSurface {
   /** Rest positions, three per vertex, metres. */
@@ -13,7 +11,4 @@ export interface IHumanLashSurface {
 
   /** Chart names addressed by the first coordinate. */
   readonly owners: readonly string[];
-
-  /** Lash and contact stations of each continuous eyelid chart. */
-  readonly lidMargins: IAutoMovieHumanPreparedSkin["lidMargins"];
 }

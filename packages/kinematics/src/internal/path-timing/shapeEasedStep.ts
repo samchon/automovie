@@ -1,12 +1,12 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IEasedStep } from "./IEasedStep";
 import { easedProduct } from "./easedProduct";
 import { easedShare } from "./easedShare";
 import { easedStep } from "./easedStep";
 import { readEasedStep } from "./readEasedStep";
-import { timesFinding } from "./timesFinding";
 
 /** Shape a step and find where its target is met, or refuse a product that no share has. */
 export function shapeEasedStep({
@@ -18,7 +18,7 @@ export function shapeEasedStep({
       success: false,
       value: null,
       errors: [
-        timesFinding("AutoMovieKinematicsEasedStep.shape", {
+        stagedFinding("AutoMovieKinematicsEasedStep.shape", {
           kind: "missed",
           value: meets.product,
           expected: "A speed at the target that one forward movement can have there",
@@ -31,7 +31,9 @@ export function shapeEasedStep({
       ],
     };
   const step: IEasedStep = easedStep(peak);
-  const share: number = meets.type === "share" ? meets.share : easedShare(step, meets.product);
+  const share: number = meets.type === "share"
+    ? meets.share
+    : easedShare(step, meets.product);
   return {
     success: true,
     value: {

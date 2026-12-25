@@ -8,12 +8,23 @@ The compiler, in the rules of every package, is this package together with the i
 | --- | --- |
 | Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Define a query's result or reader, track its reads or keep its result across edits | [Incremental queries](.agents/skills/incremental/SKILL.md) |
+| Write or change a pass that compiles a staging, or add a kind of state | [Passes of a staging](.agents/skills/incremental/staging.md) |
 | Check loading, results across edits or cost | [Verification](.agents/skills/verification/SKILL.md) |
 
-- When a motion, body or object cannot be expressed, the general language lacks a service. Add it for every rig, never code for the case.
-- Say in the result what was not calculated. Never pass it off as zero or as success.
+## General services only
+
+Install only services that work for [any declaration](.agents/skills/contracts/clauses.md#no-subject-knowledge) that supplies their inputs. Never add a query, table, constant, option or exception that serves one motion, model or scene.
+
+[Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). A declared path, cycle or constraint, or a base motion with a target laid on it, comes first. Solve only what the rig, its joints or an interaction then requires. A force that the picture does not show, such as the lift of a flight, is no missing law.
+
+When a correct declaration does not play, find the general law it lacks and add it to the package that owns it: `kinematics` for motion and time, `physics` for matter and contact, `geometry` for shape, `film` for picture and sound, `human` for the figure, and `interface` for a type the declaration lacks. Answer a request made for one case with the general service that covers it.
+
+## The SDK
+
+Say in the result what was not calculated, never as zero or as success.
+
 - Let each owner register its queries, bodies and products under their names, and look them up. Never list them in code.
 - Expose the entire public SDK through `src/index.ts`. Never export a package subpath.
 - Install a family's queries and initialize its tables on its first request, never on import.
-- Import implementation packages statically and only through their public roots. They never import this package. From highest to lowest they are `film`, `kinematics`, `physics`, `geometry`, then `interface`, and each may import lower ones. Of these, `film` alone imports `human`. This package imports `human` only to install its queries and check its prepared skins, and calculates nothing with a person.
+- Import implementation packages statically and only through their public roots. They never import this package. From highest to lowest they are `film`, `kinematics`, `physics`, `geometry`, then `interface`, and each may import lower ones. None of these imports `human`. This package imports `human` only to install its queries, and calculates nothing with a person.
 - Import no `node:` module in shipped source, so that the SDK runs in a browser.

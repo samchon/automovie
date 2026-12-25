@@ -1,6 +1,4 @@
 import {
-  prepareFirstAfter as prepareFirstAfterKeyframes,
-  prepareFirstAtOrAfter as prepareFirstAtOrAfterKeyframes,
   prepareFirstContaining as prepareFirstContainingKeyframes,
   prepareSegment as prepareSegmentKeyframes,
   prepareSegmentSweep as prepareSegmentSweepKeyframes,
@@ -10,44 +8,6 @@ import {
 export namespace AutoMovieGeometryKeyframeSearch {
   /** Choose which segment owns an exact interior key. */
   export type Tie = "previous" | "next";
-
-  /**
-   * Prepare the search for the first key at or after a time.
-   *
-   * Keys must be nondecreasing. Equal times select the first matching key, so
-   * this can find the earliest ending span at a shared boundary. To sample the
-   * span itself, also compare the time to the selected span's start.
-   *
-   * @param length The number of keys, which may be zero.
-   * @param timeAt The time of a key, in seconds, by its zero-based index.
-   * @returns A reader of the first qualifying index at `t` seconds, or `length`
-   *   when none qualifies.
-   */
-  export function prepareFirstAtOrAfter(
-    length: number,
-    timeAt: (index: number) => number,
-  ): (t: number) => number {
-    return prepareFirstAtOrAfterKeyframes(length, timeAt);
-  }
-
-  /**
-   * Prepare the search for the first key strictly after a time, as C++'s
-   * `std::upper_bound` does.
-   *
-   * Keys must be nondecreasing. Every key equal to the time is passed over, so
-   * this finds the first span that starts after a shared boundary.
-   *
-   * @param length The number of keys, which may be zero.
-   * @param timeAt The time of a key, in seconds, by its zero-based index.
-   * @returns A reader of the first qualifying index at `t` seconds, or `length`
-   *   when none qualifies.
-   */
-  export function prepareFirstAfter(
-    length: number,
-    timeAt: (index: number) => number,
-  ): (t: number) => number {
-    return prepareFirstAfterKeyframes(length, timeAt);
-  }
 
   /** An interval of a clock, its start in and its end out, in seconds. */
   export interface IInterval {

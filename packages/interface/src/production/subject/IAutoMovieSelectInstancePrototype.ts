@@ -1,15 +1,15 @@
 import type { IAutoMovieCompiledInstancePrototype } from "./IAutoMovieCompiledInstancePrototype";
 
 /**
- * Instance-set identity and complete choice table needed for deterministic
+ * Population identity and complete choice table needed for deterministic
  * prototype selection.
  */
 export namespace IAutoMovieSelectInstancePrototype {
   /**
-   * The instance-set fields that resolve an explicit prototype, or draw one for
+   * The fields of a population that resolve an explicit prototype, or draw one for
    * a stable slot address.
    *
-   * The set draws from its prototype table, which starts with the base model's
+   * It draws from its prototype table, which starts with the base model's
    * `default`. An explicit member names its choice, and naming one the table
    * lacks refuses. An empty table refuses.
    *
@@ -20,18 +20,18 @@ export namespace IAutoMovieSelectInstancePrototype {
    * The returned choice is the table's own entry, with any extra fields kept.
    * No cache survives the call.
    */
-  export interface IInstanceSet<
+  export interface IPopulation<
     Choice extends Pick<
       IAutoMovieCompiledInstancePrototype,
       "id" | "model" | "weight"
     >,
   > {
-    /** Stable set id, named in refusals; it does not enter the draw. */
+    /** Stable id, named in refusals; it does not enter the draw. */
     id: string;
 
     /**
      * Seed combined with the zero-based slot address and the prototype salt.
-     * Renaming actors or the set does not change the sample.
+     * Renaming actors or the population does not change the sample.
      */
     seed: number;
 

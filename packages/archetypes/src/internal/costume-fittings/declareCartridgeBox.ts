@@ -22,13 +22,13 @@ import { drawHolster } from "./drawHolster";
  */
 export function declareCartridgeBox(
   params: Parameters<typeof drawHolster>[1] & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
-    color?: string;
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeHolster.PouchColored, string>>>;
     build?: Partial<AutoMovieArchetypeHolster.IBoxBuild>;
   },
   seed?: number,
-):IAutoMovieModelDeclaration<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
@@ -39,8 +39,8 @@ export function declareCartridgeBox(
   const flapThickness = { dimension: "flapThickness" } as const;
   const flapOpen = { dimension: "flapOpen" } as const;
   const mass = { dimension: "mass" } as const;
-  const leather = params.color ?? HOLSTER_COLORS.pouch;
-  const { tins, sheet, loops, belt, strap, tinColor } = {
+  const { leather, tins: tin } = { ...HOLSTER_COLORS.pouch, ...params.colors };
+  const { tins, sheet, loops, belt, strap } = {
     ...CARTRIDGE_BOX_BUILD,
     ...params.build,
   };
@@ -90,7 +90,7 @@ export function declareCartridgeBox(
       { id: "bottom", color: leather, shape: floor },
       {
         id: "tins",
-        color: tinColor,
+        color: tin,
         shape: {
           type: "box",
           width: tins.across,
@@ -100,7 +100,7 @@ export function declareCartridgeBox(
       },
       {
         id: "tinWalls",
-        color: tinColor,
+        color: tin,
         shape: {
           type: "extrusion",
           outer: rectangleOutline<AutoMovieArchetypeHolster.Dimension>(
@@ -210,12 +210,12 @@ export function declareCartridgeBox(
         },
         count: { dimension: "slots" },
         first: 1,
-        sites: touching([{ id: "slot", kind: "socket", at: { part: null } }]),
+        sites: touching([{ id: "slot", at: { part: null } }]),
       },
     ],
     sites: touching([
-      { id: "strap", kind: "hook", at: hook(strap) },
-      { id: "belt", kind: "hook", at: hook(belt) },
+      { id: "strap", at: hook(strap) },
+      { id: "belt", at: hook(belt) },
     ]),
     relations: [
       { type: "apart", things: ["tins", "tinWalls"], from: ["box", "bottom"] },

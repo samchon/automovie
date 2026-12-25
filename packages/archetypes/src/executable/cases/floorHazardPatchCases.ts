@@ -5,7 +5,6 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 
-const FILE = "src/executable/cases/floorHazardPatchCases.ts";
 const REFERENCE = AutoMovieArchetypeFloorHazardPatch.REFERENCE;
 
 const water = (
@@ -13,7 +12,6 @@ const water = (
   change: Partial<AutoMovieArchetypeFloorHazardPatch.IWater> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeFloorHazardPatch.create({
-    location: { file: FILE, line: 13, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...change,
@@ -23,7 +21,6 @@ const sign = (
   change: Partial<AutoMovieArchetypeFloorHazardPatch.ISign & Pick<AutoMovieArchetypeFloorHazardPatch.ISignParams, "build">> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeFloorHazardPatch.create({
-    location: { file: FILE, line: 23, column: 3 },
     kind: "wetFloorSign",
     ...REFERENCE.wetFloorSign,
     ...change,
@@ -103,6 +100,14 @@ export const floorHazardPatchCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-6,
       },
+    ],
+  },
+  "floorHazardPatch-sign-folded": {
+    create: () => sign(),
+    // The inner edges of the feet stand 154 mm out, 552 mm below the hinges.
+    state: { frontFold: (Math.atan2(0.154, 0.552) * 180) / Math.PI },
+    promises: [
+      { name: "the folded panels lie on each other", read: { type: "extent", parts: ["panel-front", "panel-back"], along: "z" }, equals: 0.024, within: 2e-3 },
     ],
   },
   "floorHazardPatch-no-thickness": {

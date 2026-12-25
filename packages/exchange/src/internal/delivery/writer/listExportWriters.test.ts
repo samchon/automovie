@@ -27,7 +27,6 @@ const request: IAutoMovieExportModel = {
 /** One second of one shot whose take is missing. */
 const timeline: IAutoMovieExportTimeline = {
   name: "Cut",
-  schema: "0.18.1",
   frameRate: { numerator: 24, denominator: 1 },
   media: { type: "shots", shots: {} },
   markers: [],

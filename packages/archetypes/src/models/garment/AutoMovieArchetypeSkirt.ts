@@ -2,15 +2,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSection,
+  IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
+import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS";
+import { SKIRT_BLOCK } from "../../internal/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
 import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSkirtFromSections";
+import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /**
- * Unlined flared panels held at the waist, in metres, `+Y` up, drafted as the
- * fitted skirt of GarmentCode (MIT),
- * https://github.com/maria-korosteleva/GarmentCode.
+ * Unlined flared panels held at the waist, in metres, `+Y` up, drafted as the fitted skirt
+ * of GarmentCode.
  */
 export namespace AutoMovieArchetypeSkirt {
   /** Independent finished arcs including ease, measured from centre to side. */
@@ -23,7 +26,7 @@ export namespace AutoMovieArchetypeSkirt {
     readonly centre: number;
     /**
      * Distance of the dart's apex from the front's waist, square to it. The back
-     * rises a twentieth of `hipDrop` above that.
+     * rises above that by what {@link IBlock.back} makes it longer.
      */
     readonly depth: number;
   }
@@ -47,6 +50,10 @@ export namespace AutoMovieArchetypeSkirt {
     readonly flare: number;
     readonly lowAngle: number;
     readonly density: number;
+    /** What was measured of the cloth, as {@link IDraft.fabric}. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+    /** Straight pieces of each curve, as {@link IDraft.segments}. */
+    readonly segments?: number;
     readonly spacing: number;
     readonly allowances: IAllowances;
     /** Absent: no pockets. */
@@ -54,11 +61,17 @@ export namespace AutoMovieArchetypeSkirt {
     /**
      * Additional controlling sections between band and hem. The widest governs
      * each quarter's hip, and a skirt that is still too narrow at another is
-     * refused.
+     * reported.
      */
     readonly profile?: readonly IStation[];
+    /** The author's own figures in place of those of {@link BLOCK}. */
+    readonly block?: Partial<IBlock>;
+    /** Where the pockets lie, as {@link IDraft.mouths}. */
+    readonly mouths?: AutoMovieArchetypeTrousers.IParams["mouths"];
     /** Teeth of a zip in the left side, as {@link IDraft.zip}. */
     readonly zip?: readonly number[];
+    /** The slider of the zip, as {@link IDraft.slider}. */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
 
   /** Minimum signed ease in metres relative to each observed skin arc. */
@@ -74,13 +87,38 @@ export namespace AutoMovieArchetypeSkirt {
     readonly waist: number;
   }
 
-  /** How deep a hand goes into each pair of pockets. A pair without it is absent. */
+  /**
+   * Length of the bags of each pair of pockets. A pair without it is absent. A bag that would
+   * hang below the hem is sewn up one seam allowance above it, and a warning tells it.
+   */
   export interface IPockets {
-    /** Slanted mouths from the waist to the side of the hip. */
+    /**
+     * Slanted mouths from the waist to the side of the hip, which end one seam allowance
+     * before the side seam. The bag is measured from the middle of its mouth.
+     */
     readonly front?: number;
     /** Level mouths behind the hip. */
     readonly back?: number;
   }
+
+  /** The proportions by which both panels are drawn from the arcs. */
+  export interface IBlock {
+    /** Length of the back from the hip to the waist, of the front's. */
+    readonly back: number;
+    /** How far the side's corner of the waist stands above the centre's, of `hipDrop`. */
+    readonly raise: number;
+    /**
+     * Where each side bows most, between 0 and 1 of the straight way up: `above` from the
+     * hip to the waist, and `below` from the hem to the hip.
+     */
+    readonly side: { readonly above: number; readonly below: number };
+  }
+
+  /** The proportions of GarmentCode's fitted skirt, its corners raised as FreeSewing raises them. */
+  export const BLOCK: Readonly<IBlock> = SKIRT_BLOCK;
+
+  /** The places of the pockets of FreeSewing's chinos. */
+  export const MOUTHS: Readonly<AutoMovieArchetypeTrousers.IMouths> = CHARLIE_POCKETS;
 
   /** The same flare applies to both banks of each join. */
   export interface IDraft {
@@ -93,10 +131,9 @@ export namespace AutoMovieArchetypeSkirt {
     /** Waist to hip notch, above the hem and below all four apices. */
     readonly hipDrop: number;
     /**
-     * Lean of each side from the hip in to the waist, in degrees: half of the
-     * body's hip inclination, as `_hip_inclination` of GarmentCode's
-     * `body_params.py`. The run it gives is no more than the hip has over the
-     * waist, and what it leaves goes to the dart.
+     * Lean of each side from the hip in to the waist, in degrees: half of the body's hip
+     * inclination, as GarmentCode measures it. The run it gives is no more than the hip has
+     * over the waist, and what it leaves goes to the dart.
      */
     readonly inclination: number;
     /**
@@ -111,11 +148,25 @@ export namespace AutoMovieArchetypeSkirt {
     readonly lowAngle: number;
     /** Kilograms per square metre of uncut cloth. */
     readonly density: number;
+    /** What was measured of the cloth besides its density, by which it hangs and folds. */
+    readonly fabric?: IAutoMovieGarmentDeclaration["fabric"];
+    /**
+     * Straight pieces each curve is drawn with. Absent: 8.
+     *
+     * @type uint32
+     * @minimum 2
+     * @maximum 4096
+     */
+    readonly segments?: number;
     /** Widest step of the cloth's mesh along the grain and across it. */
     readonly spacing: number;
     readonly allowances: IAllowances;
     /** Absent: no pockets. */
     readonly pockets?: IPockets;
+    /** The author's own places of the pockets in place of those of {@link MOUTHS}. */
+    readonly mouths?: AutoMovieArchetypeTrousers.IParams["mouths"];
+    /** The author's own figures in place of those of {@link BLOCK}. */
+    readonly block?: Partial<IBlock>;
     /**
      * Teeth of a zip that opens the left side from the hip notch to the waist, as shares
      * of the way up between 0 and 1, each above the last. The dressing fastens them as
@@ -123,6 +174,11 @@ export namespace AutoMovieArchetypeSkirt {
      * side is sewn up, and only a waist that passes the hips lets the skirt be put on.
      */
     readonly zip?: readonly number[];
+    /**
+     * The slider of the zip, in the frame of the site `zipPull`: `+X` down the side, `+Y` away
+     * from the front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
 
   /**
@@ -137,7 +193,7 @@ export namespace AutoMovieArchetypeSkirt {
    * @returns The panel and dart declarations for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     input: IDraft,
   ): IAutoMovieGarmentDeclaration {
     return declareSkirt(location, input);
@@ -153,7 +209,7 @@ export namespace AutoMovieArchetypeSkirt {
    * @returns The panel declarations with the measured quarters and style.
    */
   export function fromSections(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     waist: string | IAutoMovieGarmentSection,
     hip: string | IAutoMovieGarmentSection,
     style: IStyle,

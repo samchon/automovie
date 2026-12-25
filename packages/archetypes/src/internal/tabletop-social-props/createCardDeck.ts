@@ -8,14 +8,11 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareStackedCards } from "./declareStackedCards";
-
-type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
 /**
  * A deck lying flat, card on card, its long edges along `+Z` and its backs up.
@@ -39,7 +36,7 @@ export function createCardDeck(
   const mass = { dimension: "mass" } as const;
   const lower: number = Math.floor(cards / 2);
   const order: readonly number[] = Array.from({ length: cards }, (_, i) => i);
-  const { parts, connections } = declareStackedCards(cards);
+  const { parts, connections } = declareStackedCards(cards, params.colors);
   const fan = order.slice(1).map(
     (i): Node<IAutoMovieModelJoint<Affordance>> => ({
       id: i === cards - 1 ? "fanPivot" : `card${i}`,
@@ -52,11 +49,7 @@ export function createCardDeck(
           z: difference(fanInset, scaled(0.5, cardLength)),
         },
       },
-      ...(i === cards - 1
-        ? { travel: fanAngle }
-        : {
-            follows: { type: "ratio", id: "fanPivot", ratio: i / (cards - 1) },
-          }),
+      ...(i === cards - 1 ? { travel: fanAngle } : {}),
       carries: [`card${i}`, `back${i}`],
       rides: i < lower ? null : "cut",
     }),
@@ -68,7 +61,6 @@ export function createCardDeck(
     rides: "cut" | null,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    kind: "handle",
     symmetry: "half",
     at: {
       part: `card${from}`,
@@ -78,7 +70,6 @@ export function createCardDeck(
     },
     // A packet moves as one; the fan turns its cards singly.
     rides,
-    grip: "precision",
     aperture: cardWidth,
     length: cardLength,
   });
@@ -98,14 +89,19 @@ export function createCardDeck(
       },
       constraints: [
         {
-          terms: { cardWidth: 0.5, fanInset: -1 },
+          terms: { cardWidth: 1, fanInset: -1 },
           minimum: 0,
           reason: "The fan's pivot lies on the card.",
         },
         {
-          terms: { cardLength: 1, cardWidth: -1 },
+          terms: { cardLength: 1, fanInset: -1 },
           minimum: 0,
-          reason: "A card is longer than it is wide.",
+          reason: "The fan's pivot lies on the card.",
+        },
+        {
+          terms: { cardLength: 0.5, margin: -1, corner: -1 },
+          minimum: 0,
+          reason: "The printed back lies inside the card's margin.",
         },
         {
           terms: { cardWidth: 0.5, margin: -1, corner: -1 },
@@ -131,13 +127,14 @@ export function createCardDeck(
       },
       ...fan,
     ],
+    rig: {
+      couplings: order.slice(1, -1).map((i) => geared<Dimension>(`card${i}`, "fanPivot", i / (cards - 1))),
+    },
     sites: touching([
       packet("leftHalf", 0, lower, null),
       packet("rightHalf", lower, cards - lower, "cut"),
       {
         id: "topCard",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: `card${cards - 1}`,
@@ -153,3 +150,7 @@ export function createCardDeck(
     physics: { mass, material: "paper" },
   };
 }
+type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

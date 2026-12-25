@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
@@ -12,20 +13,26 @@ import {
 } from "../chart-boundaries/prepareRecoveryDiskBoundary";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureChartTopology";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
 
 /**
- * Divides one oriented triangle disk into four equal-arclength sides.
+ * Divides the border of one oriented triangle disk into four sides.
  *
  * The largest boundary turn that reaches `cornerDegrees` anchors the chart;
  * ties break by physical key, then by the whole cyclic key-word context, and
  * indistinguishable contexts fail. Without such a turn the smallest key
  * anchors it. Repeated physical keys require exactly equal coordinates, and
  * private occurrences keep distinct ordinals, paired cut edges and their
- * observations included. Quarter observations subdivide only the unique
- * incident boundary triangles. Sides run bottom, right, top, left, with top
+ * observations included. The other three corners are the next sharpest turns
+ * that reach `cornerDegrees`; turns that differ by less than `cornerDegrees`
+ * count alike, and the one farthest along the border from the corners already
+ * chosen comes first. A border with fewer such turns gets a corner in the
+ * middle of its longest side until it has four, which subdivides only the
+ * unique incident boundary triangle. Sides run bottom, right, top, left, with top
  * and left reversed so UV increases. Piecewise-linear geometry is preserved in
  * real arithmetic; binary64 interpolation and global source embedding are not
  * certified. Keys, triangles and corner diagnostics stay private fitting
@@ -38,12 +45,15 @@ import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
  * @returns The four sides and the subdivided observations, in millimetres in
  *   the input frame.
  * @throws A refusal with its code for fewer than three vertices, no
- *   triangles, a missing key, a threshold outside (0, 180), invalid incidence,
- *   links or orientation, and a subdivision that is not representable.
+ *   triangles, a missing key, invalid incidence, links or orientation, and a
+ *   subdivision that is not representable.
  */
 export function prepareRecoveryDiskChart(
-  input: IAutoMovieRecoveryDiskChart.IInput,
+  given: IAutoMovieRecoveryDiskChart.IInput,
 ): IAutoMovieRecoveryDiskChart.IResult {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryDiskChart.IInput =
+    settleRecoverySettings(given, "$input", ["cornerDegrees"], found);
   function fail(reason: string, code: AutoMovieRecoveryRefusalCode): never {
     throw new RecoveryRefusal(code, `Unsupported disk chart: ${reason}`);
   }
@@ -52,14 +62,9 @@ export function prepareRecoveryDiskChart(
     count < 3 ||
     !input.triangles.length ||
     input.vertexKeys.length !== count ||
-    input.vertexKeys.some((key: string): boolean => !key.length) ||
-    input.cornerDegrees <= 0 ||
-    input.cornerDegrees >= 180
+    input.vertexKeys.some((key: string): boolean => !key.length)
   )
-    fail(
-      "positions, physical keys and a corner threshold in (0,180) are required",
-      "invalid-input",
-    );
+    fail("positions and physical keys are required", "invalid-input");
   const physicalPositions: Map<
     string,
     Readonly<AutoMovieVector3Tuple>
@@ -96,7 +101,10 @@ export function prepareRecoveryDiskChart(
     return [n[0] / length, n[1] / length, n[2] / length];
   }
   const { edges, cycles, components, normals }: IAutoMovieRecoveryObservedMeshTopology =
-    inspectRecoveryFeatureChartTopology(fail)(input.verticesMm, input.triangles);
+    inspectRecoveryFeatureChartTopology(fail)(
+      input.verticesMm,
+      input.triangles,
+    );
   if (components.length !== 1)
     fail("source faces are not one edge-connected disk", "not-connected");
   if (
@@ -129,7 +137,6 @@ export function prepareRecoveryDiskChart(
     total,
     scaled,
     perimeterMm,
-    quarterMm,
   }: IAutoMovieRecoveryDiskBoundaryPreparation.IResult =
     prepareRecoveryDiskBoundary(input, fail);
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
@@ -141,11 +148,64 @@ export function prepareRecoveryDiskChart(
   const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.IResult["insertedBoundaryVertices"] =
       [],
     cuts: Map<number, IRecoveryDiskChartCutsEntryItem[]> = new Map();
+  function ratio(numerator: bigint, denominator: bigint): number {
+    const num: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
+        scaled(numerator),
+      den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
+        scaled(denominator);
+    return (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
+  }
+  // Arc lengths are counted in quarters of the exact unit, so that a side can be
+  // halved twice.
+  const starts: bigint[] = [0n];
+  for (const unit of units) starts.push(starts.at(-1)! + 4n * unit);
+  const around: bigint = 4n * total,
+    places: bigint[] = [0n];
+  /** Length along the border from a place to the nearest corner. */
+  function room(place: bigint): bigint {
+    return places.reduce((least: bigint, corner: bigint): bigint => {
+      const away: bigint = place > corner ? place - corner : corner - place,
+        near: bigint = 2n * away > around ? around - away : away;
+      return near < least ? near : least;
+    }, around);
+  }
+  function turnAt(at: number): number {
+    return turns[(at + anchor) % cycle.length]!;
+  }
+  const turned: number[] = features
+    .map((feature: number): number => (feature - anchor + cycle.length) % cycle.length)
+    .filter((at: number): boolean => at > 0)
+    .sort((a: number, b: number): number => a - b);
+  while (places.length < 4 && turned.length) {
+    const sharpest: number = turned.reduce(
+      (most: number, at: number): number => Math.max(most, turnAt(at)),
+      0,
+    );
+    let next: number = -1;
+    turned.forEach((at: number, i: number): void => {
+      if (
+        turnAt(at) >= sharpest - input.cornerDegrees &&
+        (next < 0 || room(starts[at]!) > room(starts[turned[next]!]!))
+      )
+        next = i;
+    });
+    places.push(starts[turned[next]!]!);
+    turned.splice(next, 1);
+  }
+  places.sort((a: bigint, b: bigint): number => (a < b ? -1 : 1));
+  function gap(side: number): bigint {
+    return (places[side + 1] ?? around) - places[side]!;
+  }
+  while (places.length < 4) {
+    let longest: number = 0;
+    for (let side: number = 1; side < places.length; side++)
+      if (gap(side) > gap(longest)) longest = side;
+    places.splice(longest + 1, 0, places[longest]! + gap(longest) / 2n);
+  }
   const corners: number[] = [cycle[0]!];
   let prefix: bigint = 0n,
     edge: number = 0;
-  for (let quarter: number = 1; quarter < 4; quarter++) {
-    const target: bigint = BigInt(quarter) * total;
+  for (const target of places.slice(1)) {
     while (4n * (prefix + units[edge]!) < target) {
       prefix += units[edge]!;
       edge++;
@@ -166,14 +226,9 @@ export function prepareRecoveryDiskChart(
     const first: number = forward ? a : b,
       last: number = forward ? b : a,
       numerator: bigint = forward ? offset : denominator - offset;
-    const num: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
-        scaled(numerator),
-      den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
-        scaled(denominator),
-      fraction: number =
-        (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
+    const fraction: number = ratio(numerator, denominator);
     if (fraction <= 0 || fraction >= 1)
-      fail("an interior boundary quarter is not representable", "collapsed");
+      fail("a corner inside a boundary edge is not representable", "collapsed");
     const key: string = `disk-boundary:${JSON.stringify([input.vertexKeys[first], input.vertexKeys[last]])}:${fraction}`;
     const from: Readonly<AutoMovieVector3Tuple> = input.verticesMm[first]!,
       to: Readonly<AutoMovieVector3Tuple> = input.verticesMm[last]!;
@@ -306,7 +361,13 @@ export function prepareRecoveryDiskChart(
     expanded.slice(indices[2], indices[3]! + 1).reverse(),
     [...expanded.slice(indices[3]), expanded[0]!].reverse(),
   ];
-  return {
+  function lengthMm(side: number): number {
+    return (
+      perimeterMm *
+      ratio(gap(side), around)
+    );
+  }
+  return noteRecoverySettings({
     verticesMm,
     triangles,
     vertexKeys,
@@ -319,10 +380,10 @@ export function prepareRecoveryDiskChart(
       selection: features.length
         ? "maximum-qualified-turn-then-key"
         : "minimum-key-without-qualified-turn",
-      quarterLengthsMm: [quarterMm, quarterMm, quarterMm, quarterMm],
+      sideLengthsMm: [lengthMm(0), lengthMm(1), lengthMm(2), lengthMm(3)],
       perimeterMm,
     },
-  };
+  }, found);
 }
 
 interface IRecoveryDiskChartCutsEntryItem {

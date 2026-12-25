@@ -1,5 +1,5 @@
-import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieIngestAudio } from "@automovie/exchange";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
@@ -10,15 +10,14 @@ import type {
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 import { filmSoundFinding } from "./filmSoundFinding";
-
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 import { spokenLineSpan } from "./spokenLineSpan";
 
 /**
  * Decode admitted dialogue at 48 kHz and place each line on the film clock.
  *
- * A line that repeats an id, lacks its files or does not match its receipt is left
- * out, and speech past the final frame is cut there. Each is an error beside the
+ * A line that repeats an id, lacks its files or has a recording that cannot be read
+ * or holds no sample is left out, and speech past the final frame is cut there. Each is an error beside the
  * lines that sound. Warn of each line that names a speaker no actor is bound to
  * while it sounds; a line of an off-screen voice names none.
  */
@@ -44,13 +43,15 @@ export async function admitFilmDialogue(
   for (const [index, line] of props.sound.lines.entries()) {
     const path: string = `$input.sound.lines[${index}]`;
     if (known.has(line.id)) {
-      errors.push(filmSoundFinding(
-        `${path}.id`,
-        line.id,
-        "A unique film dialogue line ID.",
-        `Film sound declares line id "${line.id}" more than once.`,
-        "Assign a distinct line ID before rendering.",
-      ));
+      errors.push(
+        filmSoundFinding(
+          `${path}.id`,
+          line.id,
+          "A unique film dialogue line ID.",
+          `Film sound declares line id "${line.id}" more than once.`,
+          "Assign a distinct line ID before rendering.",
+        ),
+      );
       continue;
     }
     known.add(line.id);
@@ -90,7 +91,10 @@ export async function admitFilmDialogue(
       continue;
     }
     // The line is heard, and what its files state otherwise is told beside it.
-    for (const [field, findings] of [["receipt", admitted.findings], ["pcm", admitted.audio.findings]] as const)
+    for (
+      const [field, findings] of
+      [["receipt", admitted.findings], ["pcm", admitted.audio.findings]] as const
+    )
       for (const finding of findings ?? [])
         errors.push(filmSoundFinding(
           `${path}.${field}`,
@@ -101,18 +105,31 @@ export async function admitFilmDialogue(
           line.startFrame / clock.fps,
         ));
     let samples: Float32Array = admitted.audio.samples;
+    // A recording without a sample is told above, and its line stays silent.
+    if (samples.length === 0) continue;
     let endFrame: number = AutoMovieFilmSound.speechEndFrame(
       clock,
       line.startFrame,
       samples.length,
     );
     if (endFrame > props.totalFrames) {
-      errors.push(filmSoundFinding(`${path}.startFrame`, { startFrame: line.startFrame, endFrame, totalFrames: props.totalFrames },
-        "The adopted speech span fits on the film clock.",
-        `Film sound line "${line.id}" speaks until frame ${endFrame}, past the film's last frame ${props.totalFrames}.`,
-        "Start the dialogue earlier or use a recording that fits the film.", line.startFrame / clock.fps));
+      errors.push(
+        filmSoundFinding(
+          `${path}.startFrame`,
+          {
+            startFrame: line.startFrame,
+            endFrame,
+            totalFrames: props.totalFrames,
+          },
+          "The adopted speech span fits on the film clock.",
+          `Film sound line "${line.id}" speaks until frame ${endFrame}, past the film's last frame ${props.totalFrames}.`,
+          "Start the dialogue earlier or use a recording that fits the film.",
+          line.startFrame / clock.fps,
+        ),
+      );
       if (line.startFrame >= props.totalFrames) continue;
-      samples = samples.subarray(0, Math.floor((props.totalFrames - line.startFrame) / clock.fps * SAMPLE_RATE));
+      samples =
+        samples.subarray(0, Math.floor((props.totalFrames - line.startFrame) / clock.fps * SAMPLE_RATE));
       endFrame = props.totalFrames;
     }
     const spoken: IAutoMovieMixFilmSound.ILine["line"] = spokenLineSpan(
@@ -128,7 +145,7 @@ export async function admitFilmDialogue(
           `${path}.speaker`,
           spoken.speaker,
           "An actor bound to the line's speaker while the line sounds.",
-          `Film sound line "${line.id}" is spoken by "${spoken.speaker}", whom no actor is bound to, so no mouth moves.`,
+          `Film sound line "${line.id}" is spoken by "${spoken.speaker}", whom no actor is bound to, so its lip-sync is not measured.`,
           "Bind the speaker to its actors in sound.speakers, or omit the speaker of an off-screen voice.",
           line.startFrame / clock.fps,
         ),

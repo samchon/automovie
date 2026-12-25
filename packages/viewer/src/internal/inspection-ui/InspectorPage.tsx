@@ -1,4 +1,7 @@
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMoviePlayback,
+} from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
   AutoMovieRenderDraw,
@@ -21,8 +24,8 @@ import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewe
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import type { IInspectorReportStore } from "../inspection/IInspectorReportStore";
+import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { createInspectorReport } from "../inspection/createInspectorReport";
 import { createInspectorReportStore } from "../inspection/createInspectorReportStore";
@@ -41,8 +44,10 @@ import { InspectorSubjectField } from "./InspectorSubjectField";
 import { PREVIEW_RATES } from "./PREVIEW_RATES";
 import { adoptInspectorStyle } from "./adoptInspectorStyle";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
+import { createInspectorPlayback } from "./createInspectorPlayback";
 import { joinInspectorCommands } from "./joinInspectorCommands";
 import { joinInspectorPanels } from "./joinInspectorPanels";
+import { measureInspectorPage } from "./measureInspectorPage";
 import { InspectorTimePanel } from "./panels/InspectorTimePanel";
 import { runInspectorKey } from "./runInspectorKey";
 import { useInspectorReport } from "./useInspectorReport";
@@ -102,6 +107,25 @@ export function InspectorPage(
     useRef<IAutoMovieViewerInspectorScene>(null);
   useLayoutEffect((): void => {
     if (root.current !== null) adoptInspectorStyle(root.current);
+  }, []);
+  const [playback] = useState<IAutoMoviePlayback>(
+    (): IAutoMoviePlayback =>
+      createInspectorPlayback({
+        playhead,
+        reports,
+        seek: (seconds: number): void => {
+          playhead.seek(seconds);
+          dispatch({ type: "time", seconds: playhead.getSnapshot().seconds });
+        },
+        // The canvas is on the page as long as the inspector.
+        page: (): ReturnType<typeof measureInspectorPage> =>
+          measureInspectorPage(canvas.current!),
+      }),
+  );
+  const { onPlayback }: typeof props = props;
+  useEffect((): void => {
+    onPlayback?.(playback);
+    // The host takes it once.
   }, []);
 
   // A subject the request cannot name is shown as an error, with the subject choice still offered.

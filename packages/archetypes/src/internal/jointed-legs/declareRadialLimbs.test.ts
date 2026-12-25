@@ -12,7 +12,7 @@ const declare = (count: number, links: number) =>
     radius: 0.01,
     root: { along: 0, out: 0.1 },
     tip: { along: { dimension: "length" }, out: 0.2 },
-    limits: { flexion: { min: -10, max: 30 } },
+    limits: { flexion: { least: -10, most: 30 } },
     color: "#000000",
   });
 
@@ -41,6 +41,22 @@ test("chains each limb's links from its root to its tip", (): void => {
   );
 });
 
+test("hangs each limb on the joint that is stated for its root", (): void => {
+  const { joints } = declareRadialLimbs<never, string>({
+    count: 2,
+    links: 2,
+    part: (index) => `limb${index + 1}`,
+    joint: (index) => `root${index + 1}`,
+    radius: 0.01,
+    root: { along: 0, out: 0.1 },
+    tip: { along: -1, out: 0.2 },
+    rides: (index) => `rim${index + 1}`,
+    limits: {},
+    color: "#000000",
+  });
+  assert.deepEqual(joints.map(({ rides }) => rides), ["rim1", "root1", "rim2", "root2"]);
+});
+
 test("flexes each limb about the level square to its own direction", (): void => {
   const { joints } = declare(4, 1);
   joints.forEach((joint, index) => {
@@ -51,6 +67,6 @@ test("flexes each limb about the level square to its own direction", (): void =>
     assert.ok(Math.abs(-y - Math.cos(angle)) <= 1e-12);
     assert.ok(Math.abs(x - Math.sin(angle)) <= 1e-12);
     assert.equal(z, 0);
-    assert.deepEqual(joint.flexion, { min: -10, max: 30 });
+    assert.deepEqual(joint.flexion, { least: -10, most: 30 });
   });
 });

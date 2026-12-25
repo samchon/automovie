@@ -1,0 +1,22 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { PONY_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
+import { createEquidArchetype } from "../../../internal/tack/createEquidArchetype";
+import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+
+/** A pony of its author's measures, bare or under tack. */
+export namespace AutoMovieArchetypePony {
+  export const ARCHETYPE = "pony";
+  /** Brooks et al. cohort means. Mass and limb proportions remain independent. */
+  export const MEASURES = PONY_RECIPE_MEASURES;
+  export type Breed = keyof typeof MEASURES;
+  export type IParams = AutoMovieArchetypeEquid.IParams;
+
+  /** Declare the body and the equipment worn at rest. */
+  export function create(
+    params: IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
+    return createEquidArchetype(ARCHETYPE, params, seed);
+  }
+}

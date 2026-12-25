@@ -5,12 +5,20 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
  * barycentric coordinates. Clip successively by the three signed corner
  * values of each boundary, retaining each rejected portion exactly once.
  *
- * CGAL 172aae39f218 Intersections_2/internal/Triangle_2_Triangle_2_intersection_impl.h
- * lines 95–148 and 195–208, test/Intersections_2/test_intersections_2.cpp:607.
- * The positive denominator is the sum of a point's three weights.
+ * The clipping follows how CGAL intersects two triangles. The positive denominator is the
+ * sum of a point's three weights.
+ *
+ * @reference [CGAL](https://github.com/CGAL/cgal): the clipping of two triangles, its
+ * principle alone
  */
 export class GarmentCoverageMask {
-  private polygons: Point[][] = [[[1n, 0n, 0n], [0n, 1n, 0n], [0n, 0n, 1n]]];
+  private polygons: Point[][] = [
+    [
+      [1n, 0n, 0n],
+      [0n, 1n, 0n],
+      [0n, 0n, 1n],
+    ],
+  ];
 
   /** Difference stays in this mask. Return the portion taken by the region. */
   public take(planes: readonly Point[]): GarmentCoverageMask {
@@ -41,7 +49,10 @@ export class GarmentCoverageMask {
           previous = point;
           before = after;
         }
-        if (removed.length >= 3 && removed.some((point: Point): boolean => this.side(plane, point) < 0n))
+        if (
+          removed.length >= 3 &&
+          removed.some((point: Point): boolean => this.side(plane, point) < 0n)
+        )
           outside.push(removed);
         polygon = kept;
         if (polygon.length < 3) break;
@@ -80,8 +91,18 @@ export class GarmentCoverageMask {
         const b: Point = polygon[i - 1]!;
         const c: Point = polygon[i]!;
         const determinant: bigint = a[0] * (b[1] * c[2] - b[2] * c[1]) +
-          a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
-        const denominator: bigint = (a[0] + a[1] + a[2]) * (b[0] + b[1] + b[2]) * (c[0] + c[1] + c[2]);
+          a[1] * (b[2] * c[0] -
+            b[0] * c[2]) + a[2] * (b[0] * c[1] -
+            b[1] * c[0]);
+        const denominator: bigint = (a[0] +
+          a[1] +
+          a[2]) *
+          (b[0] +
+          b[1] +
+          b[2]) *
+          (c[0] +
+          c[1] +
+          c[2]);
         area += AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
           { significand: determinant, exponent: 0 }, { significand: denominator, exponent: 0 },
         );

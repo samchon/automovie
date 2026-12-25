@@ -9,6 +9,11 @@ export const HANDCUFFS_BANDS: Readonly<
   perimeter: AutoMovieArchetypeBand.metres(
     0.15,
     0.211,
-    "Peerless 700C and 700C-6X, 150 to 211 mm inside perimeter (https://www.peerless.net/product-reader/m700c).",
+    {
+      type: "web",
+      title: "Peerless 700C and 700C-6X",
+      address: "https://www.peerless.net/product-reader/m700c",
+      reads: "150 to 211 mm inside perimeter",
+    },
   ),
 };

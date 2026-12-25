@@ -26,14 +26,18 @@ export function readShadowExtents(root: THREE.Object3D): {
         if (drawn.boundingSphere === null) drawn.computeBoundingSphere?.();
         bounds = drawn.boundingSphere;
       } else {
-        if (drawn.geometry.boundingSphere === null) drawn.geometry.computeBoundingSphere();
+        if (drawn.geometry.boundingSphere === null)
+          drawn.geometry.computeBoundingSphere();
         bounds = drawn.geometry.boundingSphere;
       }
     }
     if (bounds !== null && bounds.isEmpty()) return;
+    if (bounds?.radius === Infinity) bounds = null;
     const sphere: THREE.Sphere | null = bounds?.clone().applyMatrix4(object.matrixWorld) ?? null;
-    if (object.castShadow) casters = sphere === null || casters === null ? null : [...casters, sphere];
-    if (object.receiveShadow) receivers = sphere === null || receivers === null ? null : [...receivers, sphere];
+    if (object.castShadow)
+      casters = sphere === null || casters === null ? null : [...casters, sphere];
+    if (object.receiveShadow)
+      receivers = sphere === null || receivers === null ? null : [...receivers, sphere];
   });
   return { casters, receivers };
 }

@@ -13,6 +13,6 @@ export interface ITimingProfile {
   /** Squared change of the parameter per second at each place. */
   readonly squares: readonly number[];
 
-  /** The limit that decides each cell, or `null` when none is reached. */
+  /** The limit that decides each cell, or `null` when none is reached. The first one names what makes the way slow. */
   readonly reached: readonly (Pick<ITimingReach, "track" | "by"> | null)[];
 }

@@ -1,5 +1,4 @@
 export * from "./AutoMovieGeometryCaptureRecord";
-export * from "./AutoMovieGeometryFilmGlareKernels";
 export * from "./AutoMovieGeometryFilmShading";
 export * from "./AutoMovieGeometryFlowBytes";
 export * from "./AutoMovieGeometryIndexBytes";
@@ -8,8 +7,6 @@ export * from "./AutoMovieGeometryPicture";
 export * from "./AutoMovieGeometryPositionBytes";
 export * from "./AutoMovieGeometryRec709Xyz";
 export * from "./AutoMovieGeometryRenderMaterial";
-export * from "./AutoMovieGeometryRenderMetrics";
-export * from "./AutoMovieGeometryRenderReportMaxContributors";
 export * from "./AutoMovieGeometryRenderTarget";
 export * from "./AutoMovieGeometryRenderTexture";
 export * from "./AutoMovieGeometrySkinBytes";

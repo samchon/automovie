@@ -1,4 +1,4 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 /**
  * Share of the pale half moon at the root of a nail, at a place of
@@ -10,7 +10,7 @@ import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
  * @param side Square of the place across the nail.
  */
 export function weighHumanNailMoon(place: number, side: number): number {
-  return 1 - smoothHumanRelief(MOON - SOFT, MOON + SOFT, place + MOON * side);
+  return 1 - U.smoothstepBetween(MOON - SOFT, MOON + SOFT, place + MOON * side);
 }
 
 /** ESTIMATE: height of the half moon in the middle, as a share of the nail's length. */

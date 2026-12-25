@@ -111,6 +111,7 @@ describe("collectMediumLights", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const cube: THREE.PointLight = new THREE.PointLight();
     cube.castShadow = true;
+    cube.position.set(0, 2, 0);
     cube.shadow.map = new THREE.WebGLCubeRenderTarget(4);
     cube.shadow.map.depthTexture = new THREE.DepthTexture(4, 4);
     cube.shadow.map.depthTexture.compareFunction = THREE.LessEqualCompare;
@@ -124,6 +125,7 @@ describe("collectMediumLights", (): void => {
     assert.equal(shadow.kind, "point");
     assert.equal(shadow.map, cube.shadow.map.depthTexture);
     assert.deepEqual(shadow.views, []);
+    close(shadow.position, [0, 2, 0]);
     assert.equal(flatRead!.shadow, null);
     cube.shadow.map.depthTexture.compareFunction = null;
     assert.equal(collectMediumLights(scene, true)[0]!.shadow?.kind, "cube");

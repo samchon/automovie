@@ -140,12 +140,8 @@ describe("serveProductionDrawPage", () => {
         ["127.0.0.1", true, false, null],
       );
       assert.deepEqual(routes, [
-        "/__automovie/human-skin/prepare",
-        "/__automovie/human-skin",
         "/__automovie/archive",
         "/__automovie/motion",
-        "/__automovie/skin-worker.js",
-        "/__automovie/skin-keys",
         "/__automovie/frame",
       ]);
       assert.ok(page.frameTransport !== undefined);
@@ -261,14 +257,14 @@ describe("serveProductionDrawPage", () => {
     });
   });
 
-  test("enables in-memory skin archive reuse only when reuseSkinArchives is true and clears it on close", async () => {
+  test("enables in-memory archive reuse only when reuseArchives is true and clears it on close", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "c".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 17);
-      const locate = await AutoMovieHostPage.skinArchiveLocator(root);
-      const storedPath: string = locate("v1", hash);
+      const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
+      const storedPath: string = locate(hash);
       const mountSkinGet = async (
-        reuseSkinArchives: boolean | undefined,
+        reuseArchives: boolean | undefined,
       ): Promise<{
         page: AutoMovieHostPage.IServeDrawPageHandle;
         getArchive: () => Promise<{ status: number; body: Buffer }>;
@@ -282,7 +278,7 @@ describe("serveProductionDrawPage", () => {
             root,
             module: path.join("src", "index.ts"),
             vite,
-            ...(reuseSkinArchives === undefined ? {} : { reuseSkinArchives }),
+            ...(reuseArchives === undefined ? {} : { reuseArchives }),
           });
         const config: IServerConfig = configs[0]!;
         const skinPlugin = config.plugins.find(
@@ -295,7 +291,7 @@ describe("serveProductionDrawPage", () => {
         skinPlugin.configureServer({
           middlewares: {
             use: (route: string, fn: unknown): void => {
-              if (route === "/__automovie/human-skin") {
+              if (route === "/__automovie/archive") {
                 handler = fn as (
                   req: http.IncomingMessage,
                   res: http.ServerResponse,
@@ -308,7 +304,7 @@ describe("serveProductionDrawPage", () => {
         const server: http.Server = http.createServer(
           (req: http.IncomingMessage, res: http.ServerResponse): void => {
             req.url = (req.url ?? "").replace(
-              /^\/__automovie\/human-skin/u,
+              /^\/__automovie\/archive/u,
               "",
             );
             handler!(req, res);
@@ -329,7 +325,7 @@ describe("serveProductionDrawPage", () => {
                   host: "127.0.0.1",
                   port: listenPort,
                   method: "GET",
-                  path: `/__automovie/human-skin/v1/${hash}`,
+                  path: `/__automovie/archive/skin/${hash}`,
                   headers: {
                     host: `127.0.0.1:${config.server.port}`,
                     "sec-fetch-site": "same-origin",
@@ -371,7 +367,7 @@ describe("serveProductionDrawPage", () => {
         await uncached.closeHttp();
       }
 
-      // Opt-in reuseSkinArchives: true serves from memory and clears on close.
+      // Opt-in reuseArchives: true serves from memory and clears on close.
       const cached = await mountSkinGet(true);
       let closedPage: boolean = false;
       try {

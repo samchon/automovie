@@ -3,20 +3,29 @@ import type { IAutoMovieFrameMass, IAutoMovieFrameReference, IAutoMovieInstantRe
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
+import { bodySeen as seen } from "./bodySeen";
+import { staysOn } from "./staysOn";
 
 /** A leap leaves one foot, rises to its height and lands with both on its mark. */
 export function jumpCases(): readonly IStagedCase[] {
@@ -32,24 +41,24 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
   return {
     name: `jump-${name}`,
     stage: (person) => {
-      const placed: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+      const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
       const target: IPlacedModel | null = box ? placeModel({
-        declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: BOX, width: 0.7, depth: 0.55, mass: 19 }),
+        declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.55, mass: 19 }),
         at: MARK, fixed: true,
       }) : null;
       const ground: number = box ? BOX : 0;
       // Over the place of the push. The leap onto the box has a quarter of a metre to come down.
       const apex: number = box ? BOX + 0.25 : 0.35;
-      const [up, down] = [apex, apex - ground].map((height) => Math.sqrt((2 * height) / 9.81)) as [number, number];
-      const free: "left" | "right" = foot === "left" ? "right" : "left";
-      const mark = (x: number): IAutoMovieFrameReference => (box ? shifted(onPart("box", "surface"), { x }) : worldAt({ ...MARK, x }));
+      const [up, down] = [apex, apex - ground].map((height) => Math.sqrt((2 * height) / STAGE_GRAVITY)) as [number, number];
+      const free: "left" | "right" = otherOf(foot);
+      const mark = (x: number): IAutoMovieFrameReference => (box ? shifted(onPart("box", "top"), { x }) : worldAt({ ...MARK, x }));
       const hips = (y: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: { type: "world" }, place: { x: 0, y, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });
       const beat = (id: string, arrives: number, root: IAutoMovieMotionPlacing | null = null, sets: string | null = null, named: readonly IAutoMovieMotionPlacing[] = []) =>
         ({ name: id, arrives, sets, turns: null, root, named, joints: [], free: [] });
       const lifted = (side: "left" | "right", y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: { type: "world" }, place: { y }, spread: { distance: 0.05, angle: 5 } });
-      const stood = (end: string, to: string) => ({ a: onPart("ground", "top"), b: onPart("a", end), hold: keptFrom(STAGE_START), from: "begin", to, sets: null });
+      const stood = (end: string, to: string) => ({ ...staysOn(GROUND_TOP, end), from: "begin", to, sets: null });
       const mass: IAutoMovieFrameMass = { type: "mass", bodies: ["a"] };
-      const rises = (from: IAutoMovieInstantReference, to: IAutoMovieFrameReference) => ({ type: "distance" as const, from: held(to, from), to, along: UP });
+      const rises = (from: IAutoMovieInstantReference, to: IAutoMovieFrameReference) => ({ type: "distance" as const, from: held(to, from), to, along: AXES.up });
       return {
         seconds: 2.4,
         bodies: [GROUND, placed.body, ...(target === null ? [] : [target.body])], declarations: [placed.declaration, ...(target === null ? [] : [target.declaration])],
@@ -66,15 +75,13 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
             contacts: [
               // Both feet bear it down. Then the ball of one foot alone gives the last push.
               stood(`${free}Sole`, "low"), stood(`${free}ToePads`, "low"), stood(`${foot}Sole`, "low"), stood(`${foot}ToePads`, "takeoff"),
-              ...(["left", "right"] as const).map((side) => ({ a: mark(side === "left" ? 0.1 : -0.1), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
+              ...SIDES.map((side) => ({ a: mark(0.1 * outOf(side)), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
             ],
           }),
-          promised("the other foot is up", here(), { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 },
-            { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: UP }, { least: 0.005 }),
+          seen.past(`${free}Sole`, GROUND_TOP, AXES.up, { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
-          ...(["left", "right"] as const).flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) =>
-            promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: UP }, { least: 0.02 })),
-          promised("it ends standing", here(), at("jump/end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: UP }, { least: ground + 0.92 * placed.height }),
+          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) => seen.past(part, GROUND_TOP, AXES.up, "jump/apex", { least: limbs.leg(0.022) })),
+          seen.past(onPart("a"), GROUND_TOP, AXES.up, "jump/end", { least: ground + 0.92 * placed.height }),
         ],
       };
     },
@@ -83,8 +90,6 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
 
 /** Metres of the box that is jumped onto. */
 const BOX: number = 0.3;
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Where the leap lands. */
 const MARK: IAutoMovieVector3 = { x: 0, y: 0, z: 0.9 };

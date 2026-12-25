@@ -7,6 +7,9 @@ export function addWarnings<Value>(
   answer: IAutoMovieStagingResult<Value>,
   from: readonly { readonly warnings?: readonly StagedFinding[] }[],
 ): IAutoMovieStagingResult<Value> {
-  const warnings: readonly StagedFinding[] = [...from.flatMap((one) => one.warnings ?? []), ...(answer.warnings ?? [])];
+  const warnings: readonly StagedFinding[] = [
+    ...from.flatMap((one) => one.warnings ?? []),
+    ...(answer.warnings ?? []),
+  ];
   return warnings.length > 0 ? { ...answer, warnings } : answer;
 }

@@ -15,8 +15,7 @@ export namespace AutoMovieArchetypePendantLamp {
    * The cord runs along `-Y` to a hollow shade, closed above and open below.
    * The `light` socket points down from the shade's closed top. Cord and shade
    * swing about the hook as one piece, by `swayX` about X and `swayZ` about Z,
-   * each until the shade's upper rim meets the ceiling or by the author's
-   * smaller `sway`.
+   * together as far as `sway` in any direction.
    *
    * @param params Source location, optional scene ID, authored mass and the
    *   sizes of a `specimen`, each of which it requires. The ID defaults to
@@ -49,7 +48,7 @@ export namespace AutoMovieArchetypePendantLamp {
    */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `light`. */
     id?: string;
@@ -76,8 +75,9 @@ export namespace AutoMovieArchetypePendantLamp {
     wall?: number;
 
     /**
-     * Farthest swing to either side in degrees, short of the ceiling. Absent,
-     * each swing ends where the shade's upper rim meets the ceiling.
+     * Farthest swing in any direction in degrees, short of the ceiling.
+     *
+     * @default 45
      */
     sway?: number;
 

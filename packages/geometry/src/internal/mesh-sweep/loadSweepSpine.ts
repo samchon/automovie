@@ -5,9 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
+import { missGeometry } from "../geometry-result/missGeometry";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { transportSweepSpine } from "./transportSweepSpine";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Prepare a spine transport from the authored path. */
 export function loadSweepSpine(
@@ -28,30 +29,34 @@ export function loadSweepSpine(
     transport.points[3 * k + 1] = p.y;
     transport.points[3 * k + 2] = p.z;
   });
+  const warnings: IAutoMovieGeometryError[] = [];
   function write(
     target: Float64Array,
     v: IAutoMovieVector3 | undefined,
     what: "start" | "end",
-  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null {
-    if (v === undefined) return null;
-    if (Math.hypot(v.x, v.y, v.z) === 0)
-      return refuseGeometry("surface", `sweep spine ${what} tangent must not be zero`, {
-        path: `$input.spine.tangents.${what}`,
-        value: v,
+  ): void {
+    if (v === undefined) return;
+    if (v.x === 0 && v.y === 0 && v.z === 0)
+      warnings.push({
+        ...missGeometry("surface", `sweep spine ${what} tangent has no direction, so the spline keeps its own`, {
+          path: `$input.spine.tangents.${what}`,
+          value: v,
+        }),
+        severity: "warning",
       });
     target[0] = v.x;
     target[1] = v.y;
     target[2] = v.z;
-    return null;
   }
   transport.normal[0] = spine.normal.x;
   transport.normal[1] = spine.normal.y;
   transport.normal[2] = spine.normal.z;
-  const start = write(transport.start, spine.tangents?.start, "start");
-  if (start !== null) return start;
-  const end = write(transport.end, spine.tangents?.end, "end");
-  if (end !== null) return end;
+  write(transport.start, spine.tangents?.start, "start");
+  write(transport.end, spine.tangents?.end, "end");
   const loaded = transport.updateChecked();
   if (!loaded.success) return loaded;
-  return { success: true, value: transport };
+  warnings.push(...(loaded.warnings ?? []));
+  return warnings.length === 0
+    ? { success: true, value: transport }
+    : { success: true, value: transport, warnings };
 }

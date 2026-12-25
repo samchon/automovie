@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieHumanBindBone,
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieFigureBone,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -14,12 +14,15 @@ import type { IHumanPolygonSection } from "./IHumanPolygonSection";
  * statement of the body's simple solid form: the same rings and ring points the
  * physical profile takes its colliders from, so the drawn surface and the
  * collision surface share every vertex.
+ *
+ * @param head The bone whose module carries the face.
  */
 export function buildHumanPolygonParts(
-  modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[],
-  boneAt: (name: string) => IAutoMovieHumanBindBone,
+  modules: readonly IAutoMovieRingModule[],
+  head: string,
+  boneAt: (name: string) => IAutoMovieFigureBone,
   add: (
-    bone: IAutoMovieHumanBindBone,
+    bone: IAutoMovieFigureBone,
     rings: IHumanPolygonSection[],
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,
@@ -36,7 +39,7 @@ export function buildHumanPolygonParts(
       boneAt(module.bone),
       module.rings.map(
         (
-          ring: IAutoMovieResolveHumanoidRingModules.IRing,
+          ring: IAutoMovieRingModule.IRing,
         ): IHumanPolygonSection => ({
           centre: three(ring.centre),
           depth: ring.depth,
@@ -51,14 +54,13 @@ export function buildHumanPolygonParts(
         : [module.pole.x, module.pole.y, module.pole.z],
       module.basePole === undefined ? undefined : three(module.basePole),
     );
-    if (module.bone === "head") headObject = group;
+    if (module.bone === head) headObject = group;
   }
   if (headObject === undefined)
     throw new Error("Polygon drawing requires the head module");
-  const head: THREE.Object3D | undefined = headObject.children[0];
-  if (head === undefined || !isMesh(head))
+  const headMesh: THREE.Object3D | undefined = headObject.children[0];
+  if (headMesh === undefined || !isMesh(headMesh))
     throw new Error("Polygon drawing requires the head module's mesh");
-  const headMesh: THREE.Mesh = head;
   headMesh.geometry.computeBoundingBox();
   const headBox: THREE.Box3 = headMesh.geometry.boundingBox!;
   return { headObject, headMesh, headBox };

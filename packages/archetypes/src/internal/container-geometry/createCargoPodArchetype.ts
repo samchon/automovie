@@ -8,6 +8,7 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { CARGO_POD_BUILD } from "./CARGO_POD_BUILD";
+import { CARGO_POD_COLORS } from "./CARGO_POD_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
@@ -19,30 +20,16 @@ type Dimension = AutoMovieArchetypeCargoPod.Dimension;
 /** Where a corner of the eight-sided shell halfway between its axes lies. */
 const CORNER: number = Math.SQRT1_2 / 2;
 
-/** How far along the hatch's outer facet, from its free edge, its grip stands. */
-const GRIP: number = 0.1;
-
 /**
  * A faceted fictional pod: a hollow shell whose front quarter is a hatch hinged
- * at the right, a flat cap and a socket under its base. A `saved` pod has no
- * such socket.
+ * at the right, a flat cap and a socket under its base.
  */
 export function createCargoPodArchetype(
   params: AutoMovieArchetypeCargoPod.IParams,
   seed: number | undefined,
-  saved: true,
-): IAutoMovieModelDeclaration<Exclude<Affordance, "mount">, Dimension>;
-export function createCargoPodArchetype(
-  params: AutoMovieArchetypeCargoPod.IParams,
-  seed: number | undefined,
-  saved: false,
-): IAutoMovieModelDeclaration<Affordance, Dimension>;
-export function createCargoPodArchetype(
-  params: AutoMovieArchetypeCargoPod.IParams,
-  seed: number | undefined,
-  saved: boolean,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const build = { ...CARGO_POD_BUILD, ...params.build };
+  const colors = { ...CARGO_POD_COLORS, ...params.colors };
   const { handle } = build;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
@@ -52,7 +39,7 @@ export function createCargoPodArchetype(
   const stack = declareScenicStack(width, depth, height, 8, [
     {
       id: "base",
-      color: build.baseColor,
+      color: colors.base,
       height: build.base,
       lower: build.baseWidth,
       upper: 1,
@@ -61,7 +48,7 @@ export function createCargoPodArchetype(
     },
     {
       id: "shell",
-      color: build.shellColor,
+      color: colors.shell,
       height: shell,
       lower: 1,
       upper: 1,
@@ -73,7 +60,7 @@ export function createCargoPodArchetype(
     },
     {
       id: "cap",
-      color: build.capColor,
+      color: colors.cap,
       height: build.cap,
       lower: 1,
       upper: build.capWidth,
@@ -85,18 +72,18 @@ export function createCargoPodArchetype(
   const standoff = {
     operator: "min",
     left: handle.standoff,
-    right: scaled<Dimension>(0.13, depth),
+    right: scaled<Dimension>(handle.closest, depth),
   } as const;
   const middle = build.base + shell / 2;
   const length = handle.length * shell;
   const facet = {
-    x: scaled<Dimension>(CORNER * (1 - GRIP), width),
-    z: scaled<Dimension>(CORNER + (0.5 - CORNER) * GRIP, depth),
+    x: scaled<Dimension>(CORNER * (1 - handle.inset), width),
+    z: scaled<Dimension>(CORNER + (0.5 - CORNER) * handle.inset, depth),
   };
   const sunk = scaled<Dimension>(build.wall / 4, depth);
   const posts = [
-    { id: "hatch-post-lower", at: -0.4 },
-    { id: "hatch-post-upper", at: 0.4 },
+    { id: "hatch-post-lower", at: -0.5 * handle.posts },
+    { id: "hatch-post-upper", at: 0.5 * handle.posts },
   ] as const;
   return {
     type: "model",
@@ -112,7 +99,7 @@ export function createCargoPodArchetype(
           handle.thickness,
           handle.thickness,
           sum(standoff, sunk),
-          build.baseColor,
+          colors.base,
         ),
       ),
       boxPart<Dimension>(
@@ -120,7 +107,7 @@ export function createCargoPodArchetype(
         handle.thickness,
         scaled(length, height),
         handle.thickness,
-        build.baseColor,
+        colors.base,
       ),
     ],
     connections: [
@@ -155,7 +142,7 @@ export function createCargoPodArchetype(
     ],
     joints: [
       {
-        id: "hinge",
+        id: "hatch",
         kind: "hinge",
         at: {
           part: null,
@@ -175,8 +162,7 @@ export function createCargoPodArchetype(
       declareScenicSupport("top", "cap"),
       declareScenicSupport("inside", "base", ["base-wall"]),
       {
-        id: "hatch",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: "hatch-grip",
@@ -185,16 +171,7 @@ export function createCargoPodArchetype(
         aperture: handle.thickness,
         length: scaled(length, height),
       },
-      ...(saved
-        ? []
-        : ([
-            {
-              id: "mount",
-              kind: "socket",
-              direction: "along",
-              at: { part: null },
-            },
-          ] as const)),
+      { id: "mount", at: { part: null } },
     ]),
     physics: {
       mass: quantity("mass"),

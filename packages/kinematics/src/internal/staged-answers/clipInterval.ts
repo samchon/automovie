@@ -8,10 +8,23 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
  *
  * @returns The asked interval itself when it lies inside.
  */
-export function clipInterval(asked: IAutoMovieMotionInterval, whole: IAutoMovieMotionInterval): IAutoMovieMotionInterval {
-  if (asked.start >= whole.start && asked.start <= asked.end && asked.end <= whole.end) return asked;
+export function clipInterval(
+  asked: IAutoMovieMotionInterval,
+  whole: IAutoMovieMotionInterval,
+): IAutoMovieMotionInterval {
+  if (
+    asked.start >= whole.start &&
+    asked.start <= asked.end &&
+    asked.end <= whole.end
+  )
+    return asked;
   const clip = (second: number, otherwise: number): number =>
-    Number.isNaN(second) ? otherwise : Math.min(Math.max(second, whole.start), whole.end);
-  const [start, end]: readonly [number, number] = [clip(asked.start, whole.start), clip(asked.end, whole.end)];
+    Number.isNaN(second)
+      ? otherwise
+      : Math.min(Math.max(second, whole.start), whole.end);
+  const [start, end]: readonly [number, number] = [
+    clip(asked.start, whole.start),
+    clip(asked.end, whole.end),
+  ];
   return start <= end ? { start, end } : { start: end, end: start };
 }

@@ -1,17 +1,24 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoTare } from "../../models/sport/equipment/AutoMovieArchetypeKendoTare";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
+import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+type Dimension = AutoMovieArchetypeKendoTare.Dimension;
 
 /** The belt's three panels, each with the front flap that hangs from it. */
 const PANELS = [
   { panel: "beltLeft", flap: "leftFlap", hang: "hangLeft", wrap: "wrapLeft" },
   { panel: "belt", flap: "middleFlap", hang: "hangMiddle", wrap: null },
-  { panel: "beltRight", flap: "rightFlap", hang: "hangRight", wrap: "wrapRight" },
+  {
+    panel: "beltRight",
+    flap: "rightFlap",
+    hang: "hangRight",
+    wrap: "wrapRight",
+  },
 ] as const;
 
 /** The two side panels, each with the rear flap under it. */
@@ -44,13 +51,14 @@ const SIDES = [
  * flap swings forward with the thigh under it.
  */
 export function declareKendoTare(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoTare.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoTare.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoTare, ...params.colors };
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
   const pad = quantity<Dimension>("padThickness");
   const turn = quantity<Dimension>("beltTurn");
-  const padded = kendoPad(params);
+  const padded = kendoPad(params, colors.pad);
   return {
     parts: [
       ...PANELS.map(({ panel }) => ({
@@ -148,7 +156,7 @@ export function declareKendoTare(
         rides: wrap,
         travel: quantity<Dimension>("flapSwing"),
       })),
-      ...SIDES.map(({ rear, hang, hangRear, wrap }) => ({
+      ...SIDES.map(({ rear, hangRear, wrap }) => ({
         id: hangRear,
         kind: "hinge" as const,
         at: {
@@ -161,15 +169,16 @@ export function declareKendoTare(
         },
         carries: [rear],
         rides: wrap,
-        follows: { type: "ratio" as const, id: hang, ratio: 1 },
       })),
     ],
+    // A rear flap swings with the front one beside it.
+    rig: { couplings: SIDES.map(({ hang, hangRear }) => geared<Dimension>(hangRear, hang)) },
     relations: [
       {
         type: "apart",
         things: PANELS.map(({ flap }) => flap),
         from: [
-          ...PANELS.map(({ panel }) => panel),
+          ...PANELS.flatMap(({ panel, flap }) => [panel, flap]),
           ...SIDES.map(({ rear }) => rear),
         ],
       },
@@ -177,7 +186,6 @@ export function declareKendoTare(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
       },
     ]),

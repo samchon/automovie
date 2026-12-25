@@ -10,6 +10,6 @@ The subject skill defines what to inspect.
 | Read | To |
 | --- | --- |
 | [Capture](capture.md) | Restore it, plan subjects, views, times, passes and stills, or mark measured findings |
-| [Requests and cost](passes.md) | Find the keys of a still, or repair a page that draws too slowly |
+| [Passes and pairs](passes.md) | Choose what a still draws or which two captures separate a cause, or measure what drawing costs |
 | [Comparison](comparison.md) | Set two captures against each other |
 | [Correction rounds](correction-rounds.md) | Inspect and correct a subject in pictures |

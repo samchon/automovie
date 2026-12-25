@@ -1,19 +1,29 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { AutoMovieMotionCourt } from "../../../templates/activity/sport/AutoMovieMotionCourt";
-import { FINGERS } from "./FINGERS";
+import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { v } from "../../../internal/statement/v";
+import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -23,7 +33,7 @@ import { dribbles } from "./dribbles";
 import { goesAlong } from "./goesAlong";
 import type { handAt } from "./handAt";
 import { jumpWay } from "./jumpWay";
-import { metBy } from "./metBy";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -35,33 +45,33 @@ import { standsUntil } from "./standsUntil";
  * against a shot, a body that keeps another one away, a stand of defence, hands on the ring, and a
  * defender who stays between an attacker and the basket.
  *
- * All metres and seconds are chosen for the average man.
+ * All lengths and seconds are chosen. Those of the body grow with whoever acts.
  */
 export function courtCases(): readonly IStagedCase[] {
   return [
     ...SIDES.flatMap((side) => [bounced(side), jumpShot(side), layup(side)]), rebound(), chestPass(), contest(),
     // The arms stay wide of the shoulders, so that nobody comes by.
-    stood("court-box-out", { hips: { y: -0.22, z: -0.14 }, chest: { z: 0.06 }, arms: [0, 0], hands: onSides({ at: WIDE, fingers: FINGERS.five }) }, [seen.apart("leftPalm", "rightPalm", "set/kept", { least: 0.9 })], 0.18),
-    stood("court-ready", { hips: { y: -0.15, z: -0.1 }, chest: { z: 0.06 }, arms: [40, 60] }, SIDES.map((side) => seen.past(`${side}Palm`, "sternum", seen.AHEAD, "set/kept", { least: 0.1 })), 0.12),
+    stood("court-box-out", { hips: limbs.legs({ y: -0.237, z: -0.151 }), chest: limbs.legs({ z: 0.065 }), arms: [0, 0], hands: onSides({ at: WIDE, fingers: FINGERS.five }) }, [seen.apart("leftPalm", "rightPalm", "set/kept", { least: limbs.arm(1.552) })], 0.194),
+    stood("court-ready", { hips: limbs.legs({ y: -0.161, z: -0.108 }), chest: limbs.legs({ z: 0.065 }), arms: [40, 60] }, SIDES.map((side) => seen.past(`${side}Palm`, "sternum", AXES.ahead, "set/kept", { least: limbs.arm(0.173) })), 0.129),
     ring("court-rim-hand", { left: 0.375, right: 0.25 }), ring("court-rim-pair", { left: 0.375, right: 0.125 }), ring("court-rim-own", { left: 0.45, right: 0.05 }), guard(),
   ];
 }
 
-function bounced(side: AutoMovieHumanSide): IStagedCase {
+function bounced(side: AutoMovieBodySide): IStagedCase {
   return companyCase(named("court-dribble", side), { seconds: dribbles.lasts(2), things: () => [ballAct.ball("basketball")], does: () => dribbles(side, 2) });
 }
 
 /** The ball leaves one hand at the top of a jump off both feet. */
-function jumpShot(side: AutoMovieHumanSide): IStagedCase {
+function jumpShot(side: AutoMovieBodySide): IStagedCase {
   return shot("court-jump-shot", side, { jump: { flight: 0.45 }, release: [0.1, 2.32, 0.34], rim: 4, flies: 0.85, follows: true });
 }
 
 /** The other foot steps ahead and leaves the ground, the knee goes up, and the ball is laid over the ring. */
-function layup(side: AutoMovieHumanSide): IStagedCase {
-  return shot("court-layup", side, { jump: { flight: 0.5, ahead: 0.55, dips: 0.12, step: { free: side, z: 0.6 } }, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false });
+function layup(side: AutoMovieBodySide): IStagedCase {
+  return shot("court-layup", side, { jump: { flight: 0.5, ahead: 0.59, dips: 0.13, step: { free: side, z: 0.645 } }, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false });
 }
 
-function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z], rim, flies, follows }: {
+function shot(name: string, side: AutoMovieBodySide, { jump, release: [x, y, z], rim, flies, follows }: {
   readonly jump: jumpWay.IJump;
 
   /** Metres to the own side, up and ahead of the ball as it leaves, metres ahead to the ring, and seconds until the ball is there. */
@@ -72,8 +82,8 @@ function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z]
   /** Whether the wrist turns over after the ball. */
   readonly follows: boolean;
 }): IStagedCase {
-  const out: number = side === "left" ? 1 : -1;
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const out: number = outOf(side);
+  const other: AutoMovieBodySide = otherOf(side);
   const [palm, guides] = [`${side}Palm`, `${other}Palm`];
   return companyCase(named(name, side), {
     seconds: 3.8, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("basketball")],
@@ -84,8 +94,8 @@ function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z]
         leaves: { target: worldAt(v(0, 3.05, rim)), arrives: flies }, preparation: at("goes/low"), delivery: at("goes/air"), returns: (jump.step?.z ?? 0) + (jump.ahead ?? 0),
       }),
       ...(follows ? [bodyWish.looks("the wrist turns over", "a", palm, { at: at("throw/finish"), from: at("throw/release") }, v(0, -0.57, 0.82))] : []),
-      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, "throw/release", { least: 0.05 })), seen.past(palm, "crown", seen.UP, "throw/release", { least: 0.1 }), seen.past(palm, guides, seen.UP, "throw/finish", { least: 0 }),
-      seen.apart(BALL, guides, "throw/turn", { most: ballAct.RADIUS.basketball + 0.02 }), seen.moved("hips", STAGE_START.id, "throw/release", { least: 0.1 }, seen.UP), GROUND,
+      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", AXES.up, "throw/release", { least: limbs.metre(0.1) }), seen.past(palm, guides, AXES.up, "throw/finish", { least: 0 }),
+      seen.apart(BALL, guides, "throw/turn", { most: ballAct.RADIUS.basketball + 0.02 }), seen.moved("hips", STAGE_START.id, "throw/release", { least: limbs.leg(0.108) }, AXES.up), ballAct.LANDS,
     ],
   });
 }
@@ -98,7 +108,7 @@ function rebound(): IStagedCase {
     does: () => [
       jumpWay({ flight }), ...ballAct.catches({ person: "a", from: at("goes/still"), kind: "basketball", hands: ballAct.BOTH, arrives: at("goes/air"), gives: v(0, 1.4, 0.32), yields: 0.6 }),
       ...SIDES.flatMap((side) => [
-        seen.past(`${side}Palm`, "crown", seen.UP, "catch/contact", { least: 0.2 }), seen.past(`${side}Palm`, "chin", seen.UP, "catch/end", { most: 0.02 }), seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "catch/contact", { least: 0.05 }),
+        seen.past(`${side}Palm`, "crown", AXES.up, "catch/contact", { least: limbs.arm(0.345) }), seen.past(`${side}Palm`, "chin", AXES.up, "catch/end", { most: limbs.arm(0.034) }), seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "catch/contact", { least: limbs.leg(0.054) }),
       ]),
     ],
   });
@@ -110,31 +120,31 @@ function chestPass(): IStagedCase {
     seconds: 2.4, things: () => [ballAct.ball("basketball")],
     does: () => [
       ...ballAct.throws({ kind: "basketball", hands: ballAct.PUSHES, release: v(0, 1.36, 0.5), back: v(0, -0.06, -0.27), leaves: { target: worldAt(v(0, 1.2, 3)), arrives: 0.45 }, preparation: 0.5, delivery: 0.2, finish: 0.3 }),
-      ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/turn", { most: 0.42 }), seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/release", { least: 0.44 })]), GROUND,
+      ...SIDES.flatMap((side) => [seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/turn", { most: limbs.arm(0.724) }), seen.apart(`${side}Palm`, `${side}UpperArm`, "throw/release", { least: limbs.arm(0.759) })]), ballAct.LANDS,
     ],
   });
 }
 
 /** Both hands stand high before a shooter, and the palms look at the ball. */
 function contest(): IStagedCase {
-  const places = SIDES.map((side) => propAct.comes(onPart("a", `${side}Palm`), bodyWish.aimed("a", v(side === "left" ? 0.2 : -0.2, 1.93, 0.27), seen.AHEAD, seen.UP), 0.4, NEARLY));
+  const places = SIDES.map((side) => propAct.comes(onPart("a", `${side}Palm`), bodyWish.aimed("a", v(0.2 * outOf(side), 1.93, 0.27), AXES.ahead, AXES.up), 0.4, NEARLY));
   return companyCase("court-high-hand-contest", {
     seconds: 2.4,
     does: () => [
-      propAct.brings("contests", at(STAGE_START.id, 0.3), [places[0]!, places[1]!], 0.8), propAct.passes("the hands hang", at("contests/end"), [ballAct.hangs("a", "left", 0), { ...ballAct.hangs("a", "right", 0), arrives: 0 }]),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, "crown", seen.UP, ["contests/brought", "contests/end"], { least: 0.1 })),
+      propAct.brings("contests", BEGIN, [places[0]!, places[1]!], 0.8), propAct.passes("the hands hang", at("contests/end"), [ballAct.hangs("a", "left", 0), { ...ballAct.hangs("a", "right", 0), arrives: 0 }]),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, "crown", AXES.up, ["contests/brought", "contests/end"], { least: limbs.arm(0.173) })),
     ],
   });
 }
 
 /** Both feet step a little apart, the hips sink, and the body stays so. */
 function stood(name: string, pose: stanceWay.IStance["pose"], also: readonly IAutoMovieStagingStatement[], wider: number): IStagedCase {
-  const { positions, contacts, on, balanced } = stanceWay.into({ left: { x: wider }, right: { x: -wider }, pose });
-  return setCase(name, { positions: [...positions, { ...pose, name: "kept", arrives: 0.8 }], contacts: [...contacts, ...on(null)], balanced, also: [seen.moved("hips", STAGE_START.id, "set/kept", { most: -0.08 }, seen.UP), ...also] });
+  const { positions, contacts, on, balanced } = stanceWay.into({ by: limbs.legOf("a"), left: { x: wider }, right: { x: -wider }, pose });
+  return setCase(name, { positions: [...positions, { ...pose, name: "kept", arrives: 0.8 }], contacts: [...contacts, ...on(null)], balanced, also: [seen.moved("hips", STAGE_START.id, "set/kept", { most: limbs.leg(-0.087) }, AXES.up), ...also] });
 }
 
 /** Two hands lie over a ring that hangs before the chest, at shares of a turn from its left side toward the person. */
-function ring(name: string, turns: Readonly<Record<AutoMovieHumanSide, number>>): IStagedCase {
+function ring(name: string, turns: Readonly<Record<AutoMovieBodySide, number>>): IStagedCase {
   return companyCase(name, {
     seconds: 2,
     // The rim is 3.05 m over the origin of the hoop, and here it is as high as a chest. The board is behind it.
@@ -144,7 +154,7 @@ function ring(name: string, turns: Readonly<Record<AutoMovieHumanSide, number>>)
       const on = shifted(onPart("hoop", "rimOpening"), { x: RIM.ring * Math.cos(angle), z: RIM.ring * Math.sin(angle) }, turnedBy("y", 270 - 360 * turns[side]));
       return [
         propAct.shapes(`the ${side} fingers close`, at(STAGE_START.id, 0.8), side, FINGERS.gripped, 0.2, null),
-        ...propAct.steadies(`the ${side} hand hangs on`, side, at(STAGE_START.id, 0.3), barGrip.join(side, { on, radius: RIM.bar }), 0.6, null), seen.apart(on, `${side}Palm`, `the ${side} hand hangs on/contact`, { most: RIM.bar + 0.02 }),
+        ...propAct.steadies(`the ${side} hand hangs on`, side, BEGIN, barGrip.join(side, { on, radius: RIM.bar }), 0.6, null), seen.apart(on, `${side}Palm`, `the ${side} hand hangs on/contact`, { most: RIM.bar + 0.02 }),
       ];
     }),
   });
@@ -159,39 +169,32 @@ function guard(): IStagedCase {
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at(STAGE_START.id, 0.6))), goesAlong({ person: "b", id: "drives", from: at(STAGE_START.id, 0.6), way: { x: -0.64, z: 0.77 }, step, steps: 5, seconds }),
       goesAlong({ person: "a", id: "slides", from: at(STAGE_START.id, 0.6), way: { x: 0.63, z: -0.78 }, step: 0.315, steps: 5, seconds, first: "left" }),
-      AutoMovieMotionCourt.guard({
-        // A metre of the 4.9 m to the basket.
-        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), end: onPart("a"), between: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, bodyWish.HIPS, -3)), weight: 0.204 }], hold: ON_THE_WAY,
-        arrives: lasts, lasts: null, steps: null, looks: attendsTo("a", onPart("b", "sternum")), stance: UNSTATED,
-        raises: [propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5)],
+      AutoMovieMotionStriking.guard({
+        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
+        raises: [
+          // A metre of the 4.9 m to the basket.
+          propAct.comes(onPart("a"), { type: "between", members: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }] }, lasts, ON_THE_WAY),
+          propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5),
+        ],
       }),
-      seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: 0.9, most: 1.1 }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: 0.6 }, seen.LEFT),
+      seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: limbs.metre(0.9), most: limbs.metre(1.1) }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: limbs.leg(0.646) }, AXES.left),
     ],
   });
 }
 
-function named(kind: string, side: AutoMovieHumanSide): string {
+function named(kind: string, side: AutoMovieBodySide): string {
   return `${kind}${side === "left" ? "-left" : ""}`;
 }
 
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 const BALL = onPart("ball", "grip");
-const GROUND = metBy(["ball"], ["ground"], { type: "solid" });
 
 /** The arms of who keeps somebody behind the back. */
-const WIDE: handAt.IPlace = { out: 0.54, up: 0.02, ahead: 0.12, fingers: { x: 0.6, y: 0.5, z: 0.6 }, palm: { x: 0, y: -0.5, z: 0.8 } };
+const WIDE: handAt.IPlace = { ...limbs.reach(0.931, 0.034, 0.207), fingers: { x: 0.6, y: 0.5, z: 0.6 }, palm: { x: 0, y: -0.5, z: 0.8 } };
 
 /** Metres from the middle of the ring to the middle line of its metal and from there to the skin, by the rules, and ahead to the plane of the board. */
 const RIM = { ring: 0.234, bar: 0.009, behind: 0.93 } as const;
 
-const ZERO = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
-const SOME = { type: "bounded", least: -20, most: 20 } as const;
-const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };
+const NEARLY: IAutoMovieDirections = propAct.within(20);
 
 /** Only the place on the ground counts. */
-const ON_THE_WAY: IAutoMovieDirections = { x: ZERO, y: OPEN, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+const ON_THE_WAY: IAutoMovieDirections = { x: ZERO, y: OPEN, z: ZERO, ...OPEN_TURNS };

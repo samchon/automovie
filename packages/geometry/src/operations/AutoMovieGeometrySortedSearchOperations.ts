@@ -1,8 +1,7 @@
-import { locateSpan as internalLocateSpan } from "../internal/sorted-search/locateSpan";
-import { searchSorted as internalSearchSorted } from "../internal/sorted-search/searchSorted";
-
-/** Shared sorted search operations. */
-export namespace AutoMovieGeometrySortedSearchOperations {
-  export const locateSpan = internalLocateSpan;
-  export const searchSorted = internalSearchSorted;
-}
+/**
+ * Shared sorted search operations.
+ *
+ * @module
+ */
+export { locateSpan } from "../internal/sorted-search/locateSpan";
+export { searchSorted } from "../internal/sorted-search/searchSorted";

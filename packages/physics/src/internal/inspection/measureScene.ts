@@ -1,11 +1,14 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryPhysics } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometrySingleRounding,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCollisionComparisonCounts,
   IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
-  IAutoMovieSceneCollision as Scene,
   IAutoMovieSubjectBox,
   IAutoMovieUnavailableCollisionPair,
+  IAutoMovieSceneCollision as Scene,
 } from "@automovie/interface";
 
 import { readPhysicalGeometryContactReceipt } from "../physical-geometry/readPhysicalGeometryContactReceipt";
@@ -27,7 +30,145 @@ interface ICluster extends ISweptBoundedItem {
   children?: ICluster[];
 }
 
-const FLOAT32_EPSILON: number = AutoMovieGeometryMath.pow(2, -23);
+export const measureScene: IAutoMovieCompilerInspection["scene"] = (
+  request,
+  exclusions,
+) => {
+  const { seconds, allowances = [], refinement } = request;
+  const depths = activeAllowances(allowances, seconds);
+  const compared = { groups: 0, regions: 0, parts: 0, shapes: 0 };
+  const findings: Scene.IFinding[] = [];
+  const unboundedParts: string[] = [];
+  const proxyParts: string[] = [];
+  const unavailablePairs: IAutoMovieUnavailableCollisionPair[] = [];
+  const internal: Map<string, Scene.IGroup> = new Map();
+  const groups: Map<string, ICluster> = new Map();
+  let budgetExhausted: boolean = false;
+  let remaining: number = request.maxComparisons;
+  function spend(kind: keyof IAutoMovieCollisionComparisonCounts): boolean {
+    if (remaining < 1) {
+      budgetExhausted = true;
+      return false;
+    }
+    remaining--;
+    compared[kind]++;
+    return true;
+  }
+  const comparePair = (
+    a: IAutoMovieUnavailableCollisionPair,
+    b: IAutoMovieUnavailableCollisionPair,
+  ): number =>
+    orderText(a.first, b.first) || orderText(a.second, b.second);
+  // Fix traversal before charging the finite budget, including group and region ties.
+  for (
+    const { id, geometry, group, region } of
+    [...request.parts].sort((a, b) => orderText(a.id, b.id))
+  ) {
+    if (!geometry) {
+      unboundedParts.push(id);
+      continue;
+    }
+    if (geometry.kind === "shape" && geometry.basis === "proxy")
+      proxyParts.push(id);
+    const bounds: IAutoMovieSubjectBox = geometry.kind === "envelope"
+      ? geometry.bounds
+      : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(geometry.collider.shape)(
+          geometry.collider.pose,
+        );
+    if (
+      !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x) || bounds.min.x > bounds.max.x ||
+      !Number.isFinite(bounds.min.y) || !Number.isFinite(bounds.max.y) || bounds.min.y > bounds.max.y ||
+      !Number.isFinite(bounds.min.z) || !Number.isFinite(bounds.max.z) || bounds.min.z > bounds.max.z
+    ) {
+      unboundedParts.push(id);
+      continue;
+    }
+    const margin: number = AutoMovieGeometrySingleRounding.reach(
+      bounds.min.x, bounds.max.x, bounds.min.y, bounds.max.y, bounds.min.z, bounds.max.z,
+    );
+    const key: string = groupKey(group, id);
+    if (group && groups.has(key)) internal.set(key, group);
+    append(groups, key, { key: id, id, geometry, bounds, margin, region });
+  }
+  function compare(a: ICluster, b: ICluster): void {
+    sweepBipartiteBoundedPairs(a.leaves, b.leaves, (
+      p: ILeaf,
+      q: ILeaf,
+      separated: boolean,
+    ): boolean => {
+      if (separated) return spend("parts");
+      const [x, y] = p.id < q.id ? [p, q] : [q, p];
+      const first: string = x.id;
+      const second: string = y.id;
+      if (
+        exclusions?.get(first)?.has(second) || exclusions?.get(second)?.has(first)
+      )
+        return true;
+      if (!spend("parts")) return false;
+      if (!overlaps(x, y)) return true;
+      const allowance: number | null = depths.get(first)?.get(second) ?? null;
+      if (x.geometry.kind === "envelope" || y.geometry.kind === "envelope") {
+        findings.push({ first, second, seconds, allowance, basis: "envelope", status: "candidate",
+          separation: null, point: null });
+        return true;
+      }
+      if (!spend("shapes")) return false;
+      const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
+      const margin: number = x.margin + y.margin;
+      let hit: IAutoMovieContactReceipt | null;
+      try {
+        const firstCollider = x.geometry.collider;
+        const secondCollider = y.geometry.collider;
+        hit = readPhysicalGeometryContactReceipt(firstCollider, secondCollider, seconds, margin, x.bounds, y.bounds,
+          () => AutoMovieGeometryPhysics.prepareShapePairContact(firstCollider.shape, secondCollider.shape)(
+            firstCollider.pose, secondCollider.pose,
+          ));
+      } catch {
+        unavailablePairs.push({ first, second });
+        return true;
+      }
+      if (!hit) return true;
+      const { point, separation } = hit;
+      findings.push({ first, second, seconds, allowance, point, separation, basis,
+        status: classifyContact(basis, -separation, margin, allowance) });
+      return true;
+    });
+  }
+  const clusters: ICluster[] = [...groups.values()];
+  sweepBoundedPairs(clusters, (
+    a: ICluster,
+    b: ICluster,
+    separated: boolean,
+  ): boolean => {
+    if (!spend("groups")) return false;
+    if (separated) return true;
+    if (!overlaps(a, b)) return true;
+    if (refinement === "region") {
+      sweepBipartiteBoundedPairs(regions(a), regions(b), (
+        x: ICluster,
+        y: ICluster,
+        regionSeparated: boolean,
+      ): boolean => {
+        if (!spend("regions")) return false;
+        if (regionSeparated) return true;
+        if (overlaps(x, y)) compare(x, y);
+        return !budgetExhausted;
+      });
+    } else compare(a, b);
+    return !budgetExhausted;
+  });
+  findings.sort(comparePair);
+  unavailablePairs.sort(comparePair);
+  return {
+    findings,
+    unboundedParts,
+    proxyParts,
+    unavailablePairs,
+    internalGroups: [...internal.values()],
+    budgetExhausted,
+    compared,
+  };
+};
 
 function orderText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -76,8 +217,9 @@ function regions(cluster: ICluster): ICluster[] {
   return cluster.children;
 }
 
+/** Whether two boxes may touch, each of them as far off as its own margin. */
 function overlaps(a: ISweptBoundedItem, b: ISweptBoundedItem): boolean {
-  const margin: number = a.margin > b.margin ? a.margin : b.margin;
+  const margin: number = a.margin + b.margin;
   const ab: IAutoMovieSubjectBox = a.bounds;
   const bb: IAutoMovieSubjectBox = b.bounds;
   return (
@@ -89,112 +231,3 @@ function overlaps(a: ISweptBoundedItem, b: ISweptBoundedItem): boolean {
     bb.min.z <= ab.max.z + margin
   );
 }
-
-export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exclusions) => {
-  const { seconds, allowances = [], refinement } = request;
-  const depths = activeAllowances(allowances, seconds);
-  const compared = { groups: 0, regions: 0, parts: 0, shapes: 0 };
-  const findings: Scene.IFinding[] = [];
-  const unboundedParts: string[] = [];
-  const proxyParts: string[] = [];
-  const unavailablePairs: IAutoMovieUnavailableCollisionPair[] = [];
-  const internal: Map<string, Scene.IGroup> = new Map();
-  const groups: Map<string, ICluster> = new Map();
-  let budgetExhausted: boolean = false;
-  let remaining: number = request.maxComparisons;
-  function spend(kind: keyof IAutoMovieCollisionComparisonCounts): boolean {
-    if (remaining < 1) {
-      budgetExhausted = true;
-      return false;
-    }
-    remaining--;
-    compared[kind]++;
-    return true;
-  }
-  const comparePair = (a: IAutoMovieUnavailableCollisionPair, b: IAutoMovieUnavailableCollisionPair): number =>
-    orderText(a.first, b.first) || orderText(a.second, b.second);
-  // Fix traversal before charging the finite budget, including group and region ties.
-  for (const { id, geometry, group, region } of [...request.parts].sort((a, b) => orderText(a.id, b.id))) {
-    if (!geometry) {
-      unboundedParts.push(id);
-      continue;
-    }
-    if (geometry.kind === "shape" && geometry.basis === "proxy") proxyParts.push(id);
-    const bounds: IAutoMovieSubjectBox = geometry.kind === "envelope" ? geometry.bounds :
-      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(geometry.collider.shape)(geometry.collider.pose);
-    if (
-      !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x) || bounds.min.x > bounds.max.x ||
-      !Number.isFinite(bounds.min.y) || !Number.isFinite(bounds.max.y) || bounds.min.y > bounds.max.y ||
-      !Number.isFinite(bounds.min.z) || !Number.isFinite(bounds.max.z) || bounds.min.z > bounds.max.z
-    ) {
-      unboundedParts.push(id);
-      continue;
-    }
-    // Same native float margin as placePersistentProxyGeometry in render.
-    const margin: number = 32 * FLOAT32_EPSILON * Math.max(
-      1,
-      Math.abs(bounds.min.x), Math.abs(bounds.max.x),
-      Math.abs(bounds.min.y), Math.abs(bounds.max.y),
-      Math.abs(bounds.min.z), Math.abs(bounds.max.z),
-    );
-    const key: string = groupKey(group, id);
-    if (group && groups.has(key)) internal.set(key, group);
-    append(groups, key, { key: id, id, geometry, bounds, margin, region });
-  }
-  function compare(a: ICluster, b: ICluster): void {
-    sweepBipartiteBoundedPairs(a.leaves, b.leaves, (p: ILeaf, q: ILeaf, separated: boolean): boolean => {
-      if (separated) return spend("parts");
-      const [x, y] = p.id < q.id ? [p, q] : [q, p];
-      const first: string = x.id;
-      const second: string = y.id;
-      if (exclusions?.get(first)?.has(second) || exclusions?.get(second)?.has(first)) return true;
-      if (!spend("parts")) return false;
-      if (!overlaps(x, y)) return true;
-      const allowance: number | null = depths.get(first)?.get(second) ?? null;
-      if (x.geometry.kind === "envelope" || y.geometry.kind === "envelope") {
-        findings.push({ first, second, seconds, allowance, basis: "envelope", status: "candidate",
-          separation: null, point: null });
-        return true;
-      }
-      if (!spend("shapes")) return false;
-      const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
-      const margin: number = x.margin > y.margin ? x.margin : y.margin;
-      let hit: IAutoMovieContactReceipt | null;
-      try {
-        const firstCollider = x.geometry.collider;
-        const secondCollider = y.geometry.collider;
-        hit = readPhysicalGeometryContactReceipt(firstCollider, secondCollider, seconds, margin, x.bounds, y.bounds,
-          () => AutoMovieGeometryPhysics.prepareShapePairContact(firstCollider.shape, secondCollider.shape)(
-            firstCollider.pose, secondCollider.pose,
-          ));
-      } catch {
-        unavailablePairs.push({ first, second });
-        return true;
-      }
-      if (!hit) return true;
-      const { point, separation } = hit;
-      findings.push({ first, second, seconds, allowance, point, separation, basis,
-        status: classifyContact(basis, -separation, margin, allowance) });
-      return true;
-    });
-  }
-  const clusters: ICluster[] = [...groups.values()];
-  sweepBoundedPairs(clusters, (a: ICluster, b: ICluster, separated: boolean): boolean => {
-    if (!spend("groups")) return false;
-    if (separated) return true;
-    if (!overlaps(a, b)) return true;
-    if (refinement === "region") {
-      sweepBipartiteBoundedPairs(regions(a), regions(b), (x: ICluster, y: ICluster, regionSeparated: boolean): boolean => {
-        if (!spend("regions")) return false;
-        if (regionSeparated) return true;
-        if (overlaps(x, y)) compare(x, y);
-        return !budgetExhausted;
-      });
-    } else compare(a, b);
-    return !budgetExhausted;
-  });
-  findings.sort(comparePair);
-  unavailablePairs.sort(comparePair);
-  return { findings, unboundedParts, proxyParts, unavailablePairs, internalGroups: [...internal.values()],
-    budgetExhausted, compared };
-};

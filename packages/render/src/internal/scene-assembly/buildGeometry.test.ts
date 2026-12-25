@@ -9,7 +9,6 @@ import * as THREE from "three";
 
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
-import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { readSkinRest } from "./readSkinRest";
 import { buildGeometry } from "./buildGeometry";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -81,7 +80,7 @@ describe("buildGeometry", (): void => {
     geometry.dispose();
   });
 
-  test("uploads a part skin's influences as the skin attributes", (): void => {
+  test("uploads the influences of a skin over parts as the skin attributes", (): void => {
     const rest = {
       translation: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -91,7 +90,7 @@ describe("buildGeometry", (): void => {
       type: "mesh",
       mesh: {
         ...triangle,
-        partSkin: {
+        skin: {
           joints: ["thigh", "shin"],
           binds: [rest, rest],
           boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0],
@@ -181,7 +180,7 @@ describe("buildGeometry", (): void => {
     geometry.dispose();
   });
 
-  test("uploads private prepared typed buffers by reference without triggering lazy getters", (): void => {
+  test("uploads typed arrays by reference", (): void => {
     const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
     const normals: Float32Array = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     const uvs: Float32Array = new Float32Array([0, 0, 1, 0, 0, 1]);
@@ -191,24 +190,18 @@ describe("buildGeometry", (): void => {
     const boneIndices: Uint16Array = new Uint16Array([0, 1, 0, 0, 1, 0, 0, 0, 2, 1, 0, 0]);
     const weights: Float32Array = new Float32Array([0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.75, 0.25, 0, 0]);
     const mesh: IAutoMovieMesh = {
-      positions: [],
-      normals: null,
-      uvs: null,
-      indices: null,
-      skin: {
-        joints: ["hips", "spine", "chest"],
-        boneIndices,
-        weights,
-      },
-    };
-    attachPreparedMeshBuffers(mesh, {
       positions,
       normals,
       uvs,
       colors,
       reliefWeights,
       indices: indices16,
-    });
+      skin: {
+        joints: ["hips", "spine", "chest"],
+        boneIndices,
+        weights,
+      },
+    };
     const geometry: THREE.BufferGeometry = build({ type: "mesh", mesh });
     assert.strictEqual(geometry.getAttribute("position").array, positions);
     assert.strictEqual(geometry.getAttribute("normal").array, normals);
@@ -218,42 +211,22 @@ describe("buildGeometry", (): void => {
     assert.strictEqual(geometry.getIndex()?.array, indices16);
     assert.strictEqual(geometry.getAttribute("skinIndex").array, boneIndices);
     assert.strictEqual(geometry.getAttribute("skinWeight").array, weights);
-    for (const key of [
-      "positions",
-      "normals",
-      "uvs",
-      "colors",
-      "reliefWeights",
-      "indices",
-    ] as const)
-      assert.equal(
-        typeof Object.getOwnPropertyDescriptor(mesh, key)?.get,
-        "function",
-      );
     geometry.dispose();
 
     const indices32: Uint32Array = new Uint32Array([0, 1, 2]);
     const wideMesh: IAutoMovieMesh = {
-      positions: [],
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
       normals: null,
       uvs: null,
-      indices: null,
+      indices: indices32,
       skin: null,
     };
-    attachPreparedMeshBuffers(wideMesh, {
-      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
-      indices: indices32,
-    });
     const wideGeo: THREE.BufferGeometry = build({ type: "mesh", mesh: wideMesh });
     assert.strictEqual(wideGeo.getIndex()?.array, indices32);
-    assert.equal(
-      typeof Object.getOwnPropertyDescriptor(wideMesh, "indices")?.get,
-      "function",
-    );
     wideGeo.dispose();
   });
 
-  test("keeps influences beyond four in a texture and honours mutated materialized arrays", (): void => {
+  test("keeps influences beyond four in a texture and draws the places that a mesh holds now", (): void => {
     const boneIndices: Uint16Array = new Uint16Array([
       0, 1, 2, 3, 4, 5, 6, 7,
       1, 0, 0, 0, 2, 0, 0, 0,
@@ -265,10 +238,10 @@ describe("buildGeometry", (): void => {
       0.5, 0.25, 0, 0, 0.25, 0, 0, 0,
     ]);
     const mesh: IAutoMovieMesh = {
-      positions: [],
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
       normals: null,
       uvs: null,
-      indices: null,
+      indices: new Uint16Array([0, 1, 2]),
       skin: {
         influences: 8,
         joints: [
@@ -285,10 +258,6 @@ describe("buildGeometry", (): void => {
         weights,
       },
     };
-    attachPreparedMeshBuffers(mesh, {
-      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
-      indices: new Uint16Array([0, 1, 2]),
-    });
     mesh.positions[0] = 3.5;
     const geometry: THREE.BufferGeometry = build({ type: "mesh", mesh });
     assert.equal(geometry.getAttribute("position").getX(0), 3.5);

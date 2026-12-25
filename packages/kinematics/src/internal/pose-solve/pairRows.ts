@@ -12,12 +12,6 @@ import type { IPoseRow } from "./IPoseRow";
 import { poseRow } from "./poseRow";
 import { weightOf } from "./weightOf";
 
-/** One row with the stated rank at which it counts. */
-interface IRankedRow {
-  readonly rank: number;
-  readonly row: IPoseRow;
-}
-
 /**
  * The rows of all pairs of solids, from the places of one pose.
  *
@@ -26,7 +20,11 @@ interface IRankedRow {
  * distance. Any other pair that is farther from its gap than one step can bring it gives no
  * row in this round.
  */
-export function pairRows({ props, ground, statements, bodies, freedoms }: IPoseProblem, scene: IMeasuringScene, findings: StagedFinding[]): readonly IRankedRow[] {
+export function pairRows(
+  { props, ground, statements, bodies, freedoms }: IPoseProblem,
+  scene: IMeasuringScene,
+  findings: StagedFinding[],
+): readonly IRankedRow[] {
   const { solids, staging } = props;
   if (solids === null) return [];
   const { pairs, slack, first } = solids;
@@ -34,13 +32,25 @@ export function pairRows({ props, ground, statements, bodies, freedoms }: IPoseP
   const add = (row: IComparedRow): void => {
     const { statement, rank, pair } = pairs[row.pair]!;
     if (statement !== null) {
-      found.push({ rank, row: poseRow(freedoms, row, { statement, weight: weightOf(staging, statement) }) });
+      found.push({
+        rank,
+        row: poseRow(freedoms, row, {
+          statement,
+          weight: weightOf(staging, statement),
+        }),
+      });
       return;
     }
     // Only the shared margin asks for it, so the link stands for it in a report.
     const body: number = bodyOfSolid(first, pair.a);
     const { id, rig } = staging.bodies[body]!;
-    const limit: IAutoMovieStagingOpponentLimit = { type: "limit", body: id, part: rig.links[pair.a - first[body]!]!.id, field: "margin", limit: { value: pair.gap, unit: "m" } };
+    const limit: IAutoMovieStagingOpponentLimit = {
+      type: "limit",
+      body: id,
+      part: rig.links[pair.a - first[body]!]!.id,
+      field: "margin",
+      limit: { value: pair.gap, unit: "m" },
+    };
     found.push({ rank, row: poseRow(freedoms, row, { statement: -1, limit }) });
   };
   const gapOf = (pair: number): number => pairs[pair]!.pair.gap;
@@ -48,15 +58,40 @@ export function pairRows({ props, ground, statements, bodies, freedoms }: IPoseP
   const bounded: Map<number, { readonly asked: IAskedRange; readonly tolerance: number }> = new Map();
   for (const number of statements)
     for (const ask of ground.asks.get(number)!)
-      if (ask.type === "solids" && ask.asked !== null) bounded.set(number, { asked: ask.asked, tolerance: ask.tolerance });
+      if (ask.type === "solids" && ask.asked !== null)
+        bounded.set(number, { asked: ask.asked, tolerance: ask.tolerance });
   for (const [number, { asked, tolerance }] of bounded) {
-    const own: readonly number[] = pairs.flatMap(({ statement }, pair: number): readonly number[] => (statement === number ? [pair] : []));
-    boundSolids(readSolids(scene, solids, own, null, findings), gapOf, asked, slack, tolerance).forEach(add);
+    const own: readonly number[] = pairs.flatMap(
+      ({ statement }, pair: number): readonly number[] => (statement === number
+        ? [pair]
+        : []),
+    );
+    boundSolids(readSolids(scene, solids, own, null, findings), gapOf, asked, slack, tolerance).forEach(
+      add,
+    );
   }
 
-  const near: number = slack + bodies.reduce((most: number, { reach }): number => Math.max(most, reach), 0);
-  const kept: readonly number[] = pairs.flatMap(({ statement }, pair: number): readonly number[] => (statement !== null && bounded.has(statement) ? [] : [pair]));
-  const close = readSolids(scene, solids, kept, near, findings).filter(({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near);
-  boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(add);
+  const near: number = slack +
+    bodies.reduce((
+    most: number,
+    { reach },
+  ): number => Math.max(most, reach), 0);
+  const kept: readonly number[] = pairs.flatMap(
+    ({ statement }, pair: number): readonly number[] => (statement !== null && bounded.has(statement)
+      ? []
+      : [pair]),
+  );
+  const close = readSolids(scene, solids, kept, near, findings).filter(
+    ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
+  );
+  boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
+    add,
+  );
   return found;
+}
+
+/** One row with the stated rank at which it counts. */
+interface IRankedRow {
+  readonly rank: number;
+  readonly row: IPoseRow;
 }

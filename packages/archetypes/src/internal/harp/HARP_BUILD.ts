@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
 
-/** The build of a harp whose author states none; all of it is authored. */
+/** The build of a harp whose author states none; all of it is an estimate. */
 export const HARP_BUILD: AutoMovieArchetypeHarp.IBuild = {
   // The white keys from C3 to C6.
   pitches: [
@@ -17,9 +17,10 @@ export const HARP_BUILD: AutoMovieArchetypeHarp.IBuild = {
     { at: 0.75, rise: -0.038 },
     { at: 0.9, rise: -0.016 },
   ],
+  neckHeight: 1,
   // Boards 6 mm thick round a box of 100 mm.
   board: 0.06,
   highest: 0.5,
   // Strings 4 mm beside a neck 50 mm wide, on pins 5 mm thick.
-  pins: { aside: 0.08, thick: 0.1, out: 0.4 },
+  pins: { aside: 0.08, past: 0.08, thick: 0.1, out: 0.4 },
 };

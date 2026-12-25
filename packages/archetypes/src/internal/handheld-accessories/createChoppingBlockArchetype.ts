@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
+import { CHOPPING_BLOCK_COLORS } from "./CHOPPING_BLOCK_COLORS";
 import { CHOPPING_BLOCK_UNITS } from "./CHOPPING_BLOCK_UNITS";
 
 /** A chopping block: a sawn round standing on its end, on which logs are split. */
@@ -12,6 +14,7 @@ export function createChoppingBlockArchetype(
   AutoMovieArchetypeChoppingBlock.Affordance,
   AutoMovieArchetypeChoppingBlock.Dimension
 > {
+  const colors = { ...CHOPPING_BLOCK_COLORS, ...params.colors };
   const across = {
     operator: "*",
     left: 2,
@@ -28,30 +31,9 @@ export function createChoppingBlockArchetype(
       seed,
       fixed: params,
       limits: {
-        radius: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured chopping block radius",
-        },
-        height: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured chopping block height",
-        },
-        mass: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "kg",
-          source: "Measured chopping block mass",
-        },
+        radius: authoredLimit("m", "Measured chopping block radius"),
+        height: authoredLimit("m", "Measured chopping block height"),
+        mass: authoredLimit("kg", "Measured chopping block mass"),
       },
     },
     parts: [
@@ -62,7 +44,7 @@ export function createChoppingBlockArchetype(
           radius: { dimension: "radius" },
           height: { dimension: "height" },
         },
-        color: "#8a6a45",
+        color: colors.wood,
       },
     ],
     connections: [
@@ -71,7 +53,6 @@ export function createChoppingBlockArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "round", align: { y: "max" } },
         width: across,
         depth: across,

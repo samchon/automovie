@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { CARGO_POD_BUILD } from "../../../internal/container-geometry/CARGO_POD_BUILD";
+import { CARGO_POD_COLORS } from "../../../internal/container-geometry/CARGO_POD_COLORS";
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { createCargoPodArchetype } from "../../../internal/container-geometry/createCargoPodArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /**
  * Constructs a hollow faceted cargo pod with a hatch, a supported cap and a lower
@@ -27,7 +29,7 @@ export namespace AutoMovieArchetypeCargoPod {
     AutoMovieArchetypeCargoPod.Affordance,
     AutoMovieArchetypeCargoPod.Dimension
   > {
-    return createCargoPodArchetype(params, seed, false);
+    return createCargoPodArchetype(params, seed);
   }
 
   /** Outer width, depth and height, metres, and the whole pod's mass, kilograms. */
@@ -37,10 +39,10 @@ export namespace AutoMovieArchetypeCargoPod {
    * - `top`: the footprint on the flat cap.
    * - `mount`: the socket at the bottom centre.
    * - `inside`: the floor of the hold.
-   * - `hatch`: the upright grip near the hatch's free edge, the left one.
-   * - `hinge`: the hatch's hinge at its right edge, which swings it out.
+   * - `grip`: the upright bar near the hatch's free edge, the left one.
+   * - `hatch`: the hatch's hinge at its right edge, which swings it out.
    */
-  export type Affordance = "mount" | "top" | "inside" | "hatch" | "hinge";
+  export type Affordance = "mount" | "top" | "inside" | "grip" | "hatch";
 
   /** How a pod is made; shares are of its outside sizes unless said otherwise. */
   export interface IBuild {
@@ -66,15 +68,6 @@ export namespace AutoMovieArchetypeCargoPod {
 
     /** The hatch's grip. */
     handle: IHandle;
-
-    /** Color of the base and of the hatch's grip, as `#rrggbb`. */
-    baseColor: string;
-
-    /** Color of the shell and its hatch. */
-    shellColor: string;
-
-    /** Color of the cap. */
-    capColor: string;
   }
 
   /** The bar a hand opens the hatch by. */
@@ -90,14 +83,35 @@ export namespace AutoMovieArchetypeCargoPod {
      * holds it closer, so that it stays behind the pod's front ridge.
      */
     standoff: number;
+
+    /** The farthest it stands ahead, as a share of the pod's depth. */
+    closest: number;
+
+    /** Its distance from the hatch's free edge, as a share of the facet's width. */
+    inset: number;
+
+    /** Distance between its two posts, as a share of its length. */
+    posts: number;
   }
 
   /** The build of a pod whose author states none; it is fictional. */
   export const BUILD: Readonly<IBuild> = CARGO_POD_BUILD;
 
+  /**
+   * What has a color of its own: the `base` with the hatch's grip, the `shell` with
+   * its hatch, and the `cap`.
+   */
+  export type Colored = "base" | "shell" | "cap";
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CARGO_POD_COLORS;
+
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IParams extends IScenicContainerInputs {
     /** What the pod is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

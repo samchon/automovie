@@ -6,8 +6,10 @@ import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 /** Tell how long a flight lasts before any other time of a staging is known. */
 export namespace AutoMoviePhysicsFlightTiming {
   /** What is asked. */
-  export interface IProps
-    extends Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "start" | "wishes" | "outside" | "tolerance"> {
+  export interface IProps extends Pick<
+    AutoMoviePhysicsFlight.IProps,
+    "body" | "gravity" | "start" | "wishes" | "outside" | "tolerance"
+  > {
     /**
      * The second of the staging at which it is assumed to leave. A target that moves
      * and a stream that changes are read from there on.
@@ -43,6 +45,9 @@ export namespace AutoMoviePhysicsFlightTiming {
    *
    * A speed that is given beside forces that depend on the state is flown, and the body arrives
    * where that flight gets to the place, or where it is nearest to it.
+   *
+   * It is the flight of the parabola. Where other forces act, it is the one with which their flight gets there, and the
+   * preferred time is that of the parabola with the slowest begin.
    *
    * It reads the wishes without a second. When all places have one, the last of these
    * seconds is the time. A place that no admitted speed reaches gets the time of the

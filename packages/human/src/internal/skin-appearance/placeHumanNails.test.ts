@@ -72,7 +72,7 @@ test("the sides of a nail stay smooth where its triangles step", (): void => {
   const whole = { vertices, weights: new Float32Array(vertices.length) };
   const color = { rgb: [0.5, 0.5, 0.5] as AutoMovieVector3Tuple, clipped: 0 };
   const nails: IHumanNailTexels = prepareHumanNailTexels(
-    { nail: whole, edge: whole, nailPlaces, nailSides, nailRoots }, indices, coordinates, { nail: color, edge: color },
+    { nail: whole, edge: whole, nailPlaces, nailSides, nailRoots }, indices, coordinates, { regions: { nail: color, edge: color } },
     positions.map((): number => 0.5),
   )!;
   // Half breadth of the nail in every half millimetre along it.
@@ -136,7 +136,7 @@ test("an image draws both borders of a nail's free edge", (): void => {
   const skin: AutoMovieVector3Tuple = [0.5, 0.25, 0.15];
   const factors: number[] = [...nailPlaces.keys()].flatMap((v: number): AutoMovieVector3Tuple => on(v) ? edge : skin);
   const nails: IHumanNailTexels = prepareHumanNailTexels(
-    { nail: whole, edge: whole, nailPlaces, nailSides, nailRoots }, indices, coordinates, { nail: color(bed), edge: color(edge) }, factors,
+    { nail: whole, edge: whole, nailPlaces, nailSides, nailRoots }, indices, coordinates, { regions: { nail: color(bed), edge: color(edge) } }, factors,
   )!;
   const out: AutoMovieVector3Tuple = [0, 0, 0];
   const near = (drawn: readonly number[], wanted: readonly number[], where: string): void =>
@@ -194,5 +194,5 @@ test("an image draws both borders of a nail's free edge", (): void => {
   nails.read(inner, [1, 0, 0], out);
   near(beside, out, "gutter");
   const none = { vertices: new Uint32Array(0), weights: new Float32Array(0) };
-  assert.equal(prepareHumanNailTexels({ nail: none, edge: none, nailPlaces, nailSides, nailRoots }, indices, coordinates, { nail: color(bed), edge: color(edge) }, factors), null);
+  assert.equal(prepareHumanNailTexels({ nail: none, edge: none, nailPlaces, nailSides, nailRoots }, indices, coordinates, { regions: { nail: color(bed), edge: color(edge) } }, factors), null);
 });

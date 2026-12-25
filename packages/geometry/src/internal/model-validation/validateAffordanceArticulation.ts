@@ -1,21 +1,12 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { admitFollows } from "./admitFollows";
-
-const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;
-
 /**
  * Admit a model's articulation references: every `parts` id names a part of
- * the model, sits on an articulation kind and is claimed once; every cavity's
- * `gate` names an articulation; every `rides`
- * and every `follows` chain is independently acyclic; and each coupling names
- * another articulation, gives one finite ratio or a table spanning its
- * leader's range, stays within its follower's range, and is one-to-one when
- * marked reversible.
+ * the model and is claimed once; every room's `gate` names an articulation;
+ * and every `rides` chain ends.
  *
  * @param affordances The model's affordances, in authored order.
  * @param parts The model's part ids.
@@ -25,17 +16,17 @@ const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICU
  *   offending field.
  */
 export function validateAffordanceArticulation(
-  affordances: readonly IAutoMovieAffordance[],
+  affordances: readonly IAutoMovieModelPlace[],
   parts: ReadonlySet<string>,
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const byId: Map<string, IAutoMovieAffordance> = new Map();
+  const byId: Map<string, IAutoMovieModelPlace> = new Map();
   for (const affordance of affordances)
     if (!byId.has(affordance.id)) byId.set(affordance.id, affordance);
   const claimed: Map<string, string> = new Map();
 
-  affordances.forEach((affordance: IAutoMovieAffordance, i: number): void => {
+  affordances.forEach((affordance: IAutoMovieModelPlace, i: number): void => {
     const ap: string = `${path}[${i}]`;
     if (
       affordance.materialPart !== undefined &&
@@ -48,17 +39,8 @@ export function validateAffordanceArticulation(
         affordance.materialPart,
       );
 
-    // Parts move only with a kind that travels, exist in the model and ride one articulation.
+    // Parts exist in the model and ride one articulation.
     if (affordance.parts !== undefined) {
-      if (
-        !ARTICULATION_KINDS.includes(affordance.kind) && affordance.parts.length > 0
-      )
-        collector.push(
-          "type",
-          `${ap}.parts`,
-          `a "${affordance.kind}" affordance does not travel and must not bind parts`,
-          affordance.parts,
-        );
       affordance.parts.forEach((part: string, k: number): void => {
         if (!parts.has(part))
           collector.push(
@@ -79,12 +61,9 @@ export function validateAffordanceArticulation(
       });
     }
 
-    if (affordance.follows !== undefined)
-      admitFollows(affordance, byId, `${ap}.follows`, collector);
-
     if (affordance.gate !== undefined) {
-      const gate: IAutoMovieAffordance | undefined = byId.get(affordance.gate);
-      if (gate === undefined || !ARTICULATION_KINDS.includes(gate.kind))
+      const gate: IAutoMovieModelPlace | undefined = byId.get(affordance.gate);
+      if (gate?.kind === undefined)
         collector.push(
           "type",
           `${ap}.gate`,
@@ -95,7 +74,7 @@ export function validateAffordanceArticulation(
 
     // A carrier is another affordance that travels, reached without a cycle.
     if (affordance.rides === undefined) return;
-    const carrier: IAutoMovieAffordance | undefined = byId.get(
+    const carrier: IAutoMovieModelPlace | undefined = byId.get(
       affordance.rides,
     );
     if (carrier === undefined || affordance.rides === affordance.id) {
@@ -107,17 +86,17 @@ export function validateAffordanceArticulation(
       );
       return;
     }
-    if (!ARTICULATION_KINDS.includes(carrier.kind)) {
+    if (carrier.kind === undefined) {
       collector.push(
         "type",
         `${ap}.rides`,
-        `rides "${affordance.rides}" names a "${carrier.kind}" affordance, which does not travel`,
+        `rides "${affordance.rides}" names a place, which does not travel`,
         affordance.rides,
       );
       return;
     }
     const seen: Set<string> = new Set([affordance.id]);
-    let at: IAutoMovieAffordance | undefined = carrier;
+    let at: IAutoMovieModelPlace | undefined = carrier;
     while (at !== undefined) {
       if (seen.has(at.id)) {
         collector.push(

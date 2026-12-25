@@ -35,7 +35,11 @@ export async function placeInspectorTransition<
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
     compositor === null
       ? null
-      : AutoMovieRenderDraw.composeLayers(plan.layers, plan.shown, plan.backdrop);
+      : AutoMovieRenderDraw.composeLayers(
+          plan.layers,
+          plan.shown,
+          plan.backdrop,
+        );
   for (const { transition, request } of pictures) {
     transition.filler = plan.filler;
     transition.shown = plan.shown;
@@ -48,7 +52,8 @@ export async function placeInspectorTransition<
     transition.alone =
       transition.composition === null &&
       plan.shown !== null &&
-      plan.shown.weight < 1
+      (plan.shown.weight < 1 ||
+        (plan.layers ?? []).filter(({ weight }): boolean => weight > 0).length > 1)
         ? plan.shown.shot
         : null;
     transition.compositor = compositor;

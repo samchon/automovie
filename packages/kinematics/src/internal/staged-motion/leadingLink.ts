@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 /**
  * The link in whose axes a relation states the root of a body that it holds: that of the
@@ -10,6 +13,10 @@ export function leadingLink(
   body: number,
 ): { readonly body: number; readonly link: number } {
   const [a, b] = statements[relation]!.frames;
-  const leader: IAutoMovieResolvedFrame = b!.type === "fixed" && b!.body === body ? a! : b!;
-  return leader.type === "fixed" ? { body: leader.body, link: leader.link } : { body: -1, link: -1 };
+  const leader: IAutoMovieResolvedFrame = b!.type === "fixed" && b!.body === body
+    ? a!
+    : b!;
+  return leader.type === "fixed"
+    ? { body: leader.body, link: leader.link }
+    : { body: -1, link: -1 };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieExportProduction, IAutoMovieExportTimeline } from "../export";
+import type {
+  IAutoMovieExportProduction,
+  IAutoMovieExportTimeline,
+} from "../export";
 import type { IAutoMovieProductionReader } from "./IAutoMovieProductionReader";
 
 /** A retained production and its optional editorial media. */

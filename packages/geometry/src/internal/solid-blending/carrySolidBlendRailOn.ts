@@ -1,11 +1,14 @@
-import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import type {
   IAutoMovieConstructionBandEdge,
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 
 /** Compose the owner's two-jet with the boundary's chart curve. */
 export function carrySolidBlendRailOn(

@@ -6,15 +6,15 @@ import type {
 
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the plyo box archetype from its recipe. */
+/** A plyo box to jump or step onto. */
 export namespace AutoMovieArchetypePlyoBox {
   /**
    * A plyometric box: a closed wooden box stepped or jumped onto.
    *
    * It stands on the floor with the middle of its footprint at the origin, four
-   * boards round a lid and a bottom. `surface` is its top.
+   * boards round a lid and a bottom. `top` is its upper face.
    *
    * @param params The box's three sizes, its boards and its mass.
    * @param seed The draw's seed; no dimension is left to draw.
@@ -30,14 +30,8 @@ export namespace AutoMovieArchetypePlyoBox {
     return createPlyoBoxArchetype(params, seed);
   }
 
-  /** The kinds of box: `wood`, a closed wooden plyometric box. */
-  export type Kind = "wood";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wood: true });
-
-  /** The affordance ids: `surface`, the top. */
-  export type Affordance = "surface";
+  /** The affordance ids: `top`, the top. */
+  export type Affordance = "top";
 
   /**
    * The free dimensions, metres unless stated:
@@ -55,20 +49,30 @@ export namespace AutoMovieArchetypePlyoBox {
     Record<Dimension, AutoMovieModelUnit>
   > = PLYO_BOX_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `box`: all of it.
+   */
+  export type Colored = "box";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.plyoBox;
+
   /** Where the box is declared, its sizes and its mass. */
   export interface IParams extends Record<Exclude<Dimension, "board">, number> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** Thickness of the boards, metres; 3/4 inch when absent. */
     board?: number;
-
-    /** Which box. There is one kind, so nothing depends on it. */
-    kind?: Kind;
 
     /** The model's id, unique in a scene; `plyoBox` when absent. */
     id?: string;
   }
 
-  /** Explicit measurements only. */
-  export const BANDS = { wood: {} } as const;
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

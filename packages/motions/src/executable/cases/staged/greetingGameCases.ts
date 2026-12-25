@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -7,14 +7,20 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
@@ -24,10 +30,10 @@ import { handShown } from "./handShown";
 import { hopping } from "./hopping";
 import { knucklesOf } from "./knucklesOf";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
-import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Greetings and games of two: a handshake of several beats, a dap, hooked little fingers with a
@@ -45,11 +51,9 @@ type IBeat = AutoMovieMotionSocial.ISecretHandshake.IBeat;
 
 const PEOPLE = ["a", "b"] as const;
 const FACING: readonly companyCase.IPerson[] = [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.55 }, facing: 180 }];
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const OTHER = { left: "right", right: "left" } as const;
 
 /** The hands of both that go home. */
-function homes(sides: readonly AutoMovieHumanSide[], arrives: number): readonly AutoMovieMotionReach.IThrough.IPlace[] {
+function homes(sides: readonly AutoMovieBodySide[], arrives: number): readonly AutoMovieMotionReach.IThrough.IPlace[] {
   return PEOPLE.flatMap((person) => sides.map((side) => goesHome({ person, side, arrives })));
 }
 
@@ -58,21 +62,21 @@ function beaten(grip: IAutoMovieMotionJoin, arrives: number, stays: number = 0.1
   return { meets: [{ grip, closes }], arrives, loads: 0, stays, draws: [], pose: UNSTATED, ...timed };
 }
 
-function palms(side: AutoMovieHumanSide, fingers: "against" | "along"): IAutoMovieMotionJoin {
+function palms(side: AutoMovieBodySide, fingers: "against" | "along"): IAutoMovieMotionJoin {
   return palmsMeet(onPart("a", `${side}Palm`), onPart("b", `${side}Palm`), fingers);
 }
 
-function fists(side: AutoMovieHumanSide): IAutoMovieMotionJoin {
+function fists(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   return { a: knucklesOf("a", side), b: facing(knucklesOf("b", side)), hold: tilted(20) };
 }
 
 /** Each hand takes a shape as soon as the beat before is over. */
-function shapes(side: AutoMovieHumanSide, shown: readonly (readonly [from: string, shape: handShown.IHand["shape"], arrives: number, lasts: number])[]): readonly IAutoMovieStagingStatement[] {
+function shapes(side: AutoMovieBodySide, shown: readonly (readonly [from: string, shape: handShown.IHand["shape"], arrives: number, lasts: number])[]): readonly IAutoMovieStagingStatement[] {
   return PEOPLE.flatMap((person) => shown.map(([from, shape, arrives, lasts], index) => handShown({ person, side, shape, id: `${person} shape${index}`, from: at(from), arrives, lasts })));
 }
 
 /** Beat after beat with the same hand. The left hands also spread their fingers and snap them, which touches nobody. */
-function secret(side: AutoMovieHumanSide): IStagedCase {
+function secret(side: AutoMovieBodySide): IStagedCase {
   const right: boolean = side === "right";
   const first: readonly [IBeat, ...IBeat[]] = right ? [
     beaten(palms(side, "along"), 0.6), beaten(laidOn(["a", "rightHandBack"], ["b", "rightHandBack"]), 0.25), beaten(fists(side), 0.25),
@@ -93,9 +97,9 @@ function secret(side: AutoMovieHumanSide): IStagedCase {
 }
 
 /** A slap, a clasp that draws both together, and two pats with the free hands. */
-function dapped(side: AutoMovieHumanSide): IStagedCase {
+function dapped(side: AutoMovieBodySide): IStagedCase {
   const [grasp, pull, count, cycle] = [0.3, 0.3, 2, 0.4];
-  const free: AutoMovieHumanSide = OTHER[side];
+  const free: AutoMovieBodySide = otherOf(side);
   const drawn = PEOPLE.map((person): AutoMovieMotionReach.IThrough.IPlace => {
     const chest = onPart(person, "chest");
     return { end: chest, target: shifted(held(chest, STAGE_START), { y: -0.01, z: 0.09 }), arrives: grasp + pull, stance: UNSTATED };
@@ -148,28 +152,32 @@ function handKissed(): IStagedCase {
   return companyCase("social-act-hand-kiss", {
     seconds: 0.3 + 0.7 + 0.15 + 0.7 + 1.2 + 0.2 + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.7 }, facing: 180 }],
     does: () => [
-      AutoMovieMotionSocial.handKiss({
-        id: "kisses", location: here(), from: BEGIN, hold: { grip: palmsMeet(onPart("a", "rightPalm"), hand, "against", 35), closes: graspOf({ on: "b" }) },
-        offers: { end: hand, target: offered(1, 0.4), hold: tilted(20), stance: UNSTATED }, arrives: 0.7, loads: 0.15, stance: UNSTATED,
-        lifts: { end: hand, target: offered(1.2, 0.36), arrives: 0.6, hold: tilted(20), stance: UNSTATED }, touch: { a: onPart("b", "rightHandBack"), b: onPart("a", "mouth"), hold: tilted(60) }, kisses: 0.7, dwell: 1.2,
-        bows: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: 0.18 }, spread: { distance: 0.04, angle: 15 } }] },
-        releases: 0.2, returns: homes(["right"], 0.6),
+      AutoMovieMotionGrappling.hold({
+        id: "holds", location: here(), from: BEGIN, holds: [{ grip: palmsMeet(onPart("a", "rightPalm"), hand, "against", 35), closes: graspOf({ on: "b" }) }], arrives: 0.7, loads: 0.15, lasts: at("kisses/end", 0.2), stance: UNSTATED, returns: homes(["right"], 0.6),
       }),
-      promised("the hand has come up", here(), at("kisses/kissed"), { type: "distance", from: held(hand, at("kisses/closed")), to: hand, along: AXES.up }, { least: 0.1 }),
+      AutoMovieMotionReach.bring({ id: "offers", location: here(), from: BEGIN, end: hand, target: offered(1, 0.4), hold: tilted(20), arrives: at("holds/contact"), stance: UNSTATED }),
+      AutoMovieMotionReach.bring({ id: "lifts", location: here(), from: at("holds/closed"), end: hand, target: offered(1.2, 0.36), hold: tilted(20), arrives: 0.6, stays: at("kisses/end"), stance: UNSTATED }),
+      AutoMovieMotionContact.rest({
+        id: "kisses", location: here(), from: at("holds/closed"), a: onPart("b", "rightHandBack"), b: onPart("a", "mouth"), hold: tilted(60), arrives: 0.7, lasts: 1.2,
+        stance: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: 0.18 }, spread: { distance: 0.04, angle: 15 } }] },
+      }),
+      seen.moved(hand, "holds/closed", "kisses/contact", { least: limbs.metre(0.1) }, AXES.up),
     ],
   });
 }
 
 /** The fingers lock, the clasp beats five times, the thumbs press each other, and one lies under the other. */
-function thumbs(side: AutoMovieHumanSide): IStagedCase {
+function thumbs(side: AutoMovieBodySide): IStagedCase {
   const [beats, beat] = [5, 1 / 2.43];
   const digits = ["Index", "Middle", "Ring", "Little"] as const;
   return companyCase(`social-thumb-wrestle${side === "right" ? "" : "-left"}`, {
     seconds: 0.3 + 0.4 + 0.15 + beats * beat + 0.3 + 0.35 + 0.3 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.6 }, facing: 180 }],
     does: () => [
-      AutoMovieMotionSocial.armWrestle({
-        id: "bout", location: here(), from: BEGIN, holds: [{ grip: palms(side, "against"), closes: graspOf({ side, on: "b", digits, open: "flat" }) }], arrives: 0.4, loads: 0.15, stance: UNSTATED,
-        swings: [], pin: { a: onPart("a", `${side}ThumbPad`), b: onPart("b", `${side}ThumbPad`), hold: tilted(60) }, pins: beats * beat + 0.3, stays: 0.35, returns: homes([side], 0.3),
+      AutoMovieMotionGrappling.hold({
+        id: "bout", location: here(), from: BEGIN, holds: [{ grip: palms(side, "against"), closes: graspOf({ side, on: "b", digits, open: "flat" }) }], arrives: 0.4, loads: 0.15, lasts: at("pinned/end"), stance: UNSTATED, returns: homes([side], 0.3),
+      }),
+      AutoMovieMotionContact.rest({
+        id: "pinned", location: here(), from: at("bout/closed"), a: onPart("a", `${side}ThumbPad`), b: onPart("b", `${side}ThumbPad`), hold: tilted(60), arrives: beats * beat + 0.3, lasts: 0.35, stance: UNSTATED,
       }),
       AutoMovieMotionPosture.layOver({
         id: "beats", location: here(), from: at("bout/closed"), lasts: beats * beat, ramp: 0.1, law: { type: "wave", period: beat, sines: [{ amplitude: 0.02, phase: 0 }] },
@@ -203,7 +211,7 @@ function bumped(): IStagedCase {
       AutoMovieMotionSocial.chestBump({
         id: "bumps", location: here(), from: BEGIN, jumps: [jump("a"), jump("b")], crouches, pushes, flies, share: 0.5, meets: [{ a: onPart("a", "sternum"), b: onPart("b", "sternum"), hold: tilted(20) }], dwell: 0.06, lasts: null,
       }),
-      ...PEOPLE.map((person) => promised(`${person} is in the air`, here(), at("bumps/contact"), { type: "distance", from: onPart("ground", "top"), to: onPart(person, "leftToePads"), along: AXES.up }, { least: 0.05 })),
+      ...PEOPLE.map((person) => seen.past(onPart(person, "leftToePads"), GROUND_TOP, AXES.up, "bumps/contact", { least: limbs.metre(0.05, person) })),
     ],
   });
 }

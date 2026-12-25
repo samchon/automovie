@@ -19,4 +19,5 @@ export const WALLET_UNITS: Readonly<
   pocketHeight: "m",
   pocketDrop: "m",
   bevel: "m",
+  spineBulge: "m",
 };

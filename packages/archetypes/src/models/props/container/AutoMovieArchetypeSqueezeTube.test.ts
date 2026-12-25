@@ -1,9 +1,10 @@
+import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
@@ -14,11 +15,11 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
       ["alltub19", 0.019],
       ["alltub40", 0.04],
     ] satisfies ["alltub19" | "alltub40", number][]) {
-      const tube = prepareStationery(AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/models/props/container/AutoMovieArchetypeSqueezeTube.test.ts", line: 15, column: 38 }, ...CARE_INPUTS.tube, model }, 2));
+      const tube = prepareStationery(AutoMovieArchetypeSqueezeTube.create({ ...CARE_INPUTS.tube, model }, 2));
       assert.ok(Math.abs(archetypeExtent(tube.reader, "x", ["body"]).size - width) <= 1e-12);
       const body = archetypeExtent(tube.reader, "z", ["body"]);
       const cap = archetypeExtent(tube.reader, "z", ["cap"]);
-      assert.ok(Math.abs(cap.low - body.high) <= 1e-12 && Math.abs(cap.size - 0.015) <= 1e-12);
+      assert.ok(Math.abs(cap.low - body.high) <= 1e-12 && Math.abs(cap.size - CARE_INPUTS.tube.capLength) <= 1e-12);
       const knob = stationerySite(tube.model, "cap");
       assert.ok(Math.abs(knob.frame.translation.z - (cap.low + cap.high) / 2) <= 1e-12);
       assert.equal(knob.travel, 720);
@@ -27,12 +28,12 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
   });
 
   test("squeezes the body in a power grip over its whole length", (): void => {
-    const tube = prepareStationery(AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/models/props/container/AutoMovieArchetypeSqueezeTube.test.ts", line: 28, column: 36 }, ...CARE_INPUTS.tube, model: "alltub25" }, 0));
+    const tube = prepareStationery(AutoMovieArchetypeSqueezeTube.create({ ...CARE_INPUTS.tube, model: "alltub25" }, 0));
     const body = archetypeExtent(tube.reader, "z", ["body"]);
     const grip = stationerySite(tube.model, "grip");
     assert.ok(Math.abs((grip.length ?? 0) - body.size) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.z - body.size / 2) <= 1e-12);
-    assert.equal(grip.aperture, 0.025);
+    assert.equal(grip.aperture, GROOMING_PROP_DRAW_MODELS.tube.alltub25.width);
   });
 
   test("builds an author's own tube, whose barrel gives only where it was measured", (): void => {
@@ -42,8 +43,7 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
     } as const;
     for (const given of [undefined, squeeze]) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSqueezeTube.create({
-        location: { file: "src/models/props/container/AutoMovieArchetypeSqueezeTube.test.ts", line: 47, column: 79 },
-        ...CARE_INPUTS.tube, length: 0.21, width: 0.045, capDiameter: 0.03, squeeze: given,
+        ...CARE_INPUTS.tube, model: "specimen", length: 0.21, width: 0.045, capDiameter: 0.03, squeeze: given,
       })));
       const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
       assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.21) <= 1e-12, "length");

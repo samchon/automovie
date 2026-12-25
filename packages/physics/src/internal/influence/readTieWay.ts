@@ -27,12 +27,22 @@ export function readTieWay(
   let rate: number = 0;
   for (let k: number = 0; k + 1 < points.length; ++k) {
     const [from, to]: [Float64Array, Float64Array] = [points[k], points[k + 1]];
-    const [x, y, z]: [number, number, number] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    const [x, y, z]: [number, number, number] = [
+      to[0] - from[0],
+      to[1] - from[1],
+      to[2] - from[2],
+    ];
     const part: number = Math.sqrt(x * x + y * y + z * z);
     if (part === 0) continue;
     directions.set([x / part, y / part, z / part], 3 * k);
     way += part;
-    rate += (x * (to[12] - from[12]) + y * (to[13] - from[13]) + z * (to[14] - from[14])) / part;
+    rate +=
+      (x * (to[12] -
+      from[12]) +
+      y * (to[13] -
+      from[13]) +
+      z * (to[14] -
+      from[14])) / part;
   }
   const value: Float64Array = new Float64Array(1);
   const change: Float64Array = new Float64Array(1);
@@ -42,7 +52,11 @@ export function readTieWay(
   const strain: number = excess / own;
   const speed: number = (rate * own - way * change[0]) / (own * own);
   return {
-    points, directions, excess,
-    pull: excess > 0 ? Math.max(0, stretch * strain + damping * speed) * readSize(size, second) : 0,
+    points,
+    directions,
+    excess,
+    pull: excess > 0
+      ? Math.max(0, stretch * strain + damping * speed) * readSize(size, second)
+      : 0,
   };
 }

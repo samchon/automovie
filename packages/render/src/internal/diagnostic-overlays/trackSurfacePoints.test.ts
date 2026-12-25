@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { AutoMovieRenderFormation } from "../../scene/formation/AutoMovieRenderFormation";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import { AutoMovieRenderPopulation } from "../../scene/formation/AutoMovieRenderPopulation";
+import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAutoMovieRenderPopulationObject";
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
 import { pickInspection } from "./pickInspection";
 import { trackSurfacePoints } from "./trackSurfacePoints";
@@ -204,8 +204,8 @@ describe("trackSurfacePoints", (): void => {
   });
 
   test("follows one copy of an instanced batch by its own address", (): void => {
-    const runtime: IAutoMovieRenderFormationViewerObject =
-      AutoMovieRenderFormation.buildInstancedFormation(createFormationShadowInputs(1, false));
+    const runtime: IAutoMovieRenderPopulationObject =
+      AutoMovieRenderPopulation.buildPopulation(createFormationShadowInputs(1, false));
     const scene: THREE.Scene = new THREE.Scene().add(runtime.object);
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
     camera.position.z = 10;

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderFigureBonePlacement } from "../../scene/skeletal/IAutoMovieRenderFigureBonePlacement";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
 import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
 
-const chest: IAutoMovieHumanBonePlacement = { bone: "chest", position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 } };
-const head: IAutoMovieHumanBonePlacement = { bone: "head", position: { x: 0, y: 4, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const chest: IAutoMovieRenderFigureBonePlacement = { bone: "chest", position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 } };
+const head: IAutoMovieRenderFigureBonePlacement = { bone: "head", position: { x: 0, y: 4, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 interface IBound {
   apply: ReturnType<typeof prepareHumanPolygonPose>;
@@ -17,7 +17,7 @@ interface IBound {
 }
 
 /** A drawing whose chest target hangs directly under it and whose head target sits in a surface group, as the polygon builds it. */
-function bind(opening: IAutoMovieHumanBonePlacement[] = [chest, head]): IBound {
+function bind(opening: IAutoMovieRenderFigureBonePlacement[] = [chest, head]): IBound {
   const drawing: THREE.Group = new THREE.Group();
   const surface: THREE.Group = new THREE.Group();
   const chestTarget: THREE.Group = new THREE.Group();
@@ -33,7 +33,7 @@ function bind(opening: IAutoMovieHumanBonePlacement[] = [chest, head]): IBound {
     ]),
     required,
     indexHumanPolygonPose(opening, required),
-    2,
+    { bone: "chest", depth: 2 },
   );
   return { apply, drawing, chestTarget, headTarget };
 }
@@ -46,18 +46,18 @@ describe("prepareHumanPolygonPose", (): void => {
   test("moves the chest centre back along its placed depth axis and keeps the back fixed", (): void => {
     const { apply, chestTarget } = bind();
     apply({ posed: [chest, head], compression: 1 });
-    // The placed +X depth axis is world +Y under a quarter turn about Z.
-    expectVector(chestTarget.position, 1, 1.5, 3);
-    expectVector(chestTarget.scale, 0.5, 1, 1);
-    expectVector(chestTarget.localToWorld(new THREE.Vector3(-1, 0, 0)), 1, 1, 3);
-    expectVector(chestTarget.localToWorld(new THREE.Vector3(1, 0, 0)), 1, 2, 3);
+    // A quarter turn about Z leaves the +Z depth axis where it was.
+    expectVector(chestTarget.position, 1, 2, 2.5);
+    expectVector(chestTarget.scale, 1, 1, 0.5);
+    expectVector(chestTarget.localToWorld(new THREE.Vector3(0, 0, -1)), 1, 2, 2);
+    expectVector(chestTarget.localToWorld(new THREE.Vector3(0, 0, 1)), 1, 2, 3);
   });
 
   test("clamps compression to the chest depth and restores the uncompressed target", (): void => {
     const { apply, chestTarget } = bind();
     apply({ posed: [chest, head], compression: 5 });
-    expectVector(chestTarget.position, 1, 1, 3);
-    expectVector(chestTarget.scale, 0, 1, 1);
+    expectVector(chestTarget.position, 1, 2, 2);
+    expectVector(chestTarget.scale, 1, 1, 0);
     apply({ posed: [chest, head], compression: -1 });
     expectVector(chestTarget.position, 1, 2, 3);
     expectVector(chestTarget.scale, 1, 1, 1);
@@ -72,7 +72,7 @@ describe("prepareHumanPolygonPose", (): void => {
     // The pre-#4762 pose composed every target's local matrix on every sample, so
     // its world flag was raised before the world pass; the bound slots defer it.
     const { apply, drawing, headTarget } = bind();
-    const moved: IAutoMovieHumanBonePlacement = { ...head, position: { x: 0, y: 5, z: 0 } };
+    const moved: IAutoMovieRenderFigureBonePlacement = { ...head, position: { x: 0, y: 5, z: 0 } };
     apply({ posed: [chest, moved] });
     assert.equal(headTarget.matrixWorldNeedsUpdate, false);
     assert.deepEqual(headTarget.matrix.elements, new THREE.Matrix4().elements);
@@ -86,7 +86,7 @@ describe("prepareHumanPolygonPose", (): void => {
   test("places shuffled and extra-joint samples by name exactly as ordered ones", (): void => {
     const ordered: IBound = bind();
     const shuffled: IBound = bind();
-    const moved: IAutoMovieHumanBonePlacement = { ...head, position: { x: 0, y: 6, z: 1 } };
+    const moved: IAutoMovieRenderFigureBonePlacement = { ...head, position: { x: 0, y: 6, z: 1 } };
     ordered.apply({ posed: [chest, moved] });
     shuffled.apply({ posed: [{ bone: "extra", position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, moved, chest] });
     assert.deepEqual(shuffled.headTarget.position.toArray(), ordered.headTarget.position.toArray());
@@ -117,7 +117,7 @@ describe("prepareHumanPolygonPose", (): void => {
       }
     }
 
-    class CountingOpening extends Map<string, IAutoMovieHumanBonePlacement> {
+    class CountingOpening extends Map<string, IAutoMovieRenderFigureBonePlacement> {
       public override keys() {
         ++openingKeys;
         return super.keys();
@@ -138,7 +138,7 @@ describe("prepareHumanPolygonPose", (): void => {
     const opening: CountingOpening = new CountingOpening(
       indexHumanPolygonPose([chest, head], required),
     );
-    const apply = prepareHumanPolygonPose(drawing, bindings, required, opening, 2);
+    const apply = prepareHumanPolygonPose(drawing, bindings, required, opening, { bone: "chest", depth: 2 });
     const preparedGets: number = bindingGets;
     const preparedIterates: number = bindingIterates;
     const preparedKeys: number = openingKeys;
@@ -147,7 +147,7 @@ describe("prepareHumanPolygonPose", (): void => {
     assert.equal(preparedKeys, 1);
 
     const reference: IBound = bind();
-    const samples: readonly { posed: IAutoMovieHumanBonePlacement[]; compression: number }[] = [
+    const samples: readonly { posed: IAutoMovieRenderFigureBonePlacement[]; compression: number }[] = [
       { posed: [{ bone: "chest", position: { x: -0, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 } }, head], compression: 0.75 },
       { posed: [chest, { bone: "head", position: { x: 0.5, y: 4.25, z: -0.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }], compression: 0 },
       { posed: [chest, { bone: "head", position: { x: -0, y: -0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }], compression: 1.5 },
@@ -201,7 +201,7 @@ describe("prepareHumanPolygonPose", (): void => {
     assert.equal(eulerSyncs, 0);
 
     // Changing rotation triggers one Euler sync.
-    const turned: IAutoMovieHumanBonePlacement = {
+    const turned: IAutoMovieRenderFigureBonePlacement = {
       ...head,
       rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
     };

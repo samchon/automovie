@@ -7,6 +7,7 @@ import type {
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { touching } from "../contact-surfaces/touching";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
  * A short handle with a head at each end.
@@ -23,6 +24,7 @@ export function declareDumbbell(
   AutoMovieArchetypeDumbbell.Affordance,
   AutoMovieArchetypeDumbbell.Dimension
 > {
+  const colors = { ...LOAD_COLORS.dumbbell, ...params.colors };
   const handle = { dimension: "handle" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -36,7 +38,7 @@ export function declareDumbbell(
     parts: [
       {
         id: "handle",
-        color: "#b8bcc2",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: slim,
@@ -51,9 +53,11 @@ export function declareDumbbell(
         { name: "left", side: 1 },
         { name: "right", side: -1 },
       ] as const).map(
-        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
+        (
+          { name, side },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
           id: `head-${name}`,
-          color: "#2c2f33",
+          color: colors.heads,
           shape: {
             type: "strut",
             radius: {
@@ -75,10 +79,8 @@ export function declareDumbbell(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
-        grip: "power",
         aperture: diameter,
         length: handle,
       },

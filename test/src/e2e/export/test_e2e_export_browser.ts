@@ -16,41 +16,34 @@ import path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 import { REVISION } from "three";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import type { IExportPlay } from "./IExportPlay";
 import type { IReceivedPlay } from "./IReceivedPlay";
 import { checkExportPlay } from "./checkExportPlay";
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
-import { createExportFollowedGarment } from "./createExportFollowedGarment";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
+import { farthestPoint } from "./farthestPoint";
 import { writeExportSubject } from "./writeExportSubject";
 
 /** Import both relocated file sets in Chromium with the actual Three.js loader. */
 export async function test_e2e_export_browser(): Promise<void> {
-  const content: string = (await build({
-    entryPoints: [path.join(__dirname, "recipientModule.ts")],
-    platform: "browser",
-    format: "iife",
-    globalName: "Reader",
-    bundle: true,
-    write: false,
-  })).outputFiles[0]!.text;
+  const content: string = await bundleForBrowser(
+    path.join(__dirname, "recipientModule.ts"),
+    "Reader",
+  );
   const recipient: string = `Three r${REVISION}`;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const browser: Browser = await chromium.launch({
     args: ["--enable-unsafe-swiftshader"],
   });
   try {
-    const writer: string = (await build({
-      entryPoints: [path.join(__dirname, "writeExportSubject.ts")],
-      platform: "browser",
-      format: "iife",
-      globalName: "Writer",
-      bundle: true,
-      write: false,
-    })).outputFiles[0]!.text;
+    const writer: string = await bundleForBrowser(
+      path.join(__dirname, "writeExportSubject.ts"),
+      "Writer",
+    );
     // The detached production has no node_modules. Include its shape capture dependency.
     const expression: Uint8Array = (await build({
       entryPoints: [path.join(__dirname, "expressionModule.ts")],
@@ -66,7 +59,6 @@ export async function test_e2e_export_browser(): Promise<void> {
       bundle: true,
       write: false,
     })).outputFiles[0]!.contents;
-    const followed = createExportFollowedGarment(compiler, recipient);
     const coat = createExportCoat(compiler, recipient);
     const walker: IExportPlay = createExportWalker(compiler, recipient);
     for (const format of ["glb", "gltf"] as const) {
@@ -126,36 +118,6 @@ export async function test_e2e_export_browser(): Promise<void> {
       files = await compareExportHosts(page, format, "garment", garment);
       for (const rewrite of [false, true])
         assert.deepEqual(await page.evaluate(`Reader.readExportGarment("moved/scene.${format}", ${rewrite})`), [0.5, 0.75]);
-      files = await followed.deliver(format);
-      for (const rewrite of [false, true]) {
-        const received: number[] = await page.evaluate<number[]>(
-          `Reader.readExportFollowedGarment("moved/scene.${format}", ${rewrite})`,
-        );
-        // The recipient holds the performance's own solve, in any vertex order.
-        assert.equal(received.length, followed.vertices.length);
-        for (let i: number = 0; i < followed.vertices.length; i += 3)
-          assert.ok(
-            nearest(received, followed.vertices.slice(i, i + 3)) <= 1e-6,
-            JSON.stringify({ format, rewrite, received, recorded: followed.vertices }),
-          );
-        // The anchored particle rides the displayed neck, and the two free
-        // particles have fallen below it under gravity.
-        assert.ok(
-          nearest(received, followed.neck) <= 1e-6,
-          JSON.stringify({ format, rewrite, received, neck: followed.neck }),
-        );
-        for (const index of [3, 6]) {
-          const point: number[] = followed.vertices.slice(index, index + 3);
-          const matched: readonly [number, number, number] = nearestVertex(
-            received,
-            point,
-          );
-          assert.ok(
-            matched[1] < followed.neck[1]!,
-            JSON.stringify({ format, rewrite, matched, point, neck: followed.neck }),
-          );
-        }
-      }
       files = edited;
       const times: number[] = [0.75, 0.125, 0.5, 0, 0.75, 1];
       const poses: number[][] = await page.evaluate<number[][]>(
@@ -188,14 +150,14 @@ export async function test_e2e_export_browser(): Promise<void> {
       const bound: readonly IAutoMovieExportFile[] = await coat.deliver(format);
       files = bound;
       const read: string = `Reader.readExportSkin("moved/scene.${format}")`;
-      const error: number = skinError(
+      const error: number = farthestPoint(
         coat.vertices,
         await page.evaluate<number[]>(read),
       );
       // The metre-scale model and inverse bind components both pass through binary32.
       assert.ok(error <= 1e-6, JSON.stringify({ format, error }));
       files = damageExportFiles(bound, "bind");
-      const damaged: number = skinError(
+      const damaged: number = farthestPoint(
         coat.vertices,
         await page.evaluate<number[]>(read),
       );
@@ -213,7 +175,11 @@ export async function test_e2e_export_browser(): Promise<void> {
         const received: IReceivedPlay = await page.evaluate<IReceivedPlay>(
           `Reader.readExportPlay("moved/scene.${format}", ${JSON.stringify(play.probes)}, ${JSON.stringify({ times, tracks, pointers })})`,
         );
-        console.log({ format, subject: play.name, ...checkExportPlay(play, received) });
+        console.log({
+          format,
+          subject: play.name,
+          ...checkExportPlay(play, received),
+        });
       }
       files = await createExportTimeline(format, recipient);
       for (const [shot, x] of [
@@ -257,56 +223,6 @@ interface IExecutable {
 }
 
 type IReceived = Pick<IAutoMovieExportFile, "name" | "bytes">;
-
-function skinError(source: readonly number[], imported: readonly number[]): number {
-  assert.equal(imported.length, source.length);
-  let maximum: number = 0;
-  for (let i: number = 0; i < source.length; i += 3)
-    maximum = Math.max(maximum, Math.hypot(
-      source[i]! - imported[i]!, source[i + 1]! - imported[i + 1]!, source[i + 2]! - imported[i + 2]!,
-    ));
-  return maximum;
-}
-
-/** The distance from a point to the nearest of a flat list of points. */
-function nearest(points: readonly number[], point: readonly number[]): number {
-  return Math.hypot(
-    ...subtract(nearestVertex(points, point), point),
-  );
-}
-
-/** The nearest of a flat list of points, in its own coordinate order. */
-function nearestVertex(
-  points: readonly number[],
-  point: readonly number[],
-): readonly [number, number, number] {
-  let least: number = Infinity;
-  let found: readonly [number, number, number] = [0, 0, 0];
-  for (let i: number = 0; i < points.length; i += 3) {
-    const candidate: readonly [number, number, number] = [
-      points[i]!,
-      points[i + 1]!,
-      points[i + 2]!,
-    ];
-    const distance: number = Math.hypot(...subtract(candidate, point));
-    if (distance < least) {
-      least = distance;
-      found = candidate;
-    }
-  }
-  return found;
-}
-
-function subtract(
-  point: readonly number[],
-  origin: readonly number[],
-): [number, number, number] {
-  return [
-    point[0]! - origin[0]!,
-    point[1]! - origin[1]!,
-    point[2]! - origin[2]!,
-  ];
-}
 
 /** Compare a browser SDK, a Node SDK and the production command on one input. */
 async function compareExportHosts(

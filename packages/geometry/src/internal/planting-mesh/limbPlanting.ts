@@ -5,19 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { taperAt } from "../planting-growth/taperAt";
-import type { IPlantingLimb } from "./IPlantingLimb";
 import { circleSides } from "../primitive-tessellation/circleSides";
-
-/** A drawn branch with the numbers read off it once. */
-interface ISpan {
-  branch: IAutoMoviePlantingBranch;
-  length: number;
-  axis: IAutoMovieVector3;
-
-  /** Drawn branches that start at its tip. */
-  tips: ISpan[];
-}
+import type { IPlantingLimb } from "./IPlantingLimb";
 
 /**
  * Join a grown plant's branches into the limbs a level draws.
@@ -30,6 +23,9 @@ interface ISpan {
  * a turn the flat sides would miss by more than the tolerance, a ring stands on
  * both sides of it. A tip that bears other children closes as a round end, so
  * their first rings, no wider than the tip, lie inside it.
+ *
+ * @reference [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree): the limbs
+ * drawn after growth
  */
 export function limbPlanting(
   plant: IAutoMoviePlantingState,
@@ -41,7 +37,7 @@ export function limbPlanting(
     const x: number = branch.end.x - branch.start.x;
     const y: number = branch.end.y - branch.start.y;
     const z: number = branch.end.z - branch.start.z;
-    const length: number = Math.hypot(x, y, z);
+    const length: number = hypotBinary64(x, y, z);
     if (length === 0) continue;
     const span: ISpan = {
       branch,
@@ -67,27 +63,46 @@ export function limbPlanting(
     if (joined.has(span)) continue;
     const chain: ISpan[] = [span];
     for (;;) {
-      const next: ISpan | null = follow(chain[chain.length - 1]!, detail.joinDeg);
+      const next: ISpan | null = follow(
+        chain[chain.length - 1]!,
+        detail.joinDeg,
+      );
       if (next === null) break;
       joined.add(next);
       chain.push(next);
     }
     limbs.push(
-      ringLimb(chain, detail, span.branch.parent === null || !spans.has(span.branch.parent)),
+      ringLimb(
+        chain,
+        detail,
+        span.branch.parent === null || !spans.has(span.branch.parent),
+      ),
     );
   }
   return limbs;
 }
 
+/** A drawn branch with the numbers read off it once. */
+interface ISpan {
+  branch: IAutoMoviePlantingBranch;
+  length: number;
+  axis: IAutoMovieVector3;
+
+  /** Drawn branches that start at its tip. */
+  tips: ISpan[];
+}
+
 /** Cosine of the turn from one branch into another. */
 function cosine(from: ISpan, to: ISpan): number {
-  return from.axis.x * to.axis.x + from.axis.y * to.axis.y + from.axis.z * to.axis.z;
+  return from.axis.x * to.axis.x +
+    from.axis.y * to.axis.y +
+    from.axis.z * to.axis.z;
 }
 
 /** The child at a branch's tip that turns least, if it carries the branch on. */
 function follow(span: ISpan, joinDeg: number): ISpan | null {
   let best: ISpan | null = null;
-  let most: number = Math.cos((joinDeg * Math.PI) / 180);
+  let most: number = cosBinary64((joinDeg * Math.PI) / 180);
   for (const tip of span.tips) {
     const value: number = cosine(span, tip);
     if (best === null ? value >= most : value > most) {
@@ -119,7 +134,9 @@ function ringLimb(
   // How far a ring stands off a turn, where the turn needs one.
   const collar = (from: ISpan, to: ISpan): number => {
     const radius: number = from.branch.radiusEnd;
-    const turn: number = Math.sqrt(Math.max(0, (1 - cosine(from, to)) / (1 + cosine(from, to))));
+    const turn: number = Math.sqrt(
+      Math.max(0, (1 - cosine(from, to)) / (1 + cosine(from, to))),
+    );
     return radius * turn > detail.tolerance
       ? Math.min(radius, from.length / 3, to.length / 3)
       : 0;
@@ -150,8 +167,8 @@ function ringLimb(
       const angle: number = (Math.PI / 2) * (ring / rings);
       at(
         last,
-        last.length + last.branch.radiusEnd * Math.sin(angle),
-        last.branch.radiusEnd * Math.cos(angle),
+        last.length + last.branch.radiusEnd * sinBinary64(angle),
+        last.branch.radiusEnd * cosBinary64(angle),
       );
     }
   }

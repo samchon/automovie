@@ -20,17 +20,29 @@ export function decideWindow(
   cost: (leaf: IPredicateLeaf) => number,
 ): readonly IPredicateLeaf[] {
   if (!("of" in predicate)) return [predicate];
-  const misses: ReadonlyMap<IMeasurePredicate, IEnclosed> = new Map(predicate.of.map((part) => [part, combineMisses(part, read)]));
+  const misses: ReadonlyMap<IMeasurePredicate, IEnclosed> = new Map(
+    predicate.of.map((part) => [part, combineMisses(part, read)]),
+  );
   const answer: boolean | null = answerMiss(combineMisses(predicate, read));
-  const same: readonly IMeasurePredicate[] = predicate.of.filter((part) => answerMiss(misses.get(part)!) === answer);
-  const into = (part: IMeasurePredicate): readonly IPredicateLeaf[] => decideWindow(part, read, cost);
-  if (answer === null || (answer && predicate.type === "all")) return same.flatMap(into);
+  const same: readonly IMeasurePredicate[] = predicate.of.filter(
+    (part) => answerMiss(misses.get(part)!) === answer,
+  );
+  const into = (part: IMeasurePredicate): readonly IPredicateLeaf[] => decideWindow(
+    part,
+    read,
+    cost,
+  );
+  if (answer === null || (answer &&
+    predicate.type === "all"))
+    return same.flatMap(into);
 
   // The first of equal parts counts, so the answer does not depend on how they are gone through.
   const weigh = (part: IMeasurePredicate): number => {
     if (answer) return Math.min(...listLeaves(part).map(cost));
     const { first, last } = misses.get(part)!;
-    return predicate.type === "all" ? -Math.max(first, last) : Math.max(first, last);
+    return predicate.type === "all"
+      ? -Math.max(first, last)
+      : Math.max(first, last);
   };
   const [chosen]: readonly IMeasurePredicate[] = [...same].sort((a, b) => {
     const [one, other] = [weigh(a), weigh(b)];

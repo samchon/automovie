@@ -52,6 +52,12 @@ describe("composeDrawLayers", (): void => {
     });
   });
 
+  test("hands on the window of a layer", (): void => {
+    const all = { left: 0, top: 0, right: 1, bottom: 1 };
+    const window = { cover: 0.75, crop: all, place: { ...all, left: 0.5 }, matte: null };
+    assert.equal(composeDrawLayers([outgoing, { ...live, window }], outgoing)?.beforeShown[0]?.window, window);
+  });
+
   test("matches the shown layer by identity, not by equal fields", (): void => {
     const copy: IAutoMoviePlaybackLayer = { ...live };
     const composed: ReturnType<typeof composeDrawLayers> = composeDrawLayers(

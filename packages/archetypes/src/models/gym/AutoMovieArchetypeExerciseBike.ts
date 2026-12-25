@@ -1,16 +1,14 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { EXERCISE_BIKE_BANDS } from "../../internal/training-apparatus/EXERCISE_BIKE_BANDS";
-import { EXERCISE_BIKE_FOOTPRINT } from "../../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the exercise bike archetype from its recipe. */
+/** A stationary exercise bike, also called a spin bike or indoor cycle. */
 export namespace AutoMovieArchetypeExerciseBike {
   /**
    * A stationary exercise bike (an indoor cycle): a frame on a floor base with
@@ -24,8 +22,8 @@ export namespace AutoMovieArchetypeExerciseBike {
    * handlebar's ends. A `flywheel` turns with the crank at its gear's ratio, and a
    * `saddleSlide` or a `barSlide` lets the rider set the saddle or the handlebar.
    *
-   * @param params Measured machine and contact dimensions.
-   * @param seed Selects any free catalogue dimensions.
+   * @param params The bike's sizes and what can be set on it.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -37,12 +35,6 @@ export namespace AutoMovieArchetypeExerciseBike {
   > {
     return createExerciseBikeArchetype(params, seed);
   }
-
-  /**
-   * The floor footprint, metres, of a bike whose author states none: the 120 x 60
-   * cm of the Peloton Bike user manual's specifications.
-   */
-  export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 
   /**
    * The affordance ids:
@@ -121,7 +113,22 @@ export namespace AutoMovieArchetypeExerciseBike {
     Record<Dimension, AutoMovieModelUnit>
   > = EXERCISE_BIKE_UNITS;
 
-  /** Measured machine and contact dimensions. */
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`, `base`: the posts and tubes, and what they stand on.
+   * - `alloy`: the pins that slide out of the posts, and the cranks.
+   * - `flywheel`, `saddle`, `handlebar`, `pedals`: each its own.
+   */
+  export type Colored = "alloy" | "base" | "flywheel" | "saddle" | "handlebar" | "pedals" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.exerciseBike;
+
+  /**
+   * The parameters. The base and the mass are a Peloton Bike's where the author
+   * states none.
+   */
   export interface IParams
     extends Record<
         Exclude<Dimension, "mass" | "length" | "width" | "stay" | "flywheelDiameter" | "flywheelThickness" | "flywheelAhead"
@@ -129,7 +136,10 @@ export namespace AutoMovieArchetypeExerciseBike {
         number
       >,
       Partial<Record<"mass" | "length" | "width", number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
 
     /** The flywheel the crank drives; none when absent. */
     flywheel?: IFlywheel;
@@ -177,16 +187,6 @@ export namespace AutoMovieArchetypeExerciseBike {
     shift?: number;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = EXERCISE_BIKE_BANDS;
-
-  /** The bike's floor footprint, the shape of `FOOTPRINT`. */
-  export interface IFootprint {
-    /** Floor length along the bike, metres. */
-    length: number;
-
-    /** Floor width across the bike, metres. */
-    width: number;
-  }
-
+  /** Every size is stated or the reference bike's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

@@ -2,7 +2,9 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { boundLoftSolid } from "./boundLoftSolid";
+import { enterLoftFrame } from "./enterLoftFrame";
 import { readLoftSolid } from "./readLoftSolid";
+import { turnLoftFrame } from "./turnLoftFrame";
 
 /**
  * Read the signed distance of a composition at a point. Null means that the
@@ -12,12 +14,12 @@ export function readLoftComposition(
   tree: ILoftComposition, x: number, y: number, z: number, limit: number = Infinity,
 ): ILoftComposition.IReading | null {
   if (tree.type === "part") {
-    const px: number = tree.mirrored ? -x : x;
-    if (limit > 0 && tree.root !== null && boundLoftSolid(tree.solid, 0, px, y, z) >= limit * limit) return null;
-    const reading: ILoftSolidReading | null = readLoftSolid(tree, px, y, z, limit);
+    const [px, py, pz] = enterLoftFrame(tree.frame, x, y, z);
+    if (limit > 0 && tree.root !== null && boundLoftSolid(tree.solid, 0, px, py, pz) >= limit * limit) return null;
+    const reading: ILoftSolidReading | null = readLoftSolid(tree, px, py, pz, limit);
     if (!reading || reading.distance >= limit) return null;
-    if (tree.mirrored) reading.normal[0] *= -1;
-    return { distance: reading.distance, hold: readHold(tree, reading), parts: [{ part: tree, weight: 1, reading }] };
+    reading.normal = turnLoftFrame(tree.frame, ...reading.normal);
+    return { distance: reading.distance, hold: readShare(tree.holds, reading, 1), fold: readShare(tree.folds, reading, 0), parts: [{ part: tree, weight: 1, reading }] };
   }
   const { radius, children } = tree;
   if (tree.type === "union") {
@@ -45,10 +47,12 @@ function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
   return {
     distance: -reading.distance,
     hold: reading.hold,
+    fold: reading.fold,
     parts: reading.parts.map((entry) => ({ ...entry, weight: -entry.weight })),
   };
 }
 
-function readHold({ holds }: ILoftComposition.IPart, { vertices, shares }: ILoftSolidReading): number {
-  return holds ? vertices.reduce((sum, v, i) => sum + shares[i]! * holds[v]!, 0) : 1;
+/** Value of a skin at the closest place, or the other one if the skin has none. */
+function readShare(values: Float64Array | undefined, { vertices, shares }: ILoftSolidReading, without: number): number {
+  return values ? vertices.reduce((sum, v, i) => sum + shares[i]! * values[v]!, 0) : without;
 }

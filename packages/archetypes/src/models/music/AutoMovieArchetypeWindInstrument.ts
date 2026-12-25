@@ -5,10 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
-import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
 import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
+import { WIND_COLORS } from "../../internal/wind-instrument/WIND_COLORS";
 import { WIND_UNITS } from "../../internal/wind-instrument/WIND_UNITS";
+import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
 
 /** Declares the wind instruments a player blows and fingers. */
 export namespace AutoMovieArchetypeWindInstrument {
@@ -32,15 +34,16 @@ export namespace AutoMovieArchetypeWindInstrument {
 
   /**
    * - Flute: `embouchure`, `leftKeyRow` and `rightKeyRow` over the three keys of
-   *   each hand as they stand open, the keys and `rightLittleKey`.
+   *   each hand as they stand open, the keys.
    * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys` and `rightKeys` over
    *   the three open keys of each hand, the keys, `bell`.
    * - Trumpet: `mouthpiece`, `leftGrip` round the valves, `rightGrip` over their
-   *   buttons, and the `valve1` to `valve3` sliders.
+   *   buttons, the `valve1` to `valve3` sliders and `tuningSlide`, which draws the
+   *   front bend of the lead pipe out.
    *
    * A key such as `leftKey1`, the index finger's, is the top of its pad, which
    * goes with it, and `leftKey1Hinge` is the hinge that lets it down from open to
-   * closed.
+   * closed. Each key of {@link Key} has both.
    */
   export type Affordance =
     | "embouchure"
@@ -56,10 +59,21 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "valve1"
     | "valve2"
     | "valve3"
+    | "tuningSlide"
     | Key
     | `${Key}Hinge`;
 
-  /** The keys of a flute and a saxophone, 1 for the index finger's. */
+  /**
+   * The keys of a flute and a saxophone, 1 for the index finger's.
+   *
+   * - Both: the six under the fingers, `leftThumbKey` (a flute's B, a saxophone's
+   *   octave key), `leftLittleKey1` (G♯), and `rightLittleKey1` (E♭).
+   * - Flute: `rightLittleKey2` (C♯), `rightLittleKey3` (C) and the two trill keys
+   *   between the right hand's.
+   * - Saxophone: `leftLittleKey2` to `leftLittleKey4` (low C♯, B, B♭),
+   *   `rightLittleKey2` (low C), `leftPalmKey1` to `leftPalmKey3` (D, E♭, F) and
+   *   `rightSideKey1` to `rightSideKey3` (E, C, B♭), which the hands' sides press.
+   */
   export type Key =
     | "leftKey1"
     | "leftKey2"
@@ -67,7 +81,22 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "rightKey1"
     | "rightKey2"
     | "rightKey3"
-    | "rightLittleKey";
+    | "rightTrillKey1"
+    | "rightTrillKey2"
+    | "leftThumbKey"
+    | "leftPalmKey1"
+    | "leftPalmKey2"
+    | "leftPalmKey3"
+    | "rightSideKey1"
+    | "rightSideKey2"
+    | "rightSideKey3"
+    | "leftLittleKey1"
+    | "leftLittleKey2"
+    | "leftLittleKey3"
+    | "leftLittleKey4"
+    | "rightLittleKey1"
+    | "rightLittleKey2"
+    | "rightLittleKey3";
 
   /**
    * Sizes and travels in metres and the mass in kilograms. `keyTravel` is how
@@ -93,7 +122,7 @@ export namespace AutoMovieArchetypeWindInstrument {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
@@ -102,29 +131,91 @@ export namespace AutoMovieArchetypeWindInstrument {
      * the build of the stated `kind` is read.
      */
     build?: { readonly [K in Kind]?: Partial<IBuild[K]> };
+
+    /**
+     * What differs from {@link COLORS} for a kind, as `#rrggbb`. Only the colors of
+     * the stated `kind` are read.
+     */
+    colors?: { readonly [K in Kind]?: Readonly<Partial<IColors[K]>> };
   }
 
   /**
    * What each kind is built to beside its dimensions: the places of its keys, its
-   * bends, fittings and colours. Every bend of a tube is solid.
+   * bends and fittings. Every bend of a tube is solid.
    */
   export type IBuild = IWindBuild;
 
-  /** The authored build of each kind where the author states none. */
+  /** The build of each kind where the author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = WIND_BUILD;
+
+  /**
+   * What of a flute has a color of its own:
+   *
+   * - `tube`: the tube, its rings and its lip plate.
+   * - `key`: the keys, their rods and their posts.
+   * - `hole`: the dark of the blowing hole.
+   */
+  export type FluteColored = "tube" | "key" | "hole";
+
+  /**
+   * What of a saxophone has a color of its own:
+   *
+   * - `body`: the body, the neck and their fittings.
+   * - `bell`: the bell.
+   * - `key`: the keys and their rods.
+   * - `mouthpiece`: the mouthpiece.
+   */
+  export type SaxophoneColored = "body" | "bell" | "key" | "mouthpiece";
+
+  /**
+   * What of a trumpet has a color of its own:
+   *
+   * - `body`: the tubes, the casings and the caps.
+   * - `bell`: the bell.
+   * - `mouthpiece`: the mouthpiece.
+   * - `piston`: the pistons and their stems.
+   * - `button`: the buttons on the stems.
+   */
+  export type TrumpetColored =
+    | "body"
+    | "bell"
+    | "mouthpiece"
+    | "piston"
+    | "button";
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** A flute. */
+    flute: Readonly<Record<FluteColored, string>>;
+
+    /** A saxophone. */
+    saxophone: Readonly<Record<SaxophoneColored, string>>;
+
+    /** A trumpet. */
+    trumpet: Readonly<Record<TrumpetColored, string>>;
+  }
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<IColors> = WIND_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WIND_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { flute: {}, saxophone: {}, trumpet: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
+  /** One size of each kind, in metres and kilograms; an estimate. */
   export const REFERENCE = {
-    flute: { length: 0.66, diameter: 0.019, keyDiameter: 0.017, keyTravel: 0.003, mass: 0.4 },
+    flute: {
+      length: 0.66,
+      diameter: 0.019,
+      keyDiameter: 0.017,
+      keyTravel: 0.003,
+      mass: 0.4,
+    },
     saxophone: {
       bodyLength: 0.55,
       bodyDiameter: 0.09,
@@ -150,4 +241,13 @@ export namespace AutoMovieArchetypeWindInstrument {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      flute: true,
+      saxophone: true,
+      trumpet: true,
+    }),
+  } as const;
 }

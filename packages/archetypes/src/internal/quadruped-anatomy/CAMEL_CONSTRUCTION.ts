@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 
 /**
- * Authored humps of a camel.
+ * Estimated humps of a camel.
  *
  * A radius is a share of the withers' height, and a distance behind the trunk's
  * middle a share of the trunk's length.

@@ -10,9 +10,13 @@ export function reportSatisfiedLines(folder: string): void {
     .map((file: string): string => `${folder}/${file.replaceAll("\\", "/")}`)
     .sort((a: string, b: string): number => (a < b ? -1 : 1));
   const problems: string[] = files.flatMap((file: string): string[] =>
-    inspectSatisfiedLines(fs.readFileSync(file, "utf8")).map((problem: string): string => `${file}:${problem}`),
+    inspectSatisfiedLines(fs.readFileSync(file, "utf8")).map(
+      (problem: string): string => `${file}:${problem}`,
+    ),
   );
   for (const problem of problems) console.log(problem);
-  console.log(`${problems.length} problems in ${files.length} files below ${folder}`);
+  console.log(
+    `${problems.length} problems in ${files.length} files below ${folder}`,
+  );
   if (problems.length !== 0 || files.length === 0) process.exitCode = 1;
 }

@@ -16,7 +16,10 @@ interface IToneCurve {
  */
 export const TONE_CURVES: { readonly [Curve in AutoMovieToneMapping]: IToneCurve } = {
   none: { renderer: THREE.NoToneMapping, shader: null },
-  acesFilmic: { renderer: THREE.ACESFilmicToneMapping, shader: "ACESFilmicToneMapping" },
+  acesFilmic: {
+    renderer: THREE.ACESFilmicToneMapping,
+    shader: "ACESFilmicToneMapping",
+  },
   agx: { renderer: THREE.AgXToneMapping, shader: "AgXToneMapping" },
   neutral: { renderer: THREE.NeutralToneMapping, shader: "NeutralToneMapping" },
 };

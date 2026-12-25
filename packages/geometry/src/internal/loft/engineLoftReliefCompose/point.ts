@@ -1,9 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 import { along } from "../engineLoftRelief/along";
 import { height } from "../engineLoftRelief/height";
 import { admitPole } from "./admitPole";
-import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /** Add every relief's displacement to a point in place. */
 export function point(

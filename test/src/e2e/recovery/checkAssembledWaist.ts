@@ -27,14 +27,11 @@ export function checkAssembledWaist(
   parameters: IAutoMovieHumanParameters,
   views: readonly AutoMovieRecoveryPhoto.IPhotoMarks[],
 ): void {
-  const location = { file: "checkAssembledWaist.ts", line: 24, column: 3 };
   const input: IAutoMovieHumanConstructionInput = {
     type: "skin",
     id: "skin",
-    human: { type: "human", id: "subject", parameters, location },
+    human: { type: "human", id: "subject", parameters },
     detail: "coordinates",
-    piecesChord: 0.001,
-    location,
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
@@ -46,7 +43,12 @@ export function checkAssembledWaist(
     // The photographed eyes open 7.5 and 6 mm high, and the skin draws the left one twice.
     assert.deepEqual(
       constructionDiagnostics.map(({ node, contract }) => ({ node, contract })),
-      [{ node: "head.face.eyePair.palpebralFissureHeight", contract: "a skin that follows each side" }],
+      [
+        {
+          node: "head.face.eyePair.palpebralFissureHeight",
+          contract: "a skin that follows each side",
+        },
+      ],
     );
     assert.deepEqual(pieceDiagnostics, {});
     checkRecoverySkin(bodyMesh, model);
@@ -62,13 +64,23 @@ export function checkAssembledWaist(
     }
     const compared = AutoMovieRecoveryHumanPhoto.compareSurface(
       views,
-      { positions, indices: [...bodyMesh.indices!], coordinates: charts, owners },
+      {
+        positions,
+        indices: [...bodyMesh.indices!],
+        coordinates: charts,
+        owners,
+      },
       parameters.body.anatomy.stature,
     );
     if (!compared.success) assert.fail(JSON.stringify(compared.errors));
-    console.log("Skin against the photos", compared.value.map(
-      ({ field, observed, projected }) => ({ field, observed, projected }),
-    ));
+    console.log(
+      "Skin against the photos",
+      compared.value.map(({ field, observed, projected }) => ({
+        field,
+        observed,
+        projected,
+      })),
+    );
     assert.deepEqual(
       compared.value.map(({ view, field }): string => `${view} ${field}`).sort(AutoMovieGeometryText.compareCodeUnits),
       views.flatMap(({ marks }, view: number): string[] =>

@@ -1,0 +1,54 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
+import type { IHumanSkinPivot } from "./IHumanSkinPivot";
+
+/** Everything that decides the binding of the body's skin. */
+export interface IHumanBodySkinInput extends Pick<
+  IHumanDerivedSkinRig,
+  "jointAxes" | "restFrames"
+> {
+  /** Rest xyz triples in body metres. */
+  readonly positions: ArrayLike<number>;
+
+  /** Triangle corners, facing outward. */
+  readonly indices: ArrayLike<number>;
+
+  /** Joint names in skin slot order, the bones before the helpers. */
+  readonly palette: readonly string[];
+
+  /** Rest places of the bones, metres. */
+  readonly jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
+
+  /** The bones with their parents and ranges. */
+  readonly bones: IHumanDerivedSkinRig["skeleton"]["bones"];
+
+  /** The resolved bones of the rest pose. */
+  readonly restBones: readonly IAutoMovieResolvedBone[];
+
+  /** The helpers in the palette, which share the twist of their segments. */
+  readonly helpers: readonly IHumanHelper[];
+
+  /**
+   * Bones whose skin moves by a law of its own, such as the jaw and the eyes, each with
+   * the bone that carries it here.
+   */
+  readonly given: ReadonlyMap<string, string>;
+
+  /** The points through which a bone runs from its joint to its end on the body, metres. */
+  readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
+
+  /** The joints that one bone of the palette moves together, each with skin of its own. */
+  readonly pivots: readonly IHumanSkinPivot[];
+
+  /** The slot that a vertex follows alone, by vertex. */
+  readonly held: ReadonlyMap<number, number>;
+
+  /** Per vertex, the number of the rigid plate to which it belongs, or -1. */
+  readonly plates: Int32Array;
+}

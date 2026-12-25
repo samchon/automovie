@@ -1,5 +1,8 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { IAutoMovieMetaball, AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import type {
+  IAutoMovieMetaball,
+  AutoMovieVector3Tuple as Point,
+} from "@automovie/interface";
 
 import type { IMetaballDistance } from "./IMetaballDistance";
 import { metaballSizeRatio } from "./metaballSizeRatio";

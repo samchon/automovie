@@ -1,4 +1,7 @@
-import type { IAutoMovieNodeChannel, IAutoMovieTrack } from "@automovie/interface";
+import type {
+  IAutoMovieNodeChannel,
+  IAutoMovieTrack,
+} from "@automovie/interface";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import type { IAccessorSource } from "../accessor/IAccessorSource";

@@ -14,12 +14,23 @@ import type { IMassSpan } from "./IMassSpan";
  */
 export function cutCurveNumbers(
   { times, coefficients, width, repeats }: IAutoMovieStagedCurve,
-  { begin, end }: Pick<IMassSpan, "begin" | "end">,
+  { begin, end }: IMassSpan,
 ): readonly (readonly number[])[] {
-  const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(times, (begin + end) / 2, "right", repeats?.count ?? 1);
+  const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(
+    times,
+    (begin + end) / 2,
+    "right",
+    repeats?.count ?? 1,
+  );
   const read: Float64Array = new Float64Array(4);
   return Array.from({ length: width }, (_, component): readonly number[] => {
-    Cubic.restartCubicPiece(read, 0, coefficients, 4 * (width * piece + component), outside ? seconds : seconds - (end - begin) / 2);
+    Cubic.restartCubicPiece(
+      read,
+      0,
+      coefficients,
+      4 * (width * piece + component),
+      outside ? seconds : seconds - (end - begin) / 2,
+    );
     if (repeats) read[0]! += pass * repeats.rise[component]!;
     return outside ? [read[0]!, 0, 0, 0] : Array.from(read);
   });

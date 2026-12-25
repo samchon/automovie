@@ -1,13 +1,24 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
+import { cutGaps } from "./cutGaps";
+import { cutHoles } from "./cutHoles";
 import { cutMeet } from "./cutMeet";
 
-// FreeSewing 8a8de5a271d9 packages/core/src/path.mjs:1519-1524.
-// Offset to the right of each oriented segment. Intersect adjacent
-// displaced lines, retaining the step between collinear unequal offsets.
-export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.IOutline {
+/**
+ * The line a panel is cut along: each edge offset to its right by its allowance, and two
+ * neighbours met. Edges in one line with unequal allowances keep the step between them.
+ *
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): an offset by segments
+ */
+export function cutOutline(
+  panel: IAutoMovieGarmentPanel,
+): IAutoMovieGarmentCut.IOutline {
   const ring: IAutoMovieVector2[] = [];
   const allowances: number[] = [];
   const offsets: [IAutoMovieVector2, IAutoMovieVector2][] = [];
@@ -20,7 +31,10 @@ export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.
       const scale: number = edge.allowance / Math.hypot(q.x - p.x, q.y - p.y);
       const x: number = scale * (q.y - p.y);
       const y: number = scale * (p.x - q.x);
-      offsets.push([{ x: p.x + x, y: p.y + y }, { x: q.x + x, y: q.y + y }]);
+      offsets.push([
+        { x: p.x + x, y: p.y + y },
+        { x: q.x + x, y: q.y + y },
+      ]);
     }
   const grossArea: number = area(ring);
   const points: IAutoMovieVector2[] = [];
@@ -30,7 +44,8 @@ export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.
     const p = ring[previous]!, q = ring[i]!, r = ring[(i + 1) % ring.length]!;
     // Collinear stations on one run can have different segment lengths.
     // Their unit normals can differ by a rounding bit after scaling.
-    if ((b.x === c.x && b.y === c.y) || (allowances[i] === allowances[previous] &&
+    if ((b.x === c.x &&
+      b.y === c.y) || (allowances[i] === allowances[previous] &&
       (q.x - p.x) * (r.y - q.y) === (q.y - p.y) * (r.x - q.x))) points.push(b);
     else if (allowances[i] === allowances[previous] &&
       (q.x - p.x) * (r.x - q.x) + (q.y - p.y) * (r.y - q.y) >= 0) {
@@ -51,7 +66,8 @@ export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.
       else points.push(b, c);
     }
   }
-  return { panel: panel.id, points, grossArea, cutArea: area(points) };
+  const holes: IAutoMovieVector2[][] = [...cutGaps(panel), ...cutHoles({ ...panel, darts: [] })];
+  return { panel: panel.id, points, ...(holes.length && { holes }), grossArea, cutArea: area(points) };
 
   function area(loop: IAutoMovieVector2[]): number {
     const error: string | null = planarRingFailure(loop, panel.id);

@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionParameter } from "@automovie/interface";
 
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import { pointConstructionViews } from "./pointConstructionViews";
 import { vectorConstructionViews } from "./vectorConstructionViews";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 
 export function parameterConstructionViews(
   p: IAutoMovieConstructionParameter,

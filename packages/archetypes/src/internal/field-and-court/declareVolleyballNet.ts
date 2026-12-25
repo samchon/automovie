@@ -6,39 +6,52 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { sum } from "../authored-measures/sum";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
-import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
+import { limpNet } from "./limpNet";
+import { netHem } from "./netHem";
 
 /**
  * A net hung by its top at its class's height under its top band, an antenna over
  * each side line and round posts outside them.
  *
- * @todo The compiler's `net` has no collider and no mass. One that has both
- *   replaces the undrawn panel behind the meshes.
+ * The undrawn panel behind the meshes is what a ball meets and what has the
+ * net's mass. With a measured mesh it hangs limp from the top band, tied back at its
+ * two lower corners, and gives under the ball.
  */
 export function declareVolleyballNet(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeVolleyballNet.Dimension>,
   params: AutoMovieArchetypeVolleyballNet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVolleyballNet.Affordance,
-  AutoMovieArchetypeGoal.Dimension
+  AutoMovieArchetypeVolleyballNet.Dimension
 > {
   const { side, antenna, band, pitch, twine } = {
     ...VOLLEYBALL_NET_BUILD,
     ...params.build,
   };
+  const colors = { ...COURT_COLORS.volleyballNet, ...params.colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const board = { dimension: "board" } as const;
   const post = { dimension: "post" } as const;
   const mass = { dimension: "mass" } as const;
   // The posts stand the drawn offset outside the side lines.
-  const stand = (toward: number) => ({ operator: "+", left: toward * side, right: { operator: "*", left: { dimension: "offset" }, right: toward } } as const);
+  const stand = (toward: number) => ({
+    operator: "+",
+    left: toward * side,
+    right: { operator: "*", left: { dimension: "offset" }, right: toward },
+  } as const);
   const foot = ({ operator: "-", left: height, right: board } as const);
   const hem = ({ operator: "+", left: height, right: -band } as const);
-  const end = (toward: number) => ({ operator: "*", left: width, right: toward * 0.5 } as const);
+  const end = (toward: number) => ({
+    operator: "*",
+    left: width,
+    right: toward * 0.5,
+  } as const);
   const sides = [
     {
       name: "left",
@@ -57,13 +70,15 @@ export function declareVolleyballNet(
     type: "model",
     location: params.location,
     id: params.id ?? "volleyballNet",
-    name: GOAL_BUILD_NAMES.volleyballNet,
+    name: "volleyball net",
     draw,
     parts: [
       ...sides.map(
-        ({ name, post: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+        (
+          { name, post: x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: `post-${name}`,
-          color: "#d0d4d8",
+          color: colors.post,
           shape: {
             type: "strut",
             radius: params.postDiameter / 2,
@@ -75,8 +90,15 @@ export function declareVolleyballNet(
       {
         // Undrawn: it stops the ball and weighs behind the meshes.
         id: "net",
-        color: "#1d1d1d",
-        density: params.netDensity,
+        color: colors.net,
+        ...(params.mesh === undefined
+          ? { density: params.netDensity }
+          : limpNet(
+              params.mesh,
+              { pitch, twine },
+              ["hemTop", "hemFootLeft", "hemFootRight"],
+              ["net-twine"],
+            )),
         opacity: 0,
         shape: {
           type: "box",
@@ -87,9 +109,8 @@ export function declareVolleyballNet(
       },
       {
         id: "net-twine",
-        color: "#1d1d1d",
-        shape: {
-          type: "net",
+        color: colors.net,
+        shape: squareNet<AutoMovieArchetypeVolleyballNet.Dimension>({
           corners: [
             { x: end(-1), y: foot },
             { x: end(1), y: foot },
@@ -97,20 +118,21 @@ export function declareVolleyballNet(
             { x: end(-1), y: hem },
           ],
           pitch,
-          width: twine,
-          depth: twine,
-        },
+          twine,
+        }),
       },
       {
         id: "net-band",
-        color: "#f7f7f7",
+        color: colors.band,
         density: params.netDensity,
         shape: { type: "box", width, height: band, depth: params.meshDepth + 2 * twine },
       },
       ...sides.map(
-        ({ name, sideline: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+        (
+          { name, sideline: x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: `antenna-${name}`,
-          color: "#e53935",
+          color: colors.antenna,
           shape: {
             type: "strut",
             radius: params.antennaRadius,
@@ -123,6 +145,10 @@ export function declareVolleyballNet(
           },
         }),
       ),
+    ],
+    // The antennas stand in the net's plane.
+    fits: [
+      { parts: ["net-twine", "net-band", ...sides.map(({ name }) => `antenna-${name}`)], depth: params.antennaRadius },
     ],
     connections: [
       {
@@ -137,7 +163,6 @@ export function declareVolleyballNet(
     sites: touching([
       {
         id: "top",
-        kind: "ledge",
         at: { part: null, offset: { y: height } },
         length: width,
       },
@@ -145,20 +170,39 @@ export function declareVolleyballNet(
         ({
           name,
           site,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance>, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: site,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: `post-${name}`,
             axes: "model",
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "power",
           aperture: params.postDiameter,
           length: post,
         }),
       ),
+      ...(params.mesh === undefined
+        ? []
+        : [
+            netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeVolleyballNet.Dimension>(
+              "hemTop",
+              { x: end(-1), y: height, z: 0 },
+              { x: end(1), y: height, z: 0 },
+              { x: 0, y: 0, z: 1 },
+              2 * band,
+            ),
+            ...([["hemFootLeft", 1], ["hemFootRight", -1]] as const).map(([id, toward]) =>
+              // The lowest mesh at the end of the net, where a cord draws it to the post.
+              netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeVolleyballNet.Dimension>(
+                id,
+                { x: end(toward), y: foot, z: 0 },
+                { x: end(toward), y: sum(foot, pitch), z: 0 },
+                { x: 0, y: 0, z: 1 },
+                pitch,
+              ),
+            ),
+          ]),
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

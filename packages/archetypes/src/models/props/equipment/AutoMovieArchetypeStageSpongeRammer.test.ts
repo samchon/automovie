@@ -10,7 +10,7 @@ import {
   stationerySite,
 } from "../../../internal/test/archetypes/prepareStationery";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 
 describe("AutoMovieArchetypeStageSpongeRammer", (): void => {
@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeStageSpongeRammer", (): void => {
   });
 
   test("stacks a necked rammer head, the staff and a woollen sponge of the stated sizes", (): void => {
-    for (const params of [LONG_TOOL_INPUTS.spongeRammer, OWN_LONG_TOOL_INPUTS.spongeRammer]) {
+    for (const params of [{}, OWN_LONG_TOOL_INPUTS.spongeRammer]) {
       const { model, reader } = prepareStationery(
         AutoMovieArchetypeStageSpongeRammer.create(params, 1),
       );

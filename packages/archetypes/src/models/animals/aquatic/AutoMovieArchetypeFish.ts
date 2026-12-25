@@ -1,8 +1,13 @@
-import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { FISH_BANDS } from "../../../internal/fish-geometry/FISH_BANDS";
 import { FISH_BUILD } from "../../../internal/fish-geometry/FISH_BUILD";
-import { FISH_SEGMENTS } from "../../../internal/fish-geometry/FISH_SEGMENTS";
+import { FISH_COLORS } from "../../../internal/fish-geometry/FISH_COLORS";
 import { FISH_UNITS } from "../../../internal/fish-geometry/FISH_UNITS";
 import { declareFish } from "../../../internal/fish-geometry/declareFish";
 
@@ -14,9 +19,11 @@ export namespace AutoMovieArchetypeFish {
    * at the origin, `+Z` ahead. Its deepest section touches `Y = 0`.
    *
    * The body from snout to caudal peduncle is one link between each two of the
-   * stated sections, all of equal length, each an eight-sided cell deeper than
+   * stated sections, so one fewer than there are sections, all of equal length, each
+   * of the build's `sides` and deeper than
    * it is wide, as a trout is compressed. The head's link rides the model's root
-   * and carries the pectoral fins; each later link hangs on a hinge, `segment1`
+   * and carries the pectoral fins, each on a hinge along its root; each later link
+   * hangs on a hinge, `segment1`
    * on, at its joint with the link ahead, about `+Y`, riding the hinge ahead of
    * it. The dorsal fin rides the link under it and the caudal fin the last, so
    * the last link runs to the tail's tip. The hinges form one
@@ -25,9 +32,8 @@ export namespace AutoMovieArchetypeFish {
    *
    * @param params Authored profile in metres, optional total length and build.
    * @param seed Draw the length when it is absent.
-   * @returns A model declaration for the compiler.
-   * @throws RangeError when the widths and depths differ in number, or the
-   *   dorsal fin stands on no link behind the head's.
+   * @returns A model declaration for the compiler. A dorsal fin that is stated off
+   *   the hinged links is drawn on the nearest one and reported.
    */
   export function create(
     params: AutoMovieArchetypeFish.IParams,
@@ -40,17 +46,15 @@ export namespace AutoMovieArchetypeFish {
   }
 
   /**
-   * The links of a body of seven sections, from snout to caudal peduncle. A body
-   * of other sections has one link fewer than it has sections.
-   */
-  export const SEGMENTS: number = FISH_SEGMENTS;
-
-  /**
    * The hinge ahead of each link but the head's, `segment1` behind the head to
    * the one ahead of the tail's link; each bends the body behind it the build's
-   * `bend` either way.
+   * `bend` either way. `leftPectoral` and `rightPectoral` turn a pectoral fin
+   * about its root by the build's `finBeat` either way, a positive turn up.
    */
-  export type Affordance = `segment${number}`;
+  export type Affordance =
+    | "leftPectoral"
+    | "rightPectoral"
+    | `segment${number}`;
 
   /** Snout to the caudal fin's tip, total length, metres. */
   export type DrawnDimension = "length";
@@ -58,17 +62,16 @@ export namespace AutoMovieArchetypeFish {
   /** The drawn length, the peduncle's place, metres, and the mass, kilograms. */
   export type Dimension = DrawnDimension | "mass" | "peduncle";
 
-  /**
-   * Section sizes in metres at equal steps from snout to peduncle.
-   *
-   * @minItems 3
-   */
-  export type Profile = readonly number[];
+  /** The body's full size where it is cut across, metres. */
+  export interface ISection {
+    width: number;
+    depth: number;
+  }
 
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** The source location and scene model id, which defaults to fish. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * Whether the length is the rainbow trout's published one or a specimen's,
@@ -79,9 +82,12 @@ export namespace AutoMovieArchetypeFish {
     mass?: number;
     /** Distance from the snout to the caudal peduncle, metres. */
     peduncle: number;
-    /** Full widths and depths at the sections, equally many of both. */
-    widths: Profile;
-    depths: Profile;
+    /**
+     * The body at equal steps from the snout to the peduncle.
+     *
+     * @minItems 3
+     */
+    sections: readonly ISection[];
     /** Tail span and fin dimensions, metres. */
     caudalSpread: number;
     dorsalHeight: number;
@@ -89,12 +95,31 @@ export namespace AutoMovieArchetypeFish {
     finThickness: number;
     /** What the fish is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `head`: the head.
+   * - `flanks`: the body behind it.
+   * - `fins`: the fins.
+   */
+  export type Colored = "head" | "flanks" | "fins";
 
   /** What a fish is made to, beside its measures. */
   export interface IBuild {
     /** The turn of each hinge to either side, degrees. */
     bend: number;
+
+    /**
+     * How far a pectoral fin beats up and down, degrees.
+     *
+     * @minimum 0
+     */
+    finBeat: number;
 
     /**
      * The section the dorsal fin begins at, counted from the snout's 0.
@@ -110,18 +135,20 @@ export namespace AutoMovieArchetypeFish {
     /** The pectoral fins' roots below the axis, a share of the half depth there. */
     pectoralRoot: number;
 
-    /** The colour of the head. */
-    headColor: string;
-
-    /** The colour of the body behind it. */
-    flankColor: string;
-
-    /** The colour of the fins. */
-    finColor: string;
+    /**
+     * The flat sides round the body.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    sides: number;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = FISH_BUILD;
+
+  /** The authored colors of the trout whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = FISH_COLORS;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<

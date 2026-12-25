@@ -1,75 +1,105 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
-  IAutoMovieHelperPose,
-  IAutoMoviePose,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import type { IAutoMovieRigPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
+import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
-const rest: IAutoMovieBone["rest"] = {
-  translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
-};
-const hinge = { flexion: { min: 0, max: 90 }, abduction: null, twist: null };
-const skeleton: IAutoMovieSkeleton = {
-  id: "leg",
-  bones: [
-    { bone: "hips", parent: null, constraint: null, rest },
-    { bone: "leftLowerLeg", parent: "hips", constraint: hinge, rest },
-  ],
-  helpers: [{ bone: "tongueTip", parent: "hips", constraint: hinge, rest }],
-};
-const admit = prepareAdmitHumanSkinPose({ skeleton, jointAxes: {} });
-const turn = (bone: AutoMovieHumanoidBone, flexion: number): IAutoMoviePose["joints"][number] =>
-  ({ bone, flexion, abduction: null, twist: null });
-const curl = (flexion: number, extra: Partial<IAutoMovieHelperPose> = {}): IAutoMovieHelperPose =>
-  ({ bone: "tongueTip", flexion, abduction: null, twist: null, ...extra });
+const hinged = createHumanHingeRig("hips", { x: 0, y: 0, z: 1 }, [
+  { link: "leftLowerLeg", parent: "hips", at: { x: 0, y: -1, z: 0 }, most: 90 },
+]);
+const { rig } = RigPose.prepareRigPoser({
+  ...hinged,
+  rig: {
+    ...hinged.rig,
+    channels: ["jawOpen", "mouthSmileLeft"].map((id) => (
+      { id, unit: "share", range: { least: 0, most: 1 }, rest: 0 }
+    )),
+  },
+});
+const admit = prepareAdmitHumanSkinPose(rig);
+const poseOf = (...values: Parameters<typeof stateHumanValues>): IAutoMovieRigPose =>
+  ({ root: null, values: stateHumanValues(...values) });
 
 test("a pose inside every limit is drawn as it is, without a word", (): void => {
-  const pose: IAutoMoviePose = { skeleton: "leg", root: rest, joints: [turn("leftLowerLeg", 90)], helpers: [curl(90)] };
+  const pose: IAutoMovieRigPose = poseOf({ leftLowerLeg: { flexion: 90 }, jawOpen: 1 });
   assert.deepEqual(admit(pose), { drawn: pose, warnings: [] });
 });
 
-test("a joint past its limit keeps its angle, and the warning tells joint and distance", (): void => {
-  const pose: IAutoMoviePose = { skeleton: "leg", root: null, joints: [turn("leftLowerLeg", 120)] };
+test("a value past its limit is told with the value that is drawn", (): void => {
+  const { warnings } = admit(poseOf({ leftLowerLeg: { flexion: 120 } }));
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0]!.severity, "warning");
+  assert.equal(warnings[0]!.value, 120);
+  assert.match(warnings[0]!.reason, /leftLowerLeg\.flexion.*drawn at 90/u);
+});
+
+test("an angle past its limit by less than 0.001 radians brings no warning, a share by 0.001 does", (): void => {
+  const warningsAt = (flexion: number): number =>
+    admit(poseOf({ leftLowerLeg: { flexion } })).warnings.length;
+  assert.equal(warningsAt(90.057), 0);
+  assert.equal(warningsAt(90.058), 1);
+  assert.equal(admit(poseOf({ jawOpen: 1 + 5e-7 })).warnings.length, 0);
+  assert.equal(admit(poseOf({ jawOpen: 1.001 })).warnings.length, 1);
+});
+
+test("what the skin does not have and the earlier of two values are told", (): void => {
+  const { warnings } = admit({
+    root: null,
+    values: [
+      ...stateHumanValues({ head: { flexion: 10 }, leftLowerLeg: { flexion: 10, twist: 5 }, blink: 1 }),
+      ...stateHumanValues({ leftLowerLeg: { flexion: 20 } }),
+    ],
+  });
+  assert.deepEqual(warnings.map(({ value }) => value).sort(), [1, 10, 10, 5]);
+  for (const name of ["head.flexion", "leftLowerLeg.twist", "blink"])
+    assert.ok(warnings.some(({ reason }) => reason.includes(`no "${name}"`)), name);
+  assert.ok(warnings.some(({ reason }) => /leftLowerLeg\.flexion.*more than once/u.test(reason)));
+});
+
+/** The rig of a small person whose eyes turn this far outward, with one channel that turns the left one. */
+function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose> {
+  const { skeleton, jointAxes, restFrames } = deriveHumanTubeRig(createHumanTubeConstruction(1, { eyeTurn: { outer } }));
+  return prepareAdmitHumanSkinPose(RigPose.prepareRigPoser(stateHumanSkinRig({
+    skeleton: { ...skeleton, helpers: [], floors: [] }, jointAxes, restFrames,
+    expressionJoints: [{ channel: "eyeLookOutLeft", joint: "leftEye", flexion: 0, abduction: 0, twist: 40 }],
+  })).rig);
+}
+
+test("a gaze of 50 degrees is drawn where the eye goes to 55, and told where it goes to 44", (): void => {
+  const pose: IAutoMovieRigPose = poseOf({ leftEye: { twist: 50 } });
+  assert.deepEqual(eyesOf(55)(pose).warnings, []);
+  const { warnings } = eyesOf(44)(pose);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!.reason, /leftEye\.twist.*drawn at 44/u);
+});
+
+test("a joint of the face that is stated beside its channel is told with the name of that channel", (): void => {
+  const look = eyesOf(55);
+  const { warnings } = look(poseOf({ leftEye: { twist: 10 }, eyeLookOutLeft: 1 }));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!.reason, /"leftEye\.twist".*drawn at 10.*"eyeLookOutLeft"/u);
+  // Both ask for the same turn, or only one of them asks.
+  for (const pose of [poseOf({ leftEye: { twist: 40 }, eyeLookOutLeft: 1 }), poseOf({ leftEye: { twist: 10 } }), poseOf({ eyeLookOutLeft: 1 })])
+    assert.deepEqual(look(pose).warnings, []);
+});
+
+test("a root whose turn is not of unit length is drawn as it is, and told", (): void => {
+  const pose: IAutoMovieRigPose = { root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 2 } }, values: [] };
   const { drawn, warnings } = admit(pose);
   assert.deepEqual(drawn, pose);
   assert.equal(warnings.length, 1);
-  assert.equal(warnings[0]!.severity, "warning");
-  assert.match(warnings[0]!.reason, /leftLowerLeg.* 30 degrees/u);
+  assert.match(warnings[0]!.reason, /length 2/u);
 });
 
-test("a joint past its limit by less than a pose is solved to brings no warning", (): void => {
-  const warningsAt = (flexion: number): number =>
-    admit({ skeleton: "leg", root: null, joints: [turn("leftLowerLeg", flexion)] }).warnings.length;
-  // The tolerance is 0.001 radians, which is 0.0573 degrees.
-  assert.equal(warningsAt(90.057), 0);
-  assert.equal(warningsAt(90.058), 1);
-});
-
-test("what the skin does not have is left out, and the last of a repeated entry counts", (): void => {
-  const { drawn, warnings } = admit({
-    skeleton: "leg", root: null,
-    joints: [turn("head", 10), turn("leftLowerLeg", 10), turn("leftLowerLeg", 20)],
-    helpers: [curl(5), curl(6), { ...curl(7), bone: "leftUpperLid" }],
-  });
-  assert.deepEqual(drawn.joints, [turn("leftLowerLeg", 20)]);
-  assert.deepEqual(drawn.helpers, [curl(6)]);
-  assert.deepEqual(warnings.map(({ value }) => value), ["head", "leftLowerLeg", "tongueTip", "leftUpperLid"]);
-});
-
-test("a pose of another skeleton, a root without a turn and a helper without a size are drawn", (): void => {
-  const { drawn, warnings } = admit({
-    skeleton: "arm", root: { ...rest, rotation: { x: 0, y: 0, z: 0, w: 0 } }, joints: [turn("leftLowerLeg", 10)],
-    helpers: [curl(95, { scale: { x: 1, y: 0, z: 1 } })],
-  });
-  assert.equal(drawn.skeleton, "leg");
-  assert.deepEqual(drawn.root, rest);
-  assert.deepEqual(drawn.joints, [turn("leftLowerLeg", 10)]);
-  assert.deepEqual(drawn.helpers, [curl(95, { scale: null })]);
-  assert.equal(warnings.length, 4);
-  assert.match(warnings[3]!.reason, /tongueTip.*past its limit/u);
+test("a root without a turn stands upright", (): void => {
+  const position: IAutoMovieRigidTransform["position"] = { x: 1, y: 2, z: 3 };
+  const { drawn, warnings } = admit({ root: { position, rotation: { x: 0, y: 0, z: 0, w: 0 } }, values: [] });
+  assert.deepEqual(drawn.root, { position, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  assert.equal(warnings.length, 1);
 });

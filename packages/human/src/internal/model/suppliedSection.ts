@@ -20,14 +20,26 @@ export function suppliedSection(
 ): IAutoMovieResult<IAutoMovieGarmentSection, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const accepted: Set<number> | undefined = vertices && new Set(vertices);
   const cut: ReturnType<typeof garmentWearerSection> = garmentWearerSection(
-    accepted ? { ...wearer, accepts: (row: number): boolean => accepted.has(row) } : wearer,
-    name === "chest" ? "thorax" : "pelvis",
+    accepted
+      ? { ...wearer, accepts: (row: number): boolean => accepted.has(row) }
+      : wearer,
   );
   const result: ReturnType<typeof cut> = cut(center);
   if (result.success) return { success: true, value: result.value };
   return {
-    success: false, value: null,
-    errors: result.errors.map((error: IAutoMovieGeometryError): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> =>
-      humanFinding("human.section", "closure", ["wearer", "sections", name], error.expected, error.reason)),
+    success: false,
+    value: null,
+    errors: result.errors.map(
+      (
+        error: IAutoMovieGeometryError,
+      ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> =>
+        humanFinding(
+          "human.section",
+          "closure",
+          ["wearer", "sections", name],
+          error.expected,
+          error.reason,
+        ),
+    ),
   };
 }

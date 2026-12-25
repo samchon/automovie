@@ -10,7 +10,8 @@ export function reportSdkProblems(args: readonly string[]): void {
   const errors: string[] = readSdkProject(
     root,
     built ? "tsconfig.sdk-build.json" : "tsconfig.sdk.json",
-    (project: Project): string[] => inspectSdkPackages(project, root, built, args.includes("--inventory")),
+    (project: Project): string[] =>
+      inspectSdkPackages(project, root, built, args.includes("--inventory")),
   );
   for (const error of errors) console.error(error);
   if (errors.length !== 0) process.exitCode = 1;

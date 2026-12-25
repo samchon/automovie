@@ -1,17 +1,20 @@
-import { AutoMovieGeometryPriorityQueueOperations } from "../../operations/AutoMovieGeometryPriorityQueueOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import * as AutoMovieGeometryPriorityQueueOperations from "../../operations/AutoMovieGeometryPriorityQueueOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { ISolidBoundaryEar } from "./ISolidBoundaryEar";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
-
 import { triangulateSolidBoundaryIdentity } from "./triangulateSolidBoundaryIdentity";
 import { triangulateSolidBoundaryLocality } from "./triangulateSolidBoundaryLocality";
 import { triangulateSolidBoundaryRepresented } from "./triangulateSolidBoundaryRepresented";
 import { triangulateSolidBoundarySeparable } from "./triangulateSolidBoundarySeparable";
-import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
-import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IBinaryMinHeap<T> = AutoMovieGeometryPriorityQueueOperations.IBinaryMinHeap<T>;

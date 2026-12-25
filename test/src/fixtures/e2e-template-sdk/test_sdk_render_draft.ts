@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { sdkCommand } from "./internal/sdkCommand";
+
 /** What the drafts are asked for, and so what their files must hold. */
 const REQUEST = {
   subject: "moving",
@@ -20,21 +22,10 @@ const REQUEST = {
 const SLOW = 0.2;
 
 /** A followed parallel view, which holds the middle of its subject's box in the middle of the picture. */
-const FOLLOW: readonly string[] = ["--views", `az90-el30@ortho@focus=${REQUEST.focus}@follow`];
-
-/** The box of a subject's pixels, its edges in pixels. */
-interface IBox {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-
-/** The decoded brightness of a film, one byte for each pixel. */
-interface IFilm {
-  readonly frames: readonly Uint8Array[];
-  readonly seconds: number;
-}
+const FOLLOW: readonly string[] = [
+  "--views",
+  `az90-el30@ortho@focus=${REQUEST.focus}@follow`,
+];
 
 /**
  * An installed production draws a bounded draft beside its published film.
@@ -55,7 +46,9 @@ interface IFilm {
  */
 export function test_sdk_render_draft(): void {
   const production: string = process.cwd();
-  const output: string = mkdtempSync(path.join(os.tmpdir(), "automovie-draft-"));
+  const output: string = mkdtempSync(
+    path.join(os.tmpdir(), "automovie-draft-"),
+  );
   try {
     checkDrafts(production, output);
   } finally {
@@ -63,32 +56,65 @@ export function test_sdk_render_draft(): void {
   }
 }
 
-function checkDrafts(production: string, output: string): void {
-  const load: NodeJS.Require = createRequire(path.join(production, "package.json"));
-  const manifest: string = load.resolve("automovie/package.json");
-  const { bin }: { bin: { automovie: string } } = JSON.parse(readFileSync(manifest, "utf8"));
-  const ffmpeg: string = process.env.FFMPEG_PATH ?? load("ffmpeg-static");
+/** The box of a subject's pixels, its edges in pixels. */
+interface IBox {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
 
-  function run(folder: string, options: readonly string[]): SpawnSyncReturns<string> {
-    const result: SpawnSyncReturns<string> = spawnSync(process.execPath, [
-      path.resolve(path.dirname(manifest), bin.automovie), "render",
-      "--module", path.join("test", "features", "sdk", "internal", "draft", "subjects.ts"),
-      "--subject", REQUEST.subject,
-      ...options,
-      "--out", path.join(output, folder),
-    ], { cwd: production, encoding: "utf8", windowsHide: true });
-    assert.ifError(result.error);
-    return result;
+/** The decoded brightness of a film, one byte for each pixel. */
+interface IFilm {
+  readonly frames: readonly Uint8Array[];
+  readonly seconds: number;
+}
+
+function checkDrafts(production: string, output: string): void {
+  const ffmpeg: string = process.env.FFMPEG_PATH ??
+    createRequire(path.join(production, "package.json"))("ffmpeg-static");
+
+  function run(
+    folder: string,
+    options: readonly string[],
+  ): SpawnSyncReturns<string> {
+    return sdkCommand({
+      args: [
+        "render",
+        "--module",
+        path.join(sdkCommand.MODULES, "draft", "subjects.ts"),
+        "--subject",
+        REQUEST.subject,
+        ...options,
+        "--out",
+        path.join(output, folder),
+      ],
+      browser: true,
+    });
   }
   function render(folder: string, options: readonly string[]): void {
     const { status, stderr, stdout } = run(folder, options);
     assert.equal(status, 0, stderr + stdout);
   }
   /** Draw the seconds `from` to `to` of the subject's mask and decode them. */
-  function draft(folder: string, [from, to]: readonly [number, number], options: readonly string[], speed: number = 1): IFilm {
+  function draft(
+    folder: string,
+    [from, to]: readonly [number, number],
+    options: readonly string[],
+    speed: number = 1,
+  ): IFilm {
     render(folder, [
-      "--draft", "--from", String(from), "--to", String(to), "--shade", "mask",
-      "--size", `${REQUEST.width}x${REQUEST.height}`, "--fps", String(REQUEST.fps),
+      "--draft",
+      "--from",
+      String(from),
+      "--to",
+      String(to),
+      "--shade",
+      "mask",
+      "--size",
+      `${REQUEST.width}x${REQUEST.height}`,
+      "--fps",
+      String(REQUEST.fps),
       ...speed === 1 ? [] : ["--slow-motion", String(speed)],
       ...options,
     ]);
@@ -100,8 +126,12 @@ function checkDrafts(production: string, output: string): void {
     );
     return film;
   }
-  const published = (): string[] => ["film.mp4", "render-report.json"].map((name: string): string =>
-    createHash("sha256").update(readFileSync(path.join(output, "publication", name))).digest("hex"));
+  const published = (): string[] => ["film.mp4", "render-report.json"].map(
+    (name: string): string =>
+      createHash("sha256").update(readFileSync(path.join(output, "publication", name))).digest(
+        "hex",
+      ),
+  );
 
   render("publication", []);
   const before: string[] = published();
@@ -111,18 +141,38 @@ function checkDrafts(production: string, output: string): void {
 
   const slowed: IFilm = draft("slow-follow", [2, 4], FOLLOW, SLOW);
   for (const { frames } of [followed, slowed])
-    for (const [index, frame] of frames.entries()) checkCentred(boxOf(frame, index), index);
+    for (const [index, frame] of frames.entries())
+      checkCentred(boxOf(frame, index), index);
   checkSame(followed.frames.slice(0, slowed.frames.length), slowed.frames);
 
   const regular: IFilm = draft("regular-film", [2, 4], []);
   checkSame(regular.frames, draft("slow-film", [2, 4], [], SLOW).frames);
-  const places: string[] = regular.frames.map((frame: Uint8Array, index: number): string => JSON.stringify(boxOf(frame, index)));
-  assert.equal(new Set(places).size, places.length, "The subject stands still in two frames of the film");
+  const places: string[] = regular.frames.map(
+    (frame: Uint8Array, index: number): string =>
+      JSON.stringify(boxOf(frame, index)),
+  );
+  assert.equal(
+    new Set(places).size,
+    places.length,
+    "The subject stands still in two frames of the film",
+  );
 
-  const grid: IFilm = draft("grid", [2, 4], [...FOLLOW, "--grid=-4,-4,4,4", "--color", "grid=ffffff,grid/axis=ffffff"]);
-  for (const [index, frame] of grid.frames.entries()) checkGrid(frame, boxOf(followed.frames[index]!, index), index);
+  const grid: IFilm = draft(
+    "grid",
+    [2, 4],
+    [...FOLLOW, "--grid=-4,-4,4,4", "--color", "grid=ffffff,grid/axis=ffffff"],
+  );
+  for (const [index, frame] of grid.frames.entries())
+    checkGrid(frame, boxOf(followed.frames[index]!, index), index);
 
-  for (const [option, value] of [["--views", "side"], ["--grid", "-4,-4,4,4"], ["--trail", REQUEST.focus]] as const) {
+  for (
+    const [option, value] of
+    [
+      ["--views", "side"],
+      ["--grid", "-4,-4,4,4"],
+      ["--trail", REQUEST.focus],
+    ] as const
+  ) {
     const { status, stderr } = run("refused", [`${option}=${value}`]);
     assert.equal(status, 1);
     assert.ok(stderr.includes(option), stderr);
@@ -133,9 +183,14 @@ function checkDrafts(production: string, output: string): void {
 /** Decode a draft to brightness and read its frame count and length from the stream. */
 function decode(ffmpeg: string, file: string): IFilm {
   function read(options: readonly string[]): Buffer {
-    const result: SpawnSyncReturns<Buffer> = spawnSync(ffmpeg, ["-v", "error", "-i", file, "-map", "0:v:0", ...options, "-"], {
-      maxBuffer: 2 ** 30, windowsHide: true,
-    });
+    const result: SpawnSyncReturns<Buffer> = spawnSync(
+      ffmpeg,
+      ["-v", "error", "-i", file, "-map", "0:v:0", ...options, "-"],
+      {
+        maxBuffer: 2 ** 30,
+        windowsHide: true,
+      },
+    );
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr.toString());
     return result.stdout;
@@ -143,24 +198,42 @@ function decode(ffmpeg: string, file: string): IFilm {
   // The frame list of the unchanged stream names its codec, its size and its clock.
   const list: string = read(["-c", "copy", "-f", "framemd5"]).toString();
   assert.match(list, /^#codec_id 0: h264\r?$/mu);
-  assert.match(list, new RegExp(`^#dimensions 0: ${REQUEST.width}x${REQUEST.height}\\r?$`, "mu"));
+  assert.match(
+    list,
+    new RegExp(`^#dimensions 0: ${REQUEST.width}x${REQUEST.height}\\r?$`, "mu"),
+  );
   const [, unit, rate] = /^#tb 0: (\d+)\/(\d+)\r?$/mu.exec(list)!.map(Number);
   const lengths: number[] = list.split("\n")
     .filter((line: string): boolean => /^\d/u.test(line))
     .map((line: string): number => Number(line.split(",")[3]));
-  const pixels: Buffer = read(["-fps_mode", "passthrough", "-pix_fmt", "gray", "-f", "rawvideo"]);
+  const pixels: Buffer = read([
+    "-fps_mode",
+    "passthrough",
+    "-pix_fmt",
+    "gray",
+    "-f",
+    "rawvideo",
+  ]);
   const size: number = REQUEST.width * REQUEST.height;
   assert.equal(pixels.length, lengths.length * size);
   return {
-    frames: lengths.map((_: number, index: number): Uint8Array => pixels.subarray(index * size, (index + 1) * size)),
+    frames: lengths.map((_: number, index: number): Uint8Array =>
+      pixels.subarray(index * size, (index + 1) * size),
+    ),
     seconds: lengths.reduce((sum: number, length: number): number => sum + length, 0) * unit! / rate!,
   };
 }
 
 /** The pixels at least half as bright as the brightest one of a mask of one object. */
 function boxOf(frame: Uint8Array, index: number): IBox {
-  const half: number = frame.reduce((most: number, value: number): number => Math.max(most, value), 0) / 2;
-  let [left, right, top, bottom]: number[] = [REQUEST.width, 0, REQUEST.height, 0];
+  const half: number = frame.reduce((most: number, value: number): number => Math.max(most, value), 0) /
+    2;
+  let [left, right, top, bottom]: number[] = [
+    REQUEST.width,
+    0,
+    REQUEST.height,
+    0,
+  ];
   for (const [at, value] of frame.entries()) {
     if (value < half) continue;
     const x: number = at % REQUEST.width;
@@ -187,7 +260,10 @@ function checkCentred({ left, right, top, bottom }: IBox, index: number): void {
 }
 
 /** Two films of one request show the subject in the same pixels, to the pixel an edge lies in. */
-function checkSame(regular: readonly Uint8Array[], slowed: readonly Uint8Array[]): void {
+function checkSame(
+  regular: readonly Uint8Array[],
+  slowed: readonly Uint8Array[],
+): void {
   assert.equal(regular.length, slowed.length);
   for (const [index, frame] of regular.entries()) {
     const one: IBox = boxOf(frame, index);

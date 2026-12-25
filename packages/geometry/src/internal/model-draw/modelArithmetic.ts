@@ -3,24 +3,37 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
-
-type Operand = IAutoMovieCompilerQueryContext.IData<
-  IAutoMovieModelDeclaration.IArithmetic<string>["left"]
->;
-type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
+import { modelFunction } from "./modelFunction";
+import { raiseModelUnit } from "./raiseModelUnit";
 
 export function modelArithmetic(
   input: Operand,
-  read: (quantity: Quantity, path: readonly (string | number)[]) => IModelMeasure,
+  read: (
+    quantity: Quantity,
+    path: readonly (string | number)[],
+  ) => IModelMeasure,
   path: readonly (string | number)[] = [],
 ): IModelMeasure {
   if (typeof input === "number" || "dimension" in input) {
     return typeof input === "number" ? { value: input } : read(input, path);
   }
+  if ("function" in input) {
+    const result: IModelMeasure = modelFunction(
+      input.function,
+      modelArithmetic(input.of, read, [...path, "of"]),
+    );
+    if (Math.abs(result.value) === Infinity)
+      throw new RangeError("Dimension arithmetic overflowed");
+    return result;
+  }
   const a: IModelMeasure = modelArithmetic(input.left, read, [...path, "left"]);
-  const b: IModelMeasure = modelArithmetic(input.right, read, [...path, "right"]);
+  const b: IModelMeasure = modelArithmetic(input.right, read, [
+    ...path,
+    "right",
+  ]);
   let unit: string | undefined;
   let value: number;
   switch (input.operator) {
@@ -46,11 +59,24 @@ export function modelArithmetic(
         : combineModelUnits(a.unit ?? "", b.unit, "/");
       value = a.value / b.value;
       break;
+    case "^":
+      if (b.unit) throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
+      if (a.value < 0 && !Number.isInteger(b.value))
+        throw new RangeError(`${a.value} has no power of ${b.value}`);
+      unit = a.unit === undefined ? undefined : raiseModelUnit(a.unit, b.value);
+      value = powBinary64(a.value, b.value);
+      break;
   }
   // Own arithmetic operation can overflow binary64.
-  if (Math.abs(value) === Infinity) throw new RangeError("Dimension arithmetic overflowed");
+  if (Math.abs(value) === Infinity)
+    throw new RangeError("Dimension arithmetic overflowed");
   return unit === undefined ? { value } : { value, unit };
 }
+type Operand = IAutoMovieCompilerQueryContext.IData<
+  IAutoMovieModelDeclaration.IExpression<string>
+>;
+
+type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
 
 /**
  * Unit of a measure times a literal. A literal beside a plain ratio may be a

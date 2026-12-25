@@ -2,21 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeScissors } from "./AutoMovieArchetypeScissors";
-
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeScissors.test.ts",
-  line: 9,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeScissors", (): void => {
   test("spans its stated length from the rings to the blades' tips, pivoting at the origin and cutting at mid-blade", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeScissors.create({ location: LOCATION }),
+        AutoMovieArchetypeScissors.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -46,7 +40,7 @@ describe("AutoMovieArchetypeScissors", (): void => {
   test("puts a finger and a thumb through the rings, the thumb's riding the pivot", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeScissors.create({ location: LOCATION, id: "shears" }),
+        AutoMovieArchetypeScissors.create({ id: "shears" }),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -93,7 +87,7 @@ describe("AutoMovieArchetypeScissors", (): void => {
   test("crosses its halves, so that parting the rings parts the blades", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeScissors.create({ location: LOCATION }),
+        AutoMovieArchetypeScissors.create({}),
       ),
     );
     const reader = requireArchetypeFixture(

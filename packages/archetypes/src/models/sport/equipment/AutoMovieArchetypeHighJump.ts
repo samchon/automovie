@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { HIGH_JUMP_BANDS } from "../../../internal/track-apparatus/HIGH_JUMP_BANDS";
 import { HIGH_JUMP_REFERENCE } from "../../../internal/track-apparatus/HIGH_JUMP_REFERENCE";
 import { HIGH_JUMP_UNITS } from "../../../internal/track-apparatus/HIGH_JUMP_UNITS";
 import { createHighJumpArchetype } from "../../../internal/track-apparatus/createHighJumpArchetype";
-import { HIGH_JUMP_BANDS } from "../../../internal/track-apparatus/HIGH_JUMP_BANDS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the high jump archetype from its recipe. */
+/** The uprights and crossbar of the high jump or the pole vault. */
 export namespace AutoMovieArchetypeHighJump {
   /**
    * The kinds:
@@ -22,10 +22,17 @@ export namespace AutoMovieArchetypeHighJump {
   export type Kind = "highJump" | "poleVault";
 
   /**
+   * What the bar's ends lie on: `supports`, a flat one on each upright, or `pegs` at
+   * the end of an arm from each.
+   */
+  export type Holds = "supports" | "pegs";
+
+  /**
    * The affordance ids:
    *
    * - `bar`: the crossbar's axis, a bar along `+X` facing up.
-   * - `box`: a pole vault's planting box, the socket at the stop board's foot.
+   * - `box`: the planting box, the socket at the stop board's foot; absent without
+   *   one.
    */
   export type Affordance = "bar" | "box";
 
@@ -36,21 +43,21 @@ export namespace AutoMovieArchetypeHighJump {
    * - `length`: the crossbar's, over both end pieces.
    * - `diameter`: the crossbar's round part.
    * - `endLength`, `endWidth`: an end piece, flat at the bar's middle.
-   * - `span`: between the inner sides of a high jump's uprights, or of a pole
-   *   vault's pegs.
+   * - `span`: between the inner sides of the uprights that carry supports, or of the
+   *   pegs.
    * - `above`: the uprights' tops over the bar.
    * - `uprightDiameter`: an upright.
-   * - `supportLength`, `supportWidth`, `supportThickness`: a high jump's support,
-   *   its length toward the other upright.
-   * - `uprightSpan`: between the inner sides of a pole vault's uprights.
-   * - `armDiameter`: a pole vault's arm from an upright to its peg.
+   * - `supportLength`, `supportWidth`, `supportThickness`: a support, its length
+   *   toward the other upright.
+   * - `uprightSpan`: between the inner sides of the uprights whose arms hold pegs.
+   * - `armDiameter`: an arm from an upright to its peg.
    * - `pegDiameter`, `pegLength`: a peg, from its backing toward the landing area.
    * - `pegBacking`: how far the backing stands above the peg.
    * - `baseLength`, `baseWidth`, `baseHeight`: a standard's foot along the run-up,
    *   across it and up.
-   * - `setback`: a pole vault's bar beyond the zero line.
+   * - `setback`: the bar beyond the zero line at the origin; none in a high jump.
    * - `plateThickness`: the box's plates.
-   * - `boxLength`, `boxFloor`, `boxDepth`: a pole vault box's length at runway
+   * - `boxLength`, `boxFloor`, `boxDepth`: the planting box's length at runway
    *   level, its floor's length along its slope and the stop board's foot below
    *   the runway.
    * - `boxWidth`, `boxEnd`, `boxTop`: the box's width at its front, at the stop
@@ -88,11 +95,19 @@ export namespace AutoMovieArchetypeHighJump {
     | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any free dimension the author states.
+   *
+   * An apparatus without a kind is its author's own, such as a school's. The rules do
+   * not bound it, and each size without a reference is then required.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "upright" | "bar" | "end" | "box",
+      string
+    >>>;
     /** Density relative to the unweighted parts of this model. */
     uprightDensity: number;
     /** Density relative to the unweighted parts of this model. */
@@ -100,14 +115,15 @@ export namespace AutoMovieArchetypeHighJump {
     height: number;
     mass: number;
     uprightDiameter: number;
-    plateThickness: number;
-    /** Which apparatus. */
-    kind: Kind;
+    /** Which event's apparatus; its author's own when absent. */
+    kind?: Kind;
+    /** What the bar lies on; the kind's when absent, and `supports` without one. */
+    holds?: Holds;
     /**
-     * Whose sizes: the rules' (`rule`, when absent), or the author's own
-     * (`specimen`), who then states each size that has a band here.
+     * Whether a planting box is sunk in the runway; as the kind has it when absent,
+     * and none without a kind. Its `plateThickness` is then required.
      */
-    sizes?: "rule" | "specimen";
+    box?: boolean;
     /**
      * Energy of a touch that knocks the bar off its supports, joules; the bar
      * stays when absent.
@@ -158,9 +174,6 @@ export namespace AutoMovieArchetypeHighJump {
     return createHighJumpArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ highJump: true, poleVault: true });
-
   /** What each size is where its author says nothing, by kind. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
@@ -174,4 +187,12 @@ export namespace AutoMovieArchetypeHighJump {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HIGH_JUMP_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      highJump: true,
+      poleVault: true,
+    }),
+  } as const;
 }

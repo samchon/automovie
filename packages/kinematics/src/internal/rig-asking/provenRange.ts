@@ -12,12 +12,20 @@ import type { IRelationFinding } from "./IRelationFinding";
  * @returns `null` when none or several coordinates count, when a pair was not tested, or
  *   when the rest value is not in the proven part.
  */
-export function provenRange(rig: IAutoMovieResolvedRig, findings: readonly IRelationFinding[]): AutoMovieKinematicsRigAsking.IWithin | null {
-  const parameters: ReadonlySet<number> = new Set(findings.flatMap(({ box }) => (box === null ? [] : box.parameters)));
+export function provenRange(
+  rig: IAutoMovieResolvedRig,
+  findings: readonly IRelationFinding[],
+): AutoMovieKinematicsRigAsking.IWithin | null {
+  const parameters: ReadonlySet<number> = new Set(
+    findings.flatMap(({ box }) => (box === null ? [] : box.parameters)),
+  );
   if (parameters.size !== 1) return null;
   const [coordinate] = [...parameters] as [number];
   const { rest } = rig.coordinates[coordinate]!;
-  let [widest, narrowest]: [readonly [number, number], readonly [number, number]] = [[rest, rest], [-Infinity, Infinity]];
+  let [widest, narrowest]: [readonly [number, number], readonly [number, number]] = [
+    [rest, rest],
+    [-Infinity, Infinity],
+  ];
   for (const { box, answer } of findings) {
     if (box === null || answer === null) return null;
     // Without a parameter of its own a pair holds everywhere or nowhere.
@@ -36,5 +44,11 @@ export function provenRange(rig: IAutoMovieResolvedRig, findings: readonly IRela
     }
     narrowest = [Math.max(narrowest[0], least), Math.min(narrowest[1], most)];
   }
-  return { coordinate, range: { least: Math.max(widest[0], narrowest[0]), most: Math.min(widest[1], narrowest[1]) } };
+  return {
+    coordinate,
+    range: {
+      least: Math.max(widest[0], narrowest[0]),
+      most: Math.min(widest[1], narrowest[1]),
+    },
+  };
 }

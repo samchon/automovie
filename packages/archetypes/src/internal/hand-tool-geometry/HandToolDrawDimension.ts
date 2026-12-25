@@ -14,9 +14,14 @@
  * - `headHeight`, `headWidth`, `headSpan`: a hammer's head along the shaft,
  *   across it and from its face to the end of its claw or ball, which takes
  *   `peenLength` of it.
+ * - `neckDiameter`: the neck before a hammer's ball.
+ * - `clawGap`, `clawThickness`, `clawDrop`: the slot between the ends of a claw,
+ *   how thick they are and how far they stand below its root.
  * - `shankDiameter`, `tipLength`, `tipThickness`: a screwdriver's shank and the
- *   flat blades of its point.
+ *   flat blades of its point, `tipWidth` and `tipEdge` wide and thick at their end.
  * - `toothDepth`: a saw's teeth within its `bladeWidth`.
+ * - `cheekDiameter`, `cheekSpacing`: the two cheeks that join a saw's grip to its
+ *   blade, and how far apart they meet it.
  * - `wire`, `ring`, `pointLength`: a priming wire's thickness, its ring across
  *   and its sharpened end.
  */
@@ -37,10 +42,18 @@ export type HandToolDrawDimension =
   | "headWidth"
   | "headSpan"
   | "peenLength"
+  | "neckDiameter"
+  | "clawGap"
+  | "clawThickness"
+  | "clawDrop"
   | "shankDiameter"
   | "tipLength"
   | "tipThickness"
+  | "tipWidth"
+  | "tipEdge"
   | "toothDepth"
+  | "cheekDiameter"
+  | "cheekSpacing"
   | "wire"
   | "ring"
   | "pointLength"

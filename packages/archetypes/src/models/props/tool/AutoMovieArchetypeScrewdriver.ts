@@ -1,6 +1,8 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { SCREWDRIVER_COLORS } from "../../../internal/hand-tool-geometry/SCREWDRIVER_COLORS";
 import { createScrewdriverArchetype } from "../../../internal/hand-tool-geometry/createScrewdriverArchetype";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
@@ -37,10 +39,27 @@ export namespace AutoMovieArchetypeScrewdriver {
     | "shankDiameter"
     | "tipLength"
     | "tipThickness"
+    | "tipWidth"
+    | "tipEdge"
     | "gripDiameter"
     | "gripLength"
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "screwdriver" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `shank`: the shank and its point.
+   * - `handle`: the handle.
+   */
+  export type Colored = "shank" | "handle";
+
+  /** The authored colors of a screwdriver whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCREWDRIVER_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "screwdriver" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

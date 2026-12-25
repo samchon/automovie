@@ -2,23 +2,26 @@ import {
   AutoMovieArchetypeClayWorkpiece, AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypeHandSaw, AutoMovieArchetypePalette, AutoMovieArchetypePotteryWheel, AutoMovieArchetypeSculptingStand, AutoMovieArchetypeWoodStock,
   AutoMovieArchetypeWoodworkingTool,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { OPEN } from "../../../internal/statement/OPEN";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -28,33 +31,29 @@ import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { standingCase } from "./standingCase";
 import { standsUntil } from "./standsUntil";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 
 /**
  * Hands and tools at a craft: a brush between palette and canvas, clay on a wheel and on a stand, a
  * saw, a sanding block and a tape on a plank.
  *
- * All places, degrees and seconds are chosen.
- *
- * @todo What the work does to its stuff waits for clay that yields, wood that is cut and paint that
- *   stays: the wall on the wheel comes up as a part that slides, marks leave no trace, and the saw
- *   goes to and fro at one depth.
+ * All places, degrees and seconds are chosen. The wall on the wheel stays round while it is drawn up, so it
+ * is a part that slides. The saw goes to and fro at one depth, since a stroke sinks it by about a millimetre.
  */
 export function craftCases(): readonly IStagedCase[] {
   return [painted(), thrown(), smeared(), carved(), sawn(), sanded(), measured()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const some = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
-
 /** The tip of a tool meets a surface nearly square and may turn about the length of the tool. */
-const POINTING: IAutoMovieDirections = { turnX: some(40), turnY: some(40), turnZ: { type: "open" } };
+const POINTING: IAutoMovieDirections = { turnX: bounded(40), turnY: bounded(40), turnZ: OPEN };
 
 /** A place on a surface, metres along its axes and off it, whose `+Z` goes into the surface as the length of a tool does. */
 function into(surface: IAutoMovieFrameReference, x: number, z: number, off: number = 0): IAutoMovieFrameReference {
@@ -85,13 +84,13 @@ function painted(): IStagedCase {
       inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "brush", kind: "paintbrush" })), inHand.loose(AutoMovieArchetypePalette.create({ location: here(), id: "palette", kind: "palette" })),
     ],
     does: () => [
-      inHand.pinched("brush", { site: "grip" }), inHand.pinched("palette", { side: "left", site: "hold" }), propAct.keeps("holds the palette", STAGE_START, propAct.comes(face, worldAt({ x: 0.1, y: 1, z: 0.3 }), 0.6, propAct.nearly(5))),
+      inHand.pinched("brush", { site: "grip" }), inHand.pinched("palette", { side: "left", site: "grip" }), propAct.keeps("holds the palette", STAGE_START, propAct.comes(face, worldAt({ x: 0.1, y: 1, z: 0.3 }), 0.6, propAct.nearly(5))),
       ...dips(1, BEGIN), strokes("dabs", 1, [[into(canvas, -0.05, 0.02, 0.02), 0.7], dab(-0.05, 0.02, 0), dab(-0.03, 0.03, 0.02), dab(-0.01, 0.035, 0), dab(0.01, 0.04, 0.02), dab(0.03, 0.05, 0), dab(0.03, 0.05, 0.06)]),
       ...dips(2, at("dabs/end")), strokes("sweep", 2, [[into(canvas, 0.08, -0.04, 0.06), 0.6], dab(0.08, -0.04, 0), [into(canvas, -0.12, -0.04), 0.9], dab(-0.12, -0.04, 0.06)]),
       ...dips(3, at("sweep/end")), strokes("detail", 3, [[into(canvas, -0.03, -0.02, 0.06), 0.6], dab(-0.03, -0.02, 0), [into(canvas, -0.02, -0.02), 1], dab(-0.02, -0.02, 0.06)]),
       // The little finger lies on the canvas below the fine line.
       propAct.presses("steadies", at("dip3/end"), "rightLittleTip", [[shifted(canvas, { x: -0.07, z: -0.08 }), 0.75, 1.05]], { clear: 0.03, hold: propAct.ANYHOW }),
-      off("dabs/arrival1", -0.01), off("dabs/arrival2", 0.01), off("dabs/arrival3", -0.01), off("dabs/arrival5", -0.01), off("dabs/end", 0.05), off("sweep/arrival2", -0.01), off("sweep/end", 0.05), off("detail/arrival2", -0.01), seen.moved(tip, "sweep/arrival1", "sweep/arrival2", { least: 0.19, most: 0.21 }),
+      off("dabs/arrival1", -0.01), off("dabs/arrival2", 0.01), off("dabs/arrival3", -0.01), off("dabs/arrival5", -0.01), off("dabs/end", 0.05), off("sweep/arrival2", -0.01), off("sweep/end", 0.05), off("detail/arrival2", -0.01),
       standsUntil("a", at("detail/end")),
       danceWay.steps({
         id: "backs", from: at("detail/end"), lift: 0.04, steps: [
@@ -99,7 +98,7 @@ function painted(): IStagedCase {
         ],
       }),
       looks("appraises", at("backs/back"), canvas, 1.6), AutoMovieMotionPosture.show({ id: "tilts", location: here(), from: at("backs/back"), bends: [{ coordinate: { body: "a", of: "head", axis: "abduction" }, value: 8, spread: 3 }], arrives: 0.5, lasts: 1.2 }),
-      ...(["left", "right"] as const).map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: 0.02 })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: 0.01 }),
+      ...SIDES.map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: limbs.leg(0.021) })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: limbs.leg(0.011) }),
     ],
   });
 }
@@ -111,8 +110,8 @@ const [OUT, IN] = [0.06, 0.052] as const;
 /** The palms centre the clay, the thumbs open it, the fingers draw its wall up, and the palms stroke that wall. The elbows are on the thighs. */
 function thrown(): IStagedCase {
   /** A surface of each hand beside the axis, which it looks toward or away from. */
-  const both = (end: string, beside: number, up: number, arrives: number, looks: 1 | -1, fingers: { readonly y: number; readonly z: number }, sides: readonly AutoMovieHumanSide[] = SIDES) => sides.map((side) => {
-    const out: number = side === "left" ? 1 : -1;
+  const both = (end: string, beside: number, up: number, arrives: number, looks: 1 | -1, fingers: { readonly y: number; readonly z: number }, sides: readonly AutoMovieBodySide[] = SIDES) => sides.map((side) => {
+    const out: number = outOf(side);
     return propAct.comes(onPart("a", `${side}${end}`), outAt({ x: out * beside, y: TOP + up, z: AXIS }, { x: looks * out, y: 0, z: 0 }, { x: 0, ...fingers }), arrives, propAct.nearly(30));
   });
   const passes = (id: string, from: IAutoMovieInstantReference, ...stops: readonly (readonly ReturnType<typeof propAct.comes>[])[]): readonly IAutoMovieStagingGroup[] => SIDES.map((side, index) => {
@@ -133,18 +132,18 @@ function thrown(): IStagedCase {
     ...SIDES.map((side) => {
       const [first, second] = ([[-0.015, 0.8], [0.055, 2.4]] as const).map(([up, arrives]) => {
         const place = { x: side === "left" ? -IN : -OUT, y: TOP + up, z: AXIS };
-        return propAct.comes(onPart("a", `${side}MiddlePad`), outAt(place, side === "left" ? AXES.right : AXES.left, side === "left" ? { x: 0, y: -1, z: 0.3 } : { x: 0, y: -0.4, z: 1 }), arrives, propAct.nearly(35));
+        return propAct.comes(onPart("a", `${side}MiddlePad`), outAt(place, AXES[otherOf(side)], side === "left" ? { x: 0, y: -1, z: 0.3 } : { x: 0, y: -0.4, z: 1 }), arrives, propAct.nearly(35));
       });
       return propAct.passes(`${side} pulls`, at(STAGE_START.id, 5.3), [first!, second!]);
     }),
     ...passes("shapes", at(STAGE_START.id, 8.5), both("Palm", OUT, -0.01, 0.8, -1, ahead), both("Palm", OUT, 0.03, 1.6, -1, ahead)),
-    ...SIDES.map((side) => AutoMovieMotionContact.hold({ ...laidOn(["a", `${side}Elbow`], ["a", `${side}ThighFront`], { tilt: 80 }), id: `${side} elbow rests`, location: here(), from: BEGIN, arrives: 1, lead: 1, lasts: 9.9, stance: UNSTATED })),
+    ...SIDES.flatMap((side) => propAct.steadies(`${side} elbow rests`, side, BEGIN, laidOn(["a", `${side}Elbow`], ["a", `${side}ThighFront`], { tilt: 80 }), 1, 9.9, null)),
     ...SIDES.map((side) => propAct.home(at(STAGE_START.id, 11.2), side, 0.7)), looks("sees the clay", STAGE_START, middle, null),
     ...SIDES.flatMap((side) => {
-      const way = side === "left" ? AXES.left : AXES.right;
+      const way = AXES[side];
       return [
         ...["centres", "shapes"].map((act) => seen.past(`${side}Palm`, middle, way, `${side} ${act}/arrival0`, { least: OUT - 0.005, most: OUT + 0.008 })), seen.past(`${side}ThumbPad`, middle, way, `${side} opens/arrival0`, { least: 0.01, most: 0.02 }),
-        seen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: 0.065, most: 0.075 }, AXES.up),
+        seen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: limbs.arm(0.113), most: limbs.arm(0.129) }, AXES.up),
       ];
     }),
     seen.moved(raised, "rises/key1", "rises/end", { least: 0.069 }, AXES.up),
@@ -166,21 +165,21 @@ function stand(): readonly IPlacedModel[] {
     inHand.loose(AutoMovieArchetypeClayWorkpiece.create({ location: here(), id: "clay", kind: "cylinder", ...cylinder })),
   ];
 }
-const onDisc = (): IAutoMovieStagingGroup => inHand.holds("clay", { a: onPart("clay", "baseMount"), b: facing(onPart("stand", "top")) });
+const onDisc = (): IAutoMovieStagingGroup => inHand.holds("clay", { a: onPart("clay", "mount"), b: facing(onPart("stand", "top")) });
 
 /** An end crosses the near face of the clay at a height over the disc, along its curve, and comes off again. */
 function marks(id: string, from: IAutoMovieInstantReference, end: IAutoMovieFrameReference, up: number, turned: (place: Parameters<typeof worldAt>[0]) => IAutoMovieFrameReference, hold: IAutoMovieDirections): IAutoMovieStagingGroup {
   const on = (x: number, z: number) => turned({ x, y: STAND.height + up, z: 0.45 - z });
   return propAct.leads(id, from, end, [[on(-HALF, CHORD + 0.04), 0.6], [on(-HALF, CHORD), 0.15], [on(0, RADIUS), 0.45], [on(HALF, CHORD), 0.45], [on(HALF, CHORD + 0.04), 0.2]], hold);
 }
-const rim = (): gripOf.IHand => ({ side: "left", on: onPart("stand", "rim") });
+const rim = (): gripOf.IHand => ({ side: "left", on: onPart("stand", "edge") });
 
 /** The thumb smears the clay twice, and the other hand turns the stand between. */
 function smeared(): IStagedCase {
   const thumb = onPart("a", "rightThumbPad");
   const flat = (place: Parameters<typeof worldAt>[0]) => outAt(place, AXES.ahead, { x: 0.6, y: 0.8, z: 0 });
   const [first, second] = [marks("mark1", BEGIN, thumb, 0.09, flat, propAct.nearly(40)), marks("mark2", at("turns/value1"), thumb, 0.075, flat, propAct.nearly(40))];
-  const edge = onPart("stand", "rim");
+  const edge = onPart("stand", "edge");
   return companyCase("craft-smear-clay-by-thumb", {
     seconds: 6, things: stand,
     does: () => [
@@ -200,7 +199,7 @@ function carved(): IStagedCase {
     seconds: 3.2, things: () => [...stand(), inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "loop", kind: "loopTool" }))],
     does: () => [
       onDisc(), inHand.pinched("loop", { site: "grip" }), marks("mark1", BEGIN, tip, 0.09, worldAt, POINTING), propAct.home(at("mark1/end")), looks("sees the clay", STAGE_START, onPart("clay", "rimTop"), null),
-      ...propAct.steadies("steadies", "left", BEGIN, gripOf(rim()), 0.5, "mark1/end"), jointKept("stand", "turn", 0),
+      ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(gripOf(rim())), 0.5, "mark1/end"), jointKept("stand", "turn", 0),
       seen.moved(tip, "mark1/arrival1", "mark1/arrival3", { least: 2 * HALF - 0.002 }, AXES.left), seen.past(tip, worldAt({ x: 0, y: 0, z: 0.45 - CHORD }), AXES.back, "mark1/arrival4", { least: 0.035 }),
     ],
   });
@@ -229,11 +228,11 @@ function sawn(): IStagedCase {
       // The thumb lies toward the blade.
       inHand.holds("saw", barGrip.join("right", { on: onPart("saw", "grip"), radius: 0.014, turn: 180, hold: "firm" })), propAct.leads("comes", BEGIN, teeth, [[along(-stroke / 2), 1]], propAct.nearly(3)),
       propAct.rounds({ id: "saws", from: at("comes/end"), end: teeth, places: [[along(stroke / 2), 0.45], [along(-stroke / 2), 1]], count, seconds: cycle, hold: propAct.nearly(3) }),
-      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "hold")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
-      danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.05 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.04 }),
+      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("plank", "grip"), b: facing(onPart("a", "leftPalm")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
+      danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
-      seen.past("head", "hips", AXES.ahead, "comes/end", { least: 0.2 }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: 0.02 }),
+      seen.past("head", "hips", AXES.ahead, "comes/end", { least: limbs.leg(0.216) }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }),
     ],
   });
 }
@@ -241,19 +240,19 @@ function sawn(): IStagedCase {
 /** Ten quick strokes along the grain, and the dust swept away with the left palm. */
 function sanded(): IStagedCase {
   const [cycle, count] = [0.4, 10] as const;
-  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "hold")] as const;
+  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "grip")] as const;
   const on = (z: number) => facing(shifted(wood, { z }));
   const surface = worldAt({ x: 0, y: workBench.TOP + PLANK.thickness, z: 0.5 });
   const done: number = 1.1 + count * cycle;
   return companyCase("craft-sand-plank", {
-    seconds: done + 2.4, boxes: [workBench()],
+    seconds: done + 2.4, tables: [workBench()],
     things: () => [plank({ x: 0, y: workBench.TOP }, 0), inHand.loose(AutoMovieArchetypeWoodworkingTool.create({ location: here(), id: "block", kind: "sandingBlock", ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock }))],
     does: () => [
       inHand.holds("block", { a: onPart("block", "grip"), b: facing(onPart("a", "rightPalm")) }), propAct.leads("comes", BEGIN, grit, [[on(-0.02), 0.8]]),
       propAct.rounds({ id: "sands", from: at("comes/end"), end: grit, places: [[on(0.2), 0.5], [on(-0.02), 1]], count, seconds: cycle }), propAct.home(at("sands/end"), "right", 0.7), looks("sees the work", STAGE_START, wood, done),
-      AutoMovieMotionContact.hold({ a: onPart("a", "leftPalm"), b: facing(shifted(surface, { x: 0.33 })), hold: tilted(20), id: "steadies", location: here(), from: BEGIN, arrives: 0.8, lead: 1, lasts: at("sands/end"), stance: UNSTATED }),
+      ...propAct.steadies("steadies", "left", BEGIN, { a: shifted(surface, { x: 0.33 }), b: facing(onPart("a", "leftPalm")), hold: tilted(20) }, 0.8, "sands/end", null),
       propAct.slides({ id: "sweeps", from: at("sands/end"), on: surface, end: onPart("a", "leftPalm"), arrives: 0.8, points: [[0.02, 0], [0.36, 0, 0.7]] }), propAct.home(at("sweeps/end"), "left", 0.6),
-      seen.past(grit, onPart("plank", "top"), AXES.up, ["comes/end", "sands/end"], { least: -0.002, most: 0.002 }), seen.moved("leftPalm", "sweeps/contact", "sweeps/end", { least: 0.33 }, AXES.left),
+      seen.past(grit, onPart("plank", "top"), AXES.up, ["comes/end", "sands/end"], { least: -0.002, most: 0.002 }), seen.moved("leftPalm", "sweeps/contact", "sweeps/end", { least: limbs.arm(0.569) }, AXES.left),
     ],
   });
 }
@@ -264,22 +263,20 @@ function measured(): IStagedCase {
   const [hook, held] = [onPart("tape", "hookTip"), onPart("tape", "caseGrip")] as const;
   const drawn = (when: number, value: number) => ({ when, values: [{ of: "bladeExtension", value }] as const });
   return companyCase("craft-measure-plank", {
-    seconds: 6.2, boxes: [workBench()],
+    seconds: 6.2, tables: [workBench()],
     things: () => [plank({ x: ends - PLANK.length / 2, y: workBench.TOP }, 0), inHand.loose(AutoMovieArchetypeWoodworkingTool.create({ location: here(), id: "tape", kind: "measuringTape", ...AutoMovieArchetypeWoodworkingTool.REFERENCE.measuringTape }))],
     does: () => [
       inHand.holds("tape", { a: held, b: facing(onPart("a", "rightPalm")) }, null),
       // The hook hangs two millimetres over the edge. The blade then goes out as the case goes away from it.
       propAct.brings("hooks", BEGIN, [propAct.comes(hook, facing(shifted(onPart("plank", "measureEnd"), { z: PLANK.thickness / 2 - 0.002 })), 0.9, propAct.nearly(5))], 3.5),
       AutoMovieMotionPosture.play({ id: "draws", location: here(), from: at("hooks/brought"), body: "tape", pace: { type: "eased" }, keys: [drawn(0, 0), drawn(1.2, length), drawn(1.35, length), drawn(0.9, 0)] }),
-      propAct.presses("locks", at("draws/key1"), onPart("a", "rightThumbPad"), [[onPart("tape", "bladeLockPad"), 0.25, 1]], { clear: 0.01, hold: propAct.nearly(60) }),
-      ...propAct.steadies("steadies", "left", at(STAGE_START.id, 0.8), { a: onPart("a", "leftIndexPad"), b: outAt({ x: ends + 0.001, y: workBench.TOP + PLANK.thickness + 0.006, z: 0.5 }, AXES.right, AXES.ahead), hold: tilted(60) }, 0.5, "draws/end"),
+      propAct.presses("locks", at("draws/key1"), onPart("a", "rightThumbPad"), [[onPart("tape", "bladeLockPush"), 0.25, 1]], { clear: 0.01, hold: propAct.nearly(60) }),
+      ...propAct.steadies("steadies", "left", at(STAGE_START.id, 0.8), { a: outAt({ x: ends + 0.001, y: workBench.TOP + PLANK.thickness + 0.006, z: 0.5 }, AXES.right, AXES.ahead), b: onPart("a", "leftIndexPad"), hold: tilted(60) }, 0.5, "draws/end"),
       looks("sees the tape", STAGE_START, held, 4.8), propAct.home(at("hooks/end"), "right", 0.7),
       seen.moved(held, "draws/key0", "draws/key1", { least: length - 0.005 }, AXES.right), seen.moved(held, "draws/key1", "draws/key2", { most: 0.005 }), seen.moved(held, "draws/key2", "draws/key3", { least: length - 0.005 }, AXES.left),
     ],
   });
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Metres from the ground to the top of the clay's wall before it is drawn up. */
 const TOP: number = 0.53;

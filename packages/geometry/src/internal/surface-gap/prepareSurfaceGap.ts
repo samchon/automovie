@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import { missGeometry } from "../geometry-result/missGeometry";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
@@ -24,27 +28,44 @@ export function prepareSurfaceGap(
   source: IAutoMovieRigSolid | ISurfaceGapPoints,
 ): IAutoMovieResult<ISurfaceGapBody, IAutoMovieGeometryError, ISurfaceGapBody | null> {
   const errors: IAutoMovieGeometryError[] = [];
-  const tell = (finding: IAutoMovieGeometryError): void => void errors.push(finding);
+  const tell = (finding: IAutoMovieGeometryError): void => void errors.push(
+    finding,
+  );
   const value: ISurfaceGapBody | null = read();
   if (value === null)
     errors.push(missGeometry("mesh", "Nothing here is a surface, so it has no gap from anything.", {
       path: "$input", value: source.kind, expected: "One point, one triangle with an area or a ground with an area at least", fix: "Give the surface that is meant.",
     }));
-  return value !== null && errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return value !== null && errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 
   function read(): ISurfaceGapBody | null {
     if (source.kind === "points") {
       const { parts, radius, disc } = source;
-      const cores: readonly ISeparationCore[] = parts.filter((points) => points.length > 0).map((points) =>
-        disc === null ? prepareSeparationHull(points, radius) : prepareSeparationRound(points, disc.axis, disc.radius, radius));
+      const cores: readonly ISeparationCore[] = parts.filter((points) => points.length > 0).map(
+        (points) =>
+          disc === null
+            ? prepareSeparationHull(points, radius)
+            : prepareSeparationRound(points, disc.axis, disc.radius, radius),
+      );
       return cores.length === 0 ? null : packSurfaceGapParts(cores);
     }
     if (source.kind === "terrain") {
       const drawn = listGroundCorners(source.ground, tell);
-      return drawn && packSurfaceGapTriangles(drawn.corners, { holds: "ground", seeds: new Float64Array(0), floor: drawn.floor, spread: drawn.spread });
+      return drawn &&
+        packSurfaceGapTriangles(drawn.corners, drawn);
     }
-    if (source.kind !== "mesh") return packSurfaceGapParts([prepareSeparationCore(source)]);
+    if (source.kind !== "mesh")
+      return packSurfaceGapParts([prepareSeparationCore(source)]);
     const { corners, holds, seeds } = listMeshCorners(source, tell);
-    return corners.length === 0 ? null : packSurfaceGapTriangles(corners, { holds, seeds, floor: null, spread: 0 });
+    return corners.length === 0
+      ? null
+      : packSurfaceGapTriangles(corners, {
+          holds,
+          seeds,
+          floor: null,
+          spread: 0,
+        });
   }
 }

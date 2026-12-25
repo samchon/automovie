@@ -1,9 +1,7 @@
 import type { AutoMovieViseme } from "@automovie/interface";
 
-import { HUMAN_SPOKEN_VISEMES } from "../../../internal/skin-rig/HUMAN_SPOKEN_VISEMES";
+import { AutoMovieHumanSounds } from "../../../skeleton/rig/AutoMovieHumanSounds";
 
-/** Meta's order, including silence even when the neutral target is empty. */
-export const HUMAN_CAPTURE_VISEMES: readonly AutoMovieViseme[] = [
-  "sil",
-  ...HUMAN_SPOKEN_VISEMES,
-];
+/** Every sound that the rig of a person states, silence among them. */
+export const HUMAN_CAPTURE_VISEMES: readonly AutoMovieViseme[] =
+  Object.keys(AutoMovieHumanSounds) as AutoMovieViseme[];

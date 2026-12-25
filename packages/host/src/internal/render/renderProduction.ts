@@ -52,7 +52,9 @@ export async function renderProduction(
   // Both are recorded beside the control channels. Without a channel the film is
   // rendered alone.
   const hasPasses: boolean = passes.length !== 0;
-  const tracks: AutoMovieHostRender.IOptions["tracks"] = hasPasses ? options.tracks : undefined;
+  const tracks: AutoMovieHostRender.IOptions["tracks"] = hasPasses
+    ? options.tracks
+    : undefined;
   const flow: boolean = hasPasses && options.flow === true;
   if (!hasPasses && options.tracks !== undefined)
     console.error(
@@ -94,7 +96,7 @@ export async function renderProduction(
   const asked: AutoMovieHostRender.ICheckpointRequest | null =
     options.checkpoint;
   const readIdentity: (() => Promise<string>) | undefined =
-    asked === null || asked.identity !== undefined
+    asked === null
       ? undefined
       : createRenderIdentityReader({
           root,
@@ -110,7 +112,7 @@ export async function renderProduction(
     maximumBytes: null,
     maximumDays: null,
   });
-  if (asked !== null) {
+  if (asked !== null && readIdentity !== undefined) {
     const rendererIdentity: string = hashText(
       JSON.stringify([
         options.module,
@@ -120,32 +122,28 @@ export async function renderProduction(
         await sdkIdentity(),
       ]),
     );
-    const identity: string = asked.identity ?? (await readIdentity!());
+    const identity: string = await readIdentity();
     checkpoint = {
       identity,
       rendererIdentity,
       // Each set of inputs keeps its own frames, so an edit starts a new
       // folder and the frames of the former inputs stay whole.
-      directory:
-        readIdentity === undefined
-          ? asked.directory
-          : path.join(
-              asked.directory,
-              hashText(
-                JSON.stringify([
-                  identity,
-                  rendererIdentity,
-                  request.subject,
-                  data,
-                  delivery,
-                  passes,
-                  tracks ?? [],
-                  options.pose ?? null,
-                  options.landmarks ?? [],
-                  flow,
-                ]),
-              ).slice(0, 16),
-            ),
+      directory: path.join(
+        asked.directory,
+        hashText(
+          JSON.stringify([
+            identity,
+            rendererIdentity,
+            request.subject,
+            data,
+            delivery,
+            passes,
+            tracks ?? [],
+            options.pose ?? null,
+            flow,
+          ]),
+        ).slice(0, 16),
+      ),
     };
   }
 
@@ -175,7 +173,7 @@ export async function renderProduction(
             env: props.env,
             // One host serves every session of the render; reuse its
             // prepared skins instead of re-reading them per session.
-            reuseSkinArchives: true,
+            reuseArchives: true,
             sdkIdentity,
           }, slot).then(
             (
@@ -197,9 +195,6 @@ export async function renderProduction(
       passes,
       ...(tracks === undefined ? {} : { tracks }),
       ...(options.pose === undefined ? {} : { pose: options.pose }),
-      ...(options.landmarks === undefined
-        ? {}
-        : { landmarks: options.landmarks }),
       ...(flow ? { flow: true } : {}),
       delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),

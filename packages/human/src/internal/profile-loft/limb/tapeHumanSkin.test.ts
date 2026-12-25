@@ -10,6 +10,16 @@ test("a tape round a circle is its circumference", (): void => {
   near(tapeHumanSkin(() => 100), 200 * Math.PI, 0.01);
 });
 
+test("a tape square to a cylinder reads the same girth from any direction", (): void => {
+  // A neck of 50 mm radius, also where the middle of the tape lies beside the axis.
+  near(tapeHumanSkin(() => 50), 314.159, 0.01);
+  const beside = (direction: number): number => {
+    const angle: number = direction * Math.PI / 180;
+    return 10 * Math.cos(angle) + Math.sqrt(50 ** 2 - (10 * Math.sin(angle)) ** 2);
+  };
+  near(tapeHumanSkin(beside), 314.159, 0.02);
+});
+
 test("a tape follows a bulge and spans a hollow", (): void => {
   const lifted = (height: number) => (direction: number): number =>
     100 + height * Math.exp(-(((direction - 90) / 10) ** 2));

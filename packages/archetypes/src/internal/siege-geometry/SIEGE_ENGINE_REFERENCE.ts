@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
-import { SIEGE_BEAM } from "./SIEGE_BEAM";
 
 type Reference = Readonly<
   Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>
@@ -33,8 +32,9 @@ const HANDLED: Reference = {
  * a beam of 16 ft at al-Tarsusi's six to one, uprights of 12 ft, stones of about
  * 2.5 kg, and a sling of 5/8 in rope, taken for the trebuchet too.
  *
- * No source gives the timbers' sections, the box, the release control, the
- * windlass's height or the pouch; those are authored for these two engines.
+ * Neither source gives the timbers' sections, which `SIEGE_ENGINE_LAWS` states,
+ * the box, the release control, the windlass's height or the pouch; those are
+ * estimated for these two engines.
  */
 export const SIEGE_ENGINE_REFERENCE = {
   trebuchet: {
@@ -48,8 +48,8 @@ export const SIEGE_ENGINE_REFERENCE = {
   },
   mangonel: {
     ...HANDLED,
-    armLength: (SIEGE_BEAM * 6) / 7,
-    shortArm: SIEGE_BEAM / 7,
+    armLength: (16 * AutoMovieArchetypeUnits.FOOT * 6) / 7,
+    shortArm: (16 * AutoMovieArchetypeUnits.FOOT) / 7,
     axleHeight: 12 * AutoMovieArchetypeUnits.FOOT,
     projectile: 2.5,
   },

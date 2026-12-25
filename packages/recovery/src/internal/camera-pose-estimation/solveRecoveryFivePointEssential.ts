@@ -1,5 +1,11 @@
-import { AutoMovieGeometryConstruction, AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieSingularDecomposition } from "@automovie/interface";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 
@@ -26,14 +32,25 @@ export function solveRecoveryFivePointEssential(
   second: readonly Readonly<AutoMovieVector3Tuple>[],
   maxSweeps: number,
 ): number[][] {
-  const rows: number[][] = first.map((a: Readonly<AutoMovieVector3Tuple>, i: number): number[] =>
-    second[i]!.flatMap((b: number): number[] => a.map((value: number): number => b * value)),
+  const rows: number[][] = first.map(
+    (a: Readonly<AutoMovieVector3Tuple>, i: number): number[] =>
+      second[i]!.flatMap((b: number): number[] =>
+        a.map((value: number): number => b * value),
+      ),
   );
-  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(rows, maxSweeps);
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+    rows,
+    maxSweeps,
+  );
   if (factors.numericalRank !== 5) return [];
-  const basis: readonly (readonly number[])[] = factors.rightColumns.slice(5, 9);
+  const basis: readonly (readonly number[])[] = factors.rightColumns.slice(
+    5,
+    9,
+  );
   const equations: number[][] = createEssentialEquations(basis);
-  const reduced: number[][] | null = reduceRows(equations.map((row: number[]): number[] => row.slice()));
+  const reduced: number[][] | null = reduceRows(
+    equations.map((row: number[]): number[] => row.slice()),
+  );
   if (reduced === null) return [];
   // The rows of x²z and x², of y²z and y², and of xyz and xy differ by a factor
   // z in their leading terms, which subtraction removes.
@@ -55,15 +72,29 @@ export function solveRecoveryFivePointEssential(
   const found: number[][] = [];
   for (const z of findRealRoots(determinant)) {
     // The null vector of the three rows at z holds x, y and 1.
-    const lines: AutoMovieVector3Tuple[] = pairs.map((row: number[][]): AutoMovieVector3Tuple =>
-      row.map((powers: number[]): number => powers.reduceRight((sum: number, value: number): number => sum * z + value, 0)) as AutoMovieVector3Tuple,
+    const lines: AutoMovieVector3Tuple[] = pairs.map((
+      row: number[][],
+    ): AutoMovieVector3Tuple =>
+      row.map((powers: number[]): number => powers.reduceRight((
+        sum: number,
+        value: number,
+      ): number => sum * z + value, 0)) as AutoMovieVector3Tuple,
     );
     const { cross, dot } = AutoMovieGeometrySolidVector;
     const crossed: AutoMovieVector3Tuple = [cross(lines[0]!, lines[1]!), cross(lines[1]!, lines[2]!), cross(lines[2]!, lines[0]!)].reduce(
-      (best: AutoMovieVector3Tuple, value: AutoMovieVector3Tuple): AutoMovieVector3Tuple => (dot(value, value) > dot(best, best) ? value : best),
+      (
+        best: AutoMovieVector3Tuple,
+        value: AutoMovieVector3Tuple,
+      ): AutoMovieVector3Tuple => (dot(value, value) > dot(best, best)
+        ? value
+        : best),
     );
     if (crossed[2] === 0) continue;
-    const point: AutoMovieVector3Tuple | null = polish(equations, [crossed[0] / crossed[2], crossed[1] / crossed[2], z]);
+    const point: AutoMovieVector3Tuple | null = polish(equations, [
+      crossed[0] / crossed[2],
+      crossed[1] / crossed[2],
+      z,
+    ]);
     if (point === null) continue;
     const matrix: number[] = basis[0]!.map(
       (value: number, i: number): number => point[0] * value + point[1] * basis[1]![i]! + point[2] * basis[2]![i]! + basis[3]![i]!,
@@ -72,7 +103,11 @@ export function solveRecoveryFivePointEssential(
     const unit: number[] = matrix.map((value: number): number => value / norm);
     const known: boolean = found.some(
       (other: number[]): boolean =>
-        1 - Math.abs(other.reduce((sum: number, value: number, i: number): number => sum + value * unit[i]!, 0)) <= Number.EPSILON * 8,
+        1 - Math.abs(other.reduce((
+          sum: number,
+          value: number,
+          i: number,
+        ): number => sum + value * unit[i]!, 0)) <= Number.EPSILON * 8,
     );
     if (!known) found.push(unit);
   }
@@ -80,8 +115,12 @@ export function solveRecoveryFivePointEssential(
 }
 
 /** The ten cubic equations over the monomials of `MONOMIALS`. */
-function createEssentialEquations(basis: readonly (readonly number[])[]): number[][] {
-  const entry = (row: number, column: number): number[] => basis.map((matrix: readonly number[]): number => matrix[3 * row + column]!);
+function createEssentialEquations(
+  basis: readonly (readonly number[])[],
+): number[][] {
+  const entry = (row: number, column: number): number[] => basis.map(
+    (matrix: readonly number[]): number => matrix[3 * row + column]!,
+  );
   const square: number[][] = [];
   for (let i: number = 0; i < 3; i++)
     for (let j: number = 0; j < 3; j++)
@@ -119,31 +158,64 @@ function createEssentialEquations(basis: readonly (readonly number[])[]): number
 }
 
 /** Newton steps on all equations while they lower the residual. */
-function polish(equations: readonly (readonly number[])[], start: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
+function polish(
+  equations: readonly (readonly number[])[],
+  start: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple | null {
   const { cross, dot } = AutoMovieGeometrySolidVector;
   let point: AutoMovieVector3Tuple = start,
     left: number[] = evaluate(point),
     size: number = Math.hypot(...left);
   function evaluate(at: AutoMovieVector3Tuple): number[] {
-    const values: number[] = MONOMIALS.map(([i, j, k]: readonly [number, number, number]): number => at[0] ** i * at[1] ** j * at[2] ** k);
-    return equations.map((row: readonly number[]): number => row.reduce((sum: number, value: number, m: number): number => sum + value * values[m]!, 0));
+    const values: number[] = MONOMIALS.map(
+      ([i, j, k]: readonly [number, number, number]): number => at[0] ** i * at[1] ** j * at[2] ** k,
+    );
+    return equations.map((row: readonly number[]): number =>
+      row.reduce(
+        (sum: number, value: number, m: number): number => sum + value * values[m]!,
+        0,
+      ),
+    );
   }
   if (!(size < Infinity)) return null;
   for (;;) {
     const slopes: number[][] = [0, 1, 2].map((axis: number): number[] =>
       MONOMIALS.map((powers: readonly [number, number, number]): number => {
         if (powers[axis] === 0) return 0;
-        return powers.reduce((product: number, power: number, k: number): number => product * point[k]! ** (k === axis ? power - 1 : power), powers[axis]!);
+        return powers.reduce(
+          (product: number, power: number, k: number): number => product * point[k]! ** (k === axis ? power - 1 : power),
+          powers[axis]!,
+        );
       }),
     );
     const jacobian: number[][] = slopes.map((slope: number[]): number[] =>
-      equations.map((row: readonly number[]): number => row.reduce((sum: number, value: number, m: number): number => sum + value * slope[m]!, 0)),
+      equations.map((row: readonly number[]): number =>
+        row.reduce(
+          (sum: number, value: number, m: number): number => sum + value * slope[m]!,
+          0,
+        ),
+      ),
     );
     const normal: AutoMovieVector3Tuple[] = jacobian.map(
-      (a: number[]): AutoMovieVector3Tuple => jacobian.map((b: number[]): number => a.reduce((sum: number, value: number, i: number): number => sum + value * b[i]!, 0)) as AutoMovieVector3Tuple,
+      (a: number[]): AutoMovieVector3Tuple => jacobian.map((
+        b: number[],
+      ): number => a.reduce((
+        sum: number,
+        value: number,
+        i: number,
+      ): number => sum + value * b[i]!, 0)) as AutoMovieVector3Tuple,
     );
-    const right: number[] = jacobian.map((a: number[]): number => a.reduce((sum: number, value: number, i: number): number => sum + value * left[i]!, 0));
-    const columns: AutoMovieVector3Tuple[] = [cross(normal[1]!, normal[2]!), cross(normal[2]!, normal[0]!), cross(normal[0]!, normal[1]!)];
+    const right: number[] = jacobian.map((a: number[]): number =>
+      a.reduce(
+        (sum: number, value: number, i: number): number => sum + value * left[i]!,
+        0,
+      ),
+    );
+    const columns: AutoMovieVector3Tuple[] = [
+      cross(normal[1]!, normal[2]!),
+      cross(normal[2]!, normal[0]!),
+      cross(normal[0]!, normal[1]!),
+    ];
     const determinant: number = dot(normal[0]!, columns[0]!);
     const next: AutoMovieVector3Tuple = point.map(
       (value: number, k: number): number => value - (columns[0]![k]! * right[0]! + columns[1]![k]! * right[1]! + columns[2]![k]! * right[2]!) / determinant,
@@ -157,14 +229,27 @@ function polish(equations: readonly (readonly number[])[], start: AutoMovieVecto
   }
   // The entries of the matrix have the size of the point, and the equations are
   // cubic in them. A double root keeps the square root of the rounding.
-  return size <= Math.sqrt(Number.EPSILON) * (1 + dot(point, point)) ** 1.5 ? point : null;
+  return size <= Math.sqrt(Number.EPSILON) * (1 + dot(point, point)) ** 1.5
+    ? point
+    : null;
 }
 
-/** Gauss-Jordan elimination of the first ten columns; null when one has no pivot. */
+/**
+ * Gauss-Jordan elimination of the first ten columns; null when one has no pivot.
+ *
+ * A pivot at rounding is kept, unlike in a linear solve that has to be exact. It
+ * belongs to a solution near infinity, and the others survive it.
+ */
 function reduceRows(rows: number[][]): number[][] | null {
   for (let k: number = 0; k < 10; k++) {
     let pivot: number = k;
-    for (let i: number = k + 1; i < 10; i++) if (Math.abs(rows[i]![k]!) > Math.abs(rows[pivot]![k]!)) pivot = i;
+    for (let i: number = k +
+      1; i < 10; i++)
+      if (
+      Math.abs(rows[i]![k]!) >
+      Math.abs(rows[pivot]![k]!)
+    )
+      pivot = i;
     [rows[k], rows[pivot]] = [rows[pivot]!, rows[k]!];
     const lead: number = rows[k]![k]!;
     if (lead === 0) return null;
@@ -172,10 +257,15 @@ function reduceRows(rows: number[][]): number[][] | null {
     rows.forEach((row: number[], i: number): void => {
       if (i === k) return;
       const factor: number = row[k]!;
-      for (let j: number = k; j < 20; j++) row[j] = row[j]! - factor * rows[k]![j]!;
+      for (let j: number = k; j < 20; j++)
+        row[j] = row[j]! - factor * rows[k]![j]!;
     });
   }
-  return rows.every((row: number[]): boolean => row.every((value: number): boolean => Math.abs(value) < Infinity)) ? rows : null;
+  return rows.every((row: number[]): boolean =>
+    row.every((value: number): boolean => Math.abs(value) < Infinity),
+  )
+    ? rows
+    : null;
 }
 
 /** Real roots of a polynomial with coefficients in increasing power. */
@@ -183,8 +273,12 @@ function findRealRoots(powers: readonly number[]): number[] {
   const { rootsViewPolynomial } = AutoMovieGeometryConstruction;
   const largest: number = Math.max(...powers.map(Math.abs));
   if (!(largest > 0 && largest < Infinity)) return [];
-  const scaled: number[] = powers.map((value: number): number => value / largest);
-  const mirrored: number[] = scaled.map((value: number, i: number): number => (i % 2 === 0 ? value : -value));
+  const scaled: number[] = powers.map(
+    (value: number): number => value / largest,
+  );
+  const mirrored: number[] = scaled.map(
+    (value: number, i: number): number => (i % 2 === 0 ? value : -value),
+  );
   // Roots beyond one are the reciprocals of the reversed polynomial's roots.
   return [scaled, mirrored].flatMap((side: number[], sign: number): number[] =>
     [
@@ -207,7 +301,12 @@ function multiplyTerms(
   const product: number[] = new Array<number>(target.length).fill(0);
   left.forEach((u: readonly [number, number, number], i: number): void =>
     right.forEach((v: readonly [number, number, number], j: number): void => {
-      const at: number = target.findIndex((w: readonly [number, number, number]): boolean => w.every((power: number, k: number): boolean => power === u[k]! + v[k]!));
+      const at: number = target.findIndex(
+        (w: readonly [number, number, number]): boolean =>
+          w.every(
+            (power: number, k: number): boolean => power === u[k]! + v[k]!,
+          ),
+      );
       product[at] = product[at]! + a[i]! * b[j]!;
     }),
   );
@@ -224,8 +323,14 @@ function multiplyPowers(a: readonly number[], b: readonly number[]): number[] {
   return product;
 }
 
-function addPowers(parts: readonly (readonly [readonly number[], number])[]): number[] {
-  const sum: number[] = new Array<number>(Math.max(...parts.map(([values]): number => values.length))).fill(0);
+function addPowers(
+  parts: readonly (readonly [readonly number[], number])[],
+): number[] {
+  const sum: number[] = new Array<number>(Math.max(...parts.map((
+    [values],
+  ): number => values.length))).fill(
+    0,
+  );
   for (const [values, factor] of parts)
     values.forEach((value: number, i: number): void => {
       sum[i] = sum[i]! + factor * value;
@@ -233,7 +338,12 @@ function addPowers(parts: readonly (readonly [readonly number[], number])[]): nu
   return sum;
 }
 
-function minorPowers(a: readonly number[], d: readonly number[], b: readonly number[], c: readonly number[]): number[] {
+function minorPowers(
+  a: readonly number[],
+  d: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+): number[] {
   return addPowers([
     [multiplyPowers(a, d), 1],
     [multiplyPowers(b, c), -1],

@@ -45,6 +45,12 @@ test("respondFilmColor adapts the Planckian white of the stated temperature to t
     true,
     "3200 K is warm and 12000 K cool",
   );
+  const [least, most]: readonly [number, number] = AutoMovieFilmResponse.PLANCKIAN_RANGE;
+  assert.deepEqual(
+    [0, 1e6].map(AutoMovieFilmResponse.autoMoviePlanckianWhite),
+    [least, most].map(AutoMovieFilmResponse.autoMoviePlanckianWhite),
+    "a temperature outside the range takes the nearest bound",
+  );
 });
 
 /**

@@ -1,30 +1,32 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
+import { releaseChannel } from "../rig-ties/releaseChannel";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBreechBlock } from "./declareBreechBlock";
 
 /**
- * A carbine's stock, which slides back along its tube to lengthen the pull, or
- * a pump shotgun's fore-end, which slides back and draws the breech block.
+ * What slides on a gun: its stock, which goes back along its tube to lengthen the
+ * pull and stays where its undrawn lever is let go, or its fore-end, a pump that
+ * goes back and draws the breech block.
  */
 export function declareSlidingAction(
-  kind: "carbine" | "shotgun",
+  slides: "sliding-stock" | "pump",
   breech: ILongGunLockSizesBreech,
-  build: AutoMovieArchetypeLongGun.IBuild,
+  color: string,
 ): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
   const block = declareBreechBlock(
     breech,
-    build.fittingColor,
-    kind === "shotgun" ? "pump" : undefined,
+    color,
+    slides === "pump" ? slides : undefined,
   );
   return {
     parts: block.parts,
     connections: [],
     joints: [
-      kind === "carbine"
+      slides === "sliding-stock"
         ? {
             id: "stock",
             kind: "slider",
@@ -59,5 +61,26 @@ export function declareSlidingAction(
       ...block.joints,
     ],
     sites: [],
+    rig:
+      slides === "sliding-stock"
+        ? {
+            channels: [releaseChannel("stockRelease")],
+            couplings: [
+              {
+                type: "sum",
+                id: "stockCatch",
+                terms: [{ coordinate: { of: "stock" }, factor: 1 }],
+                range: { least: 0, most: 0 },
+                while: [
+                  {
+                    coordinate: { of: "stockRelease" },
+                    range: { least: 0, most: 0 },
+                  },
+                ],
+                at: "engaged",
+              },
+            ],
+          }
+        : { couplings: block.couplings },
   };
 }

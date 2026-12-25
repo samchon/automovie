@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { Bounds } from "./Bounds";
@@ -18,32 +21,6 @@ const SHORTEST: number = 1e-12;
 const NO_PUSH: number = 1e-9;
 
 const COMPONENTS: readonly number[] = [0, 1, 2, 3];
-
-/** The turns that keep a frame on its support. */
-interface IBalancedWay {
-  /** Attitude over the seconds since the begin, for the left of the frame's own one. */
-  readonly curve: IAutoMovieStagedCurve;
-
-  /** Greatest distance to a unit quaternion of the exact turn. */
-  readonly error: number;
-
-  readonly jumps: readonly IPushJump[];
-
-  /** The first second at which nothing pushes, or only straight down, or `null`. */
-  readonly loose: number | null;
-}
-
-/** The turn at one second. */
-interface ITurn {
-  readonly value: readonly number[];
-  readonly rate: readonly number[];
-}
-
-/** One cubic, whose turn is `null` where the push shows none. */
-interface IPart {
-  readonly to: number;
-  readonly ends: readonly [ITurn, ITurn] | null;
-}
 
 /**
  * Write the least turn from up to where the support of a frame pushes, over a progress.
@@ -71,20 +48,35 @@ export function balanceWay(
   fall: number,
   tolerance: number,
 ): IBalancedWay | number {
-  const [first, last]: readonly [number, number] = [progress.times[0]!, progress.times.at(-1)!];
+  const [first, last]: readonly [number, number] = [
+    progress.times[0]!,
+    progress.times.at(-1)!,
+  ];
   const { stretches, jumps } = easePushes(
-    listPushes(way, progress, fall), fall, 2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(tolerance, 1)),
+    listPushes(way, progress, fall),
+    fall,
+    2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(tolerance, 1)),
   );
-  const none: number = NO_PUSH * Math.max(fall, ...stretches.map(({ from, to, bound }) => bound(from, to)[0]));
+  const none: number = NO_PUSH *
+    Math.max(fall, ...stretches.map((
+    { from, to, bound },
+  ) => bound(from, to)[0]));
   const parts: IPart[] = [];
   let error: number = 0;
   let loose: number | null = null;
   for (const stretch of stretches) {
-    const open: (readonly [from: number, to: number])[] = [[stretch.from, stretch.to]];
+    const open: (readonly [from: number, to: number])[] = [
+      [stretch.from, stretch.to],
+    ];
     for (let part = open.pop(); part !== undefined; part = open.pop()) {
       const [from, to] = part;
       const missed: number | null = miss(stretch, from, to);
-      if (missed === null || (missed > tolerance && to - from <= SHORTEST * (last - first))) {
+      if (
+        missed === null ||
+        (missed > tolerance &&
+        to - from <= SHORTEST * (last -
+        first))
+      ) {
         loose ??= from;
         parts.push({ to, ends: null });
       } else if (missed <= tolerance) {
@@ -100,27 +92,50 @@ export function balanceWay(
   return { curve: write(), error, jumps, loose };
 
   /** Greatest error of one cubic, infinite where no bound shows one, or `null` where nothing pushes up at all. */
-  function miss(stretch: IPushStretch, from: number, to: number): number | null {
+  function miss(
+    stretch: IPushStretch,
+    from: number,
+    to: number,
+  ): number | null {
     const sizes: Bounds = stretch.bound(from, to);
-    const [begin, end]: readonly [readonly number[], readonly number[]] = [stretch.read(from).value, stretch.read(to).value];
+    const [begin, end]: readonly [readonly number[], readonly number[]] = [
+      stretch.read(from).value,
+      stretch.read(to).value,
+    ];
     const stray: number = ((to - from) ** 2 / 8) * sizes[2];
     if (Math.max(lift(begin), lift(end)) + 2 * stray <= none) return null;
     const least: number = leastLength(begin, end, stray);
     const upward: number = least + Math.min(begin[1]!, end[1]!) - stray;
     if (least <= 0 || upward <= 0) return Infinity;
     const size: Bounds = chainBounds(
-      [sizes[0], 1 / (2 * least), 1 / (4 * AutoMovieGeometryMath.pow(least, 3)), 3 / (8 * AutoMovieGeometryMath.pow(least, 5)), 15 / (16 * AutoMovieGeometryMath.pow(least, 7))],
+      [
+        sizes[0],
+        1 / (2 * least),
+        1 / (4 * AutoMovieGeometryMath.pow(least, 3)),
+        3 / (8 * AutoMovieGeometryMath.pow(least, 5)),
+        15 / (16 * AutoMovieGeometryMath.pow(least, 7)),
+      ],
       multiplyBounds(sizes, sizes),
     );
     // The three numbers of the push and its size, which stands beside one of them.
-    const plain = sizes.map((one, order) => one + size[order]!) as readonly number[] as Bounds;
+    const plain = sizes.map(
+      (one, order) => one + size[order]!,
+    ) as readonly number[] as Bounds;
     const square: number = 2 * least * upward;
     const root: number = 1 / Math.sqrt(square);
     const unit: Bounds = chainBounds(
-      [root, root / (2 * square), (3 * root) / (4 * square ** 2), (15 * root) / (8 * AutoMovieGeometryMath.pow(square, 3)), (105 * root) / (16 * AutoMovieGeometryMath.pow(square, 4))],
+      [
+        root,
+        root / (2 * square),
+        (3 * root) / (4 * square ** 2),
+        (15 * root) / (8 * AutoMovieGeometryMath.pow(square, 3)),
+        (105 * root) / (16 * AutoMovieGeometryMath.pow(square, 4)),
+      ],
       multiplyBounds(plain, plain),
     );
-    return (AutoMovieGeometryMath.pow(to - from, 4) / 384) * multiplyBounds(plain, unit)[4];
+    return (AutoMovieGeometryMath.pow(to - from, 4) /
+      384) *
+      multiplyBounds(plain, unit)[4];
   }
 
   /** The curve of all parts, with those that show no turn between their neighbours. */
@@ -133,23 +148,48 @@ export function balanceWay(
       const { ends } = parts[index]!;
       if (ends) {
         const [begin, end]: readonly [ITurn, ITurn] = ends;
-        const turned = (one: readonly number[]): readonly number[] => one.map((value) => side * value);
-        append(parts[index]!.to, turned(begin.value), turned(begin.rate), turned(end.value), turned(end.rate));
+        const turned = (one: readonly number[]): readonly number[] => one.map(
+          (value) => side * value,
+        );
+        append(
+          parts[index]!.to,
+          turned(begin.value),
+          turned(begin.rate),
+          turned(end.value),
+          turned(end.rate),
+        );
         before = turned(end.value);
         continue;
       }
-      while (index + 1 < parts.length && parts[index + 1]!.ends === null) ++index;
-      const next: readonly number[] | null = parts[index + 1]?.ends?.[0].value ?? null;
+      while (index + 1 < parts.length && parts[index +
+        1]!.ends === null)
+        ++index;
+      const next: readonly number[] | null = parts[index +
+        1]?.ends?.[0].value ??
+        null;
       const from: readonly number[] = before ?? next ?? [0, 0, 0, 1];
-      if (next && before) side = before.reduce((sum, one, c) => sum + one * next[c]!, 0) < 0 ? -1 : 1;
+      if (next && before)
+        side =
+          before.reduce((sum, one, c) => sum + one * next[c]!, 0) < 0 ? -1 : 1;
       const to: readonly number[] = next ? next.map((one) => side * one) : from;
       const still: readonly number[] = [0, 0, 0, 0];
       append(parts[index]!.to, from, still, to, still);
       before = to;
     }
-    return { kind: "attitude", width: 4, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) };
+    return {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    };
 
-    function append(to: number, begin: readonly number[], leaving: readonly number[], end: readonly number[], coming: readonly number[]): void {
+    function append(
+      to: number,
+      begin: readonly number[],
+      leaving: readonly number[],
+      end: readonly number[],
+      coming: readonly number[],
+    ): void {
       const out: Float64Array = new Float64Array(16);
       for (const c of COMPONENTS)
         AutoMovieGeometryCubicPieceOperations.writeCubicPiece(out, 4 * c, to - times.at(-1)!, begin[c]!, leaving[c]!, end[c]!, coming[c]!);
@@ -157,6 +197,32 @@ export function balanceWay(
       times.push(to);
     }
   }
+}
+
+/** The turns that keep a frame on its support. */
+interface IBalancedWay {
+  /** Attitude over the seconds since the begin, for the left of the frame's own one. */
+  readonly curve: IAutoMovieStagedCurve;
+
+  /** Greatest distance to a unit quaternion of the exact turn. */
+  readonly error: number;
+
+  readonly jumps: readonly IPushJump[];
+
+  /** The first second at which nothing pushes, or only straight down, or `null`. */
+  readonly loose: number | null;
+}
+
+/** The turn at one second. */
+interface ITurn {
+  readonly value: readonly number[];
+  readonly rate: readonly number[];
+}
+
+/** One cubic, whose turn is `null` where the push shows none. */
+interface IPart {
+  readonly to: number;
+  readonly ends: readonly [ITurn, ITurn] | null;
 }
 
 /** The size of a push and its part upward together, without the loss of digits where it goes down. */
@@ -174,9 +240,18 @@ function turnAt(stretch: IPushStretch, second: number): ITurn {
   const [dx, dy, dz]: readonly number[] = rate;
   const size: number = Math.sqrt(x! * x! + y! * y! + z! * z!);
   const plain: readonly number[] = [z!, 0, -x!, lift(value)];
-  const plainRate: readonly number[] = [dz!, 0, -dx!, (x! * dx! + y! * dy! + z! * dz!) / size + dy!];
+  const plainRate: readonly number[] = [
+    dz!,
+    0,
+    -dx!,
+    (x! * dx! + y! * dy! + z! * dz!) / size + dy!,
+  ];
   const square: number = plain.reduce((sum, one) => sum + one * one, 0);
   const root: number = 1 / Math.sqrt(square);
-  const growth: number = plain.reduce((sum, one, c) => sum + one * plainRate[c]!, 0) / square;
-  return { value: plain.map((one) => root * one), rate: plain.map((one, c) => root * (plainRate[c]! - growth * one)) };
+  const growth: number = plain.reduce((sum, one, c) => sum + one * plainRate[c]!, 0) /
+    square;
+  return {
+    value: plain.map((one) => root * one),
+    rate: plain.map((one, c) => root * (plainRate[c]! - growth * one)),
+  };
 }

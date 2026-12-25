@@ -4,4 +4,6 @@
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the sum of its two factors for a deeper lip, times the 0.88 it weighs them by
  */
-export const HUMAN_LIP_EXTINCTION: readonly [number, number, number] = [0.986, 1.417, 1.162];
+export const HUMAN_LIP_EXTINCTION: readonly [number, number, number] = [
+  0.986, 1.417, 1.162,
+];

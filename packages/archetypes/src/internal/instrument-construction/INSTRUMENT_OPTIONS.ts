@@ -1,26 +1,35 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { GUITAR_LAWS } from "./GUITAR_LAWS";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 
 const lengthLimit: IAutoMovieModelLimit<never> = {
-  unit: "m", minimum: 0, open: "minimum", maximum: null, required: true,
-  source: "Positive linear dimensions of the authored instrument.",
+  unit: "m",
+  minimum: 0,
+  open: "minimum",
+  maximum: null,
+  required: true,
+  source: "Positive linear dimensions of the instrument.",
 };
 
 const massLimit: IAutoMovieModelLimit<never> = {
-  unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true,
-  source: "Positive total mass of the authored instrument.",
+  unit: "kg",
+  minimum: 0,
+  open: "minimum",
+  maximum: null,
+  required: true,
+  source: "Positive total mass of the instrument.",
 };
 
 type Dimension = AutoMovieArchetypeInstrument.Dimension;
 
 interface IInstrumentOption {
-  bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  bands: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>;
   limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<never>>>>;
   laws?: IAutoMovieModelOption<Dimension>["laws"];
 }
@@ -29,16 +38,26 @@ export const INSTRUMENT_OPTIONS: Readonly<Record<AutoMovieArchetypeInstrument.Ki
   uprightPiano: {
     bands: INSTRUMENT_BANDS.uprightPiano,
     limits: {
-      width: lengthLimit, height: lengthLimit, depth: lengthLimit, mass: massLimit,
-      keyHeight: lengthLimit, octave: lengthLimit, keyLength: lengthLimit,
-      blackLength: lengthLimit, dip: lengthLimit, blackRise: lengthLimit,
+      width: lengthLimit,
+      height: lengthLimit,
+      depth: lengthLimit,
+      mass: massLimit,
+      keyHeight: lengthLimit,
+      octave: lengthLimit,
+      keyLength: lengthLimit,
+      blackLength: lengthLimit,
+      dip: lengthLimit,
+      blackRise: lengthLimit,
     },
   },
   guitar: {
     bands: INSTRUMENT_BANDS.guitar,
     limits: {
-      bodyLength: lengthLimit, bodyWidth: lengthLimit, bodyDepth: lengthLimit,
-      neckThickness: lengthLimit, mass: massLimit,
+      bodyLength: lengthLimit,
+      bodyWidth: lengthLimit,
+      bodyDepth: lengthLimit,
+      neckThickness: lengthLimit,
+      mass: massLimit,
     },
     laws: GUITAR_LAWS,
   },

@@ -4,15 +4,11 @@ import type {
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import type * as Render from "@automovie/render";
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
 
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
 import { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
-import { parseJsonFile } from "../file/parseJsonFile";
 import { describeCliFinding } from "../text/describeCliFinding";
 import { formatCount } from "../text/formatCount";
 import type { IRenderCommandOptions } from "./IRenderCommandOptions";
@@ -29,7 +25,7 @@ export async function runRenderCommand(
     props.root,
     "@automovie/render",
   );
-  const { landmarks, ...options }: IRenderCommandOptions = readRenderOptions(
+  const options: IRenderCommandOptions = readRenderOptions(
     render.AutoMovieRenderCapture.readArguments(props.args),
     render.AutoMovieRenderInspectionKeys,
   );
@@ -39,12 +35,12 @@ export async function runRenderCommand(
     ? request.passes
     : [];
   if (
-    (options.request.has("pose") || landmarks !== undefined) &&
+    options.request.has("pose") &&
     options.draft === undefined &&
     !requestedPasses.includes("pose")
   )
     throw new Error(
-      "Render --pose and --landmarks state what the pose pass draws and need --passes with pose",
+      "Render --pose states what the pose pass draws and needs --passes with pose",
     );
   const observe: (activity: Render.IAutoMovieRenderDrawActivity) => void =
     createRenderProgressObserver(
@@ -65,9 +61,6 @@ export async function runRenderCommand(
         ...(request.inspection.settings.pose === undefined
           ? {}
           : { pose: request.inspection.settings.pose }),
-        ...(landmarks === undefined
-          ? {}
-          : { landmarks: await readLandmarks(props.root, landmarks) }),
       },
       observe,
     });
@@ -111,18 +104,4 @@ export async function runRenderCommand(
         : `controls ${outcome.passes.join(",")} in ${result.controls}\n`),
   );
   return 0;
-}
-
-/** Read the list of bound points. The renderer checks each point it draws. */
-async function readLandmarks(
-  root: string,
-  file: string,
-): Promise<readonly IAutoMovieWholeBodyLandmark[]> {
-  const value: unknown = parseJsonFile(
-    await fs.readFile(path.resolve(root, file), "utf8"),
-    file,
-  );
-  if (!Array.isArray(value))
-    throw new Error(`Render --landmarks ${file} holds no list of points`);
-  return value;
 }

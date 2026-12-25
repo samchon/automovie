@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
-import type { IAutoMovieAssertWorldPlacements, IAutoMovieGroundQueryPoint, IAutoMovieModel, IAutoMovieVector3, IAutoMovieWorldBlock, IAutoMovieWorldGroundSample, IAutoMovieWorldHeightfield, IAutoMovieWorldLandmark, IAutoMovieWorldRamp, IAutoMovieWorldRoute, IAutoMovieWorldSurface } from "@automovie/interface";
+import { nclose, throwsError } from "@automovie/config";
+import type { IAutoMovieGroundQueryPoint, IAutoMovieWorldGroundSample, IAutoMovieWorldHeightfield, IAutoMovieWorldRamp, IAutoMovieWorldSurface } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryWorld } from "./AutoMovieGeometryWorld";
 
@@ -138,284 +138,6 @@ test("world heightfield construction bakes a callback into a complete lattice", 
   assert.deepEqual(refusedLattice.errors.map(({ path }) => path), ["$input.spacing.x", "$input.rows"]);
 });
 
-describe("AutoMovieGeometryWorld.assertPlacements", (): void => {
-  /** A typed model reference for validation, which consumes only the box bounds. */
-  const model: IAutoMovieModel = {
-    id: "mass",
-    name: null,
-    origin: "generated",
-    parts: [],
-    skeleton: null,
-    body: null,
-    materials: [],
-    asset: null,
-  };
-
-  /** A static occupied box with explicit world-space corners. */
-  function box(
-    id: string,
-    min: IAutoMovieVector3,
-    max: IAutoMovieVector3,
-  ): IAutoMovieWorldBlock {
-    return {
-      id,
-      kind: "building",
-      model,
-      node: {
-        id,
-        model: model.id,
-        transform: {
-          translation: {
-            x: (min.x + max.x) / 2,
-            y: (min.y + max.y) / 2,
-            z: (min.z + max.z) / 2,
-          },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        motion: null,
-        pose: null,
-      },
-      bounds: { min, max },
-    };
-  }
-
-  /** A flat, square support centered at (3, 3) in the world XZ plane. */
-  function surface(
-    id: string,
-    half: number,
-    height: number,
-  ): IAutoMovieWorldSurface {
-    return {
-      id,
-      polygon: [
-        { x: 3 - half, z: 3 - half },
-        { x: 3 + half, z: 3 - half },
-        { x: 3 + half, z: 3 + half },
-        { x: 3 - half, z: 3 + half },
-      ],
-      height: { kind: "constant", value: height },
-      walkable: true,
-    };
-  }
-
-  /**
-   * World placement checks the support of box bases, route clearance, and
-   * landmark access through either walkable terrain or a route.
-   *
-   * Scenarios:
-   *
-   * 1. A flat ground and a raised platform support the corresponding bases.
-   * 2. A landmark on a ground edge and a landmark on a route each pass.
-   * 3. Overlap, overhang, a float, widened route obstruction and an unreachable
-   *    landmark each produce their own refusal.
-   */
-  test("world placement checks the support of box bases, route clearance, and landmark access through either walkable terrain or a route", (): void => {
-    const a: IAutoMovieWorldBlock = box(
-      "house",
-      { x: 2, y: 0, z: 2 },
-      { x: 4, y: 2, z: 4 },
-    );
-    const b: IAutoMovieWorldBlock = box(
-      "wall",
-      { x: 6, y: 0, z: 2 },
-      { x: 7, y: 2, z: 4 },
-    );
-    const elevated: IAutoMovieWorldBlock = box(
-      "deck-house",
-      { x: 2, y: 1, z: 2 },
-      { x: 4, y: 3, z: 4 },
-    );
-    const ground: IAutoMovieWorldSurface = surface("ground", 8, 0);
-    const platform: IAutoMovieWorldSurface = surface("platform", 2, 1);
-    const road: IAutoMovieWorldRoute = {
-      id: "road",
-      waypoints: [
-        { x: 0, z: 0 },
-        { x: 3, z: 0 },
-        { x: 8, z: 0 },
-      ],
-      width: 2,
-    };
-    const mark: IAutoMovieWorldLandmark = {
-      id: "square",
-      position: { x: 3, y: 0, z: 3 },
-      radius: 0,
-      meaning: "A point claimed by ground or a route.",
-    };
-    const empty: IAutoMovieAssertWorldPlacements.IInput = {
-      blocks: [],
-      surfaces: [],
-      routes: [],
-      landmarks: [],
-    };
-    AutoMovieGeometryWorld.assertPlacements({
-      blocks: [a, b],
-      surfaces: [ground],
-      routes: [road],
-      landmarks: [mark],
-    });
-    AutoMovieGeometryWorld.assertPlacements({
-      ...empty,
-      blocks: [elevated],
-      surfaces: [ground, platform],
-    });
-    AutoMovieGeometryWorld.assertPlacements({
-      ...empty,
-      surfaces: [ground],
-      landmarks: [{ ...mark, position: { x: 11, y: 0, z: 3 } }],
-    });
-    AutoMovieGeometryWorld.assertPlacements({
-      ...empty,
-      routes: [road],
-      landmarks: [{ ...mark, position: { x: 3, y: 0, z: 0 } }],
-    });
-
-    const rejected: readonly [IAutoMovieAssertWorldPlacements.IInput, string][] =
-      [
-        [
-          { ...empty, blocks: [a, { ...a, id: "overlap" }], surfaces: [ground] },
-          "overlap",
-        ],
-        [
-          { ...empty, blocks: [a], surfaces: [surface("tiny", 0.5, 0)] },
-          "floats or lacks a supporting surface",
-        ],
-        [
-          { ...empty, blocks: [elevated], surfaces: [ground] },
-          "floats or lacks a supporting surface",
-        ],
-        [
-          {
-            ...empty,
-            blocks: [a],
-            surfaces: [ground],
-            routes: [
-              {
-                ...road,
-                waypoints: [
-                  { x: 0, z: 1.25 },
-                  { x: 8, z: 1.25 },
-                ],
-              },
-            ],
-          },
-          "is blocked by",
-        ],
-        [
-          {
-            ...empty,
-            blocks: [a],
-            surfaces: [ground],
-            routes: [
-              {
-                ...road,
-                waypoints: [
-                  { x: 0, z: 0 },
-                  { x: 1, z: 1 },
-                ],
-              },
-            ],
-          },
-          "is blocked by",
-        ],
-        [{ ...empty, landmarks: [mark] }, "is unreachable from walkable terrain"],
-      ];
-    for (const [input, error] of rejected)
-      assert.ok(throwsError(() => AutoMovieGeometryWorld.assertPlacements(input), error), `the invalid placement ${input.blocks[0]?.id ?? input.landmarks[0]?.id} ${error}`);
-  });
-});
-
-describe("AutoMovieGeometryWorld.block", (): void => {
-  /**
-   * A grounded block supplies exact occupied bounds and a matching placed box.
-   *
-   * Scenarios:
-   *
-   * 1. Width, height and depth determine the model, center and all six bounds.
-   * 2. Zero size, collapsed float geometry or invalid color refuses.
-   * 3. The box bounds agree with the translated shape even when its represented
-   *    center and top round. A center that lands on an exterior face or moves the
-   *    bottom beyond contact precision refuses.
-   * 4. A decimal base remains admissible when rounding moves it only one ulp.
-   */
-  test("A grounded block supplies exact occupied bounds and a matching placed box", (): void => {
-    const input: IAutoMovieWorldBlock.IInput = {
-      id: "house",
-      kind: "building",
-      base: { x: 8, y: 1, z: 8 },
-      size: { x: 3, y: 4, z: 5 },
-      color: "#665544",
-    };
-    const block: IAutoMovieWorldBlock = AutoMovieGeometryWorld.block(input);
-    const part: IAutoMovieWorldBlock["model"]["parts"][number] | undefined =
-      block.model.parts[0];
-    const geometry:
-      | IAutoMovieWorldBlock["model"]["parts"][number]["geometry"]
-      | undefined = part?.geometry;
-    assert.ok(block.model.parts.length === 1 &&
-        block.model.skeleton === null &&
-        block.model.materials.length === 1 &&
-        part?.material === block.model.materials[0]!.id &&
-        geometry?.type === "primitive" &&
-        geometry.shape.type === "box" &&
-        nclose(geometry.shape.width, 3, 0) &&
-        nclose(geometry.shape.height, 4, 0) &&
-        nclose(geometry.shape.depth, 5, 0), "one skeletonless box has the authored dimensions");
-    assert.ok(block.id === "house" &&
-        block.node.id === "house" &&
-        block.node.model === block.model.id &&
-        block.model.id.endsWith(":house") &&
-        vclose(block.node.transform.translation, { x: 8, y: 3, z: 8 }, 0) &&
-        vclose(block.bounds.min, { x: 6.5, y: 1, z: 5.5 }, 0) &&
-        vclose(block.bounds.max, { x: 9.5, y: 5, z: 10.5 }, 0), "the node links its model and the occupied bounds start at the base");
-    const highBase: number = 2 ** 53;
-    const high: IAutoMovieWorldBlock = AutoMovieGeometryWorld.block({
-      ...input,
-      base: { ...input.base, y: highBase },
-      size: { ...input.size, y: 6 },
-    });
-    // A 3 m half-height puts the represented center at base + 4. Moving
-    // 3 m either way from there rounds to base and base + 8 respectively.
-    assert.ok(nclose(high.node.transform.translation.y, highBase + 4, 0) &&
-        nclose(high.bounds.min.y, highBase, 0) &&
-        nclose(high.bounds.max.y, highBase + 8, 0), "the upper envelope follows the actual high box translation");
-    const decimal: IAutoMovieWorldBlock = AutoMovieGeometryWorld.block({
-      ...input,
-      base: { ...input.base, y: 0.3 },
-      size: { ...input.size, y: 0.2 },
-    });
-    assert.ok(nclose(decimal.node.transform.translation.y, 0.4, 0) &&
-        nclose(decimal.bounds.min.y, 0.3 + 2 ** -54, 0) &&
-        nclose(decimal.bounds.max.y, 0.5, 0), "decimal rounding keeps the box grounded within contact precision");
-
-    const invalid: readonly [Partial<IAutoMovieWorldBlock.IInput>, string][] = [
-      [{ size: { x: 0, y: 4, z: 5 } }, "size.x must be positive"],
-      [
-        { base: { x: 2 ** 54, y: 1, z: 8 }, size: { x: 1, y: 4, z: 5 } },
-        "representable positive distance",
-      ],
-      [
-        { base: { ...input.base, y: highBase }, size: { ...input.size, y: 2 } },
-        "representable center",
-      ],
-      [
-        {
-          base: { ...input.base, y: highBase + 2 },
-          size: { ...input.size, y: 6 },
-        },
-        "bottom within",
-      ],
-      [{ color: "white" }, "color must be #RRGGBB"],
-    ];
-    for (const [fields, message] of invalid)
-      assert.ok(throwsError(
-          () => AutoMovieGeometryWorld.block({ ...input, ...fields }),
-          message,
-        ), message);
-  });
-});
-
 describe("AutoMovieGeometryWorld.ramp", (): void => {
   /**
    * A ramp's rectangular footprint and plane come from its authored centerline.
@@ -529,13 +251,13 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
   }
 
   /**
-   * Prepared world readers sample height rules and select ground in authored order.
+   * Prepared world readers sample height rules and select the ground from the height that asks.
    *
    * Scenarios:
    *
    * 1. An offset lattice interpolates on both axes and clamps at the edges.
    * 2. Constant, plane, and incomplete heightfield records return known heights.
-   * 3. Ground selection retains declaration order, edges, corners and absence.
+   * 3. Ground selection takes the topmost surface below the asker, edges, corners and absence.
    * 4. A rounded sample position reads its own height, and the intervals on either
    *    side interpolate over their represented widths.
    * 5. Cancellation at a large offset can misidentify a cell. Opposite finite
@@ -543,7 +265,7 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
    * 6. Ground hits pair height and the selected cell's normal at overlap, lattice
    *    seams, clamped axes, and rounded sample positions.
    */
-  test("prepared world readers sample height rules and select ground in authored order", (): void => {
+  test("prepared world readers sample height rules and select the ground from the height that asks", (): void => {
     const flat: IAutoMovieWorldSurface = {
       id: "floor",
       polygon: [
@@ -732,9 +454,10 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
       typeof AutoMovieGeometryWorld.prepareGroundHeight
     > = AutoMovieGeometryWorld.prepareGroundHeight(stepFirst);
     const origin: IAutoMovieGroundQueryPoint = { x: 0, z: 0 };
-    assert.ok(stepFirstSurface(origin) === step &&
-        flatFirstSurface(origin) === flat &&
-        nclose(stepFirstHeight(origin) ?? NaN, 1.5, 0), "the first declared containing surface supplies the height");
+    const lower: IAutoMovieGroundQueryPoint = { ...origin, below: 2 };
+    for (const surface of [stepFirstSurface, flatFirstSurface])
+      assert.ok(surface(origin) === flat && surface(lower) === step, "the order of the surfaces decides nothing");
+    assert.ok(stepFirstHeight(origin) === 2.5 && stepFirstHeight(lower) === 1.5, "the surface below the asker supplies the height");
     const stepOnly: readonly IAutoMovieWorldSurface[] = [step];
     const stepSurface: ReturnType<
       typeof AutoMovieGeometryWorld.prepareGroundSurface
@@ -754,7 +477,10 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
 
     checkHits(
       [step, ramp],
-      [["first surface at an overlapping edge", { x: 2, z: 2 }, 1.5, 0, 0]],
+      [
+        ["topmost surface at an overlapping edge", { x: 2, z: 2 }, 2, 0, 0.5],
+        ["surface below the asker at the same edge", { x: 2, z: 2, below: 1.6 }, 1.5, 0, 0],
+      ],
     );
     checkHits(
       [ramp, step],

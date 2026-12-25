@@ -1,6 +1,12 @@
-import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { carrySurfaceConstructionSplitEdge } from "../construction-split/carrySurfaceConstructionSplitEdge";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { SOLID_JOIN_CONTINUITY } from "../solid-join/SOLID_JOIN_CONTINUITY";
@@ -21,9 +27,6 @@ import { carrySolidBlendRailSplice } from "./carrySolidBlendRailSplice";
 import { carrySolidBlendRailSplice1 } from "./carrySolidBlendRailSplice1";
 import { carrySolidBlendRailTransverse } from "./carrySolidBlendRailTransverse";
 import { prepareBlendRailChart } from "./prepareBlendRailChart";
-import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
-import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Evaluate both registered curves on their owning surfaces. Where the kept

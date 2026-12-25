@@ -7,20 +7,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
-import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
+import { streamsOf } from "../vessel-contents/streamsOf";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import { SHOWER_BUILD } from "./SHOWER_BUILD";
 import { drawSanitary } from "./drawSanitary";
-
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-
-/**
- * The valve handle's turn from closed to full hot, degrees.
- *
- * @reference Newport Brass, installation instructions NWP-1-684,
- *   https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf: the
- *   cartridge stem's turn of about 150 degrees.
- */
-const TURN: number = 150;
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A front-entry transfer shower with a threshold, a drained floor, a wall seat,
@@ -30,6 +21,9 @@ export function createShowerArchetype(
   params: AutoMovieArchetypeShower.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShower.Affordance, Dimension> {
+  const { stream, build, ...measures } = params;
+  const { threads, ring } = { ...SHOWER_BUILD, ...build };
+  const colors = { ...SANITARY_COLORS, ...params.colors };
   const interior = quantity<Dimension>("interior");
   const wall = quantity<Dimension>("wall");
   const threshold = quantity<Dimension>("threshold");
@@ -47,12 +41,30 @@ export function createShowerArchetype(
   const headX = sum(side, quantity<Dimension>("sprayReach"));
   const headY = sum(threshold, quantity<Dimension>("sprayHeight"));
   const armY = sum(sum(headY, headThickness), armRadius);
+  // One thread of water from each hole of the ring in the head's face.
+  const water =
+    stream === undefined
+      ? null
+      : streamsOf<Dimension>({
+          ...stream,
+          id: "water",
+          at: Array.from({ length: threads }, (_, hole) => {
+            const angle: number = (2 * Math.PI * hole) / threads;
+            const radius = scaled(ring, quantity<Dimension>("headRadius"));
+            return {
+              part: "head",
+              align: { y: "min" as const },
+              offset: { x: scaled(Math.cos(angle), radius), z: scaled(Math.sin(angle), radius) },
+              turn: { x: 180 },
+            };
+          }),
+        });
   return {
     type: "model",
     id: params.id ?? "shower",
     location: params.location,
     name: "transfer shower",
-    draw: drawSanitary("shower", { valveTurn: TURN, ...params }, seed),
+    draw: drawSanitary("shower", { valveTurn: TURN, ...measures }, seed),
     relations: [
       { type: "on", things: ["valve", "arm"], of: "wall-right" },
       { type: "on", things: ["drain"], of: "tray" },
@@ -72,22 +84,22 @@ export function createShowerArchetype(
           height: threshold,
           depth: sum(interior, wall),
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "wall-back",
         shape: { type: "box", width: outer, height: rise, depth: wall },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "wall-left",
         shape: { type: "box", width: wall, height: rise, depth: interior },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "wall-right",
         shape: { type: "box", width: wall, height: rise, depth: interior },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "seat",
@@ -97,7 +109,7 @@ export function createShowerArchetype(
           height: quantity<Dimension>("seatThickness"),
           depth: run,
         },
-        color: "#d8d4cc",
+        color: colors.seat,
       },
       {
         id: "valve",
@@ -114,7 +126,7 @@ export function createShowerArchetype(
             },
           },
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "arm",
@@ -124,7 +136,7 @@ export function createShowerArchetype(
           from: { part: null, offset: { x: side, y: armY, z: knob } },
           to: { part: null, offset: { x: headX, y: armY, z: knob } },
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "head",
@@ -133,7 +145,7 @@ export function createShowerArchetype(
           radius: quantity<Dimension>("headRadius"),
           height: headThickness,
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "drain",
@@ -142,8 +154,9 @@ export function createShowerArchetype(
           radius: quantity<Dimension>("drainRadius"),
           height: quantity<Dimension>("drainRise"),
         },
-        color: CHROME,
+        color: colors.fittings,
       },
+      ...(water?.parts ?? []),
     ],
     connections: [
       {
@@ -181,25 +194,26 @@ export function createShowerArchetype(
         },
         child: { part: "seat", align: { x: "max", y: "max", z: "min" } },
       },
+      ...(water?.connections ?? []),
     ],
+    ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
     joints: [
       {
         id: "control",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
         at: {
           part: null,
           offset: { x: side, y: controlY, z: knob },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: ["valve"],
-        grip: "power",
         travel: quantity<Dimension>("valveTurn"),
       },
     ],
     sites: touching([
       {
-        id: "tray",
-        kind: "surface",
+        id: "top",
         at: {
           part: "tray",
           align: { y: "max", z: "max" },
@@ -210,13 +224,11 @@ export function createShowerArchetype(
       },
       {
         id: "threshold",
-        kind: "ledge",
         at: { part: "tray", align: { y: "max", z: "max" } },
         length: interior,
       },
       {
         id: "entry",
-        kind: "aperture",
         at: {
           part: "tray",
           align: { y: "max", z: "max" },
@@ -225,9 +237,8 @@ export function createShowerArchetype(
         width: interior,
         height: rise,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "seat",
           align: { x: "min", y: "max" },
@@ -235,10 +246,9 @@ export function createShowerArchetype(
         },
         width: run,
         depth: seatDepth,
-      },
+      }),
       {
         id: "spray",
-        kind: "socket",
         at: {
           part: "head",
           align: { y: "min" },
@@ -253,3 +263,14 @@ export function createShowerArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+/**
+ * The valve handle's turn from closed to full hot, degrees.
+ *
+ * @reference Newport Brass, installation instructions NWP-1-684,
+ *   https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf: the
+ *   cartridge stem's turn of about 150 degrees.
+ */
+const TURN: number = 150;

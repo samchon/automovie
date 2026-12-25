@@ -1,21 +1,23 @@
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { handShown } from "./handShown";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -57,7 +59,7 @@ function round(name: string, { signs, reacts = false, onPalm = false }: IRound):
   const cycle: number = 0.5;
   /** A palm before the own chest, metres to the left, up from the chest and ahead, whose thumb looks up. */
   const before = (person: string, up: number) => outAt({ x: -0.1, y: up, z: 0.36 }, AXES.left, AXES.ahead, held(onPart(person, "chest"), STAGE_START));
-  const palm = (person: string, side: AutoMovieHumanSide = "right") => onPart(person, `${side}Palm`);
+  const palm = (person: string, side: AutoMovieBodySide = "right") => onPart(person, `${side}Palm`);
   const [first, second] = PEOPLE.map((person) => propAct.comes(palm(person), before(person, UP), raises, STEADY));
   const [low, ...others] = [[DOWN, 0.5], [UP, 1]].flatMap(([up, share]) => PEOPLE.map((person): AutoMovieMotionReach.IRepeat["places"][number] => ({ end: palm(person), target: before(person, up!), hold: STEADY, share: share!, sets: share === 1 ? null : 1 })));
   const [bend, ...bends] = PEOPLE.flatMap((person, index) => digitBends(person, "right", SIGNS[signs[index]!].shape));
@@ -73,10 +75,10 @@ function round(name: string, { signs, reacts = false, onPalm = false }: IRound):
       // The palm that is beaten lies under the lowest place of the fist.
       ...(onPalm ? [
         propAct.brings("offers", BEGIN, [propAct.comes(palm("a", "left"), outAt({ x: -0.06, y: DOWN - 0.055, z: 0.36 }, AXES.up, { x: -1, y: 0, z: 0.4 }, held(onPart("a", "chest"), STAGE_START)), raises, STEADY)], at("plays/thrown")), propAct.home(at("offers/end"), "left"),
-        seen.apart(palm("a"), palm("a", "left"), "low", { most: 0.07 }),
+        seen.apart(palm("a"), palm("a", "left"), "low", { most: limbs.metre(0.07) }),
       ] : []),
       { ...after("low", at("raise/end"), 2.5 * cycle), location: here() },
-      seen.moved(palm("a"), "raise/end", "low", { least: 0.08 }, AXES.down), seen.moved(palm("b"), "raise/end", "low", { least: 0.08 }, AXES.down),
+      seen.moved(palm("a"), "raise/end", "low", { least: limbs.metre(0.08) }, AXES.down), seen.moved(palm("b"), "raise/end", "low", { least: limbs.metre(0.08, "b") }, AXES.down),
       ...PEOPLE.flatMap((person, index) => FINGERS_SHOWN.flatMap((finger) => [
         bent(person, finger, "low", { least: 60 }), ...["shown", "leaves"].map((when) => bent(person, finger, `plays/${when}`, SIGNS[signs[index]!].straight.some((one) => one === finger) ? { most: 15 } : { least: 60 })),
       ])),
@@ -101,7 +103,6 @@ function shows(person: string, channels: readonly [string, ...string[]]): IAutoM
   });
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const FINGERS_SHOWN = ["Index", "Middle", "Ring", "Little"] as const;
 
 /** Metres over the joint of the chest between which a fist beats. */

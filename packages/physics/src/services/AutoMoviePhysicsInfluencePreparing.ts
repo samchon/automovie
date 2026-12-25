@@ -1,4 +1,6 @@
+import type { AutoMovieGeometryFrameRuleOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieFrameAimed,
   IAutoMovieMotionInterval,
   IAutoMovieRigFlow,
   IAutoMovieRigSolid,
@@ -28,8 +30,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * Metres that count as met. A face that lies level comes into a fluid over this depth, so
-     * that no force jumps where a step cannot see it.
+     * Metres that count as met. A thin thing that lies level comes into a fluid over this depth,
+     * so that no force jumps where a step cannot see it.
      *
      * @exclusiveMinimum 0
      */
@@ -72,28 +74,45 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly attitude: IAutoMovieStagedCurve;
   }
 
-  /** A frame that a link carries, one that moves in the world by itself, one that is told at each call, or one made of others. */
-  export type IFrame = IFrameOnLink | IFrameMoving | IFrameTold | IFrameMade;
+  /**
+   * A frame that a link carries, one on the points of a loose part, one that moves in the world by itself, one that is told
+   * at each call, or one placed from others.
+   */
+  export type IFrame = IFrameOnLink | IFramePoints | IFrameMoving | IFrameTold | IFrameMade;
 
   /**
-   * A frame that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
-   * theirs. What pushes it is shared by them so that it does the same work on all of them as on the frame.
+   * A frame that a rule places from others.
+   *
+   * A push on it acts at its origin, on each of them by its share. So the shares add
+   * up to the push.
    */
   export interface IFrameMade {
     /** The variant. */
     readonly type: "made";
 
-    /** What it is made of. Only the ratios of the weights count, and at least one is positive. */
+    /**
+     * What it is placed from, in the order that its rule names. At least one has a
+     * weight above 0.
+     */
     readonly members: readonly IFrameMade.IMember[];
 
-    /** The frame in that mean. */
+    /**
+     * How it is placed. Absent, at the weighted mean of its members, with the
+     * attitude nearest to theirs.
+     */
+    readonly rule?: IFrameMade.Rule;
+
+    /** The frame against the one that the rule places. */
     readonly at: IAutoMovieRigidTransform;
 
     /**
-     * Takes a second at which the members are turned so far apart that no single rotation is nearest to
-     * all, so that the one of the greatest weight counts. Absent, nobody is told.
+     * Takes a second at which the rule names no single frame, and why. The rule
+     * assumes one then. Absent, nobody is told.
      */
-    readonly undecided?: (second: number) => void;
+    readonly undecided?: (
+      second: number,
+      doubt: AutoMovieGeometryFrameRuleOperations.FrameDoubt,
+    ) => void;
   }
   export namespace IFrameMade {
     /** One of the others. */
@@ -101,8 +120,65 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       /** The frame. */
       readonly frame: IFrame;
 
-      /** Its weight. */
+      /**
+       * Its weight. In a mean and among masses only the ratios count. Beside the other
+       * rules it tells whether a push may reach this one: 0 only places the frame.
+       *
+       * @minimum 0
+       */
       readonly weight: number;
+    }
+
+    /** A rule other than the mean. */
+    export type Rule = IMass | IAimed | IProjected;
+
+    /**
+     * The common centre of masses, with world axes. Each member is the centre of one
+     * mass, and its weight the kilograms.
+     */
+    export interface IMass {
+      /** The variant. */
+      readonly type: "mass";
+    }
+
+    /**
+     * The first member, turned until an axis meets the origin of the second one. The
+     * first one carries it whole.
+     */
+    export interface IAimed {
+      /** The variant. */
+      readonly type: "aimed";
+
+      /** Unit direction in the axes of the frame. */
+      readonly axis: IAutoMovieVector3;
+
+      /** What stays upright, or `null` for the least turn. */
+      readonly upright: IAutoMovieFrameAimed.IUpright | null;
+    }
+
+    /**
+     * The first member, laid along a line onto the first solid that it meets. The link
+     * of that solid carries it whole, or the first member where it meets none.
+     */
+    export interface IProjected {
+      /** The variant. */
+      readonly type: "projected";
+
+      /** Unit direction in world axes. */
+      readonly along: IAutoMovieVector3;
+
+      /**
+       * Metres by which the first member may lie in a solid and still stand on it.
+       *
+       * @minimum 0
+       */
+      readonly sunk: number;
+
+      /**
+       * The solids, one for each member behind the first, which is the frame of its
+       * link. One that has no surface is left out.
+       */
+      readonly onto: readonly IAutoMovieRigSolid[];
     }
   }
 
@@ -119,6 +195,36 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** The frame in the link. */
     readonly at: IAutoMovieRigidTransform;
+  }
+
+  /**
+   * A weighted place on some points of a loose part. Only the loose simulation, which moves these points, can read it and
+   * hand them a push, each by its weight.
+   */
+  export interface IFramePoints {
+    /** The variant. */
+    readonly type: "points";
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the loose part. */
+    readonly part: number;
+
+    /** Numbers of the points. */
+    readonly points: Uint32Array;
+
+    /** Their weights, which sum to 1. */
+    readonly weights: Float64Array;
+
+    /**
+     * The frame against that place, in the axes in which the part is stated at rest. It goes with the
+     * matter around the points as a site on the part does. Absent, it is the place itself with these axes.
+     *
+     * The points of a cord do not tell its twist. A moment about its line twists it where a link holds two neighbouring
+     * points of it and its shape shows the twist, and is borne by the root of its body else.
+     */
+    readonly at?: IAutoMovieRigidTransform;
   }
 
   /** A frame whose movement in the world is known. */
@@ -235,18 +341,22 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       readonly even: IAutoMovieVector3 | null;
 
       /**
-       * Pull to the centre that falls with the squared distance. 0 for none. It pulls every part of
-       * the volume of a link, also when the centre lies inside.
+       * Pull to the centre that falls with the squared distance. 0 for none. It pulls each link at its
+       * centre of mass, and weaker where the centre lies inside.
        */
       readonly central: number;
     }
 
     /** A fluid around bodies. */
-    export interface IFluid extends IBase, IOn, Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
+    export interface IFluid
+      extends
+        IBase,
+        IOn,
+        Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "waves" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
       /** The variant. */
       readonly type: "fluid";
 
-      /** Its surface is the XZ plane of this frame. */
+      /** Its surface is the XZ plane of this frame, or the `waves` that run over it. */
       readonly surface: IFrame;
     }
 
@@ -287,7 +397,11 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * A state is thirteen numbers of the root in the world: place, attitude, speed in
    * metres per second and turning speed in radians per second.
    */
-  export type Read = (second: number, state: Float64Array, out: Float64Array) => void;
+  export type Read = (
+    second: number,
+    state: Float64Array,
+    out: Float64Array,
+  ) => void;
 
   /** Tell how far a state is beyond a bound: newtons or metres above 0, and not above 0 before. */
   export type Over = (second: number, state: Float64Array) => number;
@@ -342,35 +456,27 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** Write newtons and newton metres about the origin of the root. */
     readonly read: Read;
-
-    /**
-     * Write the 6 by 6 mass of the fluid that has to move along with the root, row
-     * by row. All 0 without a fluid. It belongs to the mass and not to the forces: a
-     * body that is lighter than its fluid would not settle otherwise.
-     */
-    readonly carried: Read;
-
-    /** Write the six numbers of momentum that the links give this fluid. */
-    readonly driven: Read;
   }
 
   /**
    * Prepare all influences on one body whose movement is not known yet.
    *
    * The influences are added. Each acts in its own time, and what carries it moves
-   * as stated. The lift of a fluid is that of the volume below its surface, and its
-   * push follows from the speed of each face against the stream, so a stone and a
-   * leaf fall differently by their shapes alone.
+   * as stated. A fluid bears each solid at eight points by what lies below its surface
+   * there, and settles it on that surface. It pushes the solid at its middle by the
+   * speed against the stream, the area that it shows and one stated number.
    *
    * There are functions for every request, and findings tell beside them what differs
    * from it. A mass that nobody stated is assumed, and an open mesh displaces nothing.
-   * Of two fluids at one place the first one stays, on every link that the other one
-   * reaches. A statement that cannot be read is left out.
+   * Of two fluids at one place the first one is there, and one that ends at a surface
+   * comes before one that fills all space. A statement that cannot be read is left out.
    *
    * The functions keep nothing between calls. Preparing costs a walk over the faces, a
-   * reading costs one over the faces that are wetted.
+   * reading costs eight points for each solid in a fluid with a surface.
    */
-  export function prepare(props: IProps): IAutoMovieStagingResult<IReader, IReader> {
+  export function prepare(
+    props: IProps,
+  ): IAutoMovieStagingResult<IReader, IReader> {
     return prepareInfluence(props);
   }
 }

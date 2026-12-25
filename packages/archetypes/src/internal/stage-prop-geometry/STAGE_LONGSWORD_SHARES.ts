@@ -1,6 +1,6 @@
 /**
- * The padded two-handed sword's sizes as shares of its length, which its carrier
- * is fitted to; authored.
+ * The padded two-handed sword's sizes as shares of its length, which its
+ * carrier is fitted to; estimated.
  */
 export const STAGE_LONGSWORD_SHARES = {
   gripLength: 0.24,

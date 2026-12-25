@@ -2,8 +2,8 @@
  * Configuration for a caller-owned DAQP incremental rank-1 `L D L^T` active-set
  * Gram factorization workspace.
  *
- * Source: `darnstrom/daqp@23adf78c95` (MIT),
- * `include/constants.h:34,63-66`, `src/factorization.c:19-159`.
+ * @reference [DAQP](https://github.com/darnstrom/daqp): the options and their defaults,
+ * `include/constants.h:34,63-66`, `src/factorization.c:19-159` at 23adf78c95 (MIT)
  */
 export interface IIncrementalLdlOptions {
   /** Primal variable dimension `n` (length of each active constraint row). */

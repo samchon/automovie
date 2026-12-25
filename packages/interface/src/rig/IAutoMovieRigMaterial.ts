@@ -135,6 +135,16 @@ export namespace IAutoMovieRigMaterial {
      * @exclusiveMinimum 0
      */
     readonly greatest: number;
+
+    /**
+     * Share of the greatest depth that stays after the load has gone, such as a print in
+     * sand. On the way back the force falls evenly to 0 at the depth that stays. Absent,
+     * all of it comes back.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly keeps?: number;
   }
 
   /** One measured force and its depth. */

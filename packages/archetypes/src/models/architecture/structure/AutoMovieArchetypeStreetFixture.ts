@@ -1,11 +1,12 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
@@ -15,7 +16,6 @@ import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** What stands on a street: cones, bollards, hydrants, lamp and sign posts. */
 export namespace AutoMovieArchetypeStreetFixture {
@@ -69,6 +69,7 @@ export namespace AutoMovieArchetypeStreetFixture {
    * - `pumper`, `hoseLeft`, `hoseRight`: a hydrant's pumper nozzle face on `+Z`
    *   and hose nozzle faces on `+X` and `-X`, sockets a hose couples to.
    * - `face`: a sign's front, a surface a production letters.
+   * - `light`: the middle of a lamp post's luminaire.
    */
   export type Affordance =
     | "top"
@@ -77,7 +78,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "nut"
     | "pumper"
     | "hoseLeft"
-    | "hoseRight";
+    | "hoseRight"
+    | "light";
   /**
    * The free dimensions, metres unless stated:
    *
@@ -128,10 +130,10 @@ export namespace AutoMovieArchetypeStreetFixture {
    */
   export interface IKindModels {
     /** The MUTCD's 18 and 28 in cones. */
-    trafficCone: "cone 18 in" | "cone 28 in";
+    trafficCone: keyof typeof STREET_FIXTURE_MODELS.trafficCone;
 
     /** Reliance's R-1007 bollards. */
-    bollard: "R-1007-04" | "R-1007-06" | "R-1007-08" | "R-1007-10";
+    bollard: keyof typeof STREET_FIXTURE_MODELS.bollard;
 
     /** A hydrant has no read model names. */
     hydrant: never;
@@ -140,7 +142,7 @@ export namespace AutoMovieArchetypeStreetFixture {
     lampPost: never;
 
     /** The MUTCD's 30 and 36 in STOP signs. */
-    signPost: "STOP 30 in" | "STOP 36 in";
+    signPost: keyof typeof STREET_FIXTURE_MODELS.signPost;
   }
 
   /**
@@ -164,11 +166,20 @@ export namespace AutoMovieArchetypeStreetFixture {
     [K in Kind]: IKindParams<K>;
   }[Kind];
 
+  /** The parts whose color an author may choose, by kind. */
+  export interface IKindColored {
+    trafficCone: AutoMovieArchetypeTrafficCone.Colored;
+    bollard: AutoMovieArchetypeBollard.Colored;
+    hydrant: AutoMovieArchetypeFireHydrant.Colored;
+    lampPost: AutoMovieArchetypeLampPost.Colored;
+    signPost: AutoMovieArchetypeSignPost.Colored;
+  }
+
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Which fixture. */
     kind: K;
     /**
@@ -181,7 +192,15 @@ export namespace AutoMovieArchetypeStreetFixture {
      * `specimen` is one the author measured, who then states what a model fixes.
      */
     source?: [IKindModels[K]] extends [never] ? never : "published" | "specimen";
-    /** A cone's white collars, as `AutoMovieArchetypeTrafficCone` reads them. */
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<IKindColored[K], string>>>;
+    /** The outlets a hydrant has, as `AutoMovieArchetypeFireHydrant` reads them. */
+    outlets?: K extends "hydrant"
+      ? readonly AutoMovieArchetypeFireHydrant.Outlet[]
+      : never;
+    /** The shape of a sign's blank, as `AutoMovieArchetypeSignPost` reads it. */
+    outline?: K extends "signPost" ? AutoMovieArchetypeSignPost.Outline : never;
+    /** A cone's collars, as `AutoMovieArchetypeTrafficCone` reads them. */
     collars?: K extends "trafficCone"
       ? readonly AutoMovieArchetypeTrafficCone.ICollar[]
       : never;
@@ -190,7 +209,7 @@ export namespace AutoMovieArchetypeStreetFixture {
   }
   /** The published figure of each dimension the author leaves out, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = STREET_FIXTURE_BANDS;
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {
@@ -204,4 +223,7 @@ export namespace AutoMovieArchetypeStreetFixture {
       ...args: never[]
     ) => IAutoMovieModelDeclaration>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

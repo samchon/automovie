@@ -1,5 +1,3 @@
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "./IAutoMovieRenderObservePlacedSceneCheck";
-
 /** Identity shared by every declaration. */
 export interface IAutoMovieRenderSelectPlacedChecksRule {
   /** Stable identity of the rule across samples. */
@@ -10,11 +8,4 @@ export interface IAutoMovieRenderSelectPlacedChecksRule {
   readonly path: string;
   /** Entity paths reported with every finding. */
   readonly paths?: readonly string[];
-  /**
-   * Actual touching evidence for the declared pair at a film second, when the
-   * producer has it.
-  */
-  readonly contact?: (
-    filmSeconds: number,
-  ) => IAutoMovieRenderObservePlacedSceneCheck["observedContact"];
 }

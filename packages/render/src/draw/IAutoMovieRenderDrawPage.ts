@@ -2,6 +2,7 @@ import type {
   IAutoMovieDrawDepthResult,
   IAutoMovieDrawDescription,
   IAutoMovieDrawFlowResult,
+  IAutoMovieDrawMovementResult,
   IAutoMovieDrawResult,
 } from "@automovie/interface";
 
@@ -54,10 +55,6 @@ export interface IAutoMovieRenderDrawPage {
     arg: IAutoMovieRenderDrawPageRequest.IDescribe,
   ): Promise<IAutoMovieDrawDescription>;
   evaluate(
-    task: (arg: IAutoMovieRenderDrawPageRequest.ISpeak) => Promise<void>,
-    arg: IAutoMovieRenderDrawPageRequest.ISpeak,
-  ): Promise<void>;
-  evaluate(
     task: (
       arg: IAutoMovieRenderDrawPageRequest.IDraw,
     ) => Promise<IAutoMovieDrawResult>,
@@ -75,6 +72,12 @@ export interface IAutoMovieRenderDrawPage {
     ) => Promise<IAutoMovieDrawDepthResult>,
     arg: IAutoMovieRenderDrawPageRequest.IDepth,
   ): Promise<IAutoMovieDrawDepthResult>;
+  evaluate(
+    task: (
+      arg: IAutoMovieRenderDrawPageRequest.IMovement,
+    ) => Promise<IAutoMovieDrawMovementResult>,
+    arg: IAutoMovieRenderDrawPageRequest.IMovement,
+  ): Promise<IAutoMovieDrawMovementResult>;
 
   /** Close the page. */
   close(): Promise<unknown>;

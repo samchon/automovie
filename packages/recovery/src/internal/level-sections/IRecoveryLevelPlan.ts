@@ -7,13 +7,13 @@ export interface IRecoveryLevelPlan {
   /** The cuts in increasing height. */
   stations: IRecoveryLevelStation[];
 
-  /** The points of cones, each closing or opening one curve. */
+  /** The points of cones and corners, each closing or opening one curve. */
   tips: IAutoMovieMeshCriticalVertex[];
 
   /** Faces around ridges, whose curves end just before them. */
   ridges: ReadonlySet<number>[];
 
-  /** Vertices whose faces do not form one closed fan. */
+  /** Vertices whose faces form neither a closed nor an open fan. */
   unresolved: IAutoMovieMeshCriticalVertex[];
 
   /** Heights of flat steps left out for lack of sections. */

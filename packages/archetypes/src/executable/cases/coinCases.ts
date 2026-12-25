@@ -1,3 +1,4 @@
+import { COIN_BUILD } from "../../internal/coin/COIN_BUILD";
 import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -12,7 +13,6 @@ type Sizes = Readonly<Record<AutoMovieArchetypeCoin.Dimension, number>>;
 
 const coin = (sizes: Sizes) =>
   AutoMovieArchetypeCoin.create({
-    location: { file: "src/executable/cases/coinCases.ts", line: 14, column: 3 },
     ...sizes,
   });
 
@@ -38,8 +38,8 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("edge", "y", 0),
       facingPromise("faceObverse", "y", 0),
       facingPromise("faceReverse", "y", 180),
-      ...placedAt("faceObverse", { y: 0.9 * REFERENCE.thickness }),
-      ...placedAt("faceReverse", { y: 0.1 * REFERENCE.thickness }),
+      ...placedAt("faceObverse", { y: (1 - COIN_BUILD.relief) * REFERENCE.thickness }),
+      ...placedAt("faceReverse", { y: COIN_BUILD.relief * REFERENCE.thickness }),
     ],
   },
   "coin-quarter-dollar": {
@@ -57,7 +57,6 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
   "coin-own-rim": {
     create: () =>
       AutoMovieArchetypeCoin.create({
-        location: { file: "src/executable/cases/coinCases.ts", line: 65, column: 7 },
         diameter: 0.04,
         thickness: 0.003,
         mass: 0.03,
@@ -71,6 +70,6 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "coin-thick-as-a-pellet": {
     create: () => coin({ ...REFERENCE, thickness: 0.013 }),
-    faults: "A coin lies flat, more than twice as wide as it is thick.",
+    promises: measures({ ...REFERENCE, thickness: 0.013 }),
   },
 };

@@ -9,10 +9,11 @@ import { afterAll, describe, test } from "vitest";
 
 import { CART_INPUTS } from "../../../executable/cases/internal/CART_INPUTS";
 import { CART_SPECIMENS } from "../../../executable/cases/internal/CART_SPECIMENS";
+import { cartAnimal } from "../../../executable/cases/internal/cartAnimal";
 import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeHorse } from "../../animals/equid/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
@@ -28,12 +29,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts",
-  line: 30,
-  column: 18,
-};
-
 function near(actual: number, expected: number, label: string, tolerance: number = 1e-9): void {
   assert.ok(
     Math.abs(actual - expected) <= tolerance,
@@ -47,6 +42,13 @@ function siteOf(model: IAutoMovieModelPublication.IRest, id: string) {
   return site;
 }
 
+/** A point of the animal that the test carts are made to. */
+function animalAt(id: string): IAutoMovieVector3 {
+  const site = CART_INPUTS.cart.animal.affordances.find((candidate) => candidate.id === id);
+  assert.ok(site !== undefined, `missing point ${id}`);
+  return site.frame.translation;
+}
+
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
@@ -54,7 +56,7 @@ function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 type Form = {
   name: string;
   kind: AutoMovieArchetypeCart.Kind;
-  create: (params: { location: IAutoMovieCompilerLocation; id?: string; mass?: number }, seed?: number) => ReturnType<typeof AutoMovieArchetypeCart.create>;
+  create: (params: { location?: IAutoMovieCompilerLocation; id?: string; mass?: number }, seed?: number) => ReturnType<typeof AutoMovieArchetypeCart.create>;
 };
 
 const FORMS: readonly Form[] = [
@@ -77,15 +79,15 @@ describe("AutoMovieArchetypeCart forms", (): void => {
         measurements: CART_SPECIMENS,
       };
       const direct = compiler.model.compile(
-        AutoMovieArchetypeCart.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 49, column: 9 },  kind: form.kind, ...params }, 7),
+        AutoMovieArchetypeCart.create({ kind: form.kind, ...params }, 7),
       );
-      const wrapped = compiler.model.compile(form.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 51, column: 46 },  ...params }, 7));      assert.ok(direct.success && wrapped.success, JSON.stringify(wrapped));
+      const wrapped = compiler.model.compile(form.create({ ...params }, 7));      assert.ok(direct.success && wrapped.success, JSON.stringify(wrapped));
       assert.equal(wrapped.value.model.id, "vehicle");
       assert.deepEqual(wrapped.value.model.parts, direct.value.model.parts);
       assert.deepEqual(wrapped.value.model.dimensions, direct.value.model.dimensions);
       assert.deepEqual(wrapped.value.model.affordances, direct.value.model.affordances);
       assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
-      const faulty = compiler.model.compile(form.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCart.test.ts", line: 57, column: 46 },  ...params, mass: -1 }, 7));
+      const faulty = compiler.model.compile(form.create({ ...params, mass: -1 }, 7));
       const faults = requireDrawnFaults(faulty, `${form.name}`);
       assert.ok(
         faults.some(
@@ -96,6 +98,66 @@ describe("AutoMovieArchetypeCart forms", (): void => {
       const placed = requireArchetypeFixture(wrapped).model;
       assert.ok(placed.masses !== null || placed.properties !== null);
     });
+});
+
+describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
+  const handcart: AutoMovieArchetypeCart.IOwnParams = {
+    kind: "own",
+    name: "handcart",
+    carrier: { axles: 1, body: "bed", draught: "hands" },
+    mass: 40,
+    wheelDiameter: 0.7,
+    track: 1.1,
+    length: 1.2,
+    width: 0.7,
+    bedDepth: 0.25,
+    gripHeight: 0.9,
+    gripLength: 0.3,
+    shaftSpacing: 0.55,
+    shaftLength: 0.9,
+  };
+
+  test("a handcart has a bed on one axle and shafts for the hands", (): void => {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeCart.create(handcart)),
+    );
+    for (const id of ["bed", "leftShaft", "rightShaft", "leftSpin", "rightSpin", "coupling"])
+      siteOf(model, id);
+    near(siteOf(model, "leftShaft").frame.translation.x, 0.275, "left shaft");
+    near(siteOf(model, "leftShaft").frame.translation.y, 0.9, "grip height");
+  });
+
+  test("a wagonette has a bench on two axles, the front one turning", (): void => {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          kind: "own",
+          name: "wagonette",
+          carrier: { axles: 2, body: "bench", back: true, dash: true },
+          mass: 250,
+          wheelDiameter: 1,
+          frontWheelDiameter: 0.7,
+          track: 1.4,
+          wheelbase: 1.6,
+          poleLength: 2.5,
+          seatHeight: 0.95,
+          footRoom: 1.8,
+        }),
+      ),
+    );
+    for (const id of ["seat", "footboard", "frontAxle", "drawbarPitch", "rearLeftSpin"])
+      siteOf(model, id);
+    near(siteOf(model, "seat").frame.translation.y, 0.95, "seat height");
+  });
+
+  test("names the size without which its body has no outline", (): void => {
+    const { width: _, ...rest } = handcart;
+    const faults = requireDrawnFaults(
+      compiler.model.compile(AutoMovieArchetypeCart.create(rest)),
+      "handcart",
+    );
+    assert.ok(faults.some(({ segments }) => segments.at(-1) === "width"), JSON.stringify(faults));
+  });
 });
 
 describe("AutoMovieArchetypeCart.harnessLines", (): void => {
@@ -136,12 +198,12 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
   });
 
   test("resolves every named horse and cart site with mirrored, front-to-back hitched geometry within 14 ft", (): void => {
-    const straps = AutoMovieArchetypeCart.harnessLines(EQUID_INPUTS.equipment.harness.strap);
+    const straps = AutoMovieArchetypeCart.harnessLines(EQUID_INPUTS.equipment.harness.harness.strap);
     for (const tack of ["harness", "both"] as const) {
       const horsePub = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeHorse.create(
-            { ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment[tack] },
+            { ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment[tack] },
             7,
           ),
         ),
@@ -154,11 +216,9 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
           compiler.model.compile(
             AutoMovieArchetypeHorseCart.create(
               {
-                location: LOCATION,
                 ...CART_INPUTS.cart,
                 model,
                 measurements: CART_SPECIMENS,
-                withersHeight: 1.6,
               },
               7,
             ),
@@ -188,12 +248,12 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
         const leftTrace = siteOf(cart, traceLeft.cart).frame.translation;
         const rightTrace = siteOf(cart, traceRight.cart).frame.translation;
 
-        const halfBarrel: number =
-          CART_INPUTS.cart.halfWidthPerGirth * CART_INPUTS.cart.girth;
+        const halfBarrel: number = animalAt("leftTug").x;
+        const draftHeight: number = animalAt("leftDraft").y;
         near(leftTrace.x, halfBarrel, `${tack}/${model} leftTrace x`);
         near(rightTrace.x, -halfBarrel, `${tack}/${model} rightTrace x`);
-        near(leftTrace.y, CART_INPUTS.cart.draftHeight, `${tack}/${model} leftTrace y`);
-        near(rightTrace.y, CART_INPUTS.cart.draftHeight, `${tack}/${model} rightTrace y`);
+        near(leftTrace.y, draftHeight, `${tack}/${model} leftTrace y`);
+        near(rightTrace.y, draftHeight, `${tack}/${model} rightTrace y`);
         near(leftTrace.z, CART_INPUTS.cart.singleTreeAhead, `${tack}/${model} leftTrace z`);
         near(rightTrace.z, CART_INPUTS.cart.singleTreeAhead, `${tack}/${model} rightTrace z`);
         assert.ok(leftDraft.x > 0 && rightDraft.x < 0, `${tack}/${model} draft sides`);
@@ -248,7 +308,7 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
             cartReader.read({ type: "direction", state: {}, from: { site: strap.cart, axis: "x" } }),
           ).unit;
           const dy: number =
-            CART_INPUTS.cart.terretHeight - CART_INPUTS.cart.lineGripHeight;
+            animalAt("leftTerret").y - CART_INPUTS.cart.lineGripHeight;
           const dz: number =
             cartCoupling.z - CART_INPUTS.cart.lineGripAhead;
           const reinSpan: number = Math.hypot(dy, dz);
@@ -299,7 +359,7 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
     const carriage = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCarriage.create(
-          { location: LOCATION, ...CART_INPUTS.carriage, measurements: CART_SPECIMENS },
+          { ...CART_INPUTS.carriage, measurements: CART_SPECIMENS },
           7,
         ),
       ),
@@ -320,12 +380,11 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
     near(leftCarriageGrip.frame.translation.z, rightCarriageGrip.frame.translation.z, "carriage grip mirror z");
   });
 
-  test("moves single-tree trace sites with draftHeight and girth while leaving them unchanged on mass edits and skipping re-reads across sampled spins", (): void => {
+  test("moves single-tree trace sites with the animal's draft and barrel while leaving them unchanged on mass edits and skipping re-reads across sampled spins", (): void => {
     let partReads: number = 0;
     const compileCart = (overrides: Partial<AutoMovieArchetypeHorseCart.IParams>) => {
       const declaration = AutoMovieArchetypeHorseCart.create(
         {
-          location: LOCATION,
           ...CART_INPUTS.cart,
           model: "dennettGig",
           measurements: CART_SPECIMENS,
@@ -382,8 +441,12 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
 
     const baseline = baselinePub.model;
     const heavier = compileCart({ mass: CART_INPUTS.cart.mass + 25 }).model;
-    const raised = compileCart({ draftHeight: CART_INPUTS.cart.draftHeight + 0.08 }).model;
-    const wider = compileCart({ girth: CART_INPUTS.cart.girth + 0.2 }).model;
+    const raised = compileCart({
+      animal: cartAnimal({ leftDraft: { y: animalAt("leftDraft").y + 0.08 } }),
+    }).model;
+    const wider = compileCart({
+      animal: cartAnimal({ leftTug: { x: animalAt("leftTug").x + 0.025 } }),
+    }).model;
     assert.ok(partReads > readsAfterBaseline, "changed inputs trigger fresh compilation");
 
     assert.deepEqual(
@@ -394,13 +457,13 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
       siteOf(raised, "leftTrace").frame.translation.y -
         siteOf(baseline, "leftTrace").frame.translation.y,
       0.08,
-      "draftHeight raises leftTrace",
+      "a higher draft raises leftTrace",
     );
     near(
       siteOf(wider, "leftTrace").frame.translation.x -
         siteOf(baseline, "leftTrace").frame.translation.x,
-      0.2 * CART_INPUTS.cart.halfWidthPerGirth,
-      "girth widens single-tree leftTrace",
+      0.025,
+      "a wider barrel widens single-tree leftTrace",
     );
   });
 });

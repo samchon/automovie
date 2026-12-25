@@ -1,3 +1,4 @@
+import { BIRD_BUILD } from "../../internal/bird-geometry/BIRD_BUILD";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
@@ -74,7 +75,6 @@ function leg(
   const { flexion = 0, abduction = 0, twist = 0 } = turns;
   const create = () =>
     AutoMovieArchetypeBird.create({
-      location: { file: "src/executable/cases/wildlifeCases.ts", line: 75, column: 5 },
       length: 0.33,
       span: 0.585,
       mass: 0.3225,
@@ -99,14 +99,13 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
         along: "z",
       },
       // At 30 degrees off the vertical, with the round leg's own breadth.
-      equals: (0.0581 + 0.0317) / 2 + 2 * 0.012 * 0.33 * Math.cos(Math.PI / 6),
+      equals: (BIRD_BUILD.tibiotarsus + BIRD_BUILD.tarsometatarsus) / 2 + 2 * BIRD_BUILD.legRadius * 0.33 * Math.cos(Math.PI / 6),
       within: 2e-4,
     },
   ]),
   "bird-pigeon-stands-level": {
     create: () =>
       AutoMovieArchetypeBird.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 108, column: 7 },
         length: 0.33,
         span: 0.585,
         mass: 0.3225,
@@ -122,7 +121,7 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the tail lies flat, as thick as a wing",
         read: { type: "extent", parts: ["tail"], along: "y" },
-        equals: 0.012 * 0.33,
+        equals: BIRD_BUILD.wingThickness * 0.33,
         within: 1e-9,
       },
       ...(["left", "right"] as const).map(
@@ -138,7 +137,6 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
   "bird-specimen": {
     create: () =>
       AutoMovieArchetypeBird.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 100, column: 7 },
         sizes: "specimen",
         length: 0.2,
         span: 0.36,
@@ -189,7 +187,6 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
 function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> {
   const sign: number = side === "left" ? 1 : -1;
   const pigeon = {
-    location: { file: "src/executable/cases/wildlifeCases.ts", line: 70, column: 18 },
     length: 0.33,
     span: 0.585,
     mass: 0.3225,
@@ -206,7 +203,7 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
             to: { site: `${side}Wrist` },
             along: "x",
           },
-          equals: sign * (0.0454 + 0.0549),
+          equals: sign * (BIRD_BUILD.humerus + BIRD_BUILD.ulna),
           within: 1e-12,
         },
         {
@@ -263,7 +260,7 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wing("right"),
   ...legs,
   "fish-rainbow-trout": {
-    create: () => AutoMovieArchetypeFish.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 136, column: 19 },  ...CHAIN_INPUTS.fish }),
+    create: () => AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish }),
     promises: [
       ...troutHinges(),
       {
@@ -277,13 +274,17 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   "fish-specimen": {
     create: () =>
       AutoMovieArchetypeFish.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 240, column: 7 },
         sizes: "specimen",
         length: 0.8,
         mass: 4,
         peduncle: 0.7,
-        widths: [0.03, 0.08, 0.09, 0.04, 0.03],
-        depths: [0.05, 0.13, 0.15, 0.09, 0.05],
+        sections: [
+          { width: 0.03, depth: 0.05 },
+          { width: 0.08, depth: 0.13 },
+          { width: 0.09, depth: 0.15 },
+          { width: 0.04, depth: 0.09 },
+          { width: 0.03, depth: 0.05 },
+        ],
         caudalSpread: 0.14,
         dorsalHeight: 0.05,
         pectoralLength: 0.05,
@@ -310,10 +311,17 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "fish-dorsal-fin-off-body": {
+    create: () =>
+      AutoMovieArchetypeFish.create({
+        ...CHAIN_INPUTS.fish,
+        build: { dorsal: 6 },
+      }),
+    faults: "The dorsal fin stands on a link behind the head's.",
+  },
   "fish-specimen-without-mass": {
     create: () =>
       AutoMovieArchetypeFish.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 275, column: 7 },
         ...CHAIN_INPUTS.fish,
         sizes: "specimen",
       }),
@@ -322,7 +330,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   "snake-specimen": {
     create: () =>
       AutoMovieArchetypeSnake.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 285, column: 7 },
         sizes: "specimen",
         length: 4,
         mass: 20,
@@ -347,7 +354,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   "insect-honey-bee-feet": {
     create: () =>
       AutoMovieArchetypeInsect.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 309, column: 7 },
         length: 0.0125,
         mass: 0.0001,
       }),
@@ -373,7 +379,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   "insect-honey-bee-folded-clear": {
     create: () =>
       AutoMovieArchetypeInsect.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 334, column: 7 },
         length: 0.0125,
         mass: 0.0001,
       }),
@@ -395,7 +400,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
       const [wing] = AutoMovieArchetypeInsect.BUILD.wings;
       const [fore, hind] = wing!.blades;
       return AutoMovieArchetypeInsect.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 356, column: 14 },
         sizes: "specimen",
         length: 0.07,
         mass: 0.001,
@@ -425,7 +429,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   "insect-knee-twisted": {
     create: () =>
       AutoMovieArchetypeInsect.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 386, column: 7 },
         length: 0.0125,
         mass: 0.0001,
       }),
@@ -435,7 +438,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   "insect-honey-bee-wings": {
     create: () =>
       AutoMovieArchetypeInsect.create({
-        location: { file: "src/executable/cases/wildlifeCases.ts", line: 155, column: 7 },
         length: 0.0125,
         mass: 0.0001,
       }),
@@ -481,7 +483,6 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         {
           create: () =>
             AutoMovieArchetypeInsect.create({
-              location: { file: "src/executable/cases/wildlifeCases.ts", line: 201, column: 11 },
               length: 0.0125,
               mass: 0.0001,
             }),
@@ -502,11 +503,11 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
     ),
   ),
   "snake-corn-snake": {
-    create: () => AutoMovieArchetypeSnake.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 207, column: 19 },  ...CHAIN_INPUTS.snake }),
+    create: () => AutoMovieArchetypeSnake.create({ ...CHAIN_INPUTS.snake }),
     promises: snakeHinges(),
   },
   "snake-corn-snake-bent-neck": {
-    create: () => AutoMovieArchetypeSnake.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 211, column: 19 },  ...CHAIN_INPUTS.snake }),
+    create: () => AutoMovieArchetypeSnake.create({ ...CHAIN_INPUTS.snake }),
     state: { segment1: 30 },
     promises: [
       {

@@ -3,7 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SPECTACLES_COLORS } from "../../../internal/wearable-geometry/SPECTACLES_COLORS";
+import { SPECTACLES_OPACITIES } from "../../../internal/wearable-geometry/SPECTACLES_OPACITIES";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
@@ -18,7 +23,7 @@ export namespace AutoMovieArchetypeSpectacles {
    * Build spectacles with the front at Z zero and temples extending toward
    * `-Z`.
    *
-   * The `hold` faces `+Z` from the bridge. The `wear` socket faces `-Z` from
+   * The `grip` faces `+Z` from the bridge. The `wear` socket faces `-Z` from
    * the back of the front at nose height. Each temple bends down toward its tip
    * and turns inward on its hinge about a vertical axis. The declaration stands
    * open; a folded pair is one whose two hinges stand at 90 degrees, and the
@@ -48,23 +53,24 @@ export namespace AutoMovieArchetypeSpectacles {
   }
 
   /**
-   * Front bridge `hold`, rearward nose `wear` socket, `bridge` push site,
-   * lateral `rimLeft` and `rimRight` pinches, `templeLeft` and `templeRight`
-   * mid-temple grips, `templeTipLeft` and `templeTipRight` ear-hook ends, and
-   * the `leftHinge` and `rightHinge` vertical-axis folds.
+   * Front bridge `grip`, rearward nose `wear` socket, `bridgePush` on the bridge,
+   * lateral `leftRimGrip` and `rightRimGrip` pinches, `leftTempleGrip` and
+   * `rightTempleGrip` on the temples' straight run, `leftTempleTip` and
+   * `rightTempleTip` at their ends behind the ears, and the hinges `leftTemple` and
+   * `rightTemple`, which fold them about a vertical axis.
    */
   export type Affordance =
-    | "hold"
+    | "grip"
     | "wear"
-    | "bridge"
-    | "rimLeft"
-    | "rimRight"
-    | "templeLeft"
-    | "templeRight"
-    | "templeTipLeft"
-    | "templeTipRight"
-    | "leftHinge"
-    | "rightHinge";
+    | "bridgePush"
+    | "leftRimGrip"
+    | "rightRimGrip"
+    | "leftTempleGrip"
+    | "rightTempleGrip"
+    | "leftTempleTip"
+    | "rightTempleTip"
+    | "leftTemple"
+    | "rightTemple";
 
   /**
    * Lens shape and tint of the spectacles.
@@ -87,13 +93,13 @@ export namespace AutoMovieArchetypeSpectacles {
 
   /** Measured temple depth and front height, in metres. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieModelBand>>
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
   > = WORN_PROP_DRAW_BANDS.spectacles;
 
   /**
-   * One authored layout for display and for callers without a measured pair of
-   * spectacles. No product was weighed or measured for it. Pass it, or your
-   * own, to {@link create}.
+   * One layout for display and for callers without a measured pair of
+   * spectacles. Its sizes are estimates that an author can state over. Pass it,
+   * or your own, to {@link create}.
    */
   export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> = {
     style: "eyeglasses",
@@ -103,20 +109,49 @@ export namespace AutoMovieArchetypeSpectacles {
   };
 
   /**
-   * One authored lens height for the reading style and for callers without a
-   * measured reading pair. No product was measured for it. Pass it with
+   * One lens height for the reading style and for callers without a measured
+   * reading pair. It is an estimate that an author can state over. Pass it with
    * `style: "reading"`.
    */
   export const READING_REFERENCE: Readonly<Record<"lensHeight", number>> = {
     lensHeight: 0.02,
   };
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `frame`: the rims, the bridge and the temples.
+   * - `lens`: both lenses.
+   * - `pads`: the nose pads.
+   */
+  export type Colored = "frame" | "lens" | "pads";
+
+  /** The authored colors of a pair of spectacles whose author states none. */
+  export const COLORS: Readonly<
+    Record<Style, Readonly<Record<Colored, string>>>
+  > = SPECTACLES_COLORS;
+
+  /** The parts that light passes through. */
+  export type Clear = "lens" | "pads";
+
+  /** How opaque the clear parts of each style are whose author states none. */
+  export const OPACITIES: Readonly<
+    Record<Style, Readonly<Record<Clear, number>>>
+  > = SPECTACLES_OPACITIES;
+
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
   export interface IParams extends Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     /** Lens shape and tint. */
     style: Style;
+
+    /** What differs from {@link COLORS} of its style, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs from {@link OPACITIES} of its style, from 0 to 1. */
+    readonly opacities?: Readonly<Partial<Record<Clear, number>>>;
+
     /**
      * Clear height of the lens in metres. Required for `reading`; absent for
      * the other styles, whose lens height is the front height less two rim
@@ -137,7 +172,20 @@ export namespace AutoMovieArchetypeSpectacles {
     tipHeight?: number;
     /** Height at which the nose carries the pads in metres; 0.4 of `height`. */
     noseHeight?: number;
+    /** Where a hand takes a temple, back from the front in metres; 0.6 of `templeBend`. */
+    templeHold?: number;
+    /** What a temple's long edges are cut by in metres; 0.2 of `thickness`. */
+    templeCut?: number;
     /** Height of each pad in metres; two frame thicknesses when omitted. */
     padHeight?: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    style: kindsOf<Style>({
+      eyeglasses: true,
+      sunglasses: true,
+      reading: true,
+    }),
+  } as const;
 }

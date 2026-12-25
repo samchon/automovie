@@ -1,21 +1,23 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { geared } from "../rig-ties/geared";
 import { BED_CORNERS } from "./BED_CORNERS";
+import type { IBedInputs } from "./IBedInputs";
 import type { ICareUndercarriage } from "./ICareUndercarriage";
 import type { IDeclareCareUndercarriageProps } from "./IDeclareCareUndercarriageProps";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
+type Dimension = IBedInputs.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
@@ -28,16 +30,18 @@ const COLUMNS = [
 /**
  * Four swivel casters under a chassis whose two columns raise the litter. A
  * column's outer stage is fixed, its middle one goes half the way and its inner
- * one the whole way with the litter.
+ * one the whole way with the litter. The brake holds each caster at the turn and the
+ * roll that it has.
  */
 export function declareCareUndercarriage(
   props: IDeclareCareUndercarriageProps,
 ): ICareUndercarriage {
-  const { build, track, under, carries } = props;
+  const { build, colors, track, under, carries } = props;
   const litter = quantity<Dimension>("litter");
   const radius: number = build.caster / 2;
   const underside: number = build.caster + build.casterRoom;
-  const mount: number = build.caster + build.casterRoom / 2;
+  const mountHeight: number = build.casterMount * build.casterRoom;
+  const mount: number = underside - mountHeight;
   const arm: number = build.casterWidth / 2 + build.casterArm;
   const plate: number = arm + build.casterArm;
   // A wheel trails outward at rest and ends where the frame does.
@@ -66,7 +70,9 @@ export function declareCareUndercarriage(
   const end: Value = sum(pivot, plate);
   return {
     parts: [
-      ...BED_CORNERS.flatMap(([k, sx, , sz]): Node<IAutoMovieModelElement>[] => {
+      ...BED_CORNERS.flatMap((
+        [k, sx, , sz],
+      ): Node<IAutoMovieModelElement>[] => {
         const side: Value = sum(scaled(sx, track), -sx * arm);
         return [
           {
@@ -91,7 +97,7 @@ export function declareCareUndercarriage(
                 },
               },
             },
-            color: build.tyreColor,
+            color: colors.tyre,
             surface: "rubber",
           },
           {
@@ -99,9 +105,9 @@ export function declareCareUndercarriage(
             shape: {
               type: "cylinder",
               radius: plate,
-              height: build.casterRoom / 2,
+              height: mountHeight,
             },
-            color: build.frameColor,
+            color: colors.frame,
           },
           {
             id: `fork-${k}`,
@@ -117,7 +123,7 @@ export function declareCareUndercarriage(
                 offset: { x: side, y: radius, z: scaled(sz, axle) },
               },
             },
-            color: build.frameColor,
+            color: colors.frame,
           },
         ];
       }),
@@ -131,7 +137,7 @@ export function declareCareUndercarriage(
           ),
           depth: build.chassis,
         },
-        color: build.frameColor,
+        color: colors.frame,
       },
       ...COLUMNS.flatMap(([at]) =>
         stages.map(
@@ -141,11 +147,12 @@ export function declareCareUndercarriage(
               type: "tube",
               stations: [0, stage].map((y) => ({ y, outer, inner })),
             },
-            color: build.frameColor,
+            color: colors.frame,
           }),
         ),
       ),
     ],
+    fits: BED_CORNERS.map(([k]) => ({ parts: [`mount-${k}`, `fork-${k}`], depth: build.casterArm })),
     connections: [
       ...BED_CORNERS.map(
         ([k, sx, , sz]): Node<IAutoMovieModelConnection> => ({
@@ -197,17 +204,17 @@ export function declareCareUndercarriage(
         id: "liftStage",
         kind: "slider",
         at: { part: null, facing: UP },
-        follows: { type: "ratio", id: "lift", ratio: 0.5 },
         carries: COLUMNS.map(([at]) => `column-middle-${at}`),
         rides: null,
       },
       ...BED_CORNERS.flatMap(
         ([k, sx, , sz]): Node<
-          IAutoMovieModelJoint<AutoMovieArchetypeBed.CareJoint>
+          IAutoMovieModelJoint<IBedInputs.CareJoint>
         >[] => [
           {
             id: `caster${k}Swivel`,
             kind: "hinge",
+            endless: true,
             at: {
               part: `mount-${k}`,
               align: { y: "max" },
@@ -216,15 +223,14 @@ export function declareCareUndercarriage(
                 along: { x: 0, y: 0, z: sz },
               },
             },
-            // Half a turn each way: the two ends meet.
-            travel: 180,
-            reverse: 180,
+
             carries: [`mount-${k}`, `fork-${k}`],
             rides: null,
           },
           {
             id: `caster${k}Roll`,
-            kind: "crank",
+            kind: "hinge",
+            endless: true,
             at: {
               part: null,
               offset: {
@@ -242,6 +248,21 @@ export function declareCareUndercarriage(
             rides: `caster${k}Swivel`,
           },
         ],
+      ),
+    ],
+    channels: [
+      { id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+    ],
+    couplings: [
+      geared<Dimension>("liftStage", "lift", 0.5),
+      ...BED_CORNERS.flatMap(([k]): Node<IAutoMovieModelCoupling>[] =>
+        (["Swivel", "Roll"] as const).map((way) => ({
+          type: "latch",
+          id: `caster${k}${way}Brake`,
+          locked: { of: `caster${k}${way}` },
+          by: { of: "brake" },
+          free: { least: 0, most: 0 },
+        })),
       ),
     ],
   };

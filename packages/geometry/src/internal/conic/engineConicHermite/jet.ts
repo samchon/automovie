@@ -1,6 +1,5 @@
-
-import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import { powBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the cubic's point and two derivatives in its unit parameter. */
 export function jet(

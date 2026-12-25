@@ -15,6 +15,8 @@ import {
 /**
  * Source observation graph for explicit continuation between adjacent plane
  * cuts.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export namespace AutoMovieRecoverySlabGraph {
   /**

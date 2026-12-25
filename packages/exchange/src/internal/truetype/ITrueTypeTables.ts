@@ -1,5 +1,5 @@
-import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 import type { ITableRecord } from "./ITableRecord";
+import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 
 /** The directory of one font with a checked reader for each table. */
 export interface ITrueTypeTables {

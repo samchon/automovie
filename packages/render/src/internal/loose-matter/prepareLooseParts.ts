@@ -1,38 +1,42 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLoose,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { bindCollisionCapsules } from "../collision-inspection/bindCollisionCapsules";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ILooseParts } from "./ILooseParts";
 import type { ILooseSurface } from "./ILooseSurface";
 import type { IPaint } from "./IPaint";
+import type { ICarriedParts } from "./ICarriedParts";
+import { LOOSE_MATTER } from "./LOOSE_MATTER";
+import { cordSegments } from "./cordSegments";
 import { cutPaint } from "./cutPaint";
+import { followCarriedParts } from "./followCarriedParts";
 import { looseCord } from "./looseCord";
 import { looseSheet } from "./looseSheet";
 import { looseVolume } from "./looseVolume";
+import { matrixIn } from "./matrixIn";
+import { meshesOf } from "./meshesOf";
 import { readPaint } from "./readPaint";
-
-/** A loose part that is made of points. */
-type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
-
-/** The mark on a mesh that shows loose matter. */
-const MADE: string = "automovieLooseMatter";
-
-/** The mark on a mesh of the model that its loose matter hides now. */
-const HIDDEN: string = "automovieLooseHidden";
 
 /**
  * Draw the loose parts of a body, its cloths, cords and soft volumes, by the points of
  * each sample.
  *
  * The matter itself is drawn: a sheet in its thickness, a cord in its radius, a volume
- * by its surface, all by the cells of the sample, so a cut opens where it runs. The part
- * of the model with the same id gives the material, the texture coordinates and the
- * colours, and is hidden while the points are drawn. A sample without points shows the
- * part of the model again.
+ * by its surface, all by the cells of the sample, so a cut opens where it runs. The parts
+ * of the model that the matter is, or the one with its id, give the texture coordinates
+ * and the colours, the first of them the material, and all are hidden while the points are
+ * drawn. A sample without points shows them again. A part that lies on the matter follows
+ * the points that carry it, stiff or bending with them.
  *
  * A loose part that no part of the model shows is drawn plain, with the fault
  * `loose-unpainted`.
@@ -47,28 +51,51 @@ export function prepareLooseParts(
   own: (resource: IOwnedResource) => void = (): void => undefined,
 ): ILooseParts {
   // A model that is bound again shows its older matter no more.
-  for (const child of [...object.children]) if (isMesh(child) && child.userData[MADE] === true) {
+  for (const child of [...object.children]) if (
+    isMesh(child) &&
+    child.userData[LOOSE_MATTER] === true
+  ) {
     child.removeFromParent();
     child.geometry.dispose();
   }
-  const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map((loose): IDrawn | null =>
-    loose.type === "joints" ? null : prepareMatter(loose, { object, parts }, root, own));
+  // A skinned part is read where its bones hold it now.
+  object.updateWorldMatrix(true, true);
+  const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map(
+    (loose): IDrawn | null =>
+      loose.type === "joints"
+        ? null
+        : prepareMatter(loose, { object, parts }, root, own),
+  );
   return {
     learn: (blocks): void => {
-      for (const [number, part] of drawn.entries()) part?.learn(blocks.filter((block): boolean => block.part === number));
+      for (const [number, part] of drawn.entries())
+        part?.learn(blocks.filter((
+        block,
+      ): boolean => block.part === number));
     },
     write: ({ loose, cells }): void => {
       if (drawn.every((part): boolean => part === null)) return;
       if (object.matrixAutoUpdate) object.updateMatrix();
       const toBody: THREE.Matrix4 = object.matrix.clone().invert();
-      for (const [number, part] of drawn.entries()) part?.write(loose[number], cells[number] ?? null, toBody);
+      for (const [number, part] of drawn.entries())
+        part?.write(loose[number], cells[number] ?? null, toBody);
     },
   };
 }
 
+/** A loose part that is made of points. */
+type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
+
+/** The mark on a mesh of the model that its loose matter hides now. */
+const HIDDEN: string = "automovieLooseHidden";
+
 interface IDrawn {
   readonly learn: (blocks: readonly IAutoMovieStagedLoose[]) => void;
-  readonly write: (points: Float32Array | undefined, cells: Uint32Array | null, toBody: THREE.Matrix4) => void;
+  readonly write: (
+    points: Float32Array | undefined,
+    cells: Uint32Array | null,
+    toBody: THREE.Matrix4,
+  ) => void;
 }
 
 function prepareMatter(
@@ -79,8 +106,17 @@ function prepareMatter(
 ): IDrawn {
   // The compiler calls a loose part like the part of its model, with an ending where the name was taken.
   const id: string = loose.id.replace(/#loose$/, "");
-  const shown: readonly THREE.Mesh[] = meshesOf(parts.get(loose.id) ?? parts.get(id), new Set(parts.values()));
-  const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((mesh): readonly [THREE.Mesh, boolean] => {
+  const named: readonly (THREE.Object3D | undefined)[] =
+    loose.parts?.map((part): THREE.Object3D | undefined => parts.get(part)) ??
+    [parts.get(loose.id) ?? parts.get(id)];
+  const every: ReadonlySet<THREE.Object3D> = new Set(parts.values());
+  const shown: readonly THREE.Mesh[] = named.flatMap(
+    (part): readonly THREE.Mesh[] => meshesOf(part, every),
+  );
+  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root, own);
+  const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
+    mesh,
+  ): readonly [THREE.Mesh, boolean] => {
     // One that is hidden for its matter now was shown before that.
     const before: boolean = mesh.visible || mesh.userData[HIDDEN] === true;
     delete mesh.userData[HIDDEN];
@@ -90,19 +126,30 @@ function prepareMatter(
   const [model] = shown;
   const rest: Float32Array = moved(loose.rest, root);
   const whole: ILooseSurface = surfaceOf(loose, null, rest);
-  const paint: readonly IPaint[] = model ? readPaint(model, relative(object, model), whole, rest) : [];
+  // A cord has texture coordinates of its own.
+  const paint: readonly IPaint[] = model && loose.type !== "cord"
+    ? readPaint(
+      shown.map((mesh): Parameters<typeof readPaint>[0][number] => ({
+        mesh,
+        toBody: matrixIn(object, mesh),
+      })),
+      whole,
+      rest,
+    )
+    : [];
   /** The paint of each set of cells that a motion makes. */
-  const known: Map<Uint32Array | null, readonly IPaint[]> = new Map([[null, paint]]);
+  const known: Map<Uint32Array | null, readonly IPaint[]> = new Map([
+    [null, paint],
+  ]);
 
-  const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BufferGeometry(), materialOf(model) ?? plainMaterial(own));
+  const mesh: THREE.Mesh = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    materialOf(model) ?? plainMaterial(id, own),
+  );
   mesh.name = `${id}#loose`;
-  mesh.userData[MADE] = true;
+  mesh.userData[LOOSE_MATTER] = true;
   mesh.visible = false;
   own({ dispose: (): void => mesh.geometry.dispose() });
-  if (!model) setDrawFault(mesh, {
-    code: "loose-unpainted",
-    message: `No part of the model shows the loose part "${loose.id}", so it is drawn in plain grey.`,
-  });
   object.add(mesh);
 
   let surface: ILooseSurface = whole;
@@ -112,44 +159,62 @@ function prepareMatter(
   function build(cells: Uint32Array | null, points: Float32Array): void {
     made = cells;
     count = points.length / 3;
-    surface = cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points);
-
-    mesh.geometry.dispose();
-    const geometry: THREE.BufferGeometry = mesh.geometry = new THREE.BufferGeometry();
-    const vertices: number = surface.points.length;
-    geometry.setIndex([...surface.triangles]);
-    for (const name of ["position", "normal"]) {
-      const attribute: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array(3 * vertices), 3);
-      attribute.setUsage(THREE.DynamicDrawUsage);
-      geometry.setAttribute(name, attribute);
-    }
-    if (surface.coordinates) {
-      const names: readonly string[] = Object.keys(model?.geometry.attributes ?? {}).filter((name): boolean => /^uv\d*$/.test(name));
-      for (const name of new Set(["uv", ...names])) geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
-      return;
-    }
-    clearDrawFaults(mesh, "loose-cut-unknown");
     const dressed: readonly IPaint[] = known.get(cells) ?? paint;
-    for (const { name, size, sides } of dressed) {
-      const values: Float32Array = new Float32Array(size * vertices);
-      const last: number = sides[0]!.length / size - 1;
-      for (const [vertex, point] of surface.points.entries()) {
-        const from: number = Math.min(point, last);
-        values.set(sides[surface.sides[vertex]!]!.subarray(size * from, size * (from + 1)), size * vertex);
-      }
-      geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
-    }
+    surface =
+      cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points);
+    clearDrawFaults(mesh, "loose-cut-unknown");
     if (dressed.length && !known.has(cells)) setDrawFault(mesh, {
       code: "loose-cut-unknown",
       category: "warning",
       message: `The loose part "${loose.id}" was cut, and its motion was not prepared, so nobody knows where its new points come from. Its texture is wrong there.`,
     });
+
+    mesh.geometry.dispose();
+    const geometry: THREE.BufferGeometry = mesh.geometry =
+      new THREE.BufferGeometry();
+    const vertices: number = surface.points.length;
+    geometry.setIndex([...surface.triangles]);
+    for (const name of ["position", "normal"]) {
+      const attribute: THREE.BufferAttribute = new THREE.BufferAttribute(
+        new Float32Array(3 * vertices),
+        3,
+      );
+      attribute.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute(name, attribute);
+    }
+    if (surface.coordinates) {
+      const names: readonly string[] = Object.keys(model?.geometry.attributes ?? {}).filter(
+        (name): boolean => /^uv\d*$/.test(name),
+      );
+      for (const name of new Set(["uv", ...names]))
+        geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
+      return;
+    }
+    for (const { name, size, sides } of dressed) {
+      const values: Float32Array = new Float32Array(size * vertices);
+      const last: number = sides[0]!.length / size - 1;
+      for (const [vertex, point] of surface.points.entries()) {
+        const from: number = Math.min(point, last);
+        values.set(
+          sides[surface.sides[vertex]!]!.subarray(
+            size * from,
+            size * (from + 1),
+          ),
+          size * vertex,
+        );
+      }
+      geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
+    }
   }
   return {
     learn: (blocks): void => {
       let cells: Uint32Array | null = null;
       let last: readonly IPaint[] = paint;
-      for (const block of [...blocks].sort((a, b): number => a.interval.start - b.interval.start)) {
+      const ordered: readonly IAutoMovieStagedLoose[] = [...blocks].sort(
+        (a, b): number => a.interval.start - b.interval.start,
+      );
+      carried.learn(ordered);
+      for (const block of ordered) {
         cells = block.cells ?? cells;
         if (block.from) last = cutPaint(last, block.from);
         known.set(cells, last);
@@ -164,7 +229,10 @@ function prepareMatter(
         part.visible = before && !isDrawn;
         part.userData[HIDDEN] = isDrawn && before;
       }
-      if (!points || !isDrawn) return;
+      if (!points || !isDrawn) {
+        carried.write(null, null);
+        return;
+      }
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
@@ -176,9 +244,16 @@ function prepareMatter(
         mesh.receiveShadow = true;
       }
       const here: Float32Array = moved(points, toBody);
+      carried.write(here, cells);
       if (made !== cells || count !== here.length / 3) build(cells, here);
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
       surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
+      if (loose.type === "cord")
+        bindCollisionCapsules(mesh, {
+          points: here,
+          segments: cells ?? cordSegments(loose, here.length / 3),
+          radius: loose.radius,
+        });
       position!.needsUpdate = true;
       normal!.needsUpdate = true;
       mesh.geometry.boundingBox = null;
@@ -188,45 +263,44 @@ function prepareMatter(
 }
 
 /** The surface around the matter by some cells, or by those of its rig. */
-function surfaceOf(loose: Matter, cells: Uint32Array | null, places: Float32Array): ILooseSurface {
-  if (loose.type === "sheet") return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
-  if (loose.type === "volume") return looseVolume(cells ?? loose.tetrahedra, places);
-  const last: number = places.length / 3 - 1;
-  return looseCord(cells ?? [
-    ...Array.from({ length: last }, (_, i): readonly number[] => [i, i + 1]).flat(),
-    ...(loose.closed ? [last, 0] : []),
-  ], loose.radius, places);
-}
-
-/** The meshes of a part without those of the parts below it. */
-function meshesOf(part: THREE.Object3D | undefined, parts: ReadonlySet<THREE.Object3D>): readonly THREE.Mesh[] {
-  if (!part) return [];
-  return [
-    ...(isMesh(part) ? [part] : []),
-    ...part.children.filter((child): boolean => !parts.has(child)).flatMap((child): readonly THREE.Mesh[] => meshesOf(child, parts)),
-  ];
+function surfaceOf(
+  loose: Matter,
+  cells: Uint32Array | null,
+  places: Float32Array,
+): ILooseSurface {
+  if (loose.type === "sheet")
+    return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
+  if (loose.type === "volume")
+    return looseVolume(cells ?? loose.tetrahedra, places);
+  const { radius }: typeof loose = loose;
+  return looseCord(
+    cells ?? cordSegments(loose, places.length / 3),
+    (): number => radius,
+    places,
+    loose.ends,
+  );
 }
 
 function materialOf(mesh: THREE.Mesh | undefined): THREE.Material | undefined {
   return Array.isArray(mesh?.material) ? mesh.material[0] : mesh?.material;
 }
 
-function plainMaterial(own: (resource: IOwnedResource) => void): THREE.Material {
-  const material: THREE.Material = new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 1 });
+/** The default of matter that no part of the model shows. */
+function plainMaterial(
+  id: string,
+  own: (resource: IOwnedResource) => void,
+): THREE.Material {
+  const material: THREE.Material =
+    createUnstatedMaterial(`The loose part "${id}", which no part of the model shows,`);
   own(material);
   return material;
-}
-
-/** What turns the axes of a mesh into those of the object of its model. */
-function relative(object: THREE.Object3D, mesh: THREE.Object3D): THREE.Matrix4 {
-  object.updateWorldMatrix(true, true);
-  return object.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
 }
 
 /** Points in other axes. */
 function moved(points: ArrayLike<number>, by: THREE.Matrix4): Float32Array {
   const out: Float32Array = new Float32Array(points.length);
   const at: THREE.Vector3 = new THREE.Vector3();
-  for (let first: number = 0; first < points.length; first += 3) at.fromArray(points, first).applyMatrix4(by).toArray(out, first);
+  for (let first: number = 0; first < points.length; first += 3)
+    at.fromArray(points, first).applyMatrix4(by).toArray(out, first);
   return out;
 }

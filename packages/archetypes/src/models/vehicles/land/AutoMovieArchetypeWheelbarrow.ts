@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createWheelbarrowArchetype } from "../../../internal/wheeled-carriages/createWheelbarrowArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -68,6 +69,6 @@ export namespace AutoMovieArchetypeWheelbarrow {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | Dimension
+    "location" | "id" | "colors" | Dimension
   >;
 }

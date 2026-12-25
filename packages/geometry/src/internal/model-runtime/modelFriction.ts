@@ -1,4 +1,7 @@
-import type { AutoMovieModelMaterial, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 
 import { physicalMaterial } from "../physical-material/physicalMaterial";
 import { contactSubstance } from "./contactSubstance";
@@ -14,6 +17,11 @@ export function modelFriction(
 ): IAutoMovieModelProducts.IFriction | null {
   const a = physicalMaterial(contact);
   const b = contactSubstance(support);
-  const pair = a.friction?.find((row) => row.against === b.id) ?? b.friction?.find((row) => row.against === a.id);
-  return pair ? { static: pair.static, kinetic: pair.kinetic, source: pair.source } : null;
+  const pair = a.friction?.find((row) => row.against === b.id) ??
+    b.friction?.find((
+    row,
+  ) => row.against === a.id);
+  return pair
+    ? { static: pair.static, kinetic: pair.kinetic, source: pair.source }
+    : null;
 }

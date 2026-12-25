@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovi
 
 /**
  * The sizes of a showcase that its model does not fix, until its author states
- * others. All but the first two are authored.
+ * others. All but the first two are estimated.
  *
  * @reference Econoco, Showcases and Counters brochure, 2025, Full Vision cases,
  *   https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf:

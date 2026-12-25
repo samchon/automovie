@@ -3,7 +3,9 @@ import type { IAutoMovieModelShapeLoft } from "@automovie/interface";
 import { roundSegments } from "./roundSegments";
 
 /** Corners of every section of a loft: what one of them states, else what the widest round one needs. */
-export function loftCorners(sections: readonly IAutoMovieModelShapeLoft.Section[]): number {
+export function loftCorners(
+  sections: readonly IAutoMovieModelShapeLoft.Section[],
+): number {
   let needed: number = 0;
   for (const section of sections) {
     if (!("radius" in section)) return section.length;

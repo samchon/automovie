@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
   IAutoMovieFluidDomain,
@@ -32,20 +32,14 @@ function room(id: string, parent: string | null, x0: number, x1: number): IAutoM
 }
 
 /** A basin [0, 2] with a niche [2, 3] inside it and an unrelated yard [3, 4]. */
-const house: IAutoMovieBuiltEnvironment = {
-  version: 1,
+const house: IAutoMovieSpaceLayer = {
   id: "house",
-  units: "meter",
-  buildings: [],
-  models: [],
-  modelReferences: [],
+  units: [],
   elements: [],
   spaces: [room("basin", null, 0, 2), room("niche", "basin", 2, 3), room("yard", null, 3, 4)],
   boundaries: [],
   openings: [],
   connectors: [],
-  surfaces: [],
-  walkable: [],
 };
 
 /** Columns of unit cells from x = 0 in one 2 m row, over the given bed. */
@@ -69,7 +63,7 @@ function lattice(bed: number[]): IAutoMovieFluidDomain {
     solid: bed.map(() => false),
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
   };
 }
 
@@ -81,7 +75,7 @@ test("accepts every bed centre inside the basin or a descendant", () => {
 test("binds the basin once per scan and skips unused descendants", (): void => {
   const basin: IAutoMovieBuiltSpace = room("basin", null, 0, 64);
   const niche: IAutoMovieBuiltSpace = room("niche", "basin", 64, 65);
-  const environment: IAutoMovieBuiltEnvironment = { ...house, spaces: [basin, niche] };
+  const environment: IAutoMovieSpaceLayer = { ...house, spaces: [basin, niche] };
   const domain: IAutoMovieFluidDomain = lattice(new Array<number>(64).fill(0));
   let reads: number = 0;
   for (const space of environment.spaces) {
@@ -115,7 +109,7 @@ test("returns the first bed centre outside the subtree in row-major order", () =
   );
 });
 
-test("measures the authored bed height, not the water", () => {
+test("measures the authored bed height, not the fluid", () => {
   assert.deepEqual(
     strayCell({ environment: house, space: "basin", domain: lattice([0, 2]) }),
     { x: 1.5, y: 2, z: 1 },

@@ -10,7 +10,7 @@ import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
 describe("AutoMovieArchetypeLipstick", (): void => {
   test("runs the bullet out of the case's far end, applied by its tip along +Z", (): void => {
     for (const [seed, size] of [{}, { exposure: 0.008 }, { exposure: 0.02, tipDiameter: 0.009, width: 0.018, caseLength: 0.09, baseLength: 0.03 }].entries()) {
-      const lipstick = prepareStationery(AutoMovieArchetypeLipstick.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeLipstick.test.ts", line: 13, column: 42 }, ...CARE_INPUTS.lipstick, ...size }, seed));
+      const lipstick = prepareStationery(AutoMovieArchetypeLipstick.create({ ...CARE_INPUTS.lipstick, ...size }, seed));
       const casing = archetypeExtent(lipstick.reader, "z", ["case"]);
       const bullet = archetypeExtent(lipstick.reader, "z", ["bullet"]);
       assert.ok(Math.abs(bullet.low - casing.high) <= 1e-12 && bullet.size < casing.size, `${seed} bullet out of the case's end`);
@@ -22,7 +22,7 @@ describe("AutoMovieArchetypeLipstick", (): void => {
   });
 
   test("pinches the case over its whole length", (): void => {
-    const lipstick = prepareStationery(AutoMovieArchetypeLipstick.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeLipstick.test.ts", line: 25, column: 40 }, ...CARE_INPUTS.lipstick }, 7));
+    const lipstick = prepareStationery(AutoMovieArchetypeLipstick.create({ ...CARE_INPUTS.lipstick }, 7));
     const casing = archetypeExtent(lipstick.reader, "z", ["case"]);
     const grip = stationerySite(lipstick.model, "grip");
     assert.ok(Math.abs(grip.frame.translation.z - (casing.low + casing.high) / 2) <= 1e-12, "at the case's middle");

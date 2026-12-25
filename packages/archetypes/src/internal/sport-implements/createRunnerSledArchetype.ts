@@ -3,13 +3,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { RUNNER_SLED_MODELS } from "./RUNNER_SLED_MODELS";
 import { RUNNER_SLED_REFERENCE } from "./RUNNER_SLED_REFERENCE";
 import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
 import { declareRunnerSled } from "./declareRunnerSled";
-
-type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
 
 /** Declare a steel-runner sled. */
 export function createRunnerSledArchetype(
@@ -19,7 +18,6 @@ export function createRunnerSledArchetype(
   AutoMovieArchetypeRunnerSled.Affordance,
   Dimension
 > {
-  const models = RUNNER_SLED_MODELS;
   return declareRunnerSled(
     withReference<Dimension>(
       {
@@ -40,35 +38,13 @@ export function createRunnerSledArchetype(
           }),
           steer: angleLimit(1, 30, "The steering bar turns about its middle."),
         },
-        constraints: [
-          {
-            terms: { height: 1, deckThickness: -1, runnerHeight: -1 },
-            minimum: 0.01,
-            reason: "The knees stand between the runners and the deck.",
-          },
-          {
-            terms: { length: 0.5, nose: -0.5, kneeInset: -1 },
-            minimum: 0,
-            reason: "The end knees stand before and behind the middle one.",
-          },
-        ],
         choices: {
-          model: {
-            value: params.model,
-            options: {
-              flexibleFlyer54: { figures: models.flexibleFlyer54 },
-              flexibleFlyer48: { figures: models.flexibleFlyer48 },
-              flexibleFlyer60: { figures: models.flexibleFlyer60 },
-              specimen: {
-                limits: authoredLimits<Dimension>(RUNNER_SLED_UNITS, {
-                  length: "The author's sled has a length.",
-                  width: "The author's sled has a width.",
-                  height: "The author's sled has a height.",
-                  mass: "The author's sled has a weight.",
-                }),
-              },
-            },
-          },
+          model: modelChoice<Dimension>(params.model, RUNNER_SLED_MODELS, RUNNER_SLED_UNITS, {
+            length: "The author's sled has a length.",
+            width: "The author's sled has a width.",
+            height: "The author's sled has a height.",
+            mass: "The author's sled has a weight.",
+          }),
         },
       },
       RUNNER_SLED_REFERENCE,
@@ -76,3 +52,5 @@ export function createRunnerSledArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeRunnerSled.Dimension;

@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
-import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { placeInRing } from "../../internal/planar-outline/placeInRing";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometryMeshExtract } from "./AutoMovieGeometryMeshExtract";
 import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
+import { AutoMovieGeometryMeshExtract } from "./AutoMovieGeometryMeshExtract";
 
 /**
  * Sections of a dense mesh on the planes of a path: one exact plane cut per
@@ -66,7 +66,7 @@ export namespace AutoMovieGeometryMeshPath {
           )[0]!;
         const held: IAutoMovieMeshSectionChain | undefined = cut.outer.find(
           (l: IAutoMovieMeshSectionChain): boolean =>
-            pointInTupleRing(l.points, 0, 0),
+            placeInRing([0, 0], l.points) > 0,
         );
         if (held === undefined)
           return {
@@ -464,10 +464,7 @@ export namespace AutoMovieGeometryMeshPath {
   ): AutoMovieVector2Tuple | null {
     const turn: number = d0[0] * d1[1] - d0[1] * d1[0];
     if (turn <= PARALLEL) return null;
-    return [
-      (e0 * d1[1] - e1 * d0[1]) / turn,
-      (e1 * d0[0] - e0 * d1[0]) / turn,
-    ];
+    return [(e0 * d1[1] - e1 * d0[1]) / turn, (e1 * d0[0] - e0 * d1[0]) / turn];
   }
 
   /**

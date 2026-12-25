@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanLipSheets } from "../test/skin-rig/createHumanLipSheets";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
@@ -10,10 +11,9 @@ import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 
 const SHEETS: ReturnType<typeof createHumanLipSheets> = createHumanLipSheets();
 const SEAL: IHumanLipSeal = prepareHumanLipSeal({
-  ...SHEETS, lining: new Uint8Array(SHEETS.coincident.length),
+  ...SHEETS, lining: new Uint8Array(SHEETS.count),
   upper: { red: 0, reach: 0.015 }, lower: { red: 0, reach: 0.015 },
 })!;
-const LOWER: number = SHEETS.at(-1, 0, 0);
 
 /** An expression that lifts a lip in the middle by a height, metres. */
 function lift(name: string, side: 1 | -1, height: number): IAutoMovieMeshMorphTarget {
@@ -59,13 +59,15 @@ describe("prepareHumanMouthTargets", (): void => {
     face: readonly IAutoMovieMeshMorphTarget[],
     jaw?: IHumanMouthTargetInput["jaw"],
   ): Map<string, IAutoMovieMeshMorphTarget> => new Map(
-    prepareHumanMouthTargets({ seal: SEAL, positions: SHEETS.positions, face, shape, ...(jaw ? { jaw } : {}) })
+    prepareHumanMouthTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, seal: SEAL, positions: SHEETS.positions, face, shape, ...(jaw ? { jaw } : {}),
+    })
       .map((target: IAutoMovieMeshMorphTarget): [string, IAutoMovieMeshMorphTarget] => [target.name, target]),
   );
 
   test("parts an expression that crosses the lips by itself", (): void => {
     const targets: ReturnType<typeof run> = run([lift("press", -1, 0.004)]);
-    assert.deepEqual([...targets.keys()], ["press"]);
+    assert.deepEqual([...targets.keys()].slice(0, 2), ["press", "mouthClose"]);
     assert.ok(SEAL.crossing(mix([lift("press", -1, 0.004), 1])) > 0.001);
     assert.ok(SEAL.crossing(mix([targets.get("press"), 1])) < 1e-9);
   });
@@ -77,12 +79,12 @@ describe("prepareHumanMouthTargets", (): void => {
       name: "brow", indices: [SHEETS.at(1, 12, 10)], positions: [0, 0.01, 0], normals: [0, 0, 0],
     };
     const targets: ReturnType<typeof run> = run([raise, brow, drop]);
-    assert.deepEqual([...targets.keys()], ["raise", "brow", "drop", "raise_drop"]);
+    assert.deepEqual([...targets.keys()].slice(0, 5), ["raise", "brow", "drop", "mouthClose", "raise_drop"]);
     // Expressions that stay clear of the lips' edges, or on their own side, pass untouched.
     for (const target of [raise, brow, drop]) assert.equal(targets.get(target.name), target);
     const corrective: IAutoMovieMeshMorphTarget = targets.get("raise_drop")!;
     assert.deepEqual(
-      corrective.driver!.factors.map((factor) => factor.type === "expression" ? factor.target : null),
+      corrective.weight!.factors.map(({ coordinate }) => coordinate.of),
       ["raise", "drop"],
     );
     assert.ok(Math.abs(SEAL.crossing(mix([raise, 1], [drop, 1])) - 0.001) < 1e-9);
@@ -91,30 +93,24 @@ describe("prepareHumanMouthTargets", (): void => {
 
   test("leaves a pair alone whose crossing no one sees", (): void => {
     const targets: ReturnType<typeof run> = run([lift("raise", -1, 0.0012), lift("drop", 1, -0.0012)]);
-    assert.deepEqual([...targets.keys()], ["raise", "drop"]);
+    assert.ok(!targets.has("raise_drop"));
   });
 
   test("seals the lips at any jaw", (): void => {
     /** A jaw that lowers the middle of the lower lip by 1 mm a degree. */
     const fall = (flexion: number, skin: number[]): number[] =>
-      skin.map((value: number, i: number): number => i % 3 === 1 && i >= 3 * LOWER
+      skin.map((value: number, i: number): number => i % 3 === 1 && i >= 3 * SHEETS.lower
         ? value - 0.001 * flexion * (1 - (SHEETS.positions[i + 1]! / 0.025) ** 2)
         : value);
     const corrective: IAutoMovieMeshMorphTarget = {
       name: "jaw_open_corrective", indices: [], positions: [], normals: [],
     };
     const targets: ReturnType<typeof run> = run(
-      // The donor's return from an open jaw gives the channel its name alone.
-      [lift("mouthClose", -1, 0.012)],
+      [],
       {
         corrective,
         full: 10,
         limit: 15,
-        speech: [
-          // One viseme closes the lips over its open jaw, and the other leaves them open.
-          [lift("viseme_PP", -1, 0.004), 4],
-          [lift("viseme_aa", -1, -0.002), 6],
-        ],
         pose: (flexion, active) => ({
           skin: Float64Array.from(fall(flexion, mix(...active))),
           turnBack: (_, shift, out): void => { [out[0], out[1], out[2]] = shift as [number, number, number]; },
@@ -122,32 +118,22 @@ describe("prepareHumanMouthTargets", (): void => {
       },
     );
     assert.deepEqual([...targets.keys()], [
-      "mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3", "mouthClose_viseme_PP",
+      "mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3",
     ]);
     const close: IAutoMovieMeshMorphTarget = targets.get("mouthClose")!;
-    assert.equal(close.driver, undefined);
+    assert.equal(close.weight, undefined);
     assert.ok(open(mix([close, 1])) < 1e-9);
     const keys: number[] = [5, 10, 15];
     keys.forEach((flexion: number, n: number): void => {
       const key: IAutoMovieMeshMorphTarget = targets.get(`mouthClose_jaw_${n + 1}`)!;
       assert.ok(open(fall(flexion, mix([close, 1], [key, 1]))) < 1e-9, `at ${flexion} degrees`);
-      const [channel, turn] = key.driver!.factors;
-      assert.ok(channel?.type === "expression" && channel.target === "mouthClose");
-      assert.ok(turn?.type === "joint" && turn.bone === "jaw");
+      const [channel, turn] = key.weight!.factors;
+      assert.deepEqual(channel!.coordinate, { of: "mouthClose" });
+      assert.deepEqual(turn!.coordinate, { of: "jaw", axis: "flexion" });
       assert.deepEqual(
-        turn.curve.points.filter(({ output }): boolean => output === 1).map(({ source }): number => source),
+        turn!.curve.points.filter(({ output }): boolean => output === 1).map(({ source }): number => source),
         [flexion],
       );
     });
-    // At 4 degrees the first key weighs 0.8.
-    const spoken: number[] = fall(4, mix(
-      [close, 1], [targets.get("mouthClose_jaw_1"), 0.8], [lift("viseme_PP", -1, 0.004), 1],
-    ));
-    assert.ok(SEAL.crossing(spoken) > 0.001);
-    const corrected: number[] = fall(4, mix(
-      [close, 1], [targets.get("mouthClose_jaw_1"), 0.8], [lift("viseme_PP", -1, 0.004), 1],
-      [targets.get("mouthClose_viseme_PP"), 1],
-    ));
-    assert.ok(SEAL.crossing(corrected) < 1e-9);
   });
 });

@@ -21,25 +21,47 @@ import { writeAnswers } from "./writeAnswers";
  * An event that never came has the least miss of what it waited for, over the time in which
  * it could have come.
  */
-export function answerInstant({ context }: IReportBasis, number: number): readonly IAutoMovieStagingAnswer[] {
+export function answerInstant(
+  { context }: IReportBasis,
+  number: number,
+): readonly IAutoMovieStagingAnswer[] {
   const { motion, schedule: { missed, seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { at, bounds = [] } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingInstant>;
-  const second: number = resolved.from < 0 ? Number.NaN : seconds[resolved.from]!;
-  const isOwn = ({ statement }: IAutoMovieResolvedDuration): boolean => statement !== null && sameAddress(statement, resolved.address);
-  const own: readonly IAutoMovieResolvedDuration[] = staging.durations.filter(isOwn);
+  const second: number = resolved.from < 0
+    ? Number.NaN
+    : seconds[resolved.from]!;
+  const isOwn = ({ statement }: IAutoMovieResolvedDuration): boolean => statement !== null &&
+    sameAddress(statement, resolved.address);
+  const own: readonly IAutoMovieResolvedDuration[] = staging.durations.filter(
+    isOwn,
+  );
   if (Number.isNaN(second)) {
-    const waits: IAutoMovieResolvedDuration | undefined = own.find(({ from }) => Number.isNaN(seconds[from]));
-    if (at?.type !== "event") return [untestedAnswer(motion.interval, null, waits ? nameMoment(staging, waits.from) : "second of this moment")];
+    const waits: IAutoMovieResolvedDuration | undefined = own.find(({ from }) =>
+      Number.isNaN(seconds[from]),
+    );
+    if (at?.type !== "event")
+      return [untestedAnswer(motion.interval, null, waits ? nameMoment(staging, waits.from) : "second of this moment")];
     // The moment behind which it counts stands before those of its bounds.
-    const after: number = at.after === undefined ? 0 : resolved.moments[resolved.moments.length - bounds.length - 1]!;
-    if (after < 0 || Number.isNaN(seconds[after])) return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
-    const latest: readonly number[] = own.filter(({ to }) => to === resolved.from).map(({ from, most }) => seconds[from]! + most).filter((one) => !Number.isNaN(one));
+    const after: number = at.after === undefined
+      ? 0
+      : resolved.moments[resolved.moments.length - bounds.length - 1]!;
+    if (after < 0 || Number.isNaN(seconds[after]))
+      return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
+    const latest: readonly number[] = own.filter(({ to }) => to === resolved.from).map((
+      { from, most },
+    ) => seconds[from]! + most).filter(
+      (one) => !Number.isNaN(one),
+    );
     const start: number = Math.max(motion.interval.start, seconds[after]!);
     const end: number = Math.min(motion.interval.end, ...latest);
-    if (!(start < end)) return [untestedAnswer(motion.interval, null, `time behind ${nameMoment(staging, after)}`)];
+    if (!(start <
+      end))
+      return [untestedAnswer(motion.interval, null, `time behind ${nameMoment(staging, after)}`)];
     const { predicate, readers } = resolveMeasures(resolved, seconds);
-    return writeAnswers(null, [searchLeast(context, readers, predicate!, { start, end })]);
+    return writeAnswers(null, [
+      searchLeast(context, readers, predicate!, { start, end }),
+    ]);
   }
 
   const misses: readonly number[] = [
@@ -56,7 +78,9 @@ export function answerInstant({ context }: IReportBasis, number: number): readon
       interval: { start: second, end: second }, part: null, worst: second,
       outcome: value <= staging.staging.tolerance.time ? { type: "met", remains, by: "proof" } : { type: "nearest", remains, against: [] },
     },
-    ...missed.filter(({ duration }) => isOwn(staging.durations[duration]!)).map(({ by, duration }): IAutoMovieStagingAnswer => {
+    ...missed.filter(({ duration }) => isOwn(staging.durations[duration]!)).map((
+      { by, duration },
+    ): IAutoMovieStagingAnswer => {
       const { from, to } = staging.durations[duration]!;
       return {
         interval: { start: Math.min(seconds[from]!, seconds[to]!), end: Math.max(seconds[from]!, seconds[to]!) }, part: "prefers", worst: seconds[to]!,

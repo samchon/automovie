@@ -1,13 +1,4 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { AutoMovieModelJointKind } from "@automovie/interface";
 
-/** The kinds whose travel moves parts and carried affordances. */
-export const ARTICULATION_KINDS: readonly IAutoMovieAffordance["kind"][] = [
-  "hinge",
-  "slider",
-  "knob",
-  "button",
-  "trigger",
-  "crank",
-  "wheel",
-  "pedal",
-];
+/** The kinds of joints. */
+export const ARTICULATION_KINDS: readonly AutoMovieModelJointKind[] = ["hinge", "slider"];

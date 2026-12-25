@@ -56,16 +56,11 @@ describe("admitFilmDialogue", (): void => {
     assert.equal(admitted?.samples.length, speech.length);
   });
 
-  test("keeps the declared level of the voice on the placed line", async (): Promise<void> => {
-    const [admitted] = requireVideoValue(await admit([{ ...line(6), volume: -10 }]));
-    assert.equal(admitted?.line.volume, -10);
-  });
-
   test("warns once of a named speaker without an actor, not of an off-screen voice", async (): Promise<void> => {
     const unbound = await admit([line(6, "ann")]);
     assert.deepEqual(
       unbound.warnings?.map(({ severity, path, reason }) => [severity, path, reason]),
-      [["warning", "$input.sound.lines[0].speaker", 'Film sound line "l1" is spoken by "ann", whom no actor is bound to, so no mouth moves.']],
+      [["warning", "$input.sound.lines[0].speaker", 'Film sound line "l1" is spoken by "ann", whom no actor is bound to, so its lip-sync is not measured.']],
     );
     assert.equal((await admit([line(6)])).warnings, undefined);
     const bound = await admit([line(6, "ann")], [], [{ speaker: "ann", actor: "a" }]);
@@ -85,6 +80,15 @@ describe("admitFilmDialogue", (): void => {
     assert.deepEqual(doubled.errors.map(({ path, reason }) => [path, reason]),
       [["$input.sound.lines[1].id", 'Film sound declares line id "l1" more than once.']]);
     assert.deepEqual(doubled.value.map((admitted) => admitted.line.startFrame), [0]);
+  });
+
+  test("keeps a line without a sample silent and speaks the others", async (): Promise<void> => {
+    const empty = createDialogueReceiptFixture({ line: "l2", text: "hello", samples: new Float32Array(0), sampleRate: 48_000 });
+    files.set("l2.pcm", empty.pcm).set("l2.json", empty.receiptBytes);
+    const partial = await admit([{ ...line(0), id: "l2", pcm: "l2.pcm", receipt: "l2.json" }, line(12)]);
+    assert.ok(!partial.success);
+    assert.deepEqual(partial.value.map((admitted) => admitted.line.id), ["l1"]);
+    assert.ok(partial.errors.some(({ path, value }) => path === "$input.sound.lines[0].pcm" && value === "empty-data"));
   });
 
   test("cuts speech at the film's last frame and leaves out a line with an unreadable asset", async (): Promise<void> => {

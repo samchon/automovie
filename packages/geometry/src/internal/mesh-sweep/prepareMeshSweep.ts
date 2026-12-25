@@ -2,11 +2,10 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMovieMeshSweep,
-  IAutoMovieVector2,
+  IAutoMovieOrientedPlane,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
-  IAutoMovieOrientedPlane,
-  IAutoMovieSweepSection,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,6 +18,7 @@ import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
 import type { ISweepMeshCap } from "./ISweepMeshCap";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
+import { attemptSweep } from "./attemptSweep";
 import { chordShares } from "./chordShares";
 import { compileSweepResult } from "./compileSweepResult";
 import { countSweepLoopPoints } from "./countSweepLoopPoints";
@@ -33,7 +33,13 @@ export function prepareMeshSweep(
   const surface: ICompiledSweepSurface = compiled.value;
   const spine: IAutoMovieVector3[] = props.sweep.spine.points;
   const rows: number[] =
-    props.rows !== undefined ? [...props.rows] : chordShares(spine);
+    props.rows !== undefined
+      ? [...props.rows]
+      : chordShares(spine).filter(
+          // Points that fall together share one ring.
+          (u: number, k: number, all: number[]): boolean =>
+            k === 0 || u > all[k - 1]!,
+        );
   if (rows.length < 2 || rows[0] !== 0 || rows[rows.length - 1] !== 1)
     return refuseGeometry("mesh",
       "sweep mesh rows must run from 0 to 1 with at least two rings",
@@ -45,7 +51,9 @@ export function prepareMeshSweep(
         path: `$input.rows[${k}]`, value: u,
       });
   }
-  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(props);
+  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(
+    props,
+  );
   if (!counts.success) return counts;
   // parameters of each loop's ring points: a polygon's corners under parameter correspondence, even otherwise
   const parameters: number[][] = counts.value.map((n: number): number[] =>
@@ -55,15 +63,21 @@ export function prepareMeshSweep(
   const scalePoint: ICompiledSweepSurface["scalePoint"] = surface.scalePoint;
   const rings: ISweepMeshRing[] = [];
   for (const [r, u] of rows.entries()) {
-    const row: ISweepSectionRow = surface.prepareRow(u, false);
-    const first: IAutoMovieSweepSection.IPoint = row.shape(parameters[0]![0]!);
-    const scale: number = surface.scale(u);
-    const loops: IAutoMovieVector2[][] = parameters.map(
-      (ts: number[], l: number): IAutoMovieVector2[] =>
-        ts.map((t: number, k: number): IAutoMovieVector2 =>
-          scalePoint(l === 0 && k === 0 ? first : row.shape(t, l), scale),
-        ),
+    const placed = attemptSweep(
+      `$input.rows[${r}]`, u,
+      (): { frame: IAutoMovieOrientedPlane; loops: IAutoMovieVector2[][] } => {
+        const row: ISweepSectionRow = surface.prepareRow(u, false);
+        const scale: number = surface.scale(u);
+        return {
+          frame: surface.frame(u),
+          loops: parameters.map((ts: number[], l: number): IAutoMovieVector2[] =>
+            ts.map((t: number): IAutoMovieVector2 => scalePoint(row.shape(t, l), scale)),
+          ),
+        };
+      },
     );
+    if (!placed.success) return placed;
+    const { frame, loops } = placed.value;
     const admitted = canonicalRegion(
       loops[0]!,
       loops.slice(1),
@@ -78,10 +92,8 @@ export function prepareMeshSweep(
         })),
       };
     const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> = admitted.value;
-    const frame: IAutoMovieOrientedPlane = surface.frame(u);
-    const winding: number[] = loops.map(
-      (loop: IAutoMovieVector2[]): number =>
-        Math.sign(measurePlanarArea(loop)),
+    const winding: number[] = loops.map((loop: IAutoMovieVector2[]): number =>
+      Math.sign(measurePlanarArea(loop)),
     );
     if (r > 0)
       for (const [loop, sign] of winding.entries())
@@ -109,8 +121,10 @@ export function prepareMeshSweep(
       [-1, rings[0]!],
       [1, rings[rings.length - 1]!],
     ];
-    for (const [outward, ring] of ends)
-      caps.push({ outward, ring, triangles: trianglesOf(ring.plan.points, ring.plan.rings) });
+    for (const [outward, ring] of ends) {
+      const { points, rings: loops } = ring.plan;
+      caps.push({ outward, ring, triangles: trianglesOf(points, loops) });
+    }
   }
-  return { success: true, value: () => emitSweepMesh(rings, shading, caps) };
+  return { ...compiled, value: () => emitSweepMesh(rings, shading, caps) };
 }

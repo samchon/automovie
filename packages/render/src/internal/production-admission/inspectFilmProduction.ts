@@ -1,4 +1,3 @@
-import { liveLayer } from "../draw-session/liveLayer";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -7,10 +6,10 @@ import type {
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
-import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { liveLayer } from "../draw-session/liveLayer";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
 import type { IHeldMotionStart } from "../inspection-identity/IHeldMotionStart";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
@@ -19,15 +18,12 @@ import { observePlacedSceneCollisionMotion } from "../inspection-identity/observ
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { readInstant } from "../inspection-identity/readInstant";
 import { samePlacedParts } from "../inspection-identity/samePlacedParts";
-import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
-import { selectPlacedContactRoles } from "../inspection-identity/selectPlacedContactRoles";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import type { IInspectionClock } from "./IInspectionClock";
 import { SETTLED_COLLISION_LIMITS } from "./SETTLED_COLLISION_LIMITS";
 import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
 import { VIEWER_INSPECTION_MILLISECONDS } from "./VIEWER_INSPECTION_MILLISECONDS";
-import { collectCustodyAllowances } from "./collectCustodyAllowances";
 import { createInspectionClock } from "./createInspectionClock";
 import { isSnapshottedInstant } from "./isSnapshottedInstant";
 import { observeFilmCamera } from "./observeFilmCamera";
@@ -36,13 +32,17 @@ import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
 /**
  * Collect stock review checks from the same world that will be drawn.
  *
- * The film adapter checks the placed scene and camera and consumes the existing
- * native performance frame when offered. Without authored layers the whole
- * scene is one automatic collision layer: every drawn box, closed prop, skin,
+ * The film adapter checks the placed scene and camera. Without authored layers the
+ * whole scene is one automatic collision layer: every drawn box, closed prop, skin,
  * formation member and cord segment is checked, and its unresolved coverage is
  * reported without blocking delivery. Authored shot layers mark their own
- * collision obligations required. When the subject places synchronously, the
- * motion since the preceding output instant is subdivided at placed instants to
+ * collision obligations required. A capture tests every layer at its frame. The
+ * viewer and the frames of a delivered film test the required layers alone, so
+ * that a picture costs no more than its drawing, and a request may ask for more
+ * or less. What was not tested, or at the frames alone, is told as such.
+ *
+ * When the request asks for the motion and the subject places synchronously, the
+ * span since the preceding output instant is subdivided at placed instants to
  * find crossings no drawn frame shows, except across a cut or declared break of
  * the production's playback; the drawn second is placed again before returning.
  * Random seeks and sequential playback examine the same span, so they report
@@ -53,14 +53,8 @@ import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
  * not checked, and while the picture stands still the next frames go on with
  * it. A capture or delivery has no such limit.
  *
- * A capture or delivery sample also carries the film's human performance
- * verdicts when the mount supplies its reader: every finding and coverage row
- * of the whole-performance report, the same in each packet of the run. The
- * interactive viewer samples only the findings retained during preparation.
- *
  * @param props Film identity, production inspection sources, prepared geometry
- *   queries, the mount's collision state, the run's verdict reader and the one
- *   settled draw sample.
+ *   queries, the mount's collision state and the one settled draw sample.
  * @returns One serializable packet carrying the scene, collision and authored
  *   camera observations.
  */
@@ -72,19 +66,6 @@ export function inspectFilmProduction(
     production.inspectPlaced?.(sample);
   const checks: readonly IAutoMovieRenderObservePlacedSceneCheck[] | undefined =
     production.inspectionChecks?.(sample);
-  const placedRoles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
-    (checks ?? []).flatMap(({ input, contactAllowance, contactAllowances }) =>
-      input.kind === "scene-support" || input.kind === "scene-grip"
-        ? contactAllowances !== undefined
-          ? [...contactAllowances]
-          : contactAllowance !== undefined
-            ? [contactAllowance]
-            : []
-        : [],
-    );
-  const contactRoles: IAutoMovieRenderFilmProduction<unknown>["contactRoles"] =
-    production.contactRoles;
-  const custody = sample.mode === "viewer" ? undefined : props.custody;
 
   function layersAt(
     seconds: number,
@@ -105,30 +86,13 @@ export function inspectFilmProduction(
     const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       production.inspectionLayers?.(placed) ??
       [{ id: name, root: sample.scene, localSeconds: seconds }];
-    const roles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
-      current || contactRoles === undefined
-        ? placedRoles
-        : selectPlacedContactRoles({ scene: sample.scene, ...contactRoles }, seconds);
+    const { bodyAllowances } = props;
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      roles.length === 0 && custody === undefined && props.bodyAllowances === undefined ? layers : layers.map((
-        layer,
-      ) => {
-        const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
-        const roleWindows: IAutoMovieSceneCollision.IAllowance[] = [];
-        for (const { first, second, ...role } of roles)
-          if (isDisplayed(layer.root, first) && isDisplayed(layer.root, second))
-            roleWindows.push({
-              ...role,
-              first: readRenderInspectionEntityPath({ root: layer.root, object: first, frontiers }),
-              second: readRenderInspectionEntityPath({ root: layer.root, object: second, frontiers }),
-            });
-        if (custody !== undefined)
-          roleWindows.push(...collectCustodyAllowances(layer.root, custody));
-        if (props.bodyAllowances !== undefined)
-          roleWindows.push(...props.bodyAllowances(layer.root));
-        return roleWindows.length === 0
+      bodyAllowances === undefined ? layers : layers.map((layer) => {
+        const touches: readonly IAutoMovieSceneCollision.IAllowance[] = bodyAllowances(layer.root);
+        return touches.length === 0
           ? layer
-          : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...roleWindows] };
+          : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...touches] };
       });
     return sample.place === undefined || props.fps === undefined
       ? resolved
@@ -136,19 +100,40 @@ export function inspectFilmProduction(
           layer.sweeps === undefined ? { ...layer, sweeps: [] } : layer,
         );
   }
-  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+  const asked: NonNullable<IInspectFilmProductionProps["sample"]["collisions"]> =
+    sample.collisions ?? (sample.mode === "capture" ? "frame" : "required");
+  const stated: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     layersAt(sample.time.filmTime);
+  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+    asked === "none"
+      ? []
+      : stated.filter(({ required }): boolean => asked !== "required" || required === true);
+  const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = stated.flatMap(
+    (layer): IAutoMovieInspectionDiagnostics.ICoverage[] => {
+      const tested: boolean = layers.includes(layer);
+      return tested && asked === "motion" ? [] : [{
+        check: "collision",
+        key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
+        required: !tested && layer.required === true,
+        success: false,
+        type: "excluded",
+        code: tested ? "sampled" : "not-asked",
+        reason: tested
+          ? "The parts were tested at the drawn frame, not between two frames."
+          : "The request did not ask to test the parts of this layer against each other.",
+      }];
+    },
+  );
   const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observePlacedScene({
       scene: sample.scene,
       camera: sample.camera,
       time: sample.time,
-      physicalFrame: production.performance?.frame(),
       checks,
     });
   const cache: IFilmProductionCollisionCache = props.collisions;
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
-    prepareFilmCollisionMotion(props, (seconds: number) =>
+    asked !== "motion" ? undefined : prepareFilmCollisionMotion(props, (seconds: number) =>
       seconds === sample.time.filmTime ? layers : layersAt(seconds),
     );
   const still: boolean = cache.seconds === sample.time.filmTime;
@@ -210,7 +195,6 @@ export function inspectFilmProduction(
           (settled: IObserveLayerSettled): void => {
             settledEnd.set(settled.layerId, settled);
           },
-          cache.pairCache,
           cache,
         );
 
@@ -220,6 +204,7 @@ export function inspectFilmProduction(
   // Nothing moved since the preceding frame of the same instant.
   const stands: boolean =
     still &&
+    layers.length !== 0 &&
     drawn.size === layers.length &&
     [...drawn].every(([id, parts]) => samePlacedParts(cache.drawn?.get(id), parts));
   cache.drawn = drawn;
@@ -314,18 +299,6 @@ export function inspectFilmProduction(
           instant: endInstant,
         }
       : undefined;
-  const human: IAutoMovieRenderFilmProduction.IVerdicts =
-    sample.mode === "viewer" || props.verdicts === undefined
-      ? { findings: [], coverage: [] }
-      : props.verdicts();
-  const preparedMotion: ReturnType<NonNullable<IInspectFilmProductionProps["motionDiagnostics"]>> | undefined =
-    sample.mode === "viewer"
-      ? props.previewMotion?.(sample.time.filmTime)
-      : props.motionDiagnostics?.(
-          sample.time.filmTime,
-          sample.witnessWindow,
-          sample.mode === "capture" && sample.time.outputFrame === undefined,
-        );
   const attention: ReturnType<NonNullable<IInspectFilmProductionProps["attentionDiagnostics"]>> | undefined =
     sample.mode === "viewer"
       ? undefined
@@ -334,19 +307,25 @@ export function inspectFilmProduction(
           sample.witnessWindow,
           sample.mode === "capture" && sample.time.outputFrame === undefined,
         );
+  const missed: ReturnType<NonNullable<IInspectFilmProductionProps["stagingDiagnostics"]>> | undefined =
+    props.stagingDiagnostics?.(
+      sample.time.filmTime,
+      sample.witnessWindow,
+      sample.mode === "capture" && sample.time.outputFrame === undefined,
+    );
   // The motion checks placed the drawn second again, so these are of the picture.
   const bodies: ReturnType<NonNullable<IInspectFilmProductionProps["bodyDiagnostics"]>> | undefined =
     props.bodyDiagnostics?.();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
-    layers.length === 1 && layers[0]!.shotPath !== undefined
-      ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
+    stated.length === 1 && stated[0]!.shotPath !== undefined
+      ? { path: stated[0]!.shotPath, time: stated[0]!.localSeconds }
       : undefined;
   return {
     scope:
       authored?.scope ??
       JSON.stringify([
         name,
-        ...layers.map((layer: (typeof layers)[number]): string => layer.id),
+        ...stated.map((layer: (typeof stated)[number]): string => layer.id),
       ]),
     time: authored?.time ?? {
       ...sample.time,
@@ -357,22 +336,21 @@ export function inspectFilmProduction(
       ...collision.findings,
       ...motion.findings,
       ...camera.findings,
-      ...human.findings,
       ...(props.playbackDiagnostics?.findings ?? []),
       ...(bodies?.findings ?? []),
-      ...(preparedMotion?.findings ?? []),
+      ...(missed?.findings ?? []),
       ...(attention?.findings ?? []),
       ...(authored?.findings ?? []),
     ],
     coverage: [
       ...native.coverage,
       ...collision.coverage,
+      ...untested,
       ...motion.coverage,
       ...camera.coverage,
-      ...human.coverage,
       ...(props.playbackDiagnostics?.coverage ?? []),
       ...(bodies?.coverage ?? []),
-      ...(preparedMotion?.coverage ?? []),
+      ...(missed?.coverage ?? []),
       ...(attention?.coverage ?? []),
       ...(authored?.coverage ?? []),
     ],

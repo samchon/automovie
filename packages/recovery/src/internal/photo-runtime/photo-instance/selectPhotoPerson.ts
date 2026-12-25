@@ -14,7 +14,8 @@ export function selectPhotoPerson(
   instances: readonly IPhotoInstance[],
 ): IPhotoPerson | null {
   const found: IPhotoInstance | null = selectPhotoInstance(instances, "person");
-  if (found === null || found.score === null || found.silhouette === null) return null;
+  if (found === null || found.score === null || found.silhouette === null)
+    return null;
   const sites: IPhotoPoseSite[] = [];
   for (const { name, x, y, confidence } of found.points) {
     if (confidence === null) return null;

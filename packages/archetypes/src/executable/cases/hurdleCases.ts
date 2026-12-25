@@ -1,3 +1,4 @@
+import { HURDLE_REFERENCE } from "../../internal/track-apparatus/HURDLE_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -10,8 +11,6 @@ import { travelPromise } from "./internal/travelPromise";
 
 /** A low hurdle for training, every size its author's. */
 const TRAINING: AutoMovieArchetypeHurdle.IParams = {
-  location: { file: "src/executable/cases/hurdleCases.ts", line: 14, column: 7 },
-  kind: "specimen",
   height: 0.5,
   width: 0.8,
   mass: 3,
@@ -34,7 +33,6 @@ const TRAINING: AutoMovieArchetypeHurdle.IParams = {
  */
 const SPRINT: AutoMovieArchetypeHurdle.IParams = {
   ...SPORT_INPUTS.hurdle,
-  location: { file: "src/executable/cases/hurdleCases.ts", line: 8, column: 3 },
   kind: "men110",
   height: 1.067,
   width: 1.2,
@@ -206,7 +204,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("leftWeight"),
       travelPromise("rightWeight", "reverse"),
-      partReaches("leftWeight", "z", "min", 0.0125 - 0.4),
+      partReaches("leftWeight", "z", "min", 0.0125 - HURDLE_REFERENCE.weightSetback),
       partReaches("rightWeight", "z", "max", -0.0125),
     ],
   },
@@ -222,9 +220,9 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
         "The cross bar lies lower than the top bar's top.",
       ],
       "hurdle-cross-bar-in-the-ground": [{ railHeight: 0.005 }, "crossRail reaches"],
-      "hurdle-specimen-without-a-height": [
-        { ...TRAINING, height: undefined },
-        "The specimen has a height.",
+      "hurdle-of-its-author-without-a-height": [
+        { ...TRAINING, kind: undefined, height: undefined },
+        "The top bar lies above the track.",
       ],
     },
   ),
@@ -233,7 +231,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Value outside World Athletics TR22 hurdle minimum mass",
   },
   "hurdle-height-off-the-race": {
-    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
+    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, kind: "men110", height: 1.0 }),
     faults: "1.067 m, with a 3 mm tolerance above and below",
   },
 };

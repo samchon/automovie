@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
 
 import type { AutoMovieSolidChartVector4 } from "./AutoMovieSolidChartVector4";
 import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";

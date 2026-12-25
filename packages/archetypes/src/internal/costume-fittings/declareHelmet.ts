@@ -4,36 +4,33 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 import { scaled } from "../authored-measures/scaled";
 import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
+import { armourFacets } from "./armourFacets";
 import { armourPadding } from "./armourPadding";
 
-type Arc = IAutoMovieModelShapeTube.IArc;
-
-/** Turn of one flat face of a helmet, degrees. */
-const FACET: number = 22.5;
-
-/** Flat faces over an arc, at least one. */
-const facets = ({ from, to }: Arc): number =>
-  Math.max(1, Math.round((to - from) / FACET));
-
 /**
- * A full crown over the selected record's eye and jaw openings, with the visor
- * of a model that has one on a pin at each temple.
+ * A full crown over the eye and jaw openings of the chosen model or of its author,
+ * with a visor on a pin at each temple where the cover has one.
+ *
+ * @param models The read models the piece may be; none for its author's own.
  */
 export function declareHelmet(
   fitted: boolean,
-  closed: boolean,
+  models: readonly string[],
   build: AutoMovieArchetypeArmour.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>,
 ): IArmourShell {
-  const { rim, brow, visor, cover: own } = build;
-  const plate = { color: build.plateColor, surface: "steel" } as const;
+  const { facet, rim, brow, visor, cover: own } = build;
+  const plate = { color: colors.plate, surface: "steel" } as const;
   const ball = { dimension: "shellRadius" } as const;
   const halfDepth = scaled(0.5, { dimension: "depth" } as const);
   const wall = { dimension: "thickness" } as const;
-  const shells = (closed
-    ? (["met23232", "met26508"] as const)
-    : (["met26453", "met25388"] as const)
-  ).map((option) => {
-    const cover = own ?? HELMET_COVER[option];
+  const covers: Readonly<Record<string, AutoMovieArchetypeArmour.ICover>> =
+    HELMET_COVER;
+  const choices: readonly (string | undefined)[] =
+    models.length > 0 ? models : [undefined];
+  const shells = choices.map((option) => {
+    const cover =
+      own ?? (option === undefined ? undefined : covers[option]) ?? CLOSED;
     // A visor's temples take the record's width, so its helmet is narrower.
     const across: IArmourShell.Length = fitted
       ? ball
@@ -44,7 +41,7 @@ export function declareHelmet(
     return {
       cover,
       across,
-      when: { axis: "model", option },
+      when: option === undefined ? undefined : { axis: "model", option },
       radii: fitted
         ? { x: ball, y: ball, z: ball }
         : { x: across, y: { dimension: "crownRadius" } as const, z: halfDepth },
@@ -62,8 +59,8 @@ export function declareHelmet(
     latitude: Arc,
     arc: Arc | null,
     steps: { latitudes: number; longitudes: number } = {
-      latitudes: facets(latitude),
-      longitudes: arc === null ? 16 : facets(arc),
+      latitudes: armourFacets(facet, latitude),
+      longitudes: armourFacets(facet, arc),
     },
   ): IArmourShell.Part => ({
     id,
@@ -85,10 +82,7 @@ export function declareHelmet(
     { id: "visor-left", side: 1, middle: 0 },
     { id: "visor-right", side: -1, middle: 180 },
   ] as const;
-  const moving = [
-    "visor",
-    ...temples.flatMap(({ id }) => [id, `${id}-pin`]),
-  ];
+  const moving = ["visor", ...temples.flatMap(({ id }) => [id, `${id}-pin`])];
   return {
     parts: [
       ...shells.flatMap(({ cover, radii, when }) => [
@@ -96,7 +90,7 @@ export function declareHelmet(
         { ...course("upper", radii, { from: brow, to: 0 }, cover.upper), when },
         { ...course("lower", radii, { from: rim - 90, to: brow }, cover.lower), when },
       ]),
-      ...(fitted ? [armourPadding(build)] : []),
+      ...(fitted ? [armourPadding(build, colors.padding)] : []),
       ...visored.flatMap(({ across, front, band, when }): IArmourShell.Part[] => [
         {
           ...course(
@@ -139,6 +133,10 @@ export function declareHelmet(
         ]),
       ]),
     ],
+    // The visor's temples are riveted on their pins.
+    fits: visored.flatMap(({ when }): IArmourShell.Fit[] =>
+      temples.map(({ id }) => ({ parts: [id, `${id}-pin`], depth: wall, when })),
+    ),
     connections: [
       ...(fitted ? [] : [{
         parent: {
@@ -169,8 +167,8 @@ export function declareHelmet(
       carries: moving,
       when,
     })),
-    // @todo The relation reads the visor down and raised. Once the engine proves a
-    // clearance over a joint's whole travel, it reads the way between as well.
+    // The clearance is read with the visor down and raised, not on the way
+    // between.
     relations: visored.map(({ when }): IArmourShell.Relation => ({
       type: "apart",
       things: ["visor", ...temples.map(({ id }) => id)],
@@ -179,3 +177,8 @@ export function declareHelmet(
     })),
   };
 }
+
+type Arc = IAutoMovieModelShapeTube.IArc;
+
+/** A shell closed all round, whose author states no opening. */
+const CLOSED: AutoMovieArchetypeArmour.ICover = { upper: null, lower: null };

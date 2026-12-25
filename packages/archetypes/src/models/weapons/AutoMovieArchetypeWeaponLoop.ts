@@ -12,7 +12,7 @@ import { WEAPON_LOOP_MODELS } from "../../internal/costume-fittings/WEAPON_LOOP_
 import { WEAPON_LOOP_UNITS } from "../../internal/costume-fittings/WEAPON_LOOP_UNITS";
 import { createWeaponLoopArchetype } from "../../internal/costume-fittings/createWeaponLoopArchetype";
 
-/** Public operations for Auto Movie Archetype Weapon Loop. */
+/** Declares a belt loop or a back sleeve that carries a club. */
 export namespace AutoMovieArchetypeWeaponLoop {
   /**
    * A carrier worn on the body (`IHumanProp.worn`) for a club: a belt loop a
@@ -20,11 +20,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
    *
    * It stands on its lower end at the origin, its opening straight up along
    * `+Y`: a belt loop is a short round ring on a strap up to the belt, a back
-   * sleeve a long square channel with the strap at its middle; `section` draws
-   * either of them the other way. `socket` is
-   * the opening's top, facing up: the club stands grip up through it, drawn out
-   * upward by its grip. `belt` is where the strap meets the wearer, facing the
-   * body on `-X`.
+   * sleeve a long square channel with the strap at its middle; `section` and
+   * `strapAt` draw either of them the other way. `mount` is the opening's top,
+   * facing up: the club stands grip up through it, drawn out upward by its grip.
+   * `belt` is where the strap meets the wearer, facing the body on `-X`.
    *
    * @param params Source location, kind, a belt loop's ring and authored
    *   dimensions.
@@ -55,10 +54,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
   /**
    * The affordance ids:
    *
-   * - `socket`: the opening's top, facing up.
+   * - `mount`: the opening's top, facing up.
    * - `belt`: where the strap meets the wearer, facing the body on `-X`.
    */
-  export type Affordance = "socket" | "belt";
+  export type Affordance = "mount" | "belt";
 
   /**
    * The loop dimensions, metres unless stated:
@@ -67,7 +66,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
    *   on `belt`.
    * - `length`: the walls' height, the ring's or the sleeve's.
    * - `wall`: the leather wall thickness round the opening and of the strap.
-   * - `strap`: the strap's height along `+Y` (at most `length` on `back`).
+   * - `strap`: the strap's height along `+Y`, at most `length` where the strap
+   *   lies along the middle.
    * - `strapWidth`: the strap's breadth along `Z`.
    * - `mass`: kilograms.
    * - `passes`: the thickest place of what the loop carries, which its opening
@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
    */
   export interface IKindModels {
     /** Safariland's 692S, Rothco's and High Speed Gear's baton rings. */
-    belt: "safariland692s" | "rothco" | "highSpeedGear";
+    belt: keyof typeof WEAPON_LOOP_MODELS.belt;
 
     /** None: a back loop has no read models. */
     back: never;
@@ -133,7 +133,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     Record<Dimension, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which carrier. */
     kind: K;
@@ -146,6 +146,12 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
     /** The opening's shape: a belt loop is `round` and a back sleeve `square`. */
     section?: "round" | "square";
+
+    /**
+     * Where the strap leads: up from the opening's top, as on a belt loop, or
+     * along the opening's middle, as on a back sleeve.
+     */
+    strapAt?: "above" | "middle";
 
     /**
      * `published` is one of the read rings. A `specimen` belt loop states its own
@@ -169,4 +175,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WEAPON_LOOP_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

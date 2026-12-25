@@ -86,7 +86,6 @@ describe("openDrawSession", (): void => {
     };
     globalThis.__automovieDraw = {
       describe: async (): Promise<IAutoMovieDrawDescription> => description,
-      speak: async (): Promise<void> => {},
       draw: async (): Promise<never> => {
         throw new Error("drew while opening");
       },

@@ -15,11 +15,6 @@ const hardware = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePaymentHardware.create({
-    location: {
-      file: "src/models/props/instrument/AutoMovieArchetypePaymentHardware.test.ts",
-      line: 17,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });
@@ -36,11 +31,6 @@ describe("AutoMovieArchetypePaymentHardware", (): void => {
   test("reports a build whose keypad reaches the screen", (): void => {
     const terminal = AutoMovieArchetypePaymentHardware.create({
       ...cardTerminal,
-      location: {
-        file: "src/models/props/instrument/AutoMovieArchetypePaymentHardware.test.ts",
-        line: 37,
-        column: 22,
-      },
       kind: "cardTerminal",
       build: { keypadRim: 0.6 },
     });

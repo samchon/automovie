@@ -11,11 +11,6 @@ const bunch = (
   params: Omit<AutoMovieArchetypeKeyRing.IParams, "location">,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeKeyRing.create({
-    location: {
-      file: "src/models/props/equipment/AutoMovieArchetypeKeyRing.test.ts",
-      line: 13,
-      column: 3,
-    },
     ...params,
   });
 

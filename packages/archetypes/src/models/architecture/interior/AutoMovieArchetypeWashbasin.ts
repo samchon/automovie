@@ -1,14 +1,22 @@
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createWashbasinArchetype } from "../../../internal/plumbing-fixtures/createWashbasinArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Washbasin. */
+import { createWashbasinArchetype } from "../../../internal/plumbing-fixtures/createWashbasinArchetype";
+import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+
+/** A washbasin on a wall with a mixer tap. */
 export namespace AutoMovieArchetypeWashbasin {
   /**
    * A wall-backed washbasin with a rim, tap lever and spout contact.
    *
    * The mixer's turn and lift share one lever, the lift riding the turn. The
    * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
+   *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, lets
+   * water out of the spout. It does not follow the lever by itself.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -29,7 +37,7 @@ export namespace AutoMovieArchetypeWashbasin {
    * The affordance ids. The basin stands against the wall at `Z = 0` and faces
    * `+Z`:
    *
-   * - `rim`: the basin top's front edge at the `rim` height, a ledge the basin's
+   * - `edge`: the basin top's front edge at the `edge` height, a ledge the basin's
    *   `width` long with `+Y` up and `+X` along it, where hands rest or a person
    *   leans.
    * - `bowl`: the opening over the basin at rim height, an unrotated surface
@@ -42,10 +50,10 @@ export namespace AutoMovieArchetypeWashbasin {
    *   hinge whose `+Y` runs along `-X`, raising the lever up to 39 degrees from
    *   closed to full flow. It rides `tap`, so a turned lever lifts in its turned
    *   plane.
-   * - `spout`: the mixer's mouth, `tapReach` in front of its body at the outlet
+   * - `mouth`: the mixer's mouth, `tapReach` in front of its body at the outlet
    *   height, a socket whose `+Y` points down where the water leaves.
    */
-  export type Affordance = "bowl" | "lift" | "rim" | "spout" | "tap";
+  export type Affordance = "bowl" | "lift" | "edge" | "mouth" | "tap";
 
   /** The dimensions of the published basin and mixer. */
   export type Published =
@@ -72,10 +80,16 @@ export namespace AutoMovieArchetypeWashbasin {
   /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
   export type Dimension = Published | Authored | "leverLift" | "leverTurn";
 
+  /** The water that leaves the spout. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the basin and the mixer of the read sheets.
      * `specimen` is one the author measured, who then states every dimension.
@@ -85,6 +99,12 @@ export namespace AutoMovieArchetypeWashbasin {
     leverTurn?: number;
     /** The lever's lift from closed to full flow, degrees; 39 when absent. */
     leverLift?: number;
+    /** The water that leaves the spout. Absent, nothing pours. */
+    stream?: IStream;
+
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body" | "fittings" | "lever", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

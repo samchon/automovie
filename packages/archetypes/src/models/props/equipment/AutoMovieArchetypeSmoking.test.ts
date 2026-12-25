@@ -10,12 +10,6 @@ import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
 import { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeSmoking.test.ts",
-  line: 12,
-  column: 1,
-} as const;
-
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
   Record<
@@ -25,11 +19,11 @@ const OWN: Readonly<
 > = {
   cigarette: (seed) =>
     AutoMovieArchetypeCigarette.create(
-      { location: LOCATION, ...ACCESSORY_INPUTS.smoking.cigarette },
+      { ...ACCESSORY_INPUTS.smoking.cigarette },
       seed,
     ),
   lighter: (seed) =>
-    AutoMovieArchetypeLighter.create({ location: LOCATION }, seed),
+    AutoMovieArchetypeLighter.create({}, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
@@ -40,13 +34,12 @@ test("builds each kind as that kind's own family builds it from the same seed", 
         kind === "cigarette"
           ? AutoMovieArchetypeSmoking.create(
               {
-                location: LOCATION,
                 kind,
                 ...ACCESSORY_INPUTS.smoking.cigarette,
               },
               seed,
             )
-          : AutoMovieArchetypeSmoking.create({ location: LOCATION, kind }, seed),
+          : AutoMovieArchetypeSmoking.create({ kind }, seed),
       OWN,
     ),
     [],
@@ -56,7 +49,6 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("reports a cigarette whose filter equals or exceeds its length", (): void => {
   const faulty = compiler.model.compile(
     AutoMovieArchetypeSmoking.create({
-      location: LOCATION,
       kind: "cigarette",
       ...ACCESSORY_INPUTS.smoking.cigarette,
       filter: ACCESSORY_INPUTS.smoking.cigarette.length,

@@ -28,14 +28,14 @@ function chain(): IAutoMovieHumanInput.IBone[] {
   return rows;
 }
 
-test("a bare skeleton serves clinical and anatomical requests without surface work", () => {
+test("a bare skeleton serves anatomical requests without surface work", () => {
   const executed: string[] = [];
   const compiler = new AutoMovieCompiler({
     observe: (event) => { if (event.type === "execute") executed.push(event.name); },
   });
   const T = chain();
   const human = {
-    type: "human", id: "chains", location: { file: "chains.ts", line: 1, column: 1 }, bones: { T },
+    type: "human", id: "chains", bones: { T },
   } satisfies IAutoMovieHumanInput;
   const subject = { target: "human", id: human.id } as const;
   try {
@@ -44,13 +44,12 @@ test("a bare skeleton serves clinical and anatomical requests without surface wo
     const read = () => {
       const result = compiler.model.product(subject, { type: "skeleton" });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
-      return humanStandingPositions(result.value);
+      return humanStandingPositions(result.value).centres;
     };
     const first = read();
     assert.equal(first.get("leftHand")!.y, 0.625);
     assert.deepEqual(first.get("leftUpperArm"), first.get("leftScapula"));
     assert.deepEqual(first.get("rightFoot"), first.get("rightSubtalar"));
-    assert.ok(compiler.model.product(subject, { type: "jointTable" }).success);
     const length = compiler.model.product(subject, { type: "bodyMeasure", name: "upperArm" });
     if (!length.success) assert.fail(JSON.stringify(length.errors));
     assert.equal(length.value, 0.125);
@@ -75,10 +74,10 @@ test("a bare skeleton serves clinical and anatomical requests without surface wo
     assert.ok(!compiler.model.product(subject, { type: "anthropometry" }).success);
     assert.ok(!compiler.model.product(subject, { type: "measure" }).success);
     assert.ok(!compiler.model.product(subject, { type: "bodyMeasure", name: "headRadius" }).success);
-    assert.ok(!compiler.model.product(subject, { type: "humanoidSite", site: "sternum" }).success);
+    assert.ok(!compiler.model.product(subject, { type: "site", site: "sternum" }).success);
     assert.ok(!compiler.model.product(subject, { type: "polygonModules" }).success);
     const skin = compiler.model.product({
-      type: "skin", id: "skin", location: human.location, human, detail: "draw", piecesChord: 0.001,
+      type: "skin", id: "skin", human, detail: "draw",
     }, { type: "skinPreparation" });
     assert.ok(!skin.success && skin.errors.some((error) => error.segments.includes("parameters")));
   } finally {
@@ -105,15 +104,15 @@ test("an ankle-relative heel follows the leg through a length edit", () => {
     for (const length of [0.125, 0.25]) {
       const T = chain().map((row) => row.joint === "leftUpperLeg" ? { ...row, length } : row);
       const human = {
-        type: "human", id: "heel", location: { file: "heel.ts", line: 1, column: 1 },
+        type: "human", id: "heel",
         bones: { T, sections: { leftFoot: { foot } } },
       } satisfies IAutoMovieHumanInput;
-      const result = compiler.model.product(human, { type: "humanoidSite", site: "heelLeft" });
+      const result = compiler.model.product(human, { type: "site", site: "heelLeft" });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
       assert.deepEqual(result.value.point, heel);
       const rig = compiler.model.product(human, { type: "skeleton" });
       if (!rig.success) assert.fail(JSON.stringify(rig.errors));
-      assert.equal(humanStandingPositions(rig.value).get("leftFoot")!.y, length + 0.125);
+      assert.equal(humanStandingPositions(rig.value).centres.get("leftFoot")!.y, length + 0.125);
     }
   } finally {
     compiler.close();

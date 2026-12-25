@@ -1,4 +1,4 @@
 export * from "./AutoMovieHumanCanonicalBind";
-export * from "./AutoMovieHumanRigControls";
+export * from "./AutoMovieHumanFaceChannel";
 export * from "./AutoMovieHumanRigIds";
-export * from "./AutoMovieHumanSkeletonMath";
+export * from "./AutoMovieHumanSounds";

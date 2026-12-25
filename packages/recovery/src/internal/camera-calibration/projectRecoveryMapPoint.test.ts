@@ -83,7 +83,6 @@ describe("projectRecoveryMapPoint", (): void => {
         const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(rows.slice(0, count), {
           maxEntries: 8,
           maxSweeps: 32,
-          orthogonalityTolerance: 64 * Number.EPSILON,
         });
         assert.equal(factors.numericalRank, 1);
         const direction: number[] = factors.leftColumns[0]!;

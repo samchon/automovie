@@ -1,6 +1,4 @@
-export * from "./furnishing";
 export * from "./AutoMovieArchetypeBarrel";
-export * from "./AutoMovieArchetypeBed";
 export * from "./AutoMovieArchetypeBookcase";
 export * from "./AutoMovieArchetypeBunkBed";
 export * from "./AutoMovieArchetypeConsole";
@@ -19,3 +17,4 @@ export * from "./AutoMovieArchetypeSeat";
 export * from "./AutoMovieArchetypeShowcase";
 export * from "./AutoMovieArchetypeStorage";
 export * from "./AutoMovieArchetypeTable";
+export * from "./furnishing";

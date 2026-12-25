@@ -6,23 +6,15 @@ import type {
 
 import type { AutoMovieArchetypeSock as Sock } from "../../models/garment/AutoMovieArchetypeSock";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
-
-type Side = "left" | "right";
-
-/** All of the outline but the cuff, from its back round the foot to its front. */
-const profile = ({ pouch = 0 }: Sock.IParams): readonly string[] =>
-  ["back", ...(pouch > 0 ? ["pouch"] : []), "heel", "sole", "toe", "instep", "ankle", "shin"];
-
-/** How far the heel and the toe are rounded: half as far as the flat foot is high, or as stated. */
-const rounds = ({ foot, heel = foot / 4, toe = foot / 4 }: Sock.IParams) => ({ heel, toe });
 
 /**
  * A sock: two halves that each show the profile, heel at the chart's left, sole
  * along `Y = 0`. A circumference lies flat in two equal widths, one per half.
  */
 export function declareSock(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Sock.IParams,
 ): IAutoMovieGarmentDeclaration {
   return {
@@ -31,6 +23,7 @@ export function declareSock(
     id: "sock",
     name: "sock",
     density: params.density,
+    fabric: params.fabric,
     spacing: params.spacing,
     figures: [
       // A section is never wider than half its circumference, so each half
@@ -72,6 +65,29 @@ export function declareSock(
     limits: limits(params),
   };
 }
+
+type Side = "left" | "right";
+
+/** All of the outline but the cuff, from its back round the foot to its front. */
+const profile = ({ pouch = 0 }: Sock.IParams): readonly string[] =>
+  [
+    "back",
+    ...(pouch > 0 ? ["pouch"] : []),
+    "heel",
+    "sole",
+    "toe",
+    "instep",
+    "ankle",
+    "shin",
+  ];
+
+/** How far the heel and the toe are rounded: half as far as the flat foot is high, or as stated. */
+const rounds = ({ foot, heel = foot /
+  4, toe = foot /
+  4 }: Sock.IParams) => ({
+    heel,
+    toe,
+  });
 
 /** One half on its side of the leg, the profile's toe forward. */
 function half(
@@ -181,13 +197,7 @@ function limits(params: Sock.IParams): readonly IAutoMovieGarmentLimit[] {
       below: height,
       reason: "the leg turns up from the instep below the cuff",
     },
-    {
-      path: "segments",
-      value: segments,
-      minimum: 2,
-      maximum: 4096,
-      reason: "straight pieces are a whole number from 2 to 4096",
-    },
+    segmentsLimit(segments),
     ...(spacing === undefined
       ? []
       : [

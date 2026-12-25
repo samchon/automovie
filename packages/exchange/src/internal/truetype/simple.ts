@@ -58,10 +58,12 @@ export function simple(
   const xs: number[] = axis(0x02, 0x10);
   const ys: number[] = axis(0x04, 0x20);
   return {
-    points: xs.map((x: number, index: number): IGlyphOutline["points"][number] => ({
-      point: [x, ys[index]!],
-      on: (flags[index]! & 1) !== 0,
-    })),
+    points: xs.map(
+      (x: number, index: number): IGlyphOutline["points"][number] => ({
+        point: [x, ys[index]!],
+        on: (flags[index]! & 1) !== 0,
+      }),
+    ),
     ends,
     depth: 0,
   };

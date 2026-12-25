@@ -1,6 +1,10 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieResolvedMoment } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedMoment,
+} from "@automovie/interface";
 
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ICurveWish } from "./ICurveWish";
 import type { SettledSeconds } from "./SettledSeconds";
 import { sayAddress } from "./sayAddress";
@@ -18,14 +22,18 @@ export function curveFinding(
   curves: readonly ICurveWish[],
   { moment, second, miss }: Pick<Extract<SettledSeconds<unknown>, { type: "open" }>, "moment" | "second" | "miss">,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
-  const { statement, from, to }: ICurveWish = curves.find((wish: ICurveWish): boolean =>
+  const { statement, from, to }: ICurveWish = curves.find((
+    wish: ICurveWish,
+  ): boolean =>
     wish.from === moment || wish.curve.keys.some((key): boolean => key.moment === moment)) ?? curves[0];
-  const who: string = statement === null ? `the duration from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}` : sayAddress(statement);
-  return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
+  const who: string = statement === null
+    ? `the duration from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}`
+    : sayAddress(statement);
+  return stagedFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: "undecided",
     value: miss,
     expected: "Wanted seconds that come to rest on the curve that states them",
-    reason: `The curve of ${who} wants other seconds each time, because ${sayMoment(moments, moment)} moves with them: read with it at ${saySeconds(second)}, the curve puts it at ${saySeconds(second + miss)}, and no second was found that stays. The nearest one is played.`,
+    reason: `The curve of ${who} wants other seconds each time, because ${sayMoment(moments, moment)} moves with them: read with it at ${saySeconds(second)}, the curve puts it at ${saySeconds(second + miss)}, and one correction did not bring the two together. The last ones are played.`,
     fix: "Let the curve change more slowly, or give its keys at moments that its own passes do not move.",
   });
 }

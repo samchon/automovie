@@ -6,7 +6,10 @@ export function fitWaveMatrix(
   channels: number,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): readonly (readonly number[])[] {
-  return matrix.map((row: readonly number[], index: number): readonly number[] => {
+  return matrix.map((
+    row: readonly number[],
+    index: number,
+  ): readonly number[] => {
     if (row.length === channels) return row;
     findings.push({
       path: `matrix[${index}]`,

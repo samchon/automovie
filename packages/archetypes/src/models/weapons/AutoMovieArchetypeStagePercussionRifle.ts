@@ -7,12 +7,13 @@ import type { IPercussionLockSizes } from "../../internal/firearm-geometry/IPerc
 import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
 import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
+import { STAGE_PERCUSSION_RIFLE_COLORS } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_COLORS";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_PROFILE";
 import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStagePercussionRifleArchetype } from "../../internal/stage-prop-geometry/createStagePercussionRifleArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Percussion Rifle. */
+/** Declares a rifle whose hammer falls on a percussion cap. */
 export namespace AutoMovieArchetypeStagePercussionRifle {
   /**
    * An inert percussion rifle silhouette for the screen.
@@ -52,7 +53,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    *   the grasp exists at one turn only.
    * - `trigger`: the trigger's front face under the stock, its `+Y` ahead along
    *   `+Z`, where the finger lies and pulls back.
-   * - `foreEnd`: the fore-stock under the barrel, a 0.12 m handle the other hand
+   * - `foreEnd`: the fore-stock under the barrel, whose free length the other hand
    *   holds from below in a power grip round its 40 mm, with `+X` along `+Z`;
    *   any turn about it is the same grasp.
    * - `butt`: the butt plate's face, a working surface whose `+Y` points back
@@ -73,16 +74,33 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /** The overall and barrel lengths and the mass. */
   export type Dimension = StagePeriodGunConstructionDimension;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `stock`: the stock, the wrist and the fore-stock.
+   * - `steel`: the barrel and the trigger.
+   * - `lock`: the hammer, the nipple, the ramrod and its pipe.
+   * - `cap`: a cap on the nipple.
+   */
+  export type Colored =
+    | "stock"
+    | "steel"
+    | "lock"
+    | "cap";
+
+  /** The authored colors of a rifle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_PERCUSSION_RIFLE_COLORS;
+
   /** The sizes a record of one rifle gives. */
   export type ISizes = IStagePeriodGunSizes;
 
-  /** How a rifle is built where no record says, authored. */
+  /** How a rifle is built where no record says, an estimate. */
   export type IBuild = IStagePeriodGunBuild;
 
-  /** The sizes of its lock and its ramrod, authored. */
+  /** The sizes of its lock and its ramrod, estimates. */
   export type ILock = IPercussionLockSizes;
 
-  /** The recorded rifle's sizes, its stock's depth and width authored. */
+  /** The recorded rifle's sizes, its stock's depth and width estimated. */
   export const SIZES: Readonly<ISizes> = STAGE_PERCUSSION_RIFLE_PROFILE.sizes;
 
   /** The build where the author gives none, its bore the recorded calibre. */
@@ -94,7 +112,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /** The rifle's sizes, its build, its lock and its cap, each of them optional. */
   export interface IParams {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stagePercussionRifle` when absent. */
     id?: string;
@@ -104,6 +122,9 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
 
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Sizes of the lock that differ from `LOCK`. */
     lock?: Readonly<Partial<ILock>>;

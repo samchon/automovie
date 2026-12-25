@@ -1,19 +1,18 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { DEER_COLORS } from "./DEER_COLORS";
 import { DEER_ANTLER_FORM } from "./DEER_ANTLER_FORM";
-import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
+import { DEER_SPECIES } from "./DEER_SPECIES";
 import type { DeerCohortsName } from "./DeerCohortsName";
-import { buildDeerBody } from "./buildDeerBody";
 import { declareDeerAntlers } from "./declareDeerAntlers";
-import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
-/** Only the male row has measured antlers. A lead requires complete mass. */
+/**
+ * A deer of either sex, with the stag's measured antlers where it bears any. A
+ * lead requires complete mass.
+ */
 export function createDeerArchetype(
   params: AutoMovieArchetypeDeer.IParams,
   seed?: number,
@@ -23,20 +22,16 @@ export function createDeerArchetype(
       ? ["boso-adult-male"]
       : ["boso-adult-male", "boso-adult-female"];
   return declareQuadrupedAnimal<never>({
-    ...params, seed, family: "deer", angles: CAPRINE_JOINT_ANGLES, name: "Boso sika",
+    ...params,
+    ...DEER_SPECIES,
+    seed,
     rows: cohorts.map((key) => {
-      const { withers, girth, mass } = DEER_COHORTS_MEASURES[key];
-      const male = key === "boso-adult-male";
-      const options: Record<string, IAutoMovieModelOption> = male
-        ? { false: {}, true: {} }
-        : { false: {} };
+      const { antlers = key === "boso-adult-male" } = params;
       return {
-        key, body: buildDeerBody(key), withers, girth, bareMass: mass, foot: "hoof",
-        ...(params.antlers === undefined
-          ? {}
-          : { choices: { antlers: { value: String(params.antlers), options } } }),
+        ...DEER_SPECIES.cohorts[key],
+        key,
         // The stock antlers grow with the animal.
-        fragments: ({ scale }) => male && params.antlers !== false
+        fragments: ({ scale }) => antlers
           ? [declareDeerAntlers({
               ...DEER_ANTLER_FORM,
               curve: DEER_ANTLER_FORM.curve * scale,
@@ -44,7 +39,7 @@ export function createDeerArchetype(
               baseLong: DEER_ANTLER_FORM.baseLong * scale,
               baseShort: DEER_ANTLER_FORM.baseShort * scale,
               ...params.antlerForm,
-            })]
+            }, params.colors?.antlers ?? DEER_COLORS.antlers)]
           : [],
       };
     }),

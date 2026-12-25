@@ -6,13 +6,12 @@
 
 Work from evidence and fix by cause.
 
-- Research uncertainties that affect the task.
-  - When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
+- When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
 - Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
 - Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
-Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md), and give its result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
+AutoMovie is no simulator, so calculate as little as the picture needs. Declare paths, cycles, constraints and a base motion first, and [choose any further calculation](.agents/skills/optimization/work.md#method) by what these cannot show. Give each result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
 
 Keep deliverables and the checkout clean.
 
@@ -43,11 +42,11 @@ Stay honest.
 - Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check, such as by widening a test's span or tolerance. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
-Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
+Directors, writers and reviewers inspect the work firsthand and reject every defect or unnatural detail, however small.
 
 ## Skills
 
-Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-skills) directs, before starting work and again when the scope changes.
+Follow only the links that match the task, before starting work and again when the scope changes.
 
 | Skill | Use when |
 | --- | --- |
@@ -76,7 +75,6 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | [evidence](packages/evidence/AGENTS.md) | Change the citation checks across a production's story, screenplay and code |
 | [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
 | [film](packages/film/AGENTS.md) | Compile film, place cameras or admit takes |
-| [gallery](gallery/AGENTS.md) | Change the scene catalog, playground compositions, takes or scene checks |
 | [geometry](packages/geometry/AGENTS.md) | Change shared math, shapes or model and environment queries |
 | [host](packages/host/AGENTS.md) | Change production commands, processes or file publication |
 | [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |

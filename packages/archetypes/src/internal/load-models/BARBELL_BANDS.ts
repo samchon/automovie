@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
@@ -9,18 +9,18 @@ export const BARBELL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBarbell.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBarbell.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeBarbell.Dimension, IAutoMovieModelValue>>
     >
   >
 > = {
   mens: {
-    length: AutoMovieArchetypeBand.metres(2.2, 2.2, BARBELL_IWF),
-    diameter: AutoMovieArchetypeBand.metres(0.028, 0.028, BARBELL_IWF),
-    mass: AutoMovieArchetypeBand.of("kg", 20, 20, BARBELL_IWF),
+    length: AutoMovieArchetypeBand.value("m", 2.2, BARBELL_IWF),
+    diameter: AutoMovieArchetypeBand.value("m", 0.028, BARBELL_IWF),
+    mass: AutoMovieArchetypeBand.value("kg", 20, BARBELL_IWF),
   },
   womens: {
-    length: AutoMovieArchetypeBand.metres(2.01, 2.01, BARBELL_IWF),
-    diameter: AutoMovieArchetypeBand.metres(0.025, 0.025, BARBELL_IWF),
-    mass: AutoMovieArchetypeBand.of("kg", 15, 15, BARBELL_IWF),
+    length: AutoMovieArchetypeBand.value("m", 2.01, BARBELL_IWF),
+    diameter: AutoMovieArchetypeBand.value("m", 0.025, BARBELL_IWF),
+    mass: AutoMovieArchetypeBand.value("kg", 15, BARBELL_IWF),
   },
 };

@@ -10,13 +10,11 @@
   "scripts": {
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "build": "rimraf lib && ttsc",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
-    "capture:polygon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/polygonSubjects.ts",
     "capture:shape": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/shapeSubjects.ts",
-    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
-    "inspect:polygon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/polygonSubjects.ts"
+    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",
@@ -53,12 +51,11 @@
   "devDependencies": {
     "@automovie/compiler": "workspace:^",
     "@automovie/film": "workspace:^",
+    "@automovie/kinematics": "workspace:^",
     "@automovie/physics": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
-    "@automovie/recovery": "workspace:^",
-    "@napi-rs/canvas": "1.0.1",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
     "automovie": "workspace:^",
@@ -78,7 +75,6 @@
   "dependencies": {
     "@automovie/geometry": "workspace:^",
     "@automovie/interface": "workspace:^",
-    "fflate": "catalog:media",
-    "tstl": "catalog:samchon"
+    "fflate": "catalog:media"
   }
 }

@@ -7,15 +7,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeChopsticks } from "./AutoMovieArchetypeChopsticks";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeChopsticks.test.ts",
-  line: 14,
-  column: 1,
-} as const;
 
 /** Each stick's 0.24 m length and 6 mm diameter, and the 12 degree travel. */
 const LENGTH: number = 0.24;
@@ -28,7 +22,7 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
   test("lays the lower stick along +Z and holds it a third along its length", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeChopsticks.create({ location: LOCATION }),
+        AutoMovieArchetypeChopsticks.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -48,7 +42,7 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
   test("closes the upper stick's tip onto the lower's beside it at the tips socket after the whole travel", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeChopsticks.create({ location: LOCATION }),
+        AutoMovieArchetypeChopsticks.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -81,7 +75,7 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
   test("gives the index pad a contact on the upper stick's surface ahead of the fulcrum, moving on the pinch hinge", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeChopsticks.create({ location: LOCATION }),
+        AutoMovieArchetypeChopsticks.create({}),
       ),
     );
     const reader = requireArchetypeFixture(

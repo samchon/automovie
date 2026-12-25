@@ -13,8 +13,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TREE_BANDS } from "./TREE_BANDS";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { declareTree } from "./declareTree";
-
-type Dimension = AutoMovieArchetypeTree.Dimension;
+import { treeBiomass } from "./treeBiomass";
 
 /** Declare dry biomass by species and bind each limb measurement to its authored value. */
 export function createTreeArchetype(
@@ -23,30 +22,24 @@ export function createTreeArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, Dimension> {
   const { kind, height, dbh, moisture, crownBase, branches, source, species } =
     params;
-  const inputs = [{ variable: "dbh", dimension: "dbh" }] as const;
   const option = (
     name: AutoMovieArchetypeTree.Kind,
   ): IAutoMovieModelOption<Dimension> => ({
     choices: {
-      source: specimenChoice<Dimension>(
-        source,
-        TREE_BANDS[name],
-        TREE_UNITS,
-        {
-          crownBase: ruleLimit<Dimension>(
-            "",
-            0,
-            1,
-            "The crown begins between the ground and the tree's top.",
-          ),
-          moisture: ruleLimit<Dimension>(
-            "",
-            0,
-            null,
-            "Green wood holds its dry mass and its water.",
-          ),
-        },
-      ),
+      source: specimenChoice<Dimension>(source, TREE_BANDS[name], TREE_UNITS, {
+        crownBase: ruleLimit<Dimension>(
+          "",
+          0,
+          1,
+          "The crown begins between the ground and the tree's top.",
+        ),
+        moisture: ruleLimit<Dimension>(
+          "",
+          0,
+          null,
+          "Green wood holds its dry mass and its water.",
+        ),
+      }),
     },
   });
   const draw: IAutoMovieModelDraw<Dimension> = {
@@ -97,18 +90,11 @@ export function createTreeArchetype(
         },
       },
     },
-    /**
-     * @todo A law of the compiler with its coefficients as data, such as `ln m = a
-     *   + b ln d` and a share `exp(a + b / d)`, each with its unit and range. It
-     *   replaces these two names, and any species then states its own equation
-     *   in place of its two dry masses.
-     */
+    // A species with an equation of its own gives its two dry masses by it. For
+    // another one the author states them.
     ...(species === undefined
       ? {
-          laws: {
-            dryMass: { source: `Jenkins2003.${kind}.aboveground`, inputs },
-            dryStem: { source: `Jenkins2003.${kind}.stem`, inputs },
-          },
+          laws: treeBiomass(kind),
         }
       : {}),
     constraints: [
@@ -122,6 +108,8 @@ export function createTreeArchetype(
   };
   return declareTree(params, draw);
 }
+
+type Dimension = AutoMovieArchetypeTree.Dimension;
 
 /** Where the lower branches and the seats on them may lie. */
 function branchConstraints(

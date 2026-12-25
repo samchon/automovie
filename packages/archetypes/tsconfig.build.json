@@ -1,12 +1,3 @@
 {
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "paths": {
-      "@automovie/physics": ["../physics/lib/index.d.ts"],
-      "@automovie/geometry": ["../geometry/lib/index.d.ts"],
-      "@automovie/exchange": ["../exchange/lib/index.d.ts"],
-      "@automovie/interface": ["../interface/lib/index.d.ts"],
-      "@automovie/render": ["../render/lib/index.d.ts"]
-    }
-  }
+  "extends": ["./tsconfig.json", "../../config/tsconfig.package-build.json"]
 }

@@ -18,13 +18,13 @@ export interface IHumanSkinMarkTable {
   /**
    * Two words per mark, low then high, of the 64-bit key of the triangle
    * holding its centre, hashed from that triangle's corner material
-   * coordinates.
+   * coordinates; zero for a mark put at a place.
    */
   readonly address: Uint32Array;
 
   /**
-   * Draw index per mark in its field's stream: within its triangle for a
-   * freckle, over the whole body for a mole.
+   * Draw index per mark in its field's stream: within its triangle, or in the list
+   * of the marks put at a place.
    */
   readonly ordinal: Uint32Array;
 

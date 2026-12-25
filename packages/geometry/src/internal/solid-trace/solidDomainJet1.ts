@@ -1,9 +1,12 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;

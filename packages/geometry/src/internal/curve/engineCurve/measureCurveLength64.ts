@@ -10,21 +10,17 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 
 /**
- * Estimate a curve's length and panel discrepancy in millimetres.
+ * Measure a curve's length in millimetres to a permitted deviation.
  *
- * Panels range from 1 to 1024, default 1. The caller sets convergence criteria.
- * Invalid arithmetic produces a measurement finding.
+ * Each piece is halved until halving moves the length by no more than its share
+ * of the deviation. The remaining difference is returned with the length. Invalid arithmetic produces a measurement finding.
  */
 export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-  subdivisions: number = 1,
+  deviationMm: number,
 ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-  if (
-    !Number.isInteger(subdivisions) ||
-    subdivisions < 1 ||
-    subdivisions > 1024
-  )
-    return reject("Curve length subdivisions must be an integer in [1,1024]", "$input.subdivisions", subdivisions);
+  if (!(deviationMm > 0))
+    return reject("Curve length needs a positive permitted deviation", "$input.deviationMm", deviationMm);
   if (pieces.length === 0)
     return reject("Curve length needs an original piece", "$input.pieces", pieces.length);
 
@@ -40,7 +36,7 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   }
   const estimate = measureCurveLengthQuadrature64(
     pieces,
-    subdivisions,
+    deviationMm,
     true,
     true,
   );
@@ -69,11 +65,11 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
       warnings,
     );
   // Detects overflow of this code's own integration, not an invalid input.
-  if (measured.coarseMm === Infinity || measured.fineMm === Infinity)
+  if (measured.lengthMm === Infinity)
     return reject("Curve speed integration overflow", "$input.pieces", undefined, warnings);
   const value: IAutoMovieCurveLengthMeasurement64 = {
-    lengthMm: measured.fineMm,
-    differenceMm: Math.abs(measured.fineMm - measured.coarseMm),
+    lengthMm: measured.lengthMm,
+    differenceMm: measured.differenceMm,
   };
   return { ...estimate, value };
 

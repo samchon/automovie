@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -15,7 +16,7 @@ import { fitRecoveryPhotoChart } from "./fitRecoveryPhotoChart";
  * Without its distortion a picture of a plane board is a homography of the
  * board. A wrong focal length leaves the board bent. The search runs over the
  * angle at which the lens sees the corner farthest from the centre, in steps of
- * 5 degrees up to 85, and then by golden section around the best step. The
+ * 5 degrees up to 85, and then by Brent's method around the best step. The
  * calibration refines the result with all other parameters, so the search ends
  * at a tenth of a degree. The principal point starts at the centre and the
  * coefficients at zero.
@@ -40,17 +41,30 @@ export function seedRecoveryPhotoFocal(
     const image: AutoMovieVector2Tuple = [0, 0];
     model.distort(Math.tan((degrees * Math.PI) / 180), 0, zeros, image);
     const focal: number = farthest / Math.abs(image[0]);
-    return { matrix: [focal, 0, cx, 0, focal, cy, 0, 0, 1], model: policy.model, distortion: zeros };
+    return {
+      matrix: [focal, 0, cx, 0, focal, cy, 0, 0, 1],
+      model: policy.model,
+      distortion: zeros,
+    };
   }
   /** Robust sum of the errors in measured pixels of one homography for every board. */
   function bend(degrees: number): number {
     const lens: IRecoveryPhotoLens = lensAt(degrees);
     let sum: number = 0;
     for (const { anchors } of boards) {
-      const chart: ReturnType<typeof fitRecoveryPhotoChart> = fitRecoveryPhotoChart(anchors, policy, budget, lens);
-      const errors: readonly number[] | undefined = chart?.fit(anchors.map((_: IRecoveryPhotoCorner, k: number): number => k))?.errors;
+      const chart: ReturnType<typeof fitRecoveryPhotoChart> = fitRecoveryPhotoChart(
+        anchors,
+        policy,
+        budget,
+        lens,
+      );
+      const errors: readonly number[] | undefined = chart?.fit(
+        anchors.map((_: IRecoveryPhotoCorner, k: number): number => k),
+      )?.errors;
       if (errors === undefined) return Infinity;
-      for (const error of errors) sum += Math.log1p((error / policy.supportPx) ** 2);
+      for (const error of errors)
+        sum +=
+        Math.log1p((error / policy.supportPx) ** 2);
     }
     return sum;
   }
@@ -63,23 +77,15 @@ export function seedRecoveryPhotoFocal(
       least = value;
     }
   }
-  if (least === Infinity) throw new RecoverySolverRefusal("singular", "photo-board: no focal length shows the boards as planes");
-  const golden: number = (Math.sqrt(5) - 1) / 2;
-  let low: number = Math.max(best - 5, 0.1);
-  let high: number = Math.min(best + 5, 89);
-  let inner: number = high - golden * (high - low);
-  let outer: number = low + golden * (high - low);
-  let atInner: number = bend(inner);
-  let atOuter: number = bend(outer);
-  while (high - low > 0.1)
-    if (atInner <= atOuter) {
-      [high, outer, atOuter] = [outer, inner, atInner];
-      inner = high - golden * (high - low);
-      atInner = bend(inner);
-    } else {
-      [low, inner, atInner] = [inner, outer, atOuter];
-      outer = low + golden * (high - low);
-      atOuter = bend(outer);
-    }
-  return lensAt(atInner <= atOuter ? inner : outer);
+  if (least === Infinity)
+    throw new RecoverySolverRefusal("singular", "photo-board: no focal length shows the boards as planes");
+  return lensAt(
+    AutoMovieGeometryMath.bracketedMinimum(
+      bend,
+      Math.max(best - 5, 0.1),
+      Math.min(best + 5, 89),
+      // The low lies within twice this width.
+      0.05,
+    ).at,
+  );
 }

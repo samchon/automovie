@@ -85,7 +85,11 @@ export function planCaptureReviewFrames(
       const count: number = new Set<number>([...frames, ...decisive]).size;
       // No way on the picture is longer than its diagonal, so a share past
       // every step leaves the gap and the decisive frames alone.
-      if (most === undefined || count <= most || share > chosen.largestStep * step)
+      if (
+        most === undefined ||
+        count <= most ||
+        share > chosen.largestStep * step
+      )
         break;
       share *= Math.max(1.1, count / most);
     }

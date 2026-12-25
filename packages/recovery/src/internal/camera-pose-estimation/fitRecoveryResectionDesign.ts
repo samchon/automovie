@@ -42,7 +42,8 @@ export function fitRecoveryResectionDesign(
   if (points.length !== pixels.length)
     throw new Error("camera-resection: paired points required");
   const rays: AutoMovieVector3Tuple[] = pixels.map(
-    (pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(inverse, pixel),
+    (pixel: readonly [number, number]): AutoMovieVector3Tuple =>
+      createRecoveryPixelRay(inverse, pixel),
   );
   if (trace) trace.stage = "search";
   const design: IAutoMovieRecoveryResectionDesign = solveRecoveryPointPose(
@@ -54,7 +55,9 @@ export function fitRecoveryResectionDesign(
   if (trace) {
     trace.stage = "complete";
     trace.poses = [design, ...design.alternatives].map(
-      ({ pose }: IAutoMovieRecoveryResectionDesign.IMinimum): IAutoMovieRecoveryMapPose => structuredClone(pose),
+      (
+        { pose }: IAutoMovieRecoveryResectionDesign.IMinimum,
+      ): IAutoMovieRecoveryMapPose => structuredClone(pose),
     );
   }
   return design;

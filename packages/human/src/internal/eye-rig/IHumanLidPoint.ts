@@ -5,20 +5,12 @@ export interface IHumanLidPoint {
   /** Rest position in eye-centred head axes, metres. */
   rest: AutoMovieVector3Tuple;
 
-  /** Latitude towards +Z and elevation about +Z in radians. */
-  latitude: number;
-  elevation: number;
-
   /** Rest radial clearance in metres. */
   gap: number;
 
-  /** Change in the two angles from rest to a symmetric blink. */
-  spread: number;
-  turn: number;
+  /** Turn about the middle of the eye from rest to a symmetric blink, axis times radians. */
+  turn: AutoMovieVector3Tuple;
 
-  /** Shelf roll on the closing branch, radians. */
-  roll: number;
-
-  /** Change in radial clearance as the anterior shelf rolls, metres. */
+  /** Change in radial clearance to a symmetric blink, metres. */
   lift: number;
 }

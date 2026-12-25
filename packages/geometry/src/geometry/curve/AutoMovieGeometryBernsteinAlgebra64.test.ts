@@ -1,7 +1,7 @@
 import { AutoMovieGeometryBernsteinAlgebra64 as B } from "./AutoMovieGeometryBernsteinAlgebra64";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose, throwsError, ulps } from "@automovie/config";
 
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -17,10 +17,10 @@ describe("AutoMovieGeometryBernsteinAlgebra64", () => {
     assert.deepStrictEqual(B.choose(4, 4), 1, "C(4,4)");
 
     assert.deepStrictEqual(B.scalar([7], 0.3), 7, "constant");
-    assert(nclose(B.scalar([1, 3], 0.25), 1.5, 1e-12), "linear");
-    assert(nclose(B.scalar([0, 1, 0], 0.5), 0.5, 1e-12), "quadratic");
-    assert(nclose(B.scalar([0, 0, 0, 1], 0.5), 0.125, 1e-12), "cubic");
-    assert(nclose(B.scalar([0, 0, 0, 0, 1], 0.5), 0.0625, 1e-12), "quartic");
+    assert(nclose(B.scalar([1, 3], 0.25), 1.5, ulps(3, 8)), "linear");
+    assert(nclose(B.scalar([0, 1, 0], 0.5), 0.5, ulps(3, 8)), "quadratic");
+    assert(nclose(B.scalar([0, 0, 0, 1], 0.5), 0.125, ulps(3, 8)), "cubic");
+    assert(nclose(B.scalar([0, 0, 0, 0, 1], 0.5), 0.0625, ulps(3, 8)), "quartic");
     assert.deepStrictEqual(B.scalar([4, 9, 5], 0), 4, "start");
     assert.deepStrictEqual(B.scalar([4, 9, 5], 1), 5, "end");
 

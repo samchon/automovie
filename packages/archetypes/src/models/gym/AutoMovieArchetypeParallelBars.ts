@@ -5,12 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
-/** Constructs the parallel bars archetype from its recipe. */
+/** The parallel bars of men's gymnastics, or a gym's dip station. */
 export namespace AutoMovieArchetypeParallelBars {
   /**
    * The kinds of bars:
@@ -38,41 +39,49 @@ export namespace AutoMovieArchetypeParallelBars {
    * - `mass`: kilograms.
    * - `posts`, `upright`: between a bar's two posts, and a post's radius.
    * - `girder`: the side of the base's square girders.
-   * - `foot`: how far a dip station's feet reach outward from their girder.
+   * - `foot`: how far the feet reach outward from their girder.
+   * - `sag`: how far the middle of a rail goes down at most.
    */
   export type Dimension =
     | "height" | "length" | "spacing" | "diameter" | "mass"
-    | "rise" | "posts" | "upright" | "top" | "girder" | "foot";
+    | "rise" | "posts" | "upright" | "top" | "girder" | "foot" | "sag";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bars`: what the hands take.
+   * - `frame`: what they stand on.
+   */
+  export type Colored = "bars" | "frame";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.parallelBars;
 
   /**
    * The parameters: the kind and its dimensions. The norm's measure holds for each
-   * size of gymnastics' bars left out.
+   * size of gymnastics' bars left out. Other bars state their `length`,
+   * `diameter`, `posts` and either `height` or `top`.
+   *
+   * With `rise` the rails are oval, and round without. With `foot` each girder has
+   * feet outward and leaves the way in open; without it crossbars tie the girders,
+   * but for a dip station, whose feet are then a share of its posts. With `sag` the
+   * rails give.
    */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;
     /** Centre distance of the two rails and radius of each post in metres. */
     spacing: number;
     upright: number;
-    /** Side of the base's girders in metres; a share of the posts when absent. */
-    girder?: number;
-  } & (
-    | ({
-        kind: "parallelBars";
-        /** Upper edge, length, lateral and vertical section and post distance in metres. */
-      } & Partial<Record<"top" | "length" | "diameter" | "rise" | "posts", number>>)
-    | {
-        kind: "dipStation";
-        /** Round rail diameter, axis height, length and post centre distance in metres. */
-        diameter: number;
-        height: number;
-        length: number;
-        posts: number;
-        /** Reach of each foot outward in metres; a share of the posts when absent. */
-        foot?: number;
-      }
-  );
+    /** The kind whose form and norm the bars have; the author's own when absent. */
+    kind?: Kind;
+    /** What the rails sound of when struck; the kind's, or metal, when absent. */
+    rail?: "metal" | "wood";
+  } & Partial<Record<Exclude<Dimension, "mass" | "spacing" | "upright">, number>>;
 
   /**
    * Two level bars side by side to bear on with the hands: gymnastics' parallel
@@ -83,6 +92,10 @@ export namespace AutoMovieArchetypeParallelBars {
    * `barRight` are the bars' middles, on their axes, with `+Y` up. The posts of
    * each bar stand on a girder. Crossbars join the girders of gymnastics' bars at
    * both ends; a dip station's have feet outward instead.
+   *
+   * The rails of gymnastics' bars give under a gymnast, and a dip station's too when
+   * their `sag` is stated. The channels `barLeftSag` and `barRightSag` say how many
+   * metres the middle of each then lies below its place at rest. The staging sets them.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
@@ -98,10 +111,6 @@ export namespace AutoMovieArchetypeParallelBars {
     return createParallelBarsArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ dipStation: true, parallelBars: true });
-
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -111,4 +120,12 @@ export namespace AutoMovieArchetypeParallelBars {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PARALLEL_BARS_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      dipStation: true,
+      parallelBars: true,
+    }),
+  } as const;
 }

@@ -1,9 +1,11 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { PUTTING_GREEN_CUP_DEPTH } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DEPTH";
-import { PUTTING_GREEN_CUP_DIAMETER } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
 
-/** Public operations for Auto Movie Archetype Putting Green. */
+/** A golf green with its hole. */
 export namespace AutoMovieArchetypePuttingGreen {
   /**
    * A square putting green with its cup at the centre, the putting surface at Y
@@ -40,7 +42,10 @@ export namespace AutoMovieArchetypePuttingGreen {
 
   /** The author states the green's extent and mass; the rules fix a golf hole. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"turf" | "cup", string>>>;
 
     /** The square's side, metres. */
     side: number;
@@ -54,10 +59,4 @@ export namespace AutoMovieArchetypePuttingGreen {
     /** The model's id, unique in a scene; `puttingGreen` when absent. */
     id?: string;
   }
-
-  /** The hole's diameter, metres: Rules of Golf definition of Hole, 4.25 in. */
-  export const CUP_DIAMETER: number = PUTTING_GREEN_CUP_DIAMETER;
-
-  /** The hole's depth, metres: Rules of Golf definition of Hole, at least 4 in. */
-  export const CUP_DEPTH: number = PUTTING_GREEN_CUP_DEPTH;
 }

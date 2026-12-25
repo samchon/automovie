@@ -11,7 +11,7 @@ export function closeCartoonMouth(
   positions.set(front);
   positions.set(front, front.length);
   for (
-    let vertex: number = front.length;
+    let vertex: number = front.length + 2;
     vertex < positions.length;
     vertex += 3
   )

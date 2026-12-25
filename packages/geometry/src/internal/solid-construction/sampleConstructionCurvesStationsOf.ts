@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
-
 /*
  * The ascending stations a chain's guides and axis are sampled at, with the
  * layer ordinal of each station that is a principal layer.

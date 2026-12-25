@@ -29,6 +29,9 @@ export interface IAutoMovieRecoveryCurveBundle {
   /** The open arcs and incomplete curve prefixes of each section's report. */
   reports?: readonly IAutoMovieRecoveryCurveBundle.IReport[];
 
+  /** The border lines at the heights where the curves of an open mesh change. */
+  levels?: readonly IAutoMovieRecoveryCurveBundle.ILevel[];
+
   /** The replacement curves of an analytic publication. */
   curveOverrides?: readonly IAutoMovieRecoveryCurveBundle.ICurveOverride[];
 
@@ -77,6 +80,18 @@ export namespace IAutoMovieRecoveryCurveBundle {
   export interface ISectionLoop {
     /** The closed loop's saved cubic. */
     curve: ICurve;
+  }
+
+  /** One element of `levels` of `IAutoMovieRecoveryCurveBundle`. */
+  export interface ILevel {
+    /** The groups of curves at the height, where the mesh is open there. */
+    pieces?: readonly ILevelPiece[];
+  }
+
+  /** One element of `pieces` of `ILevel`. */
+  export interface ILevelPiece {
+    /** The border lines of the group. */
+    borders: readonly ISectionLoop[];
   }
 
   /** One element of `reports` of `IAutoMovieRecoveryCurveBundle`. */

@@ -1,12 +1,13 @@
-import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -35,7 +36,7 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
   });
   const [patch, chest] = [shifted(worldAt({ x: 0, y: COUNTER, z: 0 }), limbs.arms({ x: -0.26, z: ahead })), onPart("a", "chest")];
   return companyCase(name, {
-    seconds: 0.3 + 0.5 + count * eighths * each + 0.8, boxes: [tableAt({ x: 0, y: COUNTER, z: 0.55 }, { x: 0.6, z: 0.3 })],
+    seconds: 0.3 + 0.5 + count * eighths * each + 0.8, tables: [tableAt({ x: 0, y: COUNTER, z: 0.55 }, { x: 0.6, z: 0.3, kind: "counter" })],
     // The palm neither touches the patch nor follows the circles.
     ...(upright ? { misses: ["wipes/way/touches", "wipes/way/way"] } : {}),
     does: () => [
@@ -45,10 +46,9 @@ function wipes(name: string, ahead: number, upright: boolean = false): IStagedCa
       ...(upright ? [
         propAct.keeps("stays upright", STAGE_START, propAct.comes(chest, held(chest, STAGE_START), 0.1, propAct.within(5))), seen.apart("rightPalm", "rightUpperArm", ["wipes/contact", "wipes/end"], { least: limbs.arm(0.9) }),
       ] : [seen.apart("rightPalm", patch, ["wipes/contact", "wipes/end"], { least: radius - 0.01, most: radius + 0.01 })]),
-      ...(ahead > 1 && !upright ? [seen.past("sternum", onPart("a"), seen.AHEAD, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
+      ...(ahead > 1 && !upright ? [seen.past("sternum", onPart("a"), AXES.ahead, ["wipes/contact", "wipes/end"], { least: limbs.leg(0.11) })] : []),
     ],
   });
 }
 
 const COUNTER: number = 0.87;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);

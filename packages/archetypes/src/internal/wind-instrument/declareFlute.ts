@@ -12,8 +12,8 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { hangKey } from "./hangKey";
 import type { IWindBuild } from "./IWindBuild";
+import { hangKey } from "./hangKey";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -30,12 +30,13 @@ const UP = {
  * embouchure hole near the `+X` end, the player's left.
  *
  * The keys stand open and each turns down on its hand's rod onto its tone hole.
- * The right little finger's is a touch: its pad lies out of sight. Beside the
- * seven keys under the fingers a flute has more, which are not here.
+ * The trill keys and the little fingers' are touches on the same rods, without
+ * their pads. The left thumb's key hangs below on the player's side.
  */
 export function declareFlute(
   params: AutoMovieArchetypeWindInstrument.IParams,
   build: IWindBuild.IFlute,
+  colors: AutoMovieArchetypeWindInstrument.IColors["flute"],
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindInstrument.Affordance,
@@ -44,20 +45,25 @@ export function declareFlute(
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const keyDiameter = quantity<Dimension>("keyDiameter");
-  const { bore, ring, lip, key, pad, posts } = build;
+  const { bore, ring, lip, key, pad, posts, thumb } = build;
   const rings = [
     { id: "headRing", share: ring.head },
     { id: "footRing", share: ring.foot },
     { id: "crown", share: ring.crown },
   ] as const;
   const rows = [
-    { id: "leftKey1", share: build.keys.leftKey1 },
-    { id: "leftKey2", share: build.keys.leftKey2 },
-    { id: "leftKey3", share: build.keys.leftKey3 },
-    { id: "rightKey1", share: build.keys.rightKey1 },
-    { id: "rightKey2", share: build.keys.rightKey2 },
-    { id: "rightKey3", share: build.keys.rightKey3 },
-    { id: "rightLittleKey", share: build.keys.rightLittleKey },
+    { id: "leftKey1", share: build.keys.leftKey1, covers: true },
+    { id: "leftKey2", share: build.keys.leftKey2, covers: true },
+    { id: "leftKey3", share: build.keys.leftKey3, covers: true },
+    { id: "leftLittleKey1", share: build.keys.leftLittleKey1, covers: false },
+    { id: "rightKey1", share: build.keys.rightKey1, covers: true },
+    { id: "rightTrillKey1", share: build.keys.rightTrillKey1, covers: false },
+    { id: "rightKey2", share: build.keys.rightKey2, covers: true },
+    { id: "rightTrillKey2", share: build.keys.rightTrillKey2, covers: false },
+    { id: "rightKey3", share: build.keys.rightKey3, covers: true },
+    { id: "rightLittleKey1", share: build.keys.rightLittleKey1, covers: false },
+    { id: "rightLittleKey2", share: build.keys.rightLittleKey2, covers: false },
+    { id: "rightLittleKey3", share: build.keys.rightLittleKey3, covers: false },
   ] as const;
   const rods = [
     { id: "leftKeyRod", ends: build.rods.left },
@@ -74,7 +80,31 @@ export function declareFlute(
     y: sum(top, scaled(posts.over, diameter)),
     z: scaled(-key.reach, keyDiameter),
   });
-  const keys = rows.map(({ id, share }) =>
+  const hole = { depth: scaled<Dimension>(pad.depth, diameter), color: colors.tube };
+  const thumbDiameter = scaled(thumb.width, keyDiameter);
+  const thumbRodRadius = scaled(0.5 * key.rod * thumb.width, keyDiameter);
+  const thumbRodAt = (share: number) => ({
+    x: scaled(share, length),
+    y: difference(axisY, scaled(key.reach * thumb.width, keyDiameter)),
+    z: scaled(-0.5 - posts.over, diameter),
+  });
+  const thumbKey = hangKey({
+    id: "leftThumbKey",
+    build: key,
+    rod: {
+      part: null,
+      offset: thumbRodAt(thumb.at),
+      facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
+    },
+    diameter: thumbDiameter,
+    thickness: scaled(pad.thickness, diameter),
+    travel: quantity<Dimension>("keyTravel"),
+    drop: scaled(posts.over - pad.rim, diameter),
+    color: colors.key,
+    hole,
+    across: { x: 0, y: 0, z: -1 },
+  });
+  const rowKeys = rows.map(({ id, share, covers }) =>
     hangKey({
       id,
       build: key,
@@ -87,14 +117,12 @@ export function declareFlute(
       thickness: scaled(pad.thickness, diameter),
       travel: quantity<Dimension>("keyTravel"),
       drop: difference(rodAt(share).y, seat),
-      color: build.keyColor,
-      hole:
-        id === "rightLittleKey"
-          ? undefined
-          : { depth: scaled(pad.depth, diameter), color: build.tubeColor },
+      color: colors.key,
+      hole: covers ? hole : undefined,
       across: { x: 0, y: 0, z: -1 },
     }),
   );
+  const keys = [...rowKeys, thumbKey];
   return {
     type: "model",
     location: params.location,
@@ -107,7 +135,7 @@ export function declareFlute(
         "tube",
         scaled(0.5, diameter),
         length,
-        build.tubeColor,
+        colors.tube,
         scaled(0.5 * bore, diameter),
       ),
       ...rings.map(({ id }) =>
@@ -115,7 +143,7 @@ export function declareFlute(
           id,
           scaled(0.5 * ring.width, diameter),
           scaled(ring.length, length),
-          build.tubeColor,
+          colors.tube,
           scaled(0.5, diameter),
         ),
       ),
@@ -123,24 +151,24 @@ export function declareFlute(
         "stopper",
         scaled(0.5 * bore, diameter),
         scaled(ring.length, length),
-        build.keyColor,
+        colors.key,
       ),
       roundPart(
         "lipPlate",
         scaled(0.5 * lip.width, diameter),
         scaled(lip.height, diameter),
-        build.tubeColor,
+        colors.tube,
         scaled(0.5 * lip.hole, diameter),
       ),
       roundPart(
         "embouchureHole",
         scaled(0.5 * lip.hole, diameter),
         scaled(lip.depth, diameter),
-        build.holeColor,
+        colors.hole,
       ),
       ...keys.flatMap(({ parts }) => parts),
       ...rods.flatMap(({ id, ends: [from, to] }) => [
-        rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), build.keyColor, false),
+        rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), colors.key, false),
         ...[from, to].map((share, index) => ({
           id: `${id}Post${index}`,
           shape: {
@@ -157,9 +185,31 @@ export function declareFlute(
             to: { part: null, offset: rodAt(share) },
             round: true,
           },
-          color: build.keyColor,
+          color: colors.key,
         })),
       ]),
+      rodPart<Dimension>(
+        "leftThumbKeyRod",
+        thumbRodRadius,
+        thumbRodAt(thumb.rod[0]),
+        thumbRodAt(thumb.rod[1]),
+        colors.key,
+        false,
+      ),
+      ...thumb.rod.map((share, index) =>
+        rodPart<Dimension>(
+          `leftThumbKeyRodPost${index}`,
+          thumbRodRadius,
+          {
+            x: scaled(share, length),
+            y: difference(axisY, scaled(posts.beside, diameter)),
+            z: scaled(-posts.up, diameter),
+          },
+          thumbRodAt(share),
+          colors.key,
+          true,
+        ),
+      ),
     ],
     connections: [
       placeAt("tube", { x: scaled(-0.5, length), y: axisY }, undefined, ALONG),
@@ -191,13 +241,20 @@ export function declareFlute(
           ...rods.flatMap(({ id }) => [`${id}Post0`, `${id}Post1`]),
         ],
       },
+      {
+        type: "apart",
+        things: ["leftThumbKey"],
+        from: [
+          "leftThumbKeyRodPost0",
+          "leftThumbKeyRodPost1",
+          ...rows.map(({ id }) => id),
+        ],
+      },
     ],
     joints: keys.map(({ joint }) => joint),
     sites: touching([
       {
         id: "embouchure",
-        kind: "surface",
-        direction: "normal",
         at: { part: "lipPlate", align: { y: "max" }, facing: UP },
         width: scaled(lip.hole, diameter),
         depth: scaled(lip.hole, diameter),
@@ -209,8 +266,6 @@ export function declareFlute(
         ] as const
       ).map(({ id, middle, ends: [first, last] }) => ({
         id,
-        kind: "surface" as const,
-        direction: "normal" as const,
         at: {
           part: middle,
           axes: "model" as const,

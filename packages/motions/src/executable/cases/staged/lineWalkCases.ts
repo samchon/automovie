@@ -1,24 +1,24 @@
-import type { IAutoMovieInstantNamed } from "@automovie/interface";
-
-import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { ALWAYS } from "./ALWAYS";
+import { AXES } from "./AXES";
 import { GROUND } from "./GROUND";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { promised } from "./promised";
+import { bodySeen as seen } from "./bodySeen";
+import { staysOn } from "./staysOn";
 
 /** A walk on a line puts each foot down on it in turn, carries the body along and ends standing on both feet. */
 export function lineWalkCases(): readonly IStagedCase[] {
   return [{
     name: "balance-line-walk",
     stage: (person) => {
-      const placed = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+      const placed = placePerson({ id: "a", person, at: ORIGIN });
       const { height } = placed;
       // Hips that are a little lower than in standing leave both legs room for the step.
       const hips = (y: number, z: number) => ({ frame: onPart("a"), in: { type: "world" } as const, place: { y: y * height, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });
@@ -29,13 +29,12 @@ export function lineWalkCases(): readonly IStagedCase[] {
         named: [{ frame: onPart("a", foot), in: { type: "world" } as const, place: { x, y: LIFT, z }, spread: { distance: 0.01, angle: 5 } }],
       });
       const stands = (foot: Foot, z: number, from: string, to: string | null) => ({ a: worldAt({ x: 0, y: 0, z }), b: onPart("a", foot), from, to, sets: null });
-      const starts = (foot: Foot, to: string) => ({ a: onPart("ground", "top"), b: onPart("a", foot), hold: keptFrom(STAGE_START), from: "begin", to, sets: null });
-      const moment = (name: string): IAutoMovieInstantNamed => at(`walk/${name}`);
+      const starts = (foot: Foot, to: string) => ({ ...staysOn(GROUND_TOP, foot), from: "begin", to, sets: null });
       return {
         seconds: 4.6, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [
           AutoMovieMotionPassage.course({
-            id: "walk", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
+            id: "walk", location: here(), from: STAGE_START, balanced: ALWAYS,
             beats: [
               { ...beat("ready", 0.5, 0.97, 0.03), sets: "begin" },
               swings("rightSole", "swing1", "ready", -0.12, 0.1), beat("footfall1", 0.5, 0.96, 0.15),
@@ -48,11 +47,9 @@ export function lineWalkCases(): readonly IStagedCase[] {
             ],
           }),
           ...([["rightSole", "swing1"], ["leftSole", "swing2"], ["rightSole", "swing3"]] as const).map(([foot, swing]) =>
-            promised(`${swing} is lifted`, here(), moment(swing), { type: "distance", from: onPart("ground", "top"), to: onPart("a", foot), along: { x: 0, y: 1, z: 0 } }, { least: 0.75 * LIFT })),
-          promised("the body goes along", here(), moment("footfall3"), {
-            type: "distance", from: held(onPart("a"), moment("footfall1")), to: onPart("a"), along: { x: 0, y: 0, z: 1 },
-          }, { least: 0.45 }),
-          promised("it ends standing", here(), moment("end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: { x: 0, y: 1, z: 0 } }, { least: 0.9 * height }),
+            seen.past(foot, GROUND_TOP, AXES.up, `walk/${swing}`, { least: 0.75 * LIFT })),
+          seen.moved(onPart("a"), "walk/footfall1", "walk/footfall3", { least: 0.45 }, AXES.ahead),
+          seen.past(onPart("a"), GROUND_TOP, AXES.up, "walk/end", { least: 0.9 * height }),
         ],
       };
     },

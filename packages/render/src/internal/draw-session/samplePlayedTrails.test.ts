@@ -1,4 +1,4 @@
-import { nrows } from "@automovie/config";
+import { nrows, ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -10,6 +10,7 @@ import {
   AutoMovieRenderInspection,
   type IAutoMovieRenderDrawScene,
 } from "../../index";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
 
@@ -61,6 +62,7 @@ test("separates a hard cut, restores the present frame and shares one placement 
   assert.ok(nrows(
       segments.map(({ times }) => times),
       [[1.5], [2, 2.5], [1.5], [2, 2.5]],
+      ulps(4, 4),
     ),
   );
   assert.ok(nrows(
@@ -71,6 +73,7 @@ test("separates a hard cut, restores the present frame and shares one placement 
         [3, 0, -5],
         [4, 0, -5, 5, 0, -5],
       ],
+      ulps(5, 2, "single"),
     ),
   );
   assert.deepEqual(
@@ -126,6 +129,7 @@ function expectSeeks(
   assert.ok(nrows(
       calls.map(({ numbers }) => [...numbers]),
       seconds.map((value: number) => [value]),
+      ulps(4, 4),
     ),
   );
 }
@@ -316,8 +320,9 @@ test("records the played clock and what the owners read of the placed object", a
   // A thing nobody registered anything for still has its clock and projection.
   assert.deepEqual(earlier.map(({ channels }) => channels), [[], []]);
   assert.deepEqual(earlier.flatMap(({ samples }) => samples), sampled);
-  await assert.rejects(
-    AutoMovieRenderDraw.samplePlayedTrails(
+  const faults = (): string[] =>
+    readDrawFaults(subject.scene).map(({ message }): string => message);
+  await AutoMovieRenderDraw.samplePlayedTrails(
       "two shots",
       {
         ...subject,
@@ -327,11 +332,9 @@ test("records the played clock and what the owners read of the placed object", a
       },
       request,
       2,
-    ),
-    /"phase" of "hero" is registered by the cycle and by the cycle/u,
   );
-  await assert.rejects(
-    AutoMovieRenderDraw.samplePlayedTrails(
+  assert.match(faults().join(), /^The trail channel "phase" of "hero" is registered by the cycle and by the cycle[^"]*$/u);
+  await AutoMovieRenderDraw.samplePlayedTrails(
       "two shots",
       {
         ...subject,
@@ -342,9 +345,8 @@ test("records the played clock and what the owners read of the placed object", a
       },
       request,
       2,
-    ),
-    /"support" of "hero" is registered by the cycle and by the bound support/u,
   );
+  assert.match(faults().join(), /^The trail channel "support" of "hero" is registered by the cycle and by the bound support[^"]*$/u);
   await checkAuthoredBoundaries();
 });
 
@@ -368,24 +370,24 @@ async function checkAuthoredBoundaries(): Promise<void> {
     [0, 0.25],
     [0.5, 0.75, 1],
   ];
-  assert.ok(nrows(await observe("permitted"), [grid]),
+  assert.ok(nrows(await observe("permitted"), [grid], ulps(4, 4)),
   );
-  assert.ok(nrows(await observe("unproven"), ordinaryGap),
+  assert.ok(nrows(await observe("unproven"), ordinaryGap, ulps(4, 4)),
   );
-  assert.ok(nrows(await observe("different-token"), ordinaryGap),
+  assert.ok(nrows(await observe("different-token"), ordinaryGap, ulps(4, 4)),
   );
-  assert.ok(nrows(await observe("unsupported-anchor"), ordinaryGap),
+  assert.ok(nrows(await observe("unsupported-anchor"), ordinaryGap, ulps(4, 4)),
   );
-  assert.ok(nrows(await observe("different-support"), ordinaryGap),
+  assert.ok(nrows(await observe("different-support"), ordinaryGap, ulps(4, 4)),
   );
-  assert.ok(nrows(await observe("missing"), [[0], [0.5, 0.75, 1]]),
+  assert.ok(nrows(await observe("missing"), [[0], [0.5, 0.75, 1]], ulps(4, 4)),
   );
   assert.ok(nrows(await observe("teleport"), [
       [0, 0.25, 0.5],
       [0.75, 1],
-    ]),
+    ], ulps(4, 4)),
   );
-  assert.ok(nrows(await observe("cut"), [[1.75], [2, 2.25]]),
+  assert.ok(nrows(await observe("cut"), [[1.75], [2, 2.25]], ulps(4, 4)),
   );
 
   async function observe(fixture: ICase): Promise<number[][]> {

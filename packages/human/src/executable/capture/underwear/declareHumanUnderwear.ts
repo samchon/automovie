@@ -1,11 +1,9 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieDressing,
-  IAutoMovieGarmentStretchSet,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
-  IAutoMovieJointPose,
+  IAutoMovieRigPose,
 } from "@automovie/interface";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
@@ -16,7 +14,7 @@ import { HUMAN_CAPTURE_KNIT } from "./HUMAN_CAPTURE_KNIT";
 export function declareHumanUnderwear(
   skin: IAutoMovieHumanPreparedSkin,
   underwear: IAutoMovieHumanUnderwear,
-  stance?: readonly IAutoMovieJointPose[],
+  stance?: readonly IAutoMovieRigPose.IValue[],
   fit?: AutoMovieArchetypeUnderwear.IParams["fit"],
 ): IAutoMovieDressing {
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(skin);
@@ -34,10 +32,7 @@ export function declareHumanUnderwear(
     throw new Error(`Cannot measure the wearer: ${taken.errors.map(({ path, reason }) =>
       `${path}: ${reason}`).join(" ")}`, { cause: taken.errors });
   const { measures, waist }: AutoMovieHumanGarmentWearer.IMeasurement = taken.value;
-  const location: IAutoMovieCompilerLocation = {
-    file: "src/executable/capture/underwear/declareHumanUnderwear.ts", line: 29, column: 45,
-  };
-  const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(location, {
+  const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(undefined, {
     ...HUMAN_CAPTURE_KNIT, fit,
     // The skin's measures have no level of the underbust.
     measures: { ...measures, waistToUnderbust: "block" },
@@ -48,11 +43,8 @@ export function declareHumanUnderwear(
     throw new Error("Invalid fitting stance.", { cause: posed.errors });
   const { accepts, ...surface } = posed?.value ?? binding.value.neutral;
   return {
-    type: "dressing", id: "underwear", location,
+    type: "dressing", id: "underwear",
     wearer: { type: "surface", ...surface, sections: { waist }, ...(accepts ? { vertices } : {}) },
-    layers: set.layers.map((layer: IAutoMovieGarmentStretchSet.ILayer): IAutoMovieDressing.ILayer => ({
-      id: layer.name, location, color: layer.color, garment: layer.garment, ...layer.support,
-    })),
-    coverage: set.coverage,
+    ...set,
   };
 }

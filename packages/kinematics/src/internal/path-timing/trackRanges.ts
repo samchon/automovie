@@ -32,12 +32,25 @@ export function trackRanges(
     };
   }
   // Half the change of the squared slope, a cubic of the parameter.
-  const half: Float64Array = Float64Array.of(cubics[at], 2 * cubics[at + 1], 3 * cubics[at + 2], 4 * cubics[at + 3]);
+  const half: Float64Array = Float64Array.of(
+    cubics[at],
+    2 * cubics[at + 1],
+    3 * cubics[at + 2],
+    4 * cubics[at + 3],
+  );
   const change: IPlainRange = cubicRange(half, 0, from, to);
   const middle: number = (from + to) / 2;
   const square: number = squares[piece] + 2 * middle *
-    (cubics[at] + middle * (cubics[at + 1] + middle * (cubics[at + 2] + middle * cubics[at + 3])));
-  const room: number = (to - from) * Math.max(Math.abs(change.least), Math.abs(change.greatest));
+    (cubics[at] +
+      middle * (cubics[at +
+      1] +
+      middle * (cubics[at +
+      2] +
+      middle * cubics[at +
+      3])));
+  const room: number = (to -
+    from) *
+    Math.max(Math.abs(change.least), Math.abs(change.greatest));
   const first: IPlainRange = {
     least: Math.sqrt(Math.max(0, square - room)),
     greatest: Math.sqrt(square + room),
@@ -48,7 +61,9 @@ export function trackRanges(
   });
   const second: IPlainRange = divided(change);
   const bend: IPlainRange = cubicRange(half, 0, from, to, 1);
-  const nearest: number = second.least <= 0 && second.greatest >= 0 ? 0 : Math.min(Math.abs(second.least), Math.abs(second.greatest));
+  const nearest: number = second.least <= 0 && second.greatest >= 0
+    ? 0
+    : Math.min(Math.abs(second.least), Math.abs(second.greatest));
   return {
     first,
     second,

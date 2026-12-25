@@ -9,17 +9,13 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Half the free length of the handle, as a share of its span. */
-const FREE = 0.3;
-
 /**
  * A padded carry handle sewn to the `+X` side of a round body at half its
  * height, and the grip on its free length.
+ *
+ * @param free The free length as a share of the span between the sewn ends.
  */
-export function carryHandle(color: string): {
+export function carryHandle(color: string, free: number): {
   part: Node<IAutoMovieModelElement>;
   site: Node<IAutoMovieModelSite<"edgeGrip">>;
 } {
@@ -52,8 +48,8 @@ export function carryHandle(color: string): {
         round: true,
         points: [
           sewn(-1),
-          { x: outer, y, z: mul<Dimension>(-FREE, span) },
-          { x: outer, y, z: mul<Dimension>(FREE, span) },
+          { x: outer, y, z: mul<Dimension>(-0.5 * free, span) },
+          { x: outer, y, z: mul<Dimension>(0.5 * free, span) },
           sewn(1),
         ],
       },
@@ -61,7 +57,6 @@ export function carryHandle(color: string): {
     },
     site: {
       id: "edgeGrip",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "handle",
@@ -69,9 +64,11 @@ export function carryHandle(color: string): {
         offset: { x: outer, y },
         facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      grip: "power",
       aperture: thickness,
-      length: mul<Dimension>(2 * FREE, span),
+      length: mul<Dimension>(free, span),
     },
   };
 }
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

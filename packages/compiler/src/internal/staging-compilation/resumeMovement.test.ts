@@ -17,14 +17,13 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 
 type Played = ReturnType<typeof playInLegs>;
 
 /** The cart comes to the middle of its way after 2 s. */
 const half: IAutoMovieStagingStatement = {
-  type: "instant", id: "half way", location: TRIAL_LOCATION,
+  type: "instant", id: "half way",
   at: {
     type: "event",
     that: { type: "within", within: { least: 2 }, measure: { type: "distance", from: TRIAL_WORLD, to: onBody("cart"), along: { x: 0, y: 0, z: 1 } } },
@@ -34,7 +33,7 @@ const turns = (id: string, at: string, value: number, after: number = 0): IAutoM
   goalOnValue({ id, at: atMoment(at, after), body: "arm", of: "h0", axis: "turn", value, spread: 0 });
 /** What is said of the arm until the cart is half way. */
 const until = (statements: readonly IAutoMovieStagingStatement[]): IAutoMovieStagingStatement => ({
-  type: "group", id: "first", location: TRIAL_LOCATION, until: atMoment("half way"), statements,
+  type: "group", id: "first", until: atMoment("half way"), statements,
 });
 
 /** The drive with an arm of one hinge beside it. */

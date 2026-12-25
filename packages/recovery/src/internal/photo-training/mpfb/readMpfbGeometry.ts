@@ -26,7 +26,11 @@ export function readMpfbGeometry(obj: string, group: string): IMpfbGeometry {
       if (face.length !== 4 || new Set(face).size !== 4)
         throw new Error("Expected a body quad with four distinct vertices.");
       for (const index of face) {
-        if (!Number.isInteger(index) || index < 0 || index >= vertices.length / 3)
+        if (
+          !Number.isInteger(index) ||
+          index < 0 ||
+          index >= vertices.length / 3
+        )
           throw new Error("Invalid HM08 body index.");
         count = Math.max(count, index + 1);
         body.add(index);

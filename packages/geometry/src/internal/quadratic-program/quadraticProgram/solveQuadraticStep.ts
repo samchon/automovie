@@ -1,4 +1,5 @@
-
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
 import type { QuadraticData } from "./QuadraticData";
@@ -6,8 +7,6 @@ import { createQuadraticStepWorkspace } from "./createQuadraticStepWorkspace";
 import { multiplyHessian } from "./multiplyHessian";
 import { prepareQuadraticStepSchur } from "./prepareQuadraticStepSchur";
 import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
-import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
-import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 /**
  * Compute an affine or combined homogeneous Newton direction.
@@ -18,6 +17,8 @@ import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQ
  * right-hand side adds Mehrotra's correction with Clarabel's first-iteration
  * damping (Goulart and Chen 2024, sections 3.2-3.3).
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the step and the
+ * damping of its first round
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/kktsystem.rs}
  * @see {@link

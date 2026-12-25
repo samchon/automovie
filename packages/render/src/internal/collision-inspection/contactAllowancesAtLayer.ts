@@ -1,5 +1,7 @@
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
+import { isPairAllowance } from "./isPairAllowance";
 
 /**
  * Bring film-clock role permissions onto a layer's clock at a placed sample
@@ -19,8 +21,7 @@ export function contactAllowancesAtLayer(
     ...authored,
     ...film.filter((role) => !authored.some((named) =>
       named.startSeconds <= lastSecond && beforeAllowanceEnd(named, firstSecond) &&
-      ((role.first === named.first && role.second === named.second) ||
-        (role.first === named.second && role.second === named.first)),
+      isPairAllowance(role, named.first, named.second),
     )).map((role) =>
       offset === 0 ? role : {
         ...role,

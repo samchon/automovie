@@ -1,41 +1,27 @@
-import { AutoMovieGeometryPlanarAreaOperations } from "../../operations/AutoMovieGeometryPlanarAreaOperations";
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 import {
-  type AutoMovieVector2Tuple,
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
+  type AutoMovieVector2Tuple,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import * as AutoMovieGeometryPlanarAreaOperations from "../../operations/AutoMovieGeometryPlanarAreaOperations";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
-const tupleSegmentsMeet = AutoMovieGeometryPlanarIntersectionOperations.tupleSegmentsMeet;
 
 /**
- * Admit a surface's drawable outline: on a sized `surface`, at least three
- * XZ points inside its rectangle, positive area, and no two non-adjacent
- * edges meeting.
+ * Admit the drawable outline of a site: at least three XZ points, inside the
+ * rectangle of its `width` and `depth` where it states them, positive area,
+ * and no two non-adjacent edges meeting.
  */
 export function validateOutline(
-  affordance: IAutoMovieAffordance,
+  affordance: IAutoMovieModelPlace,
   outline: IAutoMovieVector3[],
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  if (
-    affordance.kind !== "surface" ||
-    affordance.width === undefined ||
-    affordance.depth === undefined
-  ) {
-    collector.push(
-      "type",
-      path,
-      "only a `surface` with a width and depth carries an outline",
-      outline,
-    );
-    return;
-  }
   if (outline.length < 3) {
     collector.push(
       "type",
@@ -45,8 +31,8 @@ export function validateOutline(
     );
     return;
   }
-  const halfWidth: number = affordance.width / 2;
-  const halfDepth: number = affordance.depth / 2;
+  const halfWidth: number = (affordance.width ?? Infinity) / 2;
+  const halfDepth: number = (affordance.depth ?? Infinity) / 2;
   let inside: boolean = true;
   outline.forEach((point: IAutoMovieVector3, i: number): void => {
     for (const [axis, half] of [
@@ -76,12 +62,7 @@ export function validateOutline(
     for (let j: number = i + 2; j < n; ++j) {
       if (i === 0 && j === n - 1) continue;
       if (
-        tupleSegmentsMeet(
-          plan[i]!,
-          plan[i + 1]!,
-          plan[j]!,
-          plan[(j + 1) % n]!,
-        )
+        segmentsMeet(plan[i]!, plan[i + 1]!, plan[j]!, plan[(j + 1) % n]!) !== null
       ) {
         collector.push(
           "type",

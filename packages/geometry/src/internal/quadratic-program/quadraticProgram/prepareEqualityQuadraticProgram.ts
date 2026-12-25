@@ -1,5 +1,11 @@
-import { type IAutoMovieCreateQuadraticFactor, type IAutoMovieQuadraticRow } from "@automovie/interface";
+import {
+  type IAutoMovieCreateQuadraticFactor,
+  type IAutoMovieQuadraticRow,
+} from "@automovie/interface";
 
+import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import type { QuadraticData } from "./QuadraticData";
@@ -9,9 +15,6 @@ import { createQuadraticFactor } from "./createQuadraticFactor";
 import { createQuadraticMemory } from "./createQuadraticMemory";
 import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
 import { solveQuadraticInterior } from "./solveQuadraticInterior";
-import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAutoMovieQuadraticConicProgram";
-import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
-import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Prepare an equality-row program for repeated right-hand sides.
@@ -21,6 +24,8 @@ import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAut
  * would. Throws for an inadmissible program, an interval row, or a right-hand
  * side of the wrong length or unrepresentable value.
  *
+ * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the update of a
+ * right-hand side
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/data_updating.rs#L150-L162}
  * @see {@link

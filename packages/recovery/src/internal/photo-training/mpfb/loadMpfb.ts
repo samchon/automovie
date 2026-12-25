@@ -13,7 +13,10 @@ import { buildMpfb } from "./buildMpfb";
  * The caller verifies the source archive. The generator retains only the
  * prepared body, faces and displacements after the last file is decoded.
  */
-export async function loadMpfb(root: string, design: IMpfbDesign): Promise<IMpfb> {
+export async function loadMpfb(
+  root: string,
+  design: IMpfbDesign,
+): Promise<IMpfb> {
   const data: string = path.join(root, "src/mpfb/data");
   const macros: string = path.join(data, "targets/macrodetails");
   const model: IMpfb = await buildMpfb(
@@ -22,7 +25,10 @@ export async function loadMpfb(root: string, design: IMpfbDesign): Promise<IMpfb
     targets(macros, design.folders),
     design,
   );
-  if (model.faces.length !== design.faces || model.vertexCount !== design.vertices)
+  if (
+    model.faces.length !== design.faces ||
+    model.vertexCount !== design.vertices
+  )
     throw new Error("Expected the complete body topology.");
   return model;
 }

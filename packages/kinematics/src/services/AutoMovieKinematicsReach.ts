@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { boundChain } from "../internal/reach/boundChain";
 import { chainBetween } from "../internal/reach/chainBetween";

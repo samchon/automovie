@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-
 /** Preserve the original point capability while applying a split's corrected jets. */
 export function replaceConstructionSurfaceJet(
   surface: IAutoMovieSolidSurface,

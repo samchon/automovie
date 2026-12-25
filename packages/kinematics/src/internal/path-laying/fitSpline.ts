@@ -30,7 +30,11 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
       return;
     }
     if (!slope || hard) return;
-    const beside: number | null = !points[index + 1]!.slope ? index : !points[index - 1]!.slope ? index - 1 : null;
+    const beside: number | null = !points[index + 1]!.slope
+      ? index
+      : !points[index - 1]!.slope
+        ? index - 1
+        : null;
     if (beside === null) return;
     ++added[beside]!;
     smooth[index] = true;
@@ -52,12 +56,22 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
   });
 
   const rows: ISplineRow[] = [];
-  const add = (row: ISplineRow, unknown: readonly number[] | number, factor: number): void => {
-    if (typeof unknown === "number") row.factors.set(unknown, (row.factors.get(unknown) ?? 0) + factor);
+  const add = (
+    row: ISplineRow,
+    unknown: readonly number[] | number,
+    factor: number,
+  ): void => {
+    if (typeof unknown === "number")
+      row.factors.set(unknown, (row.factors.get(unknown) ?? 0) + factor);
     else row.right = row.right.map((value, c) => value - factor * unknown[c]!);
   };
   /** Second derivative at one end of the interval behind a knot, times a factor. */
-  const addBend = (row: ISplineRow, interval: number, side: "begin" | "end", factor: number): void => {
+  const addBend = (
+    row: ISplineRow,
+    interval: number,
+    side: "begin" | "end",
+    factor: number,
+  ): void => {
     const [from, to] = [knots[interval]!, knots[interval + 1]!];
     const length: number = to.at - from.at;
     const sign: number = side === "begin" ? factor : -factor;
@@ -67,7 +81,10 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
     add(row, to.slope, ((side === "begin" ? -2 : -4) * sign) / length);
   };
   knots.forEach(({ point }, index) => {
-    const row: ISplineRow = { factors: new Map(), right: new Array<number>(width).fill(0) };
+    const row: ISplineRow = {
+      factors: new Map(),
+      right: new Array<number>(width).fill(0),
+    };
     if (index === 0 || index === knots.length - 1) {
       const { slope, bend } = points[point!]!;
       if (slope && !bend) return;
@@ -77,7 +94,10 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
       addBend(row, interval, index === 0 ? "begin" : "end", length);
     } else {
       if (point !== null && !smooth[point]) return;
-      const length: number = Math.min(knots[index]!.at - knots[index - 1]!.at, knots[index + 1]!.at - knots[index]!.at);
+      const length: number = Math.min(
+        knots[index]!.at - knots[index - 1]!.at,
+        knots[index + 1]!.at - knots[index]!.at,
+      );
       addBend(row, index - 1, "end", length);
       addBend(row, index, "begin", -length);
     }
@@ -85,9 +105,13 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
   });
   // Three neighbouring knots stand in a row, with at most two unknowns each.
   const solved: readonly (readonly number[])[] = solveSplineRows(rows, 6);
-  const read = (value: readonly number[] | number): readonly number[] => (typeof value === "number" ? solved[value]! : value);
+  const read = (value: readonly number[] | number): readonly number[] => (typeof value === "number"
+    ? solved[value]!
+    : value);
 
-  const coefficients: Float64Array = new Float64Array(4 * width * (knots.length - 1));
+  const coefficients: Float64Array = new Float64Array(
+    4 * width * (knots.length - 1),
+  );
   for (let piece: number = 0; piece < knots.length - 1; ++piece) {
     const [from, to] = [knots[piece]!, knots[piece + 1]!];
     for (let c: number = 0; c < width; ++c)
@@ -96,5 +120,8 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
         read(from.value)[c]!, read(from.slope)[c]!, read(to.value)[c]!, read(to.slope)[c]!,
       );
   }
-  return { times: knots.map((knot) => knot.at), coefficients: [...coefficients] };
+  return {
+    times: knots.map((knot) => knot.at),
+    coefficients: [...coefficients],
+  };
 }

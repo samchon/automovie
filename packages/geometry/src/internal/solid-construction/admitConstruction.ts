@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IAdmitConstructionNames } from "./IAdmitConstructionNames";
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import { admitConstructionUnion } from "./admitConstructionUnion";
@@ -327,7 +327,9 @@ export function admitConstruction(
           if (inner !== undefined) {
             const { startPhaseRad: oa, endPhaseRad: ob } = outer.seam;
             if (
-              oa >= inner.startPhaseRad || ob <= inner.endPhaseRad || ob >= oa + 2 * Math.PI
+              oa >= inner.startPhaseRad ||
+                ob <= inner.endPhaseRad ||
+                ob >= oa + 2 * Math.PI
             )
               refuse(
                 `outer seam [${oa}, ${ob}] does not enclose [${inner.startPhaseRad}, ${inner.endPhaseRad}] within one turn`,
@@ -470,7 +472,11 @@ export function admitConstruction(
           );
         const crease: readonly number[] | undefined = node.crease;
         if (crease !== undefined) {
-          const creaseLength: number = Math.hypot(crease[0]!, crease[1]!, crease[2]!);
+          const creaseLength: number = Math.hypot(
+            crease[0]!,
+            crease[1]!,
+            crease[2]!,
+          );
           // Own crease direction norm can overflow binary64 on huge components.
           if (creaseLength <= 0 || creaseLength === Infinity)
             invalid(

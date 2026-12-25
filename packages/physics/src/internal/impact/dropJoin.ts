@@ -6,7 +6,12 @@ import type { IImpactSystem } from "./IImpactSystem";
  *
  * The rows, the system and the goal change in place, and no number of another row does.
  */
-export function dropJoin(rows: (readonly IImpactShare[])[], { inverse, speeds, scales }: IImpactSystem, goals: Float64Array, held: number): void {
+export function dropJoin(
+  rows: (readonly IImpactShare[])[],
+  { inverse, speeds, scales }: IImpactSystem,
+  goals: Float64Array,
+  held: number,
+): void {
   const size: number = rows.length;
   const row: number = size - goals.length + held;
   rows[row] = [];

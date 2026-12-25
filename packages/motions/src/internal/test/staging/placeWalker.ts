@@ -1,7 +1,6 @@
 import type { IAutoMovieDirections, IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 import { walkerHips } from "./walkerHips";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
@@ -30,13 +29,13 @@ export function placeWalker(props: { readonly id: string; readonly legs: number;
   const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
   const rest: number = (Math.acos(height / 0.6) * 180) / Math.PI;
   return {
-    id, location: STAGE_LOCATION,
+    id,
     start: {
       in: { type: "world" }, place: { position: { x, y: height, z: 0 }, rotation: level }, velocity: { linear: { x: 0, y: 0, z: speed } },
       values: hips.flatMap((_: IAutoMovieVector3, leg: number) => [{ of: `hip${leg}`, axis: "swing", value: -rest }, { of: `knee${leg}`, value: 2 * rest }]),
     },
     rig: {
-      type: "rig", id, location: STAGE_LOCATION,
+      type: "rig", id,
       materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
       links: [
         {

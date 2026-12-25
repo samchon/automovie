@@ -21,20 +21,37 @@ import { readGapAlong } from "./readGapAlong";
  *
  * @returns Whether another way out is as short.
  */
-export function separateRoundCores(a: ISeparationCore, b: ISeparationCore, work: ISeparationWorkspace, margin: number): boolean {
+export function separateRoundCores(
+  a: ISeparationCore,
+  b: ISeparationCore,
+  work: ISeparationWorkspace,
+  margin: number,
+): boolean {
   const { found, relative: m, tilt, ways } = work;
   if (b.disc !== null) {
     const { axis } = b.disc;
-    for (let k: number = 0; k < 3; ++k) tilt[k] = m[3 * k]! * axis[0]! + m[3 * k + 1]! * axis[1]! + m[3 * k + 2]! * axis[2]!;
+    for (let k: number = 0; k < 3; ++k)
+      tilt[k] = m[3 *
+      k]! * axis[0]! + m[3 * k +
+      1]! * axis[1]! + m[3 * k +
+      2]! * axis[2]!;
   }
   const level: number = Math.max(a.tolerance, b.tolerance);
-  const rounding: number = 16 * Number.EPSILON * (a.reach + b.reach + Math.sqrt(m[9]! ** 2 + m[10]! ** 2 + m[11]! ** 2));
+  const rounding: number = 16 *
+    Number.EPSILON *
+    (a.reach +
+    b.reach +
+    Math.sqrt(m[9]! ** 2 + m[10]! ** 2 + m[11]! ** 2));
   /** What the polygons leave in the best direction. */
   let limit: number = -Infinity;
-  for (let i: number = 0; i < ways.length; i += 4) limit = Math.max(limit, ways[i]!);
+  for (let i: number = 0; i < ways.length; i += 4)
+    limit = Math.max(limit, ways[i]!);
   let best: number = -Infinity, x: number = 0, y: number = 0, z: number = 0;
   let several: boolean = false;
-  for (const axis of [a.disc === null ? null : a.disc.axis, b.disc === null ? null : tilt]) {
+  for (
+    const axis of
+    [a.disc === null ? null : a.disc.axis, b.disc === null ? null : tilt]
+  ) {
     if (axis === null) continue;
     for (let sign: number = -1; sign < 2; sign += 2) {
       for (let k: number = 0; k < 3; ++k) found[k] = sign * axis[k]!;
@@ -49,10 +66,15 @@ export function separateRoundCores(a: ISeparationCore, b: ISeparationCore, work:
     compare();
   }
   let most: number = -Infinity;
-  for (let o: number = 0; o < 3 * a.count; o += 3) most = Math.max(most, a.vertices[o]! * x + a.vertices[o + 1]! * y + a.vertices[o + 2]! * z);
+  for (let o: number = 0; o < 3 * a.count; o += 3)
+    most =
+      Math.max(most, a.vertices[o]! * x + a.vertices[o + 1]! * y + a.vertices[o + 2]! * z);
   if (a.disc !== null) {
     const { axis, radius } = a.disc;
-    const cx: number = y * axis[2]! - z * axis[1]!, cy: number = z * axis[0]! - x * axis[2]!, cz: number = x * axis[1]! - y * axis[0]!;
+    const cx: number = y * axis[2]! -
+      z * axis[1]!, cy: number = z * axis[0]! -
+      x * axis[2]!, cz: number = x * axis[1]! -
+      y * axis[0]!;
     most += radius * Math.sqrt(cx * cx + cy * cy + cz * cz);
   }
   found[0] = x;
@@ -68,7 +90,8 @@ export function separateRoundCores(a: ISeparationCore, b: ISeparationCore, work:
   function compare(): void {
     const gap: number = found[3]!;
     if (gap < best - level) return;
-    const other: boolean = found[0]! * x + found[1]! * y + found[2]! * z < SAME_DIRECTION;
+    const other: boolean = found[0]! * x + found[1]! * y + found[2]! * z <
+      SAME_DIRECTION;
     if (gap > best + level) several = false;
     else if (other) several = true;
     if (gap <= best + rounding) return;

@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieWorldBounds } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
+} from "@automovie/interface";
 
 /** The ends of what a box covers of a line or a point, seen from above. */
 export function lineProbes(

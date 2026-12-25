@@ -1,11 +1,14 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
+import { STANDING_COLORS } from "./STANDING_COLORS";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
 
 /**
@@ -26,6 +29,7 @@ export function declareStopButton(pole: {
   fittings: IStandingFittings;
 }): {
   parts: IAutoMovieModelElement[];
+  fits: IAutoMovieModelFit[];
   connections: IAutoMovieModelConnection[];
   joints: IAutoMovieModelJoint<StandingRailAffordance>[];
 } {
@@ -34,6 +38,7 @@ export function declareStopButton(pole: {
     ...STANDING_BUILD,
     ...pole.fittings.build,
   };
+  const colors = { ...STANDING_COLORS, ...pole.fittings.colors };
   const { housing, below, bezel, cap, press } = build.button;
   const face: number = radius + housing.depth;
   const place = (x: number) =>
@@ -53,7 +58,7 @@ export function declareStopButton(pole: {
           height: housing.height,
           depth: housing.width,
         },
-        color: build.housingColor,
+        color: colors.housing,
       },
       {
         id: "stop-bezel",
@@ -66,7 +71,7 @@ export function declareStopButton(pole: {
             inner: bezel.inner,
           })),
         },
-        color: build.bezelColor,
+        color: colors.bezel,
       },
       {
         id: "stop-button",
@@ -76,9 +81,11 @@ export function declareStopButton(pole: {
           from: place(face + cap.back),
           to: place(face + cap.face),
         },
-        color: build.buttonColor,
+        color: colors.button,
       },
     ],
+    // The housing closes round the pole.
+    fits: [{ parts: [part, "stop-housing"], depth: radius }],
     connections: [
       {
         parent: place(0.5 * face),
@@ -96,7 +103,9 @@ export function declareStopButton(pole: {
     joints: [
       {
         id: "stopButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "stop-button",
           align: { y: "max" },

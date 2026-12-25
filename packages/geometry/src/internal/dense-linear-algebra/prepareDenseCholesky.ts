@@ -14,6 +14,9 @@ import { preparePivotGate } from "./preparePivotGate";
  * copies. Returns `null` when a diagonal pivot is no greater than what rounding
  * leaves of zero, by the rule of `prepareDenseSolver`, so the caller may fall
  * back to partial-pivot elimination.
+ *
+ * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver): the damped
+ * normal equations by Cholesky
  */
 export function prepareDenseCholesky(
   rows: readonly (readonly number[])[],

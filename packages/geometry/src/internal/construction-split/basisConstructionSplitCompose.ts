@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   IAutoMovieConstructionSplitCompose,
 } from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 
 export function basisConstructionSplitCompose(
   frame: IAutoMovieConstructionSplitCompose.IBasisFrame,
@@ -14,7 +14,10 @@ export function basisConstructionSplitCompose(
   const x: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(u);
   const y: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(v);
   const z: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
-    AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.cross(v, u), sign),
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.cross(v, u),
+      sign,
+    ),
   );
   if (x === null || y === null || z === null) return null;
   return {

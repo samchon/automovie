@@ -103,7 +103,7 @@ export function prepareGltfMaterial(
     // The admission has told a material that the model does not have.
     const material: IAutoMovieMaterial | null = id === null
       ? null
-      : table.get(model)!.materials.get(id) ?? null;
+      : (table.get(model)!.materials.get(id) ?? null);
     const lacking: Set<number> = new Set(
       material === null
         ? []
@@ -308,9 +308,7 @@ export function prepareGltfMaterial(
       normalTexture: normal
         ? {
             ...normal,
-            scale: alone
-              ? material?.detailNormalScale
-              : material?.normalScale,
+            scale: alone ? material?.detailNormalScale : material?.normalScale,
           }
         : undefined,
       occlusionTexture: occlusion
@@ -334,7 +332,10 @@ export function prepareGltfMaterial(
     /** Whether the mesh has a coordinate set. If not, tells it once for the material. */
     function covers(set: number): boolean {
       if (!lacking.has(set)) return true;
-      refuse(material!.id, `The selected geometry lacks UV set ${set}. What reads it is left out.`);
+      refuse(
+        material!.id,
+        `The selected geometry lacks UV set ${set}. What reads it is left out.`,
+      );
       return false;
     }
 
@@ -452,7 +453,9 @@ export function prepareGltfMaterial(
    * Number the coordinates that the textures of one material read. A file numbers its
    * sets without a gap, so a set that no texture reads takes no number here.
    */
-  function numberCoordinates(readings: readonly IGltfReading[]): IGltfUvBinding[] {
+  function numberCoordinates(
+    readings: readonly IGltfReading[],
+  ): IGltfUvBinding[] {
     const coordinates: IGltfUvBinding[] = [];
     const numbers: Map<string, number> = new Map();
     const ordered: IGltfReading[] = [...readings].sort(
@@ -534,7 +537,10 @@ export function prepareGltfMaterial(
     return index;
   }
 
-  function loadImage(id: string, embedded: IAutoMovieImage | undefined): number {
+  function loadImage(
+    id: string,
+    embedded: IAutoMovieImage | undefined,
+  ): number {
     const record: IAutoMovieExportResource | undefined = metadata.get(id);
     // The admission has told a resource that may not be delivered.
     if (!embedded && !record) return unusable;
@@ -553,7 +559,8 @@ export function prepareGltfMaterial(
       pending.set(id, (bytes: Uint8Array<ArrayBuffer> | null): void => {
         const index: number = bytes === null ? unusable : storeImage(id, mimeType, bytes, record!.digest);
         if (index === unusable) drop(bindings);
-        else for (const binding of bindings) asset.textures[binding]!.source = index;
+        else for (const binding of bindings)
+          asset.textures[binding]!.source = index;
         deferred.delete(handle);
       });
       return handle;
@@ -614,7 +621,8 @@ export function prepareGltfMaterial(
       delete asset.textures[index]!.source;
       const pointer: string = `/textures/${index}`;
       for (let i: number = outcomes.length - 1; i >= 0; --i)
-        if (outcomes[i]!.destination?.pointer === pointer) outcomes.splice(i, 1);
+        if (outcomes[i]!.destination?.pointer === pointer)
+          outcomes.splice(i, 1);
     }
     for (const [index, material] of asset.materials.entries()) {
       const dark: boolean = glowing.has(index) && material.emissiveTexture !== undefined &&
@@ -624,7 +632,9 @@ export function prepareGltfMaterial(
         ...(dark ? { emissiveFactor: undefined } : {}),
         pbrMetallicRoughness: withoutGltfTextures(material.pbrMetallicRoughness, indices),
         extensions: material.extensions && Object.fromEntries(
-          Object.entries(material.extensions).map(([name, lobe]): [string, object] => [name, withoutGltfTextures(lobe, indices)]),
+          Object.entries(material.extensions).map((
+            [name, lobe],
+          ): [string, object] => [name, withoutGltfTextures(lobe, indices)]),
         ) as IGltfMaterial["extensions"],
       };
     }
@@ -647,4 +657,3 @@ export function prepareGltfMaterial(
     return unusable;
   }
 }
-

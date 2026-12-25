@@ -1,4 +1,3 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPort,
@@ -6,6 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
@@ -13,8 +15,6 @@ import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2"
 import { constructionContactPortChartPole } from "./constructionContactPortChartPole";
 import { constructionContactPortChildRail } from "./constructionContactPortChildRail";
 import { radialDistance } from "./radialDistance";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 

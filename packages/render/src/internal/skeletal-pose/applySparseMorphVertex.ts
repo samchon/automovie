@@ -16,6 +16,10 @@ export function applySparseMorphVertex(vertexShader: string): string {
   return editShader(vertexShader, [
     { place: "morphtarget_pars_vertex", after: SPARSE_MORPH_PARS_GLSL },
     { place: "morphtarget_vertex", after: SPARSE_MORPH_POSITION_GLSL },
-    { place: "morphnormal_vertex", after: SPARSE_MORPH_NORMAL_GLSL, optional: true },
+    {
+      place: "morphnormal_vertex",
+      after: SPARSE_MORPH_NORMAL_GLSL,
+      optional: true,
+    },
   ]);
 }

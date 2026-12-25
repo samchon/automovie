@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { buildSightCone } from "./buildSightCone";
+import { tanBinary64 } from "../binary64/binary64Operations";
 import type { ISightCone } from "./ISightCone";
+import { buildSightCone } from "./buildSightCone";
 
 /** The directions that a camera's picture shows. */
 export function cameraSight(view: IAutoMovieRoomVisibilityView): ISightCone {
@@ -17,7 +18,7 @@ export function cameraSight(view: IAutoMovieRoomVisibilityView): ISightCone {
     throw new Error(
       `view.aspect must be a positive finite number, but was ${view.aspect}`,
     );
-  const height: number = Math.tan((view.fovY * Math.PI) / 360);
+  const height: number = tanBinary64((view.fovY * Math.PI) / 360);
   const width: number = height * view.aspect;
   const rotation = Q.normalize(view.rotation);
   function look(x: number, y: number): IAutoMovieVector3 {

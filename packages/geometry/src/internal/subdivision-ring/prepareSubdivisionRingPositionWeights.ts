@@ -1,8 +1,8 @@
 import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
+import type { SubdivisionRingPoints } from "./SubdivisionRingPoints";
 import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
 import { prepareSubdivisionRingStep } from "./prepareSubdivisionRingStep";
 import { smoothLimit } from "./smoothLimit";
-import type { SubdivisionRingPoints } from "./SubdivisionRingPoints";
 
 /**
  * Exact affine weights of a subdivision ring's limit position.

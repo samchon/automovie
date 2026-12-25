@@ -10,20 +10,15 @@ import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_BUILD } from "./KAYAK_PADDLE_BUILD";
+import { KAYAK_PADDLE_COLORS } from "./KAYAK_PADDLE_COLORS";
 import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
-
-type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
-type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 /** A straight kayak paddle whose two halves turn against each other at a ferrule. */
 export function createKayakPaddleArchetype(
@@ -31,22 +26,16 @@ export function createKayakPaddleArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
-  const { bands, limits } = statedOrPublished<Dimension>(
-    KAYAK_PADDLE_BANDS,
-    KAYAK_PADDLE_UNITS,
-    params,
-  );
+  const colors = { ...KAYAK_PADDLE_COLORS, ...params.colors };
+  const { blade, ferrule } = { ...KAYAK_PADDLE_BUILD, ...params.build };
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "kayakPaddle",
       units: KAYAK_PADDLE_UNITS,
       seed,
       fixed: params,
-      bands,
-      limits,
-      // @todo The compiler has no check that a grip's extent lies wholly on its
-      // carrier. Once it has, each grip is declared on the shaft and these two
-      // sums go.
+      bands: KAYAK_PADDLE_BANDS,
+      // These two sums keep the grips on the shaft.
       constraints: [
         {
           terms: { length: 1, bladeLength: -2, gripSpacing: -1, gripLength: -1 },
@@ -59,7 +48,7 @@ export function createKayakPaddleArchetype(
           reason: "Each hand holds its own half of the shaft beside the ferrule.",
         },
         {
-          terms: { bladeWidth: 0.47, shaftDiameter: -0.75 },
+          terms: { bladeWidth: blade.round.half, shaftDiameter: -blade.root },
           minimum: 0,
           reason: "The blade is wider than the shaft it grows out of.",
         },
@@ -94,10 +83,11 @@ export function createKayakPaddleArchetype(
             from: at(0),
             to: at(scaled(sign, shoulder)),
           },
-          color: "#353b40",
+          color: colors.shaft,
         },
         ...declarePaddleBlade<Dimension>({
           id: `${side}-blade`,
+          outline: blade,
           shoulder: scaled(sign, shoulder),
           direction: sign,
           length: own("bladeLength"),
@@ -105,7 +95,7 @@ export function createKayakPaddleArchetype(
           thickness: own("bladeThickness"),
           shaft: diameter,
           ridge: own("bladeRidge"),
-          color: "#e3af2b",
+          color: colors.blade,
         }),
       ]),
       {
@@ -113,11 +103,11 @@ export function createKayakPaddleArchetype(
         id: "ferrule",
         shape: {
           type: "strut",
-          radius: scaled(0.58, diameter),
+          radius: scaled(ferrule / 2, diameter),
           from: at(scaled(-0.5, own("ferruleLength"))),
           to: at(scaled(0.5, own("ferruleLength"))),
         },
-        color: "#1d2023",
+        color: colors.ferrule,
       },
     ],
     joints: [
@@ -140,7 +130,6 @@ export function createKayakPaddleArchetype(
         {
           // From the ferrule's end out to the blade.
           id: `${side}Shaft`,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${side}-shaft`,
@@ -152,13 +141,11 @@ export function createKayakPaddleArchetype(
               along: { x: -sign, y: 0, z: 0 },
             },
           },
-          grip: "power",
           aperture: diameter,
           length: difference(shoulder, sleeve),
         },
         {
           id: `${side}Grip`,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${side}-shaft`,
@@ -170,13 +157,11 @@ export function createKayakPaddleArchetype(
               along: { x: -sign, y: 0, z: 0 },
             },
           },
-          grip: "power",
           aperture: diameter,
           length: own("gripLength"),
         },
         {
           id: `${side}Tip`,
-          kind: "surface",
           at: {
             part: `${side}-shaft`,
             align: { y: "min" },
@@ -187,7 +172,7 @@ export function createKayakPaddleArchetype(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: scaled(0.66, own("bladeWidth")),
+          width: scaled(2 * blade.tip.half, own("bladeWidth")),
           depth: own("bladeThickness"),
         },
       ],
@@ -195,3 +180,9 @@ export function createKayakPaddleArchetype(
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }
+type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
+type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;

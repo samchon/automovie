@@ -1,5 +1,10 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-import type { IAutoMovieDirection, IAutoMovieDirections, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDirection,
+  IAutoMovieDirections,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
@@ -9,13 +14,6 @@ import type { IClipTouch } from "./IClipTouch";
 import { groupClipSpans } from "./groupClipSpans";
 import { layClipSites } from "./layClipSites";
 import { meanClipTurn } from "./meanClipTurn";
-
-/** One sample of one touch with its part of the time. */
-interface ISample {
-  readonly span: number;
-  readonly frame: number;
-  readonly weight: number;
-}
 
 /**
  * One place for every span: the constant with the least squared distance from the
@@ -38,18 +36,30 @@ export function fitContactPlaces(
   for (const group of groupClipSpans(touches, spans)) {
     const samples: readonly ISample[] = group.flatMap((span) => {
       const { start, end } = spans[span]!.during;
-      const inside: readonly number[] = frames.flatMap(({ time }, frame) => (time >= start && time <= end ? [frame] : []));
+      const inside: readonly number[] = frames.flatMap(
+        ({ time }, frame) => (time >= start && time <= end ? [frame] : []),
+      );
       return inside.map((frame, index) => ({
-        span, frame,
+        span,
+        frame,
         weight: (frames[inside[index + 1] ?? frame]!.time - frames[inside[index - 1] ?? frame]!.time) / 2,
       }));
     });
     const at = ({ span, frame }: ISample): IAutoMovieRigidTransform => seen[spans[span]!.contact]![frame]!;
-    const layout: IClipLayout = layClipSites(group.map((span) => touches[spans[span]!.contact]!), at(samples[0]!).rotation);
-    const site = ({ span }: ISample): IAutoMovieVector3 => layout.places[group.indexOf(span)]!;
+    const layout: IClipLayout = layClipSites(
+      group.map((span) => touches[spans[span]!.contact]!),
+      at(samples[0]!).rotation,
+    );
+    const site = ({ span }: ISample): IAutoMovieVector3 => layout.places[group.indexOf(
+      span,
+    )]!;
 
     const whole: number = samples.reduce((sum, { weight }) => sum + weight, 0);
-    const mean = (read: (sample: ISample) => number): number => samples.reduce((sum, sample) => sum + sample.weight * read(sample), 0) / whole;
+    const mean = (read: (sample: ISample) => number): number => samples.reduce((
+      sum,
+      sample,
+    ) => sum + sample.weight * read(sample), 0) /
+      whole;
     const x: number = mean((sample) => at(sample).position.x);
     const z: number = mean((sample) => at(sample).position.z);
     const ownX: number = mean((sample) => site(sample).x);
@@ -59,8 +69,20 @@ export function fitContactPlaces(
     for (const sample of samples) {
       const { x: gx, z: gz } = site(sample);
       const { position } = at(sample);
-      along += sample.weight * ((gx - ownX) * (position.x - x) + (gz - ownZ) * (position.z - z));
-      across += sample.weight * ((gx - ownX) * (position.z - z) - (gz - ownZ) * (position.x - x));
+      along +=
+        sample.weight * ((gx -
+        ownX) * (position.x -
+        x) +
+        (gz -
+        ownZ) * (position.z -
+        z));
+      across +=
+        sample.weight * ((gx -
+        ownX) * (position.z -
+        z) -
+        (gz -
+        ownZ) * (position.x -
+        x));
     }
     const angle: number = M.atan2(across, along);
 
@@ -78,7 +100,9 @@ export function fitContactPlaces(
       const free = (direction: IAutoMovieDirection | undefined): boolean => direction?.type === "open" || direction?.type === "bounded";
       found[span] = {
         place, bent: layout.bent,
-        turn: meanClipTurn(own.map((sample) => at(sample).rotation), own.map(({ weight }) => weight / time)),
+        turn: meanClipTurn(own.map((sample) => at(sample).rotation), own.map((
+          { weight },
+        ) => weight / time)),
         slide: Math.max(...own.map((sample) => M.hypot(
           free(hold.x) ? 0 : at(sample).position.x - place.x,
           free(hold.z) ? 0 : at(sample).position.z - place.z,
@@ -88,4 +112,11 @@ export function fitContactPlaces(
     });
   }
   return found;
+}
+
+/** One sample of one touch with its part of the time. */
+interface ISample {
+  readonly span: number;
+  readonly frame: number;
+  readonly weight: number;
 }

@@ -11,19 +11,21 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeSki.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntil } from "../rig-ties/shutUntil";
+import { flexingDeck } from "./flexingDeck";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * One body through seven sections from the turned-up tip to the tail, narrowest
- * and highest under the boot, with a toe and a heel piece on it. The tip is
- * toward -Z.
+ * and highest under the boot, with a toe and a heel piece on it. The heel piece tips
+ * back about its rear edge and lets the boot go. The tip is toward -Z.
  */
 export function declareSki(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSki.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSki.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.ski, ...params.colors };
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
   const endThickness = quantity<Dimension>("endThickness");
@@ -33,7 +35,10 @@ export function declareSki(
   const contact = quantity<Dimension>("contact");
   // Where the snow is met before and behind the boot.
   const front = sum(scaled(-0.5, length), quantity<Dimension>("tipLength"));
-  const rear = difference(scaled(0.5, length), quantity<Dimension>("tailLength"));
+  const rear = difference(
+    scaled(0.5, length),
+    quantity<Dimension>("tailLength"),
+  );
   const section = (
     z: Bind<number>,
     width: Bind<number>,
@@ -62,7 +67,7 @@ export function declareSki(
       scaled(0.75, camber),
       scaled(0.5, sum(thickness, endThickness)),
     );
-  // On the ski's top and level, as a boot's sole is.
+  // On the ski's top and level, as a boot's sole is. The ray starts a little above it.
   const onTop = (z: Bind<number>): Bind<IAutoMovieModelAnchor> => ({
     part: "ski",
     axes: "model",
@@ -77,16 +82,24 @@ export function declareSki(
     { id: "heel-piece", away: 1 },
   ] as const;
   const up = { x: 0, y: 1, z: 0 } as const;
+  const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
+    part: "ski",
+    length,
+    flex: quantity<Dimension>("flex"),
+    middle: stance,
+    stiff: sum(quantity<Dimension>("soleLength"), scaled(2, quantity<Dimension>("bindingLength"))),
+  });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "ski",
     name: "ski",
     draw,
+    ...(flexing && { bends: [flexing.bend] }),
     parts: [
       {
         id: "ski",
-        color: "#d6202b",
+        color: colors.ski,
         shape: {
           type: "loft",
           outer: [
@@ -112,7 +125,7 @@ export function declareSki(
       },
       ...pieces.map(({ id }) => ({
         id,
-        color: "#25282d",
+        color: colors.binding,
         shape: {
           type: "box" as const,
           width: quantity<Dimension>("bindingWidth"),
@@ -136,24 +149,39 @@ export function declareSki(
       ),
       child: { part: id, align: { y: "min" as const } },
     })),
+    joints: [
+      {
+        id: "heelLift",
+        kind: "hinge",
+        at: {
+          part: "heel-piece",
+          align: { y: "min", z: "max" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: quantity<Dimension>("heelLift"),
+        carries: ["heel-piece"],
+      },
+    ],
+    // Its spring holds the boot down until it is stepped open or thrown off.
+    rig: {
+      channels: [releaseChannel("bindingRelease"), ...(flexing ? [flexing.channel] : [])],
+      couplings: [shutUntil<Dimension>("heelLift", "bindingRelease", 0)],
+    },
     sites: touching([
       {
         id: "stance",
-        kind: "surface",
         at: { part: "ski", offset: { y: sum(camber, thickness), z: stance } },
         width: waist,
         depth: quantity<Dimension>("soleLength"),
       },
       {
-        id: "base",
-        kind: "surface",
+        id: "rest",
         at: { part: "ski", offset: { y: camber, z: stance } },
         width: waist,
         depth: contact,
       },
       {
         id: "leftEdge",
-        kind: "ledge",
         at: {
           part: "ski",
           offset: { x: scaled(-0.5, waist), y: camber, z: stance },
@@ -163,7 +191,6 @@ export function declareSki(
       },
       {
         id: "rightEdge",
-        kind: "ledge",
         at: {
           part: "ski",
           offset: { x: scaled(0.5, waist), y: camber, z: stance },
@@ -179,3 +206,6 @@ export function declareSki(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSki.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;

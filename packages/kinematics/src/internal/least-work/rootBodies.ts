@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedPieces, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import { massGroup } from "../frame-reading/massGroup";
 import { carryingFrame } from "./carryingFrame";
@@ -21,13 +25,22 @@ export function rootBodies(
         const frame = carryingFrame(staging, holder, number);
         return frame === null ? [] : [frame.body];
       });
-  const waits: number[] = staging.statements.flatMap(({ statement, bodies, frames }): readonly number[] =>
-    statement.type === "base" && bodies[0] === body && statement.root !== undefined
-      ? [...(statement.root.in === undefined ? [] : frameBodies(staging, frames[0]!)), ...frameBodies(staging, staging.bodies[body]!.start?.in ?? null), ...holderOf(body)]
-      : [],
+  const waits: number[] = staging.statements.flatMap(
+    ({ statement, bodies, frames }): readonly number[] =>
+      statement.type === "base" && bodies[0] === body && statement.root !== undefined
+        ? [
+            ...(statement.root.in === undefined ? [] : frameBodies(staging, frames[0]!)),
+            ...frameBodies(staging, staging.bodies[body]!.start?.in ?? null),
+            ...holderOf(body),
+          ]
+        : [],
   );
   const found: Set<number> = new Set();
-  for (let next: number | undefined = waits.pop(); next !== undefined; next = waits.pop()) {
+  for (
+    let next: number | undefined = waits.pop();
+    next !== undefined;
+    next = waits.pop()
+  ) {
     if (next < 0 || found.has(next)) continue;
     found.add(next);
     waits.push(...holderOf(next));
@@ -39,10 +52,16 @@ export function rootBodies(
  * Numbers of the bodies that a frame reads. A common mass counts all that a relation ever joins to it.
  * A frame of the movement without some statements is known before, so nothing has to be laid for it.
  */
-function frameBodies(staging: IAutoMovieResolvedStaging, frame: IAutoMovieResolvedFrame | null): readonly number[] {
+function frameBodies(
+  staging: IAutoMovieResolvedStaging,
+  frame: IAutoMovieResolvedFrame | null,
+): readonly number[] {
   if (frame === null) return [];
   if (frame.type !== "derived") return [frame.body];
-  if (frame.rule.type === "mass") return massGroup(joinedRelations(staging), frame.bodies);
+  if (frame.rule.type === "mass")
+    return massGroup(joinedRelations(staging), frame.bodies);
   if (frame.rule.type === "base" && frame.rule.without !== undefined) return [];
-  return frame.of.flatMap((one: IAutoMovieResolvedFrame): readonly number[] => frameBodies(staging, one));
+  return frame.of.flatMap((one: IAutoMovieResolvedFrame): readonly number[] =>
+    frameBodies(staging, one),
+  );
 }

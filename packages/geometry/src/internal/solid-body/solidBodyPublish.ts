@@ -1,7 +1,6 @@
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
-
 export function solidBodyPublish(
   body: IAutoMovieSolidBody.IBody,
   // The final mesh can consume this same renumbering for sparse provenance.

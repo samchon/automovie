@@ -3,7 +3,10 @@ import type { IAutoMovieStagedLoose } from "@automovie/interface";
 import type { IPaint } from "./IPaint";
 
 /** Give the points of a part that was cut the paint of the points that they come from. */
-export function cutPaint(paint: readonly IPaint[], { points, weights }: IAutoMovieStagedLoose.IOrigins): readonly IPaint[] {
+export function cutPaint(
+  paint: readonly IPaint[],
+  { points, weights }: IAutoMovieStagedLoose.IOrigins,
+): readonly IPaint[] {
   return paint.map(({ name, size, sides }): IPaint => ({
     name, size,
     sides: sides.map((old): Float32Array => {

@@ -5,7 +5,7 @@ import { afterAll, describe, it } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";
 import { FURNITURE_INPUTS } from "./FURNITURE_INPUTS";
@@ -14,7 +14,7 @@ import { requireDrawnFaults } from "./requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
-const create = () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 15, column: 22 },  kind: "bar", mass: 79, length: 1.8 }, 3);
+const create = () => AutoMovieArchetypeTable.create({ kind: "bar", mass: 79, length: 1.8 }, 3);
 describe("inspectArchetypeModel", (): void => {
   it("finds nothing on a sound model", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(create()));
@@ -80,7 +80,7 @@ describe("checkArchetypeCase", (): void => {
 
   it("keeps a promise for every part of a group, so one loose part fails it", (): void => {
     const crib = () =>
-      AutoMovieArchetypeCrib.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 82, column: 7 }, ...FURNITURE_INPUTS.bed.crib }, 2);
+      AutoMovieArchetypeCrib.create({ ...FURNITURE_INPUTS.bed.crib }, 2);
     const gap: IArchetypeCase.IBuilt["promises"][number] = {
       name: "slats close",
       each: "slat-side-a-",
@@ -152,7 +152,6 @@ describe("checkArchetypeCase", (): void => {
     const table = create();
     const [lost, sound] = ["lost-site", "sound-site"].map((id, index) => ({
       id,
-      kind: "surface" as const,
       at: { part: index === 0 ? "nobody" : table.parts[0]!.id },
       width: 0.1,
       depth: 0.1,

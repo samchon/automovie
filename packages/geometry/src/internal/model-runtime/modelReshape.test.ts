@@ -16,7 +16,7 @@ function pot(height: number, radius: number, given: { mass?: number; segments?: 
       { y: height, outer: radius, ...(given.solid ? {} : { inner: radius - 0.01 }) },
     ] } }],
     connections: [], joints: [], materials: [], images: [], fragments: [], lines: [],
-    sites: [{ id: given.lip ?? "lip", kind: "surface", at: { part: null, offset: { x: radius, y: height } }, width: radius }],
+    sites: [{ id: given.lip ?? "lip", at: { part: null, offset: { x: radius, y: height } }, width: radius }],
     physics: { mass: given.mass ?? 2, material: "composite" },
   }).model;
 }

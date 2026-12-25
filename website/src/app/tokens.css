@@ -19,12 +19,10 @@
   --am-fg: #17181c;
   --am-fg-muted: #595d66;
 
-  /* The accent is tungsten amber: what is selected, the one primary action,
-     and the paths a poster draws. */
+  /* The accent is tungsten amber: what is selected and the one primary action. */
   --am-accent: #8a4f00;
   --am-accent-bg: #8a4f00;
   --am-accent-fg: #ffffff;
-  --am-accent-soft: #f6e8d3;
   --am-accent-line: #b0690c;
 
   /* A refusal, an error and a broken bound. */
@@ -32,26 +30,18 @@
   --am-danger-soft: #fdecea;
   --am-danger-border: #d98d86;
 
-  /* A clean report. */
-  --am-success: #1b6e3c;
-  --am-success-soft: #e6f4ea;
-
   /* The keyboard focus ring. */
   --am-focus: #1d5fd1;
 
-  /* The 3D views and the posters share one warm grey ground in both themes,
-     because the packages' coarse colours are chosen for a light ground. */
+  /* The 3D views share one warm grey ground in both themes, because the packages' coarse colours are chosen for a light ground. */
   --am-viewport: #e9e7e1;
   --am-viewport-fg: #2a2c31;
   --am-viewport-grid: #c9c4b8;
   --am-viewport-tag-bg: #17181c;
   --am-viewport-tag-fg: #ffffff;
   --am-viewport-ink: #17181c;
-  --am-viewport-muted: #55514a;
-  --am-viewport-track: #dcd8cf;
   --am-viewport-lit: #e3a24a;
   --am-viewport-button: #f7f6f2;
-  --am-viewport-control: #7f7a6f;
 
   /* The screening room: the one dark band the landing page sets, the same
      in both themes. */
@@ -84,8 +74,6 @@
   --am-space-4: 1rem;
   --am-space-5: 1.5rem;
   --am-space-6: 2rem;
-  --am-space-7: 3rem;
-  --am-space-8: 5rem;
 
   /* Shape. */
   --am-radius: 0.375rem;
@@ -103,7 +91,6 @@
   --am-text-md: 0.875rem;
   --am-text-lg: 1rem;
   --am-text-xl: 1.25rem;
-  --am-text-2xl: 1.625rem;
   --am-text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.75rem);
   --am-text-title: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
 
@@ -115,9 +102,6 @@
   --am-navbar: var(--nextra-navbar-height, 4rem);
   --am-side: 22rem;
   --am-measure: 72rem;
-
-  /* The height kept for a page's heading row and the padding around it. */
-  --am-head: 7rem;
 }
 
 :root.dark {
@@ -135,15 +119,11 @@
   --am-accent: #f2a93b;
   --am-accent-bg: #f2a93b;
   --am-accent-fg: #1a1200;
-  --am-accent-soft: #33270f;
   --am-accent-line: #f2a93b;
 
   --am-danger: #ff9a8f;
   --am-danger-soft: #3a1714;
   --am-danger-border: #8f3d35;
-
-  --am-success: #7fd49b;
-  --am-success-soft: #12301d;
 
   --am-focus: #3d7be0;
 }

@@ -1,9 +1,11 @@
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
+import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { STRIDE } from "./STRIDE";
 import { meshSurfaceRounding } from "./meshSurfaceRounding";
 import { onTriangle } from "./onTriangle";
@@ -13,7 +15,10 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
 ): (point: readonly number[]) => IAutoMovieMeshWinding {
-  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Mesh winding queries");
+  const indices: ArrayLike<number> = triangleIndicesOf(
+    mesh,
+    "Mesh winding queries",
+  );
   if (indices.length === 0)
     throw new Error("Mesh winding queries need at least one triangle.");
 
@@ -61,7 +66,7 @@ export function createMeshWindingQuery(
         ? 0
         : maxN > 1e-150 && maxN < 1e150
           ? Math.sqrt(nx * nx + ny * ny + nz * nz)
-          : Math.hypot(nx, ny, nz);
+          : hypotBinary64(nx, ny, nz);
     // A triangle without area covers no solid angle from anywhere.
     if (nLen === 0) continue;
     if (ax < minX) minX = ax;
@@ -175,7 +180,7 @@ export function createMeshWindingQuery(
         (ux * wx + uy * wy + uz * wz) * lv +
         (vx * wx + vy * wy + vz * wz) * lu;
       if (triple !== 0 || denominator <= 0)
-        angles += 2 * Math.atan2(triple, denominator);
+        angles += 2 * atan2Binary64(triple, denominator);
     }
     // Each half-angle lies in [-pi, pi], so the sum itself cannot overflow.
     const winding: number = angles / (4 * Math.PI);

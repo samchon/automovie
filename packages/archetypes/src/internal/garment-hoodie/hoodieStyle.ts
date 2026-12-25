@@ -1,9 +1,15 @@
-import type { IAutoMovieGarmentLimit, IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { solidAt } from "../garment-pattern/solidAt";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
+import { sideLevels } from "../garment-shirt/sideLevels";
 import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
 import { zipSite } from "../garment-shirt/zipSite";
@@ -17,15 +23,18 @@ const SIDES = [
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
-  const { pocket } = params;
+  const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
+  const pull = stations === undefined ? [] : zipSite("zip", stations);
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
-    // A ribbed cuff is folded double. A pullover's facing is only the middle of its front.
-    plies: { cuff: 2, placket: params.kind === "pullover" ? 1 : 2, hem: 2 },
+    // As FreeSewing sews its hoodie: ribbed cuffs and a waistband folded double. The facing
+    // of a closed front is only its middle. An estimate: a front that opens is turned once,
+    // which changes how stiff its edge hangs.
+    plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
     parts: [hoodiePocket(params)],
-    ...(params.kind === "pullover" ? { closed: true } : {}),
+    ...(stations === undefined ? { closed: true } : {}),
     sites: [
       wearSite(params.torso),
       ...cuffSites(params, false),
@@ -46,8 +55,9 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
           },
         }),
       ),
-      ...(params.kind === "zipUp" ? zipSite("zip", params.stations) : []),
+      ...pull,
     ],
+    solids: pull.map(({ id }) => solidAt(id, slider)),
     limits: [
       ...garmentLimits("pocket", pocket, ["height"], {
         above: 0,
@@ -73,7 +83,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
         reason: "the pocket lies between the hem and the armhole",
       },
       ...SIDES.flatMap(([side]) =>
-        (params.levels.length ? ["hem", "waist"] : ["hem"]).map(
+        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.width",
             value: pocket.width / 2,
@@ -82,7 +92,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
           }),
         ),
       ),
-      ...(params.kind === "zipUp" ? [zipLimit(params.stations)] : []),
+      ...(stations === undefined ? [] : [zipLimit(stations)]),
     ],
   };
 }

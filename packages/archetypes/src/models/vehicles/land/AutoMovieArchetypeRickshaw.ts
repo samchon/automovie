@@ -1,4 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createRickshawArchetype } from "../../../internal/wheeled-carriages/createRickshawArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -14,7 +17,7 @@ export namespace AutoMovieArchetypeRickshaw {
    * @param params The model's id, which read rickshaw, and any free dimension
    *   the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeRickshaw.IParams,
@@ -31,7 +34,7 @@ export namespace AutoMovieArchetypeRickshaw {
    * Edo-Tokyo Museum objects 89210382 and 90360001, and `powerhouse245268`, the
    * Powerhouse Museum's 245268.
    */
-  export type Model = "edo89210382" | "edo90360001" | "powerhouse245268";
+  export type Model = keyof typeof CART_MODELS.figures.rickshaw;
 
   /**
    * The rickshaw's dimensions, metres and the mass in kilograms, each as
@@ -46,6 +49,17 @@ export namespace AutoMovieArchetypeRickshaw {
     | "shaftSpacing"
     | "wheelDiameter"
     | "width"
+    | "floorBoard"
+    | "floorBehind"
+    | "seatAhead"
+    | "benchDepth"
+    | "cushion"
+    | "shaftDiameter"
+    | "seatWidth"
+    | "footRoom"
+    | "backHeight"
+    | "backDepth"
+    | "hoodRoom"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**
@@ -59,7 +73,7 @@ export namespace AutoMovieArchetypeRickshaw {
   /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "spokes" | "hood" | Dimension
+    "location" | "measurements" | "id" | "colors" | "spokes" | "hood" | Dimension
   > {
     /**
      * Which read rickshaw, whose own sizes stay, or a `specimen` of the author's
@@ -67,4 +81,12 @@ export namespace AutoMovieArchetypeRickshaw {
      */
     model?: Model | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(CART_MODELS.figures.rickshaw),
+  } as const;
 }

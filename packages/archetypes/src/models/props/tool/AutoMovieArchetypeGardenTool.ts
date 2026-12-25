@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GARDEN_TOOLS_BANDS } from "../../../internal/garden-tools/GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "../../../internal/garden-tools/GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "../../../internal/garden-tools/GARDEN_TOOLS_FORMS";
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeGardenTool {
    * @param params Source location, the required kind, optional scene ID, that
    *   kind's measurements in metres, kilograms and degrees, and what differs
    *   from its {@link FORMS} and {@link COLORS}.
-   * @param seed Compiler seed for any optional measurement.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -57,8 +58,8 @@ export namespace AutoMovieArchetypeGardenTool {
    * - `grip`: the trowel handle, a power grip with the palm on top.
    * - `scoopBlade`: the inside of the trowel's scoop, facing `+Y`.
    * - `pivot`: the shears' hinge about `+Y`; positive opens the blades.
-   * - `lowerHandle`: the shears' fixed grip on the `+X` side, facing out.
-   * - `upperHandle`: the shears' turning grip on the `-X` side, facing out.
+   * - `lowerGrip`: the shears' fixed grip on the `+X` side, facing out.
+   * - `upperGrip`: the shears' turning grip on the `-X` side, facing out.
    * - `blade`: the tip of the shears' turning blade, facing `+Z`.
    * - `cut`: where the shears' blades close on a stem that stands along `+Y`.
    * - `pot`: the wall of a nursery pot, a round power grip.
@@ -71,8 +72,8 @@ export namespace AutoMovieArchetypeGardenTool {
     | "grip"
     | "scoopBlade"
     | "pivot"
-    | "lowerHandle"
-    | "upperHandle"
+    | "lowerGrip"
+    | "upperGrip"
     | "blade"
     | "cut"
     | "pot"
@@ -328,7 +329,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface IHandTrowelParams
     extends Record<HandTrowelDimension, number>, ILook<"handTrowel"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "handTrowel";
@@ -341,7 +342,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface IPruningShearsParams
     extends Record<PruningShearsDimension, number>, ILook<"pruningShears"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "pruningShears";
@@ -354,7 +355,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface ISeedlingParams
     extends Record<SeedlingDimension, number>, ILook<"seedling"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "seedling";
@@ -367,7 +368,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface ISeedlingPlugParams
     extends Record<SeedlingPlugDimension, number>, ILook<"seedlingPlug"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "seedlingPlug";
@@ -380,7 +381,7 @@ export namespace AutoMovieArchetypeGardenTool {
   export interface INurseryPotParams
     extends Record<NurseryPotDimension, number>, ILook<"nurseryPot"> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which garden tool. */
     kind: "nurseryPot";
@@ -401,14 +402,14 @@ export namespace AutoMovieArchetypeGardenTool {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GARDEN_TOOLS_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No kind has a sourced range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GARDEN_TOOLS_BANDS;
 
   /**
-   * One authored layout for each kind. No product was measured for any.
-   * Pass it, or your own values, to {@link create}.
+   * One layout for each kind. Its sizes are estimates that an author can state
+   * over. Pass it, or your own values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     handTrowel: Readonly<Record<HandTrowelDimension, number>>;
@@ -418,9 +419,20 @@ export namespace AutoMovieArchetypeGardenTool {
     nurseryPot: Readonly<Record<NurseryPotDimension, number>>;
   }> = GARDEN_TOOLS_REFERENCE;
 
-  /** Each kind's authored proportions. */
+  /** Each kind's proportions, estimates that an author can state over. */
   export const FORMS: IForms = GARDEN_TOOLS_FORMS;
 
   /** Each kind's authored colors. */
   export const COLORS: IColors = GARDEN_TOOLS_COLORS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      handTrowel: true,
+      pruningShears: true,
+      seedling: true,
+      seedlingPlug: true,
+      nurseryPot: true,
+    }),
+  } as const;
 }

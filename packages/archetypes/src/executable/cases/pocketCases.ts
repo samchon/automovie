@@ -10,12 +10,8 @@ import { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoM
 import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeStageBallProp } from "../../models/weapons/AutoMovieArchetypeStageBallProp";
-import { AutoMovieArchetypeStageCartridgeProp } from "../../models/weapons/AutoMovieArchetypeStageCartridgeProp";
+import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
-import { AutoMovieArchetypeStageGrenadeProp } from "../../models/weapons/AutoMovieArchetypeStageGrenadeProp";
-import { AutoMovieArchetypeStageRoundProp } from "../../models/weapons/AutoMovieArchetypeStageRoundProp";
-import { AutoMovieArchetypeStageStoneProp } from "../../models/weapons/AutoMovieArchetypeStageStoneProp";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
@@ -46,7 +42,6 @@ function casingOf(
   change: Partial<AutoMovieArchetypeStageCasing.IParams>,
 ): ReturnType<typeof AutoMovieArchetypeStageCasing.create> {
   return AutoMovieArchetypeStageCasing.create({
-    location: { file: "src/executable/cases/pocketCases.ts", line: 60, column: 10 },
     ...CASING,
     ...change,
   });
@@ -55,7 +50,6 @@ function casingOf(
 /** A 10 lb unit under a larger head of an author's own sizes. */
 function ownHead(head: Partial<AutoMovieArchetypeFireExtinguisher.IHead>) {
   return AutoMovieArchetypeFireExtinguisher.create({
-    location: { file: "src/executable/cases/pocketCases.ts", line: 28, column: 10 },
     kind: "lb10",
     head: {
       headHeight: 0.1,
@@ -77,7 +71,6 @@ function ownHead(head: Partial<AutoMovieArchetypeFireExtinguisher.IHead>) {
 /** Tailor's shears of an author's own sizes. */
 function ownScissors(change: Partial<AutoMovieArchetypeScissors.ISize>) {
   return AutoMovieArchetypeScissors.create({
-    location: { file: "src/executable/cases/pocketCases.ts", line: 28, column: 10 },
     fixed: {
       length: 0.26,
       blade: 0.14,
@@ -139,7 +132,6 @@ function placed(
 /** A brush whose author chose its bristles. */
 function ownToothbrush(change: Partial<AutoMovieArchetypeToothbrush.IParams>) {
   return AutoMovieArchetypeToothbrush.create({
-    location: { file: "src/executable/cases/pocketCases.ts", line: 72, column: 10 },
     ...CARE_INPUTS.toothbrush,
     length: 0.16,
     width: 0.013,
@@ -152,7 +144,7 @@ function ownToothbrush(change: Partial<AutoMovieArchetypeToothbrush.IParams>) {
 /** A brass table lighter of an author's sizes. */
 function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
   return AutoMovieArchetypeLighter.create({
-    location: { file: "src/executable/cases/pocketCases.ts", line: 72, column: 10 },
+    model: "specimen",
     length: 0.09,
     width: 0.036,
     diameter: 0.02,
@@ -166,7 +158,6 @@ function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
 /** A long pair whose author states every size. */
 function ownChopsticks(change: Partial<AutoMovieArchetypeChopsticks.IParams>) {
   return AutoMovieArchetypeChopsticks.create({
-    location: { file: "src/executable/cases/pocketCases.ts", line: 70, column: 10 },
     fixed: { length: 0.27, diameter: 0.008, hold: 0.1, gripLength: 0.05, spread: 20, mass: 0.03 },
     ...change,
   });
@@ -177,11 +168,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-chopsticks": {
     create: () =>
       AutoMovieArchetypeChopsticks.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 67,
-          column: 7,
-        },
       }),
     promises: [
       spans("z", "length", ["lower"]),
@@ -204,7 +190,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-chopstick-alone": {
     create: () =>
       AutoMovieArchetypeChopsticks.create({
-        location: { file: "src/executable/cases/pocketCases.ts", line: 116, column: 7 },
         kind: "single",
       }),
     promises: [
@@ -236,11 +221,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-chopping-block": {
     create: () =>
       AutoMovieArchetypeChoppingBlock.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 80,
-          column: 7,
-        },
         ...ACCESSORY_INPUTS.choppingBlock,
       }),
     promises: [
@@ -252,11 +232,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-fire-extinguisher": {
     create: () =>
       AutoMovieArchetypeFireExtinguisher.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 95,
-          column: 7,
-        },
       }),
     promises: [
       RESTING,
@@ -272,11 +247,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-fire-extinguisher-20-lb": {
     create: () =>
       AutoMovieArchetypeFireExtinguisher.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 120,
-          column: 7,
-        },
         kind: "lb20",
       }),
     promises: [
@@ -332,11 +302,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-lighter": {
     create: () =>
       AutoMovieArchetypeLighter.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 115,
-          column: 7,
-        },
         model: "J26",
       }),
     promises: [
@@ -396,7 +361,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-cigarette-held-at-its-middle": {
     create: () =>
       AutoMovieArchetypeCigarette.create({
-        location: { file: "src/executable/cases/pocketCases.ts", line: 270, column: 7 },
         length: 0.1,
         diameter: 0.006,
         filter: 0.03,
@@ -418,7 +382,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-cigarette-held-beyond-its-paper-faulty": {
     create: () =>
       AutoMovieArchetypeCigarette.create({
-        location: { file: "src/executable/cases/pocketCases.ts", line: 292, column: 7 },
         ...ACCESSORY_INPUTS.smoking.cigarette,
         pinch: 1.2,
       }),
@@ -427,11 +390,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-cigarette": {
     create: () =>
       AutoMovieArchetypeCigarette.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 130,
-          column: 7,
-        },
         ...ACCESSORY_INPUTS.smoking.cigarette,
       }),
     promises: [
@@ -442,7 +400,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-toothbrush": {
-    create: () => AutoMovieArchetypeToothbrush.create({ location: { file: "src/executable/cases/pocketCases.ts", line: 117, column: 19 }, ...CARE_INPUTS.toothbrush }, 1),
+    create: () => AutoMovieArchetypeToothbrush.create({ ...CARE_INPUTS.toothbrush }, 1),
     promises: [RESTING, spans("z", "length"), spans("x", "width")],
   },
   "pocket-toothbrush-with-long-bristles": {
@@ -450,16 +408,16 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING,
       spans("z", "length"),
-      spans("y", "bristleHeight", ["tuftMiddle-0"]),
+      spans("y", "bristleHeight", ["tuft2-0"]),
       {
         name: "water runs between two tufts of a row",
-        each: "tuftMiddle-",
+        each: "tuft2-",
         read: { type: "gap", from: ["$"], to: ["$next"] },
         least: { read: { type: "dimension", id: "tuftGap" }, plus: -1e-6 },
       },
       {
         name: "the rows stand apart",
-        read: { type: "gap", from: ["tuftMiddle-0"], to: ["tuftLeft-0"] },
+        read: { type: "gap", from: ["tuft2-0"], to: ["tuft3-0"] },
         least: 0.0005,
       },
     ],
@@ -473,11 +431,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-bugle": {
     create: () =>
       AutoMovieArchetypeBugle.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 122,
-          column: 7,
-        },
         ...INSTRUMENT_INPUTS.bugle,
       }),
     // It lies on its side on the bell's rim.
@@ -485,13 +438,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-ball": {
     create: () =>
-      AutoMovieArchetypeStageBallProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
-          location: {
-            file: "src/executable/cases/pocketCases.ts",
-            line: 129,
-            column: 7,
-          },
+          kind: "ball",
           ...PROJECTILE_INPUTS.ball,
         },
         1,
@@ -514,13 +463,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-cartridge": {
     create: () =>
-      AutoMovieArchetypeStageCartridgeProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
-          location: {
-            file: "src/executable/cases/pocketCases.ts",
-            line: 158,
-            column: 7,
-          },
+          kind: "cartridge",
           ...PROJECTILE_INPUTS.cartridge,
         },
         1,
@@ -555,11 +500,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-stage-casing": {
     create: () =>
       AutoMovieArchetypeStageCasing.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 205,
-          column: 7,
-        },
       }),
     promises: [
       RESTING,
@@ -642,13 +582,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "pocket-stage-grenade": {
     create: () =>
-      AutoMovieArchetypeStageGrenadeProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
-          location: {
-            file: "src/executable/cases/pocketCases.ts",
-            line: 221,
-            column: 7,
-          },
+          kind: "grenade",
           ...PROJECTILE_INPUTS.grenade,
         },
         1,
@@ -672,13 +608,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-round": {
     create: () =>
-      AutoMovieArchetypeStageRoundProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
-          location: {
-            file: "src/executable/cases/pocketCases.ts",
-            line: 251,
-            column: 7,
-          },
+          kind: "roundShot",
           ...PROJECTILE_INPUTS.roundShot,
         },
         1,
@@ -701,13 +633,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pocket-stage-stone": {
     create: () =>
-      AutoMovieArchetypeStageStoneProp.create(
+      AutoMovieArchetypeProjectile.create(
         {
-          location: {
-            file: "src/executable/cases/pocketCases.ts",
-            line: 280,
-            column: 7,
-          },
+          kind: "stone",
           ...PROJECTILE_INPUTS.stone,
         },
         1,
@@ -731,11 +659,6 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-scissors": {
     create: () =>
       AutoMovieArchetypeScissors.create({
-        location: {
-          file: "src/executable/cases/pocketCases.ts",
-          line: 354,
-          column: 7,
-        },
       }),
     promises: [
       spans("z", "length"),

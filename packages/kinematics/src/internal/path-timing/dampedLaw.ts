@@ -1,19 +1,22 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagingPaceDamped, IAutoMovieStagingResult } from "@automovie/interface";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieStagingPaceDamped,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { forwardPieces } from "./forwardPieces";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
 
 /** Longest piece, in radians of the natural frequency. */
 const LONGEST_PIECE = 1 / 4;
-
-/** Width to which the end is found, in radians. */
-const END_TOLERANCE = 1e-12;
 
 /**
  * A critically damped approach from a speed that is there to rest.
@@ -60,39 +63,69 @@ export function dampedLaw(
     });
 
   const bend: number = Math.max(0, 1 - start / (pull * length));
-  const left = (turn: number): number => (1 + bend * turn) * AutoMovieGeometryMath.exp(-turn);
-  const falls = (turn: number): number => (1 - bend + bend * turn) * AutoMovieGeometryMath.exp(-turn);
+  const left = (turn: number): number => (1 +
+    bend * turn) *
+    AutoMovieGeometryMath.exp(-turn);
+  const falls = (turn: number): number => (1 - bend +
+    bend * turn) *
+    AutoMovieGeometryMath.exp(-turn);
   let far: number = 1;
   while (left(far) > rest) far *= 2;
   const over: number = AutoMovieGeometryMath.bracketedBisection(
-    (turn: number): boolean => left(turn) > rest, 0, far, END_TOLERANCE,
+    (turn: number): boolean => left(turn) > rest,
+    0,
+    far,
+    END_TOLERANCE,
   );
   // A cubic through the places and speeds at its ends misses by the fourth derivative, 3 at most, over 384.
-  const count: number = Math.ceil(over / Math.min(LONGEST_PIECE, AutoMovieGeometryMath.pow(128 * rest, 1 / 4)));
-  const turns: readonly number[] = Array.from({ length: count + 1 }, (_, at: number): number => (over * at) / count);
+  const count: number = Math.ceil(
+    over / Math.min(LONGEST_PIECE, AutoMovieGeometryMath.pow(128 * rest, 1 / 4)),
+  );
+  const turns: readonly number[] = Array.from(
+    { length: count + 1 },
+    (_, at: number): number => (over * at) / count,
+  );
   const coefficients: Float64Array = new Float64Array(4 * count);
   for (let piece: number = 0; piece < count; ++piece) {
-    const [first, last]: readonly [number, number] = [turns[piece], turns[piece + 1]];
+    const [first, last]: readonly [number, number] = [
+      turns[piece],
+      turns[piece + 1],
+    ];
     const ends: boolean = piece === count - 1;
     AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-      coefficients, 4 * piece, (last - first) / pull,
-      to - length * left(first), pull * length * falls(first),
-      ends ? to : to - length * left(last), ends ? 0 : pull * length * falls(last),
+      coefficients,
+      4 * piece,
+      (last - first) / pull,
+      to - length * left(first),
+      pull * length * falls(first),
+      ends ? to : to - length * left(last),
+      ends ? 0 : pull * length * falls(last),
     );
   }
   const least: number = over / pull;
-  const times: readonly number[] = turns.map((turn: number): number => turn / pull);
+  const times: readonly number[] = turns.map(
+    (turn: number): number => turn / pull,
+  );
   return {
     success: true,
     value: {
       least,
       most: null,
       scales: false,
-      draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> =>
+      draw: (duration: number): ITimingPieces =>
         duration > least
-          ? { times: [...times, duration], coefficients: [...coefficients, to, 0, 0, 0] }
-          : duration < least ? forwardPieces(stretch, duration) : { times, coefficients: [...coefficients] },
-      refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, Infinity),
+          ? {
+              times: [...times, duration],
+              coefficients: [...coefficients, to, 0, 0, 0],
+            }
+          : duration < least
+            ? forwardPieces(stretch, duration)
+            : { times, coefficients: [...coefficients] },
+      refuse: (duration: number): IAutoMovieStagingResult<never> =>
+        refuseLongTime(duration, Infinity),
     },
   };
 }
+
+/** Width to which the end is found, in radians. */
+const END_TOLERANCE = 1e-12;

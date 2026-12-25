@@ -24,14 +24,24 @@ export interface IRouteGround {
    * @param reach Greatest height between a rim and the expected height, metres.
    * @returns Null where one side has no rim.
    */
-  gap(x: number, z: number, dx: number, dz: number, near: number, reach: number): IRouteGround.IGap | null;
+  gap(
+    x: number,
+    z: number,
+    dx: number,
+    dz: number,
+    near: number,
+    reach: number,
+  ): IRouteGround.IGap | null;
 
   /**
    * List the borders within a box on the plan, where a ground ends or its height
    * rule bends: the rings, the lattice of a height field, and the beds of a graded
    * ground with their margins.
    */
-  borders(min: IAutoMovieEnvironmentPlanPoint, max: IAutoMovieEnvironmentPlanPoint): readonly IRouteBorder[];
+  borders(
+    min: IAutoMovieEnvironmentPlanPoint,
+    max: IAutoMovieEnvironmentPlanPoint,
+  ): readonly IRouteBorder[];
 
   /** Whether a ground has one height and every way open. */
   even(ground: number): boolean;

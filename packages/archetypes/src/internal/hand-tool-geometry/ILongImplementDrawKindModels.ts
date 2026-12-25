@@ -1,3 +1,5 @@
+import type { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
+
 /*
  * The fishing rods read: Daiwa's seven Ninja X two-piece spinning rods, by
  * length and casting weight.
@@ -11,14 +13,7 @@ export interface ILongImplementDrawKindModels {
   mop: never;
   shovel: never;
   forestAxe: never;
-  fishingRod:
-    | "NJX602MLFS"
-    | "NJX702MLFS"
-    | "NJX702MHFS"
-    | "NJX802MLFS"
-    | "NJX802MHFS"
-    | "NJX802HFS"
-    | "NJX902MLFS";
+  fishingRod: keyof typeof LONG_IMPLEMENT_DRAW_MODELS.fishingRod;
   spongeRammer: never;
   worm: never;
   trailHandspike: never;

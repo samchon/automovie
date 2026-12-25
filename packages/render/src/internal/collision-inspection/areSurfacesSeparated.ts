@@ -3,6 +3,7 @@ import type * as THREE from "three";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
 import type { ITriangleDistanceScratch } from "./ITriangleDistanceScratch";
+import { boxSize } from "./boxSize";
 import { createTriangleDistanceScratch } from "./createTriangleDistanceScratch";
 import { triangleDistance } from "./triangleDistance";
 
@@ -18,6 +19,8 @@ import { triangleDistance } from "./triangleDistance";
  * `margin`, and verifies surviving leaf pairs with FCL's exact
  * `TriangleDistance::triDistance`.
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the recursion
+ * over two hierarchies
  * @returns `true` when `minDist(first, second) > margin`, `false` when any
  *   triangle pair is within `margin` (including touching or intersecting).
  */
@@ -51,15 +54,6 @@ export function areSurfacesSeparated(
     );
     if (dz > margin) return false;
     return dx * dx + dy * dy + dz * dz <= margin * margin;
-  }
-
-  function boxSize(node: Pick<IHierarchy, "low" | "high">): number {
-    return (
-      node.high[0]! -
-      node.low[0]! +
-      (node.high[1]! - node.low[1]!) +
-      (node.high[2]! - node.low[2]!)
-    );
   }
 
   const firstTris: Uint32Array = firstSurface.triangles;

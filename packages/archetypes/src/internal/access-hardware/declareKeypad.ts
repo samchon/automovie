@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -34,6 +35,7 @@ const KEYS = [
 export function declareKeypad(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -44,7 +46,7 @@ export function declareKeypad(
   const plateDepth = quantity<Dimension>("plateDepth");
   const keySize = quantity<Dimension>("keySize");
   const keyPitch = quantity<Dimension>("keyPitch");
-  const readerWidth = scaled(0.8, plateWidth);
+  const readerWidth = scaled(build.readerWidth, plateWidth);
   const caps: readonly string[] = KEYS.map(({ id }) => `${id}Cap`);
   const front = {
     out: { x: 0, y: 0, z: 1 },
@@ -60,21 +62,21 @@ export function declareKeypad(
       bevelledBlock(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
-        scaled(0.15, plateDepth),
-        build.housingColor,
+        scaled(build.housingBevel, plateDepth),
+        colors.housing,
       ),
       bevelledBlock(
         "cardReader",
-        { x: readerWidth, y: keySize, z: scaled(0.1, keySize) },
-        scaled(0.02, keySize),
-        build.readerColor,
+        { x: readerWidth, y: keySize, z: scaled(build.readerHeight, keySize) },
+        scaled(build.readerBevel, keySize),
+        colors.reader,
       ),
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
           `${id}Cap`,
           { x: keySize, y: keySize, z: scaled(build.keyHeight, keySize) },
-          scaled(0.04, keySize),
-          id === "enterKey" ? build.enterColor : build.keyColor,
+          scaled(build.keyBevel, keySize),
+          id === "enterKey" ? colors.enter : colors.key,
         ),
       ),
     ],
@@ -97,18 +99,13 @@ export function declareKeypad(
         ),
       ),
     ],
-    // Neighbouring keys stand a tenth of a key apart, and all clear the reader.
-    relations: [
-      {
-        type: "apart",
-        things: caps,
-        from: [...caps, "cardReader"],
-        distance: scaled(0.1, keySize),
-      },
-    ],
+    // No key enters another or the reader.
+    relations: [{ type: "apart", things: caps, from: [...caps, "cardReader"] }],
     joints: KEYS.map(({ id }) => ({
       id,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: { part: `${id}Cap`, align: { z: "max" as const }, facing: front },
       travel: quantity<Dimension>("travel"),
       carries: [`${id}Cap`],
@@ -117,16 +114,12 @@ export function declareKeypad(
     sites: touching([
       {
         id: "cardZone",
-        kind: "surface",
-        direction: "normal",
         at: { part: "cardReader", align: { z: "max" }, facing: front },
         width: readerWidth,
         depth: keySize,
       },
       {
         id: "mountPlane",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "plate",
           align: { z: "min" },

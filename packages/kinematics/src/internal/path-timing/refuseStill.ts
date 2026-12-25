@@ -3,7 +3,9 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import { refusePath } from "./refusePath";
 
 /** The refusal of a way that a limit of 0 holds where it is. */
-export function refuseStill(reason: string): Extract<IAutoMovieStagingResult<never>, { readonly success: false }> {
+export function refuseStill(
+  reason: string,
+): Extract<IAutoMovieStagingResult<never>, { readonly success: false }> {
   return refusePath({
     kind: "missed",
     value: 0,

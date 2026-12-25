@@ -17,8 +17,8 @@ import { replaceDrawInspection } from "./replaceDrawInspection";
  * scene with its placed entry before the inspection changes it.
  *
  * The current inspection ends before placement, so a subject may replace its
- * objects during a seek. An observer that visits other seconds can clear
- * their mouth reads before restoring this placement. `onTrails` receives the
+ * objects during a seek. An observer that visits other seconds calls `forget`, so that
+ * no later call takes them for this placement. `onTrails` receives the
  * samples used for the marks when the request finds a trail. Pass the
  * picture's admitted `preparedPlacement` when a compositor has already
  * planned this second; otherwise a refused plan rejects before placement.
@@ -29,7 +29,7 @@ export async function inspectDrawPlacement(
   seconds: number,
   onPlaced?: (
     placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
-    clearMouths: () => void,
+    forget: () => void,
   ) => void,
   onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
   preparedPlacement?: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
@@ -46,16 +46,18 @@ export async function inspectDrawPlacement(
     markKinds: placement.scene.markKinds,
     references: placement.scene.references,
     passes: placement.scene.passes,
-    place: (): Promise<IAutoMovieMark[]> => gap ? Promise.resolve([]) :
-      placeDrawPlacementSecond(
-        placement,
-        request,
-        seconds,
-        preparedPlacement,
-        onPlaced,
-        onTrails,
-        onMarkFindings,
-      ),
+    place: (): Promise<IAutoMovieMark[]> =>
+      gap
+        ? Promise.resolve([])
+        : placeDrawPlacementSecond(
+            placement,
+            request,
+            seconds,
+            preparedPlacement,
+            onPlaced,
+            onTrails,
+            onMarkFindings,
+          ),
   });
   placement.applied = handle;
   return handle;

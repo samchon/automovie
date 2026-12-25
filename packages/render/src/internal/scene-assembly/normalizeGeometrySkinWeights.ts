@@ -17,7 +17,10 @@ export function normalizeGeometrySkinWeights(
   shared?: Float32Array | readonly number[] | null,
 ): void {
   if (!geometry.hasAttribute("skinWeight")) return;
-  let weights: THREE.BufferAttribute = readBufferAttribute(geometry, "skinWeight");
+  let weights: THREE.BufferAttribute = readBufferAttribute(
+    geometry,
+    "skinWeight",
+  );
   const rest: ISkinRest | undefined = readSkinRest(geometry);
   const ranges: THREE.BufferAttribute | null =
     rest === undefined ? null : readBufferAttribute(geometry, "skinRest");

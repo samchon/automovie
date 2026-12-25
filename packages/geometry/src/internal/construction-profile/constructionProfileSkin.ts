@@ -1,17 +1,16 @@
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
-import { AutoMovieGeometrySolidMeshTessellate } from "../../geometry/solid/AutoMovieGeometrySolidMeshTessellate";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidBodyMerge } from "../../geometry/solid/AutoMovieGeometrySolidBodyMerge";
-
-import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import type {
   IAutoMovieConstructionProfileBody,
 } from "../../geometry/construction/IAutoMovieConstructionProfileBody";
+import { AutoMovieGeometrySolidBodyMerge } from "../../geometry/solid/AutoMovieGeometrySolidBodyMerge";
+import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
+import { AutoMovieGeometrySolidMeshTessellate } from "../../geometry/solid/AutoMovieGeometrySolidMeshTessellate";
+import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
@@ -64,7 +63,7 @@ export function constructionProfileSkin(
       report(
         end.surface.name,
         "profile pole",
-        "An actual cutting loop meets the original collapsed-cap strip; a trimmed cap patch is not supported.",
+        "A cut runs through the tip, where the profile closes to a point and has no direction round it. Move the cut or the tip, so that the cut passes beside it.",
       );
       continue;
     }

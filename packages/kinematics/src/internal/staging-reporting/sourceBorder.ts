@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieRigJointBall, IAutoMovieStagedBody } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations as Room,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieRigJointBall,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
@@ -33,9 +40,21 @@ export function sourceBorder(
 ): IMeasureSource {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const swing: readonly [number, number] = [first, first + 1];
-  const shareAt = (x: number, y: number, reach: number): readonly [least: number, most: number] => {
-    const { angle, most }: Room.IBorderRoom = Room.borderAround(ball, x, y, reach)!;
-    return [angle.least / (most.most + allowance), angle.most / (most.least + allowance)];
+  const shareAt = (
+    x: number,
+    y: number,
+    reach: number,
+  ): readonly [least: number, most: number] => {
+    const { angle, most }: Room.IBorderRoom = Room.borderAround(
+      ball,
+      x,
+      y,
+      reach,
+    )!;
+    return [
+      angle.least / (most.most + allowance),
+      angle.most / (most.least + allowance),
+    ];
   };
   return {
     unit: "share",

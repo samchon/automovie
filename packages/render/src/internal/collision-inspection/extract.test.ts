@@ -80,13 +80,13 @@ test("a new pose keeps the triangles of its index buffer and closes anew where i
   const source: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1]), 3);
   const met: ICollisionTopology | null = extract(input(index, 0, 12, source));
   source.setXYZ(4, 0, 0, 2);
-  const parted: ICollisionTopology | null = extract(input(index, 0, 12, source));
+  const parted: ICollisionTopology | null = extract(input(index, 0, 12, source), met?.reading);
   assert.deepEqual([met?.closed, parted?.closed], [true, false]);
   assert.equal(parted?.triangles, met?.triangles);
   assert.equal(parted?.bounds.max.z, 2);
   index.setX(5, 3);
   index.needsUpdate = true;
-  const joined: ICollisionTopology | null = extract(input(index, 0, 12, source));
+  const joined: ICollisionTopology | null = extract(input(index, 0, 12, source), parted?.reading);
   assert.equal(joined?.closed, true);
   assert.equal(joined?.triangles[5], 3);
 });

@@ -1,9 +1,9 @@
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMoviePlacedContinuity,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type { IObservation } from "./IObservation";
 
 /**
@@ -16,11 +16,13 @@ export function admittedObservation(
 ): IAutoMovieTransform | undefined {
   if (observation?.kind !== "present") return undefined;
   const result: IAutoMoviePlacedContinuity.IResult =
-    inspectPlacement((inspection) => inspection.continuity({
-      kind: "transform",
-      path,
-      observation,
-    }));
+    inspectPlacement((inspection) =>
+      inspection.continuity({
+        kind: "transform",
+        path,
+        observation,
+      }),
+    );
   return result.success && result.value.type === "checked" && result.value.violations.length === 0
     ? observation.transform
     : undefined;

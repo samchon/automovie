@@ -1,7 +1,10 @@
 import type { ISeparation } from "../shape-separation/ISeparation";
 
 /** Copy the numbers of one separation into another record. */
-export function copySeparation({ distance, normal, pointA, pointB, only }: ISeparation, out: ISeparation): void {
+export function copySeparation(
+  { distance, normal, pointA, pointB, only }: ISeparation,
+  out: ISeparation,
+): void {
   out.distance = distance;
   out.normal.x = normal.x;
   out.normal.y = normal.y;

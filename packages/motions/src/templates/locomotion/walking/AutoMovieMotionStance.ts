@@ -1,0 +1,164 @@
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { bodyOf } from "../../../internal/statement/bodyOf";
+import { held } from "../../../internal/statement/held";
+import { onPart } from "../../../internal/statement/onPart";
+import { FEET } from "../../../internal/whole-body/FEET";
+import { beat } from "../../../internal/whole-body/beat";
+import { beatsOf } from "../../../internal/whole-body/beatsOf";
+import { foothold } from "../../../internal/whole-body/foothold";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import { stanceWays } from "../../../internal/whole-body/stanceWays";
+import { standsOn } from "../../../internal/whole-body/standsOn";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
+
+/**
+ * A body stands: on the spot, in a stance that it steps into, or over a foot that it has put
+ * somewhere.
+ */
+export namespace AutoMovieMotionStance {
+  /** Somebody who stays where they are. */
+  export interface IStill extends IAutoMovieMotionStart {
+    readonly body: IAutoMovieMotionBody;
+
+    /** How long, counted from the begin, or a moment such as that at which a walk begins. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** When both feet came where they are. The begin when absent. */
+    readonly stood?: IAutoMovieInstantReference;
+
+    /** Whether the weight stays over the feet. It does when absent, and not where something else bears the body too. */
+    readonly balanced?: boolean;
+  }
+
+  /** Stand still. Both feet stay where they are, and hands, head and trunk are free for further acts. */
+  export function still({ body, lasts, stood, balanced = true, ...start }: IStill): IAutoMovieStagingGroup {
+    const bears = (part: string): IAutoMovieMotionJoin => {
+      const { a, b, hold } = foothold({ body, stood: stood ?? start.from, part, span: { from: "begin", to: null, sets: null } });
+      return { a, b, hold };
+    };
+    const [first, ...others] = FEET.map(bears);
+    return AutoMovieMotionContact.bear({
+      ...start, lasts, balanced: balanced ? [bodyOf.id(body)] : [], pose: UNSTATED, ends: [first!, ...others],
+    });
+  }
+
+  /** A stance. Places are lengths of the body, or metres where they are plain numbers, counted from where each part stood. */
+  export interface IInto extends IAutoMovieMotionStart, Pick<stanceWays.IStance, "left" | "right" | "first">, Partial<AutoMovieMotionWalk.IStood> {
+    readonly body: IAutoMovieMotionBody;
+
+    /** Where the hips are in the stance, to the left, up and ahead. Where they were when absent. */
+    readonly hips?: NonNullable<stanceWays.IPose["hips"]>;
+
+    /** Where the chest is. Over the hips when absent. */
+    readonly chest?: NonNullable<stanceWays.IPose["chest"]>;
+  }
+
+  /**
+   * Step into a stance, one foot after the other, and stay in it.
+   *
+   * @returns The act with the moments `begin`, `still`, `loads`, `lift0` and `set0` for a first of two
+   *   feet, `stance` and `end`.
+   */
+  export function into({ body, left, right, first, hips = {}, chest, stood, ...start }: IInto): IAutoMovieStagingGroup {
+    const who = { body, stood: stood ?? start.from };
+    const { positions, contacts, on, balanced } = stanceWays(who).into({
+      ...(left === undefined ? {} : { left }), ...(right === undefined ? {} : { right }), ...(first === undefined ? {} : { first }), pose: { hips, ...(chest === undefined ? {} : { chest }), arms: [0, 5] },
+    });
+    return AutoMovieMotionPassage.course({
+      ...start, beats: [beat("still", 0.3), ...beatsOf(who, positions)], contacts: [...contacts, ...on(null)], balanced: [...balanced, { bodies: [bodyOf.id(body)], from: "stance", to: null }],
+    });
+  }
+
+  /** One step. */
+  export interface IStep extends IAutoMovieMotionStart, stanceWays.IStep, Partial<AutoMovieMotionWalk.IStood> {
+    readonly body: IAutoMovieMotionBody;
+  }
+
+  /**
+   * Take one step with a throw, a blow or a lean, and stay over that foot.
+   *
+   * @returns The act with the moments `begin`, `still`, `loads`, at which the foot leaves, `passes`,
+   *   `plants`, `over` and `end`.
+   */
+  export function step({ id, location, from, until, body, stood = from, ...goes }: IStep): IAutoMovieStagingGroup {
+    const { still: waits, positions, contacts, balanced } = stanceWays({ body, stood }).step(goes);
+    return AutoMovieMotionPassage.course({ id, location, from, ...(until === undefined ? {} : { until }), beats: [beat("still", waits), ...beatsOf({ body, stood }, positions)], contacts, balanced });
+  }
+
+  /** A foot that beats the ground where it stands. */
+  export interface ITap extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
+    readonly body: IAutoMovieMotionBody;
+
+    /** The foot that beats. The weight goes over to the other one. */
+    readonly side: AutoMovieBodySide;
+
+    /** The toes over a heel that stays, as in impatience, or the whole foot, as in rage and in a cold. */
+    readonly with: "toes" | "sole";
+
+    /** How often, and the seconds of one beat up and down. */
+    readonly count: number;
+    readonly cycle: number;
+
+    /** Seconds for which a sole stays down after each beat. 0.12 when absent. */
+    readonly rests?: number;
+
+    /** Seconds of standing, until the weight is over, and until it is back. */
+    readonly still?: number;
+    readonly loads?: number;
+    readonly settles?: number;
+
+    /** Legs by which it is lifted. */
+    readonly lifts?: number;
+  }
+
+  /**
+   * Beat the ground with one foot.
+   *
+   * @returns The act with the moments `begin`, `still`, `over`, `up0` and `tap0` and so on for each
+   *   beat, `rested0` and so on for those of a sole, `home` and `end`.
+   */
+  export function tap({ body, side, with: by, count, cycle, rests = 0.12, still: waits = 0.3, loads = 0.3, settles = 0.5, lifts, stood: stoodAt, ...start }: ITap): IAutoMovieStagingGroup {
+    const stood = stoodAt ?? start.from;
+    const { hipsAt, footRaised, footing } = standsOn({ body, stood });
+    const { legs } = limbsOf(body);
+    const toes: boolean = by === "toes";
+    const other: AutoMovieBodySide = otherOf(side);
+    const over = hipsAt(legs({ x: outOf(other) * (toes ? 0.05 : 0.1) }));
+    const each: readonly number[] = Array.from({ length: count }, (_, index) => index);
+    const last: string = `${toes ? "tap" : "rested"}${count - 1}`;
+    // The joint between foot and toes rises with the whole foot. The toes alone cannot lift it.
+    const ball = onPart(body, `${side}Toes`);
+    const raised = (y: number) => ({ frame: ball, in: held(ball, stood), place: legs({ y }), spread: { distance: 0.01, angle: 10 } });
+    return AutoMovieMotionPassage.course({
+      ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
+      beats: [
+        beat("still", waits), beat("over", loads, { root: over, sets: "still" }),
+        ...each.flatMap((index) => {
+          const sets: string = index === 0 ? "over" : `${toes ? "tap" : "rested"}${index - 1}`;
+          return toes ? [beat(`up${index}`, cycle / 2, { named: [raised(lifts ?? 0.038)], sets }), beat(`tap${index}`, cycle / 2, { named: [raised(0)] })]
+            : [beat(`up${index}`, cycle / 2, { named: [footRaised(side, legs({ x: 0, y: lifts ?? 0.19, z: 0 }))], sets }), beat(`tap${index}`, cycle / 2), beat(`rested${index}`, rests, { root: over })];
+        }),
+        beat("home", settles, { root: hipsAt({}), sets: last }),
+      ],
+      contacts: [
+        ...FOOT_PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
+        ...(toes ? [
+          footing(`${side}Heel`, {}, { from: "begin", to: null, sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "over", sets: null }), footing(`${side}ToePads`, {}, { from: last, to: null, sets: null }),
+        ] : FOOT_PARTS.flatMap((part) => [
+          footing(`${side}${part}`, {}, { from: "begin", to: "over", sets: null }), ...each.map((index) => footing(`${side}${part}`, {}, { from: `tap${index}`, to: index === count - 1 ? null : `rested${index}`, sets: null })),
+        ])),
+      ],
+    });
+  }
+}

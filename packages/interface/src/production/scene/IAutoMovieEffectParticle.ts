@@ -1,7 +1,8 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
 /**
- * One exact live billboard derived from a compiled effect stream.
+ * One exact live particle derived from a compiled effect stream.
  *
  * The Engine sampler recomputes every field from the compiled effect seed, the
  * spawn index and the sampled time, so a particle carries no state between
@@ -11,7 +12,7 @@ export interface IAutoMovieEffectParticle {
   /**
    * Stable zero-based spawn identity: burst particles take `0..burst-1` and
    * regular spawns continue after them in emission order, so a renderer can key
-   * a billboard by it across samples.
+   * a particle by it across samples.
    */
   index: number;
 
@@ -23,7 +24,7 @@ export interface IAutoMovieEffectParticle {
   position: IAutoMovieVector3;
 
   /**
-   * World billboard extent in metres. The recipe may grow the seeded initial
+   * World extent in metres. The recipe may grow the seeded initial
    * size over the particle lifetime. On landing the extent stops growing and
    * the retained stain uses its configured size multiplier.
    */
@@ -44,9 +45,13 @@ export interface IAutoMovieEffectParticle {
    * @exclusiveMaximum 1
    */
   ageRatio: number;
+
+  /** World velocity in metres per second, zero once it has landed. */
+  velocity: IAutoMovieVector3;
+
   /**
-   * Optional fixed world surface normal for settled particles; absent means
-   * billboard.
+   * World rotation of a particle that has landed, whose face then lies upward,
+   * or that tumbles. Absent, it is turned by its velocity or to the camera.
    */
-  normal?: IAutoMovieVector3;
+  rotation?: IAutoMovieQuaternion;
 }

@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CHOPSTICKS_COLORS } from "../../../internal/handheld-accessories/CHOPSTICKS_COLORS";
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
 
 /** Constructs a pair of chopsticks as a hand holds them, or a single one. */
@@ -43,10 +45,16 @@ export namespace AutoMovieArchetypeChopsticks {
   /** `pair`, two sticks in a hand, or `single`, one stick by itself. */
   export type Kind = "pair" | "single";
 
+  /** What of chopsticks has a colour of its own. */
+  export type Colored = keyof typeof CHOPSTICKS_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CHOPSTICKS_COLORS;
+
   /** Source location, scene ID, kind and sizes. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `chopsticks`. */
     id?: string;
@@ -54,8 +62,11 @@ export namespace AutoMovieArchetypeChopsticks {
     /** A pair in a hand when absent. */
     kind?: Kind;
 
-    /** Sizes in place of the authored pair's. Only a pair has a `spread`. */
+    /** Sizes in place of the estimated pair's. Only a pair has a `spread`. */
     fixed?: Readonly<Partial<ISize>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Measurements of the wooden rods and the upper stick's travel. */
@@ -81,4 +92,12 @@ export namespace AutoMovieArchetypeChopsticks {
     /** Whole mass, kilograms; 0.02 for a pair and half of it for one stick. */
     mass: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      pair: true,
+      single: true,
+    }),
+  } as const;
 }

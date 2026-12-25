@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
 
@@ -20,11 +21,16 @@ const OTHER_AXES: readonly IAutoMovieVector3[] = [
 function vecLen(x: number, y: number, z: number): number {
   const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
   return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
-    ? Math.hypot(x, y, z)
+    ? hypotBinary64(x, y, z)
     : Math.sqrt(x * x + y * y + z * z);
 }
 
-/** A starting allocation, following Jolt's triangle workspace size. */
+/**
+ * A starting allocation, following Jolt's triangle workspace size.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the size of the
+ * workspace
+ */
 const INITIAL_FACES: number = 256;
 
 /** Binary64 roundoff in a signed plane distance, relative to its scale. */
@@ -32,9 +38,6 @@ const PLANE_ROUNDOFF: number = 8 * Number.EPSILON;
 
 /** Roundoff when comparing unit normals on the same supporting plane. */
 const COPLANAR_ROUNDOFF: number = 4 * PLANE_ROUNDOFF;
-
-/** Dimensionless guard for a barycentric solve's products and division. */
-const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
 /**
  * Read how deep two overlapping convex colliders interpenetrate.
@@ -98,7 +101,19 @@ export function physicalShapePenetration(
   return result;
 }
 
-/** Undefined asks for a new simplex. Null requires a separating support plane. */
+/** Dimensionless guard for a barycentric solve's products and division. */
+const BARYCENTRIC_ROUNDOFF: number = 1e-10;
+
+/**
+ * Undefined asks for a new simplex. Null requires a separating support plane.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the winding of the
+ * first tetrahedron
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the horizon that
+ * keeps nearly coplanar faces
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the triangle that
+ * holds the projected origin
+ */
 function expand(
   support: (d: IAutoMovieVector3) => IVertex,
   direction: IAutoMovieVector3,
@@ -112,6 +127,7 @@ function expand(
     const len: number = vecLen(vp.x, vp.y, vp.z);
     if (len > scale) scale = len;
   }
+  // The search ends where a further support adds less than this share of the greatest distance.
   const tolerance: number = 1e-10 * scale;
   const roundoff: number = PLANE_ROUNDOFF * scale;
 
@@ -446,13 +462,27 @@ function expand(
     }
     if (defect || nextCount === 0) return undefined;
     faceCount = nextCount;
-    let tmpI: Int32Array = fA; fA = nA; nA = tmpI;
-    tmpI = fB; fB = nB; nB = tmpI;
-    tmpI = fC; fC = nC; nC = tmpI;
-    let tmpF: Float64Array = fNx; fNx = nNx; nNx = tmpF;
-    tmpF = fNy; fNy = nNy; nNy = tmpF;
-    tmpF = fNz; fNz = nNz; nNz = tmpF;
-    tmpF = fDist; fDist = nDist; nDist = tmpF;
+    let tmpI: Int32Array = fA;
+    fA = nA;
+    nA = tmpI;
+    tmpI = fB;
+    fB = nB;
+    nB = tmpI;
+    tmpI = fC;
+    fC = nC;
+    nC = tmpI;
+    let tmpF: Float64Array = fNx;
+    fNx = nNx;
+    nNx = tmpF;
+    tmpF = fNy;
+    fNy = nNy;
+    nNy = tmpF;
+    tmpF = fNz;
+    fNz = nNz;
+    nNz = tmpF;
+    tmpF = fDist;
+    fDist = nDist;
+    nDist = tmpF;
   }
   if (nearestIdx < 0) return undefined;
   const finalDist: number = fDist[nearestIdx]!;
@@ -694,6 +724,10 @@ function reduceTriangle(
 // FCL ae86ecde7880 (`simplexToPolytope4`, BSD-3-Clause) treats a starter
 // face through the origin separately. Let EPA enclose that boundary instead
 // of repeatedly reducing GJK to a face because of cancellation.
+/**
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): a first face
+ * through the origin read apart
+ */
 function originOutsideOutward(
   nx: number,
   ny: number,

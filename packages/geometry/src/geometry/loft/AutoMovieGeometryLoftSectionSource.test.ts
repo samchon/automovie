@@ -1,7 +1,7 @@
 import { AutoMovieGeometryConicArc } from "../curve/AutoMovieGeometryConicArc";
 import { AutoMovieGeometryLoftPhaseSource } from "./AutoMovieGeometryLoftPhaseSource";
 import { AutoMovieGeometryLoftSectionSource } from "./AutoMovieGeometryLoftSectionSource";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewConic } from "../curve/AutoMovieGeometryViewConic";
 import { AutoMovieGeometryLoftSection } from "./AutoMovieGeometryLoftSection";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";

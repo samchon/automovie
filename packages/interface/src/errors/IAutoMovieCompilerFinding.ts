@@ -6,8 +6,9 @@ import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
 
 /** A refusal or warning at the stage that owns the failed condition. */
-export interface IAutoMovieCompilerFinding<Kind extends string = string>
-  extends IAutoMovieErrorBase<"compiler", Kind> {
+export interface IAutoMovieCompilerFinding<
+  Kind extends string = string,
+> extends IAutoMovieErrorBase<"compiler", Kind> {
   /** Registered query or service that found the condition. */
   readonly producer: string;
 
@@ -25,9 +26,6 @@ export interface IAutoMovieCompilerFinding<Kind extends string = string>
 
   /** Upstream findings, absent for a direct failure. */
   readonly causes?: readonly IAutoMovieCompilerFinding[];
-
-  /** Earliest dropped action when it prevented this action from running. */
-  readonly firstDroppedAction?: string;
 
   /** Solver stop, absent when no solver stopped. Only `infeasible` proves no solution exists. */
   readonly termination?: AutoMovieSolverTermination;

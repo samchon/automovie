@@ -11,7 +11,10 @@ import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMo
 /** Tell when a predicate is true in a motion. */
 export namespace AutoMovieKinematicsConditionJudging {
   /** What is asked. */
-  export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion" | "tracks" | "side"> {
+  export interface IProps extends Pick<
+    AutoMovieKinematicsMotionMeasuring.IProps,
+    "staging" | "schedule" | "motion" | "tracks" | "side"
+  > {
     /**
      * A condition, or an instant that is the first moment of a predicate: its number
      * in the staging, or one that was resolved against it afterwards.
@@ -33,10 +36,11 @@ export namespace AutoMovieKinematicsConditionJudging {
    * `untested` part of a predicate makes the whole so, unless the other parts
    * decide it alone.
    *
-   * The first second is found and not sampled. It is never later than the real one
-   * and earlier by the tolerance of time at most, so a short touch is not passed
-   * over. Where an earlier part of the interval is open, it is the first certain one,
-   * and an error of the kind `undecided` names the open part.
+   * Between the last reading that is false and the first one that is true the second is
+   * searched to the tolerance of time, and it is told no later than it is. What comes and
+   * goes between two readings of a measure that is read by samples is not found. Where an
+   * earlier part of the interval is open, it is the first certain one, and an error of the
+   * kind `undecided` names the open part.
    *
    * An interval that leaves the motion is judged where the motion is, with an error of
    * the kind `range`. A statement that asks nothing is `untested` with an error, so a
@@ -44,7 +48,9 @@ export namespace AutoMovieKinematicsConditionJudging {
    *
    * It reads one motion and changes nothing. The cost is that of its measures.
    */
-  export function judge(props: IProps): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
+  export function judge(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
     return judgeCondition(props);
   }
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -12,47 +13,54 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { MachineSeatAffordance } from "./MachineSeatAffordance";
 import type { MachineSeatDimension } from "./MachineSeatDimension";
-
-type Affordance = MachineSeatAffordance;
-type Dimension = MachineSeatDimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The seat of a machine whose user faces `+Z`, its front edge over the origin
  * line, on a post from the beams on the floor.
  *
  * @param form Whether a leaned back and two handles beside the seat belong to it.
- * @returns Its parts, and the site `seat` apart from the others, so that a machine
- *   with places for the feet may name them there.
+ * @param colors What the beams and the padding are colored.
+ * @returns Its parts, and the site `seat` apart from the others.
  */
 export function declareMachineSeat(form: {
   readonly back: boolean;
   readonly holds: boolean;
-}): {
+}, colors: Readonly<Record<"frame" | "pads", string>>): {
   readonly parts: readonly Node<IAutoMovieModelElement>[];
+  readonly fits: readonly Node<IAutoMovieModelFit>[];
   readonly connections: readonly Node<IAutoMovieModelConnection>[];
   readonly seat: Node<IAutoMovieModelSite<Affordance>>;
   readonly sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
 } {
-  const STEEL = "#3a3d42";
-  const PAD = "#1f2124";
   const q = quantity<Dimension>;
   const tube = q("tube");
   const half = scaled(0.5, tube);
   const under = difference(q("seatHeight"), q("seatThickness"));
   const middle = scaled(-0.5, q("seatDepth"));
-  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({ part: null, offset: { x, y, z } });
+  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const beam = (
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
-    id, color: STEEL, shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
+    id,
+    color: colors.frame,
+    shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
   });
-  const pad: Node<IAutoMovieModelAnchor> = { part: "back-pad", align: { z: "min" } };
+  const pad: Node<IAutoMovieModelAnchor> = {
+    part: "back-pad",
+    align: { z: "min" },
+  };
   /** Straight down from the back to the middle of the beams on the floor. */
   const rear: Node<IAutoMovieModelAnchor> = {
     part: null,
-    cast: { from: pad, toward: { x: 0, y: -1, z: 0 }, stop: { plane: { part: null, offset: { y: half } } } },
+    cast: {
+      from: pad,
+      toward: { x: 0, y: -1, z: 0 },
+      stop: { plane: { part: null, offset: { y: half } } },
+    },
   };
   const sides = form.holds
     ? ([{ name: "left", side: 1, hold: "leftHold" }, { name: "right", side: -1, hold: "rightHold" }] as const)
@@ -61,14 +69,14 @@ export function declareMachineSeat(form: {
   return {
     parts: [
       {
-        id: "seat", color: PAD,
+        id: "seat", color: colors.pads,
         shape: { type: "box", width: q("seatWidth"), height: q("seatThickness"), depth: q("seatDepth") },
       },
       beam("seat-post", at(0, half, middle), at(0, under, middle)),
       ...(form.back
         ? [
             {
-              id: "back-pad", color: PAD,
+              id: "back-pad", color: colors.pads,
               shape: { type: "box", width: q("seatWidth"), height: q("backLength"), depth: q("backThickness") },
             } satisfies Node<IAutoMovieModelElement>,
             beam("back-post", rear, pad),
@@ -86,11 +94,11 @@ export function declareMachineSeat(form: {
         const radius = scaled(0.5, q("hold"));
         return [
           {
-            id: `hold-post-${name}`, color: STEEL,
+            id: `hold-post-${name}`, color: colors.frame,
             shape: { type: "strut", radius, from: at(x, level, middle), to: at(x, q("holdHeight"), middle) },
           },
           {
-            id: `hold-${name}`, color: PAD, surface: "rubber",
+            id: `hold-${name}`, color: colors.pads, surface: "rubber",
             shape: {
               type: "strut", radius,
               from: at(x, q("holdHeight"), difference(middle, scaled(0.5, q("holdLength")))),
@@ -100,6 +108,21 @@ export function declareMachineSeat(form: {
         ];
       }),
     ],
+    // The beams are welded into each other's axes, and each handle on its post.
+    fits: [
+      {
+        parts: [
+          "seat-post",
+          ...(form.back ? ["back-pad", "back-post", "spine"] : []),
+          ...(form.holds ? ["hold-bar", ...sides.map(({ name }) => `hold-post-${name}`)] : []),
+        ],
+        depth: half,
+      },
+      ...sides.map(({ name }) => ({
+        parts: [`hold-post-${name}`, `hold-${name}`],
+        depth: scaled(0.5, q("hold")),
+      })),
+    ].filter(({ parts }) => parts.length > 1),
     connections: [
       {
         parent: { part: null, offset: { y: q("seatHeight") } },
@@ -115,16 +138,14 @@ export function declareMachineSeat(form: {
           } satisfies Node<IAutoMovieModelConnection>]
         : []),
     ],
-    seat: {
-      id: "seat", kind: "seat", at: { part: "seat", align: { y: "max", z: "max" } },
-      width: q("seatWidth"), depth: q("seatDepth"), workingSeat: true,
-      ...(form.back ? { back: q("backRise") } : {}),
-      ...(form.holds ? { handholds: { left: "leftHold", right: "rightHold" } } : {}),
-    },
+    seat: sitting({
+      id: "seat", at: { part: "seat", align: { y: "max", z: "max" } },
+      width: q("seatWidth"), depth: q("seatDepth"),
+    }),
     sites: [
       ...(form.back
         ? [{
-            id: "backRest", kind: "surface",
+            id: "backRest", 
             at: {
               part: "back-pad", align: { z: "max" },
               facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
@@ -133,13 +154,18 @@ export function declareMachineSeat(form: {
           } satisfies Node<IAutoMovieModelSite<Affordance>>]
         : []),
       ...sides.map(({ name, hold }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id: hold, kind: "handle", symmetry: "round",
+        id: hold, symmetry: "round",
         at: {
           part: `hold-${name}`, axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power", aperture: q("hold"), length: q("holdLength"),
+        aperture: q("hold"), length: q("holdLength"),
       })),
     ],
   };
 }
+type Affordance = MachineSeatAffordance;
+type Dimension = MachineSeatDimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

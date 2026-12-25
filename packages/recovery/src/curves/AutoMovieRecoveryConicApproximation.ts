@@ -43,7 +43,11 @@ import {
   validateRecoveryConicApproximation,
 } from "../internal/conic-approximation/validateRecoveryConicApproximation";
 
-/** Fits positive-weight planar rational quadratics to registered source curves. */
+/**
+ * Fits positive-weight planar rational quadratics to registered source curves.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryConicApproximation {
   /**
    * Project one observed cubic into a registered section chart. Supply the
@@ -60,7 +64,9 @@ export namespace AutoMovieRecoveryConicApproximation {
    * polyline fit error and subsequent conic error are independent.
    *
    * @param curve Connected millimetre Bernstein or Hermite contour.
-   * @param frame Right-handed orthonormal frame with a millimetre origin.
+   * @param frame Right-handed frame with a millimetre origin. `n` gives the
+   *   plane, `u` the first axis in it and `v` the side of the second. Their
+   *   lengths are not read, so a frame saved with few digits serves as well.
    * @param coordinateMm Signed station displacement along the frame normal.
    * @param planeToleranceMm Maximum absolute normal offset of a Bernstein
    *   control from the requested plane, in millimetres. Zero requires an
@@ -148,8 +154,9 @@ export namespace AutoMovieRecoveryConicApproximation {
    *
    * Provide deterministic callbacks and both endpoint jets at breaks. May use a
    * line for a qualifying near-flat chart. Complete covers the sampled
-   * criterion, while exhaustion records omitted intervals. Invalid admission or
-   * callback failure returns no arcs.
+   * criterion, while exhaustion records omitted intervals. An invalid chart or
+   * callback failure returns no arcs, and an option without a meaning is assumed
+   * and named in a warning.
    */
   export function approximateAhn(
     curve: IAutoMoviePlanarCurveSource,
@@ -164,7 +171,8 @@ export namespace AutoMovieRecoveryConicApproximation {
    * Use deterministic observations with explicit smooth-chart boundaries.
    * Qualifies held-out samples and may use a line on a collinear chart.
    * Qualified arcs survive undecided intervals in a `partial` result. Callback
-   * failure returns no arcs.
+   * failure returns no arcs, and an option without a meaning is assumed and named
+   * in a warning.
    */
   export function approximateGhosh(
     curve: IAutoMoviePlanarCurveSource,

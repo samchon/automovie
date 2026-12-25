@@ -22,16 +22,36 @@ export function readLate(
   far: number,
   reach: number,
 ): ILooseLate {
-  const shares: readonly number[] = matters.map(({ declared: { retardation } }) => (retardation ?? 0) / reach);
-  const out: ILooseLate = { shares, pieces: new Float64Array(lengths.length), curls: new Float64Array(3 * curls.length) };
+  const shares: readonly number[] = matters.map(
+    ({ declared: { retardation } }) => (retardation ?? 0) / reach,
+  );
+  const out: ILooseLate = {
+    shares,
+    pieces: new Float64Array(lengths.length),
+    curls: new Float64Array(3 * curls.length),
+  };
   if (shares.every((share) => share === 0)) return out;
-  for (const [all, turned, share] of [[places, attitudes, near], [before, attitudesBefore, far]] as const) {
+  for (
+    const [all, turned, share] of
+    [
+      [places, attitudes, near],
+      [before, attitudesBefore, far],
+    ] as const
+  ) {
     if (share === 0) continue;
-    for (const [piece, length] of measurePieces(pieces, all).entries()) out.pieces[piece] += share * (length - lengths[piece]);
+    for (const [piece, length] of measurePieces(pieces, all).entries())
+      out.pieces[piece] +=
+      share * (length -
+      lengths[piece]);
     for (const [number, curl] of curls.entries()) {
       const at: number = 4 * curl.pieces[0];
-      const own: readonly number[] = turnVectorBy([-turned[at], -turned[at + 1], -turned[at + 2], turned[at + 3]], readCurlTurn(curl, turned));
-      for (let axis: number = 0; axis < 3; ++axis) out.curls[3 * number + axis] += share * own[axis];
+      const own: readonly number[] = turnVectorBy(
+        [-turned[at], -turned[at + 1], -turned[at + 2], turned[at + 3]],
+        readCurlTurn(curl, turned),
+      );
+      for (let axis: number = 0; axis < 3; ++axis)
+        out.curls[3 * number +
+        axis] += share * own[axis];
     }
   }
   return out;

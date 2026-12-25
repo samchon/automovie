@@ -1,7 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
+import { shirtBlock } from "./shirtBlock";
 
 /**
  * The shoulder line and the neckline of one face, from the shoulder to the
@@ -16,12 +16,10 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  * @param lap How far past the centre the neckline ends, at the front's edge.
  * @param lapel The neckline runs straight, as the roll line of a lapel does that goes on
  *   from it.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/base.mjs`:
- *   the steps. It fits the neck's depth to a collar.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/buttonplacket.mjs`
- *   36-43: `lineIntersectsCurve` cuts the neckline at the facing.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs` 110-119:
- *   a lapel breaks at the front's edge and rolls straight up to the neck.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its body
+ *   block, which fits the neck's depth to a collar; the facing that cuts the neckline of
+ *   its shirt; and the lapel of its jacket, which breaks at the front's edge and rolls
+ *   straight up to the neck
  */
 export function shirtNeck(
   params: Shirt.IParams,
@@ -34,6 +32,7 @@ export function shirtNeck(
   curve: IAutoMovieGarmentDeclaration.ICurve;
 } {
   const { torso, halfNeck } = params;
+  const { neck } = shirtBlock(params);
   const level: IAutoMovieGarmentDeclaration.Coordinate = {
     at: 0,
     plus: { [`${face}.neck`]: 1 },
@@ -92,14 +91,14 @@ export function shirtNeck(
               id: "neckHandle",
               from: "neck",
               to: "neckCorner",
-              fraction: BRIAN_BLOCK.neck.shoulder,
+              fraction: neck.shoulder,
             },
             {
               type: "toward",
               id: "centreHandle",
               from: "neckline",
               to: "neckCorner",
-              fraction: BRIAN_BLOCK.neck.centre,
+              fraction: neck.centre,
             },
             { type: "cross", id: "facing", curve, x: params.placket },
           ] as const)

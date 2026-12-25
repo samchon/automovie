@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
@@ -60,8 +61,8 @@ export function preparePointSegmentMeasurement<T>(
           -(ux * x + uy * y + uz * z) / length,
         );
         if (
-          Math.hypot(x + ux * projected, y + uy * projected, z + uz * projected) <
-          Math.hypot(x, y, z)
+          hypotBinary64(x + ux * projected, y + uy * projected, z + uz * projected) <
+          hypotBinary64(x, y, z)
         )
           along = projected;
       }

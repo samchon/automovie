@@ -1,15 +1,1 @@
-export type * from "./IAutoMovieMotionGoal";
-export type * from "./IAutoMovieMotionGoalAngle";
-export type * from "./IAutoMovieMotionGoalBall";
-export type * from "./IAutoMovieMotionGoalBend";
-export type * from "./IAutoMovieMotionGoalBox";
-export type * from "./IAutoMovieMotionGoalCone";
-export type * from "./IAutoMovieMotionGoalShare";
-export type * from "./IAutoMovieMotionTarget";
-export type * from "./IAutoMovieMotionTargetPerson";
-export type * from "./IAutoMovieMotionTargetPoint";
-export type * from "./IAutoMovieMotionTargetSelf";
-export type * from "./IAutoMovieMotionTargetShadow";
 export type * from "./IAutoMovieMotionTimePlacement";
-export type * from "./IAutoMovieRelationalGoal";
-export type * from "./IAutoMovieScheduleSite";

@@ -1,9 +1,9 @@
-import { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
+import { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type { IFluidCheckpoint } from "./IFluidCheckpoint";
 import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";
@@ -16,8 +16,13 @@ const prepareStepStore = AutoMoviePhysicsStepHistoryOperations.prepareStepStore;
  * Prepare a replay of a caller-admitted fluid domain from its authored depths
  * and still faces to absolute steps of its fixed clock.
  *
- * A read at or after the last one advances from it. An earlier step, or a read
- * after a failed one, replays from the nearest state `history` keeps. Each step
+ * A step beyond `maxSteps` gives the fluid at that step, and one behind a depth or
+ * a speed that no number holds gives it at the last step before. So the fluid stands
+ * from there on, and the state tells by its own `step` which one it is. A step below
+ * zero gives the authored state, and one between two steps the earlier of them.
+ *
+ * A read at or after the last one advances from it. An earlier step
+ * replays from the nearest state `history` keeps. Each step
  * runs the same operations in the same order as a replay from zero, so a state
  * depends only on its step.
  */
@@ -86,19 +91,20 @@ export function prepareFluidDomainReplay(
     },
   );
 
+  /** The last step that can be reached, as far as it is known. */
+  let last: number = domain.solver.maxSteps;
+  function seek(to: number): void {
+    store.seek(to, (next: number): void => {
+      const reached: number = advanceFluidReplay(domain, replay, next);
+      if (reached < next) last = reached;
+    });
+  }
+
   return (step: number): IAutoMovieFluidState => {
-    const ticks: number = Math.floor(step);
-    if (ticks < 0 || ticks !== step)
-      throw new Error(
-        `fluid domain "${domain.id}" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
-      );
-    if (ticks > domain.solver.maxSteps)
-      throw new Error(
-        `fluid domain "${domain.id}" cannot be seeked to step ${step}: the declared budget stops at ${domain.solver.maxSteps}`,
-      );
-    store.seek(ticks, (to: number): void =>
-      advanceFluidReplay(domain, replay, to),
-    );
+    seek(step > 0 ? Math.min(Math.floor(step), last) : 0);
+    // An overflow on the way leaves no state, so the last one before it is set again.
+    if (replay.step > last) seek(last);
+    const ticks: number = replay.step;
 
     let volume: number = 0;
     for (let cell: number = 0; cell < cells; ++cell)

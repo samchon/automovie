@@ -3,6 +3,7 @@ import {
   type IAutoMovieQrDesignReduction,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { SolverRefusal } from "../../refusal/SolverRefusal";
 
@@ -33,7 +34,11 @@ export function reduceQrDesign(
     throw new SolverRefusal("singular", "qr-design: fewer rows than columns");
   if (right.length !== rowCount)
     throw new Error("qr-design: one right-hand value per row required");
-  if (rowCount * width > budget.maxEntries || retainedEntries > budget.maxEntries || work > budget.maxWork)
+  if (
+    rowCount * width > budget.maxEntries ||
+    retainedEntries > budget.maxEntries ||
+    work > budget.maxWork
+  )
     throw new SolverRefusal("exhausted", "qr-design: work budget exhausted");
   for (let at: number = 0; at < rowCount; at++)
     if (rows[at]!.length !== width)
@@ -52,7 +57,7 @@ export function reduceQrDesign(
       if (b === 0) continue;
       const rowOff: number = column * stride;
       const a: number = upper[rowOff + column]!;
-      const norm: number = fastHypot2(a, b);
+      const norm: number = hypotBinary64(a, b);
       if (norm <= 0 || overflowsBinary64(norm))
         throw new SolverRefusal("nonfinite", "qr-design: unrepresentable orthogonal rotation");
       const cosine: number = a / norm;
@@ -78,7 +83,7 @@ export function reduceQrDesign(
         transformedCells++;
       }
     }
-    orthogonalResidualNorm = fastHypot2(
+    orthogonalResidualNorm = hypotBinary64(
       orthogonalResidualNorm,
       incoming[width]!,
     );
@@ -101,13 +106,4 @@ export function reduceQrDesign(
     orthogonalResidualNorm,
     transformedCells,
   };
-}
-
-function fastHypot2(a: number, b: number): number {
-  const aa: number = a < 0 ? -a : a;
-  const ab: number = b < 0 ? -b : b;
-  const max: number = aa > ab ? aa : ab;
-  if (max === 0) return 0;
-  if (max > 1e-150 && max < 1e150) return Math.sqrt(a * a + b * b);
-  return Math.hypot(a, b);
 }

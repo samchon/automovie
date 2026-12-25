@@ -37,15 +37,42 @@ describe("prepareRecoveryAtlasObservationSource", (): void => {
     assert.equal(prepared.region({ beforeMm: 0, afterMm: 2, candidates: [0, 1], ports: [] }).incidence, "canonical");
   });
 
-  test("refuses unordered levels, empty budgets and a zero sweep direction", (): void => {
+  test("prepares the source and tells the settings of the later fit that have no meaning", (): void => {
+    const cases: [Partial<IAutoMovieRecoveryAtlasObservationInput>, string][] = [
+      [{ maxCharts: 0 }, "$input.maxCharts"],
+      [{ maxSpans: 0 }, "$input.maxSpans"],
+      [{ toleranceMm: 0 }, "$input.toleranceMm"],
+      [{ tessellation: { ...input.tessellation, maxVertices: 2 } }, "$input.tessellation.maxVertices"],
+    ];
+    for (const [change, path] of cases) {
+      const prepared = prepareRecoveryAtlasObservationSource({ ...input, ...change });
+      assert.deepEqual(prepared.heights, [0, 4, 0, 0]);
+      assert.deepEqual(prepared.findings?.map((finding) => finding.path), [path]);
+    }
+    assert.equal(prepareRecoveryAtlasObservationSource(input).findings, undefined);
+  });
+
+  test("puts levels, intervals and the window in order and tells each change once", (): void => {
+    const { findings, order, selection } = prepareRecoveryAtlasObservationSource({
+      ...input,
+      levelsMm: [4, 0, 2, 2],
+      intervalOrder: [1, 1],
+      scalarWindowMm: { lowerMm: 1, upperMm: 0 },
+    });
+    assert.deepEqual(order, [1, 0]);
+    assert.deepEqual([selection.intervals, selection.windowMm], [[0], [0, 1]]);
+    assert.equal(selection.findings, undefined);
+    assert.deepEqual(
+      findings?.map((finding) => finding.path).sort(),
+      ["$input.intervalOrder", "$input.levelsMm", "$input.scalarWindowMm"],
+    );
+  });
+
+  test("refuses levels without a slab, an unnamed domain and a zero sweep direction", (): void => {
     const invalid: [Partial<IAutoMovieRecoveryAtlasObservationInput>, RegExp][] = [
-      [{ levelsMm: [0, 0] }, /Increasing automatic levels/u],
-      [{ levelsMm: [0] }, /Increasing automatic levels/u],
-      [{ maxCharts: 0 }, /Increasing automatic levels/u],
-      [{ topologyDomain: "" }, /Increasing automatic levels/u],
-      [{ maxSpans: 0 }, /Positive fit and realization budgets/u],
-      [{ tessellation: { ...input.tessellation, maxVertices: 2 } }, /Positive fit and realization budgets/u],
-      [{ toleranceMm: 0 }, /Positive fit and realization budgets/u],
+      [{ levelsMm: [0, 0] }, /Two different automatic levels/u],
+      [{ levelsMm: [0] }, /Two different automatic levels/u],
+      [{ topologyDomain: "" }, /a named domain/u],
       [{ axis: [0, 0, 0] }, /A sweep direction is required/u],
     ];
     for (const [change, message] of invalid)

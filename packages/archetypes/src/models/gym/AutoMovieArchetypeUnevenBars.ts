@@ -8,14 +8,18 @@ import type {
 import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
-/** Constructs the uneven bars archetype from its recipe. */
+/** The uneven bars of women's gymnastics: a low and a high rail on guyed posts. */
 export namespace AutoMovieArchetypeUnevenBars {
   /**
    * Competition uneven bars at the chosen inner diagonal distance. The bars run
    * along X, with the higher bar toward +Z and the origin on the floor between
    * them. A cable holds each post to the floor. `lowBar` and `highBar` mark the centres of their respective grip
    * axes.
+   *
+   * The channels `lowBarSag` and `highBarSag` say how many metres the middle of each
+   * rail lies below its place at rest, up to `sag`. The staging sets them.
    *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
@@ -58,6 +62,7 @@ export namespace AutoMovieArchetypeUnevenBars {
    * - `overhang`: how far a foot reaches beyond each rail.
    * - `guySpan`, `guyDepth`: between the floor anchors along the rails and across.
    * - `guyDiameter`: a cable's thickness.
+   * - `sag`: how far the middle of a rail goes down at most.
    */
   export type Dimension =
     | "length"
@@ -67,11 +72,25 @@ export namespace AutoMovieArchetypeUnevenBars {
     | "diagonal"
     | "mass"
     | "between" | "post" | "foot" | "footWidth" | "overhang"
-    | "guySpan" | "guyDepth" | "guyDiameter";
+    | "guySpan" | "guyDepth" | "guyDiameter" | "sag";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `bars`, `posts`, `feet`: each its own.
+   * - `guys`: the wires.
+   */
+  export type Colored = "feet" | "bars" | "posts" | "guys";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.unevenBars;
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Model id, defaulting to the producer id. */
     id?: string;

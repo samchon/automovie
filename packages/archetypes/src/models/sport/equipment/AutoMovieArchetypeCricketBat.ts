@@ -1,8 +1,15 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
-import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Canonical producer and authoring contract for CricketBat. */
+import { CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
+import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
+import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+
+/** Declares a cricket bat. */
 export namespace AutoMovieArchetypeCricketBat {
   /**
    * A cricket bat with a rounded face, a spine that swells down the back and a
@@ -21,30 +28,43 @@ export namespace AutoMovieArchetypeCricketBat {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCricketBat.Affordance,
-    AutoMovieArchetypeStick.Dimension
+    AutoMovieArchetypeCricketBat.Dimension
   > {
     return createCricketBatArchetype(params, seed);
   }
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `length`, `head`: from the toe to the handle's top, and the blade's length.
+   * - `width`, `depth`: the blade's width and its greatest thickness.
+   * - `edge`, `ridge`: how thick it stands at its sides, and the breadth of its
+   *   spine.
+   * - `handleDiameter`: the round handle.
+   * - `swell`: how far over its toe it is thickest.
+   * - `toeDepth`, `shoulderDepth`: its thickness at its toe and where its shoulders
+   *   begin.
+   * - `shoulder`: how far its shoulders draw in to the handle.
+   * - `camber`, `crown`: how far its face falls back at its sides, and the breadth
+   *   of its flat middle.
+   * - `bow`: how far its face lies behind its toe where it is thickest.
+   * - `mass`: kilograms.
    */
   export type Dimension =
-    | "bow"
-    | "camber"
-    | "crown"
+    | "length"
+    | "head"
+    | "width"
     | "depth"
     | "edge"
-    | "handleDiameter"
-    | "head"
-    | "length"
-    | "mass"
     | "ridge"
-    | "shoulder"
-    | "shoulderDepth"
+    | "handleDiameter"
     | "swell"
     | "toeDepth"
-    | "width";
+    | "shoulder"
+    | "shoulderDepth"
+    | "camber"
+    | "crown"
+    | "bow"
+    | "mass";
 
   /**
    * The affordance ids:
@@ -61,13 +81,39 @@ export namespace AutoMovieArchetypeCricketBat {
   export type Affordance = "blade" | "grip";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`, `handle`: each its own.
+   */
+  export type Colored = "blade" | "handle";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cricketBat;
+
+  /**
    * The identifier, the measured weight and handle, and any size stated in place
    * of its reference. The blade is 48% of the bat's length, its spine 15% and the
    * face's flat middle half of its width, where the author states none of them.
    */
-  export type IParams = {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Partial<
+    Record<Dimension, number>
+  > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `cricketBat` when absent. */
+    id?: string;
     mass: number;
     handleDiameter: number;
-  } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;
+  }
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CRICKET_BAT_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    CRICKET_BAT_REFERENCE;
 }

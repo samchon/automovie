@@ -8,7 +8,6 @@ import type {
 
 import { measureModelCrossings } from "./measureModelCrossings";
 
-// Ported from the legacy host geometry/modelCrossings.test.ts.
 describe("measureModelCrossings", () => {
   test("queries between mesh parts in order and resolves their placed transforms", (): void => {
     function part(id: string, triangles: number[][][]): IAutoMovieModelPart {
@@ -41,7 +40,6 @@ describe("measureModelCrossings", () => {
         origin: "imported",
         parts,
         materials: [],
-        skeleton: null,
         body: null,
         asset: null,
       };
@@ -223,7 +221,6 @@ describe("measureModelCrossings", () => {
         origin: "imported",
         parts,
         materials: [],
-        skeleton: null,
         body: null,
         asset: null,
       };

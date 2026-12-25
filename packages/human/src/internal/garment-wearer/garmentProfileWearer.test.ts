@@ -1,6 +1,5 @@
 import { nclose } from "@automovie/config";
 import type {
-  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import { describe, it } from "vitest";
 
 import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
 const createMeshWindingQuery = SharedMeshInspection.createMeshWindingQuery;
+import type { IHumanoidSurfaceProfile } from "../humanoid-surfaces/IHumanoidSurfaceProfile";
 import { garmentProfileWearer } from "./garmentProfileWearer";
 
 const at = (x: number, y: number, z: number): IAutoMovieRigidTransform => ({
@@ -20,22 +20,8 @@ const base = { material: "skin" };
 
 function profile(
   segments: readonly (readonly [string, IAutoMovieRigidTransform, IAutoMoviePhysicalShape[]])[],
-): IAutoMoviePhysicalProfile {
-  return {
-    id: "body",
-    mass: segments.length,
-    centerOfMass: { x: 0, y: 0, z: 0 },
-    segments: segments.map(([bone, neutral, shapes]) => ({
-      bone, neutral, shapes,
-      mass: 1,
-      centerOfMass: { x: 0, y: 0, z: 0 },
-      inertia: { x: 1, y: 1, z: 1 },
-      inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
-    })),
-    joints: [],
-    materials: [],
-    provenance: "synthetic",
-  };
+): IHumanoidSurfaceProfile {
+  return { segments: segments.map(([bone, neutral, shapes]) => ({ bone, neutral, shapes })) };
 }
 
 describe("garmentProfileWearer", () => {

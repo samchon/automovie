@@ -2,20 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_LOCK_BAYONET_APPROACH } from "../stage-mechanisms/LONG_GUN_LOCK_BAYONET_APPROACH";
-import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
- * A musket's flintlock, its ramrod in four open pipes under the barrel, its head
+ * A musket's flintlock, its ramrod in its open pipes under the barrel, its head
  * at the muzzle, and the bayonet's seat over the muzzle, with the stud on the
  * barrel that its slot takes. The rod draws forward until its tail leaves the
  * front pipe.
@@ -24,10 +16,15 @@ export function declareMusketAction(
   step: Quantity,
   { flint, rod, stud }: ILongGunLockSizes,
   build: AutoMovieArchetypeLongGun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeLongGun.Colored, string>>,
 ): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
   const { radius, below, pipe, ring, band, play } = rod;
   const barrel: Quantity = { dimension: "barrel" };
-  const lock = declareFlintlock<Dimension>(flint, build.steelColor);
+  const lock = declareFlintlock<Dimension>(
+    flint,
+    colors.steel,
+    build.release * build.triggerTravel,
+  );
   const muzzle = {
     part: "barrel",
     align: { y: "max" },
@@ -35,7 +32,7 @@ export function declareMusketAction(
     facing: { out: { x: 0, y: 0, z: 1 } },
   } as const;
   const pipes: readonly number[] = Array.from(
-    { length: LONG_GUN_LOCK_PIPES },
+    { length: rod.pipes },
     (_, k) => k,
   );
   /** A pipe's rear end, from its place along the barrel. */
@@ -52,7 +49,7 @@ export function declareMusketAction(
       ...lock.parts,
       {
         id: "stud",
-        color: build.steelColor,
+        color: colors.steel,
         shape: {
           type: "box",
           width: stud.width,
@@ -62,7 +59,7 @@ export function declareMusketAction(
       },
       {
         id: "ramrod",
-        color: build.steelColor,
+        color: colors.steel,
         shape: {
           type: "strut",
           radius,
@@ -76,7 +73,7 @@ export function declareMusketAction(
       ...pipes.map((k) =>
         declareOpenBarrel<Dimension>(
           `pipe-${k + 1}`,
-          build.pipeColor,
+          colors.pipes,
           band,
           radius + play,
           2 * ring,
@@ -121,7 +118,6 @@ export function declareMusketAction(
       ...lock.sites,
       {
         id: "pipe",
-        kind: "socket",
         at: {
           part: "pipe-1",
           align: { y: "max" },
@@ -129,13 +125,19 @@ export function declareMusketAction(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-      { id: "bayonet", kind: "socket", at: muzzle },
+      { id: "bayonet", at: muzzle },
       {
         // A socket bayonet starts here and slides straight back over the muzzle.
         id: "bayonetEntry",
-        kind: "socket",
-        at: { ...muzzle, offset: { z: LONG_GUN_LOCK_BAYONET_APPROACH } },
+        at: { ...muzzle, offset: { z: stud.approach } },
       },
     ],
+    rig: lock.rig,
   };
 }
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

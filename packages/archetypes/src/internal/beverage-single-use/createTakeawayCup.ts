@@ -17,10 +17,6 @@ import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
 
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A hollow tapered paper cup in a heat sleeve, open or under its lid, with an
  * optional straw that stands on the cup's floor.
@@ -45,17 +41,20 @@ export function createTakeawayCup(
   const sleeveBase = quantity<Dimension>("sleeveBase");
   const sleeveHeight = quantity<Dimension>("sleeveHeight");
   const strawRadius = scaled(0.5, quantity<Dimension>("strawDiameter"));
+  const strawBore = difference<Dimension>(strawRadius, quantity("strawWall"));
   const lid = lidded
     ? declareTakeawayLid({
         rim: height,
         straw: straw !== undefined,
         build: made,
+        color: painted.lid,
       })
-    : { parts: [], connections: [], sites: [], constraints: [] };
+    : { parts: [], connections: [], relations: [], sites: [], constraints: [] };
   const drawn: Partial<Record<Dimension, number>> = { ...fixed };
   if (straw !== undefined) {
     drawn.strawLength = straw.length;
     drawn.strawDiameter = straw.diameter;
+    if (straw.wall !== undefined) drawn.strawWall = straw.wall;
   }
   const parts: Node<IAutoMovieModelElement>[] = [
     {
@@ -121,12 +120,12 @@ export function createTakeawayCup(
                 {
                   y: 0,
                   outer: strawRadius,
-                  inner: scaled(0.85, strawRadius),
+                  inner: strawBore,
                 },
                 {
                   y: quantity<Dimension>("strawLength"),
                   outer: strawRadius,
-                  inner: scaled(0.85, strawRadius),
+                  inner: strawBore,
                 },
               ],
             },
@@ -159,14 +158,12 @@ export function createTakeawayCup(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "body",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: null,
         offset: { y: sum(sleeveBase, scaled(0.5, sleeveHeight)) },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "power",
       aperture: sum(
         sum<Dimension>(lowerRadius, upperRadius),
         scaled(2, sleeve),
@@ -178,8 +175,6 @@ export function createTakeawayCup(
       : [
           {
             id: "lip",
-            kind: "surface",
-            direction: "normal",
             at: {
               part: null,
               offset: { y: height, z: difference(rimRadius, scaled(0.5, wall)) },
@@ -188,8 +183,7 @@ export function createTakeawayCup(
             depth: wall,
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
           {
-            id: "opening",
-            kind: "aperture",
+            id: "mouth",
             at: { part: null, offset: { y: height } },
             width: scaled(2, difference<Dimension>(rimRadius, wall)),
             height: scaled(2, difference<Dimension>(rimRadius, wall)),
@@ -199,8 +193,6 @@ export function createTakeawayCup(
       ? [
           {
             id: "strawTip",
-            kind: "surface",
-            direction: "along",
             at: { part: "straw", align: { y: "max" } },
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
         ]
@@ -242,9 +234,20 @@ export function createTakeawayCup(
                   ? {
                       strawLength: "The straw has a positive length.",
                       strawDiameter: "The straw is a positive diameter.",
+                      strawWall: "The straw's wall has a thickness.",
                     }
                   : {}),
               }),
+              ...(straw !== undefined
+                ? {
+                    laws: {
+                      strawWall: scaled(
+                        STRAW_WALL,
+                        quantity<Dimension>("strawDiameter"),
+                      ),
+                    },
+                  }
+                : {}),
             },
             takeawayLid: {},
             beverageCan: {},
@@ -253,42 +256,29 @@ export function createTakeawayCup(
       },
       constraints: [
         {
-          terms: { rimDiameter: 1, upperDiameter: -1 },
-          minimum: 0,
-          reason: "The wall widens up to the rim.",
-        },
-        {
-          terms: { upperDiameter: 1, lowerDiameter: -1 },
-          minimum: 0,
-          reason: "The wall widens through the sleeve.",
-        },
-        {
-          terms: { lowerDiameter: 1, baseDiameter: -1 },
-          minimum: 0,
-          reason: "The wall widens from the base to the sleeve.",
-        },
-        {
-          terms: { sleeveBase: 1, wallThickness: -2 },
+          terms: { sleeveBase: 1, wallThickness: -1 },
           minimum: 0,
           reason: "The sleeve starts above the cup's floor.",
         },
         {
-          terms: {
-            height: 1,
-            sleeveBase: -1,
-            sleeveHeight: -1,
-            ...(lidded ? { lidHeight: -made.skirt } : {}),
-          },
+          terms: { height: 1, sleeveBase: -1, sleeveHeight: -1 },
           minimum: 0,
-          reason: lidded
-            ? "The sleeve ends below the lid's skirt."
-            : "The sleeve ends below the rim.",
+          reason: "The sleeve ends below the rim.",
         },
         {
-          terms: { baseDiameter: 1, wallThickness: -3 },
+          terms: { baseDiameter: 1, wallThickness: -2 },
           minimum: 0,
           reason: "The base is wider than its two walls.",
         },
+        ...(lidded
+          ? [
+              {
+                terms: { rimDiameter: 1, upperDiameter: -1 },
+                minimum: 0,
+                reason: "The lid's skirt goes down over the wall.",
+              },
+            ]
+          : []),
         ...lid.constraints,
         ...(straw !== undefined
           ? [
@@ -298,10 +288,15 @@ export function createTakeawayCup(
                   height: -1,
                   ...(lidded ? { lidHeight: -1 } : {}),
                 },
-                minimum: 0.02,
+                minimum: 0,
                 reason: lidded
                   ? "Lips close round the straw above the lid."
                   : "Lips close round the straw above the rim.",
+              },
+              {
+                terms: { strawDiameter: 1, strawWall: -2 },
+                minimum: 0,
+                reason: "The straw is open inside its wall.",
               },
             ]
           : []),
@@ -309,6 +304,18 @@ export function createTakeawayCup(
     },
     parts,
     connections,
+    relations: [
+      ...lid.relations,
+      ...(lidded
+        ? [
+            {
+              type: "apart" as const,
+              things: ["sleeve"],
+              from: ["lidSkirt", "lidWall"],
+            },
+          ]
+        : []),
+    ],
     sites: touching(sites),
     physics: {
       mass: quantity<Dimension>("mass"),
@@ -317,3 +324,10 @@ export function createTakeawayCup(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
+type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** A straw's wall where its author states none, of its diameter; an estimate. */
+const STRAW_WALL: number = 0.075;

@@ -3,27 +3,27 @@ import type {
   IAutoMovieGarmentWearer,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
+import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import { garmentWearerOwners } from "./garmentWearerOwners";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
+import { stateGarmentRings } from "./stateGarmentRings";
+
+const { front: FRONT } = HUMAN_SKIN_PLANE;
 
 export function garmentWearer(
   skin: IAutoMovieHumanPreparedSkin,
 ): Wearer.Result<Wearer.IBinding> {
-  const data: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(
-    skin.bodyMesh,
-  );
-  const positions: ArrayLike<number> = data?.positions ??
-    skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = data?.indices ??
-    skin.bodyMesh.indices;
+  const positions: ArrayLike<number> = skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   if (
     !indices ||
     !indices.length ||
@@ -43,20 +43,25 @@ export function garmentWearer(
   const { physicalVertices } = skin.bodyMesh;
   const landmarks: IAutoMovieGarmentWearer["joints"] = joints(skin.restBones);
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
-  const hips = skin.restBones.find(({ bone }) => bone === "hips");
-  const chest = skin.restBones.find(({ bone }) => bone === "upperChest") ??
-    skin.restBones.find(({ bone }) => bone === "chest");
+  // Tapes go round the trunk, so its joints carry their cuts.
+  const segments = skin.restBones.filter(({ bone }) =>
+    bone === "hips" || bone === "spine" || bone === "chest" || bone === "upperChest");
   // Native prepared skin is +X anterior and +Z anatomical right. An
   // imported reflection cannot be repaired by rotating a lateral line.
-  if (!hips || !chest || !left || !right || left.z >= right.z)
+  if (!segments.length || !left || !right || left.z >= right.z)
     return refuseGarmentWearer("restBones", { left, right }, "Missing or reflected native skin landmarks.");
-  const neutral: IAutoMovieGarmentWearer = {
+  const bare: IAutoMovieGarmentWearer = {
     positions,
     indices,
     joints: landmarks,
-    orientation: { pelvis: Q.identity(), thorax: Q.identity() },
+    pairs: HUMAN_GARMENT_PAIRS,
+    orientation: Object.fromEntries(segments.map(({ bone }) => [bone, Q.identity()])),
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
     accepts: (i: number): boolean => allowed[skin.coordinates[i * 3]!] === true,
+  };
+  const neutral: IAutoMovieGarmentWearer = {
+    ...bare,
+    rings: stateGarmentRings(bare, () => FRONT),
   };
   return {success: true,value: {
     neutral,
@@ -74,14 +79,25 @@ export function garmentWearer(
       if (posed.length !== positions.length)
         return refuseGarmentWearer("positions", posed.length, "Invalid posed vertex field.");
       const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
-      const pelvis = bones.find(({ bone }) => bone === "hips");
-      const thorax = bones.find(({ bone }) => bone === chest.bone);
-      if (!pelvis || !thorax)
-        return refuseGarmentWearer("poseRevision", revision, "Missing posed segment frames.");
-      return {success: true,value: {...neutral,positions: posed,joints: joints(bones),orientation: {
-        pelvis: Q.normalize(Q.multiply(pelvis.worldRotation, Q.inverse(hips.worldRotation))),
-        thorax: Q.normalize(Q.multiply(thorax.worldRotation, Q.inverse(chest.worldRotation))),
-      }}};
+      const orientation: Partial<Record<string, IAutoMovieQuaternion>> = {};
+      for (const { bone, worldRotation } of segments) {
+        const now = bones.find((one) => one.bone === bone);
+        if (!now)
+          return refuseGarmentWearer("poseRevision", revision, `The pose has no joint ${bone}.`);
+        orientation[bone] = Q.normalize(Q.multiply(now.worldRotation, Q.inverse(worldRotation)));
+      }
+      const moved: IAutoMovieGarmentWearer = { ...bare, positions: posed, joints: joints(bones), orientation };
+      const front = (bone: string): IAutoMovieVector3 => {
+        const before = skin.restBones.find((one) => one.bone === bone);
+        const now = bones.find((one) => one.bone === bone);
+        return before && now
+          ? Q.rotateVector(
+              Q.normalize(Q.multiply(now.worldRotation, Q.inverse(before.worldRotation))),
+              FRONT,
+            )
+          : FRONT;
+      };
+      return { success: true, value: { ...moved, rings: stateGarmentRings(moved, front) } };
     },
   }};
 }

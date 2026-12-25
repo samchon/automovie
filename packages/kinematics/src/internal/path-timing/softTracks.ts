@@ -8,12 +8,6 @@ import { slopeRange } from "./slopeRange";
 import { trackPiece } from "./trackPiece";
 
 /**
- * Share by which the limits are taken lower, because the test of a course bounds the share
- * that it reaches from above and a little too high.
- */
-const ROOM = 2e-4;
-
-/**
  * The limits for a course whose acceleration may step, before it is averaged.
  *
  * Under a limit of the change of acceleration, an acceleration above the root of that
@@ -49,3 +43,9 @@ export function softTracks(
     };
   });
 }
+
+/**
+ * Share by which the limits are taken lower, because the test of a course bounds the share
+ * that it reaches from above and a little too high.
+ */
+const ROOM = 2e-4;

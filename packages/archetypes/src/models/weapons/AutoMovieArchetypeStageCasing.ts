@@ -7,8 +7,9 @@ import type {
 import { STAGE_CASING_REFERENCE } from "../../internal/stage-prop-geometry/STAGE_CASING_REFERENCE";
 import { STAGE_CASING_UNITS } from "../../internal/stage-prop-geometry/STAGE_CASING_UNITS";
 import { createStageCasingArchetype } from "../../internal/stage-prop-geometry/createStageCasingArchetype";
+import { STAGE_CASING_COLORS } from "../../internal/stage-prop-geometry/STAGE_CASING_COLORS";
 
-/** Public operations for Auto Movie Archetype Stage Casing. */
+/** Declares a spent rifle casing. */
 export namespace AutoMovieArchetypeStageCasing {
   /**
    * An inert spent rifle casing for the screen.
@@ -84,7 +85,7 @@ export namespace AutoMovieArchetypeStageCasing {
   /** The casing, any of its sizes and the scene id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * The catalogued .30-06 case, as when absent, or a `specimen` whose
@@ -94,5 +95,14 @@ export namespace AutoMovieArchetypeStageCasing {
 
     /** The model's id, unique in a scene; `stageCasing` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "rim" | "body";
+
+  /** The authored colours of a spent casing whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_CASING_COLORS;
 }

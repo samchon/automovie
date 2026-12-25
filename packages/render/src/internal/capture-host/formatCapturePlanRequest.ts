@@ -39,7 +39,7 @@ export function formatCapturePlanRequest(
   const values: IAutoMovieCaptureRequestEntry[] = [];
   if (request.subject !== null) values.push(["subject", request.subject]);
 
-  // Seconds: explicit, or an even sampling against the reader's own defaults.
+  // Seconds: explicit, or a sampled range against the reader's own defaults.
   if (request.cue !== undefined) {
     values.push(["cue", request.cue.id]);
     if (request.cue.entry !== undefined)
@@ -49,11 +49,16 @@ export function formatCapturePlanRequest(
       values.push(["at", request.sampling.seconds.map(String).join(",")]);
     else {
       const fallback: IAutoMovieCaptureSampling = absent.sampling;
-      if (fallback.kind !== "even" || request.sampling.from !== fallback.from)
+      if (fallback.kind === "at" || request.sampling.from !== fallback.from)
         values.push(["from", String(request.sampling.from)]);
       if (request.sampling.to !== null)
         values.push(["to", String(request.sampling.to)]);
-      if (fallback.kind !== "even" || request.sampling.rate !== fallback.rate)
+      if (request.sampling.kind === "movement")
+        values.push(["movement", String(request.sampling.share)]);
+      else if (
+        fallback.kind !== "even" ||
+        request.sampling.rate !== fallback.rate
+      )
         values.push(["rate", String(request.sampling.rate)]);
     }
     if (request.events.length !== 0)

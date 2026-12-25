@@ -1,27 +1,23 @@
-import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
+import type { IAutoMoviePopulationLayout } from "../population/IAutoMoviePopulationLayout";
 import type { IAutoMovieFormationMotionState } from "./IAutoMovieFormationMotionState";
 
-/** One source-authored compact formation cue. */
+/** One cue that moves a population as a unit. */
 export interface IAutoMovieFormationMotion {
   /** Stable cue id, unique inside one shot. */
   id: string;
 
-  /** Participating compiled formation id. */
+  /** Id of the population. */
   formation: string;
 
   /**
-   * What the cue expresses, in the author's words, such as an advance. No
-   * program reads it; {@link gait} names what the members perform.
-   */
-  action: string;
-
-  /**
-   * Profile-owned gait name the unit's members perform during this cue.
+   * Name of the motion that the members repeat during this cue. One that is given
+   * to be played once, as a fall, begins with the cue and then holds its last
+   * pose, also after the cue, until a cue names another motion.
    *
-   * Omitted, each figure's first declared gait performs. A name that a figure
-   * with gaits does not declare is refused.
+   * Omitted, each model repeats the first motion that is given for it. A name
+   * that a model does not have is told, and its members repeat the first one.
    */
-  gait?: string;
+  motion?: string;
 
   /**
    * The arrangement this unit is in when the cue ends.
@@ -31,10 +27,13 @@ export interface IAutoMovieFormationMotion {
    * Completed targets remain between cues, and a later layout cue uses that
    * retained arrangement as its origin.
    *
+   * A member for which the layout has no place, as one past the last stated
+   * place, stays where it is.
+   *
    * Omitted, sampling retains the preceding layout state, or the design
    * arrangement if none was authored.
    */
-  layout?: IAutoMovieFormationDesign["layout"];
+  layout?: IAutoMoviePopulationLayout;
 
   /** Inclusive shot-local cue start. */
   start: number;

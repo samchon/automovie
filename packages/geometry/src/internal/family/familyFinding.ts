@@ -10,7 +10,17 @@ export function familyFinding<Kind extends string>(
   expected: string = fix,
 ): IAutoMovieCompilerRegistry.IRelative<Kind> {
   return {
-    domain: "compiler", severity: "error", producer, kind, segments, value,
-    path: "", sources: [], iterations: [], reason, expected, fix,
+    domain: "compiler",
+    severity: "error",
+    producer,
+    kind,
+    segments,
+    value,
+    path: "",
+    sources: [],
+    iterations: [],
+    reason,
+    expected,
+    fix,
   };
 }

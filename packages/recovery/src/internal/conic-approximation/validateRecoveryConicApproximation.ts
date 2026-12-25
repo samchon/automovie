@@ -23,8 +23,7 @@ export function validateRecoveryConicApproximation(
     errors.push(
       "Every supplied break must lie strictly inside the source domain.",
     );
-  if (options.toleranceMm <= 0)
-    errors.push("toleranceMm must be positive.");
+  if (options.toleranceMm <= 0) errors.push("toleranceMm must be positive.");
   if (
     !Number.isSafeInteger(options.maximumArcs) ||
     !Number.isSafeInteger(options.maximumDepth) ||

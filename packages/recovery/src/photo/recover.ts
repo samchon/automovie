@@ -17,6 +17,8 @@ import type { IPhotoRequest } from "./IPhotoRequest";
  * No photo or mask is retained.
  * Use AutoMovieRecoveryHumanPhoto.resolve for Human domain checks and defaults.
  * Aborting the signal rejects the operation.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function recover(
   request: IPhotoRequest,

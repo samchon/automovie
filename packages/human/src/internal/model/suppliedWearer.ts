@@ -16,34 +16,56 @@ export function suppliedWearer(
 ): IAutoMovieResult<IAutoMovieModelProducts["wearer"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   function invalid(field: string, expected: string, index?: number): void {
-    errors.push(humanFinding("human.wearer", "range",
-      index === undefined ? ["wearer", field] : ["wearer", field, index],
-      expected, "Invalid supplied surface."));
+    errors.push(
+      humanFinding(
+        "human.wearer",
+        "range",
+        index === undefined ? ["wearer", field] : ["wearer", field, index],
+        expected,
+        "Invalid supplied surface.",
+      ),
+    );
   }
   const { positions, indices, physicalVertices, joints, orientation } = input;
   const count: number = positions.length / 3;
-  if (!Number.isSafeInteger(count) || count < 3) invalid("positions", "XYZ triples");
-  if (!Number.isSafeInteger(indices.length / 3) || indices.length < 3) invalid("indices", "triangle triples");
+  if (!Number.isSafeInteger(count) || count < 3)
+    invalid("positions", "XYZ triples");
+  if (!Number.isSafeInteger(indices.length / 3) || indices.length < 3)
+    invalid("indices", "triangle triples");
   if (errors.length) return { success: false, value: null, errors };
   for (let i: number = 0; i < positions.length; ++i)
-    if (!Number.isFinite(positions[i])) invalid("positions", "a finite coordinate", i);
+    if (!Number.isFinite(positions[i]))
+      invalid("positions", "a finite coordinate", i);
   for (let i: number = 0; i < indices.length; ++i) {
     const row: number = indices[i]!;
-    if (!Number.isInteger(row) || row < 0 || row >= count) invalid("indices", "an in-range vertex", i);
+    if (!Number.isInteger(row) || row < 0 || row >= count)
+      invalid("indices", "an in-range vertex", i);
   }
   for (const [i, row] of input.vertices?.entries() ?? [])
-    if (!Number.isInteger(row) || row < 0 || row >= count) invalid("vertices", "an in-range vertex", i);
+    if (!Number.isInteger(row) || row < 0 || row >= count)
+      invalid("vertices", "an in-range vertex", i);
   if (physicalVertices) {
-    if (physicalVertices.vertices.length !== count) invalid("physicalVertices", "one reference per vertex");
+    if (physicalVertices.vertices.length !== count)
+      invalid("physicalVertices", "one reference per vertex");
     for (const [i, source] of physicalVertices.sources.entries())
-      if (!source.domain.trim() || !Number.isSafeInteger(source.id) || source.id < 0)
+      if (
+        !source.domain.trim() ||
+        !Number.isSafeInteger(source.id) ||
+        source.id < 0
+      )
         invalid("physicalVertices", "a named source with a nonnegative integer id", i);
     for (const [i, ref] of physicalVertices.vertices.entries())
-      if (ref !== null && (!Number.isInteger(ref) || ref < 0 || ref >= physicalVertices.sources.length))
+      if (
+        ref !== null &&
+        (!Number.isInteger(ref) ||
+        ref < 0 ||
+        ref >= physicalVertices.sources.length)
+      )
         invalid("physicalVertices", "an in-range seam reference", i);
   }
   for (const point of Object.values(joints))
-    if (point && !Number.isFinite(Math.hypot(point.x, point.y, point.z))) invalid("joints", "finite joint centres");
+    if (point && !Number.isFinite(Math.hypot(point.x, point.y, point.z)))
+      invalid("joints", "finite joint centres");
   if (errors.length) return { success: false, value: null, errors };
   return {
     success: true,
@@ -53,7 +75,9 @@ export function suppliedWearer(
       joints: structuredClone(joints),
       ...(orientation ? { orientation: structuredClone(orientation) } : {}),
       ...(physicalVertices ? { physicalVertices: {
-        sources: physicalVertices.sources.map((source: IAutoMovieMeshPhysicalSource): IAutoMovieMeshPhysicalSource => ({ ...source })),
+        sources: physicalVertices.sources.map((
+          source: IAutoMovieMeshPhysicalSource,
+        ): IAutoMovieMeshPhysicalSource => ({ ...source })),
         vertices: [...physicalVertices.vertices],
       } } : {}),
     },

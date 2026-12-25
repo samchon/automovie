@@ -6,12 +6,12 @@ import type {
   IAutoMovieStagingKeys,
 } from "@automovie/interface";
 
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
-import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { momentSide } from "./momentSide";
 import { nameMoment } from "./nameMoment";
 import { untestedAnswer } from "./untestedAnswer";
@@ -22,12 +22,16 @@ import { untestedAnswer } from "./untestedAnswer";
  * Between two keys nothing is asked, because keys promise values at moments. A key behind the
  * end of its statement is not asked either.
  */
-export function answerKeys({ context }: IReportBasis, number: number): readonly IAutoMovieStagingAnswer[] {
+export function answerKeys(
+  { context }: IReportBasis,
+  number: number,
+): readonly IAutoMovieStagingAnswer[] {
   const { motion, schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { keys, tolerance } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingKeys>;
   const time = askedTime(context, resolved);
-  if (typeof time === "string") return [untestedAnswer(motion.interval, null, time)];
+  if (typeof time === "string")
+    return [untestedAnswer(motion.interval, null, time)];
   const walk: StatementWalk = new StatementWalk(resolved);
   const answers: IAutoMovieStagingAnswer[] = [];
   for (const { values } of keys) {
@@ -38,11 +42,17 @@ export function answerKeys({ context }: IReportBasis, number: number): readonly 
       const part: string = axis === undefined ? of : `${of}.${axis}`;
       if (second > time.whole.end) continue;
       if (!(second >= motion.interval.start && second <= motion.interval.end)) {
-        answers.push(untestedAnswer(motion.interval, part, nameMoment(staging, moment)));
+        answers.push(
+          untestedAnswer(motion.interval, part, nameMoment(staging, moment)),
+        );
         continue;
       }
       const bound = boundNumber(value);
-      const near: number = coordinateTolerance(staging.bodies[use.body]!.rig, use.coordinates[0]!, { ...staging.staging.tolerance, ...tolerance });
+      const near: number = coordinateTolerance(
+        staging.bodies[use.body]!.rig,
+        use.coordinates[0]!,
+        { ...staging.staging.tolerance, ...tolerance },
+      );
       answers.push(...askMeasures(
         context, part,
         [{ reader: { type: "coordinate", use }, bounds: { least: bound, most: bound }, tolerance: near > 0 ? near : null }],

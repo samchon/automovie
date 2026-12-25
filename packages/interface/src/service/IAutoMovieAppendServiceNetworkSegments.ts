@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieViolationAppendSink } from "../validation/IAutoMovieViolationAppendSink";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
@@ -25,7 +25,7 @@ export namespace IAutoMovieAppendServiceNetworkSegments {
      * Borrowed served building used by route crossing and sleeve-boundary
      * checks.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /**
      * Borrowed system-id index from this network, used to resolve each

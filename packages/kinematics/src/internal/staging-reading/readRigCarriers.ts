@@ -1,41 +1,64 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import type { IReadingReport } from "./IReadingReport";
-import type { IRigLayout } from "./IRigLayout";
-import type { IRigPart } from "./IRigPart";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
-import { checkNumber } from "./checkNumber";
-import { refuseName } from "./refuseName";
 
 /** Units of the limits of a carrier. */
 const LIMITS = {
-  speed: "m/s", acceleration: "m/s2", braking: "m/s2", turn: "deg/s", turnAcceleration: "deg/s2", roll: "deg/s", power: "W",
+  speed: "m/s",
+  acceleration: "m/s2",
+  braking: "m/s2",
+  turn: "deg/s",
+  turnAcceleration: "deg/s2",
+  roll: "deg/s",
+  power: "W",
 } as const;
 
 /** Find the links that stand on ends, with these ends. */
-export function readRigCarriers({ rig, names, places }: IRigLayout, report: IReadingReport): readonly IAutoMovieResolvedRig.ICarrier[] {
+export function readRigCarriers(
+  { rig, names, places }: Reading.IRigLayout,
+  report: Reading.IReadingReport,
+): readonly IAutoMovieResolvedRig.ICarrier[] {
   const carriers: Map<string, number> = new Map<string, number>();
-  return (rig.carriers ?? []).map((carrier, index: number): IAutoMovieResolvedRig.ICarrier => {
-    const segments: ReadingPath = ["carriers", index];
-    const link: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(carrier.link);
-    if (link?.kind !== "link") refuseName(report, [...segments, "link"], carrier.link, "a link", rig.links.map(({ id }): string => id));
+  return (rig.carriers ?? []).map((
+    carrier,
+    index: number,
+  ): IAutoMovieResolvedRig.ICarrier => {
+    const segments: Reading.ReadingPath = ["carriers", index];
+    const link: Reading.IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(carrier.link);
+    if (link?.kind !== "link")
+      Reading.refuseName(report, [...segments, "link"], carrier.link, "a link", rig.links.map((
+      { id },
+    ): string => id));
     const first: number | undefined = carriers.get(carrier.link);
-    if (first !== undefined) refuseTwice([...segments, "link"], carrier.link, `carriers.${first} states this link already.`);
+    if (first !== undefined)
+      refuseTwice([...segments, "link"], carrier.link, `carriers.${first} states this link already.`);
     carriers.set(carrier.link, first ?? index);
     carrier.ends.forEach((end: string, number: number): void => {
-      if (names.ends.has(end) === false) refuseName(report, [...segments, "ends", number], end, "an end", names.ends.keys());
-      else if (carrier.ends.indexOf(end) < number) refuseTwice([...segments, "ends", number], end, `"${end}" bears this link already.`);
+      if (names.ends.has(end) === false)
+        Reading.refuseName(report, [...segments, "ends", number], end, "an end", names.ends.keys());
+      else if (carrier.ends.indexOf(end) < number)
+        refuseTwice([...segments, "ends", number], end, `"${end}" bears this link already.`);
     });
     for (const limit of Object.keys(LIMITS) as (keyof typeof LIMITS)[])
-      checkNumber(report, [...segments, limit], carrier[limit], { above: 0, unit: LIMITS[limit] });
+      Reading.checkNumber(report, [...segments, limit], carrier[limit], { above: 0, unit: LIMITS[limit] });
     return {
       link: link?.kind === "link" ? places[link.index]! : -1,
       ends: Int32Array.from(carrier.ends, (end: string): number => names.ends.get(end) ?? -1),
     };
   });
 
-  function refuseTwice(segments: ReadingPath, value: string, reason: string): void {
-    addFinding(report, { kind: "duplicate", segments, value, expected: "Each name once", reason, fix: "Remove one of both." });
+  function refuseTwice(
+    segments: Reading.ReadingPath,
+    value: string,
+    reason: string,
+  ): void {
+    Reading.addFinding(report, {
+      kind: "duplicate",
+      segments,
+      value,
+      expected: "Each name once",
+      reason,
+      fix: "Remove one of both.",
+    });
   }
 }

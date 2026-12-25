@@ -90,8 +90,8 @@ interface IAuditDeliveryFormatInput {
   /** The planned exact frame rate. */
   frameRate: IAutoMovieProductionFrameRate;
 
-  /** Whether the encoder muxed a soundtrack. */
-  audio: boolean;
+  /** How many sound tracks the encoder muxed. */
+  audio: number;
 
   /** The FFmpeg process owner. */
   run?: typeof runFfmpeg;

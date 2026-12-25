@@ -11,7 +11,6 @@ const nematode = (
   > = {},
 ) =>
   AutoMovieArchetypeNematode.create({
-    location: { file: "src/executable/cases/nematodeCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });

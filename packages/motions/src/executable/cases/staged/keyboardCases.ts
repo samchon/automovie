@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeHarp, AutoMovieArchetypeUprightPiano } from "@automovie/archetypes";
 import type { IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -8,20 +9,22 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { placeOnSeat } from "./placeOnSeat";
 import { placeSitter } from "./placeSitter";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
+import { seatOf } from "./seatOf";
 import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
+import { held } from "../../../internal/statement/held";
 
 /**
  * Three notes of the right hand on the keys of a piano, with and without the pedal, and on the
@@ -64,22 +67,21 @@ function curved(): IAutoMovieStagingGroup {
 function pedalled(): IStagedCase {
   const pedal = onPart("piano", "damperPedal");
   const ball = onPart("a", "rightToePads");
-  const ground = onPart("ground", "top");
   return companyCase("handling-play-piano-pedal", {
-    seconds: 3.2, persons: [], boxes: [stool()],
-    things: (person) => [placeSitter({ id: "a", person, on: { x: 0, y: seated.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
+    seconds: 3.2, persons: [],
+    things: (person) => [seatOf(), placeSitter({ id: "a", person, on: { x: 0, y: seatOf.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
     does: () => [
       AutoMovieMotionContact.bear({
         id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: ["a"], pose: UNSTATED,
         ends: [
-          { a: onPart("stool", "top"), b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: ground }),
+          { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: GROUND_TOP }),
           // The foot tips over its heel, which stays.
-          { a: ground, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } },
+          { a: GROUND_TOP, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: OPEN } },
         ],
       }),
       curved(), ...played(),
       propAct.drives({ id: "pedals", from: STAGE_START, join: { a: pedal, b: facing(ball), hold: propAct.nearly(35) }, joint: ["piano", "damperPedalHinge"], arrives: 0.5, values: [[TRAVEL, 0.2], [TRAVEL, 1.7], [0, 0.2]], lasts: 0.05 }),
-      propAct.passes("the foot comes back", at("pedals/end"), [propAct.comes(ball, { type: "held", frame: ball, at: STAGE_START }, 0.4)]),
+      propAct.passes("the foot comes back", at("pedals/end"), [propAct.comes(ball, held(ball, STAGE_START), 0.4)]),
     ],
   });
 }
@@ -92,13 +94,9 @@ function plucked(): IStagedCase {
     things: () => [placeModel({ declaration: AutoMovieArchetypeHarp.create({ location: here(), id: "harp", ...AutoMovieArchetypeHarp.REFERENCE }), at: { x: -0.12, y: 0, z: 0.2 }, fixed: true })],
     does: () => [
       curved(), AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, voices: [first!, ...others], supports: [], stance: UNSTATED }),
-      ...NOTES.map(({ pitch, digit }) => promised(`the ${digit} is off its string`, here(), at(`plays/way/${digit}/end`, 0.15), { type: "distance", from: onPart("harp", `string${pitch}`), to: onPart("a", `right${digit}Pad`) }, { least: 0.004 })),
+      ...NOTES.map(({ pitch, digit }) => seen.apart(`right${digit}Pad`, onPart("harp", `string${pitch}`), at(`plays/way/${digit}/end`, 0.15), { least: 0.004 })),
     ],
   }));
-}
-
-function stool(): ReturnType<typeof placeBox> {
-  return placeBox({ id: "stool", half: { x: 0.18, y: seated.HEIGHT / 2, z: 0.18 }, mass: null, at: { x: 0, y: seated.HEIGHT / 2, z: 0 } });
 }
 
 /** An upright piano whose keyboard looks at whoever faces +Z. */

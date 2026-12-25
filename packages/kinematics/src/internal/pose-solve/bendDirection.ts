@@ -1,11 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigBend, IAutoMovieVector3 } from "@automovie/interface";
-
-/** Squared metres below which a measured place counts alone. */
-const AT_ROW: number = 1e-18;
-
-/** Length below which a direction is none, of unit vectors. */
-const NO_DIRECTION: number = 1e-6;
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigBend,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The direction in the world in which a rule wants the named joint of a chain.
@@ -18,7 +19,12 @@ const NO_DIRECTION: number = 1e-6;
  * @param place The held end in the axes of that link, metres.
  * @param travel Velocity of the body in the world, or `null` while it stands.
  */
-export function bendDirection(rule: IAutoMovieRigBend, rotation: IAutoMovieQuaternion, place: IAutoMovieVector3, travel: IAutoMovieVector3 | null): IAutoMovieVector3 {
+export function bendDirection(
+  rule: IAutoMovieRigBend,
+  rotation: IAutoMovieQuaternion,
+  place: IAutoMovieVector3,
+  travel: IAutoMovieVector3 | null,
+): IAutoMovieVector3 {
   const { add, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { rotateVector } = AutoMovieGeometryQuaternion;
   if (rule.type === "table") {
@@ -39,7 +45,16 @@ export function bendDirection(rule: IAutoMovieRigBend, rotation: IAutoMovieQuate
   const wide: number = length(across);
   if (wide < NO_DIRECTION * length(travel)) return stated;
   const normal: IAutoMovieVector3 = scale(across, 1 / wide);
-  const laid: IAutoMovieVector3 = subtract(stated, scale(normal, dot(normal, stated)));
+  const laid: IAutoMovieVector3 = subtract(
+    stated,
+    scale(normal, dot(normal, stated)),
+  );
   const size: number = length(laid);
   return size < NO_DIRECTION ? stated : scale(laid, 1 / size);
 }
+
+/** Squared metres below which a measured place counts alone. */
+const AT_ROW: number = 1e-18;
+
+/** Length below which a direction is none, of unit vectors. */
+const NO_DIRECTION: number = 1e-6;

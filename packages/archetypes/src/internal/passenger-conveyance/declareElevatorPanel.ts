@@ -11,15 +11,13 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareElevatorButton } from "./declareElevatorButton";
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * The riders' own buttons on the inner face of the `+X` front return: one button in
  * its own length of plate, repeated upward for each floor.
  */
 export function declareElevatorPanel(
   panel: AutoMovieArchetypeElevator.IPanel,
+  colors: Readonly<Record<AutoMovieArchetypeElevator.Colored, string>>,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -36,6 +34,7 @@ export function declareElevatorPanel(
     depth: quantity("panelPlate"),
     button,
     travel,
+    colors,
   });
   return {
     parts,
@@ -56,3 +55,6 @@ export function declareElevatorPanel(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

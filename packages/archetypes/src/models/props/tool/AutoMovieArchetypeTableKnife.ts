@@ -1,6 +1,8 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { TABLE_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/TABLE_KNIFE_COLORS";
 import { createTableKnifeArchetype } from "../../../internal/hand-tool-geometry/createTableKnifeArchetype";
 
 /**
@@ -25,7 +27,6 @@ export namespace AutoMovieArchetypeTableKnife {
     return createTableKnifeArchetype(params, seed);
   }
 
-  /* The authorable settings, contacts and dimensions of {@link AutoMovieArchetypeTableKnife}. */
   /**
    * The precision handle `grip`, the middle `face` of the positive-Z edge and its
    * `tip`, where the straight edge ends and curves round to the back.
@@ -46,5 +47,20 @@ export namespace AutoMovieArchetypeTableKnife {
     | "length"
     | "mass";
 
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "knife" }>, "kind">;
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade.
+   * - `handle`: the handle.
+   */
+  export type Colored = "blade" | "handle";
+
+  /** The authored colors of a table knife whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TABLE_KNIFE_COLORS;
+
+  /** The scene id, the dimensions to fix, the forms and the colors. */
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "knife" }>, "kind"> & {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
 }

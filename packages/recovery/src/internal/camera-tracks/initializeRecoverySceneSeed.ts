@@ -32,12 +32,16 @@ export function initializeRecoverySceneSeed(
   const [reference, partner] = views;
   const seedKeys: Set<string> = new Set();
   for (const track of tracks) {
-    function observe(view: number): IAutoMovieRecoveryMapObservation | undefined {
+    function observe(
+      view: number,
+    ): IAutoMovieRecoveryMapObservation | undefined {
       return track.observations.find(
         ({ viewIndex }: IAutoMovieRecoveryMapObservation): boolean => viewIndex === view,
       );
     }
-    const first: IAutoMovieRecoveryMapObservation | undefined = observe(reference),
+    const first: IAutoMovieRecoveryMapObservation | undefined = observe(
+      reference,
+    ),
       second: IAutoMovieRecoveryMapObservation | undefined = observe(partner);
     if (first && second)
       seedKeys.add(`${first.featureIndex}:${second.featureIndex}`);
@@ -46,10 +50,13 @@ export function initializeRecoverySceneSeed(
     ({ first, second }: IAutoMovieRecoveryTrackPair): boolean =>
       (first === reference && second === partner) || (first === partner && second === reference),
   );
-  if (!pair) throw new Error("camera-scene: the matches of the seed views are required");
+  if (!pair)
+    throw new Error("camera-scene: the matches of the seed views are required");
   // Each direction names its query feature first, so a turned pair only swaps them.
   const [forward, reverse] =
-    pair.first === reference ? [pair.forward, pair.reverse] : [pair.reverse, pair.forward];
+    pair.first === reference
+      ? [pair.forward, pair.reverse]
+      : [pair.reverse, pair.forward];
   const reverseKeys: Set<string> = new Set(
     reverse.map(
       (match: (typeof reverse)[number]): string =>

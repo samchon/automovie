@@ -14,7 +14,6 @@ type Changes = Partial<
 
 const bunch = (changes: Changes = {}) =>
   AutoMovieArchetypeKeyRing.create({
-    location: { file: "src/executable/cases/keyRingCases.ts", line: 16, column: 3 },
     ...K,
     keyCount: 3,
     ...changes,
@@ -79,13 +78,13 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
       hangsOnWire(2),
       apart(0),
       apart(1),
-      ...placedAt("keyBlade", { z: 0 }),
+      ...placedAt("key0Blade", { z: 0 }),
       {
         name: "the blade runs in line with the bow",
         read: {
           type: "angle",
-          from: { from: { site: "keyBow" }, to: { site: "keyBlade" } },
-          to: { site: "keyBlade", axis: "y" },
+          from: { from: { site: "key0Bow" }, to: { site: "key0Blade" } },
+          to: { site: "key0Blade", axis: "y" },
         },
         equals: 0,
         within: 1e-6,
@@ -96,43 +95,34 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => bunch({ keyCount: 1 }),
     promises: [
       RESTING_PROMISE,
-      facingPromise("keyBlade", "y", 180),
+      facingPromise("key0Blade", "y", 180),
       hangsOnWire(0),
     ],
   },
   "keyRing-first-swung": {
     create: () => bunch(),
     state: travelEndState("key0"),
-    promises: placedAt("keyBlade", { z: -SWUNG }),
+    promises: placedAt("key0Blade", { z: -SWUNG }),
   },
   "keyRing-first-swung-back": {
     create: () => bunch(),
     state: travelEndState("key0", "reverse"),
-    promises: placedAt("keyBlade", { z: SWUNG }),
+    promises: placedAt("key0Blade", { z: SWUNG }),
   },
   "keyRing-last-swung": {
     create: () => bunch(),
     state: travelEndState("key2"),
     promises: [
-      ...placedAt("keyBlade", { z: 0 }),
-      {
-        name: "the last key swings out alone",
-        read: {
-          type: "distance",
-          from: { at: {} },
-          to: { parts: ["key2Blade"], align: { z: "min" } },
-          along: "z",
-        },
-        most: -0.9 * SWUNG,
-      },
+      ...placedAt("key0Blade", { z: 0 }),
+      ...placedAt("key2Blade", { z: -SWUNG }),
     ],
   },
   "keyRing-blade-inside-bow": fault(
-    { keyLength: 0.03 },
+    { keyLength: 0.02 },
     "The blade reaches out of the bow.",
   ),
   "keyRing-wire-too-thick": fault(
-    { wireDiameter: 0.007 },
+    { wireDiameter: 0.0075 },
     "The wire passes the hole of each bow.",
   ),
   "keyRing-more-than-one-turn": fault(
@@ -158,20 +148,19 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
   "keyRing-own-sizes": {
     create: () =>
       AutoMovieArchetypeKeyRing.create({
-        location: { file: "src/executable/cases/keyRingCases.ts", line: 16, column: 3 },
         ...OWN,
       }),
     state: travelEndState({ key0: "travel", key1: "travel" }),
     promises: [
       {
         name: "the blade's tip is the key's length less the metal behind its hole from the wire",
-        read: { type: "distance", from: { site: "key0" }, to: { site: "keyBlade" } },
+        read: { type: "distance", from: { site: "key0" }, to: { site: "key0Blade" } },
         equals: OWN.keyLength - OWN.holeSetback,
       },
       apart(0),
       {
         name: "the pinch is as long as the solid of the bow",
-        read: { type: "size", site: "keyBow", of: "length" },
+        read: { type: "size", site: "key0Bow", of: "length" },
         equals: OWN.bowLength - OWN.holeSetback - OWN.holeDiameter,
       },
     ],

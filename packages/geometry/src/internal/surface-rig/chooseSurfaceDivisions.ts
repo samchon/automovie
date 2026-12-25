@@ -1,5 +1,9 @@
-import type { IAutoMovieSubdivisionParameter, IAutoMovieSurfaceCage } from "@automovie/interface";
+import type {
+  IAutoMovieSubdivisionParameter,
+  IAutoMovieSurfaceCage,
+} from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISurfaceDivisions } from "./ISurfaceDivisions";
 import { locateSurfaceCoordinate } from "./locateSurfaceCoordinate";
 
@@ -30,11 +34,15 @@ export function chooseSurfaceDivisions(
   while (distance > deviation) {
     const next: number = Math.max(
       divisions + 1,
-      Math.min(2 * divisions, Math.ceil(divisions * Math.sqrt(distance / deviation))),
+      Math.min(
+        2 * divisions,
+        Math.ceil(divisions * Math.sqrt(distance / deviation)),
+      ),
     );
     const found: number = measure(sample(next), sample(2 * next));
     // A smooth part comes four times as near and a crease beside the grid twice.
-    if (next === 2 * divisions && found >= distance) return { divisions, missed: distance };
+    if (next === 2 * divisions && found >= distance)
+      return { divisions, missed: distance };
     divisions = next;
     distance = found;
   }
@@ -42,7 +50,10 @@ export function chooseSurfaceDivisions(
 }
 
 /** Largest distance between the points of a finer cage and a coarser one's faces at the same coordinates. */
-function measure(coarse: IAutoMovieSurfaceCage, fine: IAutoMovieSurfaceCage): number {
+function measure(
+  coarse: IAutoMovieSurfaceCage,
+  fine: IAutoMovieSurfaceCage,
+): number {
   let largest: number = 0;
   fine.cage.faces.forEach((vertices, face) => {
     vertices.forEach((vertex, k) => {
@@ -54,7 +65,7 @@ function measure(coarse: IAutoMovieSurfaceCage, fine: IAutoMovieSurfaceCage): nu
           (sum, corner, i) => sum + weights[i]! * coarse.targets[3 * corner + axis]!,
           -fine.targets[3 * vertex + axis]!,
         );
-      largest = Math.max(largest, Math.hypot(gap(0), gap(1), gap(2)));
+      largest = Math.max(largest, hypotBinary64(gap(0), gap(1), gap(2)));
     });
   });
   return (4 / 3) * largest;

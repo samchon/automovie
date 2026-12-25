@@ -4,7 +4,6 @@ import type { IAutoMovieRig } from "@automovie/interface";
 export const BALL_AND_SLIDE_RIG: IAutoMovieRig = {
   type: "rig",
   id: "lamp",
-  location: { file: "rigs.ts", line: 5, column: 1 },
   links: [
     {
       id: "rail", solids: [],

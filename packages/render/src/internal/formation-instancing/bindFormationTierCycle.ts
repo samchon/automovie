@@ -1,8 +1,8 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderFormationCycle } from "../../scene/formation/AutoMovieRenderFormationCycle";
+import type { AutoMovieRenderFormationClip } from "../../scene/formation/AutoMovieRenderFormationClip";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import { bindFormationCycle } from "./bindFormationCycle";
+import { bindFormationClip } from "./bindFormationClip";
 import { selectFormationShadowPalette } from "./selectFormationShadowPalette";
 
 /**
@@ -17,8 +17,8 @@ export function bindFormationTierCycle(
   representation: IFormationTierRepresentation,
 ): void {
   if (representation.cycle !== null)
-    bindFormationCycle(mesh, representation.cycle);
-  const shadows: AutoMovieRenderFormationCycle.IShadowMaterials | null =
+    bindFormationClip(mesh, representation.cycle);
+  const shadows: AutoMovieRenderFormationClip.IShadowMaterials | null =
     representation.shadows;
   if (shadows === null) return;
   mesh.customDepthMaterial = shadows.depth;

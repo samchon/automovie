@@ -6,6 +6,7 @@ import type {
 import type * as THREE from "three";
 
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
 
@@ -38,6 +39,9 @@ export interface IBuildSurfaceGraphicKeyProps {
   /** The drawn surface under the face; absent, the face is a plane of its own. */
   relief?: readonly ISurfaceOutlineCell[];
 
+  /** Receives each layer's geometry that lies on the `relief`. */
+  sheets?: ISurfaceGraphicSheet[];
+
   /**
    * The decoded texture for an image layer's asset. Undefined leaves the layer out.
    */
@@ -47,6 +51,12 @@ export interface IBuildSurfaceGraphicKeyProps {
    * The decoded font for a text layer's explicit font id.
    */
   font: (id: string) => IAutoMovieFont | undefined;
+
+  /**
+   * Family name by font id of each shot font that the browser holds, for a text
+   * whose letters it has to shape. Absent, it holds none.
+   */
+  families?: ReadonlyMap<string, string>;
 
   /**
    * The colour texture of a feed layer's own render target.
@@ -59,7 +69,7 @@ export interface IBuildSurfaceGraphicKeyProps {
   feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
 
   /**
-   * Receives every geometry, material and system-font texture made.
+   * Receives every geometry, material and text picture made.
    */
   owned: ISurfaceGraphicResource[];
 }

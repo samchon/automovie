@@ -1,0 +1,75 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
+import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
+import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
+
+/**
+ * What a four-legged animal touches the world with:
+ *
+ * - Each limb's sole, under the limb's id: the lowest point of the digit's flat
+ *   end, placed by the limb from its shoulder blade or femur down. The cannon
+ *   folds forward at the carpus and backward at the tarsus.
+ * - `haunches`: the first point of the hindquarters to reach the floor when the
+ *   animal turns back about its planted forelegs' roots. Packard and Alvarez's
+ *   Canid Ethogram defines a sit by that contact.
+ * - `muzzle`: the end of the nose.
+ */
+export function declareQuadrupedContacts(
+  body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,
+  headRadius: IAutoMovieModelDeclaration.IBind<number, string>,
+): readonly ILeggedContact<string>[] {
+  return [
+    ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
+      (limb: AutoMovieArchetypeQuadrupedBody.Limb): ILeggedContact<string> => {
+        const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
+        const { end, blade, folds } = QUADRUPED_LIMB_PLACES[limb];
+        const chain = body.chains?.[end];
+        const slope: number =
+          chain === undefined
+            ? body.stance[end]![3]
+            : chain.offsets[3].ahead;
+        return {
+          id: limb,
+          at: {
+            ...soleQuadrupedLimb(bones[3], slope),
+            axes: "model",
+            facing: {
+              out: { x: 0, y: -1, z: 0 },
+              along: { x: -1, y: 0, z: 0 },
+            },
+          },
+          chain: blade === null ? bones : [blade, ...bones],
+          fold: { joint: bones[2], direction: folds },
+        };
+      },
+    ),
+    {
+      id: "haunches",
+      optional: true,
+      at: {
+        part: "hindquarters",
+        touch: {
+          about: {
+            part: QUADRUPED_LIMB_PLACES.leftFore.blade,
+            align: { y: "min" },
+            axes: "model",
+            turn: { y: 180 },
+          },
+          most: 90,
+        },
+      },
+      chain: [],
+    },
+    {
+      id: "muzzle",
+      at: {
+        part: "head",
+        align: { y: "max" },
+        reach: { y: headRadius },
+      },
+      chain: ["neck", "head"],
+    },
+  ];
+}

@@ -2,24 +2,27 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { CHOPSTICKS_COLORS } from "./CHOPSTICKS_COLORS";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
 type Dimension = AutoMovieArchetypeChopsticks.Dimension;
 type Kind = AutoMovieArchetypeChopsticks.Kind;
 
-const WOOD: string = "#a0743c";
-
-/** What both kinds have; only a pair opens. */
+/** What every kind has; only two sticks open. */
 const STICK = ["length", "diameter", "hold", "gripLength", "mass"] as const;
-const KINDS: Readonly<Record<Kind, readonly Dimension[]>> = {
-  pair: [...STICK, "spread"],
-  single: STICK,
+const KINDS: Readonly<
+  Record<
+    Kind,
+    Readonly<{ name: string; sticks: 1 | 2; sizes: readonly Dimension[] }>
+  >
+> = {
+  pair: { name: "chopsticks", sticks: 2, sizes: [...STICK, "spread"] },
+  single: { name: "chopstick", sticks: 1, sizes: STICK },
 };
 
 /**
@@ -33,12 +36,15 @@ export function createChopsticksArchetype(
   params: AutoMovieArchetypeChopsticks.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeChopsticks.Affordance, Dimension> {
   const { spread: opening, mass, ...stick } = CHOPSTICKS_SIZE;
+  const colors = { ...CHOPSTICKS_COLORS, ...params.colors };
   const kind: Kind = params.kind ?? "pair";
-  const pair: boolean = kind === "pair";
+  const { name, sticks } = KINDS[kind];
+  const pair: boolean = sticks > 1;
   const fixed: Partial<Record<Dimension, number>> = {
     ...stick,
-    // One stick weighs half the pair.
-    ...(pair ? { spread: opening, mass } : { mass: 0.5 * mass }),
+    // The estimated mass is that of two sticks.
+    mass: (sticks / 2) * mass,
+    ...(pair ? { spread: opening } : {}),
     ...params.fixed,
   };
   const length = quantity<Dimension>("length");
@@ -55,7 +61,7 @@ export function createChopsticksArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "chopsticks",
-    name: pair ? "chopsticks" : "chopstick",
+    name,
     draw: authoredKindDraw<Dimension, Kind>(
       "chopsticks",
       {
@@ -66,7 +72,7 @@ export function createChopsticksArchetype(
         spread: "degrees",
         mass: "kg",
       },
-      KINDS,
+      { pair: KINDS.pair.sizes, single: KINDS.single.sizes },
       kind,
       fixed,
       undefined,
@@ -85,7 +91,7 @@ export function createChopsticksArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(fixed, { hold: scaled<Dimension>(1 / 3, length) }),
+      { hold: scaled<Dimension>(1 / 3, length) },
     ),
     parts: [
       {
@@ -96,14 +102,14 @@ export function createChopsticksArchetype(
           from: { part: null, offset: { y: axis } },
           to: { part: null, offset: { y: axis, z: length } },
         },
-        color: WOOD,
+        color: colors.sticks,
       },
       ...(pair
         ? [
             {
               id: "upper",
               shape: { type: "cylinder", radius, height: length },
-              color: WOOD,
+              color: colors.sticks,
             } as const,
           ]
         : []),
@@ -126,8 +132,8 @@ export function createChopsticksArchetype(
           },
         ]
       : [],
-    // @todo Waits for the engine to hold two props in one hand. Then a hand
-    //   takes two single sticks, and the thumb's hold is this hinge.
+    // A pair is one thing in the hand, whose upper stick turns where the thumb
+    // holds it.
     joints: pair
       ? [
           {
@@ -147,14 +153,12 @@ export function createChopsticksArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: sum<Dimension>(axis, radius), z: hold },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: scaled<Dimension>(pair ? 3 : 1, diameter),
         length: gripLength,
       },
@@ -165,7 +169,6 @@ export function createChopsticksArchetype(
               // the front of the grip span, on its side away from the lower stick, so
               // rotating the pinch hinge moves it along a non-zero lever arc.
               id: "index",
-              kind: "surface",
               at: {
                 part: "upper",
                 align: { x: "max" },
@@ -177,7 +180,6 @@ export function createChopsticksArchetype(
         : []),
       {
         id: "tips",
-        kind: "socket",
         at: {
           part: null,
           offset: { x: pair ? radius : 0, y: axis, z: tip },

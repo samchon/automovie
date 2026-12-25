@@ -3,26 +3,26 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
-import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
-import { BOAT_RECIPE_SIZES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_SIZES";
 import { BOAT_RECIPE_LAUNCH } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
-import { BOAT_RECIPE_LOCK } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
-import { BOAT_RECIPE_RAIL } from "../../../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
 import { BOAT_RECIPE_ROWBOAT } from "../../../internal/watercraft-geometry/BOAT_RECIPE_ROWBOAT";
-import { BOAT_RECIPE_THWART } from "../../../internal/watercraft-geometry/BOAT_RECIPE_THWART";
-import { BOAT_RECIPE_TRANSOM } from "../../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
+import { BOAT_RECIPE_SIZES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_SIZES";
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
+import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
+import type { IBoatForm } from "../../../internal/watercraft-geometry/IBoatForm";
+import { BOAT_COLORS } from "../../../internal/watercraft-geometry/BOAT_COLORS";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** The canonical producer and authoring contract for boats. */
+/** Declares any open boat by its kind. */
 export namespace AutoMovieArchetypeBoat {
   /**
    * Build the selected open boat and its named contacts.
@@ -32,8 +32,7 @@ export namespace AutoMovieArchetypeBoat {
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has two
    * oars and a launch one a side at every thwart, each in a horned lock that
-   * turns, lets the oar lift and lets its blade feather. The compiled model's
-   * `runningGear` product gives the hull, its rowers and their oars.
+   * turns, lets the oar lift and lets its blade feather.
    *
    * The hull is simplified to upright sides over a flat bottom, parallel
    * amidships and straight to both ends. A canoe's sides rise to its end posts.
@@ -42,7 +41,7 @@ export namespace AutoMovieArchetypeBoat {
    *   applicable catalogue choices and fixed dimensions.
    * @param seed Chooses omitted catalogue values and draws dimensions.
    *   Without a seed, a value left free is reported.
-   * @returns The boat model declaration including its running gear.
+   * @returns The boat model declaration with its oars.
    */
   export function create(
     params: AutoMovieArchetypeBoat.IParams,
@@ -96,24 +95,28 @@ export namespace AutoMovieArchetypeBoat {
   export type Kind = "rowboat" | "canoe" | "launch";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rowboat: true, canoe: true, launch: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    rowboat: true,
+    canoe: true,
+    launch: true,
+  });
 
-  /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
-  export const RAIL: number = BOAT_RECIPE_RAIL;
+  /** Estimated width of the gunwale's rail where a boarding hand takes it, metres. */
+  export const RAIL: number = BOAT_REFERENCE.rowboat.rail!;
 
-  /** Authored depth of a thwart fore and aft, metres. */
-  export const THWART: number = BOAT_RECIPE_THWART;
+  /** Estimated depth of a thwart fore and aft, metres. */
+  export const THWART: number = BOAT_REFERENCE.rowboat.thwartDepth!;
 
-  /** Authored width of a transom as a share of the beam. */
-  export const TRANSOM: number = BOAT_RECIPE_TRANSOM;
+  /** Estimated width of a transom as a share of the beam. */
+  export const TRANSOM: number = BOAT_REFERENCE.rowboat.transomWidth!;
 
-  /** Authored construction sizes of the hulls. */
+  /** Estimated construction sizes of the hulls. */
   export const SIZES: Readonly<ISizes> = BOAT_RECIPE_SIZES;
 
-  /** Authored height of the oar's pivot above the gunwale, metres. */
-  export const LOCK: number = BOAT_RECIPE_LOCK;
+  /** Estimated height of the oar's pivot above the gunwale, metres. */
+  export const LOCK: number = BOAT_REFERENCE.rowboat.lock!;
 
-  /** Authored places of a rowboat's seats; its oarlocks stand amidships. */
+  /** Estimated places of a rowboat's seats; its oarlocks stand amidships. */
   export const ROWBOAT: Readonly<IRowboat> = BOAT_RECIPE_ROWBOAT;
 
   /** Places of a canoe's seats. */
@@ -225,6 +228,8 @@ export namespace AutoMovieArchetypeBoat {
    * - `oarInboard`, `oarLength`: an oar from its pivot to the handle's end, and
    *   over all.
    * - `loom`, `gripDiameter`, `gripLength`, `bladeThickness`: an oar's own sizes.
+   * - `lockBar`: the diameter of its lock's horns, which stand clear of the loom by
+   *   half as much, and `lockShank` that of the shank on which it turns.
    * - `oarSweep`: how far an oar turns in its lock to either side of square,
    *   degrees.
    * - `bladeClear`: how high the lifted blade's lower edge stands over the water.
@@ -265,6 +270,8 @@ export namespace AutoMovieArchetypeBoat {
     | "oarInboard"
     | "oarLength"
     | "loom"
+    | "lockBar"
+    | "lockShank"
     | "gripDiameter"
     | "gripLength"
     | "bladeThickness"
@@ -291,38 +298,69 @@ export namespace AutoMovieArchetypeBoat {
    * - `prospector16`, `discovery169`, `spiritII`, `minnesotaII`: the canoes'
    *   Prospector 16, Discovery 169, Spirit II and Minnesota II.
    */
-  export type Model =
-    | "thamesSkiff"
-    | "whitehallSkiff"
-    | "whitehall17"
-    | "prospector16"
-    | "discovery169"
-    | "spiritII"
-    | "minnesotaII";
+  export type Model = keyof typeof BOAT_MODELS.rowboat | keyof typeof BOAT_MODELS.canoe;
 
   /** A canoe's layups, each with its own read mass. */
-  export type Layup =
-    | "fiberglass"
-    | "tuffStuff"
-    | "tuffStuffExpedition"
-    | "aramidLite"
-    | "blueSteel"
-    | "polyethylene"
-    | "flexCore"
-    | "aramidUltraLight"
-    | "superLite"
-    | "intekPolyester"
-    | "intekCarbon"
-    | "intek";
+  export type Layup = {
+    [K in keyof typeof BOAT_MODELS.canoe]: keyof (typeof BOAT_MODELS.canoe)[K]["layups"];
+  }[keyof typeof BOAT_MODELS.canoe];
 
   /**
-   * The parameters: source location, the kind, its read hull and a canoe's
-   * layup, and any free dimension the kind has. A size its catalogue hull
-   * publishes is that hull's and reports another.
+   * What a boat has: its stern and how its crew moves it. Each kind is one of them, and
+   * the parts, seats and sizes of a boat follow from it.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IForm = IBoatForm;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `hull`: the painted hull.
+   * - `wood`: the rails, the floorboards and the seats.
+   * - `oar`, `blade`, `oarlock`: each oar's wood, its blade and its lock.
+   */
+  export type Colored =
+    | "hull"
+    | "wood"
+    | "oar"
+    | "blade"
+    | "oarlock";
+
+  /** The authored colors of a boat whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    BOAT_COLORS;
+
+  /** The parameters of a boat of a named kind, or of the author's own form. */
+  export type IParams = INamedParams | IOwnParams;
+
+  /** A boat of a named kind. */
+  export interface INamedParams extends ISharedParams {
+    /** Which kind. */
+    kind: Kind;
+  }
+
+  /**
+   * A boat of no named kind, such as a double-ended rowing boat, a whaleboat or a
+   * canoe with a transom. Its author states each size that no reference gives.
+   */
+  export interface IOwnParams extends ISharedParams {
+    /** Selects the author's own form. */
+    kind: "own";
+
+    /** What the boat has. */
+    form: IForm;
+
+    /** What it is called; `boat` when absent. */
+    name?: string;
+  }
+
+  /**
+   * What every boat takes: source location, a kind's read hull and a canoe's layup, and
+   * any free dimension the boat has. A size that differs from the catalogue hull's is
+   * taken with a finding.
+   */
+  export interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /**
      * Author measurements specific to one offered hull (e.g. `whitehall17`
@@ -358,8 +396,8 @@ export namespace AutoMovieArchetypeBoat {
      */
     oars?: "fitted" | "none";
 
-    /** Saved kind used to select the factory and applicable dimensions. */
-    kind: Kind;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `boat` when absent. */
     id?: string;
@@ -367,11 +405,11 @@ export namespace AutoMovieArchetypeBoat {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = BOAT_BANDS;
 
   /**
-   * The authored size of each part whose maker publishes none, by kind. Any
+   * The estimated size of each part whose maker publishes none, by kind. Any
    * positive value may be stated in its place, `lockStep` may be zero, and
    * `thwarts` is a whole number.
    */
@@ -426,9 +464,6 @@ export namespace AutoMovieArchetypeBoat {
     /** The bottom board's thickness, metres. */
     bottom: number;
 
-    /** The share of the length over which the sides run parallel amidships. */
-    middle: number;
-
     /** The floorboards' shares of the beam and length and their thickness. */
     floor: Readonly<ISizesFloor>;
 
@@ -450,4 +485,7 @@ export namespace AutoMovieArchetypeBoat {
      */
     ledge: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -6,6 +6,7 @@ import type {
 import { encodeDrawBase64 } from "../raster-processing/encodeDrawBase64";
 import type { ILoaded } from "./ILoaded";
 import { measureDrawFlow } from "./measureDrawFlow";
+import { postDrawBytes } from "./postDrawBytes";
 
 /**
  * Measure one forward flow on the loaded page and return it: as Base64 in the
@@ -21,20 +22,6 @@ export async function sendDrawFlow(
   const { width, height }: IAutoMovieDrawFlowCall = call;
   if (endpoint === undefined)
     return { width, height, pixels: encodeDrawBase64(bytes) };
-  const response: Response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/octet-stream" },
-    body: new Blob([
-      new Uint8Array<ArrayBuffer>(
-        bytes.buffer as ArrayBuffer,
-        bytes.byteOffset,
-        bytes.byteLength,
-      ),
-    ]),
-  });
-  if (!response.ok)
-    throw new Error(
-      `Binary flow transport POST to ${endpoint} failed with HTTP ${response.status}`,
-    );
+  await postDrawBytes(endpoint, bytes);
   return { width, height, pixels: "" };
 }

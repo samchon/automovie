@@ -11,7 +11,11 @@ import {
   extractRecoveryMeshSections,
 } from "../internal/section-connectivity/extractRecoveryMeshSections";
 
-/** Automatic section extraction and source-independent cubic publication. */
+/**
+ * Automatic section extraction and source-independent cubic publication.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryMeshSections {
   /**
    * Extract automatically placed sections from one registered mesh in

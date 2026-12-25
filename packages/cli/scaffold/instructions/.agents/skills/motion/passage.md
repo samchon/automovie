@@ -1,5 +1,7 @@
 # Stage a passage
 
+A simple animation is enough. First declare a path, a cycle, a constraint or a base motion with the target laid on it. Ask for a calculation, such as a [simulation](#physical-response), only where none of these can show the picture.
+
 ## Stage the beat
 
 <!-- @reference Production director, first programming assignment. Story planning, performance study. -->
@@ -19,9 +21,9 @@ Through a handover, something must hold the object at every moment. Two hands th
 
 ## Compose the passage
 
-<!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionSocial, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
+<!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionGrappling, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
 
-`src/examples/` holds complete beats, each a staging: the people and things, and the acts between them. Copy the nearest one, with the helpers it imports, into its scene under the [source layout](../development/source-layout.md#scenes-and-films). A `@todo` marks a place that waits for the compiler and says what then replaces it. Delete the folder before delivery if nothing imports it.
+`src/examples/` holds complete beats, each a staging: the people and things, and the acts between them. Copy the nearest one, with the helpers it imports, into its scene under the [source layout](../development/source-layout.md#scenes-and-films). Delete the folder before delivery if nothing imports it.
 
 | File | Shows |
 | --- | --- |
@@ -45,10 +47,18 @@ Put every performer and prop of the passage in one staging, and compile it with 
 
 ### Findings
 
-A compilation returns its motion beside its findings. When a beat misses its target or limit, write the finding out with `findingReport.ts` and choose a value for the scene, inside the reported range if there is one. If that value misses too, [report the failure](custom-actions.md#missing-capability).
+A compilation returns its motion beside its findings. When a beat misses its target or limit, write the finding out with `AutoMovieCompiler.describe(finding)` and choose a value for the scene, inside the reported range if there is one. If that value misses too, [report the failure](custom-actions.md#missing-capability).
 
 ## Physical response
 
-<!-- @reference Installed motion simulation window contract. -->
+<!-- @reference `IAutoMovieStagingBody.simulates` in `@automovie/interface`. -->
 
-Author the path of a known result. Request simulation only when the result depends on a physical response, such as a fall, and play the returned performance through both of its boundaries.
+Take the first of these that shows the response the beat needs:
+
+1. the lag with which a loose part, such as hair or a hem, follows its body by itself
+2. an installed act or effect
+3. a path or a cycle, such as a wing beat along a path or a swaying branch
+4. a constraint, such as a hand that stays on a moving rail
+5. a simulation of only the affected loose parts, by their ids in `simulates` of their body
+
+Play a simulated part through the whole time its body exists.

@@ -1,16 +1,16 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { ROWING_MACHINE_BANDS } from "../../internal/training-apparatus/ROWING_MACHINE_BANDS";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the rowing machine archetype from its recipe. */
+/** A rowing machine or ergometer with a sliding seat and a handle on a chain. */
 export namespace AutoMovieArchetypeRowingMachine {
   /**
    * A rowing machine (an ergometer): a monorail with a sliding seat, a flywheel
@@ -26,8 +26,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    * one is given.
    *
    * @param params The legs or a seat height and a mass, and the measured sizes.
-   * @param seed The seed that draws the legs when they are not given and still
-   *   have something to give. Without a seed such legs are reported.
+   * @param seed The seed that draws the legs when they are not given.
    * @returns The admitted model or the independent authored input findings.
    */
   export function create(
@@ -66,7 +65,8 @@ export namespace AutoMovieArchetypeRowingMachine {
    * - `handleRise`, `handleInset`: the handle at rest above the rail and behind the front.
    * - `plateInset`, `plateGap`: the foot plates behind the front and apart.
    * - `chain`: the chain's diameter.
-   * - `fanDiameter`, `fanThickness`: the fan's.
+   * - `fanDiameter`, `fanThickness`, `fanOpening`, `fanStay`: the fan's, as `IFan` names
+   *   them.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -97,7 +97,9 @@ export namespace AutoMovieArchetypeRowingMachine {
     | "mass"
     | "chain"
     | "fanDiameter"
-    | "fanThickness";
+    | "fanThickness"
+    | "fanOpening"
+    | "fanStay";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -118,30 +120,77 @@ export namespace AutoMovieArchetypeRowingMachine {
   > = ROWING_MACHINE_LEGS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `rail`: the rail and its feet.
+   * - `housing`, `fan`: round the flywheel, and what turns in it.
+   * - `metal`: the fan's axle and stays, and the plates of the feet.
+   * - `seat`, `handle`, `chain`: each its own.
+   */
+  export type Colored = "rail" | "seat" | "housing" | "fan" | "metal" | "handle" | "chain";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.rowingMachine;
+
+  /**
    * The parameters: the measured assembly, and what Concept2's machine gives
    * where the author states nothing: `length`, `width`, and by its legs
    * `seatHeight` and `mass`.
    */
   export interface IParams
     extends Record<
-        Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness">, number
+        Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness" | "fanOpening" | "fanStay">, number
       >,
       Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /**
-     * Concept2's legs, which give a seat height and a mass the author leaves out;
-     * drawn from the seed when absent.
+     * Concept2's legs, which give a seat height and a mass the author leaves out, or a
+     * `specimen`'s, whose author states both; drawn from the seed when absent.
      */
-    legs?: Legs;
+    legs?: Legs | "specimen";
 
     /** The fan that turns in the housing, metres; the housing is closed when absent. */
-    fan?: { diameter: number; thickness: number };
+    fan?: IFan;
 
     /** The model's id, unique in a scene; `rowingMachine` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = ROWING_MACHINE_BANDS;
+  /** A fan on an axle between two stays in the housing's opening, metres. */
+  export interface IFan {
+    /** Across the fan. */
+    diameter: number;
 
+    /** Along its axle. */
+    thickness: number;
+
+    /**
+     * Diameter of the housing's opening round it; midway between the fan and
+     * the housing's nearest side when absent, an estimated share.
+     */
+    opening?: number;
+
+    /**
+     * Radius of the axle and of either stay; a quarter of the room on each side
+     * of the fan when absent, an estimated share.
+     */
+    stay?: number;
+  }
+
+  /** Every size is stated or the reference machine's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    legs: kindsOf<Legs>({
+      standard: true,
+      tall: true,
+    }),
+  } as const;
 }

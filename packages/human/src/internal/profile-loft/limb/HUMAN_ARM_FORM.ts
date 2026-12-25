@@ -3,53 +3,53 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 /**
  * Arm from the breastbone to the wrist round the clavicle, the humerus and the forearm.
  *
- * ESTIMATE: the places are those of the named muscles and bones. The shares
- * were fitted to the skin of one woman and stand for every adult until more
- * bodies are fitted.
+ * Each row is one named bone, muscle, pad of fat or fold, and its height a share
+ * of the size of that tissue. ESTIMATE: the places start from anatomy and were
+ * fitted, inside the range of each bone or muscle, to the skin of one woman. The
+ * layer of fat follows ultrasound and MRI of adults: women of normal weight carry
+ * 17.5 mm on the abdomen, 15.5 on the thigh and 14.5 behind the upper arm, men
+ * 12.3 and 6.3 on the first two
+ * (https://pmc.ncbi.nlm.nih.gov/articles/PMC11869708/).
  */
 export const HUMAN_ARM_FORM: IHumanLimbForm = {
   stations: [
-    { place: 0.348, girth: { axillaryArmCircumference: 0.9073 }, ratio: 2.3802, square: -0.0799, side: -0.3148, front: -0.3988 },
-    { place: 0.548, girth: { axillaryArmCircumference: 1.1938 }, ratio: 0.9435, square: 0.1426, side: 0.1886, front: -0.4841 },
-    { place: 0.815, girth: { axillaryArmCircumference: 1.8628 }, ratio: 0.6647, square: 0.0784, side: 0.3788, front: -0.0463 },
-    { place: 1.004, girth: { axillaryArmCircumference: 1.576 }, ratio: 0.5082, square: 0.2335, side: 0.0019, front: -0.0361 },
-    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 0.6239, square: 0.1244, side: -0.5948, front: 0.0626 },
-    { place: 1.36, girth: { axillaryArmCircumference: 0.5066, upperArmCircumference: 0.4805 }, ratio: 0.8993, square: 0.0103, side: -0.114, front: -0.0441 },
-    { place: 1.55, girth: { upperArmCircumference: 1 }, ratio: 1.031, square: -0.0212, side: 0.0431, front: -0.1215 },
-    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.1261, square: 0.0015, side: 0.0342, front: -0.3004 },
-    { place: 2.248, girth: { forearmCircumference: 1 }, ratio: 0.9998, square: -0.0296, side: 0.0823, front: -0.4082 },
-    { place: 2.95, girth: { wristCircumference: 1 }, ratio: 1.0412, square: 0.0729, side: 0.0435, front: -0.2574 },
+    { place: 0.348, girth: { axillaryArmCircumference: 0.86 }, ratio: 1.962, square: -0.1, side: -0.325, front: -0.512 },
+    { place: 0.548, girth: { axillaryArmCircumference: 1.201 }, ratio: 0.99, square: -0.048, side: 0.151, front: -0.435 },
+    { place: 0.815, girth: { axillaryArmCircumference: 1.716 }, ratio: 0.69, square: 0.054, side: 0.43, front: -0.05 },
+    { place: 1.004, girth: { axillaryArmCircumference: 1.655 }, ratio: 0.508, square: 0.14, side: 0.316, front: -0.009 },
+    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 0.828, square: -0.028, side: -0.372, front: 0.047 },
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, ratio: 0.901, square: -0.012, side: -0.092, front: 0 },
+    { place: 1.55, girth: { upperArmCircumference: 1 }, ratio: 0.858, square: -0.01, side: 0.105, front: -0.106 },
+    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 0.744, square: 0.045, side: 0.15, front: -0.647 },
+    { place: 2.248, girth: { forearmCircumference: 1 }, ratio: 0.851, square: -0.015, side: 0.097, front: -0.566, section: "forearm" },
+    { place: 2.95, girth: { wristCircumference: 1 }, ratio: 1.224, square: 0.081, side: 0.024, front: -0.199 },
   ],
   swellings: {
-    acromion: { place: 0.93, direction: 357.6, height: 0.4488, above: 0.129, below: 0.146, width: 34.9 },
-    deltoidFront: { place: 0.998, direction: 61.5, height: 0.3993, above: 0.184, below: 0.122, width: 23.6 },
-    deltoid: { place: 1.234, direction: 357.7, height: 0.3218, above: 0.113, below: 0.114, width: 73.4 },
-    deltoidBack: { place: 0.975, direction: 316.9, height: 0.3747, above: 0.366, below: 0.146, width: 18.5 },
-    pectoralFold: { place: 1.103, direction: 135.1, height: -0.0106, above: 0.128, below: 0.056, width: 31.1 },
-    armpitHollow: { place: 1.161, direction: 202, height: 0.0285, above: 0.046, below: 0.098, width: 34 },
-    latissimusFold: { place: 1.148, direction: 259.8, height: 0.2188, above: 0.218, below: 0.118, width: 42.6 },
-    triceps: { place: 1.439, direction: 331.6, height: 0.2604, above: 0.256, below: 0.691, width: 42.7 },
-    biceps: { place: 1.631, direction: 63.7, height: 0.122, above: 0.185, below: 0.165, width: 50.9 },
-    brachialis: { place: 1.877, direction: 43.8, height: 0.1634, above: 0.181, below: 0.136, width: 37.6 },
-    olecranon: { place: 1.996, direction: 294.8, height: 0.274, above: 0.197, below: 0.081, width: 36.7 },
-    medialEpicondyle: { place: 1.983, direction: 200.6, height: 0.0478, above: 0.114, below: 0.149, width: 25.8 },
-    lateralEpicondyle: { place: 1.976, direction: 358.5, height: 0.0817, above: 0.109, below: 0.103, width: 27.9 },
-    cubitalGroove: { place: 2.019, direction: 255.9, height: -0.2066, above: 0.078, below: 0.07, width: 21.4 },
-    olecranonHollow: { place: 2.022, direction: 306, height: -0.0502, above: 0.055, below: 0.044, width: 12.2 },
-    bicepsTendon: { place: 2.08, direction: 90, height: 0.2591, above: 0.124, below: 0.18, width: 36.6 },
-    elbowHollow: { place: 2.048, direction: 87.1, height: -0.8776, above: 0.181, below: 0.209, width: 57.1 },
-    brachioradialis: { place: 2.173, direction: 44.2, height: 0.2227, above: 0.117, below: 0.278, width: 53.5 },
-    extensors: { place: 2.124, direction: 324.6, height: 0.2202, above: 0.104, below: 0.404, width: 40.8 },
-    flexors: { place: 2.148, direction: 126.2, height: 0.4505, above: 0.149, below: 0.507, width: 53.9 },
-    flexorUlnaris: { place: 2.244, direction: 232.9, height: 0.0659, above: 0.1, below: 0.328, width: 35.4 },
-    ulnarCrest: { place: 2.038, direction: 262.7, height: 0.2979, above: 0.089, below: 0.136, width: 30.3 },
-    extensorBorder: { place: 2.733, direction: 293.6, height: 0.1277, above: 0.43, below: 0.197, width: 38.8 },
-    wristTendons: { place: 2.905, direction: 102.3, height: 0.3955, above: 0.27, below: 0.093, width: 36.3 },
-    ulnarStyloid: { place: 2.925, direction: 236.9, height: 0.0858, above: 0.081, below: 0.07, width: 24.7 },
-    radialStyloid: { place: 2.941, direction: 52.4, height: 0.1264, above: 0.086, below: 0.07, width: 42.4 },
-    deltopectoralGroove: { place: 0.995, direction: 72.3, height: -0.1086, above: 0.103, below: 0.104, width: 17.9 },
-    pectoralTendon: { place: 1.027, direction: 95.8, height: 0.3257, above: 0.133, below: 0.222, width: 40 },
-    teresMajor: { place: 0.851, direction: 290.1, height: 0.3649, above: 0.325, below: 0.397, width: 51.5 },
+    deltoidFront: { place: 0.973, direction: 63.8, tissue: "muscle", height: 0.45, above: 0.131, below: 0.1, width: 27.8 },
+    deltoid: { place: 1.262, direction: 1.2, tissue: "muscle", height: 0.273, above: 0.1, below: 0.11, width: 54 },
+    deltoidBack: { place: 1.141, direction: 326.9, tissue: "muscle", height: 0.303, above: 0.241, below: 0.4, width: 38.3 },
+    pectoralTendon: { place: 0.976, direction: 95.5, tissue: "muscle", height: 0.171, above: 0.079, below: 0.175, width: 31 },
+    teresMajor: { place: 0.9, direction: 274.3, tissue: "muscle", height: 0.365, above: 0.226, below: 0.256, width: 44.4 },
+    armpitHollow: { place: 1.084, direction: 177.6, tissue: "fold", height: 0.813, above: 0.129, below: 0.142, width: 26.6 },
+    triceps: { place: 1.57, direction: 284.3, tissue: "muscle", height: 0.311, above: 0.356, below: 0.459, width: 68 },
+    biceps: { place: 1.72, direction: 93.3, tissue: "muscle", height: 0.45, above: 0.228, below: 0.172, width: 53.7 },
+    brachialis: { place: 1.876, direction: 55, tissue: "muscle", height: 0.181, above: 0.234, below: 0.094, width: 31.7 },
+    olecranon: { place: 2.019, direction: 278.7, tissue: "bone", bone: "elbowBreadth", height: 0.178, above: 0.14, below: 0.1, width: 31.9 },
+    medialEpicondyle: { place: 1.974, direction: 185.5, tissue: "bone", bone: "elbowBreadth", height: 0.01, above: 0.066, below: 0.058, width: 24.2 },
+    elbowHollow: { place: 2.005, direction: 94.7, tissue: "fold", height: 0.999, above: 0.093, below: 0.078, width: 43.8 },
+    brachioradialis: { place: 2.314, direction: 60, tissue: "muscle", height: 0.226, above: 0.202, below: 0.198, width: 58.3 },
+    extensors: { place: 2.222, direction: 325.8, tissue: "muscle", height: 0.255, above: 0.29, below: 0.6, width: 50.1 },
+    flexors: { place: 2.198, direction: 127.8, tissue: "muscle", height: 0.439, above: 0.278, below: 0.434, width: 47.2 },
+    ulnarCrest: { place: 2.18, direction: 247.5, tissue: "bone", bone: "elbowBreadth", height: 0.064, above: 0.16, below: 0.175, width: 26.4 },
+    wristTendons: { place: 2.883, direction: 102.5, tissue: "muscle", height: 0.286, above: 0.228, below: 0.094, width: 33 },
+    ulnarStyloid: { place: 2.936, direction: 231.3, tissue: "bone", bone: "wristBreadth", height: 0.042, above: 0.046, below: 0.039, width: 23.3 },
+    radialStyloid: { place: 2.921, direction: 55.8, tissue: "bone", bone: "wristBreadth", height: 0.048, above: 0.058, below: 0.048, width: 33.4 },
   },
-  reach: { from: 0.298, root: 0.497, to: 2.9, depth: 0.277, near: 0.104, band: { from: 0.497, to: 0.892, past: 0.189, late: 0.288 } },
+  layer: [
+    { place: 1, female: 1.2, male: 0.7 },
+    { place: 1.5, female: 1.4, male: 0.7 },
+    { place: 2.2, female: 0.9, male: 0.5 },
+    { place: 2.95, female: 0.4, male: 0.3 },
+  ],
+  reach: { from: 0.298, root: 0.497, to: 2.9, seat: 0.892, depth: 0.277 },
 };

@@ -15,7 +15,9 @@ export interface IAutoMovieRecoveryLimitedProblem<State> {
   readonly limits: (state: State) => readonly number[];
 
   /** Derivatives of both at a state by the components of a step. */
-  readonly differentiate: (state: State) => IAutoMovieRecoveryLimitedProblem.ISlopes;
+  readonly differentiate: (
+    state: State,
+  ) => IAutoMovieRecoveryLimitedProblem.ISlopes;
 
   /** A new state moved by one step, or `null` where it does not exist. */
   readonly move: (state: State, step: readonly number[]) => State | null;

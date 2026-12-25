@@ -8,6 +8,8 @@ import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** One contact's place from the origin along one axis. */
 function placed(
@@ -34,11 +36,6 @@ function craft(
   return {
     create: () =>
       AutoMovieArchetypeCraftTool.create({
-        location: {
-          file: "src/executable/cases/craftCases.ts",
-          line: 30,
-          column: 7,
-        },
         kind,
       }),
     promises: [
@@ -64,11 +61,6 @@ function footwear(
   return {
     create: () =>
       AutoMovieArchetypeStageFootwear.create({
-        location: {
-          file: "src/executable/cases/craftCases.ts",
-          line: 61,
-          column: 7,
-        },
         kind,
         ...WEARABLE_INPUTS.stageFootwear,
       }),
@@ -78,7 +70,7 @@ function footwear(
         read: {
           type: "distance",
           from: { site: "wear" },
-          to: { site: "opening" },
+          to: { site: "mouth" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" }, plus: -0.015 },
@@ -89,7 +81,7 @@ function footwear(
         read: {
           type: "distance",
           from: { site: "wear" },
-          to: { site: "heelLeft" },
+          to: { site: "leftGrip" },
           along: "z",
         },
         equals: 0,
@@ -99,8 +91,8 @@ function footwear(
         name: "the two heel holds clear the cavity on either side",
         read: {
           type: "distance",
-          from: { site: "heelRight" },
-          to: { site: "heelLeft" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         least: { read: { type: "dimension", id: "width" } },
@@ -114,7 +106,6 @@ const thickShoe = (
   changes: Partial<AutoMovieArchetypeStageFootwear.IParams> = {},
 ) =>
   AutoMovieArchetypeStageFootwear.create({
-    location: { file: "src/executable/cases/craftCases.ts", line: 108, column: 3 },
     kind: "shoe",
     length: 0.3,
     width: 0.12,
@@ -137,7 +128,6 @@ const tallShoe = (
   changes: Partial<AutoMovieArchetypeLaceUpShoe.IParams> = {},
 ) =>
   AutoMovieArchetypeLaceUpShoe.create({
-    location: { file: "src/executable/cases/craftCases.ts", line: 140, column: 3 },
     length: 0.31,
     width: 0.105,
     mass: 0.55,
@@ -182,7 +172,7 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("pull", "y", "center", 0.22),
       partReaches("pull", "z", "center", -0.185),
       ...placedAt("wear", { x: 0, y: 0.03, z: -0.13 }),
-      ...placedAt("opening", { y: 0.12, z: 0.15 }),
+      ...placedAt("mouth", { y: 0.12, z: 0.15 }),
     ],
   },
   ...faultyCases(thickShoe, {
@@ -198,11 +188,6 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   "craft-lace-up-shoe": {
     create: () =>
       AutoMovieArchetypeLaceUpShoe.create({
-        location: {
-          file: "src/executable/cases/craftCases.ts",
-          line: 123,
-          column: 7,
-        },
         ...WEARABLE_INPUTS.laceUpShoe,
       }),
     promises: [
@@ -220,11 +205,11 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the stated length is the footprint's",
         read: { type: "extent", along: "z" },
-        equals: 0.27,
+        equals: WEARABLE_INPUTS.laceUpShoe.length,
         within: 1e-9,
       },
-      placed("laceLeft", "x", { least: 0.005 }),
-      placed("laceRight", "x", { most: -0.005 }),
+      placed("leftLaceMouth", "x", { least: 0.005 }),
+      placed("rightLaceMouth", "x", { most: -0.005 }),
       {
         name: "the toes have room under the upper up to the toe cap",
         read: {
@@ -242,7 +227,8 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       partReaches("sole", "y", "min", 0),
       partReaches("sole", "y", "max", 0.025),
-      partReaches("sole", "z", "max", 0.155),
+      partReaches("toe-sole", "z", "max", 0.155),
+      partReaches("sole", "z", "max", 0.062),
       partReaches("sole", "z", "min", -0.155),
       partReaches("heel-counter", "x", "max", 0.04),
       partReaches("heel-counter", "y", "max", 0.095),
@@ -263,10 +249,23 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "craft-lace-up-shoe-toe-bent": {
+    create: () => tallShoe({ toeBend: 40 }),
+    state: travelEndState("toes"),
+    promises: [
+      travelPromise("toes"),
+      partReaches("sole", "y", "min", 0),
+      partReaches("sole", "z", "max", 0.062),
+    ],
+  },
   ...faultyCases(tallShoe, {
     "craft-lace-up-shoe-without-room-for-toes": [
       { toeHeight: 0.026 },
       "The toes fit under the upper.",
+    ],
+    "craft-lace-up-shoe-without-room-for-the-instep": [
+      { instepHeight: 0.026 },
+      "The instep fits under the upper.",
     ],
     "craft-lace-up-shoe-with-eyelets-over-its-toes": [
       { eyeletPitch: 0.03 },

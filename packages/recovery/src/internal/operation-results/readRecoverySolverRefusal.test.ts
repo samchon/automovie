@@ -17,13 +17,13 @@ describe("readRecoverySolverRefusal", (): void => {
       [() => AutoMovieGeometryMatrix3.apply([huge, huge, 0, 0, 1, 0, 0, 0, 1], [1, 1, 1]), "nonfinite"],
       [
         () => AutoMovieGeometryMath.decomposeSingularMatrix([[1, 1], [0, 1]], {
-          maxEntries: 4, maxSweeps: 1, orthogonalityTolerance: 1e-12,
+          maxEntries: 4, maxSweeps: 1,
         }),
         "exhausted",
       ],
       [
         () => AutoMovieGeometryMath.decomposeSingularMatrix([[1, 1], [0, 1]], {
-          maxEntries: 1, maxSweeps: 30, orthogonalityTolerance: 1e-12,
+          maxEntries: 1, maxSweeps: 30,
         }),
         "exhausted",
       ],

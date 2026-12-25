@@ -18,7 +18,7 @@ export interface IAutoMovieConstraintViolation
 
   /**
    * How binding this feedback is. `"error"` is a rig/render-integrity breach (a
-   * disconnected skeleton, a negative duration, an out-of-range coefficient)
+   * rig in two pieces, a negative duration, an out-of-range coefficient)
    * and fails validation. `"warning"` is physical-plausibility advice (a body
    * that would topple, an unsupported mass that would fall): recommended, not
    * forbidden, because a film may be deliberately unphysical. A `"warning"`
@@ -31,15 +31,15 @@ export interface IAutoMovieConstraintViolation
 
   /**
    * JSON path to the offending value, in typia's `$input...` notation (e.g.
-   * `$input.joints[3].flexion`). A caller uses it to locate the correction;
+   * `$input.values[3].value`). A caller uses it to locate the correction;
    * this record writes no source comment.
    */
   path: string;
 
   /**
    * Human / LLM readable statement of what was required, precise enough to act
-   * on (e.g. `"leftLowerArm flexion must be within [0, 150]° (anatomical ROM),
-   * but was 175"`).
+   * on (e.g. `"leftLowerArm flexion must be within [0, 150] degrees, but was
+   * 175"`).
    */
   expected: string;
 

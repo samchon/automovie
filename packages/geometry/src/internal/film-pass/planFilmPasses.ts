@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { irradianceGrid } from "../film-shading/irradianceGrid";
+import { filmGlareBlurs } from "./filmGlareBlurs";
 import { filmGlareKernels } from "./filmGlareKernels";
 import { planFilmMediumTarget } from "./planFilmMediumTarget";
 import { planFilmOcclusionTargets } from "./planFilmOcclusionTargets";
@@ -12,17 +13,14 @@ import { planFilmProbeTargets } from "./planFilmProbeTargets";
 import { planFilmResponseTargets } from "./planFilmResponseTargets";
 import { planFilmSampleTargets } from "./planFilmSampleTargets";
 
-/** Scene renders per probe: six faces of radiance and six of back faces. */
-const PROBE_RENDERS: number = 12;
-
 /**
  * List the film stage's passes at a raster, each with its targets and the
  * scenes and quads it draws in one frame of `samples` beauty renders.
  *
- * The response draws the final quad, one quad into each glare level and blur
- * target, and one per kernel into their sum; the samples one quad each and the average; occlusion one prepass and two quads
+ * The response draws the final quad, one quad into each glare level and for each
+ * blur, and one per kernel into their sum; the samples one quad each and the average; occlusion one prepass and two quads
  * per sample; the probes twelve scenes per grid point in a frame that bakes;
- * and the medium a march and a copy per sample.
+ * and the media a march and a copy per sample.
  */
 export function planFilmPasses(
   props: IAutoMovieFilmPassPlan.IProps,
@@ -44,9 +42,11 @@ export function planFilmPasses(
       source: "film.optics",
       targets: response,
       scenes: 0,
-      // The linear frame takes no quad and the kernels' sum one per kernel.
-      quads:
-        kernels.length === 0 ? 1 : response.length - 1 + kernels.length,
+      quads: filmGlareBlurs(height, kernels).reduce(
+        // The blurs of a kernel, and one into the sum.
+        (sum: number, blurs): number => sum + blurs.length + 1,
+        1 + response.filter(({ name }): boolean => name === "glareLevel").length,
+      ),
     },
   ];
   if (optics.samples !== undefined)
@@ -75,13 +75,19 @@ export function planFilmPasses(
       quads: 0,
     });
   }
-  if (props.medium)
+  if (props.medium) {
+    const medium: IAutoMovieFilmPassPlan.ITarget = planFilmMediumTarget(width, height);
     passes.push({
       owner: "render-pass:film-medium",
-      source: "scene.medium",
-      targets: [planFilmMediumTarget(width, height)],
+      source: "scene.media",
+      // The picture, and the haze alone.
+      targets: [medium, { ...medium, name: "mediumHaze" }],
       scenes: 0,
       quads: 2 * samples,
     });
+  }
   return { passes };
 }
+
+/** Scene renders per probe: six faces of radiance and six of back faces. */
+const PROBE_RENDERS: number = 12;

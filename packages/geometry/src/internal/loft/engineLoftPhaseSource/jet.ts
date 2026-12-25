@@ -1,7 +1,6 @@
-
+import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovieLoftPhaseSource";
 import { radius as conicRadius } from "../../conic/engineViewConic/radius";
 import { validate } from "./validate";
-import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovieLoftPhaseSource";
 
 /** Read the native section's second-order phase jet at a station. */
 export function jet(

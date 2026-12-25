@@ -12,25 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 
-type Dimension = AutoMovieArchetypeDinghy.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-/** One cross-section of the hull, stated for one side. */
-interface ISection {
-  z: Expr;
-
-  /** Half the beam at the rim. */
-  half: Expr;
-
-  /** The bottom over the water. */
-  keel: Expr;
-
-  /** Half the width of the strip along the middle, which the slot is cut in. */
-  strip: Expr;
-}
-
 /**
  * The hull's two sides with their halves of the bottom, the strip that joins them
  * before and behind the daggerboard's slot, the slot's case, the board in it and
@@ -46,8 +27,7 @@ export function declareDinghyHull({
   slide,
   fit,
   boardHead,
-  paint: colors,
-}: AutoMovieArchetypeDinghy.IBuild): {
+}: AutoMovieArchetypeDinghy.IBuild, colors: Readonly<Record<AutoMovieArchetypeDinghy.Colored, string>>): {
   parts: Part[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 } {
@@ -56,7 +36,10 @@ export function declareDinghyHull({
   const beam: Expr = own("beam");
   const bottom: Expr = scaled(-1, own("draft"));
   // A height over the water, of the rim, or under it, of the draft.
-  const height = (share: number): Expr => scaled(share, own(share < 0 ? "draft" : "rim"));
+  const height = (share: number): Expr => scaled(
+    share,
+    own(share < 0 ? "draft" : "rim"),
+  );
   const case_: Expr = sum(scaled(0.5, own("boardThickness")), slide);
   const slot: Expr = sum(case_, own("plank"));
   const middle = (z: Expr): ISection => ({
@@ -89,8 +72,14 @@ export function declareDinghyHull({
     scaled(front.half, beam),
     height(front.keel),
   );
-  const slotAft: Expr = difference(own("boardAhead"), sum(scaled(0.5, own("boardChord")), slide));
-  const slotFore: Expr = sum(own("boardAhead"), sum(scaled(0.5, own("boardChord")), slide));
+  const slotAft: Expr = difference(
+    own("boardAhead"),
+    sum(scaled(0.5, own("boardChord")), slide),
+  );
+  const slotFore: Expr = sum(
+    own("boardAhead"),
+    sum(scaled(0.5, own("boardChord")), slide),
+  );
   const place = (sign: 1 | -1, x: Expr, y: Expr, z: Expr): Point => ({
     x: scaled(sign, x),
     y,
@@ -111,7 +100,12 @@ export function declareDinghyHull({
     const inside: Expr = sum(keel, own("plank"));
     return ordered(sign, [
       place(sign, scaled(shape.inner, half), own("rim"), z),
-      place(sign, scaled(shape.inner * shape.chine, half), sum(inside, own("bilge")), z),
+      place(
+        sign,
+        scaled(shape.inner * shape.chine, half),
+        sum(inside, own("bilge")),
+        z,
+      ),
       place(sign, scaled(shape.inner * shape.flat, half), inside, z),
       place(sign, strip, inside, z),
     ]);
@@ -215,7 +209,9 @@ export function declareDinghyHull({
           id,
           shape: {
             type: "loft",
-            outer: [section.z, sum(section.z, scaled(inward, own("plank")))].map((z) => {
+            outer: [section.z, sum(section.z, scaled(inward, own("plank")))].map((
+              z,
+            ) => {
               const rib: ISection = { ...section, z };
               return [
                 ...outer(-1, rib).slice(0, 3),
@@ -265,6 +261,25 @@ export function declareDinghyHull({
       },
     ],
   };
+}
+type Dimension = AutoMovieArchetypeDinghy.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+/** One cross-section of the hull, stated for one side. */
+interface ISection {
+  z: Expr;
+
+  /** Half the beam at the rim. */
+  half: Expr;
+
+  /** The bottom over the water. */
+  keel: Expr;
+
+  /** Half the width of the strip along the middle, which the slot is cut in. */
+  strip: Expr;
 }
 
 /** A dimension that is a share of a length. */

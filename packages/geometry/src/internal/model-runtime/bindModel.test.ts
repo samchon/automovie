@@ -18,14 +18,15 @@ const rise = { dimension: "rise" };
 const half = { dimension: "half" };
 const weight = { dimension: "weight" };
 
-function bind(declared: object): { input: IModelInput; issues: ModelIssues } {
+function bind(declared: object, models: Record<string, string> = {}): { input: IModelInput; issues: ModelIssues } {
   const fields: Record<string, unknown> = { name: "thing", draw: { family: "thing" }, parts: [], ...declared };
   const member = {
     id: "thing",
     field: (name: string): unknown => Object.hasOwn(fields, name) ? { value: fields[name] } : undefined,
   } as unknown as Member;
   const issues = new ModelIssues();
-  const input = bindModel({} as IAutoMovieCompilerQueryContext, member, [], DRAW,
+  const draw: IModelDraw = { ...DRAW, provenance: { ...DRAW.provenance, models } };
+  const input = bindModel({} as IAutoMovieCompilerQueryContext, member, [], draw,
     (): never => assert.fail("no other model is read"), issues);
   return { input, issues };
 }
@@ -58,13 +59,41 @@ test("checks an expression against the unit of its field's type", (): void => {
 });
 
 /**
+ * 1. A part with a list of choices stands where all of them are drawn, whatever the model.
+ * 2. An axis the draw does not have is told at its place in the list.
+ * 3. Two options of one axis are told, since the part never stands.
+ */
+test("asks for every choice of a list", (): void => {
+  const mug = { size: "large", style: "camp" };
+  const lamp = { shade: "cone", foot: "tripod" };
+  const chosen = (models: Record<string, string>, when: unknown): number =>
+    bind({ parts: [{ id: "x", shape: { type: "sphere", radius: 1 }, when }] }, models).input.parts.length;
+  const cases: readonly (readonly [Record<string, string>, unknown, number])[] = [
+    [mug, [{ axis: "size", option: "large" }, { axis: "style", option: "camp" }], 1],
+    [mug, [{ axis: "size", option: "small" }, { axis: "style", option: "camp" }], 0],
+    [mug, { axis: "style", option: "camp" }, 1],
+    [lamp, [{ axis: "shade", option: "cone" }, { axis: "foot", option: "disc" }], 0],
+    [lamp, [{ axis: "foot", option: "tripod" }, { axis: "shade", option: "cone" }], 1],
+    [mug, { axis: "size", option: ["small", "large"] }, 1],
+    [mug, { axis: "size", option: ["small", "medium"] }, 0],
+  ];
+  for (const [models, when, count] of cases) assert.equal(chosen(models, when), count);
+  const told = (when: unknown): (readonly (string | number)[])[] =>
+    bind({ parts: [{ id: "x", shape: { type: "sphere", radius: 1 }, when }] }, lamp).issues.errors.map(({ segments }) => segments);
+  assert.deepEqual(told({ axis: "size", option: "large" }), [["parts", 0, "when", "axis"]]);
+  assert.deepEqual(told([{ axis: "size", option: "large" }, { axis: "shade", option: "cone" }, { axis: "style", option: "camp" }]),
+    [["parts", 0, "when", 0, "axis"], ["parts", 0, "when", 2, "axis"]]);
+  assert.deepEqual(told([{ axis: "foot", option: "tripod" }, { axis: "foot", option: "disc" }]), [["parts", 0, "when", 1, "option"]]);
+});
+
+/**
  * 1. A direction may be any vector, so a rise in metres over a run of one is
  *    taken.
  * 2. A literal times a ratio may be a rate, so half of 180 degrees is an angle.
  * 3. The same product with a length is no angle.
  */
 test("takes a direction of any length and a rate over a ratio", (): void => {
-  const at = (angle: object): object => ({ sites: [{ id: "edge", kind: "surface", at: {
+  const at = (angle: object): object => ({ sites: [{ id: "edge", at: {
     part: "bar", station: { at: 0.5, angle }, facing: { out: { x: 0, y: rise, z: 1 } } } }] });
   const { input, issues } = bind(at({ operator: "*", left: 180, right: half }));
   assert.deepEqual(issues.errors, []);

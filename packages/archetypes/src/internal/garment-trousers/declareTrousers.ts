@@ -2,15 +2,25 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { pocketMouth } from "../garment-pattern/pocketMouth";
+import { pocketMouths } from "../garment-pattern/pocketMouths";
+import { pocketPart } from "../garment-pattern/pocketPart";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
+import { teethLimits } from "../garment-pattern/teethLimits";
+import { trouserBlock } from "./trouserBlock";
 import { trouserFigures } from "./trouserFigures";
+import { trouserPocket } from "./trouserPocket";
 import { trouserPockets } from "./trouserPockets";
 import { trouserPoints } from "./trouserPoints";
 import { trouserSites } from "./trouserSites";
@@ -44,32 +54,49 @@ const FACE = { front: "Front", back: "Back" } as const;
  * cut wider toward the side by the intake, and the dart opens it at its distance
  * from the centre seam.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan`: each
- *   quarter, by the lines that the steps name, and the waist without a waistband
- *   (`src/back.mjs` 237-240).
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/pants.py`
- *   69-72, 124-129 and 157-174, `PantPanel`: the darts.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): each quarter of its
+ *   trouser block, and the waist without a waistband
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the darts of
+ *   its trousers
  */
 export function declareTrousers(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Trousers.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { rise, depth, band } = params;
+  const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
+  const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
+  // The fly's places, each from its upper end to its lower one on the left lip.
+  const lip = (id: string, from: string, to: string): IAutoMovieGarmentSite => ({
+    type: "ledge", id, at: { type: "line", piece: "leftFront", points: [from, to] },
+  });
+  const fastened: readonly IAutoMovieGarmentSite[] = params.fly
+    ? [
+        lip("waistButton", "waistIn.fit", "fly.band"),
+        ...(slider === null
+          ? params.fly.map((_, i) => lip(`flyButton${i}`, `fly.${i}`, `fly.${i}.low`))
+          : [lip("zipPull", "fly.0", "start.fit")]),
+      ]
+    : [];
   const centre = ["rise", "crotch"];
+  const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face)));
+  const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
+    .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
     type: "garment",
     location,
     id: "trousers",
     name: "trousers",
     density: params.density,
+    fabric: params.fabric,
     spacing: params.spacing,
     figures: trouserFigures(params),
-    pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
+    pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
     unknowns: SIDES.flatMap((side) => [
       // The waist tilts by less than a right angle.
       ...FACES.map((face) => ({ id: `${side}.${face}.turn`, above: -90, below: 90 })),
-      // `shape.mjs` bounds the waist's iteration by no length; the corner only
-      // stays within the quarter's own waist of where the straight one ends.
+      // FreeSewing's skirt bounds the waist's iteration by no length; the corner only stays
+      // within the quarter's own waist of where the straight one ends.
       ...FACES.map((face) => ({
         id: `${side}.${face}.waist`,
         above: `${side}.${face}.belowReach`,
@@ -96,11 +123,11 @@ export function declareTrousers(
         equals: { runs: names(runs, "back") },
       }));
       return [
-        // `back.mjs` 173-211 and `front.mjs` 237-275. `designs/penelope/src/shape.mjs`
-        // `BuildMainShape` iterates `waistFactor` until the curve, less its darts,
-        // is as long as the eased quarter waist, so the waist is solved with its
-        // turn.
-        ...FACES.flatMap((face) => corners(params, side, face).map(({ when, lengths: corner }) => ({
+        // FreeSewing's skirt iterates its waist until the curve, less its darts, is as long
+        // as the eased quarter waist, so the waist is solved with its turn.
+        ...FACES.flatMap((face) => corners(params, side, face).map((
+          { when, lengths: corner },
+        ) => ({
           ...(when && { when }),
           // The front's centre seam does not depend on its outer waist corner, and
           // its waist is fitted last.
@@ -128,9 +155,7 @@ export function declareTrousers(
                 ]),
           ],
         }))),
-        // `front.mjs` 285-295.
-        // @todo Waits for the engine to solve all of a quarter's lengths together. Then no
-        //   step comes first and no order is stated.
+        // The lengths of a quarter are found one step after another in this order.
         { unknowns: [`${side}.raise`], lengths, first: true },
         // The front's turns bend its waist again, so its waist is fitted last.
         {
@@ -179,29 +204,42 @@ export function declareTrousers(
       // It walks from the waist to the fork.
       sewRuns("FrontRise", "leftFront", "rightFront", params.fly ? ["crotch"] : centre),
       sewRuns("BackRise", "rightBack", "leftBack", centre),
+      ...bags.flatMap(({ seams }) => seams),
     ],
+    overlays: bags.flatMap(({ overlays }) => overlays),
     ...(params.fly && {
-      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((id) => {
+      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((
+        id,
+      ) => {
         const point: string = id === "fly.waist" ? "waistIn.fit" : id;
         return { id, left: { panel: "leftFront", point }, right: { panel: "rightFront", point } };
       }),
     }),
-    // The top is faced on its inner side, as a fly is, and each hem is turned twice.
+    // As FreeSewing sews its chinos: a fly with a facing, a waistband folded over and hems
+    // turned twice.
     finishes: [
-      { opening: "waist", plies: 2 },
-      ...(params.fly ? [{ opening: "fly", plies: 2 }] : []),
-      ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: 3 })),
+      { opening: "waist", plies: plies.waist },
+      ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),
+      ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: plies.hem })),
+      ...bags.flatMap(({ finishes }) => finishes),
     ],
     holds: [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: params[side].passage,
     })),
-    sites: trouserSites(params, waistRuns(params, "left", "front").at(-1)!),
+    sites: [
+      ...trouserSites(waistRuns(params, "left", "front").at(-1)!),
+      ...bags.flatMap(({ sites }) => sites),
+      ...fastened,
+    ],
+    solids: fastened.map(({ id }) => solidAt(id, id === "zipPull" && slider !== null ? slider : button)),
     limits: [
       ...limits(params),
       ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
-        const width = (point: (face: Face) => IAutoMovieGarmentDeclaration.Point) => ({
+        const width = (
+          point: (face: Face) => IAutoMovieGarmentDeclaration.Point,
+        ) => ({
           across: FACES.map((face) => ({
             piece: `${side}${FACE[face]}`,
             point: point(face),
@@ -252,7 +290,10 @@ function piece(
   const top = (id: string): string => (face === "front" ? `${id}.fit` : id);
   const hip: string = face === "front" ? "side.out" : "side";
   const curve = { segments, allowance: seam };
-  const fly: readonly number[] | undefined = face === "front" ? params.fly : undefined;
+  const fly: readonly number[] | undefined = face === "front"
+    ? params.fly
+    : undefined;
+  const pocket = trouserPocket(params, side, face);
   // Equal runs do not tell one leg from the other.
   const notches = [{ id: `${side}.innerHem`, at: 1 }];
   return {
@@ -272,16 +313,23 @@ function piece(
     },
     points: [
       ...trouserPoints(params, side, face),
-      ...(params.pockets[face] ? trouserPockets(params, side, face) : []),
+      ...(pocket ? trouserPockets(params, side, face, pocket.depth) : []),
       ...(fly ?? []).map((fraction, i) => ({
         type: "toward" as const, id: `fly.${i}`, from: top("start"), to: top("waistIn"), fraction,
       })),
+      // Where the band ends on the fly, and beside each of its buttons the point that gives the way down.
+      ...(fly ? [
+        { type: "toward" as const, id: "fly.band", from: top("waistIn"), to: top("start"), length: params.band },
+        ...(params.slider === null ? fly.map((_, i) => ({
+          type: "toward" as const, id: `fly.${i}.low`, from: `fly.${i}`, to: top("start"), fraction: 1 / 100,
+        })) : []),
+      ] : []),
     ],
+    ...(pocket && { openings: [pocketMouth(pocket)] }),
     runs: [
-      // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as
-      // `designs/charlie/src/back.mjs` "Shape waist" draws it: two curves that leave
-      // the dart's mouth square to its legs, with the cut line straight across
-      // the mouth, which the dart takes whole.
+      // The handles of the waist stand square to both seams. A dart splits the waist as
+      // FreeSewing's chinos draw it: two curves that leave the dart's mouth square to its
+      // legs, with the cut line straight across the mouth, which the dart takes whole.
       ...(dart === undefined
         ? [
             {
@@ -317,7 +365,6 @@ function piece(
               opening: "waist",
             },
           ]),
-      // `back.mjs` 68-70, `front.mjs` 69-70.
       {
         id: "rise",
         from: top("waistIn"),
@@ -331,7 +378,6 @@ function piece(
         bend: [top("startHandle"), top("forkHandle")],
         ...curve,
       },
-      // `back.mjs` 26-32, `front.mjs` 25-31.
       ...[shin, short].map((when) => ({
         id: "inseam",
         from: top("fork"),
@@ -355,7 +401,6 @@ function piece(
         allowance: hem,
         opening: `${side}.cuff`,
       })),
-      // `back.mjs` 36-58, `front.mjs` 35-57.
       {
         id: "outseam.shin",
         from: "floorOut",
@@ -471,7 +516,15 @@ function corners(
 ): readonly { when?: IAutoMovieGarmentDeclaration.IPresence; lengths: readonly IAutoMovieGarmentDeclaration.ILength[] }[] {
   if (face === "front" || params.side === undefined) return [{ lengths: [] }];
   return [
-    { when: wideWaist(side, face, false), lengths: [{ runs: [{ piece: `${side}${FACE[face]}`, run: "outseam.hip" }], equals: params.side }] },
+    {
+      when: wideWaist(side, face, false),
+      lengths: [
+        {
+          runs: [{ piece: `${side}${FACE[face]}`, run: "outseam.hip" }],
+          equals: params.side,
+        },
+      ],
+    },
     { when: wideWaist(side, face, true), lengths: [] },
   ];
 }
@@ -501,25 +554,27 @@ function outseam(side: Side, face: Face): readonly ISeamRun[] {
 function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
   const positive = { above: 0, reason: "a measure is positive" };
   const eases = { reason: "an ease is a finite length" };
+  const block: Trousers.IBlock = trouserBlock(params);
+  const finite = { reason: "a share is a finite number" };
   return [
+    ...garmentLimits("block", block, ["fork", "grainline", "raise", "hips"], finite),
+    ...garmentLimits("block", block, ["leg"], { above: 0, below: 1, reason: "both faces share the leg" }),
+    ...FACES.flatMap((face) =>
+      garmentLimits(`block.centre.${face}`, block.centre[face], ["start", "bend", "angle"], finite),
+    ),
+    ...(FACES.some((face) => params.pockets[face] !== false) ? pocketMouths(params.mouths).limits : []),
+    ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
+      const own: boolean | number = params.pockets[face];
+      return typeof own === "number"
+        ? [{ path: `pockets.${face}`, value: own, above: 0, reason: "a pocket goes in" }]
+        : [];
+    }),
     ...garmentLimits("", params, ["rise", "band"], positive),
     ...(params.side === undefined ? [] : [{
       path: "side", value: params.side, minimum: params.depth, reason: "the way down the side is no shorter than its height",
     }]),
-    ...(params.fly ?? []).map((share, i) => ({
-      path: `fly[${i}]`,
-      value: share,
-      above: params.fly?.[i - 1] ?? 0,
-      below: 1,
-      reason: "each tooth lies above the last, between the crotch's bend and the waist",
-    })),
-    {
-      path: "segments",
-      value: params.segments,
-      minimum: 4,
-      maximum: 64,
-      reason: "straight pieces are a whole number from 4 to 64",
-    },
+    ...teethLimits("fly", params.fly, "the crotch's bend and the waist"),
+    segmentsLimit(params.segments),
     { path: "density", value: params.density, ...positive },
     ...(params.spacing === undefined
       ? []

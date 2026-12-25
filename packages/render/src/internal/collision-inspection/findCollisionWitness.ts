@@ -4,6 +4,7 @@ import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
@@ -12,7 +13,6 @@ import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { searchCrossing } from "./searchCrossing";
 import { searchDirection } from "./searchDirection";
 import { spendCollisionWork } from "./spendCollisionWork";
-import { affordsCollisionWork } from "./affordsCollisionWork";
 
 /**
  * Search the drawn surface of each part of a candidate pair for a point inside
@@ -24,6 +24,10 @@ import { affordsCollisionWork } from "./affordsCollisionWork";
  * do not penetrate beyond the tolerance, and the pair is clear. An open surface
  * has no solid, so the pair is searched for triangles that cross instead.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a
+ * transformed box
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the axes of two
+ * boxes and the traversal of two hierarchies
  * @param props The pair, the part solids and surfaces, the allowance law and
  *   the shared work budget.
  * @returns A witness, a proof of clearance, an exhausted budget, or an
@@ -191,10 +195,23 @@ export function findCollisionWitness(
   if (!complete && firstSurface !== undefined && secondSurface !== undefined) {
     const first: CollisionSurfaceRead = firstSurface.read();
     const second: CollisionSurfaceRead = secondSurface.read();
-    if (first.success && second.success && !(first.surface.closed && second.surface.closed)) {
+    if (
+      first.success &&
+      second.success &&
+      !(first.surface.closed &&
+      second.surface.closed)
+    ) {
       const crossing: CollisionWitnessOutcome = searchCrossing({
-        first: { id: pair.first, surface: first.surface, owns: firstSurface.owns },
-        second: { id: pair.second, surface: second.surface, owns: secondSurface.owns },
+        first: {
+          id: pair.first,
+          surface: first.surface,
+          owns: firstSurface.owns,
+        },
+        second: {
+          id: pair.second,
+          surface: second.surface,
+          owns: secondSurface.owns,
+        },
         allowance,
         budget,
         ...(props.observeAllowed === undefined ? {} : { observeAllowed: props.observeAllowed }),

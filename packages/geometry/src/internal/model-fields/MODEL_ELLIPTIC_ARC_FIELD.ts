@@ -8,7 +8,9 @@ import { modelPlaneField } from "./modelPlaneField";
 export const MODEL_ELLIPTIC_ARC_FIELD: ModelField.IRecord<IAutoMovieModelEllipticArc> = {
   fields: {
     center: modelPlaneField(),
-    radii: { fields: { ...modelPlaneField().fields, perimeter: MODEL_PLACE.metres } },
+    radii: {
+      fields: { ...modelPlaneField().fields, perimeter: MODEL_PLACE.metres },
+    },
     from: MODEL_PLACE.degrees,
     to: MODEL_PLACE.degrees,
     segments: MODEL_PLACE.ratio,

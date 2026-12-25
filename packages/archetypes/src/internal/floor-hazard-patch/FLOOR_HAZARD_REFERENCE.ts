@@ -2,10 +2,10 @@ import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architectu
 import { WET_FLOOR_FRICTION } from "./WET_FLOOR_FRICTION";
 
 /**
- * One authored outline and depth of each water, and one authored sign.
+ * One outline and depth of each water, and one sign.
  *
- * None was measured from a spill or a product. Only the friction is a published
- * value.
+ * The sizes are estimates that an author can state over. Only the friction is a
+ * published value.
  */
 export const FLOOR_HAZARD_REFERENCE: {
   readonly [Kind in AutoMovieArchetypeFloorHazardPatch.Kind]: AutoMovieArchetypeFloorHazardPatch.IReference<Kind>;

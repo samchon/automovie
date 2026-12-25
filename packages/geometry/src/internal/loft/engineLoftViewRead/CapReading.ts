@@ -1,6 +1,5 @@
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
-
 /** A cap's active domain and its small complementary weight, kept unrounded. */
 export interface CapReading {
   /** Weight value and its physical station derivatives. */

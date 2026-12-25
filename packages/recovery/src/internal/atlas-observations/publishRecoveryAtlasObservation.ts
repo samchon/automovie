@@ -13,8 +13,10 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
+import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBatchItem";
 
 /**
@@ -152,11 +154,7 @@ export function publishRecoveryAtlasObservation(
     });
     const offset: number = controls.length;
     for (const point of fit.controlsMm)
-      controls.push({
-        x: point[0] * 0.001,
-        y: point[1] * 0.001,
-        z: point[2] * 0.001,
-      });
+      controls.push(metresOfRecoveryPoint(point));
     for (const patch of fit.patches)
       patches.push({
         id: patch.id,
@@ -268,11 +266,7 @@ export function publishRecoveryAtlasObservation(
     controls.length = 0;
     patches.length = 0;
     for (const point of merged.controlsMm)
-      controls.push({
-        x: point[0] * 0.001,
-        y: point[1] * 0.001,
-        z: point[2] * 0.001,
-      });
+      controls.push(metresOfRecoveryPoint(point));
     for (const patch of merged.patches) patches.push(patch);
     assembled = {
       diagnostics: merged.diagnostics,
@@ -309,7 +303,7 @@ export function publishRecoveryAtlasObservation(
       patches,
       boundaryAuthorities,
       boundaryBindings,
-      tolerance: input.tessellation.toleranceMm * 0.001,
+      tolerance: input.tessellation.toleranceMm * METRES_PER_MILLIMETRE,
       maxCells: input.tessellation.maxCells,
       maxVertices: input.tessellation.maxVertices,
       cellBudgetPolicy: input.tessellation.cellBudgetPolicy,
@@ -333,7 +327,7 @@ export function publishRecoveryAtlasObservation(
                 ): number => Math.max(maximum, report.joint.maximumMm),
                 0,
               )) *
-            0.001
+            METRES_PER_MILLIMETRE
           : null,
         unqualifiedPatches: fitReports
           .filter(

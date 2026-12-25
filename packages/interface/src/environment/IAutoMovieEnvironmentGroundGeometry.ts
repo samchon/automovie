@@ -25,6 +25,12 @@ export interface IAutoMovieEnvironmentGroundGeometry {
   readonly holes: readonly (readonly IAutoMovieEnvironmentPlanPoint[])[];
 
   /**
+   * Metres that it is solid straight down from its face, 0 for a face alone, whose
+   * body is a solid of its own. Absent, it is solid without end, as the earth is.
+   */
+  readonly depth?: number;
+
+  /**
    * The one way over this ground, a direction in world XZ of any length above 0.
    * A route with a contact here goes at most a quarter turn off it. Absent, every
    * way is open.

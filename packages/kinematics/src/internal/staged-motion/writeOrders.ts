@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedOrder } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedOrder,
+} from "@automovie/interface";
 
 import { ABSENT } from "./ABSENT";
 import { listHolders } from "./listHolders";
@@ -19,8 +23,17 @@ export function writeOrders(
   for (const { part, holders } of listHolders(interval, bodies)) {
     const order: Int32Array = orderHolders(holders);
     const before: IAutoMovieStagedOrder | undefined = orders[orders.length - 1];
-    if (before && before.bodies.length === order.length && before.bodies.every((body, at) => body === order[at]!))
-      orders[orders.length - 1] = { interval: { start: before.interval.start, end: part.end }, bodies: before.bodies };
+    if (
+      before &&
+      before.bodies.length === order.length &&
+      before.bodies.every((
+      body,
+      at,
+    ) => body === order[at]!)
+    )
+      orders[orders.length -
+        1] =
+        { interval: { start: before.interval.start, end: part.end }, bodies: before.bodies };
     else orders.push({ interval: part, bodies: order });
   }
   return orders;
@@ -31,7 +44,11 @@ function orderHolders(holders: readonly number[]): Int32Array {
   const visited: Uint8Array = new Uint8Array(holders.length);
   for (const number of holders.keys()) {
     const chain: number[] = [];
-    for (let body: number = number; body >= 0 && holders[body] !== ABSENT && visited[body] === 0; body = holders[body]!) {
+    for (
+      let body: number = number;
+      body >= 0 && holders[body] !== ABSENT && visited[body] === 0;
+      body = holders[body]!
+    ) {
       visited[body] = 1;
       chain.push(body);
     }

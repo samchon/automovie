@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieBodySet,
   IAutoMovieCoordinateReference,
@@ -16,8 +17,6 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
 import type { PlainStatement } from "./PlainStatement";
-import type { ReadingPath } from "./ReadingPath";
-import { addFinding } from "./addFinding";
 import { entryFrameNames } from "./entryFrameNames";
 import { findBody } from "./findBody";
 import { findMoment } from "./findMoment";
@@ -28,14 +27,23 @@ import { resolveCoordinate } from "./resolveCoordinate";
 import { resolveFrame } from "./resolveFrame";
 
 /** The other side of each group of solids. An empty group means all bodies that are not in it. */
-const SIDES: Readonly<Record<string, string>> = { a: "b", b: "a", group: "volume", volume: "group" };
+const SIDES: Readonly<Record<string, string>> = {
+  a: "b",
+  b: "a",
+  group: "volume",
+  volume: "group",
+};
 
 /**
  * Turn every name in a statement into a number.
  *
  * @returns `null` when a name was not found, or belongs to a rig that was refused.
  */
-export function nameParts(reading: IReading, entry: IReadingEntry, statement: PlainStatement): INamedParts | null {
+export function nameParts(
+  reading: IReading,
+  entry: IReadingEntry,
+  statement: PlainStatement,
+): INamedParts | null {
   const { report } = reading;
   const names: IFrameNames = entryFrameNames(reading, entry);
   const frames: IAutoMovieResolvedFrame[] = [];
@@ -45,25 +53,44 @@ export function nameParts(reading: IReading, entry: IReadingEntry, statement: Pl
   const moments: number[] = [];
   const coordinates: IAutoMovieResolvedCoordinateUse[] = [];
   let whole: boolean = true;
-  mapStatement(statement, entry.segments, ({ field, value, segments, owners }): unknown => {
+  mapStatement(statement, entry.segments, (
+    { field, value, segments, owners },
+  ): unknown => {
     const holder = owners[owners.length - 1]!;
     switch (field.type) {
-      case "frame": add(frames, resolveFrame(names, report, segments, value as PlainFrame)); break;
-      case "coordinate": addCoordinate(segments, value as IAutoMovieCoordinateReference); break;
+      case "frame":
+        add(frames, resolveFrame(names, report, segments, value as PlainFrame));
+        break;
+      case "coordinate":
+        addCoordinate(segments, value as IAutoMovieCoordinateReference);
+        break;
       case "values":
-        (value as readonly IAutoMovieStagingValue[]).forEach(({ of, axis }, index: number): void =>
+        (value as readonly IAutoMovieStagingValue[]).forEach((
+          { of, axis },
+          index: number,
+        ): void =>
           addCoordinate([...segments, index], { body: (statement as { readonly body: string }).body, of, ...(axis === undefined ? {} : { axis }) }));
         break;
-      case "body": add(bodies, known(findBody(report, reading.bodies, segments, value as string))); break;
-      case "set": sets.push(resolveBodySet(reading, segments, value as IAutoMovieBodySet, holder[SIDES[segments[segments.length - 1]!] ?? ""] as IAutoMovieBodySet | undefined)); break;
+      case "body":
+        add(bodies, known(findBody(report, reading.bodies, segments, value as string)));
+        break;
+      case "set":
+        sets.push(resolveBodySet(reading, segments, value as IAutoMovieBodySet, holder[SIDES[segments[segments.length - 1]!] ?? ""] as IAutoMovieBodySet | undefined));
+        break;
       case "part": {
         const { body, part } = value as IAutoMovieBodySet.IPart;
         sets.push(resolveBodySet(reading, segments, { bodies: [body], only: [{ body, part }], carried: false }, undefined));
         break;
       }
-      case "statement": addStatement(segments, value as string, holder["type"]); break;
-      case "moment": addMoment(value as IAutoMovieInstantReference, segments); break;
-      case "interval": case "window": addWindow(value as IAutoMovieStagingWindow, segments); break;
+      case "statement":
+        addStatement(segments, value as string, holder["type"]);
+        break;
+      case "moment":
+        addMoment(value as IAutoMovieInstantReference, segments);
+        break;
+      case "interval": case "window":
+        addWindow(value as IAutoMovieStagingWindow, segments);
+        break;
       // These fields hold plain values, or fields that the walk meets by themselves.
       case "bounds": case "directions": case "duration": case "list": case "measure": case "number": case "predicate":
       case "record": case "rotation": case "scalar": case "transform": case "union": case "until": case "value": case "vector":
@@ -71,9 +98,16 @@ export function nameParts(reading: IReading, entry: IReadingEntry, statement: Pl
     }
     return value;
   });
-  return whole ? {
-    frames, sets, coordinates, bodies: Int32Array.from(bodies), statements: Int32Array.from(statements), moments: Int32Array.from(moments),
-  } : null;
+  return whole
+    ? {
+        frames,
+        sets,
+        coordinates,
+        bodies: Int32Array.from(bodies),
+        statements: Int32Array.from(statements),
+        moments: Int32Array.from(moments),
+      }
+    : null;
 
   function add<Part>(parts: Part[], part: Part | null): void {
     if (part === null) whole = false;
@@ -84,15 +118,24 @@ export function nameParts(reading: IReading, entry: IReadingEntry, statement: Pl
     return number < 0 ? null : number;
   }
 
-  function addCoordinate(segments: ReadingPath, coordinate: IAutoMovieCoordinateReference): void {
+  function addCoordinate(
+    segments: Reading.ReadingPath,
+    coordinate: IAutoMovieCoordinateReference,
+  ): void {
     add(coordinates, resolveCoordinate(reading, segments, coordinate));
   }
 
-  function addMoment(moment: IAutoMovieInstantReference, segments: ReadingPath): void {
+  function addMoment(
+    moment: IAutoMovieInstantReference,
+    segments: Reading.ReadingPath,
+  ): void {
     add(moments, known(findMoment(reading, entry, moment, segments)));
   }
 
-  function addWindow(when: IAutoMovieStagingWindow | IAutoMovieStagingInterval, segments: ReadingPath): void {
+  function addWindow(
+    when: IAutoMovieStagingWindow | IAutoMovieStagingInterval,
+    segments: Reading.ReadingPath,
+  ): void {
     if (when.type === "moment") {
       addMoment(when.at, [...segments, "at"]);
       return void addMoment(when.at, [...segments, "at"]);
@@ -102,17 +145,37 @@ export function nameParts(reading: IReading, entry: IReadingEntry, statement: Pl
     else addMoment(when.to, [...segments, "to"]);
   }
 
-  function addStatement(segments: ReadingPath, id: string, reader: unknown): void {
-    const found: readonly number[] = findStatements(reading, entry, segments, id);
+  function addStatement(
+    segments: Reading.ReadingPath,
+    id: string,
+    reader: unknown,
+  ): void {
+    const found: readonly number[] = findStatements(
+      reading,
+      entry,
+      segments,
+      id,
+    );
     statements.push(...found);
     if (statement.type === "manner") return;
-    const [node] = reading.entries.flatMap((one) => (one.number === found[0] ? [one.node] : []));
-    const fits: boolean = found.length === 1 && node !== undefined && (reader === "active" ? node.type !== "instant" : node.type === "relation");
+    const [node] = reading.entries.flatMap((one) => (one.number === found[0]
+      ? [one.node]
+      : []));
+    const fits: boolean = found.length === 1 &&
+      node !== undefined &&
+      (reader === "active" ? node.type !== "instant" : node.type === "relation");
     if (fits || found.length === 0) return;
-    addFinding(report, {
-      kind: "reference", segments, value: id, expected: reader === "active" ? "A statement with an interval" : "A relation",
+    Reading.addFinding(report, {
+      kind: "reference",
+      segments,
+      value: id,
+      expected: reader === "active"
+        ? "A statement with an interval"
+        : "A relation",
       reason: `"${id}" is ${found.length === 1 ? `a ${node?.type}` : "no single statement"}.`,
-      fix: reader === "active" ? "Name one of the statements that last." : "Name the relation whose surfaces are asked about.",
+      fix: reader === "active"
+        ? "Name one of the statements that last."
+        : "Name the relation whose surfaces are asked about.",
     });
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieColor } from "../color";
 
-/** A picture without a shot, source clock, performance or take anchor. */
+/** A picture without a shot, source clock, staging or take anchor. */
 export interface IAutoMovieFilmFiller {
   readonly type: "gap";
   readonly entryId: string;

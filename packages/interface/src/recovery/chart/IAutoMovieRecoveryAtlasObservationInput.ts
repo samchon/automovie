@@ -24,7 +24,10 @@ export interface IAutoMovieRecoveryAtlasObservationInput {
    */
   levelsMm: readonly number[];
 
-  /** Optional work-priority ordering of saved slab ordinals. */
+  /**
+   * Optional work-priority ordering of saved slab ordinals. Slabs that it
+   * leaves out follow in source order.
+   */
   intervalOrder?: readonly number[];
 
   /**
@@ -89,8 +92,11 @@ export interface IAutoMovieRecoveryAtlasObservationInput {
   inventoryOnly?: boolean;
 
   /**
-   * Optional experimental millimetre exchange length weighting
-   * physical-gradient rows; not an identified optimum.
+   * Length in millimetres by which an error of the slope counts beside an error
+   * of the position: a slope wrong by one per cent weighs as much as a point
+   * wrong by one per cent of this length. Omission fits the positions alone.
+   *
+   * @minimum 0
    */
   physicalGradientLengthMm?: number;
 

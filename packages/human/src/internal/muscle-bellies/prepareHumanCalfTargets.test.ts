@@ -1,12 +1,12 @@
 import type {
-  AutoMovieMorphTargetDriverFactor,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieShapeWeight,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
@@ -16,12 +16,12 @@ import { readHumanBellySection } from "./readHumanBellySection";
 const AROUND: number = 48;
 const ALONG: number = 60;
 
-/** Two upright tubes about the shins, closed at both ends, `size` times as large. */
+/** Two upright tubes about the shins, closed at both ends, `size` times as large and as coarse. */
 function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
-  const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  const jointPositions: Map<string, AutoMovieVector3Tuple> = new Map();
   for (const [side, z] of [["left", -0.1], ["right", 0.1]] as const) {
     const first: number = positions.length / 3;
     for (let i: number = 0; i <= ALONG; ++i)
@@ -37,7 +37,7 @@ function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
     jointPositions.set(`${side}LowerLeg`, [0, size * 0.48, size * z]);
     jointPositions.set(`${side}Toes`, [size * 0.15, 0, size * z]);
   }
-  return { positions, normals, indices, jointPositions };
+  return { positions, normals, indices, jointPositions, accuracy: size * HUMAN_SKIN_ACCURACY };
 }
 
 function dense(target: IAutoMovieMeshMorphTarget, count: number): number[] {
@@ -125,18 +125,17 @@ test("the two legs answer as reflections and a larger leg in proportion", (): vo
       for (let k: number = 0; k < 3; ++k) {
         const own: number = once![b]![3 * v + k]!;
         assert.ok(Math.abs(own - (k === 2 ? -1 : 1) * once![b + 3]![3 * other + k]!) < 1e-9);
-        // A shift under the stored limit on the small leg may be kept on the large one.
-        assert.ok(Math.abs(2 * own - twice![b]![3 * v + k]!) < 2.1e-5);
+        assert.ok(Math.abs(2 * own - twice![b]![3 * v + k]!) < 1e-9);
       }
     }
 });
 
 test("a bent knee hands the effort from the gastrocnemius to the soleus", (): void => {
   const weight = (target: IAutoMovieMeshMorphTarget, ankle: number, knee: number): number =>
-    target.driver!.factors.reduce((product: number, factor: AutoMovieMorphTargetDriverFactor): number => {
-      assert.ok(factor.type === "joint");
-      const x: number = factor.bone.endsWith("Foot") ? ankle : knee;
-      const [a, b] = factor.curve.points as [{ source: number; output: number }, { source: number; output: number }];
+    target.weight!.factors.reduce((product: number, { coordinate, curve }: IAutoMovieShapeWeight.IFactor): number => {
+      assert.equal(coordinate.axis, "flexion");
+      const x: number = coordinate.of.endsWith("Foot") ? ankle : knee;
+      const [a, b] = curve.points as [{ source: number; output: number }, { source: number; output: number }];
       const u: number = Math.min(1, Math.max(0, (x - a.source) / (b.source - a.source)));
       return product * (a.output + u * (b.output - a.output));
     }, 1);

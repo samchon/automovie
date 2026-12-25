@@ -11,8 +11,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IDeliveryAdmissionInput } from "./IDeliveryAdmissionInput";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
+import type { IDeliveryAdmissionInput } from "./IDeliveryAdmissionInput";
 import { deliveryTrackError } from "./deliveryTrackError";
 
 /**
@@ -107,8 +107,13 @@ export function admitDelivery(
     outcomes: [...outcomes],
   };
 
-  if (errors.length > 0) return { success: false, value: report, errors: [...errors, ...warnings] };
-  return { success: true, value: report, ...(warnings.length ? { warnings } : {}) };
+  if (errors.length > 0)
+    return { success: false, value: report, errors: [...errors, ...warnings] };
+  return {
+    success: true,
+    value: report,
+    ...(warnings.length ? { warnings } : {}),
+  };
 }
 
 function indexUnique<T>(
@@ -160,13 +165,14 @@ function validateRequest(
   warnings: IAutoMovieExportError[],
 ): void {
   for (const limit of ["captureBytes", "outputBytes", "samples"] as const) {
-    const value: number = request.limits[limit];
-    if (!Number.isSafeInteger(value) || value <= 0)
+    const value: number | undefined = request.limits[limit];
+    if (limit === "samples" && value === undefined) continue;
+    if (!Number.isSafeInteger(value) || value! <= 0)
       errors.push(
         deliveryTrackError(
           "capacity",
           `limits.${limit}`,
-          value,
+          value ?? null,
           "A positive safe integer",
           "This limit cannot bound capture or delivery.",
           "Specify a positive integral limit.",
@@ -208,7 +214,8 @@ function validateRequest(
     return;
   }
 
-  if (request.type === "model") requireIdentity(request.model, "model", warnings);
+  if (request.type === "model")
+    requireIdentity(request.model, "model", warnings);
   else requireIdentity(request.scene, "scene", warnings);
 
   if (request.type === "selection") {
@@ -234,7 +241,8 @@ function validateRequest(
     if (!validSeconds)
       pushInterval("evaluation.seconds", evaluation.seconds, warnings);
   } else if (evaluation.type === "clips") {
-    if (evaluation.clips.length === 0) pushInterval("evaluation.clips", 0, warnings);
+    if (evaluation.clips.length === 0)
+      pushInterval("evaluation.clips", 0, warnings);
     indexUnique(
       evaluation.clips,
       (clip: IAutoMovieExportClips.IClip): string => clip.name ?? clip.id,
@@ -243,7 +251,8 @@ function validateRequest(
     );
     for (const [index, clip] of evaluation.clips.entries()) {
       const path: string = `evaluation.clips[${index}]`;
-      if (clip.name !== undefined) requireIdentity(clip.id, `${path}.id`, warnings);
+      if (clip.name !== undefined)
+        requireIdentity(clip.id, `${path}.id`, warnings);
       const validSpan: boolean = clip.start >= 0 && clip.start < clip.end;
       if (!validSpan) pushInterval(path, clip.id, warnings);
     }
@@ -390,7 +399,12 @@ function checkOutcomes(
   for (const outcome of outcomes) {
     const { feature, status, source, evidence, destination } = outcome;
     const path: string = JSON.stringify(source);
-    if ((destination === null) !== (status === "unsupported") || evidence.length === 0)
+    if (
+      (destination ===
+      null) !== (status ===
+      "unsupported") ||
+      evidence.length === 0
+    )
       errors.push(
         deliveryTrackError(
           "policy",

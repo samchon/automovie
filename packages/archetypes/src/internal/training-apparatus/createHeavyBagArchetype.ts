@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { withReference } from "../authored-measures/withReference";
+import { HEAVY_BAG_REFERENCE } from "./HEAVY_BAG_REFERENCE";
 import { HEAVY_BAG_UNITS } from "./HEAVY_BAG_UNITS";
 import { declareHeavyBag } from "./declareHeavyBag";
 
@@ -12,13 +15,13 @@ export function createHeavyBagArchetype(
   AutoMovieArchetypeHeavyBag.Affordance,
   AutoMovieArchetypeHeavyBag.Dimension
 > {
-  const { height, diameter, mass, chain } = params;
-  return declareHeavyBag({
+  const { height, diameter, mass, chain, swingTravel, twistTravel } = params;
+  return declareHeavyBag(withReference<AutoMovieArchetypeHeavyBag.Dimension>({
     family: "heavyBag",
     units: HEAVY_BAG_UNITS,
     seed,
     fixed: {
-      height, diameter, mass,
+      height, diameter, mass, swingTravel, twistTravel,
       chain: chain?.length, chainDiameter: chain?.diameter, chainMass: chain?.mass,
     },
     limits: authoredLimits<AutoMovieArchetypeHeavyBag.Dimension>(HEAVY_BAG_UNITS, {
@@ -33,5 +36,5 @@ export function createHeavyBagArchetype(
             chainMass: "The chain is weighed.",
           }),
     }),
-  }, params);
+  }, HEAVY_BAG_REFERENCE), params);
 }

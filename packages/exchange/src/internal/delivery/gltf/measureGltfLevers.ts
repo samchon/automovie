@@ -1,0 +1,176 @@
+import type { IAutoMovieNodeChannel } from "@automovie/interface";
+
+import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfDrawn } from "./IGltfDrawn";
+import type { IGltfGeometry } from "./IGltfGeometry";
+import type { IGltfLevers } from "./IGltfLevers";
+import type { IGltfNode } from "./IGltfNode";
+import { measureLength3 } from "./measureLength3";
+
+/**
+ * Measure how far an error of the sampled channels carries the drawn surfaces.
+ *
+ * An error of a turning frame moves a point by that angle times its distance, and the
+ * errors along a chain add up. The distance never exceeds the length of the chain between
+ * them, whatever the joints are turned to, so the rest pose answers for every pose whose
+ * links keep their length. A vertex that several joints move lies between their places and
+ * counts for each of them.
+ *
+ * @param moving The sampled channels, each on a node of the asset.
+ */
+export function measureGltfLevers(
+  asset: IGltfAsset,
+  drawn: readonly IGltfDrawn[],
+  moving: readonly {
+    readonly node: number;
+    readonly path: IAutoMovieNodeChannel["path"];
+  }[],
+): IGltfLevers {
+  const levers: IGltfLevers = { translation: 0, rotation: 0, scale: 0, weights: 0 };
+  const moved: Map<number, Set<IAutoMovieNodeChannel["path"]>> = new Map();
+  for (const { node, path } of moving) {
+    const paths: Set<IAutoMovieNodeChannel["path"]> = moved.get(node) ?? new Set();
+    paths.add(path);
+    moved.set(node, paths);
+  }
+  if (moved.size === 0) return levers;
+
+  const frames: IFrame[] = [];
+  const stack: [number, IFrame][] = asset.roots.map(
+    (root: number): [number, IFrame] => [root, ORIGIN],
+  );
+  while (stack.length) {
+    const [index, parent]: [number, IFrame] = stack.pop()!;
+    const frame: IFrame = place(asset.nodes[index]!, parent, moved.get(index));
+    frames[index] = frame;
+    for (const child of asset.nodes[index]!.children ?? [])
+      stack.push([child, frame]);
+  }
+
+  for (const { node, geometry, skin } of drawn) {
+    let scale: number = frames[node]!.scale;
+    if (skin === undefined) carry(frames[node]!, farthest(geometry.positions));
+    else {
+      const radii: Float64Array = palette(geometry, skin.inverse, skin.joints.length);
+      for (const [slot, joint] of skin.joints.entries()) {
+        if (radii[slot]! < 0) continue;
+        scale = Math.max(scale, frames[joint]!.scale);
+        carry(frames[joint]!, radii[slot]!);
+      }
+    }
+    if (moved.get(node)?.has("weights"))
+      levers.weights = Math.max(levers.weights, scale * morphed(geometry));
+  }
+  return levers;
+
+  /** Count a point at a distance from its frame for every moving frame above it. */
+  function carry(frame: IFrame, radius: number): void {
+    const end: number = frame.depth + radius * frame.scale;
+    levers.translation = Math.max(levers.translation, frame.shifts);
+    levers.rotation = Math.max(levers.rotation, frame.turns * end - frame.turned);
+    levers.scale = Math.max(levers.scale, frame.sizes * end - frame.sized);
+  }
+}
+
+/** One frame of a chain with the sums that a point beyond it needs. */
+interface IFrame {
+  /** Metres along the chain from its first frame. */
+  readonly depth: number;
+  /** Greatest ratio of a length in this frame to one in the scene. */
+  readonly scale: number;
+  /** Metres that the surface moves for one metre in each sampled translation. */
+  readonly shifts: number;
+  /** Number of sampled rotations. */
+  readonly turns: number;
+  /** Sum of the depths of these. */
+  readonly turned: number;
+  /** Sum of the inverse ratios of the sampled scales. */
+  readonly sizes: number;
+  /** The same sum, each term times its depth. */
+  readonly sized: number;
+}
+
+const ORIGIN: IFrame = { depth: 0, scale: 1, shifts: 0, turns: 0, turned: 0, sizes: 0, sized: 0 };
+
+function place(
+  { matrix: m, translation: t, scale: s }: IGltfNode,
+  parent: IFrame,
+  moved: ReadonlySet<IAutoMovieNodeChannel["path"]> | undefined,
+): IFrame {
+  const link: number = m
+    ? measureLength3(m[12]!, m[13]!, m[14]!)
+    : t
+      ? measureLength3(t[0]!, t[1]!, t[2]!)
+      : 0;
+  const ratio: number = m
+    ? Math.max(
+        measureLength3(m[0]!, m[1]!, m[2]!),
+        measureLength3(m[4]!, m[5]!, m[6]!),
+        measureLength3(m[8]!, m[9]!, m[10]!),
+      )
+    : s
+      ? Math.max(Math.abs(s[0]!), Math.abs(s[1]!), Math.abs(s[2]!))
+      : 1;
+  const depth: number = parent.depth + link * parent.scale;
+  const turns: number = moved?.has("rotation") ? 1 : 0;
+  // A node that rests at zero is hidden, and its size has no ratio to err by.
+  const size: number = moved?.has("scale") && ratio > 0 ? 1 / ratio : 0;
+  return {
+    depth,
+    scale: parent.scale * ratio,
+    shifts: parent.shifts + (moved?.has("translation") ? parent.scale : 0),
+    turns: parent.turns + turns,
+    turned: parent.turned + turns * depth,
+    sizes: parent.sizes + size,
+    sized: parent.sized + size * depth,
+  };
+}
+
+/** Distance from the origin of a mesh to its farthest vertex. */
+function farthest(positions: Float32Array): number {
+  let radius: number = 0;
+  for (let i: number = 0; i < positions.length; i += 3)
+    radius = Math.max(radius, measureLength3(positions[i]!, positions[i + 1]!, positions[i + 2]!));
+  return radius;
+}
+
+/** Distance from each joint to the farthest vertex it moves, or -1 where it moves none. */
+function palette(
+  { positions, influences }: IGltfGeometry,
+  inverse: Float32Array,
+  count: number,
+): Float64Array {
+  const radii: Float64Array = new Float64Array(count).fill(-1);
+  const { indices, weights } = influences!;
+  for (const [bank, slots] of indices.entries())
+    for (let i: number = 0; i < slots.length; ++i) {
+      if (!(weights[bank]![i]! > 0)) continue;
+      const slot: number = slots[i]!;
+      const v: number = 3 * Math.floor(i / 4);
+      const m: number = 16 * slot;
+      const [x, y, z]: [number, number, number] = [positions[v]!, positions[v + 1]!, positions[v + 2]!];
+      const distance: number = measureLength3(
+        inverse[m]! * x + inverse[m + 4]! * y + inverse[m + 8]! * z + inverse[m + 12]!,
+        inverse[m + 1]! * x + inverse[m + 5]! * y + inverse[m + 9]! * z + inverse[m + 13]!,
+        inverse[m + 2]! * x + inverse[m + 6]! * y + inverse[m + 10]! * z + inverse[m + 14]!,
+      );
+      radii[slot] = Math.max(radii[slot]!, distance);
+    }
+  return radii;
+}
+
+/** Metres that a vertex moves at most when each morph weight changes by one. */
+function morphed({ source, positions, morphs }: IGltfGeometry): number {
+  const sums: Float64Array = new Float64Array(positions.length / 3);
+  let largest: number = 0;
+  for (const [slot, { indices, positions: delta }] of (source.targets ?? []).entries()) {
+    if (morphs?.lost.has(slot)) continue;
+    for (let i: number = 0; 3 * i < delta.length; ++i) {
+      const vertex: number = indices?.[i] ?? i;
+      sums[vertex] =
+        sums[vertex]! + measureLength3(delta[3 * i]!, delta[3 * i + 1]!, delta[3 * i + 2]!);
+      largest = Math.max(largest, sums[vertex]!);
+    }
+  }
+  return largest;
+}

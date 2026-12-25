@@ -88,7 +88,8 @@ describe("The time of a flight", (): void => {
       for (const begins of [0, 3]) {
         const speed: AutoMoviePhysicsFlight.IWish = { type: "speed", statement: 1, least: 12, most: 12 };
         const { least } = time(2, [speed, place(5, 0, rate)], { begins });
-        near(leave(5 + rate * (begins + least), 0, least), 12, 1e-6);
+        // Where it stands by then is found up to a tenth of the error, which is a speed over the time.
+        near(leave(5 + rate * (begins + least), 0, least), 12, tolerance.distance / least);
       }
     // It runs away faster than the body can follow, and is reached where it stands after 10 s.
     near(time(2, [{ type: "speed", statement: 1, least: 4, most: 4 }, place(5, 0, 9)], { gravity: zero }).prefers, 95 / 4, 1e-6);
@@ -140,7 +141,7 @@ describe("The time of a flight", (): void => {
       ({ kind, width: values.length as 3 | 4, times: Float64Array.of(0, 600), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
     const outside = AutoMoviePhysicsInfluencePreparing.prepare({
       gravity: vector(0, -9.81), interval: { start: 0, end: 600 }, tolerance: 0.001,
-      body: { body: 0, links: [{ mass, centre: zero, solids, flow: { face: 1, round: drag }, moves: null }] },
+      body: { body: 0, links: [{ mass, centre: zero, solids, flow: { drag }, moves: null }] },
       laws: [{
         type: "fluid", statement: 9, during: { start: 0, end: 600 }, size: null, on: [0], bounded: false, density, viscosity: 0, flow: zero,
         surface: { type: "moves", move: { place: hold("place", [0, 0, 0]), attitude: hold("attitude", [0, 0, 0, 1]) } },
@@ -149,16 +150,16 @@ describe("The time of a flight", (): void => {
     assert.ok(outside.success);
     const body: AutoMoviePhysicsFlight.IBody = { body: 0, mass, solids, shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.0002, 0.0002, 0.0002, 0, 0, 0), inner: zero }] };
     const drop = (velocity: IAutoMovieVector3) => ({ body, outside: outside.value, start: { place: zero, attitude: still, velocity, turning: zero } });
-    // The air bears it by its weight, and half of it moves along: y = (w² m / p) ln cosh(p t / (m w)).
+    // The air bears it by its weight: y = (w² m / p) ln cosh(p t / (m w)).
     const displaced = density * (4 / 3) * Math.PI * radius * radius * radius;
-    const [heavy, pull] = [mass + displaced / 2, (mass - displaced) * 9.81];
+    const pull = (mass - displaced) * 9.81;
     const last = Math.sqrt(pull / (0.5 * density * drag * Math.PI * radius * radius));
     for (const deep of [2, 40]) {
-      const expected = ((heavy * last) / pull) * Math.acosh(Math.exp((deep * pull) / (last * last * heavy)));
+      const expected = ((mass * last) / pull) * Math.acosh(Math.exp((deep * pull) / (last * last * mass)));
       const { least, most, prefers } = time(mass, [place(0, -deep)], drop(zero));
       assert.deepEqual([least, most], [prefers, prefers]);
       // What counts as met is a millimetre of the way at its speed there.
-      near(prefers, expected, 0.002 / (last * Math.tanh((pull * expected) / (heavy * last))));
+      near(prefers, expected, 0.002 / (last * Math.tanh((pull * expected) / (mass * last))));
     }
     // Beside its way it is told how near it comes, and without a way back it takes no time.
     const beside = tell(mass, [place(1, -40)], drop(zero));

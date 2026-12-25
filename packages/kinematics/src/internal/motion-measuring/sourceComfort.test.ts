@@ -30,7 +30,7 @@ function bend(hinges: readonly { readonly comfort?: IAutoMovieRigComfort; readon
     staging: {
       bodies: [body], moments: [], durations: [], statements: [], choices: [], cycles: [],
       staging: {
-        type: "staging", id: "bend", location: { file: "bend.ts", line: 1, column: 1 }, bodies: [], statements: [],
+        type: "staging", id: "bend", bodies: [], statements: [],
         tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
       },
     },

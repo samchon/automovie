@@ -1,18 +1,22 @@
 import type {
-  IAutoMoviePlanarRegion, IAutoMovieQuaternion, IAutoMovieVector2, IAutoMovieVector3,
+  IAutoMoviePlanarRegion,
+  IAutoMovieQuaternion,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { FormFailure } from "../model-form/FormFailure";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { ringsMeet } from "../planar-outline/ringsMeet";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
+import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 
 /**
- * Cut the copies of one face at an area of the part's plane.
+ * Cut the copies of one face at an area of the part's plane, given by its separate regions.
  *
  * The area is laid along Z onto the plane of the copy's face, where the two are
  * intersected as planar regions, so the cut runs square to the face of a tilted
@@ -21,7 +25,7 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
  * `null` where the copy stays whole.
  */
 export function prepareAreaCut(
-  face: IAutoMoviePlanarRegion, rotation: IAutoMovieQuaternion, area: IAutoMoviePlanarRegion,
+  face: IAutoMoviePlanarRegion, rotation: IAutoMovieQuaternion, area: readonly IAutoMoviePlanarRegion[],
 ): {
   corners: IAutoMovieVector2[];
   at: (place: IAutoMovieVector3) => readonly IAutoMoviePlanarRegion[] | null;
@@ -34,46 +38,59 @@ export function prepareAreaCut(
   if (Math.abs(determinant) <= 8 * Number.EPSILON)
     throw new RangeError("An area cannot cut an element that stands on edge to it");
   const own: readonly Ring[] = [face.outer, ...(face.holes ?? [])];
-  const whole: number = doubledArea(face);
-  const perimeter: number = own.reduce((total: number, ring: Ring): number =>
-    ring.reduce((sum: number, p: IAutoMovieVector2, i: number): number => {
-      const q: IAutoMovieVector2 = ring[(i + 1) % ring.length]!;
-      return sum + Math.hypot(q.x - p.x, q.y - p.y);
-    }, total), 0);
+  // A face that crosses itself is told where the element is built.
+  const whole: number = partPlanarRegion(face, "face").value.reduce(
+    (sum: number, part: IAutoMoviePlanarRegion): number => sum + doubledArea(part),
+    0,
+  );
+  const perimeter: number = own.reduce(
+    (total: number, ring: Ring): number =>
+      ring.reduce((sum: number, p: IAutoMovieVector2, i: number): number => {
+        const q: IAutoMovieVector2 = ring[(i + 1) % ring.length]!;
+        return sum + Math.hypot(q.x - p.x, q.y - p.y);
+      }, total),
+    0,
+  );
   return {
     corners: face.outer.map((p: IAutoMovieVector2): IAutoMovieVector2 => ({
       x: u.x * p.x + v.x * p.y, y: u.y * p.x + v.y * p.y,
     })),
     at(place) {
-      const laid = (ring: Ring): IAutoMovieVector2[] => ring.map((p: IAutoMovieVector2): IAutoMovieVector2 => {
+      const laid = (ring: Ring): IAutoMovieVector2[] => ring.map((
+        p: IAutoMovieVector2,
+      ): IAutoMovieVector2 => {
         const x: number = p.x - place.x;
         const y: number = p.y - place.y;
         return { x: (v.y * x - v.x * y) / determinant, y: (u.x * y - u.y * x) / determinant };
       });
-      const outer: IAutoMovieVector2[] = laid(area.outer);
-      const holes: IAutoMovieVector2[][] = (area.holes ?? []).map(laid);
-      if (![outer, ...holes].some((edge: Ring): boolean =>
-        pointInPlanarRing(edge[0]!, face.outer) || own.some((ring: Ring): boolean => meet(ring, edge))))
-        return inPlanarRegion(face.outer[0]!, { outer, holes }) ? null : [];
+      const regions: IAutoMoviePlanarRegion[] = area.map(({ outer, holes }) => ({
+        outer: laid(outer), holes: (holes ?? []).map(laid),
+      }));
+      const edges: readonly Ring[] = regions.flatMap(({ outer, holes }) => [outer, ...(holes ?? [])]);
+      if (!edges.some((edge: Ring): boolean =>
+        placeInRing(edge[0]!, face.outer) > 0 || own.some((
+          ring: Ring,
+        ): boolean => ringsMeet(ring, edge))))
+        return regions.some((region) => inPlanarRegion(face.outer[0]!, region)) ? null : [];
       const cut: ReturnType<typeof combinePlanarRegions> =
-        combinePlanarRegions([face], [{ outer, holes }], "intersection");
-      if (!cut.success) throw new FormFailure("model.pattern", cut.errors);
-      const left: number = cut.value.reduce((sum: number, part: IAutoMoviePlanarRegion): number => sum + doubledArea(part), 0);
+        combinePlanarRegions([face], regions, "intersection");
+      const parts: readonly IAutoMoviePlanarRegion[] | null = cut.value;
+      if (parts === null)
+        throw new FormFailure("model.pattern", cut.success ? [] : cut.errors);
+      const left: number = parts.reduce((
+        sum: number,
+        part: IAutoMoviePlanarRegion,
+      ): number => sum + doubledArea(part), 0);
       // An edge of the copy that only lies along the area's moves by the rounding of
       // both, which takes this much off the copy or leaves this much of it.
-      const slack: number = 2 * planarRounding([...face.outer, ...outer], "x", "y") * perimeter;
+      const slack: number = 2 * planarRounding([...face.outer, ...edges.flat()], "x", "y") * perimeter;
       if (left <= slack) return [];
-      return whole - left <= slack ? null : cut.value;
+      return whole - left <= slack ? null : parts;
     },
   };
 
   function doubledArea({ outer, holes }: IAutoMoviePlanarRegion): number {
     return (holes ?? []).reduce((rest: number, hole: Ring): number =>
       rest - Math.abs(measureDoubledPlanarArea(hole)), Math.abs(measureDoubledPlanarArea(outer)));
-  }
-
-  function meet(a: Ring, b: Ring): boolean {
-    return a.some((p: IAutoMovieVector2, i: number): boolean => b.some((q: IAutoMovieVector2, j: number): boolean =>
-      segmentsTouch(p, a[(i + 1) % a.length]!, q, b[(j + 1) % b.length]!)));
   }
 }

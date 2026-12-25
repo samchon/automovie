@@ -1,22 +1,21 @@
 import type {
   IAutoMovieOpeningProfile,
-  IAutoMovieVector2,
   IAutoMoviePolygonBounds,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { planarRounding as planarRoundingOwner } from "../internal/planar-area/planarRounding";
 import { outlineCentroid as outlineCentroidOwner } from "../internal/planar-outline/outlineCentroid";
 import { outlineHull as outlineHullOwner } from "../internal/planar-outline/outlineHull";
-import { planarRounding as planarRoundingOwner } from "../internal/planar-area/planarRounding";
+import { placeInRing as placeInRingOwner } from "../internal/planar-outline/placeInRing";
 import { planarSide as planarSideOwner } from "../internal/planar-outline/planarSide";
-import { pointInPolygon as pointInPolygonOwner } from "../internal/planar-outline/pointInPolygon";
 import { pointOnSegment as pointOnSegmentOwner } from "../internal/planar-outline/pointOnSegment";
 import { polygonBounds as polygonBoundsOwner } from "../internal/planar-outline/polygonBounds";
 import { polygonInside as polygonInsideOwner } from "../internal/planar-outline/polygonInside";
 import { polygonIsSimple as polygonIsSimpleOwner } from "../internal/planar-outline/polygonIsSimple";
 import { polygonShortestEdge as polygonShortestEdgeOwner } from "../internal/planar-outline/polygonShortestEdge";
 import { polygonsOverlap as polygonsOverlapOwner } from "../internal/planar-outline/polygonsOverlap";
-import { segmentsCross as segmentsCrossOwner } from "../internal/planar-outline/segmentsCross";
-import { segmentsTouch as segmentsTouchOwner } from "../internal/planar-outline/segmentsTouch";
+import { segmentsMeet as segmentsMeetOwner } from "../internal/planar-outline/segmentsMeet";
 
 /** Public operations for Auto Movie Engine Planar Geometry. */
 export namespace AutoMovieGeometryPlanarGeometry {
@@ -69,57 +68,61 @@ export namespace AutoMovieGeometryPlanarGeometry {
   /**
    * Classify a point left, right, or on a directed line as `1`, `-1`, or `0`.
    *
-   * A point is on the line when only the {@link planarRounding} of the three
-   * points parts them. A degenerate line puts every point on it.
+   * A degenerate line puts every point on it.
    *
    * @param from Start of the directed line, in the caller's planar frame.
    * @param to End of the directed line, in the same frame.
    * @param point Point to classify, in the same frame.
+   * @param rounding How far each coordinate may be off, such as {@link planarRounding}. By
+   *   default the coordinates count as they are, and the answer is exact.
    * @returns `1`, `-1` or `0` as described above.
    */
   export function planarSide(
     from: IAutoMovieVector2,
     to: IAutoMovieVector2,
     point: IAutoMovieVector2,
+    rounding?: number,
   ): -1 | 0 | 1 {
-    return planarSideOwner(from, to, point);
+    return planarSideOwner(from, to, point, rounding);
   }
 
   /**
-   * Test containment in a simple polygon, including its boundary.
+   * Place a point against a closed ring: `1` inside, `0` on the ring, `-1` outside.
    *
-   * Either winding is accepted and an empty ring contains nothing. Edge and
-   * vertex contact use {@link pointOnSegment} 's tolerance.
+   * Either winding is accepted, a ring that crosses itself counts by the even-odd rule, and
+   * an empty ring contains nothing.
    *
-   * @param point Point to classify, in the polygon's planar frame.
-   * @param polygon Closed ring of corners, the last joined back to the first.
-   * @returns True when the point is inside or on the boundary.
+   * @param point Point to place, in the ring's planar frame.
+   * @param ring Closed ring of corners, the last joined back to the first.
+   * @param rounding How far each coordinate may be off, such as {@link planarRounding}. By
+   *   default the coordinates count as they are, and the answer is exact.
+   * @returns `1`, `0` or `-1` as described above.
    */
-  export function pointInPolygon(
+  export function placeInRing(
     point: IAutoMovieVector2,
-    polygon: readonly IAutoMovieVector2[],
-  ): boolean {
-    return pointInPolygonOwner(point, polygon);
+    ring: readonly IAutoMovieVector2[],
+    rounding?: number,
+  ): -1 | 0 | 1 {
+    return placeInRingOwner(point, ring, rounding);
   }
 
   /**
    * Test membership in a closed segment, including its endpoints.
    *
-   * Require collinearity by {@link planarSide} and a point within the
-   * segment's axis-aligned box expanded by twice their
-   * {@link planarRounding}. A zero-length segment uses the same slack.
-   *
    * @param point Point to test, in the caller's planar frame.
    * @param from One endpoint of the segment, in the same frame.
    * @param to The other endpoint, in the same frame.
-   * @returns True when the point is on the segment within the stated tolerance.
+   * @param rounding How far each coordinate may be off, such as {@link planarRounding}. By
+   *   default the coordinates count as they are, and the answer is exact.
+   * @returns True when the point is on the segment.
    */
   export function pointOnSegment(
     point: IAutoMovieVector2,
     from: IAutoMovieVector2,
     to: IAutoMovieVector2,
+    rounding?: number,
   ): boolean {
-    return pointOnSegmentOwner(point, from, to);
+    return pointOnSegmentOwner(point, from, to, rounding);
   }
 
   /**
@@ -156,7 +159,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
   /**
    * Test whether nonadjacent edges of a closed ring stay disjoint.
    *
-   * Vertex contact counts within {@link segmentsTouch} 's tolerance. Check
+   * Vertex contact counts within the {@link planarRounding} of the ring. Check
    * point count, adjacent-edge degeneracy and area separately.
    *
    * @param polygon Closed ring of corners, the last joined back to the first.
@@ -186,8 +189,8 @@ export namespace AutoMovieGeometryPlanarGeometry {
   /**
    * Test whether two simple, nonempty rings share any point.
    *
-   * Both rings use the same frame. Contact and containment count, using
-   * {@link segmentsTouch} and {@link pointInPolygon} tolerances.
+   * Both rings use the same frame. Contact and containment count, but for the
+   * {@link planarRounding} of the corners.
    *
    * @param left One closed ring.
    * @param right The other closed ring, in the same frame.
@@ -201,44 +204,24 @@ export namespace AutoMovieGeometryPlanarGeometry {
   }
 
   /**
-   * Test whether the two segments cross in both interiors.
-   *
-   * Endpoints within {@link planarSide}'s tolerance are excluded. Use
-   * {@link segmentsTouch} for endpoint or collinear contact.
+   * Tell how two closed segments meet.
    *
    * @param a First endpoint of the first segment, in the caller's planar frame.
    * @param b Second endpoint of the first segment.
    * @param c First endpoint of the second segment.
    * @param d Second endpoint of the second segment.
-   * @returns True only for a proper crossing.
+   * @param rounding How far each coordinate may be off, such as {@link planarRounding}. By
+   *   default the coordinates count as they are, and the answer is exact.
+   * @returns `cross` where they pass each other inside both, `touch` where an end of one lies
+   *   on the other, a shared stretch included, and `null` where they stay apart.
    */
-  export function segmentsCross(
+  export function segmentsMeet(
     a: IAutoMovieVector2,
     b: IAutoMovieVector2,
     c: IAutoMovieVector2,
     d: IAutoMovieVector2,
-  ): boolean {
-    return segmentsCrossOwner(a, b, c, d);
-  }
-
-  /**
-   * Test whether two closed segments share a point.
-   *
-   * Proper crossings, endpoints and collinear overlap count within
-   * {@link pointOnSegment}'s tolerance.
-   *
-   * @param a First endpoint of the first segment, in the caller's planar frame.
-   * @param b Second endpoint of the first segment.
-   * @param c First endpoint of the second segment.
-   * @param d Second endpoint of the second segment.
-   * @returns True when the closed segments share a point within tolerance.
-   */
-  export function segmentsTouch(
-    a: IAutoMovieVector2,
-    b: IAutoMovieVector2,
-    c: IAutoMovieVector2,
-    d: IAutoMovieVector2,
-  ): boolean {
-    return segmentsTouchOwner(a, b, c, d);
+    rounding?: number,
+  ): "cross" | "touch" | null {
+    return segmentsMeetOwner(a, b, c, d, rounding);
   }
 }

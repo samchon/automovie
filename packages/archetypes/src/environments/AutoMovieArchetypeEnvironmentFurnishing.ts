@@ -3,9 +3,22 @@ import type {
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
+  IAutoMovieEnvironmentPiece,
+  IAutoMovieEnvironmentPieceRow,
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
+import { BEDROOM } from "../internal/room-furnishing/BEDROOM";
+import { CAFE_ROOM } from "../internal/room-furnishing/CAFE_ROOM";
+import { GYM_ROOM } from "../internal/room-furnishing/GYM_ROOM";
+import { KITCHEN } from "../internal/room-furnishing/KITCHEN";
+import { LIVING_ROOM } from "../internal/room-furnishing/LIVING_ROOM";
+import { OFFICE_ROOM } from "../internal/room-furnishing/OFFICE_ROOM";
+import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
+import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
+import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing";
+import { furnishPlan } from "../internal/room-furnishing/furnishPlan";
+import type { AutoMovieArchetypeKitchenSink } from "../models/architecture/interior/AutoMovieArchetypeKitchenSink";
 import type { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 import type { AutoMovieArchetypeRefrigerator } from "../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import type { AutoMovieArchetypeBookcase } from "../models/furniture/AutoMovieArchetypeBookcase";
@@ -16,23 +29,15 @@ import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchet
 import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
-import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
-import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
-import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
-import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
-import { createGymKit } from "../internal/room-furnishing/createGymKit";
-import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
-import { createLivingRoomKit } from "../internal/room-furnishing/createLivingRoomKit";
-import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
-import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing";
 
 /**
  * Furnished rooms and single props for an environment.
  *
- * `furnishedRoom` takes any pieces in any relations. Each kit is one usual
- * arrangement of it, whose pieces, gaps and free floor the author states and
- * whose places an override replaces. Another arrangement or another kind of room
- * needs no kit.
+ * `furnishedRoom` takes any pieces in any relations. A plan is such a list whose
+ * models and measures stay open, and `plannedRoom` fills it. Each kit fills one of
+ * {@link AutoMovieArchetypeEnvironmentFurnishing.ROOMS}, whose pieces, gaps and
+ * free floor the author states and whose places an override replaces. Another kind
+ * of room is another list.
  */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
   /**
@@ -80,6 +85,110 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
       IAutoMovieEnvironmentFurnishing,
       "room" | "keepClear" | "overrides"
     > {}
+
+  /** A number that a plan names and the author of a room states. */
+  export interface IMeasure<Measure extends string> {
+    /** Its name in the plan. */
+    readonly measure: Measure;
+  }
+
+  /** Data whose numbers may be named measures. */
+  export type IPlanned<Value, Measure extends string> = Value extends number
+    ? Value | IMeasure<Measure>
+    : Value extends object
+      ? { readonly [K in keyof Value]: IPlanned<Value[K], Measure> }
+      : Value;
+
+  /** The model of one slot of a plan. */
+  export interface IPlanModel<Measure extends string = string> {
+    /**
+     * The family that draws it from the sizes its author states, such as
+     * `AutoMovieArchetypeSeat.create`.
+     */
+    create(params: object, seed?: number): IAutoMovieEnvironmentModelSource;
+
+    /** What the plan itself fixes of those sizes, such as the kind. */
+    readonly sizes?: Readonly<Record<string, string | number | IMeasure<Measure>>>;
+
+    /** Its pieces stand only where the author fills the slot. */
+    readonly optional?: true;
+  }
+
+  /** A piece of a plan, its model by the name of its slot. */
+  export type IPlanPiece<
+    Slot extends string = string,
+    Measure extends string = string,
+  > = IPlanned<Omit<IAutoMovieEnvironmentPiece, "model" | "prop">, Measure> & {
+    readonly model: Slot;
+  };
+
+  /** A repeated group of a plan. */
+  export type IPlanRow<
+    Slot extends string = string,
+    Measure extends string = string,
+  > = IPlanned<Omit<IAutoMovieEnvironmentPieceRow, "pieces">, Measure> & {
+    readonly pieces: readonly IPlanPiece<Slot, Measure>[];
+  };
+
+  /**
+   * A kind of room as a list: which pieces stand in which relation to the walls and
+   * to each other, the floor they keep free and the groups in rows.
+   *
+   * @template Slot The names of its models. Pieces of one slot share a model.
+   * @template Measure The names of the numbers it leaves to the author.
+   */
+  export interface IRoomPlan<
+    Slot extends string = string,
+    Measure extends string = string,
+  > {
+    /** The family of each slot. */
+    readonly models: Readonly<Record<Slot, IPlanModel<Measure>>>;
+
+    /**
+     * What a measure is where the author states none: a number, or what the author
+     * states for another one.
+     */
+    readonly measures?: Readonly<
+      Partial<Record<Measure, number | IMeasure<Measure>>>
+    >;
+
+    /** The pieces, in any order. */
+    readonly pieces?: readonly IPlanPiece<Slot, Measure>[];
+
+    /** The groups that stand many times. */
+    readonly rows?: readonly IPlanRow<Slot, Measure>[];
+  }
+
+  /** What the author of a room states for its plan. */
+  export interface IRoomChoices<
+    Slot extends string = string,
+    Measure extends string = string,
+  > extends ILayout {
+    /**
+     * What stands in each slot. Undefined, the slot's family draws every size, or an
+     * optional slot stays empty.
+     */
+    readonly models: Readonly<Record<Slot, IPiece<object> | undefined>>;
+
+    /** Each measure; undefined for what the plan proposes. */
+    readonly measures: Readonly<Record<Measure, number | undefined>>;
+
+    /** Pieces that do not stand, by `<piece>` or, in a group, `<row>/<piece>`. */
+    readonly without?: readonly string[];
+  }
+
+  /**
+   * The plans of the kits. A plan of another kind of room may take pieces from
+   * them.
+   */
+  export const ROOMS = {
+    bedroom: BEDROOM,
+    cafe: CAFE_ROOM,
+    gym: GYM_ROOM,
+    kitchen: KITCHEN,
+    living: LIVING_ROOM,
+    office: OFFICE_ROOM,
+  } as const;
 
   /** A room whose furnishing leaves a walking aisle. */
   export interface ILayoutWithAisle extends ILayout {
@@ -226,8 +335,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room, its pieces in any order and its rows. */
-  export interface IFurnishedRoomParams
-    extends Omit<IAutoMovieEnvironmentFurnishing, "type"> {}
+  export interface IFurnishedRoomParams extends Omit<
+    IAutoMovieEnvironmentFurnishing,
+    "type"
+  > {}
 
   /** The room layout, a station's equipment and how many stations stand. */
   export interface IGymKitParams extends ILayoutWithAisle {
@@ -279,16 +390,21 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
       Omit<AutoMovieArchetypeRange.IParams, "location" | "id" | "height">
     >;
 
+    /** The sink after the second counter, as high as `counterHeight`; none when absent. */
+    readonly sink?: IPiece<
+      Omit<AutoMovieArchetypeKitchenSink.IParams, "location" | "id" | "rim">
+    >;
+
     /**
-     * Installed worktop height in metres, shared by both counters and the
-     * freestanding range. A `source` stands as high as it is.
+     * Installed worktop height in metres, shared by both counters, the
+     * freestanding range and the sink. A `source` stands as high as it is.
      *
      * @exclusiveMinimum 0
      */
     readonly counterHeight: number;
 
     /**
-     * Free floor in front of the counters and the range, metres:
+     * Free floor in front of the counters, the range and the sink, metres:
      * `CLEARANCES.workAisle.depth` for one cook and
      * `CLEARANCES.sharedWorkAisle.depth` for more.
      *
@@ -343,15 +459,13 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * containment relation that needs validation. An imported appearance keeps the
    * model's own proxy geometry and contacts.
    *
-   * @param props The model and any existing prop claims, articulation or asset
-   *   reference.
+   * @param props The model and any claims about its place or asset reference.
    * @returns The object declaration that states the prop.
    */
   export function prop(
     props: Readonly<
       { model: IAutoMovieEnvironmentModelSource } &
-        Pick<IAutoMoviePropSpec, "placement" | "modelRef"> &
-        Partial<Pick<IAutoMoviePropSpec, "articulation">>
+        Pick<IAutoMoviePropSpec, "placement" | "modelRef">
     >,
   ): IAutoMovieEnvironmentObject {
     return createEnvironmentProp(props);
@@ -374,11 +488,23 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function cafeKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: ICafeKitParams,
     seed?: number,
-  ): ReturnType<typeof createCafeKit> {
-    return createCafeKit(location, params, seed);
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(
+      location,
+      CAFE_ROOM,
+      {
+        ...params,
+        models: { counter: params.counter, table: params.table, chair: params.chair },
+        measures: { aisle: params.aisle, approach: params.approach, tables: params.tables },
+        without: (["front", "back", "left", "right"] as const)
+          .filter((side) => !(params.seats ?? ["front", "back"]).includes(side))
+          .map((side) => `table/${CHAIRS[side]}`),
+      },
+      seed,
+    );
   }
 
   /**
@@ -399,11 +525,30 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function officeKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IOfficeKitParams,
     seed?: number,
-  ): ReturnType<typeof createOfficeKit> {
-    return createOfficeKit(location, params, seed);
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(
+      location,
+      OFFICE_ROOM,
+      {
+        ...params,
+        models: {
+          desk: params.desk,
+          chair: params.chair,
+          filing: params.filing,
+          bookcase: params.bookcase,
+        },
+        measures: {
+          aisle: params.aisle,
+          approachDepth: params.approach?.depth,
+          approachWidth: params.approach?.width,
+          desks: params.desks,
+        },
+      },
+      seed,
+    );
   }
 
   /**
@@ -423,11 +568,26 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   gap, a room without positive size and an override that names no piece.
    */
   export function bedroomKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IBedroomKitParams,
     seed?: number,
-  ): ReturnType<typeof createBedroomKit> {
-    return createBedroomKit(location, params, seed);
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(
+      location,
+      BEDROOM,
+      {
+        ...params,
+        models: { bed: params.bed, wardrobe: params.wardrobe, chest: params.chest },
+        measures: {
+          bedSideDepth: params.bedSide?.depth,
+          bedSideWidth: params.bedSide?.width,
+          approachDepth: params.approach?.depth,
+          approachWidth: params.approach?.width,
+          chestGap: params.chestGap,
+        },
+      },
+      seed,
+    );
   }
 
   /**
@@ -454,6 +614,27 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /**
+   * Furnish a room by a plan: one of {@link ROOMS} or a list of the author's own.
+   *
+   * Each piece is staged as the role `<id>` and each piece of a group as
+   * {@link furnishedRoom} names it.
+   *
+   * @param location Where the author's call stands, for the plan's own models.
+   * @param plan The kind of room as a list.
+   * @param choices The room layout, the models, the measures and what stays away.
+   * @param seed Seeds the plan's own models.
+   * @returns The room declaration, as {@link furnishedRoom} returns it.
+   */
+  export function plannedRoom<Slot extends string, Measure extends string>(
+    location: IAutoMovieCompilerLocation | undefined,
+    plan: IRoomPlan<Slot, Measure>,
+    choices: IRoomChoices<Slot, Measure>,
+    seed?: number,
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(location, plan, choices, seed);
+  }
+
+  /**
    * Furnish a room with bench and free-weight stations.
    *
    * Each station has one bench and one dumbbell on each side, resting on the
@@ -470,22 +651,31 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function gymKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IGymKitParams,
     seed?: number,
-  ): ReturnType<typeof createGymKit> {
-    return createGymKit(location, params, seed);
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(
+      location,
+      GYM_ROOM,
+      {
+        ...params,
+        models: { bench: params.bench, dumbbell: params.dumbbell },
+        measures: { aisle: params.aisle, reach: params.reach, stations: params.stations },
+      },
+      seed,
+    );
   }
 
   /**
    * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a
-   * counter, a range and a second counter, each abutting the one before.
+   * counter, a range, a second counter and a stated sink, each abutting the one
+   * before.
    *
-   * The roles are `refrigerator`, `counter-1`, `range` and `counter-2`. The
-   * refrigerator starts at the run's corner. Each counter and the range keeps
-   * `workAisle` free in front of it, as wide as its own box and named `work
-   * aisle`. No archetype draws a kitchen sink, so the kit has no sink role; a
-   * production that needs one hands a counter with a sink as `source`.
+   * The roles are `refrigerator`, `counter-1`, `range`, `counter-2` and, where
+   * `sink` is stated, `sink`. The refrigerator starts at the run's corner. Each
+   * piece after it keeps `workAisle` free in front of it, as wide as its own box
+   * and named `work aisle`.
    *
    * @param location Where the author's call stands, for the kit's own models.
    * @param params The room layout, the pieces and the work aisle.
@@ -495,11 +685,25 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   that names no piece.
    */
   export function kitchenKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IKitchenKitParams,
     seed?: number,
-  ): ReturnType<typeof createKitchenKit> {
-    return createKitchenKit(location, params, seed);
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(
+      location,
+      KITCHEN,
+      {
+        ...params,
+        models: {
+          refrigerator: params.refrigerator,
+          counter: params.counter,
+          range: params.range,
+          sink: params.sink,
+        },
+        measures: { counterHeight: params.counterHeight, workAisle: params.workAisle },
+      },
+      seed,
+    );
   }
 
   /**
@@ -523,10 +727,32 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   that names no piece.
    */
   export function livingRoomKit(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: ILivingRoomKitParams,
     seed?: number,
-  ): ReturnType<typeof createLivingRoomKit> {
-    return createLivingRoomKit(location, params, seed);
+  ): IAutoMovieEnvironmentFurnishing {
+    return furnishPlan(
+      location,
+      LIVING_ROOM,
+      {
+        ...params,
+        models: {
+          sofa: params.sofa,
+          coffee: params.coffee,
+          armchair: params.armchair,
+          bookcase: params.bookcase,
+        },
+        measures: { tableGap: params.tableGap, armchairGap: params.armchairGap },
+      },
+      seed,
+    );
   }
 }
+
+/** The name of the chair at each side of a cafe's table. */
+const CHAIRS = {
+  front: "chair-near",
+  back: "chair-far",
+  left: "chair-left",
+  right: "chair-right",
+} as const;

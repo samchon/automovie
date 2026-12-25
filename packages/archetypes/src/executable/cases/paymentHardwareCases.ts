@@ -21,7 +21,6 @@ type Changes = Partial<
 
 const hardware = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypePaymentHardware.create({
-    location: { file: "src/executable/cases/paymentHardwareCases.ts", line: 23, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -69,9 +68,9 @@ const terminalPromises = (
   RESTING_PROMISE,
   MASS_PROMISE,
   facingPromise("tapZone", "y", 0),
-  facingPromise("chipSlot", "z", 0),
-  facingPromise("swipeSlot", "y", 0),
-  facingPromise("receiptSlot", "y", 0),
+  facingPromise("chipMouth", "z", 0),
+  facingPromise("swipeMouth", "y", 0),
+  facingPromise("receiptMouth", "y", 0),
   partReaches("deck", "y", "max", size.height),
   partReaches("base", "x", "max", size.width / 2),
   partReaches("base", "z", "max", size.depth / 2),
@@ -142,7 +141,7 @@ export const paymentHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     "paymentHardware-keys-touching": [{ keyPitch: 0.015 }, "pin1Cap stands"],
     "paymentHardware-keys-too-wide": [{ keyPitch: 0.029 }, "keypad reaches"],
     "paymentHardware-slot-too-wide": [
-      { slotWidth: 0.078 },
+      { slotWidth: 0.085 },
       "The chip slot has a wall on each side.",
     ],
     "paymentHardware-slot-too-narrow": [

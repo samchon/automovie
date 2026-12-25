@@ -1,4 +1,7 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieStagingPredicate } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagingPredicate,
+} from "@automovie/interface";
 
 import type { IMeasurePredicate } from "./IMeasurePredicate";
 import type { IMeasureReader } from "./IMeasureReader";
@@ -24,7 +27,14 @@ export function walkPredicate(
       const measure: number = readers.length;
       walkMeasure(walk, predicate.measure, readers);
       const bounds = walkBounds(walk, seconds, predicate.within);
-      return { type: "within", measure, bounds, stated: predicate.within, tolerance: predicate.tolerance ?? null, holds };
+      return {
+        type: "within",
+        measure,
+        bounds,
+        stated: predicate.within,
+        tolerance: predicate.tolerance ?? null,
+        holds,
+      };
     }
     case "active":
       return { type: "active", statement: walk.named(), holds };
@@ -36,7 +46,9 @@ export function walkPredicate(
     case "any":
       return {
         type: (predicate.type === "all") === holds ? "all" : "any",
-        of: predicate.of.map((part) => walkPredicate(walk, seconds, part, readers, holds)),
+        of: predicate.of.map((part) =>
+          walkPredicate(walk, seconds, part, readers, holds),
+        ),
       };
   }
 }

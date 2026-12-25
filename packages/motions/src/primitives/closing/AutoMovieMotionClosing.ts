@@ -130,24 +130,39 @@ export namespace AutoMovieMotionClosing {
    *   the hold.
    */
   export function close(props: IClose): IAutoMovieStagingGroup {
-    return act(props, ({ on, opens, arrives, closes, members, depth, lasts: stays, parts: parting }) => {
+    return act(props, (
+      { on, opens, arrives, closes, members, depth, lasts: stays, parts: parting },
+    ) => {
       const { moments, end } = lasts("closed", stays);
       const parts: IClose.IParting | null = end === null ? null : parting;
       const opening = parts === null ? null : at("end", -parts.begins);
       const solids: IAutoMovieBodySet = {
-        bodies: Array.from(new Set(members.map(({ solid }: IClose.IMember): string => solid.body))),
-        only: members.map(({ solid }: IClose.IMember): IAutoMovieBodySet.IPart => solid),
+        bodies: Array.from(new Set(members.map((
+          { solid }: IClose.IMember,
+        ): string => solid.body))),
+        only: members.map((
+          { solid }: IClose.IMember,
+        ): IAutoMovieBodySet.IPart => solid),
       };
       return {
         moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
         way: [
           { type: "meeting", id: "solid", during: during(at("begin"), parts === null ? end : at("end", parts.solid)), a: solids, b: on, law: { type: "solid", depth } },
-          ...opens.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => ({ ...valued(`opens${index}`, at("open"), bend), approach: { from: at("begin") } })),
-          ...members.map(({ solid, by, later, spread }: IClose.IMember, index: number): StatementDraft => ({
+          ...opens.map((
+            bend: IAutoMovieMotionBend,
+            index: number,
+          ): StatementDraft => ({ ...valued(`opens${index}`, at("open"), bend), approach: { from: at("begin") } })),
+          ...members.map((
+            { solid, by, later, spread }: IClose.IMember,
+            index: number,
+          ): StatementDraft => ({
             type: "goal", id: `closes${index}`, when: during(at("closed", later), opening ?? end), by, approach: { from: at("open") },
             aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
           })),
-          ...(parts === null || opening === null ? [] : parts.bends.map((bend: IAutoMovieMotionBend, index: number): StatementDraft =>
+          ...(parts === null || opening === null ? [] : parts.bends.map((
+            bend: IAutoMovieMotionBend,
+            index: number,
+          ): StatementDraft =>
             ({ ...valued(`parts${index}`, at("end"), bend), approach: { from: opening } }))),
         ],
       };
@@ -155,7 +170,10 @@ export namespace AutoMovieMotionClosing {
   }
 
   /** Which members close on what, for an act that gives the times itself. */
-  export interface IGrasp extends Pick<IClose, "on" | "opens" | "members" | "depth" | "parts"> {}
+  export interface IGrasp extends Pick<
+    IClose,
+    "on" | "opens" | "members" | "depth" | "parts"
+  > {}
 
   /** A holder with its members, for an act that takes hold with several. */
   export interface IGrip {
@@ -215,10 +233,30 @@ export namespace AutoMovieMotionClosing {
       const { moments, end } = meets("arrival", arrives, stays);
       return {
         moments,
-        way: members.map(({ frame, gap, hold, by }: IThread.IMember, index: number): StatementDraft => ({
-          type: "goal", id: `gap${index}`, when: windowOf(keeping("arrival", stays, end)), by, approach: { from: at("begin") },
-          aim: { type: "frame", in: { type: "between", members: gap.map((one: IAutoMovieFrameReference) => ({ frame: one, weight: 1 })) }, frame, hold: { ...OPEN_TURNS, ...hold } },
-        })),
+        way: members.map(
+          (
+            { frame, gap, hold, by }: IThread.IMember,
+            index: number,
+          ): StatementDraft => ({
+            type: "goal",
+            id: `gap${index}`,
+            when: windowOf(keeping("arrival", stays, end)),
+            by,
+            approach: { from: at("begin") },
+            aim: {
+              type: "frame",
+              in: {
+                type: "between",
+                members: gap.map((one: IAutoMovieFrameReference) => ({
+                  frame: one,
+                  weight: 1,
+                })),
+              },
+              frame,
+              hold: { ...OPEN_TURNS, ...hold },
+            },
+          }),
+        ),
       };
     });
   }

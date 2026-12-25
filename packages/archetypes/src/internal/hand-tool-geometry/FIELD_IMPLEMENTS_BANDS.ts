@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
@@ -13,58 +13,55 @@ import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
 export const FIELD_IMPLEMENTS_BANDS: Readonly<
   Record<
     "spongeRammer" | "worm",
-    Readonly<Record<"length" | "shaftDiameter" | "mass", IAutoMovieModelBand>>
+    Readonly<Record<"length" | "shaftDiameter" | "mass", IAutoMovieModelValue>>
   > &
     Record<
       "trailHandspike",
-      Readonly<Record<"length" | "mass", IAutoMovieModelBand>>
+      Readonly<Record<"length" | "mass", IAutoMovieModelValue>>
     >
 > = {
   spongeRammer: {
-    length: AutoMovieArchetypeBand.metres(
-      FIELD_IMPLEMENTS_SPONGE_RAMMER.length,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       FIELD_IMPLEMENTS_SPONGE_RAMMER.length,
       FIELD_IMPLEMENTS_SOURCE,
     ),
-    shaftDiameter: AutoMovieArchetypeBand.metres(
-      FIELD_IMPLEMENTS_SPONGE_RAMMER.staff,
+    shaftDiameter: AutoMovieArchetypeBand.value(
+      "m",
       FIELD_IMPLEMENTS_SPONGE_RAMMER.staff,
       FIELD_IMPLEMENTS_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      FIELD_IMPLEMENTS_SPONGE_RAMMER.mass,
       FIELD_IMPLEMENTS_SPONGE_RAMMER.mass,
       FIELD_IMPLEMENTS_SOURCE,
     ),
   },
   worm: {
-    length: AutoMovieArchetypeBand.metres(
-      FIELD_IMPLEMENTS_WORM.length,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       FIELD_IMPLEMENTS_WORM.length,
       FIELD_IMPLEMENTS_SOURCE,
     ),
-    shaftDiameter: AutoMovieArchetypeBand.metres(
-      FIELD_IMPLEMENTS_WORM.staff,
+    shaftDiameter: AutoMovieArchetypeBand.value(
+      "m",
       FIELD_IMPLEMENTS_WORM.staff,
       FIELD_IMPLEMENTS_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      FIELD_IMPLEMENTS_WORM.mass,
       FIELD_IMPLEMENTS_WORM.mass,
       FIELD_IMPLEMENTS_SOURCE,
     ),
   },
   trailHandspike: {
-    length: AutoMovieArchetypeBand.metres(
-      FIELD_IMPLEMENTS_HANDSPIKE.length,
+    length: AutoMovieArchetypeBand.value(
+      "m",
       FIELD_IMPLEMENTS_HANDSPIKE.length,
       FIELD_IMPLEMENTS_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      FIELD_IMPLEMENTS_HANDSPIKE.mass,
       FIELD_IMPLEMENTS_HANDSPIKE.mass,
       FIELD_IMPLEMENTS_SOURCE,
     ),

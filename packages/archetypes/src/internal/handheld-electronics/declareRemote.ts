@@ -1,10 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -12,11 +12,6 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-/** A cap's radius in its opening's, clear of the opening's flat sides. */
-const CAP = 0.94;
 
 /**
  * A case with a front plate whose round keys press into it: one large button and
@@ -28,6 +23,7 @@ export function declareRemote(
     "type" | "id" | "location" | "draw"
   >,
   build: AutoMovieArchetypeRemote.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeRemote.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRemote.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -38,16 +34,16 @@ export function declareRemote(
   const travel = scaled(build.travel, thickness);
   const plate = scaled(build.face, thickness);
   // Room for the stroke is left between a cap and the case behind it.
-  const cap = difference(plate, scaled(1.5, travel));
+  const cap = difference(plate, scaled(build.room, travel));
   const round = [
-    { id: "button" as const, x: 0, y: button.y, row: 0, diameter: button.diameter, color: "#8d9299" },
+    { id: "button" as const, x: 0, y: button.y, row: 0, diameter: button.diameter, color: colors.button },
     ...Array.from({ length: keys.columns * keys.rows }, (_, index) => ({
       id: `key${index}` as const,
       x: ((index % keys.columns) - (keys.columns - 1) / 2) * keys.across,
       y: keys.y,
       row: Math.floor(index / keys.columns),
       diameter: keys.diameter,
-      color: "#5d6269",
+      color: colors.key,
     })),
   ];
   const rise = ({ y, row }: { y: number; row: number }) =>
@@ -60,13 +56,13 @@ export function declareRemote(
         "body",
         deviceOutline(build.corner),
         scaled(1 - build.face, thickness),
-        "#2c2f33",
+        colors.case,
       ),
       extrudedPart(
         "facePlate",
         deviceOutline(build.corner),
         plate,
-        "#24262a",
+        colors.face,
         round.map((key) =>
           circleOutline(scaled(key.diameter / 2, width), {
             x: scaled(key.x, width),
@@ -77,7 +73,7 @@ export function declareRemote(
       ...round.map(({ id, diameter, color }) =>
         roundPart<Dimension>(
           `${id}Cap`,
-          scaled((CAP * diameter) / 2, width),
+          scaled((build.cap * diameter) / 2, width),
           cap,
           color,
         ),
@@ -97,7 +93,9 @@ export function declareRemote(
     ],
     joints: round.map(({ id }) => ({
       id,
-      kind: "button" as const,
+      kind: "slider" as const,
+      axis: PRESSED,
+      label: "button",
       at: {
         part: `${id}Cap`,
         align: { y: "max" as const },
@@ -116,3 +114,5 @@ export function declareRemote(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeRemote.Dimension;

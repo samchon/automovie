@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -9,12 +12,7 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const location = {
-  file: "src/executable/cases/vesselCases.ts",
-  line: 1,
-  column: 1,
-};
-const OWN = { location, sizes: "specimen" } as const;
+const OWN = { sizes: "specimen" } as const;
 const BODY: readonly string[] = ["floor", "wall"];
 
 /** A length the author gave, met exactly. */
@@ -50,9 +48,9 @@ const crosses = (
 });
 
 const pot = (
-  change: Partial<AutoMovieArchetypeVessel.IKindParams<"stockpot">>,
+  change: Partial<Extract<AutoMovieArchetypeCookingPot.IParams, { kind: "stockpot" }>>,
 ) =>
-  AutoMovieArchetypeVessel.create({
+  AutoMovieArchetypeCookingPot.create({
     ...OWN,
     kind: "stockpot",
     diameter: 0.3,
@@ -65,9 +63,8 @@ const pot = (
 export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   "vessel-bowl-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeBowl.create({
         ...OWN,
-        kind: "bowl",
         diameter: 0.24,
         height: 0.1,
         mass: 0.8,
@@ -85,9 +82,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-ashtray-notched": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
-        location,
-        kind: "ashtray",
+      AutoMovieArchetypeAshtray.create({
         model: "nachtmann",
       }),
     promises: [
@@ -114,7 +109,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "rest-0" },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         least: 0.005,
@@ -123,9 +118,8 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-ashtray-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeAshtray.create({
         ...OWN,
-        kind: "ashtray",
         diameter: 0.14,
         height: 0.045,
         mass: 0.6,
@@ -135,7 +129,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
       ...sized([...BODY, "rim-0", "rim-2", "rim-4", "rim-6"], 0.14, 0.045),
       given(
         "the last notch lies at the author's depth",
-        { type: "distance", from: { site: "rest-7" }, to: { site: "rim" }, along: "y" },
+        { type: "distance", from: { site: "rest-7" }, to: { site: "edge" }, along: "y" },
         0.016,
       ),
     ],
@@ -165,9 +159,9 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-stockpot-lid-raised": {
     create: () => pot({ lid: true, diameter: 0.2, height: 0.16, mass: 2 }),
-    state: travelEndState("lift"),
+    state: travelEndState("lid"),
     promises: [
-      travelPromise("lift"),
+      travelPromise("lid"),
       {
         name: "the raised lip is clear of the rim",
         read: {
@@ -182,7 +176,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-saucepan-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeCookingPot.create({
         ...OWN,
         kind: "saucepan",
         diameter: 0.2,
@@ -206,9 +200,8 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vessel-vase-specimen": {
     create: () =>
-      AutoMovieArchetypeVessel.create({
+      AutoMovieArchetypeVase.create({
         ...OWN,
-        kind: "vase",
         diameter: 0.09,
         height: 0.21,
         mass: 0.5,

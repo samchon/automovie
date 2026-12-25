@@ -1,22 +1,25 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
+import { stroked } from "../rig-ties/stroked";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "./AIRCRAFT_BUILD";
+import { AIRCRAFT_COLORS } from "./AIRCRAFT_COLORS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareAircraftCabin } from "./declareAircraftCabin";
 import { declareAircraftSurfaces } from "./declareAircraftSurfaces";
 
@@ -47,11 +50,12 @@ export function createAircraft(
   AutoMovieArchetypeAircraft.Affordance,
   AutoMovieArchetypeAircraft.Dimension
 > {
-  const { location, id, sizes, build: stated, ...fixed } = params;
+  const { location, id, sizes, build: stated, colors: painted, ...fixed } = params;
   const build: AutoMovieArchetypeAircraft.IBuild = {
     ...AIRCRAFT_BUILD,
     ...stated,
   };
+  const colors = { ...AIRCRAFT_COLORS, ...painted };
   const { propeller: airscrew, wheelbase } = build;
   const length = { dimension: "length" } as const;
   const span = { dimension: "span" } as const;
@@ -91,29 +95,77 @@ export function createAircraft(
   } as const;
   // Stations along +Z from the main axle: the spinner's tip, the propeller's
   // plane, the firewall, the wing's leading and trailing edges and the tail.
-  const tip: Bind<number> = { operator: "*", left: form.spinnerAheadRatio, right: length };
-  const propeller: Bind<number> = { operator: "-", left: tip, right: form.spinnerRadius };
-  const firewall: Bind<number> = { operator: "*", left: form.firewallAheadRatio, right: length };
+  const tip: Bind<number> = {
+    operator: "*",
+    left: form.spinnerAheadRatio,
+    right: length,
+  };
+  const propeller: Bind<number> = {
+    operator: "-",
+    left: tip,
+    right: form.spinnerRadius,
+  };
+  const firewall: Bind<number> = {
+    operator: "*",
+    left: form.firewallAheadRatio,
+    right: length,
+  };
   const chord = { dimension: "chord" } as const;
-  const lead: Bind<number> = { operator: "*", left: form.wingLeadAheadRatio, right: length };
+  const lead: Bind<number> = {
+    operator: "*",
+    left: form.wingLeadAheadRatio,
+    right: length,
+  };
   const trail: Bind<number> = { operator: "-", left: lead, right: chord };
   const tail: Bind<number> = { operator: "-", left: tip, right: length };
 
   // Heights: the propeller's axis clears the ground by the POH's clearance
   // with a blade straight down.
   const axis: number = airscrew.clearance + airscrew.diameter / 2;
-  const bottom: Bind<number> = { operator: "*", left: form.fuselageBottomRatio, right: height };
-  const roof: Bind<number> = { operator: "*", left: form.roofRatio, right: height };
-  const cowl: Bind<number> = { operator: "+", left: axis, right: form.cowlHalfHeight };
-  const chin: Bind<number> = { operator: "-", left: axis, right: form.cowlHalfHeight };
-  const half: Bind<number> = { operator: "*", left: { operator: "/", left: form.fuselageWidthRatio, right: 2 }, right: span };
-  const tailTop: Bind<number> = { operator: "*", left: form.tailTopRatio, right: height };
+  const bottom: Bind<number> = {
+    operator: "*",
+    left: form.fuselageBottomRatio,
+    right: height,
+  };
+  const roof: Bind<number> = {
+    operator: "*",
+    left: form.roofRatio,
+    right: height,
+  };
+  const cowl: Bind<number> = {
+    operator: "+",
+    left: axis,
+    right: form.cowlHalfHeight,
+  };
+  const chin: Bind<number> = {
+    operator: "-",
+    left: axis,
+    right: form.cowlHalfHeight,
+  };
+  const half: Bind<number> = {
+    operator: "*",
+    left: { operator: "/", left: form.fuselageWidthRatio, right: 2 },
+    right: span,
+  };
+  const tailTop: Bind<number> = {
+    operator: "*",
+    left: form.tailTopRatio,
+    right: height,
+  };
   // The strut's station, its chord share back from the wing's leading edge.
-  const strut: Bind<number> = { operator: "-", left: lead, right: { operator: "*", left: form.strutChordRatio, right: chord } };
+  const strut: Bind<number> = {
+    operator: "-",
+    left: lead,
+    right: { operator: "*", left: form.strutChordRatio, right: chord },
+  };
   // The fin stands from the tail's top up to the overall height.
   const fin: Bind<number> = { operator: "-", left: height, right: tailTop };
   // The strut's root above the cabin's floor and its reach along the wing.
-  const root: Bind<number> = { operator: "*", left: form.strutRootRatio, right: { operator: "-", left: roof, right: bottom } };
+  const root: Bind<number> = {
+    operator: "*",
+    left: form.strutRootRatio,
+    right: { operator: "-", left: roof, right: bottom },
+  };
 
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
@@ -126,7 +178,7 @@ export function createAircraft(
           ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(propeller, chin, cowl, { operator: "*", left: form.cowlHalfWidthRatio, right: half }),
         ],
       },
-      color: build.bodyColor,
+      color: colors.body,
     },
     {
       // From the cabin's back to the tail, its floor rising.
@@ -143,12 +195,12 @@ export function createAircraft(
           ),
         ],
       },
-      color: build.bodyColor,
+      color: colors.body,
     },
     {
       id: "spinner",
       shape: { type: "sphere", radius: form.spinnerRadius },
-      color: build.spinnerColor,
+      color: colors.spinner,
     },
   ];
   const boxes: Bind<IBoxRow>[] = [
@@ -164,16 +216,36 @@ export function createAircraft(
         size: [form.bladeChord, airscrew.diameter / 2, form.bladeThickness],
         on: { part: "spinner" },
         by: { y: root },
-        color: build.bladeColor,
+        color: colors.blades,
       }),
     ),
   ];
   const halfSpan: Bind<number> = { operator: "*", left: 0.5, right: span };
-  const reach: Bind<number> = { operator: "*", left: form.strutReachRatio, right: halfSpan };
-  const halfTrack: Bind<number> = { operator: "*", left: form.trackRatio, right: halfSpan };
-  const halfTyre: Bind<number> = { operator: "*", left: 0.5, right: form.tyreWidth };
-  const inner: Bind<number> = { operator: "-", left: halfTrack, right: halfTyre };
-  const outer: Bind<number> = { operator: "+", left: halfTrack, right: halfTyre };
+  const reach: Bind<number> = {
+    operator: "*",
+    left: form.strutReachRatio,
+    right: halfSpan,
+  };
+  const halfTrack: Bind<number> = {
+    operator: "*",
+    left: form.trackRatio,
+    right: halfSpan,
+  };
+  const halfTyre: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: form.tyreWidth,
+  };
+  const inner: Bind<number> = {
+    operator: "-",
+    left: halfTrack,
+    right: halfTyre,
+  };
+  const outer: Bind<number> = {
+    operator: "+",
+    left: halfTrack,
+    right: halfTyre,
+  };
   const bars: Bind<IBarRow>[] = [
     ...SIDES.flatMap(([side, sign]): Bind<IBarRow>[] => [
       {
@@ -195,7 +267,7 @@ export function createAircraft(
             z: strut,
           },
         },
-        color: build.strutColor,
+        color: colors.struts,
       },
       {
         id: `${side}-gear-leg`,
@@ -205,7 +277,7 @@ export function createAircraft(
           offset: { x: { operator: "*", left: sign, right: half }, y: bottom },
         },
         to: { part: `${side}-wheel`, align: { y: "min" } },
-        color: build.strutColor,
+        color: colors.struts,
       },
       {
         id: `${side}-wheel`,
@@ -224,7 +296,7 @@ export function createAircraft(
             y: form.mainTyreRadius,
           },
         },
-        color: build.tyreColor,
+        color: colors.tyres,
       },
     ]),
     {
@@ -240,7 +312,7 @@ export function createAircraft(
         },
       },
       to: { part: "nose-wheel" },
-      color: build.strutColor,
+      color: colors.struts,
     },
     {
       id: "nose-wheel",
@@ -253,7 +325,7 @@ export function createAircraft(
         part: null,
         offset: { x: halfTyre, y: form.noseTyreRadius, z: wheelbase },
       },
-      color: build.tyreColor,
+      color: colors.tyres,
     },
   ];
   const hub: Bind<IAutoMovieModelConnection["parent"]> = {
@@ -263,6 +335,7 @@ export function createAircraft(
   const placed = declareBoxes<AutoMovieArchetypeAircraft.Dimension>(boxes);
   const cabin = declareAircraftCabin({
     build,
+    colors,
     firewall,
     lead,
     trail,
@@ -274,12 +347,14 @@ export function createAircraft(
   });
   const surfaces = declareAircraftSurfaces({
     build,
+    color: colors.body,
     roof,
     trail,
     tail,
     tailTop,
     fin,
   });
+  const doors = tieHandledDoors<AutoMovieArchetypeAircraft.Dimension>(["leftDoor", "rightDoor"]);
   return {
     type: "model",
     id: id ?? "aircraft",
@@ -340,9 +415,8 @@ export function createAircraft(
       ...cabin.connections,
       ...surfaces.connections,
     ],
-    // @todo A relation is read at a joint's ends and not between them. Once the
-    // engine proves a clearance over a joint's whole travel, that proof keeps the
-    // doors clear of the struts on their way too.
+    // A clearance is read at rest and at the ends of each joint, not on the way
+    // between them.
     relations: [
       ...SIDES.map(([side]) => ({
         type: "apart" as const,
@@ -379,7 +453,8 @@ export function createAircraft(
     joints: [
       {
         id: "propeller",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: { ...hub, facing: { out: { x: 0, y: 0, z: 1 } } },
         carries: ["spinner", "upper-blade", "lower-blade"],
       },
@@ -387,7 +462,8 @@ export function createAircraft(
       ...surfaces.joints,
       ...SIDES.map(([side, sign]) => ({
         id: `${side}Wheel` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: null,
           offset: {
@@ -411,13 +487,13 @@ export function createAircraft(
         },
         travel: build.steer,
         reverse: build.steer,
-        follows: { type: "stroke", id: "leftPedal" },
         carries: ["nose-gear-leg"],
         rides: null,
       },
       {
         id: "noseWheel",
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           part: null,
           offset: { y: form.noseTyreRadius, z: wheelbase },
@@ -430,6 +506,15 @@ export function createAircraft(
       },
     ],
     sites: touching([...cabin.sites, ...surfaces.sites]),
+    rig: {
+      channels: doors.channels,
+      couplings: [
+        ...(doors.couplings ?? []),
+        ...cabin.couplings,
+        ...surfaces.couplings,
+        stroked<AutoMovieArchetypeAircraft.Dimension>("noseSteer", "leftPedal"),
+      ],
+    },
     physics: { mass, material: "aluminium" },
   };
 }

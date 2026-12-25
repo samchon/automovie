@@ -1,4 +1,3 @@
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
@@ -12,7 +11,7 @@ import { readPlacedMatrix } from "./readPlacedMatrix";
 /** Read one author-bound socket and its displayed support frame from the same pose. */
 export function observeSupport(
   scene: THREE.Scene,
-  binding: NonNullable<IAutoMovieRenderMotionTrailSource.IContinuity["support"]>,
+  binding: IAutoMovieRenderMotionTrailSource.ISupport,
 ): ITrailSupport {
   const socket = readPlacedMatrix(scene, binding.socket);
   const frame = readNativeRigidFrame(
@@ -20,26 +19,19 @@ export function observeSupport(
     PLACED_FRAME_TOLERANCE,
   );
   if (socket === undefined || frame === undefined) return { success: false };
-  const observed: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
-    socket,
-  );
-  const result = inspectPlacement((inspection) => inspection.contact({
-    kind: "support",
-    path: "motion-trail-support",
-    sample: { point: pointOf(observed), frame, anchor: binding.anchor },
-    maxGap: 0,
-    maxSlip: 0,
-  }));
-  if (result.value.type !== "measured" || result.value.kind !== "support")
-    return { success: false };
+  const { anchor } = binding;
+  const local: THREE.Vector3 = new THREE.Vector3()
+    .setFromMatrixPosition(socket)
+    .sub(frame.position)
+    .applyQuaternion(new THREE.Quaternion().copy(frame.rotation).normalize().invert());
   return {
     success: true,
     path: readRenderInspectionEntityPath({
       root: scene,
       object: binding.support,
     }),
-    local: result.value.local,
-    gap: result.value.gap,
-    slip: result.value.slip,
+    local: pointOf(local),
+    gap: local.y - anchor.y,
+    slip: Math.hypot(local.x - anchor.x, local.z - anchor.z),
   };
 }

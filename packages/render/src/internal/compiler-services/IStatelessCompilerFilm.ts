@@ -13,7 +13,6 @@ export type IStatelessCompilerFilm = Pick<
   | "audioStarts"
   | "lighting"
   | "buildup"
-  | "inventory"
   | "attention"
   | "sound"
 >;

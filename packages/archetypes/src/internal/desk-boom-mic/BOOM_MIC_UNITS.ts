@@ -16,7 +16,6 @@ export const BOOM_MIC_UNITS: Readonly<
   lowerReach: "m",
   upperDrop: "m",
   upperReach: "m",
-  gripLength: "m",
   springDiameter: "m",
   micDiameter: "m",
   micLength: "m",

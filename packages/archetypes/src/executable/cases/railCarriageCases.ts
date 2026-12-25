@@ -4,12 +4,11 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
-const FILE = "src/executable/cases/railCarriageCases.ts";
-
 /** A shorter and narrower car with a low floor and two rows a bay. */
-const tram = (): ReturnType<IArchetypeCase["create"]> =>
+const tram = (
+  build: Partial<AutoMovieArchetypeRailCarriage.IBuild> = {},
+): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeRailCarriage.create({
-    location: { file: FILE, line: 11, column: 3 },
     sizes: "specimen",
     seatHeight: 0.4,
     build: {
@@ -18,20 +17,37 @@ const tram = (): ReturnType<IArchetypeCase["create"]> =>
       height: 3.4,
       floor: 0.9,
       ceiling: 2.15,
+      doorways: {
+        platform: [
+          { id: "rearDoor", station: -4.6 },
+          { id: "door", station: 0 },
+          { id: "frontDoor", station: 4.6 },
+        ],
+        far: [
+          { id: "farDoor0", station: -4.6 },
+          { id: "farDoor1", station: 0 },
+          { id: "farDoor2", station: 4.6 },
+        ],
+      },
       door: {
         ...AutoMovieArchetypeRailCarriage.BUILD.door,
-        pitch: 4.6,
         leaf: 0.6,
       },
       seat: {
         ...AutoMovieArchetypeRailCarriage.BUILD.seat,
         width: 0.45,
-        rows: 2,
         pitch: 0.75,
       },
+      rows: [
+        { station: -3.29, count: 2 },
+        { station: 1.31, count: 2 },
+      ],
+      trucks: [
+        { id: "rearTruck", station: -4 },
+        { id: "frontTruck", station: 4 },
+      ],
       truck: {
         ...AutoMovieArchetypeRailCarriage.BUILD.truck,
-        apart: 8,
         wheelbase: 1.8,
         wheel: 0.33,
         foot: 0.42,
@@ -43,6 +59,7 @@ const tram = (): ReturnType<IArchetypeCase["create"]> =>
         length: 0.3,
       },
       mass: 16_000,
+      ...build,
     },
   });
 
@@ -51,7 +68,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-seat-height": {
     create: () =>
       AutoMovieArchetypeRailCarriage.create(
-        { location: { file: FILE, line: 51, column: 7 }, seatHeight: 0.44 },
+        { seatHeight: 0.44 },
         31,
       ),
     promises: [
@@ -71,7 +88,6 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-turned-trucks": {
     create: () =>
       AutoMovieArchetypeRailCarriage.create({
-        location: { file: FILE, line: 71, column: 7 },
         seatHeight: 0.44,
       }),
     state: travelEndState({ frontTruck: "travel", rearTruck: "reverse" }),
@@ -82,7 +98,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the turned truck stays below the floor",
         read: {
           type: "distance",
-          from: { parts: ["truck-1"], align: { y: "max" } },
+          from: { parts: ["frontTruck-frame"], align: { y: "max" } },
           to: { parts: ["cabin-floor"], align: { y: "min" } },
           along: "y",
         },
@@ -91,7 +107,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "rail-carriage-of-an-author": {
-    create: tram,
+    create: () => tram(),
     promises: [
       {
         name: "it is 15 m over its couplers",
@@ -125,7 +141,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["wheel-1-1-1"] },
+          to: { parts: ["frontTruck-wheel-1-1"] },
           along: "y",
         },
         equals: 0.33,
@@ -156,10 +172,126 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "rail-carriage-of-six-axles": {
+    create: () =>
+      tram({
+        doorways: {
+          platform: [
+            { id: "rearDoor", station: -3 },
+            { id: "frontDoor", station: 3 },
+          ],
+          far: [],
+        },
+        rows: [{ station: -1.5, count: 3, side: "far" }],
+        trucks: [
+          { id: "rearTruck", station: -5 },
+          { id: "truck1", station: 0 },
+          { id: "frontTruck", station: 5 },
+        ],
+      }),
+    state: { frontDoor: 0.6 },
+    promises: [
+      {
+        name: "its axles lie from the rear truck's to the front truck's",
+        read: {
+          type: "distance",
+          from: { parts: ["rearTruck-axle-0"] },
+          to: { parts: ["frontTruck-axle-1"] },
+          along: "z",
+        },
+        equals: 11.8,
+        within: 1e-9,
+      },
+      {
+        name: "its third truck stands under its middle",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["truck1-frame"] },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the open door leaves the whole doorway",
+        read: { type: "gap", from: ["frontDoor-lower"], to: ["frontDoorFollower-lower"] },
+        equals: 1.2,
+        within: 1e-9,
+      },
+      {
+        name: "the side without doorways is one wall",
+        read: { type: "extent", parts: ["sill-far-0"], along: "z" },
+        equals: 14.4,
+        within: 1e-9,
+      },
+      {
+        name: "its principal doorway is the platform side's second",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "doorway" },
+          along: "z",
+        },
+        equals: 3,
+        within: 1e-9,
+      },
+    ],
+  },
+  "rail-carriage-on-two-trucks-of-three-axles": {
+    create: () =>
+      tram({
+        trucks: [
+          { id: "rearTruck", station: -4, axles: [-0.9, 0, 0.9] },
+          { id: "frontTruck", station: 4, axles: [-0.8, 0.1, 0.9] },
+        ],
+      }),
+    promises: [
+      {
+        name: "its middle axle lies at its stated place",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["frontTruck-axle-1"] },
+          along: "z",
+        },
+        equals: 4.1,
+        within: 1e-9,
+      },
+      {
+        name: "the wheels of neighbouring axles do not meet",
+        read: { type: "gap", from: ["frontTruck-wheel-1-1"], to: ["frontTruck-wheel-2-1"] },
+        equals: 0.14,
+        within: 1e-6,
+      },
+    ],
+  },
+  "rail-carriage-of-crossed-axles": {
+    create: () =>
+      tram({
+        trucks: [
+          { id: "rearTruck", station: -4 },
+          { id: "frontTruck", station: 4, axles: [-0.5, 0, 0.5] },
+        ],
+      }),
+    faults: "frontTruck-wheel",
+  },
+  "rail-carriage-of-crossed-doors": {
+    create: () =>
+      tram({
+        doorways: {
+          platform: [
+            { id: "door", station: 0 },
+            { id: "frontDoor", station: 1.5 },
+          ],
+          far: [],
+        },
+      }),
+    faults: "frontDoorFollower",
+  },
   "rail-platform-of-an-author": {
     create: () =>
       AutoMovieArchetypeRailPlatform.create({
-        location: { file: FILE, line: 156, column: 7 },
         build: {
           vehicleWidth: 2.65,
           gap: 0.05,
@@ -207,7 +339,6 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-specimen-without-a-seat-height": {
     create: () =>
       AutoMovieArchetypeRailCarriage.create({
-        location: { file: FILE, line: 207, column: 7 },
         sizes: "specimen",
       }),
     faults: "The specimen has a seatHeight.",

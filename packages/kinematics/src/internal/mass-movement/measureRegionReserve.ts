@@ -1,5 +1,5 @@
 import type { ILevelPoint } from "./ILevelPoint";
-import type { ILoadRegion } from "./ILoadRegion";
+import type { ILevelRegion } from "./ILevelRegion";
 import type { IRegionReserve } from "./IRegionReserve";
 
 /**
@@ -10,7 +10,7 @@ import type { IRegionReserve } from "./IRegionReserve";
  *   border.
  */
 export function measureRegionReserve(
-  { sides, corners }: Pick<ILoadRegion, "sides" | "corners">,
+  { sides, corners }: ILevelRegion,
   place: ILevelPoint,
   near: number,
 ): IRegionReserve {
@@ -19,23 +19,34 @@ export function measureRegionReserve(
     const reserve: number = most - x * place.x - z * place.z;
     if (reserve < best.reserve) best = { reserve, x, z, side };
   }
-  if (best.reserve >= -near) return { ...best, reserve: Math.max(0, best.reserve) };
+  if (best.reserve >= -near)
+    return { ...best, reserve: Math.max(0, best.reserve) };
 
   // The nearest place is the one square to a side, if the region reaches it, or a corner.
   let away: number = Infinity;
   let nearest: IRegionReserve = best;
   for (const [side, { x, z, most }] of sides.entries()) {
     const distance: number = x * place.x + z * place.z - most;
-    const below: ILevelPoint = { x: place.x - x * distance, z: place.z - z * distance };
-    if (distance <= 0 || distance >= away || sides.some((other) => other.x * below.x + other.z * below.z > other.most + near)) continue;
+    const below: ILevelPoint = {
+      x: place.x - x * distance,
+      z: place.z - z * distance,
+    };
+    if (
+      distance <= 0 ||
+      distance >= away ||
+      sides.some((other) => other.x * below.x + other.z * below.z > other.most + near)
+    )
+      continue;
     away = distance;
     nearest = { reserve: -distance, x, z, side };
   }
   for (const corner of corners) {
-    const distance: number = Math.hypot(place.x - corner.x, place.z - corner.z);
+    const [x, z]: readonly [number, number] = [place.x - corner.x, place.z - corner.z];
+    const distance: number = Math.sqrt(x * x + z * z);
     if (distance >= away) continue;
     away = distance;
-    nearest = { reserve: -distance, x: (place.x - corner.x) / distance, z: (place.z - corner.z) / distance, side: best.side };
+    nearest =
+      { reserve: -distance, x: (place.x - corner.x) / distance, z: (place.z - corner.z) / distance, side: best.side };
   }
   return nearest;
 }

@@ -1,15 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ISeam } from "./ISeam";
-
-/**
- * Part of a value by which its left and right side may differ where nothing changes.
- *
- * Sixty links in a row that each round by four units in the last place differ by 5e-14 of
- * the greatest length. This leaves a factor of 10^4. It is no tolerance of a motion: it
- * holds for places up to 10^5 m and counts for lengths below 1 m as for 1 m.
- */
-const ROUNDING: number = 1 / 1073741824;
+import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
 
 /**
  * Part of a value, for each second of the shorter piece, by which the rates at a knot may
@@ -26,16 +18,24 @@ const DIVIDED: number = 64 * Number.EPSILON;
  *
  * @param width Number of components, 4 for an attitude.
  */
-export function compareSides(width: number, left: compareSides.IPiece, right: compareSides.IPiece): Pick<ISeam, "value" | "valueSpan" | "rate" | "rateSpan"> {
+export function compareSides(
+  width: number,
+  left: compareSides.IPiece,
+  right: compareSides.IPiece,
+): Pick<ISeam, "value" | "valueSpan" | "rate" | "rateSpan"> {
   const turn: number = width === 4 ? 2 : 1;
-  let [size, speed, apart, bent]: [number, number, number, number] = [0, 0, 0, 0];
+  let [size, speed, apart, bent]: [number, number, number, number] = [
+    0, 0, 0, 0,
+  ];
   for (let component: number = 0; component < width; ++component) {
     const last: number = left.first + 4 * component;
     const next: number = right.first + 4 * component;
     const value: number = right.coefficients[next]!;
     const rate: number = right.coefficients[next + 1]!;
-    const jump: number = value - AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, last, left.seconds);
-    const bend: number = rate - AutoMovieGeometryCubicPieceOperations.cubicRate(left.coefficients, last, left.seconds);
+    const jump: number = value -
+      AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, last, left.seconds);
+    const bend: number = rate -
+      AutoMovieGeometryCubicPieceOperations.cubicRate(left.coefficients, last, left.seconds);
     size += value * value;
     speed += rate * rate;
     apart += jump * jump;
@@ -43,9 +43,9 @@ export function compareSides(width: number, left: compareSides.IPiece, right: co
   }
   return {
     value: turn * Math.sqrt(apart),
-    valueSpan: ROUNDING * Math.max(1, Math.sqrt(size)),
+    valueSpan: SEAM_ROUNDING * Math.max(1, Math.sqrt(size)),
     rate: turn * Math.sqrt(bent),
-    rateSpan: ROUNDING * Math.max(1, turn * Math.sqrt(speed)) + (DIVIDED * turn * Math.sqrt(size)) / Math.min(left.seconds, right.seconds),
+    rateSpan: SEAM_ROUNDING * Math.max(1, turn * Math.sqrt(speed)) + (DIVIDED * turn * Math.sqrt(size)) / Math.min(left.seconds, right.seconds),
   };
 }
 export namespace compareSides {

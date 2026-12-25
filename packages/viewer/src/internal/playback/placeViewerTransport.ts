@@ -23,7 +23,10 @@ export function placeViewerTransport(
     state.requested = placement;
     return false;
   }
-  const placing: unknown = state.options.place(placement.second, placement.side);
+  const placing: unknown = state.options.place(
+    placement.second,
+    placement.side,
+  );
   state.requested = placement;
   if (!(placing instanceof Promise)) {
     state.displayed = placement;

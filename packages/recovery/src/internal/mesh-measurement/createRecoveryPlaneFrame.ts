@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
@@ -26,8 +29,12 @@ export function createRecoveryPlaneFrame(
   if (AutoMovieGeometrySolidVector.norm(normal) === 0)
     return refuseRecoveryAdmission(normalPath, normal, "A nonzero plane normal.",
       "Cutting plane normal is zero", "Supply the registered sweep direction.");
-  const n: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(normal);
-  const direction: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(reference);
+  const n: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
+    normal,
+  );
+  const direction: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
+    reference,
+  );
   const projected: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     direction,
     AutoMovieGeometrySolidVector.scale(

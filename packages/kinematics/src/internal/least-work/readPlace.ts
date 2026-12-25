@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
@@ -23,17 +27,32 @@ export function readPlace(
   second: number,
   side: AutoMovieCompilerSide,
 ): IPlaceState | string {
-  const vector = ([x, y, z]: readonly number[]): IAutoMovieVector3 => ({ x: x!, y: y!, z: z! });
-  const four = (numbers: readonly number[]): IAutoMovieQuaternion => ({ ...vector(numbers), w: numbers[3]! });
-  const there: ICurveKnot | null = place === null ? null : readKnot(place, second, side);
-  const [position, linear]: readonly [IAutoMovieVector3, IAutoMovieVector3] = there === null ? [NOTHING, NOTHING] : [vector(there.value), vector(there.rate)];
+  const vector = ([x, y, z]: readonly number[]): IAutoMovieVector3 => ({
+    x: x!,
+    y: y!,
+    z: z!,
+  });
+  const four = (numbers: readonly number[]): IAutoMovieQuaternion => ({
+    ...vector(numbers),
+    w: numbers[3]!,
+  });
+  const there: ICurveKnot | null = place === null
+    ? null
+    : readKnot(place, second, side);
+  const [position, linear]: readonly [IAutoMovieVector3, IAutoMovieVector3] = there === null
+    ? [NOTHING, NOTHING]
+    : [vector(there.value), vector(there.rate)];
   if (attitude === null)
     return { at: { position, rotation: AutoMovieGeometryQuaternion.identity() }, velocity: { linear, angular: NOTHING } };
 
   const { value, rate }: ICurveKnot = readKnot(attitude, second, side);
-  const length: number = Math.sqrt(value.reduce((sum: number, one: number): number => sum + one * one, 0));
+  const length: number = Math.sqrt(
+    value.reduce((sum: number, one: number): number => sum + one * one, 0),
+  );
   if (length === 0) return "The curve of its attitude passes 0.";
-  const rotation: IAutoMovieQuaternion = four(value.map((one: number): number => one / length));
+  const rotation: IAutoMovieQuaternion = four(
+    value.map((one: number): number => one / length),
+  );
   // The part of the rate along the four numbers changes their length alone and turns nothing.
   const change: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     four(rate.map((one: number): number => one / length)),
@@ -41,6 +60,12 @@ export function readPlace(
   );
   return {
     at: { position, rotation },
-    velocity: { linear, angular: AutoMovieGeometryVector3.scale(change, 2 * AutoMovieGeometryMath.degrees(1)) },
+    velocity: {
+      linear,
+      angular: AutoMovieGeometryVector3.scale(
+        change,
+        2 * AutoMovieGeometryMath.degrees(1),
+      ),
+    },
   };
 }

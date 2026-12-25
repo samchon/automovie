@@ -8,7 +8,6 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const FILE = "src/executable/cases/hairTieCases.ts";
 const REFERENCE = AutoMovieArchetypeHairTie.REFERENCE;
 
 const tie = (
@@ -16,7 +15,6 @@ const tie = (
   changes: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>> = {},
 ) =>
   AutoMovieArchetypeHairTie.create({
-    location: { file: FILE, line: 18, column: 3 },
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -48,7 +46,6 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairTie-scrunchie-by-kind": {
     create: () =>
       AutoMovieArchetypeHairTie.create({
-        location: { file: FILE, line: 49, column: 7 },
         kind: "scrunchie",
       }),
     promises: [
@@ -114,7 +111,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>>) => tie("elasticBand", change), {
-    "hairTie-loop-all-band": [{ diameter: 0.01 }, "A loop has an opening inside its band."],
+    "hairTie-loop-all-band": [{ diameter: 0.007 }, "A loop has an opening inside its band."],
     "hairTie-stretched-too-wide": [{ stretch: 0.045 }, "A loop draws out no wider than its elastic gives."],
     "hairTie-stretched-past-its-elastic": [{ widest: 0.12 }, "A loop draws out no wider than its elastic gives."],
   }),

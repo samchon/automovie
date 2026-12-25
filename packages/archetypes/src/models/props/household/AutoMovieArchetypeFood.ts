@@ -1,19 +1,19 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FOOD_BANDS } from "../../../internal/handheld-accessories/FOOD_BANDS";
-import { FOOD_KNUCKLE } from "../../../internal/handheld-accessories/FOOD_KNUCKLE";
+import { FOOD_COLORS } from "../../../internal/handheld-accessories/FOOD_COLORS";
 import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
-import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
+import { FOOD_SIZES } from "../../../internal/handheld-accessories/FOOD_SIZES";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the food archetype from its recipe. */
+/** Declares food that a hand takes to the mouth. */
 export namespace AutoMovieArchetypeFood {
   /**
    * Food a hand takes to the mouth: a loaf of bread, an apple or a chicken
@@ -51,17 +51,23 @@ export namespace AutoMovieArchetypeFood {
   export type Kind = "bread" | "apple" | "drumstick";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bread: true, apple: true, drumstick: true });
-
-  /** An apple's authored stalk, metres, unless the author states another. */
-  export const STALK: Readonly<IStalk> = FOOD_STALK;
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bread: true,
+    apple: true,
+    drumstick: true,
+  });
 
   /**
-   * A drumstick's authored bare knuckle, metres.
-   *
-   * It also sizes the grip. `knuckleLength` and `knuckleDiameter` state another.
+   * The sizes each kind takes where its author states none: an apple's stalk and a
+   * drumstick's bare knuckle, which also sizes the grip.
    */
-  export const KNUCKLE: Readonly<IKnuckle> = FOOD_KNUCKLE;
+  export const SIZES: Readonly<Record<Kind, Figures>> = FOOD_SIZES;
+
+  /** What of food has a colour of its own. */
+  export type Colored = keyof typeof FOOD_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = FOOD_COLORS;
 
   /**
    * The affordance ids:
@@ -117,16 +123,23 @@ export namespace AutoMovieArchetypeFood {
     Record<Dimension, number>
   > {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which food. */
     kind: K;
 
-    /** An apple's portion size; drawn from the seed when it and `diameter` are absent. */
+    /**
+     * An apple's portion size, or `specimen` for the author's own `diameter` and
+     * `mass`. Absent, the seed draws a portion, or the specimen where both are
+     * stated.
+     */
     model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `food` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A model's read figures, by dimension. */
@@ -140,14 +153,14 @@ export namespace AutoMovieArchetypeFood {
     /** None: a loaf has no read models. */
     bread: never;
 
-    /** USDA's extra small, small, medium and large apple portions. */
-    apple: "extraSmall" | "small" | "medium" | "large";
+    /** USDA's extra small, small, medium and large apple portions, or the author's own. */
+    apple: keyof typeof FOOD_MODELS.apple | "specimen";
 
     /** None: a drumstick has no read models. */
     drumstick: never;
   }
 
-  /** The apples read: USDA's extra small, small, medium and large portions. */
+  /** USDA's extra small, small, medium and large apples, and the author's own. */
   export type Model = IKindModels[Kind];
 
   /**
@@ -156,29 +169,16 @@ export namespace AutoMovieArchetypeFood {
    * 101, 149, 182 and 223 g (https://api.nal.usda.gov/fdc/v1/food/171688).
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<IKindModels[K], "specimen">, Figures>
+    >;
   }> = FOOD_MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = FOOD_BANDS;
 
-  /** An apple stalk's size, the shape of `STALK`. */
-  export interface IStalk {
-    /** The apple stalk's radius, metres. */
-    radius: number;
-
-    /** The apple stalk's length, metres. */
-    length: number;
-  }
-
-  /** A drumstick's bare knuckle, the shape of `KNUCKLE`. */
-  export interface IKnuckle {
-    /** The bare knuckle's length along the drumstick, metres. */
-    length: number;
-
-    /** The bare knuckle's diameter, metres. */
-    diameter: number;
-  }
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -2,6 +2,7 @@ import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { decomposeSingularMatrix } from "../dense-linear-algebra/matrixReduction/decomposeSingularMatrix";
 import { add, cross, dot, scale } from "../vectors/vector3";
 import type { ISurfaceNormalFit } from "./ISurfaceNormalFit";
@@ -21,7 +22,6 @@ export function fitSurfaceNormal(
     {
       maxEntries: 3 * centred.length,
       maxSweeps: 64,
-      orthogonalityTolerance: 256 * Number.EPSILON,
     },
   );
   const most: number = fit.singularValues[0]!;

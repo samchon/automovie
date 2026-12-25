@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieEnvironment, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentCollisionWorld,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentCollisionWorld,
 } from "@automovie/interface";
 
 export function restObstacles(
@@ -10,6 +12,7 @@ export function restObstacles(
   for (const instance of placed.values()) replaced.add(instance.id);
   const obstacles: IAutoMovieEnvironmentCollisionShape[] = [];
   for (const group of [world.anchored, world.movable])
-    for (const shape of group) if (!replaced.has(shape.entryId)) obstacles.push(shape);
+    for (const shape of group)
+      if (!replaced.has(shape.entryId)) obstacles.push(shape);
   return obstacles;
 }

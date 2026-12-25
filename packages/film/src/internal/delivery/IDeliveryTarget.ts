@@ -1,4 +1,8 @@
-import type { AutoMovieExportMetric, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type {
+  AutoMovieExportMetric,
+  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryPlan,
+} from "@automovie/interface";
 
 /** One animated channel that has a destination in the file. */
 export interface IDeliveryTarget {

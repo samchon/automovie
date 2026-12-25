@@ -1,8 +1,8 @@
-import type { IAutoMovieHumanVisemeWeights } from "@automovie/interface";
-
-/** Frame clock and coarticulated weights for the diagnostic line. */
+/** Frame clock and mouths of the diagnostic line. */
 export interface IHumanCapturePhrase {
   fps: number;
   frames: number;
-  at(frame: number): IAutoMovieHumanVisemeWeights;
+
+  /** The weight of each channel of the mouth, 0 to 1. */
+  at(frame: number): Readonly<Record<string, number>>;
 }

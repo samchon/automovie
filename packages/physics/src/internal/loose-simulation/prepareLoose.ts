@@ -3,21 +3,27 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
-import { FRAME } from "../influence/FRAME";
 import { prepareStream } from "../influence/prepareStream";
-import { writeStillFrame } from "../influence/writeStillFrame";
+import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
+import type { ILooseGroup } from "./ILooseGroup";
+import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
+import type { ILoosePush } from "./ILoosePush";
 import type { IPartMesh } from "./IPartMesh";
 import { bendCords } from "./bendCords";
+import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
 import { labelPieces } from "./labelPieces";
 import { listClamps } from "./listClamps";
+import { listGripped } from "./listGripped";
 import { listMatters } from "./listMatters";
+import { loadPoints } from "./loadPoints";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
@@ -26,6 +32,7 @@ import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
 import { readFabric } from "./readFabric";
+import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
 
@@ -42,104 +49,284 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
  *
  * @param meshes Points and cells of the parts that were cut before. All others are as their rigs declare them.
  */
-export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLooseSimulation.IProps, meshes: readonly IPartMesh[] = []): ILooseCase {
-  const read: AutoMoviePhysicsLooseSimulation.IProps = { ...given, interval: keepInterval(report, given), tolerance: keepTolerance(report, given) };
+export function prepareLoose(
+  report: IFindingReport,
+  given: AutoMoviePhysicsLooseSimulation.IProps,
+  meshes: readonly IPartMesh[] = [],
+): ILooseCase {
+  // A tie that pulls points is met with them, since a light point would swing against its force.
+  const stretched: readonly AutoMoviePhysicsInfluencePreparing.ILaw.ITie[] = given.laws.flatMap(
+    (law) => (law.type === "tie" && [law.a, ...law.over, law.b].some(hasPoints)
+      ? [law]
+      : []),
+  );
+  const read: AutoMoviePhysicsLooseSimulation.IProps = {
+    ...given,
+    laws: given.laws.filter((law) => law.type !== "tie" || !stretched.includes(law)),
+    interval: keepInterval(report, given),
+    tolerance: keepTolerance(report, given),
+  };
   const movers: ILooseMover[] = [];
-  const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, solids: carried } = prepareRigids(report, read, movers);
   const listed = listMatters(report, read, meshes);
   const { matters } = listed;
-  const props: AutoMoviePhysicsLooseSimulation.IProps = { ...read, changes: keepChanges(report, read, matters, listed.carried) };
-  const masses: Float64Array = new Float64Array(matters.reduce((sum, { count }) => sum + count, 0));
-  const rest: Float64Array = Float64Array.from(matters.flatMap((matter) => [...matter.rest]));
+  const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, readEnd, solids: carried } = prepareRigids(
+    report,
+    read,
+    listed,
+    movers,
+  );
+  const props: AutoMoviePhysicsLooseSimulation.IProps = {
+    ...read,
+    changes: keepChanges(report, read, matters, listed.carried, groups),
+  };
+  const masses: Float64Array = new Float64Array(
+    matters.reduce((sum, { count }) => sum + count, 0),
+  );
+  const rest: Float64Array = Float64Array.from(
+    matters.flatMap((matter) => [...matter.rest]),
+  );
   const cords: ILooseCord[] = [];
   const pieces: number[] = [];
   const radii: Float64Array = new Float64Array(masses.length);
+  const loads: Float64Array = new Float64Array(masses.length);
   for (const matter of matters) {
     const { declared, first, count, radius, mesh: { cells, parents } } = matter;
     const width: number = cells.length / parents.length;
     const weights: Float64Array = weighMatter(matter);
-    for (const [at, point] of cells.entries()) masses[first + point] += weights[Math.floor(at / width)] / width;
+    for (const [at, point] of cells.entries())
+      masses[first +
+      point] +=
+      weights[Math.floor(at / width)] / width;
     if (declared.type === "sheet")
       // Where plies of another thickness meet, the thickest one keeps things apart.
-      for (const [at, point] of cells.entries()) radii[first + point] = Math.max(radii[first + point], readFabric(declared, parents[Math.floor(at / width)]).thickness / 2);
+      for (const [at, point] of cells.entries())
+        radii[first +
+        point] =
+        Math.max(radii[first + point], readFabric(declared, parents[Math.floor(at / width)]).thickness / 2);
     else radii.fill(radius, first, first + count);
+    const load = loadPoints(matter);
+    for (let point: number = 0; point < count; ++point) {
+      loads[first + point] = load.masses[point];
+      masses[first + point] += load.masses[point];
+      radii[first + point] = Math.max(radii[first + point], load.reaches[point]);
+    }
     if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
-    for (const [point, label] of labelPieces(cells, 2, matter.count).entries()) strands.set(label, [...(strands.get(label) ?? []), first + point]);
-    cords.push({ ...matter, cord: declared, start: pieces.length / 2, pieces: parents.length, strands: [...strands.values()] });
+    for (const [point, label] of labelPieces(cells, 2, matter.count).entries())
+      strands.set(label, [...(strands.get(label) ?? []), first + point]);
+    cords.push({
+      ...matter,
+      cord: declared,
+      start: pieces.length / 2,
+      pieces: parents.length,
+      strands: [...strands.values()],
+    });
     for (const point of cells) pieces.push(first + point);
   }
-  const lengths: Float64Array = Float64Array.from({ length: pieces.length / 2 }, (_, piece) => {
-    const [a, b]: [number, number] = [3 * pieces[2 * piece], 3 * pieces[2 * piece + 1]];
-    return Math.sqrt((rest[b] - rest[a]) ** 2 + (rest[b + 1] - rest[a + 1]) ** 2 + (rest[b + 2] - rest[a + 2]) ** 2);
-  });
+  const lengths: Float64Array = Float64Array.from(
+    { length: pieces.length / 2 },
+    (_, piece) => {
+      const [a, b]: [number, number] = [
+        3 * pieces[2 * piece],
+        3 * pieces[2 * piece + 1],
+      ];
+      return Math.sqrt(
+        (rest[b] - rest[a]) ** 2 + (rest[b + 1] - rest[a + 1]) ** 2 + (rest[b + 2] - rest[a + 2]) ** 2,
+      );
+    },
+  );
 
   const tied = tieMatters(report, props, matters, movers, seatOf);
-  const holds: readonly ILooseHold[] = [...prepareHolds(report, props, listed, movers, seatOf), ...tied.holds, ...prepareLoops(props, movers, seatOf)];
+  const holds: readonly ILooseHold[] = [
+    ...prepareHolds(report, props, stretched, readEnd, seatOf),
+    ...tied.holds,
+    ...prepareLoops(props, movers, seatOf),
+  ];
 
   const laws: ILooseLaw[] = [];
+  const pushes: ILoosePush[] = [];
+  function lack(statement: number): void {
+    report.tell(
+      "reference",
+      statement,
+      "a frame whose movement is given",
+      `Influence ${statement} is stated in a link whose movement is not given, or in a loose part that is not moved here. It does not act on loose parts.`,
+      "Name the link among the led ones, or its body among the loose ones.",
+      [statement],
+    );
+  }
   for (const law of props.laws) {
-    if (law.type !== "field" && law.type !== "fluid") continue;
-    const reached: readonly number[] = matters.flatMap(({ part }, matter) => (law.on.includes(part.body) && (law.only?.some(({ body, link }) => body === part.body && link === null) ?? true) ? [matter] : []));
-    if (reached.length === 0) continue;
-    const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field" ? law.in : law.surface;
-    const mover: number = frame.type === "told" ? -1 : findLooseMover(props, movers, frame);
-    if (mover < 0) {
-      // @todo It waits for the present state of the rigid bodies in `readWetting.ts` and `writeWeights.ts`. Then
-      // a field or a fluid on a loose part whose frame lies on a link that is moved here is read by `readSeat`,
-      // as `prepareRigids.ts` does for a law on a rigid body, instead of being left out.
-      report.tell("reference", law.statement, "a frame whose movement is given", `Influence ${law.statement} is stated in a link whose movement is not given. It does not act on loose parts.`, "Name the link among the led ones.", [law.statement]);
+    if (law.type === "tie") continue;
+    if (law.type === "force" || law.type === "impulse") {
+      if (!hasPoints(law.at)) continue;
+      const at: ILooseEnd | null = readEnd(law.statement, law.at, law.moment !== null);
+      const axes: ILooseEnd | null = readEnd(law.statement, law.in, true);
+      if (!at || !axes) {
+        lack(law.statement);
+        continue;
+      }
+      pushes.push({ law, at, axes });
       continue;
     }
-    let own: Float64Array | null = null;
-    if (frame.type === "link") {
-      own = new Float64Array(FRAME);
-      writeStillFrame(frame.at, own, 0);
+    const reached: readonly number[] = matters.flatMap(
+      ({ part }, matter) => (law.on.includes(part.body) && (law.only?.some((
+        { body, link },
+      ) => body === part.body && link === null) ?? true)
+        ? [matter]
+        : []),
+    );
+    if (reached.length === 0) continue;
+    const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field"
+      ? law.in
+      : law.surface;
+    const seat: ILooseEnd | null = readEnd(law.statement, frame, true);
+    if (!seat) {
+      lack(law.statement);
+      continue;
     }
-    laws.push({ law, mover, own, matters: reached, vary: law.type === "fluid" ? prepareStream(law) : null });
+    const wave = law.type === "fluid" && law.waves
+      ? prepareWaveFrame(law.waves, props.gravity)
+      : null;
+    if (wave && typeof wave !== "function")
+      report.tell("range", [law.statement, wave.value], "waves that a surface can have", `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix, [law.statement]);
+    laws.push({
+      law,
+      frame: seat,
+      matters: reached,
+      vary: law.type === "fluid" ? prepareStream(law) : null,
+      wave: typeof wave === "function" ? wave : null,
+    });
   }
 
-  const owners: readonly number[] = matters.flatMap(({ count }, matter) => Array.from({ length: count }, () => matter));
+  const owners: readonly number[] = matters.flatMap(({ count }, matter) =>
+    Array.from({ length: count }, () => matter),
+  );
   const measured = prepareSolids(
-    report, [
+    report,
+    [
       ...props.led.flatMap(({ body, link, solid, material }) => (solid ? [{ part: { body, link, loose: null }, solid, material, rigid: -1, shift: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
       ...carried.map((solid) => ({ ...solid, mover: -1 })),
     ],
-    loosened, shifts, props.interval, [...radii], [...lengths].map((length, piece) => [matters[owners[pieces[2 * piece]]].radius, length]),
+    loosened,
+    shifts,
+    props.interval,
+    [...radii],
+    [...lengths].map((length, piece) => [
+      matters[owners[pieces[2 * piece]]].radius,
+      length,
+    ]),
   );
   const { start } = props;
-  const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((change) => change.type === "shape" && namesPart([change.part], part))
+  const shaped: readonly boolean[] = cords.map(({ part }) => props.changes.some((
+    change,
+  ) => change.type === "shape" && namesPart([change.part], part))
     || (start !== "settled" && start.some((state) => state.rest !== null && state.part.body === part.body && state.part.loose === part.loose)));
   const { bends, curls } = bendCords(cords, pieces, rest, shaped);
+  const clamps: readonly ILooseClamp[] = listClamps(curls, pieces, tied.carriers);
+  const twisted = {
+    curls,
+    pushes,
+    gripped: listGripped(curls, clamps, lengths.length),
+    pieces: Uint32Array.from(pieces),
+  };
+  tellTwists(report, twisted);
   return {
-    report, props, matters, cords, meshes: prepareMeshes(report, matters, pieces), strung: cords.reduce((sum, { count }) => sum + count, 0), radii, carried: listed.carried, owners, ties: tied.ties, movers, holds, laws, shifts, joints, coordinates, groups, masses, rest, lengths, ...measured,
-    ...preparePoses(report, props, { rigids: loosened, joints }), bounds: true, bends, curls, clamps: listClamps(curls, pieces, tied.carriers),
-    pieces: Uint32Array.from(pieces), gives: Float64Array.from(cords.flatMap(({ cord: { stretch }, pieces: own }) => Array.from({ length: own }, () => (stretch === null ? 0 : 1 / stretch)))),
-    distance: props.tolerance.distance, angle: Math3.radians(props.tolerance.angle), time: props.tolerance.time,
+    report,
+    props,
+    matters,
+    cords,
+    meshes: prepareMeshes(report, matters, pieces),
+    strung: cords.reduce((sum, { count }) => sum + count, 0),
+    radii,
+    carried: listed.carried,
+    owners,
+    ties: tied.ties,
+    movers,
+    holds,
+    laws,
+    shifts,
+    joints,
+    unlinks: crossJoints(report, props, { groups, joints, rigids: loosened }),
+    coordinates,
+    groups,
+    masses,
+    loads,
+    rest,
+    lengths,
+    ...measured,
+    ...preparePoses(report, props, { rigids: loosened, joints }),
+    bounds: true,
+    bends,
+    clamps,
+    ...twisted,
+    gives: Float64Array.from(
+      cords.flatMap(({ cord: { stretch }, pieces: own }) =>
+        Array.from({ length: own }, () => (stretch === null ? 0 : 1 / stretch)),
+      ),
+    ),
+    distance: props.tolerance.distance,
+    angle: Math3.radians(props.tolerance.angle),
+    time: props.tolerance.time,
   };
 }
 
+/** Whether a frame is carried by points of a loose part, alone or among others. */
+function hasPoints(frame: AutoMoviePhysicsInfluencePreparing.IFrame): boolean {
+  return frame.type === "points" ||
+    (frame.type === "made" &&
+    frame.members.some(({ frame: own, weight }) => weight > 0 && hasPoints(own)));
+}
+
 /** Give a request a time with a length. */
-function keepInterval(report: IFindingReport, { interval }: AutoMoviePhysicsLooseSimulation.IProps): AutoMoviePhysicsLooseSimulation.IProps["interval"] {
+function keepInterval(
+  report: IFindingReport,
+  { interval }: AutoMoviePhysicsLooseSimulation.IProps,
+): AutoMoviePhysicsLooseSimulation.IProps["interval"] {
   const { start, end } = interval;
   if (end > start && end - start < Infinity) return interval;
   const from: number = Number.isFinite(start) ? start : 0;
-  report.tell("range", [start, end], "an end after the begin", `The time from ${start} to ${end} seconds has no length that can be computed. The first ${FRAME_LENGTH} seconds from ${from} on are computed.`, "Ask for a time with a length.");
+  report.tell(
+    "range",
+    [start, end],
+    "an end after the begin",
+    `The time from ${start} to ${end} seconds has no length that can be computed. The first ${FRAME_LENGTH} seconds from ${from} on are computed.`,
+    "Ask for a time with a length.",
+  );
   return { start: from, end: from + FRAME_LENGTH };
 }
 
 /** Give a request errors that count as met. */
-function keepTolerance(report: IFindingReport, { tolerance }: AutoMoviePhysicsLooseSimulation.IProps): AutoMoviePhysicsLooseSimulation.IProps["tolerance"] {
+function keepTolerance(
+  report: IFindingReport,
+  { tolerance }: AutoMoviePhysicsLooseSimulation.IProps,
+): AutoMoviePhysicsLooseSimulation.IProps["tolerance"] {
   const { distance, angle } = tolerance;
-  const [near, close]: [number, number] = [distance > 0 ? distance : NEAR, angle > 0 ? angle : CLOSE];
+  const [near, close]: [number, number] = [
+    distance > 0 ? distance : NEAR,
+    angle > 0 ? angle : CLOSE,
+  ];
   if (near === distance && close === angle) return tolerance;
-  report.tell("range", [distance, angle], "tolerances above 0", `Without an error that counts as met no step is good enough. ${near} metres and ${close} degrees are taken.`, "Give a distance and an angle above 0.");
+  report.tell(
+    "range",
+    [distance, angle],
+    "tolerances above 0",
+    `Without an error that counts as met no step is good enough. ${near} metres and ${close} degrees are taken.`,
+    "Give a distance and an angle above 0.",
+  );
   return { ...tolerance, distance: near, angle: close };
 }
 
 /** Whether a line has a place for each of its seconds, and these rise. */
-function isLine({ path, seconds }: AutoMoviePhysicsLooseSimulation.ICut): boolean {
-  return seconds.length > 1 && path.length === 3 * seconds.length && [...path, ...seconds].every(Number.isFinite) && seconds.every((second, at) => at === 0 || second > seconds[at - 1]);
+function isLine(
+  { path, seconds }: AutoMoviePhysicsLooseSimulation.ICut,
+): boolean {
+  return seconds.length > 1 &&
+    path.length === 3 * seconds.length &&
+    [...path, ...seconds].every(Number.isFinite) &&
+    seconds.every((
+    second,
+    at,
+  ) => at === 0 || second > seconds[at - 1]);
 }
 
 /** Keep the changes that are made here, each with one part, and tell of the others. */
@@ -148,27 +335,47 @@ function keepChanges(
   { changes }: AutoMoviePhysicsLooseSimulation.IProps,
   matters: readonly ILooseMatter[],
   carried: readonly ILooseMatter[],
+  groups: readonly ILooseGroup[],
 ): readonly AutoMoviePhysicsLooseSimulation.IChange[] {
-  return changes.flatMap((change): readonly AutoMoviePhysicsLooseSimulation.IChange[] => {
+  return changes.flatMap((
+    change,
+  ): readonly AutoMoviePhysicsLooseSimulation.IChange[] => {
     const { statement, part } = change;
-    const named: readonly ILooseMatter[] = [...matters, ...carried].filter((matter) => namesPart([part], matter.part));
-    if (named.length === 0) {
-      report.tell("reference", statement, "a loose part of this request that is made of points", `Change ${statement} names no cord, sheet or volume of body ${part.body} that is moved here. It is left out.`, "Name a loose part that is listed.", [statement]);
+    const named: readonly ILooseMatter[] = [...matters, ...carried].filter((
+      matter,
+    ) => namesPart([part], matter.part));
+    const jointed: readonly ILooseGroup[] = groups.filter(
+      (group) => group.joints > 0 && namesPart([part], group.part),
+    );
+    if (named.length + jointed.length === 0) {
+      report.tell("reference", statement, "a loose part of this request", `Change ${statement} names no loose part of body ${part.body} that is moved here. It is left out.`, "Name a loose part that is listed.", [statement]);
+      return [];
+    }
+    if (change.type !== "cut" && named.length === 0) {
+      report.tell("unsupported", statement, change.type === "edge" ? "a known line through a part of joints" : "points that can take another shape", `Change ${statement} is ${change.type === "edge" ? "an edge" : "another rest shape"} for a loose part of body ${part.body} that is made of joints. It is left out.`, change.type === "edge" ? "State the surface that the edge sweeps as a line with its way." : "Lead the joints to other values.", [statement]);
       return [];
     }
     if (change.type !== "shape") {
       const still: readonly ILooseMatter[] = carried.filter((matter) => named.includes(matter));
       if (still.length > 0)
-        report.tell("uncalculated", statement, "parts that are moved here", `Change ${statement} cuts ${still.map(({ declared: { id } }) => `"${id}"`).join(", ")}, which only goes with the root of its body here. It stays whole.`, "Nothing in the declaration has to change.", [statement]);
+        report.tell("range", statement, "parts with an extent", `Change ${statement} cuts ${still.map(({ declared: { id } }) => `"${id}"`).join(", ")}, which has no extent that could part. It stays whole.`, "Keep the points of the part apart.", [statement]);
       if (change.type === "cut" && !isLine(change)) {
         report.tell("range", [statement, change.path.length, change.seconds.length], "two places or more with rising seconds", `The line of cut ${statement} has no way that can be followed in time. Nothing is cut.`, "State three numbers for each place of the line and a later second for each next one.", [statement]);
         return [];
       }
-      return matters.filter((matter) => named.includes(matter)).map((matter) => ({ ...change, part: matter.part }));
+      const soft: readonly ILooseMatter[] = change.type === "edge" ? matters.filter((matter) => named.includes(matter) && matter.declared.type === "volume") : [];
+      if (soft.length > 0)
+        report.tell("unsupported", statement, "a known line through a volume", `Change ${statement} is an edge that is led through ${soft.map(({ declared: { id } }) => `"${id}"`).join(", ")}. A volume is divided before it moves, so it stays whole.`, "State the surface that the edge sweeps as a line with its way.", [statement]);
+      return [
+        ...matters.filter((matter) => named.includes(matter) && !soft.includes(matter)).map(({ part: own }) => ({ ...change, part: own })),
+        ...(change.type === "cut" ? jointed.map(({ part: own }) => ({ ...change, part: own })) : []),
+      ];
     }
     const wrong: readonly ILooseMatter[] = named.filter(({ declared }) => declared.rest.length !== change.rest.length);
     for (const { declared } of wrong)
       report.tell("range", [statement, change.rest.length], `${declared.rest.length} numbers`, `Change ${statement} gives loose part "${declared.id}" a rest shape with another number of points. It keeps the one that it has.`, "State three numbers for each point of the part.", [statement]);
-    return matters.filter((matter) => named.includes(matter) && !wrong.includes(matter)).map((matter) => ({ ...change, part: matter.part }));
+    return matters.filter((matter) => named.includes(matter) && !wrong.includes(matter)).map((
+      matter,
+    ) => ({ ...change, part: matter.part }));
   });
 }

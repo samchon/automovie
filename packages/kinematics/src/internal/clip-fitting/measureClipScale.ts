@@ -10,7 +10,10 @@ import type { IClipTouch } from "./IClipTouch";
  *
  * @returns The factor, or `null` when nothing touches.
  */
-export function measureClipScale(touches: readonly IClipTouch[], spans: readonly IClipSpan[]): number | null {
+export function measureClipScale(
+  touches: readonly IClipTouch[],
+  spans: readonly IClipSpan[],
+): number | null {
   let time: number = 0;
   let sum: number = 0;
   for (const { contact, during } of spans) {

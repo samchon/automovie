@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeHeavyBag } from "./AutoMovieArchetypeHeavyBag";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeHeavyBag.test.ts", line: 12, column: 18 };
 const gym = GYM_INPUTS.heavyBag;
 /** An author's own long, thin bag on a chain of three strands. */
 const banana = {
@@ -18,7 +17,7 @@ const banana = {
 describe("AutoMovieArchetypeHeavyBag", (): void => {
   test("hangs a bag of any size under its hook and weighs it with its chain", (): void => {
     for (const [params, above] of [[gym, 0], [banana, banana.chain.length]] as const) {
-      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeHeavyBag.create({ location, ...params }));
+      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeHeavyBag.create({ ...params }));
       const bag = archetypeExtent(reader, "y", ["bag"]);
       assertNear(bag.high, -above, "top");
       assertNear(bag.low, -above - params.height, "bottom");
@@ -31,7 +30,7 @@ describe("AutoMovieArchetypeHeavyBag", (): void => {
   });
 
   test("runs every strand of the chain from the hook to the bag's top", (): void => {
-    const { model, reader } = prepareArchetype(AutoMovieArchetypeHeavyBag.create({ location, ...banana }));
+    const { model, reader } = prepareArchetype(AutoMovieArchetypeHeavyBag.create({ ...banana }));
     const strands = model.parts.filter(({ id }) => id.startsWith("chain-"));
     assert.equal(strands.length, 3);
     for (const { id } of strands) {
@@ -43,7 +42,7 @@ describe("AutoMovieArchetypeHeavyBag", (): void => {
 
   test("swings away from the striker, sideways and round, about a hook that stays", (): void => {
     for (const params of [gym, banana]) {
-      const { site } = prepareArchetype(AutoMovieArchetypeHeavyBag.create({ location, ...params }));
+      const { site } = prepareArchetype(AutoMovieArchetypeHeavyBag.create({ ...params }));
       const rest = site("target");
       assert.ok(site("target", { swing: [30] }).z < rest.z, "a blow drives the bag toward -Z");
       assert.ok(site("target", { sway: [30] }).x > rest.x, "a positive sway goes toward +X");
@@ -63,7 +62,7 @@ describe("AutoMovieArchetypeHeavyBag", (): void => {
       source: "authored reading for this test",
     } as const;
     const bag = (params: Partial<AutoMovieArchetypeHeavyBag.IParams>) =>
-      AutoMovieArchetypeHeavyBag.create({ location, ...gym, ...params });
+      AutoMovieArchetypeHeavyBag.create({ ...gym, ...params });
     assert.equal(bag({}).parts[0]!.yields, undefined);
     assert.deepEqual(bag({ squeeze }).parts[0]!.yields, squeeze);
     assertArchetypeFault(bag({ chain: { length: 0, diameter: 0.01, mass: 2 } }), /The hook stands above the bag/);

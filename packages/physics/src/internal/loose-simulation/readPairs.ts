@@ -21,7 +21,14 @@ export function readPairs(
   const { links, solids } = one;
   if (!links || pairs.length === 0) return [];
   return readGaps(one, {
-    bodies: links, places: placeLooseLinks(one, places, states, second), ...(near === undefined ? {} : { near }),
-    pairs: pairs.map(({ item, solid }) => ({ type: "apart", a: solid, b: solids.length + item, gap: 0 })),
+    bodies: links,
+    places: placeLooseLinks(one, places, states, second),
+    ...(near === undefined ? {} : { near }),
+    pairs: pairs.map(({ item, solid }) => ({
+      type: "apart",
+      a: solid,
+      b: solids.length + item,
+      gap: 0,
+    })),
   });
 }

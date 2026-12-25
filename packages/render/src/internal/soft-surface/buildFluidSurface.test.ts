@@ -29,7 +29,7 @@ describe("buildFluidSurface", (): void => {
    * Verify framing and culling of the wet mesh.
    */
   test("uploads the mesh, flow and step, and culls and frames by the wet bounds", (): void => {
-    const built: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({ surface: surface(4, wet), mode: "flowing" });
+    const built: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({ surface: surface(4, wet) });
     const mesh: THREE.Mesh = built.object;
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const index: THREE.BufferAttribute | null = geometry.getIndex();
@@ -43,7 +43,7 @@ describe("buildFluidSurface", (): void => {
     // Centre (1, 0, 0); radius half the diagonal |(4, 0, 4)|, 2√2.
     assert.deepEqual(sphere.center.toArray(), [1, 0, 0]);
     assert.ok(Math.abs(sphere.radius - 2 * Math.SQRT2) < 1e-12);
-    assert.deepEqual([mesh.name, mesh.visible, mesh.userData.step, mesh.userData.flowing], ["water:pond", true, 4, true]);
+    assert.deepEqual([mesh.name, mesh.visible, mesh.userData.step], ["fluid:pond", true, 4]);
     built.dispose();
   });
 
@@ -57,8 +57,7 @@ describe("buildFluidSurface", (): void => {
     built.update(surface(2, null));
     assert.equal(mesh.geometry.getAttribute("aFlow").array, flow);
     assert.deepEqual(Array.from(flow), [2, 0, 0, 0, 0, 0]);
-    // Without a mode the surface is not flowing, whatever later frames carry.
-    assert.deepEqual([mesh.visible, mesh.geometry.boundingSphere?.radius, mesh.userData.step, mesh.userData.flowing], [false, 0, 2, false]);
+    assert.deepEqual([mesh.visible, mesh.geometry.boundingSphere?.radius, mesh.userData.step], [false, 0, 2]);
     assert.ok(box.isEmpty());
     built.update(surface(3, { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 1 } }));
     assert.equal(mesh.geometry.boundingBox, box);

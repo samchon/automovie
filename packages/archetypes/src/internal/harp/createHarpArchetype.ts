@@ -16,17 +16,9 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { HARP_BUILD } from "./HARP_BUILD";
+import { HARP_COLORS } from "./HARP_COLORS";
 import { HARP_UNITS } from "./HARP_UNITS";
 import { neckRise } from "./neckRise";
-
-type Dimension = AutoMovieArchetypeHarp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-
-const WOOD: string = "#8a5a32";
-const SPRUCE: string = "#c99a5b";
-const NYLON: string = "#e9e4d4";
-const STEEL: string = "#b9bdc2";
 
 /**
  * A foot, a leaning hollow sound box, a pillar, a curved neck and its row of
@@ -37,7 +29,8 @@ export function createHarpArchetype(
   params: AutoMovieArchetypeHarp.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHarp.Affordance, Dimension> {
-  const { location, id, build: stated, ...fixed } = params;
+  const { location, id, build: stated, colors: own, ...fixed } = params;
+  const colors = { ...HARP_COLORS, ...own };
   const build: AutoMovieArchetypeHarp.IBuild = { ...HARP_BUILD, ...stated };
   const { pitches, row, pins } = build;
   const height = quantity<Dimension>("height");
@@ -48,7 +41,10 @@ export function createHarpArchetype(
   const boxThickness = quantity<Dimension>("boxThickness");
   const neckWidth = quantity<Dimension>("neckWidth");
   const stringDiameter = quantity<Dimension>("stringDiameter");
-  const neckEnd = sum<Dimension>(shoulderHeight, quantity<Dimension>("neckRise"));
+  const neckEnd = sum<Dimension>(
+    shoulderHeight,
+    quantity<Dimension>("neckRise"),
+  );
   const board = scaled<Dimension>(build.board, boxThickness);
   /** Middle of the soundboard and of the back from the box's, square to them. */
   const face = scaled<Dimension>(0.5, difference(boxThickness, board));
@@ -62,7 +58,12 @@ export function createHarpArchetype(
    * A point of the box off the middle of one of its ends: out of the soundboard,
    * toward `+X` and in from the end.
    */
-  const corner = (end: "low" | "high", out: Bind, side: Bind, inward: Bind = 0): Anchor => ({
+  const corner = (
+    end: "low" | "high",
+    out: Bind,
+    side: Bind,
+    inward: Bind = 0,
+  ): Anchor => ({
     part: null,
     offset: end === "low" ? low : high,
     facing: {
@@ -83,8 +84,22 @@ export function createHarpArchetype(
     color,
     shape: { type: "strut", section: { width, depth: thick }, from, to },
   });
-  const along = (part: string, width: Bind, thick: Bind, out: Bind, side: Bind, color: string) =>
-    plank(part, width, thick, corner("low", out, side), corner("high", out, side), color);
+  const along = (
+    part: string,
+    width: Bind,
+    thick: Bind,
+    out: Bind,
+    side: Bind,
+    color: string,
+  ) =>
+    plank(
+      part,
+      width,
+      thick,
+      corner("low", out, side),
+      corner("high", out, side),
+      color,
+    );
   const end = (part: string, which: "low" | "high") =>
     plank(
       part,
@@ -92,7 +107,7 @@ export function createHarpArchetype(
       cavity,
       corner(which, 0, 0),
       corner(which, 0, 0, board),
-      WOOD,
+      colors.frame,
     );
   /** The neck's bends from the pillar to the sound box, over a straight line. */
   const bends = [{ at: 0, rise: 0 }, ...build.neck, { at: 1, rise: 0 }];
@@ -108,7 +123,7 @@ export function createHarpArchetype(
   const edge = (side: 0.5 | -0.5) =>
     bends.map(({ at }) => {
       const { y, z } = course(at);
-      return { x: z, y: sum<Dimension>(y, scaled(side, neckWidth)) };
+      return { x: z, y: sum<Dimension>(y, scaled(side * build.neckHeight, neckWidth)) };
     });
   /** The middle of a string's pin, `aside` of the neck's own middle. */
   const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => {
@@ -168,11 +183,11 @@ export function createHarpArchetype(
       ],
     },
     parts: [
-      boxPart<Dimension>("foot", boxWidth, footHeight, depth, WOOD),
-      along("soundBoard", boxWidth, board, face, 0, SPRUCE),
-      along("boxBack", boxWidth, board, scaled(-1, face), 0, WOOD),
-      along("boxRight", board, cavity, 0, flank, WOOD),
-      along("boxLeft", board, cavity, 0, scaled(-1, flank), WOOD),
+      boxPart<Dimension>("foot", boxWidth, footHeight, depth, colors.frame),
+      along("soundBoard", boxWidth, board, face, 0, colors.soundboard),
+      along("boxBack", boxWidth, board, scaled(-1, face), 0, colors.frame),
+      along("boxRight", board, cavity, 0, flank, colors.frame),
+      along("boxLeft", board, cavity, 0, scaled(-1, flank), colors.frame),
       end("boxFoot", "low"),
       end("boxTop", "high"),
       rodPart<Dimension>(
@@ -180,12 +195,12 @@ export function createHarpArchetype(
         scaled(0.5, quantity<Dimension>("pillarDiameter")),
         { y: footHeight, z: depth },
         { y: height, z: depth },
-        WOOD,
+        colors.frame,
         false,
       ),
       {
         id: "neck",
-        color: WOOD,
+        color: colors.frame,
         shape: {
           type: "extrusion",
           outer: [...edge(0.5), ...edge(-0.5).reverse()],
@@ -198,12 +213,14 @@ export function createHarpArchetype(
         neckWidth,
         { part: null, offset: { y: shoulderHeight } },
         { part: null, offset: { y: neckEnd } },
-        WOOD,
+        colors.frame,
       ),
-      ...strings.flatMap((string): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
+      ...strings.flatMap((
+        string,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
         {
           id: string.id,
-          color: NYLON,
+          color: colors.strings,
           shape: {
             type: "strut",
             radius: scaled<Dimension>(0.5, string.diameter),
@@ -217,12 +234,12 @@ export function createHarpArchetype(
         },
         {
           id: `${string.id}Pin`,
-          color: STEEL,
+          color: colors.pins,
           shape: {
             type: "strut",
             radius: scaled<Dimension>(pins.thick / 2, neckWidth),
             from: pin(string.index, scaled(-0.5 - pins.out, neckWidth)),
-            to: pin(string.index, scaled(0.5 + 2 * pins.aside, neckWidth)),
+            to: pin(string.index, scaled(0.5 + pins.aside + pins.past, neckWidth)),
           },
         },
       ]),
@@ -246,7 +263,8 @@ export function createHarpArchetype(
       > => ({
         // A crank without a travel turns on without an end.
         id: string.turn,
-        kind: "crank",
+        kind: "hinge",
+        endless: true,
         at: {
           ...pin(string.index, 0),
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
@@ -265,22 +283,18 @@ export function createHarpArchetype(
         (string) =>
           ({
             id: string.id,
-            kind: "bar",
             symmetry: "none",
             at: {
               part: string.id,
               axes: "model",
               facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
             },
-            grip: "precision",
             aperture: scaled<Dimension>(2, string.diameter),
             length: { part: string.id },
           }) as const,
       ),
       {
         id: "shoulder",
-        kind: "surface",
-        direction: "normal",
         materialPart: "boxTop",
         at: {
           part: null,
@@ -294,3 +308,7 @@ export function createHarpArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeHarp.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

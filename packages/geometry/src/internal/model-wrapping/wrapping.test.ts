@@ -14,8 +14,7 @@ import { placeModel } from "../model-runtime/placeModel";
 import { rotateVector } from "../rotation/quaternion";
 import { boxCorners } from "../vectors/vector3";
 
-// As in MuJoCo da8449a12f4c test/engine/engine_util_misc_test.cc:349-410,
-// construct endpoints from known contacts and check both windings. The
+// Construct endpoints from known contacts and check both windings. The
 // square section allows exact metre coordinates before frame rotations.
 const corners: IAutoMovieVector3[] = boxCorners({ x: -1, y: -1, z: -1 }, { x: 1, y: 1, z: 1 });
 const block: IAutoMovieModelShape = { type: "convex", points: corners };

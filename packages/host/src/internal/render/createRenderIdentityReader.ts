@@ -1,7 +1,8 @@
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { hashInstalledFile } from "../file/hashInstalledFile";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashText } from "../file/hashText";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
@@ -15,10 +16,6 @@ import { listRenderInputs } from "./listRenderInputs";
  * Every file counts, also one the render never opens. An edit of a note then
  * draws frames again, but no file can be forgotten. A file outside the
  * production's folder and its packages counts only through a link.
- *
- * @todo Waits for the page of `render` to report each asset a frame has read
- *   and the graphics device with its driver. Then a frame keeps its own list,
- *   and the machine's name is not needed.
  *
  * @param outputs Folders of this render that hold no input, such as `--out`.
  * @returns A reader that gives another digest once an input has changed.
@@ -42,12 +39,13 @@ export function createRenderIdentityReader(props: {
     layout.frames,
     path.dirname(layout.receipts),
   ];
+  const hash: InstalledFileHash = createInstalledFileHash();
   const browser: string | undefined = props.env.CHROME_PATH;
   return async (): Promise<string> =>
     hashText(
       JSON.stringify([
-        await listRenderInputs(root, outputs),
-        browser === undefined ? null : await hashInstalledFile(browser),
+        await listRenderInputs(root, outputs, hash),
+        browser === undefined ? null : await hash(browser),
         [os.hostname(), process.platform, process.arch],
       ]),
     );

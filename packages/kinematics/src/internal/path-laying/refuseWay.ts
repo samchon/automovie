@@ -4,6 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { stagedFinding } from "../staged-motion/stagedFinding";
+
 /**
  * Refuse a request for a way, a place or a curve with one finding.
  *
@@ -22,8 +24,6 @@ export function refuseWay(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "compiler", producer, severity: "error", segments, path: "", sources: [], iterations: [], ...finding,
-    }],
+    errors: [stagedFinding(producer, { ...finding, segments })],
   };
 }

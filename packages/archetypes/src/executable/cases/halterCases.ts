@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";
@@ -15,7 +15,7 @@ const HEAD: AutoMovieArchetypeHalter.IHead = { length: 0.6, radius: 0.1 };
  */
 export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
   "halter-fits-a-head": {
-    create: () => AutoMovieArchetypeHalter.create(HEAD, { location: { file: "src/executable/cases/halterCases.ts", line: 14, column: 19 } }),
+    create: () => AutoMovieArchetypeHalter.create(HEAD, { }),
     promises: [
       {
         name: "its straps clear the head's width and lie close to it",
@@ -56,7 +56,7 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-unbuckles-at-the-crown": {
-    create: () => AutoMovieArchetypeHalter.create(HEAD, { location: { file: "src/executable/cases/halterCases.ts", line: 61, column: 19 } }),
+    create: () => AutoMovieArchetypeHalter.create(HEAD, { }),
     state: travelEndState("open"),
     promises: [
       travelPromise("open"),
@@ -68,7 +68,6 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeHalter.create(
       { length: 0.45, radius: 0.08 },
       {
-        location: { file: "src/executable/cases/halterCases.ts", line: 70, column: 19 },
         build: { width: 0.02, thickness: 0.004, noseband: 0.6, mass: 0.25 },
       },
     ),
@@ -89,7 +88,7 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-reports-a-head-without-size": {
-    create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }, { location: { file: "src/executable/cases/halterCases.ts", line: 55, column: 19 } }),
+    create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }, { }),
     faults: "Value outside The cheek has positive length between both loops.",
   },
 };

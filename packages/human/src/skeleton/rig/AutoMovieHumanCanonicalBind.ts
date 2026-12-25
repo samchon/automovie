@@ -1,21 +1,18 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanParameters,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { humanCanonicalBindOf } from "../../internal/canonical-body/canonical-bind/humanCanonicalBindOf";
+import type { IAutoMovieHumanCalibrationBone } from "../../typings/IAutoMovieHumanCalibrationBone";
 
 /**
  * Place the polygon body's bind joints in Human calibration space (+X forward,
  * +Y up, +Z left; millimetres). Every joint comes from the person's body and
- * head measures. The spine follows the straight axis from mid-hip to the neck's
- * joint with the trunk, at the skeleton law's joint heights.
+ * head measures. The spine follows its curve from mid-hip to
+ * the neck's joint with the trunk.
  */
 export namespace AutoMovieHumanCanonicalBind {
   /**
-   * Bind bones, calibration stature, rear foot planes and the ear ray offset
-   * in Human calibration axes.
+   * Bind bones, calibration stature and rear foot planes in Human calibration
+   * axes.
    */
   export interface IOutput {
     /**
@@ -57,26 +54,17 @@ export namespace AutoMovieHumanCanonicalBind {
 
     /** Each foot's breadth across the metatarsal heads, calibration millimetres. */
     ballBreadths: Record<"left" | "right", number>;
-
-    /**
-     * Station for the lateral ear ray relative to the head's pivot, the joint
-     * between the skull and the first neck vertebra, in Human calibration
-     * millimetres. The sagittal coordinate follows tragion and the height
-     * follows the upper auricle.
-     */
-    earRayOffset: AutoMovieVector3Tuple;
   }
 
   /**
-   * Place the stock bind skeleton, heel planes and ear ray station from Human
-   * measurements. The calibration frame has +X forward, +Y up and +Z left.
-   * Canonical preparation carries the heel with the ankle and the ear ray
-   * station with the head pivot.
+   * Place the stock bind skeleton and heel planes from Human measurements. The
+   * calibration frame has +X forward, +Y up and +Z left. Canonical preparation
+   * carries the heel with the ankle.
    *
    * @param params Human body measurements and shape parameters shared with the
    * placement laws.
-   * @returns Parent-first bind bones, stature, two heel-plane points and the
-   * ear ray offset, all in Human calibration millimetres.
+   * @returns Parent-first bind bones, stature and two heel-plane points, all in
+   * Human calibration millimetres.
    */
   export function of(params: IAutoMovieHumanParameters): IOutput {
     return humanCanonicalBindOf(params);

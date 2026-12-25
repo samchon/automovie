@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { HUMAN_AVERAGE_PARAMETERS } from "./HUMAN_AVERAGE_PARAMETERS";
 
 test("keeps the measured folds and bowl on their own side across a neutral save", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
@@ -24,7 +25,7 @@ test("keeps the measured folds and bowl on their own side across a neutral save"
 
 test("keeps the measured fingers, teeth and eyeballs and reports an impossible tooth", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
-  input.head.face.eyeGlobe = { diameter: 24.5, pupilDiameter: 3 };
+  input.head.face.eyeGlobe = { left: { diameter: 24.5, pupilDiameter: 3 }, right: { axialLength: 26 } };
   input.head.face.mouth.dentition = { overbite: -1, upper: { canine: { width: 8 } } };
   const valid: ReturnType<typeof AutoMovieHumanParameters.decode> = AutoMovieHumanParameters.decode(JSON.stringify(input));
   assert.ok(valid.success);
@@ -35,14 +36,15 @@ test("keeps the measured fingers, teeth and eyeballs and reports an impossible t
   assert.deepEqual(invalid.errors.map(({ path }) => path), ["$.head.face.mouth.dentition.upper.canine.width"]);
 });
 
-test("admits independent pigmentation and appearance without losing a fractional expected count", (): void => {
+test("admits independent pigmentation and appearance with marks put at a place", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.pigmentation = { melanin: 0.2, eumelaninShare: 0.4, haemoglobin: 0.012, iris: "green" };
   input.appearance = {
     skin: {
       oiliness: 0, wrinkles: 1, seed: 0xffffffff,
-      moles: { count: 1.5, diameterMm: 2, contrast: 0.3 },
       marks: {
+        mole: { amount: 0, placed: [{ at: { joint: "head", toward: { x: 1, y: -0.2, z: 0.3 } }, sizeMm: 2.5 }] },
+        own: [{ amount: 0.5, blood: 0.02, sites: { neck: 1 } }],
         freckle: { amount: 0 }, vitiligo: { amount: 1, seed: 0, sizeMm: 200, contrast: 0.5, sites: { hands: 1, feet: 0 } },
       },
       flush: 0, eyeShade: 1, pores: 0.25,
@@ -208,10 +210,11 @@ test("leaves out what cannot be read and takes the average where a field is requ
   assert.equal(result.success, false);
   assert.ok(result.value);
   const { parameters }: AutoMovieHumanParameters.IAdmission = result.value;
+  const { head: average }: IAutoMovieHumanParameters = HUMAN_AVERAGE_PARAMETERS.female;
   assert.deepEqual(parameters.body.anatomy, { sex: "female", waistDepth: 200 });
-  assert.deepEqual(parameters.head.face.nose, { width: 32.6, height: 54.7, protrusion: 20.2 });
+  assert.deepEqual(parameters.head.face.nose, average.face.nose);
   assert.deepEqual(parameters.head.earPair.left, head.earPair.left);
-  assert.deepEqual(parameters.head.earPair.right, { length: 59.76, breadth: 27.4, protrusion: 21.82 });
+  assert.deepEqual(parameters.head.earPair.right, average.earPair.right);
   assert.equal(parameters.appearance, undefined);
   assert.equal(parameters.pigmentation?.melanin, 0.5);
 });

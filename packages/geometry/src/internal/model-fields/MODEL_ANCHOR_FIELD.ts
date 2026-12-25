@@ -33,14 +33,14 @@ export const MODEL_ANCHOR_FIELD: ModelField.IRecord<IAutoMovieModelAnchor> = {
         distance: MODEL_PLACE.metres,
       },
     },
-    limb: { fields: { hole: MODEL_PLACE.ratio, side: MODEL_PLACE.fixed, face: MODEL_PLACE.fixed } },
-    contact: MODEL_PLACE.contact,
-    stands: {
+    limb: {
       fields: {
-        part: { text: "part", fields: MODEL_PART_PATH_FIELD.fields },
-        align: MODEL_ALIGN_FIELD,
+        hole: MODEL_PLACE.ratio,
+        side: MODEL_PLACE.fixed,
+        face: MODEL_PLACE.fixed,
       },
     },
+    contact: MODEL_PLACE.contact,
     touch: { fields: { about: anchor, most: MODEL_PLACE.degrees } },
     cast: {
       fields: {
@@ -63,6 +63,9 @@ export const MODEL_ANCHOR_FIELD: ModelField.IRecord<IAutoMovieModelAnchor> = {
       },
     },
     offset: modelAxesField("m"),
+    moves: {
+      list: { fields: { by: MODEL_PLACE.word, slide: modelAxesField(null), turn: modelAxesField(null) } },
+    },
     turn: modelAxesField("degrees"),
     facing: {
       fields: {
@@ -76,7 +79,9 @@ export const MODEL_ANCHOR_FIELD: ModelField.IRecord<IAutoMovieModelAnchor> = {
         point: modelAxesField("m"),
         plane: anchor,
         shortest: MODEL_PLACE.fixed,
-        within: { fields: { min: MODEL_PLACE.degrees, max: MODEL_PLACE.degrees } },
+        within: {
+          fields: { min: MODEL_PLACE.degrees, max: MODEL_PLACE.degrees },
+        },
       },
     },
     reach: modelAxesField("m"),

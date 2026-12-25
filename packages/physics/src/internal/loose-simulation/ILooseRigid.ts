@@ -22,10 +22,11 @@ export interface ILooseRigid {
   readonly outside: AutoMoviePhysicsInfluencePreparing.IReader | null;
 
   /**
-   * Shows its forces where every rigid body is, thirteen numbers each, because one of them has a frame on
-   * another body. It is called before these forces are read in another state. Absent when none has.
+   * Shows its forces where every rigid body is, thirteen numbers each, and every point of loose parts, because one of
+   * them has a frame on another body or on such points. It is called before these forces are read in another state.
+   * Absent when none has.
    */
-  readonly watch?: (states: Float64Array) => void;
+  readonly watch?: (states: Float64Array, places: Float64Array) => void;
 
   /** Metres from its centre of mass to its farthest point. */
   readonly reach: number;

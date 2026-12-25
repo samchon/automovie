@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
-import { RACE_RAIL_LAP } from "../../../internal/track-apparatus/RACE_RAIL_LAP";
+import { RACE_RAIL_REFERENCE } from "../../../internal/track-apparatus/RACE_RAIL_REFERENCE";
 import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
+import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
 
-/** Constructs the race rail archetype from its recipe. */
+/** The white rail round a racecourse for horses. */
 export namespace AutoMovieArchetypeRaceRail {
   /**
    * A racecourse's inner rail round an oval of two straights and two half
@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeRaceRail {
   /**
    * The dimensions, metres unless stated:
    *
-   * - `lap`: once round the rail, at least the full circle of `radius`; `LAP` when
-   *   absent.
+   * - `lap`: once round the rail, at least the full circle of `radius`; a mile
+   *   when absent.
    * - `radius`: the rail's radius on each turn.
    * - `height`: the top rail above the ground; `post`: a post's and the rail's
    *   radius; `spacing`: from post to post along the rail.
@@ -56,15 +56,16 @@ export namespace AutoMovieArchetypeRaceRail {
     Record<Dimension, AutoMovieModelUnit>
   > = RACE_RAIL_UNITS;
 
-  /**
-   * The lap of a rail whose author states none, metres: one mile, the main track of Churchill Downs
-   * (https://en.wikipedia.org/wiki/Churchill_Downs).
-   */
-  export const LAP: number = RACE_RAIL_LAP;
+  /** What each size is where its author says nothing. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    RACE_RAIL_REFERENCE;
 
   /** The parameters: each measurement of the rail. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"rail", string>>>;
     radius: number;
     height: number;
     post: number;

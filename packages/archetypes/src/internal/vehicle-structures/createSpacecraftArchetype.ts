@@ -4,19 +4,20 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
-import type { IBarRow } from "./IBarRow";
-import type { IBoxRow } from "./IBoxRow";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
+import type { IBarRow } from "./IBarRow";
+import type { IBoxRow } from "./IBoxRow";
 import { SPACECRAFT_BANDS } from "./SPACECRAFT_BANDS";
 import { SPACECRAFT_BUILD } from "./SPACECRAFT_BUILD";
+import { SPACECRAFT_COLORS } from "./SPACECRAFT_COLORS";
 import { SPACECRAFT_UNITS } from "./SPACECRAFT_UNITS";
 import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSpacecraft.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -32,10 +33,14 @@ export function createSpacecraftArchetype(
   AutoMovieArchetypeSpacecraft.Affordance,
   AutoMovieArchetypeSpacecraft.Dimension
 > {
-  const { location, id, sizes, walkway, engines, build: own, ...fixed } = params;
-  const build: AutoMovieArchetypeSpacecraft.IBuild = { ...SPACECRAFT_BUILD, ...own };
+  const { location, id, sizes, walkway, engines, build: own, colors: painted, ...fixed } = params;
+  const build: AutoMovieArchetypeSpacecraft.IBuild = {
+    ...SPACECRAFT_BUILD,
+    ...own,
+  };
   const { skin, nose: snout, hatch, handrail, grip, seat, controls, engine } = build;
-  const { console: desk, hullColor, deckColor, hatchColor, glassColor, railColor } = build;
+  const { console: desk } = build;
+  const colors = { ...SPACECRAFT_COLORS, ...painted };
   const handrails = [
     { rail: "aftHandrail", setback: handrail.aft },
     { rail: "forwardHandrail", setback: handrail.forward },
@@ -61,42 +66,42 @@ export function createSpacecraftArchetype(
       size: [width, skin, cabin],
       on: { part: null, offset: { z: stern } },
       by: { y: "max", z: "min" },
-      color: deckColor,
+      color: colors.deck,
     },
     {
       id: "cabin-port",
       size: [skin, cabinHeight, cabin],
       on: { part: "cabin-deck", align: { x: "max", y: "max" } },
       by: { x: "max", y: "min" },
-      color: hullColor,
+      color: colors.hull,
     },
     {
       id: "cabin-starboard",
       size: [skin, cabinHeight, cabin],
       on: { part: "cabin-deck", align: { x: "min", y: "max" } },
       by: { x: "min", y: "min" },
-      color: hullColor,
+      color: colors.hull,
     },
     {
       id: "cabin-roof",
       size: [width, skin, cabin],
       on: { part: "cabin-port", align: { x: "max", y: "max" } },
       by: { x: "max", y: "min" },
-      color: hullColor,
+      color: colors.hull,
     },
     {
       id: "nose-sill",
       size: [noseWidth, sill, skin],
       on: { part: null, offset: { z: { operator: "*", left: 0.5, right: length } } },
       by: { y: "min", z: "max" },
-      color: hullColor,
+      color: colors.hull,
     },
     {
       id: "windscreen",
       size: [noseWidth, windscreen, skin],
       on: { part: "nose-sill", align: { y: "max" } },
       by: { y: "min" },
-      color: glassColor,
+      color: colors.glass,
     },
     {
       id: "nose-brow",
@@ -107,7 +112,7 @@ export function createSpacecraftArchetype(
       ],
       on: { part: "windscreen", align: { y: "max" } },
       by: { y: "min" },
-      color: hullColor,
+      color: colors.hull,
     },
     ...(
       [
@@ -124,7 +129,7 @@ export function createSpacecraftArchetype(
         ],
         on: { part: wall, align: { x: inner, y: "min", z: "min" } },
         by: { x: outer, y: "min", z: "min" },
-        color: hullColor,
+        color: colors.hull,
       }),
     ),
     {
@@ -136,7 +141,7 @@ export function createSpacecraftArchetype(
       ],
       on: { part: "rear-port", align: { x: "min", y: "max" } },
       by: { x: "max", y: "max" },
-      color: hullColor,
+      color: colors.hull,
     },
     // The leaf closes on the wall's outer face, so it swings clear of the jambs.
     {
@@ -144,7 +149,7 @@ export function createSpacecraftArchetype(
       size: [hatchWidth, hatchHeight, skin],
       on: { part: "rear-port", align: { x: "min", y: "min", z: "min" } },
       by: { x: "max", y: "min", z: "max" },
-      color: hatchColor,
+      color: colors.hatch,
     },
     ...(
       [
@@ -161,7 +166,7 @@ export function createSpacecraftArchetype(
           offset: { x: -hatch.gripInset, y: hatch.gripHeight + (end * hatch.grip) / 2 },
         },
         by: { z: "max" },
-        color: glassColor,
+        color: colors.glass,
       }),
     ),
     ...(walkway === false
@@ -172,7 +177,7 @@ export function createSpacecraftArchetype(
             size: [hatchWidth, skin, walkwayLength],
             on: { part: "cabin-deck", align: { y: "max", z: "min" } },
             by: { y: "max", z: "max" },
-            color: deckColor,
+            color: colors.deck,
           } satisfies Bind<IBoxRow>,
         ]),
     {
@@ -184,21 +189,21 @@ export function createSpacecraftArchetype(
         offset: { x: station, y: seat.height, z: -seat.behindNose },
       },
       by: { y: "max", z: "max" },
-      color: glassColor,
+      color: colors.glass,
     },
     {
       id: "seat-base",
       size: [seat.base, seat.height - skin, seat.base],
       on: { part: "seat-pan", align: { y: "min" } },
       by: { y: "max" },
-      color: deckColor,
+      color: colors.deck,
     },
     {
       id: "seat-back",
       size: [seat.width, seat.back, skin],
       on: { part: "seat-pan", align: { y: "max", z: "min" } },
       by: { y: "min", z: "min" },
-      color: glassColor,
+      color: colors.glass,
     },
     {
       id: "console-top",
@@ -209,14 +214,14 @@ export function createSpacecraftArchetype(
         offset: { x: station, y: desk.height, z: desk.ahead },
       },
       by: { y: "max" },
-      color: glassColor,
+      color: colors.glass,
     },
     {
       id: "console-base",
       size: [desk.base, desk.height - skin, desk.base],
       on: { part: "console-top", align: { y: "min" } },
       by: { y: "max" },
-      color: deckColor,
+      color: colors.deck,
     },
     ...handrails.flatMap(({ rail, setback }): Bind<IBoxRow>[] =>
       (
@@ -234,7 +239,7 @@ export function createSpacecraftArchetype(
             offset: { y: handrail.height, z: setback + (sign * handrail.length) / 2 },
           },
           by: { x: "min" },
-          color: railColor,
+          color: colors.rails,
         }),
       ),
     ),
@@ -255,35 +260,35 @@ export function createSpacecraftArchetype(
       radius: 0.5 * controls.radius,
       from: over(right, 0),
       to: over(right, neck),
-      color: deckColor,
+      color: colors.deck,
     },
     {
       id: "attitude-stick",
       radius: controls.radius,
       from: over(right, neck),
       to: over(right, controls.length),
-      color: glassColor,
+      color: colors.glass,
     },
     {
       id: "thrust-stem",
       radius: 0.5 * controls.radius,
       from: over(left, 0),
       to: over(left, neck),
-      color: deckColor,
+      color: colors.deck,
     },
     {
       id: "thrust-lever",
       radius: controls.radius,
       from: over(left, neck),
       to: over(left, controls.length),
-      color: glassColor,
+      color: colors.glass,
     },
     {
       id: "hatch-grip",
       radius: grip,
       from: { part: "hatch-grip-bottom", align: { z: "min" } },
       to: { part: "hatch-grip-top", align: { z: "min" } },
-      color: glassColor,
+      color: colors.glass,
     },
     ...handrails.map(
       ({ rail }): Bind<IBarRow> => ({
@@ -291,7 +296,7 @@ export function createSpacecraftArchetype(
         radius: grip,
         from: { part: `${rail}-aft-bracket`, align: { x: "max" } },
         to: { part: `${rail}-forward-bracket`, align: { x: "max" } },
-        color: railColor,
+        color: colors.rails,
       }),
     ),
   ];
@@ -300,7 +305,7 @@ export function createSpacecraftArchetype(
   const tip: Bind<number> = { operator: "*", left: 0.5, right: noseWidth };
   const port: Bind<number> = { operator: "*", left: -1, right: half };
   const tipPort: Bind<number> = { operator: "*", left: -1, right: tip };
-  const walls = { low: 0, high: cabinHeight, color: hullColor } as const;
+  const walls = { low: 0, high: cabinHeight, color: colors.hull } as const;
   const ahead: Bind<number> = { operator: "-", left: length, right: cabin };
   const nose = [
     {
@@ -309,7 +314,7 @@ export function createSpacecraftArchetype(
       tip: [tipPort, tip],
       low: -skin,
       high: 0,
-      color: deckColor,
+      color: colors.deck,
     },
     {
       id: "nose-roof",
@@ -317,7 +322,7 @@ export function createSpacecraftArchetype(
       tip: [tipPort, tip],
       low: cabinHeight,
       high: { operator: "+", left: cabinHeight, right: skin },
-      color: hullColor,
+      color: colors.hull,
     },
     {
       id: "nose-port",
@@ -337,7 +342,13 @@ export function createSpacecraftArchetype(
   const bells = (engines === true ? ([["port", 0.5], ["starboard", -0.5]] as const) : []).map(
     ([side, share]) => ({
       id: `engine-${side}`,
-      x: scaled<Dimension>(share, sum<Dimension>(difference<Dimension>(half, skin), scaled(0.5, hatchWidth))),
+      x: scaled<Dimension>(
+        share,
+        sum<Dimension>(
+          difference<Dimension>(half, skin),
+          scaled(0.5, hatchWidth),
+        ),
+      ),
     }),
   );
   return {
@@ -398,7 +409,7 @@ export function createSpacecraftArchetype(
                 { y: engine.length, outer: engine.mouth, inner: engine.mouth - engine.wall },
               ],
             },
-            color: deckColor,
+            color: colors.deck,
           }) satisfies Bind<IAutoMovieModelElement>,
       ),
     ],
@@ -478,27 +489,23 @@ export function createSpacecraftArchetype(
         ] as const
       ).map(([control, part]) => ({
         id: control,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part,
           axes: "model" as const,
           facing: { out: { x: 0, y: 0, z: -1 }, along: UP },
         },
-        grip: "power" as const,
         aperture: 2 * controls.radius,
         length: controls.grip,
       })),
       ...handrails.map(({ rail }) => ({
         id: rail,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: rail,
           axes: "model" as const,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: 2 * grip,
         length: handrail.length,
       })),
@@ -507,7 +514,6 @@ export function createSpacecraftArchetype(
         : [
             {
               id: "boardingWalkway" as const,
-              kind: "surface" as const,
               at: { part: "walkway", align: { y: "max" as const } },
               width: hatchWidth,
               depth: walkwayLength,
@@ -515,42 +521,35 @@ export function createSpacecraftArchetype(
           ]),
       {
         id: "boardingOpening",
-        kind: "aperture",
         at: { part: null, offset: { z: stern } },
         width: hatchWidth,
         height: hatchHeight,
       },
       {
         id: "boardingHandle",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "hatch-grip",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: 2 * grip,
         length: hatch.grip,
       },
       {
         id: "cabinFloor",
-        kind: "surface",
         at: { part: "cabin-deck", align: { y: "max" } },
         width: hatchWidth,
         depth: cabin,
       },
-      {
+      sitting({
         id: "crewSeat",
-        kind: "seat",
         at: { part: "seat-pan", align: { y: "max", z: "max" } },
         width: seat.width,
         depth: seat.depth,
-        back: seat.back,
-      },
+      }),
       {
         id: "controlConsole",
-        kind: "surface",
         at: { part: "console-top", align: { y: "max" } },
         width: desk.width,
         depth: desk.depth,

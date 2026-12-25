@@ -31,12 +31,20 @@ export function solveNetwork({
   slack,
 }: IMomentNetwork): MomentAnswer {
   const start: IMomentState = {
-    set: Int32Array.from(seconds, (second: number | null, moment: number): number =>
-      second === null && moment > 0 ? moment : 0),
-    shift: Float64Array.from(seconds, (second: number | null): number => second ?? 0),
+    set: Int32Array.from(
+      seconds,
+      (second: number | null, moment: number): number =>
+        second === null && moment > 0 ? moment : 0,
+    ),
+    shift: Float64Array.from(
+      seconds,
+      (second: number | null): number => second ?? 0,
+    ),
     times: new Float64Array(seconds.length),
   };
-  const all: readonly number[] = [...seconds.keys()].filter((moment: number): boolean =>
+  const all: readonly number[] = [...seconds.keys()].filter((
+    moment: number,
+  ): boolean =>
     moment > 0 && !never[moment] && !early.has(moment) && (seconds[moment] === null || !proved));
   const { giving, ring, fine }: IMomentGiving = leastGiving(
     boundEdges(rows, all, floor, start, true),
@@ -44,7 +52,8 @@ export function solveNetwork({
     slack,
   );
   if (!fine) return { type: "coarse" };
-  if (ring !== null && giving > tolerance) return { type: "ring", ring, split: false };
+  if (ring !== null && giving > tolerance)
+    return { type: "ring", ring, split: false };
 
   const given: readonly IMomentRow[] = giveRows(rows, giving);
   const late: readonly number[] = lateMoments(given, start, never, floor);
@@ -61,5 +70,10 @@ export function solveNetwork({
     if (next === null) return { type: "coarse" };
     state = next;
   }
-  return { type: "found", seconds: earliestMoments(given, state, floor, slack), giving, settled: true };
+  return {
+    type: "found",
+    seconds: earliestMoments(given, state, floor, slack),
+    giving,
+    settled: true,
+  };
 }

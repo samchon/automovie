@@ -12,10 +12,11 @@ import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../pho
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { createRecoveryPixelRay } from "../camera-pose-estimation/createRecoveryPixelRay";
 import { solveRecoveryPointPose } from "../camera-pose-estimation/solveRecoveryPointPose";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryPhotoPoseFit } from "./IRecoveryPhotoPoseFit";
 import type { IRecoveryPhotoPoseProblem } from "./IRecoveryPhotoPoseProblem";
 import { checkPhotoRotation } from "./checkPhotoRotation";
@@ -36,12 +37,27 @@ import { startRecoveryPhotoTranslation } from "./startRecoveryPhotoTranslation";
  *
  * The fit runs in units of the spread of the sites about their middle, so sites
  * in any unit and at any distance from the origin are placed alike.
+ *
+ * A setting without a meaning is assumed and named. A tolerance of zero has one:
+ * no camera meets it, so the closest comes back.
  */
 export function locatePhotoCamera(
   input: Calibration.ILocation,
 ): IAutoMovieResult<Calibration.ISeed, IAutoMovieRecoveryError, Calibration.ISeed | null> {
   const errors: IAutoMovieRecoveryError[] = [];
-  const { view, anchors, minimumRatio, tolerancePx, budget } = input;
+  const { view, anchors, minimumRatio, tolerancePx } = settleRecoverySettings(
+    input,
+    "$input",
+    ["minimumRatio", "tolerancePx"],
+    errors,
+    { tolerancePx: { least: 0, assumed: 1 } },
+  );
+  const budget: Calibration.ILocation["budget"] = settleRecoverySettings(
+    input.budget,
+    "$input.budget",
+    ["maxSingularSweeps", "maxRefinementIterations"],
+    errors,
+  );
   let rotation: readonly number[] | null = input.rotation ?? null;
   let looseness: number | null = input.rotationUncertaintyRadians ?? null;
   const validation: readonly Calibration.IAnchor[] = input.validation ?? [];
@@ -56,20 +72,22 @@ export function locatePhotoCamera(
     tell(path, reason);
     return { success: false, value: null, errors };
   }
-  const prepared: ReturnType<typeof preparePhotoChart> = preparePhotoChart(view);
+  const prepared: ReturnType<typeof preparePhotoChart> = preparePhotoChart(
+    view,
+  );
   if (!prepared.success) errors.push(...prepared.errors);
   const chart: IAutoMovieRecoveryCameraChartCreation.IResult | null = prepared.value;
   if (chart === null) return { success: false, value: null, errors };
-  if (
-    minimumRatio <= 0 || minimumRatio > 1 || tolerancePx < 0 || maxIterations < 1 ||
-    !Number.isSafeInteger(budget.maxSingularSweeps) || budget.maxSingularSweeps < 1
-  )
-    return refuse("$input", "Check conditioning, pixel tolerance and the iteration limits.");
   if (looseness !== null && (looseness <= 0 || rotation === null)) {
-    tell("$input.rotationUncertaintyRadians", "Give a positive uncertainty together with an orientation, or omit it.");
+    tell(
+      "$input.rotationUncertaintyRadians",
+      "Give a positive uncertainty together with an orientation, or omit it.",
+    );
     looseness = null;
   }
-  const wrong: string | null = rotation === null ? null : checkPhotoRotation(rotation);
+  const wrong: string | null = rotation === null
+    ? null
+    : checkPhotoRotation(rotation);
   if (wrong !== null) {
     // The anchors can still give the orientation.
     tell("$input.rotation", wrong);
@@ -79,24 +97,40 @@ export function locatePhotoCamera(
   const least: number = rotation === null ? 3 : 2;
   if (anchors.length < least)
     return refuse("$input.anchors", `Give at least ${least} anchors ${rotation === null ? "where the orientation is unknown" : "for a known orientation"}.`);
-  for (const [name, list] of [["anchors", anchors], ["validation", validation]] as const)
+  for (
+    const [name, list] of
+    [["anchors", anchors], ["validation", validation]] as const
+  )
     for (const [i, { pixel: [x, y], uncertaintyPx }] of list.entries()) {
       // The projection does not end at the edge of the picture.
-      if (x < -0.5 || x >= view.width - 0.5 || y < -0.5 || y >= view.height - 0.5)
+      if (
+        x < -0.5 ||
+        x >= view.width - 0.5 ||
+        y < -0.5 ||
+        y >= view.height - 0.5
+      )
         tell(`$input.${name}[${i}].pixel`, "Use a pixel inside this corrected view.");
       if (uncertaintyPx !== undefined && uncertaintyPx <= 0)
         tell(`$input.${name}[${i}].uncertaintyPx`, "Use a positive standard deviation or omit it.");
     }
 
   // Residuals carry their own uncertainty once any of them has to be weighed against another.
-  const common: number | null = view.camera.uncertaintyPx !== null && view.camera.uncertaintyPx >= 0 ? view.camera.uncertaintyPx : null;
-  const stated: number[] = anchors.flatMap(({ uncertaintyPx }: Calibration.IAnchor): number[] =>
-    uncertaintyPx !== undefined && uncertaintyPx > 0 ? [uncertaintyPx] : []);
+  const common: number | null = view.camera.uncertaintyPx !== null && view.camera.uncertaintyPx >= 0
+    ? view.camera.uncertaintyPx
+    : null;
+  const stated: number[] = anchors.flatMap(
+    ({ uncertaintyPx }: Calibration.IAnchor): number[] =>
+      uncertaintyPx !== undefined && uncertaintyPx > 0 ? [uncertaintyPx] : [],
+  );
   // An anchor of unknown uncertainty counts no more than the least certain one.
-  const usual: number = common !== null && common > 0 ? common : Math.max(0, ...stated);
+  const usual: number = common !== null && common > 0
+    ? common
+    : Math.max(0, ...stated);
   if (looseness !== null && usual === 0) {
-    tell("$input.rotationUncertaintyRadians",
-      "State the pixel uncertainty of the anchors or of the view, so that the orientation can be weighed against them.");
+    tell(
+      "$input.rotationUncertaintyRadians",
+      "State the pixel uncertainty of the anchors or of the view, so that the orientation can be weighed against them.",
+    );
     looseness = null;
   }
   const weighed: boolean = looseness !== null || stated.length > 0;
@@ -105,23 +139,37 @@ export function locatePhotoCamera(
       if (uncertaintyPx === undefined)
         tell(`$input.anchors[${i}].uncertaintyPx`,
           "State the pixel uncertainty of every anchor or of the view, so that the evidence can be weighed.");
-  const weights: number[] = anchors.map(({ uncertaintyPx }: Calibration.IAnchor): number =>
-    !weighed ? 1 : 1 / (uncertaintyPx !== undefined && uncertaintyPx > 0 ? uncertaintyPx : usual));
-  const variance: number | null = weighed ? 1 : common === null ? null : common * common;
+  const weights: number[] = anchors.map(
+    ({ uncertaintyPx }: Calibration.IAnchor): number =>
+      !weighed
+        ? 1
+        : 1 / (uncertaintyPx !== undefined && uncertaintyPx > 0 ? uncertaintyPx : usual),
+  );
+  const variance: number | null = weighed
+    ? 1
+    : common === null
+      ? null
+      : common * common;
 
   const count: number = anchors.length;
   const centre: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
-    anchors.reduce((sum: number, { site }: Calibration.IAnchor): number => sum + site[k]! / count, 0),
+    anchors.reduce(
+      (sum: number, { site }: Calibration.IAnchor): number => sum + site[k]! / count,
+      0,
+    ),
   ) as AutoMovieVector3Tuple;
   const unit: number = Math.max(
     ...anchors.map(({ site }: Calibration.IAnchor): number =>
       Math.max(...site.map((value: number, k: number): number => Math.abs(value - centre[k]!)))),
   );
   // Detects overflow of this code's own arithmetic.
-  if (unit === Infinity) return refuse("$input.anchors", "Unrepresentable distance between the anchor sites.");
+  if (unit === Infinity)
+    return refuse("$input.anchors", "Unrepresentable distance between the anchor sites.");
   if (unit === 0) return refuse("$input.anchors", "The anchor sites coincide.");
   function normalize({ site }: Calibration.IAnchor): AutoMovieVector3Tuple {
-    return site.map((value: number, k: number): number => (value - centre[k]!) / unit) as AutoMovieVector3Tuple;
+    return site.map(
+      (value: number, k: number): number => (value - centre[k]!) / unit,
+    ) as AutoMovieVector3Tuple;
   }
   const points: AutoMovieVector3Tuple[] = anchors.map(normalize);
   const checks: AutoMovieVector3Tuple[] = validation.map(normalize);
@@ -134,45 +182,74 @@ export function locatePhotoCamera(
 
   const problem: IRecoveryPhotoPoseProblem = {
     points,
-    pixels: anchors.map(({ pixel }: Calibration.IAnchor): Calibration.IAnchor["pixel"] => pixel),
+    pixels: anchors.map(
+      ({ pixel }: Calibration.IAnchor): Calibration.IAnchor["pixel"] => pixel,
+    ),
     weights,
     intrinsic: chart.matrix,
-    orientation: rotation === null ? null : { rotation, weight: looseness === null ? null : 1 / looseness },
+    orientation: rotation === null
+      ? null
+      : { rotation, weight: looseness === null ? null : 1 / looseness },
     minimumRatio,
     maxSingularSweeps: budget.maxSingularSweeps,
     maxIterations,
   };
   const found: ICandidate[] = [];
   try {
-    const rays: AutoMovieVector3Tuple[] = anchors.map(({ pixel }: Calibration.IAnchor): AutoMovieVector3Tuple =>
-      createRecoveryPixelRay(chart.inverse, [pixel[0], pixel[1]]),
+    const rays: AutoMovieVector3Tuple[] = anchors.map(
+      ({ pixel }: Calibration.IAnchor): AutoMovieVector3Tuple =>
+        createRecoveryPixelRay(chart.inverse, [pixel[0], pixel[1]]),
     );
     // The kernel treats directions at eight roundings of its size as null.
-    const floor: number = Math.max(minimumRatio, 8 * Number.EPSILON * 3 * count);
+    const floor: number = Math.max(
+      minimumRatio,
+      8 * Number.EPSILON * 3 * count,
+    );
     const starts: { pose: IAutoMovieRecoveryMapPose; designRatio: number }[] = [];
     if (rotation === null) {
       const design: IAutoMovieRecoveryResectionDesign =
-        solveRecoveryPointPose(rays, points, floor, { ...budget, maxRefinementIterations: maxIterations });
+        solveRecoveryPointPose(rays, points, floor, {
+          ...budget,
+          maxRefinementIterations: maxIterations,
+        });
       starts.push(...[design, ...design.alternatives].map(
         ({ pose, designRatio }: IAutoMovieRecoveryResectionDesign.IMinimum) => ({ pose, designRatio }),
       ));
     } else {
-      const { translation, designRatio } = startRecoveryPhotoTranslation(rotation, rays, points, weights, floor, budget);
-      starts.push({ pose: { rotation: [...rotation], translation }, designRatio });
+      const { translation, designRatio } = startRecoveryPhotoTranslation(
+        rotation,
+        rays,
+        points,
+        weights,
+        floor,
+        budget,
+      );
+      starts.push({
+        pose: { rotation: [...rotation], translation },
+        designRatio,
+      });
     }
     for (const { pose, designRatio } of starts) {
       const fit: IRecoveryPhotoPoseFit = refineRecoveryPhotoPose(pose, problem);
       const known: boolean = found.some((other: ICandidate): boolean =>
-        Math.hypot(...other.fit.pose.rotation.map((value: number, i: number): number => value - fit.pose.rotation[i]!)) <= SAME_POSE);
+        Math.hypot(...other.fit.pose.rotation.map((
+          value: number,
+          i: number,
+        ): number => value - fit.pose.rotation[i]!)) <= SAME_POSE);
       if (known) continue;
       found.push({
         fit,
         designRatio,
-        checksPx: checks.map((point: AutoMovieVector3Tuple, i: number): number => miss(fit.pose, point, validation[i]!)),
+        checksPx: checks.map(
+          (point: AutoMovieVector3Tuple, i: number): number =>
+            miss(fit.pose, point, validation[i]!),
+        ),
       });
     }
   } catch (error: unknown) {
-    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+      error,
+    );
     if (refusal === null) throw error;
     errors.push(...undecidedRecoveryFinding(
       "$input.anchors",
@@ -183,21 +260,41 @@ export function locatePhotoCamera(
     ).errors);
     return { success: false, value: null, errors };
   }
-  function miss(pose: IAutoMovieRecoveryMapPose, point: AutoMovieVector3Tuple, { pixel }: Calibration.IAnchor): number {
-    const at: AutoMovieVector3Tuple = transformRecoveryMapPoint(pose, point).camera;
+  function miss(
+    pose: IAutoMovieRecoveryMapPose,
+    point: AutoMovieVector3Tuple,
+    { pixel }: Calibration.IAnchor,
+  ): number {
+    const at: AutoMovieVector3Tuple = transformRecoveryMapPoint(
+      pose,
+      point,
+    ).camera;
     if (at[2] <= 0) return Infinity;
-    const [x, y] = sampleRecoveryPhotoLens(at[0] / at[2], at[1] / at[2], { matrix: chart!.matrix, distortion: null }).pixel;
+    const [x, y] = sampleRecoveryPhotoLens(at[0] / at[2], at[1] / at[2], {
+      matrix: chart!.matrix,
+      distortion: null,
+    }).pixel;
     return Math.hypot(x - pixel[0], y - pixel[1]);
   }
 
-  const ranked: ICandidate[] = found.sort((a: ICandidate, b: ICandidate): number => a.fit.cost - b.fit.cost);
-  const close: ICandidate[] = ranked.filter(({ fit }: ICandidate): boolean => Math.max(...fit.errorsPx) <= tolerancePx);
-  const confirmed: ICandidate[] = close.filter(({ checksPx }: ICandidate): boolean =>
-    checksPx.every((error: number): boolean => error <= tolerancePx));
-  const chosen: ICandidate[] = confirmed.length > 0 ? confirmed : [(close.length > 0 ? close : ranked)[0]!];
+  const ranked: ICandidate[] = found.sort(
+    (a: ICandidate, b: ICandidate): number => a.fit.cost - b.fit.cost,
+  );
+  const close: ICandidate[] = ranked.filter(
+    ({ fit }: ICandidate): boolean => Math.max(...fit.errorsPx) <= tolerancePx,
+  );
+  const confirmed: ICandidate[] = close.filter(
+    ({ checksPx }: ICandidate): boolean =>
+      checksPx.every((error: number): boolean => error <= tolerancePx),
+  );
+  const chosen: ICandidate[] = confirmed.length > 0
+    ? confirmed
+    : [(close.length > 0 ? close : ranked)[0]!];
   const [best] = chosen as [ICandidate, ...ICandidate[]];
   if (close.length === 0) {
-    const worst: number = best.fit.errorsPx.indexOf(Math.max(...best.fit.errorsPx));
+    const worst: number = best.fit.errorsPx.indexOf(
+      Math.max(...best.fit.errorsPx),
+    );
     tell(
       `$input.anchors[${worst}]`,
       `The camera misses this anchor by ${best.fit.errorsPx[worst]!.toPrecision(3)} px, beyond the pixel tolerance.`,
@@ -206,11 +303,16 @@ export function locatePhotoCamera(
   if (best.checksPx.some((error: number): boolean => error > tolerancePx))
     tell(`$input.validation[${best.checksPx.indexOf(Math.max(...best.checksPx))}]`,
       "The orientation and translation miss the independent site.");
-  const poses: IAutoMovieRecoveryMapPose[] = chosen.map(({ fit }: ICandidate): IAutoMovieRecoveryMapPose => {
+  const poses: IAutoMovieRecoveryMapPose[] = chosen.map((
+    { fit }: ICandidate,
+  ): IAutoMovieRecoveryMapPose => {
     const turned: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(fit.pose.rotation, centre);
     return {
       rotation: fit.pose.rotation,
-      translation: fit.pose.translation.map((value: number, k: number): number => value * unit - turned[k]!) as AutoMovieVector3Tuple,
+      translation: fit.pose.translation.map((
+        value: number,
+        k: number,
+      ): number => value * unit - turned[k]!) as AutoMovieVector3Tuple,
     };
   });
   // Detects overflow of this code's own arithmetic.
@@ -231,14 +333,19 @@ export function locatePhotoCamera(
         : moveCovariance(best.fit.inverse, variance, AutoMovieGeometryMatrix3.apply(pose.rotation, centre), unit),
     designRatio: best.designRatio,
     maximumErrorPx: Math.max(...best.fit.errorsPx),
-    anchors: best.fit.errorsPx.map((errorPx: number, i: number): Calibration.ISeed["anchors"][number] => ({
+    anchors: best.fit.errorsPx.map((
+      errorPx: number,
+      i: number,
+    ): Calibration.ISeed["anchors"][number] => ({
       errorPx,
       heldOutErrorPx: best.fit.heldOutErrorsPx[i]!,
     })),
     // A site behind the camera has no pixel to miss.
     validationErrorPx: Math.abs(missed) === Infinity ? null : missed,
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }
 
 /** Two searches that end at one pose differ by less than the square root of their last step. */
@@ -248,13 +355,22 @@ const SAME_POSE: number = 1e-4;
  * Singular ratio of the directions from the first site to the one farthest from
  * it and to the one farthest off that line. Zero for sites on one line.
  */
-function measureSpread(sites: readonly Readonly<AutoMovieVector3Tuple>[]): number {
+function measureSpread(
+  sites: readonly Readonly<AutoMovieVector3Tuple>[],
+): number {
   const [first, ...rest] = sites as [AutoMovieVector3Tuple, ...AutoMovieVector3Tuple[]];
   const offsets: number[][] = rest
-    .map((site: AutoMovieVector3Tuple): number[] => site.map((value: number, k: number): number => value - first[k]!))
+    .map((site: AutoMovieVector3Tuple): number[] => site.map((
+      value: number,
+      k: number,
+    ): number => value - first[k]!))
     .filter((offset: number[]): boolean => Math.hypot(...offset) > 0);
   const axis: number[] = direct(
-    offsets.reduce((a: number[], b: number[]): number[] => (Math.hypot(...b) > Math.hypot(...a) ? b : a)),
+    offsets.reduce(
+      (a: number[], b: number[]): number[] => (Math.hypot(...b) > Math.hypot(...a)
+        ? b
+        : a),
+    ),
   );
   return Math.max(
     ...offsets.map((offset: number[]): number => {
@@ -287,17 +403,37 @@ function moveCovariance(
   const chain: number[][] = [0, 1, 2, 3, 4, 5].map((row: number): number[] =>
     [0, 1, 2, 3, 4, 5].map((column: number): number =>
       row < 3
-        ? row === column ? 1 : 0
-        : column < 3 ? skew[3 * (row - 3) + column]! : row === column ? unit : 0));
-  function multiply(a: readonly (readonly number[])[], b: readonly (readonly number[])[]): number[][] {
+        ? row === column
+          ? 1
+          : 0
+        : column < 3
+          ? skew[3 * (row - 3) + column]!
+          : row === column
+            ? unit
+            : 0,
+    ),
+  );
+  function multiply(
+    a: readonly (readonly number[])[],
+    b: readonly (readonly number[])[],
+  ): number[][] {
     return a.map((row: readonly number[]): number[] =>
       b[0]!.map((_: number, column: number): number =>
-        row.reduce((sum: number, value: number, k: number): number => sum + value * b[k]![column]!, 0)));
+        row.reduce(
+          (sum: number, value: number, k: number): number => sum + value * b[k]![column]!,
+          0,
+        ),
+      ),
+    );
   }
-  const transposed: number[][] = chain.map((_: number[], column: number): number[] =>
-    chain.map((row: number[]): number => row[column]!));
-  return multiply(multiply(chain, inverse), transposed).map((row: number[]): number[] =>
-    row.map((value: number): number => value * variance));
+  const transposed: number[][] = chain.map(
+    (_: number[], column: number): number[] =>
+      chain.map((row: number[]): number => row[column]!),
+  );
+  return multiply(multiply(chain, inverse), transposed).map(
+    (row: number[]): number[] =>
+      row.map((value: number): number => value * variance),
+  );
 }
 
 interface ICandidate {

@@ -18,14 +18,16 @@ export namespace AutoMovieGeometrySurfacePatch {
    * the position is asked, the patch meets its neighbour in a crease.
    *
    * @param input The boundaries and the accuracy.
-   * @returns The drawn patch with its measured errors, or why there is none.
+   * @returns The drawn patch with its measured errors. Where no smooth surface
+   *   stands between the boundaries it is the last one drawn, with that finding,
+   *   and null only where they bound no surface at all.
    */
   export function lay(
     input: IAutoMovieSurfacePatch.IInput,
   ): IAutoMovieResult<
     IAutoMovieSurfacePatch.IPatch,
     IAutoMovieGeometryError,
-    null
+    IAutoMovieSurfacePatch.IPatch | null
   > {
     return layPatch(input);
   }

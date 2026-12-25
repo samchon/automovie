@@ -2,14 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 
 /** Each shield kind's read models whole. */
-export const SHIELD_MODELS: Readonly<{
-  [K in AutoMovieArchetypeShield.Kind]?: Readonly<
-    Record<
-      Exclude<AutoMovieArchetypeShield.IKindModels[K], "specimen">,
-      Readonly<Partial<Record<AutoMovieArchetypeShield.Dimension, number>>>
-    >
-  >;
-}> = {
+export const SHIELD_MODELS = {
   buckler: {
     a315: {
       diameter: 17.5 * AutoMovieArchetypeUnits.INCH,
@@ -23,4 +16,18 @@ export const SHIELD_MODELS: Readonly<{
         13 * AutoMovieArchetypeUnits.OUNCE,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeShield.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<
+            Partial<Record<AutoMovieArchetypeShield.Dimension, number>>
+          >
+        >
+      >
+    >
+  >
+>;

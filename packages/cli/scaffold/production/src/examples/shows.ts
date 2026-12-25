@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
   IAutoMovieStagingValue,
@@ -55,7 +54,6 @@ export type IWears = Readonly<Record<string, number>>;
 export interface IShows {
   readonly id: string;
   readonly person: string;
-  readonly location: IAutoMovieCompilerLocation;
   readonly from: IAutoMovieInstantReference;
 
   /** The postures in order. At least one names something. */
@@ -115,18 +113,19 @@ export function looks(
 /**
  * What goes on beneath every act: the chest breathes, and the eyes blink.
  *
+ * A breath of four seconds is that of a person at rest. The seconds of a blink are
+ * chosen: the lids shut faster than they open.
+ *
  * @param blinks Seconds of the staging at which the lids are shut. People blink
  *   about 15 times a minute, unevenly, and not while the lids do something else.
  */
 export function lives(
   person: string,
-  location: IAutoMovieCompilerLocation,
   blinks: readonly number[],
 ): readonly IAutoMovieStagingGroup[] {
   return [
     AutoMovieMotionPosture.layOver({
       id: `${person}Breathes`,
-      location,
       from: START,
       on: [
         {
@@ -143,7 +142,6 @@ export function lives(
       shows({
         id: `${person}Blinks${index}`,
         person,
-        location,
         from: { ...START, offset: second - SHUT },
         rows: passing(both({ eyeBlink: 1 }), [SHUT, 0.05, 0.15]),
       }),

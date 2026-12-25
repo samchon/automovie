@@ -10,7 +10,7 @@ import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
 describe("AutoMovieArchetypePen", (): void => {
   test("writes at the barrel's +Z end and is pinched on the barrel's front half across it", (): void => {
     for (const seed of [0, 1, 2]) {
-      const pen = prepareStationery(AutoMovieArchetypePen.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePen.test.ts", line: 13, column: 37 },  ...STATIONERY_INPUTS.pen, length: seed % 2 === 0 ? 0.1445 : 0.149 }, seed));
+      const pen = prepareStationery(AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen, length: seed % 2 === 0 ? 0.1445 : 0.149 }, seed));
       const z = archetypeExtent(pen.reader, "z");
       const face = stationerySite(pen.model, "face");
       assert.ok(Math.abs(face.frame.translation.z - z.high) <= 1e-12, `${seed} at the tip`);
@@ -23,7 +23,7 @@ describe("AutoMovieArchetypePen", (): void => {
 
   test("lies on Y zero at the BIC Cristal's 144.5 to 149 mm without and with its cap", (): void => {
     for (let seed: number = 0; seed < 10; ++seed) {
-      const pen = prepareStationery(AutoMovieArchetypePen.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePen.test.ts", line: 26, column: 37 },  ...STATIONERY_INPUTS.pen, length: seed % 2 === 0 ? 0.1445 : 0.149 }, seed));
+      const pen = prepareStationery(AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen, length: seed % 2 === 0 ? 0.1445 : 0.149 }, seed));
       const length: number = archetypeExtent(pen.reader, "z").size;
       assert.ok(length >= 0.1445 - 1e-12 && length <= 0.149 + 1e-12, `${seed} length ${length}`);
       assert.ok(Math.abs(archetypeExtent(pen.reader, "y").low) <= 1e-12, `${seed} on Y zero`);

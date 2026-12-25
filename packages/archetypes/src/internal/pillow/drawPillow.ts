@@ -6,27 +6,18 @@ import { withReference } from "../authored-measures/withReference";
 import { PILLOW_REFERENCE } from "./PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "./PILLOW_UNITS";
 
-type Dimension = AutoMovieArchetypePillow.Dimension;
-
 /** The dimensions of a pillow, each its kind's where the author states none. */
 export function drawPillow(
   params: AutoMovieArchetypePillow.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const {
-    location: _location,
-    id: _id,
-    squeeze: _squeeze,
-    build: _build,
-    kind,
-    ...fixed
-  } = params;
+  const { kind } = params;
   return withReference<Dimension>(
     {
       family: "pillow",
       units: PILLOW_UNITS,
       ...(seed === undefined ? {} : { seed }),
-      fixed,
+      fixed: params,
       limits: authoredLimits<Dimension>(PILLOW_UNITS, {
         width: "The width of the pillow across X.",
         length: "The depth of the pillow along Z.",
@@ -48,3 +39,5 @@ export function drawPillow(
     PILLOW_REFERENCE[kind],
   );
 }
+
+type Dimension = AutoMovieArchetypePillow.Dimension;

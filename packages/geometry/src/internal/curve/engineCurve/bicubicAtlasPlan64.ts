@@ -9,11 +9,11 @@ import {
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /**
  * Plan bicubic atlas leaves under a shared cell budget.
@@ -25,7 +25,6 @@ import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAu
 export function bicubicAtlasPlan64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   SIDES: readonly (readonly number[])[],
-  CORNERS: readonly (readonly [number, number, number])[],
 ): IAutoMovieBicubicAtlasPlan64.IResult {
   const vertexOffset: number = input.vertexOffset ?? 0;
   if (
@@ -58,7 +57,7 @@ export function bicubicAtlasPlan64(
   const boundary: IAutoMoviePrepareBicubicAtlasBoundary64.IResult =
     prepareBicubicAtlasBoundary64(input, SIDES);
   const {
-    authorities,
+    curves,
     bindings,
     root,
     canonicalPoint,
@@ -103,17 +102,10 @@ export function bicubicAtlasPlan64(
           ],
         };
       for (let side: number = 0; side < 4; side++) {
-        const binding: IAutoMovieBicubicAtlas64.Binding | undefined = bindings.get(
-          `${patch.id}:${side}`,
-        );
-        if (!binding) continue;
+        const binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding =
+          bindings.get(`${patch.id}:${side}`)!;
         const net: AutoMovieBernsteinPolynomial64 = AutoMovieGeometryBernsteinSubdivision64.restrict(
-          authorities
-            .get(binding.authority)!
-            .map(
-              (id: number): AutoMovieVector3Tuple =>
-                clone64(input.controlsMm[id]!),
-            ),
+          curves.get(binding.authority)!,
           Math.min(binding.start, binding.end),
           Math.max(binding.start, binding.end),
         );
@@ -130,12 +122,6 @@ export function bicubicAtlasPlan64(
           const slot: number = SIDES[side]![k]!;
           grid[Math.floor(slot / 4)]![slot % 4] = net[k]!;
         }
-      }
-      for (const [slot, u, v] of CORNERS) {
-        const point: AutoMovieVector3Tuple | undefined = canonicalPositions.get(
-          root(`control:${patch.controlIds[slot]}`),
-        );
-        if (point) grid[v * 3]![u * 3] = point;
       }
       const cells: IAutoMovieBicubicAtlas64.ICell[] = [],
         diagnostics: string[] = [];

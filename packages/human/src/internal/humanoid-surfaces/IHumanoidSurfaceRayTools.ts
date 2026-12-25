@@ -1,51 +1,61 @@
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaceRays,
-  IAutoMovieHumanoidSurfaceRegions,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBone,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
+import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
+
 
 export interface IHumanoidSurfaceRayTools {
-  /** Current reader-owned resolved rest bone; missing bones throw. */
-  at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone;
+  /** The given place of a link at rest. A link without one throws. */
+  at: (bone: string) => IAutoMovieRigidTransform;
 
   /** Fresh vectors for the segment's exact neutral world-axis bounds. */
-  bounds: (bone: AutoMovieHumanoidBone) => IHumanoidSurfaceRayBounds;
+  bounds: (bone: string) => IAutoMoviePhysicalShapeBounds.IResult;
 
   /**
-   * Express the actual world point/directions relative to the current rest
+   * Express the actual world point and direction relative to the current rest
    * joint.
    */
   local: (
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-    forward?: IAutoMovieVector3,
-  ) => IAutoMovieHumanoidSurfaces.IFrame;
+  ) => IHumanoidSurfaceFrame;
 
   /**
    * Actual anatomical station from rest joints, exact collider centre or a
    * level of the body's stature on a segment.
    */
   station: (
-    station: IAutoMovieHumanoidSurfaceRegions.IOrigin,
+    station: IHumanoidSurfaceRegion.IOrigin,
   ) => IAutoMovieVector3;
 
   /** Actual farthest collider exit point for the current ray. */
   exit: (
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ) => IAutoMovieVector3;
 
   /** Actual collider exit point and its physical outward normal. */
   surface: (
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-  ) => IAutoMovieHumanoidSurfaceRays.ISurfacePoint;
+  ) => IHumanoidSurfaceRayTools.ISurfacePoint;
+}
+
+/** Named shapes of `IHumanoidSurfaceRayTools`. */
+export namespace IHumanoidSurfaceRayTools {
+  /** Where a ray leaves the solids of a segment. */
+  export interface ISurfacePoint {
+    /** The place at rest, metres. */
+    point: IAutoMovieVector3;
+
+    /** The outward unit normal there. */
+    normal: IAutoMovieVector3;
+  }
 }

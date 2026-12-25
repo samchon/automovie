@@ -28,6 +28,30 @@ test("the blend turns the restored offset into the posed displacement", (): void
   assert.deepEqual([...offsets.subarray(0, 3)], [9, 9, 9]);
 });
 
+test("an offset grows by the inverse of the scale up to sixteen times", (): void => {
+  const longest = (scale: number): number => {
+    const offsets: Float64Array = new Float64Array(3);
+    restoreSkinOffset(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, scale), 0, 0, 0, 1, offsets, 0);
+    return offsets[2]!;
+  };
+  assert.equal(longest(0.5), 2);
+  // A small volume alone damps nothing: all three directions are of one scale.
+  const small: Float64Array = new Float64Array(3);
+  restoreSkinOffset(Float64Array.of(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1), 0, 1, 0, 0, small, 0);
+  assert.ok(Math.abs(small[0]! - 10) < 1e-12, `${small[0]}`);
+  let last: number = 0;
+  for (let k: number = 0; k <= 200; ++k) {
+    const reached: number = longest(k / 1600);
+    const scale: number = 16 * (k / 1600);
+    const expected: number =
+      scale >= 1 ? 1600 / k : scale >= 0.5 ? 16 : (16 * scale) / (scale * scale + 0.25);
+    assert.ok(Math.abs(reached - expected) < 1e-9, `${k}: ${reached}`);
+    // Without a jump between one scale and the next.
+    if (k > 0) assert.ok(Math.abs(reached - last) < 0.7, `${k}: ${last} to ${reached}`);
+    last = reached;
+  }
+});
+
 test("a blend collapsed by a half turn keeps the direction it still has", (): void => {
   // The mean of rest and a half turn about z keeps z alone.
   const matrices: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 1);

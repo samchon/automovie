@@ -3,13 +3,16 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { BLINDS_BUILD as BLINDS } from "../../../internal/window-covering/BLINDS_BUILD";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
+import { WINDOW_COVERING_COLORS } from "../../../internal/window-covering/WINDOW_COVERING_COLORS";
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a curtain's rod, its cloth or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
@@ -22,12 +25,12 @@ export namespace AutoMovieArchetypeWindowCovering {
    * the floor, its two leading hems meeting at the middle and the model's left
    * side toward `+X`.
    *
-   * The cloth hangs flat below the model's origin, the middle of its heading. A
-   * performance lays it with the textile law, whose first row of particles is
-   * the heading from its `+X` end, and binds particles of that row to the rod's
-   * hooks. Stand it with its heading's middle between the first and the last
-   * hook. A cloth as wide as those hooks stand apart starts unstrained. A wider
-   * one starts pulled together, since its gathers are not declared.
+   * The cloth hangs flat below the model's origin, the middle of its heading,
+   * and is limp where `cloth` states its measured fabric. A staging fastens each
+   * eyelet to a hook of the rod and a lower corner to the hem's foot. Stand it
+   * with its heading's middle between the first and the last hook. A cloth as
+   * wide as those hooks stand apart starts unstrained, and a wider one gathers
+   * between them.
    *
    * The blind rests lowered below `mountHeight` with its slats level, its tilt wand toward `+X` and
    * its lift cord toward `-X`. Raise it with the slats level, since they stack
@@ -64,6 +67,10 @@ export namespace AutoMovieArchetypeWindowCovering {
    *   pinched to draw the curtain.
    * - `wand`: the curtain's draw wand, hanging from the left leading hem.
    * - `heading`, `lowerHem`: the upper and the lower edge of the cloth.
+   * - `eyelet0` and so on: the places of the heading that hang from the hooks,
+   *   evenly from its `+X` end.
+   * - `leftCorner`, `rightCorner`: the lower corners of the cloth, the left one
+   *   toward `+X`.
    * - `lift`: the slider of the blind's bottom bar upward, in metres, until the
    *   slats lie stacked below the head rail.
    * - `slatLift0` and so on: the slats' sliders from the lowest slat up, each
@@ -86,6 +93,8 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "wand"
     | "heading"
     | "lowerHem"
+    | `eyelet${number}`
+    | `${"left" | "right"}Corner`
     | "lift"
     | "cordPull"
     | "slatTilt"
@@ -165,10 +174,33 @@ export namespace AutoMovieArchetypeWindowCovering {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WINDOW_COVERING_UNITS;
 
-  /** Authored layout of a curtain's rod. */
+  /**
+   * The parts of a curtain's rod that have a color of their own: the `rod` with
+   * its finials and brackets, the `rings`, the leading `hems` and the `wand`.
+   */
+  export type CurtainColored = "rod" | "rings" | "hems" | "wand";
+
+  /** One side's cloth has one color. */
+  export type CurtainPanelColored = "cloth";
+
+  /**
+   * The parts of a blind that have a color of their own: the `slats` with the
+   * head rail and the bottom bar, the `fittings` that tilt and lock, the
+   * `handles`, which are the wand and the tassel, and the `cords`.
+   */
+  export type BlindsColored = "slats" | "fittings" | "handles" | "cords";
+
+  /** The authored colors of each kind whose author states none. */
+  export const COLORS: Readonly<{
+    curtain: Readonly<Record<CurtainColored, string>>;
+    curtainPanel: Readonly<Record<CurtainPanelColored, string>>;
+    blinds: Readonly<Record<BlindsColored, string>>;
+  }> = WINDOW_COVERING_COLORS;
+
+  /** Measurements of a curtain's rod. */
   export interface ICurtainParams extends Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the rod with its rings, leading hems and wand. */
     kind: "curtain";
@@ -184,8 +216,11 @@ export namespace AutoMovieArchetypeWindowCovering {
      */
     spacings?: number;
 
-    /** The rod's rings, finials and brackets; authored ones when absent. */
+    /** The rod's rings, finials and brackets; estimated ones when absent. */
     fittings?: Partial<ICurtainFittings>;
+
+    /** What differs from the rod's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CurtainColored, string>>>;
 
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
@@ -207,22 +242,38 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** Measurements of one side's cloth. */
-  export interface ICurtainPanelParams
-    extends Record<CurtainPanelDimension, number> {
+  export interface ICurtainPanelParams extends Record<
+    CurtainPanelDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the cloth. */
     kind: "curtainPanel";
+
+    /**
+     * Equal spacings between the eyelets of the heading, as many as the rod has
+     * between its rings; ten when absent.
+     *
+     * @minimum 1
+     */
+    spacings?: number;
+
+    /** The measured fabric; without it the cloth stays flat and stiff. */
+    cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from the cloth's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<CurtainPanelColored, string>>>;
 
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
   }
 
-  /** Authored layout of a venetian blind. */
+  /** Measurements of a venetian blind. */
   export interface IBlindsParams extends Record<BlindsDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Selects the venetian blind. */
     kind: "blinds";
@@ -230,11 +281,41 @@ export namespace AutoMovieArchetypeWindowCovering {
     /** Mass in kilograms. */
     mass: number;
 
+    /** How it is made; what is absent is as in {@link BLINDS_BUILD}. */
+    build?: Partial<IBlindsBuild>;
+
+    /** What differs from the blind's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BlindsColored, string>>>;
+
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
   }
 
-  /** Source location, required kind and the authored layout of that kind. */
+  /** How a blind's cords and fittings hang from its head rail. */
+  export interface IBlindsBuild {
+    /** The ladder cords from the middle to either side, of the width. */
+    ladder: number;
+
+    /** A ladder cord's diameter, of the lift cord's. */
+    ladderCord: number;
+
+    /** The tilter's and the cord lock's sides, of the head rail's height. */
+    fitting: number;
+
+    /** Those two from the head rail's ends, of its height. */
+    inset: number;
+
+    /**
+     * The tassel's outline from its foot up: how high each place lies, of the
+     * tassel's length, and its width there, of the tassel's diameter.
+     */
+    tassel: readonly { readonly at: number; readonly width: number }[];
+  }
+
+  /** The build of a blind whose author states none; the sizes are estimates. */
+  export const BLINDS_BUILD: Readonly<IBlindsBuild> = BLINDS;
+
+  /** Source location, required kind and the measurements of that kind. */
   export type IParams = ICurtainParams | ICurtainPanelParams | IBlindsParams;
 
   /**
@@ -247,7 +328,11 @@ export namespace AutoMovieArchetypeWindowCovering {
   export type Kind = "curtain" | "curtainPanel" | "blinds";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ curtain: true, curtainPanel: true, blinds: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    curtain: true,
+    curtainPanel: true,
+    blinds: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{
@@ -259,9 +344,9 @@ export namespace AutoMovieArchetypeWindowCovering {
   }> = WINDOW_COVERING_BANDS;
 
   /**
-   * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. The cloth is as wide as
-   * the closed rod's hooks stand apart. Pass it, or your own, to
+   * One layout for each kind for display and for callers without a measured
+   * product. Its sizes are estimates that an author can state over. The cloth
+   * is as wide as the closed rod's hooks stand apart. Pass it, or your own, to
    * {@link create}.
    */
   export const REFERENCE: Readonly<{
@@ -269,4 +354,7 @@ export namespace AutoMovieArchetypeWindowCovering {
     curtainPanel: Readonly<Record<CurtainPanelDimension, number>>;
     blinds: Readonly<Record<BlindsDimension | "mass", number>>;
   }> = WINDOW_COVERING_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -1,5 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 
 import { BOUND_ROUNDING } from "./BOUND_ROUNDING";
 import { MotionBox } from "./MotionBox";
@@ -16,7 +20,11 @@ import { writeLoosePiece } from "./writeLoosePiece";
  *
  * @param sides From which side the begin and the end are read.
  */
-export function encloseLoose(block: IAutoMovieStagedLoose, { start, end }: IAutoMovieMotionInterval, sides: readonly [AutoMovieCompilerSide, AutoMovieCompilerSide]): MotionBox {
+export function encloseLoose(
+  block: IAutoMovieStagedLoose,
+  { start, end }: IAutoMovieMotionInterval,
+  sides: readonly [AutoMovieCompilerSide, AutoMovieCompilerSide],
+): MotionBox {
   const box: MotionBox = new MotionBox();
   const piece: Float64Array = new Float64Array(12);
   const first: number = locateLooseStep(block, start, sides[0]);
@@ -30,15 +38,37 @@ export function encloseLoose(block: IAutoMovieStagedLoose, { start, end }: IAuto
       let squares: number = 0;
       let bent: number = 0;
       for (let axis: number = 0; axis < 3; ++axis) {
-        const place = AutoMovieGeometryCubicPieceOperations.cubicRange(piece, 4 * axis, from, to);
-        const rate = AutoMovieGeometryCubicPieceOperations.cubicRange(piece, 4 * axis, from, to, 1);
-        box.least[axis] = Math.min(box.least[axis]!, place.least - BOUND_ROUNDING * Math.abs(place.least));
-        box.most[axis] = Math.max(box.most[axis]!, place.greatest + BOUND_ROUNDING * Math.abs(place.greatest));
-        squares += Math.max(rate.least * rate.least, rate.greatest * rate.greatest);
-        const change = AutoMovieGeometryCubicPieceOperations.cubicRange(piece, 4 * axis, from, to, 2);
-        bent += Math.max(change.least * change.least, change.greatest * change.greatest);
+        const place = AutoMovieGeometryCubicPieceOperations.cubicRange(
+          piece,
+          4 * axis,
+          from,
+          to,
+        );
+        const rate = AutoMovieGeometryCubicPieceOperations.cubicRange(
+          piece,
+          4 * axis,
+          from,
+          to,
+          1,
+        );
+        box.least[axis] =
+          Math.min(box.least[axis]!, place.least - BOUND_ROUNDING * Math.abs(place.least));
+        box.most[axis] =
+          Math.max(box.most[axis]!, place.greatest + BOUND_ROUNDING * Math.abs(place.greatest));
+        squares +=
+          Math.max(rate.least * rate.least, rate.greatest * rate.greatest);
+        const change = AutoMovieGeometryCubicPieceOperations.cubicRange(
+          piece,
+          4 * axis,
+          from,
+          to,
+          2,
+        );
+        bent +=
+          Math.max(change.least * change.least, change.greatest * change.greatest);
       }
-      if (to > from) box.acceleration = Math.max(box.acceleration, Math.sqrt(bent));
+      if (to > from)
+        box.acceleration = Math.max(box.acceleration, Math.sqrt(bent));
       box.speed = Math.max(box.speed, Math.sqrt(squares));
     }
   }

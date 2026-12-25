@@ -1,5 +1,4 @@
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
-import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IHostMode } from "../command/IHostMode";
 import { assertHostMode } from "../command/assertHostMode";
 import { readHostOption } from "../command/readHostOption";
@@ -66,22 +65,7 @@ export function readRenderOptions(
   if (delivery !== undefined && taken.has("background"))
     throw new Error("Render takes --delivery or --background, not both");
   const checkpointDir: string | undefined = taken.get("checkpoint-dir");
-  const checkpointIdentity: string | undefined = taken.get(
-    "checkpoint-identity",
-  );
-  let checkpoint: AutoMovieHostRender.ICheckpointRequest | null = null;
-  if (checkpointIdentity !== undefined) {
-    if (checkpointDir === undefined)
-      throw new Error("Render --checkpoint-identity needs --checkpoint-dir");
-    if (!/^[a-f0-9]{64}$/u.test(checkpointIdentity))
-      throw new Error(
-        "Render --checkpoint-identity needs 64 lowercase SHA-256 digits",
-      );
-    checkpoint = { directory: checkpointDir, identity: checkpointIdentity };
-  } else if (checkpointDir !== undefined)
-    checkpoint = { directory: checkpointDir };
   const track: string | undefined = taken.get("track");
-  const landmarks: string | undefined = taken.get("landmarks");
   if (draft)
     request.set(
       "shade",
@@ -97,9 +81,8 @@ export function readRenderOptions(
     request,
     background,
     ...(delivery === undefined ? {} : { delivery }),
-    checkpoint,
+    checkpoint: checkpointDir === undefined ? null : { directory: checkpointDir },
     ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
-    ...(landmarks === undefined ? {} : { landmarks }),
     ...(taken.has("flow") ? { flow: true } : {}),
     ...(draft
       ? {

@@ -1,27 +1,19 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeStageBayonet.test.ts",
-  line: 1,
-  column: 1,
-};
-
 test("slides its socket over the musket's barrel with half a millimetre to spare all round", (): void => {
   for (const barrelRadius of [undefined, 0.013]) {
     const musket = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLongGun.create({
-          location: LOCATION,
           ...FIREARM_SIEGE_INPUTS.longGun.musket,
           model: "shortLand",
           ...(barrelRadius === undefined ? {} : { build: { barrelRadius } }),
@@ -37,7 +29,6 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
     const bayonet = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStageBayonet.create({
-          location: LOCATION,
           ...(barrelRadius === undefined ? {} : { barrelRadius }),
         }),
       ),
@@ -45,7 +36,7 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
     const bayonetReader = requireArchetypeFixture(
       compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
     );
-    const axis = bayonet.model.affordances.find((site) => site.id === "socket")!
+    const axis = bayonet.model.affordances.find((site) => site.id === "mount")!
       .frame.translation;
     for (const [side, along] of [
       ["left", "x"],
@@ -67,7 +58,6 @@ test("takes the musket's stud into its slot with the socket's front end at the m
   const musket = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeLongGun.create({
-        location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.longGun.musket,
         model: "shortLand",
       }),
@@ -95,13 +85,13 @@ test("takes the musket's stud into its slot with the socket's front end at the m
 test("opens the socket at the crank's rear end, hung from the crank's top, and holds it at its middle", (): void => {
   const bayonet = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeStageBayonet.create({ location: LOCATION }),
+      AutoMovieArchetypeStageBayonet.create({}),
     ),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
   );
-  const mouth = bayonet.model.affordances.find((site) => site.id === "socket")!
+  const mouth = bayonet.model.affordances.find((site) => site.id === "mount")!
     .frame.translation;
   const crank = archetypeExtent(reader, "z", ["crank"]);
   assert.ok(Math.abs(mouth.z - crank.low) <= 1e-12);
@@ -113,7 +103,7 @@ test("opens the socket at the crank's rear end, hung from the crank's top, and h
     Math.abs(height.high - archetypeExtent(reader, "y", ["crank"]).high) <=
       1e-12,
   );
-  const handle = bayonet.model.affordances.find((site) => site.id === "handle")!
+  const handle = bayonet.model.affordances.find((site) => site.id === "grip")!
     .frame.translation;
   assert.ok(Math.abs(handle.y - (height.low + height.high) / 2) <= 1e-12);
   assert.ok(Math.abs(handle.z - mouth.z) <= 1e-12);

@@ -1,32 +1,20 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundPart } from "../device-parts/roundPart";
 import type { IStageImplementRod } from "./IStageImplementRod";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { STAGE_TRAIL_HANDSPIKE_BUILD } from "./STAGE_TRAIL_HANDSPIKE_BUILD";
+import { STAGE_TRAIL_HANDSPIKE_COLORS } from "./STAGE_TRAIL_HANDSPIKE_COLORS";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
-
-const HICKORY: string = "#b98d5b";
-const IRON: string = "#4a4d52";
-
-/**
- * Authored sizes of the irons, which the manual names without a measure,
- * metres: the stop's thickness, the strap's plate and its width, and the ring's
- * bar and its opening.
- */
-const STOP: number = 0.0127;
-const PLATE: number = 0.003;
-const STRAP: number = 0.03;
-const BAR: number = 0.004;
-const RING: number = 0.022;
 
 /**
  * A hickory lever that widens over its conical foot and narrows to its upper
@@ -40,13 +28,21 @@ export function declareStageTrailHandspike(
   AutoMovieArchetypeStageTrailHandspike.Affordance,
   LongImplementDrawDimension
 > {
+  const build = { ...STAGE_TRAIL_HANDSPIKE_BUILD, ...params.build };
+  const colors = { ...STAGE_TRAIL_HANDSPIKE_COLORS, ...params.colors };
   const length = quantity<LongImplementDrawDimension>("length");
   const footLength = quantity<LongImplementDrawDimension>("footLength");
-  const largest = scaled<LongImplementDrawDimension>(0.5, quantity("largestDiameter"));
-  const upper = scaled<LongImplementDrawDimension>(0.5, quantity("upperDiameter"));
+  const largest = scaled<LongImplementDrawDimension>(
+    0.5,
+    quantity("largestDiameter"),
+  );
+  const upper = scaled<LongImplementDrawDimension>(
+    0.5,
+    quantity("upperDiameter"),
+  );
   const lever: IStageImplementRod = {
     id: "lever",
-    color: HICKORY,
+    color: colors.lever,
     density: MATERIAL_DENSITIES.hickory,
     radius: largest,
     top: upper,
@@ -60,7 +56,7 @@ export function declareStageTrailHandspike(
     rods: [
       {
         id: "foot",
-        color: HICKORY,
+        color: colors.lever,
         density: MATERIAL_DENSITIES.hickory,
         radius: scaled(0.5, quantity("lowerDiameter")),
         top: largest,
@@ -69,13 +65,12 @@ export function declareStageTrailHandspike(
       lever,
     ],
     held: lever,
-    face: "normal",
     mass: { dimension: "mass" },
   });
   // The stop's far side lies at its stated height.
   const pin = difference<LongImplementDrawDimension>(
     quantity("stopHeight"),
-    0.5 * STOP,
+    0.5 * build.stop,
   );
   return {
     ...implement,
@@ -85,37 +80,43 @@ export function declareStageTrailHandspike(
         id: "stop",
         shape: {
           type: "strut",
-          radius: 0.5 * STOP,
+          radius: 0.5 * build.stop,
           from: { part: null, offset: { y: pin } },
           to: {
             part: null,
             offset: { y: pin, z: sum(largest, quantity("stopReach")) },
           },
         },
-        color: IRON,
+        color: colors.iron,
         density: MATERIAL_DENSITIES.wroughtIron,
       },
       {
         ...roundPart<LongImplementDrawDimension>(
           "strap",
-          sum(upper, PLATE),
-          STRAP,
-          IRON,
+          sum(upper, build.plate),
+          build.strap,
+          colors.iron,
           upper,
         ),
         density: MATERIAL_DENSITIES.wroughtIron,
       },
       {
         id: "ring",
-        shape: { type: "torus", radius: RING, tube: BAR },
-        color: IRON,
+        shape: { type: "torus", radius: build.ring, tube: build.bar },
+        color: colors.iron,
         density: MATERIAL_DENSITIES.wroughtIron,
       },
+    ],
+    // The stop is driven into the foot, and the strap is shrunk on the tapered lever.
+    fits: [
+      { parts: ["foot", "stop"], depth: largest },
+      { parts: ["lever", "strap"], depth: difference(largest, upper) },
+      { parts: ["lever", "strap", "ring"], depth: build.bar },
     ],
     connections: [
       ...(implement.connections ?? []),
       {
-        parent: { part: null, offset: { y: difference(length, 2 * STRAP) } },
+        parent: { part: null, offset: { y: difference(length, build.strapInset) } },
         child: { part: "strap" },
       },
       {
@@ -123,7 +124,7 @@ export function declareStageTrailHandspike(
         parent: {
           part: "strap",
           align: { y: "center", z: "max" },
-          offset: { z: RING },
+          offset: { z: build.ring },
           turn: { z: 90 },
         },
         child: { part: "ring" },

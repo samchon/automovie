@@ -19,6 +19,7 @@ export const BEVERAGE_SINGLE_USE_UNITS: Readonly<
   sipDiameter: "m",
   strawLength: "m",
   strawDiameter: "m",
+  strawWall: "m",
   diameter: "m",
   neckDiameter: "m",
   shoulderHeight: "m",

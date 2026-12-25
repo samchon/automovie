@@ -19,9 +19,17 @@ export function garmentStretchAdmitted(
     const values: number[] = [1, stretch];
     for (let j: number = 0; j < 3; ++j) {
       const k: number = topology.indices[i + j]!;
-      values.push(topology.flat[k]!.x, topology.flat[k]!.y, draw[3 * k]!, draw[3 * k + 1]!, draw[3 * k + 2]!);
+      values.push(
+        topology.flat[k]!.x,
+        topology.flat[k]!.y,
+        draw[3 * k]!,
+        draw[3 * k + 1]!,
+        draw[3 * k + 2]!,
+      );
     }
-    const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(values);
+    const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
+      values,
+    );
     const scale: bigint = grid[0]! ** 2n;
     const limit: bigint = (grid[0]! + grid[1]!) ** 2n;
     function gram(first: number, last: number, a: number, b: number): bigint {

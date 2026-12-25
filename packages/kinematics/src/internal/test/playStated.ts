@@ -25,8 +25,7 @@ import { readStaged } from "./readStaged";
  * was put there.
  */
 export function playStated(props: playStated.IProps): playStated.IPlayed {
-  const { end, bodies, happened = {}, instants = {}, loads = {}, points = {} } = props;
-  const location: IAutoMovieStaging["location"] = { file: "played.ts", line: 1, column: 1 };
+  const { end, bodies, happened = {}, instants = {} } = props;
   const curves: IAutoMovieStagedCurve[] = [];
   const add = (kind: IAutoMovieStagedCurve["kind"], stated: playStated.ICurve): number => curves.push(curveOf(kind, stated, end)) - 1;
   const firstOf = (stated: playStated.ICurve): readonly number[] => {
@@ -39,12 +38,12 @@ export function playStated(props: playStated.IProps): playStated.IPlayed {
   };
 
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-    type: "staging", id: props.id ?? "played", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001, ...props.tolerance },
+    type: "staging", id: props.id ?? "played", tolerance: { distance: 0.001, angle: 0.1, time: 0.001, ...props.tolerance },
     gravity: props.gravity ?? { x: 0, y: -9.81, z: 0 }, clearance: props.clearance ?? null, end: { type: "instant", id: "last" },
     bodies: bodies.map(({ id, rig, fixed = false, place = NOWHERE, attitude = UPRIGHT, values = {}, by }) => {
       const [[x, y, z], [qx, qy, qz, qw]] = [firstOf(place), firstOf(attitude)];
       return {
-        id, location, rig, fixed,
+        id, rig, fixed,
         start: {
           in: by === undefined ? { type: "world" } : { type: "body", body: by.body, ...(by.frame === undefined ? {} : { frame: by.frame }) },
           place: { position: { x: x!, y: y!, z: z! }, rotation: { x: qx!, y: qy!, z: qz!, w: qw! } },
@@ -54,7 +53,7 @@ export function playStated(props: playStated.IProps): playStated.IPlayed {
     }),
     statements: [
       ...Object.entries({ start: 0, last: end, ...instants }).map(([id, second]): IAutoMovieStagingStatement =>
-        ({ type: "instant", id, location, at: { type: "second", second } })),
+        ({ type: "instant", id, at: { type: "second", second } })),
       ...props.statements,
     ],
   }));
@@ -68,15 +67,9 @@ export function playStated(props: playStated.IProps): playStated.IPlayed {
   const secondOf = (moment: number): number => (seconds[moment]! <= end ? seconds[moment]! : end);
   const relations: readonly IAutoMovieStagedRelation[] = staging.statements
     .filter(({ from, statement }) => statement.type === "relation" && seconds[from]! < end)
-    .map(({ address, frames, from, to }: IAutoMovieResolvedStatement) => {
-      const id: string = address.path.at(-1)!;
-      const load: playStated.ILoad | undefined = loads[id];
-      return {
-        statement: address, interval: { start: secondOf(from), end: secondOf(to) }, a: frames[0]!, b: frames[1]!, lead: -1,
-        point: points[id] ? add("place", points[id]) : -1,
-        force: load ? add("place", load.force) : -1, moment: load?.moment ? add("place", load.moment) : -1,
-      };
-    });
+    .map(({ address, frames, from, to }: IAutoMovieResolvedStatement) => ({
+      statement: address, interval: { start: secondOf(from), end: secondOf(to) }, a: frames[0]!, b: frames[1]!, lead: -1,
+    }));
   const motion: IAutoMovieStagedMotion = {
     type: "staged-motion", staging: staging.staging.id, digest: "played", interval: { start: 0, end }, relations, events: [],
     orders: [{ interval: { start: 0, end }, bodies: Int32Array.from(staging.bodies.keys()) }],
@@ -164,21 +157,6 @@ export namespace playStated {
 
     /** Absent, 9.81 m/s2 downward. */
     readonly gravity?: IAutoMovieVector3;
-
-    /** What relations pass, in the axes of their first frame, by id. */
-    readonly loads?: Readonly<Record<string, ILoad>>;
-
-    /** Where surfaces touch in the world, by id of the relation. */
-    readonly points?: Readonly<Record<string, ICurve>>;
-  }
-
-  /** What a relation passes from its first frame to its second one. */
-  export interface ILoad {
-    /** Newtons. */
-    readonly force: ICurve;
-
-    /** Newton metres. Absent, none. */
-    readonly moment?: ICurve;
   }
 
   /** One body. */

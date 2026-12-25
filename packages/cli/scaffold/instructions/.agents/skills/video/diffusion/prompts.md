@@ -12,8 +12,8 @@ Describe recurring appearance and the film's look once from adopted records, and
 
 Give the action, reaction and result in order, with the decisive contacts, handoffs, gaze changes and occlusions, where the camera ends, and the light where a cue depends on it. Name similar subjects by their [scene identities](../../story/screenplay.md#scene-elements) and visible distinctions when they cross or exchange objects. Return a missing story decision to [its owner](../../story/repair.md#where-a-decision-belongs).
 
-- For an edit, name the change and what must persist: a glazed blue cup, while the hand keeps its contact with the handle until the cup rests on the sill.
-- Between still frames, describe the motion, the camera and the end state: the cup settles on the sill before the fingers open, and the camera holds both in frame.
+- For an edit, name the change and what must persist.
+- Between still frames, describe the motion, the camera and the end state.
 
 If the endpoint rewrites prompts, inspect the effective text where it is available, and protect fixed dialogue and reference bindings.
 

@@ -4,13 +4,6 @@ import type { IJudgedLeaf } from "./IJudgedLeaf";
 import type { ILeafPart } from "./ILeafPart";
 import { walkMisses } from "./walkMisses";
 
-/** The greatest miss of a leaf that was read, as a share of its tolerance. */
-interface IWorst {
-  readonly miss: number;
-  readonly second: number;
-  readonly by: ILeafPart["by"];
-}
-
 /**
  * Find where a leaf is missed most over some spans.
  *
@@ -19,14 +12,28 @@ interface IWorst {
  *
  * @param before What is known of the span before the first one.
  */
-export function findWorst(leaf: IJudgedLeaf, spans: readonly IAutoMovieMotionInterval[], before: ILeafPart | null, shortest: number): IWorst {
+export function findWorst(
+  leaf: IJudgedLeaf,
+  spans: readonly IAutoMovieMotionInterval[],
+  before: ILeafPart | null,
+  shortest: number,
+): IWorst {
   let [miss, second]: [number, number] = [-1, spans[0]!.start];
   let by: ILeafPart["by"] = "proof";
   walkMisses(spans, before, leaf.enclose, (part, { start, end }) => {
     if (part.miss.first > miss) [miss, second] = [part.miss.first, start];
     if (part.miss.last > miss) [miss, second] = [part.miss.last, end];
     if (part.by === "samples") by = "samples";
-    return part.miss.most <= miss + 0.25 || part.missing !== null || end - start <= shortest ? "go" : "halve";
+    return part.miss.most <= miss + 0.25 || part.missing !== null || end - start <= shortest
+      ? "go"
+      : "halve";
   });
   return { miss, second, by };
+}
+
+/** The greatest miss of a leaf that was read, as a share of its tolerance. */
+interface IWorst {
+  readonly miss: number;
+  readonly second: number;
+  readonly by: ILeafPart["by"];
 }

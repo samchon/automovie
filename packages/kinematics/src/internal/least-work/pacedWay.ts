@@ -1,11 +1,11 @@
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { IPacedWay } from "./IPacedWay";
 import { easedWay } from "./easedWay";
 import { keyedWay } from "./keyedWay";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { timedWay } from "./timedWay";
 
 /**
@@ -17,12 +17,17 @@ import { timedWay } from "./timedWay";
  * @param from Rate that is there at the first key.
  * @param findings What is told is added here.
  */
-export function pacedWay(track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">, use: IBaseUse, from: readonly number[], findings: StagedFinding[]): IPacedWay {
+export function pacedWay(
+  track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
+  use: IBaseUse,
+  from: readonly number[],
+  findings: StagedFinding[],
+): IPacedWay {
   const { name, interval, pace } = use;
   let keys: readonly IBaseKey[] = use.keys;
   const waits: boolean = keys[0]!.second > interval.start;
   if (waits && keys[0]!.rate?.some((rate: number): boolean => rate !== 0)) {
-    findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+    findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "conflict",
       value: keys[0]!.rate![0],
       expected: "A first key at the begin of its base, or no rate at it",
@@ -31,9 +36,13 @@ export function pacedWay(track: Pick<IBaseTrack, "kind" | "limits" | "tolerance"
     }));
     keys = [{ ...keys[0]!, rate: null }, ...keys.slice(1)];
   }
-  const start: readonly number[] = waits ? keys[0]!.value.map((): number => 0) : from;
-  const paced: IPacedWay | null = pace.type === "keyed" ? null
-    : pace.type === "eased" ? easedWay(track.kind, keys, pace, start, findings)
+  const start: readonly number[] = waits
+    ? keys[0]!.value.map((): number => 0)
+    : from;
+  const paced: IPacedWay | null = pace.type === "keyed"
+    ? null
+    : pace.type === "eased"
+      ? easedWay(track.kind, keys, pace, start, findings)
       : timedWay(track, { name, keys }, pace, start, findings);
   return paced ?? keyedWay(track.kind, keys, start);
 }

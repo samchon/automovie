@@ -1,4 +1,11 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieStagingCoursePoints,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
@@ -46,7 +53,10 @@ export namespace AutoMovieMotionHeldTool {
   }
   export namespace IWrite {
     /** One point of a mark, metres. */
-    export interface IVertex extends Pick<IAutoMovieStagingCoursePoints.IPoint, "corner"> {
+    export interface IVertex extends Pick<
+      IAutoMovieStagingCoursePoints.IPoint,
+      "corner"
+    > {
       /** Along `+X` of the surface. */
       readonly x: number;
 
@@ -68,11 +78,16 @@ export namespace AutoMovieMotionHeldTool {
    */
   export function write(props: IWrite): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ tip, surface, hold, first, further, stance, lifts }) => {
+    return act(props, (
+      { tip, surface, hold, first, further, stance, lifts },
+    ) => {
       const vertices: readonly IWrite.IVertex[] = [first, ...further];
       return {
         moments: [
-          ...vertices.map(({ when }: IWrite.IVertex, index: number): StatementDraft => comes(`vertex${index}`, at(index === 0 ? "begin" : `vertex${index - 1}`), when)),
+          ...vertices.map((
+            { when }: IWrite.IVertex,
+            index: number,
+          ): StatementDraft => comes(`vertex${index}`, at(index === 0 ? "begin" : `vertex${index - 1}`), when)),
           after("strokeEnd", at(`vertex${further.length}`), 0),
           after("end", lifts === null ? at("strokeEnd") : at("way/lifts/arrival"), 0),
         ],
@@ -83,7 +98,10 @@ export namespace AutoMovieMotionHeldTool {
             hold: { ...hold, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
             way: {
               attitude: { type: "free" }, pace: { type: "keyed" },
-              points: vertices.map(({ x, z, corner }: IWrite.IVertex, index: number): IAutoMovieStagingCoursePoints.IPoint =>
+              points: vertices.map((
+                { x, z, corner }: IWrite.IVertex,
+                index: number,
+              ): IAutoMovieStagingCoursePoints.IPoint =>
                 ({ place: { x, y: 0, z }, at: at(`vertex${index}`), ...(corner === undefined ? {} : { corner }) })),
             },
           }),
@@ -137,19 +155,43 @@ export namespace AutoMovieMotionHeldTool {
    */
   export function workHeld(props: IWorkHeld): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ position, by, coordinate, worked, released, pace, meets, squeezes, dwell, releases, stance }) => ({
-      moments: [
-        after("placed", position === null ? at("begin") : at("way/places/arrival"), 0), after("squeeze", at("way/works/contact"), 0),
-        after("worked", at("way/works/value0"), 0), after("release", at("way/works/value1"), 0), after("end", at("way/works/end"), 0),
-      ],
-      lasting: borne(stance, at("end")),
-      way: [
-        ...(position === null ? [] : [brought("places", location, at("begin"), position, at("works/end"))]),
-        AutoMovieMotionContact.drive({
-          ...by, id: "works", location, from: at("placed"), arrives: meets, coordinate, pace, lasts: 0, stance: standing(stance),
-          values: [{ value: worked, when: squeezes }, { value: worked, when: dwell }, { value: released, when: releases }],
-        }),
-      ],
-    }));
+    return act(
+      props,
+      (
+        { position, by, coordinate, worked, released, pace, meets, squeezes, dwell, releases, stance },
+      ) => ({
+        moments: [
+          after(
+            "placed",
+            position === null ? at("begin") : at("way/places/arrival"),
+            0,
+          ),
+          after("squeeze", at("way/works/contact"), 0),
+          after("worked", at("way/works/value0"), 0),
+          after("release", at("way/works/value1"), 0),
+          after("end", at("way/works/end"), 0),
+        ],
+        lasting: borne(stance, at("end")),
+        way: [
+          ...(position === null ? [] : [brought("places", location, at("begin"), position, at("works/end"))]),
+          AutoMovieMotionContact.drive({
+            ...by,
+            id: "works",
+            location,
+            from: at("placed"),
+            arrives: meets,
+            coordinate,
+            pace,
+            lasts: 0,
+            stance: standing(stance),
+            values: [
+              { value: worked, when: squeezes },
+              { value: worked, when: dwell },
+              { value: released, when: releases },
+            ],
+          }),
+        ],
+      }),
+    );
   }
 }

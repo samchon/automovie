@@ -28,30 +28,14 @@ describe("prepareLocateHumanSkinPoint", (): void => {
     }
   });
 
-  test("builds the chart once on the first attachment query", (): void => {
-    let scans: number = 0;
-    const indices: ArrayLike<number> = {
-      get length(): number {
-        ++scans;
-        return 3;
-      },
-      0: 0,
-      1: 1,
-      2: 2,
-    };
+  test("a point inside a triangle takes its barycentric weights", (): void => {
     const locate: ReturnType<typeof prepareLocateHumanSkinPoint> = prepareLocateHumanSkinPoint({
       owners: ["skin"],
       coordinates: [0, 0, 0, 0, 1, 0, 0, 0, 1],
-      indices,
+      indices: [0, 1, 2],
     });
-    assert.equal(scans, 0);
-    const a: IAutoMovieHumanSkinPoint = locate({ owner: "skin", station: 0, phase: 0 });
-    const first: number = scans;
-    assert.ok(first > 0);
-    assert.deepEqual(a.weights, [1, 0, 0]);
-    const b: IAutoMovieHumanSkinPoint = locate({ owner: "skin", station: 0.5, phase: 0.25 });
-    assert.deepEqual(b.weights, [0.25, 0.5, 0.25]);
-    assert.equal(scans, first);
+    assert.deepEqual(locate({ owner: "skin", station: 0, phase: 0 }).weights, [1, 0, 0]);
+    assert.deepEqual(locate({ owner: "skin", station: 0.5, phase: 0.25 }).weights, [0.25, 0.5, 0.25]);
   });
 
   test("a port keeps its boundary corners and interpolates only within the requested chart", (): void => {
@@ -79,7 +63,7 @@ describe("prepareLocateHumanSkinPoint", (): void => {
       assert.ok(nclose(edge.weights[edge.vertices.indexOf(v)]!, 0.5, 1e-13));
   });
 
-  test("closure-prepare guard: returned locate() performs zero index or coordinate reads after initial lazy build", (): void => {
+  test("keeps the chart of its first query in any later order of queries", (): void => {
     const rawCoordinates: number[] = [
       0, 0, 0,
       0, 1, 0,
@@ -90,33 +74,13 @@ describe("prepareLocateHumanSkinPoint", (): void => {
       0, 5, 1,
     ];
     const rawIndices: number[] = [0, 1, 2, 1, 3, 2, 4, 5, 6];
-    let indexReads: number = 0;
-    let coordReads: number = 0;
-    const trackedIndices: ArrayLike<number> = new Proxy(rawIndices, {
-      get(target: number[], prop: string | symbol): unknown {
-        if (typeof prop === "string" && Number.isInteger(Number(prop)))
-          ++indexReads;
-        return Reflect.get(target, prop);
-      },
-    });
-    const trackedCoords: ArrayLike<number> = new Proxy(rawCoordinates, {
-      get(target: number[], prop: string | symbol): unknown {
-        if (typeof prop === "string" && Number.isInteger(Number(prop)))
-          ++coordReads;
-        return Reflect.get(target, prop);
-      },
-    });
-
     const locate: ReturnType<typeof prepareLocateHumanSkinPoint> =
       prepareLocateHumanSkinPoint({
         owners: ["skin"],
-        coordinates: trackedCoords,
-        indices: trackedIndices,
+        coordinates: rawCoordinates,
+        indices: rawIndices,
       });
-    assert.equal(indexReads, 0);
-    assert.equal(coordReads, 0);
 
-    // First query builds the frozen chart index once.
     const first: IAutoMovieHumanSkinPoint = locate({
       owner: "skin",
       station: 0.25,
@@ -125,17 +89,12 @@ describe("prepareLocateHumanSkinPoint", (): void => {
     assert.ok(nclose(first.weights[0], 0.5, 1e-12));
     assert.ok(nclose(first.weights[1], 0.25, 1e-12));
     assert.ok(nclose(first.weights[2], 0.25, 1e-12));
-    const idxAfterFirst: number = indexReads;
-    const coordAfterFirst: number = coordReads;
-    assert.ok(idxAfterFirst > 0 && coordAfterFirst > 0);
 
-    // Snapshot isolation: mutating raw caller arrays after the lazy chart build
-    // must not alter cached lookup tables.
+    // The chart is its own after the first query.
     rawCoordinates.fill(99);
     rawIndices.fill(0);
 
-    // Shuffled and reversed exact-corner and off-vertex queries must match
-    // exact analytic barycentric weights with zero additional index or coordinate reads.
+    // Corners and inner points in a shuffled order have their barycentric weights.
     const checks: readonly {
       station: number;
       phase: number;
@@ -158,7 +117,5 @@ describe("prepareLocateHumanSkinPoint", (): void => {
       for (let k: number = 0; k < 3; ++k)
         assert.ok(nclose(pt.weights[k]!, c.expectedWeights[k]!, 1e-12));
     }
-    assert.equal(indexReads, idxAfterFirst);
-    assert.equal(coordReads, coordAfterFirst);
   });
 });

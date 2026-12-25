@@ -1,12 +1,10 @@
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
-/** The color of each carrier where the author states none. Authored. */
-export const HOLSTER_COLORS: Readonly<
-  Record<AutoMovieArchetypeHolster.Kind, string>
-> = {
+/** The colors of each carrier where the author states none. Authored. */
+export const HOLSTER_COLORS: Readonly<AutoMovieArchetypeHolster.IColors> = {
   holster: "#2c2f33",
-  scabbard: "#4a3426",
-  sheath: "#4a3426",
+  scabbard: { body: "#4a3426", throat: "#8a8d91" },
+  sheath: { body: "#4a3426", throat: "#8a8d91" },
   quiver: "#6b4a2b",
-  pouch: "#1f1a17",
+  pouch: { leather: "#1f1a17", tins: "#b9bcc0" },
 };

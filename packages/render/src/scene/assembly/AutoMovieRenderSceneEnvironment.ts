@@ -13,7 +13,8 @@ export namespace AutoMovieRenderSceneEnvironment {
    * Use the declared image for light and background, read and turned as the
    * environment states, or the solid background of an environment without one.
    *
-   * @throws When the environment names an image and no texture is given.
+   * An image without its texture lights nothing: the background colour is drawn,
+   * and the scene names the image as a fault.
    */
   export function applySceneEnvironment(
     scene: THREE.Scene,

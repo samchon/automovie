@@ -40,10 +40,11 @@ export namespace AutoMovieIngestMusicXml {
   }
 
   /**
-   * Read the sounded MIDI keys of a MusicXML document. Repeats, grace, cue and
-   * unpitched notes, quarter tones and ornaments are left out and reported in
-   * `unsupported`; {@link decode} keeps them. A pitch outside the MIDI keys is left out
-   * and told in `findings`.
+   * Read the sounded MIDI keys of a MusicXML document. Grace notes and ornaments are
+   * played out, by what the file states and else by convention, which `unsupported` tells.
+   * A quarter note then has at least 960 ticks. Repeats, cue and unpitched notes and
+   * quarter tones are left out and reported in `unsupported`; {@link decode} keeps them. A
+   * pitch outside the MIDI keys is left out and told in `findings`.
    *
    * @param text The document's text; a compressed `.mxl` archive is not read.
    * @throws {Error} As {@link decode} does.

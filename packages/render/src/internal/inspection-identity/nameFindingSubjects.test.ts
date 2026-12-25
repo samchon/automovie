@@ -70,7 +70,7 @@ test("names the copy of a herd and its box alone", (): void => {
 
 test("names the stretch of a rope", (): void => {
   const rope: THREE.Mesh = box("rope");
-  AutoMovieRenderCollisionSource.bindCord(rope, {
+  AutoMovieRenderCollisionSource.bindCapsules(rope, {
     radius: 0.5,
     points: [0, 0, 0, 1, 0, 0, 1, 2, 0],
   });

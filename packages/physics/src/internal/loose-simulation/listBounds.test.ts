@@ -15,7 +15,7 @@ function poseOf(motion: IAutoMovieRigJointBall, change: Partial<IAutoMovieResolv
   return {
     rig: {
       rig: {
-        type: "rig", id: "one", location: { file: "bounds.ts", line: 1, column: 1 }, links: [{ id: "root", solids: [], mass: null }, { id: "hangs", solids: [], mass: null }],
+        type: "rig", id: "one", links: [{ id: "root", solids: [], mass: null }, { id: "hangs", solids: [], mass: null }],
         joints: [{ id: "hook", parent: "root", child: "hangs", frame: { position: zero, rotation: still }, motion }],
       },
       digest: "one",
@@ -25,7 +25,7 @@ function poseOf(motion: IAutoMovieRigJointBall, change: Partial<IAutoMovieResolv
       })),
       sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null, ...change,
     },
-    numbers: Int32Array.of(0, 1, 2), units: new Float64Array(3).fill(Math.PI / 180), still: new Float64Array(3), led: [],
+    numbers: Int32Array.of(0, 1, 2), units: new Float64Array(3).fill(Math.PI / 180), still: new Float64Array(3), led: [], slack: [...(change.couplings ?? []).keys()],
   };
 }
 

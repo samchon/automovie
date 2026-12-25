@@ -8,10 +8,15 @@ import type { IWorkspaceModule } from "./IWorkspaceModule";
 import { workspaceModules } from "./workspaceModules";
 
 test("lists what a package and its needed packages publish, and no tool", (): void => {
-  const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "workspace-modules-")));
+  const root: string = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "workspace-modules-")),
+  );
   try {
     const manifests: Readonly<Record<string, object>> = {
-      site: { dependencies: { "@a/near": "workspace:*" }, devDependencies: { "@a/tool": "workspace:*" } },
+      site: {
+        dependencies: { "@a/near": "workspace:*" },
+        devDependencies: { "@a/tool": "workspace:*" },
+      },
       near: {
         exports: {
           ".": { types: "./main.ts", default: "./main.ts" },
@@ -30,7 +35,10 @@ test("lists what a package and its needed packages publish, and no tool", (): vo
         JSON.stringify({ name: `@a/${name}`, ...manifest }),
       );
     }
-    for (const [from, to] of [["site", "near"], ["site", "tool"], ["near", "far"]] as const) {
+    for (
+      const [from, to] of
+      [["site", "near"], ["site", "tool"], ["near", "far"]] as const
+    ) {
       const scope: string = path.join(root, from, "node_modules", "@a");
       fs.mkdirSync(scope, { recursive: true });
       fs.symlinkSync(path.join(root, to), path.join(scope, to), "junction");

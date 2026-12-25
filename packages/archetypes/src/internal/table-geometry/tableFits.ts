@@ -17,42 +17,21 @@ const SUPPORTED: readonly Constraint[] = [
   },
 ];
 
-/** How the parts of one kind of table fit in each other. */
+/** How a top and what carries it fit in each other. */
 export function tableFits(
-  kind: AutoMovieArchetypeTable.Kind,
+  support: AutoMovieArchetypeTable.IForm["support"],
 ): readonly Constraint[] {
-  switch (kind) {
-    case "dining":
-    case "desk":
-    case "coffee":
-    case "workbench":
-    case "pupilDesk":
+  switch (support) {
+    case "legs":
       return [
         ...SUPPORTED,
-        {
-          terms: { legInset: 1, leg: -0.5 },
-          minimum: 0,
-          reason: "Each leg stands under the top.",
-        },
-        {
-          terms: { length: 1, legInset: -2, leg: -1 },
-          minimum: 0,
-          reason: "The legs of the two ends stand apart.",
-        },
-        {
-          terms: { depth: 1, legInset: -2, leg: -1 },
-          minimum: 0,
-          reason: "The front and the rear legs stand apart.",
-        },
         {
           terms: { depth: 1, legInset: -2, gripOffset: -2 },
           minimum: 0,
           reason: "The front and the rear grips of a side lie between its legs.",
         },
       ];
-    case "counter":
-    case "serviceCounter":
-    case "bar":
+    case "base":
       return [
         ...SUPPORTED,
         {
@@ -66,14 +45,9 @@ export function tableFits(
           reason: "The base is hollow between its ends.",
         },
       ];
-    case "altar":
+    case "pedestals":
       return [
         ...SUPPORTED,
-        {
-          terms: { length: 1, pedestalInset: -2, pedestalWidth: -2 },
-          minimum: 0,
-          reason: "The two pedestals stand apart.",
-        },
         {
           terms: { pedestalWidth: 1, panel: -2 },
           minimum: 0,

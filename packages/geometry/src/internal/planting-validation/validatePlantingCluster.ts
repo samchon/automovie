@@ -1,10 +1,10 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieValidatePlantingCluster,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
 import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { countPointsApart } from "../poisson-disk/countPointsApart";
@@ -14,7 +14,7 @@ import { validatePlantingNumeric } from "./validatePlantingNumeric";
 
 /**
  * Admit a typed cluster's region, positive scale intervals and safe seed, and
- * refuse more members than find a place at the spacing.
+ * tell more members than find a place at the spacing.
  */
 export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,
@@ -99,7 +99,9 @@ export function validatePlantingCluster(
   const validation: IAutoMovieConstraintValidation = out.toValidation();
   if (!validation.success) return validation;
   const { count, extent, minSpacing } = cluster;
-  const most: number = minSpacing === 0 ? Infinity : countPointsApart(2 * extent.x, 2 * extent.z, minSpacing);
+  const most: number = minSpacing === 0
+    ? Infinity
+    : countPointsApart(2 * extent.x, 2 * extent.z, minSpacing);
   if (count > most)
     out.push(
       "range",
@@ -116,7 +118,8 @@ export function validatePlantingCluster(
       count,
       count - PROGRAM_HEAP_BYTES / PLANTING_RECORD_BYTES,
     );
-  if (minSpacing === 0 || !out.toValidation().success) return out.toValidation();
+  if (minSpacing === 0 || !out.toValidation().success)
+    return out.toValidation();
   const { rejected } = arrangePlantingCluster(cluster);
   if (rejected > 0)
     out.push(

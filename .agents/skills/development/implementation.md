@@ -4,7 +4,7 @@
 
 Search for an existing operation before writing a new one, and choose the method under [optimization](../optimization/SKILL.md).
 
-Compute each quantity at one owner, from its inputs and by the law that governs it, and read it from there. Never hardcode a result, special-case a scene, asset or input, or try one value after another in place of a method. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body.
+Compute each quantity at one owner, from its inputs and by the declaration or law that governs it, and read it from there. Never hardcode a result, special-case a scene, asset or input, or try one value after another in place of a method. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body.
 
 Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. Add a public option only for a use that exists.
 
@@ -15,7 +15,7 @@ Never replace or wrap a global, a prototype or another module's method at run ti
 Trust the declared types of SDK callers and never check their shapes again. Decode external bytes, text and numbers by their grammar. Check only a domain condition that the algorithm needs and the types cannot express, once, at the operation that needs it and as soon as its data exists.
 
 - Never test for `NaN` or finiteness, even at an external boundary. That rules out `Number.isFinite`, `Number.isNaN` and a negated test such as `!(x > 0)`. Accept infinity as a limit value, such as an open search bound.
-- Derive each numerical bound, rounding included.
+- Derive each numerical bound.
 - Write each acceptance as a test that must hold, such as `error <= limit`, so an overflowed result fails it.
 - Where the operation's own arithmetic or conversion can overflow, such as to a glTF `FLOAT`, compare the result with `Infinity` or call `overflowsBinary64`, before opposite infinities can meet. Say in a one-line comment that it detects this overflow.
 - Write infinity to JSON only through the format's documented encoding.

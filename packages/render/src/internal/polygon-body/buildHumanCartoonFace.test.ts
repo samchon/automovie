@@ -6,11 +6,11 @@ import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRende
 import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
 import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 
-/** A 0.2 m cube head whose front is the plane x = 0.1. */
+/** A 0.2 m cube head whose front is the plane z = 0.1. */
 const head: AutoMovieRenderHumanCartoon.IHeadBounds = {
   min: [-0.1, -0.1, -0.1],
   max: [0.1, 0.1, 0.1],
-  frontAt: (y: number, z: number): number | undefined => (Math.abs(y) <= 0.1 && Math.abs(z) <= 0.1 ? 0.1 : undefined),
+  frontAt: (x: number, y: number): number | undefined => (Math.abs(x) <= 0.1 && Math.abs(y) <= 0.1 ? 0.1 : undefined),
 };
 
 function centre(face: THREE.Object3D, name: string): THREE.Vector3 {
@@ -46,14 +46,14 @@ describe("buildHumanCartoonFace", (): void => {
       }
   });
 
-  test("draws a neutral face of nose, eyes and pupils seated on the head front, the left eye at +Z", (): void => {
+  test("draws a neutral face of nose, eyes and pupils seated on the head front, the left eye at +X", (): void => {
     const face: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head);
     try {
       assert.equal(face.object.name, "human.cartoon.face");
       for (const name of ["nose", "eye.left", "eye.right", "pupil.left", "pupil.right"])
         assert.ok(face.object.getObjectByName(`human.cartoon.${name}`) !== undefined, name);
-      assert.ok(centre(face.object, "human.cartoon.eye.left").z > 0 && centre(face.object, "human.cartoon.eye.right").z < 0);
-      assert.ok(centre(face.object, "human.cartoon.nose").x >= 0.1);
+      assert.ok(centre(face.object, "human.cartoon.eye.left").x > 0 && centre(face.object, "human.cartoon.eye.right").x < 0);
+      assert.ok(centre(face.object, "human.cartoon.nose").z >= 0.1);
       assert.deepEqual(face.unsupported, []);
     } finally {
       face.dispose();
@@ -164,7 +164,7 @@ describe("buildHumanCartoonFace", (): void => {
 
   test("keeps the lip line as the mouth parts and a full smile below eyes that stand close to it", (): void => {
     const near: AutoMovieRenderHumanCartoon.IHeadBounds = {
-      ...head, anchors: { leftEye: [0.02, 0.045], rightEye: [0.02, -0.045], nose: [0, 0], mouth: [-0.016, 0] },
+      ...head, anchors: { leftEye: [0.045, 0.02], rightEye: [-0.045, 0.02], nose: [0, 0], mouth: [0, -0.016] },
     };
     function box(face: ReturnType<typeof buildHumanCartoonFace>, name: string): THREE.Box3 {
       const part: THREE.Object3D | undefined = face.object.getObjectByName(`human.cartoon.${name}`);
@@ -177,7 +177,7 @@ describe("buildHumanCartoonFace", (): void => {
       assert.ok(part instanceof THREE.Mesh);
       const at: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = part.geometry.getAttribute("position");
       const heights: number[] = Array.from({ length: at.count }, (_, i): number[] =>
-        Math.abs(at.getZ(i)) < 1e-6 ? [at.getY(i)] : []).flat();
+        Math.abs(at.getX(i)) < 1e-6 ? [at.getY(i)] : []).flat();
       return Math.max(...heights) - Math.min(...heights);
     }
     const closed: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(near);
@@ -193,7 +193,7 @@ describe("buildHumanCartoonFace", (): void => {
         closed.place({ units: [{ unit: "lipCornerPuller", side: "both", intensity: 1 }] }, { jaw: { opening } });
         const top: number = box(closed, "mouth").max.y;
         assert.ok(top < box(closed, "eye.left").min.y, `${opening} mm: ${top}`);
-        assert.ok(top > near.anchors!.mouth[0] + line / 2, "the corners still rise");
+        assert.ok(top > near.anchors!.mouth[1] + line / 2, "the corners still rise");
       }
     } finally {
       closed.dispose();

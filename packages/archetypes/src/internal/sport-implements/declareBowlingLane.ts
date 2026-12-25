@@ -14,9 +14,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
-
-type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A lane with the foul line at Z = 0, the approach along -Z and the first pin
@@ -29,6 +27,7 @@ export function declareBowlingLane(
   AutoMovieArchetypeBowlingLane.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.bowlingLane, ...params.colors };
   const width = quantity<Dimension>("width");
   const spacing = quantity<Dimension>("spacing");
   const head = quantity<Dimension>("headpin");
@@ -86,7 +85,7 @@ export function declareBowlingLane(
     parts: [
       {
         id: "approach",
-        color: "#b68b52",
+        color: colors.approach,
         shape: {
           type: "box",
           width: across,
@@ -96,25 +95,25 @@ export function declareBowlingLane(
       },
       {
         id: "foulLine",
-        color: "#24201e",
+        color: colors.foulLine,
         shape: { type: "box", width: across, height, depth: line },
       },
       {
         id: "lane",
-        color: "#d8ad67",
+        color: colors.lane,
         shape: { type: "box", width, height, depth: length },
       },
       ...gutters.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#51555b",
+          color: colors.gutters,
           shape: { type: "box", width: gutter, height, depth: length },
         }),
       ),
       ...pins.map(
         ({ name, foot }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#7a5d39",
+          color: colors.pins,
           shape: {
             type: "strut",
             radius: quantity<Dimension>("spot"),
@@ -152,6 +151,8 @@ export function declareBowlingLane(
       ),
     ],
     relations: [
+      // The lane's side closes each gutter down to its floor.
+      { type: "on", things: gutters.map(({ name }) => ({ part: name, end: "y-max" as const })), of: "lane" },
       { type: "on", things: BOWLING_LANE_PINS, of: "lane" },
       { type: "apart", things: BOWLING_LANE_PINS, from: BOWLING_LANE_PINS },
     ],
@@ -161,7 +162,6 @@ export function declareBowlingLane(
           name,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>> => ({
           id: name,
-          kind: "surface",
           at: { part: name, align: { y: "max" } },
           width: gutter,
           depth: length,
@@ -169,7 +169,6 @@ export function declareBowlingLane(
       ),
       {
         id: "approach",
-        kind: "surface",
         // Midway over the approach and the foul line together.
         at: {
           part: "approach",
@@ -186,14 +185,12 @@ export function declareBowlingLane(
       },
       {
         id: "lane",
-        kind: "surface",
         at: { part: "lane", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "foulLine",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       ...pins.map(
@@ -201,7 +198,6 @@ export function declareBowlingLane(
           name,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>> => ({
           id: name,
-          kind: "socket",
           at: { part: name, align: { y: "max" } },
         }),
       ),
@@ -209,3 +205,6 @@ export function declareBowlingLane(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

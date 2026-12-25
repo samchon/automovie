@@ -7,6 +7,9 @@ import { measureAlphaCoverage } from "./measureAlphaCoverage";
  * Ported from `EstimateAlphaScaleForCoverage` in DirectXTex at 95231b6e (MIT,
  * Copyright (c) Microsoft Corporation), DirectXTex/DirectXTexMipmaps.cpp: ten
  * bisections between zero and four, starting from one.
+ *
+ * @reference [DirectXTex](https://github.com/microsoft/DirectXTex): the search of the
+ * alpha scale
  */
 export function estimateAlphaCoverageScale(
   image: ICoverageMipmap,

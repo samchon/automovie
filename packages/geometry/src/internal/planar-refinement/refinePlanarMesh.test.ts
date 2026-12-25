@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { expect, it } from "vitest";
 
 import { incircleSolidChart } from "../solid-chart-mesh/incircleSolidChart";
-import { solidMeshPlanTriangulate } from "../solid-mesh/solidMeshPlanTriangulate";
+import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
 import { refinePlanarMesh } from "./refinePlanarMesh";
 
 /** The Delaunay triangulation of a 2 by 1 rectangle with `n` steps along each metre. */
@@ -20,13 +20,8 @@ function rectangle(n: number): {
       a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps,
     ]);
   });
-  const plan = solidMeshPlanTriangulate(
-    new Map(points.entries()),
-    points.map((_, i) => ({ a: i, b: (i + 1) % points.length, turn: 0 })),
-    (x, y) => x > 0 && x < 2 && y > 0 && y < 1,
-  );
-  assert.ok(plan.success);
-  return { points, triangles: plan.value.triangles.map(({ vertices }) => vertices) };
+  const { triangles } = triangulatePlanarGraph(points, points.map((_, i) => [i, (i + 1) % points.length]));
+  return { points, triangles };
 }
 
 it("keeps the outline and area and fills the inside with even faces", () => {

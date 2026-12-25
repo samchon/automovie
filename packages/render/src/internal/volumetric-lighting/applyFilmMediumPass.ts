@@ -2,22 +2,24 @@ import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import type { IFilmHaze } from "./IFilmHaze";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
 import type { IMediumLight } from "./IMediumLight";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { collectMediumLights } from "./collectMediumLights";
+import { prepareFilmHaze } from "./prepareFilmHaze";
 import { prepareFilmMediumProgram } from "./prepareFilmMediumProgram";
 import { prepareFilmMediumTarget } from "./prepareFilmMediumTarget";
-import { readSceneMedium } from "./readSceneMedium";
+import { readSceneMedia } from "./readSceneMedia";
 
 /**
- * March the scene's physical haze over the linear beauty target, in place,
- * right after the scene's linear light is drawn.
+ * March the media in the scene's air over the linear beauty target, in place,
+ * right after the linear light of the scene's opaque surfaces is drawn.
  *
- * It does nothing for a scene without a medium. Otherwise it collects the
+ * It does nothing in clear air. Otherwise it collects the
  * scene's lights and their drawn shadow maps, compiles or reuses the march
- * program for that light signature, marches into the pass's half-float target
+ * program for that light signature and count of media, marches into the pass's half-float target
  * reading the linear colour and depth, and copies the result back over the
  * linear colour and alpha, leaving the depth. A single draw uses sample index
  * 0. Nothing is reused from an earlier frame but compiled programs and the
@@ -26,13 +28,16 @@ import { readSceneMedium } from "./readSceneMedium";
  * The renderer's shadow maps are read only when its `shadowMap.enabled` is
  * true, because a disabled renderer leaves stale maps behind. The renderer's
  * target and `autoClear` are restored before returning or throwing.
+ *
+ * @returns What the surfaces read that are drawn over the marched picture, or
+ *   null in clear air.
  */
 export function applyFilmMediumPass(
   pass: IFilmMediumPass,
   props: IFilmMediumPassProps,
-): void {
-  const medium: IAutoMovieMedium | null = readSceneMedium(props.scene);
-  if (medium === null) return;
+): IFilmHaze | null {
+  const media: readonly IAutoMovieMedium[] = readSceneMedia(props.scene);
+  if (media.length === 0) return null;
   const { renderer, linear } = props;
   const lights: IMediumLight[] = collectMediumLights(
     props.scene,
@@ -42,7 +47,8 @@ export function applyFilmMediumPass(
   const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(
     pass,
     lights,
-    buildFilmMediumUniforms(props, medium, lights),
+    media.length,
+    buildFilmMediumUniforms(props, media, lights),
   );
   const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(
     pass,
@@ -65,4 +71,5 @@ export function applyFilmMediumPass(
     renderer.setRenderTarget(prior);
     renderer.autoClear = autoClear;
   }
+  return prepareFilmHaze(pass, target, media.length, program.uniforms);
 }

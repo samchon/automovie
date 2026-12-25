@@ -1,13 +1,16 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
-import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { BRUCE_BLOCK } from "./BRUCE_BLOCK";
 import { sewMirrored } from "./sewMirrored";
 import { share } from "./share";
+import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
 type Piece = IAutoMovieGarmentDeclaration.IPiece;
@@ -21,15 +24,16 @@ const SIDES = ["left", "right"] as const;
  *
  * The front and the back lie in two halves along their centre line.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bruce`: the pieces,
- *   by the files that the steps name, with its `bulge` at 0, the least it offers.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the pieces of Bruce with
+ *   its `bulge` at 0, the least it offers
  */
 export function declareBoxerBriefs(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   params: Underwear.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { measures } = params;
   const cut: Underwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
+  const block: Underwear.IBoxerBriefsBlock = underwearBlock(params, "boxerBriefs");
   return {
     type: "garment",
     location,
@@ -37,11 +41,10 @@ export function declareBoxerBriefs(
     name: "boxerBriefs",
     density: params.support.fabric.density,
     spacing: params.spacing,
-    figures: figures(measures, cut),
-    pieces: SIDES.flatMap((side) => pieces(params, cut, side)),
-    // The source meets two circles for both leg corners (`back.mjs` 33-40,
-    // `side.mjs` 35-43) and steps the front's tusk until it fits the inset
-    // (`front.mjs` 67-104).
+    figures: figures(measures, cut, block),
+    pieces: SIDES.flatMap((side) => pieces(params, cut, block, side)),
+    // The source meets two circles for both leg corners and steps the front's tusk
+    // until it fits the inset.
     unknowns: [
       { id: "back.turn", above: -90, below: 90 },
       { id: "side.turn", above: -90, below: 90 },
@@ -101,6 +104,17 @@ export function declareBoxerBriefs(
       },
     ],
     limits: [
+      ...garmentLimits("block.boxerBriefs", block, ["tusk", "inset"], {
+        above: 0,
+        below: 1,
+        reason: "the front and the inset share the seam and the height",
+      }),
+      ...garmentLimits("block.boxerBriefs.lift", block.lift, ["centre", "side", "front"], { reason: "a share is a finite number" }),
+      ...garmentLimits("block.boxerBriefs.hips", block.hips, ["front", "back"], { above: 0, reason: "a piece has a width" }),
+      { path: "block.boxerBriefs.hips", value: block.hips.front + block.hips.back, below: 1, reason: "both sides take the rest of the hips" },
+      ...garmentLimits("block.boxerBriefs.leg", block.leg, ["inset", "back"], { above: 0, reason: "a piece has a width" }),
+      { path: "block.boxerBriefs.leg", value: block.leg.inset + block.leg.back, below: 1, reason: "the side takes the rest of the leg" },
+      ...garmentLimits("block.boxerBriefs.curve", block.curve, ["front", "top", "tip", "slant"], { reason: "a share is a finite number" }),
       ...garmentLimits("cut.boxerBriefs", cut, ["hips", "leg", "gusset"], {
         above: 0,
         reason: "a piece has a width",
@@ -112,7 +126,7 @@ export function declareBoxerBriefs(
       ...garmentLimits(
         "measures",
         measures,
-        ["hips", "upperLeg", "waistToHips"],
+        ["hips", "seat", "upperLeg", "waistToHips"],
         { above: 0, reason: "a measure is positive" },
       ),
       {
@@ -148,18 +162,23 @@ function fit(
 }
 
 /** A sum of shares of declared figures and unknowns, on a fixed part. */
-function of(plus: Readonly<Record<string, number>>, at: number = 0): Coordinate {
+function of(
+  plus: Readonly<Record<string, number>>,
+  at: number = 0,
+): Coordinate {
   return { at, plus };
 }
 
-/** The shared figures of `init.mjs` 10-51 and the fitting's ranges. */
+/** The shared figures and the fitting's ranges. */
 function figures(
   measures: Underwear.IMeasures,
   cut: Underwear.IBoxerBriefsCut,
+  block: Underwear.IBoxerBriefsBlock,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { leg, inset, tusk } = BRUCE_BLOCK;
+  const { leg, inset, tusk } = block;
   return [
     { id: "measures.hips", value: sectionGirth(measures.hips) },
+    { id: "measures.seat", value: sectionGirth(measures.seat) },
     { id: "measures.upperLeg", value: measures.upperLeg },
     { id: "measures.waistToUpperLeg", value: measures.waistToUpperLeg },
     {
@@ -189,11 +208,23 @@ function figures(
       id: "gusset",
       value: { type: "product", values: ["measures.hips", cut.gusset] },
     },
+    // The tube goes round the hips and the seat below them, so the greater of both,
+    // the least of their negatives, sets its width.
+    {
+      id: "slimmest",
+      value: {
+        type: "least",
+        values: [
+          { type: "product", values: [-1, "measures.hips"] },
+          { type: "product", values: [-1, "measures.seat"] },
+        ],
+      },
+    },
     // The girths the pieces share out.
-    { id: "girth", value: { type: "product", values: ["measures.hips", cut.hips] } },
+    { id: "girth", value: { type: "product", values: [-1, "slimmest", cut.hips] } },
     { id: "thigh", value: { type: "product", values: ["measures.upperLeg", cut.leg] } },
     { id: "legBack", value: { type: "product", values: ["thigh", leg.back] } },
-    { id: "legSide", value: { type: "product", values: ["thigh", leg.side] } },
+    { id: "legSide", value: { type: "product", values: ["thigh", 1 - leg.inset - leg.back] } },
     {
       id: "tipMost",
       value: { type: "product", values: ["gusset", 1 + cut.hips / 2] },
@@ -208,22 +239,24 @@ function figures(
 function pieces(
   params: Underwear.IParams,
   cut: Underwear.IBoxerBriefsCut,
+  block: Underwear.IBoxerBriefsBlock,
   side: "left" | "right",
 ): Piece[] {
   const { segments, allowance } = params;
-  const { lift, curve, hips, leg, inset } = BRUCE_BLOCK;
+  const { lift, curve, hips, leg, inset } = block;
   const { rise } = cut;
   const out: 1 | -1 = side === "left" ? 1 : -1;
   const isLeft: boolean = side === "left";
   // Shares of the figures. Half of a piece that lies across the centre line.
   const front: number = hips.front / 2;
   const back: number = hips.back / 2;
-  // `front.mjs` 45-46: the split stands below the top by the inset's rest of the
+  // Each side takes half of what the front and the back leave of the hips.
+  const flank: number = (1 - (hips.front + hips.back)) / 2;
+  // The split stands below the top by the inset's rest of the
   // whole height, and the front flares over that rest.
   const split: Coordinate = of({ height: rise - (1 + rise) * (1 - inset) });
   const flare: number = (1 + rise) * (1 - inset) * cut.flare;
-  // `front.mjs` 53-57.
-  const tusk: number = cut.hips * BRUCE_BLOCK.tusk;
+  const tusk: number = cut.hips * block.tusk;
   const halfGusset: Coordinate = of({ gusset: cut.hips / 2 });
   const long: Coordinate = of({ height: 1 + rise });
   const top: Coordinate = of({ height: rise });
@@ -250,7 +283,6 @@ function pieces(
         turn: { y: 180 },
       },
       points: [
-        // `back.mjs` 33-40.
         {
           type: "shift",
           id: "leg",
@@ -258,7 +290,6 @@ function pieces(
           degrees: of({ "back.turn": 1 }, -90),
           length: long,
         },
-        // `back.mjs` 54-57.
         {
           type: "point",
           id: "side",
@@ -266,7 +297,6 @@ function pieces(
           y: lifted(lift.side),
         },
       ],
-      // `back.mjs` 59-67.
       runs: [
         {
           id: "crotch",
@@ -299,7 +329,7 @@ function pieces(
       mirror: isLeft,
       // Flat beside the front, its front edge inward.
       placement: {
-        pivot: { x: of({ girth: hips.side }), y: 0 },
+        pivot: { x: of({ girth: flank }), y: 0 },
         translation: {
           x: of(
             { girth: out * front, height: out * flare },
@@ -310,7 +340,6 @@ function pieces(
         },
       },
       points: [
-        // `side.mjs` 35-43.
         {
           type: "shift",
           id: "leg",
@@ -319,13 +348,12 @@ function pieces(
           length: long,
         },
       ],
-      // `side.mjs` 55-65.
       runs: [
         { ...hem, from: "leg" },
-        { id: "front", from: { x: of({ girth: hips.side }), y: foot }, allowance },
+        { id: "front", from: { x: of({ girth: flank }), y: foot }, allowance },
         {
           ...waist,
-          from: { x: of({ girth: hips.side }), y: lifted(lift.front) },
+          from: { x: of({ girth: flank }), y: lifted(lift.front) },
         },
         { id: "back", from: { x: 0, y: lifted(lift.side) }, allowance },
       ],
@@ -341,7 +369,6 @@ function pieces(
           z: GARMENT_STAND.bottoms.front,
         },
       },
-      // `front.mjs` 167-175, its raised side from 139-143.
       runs: [
         { id: "tusk", from: { x: 0, y: raised }, allowance },
         {
@@ -389,7 +416,6 @@ function pieces(
         },
       },
       points: [
-        // `inset.mjs` 23-33.
         {
           type: "toward",
           id: "tip",
@@ -415,7 +441,6 @@ function pieces(
           degrees: -90,
         },
       ],
-      // `inset.mjs` 41-49.
       runs: [
         { ...hem, from: { x: 0, y: foot } },
         { id: "gusset", from: { x: of({ thigh: leg.inset }), y: foot }, allowance },

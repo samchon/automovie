@@ -1,9 +1,15 @@
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
-/** Public operations for Auto Movie Archetype Traffic Cone. */
+/** Declares a hollow traffic cone on its square foot. */
 export namespace AutoMovieArchetypeTrafficCone {
   /**
    * A hollow traffic cone with its top grasp and square base on the pavement.
@@ -35,7 +41,7 @@ export namespace AutoMovieArchetypeTrafficCone {
    * - `cone 18 in`: the 18 in cone.
    * - `cone 28 in`: the 28 in cone.
    */
-  export type Model = "cone 18 in" | "cone 28 in";
+  export type Model = keyof typeof STREET_FIXTURE_MODELS.trafficCone;
 
   /**
    * The affordance id `top`: the cone's tip at its `height`, a handle one hand
@@ -45,7 +51,10 @@ export namespace AutoMovieArchetypeTrafficCone {
    */
   export type Affordance = "top";
 
-  /** A white collar round the cone. */
+  /** The parts whose color an author may choose: the shell, its collars and its foot plate. */
+  export type Colored = "cone" | "collar" | "base";
+
+  /** A collar round the cone. */
   export interface ICollar {
     /** Its upper edge below the cone's tip, along the axis, metres. */
     below: number;
@@ -93,10 +102,10 @@ export namespace AutoMovieArchetypeTrafficCone {
 
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
-   * height class. A cone whose `wall` is absent is an authored 4 mm thick.
+   * height class. A cone whose `wall` is absent is an estimated 4 mm thick.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Plate thickness in metres. */
     baseHeight: number;
     /**
@@ -107,8 +116,8 @@ export namespace AutoMovieArchetypeTrafficCone {
     foot?: number;
     tip?: number;
     /**
-     * The white collars from the tip down, apart or touching; `NIGHT_COLLARS`
-     * are the manual's, an empty list leaves the cone orange. Absent, one collar
+     * The collars from the tip down, apart or touching; `NIGHT_COLLARS`
+     * are the manual's, an empty list leaves the cone plain. Absent, one collar
      * covers the middle third of the cone, an authored look.
      */
     collars?: readonly ICollar[];
@@ -120,7 +129,15 @@ export namespace AutoMovieArchetypeTrafficCone {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The road-class model, drawn from the seed when omitted. */
     model?: Model;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(STREET_FIXTURE_MODELS.trafficCone),
+  } as const;
 }

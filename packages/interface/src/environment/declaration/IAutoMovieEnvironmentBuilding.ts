@@ -4,10 +4,11 @@ import type { IAutoMovieEnvironmentRoof } from "./IAutoMovieEnvironmentRoof";
 import type { IAutoMovieEnvironmentStair } from "./IAutoMovieEnvironmentStair";
 
 /**
- * A building of storeys. Its frame must stand upright.
+ * A building of storeys. It stands as its place stands: a deckhouse leans with its
+ * ship, and its rooms, floors and stairs with it.
  *
  * The author states rooms. The compiler finds the walls they share, joins and
- * cuts them, and lays the slabs. It publishes these anchors, each with `+Y` up:
+ * cuts them, and lays the slabs. It publishes these anchors, each with `+Y` the building's own:
  *
  * - `<level>/<room>`: the middle of the rectangle about the room's outline, on the
  *   floor, with the building's axes.
@@ -41,7 +42,8 @@ export interface IAutoMovieEnvironmentBuilding {
 
   /**
    * Thickness of every floor slab and of every ceiling slab, metres. Each storey
-   * has both, so equal storeys are equal whatever lies above or below them.
+   * has both, unless it is open above, so equal storeys are equal whatever lies above
+   * or below them.
    *
    * @exclusiveMinimum 0
    */
@@ -60,7 +62,7 @@ export interface IAutoMovieEnvironmentBuilding {
   stairs?: readonly IAutoMovieEnvironmentStair[];
 
   /**
-   * Roofs over the ceiling slabs, which stay. A storey of a building that has some
+   * Roofs over the ceiling slabs, which stay, or over an open storey. A storey of a building that has some
    * is not called `roofs`.
    */
   roofs?: readonly IAutoMovieEnvironmentRoof[];

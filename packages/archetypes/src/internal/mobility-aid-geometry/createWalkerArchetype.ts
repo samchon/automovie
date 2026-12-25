@@ -6,30 +6,47 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { WALKER_FRAME_BUILD } from "./WALKER_FRAME_BUILD";
+import { WALKER_FRAME_COLORS } from "./WALKER_FRAME_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
-import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
 type Dimension = AutoMovieArchetypeWalker.Dimension;
 
 /** Each side of the frame, `sign` toward its `X`. */
 const SIDES = [
-  { side: "left", grip: "leftGrip", back: "legBackLeft", front: "legFrontLeft", sign: 1 },
-  { side: "right", grip: "rightGrip", back: "legBackRight", front: "legFrontRight", sign: -1 },
+  {
+    side: "left",
+    grip: "leftGrip",
+    back: "legBackLeft",
+    front: "legFrontLeft",
+    sign: 1,
+  },
+  {
+    side: "right",
+    grip: "rightGrip",
+    back: "legBackRight",
+    front: "legFrontRight",
+    sign: -1,
+  },
 ] as const;
 
 /**
  * A four-legged walking frame with a hand grip along each side and a bar across
  * its front, open toward the user at `-Z`. It rolls on two front wheels, and
- * each side folds in about its front leg.
+ * each side folds in about its front leg. A side that stands open is locked until
+ * its button is pressed.
  */
 export function createWalkerArchetype(
   params: AutoMovieArchetypeWalker.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWalker.Affordance, Dimension> {
-  const { fold } = { ...WALKER_FRAME_BUILD, ...params.build };
+  const { fold, grip: thick } = { ...WALKER_FRAME_BUILD, ...params.build };
+  const colors = { ...WALKER_FRAME_COLORS, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const wheelWidth = quantity<Dimension>("wheelWidth");
@@ -38,14 +55,23 @@ export function createWalkerArchetype(
   const x = scaled<Dimension>(0.5, difference(quantity("width"), diameter));
   const frontZ = difference<Dimension>(scaled(0.5, depth), wheel);
   const backZ = scaled<Dimension>(-0.5, difference(depth, diameter));
-  const top = difference<Dimension>(quantity("height"), radius);
-  const upright = (id: string, sign: number, foot: typeof wheel | 0, z: typeof frontZ | typeof backZ) =>
+  // A grip's top stands at the handle height.
+  const top = difference<Dimension>(
+    quantity("height"),
+    scaled(thick / 2, diameter),
+  );
+  const upright = (
+    id: string,
+    sign: number,
+    foot: typeof wheel | 0,
+    z: typeof frontZ | typeof backZ,
+  ) =>
     rodPart<Dimension>(
       id,
       radius,
       { x: scaled(sign, x), y: foot, z },
       { x: scaled(sign, x), y: top, z },
-      mobilityAidConstructionMetal,
+      colors.frame,
       false,
     );
   return {
@@ -77,15 +103,15 @@ export function createWalkerArchetype(
           id: grip,
           shape: {
             type: "strut" as const,
-            radius,
+            radius: scaled<Dimension>(thick / 2, diameter),
             from: { part: back, align: { y: "max" as const } },
             to: { part: front, align: { y: "max" as const } },
           },
-          color: "#2c2f33",
+          color: colors.grips,
         },
         {
           id: `${front}Wheel`,
-          color: "#27272a",
+          color: colors.wheels,
           shape: {
             type: "strut" as const,
             radius: wheel,
@@ -112,7 +138,14 @@ export function createWalkerArchetype(
           from: { part: "legFrontRight", align: { y: "max" } },
           to: { part: "legFrontLeft", align: { y: "max" } },
         },
-        color: mobilityAidConstructionMetal,
+        color: colors.frame,
+      },
+    ],
+    // The bars meet in the axes of the legs that they join.
+    fits: [
+      {
+        parts: [...SIDES.flatMap(({ grip, back, front }) => [grip, back, front]), "front"],
+        depth: scaled<Dimension>(Math.max(thick, 1) / 2, diameter),
       },
     ],
     joints: SIDES.flatMap(({ side, grip, back, front, sign }) => [
@@ -130,7 +163,8 @@ export function createWalkerArchetype(
       },
       {
         id: `${side}WheelSpin` as const,
-        kind: "crank" as const,
+        kind: "hinge" as const,
+        endless: true as const,
         at: {
           part: `${front}Wheel`,
           align: { y: "center" as const },
@@ -146,7 +180,6 @@ export function createWalkerArchetype(
     sites: touching([
       ...SIDES.map(({ side, grip }) => ({
         id: grip,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: grip,
@@ -154,16 +187,25 @@ export function createWalkerArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         rides: `${side}Fold` as const,
-        grip: "power" as const,
-        aperture: diameter,
+        aperture: scaled<Dimension>(thick, diameter),
         length: difference<Dimension>(frontZ, backZ),
       })),
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
+    rig: {
+      channels: SIDES.map(({ side }) => releaseChannel(`${side}Release`)),
+      couplings: SIDES.map(({ side }) =>
+        shutUntilAny<Dimension>(`${side}Fold`, [{ by: `${side}Release` }]),
+      ),
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ["leftFold", "rightFold"],
+        ["leftWheelSpin", "rightWheelSpin"],
+      ]),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

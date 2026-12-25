@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { humanCanonicalBindOf } from "./humanCanonicalBindOf";
@@ -12,7 +15,16 @@ export function humanCanonicalJointsOf(
   parameters: IAutoMovieHumanParameters,
 ): Readonly<Record<string, AutoMovieVector3Tuple>> {
   const { bones } = humanCanonicalBindOf({
-    ...parameters, body: { ...parameters.body, anatomy: AutoMovieHumanBodyAnatomy.resolve(parameters) },
+    ...parameters,
+    body: {
+      ...parameters.body,
+      anatomy: AutoMovieHumanBodyAnatomy.resolve(parameters),
+    },
   });
-  return Object.fromEntries(bones.map(({ bone, position: [forward, up, left] }) => [bone, [left, up, forward]]));
+  return Object.fromEntries(
+    bones.map(({ bone, position: [forward, up, left] }) => [
+      bone,
+      [left, up, forward],
+    ]),
+  );
 }

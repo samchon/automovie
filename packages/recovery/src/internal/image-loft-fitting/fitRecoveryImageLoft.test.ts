@@ -22,18 +22,22 @@ describe("fitRecoveryImageLoft", (): void => {
     minimumSplineRatio: 0.01,
   };
 
-  test("refuses invalid shared counts, residual and rank limits", (): void => {
-    for (const key of ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"] as const)
-      assertRefusal(fitRecoveryImageLoft(measuredSections(), { ...ellipse, [key]: 0 }), /invalid-image-fit:/u, key);
-  });
-
-  test("refuses an elliptic fit with a zero or unit direction threshold", (): void => {
-    for (const minimumDirectionRatio of [0, 1])
-      assertRefusal(
-        fitRecoveryImageLoft(measuredSections(), { ...ellipse, minimumDirectionRatio }),
-        /invalid-image-fit:/u,
-        String(minimumDirectionRatio),
-      );
+  test("fits with an assumed count, residual or threshold where the stated one has no meaning", (): void => {
+    const { value } = fitRecoveryImageLoft(measuredSections(), ellipse);
+    for (const [key, stated] of [
+      ["maxViews", 0],
+      ["maxRows", 0],
+      ["maxSpans", 0],
+      ["maximumResidualPx", 0],
+      ["minimumSplineRatio", 0],
+      ["minimumDirectionRatio", 0],
+      ["minimumDirectionRatio", 1],
+    ] as const) {
+      const result = fitRecoveryImageLoft(measuredSections(), { ...ellipse, [key]: stated });
+      assert.ok(!result.success && result.type === "partial", key);
+      assert.deepEqual(result.errors.map(({ path }) => path), [`$input.policy.${key}`]);
+      assert.deepEqual(result.value, value, key);
+    }
   });
 
   test("fits two views without a check of the family and refuses one view or more than the budget", (): void => {
@@ -202,7 +206,6 @@ describe("fitRecoveryImageLoft", (): void => {
     return {
       objectId: "four-constant-support-rows",
       frame: "registered-millimetres",
-      method: "fixed-background-channel-distance-v1",
       views: [0, Math.PI / 4, Math.PI / 2].map(
         (azimuthRadians: number, index: number): IAutoMovieRecoveryImageObservation["views"][number] => ({
           id: "section-view-" + index,

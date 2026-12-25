@@ -1,5 +1,3 @@
-
-import { SOLID_INTERSECTION_CLOSING_STEPS } from "../../internal/solid-trace/SOLID_INTERSECTION_CLOSING_STEPS";
 import { SOLID_INTERSECTION_WALK_POINTS } from "../../internal/solid-trace/SOLID_INTERSECTION_WALK_POINTS";
 import { SOLID_INTERSECTION_WALK_STEPS } from "../../internal/solid-trace/SOLID_INTERSECTION_WALK_STEPS";
 import { solidIntersectionTrace } from "../../internal/solid-trace/solidIntersectionTrace";
@@ -88,12 +86,4 @@ export namespace AutoMovieGeometrySolidIntersection {
 
   /** Resampled points of the arclength spline per traced point. */
   export const WALK_POINTS: number = SOLID_INTERSECTION_WALK_POINTS;
-
-  /**
-   * The former closing secant walk's trial limit, kept for compatibility.
-   *
-   * @deprecated No replacement: `trace` now closes a loop within its walk
-   *   steps, and this value no longer changes its result.
-   */
-  export const CLOSING_STEPS: number = SOLID_INTERSECTION_CLOSING_STEPS;
 }

@@ -1,5 +1,12 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { BOOK_COLORS } from "../../../internal/handheld-accessories/BOOK_COLORS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
 
 /** Constructs a closed book with independently moving cover and leaf. */
@@ -46,18 +53,26 @@ export namespace AutoMovieArchetypeBook {
    */
   export type Dimension = "length" | "mass" | "thickness" | "width" | "leaf";
 
+  /** What of a book has a colour of its own. */
+  export type Colored = keyof typeof BOOK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOOK_COLORS;
 
   /** Measurements for one physical specimen. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** The thickness of one cover, metres; a paperback's 0.3 mm when absent. */
     cover?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**
-   * Reference paperback specimen for gallery display and callers without a
+   * Reference paperback specimen for callers without a
    * measured book: 133 by 206 mm closed footprint, 24 mm thickness, 0.1 mm
    * turning leaf and 0.25 kg mass. Pass all five dimensions explicitly to
    * `create`; they remain required inputs, not defaults.
@@ -69,4 +84,8 @@ export namespace AutoMovieArchetypeBook {
     leaf: 0.0001,
     mass: 0.25,
   };
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
 }

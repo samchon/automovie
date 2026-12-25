@@ -1,11 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointAxes,
   IAutoMovieModel,
-  IAutoMovieMotionSample,
-  IAutoMoviePose,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
+  IAutoMovieRigPose,
   IAutoMovieWind,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -18,18 +13,14 @@ import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderMotionPlayer } from "../../scene/mesh/IAutoMovieRenderMotionPlayer";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
-import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
-import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import type { IModelTemplate } from "./IModelTemplate";
 import type { IMountedModel } from "./IMountedModel";
 import type { IOwnedResource } from "./IOwnedResource";
@@ -86,17 +77,21 @@ export function prepareSceneModel(
     },
     get morphUploadStats(): IAutoMovieRenderMorphUploadStats {
       return measureMorphUploadStats(
-        template.parts.flatMap((part): THREE.BufferGeometry[] =>
-          part.geometry === null
-            ? []
-            : [part.geometry, ...part.regions.map((region) => region.geometry)],
-        ),
+        [
+          ...new Set(
+            template.parts.flatMap((part): THREE.BufferGeometry[] =>
+              part.geometry === null
+                ? []
+                : [
+                    part.geometry,
+                    ...part.regions.map((region) => region.geometry),
+                  ],
+            ),
+          ),
+        ],
       );
     },
-    instantiate(
-      jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-      restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-    ): IAutoMovieRenderModelInstance {
+    instantiate(): IAutoMovieRenderModelInstance {
       if (disposed)
         throw new Error(
           `IAutoMovieRenderPreparedModel "${model.id}" has been disposed`,
@@ -107,8 +102,6 @@ export function prepareSceneModel(
       const {
         built,
         bones,
-        skeletonHelpers,
-        rollHelpers,
         skeletons,
         shapeParts,
       }: IMountedModel = constructOwnedSceneResources((own): IMountedModel => {
@@ -131,11 +124,6 @@ export function prepareSceneModel(
       // The pose writer moves the bones, and any writer the joint parts.
       freezeStaticSceneTransforms(group, [
         ...bones.values(),
-        ...[...skeletonHelpers.values()].flatMap((frame): THREE.Object3D[] => [
-          frame,
-          readHelperSkinBone(frame) ?? frame,
-        ]),
-        ...rollHelpers.map(({ bone }): THREE.Object3D => bone),
         ...template.parts.flatMap((part): THREE.Object3D[] =>
           part.geometry === null
             ? []
@@ -147,43 +135,19 @@ export function prepareSceneModel(
       ]);
 
       const rest: ReturnType<typeof prepareModelRest> = prepareModelRest(built);
-      /** The skeleton with the rests of the shape that is drawn now. */
-      let skeleton: IAutoMovieSkeleton | null = model.skeleton;
-      const poseWriter: IRebindableApplyPose | null =
-        model.skeleton === null
-          ? null
-          : prepareRebindableApplyPose(
-              built,
-              model.skeleton,
-              jointAxes,
-              restFrames,
-              {
-                ...(built.expressionJoints && { expressionJoints: built.expressionJoints }),
-                ...(built.visemeJoints && { visemeJoints: built.visemeJoints }),
-                ...(built.lookAt && { lookAt: built.lookAt }),
-                ...(built.facialChannels && { facialChannels: built.facialChannels }),
-                visemeTargets: built.visemeTargets === true,
-              },
-            );
-      const shapeRig: IPreparedShapeRig | null =
-        model.skeleton === null
-          ? null
-          : {
-              skeleton: model.skeleton,
-              bones,
-              frames: skeletonHelpers,
-              rollHelpers,
-              skeletons,
-              rebind: (
-                patched: IAutoMovieSkeleton,
-                nextRestFrames?: Readonly<
-                  Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
-                >,
-              ): void => {
-                skeleton = patched;
-                poseWriter!.rebind(patched, nextRestFrames);
-              },
-            };
+      /** A model that only a staging moves needs none. */
+      let poseWriter: IRebindableApplyPose | null = null;
+      const shapeRig: IPreparedShapeRig | null = model.rig
+        ? {
+            rig: model.rig,
+            bones,
+            skeletons,
+            rebind: (rig): void => {
+              built.rig = rig;
+              poseWriter?.rebind(rig);
+            },
+          }
+        : null;
       let shapeRevision: number = 0;
       const shapeFn: (shape: IAutoMovieRenderShapeUpdate) => void =
         prepareApplyShape(
@@ -201,8 +165,6 @@ export function prepareSceneModel(
 
       let instanceDisposed: boolean = false;
       const ownedLeaves: Set<IAutoMovieRenderLeavesObject> = new Set();
-      /** What stops each motion that is still being prepared. */
-      const preparing: Set<() => void> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
           if (instanceDisposed)
@@ -223,53 +185,21 @@ export function prepareSceneModel(
           return shapeRevision;
         },
         applyPose(
-          pose: IAutoMoviePose,
+          pose: IAutoMovieRigPose,
           onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
-        ): AutoMovieHumanoidBone[] {
+        ): ReturnType<IAutoMovieRenderModelInstance["applyPose"]> {
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
-          if (poseWriter === null)
+          if (built.rig === undefined)
             throw new Error(
-              `model "${model.id}" has no skeleton to apply a pose to`,
+              `model "${model.id}" has no rig to apply a pose to`,
             );
-          return poseWriter.apply(pose, onContact);
-        },
-        applySample(sample: IAutoMovieMotionSample): void {
-          if (instanceDisposed)
-            throw new Error("IAutoMovieRenderModelInstance has been disposed");
-          if (poseWriter === null)
-            throw new Error(
-              `model "${model.id}" has no skeleton to apply a sample to`,
-            );
-          poseWriter.play(sample);
-        },
-        prepareMotion(
-          motion: IAutoMovieRenderModelMotion,
-          workers?: IAutoMovieRenderSkinWorkers,
-        ): IAutoMovieRenderMotionPlayer {
-          if (instanceDisposed)
-            throw new Error("IAutoMovieRenderModelInstance has been disposed");
-          if (poseWriter === null)
-            throw new Error(
-              `model "${model.id}" has no skeleton to prepare a motion for`,
-            );
-          const prepared: ReturnType<typeof poseWriter.prepare> =
-            poseWriter.prepare(motion, workers);
-          const solved: number = shapeRevision;
-          preparing.add(prepared.stop);
-          return Object.assign(
-            (sample: IAutoMovieMotionSample, second: number): void => {
-              if (instanceDisposed || shapeRevision !== solved)
-                instance.applySample(sample);
-              else prepared.play(sample, second);
-            },
-            {
-              done: prepared.done.finally((): void => {
-                preparing.delete(prepared.stop);
-              }),
-              ready: prepared.ready,
-            },
+          poseWriter ??= prepareRebindableApplyPose(
+            built,
+            built.rig,
+            (resource): void => void owned.push(resource),
           );
+          return poseWriter.apply(pose, onContact);
         },
         bindBody(body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding {
           if (instanceDisposed)
@@ -285,7 +215,7 @@ export function prepareSceneModel(
               });
           }
           clearDrawFaults(group, "rig-stale");
-          rest(skeleton);
+          rest();
           const { object, bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
             bindStagedBody(built, body, (resource): void => void owned.push(resource));
           return {
@@ -296,19 +226,15 @@ export function prepareSceneModel(
               admit();
               write(sample);
             },
-            prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
+            prepare: (motion): IAutoMovieRenderBodyPlayer => {
               admit();
-              const player: IAutoMovieRenderBodyPlayer = prepare(motion, workers);
+              const player: IAutoMovieRenderBodyPlayer = prepare(motion);
               const solved: number = shapeRevision;
-              preparing.add(player.stop);
               return {
                 ...player,
-                done: player.done.finally((): void => {
-                  preparing.delete(player.stop);
-                }),
                 write: (sample, second, side): void => {
                   admit();
-                  // Keys of another shape are not laid on this one.
+                  // Surfaces of another shape are not laid on this one.
                   if (shapeRevision !== solved) write(sample);
                   else player.write(sample, second, side);
                 },
@@ -344,7 +270,6 @@ export function prepareSceneModel(
         dispose(): void {
           if (instanceDisposed) return;
           instanceDisposed = true;
-          for (const stop of preparing) stop();
           for (const leaves of [...ownedLeaves]) leaves.dispose();
           liveInstances.delete(instance);
           group.removeFromParent();

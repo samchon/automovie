@@ -1,6 +1,6 @@
 import type { ICartCarriage } from "./ICartCarriage";
 
-/** Authored places of a carriage beyond its museum record. */
+/** Estimated places of a carriage beyond its museum record. */
 export const CART_CARRIAGE: Readonly<ICartCarriage> = {
   hubs: 0.25,
   swing: 90,

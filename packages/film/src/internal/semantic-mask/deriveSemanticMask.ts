@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieRenderSubject,
+  IAutoMovieRenderContent,
   IAutoMovieResult,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
@@ -16,7 +16,7 @@ import { collectSlotClaims } from "./collectSlotClaims";
 import { digestSemanticMask } from "./digestSemanticMask";
 
 export function deriveSemanticMask(
-  subject: IAutoMovieRenderSubject,
+  subject: IAutoMovieRenderContent,
 ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
   const claims: IClaim[] = collectClaims(subject);
   // Two claimants of one semantic id would take two colours under one name, and
@@ -45,10 +45,12 @@ export function deriveSemanticMask(
       };
     claimed.add(claim.id);
   }
-  const capacity = admitSemanticMaskCapacity(claims.length + [
-    ...(subject.instanceSets ?? []).map(({ count }): number => count),
-    ...(subject.formations ?? []).map(({ count, heroes }): number => count - heroes.length),
-  ].reduce((sum, members): number => sum + members, 0));
+  const capacity = admitSemanticMaskCapacity(
+    (subject.populations ?? []).reduce(
+      (sum, { count, heroes }): number => sum + count - heroes.length,
+      claims.length,
+    ),
+  );
   if (!capacity.success) return capacity;
   const entries: IAutoMovieSemanticMaskEntry[] = allocate([
     ...claims,

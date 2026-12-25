@@ -1,27 +1,26 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerModel as Model,
   IAutoMovieModelProducts,
   IAutoMovieResult,
+  IAutoMovieCompilerModel as Model,
 } from "@automovie/interface";
 
 import type { IHumanPlacedSite } from "./IHumanPlacedSite";
 import type { IHumanSites } from "./IHumanSites";
-import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import { humanFinding } from "./humanFinding";
 
-/** Measure sites of a body once, and read them on its placed bones afterwards. */
+/** Measure sites of a body once, and read them on its placed links afterwards. */
 export function prepareHumanSites(
-  names: readonly Model.IHumanoidSite["site"][],
-  measure: (name: Model.IHumanoidSite["site"]) =>
-    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IHumanoidSite | null>,
+  names: readonly Model.ISite["site"][],
+  measure: (name: Model.ISite["site"]) =>
+    IAutoMovieResult<IAutoMovieModelProducts.ISite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.ISite | null>,
 ): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, null> {
-  const sites: IAutoMovieModelProducts.IHumanoidSite[] = [];
+  const sites: IAutoMovieModelProducts.ISite[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const site of names) {
     const result = measure(site);
@@ -30,24 +29,33 @@ export function prepareHumanSites(
   }
   if (errors.length) return { success: false, value: null, errors };
   const frames = sites.map((site) => ({
-    bone: site.bone, index: Index[site.bone],
-    place: prepareResolveHumanoidSurfacePointNormal(site),
-    rotation: Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, site.normal, site.forward, 0),
+    site,
+    rotation: Rotation.aimPlane(
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      site.normal,
+      site.forward,
+      0,
+    ),
   }));
   return { success: true, value: {
     sites,
-    read(bones) {
+    read(frameOf) {
       const value: IHumanPlacedSite[] = [];
       const missing: IAutoMovieCompilerFinding[] = [];
-      for (const { bone, index, place, rotation } of frames) {
-        const carrier = bones[index];
-        if (carrier?.bone !== bone) {
-          missing.push({ ...humanFinding("human.prepareSites", "reference", ["bones", index],
-            "the resolved " + bone + " carrier", "The requested site has no carrier.", bone),
-            path: "$.bones[" + index + "]" });
+      for (const { site: { bone, point, normal }, rotation } of frames) {
+        const carrier = frameOf(bone);
+        if (carrier === undefined) {
+          missing.push({ ...humanFinding("human.prepareSites", "reference", [bone],
+            "the placed link " + bone, "The requested site has no carrier.", bone),
+            path: "$." + bone });
           continue;
         }
-        value.push({ ...place(carrier), rotation: Q.multiply(carrier.worldRotation, rotation) });
+        value.push({
+          point: V.add(carrier.position, Q.rotateVector(carrier.rotation, point)),
+          normal: Q.rotateVector(carrier.rotation, normal),
+          rotation: Q.multiply(carrier.rotation, rotation),
+        });
       }
       return missing.length ? { success: false, value: null, errors: missing } : { success: true, value };
     },

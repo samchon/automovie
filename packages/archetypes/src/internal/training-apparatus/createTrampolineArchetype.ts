@@ -1,13 +1,19 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
-import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 import { declareTrampoline } from "./declareTrampoline";
 
-/** Authored numbers of springs of a trampoline whose author counts none. */
-const AUTHORED_SPRINGS: AutoMovieArchetypeTrampoline.ISprings = { side: 24, end: 12 };
+/** Estimated springs of a trampoline whose author states none. */
+const AUTHORED_SPRINGS: Required<AutoMovieArchetypeTrampoline.ISprings> = {
+  side: 24,
+  end: 12,
+  radius: 0.006,
+};
 
 /** Declare a trampoline. */
 export function createTrampolineArchetype(
@@ -17,17 +23,50 @@ export function createTrampolineArchetype(
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
-  const { location, id, springs = AUTHORED_SPRINGS, ...fixed } = params;
-  return declareTrampoline(takeStatedSizes<AutoMovieArchetypeTrampoline.Dimension>({
-    family: "trampoline",
-    units: TRAMPOLINE_UNITS,
-    seed,
-    fixed,
-    limits: {
-      railRadius: { required: true, minimum: 0, maximum: TRAMPOLINE_MARGIN / 2, open: "both", unit: "m", source: "Rail diameter inside the 385 mm frame margin." },
-      bedThickness: { required: true, minimum: 0, maximum: "height", open: "both", unit: "m", source: "Measured thickness of the suspended bed." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed installed apparatus." },
+  const { location, id, colors, springs, cloth, ...fixed } = params;
+  return declareTrampoline(
+    {
+      family: "trampoline",
+      units: TRAMPOLINE_UNITS,
+      seed,
+      fixed,
+      limits: {
+        railRadius: {
+          required: true,
+          minimum: 0,
+          maximum: "margin",
+          open: "both",
+          unit: "m",
+          source: "The frame's round rails have a thickness.",
+        },
+        bedThickness: {
+          required: true,
+          minimum: 0,
+          maximum: "height",
+          open: "both",
+          unit: "m",
+          source: "The bed hangs clear of the floor.",
+        },
+        mass: authoredLimit("kg", "The trampoline has a weight."),
+        dip: authoredLimit("m", "The bed goes down under a jumper."),
+      },
+      bands: TRAMPOLINE_BANDS,
+      laws: {
+        dip: difference(quantity<AutoMovieArchetypeTrampoline.Dimension>("height"), quantity("bedThickness")),
+      },
+      constraints: [
+        {
+          terms: { margin: 1, railRadius: -2 },
+          minimum: 0,
+          reason: "The rail is thinner than the frame's margin round the bed.",
+        },
+        {
+          terms: { dip: 1, bedThickness: 1, height: -1 },
+          maximum: 0,
+          reason: "The bed goes no lower than the floor.",
+        },
+      ],
     },
-    bands: TRAMPOLINE_BANDS,
-  }), { location, id, springs });
+    { location, id, colors, springs: { ...AUTHORED_SPRINGS, ...springs }, cloth },
+  );
 }

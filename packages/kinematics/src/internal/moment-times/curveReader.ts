@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedDuration, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import type { ICurveWish } from "./ICurveWish";
@@ -19,12 +22,20 @@ export function curveReader(
   { seconds: known, now, wishes }: IMomentPlan,
   seconds: Float64Array,
 ): (wish: ICurveWish, second: number) => number | null {
-  const end: number = seconds.reduce((last: number, second: number): number => (second > last ? second : last), 0);
+  const end: number = seconds.reduce(
+    (last: number, second: number): number => (second > last ? second : last),
+    0,
+  );
   const written: Map<IAutoMovieResolvedDuration.ICurve, IAutoMovieStagedCurve | null> = new Map();
   const value: Float64Array = new Float64Array(1);
-  return ({ index, from, curve }: ICurveWish, second: number): number | null => {
+  return (
+    { index, from, curve }: ICurveWish,
+    second: number,
+  ): number | null => {
     const begun: number | null = known[from];
-    if (now !== null && begun !== null && begun < now) return wishes.get(index) ?? null;
+    if (now !== null && begun !== null && begun < now)
+      return wishes.get(index) ??
+      null;
     let keyed: IAutoMovieStagedCurve | null | undefined = written.get(curve);
     if (keyed === undefined) {
       keyed = AutoMovieKinematicsNumberWriting.write({
@@ -33,7 +44,12 @@ export function curveReader(
       written.set(curve, keyed);
     }
     if (keyed === null) return null;
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(keyed, second, "right", value);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      keyed,
+      second,
+      "right",
+      value,
+    );
     return value[0];
   };
 }

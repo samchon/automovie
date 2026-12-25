@@ -1,57 +1,79 @@
 import {
   AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSection,
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
+import type { IHumanSkinPlane } from "./IHumanSkinPlane";
 import { garmentLeftAxis } from "./garmentLeftAxis";
 import { garmentWearerRows } from "./garmentWearerRows";
 import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
+import { refuseGarmentWearer } from "./refuseGarmentWearer";
 
-const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
-
-/** Own one pose's physical rows and its selected triangles. */
+/**
+ * Own one pose's physical rows and its selected triangles. A cut stands across
+ * the segment whose joint is nearest to its centre.
+ */
 export function prepareGarmentSection(
   wearer: IAutoMovieGarmentWearer,
-  segment: "pelvis" | "thorax" = "pelvis",
 ): Reader {
   const { indices, accepts } = wearer;
   if (indices.length % 3 || wearer.positions.length % 3)
     return (center) => refuseGarmentWearer("center", center, "Invalid measurement frame or triangle layout.");
-  const orientation = wearer.orientation?.[segment];
-  let left: IAutoMovieVector3;
-  let up: IAutoMovieVector3;
-  let front: IAutoMovieVector3;
-  if (orientation) {
-    if (!(Math.abs(Q.dot(orientation, orientation) - 1) <=
-      16 * Number.EPSILON)) {
-      const invalid = { ...orientation };
+  const joints: IAutoMovieGarmentWearer["joints"] = structuredClone(wearer.joints);
+  const pairs: IAutoMovieGarmentWearer["pairs"] = structuredClone(wearer.pairs);
+  const segments: ISegment[] = [];
+  for (const [name, rotation] of Object.entries(wearer.orientation ?? {})) {
+    if (!rotation) continue;
+    if (!(Math.abs(Q.dot(rotation, rotation) - 1) <= 16 * Number.EPSILON)) {
+      const invalid = { ...rotation };
       return () => refuseGarmentWearer(
-        "orientation",
+        `orientation.${name}`,
         { ...invalid },
         "Expected a unit segment rotation.",
       );
     }
-    left = Q.rotateVector(orientation, { x: 0, y: 0, z: -1 });
-    up = Q.rotateVector(orientation, { x: 0, y: 1, z: 0 });
-    front = Q.rotateVector(orientation, { x: 1, y: 0, z: 0 });
-  } else {
-    const axis = garmentLeftAxis(wearer.joints, segment);
-    if (!axis.success) {
-      const failure = structuredClone(axis);
-      return () => structuredClone(failure);
+    segments.push({
+      joint: joints[name],
+      frame: turn(rotation),
+    });
+  }
+  /** The axes of a cut at a centre. */
+  function frameAt(
+    center: IAutoMovieVector3,
+  ): IAutoMovieResult<IHumanSkinPlane, IAutoMovieGeometryError, null> {
+    let found: ISegment | undefined;
+    let least: number = Infinity;
+    for (const segment of segments) {
+      const far: number = segment.joint
+        ? V.distance(segment.joint, center)
+        : Infinity;
+      if (found && far >= least) continue;
+      found = segment;
+      least = far;
     }
-    left = axis.value;
-    up = { x: 0, y: 1, z: 0 };
-    front = { x: -left.z, y: 0, z: left.x };
+    if (found) return { success: true, value: found.frame };
+    const axis = garmentLeftAxis({ joints, ...(pairs && { pairs }) }, center);
+    if (!axis.success) return axis;
+    const left: IAutoMovieVector3 = axis.value;
+    return {
+      success: true,
+      value: {
+        left,
+        up: { x: 0, y: 1, z: 0 },
+        front: { x: -left.z, y: 0, z: left.x },
+      },
+    };
   }
   const positions = Float64Array.from(wearer.positions);
   const count: number = positions.length / 3;
@@ -83,25 +105,34 @@ export function prepareGarmentSection(
     if (!keep) continue;
     length += 3;
   }
-  const ranges = prepareGarmentSectionRanges(
-    positions,
-    selected.subarray(0, length),
-    up,
-  );
-  return (center) => cut(positions, ranges(center), center, up, left, front);
+  // Every cut across one segment reads the same index of the skin's heights.
+  const ranges = new Map<string, ReturnType<typeof prepareGarmentSectionRanges>>();
+  return (center) => {
+    const frame = frameAt(center);
+    if (!frame.success) return frame;
+    const { up, left, front } = frame.value;
+    const key: string = `${up.x},${up.y},${up.z}`;
+    let read = ranges.get(key);
+    if (!read) {
+      read = prepareGarmentSectionRanges(positions, selected.subarray(0, length), up);
+      ranges.set(key, read);
+    }
+    return cut(positions, read(center), center, up, left, front);
+  };
 }
 
-function refuseGarmentWearer(
-  path: string,
-  value: unknown,
-  reason: string,
-): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-  return refuseGeometry("measurement", reason, {
-    path,
-    value,
-    expected: "A single indexed wearer generation with an identifiable torso section.",
-    fix: "Check the skin generation, pose revision, selected region and measurement level.",
-  });
+interface ISegment {
+  readonly joint: IAutoMovieVector3 | undefined;
+  readonly frame: IHumanSkinPlane;
+}
+
+/** The native axes of the skin, turned. */
+function turn(rotation: IAutoMovieQuaternion): IHumanSkinPlane {
+  return {
+    left: Q.rotateVector(rotation, HUMAN_SKIN_PLANE.left),
+    up: Q.rotateVector(rotation, HUMAN_SKIN_PLANE.up),
+    front: Q.rotateVector(rotation, HUMAN_SKIN_PLANE.front),
+  };
 }
 
 interface ISection extends IAutoMovieGarmentSection {
@@ -224,16 +255,17 @@ function cut(
     } while (!walked[current]);
     if (loop.length < 3 || !Planar.polygonIsSimple(loop))
       return refuseGarmentWearer("section", center, "A loop of the skin section crosses itself.");
-    if (Planar.pointInPolygon(origin, loop)) around.push({ loop, edges });
+    if (Planar.placeInRing(origin, loop, Planar.planarRounding(loop)) >= 0) around.push({ loop, edges });
   }
   if (around.length !== 1)
     return refuseGarmentWearer("section", center, "Expected one loop enclosing the anatomical centre.");
   const { loop, edges } = around[0]!;
   let area: number = 0;
   const arcs: number[] = [0,0,0,0];
+  const rounding: number = Planar.planarRounding(loop);
   for (const [i,p] of loop.entries()) {
     const q: IAutoMovieVector2 = loop[(i + 1) % loop.length]!;
-    if (Planar.pointOnSegment(origin, p, q))
+    if (Planar.pointOnSegment(origin, p, q, rounding))
       return refuseGarmentWearer("center", center, "Centre lies on the cut.");
     area += p.x * q.y - p.y * q.x;
     const dx: number = q.x - p.x;

@@ -3,8 +3,8 @@ import { cosineEase } from "./cosineEase";
 /**
  * C1 cosine ramp from `0` to `1` over `[rampStart, rampStart + rampWidth]`.
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
- * `gnm/prediction/fitter/math.py:295-315`.
+ * @reference [GNM](https://github.com/google/GNM): the ramp,
+ * `gnm/prediction/fitter/math.py:295-315` at 786bc242b0c3 (Apache-2.0)
  */
 export function smoothRamp(
   value: number,

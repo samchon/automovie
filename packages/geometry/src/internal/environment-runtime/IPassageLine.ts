@@ -1,14 +1,16 @@
-/** A line across a leg of a passage, in the axes of the leg: +Z along it, +X to its right. */
-export interface IPassageLine {
-  /** Metres along the leg at which it meets the left border, at -X. */
-  readonly left: number;
+import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
 
-  /** Metres along the leg at which it meets the right border. A turn sets it aslant. */
-  readonly right: number;
+/** A line across a leg of a way, in the axes of the leg: +Z along it, +X to its right. */
+export interface IPassageLine {
+  /** Where it meets the left border, metres. */
+  readonly left: IAutoMovieEnvironmentPlanPoint;
+
+  /** Where it meets the right border, metres. A turn sets it aslant. */
+  readonly right: IAutoMovieEnvironmentPlanPoint;
 
   /** Half of the clear width there, metres. */
   readonly half: number;
 
-  /** Height above the first end of the passage, metres. */
+  /** Height above the first end of the way, metres. */
   readonly y: number;
 }

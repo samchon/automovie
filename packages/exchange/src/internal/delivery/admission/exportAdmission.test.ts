@@ -19,6 +19,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
+import { createSkinRig } from "../../test/export/createSkinRig";
 import { chooseImportedLevel } from "./chooseImportedLevel";
 
 type IGeneration = IAutoMovieExportSource.IGeneration;
@@ -42,7 +43,7 @@ const white: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
 
 function model(): IAutoMovieModel {
   return {
-    id: "__proto__", name: null, origin: "generated", skeleton: null, body: null, asset: null,
+    id: "__proto__", name: null, origin: "generated", body: null, asset: null,
     parts: ["a/b", "c"].map((id: string): IAutoMovieModel["parts"][number] => ({
       id, name: null, attachedBone: null, transform: null, material: id,
       geometry: {
@@ -226,7 +227,7 @@ describe("capture portable delivery", (): void => {
     tell({ ...sceneRequest, evaluation: { type: "snapshot", clip: "absent", seconds: 0 } }, input, "binding evaluation");
   });
 
-  test("pins a rational output clock, tells gaps, overlap and a late end, and refuses frames outside it", (): void => {
+  test("pins a rational output clock, keeps an overlap, tells gaps and a late end, and refuses frames outside it", (): void => {
     const frameRate: { numerator: number; denominator: number } = { numerator: 24000, denominator: 1001 };
     const production: IAutoMovieExportSource.IProduction = {
       id: "movie", frames: 7, frameRate,
@@ -236,10 +237,11 @@ describe("capture portable delivery", (): void => {
     const report: IAutoMovieExportReport = accept(range, input);
     frameRate.numerator = 24;
     assert.equal(report.capture?.production?.frameRate.numerator, 24000);
-    for (const start of [4, 6])
-      tell(range, { ...input, production: { ...production, segments: [
-        production.segments[0]!, { scene: "stage", start, end: 7 },
-      ] } }, "interval production.segments");
+    const second = (start: number): IGeneration => ({ ...input, production: { ...production, segments: [
+      production.segments[0]!, { scene: "stage", start, end: 7 },
+    ] } });
+    accept(range, second(4));
+    tell(range, second(6), "interval production.segments");
     tell(range, { ...input, production: { ...production, frames: 6 } }, "interval evaluation");
     const single: IGeneration = { ...input, production: {
       ...production, segments: [{ scene: "stage", start: 6, end: 7 }],
@@ -256,20 +258,14 @@ describe("capture portable delivery", (): void => {
     const node: IAutoMovieSceneDisplay["nodes"][number] = stage.nodes[0]!;
     stage.cameras[0]!.id = node.id;
     stage.lights[0]!.id = "close";
-    node.pose = { skeleton: "rig", root: null, joints: [] };
+    node.pose = { root: null, values: [] };
     node.motion = "move";
     const errors: readonly IAutoMovieExportError[] = tell(sceneRequest, input, "identity [\"scene\",\"stage\"]", "identity [\"scene\",\"stage\"]", "binding [\"scene\",\"stage\"].nodes");
     assert.equal(errors.filter((error: IAutoMovieExportError): boolean => error.kind === "identity").length, 2);
     stage.cameras[0]!.id = "wide";
     stage.lights[0]!.id = "sun";
     node.motion = null;
-    subject.skeleton = {
-      id: "rig", bones: [{ bone: "hips", parent: null, rest: node.transform, constraint: null }],
-    };
-    subject.skeleton.helpers = [{
-      bone: "tongueTip", parent: "hips", rest: node.transform,
-      constraint: { flexion: null, abduction: null, twist: null },
-    }];
+    subject.rig = createSkinRig([["hips", null, 0], ["tongueTip", "hips", 1]]);
     stage.nodes[1]!.id = "a/tongueTip";
     tell(sceneRequest, input, 'identity ["scene","stage"]');
     stage.nodes[1]!.id = "a/hips";
@@ -354,8 +350,7 @@ describe("capture portable delivery", (): void => {
     imported.origin = "imported";
     imported.asset = "object.glb";
     imported.imported = {
-      profile: "gltf-static-v1", humanoidBones: [],
-      lod: [{ level: "near", asset: imported.asset, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+      lod: [{ level: "near", asset: imported.asset, digest }],
       assets: [{ path: imported.asset, digest }],
     };
     const resource: IAutoMovieExportResource = {
@@ -369,7 +364,7 @@ describe("capture portable delivery", (): void => {
     const levels: IAutoMovieImportedModelLod[] = [["near", 9000], ["far", 300], ["card", undefined]].map(
       ([level, triangles]): IAutoMovieImportedModelLod => ({
         level: level as string, triangles: triangles as number | undefined, asset: level + ".glb",
-        digest: "sha256:" + "b".repeat(64), profile: "gltf-static-v1", humanoidBones: [],
+        digest: "sha256:" + "b".repeat(64),
       }),
     );
     const choose = (detail: IAutoMovieExportOptions.Detail): [string, boolean] => {
@@ -385,7 +380,7 @@ describe("capture portable delivery", (): void => {
     const [model] = input.models;
     Object.assign(model!, {
       origin: "imported", asset: "near.glb",
-      imported: { profile: "gltf-static-v1", humanoidBones: [], lod: levels, assets: [{ path: "near.glb", digest: levels[0]!.digest }] },
+      imported: { lod: levels, assets: [{ path: "near.glb", digest: levels[0]!.digest }] },
     });
     tell({ ...sceneRequest, detail: { type: "triangles", maximum: 1 } }, {
       ...input,
@@ -508,7 +503,7 @@ describe("capture portable delivery", (): void => {
 
   test("admits distinct spans of one prop binding and tells a frame that is not normalized", (): void => {
     const input: IGeneration = {
-      ...generation(), models: [], props: [{ node: "__proto__", model: model(), articulation: null }],
+      ...generation(), models: [], props: [{ node: "__proto__", model: model() }],
     };
     const request: IAutoMovieExportRequest = {
       ...sceneRequest, evaluation: { type: "clips", clips: [

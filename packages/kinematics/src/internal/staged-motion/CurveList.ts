@@ -25,16 +25,27 @@ export class CurveList {
     const { kind, width, coefficients } = curve;
     const times: Float64Array = this.share(curve.times);
     const last: number = coefficients.length - 4;
-    const alike: number[] = bucketOf(this.numbers, `${kind} ${times.length} ${times[0]!} ${coefficients[0]!} ${coefficients[1]!} ${coefficients[last]!} ${coefficients[last + 1]!}`);
-    const known: number | undefined = alike.find((one) => this.curves[one]!.times === times && equalNumbers(this.curves[one]!.coefficients, coefficients));
+    const alike: number[] = bucketOf(
+      this.numbers,
+      `${kind} ${times.length} ${times[0]!} ${coefficients[0]!} ${coefficients[1]!} ${coefficients[last]!} ${coefficients[last + 1]!}`,
+    );
+    const known: number | undefined = alike.find(
+      (one) => this.curves[one]!.times === times && equalNumbers(this.curves[one]!.coefficients, coefficients),
+    );
     if (known !== undefined) return known;
     alike.push(this.curves.length);
-    return this.curves.push(times === curve.times ? curve : { kind, width, times, coefficients }) - 1;
+    return this.curves.push(times === curve.times ? curve : { kind, width, times, coefficients }) -
+      1;
   }
 
   private share(times: Float64Array): Float64Array {
-    const alike: Float64Array[] = bucketOf(this.times, `${times.length} ${times[0]!} ${times[1]!} ${times[times.length - 1]!}`);
-    const known: Float64Array | undefined = alike.find((one) => equalNumbers(one, times));
+    const alike: Float64Array[] = bucketOf(
+      this.times,
+      `${times.length} ${times[0]!} ${times[1]!} ${times[times.length - 1]!}`,
+    );
+    const known: Float64Array | undefined = alike.find((one) =>
+      equalNumbers(one, times),
+    );
     if (known) return known;
     alike.push(times);
     return times;

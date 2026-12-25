@@ -6,7 +6,6 @@ import {
 } from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
-
 import type { ISoundMass } from "./ISoundMass";
 
 const add = AutoMovieGeometryVector3.add;

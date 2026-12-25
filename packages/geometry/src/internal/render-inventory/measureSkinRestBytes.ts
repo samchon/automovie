@@ -1,5 +1,7 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
 
+import { measureTableBytes } from "./measureTableBytes";
+
 /**
  * The GPU bytes of a skin's influences beyond the four that lie in the vertex
  * attributes; zero when no vertex has more.
@@ -24,10 +26,8 @@ export function measureSkinRestBytes(
       pairs += Math.max(0, stored - 4);
     }
   if (pairs === 0) return 0;
-  const texels: number = Math.ceil(pairs / 2);
-  const side: number = Math.ceil(Math.sqrt(texels));
   return (
     bufferVertices * 2 * Float32Array.BYTES_PER_ELEMENT +
-    side * Math.ceil(texels / side) * 4 * Float32Array.BYTES_PER_ELEMENT
+    measureTableBytes(Math.ceil(pairs / 2))
   );
 }

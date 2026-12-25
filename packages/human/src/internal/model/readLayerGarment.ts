@@ -16,12 +16,19 @@ export function readLayerGarment(
   const ref: typeof layer.garment = layer.garment;
   if (ref.type === "garment") return ref;
   const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieGarmentDeclaration> | undefined =
-    readHumanScope([...owners, { type: "layer", id: layer.id }], ref.scope,
-      (scope: readonly IAutoMovieCompilerOwner[]) => context.member("garment", ref.id, scope));
+    readHumanScope(
+      [...owners, { type: "layer", id: layer.id }],
+      ref.scope,
+      (scope: readonly IAutoMovieCompilerOwner[]) =>
+        context.member("garment", ref.id, scope),
+    );
   if (!member) return undefined;
   return {
-    type: "garment", id: member.id, name: member.field("name")!.value,
-    pieces: member.field("pieces")!.value, seams: member.field("seams")!.value,
+    type: "garment",
+    id: member.id,
+    name: member.field("name")!.value,
+    pieces: member.field("pieces")!.value,
+    seams: member.field("seams")!.value,
     density: member.field("density")!.value,
     figures: member.field("figures")?.value,
     unknowns: member.field("unknowns")?.value,
@@ -29,10 +36,13 @@ export function readLayerGarment(
     overlays: member.field("overlays")?.value,
     folds: member.field("folds")?.value,
     closures: member.field("closures")?.value,
+    finishes: member.field("finishes")?.value,
     passages: member.field("passages")?.value,
     holds: member.field("holds")?.value,
     sites: member.field("sites")?.value,
+    solids: member.field("solids")?.value,
     limits: member.field("limits")?.value,
+    fabric: member.field("fabric")?.value,
     spacing: member.field("spacing")?.value,
   };
 }

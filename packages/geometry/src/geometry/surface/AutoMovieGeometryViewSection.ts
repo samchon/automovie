@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineViewSection";
+import type { IAutoMovieQuarters } from "../construction/IAutoMovieQuarters";
 import type { IAutoMoviePolarSector } from "../curve/IAutoMoviePolarSector";
 import type { IAutoMovieViewSection } from "../loft/IAutoMovieViewSection";
-import type { IAutoMovieQuarters } from "../construction/IAutoMovieQuarters";
 
 /**
  * One source section from four exact support extents and conic shoulders.

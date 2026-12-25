@@ -1,6 +1,5 @@
 import type { IAutoMovieRigidTransform, IAutoMovieStaging } from "@automovie/interface";
 
-const location = { file: "barrier.ts", line: 1, column: 1 };
 const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 /**
@@ -11,13 +10,13 @@ const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotat
 export function createBarrierStaging({ angle = 80, end = 10 }: { readonly angle?: number; readonly end?: number } = {}): IAutoMovieStaging {
   const moments: readonly (readonly [string, number, number])[] = [["closed", 0, 0], ["open", 2, angle], ["late", end, angle]];
   return {
-    type: "staging", id: "barrier", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    type: "staging", id: "barrier", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "late" },
     bodies: [
       {
-        id: "ball", location,
+        id: "ball",
         rig: {
-          type: "rig", id: "ball", location,
+          type: "rig", id: "ball",
           links: [{
             id: "ball", solids: [],
             mass: { mass: 0.4, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.002, y: 0.002, z: 0.002 }, products: { x: 0, y: 0, z: 0 } },
@@ -29,9 +28,9 @@ export function createBarrierStaging({ angle = 80, end = 10 }: { readonly angle?
         },
       },
       {
-        id: "barrier", location, fixed: true, start: { in: { type: "world" }, place: origin },
+        id: "barrier", fixed: true, start: { in: { type: "world" }, place: origin },
         rig: {
-          type: "rig", id: "barrier", location,
+          type: "rig", id: "barrier",
           links: [
             { id: "post", mass: null, solids: [] },
             {
@@ -50,9 +49,9 @@ export function createBarrierStaging({ angle = 80, end = 10 }: { readonly angle?
       },
     ],
     statements: moments.flatMap(([id, second, value]): IAutoMovieStaging["statements"] => [
-      { type: "instant", id, location, at: { type: "second", second } },
+      { type: "instant", id, at: { type: "second", second } },
       {
-        type: "goal", id: `${id}-angle`, location, when: { type: "moment", at: { type: "instant", id } },
+        type: "goal", id: `${id}-angle`, when: { type: "moment", at: { type: "instant", id } },
         aim: {
           type: "measure", measure: { type: "coordinate", coordinate: { body: "barrier", of: "hinge", axis: "lift" } },
           within: { least: value, most: value },

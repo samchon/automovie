@@ -1,6 +1,5 @@
-
-import { hermite } from "./hermite";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import { hermite } from "./hermite";
 
 /** Read the station derivative of a chain's section coefficients. */
 export function readLoftChainDerivative(

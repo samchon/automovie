@@ -14,9 +14,12 @@ export function figuresLeft<Name extends string, D extends string>(
   stated: Readonly<Partial<Record<D, number | undefined>>>,
 ): Record<Name, Pick<IAutoMovieModelOption<D>, "figures">> | undefined {
   const rows = (Object.keys(published) as Name[]).map((name) => {
-    const left = (Object.keys(published[name]) as D[]).filter((key) => stated[key] === undefined);
+    const left = (Object.keys(published[name]) as D[]).filter(
+      (key) => stated[key] === undefined,
+    );
     return {
-      name, count: left.length,
+      name,
+      count: left.length,
       figures: Object.fromEntries(left.map((key) => [key, published[name][key]])) as Partial<Record<D, number>>,
     };
   });

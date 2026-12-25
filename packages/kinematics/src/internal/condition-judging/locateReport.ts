@@ -9,10 +9,8 @@ import type {
 
 import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
 import { answerWith } from "../staged-answers/answerWith";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { findDeclared } from "./findDeclared";
-import { judgeFinding } from "./judgeFinding";
-
-const PRODUCER: string = "AutoMovieKinematicsReportLocating.locate";
 
 /**
  * Give each entry of a report the place at which its statement stands now.
@@ -25,7 +23,7 @@ export function locateReport(
   const { report, staging } = props;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (report.staging !== staging.id)
-    errors.push(judgeFinding(PRODUCER, {
+    errors.push(stagedFinding(PRODUCER, {
       kind: "reference",
       segments: ["report", "staging"],
       value: report.staging,
@@ -36,12 +34,17 @@ export function locateReport(
 
   const statements: IAutoMovieStagingReportStatement[] = [];
   for (const [index, entry] of report.statements.entries()) {
-    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.statements, entry.statement.path);
-    if (declared !== null) statements.push({ ...entry, location: declared.location });
-    else {
+    const declared: IAutoMovieStagingStatement | null = findDeclared(
+      staging.statements,
+      entry.statement.path,
+    );
+    if (declared !== null) {
+      const { location: _former, ...told } = entry;
+      statements.push(declared.location === undefined ? told : { ...told, location: declared.location });
+    } else {
       statements.push(entry);
       const name: string = entry.statement.path.join("/");
-      errors.push(judgeFinding(PRODUCER, {
+      errors.push(stagedFinding(PRODUCER, {
         kind: "reference",
         segments: ["report", "statements", index, "statement"],
         value: name,
@@ -53,3 +56,5 @@ export function locateReport(
   }
   return answerWith({ ...report, statements }, errors);
 }
+
+const PRODUCER: string = "AutoMovieKinematicsReportLocating.locate";

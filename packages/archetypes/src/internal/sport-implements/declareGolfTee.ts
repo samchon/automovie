@@ -11,12 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeGolfTee.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const WOOD: string = "#dca96c";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A stem from the turf that flares to a level seat, a low lip round the seat,
@@ -26,6 +21,7 @@ export function declareGolfTee(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeGolfTee.IParams,
 ): IAutoMovieModelDeclaration<"seat", Dimension> {
+  const colors = { ...SPORT_COLORS.golfTee, ...params.colors };
   const height = quantity<Dimension>("height");
   const stem = quantity<Dimension>("stem");
   const head = quantity<Dimension>("head");
@@ -49,7 +45,7 @@ export function declareGolfTee(
     parts: [
       {
         id: "tee",
-        color: WOOD,
+        color: colors.tee,
         shape: {
           type: "tube",
           stations: [
@@ -61,7 +57,7 @@ export function declareGolfTee(
       },
       {
         id: "lip",
-        color: WOOD,
+        color: colors.tee,
         shape: {
           type: "tube",
           stations: [
@@ -78,7 +74,7 @@ export function declareGolfTee(
         ? ([
             {
               id: "spike",
-              color: WOOD,
+              color: colors.tee,
               shape: {
                 type: "tube",
                 stations: [
@@ -108,7 +104,6 @@ export function declareGolfTee(
     sites: touching([
       {
         id: "seat",
-        kind: "surface",
         at: { part: null, offset: { y: height } },
         width: scaled(2, seat),
         depth: scaled(2, seat),
@@ -117,3 +112,7 @@ export function declareGolfTee(
     physics: { density: params.density, material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeGolfTee.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

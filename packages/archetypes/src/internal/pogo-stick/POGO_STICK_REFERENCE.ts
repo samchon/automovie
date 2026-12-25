@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
 
-/** An authored layout; none was measured. */
+/** The sizes are estimates that an author can state over. */
 export const POGO_STICK_REFERENCE: Readonly<
   Record<Exclude<AutoMovieArchetypePogoStick.Dimension, "boreDiameter" | "gripLength">, number>
 > = {

@@ -349,6 +349,46 @@ describe("tessellateParametricAtlas64", () => {
       "releases budget and all candidate work counters",
     );
   }
+  const bent: Atlas.IPatch = {
+    ...make("bent", 0, 1, 1),
+    stepsU: { deviationMm: 2 },
+    evaluate: (u, v) => ({
+      point: [u * 1000, v * 1000, 80 * u * (1 - u)],
+      du: [1000, 0, 80 * (1 - 2 * u)],
+      dv: [0, 1000, 0],
+    }),
+  };
+  const curved = atlas([
+    {
+      ...bent,
+      edges: bent.edges.map((edge, side) => ({
+        ...edge,
+        sample: (phase) => {
+          const t: number = phase.value;
+          const at: [number, number][] = [
+            [t, 0],
+            [1, t],
+            [t, 1],
+            [0, t],
+          ];
+          const { point } = bent.evaluate(...at[side]!);
+          return { key: point.join(":"), point };
+        },
+      })),
+    },
+  ]);
+  // The chords of a parabola of height 20 miss it by 20 / n^2, at most 1.
+  assert.deepEqual(
+    [curved.counts.vertices, curved.counts.triangles],
+    [12, 10],
+    "a permitted deviation settles the count along its own way",
+  );
+  assert.ok(
+    curved.diagnostics.some((message) =>
+      message.startsWith("bent: 5 by 1 intervals"),
+    ),
+    "the settled counts are told",
+  );
   const coincident = atlas([
     {
       ...failing,

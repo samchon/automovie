@@ -1,9 +1,8 @@
 import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { EXCAVATOR } from "./EXCAVATOR";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { excavatorPose } from "./excavatorPose";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * An excavator on standing tracks, whose house turns by `swing` and whose `boom`, `stick`
@@ -44,13 +43,13 @@ export function placeExcavator(props: {
     ({ id: name, material: "steel", surface: { type: "point" }, on: { type: "link", id: "bucketLink", frame: { position: { x: 0, y: 0, z: EXCAVATOR.bucket }, rotation } } });
   const pose = excavatorPose(...start);
   return {
-    id, location: STAGE_LOCATION, fixed: true,
+    id, fixed: true,
     start: {
       in: { type: "world" }, place: { position: at, rotation: turnedBy("y", facing) },
       values: [{ of: "swing", value: 0 }, { of: "boom", value: pose.boom }, { of: "stick", value: pose.stick }, { of: "bucket", value: pose.bucket }],
     },
     rig: {
-      type: "rig", id, location: STAGE_LOCATION,
+      type: "rig", id,
       materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
       links: [
         bar("tracks", -1.8, 1.8, 0.5, 0.5), bar("house", -1.8, 1, 0.6, 0.6),

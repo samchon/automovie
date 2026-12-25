@@ -1,8 +1,8 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieStagingCycle } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
-import { addFinding } from "./addFinding";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { isUnsurePass } from "./isUnsurePass";
@@ -15,13 +15,21 @@ import { readNumber } from "./readNumber";
  *
  * @returns `null` with the fault in the report when nothing bounds the count.
  */
-export function countPasses(reading: IReading, entry: IReadingEntry, { from, period: { least } }: IAutoMovieStagingCycle): number | null {
+export function countPasses(
+  reading: IReading,
+  entry: IReadingEntry,
+  { from, period: { least } }: IAutoMovieStagingCycle,
+): number | null {
   const { report, moments, entries } = reading;
   const { segments, node } = entry;
   if (least === undefined) {
-    addFinding(report, {
-      kind: "missing", segments: [...segments, "period", "least"], value: node.id, expected: "The least length of a pass",
-      reason: `"${node.id}" runs until a moment, and nothing bounds how many passes that takes.`, fix: "State the least seconds of a pass.",
+    Reading.addFinding(report, {
+      kind: "missing",
+      segments: [...segments, "period", "least"],
+      value: node.id,
+      expected: "The least length of a pass",
+      reason: `"${node.id}" runs until a moment, and nothing bounds how many passes that takes.`,
+      fix: "State the least seconds of a pass.",
       remedy: { at: [...segments, "until"], to: { type: "passes", count: 1 } },
     });
     return null;
@@ -29,16 +37,28 @@ export function countPasses(reading: IReading, entry: IReadingEntry, { from, per
   const until: number = findStop(reading, entry);
   const begin: number = findMoment(reading, entry, from, [...segments, "from"]);
   // What only a later pass asks for says nothing about the time, because that pass may never run.
-  const durations = reading.durations.filter(({ from: first, to: last, statement }): boolean =>
+  const durations = reading.durations.filter((
+    { from: first, to: last, statement },
+  ): boolean =>
     isUnsurePass(entries, statement) === false && isUnsurePass(entries, moments[first]!.statement) === false && isUnsurePass(entries, moments[last]!.statement) === false);
   const greatest: number = -leastDistances(moments, durations, until)[begin]!;
   if (greatest === Infinity) {
-    addFinding(report, {
-      kind: "missing", segments: [...segments, "until", "at"], value: node.id, expected: "A moment with a greatest distance from the begin of the cycle",
-      reason: `Nothing bounds how long "${node.id}" can run.`, fix: "State the greatest seconds up to that moment, or up to the end of the staging.",
+    Reading.addFinding(report, {
+      kind: "missing",
+      segments: [...segments, "until", "at"],
+      value: node.id,
+      expected: "A moment with a greatest distance from the begin of the cycle",
+      reason: `Nothing bounds how long "${node.id}" can run.`,
+      fix: "State the greatest seconds up to that moment, or up to the end of the staging.",
     });
     return null;
   }
-  const length: number = readNumber(reading, entry, [...segments, "period", "least"], least, { above: 0, unit: "s" });
+  const length: number = readNumber(
+    reading,
+    entry,
+    [...segments, "period", "least"],
+    least,
+    { above: 0, unit: "s" },
+  );
   return Math.max(1, Math.ceil(greatest / length));
 }

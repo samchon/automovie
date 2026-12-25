@@ -1,18 +1,18 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
-import { DINGHY_EXTENSION } from "../../../internal/watercraft-geometry/DINGHY_EXTENSION";
+import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
+import { DINGHY_COLORS } from "../../../internal/watercraft-geometry/DINGHY_COLORS";
 import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_REFERENCE";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
-import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
 
-/** The canonical producer and authoring contract for a sailing dinghy. */
+/** Declares a sailing dinghy for two people. */
 export namespace AutoMovieArchetypeDinghy {
   /**
    * Build a two-person sailing dinghy with an open footwell.
@@ -25,8 +25,8 @@ export namespace AutoMovieArchetypeDinghy {
    * through its case and `jib` swings the foresail about the forestay.
    *
    * The hull envelope and mainsail area are the Feva Mk2's until stated. Every
-   * other size is authored and may be stated too. The sails are flat panels, and
-   * the jib's own sheets are left out.
+   * other size is an estimate and may be stated too. The sails are flat panels,
+   * and the jib's own sheets are left out.
    *
    * @param params Source location, required rigged mass, optional scene ID and any
    *   other size.
@@ -97,8 +97,8 @@ export namespace AutoMovieArchetypeDinghy {
     | "sheetBlock"
     | "sheetSwing"
     | "sheetLift";
-  /** Authored length of the tiller extension from its joint to its tip, metres. */
-  export const EXTENSION: number = DINGHY_EXTENSION;
+  /** Estimated length of the tiller extension from its joint to its tip, metres. */
+  export const EXTENSION: number = DINGHY_REFERENCE.extension!;
 
   /**
    * The dimensions, metres unless stated. All but the first four, which are the
@@ -176,8 +176,11 @@ export namespace AutoMovieArchetypeDinghy {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Complete rigged dinghy mass, kilograms. */
     mass: number;
@@ -189,14 +192,14 @@ export namespace AutoMovieArchetypeDinghy {
     id?: string;
   }
 
-  /** The authored size of each part whose maker publishes none. */
+  /** The estimated size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     DINGHY_REFERENCE;
   /** Units of fixed reference, authored and derived dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DINGHY_UNITS;
   /** The hull envelope and mainsail area of the RS Feva Mk2 specifications, for a boat that states none. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     DINGHY_BANDS;
 
   /** How a dinghy is made. A share is of the size that its text names. */
@@ -243,8 +246,6 @@ export namespace AutoMovieArchetypeDinghy {
     /** The mainsheet. */
     sheet: ISheet;
 
-    /** The colours. */
-    paint: IPaint;
   }
 
   /** An end of the hull. */
@@ -424,30 +425,25 @@ export namespace AutoMovieArchetypeDinghy {
     lower: number;
   }
 
-  /** The colours. */
-  export interface IPaint {
-    /** Of the hull and the daggerboard's case. */
-    hull: string;
+  /**
+   * What has a color of its own:
+   *
+   * - `hull`: the hull and the daggerboard's case.
+   * - `deck`: the cockpit's floor.
+   * - `spars`: the spars, the foils, the stays and the blocks.
+   * - `sail`: the mainsail under its seam, and the jib.
+   * - `head`: the mainsail over its seam.
+   * - `grip`: the tiller's extension.
+   * - `rope`: the mainsheet.
+   */
+  export type Colored = keyof typeof DINGHY_COLORS;
 
-    /** Of the cockpit's floor. */
-    deck: string;
+  /** The authored colors of a dinghy whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DINGHY_COLORS;
 
-    /** Of the spars, the foils, the stays and the blocks. */
-    spars: string;
-
-    /** Of the sail under its seam and of the jib. */
-    sail: string;
-
-    /** Of the sail over its seam. */
-    head: string;
-
-    /** Of the tiller's extension. */
-    grip: string;
-
-    /** Of the mainsheet. */
-    rope: string;
-  }
-
-  /** The making of a dinghy whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a dinghy whose author states none. The sizes are estimates
+   * that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = DINGHY_BUILD;
 }

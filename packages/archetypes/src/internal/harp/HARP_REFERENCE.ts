@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
 
-/** An authored layout; none was measured. */
+/** The sizes are estimates that an author can state over. */
 export const HARP_REFERENCE: Readonly<
   Record<AutoMovieArchetypeHarp.Dimension, number>
 > = {

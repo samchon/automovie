@@ -24,12 +24,13 @@ describe("planarRegionFailure", () => {
     assert.match(rejected.errors[0]!.reason, /section outer ring needs at least three points/);
   });
 
-  test("accepts interior holes and refuses touching, outside and nested holes", () => {
+  test("accepts interior and touching holes and refuses overlapping, outside and nested holes", () => {
     const outer = square(0, 4);
     assert.equal(planarRegionFailure({ outer, holes: [square(1, 2)] }, "polygon"), null);
     assert.equal(planarRegionFailure({ outer: square(1e8, 1e8 + 1) }, "polygon"), null);
-    assert.equal(planarRegionFailure({ outer, holes: [[p(0, 1), p(1, 1), p(1, 2)]] }, "polygon")?.errors[0]?.reason,
-      "polygon outer ring and polygon hole[0] touch or cross at edge 3 and edge 0");
+    assert.equal(planarRegionFailure({ outer, holes: [[p(0, 1), p(1, 1), p(1, 2)]] }, "polygon"), null);
+    assert.equal(planarRegionFailure({ outer, holes: [[p(0, 1), p(1, 1), p(0, 2)]] }, "polygon")?.errors[0]?.reason,
+      "polygon outer ring and polygon hole[0] touch or cross at edge 3 and edge 0, and not in one corner alone");
     assert.equal(planarRegionFailure({ outer, holes: [[p(5, 5), p(6, 5), p(6, 6)]] }, "polygon")?.errors[0]?.reason,
       "polygon hole[0] must lie inside polygon outer ring");
     assert.equal(planarRegionFailure({ outer, holes: [square(1, 3), [p(1.5, 1.5), p(2, 1.5), p(2, 2)]] }, "polygon")?.errors[0]?.reason,

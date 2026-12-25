@@ -16,7 +16,9 @@ export function readVideoPresentation(
   fileSha256: string,
   selected: readonly number[],
 ): IAutoMovieCaptureVideoSource.IPresentation {
-  const bases: RegExpExecArray[] = [...clock.matchAll(/^#tb 0:\s*(\d+)\/(\d+)\s*$/gmu)];
+  const bases: RegExpExecArray[] = [
+    ...clock.matchAll(/^#tb 0:\s*(\d+)\/(\d+)\s*$/gmu),
+  ];
   const timeBase: readonly [number, number] = [
     Number(bases[0]?.[1]),
     Number(bases[0]?.[2]),

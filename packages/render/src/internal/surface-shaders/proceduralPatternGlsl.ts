@@ -10,7 +10,8 @@ import { proceduralFractalGlsl } from "./proceduralFractalGlsl";
  *
  * Each node is the engine's own evaluation of it over
  * `AutoMovieRenderProceduralNoiseGlsl`, so the value differs from the CPU
- * reference only by 32-bit float rounding. Equal nodes are written once. Numbers
+ * reference only by 32-bit float rounding and by the octaves too fine for the
+ * pixels, which fade. Equal nodes are written once. Numbers
  * are uniforms rather than text, so patterns of one structure share a program;
  * streams and octave counts, which are integers of the structure, are text.
  */

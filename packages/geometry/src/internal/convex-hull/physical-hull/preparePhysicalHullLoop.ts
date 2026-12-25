@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
 import type { IPhysicalHullPlanarPoint as IPlanarPoint } from "./IPhysicalHullPlanarPoint";
 import { comparePhysicalHullPlanarPoints } from "./comparePhysicalHullPlanarPoints";
@@ -46,11 +47,7 @@ export function preparePhysicalHullLoop(
       uy = -nx;
       uz = 0;
     }
-    const uLenSq: number = ux * ux + uy * uy + uz * uz;
-    const uLen: number =
-      uLenSq > 1e-290 && uLenSq < 1e290
-        ? Math.sqrt(uLenSq)
-        : Math.hypot(ux, uy, uz);
+    const uLen: number = hypotBinary64(ux, uy, uz);
     if (uLen > 0) {
       const inv: number = 1 / uLen;
       ux *= inv;

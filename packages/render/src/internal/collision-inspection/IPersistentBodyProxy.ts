@@ -1,11 +1,7 @@
-import type {
-  IAutoMoviePreparePhysicalGeometry,
-  IAutoMovieSceneCollision,
-} from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
-import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -18,6 +14,11 @@ import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
  * `src/BulletCollision/BroadphaseCollision/btDbvtBroadphase.h:43-55`, zlib)
  * stage promotion (`DYNAMIC_SET` <-> `FIXED_SET`) with JoltPhysics
  * `BroadPhaseQuadTree::Tracking` (`7f019b736a52`, MIT) dirty-body tracking.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the moving and the
+ * resting set
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the tracking of
+ * moved bodies
  */
 export interface IPersistentBodyProxy {
   readonly index: number;
@@ -27,11 +28,10 @@ export interface IPersistentBodyProxy {
   isPosed: boolean;
   /** The joints and morph weights a pose was last placed with (`renewSkinPlacement`). */
   readonly skinKey: number[];
-  /** The batch or cord that gives this part, absent for a mesh of its own. */
+  /** The mesh of many parts that gives this one, absent for a mesh of its own. */
   readonly batch: IPersistentCollisionBatch | undefined;
   group: IAutoMovieSceneCollision.IGroup | undefined;
   groupKey: string;
-  owner: ICollisionPartOwner | undefined;
   excludedIndices: Set<number>;
   geometry: THREE.BufferGeometry;
   material: THREE.Material | THREE.Material[];
@@ -46,13 +46,6 @@ export interface IPersistentBodyProxy {
   part: IAutoMovieSceneCollision.IPart;
   surface: ICollisionPartSurface | undefined;
   reason: string | undefined;
-  shapeCollider: IAutoMoviePreparePhysicalGeometry.ICollider | null;
-  rawMinX: number;
-  rawMinY: number;
-  rawMinZ: number;
-  rawMaxX: number;
-  rawMaxY: number;
-  rawMaxZ: number;
   padMinX: number;
   padMinY: number;
   padMinZ: number;
@@ -69,6 +62,9 @@ export interface IPersistentBodyProxy {
    * index, so a pair is found by integer lookup as Bullet3's
    * `btHashedOverlappingPairCache::findPair` hashes proxy uids (`d3afe76132fc`,
    * `btOverlappingPairCache.cpp:102-125`, zlib).
+   *
+   * @reference [Bullet](https://github.com/bulletphysics/bullet3): the pair found by a
+   * hash
    */
   readonly pairs: Map<number, IPersistentBroadphasePair>;
 }

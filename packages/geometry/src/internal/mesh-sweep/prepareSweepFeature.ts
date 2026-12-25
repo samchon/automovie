@@ -1,5 +1,10 @@
 import type { IAutoMovieSweep } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { IAutoMovieCompileSweepFeature } from "../../geometry/sweep/IAutoMovieCompileSweepFeature";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { locateSpan } from "../sorted-search/locateSpan";
@@ -7,11 +12,7 @@ import { COMPILE_SWEEP_FEATURE_DENSITY } from "./COMPILE_SWEEP_FEATURE_DENSITY";
 import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
 import type { ISweepDomainPoint } from "./ISweepDomainPoint";
-import { interpolateSpline } from "./interpolateSpline";
-import type {
-  IAutoMovieCompileSweepFeatureOutput,
-} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
-import type { IAutoMovieCompileSweepFeature } from "../../geometry/sweep/IAutoMovieCompileSweepFeature";
+import { interpolateMonotone } from "./interpolateMonotone";
 
 /** Prepare one displacement feature against a sweep's scale. */
 export function prepareSweepFeature(
@@ -65,7 +66,7 @@ export function prepareSweepFeature(
   // centripetal spacing: the square root of a chord in metres, phantom chords included
   function spacing(k: number): number {
     return Math.sqrt(
-      Math.hypot(
+      hypotBinary64(
         (at(xs, k + 1) - at(xs, k)) * scale.length,
         (at(ys, k + 1) - at(ys, k)) * scale.radius,
       ),
@@ -100,7 +101,7 @@ export function prepareSweepFeature(
   const value: (s: number) => number =
     n === 1
       ? (): number => points[0]!.value
-      : interpolateSpline({
+      : interpolateMonotone({
           knots: Array.from(knots),
           values: points.map((p: { value: number }): number => p.value),
         });
@@ -156,7 +157,7 @@ export function prepareSweepFeature(
     let best: number = Infinity;
     let seed: number = 0;
     for (let j: number = 0; j <= samples; ++j) {
-      const d: number = Math.hypot(
+      const d: number = hypotBinary64(
         (u - seedU[j]!) * length,
         wrap(angle - seedA[j]!) * local,
       );
@@ -184,7 +185,7 @@ export function prepareSweepFeature(
     }
     // keep the seed should the refinement wander off a nearer point
     if (
-      Math.hypot(
+      hypotBinary64(
         (u - curve(xs, 0, s, 0)) * length,
         wrap(angle - curve(ys, 1, s, 0)) * local,
       ) > best
@@ -192,7 +193,7 @@ export function prepareSweepFeature(
       s = seedS[seed]!;
     const on: number = curve(xs, 0, s, 0);
     const direction: number = curve(ys, 1, s, 0);
-    const distance: number = Math.hypot(
+    const distance: number = hypotBinary64(
       (u - on) * length,
       wrap(angle - direction) * local,
     );

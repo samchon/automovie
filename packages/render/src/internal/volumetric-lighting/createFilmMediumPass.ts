@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 /**
@@ -18,19 +18,11 @@ export function createFilmMediumPass(): IFilmMediumPass {
     depthTest: false,
     depthWrite: false,
   });
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.Material> = new THREE.Mesh(
-    createScreenPlane("uv"),
-    copy,
-  );
-  quad.frustumCulled = false;
-  const frame: THREE.Scene = new THREE.Scene();
-  frame.add(quad);
   return {
     target: null,
     programs: new Map(),
+    hazes: new Map(),
     copy,
-    quad,
-    frame,
-    camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    ...createFullFrame<THREE.Material>("uv", copy),
   };
 }

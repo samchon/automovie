@@ -286,7 +286,7 @@ describe("quadratic factor", () => {
     const cols: number = 30;
     const n: number = rows * cols;
     // Build a symmetric 2-ring biharmonic-like SPD matrix Q = L + L^2 + 1e-4*I
-    // matching the Human bodyTransfer.inpaint sparsity pattern and multi-RHS load.
+    // with many right-hand sides, as a weight field of many bones has.
     const diag: Float64Array = new Float64Array(n);
     const edges: { row: number; column: number; value: number }[] = [];
     for (let r: number = 0; r < rows; ++r) {

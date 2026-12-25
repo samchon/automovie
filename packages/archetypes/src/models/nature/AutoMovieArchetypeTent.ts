@@ -3,24 +3,26 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { TENT_BANDS } from "../../internal/outdoor-structures/TENT_BANDS";
-
+import { TENT_BUILD } from "../../internal/outdoor-structures/TENT_BUILD";
+import { TENT_COLORS } from "../../internal/outdoor-structures/TENT_COLORS";
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
 import { createTentArchetype } from "../../internal/outdoor-structures/createTentArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
-/** Constructs the tent archetype from its recipe. */
+/** Declares a ridge tent of cloth that a person walks into. */
 export namespace AutoMovieArchetypeTent {
   /**
    * A relief family tent: UNHCR's family tent, a hollow ridge tent of cloth with
    * a vestibule at each end and an inner tent, whose doors stand open.
    *
-   * A performer walks in through an outer door and an inner one. The poles, guy
-   * lines, door flaps and windows are not drawn; the mass is the packed tent's
-   * and includes them. A `specimen` is a tent of the same form in its author's
-   * sizes.
+   * A performer walks in through an outer door and an inner one, past the pole in
+   * the middle of the cabin. Two flaps shut each outer door. Guy lines run from the
+   * eaves to pegs. The mass is the packed tent's. A
+   * `specimen` is a tent of the same form in its author's sizes.
    *
    * @param params Source location, kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band.
@@ -45,12 +47,22 @@ export namespace AutoMovieArchetypeTent {
   /**
    * The affordance ids: outer vestibule doors (`frontDoor`, `backDoor`) and
    * the inner tent's doors (`frontInnerDoor`, `backInnerDoor`).
+   *
+   * Each outer door has two flaps, such as `frontLeftFlap`: the turn about its seam
+   * from open to shut, for a flap without `cloth`. `frontLeftFlapEdge` is the free
+   * edge that a hand takes, and `frontLeftFlapSeam` where a limp one is sewn on.
    */
   export type Affordance =
     | "frontDoor"
     | "backDoor"
     | "frontInnerDoor"
-    | "backInnerDoor";
+    | "backInnerDoor"
+    | Flap
+    | `${Flap}Edge`
+    | `${Flap}Seam`;
+
+  /** The flaps of the outer doors, by the tent's own left and right. */
+  export type Flap = `${"front" | "back"}${"Left" | "Right"}Flap`;
 
   /**
    * The free dimensions, metres unless stated (`mass` in kg).
@@ -59,7 +71,7 @@ export namespace AutoMovieArchetypeTent {
    * vestibules, `base` its length over both and `endWidth` their far ends. The
    * outer doors are `doorWidth` by `door`. The `cabin` sizes are the inner
    * tent's, `innerWidth` and `innerHeight` its doors', and `canvas` is the
-   * thickness of every sheet.
+   * thickness of every sheet, an estimated 0.00075 when absent.
    */
   export type Dimension =
     | "width"
@@ -89,13 +101,57 @@ export namespace AutoMovieArchetypeTent {
    */
   export type Source = "published" | "specimen";
 
+  /** What holds a tent up and out. */
+  export interface IBuild {
+    /** Radius of every pole, metres. */
+    pole: number;
+
+    /** Radius of a guy line, metres. */
+    line: number;
+
+    /** How far out of the side walls the pegs stand, in heights of the wall. */
+    reach: number;
+
+    /** The pegs of the guy lines. */
+    peg: IPeg;
+  }
+
+  /** A driven peg, metres. */
+  export interface IPeg {
+    radius: number;
+
+    /** What it shows over the ground, where its line is tied. */
+    stands: number;
+  }
+
+  /** The build of a tent whose author states none; all of it is an estimate. */
+  export const BUILD: Readonly<IBuild> = TENT_BUILD;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `outer`: the cloth of the outer tent, with the flaps of its doors.
+   * - `inner`: the cloth of the inner tent.
+   * - `groundsheet`, `poles`, `lines`, `pegs`: each its own.
+   */
+  export type Colored =
+    | "outer"
+    | "inner"
+    | "groundsheet"
+    | "poles"
+    | "lines"
+    | "pegs";
+
+  /** The authored colors of a tent whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TENT_COLORS;
+
   /**
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which tent. */
     kind: Kind;
@@ -103,12 +159,30 @@ export namespace AutoMovieArchetypeTent {
     /** Where its sizes come from; `published` when absent. */
     source?: Source;
 
+    /**
+     * What was measured of the canvas, its warp upright. With it the flaps of the
+     * doors are limp and hang from their seams; without it they turn as one piece.
+     */
+    cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What holds the tent up and out, over {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The model's id, unique in a scene; `tent` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /** The band of each size that UNHCR's drawing states, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<
+      Kind,
+      Readonly<Record<Exclude<Dimension, "canvas">, IAutoMovieModelBand>>
+    >
   > = TENT_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

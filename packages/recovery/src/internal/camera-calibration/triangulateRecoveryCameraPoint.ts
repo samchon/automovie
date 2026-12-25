@@ -8,7 +8,6 @@ import type {
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 
-
 /**
  * Triangulate a calibrated observation pair in the first camera's
  * unit-baseline gauge. Return coordinates, depths, parallax in radians and
@@ -148,11 +147,17 @@ function measureParallax(
 ): number | null {
   // A free ray rotates into the first frame without a camera-centre shift.
   const bx: number =
-    rotation[0]! * second[0] + rotation[3]! * second[1] + rotation[6]! * second[2];
+    rotation[0]! * second[0] +
+      rotation[3]! * second[1] +
+      rotation[6]! * second[2];
   const by: number =
-    rotation[1]! * second[0] + rotation[4]! * second[1] + rotation[7]! * second[2];
+    rotation[1]! * second[0] +
+      rotation[4]! * second[1] +
+      rotation[7]! * second[2];
   const bz: number =
-    rotation[2]! * second[0] + rotation[5]! * second[1] + rotation[8]! * second[2];
+    rotation[2]! * second[0] +
+      rotation[5]! * second[1] +
+      rotation[8]! * second[2];
   const norm1: number = Math.hypot(first[0], first[1], first[2]);
   const norm2: number = Math.hypot(bx, by, bz);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.

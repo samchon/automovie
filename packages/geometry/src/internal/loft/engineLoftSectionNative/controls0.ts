@@ -1,9 +1,13 @@
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { lists } from "./lists";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { lists } from "./lists";
 
 const GUIDE_TANGENTS: readonly AutoMovieVector2Tuple[] = [
   [0, 1],

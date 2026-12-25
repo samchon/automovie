@@ -26,13 +26,20 @@ export function settleLeaders(
   divide: (groups: readonly ILeadGroup[]) => readonly (ILeadPart | null)[],
 ): readonly IRelationShareRow[] {
   const shares: Map<number, IRelationShare | null> = new Map<number, IRelationShare | null>(
-    leads.map(({ relation, share }): readonly [number, IRelationShare | null] => [relation, share]),
+    leads.map(
+      ({ relation, share }): readonly [number, IRelationShare | null] => [
+        relation,
+        share,
+      ],
+    ),
   );
   const followers: Map<number, IRelationLead[]> = new Map<number, IRelationLead[]>();
   for (const lead of leads)
     for (const side of [0, 1] as const) {
       if (lead.share === null || lead.share === 1 - side) continue;
-      const bodies: readonly number[] = frameBodies(staging.statements[lead.relation]!.frames[side]!);
+      const bodies: readonly number[] = frameBodies(
+        staging.statements[lead.relation]!.frames[side]!,
+      );
       if (bodies.length !== 1) continue;
       const known: IRelationLead[] | undefined = followers.get(bodies[0]!);
       if (known) known.push(lead);
@@ -40,13 +47,18 @@ export function settleLeaders(
     }
   for (const [body, all] of followers) {
     const rule: number = Math.min(...all.map((lead): number => lead.rule));
-    for (const lead of all) if (lead.rule > rule) shares.set(lead.relation, null);
+    for (const lead of all)
+      if (lead.rule > rule) shares.set(lead.relation, null);
     const groups: { readonly relations: number[]; readonly link: string | null; readonly body: number }[] = [];
     for (const lead of all) {
       if (lead.rule > rule || rule === 1) continue;
       const side: 0 | 1 = lead.share === 1 ? 0 : 1;
-      const link: string | null = nameLeadingLink(staging.statements[lead.relation]!.frames[side]!);
-      const known = link === null ? undefined : groups.find((one): boolean => one.link === link);
+      const link: string | null = nameLeadingLink(
+        staging.statements[lead.relation]!.frames[side]!,
+      );
+      const known = link === null
+        ? undefined
+        : groups.find((one): boolean => one.link === link);
       if (known) known.relations.push(lead.relation);
       else groups.push({ relations: [lead.relation], link, body });
     }
@@ -60,5 +72,10 @@ export function settleLeaders(
             : side === 0 ? part.part : 1 - part.part);
       });
   }
-  return leads.map(({ relation }): IRelationShareRow => ({ relation, share: shares.get(relation) ?? null }));
+  return leads.map(
+    ({ relation }): IRelationShareRow => ({
+      relation,
+      share: shares.get(relation) ?? null,
+    }),
+  );
 }

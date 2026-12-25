@@ -1,19 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
-import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
-import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
+import { EXERCISE_BIKE_REFERENCE } from "./EXERCISE_BIKE_REFERENCE";
 import { EXERCISE_BIKE_UNITS } from "./EXERCISE_BIKE_UNITS";
 import { declareExerciseBike } from "./declareExerciseBike";
-
-type Dimension = AutoMovieArchetypeExerciseBike.Dimension;
-
-/** Authored radius of a sliding pin whose author states none, in radii of its post. */
-const PIN_SHARE: number = 0.8;
 
 /** Declare a stationary exercise bike (an indoor cycle). */
 export function createExerciseBikeArchetype(
@@ -21,11 +15,9 @@ export function createExerciseBikeArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeExerciseBike.Affordance, Dimension> {
   const { location, id, flywheel, saddleSlide, barSlide, ...sizes } = params;
-  const mass = statedOrPublished<Dimension>(EXERCISE_BIKE_BANDS, EXERCISE_BIKE_UNITS, sizes);
-  const pinned = [saddleSlide?.rise, barSlide?.rise, barSlide?.shift].some((one) => one !== undefined);
-  const measured = {
-    required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured ExerciseBike geometry.",
-  } as const;
+  const pinned = [saddleSlide?.rise, barSlide?.rise, barSlide?.shift].some(
+    (one) => one !== undefined,
+  );
   return declareExerciseBike(withReference<Dimension>({
     family: "exerciseBike",
     units: EXERCISE_BIKE_UNITS,
@@ -38,48 +30,46 @@ export function createExerciseBikeArchetype(
       saddleRise: saddleSlide?.rise, saddleShift: saddleSlide?.shift,
       barRise: barSlide?.rise, barShift: barSlide?.shift,
     },
-    limits: {
-      ...mass.limits,
-      ...authoredLimits<Dimension>(EXERCISE_BIKE_UNITS, {
-        ...(flywheel === undefined ? {} : {
-          flywheelDiameter: "The flywheel is round.",
-          flywheelThickness: "The flywheel has a thickness.",
-          flywheelAhead: "The flywheel turns ahead of the crank.",
-          flywheelRatio: "The flywheel turns the way the crank does.",
-          flywheelMass: "The flywheel is weighed.",
-          stay: "Two round stays hold the flywheel's axle.",
-        }),
-        ...(sizes.pin === undefined ? {} : { pin: "A pin is a round bar." }),
-        ...(saddleSlide?.rise === undefined ? {} : { saddleRise: "The saddle's post rises." }),
-        ...(saddleSlide?.shift === undefined ? {} : { saddleShift: "The saddle slides on its post." }),
-        ...(barSlide?.rise === undefined ? {} : { barRise: "The handlebar's post rises." }),
-        ...(barSlide?.shift === undefined ? {} : { barShift: "The handlebar slides on its post." }),
+    limits: authoredLimits<Dimension>(EXERCISE_BIKE_UNITS, {
+      length: "The base reaches along the bike.",
+      width: "The base keeps the bike from falling sideways.",
+      mass: "The bike has a weight.",
+      saddleHeight: "The saddle stands over the floor.",
+      saddleWidth: "The saddle has a width.",
+      saddleDepth: "The saddle has a depth.",
+      saddleThickness: "The saddle has a thickness.",
+      handlebarHeight: "The handlebar stands over the floor.",
+      handlebarWidth: "The handlebar reaches to both hands.",
+      grip: "The hands close round the handlebar.",
+      hand: "Each hand takes a length of the handlebar.",
+      reach: "The handlebar stands ahead of the crank.",
+      setback: "The saddle stands behind the crank.",
+      bracket: "The crank turns over the floor.",
+      crank: "A crank arm has a length.",
+      crankRadius: "A crank arm is a round bar.",
+      stance: "The two crank arms stand apart.",
+      pedalWidth: "A pedal has a width.",
+      pedalDepth: "A pedal has a depth.",
+      pedalThickness: "A pedal has a thickness.",
+      baseHeight: "The base has a height.",
+      tube: "The frame is built of round tubes.",
+      ...(pinned ? { pin: "A pin is a round bar." } : {}),
+      ...(flywheel === undefined ? {} : {
+        flywheelDiameter: "The flywheel is round.",
+        flywheelThickness: "The flywheel has a thickness.",
+        flywheelAhead: "The flywheel turns ahead of the crank.",
+        flywheelRatio: "The flywheel turns the way the crank does.",
+        flywheelMass: "The flywheel has a weight.",
+        stay: "Two round stays hold the flywheel's axle.",
       }),
-      saddleHeight: measured,
-      handlebarHeight: measured,
-      handlebarWidth: measured,
-      saddleWidth: measured,
-      crank: measured,
-      bracket: measured,
-      reach: measured,
-      setback: measured,
-      stance: measured,
-      grip: measured,
-      hand: measured,
-      pedalWidth: measured,
-      pedalDepth: measured,
-      pedalThickness: measured,
-      saddleDepth: measured,
-      saddleThickness: measured,
-      baseHeight: measured,
-      tube: measured,
-      crankRadius: measured,
-    },
-    laws: pinned && sizes.pin === undefined ? { pin: scaled(PIN_SHARE, quantity<Dimension>("tube")) } : {},
-    // @todo A pin's lower end must stay in its post at every setting. It waits for
-    // geometry to hold one part inside a hollow one: its relation reads solid carriers
-    // only. The row about the crank arms holds over their whole turn, which has no ends
-    // to read.
+      ...(saddleSlide?.rise === undefined ? {} : { saddleRise: "The saddle's post rises." }),
+      ...(saddleSlide?.shift === undefined ? {} : { saddleShift: "The saddle slides on its post." }),
+      ...(barSlide?.rise === undefined ? {} : { barRise: "The handlebar's post rises." }),
+      ...(barSlide?.shift === undefined ? {} : { barShift: "The handlebar slides on its post." }),
+    }),
+    laws: pinned ? { pin: scaled(PIN_SHARE, quantity<Dimension>("tube")) } : {},
+    // A pin's lower end stays in its post at every setting, and the crank arms stay
+    // clear over their whole turn, which has no ends to read.
     constraints: [
       { terms: { hand: 2, handlebarWidth: -1 }, maximum: 0, reason: "Two grips fit on the handlebar." },
       { terms: { tube: 2, crankRadius: 2, stance: -1 }, maximum: 0, reason: "Crank arms must clear the frame." },
@@ -97,6 +87,10 @@ export function createExerciseBikeArchetype(
         reason: "The handlebar's pin stays in its post.",
       }]),
     ],
-    bands: mass.bands,
-  }, EXERCISE_BIKE_FOOTPRINT), params);
+  }, EXERCISE_BIKE_REFERENCE), params);
 }
+
+type Dimension = AutoMovieArchetypeExerciseBike.Dimension;
+
+/** Estimated radius of a sliding pin whose author states none, in radii of its post. */
+const PIN_SHARE: number = 0.8;

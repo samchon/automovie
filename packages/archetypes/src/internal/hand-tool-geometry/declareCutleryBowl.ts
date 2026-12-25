@@ -12,8 +12,10 @@ import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 /**
  * The hollow bowl of a spoon or a ladle beyond its handle's end, the lower half
  * of an ellipsoid that opens toward `+Z` at the handle's middle.
+ *
+ * @param color Its color.
  */
-export function declareCutleryBowl(): {
+export function declareCutleryBowl(color: string): {
   part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, HandToolDrawDimension>;
   connection: IAutoMovieModelConnection;
   site: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face">, HandToolDrawDimension>;
@@ -33,7 +35,7 @@ export function declareCutleryBowl(): {
         // Corners on both axes, where the rim is measured and the handle ends.
         longitudes: 24,
       },
-      color: "#b9bcc0",
+      color,
       surface: "steel",
     },
     connection: {
@@ -47,8 +49,6 @@ export function declareCutleryBowl(): {
     },
     site: {
       id: "face",
-      kind: "surface",
-      direction: "normal",
       at: {
         part: "bowl",
         align: { y: "max" },

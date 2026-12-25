@@ -1,7 +1,17 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
+import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
+import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
-import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
+import { LAPTOP_COLORS } from "../../../internal/handheld-electronics/LAPTOP_COLORS";
 
 /** A laptop from the measured Air models and their input contacts. */
 export namespace AutoMovieArchetypeLaptop {
@@ -34,28 +44,28 @@ export namespace AutoMovieArchetypeLaptop {
    * - `air13`: the 13-inch, 30.41 by 21.5 cm and 1.24 kg.
    * - `air15`: the 15-inch, 34.04 by 23.76 cm and 1.51 kg.
    */
-  export type Model = "air13" | "air15";
+  export type Model = keyof typeof LAPTOP_MODELS;
 
   /** The model's lengths in metres and mass in kilograms. */
-  export type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+  export type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
   /**
    * The affordance ids. The deck lies flat with its typing edge toward `+Z`:
    *
-   * - `keys`: five 19.05 mm rows with the supplied front and side margin.
+   * - `keys`: five rows, each a key pitch deep, with the supplied front and side margin.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed like `keys`, where the fingers rest to type.
-   * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
+   * - Each character of the US layout (`AutoMovieArchetypeDesktopKeyboard.Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
-   * - Each other key and the joint that presses each key, as on
-   *   `AutoMovieArchetypeDesktopKeyboard`.
+   * - Each other key of the main block, and the joint that presses each key, as on
+   *   `AutoMovieArchetypeDesktopKeyboard`. A laptop has none of its other blocks.
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
    *   along `-X`. Its turn is the angle between the display and the deck, from 0,
    *   shut, to the `opening`.
-   * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
+   * - `face`, `lid`: the display's sites, which ride `hinge` (see `Display`).
    * - `lidGrip`: the top centre of the lid's bezel, a precision pinch across the
-   *   lid's thickness that rides `hinge`.
+   *   lid's thickness, the whole width long, that rides `hinge`.
    * - `palmRestSteady`: the left palm rest on the strip in front of the keys, a
    *   level surface steadying the palm; present only with `palmRest`.
    * - `trackpad`: the 2D touch surface centred on the strip in front of the
@@ -72,21 +82,21 @@ export namespace AutoMovieArchetypeLaptop {
     | "powerButton"
     | "trackpad"
     | Display
-    | AutoMovieArchetypeKeyboard.Key
-    | AutoMovieArchetypeKeyboard.NamedKey
-    | AutoMovieArchetypeKeyboard.Press;
+    | AutoMovieArchetypeDesktopKeyboard.Key
+    | AutoMovieArchetypeDesktopKeyboard.NamedKey
+    | AutoMovieArchetypeDesktopKeyboard.Press;
 
   /**
    * The display's affordance ids, both riding `hinge`:
    *
-   * - `screen`: the display at the middle of the lid's face, a surface whose `+Y`
+   * - `face`: the display at the middle of the lid's face, a surface whose `+Y`
    *   points out of the screen toward the user, as large as the build's
    *   `display`, read with its `+X` along the model's `+X`.
    * - `lid`: the display's top edge, a handle the fingers pinch in a precision
-   *   grip across the lid's thickness to open or close it, a third of the width
-   *   long; the grasp exists at one turn only.
+   *   grip across the lid's thickness to open or close it, the whole width long;
+   *   the grasp exists at one turn only.
    */
-  export type Display = "screen" | "lid";
+  export type Display = "face" | "lid";
 
   /** A maker's laptop or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
@@ -101,14 +111,15 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** A laptop of the author's own sizes, metres and kilograms. */
   export interface ISpecimenParams
-    extends ICommonParams,
+    extends
+      ICommonParams,
       Record<"width" | "depth" | "closedHeight" | "mass", number> {
     sizes: "specimen";
   }
 
   /** What every laptop takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Display assembly thickness in metres. */
     lidThickness: number;
     /** Display assembly mass in kilograms, included in the laptop mass. */
@@ -128,6 +139,9 @@ export namespace AutoMovieArchetypeLaptop {
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a laptop is made. */
@@ -135,23 +149,35 @@ export namespace AutoMovieArchetypeLaptop {
     /** The plate under the keys, of the deck's height. */
     floor: number;
 
-    /**
-     * A key's stroke, of the deck's height. The caps leave half a stroke of room
-     * over the floor below it.
-     */
+    /** A key's stroke, of the deck's height. */
     press: number;
+
+    /** Room under a key's cap, in strokes, at least one. */
+    room: number;
 
     /** The gap between two caps, of the key pitch. */
     gap: number;
 
+    /** Metres between the centres of two neighbouring keys; a small laptop has them closer. */
+    pitch: number;
+
     /** The display, of the lid's width and height. */
     display: { width: number; height: number };
+
+    /**
+     * The square power key: its side of the margin, its depth and its stroke of
+     * the deck's height, and the opening round it of its own side.
+     */
+    power: { side: number; depth: number; travel: number; opening: number };
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = LAPTOP_BUILD;
 
-  /** Authored measures of the palm rest strip in front of the keys, metres. */
+  /**
+   * The measures of the palm rest strip in front of the keys, metres. They are
+   * estimates that an author can state over.
+   */
   export interface IPalmRest {
     /** Depth of the free strip in front of the keys along Z. */
     depth: number;
@@ -162,4 +188,24 @@ export namespace AutoMovieArchetypeLaptop {
     /** Trackpad depth along Z. */
     trackpadDepth: number;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "case" | "key" | "display" | "trackpad";
+
+  /** The authored colours of a laptop whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LAPTOP_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KEYBOARD_HARDWARE_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = LAPTOP_MODELS;
+
+  /** No dimension has a sampling range; every figure is a model's or the author's. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

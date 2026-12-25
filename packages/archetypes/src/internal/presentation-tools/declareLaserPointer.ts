@@ -8,9 +8,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { PRESENTATION_COLORS } from "./PRESENTATION_COLORS";
 
 type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 
@@ -29,6 +31,7 @@ export function declareLaserPointer(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
+  const painted = { ...PRESENTATION_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const buttonTravel = quantity<Dimension>("buttonTravel");
@@ -36,6 +39,7 @@ export function declareLaserPointer(
   const nose = scaled(build.nose, diameter);
   const lens = scaled(build.lens.diameter, radius);
   const front = scaled(0.5, length);
+  const proud = scaled(build.key.proud, buttonTravel);
   const noseX = difference(front, nose);
   return {
     type: "model",
@@ -49,14 +53,14 @@ export function declareLaserPointer(
       { type: "inside", things: [{ part: "thumbKey", end: "y-min" }], of: "body" },
     ],
     parts: [
-      roundPart("body", radius, difference(length, nose), "#2a2c31"),
-      roundPart("nose", radius, nose, "#8a8f96", lens),
-      roundPart("lens", lens, scaled(build.lens.length, nose), "#8b1a1a"),
+      roundPart("body", radius, difference(length, nose), painted.pointer),
+      roundPart("nose", radius, nose, painted.nose, lens),
+      roundPart("lens", lens, scaled(build.lens.length, nose), painted.lens),
       roundPart(
         "thumbKey",
         scaled(0.5, quantity<Dimension>("buttonDiameter")),
-        sum(scaled(0.2, radius), scaled(2, buttonTravel)),
-        "#c9ccd0",
+        sum(scaled(build.key.foot, radius), proud),
+        painted.key,
       ),
     ],
     connections: [
@@ -65,14 +69,16 @@ export function declareLaserPointer(
       placeAt("lens", { x: noseX }, undefined, LYING),
       placeAt(
         "thumbKey",
-        { x: scaled(build.button, length), y: sum(radius, scaled(1.5, buttonTravel)) },
+        { x: scaled(build.button, length), y: sum(radius, proud) },
         { y: "max" },
       ),
     ],
     joints: [
       {
         id: "thumbButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "thumbKey",
           align: { y: "max" },
@@ -85,15 +91,13 @@ export function declareLaserPointer(
     ],
     sites: touching([
       {
-        id: "thumbButtonPad",
-        kind: "surface",
+        id: "thumbButtonPush",
         at: { part: "thumbKey", align: { y: "max" } },
         width: quantity<Dimension>("buttonDiameter"),
         depth: quantity<Dimension>("buttonDiameter"),
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "body",
@@ -101,14 +105,11 @@ export function declareLaserPointer(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
-        length: scaled(0.5, length),
+        length: difference(length, nose),
       },
       {
         id: "emitterAxis",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "lens",
           axes: "model",

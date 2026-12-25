@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HAIR_TIE_REFERENCE } from "../../../internal/hair-tie/HAIR_TIE_REFERENCE";
 import { HAIR_TIE_UNITS } from "../../../internal/hair-tie/HAIR_TIE_UNITS";
 import { createHairTieArchetype } from "../../../internal/hair-tie/createHairTieArchetype";
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypeHairTie {
    *
    * @param params The required kind, source location, optional scene ID and any
    *   dimension other than the kind's own.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -40,18 +41,18 @@ export namespace AutoMovieArchetypeHairTie {
    * Places and controls:
    *
    * - `wristWear`, `hairWear`: the loop's centre, facing up and down.
-   * - `stretchGripLeft`, `stretchGripRight`: the band at each side, taken from
+   * - `leftStretchGrip`, `rightStretchGrip`: the band at each side, taken from
    *   inside the loop.
-   * - `mouthHold`: the middle of the front strand, held between lips.
+   * - `mouthGrip`: the middle of the front strand, held between lips.
    * - `stretch`: the left side drawing out, which the right side follows as
    *   `stretchRight`.
    */
   export type Affordance =
     | "wristWear"
     | "hairWear"
-    | "stretchGripLeft"
-    | "stretchGripRight"
-    | "mouthHold"
+    | "leftStretchGrip"
+    | "rightStretchGrip"
+    | "mouthGrip"
     | "stretch"
     | "stretchRight";
 
@@ -71,13 +72,20 @@ export namespace AutoMovieArchetypeHairTie {
    * left out is the kind's in {@link REFERENCE}.
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
-    /** Which tie: it gives every size left out, the name and the colour. */
+    /** Which tie: it gives every size, the name and the color left out. */
     kind: Kind;
+
+    /** What it is called, such as a rubber band; the kind's name when absent. */
+    name?: string;
+
+    /** Color of the band, as `#rrggbb`; the kind's when absent. */
+    color?: string;
+
     /** The elastic's limit; two and a half diameters when left out. */
     widest?: number;
 
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hairTie`. */
     id?: string;
@@ -87,16 +95,24 @@ export namespace AutoMovieArchetypeHairTie {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HAIR_TIE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { elasticBand: {}, scrunchie: {} };
 
   /**
-   * What each kind measures where its author says nothing. All of it is
-   * authored: no product was measured for it.
+   * What each kind measures where its author says nothing. The sizes are
+   * estimates that an author can state over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>
   > = HAIR_TIE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      elasticBand: true,
+      scrunchie: true,
+    }),
+  } as const;
 }

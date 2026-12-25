@@ -1,7 +1,10 @@
-import type { IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
+import { placeInRing } from "../planar-outline/placeInRing";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 import type { ICutStitch } from "./ICutStitch";
 import { cutCross } from "./cutCross";
 import { cutLegShares } from "./cutLegShares";
@@ -37,10 +40,11 @@ export function cutInnerDarts(
     if (failure) throw new RangeError(failure);
     // The same evenness that holds inside the outline fails inside another dart.
     const free: boolean = loop.every((point, i) =>
-      loops.reduce((inside, other) => inside !== pointInPlanarRing(point, other), false) &&
+      loops.reduce((inside, other) => inside !== placeInRing(point, other) > 0, false) &&
       !cutCross(point, loop[(i + 1) % loop.length]!, loops.map((other) => [...other, other[0]!]), near).length) &&
-      !loops.slice(1).some((other) => pointInPlanarRing(other[0]!, loop));
-    if (!free) throw new RangeError(`Dart ${id} does not lie on the cloth of piece ${panel}`);
+      !loops.slice(1).some((other) => placeInRing(other[0]!, loop) > 0);
+    if (!free)
+      throw new RangeError(`Dart ${id} does not lie on the cloth of piece ${panel}`);
     loops.push(loop);
 
     const start: number = flat.length;

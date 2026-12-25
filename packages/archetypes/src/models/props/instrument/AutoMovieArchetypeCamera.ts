@@ -1,6 +1,15 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
+import { CAMERA_UNITS } from "../../../internal/handheld-electronics/CAMERA_UNITS";
+import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MODELS";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
+import { CAMERA_COLORS } from "../../../internal/handheld-electronics/CAMERA_COLORS";
 
 /**
  * Constructs a compact camera with a shutter key that presses, a glass lens in
@@ -11,7 +20,7 @@ export namespace AutoMovieArchetypeCamera {
    * Build an upright compact camera with the lens facing model `+Z`.
    *
    * The grip bar and shutter sit on `-X`, and the `support` grasp faces down
-   * from the far `+X` edge. The rear `screen` faces `-Z`. The lens frame is
+   * from the far `+X` edge. The rear `face` faces `-Z`. The lens frame is
    * at the recorded overall depth.
    *
    * @param params Source, optional scene id, a catalogue selection or the
@@ -31,7 +40,7 @@ export namespace AutoMovieArchetypeCamera {
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeCamera}. */
   /** Recorded Ricoh GR III (`grIII`) and Fujifilm X100VI (`x100vi`) bodies. */
-  export type Model = "grIII" | "x100vi";
+  export type Model = keyof typeof CAMERA_MODELS;
 
   /**
    * Catalogue body width, height and lens-free thickness and overall depth in metres and mass in
@@ -52,19 +61,19 @@ export namespace AutoMovieArchetypeCamera {
    *   `height`. Its frame has `+Y` down and `+X` along `+Z`.
    * - `lens`: the lens's front, at the recorded overall depth, a working
    *   surface whose `+Y` points out along `+Z`.
-   * - `screen`: the rear screen on the `-Z` face, a surface whose `+Y` points out
+   * - `face`: the rear screen on the `-Z` face, a surface whose `+Y` points out
    *   along `-Z`, as large as the build's `display`, read with its `+X` toward
    *   `-X`.
    * - `button`: the shutter key in the top of the grip bar, an unrotated button
    *   the right index finger presses down into the bar.
    * - `viewfinder`: the window over the screen that the eye looks into, framed
-   *   like `screen`; present only on a camera built with one.
+   *   like `face`; present only on a camera built with one.
    */
   export type Affordance =
     | "button"
     | "grip"
     | "lens"
-    | "screen"
+    | "face"
     | "support"
     | "viewfinder";
 
@@ -84,19 +93,21 @@ export namespace AutoMovieArchetypeCamera {
 
   /** A camera of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 
   /** What every camera takes. */
   export interface ICommonParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** How a compact camera is made. */
@@ -104,17 +115,35 @@ export namespace AutoMovieArchetypeCamera {
     /** Depth of the piece between the round bar and the body, of the thickness. */
     shoulder: number;
 
+    /** Width of that piece, of the thickness. */
+    shoulderWidth: number;
+
     /**
      * The barrel's diameter of the body's height, its glass of the barrel's
-     * diameter and how far the glass lies back, of the barrel's length.
+     * diameter and how far the glass lies back, of the barrel's length. Its middle
+     * stands `x` toward `+X` and `y` up from the body's, of the width and the height;
+     * 0 when absent.
      */
-    lens: { diameter: number; glass: number; set: number };
+    lens: { diameter: number; glass: number; set: number; x?: number; y?: number };
 
-    /** The shutter key's diameter, depth and stroke, of the thickness. */
-    shutter: { diameter: number; depth: number; travel: number };
+    /**
+     * The shutter key: the `diameter` of its well, its depth and its stroke, of
+     * the thickness, the `key`'s own diameter of the well's, and the `room`
+     * under it in strokes, at least one.
+     */
+    shutter: {
+      diameter: number;
+      depth: number;
+      travel: number;
+      key: number;
+      room: number;
+    };
 
-    /** The rear screen, of the width and the height. */
-    display: { width: number; height: number };
+    /**
+     * The rear screen, of the width and the height. Its middle stands `x` toward
+     * `+X` and `y` up from the body's; 0 when absent.
+     */
+    display: { width: number; height: number; x?: number; y?: number };
 
     /** The viewfinder's window through the body; null without one. */
     viewfinder: IWindow | null;
@@ -131,6 +160,23 @@ export namespace AutoMovieArchetypeCamera {
     height: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CAMERA_BUILD;
+
+  /** What has a colour of its own. */
+  export type Colored = "body" | "key" | "barrel" | "glass" | "display";
+
+  /** The authored colours of a compact camera whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAMERA_COLORS;
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = CAMERA_UNITS;
+
+  /** Each model's sizes and mass as its maker states them, taken whole. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = CAMERA_MODELS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
 }

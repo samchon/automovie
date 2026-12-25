@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
 
-/** The build of each basket. All of it is authored: no basket was measured. */
+/** The build of each basket. The sizes are estimates that an author can state over. */
 export const SCENIC_BASKET_BUILDS: AutoMovieArchetypeScenicBasket.IBuilds = {
   coilBasket: {
     foot: 0.22,
@@ -15,15 +15,11 @@ export const SCENIC_BASKET_BUILDS: AutoMovieArchetypeScenicBasket.IBuilds = {
     lip: 0.06,
     slack: 0.03,
     lift: 0.25,
-    footColor: "#a87947",
-    bodyColor: "#c49a61",
-    lidColor: "#b58a50",
   },
   woodenFishBasket: {
+    panels: 8,
     floorWidth: 0.62,
     wall: 0.12,
     floor: 0.1,
-    floorColor: "#806342",
-    panelColors: ["#a68752", "#967744"],
   },
 };

@@ -1,4 +1,5 @@
-import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
+import type { IAutoMovieHumanDigitJoint } from "../../typings/IAutoMovieHumanDigitJoint";
+
 
 /**
  * Mean breadth and girth of each digit's first and second joint from the tip,
@@ -7,12 +8,12 @@ import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
  */
 export const HAND_DIGIT_JOINTS: readonly [
   readonly (readonly [
-    IAutoMovieHandAnthropometry.IJoint,
-    IAutoMovieHandAnthropometry.IJoint,
+    IAutoMovieHumanDigitJoint,
+    IAutoMovieHumanDigitJoint,
   ])[],
   readonly (readonly [
-    IAutoMovieHandAnthropometry.IJoint,
-    IAutoMovieHandAnthropometry.IJoint,
+    IAutoMovieHumanDigitJoint,
+    IAutoMovieHumanDigitJoint,
   ])[],
 ] = [
   [

@@ -1,4 +1,4 @@
-// Require website and gallery consumers to resolve packages through their entry points.
+// Require the site to resolve packages through their entry points.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -10,11 +10,11 @@ const IMPORT: RegExp =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
 
 /**
- * Every name that a package these consumers can reach publishes. A program
+ * Every name that a package the site can reach publishes. A program
  * calls each function of the shared tooling by its own entry.
  */
 const PUBLISHED: ReadonlySet<string> = new Set(
-  ["website", "gallery", "config"].flatMap((member: string): string[] =>
+  ["website", "config"].flatMap((member: string): string[] =>
     workspaceModules(path.join(root, member)).map(
       ({ specifier }): string => specifier,
     ),
@@ -38,11 +38,8 @@ function walk(directory: string): string[] {
     });
 }
 
-const consumers: string[] = ["website", "gallery"].flatMap((directory) =>
-  walk(path.join(root, directory)),
-);
 const violations: string[] = [];
-for (const file of consumers) {
+for (const file of walk(path.join(root, "website"))) {
   if (file === __filename) continue;
   const text = fs.readFileSync(file, "utf8");
   const consumer = path.relative(root, file).replace(/\\/g, "/");
@@ -63,7 +60,7 @@ for (const file of consumers) {
 }
 if (violations.length) {
   console.error(
-    "The site or gallery imports a package outside its public entry points:\n" +
+    "The site imports a package outside its public entry points:\n" +
       violations.map((violation) => "  " + violation).join("\n"),
   );
   process.exit(1);

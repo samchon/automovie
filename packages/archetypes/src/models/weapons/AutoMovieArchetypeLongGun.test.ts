@@ -1,26 +1,20 @@
+import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeLongGun.test.ts",
-  line: 1,
-  column: 1,
-};
-
 test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeLongGun.create(
-        { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun.rifle },
+        { ...FIREARM_SIEGE_INPUTS.longGun.rifle },
         3,
       ),
     ),
@@ -31,8 +25,8 @@ test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const sight = publication.model.affordances.find(
     (site) => site.id === "sight",
   )!.frame.translation;
-  assert.ok(nclose(muzzle.z, 43.5 * 0.0254, 1e-9));
-  assert.ok(nclose(muzzle.z - sight.z, 23.4 * 0.0254, 1e-9));
+  assert.ok(nclose(muzzle.z, LONG_GUN_MODELS.rifle.kar98k.length, 1e-9));
+  assert.ok(nclose(muzzle.z - sight.z, LONG_GUN_MODELS.rifle.kar98k.barrel, 1e-9));
 });
 
 test("ends every receiver where the barrel starts, the barrel its drawn length to the muzzle", (): void => {
@@ -40,7 +34,7 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLongGun.create(
-          { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun[kind] },
+          { ...FIREARM_SIEGE_INPUTS.longGun[kind] },
           4,
         ),
       ),
@@ -63,7 +57,6 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
 
 test("builds a specimen by its author's own figures and reports one of them missing", (): void => {
   const specimen = {
-    location: LOCATION,
     kind: "leverAction",
     sizes: "specimen",
     length: 0.95,
@@ -96,7 +89,7 @@ test("draws a musket's ramrod out of its front pipe", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeLongGun.create(
-        { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun.musket },
+        { ...FIREARM_SIEGE_INPUTS.longGun.musket },
         5,
       ),
     ),
@@ -119,6 +112,18 @@ test("draws a musket's ramrod out of its front pipe", (): void => {
   assert.ok(nclose(tail, pipe.frame.translation.z, 1e-9));
 });
 
+test("lets a bolt draw only with its handle all the way up", (): void => {
+  const { joints, rig } = AutoMovieArchetypeLongGun.create(
+    { ...FIREARM_SIEGE_INPUTS.longGun.rifle },
+    3,
+  );
+  const lift = joints!.find(({ id }) => id === "bolt")!;
+  const lugs = rig!.couplings!.find((tie) => tie.type === "latch" && tie.locked.of === "boltSlide")!;
+  assert.ok("travel" in lift && lugs.type === "latch");
+  assert.equal(lugs.by.of, "bolt");
+  assert.deepEqual(lugs.free, { least: lift.travel, most: lift.travel });
+});
+
 test("carries a carbine's butt and a shotgun's fore-end on their slides", (): void => {
   for (const [kind, slide, carried] of [
     ["carbine", "stock", "butt"],
@@ -127,7 +132,7 @@ test("carries a carbine's butt and a shotgun's fore-end on their slides", (): vo
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLongGun.create(
-          { location: LOCATION, ...FIREARM_SIEGE_INPUTS.longGun[kind] },
+          { ...FIREARM_SIEGE_INPUTS.longGun[kind] },
           2,
         ),
       ),

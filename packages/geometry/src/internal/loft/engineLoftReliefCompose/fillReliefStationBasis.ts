@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
+import * as AutoMovieGeometryLoftReliefOperations from "../../../operations/AutoMovieGeometryLoftReliefOperations";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 
 const second = AutoMovieGeometryLoftReliefOperations.second;

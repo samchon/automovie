@@ -5,16 +5,18 @@ import type {
 
 import type { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { sprungClamp } from "../device-parts/sprungClamp";
+import { geared } from "../rig-ties/geared";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SELFIE_COLORS } from "./SELFIE_COLORS";
 import { SELFIE_LAWS } from "./SELFIE_LAWS";
 import { SELFIE_UNITS } from "./SELFIE_UNITS";
 
@@ -31,13 +33,13 @@ const UPRIGHT = {
  * tube stands fast in the grip, and each other one slides in the one before it,
  * all by equal shares of the whole draw.
  *
- * @todo The upper jaw stays where it is drawn to. When the engine has a joint
- *   with a spring of its own, the jaw presses on the phone.
+ * The upper jaw stays where it is drawn to, as it stands on a phone.
  */
 export function createSelfieStickArchetype(
-  { location, id, tubes = 7, sheet, ...stated }: AutoMovieArchetypeSelfieStick.IParams,
+  { location, id, tubes = 7, sheet, colors, ...stated }: AutoMovieArchetypeSelfieStick.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const painted = { ...SELFIE_COLORS, ...colors };
   const gripLength = quantity<Dimension>("gripLength");
   const gripDiameter = quantity<Dimension>("gripDiameter");
   const sectionLength = quantity<Dimension>("sectionLength");
@@ -55,12 +57,21 @@ export function createSelfieStickArchetype(
   /** Tubes that slide; the last of them carries the head. */
   const moving = tubes - 1;
   const middle = Array.from({ length: moving - 1 }, (_, i) => i + 1);
-  const shaftRadius = scaled<Dimension>(0.5, quantity<Dimension>("shaftDiameter"));
+  const shaftRadius = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("shaftDiameter"),
+  );
   const bore = sum<Dimension>(shaftRadius, play);
   /** Outer radius of a tube: a wall and a play less than the one round it. */
   const radius = (index: number) =>
-    difference<Dimension>(shaftRadius, scaled<Dimension>(index, sum<Dimension>(wall, play)));
-  const headRadius = scaled<Dimension>(0.5, quantity<Dimension>("headDiameter"));
+    difference<Dimension>(
+      shaftRadius,
+      scaled<Dimension>(index, sum<Dimension>(wall, play)),
+    );
+  const headRadius = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("headDiameter"),
+  );
   const headY = sum<Dimension>(
     sum<Dimension>(sum<Dimension>(floor, sectionLength), neckLength),
     headRadius,
@@ -79,14 +90,20 @@ export function createSelfieStickArchetype(
       part: null,
       offset: {
         y: sum<Dimension>(
-          difference<Dimension>(sum<Dimension>(headY, headRadius), quantity<Dimension>("headSeat")),
+          difference<Dimension>(
+            sum<Dimension>(headY, headRadius),
+            quantity<Dimension>("headSeat"),
+          ),
           jawThickness,
         ),
       },
     },
-    "#2b2b2e",
+    painted.clamp,
   );
-  const halfStrap = scaled<Dimension>(0.5, quantity<Dimension>("strapThickness"));
+  const halfStrap = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("strapThickness"),
+  );
   const outer = sum<Dimension>(strapRadius, halfStrap);
   const inner = difference<Dimension>(strapRadius, halfStrap);
   return {
@@ -111,9 +128,10 @@ export function createSelfieStickArchetype(
           reason: "The tubes slide inside the grip.",
         },
         {
-          terms: { shaftDiameter: 0.5, tubeWall: -tubes, tubePlay: -moving },
+          terms: { shaftDiameter: 0.5, tubeWall: -moving, tubePlay: -moving },
           minimum: 0,
-          reason: "The innermost tube is thicker than a wall.",
+          open: "minimum",
+          reason: "The innermost tube has a thickness.",
         },
         {
           terms: { sectionLength: 1, gripFloor: 1, gripLength: -1 },
@@ -148,28 +166,28 @@ export function createSelfieStickArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(stated, SELFIE_LAWS),
+      SELFIE_LAWS,
     ),
     parts: [
-      roundPart("gripBody", scaled<Dimension>(0.5, gripDiameter), gripLength, "#1c1c1f", bore),
-      roundPart("gripEnd", bore, floor, "#1c1c1f"),
+      roundPart("gripBody", scaled<Dimension>(0.5, gripDiameter), gripLength, painted.grip, bore),
+      roundPart("gripEnd", bore, floor, painted.grip),
       ...[0, ...middle].map((index) =>
         roundPart<Dimension>(
           `section${index}`,
           radius(index),
           sectionLength,
-          "#b9bcc2",
+          painted.tube,
           difference<Dimension>(radius(index), wall),
         ),
       ),
-      roundPart("shaft", radius(moving), sum<Dimension>(sectionLength, neckLength), "#b9bcc2"),
-      { id: "head", shape: { type: "sphere", radius: headRadius }, color: "#2b2b2e" },
+      roundPart("shaft", radius(moving), sum<Dimension>(sectionLength, neckLength), painted.tube),
+      { id: "head", shape: { type: "sphere", radius: headRadius }, color: painted.clamp },
       ...clamp.parts,
       roundPart(
         "shutterCap",
         scaled<Dimension>(0.5, buttonDiameter),
         sum<Dimension>(quantity<Dimension>("buttonHeight"), buttonSeat),
-        "#c9ccd0",
+        painted.button,
       ),
       {
         id: "wristStrap",
@@ -185,7 +203,7 @@ export function createSelfieStickArchetype(
             { y: strapWidth, radius: { x: inner, z: inner } },
           ],
         },
-        color: "#2b2b2e",
+        color: painted.strap,
         // The loop is fast at the grip's end alone.
         ...sheetOf(sheet, "x", ["strapSeam"]),
       },
@@ -223,11 +241,12 @@ export function createSelfieStickArchetype(
         rides: null,
       },
       ...middle.map(
-        (index): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
+        (
+          index,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
           id: `tube${index}`,
           kind: "slider",
           at: { part: `section${index}`, axes: "model", facing: UPRIGHT },
-          follows: { type: "ratio", id: "extension", ratio: index / moving },
           carries: [`section${index}`],
           rides: null,
         }),
@@ -260,7 +279,9 @@ export function createSelfieStickArchetype(
       },
       {
         id: "shutterButton",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "shutterCap",
           align: { y: "max" },
@@ -272,10 +293,12 @@ export function createSelfieStickArchetype(
         rides: null,
       },
     ],
+    rig: {
+      couplings: middle.map((index) => geared<Dimension>(`tube${index}`, "extension", index / moving)),
+    },
     sites: touching([
       {
-        id: "shutterButtonPad",
-        kind: "surface",
+        id: "shutterButtonPush",
         at: {
           part: "shutterCap",
           align: { y: "max" },
@@ -287,16 +310,13 @@ export function createSelfieStickArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "gripBody", align: { y: "center" }, facing: UPRIGHT },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },
       {
         id: "phoneMount",
-        kind: "socket",
         at: {
           part: "lowerJaw",
           align: { y: "max" },
@@ -307,7 +327,6 @@ export function createSelfieStickArchetype(
       {
         // The hanging stick bears on the wrist at the far end of its loop.
         id: "wristStrap",
-        kind: "hook",
         at: {
           part: null,
           offset: { y: scaled<Dimension>(-1, sum<Dimension>(strapRadius, inner)) },
@@ -316,7 +335,6 @@ export function createSelfieStickArchetype(
       },
       {
         id: "strapSeam",
-        kind: "socket",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

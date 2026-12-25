@@ -73,7 +73,7 @@ export namespace IAutoMovieExportSource {
       placement: string | null,
     ) => ArrayLike<number> | null;
 
-    /** Staged props with their own model and optional articulation. */
+    /** Staged props, each with its own model. */
     readonly props?: readonly IAutoMoviePropSpec[];
 
     /** Staged scenes in delivery order, empty for a standalone model. */
@@ -131,14 +131,11 @@ export namespace IAutoMovieExportSource {
   export interface IChannel {
     /**
      * Structured source path in the delivery report. A standalone joint
-     * uses ["model", modelId, "joint", boneId]. A staged root uses
+     * uses ["model", modelId, "joint", linkId]. A staged root uses
      * ["scene", sceneId, "placement", placementId]. Append "part" and
      * the part ID for its local transform or morph weights. Joint frames are
-     * rigid. For a weighted stretch helper append "stretch" and the helper
-     * name to the model or placement path and address only its scale.
+     * rigid, so a scale on one is left out with a finding.
      *
-     * @todo Waits for the engine to skin every body by joints and correctives of
-     *   any coordinate; then the path of a stretch helper goes.
      * @minItems 1
      */
     readonly source: readonly string[];
@@ -204,7 +201,10 @@ export namespace IAutoMovieExportSource {
      */
     readonly frames: number;
 
-    /** Ordered contiguous coverage, clipped to the requested output interval. */
+    /**
+     * Coverage of the requested output interval, each segment clipped to it. Two shots
+     * of a dissolve overlap, and each keeps its full interval.
+     */
     readonly segments: readonly ISegment[];
   }
 

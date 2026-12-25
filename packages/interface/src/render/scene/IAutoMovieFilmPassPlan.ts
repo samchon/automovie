@@ -5,9 +5,9 @@ import type { IAutoMovieFilmShading } from "../../cinematics/IAutoMovieFilmShadi
  * The passes a directly rendered film's stage draws at one raster and the GPU
  * targets each one holds.
  *
- * `AutoMovieFilmPass.plan` makes it. The render inventory prices its
- * targets and the renderer allocates them, so neither derives a size of its
- * own. A pass is present only when the film asks for it.
+ * Geometry's `AutoMovieGeometryFilmPassOperations.planFilmPasses` makes it and
+ * the renderer allocates its targets. A pass is present only when the film asks
+ * for it.
  */
 export interface IAutoMovieFilmPassPlan {
   /**
@@ -25,7 +25,7 @@ export namespace IAutoMovieFilmPassPlan {
     /** The indirect light; absent asks for none. */
     shading?: IAutoMovieFilmShading;
 
-    /** Whether the scene carries a participating medium. */
+    /** Whether the scene carries any participating medium. */
     medium: boolean;
 
     /**

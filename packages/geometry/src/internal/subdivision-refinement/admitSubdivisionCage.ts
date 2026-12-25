@@ -8,6 +8,10 @@ import type {
 import { admitUvs } from "./admitUvs";
 import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
 
+/**
+ * @reference [OpenSubdiv](https://github.com/PixarAnimationStudios/OpenSubdiv): the
+ * value of an endless sharpness
+ */
 export function admitSubdivisionCage(
   cage: IAutoMovieSubdivisionCage,
 ): IAutoMovieSubdivisionLevel {

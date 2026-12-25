@@ -8,8 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
+import { RELAY_BATON_COLOR } from "./RELAY_BATON_COLOR";
 
 /** A smooth round tube standing on its back end, open at both. */
 export function declareRelayBaton(
@@ -32,7 +31,7 @@ export function declareRelayBaton(
     parts: [
       {
         id: "tube",
-        color: params.color ?? "#d4a017",
+        color: params.color ?? RELAY_BATON_COLOR,
         shape: {
           type: "tube",
           stations: [
@@ -45,27 +44,21 @@ export function declareRelayBaton(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "tube",
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
         aperture: diameter,
         length,
       },
       {
         id: "front",
-        kind: "surface",
-        direction: "along",
         at: { part: "tube", align: { y: "max" } },
       },
       {
         id: "back",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },
@@ -79,3 +72,5 @@ export function declareRelayBaton(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeRelayBaton.Dimension;

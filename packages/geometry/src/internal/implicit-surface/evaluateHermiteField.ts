@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IHermiteField } from "./IHermiteField";
 
 /**
@@ -32,7 +33,7 @@ export function evaluateHermiteField(
     const uz: number = z - centres[j3 + 2]!;
     const r2: number = ux * ux + uy * uy + uz * uz;
     const r: number =
-      r2 > 1e-200 && r2 < 1e200 ? Math.sqrt(r2) : Math.hypot(ux, uy, uz);
+      r2 > 1e-200 && r2 < 1e200 ? Math.sqrt(r2) : hypotBinary64(ux, uy, uz);
     const alpha: number = alphas[j]!;
     const bx: number = betas[j3]!;
     const by: number = betas[j3 + 1]!;

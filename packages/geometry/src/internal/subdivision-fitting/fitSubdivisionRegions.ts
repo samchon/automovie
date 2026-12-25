@@ -1,6 +1,3 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieFitSubdivisionRegions,
@@ -8,8 +5,30 @@ import type {
   IAutoMovieSubdivisionLevel,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
+import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
 
+/**
+ * Fit disjoint source-face regions and compose their deltas on the joined
+ * cage.
+ *
+ * The result has any whole number of levels, of which the fitted ones come
+ * first. Each nonempty region names a disjoint set of source faces,
+ * with finite samples and limit targets in cage-local metres. All constraint
+ * vertices must belong to the region. An empty list uniformly refines the
+ * original cage and returns zero fitting residual.
+ *
+ * Four edge-adjacent rings support each local solve. The support collar and
+ * shared boundaries stay anchored. Globally refined topology, source-face
+ * parameters and indexed UVs retain their identities. The result includes the
+ * largest local equality residual. The caller checks the resulting shape,
+ * intersections and poses.
+ *
+ * @throws Error for invalid depths, geometry or regions, or unrepresentable
+ *   fitted coordinates and residuals.
+ */
 export function fitSubdivisionRegions(
   props: IAutoMovieFitSubdivisionRegions.IProps,
 ): IAutoMovieFitSubdivisionRegions.IResult {
@@ -40,6 +59,7 @@ export function fitSubdivisionRegions(
   }
   const owned: Set<number> = new Set();
   let maximumEqualityError: number = 0;
+  let converged: boolean = true;
   for (const region of props.regions) {
     const inside: Set<number> = new Set();
     for (const f of region.faces) {
@@ -146,6 +166,7 @@ export function fitSubdivisionRegions(
       maximumEqualityError,
       fitted.maximumEqualityError,
     );
+    converged &&= fitted.converged;
     let crop: IAutoMovieSubdivisionLevel = admitSubdivisionCage({
       positions: controls,
       faces,
@@ -203,5 +224,5 @@ export function fitSubdivisionRegions(
     output.uvs?.some(overflowsBinary64)
   )
     throw new Error("Fitted subdivision arithmetic must remain finite");
-  return { level: output, maximumEqualityError };
+  return { level: output, maximumEqualityError, converged };
 }

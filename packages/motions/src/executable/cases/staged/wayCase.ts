@@ -1,15 +1,12 @@
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
-import { held } from "../../../internal/statement/held";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import type { IStagedCase } from "./IStagedCase";
+import { onPart } from "../../../internal/statement/onPart";
+import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
+import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { walkWay } from "./walkWay";
 
@@ -62,16 +59,14 @@ export namespace wayCase {
   /** A run whose last steps are slow, and the stop. */
   export function runs(run: Parameters<typeof runWay.stops>[0]): IGoes {
     const { x = 0, z } = run.steps.at(-1)!;
-    return { act: () => runWay.stops(run), person: run.person ?? "a", ends: `${run.id ?? "goes"}/stands`, lasts: runWay.lasts(run) + runWay.HALT, to: { x, y: 0, z }, by: run.by ?? "scene" };
+    return { act: () => runWay.stops(run), person: run.person ?? "a", ends: `${run.id ?? "goes"}/stands`, lasts: runWay.lasts(run) + runWay.HALT, to: { x, y: 0, z }, by: run.by };
   }
 
   /** The hips are where the way ends. */
   export function comes({ person, ends, to, by }: IGoes): readonly IAutoMovieStagingStatement[] {
     const hips = onPart(person);
     const far = (length: number) => (by === "scene" ? length : limbs.leg(length, person));
-    return ([["left", seen.LEFT, to.x], ["up", seen.UP, to.y], ["ahead", seen.AHEAD, to.z]] as const).map(([word, along, length]) => promised(
-      `${person} comes ${word} as far as sent`, here(), at(ends), { type: "distance", from: held(hips, STAGE_START), to: hips, along }, { least: far(length - WITHIN), most: far(length + WITHIN) },
-    ));
+    return ([[AXES.left, to.x], [AXES.up, to.y], [AXES.ahead, to.z]] as const).map(([along, length]) => seen.moved(hips, STAGE_START.id, ends, { least: far(length - WITHIN), most: far(length + WITHIN) }, along));
   }
 }
 

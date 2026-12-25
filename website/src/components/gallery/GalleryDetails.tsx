@@ -163,7 +163,6 @@ export function GalleryDetails(props: {
                     <tr key={dimension.name}>
                       <td className="am-mono" title={dimension.source}>
                         {dimension.name}
-                        {dimension.provisional ? " *" : ""}
                       </td>
                       <td className="am-number">
                         {format(dimension.value)}
@@ -209,13 +208,6 @@ export function GalleryDetails(props: {
               </tbody>
             </table>
           </div>
-          {view.dimensions.some(
-            (d: IGalleryView.IDimension): boolean => d.provisional,
-          ) ? (
-            <p className="am-muted am-hint">
-              * A band that could not be read at its primary source.
-            </p>
-          ) : null}
         </section>
       )}
 
@@ -247,7 +239,7 @@ export function GalleryDetails(props: {
                           style={{ background: affordance.color }}
                           aria-hidden="true"
                         />
-                        {affordance.kind}
+                        {affordance.kind ?? "site"}
                       </td>
                     </tr>
                   ),

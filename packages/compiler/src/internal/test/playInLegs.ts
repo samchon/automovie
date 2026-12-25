@@ -1,17 +1,21 @@
-import type { IAutoMovieResolvedDecision, IAutoMovieStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDecision,
+  IAutoMovieStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsStagingOpening,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
-import type { ILegAsked } from "../staging-compilation/ILegAsked";
-import type { ILegRead } from "../staging-compilation/ILegRead";
-import type { IOpenedLeg } from "../staging-compilation/IOpenedLeg";
 import type { IPlayedLegs } from "../staging-compilation/IPlayedLegs";
 import { playLeg } from "../staging-compilation/playLeg";
 import { playLegs } from "../staging-compilation/playLegs";
-import { readDeclaration } from "../staging-compilation/readDeclaration";
 import { registerPasses } from "../staging-compilation/registerPasses";
-import { writeMovement } from "../staging-compilation/writeMovement";
 import { read } from "./read";
 
 /** A staging that was played in legs, with where each of them began. */
@@ -29,9 +33,9 @@ export function playInLegs(staging: IAutoMovieStaging): IInLegs {
   const legs: IInLegs["legs"][number][] = [];
   const answer: IPlayedLegs = read(db, (context) => {
     const passes = register(context);
-    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    const declared = valueOf(AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const rigs = Object.fromEntries(declared.staging.bodies.map(({ id, rig }) => [id, rig]));
-    const readLeg = (decided: readonly IAutoMovieResolvedDecision[]): IAutoMovieStagingResult<ILegRead> => {
+    const readLeg = (decided: readonly IAutoMovieResolvedDecision[]): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead> => {
       if (decided.length === 0) return { success: true, value: declared };
       const again = valueOf(passes.readStaging(`${staging.id}/${decided.length}`, { staging, rigs, decided }));
       return { success: true, value: { staging: again, reads: valueOf(passes.findReads(`${staging.id}/${decided.length}`, { staging: again })) } };
@@ -41,16 +45,17 @@ export function playInLegs(staging: IAutoMovieStaging): IInLegs {
       read: readLeg,
       play: (asked) => {
         let bodies: readonly string[] = [];
-        const open: ILegAsked["open"] = (plan) => {
-          const opened: IOpenedLeg | null = asked.open(plan);
-          if (plan.world === null && opened !== null) bodies = [...opened.bodies].map((body) => plan.timed.staging.bodies[body]!.id);
+        const open: AutoMovieKinematicsStepPlaying.ILegAsked["open"] = (timed) => {
+          const opened: AutoMovieKinematicsStepPlaying.IOpenedLeg = asked.open(timed);
+          bodies = [...opened.bodies].map((body) => timed.staging.bodies[body]!.id);
           return opened;
         };
         const played = playLeg({ ...asked, open });
         legs.push({ second: asked.leg.second, bodies });
         return played;
       },
-      write: (timed, movement, loose, end) => writeMovement(timed, movement, { part: "", loose, ...(end === undefined ? {} : { end }) }),
+      write: (timed, movement, loose) => AutoMovieKinematicsMovementWriting.write(timed, movement, { name: staging.id, loose }),
+      draft: (timed, movement, loose, end) => AutoMovieKinematicsMovementWriting.write(timed, movement, { name: null, loose, ...(end === undefined ? {} : { end }) }),
     }));
   });
   db.close();

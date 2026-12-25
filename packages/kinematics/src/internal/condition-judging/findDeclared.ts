@@ -16,7 +16,8 @@ export function findDeclared(
   for (const statement of statements) {
     if (statement.id !== id) continue;
     if (rest.length === 0) return statement;
-    if (statement.type === "group") return findDeclared(statement.statements, rest);
+    if (statement.type === "group")
+      return findDeclared(statement.statements, rest);
     if (statement.type === "cycle")
       return findDeclared(statement.members.flatMap((member) => member.statements), rest);
     if (statement.type !== "choice") return null;

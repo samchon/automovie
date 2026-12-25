@@ -1,7 +1,9 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingAddress } from "@automovie/interface";
+import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
-import type { IRigLayout } from "./IRigLayout";
-import type { ReadingPath } from "./ReadingPath";
 
 /** What the names in a frame mean. */
 export interface IFrameNames {
@@ -12,11 +14,17 @@ export interface IFrameNames {
   readonly bodies: ReadonlyMap<string, number>;
 
   /** The numbered names of a body's rig, or `null` when it was refused. */
-  readonly layoutOf: (body: number) => IRigLayout | null;
+  readonly layoutOf: (body: number) => Reading.IRigLayout | null;
 
   /** The number of a moment, -1 with the fault in the report. */
-  readonly momentOf: (moment: IAutoMovieInstantReference, segments: ReadingPath) => number;
+  readonly momentOf: (
+    moment: IAutoMovieInstantReference,
+    segments: Reading.ReadingPath,
+  ) => number;
 
   /** The numbers of the statements that ids of statements and groups mean. */
-  readonly statementsOf: (ids: readonly string[], segments: ReadingPath) => readonly number[];
+  readonly statementsOf: (
+    ids: readonly string[],
+    segments: Reading.ReadingPath,
+  ) => readonly number[];
 }

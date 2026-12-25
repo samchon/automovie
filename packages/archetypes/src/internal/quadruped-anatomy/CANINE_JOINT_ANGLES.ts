@@ -13,7 +13,7 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * - Tarsus: flexion 40 (6) and 39 (7), extension 188 (7) and 188 (6)
  *
  * Each bound is both sides' envelope two standard deviations past the mean, as
- * the equine tables'. The flexion closes the same side as in a horse.
+ * the horse tables'. The flexion closes the same side as in a horse.
  */
 export const CANINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
   elbow: { side: "cranial", flexion: 51 - 2 * 13, extension: 174 + 2 * 11 },

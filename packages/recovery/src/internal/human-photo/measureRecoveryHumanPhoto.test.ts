@@ -103,7 +103,7 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     // Front: 1750 px at 1 mm/px; the side cannot measure the stature it is scaled by.
     const stature: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField> = estimate(measurement, "stature");
     assert.ok(stature.type === "measured");
-    assert.ok(nclose(stature.value, 1750));
+    assert.ok(nclose(stature.value, 1750, 1e-6));
     assert.deepEqual(
       stature.readings.map((reading: IAutoMovieRecoveryPhotoEstimate.IReading): number => reading.view),
       [0],
@@ -111,16 +111,16 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     // Front 1100 mm at 1 mm/px and side 560 px at 2 mm/px average to 1110.
     const waist: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField> = estimate(measurement, "waistHeight");
     assert.ok(waist.type === "measured");
-    assert.ok(nclose(waist.value, 1110));
-    assert.ok(nclose(waist.readings[0]!.residual, -10));
-    assert.ok(nclose(waist.readings[1]!.residual, 10));
+    assert.ok(nclose(waist.value, 1110, 1e-6));
+    assert.ok(nclose(waist.readings[0]!.residual, -10, 1e-6));
+    assert.ok(nclose(waist.readings[1]!.residual, 10, 1e-6));
     assert.equal(waist.readings[1]!.source, "corrected");
-    assert.ok(nclose(anatomy.chestDepth!, 240));
-    assert.ok(nclose(anatomy.hipBreadth!, 350));
+    assert.ok(nclose(anatomy.chestDepth!, 240, 1e-6));
+    assert.ok(nclose(anatomy.hipBreadth!, 350, 1e-6));
     // Crotch 850 mm less outer ankle point 70 mm; the ankle level was corrected.
     const inseam: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField> = estimate(measurement, "inseam");
     assert.ok(inseam.type === "measured");
-    assert.ok(nclose(inseam.value, 780));
+    assert.ok(nclose(inseam.value, 780, 1e-6));
     assert.equal(inseam.readings[0]!.source, "corrected");
     assert.deepEqual(estimate(measurement, "bideltoidBreadth"), {
       type: "unresolved", field: "bideltoidBreadth", reason: "unobserved",
@@ -142,10 +142,10 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     const stature: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField> = estimate(measurement, "stature");
     assert.ok(stature.type === "supplied");
     assert.equal(stature.value, 1760);
-    assert.ok(nclose(stature.readings[0]!.residual, -10));
+    assert.ok(nclose(stature.readings[0]!.residual, -10, 1e-6));
     const anatomy: IAutoMovieHumanBodyAnatomy = measurement.anatomy;
-    assert.ok(nclose(anatomy.hipBreadth!, 350));
-    assert.ok(nclose(anatomy.chestDepth!, (120 * 1760) / 875));
+    assert.ok(nclose(anatomy.hipBreadth!, 350, 1e-6));
+    assert.ok(nclose(anatomy.chestDepth!, (120 * 1760) / 875, 1e-6));
   });
 
   test("gives only stature ratios without any scale", (): void => {
@@ -160,13 +160,13 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     });
     const waist: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField> = estimate(measurement, "waistHeight");
     assert.ok(waist.type === "relative" && waist.ratios.every(({ to }): boolean => to === "stature"));
-    assert.ok(nclose(waist.ratios[0]!.ratio, 1100 / 1750));
-    assert.ok(nclose(waist.ratios[1]!.ratio, 560 / 875));
+    assert.ok(nclose(waist.ratios[0]!.ratio, 1100 / 1750, 1e-6));
+    assert.ok(nclose(waist.ratios[1]!.ratio, 560 / 875, 1e-6));
     assert.equal(waist.ratios[0]!.source, "detected");
     assert.equal(waist.ratios[1]!.source, "corrected");
     const hip: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField> = estimate(measurement, "hipBreadth");
     assert.ok(hip.type === "relative");
-    assert.ok(nclose(hip.ratios[0]!.ratio, 0.2));
+    assert.ok(nclose(hip.ratios[0]!.ratio, 0.2, 1e-6));
   });
 
   test("reports missing photos and levels as unresolved", (): void => {

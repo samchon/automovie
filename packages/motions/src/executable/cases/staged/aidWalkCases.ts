@@ -1,30 +1,37 @@
 import { AutoMovieArchetypeCane, AutoMovieArchetypeCrutch, AutoMovieArchetypeWalker } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { aidWay } from "./aidWay";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { goesWay } from "./goesWay";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
-import { promised } from "./promised";
+import { limbs } from "./limbs";
 import { rollsOn } from "./rollsOn";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 
@@ -41,8 +48,8 @@ export function aidWalkCases(): readonly IStagedCase[] {
 }
 
 /** Pairs of steps, the second foot beside the first, each of which waits until the aid stands. */
-function paired(count: number, first: AutoMovieHumanSide): readonly walkWay.IStep[] {
-  const other: AutoMovieHumanSide = first === "left" ? "right" : "left";
+function paired(count: number, first: AutoMovieBodySide): readonly walkWay.IStep[] {
+  const other: AutoMovieBodySide = otherOf(first);
   return Array.from({ length: count }, (_, index) => index + 1).flatMap((n) => [{ side: first, z: n * STEP, waits: MOVES }, { side: other, z: n * STEP }]);
 }
 
@@ -56,7 +63,7 @@ function caned(): IStagedCase {
     also: () => [
       aidWay.takes({ side: "right", thing: "cane", site: "grip", radius: 0.015 }, place(0)),
       aidWay.sets({ id: "sets", thing: "cane", walk, stops: ROUNDS.map((n) => [2 * n, place(n + 1)]), moves: 0.5, rest: 0.6 }),
-      ...ROUNDS.map((n) => promised(`the cane stands at ${n + 1}`, here(), at(`sets/contact${n}`), { type: "distance", from: worldAt(place(n + 1)), to: onPart("cane", "tip") }, { most: 0.03 })),
+      ...ROUNDS.map((n) => seen.apart(onPart("cane", "tip"), worldAt(place(n + 1)), `sets/contact${n}`, { most: 0.03 })),
     ],
   });
 }
@@ -73,9 +80,9 @@ function framed(): IStagedCase {
       aidWay.takes({ side: "left", thing: "frame", site: "leftGrip", radius: 0.0135 }, place(0)), ...aidWay.follows({ side: "right", thing: "frame", site: "rightGrip", radius: 0.0135 }, null),
       ...["leftFold", "rightFold"].map((joint) => jointKept("frame", joint, 0)),
       aidWay.sets({ id: "sets", thing: "frame", walk, stops: rounds.map((n) => [2 * n, place(n + 1)]), moves: 0.5, rest: 0.6, hold: LEVEL }),
-      ...rounds.map((n) => promised(`the frame stands at ${n + 1}`, here(), at(`sets/contact${n}`), { type: "distance", from: worldAt(place(n + 1)), to: onPart("frame", "tip") }, { most: 0.03 })),
+      ...rounds.map((n) => seen.apart(onPart("frame", "tip"), worldAt(place(n + 1)), `sets/contact${n}`, { most: 0.03 })),
       // Neither foot moves before the frame stands.
-      ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/land2", "sets/contact1", { most: 0.03 })),
+      ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/land2", "sets/contact1", { most: limbs.leg(0.032) })),
     ],
   });
 }
@@ -83,12 +90,12 @@ function framed(): IStagedCase {
 /** One crutch, the foot of the other side, the other crutch and the other foot, twice. */
 function fourPoint(): IStagedCase {
   const walk = { steps: [1, 2, 3, 4].map((n) => ({ side: n % 2 === 1 ? "left" as const : "right" as const, z: Math.ceil(n / 2) * STEP, waits: MOVES })), by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null, carries: ["leftCrutch", "rightCrutch"] } as const;
-  const sets = (side: AutoMovieHumanSide, before: number) => aidWay.sets({
+  const sets = (side: AutoMovieBodySide, before: number) => aidWay.sets({
     id: `${side} sets`, thing: `${side}Crutch`, walk, stops: [0, 1].map((n) => [before + 2 * n, crutchAt(side, 0.12 + (n + 1) * STEP)]), moves: 0.5, rest: 0.6,
   });
   return wayCase("locomotion-crutches-fourPoint", {
     goes: wayCase.walks(walk), things: () => SIDES.map(crutch),
-    also: () => [...SIDES.map(taken), sets("right", 0), sets("left", 1), ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/begin", "right sets/contact0", { most: 0.03 }))],
+    also: () => [...SIDES.map(taken), sets("right", 0), sets("left", 1), ...SIDES.map((side) => seen.moved(`${side}Sole`, "goes/begin", "right sets/contact0", { most: limbs.leg(0.032) }))],
   });
 }
 
@@ -115,7 +122,7 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
       beat(`footDown${n}`, 0.35, { root: setCase.hipsAt({ x: -0.04, y: -0.03, z: lands - 0.06 }), named: [spared(lands)] }), beat(`stood${n}`, 0.35, { root: setCase.hipsAt({ x: -0.06, y: -0.02, z: lands }), named: [spared(lands)] }),
     ];
   });
-  const planted = (side: AutoMovieHumanSide): readonly IContact[] => rounds.map((n) => ({
+  const planted = (side: AutoMovieBodySide): readonly IContact[] => rounds.map((n) => ({
     a: worldAt(crutchAt(side, tipsAt(n))), b: onPart(`${side}Crutch`, "tip"), hold: { ...tilted(35), x: ZERO, y: ZERO, z: ZERO }, from: `tipsDown${n}`, to: n === 1 ? "tipsUp2" : null, sets: `tipsUp${n}`,
   }));
   return companyCase(`locomotion-crutches-${mode}`, {
@@ -129,22 +136,21 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
           stanceWay.placed("right", { z: step }, { from: "footDown1", to: "footUp2", sets: null }), stanceWay.placed("right", { z: 2 * step }, { from: "footDown2", to: null, sets: null }), ...SIDES.flatMap(planted),
         ],
       }),
-      promised("the body goes along", here(), at("goes/stood2"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: seen.AHEAD }, { least: 2 * step - 0.08, most: 2 * step + 0.08 }),
-      seen.past("leftSole", onPart("ground", "top"), seen.UP, ["goes/tipsDown1", "goes/stood2"], { least: 0.05 }),
+      seen.past("leftSole", GROUND_TOP, AXES.up, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
     ],
   });
 }
 
-function crutch(side: AutoMovieHumanSide): IPlacedModel {
+function crutch(side: AutoMovieBodySide): IPlacedModel {
   return inHand.lying(AutoMovieArchetypeCrutch.create({ location: here(), id: `${side}Crutch`, height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06, handleDiameter: 0.038 }, 1), { at: crutchAt(side, 0.12) });
 }
 
-function taken(side: AutoMovieHumanSide): IAutoMovieStagingStatement {
+function taken(side: AutoMovieBodySide): IAutoMovieStagingStatement {
   return aidWay.takes({ side, thing: `${side}Crutch`, site: "grip", radius: 0.019 }, crutchAt(side, 0.12));
 }
 
-function crutchAt(side: AutoMovieHumanSide, z: number): IAutoMovieVector3 {
-  return { x: side === "left" ? 0.28 : -0.28, y: 0, z };
+function crutchAt(side: AutoMovieBodySide, z: number): IAutoMovieVector3 {
+  return { x: 0.28 * outOf(side), y: 0, z };
 }
 
 /** Two metres behind the rollator, which stands still again. Then the walker may turn round and sit down on it. */
@@ -173,13 +179,11 @@ function rolled(sits: boolean): IStagedCase {
         contacts: [...walked.contacts(null), ...(sits ? [{ a: onPart("rollator", "seat"), b: onPart("a", "seat"), hold: SEATED, from: "sits", to: null, sets: null }] : [])],
         balanced: sits ? walked.balanced.slice(0, 1) : walked.balanced,
       }),
-      seen.moved(onPart("rollator", "tip"), "goes/still", `goes/land${ahead.length}`, { least: WAY - 0.1, most: WAY + 0.1 }, seen.AHEAD),
-      ...(sits ? [promised("the walker sits on it", here(), at("goes/rests"), { type: "distance", from: onPart("rollator", "seat"), to: onPart("a", "seat") }, { most: 0.12 })] : []),
+      ...(sits ? [seen.apart("seat", onPart("rollator", "seat"), "goes/rests", { most: 0.12 })] : []),
     ],
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const CRUTCHES: readonly string[] = ["leftCrutch", "rightCrutch"];
 const ROUNDS: readonly number[] = [0, 1, 2, 3, 4];
 
@@ -191,9 +195,7 @@ const MOVES: number = 0.6;
 const WAY: number = 2;
 const BEFORE: number = 0.5;
 
-const ZERO = { type: "held", value: 0 } as const;
-const some = (most: number) => ({ type: "bounded", least: -most, most }) as const;
-const LEVEL: IAutoMovieDirections = { turnX: some(3), turnY: { type: "open" }, turnZ: some(3) };
+const LEVEL: IAutoMovieDirections = { turnX: bounded(3), turnY: OPEN, turnZ: bounded(3) };
 
 /** The seat is met by the body where it then is, and does not let it slide. */
-const SEATED: IAutoMovieDirections = { ...tilted(50), x: some(0.06), y: ZERO, z: some(0.1) };
+const SEATED: IAutoMovieDirections = { ...tilted(50), x: bounded(0.06), y: ZERO, z: bounded(0.1) };

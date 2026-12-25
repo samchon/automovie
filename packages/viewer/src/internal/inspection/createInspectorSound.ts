@@ -3,8 +3,8 @@ import type { IAutoMovieMixFilmSound } from "@automovie/interface";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
-import type { IInspectorSound } from "./IInspectorSound";
 import { createAudioSource } from "../playback/createAudioSource";
+import type { IInspectorSound } from "./IInspectorSound";
 import { messageOfInspectorError } from "./messageOfInspectorError";
 
 /**

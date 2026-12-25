@@ -10,7 +10,7 @@ type Sheet = ReturnType<typeof createHumanFoldSheet>;
 type Press = ReturnType<Sheet["press"]>;
 
 const SHEET: Sheet = createHumanFoldSheet();
-const COUNT: number = SHEET.coincident.length;
+const COUNT: number = SHEET.positions.length / 3;
 const EVERY: Uint8Array = new Uint8Array(COUNT).fill(1);
 const NONE: Uint8Array = new Uint8Array(COUNT);
 

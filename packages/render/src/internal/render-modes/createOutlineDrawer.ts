@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { OUTLINE_SHADERS } from "./OUTLINE_SHADERS";
 
 /**
@@ -57,21 +58,21 @@ export function createOutlineDrawer(): IAutoMovieRenderPass.IDrawer {
     uWidth: { value: 1 },
     uOrigin: { value: new THREE.Vector2() },
   });
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("position"), lines);
-  quad.frustumCulled = false;
-  const frame: THREE.Scene = new THREE.Scene().add(quad);
-  const still: THREE.OrthographicCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const { quad, frame, camera: still }: IFullFrame<THREE.RawShaderMaterial> =
+    createFullFrame("position", lines);
 
   return {
-    draw: ({ renderer, scene, camera, values }: IAutoMovieRenderPass.IDrawProps): void => {
+    draw: (
+      { renderer, scene, camera, values }: IAutoMovieRenderPass.IDrawProps,
+    ): void => {
       if (renderer.getContext().getExtension("EXT_color_buffer_float") === null)
         throw new Error(
           "The outline pass needs EXT_color_buffer_float, which this WebGL2 context does not offer.",
         );
       const view: THREE.Vector4 = renderer.getCurrentViewport(new THREE.Vector4());
       const width: number = Number(values.width);
-      for (const target of [bodies, marks, spans]) target.setSize(view.z, view.w);
+      for (const target of [bodies, marks, spans])
+        target.setSize(view.z, view.w);
       lines.uniforms.uInverse!.value.copy(camera.projectionMatrixInverse);
       lines.uniforms.uStraight!.value = camera.projectionMatrix.elements[15] === 1;
       lines.uniforms.uBodies!.value = values.bodies;
@@ -109,7 +110,10 @@ export function createOutlineDrawer(): IAutoMovieRenderPass.IDrawer {
       }
     },
     dispose: (): void => {
-      for (const owned of [bodies, marks, spans, lines, rows, strokes, quad.geometry])
+      for (
+        const owned of
+        [bodies, marks, spans, lines, rows, strokes, quad.geometry]
+      )
         owned.dispose();
     },
   };

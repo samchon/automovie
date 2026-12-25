@@ -21,6 +21,8 @@ import { writeRotatedVector } from "./writeRotatedVector";
  * The output ownership follows ozz-animation's MIT-licensed
  * {@link https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/local_to_model_job.h#L115 | LocalToModelJob.output}.
  *
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): the
+ * output that the caller owns
  * @param q The unit quaternion mapping the source frame to the destination.
  * @param v The vector in the source frame.
  * @param out A writable record owned by this caller. It may be `v` itself.

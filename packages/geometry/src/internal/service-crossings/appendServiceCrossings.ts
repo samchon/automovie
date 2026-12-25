@@ -1,6 +1,6 @@
 import type {
   IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieServiceNetwork,
   IAutoMovieServicePenetration,
@@ -14,7 +14,7 @@ import { prepareServiceSpaces } from "./prepareServiceSpaces";
 /** Append the first uncovered logical-space crossing of a run. */
 export function appendServiceCrossings(
   network: IAutoMovieServiceNetwork,
-  environment: IAutoMovieBuiltEnvironment,
+  environment: IAutoMovieSpaceLayer,
   segment: IAutoMovieServiceSegment,
   path: string,
   out: IAutoMovieViolationAppendSink,

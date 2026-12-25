@@ -9,11 +9,32 @@ const { cross, dot, sub } = AutoMovieGeometrySolidVector;
  *
  * @reference Möller and Trumbore, Fast, minimum storage ray/triangle intersection, Journal of Graphics Tools 2(1), 1997.
  */
-export function pierceCell(places: Float64Array, corners: readonly number[], [from, to]: readonly [Place, Place]): { readonly weights: readonly [number, number, number]; readonly share: number } {
-  const [a, b, c]: readonly Place[] = corners.map((corner): Place => [places[3 * corner], places[3 * corner + 1], places[3 * corner + 2]]);
-  const [way, u, v, off]: readonly Place[] = [sub(to, from), sub(b, a), sub(c, a), sub(from, a)];
+export function pierceCell(
+  places: Float64Array,
+  corners: readonly number[],
+  [from, to]: readonly [Place, Place],
+): { readonly weights: readonly [number, number, number]; readonly share: number } {
+  const [a, b, c]: readonly Place[] = corners.map(
+    (corner): Place => [
+      places[3 * corner],
+      places[3 * corner + 1],
+      places[3 * corner + 2],
+    ],
+  );
+  const [way, u, v, off]: readonly Place[] = [
+    sub(to, from),
+    sub(b, a),
+    sub(c, a),
+    sub(from, a),
+  ];
   const [across, other]: readonly Place[] = [cross(way, v), cross(off, u)];
   const whole: number = dot(u, across);
-  const [second, third]: [number, number] = [dot(off, across) / whole, dot(way, other) / whole];
-  return { weights: [1 - second - third, second, third], share: dot(v, other) / whole };
+  const [second, third]: [number, number] = [
+    dot(off, across) / whole,
+    dot(way, other) / whole,
+  ];
+  return {
+    weights: [1 - second - third, second, third],
+    share: dot(v, other) / whole,
+  };
 }

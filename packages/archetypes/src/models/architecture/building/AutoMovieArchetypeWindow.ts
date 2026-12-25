@@ -1,12 +1,18 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
+import { WINDOW_COLORS } from "../../../internal/building-openings/WINDOW_COLORS";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs a composite window with a movable glazed sash and fixed sill. */
+/** A window in its frame, whose glazed sash turns about a stile or slides. */
 export namespace AutoMovieArchetypeWindow {
   /**
    * The kinds of window sash:
@@ -18,14 +24,15 @@ export namespace AutoMovieArchetypeWindow {
   export type Kind = "casement" | "hung" | "sliding";
 
   /**
-   * Movable `sash`, its riding `handle`, fixed `sill` ledge and fixed frame
+   * Movable `sash`, its riding `grip`, fixed `sill` ledge and fixed frame
    * `aperture`, the whole opening with every sash in it.
    */
-  export type Affordance = "sash" | "handle" | "sill" | "aperture";
+  export type Affordance = "sash" | "grip" | "sill" | "aperture";
 
   /**
    * Opening width and height, sill height, applicable handle height and linear
-   * travel in metres. `swing` is in degrees and mass in kilograms.
+   * travel in metres. The handle's height counts from the floor, or from the
+   * opening's foot where the window states no sill height. `swing` is in degrees and mass in kilograms.
    * `fractureEnergy` is the author's pane calibration in joules, never drawn and
    * present only when given.
    */
@@ -44,11 +51,20 @@ export namespace AutoMovieArchetypeWindow {
    * pane fracture calibration.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     mass: number;
     width: number;
     height: number;
-    sillHeight: number;
+
+    /**
+     * The sill's height above the floor, which stands the window on a piece of
+     * wall of its own. Absent, the window fills the hole of a wall that is there:
+     * its frame alone, the opening's foot at the origin, and its handle halfway up
+     * the sash unless `handleHeight` is stated.
+     *
+     * @exclusiveMinimum 0
+     */
+    sillHeight?: number;
 
     /** Selects the sash structure, travel axis and applicable bands. */
     kind: Kind;
@@ -58,6 +74,9 @@ export namespace AutoMovieArchetypeWindow {
 
     /** What the window is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * Optional finite positive scene-specific parameter for simulated pane
@@ -87,15 +106,6 @@ export namespace AutoMovieArchetypeWindow {
 
     /** The bar a hand opens the sash by. */
     handle: IHandle;
-
-    /** Colour of the frame and the sashes, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the glass, as `#rrggbb`. */
-    glassColor: string;
-
-    /** Colour of the handle, as `#rrggbb`. */
-    handleColor: string;
   }
 
   /** A sash's bar, metres. */
@@ -123,13 +133,25 @@ export namespace AutoMovieArchetypeWindow {
   export const BUILD: Readonly<IBuild> = WINDOW_BUILD;
 
   /**
-   * Build a casement, hung or sliding window above its floor-level base.
+   * What of a window has a color of its own:
+   *
+   * - `frame`: the frame and the sashes.
+   * - `glass`: the glass.
+   * - `handle`: the handle.
+   */
+  export type Colored = "frame" | "glass" | "handle";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = WINDOW_COLORS;
+
+  /**
+   * Build a casement, hung or sliding window above its floor-level base, or in the
+   * hole of a wall.
    *
    * A casement turns about its right edge on the `-Y` hinge axis. A hung sash
    * slides along `+Y`, and a sliding sash moves along `-X`, each on a track
    * before the fixed sash's and at most until the two lie one over the other. The
-   * `handle`
-   * travels with the sash. The `sill` and `aperture` stay fixed.
+   * `grip` travels with the sash. The `sill` and `aperture` stay fixed.
    *
    * @param params Required kind, optional scene ID, applicable measurements and
    *   optional simulated pane fracture calibration.
@@ -147,9 +169,12 @@ export namespace AutoMovieArchetypeWindow {
     return createWindowArchetype(params, seed);
   }
 
-
   /** The three accepted sash kinds in casement, hung and sliding order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ casement: true, hung: true, sliding: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    casement: true,
+    hung: true,
+    sliding: true,
+  });
 
   /** Units used for window sizes, sash motion, assembled mass and pane fracture. */
   export const UNITS: Readonly<
@@ -163,4 +188,7 @@ export namespace AutoMovieArchetypeWindow {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WINDOW_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

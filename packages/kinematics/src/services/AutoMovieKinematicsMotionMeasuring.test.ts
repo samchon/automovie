@@ -115,7 +115,7 @@ describe("A measure of a motion", (): void => {
         { id: "cart", rig: drawWheel({ kind, radius }), place: [way, radius, 0], values: { hub: rolled.map((one) => (-one / radius) * (180 / Math.PI)) } },
       ],
       statements: [{
-        type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+        type: "relation", id: "rolls", meet: "surfaces",
         during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: first ? tread : ground, b: first ? ground : tread,
         hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
       }],
@@ -165,7 +165,7 @@ describe("A measure of a motion", (): void => {
   test("a wheel that rolls stays on the ground at every second", (): void => {
     for (const kind of ["cylinder", "sphere"] as const) {
       const spans = drive(kind, 0.25, [0, 1], [0, 1], false).along("y", { start: 0, end: 2 });
-      assert.ok(spans.length > 0 && spans.every((span) => span.type === "known" && span.by === "proof" && span.least > -1e-3 && span.most < 1e-3));
+      assert.ok(spans.length > 0 && spans.every((span) => span.type === "known" && span.by === "samples" && span.least > -1e-3 && span.most < 1e-3));
     }
   });
 
@@ -181,7 +181,7 @@ describe("A measure of a motion", (): void => {
           { id: "high", rig: drawWheel({ kind, radius: high }), place: [0, low + high, 0], values: { hub: turn([0, beyond - 0.1, -0.1], high) } },
         ],
         statements: [{
-          type: "relation", id: "drives", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+          type: "relation", id: "drives", meet: "surfaces",
           during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: { type: "body", body: "low", frame: "tread" }, b: { type: "body", body: "high", frame: "tread" },
           hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
         }],
@@ -199,6 +199,61 @@ describe("A measure of a motion", (): void => {
       assert.ok(Math.abs(read({ statement, measure: "z" }) + 2 * beyond) < 1e-4, `${kind} ${beyond} ${read({ statement, measure: "z" })}`);
       const slid: number = read({ measure: 0, statement: askBoom(staging, { type: "within", measure: { type: "slip", relation: "drives" }, within: { most: 0 }, tolerance: 0.001 }) });
       assert.ok(Math.abs(slid - 2 * beyond) < 1e-4);
+    }
+  });
+
+  test("the way covered adds up, also where it leads back, and counts from its instant", (): void => {
+    const played = (place: readonly (number | readonly number[])[], since: string) => {
+      const { staging, schedule, motion } = playStated({
+        end: 2, instants: { half: 0.5 }, statements: [],
+        bodies: [{ id: "cart", rig: drawWheel({ kind: "sphere", radius: 0.2 }), place }],
+      });
+      const statement = askBoom(staging, {
+        type: "within", tolerance: 0.001, within: { most: 9 },
+        measure: { type: "travel", frame: { type: "body", body: "cart" }, in: { type: "world" }, since: { type: "instant", id: since } },
+      });
+      return (second: number): number => {
+        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+          staging, schedule, motion, statement, measure: 0, question: null, side: "left", resolution: 1e-4, interval: { start: second, end: second },
+        })).spans;
+        assert.ok(span?.type === "known");
+        return span.last;
+      };
+    };
+    // One goes up a slope, the other forth by 0.3 m and back again.
+    const slope = played([[0, 0.3], [0, 0.4], 0], "half");
+    for (const [second, way] of [[0.2, 0], [0.5, 0], [1.5, 0.5], [2, 0.75]] as const) assert.ok(Math.abs(slope(second) - way) < 1e-4);
+    const back = played([[0, 0.6, -0.3], 0, 0], "start");
+    for (const [second, way] of [[1, 0.3], [2, 0.6]] as const) assert.ok(Math.abs(back(second) - way) < 1e-3);
+  });
+
+  test("a frame with a delay goes the way of its leader later, and waits where that began", (): void => {
+    for (const [seconds, frame] of [[0.5, undefined], [1.25, "tread"]] as const) {
+      // Its way is a parabola, so that both its place and its speed change.
+      const x = (second: number): number => 0.2 + second ** 2;
+      const { staging, schedule, motion } = playStated({
+        end: 2, statements: [],
+        bodies: [{ id: "cart", rig: drawWheel({ kind: "sphere", radius: 0.2 }), place: [[0.2, 0, 1], 0, 0] }],
+      });
+      const leader = { type: "body", body: "cart", ...(frame === undefined ? {} : { frame }) } as const;
+      const read = (second: number, order: 0 | 1): number => {
+        const distance: IAutoMovieStagingMeasure = {
+          type: "distance", from: { type: "delayed", frame: leader, seconds }, to: leader, along: { x: 1, y: 0, z: 0 },
+        };
+        const statement = askBoom(staging, {
+          type: "within", tolerance: 0.001, within: { most: 9 }, measure: order === 0 ? distance : { type: "rate", of: distance },
+        });
+        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+          staging, schedule, motion, statement, measure: 0, question: null, side: "right", resolution: 1e-4, interval: { start: second, end: second },
+        })).spans;
+        assert.ok(span?.type === "known");
+        return span.first;
+      };
+      for (const second of [0, 0.3, 0.9, 1.6]) {
+        const then: number = Math.max(0, second - seconds);
+        assert.ok(Math.abs(read(second, 0) - (x(second) - x(then))) < 1e-6);
+        assert.ok(Math.abs(read(second, 1) - (2 * second - 2 * then)) < 1e-6);
+      }
     }
   });
 

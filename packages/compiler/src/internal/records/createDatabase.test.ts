@@ -6,19 +6,21 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
-  IAutoMovieMotionDefinition,
-  IAutoMovieMotionPerformance,
-  IAutoMovieRigidTransform,
+  IAutoMovieResult,
+  IAutoMovieSequence,
+  IAutoMovieShot,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
-import { filmSequence } from "../test/filmSequence";
-import { program } from "../test/program";
+import { play } from "../test/play";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { sequence } from "../test/sequence";
+import { shot } from "../test/shot";
+import { stillFilm } from "../test/stillFilm";
 import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
 import type { ISourcePin } from "./ISourcePin";
@@ -39,7 +41,7 @@ function observed(type: IAutoMovieCompilerExecution["type"] = "execute"): { read
 }
 
 function nameOf(context: IAutoMovieCompilerQueryContext, id: string): string | undefined {
-  return context.member("program", id)?.field("name")?.value;
+  return context.member("sequence", id)?.field("name")?.value ?? undefined;
 }
 
 function recordOf(db: IDatabase, name: string): IRecord {
@@ -48,14 +50,14 @@ function recordOf(db: IDatabase, name: string): IRecord {
 
 test("declarations, pinned states and the peak of a request are counted apart", (): void => {
   const db: IDatabase = createDatabase({ capacity: 0 });
-  db.submit("", [program("one")]);
+  db.submit("", [sequence("one")]);
   const prior: number = db.memory().inputs;
-  db.submit("", { add: [program("two")] });
+  db.submit("", { add: [sequence("two")] });
   const a: ISourcePin = db.pin("");
   const b: ISourcePin = db.pin("");
   assert.equal(db.memory().snapshots, 1);
   assert.equal(db.memory().pinned, 0);
-  db.submit("", { update: [program("one", "new")] });
+  db.submit("", { update: [sequence("one", "new")] });
   assert.equal(db.memory().pinned, prior);
   a.release();
   assert.equal(db.memory().pinned, prior);
@@ -73,58 +75,61 @@ test("declarations, pinned states and the peak of a request are counted apart", 
 
 test("a declaration that comes, goes and comes back is seen in its own entry alone", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
-  const name: ReturnType<typeof query<string | undefined>> = query(db, "label", (context, id) => {
-    const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieMotionDefinition> | undefined = context.member("program", id);
+  function place(id: string, seed?: number): IAutoMovieEnvironmentDeclaration {
+    return { type: "environment", id, ...(seed !== undefined && { seed }), entries: [] };
+  }
+  const name: ReturnType<typeof query<number | string | undefined>> = query(db, "label", (context, id) => {
+    const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieEnvironmentDeclaration> | undefined = context.member("environment", id);
     if (!member) return "missing";
-    const field: IAutoMovieCompilerQueryContext.IField<string | undefined> | undefined = member.field("name");
+    const field: IAutoMovieCompilerQueryContext.IField<number | undefined> | undefined = member.field("seed");
     return field ? field.value : "absent";
   });
   const run: IAutoMovieCompilerRequest["run"] = db.bind("entry", []);
-  function value(): string | null | undefined {
+  function value(): number | string | null | undefined {
     return run({}, (context) => ({ success: true, value: name(context, "a") })).value;
   }
   assert.equal(value(), "missing");
-  db.submit("entry", [program("a")]);
+  db.submit("entry", [place("a")]);
   assert.equal(value(), "absent");
-  db.submit("entry", { add: [program("b")] });
+  db.submit("entry", { add: [place("b")] });
   assert.equal(value(), "absent");
   assert.deepEqual(names, ["label", "label"]);
-  db.submit("entry", { update: [{ ...program("a"), name: undefined }] });
+  db.submit("entry", { update: [{ ...place("a"), seed: undefined }] });
   assert.equal(value(), undefined);
   const pin: ISourcePin = db.pin("entry");
   const prior: IAutoMovieCompilerRequest["run"] = db.bind(pin, []);
-  db.submit("entry", { update: [program("a")] });
+  db.submit("entry", { update: [place("a")] });
   assert.equal(value(), "absent");
-  db.submit("entry", { remove: [program("a")] });
-  db.submit("entry", { add: [program("a", "new")] });
-  assert.equal(value(), "new");
+  db.submit("entry", { remove: [place("a")] });
+  db.submit("entry", { add: [place("a", 7)] });
+  assert.equal(value(), 7);
   assert.equal(prior({}, (context) => ({ success: true, value: name(context, "a") })).value, undefined);
   assert.equal(read(db, (context) => name(context, "a")), "missing");
   pin.release();
   const after: ReturnType<typeof prior> = prior({}, () => assert.fail("a released pin was read"));
   assert.ok(!after.success);
   assert.equal(after.errors[0]!.kind, "stale");
-  assert.equal(value(), "new");
+  assert.equal(value(), 7);
 });
 
 test("a declaration that returns with equal content runs nothing again", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const label: ReturnType<typeof query<string | undefined>> = query(db, "label", nameOf);
-  db.submit("", [program("a", "red")]);
+  db.submit("", [sequence("a", "red")]);
   assert.equal(read(db, (context) => label(context, "a")), "red");
-  db.submit("", { remove: [program("a")] });
-  db.submit("", { add: [program("a", "red")] });
+  db.submit("", { remove: [sequence("a")] });
+  db.submit("", { add: [sequence("a", "red")] });
   assert.equal(read(db, (context) => label(context, "a")), "red");
   assert.deepEqual(names, ["label"]);
 });
 
 test("inline declarations lie over the entry and are no edit of it", (): void => {
   const db: IDatabase = createDatabase();
-  const local: IAutoMovieMotionDefinition & Record<"name", string> = { ...program("a"), name: "bound" };
+  const local: IAutoMovieSequence & Record<"name", string> = { ...sequence("a"), name: "bound" };
   const call: ReturnType<IDatabase["bind"]> = db.bind("", [local]);
   const name: ReturnType<typeof query<string | undefined>> = query(db, "name", nameOf);
   local.name = "mutated";
-  const nested: IAutoMovieCompilerRequest["run"] = call.extend(program("other"));
+  const nested: IAutoMovieCompilerRequest["run"] = call.extend(sequence("other"));
   assert.equal(nested({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
   assert.equal(db.snapshot("")!.revision, 0);
@@ -132,8 +137,8 @@ test("inline declarations lie over the entry and are no edit of it", (): void =>
   local.name = "changed";
   assert.equal(call({ local }, (context) => ({ success: true, value: name(context, "a") })).value, "changed");
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
-  db.submit("", [program("a", "published")]);
-  db.submit("", { add: [program("b", "sibling")] });
+  db.submit("", [sequence("a", "published")]);
+  db.submit("", { add: [sequence("b", "sibling")] });
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "b") })).value, "sibling");
   assert.equal(call({}, (context) => ({ success: true, value: name(context, "a") })).value, "bound");
   assert.equal(read(db, (context) => name(context, "a")), "published");
@@ -153,57 +158,55 @@ test("a pin that outlived its session is refused and brings nothing back", (): v
   pin.release();
 });
 
-test("two members of one list of names are refused, submitted or inline", (): void => {
+test("two rows of one name are told, submitted or inline, and their declaration is read", (): void => {
   const db: IDatabase = createDatabase();
-  const frame: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  const performance: IAutoMovieMotionPerformance = {
-    type: "performance", id: "stage", location: program("stage").location,
-    performers: [{
-      id: "item", location: { file: "actor.ts", line: 2, column: 1 },
-      source: { type: "spawn", subject: box(), frame }, actions: [],
-    }],
-    props: [{ id: "item", location: { file: "prop.ts", line: 3, column: 1 }, frame, points: {} }],
-  };
-  assert.ok(db.submit("", [
-    { ...performance, props: [] }, { ...performance, id: "other", performers: [] },
-  ]).success);
-  const run: IAutoMovieCompilerRequest["run"] = db.bind("", []);
-  const rejected: ReturnType<typeof run>[] = [
-    db.submit("", { update: [performance] }),
-    run({ local: performance }, () => assert.fail("a refused declaration was read")),
-    db.bind("", [performance])({}, () => assert.fail("a refused declaration was read")),
+  const part: IAutoMovieModelDeclaration["parts"][number] = box().parts[0]!;
+  const front: typeof part = { ...part, location: { file: "front.ts", line: 2, column: 1 } };
+  const back: typeof part = { ...part, location: { file: "back.ts", line: 3, column: 1 } };
+  const model: IAutoMovieModelDeclaration = { ...box(), parts: [front, back] };
+  assert.ok(db.submit("", [{ ...model, parts: [front] }, { ...model, id: "other", parts: [back] }]).success);
+  const submitted: ReturnType<IDatabase["submit"]> = db.submit("", { update: [model] });
+  assert.ok(!submitted.success);
+  assert.equal(submitted.value, true);
+  assert.equal(db.snapshot("")!.revision, 2);
+  const parts = (context: IAutoMovieCompilerQueryContext): IAutoMovieResult<number | undefined, never> =>
+    ({ success: true, value: context.member("model", model.id)?.field("parts")?.value.length });
+  assert.equal(db.bind("", [])({}, parts).value, 2);
+
+  const inline = [
+    db.bind("", [])({ local: model }, parts),
+    db.bind("", [model])({}, parts),
   ];
-  for (const result of rejected) {
-    assert.ok(!result.success);
-    assert.equal(result.errors.length, 1);
-    assert.equal(result.errors[0]!.kind, "duplicate");
-    assert.deepEqual(result.errors[0]!.segments.slice(-3), ["props", 0, "id"]);
-    assert.deepEqual(result.errors[0]!.sources.map((source) => source.file), ["actor.ts", "prop.ts"]);
+  for (const { value } of inline) assert.equal(value, 2);
+  // The first row owns the name, whether its position or its content is read.
+  const twice: IAutoMovieModelDeclaration = { ...model, parts: [{ ...front, color: "#112233" }, { ...back, color: "#445566" }] };
+  assert.equal(db.bind("", [twice])({}, (context) =>
+    ({ success: true, value: context.member("model", model.id)?.child("parts")?.named(part.id)?.child("color")?.value })).value, "#112233");
+  for (const told of [submitted.errors, ...inline.map(({ warnings }) => warnings ?? [])]) {
+    assert.deepEqual(told.map(({ kind }) => kind), ["duplicate"]);
+    assert.deepEqual(told[0]!.segments.slice(-3), ["parts", 1, "id"]);
+    assert.deepEqual(told[0]!.sources.map((source) => source.file), ["front.ts", "back.ts"]);
   }
-  assert.equal(db.snapshot("")!.revision, 1);
 });
 
 test("an edit of one declaration inside another leaves those beside it", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const play: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "film" }, { type: "play", id: "play" }];
-  const actor: readonly IAutoMovieCompilerOwner[] = [
+  const stage: readonly IAutoMovieCompilerOwner[] = [
     ...play, { type: "shot", id: "fixed" }, { type: "scene", id: "stage" },
-    { type: "performance", id: "still" }, { type: "performer", id: "ball" },
   ];
   const body: ReturnType<typeof query<string | undefined>> = query(db, "body", (context, id) =>
-    context.member("model", id, actor)?.child("parts")?.child(0)?.child("id")?.value);
+    context.member("rig", id, [...stage, { type: "staging", id: "still" }])?.child("links")?.child(0)?.child("id")?.value);
   const motion: ReturnType<typeof query<string | undefined>> = query(db, "motion", (context, id) =>
-    context.member("program", id, [...actor, { type: "action", id: "rest" }])?.child("outputs")?.child(0)?.value);
+    context.member("staging", id, stage)?.child("end")?.child("id")?.value);
   const gain: ReturnType<typeof query<number | undefined>> = query(db, "gain", (context, id) =>
     context.member("shot", id, play)?.child("exposure")?.child("iso")?.value);
   for (const iso of [100, 200]) {
-    assert.ok(db.submit("", [filmSequence(iso, 0)]).success);
-    assert.equal(read(db, (context) => body(context, "sphere")), "root");
-    assert.equal(read(db, (context) => motion(context, "hold")), "pose");
+    assert.ok(db.submit("", [stillFilm(iso, 0)]).success);
+    assert.equal(read(db, (context) => body(context, "ball")), "ball");
+    assert.equal(read(db, (context) => motion(context, "still")), "end");
     assert.equal(read(db, (context) => gain(context, "fixed")), iso);
-    assert.equal(read(db, (context) => context.member("model", "sphere")), undefined);
+    assert.equal(read(db, (context) => context.member("rig", "ball")), undefined);
   }
   assert.deepEqual(names, ["body", "motion", "gain", "gain"]);
 });
@@ -226,24 +229,31 @@ test("only options that exclude each other may share an id", (): void => {
 test("a kind that the session has never heard of states what it is made of", (): void => {
   const kinds: DeclarationKinds = new Map<string, IDeclarationKind>([
     ["orchard", { rows: {
-      trees: { type: "tree", ids: "plants", choice: "season" }, shrubs: { type: "shrub", ids: "plants" }, tools: {},
+      trees: { type: "tree", ids: "plants", choice: { field: "season", variable: "axis", admits: "option" } },
+      shrubs: { type: "shrub", ids: "plants" },
+      tools: {},
+      wagons: { type: ["cart", "sledge"], rows: { loads: { type: "load" } } },
     } }],
     ["meadow", { space: "orchard" }],
     ["fruit", {}],
   ]);
-  const location: IAutoMovieDeclaration["location"] = { file: "orchard.ts", line: 1, column: 1 };
-  const fruit = (id: string, color: string): object => ({ type: "fruit", id, location, color });
+  const fruit = (id: string, color: string): object => ({ type: "fruit", id, color });
   const root = (type: string, fields: object): IAutoMovieDeclaration =>
-    ({ type, id: "north", location, ...fields }) as object as IAutoMovieDeclaration;
+    ({ type, id: "north", ...fields }) as object as IAutoMovieDeclaration;
   function errorsOf(...nodes: readonly IAutoMovieDeclaration[]): readonly string[] {
     const result: ReturnType<IDatabase["submit"]> = createDatabase({}, kinds).submit("", nodes);
     return result.success ? [] : result.errors.map(({ kind }) => kind);
+  }
+  function pathsOf(node: IAutoMovieDeclaration): readonly string[] {
+    const result: ReturnType<IDatabase["submit"]> = createDatabase({}, kinds).submit("", [node]);
+    return result.success ? [] : result.errors.map(({ kind, path }) => `${kind} ${path}`);
   }
 
   const db: IDatabase = createDatabase({}, kinds);
   assert.ok(db.submit("", [root("orchard", {
     trees: [{ id: "old", fruit: fruit("one", "red") }, { id: "young", fruit: fruit("one", "green") }],
     tools: [{ type: "ladder", id: "long", fruit: fruit("one", "yellow") }],
+    wagons: [{ type: "cart", id: "old", loads: [{ id: "first", fruit: fruit("one", "black") }] }],
     // Rows of a field that the kind does not name own nothing.
     parts: [{ id: "gate", fruit: fruit("one", "blue") }],
   })]).success);
@@ -254,6 +264,7 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.equal(colorIn({ type: "tree", id: "old" }), "red");
   assert.equal(colorIn({ type: "tree", id: "young" }), "green");
   assert.equal(colorIn({ type: "ladder", id: "long" }), "yellow");
+  assert.equal(colorIn({ type: "cart", id: "old" }, { type: "load", id: "first" }), "black");
   assert.equal(colorIn({ type: "part", id: "gate" }), undefined);
   assert.equal(colorIn(), "blue");
 
@@ -263,15 +274,26 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.deepEqual(errorsOf(root("orchard", { trees: [spring, spring] })), ["duplicate"]);
   assert.deepEqual(errorsOf(root("orchard", { trees: [{ id: "a" }], shrubs: [{ id: "a" }] })), ["duplicate"]);
   assert.deepEqual(errorsOf(root("orchard", {}), root("meadow", {})), ["duplicate"]);
+
+  // A row is told by its place, whatever the kind that it belongs to.
+  const cart: object = { type: "cart", id: "a" };
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [cart, cart] })), ["duplicate $[0].wagons[1].id"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ ...cart, loads: [{ id: "x" }, { id: "x" }] }] })), ["duplicate $[0].wagons[0].loads[1].id"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ id: "a" }] })), ["range $[0].wagons[0].type"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ ...cart, type: "boat" }] })), ["range $[0].wagons[0].type"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ type: "cart" }] })), ["range $[0].wagons[0].id"]);
+  assert.deepEqual(pathsOf(root("orchard", { trees: [{ id: "a", season: { axis: "season", option: [] } }] })), ["range $[0].trees[0].season"]);
+  // A list of the same name elsewhere is no list of this kind.
+  assert.deepEqual(pathsOf(root("orchard", { plan: { wagons: [cart, cart] } })), []);
 });
 
-test("a field of a command has no owners, whatever its name is in another kind", (): void => {
+test("a field of an entry has no owners, whatever its name is in a kind", (): void => {
   const db: IDatabase = createDatabase();
-  const step: object = { type: "step", id: "one", props: [{ id: "cup", subject: box() }] };
-  assert.ok(db.submit("", [{ ...program("walk"), commands: [step] } as object as IAutoMovieMotionDefinition]).success);
-  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "program", id: "walk" }, { type: "step", id: "one" }];
+  const entry: object = { type: "play", id: "one", layers: [{ id: "cup", subject: box() }] };
+  assert.ok(db.submit("", [{ ...sequence("walk"), entries: [entry] } as object as IAutoMovieSequence]).success);
+  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "walk" }, { type: "play", id: "one" }];
   assert.ok(read(db, (context) => context.member("model", "box", owners) !== undefined));
-  assert.ok(read(db, (context) => context.member("model", "box", [...owners, { type: "prop", id: "cup" }]) === undefined));
+  assert.ok(read(db, (context) => context.member("model", "box", [...owners, { type: "layer", id: "cup" }]) === undefined));
 });
 
 test("a row that is read by its id is followed, and one that is read by its slot is not", (): void => {
@@ -306,23 +328,23 @@ test("a row that is read by its id is followed, and one that is read by its slot
 test("what was read is tested in its order, and an equal answer ends an edit", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const env: IAutoMovieEnvironmentDeclaration = {
-    type: "environment", id: "set", seed: 1, entries: [], location: program("set").location,
+    type: "environment", id: "set", seed: 1, entries: [],
   };
-  db.submit("", [env, program("a", "1")]);
+  db.submit("", [env, sequence("a", "1")]);
   const number: ReturnType<typeof query<number>> = query(db, "number", (context, id) => Number(nameOf(context, id)));
   const chosen: ReturnType<typeof query<number>> = query(db, "choose", (context, id) => {
     const seed: number | undefined = context.member("environment", "set")?.field("seed")?.value;
     return seed ? seed % 2 : number(context, id);
   });
   const parent: ReturnType<typeof query<number>> = query(db, "parent", (context, id) => 2 * chosen(context, id));
-  const steps: readonly { readonly edit: IAutoMovieEnvironmentDeclaration[] | IAutoMovieMotionDefinition[]; readonly answer: number; readonly runs: readonly string[] }[] = [
+  const steps: readonly { readonly edit: IAutoMovieEnvironmentDeclaration[] | IAutoMovieSequence[]; readonly answer: number; readonly runs: readonly string[] }[] = [
     { edit: [], answer: 2, runs: ["parent", "choose"] },
     // The name was not read, because the seed decided.
-    { edit: [program("a", "01")], answer: 2, runs: [] },
+    { edit: [sequence("a", "01")], answer: 2, runs: [] },
     { edit: [{ ...env, seed: 3 }], answer: 2, runs: ["choose"] },
     // Now the name decides, and it says 1 as the seed did.
     { edit: [{ ...env, seed: 0 }], answer: 2, runs: ["choose", "number"] },
-    { edit: [program("a", "4")], answer: 8, runs: ["number", "choose", "parent"] },
+    { edit: [sequence("a", "4")], answer: 8, runs: ["number", "choose", "parent"] },
   ];
   for (const step of steps) {
     db.submit("", { update: step.edit });
@@ -330,7 +352,7 @@ test("what was read is tested in its order, and an equal answer ends an edit", (
     assert.deepEqual(names.splice(0), step.runs);
   }
   // The seed is read before the name, so the changed name is not computed.
-  db.submit("", { update: [env, program("a", "7")] });
+  db.submit("", { update: [env, sequence("a", "7")] });
   assert.equal(read(db, (context) => parent(context, "a")), 2);
   assert.deepEqual(names, ["choose", "parent"]);
 });
@@ -344,15 +366,15 @@ test("what many have read is tested once for each edit", (): void => {
     for (let i: number = 0; i < 32; ++i) total += branch(context, String(i));
     return total;
   });
-  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.ok(db.submit("", [sequence("x", "3")]).success);
   // 32 times 3, and 0 to 31 add up to 496.
   assert.equal(read(db, (context) => sum(context, "")), 592);
   names.length = 0;
-  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.ok(db.submit("", { add: [sequence("other")] }).success);
   assert.equal(read(db, (context) => sum(context, "")), 592);
   assert.equal(names.filter((name) => name === "leaf").length, 1);
   assert.equal(names.length, 34);
-  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "6")] }).success);
   assert.equal(read(db, (context) => sum(context, "")), 688);
 });
 
@@ -371,14 +393,14 @@ test("an answer that read nothing is no reading, so it is never tested", (): voi
     for (let i: number = 1; i <= 32; ++i) total += constant(context, String(i));
     return total + Number(nameOf(context, id));
   });
-  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.ok(db.submit("", [sequence("x", "3")]).success);
   // 1 to 32 add up to 528.
   assert.equal(read(db, (context) => sum(context, "x")), 531);
   assert.equal(executed.splice(0).length, 33);
-  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.ok(db.submit("", { add: [sequence("other")] }).success);
   assert.equal(read(db, (context) => sum(context, "x")), 531);
   assert.deepEqual(executed, []);
-  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "6")] }).success);
   assert.equal(read(db, (context) => sum(context, "x")), 534);
   assert.deepEqual(executed, ["sum"]);
   assert.deepEqual(verified, ["sum", "sum"]);
@@ -393,15 +415,15 @@ test("a call that is repeated is written down once", (): void => {
     for (let i: number = 0; i < 32; ++i) total += leaf(context, id).length;
     return total;
   });
-  assert.ok(db.submit("", [program("a", "hi")]).success);
+  assert.ok(db.submit("", [sequence("a", "hi")]).success);
   assert.equal(read(db, (context) => repeat(context, "a")), 64);
   assert.equal(recordOf(db, "repeat").edges.length, 1);
   assert.equal(recordOf(db, "leaf").readers, 1);
   assert.deepEqual(names.splice(0), ["repeat", "leaf"]);
-  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.ok(db.submit("", { add: [sequence("other")] }).success);
   assert.equal(read(db, (context) => repeat(context, "a")), 64);
   assert.deepEqual(names, []);
-  assert.ok(db.submit("", { update: [program("a", "hey")] }).success);
+  assert.ok(db.submit("", { update: [sequence("a", "hey")] }).success);
   assert.equal(read(db, (context) => repeat(context, "a")), 96);
   assert.deepEqual(names, ["leaf", "repeat"]);
   assert.equal(recordOf(db, "leaf").readers, 1);
@@ -409,7 +431,7 @@ test("a call that is repeated is written down once", (): void => {
 
 test("another source with an equal answer is read from then on, and the reader stays", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
-  db.submit("", [program("selector", "left"), program("left", "red"), program("right", "red")]);
+  db.submit("", [sequence("selector", "left"), sequence("left", "red"), sequence("right", "red")]);
   const selected: ReturnType<typeof query<string>> = query(db, "selected", (context, id) => nameOf(context, nameOf(context, id)!)!);
   const label: ReturnType<typeof query<string>> = query(db, "label", (context, id) => selected(context, id).toUpperCase());
   function check(expected: string, runs: readonly string[]): void {
@@ -417,26 +439,23 @@ test("another source with an equal answer is read from then on, and the reader s
     assert.deepEqual(names.splice(0), runs);
   }
   check("RED", ["label", "selected"]);
-  db.submit("", { update: [program("selector", "right")] });
+  db.submit("", { update: [sequence("selector", "right")] });
   check("RED", ["selected"]);
-  db.submit("", { update: [program("left", "green")] });
+  db.submit("", { update: [sequence("left", "green")] });
   check("RED", []);
-  db.submit("", { update: [program("right", "blue")] });
+  db.submit("", { update: [sequence("right", "blue")] });
   check("BLUE", ["selected", "label"]);
   check("BLUE", []);
 });
 
 test("a nearer declaration of a name is found when it comes, and lost when it goes", (): void => {
   const db: IDatabase = createDatabase();
-  const outer: IAutoMovieMotionDefinition = program("inner", "parent");
-  const local: IAutoMovieMotionDefinition = program("inner", "local");
-  const root: IAutoMovieMotionDefinition = program("outer");
-  const lookup: ReturnType<typeof query<string | undefined>> = query(db, "resolve", (context, id) =>
-    (context.member("program", id, [root, { type: "call", id: "use" }])
-      ?? context.member("program", id))?.field("name")?.value);
-  const nested: IAutoMovieMotionDefinition = { ...root, commands: [
-    { type: "call", id: "use", location: root.location, definition: local, bindings: [] },
-  ] };
+  const outer: IAutoMovieShot = shot("inner", "parent");
+  const root: IAutoMovieSequence = sequence("outer");
+  const lookup: ReturnType<typeof query<string | null | undefined>> = query(db, "resolve", (context, id) =>
+    (context.member("shot", id, [root, { type: "play", id: "use" }])
+      ?? context.member("shot", id))?.field("name")?.value);
+  const nested: IAutoMovieSequence = { ...root, entries: [play("use", shot("inner", "local"))] };
   for (const node of [root, nested, root]) {
     db.submit("", [node, outer]);
     assert.equal(read(db, (context) => lookup(context, "inner")), node === root ? "parent" : "local");
@@ -446,9 +465,9 @@ test("a nearer declaration of a name is found when it comes, and lost when it go
 test("the keys of a map stand in one order for the computation and for its reader", (): void => {
   const db: IDatabase = createDatabase();
   let executions: number = 0;
-  const call: ReturnType<typeof db.register<Map<number, string>, readonly Map<number, string>[], never, "content">> =
-    db.register<Map<number, string>, readonly Map<number, string>[], never, "content">({
-      keying: "content", name: "map",
+  const call: ReturnType<typeof db.register<Map<number, string>, readonly Map<number, string>[], never>> =
+    db.register<Map<number, string>, readonly Map<number, string>[], never>({
+      name: "map",
       execute(_context, key) {
         ++executions;
         assert.deepEqual([...key.input.keys()], [2, 10]);
@@ -457,7 +476,7 @@ test("the keys of a map stand in one order for the computation and for its reade
     });
   const input: Map<number, string> = new Map([[10, "ten"], [2, "two"]]);
   for (const map of [input, new Map([...input].reverse())]) {
-    const result: ReturnType<typeof call> = read(db, (context) => call(context, { type: "content", input: map }));
+    const result: ReturnType<typeof call> = read(db, (context) => call(context, { input: map }));
     assert.ok(result.success);
     assert.deepEqual([...result.value[0]!.keys()], [2, 10]);
     result.value[0]!.clear();
@@ -466,47 +485,26 @@ test("the keys of a map stand in one order for the computation and for its reade
   assert.deepEqual([...input.keys()], [10, 2]);
 });
 
-test("an occurrence is told apart by its owners, its calls and its repeats", (): void => {
-  const db: IDatabase = createDatabase();
-  let executions: number = 0;
-  const fetch: ReturnType<typeof db.register<string, string, never, "occurrence">> =
-    db.register<string, string, never, "occurrence">({
-      name: "place", keying: "occurrence",
-      execute(_context, key) {
-        ++executions;
-        return { success: true, value: key.input };
-      },
-    });
-  for (const owner of ["left", "right"])
-    for (const call of ["a", "b"])
-      for (const iteration of [0, 1, 1])
-        assert.equal(read(db, (context) => fetch(context, {
-          type: "occurrence", input: "same",
-          occurrence: { owners: [{ type: "shot", id: owner }], calls: [call], iterations: [iteration] },
-        })).value, "same");
-  assert.equal(executions, 8);
-});
-
 test("a foreign or finished context, a handle that escapes, a write and a second name are refused", (): void => {
   const db: IDatabase = createDatabase();
   const other: IDatabase = createDatabase();
-  db.submit("", [program("x")]);
+  db.submit("", [sequence("x")]);
   let count: number = 0;
-  const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never, "content"> = {
-    name: "guarded", keying: "content", execute: () => ({ success: true, value: ++count }),
+  const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never> = {
+    name: "guarded", execute: () => ({ success: true, value: ++count }),
   };
-  const fetch: ReturnType<typeof db.register<string, number, never, "content">> = db.register(definition);
+  const fetch: ReturnType<typeof db.register<string, number, never>> = db.register(definition);
   db.register(definition);
   assert.throws(() => db.register({ ...definition }), /Duplicate/);
   function access(context: IAutoMovieCompilerQueryContext): void {
-    fetch(context, { type: "content", input: "test" });
+    fetch(context, { input: "test" });
   }
   assert.throws(() => read(other, access), /Foreign/);
   let later: () => void = () => assert.fail();
   let expired: () => void = () => assert.fail();
   read(db, (context) => {
-    const field: IAutoMovieCompilerQueryContext.IField<IAutoMovieMotionDefinition["commands"]> =
-      context.member("program", "x")!.field("commands")!;
+    const field: IAutoMovieCompilerQueryContext.IField<IAutoMovieSequence["entries"]> =
+      context.member("sequence", "x")!.field("entries")!;
     later = (): void => access(context);
     expired = (): void => {
       void field.value;
@@ -515,22 +513,21 @@ test("a foreign or finished context, a handle that escapes, a write and a second
   assert.throws(later, /expired/);
   assert.throws(expired, /Expired/);
   assert.equal(count, 0);
-  const leak: ReturnType<typeof query<object>> = query(db, "leak", (context) => ({ nested: [context.member("program", "x")] }));
+  const leak: ReturnType<typeof query<object>> = query(db, "leak", (context) => ({ nested: [context.member("sequence", "x")] }));
   assert.throws(() => read(db, (context) => leak(context, "")), /handle/);
   const write: ReturnType<typeof query<ReturnType<IDatabase["submit"]>>> = query(db, "write", () => db.submit("", []));
   assert.throws(() => read(db, (context) => write(context, "")), /transaction/);
-  assert.throws(() => read(db, (context) => context.untracked()), /only declarations/);
   read(db, access);
   assert.equal(count, 1);
 });
 
 test("a request inside a computation writes down its reads for it, also for a runtime object", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
-  assert.ok(db.submit("", [program("a", "first"), program("b", "other")]).success);
+  assert.ok(db.submit("", [sequence("a", "first"), sequence("b", "other")]).success);
   const binding: ReturnType<IDatabase["bind"]> = db.bind("", []);
   const inner: ReturnType<typeof query<string>> = query(db, "inner", (context, id) => nameOf(context, id) ?? "");
-  const compiled = db.register<string, { readonly read: () => string }, never, "content">({
-    name: "compiled", keying: "content", opaque: true,
+  const compiled = db.register<string, { readonly read: () => string }, never>({
+    name: "compiled", opaque: true,
     execute(_context, { input }) {
       const nested = binding({}, (context) => ({ success: true as const, value: inner(context, input) }));
       assert.ok(nested.success);
@@ -539,15 +536,15 @@ test("a request inside a computation writes down its reads for it, also for a ru
     },
   });
   function fetch(id: string): string {
-    const result = binding({}, (context) => compiled(context, { type: "content", input: id }));
+    const result = binding({}, (context) => compiled(context, { input: id }));
     assert.ok(result.success);
     return result.value.read();
   }
   for (let i: number = 0; i < 2; ++i) assert.equal(fetch("a"), "handle:first");
-  assert.ok(db.submit("", { update: [program("b", "changed")] }).success);
+  assert.ok(db.submit("", { update: [sequence("b", "changed")] }).success);
   assert.equal(fetch("a"), "handle:first");
   assert.deepEqual(names.splice(0), ["compiled", "inner"]);
-  assert.ok(db.submit("", { update: [program("a", "second")] }).success);
+  assert.ok(db.submit("", { update: [sequence("a", "second")] }).success);
   assert.equal(fetch("a"), "handle:second");
   assert.deepEqual(names, ["inner", "compiled"]);
 });
@@ -568,26 +565,26 @@ test("an input is known by its content, whether its parts are kept answers or no
   const wraps: readonly ((part: object) => unknown)[] = [(part) => part, (part) => ({ list: [part, part] })];
   for (const [size, wrap] of [2, 4096].flatMap((one) => wraps.map((other) => [one, other] as const))) {
     const { db, names }: ReturnType<typeof observed> = observed();
-    const make = db.register<number, { readonly rows: Float64Array }, never, "content">({
-      name: "make", keying: "content", execute: (_context, { input }) => ({ success: true, value: { rows: new Float64Array(input) } }),
+    const make = db.register<number, { readonly rows: Float64Array }, never>({
+      name: "make", execute: (_context, { input }) => ({ success: true, value: { rows: new Float64Array(input) } }),
     });
-    const probe = db.register<unknown, number, never, "content">({
-      name: "probe", keying: "content", execute: () => ({ success: true, value: 1 }),
+    const probe = db.register<unknown, number, never>({
+      name: "probe", execute: () => ({ success: true, value: 1 }),
     });
     // Only a computation meets the kept answer itself. A caller from outside gets a copy.
     const both: ReturnType<typeof query<number>> = query(db, "both", (context) => {
-      const made = make(context, { type: "content", input: size });
+      const made = make(context, { input: size });
       assert.ok(made.success);
       assert.ok(db.store.kept.has(made.value));
-      probe(context, { type: "content", input: wrap(made.value) });
-      probe(context, { type: "content", input: wrap({ rows: new Float64Array(size) }) });
+      probe(context, { input: wrap(made.value) });
+      probe(context, { input: wrap({ rows: new Float64Array(size) }) });
       return 1;
     });
     read(db, (context) => both(context, ""));
     assert.deepEqual(names, ["both", "make", "probe"]);
     const other: Float64Array = new Float64Array(size);
     other[size - 1] = 1;
-    read(db, (context) => probe(context, { type: "content", input: wrap({ rows: other }) }));
+    read(db, (context) => probe(context, { input: wrap({ rows: other }) }));
     assert.deepEqual(names, ["both", "make", "probe", "probe"]);
     db.close();
   }
@@ -596,8 +593,8 @@ test("an input is known by its content, whether its parts are kept answers or no
 test("inputs of every scalar type are told apart, and what is no data is refused", (): void => {
   const db: IDatabase = createDatabase();
   let calls: number = 0;
-  const probe = db.register<unknown, number, never, "content">({
-    name: "probe", keying: "content", execute: () => ({ success: true, value: ++calls }),
+  const probe = db.register<unknown, number, never>({
+    name: "probe", execute: () => ({ success: true, value: ++calls }),
   });
   const inputs: readonly unknown[] = [
     undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
@@ -606,7 +603,7 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   ];
   const seen: Set<number> = new Set();
   for (const input of inputs) {
-    const [first, second] = [0, 1].map(() => read(db, (context) => probe(context, { type: "content", input })));
+    const [first, second] = [0, 1].map(() => read(db, (context) => probe(context, { input })));
     assert.ok(first!.success && second!.success);
     assert.equal(second!.value, first!.value);
     seen.add(first!.value);
@@ -614,5 +611,5 @@ test("inputs of every scalar type are told apart, and what is no data is refused
   assert.equal(seen.size, inputs.length);
   assert.equal(calls, inputs.length);
   for (const input of [(): number => 1, Symbol("k")])
-    assert.throws(() => read(db, (context) => probe(context, { type: "content", input })), /function or symbol/);
+    assert.throws(() => read(db, (context) => probe(context, { input })), /function or symbol/);
 });

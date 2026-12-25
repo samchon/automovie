@@ -1,17 +1,22 @@
-import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
-
-import type { ILooseCourse } from "./ILooseCourse";
-import type { IMovement } from "./IMovement";
-import type { ITold } from "./ITold";
+import type {
+  IAutoMovieResolvedViolation,
+  IAutoMovieStagingHeld,
+  IAutoMovieStagingReportRound,
+} from "@automovie/interface";
+import type {
+  AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStagingReporting,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /** A movement that legs of a staging have given, with what is to be said about how it came about. */
 export interface IFinished {
   /** The movement from the begin of the staging on. */
-  readonly movement: IMovement;
+  readonly movement: AutoMovieKinematicsStepPlaying.IMovement;
 
   /** What moved by itself. */
-  readonly loose: readonly ILooseCourse[];
+  readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseCourse[];
 
   /** What stood against a statement where a pose was solved or a mass was moved. */
   readonly held: readonly IAutoMovieStagingHeld[];
@@ -25,6 +30,12 @@ export interface IFinished {
   /** What could not be tested. */
   readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
 
+  /**
+   * What the check found missed, each leg up to the second at which it ended. So the worst second and
+   * what is missing there belong to the movement that is played.
+   */
+  readonly violations: readonly IAutoMovieResolvedViolation[];
+
   /** What was told, at its places in the declaration. */
-  readonly told: readonly ITold[];
+  readonly told: readonly AutoMovieKinematicsStepPlaying.ITold[];
 }

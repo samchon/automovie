@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { touching } from "../contact-surfaces/touching";
+import { STAIRS_COLORS } from "./STAIRS_COLORS";
 
 /**
  * A step for each riser but the last, which rises onto the landing: a block from
@@ -52,7 +53,8 @@ export function declareStairs(
   const fall: Length = { operator: "*", left: -1, right: riser };
   const back: Length = { operator: "*", left: -1, right: tread };
 
-  const color: string = build.color;
+  const colors = { ...STAIRS_COLORS, ...params.colors };
+  const color: string = colors.steps;
   const nosing = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: -1, y: 0, z: 0 },
@@ -122,7 +124,6 @@ export function declareStairs(
       sites: touching([
         {
           id: "step",
-          kind: "ledge",
           at: { part: "step", align: { y: "max", z: "min" }, facing: nosing },
           length: width,
         },
@@ -132,13 +133,11 @@ export function declareStairs(
   const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeStairs.Affordance>>[] = [
     {
       id: `step${stepCount}`,
-      kind: "ledge",
       at: { part: "landing", align: { y: "max", z: "min" }, facing: nosing },
       length: width,
     },
     {
       id: "landing",
-      kind: "surface",
       at: { part: "landing", align: { y: "max" } },
       width,
       depth: landing,
@@ -207,30 +206,26 @@ export function declareStairs(
     ] as const)
       parts.push({
         id: `${name}-${side}`,
-        color: build.railColor,
+        color: colors.rail,
         shape: { type: "strut", radius, from, to },
       });
     sites.push({
       id: `${side}Rail`,
-      kind: "bar",
       symmetry: "round",
       at: {
         part: `rail-${side}`,
         axes: "model",
         facing,
       },
-      grip: "power",
       aperture: railDiameter,
       length: { between: [low, high] },
     });
     // The glide line of a hand along the sloped bar, foot to head.
     sites.push({
       id: `${side}Handrail`,
-      kind: "bar",
       symmetry: "round",
       at: { ...low, facing },
       to: high,
-      grip: "power",
       aperture: railDiameter,
     });
   }
@@ -241,6 +236,11 @@ export function declareStairs(
     name: "stairs",
     draw,
     parts,
+    // The runs of a rail and its posts meet in their axes.
+    fits: (["left", "right"] as const).filter((side) => rail === "both" || rail === side).map((side) => ({
+      parts: ["rail", "rail-top", "post-low", "post-high"].map((bar) => `${bar}-${side}`),
+      depth: radius,
+    })),
     repeats,
     sites: touching(sites),
     physics: {

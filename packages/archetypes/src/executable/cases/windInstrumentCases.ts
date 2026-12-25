@@ -15,6 +15,7 @@ const {
   saxophone: S,
   trumpet: T,
 } = AutoMovieArchetypeWindInstrument.REFERENCE;
+const { BUILD } = AutoMovieArchetypeWindInstrument;
 
 type Kind = AutoMovieArchetypeWindInstrument.Kind;
 type Changes = Partial<
@@ -23,7 +24,6 @@ type Changes = Partial<
 
 const instrument = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeWindInstrument.create({
-    location: { file: "src/executable/cases/windInstrumentCases.ts", line: 25, column: 3 },
     kind,
     ...AutoMovieArchetypeWindInstrument.REFERENCE[kind],
     ...changes,
@@ -63,6 +63,23 @@ const open = (key: AutoMovieArchetypeWindInstrument.Key): IArchetypePromise => (
   least: 0.0001,
 });
 
+/** A saxophone's touch goes down and stays off the body. */
+const touched = (
+  key: AutoMovieArchetypeWindInstrument.Key,
+  next: AutoMovieArchetypeWindInstrument.Key,
+): IArchetypeCase => ({
+  create: () => instrument("saxophone"),
+  state: travelEndState(`${key}Hinge`),
+  promises: [
+    {
+      name: `the ${key} goes down over the body`,
+      read: { type: "gap", from: [key], to: ["body"] },
+      least: 0.001,
+    },
+    keysApart(key, next),
+  ],
+});
+
 /** Neighbouring keys keep clear of each other. */
 const keysApart = (left: string, right: string): IArchetypePromise => ({
   name: `${left} and ${right} are pressed one by one`,
@@ -73,8 +90,13 @@ const keysApart = (left: string, right: string): IArchetypePromise => ({
 const BOW = (S.bodyDiameter + S.bellDiameter) / 4;
 const BODY_FOOT = BOW + S.bodyDiameter / 2;
 
-const CAP = 0.1 * T.valveDiameter;
-const VALVE_TOP = 2 * CAP + T.valveHeight + 0.2 * T.valveDiameter;
+const { cap, button } = BUILD.trumpet.valve;
+const CAP = cap.length * T.valveDiameter;
+const VALVE_TOP = 2 * CAP + T.valveHeight + button.height * T.valveDiameter;
+
+/** Over the saxophone's foot, where its neck runs level. */
+const NECK_TOP =
+  BODY_FOOT + S.bodyLength + BUILD.saxophone.neck.bend * S.neckLength;
 
 /** One piston goes down while its neighbour stays up. */
 const pressed = (
@@ -107,7 +129,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["leftKey1Hole"], align: { y: "max" } },
-          to: { site: "leftKey1", offset: { y: -0.25 * F.diameter, z: F.keyDiameter / 2 } },
+          to: { site: "leftKey1", offset: { y: -BUILD.flute.pad.thickness * F.diameter, z: F.keyDiameter / 2 } },
           along: "y",
         },
         equals: F.keyTravel,
@@ -131,9 +153,24 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   ]),
   "windInstrument-flute-little-finger": {
     create: () => instrument("flute"),
-    state: travelEndState("rightLittleKeyHinge"),
-    promises: [facingPromise("rightLittleKey", "y", 0), open("rightKey3")],
+    state: travelEndState("rightLittleKey1Hinge"),
+    promises: [
+      facingPromise("rightLittleKey1", "y", 0),
+      open("rightKey3"),
+      keysApart("rightLittleKey1", "rightLittleKey2"),
+      keysApart("rightKey1", "rightTrillKey1"),
+      keysApart("leftKey3", "leftLittleKey1"),
+    ],
   },
+  "windInstrument-flute-left-thumb": closed("flute", "leftThumbKey", [
+    facingPromise("leftThumbKey", "z", 180),
+    open("leftKey1"),
+  ]),
+  "windInstrument-saxophone-left-thumb": touched("leftThumbKey", "leftPalmKey1"),
+  "windInstrument-saxophone-left-palm": touched("leftPalmKey1", "leftPalmKey2"),
+  "windInstrument-saxophone-right-side": touched("rightSideKey1", "rightSideKey2"),
+  "windInstrument-saxophone-left-little": touched("leftLittleKey1", "leftLittleKey2"),
+  "windInstrument-saxophone-right-little": touched("rightLittleKey1", "rightLittleKey2"),
   "windInstrument-saxophone-left-index": closed("saxophone", "leftKey1", [open("leftKey2")]),
   "windInstrument-saxophone-right-ring": closed("saxophone", "rightKey3", [open("rightKey2")]),
   "windInstrument-flute-keys-gape": fault(
@@ -153,8 +190,8 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("bell", { x: 0, y: BODY_FOOT + S.bellLength, z: 2 * BOW }),
       ...placedAt("mouthpiece", {
         x: 0,
-        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
-        z: -1.5 * S.neckLength,
+        y: NECK_TOP,
+        z: -(1 + BUILD.saxophone.mouthpiece.length) * S.neckLength,
       }),
       keysApart("leftKey1", "leftKey2"),
       keysApart("rightKey2", "rightKey3"),
@@ -190,13 +227,29 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "windInstrument-trumpet-drawn-slide": {
+    create: () => instrument("trumpet"),
+    state: travelEndState("tuningSlide"),
+    promises: [
+      {
+        name: "the drawn slide still runs clear of the bell",
+        read: { type: "gap", from: ["tuningSlide"], to: ["bell"] },
+        least: 0.001,
+      },
+      {
+        name: "its legs still reach into the lead pipe",
+        read: { type: "gap", from: ["tuningLegUpper"], to: ["leadPipe"] },
+        most: 0.001,
+      },
+    ],
+  },
   "windInstrument-trumpet-first-valve": pressed("valve1", "valve2"),
   "windInstrument-trumpet-valve": pressed("valve2", "valve3"),
   "windInstrument-trumpet-third-valve": pressed("valve3", "valve1"),
   "windInstrument-flute-wide-keys": fault(
     "flute",
     { keyDiameter: 0.02 },
-    "Each key is no wider than the tube it covers.",
+    "The tone hole under each key lies in the tube.",
   ),
   "windInstrument-flute-keys-overlap": fault(
     "flute",
@@ -206,12 +259,12 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-saxophone-wide-neck": fault(
     "saxophone",
     { neckDiameter: 0.1 },
-    "The body widens from the neck.",
+    "The wall is thick enough at the neck to root what stands on the body.",
   ),
   "windInstrument-saxophone-narrow-bell": fault(
     "saxophone",
     { bellDiameter: 0.08 },
-    "The bell is wider than the body.",
+    "The bow to the bell turns wider than the body's radius.",
   ),
   "windInstrument-saxophone-tall-bell": fault(
     "saxophone",
@@ -261,12 +314,11 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-flute-of-its-author": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 306, column: 7 },
         kind: "flute",
         ...F,
         build: {
           flute: {
-            keys: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.keys, leftKey1: 0.15 },
+            keys: { ...BUILD.flute.keys, leftKey1: 0.15 },
           },
         },
       }),
@@ -280,7 +332,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "leftKey1" },
           along: "x",
         },
-        equals: 0.09 * F.length,
+        equals: (0.15 - BUILD.flute.keys.leftKey2) * F.length,
         within: 1e-6,
       },
     ],
@@ -288,12 +340,11 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-saxophone-of-its-author": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 331, column: 7 },
         kind: "saxophone",
         ...S,
         build: {
           saxophone: {
-            mouthpiece: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.mouthpiece, length: 0.7 },
+            mouthpiece: { ...BUILD.saxophone.mouthpiece, length: 0.7 },
           },
         },
       }),
@@ -301,7 +352,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       ...placedAt("mouthpiece", {
         x: 0,
-        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
+        y: NECK_TOP,
         z: -1.7 * S.neckLength,
       }),
     ],
@@ -309,7 +360,6 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-trumpet-of-its-author": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 354, column: 7 },
         kind: "trumpet",
         ...T,
         build: { trumpet: { bend: 1.8 } },
@@ -327,7 +377,6 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-bend-past-the-caps": {
     create: () =>
       AutoMovieArchetypeWindInstrument.create({
-        location: { file: "src/executable/cases/windInstrumentCases.ts", line: 373, column: 7 },
         kind: "trumpet",
         ...T,
         build: { trumpet: { bend: 3.5 } },

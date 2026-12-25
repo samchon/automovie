@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipAxisPair } from "./IClipAxisPair";
@@ -27,9 +34,19 @@ export function solveAxisPair(
   const alongA: number = V.dot(wanted, a);
   const alongB: number = V.dot(wanted, b);
   const both: number = V.dot(wanted, V.cross(a, b)) - w * V.dot(a, b);
-  if (Math.min(M.hypot(alongA - alongB, w + both), M.hypot(alongA + alongB, w - both)) < CLIP_DEGENERATE) {
-    const rest: IAutoMovieQuaternion = Q.multiply(wanted, turnAbout(b, -before));
-    return { first: 2 * M.atan2(V.dot(rest, a), rest.w), second: before, open: true };
+  if (
+    Math.min(M.hypot(alongA - alongB, w + both), M.hypot(alongA + alongB, w - both)) <
+    CLIP_DEGENERATE
+  ) {
+    const rest: IAutoMovieQuaternion = Q.multiply(
+      wanted,
+      turnAbout(b, -before),
+    );
+    return {
+      first: 2 * M.atan2(V.dot(rest, a), rest.w),
+      second: before,
+      open: true,
+    };
   }
   const difference: number = M.atan2(alongA - alongB, w + both);
   const sum: number = M.atan2(alongA + alongB, w - both);

@@ -15,7 +15,7 @@ export function stageOne(
   exists?: IAutoMovieMotionInterval,
 ): IAutoMovieStagedMotion {
   const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
-    type: "rig", id: "body", location: { file: "rigs.ts", line: 1, column: 1 }, ...rig,
+    type: "rig", id: "body", ...rig,
     links: links.map((id) => ({ id, mass: null, solids: [] })),
   } });
   assert.ok(admitted.success);

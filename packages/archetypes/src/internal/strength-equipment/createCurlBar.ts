@@ -14,10 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { CURL_BAR_UNITS } from "./CURL_BAR_UNITS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
-
-type Affordance = AutoMovieArchetypeCurlBar.Affordance;
-type Dimension = AutoMovieArchetypeCurlBar.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A bar bent into a shallow W, with a slanted grip on either side of each bend.
@@ -29,8 +26,9 @@ export function createCurlBar(
   params: AutoMovieArchetypeCurlBar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.curlBar, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
-  const sleeves = declareBarSleeves(params.discs !== undefined);
+  const sleeves = declareBarSleeves(params.discs !== undefined, colors);
   const drawn = drawBarSleeves(params);
   const first = scaled(0.5, quantity<Dimension>("middle"));
   const second = sum(first, quantity<Dimension>("inner"));
@@ -38,16 +36,34 @@ export function createCurlBar(
   type Corner = Node<IAutoMovieModelAnchor>;
   const corners = (side: 1 | -1): readonly [Corner, Corner, Corner, Corner] => [
     { part: null, offset: { x: scaled(side, first) } },
-    { part: null, offset: { x: scaled(side, second), y: scaled(-1, quantity<Dimension>("camber")) } },
+    {
+      part: null,
+      offset: {
+        x: scaled(side, second),
+        y: scaled(-1, quantity<Dimension>("camber")),
+      },
+    },
     { part: null, offset: { x: scaled(side, third) } },
-    { part: null, offset: { x: scaled(side * 0.5, quantity<Dimension>("between")) } },
+    {
+      part: null,
+      offset: { x: scaled(side * 0.5, quantity<Dimension>("between")) },
+    },
   ];
   const left = corners(1);
   const right = corners(-1);
-  const bar = (id: string, from: Corner, to: Corner, vanish?: true): Node<IAutoMovieModelElement> => ({
-    id, color: "#b8bcc2",
+  const bar = (
+    id: string,
+    from: Corner,
+    to: Corner,
+    vanish?: true,
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    color: colors.bar,
     shape: {
-      type: "strut", radius: scaled(0.5, diameter), from, to,
+      type: "strut",
+      radius: scaled(0.5, diameter),
+      from,
+      to,
       ...(vanish === undefined ? { round: true } : { vanish }),
     },
   });
@@ -96,14 +112,21 @@ export function createCurlBar(
       ],
     },
     parts: [...shaft, ...sleeves.parts],
+    fits: [
+      ...sleeves.fits,
+      // The grips are one bent bar, each piece round where it meets the next.
+      { parts: [...shaft.map(({ id }) => id), "sleeve-left", "sleeve-right"], depth: scaled(0.5, diameter) },
+    ],
     connections: sleeves.connections,
     joints: sleeves.joints,
     sites: touching([
-      ...grips.map(({ id, part, from, to }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id, kind: "handle", symmetry: "round",
+      ...grips.map((
+        { id, part, from, to },
+      ): Node<IAutoMovieModelSite<Affordance>> => ({
+        id, symmetry: "round",
         // A bar's own origin is its middle. Every grip runs toward +X.
         at: { part, axes: "model", facing: { out: { x: 0, y: 0, z: -1 }, along: { to } } },
-        grip: "power", aperture: diameter, length: { between: [from, to] },
+        aperture: diameter, length: { between: [from, to] },
       })),
       ...sleeves.sites,
     ]),
@@ -115,3 +138,7 @@ export function createCurlBar(
     },
   };
 }
+type Affordance = AutoMovieArchetypeCurlBar.Affordance;
+type Dimension = AutoMovieArchetypeCurlBar.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

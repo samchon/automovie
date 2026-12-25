@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieModelPlace,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -16,7 +16,7 @@ function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {
 const run = (affordance: object, outline: IAutoMovieVector3[]): unknown[][] => {
   const out = sink();
   validateOutline(
-    affordance as IAutoMovieAffordance,
+    affordance as IAutoMovieModelPlace,
     outline,
     "$o",
     out as unknown as IAutoMovieViolationAppendSink,
@@ -28,23 +28,20 @@ const xz = (points: [number, number][]): IAutoMovieVector3[] =>
   points.map(([x, z]) => ({ x, y: 0, z }));
 
 // A 2 m wide, 1 m deep surface: x in [-1, 1], z in [-0.5, 0.5].
-const table = { id: "top", kind: "surface", width: 2, depth: 1 };
+const table = { id: "top", width: 2, depth: 1 };
 
 describe("validateOutline", (): void => {
   test("admits a simple ring inside the rectangle, its corners included", (): void => {
     assert.deepEqual(run(table, xz([[-1, -0.5], [1, -0.5], [1, 0.5], [-1, 0.5]])), []);
   });
 
-  test("refuses an outline on anything but a sized surface", (): void => {
-    for (const host of [
-      { id: "seat", kind: "seat", width: 2, depth: 1 },
-      { id: "top", kind: "surface", depth: 1 },
-      { id: "top", kind: "surface", width: 2 },
-    ]) {
-      const items = run(host, xz([[0, 0], [0.5, 0], [0, 0.25]]));
-      assert.equal(items.length, 1);
-      assert.match(String(items[0]![2]), /only a `surface` with a width and depth/);
-    }
+  test("holds an outline to the sizes that the site states, whatever the site is for", (): void => {
+    const ring = xz([[0, 0], [1.5, 0], [0, 0.75]]);
+    const at = (host: object): unknown[] => run(host, ring).map(([, path]) => path);
+    assert.deepEqual(at({ id: "seat", width: 2, depth: 1 }), ["$o[1].x", "$o[2].z"]);
+    assert.deepEqual(at({ id: "top", depth: 1 }), ["$o[2].z"]);
+    assert.deepEqual(at({ id: "top", width: 2 }), ["$o[1].x"]);
+    assert.deepEqual(at({ id: "top" }), []);
   });
 
   test("refuses fewer than three points", (): void => {

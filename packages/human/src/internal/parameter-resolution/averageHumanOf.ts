@@ -6,6 +6,7 @@ import { HUMAN_AVERAGE_PARAMETERS } from "./HUMAN_AVERAGE_PARAMETERS";
 export function averageHumanOf(input: unknown): IAutoMovieHumanParameters {
   let value: unknown = input;
   for (const key of ["body", "anatomy", "sex"])
-    value = typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[key] : undefined;
+    value =
+      typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>)[key] : undefined;
   return HUMAN_AVERAGE_PARAMETERS[value === "male" ? "male" : "female"];
 }

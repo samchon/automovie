@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 
 /**
- * The drawn form of a bell whose author states none. Authored: no bell was
+ * The drawn form of a bell whose author states none. Estimated: no bell was
  * measured.
  */
 export const BELL_PROFILE: Readonly<AutoMovieArchetypeBellFrame.IBellForm> = {

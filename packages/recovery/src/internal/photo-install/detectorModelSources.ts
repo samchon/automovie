@@ -17,7 +17,8 @@ import type { IPhotoModelSource } from "./IPhotoModelSource";
 export function detectorModelSources(set: IPhotoModelSet): IPhotoModelSource[] {
   const sources: Map<string, IPhotoModelSource> = new Map();
   for (const graph of [...set.detectors, ...(set.segmenters ?? [])].flatMap(
-    (spec: IPhotoDetectorSpec | IPhotoSegmenterSpec): IPhotoModelGraph[] => Object.values(spec.graphs),
+    (spec: IPhotoDetectorSpec | IPhotoSegmenterSpec): IPhotoModelGraph[] =>
+      Object.values(spec.graphs),
   )) {
     if (graph.source === undefined) continue;
     for (const file of graph.files) {
@@ -35,6 +36,8 @@ export function detectorModelSources(set: IPhotoModelSet): IPhotoModelSource[] {
   return [...sources.values()];
 }
 
-function pinOf(source: IPhotoModelSource | undefined): IPhotoModelFile | undefined {
+function pinOf(
+  source: IPhotoModelSource | undefined,
+): IPhotoModelFile | undefined {
   return source && "sha256" in source.file ? source.file : undefined;
 }

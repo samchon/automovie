@@ -84,11 +84,30 @@ describe("extractRecoveryMeshSections", (): void => {
     assert.deepEqual(faces, whole.map((ids: number[]): number[] => ids.map((id: number): number => id + 1)));
   });
 
-  test("refuses an invalid policy or flat sweep and reports undecided on exhausted station budgets", (): void => {
+  test("goes on with the stated default of a limit without a meaning and names it", (): void => {
+    const cases: readonly [Partial<IAutoMovieRecoveryInput>, Partial<IAutoMovieRecoveryInput>][] = [
+      [{ stepMm: 0 }, { stepMm: 10 }],
+      [{ cornerDegrees: 180 }, { cornerDegrees: 45 }],
+      [{ maxSections: 1 }, { maxSections: 0x7fffffff }],
+      [{ toleranceMm: -1 }, { toleranceMm: 1 }],
+    ];
+    for (const [stated, assumed] of cases) {
+      const [name] = Object.keys(stated);
+      const settled = extractRecoveryMeshSections({ ...input, ...stated });
+      const meant = extractRecoveryMeshSections({ ...input, ...assumed });
+      assert.ok(!settled.success);
+      assert.equal(settled.errors[0]?.path, `$input.${name}`);
+      assert.deepEqual(settled.errors.slice(1), meant.success ? [] : meant.errors);
+      assert.deepEqual(settled.value, meant.value, name);
+    }
+    const unlimited = extractRecoveryMeshSections(input, undefined, 1);
+    assert.ok(!unlimited.success);
+    assert.deepEqual(unlimited.errors.map(({ path }) => path), ["$input.sectionLimit"]);
+    assert.deepEqual(unlimited.value, requireRecoveryValue(extractRecoveryMeshSections(input)));
+  });
+
+  test("refuses a flat sweep and reports undecided on exhausted station budgets", (): void => {
     const cases = [
-      [extractRecoveryMeshSections({ ...input, stepMm: 0 }), "admission", /Invalid automatic section policy/u],
-      [extractRecoveryMeshSections({ ...input, cornerDegrees: 180 }), "admission", /Invalid automatic section policy/u],
-      [extractRecoveryMeshSections(input, undefined, 1), "admission", /at least two automatic stations/u],
       [extractRecoveryMeshSections({ ...input, axis: [1, 1, 1], reference: [1, -1, 0], verticesMm: [[0, 0, 0], [1, -1, 0], [0, 1, -1], [1, 0, -1]] }), "admission", /no representable physical extent/u],
       [extractRecoveryMeshSections({ ...input, maxSections: 2 }), "undecided", /station budget exhausted/u],
       [extractRecoveryMeshSections({ ...input, triangles: [[0, 2, 4]] }), "admission", /Valid source triangle addresses/u],

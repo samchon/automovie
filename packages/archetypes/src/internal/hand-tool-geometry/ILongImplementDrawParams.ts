@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelBend,
+  IAutoMovieModelLine,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
@@ -17,15 +18,25 @@ interface Options {
   broom: {
     /** How deep the bristles sink under a measured load; stiff when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /**
+     * How far the bristles lean forward or back about their roots, degrees. The
+     * joint `lean` then turns them. Stiff when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    lean?: number;
   };
   fishingRod: {
     /**
      * How the blank bends: its ends come within `shortest` of its length, 0.5
      * when absent, in links of at most `longest` metres, 0.2 when absent, by at
-     * most `halvings` halvings, 5 when absent.
+     * most `halvings` halvings, 5 when absent. `form` spreads the bend from the
+     * tip, at 0, to the handle, at 1: a fast rod bends most near its tip. Even when
+     * absent.
      */
     bend?: Partial<
-      Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">
+      Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings" | "form">
     >;
   };
   forestAxe: {
@@ -39,7 +50,10 @@ interface Options {
   };
   mop: object;
   shovel: object;
-  sling: object;
+  sling: {
+    /** What was measured of the cord's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
+  };
   atlatl: object;
   worm: object;
   spongeRammer: object;

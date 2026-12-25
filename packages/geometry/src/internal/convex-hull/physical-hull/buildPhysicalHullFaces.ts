@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../../mesh-topology/weldDistance";
 import type { IPhysicalHullMesh } from "./IPhysicalHullMesh";
 import type { IPhysicalHullPlaneFace } from "./IPhysicalHullPlaneFace";
@@ -12,13 +13,6 @@ import { buildPhysicalHullMesh } from "./buildPhysicalHullMesh";
 import { physicalHullPlanes } from "./physicalHullPlanes";
 import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";
 import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
-
-interface ITripledFace {
-  readonly t0: number;
-  readonly t1: number;
-  readonly t2: number;
-  readonly face: IAutoMoviePhysicalHullFaces.IFace;
-}
 
 /**
  * The faces of the convex hull of a point set: each face's outward unit
@@ -36,6 +30,8 @@ interface ITripledFace {
  * hull on its record (`createPhysicalHullShape`) instead of calling this
  * again.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the merging of
+ * coplanar faces
  * @param points Shape-local points, metres.
  * @returns The hull's faces, its vertices, the mean of its vertices, the
  *   radii about that mean of a sphere containing the hull and of one inside
@@ -191,11 +187,7 @@ export function buildPhysicalHullFaces(
             const rx: number = ay * bz - az * by;
             const ry: number = az * bx - ax * bz;
             const rz: number = ax * by - ay * bx;
-            const areaSq: number = rx * rx + ry * ry + rz * rz;
-            const area: number =
-              areaSq > 1e-290 && areaSq < 1e290
-                ? Math.sqrt(areaSq)
-                : Math.hypot(rx, ry, rz);
+            const area: number = hypotBinary64(rx, ry, rz);
             if (area > minimumArea) {
               const inv: number = 1 / area;
               nx = rx * inv;
@@ -354,6 +346,13 @@ export function buildPhysicalHullFaces(
   );
 }
 
+interface ITripledFace {
+  readonly t0: number;
+  readonly t1: number;
+  readonly t2: number;
+  readonly face: IAutoMoviePhysicalHullFaces.IFace;
+}
+
 /**
  * Compute an in-plane basis `(u, v)` matching `preparePhysicalHullLoop` and
  * order 3 or 4 coplanar convex-polygon vertices counter-clockwise starting at
@@ -387,11 +386,7 @@ function orderSmallLoop(
     uy = -nx;
     uz = 0;
   }
-  const uLenSq: number = ux * ux + uy * uy + uz * uz;
-  const uLen: number =
-    uLenSq > 1e-290 && uLenSq < 1e290
-      ? Math.sqrt(uLenSq)
-      : Math.hypot(ux, uy, uz);
+  const uLen: number = hypotBinary64(ux, uy, uz);
   if (uLen === 0) return null;
   const inv: number = 1 / uLen;
   ux *= inv;

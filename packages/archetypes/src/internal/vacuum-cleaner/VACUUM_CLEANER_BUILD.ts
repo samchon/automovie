@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
 
-/** The making of a cleaner. All of it is authored: none was measured. */
+/** The making of a cleaner. The sizes are estimates that an author can state over. */
 export const VACUUM_CLEANER_BUILD: AutoMovieArchetypeVacuumCleaner.IBuild = {
   bevel: 0.1,
   corner: 0.15,
@@ -28,8 +28,4 @@ export const VACUUM_CLEANER_BUILD: AutoMovieArchetypeVacuumCleaner.IBuild = {
   housingLength: 0.3,
   housingDrop: 2,
   lean: 70,
-  color: "#8c2f39",
-  dark: "#24272c",
-  metal: "#aeb4bb",
-  triggerColor: "#d8d8da",
 };

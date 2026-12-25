@@ -1,7 +1,7 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 /**
- * The stock leaf: a unit blade folded along its midrib, base at `y` -0.5 and
+ * The stock organ: a unit blade folded along its midrib, base at `y` -0.5 and
  * tip at 0.5, its edges one unit of `z` above the midrib on the upper face. Each
  * half is flat and keeps its own normal.
  */

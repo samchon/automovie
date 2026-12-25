@@ -1,17 +1,19 @@
-import type { IAutoMovieCompilerInspection,
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMoviePlacedContinuity,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ICollisionCheckInput } from "./ICollisionCheckInput";
 import type { IPlacedObligation } from "./IPlacedObligation";
 import { checked } from "./checked";
 
 /**
- * Measure a transform, step or custody rule, witnessing a failed continuous
+ * Measure a transform or step rule, witnessing a failed continuous
  * step with its incoming point, film interval and measured motion.
  */
 export function measureContinuity(
-  input: IAutoMoviePlacedContinuity.IProps,
+  input: Exclude<ICollisionCheckInput, { readonly kind: "track" }>,
   inspection: IAutoMovieCompilerInspection,
 ): IPlacedObligation {
   const result: IAutoMoviePlacedContinuity.IResult =
@@ -23,7 +25,7 @@ export function measureContinuity(
       type: "unsupported",
       code: "source-transform-unavailable",
       reason:
-        "An authoritative source transform, endpoint or holder was unavailable.",
+        "An authoritative source transform or endpoint was unavailable.",
     };
   if (measured.type === "excluded")
     return {

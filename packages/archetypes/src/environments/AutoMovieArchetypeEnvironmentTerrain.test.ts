@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
 import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
@@ -51,7 +51,7 @@ function polygon(
 function trees(seed: number, varied: boolean = true): IAutoMovieEnvironmentSpecies[] {
   return (["whiteOak", "douglasFir"] as const).map((kind) =>
     AutoMovieArchetypeEnvironment.tree(
-      { tree: { location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 55, column: 15 }, kind }, varied },
+      { tree: { kind }, varied },
       seed,
     ),
   );
@@ -68,7 +68,7 @@ function parcel(rest: Partial<Input> = {}): Input {
     regions: [{ id: "lawn", outline: polygon(2, 2, 4, 4), finish: { color: "#89cb89" } }],
     water: [{
       id: "pond", outline: polygon(30, 20, 4, 4), height: -0.5,
-      finish: { color: "#618ca2" }, grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+      finish: { color: "#618ca2" }, grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
     }],
     paths: [
       {
@@ -78,7 +78,7 @@ function parcel(rest: Partial<Input> = {}): Input {
           { type: "local", x: 35, z: 15 },
         ],
         width: 2,
-        grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+        grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
       },
     ],
     amenities: [{ id: "bench", at: { x: 20, z: 5 } }],
@@ -104,9 +104,9 @@ function terrainHeight(
   };
 }
 function compile(input: Input, seed: number = 5): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 82, column: 18 },
+  const result = compileEnvironment({
     id: "yard",
-    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 84, column: 29 }, content: AutoMovieArchetypeEnvironment.terrain(input) }],
+    entries: [{ id: "land", type: "place", content: AutoMovieArchetypeEnvironment.terrain(input) }],
     ...(seed === undefined ? {} : { seed }),
   });
   if (!result.success)
@@ -115,9 +115,9 @@ function compile(input: Input, seed: number = 5): IAutoMovieCompiledEnvironment 
 }
 
 function faultsOf(input: Input): readonly IAutoMovieError[] {
-  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 95, column: 18 },
+  const result = compileEnvironment({
     id: "yard", seed: 5,
-    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: AutoMovieArchetypeEnvironment.terrain(input) }],
+    entries: [{ id: "land", type: "place", content: AutoMovieArchetypeEnvironment.terrain(input) }],
   });
   return requireDrawnFaults(result);
 }
@@ -129,7 +129,7 @@ describe("a terrain parcel declared by the public call", (): void => {
     assert.ok(walkable.includes("yard/land/ground"));
     assert.ok(!walkable.includes("yard/land/water/pond"));
     const heightAt = terrainHeight(place);
-    assert.ok(nclose(heightAt(10, 10)!, 0), "level ground stands at the relief");
+    assert.ok(nclose(heightAt(10, 10)!, 0, 1e-6), "level ground stands at the relief");
   });
 
   test("gives a path one route of its width, both ends on the ground", (): void => {
@@ -146,9 +146,9 @@ describe("a terrain parcel declared by the public call", (): void => {
     const heightAt = terrainHeight(place);
     for (const [name, x] of [["start", 5], ["end", 35]] as const) {
       const anchor = environmentAnchor(place, "land", "paths", "lane", name).position;
-      assert.ok(nclose(anchor.x, x), name);
-      assert.ok(nclose(anchor.z, 15), name);
-      assert.ok(nclose(anchor.y, heightAt(anchor.x, anchor.z)!), name);
+      assert.ok(nclose(anchor.x, x, 1e-6), name);
+      assert.ok(nclose(anchor.z, 15, 1e-6), name);
+      assert.ok(nclose(anchor.y, heightAt(anchor.x, anchor.z)!, 1e-6), name);
     }
   });
 
@@ -156,9 +156,9 @@ describe("a terrain parcel declared by the public call", (): void => {
     const place = compile(parcel());
     const bench = environmentAnchor(place, "land", "amenities", "bench").position;
     const heightAt = terrainHeight(place);
-    assert.ok(nclose(bench.x, 20));
-    assert.ok(nclose(bench.z, 5));
-    assert.ok(nclose(bench.y, heightAt(20, 5)!));
+    assert.ok(nclose(bench.x, 20, 1e-6));
+    assert.ok(nclose(bench.z, 5, 1e-6));
+    assert.ok(nclose(bench.y, heightAt(20, 5)!, 1e-6));
   });
 
   test("reports a point on water by naming it", (): void => {
@@ -202,7 +202,7 @@ describe("the ground of a terrain parcel", (): void => {
       holes: [{ id: "shaft", outline: polygon(5, 5, 4, 4) }],
       pads: [{
         id: "slab", area: { type: "outline", outline: polygon(25, 10, 6, 6) },
-        height: { type: "local", height: 0 }, grade: { shoulder: 1, cut: 0.5, fill: 0.5 }, open: true,
+        height: { type: "local", height: 0 }, grade: { margin: 0.5, cut: 0.5, fill: 0.5 }, open: true,
       }],
     });
     const heightAt = terrainHeight(place);
@@ -213,7 +213,7 @@ describe("the ground of a terrain parcel", (): void => {
       [15, 20],
       [35, 25],
     ] as const)
-      assert.ok(nclose(heightAt(x, z)!, 0), `${x}, ${z}`);
+      assert.ok(nclose(heightAt(x, z)!, 0, 1e-6), `${x}, ${z}`);
   });
 });
 
@@ -235,7 +235,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     ],
   });
   function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
-    const set = requireArchetypeFixture(environmentCompiler.environment.instances(place)).find(({ path }) => path[0] === "land" && path[1] === "grove");
+    const set = requireArchetypeFixture(environmentCompiler.environment.instances(place)).find(({ path }) => path[0] === "land" && path[2] === "grove");
     assert.ok(set !== undefined);
     return set.transforms;
   }
@@ -247,7 +247,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     const heightAt = terrainHeight(place);
     for (const { translation: { x, y, z }, rotation, scale } of grove) {
       assert.ok(Math.hypot(x - 20, z - 20) <= 8 + 1e-9, "inside the disk");
-      assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
+      assert.ok(nclose(heightAt(x, z)!, y, 1e-6), "on the ground");
       assert.ok(qclose(rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-9), "unturned");
       assert.ok(vclose(scale, { x: 1, y: 1, z: 1 }, 1e-9), "unscaled");
     }
@@ -266,6 +266,37 @@ describe("a disk of trees on a terrain parcel", (): void => {
     const fits: number = feasible.maximum!;
     assert.ok(fits >= 1 && fits < 100000, `${fits}`);
     assert.equal(plants(compile(disk(fits))).length, fits);
+  });
+});
+
+describe("a plant that states where it can stand", (): void => {
+  /** One grove of oaks of these ranges in the middle of a parcel. */
+  const grove = (footing: NonNullable<IAutoMovieEnvironmentSpecies["footing"]>, rest: Partial<Input>): Input => ({
+    width: 40, depth: 40, tolerance: 0.01, finish: { color: "#85846a" }, relief: { type: "plane" }, ...rest,
+    plantings: [{ id: "grove", area: { type: "disk", center: { x: 20, z: 20 }, radius: 8 },
+      species: trees(5, false).slice(0, 1).map((tree) => ({ ...tree, footing })) }],
+  });
+  const told = (input: Input): string[] => faultsOf(input).map(({ path, reason }) => `${path}: ${reason}`);
+  const heights = (input: Input): number[] =>
+    requireArchetypeFixture(environmentCompiler.environment.instances(compile(input)))[0]!.transforms.map(({ translation }) => translation.y);
+  const pond = (depth?: number): Partial<Input> => ({ water: [{ id: "pond", outline: polygon(5, 5, 30, 30), height: 0,
+    finish: { color: "#618ca2" }, grade: { cut: 0.5, fill: 0.5 }, ...(depth === undefined ? {} : { depth }) }] });
+
+  test("is left out of a slope past its range, with both numbers", (): void => {
+    const hill: Partial<Input> = { relief: { type: "plane", risePerX: Math.tan(Math.PI / 6) } };
+    const [reason, ...others] = told(grove({ slope: { least: 0, most: 20 } }, hill));
+    assert.deepEqual(others, []);
+    assert.ok(reason!.includes("footing.slope") && reason!.includes("0 to 20 degrees of slope, not 30"), reason);
+    assert.ok(heights(grove({ slope: { least: 0, most: 31 } }, hill)).length > 0);
+  });
+
+  test("stands on the bed of water of its depth, and in no other", (): void => {
+    const mangrove = { depth: { least: 0.1, most: 0.6 } };
+    const roots = heights(grove(mangrove, pond(0.4)));
+    assert.ok(roots.length > 0 && roots.every((y) => nclose(y, -0.4, 1e-9)), `${roots}`);
+    const [deep] = told(grove(mangrove, pond(1)));
+    assert.ok(deep!.includes("footing.depth") && deep!.includes("0.1 to 0.6 m of water, not 1"), deep);
+    assert.ok(told(grove(mangrove, pond()))[0]!.includes("pond.depth"));
   });
 });
 
@@ -294,7 +325,7 @@ describe("a sloping terrain parcel", (): void => {
               { type: "local", x: 15, z: 15 },
             ],
             width: 2,
-            grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+            grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
             maximumSlope: 0.1,
           },
         ],
@@ -336,7 +367,7 @@ describe("a wood of real trees on a terrain parcel", (): void => {
     const heightAt = terrainHeight(place);
     wood.forEach(({ translation: { x, y, z } }, i): void => {
       assert.ok(x >= 8 && x <= 32 && z >= 3 && z <= 27, "inside the wood's outline");
-      assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
+      assert.ok(nclose(heightAt(x, z)!, y, 1e-6), "on the ground");
       assert.ok(Math.abs(z - 15) > 1, "clear of half the lane");
       for (const { translation } of wood.slice(i + 1))
         assert.ok(
@@ -497,7 +528,7 @@ describe("one terrain name shared by a path, a planting and an amenity", (): voi
             { type: "local", x: 38, z: 34 },
           ],
           width: 2,
-          grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+          grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
         },
       ],
       plantings: [
@@ -516,7 +547,7 @@ describe("one terrain name shared by a path, a planting and an amenity", (): voi
     environmentAnchor(place, "land", "amenities", "copse");
     assert.deepEqual(
       requireArchetypeFixture(environmentCompiler.environment.instances(place)).map(({ path }) => path),
-      [["land", "copse"]],
+      [["land", "plantings", "copse"]],
     );
   });
 
@@ -536,23 +567,23 @@ describe("one terrain name shared by a path, a planting and an amenity", (): voi
       }),
     )(x, 20)!;
 
-  test("grades a pad at its height, with its shoulder and slope changing the falloff", (): void => {
-    const narrow = { shoulder: 1, cut: 0.5, fill: 0.5 };
+  test("grades a pad at its height, with its margin and slope changing the falloff", (): void => {
+    const narrow = { margin: 0.5, cut: 0.5, fill: 0.5 };
     assert.ok(nclose(heightAt(narrow, 20), 0.5, 1e-6), "pad centre at its height");
     assert.ok(
-      heightAt({ shoulder: 4, cut: 4, fill: 4 }, 23.5) > heightAt(narrow, 23.5),
-      "a wider shoulder carries the grade farther out",
+      heightAt({ margin: 2, cut: 4, fill: 4 }, 23.5) > heightAt(narrow, 23.5),
+      "a wider margin carries the grade farther out",
     );
   });
 
-  test("returns the ground at the stated slope past the level half of the stated shoulder", (): void => {
+  test("returns the ground at the stated slope past the stated margin", (): void => {
     // The pad's +X edge stands at x = 22.
     const slope: number = AutoMovieArchetypeEnvironment.GRADED_SLOPE;
-    const plain = { shoulder: 1, cut: slope, fill: slope };
-    assert.ok(nclose(heightAt(plain, 22.5), 0.5, 1e-6), "level half of 1 m");
+    const plain = { margin: 0.5, cut: slope, fill: slope };
+    assert.ok(nclose(heightAt(plain, 22.5), 0.5, 1e-6), "level for 0.5 m");
     assert.ok(nclose(heightAt(plain, 23), 0.25, 1e-6), "0.5 m on at one in two");
-    const stated = { shoulder: 3, cut: 1.5, fill: 1.5 };
-    assert.ok(nclose(heightAt(stated, 23.5), 0.5, 1e-6), "level half of 3 m");
+    const stated = { margin: 1.5, cut: 1.5, fill: 1.5 };
+    assert.ok(nclose(heightAt(stated, 23.5), 0.5, 1e-6), "level for 1.5 m");
     assert.ok(nclose(heightAt(stated, 23.7), 0.2, 1e-6), "0.2 m on at 1.5 in 1");
   });
 });

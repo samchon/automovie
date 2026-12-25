@@ -9,5 +9,5 @@
     "jsx": "react-jsx",
     "module": "commonjs"
   },
-  "include": ["../packages/*/src", "../test/src", "../gallery/src", "../website/src"]
+  "include": ["../packages/*/src", "../test/src", "../website/src"]
 }

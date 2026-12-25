@@ -8,19 +8,13 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bevelledBlock } from "./bevelledBlock";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Connection<D extends string> = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelConnection,
-  D
->;
-
 /**
  * The clamp that holds a phone upright, facing `+Z`: the parts `lowerJaw`,
  * `upperJaw` and, behind both, a `clampBack` tall enough for the drawn jaw.
  *
  * @param size Width and depth of the jaws, their thickness, the distance
- *   between them when closed and how far the upper one draws up. `backWidth` and
- *   `bevel` are authored shares of the jaws' width and thickness when absent.
+ *   between them when closed and how far the upper one draws up, the width of the
+ *   back and the bevel of all three.
  * @param seat Where the lower jaw is held.
  * @param color Its flat colour.
  * @param held The face of the lower jaw at that place: its top, on which the phone
@@ -29,8 +23,10 @@ type Connection<D extends string> = IAutoMovieModelDeclaration.INode<
  */
 export function sprungClamp<D extends string>(
   size: Readonly<
-    Record<"width" | "depth" | "thickness" | "opening" | "travel", Bind<D>> &
-      Partial<Record<"backWidth" | "bevel", Bind<D>>>
+    Record<
+      "width" | "depth" | "thickness" | "opening" | "travel" | "backWidth" | "bevel",
+      Bind<D>
+    >
   >,
   seat: Connection<D>["parent"],
   color: string,
@@ -39,8 +35,7 @@ export function sprungClamp<D extends string>(
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: Connection<D>[];
 } {
-  const { width, depth, thickness, opening, travel } = size;
-  const { backWidth = scaled(0.6, width), bevel = scaled(0.15, thickness) } = size;
+  const { width, depth, thickness, opening, travel, backWidth, bevel } = size;
   const jaw = { x: width, y: thickness, z: depth };
   return {
     parts: [
@@ -74,3 +69,9 @@ export function sprungClamp<D extends string>(
     ],
   };
 }
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+type Connection<D extends string> = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  D
+>;

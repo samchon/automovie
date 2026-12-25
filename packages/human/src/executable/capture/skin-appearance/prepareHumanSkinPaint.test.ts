@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
+import { createHumanClinicalRig } from "../../../internal/test/skin-rig/createHumanClinicalRig";
 import type { IHumanSkinPainter } from "./IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "./prepareHumanSkinPaint";
 
@@ -67,12 +68,7 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
         geometry: { type: "mesh", mesh: globe },
       },
     ],
-    skeleton: { id: "rig", bones: [{
-      bone: "hips", parent: null, constraint: null, rest: {
-        translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      },
-    }] },
+    rig: createHumanClinicalRig({}),
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();
@@ -100,6 +96,7 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
       vertices: Uint32Array.of(1, 2), factors: Float32Array.of(1.2, 1.1, 1, 1.5, 0.8, 0.9),
       eyes: [{ name: "eye.globe", factors: Float32Array.of(0.1, 0.2, 0.3, 1, 1, 1, 1, 1, 1) }],
       clipped: 0,
+      missing: [],
     };
     skin.apply(paint);
     assert.deepEqual([material.color.r, material.color.g, material.color.b], [0.5, 0.3, 0.2]);

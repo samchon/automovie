@@ -10,6 +10,9 @@
  * register tile of `giaf/blasfeo@1fe2654` (BSD-2-Clause,
  * `kernel/generic/kernel_dgemm_4x4_lib4.c:46`) does with four by four. Eight
  * sums and six factors fit the sixteen floating-point registers of x64.
+ *
+ * @reference [BLASFEO](https://github.com/giaf/blasfeo): the register tile of a matrix
+ * product
  */
 export function subtractBlockProduct(
   values: Float64Array,

@@ -1,5 +1,5 @@
-/* The landing page's second half: the scene graph's dark band, the
-   bench of takes, the library and how to start. DESIGN.md states the
+/* The landing page's second half: the scene graph's dark band, the library,
+   what the figures leave out and how to start. DESIGN.md states the
    layout in words. */
 
 /* The screening room: the scene graph */
@@ -114,12 +114,6 @@
   color: var(--am-room-alarm-fg);
 }
 
-.am-graph-note {
-  margin: 0;
-  color: var(--am-room-muted);
-  font-size: 0.8125rem;
-}
-
 /* The passage associated with the selected node */
 .am-graph-passage {
   min-height: 4.5em;
@@ -129,10 +123,6 @@
   background: var(--am-room-panel);
   color: var(--am-room-fg);
   font: 0.875rem/1.55 var(--am-font-mono);
-}
-
-.am-graph-note code {
-  font-family: var(--am-font-mono);
 }
 
 .am-graph-side .am-terminal {
@@ -166,15 +156,11 @@
 /* Simple bodies, precise motion */
 .am-motion {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
-  gap: 2.5rem 3.5rem;
+  gap: 1rem 3rem;
   padding-block: clamp(4rem, 9vw, 7rem);
-}
-
-.am-motion-copy {
-  position: sticky;
-  top: calc(var(--am-navbar) + 3rem);
+  border-top: 1px solid var(--am-border);
 }
 
 .am-motion-copy p {
@@ -184,22 +170,6 @@
   line-height: 1.6;
 }
 
-/* The hero's own code from the clinch on, beside the copy */
-.am-motion-code {
-  position: static;
-  align-self: start;
-  margin: 0;
-}
-
-.am-motion-code .am-panel-note {
-  border-top-color: var(--am-border);
-  color: var(--am-fg-muted);
-}
-
-.am-doc .am-line-mark {
-  background: var(--am-accent-soft);
-  color: var(--am-fg);
-}
 /* The library */
 .am-library {
   padding-block: clamp(4rem, 8vw, 6rem);
@@ -218,83 +188,6 @@
   color: var(--am-fg-muted);
   font-size: 1.0625rem;
   line-height: 1.6;
-}
-
-.am-rail {
-  display: flex;
-  gap: 0.75rem;
-  margin: 1.5rem 0 2.5rem;
-  padding: 0 0 0.75rem;
-  overflow-x: auto;
-  list-style: none;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-}
-
-.am-rail li {
-  flex: 0 0 13.5rem;
-  scroll-snap-align: start;
-}
-
-.am-rail a {
-  display: block;
-  color: var(--am-fg);
-  text-decoration: none;
-}
-
-.am-rail img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--am-radius);
-  background: var(--am-viewport);
-  transition: transform var(--am-fast) var(--am-ease);
-}
-
-.am-rail a:hover img {
-  transform: translateY(-2px);
-}
-
-.am-rail span {
-  display: block;
-  margin-top: 0.4rem;
-  font: 0.8125rem var(--am-font-mono);
-}
-
-.am-library-links {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--am-border);
-}
-
-.am-library-links a {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 1.25rem 1.25rem 1.25rem 0;
-  color: var(--am-fg);
-  text-decoration: none;
-}
-
-.am-library-links a + a {
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--am-border);
-}
-
-.am-library-links strong {
-  font-family: var(--am-font-display);
-  font-size: 1.5rem;
-  font-weight: 400;
-}
-
-.am-library-links span {
-  color: var(--am-fg-muted);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.am-library-links a:hover strong {
-  color: var(--am-accent);
 }
 
 /* Start */
@@ -358,11 +251,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* In one column the copy scrolls with the page above the code. */
-  .am-motion-copy {
-    position: static;
-  }
-
   /* The graph keeps a readable size and scrolls inside its frame. */
   .am-graph-figure {
     overflow-x: auto;
@@ -370,26 +258,5 @@
 
   .am-graph-figure svg {
     min-width: 40rem;
-  }
-
-  .am-library-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .am-library-links a:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-
-@media (max-width: 560px) {
-  .am-library-links {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .am-library-links a + a {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--am-border);
   }
 }

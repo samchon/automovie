@@ -4,9 +4,6 @@
  *
  * Validators assign the category to explain the rule that failed. The label
  * itself neither schedules checks nor chooses severity.
- *
- * @todo Waits for the engine to report a failed constraint with its frames,
- *   interval, value and bound. Then that finding replaces the human law here.
  */
 export type AutoMovieViolationKind =
   /** Tier 1: wrong type, bad enum value, missing required field. */

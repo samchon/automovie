@@ -1,6 +1,4 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
-import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
-import type { IAutoMovieExportOptions } from "../export/IAutoMovieExportOptions";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentMeasurements,
@@ -9,49 +7,25 @@ import type {
   IAutoMovieGarmentSupport,
 } from "../garment";
 import type { IAutoMovieRigidTransform } from "../geometry";
-import type { IAutoMovieMeshSectionCut } from "../geometry/mesh/IAutoMovieMeshSectionCut";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type {
-  AutoMovieHumanJointName,
-  AutoMovieHumanPoseChannel,
-  IAutoMovieGarmentWearer,
-  IAutoMovieHumanBindBone,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanCanonicalBody,
-  IAutoMovieHumanConstructionInput,
-  IAutoMovieHumanInput,
-  IAutoMovieHumanJointTable,
-  IAutoMovieHumanPoseProjection,
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSharedSkeleton,
-} from "../human";
-import type {
-  IAutoMovieCombinePhysicalMassProperties,
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalProfile,
-} from "../physics";
+import type { IAutoMovieGarmentWearer } from "../human";
+import type { IAutoMovieHumanProducts } from "../human/IAutoMovieHumanProducts";
+import type { IAutoMovieCombinePhysicalMassProperties } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
-import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
-  IAutoMovieBodyMeasure,
-  IAutoMovieHelperBone,
-  IAutoMovieSkeleton,
-} from "../skeleton";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
-import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
-import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
+import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
+import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
+import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
+import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
+import type { IAutoMovieSoftBodySurface } from "../soft";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieMesh } from "./IAutoMovieMesh";
-import type { IAutoMovieModelEstimate } from "./IAutoMovieModelEstimate";
-import type { IAutoMovieModelMissingMeasure } from "./IAutoMovieModelMissingMeasure";
-import type { IAutoMovieModelObservation } from "./IAutoMovieModelObservation";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
@@ -64,12 +38,8 @@ import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubs
  *
  * Requesting one never implies computing the others. See Drake's AnchorFrames and Newton's
  * MeshAdjacencyData in newton/_src/geometry/mesh.py.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
-export interface IAutoMovieModelProducts {
+export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Lossless mapping from authored features to published part and cell ids. */
   readonly features: readonly IAutoMovieModelProducts.IFeature[];
 
@@ -86,15 +56,15 @@ export interface IAutoMovieModelProducts {
   readonly contacts: readonly IAutoMovieModelProducts.IContact[];
 
   /** Rest affordances in model space. */
-  readonly affordances: readonly IAutoMovieAffordance[];
+  readonly affordances: readonly IAutoMovieModelPlace[];
 
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];
 
-  /** Non-Human rig from an entity, running gear or ball joints, otherwise null. */
+  /** Root, link bodies and sites of a model with ball joints or a stated root, otherwise null. */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
-  /** Link frames in model metres at rest, or null without an entity rig. */
+  /** Link frames in model metres at rest, or null without an entity. */
   readonly restLinks: Readonly<Record<string, IAutoMovieRigidTransform>> | null;
 
   /**
@@ -124,6 +94,12 @@ export interface IAutoMovieModelProducts {
    */
   readonly unweighed: readonly string[];
 
+  /**
+   * What lies in each room whose contents have a density, in the model's own frame at
+   * rest. No mass of the model holds it.
+   */
+  readonly fills: readonly IAutoMovieModelProducts.IFill[];
+
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
 
@@ -140,6 +116,12 @@ export interface IAutoMovieModelProducts {
   /** Parent-first joint order shared by all prepared readers. */
   readonly joints: readonly IAutoMovieModelProducts.IJoint[];
 
+  /**
+   * How many coordinates of each joint a pose may choose, by joint. One that follows others
+   * has none. What `statedRig` couples or closes to a loop takes further ones away.
+   */
+  readonly freedoms: Readonly<Record<string, number>>;
+
   /** All parts moved by each driver, including followers and nested joints. */
   readonly drivenParts: Readonly<Record<string, readonly string[]>>;
 
@@ -149,47 +131,10 @@ export interface IAutoMovieModelProducts {
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /** The driven or towed mechanism, measured at rest. Null where the model declares none. */
-  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed | null;
-
-  /** Neutral observations and rig products. A skeleton needs no skin. */
-  readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
-  /** Standing trouser block measurements in metres. */
-  readonly tailorMeasurements: IAutoMovieModelProducts.ITailorMeasurements;
-  /** Upright calibrated body sections in millimetres. */
-  readonly bodySections: IAutoMovieModelProducts.IBodySections;
-  readonly measure: IAutoMovieBodyMeasure;
-  /** One field of measure, in the same units. Refuse absent evidence for that field. */
-  readonly bodyMeasure: number;
-  readonly skeleton: IAutoMovieHumanSharedSkeleton;
-  /** Bind anatomical modules to a canonical motion rig without requiring a physical profile. */
-  readonly humanoid: IAutoMovieModelProducts.IHumanoid;
-  /** Resolve one measured material frame without a drive profile. */
-  readonly humanoidSite: IAutoMovieModelProducts.IHumanoidSite;
-  readonly jointTable: IAutoMovieHumanJointTable;
-  /** Evaluate the selected control against this pose, including related axes. */
-  readonly control: IAutoMovieModelProducts.IControl;
-  readonly kinematics: IAutoMovieHumanPoseProjection;
-  /** Complete neutral mass and collision geometry for motion audits without joint efforts. */
-  readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
   /**
-   * What was not measured, such as a turn, a drive or an effort, stays absent and is named
-   * in a warning. A missing reverse effort is never inferred.
+   * The neutral surface that clothes lie on. A generator whose bodies wear clothes gives it of
+   * each body, and a dressing that of its wearer.
    */
-  readonly profile: IAutoMoviePhysicalProfile;
-  readonly polygon: IAutoMovieModel;
-  /** Measured bind geometry in Human coordinates, independent of clinical ranges. */
-  readonly polygonBind: readonly IAutoMovieHumanBindBone[];
-  /** Anatomical modules in Human coordinates, preserving the bind mesh order across poses. */
-  readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
-  /** Resolve the neutral subject and construction before starting a skin worker. */
-  readonly skinPreparation: IAutoMovieModelProducts.ISkinPreparation;
-  /** Neutral binding independent of surface choices and garments. */
-  readonly skin: IAutoMovieModelProducts.ISkin;
-  /** Pigmentation, skin finish, irises, scalp hair, brows and lashes. */
-  readonly appearance: IAutoMovieModelProducts.IAppearance;
-
-  /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
   /** The wearer's drawn skin with what carries it through every pose. Refuse a wearer without bones. */
   readonly wearerSkin: IAutoMovieModelProducts.IWearerSkin;
@@ -197,6 +142,7 @@ export interface IAutoMovieModelProducts {
   readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
+  /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
   /** Bind neutral topology once. Measure coverage on the exact posed draw buffers. */
   readonly fit: IAutoMovieGarmentStretchFit;
@@ -258,182 +204,52 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
-  /** The stated part of a rig, with each site already in the frame of its link. */
-  export interface IStatedRig extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
-
-  export interface IBodySections {
-    readonly floor: number;
-    readonly crown: number;
-    /**
-     * Cut at millimetres above the floor. Select trunk triangles only when requested.
-     * The farthest crossings are read along the unit `directions`, each along `+Z` and
-     * `+X`; none when omitted. The outer boundaries close gaps up to `bridge`
-     * millimetres, only meeting ends when omitted.
-     */
-    cut(
-      height: number,
-      selected: boolean,
-      directions?: readonly (readonly [number, number])[],
-      bridge?: number,
-    ): IAutoMovieMeshSectionCut;
-  }
-
-  export interface ITailorMeasurements {
-    readonly waist: number;
-    readonly waistHeight: number;
-    readonly hip: number;
-    readonly waistToSeat: number;
-    readonly crotchFront: number;
-    readonly crotchBack: number;
-    readonly glutealFurrow: number;
-    readonly inseam: number;
-    readonly thigh: number;
-    readonly knee: number;
-    readonly kneeHeight: number;
-    readonly heel: number;
-  }
-
-  /**
-   * Each physical carrier has measured geometry and an observed mass, or the
-   * mass that a prior gives it. Warnings name parts that were not weighed,
-   * duplicate or unknown carriers and conflicting totals. Without any weight
-   * the product has no value, and the finding names the missing weight.
-   * Record measurement sources and the uniform density assumption
-   * used for each carrier's local centre and inertia in provenance.
-   * Simulation requires the full profile.
-   */
-  export interface IHumanSegments extends Pick<
-    IAutoMoviePhysicalProfile,
-    "id" | "mass" | "centerOfMass" | "segments" | "collisionExclusions" | "provenance"
-  > {
-    /** Parent links for adjacent collision exclusions, with one root. */
-    readonly joints: readonly Pick<IAutoMoviePhysicalJoint, "parent" | "child">[];
-  }
-
-  /** A rigid anatomical surface and its driving motion bone. */
-  export interface IPolygonModule {
-    readonly bone: AutoMovieHumanJointName;
-    readonly carrier: AutoMovieHumanoidBone;
-    /** Posed xyz triples in metres, +X forward, +Y up and +Z left. */
-    readonly positions: readonly number[];
-    /** Outward triangles in the same basis, three zero-based indices per face. */
-    readonly indices: readonly number[];
-  }
-
-  /** Oriented material site in the carrying bone's rest frame. */
-  export interface IHumanoidSite extends IAutoMovieHumanoidSurfaces.IFrame {
-    /** Unit tangent along local +Z with the outward normal along local +Y. */
-    readonly forward: IAutoMovieVector3;
-  }
-
-  /** Canonical T-pose with one carrier for each retained anatomical joint. */
-  export interface IHumanoid {
-    /** The motion and exchange skeleton in model metres. */
-    readonly skeleton: IAutoMovieSkeleton;
-    /** Parent-first joints including those without their own canonical bone. */
-    readonly joints: readonly Pick<
-      IAutoMovieHumanCanonicalBody.IJoint,
-      "bone" | "parent" | "carrier" | "position" | "tip"
-    >[];
-  }
-
-  /** Detached neutral inputs for constructing one skin in another process. */
-  export interface ISkinPreparation {
-    /**
-     * Identity of the resolved subject, skeleton, bind stations, construction and producer version.
-     *
-     * @pattern ^sha256:[0-9a-f]{64}$
-     */
-    readonly identity: string;
-    /** Observed and resolved measurements only. Leave unmeasured channels absent. */
-    readonly parameters: Omit<IAutoMovieHumanInput.IParameters, "pose">;
-    /** Shared T-pose used by both drawings. */
-    readonly skeleton: IAutoMovieHumanSharedSkeleton;
-    /**
-     * Native bind stations in canonical metres, when registered.
-     *
-     * Use the supplied observations when present. Otherwise use the shared
-     * Human calibration for admitted parameters. Match stations to the T-pose
-     * by path and joint identity and refuse missing correspondences.
-     */
-    readonly bind?: readonly IAutoMovieHumanSharedSkeleton.ILine[];
-    readonly construction: Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">;
-    readonly jaw?: IAutoMovieHumanInput["jaw"];
-  }
-
-  /** Completed skin archive owned by the recipient. */
-  export interface ISkinArchive {
-    /**
-     * Verified preparation identity.
-     *
-     * @pattern ^sha256:[0-9a-f]{64}$
-     */
-    readonly identity: string;
-    readonly archive: Uint8Array<ArrayBuffer>;
-  }
-
-  export type IAnthropometry = {
-    readonly [Name in keyof IAutoMovieHumanBodyMeasures]:
-      | IAutoMovieModelObservation<IAutoMovieHumanBodyMeasures[Name]>
-      | IAutoMovieModelEstimate<IAutoMovieHumanBodyMeasures[Name]>
-      | IAutoMovieModelMissingMeasure;
-  };
-
-  /**
-   * One anatomical rig, with a separate bind per shape and detail.
-   *
-   * Draw `model` with its own skeleton and mesh palettes. For anatomical
-   * binding, read `bodyMesh` with `joints` and the shared `skeleton`. Several
-   * measured toe pivots can follow the same motion channel in the drawing.
-   * Keep each mesh's bone indices paired with its own palette.
-   *
-   * Coordinate and contact products must be explicitly available for their respective reads.
-   */
-  export interface ISkin extends Pick<IAutoMovieHumanPreparedSkin,
-    "model" | "bodyMesh" | "eyeMeshes" | "mouthMeshes" | "constructionDiagnostics" | "pieceDiagnostics"
-  > {
-    readonly skeleton: IAutoMovieHumanSharedSkeleton;
-    readonly bind: string;
-    /** One inverse bind per entry of `bodyMesh.skin.joints`, in palette order. */
-    readonly joints: readonly IAutoMovieModelProducts.IBindJoint[];
-    /** Every render row has one physical source. Never weld by proximity. */
-    readonly meshes: readonly IAutoMovieModelProducts.IBindMesh[];
-    readonly coordinates: Pick<IAutoMovieHumanPreparedSkin, "coordinate" | "locate"> | null;
-  }
-
-  /**
-   * Apply the authored appearance and pigmentation to the registered skin.
-   * Omitted choices retain the neutral drawing. Resolve the material charts
-   * needed for attachment even for draw detail. Underwear and other garments
-   * belong to the separate dressing.
-   */
-  export interface IAppearance {
-    /** Self-contained drawing with its own material and image references. */
-    readonly model: IAutoMovieModel;
-    /** Qualities the drawing cannot carry. Reporting a loss grants no export permission. */
-    readonly losses: readonly IAutoMovieModelProducts.IAppearanceLoss[];
-  }
-
-  /** One authored quality changed in the drawing before export. */
-  export interface IAppearanceLoss {
-    /** Identifier of the affected model part. */
+  /** What lies in one room, by the share that is full. */
+  export interface IFill extends Pick<IAutoMovieRigContents, "share" | "channels"> {
+    /** Qualified id of the part that is the room. */
     readonly part: string;
-    readonly feature: IAutoMovieExportOptions.IGrant["feature"];
-    readonly loss: IAutoMovieExportOptions.IGrant["loss"];
-    /** Whether the difference appears at rest or only in motion. */
-    readonly profile: "rest" | "motion";
-    readonly reason: string;
+
+    /** The contents at some shares, rising from 0 to 1. */
+    readonly rows: readonly IAutoMovieModelProducts.IFillRow[];
   }
+
+  /** The contents of a room at one share. */
+  export interface IFillRow extends Pick<IAutoMovieRigContents.IRow, "share"> {
+    /** Their mass, centre and principal inertia. */
+    readonly mass: IAutoMovieCombinePhysicalMassProperties.IPart;
+  }
+
+  /** The stated part of a rig, with each site and each bend already in the frame of its link. */
+  export interface IStatedRig extends Omit<IAutoMovieModelRig, "couplings" | "ends" | "root" | "sites"> {
+    /** The couplings, with each mechanism as the table or the sum that was measured. */
+    readonly couplings?: IAutoMovieRig["couplings"];
+    readonly sites?: readonly IAutoMovieModelProducts.IStatedSite[];
+    readonly ends?: readonly IAutoMovieModelProducts.IStatedEnd[];
+  }
+
+  /**
+   * A stated site on what carries it. Without a surface it has the face that the solids of
+   * its link have in its plane.
+   */
+  export interface IStatedSite
+    extends
+      Omit<IAutoMovieRigSite, "surface">,
+      Partial<Pick<IAutoMovieRigSite, "surface">> {}
+
+  /** A stated end whose rest place may be left out. */
+  export interface IStatedEnd
+    extends
+      Omit<IAutoMovieRigEnd, "rest">,
+      Partial<Pick<IAutoMovieRigEnd, "rest">> {}
 
   /** A skin that bears clothes while its wearer moves. */
   export interface IWearerSkin {
     /** The drawn skin with its weights, in neutral wearer metres. */
     readonly mesh: IAutoMovieMesh;
-    /** Frames of the bones that the weights are bound to. */
+    /** Frames of the links that the weights are bound to. */
     readonly rest: readonly IAutoMovieResolvedBone[];
-    readonly helpers: readonly IAutoMovieHelperBone[];
     /** The same bones in the same skin, in the axes that a posed body turns them by. */
-    readonly frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRigidTransform>>>;
+    readonly frames: Readonly<Partial<Record<string, IAutoMovieRigidTransform>>>;
     /** Vertices of `mesh` that draw it more coarsely, in rising order. */
     readonly vertices: readonly number[];
     /** Outward faces of that drawing, three entries of `vertices` per face. */
@@ -451,17 +267,9 @@ export namespace IAutoMovieModelProducts {
     readonly origin: IAutoMovieVector3;
     /** The material and the fit the layer was authored with. */
     readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch" | "fastened">;
-    /** The dressing's stance, the pose `rest` was fitted in. Empty at bind rest. */
-    readonly stance: readonly IAutoMovieJointPose[];
+    /** The dressing's stance, the pose that `surface` was fitted in. Empty at bind rest. */
+    readonly stance: readonly IAutoMovieRigPose.IValue[];
     readonly cut: IAutoMovieGarmentCut;
-    /**
-     * Sewn particles in neutral wearer metres, with physical indices and masses.
-     * Motion supplies placement, clock and boundaries. Null when the cut or
-     * fabric lacks the evidence needed for an indexed simulation.
-     */
-    readonly rest: (Pick<IAutoMovieIndexedSoftCloth, "rest" | "mass" | "indices" | "uvs"> & {
-      readonly solver: Pick<IAutoMovieIndexedSoftCloth.ISolver, "stretchCompliance" | "dihedralCompliance">;
-    }) | null;
     readonly surface: IAutoMovieSoftBodySurface;
   }
 
@@ -489,6 +297,11 @@ export namespace IAutoMovieModelProducts {
     readonly rest: IAutoMovieTransform;
     /** Ordered motion coordinates. */
     readonly axes: readonly IAutoMovieModelProducts.IAxis[];
+    /**
+     * The freedom as a rig from outside states it, which its staged rig takes over.
+     * Absent, `axes` say everything.
+     */
+    readonly motion?: IAutoMovieRigJointMotion;
     /** Rigidly attached parts, excluding child joints. */
     readonly parts: readonly string[];
   }
@@ -517,15 +330,6 @@ export namespace IAutoMovieModelProducts {
     readonly max: IAutoMovieVector3;
   }
 
-  export interface IControl {
-    readonly path: AutoMovieHumanPoseChannel;
-    readonly unit: "deg" | "mm";
-    readonly neutral: number;
-    readonly minimum: number;
-    readonly maximum: number;
-    readonly source: string;
-  }
-
   export interface ICoverage {
     readonly mesh: string;
     readonly triangle: number;
@@ -546,35 +350,19 @@ export namespace IAutoMovieModelProducts {
     readonly source: string;
   }
 
-  export interface IBindJoint {
-    /** Joint addressed by this skin palette entry. */
-    readonly joint: AutoMovieSkinJoint;
-    /**
-     * Anatomical pivot on the shared skeleton. Preserve its measured offset
-     * when several pivots follow one motion channel, as the toes do.
-     */
-    readonly pivot: AutoMovieHumanJointName;
-    /**
-     * Map a point in the bound mesh's model space to this joint's local
-     * space, in metres. Invert the joint-to-model transform at binding,
-     * before pose, scene placement or display reflection.
-     */
-    readonly inverseBind: IAutoMovieRigidTransform;
-  }
-
-  /** Correspondence for one bound mesh before appearance splits its texture seams. */
-  export interface IBindMesh {
-    readonly mesh: string;
-    readonly part: string;
-    /** Construction row for each surviving render vertex, in render order. */
-    readonly rows: readonly number[];
-    /**
-     * Construction row of the first surviving vertex for each physical point,
-     * aligned with rows. Explicit aliases share a source domain and id even
-     * when their table indices differ. Keep an unlabelled row distinct in
-     * this binding, including when two surfaces touch.
-     */
-    readonly physicalVertices: readonly number[];
-    readonly corrections: readonly string[];
-  }
+  // The products of a person under the names that they have among the products of any model.
+  export type IBodySections = IAutoMovieHumanProducts.IBodySections;
+  export type ITailorMeasurements = IAutoMovieHumanProducts.ITailorMeasurements;
+  export type IPolygonModule = IAutoMovieHumanProducts.IPolygonModule;
+  export type ISite = IAutoMovieHumanProducts.ISite;
+  export type IHumanoid = IAutoMovieHumanProducts.IHumanoid;
+  export type IAnatomicalJoint = IAutoMovieHumanProducts.IAnatomicalJoint;
+  export type ISkinPreparation = IAutoMovieHumanProducts.ISkinPreparation;
+  export type ISkinArchive = IAutoMovieHumanProducts.ISkinArchive;
+  export type IAnthropometry = IAutoMovieHumanProducts.IAnthropometry;
+  export type ISkin = IAutoMovieHumanProducts.ISkin;
+  export type IAppearance = IAutoMovieHumanProducts.IAppearance;
+  export type IAppearanceLoss = IAutoMovieHumanProducts.IAppearanceLoss;
+  export type IBindJoint = IAutoMovieHumanProducts.IBindJoint;
+  export type IBindMesh = IAutoMovieHumanProducts.IBindMesh;
 }

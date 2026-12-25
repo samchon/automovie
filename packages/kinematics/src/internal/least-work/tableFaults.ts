@@ -30,15 +30,30 @@ export function tableFaults(
 ): IFault[] {
   const count: number = rows.length / width;
   const cuts: number[] = [0, seconds];
-  for (let row: number = 0; row < count; ++row) cuts.push(...cubicLevels(other!, seconds, rows[row * width]!));
+  for (let row: number = 0; row < count; ++row)
+    cuts.push(...cubicLevels(other!, seconds, rows[row * width]!));
   cuts.sort((a: number, b: number): number => a - b);
   const faults: IFault[] = [];
   for (let index: number = 1; index < cuts.length; ++index) {
-    const [from, to]: readonly [number, number] = [cuts[index - 1]!, cuts[index]!];
+    const [from, to]: readonly [number, number] = [
+      cuts[index - 1]!,
+      cuts[index]!,
+    ];
     if (from === to && seconds > 0) continue;
-    const { base, rise } = tableLine(rows, width, column, AutoMovieGeometryCubicPieceOperations.cubicValue(other!, 0, (from + to) / 2));
+    const { base, rise } = tableLine(
+      rows,
+      width,
+      column,
+      AutoMovieGeometryCubicPieceOperations.cubicValue(
+        other!,
+        0,
+        (from + to) / 2,
+      ),
+    );
     const line: Float64Array = sumCubics([own!, other!], [1, -rise], -base);
-    faults.push(...cubicFaults(restartCubic(line, from), start + from, to - from, bounds));
+    faults.push(
+      ...cubicFaults(restartCubic(line, from), start + from, to - from, bounds),
+    );
     if (seconds === 0) break;
   }
   return faults;

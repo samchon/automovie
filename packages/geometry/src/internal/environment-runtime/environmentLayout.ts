@@ -1,42 +1,46 @@
 import type {
-  AutoMovieModelMaterial, IAutoMovieCompilerQueryContext, IAutoMovieEnvironment, IAutoMovieEnvironmentAnchor,
-  IAutoMovieEnvironmentEntry, IAutoMovieEnvironmentModelSource, IAutoMovieEnvironmentObject,
-  IAutoMovieModel, IAutoMoviePhysicalShape, IAutoMoviePropSpec, IAutoMovieRigidTransform,
-  IAutoMovieTransform, IAutoMovieWorldBounds,
+  AutoMovieModelMaterial,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCoupling,
+  IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentModelSource,
+  IAutoMovieEnvironmentObject,
+  IAutoMovieModel,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePropSpec,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { restExtent } from "../model-runtime/restExtent";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
-import { buildingRecord } from "./buildingRecord";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { environmentFrame } from "./environmentFrame";
-import { environmentBuilding } from "./environmentBuilding";
+import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
-import { environmentFurnishing } from "./environmentFurnishing";
-import { environmentLift } from "./environmentLift";
-import { environmentRide } from "./environmentRide";
-import { environmentOutline } from "./environmentOutline";
+import { environmentFrame } from "./environmentFrame";
+import { environmentKind } from "./environmentKind";
 import { environmentLights } from "./environmentLights";
-import { environmentMass } from "./environmentMass";
-import { environmentPatch } from "./environmentPatch";
-import { environmentPassage } from "./environmentPassage";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
+import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
-import { terrainPatches } from "./terrainPatches";
-import { terrainPlantings } from "./terrainPlantings";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -45,11 +49,15 @@ import { terrainPlantings } from "./terrainPlantings";
  * Lay an environment out as declared. What cannot be laid out is left out alone, and
  * what does not work out stands as stated; `tell` hears of both.
  *
+ * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
+ * frames before their poses
  * @param broken Indices of the entries that hold no number to place them by, which are
  *   told already.
  */
 export function environmentLayout(
-  { source, scope, models, unavailable }: IEnvironmentInput, digest: (value: unknown) => string,
+  { source, scope, models, unavailable }: IEnvironmentInput, digest: (
+    value: unknown,
+  ) => string,
   tell: (fault: EnvironmentFault) => void, broken: ReadonlySet<number> = new Set(),
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
@@ -61,26 +69,81 @@ export function environmentLayout(
   const emitters = new Map<string, () => void>();
   const frames: IPathTree<string, Frame> = { next: new Map() };
   const names: Map<string, IAutoMovieEnvironmentAnchor[]> = new Map();
-  const prepared: Map<string, ReturnType<typeof terrainPatches>> = new Map();
   const placements: IAutoMovieEnvironment.IPlacement[] = [];
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const state: IEnvironmentState = {
-    layout: { id: source.id, scope, placements, spaces, key: "" }, anchors: [], patches: [], collisions: [],
-    lights: [], sets: [], drawings: [], terrain: [], instances: [], props: [], fixtures: { next: new Map() }, tracks: { next: new Map() },
-    portals: [], links: [], buildings: [], rooms: [], mounts: [], sweeps: { panels: [], obstacles: [] },
+    layout: { id: source.id, scope, placements, spaces, key: "" },
+    anchors: [],
+    patches: [],
+    grounds: [],
+    collisions: [],
+    lights: [],
+    sets: [],
+    drawings: [],
+    terrain: [],
+    instances: [],
+    props: [],
+    fixtures: { next: new Map() },
+    tracks: { next: new Map() },
+    portals: [],
+    links: [],
+    layers: [],
+    rooms: [],
+    mounts: [],
+    sweeps: { leaves: [], obstacles: [] },
+    mechanism: { joints: [], laws: [], slides: [], ways: [] },
   };
-  const root: Frame = unit(source.frame ?? environmentFrame(), ["frame", "rotation"]);
+  const things = new Map<string, { path: Path; model: IEnvironmentInput.IModel }>();
+  const root: Frame = unit(source.frame ?? environmentFrame(), [
+    "frame",
+    "rotation",
+  ]);
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
-  const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place, sites, modelSites,
-    rooms: new Map(), landings: new Map(), footprints: new Map(), report, attempt };
+  const builder: IEnvironmentBuilder = {
+    state,
+    seed: source.seed,
+    digest,
+    unit,
+    record: (placement) => { placements.push(placement); },
+    qualify,
+    anchor,
+    publish,
+    lookup,
+    space,
+    built,
+    place,
+    sites,
+    modelSites,
+    rooms: new Map(),
+    landings: new Map(),
+    footprints: new Map(),
+    couplings: [],
+    report,
+    attempt,
+  };
   for (const [index, data] of source.entries.entries()) {
     if (entries.has(data.id) || !data.id.trim()) {
-      report(new EnvironmentFault(["entries", data.id], "Missing or duplicate entry id"));
+      report(
+        new EnvironmentFault(
+          ["entries", data.id],
+          "Missing or duplicate entry id",
+        ),
+      );
       continue;
     }
     if (broken.has(index)) {
-      failures.set(data.id, new EnvironmentFault(["entries", data.id], "A scalar of it is not finite",
-        undefined, undefined, undefined, undefined, true));
+      failures.set(
+        data.id,
+        new EnvironmentFault(
+          ["entries", data.id],
+          "A scalar of it is not finite",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        ),
+      );
       continue;
     }
     // A broken entry of the same name gives way to this one.
@@ -88,107 +151,109 @@ export function environmentLayout(
     entries.set(data.id, detachModelData<IAutoMovieEnvironmentEntry>(data));
   }
   for (const id of entries.keys()) resolve(id);
-  for (const [id, entry] of entries) {
+  for (const id of entries.keys()) {
     if (failures.has(id)) continue;
-    attempt(["entries", id, "content"], () => emit(id, entry));
+    attempt(["entries", id, "content"], () => emitters.get(id)?.());
     state.anchors.push(...names.get(id)!);
   }
-  if (state.props.length) attempt(["entries"], () => environmentProps(state, report));
+  builder.couplings.push(...detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? [])
+    .map((coupling, i) => ({ coupling, segments: ["couplings", i] })));
+  environmentCouplings(builder, things);
+  if (state.props.length)
+    attempt(["entries"], () => environmentProps(state, report));
   environmentLights(source, state, report);
-  return { ...state, layout: { ...state.layout, key: digest({
-    id: source.id, scope, placements: placements.map(({ model, ...rest }) => ({ ...rest, model: model?.key })),
-    spaces, anchors: state.anchors, collisions: state.collisions, lights: state.lights, sets: state.sets,
-    portals: state.portals, links: state.links, fixtures: state.fixtures, tracks: state.tracks,
-    instances: state.instances.map(({ prototypes, ...set }) => ({ ...set,
-      prototypes: prototypes.map(({ id, model }) => ({ id, key: model.key })) })),
-    props: state.props, mounts: state.mounts, buildings: state.buildings,
-  }) } };
+  return {
+    ...state,
+    layout: {
+      ...state.layout,
+      key: digest({
+        id: source.id,
+        scope,
+        placements: placements.map(({ model, ...rest }) => ({
+          ...rest,
+          model: model?.key,
+        })),
+        spaces,
+        anchors: state.anchors,
+        collisions: state.collisions,
+        lights: state.lights,
+        sets: state.sets,
+        portals: state.portals,
+        links: state.links,
+        fixtures: state.fixtures,
+        tracks: state.tracks,
+        instances: state.instances.map(({ prototypes, ...set }) => ({
+          ...set,
+          prototypes: prototypes.map(({ id, model }) => ({
+            id,
+            key: model.key,
+          })),
+        })),
+        props: state.props,
+        mounts: state.mounts,
+        layers: state.layers,
+        mechanism: state.mechanism,
+      }),
+    },
+  };
 
   function report(fault: EnvironmentFault): void {
     if (!fault.told) tell(fault);
   }
 
-  function attempt<Value>(segments: readonly (string | number)[], operation: () => Value): Value | undefined {
-    try { return operation(); }
-    catch (error) {
+  function attempt<Value>(
+    segments: readonly (string | number)[],
+    operation: () => Value,
+  ): Value | undefined {
+    try {
+      return operation();
+    } catch (error) {
       for (const fault of environmentFaults(error, segments)) report(fault);
       return undefined;
     }
   }
 
   /** Name the place at which a reading ends that its entry cannot stand without. */
-  function required<Value>(segments: readonly (string | number)[], operation: () => Value): Value {
-    try { return operation(); }
-    catch (error) { throw new AggregateError(environmentFaults(error, segments)); }
-  }
-
-  function emit(id: string, entry: IAutoMovieEnvironmentEntry): void {
-    const path: Path = [id];
-    const frame: Frame = anchor(path);
-    const owner: string = qualify(path);
-    const body = entry.content;
-    switch (body.type) {
-      case "object": {
-        const model = lookup(id, body.model);
-        place(path, frame, model, body.prop);
-        if (body.space) {
-          const { surfaces, walkable } = body.space;
-          const spaceId: string = qualify([id, body.space.id]);
-          const at = ["entries", id, "content", "space"];
-          if (walkable.some((key) => !surfaces.some((s) => s.id === key)))
-            report(new EnvironmentFault([...at, "walkable"], "Unresolved walkable surface"));
-          const patches = surfaces.flatMap((surface) => attempt([...at, "surfaces", surface.id], () =>
-            [environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id))]) ?? []);
-          space(spaceId, [id, body.space.id], patches);
-        }
-        break;
-      }
-      case "terrain": {
-        const terrain = prepared.get(id)!;
-        terrain.emit();
-        if (body.plantings?.length) terrainPlantings(builder, id, terrain.frame, terrain.parcel, body.plantings,
-          terrain.drawing, terrain.exclusions, terrain.ground);
-        space(owner, path, terrain.patches);
-        const box = state.collisions.find((s) => s.entryId === owner && s.partId === null)?.bounds ?? null;
-        placements.push({ id: owner, entryId: id, frame: terrain.frame, path, iterations: [], model: null,
-          formKey: digest(terrain.drawing), bounds: box, anchored: true, anchoredParts: [] });
-        break;
-      }
-      case "mass": {
-        if (body.height <= 0) throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
-        const { scene, shapes } = environmentMass(qualify([id, "facade"]), body);
-        built([id, "facade"], frame, scene, shapes, body.finish.material);
-        const record = buildingRecord(owner);
-        record.models.push(scene);
-        record.elements.push({ id: "facade", kind: "facade", space: null, model: scene.id,
-          parent: owner, transform: of(frame.position, frame.rotation) });
-        state.buildings.push(record);
-        break;
-      }
-      case "passage":
-      case "lift":
-      case "ride":
-      case "furnishing":
-      case "building": emitters.get(id)!(); break;
-      case "light": break;
+  function required<Value>(
+    segments: readonly (string | number)[],
+    operation: () => Value,
+  ): Value {
+    try {
+      return operation();
+    } catch (error) {
+      throw new AggregateError(environmentFaults(error, segments));
     }
   }
 
   function qualify(path: Path): string {
-    return [source.id, ...path].map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+    return [source.id, ...path].map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join(
+      "/",
+    );
   }
 
-  /** The same turn of unit length, and none where there is none to take. */
+  /**
+   * The same turn of unit length, and none where there is none to take. A turn that its
+   * contract admits is brought to length one without a word.
+   */
   function unit(frame: Frame, segments: readonly (string | number)[]): Frame {
     const { x, y, z, w } = frame.rotation;
     const length: number = hypotBinary64(x, y, z, w);
-    if (Math.abs(length - 1) <= 32 * Number.EPSILON) return frame;
-    report(new EnvironmentFault(segments, "Expected a unit rotation"));
-    return { position: frame.position, rotation: length > 0 && length < Infinity
-      ? { x: x / length, y: y / length, z: z / length, w: w / length } : environmentFrame().rotation };
+    const off: number = Math.abs(length - 1);
+    if (off <= weldDistance(1)) return frame;
+    if (!(off <= UNIT_TOLERANCE))
+      report(new EnvironmentFault(segments, "Expected a unit rotation"));
+    return {
+      position: frame.position,
+      rotation: length > 0 && length < Infinity
+        ? { x: x / length, y: y / length, z: z / length, w: w / length }
+        : environmentFrame().rotation,
+    };
   }
 
-  function lookup(id: string, ref: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>): IEnvironmentInput.IModel {
+  function lookup(
+    id: string,
+    ref: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>,
+  ): IEnvironmentInput.IModel {
     const model = pathValue(models, placedModelPath(id, ref));
     if (!model) throw new EnvironmentFault([], `Missing placed model ${ref.id}`,
       undefined, undefined, undefined, undefined, unavailable?.includes(id));
@@ -199,10 +264,12 @@ export function environmentLayout(
     const [id] = path;
     let found = failures.has(id) ? undefined : pathValue(frames, path);
     if (!found) {
-      if (pending.has(id)) throw new EnvironmentFault([], "Entries wait for each other: " + [...pending, id].join(" -> "));
+      if (pending.has(id))
+        throw new EnvironmentFault([], "Entries wait for each other: " + [...pending, id].join(" -> "));
       resolve(id);
       const origin = failures.get(id);
-      if (origin) throw new EnvironmentFault([], `Entry ${id} is left out`, undefined, undefined, undefined, origin);
+      if (origin)
+        throw new EnvironmentFault([], `Entry ${id} is left out`, undefined, undefined, undefined, origin);
       found = pathValue(frames, path);
     }
     if (!found) throw new EnvironmentFault([], "Unknown anchor " + JSON.stringify(path),
@@ -214,7 +281,9 @@ export function environmentLayout(
     const at = ["entries", path[0], "content"];
     const node = pathNode(frames, path);
     if (node.value) {
-      report(new EnvironmentFault(at, `Duplicate anchor ${JSON.stringify(path)}`));
+      report(
+        new EnvironmentFault(at, `Duplicate anchor ${JSON.stringify(path)}`),
+      );
       return;
     }
     const placed = unit(frame, at);
@@ -227,86 +296,83 @@ export function environmentLayout(
     if (!entry || names.has(id)) return;
     pending.add(id);
     names.set(id, []);
-    try { draft(id, entry); }
-    catch (error) {
+    try {
+      draft(id, entry);
+    } catch (error) {
       const faults = environmentFaults(error, ["entries", id, "content"]);
       failures.set(id, faults[0]!);
       for (const fault of faults) report(fault);
-    } finally { pending.delete(id); }
+    } finally {
+      pending.delete(id);
+    }
   }
 
   function draft(id: string, entry: IAutoMovieEnvironmentEntry): void {
-    const body = entry.content;
-    const local: Map<string, Frame> = new Map();
     const at = ["entries", id];
-    if (body.type === "passage") {
-      const start = required([...at, "content", "from"], () => anchor(body.from));
+    if (entry.type === "connect") {
+      const body = entry.content;
+      const start = required([...at, "content", "from"], () =>
+        anchor(body.from),
+      );
       const end = required([...at, "content", "to"], () => anchor(body.to));
       // A place between the ends that is not found is told, and the way goes on without it.
-      const stops = (body.over ?? []).map((stop, i) => attempt([...at, "content", "over", i], () => anchor(stop.at).position));
-      const next = stops.find((place) => place && (place.x !== start.position.x || place.z !== start.position.z)) ?? end.position;
-      const angle: number = atan2Binary64(next.x - start.position.x, next.z - start.position.z);
+      const stops = (body.over ?? []).map((stop, i) =>
+        attempt([...at, "content", "over", i], () => anchor(stop.at).position),
+      );
+      const next = stops.find((place) => place && (place.x !== start.position.x || place.z !== start.position.z)) ??
+        end.position;
+      const angle: number = atan2Binary64(
+        next.x - start.position.x,
+        next.z - start.position.z,
+      );
       publish([id], environmentFrame(start.position, angle * 180 / Math.PI));
       publish([id, "from"], start);
       publish([id, "to"], end);
-      emitters.set(id, () => environmentPassage(builder, id, body, stops));
+      emitters.set(id, () => layPassage(builder, id, body, stops));
       return;
     }
-    if (body.type === "object") {
-      const model = lookup(id, body.model);
-      for (const [key, value] of modelSites(model)) local.set(key, value);
-      for (const [key, value] of Object.entries(body.anchors ?? {})) local.set(key, unit(value, [...at, "content", "anchors", key]));
-    }
+    const body = entry.content;
+    const kind = environmentKind(body.type);
     let request = entry.place;
-    if (body.type === "lift" && request?.by) for (const stop of body.stops)
-      if (stop.at.type === "local") local.set(stop.id, environmentFrame({ x: 0, y: stop.at.height, z: 0 }));
+    const local: ReadonlyMap<string, Frame> = kind.anchors?.(builder, id, body, request?.by !== undefined) ??
+      new Map();
     let room: Path | undefined;
-    if (body.type === "furnishing" && body.room.type === "room") {
-      if (request) report(new EnvironmentFault([...at, "place"], "A furnished building room already fixes the frame"));
+    const rooms = kind.rooms?.(body, entries.values());
+    if (rooms) {
+      if (request)
+        report(new EnvironmentFault([...at, "place"], "A furnished building room already fixes the frame"));
       request = undefined;
-      const matches: Path[] = [];
-      for (const item of entries.values()) if (item.content.type === "building")
-        for (const level of item.content.levels) for (const target of level.rooms) {
-          const key: Path = [item.id, level.id, target.id];
-          if (key.join("/") === body.room.room) matches.push(key);
-        }
-      room = matches[0];
-      const named = new EnvironmentFault([...at, "content", "room"], "Name one building room");
+      room = rooms[0];
+      const named = new EnvironmentFault(
+        [...at, "content", "room"],
+        "Name one building room",
+      );
       if (!room) throw named;
-      if (matches.length > 1) report(named);
+      if (rooms.length > 1) report(named);
     }
     const inside = room;
     const on = request?.on;
     // What it was to stand on is told, and without that it stands from the site's origin.
-    const parent: Frame = inside ? required([...at, "content", "room"], () => anchor(inside))
+    const parent: Frame = inside
+      ? required([...at, "content", "room"], () => anchor(inside))
       : on && attempt([...at, "place", "on"], () => anchor(on)) || root;
-    const offset: Frame = unit({ position: request?.offset ?? environmentFrame().position,
-      rotation: request?.turn ?? environmentFrame().rotation }, [...at, "place", "turn"]);
+    const offset: Frame = unit(
+      {
+        position: request?.offset ?? environmentFrame().position,
+        rotation: request?.turn ?? environmentFrame().rotation,
+      },
+      [...at, "place", "turn"],
+    );
     let frame: Frame = prepareCompose(parent)(offset);
     if (request?.by) {
-      const own = local.get(request.by[0]);
-      if (!own || request.by.length !== 1) report(new EnvironmentFault([...at, "place", "by"], `Missing local anchor on ${id}`));
+      const own = local.get(request.by.join("/"));
+      if (!own)
+        report(new EnvironmentFault([...at, "place", "by"], `Missing local anchor on ${id}`));
       if (own) frame = prepareCompose(frame)(inverse(own));
     }
     publish([id], frame);
-    const world = prepareCompose(frame);
-    if (body.type === "object") for (const [name, value] of local) publish([id, name], world(value));
-    if (body.type === "lift") emitters.set(id, environmentLift(builder, id, body, frame));
-    if (body.type === "ride") emitters.set(id, environmentRide(builder, id, body, frame));
-    if (body.type === "building") emitters.set(id, environmentBuilding(builder, id, body, frame));
-    if (body.type === "furnishing") emitters.set(id, environmentFurnishing(builder, id, body, frame,
-      inside ? builder.rooms.get(qualify(inside)) : undefined));
-    if (body.type === "mass") builder.footprints.set(id, [environmentOutline(body.outline, frame).boundary]);
-    if (body.type === "terrain") {
-      const owner = qualify([id]);
-      const terrain = terrainPatches(owner, id, body, frame, source.seed, builder);
-      prepared.set(id, terrain);
-      builder.landings.set(owner, owner);
-      for (const item of terrain.anchors) {
-        builder.landings.set(qualify(item.path), owner);
-        publish(item.path, item.frame);
-      }
-    }
+    const lay = kind.lay?.(builder, id, body, { frame, anchors: local, room });
+    if (lay) emitters.set(id, lay);
   }
 
   function modelSites(model: IEnvironmentInput.IModel): Map<string, Frame> {
@@ -314,8 +380,14 @@ export function environmentLayout(
     if (known) return known;
     const joints = new Map<string, Frame>();
     for (const joint of model.joints) {
-      const own: Frame = { position: joint.rest.translation, rotation: joint.rest.rotation };
-      joints.set(joint.id, joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own);
+      const own: Frame = {
+        position: joint.rest.translation,
+        rotation: joint.rest.rotation,
+      };
+      joints.set(
+        joint.id,
+        joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own,
+      );
     }
     for (const site of model.scene.affordances ?? [])
       joints.set(site.id, { position: site.frame.translation, rotation: site.frame.rotation });
@@ -323,17 +395,30 @@ export function environmentLayout(
     return joints;
   }
 
-  function sites(path: Path, frame: Frame, model: IEnvironmentInput.IModel): void {
+  function sites(
+    path: Path,
+    frame: Frame,
+    model: IEnvironmentInput.IModel,
+  ): void {
     const world = prepareCompose(frame);
-    for (const [name, value] of modelSites(model)) publish([...path, name], world(value));
+    for (const [name, value] of modelSites(model))
+      publish([...path, name], world(value));
   }
 
-  function space(id: string, path: Path, patches: IEnvironmentState.IPatch[]): void {
+  function space(
+    id: string,
+    path: Path,
+    patches: IEnvironmentState.IPatch[],
+  ): void {
     const at = ["entries", path[0], "content"];
-    if (spaces.some((s) => s.id === id)) throw new EnvironmentFault(at, `Duplicate space ${id}`);
+    if (spaces.some((s) => s.id === id))
+      throw new EnvironmentFault(at, `Duplicate space ${id}`);
     const surfaces = new Set<string>();
-    const kept = patches.filter(({ support: { surfaceId } }) => surfaces.size < surfaces.add(surfaceId).size);
-    if (kept.length < patches.length) report(new EnvironmentFault(at, `Duplicate surface in ${id}`));
+    const kept = patches.filter(
+      ({ support: { surfaceId } }) => surfaces.size < surfaces.add(surfaceId).size,
+    );
+    if (kept.length < patches.length)
+      report(new EnvironmentFault(at, `Duplicate surface in ${id}`));
     spaces.push({ id, path, surfaces: [...surfaces] });
     state.patches.push(...kept);
     for (const patch of kept) state.collisions.push(groundShape(patch, digest));
@@ -344,25 +429,55 @@ export function environmentLayout(
     iterations: readonly number[] = [], moving: boolean = false,
   ): void {
     const id: string = qualify(path);
+    things.set(id, { path, model });
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
-    const extent = model.scene.parts.length ? restExtent(model.scene.parts) : null;
-    const bounds: IAutoMovieWorldBounds | null = extent ? placedExtent(extent, transform) : null;
-    const type = entries.get(path[0])!.content.type;
-    if (extent && bounds && (type === "object" || type === "furnishing")) {
+    const extent = model.scene.parts.length
+      ? restExtent(model.scene.parts)
+      : null;
+    const bounds: IAutoMovieWorldBounds | null = extent
+      ? placedExtent(extent, transform)
+      : null;
+    if (extent && bounds && environmentKind(entries.get(path[0])!.content.type).obstacle) {
       const { min, max } = extent;
-      const center = { x: min.x / 2 + max.x / 2, y: min.y / 2 + max.y / 2, z: min.z / 2 + max.z / 2 };
-      state.sweeps.obstacles.push({ node: id, bounds, box: { id, material: model.scene.id, kind: "box",
-        transform: prepareCompose(frame)(environmentFrame(center)),
-        halfExtents: { x: (max.x - min.x) / 2, y: (max.y - min.y) / 2, z: (max.z - min.z) / 2 } } });
+      const center = {
+        x: min.x / 2 + max.x / 2,
+        y: min.y / 2 + max.y / 2,
+        z: min.z / 2 + max.z / 2,
+      };
+      state.sweeps.obstacles.push({
+        node: id,
+        bounds,
+        box: {
+          id,
+          material: model.scene.id,
+          kind: "box",
+          transform: prepareCompose(frame)(environmentFrame(center)),
+          halfExtents: {
+            x: (max.x - min.x) / 2,
+            y: (max.y - min.y) / 2,
+            z: (max.z - min.z) / 2,
+          },
+        },
+      });
     }
-    placements.push({ id, entryId: path[0], path, iterations, frame, model: model.publication,
-      formKey: model.publication.key, bounds, anchored, anchoredParts: fixed });
+    placements.push({
+      id,
+      entryId: path[0],
+      path,
+      iterations,
+      frame,
+      model: model.publication,
+      formKey: model.publication.key,
+      bounds,
+      anchored,
+      anchoredParts: fixed,
+    });
     for (const [part, shapes] of Object.entries(model.solids))
       for (const [index, shape] of shapes.entries())
         state.collisions.push(environmentShape(id, part, index, frame, shape, fixed.includes(part),
-          model.publication.model.surfaces[part] ?? model.publication.model.material));
+          model.publication.model.surfaces[part] ?? model.publication.model.material, model.publication.model.substances));
     const scene = prop ? { ...model.scene, id } : model.scene;
     state.drawings.push({ placement: id, model: scene });
     if (prop) {
@@ -376,10 +491,31 @@ export function environmentLayout(
     material?: AutoMovieModelMaterial,
   ): void {
     const id: string = qualify(path);
-    const bounds: IAutoMovieWorldBounds = placedExtent(restExtent(scene.parts), of(frame.position, frame.rotation));
-    placements.push({ id, entryId: path[0], path, iterations: [], frame, model: null, formKey: digest(scene),
-      bounds, anchored: true, anchoredParts: scene.parts.map((part) => part.id) });
-    for (const shape of shapes) state.collisions.push(environmentShape(id, shape.id, 0, frame, shape, true, material ?? null));
+    const bounds: IAutoMovieWorldBounds = placedExtent(
+      restExtent(scene.parts),
+      of(frame.position, frame.rotation),
+    );
+    placements.push({
+      id,
+      entryId: path[0],
+      path,
+      iterations: [],
+      frame,
+      model: null,
+      formKey: digest(scene),
+      bounds,
+      anchored: true,
+      anchoredParts: scene.parts.map((part) => part.id),
+    });
+    for (const shape of shapes) {
+      const solid = environmentShape(id, shape.id, 0, frame, shape, true, material ?? null);
+      state.collisions.push(solid);
+      state.sweeps.obstacles.push({
+        node: id,
+        bounds: solid.bounds,
+        box: shape.kind === "box" ? { ...shape, transform: solid.frame } : null,
+      });
+    }
     state.drawings.push({ placement: id, model: scene });
   }
 }

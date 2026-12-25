@@ -88,7 +88,9 @@ export function drawScreenView(
           (t ** 3 - 2 * t ** 2 + t) * (1 - knee) +
           (3 * t ** 2 - 2 * t ** 3) * target;
       }
-      const share: number = PQ.decode(rolled * scale) / (most * SCREEN_VIEW.white);
+      const share: number = PQ.decode(rolled * scale) /
+        (most *
+        SCREEN_VIEW.white);
       r *= share;
       g *= share;
       b *= share;

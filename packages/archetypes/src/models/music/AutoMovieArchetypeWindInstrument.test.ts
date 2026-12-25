@@ -15,11 +15,6 @@ const instrument = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWindInstrument.create({
-    location: {
-      file: "src/models/music/AutoMovieArchetypeWindInstrument.test.ts",
-      line: 17,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });
@@ -35,18 +30,13 @@ describe("AutoMovieArchetypeWindInstrument", (): void => {
 
   test("paints an instrument in its author's color", (): void => {
     const declaration = AutoMovieArchetypeWindInstrument.create({
-      location: {
-        file: "src/models/music/AutoMovieArchetypeWindInstrument.test.ts",
-        line: 41,
-        column: 25,
-      },
       kind: "trumpet",
       ...REFERENCE.trumpet,
-      build: { trumpet: { bodyColor: "#d8dbe0" }, flute: { tubeColor: "#a83c32" } },
+      colors: { trumpet: { body: "#d8dbe0" }, flute: { tube: "#a83c32" } },
     });
     const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
     assert.equal(color("leadPipe"), "#d8dbe0");
-    assert.equal(color("bell"), AutoMovieArchetypeWindInstrument.BUILD.trumpet.bellColor);
+    assert.equal(color("bell"), AutoMovieArchetypeWindInstrument.COLORS.trumpet.bell);
   });
 
   test("reports the measures of another kind", (): void => {

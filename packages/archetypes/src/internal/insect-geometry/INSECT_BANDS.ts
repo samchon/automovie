@@ -12,12 +12,22 @@ export const INSECT_BANDS: Readonly<
   length: AutoMovieArchetypeBand.metres(
     0.01,
     0.015,
-    "Animal Diversity Web, Apis mellifera: sterile workers are smaller (adults 10-15 mm long) (https://animaldiversity.org/accounts/Apis_mellifera/)",
+    {
+      type: "web",
+      title: "Animal Diversity Web, Apis mellifera",
+      address: "https://animaldiversity.org/accounts/Apis_mellifera/",
+      reads: "sterile workers are smaller (adults 10-15 mm long)",
+    },
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     0.00008,
     0.00012,
-    "80 to 120 mg, a stock worker band inside the measured fresh masses of 77.6 to 188.6 mg in Frontiers in Sustainable Food Systems 6:864741 (2022), Fig. 2 (doi:10.3389/fsufs.2022.864741)",
+    {
+      type: "web",
+      title: "Frontiers in Sustainable Food Systems 6:864741 (2022)",
+      address: "https://doi.org/10.3389/fsufs.2022.864741",
+      reads: "Fig. 2, fresh masses of 77.6 to 188.6 mg; a stock worker takes 80 to 120 mg of them",
+    },
   ),
 };

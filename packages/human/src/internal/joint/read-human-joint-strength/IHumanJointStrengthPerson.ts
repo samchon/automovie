@@ -18,4 +18,10 @@ export interface IHumanJointStrengthPerson {
    * torque values.
    */
   mass: number;
+
+  /**
+   * Age in completed years, or none where nobody stated it. The arm then takes the mean
+   * age of the survey of its other defaults, and the leg its youngest measured group.
+   */
+  age?: number | undefined;
 }

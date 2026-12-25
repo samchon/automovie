@@ -6,10 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
+import { AXILLARY_CRUTCH_COLORS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_COLORS";
 import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";
 import { createAxillaryCrutchArchetype } from "../../../internal/handheld-accessories/createAxillaryCrutchArchetype";
 
-/** Constructs the axillary crutch archetype from its recipe. */
+/** Declares a crutch that bears under the arm. */
 export namespace AutoMovieArchetypeAxillaryCrutch {
   /**
    * An axillary (underarm) crutch: a shaft from its rubber tip to its underarm
@@ -52,22 +53,33 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
   export type Affordance = "grip" | "tip" | "pad";
 
   /** The dimensions the author may fix inside their bands. */
-  export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripHeight" | "splitHeight" | "railHeight" | "padWidth" | "padHeight" | "padDepth";
+  export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripDiameter" | "gripHeight" | "splitHeight" | "railHeight" | "padWidth" | "padHeight" | "padDepth";
+
+  /** What of a crutch has a colour of its own. */
+  export type Colored = keyof typeof AXILLARY_CRUTCH_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = AXILLARY_CRUTCH_COLORS;
 
   /** Source and independent measurements. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length?: number;
     diameter: number;
     mass: number;
     gripLength: number;
+    /** The handgrip's thickness; as thick as the shaft when left out. */
+    gripDiameter?: number;
     gripHeight: number;
     splitHeight: number;
     railHeight: number;
     padWidth: number;
     padHeight: number;
     padDepth: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Manufacturer envelope. */

@@ -4,9 +4,6 @@ import { isSoft } from "./isSoft";
 import { pressMatter } from "./pressMatter";
 import { readRunOut } from "./readRunOut";
 
-/** Halvings after which a depth is known to a millionth of itself. */
-const HALVES: number = 20;
-
 /**
  * Find the push that parts what overlaps in a small step, with what is left of the depth under that push.
  *
@@ -21,14 +18,36 @@ const HALVES: number = 20;
  * @param length Seconds of the step.
  * @returns Newtons.
  */
-export function pressDepth(rule: ILooseRule, firm: number, area: number, depth: number, begun: number, light: number, length: number): number {
+export function pressDepth(
+  rule: ILooseRule,
+  firm: number,
+  area: number,
+  depth: number,
+  begun: number,
+  light: number,
+  length: number,
+): number {
   if (!(depth > 0)) return 0;
   if (!isSoft(rule)) return light > 0 ? depth / light : 0;
   function press(own: number): number {
-    const { force, give, first } = pressMatter(rule, firm, { area, part: 1 }, own);
+    const { force, give, first } = pressMatter(
+      rule,
+      firm,
+      { area, part: 1 },
+      own,
+    );
     if (!(force > 0)) return 0;
-    const late: number = light > 0 ? readRunOut(rule, first, own, (length * length) / light, force / own) : 0;
-    return easePress(force, 1 / give, own, (own - begun) / length, late, length).press;
+    const late: number = light > 0
+      ? readRunOut(rule, first, own, (length * length) / light, force / own)
+      : 0;
+    return easePress(
+      force,
+      1 / give,
+      own,
+      (own - begun) / length,
+      late,
+      length,
+    ).press;
   }
   if (light === 0) return press(depth);
   let [low, high]: [number, number] = [0, depth];
@@ -39,3 +58,6 @@ export function pressDepth(rule: ILooseRule, firm: number, area: number, depth: 
   }
   return (depth - (low + high) / 2) / light;
 }
+
+/** Halvings after which a depth is known to a millionth of itself. */
+const HALVES: number = 20;

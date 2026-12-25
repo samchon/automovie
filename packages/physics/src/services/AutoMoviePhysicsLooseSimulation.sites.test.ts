@@ -19,7 +19,7 @@ describe("Holds in the axes of a place on a cord", (): void => {
   function cord(fixed: readonly number[]): AutoMoviePhysicsLooseSimulation.IBody {
     const rig: IAutoMovieResolvedRig = {
       rig: {
-        type: "rig", id: "cord", location: { file: "cord.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }],
+        type: "rig", id: "cord", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }],
         loose: [{
           type: "cord", id: "cord", closed: false, radius: 0.004, density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0, material: "hemp",
           rest: Float64Array.from({ length: 3 * (count + 1) }, (_, k) => (k % 3 === 0 ? (length * k) / 3 / count : 0)),
@@ -95,6 +95,61 @@ describe("Holds in the axes of a place on a cord", (): void => {
     const places = last(found.value);
     near(places[1], -before, 0.001, "the end is under the place that is held");
     near(places[3 * count + 1], -before - length, 0.001, "and the cord under it");
+  });
+
+  /** A cord with ten pieces that runs along x, its last two pieces along y when it is bent. Its two points at the root are fixed when it is gripped. */
+  function wire(bent: boolean, gripped: boolean): AutoMoviePhysicsLooseSimulation.IBody {
+    const own = cord(gripped ? [0, 1] : [0]);
+    const [line] = own.rig.rig.loose!;
+    assert.ok(line.type === "cord");
+    const rest = Float64Array.from({ length: 3 * (count + 1) }, (_, k) => {
+      const [point, axis] = [Math.floor(k / 3), k % 3];
+      return 0.1 * [bent ? Math.min(point, 8) : point, bent ? Math.max(0, point - 8) : 0, 0][axis];
+    });
+    return { ...own, rig: { ...own.rig, rig: { ...own.rig.rig, loose: [{ ...line, rest, bend: 0.5, twist: 0.2, damping: 0.5 }] } } };
+  }
+  /** A moment about x at the fifth point, without a weight. */
+  function twist(body: AutoMoviePhysicsLooseSimulation.IBody, moment: number): ReturnType<typeof ask> {
+    const world = { type: "moves" as const, move: stand(0).move };
+    return ask({
+      bodies: [body], gravity: zero, interval: { start: 0, end: 0.1 },
+      laws: [{ type: "force", statement: 9, during: always, size: null, at: { type: "points", body: 0, part: 0, points: Uint32Array.of(4), weights: Float64Array.of(1) }, in: world, force: zero, moment: { x: moment, y: 0, z: 0 } }],
+    });
+  }
+
+  test("a moment about the line of a cord twists it as an even rod, and turns what stands off that line", (): void => {
+    for (const moment of [0.05, -0.02]) {
+      const found = twist(wire(true, true), moment);
+      assert.ok(found.success, found.success ? "" : found.errors[0].reason);
+      assert.deepEqual(found.warnings ?? [], []);
+      // The angle of twist of a rod is moment times length over stiffness, from the middle of the piece that is held to the place.
+      const angle: number = (moment * (0.4 - 0.05)) / 0.2;
+      const places = last(found.value);
+      near(places[3 * count + 1], 0.2 * Math.cos(angle), 0.002, "y of the end that stands off");
+      near(places[3 * count + 2], 0.2 * Math.sin(angle), 0.002, "z of the end that stands off");
+      near(places[3 * 8 + 1], 0, 0.002, "y of the corner");
+      near(places[3 * 8 + 2], 0, 0.002, "z of the corner");
+    }
+  });
+
+  test("a twist that nothing holds is told where the shape would show it, and nowhere else", (): void => {
+    for (const [bent, told] of [[true, ["missing"]], [false, []]] as const) {
+      const found = twist(wire(bent, false), 0.05);
+      assert.ok(found.success, found.success ? "" : found.errors[0].reason);
+      assert.deepEqual((found.warnings ?? []).map(({ kind }) => kind), told);
+      for (const [k, value] of last(found.value).entries()) assert.ok(Number.isFinite(value), `number ${k}`);
+    }
+  });
+
+  test("a push of one second twists no cord, which is told where the shape would show it", (): void => {
+    for (const [bent, told] of [[true, ["missing"]], [false, []]] as const) {
+      const found = ask({
+        bodies: [wire(bent, true)], gravity: zero, interval: { start: 0, end: 0.1 },
+        laws: [{ type: "impulse", statement: 9, during: { start: 0.05, end: 0.05 }, size: null, at: { type: "points", body: 0, part: 0, points: Uint32Array.of(4), weights: Float64Array.of(1) }, in: { type: "moves", move: stand(0).move }, impulse: zero, moment: { x: 0.001, y: 0, z: 0 } }],
+      });
+      assert.ok(found.success, found.success ? "" : found.errors[0].reason);
+      assert.deepEqual((found.warnings ?? []).map(({ kind }) => kind), told);
+    }
   });
 
   test("one direction in the axes of a cord leaves the others free", (): void => {

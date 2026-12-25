@@ -7,9 +7,8 @@ import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
+import { FOOD_PORTION_COLORS } from "./FOOD_PORTION_COLORS";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
-
-type Dimension = AutoMovieArchetypeFoodPortion.Dimension;
 
 /** A slab of food standing on its underside at the origin. */
 export function createFoodPortionArchetype(
@@ -18,7 +17,8 @@ export function createFoodPortionArchetype(
   AutoMovieArchetypeFoodPortion.Affordance,
   Dimension
 > {
-  const { kind, location, id, squeeze } = params;
+  const { kind, location, id, squeeze, color = FOOD_PORTION_COLORS[kind] } =
+    params;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -47,7 +47,7 @@ export function createFoodPortionArchetype(
       {
         id: "portion",
         shape: { type: "box", width, height, depth },
-        color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a",
+        color,
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],
@@ -58,14 +58,15 @@ export function createFoodPortionArchetype(
       },
     ],
     sites: touching([
-      { id: "top", kind: "surface", at: top, width, depth },
+      { id: "top", at: top, width, depth },
       {
-        id: "base",
-        kind: "socket",
+        id: "rest",
         at: { part: "portion", align: { y: "min" } },
       },
-      { id: "pick", kind: "socket", at: top },
+      { id: "pick", at: top },
     ]),
     physics: { mass: quantity("mass"), material: "food" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFoodPortion.Dimension;

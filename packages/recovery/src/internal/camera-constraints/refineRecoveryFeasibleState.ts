@@ -1,0 +1,284 @@
+import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryFeasibleDirection,
+  IAutoMovieRecoveryFeasibleDirectionReport,
+  IAutoMovieRecoveryFeasibleFit,
+  IAutoMovieRecoveryFeasibleModel,
+  IAutoMovieRecoveryFeasibleProblem,
+  IAutoMovieRecoveryFeasibleTrialSelection,
+  IAutoMovieRecoveryFeasibleTrials,
+  IAutoMovieRecoverySqpArc,
+  IAutoMovieRecoverySqpOptions,
+  IAutoMovieRecoverySqpReport,
+  IAutoMovieResult,
+  IAutoMovieSimplexAtom,
+} from "@automovie/interface";
+
+import { createRecoveryFeasibleSqpArc } from "./createRecoveryFeasibleSqpArc";
+import { selectRecoveryFeasibleTrial } from "./selectRecoveryFeasibleTrial";
+import { solveRecoveryFeasibleDirection } from "./solveRecoveryFeasibleDirection";
+
+/**
+ * Refine a caller-defined feasible state under bounded full and half trials
+ * and its original gates.
+ *
+ * @param maxDirectionIterations Most pairwise transfers of the convex solve for
+ *   one direction.
+ */
+export function refineRecoveryFeasibleState<State>(
+  problem: IAutoMovieRecoveryFeasibleProblem<State>,
+  maxTrials: number,
+  tolerance: number,
+  maxDirectionIterations: number,
+  checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+  acceleration?: IAutoMovieRecoverySqpOptions,
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
+  if (maxTrials < 1 || tolerance <= 0 || tolerance >= 1)
+    throw new Error("camera-feasible: termination and trial limits required");
+  if (
+    problem.requestUntiltedEstimate === true &&
+    problem.accepted === undefined
+  )
+    throw new Error(
+      "camera-feasible: requested estimate requires an accepted owner",
+    );
+  let state: State = problem.initial;
+  const evaluated: number | null = problem.evaluate(state);
+  if (evaluated === null)
+    throw new Error("camera-feasible: actual feasible initial state required");
+  let cost: number = evaluated;
+  const initialCost: number = cost;
+  let iterations: number = 0,
+    acceptedSteps: number = 0;
+  let stationarity: number | null = null,
+    complementarity: number | null = null;
+  let stationarityScale: number | null = null,
+    normalKktQualified: boolean = false;
+  let objectiveMultiplier: number | null = null;
+  let lastDirection: IAutoMovieRecoveryFeasibleDirectionReport | null = null;
+  let lastSqp: IAutoMovieRecoverySqpReport | null = null;
+  const trials: IAutoMovieRecoveryFeasibleTrials = {
+    baseline: 0,
+    nominal: 0,
+    numerical: 0,
+    corrected: 0,
+    half: 0,
+    qualifiedUnselected: 0,
+    infeasible: 0,
+    nondecreasing: 0,
+    armijo: 0,
+    lastFailure: null,
+  };
+  let termination: IAutoMovieRecoveryFeasibleFit<State>["termination"] =
+    "iteration-budget";
+  while (true) {
+    const model: IAutoMovieRecoveryFeasibleModel = problem.linearize(state);
+    if (
+      model.rows.length !== model.physicalRows.length ||
+      model.rows.length < 1
+    )
+      throw new Error(
+        "camera-feasible: matching complete metric and physical populations required",
+      );
+    const directionResult: ReturnType<typeof solveRecoveryFeasibleDirection> =
+      solveRecoveryFeasibleDirection(
+        model.width,
+        model.rows,
+        tolerance * tolerance,
+        maxDirectionIterations,
+        checkpoint,
+      );
+    if (!directionResult.success) return directionResult;
+    const direction: IAutoMovieRecoveryFeasibleDirection = directionResult.value;
+    lastDirection = {
+      termination: direction.termination,
+      gamma: direction.gamma,
+      objective: direction.objective,
+      gap: direction.gap,
+      maximumViolation: direction.maximumViolation,
+      complementarity: direction.complementarity,
+      arithmeticAllowance: direction.arithmeticAllowance,
+      simplexResidual: direction.simplexResidual,
+      stationarityResidual: direction.stationarityResidual,
+      stationarityAllowance: direction.stationarityAllowance,
+      returnedRowsQualified: direction.returnedRowsQualified,
+      reconstructionRowsQualified: direction.reconstructionRowsQualified,
+      aggregateAllowance: direction.aggregateAllowance,
+      minimumPriceAllowance: direction.minimumPriceAllowance,
+      gapAllowance: direction.gapAllowance,
+      gapUpperBound: direction.gapUpperBound,
+      exactGapTargetMet: direction.exactGapTargetMet,
+      roundoffLimited: direction.roundoffLimited,
+      certified: direction.certified,
+      iterations: direction.iterations,
+    };
+    objectiveMultiplier = direction.multipliers[0]!;
+    const gradient: number[] = new Array<number>(model.width).fill(0);
+    let gradientScale: number = 1;
+    complementarity = objectiveMultiplier >= Math.sqrt(tolerance) ? 0 : null;
+    for (let at: number = 0; at < model.physicalRows.length; at++) {
+      const row: IAutoMovieSimplexAtom = model.physicalRows[at]!;
+      if (
+        row.offset !== model.rows[at]!.offset ||
+        row.offset < 0 ||
+        row.indices.length !== row.values.length
+      )
+        throw new Error("camera-feasible: identical feasible offsets required");
+      const multiplier: number =
+        direction.multipliers[at]! / objectiveMultiplier;
+      for (let entry: number = 0; entry < row.indices.length; entry++) {
+        const axis: number = row.indices[entry]!;
+        if (axis < 0 || axis >= model.width)
+          throw new Error("camera-feasible: physical tangent required");
+        if (complementarity !== null)
+          gradient[axis]! += multiplier * row.values[entry]!;
+        if (at === 0)
+          gradientScale = Math.max(gradientScale, Math.abs(row.values[entry]!));
+      }
+      if (complementarity !== null)
+        complementarity = Math.max(
+          complementarity,
+          Math.abs(multiplier * row.offset),
+        );
+    }
+    if (complementarity === null) {
+      stationarity = null;
+    } else {
+      let maxGrad: number = 0;
+      for (let axis: number = 0; axis < model.width; axis++) {
+        const a: number = Math.abs(gradient[axis]!);
+        if (a > maxGrad) maxGrad = a;
+      }
+      stationarity = maxGrad;
+    }
+    stationarityScale = gradientScale;
+    normalKktQualified =
+      stationarity !== null &&
+      complementarity !== null &&
+      stationarity <= tolerance * gradientScale &&
+      complementarity <= tolerance;
+    // Diagnostics describe this model even when its QP is incomplete. Such a
+    // model still cannot supply a successful nonlinear termination or trial.
+    if (!direction.certified) {
+      termination = "direction-incomplete";
+      break;
+    }
+    if (normalKktQualified) {
+      termination = "kkt";
+      break;
+    }
+    if (iterations >= maxTrials) {
+      termination = "iteration-budget";
+      break;
+    }
+    const step: number[] = model.fromMetric(direction.step);
+    if (step.length !== model.width)
+      throw new Error("camera-feasible: physical direction required");
+    const rowCount: number = model.physicalRows.length;
+    const slopes: number[] = new Array<number>(rowCount);
+    let stalledActive: boolean = false;
+    for (let at: number = 0; at < rowCount; at++) {
+      const row: IAutoMovieSimplexAtom = model.physicalRows[at]!;
+      let sum: number = 0;
+      const idx = row.indices;
+      const vals = row.values;
+      for (let entry: number = 0; entry < idx.length; entry++)
+        sum += vals[entry]! * step[idx[entry]!]!;
+      slopes[at] = sum;
+      if (row.offset === 0 && sum >= 0) stalledActive = true;
+    }
+    if (
+      direction.gamma >= 0 ||
+      direction.objective >= 0 ||
+      slopes[0]! >= 0 ||
+      stalledActive
+    ) {
+      termination = "abnormal-or-stalled";
+      break;
+    }
+    let arc: IAutoMovieRecoverySqpArc | null = null;
+    let mixedSlope: number = slopes[0]!;
+    if (
+      acceleration !== undefined &&
+      problem.constraintValues !== undefined &&
+      maxTrials - iterations >= 2
+    ) {
+      arc = createRecoveryFeasibleSqpArc(
+        model,
+        direction.multipliers,
+        step,
+        tolerance,
+        acceleration,
+      );
+      lastSqp = arc.report;
+      if (arc.step !== null) {
+        mixedSlope = model.physicalRows[0]!.indices.reduce(
+          (sum: number, axis: number, entry: number): number =>
+            sum + model.physicalRows[0]!.values[entry]! * arc!.step![axis]!,
+          0,
+        );
+      }
+    }
+    const selection: ReturnType<typeof selectRecoveryFeasibleTrial<State>> =
+      selectRecoveryFeasibleTrial(
+        problem,
+        state,
+        cost,
+        step,
+        slopes[0]!,
+        arc,
+        mixedSlope,
+        maxTrials - iterations,
+        trials,
+        checkpoint,
+      );
+    if (!selection.success) return selection;
+    const selected: IAutoMovieRecoveryFeasibleTrialSelection<State> = selection.value;
+    iterations += selected.iterations;
+    if (!selected.accepted) {
+      if (selected.stalled) termination = "abnormal-or-stalled";
+      break;
+    }
+    if (selected.increment === null)
+      throw new Error("camera-feasible: selected actual increment required");
+    if (problem.requestUntiltedEstimate === true)
+      problem.accepted!(
+        state,
+        selected.increment,
+        cost,
+        selected.cost,
+        arc?.report.qualified === true
+          ? {
+              width: model.width,
+              rowCount: model.physicalRows.length,
+              selected: arc.selected,
+              multipliers: arc.multipliers,
+            }
+          : null,
+      );
+    else problem.accepted?.(state, selected.increment, cost, selected.cost);
+    state = selected.state;
+    cost = selected.cost;
+    acceptedSteps++;
+  }
+  const value: IAutoMovieRecoveryFeasibleFit<State> = {
+    state,
+    converged: termination === "kkt",
+    termination,
+    iterations,
+    acceptedSteps,
+    initialCost,
+    finalCost: cost,
+    tolerance,
+    objectiveMultiplier,
+    stationarity,
+    stationarityScale,
+    normalKktQualified,
+    complementarity,
+    lastDirection,
+    lastSqp,
+    trials,
+  };
+  return { success: true, value };
+}

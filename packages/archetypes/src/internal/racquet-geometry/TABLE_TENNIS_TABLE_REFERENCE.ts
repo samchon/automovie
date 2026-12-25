@@ -1,15 +1,17 @@
 import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
-import { TABLE_TENNIS_TABLE_HEIGHT } from "./TABLE_TENNIS_TABLE_HEIGHT";
-import { TABLE_TENNIS_TABLE_LENGTH } from "./TABLE_TENNIS_TABLE_LENGTH";
-import { TABLE_TENNIS_TABLE_NET } from "./TABLE_TENNIS_TABLE_NET";
-import { TABLE_TENNIS_TABLE_WIDTH } from "./TABLE_TENNIS_TABLE_WIDTH";
+
+/**
+ * The table tennis net's height above the playing surface, and its posts'
+ * reach outside the side lines, metres: ITTF Law 2.2.2, 15.25 cm.
+ */
+const TABLE_TENNIS_TABLE_NET: number = 0.1525;
 
 /**
  * What a table tennis table measures where its author says nothing, metres.
  *
  * The playing surface, its height, the net's height and how far its posts reach
  * outside the side lines are the ITTF Laws' (2.1.1 and 2.2.2). The top's
- * thickness, the legs, the net's mesh and band and its fittings are authored.
+ * thickness, the legs, the net's mesh and band and its fittings are estimated.
  *
  * `netDensity` is relative to the top's wood. Two layers of 0.6 mm string every
  * 11.5 mm fill a tenth of the sheet that they make, and nylon weighs twice what
@@ -18,9 +20,15 @@ import { TABLE_TENNIS_TABLE_WIDTH } from "./TABLE_TENNIS_TABLE_WIDTH";
 export const TABLE_TENNIS_TABLE_REFERENCE: Readonly<
   Record<AutoMovieArchetypeTableTennisTable.Shape, number>
 > = {
-  length: TABLE_TENNIS_TABLE_LENGTH,
-  width: TABLE_TENNIS_TABLE_WIDTH,
-  height: TABLE_TENNIS_TABLE_HEIGHT,
+  /** The table tennis playing surface's length, metres: ITTF Law 2.1.1, 2.74 m. */
+  length: 2.74,
+  /** The table tennis playing surface's width, metres: ITTF Law 2.1.1, 1.525 m. */
+  width: 1.525,
+  /**
+   * The table tennis playing surface's height above the floor, metres: ITTF Law
+   * 2.1.1, 76 cm.
+   */
+  height: 0.76,
   net: TABLE_TENNIS_TABLE_NET,
   overhang: TABLE_TENNIS_TABLE_NET,
   netThickness: 0.004,

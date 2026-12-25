@@ -1,36 +1,38 @@
 import type { IAutoMovieRigFlow } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
-import { FACE } from "./FACE";
+import { DRAG } from "./DRAG";
 import { FRAME } from "./FRAME";
-import type { IFlowPush } from "./IFlowPush";
+import type { IFlowPoint } from "./IFlowPoint";
 import type { IFlowSolid } from "./IFlowSolid";
-import type { IFlowSunk } from "./IFlowSunk";
-import type { IFlowSurface } from "./IFlowSurface";
-import type { IFrameReader } from "./IFrameReader";
+import type { IFluidRival } from "./IFluidRival";
+import type { IFluidSurface } from "./IFluidSurface";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
-import { addCarried } from "./addCarried";
 import { addWrench } from "./addWrench";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { prepareStream } from "./prepareStream";
-import { pushSolid } from "./pushSolid";
-import { readDepths } from "./readDepths";
-import { readFlowSurface } from "./readFlowSurface";
+import { readFlowPoints } from "./readFlowPoints";
 import { readPoint } from "./readPoint";
 import { readSize } from "./readSize";
-import { readSunk } from "./readSunk";
-import { turnInto } from "./turnInto";
+import { readSpeed } from "./readSpeed";
 import { turnVector } from "./turnVector";
+
+/**
+ * Share of critical damping with which a thing settles on a surface when nobody states it. It is a
+ * choice: a fifth of a swing is left at the next one.
+ */
+const SETTLES: number = 1 / 4;
 
 /**
  * Prepare a fluid around the solids of one body.
  *
- * It bears by the volume that it surrounds, pushes by the speed of each surface against
- * its stream, and moves along with the body as a mass.
+ * Each solid is borne at eight points by what they displace, and pushed at its middle by the
+ * speed of that middle against the stream and the area that it shows. While it breaks the surface, a
+ * damping settles it there.
  *
- * @param solids The solids of the body that a fluid can meet.
- * @param bounds Readers of the surfaces that bound it with the time in which they do: its
- *   own, or those of other fluids that take its place.
+ * @param solids The solids of the body that the fluid reaches.
+ * @param rivals The fluids that fill their places before this one. It has what they leave of a solid.
+ * @param until End of the time that is asked, which still belongs to a fluid that lasts to it.
  * @param pull Acceleration that acts on the fluid at a place.
  * @param width Metres of depth over which a face that lies level comes in at least, 0 where the
  *   second of its entry is a knot.
@@ -38,148 +40,271 @@ import { turnVector } from "./turnVector";
 export function prepareFluidLaw(
   law: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid,
   body: number,
-  { links: own }: AutoMoviePhysicsInfluencePreparing.IBody,
+  { links: stated }: AutoMoviePhysicsInfluencePreparing.IBody,
   solids: readonly IFlowSolid[],
-  readCarrier: IFrameReader,
-  bounds: readonly { readonly read: IFrameReader; readonly during: { readonly start: number; readonly end: number } }[],
-  pull: (second: number, links: readonly Float64Array[], place: readonly number[]) => [number, number, number],
+  own: IFluidSurface,
+  rivals: readonly IFluidRival[],
+  until: number,
+  pull: (
+    second: number,
+    links: readonly Float64Array[],
+    place: readonly number[],
+  ) => [number, number, number],
   width: number,
 ): IInfluenceLaw {
   const { statement, during, size, flow, density, viscosity, bounded } = law;
   const vary = prepareStream(law);
-  const length: number = Math.sqrt(flow.x * flow.x + flow.y * flow.y + flow.z * flow.z);
+  const length: number = Math.sqrt(
+    flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,
+  );
   const carrier: Float64Array = new Float64Array(FRAME);
   const other: Float64Array = new Float64Array(FRAME);
 
-  /** Read what a link meets, once for all of its solids. */
-  function meet(second: number, all: readonly Float64Array[], link: number): {
-    surfaces: readonly IFlowSurface[]; push: IFlowPush; drift: (x: number, y: number, z: number) => [number, number, number];
-  } {
-    const links: Float64Array = all[body];
-    const surfaces: readonly IFlowSurface[] = bounds.flatMap(({ read, during: time }) => {
-      if (second < time.start || second >= time.end) return [];
-      read(second, all, other);
-      return [readFlowSurface(other, links, link)];
-    });
-    const { normal, height, speed: [vx, vy, vz], turning } = readFlowSurface(carrier, links, link);
-    const at: number = FRAME * link;
-    const [dx, dy, dz] = turnInto(links, at, ...turnVector(carrier, flow, readSize(size, second)));
-    const [ex, ey, ez] = length === 0 ? [0, 0, 0] : turnInto(links, at, ...turnVector(carrier, flow, 1 / length));
-    const way: number = length === 0 ? 0
-      : [0, 1, 2].reduce((sum, axis) => sum + (links[at + axis] - carrier[axis]) * turnVector(carrier, flow, 1 / length)[axis], 0);
-    const factor = (x: number, y: number, z: number): number => (vary
-      ? vary(way + ex * x + ey * y + ez * z, height + normal[0] * x + normal[1] * y + normal[2] * z, second) : 1);
-    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ?? { face: FACE };
-    const [wx, wy, wz] = turning;
-    return {
-      surfaces,
-      push: {
-        density, viscosity, face: { face, sides }, round: round ?? null, spin: spin !== false, turning, inside: bounded, width,
-        bounds: surfaces.map((surface) => [...surface.normal, surface.height]),
-        stream: (x, y, z, out): void => {
-          const share: number = factor(x, y, z);
-          out[0] = vx + wy * z - wz * y - share * dx;
-          out[1] = vy + wz * x - wx * z - share * dy;
-          out[2] = vz + wx * y - wy * x - share * dz;
-        },
-      },
-      // The speed of the fluid itself, in world axes at the place.
-      drift: (x, y, z): [number, number, number] => {
-        const share: number = factor(x, y, z);
-        const [px, py, pz] = readPoint(links, at, { x, y, z });
-        const [rx, ry, rz]: [number, number, number] = [px - carrier[0], py - carrier[1], pz - carrier[2]];
-        const [sx, sy, sz] = turnVector(carrier, flow, share * readSize(size, second));
-        return [
-          sx + carrier[12] + carrier[16] * rz - carrier[17] * ry,
-          sy + carrier[13] + carrier[17] * rx - carrier[15] * rz,
-          sz + carrier[14] + carrier[15] * ry - carrier[16] * rx,
-        ];
-      },
-    };
+  /** How a solid lies in one fluid with a surface. */
+  const lies = (
+    surface: IFluidSurface,
+    solid: IFlowSolid,
+    second: number,
+    links: readonly Float64Array[],
+  ): readonly IFlowPoint[] => {
+    surface.read(second, links, other);
+    return readFlowPoints(solid, links[body], second, other, surface, width);
+  };
+
+  /** The share of a solid that the fluids before this one leave. */
+  function leave(
+    solid: IFlowSolid,
+    second: number,
+    links: readonly Float64Array[],
+  ): number {
+    let rest: number = 1;
+    for (const { during: { start, end }, bounded: ends, surface, solids: reached } of rivals) {
+      if (
+        rest === 0 ||
+        !reached.has(solid) ||
+        second < start ||
+        (second >= end && !(second === end && end >= until))
+      )
+        continue;
+      rest -= ends
+        ? Math.min(rest, readShare(lies(surface, solid, second, links)))
+        : rest;
+    }
+    return rest;
   }
 
-  const reached: readonly number[] = [...new Set(solids.map(({ link }) => link))];
-  const depths: readonly ((second: number, links: readonly Float64Array[]) => [number, number])[] = bounds.flatMap(({ read }) =>
-    solids.map((solid) => (second: number, links: readonly Float64Array[]): [number, number] => {
-      read(second, links, other);
-      const { normal, height } = readFlowSurface(other, links[body], solid.link);
-      return readDepths(solid, normal, height);
-    }));
-  return {
-    statement, during, links: reached, even: false, parts: null, inside: null,
-    doubts: reached.map((link) => solids.reduce((most, solid) => {
-      const stated: boolean = own[link].flow !== null && !solid.rod && (solid.rounds.length === 0 || own[link].flow?.round !== undefined);
-      return solid.link !== link || stated ? most : Math.max(most, solid.doubt);
-    }, 0)),
-    entry: bounded && depths.length > 0 ? (second, links): number => Math.min(...depths.map((read) => read(second, links)[0])) : null,
-    seconds: [size, law.surface].flatMap(listFrameSeconds),
-    signs: depths.flatMap((read) => [0, 1].map((end) => (second: number, links: readonly Float64Array[]): number => read(second, links)[end])),
-    act: (second, links, out): void => {
-      readCarrier(second, links, carrier);
-      const frames: Float64Array = links[body];
-      for (const link of reached) {
-        const { surfaces, push } = meet(second, links, link);
-        const sum: Float64Array = new Float64Array(6);
-        for (const solid of solids) {
-          if (solid.link !== link) continue;
-          const { share, volume, centre: [x, y, z] } = readSunk(solid, surfaces, bounded, width);
-          if (share > 0 && volume > 0) {
-            const place: [number, number, number] = readPoint(frames, FRAME * link, { x, y, z });
-            const weight: number = -density * volume;
-            addWrench(frames, link, place, pull(second, links, place).map((one) => weight * one), out);
-          }
-          pushSolid(solid, push, share, sum);
-        }
-        const at: number = FRAME * link;
-        for (let part: number = 0; part < 6; part += 3)
-          for (let row: number = 0; row < 3; ++row)
-            out[6 * link + part + row] += frames[at + 3 + 3 * row] * sum[part] + frames[at + 4 + 3 * row] * sum[part + 1] + frames[at + 5 + 3 * row] * sum[part + 2];
-      }
-    },
-    carry: (second, links, root, mass, driven, lost): void => {
-      readCarrier(second, links, carrier);
-      const frames: Float64Array = links[body];
-      for (const link of reached) {
-        const { surfaces, drift } = meet(second, links, link);
-        const at: number = FRAME * link;
-        for (const solid of solids) {
-          if (solid.link !== link) continue;
-          const { share, change }: IFlowSunk = readSunk(solid, surfaces, bounded, width);
-          if (share <= 0) continue;
-          const [x, y, z] = solid.centre;
-          const place: [number, number, number] = readPoint(frames, at, { x, y, z });
-          const lever: [number, number, number] = [place[0] - root[0], place[1] - root[1], place[2] - root[2]];
-          const [lx, ly, lz]: [number, number, number] = [place[0] - frames[at], place[1] - frames[at + 1], place[2] - frames[at + 2]];
-          const axes: Float64Array = new Float64Array(9);
-          for (let row: number = 0; row < 3; ++row)
-            for (let axis: number = 0; axis < 3; ++axis)
-              axes[3 * row + axis] = frames[at + 3 + 3 * row] * solid.axes[axis] + frames[at + 4 + 3 * row] * solid.axes[3 + axis] + frames[at + 5 + 3 * row] * solid.axes[6 + axis];
-          const [wx, wy, wz]: [number, number, number] = [frames[at + 15], frames[at + 16], frames[at + 17]];
-          const speed: [number, number, number] = [
-            frames[at + 12] + wy * lz - wz * ly, frames[at + 13] + wz * lx - wx * lz, frames[at + 14] + wx * ly - wy * lx,
+  /** The speed of the fluid at a place, over that of the frame or the wave that takes it along. */
+  function stream(
+    second: number,
+    place: readonly number[],
+  ): [number, number, number] {
+    const taken: Float64Array = carrier.slice();
+    own.wave?.(second, place, taken);
+    const speed: [number, number, number] = readSpeed(taken, place);
+    if (length === 0) return speed;
+    const [dx, dy, dz]: readonly number[] = [0, 1, 2].map(
+      (axis) => place[axis] - carrier[axis],
+    );
+    const [ex, ey, ez] = turnVector(carrier, flow, 1 / length);
+    const share: number = readSize(size, second) *
+      (vary?.(
+        dx * ex + dy * ey + dz * ez,
+        dx * carrier[4] + dy * carrier[7] + dz * carrier[10],
+        second,
+      ) ??
+      1);
+    return [
+      speed[0] + share * length * ex,
+      speed[1] + share * length * ey,
+      speed[2] + share * length * ez,
+    ];
+  }
+
+  const reached: readonly number[] = [
+    ...new Set(solids.map(({ link }) => link)),
+  ];
+  const surfaces: readonly IFluidSurface[] = bounded
+    ? [own]
+    : rivals.flatMap(({ bounded: ends, surface }) => (ends ? [surface] : []));
+  /** The least height of each solid above each surface and the greatest one. */
+  const depths = surfaces.flatMap((surface) =>
+    solids.map(
+      (solid) =>
+        (
+          second: number,
+          links: readonly Float64Array[],
+        ): readonly [number, number] => {
+          const points: readonly IFlowPoint[] = lies(
+            surface,
+            solid,
+            second,
+            links,
+          );
+          return [
+            Math.min(...points.map(({ height, span }) => height - span)),
+            Math.max(...points.map(({ height, span }) => height + span)),
           ];
-          const stream: [number, number, number] = drift(x, y, z);
-          const follows: readonly number[] = solid.ellipsoid.follows.map((one) => density * share * one);
-          const turns: readonly number[] = solid.ellipsoid.turns.map((one) => density * share * one);
-          const [ux, uy, uz]: [number, number, number] = [root[15], root[16], root[17]];
-          if (mass || driven) addCarried(lever, axes, follows, turns, [
-            speed[0] - root[12] - (uy * lever[2] - uz * lever[1]) - stream[0],
-            speed[1] - root[13] - (uz * lever[0] - ux * lever[2]) - stream[1],
-            speed[2] - root[14] - (ux * lever[1] - uy * lever[0]) - stream[2],
-          ], [wx - ux - carrier[15], wy - uy - carrier[16], wz - uz - carrier[17]], mass, driven);
-          if (!lost) continue;
-          const carried: Float64Array = new Float64Array(6);
-          addCarried(lever, axes, follows, turns, [speed[0] - stream[0], speed[1] - stream[1], speed[2] - stream[2]],
-            [wx - carrier[15], wy - carrier[16], wz - carrier[17]], null, carried);
-          // What a fluid carries along with its own stream wanders past the fixed place
-          // about which a momentum counts.
-          lost[3] += stream[1] * carried[2] - stream[2] * carried[1];
-          lost[4] += stream[2] * carried[0] - stream[0] * carried[2];
-          lost[5] += stream[0] * carried[1] - stream[1] * carried[0];
-          // A fluid that is left behind keeps its momentum.
-          if (change < 0) for (let k: number = 0; k < 6; ++k) lost[k] += (change / share) * carried[k];
+        },
+    ),
+  );
+  return {
+    statement,
+    during,
+    links: reached,
+    even: false,
+    parts: null,
+    inside: null,
+    doubts: reached.map((link) =>
+      stated[link].flow?.drag === undefined ? 1 : 0,
+    ),
+    entry: bounded && depths.length > 0
+      ? (second, links): number =>
+          Math.min(...depths.map((read) => read(second, links)[0]))
+      : null,
+    seconds: [
+      ...[size, law.surface].flatMap(listFrameSeconds),
+      ...rivals.flatMap(({ during: { start, end } }) => [start, end]),
+    ],
+    signs: depths.flatMap((read) =>
+      [0, 1].map(
+        (end) =>
+          (second: number, links: readonly Float64Array[]): number =>
+            read(second, links)[end],
+      ),
+    ),
+    act: (second, links, out): void => {
+      const frames: Float64Array = links[body];
+      for (const solid of solids) {
+        const { link, centre, volume } = solid;
+        const rest: number = leave(solid, second, links);
+        if (rest === 0) continue;
+        own.read(second, links, carrier);
+        const frame: Float64Array = frames.subarray(
+          FRAME * link,
+          FRAME * (link + 1),
+        );
+        const middle: [number, number, number] = readPoint(frame, 0, centre);
+        const known: IAutoMovieRigFlow = stated[link].flow ?? {};
+        const points: readonly IFlowPoint[] = bounded
+          ? readFlowPoints(solid, frames, second, carrier, own, width)
+          : [];
+        const wet: number = bounded ? readShare(points) : 1;
+        if (wet === 0) continue;
+        const share: number = Math.min(rest, wet);
+
+        if (volume > 0 && !bounded) {
+          const weight: number = -density * volume * share;
+          addWrench(
+            frames,
+            link,
+            middle,
+            pull(second, links, middle).map((one) => weight * one),
+            out,
+          );
         }
+        for (const { place, share: part, span, surface } of points) {
+          const mass: number = ((share / wet) * part * density * volume) / 8;
+          if (mass === 0) continue;
+          const weight: readonly number[] = pull(second, links, place);
+          // A block that is in by the depth `d` swings with the root of `g / d`.
+          const depth: number = 4 * span * wet;
+          const brake: number = depth > 0
+            ? 8 *
+              wet *
+              (1 - wet) *
+              (known.settles ?? SETTLES) *
+              Math.sqrt(sizeOf(weight) / depth)
+            : 0;
+          const normal: readonly number[] = [
+            surface[4],
+            surface[7],
+            surface[10],
+          ];
+          const [solidSpeed, water]: readonly (readonly number[])[] = [
+            readSpeed(frame, place),
+            readSpeed(surface, place),
+          ];
+          const sinks: number = normal.reduce(
+            (sum, one, axis) => sum + one * (solidSpeed[axis] - water[axis]),
+            0,
+          );
+          addWrench(
+            frames,
+            link,
+            place,
+            weight.map(
+              (one, axis) => -mass * (one + brake * sinks * normal[axis]),
+            ),
+            out,
+          );
+        }
+        pushSolid(solid, known, share, second, frames, middle, out);
       }
     },
   };
+
+  /** Add the push of the stream on a solid, and the lift of its spin where that is stated. */
+  function pushSolid(
+    { link, axes, shown, volume }: IFlowSolid,
+    { drag, lift }: IAutoMovieRigFlow,
+    share: number,
+    second: number,
+    frames: Float64Array,
+    middle: [number, number, number],
+    out: Float64Array,
+  ): void {
+    const frame: Float64Array = frames.subarray(
+      FRAME * link,
+      FRAME * (link + 1),
+    );
+    const speed: readonly number[] = readSpeed(frame, middle);
+    const [ux, uy, uz]: readonly number[] = stream(second, middle).map(
+      (one, axis) => speed[axis] - one,
+    );
+    const [wx, wy, wz]: readonly number[] = [15, 16, 17].map(
+      (axis) => frame[axis] - carrier[axis],
+    );
+    const passes: number = sizeOf(
+      axes.map((axis, index) => {
+        const [x, y, z] = turnVector(frame, axis, shown[index]);
+        return x * ux + y * uy + z * uz;
+      }),
+    );
+    // Slow flow is that around the ball which shows as much on the mean.
+    const wide: number = 2 *
+      Math.sqrt((shown[0] + shown[1] + shown[2]) / (3 * Math.PI));
+    const force: number = -share *
+      (0.5 * density * (drag ?? DRAG) * passes +
+      3 * Math.PI * viscosity * wide);
+    const lifts: number = share * density * volume * (lift ?? 0);
+    const turn: number = -share *
+      Math.PI *
+      viscosity *
+      wide *
+      wide *
+      wide;
+    addWrench(
+      frames,
+      link,
+      middle,
+      [
+        force * ux + lifts * (wy * uz - wz * uy),
+        force * uy + lifts * (wz * ux - wx * uz),
+        force * uz + lifts * (wx * uy - wy * ux),
+      ],
+      out,
+    );
+    out[6 * link + 3] += turn * wx;
+    out[6 * link + 4] += turn * wy;
+    out[6 * link + 5] += turn * wz;
+  }
+}
+
+/** The share of a solid that lies below a surface. */
+function readShare(points: readonly IFlowPoint[]): number {
+  return points.reduce((sum, { share }) => sum + share, 0) / points.length;
+}
+
+function sizeOf([x, y, z]: readonly number[]): number {
+  return Math.sqrt(x * x + y * y + z * z);
 }

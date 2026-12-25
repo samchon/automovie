@@ -1,10 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
 import { touching } from "../contact-surfaces/touching";
+import { LONG_CANE_COLORS } from "./LONG_CANE_COLORS";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
-
-/** An authored length of the red foot, metres. */
-const FOOT: number = 0.25;
 
 /**
  * A long white cane: a straight rigid shaft swept ahead of a blind traveller's
@@ -17,9 +16,14 @@ export function createLongCaneArchetype(
   AutoMovieArchetypeLongCane.Affordance,
   AutoMovieArchetypeLongCane.Dimension
 > {
+  const colors = { ...LONG_CANE_COLORS, ...params.colors };
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured support component.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured support component.",
   } as const;
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
@@ -29,16 +33,22 @@ export function createLongCaneArchetype(
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const foot = { dimension: "foot" } as const;
   return {
-    type: "model", id: params.id ?? "longCane", location: params.location,
+    type: "model",
+    id: params.id ?? "longCane",
+    location: params.location,
     name: "long cane",
     draw: {
-      family: "longCane", units: LONG_CANE_UNITS, seed, fixed: { foot: FOOT, ...params },
+      family: "longCane",
+      units: LONG_CANE_UNITS,
+      seed,
+      fixed: { foot: FOOT, ...params },
       limits: {
         length: { ...span, source: "A cane has a length." },
         mass: { ...span, unit: "kg", source: "Weighed cane." },
         diameter: span,
         gripDiameter: { ...span, minimum: "diameter", open: undefined },
-        gripLength: span, foot: span,
+        gripLength: span,
+        foot: span,
       },
     },
     relations: [{ type: "apart", things: ["handle"], from: ["shaft"] }],
@@ -51,7 +61,7 @@ export function createLongCaneArchetype(
           from: { part: null },
           to: { part: null, offset: { y: foot } },
         },
-        color: "#c0262d",
+        color: colors.foot,
       },
       {
         id: "white",
@@ -61,7 +71,7 @@ export function createLongCaneArchetype(
           from: { part: "shaft", align: { y: "max" } },
           to: { part: "handle", align: { y: "min" } },
         },
-        color: "#f2f2f2",
+        color: colors.shaft,
       },
       {
         id: "handle",
@@ -70,7 +80,7 @@ export function createLongCaneArchetype(
           radius: { operator: "*", left: 0.5, right: gripDiameter },
           height: gripLength,
         },
-        color: "#202020",
+        color: colors.handle,
       },
     ],
     connections: [
@@ -82,22 +92,22 @@ export function createLongCaneArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
-        grip: "power",
         aperture: gripDiameter,
         length: gripLength,
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+
+/** An estimated length of the red foot, metres. */
+const FOOT: number = 0.25;

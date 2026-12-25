@@ -15,7 +15,6 @@ export type * from "./IAutoMovieRenderPass";
 export * from "./IAutoMovieRenderPixelPoint";
 export * from "./IAutoMovieRenderScenePassRenderer";
 export type * from "./IAutoMovieRenderSemanticMaskHandle";
-export * from "./IAutoMovieRenderViewerFrame";
 export * from "./IAutoMovieRenderViewerSnapshot";
 export * from "./IAutoMovieRenderViewerSnapshotOptions";
 export * from "./IAutoMovieRenderViewerSnapshotRenderer";

@@ -1,5 +1,6 @@
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 
 /** Add a bearing relief's first-order displacement to `(p, s, t)` in place. */
 export function applyReliefBearingDisplacement1(

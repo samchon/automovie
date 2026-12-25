@@ -28,28 +28,59 @@ export function keyClipPoses(
   sweep: (pose: IClipPose) => Float64Array,
   firm: readonly number[],
 ): IClipKeys {
-  const rates: readonly IClipPoseRate[] = frames.map((_, index) => measurePoseRate(frames, poses, index, clip.loop === "repeat"));
-  const channels = map.channels.map(({ to, error }) => ({ coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!, error }));
-  const measure = (from: number, to: number, at: number): { readonly distance: number; readonly angle: number; readonly channel: number } => {
+  const rates: readonly IClipPoseRate[] = frames.map((_, index) =>
+    measurePoseRate(frames, poses, index, clip.loop === "repeat"),
+  );
+  const channels = map.channels.map(({ to, error }) => ({
+    coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!,
+    error,
+  }));
+  const measure = (
+    from: number,
+    to: number,
+    at: number,
+  ): { readonly distance: number; readonly angle: number; readonly channel: number } => {
     const start: number = frames[from]!.time;
-    const pose: IClipPose = joinClipPoses(rig, poses[from]!, rates[from]!, poses[to]!, rates[to]!, frames[to]!.time - start, frames[at]!.time - start);
+    const pose: IClipPose = joinClipPoses(
+      rig,
+      poses[from]!,
+      rates[from]!,
+      poses[to]!,
+      rates[to]!,
+      frames[to]!.time - start,
+      frames[at]!.time - start,
+    );
     return {
       ...compareClipPoses(rig, sweep(pose), bodies[at]!),
-      channel: Math.max(0, ...channels.map(({ coordinate, error }) => Math.abs(pose.values[coordinate]! - poses[at]!.values[coordinate]!) / error)),
+      channel: Math.max(
+        0,
+        ...channels.map(({ coordinate, error }) => Math.abs(pose.values[coordinate]! - poses[at]!.values[coordinate]!) / error),
+      ),
     };
   };
+  // The last reading of a key goes to the next key that is kept, so it is the error between both.
+  const errors: Map<number, { readonly to: number; distance: number; angle: number }> = new Map();
   const kept: readonly number[] = reduceClipKeys(firm, (from, to, at) => {
     const { distance, angle, channel } = measure(from, to, at);
-    return Math.max(distance / tolerance.distance, angle / tolerance.angle, channel);
+    const known = errors.get(from);
+    if (known?.to === to) {
+      known.distance = Math.max(known.distance, distance);
+      known.angle = Math.max(known.angle, angle);
+    } else errors.set(from, { to, distance, angle });
+    return Math.max(
+      distance / tolerance.distance,
+      angle / tolerance.angle,
+      channel,
+    );
   });
   let distance: number = 0;
   let angle: number = 0;
   kept.slice(1).forEach((to, index) => {
-    for (let at: number = kept[index]! + 1; at < to; ++at) {
-      const error: ReturnType<typeof measure> = measure(kept[index]!, to, at);
-      distance = Math.max(distance, error.distance);
-      angle = Math.max(angle, error.angle);
-    }
+    const known = errors.get(kept[index]!);
+    // Two keys without a sample between them were not read.
+    if (known?.to !== to) return;
+    distance = Math.max(distance, known.distance);
+    angle = Math.max(angle, known.angle);
   });
   return { kept, poses, rates, distance, angle };
 }

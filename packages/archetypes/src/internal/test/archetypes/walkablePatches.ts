@@ -3,7 +3,7 @@ import type {
   IAutoMovieEnvironmentWalkable,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { environmentCompiler } from "./environmentCompiler";
 
 /** Inspect the declared walkable surfaces before adding a body's clearance. */

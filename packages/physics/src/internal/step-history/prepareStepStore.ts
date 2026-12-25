@@ -12,6 +12,8 @@ import { resolveStepStride } from "./resolveStepStride";
  * `mj_setState`, l.213-255), a kept state is the complete integration state, so
  * continuing from it repeats the operations of a replay from step zero.
  *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the complete state of
+ * an integration
  * @param subject Names the simulation in a refusal.
  * @param steps The interval's last step unless `history` declares one.
  * @param stateBytes The bytes of one saved state.

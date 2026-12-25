@@ -5,7 +5,11 @@ import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
 
 /** Make the forest that stands after an accepted edit. */
-export function indexForest(previous: IForest, roots: ReadonlyMap<string, IRoot>, stamp: number): IForest {
+export function indexForest(
+  previous: IForest,
+  roots: ReadonlyMap<string, IRoot>,
+  stamp: number,
+): IForest {
   const groups: Map<string, Map<string, IMember>> = new Map();
   let bytes: number = 0;
   function append(member: IMember): void {
@@ -25,7 +29,13 @@ export function indexForest(previous: IForest, roots: ReadonlyMap<string, IRoot>
   const collections: Map<string, ICollection> = new Map();
   for (const [key, members] of groups) collections.set(key, { members });
   return {
-    kinds: previous.kinds, stamp, revision: previous.revision + 1, roots, collections, bytes,
-    overlays: new Map(), used: 0,
+    kinds: previous.kinds,
+    stamp,
+    revision: previous.revision + 1,
+    roots,
+    collections,
+    bytes,
+    overlays: new Map(),
+    used: 0,
   };
 }

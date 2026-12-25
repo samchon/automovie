@@ -38,7 +38,28 @@ describe("What follows what", (): void => {
     assert.deepEqual(leadersOf(sum, 1), [0, 3]);
     assert.deepEqual(followersOf({ ...sum, most: 9 }), []);
     assert.equal(followerOf(rig, table, 0, [0, 0, 0, 0, 0]), null);
-    assert.deepEqual(leadersOf({ type: "latch", locked: 0, by: 1, least: 0, most: 1 }, 0), []);
+  });
+
+  test("a coordinate that a sum reads through a table or as a factor leads it alone", (): void => {
+    const cross: RigCoupling = { ...sum, factors: Float64Array.of(1, 1, 1), tables: [{ rows: Float64Array.of(0, 1, 180, -1), repeats: false }, null, null], times: Int32Array.of(4, -1, -1) };
+    assert.deepEqual(followersOf(cross), [1, 3]);
+    assert.deepEqual(leadersOf(cross, 3), [0, 1, 4]);
+    // At 45 the table gives 0.5, and the fourth coordinate takes it six times.
+    const { value, slopes } = follow(cross, 3, [45, 2, 0, 0, 6]);
+    near(value, 8 - 2 - 3);
+    near(slopes.find(({ leader }) => leader === 0)!.growing, 6 / 90);
+    near(slopes.find(({ leader }) => leader === 4)!.growing, -0.5);
+  });
+
+  test("a table that repeats adds its gain with every round, both ways", (): void => {
+    const belt: RigCoupling = { type: "table", leader: 0, follower: 3, rows: Float64Array.of(0, 0, 90, 0, 360, 0.4), repeats: true };
+    for (const round of [-3, 0, 5]) {
+      near(follow(belt, 3, [45 + 360 * round, 0, 0, 0, 0]).value, 0.4 * round);
+      near(follow(belt, 3, [225 + 360 * round, 0, 0, 0, 0]).value, 0.4 * round + 0.2);
+      const seam: IRigFollow.ISlope = follow(belt, 3, [360 * round, 0, 0, 0, 0]).slopes[0]!;
+      near(seam.falling, 0.4 / 270);
+      assert.equal(seam.growing, 0);
+    }
   });
 
   test("a sum with one value is met by whichever term follows", (): void => {
@@ -136,6 +157,25 @@ describe("What a follower can be over a box", (): void => {
     near(leaders[0]!.way, 4 * (most - least));
     near(most, 0);
     assert.equal(bound(rod, [30, 0, 0, 0, 0], [30, 0, 0, 0, 0]).leaders[0]!.way, 0);
+  });
+
+  test("a table that repeats is bounded over many rounds, and has no end where its leader has none", (): void => {
+    const cam: RigCoupling = { type: "table", leader: 0, follower: 3, rows: Float64Array.of(0, 0, 180, 2, 360, 0), repeats: true };
+    const { least, most, leaders } = bound(cam, [90, 0, 0, 0, 0], [810, 0, 0, 0, 0]);
+    assert.deepEqual([least, most], [0, 2]);
+    near(leaders[0]!.way, 8);
+    const [from, to]: readonly [number[], number[]] = [[-Infinity, 0, 0, 0, 0], [Infinity, 0, 0, 0, 0]];
+    assert.deepEqual([bound(cam, from, to).least, bound(cam, from, to).most], [0, 2]);
+    const belt: RigCoupling = { ...cam, rows: Float64Array.of(0, 0, 180, -1, 360, 4) };
+    assert.deepEqual([bound(belt, [0, 0, 0, 0, 0], to).least, bound(belt, [0, 0, 0, 0, 0], to).most], [-1, Infinity]);
+    assert.deepEqual([bound(belt, from, [0, 0, 0, 0, 0]).least, bound(belt, from, [0, 0, 0, 0, 0]).most], [-Infinity, 0]);
+  });
+
+  test("a product of two coordinates stays within its bounds", (): void => {
+    const cross: RigCoupling = { ...sum, factors: Float64Array.of(1, 1, 1), times: Int32Array.of(4, -1, -1) };
+    const { least, most } = bound(cross, [-2, 0, 0, 0, -3], [5, 0, 0, 0, 1]);
+    // The product goes from -15 to 6, and it is taken from 8.
+    assert.deepEqual([least, most], [2, 23]);
   });
 
   test("a term without a share leaves the bounds finite where its coordinate has no end", (): void => {

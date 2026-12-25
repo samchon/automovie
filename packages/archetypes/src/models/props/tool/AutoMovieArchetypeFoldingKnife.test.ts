@@ -8,22 +8,15 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
 
-const location = {
-  file: "src/models/props/tool/AutoMovieArchetypeFoldingKnife.test.ts",
-  line: 14,
-  column: 18,
-} as const;
-
 /** The handle's parts, and a long narrow knife of an author's own sizes. */
 const HANDLE = ["scaleLeft", "scaleRight", "spacer"] as const;
 const OWN: AutoMovieArchetypeFoldingKnife.IParams = {
-  location,
   blade: 0.095,
   handle: 0.12,
   width: 0.026,
@@ -46,7 +39,7 @@ function near(
   );
 }
 
-function knife(params: AutoMovieArchetypeFoldingKnife.IParams = { location }) {
+function knife(params: AutoMovieArchetypeFoldingKnife.IParams = {}) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(AutoMovieArchetypeFoldingKnife.create(params)),
   );
@@ -113,7 +106,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
       { x: 1, y: 0, z: 0 },
       "the hinge axis",
     );
-    assert.equal(affordance("point").rides, "blade");
+    assert.equal(affordance("tip").rides, "blade");
     assert.equal(affordance("stud").rides, "blade");
   });
 
@@ -123,7 +116,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     const open = requireArchetypeFixture(
       reader.read({ type: "pose", state: openState }),
     );
-    const point = open.affordances.find(({ id }) => id === "point")!;
+    const point = open.affordances.find(({ id }) => id === "tip")!;
     near(
       point.frame.translation,
       { x: 0, y: 0, z: pivot + blade },
@@ -136,12 +129,21 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     );
   });
 
+  test("locks the open blade until the lock is released", (): void => {
+    const lock = AutoMovieArchetypeFoldingKnife.create({}).rig?.couplings?.[0];
+    assert.ok(lock?.type === "sum");
+    assert.deepEqual(lock.range, { least: 180, most: 180 });
+    assert.deepEqual(lock.while, [
+      { coordinate: { of: "blade" }, range: { least: 180, most: 180 } },
+      { coordinate: { of: "lockRelease" }, range: { least: 0, most: 0 } },
+    ]);
+  });
+
   test("grips the handle's whole length from its underside at its middle", (): void => {
     const { reader, affordance, handle } = knife();
     const grip = affordance("grip");
     const below = archetypeExtent(reader, "y", HANDLE).low;
     near(grip.frame.translation, { x: 0, y: below, z: handle / 2 }, "the grip");
-    assert.equal(grip.grip, "power");
     assert.ok(
       grip.length !== undefined && Math.abs(grip.length - handle) <= 1e-12,
       "the handle's whole length",
@@ -158,9 +160,9 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   });
 
   test("keeps the folded blade and its stud inside an open slot and grinds the edge", (): void => {
-    for (const params of [{ location }, OWN]) {
+    for (const params of [{}, OWN]) {
       const { built, reader, blade, pivot } = knife(params);
-      const { width, thickness, bladeThickness, stud, studRadius } = built.dimensions;
+      const { width, thickness, bladeWidth, bladeThickness, stud, studRadius } = built.dimensions;
       const across = archetypeExtent(reader, "x", ["blade"]);
       const left = archetypeExtent(reader, "x", ["scaleLeft"]);
       const right = archetypeExtent(reader, "x", ["scaleRight"]);
@@ -186,7 +188,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
           reader.read({ type: "pose", state: { blade: [degrees] } }),
         );
         const at = pose.affordances.find(({ id }) => id === "stud")!.frame.translation;
-        const half: number = 0.35 * width!;
+        const half: number = 0.5 * bladeWidth!;
         near(
           at,
           {

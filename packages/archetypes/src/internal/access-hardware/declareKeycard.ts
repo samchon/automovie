@@ -10,12 +10,11 @@ import { touching } from "../contact-surfaces/touching";
 import { cardPart } from "../device-parts/cardPart";
 import { placeAt } from "../device-parts/placeAt";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A rigid card lying flat, its long side along `+X`. */
 export function declareKeycard(
   params: AutoMovieArchetypeAccessHardware.IParams,
   build: AutoMovieArchetypeAccessHardware.IBuild,
+  colors: typeof AutoMovieArchetypeAccessHardware.COLORS,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -31,14 +30,22 @@ export function declareKeycard(
     name: "keycard",
     draw,
     stands: true,
-    parts: [cardPart("card", cardWidth, cardHeight, cardThickness, build.cardColor)],
+    parts: [
+      cardPart(
+        "card",
+        cardWidth,
+        cardHeight,
+        cardThickness,
+        build.cardCorner,
+        colors.card,
+      ),
+    ],
     connections: [
       placeAt("card", { y: scaled(0.5, cardThickness) }, undefined, { x: 90 }),
     ],
     sites: touching([
       {
         id: "pinch",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "card",
@@ -46,19 +53,16 @@ export function declareKeycard(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: cardThickness,
-        length: scaled(0.8, cardHeight),
+        length: scaled(build.cardPinch, cardHeight),
       },
       {
         id: "tapFace",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "card",
           align: { z: "min" },
           axes: "model",
-          offset: { x: scaled(0.2, cardWidth) },
+          offset: { x: scaled(build.cardTap, cardWidth) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: scaled(0.5, cardWidth),
@@ -68,3 +72,5 @@ export function declareKeycard(
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

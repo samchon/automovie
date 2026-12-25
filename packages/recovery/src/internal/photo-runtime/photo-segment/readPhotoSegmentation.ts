@@ -21,7 +21,9 @@ export function readPhotoSegmentation(
   instances: readonly IPhotoEngineInstance[],
 ): IPhotoSegmentation {
   const masks: IPhotoEngineMask[] = instances.flatMap(
-    ({ mask }: IPhotoEngineInstance): IPhotoEngineMask[] => (mask === null ? [] : [mask]),
+    ({ mask }: IPhotoEngineInstance): IPhotoEngineMask[] => (mask === null
+      ? []
+      : [mask]),
   );
   if (masks.length !== classes.length || instances.length !== classes.length)
     throw new Error(`The segmenter answers with ${masks.length} masks for ${classes.length} classes`);
@@ -50,12 +52,16 @@ export function readPhotoSegmentation(
     width,
     height,
     labels,
-    classes: classes.map((name: string, index: number): IPhotoSegmentation["classes"][number] => ({
-      name,
-      reading: readPhotoMask(
-        image,
-        Uint8Array.from(labels, (label: number): number => (label === index ? 1 : 0)),
-      ),
-    })),
+    classes: classes.map(
+      (name: string, index: number): IPhotoSegmentation["classes"][number] => ({
+        name,
+        reading: readPhotoMask(
+          image,
+          Uint8Array.from(labels, (label: number): number => (label === index
+            ? 1
+            : 0)),
+        ).value,
+      }),
+    ),
   };
 }

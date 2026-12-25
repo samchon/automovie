@@ -47,8 +47,21 @@ test("a play lists what its staging has happen while it is seen, beside the even
   assert.equal(listed.value[1]!.staged, motion.events[1]);
 });
 
+test("each act of a staging is listed where it begins and where it ends", (): void => {
+  const act: NonNullable<IAutoMovieStagedMotion["groups"]>[number] = {
+    statement: { path: ["act"], passes: [2] }, interval: { start: 1.5, end: 2.5 },
+  };
+  const early: typeof act = { statement: { path: ["early"], passes: [] }, interval: { start: 0, end: 2 } };
+  const listed: ReturnType<typeof playEvents> = list({ ...postMotion(ORIGIN, ORIGIN), events: [], groups: [early, act] }, [{ id: "bang" }]);
+  assert.ok(listed.success);
+  assert.deepEqual(listed.value.map(({ id, filmSecond }) => [id, filmSecond]), [
+    ["bang", 2], ["early@end", 2], ["act#2@begin", 1.5], ["act#2@end", 2.5],
+  ]);
+  assert.deepEqual(listed.value.map(isDeclaredEvent), [true, false, false, false]);
+});
+
 test("an event whose fact does not hold stays listed, and the fact is told where the shot declares it", (): void => {
-  const arm = { kind: "joint-angle", actor: "post", bone: "arm", axis: "turn", operator: "==", tolerance: 1 };
+  const arm = { kind: "coordinate", body: "post", of: "arm", operator: "==", tolerance: 1 };
   // The arm rests at 30 degrees. The first event of the shot is outside the range, so the range does not have it.
   const listed: ReturnType<typeof playEvents> = list(postMotion(ORIGIN, ORIGIN),
     [{ id: "early" }, { id: "bang", predicates: [{ ...arm, value: 30 }, { ...arm, value: 45 }] }]);

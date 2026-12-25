@@ -1,15 +1,14 @@
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
-
-const GRILLE: string = "#a7abb0";
+type Dimension = AutoMovieArchetypeKendoMen.Dimension;
 
 const HANDS = [
   { name: "Left", side: 1 },
@@ -23,8 +22,9 @@ const HANDS = [
  * lowest bar and swings about its own rear edge.
  */
 export function declareKendoMen(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoMen.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoMen.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoMen, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -43,9 +43,9 @@ export function declareKendoMen(
   const front = difference(scaled(0.5, depth), bar);
   const beside = difference(scaled(0.5, width), bar);
   const step = scaled(1 / bars, grilleHeight);
-  const padded = kendoPad(params);
+  const padded = kendoPad(params, colors.pad);
   const metal = {
-    color: GRILLE,
+    color: colors.grille,
     density: params.densities?.grille ?? KENDO_ARMOUR_DENSITIES.grille,
   };
   return {
@@ -62,8 +62,6 @@ export function declareKendoMen(
           },
           wall: pad,
           latitude: { from: 0, to: 90 },
-          latitudes: 6,
-          longitudes: 24,
         },
       },
       {
@@ -78,7 +76,6 @@ export function declareKendoMen(
               radii: { x: beside, y: difference(front, middle) },
               from: 0,
               to: 180,
-              segments: 16,
             },
           ],
         },
@@ -218,7 +215,6 @@ export function declareKendoMen(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "shell",
           align: { y: "max" },
@@ -228,14 +224,10 @@ export function declareKendoMen(
       },
       {
         id: "men",
-        kind: "surface",
-        direction: "normal",
         at: { part: "shell", align: { y: "max" } },
       },
       {
         id: "tsuki",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "throatFlap",
           align: { z: "max" },

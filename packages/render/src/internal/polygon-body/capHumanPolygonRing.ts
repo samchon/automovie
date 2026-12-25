@@ -1,4 +1,5 @@
 import { AutoMovieGeometryLoftTopology } from "@automovie/geometry";
+
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 
 /**

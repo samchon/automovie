@@ -1,4 +1,7 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieStagingRelation } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagingRelation,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
@@ -31,22 +34,33 @@ export function touchFaults(
   const statement = staging.statements[number]!.statement as AutoMovieResolvedNumbers<IAutoMovieStagingRelation>;
   const tolerance: number | undefined = statement[edge]?.speedTolerance;
   const open = (missing: string): IFaults => ({ faults: [], missing });
-  if (tolerance === undefined) return open("The greatest error of the speed with which two frames meet or part is not stated.");
-  if (second === seconds[edge === "begin" ? 0 : 1]) return open("Outside of the staging nothing moves that could meet or part.");
-  const look: IStatementLook = { number, wanted: null, bounds: new Map(), rolled: followRound(props, number) };
+  if (tolerance === undefined)
+    return open("The greatest error of the speed with which two frames meet or part is not stated.");
+  if (second === seconds[edge === "begin" ? 0 : 1])
+    return open("Outside of the staging nothing moves that could meet or part.");
+  const look: IStatementLook = {
+    number,
+    wanted: null,
+    bounds: new Map(),
+    rolled: followRound(props, number),
+  };
   return searchFaults({
-    seconds: [second],
-    shortest: 0,
+    parts: [{ start: second, end: second, still: true }],
     side: edge === "begin" ? "left" : "right",
     read: (when, side): ISampled | string => {
       const seen: ISampled | string = sampleStatement(props, look, when, side);
       if (typeof seen === "string") return seen;
-      const row: ISampledRow | undefined = seen.rows.find(({ part }): boolean => part === "y");
-      if (row === undefined) return "The frames may lie apart along the normal, so no speed along it is read.";
-      if (row.change === null) return "How fast the two frames meet or part is not known.";
+      const row: ISampledRow | undefined = seen.rows.find(
+        ({ part }): boolean => part === "y",
+      );
+      if (row === undefined)
+        return "The frames may lie apart along the normal, so no speed along it is read.";
+      if (row.change === null)
+        return "How fast the two frames meet or part is not known.";
       const asked: number = edge === "begin" ? -speed : speed;
-      return weighRows(when, [sizeRow(`${edge}.speed`, "m/s", row.change, [asked, asked], tolerance)]);
+      return weighRows(when, [
+        sizeRow(`${edge}.speed`, "m/s", row.change, [asked, asked], tolerance),
+      ]);
     },
-    enclose: (): string => "The speed of a touch belongs to one second.",
   });
 }

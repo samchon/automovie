@@ -19,8 +19,9 @@ export interface IAutoMovieFontGlyph {
 
   /**
    * Closed contours in font order, each a nonempty chain of quadratic segments;
-   * empty for a glyph with no outline, such as a space. Consumers group outer
-   * rings and holes by containment, not winding.
+   * empty for a glyph with no outline, such as a space. The ink is every place
+   * that they wind around, so contours may cross and a hole runs against the
+   * contour around it.
    */
   contours: IAutoMovieFontSegment[][];
 }

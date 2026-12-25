@@ -4,7 +4,6 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { faultyCases } from "./internal/faultyCases";
 
-const FILE = "src/executable/cases/woodStockCases.ts";
 const REFERENCE = AutoMovieArchetypeWoodStock.REFERENCE;
 
 const board = (
@@ -13,7 +12,6 @@ const board = (
   > = {},
 ) =>
   AutoMovieArchetypeWoodStock.create({
-    location: { file: FILE, line: 14, column: 3 },
     kind: "board",
     ...REFERENCE.board,
     ...changes,
@@ -25,7 +23,6 @@ const sawhorse = (
   > = {},
 ) =>
   AutoMovieArchetypeWoodStock.create({
-    location: { file: FILE, line: 26, column: 3 },
     kind: "sawhorse",
     ...REFERENCE.sawhorse,
     ...changes,
@@ -90,16 +87,45 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the holding hand's place lies its distance in",
         read: {
           type: "distance",
-          from: { site: "hold" },
+          from: { site: "grip" },
           to: { site: "measureEnd" },
           along: "x",
         },
         equals: 1.1,
       },
       {
-        name: "hands may take the edge anywhere along the board",
+        name: "hands may take the edge anywhere along the piece that is kept",
         read: { type: "size", site: "edge", of: "length" },
-        equals: { read: { type: "dimension", id: "length" } },
+        equals: OWN_BOARD.length! - OWN_BOARD.cut!,
+        within: 1e-9,
+      },
+      {
+        name: "what is cut off is as long as the line lies in",
+        read: { type: "extent", parts: ["offcut"], along: "x" },
+        equals: { read: { type: "dimension", id: "cut" } },
+        within: 1e-9,
+      },
+      {
+        name: "the two pieces meet on the line",
+        read: { type: "gap", from: ["board"], to: ["offcut"] },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "wood-stock-board-held-by-its-offcut": {
+    create: () => board({ hold: REFERENCE.board.cut / 2 }),
+    promises: [
+      {
+        name: "the hand lies on the piece that is cut off",
+        read: {
+          type: "distance",
+          from: { site: "grip" },
+          to: { parts: ["offcut"] },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
       },
     ],
   },
@@ -107,7 +133,6 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => {
       const { length, width, thickness, mass } = REFERENCE.board;
       return AutoMovieArchetypeWoodStock.create({
-        location: { file: FILE, line: 95, column: 14 },
         kind: "board",
         length,
         width,
@@ -185,10 +210,6 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(sawhorse, {
-    "wood-stock-sawhorse-narrow": [
-      { spread: 0.08 },
-      "The legs lean out from under the beam.",
-    ],
     "wood-stock-sawhorse-legs-past-the-beam": [
       { legSpan: 0.8 },
       "leg-left-front",

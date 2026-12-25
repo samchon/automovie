@@ -59,7 +59,24 @@ export namespace IWindBuild {
     lip: { at: number; width: number; height: number; hole: number; depth: number };
 
     /** Each key's middle, as a share of the length from the flute's middle. */
-    keys: Hands & { readonly rightLittleKey: number };
+    keys: Hands &
+      Readonly<
+        Record<
+          | "leftLittleKey1"
+          | "rightTrillKey1"
+          | "rightTrillKey2"
+          | "rightLittleKey1"
+          | "rightLittleKey2"
+          | "rightLittleKey3",
+          number
+        >
+      >;
+
+    /**
+     * The left thumb's key on the player's side: its middle and both ends of its
+     * rod as shares of the length, and its width as a share of the other keys'.
+     */
+    thumb: { at: number; width: number; rod: readonly [number, number] };
 
     /** How a key hangs. */
     key: IKey;
@@ -78,12 +95,6 @@ export namespace IWindBuild {
      * axis, as shares of the tube's diameter.
      */
     posts: { over: number; up: number; beside: number };
-
-    tubeColor: string;
-    keyColor: string;
-
-    /** The dark of the blowing hole. */
-    holeColor: string;
   }
 
   /** A saxophone. */
@@ -121,6 +132,34 @@ export namespace IWindBuild {
     /** Each key's middle, as a share of the body's length from below. */
     keys: Hands;
 
+    /** The middles of the keys round the body's sides and back, likewise. */
+    sideKeys: Readonly<
+      Record<
+        | "leftThumbKey"
+        | "leftPalmKey1"
+        | "leftPalmKey2"
+        | "leftPalmKey3"
+        | "rightSideKey1"
+        | "rightSideKey2"
+        | "rightSideKey3"
+        | "leftLittleKey1"
+        | "leftLittleKey2"
+        | "leftLittleKey3"
+        | "leftLittleKey4"
+        | "rightLittleKey1"
+        | "rightLittleKey2",
+        number
+      >
+    >;
+
+    /** The lower and the upper post of each such row's rod, likewise. */
+    sidePosts: Readonly<
+      Record<
+        "leftThumb" | "leftPalm" | "rightSide" | "leftLittle" | "rightLittle",
+        readonly [number, number]
+      >
+    >;
+
     /** How a key hangs. */
     key: IKey;
 
@@ -130,13 +169,11 @@ export namespace IWindBuild {
      */
     pad: { thickness: number; depth: number; out: number; drop: number };
 
-    /** The posts of the keys' rod: their places by the body's length, their width by the key's. */
+    /**
+     * The posts of the keys' rod: their places by the body's length, the first below
+     * every key and the last above, and their width by the key's.
+     */
     posts: { at: readonly [number, number, number]; width: number };
-
-    bodyColor: string;
-    bellColor: string;
-    keyColor: string;
-    mouthpieceColor: string;
   }
 
   /** A trumpet. Shares are of the tube's diameter where nothing else is said. */
@@ -150,6 +187,9 @@ export namespace IWindBuild {
     /** The tuning slide's bend behind the bell's rim, as a share of the bell's length. */
     slide: number;
 
+    /** How far that bend draws out. */
+    draw: number;
+
     /** The rear bend behind the middle, as a share of the trumpet's length. */
     rear: number;
 
@@ -158,10 +198,14 @@ export namespace IWindBuild {
 
     /**
      * The mouthpiece: its length, its shank's width at the pipe and at its
-     * narrowest, the widths of the cup's back and rim, and the cup's opening.
+     * narrowest, the widths of the cup's back and rim, and the cup's opening. It is
+     * narrowest at `narrows` and its cup begins at `opens`, shares of its length
+     * from the pipe.
      */
     mouthpiece: {
       length: number;
+      narrows: number;
+      opens: number;
       shank: number;
       throat: number;
       back: number;
@@ -188,14 +232,5 @@ export namespace IWindBuild {
       stem: number;
       button: { width: number; height: number };
     };
-
-    /** The tubes, the casings and the caps. */
-    bodyColor: string;
-    bellColor: string;
-    mouthpieceColor: string;
-
-    /** The pistons and their stems. */
-    pistonColor: string;
-    buttonColor: string;
   }
 }

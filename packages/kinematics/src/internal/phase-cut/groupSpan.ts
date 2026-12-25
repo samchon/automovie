@@ -15,7 +15,9 @@ import type { IMomentGroups } from "./IMomentGroups";
  */
 export function groupSpan(
   { of, names }: IMomentGroups,
-  { from, to, cuts = new Int32Array(0) }: { readonly from: number; readonly to: number; readonly cuts?: Int32Array },
+  { from, to, cuts = new Int32Array(
+    0,
+  ) }: { readonly from: number; readonly to: number; readonly cuts?: Int32Array },
 ): IGroupSpan | null {
   const last: number = names.length - 1;
   if (from >= 0 && of[to] === BEFORE_BEGIN) return null;

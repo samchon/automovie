@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedSample } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedSample,
+} from "@automovie/interface";
 
 import type { IPlayback } from "./IPlayback";
 import { playMoment } from "./playMoment";
@@ -12,5 +15,10 @@ export function readStagedMotion(
   rated: boolean,
 ): IAutoMovieStagedSample {
   const played = playMoment(playback, second, side, rated);
-  return { second, side, relations: Int32Array.from(played.section.relations), bodies: sampleBodies(playback, played) };
+  return {
+    second,
+    side,
+    relations: Int32Array.from(played.section.relations),
+    bodies: sampleBodies(playback, played),
+  };
 }

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
 
 /**
- * A single-seat scenic car, metres. No maker's sheet of one was read; every figure
- * is authored, for one adult on rails 1.2 m apart.
+ * A single-seat scenic car, metres. No maker's sheet of one was read; every
+ * figure is an estimate, for one adult on rails 1.2 m apart.
  */
 export const COASTER_CAR_REFERENCE: Readonly<
   Record<AutoMovieArchetypeEnvironmentRide.CarDimension, number>

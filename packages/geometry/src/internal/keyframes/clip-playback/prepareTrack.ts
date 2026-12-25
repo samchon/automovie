@@ -24,6 +24,10 @@ import { prepareSlerpTrackSegments } from "./prepareSlerpTrackSegments";
  * interval coefficients after one interval lookup (e29dcb6, BSD-3-Clause,
  * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): reading a key by stride
+ * and offset
+ * @reference [SciPy](https://github.com/scipy/scipy): the flat coefficients of an
+ * interval
  * @see https://github.com/KhronosGroup/glTF/blob/f6925ecaa292418b810369de31949e898e81a467/specification/2.0/Specification.adoc#animations-interpolations
  */
 export function prepareTrack(

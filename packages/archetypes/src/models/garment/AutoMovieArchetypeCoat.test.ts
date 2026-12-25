@@ -54,10 +54,11 @@ const SITES: readonly string[] = [
   "collarBack", "collarLeft", "collarRight", "frontEdgeLeft", "frontEdgeRight",
   "hemCenterBack", "hemLeft", "hemRight", "leftCuffEdge", "leftSleeveOpening",
   "pocketLeft", "pocketRight", "rightCuffEdge", "rightSleeveOpening", "wear",
+  ...TORSO.stations.map((_, i) => `button${i}`),
 ];
 
 function cut(params: AutoMovieArchetypeCoat.IParams): ReturnType<typeof cutGarment> {
-  return cutGarment(AutoMovieArchetypeCoat.draft({ file: "src/models/garment/AutoMovieArchetypeCoat.test.ts", line: 55, column: 21 }, params));
+  return cutGarment(AutoMovieArchetypeCoat.draft(undefined, params));
 }
 
 function sites(params: AutoMovieArchetypeCoat.IParams): string[] {
@@ -76,7 +77,11 @@ describe("AutoMovieArchetypeCoat", (): void => {
   );
 
   it("gives a zipped front one pull", (): void => {
-    assert.equal(sites({ ...KINDS[3]!, zip: true }).filter((id) => id === "zipPull").length, 1);
+    const result = cut({ ...KINDS[3]!, zip: true });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.equal(result.value.sites.filter(({ id }) => id === "zipPull").length, 1);
+    // A slider in place of the buttons.
+    assert.deepEqual(result.value.solids!.map(({ id }) => id), ["zipPull"]);
   });
 
   it("turns every collar down along one line from front to front", (): void => {
@@ -119,8 +124,14 @@ describe("AutoMovieArchetypeCoat", (): void => {
     assert.deepEqual(sites(params), [...SITES, "lapelLeft", "lapelRight", "beltLeft", "beltRight"].sort());
     const result = cut(params);
     assert.ok(result.success);
-    const { closures, overlays, topology, pattern: { panels } } = result.value;
+    const { closures, topology, pattern: { panels } } = result.value;
+    const overlays = result.value.overlays.filter(({ id }) => id.endsWith(".loop"));
     assert.deepEqual(closures.map(({ id }) => id).filter((id) => id.startsWith("belt")), ["belt", "belt.lower"]);
+    const buckle = { shape: { type: "box", width: 0.05, height: 0.04, depth: 0.004 }, mass: 0.03 } as const;
+    const buckled = cut({ ...params, belt: { ...BELT, buckle } });
+    assert.ok(buckled.success, JSON.stringify(buckled));
+    const beltOf = ({ solids }: typeof result.value) => solids!.filter(({ id }) => id.startsWith("belt")).map(({ id, mass }) => [id, mass]);
+    assert.deepEqual([beltOf(result.value), beltOf(buckled.value)], [[], [["beltLeft", 0.03]]]);
     assert.deepEqual(overlays.map(({ id, panel, side }) => [id, panel, side]),
       [["left.loop", "left.back", "outer"], ["right.loop", "right.back", "outer"]]);
     for (const { points } of overlays) {
@@ -149,6 +160,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
       ["$.belt.width", { ...KINDS[0]!, belt: { ...BELT, width: 0 } }],
       ["$.belt.girth", { ...KINDS[0]!, belt: { ...BELT, girth: 0.3 } }],
       ["$.pocket.level", { ...KINDS[0]!, pocket: { ...TORSO.pocket, level: 0.1 } }],
+      ["$.pocket.level", { ...KINDS[0]!, pocket: { ...TORSO.pocket, level: TORSO.pocket.depth } }],
       ["$.pocket.centre", { ...KINDS[0]!, pocket: { ...TORSO.pocket, centre: 0.05 } }],
       ["$.pocket.depth", { ...KINDS[0]!, pocket: { ...TORSO.pocket, depth: 0 } }],
       ["$.stations", { ...KINDS[0]!, zip: true, stations: [] }],
@@ -158,5 +170,18 @@ describe("AutoMovieArchetypeCoat", (): void => {
       assert.ok(!result.success, path);
       assert.ok(result.errors.some((error) => error.path === path), JSON.stringify(result.errors));
     }
+  });
+
+  it("sews the belt's loops where the author states them", (): void => {
+    const loops = (loop?: number) => cut({ ...KINDS[2]!, belt: { ...BELT, loop } });
+    const [half, wide, past] = [loops(), loops(0.7), loops(0.99)];
+    assert.ok(half.success && wide.success, JSON.stringify([half, wide]));
+    const middle = ({ overlays }: typeof half.value): number => {
+      const { points } = overlays.find(({ id }) => id === "left.loop")!;
+      return points.reduce((sum, { x }) => sum + Math.abs(x), 0) / points.length;
+    };
+    assert.ok(Math.abs(middle(wide.value) / middle(half.value) - 0.7 / 0.5) < 1e-9);
+    assert.ok(!past.success);
+    assert.ok(past.errors.some(({ path }) => path === "$.belt.loop"), JSON.stringify(past.errors));
   });
 });

@@ -25,7 +25,8 @@ export function decideRecoveryCurveError<Cell extends IRecoveryErrorCell>(
   while (pending.length > 0) {
     const cell: Cell = pending.pop()!;
     sample = Math.max(sample, cell.sample);
-    if (cell.sample - cell.residual > toleranceMm) return { accepted: false, sample, bound, coarse: [] };
+    if (cell.sample - cell.residual > toleranceMm)
+      return { accepted: false, sample, bound, coarse: [] };
     if (cell.bound + cell.residual <= toleranceMm) {
       bound = Math.max(bound, cell.bound + cell.residual);
       continue;

@@ -1,10 +1,10 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /** Parts of a piece at which it is compared. One place alone would miss a wave that crosses the line there. */
 const READ: readonly number[] = [1 / 4, 1 / 2, 3 / 4];
-
-/** Reads some numbers at a second of a stretch, from its inner side at both ends. */
-type Reader = (stretch: IAutoMovieMotionInterval, second: number) => readonly number[] | null;
 
 /**
  * Write numbers that are known at each second as straight pieces.
@@ -30,12 +30,19 @@ export function drawStraight(
     const stretch: IAutoMovieMotionInterval = { start: cuts[index]!, end };
     const [opened, closed] = [read(stretch, stretch.start), read(stretch, end)];
     if (!opened || !closed) return null;
-    const open: { readonly from: number; readonly to: number; readonly first: readonly number[]; readonly last: readonly number[] }[] = [{ from: stretch.start, to: end, first: opened, last: closed }];
+    const open: { readonly from: number; readonly to: number; readonly first: readonly number[]; readonly last: readonly number[] }[] = [
+      { from: stretch.start, to: end, first: opened, last: closed },
+    ];
     for (let piece = open.pop(); piece; piece = open.pop()) {
       const { from, to, first, last } = piece;
-      const between = READ.map((part) => read(stretch, from + part * (to - from)));
+      const between = READ.map((part) =>
+        read(stretch, from + part * (to - from)),
+      );
       if (between.some((one) => !one)) return null;
-      const met: boolean = to - from <= shortest || between.every((one, place) =>
+      const met: boolean = to - from <= shortest || between.every((
+        one,
+        place,
+      ) =>
         Math.sqrt(one!.reduce((sum, value, number) => sum + (value - first[number]! - READ[place]! * (last[number]! - first[number]!)) ** 2, 0)) <= allowed);
       if (met) {
         times.push(to);
@@ -43,15 +50,42 @@ export function drawStraight(
         continue;
       }
       const middle: number = (from + to) / 2;
-      open.push({ from: middle, to, first: between[1]!, last }, { from, to: middle, first, last: between[1]! });
+      open.push(
+        { from: middle, to, first: between[1]!, last },
+        { from, to: middle, first, last: between[1]! },
+      );
     }
   }
   const start: readonly number[] = pieces[0]![0];
   const width: 1 | 3 = kind === "place" ? 3 : 1;
-  if (pieces.every((ends) => ends.slice(0, 2).every((one) => (one as readonly number[]).every((value, number) => value === start[number]))))
-    return { kind, width, times: Float64Array.of(cuts[0]!, cuts.at(-1)!), coefficients: Float64Array.from(start.flatMap((value) => [value, 0, 0, 0])) };
+  if (
+    pieces.every((ends) => ends.slice(0, 2).every((one) => (one as readonly number[]).every((
+    value,
+    number,
+  ) => value === start[number])))
+  )
+    return { kind, width, times: Float64Array.of(cuts[0]!, cuts.at(-1)!), coefficients: Float64Array.from(start.flatMap((
+      value,
+    ) => [value, 0, 0, 0])) };
   return {
-    kind, width, times: Float64Array.from(times),
-    coefficients: Float64Array.from(pieces.flatMap(([first, last, length]) => first.flatMap((value, number) => [value, (last[number]! - value) / length, 0, 0]))),
+    kind,
+    width,
+    times: Float64Array.from(times),
+    coefficients: Float64Array.from(
+      pieces.flatMap(([first, last, length]) =>
+        first.flatMap((value, number) => [
+          value,
+          (last[number]! - value) / length,
+          0,
+          0,
+        ]),
+      ),
+    ),
   };
 }
+
+/** Reads some numbers at a second of a stretch, from its inner side at both ends. */
+type Reader = (
+  stretch: IAutoMovieMotionInterval,
+  second: number,
+) => readonly number[] | null;

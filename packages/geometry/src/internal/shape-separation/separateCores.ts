@@ -14,6 +14,8 @@ import { separateRoundCores } from "./separateRoundCores";
  * as in Coal (`coal-library/coal@dfe836c3e2`, BSD-3-Clause,
  * `include/coal/narrowphase/narrowphase.h:440-834`).
  *
+ * @reference [Coal](https://github.com/coal-library/coal): the radii applied after the
+ * search of the cores
  * @param placedA Seven numbers a bone: the world place, then the quaternion.
  * @param atA First number of A's bone.
  * @param within Give up once the pair is proven at least this far apart.
@@ -35,8 +37,20 @@ export function separateCores(
   const round: boolean = a.disc !== null || b.disc !== null;
   const hullA: ISeparationCore = a.disc === null ? a : a.disc.outer;
   const hullB: ISeparationCore = b.disc === null ? b : b.disc.outer;
-  const margin: number = (a.disc === null ? 0 : a.disc.margin) + (b.disc === null ? 0 : b.disc.margin);
-  const slack: number = searchCores(hullA, placedA, atA, hullB, placedB, atB, within, work, out === null && !round, margin);
+  const margin: number = (a.disc === null ? 0 : a.disc.margin) +
+    (b.disc === null ? 0 : b.disc.margin);
+  const slack: number = searchCores(
+    hullA,
+    placedA,
+    atA,
+    hullB,
+    placedB,
+    atB,
+    within,
+    work,
+    out === null && !round,
+    margin,
+  );
   if (slack < 0) return false;
   const { found, shared, ways } = work;
   let several: boolean = false;
@@ -50,20 +64,48 @@ export function separateCores(
     // Two points or lines in each other can be parted along the normal and against it.
     several = a.faces.length === 0 && b.faces.length === 0;
     for (let i: number = 0; i < ways.length; i += 4)
-      if (ways[i]! >= found[3]! - level && ways[i + 1]! * found[0]! + ways[i + 2]! * found[1]! + ways[i + 3]! * found[2]! < SAME_DIRECTION) several = true;
+      if (
+        ways[i]! >= found[3]! - level &&
+        ways[i +
+        1]! * found[0]! + ways[i +
+        2]! * found[1]! + ways[i +
+        3]! * found[2]! < SAME_DIRECTION
+      )
+        several = true;
   }
   shared[0] = 0;
   shared[1] = 1;
-  if (round || (a.count > 1 && b.count > 1)) centreSharedFeature(a, b, work, round ? level : slack, !round);
+  if (round || (a.count > 1 &&
+    b.count > 1))
+    centreSharedFeature(a, b, work, round ? level : slack, !round);
   const distance: number = found[3]! - a.radius - b.radius;
   // The conjugate of A's attitude.
-  const ax: number = -placedA[atA + 3]!, ay: number = -placedA[atA + 4]!, az: number = -placedA[atA + 5]!, aw: number = placedA[atA + 6]!;
+  const ax: number = -placedA[atA +
+    3]!, ay: number = -placedA[atA +
+    4]!, az: number = -placedA[atA +
+    5]!, aw: number = placedA[atA +
+    6]!;
 
   // Back to the world, on the surfaces.
   const nx: number = found[0]!, ny: number = found[1]!, nz: number = found[2]!;
-  const ix: number = found[4]! + a.radius * nx, iy: number = found[5]! + a.radius * ny, iz: number = found[6]! + a.radius * nz;
-  const jx: number = -2 * (ay * iz - az * iy), jy: number = -2 * (az * ix - ax * iz), jz: number = -2 * (ax * iy - ay * ix);
-  const kx: number = -2 * (ay * nz - az * ny), ky: number = -2 * (az * nx - ax * nz), kz: number = -2 * (ax * ny - ay * nx);
+  const ix: number = found[4]! +
+    a.radius * nx, iy: number = found[5]! +
+    a.radius * ny, iz: number = found[6]! +
+    a.radius * nz;
+  const jx: number = -2 *
+    (ay * iz -
+    az * iy), jy: number = -2 *
+    (az * ix -
+    ax * iz), jz: number = -2 *
+    (ax * iy -
+    ay * ix);
+  const kx: number = -2 *
+    (ay * nz -
+    az * ny), ky: number = -2 *
+    (az * nx -
+    ax * nz), kz: number = -2 *
+    (ax * ny -
+    ay * nx);
   const { normal, pointA, pointB } = out;
   out.distance = distance;
   normal.x = nx + aw * kx - (ay * kz - az * ky);

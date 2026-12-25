@@ -7,16 +7,14 @@ export interface IAutoMovieHumanEye {
   /**
    * Euclidean three-dimensional distance from endocanthion to exocanthion.
    *
-   * @minimum 10
-   * @maximum 50
+   * @exclusiveMinimum 0
    */
   palpebralFissureLength: number;
 
   /**
    * Upper to lower lid margin at the pupil, eye open at rest.
    *
-   * @minimum 3
-   * @maximum 20
+   * @exclusiveMinimum 0
    */
   palpebralFissureHeight: number;
 
@@ -25,8 +23,8 @@ export interface IAutoMovieHumanEye {
    * horizontal, seen from the front, degrees (negative: it falls). Absent: 6.4, read on
    * one woman.
    *
-   * @minimum -20
-   * @maximum 30
+   * @minimum -90
+   * @maximum 90
    */
   canthalTilt?: number;
 
@@ -35,7 +33,6 @@ export interface IAutoMovieHumanEye {
    * one woman.
    *
    * @minimum 0
-   * @maximum 15
    */
   creaseHeight?: number;
 
@@ -44,7 +41,6 @@ export interface IAutoMovieHumanEye {
    * and without the fold above it. Absent: 0.11, read on one woman.
    *
    * @minimum 0
-   * @maximum 5
    */
   creaseDepth?: number;
 }

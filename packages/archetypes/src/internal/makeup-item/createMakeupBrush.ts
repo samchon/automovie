@@ -2,30 +2,30 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
+import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
-
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
+import { makeupCoat } from "./makeupCoat";
 
 /**
  * A makeup brush lying along `+Z` on its butt and its bristles: handle, ferrule
  * and a dome of bristles, its axis rising toward the wider end.
  *
- * @todo Waits for a brush of the engine whose bristles bend sideways under a
- *   load, and for a stuff that passes from one thing to another. Then
- *   `bristles` bends on a cheek and carries the compact's powder there.
+ * With a stated `give` the channel `lean` bends the bristles to either side. With a
+ * stated `powder` the channel `powder` brings it on them, from none to all over.
  */
 export function createMakeupBrush(
   params: AutoMovieArchetypeMakeupItem.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, give, powder, build, colors, ...fixed } = params;
+  const { belly: thickest } = { ...MAKEUP_ITEM_BUILDS.makeupBrush, ...build };
+  const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -35,6 +35,28 @@ export function createMakeupBrush(
   const bristleRadius = scaled(0.5, quantity<Dimension>("bristleDiameter"));
   const buttRadius = scaled(0.5, quantity<Dimension>("buttDiameter"));
   const belly = quantity<Dimension>("bristleBelly");
+  const head = {
+    type: "loft",
+    outer: [
+      { y: 0, radius: ferruleRadius },
+      { y: belly, radius: bristleRadius },
+      { y: bristleLength, radius: scaled(0.5, quantity<Dimension>("bristleTip")) },
+    ],
+  } as const;
+  const coat =
+    powder === undefined
+      ? null
+      : makeupCoat({ channel: "powder", material: "powderCoat", color: powder });
+  const bend = bentByShare<Dimension>({
+    name: "lean",
+    part: "bristles",
+    about: { x: 1, y: 0, z: 0 },
+    sag: give,
+    length: bristleLength,
+    held: "first",
+    bothWays: true,
+    ...(coat === null ? {} : { coat: "powderCoat" }),
+  });
   return {
     type: "model",
     location,
@@ -61,56 +83,38 @@ export function createMakeupBrush(
                   bristleDiameter: "The bristle head is a positive diameter.",
                   mass: "The brush has a positive mass.",
                 }),
-                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                ...authoredLimits<Dimension>(MAKEUP_ITEM_UNITS, {
                   buttDiameter: "The butt is a positive diameter.",
                   bristleBelly: "The bristles widen before they close.",
                   bristleTip: "The bristles end in a round tip.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              // Estimates, which stand until the author states the sizes.
+              laws: {
                 buttDiameter: scaled(0.7, handleDiameter),
                 bristleBelly: scaled(0.6, bristleLength),
                 bristleTip: scaled(
                   0.3,
                   quantity<Dimension>("bristleDiameter"),
                 ),
-              }),
+              },
             },
             mascaraTube: {},
             mascaraWand: {},
           },
         },
       },
-      // Every row orders the widths or lengths along the one brush.
       constraints: [
         {
-          terms: { handleDiameter: 1, buttDiameter: -1 },
-          minimum: 0,
-          reason: "The handle narrows toward its butt.",
-        },
-        {
-          terms: { bristleLength: 1, bristleBelly: -1.05 },
+          terms: { bristleLength: 1, bristleBelly: -1 },
           minimum: 0,
           reason: "The bristles are widest before their tip.",
-        },
-        {
-          terms: { bristleDiameter: 1, bristleTip: -1 },
-          minimum: 0,
-          reason: "The bristles close toward their tip.",
-        },
-        {
-          terms: { bristleDiameter: 1, handleDiameter: -1 },
-          minimum: 0,
-          reason: "The brush head is no narrower than the handle it rests with.",
-        },
-        {
-          terms: { bristleDiameter: 1, ferruleDiameter: -1 },
-          minimum: 0,
-          reason: "The bristles spread from the ferrule.",
         },
       ],
     },
     stands: true,
+    // Butt and bristles bear on the table, and what lies between them stays over it.
+    relations: [{ type: "above", things: ["handle", "ferrule"] }],
     parts: [
       {
         id: "handle",
@@ -118,11 +122,11 @@ export function createMakeupBrush(
           type: "tube",
           stations: [
             { y: 0, outer: buttRadius },
-            { y: scaled(0.6, handleLength), outer: handleRadius },
+            { y: scaled(thickest, handleLength), outer: handleRadius },
             { y: handleLength, outer: ferruleRadius },
           ],
         },
-        color: "#1d1a19",
+        color: painted.handle,
         surface: "wood",
       },
       {
@@ -134,25 +138,18 @@ export function createMakeupBrush(
             { y: ferruleLength, outer: ferruleRadius },
           ],
         },
-        color: "#c9a55c",
+        color: painted.ferrule,
         surface: "aluminium",
       },
       {
         id: "bristles",
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: ferruleRadius },
-            { y: belly, outer: bristleRadius },
-            {
-              y: bristleLength,
-              outer: scaled(0.5, quantity<Dimension>("bristleTip")),
-            },
-          ],
-        },
-        color: "#6b4a3a",
+        shape: head,
+        color: painted.bristles,
         surface: "fabric",
       },
+      ...(coat === null
+        ? []
+        : [{ id: "powderCoat", shape: head, material: "powderCoat", density: 0 }]),
     ],
     connections: [
       {
@@ -188,25 +185,33 @@ export function createMakeupBrush(
         parent: { part: "ferrule", align: { y: "max" } },
         child: { part: "bristles", align: { y: "min" } },
       },
+      ...(coat === null
+        ? []
+        : [{ parent: { part: "bristles" }, child: { part: "powderCoat" } }]),
     ],
+    ...(coat === null ? {} : { materials: coat.materials, outputs: coat.outputs }),
+    ...(bend.bends === undefined ? {} : { bends: bend.bends }),
+    ...(give === undefined && coat === null
+      ? {}
+      : {
+          rig: {
+            channels: [...(bend.rig?.channels ?? []), ...(coat?.channels ?? [])],
+          },
+        }),
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: handleDiameter,
-        length: scaled(0.6, handleLength),
+        length: handleLength,
       },
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
         at: { part: "bristles", align: { y: "max" } },
       },
     ]),
@@ -218,3 +223,6 @@ export function createMakeupBrush(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;

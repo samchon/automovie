@@ -1,9 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerReader,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
-  IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -60,18 +59,14 @@ const write = (
   { staging, schedule }: relateBodies.IRelated,
   pieces: readonly IAutoMovieResolvedPieces[],
   events: readonly IAutoMovieStagedEvent[] = [],
-  more: Partial<Pick<AutoMovieKinematicsMotionWriting.IProps, "masses" | "loose" | "end">> = {},
+  more: Partial<Pick<AutoMovieKinematicsMotionWriting.IProps, "loose" | "end">> = {},
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> =>
-  AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events, ...more });
+  AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events, ...more });
 
 /** A curve of one piece for each row of coefficients of each component. */
 const curveOf = (kind: IAutoMovieStagedCurve["kind"], times: readonly number[], pieces: readonly (readonly (readonly number[])[])[]): IAutoMovieStagedCurve => ({
   kind, width: kind === "scalar" ? 1 : kind === "place" ? 3 : 4, times: Float64Array.from(times), coefficients: Float64Array.from(pieces.flat(2)),
 });
-
-/** The six numbers of each axis of a vector of a common mass. Those that are left out are 0. */
-const numbersOf = (...axes: readonly (readonly number[])[]): Float64Array =>
-  Float64Array.from(axes.flatMap((own) => Array.from({ length: 6 }, (_, index) => own[index] ?? 0)));
 
 /** The pieces of a curve between two of its knots. */
 const partOf = (curve: IAutoMovieStagedCurve, first: number, last: number): IAutoMovieStagedCurve => ({
@@ -138,7 +133,7 @@ describe("The written motion", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
     const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6));
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
-    const found = tell(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces: [], masses: [], loose: [], events: [] }));
+    const found = tell(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces: [], loose: [], events: [] }));
     assert.deepEqual(found.filter((one) => one.segments.length === 2).map((one) => [one.kind, one.segments]), staging.bodies.map((_, body) => ["missing", ["bodies", body]]));
   });
 
@@ -587,92 +582,6 @@ describe("The written motion", (): void => {
     const first: IAutoMovieStagedMotion = acceptStaged(write(related, short, [], { end: 0 }));
     assert.deepEqual(first.bodies[0]!.placements.map((one) => one.interval), [{ start: 0, end: 0 }]);
     assert.equal(Math.abs(frameIn(read(first)({ second: 0 }), 0).position.x), 0);
-  });
-
-  test("a load is given back by its curves, on whichever side it was stated and however its axes turn", (): void => {
-    const [weight, omega] = [80 * 9.81, 30];
-    const spins = (seconds: number): readonly (readonly number[])[] => {
-      const [angle, rate] = [(omega * seconds * Math.PI) / 360, (omega * Math.PI) / 360];
-      return [[Math.sin(angle), rate * Math.cos(angle)], [0, 0], [0, 0], [Math.cos(angle), -rate * Math.sin(angle)]];
-    };
-    const hermite = (start: number, end: number): readonly (readonly number[])[] => spins(start).map(([value, rate], axis) => {
-      const [to, toRate] = spins(end)[axis]!;
-      const [seconds, slope] = [end - start, (to! - value!) / (end - start)];
-      return [value!, rate!, (3 * slope - 2 * rate! - toRate!) / seconds, (rate! + toRate! - 2 * slope) / (seconds * seconds)];
-    });
-    const turning: IAutoMovieStagedCurve = curveOf("attitude", [0, 1.5, 3], [hermite(0, 1.5), hermite(1.5, 3)]);
-    for (const side of [0, 1])
-      for (const shift of [0, 0.3]) {
-        const related: relateBodies.IRelated = relateBodies({
-          end: 3, bodies: [{ rig: GROUND_RIG }, { rig: GROUND_RIG, id: "box" }], relations: [{ id: "bears", a: on(0), b: on(1), lead: 1 }],
-        });
-        const pieces: readonly IAutoMovieResolvedPieces[] = standBodies(related).map((one) => (one.body === 0 ? { ...one, attitude: turning } : one));
-        const mass: IAutoMovieResolvedMass = {
-          bodies: Int32Array.of(side), phase: 0, interval: { start: 0, end: 3 }, mass: 80, rate: 0, turning: null, centre: numbersOf([1], [0.4], [0]),
-          loads: [{ relation: 0, force: numbersOf([0], [side ? weight : -weight], [0]), point: numbersOf([1], [0], [shift]), moment: null }],
-        };
-        const motion: IAutoMovieStagedMotion = acceptStaged(write(related, pieces, [], { masses: [mass] }));
-        const { force, moment, point } = motion.relations[0]!;
-        assert.deepEqual(evaluateStagedCurve(motion.curves[moment], 1).map(Math.abs), [0, 0, 0]);
-        if (shift === 0) assert.equal(point, -1);
-        else assert.deepEqual(evaluateStagedCurve(motion.curves[point], 2), [1, 0, shift]);
-        const play = read(motion);
-        // The error is compared at three places of each piece. Between them it may be a tenth greater.
-        const most: number = (1.1 * 2 * 80 * 0.005) / 9;
-        for (let index: number = 0; index <= 1000; ++index) {
-          const second: number = (3 * index) / 1000;
-          const [x, y, z] = evaluateStagedCurve(motion.curves[force], second);
-          const world = AutoMovieGeometryQuaternion.rotateVector(frameIn(play({ second }), 0).rotation, { x: x!, y: y!, z: z! });
-          assert.ok(Math.hypot(world.x, world.y - weight, world.z) <= most);
-        }
-      }
-  });
-
-  test("a load that grows exponentially is met within its tolerance, for 0.4 s and for 2 s", (): void => {
-    for (const end of [0.4, 2]) {
-      const related: relateBodies.IRelated = relateBodies({ end, bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: TWO_LEGGED_RIG }], relations: [{ id: "stands", a: on(0), b: on(1), meet: "surfaces" }] });
-      const [w, least] = [3.3, 80 * 9.81];
-      const force = numbersOf([0, 0, 0, 0, 6, -4], [least], [0, 0, 0, 0, 2, 2]);
-      const mass: IAutoMovieResolvedMass = {
-        bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end }, mass: 80, rate: w, turning: null, centre: numbersOf([0], [1], [0]),
-        loads: [{ relation: 0, force, point: numbersOf([0], [0], [0]), moment: numbersOf([0], [0, 1], [0]) }],
-      };
-      const motion: IAutoMovieStagedMotion = acceptStaged(write(related, standBodies(related), [], { masses: [mass] }));
-      const { force: number, moment } = motion.relations[0]!;
-      for (let index: number = 0; index <= 1000; ++index) {
-        const second: number = (end * index) / 1000;
-        const [rising, falling] = [Math.exp(w * second), Math.exp(-w * second)];
-        const [x, y, z] = evaluateStagedCurve(motion.curves[number], second);
-        assert.ok(Math.hypot(x! - 6 * rising + 4 * falling, y! - least, z! - 2 * rising - 2 * falling) <= (1.1 * 2 * 80 * 0.005) / (end * end));
-        assert.ok(Math.abs(evaluateStagedCurve(motion.curves[moment], second)[1]! - second) < 1e-12);
-      }
-    }
-  });
-
-  test("a relation bears nothing where a mass moves without it, and is open where nothing tells", (): void => {
-    const related: relateBodies.IRelated = relateBodies({
-      end: 2, bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: FOUR_LEGGED_RIG }, { rig: GROUND_RIG, id: "pack" }],
-      relations: [
-        { id: "stands", a: on(0), b: on(1), lead: 0.5, meet: "surfaces" }, { id: "straps", a: on(1, 1), b: on(2), lead: 1 },
-        { id: "leans", a: on(0), b: on(1), from: 1, lead: 0.5, meet: "surfaces" },
-      ],
-    });
-    const near = (found: readonly number[], wanted: readonly number[]): boolean => wanted.every((one, axis) => Math.abs(found[axis]! - one) < 1e-9);
-    const record = (phase: number, loads: readonly number[]): IAutoMovieResolvedMass => ({
-      bodies: Int32Array.of(1, 2), phase, interval: { start: phase, end: phase + 1 }, mass: 500, rate: 0, turning: null, centre: numbersOf([1], [1], [0]),
-      loads: loads.map((relation) => ({ relation, force: numbersOf([0], [4905], [0]), point: numbersOf([1.5], [0], [0.5]), moment: null })),
-    });
-    const at = (masses: readonly IAutoMovieResolvedMass[]): IAutoMovieStagedMotion => acceptStaged(write(related, standBodies(related), [], { masses }));
-    const motion: IAutoMovieStagedMotion = at([record(0, [0]), record(1, [2])]);
-    const [stands, straps, leans] = motion.relations;
-    for (const [relation, second, force] of [[stands, 0.5, 4905], [stands, 1.5, 0], [leans, 1.5, 4905]] as const) {
-      assert.ok(near(evaluateStagedCurve(motion.curves[relation!.force], second), [0, force, 0]));
-      assert.ok(near(evaluateStagedCurve(motion.curves[relation!.point], second), [1.5, 0, 0.5]));
-    }
-    assert.deepEqual([straps?.point, straps?.force, straps?.moment], [-1, -1, -1]);
-    assert.deepEqual(at([record(0, [0])]).relations.map((one) => one.force), [-1, -1, -1]);
-    const [odd] = tell(write(related, standBodies(related), [], { masses: [record(0, [9])] }));
-    assert.deepEqual([odd?.kind, odd?.segments, odd?.value], ["reference", ["masses", 0, "loads", 0, "relation"], 9]);
   });
 
   test("the points of loose parts are kept, and a part without them stays at rest", (): void => {

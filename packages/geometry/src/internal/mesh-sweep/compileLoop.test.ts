@@ -34,8 +34,8 @@ function near(
 }
 
 describe("compileLoop", () => {
-  test("places polygon corners at equal loop shares and splines them along the spine", () => {
-    // Two stations make each corner's spline linear: half-width 1 to 3.
+  test("places polygon corners at equal loop shares and carries them along the spine", () => {
+    // Between two stations each corner runs straight: half-width 1 to 3.
     const loop: ICompiledLoop = compileLoop([square(1), square(3)], [0, 1], 0);
     near(loop.point(0, 0), 1, -1, "start corner");
     near(loop.point(1, 0.25), 3, 3, "end second corner");
@@ -48,6 +48,16 @@ describe("compileLoop", () => {
     near(loop.point(0.5, 0.875), 0, -1, "closing edge midpoint");
     near(loop.point(0.5, 1.125), 1, 0, "next turn");
     near(loop.point(0.5, -0.875), 1, 0, "previous turn");
+  });
+
+  test("reads a row as the loop reads the place", () => {
+    const loop: ICompiledLoop = compileLoop([square(1), square(3)], [0, 1], 0);
+    const row = loop.prepareRow(0.5);
+    for (const v of [0, 0.125, 0.4, 0.875, 1.3, -0.2]) {
+      const { x, y } = loop.point(0.5, v);
+      assert.deepEqual(row.point(v), { x, y });
+      assert.equal(row.radius(v), Math.hypot(x, y));
+    }
   });
 
   test("refuses radial sections and stations unlike station 0", () => {

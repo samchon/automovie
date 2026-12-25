@@ -7,35 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
-import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeStick.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/**
- * A level section whose flat face lies at the front, with straight edges and a
- * back that narrows behind them.
- */
-const section = (
-  y: Bind,
-  width: Bind,
-  depth: Bind,
-  edge: Bind,
-  ridge: Bind,
-): Node<IAutoMovieVector3>[] => [
-  { x: scaled(-0.5, ridge), y, z: scaled(-1, depth) },
-  { x: scaled(0.5, ridge), y, z: scaled(-1, depth) },
-  { x: scaled(0.5, width), y, z: scaled(-1, edge) },
-  { x: scaled(0.5, width), y, z: 0 },
-  { x: scaled(-0.5, width), y, z: 0 },
-  { x: scaled(-0.5, width), y, z: scaled(-1, edge) },
-];
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A stick flat at the front and rounded behind, whose head is bent into a J: a
@@ -49,7 +26,7 @@ export function declareFieldHockeyStick(
   AutoMovieArchetypeFieldHockeyStick.Affordance,
   Dimension
 > {
-  const color: string = "#2b5797";
+  const colors = { ...SPORT_COLORS.fieldHockeyStick, ...params.colors };
   const length = quantity<Dimension>("length");
   const head = quantity<Dimension>("head");
   const width = quantity<Dimension>("width");
@@ -70,7 +47,7 @@ export function declareFieldHockeyStick(
     from: number,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color,
+    color: colors.stick,
     shape: {
       type: "tube",
       stations: [
@@ -82,7 +59,6 @@ export function declareFieldHockeyStick(
         { y: scaled(-1, edge), outer: bend, inner },
         { y: 0, outer: bend, inner },
       ],
-      segments: 6,
       arc: { from, to: from + 90 },
     },
   });
@@ -99,12 +75,12 @@ export function declareFieldHockeyStick(
       quarter("toe", 90),
       {
         id: "heel",
-        color,
+        color: colors.stick,
         shape: { type: "loft", outer: [broad(bend), broad(head)] },
       },
       {
         id: "shaft",
-        color,
+        color: colors.stick,
         shape: {
           type: "loft",
           outer: [
@@ -115,7 +91,7 @@ export function declareFieldHockeyStick(
       },
       {
         id: "handle",
-        color: "#1d1d1d",
+        color: colors.grip,
         shape: {
           type: "strut",
           radius: scaled(0.5, grip),
@@ -143,10 +119,10 @@ export function declareFieldHockeyStick(
         }),
       ),
     ],
+    relations: [{ type: "apart", things: ["handle"], from: ["heel"] }],
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -159,14 +135,11 @@ export function declareFieldHockeyStick(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "two-hand",
         aperture: grip,
         length: difference(length, head),
       },
       {
         id: "blade",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { x: middle, y: scaled(0.5, width) },
@@ -186,3 +159,26 @@ export function declareFieldHockeyStick(
     },
   };
 }
+type Dimension = AutoMovieArchetypeFieldHockeyStick.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/**
+ * A level section whose flat face lies at the front, with straight edges and a
+ * back that narrows behind them.
+ */
+const section = (
+  y: Bind,
+  width: Bind,
+  depth: Bind,
+  edge: Bind,
+  ridge: Bind,
+): Node<IAutoMovieVector3>[] => [
+  { x: scaled(-0.5, ridge), y, z: scaled(-1, depth) },
+  { x: scaled(0.5, ridge), y, z: scaled(-1, depth) },
+  { x: scaled(0.5, width), y, z: scaled(-1, edge) },
+  { x: scaled(0.5, width), y, z: 0 },
+  { x: scaled(-0.5, width), y, z: 0 },
+  { x: scaled(-0.5, width), y, z: scaled(-1, edge) },
+];

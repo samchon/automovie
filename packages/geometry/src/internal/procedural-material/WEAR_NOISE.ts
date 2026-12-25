@@ -1,6 +1,6 @@
 import type { IAutoMovieProceduralPattern } from "@automovie/interface";
 
-/** The noise that breaks up a wear layer's band. */
+/** The noise that breaks up a wear layer that states none. */
 export const WEAR_NOISE: IAutoMovieProceduralPattern.IFractal = {
   layer: 1,
   octaves: 4,

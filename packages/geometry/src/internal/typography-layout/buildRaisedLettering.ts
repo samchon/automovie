@@ -1,84 +1,62 @@
 import type {
   IAutoMovieBuildTextGeometry,
-  IAutoMovieFontGlyph,
-  IAutoMovieLayoutText,
+  IAutoMovieConstraintError,
+  IAutoMovieGeometryError,
   IAutoMovieMesh,
-  IAutoMoviePlanarRegion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { extrudePlanarRegion } from "../planar-region/extrudePlanarRegion";
-import { layoutText } from "./layoutText";
-import { regionsOfGlyph } from "./regionsOfGlyph";
+import { shapeText } from "./shapeText";
 
+/** Lay a text out and raise its ink from the face into closed solids. */
 export function buildRaisedLettering(
   props: IAutoMovieBuildTextGeometry.IRaisedProps,
-): IAutoMovieMesh {
-  if (props.depth <= 0)
-    throw new Error(
-      `Raised lettering depth must be positive, not ${props.depth}`,
-    );
-  const { tolerance }: typeof props = props;
-  const checked: ReturnType<typeof layoutText> = layoutText(props);
-  if (!checked.success) throw new Error(checked.errors[0]!.reason);
-  const layout: IAutoMovieLayoutText.IResult = checked.value;
-  const glyphs: Map<number, IAutoMovieFontGlyph> = new Map(
-    props.font.glyphs.map(
-      (glyph: IAutoMovieFontGlyph): [number, IAutoMovieFontGlyph] => [
-        glyph.codePoint,
-        glyph,
+): IAutoMovieResult<
+  IAutoMovieMesh,
+  IAutoMovieConstraintError | IAutoMovieGeometryError,
+  IAutoMovieMesh | null
+> {
+  const { depth }: IAutoMovieBuildTextGeometry.IRaisedProps = props;
+  if (depth <= 0)
+    return {
+      success: false,
+      value: null,
+      errors: [
+        {
+          domain: "constraint",
+          kind: "range",
+          severity: "error",
+          path: "$input.depth",
+          value: depth,
+          expected: "A positive relief depth",
+          reason: `Raised lettering depth must be positive, not ${depth}`,
+          fix: "State how far the letters rise from the face, in metres.",
+        },
       ],
-    ),
+    };
+  const { placed, errors } = shapeText(props, (region) =>
+    extrudePlanarRegion({ ...region, depth }),
   );
-  const solids: Map<number, IAutoMovieMesh[]> = new Map();
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-  const lift: number = props.depth / 2;
-  for (const placed of layout.glyphs) {
-    let solid: IAutoMovieMesh[] | undefined = solids.get(placed.codePoint);
-    if (solid === undefined) {
-      const glyph: IAutoMovieFontGlyph = glyphs.get(placed.codePoint)!;
-      const regions: ReturnType<typeof regionsOfGlyph> = regionsOfGlyph(
-        glyph,
-        layout.scale,
-        tolerance,
-      );
-      if (!regions.success) throw new Error(regions.errors[0]!.reason);
-      solid = regions.value.map(
-        (region: IAutoMoviePlanarRegion): IAutoMovieMesh => {
-          try {
-            const extruded = extrudePlanarRegion({
-              outer: region.outer,
-              ...(region.holes === undefined ? {} : { holes: region.holes }),
-              depth: props.depth,
-            });
-            if (!extruded.success)
-              throw new Error(readGeometryFailureReason(extruded));
-            return extruded.value;
-          } catch (error) {
-            throw new Error(
-              `Glyph U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}" cannot be extruded: ${(error as Error).message}`,
-              { cause: error },
-            );
-          }
-        },
-      );
-      solids.set(placed.codePoint, solid);
-    }
-    for (const mesh of solid) {
+  for (const { x, y, forms } of placed)
+    for (const mesh of forms) {
       const base: number = positions.length / 3;
       for (let at: number = 0; at < mesh.positions.length; at += 3)
         positions.push(
-          placed.x + mesh.positions[at]!,
-          placed.y + mesh.positions[at + 1]!,
-          lift + mesh.positions[at + 2]!,
+          x + mesh.positions[at]!,
+          y + mesh.positions[at + 1]!,
+          depth / 2 + mesh.positions[at + 2]!,
         );
-      normals.push(...mesh.normals!);
-      uvs.push(...mesh.uvs!);
+      for (const component of mesh.normals!) normals.push(component);
+      for (const coordinate of mesh.uvs!) uvs.push(coordinate);
       for (const index of mesh.indices!) indices.push(base + index);
     }
-  }
-  return { positions, normals, uvs, indices, skin: null };
+  const value: IAutoMovieMesh = { positions, normals, uvs, indices, skin: null };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value: indices.length === 0 ? null : value, errors };
 }

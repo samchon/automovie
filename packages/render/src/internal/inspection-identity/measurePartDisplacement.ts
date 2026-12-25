@@ -23,14 +23,29 @@ export function measurePartDisplacement(
   if (begin === undefined || end === undefined) return null;
   // A persistent part is immutable across the instants that retain it.
   const part: IAutoMovieSceneCollision.IPart | undefined = last.parts.get(id);
-  if (begin === end || (part !== undefined && part === first.parts.get(id))) return 0;
+  if (begin === end || (part !== undefined &&
+    part === first.parts.get(id)))
+    return 0;
   const moved: number = measureCollisionDisplacement(begin, end);
-  const from: IRigidSurfaceSnapshot | undefined = first.collected.surfaces.get(id)?.rigidSnapshot;
-  const to: IRigidSurfaceSnapshot | undefined = last.collected.surfaces.get(id)?.rigidSnapshot;
-  if (part?.geometry?.kind !== "envelope" || from === undefined || to === undefined || to.topology.bounds.isEmpty())
+  const from: IRigidSurfaceSnapshot | undefined = first.collected.surfaces.get(
+    id,
+  )?.rigidSnapshot;
+  const to: IRigidSurfaceSnapshot | undefined = last.collected.surfaces.get(
+    id,
+  )?.rigidSnapshot;
+  if (
+    part?.geometry?.kind !== "envelope" ||
+    from === undefined ||
+    to === undefined ||
+    to.topology.bounds.isEmpty()
+  )
     return moved;
   return Math.max(
     moved,
-    measureAffineDisplacement(to.topology.bounds, from.world.elements, to.world.elements),
+    measureAffineDisplacement(
+      to.topology.bounds,
+      from.world.elements,
+      to.world.elements,
+    ),
   );
 }

@@ -15,4 +15,7 @@ export interface IFaults {
 
   /** What is missing to tell whether it holds elsewhere, or `null` when it does. */
   readonly missing: string | null;
+
+  /** Whether it was read at single seconds. Absent, the answer is exact over all of the time. */
+  readonly sampled?: boolean;
 }

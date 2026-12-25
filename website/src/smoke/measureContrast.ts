@@ -200,19 +200,21 @@ export function measureContrast(): IContrastReport {
         continue;
       }
 
-      const typed: boolean =
+      const typed: HTMLInputElement | HTMLTextAreaElement | null =
         element instanceof HTMLInputElement ||
-        element instanceof HTMLTextAreaElement;
+        element instanceof HTMLTextAreaElement
+          ? element
+          : null;
       const texts: string[] = [];
       if (
         [...element.childNodes].some(
           (node: ChildNode): boolean =>
             node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== "",
         ) ||
-        (typed && element.matches(FIELD))
+        typed?.matches(FIELD)
       )
         texts.push(style.color);
-      if (typed && element.placeholder !== "" && element.value === "")
+      if (typed !== null && typed.placeholder !== "" && typed.value === "")
         texts.push(getComputedStyle(element, "::placeholder").color);
       if (texts.length !== 0) {
         const back: Colour[] | null = grounds(element);

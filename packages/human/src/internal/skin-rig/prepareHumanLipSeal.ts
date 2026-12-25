@@ -24,59 +24,66 @@ import type { IHumanLipSeal } from "./IHumanLipSeal";
  * therefore the mean over at least `FOLD` to either side, with none in the corners
  * and beyond them.
  *
- * @param input The skin at rest in metres, its triangles, each vertex's first
- *   coincident copy, the lips' edges (`readHumanMouthRimSides`), the lining by
- *   vertex, and the height of each lip's red and its reach on the skin in metres.
+ * @param input The skin at rest in metres, its triangles, the lips' edges
+ *   (`readHumanMouthRimSides`), the lining by vertex, and the height of each lip's
+ *   red and its reach on the skin in metres.
  * @returns The closure, or null for a skin without two edges.
  */
 export function prepareHumanLipSeal(input: {
   positions: ArrayLike<number>;
   indices: ArrayLike<number>;
-  coincident: Int32Array;
   rimSides: Int8Array;
   /** 0 for skin, 1 for lining that is free and 2 for lining bound to the bone. */
   lining: Uint8Array;
   upper: IHumanLipReach;
   lower: IHumanLipReach;
 }): IHumanLipSeal | null {
-  const { positions, indices, coincident, rimSides, lining }: typeof input = input;
+  const { positions, indices, rimSides, lining }: typeof input = input;
   const upper: number[] = across(1);
   const lower: number[] = across(-1);
   if (upper.length < 2 || lower.length < 2) return null;
 
-  // Distances run over welded edges near the mouth.
+  // Distances run over the edges near the mouth.
   const farthest: number = Math.max(input.upper.reach, input.lower.reach);
   const links: Map<number, number[]> = new Map();
-  const [low, high]: [number[], number[]] = [[0, 1, 2], [0, 1, 2]].map((axes: number[], end: number): number[] =>
-    axes.map((axis: number): number => {
-      const row: number[] = [...upper, ...lower].map((v: number): number => positions[3 * v + axis]!);
-      return end === 0 ? Math.min(...row) - 2 * farthest : Math.max(...row) + 2 * farthest;
-    }),
+  const [low, high]: [number[], number[]] = [[0, 1, 2], [0, 1, 2]].map(
+    (axes: number[], end: number): number[] =>
+      axes.map((axis: number): number => {
+        const row: number[] = [...upper, ...lower].map(
+          (v: number): number => positions[3 * v + axis]!,
+        );
+        return end === 0
+          ? Math.min(...row) - 2 * farthest
+          : Math.max(...row) + 2 * farthest;
+      }),
   ) as [number[], number[]];
   function near(v: number): boolean {
     return low.every((value: number, axis: number): boolean =>
       positions[3 * v + axis]! >= value && positions[3 * v + axis]! <= high[axis]!);
   }
-  const copies: Map<number, number[]> = new Map();
   for (let t: number = 0; t < indices.length; t += 3) {
-    if (!near(indices[t]!) && !near(indices[t + 1]!) && !near(indices[t + 2]!)) continue;
+    if (!near(indices[t]!) && !near(indices[t + 1]!) && !near(indices[t + 2]!))
+      continue;
     for (let k: number = 0; k < 3; ++k) {
-      const a: number = coincident[indices[t + k]!]!;
-      const b: number = coincident[indices[t + (k + 1) % 3]!]!;
-      if (a === b) continue;
+      const a: number = indices[t + k]!;
+      const b: number = indices[t + (k + 1) % 3]!;
       push(links, a, b);
       push(links, b, a);
-      push(copies, a, indices[t + k]!);
     }
   }
   function measure(sources: Iterable<number>, limit: number): Float64Array {
     return AutoMovieGeometryShortestPathOperations.searchShortestPaths({
       count: positions.length / 3,
       limit,
-      sources: Array.from(sources, (v: number): { node: number; distance: number } => ({
-        node: coincident[v]!, distance: 0,
+      sources: Array.from(sources, (
+        v: number,
+      ): { node: number; distance: number } => ({
+        node: v, distance: 0,
       })),
-      edges: (from: number, offer: (other: number, length: number) => void): void => {
+      edges: (
+        from: number,
+        offer: (other: number, length: number) => void,
+      ): void => {
         for (const other of links.get(from) ?? [])
           offer(other, Math.hypot(
             positions[3 * other]! - positions[3 * from]!,
@@ -95,21 +102,34 @@ export function prepareHumanLipSeal(input: {
   );
 
   /** Share of a lip's motion at a distance from its edge. */
-  function fade(own: number, other: number, fixed: number | undefined, { red, reach }: IHumanLipReach): number {
+  function fade(
+    own: number,
+    other: number,
+    fixed: number | undefined,
+    { red, reach }: IHumanLipReach,
+  ): number {
     if (!(own < reach)) return 0;
     const t: number = fixed === undefined
       ? Math.min(1, (reach - own) / (reach - red))
-      : Math.min(1 - own / reach, fixed === Infinity ? 1 : fixed / (own + fixed));
-    const lip: number = own === 0 ? (other === 0 ? 0.5 : 1) : Math.min(1, other / (2 * own));
+      : Math.min(
+          1 - own / reach,
+          fixed === Infinity ? 1 : fixed / (own + fixed),
+        );
+    const lip: number = own === 0
+      ? other === 0
+        ? 0.5
+        : 1
+      : Math.min(1, other / (2 * own));
     return t * t * (3 - 2 * t) * lip;
   }
   const shares: [vertex: number, share: number, away: number][] = [];
-  for (const [v, list] of copies) {
+  for (const v of links.keys()) {
     const fixed: number | undefined = lining[v] === 0 ? undefined : wall[v]!;
     const share: number =
       HUMAN_LIP_CLOSURE.upper * fade(above[v]!, below[v]!, fixed, input.upper) -
-      (1 - HUMAN_LIP_CLOSURE.upper) * fade(below[v]!, above[v]!, fixed, input.lower);
-    if (share !== 0) for (const copy of new Set(list)) shares.push([copy, share, Math.min(above[v]!, below[v]!)]);
+      (1 -
+        HUMAN_LIP_CLOSURE.upper) * fade(below[v]!, above[v]!, fixed, input.lower);
+    if (share !== 0) shares.push([v, share, Math.min(above[v]!, below[v]!)]);
   }
   shares.sort(([a], [b]): number => a - b);
   const vertices: number[] = shares.map(([v]): number => v);
@@ -117,7 +137,11 @@ export function prepareHumanLipSeal(input: {
   // The lower lip stands some way behind or before the upper one at rest, and keeps it.
   const rest: number[] = [0, 0];
   const at: number[] = [0, 0];
-  function write(posed: ArrayLike<number>, out: Float64Array, whole: boolean): void {
+  function write(
+    posed: ArrayLike<number>,
+    out: Float64Array,
+    whole: boolean,
+  ): void {
     const [from, to]: [number, number] = range(posed);
     const [start, end]: [number, number] = range(positions);
     /** The way to contact at a lateral position, forward and up. */
@@ -134,11 +158,19 @@ export function prepareHumanLipSeal(input: {
       .filter((z: number): boolean => z > from && z < to)
       .sort((a: number, b: number): number => a - b), to];
     const ways: [number[], number[]] = [
-      stations.map((z: number, k: number): number => k === 0 || k === stations.length - 1 ? 0 : way(z, 0)),
+      stations.map((z: number, k: number): number =>
+        k === 0 || k === stations.length - 1 ? 0 : way(z, 0),
+      ),
       stations.map((z: number): number => way(z, 1)),
     ];
-    const sums: [number[], number[]] = [accumulate(stations, ways[0]), accumulate(stations, ways[1])];
-    shares.forEach(([v, share, away]: [number, number, number], i: number): void => {
+    const sums: [number[], number[]] = [
+      accumulate(stations, ways[0]),
+      accumulate(stations, ways[1]),
+    ];
+    shares.forEach((
+      [v, share, away]: [number, number, number],
+      i: number,
+    ): void => {
       const z: number = Math.max(from, Math.min(to, posed[3 * v + 2]!));
       for (const axis of [0, 1] as const) {
         const reach: number = axis === 0 ? Math.max(FOLD, away) : away;
@@ -188,8 +220,11 @@ export function prepareHumanLipSeal(input: {
   /** The two free edges from the person's left to their right. */
   function across(side: number): number[] {
     const list: number[] = [];
-    for (let v: number = 0; v < rimSides.length; ++v) if (rimSides[v] === side) list.push(v);
-    return list.sort((a: number, b: number): number => positions[3 * a + 2]! - positions[3 * b + 2]!);
+    for (let v: number = 0; v < rimSides.length; ++v)
+      if (rimSides[v] === side) list.push(v);
+    return list.sort(
+      (a: number, b: number): number => positions[3 * a + 2]! - positions[3 * b + 2]!,
+    );
   }
   return {
     vertices,
@@ -199,12 +234,15 @@ export function prepareHumanLipSeal(input: {
       let worst: number = 0;
       for (const v of upper) {
         const z: number = posed[3 * v + 2]!;
-        if (z >= from && z <= to && read(posed, z, at)) worst = Math.max(worst, -at[1]!);
+        if (z >= from && z <= to && read(posed, z, at))
+          worst = Math.max(worst, -at[1]!);
       }
       return worst;
     },
-    part: (posed: ArrayLike<number>, out: Float64Array): void => write(posed, out, false),
-    close: (posed: ArrayLike<number>, out: Float64Array): void => write(posed, out, true),
+    part: (posed: ArrayLike<number>, out: Float64Array): void =>
+      write(posed, out, false),
+    close: (posed: ArrayLike<number>, out: Float64Array): void =>
+      write(posed, out, true),
   };
 }
 
@@ -227,10 +265,16 @@ function push(map: Map<number, number[]>, key: number, value: number): void {
 }
 
 /** The integral of a broken line from its first station to each of them. */
-function accumulate(stations: readonly number[], values: readonly number[]): number[] {
+function accumulate(
+  stations: readonly number[],
+  values: readonly number[],
+): number[] {
   let sum: number = 0;
   return stations.map((z: number, k: number): number =>
-    k === 0 ? 0 : (sum += (z - stations[k - 1]!) * (values[k]! + values[k - 1]!) / 2));
+    k === 0
+      ? 0
+      : (sum += (z - stations[k - 1]!) * (values[k]! + values[k - 1]!) / 2),
+  );
 }
 
 /** That integral up to any place, the line's ends held beyond its stations. */
@@ -242,7 +286,10 @@ function integrate(
 ): number {
   const last: number = stations.length - 1;
   if (z <= stations[0]!) return (z - stations[0]!) * values[0]!;
-  if (z >= stations[last]!) return sums[last]! + (z - stations[last]!) * values[last]!;
+  if (z >= stations[last]!)
+    return sums[last]! +
+    (z -
+    stations[last]!) * values[last]!;
   let low: number = 0;
   let high: number = last;
   while (high - low > 1) {
@@ -251,7 +298,10 @@ function integrate(
     else high = middle;
   }
   const along: number = z - stations[low]!;
-  const slope: number = (values[high]! - values[low]!) / (stations[high]! - stations[low]!);
+  const slope: number = (values[high]! -
+    values[low]!) /
+    (stations[high]! -
+    stations[low]!);
   return sums[low]! + along * (values[low]! + slope * along / 2);
 }
 

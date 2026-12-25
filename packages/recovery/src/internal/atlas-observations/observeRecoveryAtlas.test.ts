@@ -51,12 +51,10 @@ describe("observeRecoveryAtlas", (): void => {
     // Its one boundary is entirely physical, so it is prepared as a general disk of the whole strip.
     const candidates: unknown = pick(result.coverage, ["inventoryCandidates"]).inventoryCandidates;
     assert.ok(Array.isArray(candidates));
-    // The disk preparation inserts the quarter points (1.5, 0, 0) and (0.5, 1, 0) of the 6 mm perimeter and
-    // splits the two same-side chords at their midpoints: 6 + 2 + 2 vertices and 4 + 2 + 2 * 2 faces. Its four
-    // sides hold three observations each, the eight boundary vertices with the four corners counted twice.
+    // The four real corners divide the border into sides of three, two, three and two observations.
     assert.deepEqual(
       candidates.map((candidate: object) => pick(candidate, ["vertices", "triangles", "boundaryObservations", "feature"])),
-      [{ vertices: 10, triangles: 10, boundaryObservations: 12, feature: false }],
+      [{ vertices: 6, triangles: 4, boundaryObservations: 10, feature: false }],
     );
     assert.deepEqual(
       records.map((record: object) => pick(record, ["phase", "interval", "visitedIntervals"])),
@@ -75,9 +73,19 @@ describe("observeRecoveryAtlas", (): void => {
     assert.equal(result.privateLedger.length, 1);
   });
 
-  test("refuses an open corner threshold and a priority outside the source", (): void => {
-    for (const cornerDegrees of [0, 180])
-      assert.throws(() => observeRecoveryAtlas({ ...input, cornerDegrees }), /^Error: Boundary corner policy must lie strictly between zero and 180 degrees$/u);
-    assert.throws(() => observeRecoveryAtlas({ ...input, priorityFaces: [4] }), /^Error: Private work priorities must address original source faces$/u);
+  test("assumes a corner threshold of 45 degrees for one that has no meaning, and tells it", (): void => {
+    const plain = observeRecoveryAtlas({ ...input, inventoryOnly: true });
+    for (const cornerDegrees of [0, 180]) {
+      const { findings, ...rest } = observeRecoveryAtlas({ ...input, cornerDegrees, inventoryOnly: true });
+      assert.deepEqual(rest, plain);
+      assert.deepEqual(findings?.map((finding) => [finding.path, finding.value]), [["$input.cornerDegrees", cornerDegrees]]);
+    }
+  });
+
+  test("observes without a hint about the order of work that names nothing, and tells it", (): void => {
+    const plain = observeRecoveryAtlas({ ...input, priorityFaces: [0], inventoryOnly: true });
+    const { findings, ...rest } = observeRecoveryAtlas({ ...input, priorityFaces: [4, 0, -1], inventoryOnly: true });
+    assert.deepEqual(rest, plain);
+    assert.deepEqual(findings?.map((finding) => [finding.path, finding.value]), [["$input.priorityFaces", [4, -1]]]);
   });
 });

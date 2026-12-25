@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -11,16 +14,18 @@ import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
 type Dimension = AutoMovieArchetypeBicycle.Dimension;
 
 const ANGLE: IAutoMovieModelLimit<Dimension> = {
-  minimum: 0, maximum: 90, open: "both", required: true,
-  unit: "degrees", source: "Forward road geometry measured from horizontal and turns from the straight or upright bicycle.",
+  minimum: 0,
+  maximum: 90,
+  open: "both",
+  required: true,
+  unit: "degrees",
+  source: "Forward road geometry measured from horizontal and turns from the straight or upright bicycle.",
 };
 
-/** Lengths of a frame's seat tube over its saddle's height, for a post above it. */
-const SEAT_TUBE: number = 0.72;
-
-/** A bicycle's draw: the author's sizes over an authored road bicycle's. */
+/** A bicycle's draw: the author's sizes over those of the reference road bicycle. */
 export function drawBicycle(
   params: AutoMovieArchetypeBicycle.IParams,
+  build: AutoMovieArchetypeBicycle.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
@@ -43,7 +48,7 @@ export function drawBicycle(
       },
       laws:
         params.seatTube === undefined
-          ? { seatTube: scaled(SEAT_TUBE, quantity<Dimension>("saddleHeight")) }
+          ? { seatTube: scaled(build.seatTube, quantity<Dimension>("saddleHeight")) }
           : undefined,
       constraints: [
         {
@@ -53,12 +58,14 @@ export function drawBicycle(
         },
         {
           terms: { bottomBracket: 1, crank: -1 },
-          minimum: 0.02,
+          minimum: 0,
+          open: "minimum",
           reason: "The pedals pass over the ground.",
         },
         {
           terms: { saddleHeight: 1, seatTube: -1 },
-          minimum: 0.03,
+          minimum: 0,
+          open: "minimum",
           reason: "A seat post carries the saddle over the seat tube.",
         },
         {

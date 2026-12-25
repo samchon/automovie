@@ -3,15 +3,14 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFloorCushion } from "./AutoMovieArchetypeFloorCushion";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const FILE = "src/models/furniture/AutoMovieArchetypeFloorCushion.test.ts";
 const REFERENCE = AutoMovieArchetypeFloorCushion.REFERENCE;
 
 describe("AutoMovieArchetypeFloorCushion", (): void => {
-  test("builds every kind from its authored layout", (): void => {
+  test("builds every kind from its own layout", (): void => {
     for (const params of [
       { kind: "zabuton", ...REFERENCE.zabuton },
       { kind: "pouf", ...REFERENCE.pouf },
@@ -19,7 +18,6 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
     ] as const) {
       const built = compiler.model.compile(
         AutoMovieArchetypeFloorCushion.create({
-          location: { file: FILE, line: 18, column: 9 },
           ...params,
         }),
       );
@@ -48,7 +46,6 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
         const model = requireArchetypeFixture(
           compiler.model.compile(
             AutoMovieArchetypeFloorCushion.create({
-              location: { file: FILE, line: 48, column: 13 },
               ...params,
               squeeze: stated,
             }),
@@ -72,7 +69,6 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
   test("reports rims that do not fit in the height", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 29, column: 7 },
         kind: "pouf",
         ...REFERENCE.pouf,
         edgeRadius: 0.2,

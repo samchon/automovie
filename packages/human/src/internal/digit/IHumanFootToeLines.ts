@@ -1,0 +1,13 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+/** Metatarsal-head and toe-apex points in the left calibration frame. */
+export namespace IHumanFootToeLines {
+  /** A toe's line. */
+  export interface ILine {
+    /** Metatarsal head centre, left frame. */
+    head: AutoMovieVector3Tuple;
+
+    /** The apex, left frame. */
+    tip: AutoMovieVector3Tuple;
+  }
+}

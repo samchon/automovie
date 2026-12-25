@@ -14,10 +14,18 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
  *
  * @param out Receives nine numbers from `at` on, by rows.
  */
-export function leftJacobian(x: number, y: number, z: number, out: Float64Array, at: number): void {
+export function leftJacobian(
+  x: number,
+  y: number,
+  z: number,
+  out: Float64Array,
+  at: number,
+): void {
   const square: number = x * x + y * y + z * z;
   const angle: number = Math.sqrt(square);
-  const half: number = angle > 0 ? AutoMovieGeometryMath.sin(angle / 2) / angle : 0.5;
+  const half: number = angle > 0
+    ? AutoMovieGeometryMath.sin(angle / 2) / angle
+    : 0.5;
   const b: number = 2 * half * half;
   const c: number = square < 1e-2
     ? 1 / 6 - square * (1 / 120 - square * (1 / 5_040 - square * (1 / 362_880 - square / 39_916_800)))

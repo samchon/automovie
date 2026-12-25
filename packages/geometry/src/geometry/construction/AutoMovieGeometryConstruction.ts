@@ -1,16 +1,11 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryConstructionProfileOperations } from "../../operations/AutoMovieGeometryConstructionProfileOperations";
-import { AutoMovieGeometryExactPolynomialsOperations } from "../../operations/AutoMovieGeometryExactPolynomialsOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
-import type { IAutoMovieConstructionNodeProfile,
+import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstruction,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionCurve,
   IAutoMovieConstructionNode,
+  IAutoMovieConstructionNodeProfile,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionProfile,
@@ -23,15 +18,12 @@ import type { IAutoMovieConstructionNodeProfile,
 } from "@automovie/interface";
 
 import { constructionKnownPort as constructionKnownPortImplementation } from "../../internal/construction-port/constructionKnownPort";
-
 import { constructionPortRadialRange as constructionPortRadialRangeImplementation } from "../../internal/construction-port/constructionPortRadialRange";
 import { constructionPortRealize as constructionPortRealizeImplementation } from "../../internal/construction-port/constructionPortRealize";
 import { constructionNativeProfile as constructionNativeProfileImplementation } from "../../internal/construction-profile/constructionNativeProfile";
 import { constructionProfileRealize as constructionProfileRealizeImplementation } from "../../internal/construction-profile/constructionProfileRealize";
 import { constructionProfileSkin as constructionProfileSkinImplementation } from "../../internal/construction-profile/constructionProfileSkin";
-
 import { constructionSplitRealize as constructionSplitRealizeImplementation } from "../../internal/construction-split/constructionSplitRealize";
-
 import { domainSolidMesh as domainSolidMeshImplementation } from "../../internal/solid-chart-mesh/domainSolidMesh";
 import { fairSolidMesh as fairSolidMeshImplementation } from "../../internal/solid-chart-mesh/fairSolidMesh";
 import { gridSolidMesh as gridSolidMeshImplementation } from "../../internal/solid-chart-mesh/gridSolidMesh";
@@ -39,7 +31,6 @@ import { incircleSolidChart as incircleSolidChartImplementation } from "../../in
 import { insertSolidMeshPoints as insertSolidMeshPointsImplementation } from "../../internal/solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh as legalizeSolidMeshImplementation } from "../../internal/solid-chart-mesh/legalizeSolidMesh";
 import { openSolidMesh as openSolidMeshImplementation } from "../../internal/solid-chart-mesh/openSolidMesh";
-
 import { probeSolidMesh as probeSolidMeshImplementation } from "../../internal/solid-chart-mesh/probeSolidMesh";
 import { triangulateSolidBoundary as triangulateSolidBoundaryImplementation } from "../../internal/solid-chart-mesh/triangulateSolidBoundary";
 import { witnessSolidChartTriangle as witnessSolidChartTriangleImplementation } from "../../internal/solid-chart-mesh/witnessSolidChartTriangle";
@@ -59,39 +50,44 @@ import { readOriginalViewJet } from "../../internal/solid-construction/readOrigi
 import { realizeConstruction } from "../../internal/solid-construction/realizeConstruction";
 import { sampleConstructionCurves as sampleConstructionCurvesImplementation } from "../../internal/solid-construction/sampleConstructionCurves";
 import { solidTraceTrial as solidTraceTrialImplementation } from "../../internal/solid-construction/solidTraceTrial";
-
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "../../internal/view-loft-inputs/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "../../internal/view-loft-inputs/viewLoftInputs";
-import type { AutoMovieGeometrySolidTraceSolve } from "../solid/AutoMovieGeometrySolidTraceSolve";
-import type { IAutoMovieConstructionBridgeRealize } from "./IAutoMovieConstructionBridgeRealize";
-import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
-import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
-import type { IAutoMovieSolidMeshIncidence } from "../solid/IAutoMovieSolidMeshIncidence";
-import type { IAutoMovieSolidTraceTrialTrial } from "../solid/IAutoMovieSolidTraceTrialTrial";
-import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryConstructionProfileOperations from "../../operations/AutoMovieGeometryConstructionProfileOperations";
+import * as AutoMovieGeometryExactPolynomialsOperations from "../../operations/AutoMovieGeometryExactPolynomialsOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import * as AutoMovieGeometryViewLoftInputsOperations from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
+import type { IAutoMovieAxis } from "../curve/IAutoMovieAxis";
 import type { IAutoMovieGridSolidMeshGrid } from "../curve/IAutoMovieGridSolidMeshGrid";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
-import type { IAutoMovieOpenSolidMeshResult } from "../solid/IAutoMovieOpenSolidMeshResult";
-import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
-import type { IAutoMovieSolidMeshConstraints } from "../solid/IAutoMovieSolidMeshConstraints";
-import type { IAutoMovieSolidMeshPlan } from "../solid/IAutoMovieSolidMeshPlan";
-import type { IAutoMovieAxis } from "../curve/IAutoMovieAxis";
-import type { IAutoMovieConstructionKnownPortSource } from "./IAutoMovieConstructionKnownPortSource";
-import type { IAutoMovieConstructionNativeProfile } from "./IAutoMovieConstructionNativeProfile";
-import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
-import type { IAutoMovieFairSolidMesh } from "../solid/IAutoMovieFairSolidMesh";
-import type { IAutoMovieLoftViewSource } from "../loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieLoftSectionJet } from "../loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieLoftSurfaceJet } from "../loft/IAutoMovieLoftSurfaceJet";
-import type { IAutoMoviePreparedConstructionKnownPort } from "./IAutoMoviePreparedConstructionKnownPort";
-import type { IAutoMovieSampleConstructionCurves } from "./IAutoMovieSampleConstructionCurves";
-import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieLoftViewSource } from "../loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
 import type { IAutoMovieViewHermite } from "../loft/IAutoMovieViewHermite";
 import type { IAutoMovieViewLoftInputsInputs } from "../loft/IAutoMovieViewLoftInputsInputs";
 import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
+import type { AutoMovieGeometrySolidTraceSolve } from "../solid/AutoMovieGeometrySolidTraceSolve";
+import type { IAutoMovieFairSolidMesh } from "../solid/IAutoMovieFairSolidMesh";
+import type { IAutoMovieOpenSolidMeshResult } from "../solid/IAutoMovieOpenSolidMeshResult";
+import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshIncidence } from "../solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieSolidMeshPlan } from "../solid/IAutoMovieSolidMeshPlan";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTraceTrialTrial } from "../solid/IAutoMovieSolidTraceTrialTrial";
+import type { IAutoMovieConstructionBridgeRealize } from "./IAutoMovieConstructionBridgeRealize";
+import type { IAutoMovieConstructionKnownPortSource } from "./IAutoMovieConstructionKnownPortSource";
+import type { IAutoMovieConstructionNativeProfile } from "./IAutoMovieConstructionNativeProfile";
+import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
+import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMoviePreparedConstructionKnownPort } from "./IAutoMoviePreparedConstructionKnownPort";
+import type { IAutoMovieSampleConstructionCurves } from "./IAutoMovieSampleConstructionCurves";
 
 const constructionPortAddressImplementation = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const constructionProfileSurfaceImplementation = AutoMovieGeometryConstructionProfileOperations.constructionProfileSurface;
@@ -474,8 +470,9 @@ export namespace AutoMovieGeometryConstruction {
    *
    * Every ring arc must still occur in its own face's actual open mesh record,
    * and every tip address must remain in the analytic kept region. A complete
-   * removed tip stays absent; a cutting loop meeting the original cap strip or
-   * a partial or missing original ring is diagnosed without a replacement fan.
+   * removed tip stays absent. A cut between the ring and the tip, or a partial
+   * or missing ring, is reported without a fan: `realizeConstruction` moves the
+   * ring beyond every cut first, so there only a cut through the tip remains.
    * The actual tip Point0 requires no physical2.
    */
   export function constructionProfileSkin(
@@ -1255,11 +1252,6 @@ export namespace AutoMovieGeometryConstruction {
    * discards the lifts. Exhausted searches return a named failure with the
    * remaining prepared occurrences and edge turns, without another source
    * query.
-   *
-   * This is the same convex-ear principle used by the repository's trianglesOf,
-   * with a different admission boundary: native mixed-unit charts use exact
-   * represented-point signs, rather than the free-form region's absolute area
-   * tolerance. No free-form geometry predicate or caller is changed.
    *
    * Every ear uses the shorter original occurrence arc, tip ID and lift as its
    * integer key. A periodic cut additionally stays within the maximum phase

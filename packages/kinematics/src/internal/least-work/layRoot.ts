@@ -6,18 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBodyBases } from "./IBodyBases";
 import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
 import { layTrack } from "./layTrack";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { rideTrack } from "./rideTrack";
 import { rootTracks } from "./rootTracks";
-import { standCurve } from "./standCurve";
-
-/** The curves of a root and what carries it. */
-type IRoot = Pick<IAutoMovieResolvedPieces, "holder" | "place" | "attitude">;
+import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Lay the root of a body by its bases, along its way when it has one.
@@ -40,7 +37,7 @@ export function layRoot(
     return { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
   const { id, start } = staging.bodies[body]!;
   const tell = (reason: string): void => {
-    const finding: StagedFinding = leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+    const finding: StagedFinding = stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "unsupported",
       value: `${life.start} s`,
       expected: "A root that has a place at the begin and all along its way",
@@ -48,19 +45,41 @@ export function layRoot(
       fix: "State the start of the body, and lay what carries it.",
     });
     // Where no start is stated, nothing that is stated is missed.
-    findings.push(start === null ? { ...finding, kind: "missing", severity: "warning" } : finding);
+    findings.push(
+      start === null
+        ? { ...finding, kind: "missing", severity: "warning" }
+        : finding,
+    );
   };
-  const begins: IPlaceState | null = typeof axes.start === "string" ? null : axes.start;
+  const begins: IPlaceState | null = typeof axes.start === "string"
+    ? null
+    : axes.start;
   if (typeof axes.start === "string") tell(axes.start);
 
-  const [place, attitude] = rootTracks(staging, body, life, begins, bases).map((track: IBaseTrack): IAutoMovieStagedCurve | null => {
-    const own: IAutoMovieStagedCurve | Float64Array | null = layTrack(track, findings);
-    if (own === null) return null;
-    const curve: IAutoMovieStagedCurve = own instanceof Float64Array ? standCurve(track.kind, own, life) : own;
-    const ridden: IAutoMovieStagedCurve | string = way === null ? curve : rideTrack(track, curve, way, life);
-    if (typeof ridden !== "string") return ridden;
-    tell(ridden);
-    return null;
-  });
-  return { holder: way?.holder ?? -1, place: place ?? way?.place ?? null, attitude: attitude ?? way?.attitude ?? null };
+  const [place, attitude] = rootTracks(staging, body, life, begins, bases).map(
+    (track: IBaseTrack): IAutoMovieStagedCurve | null => {
+      const own: IAutoMovieStagedCurve | Float64Array | null = layTrack(
+        track,
+        findings,
+      );
+      if (own === null) return null;
+      const curve: IAutoMovieStagedCurve = own instanceof Float64Array
+        ? standCurve(track.kind, own, life)
+        : own;
+      const ridden: IAutoMovieStagedCurve | string = way === null
+        ? curve
+        : rideTrack(track, curve, way, life);
+      if (typeof ridden !== "string") return ridden;
+      tell(ridden);
+      return null;
+    },
+  );
+  return {
+    holder: way?.holder ?? -1,
+    place: place ?? way?.place ?? null,
+    attitude: attitude ?? way?.attitude ?? null,
+  };
 }
+
+/** The curves of a root and what carries it. */
+type IRoot = Pick<IAutoMovieResolvedPieces, "holder" | "place" | "attitude">;

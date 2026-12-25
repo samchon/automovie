@@ -1,24 +1,32 @@
-import type { IAutoMovieFilmDeliveryPlan,
+import type {
   IAutoMovieExportError,
+  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
   IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import type { ISettledExport } from "../admission/ISettledExport";
 import { exportError } from "../admission/exportError";
 import { settleExportClips } from "../admission/settleExportClips";
+import type { IDeliveryDocument } from "./IDeliveryDocument";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
-import type { IDeliveryDocument } from "./IDeliveryDocument";
-import { staticResources } from "./staticResources";
+import type { IGltfJoin } from "./IGltfJoin";
+import type { IGltfJoinedShot } from "./IGltfJoinedShot";
 import type { IGltfShot } from "./IGltfShot";
 import type { IGltfShotSource } from "./IGltfShotSource";
+import { createGltfNames } from "./createGltfNames";
 import { indexGltfAnimation } from "./indexGltfAnimation";
+import { joinGltfShots } from "./joinGltfShots";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 import { settleGltfShots } from "./settleGltfShots";
+import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
+import { showGltfShots } from "./showGltfShots";
+import { staticResources } from "./staticResources";
 
 /**
  * Stop each animation at the last displayed frame and hold it to the cut.
@@ -28,7 +36,9 @@ import { settleGltfShots } from "./settleGltfShots";
  * @param errors Receives what the delivery goes on without, and what stops it last.
  * @param defer Receives the evaluation of the clips, which answers whether the
  *   delivery can go on. It runs after the external pictures have arrived.
- * @returns Null when nothing can be written.
+ * @returns The files and the budgets that their channels keep, or null when nothing can
+ *   be written. A single file of all shots is ready once the clips are evaluated. The
+ *   documents of the shots are then what it is checked by.
  */
 export function prepareGltfBatch(
   settled: ISettledExport,
@@ -39,9 +49,14 @@ export function prepareGltfBatch(
   catalog: IExportCatalog,
   interruption: () => IAutoMovieExportError | null,
   defer: (evaluate: () => boolean) => void,
-  retain: (plan: IAutoMovieFilmDeliveryPlan, identities: IDeliveryDocument[]) => void,
+  retain: (
+    plan: IAutoMovieFilmDeliveryPlan,
+    identities: IDeliveryDocument[],
+  ) => void,
   names: "source" | "none",
-): IGltfBatch<IGltfAsset> | null {
+): (IGltfBatch<IGltfAsset> & Pick<IAutoMovieExportOptions, "budgets"> & {
+  readonly film?: () => IGltfAsset | undefined;
+}) | null {
   const { request } = settled;
   const known: number = errors.length;
   const identities: IDeliveryDocument[] = [];
@@ -49,21 +64,30 @@ export function prepareGltfBatch(
   const resources: Map<string, (bytes: Uint8Array<ArrayBuffer> | null) => void> = new Map();
   let segments: readonly IGltfShotSource[] = [];
   if (request.type === "production") {
-    if (settled.segments.some(({ binding }): boolean => !!binding && binding.clip !== null))
+    if (
+      settled.segments.some(({ binding }): boolean => !!binding && binding.clip !== null)
+    )
       settleExportClips(generation.clips, errors, catalog.clips);
-    segments = settleGltfShots(settled.segments, settled.clock!.frameRate, errors, catalog);
+    segments =
+      settleGltfShots(settled.segments, settled.clock!.frameRate, errors, catalog);
     if (segments.length === 0) return nothing();
   }
   // The catalog is released before the evaluators run.
-  const evaluators: readonly IAutoMovieExportSource.IClip[] = [...catalog.clips.values()];
+  const evaluators: readonly IAutoMovieExportSource.IClip[] = [
+    ...catalog.clips.values(),
+  ];
   const shared: boolean = segments.length > 1;
+  const single: boolean = request.type === "production" &&
+    request.files === "single";
   const evaluation: IGltfEvaluation = {
     editorial: request.type === "production",
     names,
+    name: single ? createGltfNames(names) : undefined,
     interruption,
     defaults: [],
     clips: [],
     targets: [],
+    levers: { translation: 0, rotation: 0, scale: 0, weights: 0 },
     influences: [],
     geometry: shared ? new Map() : undefined,
     images: shared ? new Map() : undefined,
@@ -79,17 +103,28 @@ export function prepareGltfBatch(
       evaluation,
     );
     documents.push({ prefix: "", value });
-    identify(value, evaluation.targets[0]?.name ?? (request.type === "model" ? request.model : request.scene), 0);
-    if (!evaluate(() => {})) return null;
+    identify(
+      value,
+      evaluation.targets[0]?.name ?? (request.type === "model" ? request.model : request.scene),
+      0,
+    );
+    if (!evaluate((): boolean => true)) return null;
     for (const [id, bind] of resources) pending.set(id, [bind]);
-    return { documents };
+    return { documents, budgets: divided() };
   }
   const { frameRate } = settled.clock!;
-  const collect: (() => void)[] = [];
+  const clock = catalog.compiler().film.clock;
+  const file: string = "scene." + request.target.format;
+  const collect: ((place?: (pointer: string) => string) => void)[] = [];
   const first: number = segments[0]!.segment.start;
+  const limit: number = Math.max(...segments.map(({ segment }): number => segment.end));
+  const shown = showGltfShots(segments.map(({ segment }) => segment));
+  const joined: IGltfJoinedShot[] = [];
+  let nodes: number = 0;
+  let film: IGltfAsset | undefined;
   const shots: IGltfShot[] = [];
   let remaining: number = request.limits.outputBytes;
-  for (const { segment, begin, last } of segments) {
+  for (const [index, { segment, begin, last }] of segments.entries()) {
     const { binding, start, end } = segment;
     const prefix: string = `shot-${binding.origin}/`;
     const local: IAutoMovieExportScene = {
@@ -106,7 +141,9 @@ export function prepareGltfBatch(
           ? { type: "snapshot", clip: binding.clip, seconds: begin }
           : {
               type: "clips",
-              clips: [{ id: binding.clip, name: "take", start: begin, end: last }],
+              clips: [
+                { id: binding.clip, name: "take", start: begin, end: last },
+              ],
             },
     };
     const findings: IAutoMovieExportOutcome[] = [];
@@ -143,21 +180,32 @@ export function prepareGltfBatch(
     }
     const camera: string | null = binding.camera === null
       ? null
-      : value.cameraNodes.get(binding.camera) ?? null;
-    collect.push((): void => {
+      : (value.cameraNodes.get(binding.camera) ?? null);
+    collect.push((place): void => {
       for (const item of findings) {
         const destination: IAutoMovieExportOutcome.IDestination | null = item.destination;
         outcomes.push({
           ...item,
           source: ["shot", String(binding.origin), ...item.source],
-          destination: destination && { ...destination, file: prefix + destination.file },
+          destination: destination && (place
+            ? { file: destination.file, pointer: place(destination.pointer) }
+            : { ...destination, file: prefix + destination.file }),
         });
       }
     });
     documents.push({ prefix, value });
+    if (single)
+      joined.push({
+        asset: value,
+        name: `shot ${binding.origin}`,
+        lead: elapsed(start),
+        shown: shown[index] ? [elapsed(shown[index][0]), elapsed(shown[index][1])] : null,
+      });
     shots.push({
-      asset: prefix + "scene." + request.target.format,
-      camera,
+      asset: single ? file : prefix + file,
+      camera: single && camera !== null
+        ? `/nodes/${Number(camera.slice("/nodes/".length)) + nodes}`
+        : camera,
       origin: binding.origin,
       crop: value.crop,
       start,
@@ -168,7 +216,9 @@ export function prepareGltfBatch(
       rate: binding.rate ?? 1,
       begin,
       last,
+      ...(single ? { shown: shown[index] } : {}),
     });
+    nodes += value.nodes.length;
     outcomes.push({
       source: ["shot", String(binding.origin)],
       feature: "timing",
@@ -190,7 +240,18 @@ export function prepareGltfBatch(
   }
   evaluation.geometry?.clear();
   evaluation.images?.clear();
-  if (!evaluate((): void => { for (const append of collect) append(); })) return null;
+  if (!evaluate((): boolean => {
+    const join: IGltfJoin | null = single
+      ? joinGltfShots(joined, evaluation.name!, elapsed(limit), request.limits.outputBytes)
+      : null;
+    if (single && !join)
+      return stop(exportError("capacity", "limits.outputBytes", request.limits.outputBytes,
+        "Room for every shot in one file", "The streams of the shots exceed output capacity.", "Reduce the selection."));
+    for (const [i, append] of collect.entries()) append(join?.places[i]);
+    if (join) tellJoin(join);
+    return true;
+  }))
+    return null;
   const bytes: Uint8Array<ArrayBuffer> = new TextEncoder().encode(
     JSON.stringify({
       version: 1,
@@ -202,19 +263,80 @@ export function prepareGltfBatch(
   );
   return {
     documents,
+    budgets: divided(),
     manifest: { name: "timeline.json", mimeType: "application/json", bytes },
+    ...(single ? { film: (): IGltfAsset | undefined => film } : {}),
   };
 
-  function identify(asset: IGltfAsset, entryId: string, firstClip: number): void {
+  /** Seconds from the beginning of the delivery to a frame of the production. */
+  function elapsed(frame: number): number {
+    return (clock.seconds(frame, frameRate).value ?? 0) - (clock.seconds(first, frameRate).value ?? 0);
+  }
+
+  /** Keep the one file, and report what it changes in its shots. */
+  function tellJoin(join: IGltfJoin): void {
+    film = join.asset;
+    if (film.animations.length)
+      outcomes.push({
+        source: ["film"],
+        feature: "timing",
+        status: join.drift.seconds > 0 ? "approximated" : "preserved",
+        destination: { file, pointer: "/animations/0" },
+        evidence: [{
+          type: "measured",
+          metric: "time-s",
+          maximum: join.drift.seconds,
+          bound: join.drift.seconds,
+          witness: ["second", String(join.drift.at)],
+        }],
+      });
+    for (const [i, { segment }] of segments.entries()) {
+      const span = shown[i]!;
+      if (span?.[0] === segment.start) continue;
+      outcomes.push({
+        source: ["shot", String(segment.binding.origin), "transition"],
+        feature: "visibility",
+        status: span ? "approximated" : "unsupported",
+        destination: span && { file, pointer: `/nodes/${join.holder + i}` },
+        evidence: [{
+          type: "unknown",
+          metric: null,
+          reason: span
+            ? `One file shows one shot at a time. This one takes over at frame ${span[0]}, in the middle of the overlap.`
+            : "One file shows one shot at a time. This one ends inside the shot before it and is never shown.",
+        }],
+      });
+    }
+  }
+
+  function divided(): IAutoMovieExportOptions["budgets"] {
+    return shareSurfaceTolerance(request, evaluation.levers);
+  }
+
+  function identify(
+    asset: IGltfAsset,
+    entryId: string,
+    firstClip: number,
+  ): void {
     identities.push({
-      entryId, accessors: asset.buffer.accessors.length, views: asset.buffer.views.length,
+      entryId,
+      accessors: asset.buffer.accessors.length,
+      views: asset.buffer.views.length,
       clips: evaluation.targets.slice(firstClip),
     });
   }
 
   function nothing(): null {
-    errors.push(exportError("binding", "request", null, "A mesh, joint, camera or light to write",
-      "Nothing of the selection can be written.", "Correct the findings above, or select another subject."));
+    errors.push(
+      exportError(
+        "binding",
+        "request",
+        null,
+        "A mesh, joint, camera or light to write",
+        "Nothing of the selection can be written.",
+        "Correct the findings above, or select another subject.",
+      ),
+    );
     return null;
   }
 
@@ -224,8 +346,9 @@ export function prepareGltfBatch(
   }
 
   /** Read the rest values and hand the evaluation on. Answers whether to go on. */
-  function evaluate(collect: () => void): boolean {
-    if (errors.slice(known).some(({ kind }): boolean => kind === "capacity")) return false;
+  function evaluate(collect: () => boolean): boolean {
+    if (errors.slice(known).some(({ kind }): boolean => kind === "capacity"))
+      return false;
     if (documents.every(({ value }): boolean =>
       value.meshes.length + value.cameras.length + value.lights.length + value.movable.size === 0)) {
       nothing();
@@ -240,8 +363,7 @@ export function prepareGltfBatch(
     }
     defer((): boolean => {
       const captured: boolean = capture();
-      collect();
-      return captured;
+      return collect() && captured;
     });
     return true;
   }
@@ -252,7 +374,9 @@ export function prepareGltfBatch(
       const stopped: IAutoMovieExportError | null = interruption();
       if (stopped) throw new Error(stopped.reason);
     }
-    const clips: IAutoMovieExportSource.IClip[] = evaluators.map((clip): IAutoMovieExportSource.IClip => ({
+    const clips: IAutoMovieExportSource.IClip[] = evaluators.map((
+      clip,
+    ): IAutoMovieExportSource.IClip => ({
       ...clip,
       channels: clip.channels?.map((channel): IAutoMovieExportSource.IChannel => ({
         ...channel,
@@ -273,7 +397,9 @@ export function prepareGltfBatch(
     let remainingBytes: number = request.limits.outputBytes;
     for (const { value } of documents) {
       remainingBytes -= value.buffer.length;
-      for (const image of value.images) remainingBytes -= image.bytes.byteLength;
+      for (const image of value.images)
+        remainingBytes -=
+        image.bytes.byteLength;
       if (remainingBytes < 0)
         return stop(exportError("capacity", "limits.outputBytes", request.limits.outputBytes,
           "Room for the static files", "The static streams exceed output capacity.", "Reduce the selection."));
@@ -281,21 +407,40 @@ export function prepareGltfBatch(
     const result: ReturnType<typeof film.planDelivery> = film.planDelivery({
       type: "generation",
       request: request.type === "production" && request.evaluation.type === "range"
-        ? { ...request, evaluation: {
-            type: "range", start: segments[0]!.segment.start, end: segments.at(-1)!.segment.end,
-          } }
-        : request,
+        ? {
+            ...request,
+            budgets: divided(),
+            evaluation: {
+              type: "range",
+              start: segments[0]!.segment.start,
+              end: Math.max(...segments.map(({ segment }): number => segment.end)),
+            },
+          }
+        : { ...request, budgets: divided() },
       generation: {
-        revision: generation.revision, basis: generation.basis, metersPerUnit: generation.metersPerUnit,
-        captureBytes: generation.captureBytes, models: generation.models, scenes: generation.scenes,
-        props: generation.props, morphWeights: generation.morphWeights,
-        production: settled.clock && { ...settled.clock, segments: segments.map(({ segment }) => segment) },
-        resources: generation.resources, outcomes: generation.outcomes,
-        clips, release: () => generation.release(),
+        revision: generation.revision,
+        basis: generation.basis,
+        metersPerUnit: generation.metersPerUnit,
+        captureBytes: generation.captureBytes,
+        models: generation.models,
+        scenes: generation.scenes,
+        props: generation.props,
+        morphWeights: generation.morphWeights,
+        production: settled.clock && { ...settled.clock, segments: segments.map((
+          { segment },
+        ) => segment) },
+        resources: generation.resources,
+        outcomes: generation.outcomes,
+        clips,
+        release: () => generation.release(),
       },
       influences: evaluation.influences.map(({ study }) => study),
-      bindings: evaluation.targets.flatMap(({ tracks }) => tracks.map(({ binding }) => binding)),
-      resources: documents.flatMap(({ value }, i) => staticResources(value, identities[i]!)),
+      bindings: evaluation.targets.flatMap(({ tracks }) =>
+        tracks.map(({ binding }) => binding),
+      ),
+      resources: documents.flatMap(({ value }, i) =>
+        staticResources(value, identities[i]!),
+      ),
     });
     if (result.success) retain(result.value, identities);
     errors.push(...(result.warnings ?? []));
@@ -309,9 +454,11 @@ export function prepareGltfBatch(
       if (result.value)
         for (const outcome of result.value.slice(generation.outcomes.length)) {
           const influence = outcome.feature === "influences" && outcome.source[0] === "influences"
-            ? evaluation.influences[Number(outcome.source[1])] : undefined;
+            ? evaluation.influences[Number(outcome.source[1])]
+            : undefined;
           const observation = outcome.evidence[0];
-          if (influence && observation?.type === "measured") influence.evidence.push(observation);
+          if (influence && observation?.type === "measured")
+            influence.evidence.push(observation);
           else outcomes.push(outcome);
         }
       return false;
@@ -320,7 +467,10 @@ export function prepareGltfBatch(
     for (const [index, observation] of result.value.influences.entries())
       evaluation.influences[index]?.evidence.push(observation);
     if (!evaluation.clips.length) return true;
-    const animation = indexGltfAnimation(result.value.expected.channels, result.value.outcomes);
+    const animation = indexGltfAnimation(
+      result.value.expected.channels,
+      result.value.outcomes,
+    );
     for (const run of evaluation.clips) {
       const error: IAutoMovieExportError | null = run(animation);
       if (error) return stop(error);

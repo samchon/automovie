@@ -11,11 +11,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A shut ink pad: a felt block in an open tray, standing proud of its rim,
@@ -25,8 +22,9 @@ export function createInkPad(
   params: AutoMovieArchetypeDeskTools.IInkPadParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...DESK_TOOLS_BUILDS.inkPad, ...made };
+  const colors = { ...DESK_TOOLS_COLORS.inkPad, ...chosen };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const tray = quantity<Dimension>("trayHeight");
@@ -46,7 +44,7 @@ export function createInkPad(
     { x, y },
     { x: scaled(-1, x), y },
   ];
-  // A frame as wide as the case whose wall is half of the pad's inset.
+  // A frame as wide as the case, its wall within the pad's inset.
   const rim = (
     name: string,
     height: Bind,
@@ -57,13 +55,13 @@ export function createInkPad(
       outer: rectangle(halfWidth, halfDepth),
       holes: [
         rectangle(
-          difference(halfWidth, scaled(0.5, inset)),
-          difference(halfDepth, scaled(0.5, inset)),
+          difference(halfWidth, scaled(build.wall, inset)),
+          difference(halfDepth, scaled(build.wall, inset)),
         ),
       ],
       depth: height,
     },
-    color: build.caseColor,
+    color: colors.case,
     surface: "plastic",
   });
   return {
@@ -119,7 +117,7 @@ export function createInkPad(
       {
         id: "trayFloor",
         shape: { type: "box", width, height: floor, depth },
-        color: build.caseColor,
+        color: colors.case,
         surface: "plastic",
       },
       rim("trayRim", difference(tray, floor)),
@@ -131,14 +129,14 @@ export function createInkPad(
           height: difference(face, floor),
           depth: reach,
         },
-        color: build.padColor,
+        color: colors.pad,
         surface: "felt",
       },
       rim("lidRim", lip),
       {
         id: "lidTop",
         shape: { type: "box", width, height: difference(lid, lip), depth },
-        color: build.caseColor,
+        color: colors.case,
         surface: "plastic",
       },
     ],
@@ -181,7 +179,6 @@ export function createInkPad(
     sites: touching([
       {
         id: "padFace",
-        kind: "surface",
         at: { part: null, offset: { y: face } },
         width: inner,
         depth: reach,
@@ -189,16 +186,14 @@ export function createInkPad(
       },
       {
         id: "lidEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
           offset: { y: sum(tray, scaled(0.5, lid)), z: halfDepth },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: lid,
-        length: scaled(0.6, width),
+        length: width,
         rides: "lid",
       },
     ]),
@@ -209,3 +204,7 @@ export function createInkPad(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
@@ -8,12 +7,11 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type { ISurfaceSpan } from "./ISurfaceSpan";
 import { checkBinding } from "./checkBinding";
-
-import { surfaceSpan } from "./surfaceSpan";
-
 import { materialTextureSlots } from "./materialTextureSlots";
+import { surfaceSpan } from "./surfaceSpan";
 
 /**
  * Measure mesh UV bounding spans, reject normalized spans over1+1e-9 and warn

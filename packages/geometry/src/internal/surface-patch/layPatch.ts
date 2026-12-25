@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieSurfacePatch } from "../../geometry/surface/IAutoMovieSurfacePatch";
+import { missGeometry } from "../geometry-result/missGeometry";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
+import type { IPatchStep } from "./IPatchStep";
 import { measurePatchErrors } from "./measurePatchErrors";
 import { measurePatchMove } from "./measurePatchMove";
 import { patchNormals } from "./patchNormals";
@@ -14,7 +16,6 @@ import { readPatchRim } from "./readPatchRim";
 import { refinePatchMesh } from "./refinePatchMesh";
 import { roughenPatch } from "./roughenPatch";
 import { sizePatchEdges } from "./sizePatchEdges";
-import type { IPatchStep } from "./IPatchStep";
 import { smoothPatch } from "./smoothPatch";
 import { spanPatchBoundaries } from "./spanPatchBoundaries";
 
@@ -53,9 +54,6 @@ const SETTLED_SHARE: number = 1 / 16;
  */
 const LONGEST_EDGE_SHARE: number = 1 / 4;
 
-/** Steps on one mesh before the iteration counts as failed. */
-const MOST_STEPS: number = 20;
-
 /**
  * Lay a smooth surface between closed boundaries.
  *
@@ -65,13 +63,18 @@ const MOST_STEPS: number = 20;
  * the surface settled again, until that moves it by less than the deviation.
  * The error of the linear elements falls with the square of the edge, so what
  * remains is about as large as the last move.
+ *
+ * Between some boundaries no smooth surface stands, as no film does between two
+ * rings that are far apart. Then the last mesh is given with that finding.
+ *
+ * @returns The patch, or null where the boundaries bound none.
  */
 export function layPatch(
   input: IAutoMovieSurfacePatch.IInput,
 ): IAutoMovieResult<
   IAutoMovieSurfacePatch.IPatch,
   IAutoMovieGeometryError,
-  null
+  IAutoMovieSurfacePatch.IPatch | null
 > {
   const { boundaries, deviation, vertices } = input;
   const refuse = (reason: string, value: unknown) =>
@@ -145,17 +148,31 @@ export function layPatch(
     }
     return false;
   };
-  const failed = () =>
-    refuse(
-      "the surface between these boundaries does not settle: its curvature grows without a bound",
-      null,
-    );
+  const failed = (): IAutoMovieResult.IFailure<
+    IAutoMovieSurfacePatch.IPatch,
+    IAutoMovieGeometryError
+  > => ({
+    success: false,
+    value: describe(null),
+    errors: [
+      missGeometry(
+        "surface",
+        "the surface between these boundaries does not settle: its curvature grows without a bound; the patch is given as it stood",
+        {
+          path: "$input.boundaries",
+          value: null,
+          expected: "Boundaries between which a smooth surface stands.",
+          fix: "Bring the boundaries nearer to each other or continue their tangents.",
+        },
+      ),
+    ],
+  });
   for (let step: number = 0; step < ROUGH_STEPS; ++step) {
     refine(1);
     if (!roughenPatch(mesh, rim)) return failed();
   }
   let moved: number = Infinity;
-  for (let fine: number = 1; ; fine *= Math.SQRT1_2) {
+  for (let fine: number = 1;; fine *= Math.SQRT1_2) {
     const before: IPatchMesh = { ...mesh, positions: [...mesh.positions] };
     let ample: boolean = true;
     for (let step: number = 0; step < MESH_STEPS; ++step) {
@@ -167,21 +184,26 @@ export function layPatch(
     if (moved <= deviation || !ample) break;
     mesh = { ...mesh, triangles: [...mesh.triangles] };
   }
-  const normals: number[] = [...patchNormals(mesh.positions, mesh.triangles)];
-  for (let v: number = 0; v < fixed; ++v)
-    if (rim.order[v]! > 0)
-      for (let d: number = 0; d < 3; ++d)
-        normals[3 * v + d] = rim.normals[3 * v + d]!;
-  return {
-    success: true,
-    value: {
+  return { success: true, value: describe(moved === Infinity ? null : moved) };
+
+  /** The present mesh with its normals and errors. */
+  function describe(reached: number | null): IAutoMovieSurfacePatch.IPatch {
+    const normals: number[] = [...patchNormals(mesh.positions, mesh.triangles)];
+    for (let v: number = 0; v < fixed; ++v)
+      if (rim.order[v]! > 0)
+        for (let d: number = 0; d < 3; ++d)
+          normals[3 * v + d] = rim.normals[3 * v + d]!;
+    return {
       positions: mesh.positions,
       indices: mesh.triangles,
       normals,
       errors: {
-        deviation: moved === Infinity ? null : moved,
+        deviation: reached,
         ...measurePatchErrors(boundaries, mesh, rim),
       },
-    },
-  };
+    };
+  }
 }
+
+/** Steps on one mesh before the iteration counts as failed. */
+const MOST_STEPS: number = 20;

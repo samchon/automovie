@@ -1,9 +1,12 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorFamily,
 } from "@automovie/interface";
+
+import { matchesRecoveryPoint } from "../curve-conversion/matchesRecoveryPoint";
 
 /**
  * Tell why a tensor family cannot take over its declared contour groups, or
@@ -50,7 +53,11 @@ export function checkRecoveryTensorFamily(
       bundle.loft.sections[address.interval]?.loops[group.before[0]!];
     const after: IAutoMovieContourLoft64.ISection["loops"][number] | undefined =
       bundle.loft.sections[address.interval + 1]?.loops[group.after[0]!];
-    if (before === undefined || after === undefined || before.winding !== after.winding)
+    if (
+      before === undefined ||
+      after === undefined ||
+      before.winding !== after.winding
+    )
       return "An ordinary tensor family requires compatible material winding on both banks";
     if (
       previous !== undefined &&
@@ -80,7 +87,9 @@ export function checkRecoveryTensorFamily(
   )
     return "Tensor boundary bindings must name the actual first and last delegated curves";
   for (const boundary of family.boundaries) {
-    const curve: IAutoMovieCubicBezierCurve64 | null | undefined = curves.get(boundary.curveName);
+    const curve: IAutoMovieCubicBezierCurve64 | null | undefined = curves.get(
+      boundary.curveName,
+    );
     if (curve === null)
       return "One saved curve name has multiple coefficient owners";
     if (
@@ -97,16 +106,15 @@ export function checkRecoveryTensorFamily(
     )
       return "Tensor end curve and saved contour authority disagree";
     for (const [span, ids] of boundary.controlIds.entries()) {
-      if (ids.length !== 4) return "A tensor end span requires four coefficient IDs";
+      if (ids.length !== 4)
+        return "A tensor end span requires four coefficient IDs";
       for (const [k, id] of ids.entries()) {
         const point: (typeof family.geometry.controls)[number] | undefined =
           family.geometry.controls[id];
-        const saved: readonly number[] = curve.spans[span]![k]!;
+        const saved: Readonly<AutoMovieVector3Tuple> = curve.spans[span]![k]!;
         if (
           point === undefined ||
-          saved[0]! * 0.001 !== point.x ||
-          saved[1]! * 0.001 !== point.y ||
-          saved[2]! * 0.001 !== point.z
+          !matchesRecoveryPoint(saved, point)
         )
           return "Tensor endpoint coefficients do not share the published curve's forward unit authority";
       }

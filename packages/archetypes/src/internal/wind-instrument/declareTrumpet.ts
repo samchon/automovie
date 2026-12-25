@@ -12,8 +12,9 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { flareBell } from "./flareBell";
 import type { IWindBuild } from "./IWindBuild";
+import { bentTube } from "./bentTube";
+import { flareBell } from "./flareBell";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -24,11 +25,13 @@ const UPRIGHT = { z: 90 } as const;
  * A trumpet along `+Z` standing on its valve caps, its bell at that end, three
  * piston valves that press down and the mouthpiece at `-Z`. The lead pipe runs
  * on the player's right (`-X`) of the valves, forward and back into the third;
- * the first leads back round into the bell on the left.
+ * the first leads back round into the bell on the left. The bend at the front of
+ * the lead pipe draws out on its two legs, which tunes the trumpet.
  */
 export function declareTrumpet(
   params: AutoMovieArchetypeWindInstrument.IParams,
   build: IWindBuild.ITrumpet,
+  colors: AutoMovieArchetypeWindInstrument.IColors["trumpet"],
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindInstrument.Affordance,
@@ -58,6 +61,11 @@ export function declareTrumpet(
   const back = scaled(-0.5, length);
   const pipeStart = sum(back, scaled(mouthpiece.length, tubeDiameter));
   const tuningZ = difference(front, scaled(build.slide, bellLength));
+  const draught = scaled(build.draw, tubeDiameter);
+  const slideLegs = [
+    { id: "tuningLegUpper", y: upper },
+    { id: "tuningLegLower", y: lower },
+  ] as const;
   const rearZ = scaled(-build.rear, length);
   const bellZ = difference(front, bellLength);
 
@@ -66,19 +74,25 @@ export function declareTrumpet(
     { id: "valve2", z: 0 },
     { id: "valve3", z: valveSpacing },
   ] as const;
-  // @todo No engine function sweeps a hollow section along a curve. Once one can,
-  // the bends are as hollow as the pipes; a torus is a solid bar.
-  const halfTurn = (id: string, from: number) => ({
-    id,
-    shape: {
-      type: "torus" as const,
+  /** A bend from an upper run round into the lower one. */
+  const halfTurn = (
+    id: string,
+    from: Parameters<typeof bentTube<Dimension>>[0]["from"],
+    ahead: 1 | -1,
+  ) =>
+    bentTube<Dimension>({
+      id,
+      from,
+      middle: { x: 0, y: -1, z: 0 },
+      side: { x: ahead, y: 0, z: 0 },
       radius: bend,
+      turn: 180,
       tube,
-      arc: { from, to: from + 180 },
-      round: true,
-    },
-    color: build.bodyColor,
-  });
+      bore,
+      color: colors.body,
+    });
+  const tuningSlide = halfTurn("tuningSlide", { x: right, y: upper, z: tuningZ }, 1);
+  const bellBow = halfTurn("bellBow", { x: side, y: upper, z: rearZ }, -1);
   return {
     type: "model",
     location: params.location,
@@ -91,17 +105,28 @@ export function declareTrumpet(
         "leadPipe",
         tube,
         difference(tuningZ, pipeStart),
-        build.bodyColor,
+        colors.body,
         scaled(0.5 * bore, tubeDiameter),
       ),
-      halfTurn("tuningSlide", 0),
+      tuningSlide.part,
+      // The legs of the slide lie in both runs until it is drawn.
+      ...slideLegs.map(({ id, y }) =>
+        rodPart<Dimension>(
+          id,
+          scaled(0.5 * bore, tubeDiameter),
+          { x: right, y, z: difference(tuningZ, draught) },
+          { x: right, y, z: tuningZ },
+          colors.body,
+          false,
+        ),
+      ),
       // The two runs that end beside a valve are solid, so no open end shows.
       rodPart(
         "leadReturn",
         tube,
         { x: right, y: lower, z: tuningZ },
         { x: right, y: lower, z: valveSpacing },
-        build.bodyColor,
+        colors.body,
         false,
       ),
       rodPart(
@@ -109,15 +134,15 @@ export function declareTrumpet(
         tube,
         { x: side, y: lower, z: scaled(-1, valveSpacing) },
         { x: side, y: lower, z: rearZ },
-        build.bodyColor,
+        colors.body,
         false,
       ),
-      halfTurn("bellBow", 180),
+      bellBow.part,
       roundPart(
         "bellTail",
         tube,
         difference(bellZ, rearZ),
-        build.bodyColor,
+        colors.body,
         scaled(0.5 * bore, tubeDiameter),
       ),
       flareBell({
@@ -126,7 +151,7 @@ export function declareTrumpet(
         rim: bellDiameter,
         length: bellLength,
         bore,
-        color: build.bellColor,
+        color: colors.bell,
       }),
       {
         id: "mouthpiece",
@@ -135,11 +160,11 @@ export function declareTrumpet(
           stations: [
             { y: 0, outer: scaled(0.5 * mouthpiece.shank, tubeDiameter) },
             {
-              y: scaled(0.6 * mouthpiece.length, tubeDiameter),
+              y: scaled(mouthpiece.narrows * mouthpiece.length, tubeDiameter),
               outer: scaled(0.5 * mouthpiece.throat, tubeDiameter),
             },
             {
-              y: scaled(0.84 * mouthpiece.length, tubeDiameter),
+              y: scaled(mouthpiece.opens * mouthpiece.length, tubeDiameter),
               outer: scaled(0.5 * mouthpiece.back, tubeDiameter),
             },
             {
@@ -149,7 +174,7 @@ export function declareTrumpet(
             },
           ],
         },
-        color: build.mouthpieceColor,
+        color: colors.mouthpiece,
       },
       {
         id: "fingerHook",
@@ -160,59 +185,54 @@ export function declareTrumpet(
           arc: { from: 0, to: hook.arc },
           round: true,
         },
-        color: build.bodyColor,
+        color: colors.body,
       },
       ...valves.flatMap(({ id }) => [
         roundPart<Dimension>(
           `${id}Casing`,
           scaled(0.5, valveDiameter),
           valveHeight,
-          build.bodyColor,
+          colors.body,
           scaled(0.5 * valve.bore, valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}BottomCap`,
           scaled(0.5 * valve.cap.width, valveDiameter),
           cap,
-          build.bodyColor,
+          colors.body,
         ),
         roundPart<Dimension>(
           `${id}TopCap`,
           scaled(0.5 * valve.cap.width, valveDiameter),
           cap,
-          build.bodyColor,
+          colors.body,
           scaled(0.5 * valve.cap.bore, valveDiameter),
         ),
         roundPart<Dimension>(
           `${id}Piston`,
           scaled(0.5 * valve.piston, valveDiameter),
           difference(valveHeight, valveTravel),
-          build.pistonColor,
+          colors.piston,
         ),
         roundPart<Dimension>(
           `${id}Stem`,
           scaled(0.5 * valve.stem, valveDiameter),
           sum(cap, valveTravel),
-          build.pistonColor,
+          colors.piston,
         ),
         roundPart<Dimension>(
           `${id}Button`,
           scaled(0.5 * valve.button.width, valveDiameter),
           scaled(valve.button.height, valveDiameter),
-          build.buttonColor,
+          colors.button,
         ),
       ]),
     ],
     connections: [
       placeAt("leadPipe", { x: right, y: upper, z: pipeStart }, undefined, { x: 90 }),
       placeAt("bellTail", { x: side, y: upper, z: rearZ }, undefined, { x: 90 }),
-      placeAt(
-        "tuningSlide",
-        { x: right, y: middle, z: tuningZ },
-        undefined,
-        UPRIGHT,
-      ),
-      placeAt("bellBow", { x: side, y: middle, z: rearZ }, undefined, UPRIGHT),
+      tuningSlide.connection,
+      bellBow.connection,
       placeAt("bell", { x: side, y: upper, z: bellZ }, undefined, { x: 90 }),
       placeAt("mouthpiece", { x: right, y: upper, z: pipeStart }, undefined, {
         x: -90,
@@ -245,26 +265,38 @@ export function declareTrumpet(
         things: valves.flatMap(({ id }) => [`${id}TopCap`, `${id}BottomCap`]),
         from: valves.flatMap(({ id }) => [`${id}TopCap`, `${id}BottomCap`]),
       },
-      // Room to draw the slide out for tuning.
-      { type: "apart", things: ["tuningSlide"], from: ["bell"], distance: 0.001 },
+      // The slide keeps clear of the bell however far it is drawn.
+      { type: "apart", things: ["tuningSlide"], from: ["bell"] },
     ],
-    joints: valves.map(({ id }) => ({
-      id,
-      kind: "slider" as const,
-      at: {
-        part: `${id}Button`,
-        align: { y: "max" as const },
-        facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+    joints: [
+      ...valves.map(({ id }) => ({
+        id,
+        kind: "slider" as const,
+        at: {
+          part: `${id}Button`,
+          align: { y: "max" as const },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        travel: valveTravel,
+        carries: [`${id}Piston`, `${id}Stem`, `${id}Button`],
+        rides: null,
+      })),
+      {
+        id: "tuningSlide",
+        kind: "slider",
+        at: {
+          part: "tuningSlide",
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: draught,
+        carries: ["tuningSlide", ...slideLegs.map(({ id }) => id)],
+        rides: null,
       },
-      travel: valveTravel,
-      carries: [`${id}Piston`, `${id}Stem`, `${id}Button`],
-      rides: null,
-    })),
+    ],
     sites: touching([
       {
         id: "mouthpiece",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "mouthpiece",
           axes: "model",
@@ -274,21 +306,17 @@ export function declareTrumpet(
       },
       {
         id: "leftGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "valve2Casing",
           align: { y: "center" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: sum(valveDiameter, scaled(2, tubeDiameter)),
         length: valveHeight,
       },
       {
         id: "rightGrip",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "valve2Button",
           align: { y: "max" },

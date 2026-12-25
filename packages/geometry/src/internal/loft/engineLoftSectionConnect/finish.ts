@@ -1,13 +1,16 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieFamily } from "../../../geometry/construction/IAutoMovieFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Layer } from "./Layer";
 import { bounds } from "./bounds";
 import { capture } from "./capture";
 import { connect } from "./connect";
-import type { IAutoMovieFamily } from "../../../geometry/construction/IAutoMovieFamily";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
 
 /**
  * Connect every layer span touching a section source by an explicit law.

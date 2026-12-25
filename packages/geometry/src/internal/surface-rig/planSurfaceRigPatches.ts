@@ -1,17 +1,20 @@
-import type { IAutoMovieSurfaceCoordinate, IAutoMovieSurfaceNetwork } from "@automovie/interface";
+import type {
+  IAutoMovieSurfaceCoordinate,
+  IAutoMovieSurfaceNetwork,
+} from "@automovie/interface";
 
+import type { IAutoMoviePlanSurfaceRigPatches } from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatches";
+import type {
+  IAutoMoviePlanSurfaceRigPatchesOutput,
+} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
+import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 import { layoutSurfacePatches } from "./layoutSurfacePatches";
 import { layoutSurfaceTransition } from "./layoutSurfaceTransition";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { rigSurfaceBridge } from "./rigSurfaceBridge";
 import { rigSurfaceCoons } from "./rigSurfaceCoons";
-import type {
-  IAutoMoviePlanSurfaceRigPatchesOutput,
-} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
-import type { IAutoMoviePlanSurfaceRigPatches } from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatches";
-import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
-import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
-import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 
 /** Lay out the sweep rig's sweep, transition, Coons and bridge blocks. */
 export function planSurfaceRigPatches(
@@ -30,9 +33,7 @@ export function planSurfaceRigPatches(
     registry;
   // a bridge may run along a network curve no patch samples, but a sweep point it names must be one a patch made
   function joined(point: IAutoMovieSurfaceSample, what: string): number {
-    return point.point === null
-      ? admit(point)
-      : existing(point.key, what);
+    return point.point === null ? admit(point) : existing(point.key, what);
   }
   const blend: Set<number> = new Set();
   const layout: IAutoMovieSurfaceLayout = layoutSurfacePatches(network);

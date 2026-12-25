@@ -3,9 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
-/** Places at which the distance to the next sketch is looked for, in bones. */
-const SEARCH: number = 0.01;
-
 /**
  * Places of the sketches along a tube, as far apart as the skin allows. The last
  * one lies on the end.
@@ -33,3 +30,6 @@ export function placeHumanSketches(
   if (places.at(-1)! < to) places.push(to);
   return places;
 }
+
+/** Places at which the distance to the next sketch is looked for, in bones. */
+const SEARCH: number = 0.01;

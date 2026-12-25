@@ -1,10 +1,12 @@
 import type { IAutoMovieRenderSpec } from "../../cinematics/IAutoMovieRenderSpec";
+import type { IAutoMovieVideoSoundTrack } from "./IAutoMovieVideoSoundTrack";
 
 /**
- * One complete frame sequence and optional soundtrack for deterministic FFmpeg
+ * One complete frame sequence and its sound tracks for deterministic FFmpeg
  * argument planning. planVideoEncoding requires a whole-frame positive
- * clock and an even raster before any draw; audio null disables muxing. The
- * planner returns arguments and never opens paths or starts processes.
+ * clock and an even raster before any draw; an empty list of tracks disables
+ * muxing. The planner returns arguments and never opens paths or starts
+ * processes.
  */
 export interface IAutoMoviePlanVideoEncodingProps {
   /** The output raster, rate and encoding. */
@@ -19,6 +21,6 @@ export interface IAutoMoviePlanVideoEncodingProps {
   /** The video file FFmpeg writes. */
   outputPath: string;
 
-  /** A complete soundtrack to mux, or null for none. */
-  audio: string | null;
+  /** The complete sound tracks to mux, in the order of the file; empty for none. */
+  audio: readonly IAutoMovieVideoSoundTrack[];
 }

@@ -1,19 +1,18 @@
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
-import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { AutoMovieRenderSkinnedMesh } from "../../scene/skeletal/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
-import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksGripWindow";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "./inspectFilmProduction";
-import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
+import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
+import { projectAttentionSpans } from "./projectAttentionSpans";
 
 test("retains one prepared rhythm episode and draws its measured point only at its frame", async (): Promise<void> => {
   const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
@@ -22,36 +21,29 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   const production = { scene, camera, seek: (): void => {}, dispose: (): void => {} };
   const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
   const point = { x: 1, y: 2, z: 3 };
-  const warning: IAutoMovieActingRhythmError = {
-    domain: "rhythm", kind: "frozen-hold", severity: "warning", span: { start: 0.1, end: 0.3 },
-    path: "actor.arm", value: 0, expected: "An active pose",
-    reason: "The arm stops in the air", fix: "Add a supported beat",
-    location: { subject: "actor", filmTime: 0.2, point },
-  };
-  const motionDiagnostics = projectMotionDiagnostics([warning], 10, 1);
+  const attentionDiagnostics = projectAttentionSpans(
+    [{ subject: "crane", start: 0.1, end: 0.3, duration: 0.2, limit: 0.1, point }], {}, prepareDiagnosticFrame(10, 1));
   const packets: IAutoMovieInspectionDiagnostics[] = Array.from({ length: 5 }, (_, outputFrame) =>
     inspectFilmProduction({
       name: "film",
       production,
       geometry,
       collisions,
-      motionDiagnostics,
+      attentionDiagnostics,
       sample: {
         scene, camera, time: { filmTime: outputFrame / 10, outputFrame },
-        width: 320, height: 320, mode: "delivery",
+        width: 320, height: 320, mode: "delivery", collisions: "motion",
       },
     }),
   );
-  assert.deepEqual(packets.map((packet) => select(packet).length), [0, 0, 1, 0, 0]);
-  assert.deepEqual(select(packets[2]), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(packets.map((packet) => select(packet).length), [0, 0, 0, 1, 0]);
+  assert.deepEqual(select(packets[3]), [{ point, color: 0xe6a300, warning: true }]);
   const audit = reduceInspectionEpisodes(packets, 5);
   const rhythm = audit.episodes.filter(({ first }) => first.finding.check === "acting-rhythm");
   assert.equal(rhythm.length, 1);
   assert.equal(rhythm[0]?.samples, 3);
   assert.deepEqual(rhythm[0]?.firstSample, { filmTime: 0.1, outputFrame: 1 });
-  assert.deepEqual(rhythm[0]?.worst.finding.witness, {
-    time: { filmTime: 0.2 }, interval: { start: 0.1, end: 0.3 }, point,
-  });
+  assert.equal(rhythm[0]?.worst.finding.witness.rank, 0.2);
   const coverage = audit.coverage.filter((range) => range.coverage.check === "acting-rhythm");
   assert.equal(coverage.length, 1);
   assert.equal(coverage[0]?.coverage.basis, undefined);
@@ -66,7 +58,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       production,
       geometry,
       collisions,
-      motionDiagnostics,
+      attentionDiagnostics,
       sample: {
         scene, camera, time: { filmTime },
         width: 320, height: 320, mode: "capture",
@@ -74,12 +66,12 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       },
     });
   }
-  const exact: IAutoMovieInspectionDiagnostics = capture(0.19);
+  const exact: IAutoMovieInspectionDiagnostics = capture(0.29);
   const exactRhythm = exact.findings.find(({ check }) => check === "acting-rhythm");
-  assert.deepEqual(exactRhythm?.witness, { time: { filmTime: 0.2 }, interval: { start: 0.1, end: 0.3 } });
+  assert.deepEqual([exactRhythm?.witness.time, exactRhythm?.witness.point], [{ filmTime: 0.3 }, undefined]);
   assert.deepEqual(select(exact), []);
-  assert.deepEqual(select(capture(0.2)), [{ point, color: 0xe6a300, warning: true }]);
-  assert.deepEqual(select(capture(0.19, { start: 0.15, end: 0.25 })), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(select(capture(0.3)), [{ point, color: 0xe6a300, warning: true }]);
+  assert.deepEqual(select(capture(0.29, { start: 0.25, end: 0.35 })), [{ point, color: 0xe6a300, warning: true }]);
 });
 
 describe("inspectFilmProduction collision reuse", (): void => {
@@ -110,7 +102,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       return inspectFilmProduction({
         name: "film", production, fps: 24, geometry, collisions,
         sample: {
-          scene, camera, width: 320, height: 320, mode: "delivery",
+          scene, camera, width: 320, height: 320, mode: "delivery", collisions: "motion",
           time: { filmTime: outputFrame / 24, outputFrame },
           ...(byShot ? {} : { place }),
         },
@@ -140,139 +132,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
     }
   });
 
-  test("carries active fitted support and grip roles into their exact collision pairs", async (): Promise<void> => {
-    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
-    const scene: THREE.Scene = new THREE.Scene();
-    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
-    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-    const contactBox: THREE.BoxGeometry = new THREE.BoxGeometry(0.2, 0.2, 0.2);
-    const seatBox: THREE.BoxGeometry = new THREE.BoxGeometry(0.7, 0.2, 0.7);
-    const make = (name: string, x: number, y: number, box = contactBox): THREE.Mesh => {
-      const mesh = new THREE.Mesh(box, material);
-      mesh.name = name;
-      mesh.position.set(x, y, 0);
-      return mesh;
-    };
-    const bench: THREE.Mesh = make("bench", 0, -0.1, seatBox);
-    const thigh: THREE.Mesh = make("thigh", 0, 0.09);
-    const socket: THREE.Group = new THREE.Group();
-    socket.position.y = -0.1;
-    thigh.add(socket);
-    const hand: THREE.Mesh = make("hand", 2, 0.1);
-    const held: THREE.Mesh = make("held", 2.19, 0.1);
-    const torso: THREE.Mesh = make("torso", -2, 0.1);
-    const rail: THREE.Mesh = make("rail", -1.86, 0.1);
-    scene.add(bench, thigh, hand, held, torso, rail);
-    camera.position.z = 5;
-    camera.updateMatrixWorld();
-    type Sample = Parameters<NonNullable<Parameters<typeof inspectFilmProduction>[0]["production"]["inspectionChecks"]>>[0];
-    function inspect(
-      seconds: number,
-      handDepth: number,
-      badGrip = false,
-      options: { misbound?: boolean; layerRoot?: THREE.Group; manualDepth?: number } = {},
-    ): IAutoMovieInspectionDiagnostics {
-      held.position.x = hand.position.x + 0.2 - handDepth;
-      scene.updateMatrixWorld(true);
-      const { layerRoot, manualDepth } = options;
-      return inspectFilmProduction({
-        name: "film",
-        production: {
-          scene, camera, seek: (): void => {}, dispose: (): void => {},
-          ...(layerRoot === undefined ? {} : {
-            inspectionLayers: ({ time }: Sample) => [{
-              id: "room", root: layerRoot, localSeconds: time.shot!.time,
-              shotPath: time.shot!.path,
-              ...(manualDepth === undefined ? {} : { allowances: [{
-                first: "hand", second: "held", startSeconds: 11, endSeconds: 11.25,
-                maxPenetration: manualDepth,
-              }] }),
-            }],
-          }),
-          inspectionChecks: (sample: Sample) => AutoMovieRenderInspection.selectPlacedChecks({
-            scene, time: sample.time, fps: 30,
-            supports: [{
-              key: "seat", required: true, path: "seat", maxGap: 0.02, maxSlip: 0.01,
-              phases: [{
-                from: 0, to: 1, socket, support: bench, anchor: { x: 0, y: 0.1, z: 0 },
-                contactParts: options.misbound ? { first: torso, second: rail } : { first: thigh, second: bench },
-              }],
-            }],
-            grips: [{
-              key: "hold", required: true, path: "hold", maxDistance: 0.01, maxAngle: 0.01,
-              windows: [{
-                from: 0, to: 1, hand, prop: held,
-                expected: { type: "static", transform: {
-                  position: { x: 0.2 - handDepth, y: 0, z: 0 },
-                  rotation: badGrip ? { x: 0, y: 1, z: 0, w: 0 } : { x: 0, y: 0, z: 0, w: 1 },
-                } },
-              }],
-            }],
-          }),
-        },
-        geometry,
-        collisions: createFilmProductionCollisionCache(),
-        sample: {
-          scene, camera,
-          time: {
-            filmTime: seconds,
-            ...(layerRoot === undefined ? {} : { shot: { path: "room-shot", time: 10 + seconds * 2 } }),
-          },
-          width: 320, height: 320, mode: "delivery",
-        },
-      });
-    }
-    const pairs = (packet: IAutoMovieInspectionDiagnostics, code: string): readonly (readonly string[])[] =>
-      packet.findings.filter((finding) => finding.code === code).map((finding) => finding.paths);
-    try {
-      const active = inspect(0.5, 0.01, true);
-      assert.deepEqual(pairs(active, "permitted-contact"), [["bench", "thigh"], ["hand", "held"]]);
-      assert.deepEqual(pairs(active, "scene-penetration"), [["rail", "torso"]]);
-      const grip = active.findings.filter(({ code }) => code === "grip-physics-error");
-      assert.equal(grip.length, 1);
-      assert.ok(grip[0]!.paths.includes("hold.windows[0].angle"));
-      assert.deepEqual(grip[0]!.witness?.measurements?.find(({ name }) => name === "angle"),
-        { name: "angle", value: Math.PI, limit: 0.01, unit: "rad" });
-      const observed = reduceInspectionEpisodes(
-        [active, inspect(0.75, 0.012)].map((packet, outputFrame) => ({
-          ...packet,
-          time: { ...packet.time, outputFrame },
-        })),
-      );
-      const contacts = observed.episodes.filter(({ worst }) => worst.finding.code === "permitted-contact");
-      assert.deepEqual(contacts.map(({ samples }) => samples), [2, 2]);
-      const deep = inspect(0.5, 0.06);
-      assert.deepEqual(pairs(deep, "permitted-contact"), [["bench", "thigh"]]);
-      assert.ok(pairs(deep, "scene-penetration").some((pair) => pair.join("/") === "hand/held"));
-      const expired = inspect(1, 0.01);
-      assert.deepEqual(pairs(expired, "permitted-contact"), []);
-      assert.equal(pairs(expired, "scene-penetration").length, 3);
-      rail.position.x = -1.81;
-      const misbound = inspect(0.5, 0.01, false, { misbound: true });
-      assert.deepEqual(pairs(misbound, "permitted-contact"), [["hand", "held"]]);
-      assert.ok(pairs(misbound, "scene-penetration").some((pair) => pair.join("/") === "rail/torso"));
-      const room: THREE.Group = new THREE.Group();
-      room.name = "room";
-      room.add(bench, thigh, hand, held, torso, rail);
-      scene.add(room);
-      const inRoom = inspect(0.5, 0.01, false, { layerRoot: room });
-      assert.deepEqual(pairs(inRoom, "permitted-contact"), [["bench", "thigh"], ["hand", "held"]]);
-      assert.deepEqual(pairs(inRoom, "scene-penetration"), [["rail", "torso"]]);
-      const strict = inspect(0.5, 0.01, false, { layerRoot: room, manualDepth: 0.004 });
-      assert.ok(pairs(strict, "scene-penetration").some((pair) => pair.join("/") === "hand/held"));
-      const afterManual = inspect(0.75, 0.01, false, { layerRoot: room, manualDepth: 0.004 });
-      assert.deepEqual(pairs(afterManual, "permitted-contact"), [["bench", "thigh"], ["hand", "held"]]);
-      const manual = inspect(0.5, 0.02, false, { layerRoot: room, manualDepth: 0.025 });
-      assert.deepEqual(pairs(manual, "permitted-contact"), [["bench", "thigh"], ["hand", "held"]]);
-      assert.equal(pairs(inspect(1, 0.01, false, { layerRoot: room }), "permitted-contact").length, 0);
-    } finally {
-      contactBox.dispose();
-      seatBox.dispose();
-      material.dispose();
-    }
-  });
-
-  test("checks an earlier contact window without replaying the production checks", async (): Promise<void> => {
+  test("checks the touches of staged bodies at the instants between two pictures", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
@@ -285,50 +145,36 @@ describe("inspectFilmProduction collision reuse", (): void => {
     scene.add(hand, prop);
     function inspect(grantEarlierContact: boolean): IAutoMovieInspectionDiagnostics {
       const checkedAt: number[] = [];
-      const expectedAt: number[] = [];
       const placedAt: number[] = [];
       function place(seconds: number): void {
         placedAt.push(seconds);
         prop.position.set(2 * (seconds - 0.25), 0.19, 0);
         scene.updateMatrixWorld(true);
       }
-      const window: IAutoMovieRenderSelectPlacedChecksGripWindow = {
-        from: 0.375, to: 0.75, hand, prop,
-        expected: { type: "sampled", sample: (seconds: number): IAutoMovieRigidTransform => {
-          expectedAt.push(seconds);
-          return {
-            position: { x: 2 * (seconds - 0.25), y: 0.19, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          };
-        } },
+      const window: IAutoMovieSceneCollision.IAllowance = {
+        first: "hand", second: "held", startSeconds: 0.375, endSeconds: 0.75, maxPenetration: 0.02,
       };
-      const contactRoles: NonNullable<IInspectFilmProductionProps["production"]["contactRoles"]> = {
-        grips: [{
-          key: "held", path: "held", required: true, maxDistance: 0.01, maxAngle: 0.01,
-          windows: grantEarlierContact ? [{ ...window, from: 0.125, to: 0.375 }, window] : [window],
-        }],
-      };
+      const windows: readonly IAutoMovieSceneCollision.IAllowance[] = grantEarlierContact
+        ? [{ ...window, startSeconds: 0.125, endSeconds: 0.375 }, window]
+        : [window];
       place(0.5);
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
         name: "swept",
         geometry,
+        bodyAllowances: () => windows,
         collisions: createFilmProductionCollisionCache(),
         fps: 2,
-        sample: { scene, camera, place, time: { filmTime: 0.5, outputFrame: 1 }, width: 320, height: 320, mode: "delivery" },
+        sample: { scene, camera, place, time: { filmTime: 0.5, outputFrame: 1 }, width: 320, height: 320, mode: "delivery", collisions: "motion" },
         production: {
           scene, camera, seek: place, dispose: (): void => {},
-          contactRoles,
           inspectionChecks: (sample) => {
             checkedAt.push(sample.time.filmTime);
-            return AutoMovieRenderInspection.selectPlacedChecks({
-              scene, time: sample.time, fps: 2, ...contactRoles,
-            });
+            return [];
           },
         },
       });
       assert.ok(placedAt.includes(0) && placedAt.includes(0.25));
       assert.deepEqual(checkedAt, [0.5]);
-      assert.deepEqual(expectedAt, [0.5]);
       return packet;
     }
     try {
@@ -412,6 +258,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
               width: 640,
               height: 360,
               mode: "delivery",
+              collisions: "motion",
               place,
             },
           }),
@@ -441,6 +288,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
             width: 640,
             height: 360,
             mode: "delivery",
+            collisions: "motion",
             place,
           },
         });
@@ -463,6 +311,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           width: 640,
           height: 360,
           mode: "delivery",
+          collisions: "motion",
           place,
         },
       });
@@ -506,7 +355,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       seeks = [];
       return inspectFilmProduction({
         name: "film", production, fps: 24, geometry, collisions, now: (): number => 0,
-        sample: { scene, camera, width: 320, height: 320, mode: "viewer", time: { filmTime }, place },
+        sample: { scene, camera, width: 320, height: 320, mode: "viewer", collisions: "motion", time: { filmTime }, place },
       });
     }
     try {
@@ -582,7 +431,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           scene, camera, seek: place, dispose: (): void => {},
           inspectionCamera: () => ({ targets: [{ path: "ball", target: meshes[0]! }] }),
         },
-        sample: { scene, camera, width: 320, height: 320, mode, time: { filmTime: 1 / 24 }, place },
+        sample: { scene, camera, width: 320, height: 320, mode, collisions: "motion", time: { filmTime: 1 / 24 }, place },
       });
       return { findings, coverage };
     }
@@ -668,6 +517,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           width: 320,
           height: 320,
           mode: "delivery",
+          collisions: "motion",
           place,
         },
       });
@@ -686,6 +536,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           width: 320,
           height: 320,
           mode: "delivery",
+          collisions: "motion",
           place,
         },
       });

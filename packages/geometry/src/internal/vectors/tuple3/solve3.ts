@@ -40,7 +40,10 @@ export function solve3(
     prodSq > 1e-280 && prodSq < 1e280
       ? Math.sqrt(prodSq)
       : norm(c0) * norm(c1) * norm(c2);
-  if ((det < 0 ? -det : det) <= roundingBound(3 * NESTED_COORDINATE_OPERATIONS + 7, size))
+  if (
+    (det < 0 ? -det : det) <=
+    roundingBound(3 * NESTED_COORDINATE_OPERATIONS + 7, size)
+  )
     return null;
 
   const bx: number = b[0];

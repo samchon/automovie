@@ -6,7 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { expBinary64 } from "../../binary64/binary64Operations/expBinary64";
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import {
   inverse as inverseQuaternion,
   multiply as multiplyQuaternion,
@@ -24,14 +26,20 @@ import {
  * Prepare a collider's outward unit normal at a point of its surface.
  *
  * A sphere's runs through its centre and a capsule's from the nearest axis
- * point. A box's or hull's is the gradient of the smooth maximum of its face
- * planes (`SMOOTH`), so the normal turns continuously across an edge instead
- * of stepping by the faces' angle. `fallback` is returned where the normal has
- * no direction.
+ * point. A box's or hull's is that of the face the point lies on or least deep
+ * under, and of the first such face where several tie.
+ *
+ * @param blend Width over which a box's or hull's normal turns across an edge,
+ *   metres: the give of the material that the caller lays on the shape. The
+ *   normal is then the gradient of the smooth maximum of the face planes. Zero
+ *   leaves the edges sharp.
+ * @returns The reader. It answers `fallback` where the normal has no direction, as
+ *   everywhere on a hull whose points span no volume.
  */
 export function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
   preparedHull?: IAutoMoviePhysicalHullFaces.IHull,
+  blend: number = 0,
 ): (
   frame: IAutoMovieRigidTransform,
 ) => (
@@ -43,9 +51,9 @@ export function preparePhysicalShapeNormal(
     prepareCentreOfShape(shape);
   if (shape.kind === "sphere")
     return (frame) => {
-      const centre: IAutoMovieVector3 = centreAt(frame);
-      return (point, fallback) => radial(point, centre, fallback);
-    };
+    const centre: IAutoMovieVector3 = centreAt(frame);
+    return (point, fallback) => radial(point, centre, fallback);
+  };
   if (shape.kind === "capsule") {
     const { halfLength } = shape;
     return (frame) => {
@@ -85,6 +93,7 @@ export function preparePhysicalShapeNormal(
             offset: shape.halfExtents[plane.axis],
           }),
         );
+  if (planes.length === 0) return () => (_point, fallback) => fallback;
   return (frame) => {
     const centre: IAutoMovieVector3 = centreAt(frame);
     const rotation: IAutoMovieQuaternion = multiplyQuaternion(
@@ -103,19 +112,28 @@ export function preparePhysicalShapeNormal(
           dotVector3(plane.normal, o) - plane.offset,
       );
       const top: number = Math.max(...heights);
+      if (blend === 0) {
+        // Faces whose depths part by the rounding of the places alone lie equally deep.
+        const near: number = weldDistance(lengthVector3(point) + lengthVector3(centre));
+        return rotateVectorQuaternion(
+          rotation,
+          planes[heights.findIndex((height: number): boolean => height >= top - near)]!
+            .normal,
+        );
+      }
       let x: number = 0;
       let y: number = 0;
       let z: number = 0;
       for (let k: number = 0; k < planes.length; k++) {
         const plane: IPlane = planes[k]!;
-        const weight: number = Math.exp((heights[k]! - top) / SMOOTH);
+        const weight: number = expBinary64((heights[k]! - top) / blend);
         x += plane.normal.x * weight;
         y += plane.normal.y * weight;
         z += plane.normal.z * weight;
       }
       const sum: IAutoMovieVector3 = { x, y, z };
       return lengthVector3(sum) >
-        BOUNDARY
+        weldDistance(1)
         ? normalizeVector3(
             rotateVectorQuaternion(rotation, sum),
           )
@@ -132,7 +150,7 @@ function radial(
 ): IAutoMovieVector3 {
   const r: IAutoMovieVector3 = subtractVector3(point, from);
   return lengthVector3(r) >
-    BOUNDARY
+    weldDistance(lengthVector3(point) + lengthVector3(from))
     ? normalizeVector3(r)
     : fallback;
 }
@@ -174,18 +192,6 @@ const BOX: readonly IBoxPlane[] = [
   { axis: "z", normal: { x: 0, y: 0, z: -1 } },
   { axis: "z", normal: { x: 0, y: 0, z: 1 } },
 ];
-
-/**
- * Width over which a box's or hull's normal blends across an edge, in metres.
- *
- * Provisional: half the 10 mm a pressed skin gives, so a face's middle keeps
- * its own normal (a face 30 mm off weighs e^-6 of it) and an edge turns within
- * a fingertip's breadth.
- */
-const SMOOTH: number = 0.005;
-
-/** Length under which a radius or a normal has no direction, in metres. */
-const BOUNDARY: number = 1e-9;
 
 /** One box face's unit normal and the half-extent axis giving its offset. */
 interface IBoxPlane {

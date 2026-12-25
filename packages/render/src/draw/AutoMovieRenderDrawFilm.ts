@@ -31,7 +31,7 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
  * the shown layer is the shot the picture shows most of, or outside every
  * transition the entry live at the second. The host's
  * `AutoMovieRenderDrawPlacement` places that shot last, so every record of the
- * frame, from marks and trails to diagnostics, mouths, the camera and every
+ * frame, from marks and trails to diagnostics, the camera and every
  * structural pass, follows the shot on screen; `byShot` says whether it is a
  * transition's outgoing shot, placed by `seekShot`. A refused plan throws from
  * the constructor.

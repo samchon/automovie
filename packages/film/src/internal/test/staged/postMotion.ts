@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 export function postMotion(start: IAutoMovieVector3, velocity: IAutoMovieVector3): IAutoMovieStagedMotion {
   const unturned: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
-    type: "rig", id: "post", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [{ id: "wood" }],
+    type: "rig", id: "post", materials: [{ id: "wood" }],
     links: [
       { id: "post", mass: null, solids: [{ kind: "sphere", id: "knob", material: "wood", radius: 0.2, transform: unturned }] },
       { id: "arm", mass: null, solids: [] },

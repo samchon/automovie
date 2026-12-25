@@ -45,13 +45,6 @@ export function createSeedlingPlug(
       choices: {
         kind: { value: "seedlingPlug", options: GARDEN_TOOLS_OPTIONS },
       },
-      constraints: [
-        {
-          terms: { rootTopDiameter: 1, rootBottomDiameter: -1 },
-          minimum: 0,
-          reason: "The root ball keeps the shape of a pot that flares upward.",
-        },
-      ],
     },
     relations:
       shoot.leaves.length === 0
@@ -64,7 +57,6 @@ export function createSeedlingPlug(
       shoot.stem,
       {
         id: "rootGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "rootball",
@@ -72,14 +64,11 @@ export function createSeedlingPlug(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: scaled(0.5, sum(rootTop, rootBottom)),
         length: rootHeight,
       },
       {
         id: "rootball",
-        kind: "surface",
-        direction: "normal",
         symmetry: "round",
         at: { part: "rootball", align: { y: "max" } },
         width: rootTop,

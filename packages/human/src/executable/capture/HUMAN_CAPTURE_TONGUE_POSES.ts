@@ -14,6 +14,7 @@ export const HUMAN_CAPTURE_TONGUE_POSES: readonly {
       "protrusion",
       "height",
       "lateral",
+      "lateralProtrusion",
       "tipElevation",
       "tipLateral",
       "curl",

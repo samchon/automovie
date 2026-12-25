@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
-import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
+
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
+import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
+import { SCENIC_BASKET_COLORS } from "../../../internal/container-geometry/SCENIC_BASKET_COLORS";
+import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -36,9 +38,18 @@ export namespace AutoMovieArchetypeScenicBasket {
 
   /**
    * The inner floor `inside` of either basket. A coil basket adds `top` on its
-   * lid, `lid`, where two hands take the lid's rim, and `lift`, which raises it.
+   * lid, `lidGrip`, where two hands take the lid's rim, and the joint `lid`, which raises it.
+   *
+   * In pieces the open basket has `edge`, its mouth, and the lid `seat`, the edge that
+   * lies on it. The lid is on when the two coincide.
    */
-  export type Affordance = "inside" | "top" | "lid" | "lift";
+  export type Affordance = "inside" | "top" | "lidGrip" | "lid" | "edge" | "seat";
+
+  /**
+   * What of a coil basket is declared: the `whole`, whose lid only lifts along its
+   * axis, or as two things the `open` basket and its `lid`, which a hand lays aside.
+   */
+  export type Piece = "whole" | "open" | "lid";
 
   /** How a coil basket is made; shares are of its outside sizes. */
   export interface ICoilBuild {
@@ -73,19 +84,18 @@ export namespace AutoMovieArchetypeScenicBasket {
 
     /** How high the lid lifts, as a share of the height and more than the lip. */
     lift: number;
-
-    /** Color of the foot and the lid's lip, as `#rrggbb`. */
-    footColor: string;
-
-    /** Color of the coils. */
-    bodyColor: string;
-
-    /** Color of the lid. */
-    lidColor: string;
   }
 
   /** How a fish basket is made; shares are of its outside sizes. */
   export interface IFishBuild {
+    /**
+     * How many flat panels the wall has round the floor.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    panels: number;
+
     /** Width and depth of the floor. */
     floorWidth: number;
 
@@ -94,12 +104,6 @@ export namespace AutoMovieArchetypeScenicBasket {
 
     /** The floor's thickness as a share of the height. */
     floor: number;
-
-    /** Color of the floor, as `#rrggbb`. */
-    floorColor: string;
-
-    /** Colors the wall's eight panels take in turn. */
-    panelColors: readonly [string, ...string[]];
   }
 
   /** The build of each kind. */
@@ -108,28 +112,60 @@ export namespace AutoMovieArchetypeScenicBasket {
     woodenFishBasket: IFishBuild;
   }
 
-  /** The builds of baskets whose author states none; all of it is authored. */
+  /** The builds of baskets whose author states none; the sizes are estimates. */
   export const BUILDS: Readonly<IBuilds> = SCENIC_BASKET_BUILDS;
+
+  /** The colors of each kind, as `#rrggbb`. */
+  export interface IColors {
+    /** The `foot` with the lid's lip, the coils of the `body`, and the `lid`. */
+    coilBasket: { foot: string; body: string; lid: string };
+
+    /** The `floor`, and those the wall's `panels` take in turn. */
+    woodenFishBasket: { floor: string; panels: readonly [string, ...string[]] };
+  }
+
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<IColors> = SCENIC_BASKET_COLORS;
 
   /** The basket by its kind. */
   export type IParams = ICoilBasket | IFishBasket;
 
   /** Sizes and mass of a coil basket, all of them needed, and its build. */
-  export interface ICoilBasket extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface ICoilBasket extends IScenicContainerInputs {
     kind: "coilBasket";
+
+    /**
+     * The piece that is declared. The sizes are those of the whole basket for each, and
+     * the mass is the piece's own.
+     *
+     * @default "whole"
+     */
+    piece?: Piece;
 
     /** What the basket is made to, over {@link BUILDS}. */
     build?: Partial<ICoilBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["coilBasket"]>>;
   }
 
   /** Sizes and mass of a fish basket, all of them needed, and its build. */
-  export interface IFishBasket extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IFishBasket extends IScenicContainerInputs {
     kind: "woodenFishBasket";
 
     /** What the basket is made to, over {@link BUILDS}. */
     build?: Partial<IFishBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors["woodenFishBasket"]>>;
   }
 
   /** The two basket shapes in coil then fish order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ coilBasket: true, woodenFishBasket: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    coilBasket: true,
+    woodenFishBasket: true,
+  });
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

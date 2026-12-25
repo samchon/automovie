@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 /** Find the numbers of a motion by their names. */
 export namespace AutoMovieKinematicsMotionNaming {

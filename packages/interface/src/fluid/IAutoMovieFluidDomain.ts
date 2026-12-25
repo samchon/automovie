@@ -3,12 +3,12 @@ import type { IAutoMovieFluidDrain } from "./IAutoMovieFluidDrain";
 import type { IAutoMovieFluidGrid } from "./IAutoMovieFluidGrid";
 import type { IAutoMovieFluidSolver } from "./IAutoMovieFluidSolver";
 import type { IAutoMovieFluidSource } from "./IAutoMovieFluidSource";
-import type { IAutoMovieFluidSpray } from "./IAutoMovieFluidSpray";
+import type { IAutoMovieFluidEmitter } from "./IAutoMovieFluidEmitter";
 
 /**
  * One independent deterministic fluid computation domain.
  *
- * A domain is independent of architecture: IAutoMovieWaterFeature binds it to a
+ * A domain is independent of architecture: IAutoMovieFluidFeature binds it to a
  * logical basin, while a building-free production can use the same domain
  * directly. The grid, state and flow model do not depend on which record owns
  * its placement.
@@ -28,9 +28,9 @@ import type { IAutoMovieFluidSpray } from "./IAutoMovieFluidSpray";
  *
  * The solver assumes caller-run validateFluidDomain admission for version 1,
  * metre units, identity, array lengths, authored values, initial depths within
- * design depth, nonsolid flow sites and count budgets. It does not repeat those
+ * design depth and nonsolid flow sites. It does not repeat those
  * checks. Admission requires a Courant value at most one at the design depth.
- * Integration, surface and spray arithmetic retain separate finite-result and
+ * Integration, surface and drop arithmetic retain separate finite-result and
  * representation limits.
  */
 export interface IAutoMovieFluidDomain {
@@ -38,7 +38,7 @@ export interface IAutoMovieFluidDomain {
   version: 1;
 
   /**
-   * Stable, nonblank identity; validateWaterFeatures also rejects duplicate
+   * Stable, nonblank identity; validateFluidFeatures also rejects duplicate
    * domain ids in the supplied binding population.
    */
   id: string;
@@ -52,7 +52,7 @@ export interface IAutoMovieFluidDomain {
   /** Fixed-step integration settings and declared budgets. */
   solver: IAutoMovieFluidSolver;
 
-  /** Which side of the lattice reflects and which lets water leave. */
+  /** Which side of the lattice reflects and which lets fluid leave. */
   boundaries: IAutoMovieFluidBoundaries;
 
   /**
@@ -63,7 +63,7 @@ export interface IAutoMovieFluidDomain {
   bed: number[];
 
   /**
-   * Initial cell water depths in metres, row-major, each finite and within [0,
+   * Initial cell fluid depths in metres, row-major, each finite and within [0,
    * solver.referenceDepth]. The free surface's world height is grid.origin.y +
    * bed[k] + depth[k].
    */
@@ -72,37 +72,25 @@ export interface IAutoMovieFluidDomain {
   /**
    * Solid-cell flags in row-major order, with grid.columns * grid.rows
    * booleans. A solid cell must have zero depth, touching faces reflect, and no
-   * source, drain or spray may occupy it.
+   * source, drain or emitter may occupy it.
    */
   solid: boolean[];
 
   /**
    * Declared inflows, whose added volume is counted.
-   *
-   * @todo validateFluidDomain refuses more than 256. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the inflows.
    */
   sources: IAutoMovieFluidSource[];
 
   /**
    * Declared outflows such as a return or overflow, whose removed volume is
    * counted.
-   *
-   * @todo validateFluidDomain refuses more than 256. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the outflows.
    */
   drains: IAutoMovieFluidDrain[];
 
   /**
-   * Decorative spray emitters, sampled on the same clock outside the conserved
-   * depth field. Their particle mass is not added to or removed from water
+   * Decorative emitters of drops, sampled on the same clock outside the conserved
+   * depth field. Their particle mass is not added to or removed from fluid
    * depth.
-   *
-   * @todo validateFluidDomain refuses more than 32. Once it compares the
-   *   measured budget with the one the production states, only that budget
-   *   limits the emitters.
    */
-  sprays: IAutoMovieFluidSpray[];
+  emitters: IAutoMovieFluidEmitter[];
 }

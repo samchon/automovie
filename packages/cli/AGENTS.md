@@ -7,6 +7,8 @@
 | Generate, install, reinstall or verify a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
 | Decide where a rule for productions lives and keep installed guidance resolvable | [Installed guidance](.agents/skills/guidance/SKILL.md) |
 
+Ship only what serves every production. Never ship an instruction, setting or helper that works around a failure or lists the cases that pass. Repair the failure in the package that owns it.
+
 - Edit the sources in `scaffold/`, never the `generated/` folder built from them. Write shipped text, including root skill pages the scaffold copies, under [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md).
 - Shipped source may import `node:` modules only in this package, `@automovie/host` and `@automovie/evidence`. Unpublished scripts of every package may too.
 

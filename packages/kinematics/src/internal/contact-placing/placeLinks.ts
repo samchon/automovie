@@ -1,5 +1,14 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieRigidTransform, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
@@ -10,7 +19,10 @@ import type { IPlacedLinks } from "./IPlacedLinks";
 import { placeSide } from "./placeSide";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
-const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const WORLD: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
  * Place links of a body at one second by its curves. A body without curves stands where it
@@ -23,7 +35,8 @@ const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotati
 export function placeLinks(
   props: AutoMovieKinematicsContactPlacing.IProps, body: number, links: readonly number[], second: number, within: readonly number[] = [],
 ): IAutoMovieStagingResult<IPlacedLinks> {
-  if (body === -1) return { success: true, value: { values: new Float64Array(0), links: links.map(() => WORLD) } };
+  if (body === -1)
+    return { success: true, value: { values: new Float64Array(0), links: links.map(() => WORLD) } };
   const { staging, schedule, pieces } = props;
   const { id, rig, start, from } = staging.bodies[body]!;
   if (within.includes(body))
@@ -34,7 +47,12 @@ export function placeLinks(
       reason: `${[...within, body].map((one) => staging.bodies[one]!.id).join(" stands in ")}, so none of them has a place.`,
       fix: "State the root of one of them in the world.",
     }, ["bodies", body]);
-  const entry: IAutoMovieResolvedPieces | null = findPieces(pieces, body, second, "right");
+  const entry: IAutoMovieResolvedPieces | null = findPieces(
+    pieces,
+    body,
+    second,
+    "right",
+  );
   if (!entry && pieces.some((one) => one.body === body))
     return refuseWay(PRODUCER, {
       kind: "missing",
@@ -46,11 +64,18 @@ export function placeLinks(
 
   const read = (curve: IAutoMovieStagedCurve): Float64Array => {
     const out: Float64Array = new Float64Array(curve.width);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", out);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      "right",
+      out,
+    );
     return out;
   };
   const values: Float64Array | undefined = entry
-    ? Float64Array.from(entry.coordinates, (curve, index) => (curve ? read(curve)[0]! : entry.still[index]!))
+    ? Float64Array.from(entry.coordinates, (curve, index) => (curve
+        ? read(curve)[0]!
+        : entry.still[index]!))
     : start?.values;
   let root: IAutoMovieRigidTransform | null = null;
   if (!entry?.place || !entry.attitude) {
@@ -62,18 +87,32 @@ export function placeLinks(
         reason: `Neither a curve nor a start tells where ${id} is at ${second} s.`,
         fix: "State its start, or a path of its root.",
       }, ["bodies", body]);
-    const under = placeSide(props, start.in, schedule.seconds[from]!, [...within, body]);
+    const under = placeSide(props, start.in, schedule.seconds[from]!, [
+      ...within,
+      body,
+    ]);
     if (!under.success) return under;
-    root = AutoMovieGeometryRigidTransform.prepareCompose(under.value)(start.place);
+    root =
+      AutoMovieGeometryRigidTransform.prepareCompose(under.value)(start.place);
   }
   if (entry && (entry.place || entry.attitude)) {
     const holder = findPoseHolder(staging, body, entry.holder);
-    const under = placeLinks(props, holder?.body ?? -1, [holder?.link ?? -1], second, [...within, body]);
+    const under = placeLinks(
+      props,
+      holder?.body ?? -1,
+      [holder?.link ?? -1],
+      second,
+      [...within, body],
+    );
     if (!under.success) return under;
     const local: IAutoMovieRigidTransform = root
-      ? AutoMovieGeometryRigidTransform.prepareRelative(under.value.links[0]!)(root)
+      ? AutoMovieGeometryRigidTransform.prepareRelative(under.value.links[0]!)(
+          root,
+        )
       : WORLD;
-    const [x, y, z] = entry.place ? read(entry.place) : [local.position.x, local.position.y, local.position.z];
+    const [x, y, z] = entry.place
+      ? read(entry.place)
+      : [local.position.x, local.position.y, local.position.z];
     const turn = entry.attitude ? read(entry.attitude) : null;
     root = AutoMovieGeometryRigidTransform.prepareCompose(under.value.links[0]!)({
       position: { x: x!, y: y!, z: z! },
@@ -81,9 +120,12 @@ export function placeLinks(
     });
   }
   const placed: IAutoMovieRigidTransform = root!;
-  if (links.every((link) => link === 0)) return { success: true, value: { values: values!, links: links.map(() => placed) } };
+  if (links.every((link) => link === 0))
+    return { success: true, value: { values: values!, links: links.map(() => placed) } };
   const swept = AutoMovieKinematicsTreeSweep.sweep({
-    rig, pose: { body, root: placed, values: values!, velocity: null, rates: null }, want: { links: Int32Array.from(links) },
+    rig,
+    pose: { body, root: placed, values: values!, velocity: null, rates: null },
+    want: { links: Int32Array.from(links) },
   });
   if (!swept.success) return swept;
   const { frames } = swept.value;
@@ -92,8 +134,17 @@ export function placeLinks(
     value: {
       values: values!,
       links: links.map((link) => ({
-        position: { x: frames[7 * link]!, y: frames[7 * link + 1]!, z: frames[7 * link + 2]! },
-        rotation: { x: frames[7 * link + 3]!, y: frames[7 * link + 4]!, z: frames[7 * link + 5]!, w: frames[7 * link + 6]! },
+        position: {
+          x: frames[7 * link]!,
+          y: frames[7 * link + 1]!,
+          z: frames[7 * link + 2]!,
+        },
+        rotation: {
+          x: frames[7 * link + 3]!,
+          y: frames[7 * link + 4]!,
+          z: frames[7 * link + 5]!,
+          w: frames[7 * link + 6]!,
+        },
       })),
     },
   };

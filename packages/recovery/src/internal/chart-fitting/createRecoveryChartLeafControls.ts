@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
@@ -12,6 +13,12 @@ import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
  * leaf partition.
  */
 export function createRecoveryChartLeafControls(
+  input: IAutoMovieRecoveryChartLeafControls.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartLeafControls.IResult | null> {
+  return settleRecoveryInput(input, ["maxControls"], relate);
+}
+
+function relate(
   input: IAutoMovieRecoveryChartLeafControls.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   function refuse(
@@ -27,11 +34,8 @@ export function createRecoveryChartLeafControls(
       "Correct the named leaf layout or provide sufficient coefficient capacity.",
     );
   }
-  if (input.leaves.length === 0 || input.maxControls < 1)
-    return refuse(
-      "$input", { leaves: input.leaves.length, limit: input.maxControls },
-      "A nonempty leaf partition and a positive safe control budget are required",
-    );
+  if (input.leaves.length === 0)
+    return refuse("$input.leaves", input.leaves, "A nonempty leaf partition is required");
   const names: Set<string> = new Set();
   const lines: Map<string, IRecoveryChartLeafControlsLinesEntry> = new Map();
   const sideKeys: string[][] = [];

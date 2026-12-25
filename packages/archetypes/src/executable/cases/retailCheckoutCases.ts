@@ -11,13 +11,11 @@ type Changes = Partial<
   Record<AutoMovieArchetypeRetailCheckout.Dimension, number>
 >;
 
-const FILE = "src/executable/cases/retailCheckoutCases.ts";
 const SCANNER = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
 const COUNTER = AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter;
 
 const scanner = (changes: Changes = {}) =>
   AutoMovieArchetypeRetailCheckout.create({
-    location: { file: FILE, line: 19, column: 3 },
     kind: "barcodeScanner",
     ...SCANNER,
     ...changes,
@@ -25,16 +23,15 @@ const scanner = (changes: Changes = {}) =>
 
 const counter = (changes: Changes = {}) =>
   AutoMovieArchetypeRetailCheckout.create({
-    location: { file: FILE, line: 27, column: 3 },
     kind: "checkoutCounter",
     ...COUNTER,
     ...changes,
   });
 
-const faulty = (create: IArchetypeCase["create"]): IArchetypeCase => ({
-  create,
-  faults: true,
-});
+const faulty = (
+  create: IArchetypeCase["create"],
+  faults: true | string = true,
+): IArchetypeCase => ({ create, faults });
 
 /** Turn of the leaning grip from upright, degrees. */
 const LEAN =
@@ -101,7 +98,7 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       facingPromise("scanWindow", "z", 0),
-      facingPromise("dock", "y", 180),
+      facingPromise("mount", "y", 180),
       {
         name: "the scan window sits above the grip",
         read: {
@@ -123,7 +120,7 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
         "the pulled trigger moves its travel toward the grip",
         TRIGGER_FRONT - SCANNER.triggerTravel,
       ),
-      ...padPromises("triggerPad", "trigger", "z", "max", SCANNER.triggerDepth / 2),
+      ...padPromises("triggerPush", "trigger", "z", "max", SCANNER.triggerDepth / 2),
     ],
   },
   "retail-checkout-barcode-scanner-trigger-past-stop": {
@@ -134,9 +131,10 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-barcode-scanner-negative-head-width": faulty(() =>
     scanner({ headWidth: -0.1 }),
   ),
-  "retail-checkout-barcode-scanner-wide-back": faulty(() =>
-    scanner({ headBackWidth: 0.07 }),
-  ),
+  "retail-checkout-barcode-scanner-wide-back-and-trigger-on-a-low-grip": {
+    create: () => scanner({ headBackWidth: 0.07, handleLean: 0.12, triggerWidth: 0.04 }),
+    promises: [MASS_PROMISE, spanPromise("x", "headBackWidth")],
+  },
   "retail-checkout-barcode-scanner-chamfers-across-height": faulty(() =>
     scanner({ headHeight: 0.015, windowHeight: 0.005 }),
   ),
@@ -149,25 +147,28 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-barcode-scanner-deep-grip": faulty(() =>
     scanner({ handleDepth: 0.08 }),
   ),
-  "retail-checkout-barcode-scanner-lean-past-length": faulty(() =>
-    scanner({ handleLean: 0.12 }),
+  "retail-checkout-barcode-scanner-long-trigger": faulty(
+    () => scanner({ triggerHeight: 0.13 }),
+    " below what carries the model",
   ),
-  "retail-checkout-barcode-scanner-long-trigger": faulty(() =>
-    scanner({ triggerHeight: 0.12 }),
+  "retail-checkout-barcode-scanner-trigger-in-a-wide-foot": faulty(
+    () => scanner({ triggerHeight: 0.12, footDiameter: 0.11 }),
+    " into foot",
   ),
-  "retail-checkout-barcode-scanner-wide-trigger": faulty(() =>
-    scanner({ triggerWidth: 0.04 }),
-  ),
+  "retail-checkout-barcode-scanner-trigger-beside-its-foot": {
+    create: () => scanner({ triggerHeight: 0.12 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE],
+  },
   "retail-checkout-barcode-scanner-long-travel": faulty(() =>
     scanner({ triggerTravel: 0.02 }),
   ),
-  "retail-checkout-barcode-scanner-wide-window": faulty(() =>
-    scanner({ windowWidth: 0.06 }),
+  "retail-checkout-barcode-scanner-wide-window": faulty(
+    () => scanner({ windowWidth: 0.07 }),
+    " over the edge of a face of head",
   ),
-  "retail-checkout-barcode-scanner-tall-window": faulty(() =>
-    scanner({
-      windowHeight: SCANNER.headHeight - 2 * SCANNER.headChamfer + 0.001,
-    }),
+  "retail-checkout-barcode-scanner-tall-window": faulty(
+    () => scanner({ windowHeight: SCANNER.headHeight + 0.001 }),
+    " over the edge of a face of head",
   ),
   "retail-checkout-barcode-scanner-counter-dimension": faulty(() =>
     scanner({ beltLength: 1 }),
@@ -254,20 +255,23 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
   "retail-checkout-checkout-counter-deep-belt": faulty(() =>
     counter({ beltWidth: 1 }),
   ),
-  "retail-checkout-checkout-counter-deep-scanner-glass": faulty(() =>
-    counter({ scannerWidth: 1 }),
+  "retail-checkout-checkout-counter-deep-scanner-glass": faulty(
+    () => counter({ scannerWidth: 1 }),
+    " over the edge of a face of top",
   ),
   "retail-checkout-checkout-counter-short-belt": faulty(() =>
     counter({ beltLength: 0.005 }),
   ),
-  "retail-checkout-checkout-counter-thick-belt": faulty(() =>
-    counter({ beltThickness: 0.05 }),
+  "retail-checkout-checkout-counter-thick-belt": faulty(
+    () => counter({ beltThickness: 0.05 }),
+    " into body",
   ),
   "retail-checkout-checkout-counter-tall-toe-kick": faulty(() =>
     counter({ toeKick: 0.95 }),
   ),
-  "retail-checkout-checkout-counter-thick-ledge": faulty(() =>
-    counter({ ledgeThickness: 0.9 }),
+  "retail-checkout-checkout-counter-thick-ledge": faulty(
+    () => counter({ ledgeThickness: 0.9 }),
+    " over the edge of a face of body",
   ),
   "retail-checkout-checkout-counter-recess-past-length": faulty(() =>
     counter({ length: 2.2, toeRecess: 1.11 }),

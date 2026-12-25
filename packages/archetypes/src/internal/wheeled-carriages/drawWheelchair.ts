@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_RANGES } from "./WHEELCHAIR_RECIPE_RANGES";
@@ -17,12 +18,16 @@ type Row = IAutoMovieModelConstraint<Dimension>;
 
 /** An angle a chair may have none of, short of a quarter turn, degrees. */
 const LEAN = {
-  required: true, minimum: 0, maximum: 90, open: "maximum",
-  unit: "degrees", source: "A slope from level or from upright.",
+  required: true,
+  minimum: 0,
+  maximum: 90,
+  open: "maximum",
+  unit: "degrees",
+  source: "A slope from level or from upright.",
 } as const;
 
 /** What a chair of no read model states of itself. */
-const SPECIMEN: IAutoMovieModelOption<Dimension>["limits"] = {
+const SPECIMEN: NonNullable<IAutoMovieModelOption<Dimension>["limits"]> = {
   ...authoredLimits<Dimension>(WHEELCHAIR_RECIPE_UNITS, {
     seatWidth: "The seat has a width.",
     seatDepth: "The seat has a depth.",
@@ -49,7 +54,11 @@ const CHAIR: readonly Row[] = [
   },
   {
     terms: {
-      seatHeight: 1, seatThickness: -1, frameTube: -2, casterRise: -1, casterDiameter: -1,
+      seatHeight: 1,
+      seatThickness: -1,
+      frameTube: -2,
+      casterRise: -1,
+      casterDiameter: -1,
     },
     minimum: 0,
     reason: "The seat's rails run over the lower ones, which lie on the casters.",
@@ -69,6 +78,11 @@ const CHAIR: readonly Row[] = [
     minimum: 0.1,
     reason: "The casters stand under the front of the seat.",
   },
+  {
+    terms: { armFront: 1, armRear: -1 },
+    minimum: 0.01,
+    reason: "An armrest's two posts stand one behind the other.",
+  },
 ];
 
 /** A rear wheel's tyre and hub, and the handrim outside it, stand beside the seat. */
@@ -81,7 +95,13 @@ const beside = (rims: boolean): readonly Row[] => {
       reason: "The rear wheels stand beside the seat inside the overall width.",
     },
     {
-      terms: { width: 1, seatWidth: -1, tyreWidth: -1, hubLength: -1, ...outside },
+      terms: {
+        width: 1,
+        seatWidth: -1,
+        tyreWidth: -1,
+        hubLength: -1,
+        ...outside,
+      },
       minimum: 0,
       reason: "The rear wheels' hubs turn beside the frame.",
     },
@@ -102,19 +122,33 @@ const LOCKS: Row = {
   reason: "The lock's shoe reaches the tyre before its lever lies level.",
 };
 
-/** A wheelchair's draw: one row of the maker's sheet, or the author's own chair. */
+/**
+ * A wheelchair's draw: one row of the maker's sheet, or the author's own chair.
+ *
+ * @param rims Whether each rear wheel has a handrim.
+ */
 export function drawWheelchair(
   params: AutoMovieArchetypeWheelchair.IParams,
+  rims: boolean,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const rims: boolean = params.kind === "selfPropelled";
   return withReference<Dimension>(
     {
       family: "wheelchair",
       units: WHEELCHAIR_RECIPE_UNITS,
       seed,
       fixed: params,
-      limits: { seatTilt: LEAN },
+      limits: {
+        seatTilt: LEAN,
+        armFront: {
+          required: true,
+          minimum: 0,
+          maximum: 1,
+          open: "minimum",
+          unit: "",
+          source: "An armrest's front post stands along the seat.",
+        },
+      },
       constraints: [
         ...CHAIR,
         ...beside(rims),
@@ -141,8 +175,8 @@ export function drawWheelchair(
 }
 
 /**
- * The sheet's rows of one kind, each with the ranges it states. The author's own
- * chair is one of them only when asked for, so that no seed draws it.
+ * The sheet's rows of one kind, each with the ranges it states, beside the author's own
+ * chair.
  */
 function modelsOf(
   kind: AutoMovieArchetypeWheelchair.Kind,
@@ -150,18 +184,15 @@ function modelsOf(
 ): IAutoMovieModelOption<Dimension> {
   return {
     choices: {
-      model: {
+      model: modelChoice<Dimension>(
         value,
-        options: {
-          ...Object.fromEntries(
-            Object.entries(WHEELCHAIR_RECIPE_MODELS[kind]).map(([model, figures]) => [
-              model,
-              { figures, bands: WHEELCHAIR_RECIPE_RANGES[kind][model] },
-            ]),
-          ),
-          ...(value === "specimen" ? { specimen: { limits: SPECIMEN } } : {}),
-        },
-      },
+        WHEELCHAIR_RECIPE_MODELS[kind],
+        WHEELCHAIR_RECIPE_UNITS,
+        SPECIMEN,
+        Object.fromEntries(
+          Object.entries(WHEELCHAIR_RECIPE_RANGES[kind]).map(([model, bands]) => [model, { bands }]),
+        ),
+      ),
     },
   };
 }

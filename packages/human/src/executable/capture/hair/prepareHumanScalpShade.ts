@@ -1,9 +1,10 @@
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IHumanScalpHair } from "../../../internal/scalp-hair";
+import { rideHumanBone } from "../../../internal/scalp-hair/rideHumanBone";
 import { shadeHumanScalp } from "../../../internal/scalp-hair/shadeHumanScalp";
-import { viewPreparedMesh } from "../../../internal/skin-rig/archive/viewPreparedMesh";
+import { listHumanBodyPieces } from "../listHumanBodyPieces";
 import type { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanScalpShade } from "./IHumanScalpShade";
 
@@ -16,12 +17,12 @@ import type { IHumanScalpShade } from "./IHumanScalpShade";
  * brings them back. A piece without vertex colours keeps its light.
  *
  * @param body Drawn body, its moving regions among its children.
- * @param bodyMesh Prepared skin at rest that it draws.
+ * @param skin Prepared skin at rest that it draws.
  * @param readSource Prepared vertex behind each drawn one.
  */
 export function prepareHumanScalpShade(
   body: THREE.SkinnedMesh,
-  bodyMesh: IAutoMovieMesh,
+  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "model">,
   readSource: ReturnType<typeof prepareHumanDrawSource>,
 ): IHumanScalpShade {
   const held: Map<THREE.BufferAttribute, THREE.TypedArray> = new Map();
@@ -40,11 +41,10 @@ export function prepareHumanScalpShade(
       held.clear();
       shown = crop;
       if (crop === null) return;
-      const { positions, normals, indices }: IAutoMovieMesh = viewPreparedMesh(bodyMesh);
-      const light: number[] = shadeHumanScalp({ positions, normals, indices }, crop.shade.reach);
-      for (const piece of [body, ...body.children]) {
+      const { positions, normals, indices }: IAutoMovieMesh = skin.bodyMesh;
+      const light: number[] = shadeHumanScalp({ positions, normals, indices }, crop.shade.reach, rideHumanBone(skin, "head"));
+      for (const piece of listHumanBodyPieces(body)) {
         if (!(piece instanceof THREE.SkinnedMesh)) continue;
-        if (piece !== body && piece.userData.automovieMorphRegion !== true) continue;
         const attribute: unknown = piece.geometry.getAttribute("color");
         if (!(attribute instanceof THREE.BufferAttribute) || held.has(attribute)) continue;
         const source: Int32Array | undefined = readSource(piece.geometry) as Int32Array | undefined;

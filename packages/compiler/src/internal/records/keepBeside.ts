@@ -13,7 +13,8 @@ import { releaseRecord } from "./releaseRecord";
  */
 export function keepBeside({ store, number, aside, units }: IRequest): void {
   for (const { unit, record } of aside.values()) {
-    if (!record.query.identity || record.edges.length > 0 || !record.answer) continue;
+    if (!record.query.identity || record.edges.length > 0 || !record.answer)
+      continue;
     const address: string = besideOf(unit, record.version);
     if (record.address !== null || store.records.has(address)) continue;
     record.address = address;
@@ -24,5 +25,10 @@ export function keepBeside({ store, number, aside, units }: IRequest): void {
     else store.beside.set(unit, new Set([record]));
   }
   for (const unit of units)
-    for (const record of [...store.beside.get(unit) ?? []]) if (record.used !== number) releaseRecord(store, record);
+    for (const record of [...store.beside.get(unit) ?? []])
+      if (
+      record.used !==
+      number
+    )
+      releaseRecord(store, record);
 }

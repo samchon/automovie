@@ -9,6 +9,7 @@ import type {
 
 import { prepareMotionReader } from "../internal/staged-motion/prepareMotionReader";
 import { readMotionState } from "../internal/staged-motion/readMotionState";
+import { wholeMotion } from "../internal/staged-motion/wholeMotion";
 
 /** Read a written motion at any second. */
 export namespace AutoMovieKinematicsMotionPlaying {
@@ -50,15 +51,28 @@ export namespace AutoMovieKinematicsMotionPlaying {
    * end from the left. A body outside its existence is `absent`. An array that a
    * reading returns belongs to the caller and is never written again.
    *
-   * The preparation checks that every number points to an existing earlier member
-   * and refuses a motion that does not fit together, such as a damaged file. The
+   * The motion is one that was written here, or that `AutoMovieKinematicsMotionChecking`
+   * has accepted when it came out of a file. Its form is not tested again. The
    * cost of a reading grows with the links, and not with the length of the motion
    * except for one search in the times of each curve.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>, IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample> | null> {
+  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>, IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
     return prepareMotionReader(props);
+  }
+
+  /**
+   * Give a motion with all links of its bodies, for whoever names or shows links.
+   *
+   * A rig is admitted without the links that only follow. Here they stand behind the others with
+   * their coordinates, so every number of the motion keeps its meaning, and a reader of the
+   * result places them from their leaders. It is the same motion where no rig lacks a link.
+   */
+  export function whole(
+    props: { readonly motion: IAutoMovieStagedMotion },
+  ): IAutoMovieStagedMotion {
+    return wholeMotion(props.motion);
   }
 
   /** The moment at which a motion hands on its state. */
@@ -83,9 +97,11 @@ export namespace AutoMovieKinematicsMotionPlaying {
    * The state names neither the motion nor the second.
    *
    * A second outside the motion gives the state of the nearest end with an error of the
-   * kind `range`. A damaged motion has no state.
+   * kind `range`. The form of the motion is not tested, as in {@link prepare}.
    */
-  export function state(props: IMoment): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> {
+  export function state(
+    props: IMoment,
+  ): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState> {
     return readMotionState(props);
   }
 }

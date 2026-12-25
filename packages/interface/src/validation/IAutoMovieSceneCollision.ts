@@ -7,19 +7,18 @@ import type { IAutoMovieUnavailableCollisionPair } from "./IAutoMovieUnavailable
 /** Collision evidence for one evaluated scene layer, in world metres. */
 export namespace IAutoMovieSceneCollision {
   /**
-   * An assembly, admitted formation or segmented deformable body whose parts
-   * share external collision ownership.
+   * An assembly or segmented deformable body whose parts share external
+   * collision ownership. Members of a crowd are bodies of their own.
    */
   export interface IGroup {
     /** Stable group identity within the evaluated scene layer. */
     id: string;
     /**
      * Explicit source-owned exclusion policy. A rigid assembly moves as one
-     * owner, a managed formation keeps its own member spacing, and a deformable
-     * body is one solver-owned surface split into segments whose self-contact
-     * belongs to that solver.
+     * owner, and a deformable body is one solver-owned surface split into
+     * segments whose self-contact belongs to that solver.
      */
-    kind: "rigid-assembly" | "managed-formation" | "deformable-body";
+    kind: "rigid-assembly" | "deformable-body";
   }
 
   /** One collision leaf supplied by the evaluated scene owner. */

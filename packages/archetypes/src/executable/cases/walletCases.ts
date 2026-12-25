@@ -16,7 +16,6 @@ type Changes = Partial<
 
 const wallet = (changes: Changes = {}) =>
   AutoMovieArchetypeWallet.create({
-    location: { file: "src/executable/cases/walletCases.ts", line: 17, column: 3 },
     ...W,
     ...changes,
   });
@@ -53,7 +52,7 @@ const openedTo = (degrees: number): IArchetypePromise[] => {
   const reach = W.width - LEATHER;
   const edge = W.thickness / 2 - LEATHER - CARD_GAP;
   const above = LEATHER - edge / 2;
-  return placedAt("flapRight", {
+  return placedAt("rightFlap", {
     x:
       LEATHER -
       W.width / 2 -
@@ -98,12 +97,12 @@ export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => wallet(),
     promises: [
       RESTING_PROMISE,
-      facingPromise("billSlot", "z", 0),
-      facingPromise("cardSlot", "z", 0),
-      facingPromise("upperBillSlot", "z", 0),
-      facingPromise("upperCardSlot", "z", 0),
+      facingPromise("billMouth", "z", 0),
+      facingPromise("cardMouth", "z", 0),
+      facingPromise("upperBillMouth", "z", 0),
+      facingPromise("upperCardMouth", "z", 0),
       facingPromise("spine", "x", 180),
-      facingPromise("flapRight", "x", 0),
+      facingPromise("rightFlap", "x", 0),
       partReaches("spineHide", "x", "min", -W.width / 2),
       partReaches("lowerLeaf", "x", "max", W.width / 2),
       partReaches("upperLeaf", "y", "max", W.thickness),

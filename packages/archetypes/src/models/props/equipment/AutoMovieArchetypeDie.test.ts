@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { markCentre } from "../../../internal/test/archetypes/markCentre";
 import { AutoMovieArchetypeDie } from "./AutoMovieArchetypeDie";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
@@ -12,7 +12,6 @@ afterAll(() => compiler.close());
 
 function die(mass: number) {
   return compiler.model.compile(AutoMovieArchetypeDie.create({
-    location: { file: "src/models/props/equipment/AutoMovieArchetypeDie.test.ts", line: 12, column: 33 },
     mass,
   }));
 }
@@ -21,7 +20,6 @@ test("paints each number's pips on its own face, opposite faces adding to seven"
   const side = 0.02;
   const spacing = 0.005;
   const cube = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeDie.create({
-    location: { file: "src/models/props/equipment/AutoMovieArchetypeDie.test.ts", line: 22, column: 64 },
     mass: 0.01,
     fixed: { side, edge: 0.001, pip: 0.003, pipSpacing: spacing },
   })));
@@ -60,7 +58,7 @@ test("centres a 16 mm die on its lower face with matching pinch and stack socket
   }
   const site = (name: string) => cube.model.affordances.find(({ id }) => id === name)!;
   assert.ok(Math.abs(site("top").frame.translation.y - max.y) <= 1e-12);
-  assert.ok(Math.abs(site("base").frame.translation.y - min.y) <= 1e-12);
+  assert.ok(Math.abs(site("rest").frame.translation.y - min.y) <= 1e-12);
   assert.ok(Math.abs(site("grip").aperture! - (max.x - min.x)) <= 1e-12);
   assert.equal(cube.model.properties!.mass, 0.005);
   const invalid = die(0);

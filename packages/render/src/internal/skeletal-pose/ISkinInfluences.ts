@@ -21,6 +21,9 @@ export interface ISkinInfluences {
   /** The weighted joints, ascending. */
   readonly used: Int32Array;
 
+  /** The joints that some vertex blends with one another, two by two in a row. */
+  readonly pairs: Int32Array;
+
   /** The most entries of one vertex. */
   readonly widest: number;
 }

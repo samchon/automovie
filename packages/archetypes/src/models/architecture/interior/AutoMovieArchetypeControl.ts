@@ -5,17 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CONTROL_BANDS } from "../../../internal/mounted-fixtures/CONTROL_BANDS";
 import { CONTROL_LEVERS } from "../../../internal/mounted-fixtures/CONTROL_LEVERS";
 import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
+import { DIAL_BUILD } from "../../../internal/mounted-fixtures/DIAL_BUILD";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/**
- * Creates a deterministic control fixture and exposes its construction
- * parameters.
- */
+/** Declares a control on a panel that a hand turns or tilts, a dial or a lever. */
 export namespace AutoMovieArchetypeControl {
   /**
    * A hand control on a panel: a ball lever or a selector dial.
@@ -60,10 +58,13 @@ export namespace AutoMovieArchetypeControl {
   export type Kind = "lever" | "dial";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ lever: true, dial: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    lever: true,
+    dial: true,
+  });
 
   /** The DIN 6337 ball levers read, by their length l1 in millimetres. */
-  export type Lever = "63" | "80" | "100" | "125" | "160";
+  export type Lever = keyof typeof CONTROL_LEVERS;
 
   /**
    * A lever's figures, its model's, metres and kilograms: `length` from the
@@ -146,6 +147,9 @@ export namespace AutoMovieArchetypeControl {
   export interface ILeverParams extends ISharedParams {
     /** Selects a DIN 6337 lever. */
     kind: "lever";
+
+    /** Colors in place of the authored ones: of hub and arm, and of the ball. */
+    colors?: Readonly<Partial<Record<"lever" | "knob", string>>>;
   }
 
   /** A selector dial, which has no lever model. */
@@ -153,9 +157,28 @@ export namespace AutoMovieArchetypeControl {
     /** Selects a selector dial. */
     kind: "dial";
 
+    /** Colors in place of the authored ones: of the head and of its bar. */
+    colors?: Readonly<Partial<Record<"head" | "bar", string>>>;
+
+    /** What the head is made to, over {@link DIAL}. */
+    build?: Partial<IDialBuild>;
+
     /** A dial has no lever model. */
     lever?: never;
   }
+
+  /** How a selector head is made. */
+  export interface IDialBuild {
+    /** The round bezel's height, of how far the head stands proud. */
+    bezel: number;
+
+    /** The bar's length and its width, of the head's diameter. */
+    barLength: number;
+    barWidth: number;
+  }
+
+  /** The build of a dial whose author states none; an estimate. */
+  export const DIAL: Readonly<IDialBuild> = DIAL_BUILD;
 
   /** The band of the free dimension. */
   export const BANDS: Readonly<Record<"height", IAutoMovieModelBand>> =
@@ -187,7 +210,7 @@ export namespace AutoMovieArchetypeControl {
   interface ISharedParams
     extends Partial<Record<Exclude<Dimension, "radius">, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which control. */
     kind: Kind;
@@ -201,4 +224,7 @@ export namespace AutoMovieArchetypeControl {
     /** The model's id, unique in a scene; `control` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -5,8 +5,11 @@ export function createRecoveryMapTangent(
   translation: readonly [number, number, number],
 ): [number, number, number][] {
   const length: number = Math.hypot(...translation);
-  if (length <= 0) throw new RecoverySolverRefusal("singular", "camera-map: a zero translation has no direction");
-  const t: readonly number[] = translation.map((value: number): number => value / length);
+  if (length <= 0)
+    throw new RecoverySolverRefusal("singular", "camera-map: a zero translation has no direction");
+  const t: readonly number[] = translation.map(
+    (value: number): number => value / length,
+  );
   let least: number = 0;
   for (let at: number = 1; at < 3; at++)
     if (Math.abs(t[at]!) < Math.abs(t[least]!)) least = at;

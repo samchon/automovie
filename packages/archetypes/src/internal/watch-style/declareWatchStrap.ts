@@ -13,41 +13,21 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sheetOf } from "../yielding-parts/sheetOf";
 
-type Dimension = AutoMovieArchetypeWatch.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const COLOR = "#2c2f33";
-
-/** The buckle that closes the strap. */
-function buckle(): Node<IAutoMovieModelElement> {
-  return {
-    id: "buckle",
-    shape: {
-      type: "box",
-      width: quantity("buckleWidth"),
-      height: quantity("buckleThickness"),
-      depth: quantity("buckleLength"),
-    },
-    color: "#b9bcc0",
-    surface: "steel",
-  };
-}
-
 /**
  * The strap with the case seated on it: a straight band along Z, or a ring
  * round an oval wrist whose axis runs along X.
  *
- * @todo A flat strap cannot be closed, and a closed one is stiff and fits the
- * stated wrist alone. When the engine lays a limp band round a body and fastens
- * its ends, one flat strap with its buckle serves both forms.
+ * A flat strap lies open, and a closed one fits the stated wrist.
  *
  * @param worn Whether the strap is closed round a wrist.
  * @param sheet What was measured of a flat strap; absent, it is stiff.
+ * @param colors The colors of the strap and of its buckle.
  * @returns The strap and buckle, their connections and the two places on them.
  */
 export function declareWatchStrap(
   worn: boolean,
   sheet: AutoMovieArchetypeWatch.IFlat["sheet"],
+  colors: Readonly<Record<"strap" | "buckle", string>>,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -58,9 +38,7 @@ export function declareWatchStrap(
   const strapWidth = quantity("strapWidth");
   const handle = {
     id: "clasp",
-    kind: "handle",
     symmetry: "none",
-    grip: "precision",
   } as const;
   if (!worn)
     return {
@@ -73,11 +51,11 @@ export function declareWatchStrap(
             height: thickness,
             depth: quantity("depth"),
           },
-          color: COLOR,
+          color: colors.strap,
           // It is fast under the case and at its buckle, and limp between.
           ...sheetOf(sheet, "z", ["wear", "clasp"]),
         },
-        buckle(),
+        buckle(colors.buckle),
       ],
       connections: [
         {
@@ -128,9 +106,9 @@ export function declareWatchStrap(
             { y: strapWidth, radius: wrist, segments },
           ],
         },
-        color: COLOR,
+        color: colors.strap,
       },
-      buckle(),
+      buckle(colors.buckle),
     ],
     connections: [
       {
@@ -160,5 +138,23 @@ export function declareWatchStrap(
       },
       aperture: quantity("buckleWidth"),
     },
+  };
+}
+type Dimension = AutoMovieArchetypeWatch.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** The buckle that closes the strap. */
+function buckle(color: string): Node<IAutoMovieModelElement> {
+  return {
+    id: "buckle",
+    shape: {
+      type: "box",
+      width: quantity("buckleWidth"),
+      height: quantity("buckleThickness"),
+      depth: quantity("buckleLength"),
+    },
+    color,
+    surface: "steel",
   };
 }

@@ -9,12 +9,12 @@ import type {
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { ICircleArc } from "./ICircleArc";
-import { circleArc } from "./circleArc";
-import { circleControls } from "./circleControls";
 import type { ISectionPlace } from "../loft/ISectionPlace";
 import { placeSectionPoint } from "../loft/placeSectionPoint";
 import { placeSectionSpans } from "../loft/placeSectionSpans";
+import type { ICircleArc } from "./ICircleArc";
+import { circleArc } from "./circleArc";
+import { circleControls } from "./circleControls";
 
 /**
  * Ring every control row with the controls of as many circular cubics as the
@@ -84,7 +84,10 @@ export function createEllipticLoftAtlas(
   const extent: number =
     maximumRadius * Math.max(...placed.value.map((span) => span.stretch));
   // Arcs that miss by less than the rounding of a coordinate gain nothing.
-  const permitted: number = Math.max(input.tolerance / extent, Number.EPSILON / 2);
+  const permitted: number = Math.max(
+    input.tolerance / extent,
+    Number.EPSILON / 2,
+  );
   let arcs: number = 1;
   let arc: ICircleArc = circleArc(arcs);
   while (arc.miss > permitted) arc = circleArc(++arcs);

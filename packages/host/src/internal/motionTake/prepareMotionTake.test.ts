@@ -1,7 +1,7 @@
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type {
-  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieResult,
@@ -18,6 +18,7 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { takeSequence } from "../test/takeSequence";
+import { takeStaging } from "../test/takeStaging";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
@@ -64,7 +65,7 @@ async function prepare(
 ): Promise<IPreparedMotionTake> {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert(prepared.success);
@@ -77,7 +78,7 @@ async function refuses(
 ): Promise<void> {
   const result: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert.equal(result.success, false);
@@ -174,7 +175,7 @@ describe("prepareMotionTake", () => {
     });
   });
 
-  test("opens a branch without its continuation where the edit selects an unknown action", async () => {
+  test("opens a branch whose staging names an unknown instant, and tells that error", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const original = await prepare({
         root, source: "src/take.mjs", artifact: "takes/take.json",
@@ -183,7 +184,7 @@ describe("prepareMotionTake", () => {
       await publish(root, "takes/take.json", original.take);
       await fs.writeFile(path.join(root, "src", "branch.mjs"), takeSource("take-2", {
         artifact: "takes/take.json", source: "src/take.mjs",
-        edit: { after: { performer: "ball", action: "missing" }, suffix: [] },
+        staging: { ...takeStaging(1), end: { type: "instant", id: "missing" } },
       }));
       const result = await prepareMotionTake({
         root, source: "src/branch.mjs", artifact: "takes/branch.json",
@@ -192,7 +193,6 @@ describe("prepareMotionTake", () => {
       assert(result.success);
       assert.equal(result.value.cut.production.sequenceId, "film");
       assert.equal(result.value.take.parent?.path, "takes/take.json");
-      assert.equal(result.value.continuation, undefined);
       assert.ok(result.warnings?.some(({ severity }): boolean => severity === "error"));
     });
   });
@@ -294,8 +294,8 @@ describe("prepareMotionTake", () => {
         shot: {
           ...shot,
           events: [{
-            location: shot.location, id: "arrive", kind: "arrival", subjects: ["ball"],
-            at: { type: "second", location: shot.location, seconds },
+            id: "arrive", kind: "arrival", subjects: ["ball"],
+            at: { type: "second", seconds },
           }],
         },
       });
@@ -304,14 +304,14 @@ describe("prepareMotionTake", () => {
         { ...sequence, entries: [{ ...a, playbackRate: 2 }, b] },
         { ...sequence, entries: [{ ...a, shot: { ...a.shot, name: "Renamed" } }, b] },
         { ...sequence, entries: [{ ...a, shot }, b] },
-        changed({ trim: { type: "seconds", start: 0.25, duration: 1.75, location: b.location } }),
+        changed({ trim: { type: "seconds", start: 0.25, duration: 1.75 } }),
         changed({ shot: { ...shot, scene: { ...shot.scene, id: "hall" } } }),
         changed({ shot: { ...shot, lens: { ...shot.lens, focalLength: 35 } } }),
         {
           ...sequence,
           entries: [
-            { ...a, transition: { kind: "fade", location: a.location, inOffset: 0.25, outOffset: 0 } },
-            { ...b, trim: { type: "seconds", location: b.location, start: 0.25, duration: 1.75 } },
+            { ...a, transition: { kind: "fade", inOffset: 0.25, outOffset: 0 } },
+            { ...b, trim: { type: "seconds", start: 0.25, duration: 1.75 } },
           ],
         },
         event(0.5),

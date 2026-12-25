@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeExerciseBike } from "./AutoMovieArchetypeExerciseBike";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeExerciseBike.test.ts", line: 11, column: 18 };
 /** A bare bike: the same frame with nothing to set and no wheel. */
 const { flywheel, saddleSlide, barSlide, ...bare } = GYM_INPUTS.bike;
 /** An author's own small bike whose wheel turns beyond the stem. */
@@ -28,7 +29,7 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
       [bare, 1.2, 0.6, 61],
       [small, 0.95, 0.45, 24],
     ] as const) {
-      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ location, ...params }));
+      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ ...params }));
       assertNear(archetypeExtent(reader, "z", ["base"]).size, length, "base length");
       assertNear(archetypeExtent(reader, "x", ["base"]).size, width, "base width");
       assertNear(archetypeExtent(reader, "y", ["base"]).low, 0, "floor");
@@ -47,12 +48,18 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
 
   test("turns the flywheel with the crank at the ratio of the gear, clear of the arms", (): void => {
     for (const params of [GYM_INPUTS.bike, small]) {
-      const { model, reader, affordance, site } = prepareArchetype(
-        AutoMovieArchetypeExerciseBike.create({ location, ...params }),
+      const { publication, model, reader, affordance, site } = prepareArchetype(
+        AutoMovieArchetypeExerciseBike.create({ ...params }),
       );
       const { flywheel: wheel } = params;
+      const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
       assertNear(affordance("flywheel").radius!, wheel.diameter / 2, "rim");
-      assert.deepEqual(affordance("flywheel").follows, { type: "ratio", id: "crank", ratio: wheel.ratio });
+      const gear = rig?.couplings?.find(({ id }) => id === "flywheelGear");
+      assert.ok(gear?.type === "sum");
+      assert.deepEqual(gear.terms, [
+        { coordinate: { of: "flywheel" }, factor: 1 },
+        { coordinate: { of: "crank" }, factor: -wheel.ratio },
+      ]);
       assertNear(site("flywheel").z, wheel.ahead, "axle ahead");
       assertNear(site("flywheel").y, params.bracket, "axle height");
       assertNear(model.masses.flywheel!, wheel.mass, "flywheel mass");
@@ -67,7 +74,7 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
   });
 
   test("sets the saddle and the handlebar up and to and fro, and nothing else", (): void => {
-    const { reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ location, ...GYM_INPUTS.bike }));
+    const { reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike }));
     const { saddleHeight, handlebarHeight, reach } = GYM_INPUTS.bike;
     const rest = site("saddle");
     const set = { saddleRise: [saddleSlide.rise], saddleShift: [-saddleSlide.shift], barRise: [barSlide.rise], barShift: [barSlide.shift] };
@@ -89,14 +96,14 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
 
   test("slides the saddle on a pin of the author's own thickness", (): void => {
     for (const [stated, radius] of [[{}, 0.8 * GYM_INPUTS.bike.tube], [{ pin: 0.015 }, 0.015]] as const) {
-      const { reader } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ location, ...GYM_INPUTS.bike, ...stated }));
+      const { reader } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike, ...stated }));
       for (const part of ["saddlePin", "barPin"]) assertNear(archetypeExtent(reader, "z", [part]).size, 2 * radius, part);
     }
   });
 
   test("reports what would strike, fall off or weigh more than the bike", (): void => {
     const faulty = (params: Partial<AutoMovieArchetypeExerciseBike.IParams>, reason: RegExp) =>
-      assertArchetypeFault(AutoMovieArchetypeExerciseBike.create({ location, ...bare, ...params }), reason);
+      assertArchetypeFault(AutoMovieArchetypeExerciseBike.create({ ...bare, ...params }), reason);
     faulty({ crank: 0.23 }, /pedal-right enters .* into base/);
     faulty({ length: 0.8 }, /stem reaches .* over the edge of a face of base/);
     faulty({ flywheel: { ...flywheel, diameter: 0.5 } }, /flywheel enters .* into base/);

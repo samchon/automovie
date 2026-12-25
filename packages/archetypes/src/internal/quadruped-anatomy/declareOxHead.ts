@@ -9,9 +9,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
-
 /**
  * An ox's horns, its ears and the three places a roper's loop aims at: the poll,
  * the middle between the horns' bases and the middle between the hocks.
@@ -22,10 +19,12 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
  * @param horns The horns; undefined for a polled ox, which has no place between
  *   them either.
  * @param ears The ears; undefined where the head states its own.
+ * @param colors The color of either.
  */
 export function declareOxHead(
   horns: Readonly<AutoMovieArchetypeOx.IHorns> | undefined,
   ears: Readonly<AutoMovieArchetypeOx.IEars> | undefined,
+  colors: Readonly<Record<"horns" | "ears", string>>,
 ): IQuadrupedFragment<"poll" | "horns" | "hind"> {
   const headRadius = quantity("headRadius");
   const track = quantity("limbTrack");
@@ -51,7 +50,7 @@ export function declareOxHead(
           };
           return {
             id: `${side}Horn`,
-            color: horns.color,
+            color: colors.horns,
             shape: {
               type: "strut",
               radius: horns.radius,
@@ -76,7 +75,7 @@ export function declareOxHead(
           };
           return {
             id: `${side}Ear`,
-            color: ears.color,
+            color: colors.ears,
             shape: {
               type: "strut",
               radius: ears.radius,
@@ -97,8 +96,6 @@ export function declareOxHead(
     sites: [
       {
         id: "poll",
-        kind: "surface",
-        direction: "normal",
         at: poll,
         width: scaled(2, headRadius),
       },
@@ -107,16 +104,12 @@ export function declareOxHead(
         : [
             {
               id: "horns",
-              kind: "surface",
-              direction: "normal",
               at: { ...poll, offset: { y: scaled(horns.rise, headRadius) } },
               width: scaled(2 * horns.apart, headRadius),
             } as const,
           ]),
       {
         id: "hind",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "leftHindTibia",
           align: { y: "max" },
@@ -130,3 +123,6 @@ export function declareOxHead(
     carried: { head: hornParts.map(({ id }) => id) },
   };
 }
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;

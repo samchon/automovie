@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieModelProducts, IAutoMovieRigJoint, IAutoMovieRigSymmetry } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieRigJoint,
+  IAutoMovieRigSymmetry,
+} from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IOpenRig } from "./IOpenRig";
@@ -15,14 +19,23 @@ import type { IOpenRig } from "./IOpenRig";
  * A name that was made from another one, as `pedal#contact` from `pedal`, changes places
  * with it. A declaration cannot name it.
  */
-export function chartSymmetries(source: Pick<IModelSource, "joints">, rig: IOpenRig): IOpenRig {
+export function chartSymmetries(
+  source: Pick<IModelSource, "joints">,
+  rig: IOpenRig,
+): IOpenRig {
   if (rig.symmetries === undefined) return rig;
-  const products: ReadonlyMap<string, IAutoMovieModelProducts["joints"][number]> = new Map(source.joints.map((joint) => [joint.id, joint]));
+  const products: ReadonlyMap<string, IAutoMovieModelProducts["joints"][number]> = new Map(
+    source.joints.map((joint) => [joint.id, joint]),
+  );
   const balls: ReadonlySet<string> = new Set(
-    (rig.joints ?? []).filter((joint: IAutoMovieRigJoint) => joint.motion.type === "ball").map((joint) => joint.id),
+    (rig.joints ?? []).filter((joint: IAutoMovieRigJoint) => joint.motion.type === "ball").map(
+      (joint) => joint.id,
+    ),
   );
   const names: ReadonlySet<string> = new Set([
-    ...rig.links.map((link) => link.id), ...(rig.sites ?? []).map((site) => site.id), ...(rig.loose ?? []).map((part) => part.id),
+    ...rig.links.map((link) => link.id),
+    ...(rig.sites ?? []).map((site) => site.id),
+    ...(rig.loose ?? []).map((part) => part.id),
   ]);
   return {
     ...rig,
@@ -42,9 +55,12 @@ export function chartSymmetries(source: Pick<IModelSource, "joints">, rig: IOpen
     return [...names].filter((name) => name.startsWith(`${id}#`));
   }
 
-  function charted(value: IAutoMovieRigSymmetry.IValue): IAutoMovieRigSymmetry.IValue {
+  function charted(
+    value: IAutoMovieRigSymmetry.IValue,
+  ): IAutoMovieRigSymmetry.IValue {
     const { of, axis } = value.coordinate;
-    const axes: readonly IAutoMovieModelProducts.IAxis[] = products.get(of)?.axes ?? [];
+    const axes: readonly IAutoMovieModelProducts.IAxis[] = products.get(of)?.axes ??
+      [];
     const index: number = axes.findIndex((one) => one.channel === axis);
     if (!balls.has(of) || index < 0) return value;
     const [side, middle, twist] = axes as [IAutoMovieModelProducts.IAxis, IAutoMovieModelProducts.IAxis, IAutoMovieModelProducts.IAxis];

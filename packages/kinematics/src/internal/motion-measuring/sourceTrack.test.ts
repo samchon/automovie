@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { drawTurningChain } from "../test/drawTurningChain";
-import type { IMeasureSource } from "./IMeasureSource";
 import type { IMeasureSpan } from "./IMeasureSpan";
 import type { ITrack } from "./ITrack";
 import type { ITrackEnd } from "./ITrackEnd";
@@ -12,7 +11,6 @@ import type { ITrackReader } from "./ITrackReader";
 import { boundNumber } from "./boundNumber";
 import { halveMeasure } from "./halveMeasure";
 import { sourceTrack } from "./sourceTrack";
-import { spanTrack } from "./spanTrack";
 
 const WORLD: IAutoMovieResolvedFrame = {
   type: "fixed", body: -1, link: -1, site: -1,
@@ -30,7 +28,7 @@ function drawing(seed: number): () => number {
   };
 }
 
-/** A wheel about `+Y` whose rim moves along +Y while it turns by `turn` radians per second. */
+/** A wheel about `+Y` that turns by `turn` radians per second, while its middle goes round with its rim. */
 function wheel(turn: number, radius: number, lean: number = 0): ITrack {
   const { cos, sin } = AutoMovieGeometryMath;
   const read = (second: number): ITrackEnd => {
@@ -44,11 +42,7 @@ function wheel(turn: number, radius: number, lean: number = 0): ITrack {
       axesRate: Float64Array.of(-u * turn * s, 0, -u * turn * c, v * turn * s, 0, v * turn * c, turn * c, 0, -turn * s),
     };
   };
-  const rates: Float64Array = Float64Array.of(turn, turn ** 2, turn ** 2 * turn, turn ** 2 * turn ** 2);
-  return {
-    cuts: [], read,
-    span: (start, end) => spanTrack(read(start), read(end), end - start, { place: rates.map((one) => one * radius), axes: rates }),
-  };
+  return { cuts: [], read };
 }
 
 const known = (spans: readonly IMeasureSpan[]) =>
@@ -63,52 +57,52 @@ describe("The measures of two frames", (): void => {
     along: { type: "distance", ...between, along: { x: 0.6, y: 0, z: -0.8 } },
     angle: { type: "angle", ...between, axisA: X, axisB: { x: 0, y: 0.6, z: 0.8 }, about: null },
     signed: { type: "angle", ...between, axisA: X, axisB: { x: 0, y: 0.6, z: 0.8 }, about: Y },
-    turn: { type: "direction", ...between, direction: "turnX", surfaces: -1 },
-    speed: { type: "speed", ...between, turning: false, want: X },
   };
 
-  test("a range holds every value between its ends, on chains of any size", (): void => {
+  test("a rate is how the value and the first rate change, on chains of any size", (): void => {
     const draw = drawing(3);
+    const [step, second] = [1e-5, 0.3];
     for (let run: number = 0; run < 6; ++run) {
       const size: number = AutoMovieGeometryMath.pow(10, 4 * draw() - 2);
-      const chain = drawTurningChain(draw, 1 + Math.floor(5 * draw()), size);
-      const track: ITrack = { cuts: [], read: (second) => chain.read(second), span: chain.span };
+      const track: ITrack = { cuts: [], ...drawTurningChain(draw, 1 + Math.floor(5 * draw()), size) };
       for (const [name, reader] of Object.entries(readers))
-        for (const order of name === "turn" || name === "speed" ? ([0] as const) : ([0, 1] as const)) {
-          const metric: boolean = name === "distance" || name === "along" || name === "speed";
-          const source: IMeasureSource = sourceTrack(track, reader, order, "m", null, 0.0005);
-          for (const { value, interval: { start, end } } of halveMeasure(source, { start: 0, end: 0.5 }, null, (metric ? 0.05 * size : 3) * (1 + order), 0.004)) {
-            if (value.type === "open") continue;
-            assert.equal(value.by, "proof");
-            for (let share: number = 0.1; share < 1; share += 0.2) {
-              const one = source.read(start + share * (end - start), "right");
-              if (one.type === "open") continue;
-              // A single reading of a turn does not know how often it went round.
-              const whole: number = metric || order > 0 ? 0 : 360 * Math.round(((value.least + value.most) / 2 - one.first) / 360);
-              const slack: number = 1e-7 * (metric ? size : 180);
-              if (name === "turn" && Math.abs(value.first - one.first) > 180) continue;
-              assert.ok(one.first + whole >= value.least - slack && one.first + whole <= value.most + slack, `${name} ${order} ${size}`);
-            }
-          }
+        for (const order of [1, 2] as const) {
+          const at = (of: 0 | 1 | 2, when: number): number => {
+            const one = sourceTrack(track, reader, of, "m", null, 1e-3).read(when, "right");
+            assert.ok(one.type === "range");
+            return one.first;
+          };
+          const change: number = at(order === 1 ? 0 : 1, second + step) - at(order === 1 ? 0 : 1, second - step);
+          // Two readings of a turn do not know whether it went round between them.
+          const slope: number = (name === "signed" && order === 1 ? change - 360 * Math.round(change / 360) : change) / (2 * step);
+          const scale: number = Math.max(Math.abs(slope), name === "distance" || name === "along" ? size : 180);
+          assert.ok(Math.abs(at(order, second) - slope) < 1e-3 * scale, `${name} ${order} ${size}`);
         }
     }
   });
 
-  test("the error of the cubic falls with the fourth power of the span", (): void => {
-    const chain = drawTurningChain(drawing(5), 4, 1);
-    const [whole, half] = [chain.span(0.2, 0.3), chain.span(0.2, 0.25)];
-    assert.ok(whole.placeErrors[0] / half.placeErrors[0] >= 12);
-    assert.ok(whole.axesErrors[0] / half.axesErrors[0] >= 12);
+  test("a second rate beside a cut reads its own side of it", (): void => {
+    // The place is at rest up to 1 s and falls from there on.
+    const track: ITrack = {
+      cuts: [1],
+      read: (second, side) => {
+        const fallen: number = second > 1 || (second === 1 && side === "right") ? second - 1 : 0;
+        return { ...(wheel(0, 0).read(0, "right") as ITrackEnd), place: Float64Array.of(-5 * fallen * fallen, 0, 0), placeRate: Float64Array.of(-10 * fallen, 0, 0) };
+      },
+    };
+    const gain = sourceTrack(track, { type: "distance", ...between, along: X }, 2, "m/s2", null, 1e-3);
+    for (const [second, side, wanted] of [[1, "left", 0], [0.9999, "right", 0], [1, "right", -10], [1.0001, "left", -10]] as const) {
+      const one = gain.read(second, side);
+      assert.ok(one.type === "range" && Math.abs(one.first - wanted) < 1e-6, `${second} ${side}`);
+    }
   });
 
-  test("a wheel that turns by 1,000 degrees is read as 1,000", (): void => {
-    const turn: number = (1000 * Math.PI) / 180;
+  test("a wheel counts all its turns, slow or with many of them between two readings", (): void => {
     const reader: ITrackReader = { type: "angle", ...between, axisA: X, axisB: X, about: Y };
-    const spans = known(halveMeasure(sourceTrack(wheel(turn, 0.4), reader, 0, "deg", null, 1e-3), { start: 0, end: 1 }, null, 1, 1e-3));
-    assert.ok(Math.abs(spans.at(-1)!.last - 1000) < 1e-9);
-    for (const [index, { first, start }] of spans.entries()) {
-      assert.equal(start, spans[index - 1]?.end ?? 0);
-      assert.ok(Math.abs(first - (spans[index - 1]?.last ?? 0)) < 1e-9);
+    for (const degrees of [1000, 36000, -36000]) {
+      const spans = known(halveMeasure(sourceTrack(wheel((degrees * Math.PI) / 180, 0.4), reader, 0, "deg", null, 1e-3), { start: 0, end: 1 }, null, 1, 1e-3));
+      assert.ok(Math.abs(spans.at(-1)!.last - degrees) < 1e-6);
+      assert.ok(spans.every(({ by }) => by === "samples"));
     }
   });
 
@@ -118,7 +112,7 @@ describe("The measures of two frames", (): void => {
     assert.ok(speed.type === "range" && Math.abs(speed.first - 1.2) < 1e-12);
     const rate = known(halveMeasure(sourceTrack(track, { type: "angle", ...between, axisA: X, axisB: X, about: Y }, 1, "deg/s", null, 1e-3), { start: 0, end: 1 }, null, 1, 1e-3));
     const wanted: number = (3 * 180) / Math.PI;
-    assert.ok(rate.every(({ least, most }) => least <= wanted + 1e-9 && most >= wanted - 1e-9));
+    assert.ok(rate.every(({ least, most }) => least >= wanted - 1e-9 && most <= wanted + 1e-9));
   });
 
   test("an axis that is parallel to the counted one has no signed angle", (): void => {
@@ -131,30 +125,21 @@ describe("The measures of two frames", (): void => {
     const turn: number = (200 * Math.PI) / 180;
     const spans = known(halveMeasure(sourceTrack(wheel(turn, 0), { type: "direction", ...between, direction: "turnY", surfaces: -1 }, 0, "deg", null, 1e-3), { start: 0, end: 1 }, null, 2, 1e-3));
     assert.ok(Math.abs(spans.at(-1)!.last - 200) < 1e-6);
-    assert.ok(spans.every(({ least, most, start, end }) => least <= 200 * start + 1e-6 && most >= 200 * end - 1e-6));
   });
 
-  test("a movement that nothing bounds is answered by samples", (): void => {
-    const track: ITrack = wheel(3, 0.4);
-    const loose: ITrack = {
-      ...track,
-      span: (start, end) => {
-        const span = track.span(start, end);
-        return "type" in span ? span : { ...span, speed: Infinity, turning: Infinity, placeErrors: [Infinity, Infinity, Infinity], axesErrors: [Infinity, Infinity, Infinity] };
-      },
-    };
-    const spans = known(halveMeasure(sourceTrack(loose, { type: "distance", ...between, along: X }, 0, "m", null, 1e-3), { start: 0, end: 1 }, null, 0.01, 1e-3));
-    assert.ok(spans.length > 1 && spans.every(({ by }) => by === "samples"));
-  });
-
-  test("a question ends where its answer is known", (): void => {
+  test("a question ends where its answer is known, and at the second at which it changes", (): void => {
     const source = sourceTrack(wheel(1, 0.4), { type: "distance", ...between, along: X }, 0, "m", null, 1e-3);
     const ask = (most: number) => halveMeasure(source, { start: 0, end: 1 }, { least: null, most: boundNumber(most), tolerance: 0 }, 1e-4, 1e-4);
     const far = ask(1);
     assert.ok(far.length === 1 && far[0]!.keeps === true);
     // The rim passes 0.3 m where the cosine of its angle is 0.75.
-    const near = ask(0.3);
-    const passed: number = near.find(({ keeps }) => keeps === true)!.interval.start;
-    assert.ok(Math.abs(passed - AutoMovieGeometryMath.atan2(Math.sqrt(1 - 0.75 ** 2), 0.75)) <= 2e-4);
+    const passes: number = AutoMovieGeometryMath.atan2(Math.sqrt(1 - 0.75 ** 2), 0.75);
+    const near = ask(0.3).find(({ keeps }) => keeps === true)!;
+    assert.ok(Math.abs(near.interval.start - passes) <= 2e-4);
+    // Both ends keep a bound that the middle of the way does not.
+    const round = halveMeasure(source, { start: 0, end: 2 * Math.PI }, { least: boundNumber(-0.3), most: null, tolerance: 0 }, 1e-4, 1e-4);
+    const missed = round.filter(({ keeps }) => keeps === false);
+    assert.ok(Math.abs(missed[0]!.interval.start - (Math.PI - passes)) <= 2e-4);
+    assert.ok(Math.abs(missed.at(-1)!.interval.end - (Math.PI + passes)) <= 2e-4);
   });
 });

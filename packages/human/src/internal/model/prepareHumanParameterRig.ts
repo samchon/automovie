@@ -11,14 +11,14 @@ import { encodeHumanParameterRig } from "./encodeHumanParameterRig";
 import type { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanParameterRigAddress } from "./humanParameterRigAddress";
-import { projectHumanParameterRigInput } from "./projectHumanParameterRigInput";
+import { placeHumanRig } from "./placeHumanRig";
 
 /**
  * Hydrate a calibrated Human parameter rig from durable compiler storage or
  * build, encode and store it on cache miss.
  *
- * Uses a provenance-only trust model: version, SDK identity, projected input
- * digest and structural validation admit stored bytes without re-running
+ * Uses a provenance-only trust model: the SDK identity, the digest of the
+ * placed joints and structural validation admit stored bytes without re-running
  * `humanParameterRig`.
  */
 export async function prepareHumanParameterRig(
@@ -32,9 +32,9 @@ export async function prepareHumanParameterRig(
 > {
   const { storage, input, sdkIdentity, digest, replace }: IPrepareHumanParameterRigRequest =
     request;
-  const projected: humanParameterRig.IInput =
-    projectHumanParameterRigInput(input);
-  const inputDigest: string = digest(projected);
+  const placed: ReturnType<typeof placeHumanRig> = placeHumanRig(input);
+  if (!placed.success) return placed;
+  const inputDigest: string = digest(placed.value);
   const address: string = humanParameterRigAddress(
     inputDigest,
     sdkIdentity,
@@ -64,7 +64,7 @@ export async function prepareHumanParameterRig(
     }
   }
   const built: ReturnType<typeof humanParameterRig> =
-    humanParameterRig(projected);
+    humanParameterRig(placed.value);
   if (!built.success) return built;
   const bytes: Uint8Array<ArrayBuffer> = encodeHumanParameterRig(
     built.value,

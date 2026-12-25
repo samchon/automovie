@@ -37,11 +37,17 @@ export function withBodyPictures<Result>(
     ]),
   );
   const masks: ReadonlyMap<THREE.Mesh, number> = new Map(
-    meshes.map((mesh: THREE.Mesh): [THREE.Mesh, number] => [mesh, mesh.layers.mask]),
+    meshes.map((mesh: THREE.Mesh): [THREE.Mesh, number] => [
+      mesh,
+      mesh.layers.mask,
+    ]),
   );
   const override: THREE.Material | null = scene.overrideMaterial;
   const shadows: boolean = renderer.shadowMap.autoUpdate;
-  const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(scene, "outline");
+  const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(
+    scene,
+    "outline",
+  );
   const operations: (() => void)[] = [
     (): void => {
       for (const [mesh, mask] of masks) mesh.layers.mask = mask;
@@ -63,7 +69,8 @@ export function withBodyPictures<Result>(
     for (const mesh of meshes)
       if (!solid.has(mesh))
         for (const [slot, material] of [mesh.material].flat().entries())
-          (material as THREE.ShaderMaterial).uniforms.uCover!.value = shares.get(mesh)![slot] ?? 1;
+          (material as THREE.ShaderMaterial).uniforms.uCover!.value =
+            shares.get(mesh)![slot] ?? 1;
     result = {
       value: use({
         bodies: listOutlineBodies(scene),

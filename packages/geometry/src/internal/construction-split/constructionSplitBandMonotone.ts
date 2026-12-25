@@ -1,5 +1,6 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 
 /**
@@ -60,7 +61,10 @@ export function constructionSplitBandMonotone(
     b,
   ];
   const along: number[] = controls.map((p: AutoMovieVector3Tuple): number =>
-    AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, a), chord),
+    AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(p, a),
+      chord,
+    ),
   );
   return along.every(
     (x: number, i: number): boolean => i === 0 || x >= along[i - 1]!,

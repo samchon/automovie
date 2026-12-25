@@ -10,12 +10,25 @@ import { rewriteCurve } from "./rewriteCurve";
  *
  * @param curves At least one.
  */
-export function followSum(curves: readonly IAutoMovieStagedCurve[], factors: readonly number[], constant: number): IAutoMovieStagedCurve {
-  const seconds: number[] = curves.flatMap(curveKnots).sort((a: number, b: number): number => a - b);
-  const times: Float64Array = Float64Array.from(seconds.filter((second: number, index: number): boolean => index === 0 || second !== seconds[index - 1]));
+export function followSum(
+  curves: readonly IAutoMovieStagedCurve[],
+  factors: readonly number[],
+  constant: number,
+): IAutoMovieStagedCurve {
+  const seconds: number[] = curves.flatMap(curveKnots).sort(
+    (a: number, b: number): number => a - b,
+  );
+  const times: Float64Array = Float64Array.from(
+    seconds.filter(
+      (second: number, index: number): boolean => index === 0 || second !== seconds[index - 1],
+    ),
+  );
   const coefficients: Float64Array = new Float64Array(4 * (times.length - 1));
-  for (let at: number = 0; at < coefficients.length; at += 4) coefficients[at] = constant;
+  for (let at: number = 0; at < coefficients.length; at += 4)
+    coefficients[at] = constant;
   for (const [index, curve] of curves.entries())
-    for (const [at, one] of rewriteCurve(curve, times).coefficients.entries()) coefficients[at]! += factors[index]! * one;
+    for (const [at, one] of rewriteCurve(curve, times).coefficients.entries())
+      coefficients[at]! +=
+      factors[index]! * one;
   return { kind: "scalar", width: 1, times, coefficients };
 }

@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanPreparedSkin,
@@ -12,12 +11,10 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
-import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
-import { profileGarmentStandoff } from "../../../internal/test/skin-rig/profileGarmentStandoff";
-import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
-import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
-import { HUMAN_CAPTURE_KNIT } from "./HUMAN_CAPTURE_KNIT";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
@@ -37,13 +34,15 @@ describe("prepareHumanUnderwearMount", (): void => {
 
   // One body carries the fitted set through every case that leaves it whole.
   beforeAll((): void => {
-    skin = prepareHumanGarmentTube();
+    skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
     const template = AutoMovieRenderPreparedModel.prepare(skin.model);
     releases.push(() => template.dispose());
-    instance = template.instantiate(skin.jointAxes, skin.restFrames);
+    instance = template.instantiate();
     releases.push(() => instance.dispose());
     const body: THREE.Object3D | undefined = instance.model.parts.get("body");
     assert.ok(body instanceof THREE.SkinnedMesh);
+    // The foremost point beside the midline just above the hip joints.
+    const hip: number = skin.restBones.find(({ bone }) => bone === "leftUpperLeg")!.worldPosition.y;
     const pelvis: THREE.Vector3 = new THREE.Vector3(-Infinity, 0, 0);
     const point: THREE.Vector3 = new THREE.Vector3();
     for (const part of [body, ...body.children]) {
@@ -51,7 +50,7 @@ describe("prepareHumanUnderwearMount", (): void => {
       const read = part.getVertexPosition.bind(part);
       for (let i: number = 0; i < part.geometry.getAttribute("position").count; ++i) {
         read(i, point);
-        if (point.y > 0.91 && point.y < 0.95 && Math.abs(point.z) < 0.01 && point.x > pelvis.x)
+        if (point.y > hip && point.y < hip + 0.03 && Math.abs(point.z) < 0.02 && point.x > pelvis.x)
           pelvis.copy(point);
       }
       part.getVertexPosition = (index: number, target: THREE.Vector3): THREE.Vector3 => {
@@ -86,18 +85,9 @@ describe("prepareHumanUnderwearMount", (): void => {
     for (const release of releases.reverse()) release();
   });
 
-  let diagnostic: string | undefined;
   function shown(): void {
     const report: IAutoMovieGarmentStretchFit.IReport = mount.update();
-    if (!report.success) {
-      const wearer = AutoMovieHumanGarmentWearer.prepare(skin);
-      assert.ok(wearer.success, JSON.stringify(report));
-      diagnostic ??= profileGarmentStandoff(wearer.value.neutral, [top, bottom].map(({ name, geometry }) => ({
-        name: name.slice("underwear.".length),
-        positions: geometry.getAttribute("position").array, indices: geometry.index!.array,
-      })), AutoMovieArchetypeUnderwear.COVERAGE, HUMAN_CAPTURE_KNIT.support.clearance);
-      assert.fail(diagnostic + " " + JSON.stringify(report));
-    }
+    assert.ok(report.success, describeHumanGarmentCoverage(report));
     assert.ok(top.visible && bottom.visible);
   }
 
@@ -141,6 +131,10 @@ describe("prepareHumanUnderwearMount", (): void => {
     shown();
   });
 
+  it("refuses a set without a colour", (): void => {
+    refuse(skin, { ...CHOICE, color: "red" }, /Cannot resolve the fitted sports set: .*color/u);
+  });
+
   it("hides both layers once the rest shape they were fitted to has changed", (): void => {
     shown();
     instance.applyShape({ positions: new Map([["body", skin.bodyMesh.positions]]) });
@@ -156,7 +150,7 @@ function refuse(
   reason: RegExp,
 ): void {
   const template = AutoMovieRenderPreparedModel.prepare(skin.model);
-  const instance = template.instantiate(skin.jointAxes, skin.restFrames);
+  const instance = template.instantiate();
   try {
     assert.throws(() => prepareHumanUnderwearMount(skin, instance, choice).update(), reason);
     instance.model.object.traverse(({ name, visible }) =>
@@ -168,12 +162,6 @@ function refuse(
 }
 
 it("draws nothing on a body whose pelvis is open", (): void => {
-  refuse(prepareHumanSkinTube(false).skin, CHOICE,
+  refuse(bindHumanTube(false).skin, CHOICE,
     /Cannot (?:measure the wearer|resolve the fitted sports set)|Garment coverage failed/u);
-}, 900_000);
-
-it("refuses a set that leaves a region bare or has no colour", (): void => {
-  const skin = prepareHumanGarmentTube();
-  refuse(skin, { top: "none", bottom: "none", color: "#183046" }, /chest: No layer .*pelvis: No layer/u);
-  refuse(skin, { ...CHOICE, color: "red" }, /Cannot resolve the fitted sports set: .*color/u);
 }, 900_000);

@@ -9,14 +9,19 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { fitRecoveryChartPath } from "./fitRecoveryChartPath";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryChartPath } from "./IRecoveryChartPath";
+import { fitRecoveryChartPath } from "./fitRecoveryChartPath";
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
 /** Create a boundary owner for one fit policy in millimetres. */
 export function createRecoveryChartBoundary(
-  policy: IAutoMovieRecoveryChartBoundary.IPolicy,
+  given: IAutoMovieRecoveryChartBoundary.IPolicy,
 ): IAutoMovieRecoveryChartBoundary.IResult {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const policy: IAutoMovieRecoveryChartBoundary.IPolicy =
+    settleRecoverySettings(given, "$policy", ["toleranceMm", "maxSpans", "cornerDegrees"], found);
   type Value = {
     id: string;
     points: readonly Readonly<AutoMovieVector3Tuple>[];
@@ -51,10 +56,6 @@ export function createRecoveryChartBoundary(
     return node;
   }
   const corners: Map<string, IRecoveryChartBoundaryCornersEntry> = new Map();
-  if (policy.cornerDegrees <= 0 || policy.cornerDegrees >= 180)
-    throw new Error(
-      "Boundary corner policy must lie strictly between zero and 180 degrees",
-    );
   const get: IAutoMovieRecoveryChartBoundary.IResult["get"] = (
     word: readonly string[],
     pointsMm: readonly Readonly<AutoMovieVector3Tuple>[],
@@ -136,13 +137,15 @@ export function createRecoveryChartBoundary(
         ? [...pointsMm].reverse()
         : [...pointsMm];
       const id: string = `boundary.${registrySize}`;
-      const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath({
-        name: id,
-        pointsMm: points,
-        toleranceMm: policy.toleranceMm,
-        cornerDegrees: policy.cornerDegrees,
-        maxSpans: policy.maxSpans,
-      });
+      const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath(
+        {
+          name: id,
+          pointsMm: points,
+          toleranceMm: policy.toleranceMm,
+          cornerDegrees: policy.cornerDegrees,
+          maxSpans: policy.maxSpans,
+        },
+      );
       if (!fitted.success)
         return {
           ...fitted,
@@ -210,7 +213,7 @@ export function createRecoveryChartBoundary(
       },
     };
   };
-  return { get, size: (): number => registrySize };
+  return noteRecoverySettings({ get, size: (): number => registrySize }, found);
 }
 
 interface IRecoveryChartBoundaryCornersEntry {

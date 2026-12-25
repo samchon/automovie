@@ -46,5 +46,16 @@ export namespace IAutoMovieRenderSoftPropFrame {
      * @exclusiveMinimum 0
      */
     radius: number | readonly number[];
+
+    /**
+     * Turn of the section about the line at each vertex, radians, right-handed along the
+     * line, on top of the turn that the line gives it by its bends. It is seen where the
+     * material has a texture. On a closed line the last differs from the first by whole
+     * turns. Absent, there is none.
+     */
+    twist?: readonly number[];
+
+    /** The ends of an open line: cut off square, or half a ball. Absent, `flat`. */
+    ends?: "flat" | "round";
   }
 }

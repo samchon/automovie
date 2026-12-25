@@ -4,6 +4,8 @@ import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
 import { listDrawFaults } from "../draw-faults/listDrawFaults";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applySceneEnvironment } from "./applySceneEnvironment";
 
 const environment: IAutoMovieSceneEnvironment = {
@@ -54,17 +56,31 @@ describe("applySceneEnvironment", (): void => {
     }
   });
 
+  test("tells a profile of the image until the scene states how it is read", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const texture: THREE.Texture = new THREE.Texture();
+    setDrawFault(texture, { code: "texture-profile", about: "studio", message: "a wide profile", category: "warning" });
+    applySceneEnvironment(scene, environment, texture);
+    assert.deepEqual(readDrawFaults(scene).map(({ about }) => about), ["studio"]);
+    applySceneEnvironment(scene, { ...environment, imageColorSpace: "srgb" }, texture);
+    assert.deepEqual(readDrawFaults(scene), []);
+  });
+
   test("decodes a deep sRGB image once to the light of its 8-bit copy", (): void => {
     const encoded: number[] = [0.5, 0.02, 1, 0.5];
     const deep: THREE.DataTexture = new THREE.DataTexture(
       Uint16Array.from(encoded, (value: number): number => THREE.DataUtils.toHalfFloat(value)),
       1, 1, THREE.RGBAFormat, THREE.HalfFloatType,
     );
-    const copy: THREE.Texture = deep.clone();
+    const before: THREE.Texture = deep.clone();
     const stated: IAutoMovieSceneEnvironment = { ...environment, imageColorSpace: "srgb" };
     applySceneEnvironment(new THREE.Scene(), stated, deep);
+    const copy: THREE.Texture = deep.clone();
     applySceneEnvironment(new THREE.Scene(), stated, deep);
     applySceneEnvironment(new THREE.Scene(), stated, copy);
+    applySceneEnvironment(new THREE.Scene(), stated, before);
+    // A clone of the undecoded image is decoded for itself, to the same light.
+    assert.deepEqual((before as THREE.DataTexture).image.data, deep.image.data);
     assert.equal(copy.source, deep.source);
     assert.equal(deep.colorSpace, THREE.LinearSRGBColorSpace);
     const light: THREE.Color = new THREE.Color().setRGB(0.5, 0.02, 1, THREE.SRGBColorSpace);

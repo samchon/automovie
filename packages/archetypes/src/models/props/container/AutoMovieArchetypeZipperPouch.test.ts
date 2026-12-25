@@ -3,21 +3,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeZipperPouch } from "./AutoMovieArchetypeZipperPouch";
-
-const LOCATION = {
-  file: "src/models/props/container/AutoMovieArchetypeZipperPouch.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeZipperPouch", (): void => {
   test("stops the slider against the end stops at both ends of its travel", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeZipperPouch.create({ location: LOCATION }),
+        AutoMovieArchetypeZipperPouch.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -57,7 +51,6 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeZipperPouch.create({
-          location: LOCATION,
           id: "pouch",
         }),
       ),
@@ -65,6 +58,7 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
+    const rig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }));
     assert.equal(publication.model.id, "pouch");
     const stem = archetypeExtent(reader, "x", ["slider-stem"]);
     const zipper = publication.model.affordances.find(
@@ -91,9 +85,9 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
           ({ id }) => id === `hinge-lip-${index}-${side}`,
         );
         assert.ok(hinge !== undefined);
-        const follows = hinge.follows;
-        assert.equal(follows?.type, "table");
-        const table = follows?.type === "table" ? follows.table : [];
+        const parting = rig?.couplings?.find((one) => one.type === "table" && one.follower.of === hinge.id);
+        assert.ok(parting?.type === "table");
+        const table = parting.rows;
         assert.deepEqual(table[0], { leader: 0, follower: 0 });
         assert.equal(table[1]?.follower, 0);
         assert.ok(
@@ -122,7 +116,7 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
   test("pinches the tab from above and below, off the stem, riding the slider", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeZipperPouch.create({ location: LOCATION }),
+        AutoMovieArchetypeZipperPouch.create({}),
       ),
     );
     const reader = requireArchetypeFixture(

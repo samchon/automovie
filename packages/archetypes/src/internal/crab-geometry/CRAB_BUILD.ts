@@ -1,9 +1,6 @@
 import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
-const ORANGE: string = "#a8512f";
-const DARK: string = "#5d2a1a";
-
 /**
  * The shore crab's walking legs turn, each joint moved to both ends by hand, by
  * 123 degrees fore and aft and 138 up and down where the leg leaves the shell, by
@@ -12,22 +9,22 @@ const DARK: string = "#5d2a1a";
  * Skeletal adaptations for forwards and sideways walking in three species of
  * decapod crustaceans, Arthropod Structure & Development 37:95-108 (DOI
  * 10.1016/j.asd.2007.06.002). Three joints of the shell's side are one here, and
- * where rest lies within each range is authored: in its middle.
+ * that rest lies in the middle of each range is an estimate.
  */
 const LEG: readonly IJointedBuild.ILimits[] = [
   {
-    flexion: { min: -138 / 2, max: 138 / 2 },
-    abduction: { min: -123 / 2, max: 123 / 2 },
-    twist: { min: -26 / 2, max: 26 / 2 },
+    flexion: { least: -138 / 2, most: 138 / 2 },
+    abduction: { least: -123 / 2, most: 123 / 2 },
+    twist: { least: -26 / 2, most: 26 / 2 },
   },
   {
-    flexion: { min: -123 / 2, max: 123 / 2 },
-    abduction: { min: 0, max: 0 },
-    twist: { min: 0, max: 0 },
+    flexion: { least: -123 / 2, most: 123 / 2 },
+    abduction: { least: 0, most: 0 },
+    twist: { least: 0, most: 0 },
   },
 ];
 
-/** The walking legs of the left side, front to back; authored. */
+/** The walking legs of the left side, front to back. */
 const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
   [
     [0.36, 0.24, 0.16],
@@ -53,31 +50,65 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 
 /**
  * A shore crab, in shell widths. Its shell is 0.82 as long as it is wide, the
- * ratio of Carcinus in section 3.2 of the same paper; every other size is
- * authored.
+ * ratio of Carcinus in section 3.2 of the same paper; every other size is an
+ * estimate that an author can state over.
  */
 export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
   bodies: [
     {
       id: "shell",
-      color: ORANGE,
+      color: "shell",
       shape: { type: "ellipsoid", radii: [0.5, 0.13, 0.41], at: [0, 0.28, 0] },
     },
     {
       id: "Claw",
       paired: true,
       rides: "ClawJoint2",
-      color: ORANGE,
+      color: "claws",
       shape: {
         type: "ellipsoid",
-        radii: [0.08, 0.06, 0.17],
-        at: [0.26, 0.28, 0.7],
+        radii: [0.08, 0.06, 0.11],
+        at: [0.26, 0.28, 0.655],
+      },
+    },
+    {
+      id: "ClawFinger",
+      paired: true,
+      rides: "ClawJoint2",
+      color: "claws",
+      shape: {
+        type: "rod",
+        radius: 0.018,
+        from: [0.238, 0.28, 0.72],
+        to: [0.238, 0.28, 0.85],
+      },
+    },
+    {
+      // Shut at rest along the fixed finger. How far it opens is an estimate.
+      id: "ClawThumb",
+      paired: true,
+      rides: "ClawJoint2",
+      color: "claws",
+      shape: {
+        type: "rod",
+        radius: 0.018,
+        from: [0.276, 0.28, 0.72],
+        to: [0.276, 0.28, 0.85],
+      },
+      joint: {
+        type: "hinge",
+        id: "ClawJoint3",
+        at: [0.276, 0.28, 0.72],
+        axis: [0, 1, 0],
+        along: [0, 0, 1],
+        travel: 45,
+        reverse: 0,
       },
     },
     {
       id: "Eye",
       paired: true,
-      color: DARK,
+      color: "eyes",
       shape: {
         type: "ellipsoid",
         radii: [0.025, 0.025, 0.025],
@@ -89,7 +120,7 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
     {
       id: "Claw",
       paired: true,
-      color: ORANGE,
+      color: "claws",
       radius: 0.035,
       points: [
         [0.3, 0.26, 0.2],
@@ -98,13 +129,13 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
       ],
       bones: ["Arm", "Wrist"],
       // The paper measured no claw, so only the kind of each joint is stated.
-      joints: [{}, { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }],
+      joints: [{}, { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } }],
       foot: false,
     },
     ...LEGS.map((points, index) => ({
       id: `Leg${index + 1}`,
       paired: true,
-      color: ORANGE,
+      color: "legs" as const,
       radius: 0.025,
       points,
       joints: LEG,

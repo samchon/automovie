@@ -1,9 +1,9 @@
-import type { IAutoMovieRenderFormationCycleTake } from "./IAutoMovieRenderFormationCycleTake";
+import type { IAutoMovieRenderFormationClipTake } from "./IAutoMovieRenderFormationClipTake";
 
 /** Cycles one unit has turned over, and the take it is performing now. */
 export interface IAutoMovieRenderFormationCadence {
   /** Take playing at the sampled time. */
-  take: IAutoMovieRenderFormationCycleTake;
+  take: IAutoMovieRenderFormationClipTake;
 
   /** Cycles every member has turned over by the unit's own travel. */
   advance: number;

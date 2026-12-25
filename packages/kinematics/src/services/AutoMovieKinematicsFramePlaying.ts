@@ -60,11 +60,12 @@ export namespace AutoMovieKinematicsFramePlaying {
    * field that states it. A motion does not keep its bases, its manners and what was drawn. So
    * a frame of the base alone is read where the motion has it, and a drawn deviation and a
    * shift by a manner are left out, which is told. All other frames are followed as if they
-   * had been asked alone. Only a damaged motion has no reader.
+   * had been asked alone. A motion out of a file is one that `AutoMovieKinematicsMotionChecking`
+   * has accepted.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>, IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]> | null> {
+  ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>, IAutoMovieCompilerReader<IRead, readonly (IFrame | null)[]>> {
     return prepareFrames(props);
   }
 }

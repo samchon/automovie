@@ -66,10 +66,10 @@ describe("createRenderPolygonFigure", (): void => {
         const eyeBounds: THREE.Box3 = new THREE.Box3().setFromObject(eye, true);
         // The brow should still span the eye centre when raised.
         const point: THREE.Vector3 = eyeBounds.getCenter(new THREE.Vector3());
-        assert.ok(bounds.min.z < point.z && point.z < bounds.max.z);
+        assert.ok(bounds.min.x < point.x && point.x < bounds.max.x);
         point.y = bounds.getCenter(new THREE.Vector3()).y;
-        point.x += 1;
-        const ray: THREE.Raycaster = new THREE.Raycaster(point, new THREE.Vector3(-1, 0, 0));
+        point.z += 1;
+        const ray: THREE.Raycaster = new THREE.Raycaster(point, new THREE.Vector3(0, 0, -1));
         assert.equal(ray.intersectObjects([hair, brow], true)[0]?.object.name, brow.name);
       }
     } finally {
@@ -122,51 +122,6 @@ describe("createRenderPolygonFigure", (): void => {
     }
   });
 
-  test("binds a grip only to the displayed part on its actual joint", (): void => {
-    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: () => fixture });
-    const scene: THREE.Group = new THREE.Group();
-    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-    const held: THREE.Mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-    const socket: THREE.Group = new THREE.Group();
-    const hand: THREE.Object3D | undefined = figure.drawing.bones.get("leftHand");
-    const palm: THREE.Mesh | undefined = figure.drawing.parts.get("leftHand");
-    const torso: THREE.Mesh | undefined = figure.drawing.parts.get("spine");
-    assert.ok(hand !== undefined && palm !== undefined && torso !== undefined);
-    scene.add(figure.object, held);
-    hand.add(socket);
-    function read(
-      anchor: THREE.Object3D,
-      nominated?: THREE.Object3D,
-    ): ReturnType<typeof AutoMovieRenderInspection.selectPlacedChecks>[number]["contactAllowance"] {
-      return AutoMovieRenderInspection.selectPlacedChecks({
-        scene, time: { filmTime: 0.5 }, fps: 30,
-        grips: [{
-          key: "held", required: true, path: "held", maxDistance: 0.05, maxAngle: 0.1,
-          windows: [{
-            from: 0, to: 1, hand: anchor, prop: held,
-            expected: {
-              type: "static",
-              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-            },
-            ...(nominated === undefined ? {} : { contactParts: { first: nominated, second: held } }),
-          }],
-        }],
-      })[0]?.contactAllowance;
-    }
-    try {
-      assert.equal(read(hand)?.first, palm);
-      assert.equal(read(socket, palm)?.first, palm);
-      assert.equal(read(socket, torso), undefined);
-    } finally {
-      held.geometry.dispose();
-      material.dispose();
-      figure.dispose();
-    }
-  });
-
-  /**
-   * Verify the placed driven face through its collision geometry.
-   */
   test("collects the driven face as closed solids across a blink and expression transition", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
       await AutoMoviePhysicsPhysicalGeometry.prepare();
@@ -336,7 +291,7 @@ describe("createRenderPolygonFigure", (): void => {
       figure.place(fixture);
       scene.updateMatrixWorld(true);
       const world: ReturnType<typeof createPersistentCollisionWorld> =
-        createPersistentCollisionWorld(scene, "face", createVersionedGeometryReadings());
+        createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
       const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = { id: "face", root: scene, localSeconds: 0, sweeps: [] };
       const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
         time: { filmTime: 0 }, layers: [layer], geometry, limits: SETTLED_COLLISION_LIMITS,
@@ -352,7 +307,7 @@ describe("createRenderPolygonFigure", (): void => {
         assert.deepEqual(
           observePersistentLayerCollisions(world, props, layer).result,
           observePersistentLayerCollisions(
-            createPersistentCollisionWorld(scene, "face", createVersionedGeometryReadings()), props, layer,
+            createPersistentCollisionWorld(scene, createVersionedGeometryReadings()), props, layer,
           ).result,
         );
       }
@@ -363,19 +318,19 @@ describe("createRenderPolygonFigure", (): void => {
 
   test("turns the pupils with the placed eye joints in the head's frame, and an explicit gaze wins", (): void => {
     const eyed: typeof fixture = createHumanPolygonFixture();
-    for (const [bone, z] of [["leftEye", 0.03], ["rightEye", -0.03]] as const) {
-      eyed.bones.push({ bone, parent: "head", position: [0.05, 1.68, z], radius: 0.012, tip: null });
-      eyed.posed.push({ bone, position: { x: 0.05, y: 1.68, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+    for (const [bone, x] of [["leftEye", 0.03], ["rightEye", -0.03]] as const) {
+      eyed.bones.push({ bone, parent: "head", position: [x, 1.68, 0.05], radius: 0.012, tip: null });
+      eyed.posed.push({ bone, position: { x, y: 1.68, z: 0.05 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
     }
     function plain(turn: THREE.Quaternion): IAutoMovieRigidTransform["rotation"] {
       return { x: turn.x, y: turn.y, z: turn.z, w: turn.w };
     }
     const head: THREE.Quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, -0.7, 0.3));
-    // +X turns toward the left (+Z) about -Y, and upward about +Z.
+    // +Z turns toward the left (+X) about +Y, and upward about -X.
     const turns: Record<string, THREE.Quaternion> = {
       head,
-      leftEye: head.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, -1, 0), THREE.MathUtils.degToRad(12))),
-      rightEye: head.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(8))),
+      leftEye: head.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(12))),
+      rightEye: head.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(-1, 0, 0), THREE.MathUtils.degToRad(8))),
     };
     const looking: typeof fixture["posed"] = eyed.posed.map((placement) => {
       const turn: THREE.Quaternion | undefined = turns[placement.bone];
@@ -410,10 +365,10 @@ describe("createRenderPolygonFigure", (): void => {
   test("reads the head front again only for changed inputs, including an input mutated in place", (): void => {
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture });
     let frontQueries: number = 0;
-    const originalFrontAt: (y: number, z: number) => number | undefined = figure.drawing.head.frontAt;
-    figure.drawing.head.frontAt = (y: number, z: number): number | undefined => {
+    const originalFrontAt: (x: number, y: number) => number | undefined = figure.drawing.head.frontAt;
+    figure.drawing.head.frontAt = (x: number, y: number): number | undefined => {
       ++frontQueries;
-      return originalFrontAt(y, z);
+      return originalFrontAt(x, y);
     };
     try {
       const gaze: NonNullable<Parameters<AutoMovieRenderHumanPolygon.IFigure["place"]>[1]> = {
@@ -476,10 +431,10 @@ describe("createRenderPolygonFigure", (): void => {
       assert.ok(pupil instanceof THREE.Mesh && brow instanceof THREE.Mesh);
       const geometry: THREE.BufferGeometry = pupil.geometry;
       const eyebrow: THREE.BufferGeometry = brow.geometry;
-      const start: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).z;
+      const start: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).x;
       const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
         seed: "gaze",
-        gazeAt: (degrees: number) => ({ x: 1, y: 0, z: Math.tan(THREE.MathUtils.degToRad(degrees)) }),
+        gazeAt: (degrees: number) => ({ x: Math.tan(THREE.MathUtils.degToRad(degrees)), y: 0, z: 1 }),
       });
       assert(prepared.success);
       const drive: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
@@ -493,7 +448,7 @@ describe("createRenderPolygonFigure", (): void => {
         assert.equal(brow.geometry, eyebrow);
         assert.ok(readCollisionJointedBody(figure.object)?.parts.includes(pupil));
         assert.equal(readCollisionTopology(geometry)?.closed, true);
-        const current: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).z;
+        const current: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).x;
         if (horizontal > 0) assert.ok(current > start);
         else assert.ok(Math.abs(current - start) < 1e-7);
       }

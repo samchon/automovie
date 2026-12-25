@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
+} from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineViewAxisJet";
 import type { IAutoMovieLoftSectionFrame } from "../loft/IAutoMovieLoftSectionFrame";

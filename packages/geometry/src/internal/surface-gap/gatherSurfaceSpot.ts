@@ -1,8 +1,6 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { SAME_DIRECTION } from "../shape-separation/SAME_DIRECTION";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
-
-/** Share of the greatest coordinate within which two places are one: rounding with three digits to spare. */
-const SAME: number = 1e-12;
 
 /**
  * Add a pair of parts that is as near as the nearest to the middle of all of them.
@@ -16,7 +14,10 @@ const SAME: number = 1e-12;
 export function gatherSurfaceSpot(work: ISurfaceGapWorkspace): void {
   const { trial, best, sum, spots, separation: { shared } } = work;
   const { normal, pointA } = trial;
-  if (normal.x * best.normal.x + normal.y * best.normal.y + normal.z * best.normal.z < SAME_DIRECTION) {
+  if (
+    normal.x * best.normal.x + normal.y * best.normal.y + normal.z * best.normal.z <
+    SAME_DIRECTION
+  ) {
     work.several = true;
     return;
   }
@@ -27,9 +28,16 @@ export function gatherSurfaceSpot(work: ISurfaceGapWorkspace): void {
     sum.fill(0);
   }
   if (dimension === 0) {
-    const near: number = SAME * Math.max(Math.abs(pointA.x), Math.abs(pointA.y), Math.abs(pointA.z));
+    const near: number = weldDistance(
+      Math.max(Math.abs(pointA.x), Math.abs(pointA.y), Math.abs(pointA.z)),
+    );
     for (let at: number = 0; at < spots.length; at += 3)
-      if (Math.abs(spots[at]! - pointA.x) <= near && Math.abs(spots[at + 1]! - pointA.y) <= near && Math.abs(spots[at + 2]! - pointA.z) <= near) return;
+      if (
+        Math.abs(spots[at]! - pointA.x) <= near &&
+        Math.abs(spots[at + 1]! - pointA.y) <= near &&
+        Math.abs(spots[at + 2]! - pointA.z) <= near
+      )
+        return;
     spots.push(pointA.x, pointA.y, pointA.z);
   }
   const weight: number = dimension === 0 ? 1 : shared[1]!;

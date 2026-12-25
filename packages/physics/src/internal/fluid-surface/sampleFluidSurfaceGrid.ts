@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing,
   AutoMovieGeometryVectorsOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing,
 } from "@automovie/geometry";
 import type {
   IAutoMovieFluidState,

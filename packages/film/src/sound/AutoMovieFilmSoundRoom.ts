@@ -1,5 +1,8 @@
 import type {
-  AutoMovieModelMaterial, IAutoMovieEnvironmentRoomFace, IAutoMovieSoundAbsorption, IAutoMovieSoundRoomFace,
+  AutoMovieModelMaterial,
+  IAutoMovieEnvironmentRoomFace,
+  IAutoMovieSoundAbsorption,
+  IAutoMovieSoundRoomFace,
 } from "@automovie/interface";
 
 import { soundRoomFaces } from "../internal/early-reflections/soundRoomFaces";
@@ -20,7 +23,9 @@ export namespace AutoMovieFilmSoundRoom {
    */
   export function faces(
     faces: readonly IAutoMovieEnvironmentRoomFace[],
-    absorptionOf: (material: AutoMovieModelMaterial) => IAutoMovieSoundAbsorption | null,
+    absorptionOf: (
+      material: AutoMovieModelMaterial,
+    ) => IAutoMovieSoundAbsorption | null,
   ): IAutoMovieSoundRoomFace[] {
     return soundRoomFaces(faces, absorptionOf);
   }

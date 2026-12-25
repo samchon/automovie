@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -7,17 +7,17 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
-import type { FINGERS } from "./FINGERS";
+import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import type { laidOn } from "./laidOn";
 import { playRows } from "./playRows";
-import { still } from "./still";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
+import { ON_FACE } from "./ON_FACE";
 
 /**
  * Two standing persons, `a` at the origin and `b` before them, touch each other in the acts
@@ -41,7 +41,7 @@ export function partnerCase(name: string, { partner = {}, touches, wears, back =
         }));
         return AutoMovieMotionTouch.touch({ id: `touch${index}`, location: here(), from: index === 0 ? at(STAGE_START.id, BEGIN) : at(`touch${index - 1}/leaves`), ends: [first!, ...others], arrives, lasts, stance: UNSTATED });
       }),
-      ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [comes, wears], [shown - comes, wears], [back, still(wears)]])]),
+      ...(wears === undefined ? [] : [playRows.once("wears", BEGIN, wears, [comes, shown - comes, back])]),
       ...also(),
     ],
   });
@@ -129,7 +129,7 @@ function endOf(
   const part: string = partOf(end);
   const home = part === "head" ? onPart(who, part) : onPart(who, `${part}Palm`);
   const beside: AutoMovieMotionTouch.IBeside = {
-    shape: fingers === undefined || !leads || part === "head" ? null : { bends: digitBends(who, part as AutoMovieHumanSide, fingers), arrives },
+    shape: fingers === undefined || !leads || part === "head" ? null : { bends: digitBends(who, part as AutoMovieBodySide, fingers), arrives },
     returns: back === null || !leads ? null : { end: home, target: held(home, STAGE_START), arrives: back, stance: UNSTATED },
   };
   switch (moves?.type) {
@@ -139,7 +139,7 @@ function endOf(
       const [first, second, ...others] = moves.way.map(([x, z]) => ({ place: { x, y: 0, z } }));
       return {
         ...beside, type: "slides",
-        slides: { a: site, b: comes, hold: { ...hold, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } }, way: { points: [first!, second!, ...others], attitude: { type: "free" }, pace: { type: "eased" } } },
+        slides: { a: site, b: comes, hold: { ...hold, ...ON_FACE }, way: { points: [first!, second!, ...others], attitude: { type: "free" }, pace: { type: "eased" } } },
       };
     }
     case "pats": {
@@ -150,7 +150,7 @@ function endOf(
 }
 
 /** The hand to which a site belongs, or the head. */
-function partOf(site: string): AutoMovieHumanSide | "head" {
+function partOf(site: string): AutoMovieBodySide | "head" {
   return /^left.*(Palm|Pad|Tip|HandBack)$/.test(site) ? "left" : /^right.*(Palm|Pad|Tip|HandBack)$/.test(site) ? "right" : "head";
 }
 

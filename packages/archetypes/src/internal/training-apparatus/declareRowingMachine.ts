@@ -11,7 +11,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
  * A rail on two feet with a sliding seat, a flywheel housing at the front, two
@@ -27,6 +30,7 @@ export function declareRowingMachine(
   AutoMovieArchetypeRowingMachine.Affordance,
   AutoMovieArchetypeRowingMachine.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.rowingMachine, ...params.colors };
   type Dimension = AutoMovieArchetypeRowingMachine.Dimension;
   type Id = AutoMovieArchetypeRowingMachine.Affordance;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
@@ -57,7 +61,11 @@ export function declareRowingMachine(
   const plateGap = { dimension: "plateGap" } as const;
   const seatTravel = { dimension: "seatTravel" } as const;
   const handleTravel = { dimension: "handleTravel" } as const;
-  const top = { operator: "-", left: seatHeight, right: seatThickness } as const;
+  const top = {
+    operator: "-",
+    left: seatHeight,
+    right: seatThickness,
+  } as const;
   const halfGrip = { operator: "*", left: 0.5, right: handleWidth } as const;
   const handleZ = { operator: "*", left: -1, right: handleInset } as const;
   const back = { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } };
@@ -65,13 +73,14 @@ export function declareRowingMachine(
   const { fan } = params;
   const fanThickness = quantity<Dimension>("fanThickness");
   const fanRadius = scaled(0.5, quantity<Dimension>("fanDiameter"));
-  // The opening's rim lies midway between the fan's and the housing's nearest side.
-  const opening = scaled(0.25, sum(quantity<Dimension>("fanDiameter"), { operator: "min", left: caseDepth, right: caseHeight }));
+  const opening = scaled(0.5, quantity<Dimension>("fanOpening"));
   const beside = scaled(0.5, difference(caseWidth, fanThickness));
+  // A stay stands in the middle of the room beside the fan.
   const stayAt = sum(scaled(0.5, fanThickness), scaled(0.5, beside));
-  const stayRadius = scaled(0.25, beside);
+  const stayRadius = quantity<Dimension>("fanStay");
   const axle = {
-    part: "rail", align: { y: "max", z: "max" },
+    part: "rail",
+    align: { y: "max", z: "max" },
     offset: { y: scaled(0.5, caseHeight), z: scaled(-0.5, caseDepth) },
   } as const;
   const feet = [
@@ -79,8 +88,16 @@ export function declareRowingMachine(
     { name: "frontFoot", end: "max" },
   ] as const;
   const plates = [
-    { name: "leftFoot", x: { operator: "*", left: 0.5, right: plateGap }, side: "min" },
-    { name: "rightFoot", x: { operator: "*", left: -0.5, right: plateGap }, side: "max" },
+    {
+      name: "leftFoot",
+      x: { operator: "*", left: 0.5, right: plateGap },
+      side: "min",
+    },
+    {
+      name: "rightFoot",
+      x: { operator: "*", left: -0.5, right: plateGap },
+      side: "max",
+    },
   ] as const;
   const grips = [
     { name: "handle", share: 1 / 2, length: handleWidth },
@@ -94,7 +111,7 @@ export function declareRowingMachine(
     parts: [
       {
         id: "rail",
-        color: "#2c2f33",
+        color: colors.rail,
         shape: {
           type: "box",
           width: rail,
@@ -105,7 +122,7 @@ export function declareRowingMachine(
       ...feet.map(
         ({ name }): Part => ({
           id: name,
-          color: "#2c2f33",
+          color: colors.rail,
           shape: {
             type: "box",
             width,
@@ -116,7 +133,7 @@ export function declareRowingMachine(
       ),
       {
         id: "seat",
-        color: "#1d1f22",
+        color: colors.seat,
         shape: {
           type: "box",
           width: seatWidth,
@@ -126,7 +143,7 @@ export function declareRowingMachine(
       },
       {
         id: "flywheel",
-        color: "#3a3d42",
+        color: colors.housing,
         shape: fan === undefined
           ? { type: "box", width: caseWidth, height: caseHeight, depth: caseDepth }
           : {
@@ -140,8 +157,8 @@ export function declareRowingMachine(
       },
       ...(fan === undefined ? [] : [
         ...([
-          ["fan", "#8a8d91", fanRadius, scaled(-0.5, fanThickness), scaled(0.5, fanThickness)],
-          ["fanAxle", "#55595f", stayRadius, scaled(-1, stayAt), stayAt],
+          ["fan", colors.fan, fanRadius, scaled(-0.5, fanThickness), scaled(0.5, fanThickness)],
+          ["fanAxle", colors.metal, stayRadius, scaled(-1, stayAt), stayAt],
         ] as const).map(([id, color, radius, from, to]): Part => ({
           id, color,
           shape: {
@@ -150,8 +167,10 @@ export function declareRowingMachine(
             to: { ...axle, offset: { ...axle.offset, x: to } },
           },
         })),
-        ...([["fanStay-left", 1], ["fanStay-right", -1]] as const).map(([id, sign]): Part => ({
-          id, color: "#55595f",
+        ...([["fanStay-left", 1], ["fanStay-right", -1]] as const).map((
+          [id, sign],
+        ): Part => ({
+          id, color: colors.metal,
           shape: {
             type: "strut", radius: stayRadius,
             from: { ...axle, offset: { z: axle.offset.z, x: scaled(sign, stayAt) } },
@@ -162,7 +181,7 @@ export function declareRowingMachine(
       ...plates.map(
         ({ name }): Part => ({
           id: `${name}Plate`,
-          color: "#55595f",
+          color: colors.metal,
           shape: {
             type: "box",
             width: plateWidth,
@@ -173,7 +192,7 @@ export function declareRowingMachine(
       ),
       {
         id: "handle",
-        color: "#1d1f22",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: { operator: "*", left: 0.5, right: grip },
@@ -230,7 +249,7 @@ export function declareRowingMachine(
     // The chain runs from the handle into the housing, level with the handle at rest.
     lines: [
       {
-        id: "chain", color: "#a9adb3",
+        id: "chain", color: colors.chain,
         radius: scaled(0.5, quantity<Dimension>("chain")),
         from: { part: "handle" },
         to: {
@@ -240,11 +259,10 @@ export function declareRowingMachine(
       },
     ],
     joints: touching([
-      // @todo The handle does not drive the fan and the pull has no resistance. It
-      // waits for the engine's one-way clutch and resistance of a joint: then the
-      // fan follows the handle on the pull, runs on in the return, and slows the pull.
+      // A staging turns the fan: faster on the pull, running on in the return. The
+      // handle does not drive it.
       ...(fan === undefined ? [] : [{
-        id: "fan", kind: "crank",
+        id: "fan", kind: "hinge", endless: true,
         at: { ...axle, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },
         radius: fanRadius,
         carries: ["fan"],
@@ -272,7 +290,8 @@ export function declareRowingMachine(
           name,
         }): Joint => ({
           id: name,
-          kind: "pedal",
+          kind: "slider",
+          axis: PRESSED,
           at: { part: `${name}Plate`, align: { z: "min" }, facing: heldFrame },
           width: plateWidth,
           depth: plateHeight,
@@ -282,22 +301,18 @@ export function declareRowingMachine(
       ),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth: seatDepth,
         width: seatWidth,
-        workingSeat: true,
         // The rower's feet rest on the two stretcher plates.
-        footrests: { left: "leftFoot", right: "rightFoot" },
-      },
+      }),
       ...grips.map(
         (
           held,
         ): Site => ({
           id: held.name,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: "handle",
@@ -305,7 +320,6 @@ export function declareRowingMachine(
             align: { y: { share: held.share } },
             facing: heldFrame,
           },
-          grip: "power",
           aperture: grip,
           length: held.length,
         }),

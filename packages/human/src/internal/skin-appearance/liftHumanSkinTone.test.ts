@@ -59,15 +59,16 @@ test("untouched skin keeps its colour and a lighter mark reaches white at most",
 test("skin without its melanin has one colour in a palm and on an arm", (): void => {
   const dark = { melanin: 0.35, eumelaninShare: 0.9, haemoglobin: 0.02 };
   const same = { scale: 1, add: 0 };
-  const own: ReturnType<typeof prepareHumanSkinTone> = prepareHumanSkinTone(dark);
-  assert.ok(own.palm.rgb.every((value: number, c: number): boolean => value > own.skin.rgb[c]!));
-  assert.deepEqual(prepareHumanSkinTone(dark, { melanin: same, haemoglobin: same }), own);
-  const bare: ReturnType<typeof prepareHumanSkinTone> =
-    prepareHumanSkinTone(dark, { melanin: { scale: 0, add: 0 }, haemoglobin: same });
-  assert.deepEqual(bare.palm.rgb, bare.skin.rgb);
+  const read: ReturnType<typeof prepareHumanSkinTone> = prepareHumanSkinTone(dark.eumelaninShare);
+  const own: ReturnType<typeof read> = read(dark);
+  assert.ok(own.regions.palm!.rgb.every((value: number, c: number): boolean => value > own.skin.rgb[c]!));
+  assert.deepEqual(read(dark, { melanin: same, haemoglobin: same }), own);
+  const bare: ReturnType<typeof read> =
+    read(dark, { melanin: { scale: 0, add: 0 }, haemoglobin: same });
+  assert.deepEqual(bare.regions.palm!.rgb, bare.skin.rgb);
   assert.deepEqual(bare.skin.rgb, humanSkinReflectance(0, 0.9, 0.02).rgb);
   // The blood of a flushed cheek stays, 1.8 times the ordinary share.
-  assert.deepEqual(bare.flush.rgb, humanSkinReflectance(0, 0.9, 0.02 * 1.8).rgb);
+  assert.deepEqual(bare.regions.flush!.rgb, humanSkinReflectance(0, 0.9, 0.02 * 1.8).rgb);
 });
 
 test("a mark's ratio follows its pigments and the skin under it", (): void => {
@@ -85,11 +86,10 @@ test("a mark's ratio follows its pigments and the skin under it", (): void => {
   const bare: readonly number[] = humanSkinReflectance(0, 0.6, 0.02).rgb;
   const own: readonly number[] = humanSkinReflectance(0.35, 0.9, 0.02).rgb;
   pale.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, bare[c]!, 1e-9)));
-  // Pigments stop at the public maxima and a plain ratio passes through.
+  // Pigments stop at the public maxima.
   const deepest: readonly number[] = tintHumanSkinMark(
     { melanin: { scale: 9, add: 0 }, haemoglobin: { scale: 99, add: 0 } }, dark,
   );
   const most: readonly number[] = humanSkinReflectance(0.5, 0.9, 0.32).rgb;
   deepest.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, most[c]!, 1e-9)));
-  assert.deepEqual(tintHumanSkinMark([0.1, 0.2, 0.3], fair), [0.1, 0.2, 0.3]);
 });

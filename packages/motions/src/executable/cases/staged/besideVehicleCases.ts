@@ -1,7 +1,11 @@
 import { AutoMovieArchetypeBicycle } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieRigidTransform, IAutoMovieStagingInfluence, IAutoMovieStagingInstant } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
@@ -9,26 +13,36 @@ import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { BEGIN } from "./BEGIN";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { bodySeen as seen } from "./bodySeen";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { goesWay } from "./goesWay";
 import { inCar } from "./inCar";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
+import { standsStill } from "./standsStill";
 import { standsUntil } from "./standsUntil";
 import { stick } from "./stick";
 import { upright } from "./upright";
@@ -41,8 +55,8 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All places, degrees and seconds are chosen.
  *
- * @todo Whoever is struck waits for joints that resist by themselves. Until then the body is let go
- *   at the touch, and nothing but its limits holds its joints.
+ * The driver brakes at the second that follows from the way of the car. The body is thrown when the car
+ * touches it. From then on hips and back are led, and the limbs are left to the limits of their joints.
  */
 export function besideVehicleCases(): readonly IStagedCase[] {
   return [wheeled(), glided(), struck(), dodged()];
@@ -69,50 +83,65 @@ function wheeled(): IStagedCase {
         AutoMovieMotionContact.hold({
           ...barGrip.join("right", { on: onPart("bicycle", "leftGrip"), radius: GRIP }), id: "holds the grip", location: here(), from: BEGIN, arrives: CLOSES, lasts: null, stance: UNSTATED,
         }),
-        promised("the walker stays beside it", here(), during(at("holds the grip/contact"), null), { type: "distance", from: onPart("bicycle", "saddle"), to: onPart("a"), along: AXES.left }, { least: 0.3 }),
+        seen.past(onPart("a"), onPart("bicycle", "saddle"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
       ];
     },
   });
 }
 
-/** One hand pulls the body along at a rail and lets go. The body goes on by itself until the same hand catches the next rail. */
+/** One hand pulls the body along at a rail and lets go. The body goes on evenly until the same hand catches the next rail and stops it. */
 function glided(): IStagedCase {
-  const [coast, apart]: readonly [number, number] = [2.4, 2.2];
+  const [apart, pulls]: readonly [number, number] = [2.2, 0.45];
+  /** Seconds at which the hand holds the rail, lets go, opens for the next one and has it, and at which the body stands. */
+  const [holds, off, opens, caught, stopped, seconds] = [0.8, 1.8, 3.8, 4.2, 4.65, 6] as const;
+  const pace: number = (apart - pulls) / (caught - off + (stopped - caught) / 2);
+  const moment = (second: number) => at(STAGE_START.id, second);
+  const along = (second: number, z: number, speed: number): goesWay.IMark => ({ at: second, place: { x: 0, y: 0, z }, speed });
   const rail = (id: string, z: number) => stick({ id, radius: GRIP, length: 1, mass: null, at: { x: 0.45, y: 1.75, z } });
-  const grip = (id: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => barGrip.touch("left", { on: upright(onPart(id, "middle"), "left"), radius: GRIP }, span);
-  const hips = (z: number) => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: 0, y: 0, z }, facing: 0, spread: { distance: 0.08, angle: 20 } });
-  // Nothing has weight here, so what pulls down everywhere is taken from the body again.
-  const weightless: IAutoMovieStagingInfluence = {
-    type: "influence", id: "no weight", location: here(), when: during(STAGE_START, null), law: { type: "field", on: { bodies: ["a"] }, in: { type: "world" }, even: { x: 0, y: 9.81, z: 0 } },
-  };
+  const grip = (id: string) => barGrip.join("left", { on: upright(onPart(id, "middle"), "left"), radius: GRIP });
   return companyCase("beside-spacecraft-glide", {
-    seconds: 1.8 + coast + 1.8, persons: [{ id: "a", at: { x: 0, y: 0.5, z: 0 }, moves: true }], boxes: [rail("first", 0.35), rail("second", 0.35 + apart)],
+    seconds, persons: [{ id: "a", at: { x: 0, y: 0.5, z: 0 }, moves: true }], boxes: [rail("first", 0.35), rail("second", 0.35 + apart)],
     does: () => [
-      weightless, propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.7, at("glides/off")), propAct.shapes("left closes again", at("glides/reached"), "left", FINGERS.gripped, 0.4, null),
-      AutoMovieMotionPassage.course({
-        id: "glides", location: here(), from: STAGE_START, balanced: [],
-        beats: [beat("held", 0.8, { root: hips(0) }), beat("off", 1, { root: hips(0.45) }), beat("reached", coast - 0.4), beat("caught", 0.4), beat("stopped", 1.2, { root: hips(apart) })],
-        contacts: [grip("first", { from: "held", to: "off", sets: "begin" }), grip("second", { from: "caught", to: null, sets: "off" })],
-      }),
-      promised("the body glides on", here(), at("glides/caught"), { type: "distance", from: held(onPart("a"), at("glides/off")), to: onPart("a"), along: AXES.ahead }, { least: 1 }),
+      // Craft and body fall together, so nothing weighs.
+      AutoMovieMotionForce.draw({ id: "falls with the craft", location: here(), from: STAGE_START, field: { on: { bodies: ["a"] }, in: { type: "world" }, even: { x: 0, y: STAGE_GRAVITY, z: 0 } }, lasts: null }),
+      goesWay("a", held(onPart("a"), STAGE_START), [along(0, 0, 0), along(holds, 0, 0), along(off, pulls, pace), along(caught, pulls + pace * (caught - off), pace), along(stopped, apart, 0), along(seconds, apart, 0)]),
+      propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.7, moment(off)), propAct.shapes("left closes again", moment(opens), "left", FINGERS.gripped, caught - opens, null),
+      ...propAct.steadies("holds", "left", STAGE_START, grip("first"), holds, off - holds, null), ...propAct.steadies("catches", "left", moment(off), grip("second"), caught - off, null),
+      seen.moved(onPart("a"), "holds/end", "catches/contact", { least: 1 }, AXES.ahead),
     ],
   });
 }
 
-/** The car comes from the left of the person and brakes from the touch on. The body is thrown by it. */
+/** The car comes from the left of the person and brakes hard from the touch on. The body is thrown ahead of it, comes down on its back with the head first, and slides until it lies. */
 function struck(): IStagedCase {
-  /** The first moment at which the car touches the person. */
-  const touch: IAutoMovieStagingInstant = {
-    type: "instant", id: "struck", location: here(),
-    at: { type: "event", that: { type: "within", measure: { type: "clearance", a: { bodies: ["car"] }, b: { bodies: ["a"] } }, within: { most: 0 } } },
-  };
+  /** The car's speed, where its middle is at the begin, and metres from there to its front and from the middle of the person to the arm that it meets. */
+  const [speed, begins, front, arm] = [7, -9, 2.28, 0.25] as const;
+  const touch: number = (-begins - front - arm) / speed;
+  /** Seconds and metres in which it stops at seven tenths of the weight. */
+  const stops: number = speed / 6.9;
+  const reached: number = begins + speed * touch;
+  /** Hips over a place of the ground so many metres along the way of the car. */
+  const hips = (y: number, z: number, turned: IAutoMovieQuaternion) => ({ frame: onPart("a"), in: shifted(GROUND_TOP, { x: 0.2, y, z }, turned), place: ORIGIN, spread: { distance: 0.12, angle: 40 } });
+  const back = (part: string): IContact => ({ a: shifted(GROUND_TOP, undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { ...LYING, x: OPEN, z: OPEN }, from: "down", to: null, sets: null });
   return companyCase("beside-car-strikes", {
     seconds: 4, persons: [{ id: "a", at: { x: 0.2, y: 0, z: 0 }, facing: 90, moves: true }], things: () => [inCar.sedan("key", [])],
     does: () => [
-      touch, standsUntil("a", at("struck")), ...comes([{ at: 0, z: -9, speed: 7 }, { at: 1, z: -2, speed: 7 }, { at: 3, z: 5, speed: 0 }, { at: 4, z: 5, speed: 0 }]),
-      metBy(["car"], ["a"], { type: "solid", moves: "b" }), metBy(["a"], ["ground"], { type: "solid" }),
-      promised("the body goes along with the car", here(), at("struck", 1.5), { type: "distance", from: held(onPart("a"), at("struck")), to: onPart("a"), along: AXES.ahead }, { least: 1 }),
-      promised("the body comes down", here(), at(STAGE_START.id, 4), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { most: 0.4 }),
+      standsUntil("a", at("hit/met")),
+      ...comes([{ at: 0, z: begins, speed }, { at: touch, z: reached, speed }, ...[touch + stops, 4].map((second) => ({ at: second, z: reached + (speed * stops) / 2, speed: 0 }))]),
+      metBy(["a"], ["ground"], { type: "solid" }),
+      AutoMovieMotionStrike.outcomes({
+        id: "hit", location: here(), after: STAGE_START, latest: at(STAGE_START.id, touch + 0.5),
+        cases: [{
+          id: "struck", a: { bodies: ["car"] }, b: { bodies: ["a"] }, statements: [AutoMovieMotionPassage.course({
+            id: "thrown", location: here(), from: at("hit/met"), balanced: [],
+            beats: [beat("off", 0.1, { root: hips(0.95, 0.7, turnedBy("y", 90)) }), beat("down", 0.55, { root: hips(0.15, 4.6, SUPINE) }), beat("lain", 0.9, { root: hips(0.12, 7.8, SUPINE) })],
+            contacts: [back("seat"), back("upperBack")],
+          })],
+        }],
+        otherwise: [standsStill("a", here(), null, at("hit/met"))],
+      }),
+      seen.moved(onPart("a"), "hit/met", at("hit/met", 1.5), { least: 1 }, AXES.ahead),
+      seen.past(onPart("a"), GROUND_TOP, AXES.up, at(STAGE_START.id, 4), { most: limbs.metre(0.4) }),
     ],
   });
 }
@@ -120,9 +149,9 @@ function struck(): IStagedCase {
 /** Both feet push off, both palms come down first, and the front of the body after them. The car goes past behind the feet. */
 function dodged(): IStagedCase {
   /** A place on the ground so many metres ahead of the person, who looks to the left of the car, and to their left. */
-  const floor = (ahead: number, left: number = 0): IAutoMovieFrameReference => shifted(onPart("ground", "top"), { x: 0.6 + ahead, z: -left }, turnedBy("y", 90));
+  const floor = (ahead: number, left: number = 0): IAutoMovieFrameReference => shifted(GROUND_TOP, { x: 0.6 + ahead, z: -left }, turnedBy("y", 90));
   const hips = (ahead: number, y: number) => ({ frame: onPart("a"), in: floor(ahead), place: { x: 0, y, z: 0 }, spread: { distance: 0.12, angle: 40 } });
-  const stands = (side: AutoMovieHumanSide): readonly IContact[] => [["Heel", "crouched"], ["ToePads", "off"]].map(([part, to]) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: { ...keptFrom(STAGE_START), turnX: OPEN }, from: "begin", to: to!, sets: null }));
+  const stands = (side: AutoMovieBodySide): readonly IContact[] => [["Heel", "crouched"], ["ToePads", "off"]].map(([part, to]) => ({ a: GROUND_TOP, b: onPart("a", `${side}${part}`), hold: { ...keptFrom(STAGE_START), turnX: OPEN }, from: "begin", to: to!, sets: null }));
   const lies = (part: string, ahead: number, from: string): IContact => ({ a: floor(ahead), b: onPart("a", part), hold: LYING, from, to: null, sets: null });
   return companyCase("beside-car-dodged", {
     seconds: 3.4, persons: [{ id: "a", at: { x: 0.6, y: 0, z: 0 }, facing: 90, moves: true }], things: () => [inCar.sedan("key", [])],
@@ -132,7 +161,7 @@ function dodged(): IStagedCase {
         id: "dives", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "crouched" }],
         beats: [beat("crouched", 0.4, { root: hips(0.05, 0.65) }), beat("off", 0.25, { root: hips(0.45, 0.75) }), beat("landed", 0.45), beat("down", 0.25), beat("lain", 0.5)],
         contacts: [
-          ...SIDES.flatMap(stands), ...SIDES.map((side): IContact => ({ a: floor(2.45, side === "left" ? 0.22 : -0.22), b: onPart("a", `${side}Palm`), hold: LYING, from: "landed", to: null, sets: "off" })),
+          ...SIDES.flatMap(stands), ...SIDES.map((side): IContact => ({ a: floor(2.45, 0.22 * outOf(side)), b: onPart("a", `${side}Palm`), hold: LYING, from: "landed", to: null, sets: "off" })),
           lies("sternum", 2.15, "down"), lies("abdomen", 1.85, "down"),
         ],
       }),
@@ -154,17 +183,15 @@ interface IDriven {
   readonly speed: number;
 }
 
+/** On the back, with the head along `+Z`. */
+const SUPINE: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 };
 const START: number = 0.3;
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, START);
 /** Seconds in which the hand comes to the grip. */
 const CLOSES: number = 0.8;
 /** Radius of the grip of the bicycle and of the rails. */
 const GRIP: number = 0.0115;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const WHEELS: readonly string[] = ["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"];
-const OPEN = { type: "open" } as const;
-const ZERO = { type: "held", value: 0 } as const;
-const NEAR = { type: "bounded", least: -0.1, most: 0.1 } as const;
-const TILTS = { type: "bounded", least: -35, most: 35 } as const;
+const NEAR = bounded(0.1);
+const TILTS = bounded(35);
 /** Somewhere near the place, on the ground. */
 const LYING: IAutoMovieDirections = { x: NEAR, y: ZERO, z: NEAR, turnX: TILTS, turnY: TILTS, turnZ: TILTS };

@@ -2,6 +2,7 @@ import type { IAutoMovieFrameAimed } from "./IAutoMovieFrameAimed";
 import type { IAutoMovieFrameBase } from "./IAutoMovieFrameBase";
 import type { IAutoMovieFrameBetween } from "./IAutoMovieFrameBetween";
 import type { IAutoMovieFrameBody } from "./IAutoMovieFrameBody";
+import type { IAutoMovieFrameDelayed } from "./IAutoMovieFrameDelayed";
 import type { IAutoMovieFrameHeld } from "./IAutoMovieFrameHeld";
 import type { IAutoMovieFrameMass } from "./IAutoMovieFrameMass";
 import type { IAutoMovieFrameOffset } from "./IAutoMovieFrameOffset";
@@ -13,7 +14,7 @@ import type { IAutoMovieFrameWorld } from "./IAutoMovieFrameWorld";
  *
  * Every reference is read at the instant of the statement that uses it, so it
  * moves with what carries it. `IAutoMovieFrameHeld` alone reads another
- * instant. Axes are right-handed. On a site `+Y` is the outward normal of its
+ * instant, and `IAutoMovieFrameDelayed` alone reads some seconds before. Axes are right-handed. On a site `+Y` is the outward normal of its
  * surface, and in the world `+Y` points up.
  */
 export type IAutoMovieFrameReference =
@@ -25,4 +26,5 @@ export type IAutoMovieFrameReference =
   | IAutoMovieFrameAimed
   | IAutoMovieFrameProjected
   | IAutoMovieFrameHeld
+  | IAutoMovieFrameDelayed
   | IAutoMovieFrameBase;

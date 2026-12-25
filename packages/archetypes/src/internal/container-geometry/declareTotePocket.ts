@@ -6,16 +6,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
-
-type Dimension = AutoMovieArchetypeBag.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import type { IBagMade } from "./IBagMade";
 
 /**
  * An open tote's zipped pocket: a panel on the front wall, the zip's track along
  * the panel's upper edge and its pull hanging down in front of the panel.
  */
 export function declareTotePocket(
-  build: AutoMovieArchetypeBag.IBuild,
+  build: IBagMade,
 ): IBagFittings {
   const { pocket } = build;
   const { radius } = build.zip;
@@ -38,7 +36,7 @@ export function declareTotePocket(
           height: scaled(pocket.height, height),
           depth: 2 * radius,
         },
-        color: build.pocketColor,
+        color: build.colors.pocket,
       },
       {
         id: "zip-track",
@@ -48,7 +46,7 @@ export function declareTotePocket(
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
-        color: build.trimColor,
+        color: build.colors.trim,
       },
       {
         id: "zip-pull",
@@ -61,12 +59,15 @@ export function declareTotePocket(
             offset: { x: start, y: difference(y, pull), z: front },
           },
         },
-        color: build.metalColor,
+        color: build.colors.metal,
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: scaled(pocket.top, height), z: wall } },
+        parent: {
+          part: null,
+          offset: { y: scaled(pocket.top, height), z: wall },
+        },
         child: { part: "zip-pocket", align: { y: "max", z: "min" } },
       },
     ],
@@ -87,7 +88,6 @@ export function declareTotePocket(
     sites: [
       {
         id: "zipTrack",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: null,
@@ -99,17 +99,18 @@ export function declareTotePocket(
       },
       {
         id: "zipPull",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "zip-pull",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
         },
-        grip: "precision",
         aperture: 2 * radius,
         length: pull,
       },
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBag.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -12,6 +12,9 @@ import { normalizeTrackQuaternion } from "./normalizeTrackQuaternion";
  * both keys' values and tangents by stride offsets into one flat array
  * (7817146e973c, MIT, `examples/jsm/loaders/GLTFLoader.js`,
  * `GLTFCubicSplineInterpolant`).
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): reading a key's value and
+ * tangents by offsets into one array
  */
 export function prepareFlatCubicTrack(
   owned: readonly number[],

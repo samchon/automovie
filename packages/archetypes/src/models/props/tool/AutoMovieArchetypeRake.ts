@@ -4,20 +4,22 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { RAKE_COLORS } from "../../../internal/hand-tool-geometry/RAKE_COLORS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { RAKE_FORMS } from "../../../internal/hand-tool-geometry/RAKE_FORMS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the rake archetype from its recipe. */
+/** Declares a garden rake or a hoe. */
 export namespace AutoMovieArchetypeRake {
   /**
    * A garden rake or a hoe: a crosswise head on a long handle, pulled along the
    * ground in two hands. It stands on the origin on its parted tines (a hoe on
    * the edge of a blade that falls from its raised head) with the handle up `+Y`
    * and the tines toward `+Z`; `face` is the line of the tine tips facing `+Z`,
-   * and `shaft` the handle the two hands hold.
+   * and `grip` the handle the two hands hold.
    *
-   * @param params Scene identity, the kind and dimensions within their bands.
+   * @param params Scene identity, the kind or the parts, and the sizes.
    * @param seed Draws free dimensions within their bands.
    * @returns The admitted model or independent authored input findings.
    */
@@ -31,7 +33,6 @@ export namespace AutoMovieArchetypeRake {
     return createRakeArchetype(params, seed);
   }
 
-  /* The rake's kinds, dimensions and contacts. */
   /**
    * The kinds:
    *
@@ -40,8 +41,26 @@ export namespace AutoMovieArchetypeRake {
    */
   export type Kind = "rake" | "hoe";
 
-  /** Both kinds in gallery order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rake: true, hoe: true });
+  /** Both kinds. */
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    rake: true,
+    hoe: true,
+  });
+
+  /** The parts of each kind. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = RAKE_FORMS;
+
+  /** What makes such a tool what it is. */
+  export interface IForm {
+    /** What the tool is called. */
+    name: string;
+
+    /**
+     * What works the ground: level `tines` before the head bar, or a `blade`,
+     * `bladeHeight` high, that falls from the head to its edge.
+     */
+    head: "tines" | "blade";
+  }
 
   /**
    * The affordance ids. The tool stands on its tines or blade with the handle
@@ -50,12 +69,12 @@ export namespace AutoMovieArchetypeRake {
    * - `face`: the line of the tine tips (a hoe's blade edge), its `reach` before
    *   the head, the working face pulled through the ground. Its `+Y` points out
    *   along `+Z`, its `+X` up, and it is the head's `width` across.
-   * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
+   * - `grip`: the handle above the head, a bar both hands hold in a two-hand
    *   grip round its `handleDiameter`. Its frame sits on the axis at the
    *   handle's middle, with `+X` up the handle and `+Y` toward `-Z`; any turn
    *   about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "grip";
 
   /**
    * The overall length, the head's width, the head bar's height and depth, how
@@ -72,24 +91,67 @@ export namespace AutoMovieArchetypeRake {
     | "handleDiameter"
     | "mass";
 
-  /** Source location, kind, optional scene id and required positive dimensions. */
-  export interface IParams extends Record<"length" | "width" | "mass", number> {
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `head`: the head bar with its tines or its blade.
+   * - `handle`: the handle.
+   */
+  export type Colored = "head" | "handle";
+
+  /** The authored colors of a rake or a hoe whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = RAKE_COLORS;
+
+  /** A crosswise tool by its name or by its own parts. */
+  export type IParams = INamedParams | IFormedParams;
+
+  /** A rake or a hoe. A size of a part it lacks is reported. */
+  export interface INamedParams extends ISharedParams {
+    /** A rake or a hoe. */
+    kind: Kind;
+
+    /** Never present: the kind says which parts the tool has. */
+    form?: never;
+  }
+
+  /**
+   * A tool by its own parts, such as a squeegee, a snow pusher or a croupier's
+   * rake. Its author states every size its parts need, and one left out is
+   * reported.
+   */
+  export interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the tool has. */
+    form: IForm;
+  }
+
+  /** What both take. The defaults named below are those of a rake and a hoe. */
+  interface ISharedParams extends Record<"length" | "width" | "mass", number> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
 
-    /** A rake or a hoe. */
-    kind: Kind;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
-     * Tines of a rake, side by side; 14 when absent.
+     * Tines of a head that has them, side by side; 14 when absent.
      *
      * @type uint32
      * @minimum 2
      */
     tines?: number;
+
+    /**
+     * The gap between two tines, in widths of a tine; 3 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    tineGap?: number;
 
     /** Height and depth of the head bar, metres; 0.03 when absent. */
     headSize?: number;
@@ -113,4 +175,7 @@ export namespace AutoMovieArchetypeRake {
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     RAKE_UNITS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

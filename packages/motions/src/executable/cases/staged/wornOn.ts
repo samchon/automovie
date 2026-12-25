@@ -2,9 +2,13 @@ import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstant
 
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { inHand } from "./inHand";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { here } from "../../../internal/test/here";
+import { AutoMovieArchetypeHat } from "@automovie/archetypes";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 
 /** Where things are worn by the person `a`, as places that the site `wear` of each of them faces. */
 export namespace wornOn {
@@ -18,6 +22,11 @@ export namespace wornOn {
   /** Glasses on the bridge of the nose. */
   export function nose({ up = 0, ahead = 0, tips = 0 }: IOff = {}): IAutoMovieFrameOffset {
     return shifted(onPart("a", "noseBridge"), { y: ahead, z: up }, turnedBy("x", tips));
+  }
+
+  /** A straw hat with a wide brim, as `hat`. */
+  export function brimHat(): IPlacedModel {
+    return inHand.lying(AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1), { at: ORIGIN });
   }
 
   /** A hat on the crown of the person `a`, or of another one. The place in a hat runs ahead along its own first axis. */

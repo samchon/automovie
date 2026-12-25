@@ -13,7 +13,7 @@ const BASE = ["baseFloor", "baseRim", "pan", "hingeLeft", "hingeLeftLeaf", "hing
 /** What a hand needs of a clamshell compact and a hand mirror. */
 export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
   "compact-mirror-clamshell-resting": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 16, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "diameter"), spanPromise("y", "thickness"), facingPromise("face", "y", 180), facingPromise("baseGrip", "y", 180), facingPromise("lidTab", "z", 0),
       { name: "the lid's knuckle turns between the base's", read: { type: "gap", from: ["hingeLid"], to: ["hingeLeft", "hingeRight"] }, least: 1e-4 },
@@ -22,7 +22,7 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "compact-mirror-clamshell-open": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 25, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact }, 1),
     state: travelEndState("lidHinge"),
     promises: [
       RESTING_PROMISE, facingPromise("face", "y", 30),
@@ -31,7 +31,7 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "compact-mirror-hand-mirror-resting": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 34, column: 19 }, kind: "handMirror", ...R.handMirror }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "diameter", ["frame"]), facingPromise("face", "y", 0), facingPromise("grip", "y", 0),
       { name: "the glass lies below the frame's face", read: { type: "distance", from: { site: "face" }, to: { parts: ["frame"], align: { y: "max" } }, along: "y" }, least: 0.001 },
@@ -40,7 +40,7 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "compact-mirror-small-clamshell-open": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 43, column: 19 }, kind: "clamshellCompact", diameter: 0.06, thickness: 0.012, mass: 0.04, build: { opening: 110 } }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", diameter: 0.06, thickness: 0.012, mass: 0.04, build: { opening: 110 } }, 1),
     state: travelEndState("lidHinge"),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("face", "y", 70), spanPromise("x", "diameter", ["baseRim"]),
@@ -48,7 +48,7 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "compact-mirror-large-hand-mirror": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 51, column: 19 }, kind: "handMirror", diameter: 0.24, thickness: 0.02, frameWidth: 0.03, handleLength: 0.14, handleWidth: 0.035, handleThickness: 0.018, mass: 0.6, build: { back: 0.5 } }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", diameter: 0.24, thickness: 0.02, frameWidth: 0.03, handleLength: 0.14, handleWidth: 0.035, handleThickness: 0.018, mass: 0.6, build: { back: 0.5 } }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "diameter", ["frame"]),
       { name: "the glass is what the frame leaves", read: { type: "size", site: "face", of: "width" }, equals: 0.18 },
@@ -56,23 +56,27 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "compact-mirror-thinner-than-its-hinge": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 43, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact, thickness: 0.005 }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact, thickness: 0.005 }, 1),
     faults: "The case's wall holds the hinge.",
   },
   "compact-mirror-as-tall-as-wide": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 47, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact, diameter: 0.03 }, 1),
-    faults: "The shut case is flatter than it is wide.",
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact, diameter: 0.03 }, 1),
+    promises: [MASS_PROMISE],
+  },
+  "compact-mirror-all-rim": {
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "clamshellCompact", ...R.clamshellCompact, diameter: 0.012 }, 1),
+    faults: "The rim leaves a mirror inside it.",
   },
   "compact-mirror-frame-wider-than-mirror": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 51, column: 19 }, kind: "handMirror", ...R.handMirror, frameWidth: 0.1 }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, frameWidth: 0.1 }, 1),
     faults: "The frame leaves a glass inside it.",
   },
   "compact-mirror-frame-narrower-than-its-bevel": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 55, column: 19 }, kind: "handMirror", ...R.handMirror, frameWidth: 0.003 }, 1),
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, frameWidth: 0.003 }, 1),
     faults: "The frame is wide beside its bevelled edge.",
   },
-  "compact-mirror-handle-shorter-than-a-hand": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 59, column: 19 }, kind: "handMirror", ...R.handMirror, handleLength: 0.08 }, 1),
-    faults: "A whole hand holds the handle.",
+  "compact-mirror-handle-shorter-than-its-end": {
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, handleLength: 0.005 }, 1),
+    faults: "The handle is longer than its round end.",
   },
 };

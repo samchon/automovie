@@ -1,5 +1,5 @@
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
-import { holdsAt } from "../motion-measuring/holdsAt";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { ISourcePart } from "./ISourcePart";
 
 /** One measure whose reading changes over time, such as one that is seen from what bears a body. */
@@ -9,11 +9,19 @@ export function sourceParts(parts: readonly ISourcePart[]): IMeasureSource {
   if (parts.length === 1) return first!.source;
   return {
     unit: first!.source.unit,
-    cuts: parts.flatMap(({ interval: { start, end }, source }) => [start, end, ...source.cuts]),
+    cuts: parts.flatMap(({ interval: { start, end }, source }) => [
+      start,
+      end,
+      ...source.cuts,
+    ]),
     enclose: (start, end, before) => {
-      const { source } = parts.find(({ interval }) => holdsAt(interval, start, "right")) ?? last;
+      const { source } = parts.find(({ interval }) => interval.start <= start && start < interval.end) ?? last;
       return source.enclose(start, end, before);
     },
-    read: (second, side) => (parts.find(({ interval }) => holdsAt(interval, second, side)) ?? (side === "right" ? last : first!)).source.read(second, side),
+    read: (second, side) =>
+      (parts.find(({ interval }) => holdsAt(interval, second, side)) ?? (side === "right" ? last : first!)).source.read(
+        second,
+        side,
+      ),
   };
 }

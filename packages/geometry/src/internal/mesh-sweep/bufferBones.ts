@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -14,15 +13,15 @@ export function bufferBones(
   rest: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieBoneBuffer {
   const count: number = rest.length;
-  const bones: AutoMovieHumanoidBone[] = rest.map(
-    (b: IAutoMovieResolvedBone): AutoMovieHumanoidBone => b.bone,
+  const bones: string[] = rest.map(
+    (b: IAutoMovieResolvedBone): string => b.bone,
   );
-  const names: Map<AutoMovieHumanoidBone, number> = new Map(
+  const names: Map<string, number> = new Map(
     bones.map(
       (
-        b: AutoMovieHumanoidBone,
+        b: string,
         i: number,
-      ): [AutoMovieHumanoidBone, number] => [b, i],
+      ): [string, number] => [b, i],
     ),
   );
   // rest rotations inverted, rest origins, posed origins, rotations from rest to pose
@@ -121,7 +120,7 @@ export function bufferBones(
   }
   return {
     bones,
-    index: (bone: AutoMovieHumanoidBone): number => {
+    index: (bone: string): number => {
       const i: number | undefined = names.get(bone);
       if (i === undefined)
         throw new Error(`bone ${bone} is missing from the rest or posed bones`);

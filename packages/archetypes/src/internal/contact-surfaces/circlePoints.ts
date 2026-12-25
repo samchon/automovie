@@ -2,8 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /** Points spread evenly on a circle about the origin of the XZ plane. */
 export function circlePoints<D extends string>(
   radius: Bind<D>,
@@ -16,3 +14,5 @@ export function circlePoints<D extends string>(
     return { x: share(Math.cos(angle)), z: share(Math.sin(angle)) };
   });
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
-import { readProductionSdkIdentity } from "../imports/readProductionSdkIdentity";
+import { createProductionSdkReader } from "../imports/createProductionSdkReader";
 import { readProductionRevision } from "../readProductionRevision";
 import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
@@ -98,7 +98,7 @@ export async function runProductionCheck(
                 : { sources: props.measurementSources }),
             },
       ),
-    readSdkIdentity: async () => readProductionSdkIdentity(root),
+    readSdkIdentity: createProductionSdkReader(root, "production"),
     isCheckoutRevision: async (recorded: unknown): Promise<boolean> =>
       typeof recorded === "string" &&
       /^(?:[a-f\d]{40}|[a-f\d]{64})$/u.test(recorded) &&

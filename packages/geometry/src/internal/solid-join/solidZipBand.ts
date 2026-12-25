@@ -1,7 +1,6 @@
-
+import type { ISolidZip } from "./ISolidZip";
 import { SOLID_ZIP_TWO_PI } from "./SOLID_ZIP_TWO_PI";
 import { solidZipIncreasing } from "./solidZipIncreasing";
-import type { ISolidZip } from "./ISolidZip";
 
 export function solidZipBand(
   a: ISolidZip.ISequence,

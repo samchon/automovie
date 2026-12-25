@@ -14,21 +14,17 @@ export interface IAutoMovieProductionSoundEvent {
   shot: string;
 
   /**
-   * Authoritative event-contract id, or the `IAutoMovieFootfall` id of a
-   * footstep the shot's performance recorded.
+   * Id of the event contract, or of a touch of the staging that no shot declares,
+   * such as a step.
    */
   event: string;
 
-  /**
-   * Procedural sound family selected by the event contract; `contact` for a
-   * footstep.
-   */
+  /** What kind of event the contract declares; `contact` for an undeclared touch. */
   kind: IAutoMovieShotEventContract["kind"];
 
   /**
-   * The sound the event declares for itself. Omitted for a footstep and for an
-   * event that declares none, which then has the sound of its `kind`. Its
-   * `strike` is in `contact`.
+   * The sound the event declares for itself. Omitted, a `contact` sounds from its
+   * materials and any other event is silent. Its `strike` is in `contact`.
    */
   sound?: IAutoMovieEventSound;
 
@@ -56,7 +52,7 @@ export interface IAutoMovieProductionSoundEvent {
 
   /**
    * How many individual sources the event's subjects contain: one for a scene
-   * node, the member count for a formation or an instance set, summed over
+   * node, the member count for a population, summed over
    * every subject the event names.
    *
    * This is what makes a mass sound like a mass. A group used to contribute
@@ -67,7 +63,7 @@ export interface IAutoMovieProductionSoundEvent {
 
   /**
    * Square root of the modeled source variance in metres about emitter.
-   * Formations and instance sets use a uniform-box approximation from compiled
+   * Populations use a uniform-box approximation from compiled
    * position bounds, rather than measuring every member.
    *
    * Zero for a single node. A crowd has a radius, and a source with a radius is
@@ -141,9 +137,9 @@ export interface IAutoMovieProductionSoundEvent {
    * What struck what, and how hard, for a `contact` event: the quantities the
    * mixer synthesizes its modal foley from.
    *
-   * The planner sets it on every `contact` event and omits it on other kinds. A
-   * plan stored before this field existed omits it on contacts too, and the
-   * mixer then plays one `"soft"` participant of 0.3 m struck at 1 m/s.
+   * Omitted for other kinds and for what slides, which has its own `sound`. A
+   * contact without it, or without a participant, is silent unless it has a
+   * source.
    */
   contact?: IAutoMovieProductionSoundEvent.IContact;
 
@@ -199,24 +195,16 @@ export namespace IAutoMovieProductionSoundEvent {
   export interface IContact {
     /**
      * The bodies in contact; each rings with its own material's modes at its
-     * own size. A contract event has one per subject in authored order. A
-     * footstep has the foot, then the surface under it.
+     * own size. A contract event has them in the authored order of its subjects.
+     * A body of which nothing tells the sound is left out, with a warning.
      */
     participants: IContactParticipant[];
 
     /**
-     * Closing speed in metres per second at the event time: the largest speed
-     * of one participant relative to another, or a lone participant's own
-     * speed.
-     *
-     * A participant's velocity is the one the shot recorded where it recorded
-     * one: the striking body's `velocity` on the nearest of the shot's
-     * interaction events inside the contract window that names it (a launch
-     * landing, a grab or a release). Otherwise it is the backward difference
-     * over the millisecond before the event of the subject's sampled
-     * translation or formation motion. When no participant has a recorded or
-     * sampled velocity, 1 m/s, with a warning. A footstep's speed is the foot's touchdown speed
-     * against the still surface.
+     * Closing speed in metres per second just before the touch: the speed that an
+     * impact of the staging states, otherwise the difference of the velocities
+     * that the matter of both sides has at the place of the touch, whether it is a
+     * link or a point of a loose part.
      *
      * Mixed amplitude is proportional to it, with 1 m/s as unit level, unless
      * `strike` is present.
@@ -233,33 +221,24 @@ export namespace IAutoMovieProductionSoundEvent {
 
   /** One `participants` entry of `IAutoMovieProductionSoundEvent.IContact`. */
   export interface IContactParticipant {
-    /**
-     * Event subject id: a scene node, formation or instance set. In a footstep,
-     * the performing node for the foot, and the surface id for the surface, or
-     * `ground` when no declared surface lies under the foot.
-     */
+    /** Event subject id, or the id of a body of the staging. */
     subject: string;
 
     /**
-     * The subject model's `acoustic` material, or `"soft"` when the model omits it
-     * or is not among the compiled models. In a footstep, the performer model's
-     * `footwear` for the foot and the surface's `acoustic` material for the
-     * surface, each `"soft"` when omitted.
+     * The `acoustic` of the material of the solid or loose part that is touched,
+     * otherwise that of the subject's model.
      */
     material: AutoMovieAcousticMaterial;
 
     /**
-     * Largest edge in metres of the model's rest-pose box, times the largest
-     * absolute scale component a scene node has at the event; 0.3 m when the
-     * model is absent or has no vertex, with a warning. Rigid materials ring at a pitch
-     * inversely proportional to it. Both footstep participants are 0.3 m: a
-     * shoe is about that long, and a floor rings only over the patch a foot
-     * excites, never as one body of its whole footprint.
+     * Edges in metres, longest first, of the box around the subject's model at
+     * rest, or around the touched solid where no model has a shape. A rigid
+     * material rings by bending along the two longer ones with the thickness of
+     * the shortest.
      *
-     * @todo Waits for the engine to publish one stream of contacts for all
-     * bodies, with the patch of each. The size of a footstep is then the
-     * size of that patch, and 0.3 m goes.
+     * Null for ground, which does not ring, so that only the noise of the touch
+     * is heard, and for a body without a shape whose material needs no size.
      */
-    sizeMeters: number;
+    edges: readonly [number, number, number] | null;
   }
 }

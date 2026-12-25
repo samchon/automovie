@@ -2,9 +2,7 @@ import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieMesh,
@@ -14,46 +12,39 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
 import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
-import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
-import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
-import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
-import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
-import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
 let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
-  return jawSkin ??= prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      mouthPieces: [{
-        name: "mouth.teeth.lower", indices: [0, 1, 2],
-        positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
-      }],
-    },
-  );
+  return jawSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
+    mouthPieces: [{
+      name: "mouth.teeth.lower", joint: "jaw", material: "human.enamel", indices: [0, 1, 2],
+      positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
+    }],
+  }));
 }
 
 const teethPositions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
 let faceSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareFaceSkin(): IAutoMovieHumanPreparedSkin {
-  return faceSkin ??= prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      contact: false,
-      eyePieces: [{
-        name: "eye.globe", indices: [0, 1, 2],
-        positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
-      }],
-      mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions: teethPositions.slice() }],
-    },
-  );
+  return faceSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
+    contact: false,
+    eyePieces: [{
+      name: "eye.globe", joint: "rightEye", indices: [0, 1, 2],
+      positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
+    }],
+    mouthPieces: [{
+      name: "mouth.teeth.lower", joint: "jaw", material: "human.enamel",
+      indices: [0, 1, 2], positions: teethPositions.slice(),
+    }],
+  }));
 }
 
 test("self-contact appends eye and tooth triangles in the same order at rest and in motion", (): void => {
@@ -70,7 +61,7 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
   try {
     const rest: Float64Array = contact.place(instance);
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     const posed: Float64Array = contact.place(instance);
     assert.equal(posed.length, offset + 18);
     assert.deepEqual(posed.subarray(0, offset), instance.positions());
@@ -82,34 +73,20 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
   }
 });
 
-test("reading a mouth part does not project the whole body", (): void => {
+test("a mouth part stands the same whether or not the body was read before it", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareJawSkin();
-  let calls: number = 0;
-  let workspaces: number = 0;
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
-    prepared,
-    (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
-      ++workspaces;
-      return {
-        project(): undefined { ++calls; },
-        skin(): never { throw new Error("The body reader needs the placed skin."); },
-      };
-    },
-  );
+  const [alone, after] = [prepared.instantiate(), prepared.instantiate()];
   try {
-    for (const weight of [0, 1]) {
-      assert.ok(instance.patch({ expressionWeights: { jawOpen: weight } }).success);
-      instance.partPositions("mouth.teeth.lower");
-      instance.resolvedBones();
-      instance.morphWeights();
-      assert.equal(calls, weight);
-      assert.equal(workspaces, weight);
-      assert.equal(instance.positions(), instance.positions());
-      assert.equal(calls, weight + 1);
-      assert.equal(workspaces, 1);
+    for (const weight of [0, 1, 0.4]) {
+      for (const instance of [alone, after])
+        assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: weight }) }).success);
+      after.positions();
+      assert.deepEqual(alone.partPositions("mouth.teeth.lower"), after.partPositions("mouth.teeth.lower"));
+      assert.deepEqual(alone.positions(), after.positions());
     }
   } finally {
-    instance.dispose();
+    alone.dispose();
+    after.dispose();
   }
 });
 
@@ -118,12 +95,10 @@ test("what a skin does not meet is named for the pose and the parts that were re
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...face, mouthMeshes: [{ ...face.mouthMeshes[0]!, name: "mouth.tongue" }],
   };
-  let calls: number = 0;
   const missing = (
     miss: AutoMovieGeometryImplicitSkinning.IMiss,
   ) => (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => ({
     project(): AutoMovieGeometryImplicitSkinning.IMiss | undefined {
-      ++calls;
       return instance.poseRevision === 0 ? miss : undefined;
     },
     skin(): never { throw new Error("Both readers need the placed skin."); },
@@ -131,12 +106,11 @@ test("what a skin does not meet is named for the pose and the parts that were re
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
     prepared,
     missing({ load: 0.25, stretched: false, leaned: false, flat: 0 }),
-    missing({ load: 0, stretched: true, leaned: true, flat: 3 }),
+    new Map([["mouth.tongue", missing({ load: 0, stretched: true, leaned: true, flat: 3 })]]),
   );
   const told = (): string[] => instance.missed().map(({ severity, reason }) => `${severity}: ${reason}`);
   try {
     assert.deepEqual(told(), []);
-    assert.equal(calls, 0);
     instance.partPositions("eye.globe");
     assert.deepEqual(told(), []);
     instance.partPositions("mouth.tongue");
@@ -145,13 +119,11 @@ test("what a skin does not meet is named for the pose and the parts that were re
     instance.positions();
     assert.equal(told().length, 2);
     assert.match(told()[0]!, /^warning: .*"body".*25\.0 percent/u);
-    assert.equal(calls, 2);
     // The next pose has read nothing, and then meets all that is asked.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
     assert.deepEqual(told(), []);
     instance.positions();
     instance.partPositions("mouth.tongue");
-    assert.equal(calls, 4);
     assert.deepEqual(told(), []);
   } finally {
     instance.dispose();
@@ -159,73 +131,57 @@ test("what a skin does not meet is named for the pose and the parts that were re
   assert.throws((): void => { instance.missed(); }, /disposed/);
 });
 
-test("a pose is told past its limit where the gate of motion stops it", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);
-  const admits = (bone: AutoMovieHumanoidBone, flexion: number, abduction: number, twist: number): boolean => {
-    const update = instance.applyPose({
-      skeleton: prepared.skeleton.id, root: null, joints: [{ bone, flexion, abduction, twist }],
-    });
+test("a pose is told past its limit where the rig stops it", (): void => {
+  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepareFaceSkin(), undefined);
+  const admits = (bone: string, angles: Readonly<Record<string, number>>): boolean => {
+    const values = stateHumanValues({ [bone]: angles });
+    const update = instance.applyPose({ root: null, values });
     assert.ok(update.success);
-    assert.deepEqual(instance.snapshot().pose.joints, [{ bone, flexion, abduction, twist }]);
+    assert.deepEqual(instance.snapshot().pose.values, values);
     assert.ok((update.warnings ?? []).every(({ reason }) => reason.includes(bone)));
     return !update.warnings;
   };
+  const knee = { of: "rightLowerLeg", axis: "flexion" };
   try {
-    assert.ok(admits("rightLowerLeg", 150, 0, 0));
-    // A locked axis stays at zero.
-    assert.ok(!admits("rightLowerLeg", 90, 0, 5));
-    assert.ok(!admits("rightLowerArm", 90, 5, 0));
-    // The raised humerus may not turn half a revolution about itself.
-    assert.ok(!admits("rightUpperArm", 180, 0, 0));
-    assert.ok(admits("rightUpperArm", 180, 0, -45));
+    assert.ok(admits("rightLowerLeg", { flexion: 120 }));
+    assert.equal(instance.valueOf(knee), 120);
+    assert.ok(!admits("rightLowerLeg", { flexion: 300 }));
+    assert.ok(instance.valueOf(knee)! >= 120 && instance.valueOf(knee)! < 180);
+    // The knee has no turn aside.
+    assert.ok(!admits("rightLowerLeg", { flexion: 90, abduction: 5 }));
+    assert.equal(instance.valueOf({ of: "rightLowerLeg", axis: "abduction" }), null);
+    // The arm rises forward and not as far behind.
+    assert.ok(admits("rightUpperArm", { x: 90, y: 0 }));
+    assert.ok(!admits("rightUpperArm", { x: -120, y: 0 }));
     // A flexed hip opens wider than a straight one.
-    assert.ok(!admits("rightUpperLeg", 0, 55, 0));
-    assert.ok(admits("rightUpperLeg", 90, 55, 0));
+    assert.ok(!admits("rightUpperLeg", { flexion: 0, abduction: 55 }));
+    assert.ok(admits("rightUpperLeg", { flexion: 90, abduction: 55 }));
   } finally {
     instance.dispose();
   }
 });
 
-test("binds each independent part only when first read", (): void => {
+test("a part rests where its piece was built and moves in its own buffer", (): void => {
   const positions: number[] = teethPositions;
-  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
-  let reads: number = 0;
-  const teeth: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes[0]!;
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
-    ...prepared,
-    mouthMeshes: [{
-      ...teeth,
-      get mesh(): IAutoMovieMesh {
-        ++reads;
-        return teeth.mesh;
-      },
-    }],
-  }, undefined);
+  const instance: IAutoMovieHumanSkinInstance = prepareFaceSkin().instantiate();
   try {
-    instance.resolvedBones();
-    instance.partPositions("eye.globe");
     assert.throws((): void => { instance.partPositions("missing"); }, /no eye or mouth part/);
-    assert.equal(reads, 0);
-    const rest: Float64Array = instance.partPositions(teeth.name);
-    const first: number = reads;
-    assert.ok(first > 0);
+    const rest: Float64Array = instance.partPositions("mouth.teeth.lower");
     for (let i: number = 0; i < positions.length; ++i)
       // Preparation quantizes base attributes to single precision for the
       // compact archive: a metre-scale coordinate moves by at most half a
       // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
       assert.ok(Math.abs(rest[i]! - positions[i]!) < 2e-7);
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
-    assert.equal(instance.partPositions(teeth.name), rest);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
+    assert.equal(instance.partPositions("mouth.teeth.lower"), rest);
     assert.ok(Math.abs(rest[1]! - positions[1]!) > 1e-12);
-    assert.equal(reads, first);
   } finally {
     instance.dispose();
   }
 });
 
-test("contact follows the expressed surface through speech and restore", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+test("contact follows the expressed surface through expression and restore", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   const left: number = fields.carriers.indexOf("leftUpperLeg");
   const right: number = fields.carriers.indexOf("rightUpperLeg");
@@ -242,14 +198,14 @@ test("contact follows the expressed surface through speech and restore", (): voi
     contact,
     targets: [
       shape("mouthSmileLeft", left, -0.01),
-      shape("viseme_aa", right, 0.01),
+      shape("mouthFrownRight", right, 0.01),
     ],
   };
   const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({ ...base, bodyMesh });
   const project: AutoMovieGeometryImplicitSkinning.IProjectContact =
     AutoMovieGeometryImplicitSkinning.prepareContact({
       ...contact,
-      carriers: contact.carriers.map((name: AutoMovieHumanoidBone): number =>
+      carriers: contact.carriers.map((name: string): number =>
         skin.restBones.findIndex((bone: IAutoMovieResolvedBone): boolean => bone.bone === name)),
       restBones: skin.restBones,
       restPositions: bodyMesh.positions,
@@ -259,17 +215,17 @@ test("contact follows the expressed surface through speech and restore", (): voi
   const raw: IAutoMovieHumanSkinInstance = createHumanSkinInstance(skin, undefined);
   const drawn: IAutoMovieHumanSkinInstance = skin.instantiate();
   try {
-    assert.ok(drawn.patch({ joints: [
-      { bone: "leftUpperLeg", flexion: null, abduction: -15, twist: null },
-      { bone: "rightUpperLeg", flexion: null, abduction: -15, twist: null },
-    ] }).success);
+    assert.ok(drawn.patch({ values: stateHumanValues({
+      leftUpperLeg: { abduction: -15 },
+      rightUpperLeg: { abduction: -15 },
+    }) }).success);
     const folded: IAutoMovieHumanSkinInstanceSnapshot = drawn.snapshot();
     check();
-    for (const name of ["mouthSmileLeft", "viseme_aa"]) {
-      const expressionWeights: Record<string, number> = { [name]: 1 };
-      assert.ok(drawn.patch({ expressionWeights }).success);
-      expressionWeights[name] = 0;
-      assert.ok(Math.abs(drawn.snapshot().expressionWeights[name]! - 1) < 1e-12);
+    for (const name of ["mouthSmileLeft", "mouthFrownRight"]) {
+      const stated: { coordinate: { of: string }; value: number } = { coordinate: { of: name }, value: 1 };
+      assert.ok(drawn.patch({ values: [stated] }).success);
+      stated.value = 0;
+      assert.equal(drawn.valueOf({ of: name }), 1);
       check();
     }
     assert.ok(drawn.restore(folded).success);
@@ -301,52 +257,28 @@ test("contact follows the expressed surface through speech and restore", (): voi
   }
 });
 
-test("body contact is prepared on the first body query across instances", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
-  const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
-  let reads: number = 0;
-  const contact: IAutoMovieMeshContact = {
-    ...fields,
-    get carriers(): IAutoMovieMeshContact["carriers"] {
-      ++reads;
-      return fields.carriers;
-    },
-  };
-  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
-    ...base, bodyMesh: { ...base.bodyMesh, contact },
-  });
-  const first: IAutoMovieHumanSkinInstance = skin.instantiate();
-  const second: IAutoMovieHumanSkinInstance = skin.instantiate();
+test("two instances of one skin pose apart", (): void => {
+  const skin: IAutoMovieHumanPreparedSkin = prepareJawSkin();
+  const [first, second] = [skin.instantiate(), skin.instantiate()];
   try {
-    assert.ok(first.patch({ expressionWeights: { jawOpen: 1 } }).success);
-    assert.ok(first.resolvedBones().length > 0);
-    const a: Float64Array = first.partPositions("mouth.teeth.lower");
-    const b: Float64Array = second.partPositions("mouth.teeth.lower");
+    assert.ok(first.patch({ values: stateHumanValues({ jawOpen: 1 }) }).success);
+    const [a, b] = [first.partPositions("mouth.teeth.lower"), second.partPositions("mouth.teeth.lower")];
     assert.ok(Math.abs(a[1]! - b[1]!) > 1e-9);
-    assert.equal(reads, 0);
-    assert.ok(first.positions().length > 0);
-    const prepared: number = reads;
-    assert.ok(prepared > 0);
     assert.notEqual(first.positions(), second.positions());
-    assert.equal(reads, prepared);
+    assert.notDeepEqual(first.positions(), second.positions());
   } finally {
     first.dispose();
     second.dispose();
   }
 });
 
-test("one expression table serves reconstruction and the final posed body", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(), contact: false,
-    },
-  );
+test("an expression moves the posed body by its share of the target", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, { contact: false }));
   const source: IAutoMovieMesh = base.bodyMesh;
   const delta: number[] = Array.from(
     source.positions,
     (_: number, i: number): number => i % 3 === 2 ? 0.02 : 0,
   );
-  let reads: number = 0;
   const bodyMesh: IAutoMovieMesh = {
     ...source,
     skin: {
@@ -354,13 +286,10 @@ test("one expression table serves reconstruction and the final posed body", (): 
       strain: { maximum: 2, radii: source.skin!.joints.map((): number => 0.1) },
     },
     targets: [{
-      name: "depth",
+      name: "mouthSmileLeft",
       normals: null,
       indices: null,
-      get positions(): number[] {
-        ++reads;
-        return delta;
-      },
+      positions: delta,
     }],
   };
   const instance: IAutoMovieHumanSkinInstance = restoreHumanSkin({
@@ -369,115 +298,21 @@ test("one expression table serves reconstruction and the final posed body", (): 
   try {
     const neutral: Float64Array = instance.positions().slice();
     for (const weight of [1, 0, 0.5, 1]) {
-      assert.ok(instance.patch({ expressionWeights: { depth: weight } }).success);
+      assert.ok(instance.patch({ values: stateHumanValues({ mouthSmileLeft: weight }) }).success);
       const placed: Float64Array = instance.positions();
       for (let i: number = 2; i < placed.length; i += 3)
         assert.ok(Math.abs(placed[i]! - neutral[i]! - 0.02 * weight) <= 1e-9);
     }
-    assert.equal(reads, 1);
   } finally {
     instance.dispose();
   }
 });
 
-test("reuses a prebuilt tongue strain operator with live reassigned targets and zero boxing", (): void => {
-  const face: ReturnType<typeof createHumanSkinTubeFace> =
-    createHumanSkinTubeFace();
-  const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
-    face.mouth.tongue;
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    {
-      ...face,
-      contact: false,
-      mouthPieces: [
-        {
-          name: "mouth.tongue",
-          positions: [
-            tip / 1000, tipTop / 1000, 0,
-            molars / 1000, dorsum / 1000, -0.002,
-            molars / 1000, dorsum / 1000, 0.002,
-          ],
-          indices: [0, 1, 2],
-        },
-      ],
-    },
-  );
-  const tonguePart: IAutoMovieHumanPreparedSkinMouthPart = base.mouthMeshes.find(
-    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
-      part.name === "mouth.tongue",
-  )!;
-  const tongue: IAutoMovieMesh = tonguePart.mesh;
-  const originalStrain: NonNullable<IAutoMovieMesh["skin"]>["strain"] =
-    tongue.skin!.strain;
-  let strainReads: number = 0;
-  tongue.skin = {
-    ...tongue.skin!,
-    get strain(): NonNullable<IAutoMovieMesh["skin"]>["strain"] {
-      ++strainReads;
-      return originalStrain;
-    },
-  };
-  const prebuilt: AutoMovieGeometryImplicitSkinning.IMeshContact =
-    AutoMovieGeometryImplicitSkinning.prepareMeshContact(
-      viewPreparedMesh(tongue),
-      base.restBones,
-      base.skeleton.helpers,
-    );
-  assert.ok(strainReads > 0);
-  // Reassign targets after prepareMeshContact, as cold consonant baking does.
-  const vertexCount: number =
-    readPreparedMeshBuffers(tongue)!.positions!.length / 3;
-  tongue.targets = [
-    ...(tongue.targets ?? []),
-    {
-      name: "cheekPuff",
-      positions: Array.from(
-        { length: 3 * vertexCount },
-        (_: unknown, k: number): number => (k % 3 === 1 ? 0.004 : 0),
-      ),
-      normals: null,
-    },
-  ];
-  compactHumanSkinTargets(tongue.targets);
-  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin(base, prebuilt);
-  const readsAfterRestore: number = strainReads;
-  const first: IAutoMovieHumanSkinInstance = skin.instantiate();
-  const second: IAutoMovieHumanSkinInstance = skin.instantiate();
-  try {
-    const neutral: Float64Array = first.partPositions("mouth.tongue").slice();
-    for (const weight of [1, 0, 0.5, 1]) {
-      assert.ok(first.patch({ expressionWeights: { cheekPuff: weight } }).success);
-      assert.ok(second.patch({ expressionWeights: { cheekPuff: 1 - weight } }).success);
-      const placedFirst: Float64Array = first.partPositions("mouth.tongue");
-      const placedSecond: Float64Array = second.partPositions("mouth.tongue");
-      for (let i: number = 1; i < placedFirst.length; i += 3) {
-        assert.ok(
-          Math.abs(placedFirst[i]! - neutral[i]! - 0.004 * weight) <= 1e-6,
-        );
-        assert.ok(
-          Math.abs(placedSecond[i]! - neutral[i]! - 0.004 * (1 - weight)) <= 1e-6,
-        );
-      }
-    }
-    assert.equal(strainReads, readsAfterRestore);
-    assert.ok(readPreparedMeshBuffers(tongue)?.positions instanceof Float32Array);
-    assert.equal(
-      typeof Object.getOwnPropertyDescriptor(tongue, "positions")?.get,
-      "function",
-    );
-  } finally {
-    first.dispose();
-    second.dispose();
-  }
-});
-
-test("work-count guard: repeated positions() queries at constant poseRevision reuse cached skin buffers and update on changed patch", (): void => {
+test("positions() is one buffer within a pose and returns with the pose", (): void => {
   const skin: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
   try {
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.4 }) }).success);
     const rev1: number = instance.poseRevision;
     const p1: Float64Array = instance.positions();
     const p2: Float64Array = instance.positions();
@@ -489,7 +324,7 @@ test("work-count guard: repeated positions() queries at constant poseRevision re
     const snap1: Float64Array = p1.slice();
 
     // Changing a pose input advances poseRevision and updates positions cleanly.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.9 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.9 }) }).success);
     assert.ok(instance.poseRevision > rev1);
     const p4: Float64Array = instance.positions();
     const p5: Float64Array = instance.positions();
@@ -500,57 +335,12 @@ test("work-count guard: repeated positions() queries at constant poseRevision re
     assert.ok(maxDiff > 1e-5, `expected jawOpen update, maxDiff=${maxDiff}`);
 
     // Reverting jawOpen back to 0.4 must restore snap1 to <= 1e-12 and re-cache.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    assert.ok(instance.patch({ values: stateHumanValues({ jawOpen: 0.4 }) }).success);
     const p6: Float64Array = instance.positions();
     const p7: Float64Array = instance.positions();
     assert.equal(p7, p6);
     for (let i: number = 0; i < p6.length; ++i)
       assert.ok(Math.abs(p6[i]! - snap1[i]!) <= 1e-12);
-  } finally {
-    instance.dispose();
-  }
-});
-
-test("closure-prepare guard: prepareHumanSelfContact.place() reads zero part-mesh fields after preparation", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
-  let mouthPartMeshReads: number = 0;
-  const wrappedMouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] =
-    base.mouthMeshes.map(
-      (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieHumanPreparedSkinMouthPart => {
-        const rawMesh: IAutoMovieMesh = part.mesh;
-        return {
-          name: part.name,
-          bone: part.bone,
-          material: part.material,
-          get mesh(): IAutoMovieMesh {
-            ++mouthPartMeshReads;
-            return rawMesh;
-          },
-        };
-      },
-    );
-  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
-    ...base,
-    mouthMeshes: wrappedMouthMeshes,
-  });
-  const contact: IHumanSelfContact = prepareHumanSelfContact(skin);
-  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
-  const readsAfterPrepare: number = mouthPartMeshReads;
-  assert.ok(readsAfterPrepare > 0);
-  try {
-    // First place() lazily binds each mouth part once on the new instance.
-    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0 } }).success);
-    assert.ok(contact.place(instance).length > 0);
-    const readsAfterFirstPlace: number = mouthPartMeshReads;
-    for (let k: number = 1; k <= 5; ++k) {
-      assert.ok(
-        instance.patch({ expressionWeights: { jawOpen: k * 0.2 } }).success,
-      );
-      const placed: Float64Array = contact.place(instance);
-      assert.ok(placed.length > 0);
-    }
-    // Repeated `place(instance)` calls must use precomputed partNames/partLengths with zero part.mesh reads.
-    assert.equal(mouthPartMeshReads, readsAfterFirstPlace);
   } finally {
     instance.dispose();
   }

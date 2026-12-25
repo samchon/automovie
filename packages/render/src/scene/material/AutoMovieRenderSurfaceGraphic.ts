@@ -40,8 +40,9 @@ export namespace AutoMovieRenderSurfaceGraphic {
    * returned `apply` to select the key at a shot-local second. Each placed prop
    * keeps its own key state.
    *
-   * Listed fonts decode before graphics are built. Text with no font uses the
-   * system UI font. Images carried by the model decode from their PNG bytes.
+   * Listed fonts decode before graphics are built. The browser holds those of a
+   * text whose letters it has to shape until the shot retires. Text with no font
+   * uses the system UI font. Images carried by the model decode from their PNG bytes.
    * Other images use the supplied loader. Textures use sRGB and start with the
    * image's top row at the face's top.
    *

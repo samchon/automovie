@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeatbeltTongue } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -9,27 +9,32 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovieMotionVehicleCabin";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
+import { jointKept } from "./jointKept";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
+import { hungLine } from "./hungLine";
 import { inCar } from "./inCar";
 import { inHand } from "./inHand";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { goesOn } from "./goesOn";
 import { propAct } from "./propAct";
 
 /**
@@ -38,56 +43,83 @@ import { propAct } from "./propAct";
  *
  * All degrees, metres of travel and seconds are chosen.
  *
- * @todo The webbing of the belt waits for a cord whose length a spool gives out. It then runs from
- *   the guide through the slot of the tongue to the lower anchor, and draws the tongue back.
+ * The webbing of the belt is a tight line from the lower anchor through the slot of the tongue to the guide. Its places over the
+ * lap, the breast and the shoulder are stated.
  */
 export function cabinCases(): readonly IStagedCase[] {
   return [...belts(), ...starts(), honk(), signal(), ...parkingBrakes(), handOverHand(), reverse()];
 }
 
+const [LOW, GUIDE, HANGS, BUCKLE] = [onPart("car", "driverSeatbeltLowerAnchor"), onPart("car", "driverSeatbeltAnchor"), onPart("car", "driverSeatbeltTongue"), onPart("car", "driverSeatbeltBuckle")];
+/** A share of the way from one frame to another one. */
+const between = (from: IAutoMovieFrameReference, to: IAutoMovieFrameReference, share: number): IAutoMovieFrameReference => ({ type: "between", members: [{ frame: from, weight: 1 - share }, { frame: to, weight: share }] });
+const over = (part: string): IAutoMovieFrameReference => shifted(onPart("a", part), { y: 0.01 });
+
+/** Where the webbing runs over the driver, and where the same places of it are while the tongue hangs. */
+const PLACES = {
+  lap: { hangs: between(LOW, HANGS, 0.5), latched: over("abdomen") }, breast: { hangs: between(HANGS, GUIDE, 1 / 3), latched: over("sternum") }, shoulder: { hangs: between(HANGS, GUIDE, 2 / 3), latched: over("leftShoulderTop") },
+} as const;
+type ILaid = keyof (typeof PLACES)["lap"];
+
+function webbing(): IPlacedModel {
+  return hungLine({ id: "webbing", matter: "seatWebbing", begins: "low", stretches: ["lap", "slot", "breast", "shoulder", "guide"].map((to) => ({ to })) });
+}
+
+/** It is fast at the lower anchor and at the guide and goes with the slot, while the act `puts` lays it over the driver or takes it off. */
+function runs(from: ILaid, to: ILaid): readonly IAutoMovieStagingGroup[] {
+  const stays = (site: string, place: IAutoMovieFrameReference): IAutoMovieStagingGroup => propAct.joins(`webbing has its ${site}`, STAGE_START, { a: onPart("webbing", site), b: place, hold: propAct.ANYHOW }, null);
+  return [
+    stays("low", LOW), stays("slot", onPart("tongue", "slot")), stays("guide", GUIDE),
+    ...Object.entries(PLACES).flatMap(([site, places]) => [
+      propAct.joins(`webbing lies at the ${site}`, STAGE_START, { a: onPart("webbing", site), b: places[from], hold: propAct.ANYHOW }, at("takes/end")),
+      AutoMovieMotionContact.hold({ id: `webbing comes to the ${site}`, location: here(), from: at("takes/end"), a: onPart("webbing", site), b: places[to], hold: propAct.ANYHOW, lead: 0, arrives: at("puts/contact"), lasts: null, stance: UNSTATED }),
+    ]),
+  ];
+}
+
 /** The tongue goes from the guide across the chest into the buckle, and back. */
 function belts(): readonly IStagedCase[] {
-  const [guide, buckle] = [onPart("car", "driverSeatbeltTongue"), onPart("car", "driverSeatbeltBuckle")];
+  const [guide, buckle] = [HANGS, BUCKLE];
   const [slot, tip] = [onPart("tongue", "slot"), onPart("tongue", "tip")];
   // The frames of the tongue agree with those of the guide and of the buckle, so nothing is turned.
   const held = (id: string, a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference): IAutoMovieStagingGroup =>
     AutoMovieMotionContact.hold({ id, location: here(), from: STAGE_START, a, b, lead: 1, lasts, stance: UNSTATED });
   const across: AutoMovieMotionReach.IThrough.IPlace = { end: tip, target: shifted(onPart("a", "sternum"), { y: 0.12 }), arrives: 0.8, stance: UNSTATED };
   const takes = (arrives: number, fingers: gripOf.IHand["fingers"]): IAutoMovieStagingGroup => {
-    const { a, b, ...join } = gripOf({ on: onPart("tongue", "grip"), fingers });
     return AutoMovieMotionHandling.takeFromCarrier({
-      id: "takes", location: here(), from: inCar.BEGIN, grip: { ...join, a: b, b: a }, arrives, loads: 0.1, holds: at("puts/leaves"), stance: UNSTATED,
+      id: "takes", location: here(), from: BEGIN, grip: propAct.worked(gripOf({ on: onPart("tongue", "grip"), fingers })), arrives, loads: 0.1, holds: at("puts/leaves"), stance: UNSTATED,
       closes: graspOf({ on: "tongue", digits: ["Thumb", "Index", "Middle"], open: "pinched" }),
     });
   };
   const puts = (place: AutoMovieMotionHandling.IRest, arrives: number): IAutoMovieStagingGroup => AutoMovieMotionHandling.putDownAperture({
     id: "puts", location: here(), from: at("takes/end"), grip: null, place, through: [across], arrives, releases: 0.25, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
   });
-  const passes = promised("the tongue passes before the breastbone", here(), at("puts/way/passes/arrival0"), { type: "distance", from: onPart("a", "sternum"), to: tip, along: AXES.ahead }, { least: 0.03 });
+  const passes = seen.past(tip, "sternum", AXES.ahead, "puts/way/passes/arrival0", { least: 0.03 });
+  const belted = (shown: IStagedCase, from: ILaid, to: ILaid): IStagedCase => goesOn(shown.name, shown, { seconds: 0, things: () => [webbing()], does: () => runs(from, to) });
   return [
-    inCar("cabin-belt-fasten", {
-      seconds: 4.2, bears: BOTH, things: () => [tongue()],
+    belted(inCar("cabin-belt-fasten", {
+      seconds: 4.2, bears: SIDES, things: () => [tongue()],
       does: () => [held("tongue hangs", guide, slot, at("takes/end")), takes(0.8, AXES.back), puts({ a: buckle, b: tip, clear: 0.05 }, 0.75), passes],
-    }),
-    inCar("cabin-belt-unfasten", {
-      seconds: 4.6, bears: BOTH, things: () => [tongue()],
+    }), "hangs", "latched"),
+    belted(inCar("cabin-belt-unfasten", {
+      seconds: 4.6, bears: SIDES, things: () => [tongue()],
       does: () => [
         held("tongue is latched", buckle, tip, at("releases/value0")), takes(0.6, AXES.back),
-        propAct.shapes("thumb is out", inCar.BEGIN, "left", FINGERS.thumbUp, 0.4, 1.2),
+        propAct.shapes("thumb is out", BEGIN, "left", FINGERS.thumbUp, 0.4, 1.2),
         propAct.drives({
-          id: "releases", from: inCar.BEGIN, joint: ["car", "driverSeatbeltRelease"], arrives: 0.75, values: [[0.002, 0.1], [0.002, 0.25], [0, 0.1]], lasts: 0,
+          id: "releases", from: BEGIN, joint: ["car", "driverSeatbeltRelease"], arrives: 0.75, values: [[0.002, 0.1], [0.002, 0.25], [0, 0.1]], lasts: 0,
           join: { a: worked("driverSeatbeltRelease"), b: facing(onPart("a", "leftThumbPad")), hold: propAct.nearly(40) },
         }),
         propAct.home(at("releases/end"), "left"), puts({ a: guide, b: slot, clear: 0.03 }, 0.8), passes,
       ],
-    }),
+    }), "latched", "hangs"),
   ];
 }
 
 /** The right foot holds the brake while the key goes over the run to the starter and springs back, or while a button is held. */
 function starts(): readonly IStagedCase[] {
   const brakes = propAct.drives({
-    id: "brakes", from: inCar.BEGIN, joint: ["car", "brakePedal"], arrives: 0.4, values: [[0.03, 0.25]], lasts: at("starts/end", 0.3),
+    id: "brakes", from: BEGIN, joint: ["car", "brakePedal"], arrives: 0.4, values: [[0.03, 0.25]], lasts: at("starts/end", 0.3),
     join: { a: worked("brakePedal"), b: facing(onPart("a", "rightToePads")), hold: propAct.nearly(30) },
   });
   const after: IAutoMovieInstantReference = at("brakes/value0");
@@ -112,9 +144,9 @@ function starts(): readonly IStagedCase[] {
 /** The thumb pushes the pad in the middle of the wheel, which comes back with it. */
 function honk(): IStagedCase {
   return inCar("cabin-honk", {
-    seconds: 2.2, bears: BOTH, does: () => [
-      ...wheelHeld("left"), propAct.shapes("thumb is out", inCar.BEGIN, "right", FINGERS.thumbUp, 0.3, null),
-      pressed("honks", inCar.BEGIN, "hornPad", "rightThumbPad", 0.6, [[0.004, 0.08], [0.004, 0.12], [0, 0.08]]), propAct.home(at("honks/end")),
+    seconds: 2.2, bears: SIDES, does: () => [
+      ...wheelHeld("left"), propAct.shapes("thumb is out", BEGIN, "right", FINGERS.thumbUp, 0.3, null),
+      pressed("honks", BEGIN, "hornPad", "rightThumbPad", 0.6, [[0.004, 0.08], [0.004, 0.12], [0, 0.08]]), propAct.home(at("honks/end")),
     ],
   });
 }
@@ -122,10 +154,10 @@ function honk(): IStagedCase {
 /** The left hand lifts the stalk until it stays. */
 function signal(): IStagedCase {
   return inCar("cabin-signal-up", {
-    seconds: 2.4, bears: BOTH, does: () => [
-      ...wheelHeld("right"), propAct.shapes("pinches", inCar.BEGIN, "left", FINGERS.pinched, 0.4, null),
-      propAct.drives({ id: "signals", from: inCar.BEGIN, joint: ["car", "turnSignalStalk"], arrives: 0.6, values: [[-8, 0.2]], lasts: 0.1, join: pinched("left", onPart("car", "turnSignalGrip")) }),
-      inCar.stays("turnSignalStalk", -8, at("signals/end")), propAct.home(at("signals/end"), "left"),
+    seconds: 2.4, bears: SIDES, does: () => [
+      ...wheelHeld("right"), propAct.shapes("pinches", BEGIN, "left", FINGERS.pinched, 0.4, null),
+      propAct.drives({ id: "signals", from: BEGIN, joint: ["car", "turnSignalStalk"], arrives: 0.6, values: [[-8, 0.2]], lasts: 0.1, join: pinched("left", onPart("car", "turnSignalGrip")) }),
+      jointKept("car", "turnSignalStalk", -8, { from: at("signals/end") }), propAct.home(at("signals/end"), "left"),
     ],
   });
 }
@@ -133,13 +165,13 @@ function signal(): IStagedCase {
 /** The lever comes up under the hand and stays, and goes down again. */
 function parkingBrakes(): readonly IStagedCase[] {
   const pulled = (name: string, [from, to]: readonly [number, number]): IStagedCase => inCar(`cabin-parking-brake-${name}`, {
-    seconds: 2.9, bears: BOTH, car: [{ of: "parkingBrake", value: from }], does: () => [
-      ...wheelHeld("left"), inCar.waits("parkingBrake", from, at("pulls/contact")),
+    seconds: 2.9, bears: SIDES, car: [{ of: "parkingBrake", value: from }], does: () => [
+      ...wheelHeld("left"), jointKept("car", "parkingBrake", from, { until: at("pulls/contact") }),
       propAct.drives({
-        id: "pulls", from: inCar.BEGIN, joint: ["car", "parkingBrake"], arrives: 0.6, values: [[to, 0.5]], lasts: 0.15,
+        id: "pulls", from: BEGIN, joint: ["car", "parkingBrake"], arrives: 0.6, values: [[to, 0.5]], lasts: 0.15,
         join: barGrip.join("right", { on: onPart("car", "parkingBrakeGrip"), radius: 0.016, hold: "firm" }),
       }),
-      inCar.stays("parkingBrake", to, at("pulls/end")), propAct.home(at("pulls/end")),
+      jointKept("car", "parkingBrake", to, { from: at("pulls/end") }), propAct.home(at("pulls/end")),
     ],
   });
   return [pulled("on", [0, 25]), pulled("off", [25, 0])];
@@ -147,12 +179,12 @@ function parkingBrakes(): readonly IStagedCase[] {
 
 /** Two thirds of a turn to the left. Each hand lets go below and takes the rim again above, and the foot brakes meanwhile. */
 function handOverHand(): IStagedCase {
-  const rim = (side: AutoMovieHumanSide, on: IAutoMovieFrameReference, turn: number, span: Parameters<typeof barGrip.touch>[2]) => barGrip.touch(side, { on, radius: RIM, turn }, span);
+  const rim = (side: AutoMovieBodySide, on: IAutoMovieFrameReference, turn: number, span: Parameters<typeof barGrip.touch>[2]) => barGrip.touch(side, { on, radius: RIM, turn }, span);
   return inCar("cabin-steer-hand-over-hand", {
     seconds: 4, does: () => [
-      propAct.shapes("left closes", inCar.BEGIN, "left", FINGERS.gripped, 0.7, null), propAct.shapes("right closes", inCar.BEGIN, "right", FINGERS.gripped, 0.7, null),
+      propAct.shapes("left closes", BEGIN, "left", FINGERS.gripped, 0.7, null), propAct.shapes("right closes", BEGIN, "right", FINGERS.gripped, 0.7, null),
       AutoMovieMotionVehicleCabin.operate({
-        id: "steers", location: here(), from: inCar.BEGIN, bearings: [], returns: [],
+        id: "steers", location: here(), from: BEGIN, bearings: [], returns: [],
         goes: {
           balanced: [], beats: [beat("held", 0.6), beat("crossed", 0.8), beat("caught", 0.4), beat("pulled", 0.5), beat("round", 0.5)],
           contacts: [
@@ -178,10 +210,10 @@ function reverse(): IStagedCase {
   const back = { "spine.twist": -20, "chest.twist": -25, "neck.twist": -35 } as const;
   const ahead = { "spine.twist": 0, "chest.twist": 0, "neck.twist": 0 } as const;
   return inCar("cabin-reverse", {
-    seconds: 5.4, bears: BOTH, does: () => [
-      playRows("looks back", 0.3, [[0, ahead], [1, back], [3, back], [1, ahead]]), propAct.shapes("left closes", inCar.BEGIN, "left", FINGERS.gripped, 0.8, null),
+    seconds: 5.4, bears: SIDES, does: () => [
+      playRows("looks back", 0.3, [[0, ahead], [1, back], [3, back], [1, ahead]]), propAct.shapes("left closes", BEGIN, "left", FINGERS.gripped, 0.8, null),
       AutoMovieMotionVehicleCabin.operate({
-        id: "backs", location: here(), from: inCar.BEGIN, bearings: [], returns: [goesHome({ arrives: 0.8 })],
+        id: "backs", location: here(), from: BEGIN, bearings: [], returns: [goesHome({ arrives: 0.8 })],
         goes: {
           balanced: [], beats: [beat("backing", 1), beat("turned", 1.6), beat("straight", 1.4)],
           contacts: [
@@ -198,11 +230,11 @@ function reverse(): IStagedCase {
 }
 
 /** A hand closes on its side of the wheel and stays there. */
-function wheelHeld(side: AutoMovieHumanSide): readonly IAutoMovieStagingGroup[] {
+function wheelHeld(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
   return [
-    propAct.shapes(`${side} closes`, inCar.BEGIN, side, FINGERS.gripped, 0.6, null),
+    propAct.shapes(`${side} closes`, BEGIN, side, FINGERS.gripped, 0.6, null),
     AutoMovieMotionContact.hold({
-      ...barGrip.join(side, { on: onPart("car", `${side}SteeringGrip`), radius: RIM, turn: side === "left" ? 180 : 0 }), id: `${side} hand holds the wheel`, location: here(), from: inCar.BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED,
+      ...barGrip.join(side, { on: onPart("car", `${side}SteeringGrip`), radius: RIM, turn: side === "left" ? 180 : 0 }), id: `${side} hand holds the wheel`, location: here(), from: BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED,
     }),
   ];
 }
@@ -213,15 +245,13 @@ function onRim(degrees: number): IAutoMovieFrameReference {
 }
 
 /** The pads round something that sticks out toward the driver, with the back of the hand up. */
-function pinched(side: AutoMovieHumanSide, on: IAutoMovieFrameReference): IAutoMovieMotionJoin {
-  const { a, b, ...join } = gripOf({ side, on, out: AXES.ahead, fingers: AXES.down });
-  return { ...join, a: b, b: a };
+function pinched(side: AutoMovieBodySide, on: IAutoMovieFrameReference): IAutoMovieMotionJoin {
+  return propAct.worked(gripOf({ side, on, out: AXES.ahead, fingers: AXES.down }));
 }
 
 function pressed(id: string, from: IAutoMovieInstantReference, button: string, end: string, arrives: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
   return propAct.drives({ id, from, joint: ["car", button], arrives, values, lasts: 0, join: { a: worked(button), b: facing(onPart("a", end)), hold: propAct.nearly(40) } });
 }
-
 
 /** The place on a control, whose own name is that of the part that moves. */
 function worked(control: string): IAutoMovieFrameReference {
@@ -230,9 +260,8 @@ function worked(control: string): IAutoMovieFrameReference {
 
 /** The tongue of the belt. What holds it places it. */
 function tongue(): IPlacedModel {
-  return inHand.placed(placeModel({ declaration: AutoMovieArchetypeSeatbeltTongue.create({ location: here(), id: "tongue", ...AutoMovieArchetypeSeatbeltTongue.REFERENCE }, 1), at: { x: 0, y: 0, z: 0 } }));
+  return inHand.loose(AutoMovieArchetypeSeatbeltTongue.create({ location: here(), id: "tongue", ...AutoMovieArchetypeSeatbeltTongue.REFERENCE }, 1));
 }
 
-const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
 /** Metres from the middle line of the rim to its surface. */
 const RIM: number = 0.015;

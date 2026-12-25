@@ -44,8 +44,8 @@ function late(): IAutoMovieStagedMotion {
   return existsFrom(postMotion(ORIGIN, ORIGIN), 2);
 }
 
-test("a fact of a staging is measured at any joint and any place of any body", (): void => {
-  const flag = { kind: "feature", frame: { type: "site", performer: "post", path: ["flag"] } };
+test("a fact of a staging is measured at any coordinate and any place of any body", (): void => {
+  const flag = { kind: "feature", frame: { type: "body", body: "post", frame: "flag" } };
   const events: readonly unknown[] = [{ id: "e", predicates: [{ kind: "position", subject: flag }] }];
   const environment: IAutoMovieFilmView["environment"] = { placements: [{ id: "rock", frame: {
     position: { x: 3, y: 4, z: 0 }, rotation: { ...ORIGIN, w: 1 } } }] } as unknown as IAutoMovieFilmView["environment"];
@@ -54,17 +54,22 @@ test("a fact of a staging is measured at any joint and any place of any body", (
     return eventFact(stagedFacts(staged, staged.read(1), environment), { operator: "==", value: 0, tolerance: 0, ...fact } as unknown as IAutoMovieShotPredicate);
   }
   const post: IAutoMovieStagedMotion = postMotion(ORIGIN, ORIGIN);
-  const turn = { kind: "joint-angle", actor: "post", bone: "arm", axis: "turn", value: 30 };
+  const turn = { kind: "coordinate", body: "post", of: "arm", axis: "turn", value: 30 };
   assert.deepEqual(measure(post, turn), { holds: true, value: 30, reason: "" });
-  assert.equal(measure(post, { ...turn, value: 31 }).holds, false);
+  assert.equal(measure(post, { ...turn, axis: undefined }).value, 30);
+  assert.match(measure(post, { ...turn, value: 31 }).reason, /30 deg/u);
+  // A channel moves no link and is a coordinate all the same.
+  const lamp: IAutoMovieResolvedRig = rigged(post, { channels: [{ id: "glow", unit: "share", range: null, rest: 0 }] });
+  const lit: IAutoMovieStagedMotion = changed(post, { rig: lamp, coordinates: Int32Array.of(-1, -1), still: Float64Array.of(30, 0.25) });
+  assert.equal(measure(lit, { kind: "coordinate", body: "post", of: "glow", value: 0.25 }).value, 0.25);
   // The arm of one metre stands at 30 degrees about the up axis, and the rock is 5 m away.
   const depth: IEventMeasure = measure(post, { kind: "position", subject: flag, axis: "z", value: -0.5, tolerance: 1e-12 });
   assert.ok(depth.holds, depth.reason);
   assert.equal(measure(post, { kind: "distance", from: { kind: "node", id: "post" }, to: { kind: "node", id: "rock" }, value: 5 }).value, 5);
   for (const [motion, fact, reason] of [
-    [post, { ...turn, axis: "lift" }, /It has turn/u],
-    [post, { ...turn, bone: "leg" }, /no axis/u],
-    [post, { ...turn, actor: "cart" }, /no body/u],
+    [post, { ...turn, axis: "lift" }, /axes of "arm" are turn/u],
+    [post, { ...turn, of: "leg" }, /no coordinate/u],
+    [post, { ...turn, body: "cart" }, /no body/u],
     [post, { kind: "position", subject: { kind: "node", id: "cart" }, axis: "x" }, /neither/u],
     [late(), turn, /does not exist at 1 s/u],
     [late(), { kind: "position", subject: flag, axis: "x" }, /does not exist at 1 s/u],
@@ -94,7 +99,6 @@ test("a limb that jumps over a cut is found although the root stays", (): void =
     [compare(changed(raised, { rig: { ...rig, digest: "another" } }), "rotation", 9), /another rig/u],
     [compare(late(), "rotation", 9), /does not exist at 1 s after/u],
     [compare(changed(raised, { id: "pole" }), "rotation", 9), /no body of the staging after/u],
-    [compare(raised, "scale", 9), /has a scale/u],
     [compare(raised, "weights", 9), /no channel/u],
   ] as const) {
     assert.ok(typeof answer === "string");
@@ -133,7 +137,7 @@ function knock(): IAutoMovieStagedMotion {
   return {
     ...pair,
     relations: [{ statement: { path: ["knock"], passes: [] }, interval: { start: 1.8, end: 4 }, a: side(0, 0.2), b: side(1, -0.2),
-      lead: -1, point: -1, force: -1, moment: -1 }],
+      lead: -1 }],
     events: [{ kind: "begin", second: 1.8, statement: { path: ["knock"], passes: [] }, bodies: Int32Array.of(0, 1), relation: 0,
       normal: null, point: null, impulse: null, speed: null }],
   };
@@ -157,7 +161,9 @@ test("a declared contact sounds when and where the bodies meet, as fast as they 
   assert.ok(hit.success && hit.value);
   assert.equal(hit.value.filmSecond, 1.8);
   assert.ok(Math.abs(hit.value.contact!.impactSpeed - 2) < 1e-9);
-  assert.deepEqual(hit.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
+  // The ball of 0.2 m gives the size of a body without a model, and nothing tells how the wall sounds.
+  assert.deepEqual(hit.value.contact!.participants, [{ subject: "post", material: "metal", edges: [0.4, 0.4, 0.4] }]);
+  assert.deepEqual(hit.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "wall"]]);
   assert.ok(Math.abs(hit.value.distanceMeters - 3) < 1e-9);
   const early: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "wall"], window: { from: 0, to: 0.5 } });
   assert.ok(!early.success && early.errors[0]!.reason.includes("1.8 s"));
@@ -196,15 +202,20 @@ test("a touch sounds although no shot declares it, once for its bodies and never
   assert.ok(met.success && met.value);
   assert.deepEqual([met.value.kind, met.value.filmSecond, met.value.sound], ["contact", 1.8, undefined]);
   assert.ok(Math.abs(met.value.contact!.impactSpeed - 2) < 1e-9);
-  assert.deepEqual(met.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
+  assert.deepEqual(met.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"]]);
+  // A model gives the sound where the matter does not, and its own size: a small boot, a large one and a hoof of the same knock differ.
+  const steps = ([[0.2, 0.08, 0.1], [0.3, 0.11, 0.12], [0.14, 0.13, 0.08]] as const).map((edges) => stagedOccurrence(
+    { ...reader, contacts: new Map([["wall", { material: "wood", edges }]]) },
+    { id: "knock@begin", filmSecond: 1.8, staged: touch } as unknown as IAutoMovieCompilerFilm.IEvent, "events.knock").value?.contact?.participants[1]);
+  assert.deepEqual(steps.map((one) => [one?.material, one?.edges?.[0]]), [["wood", 0.2], ["wood", 0.3], ["wood", 0.14]]);
   // A loose body that falls onto one other needs no relation, because its impact states place and speed.
   const fallen: ReturnType<typeof stagedOccurrence> = sound({ kind: "impact", relation: -1, point: { x: -0.2, y: 0, z: 0 }, speed: 3 });
   assert.equal(fallen.value?.contact?.impactSpeed, 3);
   assert.deepEqual(sound({ kind: "impact", relation: -1, point: ORIGIN, speed: 0 }), { success: true, value: null });
   const [relation] = motion.relations as readonly [IAutoMovieStagedMotion["relations"][number]];
-  // The speed of a side that is a loose point is unknown, so the touch is silent and says so.
-  const loose: ReturnType<typeof stagedOccurrence> = sound({ point: ORIGIN }, [{ ...relation,
-    a: { type: "loose", body: 0, site: 0, transform: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } } } }]);
-  assert.ok(loose.success && loose.value === null);
-  assert.deepEqual(loose.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "knock"]]);
+  // A centre of mass is no matter that can be struck, so the touch is silent and says so.
+  const mass: ReturnType<typeof stagedOccurrence> = sound({ point: ORIGIN }, [{ ...relation, a: { type: "derived",
+    rule: { type: "mass", bodies: ["post"] }, of: [], bodies: Int32Array.of(0), statements: new Int32Array(), moment: -1 } }]);
+  assert.ok(mass.success && mass.value === null);
+  assert.deepEqual(mass.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "knock"]]);
 });

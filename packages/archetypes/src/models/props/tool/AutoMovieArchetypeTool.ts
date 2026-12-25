@@ -6,9 +6,9 @@ import type {
 import { HAND_TOOL_DRAW_BANDS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_GRIP } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 import { HAND_TOOL_DRAW_KINDS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_KINDS";
-import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { HAND_TOOL_DRAW_MODELS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
+import { HAND_TOOL_SHARES } from "../../../internal/hand-tool-geometry/HAND_TOOL_SHARES";
 import type { HandToolDrawAffordance } from "../../../internal/hand-tool-geometry/HandToolDrawAffordance";
 import type { HandToolDrawBands } from "../../../internal/hand-tool-geometry/HandToolDrawBands";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
@@ -27,7 +27,7 @@ import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 
-/** Constructs the tool archetype from its recipe. */
+/** Declares any tool by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeTool {
   /**
    * Read a saved tool recipe and call the producer for its kind.
@@ -63,10 +63,10 @@ export namespace AutoMovieArchetypeTool {
   export const KINDS: readonly Kind[] = HAND_TOOL_DRAW_KINDS;
 
   /**
-   * Authored thickness of a table knife's back as a share of its blade's width,
+   * Estimated thickness of a table knife's back as a share of its blade's width,
    * where the recipe states no `bladeThickness`.
    */
-  export const KNIFE_THICKNESS: number = HAND_TOOL_DRAW_KNIFE_THICKNESS;
+  export const KNIFE_THICKNESS: number = HAND_TOOL_SHARES.knife.bladeThickness;
 
   /**
    * The longest run a hand grips where the recipe states no `gripLength`,
@@ -126,4 +126,7 @@ export namespace AutoMovieArchetypeTool {
     knife: AutoMovieArchetypeTableKnife.create,
     primingWire: AutoMovieArchetypeStagePrimingWire.create,
   } as const satisfies Readonly<Record<Kind, unknown>>;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -13,7 +13,10 @@ import type { IWorkspacePackage } from "./IWorkspacePackage";
  * @param root The folder of the package whose dependencies are followed.
  * @param tools Whether the packages that tests and tools need are followed too.
  */
-export function workspacePackages(root: string, tools: boolean = true): IWorkspacePackage[] {
+export function workspacePackages(
+  root: string,
+  tools: boolean = true,
+): IWorkspacePackage[] {
   const found: Map<string, IWorkspacePackage> = new Map();
   function visit(folder: string): void {
     if (found.has(folder)) return;

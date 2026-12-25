@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { playFirstLeg } from "../test/playFirstLeg";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -34,7 +33,7 @@ function blow(law: IAutoMovieStagingMeetingLaw): { readonly motion: IAutoMovieSt
     ],
     statements: [
       momentAt("begin", 0),
-      { type: "meeting", id: "meets", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), a: { bodies: ["hand"] }, b: { bodies: ["block"] }, law },
+      { type: "meeting", id: "meets", during: spanOf(atMoment("begin")), a: { bodies: ["hand"] }, b: { bodies: ["block"] }, law },
     ],
   });
   const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });

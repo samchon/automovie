@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createShoppingTrolleyArchetype } from "../../../internal/wheeled-carriages/createShoppingTrolleyArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -62,6 +63,6 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /** The model's id, its free dimensions and which castors. */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
+    "location" | "id" | "colors" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
   >;
 }

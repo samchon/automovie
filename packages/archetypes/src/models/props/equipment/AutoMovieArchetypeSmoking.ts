@@ -19,7 +19,7 @@ import { createSmokingArchetype } from "../../../internal/handheld-accessories/c
 import { AutoMovieArchetypeLighter } from "../household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
 
-/** Public operations for Auto Movie Archetype Smoking. */
+/** Declares any smoking prop by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeSmoking {
   /**
    * Read a saved smoking prop recipe and call the producer for its kind.
@@ -83,7 +83,9 @@ export namespace AutoMovieArchetypeSmoking {
 
   /** The original models for the saved smoking prop recipe. */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<ISmokingPropDrawKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<ISmokingPropDrawKindModels[K], "specimen">, Figures>
+    >;
   }> = SMOKING_PROP_DRAW_MODELS;
 
   /** The original bands for the saved smoking prop recipe. */
@@ -96,4 +98,7 @@ export namespace AutoMovieArchetypeSmoking {
     cigarette: AutoMovieArchetypeCigarette.create,
     lighter: AutoMovieArchetypeLighter.create,
   } as const satisfies Readonly<Record<Kind, unknown>>;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

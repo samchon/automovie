@@ -1,6 +1,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { BaseSequencer, type TestSequencerConstructor, type TestSpecification } from "vitest/node";
+import {
+  BaseSequencer,
+  type TestSequencerConstructor,
+  type TestSpecification,
+} from "vitest/node";
 
 import type { IUnitRow } from "./IUnitRow";
 import { appendJsonLine } from "./appendJsonLine.ts";
@@ -15,7 +19,9 @@ import { relativeFile } from "./relativeFile.ts";
  */
 export function createCaseSequencer(folder: string): TestSequencerConstructor {
   return class extends BaseSequencer {
-    override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    override async sort(
+      files: TestSpecification[],
+    ): Promise<TestSpecification[]> {
       const sorted: TestSpecification[] = await super.sort(files);
       const ledger: string = path.join(folder, "units.jsonl");
       function name({ project, moduleId }: TestSpecification): string {
@@ -33,7 +39,9 @@ export function createCaseSequencer(folder: string): TestSequencerConstructor {
           .filter(({ id, state }: IUnitRow): boolean => id === undefined && state !== "not run")
           .map(({ file }: IUnitRow): string => file),
       );
-      return sorted.filter((file: TestSpecification): boolean => !ended.has(name(file)));
+      return sorted.filter(
+        (file: TestSpecification): boolean => !ended.has(name(file)),
+      );
     }
   };
 }

@@ -29,12 +29,19 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * A mark that cannot be used is left out and named.
  *
  * `compareSubject` does the same for any other subject.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function compareMarks(
   views: readonly IPhotoMarks[],
   measures: Pick<IAutoMovieHumanBodyAnatomy, AutoMovieRecoveryHumanPhotoField>,
   observedStature?: number,
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
-  return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { measures }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
-    (): string => "$input.observedStature");
+  return comparePhotoMarks(
+    HUMAN_PHOTO_SUBJECT,
+    views,
+    { measures },
+    readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
+    (): string => "$input.observedStature",
+  );
 }

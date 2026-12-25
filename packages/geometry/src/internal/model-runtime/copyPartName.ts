@@ -6,5 +6,10 @@ import type { modelCourse } from "./modelCourse";
 export function copyPartName(
   spec: IAutoMovieModelRepeat, course: ReturnType<typeof modelCourse>, name: string, index: number,
 ): string {
-  return name + (spec.separator ?? "-") + course.suffix(index) + (spec.tail ?? "");
+  return name +
+    (spec.separator ??
+    "-") +
+    course.suffix(index) +
+    (spec.tail ??
+    "");
 }

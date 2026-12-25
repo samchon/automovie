@@ -10,7 +10,10 @@ import type { AutoMovieArchetypeAppliance } from "../../models/architecture/inte
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { touching } from "../contact-surfaces/touching";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
+import { REFRIGERATOR_COLORS } from "./REFRIGERATOR_COLORS";
 import { drawAppliance } from "./drawAppliance";
+import { insulatedDensity } from "./insulatedDensity";
+import { ofDensity } from "./ofDensity";
 
 /** A bar's two ends and the way from each toward the bar's middle. */
 const ENDS = [
@@ -42,14 +45,14 @@ export function createRefrigeratorArchetype(
     door,
     glass,
     glassDensity,
+    handleDensity,
     handle,
-    bodyColor: white,
-    metalColor: metal,
-    shelfColor,
   } = {
     ...REFRIGERATOR_BUILD,
     ...params.build,
   };
+  const density = params.build?.density ?? insulatedDensity(wall);
+  const colors = { ...REFRIGERATOR_COLORS, ...params.colors };
   const { radius: bar, length: grip, reach, mount } = handle;
   const carcass = { operator: "-", left: depth, right: door + reach } as const;
   const shelf = { operator: "-", left: carcass, right: wall } as const;
@@ -60,7 +63,11 @@ export function createRefrigeratorArchetype(
   const fridge = { operator: "-", left: height, right: freezer } as const;
   const inner = { operator: "-", left: width, right: 2 * wall } as const;
   const clear = { operator: "-", left: inside, right: cold } as const;
-  const x = { operator: "-", left: bar, right: { operator: "/", left: width, right: 2 } } as const;
+  const x = {
+    operator: "-",
+    left: bar,
+    right: { operator: "/", left: width, right: 2 },
+  } as const;
   const z = { operator: "-", left: depth, right: bar } as const;
   const doors = [
     {
@@ -86,31 +93,31 @@ export function createRefrigeratorArchetype(
     id: params.id ?? "appliance",
     name: "fridge-freezer",
     draw: drawAppliance("refrigerator", params, seed),
-    parts: [
+    parts: ofDensity<AutoMovieArchetypeAppliance.Dimension>(density, [
       {
         id: "side-left",
         shape: { type: "box", width: wall, height, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "side-right",
         shape: { type: "box", width: wall, height, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "bottom",
         shape: { type: "box", width: inner, height: wall, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "divider",
         shape: { type: "box", width: inner, height: wall, depth: shelf },
-        color: white,
+        color: colors.body,
       },
       {
         id: "roof",
         shape: { type: "box", width: inner, height: wall, depth: carcass },
-        color: white,
+        color: colors.body,
       },
       {
         id: "back",
@@ -120,7 +127,7 @@ export function createRefrigeratorArchetype(
           height: { operator: "-", left: height, right: 2 * wall },
           depth: wall,
         },
-        color: white,
+        color: colors.body,
       },
       {
         id: "shelf",
@@ -130,18 +137,22 @@ export function createRefrigeratorArchetype(
           height: glass,
           depth: shelf,
         },
-        color: shelfColor,
+        color: colors.shelf,
         density: glassDensity,
       },
       ...doors.map(
-        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
+        (
+          leaf,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.id}-leaf`,
           shape: { type: "box", width, height: leaf.height, depth: door },
-          color: white,
+          color: colors.body,
         }),
       ),
       ...doors.map(
-        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
+        (
+          leaf,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.handle}-bar`,
           shape: {
             type: "strut",
@@ -149,7 +160,8 @@ export function createRefrigeratorArchetype(
             from: { part: null, offset: { x, y: leaf.low, z } },
             to: { part: null, offset: { x, y: leaf.high, z } },
           },
-          color: metal,
+          color: colors.metal,
+          density: handleDensity,
         }),
       ),
       ...doors.flatMap((leaf) =>
@@ -175,12 +187,13 @@ export function createRefrigeratorArchetype(
                   cast: { from: root, toward: { x: 0, y: 0, z: -1 } },
                 },
               },
-              color: metal,
+              color: colors.metal,
+              density: handleDensity,
             };
           },
         ),
       ),
-    ],
+    ]),
     connections: [
       {
         parent: { part: null },
@@ -215,7 +228,9 @@ export function createRefrigeratorArchetype(
         child: { part: "shelf", align: { y: "max", z: "min" } },
       },
       ...doors.map(
-        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
+        (
+          leaf,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
           parent: leaf.behind,
           child: { part: `${leaf.id}-leaf`, align: { y: "max", z: "min" } },
         }),
@@ -257,7 +272,7 @@ export function createRefrigeratorArchetype(
         sites: touching([
           {
             id: "shelf",
-            kind: "stack-top",
+            outline: "face",
             at: { part: "shelf", align: { y: "max" } },
           },
         ]),
@@ -269,14 +284,12 @@ export function createRefrigeratorArchetype(
           leaf,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance>, AutoMovieArchetypeAppliance.Dimension> => ({
           id: leaf.handle,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${leaf.handle}-bar`,
             axes: "model",
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
-          grip: "power",
         }),
       ),
     ]),

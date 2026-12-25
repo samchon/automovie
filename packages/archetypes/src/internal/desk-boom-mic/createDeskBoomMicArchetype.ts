@@ -12,6 +12,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { BOOM_MIC_BUILD } from "./BOOM_MIC_BUILD";
+import { BOOM_MIC_COLORS } from "./BOOM_MIC_COLORS";
 import { BOOM_MIC_UNITS } from "./BOOM_MIC_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskBoomMic.Dimension;
@@ -41,10 +42,12 @@ export function createDeskBoomMicArchetype(
   AutoMovieArchetypeDeskBoomMic.Affordance,
   Dimension
 > {
-  const { post, springs, ring, popArm, ...paint } = {
+  const { location, id, build, colors: chosen, ...fixed } = params;
+  const { post, springs, ring, popArm, jawBevel } = {
     ...BOOM_MIC_BUILD,
-    ...params.build,
+    ...build,
   };
+  const colors = { ...BOOM_MIC_COLORS, ...chosen };
   const clampWidth = quantity<Dimension>("clampWidth");
   const clampDepth = quantity<Dimension>("clampDepth");
   const jawThickness = quantity<Dimension>("jawThickness");
@@ -65,7 +68,7 @@ export function createDeskBoomMicArchetype(
 
   const armRadius = scaled(0.5, armDiameter);
   const springRadius = scaled(0.5, quantity<Dimension>("springDiameter"));
-  const bevel = scaled(0.15, jawThickness);
+  const bevel = scaled(jawBevel, jawThickness);
   const shoulder = {
     y: sum(jawThickness, postHeight),
     z: scaled(0.5, clampDepth),
@@ -78,14 +81,23 @@ export function createDeskBoomMicArchetype(
     y: difference(elbow.y, upperDrop),
     z: sum(elbow.z, upperReach),
   };
+  /** The lower arm's whole length. */
+  const lowerArm: IAutoMovieModelDeclaration.IBind<number, Dimension> = {
+    function: "sqrt",
+    of: {
+      operator: "+",
+      left: { operator: "*", left: lowerRise, right: lowerRise },
+      right: { operator: "*", left: lowerReach, right: lowerReach },
+    },
+  };
   const micY = difference(head.y, scaled(ring.radius, micDiameter));
   const micBack = difference(head.z, scaled(0.5, micLength));
   const popZ = sum(sum(head.z, scaled(0.5, micLength)), popGap);
   /**
    * A spring beside an arm, between two shares of the arm's own length.
    *
-   * @todo No joint has a spring. Once one has, these balance the arm; until then
-   *   they are drawn and the joints hold what the author poses.
+   * It is drawn alone: the joints stand where a staging poses them, as a balanced
+   * arm does.
    */
   const spring = (
     id: string,
@@ -107,7 +119,7 @@ export function createDeskBoomMicArchetype(
         from: beside(from),
         to: beside(to),
       },
-      color: paint.springColor,
+      color: colors.spring,
       drawn: true as const,
     };
   };
@@ -121,10 +133,10 @@ export function createDeskBoomMicArchetype(
   } as const;
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "deskBoomMic",
+    location,
+    id: id ?? "deskBoomMic",
     name: "desk boom microphone",
-    draw: authoredDraw<Dimension>("deskBoomMic", BOOM_MIC_UNITS, params, seed, [
+    draw: authoredDraw<Dimension>("deskBoomMic", BOOM_MIC_UNITS, fixed, seed, [
       {
         terms: { lowerRise: 1, upperDrop: -1 },
         minimum: 0,
@@ -135,24 +147,19 @@ export function createDeskBoomMicArchetype(
         minimum: 0,
         reason: "The post stands on the upper jaw.",
       },
-      {
-        terms: { lowerRise: springs.lower.from - 0.05, gripLength: -1 },
-        minimum: 0,
-        reason: "The hand's grip fits below the springs of the lower arm.",
-      },
     ]),
     parts: [
       bevelledBlock(
         "topJaw",
         { x: clampWidth, y: jawThickness, z: clampDepth },
         bevel,
-        paint.bodyColor,
+        colors.body,
       ),
       bevelledBlock(
         "bottomJaw",
         { x: clampWidth, y: jawThickness, z: clampDepth },
         bevel,
-        paint.bodyColor,
+        colors.body,
       ),
       bevelledBlock(
         "spine",
@@ -162,11 +169,11 @@ export function createDeskBoomMicArchetype(
           z: jawThickness,
         },
         bevel,
-        paint.bodyColor,
+        colors.body,
       ),
-      roundPart("post", scaled(post / 2, armDiameter), postHeight, paint.postColor),
-      rodPart("lowerArm", armRadius, shoulder, elbow, paint.bodyColor, true),
-      rodPart("upperArm", armRadius, elbow, head, paint.bodyColor, true),
+      roundPart("post", scaled(post / 2, armDiameter), postHeight, colors.post),
+      rodPart("lowerArm", armRadius, shoulder, elbow, colors.body, true),
+      rodPart("upperArm", armRadius, elbow, head, colors.body, true),
       ...SIDES.flatMap(({ side, x }) => [
         spring(`lowerSpring${side}`, "lowerArm", x, springs.lower),
         spring(`upperSpring${side}`, "upperArm", x, springs.upper),
@@ -178,7 +185,7 @@ export function createDeskBoomMicArchetype(
           radius: scaled(ring.radius, micDiameter),
           tube: scaled(ring.tube, micDiameter),
         },
-        color: paint.ringColor,
+        color: colors.ring,
       },
       ...CORDS.map(({ id, x, y }) =>
         rodPart<Dimension>(
@@ -194,7 +201,7 @@ export function createDeskBoomMicArchetype(
             y: sum(micY, scaled(ring.radius * y, micDiameter)),
             z: head.z,
           },
-          paint.cordColor,
+          colors.cord,
           false,
         ),
       ),
@@ -202,20 +209,20 @@ export function createDeskBoomMicArchetype(
         "microphone",
         scaled(0.5, micDiameter),
         micLength,
-        paint.microphoneColor,
+        colors.microphone,
       ),
       roundPart(
         "popFilter",
         scaled(0.5, popDiameter),
         quantity<Dimension>("popThickness"),
-        paint.popFilterColor,
+        colors.popFilter,
       ),
       rodPart(
         "popArm",
         scaled(popArm / 2, armDiameter),
         { y: head.y, z: head.z },
-        { y: sum(micY, scaled(0.48, popDiameter)), z: popZ },
-        paint.popArmColor,
+        { y: sum(micY, scaled(0.5, popDiameter)), z: popZ },
+        colors.popArm,
         false,
       ),
     ],
@@ -289,8 +296,6 @@ export function createDeskBoomMicArchetype(
     sites: touching([
       {
         id: "deskClamp",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "topJaw",
           align: { y: "min" },
@@ -301,28 +306,24 @@ export function createDeskBoomMicArchetype(
       },
       {
         id: "armGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lowerArm",
-          align: { y: { share: 0.28 } },
+          align: { y: { share: springs.lower.from / 2 } },
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
         rides: "lowerPitch",
-        grip: "power",
         aperture: armDiameter,
-        length: quantity<Dimension>("gripLength"),
+        // The arm is free up to its springs.
+        length: scaled(springs.lower.from, lowerArm),
       },
       {
         id: "micClip",
-        kind: "socket",
         at: { part: "shockRing", axes: "model", facing: forward },
         rides: "headTilt",
       },
       {
         id: "popFilterFace",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "popFilter",
           align: { y: "max" },

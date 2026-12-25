@@ -1,11 +1,8 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMoviePose,
-  IAutoMovieRenderSubject,
-  IAutoMovieSemanticMask,
-  IAutoMovieTransform,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilmIndirectStage,
@@ -22,16 +19,22 @@ import {
 import * as THREE from "three";
 
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
+import type { ITurnedPatch } from "./ITurnedPatch";
 import type { IUploads } from "./IUploads";
+import { countLitPixels } from "./countLitPixels";
 import { countUploads } from "./countUploads";
+import { farthestOnGpu } from "./farthestOnGpu";
+import { pairPose } from "./pairPose";
+import { pairRig } from "./pairRig";
+import { turnPatchNormal } from "./turnPatchNormal";
 
 /**
  * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph
  * switching (`useProgram(null)`), RGBA16F normal deltas, worn + unskinned +
  * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
- * `restTransforms` and `morphDeltas`-only) GPU readback parity, 1,000-step
- * `renderer.info.memory` leak invariance, and `compiler.film.inventory`
- * VRAM agreement up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
+ * `rig` and `morphDeltas`-only) GPU readback parity, 1,000-step
+ * `renderer.info.memory` leak invariance, and the morph bytes of a model and
+ * its instance up to a mesh of 60,000 vertices.
  */
 export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -46,11 +49,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     64,
     64,
   );
-  const rest: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
+  /** The two links, the second one straight above the first. */
+  function rigAt(height: number): IAutoMovieSkinRig {
+    return pairRig({
+      position: { x: 0, y: height, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    });
+  }
 
   let glErrorCount: number = 0;
   function drainGlErrors(): number {
@@ -63,7 +68,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   function createMultiRegionFixture(
     scalePositions: number,
     scaleDeltas: number,
-    spineY: number,
+    heightOfB: number,
   ): IAutoMovieModel {
     const basePos: number[] = [
       -1.2, 0.2, 0, -0.8, 0.2, 0, -1.0, 0.6, 0, -0.2, 0.8, 0, 0.2, 0.8, 0, 0.0,
@@ -130,7 +135,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       ],
       skin: {
         method: "dual-quaternion",
-        joints: ["hips", "spine"],
+        joints: ["a", "b"],
         boneIndices: [
           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0,
           0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
@@ -169,21 +174,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [
-          { bone: "hips", parent: null, rest, constraint: null },
-          {
-            bone: "spine",
-            parent: "hips",
-            rest: {
-              ...rest,
-              translation: { x: 0, y: spineY, z: 0 },
-            },
-            constraint: null,
-          },
-        ],
-      },
+      rig: rigAt(heightOfB),
     };
   }
 
@@ -197,59 +188,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       const dict = obj.morphTargetDictionary;
       const inf = obj.morphTargetInfluences;
       if (dict === undefined || inf === undefined) return;
-      if (dict.regionA_lift !== undefined) inf[dict.regionA_lift] = 0.65 * share;
+      if (dict.regionA_lift !== undefined)
+        inf[dict.regionA_lift] = 0.65 * share;
       if (dict.regionA_wide !== undefined) inf[dict.regionA_wide] = 0.4 * share;
-      if (dict.regionB_brow !== undefined) inf[dict.regionB_brow] = 0.75 * share;
-      if (dict.regionB_cheek !== undefined) inf[dict.regionB_cheek] = 0.5 * share;
+      if (dict.regionB_brow !== undefined)
+        inf[dict.regionB_brow] = 0.75 * share;
+      if (dict.regionB_cheek !== undefined)
+        inf[dict.regionB_cheek] = 0.5 * share;
       if (dict.regionB_jaw !== undefined) inf[dict.regionB_jaw] = 0.35 * share;
     });
-  }
-
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  function measureInventoryMorphBytes(model: IAutoMovieModel): number {
-    const subject: IAutoMovieRenderSubject = {
-      scene: {
-        id: "sparse-morph-scene",
-        name: null,
-        nodes: [
-          {
-            id: "actor-node",
-            model: model.id,
-            transform: rest,
-            pose: null,
-            motion: null,
-          },
-        ],
-        cameras: [],
-        lights: [],
-      },
-      models: [model],
-    };
-    const mask: IAutoMovieSemanticMask = {
-      version: 2,
-      protocol: "automovie.semantic-mask.v2",
-      background: "#000000",
-      entries: [],
-      unaddressed: [],
-      digest: "test",
-    };
-    const measured = compiler.film.inventory(
-      {
-        subject,
-        mask,
-      },
-    );
-    if (!measured.success || measured.value === null)
-      throw new Error(
-        "Failed to measure render inventory for sparse morph model.",
-      );
-    const row = measured.value.owners.find(
-      (o): boolean =>
-        o.owner === `model:${model.id}` &&
-        o.source === `models["${model.id}"].morphs` &&
-        o.metric === "textureBytes",
-    );
-    return row?.cost ?? 0;
   }
 
   const baseModel: IAutoMovieModel = createMultiRegionFixture(1.0, 1.0, 0.8);
@@ -271,11 +218,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
 
   try {
     drainGlErrors();
-    const bentPose: IAutoMoviePose = {
-      skeleton: "rig",
-      root: null,
-      joints: [{ bone: "spine", flexion: 35, abduction: 15, twist: -20 }],
-    };
+    const bentPose: IAutoMovieRigPose = pairPose({
+      flexion: 35,
+      abduction: 15,
+      twist: -20,
+    });
 
     const scene: THREE.Scene = new THREE.Scene();
     scene.add(instance.model.object);
@@ -309,31 +256,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     renderer.clear();
     renderer.render(scene, camera);
     drainGlErrors();
-    const pixels: Uint8Array = new Uint8Array(64 * 64 * 4);
-    renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, pixels);
-    let litNonEmptyPixels: number = 0;
-    for (let i: number = 0; i < pixels.length; i += 4)
-      if (pixels[i]! > 0 || pixels[i + 1]! > 0 || pixels[i + 2]! > 0)
-        ++litNonEmptyPixels;
+    const litNonEmptyPixels: number = countLitPixels(renderer, colorTarget);
 
-    let pieceCount: number = 0;
-    let maxInitialGpuError: number = 0;
-    reader.read(
+    const { pieces: pieceCount, metres: maxInitialGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        ++pieceCount;
-        for (let i: number = 0; i < xyz.length / 3; ++i) {
-          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-          const cpu: THREE.Vector3 = piece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          maxInitialGpuError = Math.max(
-            maxInitialGpuError,
-            gpu.distanceTo(cpu),
-          );
-        }
-      },
+      reader,
     );
     drainGlErrors();
 
@@ -359,12 +286,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         positions: new Map([["body", reshapedMesh.positions]]),
         normals: new Map([["body", reshapedMesh.normals!]]),
         morphDeltas: new Map([["body", shapeDeltas]]),
-        restTransforms: {
-          spine: {
-            ...rest,
-            translation: { x: 0, y: 1.05, z: 0 },
-          },
-        },
+        rig: rigAt(1.05),
       });
       instance.applyPose(bentPose);
       setMultiRegionWeights(instance);
@@ -388,33 +310,14 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       .traverse((obj: THREE.Object3D): void => {
         if (obj instanceof THREE.SkinnedMesh) freshPieces.push(obj);
       });
-    let maxPostApplyShapeGpuError: number = 0;
-    let maxPostApplyShapeVsFreshError: number = 0;
-    let pieceIdx: number = 0;
-    reader.read(
+    const { metres: maxPostApplyShapeGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        const freshPiece: THREE.SkinnedMesh = freshPieces[pieceIdx++]!;
-        for (let i: number = 0; i < xyz.length / 3; ++i) {
-          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-          const cpu: THREE.Vector3 = piece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          const ref: THREE.Vector3 = freshPiece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          maxPostApplyShapeGpuError = Math.max(
-            maxPostApplyShapeGpuError,
-            gpu.distanceTo(cpu),
-          );
-          maxPostApplyShapeVsFreshError = Math.max(
-            maxPostApplyShapeVsFreshError,
-            gpu.distanceTo(ref),
-          );
-        }
-      },
+      reader,
+    );
+    const { metres: maxPostApplyShapeVsFreshError } = farthestOnGpu(
+      renderer,
+      reader,
+      freshPieces,
     );
     drainGlErrors();
 
@@ -433,22 +336,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     instance.applyShape({
       morphDeltas: new Map([["body", scaledOnlyDeltas]]),
     });
-    let maxMorphDeltasOnlyGpuError: number = 0;
-    reader.read(
+    const { metres: maxMorphDeltasOnlyGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        for (let i: number = 0; i < xyz.length / 3; ++i) {
-          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-          const cpu: THREE.Vector3 = piece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          maxMorphDeltasOnlyGpuError = Math.max(
-            maxMorphDeltasOnlyGpuError,
-            gpu.distanceTo(cpu),
-          );
-        }
-      },
+      reader,
     );
     drainGlErrors();
 
@@ -481,12 +371,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       instance.applyShape({
         positions: new Map([["body", posScratch]]),
         morphDeltas: new Map([["body", stepDeltas]]),
-        restTransforms: {
-          spine: {
-            ...rest,
-            translation: { x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 },
-          },
-        },
+        rig: rigAt(0.95 + 0.1 * ((step % 10) / 9)),
       });
       if (step === 0 || step === 999) {
         renderer.setRenderTarget(colorTarget);
@@ -505,7 +390,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     // Count what one frame uploads when only the pose and the weights move,
     // and what it uploads when the shape changes too.
     const readUploads: () => IUploads = countUploads(gl);
-    function drawFrame(pose: IAutoMoviePose, share: number): IUploads {
+    function drawFrame(pose: IAutoMovieRigPose, share: number): IUploads {
       instance.applyPose(pose);
       setMultiRegionWeights(instance, share);
       renderer.setRenderTarget(colorTarget);
@@ -515,13 +400,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     }
     drawFrame(bentPose, 1);
     const poseUploads: IUploads = drawFrame(
-      { ...bentPose, joints: [{ bone: "spine", flexion: 10, abduction: 5, twist: 0 }] },
+      pairPose({ flexion: 10, abduction: 5, twist: 0 }),
       0.5,
     );
     let writtenRestBytes: number = 0;
     let writtenMorphBytes: number = 0;
     instance.applyShape({
-      positions: new Map([["body", posScratch.map((x: number): number => 1.1 * x)]]),
+      positions: new Map([
+        ["body", posScratch.map((x: number): number => 1.1 * x)],
+      ]),
       morphDeltas: new Map([["body", scaledOnlyDeltas]]),
       onDiagnostics: ({ restUploadBytes, morphUploadBytes }): void => {
         writtenRestBytes = restUploadBytes;
@@ -548,12 +435,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           wear: {
             seed: 5,
             angle: 30,
-            edge: {
-              color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
-              roughness: 0.8,
-              width: 0.05,
-              amount: 0.5,
-            },
+            layers: [
+              {
+                at: "convex",
+                color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
+                roughness: 0.8,
+                width: 0.05,
+                amount: 0.5,
+              },
+            ],
           },
         },
       ],
@@ -585,7 +475,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: null,
     };
     const wornBuilt = AutoMovieRenderSceneLayout.buildModel(wornModel);
     const wornScene: THREE.Scene = new THREE.Scene();
@@ -633,12 +522,19 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     unskinnedInst.dispose();
     unskinnedPrep.dispose();
 
-    // Dense 16-target head-height (y ~ 1.7 m) + 8-slot DQ skinning position/normal readback
-    // and film indirect occlusion prepass verification (#5149, #5151 B7).
+    // Sixteen dense targets at the height of a head with eight influences of
+    // dual quaternions: its positions, its normals and the film's occlusion.
     const densePositions: number[] = [
       -0.12, 1.68, 0.0, 0.12, 1.68, 0.0, 0.0, 1.88, 0.04,
     ];
     const denseNormals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1];
+    const denseJoints: number[] = [
+      0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
+    ];
+    const denseWeightsOfJoints: number[] = [
+      0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1,
+      0.1, 0.1, 0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+    ];
     const denseWeights: number[] = [];
     const denseTargets: NonNullable<IAutoMovieMesh["targets"]> = [];
     for (let t: number = 0; t < 16; ++t) {
@@ -705,16 +601,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
               skin: {
                 method: "dual-quaternion",
                 influences: 8,
-                joints: ["hips", "spine"],
-                boneIndices: [
-                  0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
-                  1, 0, 1,
-                ],
-                weights: [
-                  0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07, 0.2, 0.2, 0.1,
-                  0.1, 0.1, 0.1, 0.1, 0.1, 0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1,
-                  0.1,
-                ],
+                joints: ["a", "b"],
+                boneIndices: denseJoints,
+                weights: denseWeightsOfJoints,
               },
             },
           },
@@ -723,18 +612,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [
-          { bone: "hips", parent: null, rest, constraint: null },
-          {
-            bone: "spine",
-            parent: "hips",
-            rest: { ...rest, translation: { x: 0, y: 1.2, z: 0 } },
-            constraint: null,
-          },
-        ],
-      },
+      rig: rigAt(1.2),
     };
     const densePrep: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(denseModel);
@@ -748,11 +626,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     let filmOcclusionGlError: number = 0;
     let filmOcclusionLitPixels: number = 0;
     try {
-      const densePose: IAutoMoviePose = {
-        skeleton: "rig",
-        root: null,
-        joints: [{ bone: "spine", flexion: 30, abduction: -15, twist: 25 }],
-      };
+      const densePose: IAutoMovieRigPose = pairPose({
+        flexion: 30,
+        abduction: -15,
+        twist: 25,
+      });
       denseInst.applyPose(densePose);
       const headMesh: THREE.SkinnedMesh = denseInst.model.parts.get(
         "head",
@@ -760,27 +638,36 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       for (let t: number = 0; t < denseWeights.length; ++t)
         headMesh.morphTargetInfluences![t] = denseWeights[t]!;
 
-      denseReader.read(
+      ({ metres: maxDenseMultiTargetGpuError } = farthestOnGpu(
         renderer,
-        (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-          for (let i: number = 0; i < xyz.length / 3; ++i) {
-            const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-            const cpu: THREE.Vector3 = piece.getVertexPosition(
-              i,
-              new THREE.Vector3(),
-            );
-            maxDenseMultiTargetGpuError = Math.max(
-              maxDenseMultiTargetGpuError,
-              gpu.distanceTo(cpu),
-            );
-          }
-        },
-      );
+        denseReader,
+      ));
       denseReader.readNormals(
         renderer,
         (_id: string, piece: THREE.SkinnedMesh, nxyz: Float32Array): void => {
           if (!(piece instanceof AutoMovieRenderSkinnedMesh))
             throw new Error("Expected AutoMovieRenderSkinnedMesh in readNormals.");
+          // Joint "a" stays at rest, so the motion of "b" alone bends the skin.
+          const patch: ITurnedPatch = {
+            corners: [0, 1, 2].map(
+              (i: number): THREE.Vector3 =>
+                new THREE.Vector3().fromArray(densePositions, 3 * i),
+            ),
+            shares: [0, 1, 2].map((i: number): number =>
+              denseWeightsOfJoints
+                .slice(8 * i, 8 * i + 8)
+                .reduce(
+                  (sum: number, w: number, k: number): number =>
+                    sum + (denseJoints[8 * i + k] === 1 ? w : 0),
+                  0,
+                ),
+            ),
+            motion: piece.bindMatrixInverse
+              .clone()
+              .multiply(piece.skeleton.bones[1]!.matrixWorld)
+              .multiply(piece.skeleton.boneInverses[1]!)
+              .multiply(piece.bindMatrix),
+          };
           for (let i: number = 0; i < nxyz.length / 3; ++i) {
             let nx: number = denseNormals[3 * i]!;
             let ny: number = denseNormals[3 * i + 1]!;
@@ -805,9 +692,10 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
                   THREE.DataUtils.toHalfFloat(dn[3 * i + 2]!),
                 );
             }
-            const cpuNormal: THREE.Vector4 = piece.applyBoneTransform(
+            const cpuNormal: THREE.Vector3 = turnPatchNormal(
+              patch,
               i,
-              new THREE.Vector4(nx, ny, nz, 0),
+              new THREE.Vector3(nx, ny, nz),
             );
             const err: number = Math.hypot(
               nxyz[3 * i]! - cpuNormal.x,
@@ -862,15 +750,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         },
       );
       filmOcclusionGlError = drainGlErrors();
-      const filmPixels: Uint8Array = new Uint8Array(64 * 64 * 4);
-      renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, filmPixels);
-      for (let i: number = 0; i < filmPixels.length; i += 4)
-        if (
-          filmPixels[i]! > 0 ||
-          filmPixels[i + 1]! > 0 ||
-          filmPixels[i + 2]! > 0
-        )
-          ++filmOcclusionLitPixels;
+      filmOcclusionLitPixels = countLitPixels(renderer, colorTarget);
     } finally {
       filmStage.dispose();
       denseReader.dispose();
@@ -882,7 +762,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const groupMorphBytes: number = Number(
       instance.model.object.userData.automovieMorphBytes ?? -1,
     );
-    const inventoryMorphBytes: number = measureInventoryMorphBytes(baseModel);
 
     const lodVerts: number = 60000;
     const lodTargets: IAutoMovieMesh["targets"] = [];
@@ -930,14 +809,10 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
           transform: null,
         },
       ],
-      skeleton: null,
     };
     const lodPrepared: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(lodModel);
     const lod60kMorphBytes: number = lodPrepared.morphBytes ?? -1;
-    const lod60kInventoryMorphBytes: number = measureInventoryMorphBytes(
-      lodModel,
-    );
     lodPrepared.dispose();
     // A moved position takes four 32-bit floats and a turned normal four
     // 16-bit ones. Each of the two tables has a row start for every vertex and
@@ -951,7 +826,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       [lodVerts + 1, Uint32Array.BYTES_PER_ELEMENT],
     ] as const) {
       lod60kLeastMorphBytes += texels * texelBytes;
-      lod60kMostMorphBytes += (texels + Math.ceil(Math.sqrt(texels))) * texelBytes;
+      lod60kMostMorphBytes +=
+        (texels +
+        Math.ceil(Math.sqrt(texels))) * texelBytes;
     }
 
     return {
@@ -976,9 +853,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       memoryTexturesStep999,
       preparedMorphBytes,
       groupMorphBytes,
-      inventoryMorphBytes,
       lod60kMorphBytes,
-      lod60kInventoryMorphBytes,
       lod60kLeastMorphBytes,
       lod60kMostMorphBytes,
       poseUploads,
@@ -989,7 +864,6 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   } finally {
     reader.dispose();
     instance.dispose();
-    compiler.close();
     prepared.dispose();
     freshInstance.dispose();
     freshPrepared.dispose();

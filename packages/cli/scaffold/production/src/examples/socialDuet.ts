@@ -1,11 +1,10 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
+  AutoMovieBodySide,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
   AutoMovieMotionContact,
-  AutoMovieMotionSocial,
+  AutoMovieMotionGrappling,
   AutoMovieMotionTouch,
 } from "@automovie/motions";
 import type { AutoMovieMotionClosing } from "@automovie/motions";
@@ -19,16 +18,6 @@ import { stage, START, UNSTATED } from "./stage";
 import type { ISpot, IStaged } from "./stage";
 import { ahead, stands, walks } from "./walks";
 
-/**
- * @todo The compiler has no build step that writes the position of a
- *   declaration. Once it has one, no example states a position.
- */
-const location: IAutoMovieCompilerLocation = {
-  file: "src/examples/socialDuet.ts",
-  line: 58,
-  column: 1,
-};
-
 /** Metres along the walk: where Ben waits, where Ana stops, where both go. */
 const WAIT: number = 2.4;
 const MEET: number = WAIT - 0.42;
@@ -37,6 +26,16 @@ const LEAVE: number = 4.6;
 /** Metres a second of two people who stroll and talk, and their steps. */
 const STROLL: number = 0.9;
 const STEPS: number = 5;
+
+/** Seconds of each step with which Ana comes. Chosen: she walks up to him faster than both stroll on. */
+const COMES: number = 0.55;
+
+/**
+ * Seconds in which the arms close, take hold and stay round each other.
+ *
+ * Chosen for two old friends: nobody hurries, and the embrace lasts for one breath.
+ */
+const EMBRACE = { arrives: 0.7, loads: 0.2, lasts: 2.2 } as const;
 
 /** Ben goes round on small steps until he stands at Ana's right hand. */
 const ROUND: readonly [ISpot, ISpot, ...ISpot[]] = [
@@ -53,15 +52,16 @@ const ROUND: readonly [ISpot, ISpot, ...ISpot[]] = [
  * walk on hand in hand.
  *
  * What both do together is one act that names a place on each of them. The next
- * act begins at a moment of the one before, so nobody computes a second.
+ * act begins at a moment of the one before, so nobody computes a second. How
+ * long each act takes is chosen for this scene.
  */
 export function socialDuet(): IStaged {
-  const strolls = (person: string, x: number): readonly IStatement[] =>
+  const strolls = (person: string, x: number, stands: string): IStatement =>
     walks({
       id: `${person}Strolls`,
       person,
-      location,
       from: moment("hands/contact"),
+      stood: moment(stands),
       places: ahead({ x, z: MEET, facing: 0 }, LEAVE, STEPS),
       seconds: (LEAVE - MEET) / STEPS / STROLL,
       first: "left",
@@ -69,30 +69,27 @@ export function socialDuet(): IStaged {
     });
   return stage({
     id: "socialDuet",
-    location,
     people: [
       { human: adult("ana", WOMAN), at: { x: 0, z: 0, facing: 0 } },
       { human: adult("ben", MAN), at: { x: 0, z: WAIT, facing: 180 } },
     ],
     things: [],
     statements: [
-      ...lives("ana", location, [1.7, 5.2, 9.1]),
-      ...lives("ben", location, [0.9, 3.1, 8.2]),
-      ...walks({
+      ...lives("ana", [1.7, 5.2, 9.1]),
+      ...lives("ben", [0.9, 3.1, 8.2]),
+      walks({
         id: "comes",
         person: "ana",
-        location,
         from: START,
         until: moment("anaStrolls/begin"),
         places: ahead({ x: 0, z: 0, facing: 0 }, MEET, 4),
-        seconds: 0.55,
+        seconds: COMES,
         first: "left",
-        arms: 18,
+        arms: { swings: 0.31 },
       }),
-      stands("ben", location, moment("joins/begin")),
-      AutoMovieMotionSocial.hug({
+      stands("ben", moment("joins/begin")),
+      AutoMovieMotionGrappling.hold({
         id: "hugs",
-        location,
         from: moment("comes/end"),
         // Of each pair of arms one lies higher and the other one lower.
         holds: [
@@ -101,9 +98,7 @@ export function socialDuet(): IStaged {
           palmOn("ben", "right", "ana", "leftBack", 0.06),
           palmOn("ben", "left", "ana", "rightBack", -0.06),
         ],
-        arrives: 0.7,
-        loads: 0.2,
-        lasts: 2.2,
+        ...EMBRACE,
         stance: {
           ...UNSTATED,
           // Four centimetres stay between both chests.
@@ -116,8 +111,6 @@ export function socialDuet(): IStaged {
             },
           ],
         },
-        pats: [],
-        sways: null,
         returns: [
           goesHome("ana", "right"),
           goesHome("ana", "left"),
@@ -128,7 +121,6 @@ export function socialDuet(): IStaged {
       // One whispered sentence, three centimetres off the ear.
       AutoMovieMotionTouch.touch({
         id: "whispers",
-        location,
         from: moment("hugs/end"),
         ends: [
           {
@@ -159,15 +151,14 @@ export function socialDuet(): IStaged {
       shows({
         id: "listens",
         person: "ben",
-        location,
         from: moment("whispers/begin"),
         rows: passing({ "head.abduction": 8 }, [0.8, 1.4, 0.6]),
       }),
-      ...walks({
+      walks({
         id: "joins",
         person: "ben",
-        location,
         from: moment("whispers/end"),
+        stood: START,
         until: moment("benStrolls/begin"),
         places: ROUND,
         seconds: 0.5,
@@ -176,7 +167,6 @@ export function socialDuet(): IStaged {
       }),
       AutoMovieMotionContact.rest({
         id: "hands",
-        location,
         from: moment("joins/end"),
         a: frame("ana", "rightPalm"),
         b: frame("ben", "leftPalm"),
@@ -189,7 +179,6 @@ export function socialDuet(): IStaged {
         shows({
           id: `${person}Closes`,
           person,
-          location,
           from: moment("hands/begin"),
           rows: [
             { after: 0, wears: {} },
@@ -197,8 +186,8 @@ export function socialDuet(): IStaged {
           ],
         }),
       ),
-      ...strolls("ana", 0),
-      ...strolls("ben", -0.5),
+      strolls("ana", 0, "comes/end"),
+      strolls("ben", -0.5, "joins/end"),
     ],
     end: moment("anaStrolls/end", 0.5),
   });
@@ -207,7 +196,7 @@ export function socialDuet(): IStaged {
 type IStatement = IAutoMovieStagingStatement;
 
 /** Whose hands hold each other on the walk. */
-const HOLDERS: readonly (readonly [string, AutoMovieHumanSide])[] = [
+const HOLDERS: readonly (readonly [string, AutoMovieBodySide])[] = [
   ["ana", "right"],
   ["ben", "left"],
 ];
@@ -215,7 +204,7 @@ const HOLDERS: readonly (readonly [string, AutoMovieHumanSide])[] = [
 /** A palm that lies on the back of the other one, some metres above the site. */
 function palmOn(
   person: string,
-  side: AutoMovieHumanSide,
+  side: AutoMovieBodySide,
   partner: string,
   site: string,
   above: number,
@@ -231,7 +220,7 @@ function palmOn(
 }
 
 /** A hand goes back to where it hung before the embrace. */
-function goesHome(person: string, side: AutoMovieHumanSide) {
+function goesHome(person: string, side: AutoMovieBodySide) {
   const palm = frame(person, `${side}Palm`);
   return {
     end: palm,
@@ -242,7 +231,7 @@ function goesHome(person: string, side: AutoMovieHumanSide) {
 }
 
 /** Fingers that lie round the hand of the other one. */
-function curled(side: AutoMovieHumanSide): IWears {
+function curled(side: AutoMovieBodySide): IWears {
   return Object.fromEntries(
     ["Index", "Middle", "Ring", "Little"].flatMap((digit) => [
       [`${side}${digit}Proximal.flexion`, 35],

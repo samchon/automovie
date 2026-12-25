@@ -1,12 +1,15 @@
-import type { IWayCurve } from "./IWayCurve";
+import type { IWayKey } from "./IWayKey";
 
-/** Read all departures at one share of the interval. */
-export function readDeparture({ loads, square, cube }: IWayCurve, share: number): Float64Array {
-  const out: Float64Array = square.map((value, freedom) => share ** 2 * (value + share * cube[freedom]!));
-  for (const { share: from, jump } of loads) {
-    if (from >= share) break;
-    const bend: number = ((share - from) ** 2 * (share - from)) / 6;
-    for (const [freedom, value] of jump.entries()) out[freedom]! += bend * value;
-  }
-  return out;
+/** Read all departures at one second, eased from each key to the next one with the rate 0 at both. */
+export function readDeparture(
+  keys: readonly IWayKey[],
+  second: number,
+): Float64Array {
+  const next: number = Math.max(1, keys.findIndex((key) => key.second >= second));
+  const [from, to]: readonly [IWayKey, IWayKey] = [keys[next - 1]!, keys[next]!];
+  const part: number = (second - from.second) / (to.second - from.second);
+  const share: number = part * part * (3 - 2 * part);
+  return from.departures.map(
+    (value, k) => value + share * (to.departures[k]! - value),
+  );
 }

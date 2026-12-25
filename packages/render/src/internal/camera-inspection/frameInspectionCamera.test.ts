@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -60,8 +60,8 @@ describe("frameInspectionCamera", (): void => {
     for (const [centre, size] of cases) {
       const gap: number = size.x / 2 / (Math.tan(Math.PI / 6) * (16 / 9));
       const view: IAutoMovieInspectionViewFixed = frame({ bounds: box(centre, size) });
-      assert.ok(nclose(view.target.x, centre.x));
-      assert.ok(nclose(view.target.y, centre.y));
+      assert.ok(nclose(view.target.x, centre.x, ulps(10, 64)));
+      assert.ok(nclose(view.target.y, centre.y, ulps(10, 64)));
       assert.ok(Math.abs((view.position.z - centre.z) / (size.z / 2 + gap) - 1) < 1e-9);
       // The box lies between the clips.
       assert.ok(view.clip != null);
@@ -77,7 +77,7 @@ describe("frameInspectionCamera", (): void => {
       ...{ width: 900, height: 1600 },
     });
     const angle: number = Math.atan(Math.tan(Math.PI / 6) * (9 / 16));
-    assert.ok(nclose(view.position.z, 1 / Math.tan(angle)));
+    assert.ok(nclose(view.position.z, 1 / Math.tan(angle), ulps(10, 64)));
   });
 
   test("spans the height of an orthographic picture and keeps its own clips", (): void => {
@@ -89,8 +89,8 @@ describe("frameInspectionCamera", (): void => {
       },
       bounds: box({ x: 0, y: 0, z: 0 }, { x: 0, y: 6, z: 8 }),
     });
-    assert.ok(nclose(view.metresPerPixel!, 6 / 900));
-    assert.ok(nclose(view.position.z, 10));
+    assert.ok(nclose(view.metresPerPixel!, 6 / 900, ulps(10, 64)));
+    assert.ok(nclose(view.position.z, 10, ulps(10, 64)));
     assert.equal(view.clip, undefined);
   });
 
@@ -107,6 +107,7 @@ describe("frameInspectionCamera", (): void => {
     assert.ok(nclose(
       frame({ bounds: point, sizes: [point, owner] }).position.z,
       4 + 1 / (Math.tan(Math.PI / 6) * (16 / 9)),
+      ulps(10, 64),
     ));
     const turned: IAutoMovieInspectionViewFixed = frame({ bounds: point });
     assert.deepEqual(turned.position, record.position);

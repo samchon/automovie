@@ -3,29 +3,26 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
+import { contentsOf } from "../vessel-contents/contentsOf";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
-
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-const COLOR: string = "#1d1b22";
 
 /**
  * An open mascara tube standing on its foot, its hollow neck without the wand.
  *
- * @todo Waits for a stuff of the engine that passes from one thing to another.
- *   Then the tube holds mascara that the wand's brush takes up.
+ * A stated `mascara` stands in the tube as a paste that keeps its form when the tube
+ * tilts. The channel `filling` uses it up. The tube's `mass` includes it, unless its
+ * own density is stated.
  */
 export function createMascaraTube(
   params: AutoMovieArchetypeMakeupItem.IMascaraTubeParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, mascara, colors, ...fixed } = params;
+  const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const tubeLength = quantity<Dimension>("tubeLength");
   const tubeDiameter = quantity<Dimension>("tubeDiameter");
   const tubeRadius = scaled(0.5, tubeDiameter);
@@ -35,6 +32,22 @@ export function createMascaraTube(
   const neckRadius = difference<Dimension>(capRadius, wall);
   const mouthRadius = difference<Dimension>(capRadius, scaled(2, wall));
   const neckHeight = quantity<Dimension>("neckLength");
+  const contents =
+    mascara === undefined
+      ? null
+      : contentsOf<Dimension>({
+          id: "mascaraRoom",
+          shape: {
+            type: "cylinder",
+            radius: difference(tubeRadius, wall),
+            height: difference(tubeLength, scaled(2, wall)),
+          },
+          color: painted.mascara,
+          on: { part: "tubeBottom", align: { y: "max" } },
+          share: mascara.level,
+          repose: 90,
+          density: mascara.density,
+        });
   return {
     type: "model",
     location,
@@ -61,13 +74,14 @@ export function createMascaraTube(
                   capDiameter: "The neck fits a cap of positive diameter.",
                   mass: "The tube has a positive mass.",
                 }),
-                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                ...authoredLimits<Dimension>(MAKEUP_ITEM_UNITS, {
                   neckLength: "The neck stands out of the shoulder.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              // Estimates, which stand until the author states the sizes.
+              laws: {
                 neckLength: scaled(0.4, quantity<Dimension>("capLength")),
-              }),
+              },
             },
             mascaraWand: {},
           },
@@ -76,19 +90,22 @@ export function createMascaraTube(
       // Every row orders the diameters or lengths of tube, cap and neck.
       constraints: [
         {
-          terms: { capLength: 0.9, neckLength: -1 },
+          terms: { capLength: 1, neckLength: -1 },
           minimum: 0,
           reason: "The neck ends inside the cap.",
         },
         {
-          terms: { tubeLength: 1, wallThickness: -3 },
+          terms: { tubeLength: 1, wallThickness: -2 },
           minimum: 0,
+          open: "minimum",
           reason: "The tube is hollow between its bottom and its shoulder.",
         },
         {
-          terms: { tubeDiameter: 1, capDiameter: -1 },
+          // The shoulder's top is half a wall narrower than the tube all round,
+          // and the neck a whole wall narrower than the cap.
+          terms: { tubeDiameter: 1, capDiameter: -1, wallThickness: 1 },
           minimum: 0,
-          reason: "The cap stands on the tube's shoulder.",
+          reason: "The neck stands on the tube's shoulder.",
         },
         {
           terms: { capDiameter: 1, wallThickness: -4 },
@@ -108,7 +125,7 @@ export function createMascaraTube(
             { y: wall, outer: tubeRadius },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       {
@@ -124,7 +141,7 @@ export function createMascaraTube(
             },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       {
@@ -137,7 +154,7 @@ export function createMascaraTube(
             { y: wall, outer: difference(tubeRadius, edge), inner: mouthRadius },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       {
@@ -149,9 +166,10 @@ export function createMascaraTube(
             { y: neckHeight, outer: neckRadius, inner: mouthRadius },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
+      ...(contents?.parts ?? []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "tubeBottom", align: { y: "min" } } },
@@ -167,24 +185,23 @@ export function createMascaraTube(
         parent: { part: "shoulder", align: { y: "max" } },
         child: { part: "neck", align: { y: "min" } },
       },
+      ...(contents?.connections ?? []),
     ],
+    ...(contents === null ? {} : { outputs: contents.outputs, rig: contents.rig }),
     sites: touching([
       {
         id: "tubeBody",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
           offset: { y: scaled(0.5, tubeLength) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: tubeDiameter,
         length: tubeLength,
       },
       {
         id: "wandSeat",
-        kind: "socket",
         at: { part: "shoulder", align: { y: "max" } },
       },
     ]),
@@ -195,3 +212,6 @@ export function createMascaraTube(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;

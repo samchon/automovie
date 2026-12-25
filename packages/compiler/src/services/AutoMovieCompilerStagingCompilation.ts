@@ -1,14 +1,20 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRig,
+  IAutoMovieStagedLoad,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsLoadReading,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import { compileStaging } from "../internal/staging-compilation/compileStaging";
 import { registerPasses } from "../internal/staging-compilation/registerPasses";
@@ -25,7 +31,20 @@ export namespace AutoMovieCompilerStagingCompilation {
      * owns the declaration makes it.
      */
     readonly rig: IReadRig;
+
+    /**
+     * Whether a declaration that one body names is a dressing on the body of what another
+     * one names. Absent, no body wears another one, and nothing is told of it.
+     */
+    readonly isWornBy?: IIsWornBy;
   }
+
+  /** Tell whether one declaration is worn by another one. */
+  export type IIsWornBy = (
+    context: IAutoMovieCompilerQueryContext,
+    dressing: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+    body: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ) => boolean;
 
   /**
    * Give the rig of a declaration that a body names, and what is wrong with it beside the best
@@ -55,6 +74,34 @@ export namespace AutoMovieCompilerStagingCompilation {
     request: IRequest,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>;
 
+  /** One second of the motion of a request. */
+  export interface ILoadRequest extends IRequest {
+    /** The second on the clock of the staging. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
+  /**
+   * Read what each relation of the motion of a request bears, in the order of its relations.
+   * It is `null` for one that does not hold then or bears nothing. It fails only when there is
+   * no motion.
+   */
+  export type IReadLoads = (
+    context: IAutoMovieCompilerQueryContext,
+    request: ILoadRequest,
+  ) => IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]>;
+
+  /** What can be asked of a staging. */
+  export interface IOperations {
+    /** Compile it. */
+    readonly compile: ICompile;
+
+    /** Read its loads. The staging is compiled again for them, from the records of its parts. */
+    readonly loads: IReadLoads;
+  }
+
   /**
    * Register every part and return the function that compiles a staging.
    *
@@ -70,7 +117,8 @@ export namespace AutoMovieCompilerStagingCompilation {
    * absent at that second, and one whose rig is another one, needs a `start`.
    *
    * Every stage is told to the observer of the session when it begins and ends,
-   * and a solve with the statement that it serves.
+   * and a solve with the statement that it serves. A host that prepares a scene hears of the
+   * whole compilation and of each pose in the same way.
    *
    * It succeeds with a motion and a report. A wish that was missed is in the
    * report and is no failure.
@@ -89,13 +137,58 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
-    const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
-    return (context, { staging, continues }) =>
-      compileStaging({
-        passes: passes(context),
-        staging,
-        continues: continues ?? null,
-        rig: (reference) => props.rig(context, reference),
-      });
+    return open(props).compile;
+  }
+
+  /** Register every part once and return all that can be asked of a staging. */
+  export function open(props: IProps): IOperations {
+    const passes: ReturnType<typeof registerPasses> = registerPasses(
+      props.records,
+    );
+    const draw = (
+      context: IAutoMovieCompilerQueryContext,
+      { staging, continues }: IRequest,
+    ): ReturnType<typeof compileStaging> =>
+      AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
+        compileStaging({
+          passes: passes(context),
+          staging,
+          continues: continues ?? null,
+          rig: (reference) => props.rig(context, reference),
+          isWornBy: (dressing, body) => props.isWornBy?.(context, dressing, body) ?? false,
+        }));
+    return {
+      compile: (context, request) => {
+        const drawn: ReturnType<typeof draw> = draw(context, request);
+        return drawn.success
+          ? { ...drawn, value: drawn.value.compilation }
+          : { ...drawn, value: drawn.value && drawn.value.compilation };
+      },
+      loads: (context, request) => {
+        const drawn: ReturnType<typeof draw> = draw(context, request);
+        const { value } = drawn;
+        if (value === null)
+          return {
+            success: false,
+            errors: drawn.success ? [] : drawn.errors,
+            ...(drawn.warnings && { warnings: drawn.warnings }),
+            value: null,
+          };
+        const { compilation: { motion }, timed } = value;
+        const { second, side } = request;
+        // Where every body only stands no relation is left.
+        return {
+          success: true,
+          value: timed === undefined
+            ? []
+            : AutoMovieKinematicsLoadReading.read({
+                ...timed,
+                motion,
+                second,
+                side,
+              }),
+        };
+      },
+    };
   }
 }

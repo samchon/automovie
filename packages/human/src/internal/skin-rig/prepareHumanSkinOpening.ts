@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinOpening } from "./IHumanSkinOpening";
@@ -23,25 +24,25 @@ import { relaxHumanSkinShift } from "./relaxHumanSkinShift";
  *
  * @reference U. Pinkall and K. Polthier, Computing Discrete Minimal Surfaces and
  *   Their Conjugates, Experimental Mathematics 2 (1993): the cotangent weights.
- * @param input The skin at rest in metres, its triangles, each vertex's first
- *   coincident copy, the vertices that are seen and those that stay where they are.
+ * @param input The skin at rest in metres, its triangles, the vertices that are seen
+ *   and those that stay where they are.
  */
 export function prepareHumanSkinOpening(input: {
   positions: ArrayLike<number>;
   indices: ArrayLike<number>;
-  coincident: Int32Array;
   seen: Uint8Array;
   held: Uint8Array;
 }): IHumanSkinOpening {
-  const { positions, coincident, seen, held }: typeof input = input;
-  // Welded copies move as one.
+  const { positions, seen, held }: typeof input = input;
   const corners: number[] = [];
   const normals: AutoMovieVector3Tuple[] = [];
   const fans: Map<number, number[]> = new Map();
   for (let t: number = 0; t < input.indices.length; t += 3) {
-    const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => coincident[input.indices[t + k]!]!);
+    const [a, b, c]: number[] = [0, 1, 2].map(
+      (k: number): number => input.indices[t + k]!,
+    );
     const normal: AutoMovieVector3Tuple = area(positions, a!, b!, c!);
-    if (a === b || b === c || a === c || Math.hypot(...normal) < SLIVER) continue;
+    if (Math.hypot(...normal) < SLIVER) continue;
     for (const v of [a!, b!, c!]) {
       const fan: number[] | undefined = fans.get(v);
       if (fan) fan.push(normals.length);
@@ -53,12 +54,19 @@ export function prepareHumanSkinOpening(input: {
   const count: number = normals.length;
   const table: Int32Array = Int32Array.from(corners);
   const across: Float64Array = Float64Array.from(normals.flat());
-  const sizes: Float64Array = Float64Array.from(normals, (n: AutoMovieVector3Tuple): number => dot(n, n));
+  const sizes: Float64Array = Float64Array.from(
+    normals,
+    (n: AutoMovieVector3Tuple): number => V.dot(n, n),
+  );
   /**
    * What a pose leaves of a triangle's area, negative when it is turned over. A
    * second pose adds its shifts from the rest.
    */
-  function left(p: ArrayLike<number>, t: number, q?: ArrayLike<number>): number {
+  function left(
+    p: ArrayLike<number>,
+    t: number,
+    q?: ArrayLike<number>,
+  ): number {
     const a: number = 3 * table[3 * t]!;
     const b: number = 3 * table[3 * t + 1]!;
     const c: number = 3 * table[3 * t + 2]!;
@@ -84,11 +92,20 @@ export function prepareHumanSkinOpening(input: {
   }
 
   /** The seen triangles that a mixture turns over and neither part does. */
-  function turned(mixed: ArrayLike<number> | null, [a, b]: IHumanSkinOpening.IPair, faces: ArrayLike<number>): number[] {
+  function turned(
+    mixed: ArrayLike<number> | null,
+    [a, b]: IHumanSkinOpening.IPair,
+    faces: ArrayLike<number>,
+  ): number[] {
     const list: number[] = [];
     for (let i: number = 0; i < faces.length; ++i) {
       const t: number = faces[i]!;
-      if ((mixed ? left(mixed, t) : left(a, t, b)) < 0 && left(a, t) > 0 && left(b, t) > 0) list.push(t);
+      if (
+        (mixed ? left(mixed, t) : left(a, t, b)) < 0 &&
+        left(a, t) > 0 &&
+        left(b, t) > 0
+      )
+        list.push(t);
     }
     return list;
   }
@@ -97,13 +114,15 @@ export function prepareHumanSkinOpening(input: {
       const list: number[] = [];
       for (let t: number = 0; t < count; ++t) {
         const [a, b, c]: [number, number, number] = [table[3 * t]!, table[3 * t + 1]!, table[3 * t + 2]!];
-        if (seen[a] && seen[b] && seen[c] && (moved[a] || moved[b] || moved[c])) list.push(t);
+        if (seen[a] && seen[b] && seen[c] && (moved[a] || moved[b] || moved[c]))
+          list.push(t);
       }
       return Int32Array.from(list);
     },
     turned: (mixed, parts, faces): number => {
       let sum: number = 0;
-      for (const t of turned(mixed, parts, faces)) sum += Math.hypot(...normals[t]!) / 2;
+      for (const t of turned(mixed, parts, faces))
+        sum += Math.hypot(...normals[t]!) / 2;
       return sum;
     },
     open: (mixed, parts, faces): Map<number, AutoMovieVector3Tuple> => {
@@ -138,11 +157,13 @@ export function prepareHumanSkinOpening(input: {
       const weights: Float64Array = new Float64Array(length);
       triangles.forEach((t: number, i: number): void => {
         for (let k: number = 0; k < 3; ++k) {
-          const [v, next, third]: number[] = [0, 1, 2].map((n: number): number => table[3 * t + (k + n) % 3]!);
+          const [v, next, third]: number[] = [0, 1, 2].map((
+            n: number,
+          ): number => table[3 * t + (k + n) % 3]!);
           springs.from[3 * i + k] = free.get(v!) ?? -1;
           springs.to[3 * i + k] = free.get(next!) ?? -1;
           weights[3 * i + k] = Math.max(SLIGHT,
-            dot(edge(positions, third!, v!), edge(positions, third!, next!)) / Math.sqrt(sizes[t]!) / 2);
+            V.dot(edge(positions, third!, v!), edge(positions, third!, next!)) / Math.sqrt(sizes[t]!) / 2);
         }
       });
       const posed: Float64Array = Float64Array.from(mixed);
@@ -166,7 +187,9 @@ export function prepareHumanSkinOpening(input: {
             lacking += (goal - share) * Math.sqrt(sizes[t]!);
           }
           const three: number[] = [table[3 * t]!, table[3 * t + 1]!, table[3 * t + 2]!];
-          const [rest, now]: AutoMovieVector3Tuple[][] = [positions, posed].map((p: ArrayLike<number>): AutoMovieVector3Tuple[] =>
+          const [rest, now]: AutoMovieVector3Tuple[][] = [positions, posed].map((
+            p: ArrayLike<number>,
+          ): AutoMovieVector3Tuple[] =>
             three.map((v: number, k: number): AutoMovieVector3Tuple => edge(p, v, three[(k + 1) % 3]!)));
           const wanted: AutoMovieVector3Tuple[] = lacks ? weaken(rest!, now!, normals[t]!, goal) : now!;
           for (let s: number = 3 * i; s < 3 * i + 3; ++s) {
@@ -183,10 +206,14 @@ export function prepareHumanSkinOpening(input: {
         lack = lacking;
         relaxHumanSkinShift(springs, shift);
         vertices.forEach((v: number, i: number): void => {
-          for (let axis: number = 0; axis < 3; ++axis) posed[3 * v + axis] = mixed[3 * v + axis]! + shift[3 * i + axis]!;
+          for (let axis: number = 0; axis < 3; ++axis)
+            posed[3 * v + axis] = mixed[3 * v + axis]! + shift[3 * i + axis]!;
         });
       }
-      return new Map(vertices.map((v: number, i: number): [number, AutoMovieVector3Tuple] =>
+      return new Map(vertices.map((
+        v: number,
+        i: number,
+      ): [number, AutoMovieVector3Tuple] =>
         [v, [best[3 * i]!, best[3 * i + 1]!, best[3 * i + 2]!]]));
     },
   };
@@ -220,23 +247,34 @@ function weaken(
   normal: AutoMovieVector3Tuple,
   goal: number,
 ): AutoMovieVector3Tuple[] {
-  const at = (share: number): AutoMovieVector3Tuple[] => rest.map((edge: AutoMovieVector3Tuple, k: number) =>
+  const at = (share: number): AutoMovieVector3Tuple[] => rest.map((
+    edge: AutoMovieVector3Tuple,
+    k: number,
+  ) =>
     edge.map((value: number, axis: number): number => value + share * (now[k]![axis]! - value)) as AutoMovieVector3Tuple);
   // The area that is left is a square of the share: whole at none and too little at one.
   let [low, high]: [number, number] = [0, 1];
   for (let i: number = 0; i < 20; ++i) {
     const middle: number = (low + high) / 2;
     const [first, second]: AutoMovieVector3Tuple[] = at(middle);
-    if (dot(normal, cross(first!, second!)) > goal * dot(normal, normal)) low = middle;
+    if (V.dot(normal, V.cross(first!, second!)) > goal * V.dot(normal, normal))
+      low = middle;
     else high = middle;
   }
   return at(low);
 }
 
 /** Whether a vertex lies within the reach of one of some vertices. */
-function within(positions: ArrayLike<number>, seeds: Iterable<number>): (v: number) => boolean {
+function within(
+  positions: ArrayLike<number>,
+  seeds: Iterable<number>,
+): (
+  v: number,
+) => boolean {
   const cells: Map<string, number[]> = new Map();
-  const cell = (v: number, axis: number): number => Math.floor(positions[3 * v + axis]! / REACH);
+  const cell = (v: number, axis: number): number => Math.floor(
+    positions[3 * v + axis]! / REACH,
+  );
   for (const v of seeds) {
     const key: string = [cell(v, 0), cell(v, 1), cell(v, 2)].join();
     const list: number[] | undefined = cells.get(key);
@@ -247,13 +285,21 @@ function within(positions: ArrayLike<number>, seeds: Iterable<number>): (v: numb
     for (let i: number = -1; i < 2; ++i)
       for (let j: number = -1; j < 2; ++j)
         for (let k: number = -1; k < 2; ++k)
-          for (const seed of cells.get([cell(v, 0) + i, cell(v, 1) + j, cell(v, 2) + k].join()) ?? [])
+          for (
+            const seed of
+            cells.get([cell(v, 0) + i, cell(v, 1) + j, cell(v, 2) + k].join()) ??
+            []
+          )
             if (Math.hypot(...edge(positions, seed, v)) < REACH) return true;
     return false;
   };
 }
 
-function edge(positions: ArrayLike<number>, from: number, to: number): AutoMovieVector3Tuple {
+function edge(
+  positions: ArrayLike<number>,
+  from: number,
+  to: number,
+): AutoMovieVector3Tuple {
   return [
     positions[3 * to]! - positions[3 * from]!,
     positions[3 * to + 1]! - positions[3 * from + 1]!,
@@ -262,14 +308,11 @@ function edge(positions: ArrayLike<number>, from: number, to: number): AutoMovie
 }
 
 /** Twice the area vector of a triangle. */
-function area(positions: ArrayLike<number>, a: number, b: number, c: number): AutoMovieVector3Tuple {
-  return cross(edge(positions, a, b), edge(positions, a, c));
-}
-
-function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
-
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function area(
+  positions: ArrayLike<number>,
+  a: number,
+  b: number,
+  c: number,
+): AutoMovieVector3Tuple {
+  return V.cross(edge(positions, a, b), edge(positions, a, c));
 }

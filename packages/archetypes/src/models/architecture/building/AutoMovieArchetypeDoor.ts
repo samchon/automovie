@@ -1,23 +1,25 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { CREATE_DOOR_MEASURES_BREAKING } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
 import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE";
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE_HEIGHT";
 import { CREATE_DOOR_MEASURES_PULL } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
-import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
+import { DOOR_COLORS } from "../../../internal/building-openings/DOOR_COLORS";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
-import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
+import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
+import type { DOOR_SIZES } from "../../../internal/building-openings/DOOR_SIZES";
 import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
+import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
 import type { ICreateDoorMeasuresPull } from "../../../internal/building-openings/ICreateDoorMeasuresPull";
 import { createDoorArchetype } from "../../../internal/building-openings/createDoorArchetype";
@@ -36,8 +38,9 @@ export namespace AutoMovieArchetypeDoor {
    * runs toward that side. The leaf, its hardware and the hardware's
    * affordances all move with the articulation, so a hand on the handle follows
    * the leaf's arc. The two levers or knobs share one spindle, the `latch`, a
-   * `knob` articulation on the leaf: its travel presses both levers down or
-   * turns both knobs and draws the latch's bolt out of the jamb.
+   * hinge on the leaf: its travel presses both levers down or
+   * turns both knobs and draws the latch's bolt out of the jamb. A shut leaf
+   * opens only once that bolt is drawn, and stays shut while a deadbolt is out.
    *
    * `pull` and `push` are where a hand takes the door from the `+Z` and the
    * `-Z` side. The fixed `aperture` describes the clear opening, while the
@@ -57,16 +60,16 @@ export namespace AutoMovieArchetypeDoor {
     AutoMovieArchetypeDoor.Affordance,
     DoorDrawDimension
   > {
-    return createDoorArchetype(params, seed, "hinge");
+    return createDoorArchetype(params, seed);
   }
 
   /**
    * The energy of a blow that breaks a hinged leaf out of its frame, joules.
    *
-   * A ram's blow, measured on a softwood frame without reinforcement; no kick
-   * was measured.
+   * A ram's blow, measured on a softwood frame without reinforcement; no source
+   * for a kick was read.
    */
-  export const BREAKING: number = CREATE_DOOR_MEASURES_BREAKING;
+  export const BREAKING: number = DOOR_BUILD.breaking;
 
   /** Chooses rotation about a hinge or translation along the frame. */
   export type Kind = CreateDoorMeasuresKind;
@@ -83,7 +86,7 @@ export namespace AutoMovieArchetypeDoor {
   /** Model push plate width and height, in metres. */
   export const PLATE: Readonly<ICreateDoorMeasuresPlate> =
     CREATE_DOOR_MEASURES_PLATE;
-  /** The pull bar's length and clearance from the leaf, an authored shape, metres. */
+  /** The pull bar's length and clearance from the leaf, an estimated shape, metres. */
   export const PULL: Readonly<ICreateDoorMeasuresPull> =
     CREATE_DOOR_MEASURES_PULL;
 
@@ -91,25 +94,27 @@ export namespace AutoMovieArchetypeDoor {
    * The affordance ids:
    *
    * - `hinge`: a hinged leaf's axis; its travel swings the leaf toward `+Z`.
-   * - `slide`: a sliding leaf's run toward the side `hinge` names, out past the
-   *   frame, which has no jamb on that side.
+   * - `slide`: a sliding leaf's run toward the side `hinge` names, out between the
+   *   two halves of the jamb on that side.
    * - `aperture`: the clear opening, passed through along `+Z` or against it.
    * - `pull`: what a hand takes on the `+Z` face: the lever's arm, the knob, or
    *   the pull bar.
    * - `push`: what a hand takes on the `-Z` face: the lever's arm, the knob, the
    *   push plate of a hinged plate door, or a sliding door's pull bar.
-   * - `latch`: the spindle that joins the two levers or knobs, a `knob`
-   *   articulation on the face its axis points out of; its travel presses both
+   * - `latch`: the spindle that joins the two levers or knobs, a hinge
+   *   on the face its axis points out of; its travel presses both
    *   levers down or turns both knobs, and `pull` and `push` ride it.
    * - `latchBolt`: the latch's bolt, a slider along the leaf that goes in by its
-   *   whole throw as `latch` turns to its stop.
+   *   whole throw as `latch` turns to its stop. A shut leaf is held until
+   *   `latch` has gone past the build's `release`.
    * - `keyhole`: the optional deadbolt's lock cylinder socket on the `+Z` face,
    *   its `+Y` out along the insertion and turn axis; exists with a deadbolt.
    * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
-   *   `knob` articulation whose `+Y` points out of the interior face; exists
+   *   hinge whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
    * - `deadbolt`: the deadbolt itself, a slider along the leaf that comes out into
-   *   the jamb by its whole throw as `deadboltThumbturn` turns to its stop.
+   *   the jamb by its whole throw as `deadboltThumbturn` turns to its stop. It
+   *   holds a shut leaf from the build's `holds` on.
    * - `knockPanel`: the exterior `+Z` face over the leaf's whole height, a surface
    *   a hand knocks on. It runs from the hinges' edge to the hardware or lock
    *   that reaches farthest from the latch edge. The caller picks the height that
@@ -163,34 +168,25 @@ export namespace AutoMovieArchetypeDoor {
   > = DOOR_UNITS;
 
   /** The leaf's nominal widths, ANSI/SDI A250.8's. */
-  export type Width = "2ft10in" | "3ft0in";
+  export type Width = keyof typeof DOOR_SIZES.width;
 
   /** The leaf's nominal heights, ANSI/SDI A250.8's. */
-  export type Height = "6ft8in" | "7ft0in";
+  export type Height = keyof typeof DOOR_SIZES.height;
 
   /** The leaf's thicknesses, ANSI/SDI A250.8's. */
-  export type Thickness = "1-3/8in" | "1-3/4in";
+  export type Thickness = keyof typeof DOOR_SIZES.thickness;
 
   /** A cylindrical lock's backsets, the Schlage ND's. */
-  export type Backset = "2-3/8in" | "2-3/4in";
+  export type Backset = keyof typeof DOOR_SIZES.backset;
 
   /** The Schlage ND lever styles read, each with its own length and projection. */
-  export type Lever =
-    | "ATH"
-    | "BRK"
-    | "BRW"
-    | "LAT"
-    | "LON"
-    | "OME"
-    | "RHO"
-    | "SPA"
-    | "TLR";
+  export type Lever = keyof typeof DOOR_SIZES.lever;
 
   /**
    * The parameters: the kind, the hinge side, the hardware, the picked sizes
    * and style, and any remaining free dimension the author states.
    */
-  export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
+  export type IParams = (IHingedParams | ISlidingParams) & { readonly location?: IAutoMovieCompilerLocation };
 
   /** What a door is made to, metres unless stated. */
   export interface IBuild {
@@ -221,42 +217,37 @@ export namespace AutoMovieArchetypeDoor {
       y: number;
     };
 
-    /** The latch's bolt: how far it stands out, its height and thickness. */
+    /**
+     * The latch's bolt: how far it stands out, its height and thickness, and the
+     * share of the latch's turn past which it lets the leaf go.
+     */
     latchBolt: {
       throw: number;
       height: number;
       thickness: number;
+      release: number;
     };
 
     /** The deadbolt's bolt and small parts. */
     deadbolt: IDeadboltBuild;
 
-    /** What stays free round a bolt in the jamb. */
+    /** What stays free round a bolt or a sliding leaf in the jamb. */
     strike: number;
 
     /** The energy of a blow that breaks a hinged leaf out, joules. */
     breaking: number;
-
-    /** Colour of the leaf, as `#rrggbb`. */
-    leafColor: string;
-
-    /** Colour of the frame, as `#rrggbb`. */
-    frameColor: string;
-
-    /** Colour of the handles, hinges and plates, as `#rrggbb`. */
-    metalColor: string;
-
-    /** Colour of the deadbolt, as `#rrggbb`. */
-    boltColor: string;
-
-    /** Colour of its keyway, as `#rrggbb`. */
-    keywayColor: string;
   }
 
   /** The make of a deadbolt, metres unless stated. */
   export interface IDeadboltBuild {
     /** How far the bolt comes out. */
     throw: number;
+
+    /** How far the end of the drawn bolt lies behind the leaf's edge. */
+    sunk: number;
+
+    /** The share of the thumbturn's turn from which the bolt holds the leaf. */
+    holds: number;
 
     /** The bolt's diameter. */
     diameter: number;
@@ -283,6 +274,20 @@ export namespace AutoMovieArchetypeDoor {
   /** The build a door takes where the author states none. */
   export const BUILD: Readonly<IBuild> = DOOR_BUILD;
 
+  /**
+   * What of a door has a color of its own:
+   *
+   * - `leaf`: the leaf.
+   * - `frame`: the frame.
+   * - `metal`: the handles, hinges and plates.
+   * - `bolt`: the deadbolt.
+   * - `keyway`: the deadbolt's keyway.
+   */
+  export type Colored = "leaf" | "frame" | "metal" | "bolt" | "keyway";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = DOOR_COLORS;
+
   /** An optional deadbolt lock: its cylinder, thumbturn, rise and turn. */
   export interface IDeadbolt {
     /**
@@ -307,29 +312,14 @@ export namespace AutoMovieArchetypeDoor {
   /** A hinged leaf, selected by its hardware. */
   export type IHingedParams = ILeverParams | IKnobParams | IPlateParams;
 
-  /** The parameters of a hinged leaf, which may carry a deadbolt. */
-  interface IHingedSharedParams extends ISharedParams {
-    /**
-     * An optional deadbolt with its cylinder, thumbturn and joint. Absent, the
-     * door has no deadbolt and nothing is built for it.
-     */
-    deadbolt?: IDeadbolt;
-  }
-
   /** A hinged leaf with a lever. */
   export interface ILeverParams extends IHingedSharedParams {
-    /** A hinged door. */
-    kind: "hinged";
-
     /** Lever hardware. */
     hardware: "lever";
   }
 
   /** A hinged leaf with a knob, which has no lever style. */
   export interface IKnobParams extends IHingedSharedParams {
-    /** A hinged door. */
-    kind: "hinged";
-
     /** Knob hardware. */
     hardware: "knob";
     /** Knob diameter in metres. */
@@ -345,9 +335,6 @@ export namespace AutoMovieArchetypeDoor {
 
   /** A hinged leaf with a push plate and pull bar, which has no latch. */
   export interface IPlateParams extends IHingedSharedParams {
-    /** A hinged door. */
-    kind: "hinged";
-
     /** Push plate and pull bar hardware. */
     hardware: "plate";
     /** Pull and push plate centre from the leaf edge, metres. */
@@ -375,9 +362,21 @@ export namespace AutoMovieArchetypeDoor {
     deadbolt?: never;
   }
 
+  /** The parameters of a hinged leaf, which may carry a deadbolt. */
+  interface IHingedSharedParams extends ISharedParams {
+    /** A hinged door, as when absent. */
+    kind?: "hinged";
+
+    /**
+     * An optional deadbolt with its cylinder, thumbturn and joint. Absent, the
+     * door has no deadbolt and nothing is built for it.
+     */
+    deadbolt?: IDeadbolt;
+  }
+
   /**
-   * One authored choice of side and hardware for display: a lever door whose
-   * hinges are on the right. A sliding door reads only the side.
+   * One side and one kind of hardware for display: a lever door whose hinges
+   * are on the right. A sliding door reads only the side.
    */
   export const REFERENCE: Readonly<Pick<ILeverParams, "hinge" | "hardware">> = {
     hinge: "right",
@@ -388,7 +387,7 @@ export namespace AutoMovieArchetypeDoor {
   export const BANDS: Readonly<
     Record<
       Hardware | "sliding",
-      Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
+      Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>
     >
   > = DOOR_BANDS;
 
@@ -401,6 +400,9 @@ export namespace AutoMovieArchetypeDoor {
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** What the door is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * The leaf's nominal width, which sets its width; drawn from the seed when
@@ -440,4 +442,7 @@ export namespace AutoMovieArchetypeDoor {
     /** The model's id, unique in a scene; `door` when absent. */
     id?: string;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

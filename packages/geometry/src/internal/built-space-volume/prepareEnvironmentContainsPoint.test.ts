@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
 } from "@automovie/interface";
@@ -29,13 +29,9 @@ function space(id: string, parent: string | null, x0: number): IAutoMovieBuiltSp
 }
 
 /** House [0, 1] holds hall [1, 2], which holds closet [2, 3]; yard [5, 6] stands apart. */
-const environment: IAutoMovieBuiltEnvironment = {
-  version: 1,
+const environment: IAutoMovieSpaceLayer = {
   id: "house",
-  units: "meter",
-  buildings: [],
-  models: [],
-  modelReferences: [],
+  units: [],
   elements: [],
   spaces: [
     space("house", null, 0),
@@ -46,8 +42,6 @@ const environment: IAutoMovieBuiltEnvironment = {
   boundaries: [],
   openings: [],
   connectors: [],
-  surfaces: [],
-  walkable: [],
 };
 
 test("contains a point in the space or any descendant", () => {

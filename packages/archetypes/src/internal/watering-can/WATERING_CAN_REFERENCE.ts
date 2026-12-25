@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
 
 /**
- * One authored household can for display and for callers without a measured
- * specimen, its spout ending above the cover so that a full can does not run
- * out. No product was measured for it; every figure is an authored choice.
+ * One household can for display and for callers without a measured specimen,
+ * its spout ending above the cover so that a full can does not run out. Its
+ * sizes are estimates that an author can state over.
  */
 export const WATERING_CAN_REFERENCE: Readonly<
   Record<AutoMovieArchetypeWateringCan.AuthoredDimension, number>

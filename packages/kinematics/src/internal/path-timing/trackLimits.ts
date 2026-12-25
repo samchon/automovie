@@ -2,7 +2,9 @@ import type { ITimingTrack } from "./ITimingTrack";
 import type { PathLimitKind } from "./PathLimitKind";
 
 /** The limits that a track has. */
-export function trackLimits({ speed, gain, braking, jerk }: ITimingTrack): readonly PathLimitKind[] {
+export function trackLimits(
+  { speed, gain, braking, jerk }: ITimingTrack,
+): readonly PathLimitKind[] {
   const all: readonly (readonly [PathLimitKind, number])[] = [
     ["speed", speed],
     ["acceleration", gain],

@@ -48,12 +48,6 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
     text: "With --passes, points to follow, each named and placed at an output frame by fractions of the picture from its top-left corner. The controls record gives each point's position, depth and visibility at every frame. A cut or changed topology ends a track.",
   },
   {
-    name: "landmarks",
-    modes: [RENDER_MODES.film],
-    value: "<json>",
-    text: "With --passes pose --pose coco-wholebody, a JSON file with the list of surface points drawn as its foot and face keypoints, each an index and a site.",
-  },
-  {
     name: "flow",
     modes: [RENDER_MODES.film],
     value: null,
@@ -63,13 +57,7 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
     name: "checkpoint-dir",
     modes: [RENDER_MODES.film],
     value: "<dir>",
-    text: "Folder that keeps each drawn frame, so a later render of the same inputs draws only the rest. Every file of the production counts as an input except packages and what lies in --out, the layout's folders of films, stills and records, and its cache. Changed inputs start a new folder below this one. The old ones stay until automovie.checkpoints in package.json limits them: maximumBytes for all together and maximumDays since the last use.",
-  },
-  {
-    name: "checkpoint-identity",
-    modes: [RENDER_MODES.film],
-    value: "<sha256>",
-    text: "With --checkpoint-dir, your own lowercase SHA-256 of the exact source, dependencies, props, assets and browser installation, in place of the host's. The folder then serves this one set of inputs and refuses others.",
+    text: "Folder that keeps each drawn frame, so a later render of the same inputs draws only the rest and any damaged one. Every file of the production counts as an input except packages and what lies in --out, the layout's folders of films, stills and records, and its cache. Changed inputs start a new folder below this one. The old ones stay until automovie.checkpoints in package.json limits them: maximumBytes for all together and maximumDays since the last use.",
   },
   {
     name: "shade",

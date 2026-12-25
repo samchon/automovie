@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { CHESS_BOARD_COLORS } from "./CHESS_BOARD_COLORS";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";
-
-type Dimension = AutoMovieArchetypeChessBoard.Dimension;
 
 /**
  * A square wooden board resting on its underside, its 64 squares inside a
@@ -26,9 +26,11 @@ export function createChessBoardArchetype(
   Dimension
 > {
   const { square, border, thickness, mass } = params;
+  const colors = { ...CHESS_BOARD_COLORS, ...params.colors };
   const side = { dimension: "side" } as const;
   const middle = (index: number) => ({
-    operator: "+", left: { dimension: "border" },
+    operator: "+",
+    left: { dimension: "border" },
     right: { operator: "*", left: index + 0.5, right: { dimension: "square" } },
   } as const);
   // The first square of the first file is dark, and dark squares touch dark
@@ -46,7 +48,7 @@ export function createChessBoardArchetype(
                 x: scaled(3.5 - i, field),
                 y: scaled(3.5 - j, field),
               }),
-              "#7a4a2a",
+              colors.dark,
             ),
           ]
         : [],
@@ -63,10 +65,10 @@ export function createChessBoardArchetype(
         side: { operator: "+", left: { operator: "*", left: 8, right: { dimension: "square" } }, right: { operator: "*", left: 2, right: { dimension: "border" } } },
       },
       limits: {
-        square: { required: true, minimum: 0.05, maximum: 0.06, unit: "m", source: "FIDE Standards of Chess Equipment, section 3.3, through February 2026." },
-        border: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured border of this specimen." },
-        thickness: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured thickness of this specimen." },
-        mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of this specimen." },
+        square: authoredLimit("m", "The squares have a size."),
+        border: authoredLimit("m", "Measured border of this specimen."),
+        thickness: authoredLimit("m", "Measured thickness of this specimen."),
+        mass: authoredLimit("kg", "Measured mass of this specimen."),
       },
       units: { square: "m", side: "m", border: "m", thickness: "m", mass: "kg" },
     },
@@ -74,7 +76,7 @@ export function createChessBoardArchetype(
       {
         id: "board",
         shape: { type: "box", width: side, height: { dimension: "thickness" }, depth: side },
-        color: "#d9b988",
+        color: colors.light,
       },
       ...dark.map((mark) => mark.part),
     ],
@@ -88,8 +90,6 @@ export function createChessBoardArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
-        direction: "normal",
         at: { part: "board", align: { y: "max" } },
         materialPart: "board",
         width: side,
@@ -102,7 +102,6 @@ export function createChessBoardArchetype(
             j,
           ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeChessBoard.Affordance>, AutoMovieArchetypeChessBoard.Dimension> => ({
             id: `${file}${rank}`,
-            kind: "socket",
             at: {
               part: "board",
               align: { x: "max", y: "max", z: "min" },
@@ -118,3 +117,5 @@ export function createChessBoardArchetype(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeChessBoard.Dimension;

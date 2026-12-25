@@ -19,6 +19,9 @@ import type { IGridRoots } from "./solveUnitPolynomialRoots/IGridRoots";
  *
  * Adapted from Ruckig 14c9814, `include/ruckig/roots.hpp`, `shrink_interval`
  * (MIT).
+ *
+ * @reference [Ruckig](https://github.com/pantor/ruckig): the safeguarded Newton step in
+ * an interval
  */
 export function polynomialUnitRoots(input: readonly number[]): number[] {
   let degree: number = input.length - 1;

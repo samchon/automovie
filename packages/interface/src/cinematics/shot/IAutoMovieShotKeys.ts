@@ -17,7 +17,7 @@ import type { IAutoMovieShotStation } from "./IAutoMovieShotStation";
  */
 export interface IAutoMovieShotKeys {
   readonly type: "keys";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /**
    * Placements in increasing shot seconds.
    *
@@ -28,7 +28,7 @@ export interface IAutoMovieShotKeys {
 
 export namespace IAutoMovieShotKeys {
   export interface IKey {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /**
      * Shot-local seconds.
      *

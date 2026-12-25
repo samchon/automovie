@@ -29,7 +29,7 @@ export interface IAutoMovieMaterialTextureSlotsMaterialTextureSlot {
   reference: IAutoMovieTextureReference;
 
   /**
-   * The decoding the slot requires. A legacy bare-id binding declares no
+   * The decoding the slot requires. A binding by its id alone declares no
    * intent, so the slot's own requirement is what it means: base colour and
    * emissive are radiometric colours stored in sRGB, and the data maps are
    * measurements that must not be gamma decoded.

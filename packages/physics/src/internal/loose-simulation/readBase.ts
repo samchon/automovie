@@ -15,7 +15,11 @@ const SAME: number = 1 / 1_073_741_824;
  * @param bases The rest shapes before the changes that act now, three numbers for each point.
  * @returns The same list when nothing changes at that second.
  */
-export function readBase({ matters, props: { changes } }: Pick<ILooseCase, "matters" | "props">, bases: Float64Array, second: number): Float64Array {
+export function readBase(
+  { matters, props: { changes } }: Pick<ILooseCase, "matters" | "props">,
+  bases: Float64Array,
+  second: number,
+): Float64Array {
   let out: Float64Array = bases;
   for (const change of changes) {
     if (change.type !== "shape") continue;
@@ -27,7 +31,12 @@ export function readBase({ matters, props: { changes } }: Pick<ILooseCase, "matt
       if (!namesPart([part], matter.part)) continue;
       if (out === bases) out = bases.slice();
       const wanted: Float64Array = blendPoints(matter.mesh, rest);
-      for (let k: number = 0; k < wanted.length; ++k) out[3 * matter.first + k] = bases[3 * matter.first + k] + share * (wanted[k] - bases[3 * matter.first + k]);
+      for (let k: number = 0; k < wanted.length; ++k)
+        out[3 * matter.first +
+        k] = bases[3 * matter.first +
+        k] + share * (wanted[k] -
+        bases[3 * matter.first +
+        k]);
     }
   }
   return out;

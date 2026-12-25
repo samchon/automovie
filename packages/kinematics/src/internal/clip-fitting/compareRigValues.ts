@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagingValue } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingValue,
+} from "@automovie/interface";
 
 import { findRigCoordinates } from "./findRigCoordinates";
 import { followClipLeaders } from "./followClipLeaders";
@@ -9,10 +12,19 @@ import { followClipLeaders } from "./followClipLeaders";
  *
  * @param stated Plain numbers of single coordinates.
  */
-export function compareRigValues(rig: IAutoMovieResolvedRig, stated: readonly IAutoMovieStagingValue[]): Float64Array {
-  const values: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+export function compareRigValues(
+  rig: IAutoMovieResolvedRig,
+  stated: readonly IAutoMovieStagingValue[],
+): Float64Array {
+  const values: Float64Array = Float64Array.from(
+    rig.coordinates,
+    ({ rest }) => rest,
+  );
   for (const { of, axis, value } of stated) {
-    const { coordinates } = findRigCoordinates(rig, axis === undefined ? { of } : { of, axis })!;
+    const { coordinates } = findRigCoordinates(
+      rig,
+      axis === undefined ? { of } : { of, axis },
+    )!;
     values[coordinates[0]!] = value as number;
   }
   followClipLeaders(rig, values);

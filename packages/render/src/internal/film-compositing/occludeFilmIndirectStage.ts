@@ -70,8 +70,10 @@ export function occludeFilmIndirectStage(
         readVertexDeformations(mesh);
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
-        if (source.transparent && !source.depthWrite)
-          return omitted ??= new THREE.MeshNormalMaterial({ visible: false });
+        if (source.transparent && !source.depthWrite) {
+          omitted ??= new THREE.MeshNormalMaterial({ visible: false });
+          return omitted;
+        }
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
           stage,
           deformations,
@@ -133,8 +135,12 @@ export function occludeFilmIndirectStage(
     o.uRadius!.value = occlusion.radius;
     o.uFalloff!.value = occlusion.falloff ?? FILM_OCCLUSION_DEFAULTS.falloff;
     o.uThin!.value = occlusion.thin ?? FILM_OCCLUSION_DEFAULTS.thin;
-    o.uDirections!.value =
-      occlusion.directions ?? FILM_OCCLUSION_DEFAULTS.directions;
+    // Visibility is a mean over the slices, and each sample turns them on, so the
+    // samples of a picture share its slices.
+    o.uDirections!.value = Math.ceil(
+      (occlusion.directions ?? FILM_OCCLUSION_DEFAULTS.directions) /
+        (props.samples ?? 1),
+    );
     o.uSteps!.value = occlusion.steps ?? FILM_OCCLUSION_DEFAULTS.steps;
     o.uSample!.value = props.sample;
     drawFilmIndirectPass(stage, renderer, stage.occlusion, targets.raw);

@@ -1,16 +1,19 @@
-import type { IAutoMoviePlanarRegion, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMoviePlanarRegion,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 
-/** Whether a point lies within a region's outer ring and in none of its holes. */
+/** Whether a point lies in a region, whose rings belong to it. */
 export function inPlanarRegion(
   point: IAutoMovieVector2,
   { outer, holes }: IAutoMoviePlanarRegion,
 ): boolean {
   return (
-    pointInPlanarRing(point, outer) &&
+    placeInRing(point, outer) >= 0 &&
     !(holes ?? []).some((hole: readonly IAutoMovieVector2[]): boolean =>
-      pointInPlanarRing(point, hole),
+      placeInRing(point, hole) > 0,
     )
   );
 }

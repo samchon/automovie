@@ -11,13 +11,13 @@ import type { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovie
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
+import { BOUND_ROUNDING } from "./BOUND_ROUNDING";
 import type { IBoundChain } from "./IBoundChain";
 import type { IEnclosedSection } from "./IEnclosedSection";
 import type { IMotionJump } from "./IMotionJump";
 import type { ISolidSize } from "./ISolidSize";
 import { MotionBox } from "./MotionBox";
 import type { ReportFinding } from "./ReportFinding";
-import { BOUND_ROUNDING } from "./BOUND_ROUNDING";
 import { boundGround } from "./boundGround";
 import { chainBodies } from "./chainBodies";
 import { encloseSection } from "./encloseSection";
@@ -34,7 +34,13 @@ const PRODUCER: string = "AutoMovieKinematicsMotionBounding.bound";
 const DEGREE: number = 180 / Math.PI;
 
 /** The origin of a link, which is bounded as a solid of no size. */
-const ORIGIN: ISolidSize = { points: new Float64Array(3), radius: 0, disc: null, lever: 0, arm: 0 };
+const ORIGIN: ISolidSize = {
+  points: new Float64Array(3),
+  radius: 0,
+  disc: null,
+  lever: 0,
+  arm: 0,
+};
 
 /**
  * Bound bodies of a motion over an interval, section by section between the knots on their
@@ -47,14 +53,21 @@ export function boundMotion(
   const report: ReportFinding = (finding) => {
     errors.push(stagedFinding(PRODUCER, finding));
   };
-  const interval: IAutoMovieMotionInterval = clipInterval(stated, motion.interval);
+  const interval: IAutoMovieMotionInterval = clipInterval(
+    stated,
+    motion.interval,
+  );
   if (interval !== stated)
     report({
       kind: "range", segments: ["interval"], value: [stated.start, stated.end], expected: `An interval inside ${motion.interval.start} to ${motion.interval.end} s`,
       reason: `The motion has no movement over the whole time from ${stated.start} to ${stated.end} s. It is bounded from ${interval.start} to ${interval.end} s.`, fix: "Ask inside the seconds of the motion.",
     });
-  const named: readonly number[] = bodies ? Array.from(bodies) : Array.from(motion.bodies.keys());
-  const asked: readonly number[] = named.filter((body) => pointsAt(body, motion.bodies.length));
+  const named: readonly number[] = bodies
+    ? Array.from(bodies)
+    : Array.from(motion.bodies.keys());
+  const asked: readonly number[] = named.filter((body) =>
+    pointsAt(body, motion.bodies.length),
+  );
   named.forEach((body, index) => {
     if (!pointsAt(body, motion.bodies.length))
       report({
@@ -70,7 +83,8 @@ export function boundMotion(
     const { sizes, grounds } = measureLinks(rig);
     const boxes: readonly MotionBox[] = rig.links.map(() => new MotionBox());
     const free: MotionBox = new MotionBox();
-    for (const [link, ground] of grounds) boxes[link]!.join(boundGround(ground.ground));
+    for (const [link, ground] of grounds)
+      boxes[link]!.join(boundGround(ground.ground));
     let isBounded: boolean = true;
     // The section before, whose end is compared with the next begin. A body that was away begins anew.
     let last: { readonly end: number; readonly rates: IEnclosedSection["rates"] } | null = null;
@@ -86,7 +100,10 @@ export function boundMotion(
         );
         if (!failed && last?.end === begin && interval.start < interval.end) {
           const { rates: before } = last;
-          jumps.push({ second: begin, changes: rates.map(([next], link) => next.map((one, at) => one - before[link]![1][at]!)) });
+          jumps.push({ second: begin, changes: rates.map(([next], link) => next.map((
+            one,
+            at,
+          ) => one - before[link]![1][at]!)) });
         }
         last = failed ? null : { end: cuts[index + 1]!, rates };
         if (failed) {
@@ -120,16 +137,30 @@ export function boundMotion(
 }
 
 /** The solids of each link, its origin with them, and the grounds that stand in the world. */
-function measureLinks({ rig, links }: IAutoMovieResolvedRig): { readonly sizes: readonly (readonly ISolidSize[])[]; readonly grounds: readonly (readonly [link: number, ground: IAutoMovieRigSolidGround])[] } {
-  const solids: ReadonlyMap<string, readonly IAutoMovieRigSolid[]> = new Map(rig.links.map((link) => [link.id, link.solids]));
+function measureLinks(
+  { rig, links }: IAutoMovieResolvedRig,
+): { readonly sizes: readonly (readonly ISolidSize[])[]; readonly grounds: readonly (readonly [link: number, ground: IAutoMovieRigSolidGround])[] } {
+  const solids: ReadonlyMap<string, readonly IAutoMovieRigSolid[]> = new Map(
+    rig.links.map((link) => [link.id, link.solids]),
+  );
   return {
-    sizes: links.map(({ id }) => [ORIGIN, ...solids.get(id)!.flatMap((solid) => (solid.kind === "terrain" ? [] : [measureSolid(solid)]))]),
-    grounds: links.flatMap(({ id }, link) => solids.get(id)!.flatMap((solid) => (solid.kind === "terrain" ? [[link, solid] as const] : []))),
+    sizes: links.map(({ id }) => [
+      ORIGIN,
+      ...solids.get(id)!.flatMap((solid) => (solid.kind === "terrain" ? [] : [measureSolid(solid)])),
+    ]),
+    grounds: links.flatMap(({ id }, link) =>
+      solids.get(id)!.flatMap((solid) => (solid.kind === "terrain"
+        ? [[link, solid] as const]
+        : [])),
+    ),
   };
 }
 
 /** Both ends of an interval and between them the knots of all curves that move the last body of a chain. */
-function cutChain(chain: readonly IBoundChain[], { start, end }: IAutoMovieMotionInterval): readonly number[] {
+function cutChain(
+  chain: readonly IBoundChain[],
+  { start, end }: IAutoMovieMotionInterval,
+): readonly number[] {
   if (start === end) return [start, end];
   const inside: Set<number> = new Set();
   for (const { rig, curves: { place, attitude, coordinates }, links } of chain) {
@@ -138,7 +169,13 @@ function cutChain(chain: readonly IBoundChain[], { start, end }: IAutoMovieMotio
       return first < 0 ? [] : coordinates.slice(first, first + count);
     });
     for (const curve of [place, attitude, ...joints])
-      if (curve) for (const second of curve.times) if (second > start && second < end) inside.add(second);
+      if (curve)
+        for (const second of curve.times)
+        if (
+        second > start &&
+        second < end
+      )
+        inside.add(second);
   }
   return [start, ...Array.from(inside).sort((a, b) => a - b), end];
 }

@@ -20,7 +20,8 @@ export function encloseLink(
   for (const [number, core] of cores.entries()) {
     const tree: Float64Array | null = trees[number]!;
     if (core !== null) parts.push([core.vertices, core.radius]);
-    else if (tree !== null) parts.push([tree.subarray(SURFACE_TREE_HEADER + 8 * tree[0]!), 0]);
+    else if (tree !== null)
+      parts.push([tree.subarray(SURFACE_TREE_HEADER + 8 * tree[0]!), 0]);
     else {
       out[3] = Infinity;
       return;
@@ -34,10 +35,13 @@ export function encloseLink(
       low[at % 3] = Math.min(low[at % 3]!, value - radius);
       high[at % 3] = Math.max(high[at % 3]!, value + radius);
     }
-  for (let axis: number = 0; axis < 3; ++axis) out[axis] = (low[axis]! + high[axis]!) / 2;
+  for (let axis: number = 0; axis < 3; ++axis)
+    out[axis] = (low[axis]! +
+    high[axis]!) / 2;
   let reach: number = 0;
   for (const [points, radius] of parts)
     for (let at: number = 0; at < points.length; at += 3)
-      reach = Math.max(reach, radius + Math.hypot(points[at]! - out[0]!, points[at + 1]! - out[1]!, points[at + 2]! - out[2]!));
+      reach =
+        Math.max(reach, radius + Math.hypot(points[at]! - out[0]!, points[at + 1]! - out[1]!, points[at + 2]! - out[2]!));
   out[3] = reach;
 }

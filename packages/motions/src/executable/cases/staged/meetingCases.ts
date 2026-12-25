@@ -1,20 +1,21 @@
-import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { onPart } from "../../../internal/statement/onPart";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { companyCase } from "./companyCase";
@@ -22,10 +23,11 @@ import { goesHome } from "./goesHome";
 import { gripOf } from "./gripOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
+import { vesselOf } from "./vesselOf";
 import { knucklesOf } from "./knucklesOf";
-import { promised } from "./promised";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
+import { propAct } from "./propAct";
 
 /**
  * Hands, fists and glasses of two, four or six persons that meet at one moment and part again.
@@ -75,7 +77,7 @@ function met(name: string, kind: IKind, { begin = 0.3, arrives = 0.4, dwell = 0.
           arrives, dwell, returns: everybody.map((person) => goesHome({ person, arrives: back })), stance: UNSTATED,
         }),
         ...everybody.map((person) => handShown({ person, shape: kind === "fist" ? "fist" : "flat", from: at("meets/begin"), arrives, lasts: dwell })),
-        ...(kind === "high" ? [promised("the palms meet over the chin", here(), at("meets/contact"), { type: "distance", from: onPart("a", "chin"), to: onPart("a", "rightPalm"), along: AXES.up }, { least: 0 })] : []),
+        ...(kind === "high" ? [seen.past("rightPalm", "chin", AXES.up, "meets/contact", { least: 0 })] : []),
       ];
     },
   });
@@ -97,7 +99,7 @@ function offerOf(kind: IKind, person: string, { x, y, z }: IAutoMovieVector3): O
 }
 
 /** Each holds a wine glass round its body from the begin, and the two rims touch between the hips and the shoulders. */
-function toast(name: string, other: AutoMovieHumanSide): IStagedCase {
+function toast(name: string, other: AutoMovieBodySide): IStagedCase {
   const glasses = [["a", "right"], ["b", other]] as const;
   const rim = (person: string): IAutoMovieFrameReference => onPart(`glass ${person}`, "lip");
   const holds = ([person, side]: (typeof glasses)[number]): IAutoMovieStagingStatement =>
@@ -107,18 +109,18 @@ function toast(name: string, other: AutoMovieHumanSide): IStagedCase {
     does: () => [
       ...glasses.map(holds),
       AutoMovieMotionTouch.highFive({
-        id: "meets", location: here(), from: at(STAGE_START.id, 0.3), meets: [{ a: rim("a"), b: rim("b"), hold: TOUCHING }], arrives: 0.4, dwell: 0.2, stance: UNSTATED,
+        id: "meets", location: here(), from: BEGIN, meets: [{ a: rim("a"), b: rim("b"), hold: propAct.ANYHOW }], arrives: 0.4, dwell: 0.2, stance: UNSTATED,
         offers: glasses.map(([person]) => ({ end: onPart(`glass ${person}`), target: worldAt({ x: 0, y: 1, z: APART / 2 }), hold: UPRIGHT, stance: UNSTATED })),
         returns: glasses.map(([person, side]) => goesHome({ person, side, arrives: 0.4 })),
       }),
       ...glasses.map(([person, side]) => handShown({ person, side, shape: "rounded", from: STAGE_START, arrives: 0, lasts: null })),
-      promised("the rims meet over the hips", here(), at("meets/contact"), { type: "distance", from: onPart("a"), to: rim("a"), along: AXES.up }, { least: 0 }),
+      seen.past(rim("a"), onPart("a"), AXES.up, "meets/contact", { least: 0 }),
     ],
   });
 }
 
 function glassOf(person: string): IPlacedModel {
-  return inHand.placed(placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: `glass ${person}`, kind: "wineGlass", mass: 0.18, wall: 0.002 }, 1), at: { x: 0, y: 1, z: 0 } }));
+  return inHand.loose(vesselOf("wineGlass", `glass ${person}`));
 }
 
 const IDS = ["a", "b", "c", "d", "e", "f"] as const;
@@ -128,11 +130,6 @@ const APART: number = 0.6;
 
 /** Metres up a wine glass to the middle of its bowl. */
 const GRIPPED: number = 0.13;
-
-const OPEN = { type: "open" } as const;
-
-/** One place, however both are turned. */
-const TOUCHING: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /** The glass stands at a height. The other glass says where. */
 const UPRIGHT: IAutoMovieDirections = { ...tilted(15), x: OPEN, z: OPEN };

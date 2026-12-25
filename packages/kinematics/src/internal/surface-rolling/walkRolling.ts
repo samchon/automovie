@@ -1,0 +1,317 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { lengthOf } from "../least-work/lengthOf";
+import type { IRollHeading } from "./IRollHeading";
+import type { IRollLook } from "./IRollLook";
+import type { IRollView } from "./IRollView";
+import type { IWalked } from "./IWalked";
+import { ROLL_COORDINATES } from "./ROLL_COORDINATES";
+import { lagBehind } from "./lagBehind";
+
+type State = Float64Array;
+
+/**
+ * Radians that a whole body turns at most in one step. The rate at which a box tips over its edge
+ * changes with its angle, and the mean of both ends then misses a quarter turn by `TURN² / 6`,
+ * which is a sixth of a millimetre on a box of half a metre.
+ */
+const TURN: number = 1 / 16;
+
+/** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
+const SETTLES: number = 4;
+
+/**
+ * Walk a stretch in which the same relations roll a body, by the mean of the rates at both ends
+ * of each step.
+ *
+ * What trails follows its lead by {@link lagBehind}. Without a trail it heads along the way,
+ * forward or backward, whichever is nearer. While its lead stands it turns on to the next way,
+ * and at a begin with `ready` it stands ready for it.
+ *
+ * @param props.cuts Seconds at which the movement is not smooth, with both ends, rising.
+ * @param props.slow Speed of a lead below which it counts as standing, metres per second.
+ */
+export function walkRolling({
+  rig,
+  look,
+  cuts,
+  begin,
+  slow,
+  ready,
+}: {
+  readonly rig: IAutoMovieResolvedRig;
+  readonly look: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    state: State,
+  ) => IRollLook | string;
+  readonly cuts: readonly number[];
+  readonly begin: State;
+  readonly slow: number;
+  readonly ready: boolean;
+}): IWalked | string {
+  const { degrees, radians, shortestDegrees } = AutoMovieGeometryMath;
+  const steps: readonly IStep[] = cuts
+    .slice(1)
+    .flatMap((end: number, cut: number): readonly IStep[] => {
+      const start: number = cuts[cut]!;
+      const count: number = Math.max(
+        2,
+        Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
+      );
+      const at = (index: number): number =>
+        index === count ? end : start + ((end - start) * index) / count;
+      return Array.from({ length: count }, (_, index: number): IStep => ({
+        from: at(index),
+        to: at(index + 1),
+        ends: index === count - 1,
+      }));
+    });
+  const wrap = (angle: number): number =>
+    radians(shortestDegrees(degrees(angle)));
+  /** The least turn after which a direction lies along a way, whichever of both ends goes first. */
+  const align = (turn: number): number =>
+    turn - Math.PI * Math.round(turn / Math.PI);
+  const view = (second: number, { root }: IRollLook): IRollView => ({
+    second,
+    added: state.slice(ROLL_COORDINATES),
+    root,
+  });
+
+  let state: State = begin.slice();
+  let missing: string | null = null;
+  const next: Map<number, INext | null> = new Map();
+  /** When and where the lead of a heading goes next, from a step on. */
+  const nextWay = (heading: number, from: number): INext | null => {
+    const known: INext | null | undefined = next.get(heading);
+    if (known === null || (known && known.second > steps[from]!.from))
+      return known;
+    let found: INext | null = null;
+    for (let index: number = from; index < steps.length; ++index) {
+      const { to } = steps[index]!;
+      const there: IRollLook | string = look(to, "left", state);
+      if (typeof there === "string") {
+        missing = there;
+        break;
+      }
+      const { speed, way }: IRollHeading = there.headings[heading]!;
+      if (speed > slow) {
+        found = { second: to, way };
+        break;
+      }
+    }
+    next.set(heading, found);
+    return found;
+  };
+
+  let here: IRollLook | string = look(cuts[0]!, "right", state);
+  if (typeof here === "string") return here;
+  const set: Map<number, number> = new Map();
+  for (let heading: number = 0; heading < here.headings.length; ++heading) {
+    const { trail, speed, way, coordinate }: IRollHeading =
+      here.headings[heading]!;
+    if (trail > 0 || coordinate < 0) continue;
+    const wanted: number | undefined =
+      speed > slow ? way : ready ? nextWay(heading, 0)?.way : undefined;
+    if (wanted === undefined) continue;
+    for (let round: number = 0; round < SETTLES; ++round) {
+      const { angle, change }: IRollHeading = here.headings[heading]!;
+      const turn: number = align(wanted - angle);
+      state = state.slice();
+      change!.forEach((rate: number, index: number): void => {
+        state[ROLL_COORDINATES + index]! += rate * turn;
+      });
+      bound(here);
+      const again: IRollLook | string = look(cuts[0]!, "right", state);
+      if (typeof again === "string") return again;
+      here = again;
+    }
+    set.set(
+      coordinate,
+      state[ROLL_COORDINATES + coordinate]! -
+        begin[ROLL_COORDINATES + coordinate]!,
+    );
+  }
+
+  const stretches: IRollView[][] = [[view(cuts[0]!, here)]];
+  /** How fast the way of each lead turned in the last step. */
+  let bends: readonly number[] = here.headings.map((): number => 0);
+  for (const [index, { from, to, ends }] of steps.entries())
+    for (let second: number = from; second < to; ) {
+      const before: IRollLook = here;
+      const { headings } = before;
+      const turnOver = (
+        heading: number,
+        there: IRollHeading | null,
+        length: number,
+      ): readonly [turn: number, bend: number] => {
+        const { angle, way, speed, trail }: IRollHeading = headings[heading]!;
+        const [goes, went]: readonly [boolean, boolean] = [
+          there === null || there.speed > slow,
+          speed > slow,
+        ];
+        const later: number =
+          there === null
+            ? way + bends[heading]! * length
+            : goes
+              ? there.way
+              : way;
+        const bend: number = went ? wrap(later - way) : 0;
+        if (trail > 0) {
+          const off: number = wrap(angle - (went ? way : later));
+          const mean: number =
+            there === null ? speed : (speed + there.speed) / 2;
+          return [
+            lagBehind(off, bend, (mean * length) / trail) - off + bend,
+            bend,
+          ];
+        }
+        if (went || (there !== null && goes))
+          return [align(later - angle), bend];
+        const coming: INext | null = nextWay(heading, index);
+        return [
+          coming === null
+            ? 0
+            : (align(coming.way - angle) * length) /
+              Math.max(length, coming.second - second),
+          0,
+        ];
+      };
+
+      const still: Float64Array = before.move(headings.map((): number => 0));
+      const spin: number = 2 * lengthOf(still.subarray(3, 7));
+      const parts: number = Math.max(
+        1,
+        Math.ceil(((to - second) * spin) / TURN),
+      );
+      const end: number = parts === 1 ? to : second + (to - second) / parts;
+      const length: number = end - second;
+      const guess: Float64Array = before.move(
+        headings.map(
+          (_, heading: number): number =>
+            turnOver(heading, null, length)[0] / length,
+        ),
+      );
+      const near: State = advance(state, spinOf(state, guess), guess, length);
+      const there: IRollLook | string = look(end, "left", near);
+      if (typeof there === "string") return there;
+      const turned = headings.map((_, heading: number) =>
+        turnOver(heading, there.headings[heading]!, length),
+      );
+      if (missing !== null) return missing;
+      const turns: readonly number[] = turned.map(
+        ([turn]): number => turn / length,
+      );
+      bends = turned.map(([, bend]): number => bend / length);
+      const [first, last]: readonly [Float64Array, Float64Array] = [
+        before.move(turns),
+        there.move(turns),
+      ];
+      state = advance(
+        state,
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.add(
+            spinOf(state, first),
+            spinOf(near, last),
+          ),
+          1 / 2,
+        ),
+        first.map(
+          (rate: number, slot: number): number => (rate + last[slot]!) / 2,
+        ),
+        length,
+      );
+      bound(there);
+
+      second = end;
+      const isCut: boolean = ends && end === to;
+      const reached: IRollLook | string = look(
+        end,
+        isCut ? "left" : "right",
+        state,
+      );
+      if (typeof reached === "string") return reached;
+      stretches.at(-1)!.push(view(end, reached));
+      here = reached;
+      if (isCut && index + 1 < steps.length) {
+        const behind: IRollLook | string = look(end, "right", state);
+        if (typeof behind === "string") return behind;
+        stretches.push([view(end, behind)]);
+        here = behind;
+      }
+    }
+  return { stretches, state, set, reach: here.reach };
+
+  /** Keep a coordinate that steers within its range. */
+  function bound({ headings, values }: IRollLook): void {
+    for (const { coordinate } of headings) {
+      if (coordinate < 0) continue;
+      const { least, most } = rig.coordinates[coordinate]!;
+      const own: number = values[coordinate]!;
+      state[ROLL_COORDINATES + coordinate] = Math.min(
+        Math.max(state[ROLL_COORDINATES + coordinate]!, least - own),
+        most - own,
+      );
+    }
+  }
+}
+
+function attitudeOf(numbers: Float64Array): IAutoMovieQuaternion {
+  const [x, y, z, w] = numbers.subarray(3, 7);
+  return { x: x!, y: y!, z: z!, w: w! };
+}
+
+/** The angular velocity of the root that belongs to the rates of a state, radians per second. */
+function spinOf(state: State, rates: Float64Array): IAutoMovieVector3 {
+  const { inverse, multiply } = AutoMovieGeometryQuaternion;
+  const { x, y, z } = multiply(attitudeOf(rates), inverse(attitudeOf(state)));
+  return AutoMovieGeometryVector3.scale({ x, y, z }, 2);
+}
+
+/** Go on from a state for a time. The attitude turns about one axis, and all else goes straight. */
+function advance(
+  state: State,
+  spin: IAutoMovieVector3,
+  rates: Float64Array,
+  length: number,
+): State {
+  const { fromAxisAngleVector, multiply, normalize } =
+    AutoMovieGeometryQuaternion;
+  const next: State = state.map(
+    (value: number, slot: number): number => value + length * rates[slot]!,
+  );
+  const { x, y, z, w } = normalize(
+    multiply(
+      fromAxisAngleVector(AutoMovieGeometryVector3.scale(spin, length)),
+      attitudeOf(state),
+    ),
+  );
+  next.set([x, y, z, w], 3);
+  return next;
+}
+
+/** One step of a walk. */
+interface IStep {
+  readonly from: number;
+  readonly to: number;
+
+  /** Whether the movement has a knot at its end. */
+  readonly ends: boolean;
+}
+
+/** The next way of a lead that stands. */
+interface INext {
+  readonly second: number;
+  readonly way: number;
+}

@@ -1,17 +1,27 @@
-import type { IAutoMovieHumanDentition } from "@automovie/interface";
+import type { IAutoMovieHumanDentition, IAutoMovieHumanError } from "@automovie/interface";
 
+import { HUMAN_MOUTH_PRIOR_LOWER } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_LOWER";
+import { HUMAN_MOUTH_PRIOR_UPPER } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
+import { copyHumanParameterForm } from "./copyHumanParameterForm";
 
 const CROWN: IHumanParameterLayout<IAutoMovieHumanDentition.IQuadrant>["canine"] = {
-  type: "group", optional: true, fields: {
-    width: { type: "range", min: 2, max: 20, optional: true },
-    depth: { type: "range", min: 2, max: 20, optional: true },
-    height: { type: "range", min: 2, max: 20, optional: true },
-    neck: { type: "range", min: 1, max: 20, optional: true },
+  type: "group",
+  optional: true,
+  fields: {
+    width: { type: "measure", sign: "positive", optional: true },
+    depth: { type: "measure", sign: "positive", optional: true },
+    height: { type: "measure", sign: "positive", optional: true },
+    neck: { type: "measure", sign: "positive", optional: true },
+    turn: { type: "range", min: -180, max: 180, unit: "degree", optional: true },
+    wear: { type: "measure", sign: "unsigned", optional: true },
+    recession: { type: "measure", sign: "unsigned", optional: true },
   },
 };
 const QUADRANT: IHumanParameterLayout<IAutoMovieHumanDentition>["upper"] = {
-  type: "group", optional: true, fields: {
+  type: "group",
+  optional: true,
+  fields: {
     centralIncisor: CROWN,
     lateralIncisor: CROWN,
     canine: CROWN,
@@ -22,15 +32,42 @@ const QUADRANT: IHumanParameterLayout<IAutoMovieHumanDentition>["upper"] = {
   },
 };
 
+const SIDE: IHumanParameterLayout<IAutoMovieHumanDentition>["left"] = {
+  type: "group",
+  optional: true,
+  fields: { upper: QUADRANT, lower: QUADRANT },
+};
+/** Every tooth of a mouth by its full name. */
+const TEETH: readonly string[] = [
+  ...HUMAN_MOUTH_PRIOR_UPPER.map(({ name }) => ["upper", name]),
+  ...HUMAN_MOUTH_PRIOR_LOWER.map(({ name }) => ["lower", name]),
+].flatMap(([jaw, name]): string[] => [`${jaw}.right.${name}`, `${jaw}.left.${name}`]);
+
 /** Fields of the teeth. */
 export const HUMAN_PARAMETER_DENTITION: IHumanParameterLayout<IAutoMovieHumanDentition> = {
-  incisorDisplay: { type: "range", min: -5, max: 12, optional: true },
-  overbite: { type: "range", min: -8, max: 8, optional: true },
-  overjet: { type: "range", min: -6, max: 12, optional: true },
-  intermolarWidth: { type: "range", min: 30, max: 75, optional: true },
-  palatalIndex: { type: "range", min: 0.15, max: 0.7, optional: true },
-  occlusalCant: { type: "range", min: -5, max: 25, optional: true },
-  upperLipThickness: { type: "range", min: 5, max: 25, optional: true },
+  incisorDisplay: { type: "measure", sign: "signed", optional: true },
+  overbite: { type: "measure", sign: "signed", optional: true },
+  overjet: { type: "measure", sign: "signed", optional: true },
+  intermolarWidth: { type: "measure", sign: "positive", optional: true },
+  palatalIndex: { type: "measure", sign: "positive", unit: "ratio", optional: true },
+  occlusalCant: { type: "range", min: -90, max: 90, unit: "degree", optional: true },
+  upperLipThickness: { type: "measure", sign: "positive", optional: true },
   upper: QUADRANT,
   lower: QUADRANT,
+  left: SIDE,
+  right: SIDE,
+  missing: {
+    type: "record",
+    optional: true,
+    read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+      copyHumanParameterForm(input, { list: TEETH }, path, errors),
+  },
+  gum: {
+    type: "group",
+    optional: true,
+    fields: {
+      thickness: { type: "measure", sign: "positive", optional: true },
+      papilla: { type: "measure", sign: "unsigned", unit: "ratio", optional: true },
+    },
+  },
 };

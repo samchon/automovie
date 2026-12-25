@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairRandom } from "../scalp-hair/IHumanHairRandom";
@@ -9,7 +9,7 @@ import type { IHumanLashRoot } from "./IHumanLashRoot";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
 import { prepareHumanLashAnchor } from "./prepareHumanLashAnchor";
-import { readHumanLashFrame } from "./readHumanLashFrame";
+import { readHumanLashSeat } from "./readHumanLashSeat";
 
 /**
  * Grow one lid's lashes on the rest skin.
@@ -17,73 +17,102 @@ import { readHumanLashFrame } from "./readHumanLashFrame";
  * The front edge runs one margin ahead of the back one. The
  * follicles stand along it in ranks over the front of the margin, and each
  * shaft leaves straight ahead, curls away from the fissure and fans out toward
- * the canthi.
+ * the canthi. It never comes nearer to the ball than it left it: toward the outer corner the
+ * lid looks aside, and a shaft that went straight ahead would lie in its skin.
  *
- * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `lashes`, and
- *   brows/surface.rs, `Lid`, ported.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): its lashes and its
+ *   lid, ported
  *
  * @param surface Rest skin.
  * @param rim Body vertices of the lid's back edge, medial to lateral.
+ * @param eye Centre of the eye.
  * @param side The wearer's side.
  * @param row The lid.
  * @param law The lash law.
+ * @param seed The person's seed.
  * @returns The row, whose lengths and paths count the upper lid's length scale
  *   as one metre, or null for a lid shorter than its lash-free ends.
  */
 export function prepareHumanLashRow(
   surface: Pick<IHumanLashSurface, "indices" | "positions">,
   rim: readonly number[],
+  eye: AutoMovieVector3Tuple,
   side: "left" | "right",
   row: "upper" | "lower",
   law: IHumanLashLaw,
+  seed: number,
 ): IHumanLashRow | null {
   const { clamp, pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { positions }: typeof surface = surface;
-  const { ranks, candidates, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
+  const { ranks, perMm, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
   const lateral: number = side === "right" ? 1 : -1;
   const away: number = row === "upper" ? 1 : -1;
   const anchor: ReturnType<typeof prepareHumanLashAnchor> =
     prepareHumanLashAnchor(surface, rim, 2 * law.margin);
-  const front: AutoMovieVector3Tuple[] = rim.map((vertex: number): AutoMovieVector3Tuple => anchor([
+  const front: AutoMovieVector3Tuple[] = rim.map((
+    vertex: number,
+  ): AutoMovieVector3Tuple => anchor([
     positions[3 * vertex]! + law.margin, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!,
   ]).point);
   const arcs: number[] = [0];
   for (let i: number = 1; i < front.length; ++i)
-    arcs.push(arcs[i - 1]! + Math.hypot(
-      front[i]![0] - front[i - 1]![0], front[i]![1] - front[i - 1]![1], front[i]![2] - front[i - 1]![2],
-    ));
-  const span: number = arcs.at(-1)! - law.medialExclusion - law.lateralExclusion;
+    arcs.push(arcs[i - 1]! + V.distance(front[i]!, front[i - 1]!));
+  const span: number = arcs.at(-1)! -
+    law.medialExclusion -
+    law.lateralExclusion;
   if (span <= 0) return null;
+  const count: number = Math.max(1, Math.round(1000 * span * perMm));
+  const candidates: number = Math.max(count, Math.round(count / active));
 
-  const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row]);
+  const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row] ^ Math.imul(seed, 0x9e3779b9));
   // Box and Muller's transform of two uniform draws.
   function normal(): number {
-    return Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
+    return Math.sqrt(-2 * Math.log(1 - random.next())) *
+      Math.cos(2 * Math.PI * random.next());
   }
   const grown: Set<number> = new Set(
-    Array.from({ length: candidates }, (_: unknown, i: number): [number, number] => [random.next(), i])
+    Array.from({ length: candidates }, (
+      _: unknown,
+      i: number,
+    ): [number, number] => [random.next(), i])
       .sort(([a]: [number, number], [b]: [number, number]): number => a - b)
-      .slice(0, active)
+      .slice(0, count)
       .map(([, i]: [number, number]): number => i),
   );
   const roots: IHumanLashRoot[] = [];
-  const frame: Float64Array = new Float64Array(12);
   let segment: number = 1;
   for (let i: number = 0; i < candidates; ++i) {
-    // Every follicle draws, so that a change of `active` moves no other lash.
+    // Every follicle draws, so that a change of their number moves no other lash.
     const s: number = (i + random.next()) / candidates;
-    const depth: number = ((i % ranks) + 0.28 + 0.44 * random.next()) / ranks * 0.42;
-    const long: number = length * (0.5 + 0.55 * pow(Math.sin(Math.PI * s), 0.65)) *
+    const depth: number = ((i %
+      ranks) +
+      0.28 +
+      0.44 * random.next()) / ranks *
+      0.42;
+    const long: number = length * (0.5 +
+      0.55 * pow(Math.sin(Math.PI * s), 0.65)) *
       clamp(1 + 0.135 * normal(), 0.56, 1.25);
-    const fan: number = (s - 0.43) * 1.42 + 0.1 * normal() + 0.105 * Math.sin(51 * s);
+    const fan: number = (s -
+      0.43) * 1.42 +
+      0.1 * normal() +
+      0.105 * Math.sin(51 * s);
     const lean: number = angle + angleSpread * normal();
     const turn: number = curl + 0.17 * normal();
-    const thick: number = clamp(diameter + 0.000011 * normal(), 0.000035, 0.000116);
+    const thick: number = clamp(
+      diameter + 0.000011 * normal(),
+      0.000035,
+      0.000116,
+    );
     if (!grown.has(i)) continue;
 
     const along: number = law.medialExclusion + span * s;
     while (segment < front.length - 1 && arcs[segment]! < along) ++segment;
-    const t: number = (along - arcs[segment - 1]!) / (arcs[segment]! - arcs[segment - 1]!);
+    const t: number = (along -
+      arcs[segment -
+      1]!) /
+      (arcs[segment]! -
+      arcs[segment -
+      1]!);
     const from: AutoMovieVector3Tuple = front[segment - 1]!;
     const to: AutoMovieVector3Tuple = front[segment]!;
     const { corners, weights }: IHumanLashAnchor = anchor([
@@ -91,24 +120,44 @@ export function prepareHumanLashRow(
       from[1] + t * (to[1] - from[1]),
       from[2] + t * (to[2] - from[2]),
     ]);
-    readHumanLashFrame(positions, { corners, weights }, frame);
+    const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, { corners, weights });
+    const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
+    const out: AutoMovieVector3Tuple = V.scale(ray, 1 / Math.hypot(...ray));
     const path: Float64Array = new Float64Array(3 * (law.segments + 1));
     let [x, y, z]: AutoMovieVector3Tuple = [0, 0, 0];
     for (let k: number = 1; k <= law.segments; ++k) {
       const u: number = k / law.segments;
       const a: number = lean + turn * u;
-      const aside: number = fan * (0.4 + 1.08 * u) + 0.14 * Math.sin(62 * s) * u;
+      const aside: number = fan * (0.4 +
+        1.08 * u) +
+        0.14 * Math.sin(62 * s) * u;
       const step: number = long / law.segments / Math.hypot(1, aside);
-      x += step * Math.cos(a);
-      y += step * away * Math.sin(a);
-      z += step * lateral * aside;
-      for (let axis: number = 0; axis < 3; ++axis)
-        path[3 * k + axis] = x * frame[3 + 3 * axis]! + y * frame[4 + 3 * axis]! + z * frame[5 + 3 * axis]!;
+      const way: AutoMovieVector3Tuple = [step * Math.cos(a), step * away * Math.sin(a), step * lateral * aside];
+      const short: number = Math.max(0, CLEAR * long / law.segments - V.dot(way, out));
+      const bent: AutoMovieVector3Tuple = V.add(way, V.scale(out, short));
+      const [dx, dy, dz]: AutoMovieVector3Tuple = V.scale(bent, long / law.segments / Math.hypot(...bent));
+      x += dx;
+      y += dy;
+      z += dz;
+      path.set([x, y, z], 3 * k);
     }
-    roots.push({ side, row, order: roots.length, corners, weights, length: long, path, radius: thick / 2 });
+    roots.push({
+      side,
+      row,
+      order: roots.length,
+      corners,
+      weights,
+      seat,
+      length: long,
+      path,
+      radius: thick / 2,
+    });
   }
-  return { side, row, roots };
+  return { side, row, eye, span, roots };
 }
+
+/** ESTIMATE: share of its way by which a lash goes out from the ball at least, 20 degrees over the lid. */
+const CLEAR: number = 0.34;
 
 /** One stream per row, so that no row moves another. */
 const SEEDS: Readonly<Record<"left" | "right", Readonly<Record<"upper" | "lower", number>>>> = {

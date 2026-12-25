@@ -2,14 +2,14 @@ import type {
   IAutoMovieAppendServiceInsideSpace,
   IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieAppendServiceNetworkSegments,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieLowerServiceNetwork,
   IAutoMovieLowerWetZoneDrainage,
   IAutoMoviePropBox,
   IAutoMovieResult,
-  IAutoMovieServiceAnalysisSupport,
+  IAutoMovieServedBuilding,
   IAutoMovieServiceCheckReport,
   IAutoMovieServiceClash,
   IAutoMovieServiceEnvelopeObstructions,
@@ -21,8 +21,6 @@ import type {
   IAutoMovieServiceSegment,
   IAutoMovieServiceSystemLoad,
   IAutoMovieServiceSystemReach,
-  IAutoMovieValidateServiceNetwork,
-  IAutoMovieValidateWetZones,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -114,7 +112,7 @@ export namespace AutoMovieGeometryService {
    */
   export function appendServiceCrossings(
     network: IAutoMovieServiceNetwork,
-    environment: IAutoMovieBuiltEnvironment,
+    environment: IAutoMovieSpaceLayer,
     segment: IAutoMovieServiceSegment,
     path: string,
     out: IAutoMovieViolationAppendSink,
@@ -212,7 +210,7 @@ export namespace AutoMovieGeometryService {
    * unsupported.
    */
   export function appendServiceSleeveOnFace(
-    environment: IAutoMovieBuiltEnvironment,
+    environment: IAutoMovieSpaceLayer,
     sleeve: IAutoMovieServicePenetration,
     path: string,
     out: IAutoMovieViolationAppendSink,
@@ -247,8 +245,8 @@ export namespace AutoMovieGeometryService {
    * ports that take a liquid to its root, each sill at its cell's bed elevation. Derived flows start at zero
    * seconds with no end and follow the authored entries.
    *
-   * Returns the placement findings without adding flows when any required node,
-   * unit or id prevents the lowering.
+   * A flow whose node, unit or id does not fit is told as an error and left out
+   * alone.
    */
   export function lowerWetZoneDrainage(
     props: IAutoMovieLowerWetZoneDrainage.IProps,
@@ -295,7 +293,7 @@ export namespace AutoMovieGeometryService {
    * performance row, in first-declaration order. The rows hold no findings.
    */
   export function serviceAnalysisSupport(
-    props: IAutoMovieServiceAnalysisSupport.IProps,
+    props: IAutoMovieServedBuilding,
   ): IAutoMovieServiceCheckReport[] {
     return serviceAnalysisSupportImplementation(props);
   }
@@ -406,7 +404,7 @@ export namespace AutoMovieGeometryService {
    * `validateWetZones` for wet-zone declarations.
    */
   export function validateServiceNetwork(
-    props: IAutoMovieValidateServiceNetwork.IProps,
+    props: IAutoMovieServedBuilding,
   ): IAutoMovieConstraintValidation {
     return validateServiceNetworkImplementation(props);
   }
@@ -417,10 +415,11 @@ export namespace AutoMovieGeometryService {
    * A tanked zone needs full membrane coverage, a positive slope, a drain and a
    * threshold at each handover to a space with less water. A zone that is not
    * tanked owes none of these. Each cited drain must stand in the zone and take a
-   * liquid to its root.
+   * liquid to its root. Slope and upturn are the declared values; neither is
+   * measured on the floor or the walls.
    */
   export function validateWetZones(
-    props: IAutoMovieValidateWetZones.IProps,
+    props: IAutoMovieServedBuilding,
   ): IAutoMovieConstraintValidation {
     return validateWetZonesImplementation(props);
   }

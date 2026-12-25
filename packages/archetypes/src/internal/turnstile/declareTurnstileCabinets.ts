@@ -12,22 +12,23 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Which side of the passage a cabinet stands on and its face toward it. */
 interface ISide {
-  name: "left" | "right";
   sign: 1 | -1;
   inner: "min" | "max";
 }
-const LEFT: ISide = { name: "left", sign: 1, inner: "min" };
-const RIGHT: ISide = { name: "right", sign: -1, inner: "max" };
-const SIDES: Readonly<
-  Record<AutoMovieArchetypeTurnstile.Kind, readonly ISide[]>
-> = { tripod: [RIGHT], flap: [LEFT, RIGHT] };
+const SIDES: Readonly<Record<"left" | "right", ISide>> = {
+  left: { sign: 1, inner: "min" },
+  right: { sign: -1, inner: "max" },
+};
 
 /**
  * The cabinets beside the passage: a body with rounded ends on a recessed
- * plinth under a dark lid, and the card reader at the right one's entrance.
+ * plinth under a glass lid, and the card reader at the right one's entrance.
+ *
+ * @param stands The sides on which one stands, the right one always among them.
  */
 export function declareTurnstileCabinets(
-  kind: AutoMovieArchetypeTurnstile.Kind,
+  colors: Readonly<Record<AutoMovieArchetypeTurnstile.Colored, string>>,
+  stands: readonly ("left" | "right")[],
 ): ITurnstileAssembly {
   const cabinetWidth = quantity<Dimension>("cabinetWidth");
   const cabinetLength = quantity<Dimension>("cabinetLength");
@@ -44,13 +45,13 @@ export function declareTurnstileCabinets(
     quantity<Dimension>("cabinetHeight"),
     sum(plinthHeight, sum(lidThickness, endRadius)),
   );
-  const sides = SIDES[kind];
+  const sides = stands.map((name) => ({ name, ...SIDES[name] }));
   return {
     parts: [
       ...sides.flatMap(({ name }): ITurnstileAssembly["parts"] => [
         {
           id: `cabinet-${name}`,
-          color: "#b9bec4",
+          color: colors.cabinets,
           roughness: 0.35,
           shape: {
             type: "extrusion",
@@ -75,7 +76,7 @@ export function declareTurnstileCabinets(
         },
         {
           id: `plinth-${name}`,
-          color: "#3a3e43",
+          color: colors.plinths,
           shape: {
             type: "box",
             width: difference(cabinetWidth, recess),
@@ -85,7 +86,7 @@ export function declareTurnstileCabinets(
         },
         {
           id: `lid-${name}`,
-          color: "#22252a",
+          color: colors.lids,
           roughness: 0.15,
           surface: "glass",
           shape: {
@@ -98,7 +99,7 @@ export function declareTurnstileCabinets(
       ]),
       {
         id: "reader",
-        color: "#2f6fb0",
+        color: colors.reader,
         surface: "plastic",
         shape: {
           type: "box",
@@ -151,7 +152,6 @@ export function declareTurnstileCabinets(
     sites: [
       {
         id: "cardReader",
-        kind: "surface",
         at: { part: "reader", align: { y: "max" } },
         width: readerWidth,
         depth: readerLength,

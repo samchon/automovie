@@ -8,11 +8,11 @@
  * silhouette and every existing head contact are unchanged; turning it dorsally
  * about its root lifts its free end above the muzzle, the flehmen's lip curl
  * (EquiFACS AU10, upper lip raiser). The root's place along the head and the
- * lip's radius are authored coarse construction, not measured anatomy. Its
+ * lip's radius are estimated coarse construction, not measured anatomy. Its
  * tissue is the head capsule's own, so it carries no mass of its own: a share
  * of zero under the head's source share.
  */
-/** Authored lip construction as fractions of the head. */
+/** Estimated lip construction as fractions of the head. */
 export interface IQuadrupedLipProfile {
   /**
    * The lip capsule's radius over the head capsule's, in (0, 1).

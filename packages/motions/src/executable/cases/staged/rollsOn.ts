@@ -2,18 +2,16 @@ import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovi
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { GROUND_TOP } from "./GROUND_TOP";
 
 /**
  * Wheels of a thing roll on what bears it, each as the act `<thing> <wheel> rolls`. How the thing
  * goes is stated elsewhere, and each wheel turns with it.
  *
  * @param wheels Joints about which they turn.
- *
- * @todo The turn of a wheel that nothing else moves waits for contacts that roll. It is then found
- *   from the way of its thing.
  */
-export function rollsOn(thing: string, wheels: readonly string[], ground: IAutoMovieFrameReference = onPart("ground", "top")): readonly IAutoMovieStagingGroup[] {
+export function rollsOn(thing: string, wheels: readonly string[], ground: IAutoMovieFrameReference = GROUND_TOP): readonly IAutoMovieStagingGroup[] {
   return wheels.map((wheel) => AutoMovieMotionContact.roll({ id: `${thing} ${wheel} rolls`, location: here(), from: STAGE_START, a: ground, b: onPart(thing, `${wheel}#tread`), way: null, lasts: null }));
 }

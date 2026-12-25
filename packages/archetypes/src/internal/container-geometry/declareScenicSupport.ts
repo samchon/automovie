@@ -11,7 +11,6 @@ export function declareScenicSupport<Id extends "top" | "inside">(
 ): IAutoMovieModelSite<Id> {
   return {
     id,
-    kind: "stack-top",
     at: { part, align: { x: "center", y: "max", z: "center" } },
     cover: { clear },
   };

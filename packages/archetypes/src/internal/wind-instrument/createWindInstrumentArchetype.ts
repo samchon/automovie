@@ -2,12 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import type { IWindBuild } from "./IWindBuild";
+import { WIND_BUILD } from "./WIND_BUILD";
+import { WIND_COLORS } from "./WIND_COLORS";
+import { WIND_UNITS } from "./WIND_UNITS";
 import { declareFlute } from "./declareFlute";
 import { declareSaxophone } from "./declareSaxophone";
 import { declareTrumpet } from "./declareTrumpet";
-import type { IWindBuild } from "./IWindBuild";
-import { WIND_BUILD } from "./WIND_BUILD";
-import { WIND_UNITS } from "./WIND_UNITS";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -52,6 +53,11 @@ export function createWindInstrumentArchetype(
     saxophone: { ...WIND_BUILD.saxophone, ...params.build?.saxophone },
     trumpet: { ...WIND_BUILD.trumpet, ...params.build?.trumpet },
   };
+  const colors: AutoMovieArchetypeWindInstrument.IColors = {
+    flute: { ...WIND_COLORS.flute, ...params.colors?.flute },
+    saxophone: { ...WIND_COLORS.saxophone, ...params.colors?.saxophone },
+    trumpet: { ...WIND_COLORS.trumpet, ...params.colors?.trumpet },
+  };
   const { saxophone, trumpet } = build;
   const draw = authoredKindDraw<
     Dimension,
@@ -60,17 +66,17 @@ export function createWindInstrumentArchetype(
     {
       terms: { diameter: 1, keyDiameter: -1 },
       minimum: 0,
-      reason: "Each key is no wider than the tube it covers.",
+      reason: "The tone hole under each key lies in the tube.",
     },
     {
       terms: { bodyDiameter: 1, neckDiameter: -1 },
       minimum: 0,
-      reason: "The body widens from the neck.",
+      reason: "The wall is thick enough at the neck to root what stands on the body.",
     },
     {
       terms: { bellDiameter: 1, bodyDiameter: -1 },
       minimum: 0,
-      reason: "The bell is wider than the body.",
+      reason: "The bow to the bell turns wider than the body's radius.",
     },
     {
       terms: {
@@ -120,7 +126,9 @@ export function createWindInstrumentArchetype(
       reason: "The bell's rear bend stays ahead of the mouthpiece.",
     },
   ]);
-  if (params.kind === "flute") return declareFlute(params, build.flute, draw);
-  if (params.kind === "saxophone") return declareSaxophone(params, saxophone, draw);
-  return declareTrumpet(params, trumpet, draw);
+  if (params.kind === "flute")
+    return declareFlute(params, build.flute, colors.flute, draw);
+  if (params.kind === "saxophone")
+    return declareSaxophone(params, saxophone, colors.saxophone, draw);
+  return declareTrumpet(params, trumpet, colors.trumpet, draw);
 }

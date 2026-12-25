@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IFilmMediumPass } from "../volumetric-lighting/IFilmMediumPass";
 import { createFilmMediumPass } from "../volumetric-lighting/createFilmMediumPass";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
@@ -17,15 +17,6 @@ import { createFilmSampleSum } from "./createFilmSampleSum";
  * would also disable that write.
  */
 export function createFilmResponseStage(): IFilmResponseStage {
-  const frame: THREE.Scene = new THREE.Scene();
-  const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
-    -1,
-    1,
-    1,
-    -1,
-    0,
-    1,
-  );
   const sum: IFilmSampleSum = createFilmSampleSum();
   const medium: IFilmMediumPass = createFilmMediumPass();
   const step: THREE.Vector2 = new THREE.Vector2();
@@ -98,10 +89,6 @@ export function createFilmResponseStage(): IFilmResponseStage {
       uLatticeMaximum: { value: new THREE.Vector3(1, 1, 1) },
     },
   );
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("uv"), final);
-  quad.frustumCulled = false;
-  frame.add(quad);
   const blank: THREE.DataTexture = new THREE.DataTexture(
     new Uint8Array(4),
     1,
@@ -112,9 +99,7 @@ export function createFilmResponseStage(): IFilmResponseStage {
     targets: null,
     look: null,
     blank,
-    quad,
-    frame,
-    camera,
+    ...createFullFrame("uv", final),
     downsample,
     blur,
     gather,

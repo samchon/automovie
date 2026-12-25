@@ -4,10 +4,10 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { BENCH_IPF } from "./BENCH_IPF";
 
-/** The band of each free dimension, by kind. */
+/** The band of each free dimension of a flat bench and of an adjustable one. */
 export const BENCH_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeBench.Kind,
+    "flat" | "adjustable",
     Readonly<
       Partial<Record<AutoMovieArchetypeBench.Dimension, IAutoMovieModelBand>>
     >

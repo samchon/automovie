@@ -7,7 +7,7 @@ import { readSurfaceDistance } from "./readSurfaceDistance";
 import { sinkGroundFloor } from "./sinkGroundFloor";
 
 /**
- * Read the distance of a solid A from a ground that is no plane.
+ * Read the distance of a solid A from a ground of triangles.
  *
  * The ground stands in the world wherever its link is said to be. Its triangles may be
  * off by their spread, which moves the wall of the volume by no more, so the distance is
@@ -30,8 +30,13 @@ export function readReliefDistance(
   local[13] = 1;
   placePoint(local, 0, a.corners.centre, 0, point);
   const lowest: number = point[1]! - a.corners.reach;
-  const deep: IClearanceSurface = ground.floor !== null && lowest < ground.floor ? sinkGroundFloor(ground, lowest) : ground;
-  if (!readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)) return false;
+  const deep: IClearanceSurface = ground.floor !== null && lowest < ground.floor
+    ? sinkGroundFloor(ground, lowest)
+    : ground;
+  if (
+    !readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)
+  )
+    return false;
   out.near -= ground.spread;
   out.far += ground.spread;
   return out.near < within;

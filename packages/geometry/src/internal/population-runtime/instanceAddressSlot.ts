@@ -1,23 +1,29 @@
-import type {
-  IAutoMovieCompiledInstanceSet,
-  IAutoMovieExplicitInstanceTransform,
-} from "@automovie/interface";
+import type { IAutoMoviePopulationPlacement } from "@automovie/interface";
 
+import { instanceAddress } from "./instanceAddress";
+
+/** The slot of the member that has this address, or null without one. */
 export function instanceAddressSlot(
-  set: IAutoMovieCompiledInstanceSet,
+  population: Pick<
+    IAutoMoviePopulationPlacement,
+    "id" | "count" | "layout" | "blocks"
+  >,
   address: string,
 ): number | null {
-  if (set.layout.kind === "explicit") {
-    const slot: number = set.layout.transforms.findIndex(
-      (transform: IAutoMovieExplicitInstanceTransform): boolean =>
-        `instance:${set.id}:${transform.id}` === address,
-    );
-    return slot >= 0 && slot < set.count ? slot : null;
-  }
-  const prefix: string = `instance:${set.id}:slot:`;
-  if (!address.startsWith(prefix)) return null;
-  const suffix: string = address.slice(prefix.length);
-  if (!/^\d{6}$/.test(suffix)) return null;
-  const slot: number = Number(suffix);
-  return slot < set.count ? slot : null;
+  const { layout, count } = population;
+  const stated: number =
+    layout.kind === "explicit"
+      ? layout.transforms.findIndex(
+          ({ id }): boolean => address === `population:${population.id}:${id}`,
+        )
+      : -1;
+  const numbered: number = Number(/:slot:(\d{6,})$/.exec(address)?.[1] ?? -1);
+  return (
+    [stated, numbered].find(
+      (slot): boolean =>
+        slot >= 0 &&
+        slot < count &&
+        instanceAddress(population, slot) === address,
+    ) ?? null
+  );
 }

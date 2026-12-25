@@ -4,13 +4,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
-import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
-import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
 import type { IAutoMovieSolidCycle } from "../solid/IAutoMovieSolidCycle";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
+import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
 
 /**
  * Mutable state and append-only checkpoints of one construction realization

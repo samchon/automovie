@@ -1,8 +1,10 @@
+import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { declareJointedBuild } from "./declareJointedBuild";
 import type { IJointedBuild } from "./IJointedBuild";
+import { strayRides } from "./strayRides";
 
 const LIMB: IJointedBuild.ILimb = {
   id: "Leg",
@@ -16,8 +18,8 @@ const LIMB: IJointedBuild.ILimb = {
   ],
   radius: 0.01,
   joints: [
-    { flexion: { min: -10, max: 40 }, twist: { min: -5, max: 20 } },
-    { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } },
+    { flexion: { least: -10, most: 40 }, twist: { least: -5, most: 20 } },
+    { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } },
   ],
   foot: true,
 };
@@ -26,7 +28,7 @@ const declare = (build: IJointedBuild) =>
   declareJointedBuild<"length", string>(build, { dimension: "length" });
 
 test("bends each limb in its own upright plane and turns its mirror image alike", (): void => {
-  const { joints, entity } = declare({ bodies: [], limbs: [LIMB] });
+  const { joints, rig } = declare({ bodies: [], limbs: [LIMB] });
   assert.equal(joints.length, 6);
   for (const [side, sign] of [
     ["left", 1],
@@ -41,10 +43,10 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
       assert.ok(Math.abs(x * sign * 0.7 + z * 0.6) <= 1e-12);
       assert.ok(Math.abs(Math.hypot(x, z) - Math.hypot(0.7, 0.6)) <= 1e-12);
       if (number === 1) {
-        assert.deepEqual(joint.flexion, { min: -10, max: 40 });
+        assert.deepEqual(joint.flexion, { least: -10, most: 40 });
         assert.deepEqual(
           joint.twist,
-          sign > 0 ? { min: -5, max: 20 } : { min: -20, max: 5 },
+          sign > 0 ? { least: -5, most: 20 } : { least: -20, most: 5 },
         );
       } else {
         // The list ends before the third bone, which turns freely.
@@ -53,14 +55,20 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
       }
     }
   assert.deepEqual(
-    (entity.effectors as readonly { id: string; side?: string }[]).map(
-      ({ id, side }) => [id, side],
-    ),
-    [
-      ["leftLeg", "left"],
-      ["rightLeg", "right"],
-    ],
+    rig.ends!.map(({ id, site }) => [id, site]),
+    [["leftLeg", "leftLeg"], ["rightLeg", "rightLeg"]],
   );
+});
+
+test("bends a limb that stands straight under its root as one that reaches ahead", (): void => {
+  const lateralOf = (points: IJointedBuild.ILimb["points"]) => {
+    const joint = declare({ bodies: [], limbs: [{ ...LIMB, paired: false, points }] }).joints[0];
+    assert.ok(joint?.kind === "ball");
+    return joint.lateral as { x: number; y: number; z: number };
+  };
+  const upright = lateralOf([[0, 1, 0], [0, 0.5, 0.1], [0, 0, 0]]);
+  const ahead = lateralOf([[0, 1, 0], [0, 0.5, 0.1], [0, 0, 1]]);
+  assert.ok(vclose(upright, ahead, 0));
 });
 
 test("carries a body and a limb by the joint of their own side or of the middle", (): void => {
@@ -94,8 +102,22 @@ test("carries a body and a limb by the joint of their own side or of the middle"
   assert.deepEqual(of("rightLegJoint3").carries, ["rightLegBone3", "rightClaw"]);
   assert.equal(of("rightLegJoint1").rides, "tailHinge");
   assert.equal(of("tailHinge").rides, null);
-  assert.throws(
-    () => declare({ bodies: [{ ...claw, rides: "ArmJoint1" }], limbs: [LIMB] }),
-    /leftClaw rides ArmJoint1, which is no joint of the build/,
-  );
+  assert.deepEqual(strayRides({ bodies: [tail, claw], limbs: [{ ...LIMB, rides: "tailHinge" }] }), []);
+});
+
+test("reports a part whose joint is not in the build and still draws it", (): void => {
+  const build: IJointedBuild = {
+    bodies: [{
+      id: "Claw", paired: true, color: "#000000", rides: "ArmJoint1",
+      shape: { type: "ellipsoid", radii: [0.1, 0.1, 0.1], at: [0.9, 0, 0.7] },
+    }],
+    limbs: [LIMB],
+  };
+  assert.deepEqual(strayRides(build).map(({ terms, minimum, reason }) => [terms, minimum, reason]), [
+    [{}, 1, "leftClaw rides ArmJoint1, which is no joint of the build."],
+    [{}, 1, "rightClaw rides ArmJoint1, which is no joint of the build."],
+  ]);
+  const { parts, joints } = declare(build);
+  assert.ok(parts.some(({ id }) => id === "leftClaw"));
+  assert.ok(joints.every(({ carries }) => !(carries as readonly string[]).includes("leftClaw")));
 });

@@ -1,15 +1,19 @@
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Fire Hydrant. */
+import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
+
+/** Declares a fire hydrant with its operating nut and its outlets. */
 export namespace AutoMovieArchetypeFireHydrant {
   /**
-   * A ground-standing hydrant with one pumper and two hose socket frames, plus
-   * its operating nut.
+   * A ground-standing hydrant with its operating nut and the outlets it has, one
+   * pumper and two hose nozzles where its author names none.
    *
-   * The pumper points toward +Z and the hose sockets toward each side. All
-   * three sockets sit on their corresponding nozzle faces. The lowest point of
+   * The pumper points toward +Z and the hose sockets toward each side. Each
+   * socket sits on the face of its nozzle. The lowest point of
    * the fixture stands on Y = 0.
    *
    * @param params The scene identifier and the author's measures.
@@ -61,12 +65,24 @@ export namespace AutoMovieArchetypeFireHydrant {
     | "pumperBore"
     | "pumperReach";
 
+  /** An outlet a hydrant may have: its pumper nozzle, or a hose nozzle to a side. */
+  export type Outlet = "pumper" | "hoseLeft" | "hoseRight";
+
+  /** The parts whose color an author may choose: the barrel with its nozzles and the operating nut. */
+  export type Colored = "body" | "nut";
+
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     diameter: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /** Its outlets, each named once; all three when absent. Only these have sizes and sockets. */
+    outlets?: readonly Outlet[];
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 }

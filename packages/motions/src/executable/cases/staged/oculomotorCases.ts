@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { IAutoMovieStagingCondition, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -5,12 +6,13 @@ import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AXES } from "./AXES";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
-import { eyesOn } from "./eyesOn";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 
@@ -58,18 +60,18 @@ export function oculomotorCases(): readonly IStagedCase[] {
     ]),
     standingCase("oculomotor-saccade-eye-only", 2, () => [
       ...jumps(1), promised("the head keeps still", here(), during(STAGE_START, null), {
-        type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AHEAD, b: onPart("a", "head"), axisB: AHEAD,
+        type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead,
       }, { most: 1 }),
     ]),
     standingCase("oculomotor-saccade-eye-lead-head", 2.8, () => {
       const turns = (id: string) => ({
-        id, location: here(), frame: onPart("a", "head"), axis: AHEAD,
+        id, location: here(), frame: onPart("a", "head"), axis: AXES.ahead,
         by: ["neck", "head"].flatMap((of) => ["flexion", "abduction", "twist"].map((axis) => ({ body: "a", of, axis }))),
       });
       return [
         ...jumps(1.5), blink(NATURAL), shows("eyeBlinkLeft", 1, { least: 0.9 }),
-        AutoMovieMotionReach.look({ ...turns("head"), from: at(STAGE_START.id, 0.45), toward: worldAt(PLACE), within: 12, arrives: 0.5, lasts: at("eyesLeft/end") }),
-        AutoMovieMotionReach.look({ ...turns("headBack"), from: at("eyesLeft/end"), toward: worldAt(STRAIGHT), within: 3, arrives: 0.6, lasts: 0 }),
+        AutoMovieMotionReach.look({ ...turns("head"), from: at(STAGE_START.id, 0.45), toward: worldAt(PLACE), within: 12, arrives: 0.5, lasts: at("eyes/end") }),
+        AutoMovieMotionReach.look({ ...turns("headBack"), from: at("eyes/end"), toward: worldAt(STRAIGHT), within: 3, arrives: 0.6, lasts: 0 }),
       ];
     }),
     standingCase("oculomotor-saccade-glimpse", 2.1, () => jumps(0.6)),
@@ -120,8 +122,8 @@ function shows(channel: string, key: number, within: { readonly least?: number; 
 function jumps(hold: number): readonly IAutoMovieStagingGroup[] {
   return [
     // About 30 degrees by the main sequence of the eyes: 2.2 ms for each degree and 21 ms.
-    ...eyesOn({ person: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt(PLACE), arrives: 0.09, lasts: hold }),
-    ...eyesOn({ person: "a", id: "eyesBack", location: here(), from: at("eyesLeft/end"), toward: worldAt(STRAIGHT), arrives: 0.4, lasts: 0 }),
+    AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: BEGIN, toward: worldAt(PLACE), arrives: 0.09, lasts: hold }),
+    AutoMovieMotionAttention.eyes({ body: "a", id: "eyesBack", location: here(), from: at("eyes/end"), toward: worldAt(STRAIGHT), arrives: 0.4, lasts: 0 }),
   ];
 }
 
@@ -131,8 +133,6 @@ function opened([first, ...others]: Values): Values {
 }
 
 type Values = readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]];
-
-const AHEAD = { x: 0, y: 0, z: 1 };
 
 /** A place a step ahead and to the left, at eye height. */
 const PLACE = { x: 1.2, y: 1.55, z: 2 };

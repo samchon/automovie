@@ -1,14 +1,14 @@
 import type {
   IAutoMovieDrawResult,
   IAutoMovieInspectionPass,
-  IAutoMovieWholeBodyLandmarkState,
+  IAutoMovieLandmarkSet,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import type { ILandmarkBody } from "../render-modes/ILandmarkBody";
 import type { ILandmarkFigure } from "../render-modes/ILandmarkFigure";
 import type { ILandmarkScratch } from "../render-modes/ILandmarkScratch";
 import { admitLandmarkSet } from "../render-modes/admitLandmarkSet";
@@ -17,41 +17,29 @@ import { applyStructuralMode } from "../render-modes/applyStructuralMode";
 import { createLandmarkScratch } from "../render-modes/createLandmarkScratch";
 import { disposeLandmarkScratch } from "../render-modes/disposeLandmarkScratch";
 import { drawLandmarks } from "../render-modes/drawLandmarks";
-import { drawPoseCoco18Pass } from "../render-modes/drawPoseCoco18Pass";
-import { hasPersonBones } from "../render-modes/hasPersonBones";
+import { listLandmarkBodies } from "../render-modes/listLandmarkBodies";
 import { listUndrawnBodies } from "../render-modes/listUndrawnBodies";
 import { placeLandmarks } from "../render-modes/placeLandmarks";
+import { readShownScene } from "../render-modes/readShownScene";
 
 /**
- * The pose pass with the landmark sets of a subject's own bodies beside what it
- * draws for every subject.
+ * The pose pass: the skeletons of the scene on black.
  *
- * `bone-segments` draws every bone-to-child segment of any rig as a line in the
- * scene. The keypoint sets are rasterized by the drawer: `coco18` the OpenPose
- * COCO-18 joints with the 21-point hands in the DWPose annotators' colours,
- * `coco-wholebody` the same with the toe and face keypoints a figure's landmark
- * binding places on its posed skin, and each supplied set as it is written.
+ * `bone-segments`, the default, draws every bone-to-child segment of any rig as a
+ * line in the scene. Any other value names a landmark set. It is drawn for each body whose rig
+ * states a set of that name, whatever the body is, and for the bodies that a supply
+ * gives one. A body without it is left out and named beside the picture.
  *
- * @throws When a set cannot be drawn as it says or has the id of another.
+ * @throws When a supplied set cannot be drawn as it says or takes the name of the
+ *   segments.
  */
 export function createPosePass(
   supplies: readonly IAutoMovieRenderLandmarkSupply[] = [],
 ): IAutoMovieRenderPass {
-  const sets: Map<string, IAutoMovieRenderLandmarkSupply> = new Map();
-  for (const supply of supplies) {
-    const { id } = supply.set;
-    if (
-      sets.has(id) ||
-      OWN.some((own: IAutoMovieInspectionPass.IOption): boolean => own.id === id)
-    )
-      throw new Error(`Two landmark sets of the pose pass are named "${id}"`);
-    admitLandmarkSet(supply.set);
-    sets.set(id, supply);
-  }
-  function find(
-    values: IAutoMovieInspectionPass.IValues,
-  ): IAutoMovieRenderLandmarkSupply | undefined {
-    return sets.get(String(values.keypoints));
+  for (const { set } of supplies) {
+    if (set.id === SEGMENTS)
+      throw new Error(`No landmark set of the pose pass can be named "${SEGMENTS}"`);
+    admitLandmarkSet(set);
   }
   return {
     id: "pose",
@@ -64,20 +52,17 @@ export function createPosePass(
         id: "keypoints",
         label: "Keypoints",
         choices: [
-          ...OWN,
-          ...supplies.map(
-            ({ set }): IAutoMovieInspectionPass.IOption => ({
-              id: set.id,
-              label: set.label,
-            }),
-          ),
+          ...new Map(
+            [
+              { id: SEGMENTS, label: "every bone" },
+              ...supplies.map(({ set: { id, label } }) => ({ id, label })),
+            ].map((option) => [option.id, option] as const),
+          ).values(),
         ],
-        default: OWN[0]!.id,
+        default: SEGMENTS,
         extensible: true,
       },
     ],
-    binds: (values: IAutoMovieInspectionPass.IValues): boolean =>
-      values.keypoints === WHOLE_BODY,
     apply: (
       scene: THREE.Scene,
       values: IAutoMovieInspectionPass.IValues,
@@ -90,33 +75,12 @@ export function createPosePass(
       const scratch: ILandmarkScratch = createLandmarkScratch();
       return {
         draw: (props: IAutoMovieRenderPass.IDrawProps): void => {
-          if (segments(props.values)) {
+          if (segments(props.values))
             props.renderer.render(props.scene, props.camera);
-            return;
-          }
-          const supply: IAutoMovieRenderLandmarkSupply | undefined = find(
-            props.values,
-          );
-          if (supply !== undefined) {
-            drawLandmarks(scratch, props, supply.set, (): ILandmarkFigure[] =>
-              placeLandmarks(props, supply),
+          else
+            drawLandmarks(scratch, props, (): ILandmarkFigure[] =>
+              placeLandmarks(props, String(props.values.keypoints), supplies),
             );
-            return;
-          }
-          const landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] =
-            props.values.keypoints === WHOLE_BODY
-              ? (props.landmarks ?? [])
-              : [];
-          const states: IAutoMovieWholeBodyLandmarkState[] = drawPoseCoco18Pass(
-            scratch,
-            props.renderer,
-            props.scene,
-            props.camera,
-            props.width,
-            props.height,
-            landmarks,
-          );
-          if (landmarks.length !== 0) props.onLandmarks?.(states);
         },
         dispose: (): void => disposeLandmarkScratch(scratch),
       };
@@ -125,32 +89,35 @@ export function createPosePass(
       scene: THREE.Scene,
       values: IAutoMovieInspectionPass.IValues,
     ): Pick<IAutoMovieDrawResult, "landmarkSet" | "undrawn"> => {
-      if (segments(values)) return {};
-      const supply: IAutoMovieRenderLandmarkSupply | undefined = find(values);
-      const undrawn: string[] = listUndrawnBodies(
+      if (segments(values)) {
+        const undrawn: string[] = readShownScene(
+          scene,
+          (): string[] => listUndrawnBodies(scene, null),
+        );
+        return undrawn.length === 0 ? {} : { undrawn };
+      }
+      const id: string = String(values.keypoints);
+      return readShownScene(
         scene,
-        supply,
-        supply === undefined ? hasPersonBones : undefined,
+        (): Pick<IAutoMovieDrawResult, "landmarkSet" | "undrawn"> => {
+          const bodies: ILandmarkBody[] = listLandmarkBodies(scene, id, supplies);
+          const undrawn: string[] = listUndrawnBodies(scene, bodies);
+          const landmarkSet: IAutoMovieLandmarkSet | undefined =
+            bodies[0]?.set ?? supplies.find(({ set }): boolean => set.id === id)?.set;
+          return {
+            ...(landmarkSet === undefined ? {} : { landmarkSet }),
+            ...(undrawn.length === 0 ? {} : { undrawn }),
+          };
+        },
       );
-      return {
-        ...(supply === undefined ? {} : { landmarkSet: supply.set }),
-        ...(undrawn.length === 0 ? {} : { undrawn }),
-      };
     },
   };
 }
 
-/** The human set whose feet and face are points bound to a skin. */
-const WHOLE_BODY: string = "coco-wholebody";
-
-/** What the pass draws for every subject. */
-const OWN: readonly IAutoMovieInspectionPass.IOption[] = [
-  { id: "coco18", label: "COCO-18 with hands" },
-  { id: WHOLE_BODY, label: "COCO whole body" },
-  { id: "bone-segments", label: "every bone" },
-];
+/** The value that draws the bones as lines of the scene. */
+const SEGMENTS: string = "bone-segments";
 
 /** Whether the skeletons are drawn as lines of the scene. */
 function segments(values: IAutoMovieInspectionPass.IValues): boolean {
-  return values.keypoints === "bone-segments";
+  return values.keypoints === SEGMENTS;
 }

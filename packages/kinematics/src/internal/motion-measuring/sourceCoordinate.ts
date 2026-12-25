@@ -40,11 +40,18 @@ export function sourceCoordinate(
     ];
     const from: number = Math.max(...knots);
     const { cubicAcceleration, cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
-    return [cubicValue, cubicRate, cubicAcceleration][order]!(sum(from), 0, second - from);
+    return [cubicValue, cubicRate, cubicAcceleration][order]!(
+      sum(from),
+      0,
+      second - from,
+    );
   };
   return sourceCubics(
     unit,
-    [...coordinateKnots(motion, body, numbers, interval), ...existenceEdges(body)],
+    [
+      ...coordinateKnots(motion, body, numbers, interval),
+      ...existenceEdges(body),
+    ],
     order,
     (second) => missingBody(body, second, "right") ?? sum(second),
     (second) => missingBody(body, second, "left") ?? left(second),

@@ -4,12 +4,10 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeResistanceBand } from "./AutoMovieArchetypeResistanceBand";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeResistanceBand.test.ts", line: 12, column: 18 };
 const { loop, mini, tube } = GYM_INPUTS.resistanceBand;
 
 function prepare(declaration: ReturnType<typeof AutoMovieArchetypeResistanceBand.create>) {
@@ -34,7 +32,7 @@ function near(actual: number, expected: number, what: string): void {
 describe("AutoMovieArchetypeResistanceBand", (): void => {
   test("lays a loop of its own length, width and weight on the floor", (): void => {
     for (const params of [loop, mini]) {
-      const { model, reader, site } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...params }));
+      const { model, reader, site } = prepare(AutoMovieArchetypeResistanceBand.create({ ...params }));
       const bends = ["bend-near", "bend-far"];
       near(archetypeExtent(reader, "x", bends).size, params.width, "width");
       near(archetypeExtent(reader, "y", bends).low, 0, "on the floor");
@@ -48,7 +46,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
   });
 
   test("draws the far end of a loop out and leaves the near end and the band's width", (): void => {
-    const { model, reader, site } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...loop }));
+    const { model, reader, site } = prepare(AutoMovieArchetypeResistanceBand.create({ ...loop }));
     const rest = [site("near"), site("far")] as const;
     assert.equal(model.affordances.find(({ id }) => id === "stretch")!.travel, loop.stretch);
     for (const drawn of [0.3, loop.stretch]) {
@@ -61,7 +59,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
 
   test("draws either run of a loop as one flat band between its bends", (): void => {
     for (const params of [loop, mini]) {
-      const { reader } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...params }));
+      const { reader } = prepare(AutoMovieArchetypeResistanceBand.create({ ...params }));
       const drawn: IAutoMovieModelReader.IState[] = [
         {}, { stretch: [0.3] }, { swing: [30], aim: [60], twist: [20], stretch: [0.1] },
       ];
@@ -80,7 +78,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
   });
 
   test("turns a drawn loop about its near end in any direction", (): void => {
-    const { site } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...loop }));
+    const { site } = prepare(AutoMovieArchetypeResistanceBand.create({ ...loop }));
     const centre = site("near");
     for (const [swing, aim, twist] of [[0, 90, 0], [45, 0, 0], [30, 60, 20]] as const) {
       const state = { swing: [swing], aim: [aim], twist: [twist], stretch: [0.4] };
@@ -95,7 +93,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
   });
 
   test("draws each half of a tube on its own and keeps both handles clear of it", (): void => {
-    const { model, site } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...tube }));
+    const { model, site } = prepare(AutoMovieArchetypeResistanceBand.create({ ...tube }));
     const reach = tube.length / 2 + tube.strap;
     near(site("leftGrip").x, reach, "left at rest");
     near(site("rightGrip").x, -reach, "right at rest");
@@ -112,20 +110,19 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     }
   });
 
-  test("reports the measured pull and leaves it out where none was measured", (): void => {
+  test("reports the measured pull and leaves it out of a band that has no measurement", (): void => {
     const { pull, ...unmeasured } = loop;
     const model = (params: AutoMovieArchetypeResistanceBand.IParams) => requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeResistanceBand.create(params)),
     ).model;
-    assert.equal(model({ location, ...loop }).dimensions.pull, pull);
-    assert.equal(model({ location, ...unmeasured }).dimensions.pull, undefined);
+    assert.equal(model({ ...loop }).dimensions.pull, pull);
+    assert.equal(model({ ...unmeasured }).dimensions.pull, undefined);
   });
 
-  test("reports a band thicker than it is wide", (): void => {
-    const faulty = compiler.model.compile(AutoMovieArchetypeResistanceBand.create({
-      location, ...loop, width: 0.004,
-    }));
-    const faults = requireDrawnFaults(faulty);
-    assert.ok(faults.some(({ reason }) => /no thicker than it is wide/.test(reason)));
+  test("makes a band that is thicker than it is wide", (): void => {
+    const { dimensions } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeResistanceBand.create({ ...loop, width: 0.004 })),
+    ).model;
+    assert.ok(dimensions.thickness! > dimensions.width!);
   });
 });

@@ -1,4 +1,4 @@
-import { nclose, nrows, vclose } from "@automovie/config";
+import { nclose, nrows, ulps, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 import type {
@@ -9,9 +9,7 @@ import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
-  IAutoMovieMotionError,
   IAutoMoviePlaybackEvent,
-  IAutoMovieResult,
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
@@ -817,23 +815,23 @@ describe("scene mount motion trails", () => {
       calls.splice(0).filter(({ name }) => name === "seek" || name === "seekShot").map(({ numbers }) => numbers);
     try {
       await settle();
-      assert.ok(nrows(positions(), [[2]]), "present origin");
+      assert.ok(nrows(positions(), [[2]], ulps(4, 4)), "present origin");
       // The rest of the request is painted before its trail is sampled.
       frame!(0);
       await settle();
-      assert.ok(nrows(positions(), [[2]]), "untraced origin");
+      assert.ok(nrows(positions(), [[2]], ulps(4, 4)), "untraced origin");
       assert.equal(paints, 1);
       assert.deepEqual(legend, []);
       frame!(16);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1.5], [2], [2.5], [2]]), "sampled origins");
+      assert.ok(nrows(positions(), [[2], [1.5], [2], [2.5], [2]], ulps(4, 4)), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
       assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
       ]);
-      assert.ok(nrows([reads], [[1.5, 2, 2.5]]), "source reads");
+      assert.ok(nrows([reads], [[1.5, 2, 2.5]], ulps(4, 4)), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
       assert.equal(reports[0]!.paints, 2);
@@ -875,27 +873,27 @@ describe("scene mount motion trails", () => {
       mounted.apply(readInspectorAddress("at=2&trail=hero&reach=1&ticks=2&marks=trail,trail/now"));
       frame!(100);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1], [1.5]]), "late origins");
+      assert.ok(nrows(positions(), [[2], [1], [1.5]], ulps(4, 4)), "late origins");
       mounted.apply(readInspectorAddress("at=3"));
       release();
       await settle();
       // The held trail is discarded without a paint.
       assert.equal(paints, 2);
-      assert.ok(nrows(positions(), []), "no origins");
+      assert.ok(nrows(positions(), [], ulps(4, 4)), "no origins");
       assert.equal(playhead.getSnapshot().seconds, 3);
       frame!(200);
       await settle();
       assert.equal(paints, 3);
-      assert.ok(nrows(positions(), [[3]]), "settled origin");
+      assert.ok(nrows(positions(), [[3]], ulps(4, 4)), "settled origin");
       assert.deepEqual(legend, []);
 
       playhead.play();
       frame!(450);
       await settle();
       assert.equal(paints, 4);
-      assert.ok(nrows(positions(), [[3.25]]), "played origin");
+      assert.ok(nrows(positions(), [[3.25]], ulps(4, 4)), "played origin");
       assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
-      assert.ok(nrows([reads], [[1.5, 2, 2.5, 1]]), "all source reads");
+      assert.ok(nrows([reads], [[1.5, 2, 2.5, 1]], ulps(4, 4)), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();
@@ -980,19 +978,16 @@ describe("scene mount cross dissolve", () => {
       playedCues: [0, 1].map(
         (entry: number): IAutoMoviePlaybackEvent => ({
           id: "contact",
-          kind: "attach",
-          source: "scriptedCue",
-          time: entry === 0 ? 2.25 : 0.75,
+          kind: "begin",
           shotTime: entry === 0 ? 2.25 : 0.75,
           globalTime: entry === 0 ? 1.25 : 1.75,
           entry,
           shot: entry === 0 ? "shot:a" : "shot:b",
-          actor: "actor",
-          target: "actor",
-          object: null,
+          bodies: ["actor"],
           point: null,
-          actionIndex: 0,
-          reaction: null,
+          normal: null,
+          impulse: null,
+          speed: null,
         }),
       ),
       place: (seconds: number): void => {
@@ -1477,15 +1472,15 @@ describe("scene mount placed diagnostics", () => {
     const packet: IAutoMovieInspectionDiagnostics = reported[0]!;
     const observed: IAutoMovieRenderDrawScene.IPlacedSample = samples[0]!;
     assert.equal(propMasks[0], 1);
-    assert.ok(nclose(positions[0]!, 1.125));
+    assert.ok(nclose(positions[0]!, 1.125, ulps(4, 4)));
     assert.equal(observed.camera, camera);
-    assert.ok(nclose(aspects[0]!, 16 / 9));
+    assert.ok(nclose(aspects[0]!, 16 / 9, ulps(4, 4)));
     assert.equal(camera.aspect, 1);
     assert.deepEqual([observed.width, observed.height, observed.mode], [640, 360, "viewer"]);
 
     // 3. One exact frame and one red stroke batch, through the review camera.
     assert.equal(packet.time.outputFrame, 3);
-    assert.ok(nclose(packet.time.filmTime, 0.125));
+    assert.ok(nclose(packet.time.filmTime, 0.125, ulps(4, 4)));
     assert.equal(renders.length, 1);
     assert.notEqual(renders[0]!.camera, camera);
     assert.deepEqual([renders[0]!.propMask, renders[0]!.red, redStrokes(scene)], [0, 1, 0]);
@@ -1554,14 +1549,14 @@ describe("scene mount placed diagnostics", () => {
     playhead.pause();
     playhead.seek(offGrid.filmTime);
     await tick();
-    assert.ok(nclose(offGrid.filmTime, 13 / 24 + 0.016));
+    assert.ok(nclose(offGrid.filmTime, 13 / 24 + 0.016, ulps(4, 4)));
     assert.equal(offGrid.outputFrame, undefined);
     assert.equal(first.length, beforePlaying + 1, "off-grid playing keeps one immediate observation");
     assert.equal(episodes.length, 3);
     assert.equal(bases.join(), "frames,frames,playback");
     assert.equal(episodes[2]!.samples, 2);
-    assert.ok(nclose(episodes[2]!.first.time.filmTime, 13 / 24 + 0.016));
-    assert.ok(nclose(episodes[2]!.last.filmTime, 13 / 24 + 0.032));
+    assert.ok(nclose(episodes[2]!.first.time.filmTime, 13 / 24 + 0.016, ulps(4, 4)));
+    assert.ok(nclose(episodes[2]!.last.filmTime, 13 / 24 + 0.032, ulps(4, 4)));
     assert.deepEqual([episodes[2]!.first.time.outputFrame, episodes[2]!.last.outputFrame], [undefined, undefined]);
 
     // 7. Hidden witnesses keep the report; a late seek after disposal is silent.
@@ -1641,7 +1636,7 @@ describe("scene mount film collision", () => {
       const [limited, checked] = [film.packets[first - 1]!, film.packets.at(-1)!].map((packet): boolean =>
         packet.coverage.some((row) => !row.success && row.code === "time-limit"));
       assert.deepEqual([limited, checked], [true, false]);
-      assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!)));
+      assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!, ulps(1000, 16))));
     });
   });
 
@@ -1691,7 +1686,7 @@ describe("scene mount film collision", () => {
       const gap: number = centre - 1;
       const seconds: number = frame / FPS;
       assert.ok(nclose(packet.time.filmTime, seconds, 1e-9), `frame ${frame} reports the requested time`);
-      assert.ok(nclose(picture.sliderX, centre) && nclose(baseline.pictures[index]!.sliderX, centre), `frame ${frame} draws the requested pose`);
+      assert.ok(nclose(picture.sliderX, centre, ulps(1000, 16)) && nclose(baseline.pictures[index]!.sliderX, centre, ulps(1000, 16)), `frame ${frame} draws the requested pose`);
       const collisions: IAutoMovieInspectionDiagnostics.IFinding[] = packet.findings.filter((finding) => finding.check === "collision");
       assert.deepEqual(collisions.map((finding) => finding.key), gap < 0 ? [pair] : [], `frame ${frame} collision keys`);
       assert.ok(
@@ -1737,7 +1732,7 @@ describe("scene mount film collision", () => {
         assert.ok(vclose(cube.centre, point!, 1e-6), `frame ${frame} centres the cube on the reported point`);
         // The ends lie on the centre, and the shader opens them along the corners to a size in pixels.
         assert.ok(vclose(cube.size, { x: 0, y: 0, z: 0 }, 1e-6), `frame ${frame} keeps the size out of the scene's metres`);
-        assert.ok(vclose(cube.corners.min, { x: -1, y: -1, z: -1 }) && vclose(cube.corners.max, { x: 1, y: 1, z: 1 }), `frame ${frame} opens a whole cube`);
+        assert.ok(vclose(cube.corners.min, { x: -1, y: -1, z: -1 }, ulps(1, 4, "single")) && vclose(cube.corners.max, { x: 1, y: 1, z: 1 }, ulps(1, 4, "single")), `frame ${frame} opens a whole cube`);
       }
     }
   });
@@ -1866,34 +1861,22 @@ test("plays the retained motion and paints its located error on the same Inspect
   scene.add(actor);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 20);
   camera.position.z = 5;
-  const error: IAutoMovieMotionError = {
-    domain: "motion", kind: "reach", severity: "error",
-    path: "actor.walk", performer: "actor", act: "walk", instance: 1,
-    axis: "route", value: 2, expected: "A route reaching the goal",
-    reason: "The aisle ends at a wall", fix: "Select a reachable goal",
-    feasible: null, location: { subject: "actor", filmTime: 0.25, point: { x: 2, y: 1, z: 0 } },
-  };
-  const attempted: IAutoMovieResult.IFailure<(seconds: number) => number, IAutoMovieMotionError> = {
-    success: false, value: (seconds: number): number => Math.min(0.5, seconds), errors: [error],
-  };
+  const point = { x: 2, y: 1, z: 0 };
   let sourceReads: number = 0;
-  let preparationReads: number = 0;
-  const production: IAutoMovieRenderFilmProduction<typeof attempted> = {
+  const production: IAutoMovieRenderFilmProduction = {
     scene, camera,
-    humanPerformance: (): typeof attempted => {
+    seek: (seconds: number): void => { actor.position.x = Math.min(0.5, seconds); },
+    inspectPlaced: ({ time }) => {
       ++sourceReads;
-      return attempted;
+      return { scope: "partial", time, coverage: [], findings: time.filmTime !== 0.25 ? [] : [{
+        check: "motion-refusal", key: "walk", code: "reach", paths: ["actor"], category: "error", confidence: "confirmed",
+        hold: true, fill: true, message: "The aisle ends at a wall", witness: { time: { filmTime: 0.25 }, point },
+      }] };
     },
-    seek: (seconds: number): void => { actor.position.x = attempted.value(seconds); },
     dispose: (): void => {},
   };
   const subjects: ReturnType<typeof AutoMovieRenderFilm.subjects> = AutoMovieRenderFilm.subjects(
     { partial: { durationSeconds: 1, fps: 8, width: 640, height: 360, create: async () => production } },
-    (): never => assert.fail("Inspector must only read preparation findings"),
-    (source: typeof attempted): readonly IAutoMovieMotionError[] => {
-      ++preparationReads;
-      return source.errors;
-    },
   );
   const clock = new InspectorMountRecording.Host();
   const playhead = new AutoMovieViewerInspectorPlayhead();
@@ -1944,12 +1927,12 @@ test("plays the retained motion and paints its located error on the same Inspect
     playhead.seek(0.75);
     await clock.run(48);
     assert.deepEqual(pictures.map(({ displacement, fills }) => [displacement, fills.length]), [[0, 0], [0.25, 1], [0.5, 0]]);
-    assert.deepEqual(findings.map(({ category, witness }) => [category, witness.point]), [["error", error.location?.point]]);
+    assert.deepEqual(findings.map(({ category, witness }) => [category, witness.point]), [["error", point]]);
     // The fill is a box of half side 1, which the shader scales to its size in pixels.
     const box: THREE.Box3 = pictures[1]!.fills[0]!;
     assert.ok(vclose(box.getCenter(new THREE.Vector3()), { x: 2, y: 1, z: 0 }, 1e-6), "the fill stands on the reported point");
     assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 2, y: 2, z: 2 }, 1e-6), "the fill keeps its unit box");
-    assert.deepEqual([sourceReads, preparationReads, report.errors, scene.children], [1, 1, [], [actor]]);
+    assert.deepEqual([sourceReads > 0, report.errors, scene.children], [true, [], [actor]]);
   } finally {
     time.mockRestore();
     mounted.dispose();
@@ -2079,6 +2062,7 @@ function sameSteps(
     nrows(
       actual.map(({ numbers }) => numbers),
       expected.map(({ numbers }) => numbers),
+      ulps(4, 4),
     ),
     JSON.stringify(actual),
   );

@@ -12,18 +12,15 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeMagazine.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const SHELL = "#2c2f33";
+import { MAGAZINE_BUILD } from "./MAGAZINE_BUILD";
+import { MAGAZINE_COLORS } from "./MAGAZINE_COLORS";
 
 /**
  * A hollow box upright on its base plate, two lips over its open top and a
- * follower between them, under an inert round where it is full. The box bends
- * forward to its base by `curve`.
+ * follower between them, under an inert round where it is full. Before the lips the
+ * box is open to the front, where the topmost round leaves. The box bends
+ * forward to its base by `curve`, and the follower goes down along the slope of its
+ * upper half, with the round on it.
  */
 export function declareMagazine(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -35,14 +32,19 @@ export function declareMagazine(
   const wall = quantity<Dimension>("wall");
   const plate = quantity<Dimension>("basePlate");
   const curve = quantity<Dimension>("curve");
+  const upper = quantity<Dimension>("upperCurve");
   const lip = quantity<Dimension>("lip");
   const lipLength = quantity<Dimension>("lipLength");
+  const front = quantity<Dimension>("front");
   const follower = quantity<Dimension>("follower");
   const drop = quantity<Dimension>("followerDrop");
   const round = scaled(0.5, quantity<Dimension>("roundDiameter"));
   const nose = quantity<Dimension>("noseLength");
+  const tip = scaled(0.5, quantity<Dimension>("tipDiameter"));
   const roundLength = quantity<Dimension>("roundLength");
   const { loaded = false } = params;
+  const { nose: ogive } = { ...MAGAZINE_BUILD, ...params.build };
+  const colors = { ...MAGAZINE_COLORS, ...params.colors };
   /** Front to back, the same at every height. */
   const deep = difference(quantity<Dimension>("depth"), curve);
   const half = {
@@ -65,19 +67,22 @@ export function declareMagazine(
     ];
   };
   const waist = scaled(0.5, length);
-  // Authored: the upper half bends by a quarter of the curve, the lower by the rest.
-  const rows = [
-    [plate, foot],
-    [waist, scaled(-0.25, curve)],
-    [rim, top],
-  ] as const;
+  /** Where the upper half ends its bend and the lower takes the rest. */
+  const bent = sum(top, upper);
   /** The bend's place at a depth below the rim, on the upper half's slope. */
   const bend = (depth: Length): Length =>
     sum(top, {
       operator: "/",
-      left: { operator: "*", left: depth, right: scaled(0.25, curve) },
+      left: { operator: "*", left: depth, right: upper },
       right: difference(rim, waist),
     });
+  /** Up to here the box has its front wall. */
+  const brim = difference(rim, front);
+  const rows = [
+    [plate, foot],
+    [waist, bent],
+    [brim, bend(front)],
+  ] as const;
   /** What stands over the follower: the drop, and a full magazine's round. */
   const over: Length = loaded ? sum(drop, scaled(2, round)) : drop;
   /** The follower at a depth below the rim, filling the box between its walls. */
@@ -86,7 +91,7 @@ export function declareMagazine(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "body",
-      color: SHELL,
+      color: colors.shell,
       shape: {
         type: "loft",
         closed: true,
@@ -96,12 +101,12 @@ export function declareMagazine(
     },
     {
       id: "basePlate",
-      color: SHELL,
+      color: colors.shell,
       shape: { type: "box", width, height: plate, depth: deep },
     },
     {
       id: "follower",
-      color: "#5b6470",
+      color: colors.follower,
       // A full magazine presses it down by its topmost round.
       shape: { type: "loft", outer: [slice(sum(over, follower)), slice(over)] },
     },
@@ -114,13 +119,46 @@ export function declareMagazine(
     },
     { parent: { part: null }, child: { part: "follower" } },
   ];
-  for (const [id, side] of [
-    ["leftLip", 1],
-    ["rightLip", -1],
+  parts.push({
+    id: "backWall",
+    color: colors.shell,
+    shape: {
+      type: "box",
+      width: scaled(2, difference(half.x, wall)),
+      height: front,
+      depth: wall,
+    },
+  });
+  connections.push({
+    parent: {
+      part: null,
+      offset: { y: brim, z: difference(top, half.z) },
+    },
+    child: { part: "backWall", align: { y: "min", z: "min" } },
+  });
+  for (const [id, wallId, side] of [
+    ["leftLip", "leftWall", 1],
+    ["rightLip", "rightWall", -1],
   ] as const) {
     parts.push({
+      id: wallId,
+      color: colors.shell,
+      shape: { type: "box", width: wall, height: front, depth: lipLength },
+    });
+    connections.push({
+      parent: {
+        part: null,
+        offset: {
+          x: scaled(side, difference(half.x, scaled(0.5, wall))),
+          y: brim,
+          z: difference(top, half.z),
+        },
+      },
+      child: { part: wallId, align: { y: "min", z: "min" } },
+    });
+    parts.push({
       id,
-      color: SHELL,
+      color: colors.shell,
       shape: {
         type: "box",
         width: sum(wall, lip),
@@ -143,14 +181,17 @@ export function declareMagazine(
   if (loaded) {
     parts.push({
       id: "round",
-      color: "#c9a24a",
+      color: colors.round,
       shape: {
         type: "tube",
         stations: [
           { y: 0, outer: round },
           { y: difference(roundLength, nose), outer: round },
-          { y: difference(roundLength, scaled(0.4, nose)), outer: scaled(0.75, round) },
-          { y: roundLength, outer: scaled(0.2, round) },
+          {
+            y: difference(roundLength, scaled(1 - ogive.along, nose)),
+            outer: sum(scaled(ogive.closed, tip), scaled(1 - ogive.closed, round)),
+          },
+          { y: roundLength, outer: tip },
         ],
       },
     });
@@ -175,31 +216,54 @@ export function declareMagazine(
     draw,
     parts,
     connections,
+    joints: [
+      {
+        id: "follower",
+        kind: "slider",
+        at: {
+          part: "follower",
+          axes: "model",
+          facing: {
+            out: { x: 1, y: 0, z: 0 },
+            along: { x: 0, y: difference(waist, rim), z: upper },
+          },
+        },
+        // Until its foot is where the box takes the rest of its bend.
+        travel: difference(rim, sum(sum(over, follower), waist)),
+        carries: loaded ? ["follower", "round"] : ["follower"],
+        rides: null,
+      },
+    ],
     sites: touching([
       {
+        id: "column",
+        at: {
+          part: "follower",
+          align: { y: "max", z: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
+      {
         id: "feed",
-        kind: "socket",
         at: { part: null, offset: { y: length, z: top } },
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
-          offset: { y: scaled(0.5, length), z: scaled(-0.25, curve) },
+          offset: { y: scaled(0.5, length), z: bent },
           facing: {
             out: { x: -1, y: 0, z: 0 },
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        grip: "power",
         aperture: scaled(2, half.x),
         length: difference(length, plate),
       },
       {
-        id: "base",
-        kind: "surface",
+        id: "rest",
         at: {
           part: "basePlate",
           align: { y: "min" },
@@ -210,7 +274,13 @@ export function declareMagazine(
       },
     ]),
     relations: loaded
-      ? [{ type: "apart", things: ["round"], from: ["leftLip", "rightLip", "follower", "body"] }]
+      ? [
+          {
+            type: "apart",
+            things: ["round"],
+            from: ["leftLip", "rightLip", "leftWall", "rightWall", "backWall", "follower", "body"],
+          },
+        ]
       : [],
     physics: {
       mass: loaded ? sum(mass, quantity<Dimension>("rounds")) : mass,
@@ -219,3 +289,8 @@ export function declareMagazine(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMagazine.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

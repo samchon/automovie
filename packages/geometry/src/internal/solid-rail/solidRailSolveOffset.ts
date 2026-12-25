@@ -1,6 +1,6 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 export function solidRailSolveOffset(
@@ -36,7 +36,10 @@ export function solidRailSolveOffset(
   for (let step: number = 0; step < steps || accepted !== null; step++) {
     const j: ISolidSurfaceJet1 | null = along(l);
     if (j === null) return accepted;
-    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, from);
+    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+      j.p,
+      from,
+    );
     const chord: number = AutoMovieGeometrySolidVector.norm(r);
     // Own chord norm can overflow binary64.
     if (chord <= 0 || chord === Infinity) return accepted;

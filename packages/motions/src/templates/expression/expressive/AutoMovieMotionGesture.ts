@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantNamed, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantNamed,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
@@ -87,7 +90,10 @@ export namespace AutoMovieMotionGesture {
       const back = returned(location, left, returns);
       return {
         moments: [
-          ...strokes.flatMap(({ arrives, lasts }: IStroke, index: number): readonly StatementDraft[] => [
+          ...strokes.flatMap((
+            { arrives, lasts }: IStroke,
+            index: number,
+          ): readonly StatementDraft[] => [
             comes(`stroke${index}`, before(index), arrives),
             lasts === 0 ? after(`left${index}`, at(`stroke${index}`), 0) : comes(`left${index}`, at(`stroke${index}`), lasts),
           ]),
@@ -95,8 +101,14 @@ export namespace AutoMovieMotionGesture {
         ],
         lasting: borne(stance, at("end")),
         way: [
-          ...strokes.flatMap((stroke: IStroke, index: number): readonly StatementDraft[] => shown(props, stroke, index, before(index))),
-          ...aims.map((aim: IGesture["aims"][number], index: number): StatementDraft =>
+          ...strokes.flatMap((
+            stroke: IStroke,
+            index: number,
+          ): readonly StatementDraft[] => shown(props, stroke, index, before(index))),
+          ...aims.map((
+            aim: IGesture["aims"][number],
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...aim, id: `aims${index}`, location, from: at("begin"), lasts: left })),
           ...stood(leading("stroke0", strokes[0].arrives, at("left0")), at("stroke0"), stance),
           ...back.way,
@@ -106,15 +118,26 @@ export namespace AutoMovieMotionGesture {
   }
 
   /** What one stroke states. */
-  function shown({ location }: IAutoMovieMotionStart, { places, shape, shakes, lasts }: IStroke, index: number, from: IAutoMovieInstantNamed): readonly StatementDraft[] {
+  function shown(
+    { location }: IAutoMovieMotionStart,
+    { places, shape, shakes, lasts }: IStroke,
+    index: number,
+    from: IAutoMovieInstantNamed,
+  ): readonly StatementDraft[] {
     const arrives: IAutoMovieInstantNamed = at(`stroke${index}`);
     // An interval has a length, so what only passes is asked for at its moment.
     const stays: AutoMovieMotionWhen = lasts === 0 ? 0 : at(`left${index}`);
     const [first, ...others] = shape;
     return [
-      ...places.map((place: IStroke["places"][number], order: number): StatementDraft => brought(`places${index}x${order}`, location, from, { ...place, arrives }, stays)),
+      ...places.map((
+        place: IStroke["places"][number],
+        order: number,
+      ): StatementDraft => brought(`places${index}x${order}`, location, from, { ...place, arrives }, stays)),
       ...(first === undefined ? [] : [AutoMovieMotionPosture.show({ id: `shape${index}`, location, from, bends: [first, ...others], arrives, lasts: stays })]),
-      ...shakes.map((shake: IStroke["shakes"][number], order: number): StatementDraft =>
+      ...shakes.map((
+        shake: IStroke["shakes"][number],
+        order: number,
+      ): StatementDraft =>
         AutoMovieMotionPosture.layOver({ ...shake, id: `shakes${index}x${order}`, location, from: arrives, lasts: at(`left${index}`) })),
     ];
   }

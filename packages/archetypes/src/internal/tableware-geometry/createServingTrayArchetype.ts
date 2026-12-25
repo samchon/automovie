@@ -1,14 +1,16 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
-import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { TRAY_COLOR } from "./TRAY_COLOR";
+import { TRAY_MODELS } from "./TRAY_MODELS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
 const ENDS = [
-  { id: "leftHandle", wall: "wallLeft", out: 1 },
-  { id: "rightHandle", wall: "wallRight", out: -1 },
+  { id: "leftGrip", wall: "wallLeft", out: 1 },
+  { id: "rightGrip", wall: "wallRight", out: -1 },
 ] as const;
 
 /**
@@ -16,30 +18,30 @@ const ENDS = [
  * place for a glass on its floor.
  */
 export function createServingTrayArchetype(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
+  params: AutoMovieArchetypeServingTray.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeServingTray.Affordance,
-  AutoMovieArchetypeTray.Dimension
+  AutoMovieArchetypeServingTray.Dimension
 > {
-  const well = declareTrayWell<AutoMovieArchetypeTray.Dimension>("#6b4a2f");
+  const well = declareTrayWell<AutoMovieArchetypeServingTray.Dimension>(
+    params.color ?? TRAY_COLOR,
+  );
   const depth = { dimension: "depth" } as const;
   const wall = { dimension: "wall" } as const;
   const mass = { dimension: "mass" } as const;
-  const half = { operator: "*", left: 0.5, right: depth } as const;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "tray",
     name: "tray",
-    draw: drawTray("tray", params, seed),
+    draw: drawTray(params, TRAY_MODELS, seed),
     parts: well.parts,
     connections: well.connections,
     sites: touching([
       well.inside,
       ...ENDS.map((end) => ({
         id: end.id,
-        kind: "handle" as const,
         symmetry: "none" as const,
         at: {
           part: end.wall,
@@ -48,33 +50,35 @@ export function createServingTrayArchetype(
             along: { x: 0, y: 0, z: 1 },
           },
         },
-        grip: "hook" as const,
         aperture: wall,
-        length: half,
+        length: depth,
       })),
       {
-        id: "palm",
-        kind: "handle",
+        id: "push",
         symmetry: "none",
         at: {
           part: "floor",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "hook",
         aperture: wall,
-        length: half,
+        length: depth,
       },
       {
         id: "rest",
-        kind: "socket",
         at: { part: "floor", align: { y: "max" } },
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+      ]),
+    },
     physics: {
       mass,
       material: params.material ?? "composite",
-      acoustic: "plastic",
+      // A stated matter brings its own sound.
+      ...(params.material === undefined ? { acoustic: "plastic" as const } : {}),
     },
   };
 }

@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { sectionArc } from "../garment-pattern/sectionArc";
-import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
+import { trouserBlock } from "./trouserBlock";
 
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -36,15 +36,15 @@ const QUARTERS = [
  *   centre, and how far below it the fitted one may lie, and `<side>.corner` where none is fitted.
  * - `levels.<i>.height` and `.<side>`, and `darts.<i>.half`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/penelope/src/shape.mjs`
- *   103-105: the wider of two sections governs the seat.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the wider of two
+ *   sections governs the seat
  */
 export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
   const { rise, depth } = params;
   return [
     { id: "rise", value: rise },
     { id: "depth", value: depth },
-    { id: "corner", value: { type: "product", values: [depth, PENELOPE_RAISE] } },
+    { id: "corner", value: { type: "product", values: [depth, trouserBlock(params).raise] } },
     { id: "belowCorner", value: { type: "product", values: [-1, depth] } },
     { id: "seatLevel", value: { type: "sum", values: [rise, { type: "product", values: [-1, depth] }] } },
     ...(["front", "back"] as const).map((face): Figure => ({
@@ -133,7 +133,9 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
           id: `${side}.fork`,
           value: {
             type: "product", values: [1 / 2, {
-              type: "sum", values: [`${side}.thigh`, ...["front", "back"].map((face): Formula => (
+              type: "sum", values: [`${side}.thigh`, ...["front", "back"].map((
+                face,
+              ): Formula => (
                 { type: "product", values: [-1, `${side}.${face}.seat`] }
               ))],
             }],
@@ -150,7 +152,9 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
         (side): Figure => ({
           id: `levels.${i}.${side.toLowerCase()}`,
           value: {
-            type: "sum", values: [`front${side}`, `back${side}`].flatMap((name) => {
+            type: "sum", values: [`front${side}`, `back${side}`].flatMap((
+              name,
+            ) => {
               const quarter = name as keyof Trousers.IQuarters;
               return [sectionArc(arcs, quarter), ease[quarter]];
             }),

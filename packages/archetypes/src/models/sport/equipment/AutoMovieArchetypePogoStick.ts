@@ -7,6 +7,7 @@ import type {
 import { POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
 import { POGO_STICK_UNITS } from "../../../internal/pogo-stick/POGO_STICK_UNITS";
 import { createPogoStickArchetype } from "../../../internal/pogo-stick/createPogoStickArchetype";
+import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
 
 /** Declares a pogo stick whose tip slides against its spring. */
 export namespace AutoMovieArchetypePogoStick {
@@ -16,8 +17,8 @@ export namespace AutoMovieArchetypePogoStick {
    *
    * The model origin is the moving spring attachment, so the foot stands `leg`
    * below it. Place the origin at that height, not
-   * on the ground. The rider faces `+Z`. The spring is not drawn, and its
-   * stiffness belongs to the motion.
+   * on the ground. The rider faces `+Z`. The barrel hides its spring at every
+   * place of the slide, so the spring is no part.
    *
    * @param params Source location, optional scene ID and the measurements.
    * @param seed Compiler seed recorded with the draw.
@@ -52,14 +53,14 @@ export namespace AutoMovieArchetypePogoStick {
    * - `stemLength`: the handle above the spring attachment.
    * - `barrelDiameter`: the barrel and the stem above it.
    * - `shaftDiameter`: the sliding shaft inside the barrel.
-   * - `boreDiameter`: the barrel's hollow the shaft slides in; an authored 1.1
+   * - `boreDiameter`: the barrel's hollow the shaft slides in; an estimated 1.1
    *   times the shaft when absent.
    * - `footHeight`: the rubber foot under the shaft.
    * - `footDiameter`: the rubber foot across.
    * - `handleWidth`: the crossbar from end to end.
    * - `handleDiameter`: the crossbar across.
    * - `gripLength`: what one hand takes of the crossbar, from its end inward; an
-   *   authored 0.275 of its width when absent.
+   *   estimated 0.275 of its width when absent.
    * - `pedalLength`: one footrest outward from the barrel.
    * - `pedalDepth`: a footrest from back to front.
    * - `pedalThickness`: a footrest from top to bottom.
@@ -82,12 +83,28 @@ export namespace AutoMovieArchetypePogoStick {
     | "pedalThickness"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `barrel`: the barrel and the stem over it.
+   * - `grips`: the crossbar and the footrests.
+   * - `shaft`, `foot`: each its own.
+   */
+  export type Colored = "barrel" | "grips" | "shaft" | "foot";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = POGO_STICK_COLORS;
+
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
-    extends Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
+    extends
+      Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
       Partial<Record<"boreDiameter" | "gripLength", number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `pogoStick`. */
     id?: string;
@@ -97,7 +114,7 @@ export namespace AutoMovieArchetypePogoStick {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     POGO_STICK_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<
     Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>
   > =

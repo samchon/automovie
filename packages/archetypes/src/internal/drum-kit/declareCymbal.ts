@@ -10,8 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A cymbal with its bell, bored for the rod it hangs on: the parts `<id>` and
  * `<id>Bell`.
@@ -67,3 +65,5 @@ export function declareCymbal<D extends string>(
     ],
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

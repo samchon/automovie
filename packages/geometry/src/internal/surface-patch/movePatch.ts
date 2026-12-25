@@ -3,9 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IPatchMesh } from "./IPatchMesh";
 import { patchTriangleNormal } from "./patchTriangleNormal";
 
-/** Least share of its area that a triangle keeps, seen along its old normal. */
-const KEPT: number = 0.25;
-
 /**
  * Displace the free vertices of a patch, unless a triangle would keep less than
  * a share of its area along its old normal: the metric in which a displacement
@@ -53,3 +50,6 @@ export function movePatch(
     );
   return greatest;
 }
+
+/** Least share of its area that a triangle keeps, seen along its old normal. */
+const KEPT: number = 0.25;

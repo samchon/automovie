@@ -17,7 +17,8 @@ import type { IDatabase } from "../records/IDatabase";
 import { createDatabase } from "../records/createDatabase";
 import { SLIDING_COMPILATION } from "../test/SLIDING_COMPILATION";
 import { createBarrierStaging } from "../test/createBarrierStaging";
-import { program } from "../test/program";
+import { createStorage } from "../test/createStorage";
+import { sequence } from "../test/sequence";
 import type { ICompilationInput } from "./ICompilationInput";
 import { keepCompilation } from "./keepCompilation";
 import { readJoin } from "./readJoin";
@@ -69,28 +70,6 @@ function endOf({ motion }: IAutoMovieStagingCompilation): number {
   return motion.curves[0]!.coefficients[0]! + 2 * motion.curves[0]!.coefficients[1]!;
 }
 
-/** A store in memory that counts what is asked of it. */
-function createStorage(): IAutoMovieCompilerStorage & {
-  readonly objects: Map<string, IAutoMovieCompilerStorage.IStored>;
-  readonly calls: string[];
-} {
-  const objects: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
-  const calls: string[] = [];
-  return {
-    objects, calls,
-    read(address): Promise<IAutoMovieCompilerStorage.IStored | null> {
-      calls.push("read");
-      return Promise.resolve(objects.get(address) ?? null);
-    },
-    store({ address, expected, bytes }): Promise<boolean> {
-      calls.push("store");
-      if ((objects.get(address)?.generation ?? null) !== expected) return Promise.resolve(false);
-      objects.set(address, { generation: String(calls.length), bytes: bytes.slice(), size: bytes.length });
-      return Promise.resolve(true);
-    },
-  };
-}
-
 /** One process: a session with these declarations, whose compile is made up unless `real` is given. */
 function open(declarations: readonly IAutoMovieDeclaration[], props: {
   readonly compiler?: string;
@@ -122,7 +101,7 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
   const compile = recordCompilation(records, (context, request) => {
     runs.push(request.staging.id);
     if (real) return real(context, request);
-    const reach: number = Number(context.member("program", "reach")?.field("name")?.value ?? "0");
+    const reach: number = Number(context.member("sequence", "reach")?.field("name")?.value ?? "0");
     const from: number = request.continues ? placeAt(request.continues) : 0;
     return slidingFrom(from, from + reach + request.staging.gravity.x, props);
   });
@@ -157,7 +136,7 @@ function accept(kept: Kept, type: "restored" | "rebuilt"): NonNullable<Kept["val
   return kept.value;
 }
 
-const REACH: IAutoMovieDeclaration = program("reach", "40");
+const REACH: IAutoMovieDeclaration = sequence("reach", "40");
 
 describe("Using a stored compilation again", (): void => {
   test("one process builds it, and the next one restores the same without a run", async (): Promise<void> => {
@@ -177,7 +156,7 @@ describe("Using a stored compilation again", (): void => {
   test("an edit elsewhere and a moved line leave it good, and the report shows the lines of today", async (): Promise<void> => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     accept(await open([slide(1), REACH]).keep(storage), "rebuilt");
-    accept(await open([slide(1), REACH, program("other", "new")]).keep(storage), "restored");
+    accept(await open([slide(1), REACH, sequence("other", "new")]).keep(storage), "restored");
     const moved: ReturnType<typeof open> = open([slide(1, 8), REACH]);
     const restored = accept(await moved.keep(storage), "restored");
     assert.deepEqual(restored.compilation.report.statements.map((one) => one.location), [{ file: "slide.ts", line: 8, column: 1 }]);
@@ -188,7 +167,7 @@ describe("Using a stored compilation again", (): void => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     const ends: number[] = [];
     for (const declarations of [
-      [slide(1), REACH], [slide(1), program("reach", "50")], [slide(2), program("reach", "50")], [slide(2)], [slide(1), REACH],
+      [slide(1), REACH], [slide(1), sequence("reach", "50")], [slide(2), sequence("reach", "50")], [slide(2)], [slide(1), REACH],
     ]) ends.push(endOf(accept(await open(declarations).keep(storage), "rebuilt").compilation));
     assert.deepEqual(ends, [41, 51, 52, 2, 41]);
     // One address holds one object.
@@ -206,7 +185,7 @@ describe("Using a stored compilation again", (): void => {
   test("a turned bit in any part of the object builds it anew and repairs the object", async (): Promise<void> => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     const { address, size } = accept(await open([slide(1)]).keep(storage), "rebuilt");
-    // The length of the head, its digest, the head, and the motion.
+    // The digest, and what was read and answered.
     for (const place of [0, 6, 20, 45, size - 1]) {
       const stored: IAutoMovieCompilerStorage.IStored = storage.objects.get(address)!;
       const bytes: Uint8Array = stored.bytes.slice();
@@ -280,10 +259,11 @@ describe("Using a stored compilation again", (): void => {
     assert.deepEqual(ends, [40, 40, 50]);
   });
 
-  test("a session without an identity, and a staging that is not declared, are refused and store nothing", async (): Promise<void> => {
+  test("a session without an identity compiles and says that it stores nothing, and a staging that is not declared is told", async (): Promise<void> => {
     const storage: ReturnType<typeof createStorage> = createStorage();
     const anonymous: Kept = await open([slide(1)], { anonymous: true }).keep(storage);
-    assert.deepEqual(anonymous.success || anonymous.errors.map((error) => error.kind), ["storage"]);
+    assert.equal(endOf(accept(anonymous, "rebuilt").compilation), 1);
+    assert.deepEqual(anonymous.success && anonymous.warnings?.map((warning) => warning.kind), ["storage"]);
     assert.deepEqual(storage.calls, []);
     const absent: Kept = await open([slide(1)]).keep(storage, { id: "walk" });
     assert.deepEqual(absent.success || absent.errors.map((error) => [error.kind, error.value]), [["reference", "walk"]]);

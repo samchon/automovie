@@ -3,10 +3,12 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
+import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselLid } from "./declareVesselLid";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
@@ -18,8 +20,8 @@ type Model = IAutoMovieModelDeclaration<
 type Handles = Required<Pick<Model, "parts" | "sites">>;
 
 const SIDES = [
-  { id: "leftHandle", edge: "max", out: 1 },
-  { id: "rightHandle", edge: "min", out: -1 },
+  { id: "leftHandle", grip: "leftGrip", edge: "max", out: 1 },
+  { id: "rightHandle", grip: "rightGrip", edge: "min", out: -1 },
 ] as const;
 const ARMS = [
   { id: "Front", end: 1 },
@@ -27,53 +29,73 @@ const ARMS = [
 ] as const;
 
 /**
- * A steel saucepan with a long handle, or a stockpot with two, open or under a
- * lid.
+ * A steel pot with the handles its build states, open or under a lid.
  */
 export function createCookingPotArchetype(
   params: AutoMovieArchetypeCookingPot.IParams,
   seed?: number,
 ): Model {
-  const pan = { ...VESSEL_BUILDS.saucepan, ...params.build };
-  const pot = { ...VESSEL_BUILDS.stockpot, ...params.build };
-  const build = params.kind === "saucepan" ? pan : pot;
-  const well = declareVesselWell(build);
-  const handles =
-    params.kind === "saucepan"
-      ? declareLongHandle(pan)
-      : declareSideHandles(pot);
+  const build: IVesselInputs.IPotBuild = {
+    ...VESSEL_BUILDS[params.kind],
+    ...params.build,
+  };
+  const colors = { ...VESSEL_COLORS[params.kind], ...params.colors };
+  const { handle, sides } = build;
+  const well = declareVesselWell(build, colors.body);
+  const handles: Handles[] = [
+    ...(handle === undefined ? [] : [declareLongHandle(build, handle, colors.handle)]),
+    ...(sides === undefined ? [] : [declareSideHandles(build, sides, colors.handle)]),
+  ];
   const lid =
-    params.lid === true ? declareVesselLid(build.lid, build.wall) : undefined;
+    params.lid === true ? declareVesselLid(build.lid, build.wall, colors) : undefined;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? params.kind,
     name: params.kind,
     draw: drawVessel(params.kind, params, seed),
-    parts: [...well.parts, ...handles.parts, ...(lid?.parts ?? [])],
+    parts: [...well.parts, ...handles.flatMap((each) => each.parts), ...(lid?.parts ?? [])],
+    // Handles are riveted into the wall, and a side handle's bar ends in its arms.
+    fits: [
+      ...(handle === undefined ? [] : [{ parts: ["wall", "handle"], depth: build.wall }]),
+      ...(sides === undefined
+        ? []
+        : SIDES.flatMap(({ id }) => {
+            const arms = ARMS.map((arm) => `${id}${arm.id}`);
+            return [
+              { parts: ["wall", ...arms], depth: build.wall },
+              { parts: [id, ...arms], depth: build.grip / 2 },
+            ];
+          })),
+    ],
     connections: [...well.connections, ...(lid?.connections ?? [])],
     joints: lid?.joints,
     relations: [
       // A handle hung below the rim of a shallow pot may not meet the stove.
       {
         type: "above",
-        things:
-          params.kind === "saucepan"
-            ? ["handle"]
-            : SIDES.map(({ id }) => id),
+        things: [
+          ...(handle === undefined ? [] : ["handle"]),
+          ...(sides === undefined ? [] : SIDES.map(({ id }) => id)),
+        ],
       },
       ...(lid?.relations ?? []),
     ],
-    sites: touching([...well.sites, ...handles.sites, ...(lid?.sites ?? [])]),
+    sites: touching([...well.sites, ...handles.flatMap((each) => each.sites), ...(lid?.sites ?? [])]),
+    ...(sides === undefined
+      ? {}
+      : { rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) } }),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
 
 /** One rod rooted in the wall and running straight out, a grip below the rim. */
 function declareLongHandle(
-  build: AutoMovieArchetypeVessel.ISaucepanBuild,
+  build: IVesselInputs.IPotBuild,
+  handle: number,
+  color: string,
 ): Handles {
-  const { wall, grip, handle, handleColor } = build;
+  const { wall, grip } = build;
   const at = { part: "wall", align: { x: "max", y: "max" } } as const;
   return {
     parts: [
@@ -85,13 +107,12 @@ function declareLongHandle(
           from: { ...at, offset: { x: -0.5 * wall, y: -grip } },
           to: { ...at, offset: { x: handle, y: -grip } },
         },
-        color: handleColor,
+        color,
       },
     ],
     sites: [
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: "handle",
@@ -100,7 +121,6 @@ function declareLongHandle(
           offset: { x: 0.25 * wall },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         aperture: grip,
         length: handle,
       },
@@ -110,9 +130,11 @@ function declareLongHandle(
 
 /** Two bars along Z, each held off the wall by two arms rooted in it. */
 function declareSideHandles(
-  build: AutoMovieArchetypeVessel.IStockpotBuild,
+  build: IVesselInputs.IPotBuild,
+  { bar, stand }: IVesselInputs.ISideHandles,
+  color: string,
 ): Handles {
-  const { wall, grip, bar, stand, handleColor } = build;
+  const { wall, grip } = build;
   return {
     parts: SIDES.flatMap(
       (
@@ -135,7 +157,7 @@ function declareSideHandles(
               from: { ...at, offset: { x, y: -grip, z: -0.5 * bar } },
               to: { ...at, offset: { x, y: -grip, z: 0.5 * bar } },
             },
-            color: handleColor,
+            color,
           },
           ...ARMS.map(
             (
@@ -165,7 +187,7 @@ function declareSideHandles(
                   },
                   to: { ...at, offset: { x, y: -grip, z } },
                 },
-                color: handleColor,
+                color,
               };
             },
           ),
@@ -175,15 +197,13 @@ function declareSideHandles(
     sites: SIDES.map(
       (side) =>
         ({
-          id: side.id,
-          kind: "handle",
+          id: side.grip,
           symmetry: "none",
           at: {
             part: side.id,
             axes: "model",
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          grip: "hook",
           aperture: grip,
           length: bar,
         }) as const,

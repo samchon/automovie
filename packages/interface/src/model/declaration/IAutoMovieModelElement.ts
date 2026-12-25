@@ -53,7 +53,7 @@ export interface IAutoMovieModelElement {
   /**
    * Flat sRGB swatch; its surface material's when absent. When that states none,
    * a part with a `texture` shows the image in its own colours, and any other
-   * part is a mid grey.
+   * part is a grey that a warning names.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$
    */
@@ -69,8 +69,8 @@ export interface IAutoMovieModelElement {
   opacity?: number;
 
   /**
-   * Microfacet roughness of the surface; its surface material's when absent, and
-   * 0.8 when that states none.
+   * Microfacet roughness of the surface; its surface material's when absent. When
+   * that states none, a warning names the part and the value that it is drawn with.
    *
    * @minimum 0
    * @maximum 1
@@ -126,9 +126,12 @@ export interface IAutoMovieModelElement {
    * mass, its density and its center of mass are those of the wall. The part is one
    * convex solid. Absent, the mass fills the shape.
    *
-   * `true` is a wall too thin to count, for a `sphere` whose wall nobody measured,
-   * such as an inflated ball's. Beside other parts it states its own `mass` or
-   * `share`, since such a wall has no volume.
+   * `true` is a wall too thin to count, on a part of any shape: its mass lies evenly on
+   * its surface, as a bell's, a drum's or an inflated ball's. It gives a drawn surface a
+   * mass too, open or closed, though no collider: a `revolution` for a bucket without a
+   * lid. A wall under a tenth of the part's least size is thin, and its moment is then
+   * off by about that share. Beside other parts it states its own `mass` or `share`,
+   * since such a wall has no volume.
    */
   hollow?: true | number;
 

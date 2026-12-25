@@ -7,18 +7,14 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { CLAMSHELL_BUILD } from "./CLAMSHELL_BUILD";
+import { COMPACT_MIRROR_COLORS } from "./COMPACT_MIRROR_COLORS";
 import type { IClamshell } from "./IClamshell";
-
-type Dimension = "diameter" | "thickness";
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;
 
 /**
  * Declare a round clamshell standing on its base, its hinge behind its `-Z`
@@ -29,7 +25,8 @@ type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;
  *
  * @param names The ids of the hinge, the base grip, the mirror face, the
  *   opening tab and, when the pan is a place, the pan.
- * @param made What the case is made to, over the authored build.
+ * @param made What the case is made to, over the stock build.
+ * @param chosen What differs from its authored colors.
  * @returns The declared constraints, parts, connections, joint and sites.
  */
 export function declareClamshell<Id extends string>(
@@ -41,21 +38,26 @@ export function declareClamshell<Id extends string>(
     pan?: Name<Id>;
   },
   made?: Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>,
+  chosen?: Readonly<
+    Partial<Record<AutoMovieArchetypeCompactMirror.ClamshellColored, string>>
+  >,
 ): IClamshell<Id> {
   const { knuckle, ...build } = { ...CLAMSHELL_BUILD, ...made };
+  const colors = { ...COMPACT_MIRROR_COLORS.clamshellCompact, ...chosen };
   const near: number = knuckle.width / 2 + knuckle.play;
   const far: number = near + knuckle.width;
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
   const half = scaled(0.5, thickness);
+  // The middle of the lower half's height.
   const quarter = scaled(0.25, thickness);
   const chamfer = scaled(build.chamfer, thickness);
   const inner = difference<Dimension>(radius, scaled(2, chamfer));
   const insideRadius = difference<Dimension>(radius, scaled(3, chamfer));
   const insideWidth = scaled(2, insideRadius);
-  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(1.2, chamfer)));
-  const leafFront = scaled(-0.97, radius);
+  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(knuckle.behind, chamfer)));
+  const leafFront = scaled(knuckle.leaf - 1, radius);
   const tabWidth = scaled(build.tab, diameter);
   const knuckles: readonly {
     readonly id: "hingeLeft" | "hingeRight" | "hingeLid";
@@ -84,14 +86,14 @@ export function declareClamshell<Id extends string>(
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     {
-      terms: { thickness: 1, diameter: -0.1 },
+      terms: { thickness: 2 * build.chamfer, diameter: -0.5 * knuckle.leaf },
       minimum: 0,
       reason: "The case's wall holds the hinge.",
     },
     {
-      terms: { diameter: 0.5, thickness: -1 },
+      terms: { diameter: 0.5, thickness: -3 * build.chamfer },
       minimum: 0,
-      reason: "The shut case is flatter than it is wide.",
+      reason: "The rim leaves a mirror inside it.",
     },
   ];
   const parts: Node<IAutoMovieModelElement>[] = [
@@ -105,7 +107,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: radius },
         ],
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     },
     {
@@ -117,7 +119,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: radius, inner },
         ],
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     },
     {
@@ -125,9 +127,9 @@ export function declareClamshell<Id extends string>(
       shape: {
         type: "cylinder",
         radius: insideRadius,
-        height: scaled(0.2, thickness),
+        height: scaled(build.pan, thickness),
       },
-      color: build.panColor,
+      color: colors.pan,
       surface: "plastic",
     },
     ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
@@ -138,7 +140,7 @@ export function declareClamshell<Id extends string>(
         from: { part: null, offset: { x: from, y: half, z: axisZ } },
         to: { part: null, offset: { x: to, y: half, z: axisZ } },
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     })),
     ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
@@ -149,7 +151,7 @@ export function declareClamshell<Id extends string>(
         height: chamfer,
         depth: difference(leafFront, axisZ),
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     })),
     {
@@ -161,7 +163,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: radius, inner },
         ],
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     },
     {
@@ -174,7 +176,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: difference(radius, chamfer) },
         ],
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     },
     {
@@ -182,9 +184,9 @@ export function declareClamshell<Id extends string>(
       shape: {
         type: "cylinder",
         radius: insideRadius,
-        height: scaled(0.05, thickness),
+        height: scaled(build.glass, thickness),
       },
-      color: build.glassColor,
+      color: colors.glass,
       roughness: 0,
       surface: "glass",
       drawn: true,
@@ -195,9 +197,9 @@ export function declareClamshell<Id extends string>(
         type: "box",
         width: tabWidth,
         height: quarter,
-        depth: scaled(0.3, thickness),
+        depth: scaled(build.tabDepth, thickness),
       },
-      color: build.caseColor,
+      color: colors.case,
       surface: "plastic",
     },
   ];
@@ -236,7 +238,7 @@ export function declareClamshell<Id extends string>(
       parent: {
         part: "lidRim",
         align: { y: "max", z: "max" },
-        offset: { z: scaled(-0.04, radius) },
+        offset: { z: scaled(-build.tabRoot, radius) },
       },
       child: { part: "tab", align: { y: "max", z: "min" } },
     },
@@ -266,7 +268,6 @@ export function declareClamshell<Id extends string>(
     {
       // Held from below across the base, clear of the pan and the lid.
       id: names.grip,
-      kind: "handle",
       symmetry: "half",
       at: {
         part: "baseFloor",
@@ -274,13 +275,10 @@ export function declareClamshell<Id extends string>(
         axes: "model",
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      grip: "precision",
       aperture: diameter,
     },
     {
       id: names.face,
-      kind: "surface",
-      direction: "normal",
       at: {
         part: "mirror",
         align: { y: "min" },
@@ -292,14 +290,12 @@ export function declareClamshell<Id extends string>(
     },
     {
       id: names.tab,
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "tab",
         axes: "model",
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
       aperture: quarter,
       length: tabWidth,
     },
@@ -307,8 +303,6 @@ export function declareClamshell<Id extends string>(
       ? [
           {
             id: names.pan,
-            kind: "surface",
-            direction: "normal",
             at: { part: "pan", align: { y: "max" } },
             width: insideWidth,
             depth: insideWidth,
@@ -318,3 +312,8 @@ export function declareClamshell<Id extends string>(
   ];
   return { constraints, parts, connections, joints, sites };
 }
+type Dimension = "diameter" | "thickness";
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;

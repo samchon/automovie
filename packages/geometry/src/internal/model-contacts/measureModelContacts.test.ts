@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelContact, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { measureModelContacts } from "./measureModelContacts";
@@ -31,26 +32,26 @@ function part(id: string, geometry: IAutoMovieModelPart["geometry"], offset?: IA
   };
 }
 
-const model = (parts: IAutoMovieModelPart[]): IAutoMovieModel => ({ id: "geometry", name: "geometry", origin: "imported", parts, materials: [], skeleton: null, body: null, asset: null });
+const model = (parts: IAutoMovieModelPart[]): IAutoMovieModel => ({ id: "geometry", name: "geometry", origin: "imported", parts, materials: [], body: null, asset: null });
 
 const unit: IAutoMovieMesh = box({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 });
 const a: IAutoMovieModelPart = part("a", { type: "mesh", mesh: unit });
 const moved = (x: number): IAutoMovieModelPart => part("b", { type: "mesh", mesh: unit }, { x, y: 0, z: 0 });
 const pair = (b: IAutoMovieModelPart): IAutoMovieModelContact => measureModelContacts(model([a, b]), { contact: 1e-6 })[0]!;
-const close = (x: number, y: number): boolean => Math.abs(x - y) <= 1e-12;
+/** Whether a gap between faces is the stated one but for the rounding of places below 4 m. */
+const close = (x: number, y: number): boolean => nclose(x, y, ulps(4, 8));
 
-// Ported from the legacy host test_engine_geometry_model_contacts.
 describe("measureModelContacts", () => {
   test("classifies cube pairs as apart, touching, crossing or contained with face gaps", () => {
     const apart: IAutoMovieModelContact = pair(moved(1.5));
     assert.ok(apart.relation === "apart" && close(apart.gap, 0.5) && apart.inside === 0 && apart.otherInside === 0, JSON.stringify(apart));
     const touching: IAutoMovieModelContact = pair(moved(1.0000005));
     assert.ok(touching.relation === "touching" && close(touching.gap, 5e-7), JSON.stringify(touching));
-    const crossing: IAutoMovieModelContact = pair(moved(0.5));
-    assert.ok(
-      crossing.relation === "crossing" && crossing.gap === 0 && crossing.inside > 0 && crossing.inside < 1 && crossing.otherInside > 0 && crossing.otherInside < 1,
-      JSON.stringify(crossing),
-    );
+    // A box that leaves the cube by half through x = 1: its near face and half of its four side
+    // faces are inside, and of the cube the face that it passes through.
+    const leaving: IAutoMovieMesh = box({ x: 0.75, y: 0.25, z: 0.25 }, { x: 1.25, y: 0.75, z: 0.75 });
+    const crossing: IAutoMovieModelContact = pair(part("b", { type: "mesh", mesh: leaving }));
+    assert.deepEqual(crossing, { part: "a", other: "b", gap: 0, inside: 1 / 6, otherInside: 1 / 2, relation: "crossing" });
     const contained: IAutoMovieModelContact = pair(part("b", { type: "mesh", mesh: box({ x: 0.25, y: 0.25, z: 0.25 }, { x: 0.75, y: 0.75, z: 0.75 }) }));
     assert.ok(
       contained.relation === "contained" && contained.otherInside === 1 && contained.inside === 0 && close(contained.gap, 0.25),

@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieEnvironmentCoupling,
   IAutoMovieStagingAddition,
   IAutoMovieStagingApproach,
+  IAutoMovieStagingCouplingMember,
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
   IAutoMovieStagingPace,
   IAutoMovieStagingValue,
-  IAutoMovieTolerance,
+  IAutoMovieStagingTolerance,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
@@ -16,6 +18,7 @@ import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
+import { followed } from "../../internal/statement/followed";
 import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
@@ -63,15 +66,21 @@ export namespace AutoMovieMotionPosture {
       const { moments, end } = meets("arrival", arrives, stays);
       return {
         moments,
-        way: bends.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => ({
-          ...valued(`shows${index}`, keeping("arrival", stays, end), bend), approach: { from: at("begin"), ...approach },
-        })),
+        way: bends.map(
+          (bend: IAutoMovieMotionBend, index: number): StatementDraft => ({
+            ...valued(`shows${index}`, keeping("arrival", stays, end), bend),
+            approach: { from: at("begin"), ...approach },
+          }),
+        ),
       };
     });
   }
 
   /** A run of postures. */
-  export interface IPlay extends IAutoMovieMotionStart, Pick<IAutoMovieStagingKeys, "body" | "pace" | "symmetry" | "rank"> {
+  export interface IPlay
+    extends
+      IAutoMovieMotionStart,
+      Pick<IAutoMovieStagingKeys, "body" | "pace" | "symmetry" | "rank"> {
     /**
      * The postures in order.
      *
@@ -80,7 +89,7 @@ export namespace AutoMovieMotionPosture {
     readonly keys: readonly [IPlay.IKey, ...IPlay.IKey[]];
 
     /** Greatest error of a joint. Absent, that of the staging. */
-    readonly tolerance?: Partial<IAutoMovieTolerance>;
+    readonly tolerance?: IAutoMovieStagingTolerance;
   }
   export namespace IPlay {
     /** One posture. */
@@ -112,10 +121,21 @@ export namespace AutoMovieMotionPosture {
         ...keys.map(({ when }: IPlay.IKey, index: number): StatementDraft => comes(`key${index}`, at(index === 0 ? "begin" : `key${index - 1}`), when)),
         after("end", at(`key${keys.length - 1}`), 0),
       ],
-      way: [stated({
-        type: "keys" as const, id: "plays", body, pace, symmetry, tolerance, rank,
-        keys: keys.map(({ values }: IPlay.IKey, index: number) => ({ at: at(`key${index}`), values })),
-      })],
+      way: [
+        stated({
+          type: "keys" as const,
+          id: "plays",
+          body,
+          pace,
+          symmetry,
+          tolerance,
+          rank,
+          keys: keys.map(({ values }: IPlay.IKey, index: number) => ({
+            at: at(`key${index}`),
+            values,
+          })),
+        }),
+      ],
     }));
   }
 
@@ -141,7 +161,10 @@ export namespace AutoMovieMotionPosture {
   }
   export namespace IGroove {
     /** Joints that move together. */
-    export interface IVoice extends Pick<IAutoMovieStagingCycle.IMember, "phase" | "symmetries"> {
+    export interface IVoice extends Pick<
+      IAutoMovieStagingCycle.IMember,
+      "phase" | "symmetries"
+    > {
       /** The body. */
       readonly body: string;
 
@@ -197,24 +220,52 @@ export namespace AutoMovieMotionPosture {
     const { location } = props;
     return act(props, ({ voices, period, count }) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
-      way: [{
-        type: "cycle", id: "pass", from: at("begin"), until: { type: "passes", count }, period,
-        members: voices.map(({ phase, symmetries, body, keys, pace, ramp }: IGroove.IVoice, index: number) => stated({
-          phase, symmetries,
-          statements: located(location, [stated({
-            type: "base" as const, id: `voice${index}`, body, pace, ramp,
-            during: during(edge("pass", "begin"), edge("pass", "end")),
-            keys: keys.map(({ share, values }: IGroove.IKey) => ({
-              at: { type: "between" as const, from: edge("pass", "begin"), to: edge("pass", "end"), share }, values,
-            })),
-          })]),
-        })),
-      }],
+      way: [
+        {
+          type: "cycle",
+          id: "pass",
+          from: at("begin"),
+          until: { type: "passes", count },
+          period,
+          members: voices.map(
+            (
+              { phase, symmetries, body, keys, pace, ramp }: IGroove.IVoice,
+              index: number,
+            ) =>
+              stated({
+                phase,
+                symmetries,
+                statements: located(location, [
+                  stated({
+                    type: "base" as const,
+                    id: `voice${index}`,
+                    body,
+                    pace,
+                    ramp,
+                    during: during(edge("pass", "begin"), edge("pass", "end")),
+                    keys: keys.map(({ share, values }: IGroove.IKey) => ({
+                      at: {
+                        type: "between" as const,
+                        from: edge("pass", "begin"),
+                        to: edge("pass", "end"),
+                        share,
+                      },
+                      values,
+                    })),
+                  }),
+                ]),
+              }),
+          ),
+        },
+      ],
     }));
   }
 
   /** A movement that lies over whatever else a body does. */
-  export interface ILayOver extends IAutoMovieMotionStart, Pick<IAutoMovieStagingAddition, "on" | "law" | "size" | "follows" | "ramp"> {
+  export interface ILayOver
+    extends
+      IAutoMovieMotionStart,
+      Pick<IAutoMovieStagingAddition, "on" | "law" | "size" | "follows" | "ramp"> {
     /** How long. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
   }
@@ -230,7 +281,62 @@ export namespace AutoMovieMotionPosture {
   export function layOver(props: ILayOver): IAutoMovieStagingGroup {
     return act(props, ({ on, law, size, follows, ramp, lasts: stays }) => {
       const { moments, end } = lasts("begin", stays);
-      return { moments, way: [stated({ type: "addition" as const, id: "lies", during: during(at("begin"), end), on, law, size, follows, ramp })] };
+      return {
+        moments,
+        way: [
+          stated({
+            type: "addition" as const,
+            id: "lies",
+            during: during(at("begin"), end),
+            on,
+            law,
+            size,
+            follows,
+            ramp,
+          }),
+        ],
+      };
+    });
+  }
+
+  /** Joints that follow others by the couplings of the place in which they stand. */
+  export interface IFollow extends IAutoMovieMotionStart {
+    /**
+     * The couplings, such as those that a lift gives for the doors of its landings.
+     *
+     * @minItems 1
+     */
+    readonly couplings: readonly IAutoMovieEnvironmentCoupling[];
+
+    /**
+     * What a joint of the place is in the staging: a coordinate of a body, or for the way of a
+     * car past a stop a direction of the relation that keeps it on its rails.
+     */
+    readonly as: (joint: IAutoMovieEnvironmentCoupling.IJoint) => IAutoMovieStagingCouplingMember;
+
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Let joints follow others by the couplings that a place states, so that an act moves the
+   * leaders alone, such as the car of a lift and its door but no door of a landing.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function follow({ couplings, as, ...start }: IFollow): IAutoMovieStagingGroup {
+    const ties = couplings.map((coupling: IAutoMovieEnvironmentCoupling) => followed(coupling, as));
+    return act({ ...start, ties }, ({ ties: given, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return {
+        moments,
+        way: given.map((tie, index: number): StatementDraft => ({
+          type: "coupling",
+          id: `follows${index}`,
+          during: during(at("begin"), end),
+          tie,
+        })),
+      };
     });
   }
 }

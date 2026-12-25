@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
   IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
@@ -11,23 +12,27 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test } from "vitest";
+import { beforeAll, test, vi, type MockInstance } from "vitest";
 
-import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
-import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
-import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
+import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
-import { prepareHumanLashMount } from "../eyelashes/prepareHumanLashMount";
 import type { IHumanAppearanceChoice } from "../hair/IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
 import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
+import { F_FINISHED_PARAMETERS } from "../skin-appearance/F_FINISHED_PARAMETERS";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
-import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
+import { listHumanCaptureShots } from "../listHumanCaptureShots";
+import { prepareHumanCapturePoses } from "../prepareHumanCapturePoses";
+import { prepareHumanCaptureTouch } from "../prepareHumanCaptureTouch";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
@@ -77,39 +82,38 @@ const PROFILE: IHumanAppearanceProfile = {
   brow: { margins: 0, lines: 0, hairs: 0 },
 };
 
-let garmentTube: IAutoMovieHumanPreparedSkin | undefined;
-
-/** The continuous garment test surface, shared read-only across tests. */
-function wearer(): IAutoMovieHumanPreparedSkin {
-  garmentTube ??= prepareHumanGarmentTube();
-  return garmentTube;
-}
+/** A finished person, shared read-only across tests. */
+let wearer: IAutoMovieHumanPreparedSkin;
+beforeAll((): void => {
+  wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+}, 900_000);
 
 /**
- * A prepared wearer with unit linear RGB factors on its body and one globe on
- * the right eye, so the skin and iris painters have buffers to write.
+ * A prepared wearer with unit linear RGB factors on its body and a single small
+ * globe for its eyes, so the skin and iris painters have buffers to write.
  */
-function figure(tube: IAutoMovieHumanPreparedSkin): IFigure {
-  const count: number = tube.bodyMesh.positions.length / 3;
-  const bodyMesh: IAutoMovieMesh = { ...tube.bodyMesh, colors: new Array<number>(3 * count).fill(1) };
+function figure(person: IAutoMovieHumanPreparedSkin): IFigure {
+  const count: number = person.bodyMesh.positions.length / 3;
+  const bodyMesh: IAutoMovieMesh = { ...person.bodyMesh, colors: new Array<number>(3 * count).fill(1) };
   const globe: IAutoMovieMesh = {
     positions: [0.012, 0, 0, 0, 0.012, 0, 0, 0, 0.012], indices: [0, 1, 2],
     normals: null, uvs: null, colors: [0.2, 0.1, 0.05, 1, 1, 1, 1, 1, 1], skin: null,
   };
-  const parts: IAutoMovieModelPart[] = tube.model.parts.map(
-    (part: IAutoMovieModelPart): IAutoMovieModelPart =>
+  const parts: IAutoMovieModelPart[] = person.model.parts
+    .filter(({ id }: IAutoMovieModelPart): boolean => person.eyeMeshes.every(({ name }) => name !== id))
+    .map((part: IAutoMovieModelPart): IAutoMovieModelPart =>
       part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: bodyMesh } } : part,
-  );
+    );
   parts.push({
     id: "eye.globe", name: "eye.globe", material: "human.eye", attachedBone: "rightEye",
     transform: null, geometry: { type: "mesh", mesh: globe },
   });
   const prepared: IAutoMovieHumanPreparedSkin = {
-    ...tube, bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
-    model: { ...tube.model, parts },
+    ...person, bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
+    model: { ...person.model, parts },
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  const instance: IAutoMovieRenderModelInstance = template.instantiate();
   const root: THREE.Group = new THREE.Group();
   root.rotation.y = -Math.PI / 2;
   root.add(instance.model.object);
@@ -122,12 +126,26 @@ function figure(tube: IAutoMovieHumanPreparedSkin): IFigure {
   };
 }
 
-function scene(subject: IFigure, release: () => void): Omit<IHumanVisemeScene, "mouth"> {
+/** An authored person in the sports set. */
+const AUTHOR: Parameters<typeof buildHumanDressedMatrix>[3] = {
+  pigmentation: F_FINISHED_PARAMETERS.pigmentation,
+  appearance: { ...F_FINISHED_PARAMETERS.appearance!, underwear: AutoMovieArchetypeUnderwear.SPORTS },
+};
+
+/** The person at rest and with one leg abducted, from the front. */
+function shots(subject: IFigure): IHumanCaptureShot[] {
+  const pose: ReturnType<typeof prepareHumanCapturePoses> =
+    prepareHumanCapturePoses(subject.prepared, () => assert.fail("No touch is shown."));
+  return listHumanCaptureShots([{ actions: ["neutral", "hip-abduction"].map(pose), of: ["body"], from: ["front"] }]);
+}
+
+function scene(subject: IFigure, release: () => void): IHumanCaptureFigure {
   return {
     person: "tube", prepared: subject.prepared, instance: subject.instance, root: subject.root,
     scene: new THREE.Scene().add(subject.root),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
-    raster: 128,
+    raster: 128, centre: subject.centre, size: subject.size,
+    touch: prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params),
     dispose: release,
   };
 }
@@ -191,8 +209,7 @@ function placements(count: number): [string, boolean][] {
 
 /**
  * The actual skin and garment layers, recorded, with a box standing in for the
- * scalp hair and brows and an empty mesh per side for the lashes, which need
- * lid margins the tube lacks.
+ * scalp hair and brows and an empty mesh per side for the lashes.
  */
 function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
   return {
@@ -297,19 +314,20 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
 }
 
 test("dressing composes pigment, hair, brows and lashes in order, keeps each layer's material and releases them before the instance", async (): Promise<void> => {
-  const subject: IFigure = figure(wearer());
+  const subject: IFigure = figure(wearer);
   const { instance, root }: IFigure = subject;
   const record: IRecord = blank();
   const before: ITemplateState = capture(instance);
   let released: boolean = false;
   let matrix: IHumanCaptureActionScene | undefined;
+  const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
   try {
     matrix = buildHumanDressedMatrix(scene(subject, (): void => {
       // The dressing is released, in reverse, while the template still lives.
       assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
       restored(instance, before);
       released = true;
-    }), subject.centre, subject.size, mounts(record, root));
+    }), shots(subject), mounts(record, root), AUTHOR);
     assert.equal(root.visible, false);
     assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
     assert.ok(record.choice?.hair !== undefined && record.choice.browPair !== undefined);
@@ -348,26 +366,33 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
       // One dye covers a garment, so its material carries it and no vertex does.
       assert.ok(!others.has(piece.material) && !piece.material.vertexColors);
       assert.equal(piece.geometry.hasAttribute("color"), false);
-      assert.equal(piece.material.color.getHex(), 0x145c78);
+      assert.equal(piece.material.color.getHex(), 0x124155);
       return piece;
     });
     const dyes: number[][] = shells.map((piece: THREE.Mesh): number[] => (piece.material as THREE.MeshStandardMaterial).color.toArray());
     const neutral: Float32Array = Float32Array.from(shells[1]!.geometry.getAttribute("position").array);
 
     // Each new pose refits the garment and poses the lashes while hidden. A
-    // failed lash pose or a missing piece keeps it hidden.
-    assert.equal(matrix.instants![17]!.label, "hip-abduction | body | front");
-    await matrix.seek(17);
+    // failed lash pose or a missing piece is named, and the person is drawn.
+    assert.equal(matrix.instants![1]!.label, "hip-abduction | body | front");
+    await matrix.seek(1);
     assert.deepEqual(record.updates, placements(2));
     const abducted: ArrayLike<number> = shells[1]!.geometry.getAttribute("position").array;
     assert.ok(neutral.some((value: number, i: number): boolean => Math.abs(value - abducted[i]!) > 0.01));
+    told.mockClear();
     record.stale = true;
-    await assert.rejects(matrix.seek(0), /Stale lash skin generation/u);
-    assert.equal(root.visible, false);
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    assert.ok(shells.every(({ visible }) => visible));
+    assert.equal(told.mock.calls.length, 1);
+    assert.match(told.mock.calls[0]!.join(" "), /lashes.*Stale lash skin generation/u);
     record.stale = undefined;
     record.drop = "underwear.boxerBriefs";
-    await assert.rejects(matrix.seek(0), /opaque garment surface underwear\.boxerBriefs/u);
-    assert.equal(root.visible, false);
+    await matrix.seek(1);
+    assert.equal(root.visible, true);
+    assert.deepEqual(shells.map(({ visible }) => visible), [true, false]);
+    assert.equal(told.mock.calls.length, 2);
+    assert.match(String(told.mock.calls[1]![0]), /opaque garment surface underwear\.boxerBriefs/u);
     record.drop = undefined;
     await matrix.seek(0);
     assert.equal(root.visible, true);
@@ -377,6 +402,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     assert.ok(skin(instance).color.equals(material.color) && skin(instance).vertexColors);
     assert.deepEqual(record.covered, record.covered.map(() => true));
   } finally {
+    told.mockRestore();
     try {
       matrix?.dispose();
     } finally {
@@ -388,12 +414,12 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
 });
 
 test("an unpigmented commission inherits none of the inspection layers", (): void => {
-  const subject = figure(wearer());
+  const subject = figure(wearer);
   const record = blank();
   let matrix: IHumanCaptureActionScene | undefined;
   try {
     matrix = buildHumanDressedMatrix(
-      scene(subject, () => {}), subject.centre, subject.size, mounts(record, subject.root), {},
+      scene(subject, () => {}), shots(subject), mounts(record, subject.root), {},
     );
     assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
     assert.equal(record.paint, undefined);
@@ -407,7 +433,7 @@ test("an unpigmented commission inherits none of the inspection layers", (): voi
 });
 
 test("prepainted skin keeps its material while the garment tracks prepared vertices", async () => {
-  const subject = figure(wearer());
+  const subject = figure(wearer);
   const record = blank();
   const before = capture(subject.instance);
   const count = subject.prepared.bodyMesh.positions.length / 3;
@@ -415,7 +441,7 @@ test("prepainted skin keeps its material while the garment tracks prepared verti
   let matrix: IHumanCaptureActionScene | undefined;
   try {
     matrix = buildHumanDressedMatrix(
-      scene(subject, () => {}), subject.centre, subject.size,
+      scene(subject, () => {}), shots(subject),
       { ...mounts(record, subject.root), textured: { sources } }, {},
     );
     assert.deepEqual(record.mounted, ["appearance", "lashes", "garment"]);
@@ -455,86 +481,65 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
     };
   return {
     ...layers,
-    // The actual lash layer, which finds no lid margin on the tube.
-    lashes: (...args: Parameters<IHumanDressedMounts["lashes"]>): IHumanLashMount => {
-      const mount: IHumanLashMount = prepareHumanLashMount(...args);
-      return {
-        ...mount,
-        dispose(): void {
-          record.disposed.push("lashes");
-          mount.dispose();
-        },
-      };
-    },
+    lashes: (...args: Parameters<IHumanDressedMounts["lashes"]>): IHumanLashMount => ({
+      ...layers.lashes(...args),
+      apply(): never { throw new Error("another skin"); },
+    }),
   };
 }
 
 test.each([
-  ["a garment without a surface", "garment", /Missing garment surface/u, ["lashes", "appearance", "paint"]],
-  ["a refused look", "appearance", /refused look/u, ["appearance", "paint"]],
-  ["lids without lash margins", "lashes", /dressed lashes were refused/u, ["lashes", "appearance", "paint"]],
+  ["a garment without a surface", "garment", /Missing garment surface/u, ["appearance", "lashes"], ["lashes", "appearance", "paint"]],
+  ["a refused look", "appearance", /refused look/u, ["lashes"], ["appearance", "lashes", "paint"]],
+  ["a lash layer that fails", "lashes", /another skin/u, ["appearance"], ["lashes", "appearance", "paint"]],
 ] as const)(
-  "%s leaves the figure hidden and releases the dressing in reverse",
-  (_: string, stage: "garment" | "appearance" | "lashes", message: RegExp, disposed: readonly string[]): void => {
-    const subject: IFigure = figure(wearer());
+  "%s is left out and named, and the person is drawn with the rest",
+  async (
+    _: string, stage: "garment" | "appearance" | "lashes", message: RegExp,
+    followed: readonly string[], disposed: readonly string[],
+  ): Promise<void> => {
+    // The open pelvis of this tube cannot be measured, so no garment is worn at any stage.
+    const subject: IFigure = figure(bindHumanTube(false).skin);
     const { instance, root }: IFigure = subject;
     const record: IRecord = blank();
     const before: ITemplateState = capture(instance);
+    const told: MockInstance<typeof console.error> = vi.spyOn(console, "error").mockImplementation((): void => {});
     let released: boolean = false;
+    let matrix: IHumanCaptureActionScene | undefined;
     try {
-      assert.throws((): IHumanCaptureActionScene => buildHumanDressedMatrix(
-        scene(subject, (): void => { released = true; }),
-        subject.centre,
-        subject.size,
-        failing(stage, record, root),
-      ), (error: unknown): boolean => {
-        assert.ok(error instanceof Error);
-        assert.match(error.message, message);
-        // A refusal carries the lash reader's diagnostics, and its message
-        // names them for a record that keeps only the message.
-        if (stage === "lashes") {
-          assert.ok(Array.isArray(error.cause) && error.cause.length !== 0);
-          for (const diagnostic of error.cause as IHumanLashDiagnostic[])
-            assert.ok(error.message.includes(`${diagnostic.path}: ${diagnostic.reason}`));
-        }
-        return true;
-      });
+      matrix = buildHumanDressedMatrix(
+        scene(subject, (): void => { released = true; }), shots(subject), failing(stage, record, root), AUTHOR,
+      );
+      const reasons: string[] = told.mock.calls.map(([, error]): string => String(error));
+      assert.match(reasons[0]!, message);
+      assert.equal(reasons.length, stage === "garment" ? 1 : 2);
+      if (stage !== "garment") assert.match(reasons[1]!, /Cannot measure the wearer/u);
       assert.equal(root.visible, false);
+      await matrix.seek(0);
+      assert.equal(root.visible, true);
+      assert.deepEqual(record.updates, followed.map((layer) => [layer, true]));
+      for (const name of PIECES) assert.equal(instance.model.object.getObjectByName(name), undefined);
+      matrix.dispose();
+      matrix = undefined;
       assert.deepEqual(record.disposed, disposed);
-      assert.deepEqual(record.updates, []);
       restored(instance, before);
-      // The caller owns the instance after a failed build.
-      assert.equal(released, false);
+      assert.ok(released);
     } finally {
-      instance.dispose();
-      subject.template.dispose();
+      told.mockRestore();
+      try {
+        matrix?.dispose();
+      } finally {
+        instance.dispose();
+        subject.template.dispose();
+      }
     }
   },
 );
 
-test("an open pelvis refuses measurement and releases the previous layers", () => {
-  const subject = figure(prepareHumanSkinTube(false).skin);
-  const record = blank();
-  const before = capture(subject.instance);
-  try {
-    assert.throws(() => buildHumanDressedMatrix(
-      scene(subject, () => assert.fail("The caller owns the instance after failed measurement.")),
-      subject.centre, subject.size, mounts(record, subject.root),
-    ), /Cannot measure the wearer/u);
-    assert.equal(subject.root.visible, false);
-    assert.deepEqual(record.disposed, ["lashes", "appearance", "paint"]);
-    assert.deepEqual(record.updates, []);
-    restored(subject.instance, before);
-  } finally {
-    subject.instance.dispose();
-    subject.template.dispose();
-  }
-});
-
 test("a wearer the garment cannot cover is drawn as it is and releases the dressing", async (): Promise<void> => {
   // A plain open tube is already refused during measurement. Use a
   // measurable rest shape and expose a pelvic ridge only after mounting.
-  const subject: IFigure = figure(wearer());
+  const subject: IFigure = figure(wearer);
   const { instance, root }: IFigure = subject;
   const record: IRecord = blank();
   const before: ITemplateState = capture(instance);
@@ -542,16 +547,17 @@ test("a wearer the garment cannot cover is drawn as it is and releases the dress
   let matrix: IHumanCaptureActionScene | undefined;
   try {
     matrix = buildHumanDressedMatrix(
-      scene(subject, (): void => { released = true; }), subject.centre, subject.size, mounts(record, root),
+      scene(subject, (): void => { released = true; }), shots(subject), mounts(record, root), AUTHOR,
     );
     const body = instance.model.parts.get("body");
     assert.ok(body instanceof THREE.SkinnedMesh);
+    const hip: number = wearer.restBones.find(({ bone }) => bone === "leftUpperLeg")!.worldPosition.y;
     for (const part of [body, ...body.children]) {
       if (!(part instanceof THREE.SkinnedMesh)) continue;
       const read = part.getVertexPosition.bind(part);
       part.getVertexPosition = (index: number, target: THREE.Vector3): THREE.Vector3 => {
         read(index, target);
-        if (target.y > 0.91 && target.y < 0.95 && Math.abs(target.z) < 0.01 && target.x > 0)
+        if (target.y > hip && target.y < hip + 0.03 && Math.abs(target.z) < 0.02 && target.x > 0)
           target.x += 0.1;
         return target;
       };

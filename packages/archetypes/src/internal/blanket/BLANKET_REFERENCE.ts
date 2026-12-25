@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 
-/** One authored layout for each blanket kind, without a measured product. */
+/** One blanket of each kind. The sizes are estimates that an author can state over. */
 export const BLANKET_REFERENCE: Readonly<
   Record<
     AutoMovieArchetypeBlanket.Kind,

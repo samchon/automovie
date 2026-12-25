@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingCompilation, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingCompilation,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { checkCompilation } from "../internal/motion-archive/checkCompilation";
 import { writeStored } from "../internal/motion-archive/writeStored";
@@ -37,7 +40,10 @@ export namespace AutoMovieCompilerMotionStoring {
    * `damaged` before anything is written. So bytes that it gives can be read.
    */
   export function store(props: IProps): IAutoMovieStagingResult<Uint8Array> {
-    const checked = checkCompilation(props.compilation, "AutoMovieCompilerMotionStoring.store");
+    const checked = checkCompilation(
+      props.compilation,
+      "AutoMovieCompilerMotionStoring.store",
+    );
     return checked.success ? writeStored(props) : checked;
   }
 }

@@ -6,8 +6,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { KEY_BLADE_CORNERS } from "./KEY_BLADE_CORNERS";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A key's blade as one ring of an extrusion, from the origin to its tip along
  * `+X`.
@@ -20,7 +18,10 @@ type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 export function keyBladeOutline<D extends string>(
   length: Bind<D>,
   width: Bind<D>,
-  corners: typeof KEY_BLADE_CORNERS = KEY_BLADE_CORNERS,
+  corners: readonly {
+    readonly along: number;
+    readonly across: number;
+  }[] = KEY_BLADE_CORNERS,
 ): readonly IAutoMovieModelDeclaration.IBind<
   Pick<IAutoMovieVector3, "x" | "y">,
   D
@@ -30,3 +31,5 @@ export function keyBladeOutline<D extends string>(
     y: scaled(across, width),
   }));
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

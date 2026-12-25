@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { LADDER_BANDS } from "./LADDER_BANDS";
 import { LADDER_UNITS } from "./LADDER_UNITS";
 import { declareLadder } from "./declareLadder";
@@ -45,7 +44,7 @@ export function createLadderArchetype(
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Positive authored rung and rail diameter",
+        source: "A positive rung and rail diameter",
       },
       mass: {
         required: true,
@@ -53,7 +52,7 @@ export function createLadderArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored ladder mass per rung",
+        source: "A positive ladder mass per rung",
       },
     },
     choices: {
@@ -66,5 +65,5 @@ export function createLadderArchetype(
       },
     },
   };
-  return declareLadder(params, takeStatedSizes(draw));
+  return declareLadder(params, draw);
 }

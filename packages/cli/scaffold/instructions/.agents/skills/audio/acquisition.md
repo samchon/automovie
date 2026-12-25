@@ -2,7 +2,7 @@
 
 ## Source choice
 
-Start with the user's recordings or provider.
+Start with the user's recordings or provider, and [research](../story/research.md) reference sounds that affect a cue. Compare libraries, hosted and local generation by language, performance, privacy, cost and time.
 
 [Freesound](https://freesound.org/) and [OpenGameArt](https://opengameart.org/) list terms per asset. Clear [every rights layer](../production/media-records.md#records), commercial use included. Check separately whether the sound may be synchronized to a picture and whether its raw file may be passed on, even for [CC0](https://creativecommons.org/publicdomain/zero/1.0/) assets. Give the credit that [CC BY](https://creativecommons.org/licenses/by/4.0/) asks for. For recorded music, clear both the composition and the recording.
 

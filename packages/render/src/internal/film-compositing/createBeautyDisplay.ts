@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { createFullFrame } from "../raster-processing/createFullFrame";
 import { BEAUTY_DISPLAY_FRAGMENT } from "./BEAUTY_DISPLAY_FRAGMENT";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IBeautyDisplay } from "./IBeautyDisplay";
@@ -20,15 +20,5 @@ export function createBeautyDisplay(): IBeautyDisplay {
     depthFunc: THREE.AlwaysDepth,
     blending: THREE.NoBlending,
   });
-  const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(createScreenPlane("uv"), material);
-  const frame: THREE.Scene = new THREE.Scene();
-  quad.frustumCulled = false;
-  frame.add(quad);
-  return {
-    target: null,
-    quad,
-    frame,
-    camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
-  };
+  return { target: null, ...createFullFrame("uv", material) };
 }

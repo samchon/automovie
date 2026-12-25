@@ -1,0 +1,47 @@
+/**
+ * Points of the midline and beside it, `[x, y]`, forward and up, calibration
+ * millimetres.
+ */
+export interface IHumanHeadLandmarks {
+  /** Glabella. */
+  glabella: IHumanHeadLandmarks.P2;
+
+  /** Nasion. */
+  nasion: IHumanHeadLandmarks.P2;
+
+  /** Pronasale. */
+  pronasale: IHumanHeadLandmarks.P2;
+
+  /** Subnasale. */
+  subnasale: IHumanHeadLandmarks.P2;
+
+  /** Stomion. */
+  stomion: IHumanHeadLandmarks.P2;
+
+  /** Upper vermilion border, the upper vermilion height from stomion. */
+  labraleSuperius: IHumanHeadLandmarks.P2;
+
+  /** Lower vermilion border, the lower vermilion height from stomion. */
+  labraleInferius: IHumanHeadLandmarks.P2;
+
+  /** Pogonion, the chin's most prominent point. */
+  pogonion: IHumanHeadLandmarks.P2;
+
+  /** Menton. */
+  menton: IHumanHeadLandmarks.P2;
+
+  /** The middle of the two tragia. */
+  tragion: IHumanHeadLandmarks.P2;
+
+  /** Zygion. */
+  zygion: IHumanHeadLandmarks.P2;
+
+  /** Gonion. */
+  gonion: IHumanHeadLandmarks.P2;
+}
+
+/** Named shapes of `IHumanHeadLandmarks`. */
+export namespace IHumanHeadLandmarks {
+  /** A landmark's forward place and height. */
+  export type P2 = [number, number];
+}

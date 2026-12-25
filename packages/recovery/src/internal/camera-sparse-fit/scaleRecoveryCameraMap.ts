@@ -23,8 +23,11 @@ export function scaleRecoveryCameraMap(
 ): IAutoMovieRecoveryMapState {
   function find(id: number): readonly [number, number, number] {
     const landmark: IAutoMovieRecoveryMapLandmark | undefined =
-      map.landmarks.find((value: IAutoMovieRecoveryMapLandmark): boolean => value.id === id);
-    if (landmark === undefined) throw new Error("camera-map: two landmarks of the map required");
+      map.landmarks.find(
+        (value: IAutoMovieRecoveryMapLandmark): boolean => value.id === id,
+      );
+    if (landmark === undefined)
+      throw new Error("camera-map: two landmarks of the map required");
     return landmark.point;
   }
   const a: readonly [number, number, number] = find(first);
@@ -32,17 +35,29 @@ export function scaleRecoveryCameraMap(
   const measured: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   if (measured <= 0 || length <= 0)
     throw new Error("camera-map: a positive length between distinct landmarks required");
-  function scale(value: readonly [number, number, number]): [number, number, number] {
-    return [(value[0] / measured) * length, (value[1] / measured) * length, (value[2] / measured) * length];
+  function scale(
+    value: readonly [number, number, number],
+  ): [number, number, number] {
+    return [
+      (value[0] / measured) * length,
+      (value[1] / measured) * length,
+      (value[2] / measured) * length,
+    ];
   }
   return {
-    poses: map.poses.map((pose: IAutoMovieRecoveryMapPose): IAutoMovieRecoveryMapPose => ({
-      rotation: pose.rotation.slice(),
-      translation: scale(pose.translation),
-    })),
-    landmarks: map.landmarks.map((landmark: IAutoMovieRecoveryMapLandmark): IAutoMovieRecoveryMapLandmark => ({
-      ...landmark,
-      point: scale(landmark.point),
-    })),
+    poses: map.poses.map(
+      (pose: IAutoMovieRecoveryMapPose): IAutoMovieRecoveryMapPose => ({
+        rotation: pose.rotation.slice(),
+        translation: scale(pose.translation),
+      }),
+    ),
+    landmarks: map.landmarks.map(
+      (
+        landmark: IAutoMovieRecoveryMapLandmark,
+      ): IAutoMovieRecoveryMapLandmark => ({
+        ...landmark,
+        point: scale(landmark.point),
+      }),
+    ),
   };
 }

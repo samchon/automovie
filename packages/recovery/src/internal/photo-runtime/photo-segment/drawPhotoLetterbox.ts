@@ -19,7 +19,12 @@ export function drawPhotoLetterbox(
   channels: number,
   value: (byte: number) => number,
 ): Float32Array {
-  const columns: ISpread[] = spreads(box.width, image.width, box.left, box.scale);
+  const columns: ISpread[] = spreads(
+    box.width,
+    image.width,
+    box.left,
+    box.scale,
+  );
   const rows: ISpread[] = spreads(box.height, image.height, box.top, box.scale);
   // Rows of the photo at the width of the input.
   const narrow: Float64Array = new Float64Array(image.height * box.width * 3);
@@ -27,8 +32,16 @@ export function drawPhotoLetterbox(
     for (const [x, { first, weights }] of columns.entries())
       for (const [k, weight] of weights.entries())
         for (let c: number = 0; c < 3; ++c)
-          narrow[3 * (y * box.width + x) + c]! += weight * image.data[4 * (y * image.width + first + k) + c]!;
-  const output: Float32Array = new Float32Array(box.width * box.height * channels);
+          narrow[3 * (y * box.width +
+            x) +
+            c]! +=
+            weight * image.data[4 * (y * image.width +
+            first +
+            k) +
+            c]!;
+  const output: Float32Array = new Float32Array(
+    box.width * box.height * channels,
+  );
   for (const [y, { first, weights }] of rows.entries())
     for (let x: number = 0; x < box.width; ++x)
       for (let c: number = 0; c < 3; ++c) {
@@ -46,7 +59,12 @@ interface ISpread {
   weights: number[];
 }
 
-function spreads(length: number, source: number, start: number, scale: number): ISpread[] {
+function spreads(
+  length: number,
+  source: number,
+  start: number,
+  scale: number,
+): ISpread[] {
   const reach: number = Math.max(1, 1 / scale);
   return Array.from({ length }, (_: unknown, i: number): ISpread => {
     const center: number = (i + 0.5 - start) / scale;

@@ -1,20 +1,23 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
-import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
-import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
+import { GAUSS_LEGENDRE_8 } from "../numeric-integration/GAUSS_LEGENDRE_8";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructionSplitSeamSpanResult";
 import { endpointBasis } from "./endpointBasis";
 import { endpointCorrection } from "./endpointCorrection";
 import { endpointSlope } from "./endpointSlope";
-import type {
-  IAutoMovieConstructionSplitSeam,
-} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
@@ -57,7 +60,10 @@ export function createConstructionSplitSeam(
     AutoMovieGeometrySolidVector.dot(square, input.normal) < 0
       ? AutoMovieGeometrySolidVector.scale(square, -1)
       : square;
-  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(e1, e2);
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    e1,
+    e2,
+  );
 
   // Knots in the plane's coordinates: (along e1 from A, along e2), mm. The
   // spline below is parameterized by chord length between knots, so a knot
@@ -88,7 +94,10 @@ export function createConstructionSplitSeam(
     );
     // A direction square to the station derivative runs along the end
     // ring: it cannot leave the host.
-    if (along === null || Math.abs(AutoMovieGeometrySolidVector.dot(along, u)) <= 0)
+    if (
+      along === null ||
+      Math.abs(AutoMovieGeometrySolidVector.dot(along, u)) <= 0
+    )
       return null;
     const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
       along,
@@ -225,13 +234,14 @@ export function createConstructionSplitSeam(
   }
   // Arclength of span i from 0 to s: 8-point Gauss-Legendre on the speed.
   function partial(i: number, s: number): number {
+    const { nodes, weights } = GAUSS_LEGENDRE_8;
     let total: number = 0;
-    for (let q: number = 0; q < GAUSS_LEGENDRE_8_NODES.length; ++q) {
+    for (let q: number = 0; q < nodes.length; ++q) {
       const d: [number, number] = velocity(
         i,
-        (s * (1 + GAUSS_LEGENDRE_8_NODES[q]!)) / 2 / h[i]!,
+        (s * (1 + nodes[q]!)) / 2 / h[i]!,
       );
-      total += GAUSS_LEGENDRE_8_WEIGHTS[q]! * Math.hypot(d[0], d[1]);
+      total += weights[q]! * Math.hypot(d[0], d[1]);
     }
     return (total * s) / 2;
   }

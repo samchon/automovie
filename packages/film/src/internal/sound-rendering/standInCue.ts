@@ -19,7 +19,14 @@ const STAND_INS: Readonly<
   >
 > = {
   effects: { noise: 0.16, tones: [] },
-  music: { noise: 0, tones: [[110, 0.18], [165, 0.12], [220, 0.08]] },
+  music: {
+    noise: 0,
+    tones: [
+      [110, 0.18],
+      [165, 0.12],
+      [220, 0.08],
+    ],
+  },
   ambience: { noise: 0.09, tones: [[48, 0.04]] },
   dialogue: { noise: 0, tones: [[175, 0.08]] },
 };

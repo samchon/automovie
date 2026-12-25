@@ -12,9 +12,13 @@ export function selectFormationLod<
   const { lod: levels, projectedPixels, previous } = input;
   if (levels.length === 0)
     throw new Error("A compiled formation requires at least one level of detail.");
-  const reached: number = levels.findIndex(({ minimumPixels }): boolean => projectedPixels >= minimumPixels);
+  const reached: number = levels.findIndex(
+    ({ minimumPixels }): boolean => projectedPixels >= minimumPixels,
+  );
   const desired: number = reached < 0 ? levels.length - 1 : reached;
-  const last: number = levels.findIndex(({ tier }): boolean => tier === previous);
+  const last: number = levels.findIndex(
+    ({ tier }): boolean => tier === previous,
+  );
   if (last >= 0 && last !== desired) {
     // The finer of the two owns the boundary between them.
     const coarser: boolean = desired > last;

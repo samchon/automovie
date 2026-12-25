@@ -2,12 +2,14 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { CLIMBING_ROPE_UNITS } from "../../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRope } from "../../internal/suspended-apparatus/createClimbingRope";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 
-/** Public operations for Auto Movie Archetype Climbing Rope. */
+/** A thick rope hung from overhead that a body climbs or swings on: a gym rope or a fast rope. */
 export namespace AutoMovieArchetypeClimbingRope {
   /**
    * A climbing rope hanging from an overhead anchor, as in a gym or from a
@@ -17,8 +19,11 @@ export namespace AutoMovieArchetypeClimbingRope {
    * free end `length` below that. What of a longer rope does not hang lies on the
    * floor toward `+Z`. `line` is the middle of the hanging rope on its axis, its
    * `+X` along the rope pointing up to the anchor, with the hanging length and
-   * the radius: a climber grips and locks the feet anywhere along it. A rope that
-   * ends above the floor swings about its anchor by `swing` and `sway`.
+   * the radius: a climber grips and locks the feet anywhere along it.
+   *
+   * With its `matter` the rope is a limp cord that hangs from `anchor`, bends under a
+   * climber and lays its tail on the floor. Without it the rope stays straight, and one
+   * that ends above the floor swings about its anchor by `swing` and `sway`.
    *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
@@ -38,11 +43,12 @@ export namespace AutoMovieArchetypeClimbingRope {
    * The affordance ids:
    *
    * - `line`: the hanging rope's middle on its axis, `+X` up the rope.
+   * - `anchor`: the place overhead where the rope is fast, `+Y` up.
    * - `swing`: the hinge at the anchor about `X`, positive as the end goes toward
-   *   `-Z`, degrees; only on a rope that ends above the floor.
+   *   `-Z`, degrees; only on a straight rope that ends above the floor.
    * - `sway`: the hinge about `Z` at the same place, positive toward `+X`.
    */
-  export type Affordance = "line" | "swing" | "sway";
+  export type Affordance = "line" | "anchor" | "swing" | "sway";
 
   /**
    * The free dimensions, metres unless stated:
@@ -59,9 +65,24 @@ export namespace AutoMovieArchetypeClimbingRope {
     Record<Dimension, AutoMovieModelUnit>
   > = CLIMBING_ROPE_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `rope`: all of it.
+   */
+  export type Colored = "rope";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.climbingRope;
+
   /** Measurements of one specimen. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
+    /** What was measured of the whole rope's section; absent, the rope stays straight. */
+    matter?: IAutoMovieModelLine.IMatter;
     /** The model's id, unique in a scene; `climbingRope` when absent. */
     id?: string;
   }

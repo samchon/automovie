@@ -1,9 +1,7 @@
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
 import { walkSurfaces } from "./walkSurfaces";
-
-/** Share of the size within which two distances are equal: rounding with three digits to spare. */
-const LEVEL: number = 1e-12;
 
 /**
  * Put the middle of all places that are as near as the nearest into `work.best`, which holds one of
@@ -11,10 +9,15 @@ const LEVEL: number = 1e-12;
  *
  * @param distance That of the nearest, above 0.
  */
-export function gatherNearestSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, distance: number, work: ISurfaceGapWorkspace): void {
+export function gatherNearestSurfaces(
+  a: ISurfaceGapBody,
+  b: ISurfaceGapBody,
+  distance: number,
+  work: ISurfaceGapWorkspace,
+): void {
   const { best, sum, spots } = work;
   work.mode = "gather";
-  work.limit = distance + LEVEL * (a.reach + b.reach + distance);
+  work.limit = distance + weldDistance(a.reach + b.reach + distance);
   work.dimension = 0;
   work.several = false;
   spots.length = 0;

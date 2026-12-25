@@ -10,7 +10,11 @@ import { overlayForest } from "./inputs/overlayForest";
  * once is not tested again in the request. One that already lies there with equal
  * content changes nothing.
  */
-export function layOver(request: IRequest, place: IPlace, roots: readonly IRoot[]): IPlace {
+export function layOver(
+  request: IRequest,
+  place: IPlace,
+  roots: readonly IRoot[],
+): IPlace {
   if (!roots.length) return place;
   let { forest, view }: IPlace = place;
   for (const root of roots) {
@@ -24,5 +28,12 @@ export function layOver(request: IRequest, place: IPlace, roots: readonly IRoot[
     next.used = request.number;
     forest = next;
   }
-  return { entry: place.entry, view, base: place.base, forest, chain: [...place.chain, ...roots], owner: place.owner };
+  return {
+    entry: place.entry,
+    view,
+    base: place.base,
+    forest,
+    chain: [...place.chain, ...roots],
+    owner: place.owner,
+  };
 }

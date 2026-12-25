@@ -1,30 +1,26 @@
-import { AutoMovieGeometryPlanarIntersectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarGeometry } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { ISurfaceChart } from "./ISurfaceChart";
-
-/** Share of a length below which a distance is rounding. */
-const ROUNDING = 1e-9;
-
-/** A round border in the plane of a site. */
-interface IRim {
-  readonly x: number;
-  readonly z: number;
-  readonly radius: number;
-}
 
 /**
  * The plane of a site with its normal along `+Y`, whose coordinates are x and z.
  *
  * @param border Its outline, the rim of a round one, or `null` for a plane without an end.
  */
-export function chartFlat(border: readonly { readonly x: number; readonly z: number }[] | IRim | null): ISurfaceChart {
-  const ring: readonly IAutoMovieVector2[] | null = border === null || "radius" in border ? null : border.map(({ x, z }) => ({ x, y: z }));
-  const inside = (x: number, y: number): boolean => ring === null || AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing({ x, y }, ring);
+export function chartFlat(
+  border: readonly { readonly x: number; readonly z: number }[] | IRim | null,
+): ISurfaceChart {
+  const ring: readonly IAutoMovieVector2[] | null = border === null || "radius" in border
+    ? null
+    : border.map(({ x, z }) => ({ x, y: z }));
+  const inside = (x: number, y: number): boolean => ring === null ||
+    AutoMovieGeometryPlanarGeometry.placeInRing({ x, y }, ring) >= 0;
   /** Metres from a place in the plane to the surface. */
   const beyond = (x: number, y: number): number => {
     if (border === null) return 0;
-    if ("radius" in border) return Math.max(0, Math.sqrt((x - border.x) ** 2 + (y - border.z) ** 2) - border.radius);
+    if ("radius" in border)
+      return Math.max(0, Math.sqrt((x - border.x) ** 2 + (y - border.z) ** 2) - border.radius);
     if (inside(x, y)) return 0;
     return Math.min(...ring!.map((from, index) => {
       const to: IAutoMovieVector2 = ring![(index + 1) % ring!.length]!;
@@ -63,9 +59,22 @@ export function chartFlat(border: readonly { readonly x: number; readonly z: num
       for (let index: number = 1; index < shares.length; ++index) {
         const middle: number = (shares[index]! + shares[index - 1]!) / 2;
         // A way along the border itself lies on the surface.
-        if (beyond(x0! + middle * x, y0! + middle * y) > ROUNDING * Math.sqrt(x * x + y * y)) out += shares[index]! - shares[index - 1]!;
+        if (
+          beyond(x0! + middle * x, y0! + middle * y) > ROUNDING * Math.sqrt(x * x + y * y)
+        )
+          out += shares[index]! - shares[index - 1]!;
       }
       return out * Math.sqrt(x * x + y * y);
     },
   };
+}
+
+/** Share of a length below which a distance is rounding. */
+const ROUNDING = 1e-9;
+
+/** A round border in the plane of a site. */
+interface IRim {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
 }

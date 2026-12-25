@@ -38,10 +38,16 @@ export function summarizeCpuProfile(
       : locate(url, roots);
     members.set(member, (members.get(member) ?? 0) + us);
     const spot: summarizeCpuProfile.ISpot = {
-      name: functionName || "(anonymous)", file, line: Math.max(0, lineNumber + 1), selfMs: us / 1000,
+      name: functionName || "(anonymous)",
+      file,
+      line: Math.max(0, lineNumber + 1),
+      selfMs: us / 1000,
     };
     const key: string = JSON.stringify([spot.name, spot.file, spot.line]);
-    spots.set(key, { ...spot, selfMs: spot.selfMs + (spots.get(key)?.selfMs ?? 0) });
+    spots.set(key, {
+      ...spot,
+      selfMs: spot.selfMs + (spots.get(key)?.selfMs ?? 0),
+    });
   }
   return {
     activeMs: activeUs / 1000,
@@ -50,7 +56,10 @@ export function summarizeCpuProfile(
       .sort(([, a]: [string, number], [, b]: [string, number]): number => b - a)
       .map(([member, us]: [string, number]): [string, number] => [member, us / 1000])),
     functions: [...spots.values()]
-      .sort((a: summarizeCpuProfile.ISpot, b: summarizeCpuProfile.ISpot): number => b.selfMs - a.selfMs)
+      .sort((
+        a: summarizeCpuProfile.ISpot,
+        b: summarizeCpuProfile.ISpot,
+      ): number => b.selfMs - a.selfMs)
       .slice(0, 20),
   };
 }
@@ -88,17 +97,28 @@ export declare namespace summarizeCpuProfile {
   }
 }
 
-function locate(url: string, roots: readonly string[]): { file: string; member: string } {
+function locate(
+  url: string,
+  roots: readonly string[],
+): { file: string; member: string } {
   if (url === "") return { file: "", member: "native" };
   if (url.startsWith("node:")) return { file: url, member: "node" };
   const file: string = url.startsWith("file:") ? fileURLToPath(url) : url;
-  if (file.split(/[\\/]/u).includes("node_modules")) return { file, member: "node_modules" };
+  if (file.split(/[\\/]/u).includes("node_modules"))
+    return { file, member: "node_modules" };
   for (const root of roots) {
     const relative: string = path.relative(root, file);
     if (relative.startsWith("..") || path.isAbsolute(relative)) continue;
     let folder: string = path.dirname(relative);
-    while (folder !== "." && !fs.existsSync(path.join(root, folder, "package.json"))) folder = path.dirname(folder);
-    return { file: relative.replaceAll("\\", "/"), member: folder.replaceAll("\\", "/") };
+    while (
+      folder !== "." &&
+      !fs.existsSync(path.join(root, folder, "package.json"))
+    )
+      folder = path.dirname(folder);
+    return {
+      file: relative.replaceAll("\\", "/"),
+      member: folder.replaceAll("\\", "/"),
+    };
   }
   return { file, member: "other" };
 }

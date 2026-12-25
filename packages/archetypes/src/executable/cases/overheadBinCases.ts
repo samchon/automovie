@@ -2,7 +2,6 @@ import { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interio
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
-const FILE = "src/executable/cases/overheadBinCases.ts";
 const REFERENCE = AutoMovieArchetypeOverheadBin.REFERENCE;
 
 const bin = (
@@ -11,7 +10,6 @@ const bin = (
   > = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeOverheadBin.create({
-    location: { file: FILE, line: 11, column: 3 },
     ...REFERENCE,
     ...change,
   });
@@ -60,7 +58,7 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the shelf ends at the opening",
         read: {
           type: "distance",
-          from: { site: "opening" },
+          from: { site: "mouth" },
           to: { site: "shelfSurface" },
           along: "z",
         },
@@ -105,7 +103,7 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the latch rides the open door upward",
         read: {
           type: "distance",
-          from: { site: "opening" },
+          from: { site: "mouth" },
           to: { site: "latch" },
           along: "y",
         },
@@ -135,6 +133,10 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
   "overheadBin-latch-off-the-curved-door": {
     create: () => bin({ latchHeight: 0.25 }),
     faults: "The latch is seated in the curved door over its whole height.",
+  },
+  "overheadBin-latch-past-the-door": {
+    create: () => bin({ latchWidth: 1.01 }),
+    faults: "The latch is no wider than the door.",
   },
   "overheadBin-latch-through-the-door": {
     create: () => bin({ latchTravel: 0.02, latchDepth: 0.03 }),

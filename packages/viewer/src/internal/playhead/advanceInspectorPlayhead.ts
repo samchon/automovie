@@ -1,7 +1,7 @@
 import type { IViewerClockStep } from "../playback/IViewerClockStep";
-import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { closeViewerClock } from "../playback/closeViewerClock";
 import { readViewerClock } from "../playback/readViewerClock";
+import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { pauseInspectorPlayhead } from "./pauseInspectorPlayhead";
 import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 

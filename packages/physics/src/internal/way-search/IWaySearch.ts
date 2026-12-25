@@ -1,21 +1,18 @@
 import type { AutoMoviePhysicsWaySearch } from "../../services/AutoMoviePhysicsWaySearch";
 import type { IClearanceWorkspace } from "../clearance/IClearanceWorkspace";
-import type { IWayMiss } from "./IWayMiss";
 import type { IWayPair } from "./IWayPair";
 
-/** One search with its buffers and what it has used. */
+/** One request in the form in which its ways are read, with its buffers. */
 export interface IWaySearch {
   readonly props: AutoMoviePhysicsWaySearch.IProps;
+  /** The seconds at which the declared way has a pose. */
+  readonly seconds: readonly number[];
   readonly pairs: readonly IWayPair[];
   /** One over the cost of each freedom. */
   readonly ease: Float64Array;
+  /** Metres beyond each gap that are aimed at, and by which one may be missed. */
+  readonly slack: number;
   /** Seven numbers for each link at the pose that was placed last. */
   readonly places: Float64Array;
   readonly work: IClearanceWorkspace;
-  /** Number of poses that were placed. */
-  placed: number;
-  /** Whether a pose was refused because all of them were used. */
-  spent: boolean;
-  /** The way within all rooms whose worst place misses least. */
-  nearest: IWayMiss | null;
 }

@@ -1,30 +1,51 @@
 import type {
+  AutoMovieAcousticMaterial,
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { TABLEWARE_FORMS } from "../../../internal/tableware-geometry/TABLEWARE_FORMS";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "../../../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../../../internal/tableware-geometry/createTablewareArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
- * Constructs ceramic plates, platters and saucers with stacking and carrying
- * contacts.
+ * Constructs plates, platters, saucers and other flat pieces with stacking and
+ * carrying contacts.
  */
 export namespace AutoMovieArchetypeTableware {
   /**
-   * Build a ceramic plate, platter or saucer with its foot at model Y zero.
+   * Build a plate, a platter, a saucer or a piece of other parts with its foot at
+   * model Y zero.
    *
    * A level floor lies on the foot, and a straight wall flares from there to the
    * rim. Plate and saucer are round; a platter is a rectangle with cut corners,
-   * its long side along X. Another piece of the same size stands in it, higher
+   * its `length` along X. Another piece of the same size stands in it, higher
    * by the thickness.
    *
-   * @param params Source location, shape, optional scene ID, a model or the
-   *   author's own sizes.
+   * @example
+   *   // A turned wooden dish.
+   *   const dish = AutoMovieArchetypeTableware.create({
+   *     location,
+   *     form: {
+   *       name: "wooden dish",
+   *       outline: "round",
+   *       material: "wood",
+   *       acoustic: "wood",
+   *       color: "#9a6b3f",
+   *     },
+   *     diameter: 0.3,
+   *     height: 0.05,
+   *     thickness: 0.012,
+   *     mass: 0.6,
+   *   });
+   *
+   * @param params Source location, the kind or the piece's own form, optional
+   *   scene ID, a model or the author's own sizes.
    * @param seed Numeric seed for an omitted model of a plate or platter.
    * @returns The tableware model declaration.
    */
@@ -47,8 +68,33 @@ export namespace AutoMovieArchetypeTableware {
    */
   export type Kind = "plate" | "platter" | "saucer";
 
-  /** Admitted shapes in plate, platter and saucer gallery order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ plate: true, platter: true, saucer: true });
+  /** The admitted kinds. */
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    plate: true,
+    platter: true,
+    saucer: true,
+  });
+
+  /** The outline, matter and look of each named kind. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = TABLEWARE_FORMS;
+
+  /** What makes a flat piece what it is, whether or not a kind names it. */
+  export interface IForm {
+    /** What the piece is called. */
+    name: string;
+
+    /** `round`, or `rectangular` with its corners cut. */
+    outline: "round" | "rectangular";
+
+    /** What the piece is of. */
+    material: AutoMovieModelMaterial;
+
+    /** What it sounds like when it is set down. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
 
   /**
    * The affordance ids. The piece rests on its underside at the origin:
@@ -68,14 +114,14 @@ export namespace AutoMovieArchetypeTableware {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `diameter`: a plate or a saucer across its rim.
-   * - `length`, `width`: a platter's rim along X and along Z.
+   * - `diameter`: a round piece across its rim.
+   * - `length`, `width`: a rectangular piece's rim along X and along Z.
    * - `height`: the rim above the table.
-   * - `foot`: a plate's or a saucer's foot; six tenths of the diameter when
-   *   absent.
-   * - `footLength`, `footWidth`: a platter's foot along X and along Z; absent,
-   *   three tenths of the width less than the rim.
-   * - `corner`: the length cut from each side of a platter at its corners.
+   * - `foot`: a round piece's foot; six tenths of the diameter when absent.
+   * - `footLength`, `footWidth`: a rectangular piece's foot along X and along Z;
+   *   absent, three tenths of the width less than the rim.
+   * - `corner`: the length cut from each side of a rectangular piece at its
+   *   corners.
    * - `thickness`: the floor's and the wall's, measured upright.
    * - `mass`: kilograms.
    */
@@ -96,22 +142,55 @@ export namespace AutoMovieArchetypeTableware {
     TABLEWARE_UNITS;
 
   /**
-   * Source location, shape and optional scene ID, model and applicable finite
-   * fixed measurements.
+   * Source location, a kind or a form of the piece's own and optional scene ID,
+   * model and applicable finite fixed measurements.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams =
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind]
+    | IFormedParams;
+
+  /**
+   * A piece by its own form, such as a slate board or a tin plate. Its author
+   * states its outline's sizes, the height, the thickness and the mass; the foot
+   * follows from them when absent.
+   */
+  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+    /** Never present: the form is stated instead. */
+    kind?: never;
+
+    /** The piece's outline, matter and look. */
+    form: IForm;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** Never present: the author states the sizes. */
+    model?: never;
+
+    /** Scene object ID, defaulting to `tableware`. */
+    id?: string;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
-    /** Selects the body footprint and the applicable measurement table. */
+    /** Which piece. */
     kind: K;
+
+    /** Never present: the kind states the form. */
+    form?: never;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
 
     /**
      * A round plate's or a platter's read model, or `specimen` for the author's
@@ -132,10 +211,10 @@ export namespace AutoMovieArchetypeTableware {
    */
   export interface IKindModels {
     /** The round plate models, or the author's own plate. */
-    plate: "specimen" | "sidePlate" | "dinnerPlate" | "joyn27" | "sunnyDay27";
+    plate: keyof typeof TABLEWARE_MODELS.plate | "specimen";
 
     /** The rectangular serving platter models, or the author's own platter. */
-    platter: "specimen" | "serving27" | "loft34" | "midas33";
+    platter: keyof typeof TABLEWARE_MODELS.platter | "specimen";
 
     /** None: a saucer takes its sizes from its author or the reference. */
     saucer: never;
@@ -161,4 +240,7 @@ export namespace AutoMovieArchetypeTableware {
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = TABLEWARE_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

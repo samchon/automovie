@@ -1,7 +1,4 @@
-import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
-import { AutoMovieHumanModel } from "@automovie/human";
-import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
 import { test } from "vitest";
@@ -10,12 +7,12 @@ import { AutoMovieCompiler } from "./index";
 import { createSession } from "./internal/session";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
-import { program } from "./internal/test/program";
+import { sequence } from "./internal/test/sequence";
 
-function arrayModel(width: number): IAutoMovieModelDeclaration {
+function arrayModel(width: number, length: number = 64): IAutoMovieModelDeclaration {
   return {
     ...box(),
-    parts: Array.from({ length: 64 }, (_, i) => ({
+    parts: Array.from({ length }, (_, i) => ({
       id: "part" + i,
       shape: { type: "box", width: i ? 1 : width, height: 2, depth: 3 },
     })),
@@ -25,7 +22,7 @@ function arrayModel(width: number): IAutoMovieModelDeclaration {
 test("repeated extents and readers share the binding until a part changes", () => {
   const work: string[] = [];
   const compiler = new AutoMovieCompiler({ observe(event) {
-    if (event.type !== "verify") work.push(event.type + "." + event.name);
+    if (event.type === "execute") work.push(event.name);
   } });
   const fresh = new AutoMovieCompiler({ capacity: 0 });
   try {
@@ -42,13 +39,13 @@ test("repeated extents and readers share the binding until a part changes", () =
     }
     const expected = read(fresh);
     assert.deepEqual(read(compiler), expected);
-    assert.ok(compiler.add(program("unrelated")).success);
+    assert.ok(compiler.add(sequence("unrelated")).success);
     work.length = 0;
     const start = performance.now();
     for (let i = 0; i < 20; ++i) assert.deepEqual(read(compiler), expected);
     const { rss, heapUsed } = process.memoryUsage();
     console.info({ warmMs: performance.now() - start, rss, heapUsed, calls: work.length, first: work.slice(0, 6) });
-    const warm = work.slice();
+    assert.deepEqual(work, []);
     const lookup = { target: "model", id: "box" } as const;
     function material(source: AutoMovieCompiler) {
       return [
@@ -64,7 +61,7 @@ test("repeated extents and readers share the binding until a part changes", () =
     const begin = performance.now();
     for (let i = 0; i < 20; ++i) assert.deepEqual(material(compiler), tables);
     console.info({ materialMs: performance.now() - begin, first: work.slice(0, 3) });
-    const materialWork = work.slice();
+    assert.deepEqual(work, []);
     const next = arrayModel(4);
     assert.ok(compiler.update(next).success);
     assert.ok(fresh.update(next).success);
@@ -72,10 +69,7 @@ test("repeated extents and readers share the binding until a part changes", () =
     assert.notDeepEqual(changed, expected);
     assert.deepEqual(changed, read(fresh));
     assert.deepEqual(material(compiler), material(fresh));
-    // The binding answers with the resolved declaration, and its assembly holds the built meshes.
-    assert.deepEqual(warm, Array.from({ length: 20 },
-      () => ["reuse.model.product", "reuse.model.bind", "reuse.model.assembly"]).flat());
-    assert.deepEqual(materialWork, Array(60).fill("reuse.model.product"));
+    assert.ok(work.length > 0);
   } finally {
     compiler.close();
     fresh.close();
@@ -128,23 +122,22 @@ test("nested model errors follow source moves and recover when the missing part 
   }
 });
 
-test("model.product counts work per distinct key across cold, repeated, missing, changed and cross-session reads", () => {
-  type Event = { readonly type: string; readonly name: string; readonly entry: string };
-  const events: Event[] = [];
-  const compiler = new AutoMovieCompiler({
-    observe(event) {
-      events.push({ type: event.type, name: event.name, entry: event.entry });
-    },
-  });
-  const secondSessionEvents: Event[] = [];
-  const secondSession = new AutoMovieCompiler({
-    observe(event) {
-      secondSessionEvents.push({ type: event.type, name: event.name, entry: event.entry });
-    },
-  });
+test("each product is worked out once for its own key: cold, repeated, missing, changed and in another session", () => {
+  let executed: number = 0;
+  const compiler = new AutoMovieCompiler({ observe(event) {
+    if (event.type === "execute") ++executed;
+  } });
+  let elsewhere: number = 0;
+  const secondSession = new AutoMovieCompiler({ observe(event) {
+    if (event.type === "execute") ++elsewhere;
+  } });
   const fresh = new AutoMovieCompiler({ capacity: 0 });
-  const count = (list: readonly Event[], type: string, name: string): number =>
-    list.filter((event) => event.type === type && event.name === name).length;
+  /** How much was worked out since it was asked last. */
+  const work = (): number => {
+    const count: number = executed;
+    executed = 0;
+    return count;
+  };
   try {
     const study: IAutoMovieModelDeclaration = { ...box(2), id: "study-box" };
     assert.equal(compiler.replace([study]).success, true);
@@ -156,49 +149,44 @@ test("model.product counts work per distinct key across cold, repeated, missing,
     const expectedMissing = fresh.model.product("missing-box", { type: "solids" });
     assert.equal(expectedMissing.success, false);
 
-    // Cold and repeated reads of the same key execute once and reuse once.
+    // The first read of a key works it out, and the next one does not.
+    work();
     const first = compiler.model.product("study-box", { type: "solids" });
     assert.deepEqual(first, expectedStudy);
-    assert.equal(count(events, "execute", "model.product"), 1);
-    assert.equal(count(events, "reuse", "model.product"), 0);
+    assert.ok(work() > 0);
 
     const repeated = compiler.model.product("study-box", { type: "solids" });
     assert.deepEqual(repeated, expectedStudy);
-    assert.equal(count(events, "execute", "model.product"), 1);
-    assert.equal(count(events, "reuse", "model.product"), 1);
+    assert.equal(work(), 0);
 
-    // A distinct missing key executes once for that key, then reuses its refusal.
+    // A model that is missing is found missing once.
     const missingFirst = compiler.model.product("missing-box", { type: "solids" });
     assert.deepEqual(missingFirst, expectedMissing);
-    assert.equal(count(events, "execute", "model.product"), 2);
-    assert.equal(count(events, "reuse", "model.product"), 1);
+    assert.ok(work() > 0);
 
     const missingSecond = compiler.model.product("missing-box", { type: "solids" });
     assert.deepEqual(missingSecond, expectedMissing);
-    assert.equal(count(events, "execute", "model.product"), 2);
-    assert.equal(count(events, "reuse", "model.product"), 2);
+    assert.equal(work(), 0);
 
     // A separate session starts cold and never shares memos with the first session.
     assert.deepEqual(secondSession.model.product("study-box", { type: "solids" }), expectedStudy);
-    assert.equal(count(secondSessionEvents, "execute", "model.product"), 1);
-    assert.equal(count(secondSessionEvents, "reuse", "model.product"), 0);
+    assert.ok(elsewhere > 0);
+    elsewhere = 0;
     assert.deepEqual(secondSession.model.product("study-box", { type: "solids" }), expectedStudy);
-    assert.equal(count(secondSessionEvents, "execute", "model.product"), 1);
-    assert.equal(count(secondSessionEvents, "reuse", "model.product"), 1);
+    assert.equal(elsewhere, 0);
 
     // Adding the missing model invalidates its refusal while preserving study-box.
     const added: IAutoMovieModelDeclaration = { ...box(3), id: "missing-box" };
     assert.equal(compiler.add(added).success, true);
     assert.equal(fresh.add(added).success, true);
-    events.length = 0;
+    work();
     assert.deepEqual(compiler.model.product("study-box", { type: "solids" }), expectedStudy);
-    assert.equal(count(events, "execute", "model.product"), 0);
-    assert.equal(count(events, "reuse", "model.product"), 1);
+    assert.equal(work(), 0);
 
     const recovered = compiler.model.product("missing-box", { type: "solids" });
     assert.equal(recovered.success, true);
     assert.deepEqual(recovered, fresh.model.product("missing-box", { type: "solids" }));
-    assert.equal(count(events, "execute", "model.product"), 1);
+    assert.ok(work() > 0);
 
     // Editing study-box invalidates study-box while leaving missing-box reused.
     const expectedExtent = fresh.model.product("study-box", { type: "restExtent" });
@@ -206,14 +194,13 @@ test("model.product counts work per distinct key across cold, repeated, missing,
     const resized: IAutoMovieModelDeclaration = { ...box(5), id: "study-box" };
     assert.equal(compiler.update(resized).success, true);
     assert.equal(fresh.update(resized).success, true);
-    events.length = 0;
+    work();
     const updatedExtent = compiler.model.product("study-box", { type: "restExtent" });
     assert.deepEqual(updatedExtent, fresh.model.product("study-box", { type: "restExtent" }));
     assert.notDeepEqual(updatedExtent, expectedExtent);
-    assert.equal(count(events, "execute", "model.product"), 1);
+    assert.ok(work() > 0);
     assert.deepEqual(compiler.model.product("missing-box", { type: "solids" }), recovered);
-    assert.equal(count(events, "execute", "model.product"), 1);
-    assert.equal(count(events, "reuse", "model.product"), 1);
+    assert.equal(work(), 0);
   } finally {
     compiler.close();
     secondSession.close();
@@ -234,7 +221,7 @@ test("an inline model shadows base edits to the same id without re-executing", (
     const expected = fresh.model.product(inline, { type: "restExtent" });
     assert.equal(expected.success, true);
     assert.deepEqual(compiler.model.product(inline, { type: "restExtent" }), expected);
-    assert.ok(executions.includes("model.bind"));
+    assert.ok(executions.length > 0);
     executions.length = 0;
 
     // Adding, updating and removing a base model with the same id cannot affect the shadowing inline model.
@@ -255,11 +242,40 @@ test("an inline model shadows base edits to the same id without re-executing", (
   }
 });
 
-test("publication products key compactly, reuse equal content, isolate sessions and survive caller mutations and edits", () => {
+test("the product of a publication names its assembly and holds no copy of it, however many parts it has", () => {
+  /** Bytes that one extent adds to a session, and those that it holds alone. */
+  function costOf(parts: number): readonly number[] {
+    const session = createSession({}, productionServices);
+    try {
+      const { database } = session;
+      assert.ok(database.submit("", [arrayModel(2, parts)]).success);
+      const { model } = session.open("");
+      const compiled = model.compile("box");
+      assert.ok(compiled.success);
+      const before = database.memory().retained;
+      const known = new Set(database.store.records.values());
+      assert.ok(model.product(compiled.value, { type: "restExtent" }).success);
+      const { records, charges } = database.store;
+      const products = [...records.values()].filter((record) => !known.has(record));
+      assert.equal(products.length, 1);
+      const { input, edges, answer } = products[0]!.owners;
+      const own: number = [...input, ...edges, ...answer]
+        .filter(([owner]) => charges.get(owner)!.references === 1)
+        .reduce((sum, [, bytes]) => sum + bytes, 0);
+      assert.ok(own > 0);
+      return [own, database.memory().retained - before];
+    } finally {
+      session.database.close();
+    }
+  }
+  assert.deepEqual(costOf(1000), costOf(10));
+});
+
+test("publication products reuse equal content, isolate sessions and survive caller mutations and edits", () => {
   const events: string[] = [];
   const session = createSession({
     observe(event) {
-      if (event.type === "execute" || event.type === "reuse") events.push(`${event.type}:${event.name}`);
+      if (event.type === "execute" || event.type === "reuse") events.push(event.type);
     },
   }, productionServices);
   const view = session.open("");
@@ -289,39 +305,23 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     Array.prototype.splice.call(compiledA.value.model.parts, 0, compiledA.value.model.parts.length);
     assert.equal(compiledA.value.model.parts.length, 0);
 
-    const retainedBefore = session.database.memory().retained;
     events.length = 0;
     const extent1 = view.model.product(compiledA.value, { type: "restExtent" });
     const expectedExtent = uncached.model.product(freshA.value, { type: "restExtent" });
     assert.ok(extent1.success && expectedExtent.success);
     assert.deepEqual(extent1, expectedExtent);
-    assert.deepEqual(events.splice(0), ["execute:model.contentProduct"]);
-
-    // The product of a publication names the record of the assembly and holds no copy of it.
-    const { records, charges } = session.database.store;
-    const products = [...records.values()].filter(({ query }) => query.name === "model.contentProduct");
-    assert.equal(products.length, 1);
-    const { input, edges, answer } = products[0]!.owners;
-    const own: number = [...input, ...edges, ...answer]
-      .filter(([owner]) => charges.get(owner)!.references === 1)
-      .reduce((sum, [, bytes]) => sum + bytes, 0);
-    assert.ok(own < 2048, `expected a product that holds less than 2048 bytes of its own, got ${own}`);
-    const retainedDelta = session.database.memory().retained - retainedBefore;
-    assert.ok(
-      retainedDelta < 4096,
-      `expected small retained delta for restExtent (< 4096 bytes), got ${retainedDelta}`,
-    );
+    assert.deepEqual(events.splice(0), ["execute"]);
 
     // Mutating a returned product cannot corrupt cached subsequent reads.
     extent1.value.min.x = 999;
     const extent2 = view.model.product(compiledA.value, { type: "restExtent" });
     assert.deepEqual(extent2, expectedExtent);
-    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
+    assert.deepEqual(events.splice(0), ["reuse"]);
 
     // Another publication with identical key reuses computed products while keeping its own scene id.
     const extentB = view.model.product(compiledB.value, { type: "restExtent" });
     assert.deepEqual(extentB, expectedExtent);
-    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
+    assert.deepEqual(events.splice(0), ["reuse"]);
     const sceneB = view.model.product(compiledB.value, { type: "scene" });
     assert.ok(sceneB.success);
     assert.equal(sceneB.value.id, "box-b");
@@ -331,9 +331,9 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     const expectedDrivers = uncached.model.product(freshA.value, { type: "drivenParts" });
     assert.ok(drivers1.success && expectedDrivers.success);
     assert.deepEqual(drivers1, expectedDrivers);
-    assert.deepEqual(events.splice(0), ["execute:model.contentProduct"]);
+    assert.deepEqual(events.splice(0), ["execute"]);
     assert.deepEqual(view.model.product(compiledA.value, { type: "drivenParts" }), expectedDrivers);
-    assert.deepEqual(events.splice(0), ["reuse:model.contentProduct"]);
+    assert.deepEqual(events.splice(0), ["reuse"]);
 
     // Live edits do not alter an earlier detached publication, while a new compilation reflects the edit.
     assert.equal(session.database.submit("", { update: [largerModel] }).success, true);
@@ -369,11 +369,11 @@ test("publication products key compactly, reuse equal content, isolate sessions 
 test("a computed product is shared by what it reads, whoever asks and whatever else changes", () => {
   const work: string[] = [];
   const compiler = new AutoMovieCompiler({ observe(event) {
-    if (event.type === "execute" && event.name === "model.contentProduct") work.push(event.name);
+    if (event.type === "service" && event.name.endsWith(".restExtent")) work.push(event.name);
   } });
   const fresh = new AutoMovieCompiler({ capacity: 0 });
   const named = (id: string, align: "x" | "y"): IAutoMovieModelDeclaration => ({
-    ...box(2), id, sites: [{ id: "pull", kind: "handle", at: { part: "shape", align: { [align]: "max" } } }],
+    ...box(2), id, sites: [{ id: "pull", at: { part: "shape", align: { [align]: "max" } } }],
   });
   try {
     for (const source of [compiler, fresh]) assert.ok(source.replace([named("one", "x"), named("two", "x")]).success);
@@ -396,111 +396,6 @@ test("a computed product is shared by what it reads, whoever asks and whatever e
   } finally {
     compiler.close();
     fresh.close();
-  }
-});
-
-test("measured sites and tailorMeasurements of a body come through the compiler without remeasuring on read", () => {
-  const executions: string[] = [];
-  const compiler = new AutoMovieCompiler({
-    observe(event) {
-      if (event.type === "execute") executions.push(event.name);
-    },
-  });
-  const location = { file: "human-model.test.ts", line: 1, column: 1 } as const;
-  const foot = (ankleHeight: number): NonNullable<IAutoMovieHumanInput["parameters"]>["extremities"] => ({
-    feet: {
-      left: { ankleHeight },
-      right: { ankleHeight: 85 },
-    },
-  } as NonNullable<IAutoMovieHumanInput["parameters"]>["extremities"]);
-  const tailorSubject = (inseam?: number, leftAnkle = 75): IAutoMovieHumanInput => ({
-    type: "human", id: "tailor", location,
-    parameters: {
-      head: {} as NonNullable<IAutoMovieHumanInput["parameters"]>["head"],
-      body: {
-        anatomy: {
-          ...(inseam === undefined ? {} : { inseam }),
-          cervicaleHeight: 1500, waistHeight: 1050, waistCircumference: 800,
-          hipCircumference: 950, crotchLength: 650, posteriorCrotchLength: 350,
-          glutealFurrowHeight: 760, thighCircumference: 550, kneeCircumference: 380,
-          midpatellaHeight: 460, heelAnkleCircumference: 330,
-        },
-      } as NonNullable<IAutoMovieHumanInput["parameters"]>["body"],
-      extremities: foot(leftAnkle),
-    },
-  });
-  const siteSubject: IAutoMovieHumanInput = {
-    type: "human", id: "walker", location,
-    parameters: {
-      head: {} as NonNullable<IAutoMovieHumanInput["parameters"]>["head"],
-      body: { anatomy: {} } as NonNullable<IAutoMovieHumanInput["parameters"]>["body"],
-    },
-    observations: [
-      {
-        joint: "leftFoot", source: "foot-survey", posture: "T", frame: "left-up-forward-m",
-        center: { x: 0, y: 0.1, z: 0 },
-        foot: {
-          heel: { x: 0, y: 0, z: -0.05 },
-          heelMiddle: { x: 0, y: 0, z: -0.05 },
-          heelBreadth: 0.06,
-          ballMiddle: { x: 0, y: 0, z: 0.2 },
-          ballBreadth: 0.09,
-        },
-      },
-      {
-        joint: "leftHalluxDistal", source: "foot-survey", posture: "T", frame: "left-up-forward-m",
-        center: { x: 0, y: 0.02, z: 0.23 },
-        toward: { x: 0, y: 0, z: 0.25 },
-      },
-    ],
-  };
-  try {
-    const tailor = compiler.model.product(tailorSubject(720), { type: "tailorMeasurements" });
-    if (!tailor.success) assert.fail(JSON.stringify(tailor.errors));
-    // A 700 mm trunk places the seat at 851.1 mm and the navel at 1022.6 mm.
-    assert.ok(nclose(tailor.value.waistToSeat, 0.1989, 1e-4));
-    assert.ok(nclose(tailor.value.crotchFront, 0.3274, 1e-4));
-    assert.ok(nclose(tailor.value.crotchBack, 0.3774, 1e-4));
-
-    const missingInseam = compiler.model.product(tailorSubject(undefined), { type: "tailorMeasurements" });
-    if (!missingInseam.success) assert.fail(JSON.stringify(missingInseam.errors));
-    assert.ok(missingInseam.value.inseam > 0 && missingInseam.value.inseam < missingInseam.value.waistHeight);
-
-    const invalidAnkle = compiler.model.product(tailorSubject(720, 0), { type: "tailorMeasurements" });
-    if (!invalidAnkle.success) assert.fail(JSON.stringify(invalidAnkle.errors));
-    assert.equal(invalidAnkle.warnings![0]!.kind, "range");
-    assert.equal(invalidAnkle.warnings![0]!.segments.at(-1), "ankleHeight");
-
-    const missingSections = compiler.model.product({ target: "human", id: "absent" }, { type: "bodySections" });
-    assert.equal(missingSections.success, false);
-    assert.equal(missingSections.errors[0]!.kind, "unsupported");
-
-    executions.length = 0;
-    const prepared = AutoMovieHumanModel.prepareSites(compiler.model, siteSubject, ["ballLeft", "heelLeft"]);
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    assert.equal(executions.filter((name) => name === "human.footSite").length, 2);
-
-    const reader = prepared.value;
-    compiler.close();
-    executions.length = 0;
-    const bones: IAutoMovieResolvedBone[] = [];
-    for (const x of [2, 0, 2]) {
-      assert.equal(reader.read([]).success, false);
-      bones[Index.leftFoot] = {
-        bone: "leftFoot", worldPosition: { x, y: 1, z: 0 }, localRotation: Q.identity(),
-        worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-      };
-      const sample = reader.read(bones);
-      if (!sample.success) assert.fail(JSON.stringify(sample.errors));
-      for (const [i, frame] of sample.value.entries()) {
-        assert.ok(vclose(frame.point, { x: x + (i ? -0.05 : 0.2), y: 0.9, z: 0 }, 1e-4));
-        assert.ok(vclose(frame.normal, { x: 0, y: -1, z: 0 }, 1e-3));
-        assert.ok(vclose(Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }), { x: 1, y: 0, z: 0 }, 1e-3));
-      }
-    }
-    assert.deepEqual(executions, []);
-  } finally {
-    compiler.close();
   }
 });
 

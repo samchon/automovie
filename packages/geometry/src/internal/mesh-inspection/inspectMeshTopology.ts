@@ -26,10 +26,7 @@ export function inspectMeshTopology(
   }: IWeldMeshCornersResult = welded ?? weldMeshCorners(mesh, "mesh topology");
 
   const firstEdge: Int32Array = new Int32Array(identities).fill(-1);
-  let edgeCap: number = Math.max(
-    16,
-    Math.min(indices.length, identities * 3),
-  );
+  let edgeCap: number = Math.max(16, Math.min(indices.length, identities * 3));
   let nextEdge: Int32Array = new Int32Array(edgeCap);
   let edgeOther: Int32Array = new Int32Array(edgeCap);
   let edgeUse: Int32Array = new Int32Array(edgeCap);

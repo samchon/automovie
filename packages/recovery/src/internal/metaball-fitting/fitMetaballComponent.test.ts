@@ -23,8 +23,8 @@ describe("fitMetaballComponent", (): void => {
     maxElements: 4, maxIterations: 200, maxSamples: 128,
   };
   function prepare(pair: boolean, scale: number): IMetaballSurface {
-    const { verticesMm, triangles }: Artifact.IComponent = createMetaballSource(50, 0, pair).components[0]!;
-    return prepareMetaballSurface(verticesMm, triangles, false, 1, scale);
+    const { vertices, triangles }: Artifact.IComponent = createMetaballSource(50, 0, pair).components[0]!;
+    return prepareMetaballSurface(vertices, triangles, false, 1, scale);
   }
   function never(): boolean { return false; }
 

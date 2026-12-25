@@ -1,14 +1,18 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSolid,
+} from "@automovie/interface";
 
+import { HUEY_HOOD } from "../../internal/garment-hoodie/HUEY_HOOD";
 import { hoodieStyle } from "../../internal/garment-hoodie/hoodieStyle";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
- * Hoodie with long set-in sleeves and a kangaroo pocket. Its torso and sleeves
- * are the cut of {@link AutoMovieArchetypeShirt}, and its hood is that of
- * FreeSewing's `designs/huey` (MIT),
- * https://github.com/freesewing/freesewing. All lengths are in metres.
+ * Hoodie with long set-in sleeves and a kangaroo pocket. Its torso and sleeves are the cut
+ * of {@link AutoMovieArchetypeShirt}, and its hood is that of FreeSewing. All lengths are
+ * in metres.
  */
 export namespace AutoMovieArchetypeHoodie {
   /** Closed in front, or opened by a zipper. */
@@ -33,14 +37,37 @@ export namespace AutoMovieArchetypeHoodie {
     readonly width: number;
   }
 
+  /** The outline of a hood. A length is a share of the head's girth unless it says otherwise. */
+  export interface IHood {
+    /** Degrees the neck seam rises toward the back. */
+    readonly angle: number;
+    /** Height of the crown above the neck in front. */
+    readonly height: number;
+    /** How far the rim stands back from the centre front at the top. */
+    readonly cutback: number;
+    /** Length of the closed front below the rim. */
+    readonly closure: number;
+    /** How far the back stands out behind the neck. */
+    readonly depth: number;
+    /** Height of the widest place of the back, of `height`. */
+    readonly pitch: number;
+    /** How gently the back turns there, the length of both handles. */
+    readonly handle: number;
+  }
+
+  /** The hood of FreeSewing's hoodie. */
+  export const HOOD: Readonly<IHood> = HUEY_HOOD;
+
   /** Dimensions both kinds have. */
   export interface IBase
     extends Omit<
       AutoMovieArchetypeShirt.IParams,
-      "collar" | "breastPocket" | "stations"
+      "collar" | "breastPocket" | "stations" | "button"
     > {
     /** Girth of the wearer's head above the ears, from which the hood is cut. */
     readonly head: number;
+    /** The author's own shares of the hood in place of those of {@link HOOD}. */
+    readonly hood?: Partial<IHood>;
     readonly pocket: IPocket;
     /** Absent: the hood has no drawstrings. */
     readonly strings?: IStrings;
@@ -54,17 +81,27 @@ export namespace AutoMovieArchetypeHoodie {
 
   /** A hoodie whose front is sewn together. */
   export interface IPullover extends IBase {
-    readonly kind: "pullover";
+    readonly kind?: "pullover";
+    readonly stations?: undefined;
+    readonly slider?: undefined;
   }
 
   /** A hoodie that opens in front. */
   export interface IZipUp extends IBase {
-    readonly kind: "zipUp";
+    readonly kind?: "zipUp";
     /** Heights of the zipper's teeth above the hem, increasing. */
     readonly stations: readonly number[];
+    /**
+     * The slider of the zipper, in the frame of the site `zip`: `+X` up the teeth, `+Y` away
+     * from the left front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     */
+    readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
 
-  /** Positive cut dimensions. Without a right side it mirrors the left. */
+  /**
+   * Positive cut dimensions. Without a right side it mirrors the left. A hoodie that
+   * states the teeth of a zipper opens in front, and any other is closed.
+   */
   export type IParams = IPullover | IZipUp;
 
   /**
@@ -78,7 +115,7 @@ export namespace AutoMovieArchetypeHoodie {
    *   lower ends of the rim;
    * - `kangarooPocketLeft`, `kangarooPocketRight`, `leftCuffEdge` and
    *   `rightCuffEdge`;
-   * - on a `zipUp` `zip`.
+   * - with a zipper its slider `zip`.
    *
    * A support places the hoodie by the point midway between its shoulder tips.
    *
@@ -86,13 +123,13 @@ export namespace AutoMovieArchetypeHoodie {
    * @returns The hoodie's pieces, seams, closures and sites for the cut.
    */
   export function draft(
-    location: IAutoMovieCompilerLocation,
+    location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, head: _head, pocket: _pocket, strings: _strings, hoodUp: _up, ...shirt } = params;
+    const { kind: _kind, head: _head, hood: _hood, pocket: _pocket, strings: _strings, hoodUp: _up, slider: _slider, stations = [], ...shirt } = params;
     return declareShirt(
       location,
-      { stations: [], ...shirt },
+      { ...shirt, stations },
       hoodieStyle(params),
     );
   }

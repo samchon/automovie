@@ -23,6 +23,9 @@ import { subtractBlockProduct } from "./subtractBlockProduct";
  * Algorithms, 2nd ed., section 10.1). A pivot below that has no certain sign
  * and refuses the matrix. Each entry is compared with its own diagonal, so the
  * decision does not depend on the scale of any variable.
+ *
+ * @reference [faer](https://github.com/sarah-quinones/faer-rs): the left-looking
+ * supernodal factorization
  */
 export function prepareBlockCholesky(
   pattern: IBlockCholeskyPattern,
@@ -225,7 +228,8 @@ export function prepareBlockCholesky(
       for (let p: number = 0; p < count; ++p) {
         const from: number = first[blocks[p]!]!;
         const to: number = start[p]!;
-        for (let i: number = 0; i < size[p]!; ++i) work[to + i] = rhs[from + i]!;
+        for (let i: number = 0; i < size[p]!; ++i)
+          work[to + i] = rhs[from + i]!;
       }
       for (let p: number = 0; p < count; ++p) {
         const s: number = size[p]!;
@@ -271,7 +275,8 @@ export function prepareBlockCholesky(
       for (let p: number = 0; p < count; ++p) {
         const to: number = first[blocks[p]!]!;
         const from: number = start[p]!;
-        for (let i: number = 0; i < size[p]!; ++i) out[to + i] = work[from + i]!;
+        for (let i: number = 0; i < size[p]!; ++i)
+          out[to + i] = work[from + i]!;
       }
     },
   };

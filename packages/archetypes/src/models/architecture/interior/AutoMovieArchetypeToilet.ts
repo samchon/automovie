@@ -1,12 +1,17 @@
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Toilet. */
+import { TOILET_FLUSH } from "../../../internal/plumbing-fixtures/TOILET_FLUSH";
+import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+
+/** A close-coupled toilet against a wall, whose lid and seat ring turn up. */
 export namespace AutoMovieArchetypeToilet {
   /**
-   * A wall-backed toilet with a hollow bowl, a forward-facing seat and a lowering
-   * lid.
+   * A wall-backed toilet with a hollow bowl, a forward-facing seat ring to lift,
+   * a lid to lower and a flush lever on the front of its tank.
    *
    * The open lid moves on its existing hinge to the seat. The seat offer keeps
    * the recorded front edge at the drawn height. The fixture is centred on X,
@@ -36,10 +41,37 @@ export namespace AutoMovieArchetypeToilet {
    *   from that edge.
    * - `lid`: the lid's hinge at the back of the ring, `seatDepth` behind the
    *   seat's front edge at seat height, its `+Y` axis along `X`. The lid stands
-   *   open, upright, at rest, and a travel of up to 90 degrees lowers it
-   *   forward onto the ring.
+   *   open at rest, and a travel of up to `open` degrees lowers it forward onto
+   *   the ring.
+   * - `ring`: the seat ring's hinge on the same line. The ring lies on the bowl at
+   *   rest, and a travel of up to `open` degrees turns it up against the open lid.
+   *   Together with the lid's travel it makes at most that turn. `seat` rides it.
+   * - `flush`: the lever's hinge on the tank's front, at the left as one faces the
+   *   toilet. A positive travel presses its free end down by up to `flush.turn`.
+   * - `flushGrip`: the lever as a bar along `X` that a hand takes or presses from
+   *   above; it rides `flush`.
    */
-  export type Affordance = "lid" | "seat";
+  export type Affordance = "lid" | "ring" | "seat" | "flush" | "flushGrip";
+
+  /** The flush lever, metres unless stated. */
+  export interface IFlush {
+    /** Its pivot from the tank's side and under the tank's top. */
+    aside: number;
+    below: number;
+
+    /** How far the lever stands out from the tank's front. */
+    stand: number;
+
+    /** From its pivot to its free end, and its thickness. */
+    length: number;
+    thick: number;
+
+    /** How far it goes down, degrees. */
+    turn: number;
+  }
+
+  /** The flush lever of a toilet whose author states none. */
+  export const FLUSH: Readonly<IFlush> = TOILET_FLUSH;
 
   /** The dimensions of the published toilet, which only a specimen states. */
   export type Published =
@@ -71,12 +103,22 @@ export namespace AutoMovieArchetypeToilet {
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the toilet of the read sheet. `specimen` is
      * one the author measured, who then states every dimension.
      */
     source?: "published" | "specimen";
+    /**
+     * How far the open lid stands from the ring, degrees; 90, upright, when
+     * absent.
+     */
+    open?: number;
+    /** What differs from {@link FLUSH}. */
+    flush?: Readonly<Partial<IFlush>>;
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body" | "ring" | "lid" | "flush", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

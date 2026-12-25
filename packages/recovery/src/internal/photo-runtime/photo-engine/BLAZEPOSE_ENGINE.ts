@@ -1,6 +1,6 @@
 import {
-  createDetector,
   SupportedModels,
+  createDetector,
   type Keypoint,
   type Pose,
   type PoseDetector,

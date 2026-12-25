@@ -114,19 +114,59 @@ describe("transportSweepSpine", () => {
       );
   });
 
-  test("refuses coincident points, a reversal, a normal along the tangent and frames it lacks", () => {
+  test("goes on where the path turns back, with a square section and the first axis kept", () => {
+    // An oblique fold off the origin, so that rounding has a say in it.
+    const out: number[] = [2 / 7, 3 / 7, 6 / 7];
+    const place = (along: number): number[] => out.map((x: number): number => 0.3 + x * along);
+    const transport: IAutoMovieSweepTransport = transportSweepSpine(3, true);
+    transport.points.set([place(0), place(1), place(0.5)].flat());
+    // Across the path: 3 * 2 - 2 * 3 = 0.
+    transport.normal.set([3, -2, 0]);
+    const told = transport.updateChecked();
+    assert.ok(told.success);
+    assert.deepEqual(told.warnings?.map(({ path, severity }) => [path, severity]), [["$input.spine.points[1]", "warning"]]);
+    near(read(transport.point, 2 / 3, 3), place(1), "tip");
+    near(read(transport.tangent, 2 / 3, 3), out.map((x: number): number => -x), "tip tangent");
+    const size: number = Math.sqrt(13);
+    for (const [u, sign] of [[0, 1], [0.3, 1], [0.6, 1], [2 / 3, -1], [0.7, -1], [1, -1]] as const) {
+      const frame: number[] = read(transport.frame, u, 12);
+      near(frame.slice(3, 6), [3 / size, -2 / size, 0], `first axis ${u}`);
+      near(frame.slice(9), out.map((x: number): number => sign * x), `tangent ${u}`);
+    }
+  });
+
+  test("counts points that fall together once", () => {
+    const plain: IAutoMovieSweepTransport = load([[0, 0, 0], [1, 0, 0], [1, 1, 0]], true);
+    const doubled: IAutoMovieSweepTransport = transportSweepSpine(5, true);
+    doubled.points.set([0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0]);
+    doubled.normal.set([0, 0, 1]);
+    const told = doubled.updateChecked();
+    assert.ok(told.success);
+    assert.deepEqual(told.warnings?.map(({ path }) => path), ["$input.spine.points[1]", "$input.spine.points[4]"]);
+    assert.equal(doubled.length(), 2);
+    for (const u of [0, 0.2, 0.5, 0.9, 1])
+      near(read(doubled.frame, u, 12), read(plain.frame, u, 12), `frame ${u}`);
+  });
+
+  test("takes a first axis across the path where the normal runs along it", () => {
+    const transport: IAutoMovieSweepTransport = transportSweepSpine(2, true);
+    transport.points.set([0, 0, 0, 0, 0, 1]);
+    for (const normal of [[0, 0, 4], [0, 0, 0]]) {
+      transport.normal.set(normal);
+      const told = transport.updateChecked();
+      assert.ok(told.success);
+      assert.equal(told.warnings?.[0]?.path, "$input.spine.normal");
+      near(read(transport.frame, 0.5, 12), [0, 0, 0.5, 1, 0, 0, 0, 1, 0, 0, 0, 1], `${normal}`);
+    }
+  });
+
+  test("refuses points that are all one place, and frames it lacks", () => {
     assert.throws(
       () => load([[0, 0, 0], [0, 0, 0]], false),
-      /^Error: sweep spine points 0 and 1 coincide$/,
+      /^Error: sweep spine points all coincide$/,
     );
-    assert.throws(
-      () => load([[0, 0, 0], [0, 0, 1], [0, 0, 0.5]], false),
-      /^Error: sweep spine doubles back at point 1$/,
-    );
-    assert.throws(
-      () => load([[0, 0, 0], [0, 0, 1]], true, [0, 0, 4]),
-      /^Error: sweep spine normal must not be parallel to its first tangent$/,
-    );
+    // The direction of the normal counts and not its length.
+    near(read(load([[0, 0, 0], [0, 0, 1]], true, [1e-12, 0, 0]).frame, 0, 12).slice(3, 6), [1, 0, 0], "short normal");
     const bare: IAutoMovieSweepTransport = load([[0, 0, 0], [0, 0, 1]], false);
     assert.throws(
       () => bare.frame(0.5, new Float64Array(12), 0),

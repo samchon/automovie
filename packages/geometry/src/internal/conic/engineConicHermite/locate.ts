@@ -1,9 +1,8 @@
-
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 import { ray } from "../engineConicHermiteField/ray";
 import type { Located } from "./Located";
 import { locateReading } from "./locateReading";
-import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
-import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 
 /** Locate a G2 ray once, keeping exact endpoint identities. */
 export function locate(

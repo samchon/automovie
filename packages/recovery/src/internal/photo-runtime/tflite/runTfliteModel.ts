@@ -13,7 +13,10 @@ import { TFLITE_KERNELS } from "./TFLITE_KERNELS";
  * @param inputs One tensor for each input of the graph; they stay the caller's.
  * @returns The outputs of the graph, which the caller disposes of.
  */
-export function runTfliteModel(model: ITfliteModel, inputs: readonly Tensor[]): Tensor[] {
+export function runTfliteModel(
+  model: ITfliteModel,
+  inputs: readonly Tensor[],
+): Tensor[] {
   const last: Map<number, number> = new Map();
   for (const [index, step] of model.operators.entries())
     for (const id of [...step.inputs, ...step.outputs]) last.set(id, index);

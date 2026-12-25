@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 
 /**
  * True where the author's changes give the animal another size or shape, so that
- * its cohort's measured weight no longer holds. A colour, a foot's material, a
- * joint's range and the coat's own blend change no weight.
+ * its cohort's measured weight no longer holds. A foot's material, a joint's
+ * range and the coat's own blend change no weight.
  */
 export function reshapesQuadruped(
   build: AutoMovieArchetypeQuadrupedBody.IBuild | undefined,
@@ -17,4 +17,4 @@ export function reshapesQuadruped(
 }
 
 /** The body's fields that change no weight. */
-const WEIGHTLESS: readonly string[] = ["colors", "foot", "croupBlend"];
+const WEIGHTLESS: readonly string[] = ["foot", "croupBlend"];

@@ -32,7 +32,10 @@ export function readLinkDistance(
     let known: boolean = false;
     for (const first of a)
       for (const second of b) {
-        if (!readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work)) continue;
+        if (
+          !readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work)
+        )
+          continue;
         if (!known || trial.far < best.far) take(trial, trial.far);
         best.near = Math.min(best.near, trial.near);
         known = true;
@@ -50,7 +53,8 @@ export function readLinkDistance(
     }
     if (widest >= best.near) continue;
     best.near = widest;
-    if (b.length > 1) readSolidDistance(type, first, atA, holder, atB, places, Infinity, work);
+    if (b.length > 1)
+      readSolidDistance(type, first, atA, holder, atB, places, Infinity, work);
     take(trial, b.length > 1 ? Infinity : trial.far);
   }
   return best.near < within;

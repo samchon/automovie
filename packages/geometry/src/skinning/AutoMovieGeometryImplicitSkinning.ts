@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieHelperBone,
-  IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
@@ -101,6 +99,8 @@ export namespace AutoMovieGeometryImplicitSkinning {
     indices?: ArrayLike<number> | null;
     /** Optional rest outward vertex normals for triangle orientation voting. */
     restNormals?: ArrayLike<number> | null;
+    /** Permitted deviation of the sampled fields, metres, as {@link IRegionIndexInput} states it. */
+    deviation?: number;
   }
 
   /** Project a posed surface onto the creases of overlapping field pairs. */
@@ -118,16 +118,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
   }
 
   /**
-   * Refine an active contact bake before inverse skinning. Only the
-   * participating regions have posed positions. Return the combined
-   * posed shifts in strictly increasing vertex order.
-   */
-  export type RefineProjection = (
-    positions: ArrayLike<number>,
-    projection: IProjection,
-  ) => IProjection;
-
-  /**
    * Prepare the driven surface's strain or contact projection.
    *
    * Strain uses the driven surface. Add the remaining expression before
@@ -141,7 +131,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
   export function prepareMeshContact(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    helpers?: readonly IAutoMovieHelperBone[],
     options?: {
       /** Shared mesh index reused across preparations over one mesh. */
       index?: IRegionIndex;
@@ -153,7 +142,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
       skipTargets?: boolean;
     },
   ): IMeshContact {
-    return prepareMeshContactOwner(mesh, rest, helpers, options);
+    return prepareMeshContactOwner(mesh, rest, options);
   }
 
   /**
@@ -216,7 +205,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
   }
 
   /**
-   * Write the complete posed surface in metres, in skeleton world space.
+   * Write the complete posed surface in metres, in the frame of the model.
    *
    * Supply driven weights for the strain solve and the resolved weights
    * including expressions for the resulting surface. Omit the latter when
@@ -230,7 +219,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       weights?: readonly (number | undefined)[],
-      helpers?: readonly IAutoMovieHelperPose[],
     ): void;
 
     /**
@@ -242,7 +230,6 @@ export namespace AutoMovieGeometryImplicitSkinning {
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,
       driven?: readonly (number | undefined)[],
-      helpers?: readonly IAutoMovieHelperPose[],
       resolved?: readonly (number | undefined)[],
       jacobians?: Float64Array,
     ): IMiss | undefined;
@@ -256,8 +243,9 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * target weights including the driven ones, before contact. Omit it when
    * the driven targets describe the whole pose.
    *
-   * On a strain mesh with authored normals, pass a source-sized normal
-   * buffer for corrected base directions. Only the entries listed in
+   * On a strain mesh, pass a source-sized buffer in `normals` for what the
+   * displacement adds to the unit normal of the posed surface, carried back
+   * through the blend of each vertex. Only the entries listed in
    * normalVertices are valid, at three times the source vertex index.
    *
    * A draw that already evaluated the skin's `correctives` at this pose passes
@@ -268,11 +256,9 @@ export namespace AutoMovieGeometryImplicitSkinning {
     (
       posed: readonly IAutoMovieResolvedBone[],
       driven?: readonly (number | undefined)[],
-      helperPoses?: readonly IAutoMovieHelperPose[],
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,
-      refine?: RefineProjection,
     ): IDisplacement;
   }
 

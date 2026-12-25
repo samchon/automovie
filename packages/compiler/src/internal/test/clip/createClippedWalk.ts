@@ -3,7 +3,6 @@ import { AutoMovieKinematicsClipFitting, AutoMovieKinematicsRigAdmission } from 
 import assert from "node:assert/strict";
 
 import { placeGround } from "../trial/placeGround";
-import { TRIAL_LOCATION } from "../trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../trial/TRIAL_ORIGIN";
 import type { IClippedWalk } from "./IClippedWalk";
 
@@ -92,10 +91,10 @@ export function createClippedWalk(legs: readonly IClippedWalk.ILeg[]): IClippedW
   return {
     fit: fitted.value, stances,
     staging: {
-      type: "staging", id: "walk", location: TRIAL_LOCATION, tolerance: TOLERANCE, gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
+      type: "staging", id: "walk", tolerance: TOLERANCE, gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
       end: { type: "instant", id: "begin", offset: SECONDS },
-      bodies: [placeGround(), { id: "walker", location: TRIAL_LOCATION, rig, start: fitted.value.start }],
-      statements: [{ type: "instant", id: "begin", location: TRIAL_LOCATION, at: { type: "second", second: 0 } }, ...fitted.value.statements],
+      bodies: [placeGround(), { id: "walker", rig, start: fitted.value.start }],
+      statements: [{ type: "instant", id: "begin", at: { type: "second", second: 0 } }, ...fitted.value.statements],
     },
   };
 }
@@ -126,7 +125,7 @@ function createLeggedRig(legs: readonly IClippedWalk.ILeg[], factor: number): IA
   const place = ({ hip, length }: IClippedWalk.ILeg): IAutoMovieVector3 => ({ x: factor * hip.x, y: length - tallest(legs), z: factor * hip.z });
   const under: IAutoMovieRigidTransform["rotation"] = { x: 1, y: 0, z: 0, w: 0 };
   return {
-    type: "rig", id: "walker", location: TRIAL_LOCATION,
+    type: "rig", id: "walker",
     materials: [{ id: "sole", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: ["carrier", ...legs.flatMap(({ id }) => [`${id}-upper`, `${id}-lower`])].map((id) => ({ id, mass: null, solids: [] })),
     joints: legs.flatMap((leg) => [

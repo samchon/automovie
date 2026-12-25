@@ -1,7 +1,9 @@
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 
-/** A jellyfish's build; authored. */
+/** A jellyfish's build. Every value is an estimate that an author can state over. */
 export const JELLYFISH_BUILD: AutoMovieArchetypeJellyfish.IBuild = {
+  pulse: 0.3,
+  rise: 1.15,
   tentacles: 8,
   tentacleLinks: 4,
   tentacleRadius: 0.15,
@@ -14,5 +16,4 @@ export const JELLYFISH_BUILD: AutoMovieArchetypeJellyfish.IBuild = {
   armRoot: 0.12,
   armSpread: 0.25,
   opacity: 0.6,
-  color: "#c9b3dd",
 };

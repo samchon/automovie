@@ -9,7 +9,11 @@
  * @param out Receives the two coordinates.
  * @returns The area.
  */
-export function readPolygonMiddle(corners: Float64Array, size: number, out: Float64Array): number {
+export function readPolygonMiddle(
+  corners: Float64Array,
+  size: number,
+  out: Float64Array,
+): number {
   const u: number = corners[0]!, v: number = corners[1]!;
   let total: number = 0, sumU: number = 0, sumV: number = 0, meanU: number = 0, meanV: number = 0;
   for (let i: number = 2; i < 2 * size; i += 2) {

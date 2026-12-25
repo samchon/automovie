@@ -1,11 +1,11 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 import type { ILegPlayed } from "./ILegPlayed";
-import type { IPasses } from "./IPasses";
-import type { ITimed } from "./ITimed";
-import type { ITold } from "./ITold";
-import { locateStatement } from "./locateStatement";
 
 /**
  * Tell of which second and of which bodies the findings of a leg speak, and lead each to its place in
@@ -19,21 +19,32 @@ import { locateStatement } from "./locateStatement";
  */
 export function placeTold(
   staging: IAutoMovieResolvedStaging,
-  { reads, schedule: { seconds }, staging: played }: Pick<ITimed, "reads" | "schedule" | "staging">,
+  { reads, schedule: { seconds }, staging: played }: Pick<AutoMovieKinematicsStepPlaying.ITimed, "reads" | "schedule" | "staging">,
   told: readonly ILegPlayed.IRemark[],
-): readonly ITold[] {
-  const places: readonly (readonly (string | number)[])[] = staging.statements.map(({ address }) =>
-    locateStatement(staging.staging.statements, address),
+): readonly AutoMovieKinematicsStepPlaying.ITold[] {
+  const places: readonly (readonly (string | number)[])[] = staging.statements.map(
+    ({ address }) => AutoMovieKinematicsFindingPlacing.locateStatement(staging.staging.statements, address),
   );
   return told.map(({ finding, second }) => {
     const { segments } = finding;
-    const placed: IPasses.IFinding = { ...finding, segments: AutoMovieKinematicsStagingReading.locate({ staging, segments }) };
+    const placed: AutoMovieKinematicsStepPlaying.IFinding = {
+      ...finding,
+      segments: AutoMovieKinematicsStagingReading.locate({ staging, segments }),
+    };
     if (segments[0] === "bodies") {
-      const body: string | undefined = typeof segments[1] === "number" ? staging.staging.bodies[segments[1]]?.id : undefined;
-      return { finding: placed, second, bodies: body === undefined ? [] : [body] };
+      const body: string | undefined = typeof segments[1] === "number"
+        ? staging.staging.bodies[segments[1]]?.id
+        : undefined;
+      return {
+        finding: placed,
+        second,
+        bodies: body === undefined ? [] : [body],
+      };
     }
     const spoken: readonly number[] = places.flatMap((place, number) =>
-      place.length > 0 && place.every((step, index) => segments[index] === step) ? [number] : [],
+      place.length > 0 && place.every((step, index) => segments[index] === step)
+        ? [number]
+        : [],
     );
     if (spoken.length === 0) return { finding: placed, second, bodies: [] };
     const begins: readonly number[] = spoken.map((number) => {
@@ -42,8 +53,17 @@ export function placeTold(
       return Number.isNaN(begin) ? Infinity : begin;
     });
     const bodies: ReadonlySet<string> = new Set(
-      spoken.flatMap((number) => Array.from(reads.statements[number]!.changes, (body) => played.bodies[body]!.id)),
+      spoken.flatMap((number) =>
+        Array.from(
+          reads.statements[number]!.changes,
+          (body) => played.bodies[body]!.id,
+        ),
+      ),
     );
-    return { finding: placed, second: second ?? Math.min(...begins), bodies: [...bodies] };
+    return {
+      finding: placed,
+      second: second ?? Math.min(...begins),
+      bodies: [...bodies],
+    };
   });
 }

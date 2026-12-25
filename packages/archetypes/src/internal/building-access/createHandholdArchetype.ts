@@ -44,7 +44,7 @@ export function createHandholdArchetype(
                 maximum: null,
                 open: "minimum",
                 unit: "kg",
-                source: "Positive authored grab-pole mass",
+                source: "A positive grab-pole mass",
               },
             },
           },
@@ -56,7 +56,7 @@ export function createHandholdArchetype(
                 maximum: null,
                 open: "minimum",
                 unit: "m",
-                source: "Positive authored overhead rail span",
+                source: "A positive overhead rail span",
               },
               tape: {
                 required: true,
@@ -64,7 +64,7 @@ export function createHandholdArchetype(
                 maximum: null,
                 open: "minimum",
                 unit: "m",
-                source: "Positive authored strap tape width and thickness",
+                source: "A positive strap tape width and thickness",
               },
             },
             choices: {

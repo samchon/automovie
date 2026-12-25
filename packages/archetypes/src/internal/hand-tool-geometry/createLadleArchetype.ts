@@ -1,11 +1,13 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { LADLE_COLORS } from "./LADLE_COLORS";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareCutleryBowl } from "./declareCutleryBowl";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
@@ -15,20 +17,22 @@ import { drawHandTool } from "./drawHandTool";
  * the far end.
  */
 export function createLadleArchetype(
-  params: AutoMovieArchetypeLadle.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeLadle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLadle.Affordance,
   HandToolDrawDimension
 > {
+  const colors = { ...LADLE_COLORS, ...chosen };
   const wire = scaled<HandToolDrawDimension>(0.5, quantity("gripDiameter"));
   const hook = quantity<HandToolDrawDimension>("hook");
   const start = sum<HandToolDrawDimension>(hook, wire);
   const handle = declareToolHandle(
     difference(quantity("length"), quantity("bowl")),
-    { steel: true, precision: true, start },
+    colors.handle,
+    { steel: true, start },
   );
-  const bowl = declareCutleryBowl();
+  const bowl = declareCutleryBowl(colors.bowl);
   return {
     type: "model",
     id: params.id ?? "tool",
@@ -49,10 +53,12 @@ export function createLadleArchetype(
           segments: 12,
           round: true,
         },
-        color: "#b9bcc0",
+        color: colors.handle,
         surface: "steel",
       },
     ],
+    // The hook's rounded end lies in the handle's.
+    fits: [{ parts: ["handle", "hook"], depth: wire }],
     connections: [
       bowl.connection,
       {

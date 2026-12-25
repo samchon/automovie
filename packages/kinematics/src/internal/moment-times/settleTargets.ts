@@ -24,9 +24,15 @@ export function settleTargets(
     backward[edge.to].push({ ...edge, from: edge.to, to: edge.from });
   }
   // Counted back from 0, the latest second of a moment is a longest way like the earliest one.
-  const latest: Float64Array = Float64Array.from(known, (second: number | null): number => second === null ? -Infinity : -second);
+  const latest: Float64Array = Float64Array.from(
+    known,
+    (second: number | null): number => second === null ? -Infinity : -second,
+  );
   relaxMoments(backward, 0, latest, slack);
-  const seconds: Float64Array = Float64Array.from(known, (second: number | null, moment: number): number =>
+  const seconds: Float64Array = Float64Array.from(known, (
+    second: number | null,
+    moment: number,
+  ): number =>
     second ?? Math.min(targets[moment] ?? -Infinity, -latest[moment]));
   relaxMoments(forward, 0, seconds, slack);
   return seconds;

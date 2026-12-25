@@ -6,6 +6,7 @@ import type {
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import { MYRIAPOD_BUILD } from "../../../internal/myriapod-geometry/MYRIAPOD_BUILD";
+import { MYRIAPOD_COLORS } from "../../../internal/myriapod-geometry/MYRIAPOD_COLORS";
 import { MYRIAPOD_REFERENCE } from "../../../internal/myriapod-geometry/MYRIAPOD_REFERENCE";
 import { MYRIAPOD_UNITS } from "../../../internal/myriapod-geometry/MYRIAPOD_UNITS";
 import { createMyriapodArchetype } from "../../../internal/myriapod-geometry/createMyriapodArchetype";
@@ -18,9 +19,9 @@ export namespace AutoMovieArchetypeMyriapod {
    * legs.
    *
    * The front of the first segment stands over the origin and the body runs
-   * along `-Z`, so a path leads it by the head. Every size beside the length
-   * is an authored share of one segment. `build` states the shares and the
-   * number of segments, twelve when absent; a real centipede has more.
+   * along `-Z`, so a path leads it by the head. Every size beside the length is
+   * an estimated share of one segment. `build` states the shares and the number
+   * of segments, twelve when absent; a real centipede has more.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the animal is made of.
@@ -47,7 +48,7 @@ export namespace AutoMovieArchetypeMyriapod {
    *   legs on the `n`th segment that has legs. The hip turns every way; the
    *   knee only flexes, in the leg's own upright plane.
    * - `<side>FeelerJoint1`: the root of a feeler.
-   * - The feet are the entity's effectors, `leftLeg1`, `rightLeg1` and so on.
+   * - The feet are the sites and the ends `leftLeg1`, `rightLeg1` and so on.
    */
   export type Affordance = `segment${number}` | `${string}Joint${number}`;
 
@@ -65,14 +66,25 @@ export namespace AutoMovieArchetypeMyriapod {
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `myriapod`. */
     id?: string;
 
     /** What the animal is made of, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * What has a color of its own:
+   *
+   * - `body`: the segments.
+   * - `limbs`: the legs and the feelers.
+   */
+  export type Colored = "body" | "limbs";
 
   /**
    * What a centipede is made of. Every length is a share of one segment's, and
@@ -104,9 +116,6 @@ export namespace AutoMovieArchetypeMyriapod {
     /** The body's middle above the floor. */
     height: number;
 
-    /** The body's colour. */
-    color: string;
-
     /** A left leg's joints from the body to the foot. */
     leg: IJointedBuild.ILimb["points"];
 
@@ -124,19 +133,19 @@ export namespace AutoMovieArchetypeMyriapod {
 
     /** How far each of a feeler's joints turns. */
     feelerJoints: IJointedBuild.ILimb["joints"];
-
-    /** The legs' and the feelers' colour. */
-    limbColor: string;
   }
 
-  /** One authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = MYRIAPOD_BUILD;
+
+  /** The authored colors of the centipede whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = MYRIAPOD_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MYRIAPOD_UNITS;
 
-  /** One authored layout to pass to {@link create}; it was not measured. */
+  /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     MYRIAPOD_REFERENCE;
 }

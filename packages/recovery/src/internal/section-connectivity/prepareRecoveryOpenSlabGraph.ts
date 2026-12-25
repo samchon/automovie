@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryOpenArcIncidence,
@@ -5,20 +6,23 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
+
 /**
  * Prepares open-slab incidence queries over borrowed millimetre arrays.
  *
  * Provide idempotent canonical addresses, complete ordered face candidates and
  * support for known defects or critical events. Ordinary pairs retain saved arc
- * ordinals and reversal. Winding warnings and unsupported groups stay separate.
+ * ordinals and reversal. An arc whose surface ends in one point of the border
+ * names that point. Winding warnings and unsupported groups stay separate.
  */
 export function prepareRecoveryOpenSlabGraph(
   source: IAutoMovieRecoveryOpenSlabGraph.ISource,
@@ -78,7 +82,10 @@ export function prepareRecoveryOpenSlabGraph(
     // A repeated face shares an edge and the corner opposite to it with the first.
     if (linkRecoveryTriangle(linkOf, ids)) {
       invalid.add(ti);
-      for (const prior of edges.get(keyRecoveryMeshEdge(ids[0]!, ids[1]!))!.faces)
+      for (
+        const prior of
+        edges.get(keyRecoveryMeshEdge(ids[0]!, ids[1]!))!.faces
+      )
         if (
           source.triangles[prior]!.some(
             (i: number): boolean => source.canon[i] === ids[2],
@@ -121,7 +128,8 @@ export function prepareRecoveryOpenSlabGraph(
       for (const face of edge.faces) winding.add(face);
   }
   for (const [vertex, link] of links)
-    if (classifyRecoveryVertexLink(link).kind === "other") invalidVertices.add(vertex);
+    if (classifyRecoveryVertexLink(link).kind === "other")
+      invalidVertices.add(vertex);
   const boundary: IPrepareBoundaryItem[] = [];
   const byFace: Map<number, number[]> = new Map();
   for (const [key, edge] of edges)
@@ -191,11 +199,13 @@ export function prepareRecoveryOpenSlabGraph(
           active.push(ei);
       }
     }
-    const parent: Int32Array = Int32Array.from(
-      active,
-      (_: number, i: number): number => i,
+    /** The place of each border edge among the active ones. */
+    const slots: Map<number, number> = new Map(
+      active.map((at: number, slot: number): [number, number] => [boundary[at]!.key, slot]),
     );
-    const rank: Uint8Array = new Uint8Array(active.length);
+    // Where an edge meets a cut in a vertex of its own, that vertex.
+    const landings: Map<string, number> = new Map();
+    const parent: number[] = createDisjointSet(active.length);
     const vertexOwner: Map<number, number> = new Map();
     const nodes: [string, string][] = [];
     const contacts: Map<string, number[]> = new Map();
@@ -209,7 +219,7 @@ export function prepareRecoveryOpenSlabGraph(
           pair.push(`v:${vertex}`);
           const prior: number | undefined = vertexOwner.get(vertex);
           if (prior === undefined) vertexOwner.set(vertex, slot);
-          else joinRecoveryComponents(parent, rank, slot, prior);
+          else joinDisjointSet(parent, slot, prior);
         } else {
           const side: "before" | "after" =
             h <= input.beforeMm ? "before" : "after";
@@ -217,6 +227,7 @@ export function prepareRecoveryOpenSlabGraph(
             side === "before" ? input.beforeMm : input.afterMm;
           // Cut-plane vertices remain distinct contacts per edge: only strict-interior vertices join.
           pair.push(`${side}:${active[slot]}`);
+          if (h === level) landings.set(`${side}:${slot}`, vertex);
           const address: string = `${side}:${h === level ? `v:${vertex}` : `e:${edge.key}`}`;
           if (!contacts.has(address)) contacts.set(address, []);
           contacts.get(address)!.push(slot);
@@ -228,15 +239,17 @@ export function prepareRecoveryOpenSlabGraph(
     const components: IPrepareComponent[] = [];
     const ordinal: Map<number, number> = new Map();
     for (let slot: number = 0; slot < active.length; slot++) {
-      const r: number = findRecoveryComponentRoot(parent, slot);
+      const r: number = findDisjointSet(parent, slot);
       if (!ordinal.has(r)) {
         ordinal.set(r, components.length);
         components.push({
           faces: new Set(),
           degrees: new Map(),
+          vertices: new Set(),
           edges: 0,
           before: 0,
           after: 0,
+          landing: {},
         });
       }
       const component: (typeof components)[number] =
@@ -244,15 +257,19 @@ export function prepareRecoveryOpenSlabGraph(
       const edge: (typeof boundary)[number] = boundary[active[slot]!]!;
       component.faces.add(edge.face);
       component.edges++;
+      for (const vertex of [edge.a, edge.b])
+        if (vertexOwner.has(vertex)) component.vertices.add(vertex);
       for (const node of nodes[slot]!)
         component.degrees.set(node, (component.degrees.get(node) ?? 0) + 1);
     }
-    for (const end of ends)
-      components[ordinal.get(findRecoveryComponentRoot(parent, end.slot))!]![end.side]++;
-    const valid: boolean[] = components.map(
+    for (const end of ends) {
+      const component: (typeof components)[number] =
+        components[ordinal.get(findDisjointSet(parent, end.slot))!]!;
+      component[end.side]++;
+      component.landing[end.side] = landings.get(`${end.side}:${end.slot}`);
+    }
+    const simple: boolean[] = components.map(
       (component: (typeof components)[number]): boolean =>
-        component.before === 1 &&
-        component.after === 1 &&
         component.degrees.size === component.edges + 1 &&
         [...component.degrees.values()].every(
           (degree: number): boolean => degree === 1 || degree === 2,
@@ -261,14 +278,49 @@ export function prepareRecoveryOpenSlabGraph(
           (degree: number): boolean => degree === 1,
         ).length === 2,
     );
+    const valid: boolean[] = components.map(
+      ({ before, after }: (typeof components)[number], i: number): boolean =>
+        simple[i]! && before === 1 && after === 1,
+    );
+    /**
+     * Find the point where border paths from one cut close a surface before the
+     * other cut, or in one vertex of it.
+     */
+    function closing(probes: readonly number[], side: "before" | "after"): number | undefined {
+      const other: "before" | "after" = side === "before" ? "after" : "before";
+      if (probes.length === 2 && probes[0] !== probes[1] && probes.every((i: number): boolean => valid[i]!)) {
+        const [a, b]: (number | undefined)[] = probes.map((i: number): number | undefined => components[i]!.landing[other]);
+        return a === b ? a : undefined;
+      }
+      const path: (typeof components)[number] | undefined = components[probes[0] ?? -1];
+      if (probes.length !== 1 || path === undefined || !simple[probes[0]!] || path[side] !== 2) return undefined;
+      const away = (vertex: number): number => (side === "before" ? 1 : -1) * source.heights[vertex]!;
+      let farthest: number = -Infinity,
+        found: number | undefined;
+      for (const vertex of path.vertices)
+        if (away(vertex) > farthest) {
+          farthest = away(vertex);
+          found = vertex;
+        } else if (away(vertex) === farthest) found = undefined;
+      return found;
+    }
     function endpoint(
       end: IAutoMovieRecoveryOpenArcIncidence["ends"][number],
       side: "before" | "after",
+      faces: ReadonlySet<number>,
     ): number | undefined {
+      // Both ends of an arc can lie in one vertex; the border edge tells its path.
+      const crossed: number | undefined = end.rim === undefined
+        ? undefined
+        : slots.get(keyRecoveryMeshEdge(...end.rim));
+      if (crossed !== undefined) return ordinal.get(findDisjointSet(parent, crossed));
       const key: string = `${side}:${end.a === end.b ? `v:${end.a}` : `e:${keyRecoveryMeshEdge(end.a, end.b)}`}`;
+      const near: number[] = contacts.get(key) ?? [];
+      // Several border paths can end in one vertex; the arc's own face tells its path.
+      const own: number[] = near.filter((slot: number): boolean => faces.has(boundary[active[slot]!]!.face));
       const found: Set<number> = new Set(
-        (contacts.get(key) ?? []).map(
-          (slot: number): number => ordinal.get(findRecoveryComponentRoot(parent, slot))!,
+        (own.length > 0 ? own : near).map(
+          (slot: number): number => ordinal.get(findDisjointSet(parent, slot))!,
         ),
       );
       return found.size === 1 ? found.values().next().value : undefined;
@@ -302,6 +354,7 @@ export function prepareRecoveryOpenSlabGraph(
     if (!observed.success) return observed;
     const result: IAutoMovieRecoveryOpenSlabGraph.IResult = {
       pairs: [],
+      tips: [],
       unresolved: [],
       diagnostics: orientationWarnings
         ? [
@@ -314,6 +367,14 @@ export function prepareRecoveryOpenSlabGraph(
         ? null
         : (group.reason ?? "Unsupported source sheet component");
       const probes: number[] = group.probes ?? [];
+      if (reason === null && group.before.length + group.after.length === 1) {
+        const side: "before" | "after" = group.before.length === 1 ? "before" : "after";
+        const vertex: number | undefined = closing(probes, side);
+        if (vertex !== undefined) {
+          result.tips.push({ side, arc: group[side][0]!, vertex });
+          continue;
+        }
+      }
       if (
         reason === null &&
         (group.before.length !== 1 || group.after.length !== 1)
@@ -332,10 +393,10 @@ export function prepareRecoveryOpenSlabGraph(
             input.before[group.before[0]!]!,
           after: IAutoMovieRecoveryOpenArcIncidence =
             input.after[group.after[0]!]!;
-        const a: number | undefined = endpoint(before.ends[0], "before"),
-          b: number | undefined = endpoint(before.ends[1], "before");
-        const c: number | undefined = endpoint(after.ends[0], "after"),
-          d: number | undefined = endpoint(after.ends[1], "after");
+        const a: number | undefined = endpoint(before.ends[0], "before", before.faces),
+          b: number | undefined = endpoint(before.ends[1], "before", before.faces);
+        const c: number | undefined = endpoint(after.ends[0], "after", after.faces),
+          d: number | undefined = endpoint(after.ends[1], "after", after.faces);
         if (
           a === undefined ||
           b === undefined ||
@@ -404,7 +465,11 @@ interface IPrepareEnd {
 interface IPrepareComponent {
   faces: Set<number>;
   degrees: Map<string, number>;
+  /** The path's vertices strictly between the cuts. */
+  vertices: Set<number>;
   edges: number;
   before: number;
   after: number;
+  /** The vertex in which the path meets a cut, where it meets it in one. */
+  landing: { before?: number; after?: number };
 }

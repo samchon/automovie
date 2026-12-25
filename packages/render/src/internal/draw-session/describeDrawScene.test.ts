@@ -329,7 +329,7 @@ describe("stable identities", (): void => {
   test("describes the marks of an object before the object is placed", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const others: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = prepareMarkFilmProduction({
-      marks: () => [{
+      scene, camera: new THREE.PerspectiveCamera(), marks: () => [{
         path: "curve", kind: "curve", label: "curve", color: 0x00ff00,
         shape: { type: "points", points: [0, 0, 0] }, flagged: false, anchor: null,
       }],

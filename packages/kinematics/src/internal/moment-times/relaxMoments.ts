@@ -23,7 +23,9 @@ export function relaxMoments(
   slack: number,
 ): IMomentRing | null {
   const count: number = times.length;
-  const causes: (IMomentEdge | null)[] = new Array<IMomentEdge | null>(count).fill(null);
+  const causes: (IMomentEdge | null)[] = new Array<IMomentEdge | null>(count).fill(
+    null,
+  );
   let moved: Uint8Array = new Uint8Array(count).fill(1);
   for (;;) {
     const next: Uint8Array = new Uint8Array(count);

@@ -6,18 +6,27 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
-import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import { TOILET_FLUSH } from "./TOILET_FLUSH";
 import { drawSanitary } from "./drawSanitary";
+import { sitting } from "../contact-surfaces/sitting";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** A wall-backed toilet with a hollow bowl, a seat ring and a lowering lid. */
+/**
+ * A wall-backed toilet with a hollow bowl, a seat ring to lift, a lid to lower and a
+ * lever on the tank's front that a hand presses down.
+ */
 export function createToiletArchetype(
-  params: AutoMovieArchetypeToilet.IParams,
+  { open = 90, flush: own, ...params }: AutoMovieArchetypeToilet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeToilet.Affordance, Dimension> {
+  const colors = { ...SANITARY_COLORS, ...params.colors };
+  const flush: AutoMovieArchetypeToilet.IFlush = { ...TOILET_FLUSH, ...own };
+  // On the tank's front, so far along the lever from its pivot and out from the tank.
+  const lever = (along: number, out: number) => ({
+    part: "tank",
+    align: { x: "min", y: "max", z: "max" },
+    offset: { x: flush.aside + along, y: -flush.below, z: out },
+  }) as const;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const seatDepth = quantity<Dimension>("seatDepth");
@@ -37,7 +46,7 @@ export function createToiletArchetype(
     location: params.location,
     name: "toilet",
     draw: drawSanitary("toilet", params, seed),
-    relations: [{ type: "apart", things: ["lid"], from: ["tank"] }],
+    relations: [{ type: "apart", things: ["lid"], from: ["tank", "flush-stem", "flush-lever"] }],
     parts: [
       {
         id: "bowl",
@@ -56,7 +65,7 @@ export function createToiletArchetype(
             section(well, opening),
           ],
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         // Closes the bowl from below and carries it.
@@ -74,7 +83,7 @@ export function createToiletArchetype(
             section(under, seat),
           ],
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         // From the wall to the opening's back, so it runs into the bowl's wall.
@@ -88,7 +97,7 @@ export function createToiletArchetype(
             gap,
           ),
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "ring",
@@ -98,7 +107,7 @@ export function createToiletArchetype(
           outer: [section(0, seat), section(ring, seat)],
           inner: [section(0, opening), section(ring, opening)],
         },
-        color: CHINA,
+        color: colors.ring,
       },
       {
         id: "lid",
@@ -106,7 +115,7 @@ export function createToiletArchetype(
           type: "loft",
           outer: [section(0, seat), section(lid, seat)],
         },
-        color: CHINA,
+        color: colors.lid,
       },
       {
         id: "tank",
@@ -116,7 +125,24 @@ export function createToiletArchetype(
           height: difference(quantity<Dimension>("tankTop"), top),
           depth: quantity<Dimension>("tankDepth"),
         },
-        color: CHINA,
+        color: colors.body,
+      },
+      {
+        id: "flush-stem",
+        shape: { type: "strut", radius: flush.thick / 2, from: lever(0, 0), to: lever(0, flush.stand) },
+        color: colors.flush,
+        surface: "steel",
+      },
+      {
+        id: "flush-lever",
+        shape: {
+          type: "strut",
+          radius: flush.thick / 2,
+          from: lever(0, flush.stand),
+          to: lever(flush.length, flush.stand),
+        },
+        color: colors.flush,
+        surface: "steel",
       },
     ],
     connections: [
@@ -137,11 +163,11 @@ export function createToiletArchetype(
         child: { part: "ring", align: { y: "min" } },
       },
       {
-        // Upright: its underside to the front, its front edge up.
+        // Upright at 90 degrees: its underside to the front, its front edge up.
         parent: {
           part: "ring",
           align: { y: "max", z: "min" },
-          turn: { x: -90 },
+          turn: { x: -open },
         },
         child: { part: "lid", align: { y: "min", z: "min" } },
       },
@@ -160,16 +186,65 @@ export function createToiletArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         carries: ["lid"],
-        travel: LIFT,
+        rides: null,
+        travel: open,
+      },
+      {
+        id: "ring",
+        kind: "hinge",
+        at: {
+          part: "ring",
+          align: { y: "max", z: "min" },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        carries: ["ring"],
+        travel: open,
+        rides: null,
+      },
+      {
+        // The free end goes down.
+        id: "flush",
+        kind: "hinge",
+        at: {
+          ...lever(0, flush.stand),
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        carries: ["flush-stem", "flush-lever"],
+        travel: flush.turn,
+        rides: null,
       },
     ],
+    rig: {
+      couplings: [
+        {
+          // The lid lies on the ring at most, and a raised ring holds it up.
+          type: "sum",
+          id: "lidOverRing",
+          terms: [
+            { coordinate: { of: "lid" }, factor: 1 },
+            { coordinate: { of: "ring" }, factor: 1 },
+          ],
+          range: { least: 0, most: open },
+        },
+      ],
+    },
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "ring", align: { y: "max", z: "max" } },
         width,
         depth: seatDepth,
+      }),
+      {
+        id: "flushGrip",
+        symmetry: "round",
+        at: {
+          part: "flush-lever",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        aperture: flush.thick,
+        length: flush.length,
       },
     ]),
     physics: {
@@ -179,6 +254,9 @@ export function createToiletArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Half of each of an oval's two diameters. */
 function oval(width: Value, depth: Value) {

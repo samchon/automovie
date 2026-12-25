@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
@@ -6,12 +10,6 @@ import type { IComparison } from "./IComparison";
 import type { IMovedFrame } from "./IMovedFrame";
 
 const DEGREE: number = 180 / Math.PI;
-
-/** Length below which a direction is none, of unit axes. */
-const NO_DIRECTION: number = 1e-9;
-
-/** Length of an axis square to the axis of a signed angle below which it shows no angle about it. */
-const NO_ANGLE: number = 1e-6;
 
 /**
  * The angle between an axis of one frame and an axis of another one, degrees.
@@ -47,23 +45,46 @@ export function measureAngle(
     const part: IAutoMovieVector3 = subtract(second, scale(axis, along));
     const size: number = length(part);
     if (size < NO_ANGLE || length(cross(axis, first)) < NO_ANGLE) return null;
-    value = AutoMovieGeometryMath.atan2(dot(axis, square), dot(first, second) - dot(axis, first) * along);
+    value =
+      AutoMovieGeometryMath.atan2(dot(axis, square), dot(first, second) - dot(axis, first) * along);
     way = subtract(axis, scale(part, along / (size * size)));
   }
 
   const count: number = a.columns.length / 6;
   const change: Float64Array = new Float64Array(count);
   for (let column: number = 0; column < count; ++column) {
-    const spin = (row: number): number => b.columns[count * row + column]! - a.columns[count * row + column]!;
-    change[column] = DEGREE * (way.x * spin(3) + way.y * spin(4) + way.z * spin(5));
+    const spin = (row: number): number => b.columns[count * row +
+      column]! -
+      a.columns[count * row +
+      column]!;
+    change[column] =
+      DEGREE * (way.x * spin(3) +
+      way.y * spin(4) +
+      way.z * spin(5));
   }
-  return { value: Float64Array.of(value * DEGREE), change: [change], drifts: a.drifts && b.drifts };
+  return {
+    value: Float64Array.of(value * DEGREE),
+    change: [change],
+    drifts: a.drifts && b.drifts,
+  };
 }
+
+/** Length below which a direction is none, of unit axes. */
+const NO_DIRECTION: number = 1e-9;
+
+/** Length of an axis square to the axis of a signed angle below which it shows no angle about it. */
+const NO_ANGLE: number = 1e-6;
 
 /** The unit vector square to a direction and to the axis of the world that is farthest from it. */
 function squareTo(direction: IAutoMovieVector3): IAutoMovieVector3 {
   const { x, y, z } = direction;
   const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
-  const axis: IAutoMovieVector3 = ax <= ay && ax <= az ? { x: 1, y: 0, z: 0 } : ay <= az ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 };
-  return AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.cross(direction, axis));
+  const axis: IAutoMovieVector3 = ax <= ay && ax <= az
+    ? { x: 1, y: 0, z: 0 }
+    : ay <= az
+      ? { x: 0, y: 1, z: 0 }
+      : { x: 0, y: 0, z: 1 };
+  return AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.cross(direction, axis),
+  );
 }

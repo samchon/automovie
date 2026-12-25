@@ -1,13 +1,21 @@
 import type {
   IAutoMovieRecoveryAnalyticRealization,
+  IAutoMovieRecoveryLevel,
   IAutoMovieRecoveryLocalContinuationPreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenArcAddress,
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenContinuationEdge,
+  IAutoMovieRecoveryOpenCurveTip,
 } from "@automovie/interface";
 
-/** Prepares ordinary continuation maps after applying analytic ownership. */
+/**
+ * Prepares ordinary continuation maps after applying analytic ownership.
+ *
+ * Every saved arc needs a record in each interval it borders: a pair, a point
+ * where it ends, an unresolved group, or its group at a height where curves
+ * change, which the bundle's levels hold.
+ */
 export function prepareRecoveryLocalContinuation(
   bundle: IAutoMovieRecoveryMeshSections,
   graph: IAutoMovieRecoveryOpenContinuation,
@@ -28,6 +36,11 @@ export function prepareRecoveryLocalContinuation(
   const outgoing: Map<string, IAutoMovieRecoveryOpenContinuationEdge> =
       new Map(),
     incoming: Map<string, IAutoMovieRecoveryOpenContinuationEdge> = new Map();
+  const starts: Map<string, IAutoMovieRecoveryOpenCurveTip> = new Map(),
+    ends: Map<string, IAutoMovieRecoveryOpenCurveTip> = new Map();
+  const levels: Map<number, IAutoMovieRecoveryLevel> = new Map(
+    (bundle.levels ?? []).map((level: IAutoMovieRecoveryLevel): [number, IAutoMovieRecoveryLevel] => [level.beforeMm, level]),
+  );
   let pairs: number = 0,
     unsupportedGroups: number = 0,
     unsupportedGroupsWithOpenArcs: number = 0;
@@ -73,6 +86,17 @@ export function prepareRecoveryLocalContinuation(
       incoming.set(key(edge.after), edge);
       pairs++;
     }
+    for (const tip of interval.tips ?? []) {
+      const side: 0 | 1 = tip.side === "before" ? 0 : 1;
+      claim(side, tip.arc);
+      (side === 0 ? ends : starts).set(key({ section: i + side, arc: tip.arc }), tip);
+    }
+    const level: IAutoMovieRecoveryLevel | undefined = levels.get(bundle.reports[i]!.coordinateMm);
+    if (level?.afterMm === bundle.reports[i + 1]!.coordinateMm)
+      for (const { before, after } of level.pieces ?? []) {
+        for (const arc of before) if (!seen[0].has(arc)) claim(0, arc);
+        for (const arc of after) if (!seen[1].has(arc)) claim(1, arc);
+      }
     for (const [groupOrdinal, group] of interval.unresolved.entries()) {
       for (const arc of group.before) claim(0, arc);
       for (const arc of group.after) claim(1, arc);
@@ -95,6 +119,8 @@ export function prepareRecoveryLocalContinuation(
     key,
     outgoing,
     incoming,
+    starts,
+    ends,
     pairs,
     unsupportedGroups,
     unsupportedGroupsWithOpenArcs,

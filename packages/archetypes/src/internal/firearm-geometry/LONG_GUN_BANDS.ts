@@ -1,8 +1,9 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { noted } from "../authored-measures/noted";
 import { LONG_GUN_CARBINE_SOURCE } from "./LONG_GUN_CARBINE_SOURCE";
 import { LONG_GUN_LEVER_SOURCE } from "./LONG_GUN_LEVER_SOURCE";
 import { LONG_GUN_SHOTGUN_SOURCE } from "./LONG_GUN_SHOTGUN_SOURCE";
@@ -16,66 +17,65 @@ export const LONG_GUN_BANDS: Readonly<
     AutoMovieArchetypeLongGun.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeLongGun.Dimension, IAutoMovieModelBand>
+        Record<AutoMovieArchetypeLongGun.Dimension, IAutoMovieModelValue>
       >
     >
   >
 > = {
   carbine: {
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       30.5 * AutoMovieArchetypeUnits.INCH,
-      30.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_CARBINE_SOURCE}: 30.5 in with the stock retracted, all three`,
+      noted(LONG_GUN_CARBINE_SOURCE, "30.5 in with the stock retracted, all three"),
     ),
-    barrel: AutoMovieArchetypeBand.metres(
+    barrel: AutoMovieArchetypeBand.value(
+      "m",
       14.5 * AutoMovieArchetypeUnits.INCH,
-      14.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_CARBINE_SOURCE}: 14.5 in`,
+      noted(LONG_GUN_CARBINE_SOURCE, "14.5 in"),
     ),
-    travel: AutoMovieArchetypeBand.metres(
+    travel: AutoMovieArchetypeBand.value(
+      "m",
       (33.75 - 30.5) * AutoMovieArchetypeUnits.INCH,
-      (33.75 - 30.5) * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_CARBINE_SOURCE}: 33.75 in extended less 30.5 in retracted`,
+      noted(LONG_GUN_CARBINE_SOURCE, "33.75 in extended less 30.5 in retracted"),
     ),
   },
   shotgun: {
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       39.5 * AutoMovieArchetypeUnits.INCH,
-      39.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_SHOTGUN_SOURCE}: 39.5 in`,
+      noted(LONG_GUN_SHOTGUN_SOURCE, "39.5 in"),
     ),
-    barrel: AutoMovieArchetypeBand.metres(
+    barrel: AutoMovieArchetypeBand.value(
+      "m",
       18.5 * AutoMovieArchetypeUnits.INCH,
-      18.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_SHOTGUN_SOURCE}: 18.5 in`,
+      noted(LONG_GUN_SHOTGUN_SOURCE, "18.5 in"),
     ),
-    lengthOfPull: AutoMovieArchetypeBand.metres(
+    lengthOfPull: AutoMovieArchetypeBand.value(
+      "m",
       13.87 * AutoMovieArchetypeUnits.INCH,
-      13.87 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_SHOTGUN_SOURCE}: 13.87 in`,
+      noted(LONG_GUN_SHOTGUN_SOURCE, "13.87 in"),
     ),
   },
   musket: {},
   rifle: {},
   leverAction: {
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       38.625 * AutoMovieArchetypeUnits.INCH,
-      38.625 * AutoMovieArchetypeUnits.INCH,
       LONG_GUN_LEVER_SOURCE,
     ),
-    barrel: AutoMovieArchetypeBand.metres(
+    barrel: AutoMovieArchetypeBand.value(
+      "m",
       20.25 * AutoMovieArchetypeUnits.INCH,
-      20.25 * AutoMovieArchetypeUnits.INCH,
       LONG_GUN_LEVER_SOURCE,
     ),
-    lengthOfPull: AutoMovieArchetypeBand.metres(
-      13.38 * AutoMovieArchetypeUnits.INCH,
+    lengthOfPull: AutoMovieArchetypeBand.value(
+      "m",
       13.38 * AutoMovieArchetypeUnits.INCH,
       LONG_GUN_LEVER_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.of(
+    mass: AutoMovieArchetypeBand.value(
       "kg",
-      7.5 * AutoMovieArchetypeUnits.POUND,
       7.5 * AutoMovieArchetypeUnits.POUND,
       LONG_GUN_LEVER_SOURCE,
     ),

@@ -3,26 +3,25 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
-
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * The do: a rigid plate bent round the trunk's front and flanks, and the padded
  * chest that stands on it.
  */
 export function declareKendoDo(
-  params: AutoMovieArchetypeKendoArmour.IParams,
-): IKendoPiece {
+  params: AutoMovieArchetypeKendoDo.IParams,
+): IKendoPiece<AutoMovieArchetypeKendoDo.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.kendoDo, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -46,14 +45,12 @@ export function declareKendoDo(
       radii: { x: half, y: wrap },
       from,
       to,
-      segments: 24,
     },
     {
       center: { x: 0, y: 0 },
       radii: { x: difference(half, pad), y: difference(wrap, pad) },
       from: to,
       to: from,
-      segments: 24,
     },
   ];
   const chest = scaled(0.5, quantity<Dimension>("chestArc"));
@@ -61,13 +58,13 @@ export function declareKendoDo(
     parts: [
       {
         id: "plate",
-        color: "#2b1d1a",
+        color: colors.plate,
         density: params.densities?.plate ?? KENDO_ARMOUR_DENSITIES.plate,
         shape: { type: "extrusion", outer: band(0, 180), depth: plateHeight },
       },
       {
         id: "chest",
-        ...kendoPad(params),
+        ...kendoPad(params, colors.pad),
         shape: {
           type: "extrusion",
           outer: band(difference(90, chest), sum(90, chest)),
@@ -99,7 +96,6 @@ export function declareKendoDo(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
       },
       // The struck side is where the plate turns from the front to the flank:
@@ -111,8 +107,6 @@ export function declareKendoDo(
         ] as const
       ).map(([id, side]) => ({
         id,
-        kind: "surface" as const,
-        direction: "normal" as const,
         at: {
           part: "plate",
           nearest: {
@@ -128,3 +122,6 @@ export function declareKendoDo(
     ]),
   };
 }
+type Dimension = AutoMovieArchetypeKendoDo.Dimension;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

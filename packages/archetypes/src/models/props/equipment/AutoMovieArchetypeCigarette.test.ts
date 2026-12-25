@@ -4,15 +4,9 @@ import { describe, test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeCigarette.test.ts",
-  line: 11,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeCigarette", (): void => {
   test("puts the mouth at the filter's end and the flame at the paper's, facing out along Z", (): void => {
@@ -24,7 +18,6 @@ describe("AutoMovieArchetypeCigarette", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeCigarette.create({
-            location: LOCATION,
             ...ACCESSORY_INPUTS.smoking.cigarette,
             length,
             filter,
@@ -83,7 +76,6 @@ describe("AutoMovieArchetypeCigarette", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeCigarette.create({
-          location: LOCATION,
           ...ACCESSORY_INPUTS.smoking.cigarette,
           filter: 0.025,
         }),

@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 
-/** One authored layout for each garment storage kind, without a measured product. */
+/**
+ * One piece of garment storage of each kind. The sizes are estimates that an
+ * author can state over.
+ */
 export const GARMENT_STORAGE_REFERENCE: Readonly<{
   clothesHanger: Readonly<
     Record<

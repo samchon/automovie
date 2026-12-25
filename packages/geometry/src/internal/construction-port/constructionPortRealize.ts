@@ -1,10 +1,3 @@
-import type { AutoMovieGeometryConstructionPortCurve } from "../../geometry/construction/AutoMovieGeometryConstructionPortCurve";
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandProfile,
@@ -16,30 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryConstructionPortBand } from "../../geometry/construction/AutoMovieGeometryConstructionPortBand";
-
-import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
-
-import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
-import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
-
-import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
-
-import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
-
-import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
-import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
-import { collarConstructionPortRings } from "./collarConstructionPortRings";
-
-import { createConstructionPortBand } from "./createConstructionPortBand";
-
-import { shearConstructionPortHost } from "./shearConstructionPortHost";
-import type {
-  IAutoMovieConstructionSplitBand,
-} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
-import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { AutoMovieGeometryConstructionPortCurve } from "../../geometry/construction/AutoMovieGeometryConstructionPortCurve";
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionBandEdge,
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
@@ -52,9 +23,31 @@ import type {
 import type {
   IAutoMovieConstructionPortField,
 } from "../../geometry/construction/IAutoMovieConstructionPortField";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
+import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
+import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
+import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
+import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
+import { collarConstructionPortRings } from "./collarConstructionPortRings";
+import { createConstructionPortBand } from "./createConstructionPortBand";
+import { shearConstructionPortHost } from "./shearConstructionPortHost";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
@@ -378,7 +371,10 @@ export function constructionPortRealize(
 
     // Shared vertices: the port curve on the host, the rail on the part.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-    const hostOwner: number = AutoMovieGeometrySolidMeshWrite.owner(mesh, original);
+    const hostOwner: number = AutoMovieGeometrySolidMeshWrite.owner(
+      mesh,
+      original,
+    );
     const hostChart: [number, number][] = chart.map(toHost);
     const hole: number[] = hostChart.map(
       (c: [number, number], k: number): number =>
@@ -431,8 +427,14 @@ export function constructionPortRealize(
           const b: number = laid[r]![(k + 1) % n]!;
           const c: number = laid[r + 1]![(k + 1) % n]!;
           const d: number = laid[r + 1]![k]!;
-          const first: number = AutoMovieGeometrySolidVector.distance(at(a), at(c));
-          const other: number = AutoMovieGeometrySolidVector.distance(at(b), at(d));
+          const first: number = AutoMovieGeometrySolidVector.distance(
+            at(a),
+            at(c),
+          );
+          const other: number = AutoMovieGeometrySolidVector.distance(
+            at(b),
+            at(d),
+          );
           const useFirst: boolean = creased
             ? first < other * (1 - 1e-9)
               ? true
@@ -446,7 +448,11 @@ export function constructionPortRealize(
       const turned: number = body.faces[hostIndex]!.inverted === true ? -1 : 1;
       const facings: AutoMovieVector3Tuple[] = [];
       for (const tri of strip) {
-        const faced = AutoMovieGeometrySolidMeshWrite.facing(mesh, original, tri);
+        const faced = AutoMovieGeometrySolidMeshWrite.facing(
+          mesh,
+          original,
+          tri,
+        );
         observe(faced);
         if (!faced.success) return fail(faced);
         facings.push(AutoMovieGeometrySolidVector.scale(faced.value, turned));

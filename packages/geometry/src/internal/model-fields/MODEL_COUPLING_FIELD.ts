@@ -1,59 +1,85 @@
 import type {
-  IAutoMovieModelCoupling,
-  IAutoMovieModelCouplingLine,
+  IAutoMovieModelCouplingStroke,
+  IAutoMovieModelRepeat,
+  IAutoMovieRigCouplingTie,
+  IAutoMovieRigRange,
 } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
+import { MODEL_COORDINATE_FIELD } from "./MODEL_COORDINATE_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
+import { modelAxesField } from "./modelAxesField";
 
-const COUPLING: ModelField.Fields<Omit<IAutoMovieModelCouplingLine, "line">> = {
-  type: MODEL_PLACE.fixed,
-  id: MODEL_PLACE.contact,
-  reversible: MODEL_PLACE.fixed,
+const RANGE: ModelField.IRecord<IAutoMovieRigRange> = {
+  fields: { least: MODEL_PLACE.own, most: MODEL_PLACE.own },
 };
 
-/** How a joint follows another, whose id it names. */
-export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelCoupling> = {
+const TIE: ModelField.Fields<IAutoMovieRigCouplingTie> = {
+  while: { list: { fields: { coordinate: MODEL_COORDINATE_FIELD, range: RANGE } } },
+  at: MODEL_PLACE.fixed,
+  oneWay: { fields: { toward: MODEL_PLACE.fixed, pitch: MODEL_PLACE.own } },
+};
+
+const PAIR: ModelField.Fields<Omit<IAutoMovieModelCouplingStroke, "travel">> = {
+  type: MODEL_PLACE.fixed,
+  id: MODEL_PLACE.word,
+  leader: MODEL_COORDINATE_FIELD,
+  follower: MODEL_COORDINATE_FIELD,
+  holds: MODEL_PLACE.fixed,
+};
+
+/** What ties the joints of a model, whose ids its coordinates name. */
+export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoupling> = {
   types: {
-    ratio: { ...COUPLING, ratio: MODEL_PLACE.own },
+    sum: {
+      ...TIE,
+      type: MODEL_PLACE.fixed,
+      id: MODEL_PLACE.word,
+      terms: {
+        list: {
+          fields: {
+            coordinate: MODEL_COORDINATE_FIELD,
+            factor: MODEL_PLACE.own,
+            table: {
+              fields: {
+                rows: { list: { fields: { at: MODEL_PLACE.own, value: MODEL_PLACE.own } } },
+                repeats: MODEL_PLACE.fixed,
+              },
+            },
+            times: MODEL_COORDINATE_FIELD,
+          },
+        },
+      },
+      range: RANGE,
+      holds: MODEL_COORDINATE_FIELD,
+    },
     table: {
-      ...COUPLING,
-      table: { list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } } },
+      ...TIE,
+      ...PAIR,
+      rows: { list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } } },
+      repeats: MODEL_PLACE.fixed,
     },
-    "slider-crank": {
-      ...COUPLING,
-      crank: MODEL_PLACE.metres,
-      rod: MODEL_PLACE.metres,
-      step: MODEL_PLACE.degrees,
-    },
-    ackermann: {
-      ...COUPLING,
-      ratio: MODEL_PLACE.ratio,
-      wheelbase: MODEL_PLACE.metres,
-      offset: MODEL_PLACE.metres,
-      step: MODEL_PLACE.degrees,
-    },
-    level: {
-      ...COUPLING,
+    linkage: {
+      ...PAIR,
       point: MODEL_ANCHOR_FIELD,
       against: MODEL_ANCHOR_FIELD,
-      step: MODEL_PLACE.degrees,
+      along: modelAxesField(null),
+      within: MODEL_PLACE.metres,
     },
-    line: { ...COUPLING, line: MODEL_PLACE.word },
+    line: { ...PAIR, line: MODEL_PLACE.word },
     passing: {
-      ...COUPLING,
+      ...PAIR,
       point: MODEL_ANCHOR_FIELD,
       plane: MODEL_ANCHOR_FIELD,
       over: MODEL_PLACE.metres,
     },
     pickup: {
-      type: MODEL_PLACE.fixed,
-      id: MODEL_PLACE.contact,
+      ...PAIR,
       point: MODEL_ANCHOR_FIELD,
       against: MODEL_ANCHOR_FIELD,
       gap: MODEL_PLACE.metres,
     },
-    stroke: { ...COUPLING, travel: MODEL_PLACE.own },
+    stroke: { ...PAIR, travel: MODEL_PLACE.own },
   },
 };

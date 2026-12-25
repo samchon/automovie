@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ILine } from "./ILine";
-import { builtSpaceContainmentSlack } from "./builtSpaceContainmentSlack";
 import { clipInterval } from "./clipInterval";
 
 // The boundary of z <= 0, walked along +X from the origin.
 const LINE: ILine = { a: 0, b: 1, e: 0, x0: 0, z0: 0, dx: 1, dz: 0 };
 const half = (a: number, b: number, e: number): ILine => ({ a, b, e, x0: 0, z0: 0, dx: 0, dz: 0 });
 
-test("crossing half-planes cut each end, with the containment slack", () => {
+test("crossing half-planes cut each end, within the rounding of the places", () => {
   assert.deepEqual(
     clipInterval(LINE, { lo: -5, hi: 5 }, [half(1, 0, 2), half(-1, 0, 1)]),
-    { lo: -1 - builtSpaceContainmentSlack, hi: 2 + builtSpaceContainmentSlack },
+    { lo: -1 - weldDistance(1 + 5), hi: 2 + weldDistance(2 + 5) },
   );
 });
 

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieFrameOffset } from "../term/IAutoMovieFrameOffset";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingAttitude } from "./IAutoMovieStagingAttitude";
@@ -37,6 +38,9 @@ export namespace IAutoMovieStagingCoursePoints {
   export interface IPoint {
     /** Its place, metres. */
     readonly place: IAutoMovieVector3;
+
+    /** Added to `place`, for lengths that depend on a body. Absent, nothing. */
+    readonly shift?: IAutoMovieFrameOffset.IShift;
 
     /**
      * When it is passed. Only read by a keyed pace, which needs the last one. Two

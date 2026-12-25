@@ -1,11 +1,10 @@
 import type { IAutoMovieSubdivisionRingEigenbasis } from "@automovie/interface";
 
-import { EIGEN_STEPS } from "./EIGEN_STEPS";
+import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { SubdivisionRingEigenbasisReader } from "./SubdivisionRingEigenbasisReader";
 import type { SubdivisionRingPoints } from "./SubdivisionRingPoints";
-import { normalise } from "./normalise";
 import { prepareSubdivisionRingStep } from "./prepareSubdivisionRingStep";
-import { refineEigenmask } from "./refineEigenmask";
+import { settleEigenmask } from "./settleEigenmask";
 import { subdivisionRingEigenbasisDot } from "./subdivisionRingEigenbasisDot";
 import { zeroSum } from "./zeroSum";
 
@@ -13,11 +12,10 @@ import { zeroSum } from "./zeroSum";
  * Prepare the limit position and the two tangents of a ring from left
  * eigenvectors of its subdivision matrix.
  *
- * Repeated multiplication finds all three masks. Its error falls by the ratio of
- * two eigenvalues in each step, which nears one as a vertex gets more edges, and
- * only as one over the steps where two eigenvectors fall together, as at the
- * single face of a boundary's corner. A mask that still moves after the steps is
- * therefore refined to its eigenvector.
+ * The position is the mask for the eigenvalue one and follows from one linear
+ * system. The tangents belong to the two largest eigenvalues below it, whose
+ * ratio to the next nears one as a vertex gets more edges, and which can fall
+ * together, as at the single face of a boundary's corner.
  */
 export function prepareSubdivisionRingEigenbasis(
   sharpness: readonly number[],
@@ -44,57 +42,34 @@ export function prepareSubdivisionRingEigenbasis(
     for (let i: number = 0; i < size; ++i)
       (matrix[i] ??= [])[j] = column[i * 3]!;
   }
-  function times(w: readonly number[]): number[] {
-    const out: number[] = new Array<number>(size).fill(0);
-    for (let i: number = 0; i < size; ++i)
-      for (let j: number = 0; j < size; ++j) out[j]! += w[i]! * matrix[i]![j]!;
-    return out;
-  }
-
-  let limit: number[] = new Array<number>(size).fill(0);
-  limit[0] = 1;
-  let first: number[] = new Array<number>(size).fill(0);
-  let second: number[] = new Array<number>(size).fill(0);
-  first[0] = -1;
-  first[1] = 1;
-  second[0] = -1;
-  second[size - 1] = 1;
-  // Near enough to an eigenvector that the refinement does not reach another one.
-  const near: number = 1e-6;
-  const rounding: number = 16 * size * Number.EPSILON;
-  let moved: number[] = [Infinity, Infinity, Infinity];
-  for (let step: number = 0; step < EIGEN_STEPS || Math.max(...moved) > near; ++step) {
-    const before: readonly (readonly number[])[] = [limit, first, second];
-    limit = times(limit);
-    first = normalise(zeroSum(times(first)));
-    second = zeroSum(times(second));
-    const along: number = subdivisionRingEigenbasisDot(second, first);
-    second = normalise(
-      second.map((x: number, i: number): number => x - along * first[i]!),
-    );
-    moved = [limit, first, second].map((mask: number[], k: number): number =>
-      mask.reduce(
-        (most: number, x: number, i: number): number =>
-          Math.max(most, Math.abs(x - before[k]![i]!)),
-        0,
+  // The limit mask keeps itself through a step and sums to one. Its equations
+  // sum to zero, so the sum takes the place of any of them.
+  const limit: number[] | null = solveDenseSystem(
+    matrix.map((_: number[], j: number): number[] =>
+      matrix.map((row: number[], i: number): number =>
+        j === 0 ? 1 : row[j]! - (i === j ? 1 : 0),
       ),
-    );
-  }
-  if (moved[0]! > rounding) {
-    const mask: number[] = refineEigenmask(limit, matrix);
-    const sum: number = mask.reduce((a: number, b: number): number => a + b, 0);
-    limit = mask.map((x: number): number => x / sum);
-  }
-  if (moved[1]! > rounding || moved[2]! > rounding) {
-    const level: number[][] = matrix.map(zeroSum);
-    first = refineEigenmask(first, level);
-    second = refineEigenmask(
-      second,
-      level.map((row: number[]): number[] => {
-        const along: number = subdivisionRingEigenbasisDot(row, first);
-        return row.map((x: number, i: number): number => x - along * first[i]!);
-      }),
-    );
+    ),
+    matrix.map((_: number[], j: number): number => (j === 0 ? 1 : 0)),
+  );
+  if (limit === null)
+    throw new Error("a subdivision ring needs one limit position");
+
+  const level: number[][] = matrix.map(zeroSum);
+  const first: number[] = settleEigenmask(difference(1), level);
+  const second: number[] = settleEigenmask(
+    difference(size - 1),
+    level.map((row: number[]): number[] => {
+      const along: number = subdivisionRingEigenbasisDot(row, first);
+      return row.map((x: number, i: number): number => x - along * first[i]!);
+    }),
+  );
+  /** The mask that reads one point of the ring from its centre. */
+  function difference(at: number): number[] {
+    const mask: number[] = new Array<number>(size).fill(0);
+    mask[0] = -1;
+    mask[at] = 1;
+    return mask;
   }
   return (
     ring: SubdivisionRingPoints,

@@ -6,9 +6,6 @@ import type { IAutoMovieSurfaceNetworkBindings } from "./IAutoMovieSurfaceNetwor
 /**
  * Compile-time network, sampling tier and optional motion/inspection choices
  * for a reusable cage rig.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export namespace IAutoMovieRigSurfaceNetwork {
   /**
@@ -111,11 +108,14 @@ export namespace IAutoMovieRigSurfaceNetwork {
      */
     rest?: readonly IAutoMovieResolvedBone[];
     /**
-     * Whether bound sweep joint stations compensate scale to retain rest
-     * volume. Omitted means false; forwarded to sweep rig preparation. Where no
-     * scale reaches that volume, the nearest is kept and the miss is told.
+     * Largest share of its rest volume by which each bound sweep may differ from
+     * it once its joint stations are rescaled, forwarded to sweep rig preparation;
+     * omitted, the volume is free. Where no scale reaches that volume, the nearest
+     * is kept and the miss is told.
+     *
+     * @exclusiveMinimum 0
      */
-    preserveVolume?: boolean;
+    volumeDeviation?: number;
     /**
      * Optional rest inspection sample counts. Requested sweep observations and
      * regenerated network curves are read after the girth solve; omission

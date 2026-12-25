@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 
-/** Authored layouts for each garden tool; no product was measured. */
+/** One garden tool of each kind. The sizes are estimates that an author can state over. */
 export const GARDEN_TOOLS_REFERENCE: Readonly<{
   handTrowel: Readonly<
     Record<AutoMovieArchetypeGardenTool.HandTrowelDimension, number>

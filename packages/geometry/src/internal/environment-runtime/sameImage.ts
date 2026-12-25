@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentLightSet, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentLightSet,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /** Whether two sets light the scene by the same image. The label of a colour lights nothing. */
 export function sameImage(

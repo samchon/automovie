@@ -1,3 +1,5 @@
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
+
 /** Contracts for bounding one affine row over an independent-control box. */
 export namespace IAutoMovieAffineBoxBound {
   /** A finite three-dimensional affine row and its shared control bounds. */
@@ -68,5 +70,8 @@ export namespace IAutoMovieAffineBoxBound {
 
     /** Message describing which decision is exact and which values are views. */
     diagnostic: string;
+
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 }

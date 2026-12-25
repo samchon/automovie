@@ -1,7 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
@@ -12,6 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sdkFrames } from "./sdkFrames";
+
 /**
  * Submit the people and things of a staging to a session and stand them on a level floor.
  *
@@ -21,26 +22,39 @@ import type {
  *
  * @throws An error that lists the findings of a declaration that was refused.
  */
-export function sdkStage(compiler: AutoMovieCompiler, props: sdkStage.IProps): IAutoMovieStaging {
-  const { id, location, floor = 20, people = [], things = [], blocks = [], end, statements } = props;
+export function sdkStage(
+  compiler: AutoMovieCompiler,
+  props: sdkStage.IProps,
+): IAutoMovieStaging {
+  const { id, floor = 20, people = [], things = [], blocks = [], end, statements } = props;
   const declared = compiler.replace([...new Set([
     ...people.map(({ human }) => human),
     ...things.map(({ model }) => model),
   ])]);
   if (!declared.success) throw new Error(JSON.stringify(declared.errors));
   return {
-    type: "staging", id, location, end,
+    type: "staging",
+    id,
+    end,
     tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
     gravity: { x: 0, y: -9.81, z: 0 },
     clearance: null,
     bodies: [
-      block({ id: "floor", half: { x: floor, y: 0.5, z: floor }, top: upright({ x: 0, z: 0 }) }, location),
-      ...blocks.map((one) => block(one, location)),
-      ...people.map((person) => standing(compiler, person, location)),
-      ...things.map((thing) => lying(compiler, thing, location)),
+      block({
+        id: "floor",
+        half: { x: floor, y: 0.5, z: floor },
+        top: upright({ x: 0, z: 0 }),
+      }),
+      ...blocks.map(block),
+      ...people.map(standing),
+      ...things.map((thing) => lying(compiler, thing)),
     ],
     statements: [
-      { type: "instant", id: "start", location, at: { type: "second", second: 0 } },
+      {
+        type: "instant",
+        id: "start",
+        at: { type: "second", second: 0 },
+      },
       ...statements,
     ],
   };
@@ -50,7 +64,6 @@ export declare namespace sdkStage {
   /** Who and what there is, and what happens. */
   export interface IProps {
     readonly id: string;
-    readonly location: IAutoMovieCompilerLocation;
 
     /** Metres from the origin to each edge of the floor. 20 when absent. */
     readonly floor?: number;
@@ -103,69 +116,102 @@ export declare namespace sdkStage {
   }
 }
 
-/**
- * @todo The start of a body places its root, so the height of the hips is read from the rig.
- *   Once a start can place a sole, no rig is read here.
- */
-function standing(compiler: AutoMovieCompiler, { human, at, id = human.id }: sdkStage.IPerson, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
-  const rig = compiler.model.product(human, { type: "rig" });
-  if (!rig.success) throw new Error(JSON.stringify(rig.errors));
-  const heel = rig.value.ends?.find((one) => one.id === "leftHeel");
-  if (heel === undefined) throw new Error(`${id} has no heel.`);
+/** The left sole is on the floor, a hand's breadth beside the place, and the body follows from there. */
+function standing(
+  { human, at, id = human.id }: sdkStage.IPerson,
+): IAutoMovieStagingBody {
+  const { beside, facing, on } = sdkFrames;
+  const { x, z, facing: turn = 0 } = at;
   return {
-    id, location,
-    rig: { type: "reference", target: "human", id: human.id, location },
-    start: { in: { type: "world" }, place: upright({ ...at, y: -heel.rest.position.y }) },
+    id,
+    rig: { type: "reference", target: "human", id: human.id },
+    start: {
+      in: facing(beside(beside(on("floor", "top"), { x, z, turn }), { x: 0.1, z: 0.04 })),
+      frame: "leftSole",
+      place: upright({ x: 0, z: 0 }),
+    },
   };
 }
 
-/**
- * @todo The start of a body places its root, so the rest of the root is read from the entity.
- *   Once a start can place the origin of a model, no entity is read here.
- */
-function lying(compiler: AutoMovieCompiler, { model, at, fixed, id = model.id }: sdkStage.IThing, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
+/** The origin of the model is at the place, and its root where it rests from there. */
+function lying(
+  compiler: AutoMovieCompiler,
+  { model, at, fixed, id = model.id }: sdkStage.IThing,
+): IAutoMovieStagingBody {
   const body: IAutoMovieStagingBody = {
-    id, location,
-    rig: { type: "reference", target: "model", id: model.id, location },
+    id,
+    rig: { type: "reference", target: "model", id: model.id },
     ...(fixed === undefined ? {} : { fixed }),
   };
   if (at === null) return body;
   const entity = compiler.model.product(model, { type: "entity" });
   if (!entity.success) throw new Error(JSON.stringify(entity.errors));
   // A model without joints has no entity, and its root is its origin.
-  const rest = entity.value?.rig.bones.find((bone) => bone.parent === null)?.rest;
+  const rest: IAutoMovieRigidTransform | undefined = entity.value?.root.frame;
   const placed: IAutoMovieRigidTransform = upright(at);
   return {
     ...body,
     start: {
       in: { type: "world" },
-      place: rest === undefined ? placed : AutoMovieGeometryRigidTransform.prepareCompose(placed)({ position: rest.translation, rotation: rest.rotation }),
+      place: rest === undefined
+        ? placed
+        : AutoMovieGeometryRigidTransform.prepareCompose(placed)(rest),
     },
   };
 }
 
-function block({ id, half, top }: sdkStage.IBlock, location: IAutoMovieCompilerLocation): IAutoMovieStagingBody {
+function block({ id, half, top }: sdkStage.IBlock): IAutoMovieStagingBody {
   const { x, y, z } = half;
   const still: IAutoMovieRigidTransform = upright({ x: 0, z: 0 });
   return {
-    id, location, fixed: true,
+    id,
+    fixed: true,
     start: { in: { type: "world" }, place: top },
     rig: {
-      type: "rig", id, location,
+      type: "rig",
+      id,
       materials: [{ id: "wood", friction: 0.6, restitution: 0, compliance: 0 }],
-      links: [{
-        id: "slab", mass: null,
-        solids: [{ kind: "box", id: "hull", material: "wood", halfExtents: half, transform: { ...still, position: { x: 0, y: -y, z: 0 } } }],
-      }],
-      sites: [{
-        id: "top", material: "wood", on: { type: "link", id: "slab", frame: still },
-        surface: { type: "patch", outline: [{ x: -x, z: -z }, { x, z: -z }, { x, z }, { x: -x, z }] },
-      }],
+      links: [
+        {
+          id: "slab",
+          mass: null,
+          solids: [
+            {
+              kind: "box",
+              id: "hull",
+              material: "wood",
+              halfExtents: half,
+              transform: { ...still, position: { x: 0, y: -y, z: 0 } },
+            },
+          ],
+        },
+      ],
+      sites: [
+        {
+          id: "top",
+          material: "wood",
+          on: { type: "link", id: "slab", frame: still },
+          surface: {
+            type: "patch",
+            outline: [
+              { x: -x, z: -z },
+              { x, z: -z },
+              { x, z },
+              { x: -x, z },
+            ],
+          },
+        },
+      ],
     },
   };
 }
 
-function upright({ x, y = 0, z, facing = 0 }: sdkStage.ISpot & { readonly y?: number }): IAutoMovieRigidTransform {
+function upright(
+  { x, y = 0, z, facing = 0 }: sdkStage.ISpot & { readonly y?: number },
+): IAutoMovieRigidTransform {
   const half: number = (facing * Math.PI) / 360;
-  return { position: { x, y, z }, rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) } };
+  return {
+    position: { x, y, z },
+    rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+  };
 }

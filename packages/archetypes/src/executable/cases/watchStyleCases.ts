@@ -3,13 +3,9 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
-import { travelPromise } from "./internal/travelPromise";
-
-const FILE = "src/executable/cases/watchStyleCases.ts";
 
 const crowned = (crownDiameter: number, crownSide: "left" | "right") =>
   AutoMovieArchetypeWatch.create({
-    location: { file: FILE, line: 11, column: 3 },
     depth: 0.22,
     thickness: 0.002,
     strapWidth: 0.018,
@@ -27,7 +23,6 @@ const ownWatch = (
   > = {},
 ) =>
   AutoMovieArchetypeWatch.create({
-    location: { file: FILE, line: 27, column: 3 },
     width: 0.038,
     caseLength: 0.044,
     height: 0.009,
@@ -133,9 +128,9 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       { minuteLength: 0.02 },
       "The minute hand turns inside the dial's width.",
     ],
-    "watch-hour-hand-the-longer": [
-      { hourLength: 0.017 },
-      "The hour hand is the shorter one.",
+    "watch-hour-hand-past-its-dial": [
+      { hourLength: 0.02 },
+      "The hour hand turns inside the dial's width.",
     ],
     "watch-strap-wider-than-its-case": [
       { strapWidth: 0.04 },
@@ -149,7 +144,6 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   "watch-worn": {
     create: () =>
       AutoMovieArchetypeWatch.create({
-        location: { file: FILE, line: 24, column: 7 },
         wristDiameter: 0.055,
         thickness: 0.002,
         strapWidth: 0.018,
@@ -169,11 +163,15 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "watch-crown-turned": {
+  "watch-crown-past-a-turn": {
     create: () => crowned(0.004, "right"),
-    state: { crown: 360 },
+    state: { crown: 400 },
     promises: [
-      travelPromise("crown"),
+      {
+        name: "the crown turns on past a whole turn",
+        read: { type: "travel", joint: "crown" },
+        equals: 400,
+      },
       {
         name: "the crown stands at 3 o'clock, past the case's side",
         read: {
@@ -214,10 +212,5 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   "watch-crown-taller-than-the-case": {
     create: () => crowned(0.02, "right"),
     faults: "Measured wearable span.",
-  },
-  "watch-crown-past-a-turn": {
-    create: () => crowned(0.004, "right"),
-    state: { crown: 400 },
-    faults: "Coordinate outside travel on crown",
   },
 };

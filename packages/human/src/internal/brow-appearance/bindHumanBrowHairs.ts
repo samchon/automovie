@@ -6,10 +6,9 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
  *
  * Every vertex is bound to the skin behind it and moved forward by its own stand.
  *
- * @reference Humanoit src/portrait/brows.js at ab8ca9cf (MIT), `browWarp`: the
- *   binding from the front.
- * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `bind_surface`: the
- *   search for the skin.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of a brow from the
+ *   front
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the search for the skin
  *
  * @param surface Rest skin.
  * @param places Distance from the midline, height and stand of each vertex.
@@ -39,7 +38,10 @@ export function bindHumanBrowHairs(
   // Every cell of the brow's box lists the triangles that cross it.
   const cell: number = width / CELLS;
   const levels: number = Math.floor((high - low) / cell) + 1;
-  const cells: number[][] = Array.from({ length: (CELLS + 1) * levels }, (): number[] => []);
+  const cells: number[][] = Array.from(
+    { length: (CELLS + 1) * levels },
+    (): number[] => [],
+  );
   for (let offset: number = 0; offset < indices.length; offset += 3) {
     const a: number = 3 * indices[offset]!;
     const b: number = 3 * indices[offset + 1]!;
@@ -51,11 +53,27 @@ export function bindHumanBrowHairs(
     const from: number = Math.min(az, bz, cz);
     const to: number = Math.max(az, bz, cz);
     if (to < left || from > right) continue;
-    const under: number = Math.min(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!);
-    const over: number = Math.max(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!);
+    const under: number = Math.min(
+      positions[a + 1]!,
+      positions[b + 1]!,
+      positions[c + 1]!,
+    );
+    const over: number = Math.max(
+      positions[a + 1]!,
+      positions[b + 1]!,
+      positions[c + 1]!,
+    );
     if (over < low || under > high) continue;
-    for (let y: number = Math.max(0, Math.floor((under - low) / cell)); y <= Math.min(levels - 1, (over - low) / cell); ++y)
-      for (let z: number = Math.max(0, Math.floor((from - left) / cell)); z <= Math.min(CELLS, (to - left) / cell); ++z)
+    for (
+      let y: number = Math.max(0, Math.floor((under - low) / cell));
+      y <= Math.min(levels - 1, (over - low) / cell);
+      ++y
+    )
+      for (
+        let z: number = Math.max(0, Math.floor((from - left) / cell));
+        z <= Math.min(CELLS, (to - left) / cell);
+        ++z
+      )
         cells[(CELLS + 1) * y + z]!.push(offset);
   }
 
@@ -66,7 +84,9 @@ export function bindHumanBrowHairs(
   for (let point: number = 0; point < count; ++point) {
     const z: number = sign * places[3 * point]!;
     const y: number = places[3 * point + 1]!;
-    const at: number = (CELLS + 1) * Math.floor((y - low) / cell) + Math.floor((places[3 * point]! - left) / cell);
+    const at: number = (CELLS +
+      1) * Math.floor((y - low) / cell) +
+      Math.floor((places[3 * point]! - left) / cell);
     let foremost: number = -Infinity;
     for (const offset of cells[at]!) {
       const a: number = 3 * indices[offset]!;
@@ -83,13 +103,20 @@ export function bindHumanBrowHairs(
       const r: number = (pz * vy - py * vz) / determinant;
       const s: number = (py * uz - pz * uy) / determinant;
       if (Math.min(1 - r - s, r, s) < -1e-7) continue;
-      const depth: number = (1 - r - s) * positions[a]! + r * positions[b]! + s * positions[c]!;
+      const depth: number = (1 -
+        r -
+        s) * positions[a]! +
+        r * positions[b]! +
+        s * positions[c]!;
       if (depth <= foremost) continue;
       foremost = depth;
       const first: number = Math.max(0, 1 - r - s);
       const total: number = first + Math.max(0, r) + Math.max(0, s);
       corners.set([a / 3, b / 3, c / 3], 3 * point);
-      weights.set([first / total, Math.max(0, r) / total, Math.max(0, s) / total], 3 * point);
+      weights.set(
+        [first / total, Math.max(0, r) / total, Math.max(0, s) / total],
+        3 * point,
+      );
     }
     if (foremost === -Infinity) bare.push(point);
     offsets[3 * point] = places[3 * point + 2]!;

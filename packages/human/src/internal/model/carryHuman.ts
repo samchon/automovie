@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
@@ -11,18 +10,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { humanFinding } from "./humanFinding";
+import { humanSiteBone } from "./humanSiteBone";
 import { readHumanScope } from "./readHumanScope";
-
-type Finding = IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">;
-type Carry = NonNullable<IAutoMovieCompilerModelProvider.IView["carry"]>;
-
-/** Sites whose frame has a direction, so that something can be mounted on them. */
-const ORIENTED: RegExp = /^(sternum|(palm|grip|handBack|heel|ball|toe|sole|instep|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left))$/;
 
 /**
  * Read what a model mounted on a person or a skin needs: the asked measures, the joints of
- * the T-pose and the asked site.
+ * the T-pose, the asked site and the solids that it comes to rest against.
  *
  * Each of them is read alone, so one that is missing leaves the others. What several of them
  * tell of the same person is told once.
@@ -31,42 +26,72 @@ export function carryHuman(
   request: IAutoMovieCompilerRequest,
   product: IAutoMovieCompilerModel["product"],
   carrier: Parameters<Carry>[0],
-  { names, site }: IAutoMovieCompilerModelProvider.ICarrying,
+  { names, site, solids }: IAutoMovieCompilerModelProvider.ICarrying,
 ): ReturnType<Carry> {
   const errors: Finding[] = [];
   const heard: Set<string> = new Set();
-  const measured: Partial<IAutoMovieBodyMeasure> = {};
+  const measured: Record<string, IAutoMovieCompilerModelProvider.IMeasure> = {};
   const person: IAutoMovieCompilerSelection<"human"> | null = carrier.target === "skin"
-    ? take(findPerson(request, { ...carrier, target: "skin" })) : { ...carrier, target: "human" };
-  if (person === null) return answer({ measured, bones: null, site: null, unknown: false });
+    ? take(findPerson(request, { ...carrier, target: "skin" }))
+    : { ...carrier, target: "human" };
+  if (person === null)
+    return answer({ measured, bones: null, site: null, solids: null, unknown: false });
   for (const name of names) {
-    const value: number | null = take(product(person, { type: "bodyMeasure", name }));
-    if (value !== null) measured[name] = value;
+    if (!isMeasure(name)) continue;
+    const value: number | null = take(
+      product(person, { type: "bodyMeasure", name }),
+    );
+    if (value !== null)
+      measured[name] = { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
   }
-  const unknown: boolean = site !== null && !isOriented(site);
-  const frame: IAutoMovieModelProducts.IHumanoidSite | null = site !== null && isOriented(site)
-    ? take(product(person, { type: "humanoidSite", site })) : null;
-  const rig: IAutoMovieModelProducts.IHumanoid | null = site !== null && frame === null ? null : take(product(person, { type: "humanoid" }));
-  return answer({ measured, bones: rig && rig.skeleton.bones, site: frame, unknown });
+  const unknown: boolean = site !== null && humanSiteBone(site) === null;
+  const frame: IAutoMovieModelProducts.ISite | null = site !== null && !unknown
+    ? take(product(person, { type: "site", site }))
+    : null;
+  const rig: IAutoMovieModelProducts.IHumanoid | null = site !== null && frame === null
+    ? null
+    : take(product(person, { type: "humanoid" }));
+  return answer({
+    measured,
+    bones: rig && rig.bones,
+    site: frame,
+    solids: solids ? take(product(person, { type: "solids" })) : null,
+    unknown,
+  });
 
-  function take<Part>(result: IAutoMovieResult<Part, Finding, Part | null>): Part | null {
+  function take<Part>(
+    result: IAutoMovieResult<Part, Finding, Part | null>,
+  ): Part | null {
     if (!result.success) for (const error of result.errors) {
-      const key: string = JSON.stringify([error.producer, error.segments, error.reason]);
+      const key: string = JSON.stringify([
+        error.producer,
+        error.segments,
+        error.reason,
+      ]);
       if (!heard.has(key)) errors.push(error);
       heard.add(key);
     }
     return result.value;
   }
-  function answer(value: IAutoMovieCompilerModelProvider.ICarrier): ReturnType<Carry> {
-    return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+  function answer(
+    value: IAutoMovieCompilerModelProvider.ICarrier,
+  ): ReturnType<Carry> {
+    return errors.length > 0
+      ? { success: false, value, errors }
+      : { success: true, value };
   }
 }
+type Finding = IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">;
+
+type Carry = NonNullable<IAutoMovieCompilerModelProvider.IView["carry"]>;
 
 /** Find the person on whom a skin lies, as a selection. */
 function findPerson(
   request: IAutoMovieCompilerRequest, skin: IAutoMovieCompilerSelection<"skin">,
 ): IAutoMovieResult<IAutoMovieCompilerSelection<"human">, Finding, null> {
-  return request.run<IAutoMovieCompilerSelection<"human">, IAutoMovieModelReader.Finding>({ selection: skin }, (context) => {
+  return request.run<IAutoMovieCompilerSelection<"human">, IAutoMovieModelReader.Finding>({ selection: skin }, (
+    context,
+  ) => {
     const outer: readonly IAutoMovieCompilerOwner[] = skin.scope ?? [];
     const human = context.member("skin", skin.id, outer)?.field("human")?.value;
     const own: readonly IAutoMovieCompilerOwner[] = [...outer, { type: "skin", id: skin.id }];
@@ -82,6 +107,6 @@ function findPerson(
   });
 }
 
-function isOriented(id: string): id is IAutoMovieCompilerModel.IHumanoidSite["site"] {
-  return ORIENTED.test(id);
+function isMeasure(name: string): name is keyof typeof HUMAN_MEASURES {
+  return Object.hasOwn(HUMAN_MEASURES, name);
 }

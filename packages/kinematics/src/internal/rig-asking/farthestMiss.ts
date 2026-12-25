@@ -1,12 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/** A corner with its distance from each part. */
-interface ICorner {
-  readonly point: IAutoMovieVector3;
-  readonly misses: readonly number[];
-}
-
 /**
  * Find how far the farthest point of segments and triangles is from the nearest of some
  * convex parts.
@@ -20,14 +14,37 @@ interface ICorner {
  * @param known A distance that is missed in any case, metres.
  * @param fine Metres by which the answer may be too great. It is never too small.
  */
-export function farthestMiss(cells: readonly (readonly IAutoMovieVector3[])[], parts: readonly ((point: IAutoMovieVector3) => number)[], known: number, fine: number): number {
-  const open: (readonly ICorner[])[] = cells.map((corners) => corners.map(read));
+export function farthestMiss(
+  cells: readonly (readonly IAutoMovieVector3[])[],
+  parts: readonly ((point: IAutoMovieVector3) => number)[],
+  known: number,
+  fine: number,
+): number {
+  const open: (readonly ICorner[])[] = cells.map((corners) =>
+    corners.map(read),
+  );
   let most: number = known;
   let bound: number = known;
-  for (let cell: readonly ICorner[] | undefined = open.pop(); cell !== undefined; cell = open.pop()) {
+  for (
+    let cell: readonly ICorner[] | undefined = open.pop();
+    cell !== undefined;
+    cell = open.pop()
+  ) {
     const corners: readonly ICorner[] = cell;
-    for (const { misses } of corners) most = Math.max(most, Math.min(...misses));
-    const over: number = parts.reduce((least, _, part) => Math.min(least, corners.reduce((greatest, { misses }) => Math.max(greatest, misses[part]!), 0)), Infinity);
+    for (const { misses } of corners)
+      most =
+      Math.max(most, Math.min(...misses));
+    const over: number = parts.reduce(
+      (least, _, part) =>
+        Math.min(
+          least,
+          corners.reduce(
+            (greatest, { misses }) => Math.max(greatest, misses[part]!),
+            0,
+          ),
+        ),
+      Infinity,
+    );
     if (over <= most + fine) bound = Math.max(bound, over);
     else open.push(...halve(corners));
   }
@@ -42,11 +59,30 @@ export function farthestMiss(cells: readonly (readonly IAutoMovieVector3[])[], p
     for (let a: number = 0; a < corners.length; ++a)
       for (let b: number = a + 1; b < corners.length; ++b)
         if (span(a, b) > span(first, second)) [first, second] = [a, b];
-    const middle: ICorner = read(AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(corners[first]!.point, corners[second]!.point), 1 / 2));
-    return [first, second].map((end) => corners.map((corner, index) => (index === end ? middle : corner)));
+    const middle: ICorner = read(
+      AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.add(
+          corners[first]!.point,
+          corners[second]!.point,
+        ),
+        1 / 2,
+      ),
+    );
+    return [first, second].map((end) =>
+      corners.map((corner, index) => (index === end ? middle : corner)),
+    );
 
     function span(a: number, b: number): number {
-      return AutoMovieGeometryVector3.distance(corners[a]!.point, corners[b]!.point);
+      return AutoMovieGeometryVector3.distance(
+        corners[a]!.point,
+        corners[b]!.point,
+      );
     }
   }
+}
+
+/** A corner with its distance from each part. */
+interface ICorner {
+  readonly point: IAutoMovieVector3;
+  readonly misses: readonly number[];
 }

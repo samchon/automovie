@@ -1,3 +1,3 @@
 export * from "./AutoMovieArchetypeBlanket";
-export * from "./AutoMovieArchetypePillow";
 export * from "./AutoMovieArchetypeHammock";
+export * from "./AutoMovieArchetypePillow";

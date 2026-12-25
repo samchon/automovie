@@ -16,6 +16,8 @@ import {
  * correspondence. Source bytes and stage receipts remain the existing program's
  * responsibility. Both operations return acquisition metadata and never replace
  * generated or saved skin.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export namespace AutoMovieRecoveryOrderedLineage {
   /**

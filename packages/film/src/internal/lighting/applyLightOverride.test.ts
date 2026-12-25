@@ -49,6 +49,17 @@ test("a panel takes the size that a track writes, and no other light does", () =
   assert.deepEqual(applyLightOverride(point, { width: 0.5, height: 1 }), point);
 });
 
+test("a point and a spot light keep their staged distribution and picture", () => {
+  const pattern = {
+    distribution: { polar: [0, 90], shares: [[1, 0]] },
+    picture: { halfAngle: 20, columns: 1, colors: [{ r: 1, g: 0, b: 0, a: null, hex: null }] },
+  };
+  const point = { ...lamp, ...pattern, type: "point", range: 8 } as const;
+  const spot = { ...lamp, ...pattern, type: "spot", range: 8, coneAngle: 45 } as const;
+  assert.deepEqual(applyLightOverride(point, { intensity: 3 }), { ...point, intensity: 3 });
+  assert.deepEqual(applyLightOverride(spot, { coneAngle: 30 }), { ...spot, coneAngle: 30 });
+});
+
 test("applies only the fields a directional, spot or panel light carries", () => {
   const override = { intensity: 3, range: 14, coneAngle: 30 };
   assert.deepEqual(applyLightOverride({ ...lamp, type: "directional" }, override), {

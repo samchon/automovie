@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieControlRecord,
-  IAutoMovieWholeBodyLandmark,
-} from "@automovie/interface";
+import type { IAutoMovieControlRecord, IAutoMovieMaskColor } from "@automovie/interface";
 
 import type { IControlFacts } from "./IControlFacts";
 
@@ -14,7 +11,9 @@ import type { IControlFacts } from "./IControlFacts";
  * entries, or by name when the scene carries none.
  */
 export const CONTROL_CONVENTIONS: Readonly<
-  Partial<Record<string, (facts: IControlFacts) => IAutoMovieControlRecord.IConvention>>
+  Partial<Record<string, (
+    facts: IControlFacts,
+  ) => IAutoMovieControlRecord.IConvention>>
 > = {
   depth: ({ values, depth }) =>
     depth === "relative" || (depth === undefined && values.range === "relative")
@@ -32,9 +31,16 @@ export const CONTROL_CONVENTIONS: Readonly<
             ]),
           ],
         },
-  mask: ({ semanticMask }) =>
+  mask: ({ semanticMask, maskColors = [] }) =>
     semanticMask === undefined || semanticMask === null
-      ? { pass: "mask", kind: "by-name" }
+      ? {
+          pass: "mask",
+          kind: "by-name",
+          colors: [...maskColors].sort((
+            a: IAutoMovieMaskColor,
+            b: IAutoMovieMaskColor,
+          ): number => (a.address < b.address ? -1 : a.address > b.address ? 1 : 0)),
+        }
       : {
           pass: "mask",
           kind: "semantic",
@@ -42,28 +48,20 @@ export const CONTROL_CONVENTIONS: Readonly<
           entries: semanticMask.entries,
         },
   normal: () => ({ pass: "normal", kind: "camera" }),
-  pose: ({ values, landmarks = [], landmarkSet }) => {
-    if (landmarkSet !== undefined)
-      return { pass: "pose", kind: "landmarks", set: landmarkSet };
-    if (values.keypoints === "bone-segments")
-      return { pass: "pose", kind: "bone-segments" };
-    if (values.keypoints !== "coco-wholebody")
-      return { pass: "pose", kind: "coco18", face: true, hands: true };
-    return {
-      pass: "pose",
-      kind: "coco-wholebody",
-      face: true,
-      hands: true,
-      // Inner face points are 40 to 90; toes 17, 18, 20 and 21.
-      landmarks: landmarks.some(
-        ({ index }: IAutoMovieWholeBodyLandmark): boolean => index >= 40,
-      ),
-      feet: landmarks.some(
-        ({ index }: IAutoMovieWholeBodyLandmark): boolean =>
-          index <= 22 && index !== 19 && index !== 22,
-      ),
-    };
-  },
+  pose: ({ values: { keypoints }, landmarkSet }) =>
+    keypoints === "bone-segments"
+      ? { pass: "pose", kind: "bone-segments" }
+      : {
+          pass: "pose",
+          kind: "landmarks",
+          // Without a body that has the set, the frames are black.
+          set: landmarkSet ?? {
+            id: String(keypoints),
+            label: String(keypoints),
+            points: [],
+            layers: [],
+          },
+        },
   albedo: () => ({ pass: "albedo", kind: "base-colour" }),
   graphics: () => ({ pass: "graphics", kind: "straight-alpha" }),
 };

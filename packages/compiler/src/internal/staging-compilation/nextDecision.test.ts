@@ -1,18 +1,22 @@
-import type { IAutoMovieStagingPredicate, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieStagingPredicate,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { playFirstLeg } from "../test/playFirstLeg";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
-import type { IDecision } from "./IDecision";
 import { decideAt } from "./decideAt";
-import { momentKeys } from "./momentKeys";
 import { nextDecision } from "./nextDecision";
 
 /** The cart has come as many metres along its way. */
@@ -24,13 +28,13 @@ const beyond = (metres: number): IAutoMovieStagingPredicate => ({
 
 /** The moment at which the cart has come as far, looked for from another moment on. */
 const comes = (id: string, metres: number, after?: string): IAutoMovieStagingStatement => ({
-  type: "instant", id, location: TRIAL_LOCATION,
+  type: "instant", id,
   at: { type: "event", that: beyond(metres), ...(after === undefined ? {} : { after: atMoment(after) }) },
 });
 
 /** A choice between something that needs the cart to have come far, and nothing. */
 const chooses = (at: string, metres: number): IAutoMovieStagingStatement => ({
-  type: "choice", id: "chooses", location: TRIAL_LOCATION, at: atMoment(at),
+  type: "choice", id: "chooses", at: atMoment(at),
   groups: [{ id: "far", when: beyond(metres), statements: [] }, { id: "near", statements: [] }],
 });
 
@@ -38,7 +42,7 @@ const chooses = (at: string, metres: number): IAutoMovieStagingStatement => ({
 const ask = (statements: readonly IAutoMovieStagingStatement[], from: number = 0, finished: number = 4, passed: readonly string[] = []) => {
   const leg = playFirstLeg(createDrive(statements));
   const { staging, timed, motion } = leg;
-  const keys = momentKeys(staging);
+  const keys = AutoMovieKinematicsStagingNaming.nameMoments(staging);
   const numberOf = (id: string): number => staging.statements.find(({ address }) => address.path.at(-1) === id)!.from;
   const answer = nextDecision({
     staging, timed, motion: () => motion, cut: null, finished: Float64Array.from(staging.bodies, () => finished),
@@ -81,7 +85,7 @@ describe("The end of a leg", (): void => {
     const statements = [momentAt("late", 3), chooses("late", 3.95), comes("half way", 2)];
     assert.equal(ask(statements).answer.value?.moments[0]?.type, "event");
     const { answer, staging } = ask(statements, 2.5, 4, ["half way"]);
-    const value: IDecision = { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] };
+    const value: AutoMovieKinematicsStepPlaying.IDecision = { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] };
     assert.deepEqual(answer.value, value);
   });
 });
@@ -99,7 +103,7 @@ describe("What the end of a leg decides", (): void => {
   test("a choice without a group that can be taken takes none and is told", (): void => {
     const { staging, timed, motion } = ask([
       momentAt("late", 3),
-      { type: "choice", id: "chooses", location: TRIAL_LOCATION, at: atMoment("late"), groups: [{ id: "far", when: beyond(9), statements: [] }] },
+      { type: "choice", id: "chooses", at: atMoment("late"), groups: [{ id: "far", when: beyond(9), statements: [] }] },
     ]);
     const decided = decideAt({ staging, timed, motion, decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] } });
     assert.ok(!decided.success);
@@ -109,7 +113,7 @@ describe("What the end of a leg decides", (): void => {
 
   test("a cycle that finishes its pass runs as many as have begun, and one that is cut ends no leg", (): void => {
     const turns = (pass: "finished" | "cut"): IAutoMovieStagingStatement => ({
-      type: "cycle", id: "turns", location: TRIAL_LOCATION, from: atMoment("begin"), period: { least: 0.7, most: 0.7 },
+      type: "cycle", id: "turns", from: atMoment("begin"), period: { least: 0.7, most: 0.7 },
       until: { type: "moment", at: atMoment("half"), pass }, members: [{ phase: 0, statements: [] }],
     });
     const { answer, staging, timed, motion } = ask([turns("finished")]);

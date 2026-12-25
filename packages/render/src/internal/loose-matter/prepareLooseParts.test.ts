@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieStagedLoose }
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCollisionCapsules";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { ILooseParts } from "./ILooseParts";
 import { prepareLooseParts } from "./prepareLooseParts";
@@ -71,6 +72,74 @@ describe("prepareLooseParts", (): void => {
     assert.deepEqual([3, 4, 5].map((vertex) => row(cloth, "uv", vertex)), [[0, 0], [1, 1], [0, 1]]);
   });
 
+  test("hides every part that the matter is, and lets a part on it follow its points", (): void => {
+    const { object, flag } = drawnFlag();
+    const hem: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.1), flag.material);
+    const badge: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshStandardMaterial());
+    badge.position.set(1, 0, 0.25);
+    object.add(hem, badge);
+    const loose = { ...FLAG, parts: ["flag", "hem"], carries: [{ part: "badge", points: [{ index: 1, weight: 1 }] }] } as IAutoMovieRigLoose;
+    const matter: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag], ["hem", hem], ["badge", badge]]) }, rigOf(loose), new THREE.Matrix4());
+    // A quarter turn about x takes y to z and z to -y.
+    matter.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1)], cells: [null] });
+    assert.deepEqual([flag.visible, hem.visible, badge.visible], [false, false, true]);
+    // The points are 32-bit, and the attitude is fitted to them.
+    for (const [i, value] of [1, -0.25, 0].entries())
+      assert.ok(Math.abs(badge.position.getComponent(i) - value) <= 1e-6, badge.position.toArray().join(" "));
+    assert.ok(Math.abs(badge.quaternion.x - Math.SQRT1_2) <= 1e-6, badge.quaternion.toArray().join(" "));
+
+    matter.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.deepEqual([flag.visible, hem.visible, badge.position.toArray()], [true, true, [1, 0, 0.25]]);
+  });
+
+  test("bends a part with the matter below it, and shows it straight again without points", (): void => {
+    const { object, flag } = drawnFlag();
+    const print: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshStandardMaterial());
+    print.position.set(0.5, 0.5, 0.125);
+    object.add(print);
+    const straight: THREE.BufferGeometry = print.geometry;
+    const loose = { ...FLAG, carries: [{ part: "print", points: [{ index: 0, weight: 1 }], bends: true }] } as IAutoMovieRigLoose;
+    const matter: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag], ["print", print]]) }, rigOf(loose), new THREE.Matrix4());
+    // At rest nothing moves.
+    matter.write({ loose: [Float32Array.from(loose.type === "sheet" ? loose.rest : [])], cells: [null] });
+    assert.deepEqual([0, 1, 2, 3].map((vertex) => row(print, "position", vertex)), [[-0.25, 0.25, 0], [0.25, 0.25, 0], [-0.25, -0.25, 0], [0.25, -0.25, 0]]);
+    // A quarter turn about x and a stretch along x to twice the width. The print stands off by 0.125 along the normal, now -y.
+    matter.write({ loose: [Float32Array.of(0, 0, 0, 2, 0, 0, 2, 0, 1, 0, 0, 1)], cells: [null] });
+    assert.deepEqual([0, 1, 2, 3].map((vertex) => row(print, "position", vertex)),
+      [[0.5, -0.125, 0.75], [1.5, -0.125, 0.75], [0.5, -0.125, 0.25], [1.5, -0.125, 0.25]].map(([x, y, z]) => [x! - 0.5, y! - 0.5, z! - 0.125]));
+    assert.deepEqual(row(print, "normal", 0), [0, -1, 0]);
+
+    matter.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.equal(print.geometry, straight);
+  });
+
+  test("bends a part along a cord by the direction of the cord", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const tape: THREE.Mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0.5, 0, 0.1, 1.5, 0, 0.1], 3)), new THREE.MeshStandardMaterial());
+    object.add(tape);
+    const rope = {
+      type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0), radius: 0.1, closed: false,
+      carries: [{ part: "tape", points: [{ index: 0, weight: 1 }], bends: true }],
+    } as unknown as IAutoMovieRigLoose;
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["tape", tape]]) }, rigOf(rope), new THREE.Matrix4());
+    // The whole cord turns from x to z, so what stood on its side towards z stands towards -x.
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 0, 0, 1, 0, 0, 2)], cells: [null] });
+    assert.deepEqual([0, 1].map((vertex) => row(tape, "position", vertex)), [[-0.1, 0, 0.5], [-0.1, 0, 1.5]]);
+  });
+
+  test("states the solids of a cord for the checks, by its cells and its radius", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const rope = {
+      type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0), radius: 0.1, closed: true,
+    } as unknown as IAutoMovieRigLoose;
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map() }, rigOf(rope), new THREE.Matrix4());
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 2, 0)], cells: [null] });
+    const solids = readBoundCollisionCapsules(matterOf(object, "rope"))!;
+    assert.deepEqual([Array.from(solids.points), solids.segments, solids.radius], [[0, 0, 0, 1, 0, 0, 1, 2, 0], [0, 1, 1, 2, 2, 0], 0.1]);
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 2, 0)], cells: [Uint32Array.of(1, 2)] });
+    assert.deepEqual(Array.from(readBoundCollisionCapsules(matterOf(object, "rope"))!.segments!), [1, 2]);
+  });
+
   test("draws matter without a part in the model, leaves loose joints alone, and starts anew when it is bound again", (): void => {
     const { object, flag } = drawnFlag();
     const joints = { type: "joints", id: "tail", joints: ["tail"] } as const;
@@ -80,7 +149,7 @@ describe("prepareLooseParts", (): void => {
     const released: string[] = [];
     prepareLooseParts(target, rigOf(joints, rope, FLAG), new THREE.Matrix4(), (): void => void released.push("one")).write(sample);
     assert.deepEqual(object.children.map(({ name, visible }) => [name, visible]), [["", false], ["banner#loose", true], ["flag#loose", true]]);
-    assert.deepEqual(readDrawFaults(matterOf(object, "banner")).map(({ code }) => code), ["loose-unpainted"]);
+    assert.deepEqual(readDrawFaults(matterOf(object, "banner").material as THREE.Material).map(({ code }) => code), ["material-missing"]);
     // Two geometries and the plain material.
     assert.equal(released.length, 3);
 

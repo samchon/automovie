@@ -13,7 +13,7 @@ import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { readKnot } from "./readKnot";
 import { readPlace } from "./readPlace";
-import { standCurve } from "./standCurve";
+import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Write what a root does on its way in the axes in which the way itself is given, or say why
@@ -25,11 +25,17 @@ export function rideTrack(
   { place, attitude }: Pick<IAutoMovieResolvedPieces, "place" | "attitude">,
   life: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve | string {
-  const read = (second: number, side: AutoMovieCompilerSide): ICurveKnot | string => {
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ICurveKnot | string => {
     const way: IPlaceState | string = readPlace(place, attitude, second, side);
-    return typeof way === "string" ? way : carryKnot(kind, way, readKnot(track, second, side));
+    return typeof way === "string"
+      ? way
+      : carryKnot(kind, way, readKnot(track, second, side));
   };
-  if (life.end > life.start) return fitCurve(kind, read, cutSeconds([track, place, attitude], life, []), tolerance, time);
+  if (life.end > life.start)
+    return fitCurve(kind, read, cutSeconds([track, place, attitude], life, []), tolerance, time);
   const only: ICurveKnot | string = read(life.start, "right");
   return typeof only === "string" ? only : standCurve(kind, only.value, life);
 }

@@ -1,8 +1,15 @@
 import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
 
-/** The build of a kit. All of it is authored: none was measured. */
+/** The build of a kit. The sizes are estimates that an author can state over. */
 export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
-  beater: { axle: 0.175, rod: 0.345, head: 0.18, gearing: 3.5, bar: 0.6, wire: 0.5 },
+  beater: {
+    axle: 0.175,
+    rod: 0.345,
+    head: 0.18,
+    gearing: 3.5,
+    bar: 0.6,
+    wire: 0.5,
+  },
   cymbal: {
     bow: 0.01,
     bell: [
@@ -11,9 +18,10 @@ export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
       { up: 0.04, wide: 0.1 },
     ],
     tilt: 5,
+    felt: { stiffness: 0.5, damping: 0.01, friction: 0.002 },
     struck: 0.36,
   },
-  drum: { shell: 0.02, hoop: { wide: 1.04, height: 0.08, proud: 0.02 } },
+  drum: { shell: 0.02, skin: 0.03, hoop: { wide: 1.04, height: 0.08, proud: 0.02 } },
   pedal: {
     plate: 0.4,
     thickness: 0.05,
@@ -31,6 +39,7 @@ export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
     spike: 0.4,
     felt: 0.25,
     feltWide: 2,
+    nut: { width: 1, height: 0.5 },
     overHung: 2.5,
     overHiHat: 3,
     overPedal: 0.15,
@@ -47,16 +56,4 @@ export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
   seat: { height: 0.2, edge: 0.92, bevel: 0.03 },
   legs: { throne: 0.5, snare: 0.45, floorTom: 0.52 },
   spurs: { along: 0.8, out: 0.55 },
-  paint: {
-    chrome: "#b9bcc2",
-    steel: "#8a8f96",
-    felt: "#33363b",
-    seat: "#1c1c1f",
-    beater: "#e8e4d6",
-    plate: "#55595f",
-    heel: "#2b2b2e",
-    shell: "#8b1a1a",
-    skin: "#ece8dc",
-    cymbal: "#c8a24a",
-  },
 };

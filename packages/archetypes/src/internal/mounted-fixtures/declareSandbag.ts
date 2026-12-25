@@ -10,17 +10,15 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
+import { saggingBar } from "../rig-ties/saggingBar";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 
 /**
  * A laid bag, stepped on or over and lifted by the top edges of its ends. Its
  * four long edges are cut back, so that it lies and is stepped on by flat faces
  * narrower than itself.
  *
- * @todo A filled bag takes its shape from its filling. The compiler has no cloth
- *   shell that settles round a loose filling, gives under a foot and sags between
- *   two hands; one replaces the stiff block.
+ * Held by its two ends, its middle sags as far as its author states.
  */
 export function declareSandbag(
   params: AutoMovieArchetypeSandbag.IParams,
@@ -40,6 +38,14 @@ export function declareSandbag(
     scaled(0.5, height),
     edge,
   );
+  const give = params.sag === undefined
+    ? undefined
+    : saggingBar<Dimension>({
+        part: "sandbag",
+        span: length,
+        sag: quantity<Dimension>("sag"),
+        about: { x: 0, y: 0, z: -1 },
+      });
   const grasp = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -50,10 +56,11 @@ export function declareSandbag(
     id: params.id ?? "sandbag",
     name: "sandbag",
     draw,
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
     parts: [
       {
         id: "sandbag",
-        color: "#b8a47a",
+        color: params.colors?.bag ?? FIXTURE_COLORS.sandbag.bag,
         surface: "fabric",
         shape: {
           type: "loft",
@@ -73,14 +80,12 @@ export function declareSandbag(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "sandbag", align: { y: "max" } },
         width: length,
         depth: difference(width, scaled(2, edge)),
       },
       {
         id: "edge",
-        kind: "ledge",
         at: {
           part: "sandbag",
           align: { y: "max", z: "max" },
@@ -90,9 +95,7 @@ export function declareSandbag(
       },
       {
         id: "leftEnd",
-        kind: "handle",
         symmetry: "none",
-        grip: "power",
         at: {
           part: "sandbag",
           align: { x: "max", y: "max" },
@@ -102,9 +105,7 @@ export function declareSandbag(
       },
       {
         id: "rightEnd",
-        kind: "handle",
         symmetry: "none",
-        grip: "power",
         at: {
           part: "sandbag",
           align: { x: "min", y: "max" },
@@ -120,3 +121,5 @@ export function declareSandbag(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeObstacle.Dimension;

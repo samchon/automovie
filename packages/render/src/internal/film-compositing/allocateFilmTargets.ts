@@ -1,4 +1,4 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmPassPlan,
@@ -25,7 +25,7 @@ export function allocateFilmTargets(
   held: IFilmTargets | null,
 ): IFilmTargets {
   const [linear, ...glares]: IAutoMovieFilmPassPlan.ITarget[] =
-    AutoMovieFilmPass.responseTargets(width, height, kernels);
+    AutoMovieGeometryFilmPassOperations.planFilmResponseTargets(width, height, kernels);
   const targets: THREE.WebGLRenderTarget[] = glares.map(
     (target: IAutoMovieFilmPassPlan.ITarget): THREE.WebGLRenderTarget =>
       createFilmPassTarget(target, THREE.LinearFilter),

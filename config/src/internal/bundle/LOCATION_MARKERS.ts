@@ -3,9 +3,18 @@ import { pathToFileURL } from "node:url";
 
 import type { ILocationMarker } from "./ILocationMarker";
 
-const FILENAME: ILocationMarker = { marker: "__automovieFilename", value: (file: string): string => file };
-const DIRNAME: ILocationMarker = { marker: "__automovieDirname", value: (file: string): string => path.dirname(file) };
-const URL: ILocationMarker = { marker: "__automovieUrl", value: (file: string): string => pathToFileURL(file).href };
+const FILENAME: ILocationMarker = {
+  marker: "__automovieFilename",
+  value: (file: string): string => file,
+};
+const DIRNAME: ILocationMarker = {
+  marker: "__automovieDirname",
+  value: (file: string): string => path.dirname(file),
+};
+const URL: ILocationMarker = {
+  marker: "__automovieUrl",
+  value: (file: string): string => pathToFileURL(file).href,
+};
 
 /**
  * Every name by which a source reads its own location. A bundle holds the

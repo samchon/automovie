@@ -18,7 +18,7 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
  *   the landing door's narrow frame, 50 mm wide all round.
  *
  * The call button, its stroke, the panel's plate and margin and every clearance
- * are authored.
+ * are estimated.
  */
 export const ELEVATOR_REFERENCE: Readonly<
   Partial<Record<AutoMovieArchetypeElevator.Dimension, number>>

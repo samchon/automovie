@@ -25,6 +25,7 @@ export function subtractAttitude(state: IPoseState, below: IPoseState): void {
   for (let c: number = 3; c < 7; ++c) {
     const value: number = state.values[c]!;
     state.values[c] = length * value - below.values[c]!;
-    state.rates[c] = change * value + length * state.rates[c]! - below.rates[c]!;
+    state.rates[c] =
+      change * value + length * state.rates[c]! - below.rates[c]!;
   }
 }

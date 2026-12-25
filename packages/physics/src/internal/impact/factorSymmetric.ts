@@ -9,7 +9,10 @@ import type { ISymmetricFactor } from "./ISymmetricFactor";
  *
  * @param matrix Row by row. Only its lower half is read.
  */
-export function factorSymmetric(matrix: Float64Array, size: number): ISymmetricFactor {
+export function factorSymmetric(
+  matrix: Float64Array,
+  size: number,
+): ISymmetricFactor {
   const lower: Float64Array = new Float64Array(size * size);
   const scale: Float64Array = new Float64Array(size);
   for (let row: number = 0; row < size; ++row) {
@@ -20,14 +23,23 @@ export function factorSymmetric(matrix: Float64Array, size: number): ISymmetricF
   for (let row: number = 0; row < size; ++row) {
     let pivot: number = 1;
     for (let column: number = 0; column < row; ++column) {
-      let rest: number = matrix[row * size + column] / (scale[row] * scale[column]);
+      let rest: number = matrix[row * size +
+        column] /
+        (scale[row] *
+        scale[column]);
       for (let k: number = 0; k < column; ++k)
-        rest -= lower[row * size + k] * lower[column * size + k] * lower[k * size + k];
+        rest -=
+          lower[row * size +
+          k] * lower[column * size +
+          k] * lower[k * size +
+          k];
       const share: number = rest / lower[column * size + column];
       lower[row * size + column] = share;
       pivot -= share * rest;
     }
-    if (!(pivot > size * Number.EPSILON)) return { size, lower, scale, broken: row };
+    if (!(pivot >
+      size * Number.EPSILON))
+      return { size, lower, scale, broken: row };
     lower[row * size + row] = pivot;
   }
   return { size, lower, scale, broken: -1 };

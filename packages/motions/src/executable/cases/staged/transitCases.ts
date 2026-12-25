@@ -1,6 +1,7 @@
-import { AutoMovieArchetypeElevator, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import { AutoMovieArchetypeElevator, AutoMovieArchetypeMovingWalkway, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -9,17 +10,19 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { BEGIN } from "./BEGIN";
+import { bodySeen as seen } from "./bodySeen";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -28,21 +31,18 @@ import { goesWay } from "./goesWay";
 import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
-import { promised } from "./promised";
+import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
-import { stick } from "./stick";
 import { withJoints } from "./withJoints";
 
 /**
- * Passengers who board a bus, a train and a lift, stand in a bus that brakes and step onto a floor
- * that goes past.
+ * Passengers who board a bus, a train and a lift, stand in a bus that brakes and step onto a moving
+ * walkway.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo The strap that a passenger holds waits for joints that answer to forces. It then swings with
- *   the hand and with the bus. Until then its hinge is open and only the hand places it.
+ * The straps of the bus swing to the side and settle once it has stopped. The hand holds the fourth one.
  */
 export function transitCases(): readonly IStagedCase[] {
   return [bus(), train(), lift(), standing(), movingFloor()];
@@ -119,7 +119,7 @@ function lift(): IStagedCase {
       { side: "left", to: floorOf("lift", -0.3, 1.47, -90) }, { side: "right", to: floorOf("lift", -0.25, 1.35, 180) }, { side: "left", to: floorOf("lift", -0.45, 1.35, 180) },
     ],
   } as const satisfies Pick<stepsTo.IWay, "seconds" | "steps">;
-  const pressed = (id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, button: string): readonly IAutoMovieStagingGroup[] => [
+  const pressed = (id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, button: string): readonly IAutoMovieStagingGroup[] => [
     propAct.shapes(`${side} index points`, from, side, FINGERS.one, 0.5, 0.8), jointKept("lift", button, 0, { until: at(`${id}/contact`) }),
     propAct.drives({ id, from, joint: ["lift", button], arrives: 0.8, values: [[0.003, 0.1], [0.003, 0.15], [0, 0.1]], lasts: 0, join: { a: onPart("lift", `${button}#contact`), b: facing(onPart("a", `${side}IndexTip`)), hold: propAct.nearly(40) } }),
     propAct.passes(`${side} hand hangs`, at(`${id}/end`), [handHangs(side, 0.6)]),
@@ -130,7 +130,7 @@ function lift(): IStagedCase {
     things: () => [placeModel({
       at: { x: 0, y: 0, z: 0.7 }, facing: 180, fixed: true,
       declaration: AutoMovieArchetypeElevator.create({
-        location: here(), id: "lift", wall: 0.05, leaf: 0.03, mass: 900, width: 2.03, depth: 1.37, returnDepth: 1.295, door: 1.05, callHeight: 1.05,
+        location: here(), id: "lift", wall: 0.05, leaf: 0.03, mass: 900, door: 1.05, callHeight: 1.05,
         car: "2200", doorway: "2100", panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
       }),
     })],
@@ -143,50 +143,59 @@ function lift(): IStagedCase {
       jointKept("lift", "leftDoor", 0, { from: at("doors/end") }), jointKept("lift", "rightDoor", 0, { from: at("doors/end") }),
       ...pressed("chooses", at("enters/end"), "left", "floorButton3"),
       // The passenger faces the door they came in by, so the right foot is where the left one was on the way in.
-      promised("the passenger has turned about", here(), at("enters/end"), { type: "distance", from: onPart("a", "leftSole"), to: onPart("a", "rightSole"), along: AXES.left }, { least: 0.15 }),
+      seen.past("rightSole", "leftSole", AXES.left, "enters/end", { least: limbs.metre(0.15) }),
     ],
   });
 }
 
 /** One hand in a strap and one foot ahead. The bus rolls evenly and then stops hard. */
 function standing(): IStagedCase {
-  const rests = (side: AutoMovieHumanSide): IAutoMovieFrameReference => inBus(0.06 + (side === "left" ? 0.09 : -0.09), 0.95, 0);
+  const rests = (side: AutoMovieBodySide): IAutoMovieFrameReference => inBus(0.06 + (0.09 * outOf(side)), 0.95, 0);
   const way = { seconds: 0.55, rests, ground: onPart("bus", "aisle"), steps: [{ side: "left", to: inBus(0.24, 1.2, 0) }, { side: "right", to: inBus(-0.12, 0.8, -15) }] } as const satisfies Omit<stepsTo.IWay, "id" | "from">;
+  const stops: number = 2.95;
   const along = (seconds: number, z: number, speed: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z }, speed });
   return companyCase("transit-stand-in-bus", {
     seconds: 4.6, persons: [],
     things: (person) => {
       const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0.06, y: 0, z: 0.95 } });
-      return [inHand.placed(placeModel({ declaration: transitBus(), at: { x: 0, y: 0, z: 0 } })), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("bus", "aisle") } } }];
+      return [inHand.loose(transitBus()), { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: onPart("bus", "aisle") } } }];
     },
     does: () => [
-      goesWay("bus", { type: "world" }, [along(0, 0, 2.4), along(1.75, 4.2, 2.4), along(2.95, 5.64, 0), along(4.6, 5.64, 0)]),
+      goesWay("bus", { type: "world" }, [along(0, 0, 2.4), along(1.75, 4.2, 2.4), along(stops, 5.64, 0), along(4.6, 5.64, 0)]),
       stepsTo({ id: "stands", from: STAGE_START, ...way }),
+      AutoMovieMotionPosture.layOver({
+        id: "straps swing", location: here(), from: at(STAGE_START.id, stops), lasts: null, ramp: 0,
+        // They start with some degrees per second.
+        on: [1, 2, 3, 5, 6].map((strap) => ({ type: "coordinate", coordinate: { body: "bus", of: `strapPendulum${strap}` }, factor: 40 })),
+        law: { type: "decay", from: at(STAGE_START.id, stops), frequency: 1.1, damping: 0.1, start: "speed" },
+      }),
       AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: onPart("bus", "strapHandle4"), radius: 0.011 }), id: "holds the strap", location: here(), from: STAGE_START, arrives: 0.8, lasts: at(STAGE_START.id, 3.9), stance: UNSTATED }),
       propAct.passes("left hand hangs", at("holds the strap/end"), [handHangs("left", 0.6)]),
     ],
   });
 }
 
-/** Two steps onto a floor that goes to the left past the person, who goes on with it. */
+/** Two steps from the landing over the comb onto a pallet of a walkway that runs ahead, and the person goes on with it. */
 function movingFloor(): IStagedCase {
-  const [speed, begins]: readonly [number, number] = [0.5, -1.2];
-  /** A place on the floor that is ahead of the person at a second. */
-  const ahead = (x: number, seconds: number): IAutoMovieFrameReference => shifted(onPart("belt", "top"), { x: x - begins - speed * seconds, z: -0.1 });
-  const land = (count: number): number => 0.3 + stepsTo.lasts({ seconds: 0.5, steps: [{ side: "right", to: { type: "world" } }, { side: "left", to: { type: "world" } }] }, count);
-  const way = { seconds: 0.5, steps: [{ side: "right", to: ahead(-0.05, land(1)), lift: 0.08 }, { side: "left", to: ahead(0.12 + speed * 0.5, land(2)), lift: 0.08 }] } as const satisfies Pick<stepsTo.IWay, "seconds" | "steps">;
-  return companyCase("transit-step-onto-moving-floor", {
-    seconds: 3.2, persons: [{ id: "a", moves: true }], boxes: [stick.loose(placeBox({ id: "belt", half: { x: 3, y: 0.05, z: 0.5 }, mass: 400, at: { x: begins, y: 0.05, z: 0.75 } }))],
+  const [seconds, speed]: readonly [number, number] = [3.2, 0.5];
+  // The pallet is still below as the case begins, and just past the comb as the first foot lands.
+  const run = (when: number) => [{ of: "run", value: speed * when - 0.6, rate: speed }] as const;
+  const pallet = (x: number): IAutoMovieFrameReference => shifted(onPart("walkway", "pallet1"), { x });
+  return companyCase("transit-step-onto-moving-walkway", {
+    seconds, persons: [{ id: "a", at: { x: 0, y: 0, z: -0.15 }, moves: true }],
+    things: () => [withJoints(placeModel({
+      declaration: AutoMovieArchetypeMovingWalkway.create({ location: here(), id: "walkway", length: 10, width: 1, handrail: 0.9, plate: 0.05, landing: 1, railDiameter: 0.08, railOffset: 0.1, mass: 2500 }), at: ORIGIN, fixed: true,
+    }), [{ of: "run", value: run(0)[0].value }])],
     does: () => [
-      standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, ...way }),
-      goesWay("belt", { type: "world" }, [{ at: 0, place: { x: begins, y: 0.05, z: 0.75 } }, { at: 3.2, place: { x: begins + 3.2 * speed, y: 0.05, z: 0.75 } }]),
-      promised("the person goes along", here(), at(STAGE_START.id, 3.2), { type: "distance", from: held(onPart("a"), at("steps on/end")), to: onPart("a"), along: AXES.left }, { least: 0.5 }),
+      standsUntil("a", at("steps on/begin")), stepsTo({ id: "steps on", from: BEGIN, seconds: 0.5, steps: [{ side: "right", to: pallet(-0.1), lift: 0.08 }, { side: "left", to: pallet(0.1), lift: 0.08 }] }),
+      AutoMovieMotionPosture.play({ id: "band runs", location: here(), from: STAGE_START, body: "walkway", pace: { type: "keyed" }, keys: [{ when: 0, values: run(0) }, { when: seconds, values: run(seconds) }] }),
+      seen.moved(onPart("a"), "steps on/end", at(STAGE_START.id, seconds), { least: 0.5 }, AXES.ahead),
     ],
   });
 }
 
 function transitBus() {
-  return AutoMovieArchetypeTransitBus.create({ location: here(), id: "bus", aisleWidth: 0.86, fareReader: true, standingFittings: { straps: 6 } });
+  return AutoMovieArchetypeTransitBus.create({ location: here(), id: "bus", aisleWidth: 0.86, fareReader: true, standingFittings: { straps: STRAPS } });
 }
 
 /** A place on the floor of the bus, with the toes so many degrees from its front, positive toward its left. */
@@ -199,10 +208,10 @@ function floorOf(body: string, x: number, z: number, degrees: number = 0): IAuto
   return { type: "projected", from: shifted(worldAt({ x, y: 0.1, z }), undefined, turnedBy("y", degrees)), onto: [body] };
 }
 
-function stands(side: AutoMovieHumanSide): AutoMovieMotionContact.IBear["ends"][number] {
+function stands(side: AutoMovieBodySide): AutoMovieMotionContact.IBear["ends"][number] {
   return { a: facing(held(onPart("a", `${side}Sole`), STAGE_START)), b: onPart("a", `${side}Sole`), hold: {} };
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
+const STRAPS: number = 6;
 /** Radius of the rail beside the door of the bus. */
 const POLE: number = 0.01746;

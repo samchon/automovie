@@ -1,5 +1,8 @@
 import type { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
-import type { IAutoMovieRigMaterial, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieRigMaterial,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 

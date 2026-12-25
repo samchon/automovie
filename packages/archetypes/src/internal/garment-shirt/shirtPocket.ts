@@ -1,23 +1,23 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { JAEGER_POCKET } from "./JAEGER_POCKET";
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { chestPocket } from "./chestPocket";
 
 /**
  * The corners of the left front's chest pocket: `pocketOuter` and `pocketInner`
  * at its mouth, level with the handle below the armhole's pitch, and
- * `pocketOuterLow` and `pocketInnerLow` square below them. The pocket is as deep
- * as half the armhole.
+ * `pocketOuterLow` and `pocketInnerLow` square below them.
  *
  * They read the point `pitchBefore` of `shirtArmhole` and the figure
  * `left.chest.front`.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
- *   47-66: the pocket's place, width and level.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the place, the width
+ *   and the level of its jacket's pocket
  */
 export function shirtPocket(
-  depth: number,
+  params: Pick<Shirt.IParams, "depth" | "breastPocket">,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { centre, width, angle } = JAEGER_POCKET;
+  const { centre, width, angle, depth } = chestPocket(params);
   const half: IAutoMovieGarmentDeclaration.Coordinate = {
     at: 0,
     plus: { "left.chest.front": width / 2 },
@@ -54,7 +54,7 @@ export function shirtPocket(
         id: `${corner}Low`,
         from: corner,
         degrees: angle - 90,
-        length: depth / 2,
+        length: params.depth * depth,
       }),
     ),
   ];

@@ -1,9 +1,12 @@
 import { vclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieShotRegion, IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { ICameraSample } from "./ICameraSample";
 import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
 import { placeCamera } from "./placeCamera";
@@ -20,25 +23,25 @@ const from: Extract<Placement, { type: "single" }> = {
 const move: Move = { type: "move", start: 1, end: 3, from, to: { ...from, bearing: { x: 1, y: 0, z: 0 } } };
 const inputs: ReturnType<typeof frameInputs> = frameInputs({
   placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
-  subjects: [{ id: "body", performer: "actor", joints: ["top", "base"], hard: null, dead: null }],
+  subjects: [region("body", "actor")],
 });
 
-function sample(filmSecond: number, x: number): IAutoMoviePerformanceReader.ISample {
-  const root: IAutoMovieResolvedCamera = {
-    position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  return {
-    filmSecond, shapes: [], flights: [], inHand: [], groupContacts: [], effects: [],
-    performers: [{
-      id: "actor", root, placement: null, bones: null, polygon: null, motion: null, clinical: null,
-      velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null,
-      frames: inputs.frames.map((frame, i): IAutoMoviePerformanceReader.IFrame => ({
-        ...frame, world: {
-          translation: { x, y: i === 0 ? 2 : 0, z: 0 }, rotation: root.rotation, scale: { x: 1, y: 1, z: 1 },
-        },
-      })),
-    }],
-  };
+/** A region of the top and the base of a body. */
+function region(id: string, body: string): IAutoMovieShotRegion {
+  return { id, frames: [{ type: "body", body, frame: "top" }, { type: "body", body, frame: "base" }], hard: null, dead: null };
+}
+
+/** One body for each region, on the x axis. The top of its region lies at `top` from its base. */
+function sample(
+  filmSecond: number, places: number | readonly number[], top: IAutoMovieVector3 = { x: 0, y: 2, z: 0 }, framed: ReturnType<typeof frameInputs> = inputs,
+): ICameraSample {
+  const points: Map<object, IAutoMovieVector3> = new Map();
+  for (const [body, keys] of [...framed.regions.values()].entries())
+    for (const [i, key] of keys.entries()) {
+      const x: number = [places].flat()[body]!;
+      points.set(key, i ? { x, y: 0, z: 0 } : { x: x + top.x, y: top.y, z: top.z });
+    }
+  return { filmSecond, place: (key) => points.get(key) ?? null };
 }
 
 test("a move uses both current compositions only inside the shot-local interval", (): void => {
@@ -75,7 +78,7 @@ test("a move uses both current compositions only inside the shot-local interval"
   assert.equal(preparations, 1);
 });
 
-test("a placement that follows no performer needs the clock alone", (): void => {
+test("a placement that follows nothing of the scene needs the clock alone", (): void => {
   const fixed: Extract<Placement, { type: "fixed" }> = {
     type: "fixed", frame: { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
@@ -85,11 +88,11 @@ test("a placement that follows no performer needs the clock alone", (): void => 
   };
   const plan: ReturnType<typeof preparePlacement> = preparePlacement(aim, inputs, gate, 10, [10, 14]);
   assert.ok(plan.success);
-  assert.deepEqual(plan.value({ filmSecond: 12, performers: [] }, NO_PARENT, placeCamera),
+  assert.deepEqual(plan.value({ filmSecond: 12, place: () => null }, NO_PARENT, placeCamera),
     plan.value(sample(12, 5), NO_PARENT, placeCamera));
   assert.deepEqual([fixed, aim].map(framesPerformer), [false, false]);
-  const joint: Placement = { ...aim, target: { type: "joint", performer: "actor", joint: "top" } };
-  assert.deepEqual([from, move, joint].map(framesPerformer), [true, true, true]);
+  const followed: Placement = { ...aim, target: { type: "frame", frame: { type: "body", body: "actor", frame: "top" } } };
+  assert.deepEqual([from, move, followed].map(framesPerformer), [true, true, true]);
 });
 
 test("a move asks only the compositions it needs, and stays where another has no place", (): void => {
@@ -127,25 +130,22 @@ test("a move blends from one region to a pair of regions", (): void => {
   const both: ReturnType<typeof frameInputs> = frameInputs({
     placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
     subjects: [
-      { id: "body", performer: "actor", joints: ["top", "base"], hard: null, dead: null },
-      { id: "other", performer: "second", joints: ["top", "base"], hard: null, dead: null },
+      region("body", "actor"),
+      region("other", "second"),
     ],
   });
   const pair: Extract<Placement, { type: "pair" }> = {
     type: "pair", regions: ["body", "other"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
     theta: 2, phi: 0, up: { x: 0, y: 1, z: 0 },
   };
-  const staged: ReturnType<typeof sample> = sample(12, 0);
-  const performers: IAutoMoviePerformanceReader.ISample["performers"] = [
-    staged.performers[0]!, { ...sample(12, 3).performers[0]!, id: "second" },
-  ];
+  const at = (second: number): ICameraSample => sample(second, [0, 3], undefined, both);
   const plan: ReturnType<typeof preparePlacement> = preparePlacement({ ...move, to: pair }, both, gate, 10, [10, 14]);
   const alone: ReturnType<typeof preparePlacement> = preparePlacement(pair, both, gate, 10, [10, 14]);
   assert.ok(plan.success && alone.success);
   const [open, half, close] = [11, 12, 13].map((filmSecond): IAutoMovieResolvedCamera | null =>
-    plan.value({ ...staged, filmSecond, performers }, NO_PARENT, placeCamera));
+    plan.value(at(filmSecond), NO_PARENT, placeCamera));
   assert.ok(open && half && close);
-  assert.deepEqual(close, alone.value({ ...staged, performers }, NO_PARENT, placeCamera));
+  assert.deepEqual(close, alone.value(at(12), NO_PARENT, placeCamera));
   assert.ok(vclose(half.position, {
     x: (open.position.x + close.position.x) / 2, y: (open.position.y + close.position.y) / 2,
     z: (open.position.z + close.position.z) / 2,
@@ -200,13 +200,9 @@ test("keys lead through any placements, hold outside and follow their easing", (
 test("a single composition turns with its up guide", (): void => {
   const lying: ReturnType<typeof preparePlacement> = preparePlacement({ ...from, up: { x: 1, y: 0, z: 0 } }, inputs, gate, 10, [10, 14]);
   assert.ok(lying.success);
-  const wide: IAutoMoviePerformanceReader.ISample = sample(12, 0);
   // Upright in the picture is world +X, so the region must extend along X.
-  const [subject] = wide.performers;
-  const turned = { ...wide, performers: [{ ...subject!, frames: subject!.frames.map((frame, i) => ({
-    ...frame, world: { ...frame.world, translation: { x: i === 0 ? 2 : 0, y: 0, z: 0 } },
-  })) }] };
-  const camera: IAutoMovieResolvedCamera | null = lying.value(turned, NO_PARENT, placeCamera);
+  const camera: IAutoMovieResolvedCamera | null =
+    lying.value(sample(12, 0, { x: 2, y: 0, z: 0 }), NO_PARENT, placeCamera);
   assert.ok(camera);
   assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, 1e-12));
   assert.ok(vclose(camera.position, { x: 1, y: 0, z: 4 }, 1e-12));

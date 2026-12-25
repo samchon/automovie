@@ -51,4 +51,17 @@ export interface IAutoMovieStagedSamplePresent {
    * here starts from the rest shape and the holds of the rig.
    */
   readonly memory?: readonly (Float64Array | null)[];
+
+  /**
+   * Numbers of the links that have come off for good. Such a link stands in the world by its
+   * own numbers in `frames`, and the coordinates of its joint keep their last `values`.
+   * Absent, none has.
+   */
+  readonly parted?: readonly number[];
+
+  /**
+   * Numbers of the couplings of the rig that close a loop of joints and have let go for good.
+   * Absent, none has.
+   */
+  readonly opened?: readonly number[];
 }

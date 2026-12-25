@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import type { AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
+import { PRACTICE_BATON_COLORS } from "../../internal/stage-prop-geometry/PRACTICE_BATON_COLORS";
 
 /** A straight practice baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -38,13 +41,23 @@ export namespace AutoMovieArchetypePracticeBaton {
    *
    * - `diameter`: the shaft's.
    * - `hold`: from the butt up to the middle of the hand.
-   * - `gripLength`: the run that the hand takes.
    * - `sweet`: from the tip down to where a blow lands.
    */
-  export type Shape = "diameter" | "hold" | "gripLength" | "sweet";
+  export type Shape = "diameter" | "hold" | "sweet";
 
-  /** The dimensions: a {@link Shape}, `length`, metres, and `mass`, kilograms. */
-  export type Dimension = Shape | "length" | "mass";
+  /**
+   * The size that follows the others unless the author states it, metres:
+   *
+   * - `gripLength`: the run about `hold` that the hand may take; as far down as
+   *   the butt and as far up, or up to where the blow lands where that is nearer.
+   */
+  export type Followed = "gripLength";
+
+  /**
+   * The dimensions: a {@link Shape}, a {@link Followed}, `length`, metres, and
+   * `mass`, kilograms.
+   */
+  export type Dimension = Shape | Followed | "length" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -61,10 +74,10 @@ export namespace AutoMovieArchetypePracticeBaton {
    *   baton's `diameter`, `gripLength` long and framed on the axis `hold` up with
    *   `+X` along the baton and `+Y` toward `-Z`, the side the hand closes from;
    *   any turn about it is the same grasp.
-   * - `strike`: the striking place on the `+Z` surface `sweet` below the tip, its
+   * - `face`: the striking place on the `+Z` surface `sweet` below the tip, its
    *   `+Y` out along `+Z`, where a blow lands.
    */
-  export type Affordance = "grip" | "strike";
+  export type Affordance = "grip" | "face";
 
   /**
    * The recorded practice batons, each fixing its length:
@@ -72,11 +85,11 @@ export namespace AutoMovieArchetypePracticeBaton {
    * - `mp24`: a 24 in baton.
    * - `mp26`: a 26 in baton.
    */
-  export type Model = "mp24" | "mp26";
+  export type Model = keyof typeof CLUB_BUILD_MODELS.baton;
 
   /** The baton's sizes and identity. */
-  export interface IParams extends Partial<Record<Shape, number>> {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Partial<Record<Shape | Followed, number>> {
+    location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /** Of a `specimen`, metres; a recorded baton has its own. */
@@ -90,5 +103,22 @@ export namespace AutoMovieArchetypePracticeBaton {
 
     /** The model's id, unique in a scene; `club` when absent. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a colour of its own. */
+  export type Colored = "shaft";
+
+  /** The authored colours of a practice baton whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = PRACTICE_BATON_COLORS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(CLUB_BUILD_MODELS.baton),
+  } as const;
 }

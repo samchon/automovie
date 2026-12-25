@@ -1,12 +1,15 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
-import { cubicCrossings } from "../motion-measuring/cubicCrossings";
+import { cubicLevels } from "../least-work/cubicLevels";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { missingBody } from "../motion-measuring/missingBody";
 import { sourceCubics } from "../motion-measuring/sourceCubics";
@@ -31,16 +34,29 @@ export function sourceFollower(
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
-  const leading = (second: number): readonly Float64Array[] => leaders.map((leader) => coordinateCubic(motion, body, leader, second));
+  const leading = (second: number): readonly Float64Array[] => leaders.map(
+    (leader) => coordinateCubic(motion, body, leader, second),
+  );
   const inside: readonly number[] = [...coordinateKnots(motion, body, [follower, ...leaders], interval), ...existenceEdges(body)]
     .filter((cut) => cut > interval.start && cut < interval.end);
-  const knots: readonly number[] = sortSeconds([interval.start, ...inside, interval.end]);
+  const knots: readonly number[] = sortSeconds([
+    interval.start,
+    ...inside,
+    interval.end,
+  ]);
   const crossings: readonly number[] = knots.slice(1).flatMap((to, index) => {
     const from: number = knots[index]!;
     const cubics: readonly Float64Array[] = leading(from);
     return borders.flatMap(({ weights, value }) => {
-      const mixed: Float64Array = Float64Array.from([0, 1, 2, 3], (power) => cubics.reduce((sum, one, leader) => sum + weights[leader]! * one[power]!, 0));
-      return cubicCrossings(mixed, to - from, value).map((seconds) => from + seconds);
+      const mixed: Float64Array = Float64Array.from([0, 1, 2, 3], (power) =>
+        cubics.reduce(
+          (sum, one, leader) => sum + weights[leader]! * one[power]!,
+          0,
+        ),
+      );
+      return cubicLevels(mixed, to - from, value).map(
+        (seconds) => from + seconds,
+      );
     });
   });
   const cuts: readonly number[] = sortSeconds([...knots, ...crossings]);
@@ -54,7 +70,11 @@ export function sourceFollower(
       // One plane holds up to the next cut, and in the middle no border leaves two to choose from.
       const { base, slopes } = plane(cubics.map((one) => AutoMovieGeometryCubicPieceOperations.cubicValue(one, 0, (next - second) / 2)));
       return coordinateCubic(motion, body, follower, second).map(
-        (value, power) => value - (power === 0 ? base : 0) - slopes.reduce((sum, slope, leader) => sum + slope * cubics[leader]![power]!, 0),
+        (value, power) => value - (power === 0 ? base : 0) - slopes.reduce((
+          sum,
+          slope,
+          leader,
+        ) => sum + slope * cubics[leader]![power]!, 0),
       );
     },
     (second) => {
@@ -62,7 +82,11 @@ export function sourceFollower(
       if (absent) return absent;
       const values: readonly number[] = leaders.map((leader) => coordinateValue(motion, body, leader, second, "left"));
       const { base, slopes } = plane(values);
-      return coordinateValue(motion, body, follower, second, "left") - slopes.reduce((sum, slope, leader) => sum + slope * values[leader]!, base);
+      return coordinateValue(motion, body, follower, second, "left") - slopes.reduce((
+        sum,
+        slope,
+        leader,
+      ) => sum + slope * values[leader]!, base);
     },
   );
 }

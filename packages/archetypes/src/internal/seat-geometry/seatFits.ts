@@ -1,6 +1,7 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { seatLift } from "./seatLift";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Constraint = IAutoMovieModelConstraint<Dimension>;
@@ -9,6 +10,10 @@ const fits = (
   reason: string,
   terms: Readonly<Partial<Record<Dimension, number>>>,
 ): Constraint => ({ terms, minimum: 0, reason });
+
+/** A steel tube has a bore. */
+const tubed = (part: "column" | "spoke" | "post" | "footrest"): Constraint =>
+  fits(`The ${part} is a tube.`, { [part]: 1, tube: -2 });
 
 /** Four legs under a slab, `across` its places. */
 const legged = (across: number, round: boolean): Constraint[] => [
@@ -27,68 +32,17 @@ const legged = (across: number, round: boolean): Constraint[] => [
       ]),
 ];
 
-const SOFT: readonly Constraint[] = [
-  fits("The arms end before the seat's front edge.", {
-    seatDepth: 1,
-    armLength: -1,
-  }),
-  fits("A sitter fits in the corner between arm and back.", {
-    cornerSide: 1,
-    cornerGap: -1,
-  }),
-];
-
-/**
- * How the parts of one kind of seat fit in each other.
- *
- * @param kind The kind of seat.
- * @param places How many sit side by side.
- * @param raised Whether a sofa stands on feet.
- */
-export function seatFits(
-  kind: AutoMovieArchetypeSeat.Kind,
+/** What holds a slab up, over the floor. */
+const based = (
+  base: AutoMovieArchetypeSeat.IForm["base"],
   places: number,
+  round: boolean,
   raised: boolean,
-): readonly Constraint[] {
-  switch (kind) {
-    case "dining":
-      return legged(places, false);
-    case "stool":
-      return legged(places, true);
-    case "barStool":
-      return [
-        ...legged(places, true),
-        fits("The footrest hangs over the floor.", {
-          seatHeight: 1,
-          footrestDrop: -1,
-          footrest: -0.5,
-        }),
-        fits("The footrest hangs under the seat.", {
-          footrestDrop: 1,
-          slab: -1,
-          footrest: -0.5,
-        }),
-        fits("The footrest is a tube.", { footrest: 1, tube: -2 }),
-      ];
-    case "bench":
-    case "backlessBench":
-      return [
-        ...legged(places, false),
-        fits("The front and the rear grips of a side lie apart.", {
-          seatDepth: 1,
-          gripOffset: -2,
-        }),
-      ];
-    case "armchair":
-      return [
-        ...legged(places, false),
-        ...SOFT,
-        fits("The left and the right grips lie apart.", {
-          seatWidth: places,
-          gripOffset: -2,
-        }),
-      ];
-    case "office":
+): readonly Constraint[] => {
+  switch (base) {
+    case "legs":
+      return legged(places, round);
+    case "column":
       return [
         fits("The column stands between the base and the seat.", {
           seatHeight: 1,
@@ -99,43 +53,101 @@ export function seatFits(
           hub: 1,
           caster: -1,
         }),
-        fits("The arms stand over the seat.", { armHeight: 1, panel: -1 }),
-        fits("The arms end before the seat's front edge.", {
-          seatDepth: 1,
-          armLength: -1,
-        }),
-        ...(["column", "spoke", "post"] as const).map((round) =>
-          fits(`The ${round} is a tube.`, { [round]: 1, tube: -2 }),
-        ),
+        tubed("column"),
+        tubed("spoke"),
       ];
-    case "sofa":
-      return [
-        ...SOFT,
-        ...(raised
-          ? [
-              fits("The back of a hand goes under the lifted edge.", {
-                footHeight: 1,
-                handRoom: -1,
-              }),
-              fits("The left and the right grips lie apart.", {
-                seatWidth: places,
-                gripOffset: -2,
-              }),
-              fits("The plinth is hollow between the feet and the seat.", {
-                seatHeight: 1,
-                footHeight: -1,
-                lip: -1,
-                slab: -1,
-                panel: -2,
-              }),
-            ]
-          : [
-              fits("The plinth is hollow under the seat.", {
-                seatHeight: 1,
-                slab: -1,
-                panel: -2,
-              }),
-            ]),
-      ];
+    case "plinth":
+      return raised
+        ? [
+            fits("The back of a hand goes under the lifted edge.", {
+              footHeight: 1,
+              handRoom: -1,
+            }),
+            fits("The plinth is hollow between the feet and the seat.", {
+              seatHeight: 1,
+              footHeight: -1,
+              lip: -1,
+              slab: -1,
+              panel: -2,
+            }),
+          ]
+        : [
+            fits("The plinth is hollow under the seat.", {
+              seatHeight: 1,
+              slab: -1,
+              panel: -2,
+            }),
+          ];
   }
+};
+
+/**
+ * How the parts of one seat fit in each other.
+ *
+ * @param form The parts the seat has.
+ * @param places How many sit side by side.
+ * @param raised Whether a plinth stands on feet.
+ */
+export function seatFits(
+  form: AutoMovieArchetypeSeat.IForm,
+  places: number,
+  raised: boolean,
+): readonly Constraint[] {
+  const round = form.pan === "round";
+  const lift = seatLift(form, raised);
+  return [
+    ...based(form.base, places, round, raised),
+    ...(form.arms === "none"
+      ? []
+      : [
+          fits("The arms end before the seat's front edge.", {
+            [round ? "seatWidth" : "seatDepth"]: 1,
+            armLength: -1,
+          }),
+        ]),
+    ...(form.arms === "posts"
+      ? [
+          fits("The arms stand over the seat.", { armHeight: 1, panel: -1 }),
+          tubed("post"),
+        ]
+      : []),
+    ...(form.arms === "panels" && form.back !== "none"
+      ? [
+          fits("A sitter fits in the corner between arm and back.", {
+            cornerSide: 1,
+            cornerGap: -1,
+          }),
+        ]
+      : []),
+    ...(form.footrest
+      ? [
+        fits("The footrest hangs over the floor.", {
+          seatHeight: 1,
+          footrestDrop: -1,
+          footrest: -0.5,
+        }),
+        fits("The footrest hangs under the seat.", {
+          footrestDrop: 1,
+          slab: -1,
+          footrest: -0.5,
+        }),
+        tubed("footrest"),
+      ]
+      : []),
+    ...(lift === "sides"
+      ? [
+          fits("The front and the rear grips of a side lie apart.", {
+            [round ? "seatWidth" : "seatDepth"]: 1,
+            gripOffset: -2,
+          }),
+        ]
+      : lift === undefined
+        ? []
+        : [
+            fits("The left and the right grips lie apart.", {
+              seatWidth: places,
+              gripOffset: -2,
+            }),
+          ]),
+  ];
 }

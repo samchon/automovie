@@ -25,8 +25,15 @@ export function pushLoudnessSamples(
     if (history) {
       const size: number = Math.abs(x);
       if (size > state.peak) state.peak = size;
-      quiet[channel] = size * TRUE_PEAK_L1_BOUND > state.peak ? 0 : quiet[channel]! + 1;
-      const between: number = advanceTruePeakRing(history, cursor, channel, x, quiet[channel]! < TRUE_PEAK_TAP_COUNT);
+      quiet[channel] =
+        size * TRUE_PEAK_L1_BOUND > state.peak ? 0 : quiet[channel]! + 1;
+      const between: number = advanceTruePeakRing(
+        history,
+        cursor,
+        channel,
+        x,
+        quiet[channel]! < TRUE_PEAK_TAP_COUNT,
+      );
       if (between > state.peak) state.peak = between;
     }
     if (channel + 1 < channels) {
@@ -37,7 +44,10 @@ export function pushLoudnessSamples(
     ++state.frames;
     ++state.subBlockFrames;
     // A rate that ten does not divide keeps its block ends on the clock.
-    if (state.frames === Math.round((subBlocks.length + 1) * state.sampleRate / 10)) {
+    if (
+      state.frames ===
+      Math.round((subBlocks.length + 1) * state.sampleRate / 10)
+    ) {
       subBlocks.push(state.subBlockEnergy / state.subBlockFrames);
       state.subBlockEnergy = 0;
       state.subBlockFrames = 0;

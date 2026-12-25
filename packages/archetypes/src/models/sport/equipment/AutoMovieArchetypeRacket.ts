@@ -3,18 +3,17 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
-import { RACKET_HEAD_COLORS } from "../../../internal/racquet-geometry/RACKET_HEAD_COLORS";
-import { RACKET_NAMES } from "../../../internal/racquet-geometry/RACKET_NAMES";
-import { RACKET_PADEL_RIM_SEGMENTS } from "../../../internal/racquet-geometry/RACKET_PADEL_RIM_SEGMENTS";
+import { RACKET_MODELS } from "../../../internal/racquet-geometry/RACKET_MODELS";
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Canonical producer and authoring contract for Racket. */
+/** Declares a racket or a table tennis bat. */
 export namespace AutoMovieArchetypeRacket {
   /**
    * The kinds of racket, by sport: `tennis`, `badminton`, `squash`,
@@ -26,6 +25,12 @@ export namespace AutoMovieArchetypeRacket {
     | "squash"
     | "tableTennis"
     | "padel";
+
+  /**
+   * How a head is built: strings across a frame (`strung`), a wooden `blade` between
+   * two rubbers, or a pierced `core`.
+   */
+  export type Build = "strung" | "blade" | "core";
 
   /**
    * How a head joins its handle: two arms with an opening between them, or one
@@ -50,7 +55,8 @@ export namespace AutoMovieArchetypeRacket {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: from the butt to the head's top.
+   * - `length`: from the butt to the head's top; a bat's is its head and its handle
+   *   when absent.
    * - `headWidth`, `headLength`: the head across and along. The compiler finds a
    *   published tennis racket's from its `headArea`, so state them for a specimen
    *   and for the other kinds.
@@ -63,7 +69,7 @@ export namespace AutoMovieArchetypeRacket {
    * - `rimWidth`: the frame between its outline and the strings, or the arms of
    *   a split throat.
    * - `neckRadius`: half of a split throat's foot across, or a shaft's radius;
-   *   half the thickness where not given, except in tennis, which needs it.
+   *   half the thickness of a shaft where not given, and required of a split throat.
    * - `shoulderAngle`: degrees from the handle's direction to where the head's
    *   oval leaves for the foot of a split throat or of a bat's blade.
    * - `stringGauge`: a string's thickness.
@@ -92,15 +98,26 @@ export namespace AutoMovieArchetypeRacket {
   export type Dimension = AuthoredDimension | "ruleWidth" | "ruleLength";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the sport or the build, and any free dimension the author states.
+   *
+   * A racket without a `kind` is its author's own, such as a paddle or a historic
+   * racket. No rule bounds it, and each size without a reference is then required.
    */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "handle" | "throat" | "frame" | "strings" | "blade" | "frontRubber" | "backRubber" | "core",
+      string
+    >>>;
     thickness: number;
     handleLength: number;
-    /** Which racket. */
-    kind: Kind;
+    /** The sport it is made for; none when absent. */
+    kind?: Kind;
+
+    /** How the head is built; as its sport has it when absent, and `strung` without one. */
+    build?: Build;
 
     /**
      * Whether the sizes a maker publishes are drawn, as when absent, or the
@@ -110,18 +127,18 @@ export namespace AutoMovieArchetypeRacket {
     model?: "published" | "specimen";
 
     /**
-     * How the head joins the handle: `split` in tennis and `shaft` in the other
-     * kinds when absent. A table tennis bat has no throat.
+     * How the head joins the handle: `split` in tennis and `shaft` in any other
+     * racket when absent. A blade has no throat.
      */
     throat?: Throat;
 
-    /** Strings along the head; 16 in tennis, 22 in badminton and 14 in squash when absent. */
+    /** Strings along the head; 22 in badminton, 14 in squash and 16 elsewhere when absent. */
     mains?: number;
 
-    /** Strings across the head; 19 in tennis, 21 in badminton and 18 in squash when absent. */
+    /** Strings across the head; 21 in badminton, 18 in squash and 19 elsewhere when absent. */
     crosses?: number;
 
-    /** Holes from the middle of a padel racket's face to its outermost one, three when absent. */
+    /** Holes from the middle of a pierced core to its outermost one, three when absent. */
     holeRings?: number;
 
     /** The model's id, unique in a scene; `racket` when absent. */
@@ -145,7 +162,7 @@ export namespace AutoMovieArchetypeRacket {
    * carries through the ball with `face` leading. A split throat can also carry
    * a left support hand on the solid arm beside the opening.
    *
-   * @param params The kind and any dimension the author fixes.
+   * @param params The sport or the build, and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -156,36 +173,34 @@ export namespace AutoMovieArchetypeRacket {
     return createRacketArchetype(params, seed);
   }
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    tennis: true,
-    badminton: true,
-    squash: true,
-    tableTennis: true,
-    padel: true,
-  });
-
-  /** The readable name of each kind. */
-  export const NAMES: Readonly<Record<Kind, string>> = RACKET_NAMES;
-
-  /** Facets around a padel racket's head outline. */
-  export const PADEL_RIM_SEGMENTS: number = RACKET_PADEL_RIM_SEGMENTS;
-
-  /** Flat head colour by kind in sRGB. */
-  export const HEAD_COLORS: Readonly<Record<Kind, string>> = RACKET_HEAD_COLORS;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = RACKET_UNITS;
 
-  /** The band of each dimension a maker publishes, by kind. */
+  /** The figures of the one product read of each kind. */
+  export const MODELS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = RACKET_MODELS;
+
+  /** The range of each dimension that a maker or a rule gives one, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = RACKET_BANDS;
 
   /** What a racket measures where neither its author nor a maker says, by kind. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = RACKET_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      tennis: true,
+      badminton: true,
+      squash: true,
+      tableTennis: true,
+      padel: true,
+    }),
+  } as const;
 }

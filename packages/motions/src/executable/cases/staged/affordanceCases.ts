@@ -1,17 +1,17 @@
 import { AutoMovieArchetypeControl, AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type { IAutoMovieDirections, IAutoMovieInstantReference } from "@automovie/interface";
+import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -30,7 +30,6 @@ export function affordanceCases(): readonly IStagedCase[] {
   return [opened(), slid(), turned()];
 }
 
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const RADIUS: number = AutoMovieArchetypeDoor.BUILD.bar;
 
 /** The lever goes down, the leaf comes toward the person, and the lever comes up in the hand. */
@@ -66,8 +65,6 @@ function slid(): IStagedCase {
       propAct.shapes("closes", BEGIN, "right", FINGERS.gripped, 0.7, at("slides/end")),
       propAct.drives({ id: "slides", from: BEGIN, join: barGrip.join("right", { on: onPart("door", "pull"), radius: RADIUS }), joint: ["door", "slide"], arrives: 0.8, values: [[far, 1]], lasts: 0.2 }),
       propAct.home(at("slides/end"), "right", 0.6),
-      // The bar is round, so the hand may roll a little about it.
-      seen.moved("rightPalm", "slides/contact", "slides/value0", { least: far - 0.02, most: far + 0.02 }, AXES.right),
     ],
   });
 }

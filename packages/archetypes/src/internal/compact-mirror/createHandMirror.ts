@@ -7,22 +7,18 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { COMPACT_MIRROR_COLORS } from "./COMPACT_MIRROR_COLORS";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "./HAND_MIRROR_BUILD";
-
-type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
-type Affordance = AutoMovieArchetypeCompactMirror.Affordance;
 
 /** A framed vanity mirror lying on its back, its handle toward `+Z`. */
 export function createHandMirror(
   params: AutoMovieArchetypeCompactMirror.IHandMirrorParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build, ...fixed } = params;
-  const { bevel: edge, back, frameColor, glassColor } = {
-    ...HAND_MIRROR_BUILD,
-    ...build,
-  };
+  const { kind: _kind, location, id, build, colors: chosen, ...fixed } = params;
+  const { bevel: edge, back, glass: pane } = { ...HAND_MIRROR_BUILD, ...build };
+  const colors = { ...COMPACT_MIRROR_COLORS.handMirror, ...chosen };
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
   const thickness = quantity<Dimension>("thickness");
   const frameWidth = quantity<Dimension>("frameWidth");
@@ -74,9 +70,9 @@ export function createHandMirror(
           reason: "The frame is wide beside its bevelled edge.",
         },
         {
-          terms: { handleLength: 1 },
-          minimum: 0.1,
-          reason: "A whole hand holds the handle.",
+          terms: { handleLength: 1, handleThickness: -0.5 },
+          minimum: 0,
+          reason: "The handle is longer than its round end.",
         },
       ],
     },
@@ -92,7 +88,7 @@ export function createHandMirror(
             { y: thickness, outer: bevelled, inner },
           ],
         },
-        color: frameColor,
+        color: colors.frame,
         surface: "wood",
       },
       {
@@ -102,7 +98,7 @@ export function createHandMirror(
           radius: inner,
           height: scaled(back, thickness),
         },
-        color: frameColor,
+        color: colors.frame,
         surface: "wood",
       },
       {
@@ -110,9 +106,9 @@ export function createHandMirror(
         shape: {
           type: "cylinder",
           radius: inner,
-          height: scaled(0.05, thickness),
+          height: scaled(pane, thickness),
         },
-        color: glassColor,
+        color: colors.glass,
         roughness: 0,
         surface: "glass",
         drawn: true,
@@ -139,10 +135,12 @@ export function createHandMirror(
           },
           end: axis,
         },
-        color: frameColor,
+        color: colors.frame,
         surface: "wood",
       },
     ],
+    // The handle starts in the middle of the frame.
+    fits: [{ parts: ["frame", "handle"], depth: scaled(0.5, frameWidth) }],
     connections: [
       { parent: { part: null }, child: { part: "frame", align: { y: "min" } } },
       { parent: { part: null }, child: { part: "back", align: { y: "min" } } },
@@ -154,7 +152,6 @@ export function createHandMirror(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -164,14 +161,11 @@ export function createHandMirror(
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: handleThickness,
         length: handleLength,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: "glass", align: { y: "max" } },
         width: glass,
         depth: glass,
@@ -185,3 +179,6 @@ export function createHandMirror(
     },
   };
 }
+type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
+
+type Affordance = AutoMovieArchetypeCompactMirror.Affordance;

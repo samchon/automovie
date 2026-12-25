@@ -9,42 +9,47 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
+import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
+import { WHEELCHAIR_COLORS } from "./WHEELCHAIR_COLORS";
+import { WHEELCHAIR_RIMS } from "./WHEELCHAIR_RIMS";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
-import { WHEELCHAIR_VEHICLE } from "./WHEELCHAIR_VEHICLE";
 import { declareArmMounts } from "./declareArmMounts";
 import { declareWheelLocks } from "./declareWheelLocks";
 import { declareWheelchairFrame } from "./declareWheelchairFrame";
 import { declareWheelchairWheels } from "./declareWheelchairWheels";
 import { drawWheelchair } from "./drawWheelchair";
 import { measureWheelchair } from "./measureWheelchair";
+import { paintSlots } from "./paintSlots";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Affordance = AutoMovieArchetypeWheelchair.Affordance;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 const CLOTH = {
-  color: "#2f3a48",
+  color: "cloth",
   density: MATERIAL_DENSITIES.foamRubber,
 } as const;
 
 /**
- * A chair on two spoked rear wheels and two casters that turn to follow it, with
- * handrims when self-propelled.
+ * A chair on two spoked rear wheels and two casters that turn to follow it, with the
+ * handrims, locks and loose armrests that its author gives it.
  *
- * @todo The running gear rolls the two rear wheels. The compiler has none whose
- *   casters turn and roll to follow the way it goes, nor a lock that holds a wheel:
- *   the casters' four joints and the locked wheels are left to a performance.
+ * Along the way of the chair every wheel rolls on its radius and each caster turns
+ * its wheel behind the pin. A lock whose shoe bears on its tyre holds that wheel
+ * where it stands.
  */
 export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const rims: boolean = params.kind === "selfPropelled";
+  const rims: boolean = params.handrims ?? WHEELCHAIR_RIMS[params.kind];
   const mounted: boolean = params.removableArmrests === true;
   const at = measureWheelchair(rims);
   const seatWidth = quantity<Dimension>("seatWidth");
@@ -85,7 +90,7 @@ export function createWheelchairArchetype(
           },
         },
         by: { x: inner, z: "max" },
-        color: "#22262b",
+        color: "plastic",
         density: MATERIAL_DENSITIES.polypropylene,
       }),
     ),
@@ -104,15 +109,19 @@ export function createWheelchairArchetype(
       swivel,
       roll,
       finish: {
-        tread: { color: "#22262b", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
-        fork: { color: "#55595f", density: MATERIAL_DENSITIES.aluminium },
+        tread: {
+          color: "rubber",
+          density: MATERIAL_DENSITIES.rubber,
+          surface: "rubber",
+        },
+        fork: { color: "frame", density: MATERIAL_DENSITIES.aluminium },
       },
     })),
   );
   const wheels = declareWheelchairWheels(
     at,
     rims,
-    params.wheelSpokes ?? 24,
+    { wheel: params.wheelSpokes ?? 24, rim: params.rimStays ?? 6 },
     params.wheelLocks === true,
   );
   const fittings: readonly IWheelchairFittings[] = [
@@ -124,9 +133,8 @@ export function createWheelchairArchetype(
     location: params.location,
     id: params.id ?? "wheelchair",
     name: rims ? "wheelchair" : "transport wheelchair",
-    draw: drawWheelchair(params, seed),
-    runningGear: WHEELCHAIR_VEHICLE,
-    parts: [
+    draw: drawWheelchair(params, rims, seed),
+    parts: paintSlots([
       ...parts,
       {
         id: "seat",
@@ -145,8 +153,35 @@ export function createWheelchairArchetype(
       ...wheels.parts,
       ...casters.parts,
       ...fittings.flatMap((fitting) => fitting.parts),
-    ],
+    ], { ...WHEELCHAIR_COLORS, ...params.colors }),
     repeats: wheels.repeats,
+    fits: [
+      ...wheels.fits,
+      ...casters.fits,
+      ...fittings.flatMap((fitting) => fitting.fits),
+      {
+        // The tubes meet in their axes and run through the edges of the seat and the back.
+        parts: [
+          "seat", "back",
+          ...WHEELCHAIR_SIDES.flatMap(({ side }) => [
+            `post-${side}-rear`, `post-${side}-front`, `frame-${side}`, `handle-${side}`, `axle-${side}`,
+            `rail-${side}-upper`, `rail-${side}-lower`, `brace-${side}`, `hanger-${side}`, `footplate-${side}`,
+            ...(mounted ? [] : WHEELCHAIR_ARM_STATIONS.map(({ name }) => `arm-post-${side}-${name}`)),
+          ]),
+        ],
+        depth: {
+          operator: "max",
+          left: scaled(0.5, quantity<Dimension>("frameTube")),
+          right: scaled(0.5, gripDiameter),
+        },
+      },
+      ...(mounted
+        ? []
+        : WHEELCHAIR_SIDES.map(({ side }) => ({
+            parts: [`arm-${side}`, ...WHEELCHAIR_ARM_STATIONS.map(({ name }) => `arm-post-${side}-${name}`)],
+            depth: scaled(0.5, armThickness),
+          }))),
+    ],
     connections: [
       ...connections,
       ...wheels.connections,
@@ -181,7 +216,8 @@ export function createWheelchairArchetype(
             : []),
           {
             id: `${side}Footplate`,
-            kind: "pedal",
+            kind: "slider",
+            axis: PRESSED,
             at: { part: `footplate-${side}`, align: { y: "max" } },
             carries: [],
             width: at.halfSeat,
@@ -191,20 +227,16 @@ export function createWheelchairArchetype(
       ),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: null, offset: { y: seatHeight, z: seatDepth } },
         materialPart: "seat",
         depth: seatDepth,
         width: seatWidth,
-        back: backHeight,
-        footrests: { left: "leftFootplate", right: "rightFootplate" },
-      },
+      }),
       ...WHEELCHAIR_SIDES.map(({ side }) => ({
         // Along the grip, which runs fore and aft.
         id: `${side}Handle` as const,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `handle-${side}`,
@@ -212,13 +244,11 @@ export function createWheelchairArchetype(
           axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: gripDiameter,
         length: quantity<Dimension>("gripLength"),
       })),
       ...WHEELCHAIR_SIDES.map(({ side }) => ({
         id: `${side}Arm` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: `arm-${side}`,
@@ -226,12 +256,33 @@ export function createWheelchairArchetype(
           offset: { y: scaled(0.5, armThickness) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: { part: `arm-${side}` },
         length: seatDepth,
       })),
       ...fittings.flatMap((fitting) => fitting.sites),
     ]),
+    ...(params.wheelLocks === true
+      ? {
+          rig: {
+            couplings: WHEELCHAIR_SIDES.map(({ side }) => ({
+              type: "latch" as const,
+              id: `${side}WheelBrake`,
+              locked: { of: `${side}Spin` },
+              by: { of: `${side}WheelLock` },
+              free: {
+                least: 0,
+                // The chord of the shoe's way as an angle, which the shoe passes
+                // before it lies on the tyre.
+                most: scaled(180 / Math.PI, {
+                  operator: "/",
+                  left: quantity<Dimension>("lockThrow"),
+                  right: quantity<Dimension>("lockReach"),
+                }),
+              },
+            })),
+          },
+        }
+      : {}),
     relations: WHEELCHAIR_SIDES.flatMap(
       ({ side }): Bind<IAutoMovieModelRelation<Affordance>>[] => [
         {

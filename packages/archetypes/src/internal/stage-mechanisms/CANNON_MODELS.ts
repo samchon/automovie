@@ -6,14 +6,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
  * Coehorn, each mass the mortar's with its bed's (the 1861 Ordnance Manual,
  * pp. 21 and 77). The guns have none.
  */
-export const CANNON_MODELS: Readonly<{
-  [K in AutoMovieArchetypeCannon.Kind]?: Readonly<
-    Record<
-      AutoMovieArchetypeCannon.IKindModels[K],
-      Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, number>>>
-    >
-  >;
-}> = {
+export const CANNON_MODELS = {
   mortar: {
     siege10: {
       bore: 10 * AutoMovieArchetypeUnits.INCH,
@@ -30,4 +23,18 @@ export const CANNON_MODELS: Readonly<{
       mass: (164 + 132) * AutoMovieArchetypeUnits.POUND,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeCannon.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<
+            Partial<Record<AutoMovieArchetypeCannon.Dimension, number>>
+          >
+        >
+      >
+    >
+  >
+>;

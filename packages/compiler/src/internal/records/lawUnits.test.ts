@@ -67,8 +67,8 @@ function open(links: readonly [number, number]): {
     const place: number = numberAt(context, "places", i);
     return (upper + lower) * (i === CARRIED ? place + carried(context, String(numberAt(context, "seconds", i))) : place);
   });
-  const pose = db.register<number, number, never, "content">({
-    name: "pose", keying: "content",
+  const pose = db.register<number, number, never>({
+    name: "pose",
     execute(_context, { input }) {
       runs.push("pose");
       return { success: true, value: Math.acos((input ** 2 - upper ** 2 - lower ** 2) / (2 * upper * lower)) };
@@ -77,7 +77,7 @@ function open(links: readonly [number, number]): {
   const ways: ReturnType<typeof query<readonly number[]>> = query(db, "ways", (context) => {
     runs.push("ways");
     return START.places.flatMap((_, i) => [
-      pose(context, { type: "content", input: gathered(context, String(i)) }).value!,
+      pose(context, { input: gathered(context, String(i)) }).value!,
       ...["seconds", "peaks", "overlaps"].map((list) => numberAt(context, list, i)),
     ]);
   });
@@ -103,7 +103,8 @@ describe("The units of a law of motion on chains of 0.65 m, 1.03 m and 10.1 m", 
     { name: "an overlap", stated: changed("overlaps", 5, 0.1), runs: ["ways"] },
     { name: "the place of one target", stated: changed("places", 5, 0.01), runs: ["pose", "ways"] },
     { name: "the movement of the body after the contact", stated: changed("carrier", 3, 0.02), runs: [] },
-    { name: "the movement of the body before the contact", stated: changed("carrier", 1, 0.02), runs: ["pose", "ways"] },
+    // 0.02 would carry the ninth target to the place of the thirteenth, whose pose is kept.
+    { name: "the movement of the body before the contact", stated: changed("carrier", 1, 0.03), runs: ["pose", "ways"] },
     { name: "the second of the target on the moving body", stated: changed("seconds", CARRIED, 0.25), runs: ["pose", "ways"] },
   ];
   for (const { name, stated, runs } of edits)

@@ -1,6 +1,7 @@
 import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseSwept } from "./ILooseSwept";
+import type { ILooseTies } from "./ILooseTies";
 
 /** Everything that the next step needs. Three numbers for each point unless stated. */
 export interface ILooseState {
@@ -15,9 +16,6 @@ export interface ILooseState {
 
   /** Speeds one step before. */
   past: Float64Array;
-
-  /** Change of the speeds over the last step, metres per second squared. */
-  rates: Float64Array;
 
   /** Metres of each piece without a pull. They change when a cord yields or is shaped anew. */
   lengths: Float64Array;
@@ -58,9 +56,6 @@ export interface ILooseState {
   /** The same one step before. */
   momentaBefore: Float64Array;
 
-  /** Change of the speeds of each rigid body over the last step, six numbers. */
-  gains: Float64Array;
-
   /** Coordinates of the loose joints, radians and metres. */
   turns: Float64Array;
 
@@ -69,6 +64,12 @@ export interface ILooseState {
 
   /** Value at which the friction of each of these coordinates holds. */
   grips: Float64Array;
+
+  /** Where the strength of the drive of each of these is used up: 1 toward smaller values, -1 toward greater ones, 0 on neither side. */
+  sides: Float64Array;
+
+  /** What the ties between the coordinates of each pose do. */
+  ties: readonly ILooseTies[];
 
   /** Attitude of the first end of each hold in the second one that it keeps, or four times 0. */
   bonds: Float64Array;
@@ -85,11 +86,8 @@ export interface ILooseState {
   /** Seconds of the last step, or 0 when nothing before counts any more. */
   step: number;
 
-  /** Steps since a touch began or ended, up to five. -1 behind a step in which a speed jumped. */
-  calm: number;
-
-  /** How often a sixtieth of a second is halved. */
-  level: number;
+  /** Whether a speed jumped in the last step. What brings things together behind it is no lasting load. */
+  jumped: boolean;
 
   /** Metres by which a touch gives way for each newton. */
   give: number;

@@ -5,28 +5,32 @@ import type { IHumanHairTile } from "./IHumanHairTile";
  *
  * Strips of the same length share a shelf, so a texel shows as much hair on
  * every strip. Shelves are filled from the longest strip on. The texel is the
- * finest that fits.
+ * finest that fits. An image that cannot hold a picture of every strip doubles its edge.
  *
- * @reference GroomLab engine/core/include/groomlab/cards.h at 2a830cf3
- *   (Apache-2.0): textures packed by their size in the world. The method alone is
- *   taken.
+ * @reference [GroomLab](https://github.com/thekesslereffect/groomlab): textures packed by
+ *   their size in the world. The method alone is taken
  *
  * @param strips Width and length of each strip, metres.
- * @param size Edge of the image, texels.
+ * @param edge Usual edge of the image, texels.
  * @param gap Empty texels around each picture.
- * @throws {RangeError} When the image cannot hold a picture of every strip.
+ * @returns Edge of the image, texels, and the place of each strip's picture.
  */
 export function packHumanHairTiles(
   strips: readonly { readonly width: number; readonly length: number }[],
-  size: number,
+  edge: number,
   gap: number,
-): IHumanHairTile[] {
+): { size: number; tiles: IHumanHairTile[] } {
+  let size: number = edge;
   const order: readonly number[] = strips.map((_: unknown, i: number): number => i)
     .sort((a: number, b: number): number => strips[b]!.length - strips[a]!.length || a - b);
   let low: number = 0;
   let best: IHumanHairTile[] | null = pack(0);
-  if (best === null) throw new RangeError(`${strips.length} strips of hair do not fit ${size} texels.`);
-  let high: number = size / Math.max(1e-6, ...strips.map(({ width }): number => width));
+  while (best === null) {
+    size *= 2;
+    best = pack(0);
+  }
+  let high: number = size /
+    Math.max(1e-6, ...strips.map(({ width }): number => width));
   for (let step: number = 0; step < 24; ++step) {
     const middle: number = (low + high) / 2;
     const tried: IHumanHairTile[] | null = pack(middle);
@@ -36,7 +40,7 @@ export function packHumanHairTiles(
       best = tried;
     }
   }
-  return best;
+  return { size, tiles: best };
 
   function pack(density: number): IHumanHairTile[] | null {
     const out: IHumanHairTile[] = new Array<IHumanHairTile>(strips.length);
@@ -44,8 +48,14 @@ export function packHumanHairTiles(
     let y: number = 0;
     let shelf: number = 0;
     for (const i of order) {
-      const width: number = Math.max(LEAST, Math.floor(density * strips[i]!.width));
-      const height: number = Math.max(LEAST, Math.floor(density * strips[i]!.length / STRETCH));
+      const width: number = Math.max(
+        LEAST,
+        Math.floor(density * strips[i]!.width),
+      );
+      const height: number = Math.max(
+        LEAST,
+        Math.floor(density * strips[i]!.length / STRETCH),
+      );
       if (width + 2 * gap > size) return null;
       if (x + width + 2 * gap > size) {
         x = 0;

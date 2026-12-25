@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureSource } from "./IMeasureSource";

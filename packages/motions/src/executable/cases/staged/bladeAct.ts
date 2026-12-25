@@ -1,18 +1,20 @@
 import { AutoMovieArchetypeClub, AutoMovieArchetypeSword } from "@automovie/archetypes";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
+import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { AXES } from "./AXES";
 import { ballAct } from "./ballAct";
+import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -21,8 +23,7 @@ import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
 
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const LEVEL = { blade: AHEAD, edge: { x: 0, y: -1, z: 0 } } as const;
+const LEVEL = { blade: AXES.ahead, edge: AXES.down } as const;
 
 /** Swords, knives and clubs in one hand: guards, cuts and thrusts. Places and directions are those of the person who holds the thing, as `bodyWish` counts them. */
 export namespace bladeAct {
@@ -33,17 +34,14 @@ export namespace bladeAct {
   export const REACH = { sword: { cuts: 0.45, ends: 0.84 }, knife: { cuts: 0.15, ends: 0.235 }, club: { cuts: 0.3, ends: 0.4 } } as const;
 
   /** The site of each thing that cuts or strikes. */
-  export const CUTS = { sword: "edge", knife: "edge", club: "strike" } as const;
+  export const CUTS = { sword: "edge", knife: "edge", club: "face" } as const;
 
   /** A thing without a place of its own. The hand places it. */
   export function thing(kind: IKind, id: string = kind): IPlacedModel {
     const location = here();
-    return inHand.placed(placeModel({
-      declaration: kind === "sword" ? AutoMovieArchetypeSword.create({ location, id, kind: "armingSword" }, 1)
+    return inHand.loose(kind === "sword" ? AutoMovieArchetypeSword.create({ location, id, kind: "armingSword" }, 1)
         : kind === "knife" ? AutoMovieArchetypeSword.create({ location, id, kind: "knife", bladeLength: 0.178, bladeWidth: 0.028, hiltLength: 0.12, balance: 0.02, mass: 0.28 }, 1)
-          : AutoMovieArchetypeClub.create({ location, id, kind: "baton", mass: 0.55 }, 1),
-      at: { x: 0, y: 0, z: 0 },
-    }));
+          : AutoMovieArchetypeClub.create({ location, id, kind: "baton", mass: 0.55 }, 1));
   }
 
   /** A hand holds it from the first second to the last one. */
@@ -57,7 +55,7 @@ export namespace bladeAct {
     readonly thing: string;
 
     /** The right hand when absent. */
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
 
     /** The person `a` when absent. */
     readonly person?: string;
@@ -98,7 +96,7 @@ export namespace bladeAct {
   }
 
   /** Take a guard and keep it: `arrival` and `end`. The blade stands as stated from the one to the other. */
-  export function guards({ id = "guard", person = "a", thing: name = "sword", grip, from = at(STAGE_START.id, 0.3), arrives = 0.7, lasts = null, ...stands }: IGuard): readonly IAutoMovieStagingStatement[] {
+  export function guards({ id = "guard", person = "a", thing: name = "sword", grip, from = BEGIN, arrives = 0.7, lasts = null, ...stands }: IGuard): readonly IAutoMovieStagingStatement[] {
     return [
       AutoMovieMotionStriking.guard({
         id, location: here(), from, goes: null, arrives, lasts, sways: [], looks: [], stance: UNSTATED,
@@ -114,7 +112,7 @@ export namespace bladeAct {
 
     /** Its id, where it is not its kind. */
     readonly thing?: string;
-    readonly side?: AutoMovieHumanSide;
+    readonly side?: AutoMovieBodySide;
     readonly reverse?: boolean;
 
     /** The site that meets, and where. */
@@ -144,7 +142,7 @@ export namespace bladeAct {
     const moments = [{ at: turn, from: blow.from }, { at: contact, from: turn }, { at: over, from: contact }] as const;
     return [
       ...fightAct.blows({ ...blow, id, person, end: onPart(name, site), striker: { bodies: [name] }, struck: { bodies: [struck] }, preparation, delivery, returns: returns === null ? [] : [ballAct.hangs(person, side, returns)] }),
-      ...stands.map((stood, index) => bodyWish.wish(`${id} stands ${["back", "at the contact", "through"][index]!}`, grip, bodyWish.spot(person, { x: 0, y: 1, z: 0 }, turned(stood, reverse)), moments[index]!, propAct.nearly(12))),
+      ...stands.map((stood, index) => bodyWish.wish(`${id} stands ${["back", "at the contact", "through"][index]!}`, grip, bodyWish.spot(person, AXES.up, turned(stood, reverse)), moments[index]!, propAct.nearly(12))),
     ];
   }
 
@@ -154,16 +152,16 @@ export namespace bladeAct {
    * @param from Unit direction from which it comes: to the left of the person and up.
    * @param mark Where it meets.
    */
-  export function line(kind: IKind, from: { readonly x: number; readonly y: number }, mark: IAutoMovieVector3, side: AutoMovieHumanSide = "right"): Pick<IBlow, "back" | "along" | "stands" | "chest"> {
+  export function line(kind: IKind, from: { readonly x: number; readonly y: number }, mark: IAutoMovieVector3, side: AutoMovieBodySide = "right"): Pick<IBlow, "back" | "along" | "stands" | "chest"> {
     const { cuts } = REACH[kind];
-    const own: number = side === "left" ? 1 : -1;
+    const own: number = outOf(side);
     const grip: IAutoMovieVector3 = { x: 0.2 * own + 0.12 * from.x, y: 1.28 + 0.3 * from.y, z: 0.3 };
     // The blade is swung back to the side from which it comes, and arrives pointing ahead.
     const source: IAutoMovieVector3 = { x: from.x, y: from.y, z: 0 };
     const toward: IAutoMovieVector3 = { x: -from.x, y: -from.y, z: 0 };
     return {
       back: { x: grip.x + cuts * from.x - mark.x, y: grip.y + cuts * from.y - mark.y, z: grip.z - mark.z }, along: { ...toward, z: 0.25 },
-      stands: [{ blade: source, edge: AHEAD }, { blade: AHEAD, edge: toward }, { blade: { ...toward, z: 1 }, edge: toward }], chest: [30 * from.x, -12 * from.x],
+      stands: [{ blade: source, edge: AXES.ahead }, { blade: AXES.ahead, edge: toward }, { blade: { ...toward, z: 1 }, edge: toward }], chest: [30 * from.x, -12 * from.x],
     };
   }
 

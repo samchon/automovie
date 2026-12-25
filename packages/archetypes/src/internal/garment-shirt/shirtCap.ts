@@ -1,9 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
-
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The cap of a sleeve cut in two along its centre line, `X = 0`, from the
@@ -13,15 +10,17 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * The fitted unknown is the cap's height itself, in metres, so that every point
  * takes constant shares of the girth and the height.
  *
+ * @param cap The block's shares, by which it is drawn.
  * @param girth The figure of the sleeve's finished girth at the upper arm
  *   before the cap is fitted.
  * @param tall The unknown height of the cap.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/brian/src/sleevecap.mjs`:
- *   the steps. It draws both halves as one piece and scales the cap's height by a
- *   `sleeveFactor` until it fits the armhole; the height here is that factor times
- *   the block's share of the girth.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of its body
+ *   block. It draws both halves as one piece and scales the cap's height by a factor until
+ *   it fits the armhole; the height here is that factor times the block's share of the
+ *   girth
  */
 export function shirtCap(
+  cap: Shirt.ICap,
   girth: string,
   tall: string,
   face: "front" | "back",
@@ -32,7 +31,7 @@ export function shirtCap(
     "id" | "from" | "bend" | "along"
   >[];
 } {
-  const { height, width, pitch, quadrants } = BRIAN_BLOCK.cap;
+  const { height, width, pitch, quadrants } = cap;
   const sign: number = face === "front" ? 1 : -1;
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
@@ -166,3 +165,6 @@ export function shirtCap(
           ],
   };
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

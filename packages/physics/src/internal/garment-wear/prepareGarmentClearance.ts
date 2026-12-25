@@ -1,56 +1,60 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieGarmentSupport,
+  IAutoMovieGarmentSolver,
   IAutoMovieGeometryError,
-  IAutoMovieResult,
+  IAutoMovieRigSolidMesh,
 } from "@automovie/interface";
 
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
-import { garmentContact } from "../garment-contact/garmentContact";
-import { prepareStationaryGarmentSkin } from "../garment-contact/prepareStationaryGarmentSkin";
+import { findOverlaps } from "../loose-simulation/findOverlaps";
+import { raiseObstacles } from "./raiseObstacles";
+import { requestGarment } from "./requestGarment";
+
+const { refuseGeometry } = AutoMovieGeometryResultOperations;
 
 /**
  * Prepare the check that a cloth keeps clear of the skin, itself and the garments
  * below it.
  *
- * @param indices Particle triples of the cloth's faces.
- * @returns The findings of one pose, or null for a clear one.
+ * It asks for the touches that the simulation finds where a cloth begins. So the check
+ * and the solver never disagree about what is too near.
  */
-export function prepareGarmentClearance(props: {
-  support: Pick<IAutoMovieGarmentSupport, "wearer" | "fabric" | "clearance">;
-  under: readonly IGarmentObstacle[];
-  indices: readonly number[];
-  /** Cloth particles. */
-  count: number;
-  /** The vertex each particle becomes once its seams are closed. */
-  sewn?: readonly number[];
-}): IAutoMovieResult<
-  (pose: Float64Array) => readonly IAutoMovieGeometryError[] | null,
-  IAutoMovieGeometryError,
-  null
-> {
-  const { support: { wearer, fabric, clearance }, under, indices, count, sewn } = props;
-  const skin = prepareStationaryGarmentSkin(wearer.positions, wearer.indices, count);
-  if (!skin.success) return skin;
+export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"] = (
+  { support: { wearer, fabric, clearance }, under, indices, count },
+) => {
+  const { thickness } = fabric;
+  const solids: readonly IAutoMovieRigSolidMesh[] = raiseObstacles(
+    [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
+    thickness,
+  );
+  const triangles: Uint32Array = Uint32Array.from(indices);
   return {
     success: true,
     value: (pose): readonly IAutoMovieGeometryError[] | null => {
-      const trial = {
-        cloth: { start: pose, end: pose, indices, deviation: 0 },
-        selfClearance: fabric.thickness,
-        clearance,
-        activation: 0,
-        timeTolerance: 1,
-        budget: 1,
-        ...(sewn ? { sewn } : {}),
-      };
-      const result = skin.value.check(trial);
-      if (!result.success) return result.errors;
-      for (const { positions, indices, clearance } of under) {
-        const wearer = { start: positions, end: positions, indices, deviation: 0 };
-        const layer = garmentContact({ ...trial, wearer, clearance }, undefined, false);
-        if (!layer.success) return layer.errors;
-      }
-      return null;
+      const errors: readonly IAutoMovieGeometryError[] = findOverlaps(
+        requestGarment(
+          {
+            type: "sheet",
+            id: fabric.id,
+            rest: pose.slice(0, 3 * count),
+            fixed: [],
+            material: fabric.id,
+            triangles,
+            thickness,
+            density: fabric.density,
+            stretch: null,
+            shear: null,
+            bend: 0,
+          },
+          thickness,
+          solids,
+          [],
+          [],
+          { x: 0, y: 0, z: 0 },
+        ),
+      ).flatMap(({ reason, value, expected, fix }) =>
+        refuseGeometry("measurement", reason, { path: "cloth", value, expected, fix }).errors,
+      );
+      return errors.length > 0 ? errors : null;
     },
   };
-}
+};

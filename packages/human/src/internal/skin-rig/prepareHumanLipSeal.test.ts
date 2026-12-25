@@ -11,7 +11,7 @@ type Sheets = ReturnType<typeof createHumanLipSheets>;
 /** How far each lip's motion runs, metres. Its first three rows are the red. */
 const LIP: { red: number; reach: number } = { red: 0.005, reach: 0.015 };
 
-function sealOf(sheets: Sheets, lining: Uint8Array = new Uint8Array(sheets.coincident.length)): IHumanLipSeal {
+function sealOf(sheets: Sheets, lining: Uint8Array = new Uint8Array(sheets.count)): IHumanLipSeal {
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({ ...sheets, lining, upper: LIP, lower: LIP });
   assert.ok(seal);
   return seal;
@@ -32,8 +32,8 @@ function moved(seal: IHumanLipSeal, posed: readonly number[], motion: "part" | "
 }
 
 /** The same sheets with the lower lip raised between the middle and one corner. */
-function raised({ positions, at }: Sheets, height: number): number[] {
-  const first: number = 3 * at(-1, 0, 0);
+function raised({ positions, lower }: Sheets, height: number): number[] {
+  const first: number = 3 * lower;
   return positions.map((value: number, i: number): number =>
     i >= first && i % 3 === 1 ? value + height * Math.max(0, Math.sin(Math.PI * positions[i + 1]! / 0.025)) : value);
 }
@@ -77,8 +77,8 @@ describe("prepareHumanLipSeal", (): void => {
     assert.equal(last, 0);
     for (const row of [1, 2]) assert.ok(up(sheets.at(-1, row, 10)) > 0.98 * up(sheets.at(-1, 0, 10)), `row ${row}`);
     // The lower sheet lines the mouth, and its fourth row lies on the bone.
-    const lining: Uint8Array = new Uint8Array(sheets.coincident.length);
-    lining.fill(1, sheets.at(-1, 0, 0));
+    const lining: Uint8Array = new Uint8Array(sheets.count);
+    lining.fill(1, sheets.lower);
     for (let column: number = 0; column < sheets.columns; ++column) lining[sheets.at(-1, 3, column)] = 2;
     const held: ReturnType<typeof moved> = moved(sealOf(sheets, lining), sheets.positions, "close");
     assert.equal(held.up(sheets.at(-1, 3, 10)), 0);
@@ -103,7 +103,7 @@ describe("prepareHumanLipSeal", (): void => {
 
   test("brings a lip that is set back forward again, and less so into the corners", (): void => {
     const sheets: Sheets = createHumanLipSheets();
-    const first: number = 3 * sheets.at(-1, 0, 0);
+    const first: number = 3 * sheets.lower;
     const posed: number[] = sheets.positions.map((value: number, i: number): number =>
       i >= first && i % 3 === 0 ? value - 0.003 : value);
     const { skin } = moved(sealOf(sheets), posed, "close");
@@ -123,7 +123,7 @@ describe("prepareHumanLipSeal", (): void => {
       prepareHumanLipSeal({
         ...sheets,
         rimSides: sheets.rimSides.map((side: number): number => Math.max(0, side)),
-        lining: new Uint8Array(sheets.coincident.length),
+        lining: new Uint8Array(sheets.count),
         upper: LIP,
         lower: LIP,
       }),

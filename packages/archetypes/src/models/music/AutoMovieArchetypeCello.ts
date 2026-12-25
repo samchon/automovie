@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createCelloArchetype } from "../../internal/cello/createCelloArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { CELLO_BOW_BUILD } from "../../internal/cello/CELLO_BOW_BUILD";
+import { CELLO_BOW_COLORS } from "../../internal/cello/CELLO_BOW_COLORS";
 import { CELLO_BUILD } from "../../internal/cello/CELLO_BUILD";
+import { CELLO_COLORS } from "../../internal/cello/CELLO_COLORS";
 import { CELLO_UNITS } from "../../internal/cello/CELLO_UNITS";
+import { createCelloArchetype } from "../../internal/cello/createCelloArchetype";
 
 /** Declares the seated cello and its bow. */
 export namespace AutoMovieArchetypeCello {
@@ -34,8 +37,12 @@ export namespace AutoMovieArchetypeCello {
   /**
    * - Cello: `endpin`, the knee contacts `upperBoutLeft` and `upperBoutRight`,
    *   `chestContact`, `neck`, `fingerboard`, `bridge` and `string1` (the highest)
-   *   to `string4`; the pegs `string1Peg` to `string4Peg`, turned either way, and
-   *   `endpinDraw`, the pin pushed up into the body.
+   *   to `string4`; `string1Stop1` onward, where a finger stops each string for
+   *   each semitone above the open one, and `string1Bow` to `string4Bow`, where
+   *   the bow crosses it midway between the bridge and the fingerboard's end,
+   *   both out of the belly with `+X` along the string toward the nut; the pegs `string1Peg` to `string4Peg`, turned either way, and
+   *   `endpinDraw`, the pin pushed up into the body, which its thumb screw
+   *   `endpinScrew` holds until it is turned loose.
    * - Bow: `screwTurn`, the end screw; `grip`, `hair`, `tip`, and the ends of the hair's ribbon, `hairFrog`
    *   and `hairTip`, facing out of the hair with `+X` from frog to tip.
    */
@@ -55,7 +62,10 @@ export namespace AutoMovieArchetypeCello {
     | "string2Peg"
     | "string3Peg"
     | "string4Peg"
+    | `string${1 | 2 | 3 | 4}Stop${number}`
+    | `string${1 | 2 | 3 | 4}Bow`
     | "endpinDraw"
+    | "endpinScrew"
     | "screwTurn"
     | "grip"
     | "hair"
@@ -95,7 +105,7 @@ export namespace AutoMovieArchetypeCello {
 
   /** Source location, optional scene ID and the dimensions of a kind. */
   export interface IShared extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
   }
 
@@ -105,6 +115,9 @@ export namespace AutoMovieArchetypeCello {
 
     /** What the cello is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Parameters of the bow. */
@@ -113,6 +126,9 @@ export namespace AutoMovieArchetypeCello {
 
     /** What the bow is made to, over {@link BOW_BUILD}. */
     build?: Partial<IBowBuild>;
+
+    /** What differs from {@link BOW_COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<BowColored, string>>>;
   }
 
   /**
@@ -120,24 +136,6 @@ export namespace AutoMovieArchetypeCello {
    * violin share.
    */
   export interface IBowedForm {
-    /** Colour of the back, the neck and the pegbox. */
-    backColor: string;
-
-    /** Colour of the ribs and the scroll. */
-    ribColor: string;
-
-    /** Colour of the belly. */
-    bellyColor: string;
-
-    /** Colour of the fingerboard, the nut, the tailpiece and the pegs. */
-    boardColor: string;
-
-    /** Colour of the bridge. */
-    bridgeColor: string;
-
-    /** Colour of the strings. */
-    stringColor: string;
-
     /** Outside and inside of the ribs, of the plates' outline. */
     ribs: readonly [number, number];
 
@@ -212,6 +210,14 @@ export namespace AutoMovieArchetypeCello {
 
     /** Where a peg's head has its middle, in neck widths from the pegbox's. */
     pegHeadAt: number;
+
+    /**
+     * How many semitones above the open string have their place on each string. A
+     * place beyond the fingerboard's end has no board under it.
+     *
+     * @type uint32
+     */
+    stops: number;
   }
 
   /** How a cello is made. */
@@ -248,9 +254,6 @@ export namespace AutoMovieArchetypeCello {
 
     /** How far the pegbox leans back, of its length. */
     pegboxLean: number;
-
-    /** Colour of the endpin. */
-    endpinColor: string;
 
     /** How far the endpin reaches into the body, of the body's length. */
     endpinTuck: number;
@@ -365,9 +368,6 @@ export namespace AutoMovieArchetypeCello {
   export interface IPegs {
     /** Each peg's height over the nut from `string1` on, of the neck's length. */
     along: readonly [number, number, number, number];
-
-    /** How far a peg turns either way, degrees. */
-    turn: number;
   }
 
   /** The endpin. */
@@ -377,6 +377,24 @@ export namespace AutoMovieArchetypeCello {
 
     /** How far it slides into the body, of its length. */
     draw: number;
+
+    /** The thumb screw in the side of the end button that clamps it. */
+    screw: IEndpinScrew;
+  }
+
+  /** The screw that clamps the endpin, its sizes in string spacings. */
+  export interface IEndpinScrew {
+    /** Diameter of its shank and its wing. */
+    thick: number;
+
+    /** How far it stands out of the end button. */
+    reach: number;
+
+    /** Length of the wing across its end, which the fingers turn. */
+    wing: number;
+
+    /** Degrees that loosen it. */
+    turn: number;
   }
 
   /** How a bow is made. */
@@ -395,24 +413,6 @@ export namespace AutoMovieArchetypeCello {
 
     /** Length of the tip's head, in stick diameters. */
     head: number;
-
-    /** Colour of the stick. */
-    stickColor: string;
-
-    /** Colour of the end screw. */
-    screwColor: string;
-
-    /** Colour of the winding. */
-    windingColor: string;
-
-    /** Colour of the hair. */
-    hairColor: string;
-
-    /** Colour of the frog. */
-    frogColor: string;
-
-    /** Colour of the tip's head. */
-    tipColor: string;
 
     /** Radius of the end screw, in stick diameters. */
     screwRadius: number;
@@ -454,25 +454,70 @@ export namespace AutoMovieArchetypeCello {
     wide: number;
   }
 
-  /** The build of a cello whose author states none; all of it is authored. */
+  /** The build of a cello whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = CELLO_BUILD;
 
-  /** The build of a bow whose author states none; all of it is authored. */
+  /** The build of a bow whose author states none; the sizes are estimates. */
   export const BOW_BUILD: Readonly<IBowBuild> = CELLO_BOW_BUILD;
+
+  /**
+   * What of a cello and of a violin has a color of its own:
+   *
+   * - `back`: the back, the neck and the pegbox.
+   * - `rib`: the ribs and the scroll.
+   * - `belly`: the belly.
+   * - `board`: the fingerboard, the nut, the tailpiece and the pegs.
+   * - `bridge`: the bridge.
+   * - `string`: the strings.
+   */
+  export type BowedColored =
+    | "back"
+    | "rib"
+    | "belly"
+    | "board"
+    | "bridge"
+    | "string";
+
+  /** What of a cello has a color of its own: its endpin beside those. */
+  export type Colored = BowedColored | "endpin";
+
+  /**
+   * What of a bow has a color of its own:
+   *
+   * - `stick`: the stick.
+   * - `screw`: the end screw.
+   * - `winding`: the winding.
+   * - `hair`: the hair.
+   * - `frog`: the frog.
+   * - `tip`: the tip's head.
+   */
+  export type BowColored =
+    | "stick"
+    | "screw"
+    | "winding"
+    | "hair"
+    | "frog"
+    | "tip";
+
+  /** The colors of a cello whose author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = CELLO_COLORS;
+
+  /** The colors of a bow whose author states none; all of them are authored. */
+  export const BOW_COLORS: Readonly<Record<BowColored, string>> =
+    CELLO_BOW_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CELLO_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { cello: {}, bow: {} };
 
   /**
-   * One size of each kind, in metres and kilograms. The projection of 81 mm is a
-   * luthier's figure for a full-size cello; every other value is authored, not
-   * measured.
+   * One size of each kind, in metres and kilograms. The projection of 81 mm is
+   * a luthier's figure for a full-size cello; every other value is an estimate.
    *
    * @reference https://cello.org/cnc/tim35.htm
    */
@@ -503,4 +548,12 @@ export namespace AutoMovieArchetypeCello {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      cello: true,
+      bow: true,
+    }),
+  } as const;
 }

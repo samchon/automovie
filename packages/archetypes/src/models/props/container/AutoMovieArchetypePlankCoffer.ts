@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { PLANK_COFFER_BUILD } from "../../../internal/container-geometry/PLANK_COFFER_BUILD";
+import { PLANK_COFFER_COLORS } from "../../../internal/container-geometry/PLANK_COFFER_COLORS";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
-import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /** Constructs a hollow plank coffer with a hinged lid that things rest on. */
 export namespace AutoMovieArchetypePlankCoffer {
@@ -35,10 +37,10 @@ export namespace AutoMovieArchetypePlankCoffer {
   /**
    * - `top`: the upward footprint over the full lid.
    * - `inside`: the bottom board between the walls and the corner posts.
-   * - `lid`: the front edge of the lid, which overhangs the chest.
-   * - `hinge`: the lid's hinge along the rear, which opens as it turns.
+   * - `lidGrip`: the front edge of the lid, which overhangs the chest.
+   * - `lid`: the lid's hinge along the rear, which opens as it turns.
    */
-  export type Affordance = "top" | "inside" | "lid" | "hinge";
+  export type Affordance = "top" | "inside" | "lidGrip" | "lid";
 
   /** How a coffer is made; shares are of its outside sizes. */
   export interface IBuild {
@@ -67,26 +69,31 @@ export namespace AutoMovieArchetypePlankCoffer {
      * meets the chest's back at 126 degrees.
      */
     opening: number;
-
-    /**
-     * Colors the courses take in turn from the ground up, as `#rrggbb`. The
-     * bottom has the first.
-     */
-    plankColors: readonly [string, ...string[]];
-
-    /** Color of the lid and the corner posts. */
-    lidColor: string;
-
-    /** Color of the hinges. */
-    ironColor: string;
   }
 
-  /** The build of a coffer whose author states none; all of it is authored. */
+  /** The colors of a coffer, as `#rrggbb`. */
+  export interface IColors {
+    /** Those the courses take in turn from the ground up. The bottom has the first. */
+    planks: readonly [string, ...string[]];
+
+    /** That of the lid and the corner posts. */
+    lid: string;
+
+    hinges: string;
+  }
+
+  /** The build of a coffer whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PLANK_COFFER_BUILD;
 
+  /** The colors where the author states none. */
+  export const COLORS: Readonly<IColors> = PLANK_COFFER_COLORS;
+
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
+  export interface IParams extends IScenicContainerInputs {
     /** What the coffer is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}. */
+    colors?: Readonly<Partial<IColors>>;
   }
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
 import { pointsAt } from "./pointsAt";
@@ -11,17 +14,22 @@ export function checkFrame(
   report: ReportDamage,
 ): void {
   if (frame.type === "derived") {
-    frame.of.forEach((one, index) => checkFrame(motion, one, [...segments, "of", index], report));
+    frame.of.forEach((one, index) =>
+      checkFrame(motion, one, [...segments, "of", index], report),
+    );
     frame.bodies.forEach((body, index) => {
-      if (!pointsAt(body, motion.bodies.length)) report([...segments, "bodies", index], body, `The number of one of ${motion.bodies.length} bodies`);
+      if (!pointsAt(body, motion.bodies.length))
+        report([...segments, "bodies", index], body, `The number of one of ${motion.bodies.length} bodies`);
     });
     if (frame.moment !== -1 && !pointsAt(frame.moment, motion.instants.length))
       report([...segments, "moment"], frame.moment, `-1 or the number of one of ${motion.instants.length} instants`);
     return;
   }
   if (frame.type === "fixed" && frame.body === -1) {
-    if (frame.link !== -1) report([...segments, "link"], frame.link, "-1 for a frame of the world");
-    else if (frame.site !== -1) report([...segments, "site"], frame.site, "-1 for a frame of the world");
+    if (frame.link !== -1)
+      report([...segments, "link"], frame.link, "-1 for a frame of the world");
+    else if (frame.site !== -1)
+      report([...segments, "site"], frame.site, "-1 for a frame of the world");
     return;
   }
   if (!pointsAt(frame.body, motion.bodies.length))
@@ -32,7 +40,12 @@ export function checkFrame(
       report([...segments, "site"], frame.site, "The number of a site on a loose part");
     return;
   }
-  if (!pointsAt(frame.link, links.length)) report([...segments, "link"], frame.link, `The number of one of ${links.length} links`);
-  else if (frame.site !== -1 && (!pointsAt(frame.site, sites.length) || sites[frame.site]!.link !== frame.link))
+  if (!pointsAt(frame.link, links.length))
+    report([...segments, "link"], frame.link, `The number of one of ${links.length} links`);
+  else if (
+    frame.site !== -1 &&
+    (!pointsAt(frame.site, sites.length) ||
+    sites[frame.site]!.link !== frame.link)
+  )
     report([...segments, "site"], frame.site, `-1 or the number of a site on link ${frame.link}`);
 }

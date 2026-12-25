@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLongTool } from "../../models/props/tool/AutoMovieArchetypeLongTool";
 import { createBroomArchetype } from "./createBroomArchetype";
 import { createFishingRodArchetype } from "./createFishingRodArchetype";

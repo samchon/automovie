@@ -9,7 +9,7 @@ const PITCH: number = AutoMovieArchetypeStartingGate.REFERENCE.pitch!;
 /** The horse-racing starting gate: stalls, front leaves and rear doors. */
 export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   "starting-gate-3-stalls": {
-    create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 10, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 3 }, 8),
+    create: () => AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 3 }, 8),
     promises: [
       {
         name: "the first and last stalls are two pitches apart",
@@ -59,7 +59,7 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "starting-gate-doors-open-together": {
-    create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 60, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2 }, 8),
+    create: () => AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 2 }, 8),
     state: { door0: 60 },
     promises: [
       {
@@ -81,7 +81,6 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   "starting-gate-own-pitch": {
     create: () =>
       AutoMovieArchetypeStartingGate.create({
-        location: { file: "src/executable/cases/startingGateCases.ts", line: 81, column: 38 },
         ...SPORT_INPUTS.startingGate,
         stalls: 2,
         pitch: 1.2,
@@ -110,7 +109,6 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(
     (changes: Partial<AutoMovieArchetypeStartingGate.IParams>) =>
       AutoMovieArchetypeStartingGate.create({
-        location: { file: "src/executable/cases/startingGateCases.ts", line: 114, column: 38 },
         ...SPORT_INPUTS.startingGate,
         stalls: 2,
         ...changes,
@@ -121,12 +119,12 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   ),
   "starting-gate-stalls-not-a-count": {
-    create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 78, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
+    create: () => AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
     faults: "A gate has stalls.",
   },
   "starting-gate-of-24-stalls": {
     create: () =>
-      AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: 24 }, 1),
+      AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 24 }, 1),
     promises: [
       {
         name: "24 stalls stand a pitch apart",

@@ -9,11 +9,6 @@ const tongue = (
   > = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeSeatbeltTongue.create({
-    location: {
-      file: "src/executable/cases/seatbeltTongueCases.ts",
-      line: 11,
-      column: 3,
-    },
     ...AutoMovieArchetypeSeatbeltTongue.REFERENCE,
     ...changes,
   });

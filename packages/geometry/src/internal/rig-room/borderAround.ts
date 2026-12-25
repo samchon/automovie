@@ -1,14 +1,13 @@
 import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
 import { asinBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IBorderPlace } from "./IBorderPlace";
 import type { IBorderRoom } from "./IBorderRoom";
 import { placeAtBorder } from "./placeAtBorder";
 import { readBorderRow } from "./readBorderRow";
 import { swingAxis } from "./swingAxis";
-
-const RADIAN: number = Math.PI / 180;
 
 /**
  * Bound where all swings near one swing lie and what the measured border allows them.
@@ -24,17 +23,32 @@ const RADIAN: number = Math.PI / 180;
  * @param reach Length to which another swing differs, degrees.
  * @returns `null` for a ball without a measured border.
  */
-export function borderAround(ball: IAutoMovieRigJointBall, x: number, y: number, reach: number): IBorderRoom | null {
+export function borderAround(
+  ball: IAutoMovieRigJointBall,
+  x: number,
+  y: number,
+  reach: number,
+): IBorderRoom | null {
   if (ball.border === undefined) return null;
   const { rows } = ball.border;
-  const { angle, azimuth, out }: IBorderPlace = placeAtBorder(ball.border, swingAxis(ball, x, y).direction);
-  const turned: number = reach < angle && angle + reach < 180 ? asinBinary64(Math.min(1, sinBinary64(reach * RADIAN) / out)) / RADIAN : 180;
+  const { angle, azimuth, out }: IBorderPlace = placeAtBorder(
+    ball.border,
+    swingAxis(ball, x, y).direction,
+  );
+  const turned: number = reach < angle && angle + reach < 180
+    ? asinBinary64(Math.min(1, sinBinary64(reach * DEG2RAD) / out)) / DEG2RAD
+    : 180;
   const seen: readonly number[] = [
     ...[azimuth - turned, azimuth + turned].map((at) => readBorderRow(rows, positiveModulo(at, 360)).most),
-    ...rows.filter(({ at }) => Math.abs(positiveModulo(at - azimuth + 180, 360) - 180) <= turned).map(({ most }) => most),
+    ...rows.filter(({ at }) => Math.abs(positiveModulo(at - azimuth + 180, 360) - 180) <= turned).map((
+      { most },
+    ) => most),
   ];
   return {
-    angle: { least: Math.max(0, angle - reach), most: Math.min(180, angle + reach) },
+    angle: {
+      least: Math.max(0, angle - reach),
+      most: Math.min(180, angle + reach),
+    },
     most: { least: Math.min(...seen), most: Math.max(...seen) },
   };
 }

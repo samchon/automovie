@@ -1,16 +1,15 @@
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelRelation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { CABLE_MACHINE_UNITS } from "./CABLE_MACHINE_UNITS";
@@ -18,28 +17,43 @@ import type { ICableMachineForm } from "./ICableMachineForm";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareCableColumn } from "./declareCableColumn";
 import { declareCableSeat } from "./declareCableSeat";
-
-type Affordance = AutoMovieArchetypeCableMachine.Affordance;
-type Dimension = AutoMovieArchetypeCableMachine.Dimension;
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /** Declare a cable machine of one column or two, with or without a seat. */
 export function createCableMachine(
   params: AutoMovieArchetypeCableMachine.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...STRENGTH_COLORS.cableMachine, ...params.colors };
   const { seat, spacing } = params;
   const { knees, plates } = seat ?? {};
   const q = quantity<Dimension>;
   const one = {
-    carriage: "carriage", swing: "swing", aim: "aim", twist: "twist", draw: "draw", stack: "stack", grip: "grip",
+    carriage: "carriage",
+    swing: "swing",
+    aim: "aim",
+    twist: "twist",
+    draw: "draw",
+    stack: "stack",
+    grip: "grip",
   } as const;
   const left = {
-    carriage: "leftCarriage", swing: "leftSwing", aim: "leftAim", twist: "leftTwist",
-    draw: "leftDraw", stack: "leftStack", grip: "leftGrip",
+    carriage: "leftCarriage",
+    swing: "leftSwing",
+    aim: "leftAim",
+    twist: "leftTwist",
+    draw: "leftDraw",
+    stack: "leftStack",
+    grip: "leftGrip",
   } as const;
   const right = {
-    carriage: "rightCarriage", swing: "rightSwing", aim: "rightAim", twist: "rightTwist",
-    draw: "rightDraw", stack: "rightStack", grip: "rightGrip",
+    carriage: "rightCarriage",
+    swing: "rightSwing",
+    aim: "rightAim",
+    twist: "rightTwist",
+    draw: "rightDraw",
+    stack: "rightStack",
+    grip: "rightGrip",
   } as const;
   const columns: readonly ICableMachineForm[] = spacing === undefined
     ? [declareCableColumn(params, "", one, 0)]
@@ -48,31 +62,25 @@ export function createCableMachine(
         declareCableColumn(params, "-right", right, scaled(-0.5, q("spacing"))),
       ];
   const names = spacing === undefined ? [""] : ["-left", "-right"];
-  const forms = seat === undefined ? columns : [...columns, declareCableSeat(seat)];
+  const forms = seat === undefined
+    ? columns
+    : [...columns, declareCableSeat(seat, colors)];
   /** The lesser sizes, which follow the frame where the author states none. */
   const lesser = {
-    rodSpacing: params.rodSpacing, pulleyArm: params.pulleyArm,
-    carriageHeight: params.carriageHeight, carriageDepth: params.carriageDepth, padPost: knees?.post,
+    rodSpacing: params.rodSpacing,
+    pulleyArm: params.pulleyArm,
+    carriageHeight: params.carriageHeight,
+    carriageDepth: params.carriageDepth,
+    padPost: knees?.post,
   };
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
-    { terms: { stackDepth: 1, tube: 2, depth: -1 }, maximum: 0, reason: "The stack stands between the two posts." },
+    // A relation reads only some places of the way, between which a thin stack could pass the beam.
     { terms: { stackHeight: 1, lift: 1, tube: 2, height: -1 }, maximum: 0, reason: "The stack stays under the top beam at the full draw." },
-    { terms: { high: 1, carriageHeight: 0.5, tube: 1, height: -1 }, maximum: 0, reason: "The carriage stays under the top beam." },
-    { terms: { carriageHeight: 0.5, tube: 1, low: -1 }, maximum: 0, reason: "The carriage stays over the base." },
-    { terms: { tube: 0.5, carriageDepth: 1, pulley: 0.5, reach: -1 }, maximum: 0, reason: "The pulley turns clear of its carriage." },
     { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    { terms: { rod: 1, rodSpacing: -1 }, maximum: 0, reason: "The two guide rods stand apart." },
-    { terms: { hang: 1, handleDiameter: 0.5, low: -1 }, maximum: 0, reason: "The handle hangs clear of the floor." },
     { terms: { stackMass: names.length, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stacks." },
-    ...(spacing === undefined
-      ? []
-      : [{ terms: { width: 1, spacing: -1 }, maximum: 0, reason: "The two columns stand apart." }]),
     ...(params.hands === undefined
       ? []
       : [{ terms: { hands: 1, hand: 1, handleLength: -1 }, maximum: 0, reason: "Both hands fit on the handle." }]),
-    ...(seat === undefined
-      ? []
-      : [{ terms: { seatThickness: 1, tube: 1, seatHeight: -1 }, maximum: 0, reason: "The seat stands over its rail." }]),
   ];
 
   return {
@@ -152,7 +160,7 @@ export function createCableMachine(
                 plateGap: "The cable passes between the plates.",
               }),
         }),
-        ...statedLimits<Dimension>(lesser, CABLE_MACHINE_UNITS, {
+        ...authoredLimits<Dimension>(CABLE_MACHINE_UNITS, {
           rodSpacing: "The two guide rods stand apart.",
           pulleyArm: "The pulley's arm is a round bar.",
           carriageHeight: "The carriage has a height.",
@@ -185,13 +193,13 @@ export function createCableMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
-        ...openLaws<Dimension>(lesser, {
+        ...{
           rodSpacing: scaled(0.5, q("stackWidth")),
           pulleyArm: scaled(1, q("rod")),
           carriageHeight: scaled(2, q("tube")),
           carriageDepth: scaled(0.5, q("tube")),
           ...(knees === undefined ? {} : { padPost: scaled(0.5, q("tube")) }),
-        }),
+        },
       },
       constraints,
     }, { rod: STACK_GUIDE.rod, pulleyWidth: STACK_GUIDE.pulleyWidth }),
@@ -200,7 +208,7 @@ export function createCableMachine(
       ...(spacing === undefined
         ? []
         : [{
-            id: "crossbeam", color: "#3a3d42",
+            id: "crossbeam", color: colors.frame,
             shape: {
               type: "box" as const, width: difference(q("spacing"), q("tube")),
               height: q("tube"), depth: q("tube"),
@@ -217,7 +225,21 @@ export function createCableMachine(
           }]),
     ],
     joints: forms.flatMap(({ joints }) => joints),
+    rig: { couplings: forms.flatMap(({ couplings }) => couplings) },
     lines: forms.flatMap(({ lines }) => lines),
+    relations: [
+      ...names.flatMap((name): Node<IAutoMovieModelRelation<Affordance>>[] => [
+        { type: "apart", things: [`stack-lifted${name}`], from: [`post-front${name}`, `post-rear${name}`] },
+        { type: "on", things: [`carriage${name}`], of: `post-front${name}` },
+        { type: "apart", things: [`pulley${name}`], from: [`carriage${name}`] },
+        { type: "apart", things: [`rod-left${name}`], from: [`rod-right${name}`] },
+        // A drawn handle goes wherever the hand takes it.
+        { type: "above", things: [`handle${name}`], poses: [[]] },
+      ]),
+      ...(spacing === undefined
+        ? []
+        : [{ type: "apart", things: ["foot-front-left"], from: ["foot-front-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]),
+    ],
     sites: touching(forms.flatMap(({ sites }) => sites)),
     physics: {
       mass: q("mass"),
@@ -232,3 +254,7 @@ export function createCableMachine(
     },
   };
 }
+type Affordance = AutoMovieArchetypeCableMachine.Affordance;
+
+type Dimension = AutoMovieArchetypeCableMachine.Dimension;
+type Node<Value> = ICableMachineForm.Node<Value>;

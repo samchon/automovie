@@ -98,24 +98,24 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
       x: 0.1,
       y: Math.sqrt(1.25 ** 2 - 0.9 ** 2) - 0.75,
     };
-    assert.deepEqual(AutoMovieGeometryPlanarGeometry.pointInPolygon(arcPoint, hull), true, "conservative hull contains the actual inward arc");
-    assert.deepEqual(AutoMovieGeometryPlanarGeometry.pointInPolygon({ x: 0.1, y: 0.2 }, hull), true, "conservative hull contains void above the inward arc");
+    assert.ok(AutoMovieGeometryPlanarGeometry.placeInRing(arcPoint, hull) >= 0, "conservative hull contains the actual inward arc");
+    assert.ok(AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0.1, y: 0.2 }, hull) >= 0, "conservative hull contains void above the inward arc");
     const reversed: IAutoMovieOpeningProfile = {
       outline: [...profile.outline].reverse(),
       bulges: [0, 0, 0, 0, -0.5, 0],
     };
-    assert.deepEqual(AutoMovieGeometryPlanarGeometry.pointInPolygon(
+    assert.ok(AutoMovieGeometryPlanarGeometry.placeInRing(
         arcPoint,
         AutoMovieGeometryPlanarGeometry.outlineHull(reversed),
-      ), true, "inward arc remains enclosed after winding and bulge reversal");
+      ) >= 0, "inward arc remains enclosed after winding and bulge reversal");
     const outward: IAutoMovieOpeningProfile = {
       outline: profile.outline,
       bulges: [-0.5, 0, 0, 0, 0, 0],
     };
-    assert.deepEqual(AutoMovieGeometryPlanarGeometry.pointInPolygon(
+    assert.ok(AutoMovieGeometryPlanarGeometry.placeInRing(
         { x: arcPoint.x, y: -arcPoint.y },
         AutoMovieGeometryPlanarGeometry.outlineHull(outward),
-      ), true, "outward arc still uses an expanded conservative bound");
+      ) >= 0, "outward arc still uses an expanded conservative bound");
     const circle: IAutoMovieOpeningProfile = {
       outline: [
         { x: -1, y: 0 },
@@ -126,7 +126,7 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
     const circleHull: IAutoMovieVector2[] = AutoMovieGeometryPlanarGeometry.outlineHull(
       circle,
     );
-    assert.deepEqual(AutoMovieGeometryPlanarGeometry.pointInPolygon({ x: 0, y: 1 }, circleHull) &&
-        AutoMovieGeometryPlanarGeometry.pointInPolygon({ x: 0, y: -1 }, circleHull), true, "two half-turn arcs retain both radius-one extrema");
+    assert.ok(AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: 1 }, circleHull) >= 0 &&
+        AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: -1 }, circleHull) >= 0, "two half-turn arcs retain both radius-one extrema");
   });
 });

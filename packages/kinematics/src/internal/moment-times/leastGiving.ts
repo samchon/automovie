@@ -3,9 +3,6 @@ import type { IMomentGiving } from "./IMomentGiving";
 import type { IMomentRing } from "./IMomentRing";
 import { relaxMoments } from "./relaxMoments";
 
-/** Rounding steps of a double that have to fit into the slack. */
-const STEPS_IN_SLACK = 8;
-
 /**
  * The least giving at which no ring asks for more than nothing.
  *
@@ -27,7 +24,12 @@ export function leastGiving(
   let giving: number = 0;
   let last: IMomentRing | null = null;
   for (;;) {
-    const ring: IMomentRing | null = relaxMoments(leaving, giving, times, slack);
+    const ring: IMomentRing | null = relaxMoments(
+      leaving,
+      giving,
+      times,
+      slack,
+    );
     const fine: boolean = times.every(
       (second: number): boolean => Math.abs(second) * STEPS_IN_SLACK * Number.EPSILON <= slack,
     );
@@ -39,3 +41,6 @@ export function leastGiving(
     last = ring;
   }
 }
+
+/** Rounding steps of a double that have to fit into the slack. */
+const STEPS_IN_SLACK = 8;

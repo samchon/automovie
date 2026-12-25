@@ -4,23 +4,20 @@ import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/inter
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { geared } from "../rig-ties/geared";
+import { ROBOT_ARM_COLORS } from "./ROBOT_ARM_COLORS";
 import { ROBOT_ARM_LAWS } from "./ROBOT_ARM_LAWS";
 import { ROBOT_ARM_UNITS } from "./ROBOT_ARM_UNITS";
 
 type Dimension = AutoMovieArchetypeRobotArm.Dimension;
-
-const PAINT: string = "#e0861f";
-const DARK: string = "#2f3338";
 
 /** A level axis along `X`, turning what lies ahead downward. */
 const LEVEL = {
@@ -33,7 +30,8 @@ export function createRobotArmArchetype(
   params: AutoMovieArchetypeRobotArm.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRobotArm.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors: painted, ...fixed } = params;
+  const colors = { ...ROBOT_ARM_COLORS, ...painted };
   const shoulderHeight = quantity<Dimension>("shoulderHeight");
   const forearm = quantity<Dimension>("forearm");
   const fingerThickness = quantity<Dimension>("fingerThickness");
@@ -71,7 +69,7 @@ export function createRobotArmArchetype(
       joint,
       { x: scaled(-1, wide), y },
       { x: wide, y },
-      DARK,
+      colors.joints,
       false,
     );
   return {
@@ -84,7 +82,7 @@ export function createRobotArmArchetype(
       units: ROBOT_ARM_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, ROBOT_ARM_LAWS),
+      laws: ROBOT_ARM_LAWS,
       limits: {
         ...authoredLimits<Dimension>(ROBOT_ARM_UNITS, {
           shoulderHeight: "The shoulder stands above the floor.",
@@ -98,7 +96,7 @@ export function createRobotArmArchetype(
           jaw: "The fingers open.",
           mass: "The arm weighs something.",
         }),
-        ...statedLimits<Dimension>(fixed, ROBOT_ARM_UNITS, {
+        ...authoredLimits<Dimension>(ROBOT_ARM_UNITS, {
           plateThickness: "The plate is solid.",
           columnDiameter: "The column carries the shoulder.",
           jointDiameter: "A housing holds the drive.",
@@ -127,14 +125,14 @@ export function createRobotArmArchetype(
         "plate",
         scaled(0.5, quantity<Dimension>("baseDiameter")),
         plate,
-        DARK,
+        colors.joints,
       ),
       rodPart<Dimension>(
         "column",
         wide,
         { y: plate },
         { y: shoulderHeight },
-        PAINT,
+        colors.links,
         false,
       ),
       housing("shoulderHousing", shoulderHeight),
@@ -143,7 +141,7 @@ export function createRobotArmArchetype(
         scaled(0.5, quantity<Dimension>("armDiameter")),
         { y: shoulderHeight },
         { y: elbowY },
-        PAINT,
+        colors.links,
         false,
       ),
       housing("elbowHousing", elbowY),
@@ -152,12 +150,12 @@ export function createRobotArmArchetype(
         slim,
         { y: elbowY },
         { y: elbowY, z: forearm },
-        PAINT,
+        colors.links,
         false,
       ),
       {
         id: "wristHousing",
-        color: DARK,
+        color: colors.joints,
         shape: { type: "sphere", radius: slim },
       },
       rodPart<Dimension>(
@@ -165,7 +163,7 @@ export function createRobotArmArchetype(
         handRadius,
         { y: elbowY, z: forearm },
         { y: stubY, z: forearm },
-        PAINT,
+        colors.links,
         false,
       ),
       rodPart<Dimension>(
@@ -173,7 +171,7 @@ export function createRobotArmArchetype(
         handRadius,
         { y: stubY, z: forearm },
         { y: beamY, z: forearm },
-        DARK,
+        colors.joints,
         false,
       ),
       // The fingers run along the underside of a beam as wide as both when open.
@@ -182,7 +180,7 @@ export function createRobotArmArchetype(
         sum(jaw, scaled(2, fingerThickness)),
         gripperHeight,
         handDiameter,
-        DARK,
+        colors.joints,
       ),
       ...(["left", "right"] as const).map((side) =>
         boxPart<Dimension>(
@@ -190,7 +188,7 @@ export function createRobotArmArchetype(
           fingerThickness,
           quantity<Dimension>("fingerLength"),
           quantity<Dimension>("fingerWidth"),
-          "#b9bcc2",
+          colors.fingers,
         ),
       ),
     ],
@@ -289,7 +287,6 @@ export function createRobotArmArchetype(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        follows: { type: "ratio", id: "leftFinger", ratio: 1 },
         carries: ["rightJaw"],
         rides: "roll",
       },
@@ -297,8 +294,6 @@ export function createRobotArmArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "socket",
-        direction: "along",
         at: {
           part: null,
           offset: { y: tipY, z: forearm },
@@ -307,6 +302,7 @@ export function createRobotArmArchetype(
         rides: "roll",
       },
     ]),
+    rig: { couplings: [geared<Dimension>("rightFinger", "leftFinger")] },
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

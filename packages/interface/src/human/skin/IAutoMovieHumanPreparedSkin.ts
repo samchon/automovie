@@ -2,10 +2,6 @@ import type { IAutoMovieConstructionDiagnostic } from "../../construction/assemb
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
-import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
 import type { IAutoMovieHumanTongueMotion } from "../face/IAutoMovieHumanTongueMotion";
 import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
@@ -22,32 +18,23 @@ import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinP
  *
  * The rest skin is realized once per shape and its joints and inverse binds are
  * derived from its anatomical frames. The body carries SOMA-X's template
- * weights, at most eight normalized influences per vertex, on the skeleton's
- * bones and segment twist helpers.
+ * weights, at most eight normalized influences per vertex, on the links of the rig,
+ * those that spread a twist among them.
  */
 export interface IAutoMovieHumanPreparedSkin {
   /** Shape input revision identifier keying this prepared immutable shape. */
   readonly revision: string;
 
-  /** Canonical 55-bone humanoid skeleton derived from this shape's rest frames. */
-  readonly skeleton: IAutoMovieSkeleton;
-
-  /** Per-bone clinical joint axes (ISB conventions where defined). */
-  readonly jointAxes: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
-  >;
-
-  /** Per-bone clinical rest frames mapping clinical angles into rig space. */
-  readonly restFrames: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
-  >;
-
-  /** Resolved rest-pose bone transforms (parent before child, metres). */
+  /**
+   * The world transform of every link of `model.rig` at rest, a parent before its children,
+   * metres. The links that only carry skin are among them.
+   */
   readonly restBones: readonly IAutoMovieResolvedBone[];
 
   /**
    * Complete consumer-ready model carrying the skinned body mesh, rigidly
-   * attached eye globes and mouth parts, skeleton and materials.
+   * attached eye globes and mouth parts, materials and the rig. The rig states every joint with
+   * its axes, its range and its place at rest.
    */
   readonly model: IAutoMovieModel;
 
@@ -70,16 +57,6 @@ export interface IAutoMovieHumanPreparedSkin {
    */
   readonly coordinates: Float64Array;
 
-  /**
-   * Stations on each continuous eyelid chart, keyed by its owner name.
-   * The anterior lash line and posterior contact line use the same normalized
-   * station as coordinates. Separate band and pocket charts omit this field.
-   */
-  readonly lidMargins?: Readonly<Record<string, {
-    readonly anterior: number;
-    readonly posterior: number;
-  }>>;
-
   /** Surface owner names by owner index, as the realization emits them. */
   readonly owners: readonly string[];
 
@@ -87,7 +64,7 @@ export interface IAutoMovieHumanPreparedSkin {
   readonly jaw: IAutoMovieHumanPreparedSkinJaw;
 
   /**
-   * Each tongue pose field's motions on the skeleton's tongue helpers; empty
+   * Each tongue pose field's motions on the links of the tongue; empty
    * while the skin has no tongue.
    */
   readonly tongueMotions: readonly IAutoMovieHumanTongueMotion[];

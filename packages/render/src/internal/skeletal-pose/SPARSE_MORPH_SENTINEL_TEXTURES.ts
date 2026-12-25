@@ -19,7 +19,22 @@ export const SPARSE_MORPH_SENTINEL_TEXTURES: {
   readonly posEntries: THREE.DataArrayTexture;
   readonly normEntries: THREE.DataArrayTexture;
 } = {
-  offsets: createTableTexture(new Uint32Array(1), [1, 1, 1], THREE.RedIntegerFormat, THREE.UnsignedIntType),
-  posEntries: createTableTexture(new Float32Array(4), [1, 1, 1], THREE.RGBAFormat, THREE.FloatType),
-  normEntries: createTableTexture(new Uint16Array(4), [1, 1, 1], THREE.RGBAFormat, THREE.HalfFloatType),
+  offsets: createTableTexture(
+    new Uint32Array(1),
+    [1, 1, 1],
+    THREE.RedIntegerFormat,
+    THREE.UnsignedIntType,
+  ),
+  posEntries: createTableTexture(
+    new Float32Array(4),
+    [1, 1, 1],
+    THREE.RGBAFormat,
+    THREE.FloatType,
+  ),
+  normEntries: createTableTexture(
+    new Uint16Array(4),
+    [1, 1, 1],
+    THREE.RGBAFormat,
+    THREE.HalfFloatType,
+  ),
 };

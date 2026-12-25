@@ -3,13 +3,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
+import { projected } from "../authored-measures/projected";
 import { withReference } from "../authored-measures/withReference";
 import { SKATEBOARD_MODELS } from "./SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "./SKATEBOARD_REFERENCE";
 import { SKATEBOARD_UNITS } from "./SKATEBOARD_UNITS";
 import { declareSkateboard } from "./declareSkateboard";
-
-type Dimension = AutoMovieArchetypeSkateboard.Dimension;
 
 /** Declare a skateboard. */
 export function createSkateboardArchetype(
@@ -41,8 +41,8 @@ export function createSkateboardArchetype(
           ),
         },
         laws: {
-          noseReach: { type: "projection", length: "nose", angle: "kick" },
-          tailReach: { type: "projection", length: "tail", angle: "kick" },
+          noseReach: projected("nose", "kick"),
+          tailReach: projected("tail", "kick"),
         },
         constraints: [
           {
@@ -67,20 +67,11 @@ export function createSkateboardArchetype(
           },
         ],
         choices: {
-          model: {
-            value: params.model,
-            options: {
-              "7.75x31.75": { figures: SKATEBOARD_MODELS["7.75x31.75"] },
-              "8.5x33.5": { figures: SKATEBOARD_MODELS["8.5x33.5"] },
-              specimen: {
-                limits: authoredLimits<Dimension>(SKATEBOARD_UNITS, {
-                  width: "The author's deck has a width.",
-                  length: "The author's deck has a length.",
-                  wheelbase: "The author's deck has a wheelbase.",
-                }),
-              },
-            },
-          },
+          model: modelChoice<Dimension>(params.model, SKATEBOARD_MODELS, SKATEBOARD_UNITS, {
+            width: "The author's deck has a width.",
+            length: "The author's deck has a length.",
+            wheelbase: "The author's deck has a wheelbase.",
+          }),
         },
       },
       SKATEBOARD_REFERENCE,
@@ -88,3 +79,5 @@ export function createSkateboardArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSkateboard.Dimension;

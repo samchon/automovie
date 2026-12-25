@@ -8,11 +8,13 @@ import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
  * drains are appended.
  */
 export namespace IAutoMovieLowerWetZoneDrainage {
-  /** The augmented fluid domain, or null when a required placement fails. */
+  /**
+   * The augmented fluid domain. Beside errors it lacks the flows that they name,
+   * and an unknown zone leaves it as it was.
+   */
   export type IResult = IAutoMovieResult<
     IAutoMovieFluidDomain,
-    IAutoMovieConstraintError,
-    null
+    IAutoMovieConstraintError
   >;
 
   /**
@@ -45,14 +47,14 @@ export namespace IAutoMovieLowerWetZoneDrainage {
    * answers only for the placement it performs, not for the graph it reads.
    *
    * The lowering reports unknown references, off-lattice nodes, incompatible
-   * units and id collisions before returning an augmented domain. A failed
-   * placement leaves the input domain intact and publishes no new flows.
+   * units and id collisions. Each of them leaves out its own flow alone. The
+   * input domain stays as it is.
    */
   export interface IProps {
     /**
-     * Borrowed previously admitted graph. The units of a selected inlet and of
-     * its system are checked for cubic-meter-per-second, since a medium may be
-     * stated in others; no conversion is performed.
+     * Borrowed previously admitted graph. The units of a selected inlet or
+     * outlet and of its system are checked for cubic-meter-per-second, since a
+     * medium may be stated in others; no conversion is performed.
      */
     network: IAutoMovieServiceNetwork;
 

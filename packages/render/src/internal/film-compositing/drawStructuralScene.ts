@@ -23,7 +23,11 @@ export function drawStructuralScene(
   passes?: readonly IAutoMovieRenderPass[],
 ): void {
   const pass: IAutoMovieRenderPass = findRenderPass(id, passes);
-  if (pass.open === undefined || pass === POSE_PASS || !isWebGLRenderer(renderer)) {
+  if (
+    pass.open === undefined ||
+    pass === POSE_PASS ||
+    !isWebGLRenderer(renderer)
+  ) {
     renderer.render(scene, camera);
     return;
   }

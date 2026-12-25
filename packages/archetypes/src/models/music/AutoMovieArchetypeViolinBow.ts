@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeViolinBow {
   /** Construction sizes in metres and mass in kilograms. */
   export interface IParams {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Unique scene id; defaults to `violin bow`. */
     id?: string;
@@ -61,6 +61,12 @@ export namespace AutoMovieArchetypeViolinBow {
     /** Height of the head and the frog; 23 mm when absent. */
     head?: number;
 
+    /**
+     * How far the stick's middle bends toward the hair at most, metres. The channel
+     * `stickSag` says how far it does. Stiff when absent.
+     */
+    give?: number;
+
     /** Kilograms; 0.061 when absent. */
     mass?: number;
 
@@ -69,8 +75,7 @@ export namespace AutoMovieArchetypeViolinBow {
   }
 
   /**
-   * A rigid bow along +X with its hair below the stick and its frog at the
-   * origin's end.
+   * A bow along +X with its hair below the stick and its frog at the origin's end.
    *
    * @param params Source location, optional scene id and construction sizes.
    * @returns The bow's model declaration.

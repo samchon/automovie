@@ -12,4 +12,5 @@ export type * from "./IAutoMovieStagingMeasurePower";
 export type * from "./IAutoMovieStagingMeasureRate";
 export type * from "./IAutoMovieStagingMeasureSlip";
 export type * from "./IAutoMovieStagingMeasureSupport";
+export type * from "./IAutoMovieStagingMeasureTravel";
 export type * from "./IAutoMovieStagingMeasureVolume";

@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { placeAt } from "../device-parts/placeAt";
@@ -12,6 +13,7 @@ import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { sprungClamp } from "../device-parts/sprungClamp";
 import { CAMERA_STAND_BUILD } from "./CAMERA_STAND_BUILD";
+import { CAMERA_STAND_COLORS } from "./CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "./CAMERA_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeCameraStand.Dimension;
@@ -37,6 +39,20 @@ const COMMON = [
   "mass",
 ] as const;
 
+/** The name of each kind and its sizes; a stand with a ring's sizes has the ring. */
+const KINDS: Readonly<
+  Record<
+    AutoMovieArchetypeCameraStand.Kind,
+    Readonly<{ name: string; sizes: readonly Dimension[] }>
+  >
+> = {
+  tripod: { name: "camera tripod", sizes: COMMON },
+  ringLightStand: {
+    name: "ring light stand",
+    sizes: [...COMMON, "ringDiameter", "ringThickness"],
+  },
+};
+
 /**
  * A telescoping tripod with a sprung clamp for a phone or small camera on a pan
  * and tilt head, facing `+Z`. The ring light stands on the same head, the clamp
@@ -60,9 +76,11 @@ export function createCameraStandArchetype(
   const switchDiameter = quantity<Dimension>("switchDiameter");
   const ringDiameter = quantity<Dimension>("ringDiameter");
   const ringThickness = quantity<Dimension>("ringThickness");
-  const ringed = params.kind === "ringLightStand";
+  const { name, sizes } = KINDS[params.kind];
+  const ringed: boolean = sizes.includes("ringDiameter");
 
   const build = { ...CAMERA_STAND_BUILD, ...params.build };
+  const colors = { ...CAMERA_STAND_COLORS, ...params.colors };
   const { leg } = build;
   const sleeveRadius = scaled(build.sleeve / 2, columnDiameter);
   const bore = scaled(build.bore / 2, columnDiameter);
@@ -88,12 +106,14 @@ export function createCameraStandArchetype(
       thickness: plateThickness,
       opening: clampHeight,
       travel: clampTravel,
+      backWidth: scaled(build.clamp.back, quantity<Dimension>("plateWidth")),
+      bevel: scaled(build.clamp.bevel, plateThickness),
     },
     // Half the phone stands under the ring's middle.
     ringed
       ? { part: "ring", offset: { z: scaled(0.5, clampHeight) }, turn: { x: -90 } }
       : headTop,
-    build.clampColor,
+    colors.clamp,
     ringed ? "max" : "min",
   );
   const upright = {
@@ -104,13 +124,13 @@ export function createCameraStandArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "cameraStand",
-    name: ringed ? "ring light stand" : "camera tripod",
+    name,
     draw: authoredKindDraw<Dimension, AutoMovieArchetypeCameraStand.Kind>(
       "cameraStand",
       CAMERA_STAND_UNITS,
       {
-        tripod: COMMON,
-        ringLightStand: [...COMMON, "ringDiameter", "ringThickness"],
+        tripod: KINDS.tripod.sizes,
+        ringLightStand: KINDS.ringLightStand.sizes,
       },
       params.kind,
       params,
@@ -120,8 +140,9 @@ export function createCameraStandArchetype(
           terms: {
             columnHeight: 1,
             overlap: -2,
-            switchDiameter: -1.5,
+            switchDiameter: -(build.knobBelow + 0.5),
             hubHeight: -1,
+            legDiameter: -0.5,
           },
           minimum: 0,
           reason: "The sleeve has room above the hub for its grip and switch.",
@@ -164,7 +185,7 @@ export function createCameraStandArchetype(
           to: down(leg.upper),
           round: true,
         },
-        color: build.legColor,
+        color: colors.leg,
       },
       {
         id: "legRod",
@@ -175,19 +196,19 @@ export function createCameraStandArchetype(
           to: down(1),
           round: true,
         },
-        color: build.tubeColor,
+        color: colors.tube,
       },
       roundPart(
         "hub",
         sum(pivot, scaled(0.5, legDiameter)),
         legDiameter,
-        build.hubColor,
+        colors.hub,
       ),
       roundPart(
         "sleeve",
         sleeveRadius,
         difference(collarY, hubHeight),
-        build.hubColor,
+        colors.hub,
         bore,
       ),
       rodPart(
@@ -195,20 +216,20 @@ export function createCameraStandArchetype(
         scaled(0.5, columnDiameter),
         { y: difference(collarY, overlap) },
         { y: columnHeight },
-        build.tubeColor,
+        colors.tube,
         false,
       ),
       {
         id: "head",
         shape: { type: "sphere", radius: scaled(0.5, columnDiameter) },
-        color: build.legColor,
+        color: colors.leg,
       },
       ...clamp.parts,
       roundPart(
         "powerKnob",
         scaled(0.5, switchDiameter),
         scaled(build.knob, switchDiameter),
-        build.knobColor,
+        colors.knob,
       ),
       ...(ringed
         ? [
@@ -219,7 +240,7 @@ export function createCameraStandArchetype(
                 radius: scaled(0.5, ringDiameter),
                 tube: scaled(0.5, ringThickness),
               },
-              color: build.ringColor,
+              color: colors.ring,
             },
             {
               id: "clampPost",
@@ -230,7 +251,7 @@ export function createCameraStandArchetype(
                 to: { part: "lowerJaw", align: { y: "min" as const } },
                 round: false,
               },
-              color: build.legColor,
+              color: colors.leg,
             },
           ]
         : []),
@@ -287,7 +308,7 @@ export function createCameraStandArchetype(
         {
           y: difference(
             difference(collarY, overlap),
-            scaled(0.75, switchDiameter),
+            scaled(build.knobBelow, switchDiameter),
           ),
           z: sleeveRadius,
         },
@@ -306,7 +327,7 @@ export function createCameraStandArchetype(
       },
       {
         id: "pan",
-        kind: "knob",
+        kind: "hinge",
         at: {
           part: "head",
           axes: "model",
@@ -349,7 +370,9 @@ export function createCameraStandArchetype(
       },
       {
         id: "powerSwitch",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: {
           part: "powerKnob",
           align: { y: "max" },
@@ -363,8 +386,7 @@ export function createCameraStandArchetype(
     ],
     sites: touching([
       {
-        id: "mountSocket",
-        kind: "socket",
+        id: "mount",
         at: {
           part: "lowerJaw",
           align: { y: "max" },
@@ -374,7 +396,6 @@ export function createCameraStandArchetype(
       },
       {
         id: "lensTarget",
-        kind: "socket",
         at: {
           part: "lowerJaw",
           align: { y: "max" },
@@ -385,7 +406,6 @@ export function createCameraStandArchetype(
       },
       {
         id: "heightCollar",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "sleeve",
@@ -393,7 +413,6 @@ export function createCameraStandArchetype(
           offset: { y: scaled(-0.5, overlap) },
           facing: upright,
         },
-        grip: "power",
         aperture: scaled(2, sleeveRadius),
         length: overlap,
       },

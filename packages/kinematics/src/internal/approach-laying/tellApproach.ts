@@ -7,7 +7,14 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
  *
  * @param target Number of the target in the request, or the field that is meant.
  */
-export function tellApproach(finding: Parameters<typeof refuseWay>[1], target: number | "from" | "over"): StagedFinding {
-  const told: StagedFinding = refuseWay("AutoMovieKinematicsApproachLaying.lay", finding, typeof target === "number" ? ["targets", target] : [target]).errors[0]!;
+export function tellApproach(
+  finding: Parameters<typeof refuseWay>[1],
+  target: number | "from" | "over",
+): StagedFinding {
+  const told: StagedFinding = refuseWay(
+    "AutoMovieKinematicsApproachLaying.lay",
+    finding,
+    typeof target === "number" ? ["targets", target] : [target],
+  ).errors[0]!;
   return finding.kind === "missing" ? { ...told, severity: "warning" } : told;
 }

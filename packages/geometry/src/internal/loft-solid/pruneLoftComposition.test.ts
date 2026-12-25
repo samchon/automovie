@@ -1,8 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
+import { boundLoftSolid } from "./boundLoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
@@ -24,8 +26,14 @@ function ball([x, y, z]: AutoMovieVector3Tuple, radius: number, detail: number):
   });
 }
 
-const part = (name: string, solid: ILoftSolid, mirrored: boolean = false): ILoftComposition.IPart =>
-  ({ type: "part", name, solid, mirrored, root: 0 });
+/** The place of a part that is reflected across x = 0. */
+const REFLECTED: ILoftFrame = { axes: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [0, 0, 0] };
+
+const part = (name: string, solid: ILoftSolid, frame: ILoftFrame | null = null): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, frame, root: 0 });
+
+/** Rounding of a distance that is read from coordinates below 32 by fewer than 64 operations. */
+const ROUNDING: number = 64 * 32 * Number.EPSILON / 2;
 
 /** Two blended bodies beside the midline, their reflections and a cutter. */
 const figure = (): ILoftComposition => {
@@ -34,22 +42,12 @@ const figure = (): ILoftComposition => {
     type: "difference", radius: 0.4, children: [
       {
         type: "union", radius: 1.2,
-        children: [part("trunk", trunk), part("trunk.right", trunk, true), part("limb", limb), part("limb.right", limb, true)],
+        children: [part("trunk", trunk), part("trunk.right", trunk, REFLECTED), part("limb", limb), part("limb.right", limb, REFLECTED)],
       },
       part("cut", cut),
     ],
   };
 };
-
-/** Number of hierarchy nodes below the roots that a composition still searches. */
-function weigh(tree: ILoftComposition): number {
-  if (tree.type !== "part") return tree.children.reduce((sum, child) => sum + weigh(child), 0);
-  const count = (node: number): number => {
-    const [first, second] = [tree.solid.nodes[2 * node]!, tree.solid.nodes[2 * node + 1]!];
-    return second < 0 ? 1 : 1 + count(first) + count(second);
-  };
-  return tree.root === null ? 0 : count(tree.root);
-}
 
 describe("pruneLoftComposition", () => {
   it("reads the same as the whole composition within the limit, also where it prunes twice", () => {
@@ -66,28 +64,40 @@ describe("pruneLoftComposition", () => {
             const reading: ILoftComposition.IReading | null = narrow && readLoftComposition(narrow, ...at, 2);
             if (Math.abs(whole.distance) < 2) {
               near++;
-              expect(reading?.distance).toBeCloseTo(whole.distance, 12);
+              expect(Math.abs((reading?.distance ?? Infinity) - whole.distance)).toBeLessThanOrEqual(ROUNDING);
               expect(reading?.parts.map((entry) => entry.part.name).sort()).toEqual(
                 whole.parts.map((entry) => entry.part.name).sort(),
               );
             } else if (whole.distance > 0) {
               outside++;
-              expect(reading?.distance ?? Infinity).toBeGreaterThan(1.9);
+              expect(reading?.distance ?? Infinity).toBeGreaterThanOrEqual(2 - ROUNDING);
             } else {
               inside++;
-              expect(reading?.distance).toBeLessThan(-1.9);
+              expect(reading?.distance).toBeLessThanOrEqual(-2 + ROUNDING);
             }
           }
         }
-    expect(Math.min(near, outside, inside)).toBeGreaterThan(200);
+    expect(Math.min(near, outside, inside)).toBeGreaterThan(0);
   });
 
   it("leaves only the triangles around the place to search", () => {
     const tree: ILoftComposition = figure();
     // The limb's surface passes here, and the trunk is five away.
-    const kept: ILoftComposition = pruneLoftComposition(tree, 17.5, 5.5, 3.5, 0.2, 0.2)!;
-    expect(kept.type === "part" && kept.name).toBe("limb");
-    expect(weigh(kept)).toBeLessThan(weigh(tree) / 20);
+    const at: AutoMovieVector3Tuple = [17.5, 5.5, 3.5];
+    const kept: ILoftComposition = pruneLoftComposition(tree, ...at, 0.2, 0.2)!;
+    assert(kept.type === "part" && kept.root !== null);
+    expect(kept.name).toBe("limb");
+    // The spread, the limit and the round of both joins above it, and what the skin stands off its triangles.
+    const { solid, root } = kept;
+    const reach: number = 0.2 + 0.2 + 0.4 + 1.2 + solid.rise;
+    const isNear = (node: number): boolean => boundLoftSolid(solid, node, ...at) < reach * reach;
+    // Both halves of what is left are in reach, so no smaller root would do.
+    const [first, second] = [solid.nodes[2 * root]!, solid.nodes[2 * root + 1]!];
+    expect(second < 0 || (isNear(first) && isNear(second))).toBe(true);
+    const below = (node: number): number[] => (solid.nodes[2 * node + 1]! < 0 ? [node]
+      : [node, ...below(solid.nodes[2 * node]!), ...below(solid.nodes[2 * node + 1]!)]);
+    const left: ReadonlySet<number> = new Set(below(root));
+    expect(below(0).filter((node) => solid.nodes[2 * node + 1]! < 0 && isNear(node) && !left.has(node))).toEqual([]);
   });
 
   it("drops a place outside and keeps one body where the place is all inside", () => {

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyAnatomy, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 
 /** Preserve the observed and estimated values without filling unmeasured sites. */
 export function humanSkinMeasurements(

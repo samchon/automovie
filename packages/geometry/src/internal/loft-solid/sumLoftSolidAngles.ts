@@ -9,7 +9,12 @@ const stack: Int32Array = new Int32Array(128);
  * Distant nodes count as dipoles, near triangles by their solid angle (Van
  * Oosterom and Strackee 1983).
  */
-export function sumLoftSolidAngles(solid: ILoftSolid, x: number, y: number, z: number): number {
+export function sumLoftSolidAngles(
+  solid: ILoftSolid,
+  x: number,
+  y: number,
+  z: number,
+): number {
   const { positions, triangles, nodes, dipoles } = solid;
   let angle: number = 0;
   let top: number = 0;
@@ -23,7 +28,13 @@ export function sumLoftSolidAngles(solid: ILoftSolid, x: number, y: number, z: n
     const square: number = dx * dx + dy * dy + dz * dz;
     const reach: number = 2 * dipoles[o + 6]!;
     if (square > reach * reach) {
-      angle += (dipoles[o]! * dx + dipoles[o + 1]! * dy + dipoles[o + 2]! * dz) / (square * Math.sqrt(square));
+      angle +=
+        (dipoles[o]! * dx +
+        dipoles[o +
+        1]! * dy +
+        dipoles[o +
+        2]! * dz) / (square *
+        Math.sqrt(square));
       continue;
     }
     const first: number = nodes[2 * node]!;
@@ -49,9 +60,17 @@ export function sumLoftSolidAngles(solid: ILoftSolid, x: number, y: number, z: n
       const la: number = Math.sqrt(ax * ax + ay * ay + az * az);
       const lb: number = Math.sqrt(bx * bx + by * by + bz * bz);
       const lc: number = Math.sqrt(cx * cx + cy * cy + cz * cz);
-      const volume: number = ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+      const volume: number = ax * (by * cz -
+        bz * cy) - ay * (bx * cz -
+        bz * cx) +
+        az * (bx * cy -
+        by * cx);
       const base: number = la * lb * lc + (ax * bx + ay * by + az * bz) * lc
-        + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb;
+        + (bx * cx +
+          by * cy +
+          bz * cz) * la + (cx * ax +
+          cy * ay +
+          cz * az) * lb;
       angle += 2 * Math.atan2(volume, base);
     }
   }

@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanPlacedSkinMark } from "./IAutoMovieHumanPlacedSkinMark";
 import type { IAutoMovieHumanSkinSites } from "./IAutoMovieHumanSkinSites";
 
 /**
@@ -43,4 +44,10 @@ export interface IAutoMovieHumanSkinMark {
 
   /** Where it lies; omitted, the usual places of the kind. */
   sites?: IAutoMovieHumanSkinSites;
+
+  /**
+   * Marks at stated places, beside the scattered ones and whatever `amount` is. A person
+   * with one mole has an amount of 0 and one mole here.
+   */
+  placed?: readonly IAutoMovieHumanPlacedSkinMark[];
 }

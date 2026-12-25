@@ -8,16 +8,10 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/tool/AutoMovieArchetypeHandSaw.test.ts",
-  line: 15,
-  column: 1,
-} as const;
 
 function near(
   actual: IAutoMovieVector3,
@@ -35,7 +29,6 @@ function saw(blade: number) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeHandSaw.create({
-        location: LOCATION,
         ...sawInputs,
         blade,
         length: blade + 0.09,
@@ -65,7 +58,6 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
       { teeth: 40, toothDepth: 0.006, sheet: 0.0015, gripLength: 0.1, length: 0.5, blade: 0.4 },
     ]) {
       const declaration = AutoMovieArchetypeHandSaw.create({
-        location: LOCATION,
         ...sawInputs,
         ...own,
       });
@@ -93,7 +85,6 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
     }
     const faulty = compiler.model.compile(
       AutoMovieArchetypeHandSaw.create({
-        location: LOCATION,
         ...sawInputs,
         toothDepth: sawInputs.bladeWidth,
       }),
@@ -152,7 +143,6 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
         { x: 1, y: 0, z: 0 },
         `${size} taken from the side`,
       );
-      assert.equal(grip.grip, "power");
     }
   });
 

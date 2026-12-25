@@ -75,6 +75,20 @@ describe("reconstructMetaballs", () => {
     assert.ok(overlap.value[0]!.meshToSource!.uncoveredMm2 > 0);
   });
 
+  test("reads a document whose registration names millimetres by a word", () => {
+    const artifact: Artifact = fit(pair());
+    function named(units: string): string {
+      return JSON.stringify({
+        ...artifact, registration: { ...artifact.registration, metresPerUnit: undefined, units },
+      });
+    }
+    const current: Artifact.IReplay = read(JSON.stringify(artifact), 0.014);
+    const older: Artifact.IReplay = read(named("mm"), 0.014);
+    assert.equal(older.artifact.registration.metresPerUnit, 0.001);
+    assert.deepEqual(older, current);
+    assert.equal(Reconstruction.reconstructMetaballs(named("inch"), { spacing: 0.014 }).type, "refused");
+  });
+
   test("refuses empty lists but reports missing coefficients when replay meshes survive", () => {
     const source: Artifact.ISource = pair();
     // Exact copies isolate the saved IDs from extraction and sampling errors.
@@ -83,7 +97,7 @@ describe("reconstructMetaballs", () => {
       parts: source.components.map((component: Artifact.IComponent): Artifact.ISurface => ({
         id: component.id,
         mesh: {
-          positions: component.verticesMm.flat().map((mm: number): number => mm / 1000),
+          positions: component.vertices.flat().map((mm: number): number => mm / 1000),
           indices: component.triangles.flat(),
           normals: null, uvs: null, skin: null,
         },
@@ -212,18 +226,29 @@ describe("reconstructMetaballs", () => {
       { ...artifact, version: 2 },
       { ...artifact, units: "mm" },
       ...[
-        { units: "m" }, { handedness: "left-handed" }, { componentPolicy: "selected" },
+        { metresPerUnit: "0.001" }, { handedness: "left-handed" }, { componentPolicy: "selected" },
         { uncertainty: [false] }, { frame: null }, { evaluatedPose: 1 },
         { sourceToRegistered: matrix.slice(1) },
         { sourceToRegistered: ["1", ...matrix.slice(1)] },
       ].map(change => ({ ...artifact, registration: { ...artifact.registration, ...change } })),
       ...[
-        { toleranceMm: "4" }, { toleranceMm: Number.MIN_VALUE }, { sourceOrientationSign: 0 },
-        { maxElements: 1.5 }, { maxSamples: 0 }, { maxIterations: null }, { exactCoordinateAliases: 1 },
+        { toleranceMm: "4" }, { sourceOrientationSign: 0 },
+        { maxIterations: null }, { exactCoordinateAliases: 1 },
       ].map(change => ({ ...artifact, policy: { ...artifact.policy, ...change } })),
       { ...artifact, parts: [] },
     ])
       assert.equal(Reconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
+    // A limit without a meaning concerns the fit, which the replay does not repeat.
+    const sound: Artifact.IReplay = read(json, 0.01);
+    for (const [name, value] of [["toleranceMm", Number.MIN_VALUE], ["maxElements", -1], ["maxSamples", 0]] as const) {
+      const unsettled = Reconstruction.reconstructMetaballs(
+        JSON.stringify({ ...artifact, policy: { ...artifact.policy, [name]: value } }),
+        { spacing: 0.01 },
+      );
+      assert.ok(unsettled.success && unsettled.type === "partial", name);
+      assert.ok(unsettled.warnings?.some(({ reason }): boolean => reason.startsWith(`policy.${name} is ${value}.`)), name);
+      assert.deepEqual(unsettled.value.parts, sound.parts, name);
+    }
     // The entire document must be admitted before the first cancellation poll.
     const malformed: string = JSON.stringify({ ...artifact, units: "mm" });
     assert.equal(Reconstruction.reconstructMetaballs(malformed, {
@@ -253,10 +278,10 @@ describe("reconstructMetaballs", () => {
     }
     assert.ok(waist.length && far.length && Math.max(...waist) < Math.max(...far));
     // Place a nominal cross-section at z = 1 mm, off the lattice plane.
-    const blend: Artifact.IComponent = Observation.metaballComponent(edited.parts[0]!);
-    const bottom: number = Math.min(...blend.verticesMm.map(p => p[2]));
+    const blend: Artifact.IComponent = Observation.metaballComponent(edited.parts[0]!, 0.001);
+    const bottom: number = Math.min(...blend.vertices.map(p => p[2]));
     const cuts = Observation.observeMesh({
-      ...blend, axis: [0, 0, 1], reference: [1, 0, 0],
+      verticesMm: blend.vertices, triangles: blend.triangles, axis: [0, 0, 1], reference: [1, 0, 0],
       stepMm: 2 * (1 - bottom), toleranceMm: 0.5, chordToleranceMm: 0.25,
       maxSections: 256, maxSpans: 128, exactCoordinateAliases: false,
       sourceOrientationSign: 1, cornerDegrees: 60,
@@ -277,7 +302,7 @@ describe("reconstructMetaballs", () => {
     assert.ok(widths.every(row => row.length > 0));
     assert.ok(Math.max(...widths[0]!) < Math.max(...widths[1]!));
     for (const part of [...first.parts, edited.parts[0]!]) {
-      const component: Artifact.IComponent = Observation.metaballComponent(part);
+      const component: Artifact.IComponent = Observation.metaballComponent(part, 0.001);
       assert.equal(component.triangles.length * 3, part.mesh!.indices!.length);
       const prepared = Observation.prepareInput({
         ...component, registration: artifact.registration,

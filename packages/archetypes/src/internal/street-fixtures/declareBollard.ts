@@ -1,17 +1,22 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { touching } from "../contact-surfaces/touching";
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /** One upright steel pipe. */
 export function declareBollard(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: {
+    location?: IAutoMovieCompilerLocation;
+    id?: string;
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeBollard.Colored, string>>>;
+  },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBollard.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
@@ -28,7 +33,7 @@ export function declareBollard(
     parts: [
       {
         id: "shaft",
-        color: "#e2b714",
+        color: params.colors?.shaft ?? STREET_COLORS.bollard.shaft,
         surface: "steel",
         shape: {
           type: "cylinder",
@@ -46,19 +51,16 @@ export function declareBollard(
     sites: touching([
       {
         id: "post",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "shaft",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: diameter,
         length: height,
       },
       {
         id: "top",
-        kind: "surface",
         at: { part: "shaft", align: { y: "max" } },
         width: diameter,
         depth: diameter,

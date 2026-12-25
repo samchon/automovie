@@ -1,10 +1,11 @@
-import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import type {
   IAutoMovieSurface,
   IAutoMovieTessellation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import { UP } from "../vectors/vector3/UP";
 import { vertexNormals } from "./vertexNormals";
 
 const prepareSurfaceGround = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround;
@@ -37,5 +38,5 @@ export function tessellatePolygons(
     for (let index: number = 1; index + 1 < vertices.length; ++index)
       indices.push(vertices[0]!, vertices[index + 1]!, vertices[index]!);
   }
-  return { positions, normals: vertexNormals(positions, indices), indices };
+  return { positions, normals: vertexNormals(positions, indices, UP), indices };
 }

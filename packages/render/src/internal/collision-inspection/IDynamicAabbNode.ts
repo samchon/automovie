@@ -6,6 +6,9 @@
  * Copyright (c) 2003-2009 Erwin Coumans, implementation by Nathanael Presson).
  * Flat numeric bounds avoid per-node vector allocations during refitting and
  * overlap traversal.
+ *
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the node of its box
+ * tree
  */
 export interface IDynamicAabbNode {
   minX: number;

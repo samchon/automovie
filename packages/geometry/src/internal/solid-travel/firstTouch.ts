@@ -10,9 +10,6 @@ import { distance } from "../vectors/vector3";
 import type { ITraveller } from "./ITraveller";
 import { prepareTraveller } from "./prepareTraveller";
 
-/** Metres of a planned contact at rest, by which two solids count as touching where nobody states it. */
-const MARGIN: number = 0.001;
-
 /**
  * Find the first solid that a body touches while both move and turn on any way.
  *
@@ -36,9 +33,12 @@ export function firstTouch(
   const near: number = margin !== undefined && margin > 0 ? margin : MARGIN;
   const mover: ITraveller | null = prepareTraveller(body, ["body"], tell);
   const met: readonly ITraveller[] = others.flatMap((other, i) =>
-    broken.has(i) ? [] : prepareTraveller(other, ["others", i], tell) ?? []);
+    broken.has(i) ? [] : (prepareTraveller(other, ["others", i], tell) ?? []),
+  );
   if (!mover) return null;
-  const work: ISurfaceGapWorkspace = createSurfaceGapWorkspace([mover, ...met].flatMap(({ solids }) => solids.map((solid) => solid.body)));
+  const work: ISurfaceGapWorkspace = createSurfaceGapWorkspace(
+    [mover, ...met].flatMap(({ solids }) => solids.map((solid) => solid.body)),
+  );
   const gap: ISurfaceGap = createSurfaceGap();
   let best = null as IAutoMovieCompilerEnvironment.ITouch | null;
   let end: number = Math.max(mover.end, ...met.map((other) => other.end));
@@ -47,20 +47,37 @@ export function firstTouch(
       for (const solid of other.solids) advance(own, other, solid);
   return best;
 
-  function advance(own: ITraveller.ISolid, other: ITraveller, solid: ITraveller.ISolid): void {
+  function advance(
+    own: ITraveller.ISolid,
+    other: ITraveller,
+    solid: ITraveller.ISolid,
+  ): void {
     let time: number = mover!.start;
     // Of two that are touched at one moment the first declared one stays.
     while (time <= end && !(best && time >= best.time)) {
       const a: ITraveller.IPace = mover!.pace(time);
       const b: ITraveller.IPace = other.pace(time);
       const until: number = Math.min(a.until, b.until, end);
-      const speed: number = distance(a.velocity, b.velocity) + a.turn * own.reach + b.turn * solid.reach;
+      const speed: number = distance(a.velocity, b.velocity) +
+        a.turn * own.reach +
+        b.turn * solid.reach;
       const spread: number = own.body.spread + solid.body.spread;
       let next: number = until;
-      if (readSurfaceGap(own.body, mover!.place(time), solid.body, other.place(time), speed * (until - time) + near + spread, work, gap)) {
+      if (
+        readSurfaceGap(
+          own.body,
+          mover!.place(time),
+          solid.body,
+          other.place(time),
+          speed * (until - time) + near + spread,
+          work,
+          gap,
+        )
+      ) {
         const least: number = gap.distance - spread;
         if (least < near) {
-          best = { id: other.id, own: own.id, solid: solid.id, time, gap: gap.distance, at: { ...gap.pointB }, normal: { ...gap.normal } };
+          best =
+            { id: other.id, own: own.id, solid: solid.id, time, gap: gap.distance, at: { ...gap.pointB }, normal: { ...gap.normal } };
           end = time;
           return;
         }
@@ -68,11 +85,21 @@ export function firstTouch(
       }
       if (time === end) return;
       if (!(next > time)) {
-        tell(new EnvironmentFault(["body", "stops"], `${body.id} and ${other.id} move too fast at ${time} s for a second to be followed.`,
-          undefined, undefined, speed));
+        tell(
+          new EnvironmentFault(
+            ["body", "stops"],
+            `${body.id} and ${other.id} move too fast at ${time} s for a second to be followed.`,
+            undefined,
+            undefined,
+            speed,
+          ),
+        );
         return;
       }
       time = next;
     }
   }
 }
+
+/** Metres of a planned contact at rest, by which two solids count as touching where nobody states it. */
+const MARGIN: number = 0.001;

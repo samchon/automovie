@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest,
+} from "@automovie/interface";
 
 import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
@@ -18,14 +21,30 @@ import type { filmQueries } from "./filmQueries";
 export function sequenceOperations(
   request: IAutoMovieCompilerRequest, queries: ReturnType<typeof filmQueries>,
 ): Pick<IAutoMovieCompilerFilm, "layout" | "schedule" | "prepare" | "events" | "anchor"> {
-  function local(input: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerRequest {
-    return typeof input !== "string" && input.type === "sequence" ? request.with(input) : request;
+  function local(
+    input: IAutoMovieCompilerFilm.ISequence,
+  ): IAutoMovieCompilerRequest {
+    return typeof input !== "string" && input.type === "sequence"
+      ? request.with(input)
+      : request;
   }
-  function bound(input: IAutoMovieCompilerFilm.ISequence, scope: IAutoMovieCompilerRequest): IFilmResult<IBoundEdit, IBoundEdit | null> {
-    if (typeof input === "string" || input.type !== "production") return bindEdit(scope, input);
-    if (input instanceof ProductionReader) return { success: true, value: input.bound };
-    return refuse("film.layout", "stale", ["production"], input.sequenceId,
-      "A retained production reader", "Unrecognized production.", "Prepare the original sequence.");
+  function bound(
+    input: IAutoMovieCompilerFilm.ISequence,
+    scope: IAutoMovieCompilerRequest,
+  ): IFilmResult<IBoundEdit, IBoundEdit | null> {
+    if (typeof input === "string" || input.type !== "production")
+      return bindEdit(scope, input);
+    if (input instanceof ProductionReader)
+      return { success: true, value: input.bound };
+    return refuse(
+      "film.layout",
+      "stale",
+      ["production"],
+      input.sequenceId,
+      "A retained production reader",
+      "Unrecognized production.",
+      "Prepare the original sequence.",
+    );
   }
   /** Ask something of an edit, and tell what is wrong with the edit before what is wrong with the answer. */
   function ask<Value>(
@@ -35,11 +54,14 @@ export function sequenceOperations(
   ): IFilmResult<Value> {
     const found: IFindings = { errors: [], warnings: [] };
     const value: IBoundEdit | null = gather(found, bound(input, scope));
-    return publish<Value>(conclude<Value | null>(value && gather(found, answer(value)), found));
+    return publish<Value>(
+      conclude<Value | null>(value && gather(found, answer(value)), found),
+    );
   }
   return {
     prepare(input): ReturnType<IAutoMovieCompilerFilm["prepare"]> {
-      if (input instanceof ProductionReader) return { success: true, value: input };
+      if (input instanceof ProductionReader)
+        return { success: true, value: input };
       const scope: IAutoMovieCompilerRequest = local(input);
       return ask<ProductionReader>(input, scope, (value) => prepareProduction(scope, queries, value));
     },
@@ -49,16 +71,25 @@ export function sequenceOperations(
       { type: "sequence-key", sequenceId: input.sequenceId, scope: input.scope ?? [] } : input.production, request,
     ({ edit }) => resolveAnchor(edit, input.type === "selection" ? input.entry : input.entryId, second, side)),
     events(input): ReturnType<IAutoMovieCompilerFilm["events"]> {
-      if (input instanceof ProductionReader) return { success: true, value: structuredClone(input.events) };
+      if (input instanceof ProductionReader)
+        return { success: true, value: structuredClone(input.events) };
       const scope: IAutoMovieCompilerRequest = local(input);
-      return ask<IAutoMovieCompilerFilm.IEvent[]>(input, scope, ({ edit, bindings }) => {
+      return ask<IAutoMovieCompilerFilm.IEvent[]>(input, scope, (
+        { edit, bindings },
+      ) => {
         const found: IFindings = { errors: [], warnings: [] };
         const events: IAutoMovieCompilerFilm.IEvent[] = [];
         for (const span of edit.spans)
           if (span.entry.play)
-            for (const event of gather(found, playEvents(scope, edit, span, bindings.get(span.entry.entryId)!), span.index) ?? [])
+            for (
+              const event of
+              gather(found, playEvents(scope, edit, span, bindings.get(span.entry.entryId)!), span.index) ?? []
+            )
               events.push(event);
-        return conclude<IAutoMovieCompilerFilm.IEvent[] | null>(events.sort((a, b): number => a.productionSecond - b.productionSecond), found);
+        return conclude<IAutoMovieCompilerFilm.IEvent[] | null>(events.sort((
+          a,
+          b,
+        ): number => a.productionSecond - b.productionSecond), found);
       });
     },
   };

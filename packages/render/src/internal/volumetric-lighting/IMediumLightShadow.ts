@@ -16,6 +16,9 @@ export interface IMediumLightShadow {
    */
   map: THREE.Texture;
 
+  /** Where the light that drew the map stands. */
+  position: THREE.Vector3;
+
   /**
    * The views the map holds, the finest first; empty for a cube.
    */

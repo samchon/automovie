@@ -65,8 +65,6 @@ describe("Forces along a known movement", (): void => {
         const [value, rate, actual, written] = [new Float64Array(3), new Float64Array(3), new Float64Array(6), new Float64Array(3)];
         Cubic.readStagedCurve(fall.place, second, "right", value, rate);
         reader.value.read(second, Float64Array.of(...value, 0, 0, 0, 1, ...rate, 0, 0, 0), actual);
-        // While the ball rises out of the water the reader also lets go what moved along.
-        if (rate[1] > 0 && Math.abs(value[1]) < 0.1) continue;
         Cubic.readStagedCurve(force, second, "right", written);
         const error = Math.sqrt(written.reduce((sum, one, axis) => sum + (one - actual[axis]) ** 2, 0));
         assert.ok(error <= tolerance * 4 * 9.80665, `${error} at ${second}`);
@@ -76,8 +74,8 @@ describe("Forces along a known movement", (): void => {
       const height = new Float64Array(3);
       Cubic.readStagedCurve(fall.place, entered[0].second, "right", height);
       assert.ok(Math.abs(height[1] - 0.1) < 1e-12);
-      // Its rig states nothing about a stream, so the coefficients are named as assumed.
-      assert.equal(assumed[0].error, 0.1);
+      // Its rig states nothing about a stream, so its push is named as assumed.
+      assert.equal(assumed[0].error, 1);
     }
   });
 
@@ -104,14 +102,14 @@ describe("Forces along a known movement", (): void => {
     assert.ok(Math.abs(one - 25) < 0.02 && Math.abs(one + two) < 1e-9);
   });
 
-  test("volumes, the lee of a body and even gusts are told beside the forces", (): void => {
+  test("volumes and even gusts are told beside the forces", (): void => {
     const ball = (radius: number, x: number = 0) => ({ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: { x, y: 0, z: 0 }, rotation: still } }) as const;
     const wind: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = { ...base, type: "fluid", on: [0, 1], surface: world, bounded: false, density: 1.2, viscosity: 0, flow: { x: 5, y: 0, z: 0 } };
-    const ask = (places: readonly (readonly number[])[], change: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid> = {}, speed: number = 0): ReturnType<typeof AutoMoviePhysicsInfluenceMeasuring.measure> =>
+    const ask = (places: readonly (readonly number[])[], change: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.IFluid> = {}): ReturnType<typeof AutoMoviePhysicsInfluenceMeasuring.measure> =>
       AutoMoviePhysicsInfluenceMeasuring.measure({
         // Two overlapping balls count twice.
-        bodies: places.map((_, body) => ({ body, links: [{ mass: 4, centre: zero, solids: [ball(0.1), ball(0.1, 0.05)], flow: null, moves: null }] })),
-        roots: places.map((place) => ({ place: curve("place", place, [speed, 0, 0]), attitude })), laws: [{ ...wind, ...change }], gravity: zero, interval, tolerance: 0.001,
+        bodies: places.map((_, body) => ({ body, links: [{ mass: 4, centre: zero, solids: [ball(0.1), ball(0.1, 0.05)], flow: { drag: 1 }, moves: null }] })),
+        roots: places.map((place) => ({ place: curve("place", place), attitude })), laws: [{ ...wind, ...change }], gravity: zero, interval, tolerance: 0.001,
       });
     const told = (measured: ReturnType<typeof ask>): readonly (readonly number[])[] => {
       assert.ok(measured.success);
@@ -121,13 +119,6 @@ describe("Forces along a known movement", (): void => {
     assert.deepEqual(told(apart), []);
     const volume = (8 / 3) * Math.PI * 0.001;
     for (const own of apart.value.borne) assert.ok(Math.abs(own.volume - volume) < 1e-12 && Math.abs(own.density! - 4 / volume) < 1e-9);
-    // One behind the other: the pair with its second, whoever stands first in the list.
-    assert.deepEqual(told(ask([[0, 0, 0], [0.4, 0, 0]])), [[7, 0, 1, 0]]);
-    assert.deepEqual(told(ask([[0.4, 0, 0], [0, 0, 0]])), [[7, 1, 0, 0]]);
-    assert.deepEqual(told(ask([[0, 0, 0], [2, 0, 0]])), []);
-    // Both go faster than the wind, so the lee lies on the other side, and with it there is none.
-    assert.deepEqual(told(ask([[0, 0, 0], [0.4, 0, 0]], {}, 9)), [[7, 1, 0, 0]]);
-    assert.deepEqual(told(ask([[0, 0, 0], [0.4, 0, 0]], {}, 5)), []);
     assert.deepEqual(told(ask([[0, 0, 0], [0, 0, 2]], { gusts: { intensity: 0.2, length: 30, seed: "one" } })), [[7, 0.2]]);
     assert.deepEqual(told(ask([[0, 0, 0]], { on: [0], gusts: { intensity: 0.2, length: 30, seed: "one" } })), []);
   });

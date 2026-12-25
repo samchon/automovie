@@ -1,14 +1,23 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import { inclined } from "../authored-measures/inclined";
 
 const LENGTH: IAutoMovieModelLimit = {
-  unit: "m", minimum: 0, maximum: null, open: "minimum",
+  unit: "m",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
   source: "A physical part has positive length",
 };
 const CLEARANCE: IAutoMovieModelLimit = {
-  unit: "m", minimum: 0, maximum: null,
+  unit: "m",
+  minimum: 0,
+  maximum: null,
   source: "An equipment clearance cannot be negative",
 };
 
@@ -66,7 +75,7 @@ export function declareEquipmentDraw(
     laws: {
       ...(yoke === undefined ? {} : {
         yokeRun: { operator: "+", left: { dimension: "yoke.radius" }, right: { dimension: "yoke.clearance" } },
-        yokeStart: { type: "incline", run: "yokeRun", angle: "neckPitch" },
+        yokeStart: inclined("yokeRun", "neckPitch"),
         yokeSpan: { operator: "*", left: 2, right: {
           operator: "+", left: { dimension: "neckRadius" }, right: { dimension: "yokeRun" },
         } },

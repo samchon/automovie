@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
@@ -16,6 +19,9 @@ export interface IPoseProblem {
 
   /** Numbers of the statements that wish something, ascending. */
   readonly statements: readonly number[];
+
+  /** Numbers of the stated couplings, ascending. */
+  readonly ties: readonly number[];
 
   /** Numbers of the additions that move a frame, ascending. */
   readonly additions: readonly number[];
@@ -122,11 +128,11 @@ export namespace IPoseProblem {
      */
     readonly phase: number;
 
-    /** The stated rank, or 0. */
+    /** The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. */
     readonly rank: number;
   }
 
-  /** Two frames that a rig keeps in place against each other. */
+  /** Two frames that stay in place against each other, by a rig or because a link has to stay. */
   export interface IKeptFrames {
     /** Number under which the ground has the frames. */
     readonly number: number;
@@ -134,13 +140,13 @@ export namespace IPoseProblem {
     /** Place of the body in `bodies`. */
     readonly body: number;
 
-    /** Name in the rig. */
+    /** Name of the coupling, the relation or the link in the rig. */
     readonly part: string;
 
     /** The frames and what holds between them. */
     readonly ask: Extract<StatementAsk, { readonly type: "hold" }>;
 
-    /** The outline of `a` in its own plane that `b` may not leave, or `null` for a loop. */
+    /** The outline of `a` in its own plane that `b` may not leave, or `null` where there is none. */
     readonly outline: readonly (readonly [x: number, z: number])[] | null;
   }
 

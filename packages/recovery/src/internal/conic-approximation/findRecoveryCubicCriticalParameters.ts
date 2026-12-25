@@ -63,7 +63,11 @@ export function findRecoveryCubicCriticalParameters(
   const collinear: boolean = d0 === 0 && e0 === 0 && f === 0;
   const zeroCurvature: number[] = collinear
     ? []
-    : AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial([d0, e0, f / 2]);
+    : AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial([
+        d0,
+        e0,
+        f / 2,
+      ]);
   const affineCritical: number[] = collinear
     ? []
     : [

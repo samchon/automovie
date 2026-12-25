@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieFormationLayout,
+  IAutoMoviePopulationLayout,
   IAutoMovieFormationMotion,
   IAutoMovieFormationMotionState,
 } from "@automovie/interface";
@@ -12,20 +12,19 @@ function state(x: number, facingOffsetDeg: number, lateral: number): IAutoMovieF
   return { translation: { x, y: 0, z: 0 }, facingOffsetDeg, spacingScale: { lateral, depth: 1 } };
 }
 
-const COLUMN: IAutoMovieFormationLayout = { kind: "column", files: 1, ranks: 4, spacing: { lateral: 1, depth: 1 } };
-const WEDGE: IAutoMovieFormationLayout = { kind: "wedge", depth: 2, spacing: { lateral: 1, depth: 1 } };
+const COLUMN: IAutoMoviePopulationLayout = { kind: "grid", order: "columns", rows: 4, columns: 1, spacing: { x: 1, z: 1 } };
+const ARC: IAutoMoviePopulationLayout = { kind: "path", along: { radius: 4, from: -45, to: 45 } };
 
 function cue(
   id: string,
   start: number,
   from: IAutoMovieFormationMotionState,
   to: IAutoMovieFormationMotionState,
-  layout?: IAutoMovieFormationLayout,
+  layout?: IAutoMoviePopulationLayout,
 ): IAutoMovieFormationMotion {
   return {
     id,
     formation: "unit",
-    action: "advance",
     start,
     end: start + 2,
     from,
@@ -38,9 +37,9 @@ function cue(
 describe("prepareSampleFormationMotion", () => {
   const advance = cue("advance", 0, state(0, 0, 1), state(4, 90, 2));
   const column = cue("column", 3, state(4, 90, 2), state(4, 90, 2), COLUMN);
-  const wedge = cue("wedge", 6, state(4, 90, 2), state(4, 90, 2), WEDGE);
+  const arc = cue("arc", 6, state(4, 90, 2), state(4, 90, 2), ARC);
   const other: IAutoMovieFormationMotion = { ...advance, id: "flank", formation: "flank", to: state(-9, 0, 1) };
-  const read = prepareSampleFormationMotion([wedge, other, column, advance], "unit");
+  const read = prepareSampleFormationMotion([arc, other, column, advance], "unit");
 
   test("reads rest before the first cue", () => {
     assert.deepEqual(read(-1), {
@@ -69,7 +68,7 @@ describe("prepareSampleFormationMotion", () => {
   });
 
   test("reforms a later layout from the one before it", () => {
-    assert.deepEqual(read(7).reform, { fromLayout: COLUMN, layout: WEDGE, progress: 0.5 });
+    assert.deepEqual(read(7).reform, { fromLayout: COLUMN, layout: ARC, progress: 0.5 });
     assert.deepEqual(read.sample(7).arrangement, { index: 1, progress: 0.5 });
     assert.equal(read.sample(0.5).arrangement, null);
   });

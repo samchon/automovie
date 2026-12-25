@@ -1,71 +1,30 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieRigSurfaceLine } from "../../rig/IAutoMovieRigSurfaceLine";
-import type { IAutoMovieRigSurfacePatch } from "../../rig/IAutoMovieRigSurfacePatch";
-import type { IAutoMovieRigSurfacePoint } from "../../rig/IAutoMovieRigSurfacePoint";
-import type { IAutoMovieAffordance } from "../IAutoMovieAffordance";
+import type { IAutoMovieModelPlaceContact } from "../IAutoMovieModelPlaceContact";
+import type { IAutoMovieModelPlaceSurface } from "../IAutoMovieModelPlaceSurface";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * A place something touches: a seat, a grip, a ledge, a top others stand on.
+ * A place that something touches, of whatever use: it states where it lies, its
+ * surface and what it bears, and a motion says what touches it and how.
  *
  * The site follows the joint that carries the part its anchor names, unless
  * `rides` states another. A size may name a part instead of repeating a number
  * that the part's shape already has.
  *
  * @template Id The model's joint and site ids.
- * @todo Waits for the engine to use any declared site and joint with any
- *   effector whose shape and load fit. Then a site with its contact shape, or a
- *   joint, replaces this type.
  */
 export interface IAutoMovieModelSite<
   Id extends string = string,
-> extends Omit<
-  IAutoMovieAffordance<Id>,
-  | "kind"
-  | "frame"
-  | "extent"
-  | "outline"
-  | "length"
-  | "width"
-  | "depth"
-  | "height"
-  | "aperture"
-  | "radius"
-  | "parts"
-  | "rides"
-  | "travel"
-  | "reverse"
-  | "follows"
-  | "rollingRadius"
-  | "strength"
-  | "surface"
-> {
-  /** What the place is for. */
-  kind:
-    | "stack-top"
-    | "handle"
-    | "socket"
-    | "hook"
-    | "seat"
-    | "surface"
-    | "bar"
-    | "ledge"
-    | "stirrup"
-    | "rein"
-    | "aperture"
-    | "circular-aperture"
-    | "cavity";
-
+> extends IAutoMovieModelPlaceContact<Id> {
   /**
    * The surface at which it touches, as the affordance takes it, or one whose
    * sizes parts give.
    */
   surface?:
-    | IAutoMovieRigSurfacePoint
-    | IAutoMovieRigSurfaceLine
-    | IAutoMovieRigSurfacePatch
+    | IAutoMovieModelPlaceSurface
     | IAutoMovieModelSite.ISpan
-    | IAutoMovieModelSite.IRectangle;
+    | IAutoMovieModelSite.IRectangle
+    | IAutoMovieModelSite.IFacing;
 
   /** The site's frame at rest, or its near end beside `to`. */
   at: IAutoMovieModelAnchor;
@@ -78,31 +37,30 @@ export interface IAutoMovieModelSite<
   to?: IAutoMovieModelAnchor;
 
   /**
-   * Support outline of a `stack-top` in the site's XZ plane, metres. Absent, the
-   * face of the anchor's part that the site lies on gives it.
+   * Points of a support in the site's XZ plane, metres, in any order. Their convex
+   * hull is its surface.
    *
    * @minItems 3
    */
   extent?: readonly IAutoMovieVector3[];
 
   /**
-   * Drawable outline of a `surface` in the site's XZ plane, metres, as the
-   * affordance takes it. `"face"` reads the one convex face of the anchor's part
+   * Drawable outline in the site's XZ plane, metres, as the affordance takes it. `"face"` reads the one convex face of the anchor's part
    * that the site lies on, and gives `width` and `depth` where they are absent.
    */
   outline?: readonly IAutoMovieVector3[] | "face";
 
   /**
    * Takes the largest rectangle about the site, along its `X` and `Z`, that its
-   * part's face holds clear of some parts. It is the `extent` of a `stack-top`,
-   * and elsewhere the `width` and `depth` where they are absent.
+   * part's face holds clear of some parts. It gives the `width`, the `depth` and
+   * the `outline` where they are absent.
    */
   cover?: IAutoMovieModelSite.ICover;
 
   /**
    * Size along the site's `+X`, metres, as the affordance takes it. Absent on a
-   * `handle` or `bar` whose anchor's part is a `torus`, it is the length of one
-   * of the torus's straight segments, and on a `limb` the length of the limb.
+   * `torus`, it is the length of one of its straight segments, and on a `limb` the
+   * length of the limb.
    */
   length?: IAutoMovieModelSite.Size;
 
@@ -116,19 +74,24 @@ export interface IAutoMovieModelSite<
   height?: IAutoMovieModelSite.Size;
 
   /**
-   * Width across the grip, metres, as the affordance takes it; a part gives its
-   * size along the site's `+Z`. Absent on a `handle` or `bar` on a `limb`, it is
-   * the diameter of the circle with the perimeter of the limb's section; a
-   * `precision` or `lateral` grip there must state it.
+   * Thickness that what closes on it goes round, metres, as the affordance takes it;
+   * a part gives its size along the site's `+Z`. Absent on a `limb`, it is the
+   * diameter of the circle with the perimeter of the limb's section.
    */
   aperture?: IAutoMovieModelSite.Size;
 
   /**
    * Radius, metres, as the affordance takes it; a part gives half its size along
-   * the site's `+Z`. Absent on a `circular-aperture`, the largest circle about
-   * the site, in its XZ plane, that no solid part enters gives it.
+   * the site's `+Z`. `passes` measures it instead.
    */
   radius?: IAutoMovieModelSite.Size;
+
+  /**
+   * What passes through the site clear of every solid part: the largest circle
+   * about it in its XZ plane, which gives the `radius` and the surface. Beside a
+   * stated `radius` it is left out.
+   */
+  passes?: "circle";
 
   /**
    * What the bar under the site is made of and where it is fixed, in place of a
@@ -150,7 +113,7 @@ export namespace IAutoMovieModelSite {
    * origin. It becomes a line of two points. A part gives its size along the axes
    * of the surface.
    */
-  export interface ISpan {
+  export interface ISpan extends IAutoMovieModelPlaceSurface.ILaid {
     /** The variant. */
     type: "span";
 
@@ -169,7 +132,7 @@ export namespace IAutoMovieModelSite {
    * becomes a patch of four corners. A part gives its size along the axes of the
    * surface.
    */
-  export interface IRectangle {
+  export interface IRectangle extends IAutoMovieModelPlaceSurface.ILaid {
     /** The variant. */
     type: "rectangle";
 
@@ -178,6 +141,28 @@ export namespace IAutoMovieModelSite {
 
     /** Size along `+Z`, metres. */
     depth: Size;
+  }
+
+  /**
+   * The faces of the anchor's part that look one way, such as the back of an animal or
+   * the crown of a helmet. They become one flat patch at their middle, outlined by the
+   * hull of their corners. A selection without a face is told, and so is one whose faces
+   * look away from each other, as those round a pipe do.
+   */
+  export interface IFacing {
+    /** The variant. */
+    type: "facing";
+
+    /** The way they look, in the frame of the site and of any length; `+Y` when absent. */
+    direction?: IAutoMovieVector3;
+
+    /**
+     * Greatest angle between that way and the outward side of a face, degrees.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 90
+     */
+    within: number;
   }
 
   /** The own size of a part. */

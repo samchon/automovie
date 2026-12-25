@@ -66,6 +66,7 @@ export function sweepHoledNetwork(
   ): string {
     const name: string = `${from}-${to}`;
     curves[name] = {
+      type: "free",
       from,
       to,
       segments,

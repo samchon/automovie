@@ -37,17 +37,26 @@ describe("approximateRecoveryCompactCurve", (): void => {
     },
   };
 
-  test("admits only interior observation knots and integral callback budgets", (): void => {
+  test("admits only interior observation knots", (): void => {
     for (const settings of [
       { curve: { ...cubic, knots: [0] }, limits: options },
       { curve: { ...cubic, knots: [1] }, limits: options },
-      { curve: cubic, limits: { ...options, maximumQueries: 0 } },
-      { curve: cubic, limits: { ...options, maximumQueries: 1.5 } },
     ]) {
       const result: IAutoMovieCompactCurveApproximation.IResult =
         approximateRecoveryCompactCurve(settings.curve, settings.limits);
       assert.equal(result.queries, 0);
       assert.equal(result.status, "refused");
+    }
+  });
+
+  test("fits with an assumed budget where the stated one has no meaning", (): void => {
+    const { diagnostics, ...sound } = approximateRecoveryCompactCurve(cubic, options);
+    assert.equal(sound.status, "complete");
+    for (const [name, stated] of [["maximumQueries", 0], ["maximumQueries", 1.5], ["maximumPieces", 0], ["maximumDepth", 53]] as const) {
+      const { diagnostics: told, ...settled } = approximateRecoveryCompactCurve(cubic, { ...options, [name]: stated });
+      assert.deepEqual(settled, sound, name);
+      assert.ok(told[0]!.startsWith(`$options.${name} is ${stated}.`), told[0]);
+      assert.deepEqual(told.slice(1), diagnostics);
     }
   });
 

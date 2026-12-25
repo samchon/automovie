@@ -1,0 +1,36 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+/** A surface and the bones that give heat to it. */
+export interface IBoneHeatInput {
+  /** The points of the surface. */
+  readonly vertices: readonly IAutoMovieVector3[];
+
+  /** Its triangles, three places in `vertices` each. */
+  readonly triangles: ArrayLike<number>;
+
+  /** The straight pieces of each bone, by their two ends. A bone without any gives nothing. */
+  readonly bones: readonly (readonly (readonly [
+    IAutoMovieVector3,
+    IAutoMovieVector3,
+  ])[])[];
+
+  /** Distance below which two lengths are equal, metres. */
+  readonly tolerance: number;
+
+  /** Whether the straight way from a vertex to a point runs inside the body. */
+  readonly sees: (vertex: number, point: IAutoMovieVector3) => boolean;
+
+  /** Shares of the bones at the vertices where they are known, each adding up to one. */
+  readonly held?: ReadonlyMap<number, ReadonlyMap<number, number>>;
+
+  /**
+   * The joints, each with the way from the axis of the segment that turns there to its skin,
+   * metres. Without them the heat spreads as wide as the bones lie deep.
+   */
+  readonly joints?: readonly {
+    readonly at: IAutoMovieVector3;
+
+    /** @exclusiveMinimum 0 */
+    readonly radius: number;
+  }[];
+}

@@ -1,7 +1,6 @@
-
-import { radiusValue } from "../engineViewConic/radiusValue";
-import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import type { IAutoMovieQuarters } from "../../../geometry/construction/IAutoMovieQuarters";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { radiusValue } from "../engineViewConic/radiusValue";
 
 /**
  * Read the source radius toward each box corner.

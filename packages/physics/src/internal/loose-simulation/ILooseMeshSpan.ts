@@ -4,15 +4,15 @@ import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILoosePair } from "./ILoosePair";
-import type { ILooseRule } from "./ILooseRule";
+import type { ILooseWall } from "./ILooseWall";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {
   /** Every point of theirs with every solid that it may meet. */
   readonly pairs: readonly ILoosePair[];
 
-  /** Every sheet and volume with every solid that pushes its triangles, by its number times the count of all solids plus that of the solid. */
-  readonly walls: ReadonlyMap<number, ILooseRule>;
+  /** Every sheet and volume with every solid that it does not pass freely, by its number times the count of all solids plus that of the solid. */
+  readonly walls: ReadonlyMap<number, ILooseWall>;
 
   /** Each solid as its distance from a triangle is read, or `null` for one whose points tell everything or that has no distance. */
   readonly solids: readonly (IClearanceSolid | null)[];

@@ -5,8 +5,9 @@ import type {
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(
@@ -16,6 +17,7 @@ export function createBathtubArchetype(
   AutoMovieArchetypeBathtub.Affordance,
   AutoMovieArchetypeSanitary.Dimension
 > {
+  const colors = { ...SANITARY_COLORS, ...params.colors };
   const rim = { dimension: "rim" } as const;
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -23,10 +25,18 @@ export function createBathtubArchetype(
   const wellLength = { dimension: "wellLength" } as const;
   const wellWidth = { dimension: "wellWidth" } as const;
   const mass = { dimension: "mass" } as const;
-  const end = { operator: "*", left: 0.5, right: { operator: "-", left: length, right: wellLength } } as const;
-  const side = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: wellWidth } } as const;
+  const end = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: length, right: wellLength },
+  } as const;
+  const side = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: width, right: wellWidth },
+  } as const;
   const floor = { operator: "-", left: rim, right: wellDepth } as const;
-  const sitting = { operator: "*", left: 0.5, right: wellLength } as const;
+  const halfWell = { operator: "*", left: 0.5, right: wellLength } as const;
   return {
     type: "model",
     id: params.id ?? "bathtub",
@@ -42,17 +52,17 @@ export function createBathtubArchetype(
           height: floor,
           depth: width,
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "back",
         shape: { type: "box", width: length, height: wellDepth, depth: side },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "apron",
         shape: { type: "box", width: length, height: wellDepth, depth: side },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "end-left",
@@ -62,7 +72,7 @@ export function createBathtubArchetype(
           height: wellDepth,
           depth: wellWidth,
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "end-right",
@@ -72,7 +82,7 @@ export function createBathtubArchetype(
           height: wellDepth,
           depth: wellWidth,
         },
-        color: CHINA,
+        color: colors.body,
       },
     ],
     connections: [
@@ -99,41 +109,35 @@ export function createBathtubArchetype(
     ],
     sites: touching([
       {
-        id: "rim",
-        kind: "ledge",
+        id: "edge",
         at: { part: "apron", align: { y: "max", z: "max" } },
         length,
       },
 
       {
         id: "top",
-        kind: "surface",
         at: { part: "apron", align: { y: "max" } },
         width: length,
         depth: side,
       },
       {
         id: "bottom",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         width: wellLength,
         depth: wellWidth,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "floor",
           align: { y: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        depth: sitting,
+        depth: halfWell,
         width: wellWidth,
-        back: wellDepth,
-      },
+      }),
       {
         id: "backrest",
-        kind: "surface",
         at: {
           part: "end-right",
           align: { x: "max" },

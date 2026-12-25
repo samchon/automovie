@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieTolerance, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieTolerance,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ContactSlip } from "./ContactSlip";
@@ -21,8 +28,13 @@ export function traceContactSlides(
   friction: number,
   tolerance: IAutoMovieTolerance,
 ): readonly AutoMovieKinematicsMassMovement.ISlide[] {
-  return (findSlipRuns(slip, knots, tolerance) ?? []).flatMap(({ from, to, first, last }): readonly AutoMovieKinematicsMassMovement.ISlide[] => {
-    const against: IAutoMovieStagedCurve | null = drawStraight((stretch, second) => {
+  return (findSlipRuns(slip, knots, tolerance) ?? []).flatMap((
+    { from, to, first, last },
+  ): readonly AutoMovieKinematicsMassMovement.ISlide[] => {
+    const against: IAutoMovieStagedCurve | null = drawStraight((
+      stretch,
+      second,
+    ) => {
       // Beside its ends the slip is a rest, and its direction is the nearest one that it has.
       const one: Vector | null = slip(stretch, Math.min(Math.max(second, Math.min(first, stretch.end)), Math.max(last, stretch.start)));
       const speed: number = one ? V.length(one) : 0;

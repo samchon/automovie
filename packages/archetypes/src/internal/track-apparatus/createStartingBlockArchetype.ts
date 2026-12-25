@@ -2,10 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { STARTING_BLOCK_MODELS } from "./STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "./STARTING_BLOCK_REFERENCE";
@@ -30,7 +29,6 @@ export function createStartingBlockArchetype(
   AutoMovieArchetypeStartingBlock.Affordance,
   Dimension
 > {
-  const own = params.model === "specimen";
   return declareStartingBlock(
     withReference<Dimension>(
       {
@@ -42,21 +40,10 @@ export function createStartingBlockArchetype(
           ...authoredLimits<Dimension>(STARTING_BLOCK_UNITS, {
             spacing: "The rear plate stands behind the front one.",
             plateThickness: "A plate has a thickness.",
-            ...(own
-              ? {
-                  rail: "The specimen's rail has a width.",
-                  railLength: "The specimen's rail has a length.",
-                  plateWidth: "The specimen's plates have a width.",
-                  plateHeight: "The specimen's plates have a height.",
-                  mass: "Weigh the specimen.",
-                }
-              : {}),
-          }),
-          ...statedLimits<Dimension>(params, STARTING_BLOCK_UNITS, {
             railHeight: "The rail has a height.",
           }),
           angle: TILT,
-          ...(params.rearAngle === undefined ? {} : { rearAngle: TILT }),
+          rearAngle: TILT,
           setback: {
             unit: "m",
             minimum: 0,
@@ -65,20 +52,23 @@ export function createStartingBlockArchetype(
             source: "The front plate stands on the rail.",
           },
         },
-        laws: openLaws<Dimension>(params, {
+        laws: {
           railHeight: scaled(0.5, quantity<Dimension>("rail")),
           rearAngle: scaled(1, quantity<Dimension>("angle")),
-        }),
+        },
         choices: {
-          model: own
-            ? { value: "specimen", options: { specimen: {} } }
-            : {
-                value: params.model,
-                options: {
-                  "PBS-01": { figures: STARTING_BLOCK_MODELS["PBS-01"] },
-                  "PBS15-02-W": { figures: STARTING_BLOCK_MODELS["PBS15-02-W"] },
-                },
-              },
+          model: modelChoice<Dimension>(
+            params.model,
+            STARTING_BLOCK_MODELS,
+            STARTING_BLOCK_UNITS,
+            {
+              rail: "The rail has a width.",
+              railLength: "The rail has a length.",
+              plateWidth: "The plates have a width.",
+              plateHeight: "The plates have a height.",
+              mass: "Weigh the block.",
+            },
+          ),
         },
       },
       STARTING_BLOCK_REFERENCE,

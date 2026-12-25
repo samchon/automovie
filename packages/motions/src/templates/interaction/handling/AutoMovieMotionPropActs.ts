@@ -5,8 +5,8 @@ import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
-import { brought } from "../../../internal/statement/brought";
 import { during } from "../../../internal/statement/during";
+import { returned } from "../../../internal/statement/returned";
 import { follows } from "../../../internal/statement/follows";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -51,10 +51,20 @@ export namespace AutoMovieMotionPropActs {
   export function release(props: IRelease): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ grip, lets, opens, after: rest, stance }) => ({
-      moments: [after("open", at("way/holds/end"), 0), follows("end", at("open"), rest)],
+      moments: [
+        after("open", at("way/holds/end"), 0),
+        follows("end", at("open"), rest),
+      ],
       lasting: borne(stance, at("end")),
       way: [
-        AutoMovieMotionContact.hold({ ...grip, id: "holds", location, from: at("begin"), lasts: lets, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({
+          ...grip,
+          id: "holds",
+          location,
+          from: at("begin"),
+          lasts: lets,
+          stance: UNSTATED,
+        }),
         ...stood(during(at("begin"), at("holds/end")), at("holds/end"), stance),
         ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("holds/end"), lasts: 0 })]),
       ],
@@ -129,7 +139,7 @@ export namespace AutoMovieMotionPropActs {
           carrier: work.type === "travels" ? work.load : null, lasts: work.type === "travels" ? at("walks/end") : work.lasts,
         }),
         ...(work.type === "travels" ? [AutoMovieMotionPassage.steps({ ...work.steps, id: "walks", location, from: at("works/contact") })] : []),
-        ...returns.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number) => brought(`returns${index}`, location, at("works/end"), place)),
+        ...returned(location, at("works/end"), returns).way,
       ],
     }));
   }

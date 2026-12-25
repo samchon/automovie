@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
 import { touching } from "../contact-surfaces/touching";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { PUTTING_GREEN_HOLE } from "./PUTTING_GREEN_HOLE";
 
 /** A square slab of turf, its top at Y = 0, with a cup sunk in its middle. */
@@ -12,10 +13,18 @@ export function declarePuttingGreen(
   draw: IAutoMovieModelDraw<"side">,
   params: AutoMovieArchetypePuttingGreen.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
+  const colors = { ...COURT_COLORS.puttingGreen, ...params.colors };
   const side = { dimension: "side" } as const;
-  const { diameter, depth: sunk, floor: base } = { ...PUTTING_GREEN_HOLE, ...params.hole };
+  const { diameter, depth: sunk, floor: base } = {
+    ...PUTTING_GREEN_HOLE,
+    ...params.hole,
+  };
   // The slab's edges, half its drawn side to either way.
-  const edge = (toward: number) => ({ operator: "*", left: side, right: toward * 0.5 } as const);
+  const edge = (toward: number) => ({
+    operator: "*",
+    left: side,
+    right: toward * 0.5,
+  } as const);
   const low = edge(-1);
   const high = edge(1);
   const cup: number = diameter / 2;
@@ -28,7 +37,7 @@ export function declarePuttingGreen(
     parts: [
       {
         id: "turf",
-        color: "#3f8a3a",
+        color: colors.turf,
         shape: {
           type: "extrusion",
           outer: [
@@ -52,12 +61,11 @@ export function declarePuttingGreen(
       },
       {
         id: "cupBottom",
-        color: "#e9e9e4",
+        color: colors.cup,
         shape: {
-          type: "box",
-          width: diameter,
+          type: "cylinder",
+          radius: cup,
           height: base,
-          depth: diameter,
         },
       },
     ],
@@ -74,12 +82,11 @@ export function declarePuttingGreen(
     sites: touching([
       {
         id: "green",
-        kind: "surface",
         at: { part: null },
         width: side,
         depth: side,
       },
-      { id: "cup", kind: "socket", at: { part: null } },
+      { id: "cup", at: { part: null } },
     ]),
     physics: { mass: params.mass, material: "fabric" },
   };

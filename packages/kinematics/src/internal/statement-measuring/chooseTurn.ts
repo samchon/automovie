@@ -16,17 +16,34 @@ const DEGREE: number = 180 / Math.PI;
  * @param turn Unit quaternion x, y, z, w.
  * @param asked What is asked of the three components, degrees, or `null` for nothing.
  */
-export function chooseTurn(turn: Float64Array, asked: readonly (IAskedRange | null)[] | null): Float64Array {
+export function chooseTurn(
+  turn: Float64Array,
+  asked: readonly (IAskedRange | null)[] | null,
+): Float64Array {
   const short: Float64Array = new Float64Array(3);
-  AutoMovieGeometryRotationVectorOperations.vectorOfTurn(turn[0]!, turn[1]!, turn[2]!, turn[3]!, short, 0);
+  AutoMovieGeometryRotationVectorOperations.vectorOfTurn(
+    turn[0]!,
+    turn[1]!,
+    turn[2]!,
+    turn[3]!,
+    short,
+    0,
+  );
   if (asked === null) return short;
   const long: Float64Array = turnOtherWay(short);
   const miss = (vector: Float64Array): number =>
-    asked.reduce((sum: number, one: IAskedRange | null, axis: number): number => {
-      const value: number = vector[axis]! * DEGREE;
-      return one === null ? sum : sum + Math.max(one.least - value, value - one.most, 0) ** 2;
-    }, 0);
+    asked.reduce(
+      (sum: number, one: IAskedRange | null, axis: number): number => {
+        const value: number = vector[axis]! * DEGREE;
+        return one === null
+          ? sum
+          : sum + Math.max(one.least - value, value - one.most, 0) ** 2;
+      },
+      0,
+    );
   const [near, far] = [miss(short), miss(long)];
   if (far < near) return long;
-  return far === near && turn[3] === 0 && (short[0]! || short[1]! || short[2]!) < 0 ? long : short;
+  return far === near && turn[3] === 0 && (short[0]! || short[1]! || short[2]!) < 0
+    ? long
+    : short;
 }

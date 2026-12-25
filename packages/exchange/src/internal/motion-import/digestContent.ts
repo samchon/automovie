@@ -29,7 +29,9 @@ function condense(value: unknown): unknown {
       : null;
   if (list === null)
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]: [string, unknown]): [string, unknown] => [
+      Object.entries(value).map((
+        [key, item]: [string, unknown],
+      ): [string, unknown] => [
         key,
         condense(item),
       ]),

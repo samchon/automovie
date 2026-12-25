@@ -14,16 +14,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
+import { FRYING_PAN_COLORS } from "./FRYING_PAN_COLORS";
 import { FRYING_PAN_UNITS } from "./FRYING_PAN_UNITS";
-
-type Dimension = AutoMovieArchetypeFryingPan.Dimension;
-type Affordance = AutoMovieArchetypeFryingPan.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelAnchor,
-  Dimension
->;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
  * A sloped skillet. Its long handle stands on a tang behind a bracket on the
@@ -33,11 +25,12 @@ export function createFryingPanArchetype(
   params: AutoMovieArchetypeFryingPan.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, helperHandle, build, ...dimensions } = params;
-  const { tang, root, bracket, helper, hold, ...paint } = {
+  const { location, id, helperHandle, build, colors: chosen, ...dimensions } = params;
+  const { tang, tangWidth, tangThickness, ends, root, bracket, bracketDepth, helper, hold } = {
     ...FRYING_PAN_BUILD,
     ...build,
   };
+  const colors = { ...FRYING_PAN_COLORS, ...chosen };
   const diameter = quantity<Dimension>("diameter");
   const depth = quantity<Dimension>("depth");
   const floorDiameter = quantity<Dimension>("floorDiameter");
@@ -94,7 +87,7 @@ export function createFryingPanArchetype(
     {
       id: "floor",
       shape: { type: "cylinder", radius: floorOuter, height: wall },
-      color: paint.panColor,
+      color: colors.pan,
       surface: "aluminium",
     },
     {
@@ -106,7 +99,7 @@ export function createFryingPanArchetype(
           { y: difference(depth, wall), outer: rimRadius, inner: rootPlace },
         ],
       },
-      color: paint.panColor,
+      color: colors.pan,
       surface: "aluminium",
     },
     {
@@ -114,23 +107,23 @@ export function createFryingPanArchetype(
       shape: {
         type: "oval",
         across: scaled(0.5, handleWidth),
-        along: scaled(0.8, wall),
+        along: scaled(0.5 * bracketDepth, wall),
         from: onWall(0, scaled(bracket.from, depth), 1, 0),
         to: onWall(0, scaled(bracket.to, depth), 1, 0),
       },
-      color: paint.fittingColor,
+      color: colors.fitting,
       surface: "steel",
     },
     {
       id: "handleTang",
       shape: {
         type: "oval",
-        across: scaled(0.3, handleWidth),
-        along: scaled(0.22, handleThickness),
-        from: onWall(0, rootHeight, 1, 0.3),
+        across: scaled(0.5 * tangWidth, handleWidth),
+        along: scaled(0.5 * tangThickness, handleThickness),
+        from: onWall(0, rootHeight, 1, 0.5),
         to: alongHandle(tang),
       },
-      color: paint.fittingColor,
+      color: colors.fitting,
       surface: "steel",
     },
     {
@@ -139,18 +132,18 @@ export function createFryingPanArchetype(
         type: "oval",
         across: scaled(0.5, handleWidth),
         along: scaled(0.5, handleThickness),
-        start: scaled(0.3, handleThickness),
-        end: scaled(0.5, handleThickness),
+        start: scaled(ends.tang, handleThickness),
+        end: scaled(ends.tip, handleThickness),
         from: alongHandle(tang),
         to: alongHandle(1),
       },
-      color: paint.handleColor,
+      color: colors.handle,
       surface: "wood",
     },
     ...(helperHandle !== undefined
       ? [
           {
-            id: "helperHandle",
+            id: "helperGrip",
             shape: {
               type: "path",
               radius: scaled(0.5, helperThickness),
@@ -166,7 +159,7 @@ export function createFryingPanArchetype(
                 { x: helperHalf, y: scaled(-1, helperLength), z: 0 },
               ],
             },
-            color: paint.fittingColor,
+            color: colors.fitting,
             surface: "steel",
           } satisfies Node<IAutoMovieModelElement>,
           ...helperEnds.map(
@@ -185,7 +178,7 @@ export function createFryingPanArchetype(
                 },
                 to: onWall(x, helperHeight, -1, 0.5),
               },
-              color: paint.fittingColor,
+              color: colors.fitting,
               surface: "steel",
             }),
           ),
@@ -194,8 +187,7 @@ export function createFryingPanArchetype(
   ];
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
-      id: "handle",
-      kind: "handle",
+      id: "grip",
       symmetry: "half",
       at: {
         part: "handle",
@@ -203,41 +195,35 @@ export function createFryingPanArchetype(
         axes: "model",
         facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
       },
-      grip: "power",
       aperture: handleThickness,
       length: scaled(1 - tang, handleLength),
     },
     ...(helperHandle !== undefined
       ? [
           {
-            id: "helperHandle",
-            kind: "handle",
+            id: "helperGrip",
             symmetry: "none",
             at: {
-              part: "helperHandle",
+              part: "helperGrip",
               axes: "model",
               facing: {
                 out: { x: 0, y: 1, z: 0 },
                 along: { x: 1, y: 0, z: 0 },
               },
             },
-            grip: "hook",
             aperture: helperThickness,
             length: helperWidth,
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
         ]
       : []),
     {
-      id: "cookingSurface",
-      kind: "surface",
-      direction: "normal",
+      id: "inside",
       at: { part: "floor", align: { y: "max" } },
       width: floorDiameter,
       depth: floorDiameter,
     },
     {
-      id: "rim",
-      kind: "surface",
+      id: "edge",
       at: { part: "wall", align: { y: "max" } },
       width: diameter,
       depth: diameter,
@@ -262,7 +248,7 @@ export function createFryingPanArchetype(
                 ),
               },
             },
-            child: { part: "helperHandle", turn: { x: 90 } },
+            child: { part: "helperGrip", turn: { x: 90 } },
           } satisfies Node<IAutoMovieModelConnection>,
         ]
       : []),
@@ -303,11 +289,15 @@ export function createFryingPanArchetype(
           reason:
             "The sloped wall widens from the floor's outer edge to the rim.",
         },
-        {
-          terms: { handleLength: 1 - tang },
-          minimum: hold,
-          reason: "A whole hand fits on the handle beyond its tang.",
-        },
+        ...(hold === undefined
+          ? []
+          : [
+              {
+                terms: { handleLength: 1 - tang },
+                minimum: hold,
+                reason: "A whole hand fits on the handle beyond its tang.",
+              },
+            ]),
         ...(helperHandle !== undefined
           ? [
               {
@@ -334,3 +324,12 @@ export function createFryingPanArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeFryingPan.Dimension;
+type Affordance = AutoMovieArchetypeFryingPan.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

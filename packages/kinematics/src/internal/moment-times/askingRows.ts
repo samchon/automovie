@@ -19,16 +19,24 @@ export function askingRows(
   { seconds, cuts, left, inner }: IMomentPlan,
   never: readonly boolean[],
 ): readonly IMomentRow[] {
-  const coming: readonly AutoMovieKinematicsMomentTimes.ICut[] = cuts.filter(({ moment }): boolean => !never[moment]);
-  const loose: Set<number> = new Set(waitingMoments(
-    props,
-    seconds,
-    coming.flatMap(({ from, to }): number[] => [from, to].filter((moment: number): boolean => seconds[moment] === null)),
-  ));
+  const coming: readonly AutoMovieKinematicsMomentTimes.ICut[] = cuts.filter(
+    ({ moment }): boolean => !never[moment],
+  );
+  const loose: Set<number> = new Set(
+    waitingMoments(
+      props,
+      seconds,
+      coming.flatMap(({ from, to }): number[] =>
+        [from, to].filter((moment: number): boolean => seconds[moment] === null),
+      ),
+    ),
+  );
   for (const { moment } of coming) loose.delete(moment);
-  return classifyRows(props, never).filter(({ duration, from }: IMomentRow): boolean => {
-    const { statement, limit }: IAutoMovieResolvedDuration = props.durations[duration];
-    const staging: boolean = statement === null && limit === null;
-    return !left.has(duration) && !(staging && (loose.has(from) || inner.has(from)));
-  });
+  return classifyRows(props, never).filter(
+    ({ duration, from }: IMomentRow): boolean => {
+      const { statement, limit }: IAutoMovieResolvedDuration = props.durations[duration];
+      const staging: boolean = statement === null && limit === null;
+      return !left.has(duration) && !(staging && (loose.has(from) || inner.has(from)));
+    },
+  );
 }

@@ -7,7 +7,11 @@ import type {
 
 import { fitRecoveryBezierPolyline } from "../internal/polyline-fitting/fitRecoveryBezierPolyline";
 
-/** Fits ordered physical observations with adaptive tangent-constrained cubics. */
+/**
+ * Fits ordered physical observations with adaptive tangent-constrained cubics.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryBezierFit {
   /**
    * Fits a millimetre polyline within tolerance and a span budget.

@@ -5,14 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CUE_BANDS } from "../../../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../../../internal/sport-implements/CUE_BUTTS";
 import { CUE_REFERENCE } from "../../../internal/sport-implements/CUE_REFERENCE";
 import { CUE_SHAFTS } from "../../../internal/sport-implements/CUE_SHAFTS";
 import { CUE_UNITS } from "../../../internal/sport-implements/CUE_UNITS";
 import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Canonical producer and authoring contract for Cue. */
+/** Declares a pool cue of two pieces. */
 export namespace AutoMovieArchetypeCue {
   /**
    * A two-piece pool cue, its butt's end resting on the floor and its axis level
@@ -101,7 +103,7 @@ export namespace AutoMovieArchetypeCue {
   > = CUE_BUTTS;
 
   /** McDermott's shaft tip diameters. */
-  export type Shaft = "11.5mm" | "12mm" | "12.5mm" | "13mm";
+  export type Shaft = keyof typeof CUE_SHAFTS;
 
   /**
    * Each shaft's tip diameter, metres: McDermott's shaft
@@ -115,18 +117,31 @@ export namespace AutoMovieArchetypeCue {
   > = CUE_SHAFTS;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `butt`, `shaft`: the two lengths.
+   * - `joint`, `pin`: the collars where they meet, and the screw between them.
+   * - `ferrule`, `tip`: the end at the ball.
+   */
+  export type Colored = "butt" | "joint" | "pin" | "shaft" | "ferrule" | "tip";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cue;
+
+  /**
    * The parameters: the butt, the shaft, and any free dimension the author states.
    * The WPA asks for a cue at least 40 in long, which binds no stated length.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "butt" | "tip">, number>
-  > {
-    location: IAutoMovieCompilerLocation;
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     /** Viking's butt size, which sets `butt`; drawn from the seed when absent. */
-    buttSize?: Butt;
+    buttSize?: Butt | "specimen";
 
     /** McDermott's shaft; drawn from the seed when absent. */
-    shaft?: Shaft;
+    shaft?: Shaft | "specimen";
 
     /**
      * The whole cue, or one half of it unscrewed; `whole` when absent. A half's
@@ -142,4 +157,17 @@ export namespace AutoMovieArchetypeCue {
   export const BANDS: Readonly<
     Partial<Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieModelBand>>
   > = CUE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    buttSize: kindsOf<Butt>({
+      standard: true,
+      skinny: true,
+      average: true,
+    }),
+    shaft: kindsOf<Shaft>(CUE_SHAFTS),
+  } as const;
 }

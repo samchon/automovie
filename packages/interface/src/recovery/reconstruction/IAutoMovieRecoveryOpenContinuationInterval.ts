@@ -1,6 +1,7 @@
 import type {
   IAutoMovieRecoveryOpenCurveGroup,
   IAutoMovieRecoveryOpenCurvePair,
+  IAutoMovieRecoveryOpenCurveTip,
 } from "../..";
 
 /**
@@ -16,6 +17,9 @@ export interface IAutoMovieRecoveryOpenContinuationInterval {
 
   /** Ordinary one-to-one saved open-arc endpoints with admitted direction. */
   pairs: IAutoMovieRecoveryOpenCurvePair[];
+
+  /** Points between the two cuts where a curve ends. Omitted where none does. */
+  tips?: IAutoMovieRecoveryOpenCurveTip[];
 
   /** Retained unsupported arc incidences and their diagnoses. */
   unresolved: IAutoMovieRecoveryOpenCurveGroup[];

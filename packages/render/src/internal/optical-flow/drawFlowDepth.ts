@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
+import { setPlainRendererState } from "../raster-processing/setPlainRendererState";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IFlowDepthTarget } from "./IFlowDepthTarget";
-import { setPlainRendererState } from "../raster-processing/setPlainRendererState";
 
 /**
  * Draw the scene's reciprocal camera-space depth into the float target, as
@@ -64,7 +64,10 @@ export function drawFlowDepth(
   } catch (error) {
     primary = { error };
   }
-  const operations: (() => void)[] = [restore ?? ((): void => {}), mode.restore];
+  const operations: (() => void)[] = [
+    restore ?? ((): void => {}),
+    mode.restore,
+  ];
   if (primary !== undefined) restoreRenderModeState(operations, primary);
   else restoreRenderModeState(operations);
   return pixels;

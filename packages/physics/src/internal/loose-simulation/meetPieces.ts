@@ -29,9 +29,14 @@ export function meetPieces(
   second: readonly [number, number],
   near: number,
 ): number | null {
-  function placesAt(points: readonly [number, number], share: number): readonly (readonly [number, number, number])[] {
+  function placesAt(
+    points: readonly [number, number],
+    share: number,
+  ): readonly (readonly [number, number, number])[] {
     return points.map((point): readonly [number, number, number] => {
-      const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => before[3 * point + axis] + share * (after[3 * point + axis] - before[3 * point + axis]));
+      const [x, y, z]: readonly number[] = [0, 1, 2].map(
+        (axis) => before[3 * point + axis] + share * (after[3 * point + axis] - before[3 * point + axis]),
+      );
       return [x, y, z];
     });
   }
@@ -40,7 +45,13 @@ export function meetPieces(
     for (const b of second) {
       let square: number = 0;
       for (let axis: number = 0; axis < 3; ++axis)
-        square += (after[3 * a + axis] - before[3 * a + axis] - after[3 * b + axis] + before[3 * b + axis]) ** 2;
+        square +=
+          (after[3 * a +
+          axis] - before[3 * a +
+          axis] - after[3 * b +
+          axis] +
+          before[3 * b +
+          axis]) ** 2;
       most = Math.max(most, square);
     }
   const way: number = Math.sqrt(most);

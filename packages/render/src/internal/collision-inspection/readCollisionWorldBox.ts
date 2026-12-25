@@ -1,6 +1,8 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
+import { isAffineMatrix } from "./isAffineMatrix";
+
 /**
  * Enclose an affinely placed local box by its eight transformed corners.
  *
@@ -10,6 +12,10 @@ import * as THREE from "three";
  * zlib; Arvo 1990, Graphics Gems I). Falls back to Three.js's 8-corner
  * projection when the matrix has a non-affine projective row.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a
+ * transformed box
+ * @reference [Bullet](https://github.com/bulletphysics/bullet3): the box of a
+ * transformed box
  * @param local A box in the matrix's source space.
  * @param matrix The placement.
  * @returns The world box.
@@ -23,14 +29,14 @@ export function readCollisionWorldBox(
       min: { x: Infinity, y: Infinity, z: Infinity },
       max: { x: -Infinity, y: -Infinity, z: -Infinity },
     };
-  const e: readonly number[] = matrix.elements;
-  if (e[3] !== 0 || e[7] !== 0 || e[11] !== 0 || e[15] !== 1) {
+  if (!isAffineMatrix(matrix)) {
     const box: THREE.Box3 = local.clone().applyMatrix4(matrix);
     return {
       min: { x: box.min.x, y: box.min.y, z: box.min.z },
       max: { x: box.max.x, y: box.max.y, z: box.max.z },
     };
   }
+  const e: readonly number[] = matrix.elements;
   const lx0: number = local.min.x;
   const ly0: number = local.min.y;
   const lz0: number = local.min.z;

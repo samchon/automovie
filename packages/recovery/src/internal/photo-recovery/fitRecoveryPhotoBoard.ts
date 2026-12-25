@@ -3,10 +3,10 @@ import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusa
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
+import type { IRecoveryPhotoChart } from "./IRecoveryPhotoChart";
 import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import { fitRecoveryPhotoChart } from "./fitRecoveryPhotoChart";
-import type { IRecoveryPhotoChart } from "./IRecoveryPhotoChart";
 
 /**
  * Select a deterministic planar consensus and refit its normalized DLT.
@@ -25,8 +25,14 @@ export function fitRecoveryPhotoBoard(
   budget: IRecoveryPhotoBoardBudget,
   lens?: IRecoveryPhotoLens,
 ): IRecoveryPhotoBoardFit {
-  const chart: IRecoveryPhotoChart | null = fitRecoveryPhotoChart(corners, policy, budget, lens);
-  if (chart === null) throw new RecoverySolverRefusal("seed", "photo-board: a corner lies outside the lens");
+  const chart: IRecoveryPhotoChart | null = fitRecoveryPhotoChart(
+    corners,
+    policy,
+    budget,
+    lens,
+  );
+  if (chart === null)
+    throw new RecoverySolverRefusal("seed", "photo-board: a corner lies outside the lens");
   let best: number[] = [];
   let bestError: number = Infinity;
   for (let trial: number = 0; trial < budget.maxResectionTrials; trial++) {
@@ -49,7 +55,8 @@ export function fitRecoveryPhotoBoard(
       best = indices;
       bestError = total;
       if (best.length === corners.length) {
-        if (trial === 0) return { homography: fitted.homography, corners, rejected: [] };
+        if (trial === 0)
+          return { homography: fitted.homography, corners, rejected: [] };
         break;
       }
     }

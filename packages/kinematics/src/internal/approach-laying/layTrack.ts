@@ -46,33 +46,71 @@ const ROUNDING = AutoMovieGeometryMath.pow(2, -40);
  *
  * @reference E. A. Henis, T. Flash, "A Computational Mechanism to Account for Averaged Modified Hand Trajectories", NIPS 4, 1991, https://papers.neurips.cc/paper_files/paper/1991/file/7d04bbbe5494ae9d2f5a76aa1c00fa2f-Paper.pdf, section 2.1: two point-to-point movements that begin at different seconds are added, and the first runs to its intended end. Departure: any number of them, each a step of three cubics, whose sizes are solved so that every target is met at its second.
  */
-export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: StagedFinding[]): ILaidTrack {
+export function layTrack(
+  track: ITrack,
+  held: ReadonlySet<number>,
+  findings: StagedFinding[],
+): ILaidTrack {
   const { start } = track;
   const targets: ITrack.ITarget[] = [...track.targets];
   const width: number = track.value.length;
   const every: readonly number[] = targets.map((_, k) => k);
-  const dot = (a: Float64Array, b: Float64Array): number => a.reduce((sum, value, c) => sum + value * b[c]!, 0);
+  const dot = (a: Float64Array, b: Float64Array): number => a.reduce(
+    (sum, value, c) => sum + value * b[c]!,
+    0,
+  );
 
   // What is known before any size is.
-  const known: ICurveTerm[] = [...track.over, ...targets.flatMap((target) => target.beside)];
-  if (track.rate.some((rate) => rate !== 0)) known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
-  const met = targets.map((target) => sumTerms(known, width, target.second, "left"));
-  const apart = (minus: (k: number) => Float64Array, first: Float64Array): readonly Float64Array[] =>
+  const known: ICurveTerm[] = [
+    ...track.over,
+    ...targets.flatMap((target) => target.beside),
+  ];
+  if (track.rate.some((rate) => rate !== 0))
+    known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
+  const met = targets.map((target) =>
+    sumTerms(known, width, target.second, "left"),
+  );
+  const apart = (
+    minus: (k: number) => Float64Array,
+    first: Float64Array,
+  ): readonly Float64Array[] =>
     targets.map((target, k) =>
-      target.value.map((value, c) => value - minus(k)[c]! - (k === 0 ? track.value[c]! - first[c]! : targets[k - 1]!.value[c]! - minus(k - 1)[c]!)));
-  const ways: readonly Float64Array[] = apart((k) => met[k]!.values, sumTerms(known, width, start, "right").values);
-  const running = targets.map((target) => sumTerms(track.over, width, target.second, "left"));
-  const plain: readonly Float64Array[] = apart((k) => running[k]!.values, sumTerms(track.over, width, start, "right").values);
+      target.value.map(
+        (value, c) => value - minus(k)[c]! - (k === 0 ? track.value[c]! - first[c]! : targets[k - 1]!.value[c]! - minus(k - 1)[c]!),
+      ),
+    );
+  const ways: readonly Float64Array[] = apart(
+    (k) => met[k]!.values,
+    sumTerms(known, width, start, "right").values,
+  );
+  const running = targets.map((target) =>
+    sumTerms(track.over, width, target.second, "left"),
+  );
+  const plain: readonly Float64Array[] = apart(
+    (k) => running[k]!.values,
+    sumTerms(track.over, width, start, "right").values,
+  );
 
   const begins: number[] = targets.map((target) => target.time.begin);
   for (const k of every) {
     const { number, rate, second } = targets[k]!;
-    const along: number = rate ? dot(rate.map((value, c) => value - running[k]!.rates[c]!), plain[k]!) : 0;
+    const along: number = rate
+      ? dot(
+          rate.map((value, c) => value - running[k]!.rates[c]!),
+          plain[k]!,
+        )
+      : 0;
     const length: number = dot(plain[k]!, plain[k]!);
     const seconds: number = second - begins[k]!;
-    if (rate === null || length <= track.tolerance ** 2 || along * seconds < MOST_SPEED * length) continue;
+    if (
+      rate === null ||
+      length <= track.tolerance ** 2 ||
+      along * seconds < MOST_SPEED * length
+    )
+      continue;
     const share: number = (BELOW * MOST_SPEED * length) / (along * seconds);
-    targets[k] = { ...targets[k]!, rate: rate.map((value, c) => running[k]!.rates[c]! + share * (value - running[k]!.rates[c]!)) };
+    targets[k] =
+      { ...targets[k]!, rate: rate.map((value, c) => running[k]!.rates[c]! + share * (value - running[k]!.rates[c]!)) };
     findings.push(tellApproach({
       kind: "missed",
       value: along / Math.sqrt(length),
@@ -82,12 +120,22 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: Sta
     }, number));
   }
 
-  const turns: readonly number[] = every.filter((k) => k + 1 < targets.length && !targets[k]!.rate && dot(ways[k]!, ways[k + 1]!) < 0);
+  const turns: readonly number[] = every.filter(
+    (k) => k + 1 < targets.length && !targets[k]!.rate && dot(ways[k]!, ways[k + 1]!) < 0,
+  );
   const leads: readonly number[] = every.map((k) =>
-    k + 1 < targets.length && !held.has(k) ? Math.max(0, targets[k]!.second - targets[k + 1]!.time.begin) : 0);
-  for (const k of held) begins[k + 1] = Math.max(begins[k + 1]!, targets[k]!.second);
+    k + 1 < targets.length && !held.has(k)
+      ? Math.max(0, targets[k]!.second - targets[k + 1]!.time.begin)
+      : 0,
+  );
+  for (const k of held)
+    begins[k +
+    1] =
+    Math.max(begins[k + 1]!, targets[k]!.second);
   const shares: number[] = targets.map((target) => target.time.share ?? 1);
-  const asked: (Float64Array | null)[] = targets.map((target, k) => target.rate && target.rate.map((value, c) => value - met[k]!.rates[c]!));
+  const asked: (Float64Array | null)[] = targets.map(
+    (target, k) => target.rate && target.rate.map((value, c) => value - met[k]!.rates[c]!),
+  );
   let sizes: readonly Float64Array[] = ways;
   let extra: (Float64Array | null)[] = every.map(() => null);
   let terms: ICurveTerm[] = [];
@@ -97,18 +145,26 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: Sta
       const seconds: number = second - begins[k]!;
       const next = targets[k + 1];
       if (turns.includes(k)) {
-        const busy: boolean = known.some((term) => !track.over.includes(term) && term.times[0]! < second && term.times.at(-1)! > second);
+        const busy: boolean = known.some(
+          (term) => !track.over.includes(term) && term.times[0]! < second && term.times.at(-1)! > second,
+        );
         if (!busy) {
           const unit: number = Math.sqrt(dot(ways[k]!, ways[k]!));
           const { share, lead } = meetTurn(
             { step, seconds, size: Math.abs(dot(sizes[k]!, ways[k]!)) / unit },
-            { step: next!.step, seconds: next!.second - second, size: Math.abs(dot(sizes[k + 1]!, ways[k]!)) / unit, share: shares[k + 1]! },
+            {
+              step: next!.step,
+              seconds: next!.second - second,
+              size: Math.abs(dot(sizes[k + 1]!, ways[k]!)) / unit,
+              share: shares[k + 1]!,
+            },
             leads[k]!,
           );
           shares[k] = share;
           if (leads[k]! > 0) begins[k + 1] = second - lead;
         }
-        asked[k] = busy || shares[k]! < 1 ? met[k]!.rates.map((rate) => -rate) : null;
+        asked[k] =
+          busy || shares[k]! < 1 ? met[k]!.rates.map((rate) => -rate) : null;
         continue;
       }
       if (asked[k] && time.share === null)
@@ -120,21 +176,40 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: Sta
             : sizes[k]!.map((size, c) => size * stepProduct(step, shares[k]!) + (extra[k]?.[c] ?? 0)),
         );
       if (next && leads[k]! > 0)
-        begins[k + 1] = second - earlyLead(next.step, shares[k + 1]!, next.second - second, leads[k]!, dot(ways[k]!, ways[k + 1]!) / dot(ways[k]!, ways[k]!));
+        begins[k +
+          1] =
+          second - earlyLead(next.step, shares[k + 1]!, next.second - second, leads[k]!, dot(ways[k]!, ways[k + 1]!) / dot(ways[k]!, ways[k]!));
     }
 
     // One unknown for each size and one for each rate, in the order of the targets.
     const one: Float64Array = Float64Array.of(1);
     const columns = every.flatMap((k) => {
       const { step, second } = targets[k]!;
-      const move = { k, rate: false, parts: [placeStep(step, begins[k]!, second - begins[k]!, shares[k]!, one)] };
-      return asked[k] ? [move, { k, rate: true, parts: placeRate(step, begins[k]!, second - begins[k]!, one) }] : [move];
+      const move = {
+        k,
+        rate: false,
+        parts: [
+          placeStep(step, begins[k]!, second - begins[k]!, shares[k]!, one),
+        ],
+      };
+      return asked[k]
+        ? [
+            move,
+            {
+              k,
+              rate: true,
+              parts: placeRate(step, begins[k]!, second - begins[k]!, one),
+            },
+          ]
+        : [move];
     });
     const rows: number[][] = [];
     const right: Float64Array[] = [];
     let before: readonly number[] = columns.map(() => 0);
     for (const k of every) {
-      const read = columns.map(({ parts }) => sumTerms(parts, 1, targets[k]!.second, "left"));
+      const read = columns.map(({ parts }) =>
+        sumTerms(parts, 1, targets[k]!.second, "left"),
+      );
       const values: readonly number[] = read.map((state) => state.values[0]!);
       rows.push(values.map((value, column) => value - before[column]!));
       right.push(ways[k]!.slice());
@@ -157,34 +232,64 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: Sta
         reason: `The movements of ${track.name} overlap so far at the target at ${second} s that its value and speed do not decide their sizes. ${isApart ? "It passes its targets without the asked speeds." : "Each begins when the one before is over."}`,
         fix: "Begin the next movement later, or leave the speed at one of the targets open.",
       }, number));
-      return layTrack(isApart ? { ...track, targets: targets.map((target) => ({ ...target, rate: null })) } : track, waits, findings);
+      return layTrack(
+        isApart
+          ? {
+              ...track,
+              targets: targets.map((target) => ({ ...target, rate: null })),
+            }
+          : track,
+        waits,
+        findings,
+      );
     }
     extra = every.map(() => null);
-    sizes = every.map((k) => solved[columns.findIndex((column) => column.k === k)]!);
+    sizes =
+      every.map((k) => solved[columns.findIndex((column) => column.k === k)]!);
     terms = [...known];
     columns.forEach(({ k, rate, parts }, column) => {
       const size: Float64Array = solved[column]!;
-      const most: number = Math.max(...sizes[k]!.map(Math.abs), ...(asked[k] ?? []).map((value) => Math.abs(value) * (targets[k]!.second - begins[k]!)));
+      const most: number = Math.max(
+        ...sizes[k]!.map(Math.abs),
+        ...(asked[k] ?? []).map((value) => Math.abs(value) * (targets[k]!.second - begins[k]!)),
+      );
       if (rate) extra[k] = size;
-      if (size.every((value) => Math.abs(value) <= (rate ? ROUNDING * most : 0))) return;
-      for (const part of parts) terms.push({ ...part, sizes: size.map((value) => value * part.sizes[0]!) });
+      if (
+        size.every((value) => Math.abs(value) <= (rate ? ROUNDING * most : 0))
+      )
+        return;
+      for (const part of parts)
+        terms.push({ ...part, sizes: size.map((value) => value * part.sizes[0]!) });
     });
   }
 
   const anchors = [{ second: start, value: track.value }, ...targets];
   for (const k of every) {
     const { bows, through, number, step, time, second, value } = targets[k]!;
-    if (bows) terms.push(...bowTurn(terms, anchors[k]!.second, second, unitOf(anchors[k]!.value), value));
+    if (bows)
+      terms.push(...bowTurn(terms, anchors[k]!.second, second, unitOf(anchors[k]!.value), value));
     if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);
-    const base: Float64Array = sumTerms(terms, width, anchors[k]!.second, "right").values;
+    const base: Float64Array = sumTerms(
+      terms,
+      width,
+      anchors[k]!.second,
+      "right",
+    ).values;
     const missing = through.map((one) => {
       const now: Float64Array = sumTerms(terms, width, one.second, "right").values;
-      return { second: one.second, value: one.value.map((wanted, c) => wanted - (anchors[k]!.value[c]! + now[c]! - base[c]!)) };
+      return {
+        second: one.second,
+        value: one.value.map(
+          (wanted, c) => wanted - (anchors[k]!.value[c]! + now[c]! - base[c]!),
+        ),
+      };
     });
     // Before it begins it stands, and a pose that has it there asks for nothing.
-    const early = missing.find((one) => one.second <= from && dot(one.value, one.value) > track.tolerance ** 2);
+    const early = missing.find(
+      (one) => one.second <= from && dot(one.value, one.value) > track.tolerance ** 2,
+    );
     if (early !== undefined)
       findings.push(tellApproach({
         kind: "conflict",
@@ -197,18 +302,26 @@ export function layTrack(track: ITrack, held: ReadonlySet<number>, findings: Sta
     if (passed.some((one) => one.value.some((part) => part !== 0)))
       terms.push(...passThrough(
         from, passed.map((one) => one.second), second,
-        [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!], passed.map((one) => one.value),
+        [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!], passed.map((
+          one,
+        ) => one.value),
       ));
   }
-  const moving: boolean = terms.some((term) => term.times.at(-1)! > start && term.sizes.some((size) => size !== 0));
+  const moving: boolean = terms.some(
+    (term) => term.times.at(-1)! > start && term.sizes.some((size) => size !== 0),
+  );
   return {
-    curve: moving || track.kind !== "scalar" ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop) : null,
+    curve: moving || track.kind !== "scalar"
+      ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop)
+      : null,
     turns,
   };
 }
 
 /** Numbers of an attitude at unit length. Those that still run need not have it. */
 function unitOf(value: Float64Array): Float64Array {
-  const length: number = Math.sqrt(value.reduce((sum, one) => sum + one * one, 0));
+  const length: number = Math.sqrt(
+    value.reduce((sum, one) => sum + one * one, 0),
+  );
   return value.map((one) => one / length);
 }

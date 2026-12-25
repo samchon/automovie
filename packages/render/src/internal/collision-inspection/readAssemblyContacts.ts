@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
+import type { IAssemblyOverlap } from "./IAssemblyOverlap";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
@@ -37,10 +38,17 @@ import { tolerance } from "./tolerance";
  * these pairs from the built geometry for later checks between rigid groups.
  *
  * @param built The parts and their built placements.
+ * @param stated The metres that two parts, by uuid, may lie in each other. With it
+ *   each pair that lies deeper goes to `overlaps`; it stays a touching pair. A pair
+ *   that may lie in each other at any depth, `Infinity`, is not measured.
+ * @param asked Whether two parts, by uuid, are compared at all. Absent, all are.
  * @returns Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
+  stated?: (first: string, second: string) => number,
+  overlaps: IAssemblyOverlap[] = [],
+  asked?: (first: string, second: string) => boolean,
 ): ReadonlySet<string> {
   const budget: ICollisionSurfaceBudget = {
     posedVertices: null,
@@ -111,21 +119,28 @@ export function readAssemblyContacts(
         )
       )
         continue;
-      const outcome: CollisionWitnessOutcome = findCollisionWitness({
-        pair: { first: boxes[i]!.id, second: boxes[j]!.id },
-        surfaces,
-        solidOf,
-        allowance: (): number => -gap,
-        budget: {
-          comparisons: null,
-          surfaceTriangles: null,
-        },
-      });
-      if (outcome.success && outcome.type === "witness") {
-        const a: string = boxes[i]!.id;
-        const b: string = boxes[j]!.id;
-        found.add(a < b ? `${a}|${b}` : `${b}|${a}`);
-      }
+      const a: string = boxes[i]!.id;
+      const b: string = boxes[j]!.id;
+      if (asked?.(a, b) === false) continue;
+      const search = (allowed: number): CollisionWitnessOutcome =>
+        findCollisionWitness({
+          pair: { first: a, second: b },
+          surfaces,
+          solidOf,
+          allowance: (): number => allowed,
+          budget: {
+            comparisons: null,
+            surfaceTriangles: null,
+          },
+        });
+      const near: CollisionWitnessOutcome = search(-gap);
+      if (!near.success || near.type !== "witness") continue;
+      found.add(a < b ? `${a}|${b}` : `${b}|${a}`);
+      const allowed: number = stated?.(a, b) ?? Infinity;
+      if (allowed === Infinity) continue;
+      const deep: CollisionWitnessOutcome = search(allowed + 2 * rounding);
+      if (deep.success && deep.type === "witness")
+        overlaps.push({ first: a, second: b, depth: -deep.separation });
     }
   return found;
 }

@@ -8,8 +8,6 @@ import { declareBoomPole } from "./declareBoomPole";
 import { declareClapperboard } from "./declareClapperboard";
 import { declareTripodCameraRig } from "./declareTripodCameraRig";
 
-type Dimension = AutoMovieArchetypeProductionGear.Dimension;
-
 /** A clapperboard, a boom pole or an operator's tripod camera rig. */
 export function createProductionGearArchetype(
   params: AutoMovieArchetypeProductionGear.IParams,
@@ -70,12 +68,7 @@ export function createProductionGearArchetype(
     seed,
     [
       {
-        terms: { width: 1, stickHeight: -5 },
-        minimum: 0,
-        reason: "The clap stick is a long bar.",
-      },
-      {
-        terms: { diameter: 0.9, innerDiameter: -1 },
+        terms: { diameter: 1, innerDiameter: -1 },
         minimum: 0,
         reason: "The inner tube runs inside the outer one.",
       },
@@ -87,17 +80,7 @@ export function createProductionGearArchetype(
       {
         terms: { outerLength: 1, innerLength: -1 },
         minimum: 0,
-        reason: "The inner tube is no longer than the outer one.",
-      },
-      {
-        terms: { cameraHeight: 1, lensDiameter: -1 },
-        minimum: 0,
-        reason: "The lens is no taller than the camera.",
-      },
-      {
-        terms: { cameraWidth: 1, lensDiameter: -1 },
-        minimum: 0,
-        reason: "The lens is no wider than the camera.",
+        reason: "The inner tube slides wholly into the outer one.",
       },
       {
         terms: { spread: 0.5, columnDiameter: -build.leg.pivot },
@@ -111,3 +94,5 @@ export function createProductionGearArchetype(
   if (params.kind === "boomPole") return declareBoomPole(params, draw, build);
   return declareTripodCameraRig(params, draw, build);
 }
+
+type Dimension = AutoMovieArchetypeProductionGear.Dimension;

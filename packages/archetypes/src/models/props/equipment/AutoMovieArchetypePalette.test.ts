@@ -3,22 +3,16 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePalette } from "./AutoMovieArchetypePalette";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypePalette.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypePalette", (): void => {
   test("holds each kind from below within the held band at its -X edge, through its thickness", (): void => {
     for (const kind of AutoMovieArchetypePalette.KINDS) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypePalette.create({ location: LOCATION, kind }),
+          AutoMovieArchetypePalette.create({ kind }),
         ),
       );
       const reader = requireArchetypeFixture(
@@ -26,7 +20,7 @@ describe("AutoMovieArchetypePalette", (): void => {
       );
       const x = archetypeExtent(reader, "x");
       const y = archetypeExtent(reader, "y");
-      const hold = publication.model.affordances.find(({ id }) => id === "hold");
+      const hold = publication.model.affordances.find(({ id }) => id === "grip");
       const face = publication.model.affordances.find(({ id }) => id === "face");
       assert.ok(hold !== undefined && face !== undefined);
       const free: number = face.width ?? 0;
@@ -60,7 +54,7 @@ describe("AutoMovieArchetypePalette", (): void => {
     for (const kind of AutoMovieArchetypePalette.KINDS) {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypePalette.create({ location: LOCATION, kind }),
+          AutoMovieArchetypePalette.create({ kind }),
         ),
       );
       const reader = requireArchetypeFixture(

@@ -25,7 +25,7 @@ const basin: IAutoMovieFluidDomain = {
   solid: [false, false, false, false, false, false],
   sources: [{ id: "tap", column: 0, row: 1, flowRate: 0.4, start: 0.1, end: 0.3 }],
   drains: [{ id: "plug", column: 1, row: 0, flowRate: 0.2, start: 0, end: null, sillLevel: 0.15 }],
-  sprays: [],
+  emitters: [],
 };
 
 test("reads steps in any order as replays from zero would", () => {
@@ -79,11 +79,9 @@ test("refuses a stride whose states exceed the byte budget before reading any", 
   assertSame(prepareFluidDomainReplay(basin, { stride: 4, bytes: 624 })(12), simulateFluidDomain(basin, 12));
 });
 
-test("keeps its state across a refused read", () => {
+test("goes back from a step that it does not have", () => {
   const read = prepareFluidDomainReplay(basin);
   read(5);
-  assert.throws(() => read(13), {
-    message: 'fluid domain "basin" cannot be seeked to step 13: the declared budget stops at 12',
-  });
+  assert.deepStrictEqual(read(13), simulateFluidDomain(basin, 12));
   assert.deepStrictEqual(read(6), simulateFluidDomain(basin, 6));
 });

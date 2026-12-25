@@ -6,7 +6,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 // its exterior half-space by convexity, including between the joints.
 export function externalRun(
   points: IAutoMovieVector3[], path: readonly IAutoMovieVector3[],
-  ring: readonly IAutoMovieVector3[], sign: number, loose: boolean, missed: (reason: string) => void,
+  ring: readonly IAutoMovieVector3[], sign: number, loose: boolean, missed: (
+    reason: string,
+  ) => void,
 ): void {
   const count: number = points.length - 1;
   const ringCount: number = ring.length;
@@ -92,15 +94,16 @@ export function externalRun(
     const s1: number = bounds[i]! - (bx * p.x + bz * p.z);
     const shift: number = s0 > s1 ? s0 : s1;
     if (shift <= 0) continue;
-    // Clipper2 4be4655694d7 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,
-    // CPP/Tests/TestOffsets.cpp:378-395. Each unit normal projects their
-    // sum to 1 + a.b. Use the larger of the two required offsets.
+    // Each unit normal projects their sum to 1 + a.b. Use the larger of the two required offsets.
     const divisor: number = 1 + (ax * bx + az * bz);
     if (divisor <= 0) {
-      missed(`Two bars that meet run back on each other and pass through the part by up to ${shift} m. More segments go round it.`);
+      missed(
+        `Two bars that meet run back on each other and pass through the part by up to ${shift} m. More segments go round it.`,
+      );
       continue;
     }
     const scale: number = shift / divisor;
-    points[i] = { x: p.x + (ax + bx) * scale, y: p.y, z: p.z + (az + bz) * scale };
+    points[i] =
+      { x: p.x + (ax + bx) * scale, y: p.y, z: p.z + (az + bz) * scale };
   }
 }

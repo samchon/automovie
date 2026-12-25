@@ -14,5 +14,13 @@ export const FOLDING_KNIFE_UNITS: Readonly<
   setback: "m",
   stud: "m",
   studRadius: "m",
+  bladeWidth: "m",
+  slot: "m",
+  pinRadius: "m",
+  spacerHeight: "m",
+  edgeThickness: "m",
+  ricasso: "m",
+  pointLength: "m",
+  studStand: "m",
   mass: "kg",
 };

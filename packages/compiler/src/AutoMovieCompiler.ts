@@ -1,17 +1,26 @@
-import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieError,
+  IAutoMovieResult,
+  IAutoMovieStagingAudit,
+  IAutoMovieStagingCompilation,
+} from "@automovie/interface";
 
-import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
+import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
+import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
-import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
-import { decode, digest, encode } from "./internal/content";
-import { AutoMovieCompilerModule } from "./internal/session";
-import { jobAddress } from "./internal/job/jobAddress";
+import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
+import { describeFinding } from "./internal/diagnostics";
+import { jobAddress } from "./internal/job/jobAddress";
+import { AutoMovieCompilerModule } from "./internal/session";
 import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
+  IAutoMovieCompilerGenerator,
   IAutoMovieCompilerStorage,
 } from "./session";
 
@@ -44,23 +53,57 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   }
 
   /** Address the result of a job by its name, its input identity and the SDK that makes it. */
-  public static jobAddress(name: string, identity: string, sdkIdentity: string): string {
+  public static jobAddress(
+    name: string,
+    identity: string,
+    sdkIdentity: string,
+  ): string {
     return jobAddress(name, identity, sdkIdentity);
+  }
+
+  /**
+   * Judge whether everything that a film declares about its movement holds in what is played:
+   * demands, contacts, holds, supports, distances, the limits of the rigs, and jumps of a
+   * place, a turn or a rate that nothing states, for bodies of every kind.
+   *
+   * It reads the results of `staging.compile` and measures nothing again. A miss fails, what
+   * nobody could decide or test is unverified, and only what holds passes. A wish is not
+   * judged.
+   *
+   * @param compiled The result of each staging that the film plays.
+   */
+  public static audit(
+    compiled: readonly IAutoMovieResult<
+      IAutoMovieStagingCompilation,
+      IAutoMovieCompilerFinding,
+      IAutoMovieStagingCompilation | null
+    >[],
+  ): IAutoMovieStagingAudit {
+    return auditStagings(compiled);
+  }
+
+  /**
+   * Write a finding as text for a console or a report: the place in the source and in the
+   * declaration, what is wrong, what was expected, how to correct it, which values are
+   * accepted, and what caused it.
+   */
+  public static describe(finding: IAutoMovieError): string {
+    return describeFinding(finding);
   }
 
   /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */
   public static digest(value: unknown): string {
-    return digest(value);
+    return Plain.digestPlainContent(value);
   }
 
   /** Encode plain compiler data into canonical framed binary bytes, preserving -0 and typed arrays. */
   public static encode(value: unknown): Uint8Array {
-    return encode(value).bytes.slice();
+    return Plain.encodePlainContent(value).bytes.slice();
   }
 
   /** Decode bytes produced by `AutoMovieCompiler.encode`. */
   public static decode(bytes: Uint8Array): unknown {
-    return decode(bytes);
+    return Plain.decodePlainContent(bytes);
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */
@@ -84,7 +127,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     return this.families.environment;
   }
 
-  /** Compose and sample performances without a camera or edit. */
+  /** Read faces, rigs, fluids, effects and cloth, and measure what is displayed. */
   public get motion(): AutoMovieCompilerMotion {
     this.families.motion ??= new AutoMovieCompilerMotion(this);
     return this.families.motion;
@@ -124,11 +167,11 @@ export declare namespace AutoMovieCompiler {
   /** Omit for ordinary in-memory use. */
   export interface IProps {
     /**
-     * Bytes of answers kept between requests. Zero keeps none. Absent, nothing is
-     * dropped before the session closes, so state it for a session that lives long.
+     * Bytes of answers kept between requests. Zero keeps none, and infinity all of
+     * them until the session closes. What does not fit is made again when it is asked for.
      *
-     * @type uint64
-     * @maximum 9007199254740991
+     * @default 1073741824
+     * @minimum 0
      */
     readonly capacity?: number;
 
@@ -139,6 +182,12 @@ export declare namespace AutoMovieCompiler {
      * retain their data. Omission fixes one bundle for the session.
      */
     readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
+
+    /**
+     * Generators beside those of persons and garments, each with the kinds of
+     * declaration that it makes a body of.
+     */
+    readonly generators?: readonly IAutoMovieCompilerGenerator[];
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;

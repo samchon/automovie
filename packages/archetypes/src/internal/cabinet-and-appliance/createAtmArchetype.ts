@@ -12,13 +12,16 @@ import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { ATM_BUILD } from "./ATM_BUILD";
+import { ATM_COLORS } from "./ATM_COLORS";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
+import { ofDensity } from "./ofDensity";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -42,9 +45,22 @@ export function createAtmArchetype(
   params: AutoMovieArchetypeAtm.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeAtm.Affordance, Dimension> {
-  const { density, pocket, bezel, shelf, keypad, screen, ...build } = {
+  const {
+    density,
+    fittingDensity,
+    pocket,
+    bezel,
+    shelf,
+    keypad,
+    screen,
+    ...build
+  } = {
     ...ATM_BUILD,
     ...params.build,
+  };
+  const colors: Readonly<Record<string, string>> = {
+    ...ATM_COLORS,
+    ...params.colors,
   };
   const { keys } = keypad;
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
@@ -59,7 +75,7 @@ export function createAtmArchetype(
   const [left, right] = [Math.min(...columns), Math.max(...columns)];
   const [far, near] = [Math.min(...rows), Math.max(...rows)];
   const rim: number = keypad.cap + 2 * keypad.margin;
-  const cabinet = declareServiceCabinet(build.cabinetColor, density, {
+  const cabinet = declareServiceCabinet(colors.cabinet, density, {
     depth: pocket,
     holes: [
       rectangleOutline<Dimension>(screen.width, screen.height, {
@@ -86,65 +102,67 @@ export function createAtmArchetype(
     draw: drawMachine("atm", params, seed),
     parts: [
       ...cabinet.parts,
-      {
-        id: "screen",
-        shape: {
-          type: "box",
-          width: screen.width,
-          height: screen.height,
-          depth: pocket + shelf.out - screen.depth,
-        },
-        color: build.screenColor,
-      },
-      {
-        id: "shelf",
-        shape: {
-          type: "box",
-          width: quantity("width"),
-          height: shelf.thickness,
-          depth: shelf.out,
-        },
-        color: build.fittingColor,
-      },
-      {
-        id: "keypad",
-        shape: {
-          type: "box",
-          width: across(right - left) + rim,
-          height: keypad.height - keypad.proud - shelf.top,
-          depth: across(near - far) + rim,
-        },
-        color: build.fittingColor,
-      },
-      ...keys.map(
-        ({ id, color }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-cap`,
+      ...ofDensity<Dimension>(fittingDensity, [
+        {
+          id: "screen",
           shape: {
             type: "box",
-            width: keypad.cap,
-            height: keypad.proud,
-            depth: keypad.cap,
+            width: screen.width,
+            height: screen.height,
+            depth: pocket + shelf.out - screen.depth,
           },
-          color: color ?? build.keyColor,
-        }),
-      ),
-      // The real fascia steps out to its slots; here each has a bezel from the
-      // flat front out to the slot's read depth.
-      ...slots.map(
-        ({ id, depth, width, height }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-bezel`,
+          color: colors.screen,
+        },
+        {
+          id: "shelf",
           shape: {
-            type: "extrusion",
-            outer: rectangleOutline<Dimension>(
-              width + 2 * bezel,
-              height + 2 * bezel,
-            ),
-            holes: [rectangleOutline<Dimension>(width, height)],
-            depth: shelf.out - depth,
+            type: "box",
+            width: quantity("width"),
+            height: shelf.thickness,
+            depth: shelf.out,
           },
-          color: build.bezelColor,
-        }),
-      ),
+          color: colors.fitting,
+        },
+        {
+          id: "keypad",
+          shape: {
+            type: "box",
+            width: across(right - left) + rim,
+            height: keypad.height - keypad.proud - shelf.top,
+            depth: across(near - far) + rim,
+          },
+          color: colors.fitting,
+        },
+        ...keys.map(
+          ({ id, color = "key" }): Node<IAutoMovieModelElement> => ({
+            id: `${id}-cap`,
+            shape: {
+              type: "box",
+              width: keypad.cap,
+              height: keypad.proud,
+              depth: keypad.cap,
+            },
+            color: colors[color] ?? color,
+          }),
+        ),
+        // The real fascia steps out to its slots; here each has a bezel from the
+        // flat front out to the slot's read depth.
+        ...slots.map(
+          ({ id, depth, width, height }): Node<IAutoMovieModelElement> => ({
+            id: `${id}-bezel`,
+            shape: {
+              type: "extrusion",
+              outer: rectangleOutline<Dimension>(
+                width + 2 * bezel,
+                height + 2 * bezel,
+              ),
+              holes: [rectangleOutline<Dimension>(width, height)],
+              depth: shelf.out - depth,
+            },
+            color: colors.bezel,
+          }),
+        ),
+      ]),
     ],
     connections: [
       ...cabinet.connections,
@@ -204,7 +222,9 @@ export function createAtmArchetype(
     joints: keys.map(
       ({ id }): Node<IAutoMovieModelJoint<AutoMovieArchetypeAtm.Affordance>> => ({
         id,
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: `${id}-cap`, align: { y: "max" } },
         travel: keypad.travel,
         carries: [`${id}-cap`],
@@ -216,7 +236,6 @@ export function createAtmArchetype(
       ...slots.map(
         ({ id }): Node<IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance>> => ({
           id,
-          kind: "socket",
           at: {
             part: `${id}-bezel`,
             align: { z: "max" },
@@ -225,8 +244,7 @@ export function createAtmArchetype(
         }),
       ),
       {
-        id: "screen",
-        kind: "surface",
+        id: "face",
         at: {
           part: "screen",
           align: { z: "max" },

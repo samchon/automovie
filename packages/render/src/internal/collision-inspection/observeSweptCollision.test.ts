@@ -49,12 +49,10 @@ describe("observeSweptCollision", (): void => {
     return [rows, budget];
   }
 
-  test("discloses the layer and each deformable body once when no cells are certified", (): void => {
+  test("discloses the layer once, whatever its bodies are, when no cells are certified", (): void => {
     const [rows, budget] = observe(undefined);
     assert.deepEqual(rows, [
       ["main/sweeps", "unsupported", "no-certified-motion-cells", false, { basis: "swept" }],
-      ["main/sweeps/cord-z", "unsupported", "uncertified-cord-motion", false, { basis: "swept" }],
-      ["main/sweeps/cord-a", "unsupported", "uncertified-cord-motion", false, { basis: "swept" }],
     ]);
     assert.equal(budget.sweptCells, 16);
   });

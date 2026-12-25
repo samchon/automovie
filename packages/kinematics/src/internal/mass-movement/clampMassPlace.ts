@@ -1,0 +1,84 @@
+import type { ILevelPoint } from "./ILevelPoint";
+import type { ILevelRegion } from "./ILevelRegion";
+import type { ILevelSide } from "./ILevelSide";
+import type { IRegionReserve } from "./IRegionReserve";
+import { listRegionCorners } from "./listRegionCorners";
+import { measureRegionReserve } from "./measureRegionReserve";
+
+/**
+ * Bring a place into all regions that hold at one second.
+ *
+ * A place that is `wished` may use a whole region. Any other one goes to where contacts are
+ * pressed by habit. Where nobody states a habit it goes to the nearest place of the region halved
+ * about its middle, so that the bodies do not stand at an edge. One that is `kept` stays where it is
+ * inside, and an `inner` one does not. Regions that have no place in common give the mean of what
+ * each asks for.
+ *
+ * @param near Rounding of a place, metres.
+ */
+export function clampMassPlace(
+  place: ILevelPoint,
+  regions: readonly IKept[],
+  rule: "wished" | "kept" | "inner",
+  near: number,
+): ILevelPoint {
+  if (!regions.length) return place;
+  const habit: boolean = rule !== "wished" && regions.some(({ habit }) => habit);
+  const sides: readonly ILevelSide[] = regions.flatMap(
+    ({ whole, habit: own }) => (habit && own ? own : whole).sides,
+  );
+  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near);
+  if (!corners.length && regions.length > 1) {
+    const each: readonly ILevelPoint[] = regions.map((region) =>
+      clampMassPlace(place, [region], rule, near),
+    );
+    return meanOf(each);
+  }
+  if (!corners.length) return nearest(place, { sides, corners }, near);
+  if (
+    rule === "wished" ||
+    habit ||
+    (rule === "kept" && measureRegionReserve({ sides, corners }, place, near).reserve >= 0)
+  )
+    return nearest(place, { sides, corners }, near);
+  const middle: ILevelPoint = meanOf(corners);
+  return nearest(
+    place,
+    {
+      sides: sides.map(({ x, z, most }) => ({
+        x,
+        z,
+        most: (most + x * middle.x + z * middle.z) / 2,
+      })),
+      corners: corners.map((corner) => meanOf([corner, middle])),
+    },
+    near,
+  );
+}
+
+/** What contacts bear, and the part of it where they are pressed by habit. */
+interface IKept {
+  readonly whole: ILevelRegion;
+  readonly habit: ILevelRegion | null;
+}
+
+function nearest(
+  place: ILevelPoint,
+  region: ILevelRegion,
+  near: number,
+): ILevelPoint {
+  const { reserve, x, z }: IRegionReserve = measureRegionReserve(
+    region,
+    place,
+    near,
+  );
+  return reserve < 0
+    ? { x: place.x + x * reserve, z: place.z + z * reserve }
+    : place;
+}
+
+function meanOf(places: readonly ILevelPoint[]): ILevelPoint {
+  const sum = (axis: "x" | "z"): number =>
+    places.reduce((total, place) => total + place[axis], 0) / places.length;
+  return { x: sum("x"), z: sum("z") };
+}

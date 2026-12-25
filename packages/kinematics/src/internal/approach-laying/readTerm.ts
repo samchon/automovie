@@ -7,9 +7,23 @@ export function readTerm(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly [value: number, rate: number] {
-  const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side);
+  const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+    times,
+    second,
+    side,
+  );
   return [
-    AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * piece, seconds),
-    outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 4 * piece, seconds),
+    AutoMovieGeometryCubicPieceOperations.cubicValue(
+      coefficients,
+      4 * piece,
+      seconds,
+    ),
+    outside
+      ? 0
+      : AutoMovieGeometryCubicPieceOperations.cubicRate(
+          coefficients,
+          4 * piece,
+          seconds,
+        ),
   ];
 }

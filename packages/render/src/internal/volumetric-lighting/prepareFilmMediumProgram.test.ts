@@ -18,27 +18,28 @@ describe("prepareFilmMediumProgram", (): void => {
     const pass: Pick<IFilmMediumPass, "programs"> = { programs: new Map() };
     const lights: IMediumLight[] = [light("point")];
     const uniforms: Record<string, THREE.IUniform> = { uShift: { value: 0.25 } };
-    const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(pass, lights, uniforms);
+    const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(pass, lights, 1, uniforms);
     assert.equal(program.uniforms, uniforms);
     assert.equal(program.glslVersion, THREE.GLSL3);
-    assert.equal(program.fragmentShader, buildMediumShader(lights));
+    assert.equal(program.fragmentShader, buildMediumShader(lights, 1));
     assert.equal(program.depthTest, false);
     assert.equal(program.depthWrite, false);
-    assert.deepEqual([...pass.programs.entries()], [["point:none", program]]);
+    assert.deepEqual([...pass.programs.entries()], [["1|point:none", program]]);
   });
 
   test("reuses the signature's program, writing this draw's values into the record it was compiled with", (): void => {
     const pass: Pick<IFilmMediumPass, "programs"> = { programs: new Map() };
     const record: Record<string, THREE.IUniform> = { uShift: { value: 0.25 }, uMatte: { value: 0 } };
-    const first: THREE.RawShaderMaterial = prepareFilmMediumProgram(pass, [light("spot")], record);
-    const again: THREE.RawShaderMaterial = prepareFilmMediumProgram(pass, [light("spot")], {
+    const first: THREE.RawShaderMaterial = prepareFilmMediumProgram(pass, [light("spot")], 1, record);
+    const again: THREE.RawShaderMaterial = prepareFilmMediumProgram(pass, [light("spot")], 1, {
       uShift: { value: 0.5 },
       uMatte: { value: 1 },
     });
     assert.equal(again, first);
     assert.equal(again.uniforms, record);
     assert.deepEqual(record, { uShift: { value: 0.5 }, uMatte: { value: 1 } });
-    assert.notEqual(prepareFilmMediumProgram(pass, [light("spot"), light("spot")], {}), first);
-    assert.equal(pass.programs.size, 2);
+    assert.notEqual(prepareFilmMediumProgram(pass, [light("spot"), light("spot")], 1, {}), first);
+    assert.notEqual(prepareFilmMediumProgram(pass, [light("spot")], 2, {}), first);
+    assert.equal(pass.programs.size, 3);
   });
 });

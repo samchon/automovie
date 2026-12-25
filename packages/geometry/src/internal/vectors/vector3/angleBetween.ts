@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
 import { cross } from "./cross";
 import { dot } from "./dot";
 import { length } from "./length";
@@ -14,10 +15,13 @@ import { length } from "./length";
  * a zero operand gives `atan2(0, 0)`, which is `0`.
  *
  * Port of Godot `Vector3::angle_to` (MIT, `core/math/vector3.h`, 8bcb7986fa).
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the angle from the cross
+ * and the dot product
  */
 export function angleBetween(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): number {
-  return Math.atan2(length(cross(a, b)), dot(a, b));
+  return atan2Binary64(length(cross(a, b)), dot(a, b));
 }

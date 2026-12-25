@@ -1,6 +1,6 @@
-import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
 import type { IRecoveryImageOctave } from "./IRecoveryImageOctave";
 import { RECOVERY_SCALE_SPACE_RULES } from "./RECOVERY_SCALE_SPACE_RULES";
+import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
 
 /**
  * Blur a grey picture to a scale space, one octave at a time.
@@ -32,12 +32,21 @@ export function* createRecoveryImageOctaves(
     rows,
     Math.sqrt(firstSigma ** 2 - (2 * pictureSigma) ** 2),
   );
-  for (let octave: number = 0, spacing: number = 0.5; octave < octaves; octave++, spacing *= 2) {
+  for (
+    let octave: number = 0, spacing: number = 0.5;
+    octave < octaves;
+    octave++, spacing *= 2
+  ) {
     const layers: Float32Array[] = [Float32Array.from(current)];
     let next: Float64Array = current;
-    for (let layer: number = 1, sigma: number = firstSigma; layer < intervals + 3; layer++) {
+    for (
+      let layer: number = 1, sigma: number = firstSigma;
+      layer < intervals + 3;
+      layer++
+    ) {
       const target: number = firstSigma * 2 ** (layer / intervals);
-      current = filterRecoveryImageGaussian(current, columns, rows, Math.sqrt(target ** 2 - sigma ** 2));
+      current =
+        filterRecoveryImageGaussian(current, columns, rows, Math.sqrt(target ** 2 - sigma ** 2));
       layers.push(Float32Array.from(current));
       if (layer === intervals) next = current;
       sigma = target;
@@ -54,7 +63,11 @@ export function* createRecoveryImageOctaves(
   }
 }
 
-function doubleSampling(grey: Float64Array, width: number, height: number): Float64Array {
+function doubleSampling(
+  grey: Float64Array,
+  width: number,
+  height: number,
+): Float64Array {
   const columns: number = 2 * width - 1,
     rows: number = 2 * height - 1;
   const doubled: Float64Array = new Float64Array(columns * rows);
@@ -65,7 +78,14 @@ function doubleSampling(grey: Float64Array, width: number, height: number): Floa
       const left: number = x >> 1,
         right: number = (x + 1) >> 1;
       doubled[y * columns + x] =
-        (grey[above + left]! + grey[above + right]! + grey[below + left]! + grey[below + right]!) / 4;
+        (grey[above +
+          left]! +
+          grey[above +
+          right]! +
+          grey[below +
+          left]! +
+          grey[below +
+          right]!) / 4;
     }
   }
   return doubled;

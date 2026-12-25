@@ -1,95 +1,148 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieHumanDentition,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
+import { humanMouthCell } from "./humanMouthCell";
 
 /**
  * Draw the gum of one jaw as a tube along its arch, in millimetres.
  *
  * One sketch stands at the middle of every tooth and one at every contact. At
- * a tooth the margin meets the crown at its neck. Between two teeth the papilla
- * rises to 0.42 of the crown's height. Away from the teeth the gum covers
- * `HUMAN_MOUTH_PRIOR_GINGIVA` beyond the neck.
+ * a tooth the margin meets the crown at its neck, or as far below it as the gum
+ * has receded. Between two teeth the papilla rises to its share of the crowns'
+ * height. Where a tooth is lost, the gum closes over the ridge without one. Away
+ * from the teeth the gum covers `HUMAN_MOUTH_PRIOR_GINGIVA` beyond the neck.
  *
- * ESTIMATE. The gum stands one millimetre outside the crown, the thickness of
- * free gingiva, and closes three millimetres behind the last molar. The two
- * outlines are drawn. Bounds: the gum stays within the mucosa's clearance
- * (`HUMAN_MOUTH_PRIOR_MUCOSA`) that the vestibule and the tongue keep.
+ * ESTIMATE. The gum closes `BEHIND` the last molar. The two
+ * outlines are drawn, and their roundest part has `ROUNDEST` of the half thickness
+ * as radius.
  *
- * @param teeth Teeth of one jaw on the +Z side, from the midline back.
- * @reference Chu, Tarnow, Tan and Stappert 2009, Int J Periodontics Restorative
- *   Dent 29:321-327, abstract: the papilla's share of the crown's height.
+ * @param teeth Teeth of one jaw, each side from the midline back.
+ * @param gum Form of the gums.
+ * @param accuracy Greatest distance between the mesh and the gum, millimetres.
  */
 export function sketchHumanGum(
   teeth: readonly IAutoMovieHumanToothPlacement[],
+  gum: Required<IAutoMovieHumanDentition.IGum>,
+  accuracy: number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const row = (
     origin: AutoMovieVector3Tuple, out: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple,
-    half: number, crest: number, outline: readonly AutoMovieVector2Tuple[],
-  ): AutoMovieVector3Tuple[] => outline.map(([outward, rise]): AutoMovieVector3Tuple => V.combine([
-    [1, origin], [outward * half, out], [rise * (rise > 0 ? crest : HUMAN_MOUTH_PRIOR_GINGIVA), axis],
-  ]));
-  const side = (tooth: IAutoMovieHumanToothPlacement, sign: 1 | -1): AutoMovieVector3Tuple =>
-    V.add(tooth.neck, V.scale(tooth.along, (sign * tooth.crown.width) / 2));
-  const half = ({ crown }: IAutoMovieHumanToothPlacement): number => crown.depth / 2 + FREE;
-
-  // Two neighbours share the sketch at their contact. The central incisor
-  // shares its first with its reflection.
-  const contact = (
-    a: IAutoMovieHumanToothPlacement, b: IAutoMovieHumanToothPlacement, origin: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple[] => row(
-    origin, V.unit(V.add(a.out, b.out))!, V.unit(V.add(a.axis, b.axis))!,
-    (half(a) + half(b)) / 2, (PAPILLA * (a.crown.height + b.crown.height)) / 2, BETWEEN,
+    half: number, crest: number, bare: number, outline: readonly AutoMovieVector2Tuple[],
+  ): AutoMovieVector3Tuple[] => outline.map(
+    ([outward, rise]): AutoMovieVector3Tuple =>
+      V.combine([
+        [1, origin],
+        [outward * half, out],
+        [rise * (rise > 0 ? crest : Math.max(HUMAN_MOUTH_PRIOR_GINGIVA - bare, MARGIN)) - bare, axis],
+      ]),
   );
-  const [first, last] = [teeth[0]!, teeth.at(-1)!];
-  const [x, y]: AutoMovieVector3Tuple = side(first, -1);
-  const right: AutoMovieVector3Tuple[][] = teeth.flatMap((tooth, i): AutoMovieVector3Tuple[][] => {
-    const next: IAutoMovieHumanToothPlacement | undefined = teeth[i + 1];
-    return [
-      row(tooth.neck, tooth.out, tooth.axis, half(tooth), MARGIN, BESIDE),
-      next
-        ? contact(tooth, next, V.scale(V.add(side(tooth, 1), side(next, -1)), 0.5))
-        : row(side(tooth, 1), tooth.out, tooth.axis, 0.85 * half(tooth), MARGIN, BESIDE),
-    ];
-  });
-  const end: AutoMovieVector3Tuple = V.combine([
-    [1, side(last, 1)], [3, last.along], [-HUMAN_MOUTH_PRIOR_GINGIVA / 2, last.axis],
+  const bareOf = ({ crown }: IAutoMovieHumanToothPlacement): number => crown.recession ?? 0;
+  const side = (
+    tooth: IAutoMovieHumanToothPlacement,
+    sign: 1 | -1,
+  ): AutoMovieVector3Tuple =>
+    V.add(tooth.neck, V.scale(tooth.along, (sign * tooth.crown.width) / 2));
+  const half = ({ crown }: IAutoMovieHumanToothPlacement): number => crown.depth / 2 +
+    gum.thickness;
+
+  // Two neighbours share the sketch at their contact. `from` is the end of the
+  // first that faces the second.
+  const contact = (
+    a: IAutoMovieHumanToothPlacement, b: IAutoMovieHumanToothPlacement, from: 1 | -1,
+  ): AutoMovieVector3Tuple[] => row(
+    V.scale(V.add(side(a, from), side(b, -1)), 0.5),
+    V.unit(V.add(a.out, b.out))!,
+    V.unit(V.add(a.axis, b.axis))!,
+    (half(a) + half(b)) / 2,
+    a.crown.missing || b.crown.missing
+      ? MARGIN
+      : (gum.papilla * (a.crown.height + b.crown.height)) / 2,
+    (bareOf(a) + bareOf(b)) / 2,
+    BETWEEN,
+  );
+  // From the midline back, without the contact there.
+  const run = (
+    one: readonly IAutoMovieHumanToothPlacement[],
+  ): AutoMovieVector3Tuple[][] => one.flatMap(
+    (tooth, i): AutoMovieVector3Tuple[][] => {
+      const next: IAutoMovieHumanToothPlacement | undefined = one[i + 1];
+      return [
+        row(tooth.neck, tooth.out, tooth.axis, half(tooth), MARGIN, bareOf(tooth), BESIDE),
+        next
+          ? contact(tooth, next, 1)
+          : row(side(tooth, 1), tooth.out, tooth.axis, LAST * half(tooth), MARGIN, bareOf(tooth), BESIDE),
+      ];
+    },
+  );
+  const close = (last: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple => V.combine([
+    [1, side(last, 1)],
+    [BEHIND, last.along],
+    [-HUMAN_MOUTH_PRIOR_GINGIVA / 2, last.axis],
   ]);
+  const [left, right] = (["left", "right"] as const).map((name): IAutoMovieHumanToothPlacement[] =>
+    teeth.filter((tooth) => tooth.side === name)) as [
+      IAutoMovieHumanToothPlacement[], IAutoMovieHumanToothPlacement[],
+    ];
   return {
-    detail: 0.8,
-    start: reflect(end),
-    end,
-    rows: [
-      ...right.map((points): AutoMovieVector3Tuple[] => points.map(reflect)).reverse(),
-      contact(first, { ...first, out: reflect(first.out), axis: reflect(first.axis) }, [x, y, 0]),
-      ...right,
-    ],
+    detail: humanMouthCell(ROUNDEST * Math.min(...teeth.map(half)), accuracy),
+    start: close(left.at(-1)!),
+    end: close(right.at(-1)!),
+    rows: [...run(left).reverse(), contact(right[0]!, left[0]!, -1), ...run(right)],
   };
 }
 
-function reflect([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [x, y, -z];
-}
-
-/** Thickness of the free gingiva outside the crown, mm. */
-const FREE: number = 1;
-/** Height of the sketch over the neck inside the crown, mm. */
+/**
+ * ESTIMATE: height of the sketch over the neck inside the crown, mm. Bounds: 0, where
+ * a gap could open between gum and crown, and the height of a papilla.
+ */
 const MARGIN: number = 0.5;
-/** Papilla's height as a share of the crown's. */
-const PAPILLA: number = 0.42;
+
+/**
+ * ESTIMATE: half thickness of the gum at the far side of the last molar over the one at
+ * its middle. Bounds: 1, a blunt end, and 0, a point at the crown.
+ */
+const LAST: number = 0.85;
+
+/** ESTIMATE: distance from the last molar to where its gum closes, mm. */
+const BEHIND: number = 3;
+
+/** ESTIMATE: radius of the roundest part of the outlines over the half thickness. */
+const ROUNDEST: number = 0.6;
 
 /**
  * Places round the gum at a tooth and at a contact, from the lip round the
  * crest to the tongue: shares of the half thickness, and of the crest's height
  * above the neck or of the gum's depth below it.
+ *
+ * ESTIMATE, each of them: the gum is drawn a little fuller than round, and the papilla
+ * between two teeth leaner than the margin at a tooth.
  */
 const BESIDE: readonly AutoMovieVector2Tuple[] = [
-  [1, -0.4], [0.84, 0.5], [0, 1], [-0.84, 0.5], [-1, -0.4], [-0.7, -0.9], [0, -1], [0.7, -0.9],
+  [1, -0.4],
+  [0.84, 0.5],
+  [0, 1],
+  [-0.84, 0.5],
+  [-1, -0.4],
+  [-0.7, -0.9],
+  [0, -1],
+  [0.7, -0.9],
 ];
 const BETWEEN: readonly AutoMovieVector2Tuple[] = [
-  [0.95, -0.4], [0.62, 0.5], [0, 1], [-0.62, 0.5], [-0.95, -0.4], [-0.7, -0.9], [0, -1], [0.7, -0.9],
+  [0.95, -0.4],
+  [0.62, 0.5],
+  [0, 1],
+  [-0.62, 0.5],
+  [-0.95, -0.4],
+  [-0.7, -0.9],
+  [0, -1],
+  [0.7, -0.9],
 ];

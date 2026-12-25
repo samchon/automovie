@@ -1,34 +1,30 @@
-import type { IAutoMovieHumanEyeGlobe, IAutoMovieHumanPigmentation } from "@automovie/interface";
-
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
-import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
-import type { IHumanIrisPalette } from "./IHumanIrisPalette";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
+import type { IHumanEyeLook } from "./IHumanEyeLook";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 import { sampleHumanIris } from "./sampleHumanIris";
 import { sampleHumanSclera } from "./sampleHumanSclera";
 
 /**
- * Bake one iris category into the image `unwrapHumanGlobe` lays a globe on.
+ * Bake one eye into the image `unwrapHumanGlobe` lays a globe on.
  *
  * The iris and sclera generators are sampled once per pixel, so fibres and
  * vessels show at the image's own resolution instead of the globe's vertex
  * spacing. Bytes are sRGB.
  *
- * @param iris Authored iris category.
+ * @param look Colour, fibres, ring, edge and seed of this eye.
  * @param sclera Linear albedo of the prepared eye material.
  * @param size Image edge, pixels.
  * @param globe Eyeball of the person.
  * @param tint Tissue of the white over the same image (`tintHumanSclera`).
- * @param seed Pattern of the person.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanIris(
-  iris: IAutoMovieHumanPigmentation["iris"],
+  { palette, pattern, seed }: IHumanEyeLook,
   sclera: readonly [number, number, number],
   size: number,
-  { limbusRadius, pupilRadius, radial }: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "pupilRadius" | "radial">,
+  { limbusRadius, pupilRadius, radial }: Pick<IHumanEyeGlobe.IDimensions, "limbusRadius" | "pupilRadius" | "radial">,
   tint: Float32Array,
-  seed: number,
 ): Uint8Array {
   // The front hemisphere's radius `rho` lies `HUMAN_GLOBE_FRONT rho / radial` from the centre.
   const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
@@ -36,13 +32,12 @@ export function bakeHumanIris(
   const pixels: Uint8Array = new Uint8Array(3 * size * size);
   const sample: [number, number, number, number] = [0, 0, 0, 0];
   const white: [number, number, number] = [0, 0, 0];
-  const palette: IHumanIrisPalette = HUMAN_IRIS_PALETTE[iris];
   const half: number = size / 2;
   for (let y: number = 0, p: number = 0; y < size; ++y) {
     const iy: number = (y + 0.5 - half) * scale;
     for (let x: number = 0; x < size; ++x, p += 3) {
       const ix: number = (x + 0.5 - half) * scale;
-      sampleHumanIris(ix, iy, scale, pupil, palette, seed, sample);
+      sampleHumanIris(ix, iy, scale, pupil, palette, pattern, seed, sample);
       const cover: number = sample[3];
       if (cover < 1)
         sampleHumanSclera(ix, iy, radial / limbusRadius, sclera, tint.subarray(p, p + 3), white);

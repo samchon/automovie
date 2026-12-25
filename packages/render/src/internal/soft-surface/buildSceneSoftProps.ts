@@ -1,11 +1,14 @@
-import type { IAutoMovieMaterial, IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieRenderSoftPropFrame,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
 import type { IAutoMovieRenderSoftPropView } from "../../scene/geometry/IAutoMovieRenderSoftPropView";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
-import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
+import { bindCollisionCapsules } from "../collision-inspection/bindCollisionCapsules";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
@@ -33,6 +36,7 @@ export function buildSceneSoftProps(
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieRenderSceneSoftProps {
   const mounted: Map<string, IMountedSoftProp> = new Map();
+  const doubled: Set<string> = new Set();
   let closed: boolean = false;
   return {
     update: (
@@ -41,9 +45,13 @@ export function buildSceneSoftProps(
     ): void => {
       if (closed) throw new Error("The scene's soft props are closed.");
       const incoming: Map<string, IPreparedSoftProp> = new Map();
-      clearDrawFaults(scene, "soft-prop-doubled");
+      // Another set of soft props may stand in the scene with faults of its own.
+      for (const subject of doubled)
+        clearDrawFaults(scene, "soft-prop-doubled", subject);
+      doubled.clear();
       for (const frame of frames) {
         if (incoming.has(frame.subject)) {
+          doubled.add(frame.subject);
           setDrawFault(scene, {
             code: "soft-prop-doubled",
             about: frame.subject,
@@ -55,7 +63,7 @@ export function buildSceneSoftProps(
           frame.shape?.type === "line"
             ? softPropCordSurface(
                 frame.surface,
-                frame.shape.radius,
+                frame.shape,
                 mounted.get(frame.subject)?.topology,
                 view,
               )
@@ -86,7 +94,7 @@ export function buildSceneSoftProps(
 
         clearDrawFaults(entry.projection.object, "cord-undrawn");
         const fault: string | null = frame.shape?.type === "line"
-          ? findSoftPropCordFault(frame.surface, frame.shape.radius)
+          ? findSoftPropCordFault(frame.surface, frame.shape.radius, frame.shape.twist)
           : null;
         if (fault !== null)
           setDrawFault(entry.projection.object, { code: "cord-undrawn", message: fault });
@@ -97,7 +105,7 @@ export function buildSceneSoftProps(
         if (frame.shape?.type !== "line") entry.topology = undefined;
         else if (cord !== null) entry.topology = cord.topology;
         // Placed collision checks read the same points the tube was drawn through.
-        bindCollisionCord(
+        bindCollisionCapsules(
           entry.projection.object,
           cord?.source ?? null,
         );
@@ -121,7 +129,10 @@ export function buildSceneSoftProps(
   };
 
   /** Draw a mounted prop with its declared material, or with its own again. */
-  function dress(entry: IMountedSoftProp, declared: IAutoMovieMaterial | undefined): void {
+  function dress(
+    entry: IMountedSoftProp,
+    declared: IAutoMovieMaterial | undefined,
+  ): void {
     if (entry.dressed?.declared === declared) return;
     const mesh: IAutoMovieRenderSoftBodyObject["object"] = entry.projection.object;
     // A render mode that holds the mesh gives its material back when it ends.

@@ -1,5 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionRealization } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
+} from "@automovie/interface";
 
+import { HUMAN_LID_OWNERS } from "./HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 
@@ -36,21 +40,36 @@ export function meetHumanLidMargins(
 ): Map<number, AutoMovieVector3Tuple> {
   const { coordinates, owners }: typeof mesh = mesh;
   const front: number = 2 * Math.PI * HUMAN_LID_RING.front;
-  const own = (v: number): boolean => points.has(v) && owners[coordinates[3 * v]!]!.startsWith(HUMAN_LID_RING.owner);
+  const own = (v: number): boolean => points.has(v) &&
+    HUMAN_LID_OWNERS.has(owners[coordinates[3 * v]!]!);
   const across = (v: number): number => coordinates[3 * v + 2]! / front;
   const near: IFlat[] = [];
   const moved: Set<number> = new Set();
   for (let t: number = 0; t < triangles.length; t += 3) {
-    const three: number[] = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
+    const three: number[] = [
+      triangles[t]!,
+      triangles[t + 1]!,
+      triangles[t + 2]!,
+    ];
     if (!three.every((v: number): boolean => own(v) && coordinates[3 * v + 2]! < Math.PI) ||
         !three.some((v: number): boolean => across(v) < RELEASE)) continue;
     // Where the chart breaks, a triangle can span much of the ring and would be near to all.
-    const along: number[] = three.map((v: number): number => share(coordinates[3 * v + 1]!));
+    const along: number[] = three.map((v: number): number =>
+      share(coordinates[3 * v + 1]!),
+    );
     if (Math.max(...along) - Math.min(...along) >= BROKEN) continue;
     // The ring is closed, so the corners count from the first one by the shorter way.
     const first: number = coordinates[3 * three[0]! + 1]!;
-    const ways: number[] = three.map((v: number): number => turn(coordinates[3 * v + 1]! - first));
-    near.push({ three, first, ways, heights: three.map((v: number): number => WIDTH * across(v)), reach: Math.max(...ways.map(Math.abs)) });
+    const ways: number[] = three.map((v: number): number =>
+      turn(coordinates[3 * v + 1]! - first),
+    );
+    near.push({
+      three,
+      first,
+      ways,
+      heights: three.map((v: number): number => WIDTH * across(v)),
+      reach: Math.max(...ways.map(Math.abs)),
+    });
     for (const v of three) if (across(v) < RELEASE) moved.add(v);
   }
   const result: Map<number, AutoMovieVector3Tuple> = new Map();
@@ -65,7 +84,10 @@ export function meetHumanLidMargins(
       const from: number = turn(first - mirror);
       if (Math.abs(from) - reach >= least) continue;
       const { shares, distance } = closest(
-        [0, goal], [from, heights[0]!], [from + ways[1]!, heights[1]!], [from + ways[2]!, heights[2]!],
+        [0, goal],
+        [from, heights[0]!],
+        [from + ways[1]!, heights[1]!],
+        [from + ways[2]!, heights[2]!],
       );
       if (distance >= least) continue;
       least = distance;
@@ -73,17 +95,33 @@ export function meetHumanLidMargins(
     }
     const { three, shares }: NonNullable<typeof partner> = partner!;
     const mix = (read: (point: IHumanLidPoint) => number): number =>
-      three.reduce((sum: number, w: number, k: number): number => sum + shares[k]! * read(points.get(w)!), 0);
+      three.reduce(
+        (sum: number, w: number, k: number): number => sum + shares[k]! * read(points.get(w)!),
+        0,
+      );
     const { rest, gap }: IHumanLidPoint = points.get(v)!;
     const way: number = station > HUMAN_LID_RING.stations / 2 - 0.5 && station < HUMAN_LID_RING.stations - 0.5
       ? blink
       : 1 - blink;
-    const met: number[] = rest.map((value: number, k: number): number => value + way * (mix((point) => point.rest[k]!) - value));
+    const met: number[] = rest.map(
+      (value: number, k: number): number => value + way * (mix((point) => point.rest[k]!) - value),
+    );
     const size: number = Math.hypot(...met);
-    const scale: number = (radius(met[0]! / size, met[1]! / size, met[2]! / size) + (gap + mix((point) => point.gap)) / 2) / size;
-    const held: number = Math.max(0, Math.min(1, (RELEASE - across(v)) / (RELEASE - 1)));
+    const scale: number = (radius(met[0]! / size, met[1]! / size, met[2]! / size) +
+      (gap +
+      mix((
+      point,
+    ) => point.gap)) / 2) /
+      size;
+    const held: number = Math.max(
+      0,
+      Math.min(1, (RELEASE - across(v)) / (RELEASE - 1)),
+    );
     const weight: number = held * held * (3 - 2 * held);
-    result.set(v, closed.get(v)!.map((value: number, k: number): number => weight * (scale * met[k]! - value)) as AutoMovieVector3Tuple);
+    result.set(
+      v,
+      closed.get(v)!.map((value: number, k: number): number => weight * (scale * met[k]! - value)) as AutoMovieVector3Tuple,
+    );
   }
   return result;
 }
@@ -115,31 +153,66 @@ const BROKEN: number = 0.1;
 
 /** Share of the lid's length at a station, from the inner corner. */
 function share(station: number): number {
-  return (1 + Math.cos(2 * Math.PI * (station + 0.5) / HUMAN_LID_RING.stations)) / 2;
+  return (1 +
+    Math.cos(2 * Math.PI * (station + 0.5) / HUMAN_LID_RING.stations)) /
+    2;
 }
 
 /** The shorter way round the ring, in stations. */
 function turn(way: number): number {
-  return way - HUMAN_LID_RING.stations * Math.round(way / HUMAN_LID_RING.stations);
+  return way -
+    HUMAN_LID_RING.stations * Math.round(way / HUMAN_LID_RING.stations);
 }
 
 /** The nearest point of a flat triangle by its corners' shares. */
 function closest(
   point: readonly [number, number], a: readonly [number, number], b: readonly [number, number], c: readonly [number, number],
 ): { shares: [number, number, number]; distance: number } {
-  const area: number = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const area: number = (b[0] -
+    a[0]) * (c[1] -
+    a[1]) -
+    (b[1] -
+    a[1]) * (c[0] -
+    a[0]);
   if (area !== 0) {
-    const u: number = ((b[0] - point[0]) * (c[1] - point[1]) - (b[1] - point[1]) * (c[0] - point[0])) / area;
-    const v: number = ((c[0] - point[0]) * (a[1] - point[1]) - (c[1] - point[1]) * (a[0] - point[0])) / area;
-    if (u >= 0 && v >= 0 && u + v <= 1) return { shares: [u, v, 1 - u - v], distance: 0 };
+    const u: number = ((b[0] -
+      point[0]) * (c[1] -
+      point[1]) -
+      (b[1] -
+      point[1]) * (c[0] -
+      point[0])) /
+      area;
+    const v: number = ((c[0] -
+      point[0]) * (a[1] -
+      point[1]) -
+      (c[1] -
+      point[1]) * (a[0] -
+      point[0])) /
+      area;
+    if (u >= 0 && v >= 0 && u + v <= 1)
+      return { shares: [u, v, 1 - u - v], distance: 0 };
   }
-  let best: { shares: [number, number, number]; distance: number } = { shares: [1, 0, 0], distance: Infinity };
+  let best: { shares: [number, number, number]; distance: number } = {
+    shares: [1, 0, 0],
+    distance: Infinity,
+  };
   [a, b, c].forEach((from, k): void => {
     const to: readonly [number, number] = [b, c, a][k]!;
     const [x, y]: [number, number] = [to[0] - from[0], to[1] - from[1]];
     const size: number = x * x + y * y;
-    const along: number = size === 0 ? 0 : Math.max(0, Math.min(1, ((point[0] - from[0]) * x + (point[1] - from[1]) * y) / size));
-    const distance: number = Math.hypot(from[0] + along * x - point[0], from[1] + along * y - point[1]);
+    const along: number = size === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            1,
+            ((point[0] - from[0]) * x + (point[1] - from[1]) * y) / size,
+          ),
+        );
+    const distance: number = Math.hypot(
+      from[0] + along * x - point[0],
+      from[1] + along * y - point[1],
+    );
     if (distance >= best.distance) return;
     const shares: [number, number, number] = [0, 0, 0];
     shares[k] = 1 - along;

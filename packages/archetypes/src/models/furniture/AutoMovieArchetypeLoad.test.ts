@@ -2,13 +2,13 @@ import { LOAD_INPUTS } from "../../executable/cases/internal/LOAD_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeLoad } from "./AutoMovieArchetypeLoad";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 function payload(input: typeof LOAD_INPUTS.crate | typeof LOAD_INPUTS.sack, load: number) {
-  return compiler.model.compile(AutoMovieArchetypeLoad.create({ location: { file: "src/models/furniture/AutoMovieArchetypeLoad.test.ts", line: 10, column: 33 },  ...input, load }));
+  return compiler.model.compile(AutoMovieArchetypeLoad.create({ ...input, load }));
 }
 
 describe("AutoMovieArchetypeLoad", () => {

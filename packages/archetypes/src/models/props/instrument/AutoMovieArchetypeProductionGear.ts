@@ -5,9 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PRODUCTION_BUILD } from "../../../internal/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
+import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
+import { PRODUCTION_COLORS } from "../../../internal/production-gear/PRODUCTION_COLORS";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
 export namespace AutoMovieArchetypeProductionGear {
@@ -17,7 +19,7 @@ export namespace AutoMovieArchetypeProductionGear {
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -34,7 +36,7 @@ export namespace AutoMovieArchetypeProductionGear {
    * - Clapperboard: `slateGrip`, `stickGrip` and the `hinge` of its clap stick.
    * - Boom pole: `lowerGrip`, `upperGrip`, `micCapsule` and the `extension`
    *   slider.
-   * - Camera rig: `panHandle`, `viewfinder`, the `pan`, `tilt` and `focusRing`
+   * - Camera rig: `panGrip`, `viewfinder`, the `pan`, `tilt` and `focusRing`
    *   joints, and `focusGrip`, the finger grip round the focus ring from below,
    *   clear of the tab on its top. It turns with the ring. Each leg folds in at
    *   `legFold0` to `legFold2` until it hangs straight, and its lower section is
@@ -48,7 +50,7 @@ export namespace AutoMovieArchetypeProductionGear {
     | "upperGrip"
     | "micCapsule"
     | "extension"
-    | "panHandle"
+    | "panGrip"
     | "viewfinder"
     | "pan"
     | "tilt"
@@ -94,13 +96,22 @@ export namespace AutoMovieArchetypeProductionGear {
 
   /** Source location, optional scene ID, the kind and its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
 
     /** How it is made; what is absent is as in {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What of the gear has a colour of its own. */
+  export type Colored = keyof typeof PRODUCTION_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = PRODUCTION_COLORS;
 
   /** How the gear is made. Each kind reads its own rows. */
   export interface IBuild {
@@ -130,6 +141,24 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** The viewfinder on the camera, of the camera's sizes. */
     finder: IFinder;
+
+    /** How far the edges of each body are cut. */
+    edge: IEdges;
+  }
+
+  /** The bevels along the edges of the bodies. */
+  export interface IEdges {
+    /** Of the slate and its sticks, of their thickness. */
+    slate: number;
+
+    /** Of the head's neck and plate, in column diameters. */
+    head: number;
+
+    /** Of the camera, of its height. */
+    camera: number;
+
+    /** Of the viewfinder, of its own height. */
+    finder: number;
   }
 
   /** Two sticks and the bolt they turn on. */
@@ -143,8 +172,27 @@ export namespace AutoMovieArchetypeProductionGear {
     /** How far a stripe leans over from its middle, of the stick's length. */
     lean: number;
 
+    /** Bare height above and below each stripe, of the stick's. */
+    bare: number;
+
+    /** Depth of a stripe, of the slate's thickness; above 1 it stands proud. */
+    proud: number;
+
     /** The bolt's diameter, of the stick's height. */
     bolt: number;
+
+    /** The bolt's length, of the slate's thickness. */
+    boltLength: number;
+
+    /** Where a hand holds the upper stick. */
+    grip: IStickGrip;
+  }
+
+  /** A hand's place on the upper stick, in lengths of the stick. */
+  export interface IStickGrip {
+    /** Its middle, from the stick's middle away from the hinge. */
+    at: number;
+    length: number;
   }
 
   /** A pole's hand sleeve. */
@@ -194,8 +242,14 @@ export namespace AutoMovieArchetypeProductionGear {
     /** Width of the neck between the pan base and the drum. */
     neck: number;
 
-    /** Height of the tilt drum's middle, where the head nods; the drum is as wide. */
+    /** Height of the tilt drum's middle, where the head nods. */
     drum: number;
+
+    /** Diameter of the drum. */
+    drumDiameter: number;
+
+    /** The drum's size across the camera. */
+    drumWidth: number;
 
     /** Height of the plate's top, where the camera stands. */
     plate: number;
@@ -217,6 +271,12 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** How far the handle falls to its end, in column diameters. */
     fall: number;
+
+    /** How far its root runs in under the camera's plate, of its length. */
+    root: number;
+
+    /** How far in from the camera's side at `+X` it runs, in column diameters. */
+    inset: number;
   }
 
   /** A lens, of its own diameter and length. */
@@ -227,6 +287,9 @@ export namespace AutoMovieArchetypeProductionGear {
     /** Diameter of the front glass. */
     glass: number;
 
+    /** Thickness of the front glass. */
+    glassThickness: number;
+
     /** Length of the hood at the front. */
     hood: number;
 
@@ -235,30 +298,54 @@ export namespace AutoMovieArchetypeProductionGear {
 
     /** Length of the focus ring. */
     ringLength: number;
+
+    /** Outer diameter of the focus ring. */
+    ringWidth: number;
+
+    /** The room between the ring and the barrel it turns on. */
+    clear: number;
+
+    /** The tab on the focus ring. */
+    tab: ITab;
+  }
+
+  /** A focus ring's tab, let into the ring by its own bevel. */
+  export interface ITab {
+    /** Its width and height, of the lens's diameter. */
+    width: number;
+
+    /** Its length, of the ring's. */
+    length: number;
+
+    /** Its bevel, of the lens's diameter. */
+    edge: number;
   }
 
   /** A viewfinder over the camera's back. */
   export interface IFinder {
     /** Its middle to the right of the camera's, of the camera's width. */
     aside: number;
+
+    /** Its middle behind the camera's, of the camera's depth. */
+    behind: number;
     width: number;
     height: number;
     depth: number;
   }
 
-  /** The authored build. */
+  /** The build where the author states none; its sizes are estimates. */
   export const BUILD: Readonly<IBuild> = PRODUCTION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PRODUCTION_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clapperboard: {}, boomPole: {}, tripodCameraRig: {} };
 
-  /** One authored size of each kind; not measured. */
+  /** One size of each kind; an estimate. */
   export const REFERENCE = {
     clapperboard: {
       width: 0.28,
@@ -298,4 +385,13 @@ export namespace AutoMovieArchetypeProductionGear {
   } as const satisfies Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   >;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      clapperboard: true,
+      boomPole: true,
+      tripodCameraRig: true,
+    }),
+  } as const;
 }

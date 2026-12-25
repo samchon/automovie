@@ -1,0 +1,63 @@
+import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { stateGarmentRings } from "./stateGarmentRings";
+
+const FRONT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+
+/** Upright closed prisms of eight sides, each about its own place. */
+function prisms(
+  parts: readonly { z: number; radius: number; low: number; high: number }[],
+): Pick<IAutoMovieGarmentWearer, "positions" | "indices"> {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const { z, radius, low, high } of parts) {
+    const base: number = positions.length / 3;
+    for (const y of [low, high])
+      for (let i: number = 0; i < 8; ++i)
+        positions.push(radius * Math.cos(i * Math.PI / 4), y, z + radius * Math.sin(i * Math.PI / 4));
+    for (let i: number = 0; i < 8; ++i) {
+      const next: number = (i + 1) % 8;
+      indices.push(base + i, base + i + 8, base + next, base + next, base + i + 8, base + next + 8);
+    }
+  }
+  return { positions, indices };
+}
+
+const body: IAutoMovieGarmentWearer = {
+  ...prisms([
+    { z: 0, radius: 0.15, low: 0.8, high: 1.45 },
+    { z: -0.09, radius: 0.07, low: 0, high: 0.8 },
+    { z: -0.25, radius: 0.04, low: 0.7, high: 1.4 },
+  ]),
+  joints: {
+    leftUpperLeg: { x: 0, y: 0.9, z: -0.09 }, rightUpperLeg: { x: 0, y: 0.9, z: 0.09 },
+    leftLowerLeg: { x: 0, y: 0.45, z: -0.09 }, leftFoot: { x: 0, y: 0.05, z: -0.09 },
+    spine: { x: 0, y: 1, z: 0 }, chest: { x: 0, y: 1.2, z: 0 }, neck: { x: 0, y: 1.45, z: 0 },
+    leftUpperArm: { x: 0, y: 1.38, z: -0.25 }, leftLowerArm: { x: 0, y: 1.1, z: -0.25 },
+    leftHand: { x: 0, y: 0.8, z: -0.25 },
+  },
+};
+
+test("each part states its own tape and the line of its joints", (): void => {
+  const rings = stateGarmentRings(body, () => FRONT);
+  assert.deepEqual(Object.keys(rings).sort(), ["leftArm", "leftLeg", "trunk"]);
+  for (const [name, z, y, radius] of [
+    ["trunk", 0, 0.95, 0.15], ["leftLeg", -0.09, 0.25, 0.07], ["leftArm", -0.25, 1.24, 0.04],
+  ] as const) {
+    const { points, front } = rings[name]!;
+    assert.equal(points.length, 8, name);
+    assert.deepEqual(front, FRONT);
+    for (const point of points) {
+      assert.ok(Math.abs(point.y - y) < 1e-12, `${name} level ${point.y}`);
+      assert.ok(Math.abs(Math.hypot(point.x, point.z - z) - radius) < 1e-9, name);
+    }
+  }
+  assert.deepEqual(rings.leftLeg!.line.map(({ y }) => y), [0.05, 0.45, 0.9]);
+  assert.deepEqual(rings.leftArm!.line.map(({ y }) => y), [1.38, 1.1, 0.8]);
+});
+
+test("a wearer without joints has no part to name", (): void => {
+  assert.deepEqual(stateGarmentRings({ ...body, joints: {} }, () => FRONT), {});
+});

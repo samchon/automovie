@@ -4,7 +4,10 @@ export interface IPhotoModelSource {
   folder: string;
 
   /** Only immutable files can reuse a local copy. */
-  file: { name: string; bytes: number; sha256: string; validate?(bytes: ArrayBuffer): Promise<void> }
+  file: { name: string; bytes: number; sha256: string; validate?(
+    bytes: ArrayBuffer,
+  ): Promise<void>
+  }
     | { name: string; validate(bytes: ArrayBuffer): Promise<void> };
 
   /** The download address or the trainer that produced a packaged model. */

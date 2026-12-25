@@ -2,8 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { INSTRUMENT_ACCESSORY_BUILD } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_BUILD";
+import { INSTRUMENT_ACCESSORY_COLORS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_COLORS";
 import { INSTRUMENT_ACCESSORY_REFERENCE } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_REFERENCE";
 import { INSTRUMENT_ACCESSORY_UNITS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_UNITS";
 import { createInstrumentAccessoryArchetype } from "../../internal/instrument-accessory/createInstrumentAccessoryArchetype";
@@ -13,11 +17,11 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   /**
    * Declare one accessory chosen by `kind`.
    *
-   * Both straps are rigid in the shape they take when worn and loaded: a guitar
-   * strap arches over a shoulder in the XY plane with its ends level at the
-   * origin's height, and a saxophone strap hangs in the XY plane from the nape at
-   * the origin. Neither bends or changes its length. A plectrum lies flat on the
-   * floor with its tip toward `+Z`.
+   * Both straps stand in the shape they take when worn and loaded: a guitar strap
+   * arches over a shoulder in the XY plane with its ends level at the origin's
+   * height, and a saxophone strap hangs in the XY plane from the nape at the
+   * origin. With its `matter` a guitar strap is limp between its ends, and a
+   * saxophone strap on both sides of its adjuster. A plectrum lies flat on the floor with its tip toward `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's measurements, metres and kilograms.
@@ -46,6 +50,8 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
    * - `neck`: the inside of a saxophone strap's loop at the nape, facing `-Y`.
    * - `hook`: the middle of a saxophone strap's hook, which takes the
    *   instrument's `neckStrapRing`.
+   * - `adjuster`: the piece on a saxophone strap that its loop runs through, pinched
+   *   front and back.
    * - `pick`: a plectrum's wide end, pinched between thumb and forefinger.
    * - `pickTip`: a plectrum's tip, facing `+Z`.
    */
@@ -55,6 +61,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     | "heelEnd"
     | "neck"
     | "hook"
+    | "adjuster"
     | "pick"
     | "pickTip";
 
@@ -92,23 +99,36 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     | PlectrumDimension;
 
   /** Source location, optional scene ID and guitar strap measurements. */
-  export interface IGuitarStrapParams
-    extends Record<GuitarStrapDimension, number> {
+  export interface IGuitarStrapParams extends Record<
+    GuitarStrapDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which accessory. */
     kind: "guitarStrap";
 
     /** Scene object ID, defaulting to `guitarStrap`. */
     id?: string;
+
+    /**
+     * What was measured of the band's whole cross section, its `bend` over the flat
+     * side; stiff when absent.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"guitarStrap">, string>>>;
   }
 
   /** Source location, optional scene ID and saxophone strap measurements. */
-  export interface ISaxophoneStrapParams
-    extends Record<SaxophoneStrapDimension, number> {
+  export interface ISaxophoneStrapParams extends Record<
+    SaxophoneStrapDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which accessory. */
     kind: "saxophoneStrap";
@@ -116,17 +136,20 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     /** Scene object ID, defaulting to `saxophoneStrap`. */
     id?: string;
 
-    /**
-     * The gap in the hook through which a ring enters, degrees of its circle; an
-     * authored 90 when absent.
-     */
-    hookMouth?: number;
+    /** What was measured of the cord's whole cross section; stiff when absent. */
+    matter?: IAutoMovieModelLine.IMatter;
+
+    /** What the strap is made to, over {@link BUILD}. */
+    build?: Partial<ISaxophoneStrapBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"saxophoneStrap">, string>>>;
   }
 
   /** Source location, optional scene ID and plectrum measurements. */
   export interface IPlectrumParams extends Record<PlectrumDimension, number> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which accessory. */
     kind: "plectrum";
@@ -134,11 +157,50 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     /** Scene object ID, defaulting to `plectrum`. */
     id?: string;
 
+    /** What the plectrum is made to, over {@link BUILD}. */
+    build?: Partial<IPlectrumBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"plectrum">, string>>>;
+  }
+
+  /** How the hook and the adjuster of a saxophone strap are made. */
+  export interface ISaxophoneStrapBuild {
+    /** The gap in the hook through which a ring enters, degrees of its circle. */
+    hookMouth: number;
+
+    /** Diameter of the hook's wire, of the cord's. */
+    hookWire: number;
+
+    /** Size of the adjuster the loop runs through, in diameters of the cord. */
+    adjuster: Readonly<Record<"width" | "height" | "depth", number>>;
+  }
+
+  /** The form of a plectrum and where it is held. */
+  export interface IPlectrumBuild {
     /**
      * One edge of its outline from the tip to the butt, the other its mirror
-     * image; a rounded triangle when absent.
+     * image.
      */
-    outline?: readonly IEdgePoint[];
+    outline: readonly IEdgePoint[];
+
+    /** Where the fingers pinch it. */
+    pick: IPick;
+  }
+
+  /** The place where a plectrum is pinched. */
+  export interface IPick {
+    /** Its middle along the plectrum, as {@link IEdgePoint.up}. */
+    up: number;
+
+    /** Its width, of the plectrum's. */
+    wide: number;
+  }
+
+  /** The builds of the accessories that have parts of their own form. */
+  export interface IBuild {
+    saxophoneStrap: ISaxophoneStrapBuild;
+    plectrum: IPlectrumBuild;
   }
 
   /** A point of a plectrum's edge. */
@@ -156,17 +218,45 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     | ISaxophoneStrapParams
     | IPlectrumParams;
 
+  /** The build of each accessory whose author states none; all of it is an estimate. */
+  export const BUILD: Readonly<IBuild> = INSTRUMENT_ACCESSORY_BUILD;
+
+  /**
+   * What of an accessory has a color of its own: the `band` of a guitar strap; the
+   * `cord`, the `adjuster` and the `hook` of a saxophone strap; the `plate` of a
+   * plectrum.
+   */
+  export type Colored<K extends Kind = Kind> = {
+    guitarStrap: "band";
+    saxophoneStrap: "cord" | "adjuster" | "hook";
+    plectrum: "plate";
+  }[K];
+
+  /** The color of each where the author states none. */
+  export const COLORS: {
+    readonly [K in Kind]: Readonly<Record<Colored<K>, string>>;
+  } = INSTRUMENT_ACCESSORY_COLORS;
+
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     INSTRUMENT_ACCESSORY_UNITS;
 
   /**
-   * One authored layout for each accessory. No product was measured. Pass it, or
-   * your own values, to {@link create}.
+   * One layout of each accessory. Its sizes are estimates. Pass it, or your own
+   * values, to {@link create}.
    */
   export const REFERENCE: Readonly<{
     guitarStrap: Readonly<Record<GuitarStrapDimension, number>>;
     saxophoneStrap: Readonly<Record<SaxophoneStrapDimension, number>>;
     plectrum: Readonly<Record<PlectrumDimension, number>>;
   }> = INSTRUMENT_ACCESSORY_REFERENCE;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      guitarStrap: true,
+      saxophoneStrap: true,
+      plectrum: true,
+    }),
+  } as const;
 }

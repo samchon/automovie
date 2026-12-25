@@ -15,8 +15,6 @@ import { liesWhole } from "./liesWhole";
 import { moveContactBearer } from "./moveContactBearer";
 import { takeRelationSide } from "./takeRelationSide";
 
-type Way = IAutoMovieStagingResult<IAutoMovieResolvedPieces | null>;
-
 /**
  * Tell how a contact goes over an interval, from the second at which it was read.
  *
@@ -43,19 +41,42 @@ export function followContact(
 ): Way {
   const { staging, pieces } = source;
   const { tolerance } = staging.staging;
-  const move = (side: IRelationSide): Way => moveContactBearer(producer, source, interval, second, side, corners, tolerance);
+  const move = (side: IRelationSide): Way => moveContactBearer(
+    producer,
+    source,
+    interval,
+    second,
+    side,
+  );
   const borne: Way = move(sides[0]);
   if (!borne.success) return borne;
-  if (round && round.pair.round.body >= 0 && findBodyPieces(pieces, round.pair.round.body, interval)?.place) {
+  if (
+    round &&
+    round.pair.round.body >= 0 &&
+    findBodyPieces(pieces, round.pair.round.body, interval)?.place
+  ) {
     const flat: Way = round.borne ? borne : move(sides[1]);
-    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(staging, round.pair.round);
+    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(
+      staging,
+      round.pair.round,
+    );
     if (!flat.value?.attitude && side.success) {
-      const rolled: Way = fitContactWay(producer, source, interval, second, side.value, corners, tolerance, false);
+      const rolled: Way = fitContactWay(
+        producer,
+        source,
+        interval,
+        second,
+        side.value,
+        false,
+      );
       if (rolled.success) return rolled;
     }
     return borne;
   }
-  if (!slides || !liesWhole(places[0], places[1], corners, tolerance.distance)) return borne;
+  if (!slides || !liesWhole(places[0], places[1], corners, tolerance.distance))
+    return borne;
   const own: Way = move(sides[1]);
   return own.success ? own : borne;
 }
+
+type Way = IAutoMovieStagingResult<IAutoMovieResolvedPieces | null>;

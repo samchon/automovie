@@ -1,9 +1,11 @@
+import type { IAutoMovieDrivenCurve } from "../../core/IAutoMovieDrivenCurve";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 
 /**
- * Seeded environmental billboard emitter with explicit transport and a
- * declared live-instance budget. Every medium of particles uses this one
- * representation.
+ * Seeded emitter of particles with explicit transport and a declared
+ * live-instance budget. Mist, rain, sparks, paper and leaves all use this one
+ * representation: a shape, a turn, a colour or a material, and a motion.
  */
 export interface IAutoMovieEffectRecipe {
   /** Stable recipe id. */
@@ -27,16 +29,16 @@ export interface IAutoMovieEffectRecipe {
   /** Deterministic emission. */
   emission: IAutoMovieEffectRecipe.IEmission;
 
-  /** Billboard appearance. */
+  /** Shape, turn and appearance of a particle. */
   particle: IAutoMovieEffectRecipe.IParticle;
 
   /** Deterministic transport. */
   motion: IAutoMovieEffectRecipe.IMotion;
 
-  /** Live-instance and thinning budgets the production states. */
+  /** How many particles the production lets live at once. */
   budget: IAutoMovieEffectRecipe.IBudget;
 
-  /** Only supported transparency law. */
+  /** How particles without a material cover what is behind them. */
   blend: "alpha";
 }
 
@@ -87,21 +89,21 @@ export namespace IAutoMovieEffectRecipe {
   /** The `size` of `particle` of `IAutoMovieEffectRecipe`. */
   export interface IParticleSize {
     /**
-     * Smallest sampled billboard extent in world metres.
+     * Smallest sampled extent in world metres.
      *
      * @exclusiveMinimum 0
      */
     min: number;
 
     /**
-     * Largest sampled billboard extent in world metres, at least `min`.
+     * Largest sampled extent in world metres, at least `min`.
      *
      * @exclusiveMinimum 0
      */
     max: number;
 
     /**
-     * Final airborne billboard extent in metres, at least `max`. The extent
+     * Final airborne extent in metres, at least `max`. The extent
      * grows linearly from its seeded initial size over the particle lifetime,
      * or stops growing on landing. Omit for fixed size.
      *
@@ -127,11 +129,15 @@ export namespace IAutoMovieEffectRecipe {
      * @maximum 1
      */
     max: number;
+
     /**
-     * Alpha over a live particle's lifetime: `sine` rises from zero and
-     * returns to it, `constant` holds. Omitted is `sine`.
+     * Share of the alpha, within [0, 1], over the life of a particle: `source`
+     * is the share of the life that has passed. One point holds the alpha, and
+     * points at 0 and 0.1 let smoke appear at once and thin out slowly. A stain
+     * on the floor does not fade. Omitted, the alpha rises from zero to the
+     * middle of the life and returns to it as half a sine.
      */
-    envelope?: "sine" | "constant";
+    fade?: IAutoMovieDrivenCurve;
   }
 
   /** The `ballistic` of `motion` of `IAutoMovieEffectRecipe`. */
@@ -155,7 +161,7 @@ export namespace IAutoMovieEffectRecipe {
      */
     velocitySpread?: IAutoMovieVector3;
     /**
-     * Positive landed billboard size multiplier; omission retains its airborne
+     * Positive landed size multiplier; omission retains its airborne
      * size.
      *
      * @exclusiveMinimum 0
@@ -166,38 +172,20 @@ export namespace IAutoMovieEffectRecipe {
   /** The `budget` of `IAutoMovieEffectRecipe`. */
   export interface IBudget {
     /**
-     * Integer maximum live billboard instances, stated by the production from
+     * Integer maximum live instances, stated by the production from
      * the memory and time it grants the effect.
      *
      * @minimum 1
      * @multipleOf 1
      */
     maxParticles: number;
-
-    /**
-     * Distance from the camera in metres beyond which the stream is thinned.
-     *
-     * @exclusiveMinimum 0
-     * @todo Once the sampler chooses the kept share from a declared smallest
-     *   projected size and the output's height, that size replaces this distance
-     *   and `lodStride`.
-     */
-    lodDistance: number;
-
-    /**
-     * Beyond `lodDistance` one spawn in this number is kept. Omitted is 4.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    lodStride?: number;
   }
 
   /** One step of the `profile` of a particle. */
   export interface IParticleCover {
     /**
      * Distance from the centre in shares of the particle's extent. The rim of
-     * the billboard lies at 0.5.
+     * the card lies at 0.5.
      *
      * @minimum 0
      * @maximum 0.5
@@ -213,6 +201,44 @@ export namespace IAutoMovieEffectRecipe {
     cover: number;
   }
 
+  /**
+   * A particle that stands along its way, such as rain or a spark: its Y axis
+   * follows its velocity, and its face turns about that axis to the camera.
+   */
+  export interface IParticleFlight {
+    type: "flight";
+
+    /**
+     * Seconds of its way that a particle shows along it, in addition to its
+     * size. The time that the shutter is open gives the streak of a film.
+     *
+     * @minimum 0
+     */
+    stretch: number;
+  }
+
+  /**
+   * A particle that turns over in the air, such as a leaf or paper. Its first
+   * attitude and its axis are seeded, and it comes to lie flat where it lands.
+   */
+  export interface IParticleTumble {
+    type: "tumble";
+
+    /**
+     * Slowest sampled turn, radians per second.
+     *
+     * @minimum 0
+     */
+    min: number;
+
+    /**
+     * Fastest sampled turn, radians per second, at least `min`.
+     *
+     * @minimum 0
+     */
+    max: number;
+  }
+
   /** The `particle` of `IAutoMovieEffectRecipe`. */
   export interface IParticle {
     /** Ordered inclusive lifetime endpoints in seconds, from one 240 Hz tick. */
@@ -222,20 +248,40 @@ export namespace IAutoMovieEffectRecipe {
     size: IAutoMovieEffectRecipe.IParticleSize;
 
     /**
-     * Exact opaque hexadecimal RGB color.
+     * Exact opaque hexadecimal RGB color, which takes no light. Not read while
+     * `material` is given.
      *
      * @pattern ^#[0-9A-Fa-f]{6}$
      */
     color: string;
 
+    /**
+     * Id of a material of the shot. The particles are then matter: they take
+     * light, cast shadows and hide each other by their depth, and an alpha below
+     * one leaves out that share of their pixels.
+     */
+    material?: string;
+
+    /**
+     * Shape in shares of the extent, with its face toward +Z and its length
+     * along +Y. Omitted is a flat card of one by one.
+     */
+    shape?: IAutoMovieMesh;
+
+    /** How a particle in the air is turned. Omitted, it faces the camera. */
+    turn?:
+      | IAutoMovieEffectRecipe.IParticleFlight
+      | IAutoMovieEffectRecipe.IParticleTumble;
+
     /** Inclusive alpha range from zero through one. */
     opacity: IAutoMovieEffectRecipe.IParticleOpacity;
 
     /**
-     * Cover of a particle from its centre to its rim, in rising radii: a drop
+     * Cover of a card from its centre to its rim, in rising radii: a drop
      * with a hard rim is one step, a ring starts at zero. Cover holds inside the
      * first radius, runs smoothly from one step to the next and is zero outside
-     * the last. Omitted is full cover to 0.28, fading out at 0.5.
+     * the last. Omitted is full cover to 0.28, fading out at 0.5. A `shape` has
+     * its own outline and does not read it.
      *
      * @minItems 1
      */

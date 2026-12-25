@@ -1,10 +1,10 @@
 import type {
   IAutoMovieRasterImage,
+  IAutoMovieRasterLabelFont,
   IAutoMovieRasterPoint,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import type { IRasterLabelFont } from "./IRasterLabelFont";
 import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { fillRasterRectangle } from "./fillRasterRectangle";
 import { readRasterLabelBox } from "./readRasterLabelBox";
@@ -21,7 +21,7 @@ const WHITE_RGB: readonly [number, number, number] = [255, 255, 255];
  * The box is the rectangle {@link readRasterLabelBox} gives: its top-left
  * corner goes at `at`, the picture's top-left corner when omitted, moved left
  * and up as far as needed to keep the box inside the picture. The built-in
- * font covers ASCII with letters in one case; another character is spelled as
+ * font covers ASCII with letters in one case; a character the font lacks is spelled as
  * its code points by {@link spellRasterLabel}. `scale` enlarges each font pixel to a square of
  * that many pixels.
  */
@@ -30,7 +30,7 @@ export function stampRasterLabel(
   text: string,
   scale: number,
   at: IAutoMovieRasterPoint = { x: 0, y: 0 },
-  font: IRasterLabelFont = RASTER_LABEL_FONT,
+  font: IAutoMovieRasterLabelFont = RASTER_LABEL_FONT,
 ): void {
   const box: AutoMovieRenderPicture.ILabelBox = readRasterLabelBox(
     raster,
@@ -47,30 +47,30 @@ export function stampRasterLabel(
     box.height,
     DARK_RGB,
   );
-  const advance: number = (font.glyphWidth + font.spacing) * scale;
+  let left: number = box.glyphs.left;
   const frame: readonly number[] = frameGlyph(font);
-  for (const [index, character] of [
-    ...spellRasterLabel(text, font),
-  ].entries()) {
-    const left: number = box.glyphs.left + index * advance;
+  for (const character of spellRasterLabel(text, font)) {
+    const start: number = left;
+    const width: number = font.widths?.[character] ?? font.glyphWidth;
     const rows: readonly number[] = font.glyphs[character] ?? frame;
     rows.forEach((bits: number, row: number): void => {
-      for (let column: number = 0; column < font.glyphWidth; ++column)
-        if ((bits & (1 << (font.glyphWidth - 1 - column))) !== 0)
+      for (let column: number = 0; column < width; ++column)
+        if ((bits & (1 << (width - 1 - column))) !== 0)
           fillRasterRectangle(
             raster,
-            left + column * scale,
+            start + column * scale,
             box.glyphs.top + row * scale,
             scale,
             scale,
             WHITE_RGB,
           );
     });
+    left += (width + font.spacing) * scale;
   }
 }
 
 /** The outline of a glyph's cell. */
-function frameGlyph(font: IRasterLabelFont): readonly number[] {
+function frameGlyph(font: IAutoMovieRasterLabelFont): readonly number[] {
   const full: number = (1 << font.glyphWidth) - 1;
   const sides: number = (1 << (font.glyphWidth - 1)) | 1;
   return Array.from({ length: font.glyphHeight }, (_: unknown, row: number) =>

@@ -1,6 +1,14 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
+
+import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
+import { TISSUE_COLORS } from "../../../internal/handheld-accessories/TISSUE_COLORS";
 import { createTissueArchetype } from "../../../internal/handheld-accessories/createTissueArchetype";
-import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -19,7 +27,7 @@ export namespace AutoMovieArchetypeTissue {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTissue.Affordance,
-    AutoMovieArchetypeCareItem.Dimension
+    GroomingPropDrawDimension
   > {
     return createTissueArchetype(params, seed);
   }
@@ -32,9 +40,16 @@ export namespace AutoMovieArchetypeTissue {
    * kilograms.
    */
   export type Dimension = "length" | "width" | "thickness" | "mass";
+
+  /** What of a tissue has a colour of its own. */
+  export type Colored = keyof typeof TISSUE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = TISSUE_COLORS;
+
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;
     width: number;
@@ -42,5 +57,11 @@ export namespace AutoMovieArchetypeTissue {
     mass: number;
     /** What was measured of the paper; absent, the tissue lies stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Metres for lengths, kilograms for the mass and degrees for a turn. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_PROP_DRAW_UNITS;
 }

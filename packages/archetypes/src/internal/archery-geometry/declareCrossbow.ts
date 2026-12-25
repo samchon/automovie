@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -8,31 +8,35 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
-import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
+import { caughtUntil } from "../rig-ties/caughtUntil";
+import { pushedBy } from "../rig-ties/pushedBy";
+import type { IBowLimbPlace } from "./IBowLimbPlace";
+import { bowLimbCurve } from "./bowLimbCurve";
 
 /**
  * A crossbow lying on its stock, the butt at the origin and the fore-end toward
  * `+Z`, with a trigger below, a stirrup ahead and a cranequin behind the nut.
  *
- * The bow lies across the fore-stock with its rigid middle in the stock. Each
- * half is a straight bar from the stock's side to its tip. The string follows
- * the crank, and each half turns so that its half of the string keeps its
- * length.
+ * The bow lies across the fore-stock with its rigid middle in the stock. The
+ * crank draws the string to the nut, which holds it until the trigger lets it go.
+ * Each half of the bow turns so that its half of the string keeps its length, and
+ * bends on so that it stays square to the stock where it enters it.
  *
  * The cranequin lies on the stock with its axle upright, so its arm and grip
  * turn above the string and the bolt.
  *
  * @param build The places along the stock and the spanning gear.
- * @todo Each half of the bow is a straight bar on a hinge. The compiler has no
- *   rod that bends under a drawn string; one replaces the bar and its hinge.
  */
 export function declareCrossbow(
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   spanning: AutoMovieArchetypeBow.Spanning,
   build: AutoMovieArchetypeBow.ICrossbow,
+  colors: Readonly<Record<AutoMovieArchetypeBow.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -51,8 +55,8 @@ export function declareCrossbow(
   const iron = build.thickness;
   const foot = build.stirrupWidth / 2;
   const tip = { operator: "*", left: 0.5, right: length } as const;
-  const steel = { color: build.steelColor, surface: "steel" } as const;
-  const stock = { color: build.stockColor, surface: "wood" } as const;
+  const steel = { color: colors.steel, surface: "steel" } as const;
+  const stock = { color: colors.stock, surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
   const nut = { part: "stock", align: { y: "max", z: "max" } } as const;
   const cranked: boolean = spanning === "cranequin";
@@ -67,9 +71,29 @@ export function declareCrossbow(
     offset: { y: thickness, z: -build.handle },
   } as const;
   const limbs = [
-    { id: "upperLimb", line: "string-upper", side: 1, face: "max" },
-    { id: "lowerLimb", line: "string-lower", side: -1, face: "min" },
+    { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, face: "max" },
+    { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, face: "min" },
   ] as const;
+  const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
+    tip,
+    brace,
+    { operator: "+", left: brace, right: build.travel },
+    { operator: "*", left: 0.5, right: depth },
+  );
+  const place = (
+    side: number,
+    { out, back }: IBowLimbPlace<AutoMovieArchetypeBow.Dimension>,
+  ) => ({ x: scaled(side, out), y: 0, z: scaled(-1, back) });
+  const bent = (
+    side: number,
+    places: readonly IBowLimbPlace<AutoMovieArchetypeBow.Dimension>[],
+  ) =>
+    ({
+      type: "path",
+      radius: thickness,
+      round: true,
+      points: places.map((at) => place(side, at)),
+    }) as const;
   const held = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -106,30 +130,19 @@ export function declareCrossbow(
         },
       },
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           ...steel,
-          shape: {
-            type: "strut",
-            radius: thickness,
-            from: {
-              part: "stock",
-              align: { x: limb.face, y: "max", z: "max" },
-              offset: { z: bow },
-            },
-            to: {
-              part: "nockingPoint",
-              offset: {
-                x: { operator: "*", left: limb.side, right: tip },
-              },
-            },
-          },
+          // From the stock's side, in the model's axes.
+          shape: bent(limb.side, curve.braced),
         }),
       ),
       {
         id: "nockingPoint",
-        color: build.nockColor,
-        shape: { type: "sphere", radius: BOW_STRING },
+        color: colors.nock,
+        shape: { type: "sphere", radius: build.string },
       },
       {
         id: "trigger",
@@ -213,6 +226,14 @@ export function declareCrossbow(
         parent: { ...nut, offset: { z: build.rest } },
         child: { part: "nockingPoint" },
       },
+      ...limbs.map((limb) => ({
+        parent: {
+          part: "stock",
+          align: { x: limb.face, y: "max", z: "max" } as const,
+          offset: { z: bow },
+        },
+        child: { part: limb.id },
+      })),
       {
         parent: {
           part: "foreStock",
@@ -230,12 +251,23 @@ export function declareCrossbow(
           ] as const)
         : []),
     ],
+    formings: limbs.map((limb) => ({
+      id: limb.bend,
+      part: limb.id,
+      by: { of: "string" },
+      rows: [
+        { at: 0 },
+        { at: build.travel, shape: bent(limb.side, curve.drawn) },
+      ],
+    })),
     joints: [
       ...(cranked
         ? ([
             {
               id: "crank",
-              kind: "crank",
+              kind: "hinge",
+              label: "crank",
+              endless: true,
               at: {
                 ...arm,
                 // The middle of the grip, where the hand holds it.
@@ -261,12 +293,11 @@ export function declareCrossbow(
         travel: build.travel,
         carries: ["nockingPoint"],
         rides: null,
-        ...(cranked
-          ? { follows: { type: "stroke" as const, id: "crank" as const } }
-          : {}),
       },
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           kind: "hinge",
           at: {
@@ -279,14 +310,13 @@ export function declareCrossbow(
             },
           },
           carries: [limb.id],
-          follows: { type: "line", id: "string", line: limb.line },
         }),
       ),
       {
-        // @todo Pulling it frees nothing. The compiler has no joint that holds
-        // another; one then keeps the drawn string until the trigger moves.
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           axes: "model",
@@ -299,23 +329,23 @@ export function declareCrossbow(
       },
     ],
     lines: limbs.map(
-      (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
+      (
+        limb,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
-        color: build.stringColor,
-        radius: BOW_STRING,
-        from: { part: limb.id, align: { y: "max" } },
+        color: colors.string,
+        radius: build.string,
+        from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
     sites: touching([
       {
         id: "nock",
-        kind: "socket",
         at: { part: "nockingPoint", facing: ahead },
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "stock",
@@ -323,33 +353,27 @@ export function declareCrossbow(
           offset: { z: -build.trigger },
           facing: held,
         },
-        grip: "power",
         aperture: depth,
       },
       {
         id: "foreEnd",
-        kind: "handle",
         symmetry: "none",
         at: { part: "foreStock", facing: held },
-        grip: "power",
         aperture: depth,
         length: build.nut,
       },
       {
         id: "rail",
-        kind: "socket",
         at: { ...nut, offset: { z: bow }, facing: ahead },
       },
       {
         id: "rest",
-        kind: "surface",
         at: { ...nut, offset: { z: middle } },
         width: depth,
         depth: bow,
       },
       {
         id: "butt",
-        kind: "surface",
         at: {
           part: "stock",
           align: { z: "min" },
@@ -360,7 +384,6 @@ export function declareCrossbow(
       },
       {
         id: "stirrup",
-        kind: "stirrup",
         // The far bar's inner face, which the sole presses away from the stock.
         at: {
           part: "stirrup",
@@ -372,6 +395,33 @@ export function declareCrossbow(
         width: build.stirrupWidth,
       },
     ]),
+    rig: {
+      couplings: [
+        ...limbs.map(({ id, line }) => ({
+          type: "line" as const,
+          id: `${id}Tension`,
+          leader: { of: "string" },
+          follower: { of: id },
+          line,
+        })),
+        caughtUntil<AutoMovieArchetypeBow.Dimension>(
+          "string",
+          "trigger",
+          scaled(build.release, triggerTravel),
+          [build.travel],
+        ),
+        ...(cranked
+          ? [
+              pushedBy<AutoMovieArchetypeBow.Dimension>(
+                "string",
+                "crank",
+                build.travel,
+                turn,
+              ),
+            ]
+          : []),
+      ],
+    },
     physics: {
       mass,
       material: "composite",

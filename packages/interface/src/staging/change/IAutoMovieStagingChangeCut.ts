@@ -8,6 +8,9 @@ import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterva
  *
  * What lies on both sides moves on its own from then on, and mass and speed stay as
  * they were. A cut that never meets the part is reported.
+ *
+ * A cord, a sheet and a volume part where the cut runs. Rigid links part at the joint
+ * that is nearest to it, and a finding tells how far off that is.
  */
 export interface IAutoMovieStagingChangeCut extends IAutoMovieCompilerNode {
   /** The variant. */
@@ -37,6 +40,14 @@ export namespace IAutoMovieStagingChangeCut {
      * @minItems 2
      */
     readonly places: readonly IAutoMovieVector3[];
+
+    /**
+     * The way along which the line is led through the matter, metres in the same frame.
+     * The cut is the surface that the line sweeps. Absent, the line goes through the whole
+     * thickness of a cord or a sheet, and through a volume along the normal of its surface
+     * nearest to the line, as deep as the matter is, which a finding tells.
+     */
+    readonly into?: IAutoMovieVector3;
   }
 
   /** Wherever a straight edge passes through it, in every layer of it. */

@@ -19,7 +19,9 @@ export function bearingGroups(
   held: readonly AutoMovieKinematicsHolderReading.IHeld[],
 ): readonly IBearingGroup[] {
   const bearers: ReadonlyMap<number, readonly number[]> = new Map(
-    held.filter(({ body }): boolean => !bodies[body]!.fixed).map(({ body, relations }): [number, readonly number[]] => [
+    held.filter(({ body }): boolean => !bodies[body]!.fixed).map((
+      { body, relations },
+    ): [number, readonly number[]] => [
       body,
       Array.from(relations)
         .flatMap((relation: number): readonly number[] => statements[relation]!.frames.slice(0, 2).flatMap(movingBodies))
@@ -28,11 +30,19 @@ export function bearingGroups(
   );
   const groups: Map<string, IBearingGroup> = new Map();
   for (const [first, others] of bearers) {
-    if (bodies[first]!.rig.coordinates.length === 0 && others.length > 0) continue;
+    if (bodies[first]!.rig.coordinates.length === 0 && others.length > 0)
+      continue;
     // A set is read on while it grows, so what a carried body carries is reached too.
     const group: Set<number> = new Set([first]);
-    for (const bearer of group) for (const [body, own] of bearers) if (own.includes(bearer)) group.add(body);
-    const rising: Int32Array = Int32Array.from(group).sort((a: number, b: number): number => a - b);
+    for (const bearer of group)
+      for (const [body, own] of bearers)
+      if (
+      own.includes(bearer)
+    )
+      group.add(body);
+    const rising: Int32Array = Int32Array.from(group).sort(
+      (a: number, b: number): number => a - b,
+    );
     const key: string = rising.join();
     if (!groups.has(key)) groups.set(key, { first, bodies: rising });
   }

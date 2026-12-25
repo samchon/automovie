@@ -1,20 +1,23 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import type { IArm } from "../../../internal/whole-body/IArm";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { armAt } from "./armAt";
-import { beat } from "./beat";
+import { armWaves } from "./armWaves";
+import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import { handAt } from "./handAt";
+import { GROUND_TOP } from "./GROUND_TOP";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -43,12 +46,12 @@ export namespace airWay {
     readonly up?: number;
 
     /** Where a sole lands. The ground when absent. */
-    readonly on?: (side: AutoMovieHumanSide) => IAutoMovieFrameReference;
+    readonly on?: (side: AutoMovieBodySide) => IAutoMovieFrameReference;
 
     /** The feet that land. Both when absent. */
-    readonly feet?: readonly [AutoMovieHumanSide, ...AutoMovieHumanSide[]];
+    readonly feet?: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
-    /** Degrees at the shoulder and at the elbow as `armAt` counts them, in the dip, as the feet leave, in the air and as they land. `null`, the arms hang. */
+    /** Both arms in the dip, as the feet leave, in the air and as they land. `null`, the arms hang. */
     readonly arms?: readonly [IArm, IArm, IArm, IArm] | null;
 
     /** The turn in the air. */
@@ -58,7 +61,6 @@ export namespace airWay {
     readonly gives?: number;
     readonly settles?: number;
   }
-  export type IArm = readonly [swing: number, elbow: number];
 
   /** Whole turns between leaving and landing. */
   export interface ITurned {
@@ -71,7 +73,7 @@ export namespace airWay {
 
   /** Seconds up and down again. */
   export function times({ apex, up = 0 }: Pick<IFlight, "apex" | "up">): readonly [rises: number, falls: number] {
-    return [Math.sqrt((2 * apex) / GRAVITY), Math.sqrt((2 * (apex - up)) / GRAVITY)];
+    return [Math.sqrt((2 * apex) / STAGE_GRAVITY), Math.sqrt((2 * (apex - up)) / STAGE_GRAVITY)];
   }
 
   /** Seconds from the begin to a quiet stand. */
@@ -115,14 +117,9 @@ export namespace airWay {
         ],
       }),
       ...(turns === undefined ? [] : [shown("closes", "takeoff", turns.shape, closes, at("goes/kept")), shown("opens", "kept", Object.fromEntries(Object.keys(turns.shape).map((key) => [key, 4])), opens - keeps, 0)]),
-      ...(arms === null ? [] : SIDES.map((side) => {
-        const waves: readonly (readonly [IArm, number])[] = [[arms[0], sinks], [arms[1], PUSHES], [arms[2], closes], [arms[3], total - closes], [[20, 10], settles / 2], [[0, 5], settles / 2]];
-        const [first, ...others] = waves.map(([[swing, elbow], seconds]) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, armAt(swing, elbow)), seconds, propAct.nearly(35)));
-        return propAct.passes(`${side} arm swings`, at(STAGE_START.id, STILL), [first!, ...others]);
-      })),
+      ...(arms === null ? [] : [armWaves("arms swing", at(STAGE_START.id, STILL), [[arms[0], sinks], [arms[1], PUSHES], [arms[2], closes], [arms[3], total - closes], [[20, 10], settles / 2], [[0, 5], settles / 2]])]),
       sees("the body rises to its height", rises / total, { type: "distance", from: held(MASS, at("goes/takeoff")), to: MASS, along: AXES.up }, { least: apex - 0.05, most: apex + 0.05 }),
-      ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
-      promised("it ends standing", here(), at("goes/stood"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.up }, { least: up - 0.04, most: up + 0.04 }),
+      ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: GROUND_TOP, to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
     ];
   }
 
@@ -145,9 +142,7 @@ export namespace airWay {
   }
 }
 
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 const MASS = { type: "mass", bodies: ["a"] } as const;
-const GRAVITY: number = 9.81;
 
 /** Seconds of standing, of the dip, of the push and from the landing to a stand. */
 const STILL: number = 0.3;

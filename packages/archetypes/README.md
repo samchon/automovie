@@ -16,7 +16,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 
 const chair = AutoMovieArchetypeSeat.create(
   {
-    location: { file: "chair.ts", line: 4, column: 15 },
     kind: "dining",
     mass: 5, // kilograms
   },

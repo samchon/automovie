@@ -1,19 +1,20 @@
-import type {
-  IAutoMovieHumanFaceLandmarks,
-  IAutoMovieHumanOralAnatomy,
-} from "@automovie/interface";
+import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
+import type { IHumanFaceStations } from "../../face-motion/IHumanFaceStations";
 import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
 
 /**
  * Build a generic adult face (millimetres, `+X` forward, `+Y` up, `+Z` right)
- * on the head of {@link createHumanSkinTubeFrames} scaled by `scale`: a mouth
+ * on the head of {@link createHumanTubeConstruction} scaled by `scale`: a mouth
  * whose stomion stands 42 mm below the head's frame and 100 mm before it, and
  * the face's landmarks about it, round values of an adult head (Farkas 1994).
+ *
+ * @param scale Size of the face. The teeth keep the means of their sex.
+ * @param sex Masculine (-1) to feminine (1).
  */
-export function createHumanSkinTubeFace(scale: number = 1): {
+export function createHumanSkinTubeFace(scale: number = 1, sex: number = 0): {
   mouth: IAutoMovieHumanOralAnatomy;
-  faceLandmarks: IAutoMovieHumanFaceLandmarks;
+  faceLandmarks: IHumanFaceStations;
 } {
   const stomion: number = 1508;
   const point = (
@@ -30,7 +31,8 @@ export function createHumanSkinTubeFace(scale: number = 1): {
     subnasale: 1528 * scale,
     menton: [85 * scale, 1453 * scale],
     cervical: [55 * scale, 1453 * scale],
-    sex: 0,
+    sex,
+    accuracy: 1e-4,
     gonion: 0,
     jaw: [10 * scale, 1528 * scale],
     contact: (u: number): number => (stomion - 1.5 * u * u) * scale,

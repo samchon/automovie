@@ -109,7 +109,9 @@ const PLAIN: Readonly<Record<string, null>> = {
  */
 function readCut(material: THREE.Material): number {
   if (material.alphaTest > 0) return material.alphaTest;
-  return material.transparent || material.alphaToCoverage || material.alphaHash ? 0.5 : 0;
+  return material.transparent || material.alphaToCoverage || material.alphaHash
+    ? 0.5
+    : 0;
 }
 
 function isLit(material: THREE.Material): boolean {

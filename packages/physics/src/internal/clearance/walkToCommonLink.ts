@@ -4,7 +4,11 @@
  *
  * @param parents For each link the number of its carrier, smaller than its own.
  */
-export function walkToCommonLink(parents: readonly number[], a: number, b: number): number {
+export function walkToCommonLink(
+  parents: readonly number[],
+  a: number,
+  b: number,
+): number {
   let [one, other]: [number, number] = [a, b];
   while (one !== other)
     if (one > other) one = parents[one]!;

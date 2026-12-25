@@ -1,53 +1,42 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentBuilding,
-  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentLevel,
-  IAutoMovieEnvironmentMass,
   IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentRoom,
-  IAutoMovieEnvironmentStair,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
+import { BUILDING_FLOOR } from "./BUILDING_FLOOR";
 import { declareBuildingDoor } from "./declareBuildingDoor";
+import { declareBuildingWindow } from "./declareBuildingWindow";
+import { finishOf } from "./finishOf";
 
 /**
- * A building of levels or an exterior mass, as a declaration for the environment
- * compiler.
+ * A building of levels, as a declaration for the environment compiler.
  *
- * @param props Floor plans or an exterior shell.
+ * @param props Floor plans and stairs.
  * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
  * @returns The building and its inline opening declarations.
  */
 export function declareEnvironmentBuilding(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
   seed?: number,
-): IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass {
-  const finish: IAutoMovieEnvironmentFinish = {
-    color: props.color,
-    metallic: 0,
-    roughness: 1,
-    ...props.finish,
-  };
-  if (props.type === "exterior")
-    return {
-      type: "mass",
-      outline: declareOutline(props.footprint),
-      height: props.height,
-      finish,
-    };
-
+): IAutoMovieEnvironmentBuilding {
   const declareFill = (
     opening: AutoMovieArchetypeEnvironment.IBuildingOpening,
   ): IAutoMovieEnvironmentOpeningFill =>
-    opening.kind === "door"
-      ? declareBuildingDoor(location, opening, seed)
-      : { type: "void", width: opening.width, height: opening.height };
+    opening.fill !== undefined
+      ? opening.fill
+      : opening.door !== undefined
+        ? declareBuildingDoor(location, opening, seed)
+        : opening.window !== undefined
+          ? declareBuildingWindow(location, opening, props.wallThickness, seed)
+          : { type: "void", width: opening.width, height: opening.height };
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ id, elevation, height, rooms, openings }): IAutoMovieEnvironmentLevel => ({
       id,
@@ -69,8 +58,9 @@ export function declareEnvironmentBuilding(
             ...(opening.edge === undefined ? {} : { edge: opening.edge }),
           },
           along: { align: "center", offset: opening.offset },
-          sill: opening.kind === "window" ? opening.sill : 0,
+          sill: opening.sill ?? 0,
           fill: declareFill(opening),
+          ...(opening.outline === undefined ? {} : { outline: opening.outline }),
         }),
       ),
     }),
@@ -80,18 +70,9 @@ export function declareEnvironmentBuilding(
     levels,
     wallThickness: props.wallThickness,
     slabThickness: props.slabThickness,
-    finish,
-    floor: props.floor ?? FLOOR,
-    stairs: (props.stairs ?? []).map(
-      ({ id, from, to, run, width, steps }): IAutoMovieEnvironmentStair => ({
-        id,
-        from,
-        to,
-        run: { type: "between", from: run.from, to: run.to },
-        width,
-        steps: { count: steps },
-      }),
-    ),
+    finish: finishOf(props.color, props.finish),
+    floor: props.floor ?? BUILDING_FLOOR,
+    stairs: props.stairs ?? [],
   };
 }
 
@@ -114,13 +95,3 @@ function declareOutline(
           : { holes: footprint.value.holes }),
       };
 }
-
-/**
- * The floors where the author states none, authored: darker than the walls so
- * that a picture tells them apart.
- */
-const FLOOR: IAutoMovieEnvironmentFinish = {
-  color: "#918575",
-  metallic: 0,
-  roughness: 1,
-};

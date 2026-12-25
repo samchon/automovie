@@ -1,6 +1,8 @@
-import type { ILooseLeg } from "./ILooseLeg";
-import type { ITimed } from "./ITimed";
-import { bodiesOfRequest } from "./bodiesOfRequest";
+import {
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 
 /**
  * Tell for each body the second up to which nothing changes its movement any more, or infinity.
@@ -12,18 +14,23 @@ import { bodiesOfRequest } from "./bodiesOfRequest";
  * @param done Numbers of the steps that need no more work.
  */
 export function finishedSeconds(
-  { staging, schedule: { seconds }, steps }: Pick<ITimed, "staging" | "schedule" | "steps">,
-  loose: readonly Pick<ILooseLeg, "request">[],
+  { staging, schedule: { seconds }, steps }: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule" | "steps">,
+  loose: readonly Pick<AutoMovieKinematicsLooseStopping.ILooseLeg, "request">[],
   done: ReadonlySet<number>,
 ): Float64Array {
-  const finished: Float64Array = new Float64Array(staging.bodies.length).fill(Infinity);
+  const finished: Float64Array = new Float64Array(staging.bodies.length).fill(
+    Infinity,
+  );
   const open = (body: number, moment: number): void => {
     finished[body] = Math.min(finished[body]!, seconds[moment]!);
   };
   for (const [step, { stretches, runs }] of steps.entries()) {
     if (done.has(step)) continue;
     for (const { body, from } of stretches) open(body, from);
-    for (const { request, from } of runs) bodiesOfRequest(loose[request]!.request).forEach((body) => open(body, from));
+    for (const { request, from } of runs)
+      AutoMovieKinematicsStagingNaming.bodiesOfRequest(loose[request]!.request).forEach((
+      body,
+    ) => open(body, from));
   }
   return finished;
 }

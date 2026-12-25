@@ -9,19 +9,18 @@ import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/A
  * and Berlin's 226.5 x 60.4 mm and 220 g
  * (https://berlinpackaging.eu/en-international/products/long-neck-se-330ml-cr-26-flint).
  */
-export const DRINKWARE_MODELS: Readonly<{
-  [K in AutoMovieArchetypeDrinkware.Kind]?: Readonly<
-    Record<
-      AutoMovieArchetypeDrinkware.IKindModels[K],
-      AutoMovieArchetypeDrinkware.Figures
-    >
-  >;
-}> = {
+export const DRINKWARE_MODELS = {
   beerBottle: {
-    specimen: {},
     oi30416: { height: 0.2229, diameter: 0.0609, mass: 0.205 },
     oi30242: { height: 0.2224, diameter: 0.0604, mass: 0.285 },
     oi30001: { height: 0.209, diameter: 0.0613, mass: 0.21 },
     berlinSE330: { height: 0.2265, diameter: 0.0604, mass: 0.22 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeDrinkware.Kind,
+      Readonly<Record<string, AutoMovieArchetypeDrinkware.Figures>>
+    >
+  >
+>;

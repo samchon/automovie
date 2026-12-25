@@ -7,6 +7,9 @@
  * roots `q / a` and `c / q` without subtracting nearly equal numbers. A zero
  * discriminant yields the double root `-b / (2a)` once, as `FindRoot` returns
  * one root where `q` vanishes. A constant polynomial has no isolated root.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the roots without
+ * cancellation
  */
 export function quadraticRoots(a: number, b: number, c: number): number[] {
   if (a === 0) return b === 0 ? [] : [-c / b];

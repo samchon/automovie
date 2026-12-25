@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
-import { declareBollard } from "./declareBollard";
-import { declareFireHydrant } from "./declareFireHydrant";
-import { declareLampPost } from "./declareLampPost";
-import { declareSignPost } from "./declareSignPost";
-import { declareTrafficCone } from "./declareTrafficCone";
-import { drawStreetFixture } from "./drawStreetFixture";
+import { createBollardArchetype } from "./createBollardArchetype";
+import { createFireHydrantArchetype } from "./createFireHydrantArchetype";
+import { createLampPostArchetype } from "./createLampPostArchetype";
+import { createSignPostArchetype } from "./createSignPostArchetype";
+import { createTrafficConeArchetype } from "./createTrafficConeArchetype";
 
 /** Declare the street fixture a recipe names. */
 export function createStreetFixtureArchetype(
@@ -15,11 +15,16 @@ export function createStreetFixtureArchetype(
   AutoMovieArchetypeStreetFixture.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  return {
-    trafficCone: declareTrafficCone,
-    bollard: declareBollard,
-    hydrant: declareFireHydrant,
-    lampPost: declareLampPost,
-    signPost: declareSignPost,
-  }[params.kind](drawStreetFixture(params, seed), params);
+  switch (params.kind) {
+    case "trafficCone":
+      return createTrafficConeArchetype(params, seed);
+    case "bollard":
+      return createBollardArchetype(params, seed);
+    case "hydrant":
+      return createFireHydrantArchetype(params, seed);
+    case "lampPost":
+      return createLampPostArchetype(params, seed);
+    case "signPost":
+      return createSignPostArchetype(params, seed);
+  }
 }

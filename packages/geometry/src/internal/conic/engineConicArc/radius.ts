@@ -1,8 +1,7 @@
-
-import { locate } from "./locate";
-import { outside } from "./outside";
 import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import { locate } from "./locate";
+import { outside } from "./outside";
 
 /**
  * Read the polar radius and two derivatives at a phase in the quarter.

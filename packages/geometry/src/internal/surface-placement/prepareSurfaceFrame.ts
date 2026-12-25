@@ -1,16 +1,36 @@
-import { cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
-import type { ISurfaceNormalFit } from "./ISurfaceNormalFit";
-import { fitSurfaceNormal } from "./fitSurfaceNormal";
-import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import type {
+  IAutoMovieOrientedPlane,
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
-  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { representableVector } from "../geometry-admission/representableVector";
+import {
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
+import type { ISurfaceNormalFit } from "./ISurfaceNormalFit";
+import { fitSurfaceNormal } from "./fitSurfaceNormal";
+import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 
+/**
+ * Prepare three or more finite metre points for rigid placement. Their
+ * centroid is the origin and point 0 to point 1, laid into the plane, is
+ * forward. Three noncollinear points give their own plane, more give the plane
+ * with the least squared distance to them; points that spread over no single
+ * plane refuse. The normal faces the side from which the order runs counter
+ * clockwise. Optional referenceNormal chooses its sign instead, and is
+ * required when the order encloses no area; a zero or exactly perpendicular
+ * reference refuses. It does not tilt the plane. The result owns its coordinates
+ * independently of subsequent input edits. Inputs whose differences or
+ * coordinates overflow refuse; near-collinearity remains a binary64
+ * conditioning limit.
+ */
 export function prepareSurfaceFrame(
   points: readonly IAutoMovieVector3[],
   referenceNormal?: IAutoMovieVector3,
@@ -40,9 +60,8 @@ export function prepareSurfaceFrame(
     normal = cross(normalize(first), normalize(edges[1]!));
   else {
     const fit: ISurfaceNormalFit | undefined = fitSurfaceNormal(
-      points.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          subtract(point, origin),
+      points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+        subtract(point, origin),
       ),
     );
     if (fit === undefined)

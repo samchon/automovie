@@ -5,11 +5,14 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
+import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
-import { garmentSheet } from "./garmentSheet";
+import { clothMaterials } from "./clothMaterials";
 import { garmentSites } from "./garmentSites";
+import { garmentSolids } from "./garmentSolids";
 import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
 import { rigAnswer } from "./rigAnswer";
@@ -17,21 +20,21 @@ import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { sewnPoints } from "./sewnPoints";
 
-/** The link in whose frame the cloths rest. */
-const ROOT: string = "root";
-
 /**
  * Make the rig of a dressing: one loose sheet for each layer, where it lies on the neutral
  * wearer.
  *
  * Nothing holds the sheets, and the one link has no matter. A staging puts the wearer into
  * them. A layer lies over all layers inside of it. A site of a garment follows the points
- * that carry it and is called `<layer>/<site>`. A layer that is not sewn has no mass and is
- * left out with an error.
+ * that carry it and is called `<layer>/<site>`. A solid of a garment lies on the points of its
+ * site. A layer that is not sewn has no mass and is left out with an error.
  *
  * @param layers The fitted layers, the innermost first.
  */
-export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts.ILayer[]): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
+export function dressingRig(
+  id: string,
+  layers: readonly IAutoMovieModelProducts.ILayer[],
+): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const errors: IRigFinding[] = [];
   const losses: [name: string, reason: string][] = [];
   const taken: ReadonlySet<string> = new Set([ROOT]);
@@ -51,23 +54,46 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
       continue;
     }
     const shut: readonly string[] = layer.support.fastened ?? [];
-    if (topology.folds?.length) losses.push([layer.id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
-    if (shut.length > 0) losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
+    if (shut.length > 0)
+      losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
     const points: readonly number[] = sewnPoints(topology, shut);
-    const sheet: IAutoMovieRigLooseSheet = garmentSheet(layer, topology, looseId(layer.id, taken), points, loose.map((one) => one.id));
-    const drawn: readonly IAutoMovieGarmentTopology.ISite[] = topology.sites ?? [];
-    const placed: readonly IAutoMovieRigSite[] = garmentSites(layer.id, drawn, sheet, points);
-    if (placed.length < drawn.length) losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
-    loose.push(sheet);
-    sites.push(...placed);
+    const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
+      layer.cut,
+      topology,
+      layer.support.fabric,
+      layer.surface.mesh.positions,
+      looseId(layer.id, taken),
+      points,
+      loose.map((one) => one.id),
+    );
+    const drawn: readonly IAutoMovieGarmentTopology.ISite[] = topology.sites ??
+      [];
+    const placed: readonly IAutoMovieRigSite[] = garmentSites(
+      layer.id,
+      drawn,
+      sheet,
+      points,
+    );
+    if (placed.length < drawn.length)
+      losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
+    const solids = garmentSolids(layer.id, layer.cut.solids ?? [], placed);
+    loose.push({
+      ...sheet,
+      parts: [AutoMovieGeometryGarment.namePart(layer.id)],
+      ...(solids.carries.length > 0 && { carries: solids.carries }),
+    });
+    sites.push(...solids.sites);
   }
   const rig: IMadeRig = {
     type: "rig",
     id,
     links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
     sites,
-    materials: [...new Set(loose.map((sheet) => sheet.material))].map((material) => ({ id: material })),
+    materials: clothMaterials(loose),
     ...(loose.length === 0 ? {} : { loose }),
   };
   return rigAnswer(rig, errors, rigLosses(losses));
 }
+
+/** The link in whose frame the cloths rest. */
+const ROOT: string = "root";

@@ -9,8 +9,6 @@ import { declareLaserPointer } from "./declareLaserPointer";
 import { declareWhiteboardMarker } from "./declareWhiteboardMarker";
 import { declareWhiteboardMarkerCap } from "./declareWhiteboardMarkerCap";
 
-type Dimension = AutoMovieArchetypePresentationTools.Dimension;
-
 /** A whiteboard marker, its cap, a board eraser or a laser pointer. */
 export function createPresentationToolsArchetype(
   params: AutoMovieArchetypePresentationTools.IParams,
@@ -46,16 +44,16 @@ export function createPresentationToolsArchetype(
     seed,
     [
       {
-        terms: { length: 1, tipLength: -2 },
+        terms: { length: 1, tipLength: -1 },
         minimum: 0,
-        reason: "The barrel is longer than its plug.",
+        reason: "The barrel runs on from its plug.",
       },
       {
-        terms: { capLength: 1, tipLength: -1.25 },
+        terms: { capLength: 1, tipLength: -1 },
         minimum: 0,
         reason: "The cap closes over the tip.",
       },
-      ...(params.kind === "whiteboardMarkerCap"
+      ...("capLength" in params
         ? [
             {
               // The marker it fits has the same diameter and the same build.
@@ -66,7 +64,8 @@ export function createPresentationToolsArchetype(
           ]
         : []),
       {
-        terms: { diameter: 0.2, buttonTravel: -1 },
+        // The foot lies its own share of the radius below the body's top.
+        terms: { diameter: 1 - build.key.foot / 2, buttonTravel: -1 },
         minimum: 0,
         reason: "The button's travel stays inside the body.",
       },
@@ -83,3 +82,5 @@ export function createPresentationToolsArchetype(
       return declareLaserPointer(params, draw, build);
   }
 }
+
+type Dimension = AutoMovieArchetypePresentationTools.Dimension;

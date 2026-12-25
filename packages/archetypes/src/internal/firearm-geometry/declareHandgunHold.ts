@@ -3,14 +3,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
-
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * What the hand that holds a handgun takes: the grip standing on the origin
@@ -19,17 +14,19 @@ type Quantity =
  *
  * @param height The grip's height.
  * @param color The grip's color.
- * @param build The gun's authored build.
+ * @param fitting The trigger's color.
+ * @param build The gun's build.
  * @param well The wall round a magazine's well through the grip; a solid grip
  *   when absent.
  */
 export function declareHandgunHold(
   height: Quantity,
   color: string,
+  fitting: string,
   build: AutoMovieArchetypeHandgun.IBuild,
   well?: number,
 ): IFirearmMechanism<"grip" | "trigger", Dimension> {
-  const { grip, density, trigger, fittingColor } = build;
+  const { grip, density, trigger } = build;
   const gripDepth: Quantity = { dimension: "gripDepth" };
   return {
     parts: [
@@ -54,7 +51,7 @@ export function declareHandgunHold(
       },
       {
         id: "trigger",
-        color: fittingColor,
+        color: fitting,
         shape: {
           type: "box",
           width: trigger.width,
@@ -87,7 +84,9 @@ export function declareHandgunHold(
     joints: [
       {
         id: "trigger",
-        kind: "trigger",
+        kind: "slider",
+        axis: PRESSED,
+        label: "trigger",
         at: {
           part: "trigger",
           align: { z: "max" },
@@ -101,17 +100,21 @@ export function declareHandgunHold(
     sites: [
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: gripDepth,
         length: height,
       },
     ],
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

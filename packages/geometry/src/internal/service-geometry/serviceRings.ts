@@ -1,7 +1,20 @@
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import { add, addScaled, cross, distance, dot, length, normalize, subtract } from "../vectors/vector3";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import {
+  add,
+  addScaled,
+  cross,
+  distance,
+  dot,
+  length,
+  normalize,
+  subtract,
+} from "../vectors/vector3";
 import type { IServiceRing } from "./IServiceRing";
 
 /**
@@ -23,9 +36,12 @@ export function serviceRings(
   // A point that repeats the one before it gives no direction.
   const kept: number[] = [];
   for (const [i, point] of route.entries())
-    if (kept.length === 0 || distance(route[kept.at(-1)!]!, point) > near) kept.push(i);
+    if (kept.length === 0 || distance(route[kept.at(-1)!]!, point) > near)
+      kept.push(i);
   if (kept.length < 2) return [];
-  const ways: IAutoMovieVector3[] = kept.slice(1).map((at, i) => normalize(subtract(route[at]!, route[kept[i]!]!)));
+  const ways: IAutoMovieVector3[] = kept.slice(1).map((at, i) =>
+    normalize(subtract(route[at]!, route[kept[i]!]!)),
+  );
   let way: IAutoMovieVector3 = ways[0]!;
   let x: IAutoMovieVector3 = normalize(firstAxis(way, up));
   let along: number = 0;
@@ -42,7 +58,9 @@ export function serviceRings(
       const sum: IAutoMovieVector3 = add(way, next);
       const share: number = dot(way, sum);
       const slides: number[] = flat.map((point) => -dot(point, next) / share);
-      if (share > 0 && Math.max(...slides.map(Math.abs)) <= Math.min(before, distance(origin, route[kept[i + 1]!]!)))
+      if (
+        share > 0 && Math.max(...slides.map(Math.abs)) <= Math.min(before, distance(origin, route[kept[i + 1]!]!))
+      )
         corners = flat.map((point, k) => addScaled(point, way, slides[k]!));
       else reversed(at);
       // The least turn from one way to the next, which leaves the axis square to both where it is.
@@ -54,9 +72,15 @@ export function serviceRings(
 }
 
 /** `up × way`, with `+Y` for `up` or `+X` for a way that is nearly upright where none stands square to the way. */
-function firstAxis(way: IAutoMovieVector3, up?: IAutoMovieVector3): IAutoMovieVector3 {
+function firstAxis(
+  way: IAutoMovieVector3,
+  up?: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const stated: IAutoMovieVector3 | undefined = up && cross(up, way);
-  // Less than a millionth of its length is the rounding of an `up` along the way.
-  if (up && stated && length(stated) > 1e-6 * length(up)) return stated;
-  return cross(Math.abs(way.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }, way);
+  // An `up` along the way gives no side.
+  if (up && stated && length(stated) > weldDistance(length(up))) return stated;
+  return cross(
+    Math.abs(way.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
+    way,
+  );
 }

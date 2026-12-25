@@ -7,11 +7,10 @@ import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectio
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
 import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
-import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
+import type { IAutoMovieMaskColor } from "../scene/IAutoMovieMaskColor";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
-import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
  * What a draw page returns for one `IAutoMovieDrawCall`: the picture as base64
@@ -21,9 +20,6 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  * It crosses out of the page as JSON, so the picture is text;
  * `decodeDrawPixels` turns it back into a raster on the host. A production
  * scene can attach its findings and coverage from the same evaluated sample.
- *
- * @todo Waits for the engine to tie any declared channel to a sound. Then that
- *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawResult {
   /** Base64 of `width * height * 4` RGBA bytes, rows from the top. */
@@ -87,11 +83,6 @@ export interface IAutoMovieDrawResult {
    */
   readonly tracked?: readonly IAutoMovieTrackedPoint[];
 
-  /**
-   * What the `coco-wholebody` pose pass did with each of the call's
-   * `landmarks`, in their order. Absent when the pass drew none.
-   */
-  readonly landmarks?: readonly IAutoMovieWholeBodyLandmarkState[];
 
   /**
    * Bounded segments sampled for the drawn trail selection, with source-backed
@@ -108,6 +99,9 @@ export interface IAutoMovieDrawResult {
    */
   semanticMask?: IAutoMovieSemanticMask | null;
 
+  /** The colour of each object in a mask without a palette; absent otherwise. */
+  maskColors?: readonly IAutoMovieMaskColor[];
+
   /** The subject's landmark set that a pose picture shows; absent without one. */
   landmarkSet?: IAutoMovieLandmarkSet;
 
@@ -118,9 +112,10 @@ export interface IAutoMovieDrawResult {
   undrawn?: readonly string[];
 
   /**
-   * The dialogue mouths the subject read while it was placed at the call's
-   * second, one per actor in the order first read; absent when the subject took
-   * no dialogue mouths.
+   * How far each actor that speaks stands in the open sound of its body at the call's
+   * second, in the order of `IAutoMovieFilmSound.speakers`: 0 at rest and 1 in the
+   * whole sound. Null where the shown play does not have the actor, or its body has no
+   * such sound. Absent outside a delivery and in a film without a staged play.
    */
-  mouths?: IAutoMovieDrawnMouth[];
+  voices?: readonly (number | null)[];
 }

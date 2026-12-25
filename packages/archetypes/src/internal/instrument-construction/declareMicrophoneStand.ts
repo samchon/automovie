@@ -10,34 +10,47 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-
-type Dimension = AutoMovieArchetypeMicrophone.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const BLACK: string = "#2b2b2e";
-
-const STEEL: string = "#55595f";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
+import { MICROPHONE_BUILDS } from "../microphone/MICROPHONE_BUILDS";
+import { MICROPHONE_COLORS } from "../microphone/MICROPHONE_COLORS";
 
 /**
- * A boom stand at its lowest: three legs, one straight under the boom and the
- * other two behind it, the lower tube on their hub, and the upper tube sliding
- * in it with the boom along `+Z` and the clip on the boom's end. The boom tilts
- * in the clamp on the upper tube.
+ * A stand at its lowest: the lower tube on its foot, the upper tube sliding in it
+ * and the clip that holds the microphone. The foot is three legs, one straight
+ * ahead and two behind it, or a round weighted base. The clip stands on the upper
+ * tube, or on the end of a boom along `+Z` that tilts in the clamp there.
+ *
+ * A clutch at the lower tube's top holds the height and a knob at the clamp the
+ * tilt, until each is turned.
  */
 export function declareMicrophoneStand(
-  params: AutoMovieArchetypeMicrophone.IParams,
+  params: Extract<
+    AutoMovieArchetypeMicrophone.IParams,
+    { kind: AutoMovieArchetypeMicrophone.StandKind }
+  >,
   draw: IAutoMovieModelDraw<Dimension>,
+  { top, foot: standing }: Readonly<AutoMovieArchetypeMicrophone.IStandForm>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
   Dimension
 > {
+  const boomed: boolean = top === "boom";
+  const legged: boolean = standing === "legs";
+  const build = { ...MICROPHONE_BUILDS.stand, ...params.build };
+  const { clutch, knob } = build;
+  const colors = { ...MICROPHONE_COLORS, ...params.colors };
   const minHeight: Bind = quantity("minHeight");
-  const boom: Bind = quantity("boom");
-  const hub: Bind = quantity("hub");
+  const boom: Bind = boomed ? quantity("boom") : 0;
+  const hub: Bind = quantity(legged ? "hub" : "baseHeight");
+  const lower: Bind = quantity("lower");
+  const upper: Bind = quantity("upper");
+  const collar: Bind = scaled(clutch.long, lower);
+  const knobEnd: Bind = scaled(knob.reach, upper);
   const overlap: Bind = quantity("overlap");
   const clipWidth: Bind = quantity("clipWidth");
   const foot: Bind = scaled(0.5, quantity("leg"));
-  const slender: Bind = scaled(0.5, quantity("upper"));
+  const slender: Bind = scaled(0.5, upper);
   const travel: Bind = difference(quantity("maxHeight"), minHeight);
   const sleeve: Bind = difference(minHeight, overlap);
   const clamp = { part: "upper-tube", align: { y: "max" } } as const;
@@ -61,38 +74,58 @@ export function declareMicrophoneStand(
             "The retracted tube must clear the floor and retain overlap at full extension.",
         },
         {
-          terms: { minHeight: 1, overlap: -1, hub: -1 },
+          terms: legged
+            ? { minHeight: 1, overlap: -1, hub: -1 }
+            : { minHeight: 1, overlap: -1, baseHeight: -1 },
           minimum: 0,
-          reason: "The lower tube rises above the legs' hub.",
+          reason: "The lower tube rises above the stand's foot.",
         },
       ],
     },
     parts: [
-      {
-        id: "leg",
-        shape: {
-          type: "strut",
-          radius: foot,
-          from: { part: null, offset: { y: hub } },
-          to: {
-            part: null,
-            offset: { y: foot },
-            reach: { z: scaled(0.5, quantity("spread")) },
-          },
-          round: true,
-        },
-        color: BLACK,
-      },
+      ...(legged
+        ? [
+            {
+              id: "leg",
+              shape: {
+                type: "strut" as const,
+                radius: foot,
+                from: { part: null, offset: { y: hub } },
+                to: {
+                  part: null,
+                  offset: { y: foot },
+                  reach: { z: scaled(0.5, quantity<Dimension>("spread")) },
+                },
+                round: true,
+              },
+              color: colors.stand,
+            },
+          ]
+        : [
+            roundPart<Dimension>(
+              "base",
+              scaled(0.5, quantity("baseDiameter")),
+              hub,
+              colors.stand,
+            ),
+          ]),
       {
         id: "lower-tube",
         shape: {
           type: "strut",
-          radius: scaled(0.5, quantity("lower")),
+          radius: scaled(0.5, lower),
           from: { part: null, offset: { y: hub } },
           to: { part: null, offset: { y: sleeve } },
         },
-        color: BLACK,
+        color: colors.stand,
       },
+      roundPart<Dimension>(
+        "heightClutch",
+        scaled(0.5 * clutch.thick, lower),
+        collar,
+        colors.locks,
+        scaled(0.5, lower),
+      ),
       {
         id: "upper-tube",
         shape: {
@@ -105,35 +138,51 @@ export function declareMicrophoneStand(
           },
           to: { part: null, offset: { y: minHeight } },
         },
-        color: STEEL,
+        color: colors.tubes,
       },
-      {
-        id: "boom",
-        shape: {
-          type: "strut",
-          radius: slender,
-          from: clamp,
-          to: { ...clamp, offset: { z: boom } },
-        },
-        color: STEEL,
-      },
+      ...(boomed
+        ? [
+            {
+              id: "boom",
+              shape: {
+                type: "strut" as const,
+                radius: scaled(build.boom, slender),
+                from: clamp,
+                to: { ...clamp, offset: { z: boom } },
+              },
+              color: colors.tubes,
+            },
+            rodPart<Dimension>(
+              "tiltKnob",
+              scaled(0.5 * knob.thick, upper),
+              { y: minHeight },
+              { x: knobEnd, y: minHeight },
+              colors.locks,
+              false,
+            ),
+          ]
+        : []),
       {
         id: "clip",
         shape: {
           type: "box",
           width: clipWidth,
           height: quantity("clip"),
-          depth: clipWidth,
+          depth: scaled(build.clip, clipWidth),
         },
-        color: BLACK,
+        color: colors.stand,
       },
     ],
     // The first leg stands under the boom, so what the boom carries stays over
     // the feet. A tripod with a leg straight behind tips over its front pair.
-    repeats: [
-      { parts: ["leg"], course: { type: "circle" }, count: 3, first: 1 },
+    repeats: legged
+      ? [{ parts: ["leg"], course: { type: "circle" }, count: 3, first: 1 }]
+      : [],
+    connections: [
+      placeAt("clip", { y: minHeight, z: boom }, { y: "min" }),
+      placeAt<Dimension>("heightClutch", { y: difference(sleeve, collar) }),
+      ...(legged ? [] : [placeAt<Dimension>("base", {})]),
     ],
-    connections: [placeAt("clip", { y: minHeight, z: boom }, { y: "min" })],
     joints: [
       {
         id: "height",
@@ -143,41 +192,96 @@ export function declareMicrophoneStand(
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
         travel,
-        carries: ["upper-tube"],
+        carries: boomed ? ["upper-tube"] : ["upper-tube", "clip"],
         rides: null,
       },
       {
-        // The boom rises about the clamp, and sinks as far the other way.
-        id: "tilt",
+        id: "heightClutch",
         kind: "hinge",
         at: {
-          ...clamp,
-          axes: "model",
-          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          part: "heightClutch",
+          align: { y: "max" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: quantity("tilt"),
-        reverse: quantity("tilt"),
-        carries: ["boom", "clip"],
-        rides: "height",
+        travel: clutch.turn,
+        carries: ["heightClutch"],
+        rides: null,
       },
+      ...(boomed
+        ? [
+            {
+              // The boom rises about the clamp, and sinks as far the other way.
+              id: "tilt" as const,
+              kind: "hinge" as const,
+              at: {
+                ...clamp,
+                axes: "model" as const,
+                facing: {
+                  out: { x: -1, y: 0, z: 0 },
+                  along: { x: 0, y: 1, z: 0 },
+                },
+              },
+              travel: quantity<Dimension>("tilt"),
+              reverse: quantity<Dimension>("tilt"),
+              carries: ["boom", "clip"],
+              rides: "height" as const,
+            },
+            {
+              id: "tiltKnob" as const,
+              kind: "hinge" as const,
+              label: "knob",
+              at: {
+                part: "tiltKnob",
+                align: { y: "max" as const },
+                axes: "model" as const,
+                facing: {
+                  out: { x: 1, y: 0, z: 0 },
+                  along: { x: 0, y: 1, z: 0 },
+                },
+              },
+              travel: knob.turn,
+              carries: ["tiltKnob"],
+              rides: "height" as const,
+            },
+          ]
+        : []),
     ],
+    rig: {
+      couplings: [
+        {
+          type: "latch",
+          id: "heightLock",
+          locked: { of: "height" },
+          by: { of: "heightClutch" },
+          free: { least: clutch.turn, most: clutch.turn },
+        },
+        ...(boomed
+          ? [
+              {
+                type: "latch" as const,
+                id: "tiltLock",
+                locked: { of: "tilt" },
+                by: { of: "tiltKnob" },
+                free: { least: knob.turn, most: knob.turn },
+              },
+            ]
+          : []),
+      ],
+    },
     sites: touching([
       {
-        id: "clip",
-        kind: "socket",
+        id: "mount",
         at: { part: "clip", align: { y: "min" } },
       },
       {
         id: "shaftGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lower-tube",
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        grip: "power",
-        aperture: quantity("lower"),
+        aperture: lower,
         length: difference(sleeve, hub),
       },
     ]),
@@ -188,3 +292,6 @@ export function declareMicrophoneStand(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMicrophone.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

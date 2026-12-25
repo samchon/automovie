@@ -13,12 +13,12 @@ const FLOOR: IAutoMovieWorldSurface = {
 
 describe("createSourceOracle", () => {
   test("measures straight-line distance", () => {
-    const oracle = createSourceOracle({ world: { surfaces: [] }, formationRuntime: {}, instanceSetRuntime: {} });
+    const oracle = createSourceOracle({ world: { surfaces: [] }, populations: {} });
     assert.equal(oracle.distance({ x: 1, y: 2, z: 3 }, { x: 3, y: 5, z: 9 }), 7);
   });
 
   test("reads the ground under a point, zero off every surface", () => {
-    const oracle = createSourceOracle({ world: { surfaces: [FLOOR] }, formationRuntime: {}, instanceSetRuntime: {} });
+    const oracle = createSourceOracle({ world: { surfaces: [FLOOR] }, populations: {} });
     assert.equal(oracle.groundHeight({ x: 1, z: -2 }), 1.5);
     assert.equal(oracle.groundHeight({ x: 9, z: 0 }), 0);
   });
@@ -31,17 +31,16 @@ describe("createSourceOracle", () => {
         return Reflect.get(target, key, receiver);
       },
     });
-    const oracle = createSourceOracle({ world: { surfaces }, formationRuntime: {}, instanceSetRuntime: {} });
+    const oracle = createSourceOracle({ world: { surfaces }, populations: {} });
     const prepared = reads;
     for (let i = 0; i < 10; ++i) oracle.groundHeight({ x: i - 5, z: 0 });
     assert.equal(reads, prepared);
   });
 
-  test("refuses an unknown formation or instance set by its own key only", () => {
-    const oracle = createSourceOracle({ world: { surfaces: [] }, formationRuntime: {}, instanceSetRuntime: {} });
-    assert.throws(() => oracle.formationSlot("unit", 0), /Formation "unit" is unavailable/);
-    assert.throws(() => oracle.instanceSlot("trees"), /Instance set "trees" is unavailable/);
-    // An inherited key is not an available runtime.
-    assert.throws(() => oracle.formationSlot("toString", 0), RangeError);
+  test("refuses an unknown population by its own key only", () => {
+    const oracle = createSourceOracle({ world: { surfaces: [] }, populations: {} });
+    assert.throws(() => oracle.populationSlot("unit"), /Population "unit" is unavailable/);
+    // An inherited key is not a population.
+    assert.throws(() => oracle.populationSlot("toString"), RangeError);
   });
 });

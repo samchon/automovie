@@ -3,7 +3,12 @@ import type { IPredicateLeaf } from "../motion-measuring/IPredicateLeaf";
 import type { ILeafPart } from "./ILeafPart";
 
 /** The miss of a leaf that was not asked or could not be measured. */
-const OPEN: IEnclosed = { least: 0, most: Infinity, first: Infinity, last: Infinity };
+const OPEN: IEnclosed = {
+  least: 0,
+  most: Infinity,
+  first: Infinity,
+  last: Infinity,
+};
 
 /** Read the miss of each leaf from what is known of all of them. */
 export function readParts(

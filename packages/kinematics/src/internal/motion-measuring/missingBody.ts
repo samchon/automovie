@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { IMeasureOpen } from "./IMeasureOpen";
 
@@ -7,9 +10,17 @@ import type { IMeasureOpen } from "./IMeasureOpen";
  *
  * The begin of an interval belongs to it from the right, and its end from the left.
  */
-export function missingBody(body: IAutoMovieStagedBody, second: number, side: AutoMovieCompilerSide): IMeasureOpen | null {
+export function missingBody(
+  body: IAutoMovieStagedBody,
+  second: number,
+  side: AutoMovieCompilerSide,
+): IMeasureOpen | null {
   const present: boolean = body.exists.some(({ start, end }) =>
-    side === "right" ? (start <= second && second < end) || (start === end && second === start) : start < second && second <= end,
+    side === "right"
+      ? (start <= second && second < end) || (start === end && second === start)
+      : start < second && second <= end,
   );
-  return present ? null : { type: "open", missing: `body ${body.id}`, halve: false };
+  return present
+    ? null
+    : { type: "open", missing: `body ${body.id}`, halve: false };
 }

@@ -1,10 +1,14 @@
-import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieMeshSkinCorrectives } from "./IAutoMovieMeshSkinCorrectives";
-import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
 
 /**
- * Per-vertex skeletal binding: which bones influence each vertex and by how
- * much. Drives mesh deformation when the skeleton poses.
+ * What the vertices of a surface follow: which joints influence each vertex and by
+ * how much.
+ *
+ * A joint is a link of the model's rig, or, where the skin has `binds`, a rigid part of
+ * the model. Either way a vertex at rest `v` is drawn
+ * at `Σ w·(P_j·B_j⁻¹)·v`, with `P_j` the placement of the joint now and `B_j` its
+ * placement at rest, both in the frame of the model.
  *
  * Both arrays are grouped in `influences` slots per vertex, 4 by default and
  * otherwise as many as the skin needs, as glTF 2.0 allows any number of
@@ -12,13 +16,8 @@ import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
  * `i` is influenced by `boneIndices[s*i .. s*i+s-1]` with normalized
  * `weights[s*i .. s*i+s-1]`, where `s = influences ?? 4`.
  *
- * Rig rest scale is ignored. A helper pose can stretch its own weighted
- * skin along its local axes about the helper origin. This stretch leaves
- * child joints in their rigid frames.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
+ * The placements are rigid: a link turns and moves and has no scale. What stretches a
+ * skin is a morph target.
  */
 export interface IAutoMovieMeshSkin {
   /**
@@ -32,17 +31,23 @@ export interface IAutoMovieMeshSkin {
   influences?: number;
 
   /**
-   * The joint palette addressed by this mesh's bone indices. Entries can
-   * name anatomical pivots, humanoid bones, skeleton helpers or roll
-   * helpers declared in `rollHelpers`.
+   * The joint palette addressed by this mesh's bone indices. Entries name links of
+   * the rig of the model, each once. With `binds` they name other rigid parts of the
+   * model.
    */
-  joints: AutoMovieSkinJoint[];
+  joints: string[];
 
   /**
-   * Optional VRM 1.0 roll-constrained helper joints derived from humanoid bones
-   * (such as upper-arm, forearm and thigh twist helpers).
+   * The placement at rest of each joint in the frame of the model, aligned with
+   * `joints`. With it the joints are the model's own rigid parts, so a surface
+   * over the bars of a machine or an animal needs no rig; the part of the
+   * mesh then rides no link. Posing moves the parts and keeps their binds. A
+   * static scale of a joint cancels.
+   *
+   * Omitted, the joints are links of the rig, whose rest gives their placement.
+   * `strain` and `correctives` read links of the rig.
    */
-  rollHelpers?: IAutoMovieSkinRollHelper[];
+  binds?: IAutoMovieTransform[];
 
   /**
    * Per-vertex bone indices into `joints`, grouped in `influences ?? 4` slots.
@@ -74,15 +79,13 @@ export interface IAutoMovieMeshSkin {
   /**
    * How a vertex blends its joints' transforms; omission means `"linear"`.
    *
-   * `"linear"` sums weighted joint matrices including each helper's stretch.
-   * The sum need not be rigid, so a
+   * `"linear"` sums weighted joint matrices. The sum need not be rigid, so a
    * strongly bent joint collapses and a twisted one pinches.
-   * `"dual-quaternion"` first averages the stretched positions in the bind
-   * frame, with rigid joints contributing the original position. It then
-   * sums weighted unit dual quaternions aligned to the
-   * hemisphere of the largest-weight joint, then normalizes one rigid transform
-   * per vertex, which keeps volume but bulges slightly on a bent joint's
-   * outside and flips once two influences differ by more than 180 degrees.
+   * `"dual-quaternion"` sums the weighted unit dual quaternions and normalizes one
+   * rigid transform per vertex, which keeps volume but bulges slightly on a bent joint's
+   * outside. Each joint takes the sign nearest that of its parent once for the
+   * pose, so the skin turns the shorter way between the two and flips only when
+   * a joint passes 180 degrees from its parent.
    *
    * CPU evaluation and the display shader must use the same blend.
    * Dual-quaternion skinning requires a uniform part scale.

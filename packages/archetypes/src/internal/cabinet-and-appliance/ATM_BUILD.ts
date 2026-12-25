@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
  * The build of a cash machine.
@@ -9,17 +10,13 @@ import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/
  *   front of the No. 5 key, the slots and the screen (pp. 14-15); the slots'
  *   straight distances from the No. 5 key on the front elevation and the side
  *   their clock positions give (pp. 17-18). The screen's sides are those of its
- *   381 mm diagonal at 4:3, the shape of a 1024 by 768 panel. Everything else is
- *   authored: a slot's opening is a card's 86 mm, a note's length or a receipt's
- *   roll with room.
+ *   381 mm diagonal at 4:3, the shape of a 1024 by 768 panel. Everything else
+ *   is an estimate: a slot's opening is a card's 86 mm, a note's length or a
+ *   receipt's roll with room.
  */
 export const ATM_BUILD: AutoMovieArchetypeAtm.IBuild = {
-  cabinetColor: "#b3202a",
-  screenColor: "#1d2a38",
-  fittingColor: "#55595f",
-  keyColor: "#c9ccd0",
-  bezelColor: "#2c2f33",
-  density: 0.4,
+  density: 400,
+  fittingDensity: MATERIAL_DENSITIES.abs,
   pocket: 0.1,
   bezel: 0.012,
   shelf: { top: 0.763, out: 0.174, thickness: 0.03 },
@@ -42,9 +39,9 @@ export const ATM_BUILD: AutoMovieArchetypeAtm.IBuild = {
       { id: "key8", column: 0, row: 1 },
       { id: "key9", column: 1, row: 1 },
       { id: "key0", column: 0, row: 2 },
-      { id: "keyCancel", column: 2, row: -1, color: "#b3202a" },
-      { id: "keyClear", column: 2, row: 0, color: "#d8b23a" },
-      { id: "keyEnter", column: 2, row: 1, color: "#4f9a5b" },
+      { id: "keyCancel", column: 2, row: -1, color: "cancel" },
+      { id: "keyClear", column: 2, row: 0, color: "clear" },
+      { id: "keyEnter", column: 2, row: 1, color: "enter" },
     ],
   },
   slots: {

@@ -15,6 +15,8 @@ export interface IHumanDigitForm {
   readonly nail: IHumanDigitForm.INail;
   /** Places count the joints of the digit from 0. The end of the skin follows the last one. */
   readonly skin: IHumanLimbForm;
+  /** Number of the station where a ring sits, at which a person's own girth is taken. Without it the digit has none. */
+  readonly ring?: number;
 }
 
 export namespace IHumanDigitForm {

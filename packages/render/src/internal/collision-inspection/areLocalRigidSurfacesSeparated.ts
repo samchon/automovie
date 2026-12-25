@@ -1,11 +1,14 @@
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
+import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
 import type { ITriangleDistanceScratch } from "./ITriangleDistanceScratch";
+import { boxSize } from "./boxSize";
 import { createTriangleDistanceScratch } from "./createTriangleDistanceScratch";
+import { isAffineMatrix } from "./isAffineMatrix";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { triangleDistance } from "./triangleDistance";
 
@@ -24,6 +27,8 @@ import { triangleDistance } from "./triangleDistance";
  * `worldMargin`, and evaluates surviving leaf pairs in world space with FCL's
  * exact `TriangleDistance::triDistance`.
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the traversal of
+ * two rigid hierarchies
  * @returns The proven minimum world distance (strictly greater than
  *   `worldMargin`, or `Number.MAX_VALUE` when a surface has no triangle) if
  *   strictly separated, or `null` when any triangle pair is within
@@ -39,14 +44,8 @@ export function areLocalRigidSurfacesSeparated(
   const ea: readonly number[] = worldA.elements;
   const eb: readonly number[] = worldB.elements;
   if (
-    ea[3] !== 0 ||
-    ea[7] !== 0 ||
-    ea[11] !== 0 ||
-    ea[15] !== 1 ||
-    eb[3] !== 0 ||
-    eb[7] !== 0 ||
-    eb[11] !== 0 ||
-    eb[15] !== 1 ||
+    !isAffineMatrix(worldA) ||
+    !isAffineMatrix(worldB) ||
     isSingularTransform(worldA)
   )
     return null;
@@ -235,19 +234,6 @@ export function areLocalRigidSurfacesSeparated(
     return -1;
   }
 
-  function worldSize(
-    node: Pick<IHierarchy, "low" | "high">,
-    scale: number,
-  ): number {
-    return (
-      (node.high[0]! -
-        node.low[0]! +
-        (node.high[1]! - node.low[1]!) +
-        (node.high[2]! - node.low[2]!)) *
-      scale
-    );
-  }
-
   let bestProvenGap: number = Number.MAX_VALUE;
 
   function recurse(a: IHierarchy, b: IHierarchy): boolean {
@@ -328,7 +314,7 @@ export function areLocalRigidSurfacesSeparated(
     }
     if (
       b.type === "leaf" ||
-      (a.type === "branch" && worldSize(a, scaleA) > worldSize(b, scaleB))
+      (a.type === "branch" && boxSize(a) * scaleA > boxSize(b) * scaleB)
     ) {
       if (a.type === "branch") return recurse(a.left, b) && recurse(a.right, b);
     }
@@ -338,6 +324,3 @@ export function areLocalRigidSurfacesSeparated(
 
   return recurse(treeA, treeB) ? bestProvenGap : null;
 }
-
-/** Largest relative error of rounding to the 32-bit format of drawn vertices. */
-const DRAWN_ROUNDOFF: number = 2 ** -24;

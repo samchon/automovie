@@ -21,9 +21,13 @@ export function sinBinary64(x: number): number {
   const rest: number = REMAINDER[0]!;
   const tail: number = REMAINDER[1]!;
   switch (turn) {
-    case 0: return sineNearZero(rest, tail);
-    case 1: return cosineNearZero(rest, tail);
-    case 2: return -sineNearZero(rest, tail);
-    default: return -cosineNearZero(rest, tail);
+    case 0:
+      return sineNearZero(rest, tail);
+    case 1:
+      return cosineNearZero(rest, tail);
+    case 2:
+      return -sineNearZero(rest, tail);
+    default:
+      return -cosineNearZero(rest, tail);
   }
 }

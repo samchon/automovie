@@ -1,4 +1,5 @@
 import type { IAutoMovieConstructionNode } from "@automovie/interface";
+
 import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";

@@ -5,7 +5,7 @@ import type { IAutoMovieGarmentSite } from "@automovie/interface";
  * the lowest tooth and the hem.
  *
  * @param stations Heights of the teeth above the hem. Without one there is no
- *   zipper, which `zipLimit` refuses.
+ *   zipper, which `zipLimit` reports.
  */
 export function zipSite(
   id: string,

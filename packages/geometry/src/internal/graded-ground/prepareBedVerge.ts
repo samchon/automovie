@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IBedEdge } from "./IBedEdge";
 import type { IBedVerge } from "./IBedVerge";
 import type { IGroundBed } from "./IGroundBed";
@@ -17,6 +18,8 @@ import type { IGroundSlope } from "./IGroundSlope";
  * strip that reaches the edge the verge is a plane climbing by that root away
  * from it. Elsewhere the extreme lies at a corner.
  *
+ * @reference [r.earthworks](https://github.com/baharmon/r.earthworks): the linear
+ * slope, its principle alone
  * @param side `1` for a cut, `-1` for a fill.
  */
 export function prepareBedVerge(
@@ -92,7 +95,7 @@ export function prepareBedVerge(
       for (const at of sides) {
         const dx: number = x - at.edge.from.x;
         const dz: number = z - at.edge.from.z;
-        const distance: number = Math.hypot(dx, dz);
+        const distance: number = hypotBinary64(dx, dz);
         const beyond: number = Math.max(0, distance - margin);
         const height: number = at.height + rate * beyond;
         if (best !== null && side * best.value <= height) continue;

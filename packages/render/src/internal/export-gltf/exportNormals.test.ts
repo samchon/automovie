@@ -12,7 +12,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMoviePrimitiveShape,
-  IAutoMovieSkeleton,
+  IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -21,7 +21,7 @@ import { describe, test } from "vitest";
 import type { IMorphRegion } from "../scene-assembly/IMorphRegion";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
 import { splitMeshMorphRegions } from "../scene-assembly/splitMeshMorphRegions";
-import { createSkeleton } from "../test/archetypes/createSkeleton";
+import { createSkinRig } from "../test/archetypes/createSkinRig";
 import { createModel } from "../test/engine/createModel";
 
 /**
@@ -87,9 +87,9 @@ function soup(positions: readonly number[], faces: readonly number[]): number[] 
 async function prepare(
   geometry: IAutoMovieGeometry,
   approximate: boolean = false,
-  skeleton: IAutoMovieSkeleton | null = null,
+  rig: IAutoMovieSkinRig | null = null,
 ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
-  const model: IAutoMovieModel = createModel(skeleton);
+  const model: IAutoMovieModel = createModel(rig);
   model.parts[0]!.geometry = geometry;
   const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
     request: {
@@ -117,10 +117,10 @@ async function deliver(
   input: IAutoMovieGeometry,
   source: Pick<IAutoMovieMesh, "positions" | "indices">,
   approximate: boolean = false,
-  skeleton: IAutoMovieSkeleton | null = null,
+  rig: IAutoMovieSkinRig | null = null,
   told: readonly unknown[][] = [],
 ): Promise<THREE.BufferGeometry> {
-  const plan: Awaited<ReturnType<typeof prepare>> = await prepare(input, approximate, skeleton);
+  const plan: Awaited<ReturnType<typeof prepare>> = await prepare(input, approximate, rig);
   assert.ok(plan.success, JSON.stringify(plan));
   assert.deepEqual((plan.warnings ?? []).map((error: IAutoMovieExportError): unknown[] =>
     [error.kind, error.path, error.reason, error.value]), told);
@@ -239,7 +239,7 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
     };
     const pieces: IMorphRegion[] = splitMeshMorphRegions(source);
     assert.equal(pieces.length, 2);
-    const geometry: THREE.BufferGeometry = await deliver({ type: "mesh", mesh: source }, source, false, createSkeleton());
+    const geometry: THREE.BufferGeometry = await deliver({ type: "mesh", mesh: source }, source, false, createSkinRig());
     const exported: Float32Array = Float32Array.from(geometry.getAttribute("normal").array);
     geometry.dispose();
     assertNormals(exported, EXPECTED);

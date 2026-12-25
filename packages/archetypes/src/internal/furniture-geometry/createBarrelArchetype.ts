@@ -6,8 +6,12 @@ import type {
 
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
+import { figureOptions } from "../authored-measures/figureOptions";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { columnDensity } from "../vessel-contents/columnDensity";
+import { contentsOf } from "../vessel-contents/contentsOf";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
 import { BARREL_LOOKS } from "./BARREL_LOOKS";
@@ -16,10 +20,7 @@ import { BARREL_WALLS } from "./BARREL_WALLS";
 
 /**
  * An upright closed barrel with its axis along model `+Y`: a thin wall with two
- * heads, and what it holds, which is weighed and not drawn.
- *
- * @todo The contents are one block. The compiler has no liquid that moves in a
- *   tilted vessel; one replaces it.
+ * heads, and what it holds, which stays level inside it while the barrel tilts.
  */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,
@@ -33,33 +34,95 @@ export function createBarrelArchetype(
   const looks = BARREL_LOOKS[kind];
   const mass = { dimension: "mass" } as const;
   const height = { dimension: "height" } as const;
-  const radius = { operator: "*", left: 0.5, right: { dimension: "diameter" } } as const;
+  const radius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "diameter" },
+  } as const;
+  const inner = difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall);
+  const hollow = difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall);
+  const depth = contents?.depth ?? hollow;
+  const held =
+    contents === undefined
+      ? null
+      : contentsOf<AutoMovieArchetypeBarrel.Dimension>({
+          id: "contents",
+          shape: { type: "cylinder", radius: inner, height: hollow },
+          color: contents.color ?? color ?? looks.color,
+          on: { part: null, offset: { y: wall } },
+          share: { operator: "/", left: depth, right: hollow },
+          density: columnDensity<AutoMovieArchetypeBarrel.Dimension>(
+            { dimension: "load" },
+            inner,
+            depth,
+          ),
+        });
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension> = {
     family: "barrel",
     units: BARREL_UNITS,
     seed,
     fixed: { ...fixed, load: contents?.mass },
     limits: {
-      load: { unit: "kg", minimum: 0, maximum: null, source: "Weighed contents." },
+      load: {
+        unit: "kg",
+        minimum: 0,
+        maximum: null,
+        source: "Weighed contents.",
+      },
     },
-    choices: { kind: { value: kind, options: {
-      steelDrum: {
-        choices: { sizes: specimenChoice(sizes, BARREL_BANDS.steelDrum, BARREL_UNITS, undefined, {
-          choices: { model: { value: model, options: {
-            DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
-            DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
-          } } },
-          fixes: ["height", "mass"],
-        }) },
+    constraints:
+      contents?.depth === undefined
+        ? []
+        : [
+            {
+              terms: { height: 1 },
+              minimum: contents.depth + 2 * wall,
+              reason: "The contents stand between the two heads.",
+            },
+          ],
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          steelDrum: {
+            choices: {
+              sizes: specimenChoice(
+                sizes,
+                BARREL_BANDS.steelDrum,
+                BARREL_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: model,
+                      options: figureOptions<"height" | "mass">(
+                        BARREL_DRUMS.steelDrum,
+                      ),
+                    },
+                  },
+                  fixes: ["height", "mass"],
+                },
+              ),
+            },
+          },
+          keg: {
+            choices: {
+              sizes: specimenChoice(sizes, BARREL_BANDS.keg, BARREL_UNITS),
+            },
+            limits: {
+              mass: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "kg",
+                source: "Measured empty keg.",
+              },
+            },
+          },
+        },
       },
-      keg: {
-        choices: { sizes: specimenChoice(sizes, BARREL_BANDS.keg, BARREL_UNITS) },
-        limits: { mass: {
-          required: true, minimum: 0, maximum: null, open: "minimum",
-          unit: "kg", source: "Measured empty keg.",
-        } },
-      },
-    } } },
+    },
   };
   return {
     type: "model", location, id: id ?? "barrel",
@@ -73,40 +136,20 @@ export function createBarrelArchetype(
         surface: "steel",
         hollow: wall,
       },
-      ...(contents === undefined
-        ? []
-        : [
-            {
-              id: "contents",
-              shape: {
-                type: "cylinder" as const,
-                radius: difference<AutoMovieArchetypeBarrel.Dimension>(radius, wall),
-                height: contents.depth ?? difference<AutoMovieArchetypeBarrel.Dimension>(height, 2 * wall),
-              },
-              mass: { dimension: "load" as const },
-              opacity: 0,
-            },
-          ]),
+      ...(held?.parts ?? []),
     ],
-    relations: contents === undefined
-      ? []
-      : [{ type: "inside", things: ["contents"], of: kind }],
+    // The drum is drawn closed, round what stands in it.
+    fits: held === null ? [] : [{ parts: [kind, "contents"], depth: radius }],
     connections: [
       { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
-      ...(contents === undefined
-        ? []
-        : [
-            {
-              parent: { part: null, offset: { y: wall } },
-              child: { part: "contents", align: { y: "min" as const } },
-            },
-          ]),
+      ...(held?.connections ?? []),
     ],
+    ...(held === null ? {} : { outputs: held.outputs }),
     sites: touching([
       ...(
         [
-          ["left", "max", 1],
-          ["right", "min", -1],
+          ["leftGrip", "max", 1],
+          ["rightGrip", "min", -1],
         ] as const
       ).map(
         ([
@@ -115,24 +158,23 @@ export function createBarrelArchetype(
           out,
         ]): IAutoMovieModelSite<AutoMovieArchetypeBarrel.Affordance> => ({
           id: side,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: kind,
             align: { x: end, y: "max" },
             facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          grip: "two-hand",
         }),
       ),
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: kind, align: { y: "max" } },
       },
     ]),
+    rig: { ...held?.rig, symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
     physics: {
-      mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
+      mass,
       material: "steel", rests: "steel",
     },
   };

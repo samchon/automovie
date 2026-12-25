@@ -3,10 +3,10 @@ import type {
   IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
 
-import { HUMAN_REFERENCE_SAMPLING } from "../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { buildAuthoredPoseMatrix } from "./buildAuthoredPoseMatrix";
-import type { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
+import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
+import type { IHumanCaptureSurveyRequest } from "./capture/IHumanCaptureSurveyRequest";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
@@ -19,15 +19,15 @@ import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
  */
 export function createHumanCommissionedSubject(
   name: string,
-  pose: (typeof HUMAN_CAPTURE_POSES)[number],
+  pose: HumanCaptureMatrixName,
   { shape, parameters }: IHumanCapturePerson,
+  survey?: readonly IHumanCaptureSurveyRequest[],
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const prepared = await loadHumanCaptureSkin({
         revision: shape,
         parameters: bareHumanParameters(parameters),
-        ...HUMAN_REFERENCE_SAMPLING,
         contact: pose !== "contact-matrix-before",
       }, { entry: "src/executable/prepareHumanSkinArchive.ts" });
       return buildAuthoredPoseMatrix(
@@ -36,6 +36,7 @@ export function createHumanCommissionedSubject(
         prepared,
         (stage, count): void => tellHumanSkinStage(name, stage, count),
         parameters,
+        survey,
       );
     },
   };

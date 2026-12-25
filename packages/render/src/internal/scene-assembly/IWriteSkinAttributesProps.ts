@@ -15,5 +15,7 @@ export interface IWriteSkinAttributesProps {
   readonly width: number;
 
   /** Register a resource that the build owns until it returns. */
-  readonly own: <Resource extends IOwnedResource>(resource: Resource) => Resource;
+  readonly own: <Resource extends IOwnedResource>(
+    resource: Resource,
+  ) => Resource;
 }

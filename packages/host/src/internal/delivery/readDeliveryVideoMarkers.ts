@@ -28,9 +28,7 @@ export function readDeliveryVideoMarkers(
   const observations: IAutoMovieDeliveryContentAudit.IObservation[] = [];
   for (const marker of markers) {
     const carrier: IDeliveryVideoFrame | undefined = byTick.get(marker.carrier);
-    const start: IDeliveryVideoFrame | undefined = open.get(
-      marker.detector,
-    );
+    const start: IDeliveryVideoFrame | undefined = open.get(marker.detector);
     if (carrier === undefined) return undefined;
     if (marker.edge === "start") {
       const origin: IDeliveryVideoFrame | null | undefined =

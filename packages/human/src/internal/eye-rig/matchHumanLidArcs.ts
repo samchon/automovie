@@ -1,9 +1,8 @@
 /**
  * Pair two sampled lid arcs by reciprocal nearest neighbours.
  *
- * PCL fd39f32a, CorrespondenceEstimation::determineReciprocalCorrespondences.
- * Use scalar distances and visit both directions in one pass. The caller
- * checks the order when an arc can double back at a canthus.
+ * Reciprocal correspondences as in PCL, with scalar distances and both directions visited
+ * in one pass. The caller checks the order when an arc can double back at a canthus.
  *
  * @param a First arc's coordinates in traversal order.
  * @param b Second arc's coordinates in the same direction.

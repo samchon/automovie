@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A whole circle as one ring of an extrusion.
  *
@@ -28,3 +26,5 @@ export function circleOutline<D extends string>(
     },
   ];
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

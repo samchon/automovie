@@ -25,8 +25,9 @@ export function checkLifetimes(
   { bodies, statements }: IAutoMovieResolvedStaging,
   groups: IMomentGroups,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
-  const lives: readonly (IGroupSpan | null)[] = bodies.map((body: IAutoMovieResolvedBody): IGroupSpan | null =>
-    groupSpan(groups, body));
+  const lives: readonly (IGroupSpan | null)[] = bodies.map(
+    (body: IAutoMovieResolvedBody): IGroupSpan | null => groupSpan(groups, body),
+  );
   return statements.flatMap((statement: IAutoMovieResolvedStatement) => {
     const span: IGroupSpan | null = holdingSpan(groups, statement);
     if (span === null || statement.from < 0) return [];
@@ -35,7 +36,8 @@ export function checkLifetimes(
       const life: IGroupSpan | null = lives[body];
       if (life !== null && isWithoutLength(groups, life)) continue;
       const [from, to]: readonly number[] = moment < 0 ? [span.from, span.to] : [groups.of[moment], groups.of[moment]];
-      if (from >= 0 && (life === null || from < life.from || to > life.to)) absent.add(body);
+      if (from >= 0 && (life === null || from < life.from || to > life.to))
+        absent.add(body);
     }
     return [...absent].map((body: number) => {
       const life: IGroupSpan | null = lives[body];

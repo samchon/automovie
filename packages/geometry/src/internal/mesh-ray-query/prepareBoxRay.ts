@@ -1,4 +1,6 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { slabTravel } from "./slabTravel";
 
@@ -6,6 +8,9 @@ const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /**
  * Prepare direction and reciprocal once for all boxes on this segment.
+ *
+ * @reference [pbrt-v3](https://github.com/mmp/pbrt-v3): the slab test with a prepared
+ * reciprocal
  * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88/src/core/geometry.h#L1401-L1427
  */
 export function prepareBoxRay(
@@ -28,7 +33,7 @@ export function prepareBoxRay(
     throw new Error(
       "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
     );
-  const length: number = Math.hypot(vx, vy, vz);
+  const length: number = hypotBinary64(vx, vy, vz);
   const ox: number = origin[0]!;
   const oy: number = origin[1]!;
   const oz: number = origin[2]!;
@@ -36,7 +41,7 @@ export function prepareBoxRay(
   let dy: number = vy / length;
   let dz: number = vz / length;
   const exceptional: boolean = overflowsBinary64(length) ||
-    length < 2.2250738585072014e-308;
+    length < MINIMUM_NORMAL_BINARY64;
   if (exceptional) {
     // Binary64's smallest normal marks a representation regime, not an
     // admitted direction range: scale so one component has magnitude one.
@@ -44,7 +49,7 @@ export function prepareBoxRay(
     const x: number = vx / scale;
     const y: number = vy / scale;
     const z: number = vz / scale;
-    const scaledLength: number = Math.hypot(x, y, z);
+    const scaledLength: number = hypotBinary64(x, y, z);
     dx = x / scaledLength;
     dy = y / scaledLength;
     dz = z / scaledLength;

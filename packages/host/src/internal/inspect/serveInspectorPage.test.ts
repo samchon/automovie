@@ -197,12 +197,12 @@ describe("serveInspectorPage", () => {
     });
   });
 
-  test("keeps the inspector skin store disk-authoritative across truncation and deletion", async () => {
+  test("keeps the inspector archive store disk-authoritative across truncation and deletion", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "b".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 5);
-      const locate = await AutoMovieHostPage.skinArchiveLocator(root);
-      const storedPath: string = locate("v1", hash);
+      const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
+      const storedPath: string = locate(hash);
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
       fs.writeFileSync(storedPath, archive);
       const { vite, configs } = recording();
@@ -228,14 +228,14 @@ describe("serveInspectorPage", () => {
             route: string,
             fn: (req: http.IncomingMessage, res: http.ServerResponse) => void,
           ): void => {
-            if (route === "/__automovie/human-skin") handler = fn;
+            if (route === "/__automovie/archive") handler = fn;
           },
         },
       });
       assert.ok(handler !== undefined);
       const server: http.Server = http.createServer(
         (req: http.IncomingMessage, res: http.ServerResponse): void => {
-          req.url = (req.url ?? "").replace(/^\/__automovie\/human-skin/u, "");
+          req.url = (req.url ?? "").replace(/^\/__automovie\/archive/u, "");
           handler!(req, res);
         },
       );
@@ -266,7 +266,7 @@ describe("serveInspectorPage", () => {
                 host: "127.0.0.1",
                 port: listenPort,
                 method: "GET",
-                path: `/__automovie/human-skin/v1/${hash}`,
+                path: `/__automovie/archive/skin/${hash}`,
                 headers: {
                   host: "127.0.0.1:5175",
                   "sec-fetch-site": "same-origin",
@@ -299,7 +299,7 @@ describe("serveInspectorPage", () => {
         fs.truncateSync(storedPath, 39);
         const oversized = await getArchive();
         assert.equal(oversized.status, 204);
-        assert.equal(oversized.headers["x-automovie-skin-refusal"], "size");
+        assert.equal(oversized.headers["x-automovie-archive-refusal"], "size");
         // Restoring a valid archive on disk is immediately observable.
         const updated: Buffer = Buffer.alloc(72, 9);
         fs.writeFileSync(storedPath, updated);

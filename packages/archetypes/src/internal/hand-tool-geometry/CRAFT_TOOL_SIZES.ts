@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /**
- * Authored size of each kind where its author states none, metres and
+ * Estimated size of each kind where its author states none, metres and
  * kilograms.
  *
  * The brush is an artist's long-handled round one, the baton a conductor's

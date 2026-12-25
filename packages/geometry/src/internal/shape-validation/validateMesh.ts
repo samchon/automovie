@@ -12,16 +12,17 @@ import { validateSkinWidth } from "./validateSkinWidth";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
- * Admit tuple/cardinality buffers, dense numeric elements, vertex references,
- * skin bindings, a part skin's packing (its joints are the owning model's to
- * judge), morph targets and their drivers, and shared welded topology.
+ * Admit the lengths of the buffers, the ranges of colours and relief weights, vertex
+ * references, skin bindings (of a skin over parts the packing alone, since its joints are the
+ * owning model's to judge), morph targets and shared welded topology.
+ *
+ * @param boneNames The links of the rig that the mesh follows.
  */
 export function validateMesh(
   mesh: IAutoMovieMesh,
   path: string,
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendRangeSink,
-  helperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
   validateTupleBuffer(mesh.positions, 3, `${path}.positions`, collector);
   // An empty buffer is a multiple of 3, so validateTupleBuffer accepts it; a
@@ -123,31 +124,27 @@ export function validateMesh(
     }
   }
 
-  if (mesh.skin !== null)
+  if (mesh.skin !== null && !mesh.skin.binds)
     validateMeshSkin(
       mesh.skin,
       vertexCount,
       `${path}.skin`,
       boneNames,
       collector,
-      helperNames,
     );
-  if (mesh.partSkin !== undefined) {
-    if (mesh.skin !== null)
-      collector.push(
-        "type",
-        `${path}.partSkin`,
-        "a mesh binds through its skin or its partSkin, never both",
-        mesh.partSkin,
-      );
+  else if (mesh.skin !== null) {
     // The joints name the owning model's parts, which the model judges.
-    const width: number | null = validateSkinWidth(mesh.partSkin.influences, `${path}.partSkin`, collector);
+    const width: number | null = validateSkinWidth(
+      mesh.skin.influences,
+      `${path}.skin`,
+      collector,
+    );
     if (width !== null)
       validateSkinInfluences(
-        mesh.partSkin,
-        mesh.partSkin.joints.length,
+        mesh.skin,
+        mesh.skin.joints.length,
         vertexCount,
-        `${path}.partSkin`,
+        `${path}.skin`,
         collector,
         width,
       );
@@ -158,9 +155,7 @@ export function validateMesh(
       mesh.targets,
       vertexCount,
       `${path}.targets`,
-      boneNames,
       collector,
-      helperNames,
     );
 
   // Tier-5 topology (#1183): 2-manifold + consistent winding over the welded

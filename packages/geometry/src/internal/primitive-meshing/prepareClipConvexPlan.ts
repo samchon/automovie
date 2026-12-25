@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 
@@ -22,7 +23,7 @@ export function prepareClipConvexPlan(
       // The offset from the edge's line times the edge's length.
       distance: (point: IAutoMovieVector3): number =>
         dx * (point.z - from.z) - dz * (point.x - from.x),
-      slack: rounding * Math.hypot(dx, dz),
+      slack: rounding * hypotBinary64(dx, dz),
     };
   });
   function intersection(

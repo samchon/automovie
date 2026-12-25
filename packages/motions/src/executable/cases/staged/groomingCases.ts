@@ -1,8 +1,9 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import {
   AutoMovieArchetypeCleaning, AutoMovieArchetypeComb, AutoMovieArchetypeCompactMirror, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeMirror, AutoMovieArchetypeShavingRazor, AutoMovieArchetypeShower, AutoMovieArchetypeToothbrush,
   AutoMovieArchetypeWashbasin,
 } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingLayer, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -11,26 +12,33 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { during } from "../../../internal/statement/during";
+import { BEGIN } from "./BEGIN";
+import { LAID } from "./LAID";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { gripOf } from "./gripOf";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
+import { jointKept } from "./jointKept";
+import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
-import { still } from "./still";
+import { softThing } from "./softThing";
 import { tableAt } from "./tableAt";
-import { tilted } from "./tilted";
+import { takesMatter } from "./takesMatter";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
 
 /**
@@ -39,7 +47,8 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo Water, foam, hair and the towel wait for loose matter and cloth, so the hands and the tools go the way that they have there.
+ * A towel is a cloth. Water runs from the spout of the basin and from the head of the shower. Foam is a layer:
+ * a palm or a sponge lays it down, and the blades of a razor take it off. The hair is that of whoever plays the case, and what touches it goes over the scalp.
  */
 export function groomingCases(): readonly IStagedCase[] {
   return [
@@ -47,9 +56,6 @@ export function groomingCases(): readonly IStagedCase[] {
     operates(), shampoos(), washesBody(), rinses(), powdersPartner(), combsPartner(), shavesPartner(), shampoosPartner(), washesHood(), washesLegs(),
   ];
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Seconds until a hand is where it works, and back. */
 const [COMES, BACK] = [0.7, 0.6];
@@ -80,25 +86,29 @@ function rubs({ id, from, end, on, way, count, seconds, arrives = COMES, hold = 
 }
 
 /** The fingers of a hand about what it holds, to the end. */
-function pinches(side: AutoMovieHumanSide = "right", shape: keyof typeof FINGERS = "pinched"): IAutoMovieStagingGroup {
+function pinches(side: AutoMovieBodySide = "right", shape: keyof typeof FINGERS = "pinched"): IAutoMovieStagingGroup {
   return propAct.shapes(`${side} fingers`, STAGE_START, side, FINGERS[shape], 0.2, null);
 }
 
 /** From the temple along the side of the head to the ear with the tip of the index. */
-function tucks(side: AutoMovieHumanSide): IStagedCase {
+function tucks(side: AutoMovieBodySide): IStagedCase {
   return handCase(side === "left" ? "grooming-hair-tuck-left" : "grooming-hair-tuck", {
     back: 0.4,
     strokes: skinWay.through({ sides: [side], end: "IndexTip", fingers: FINGERS.one, tilt: 60 }, [
       // Behind the temple on the head, which has its first axis along the way ahead or back.
-      { on: "Temple", arrives: 0.4, lasts: 0.2 }, { on: "Temple", arrives: 0.8, shift: { x: side === "left" ? -0.03 : 0.03, z: -0.01 } }, { on: "Ear", arrives: 0.15, lasts: 0.2 },
+      { on: "Temple", arrives: 0.4, lasts: 0.2 }, { on: "Temple", arrives: 0.8, shift: { x: -0.03 * outOf(side), z: -0.01 } }, { on: "Ear", arrives: 0.15, lasts: 0.2 },
     ]),
   });
 }
+
+/** Metres from the outlet of the tap to the edge of the bowl, and from there to its bottom. */
+const [OUTLET, BOWL] = [0.08, 0.257] as const;
 
 /** A basin on the wall ahead, which looks at the person. */
 function basin(): IPlacedModel {
   return inHand.lying(AutoMovieArchetypeWashbasin.create({
     location: here(), id: "basin", mass: 16, rim: 0.865, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02, leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
+    tapOutlet: OUTLET, stream: { flow: 0.00008, speed: 0.5, falls: OUTLET + BOWL, color: letsOut.WATER },
   }, 1), { at: { x: 0, y: 0, z: 0.74 }, facing: 180, fixed: true });
 }
 
@@ -107,7 +117,7 @@ function mirror(): IPlacedModel {
 }
 
 function looks(toward: IAutoMovieFrameReference, lasts: number, arrives: number = 0.4): readonly IAutoMovieStagingGroup[] {
-  return eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward, arrives, lasts });
+  return [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward, arrives, lasts })];
 }
 
 /** The face goes down over the bowl by some metres above its edge, stays there and comes up again. */
@@ -137,19 +147,22 @@ function teeth(): IStagedCase {
       ]),
       propAct.home(at("part2/end"), "right", BACK), ...bows(at("part2/end"), 0.15, 0.7),
       playRows("mouth", 0.3, [[0, rests], [COMES, { jawOpen: 0.25, "head.flexion": 5 }], [brushed - COMES, { jawOpen: 0.25, "head.flexion": 5 }], [0.8, { jawOpen: 0.1, "head.flexion": 15 }], [0.2, { jawOpen: 0.4, "head.flexion": 15 }], [0.5, { jawOpen: 0.1, "head.flexion": 15 }], [0.8, rests]]),
-      seen.apart(bristles, "mouth", ["part0/begin", "part2/end"], { most: 0.045 }), seen.past("mouth", onPart("basin", "bowl"), seen.UP, "bows/brought", { least: 0.12, most: 0.18 }),
+      seen.apart(bristles, "mouth", ["part0/begin", "part2/end"], { most: 0.045 }), seen.past("mouth", onPart("basin", "bowl"), AXES.up, "bows/brought", { least: 0.12, most: 0.18 }),
     ],
   });
 }
 
 /** A palm that looks up below the spout, some metres to its side. The second axis of the spout looks down, and its first one to the right. */
-function underSpout(side: AutoMovieHumanSide): IAutoMovieFrameOffset {
-  return outAt({ x: side === "left" ? -0.05 : 0.05, y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "spout"));
+function underSpout(side: AutoMovieBodySide): IAutoMovieFrameOffset {
+  return outAt({ x: -0.05 * outOf(side), y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "mouth"));
 }
+
+/** The tap or the shower runs from the first second to the last one. */
+const running = (thing: "basin" | "shower"): IAutoMovieStagingGroup => jointKept(thing, "pouring", 1);
 
 /** Both palms come under the water and stay there. */
 function wets(id: string, from: IAutoMovieInstantReference, stays: number = 0.8, arrives: number = COMES): IAutoMovieStagingGroup {
-  const palm = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), underSpout(side), arrives, propAct.within(20));
+  const palm = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), underSpout(side), arrives, propAct.within(20));
   return propAct.brings(id, from, [palm("left"), palm("right")], stays);
 }
 
@@ -163,50 +176,52 @@ function washesHands(): IStagedCase {
   return companyCase("grooming-wash-hands", {
     seconds: 8.6, things: () => [basin()],
     does: () => [
-      lever("opens", BEGIN, turns), wets("wets", at("opens/end")),
+      lever("opens", BEGIN, turns), wets("wets", at("opens/end")), ...letsOut("basin", at("opens/contact"), [[0, 0], [1, at("opens/value0")], [1, at("closes/contact")], [0, at("closes/value0")]]),
       propAct.brings("left lies below", at("wets/end"), [propAct.comes(onPart("a", "leftPalm"), below, 0.5, propAct.within(20))], at("rubs/end")),
       ...rubs({ id: "rubs", from: at("wets/end"), end: onPart("a", "rightPalm"), on: onPart("a", "leftPalm"), way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5, hold: propAct.nearly(15) }),
       wets("rinses", at("rubs/end"), 0.8, 0.5), lever("closes", at("rinses/end"), 0), propAct.home(at("rinses/end"), "left", BACK), propAct.home(at("closes/end"), "right", BACK),
-      seen.apart("leftPalm", onPart("basin", "spout"), ["rinses/brought", "rinses/end"], { most: 0.13 }),
+      seen.apart("leftPalm", onPart("basin", "mouth"), ["rinses/brought", "rinses/end"], { most: 0.13 }),
     ],
   });
 }
 
 /** Both palms on a pair of places of the own body, rubbed up and down. */
-function rubsBoth(from: IAutoMovieInstantReference, on: (side: AutoMovieHumanSide) => IAutoMovieFrameReference, more: Pick<IRubs, "way" | "count" | "seconds" | "arrives">): readonly IAutoMovieStagingGroup[] {
+function rubsBoth(from: IAutoMovieInstantReference, on: (side: AutoMovieBodySide) => IAutoMovieFrameReference, more: Pick<IRubs, "way" | "count" | "seconds" | "arrives">): readonly IAutoMovieStagingGroup[] {
   return SIDES.flatMap((side) => rubs({ ...more, id: `${side} rubs`, from, end: onPart("a", `${side}Palm`), on: on(side), hold: propAct.nearly(50) }));
 }
 
 /** Over the bowl the wet palms rub the cheeks, and bring water back to them after the rinse. */
 function washesFace(): IStagedCase {
-  const cheek = (side: AutoMovieHumanSide) => onPart("a", `${side}Cheek`);
-  const splash = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), facing(cheek(side)), 0.5, propAct.nearly(50));
+  const cheek = (side: AutoMovieBodySide) => onPart("a", `${side}Cheek`);
+  const splash = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), facing(cheek(side)), 0.5, propAct.nearly(50));
   return companyCase("grooming-wash-face", {
     seconds: 8.2, things: () => [basin()],
     does: () => [
-      ...bows(BEGIN, 0.32, at("splashes/end")), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), cheek, { way: { z: 0.04 }, count: 4, seconds: 2, arrives: 0.5 }),
+      running("basin"), ...bows(BEGIN, 0.32, at("splashes/end")), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), cheek, { way: { z: 0.04 }, count: 4, seconds: 2, arrives: 0.5 }),
       wets("rinses", at("right rubs/end"), 0.8, 0.5), propAct.brings("splashes", at("rinses/end"), [splash("left"), splash("right")], 0.5), ...SIDES.map((side) => propAct.home(at("splashes/end"), side, BACK)),
-      seen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, seen.UP),
+      seen.moved("mouth", "bows/begin", "bows/brought", { most: limbs.leg(-0.13) }, AXES.up),
     ],
   });
 }
 
 /** The shoulders-wide ends of a towel are taken from a table and drawn to and fro over the hair five times. */
 function towels(): IStagedCase {
-  const [width, height, near] = [0.5, 0.752, 0.3];
-  const outward = (side: AutoMovieHumanSide): number => (side === "left" ? 1 : -1);
-  const taken = (side: AutoMovieHumanSide) => outAt({ x: (outward(side) * width) / 2, y: height + 0.01, z: near }, AXES.down, AXES.ahead);
-  // The higher hand is the one that draws.
-  const drawn = (side: AutoMovieHumanSide, way: number): IAutoMovieFrameOffset => {
+  const [width, length, height, near] = [0.5, 0.3, 0.752, 0.3];
+  const back = (side: AutoMovieBodySide) => worldAt({ x: (outOf(side) * width) / 2, y: height + 0.01, z: near });
+  // The higher hand is the one that draws. The palm looks to the head and the fingers point up.
+  const drawn = (side: AutoMovieBodySide, way: number): IAutoMovieFrameOffset => {
     const far: boolean = way % 2 === (side === "left" ? 0 : 1);
-    return outAt({ x: outward(side) * (far ? 0.22 : 0.14), y: far ? 1.76 : 1.7, z: 0.04 }, { x: -outward(side), y: -0.4, z: 0 }, AXES.up);
+    return outAt({ x: outOf(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outOf(side), y: 0.4, z: 0 }, AXES.up);
   };
   return companyCase("grooming-towel-hair", {
-    seconds: 6.6, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 })],
-    does: () => SIDES.flatMap((side) => [
-      propAct.leads(`${side} dries`, BEGIN, onPart("a", `${side}Palm`), [[taken(side), COMES], [drawn(side, 0), 0.9], ...[1, 2, 3, 4, 5].map((way) => [drawn(side, way), 0.5] as const), [taken(side), 0.9]], propAct.within(35)),
-      propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, COMES, at(`${side} dries/arrival7`)), propAct.home(at(`${side} dries/arrival7`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${side} dries/arrival1`, `${side} dries/arrival6`], { most: limbs.arm(0.59) }),
-    ]),
+    seconds: 6.8, tables: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 })], boxes: [softThing.cloth({ id: "towel", width, length, matter: "terry", at: { x: 0, y: height, z: near + length / 2 } })],
+    does: () => SIDES.flatMap((side) => {
+      const [id, corner] = [`${side} dries`, onPart("towel", side === "left" ? "nearLeft" : "nearRight")];
+      return [
+        ...takesMatter({ id, side, site: corner, from: BEGIN, reaches: COMES, places: [[drawn(side, 0), 0.9], ...[1, 2, 3, 4, 5].map((way): propAct.IStop => [drawn(side, way), 0.5]), [back(side), 0.9]], until: at(`${id}/arrival8`) }),
+        propAct.home(at(`${id}/arrival8`), side, BACK), seen.apart(`${side}Palm`, "crown", [`${id}/arrival2`, `${id}/arrival7`], { most: limbs.arm(0.59) }),
+      ];
+    }),
   });
 }
 
@@ -268,6 +283,11 @@ function shaved(id: string, from: IAutoMovieInstantReference, on: IAutoMovieFram
   ];
 }
 
+/** Foam on the skin around some places, which only the razor takes off. */
+function foamed(places: readonly (readonly [site: string, radius: number])[]): readonly IAutoMovieStagingLayer[] {
+  return places.map(([site, radius]) => ({ ...LAID.foam, id: `foam ${site}`, on: site, by: [{ body: "razor" }], patches: [{ depth: 0.006, within: { site, radius } }] }));
+}
+
 /** By its handle, whose first axis runs to the blades, with the palm away from the face. */
 function holdsRazor(): readonly IAutoMovieStagingGroup[] {
   return [inHand.pinched("razor", { site: "grip", out: AXES.down, fingers: AXES.left }), pinches()];
@@ -278,6 +298,7 @@ function shaves(): IStagedCase {
   const zones: readonly (readonly [string, IAutoMovieFrameReference])[] = [["cheek", onPart("a", "rightCheek")], ["chin", onPart("a", "chin")], ["lip", shifted(onPart("a", "mouth"), { z: 0.018 })]];
   return companyCase("grooming-shave", {
     seconds: 0.3 + COMES + 3 * (1.8 + 0.5 + 0.8) + 2 * 0.5 + BACK + 0.4, things: () => [razor(), basin(), mirror()],
+    persons: [{ id: "a", layers: foamed([["rightCheek", 0.035], ["leftCheek", 0.035], ["chin", 0.03], ["mouth", 0.026]]) }],
     does: () => [
       ...holdsRazor(), ...looks(onPart("mirror", "face"), 2.4),
       ...zones.flatMap(([id, on], index) => [
@@ -293,7 +314,7 @@ const FACES_US: companyCase.IPerson = { id: "b", at: { x: 0, y: 0, z: 0.5 }, fac
 
 function shavesPartner(): IStagedCase {
   return companyCase("grooming-shave-partner", {
-    seconds: 0.3 + COMES + 1.6 + BACK + 0.4, persons: [{ id: "a" }, FACES_US], things: () => [razor()],
+    seconds: 0.3 + COMES + 1.6 + BACK + 0.4, persons: [{ id: "a" }, { ...FACES_US, layers: foamed([["leftCheek", 0.035]]) }], things: () => [razor()],
     does: () => [...holdsRazor(), ...shaved("cheek", BEGIN, onPart("b", "leftCheek"), 2, 1.6, COMES), propAct.home(at("cheek/end"), "right", BACK), seen.apart(onPart("razor", "face"), onPart("b", "leftCheek"), ["cheek/begin", "cheek/end"], { most: 0.04 })],
   });
 }
@@ -348,16 +369,20 @@ function mascara(): IStagedCase {
 function looksInCompact(): IStagedCase {
   return companyCase("grooming-compact-mirror", {
     seconds: 0.3 + COMES + 1.5 + BACK + 0.4, things: () => [compact()],
-    does: () => [...shows(VIEW, 1.5), ...looks(onPart("compact", "face"), 1.8, COMES), seen.apart(onPart("compact", "face"), "noseBridge", ["shows/brought", "shows/end"], { least: 0.15, most: 0.45 })],
+    does: () => [...shows(VIEW, 1.5), ...looks(onPart("compact", "face"), 1.8, COMES), seen.apart(onPart("compact", "face"), "noseBridge", ["shows/brought", "shows/end"], { least: limbs.metre(0.15), most: limbs.metre(0.45) })],
   });
 }
 
-/** The wall with the valve stands ahead, and the tray is set flush with the floor. */
-function shower(): IPlacedModel {
+/** The wall with the valve stands ahead, and the tray is set flush with the floor. The head is some metres from the wall, and its water ends some metres below it. */
+function shower({ reach, falls }: { readonly reach: number; readonly falls: number } = { reach: 0.15, falls: SPRAY }): IPlacedModel {
   return inHand.lying(AutoMovieArchetypeShower.create({
-    location: here(), id: "shower", threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03, seatGap: 0.075, mass: 85, valveRadius: 0.03, valveProjection: 0.04, sprayHeight: 1.9, sprayReach: 0.15, headRadius: 0.06, headThickness: 0.03, armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
+    location: here(), id: "shower", threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03, seatGap: 0.075, mass: 85, valveRadius: 0.03, valveProjection: 0.04, sprayHeight: SPRAY, sprayReach: reach, headRadius: 0.06, headThickness: 0.03, armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
+    stream: { flow: 0.00015, speed: 2, falls, color: letsOut.WATER },
   }, 1), { at: { x: -0.5, y: -0.013, z: 0 }, facing: 90, fixed: true });
 }
+
+/** Metres from the tray to the head of the shower. */
+const SPRAY = 1.9;
 
 function operates(): IStagedCase {
   return companyCase("grooming-shower-operatecontrol", {
@@ -365,10 +390,17 @@ function operates(): IStagedCase {
     does: () => [
       propAct.shapes("grips", BEGIN, "right", FINGERS.rounded, COMES, at("turns/end")),
       propAct.drives({ id: "turns", from: BEGIN, join: propAct.worked(gripOf({ on: onPart("shower", "control"), before: { y: 0.03, z: 0.06 } })), joint: ["shower", "control"], arrives: COMES, values: [[90, 1.5], [70, 0.6]], lasts: 1.9 }),
+      ...letsOut("shower", at("turns/contact"), [[0, 0], [1, at("turns/value0")], [0.8, at("turns/value1")]]),
       propAct.home(at("turns/end"), "right", BACK),
     ],
   });
 }
+
+/** What rubs lays foam under itself, and nothing takes it off. */
+function lathered(on: string, rubbing: readonly { readonly act: string; readonly by: IAutoMovieFrameReference }[], volume: number): IAutoMovieStagingLayer {
+  return { ...LAID.foam, id: `lather ${on}`, on, by: [], lays: rubbing.map(({ act, by }) => ({ during: during(at(`${act}/begin`), at(`${act}/end`)), at: by, radius: 0.04, volume })) };
+}
+const HAIR: IAutoMovieStagingLayer = lathered("crown", SIDES.map((side) => ({ act: `${side} rubs`, by: onPart("a", `${side}Palm`) })), 0.00008);
 
 /** Both palms go from the temples back to the ears again and again. */
 function lathers(person: string, count: number, seconds: number): readonly IAutoMovieStagingStatement[] {
@@ -384,11 +416,11 @@ function lathers(person: string, count: number, seconds: number): readonly IAuto
 }
 
 function shampoos(): IStagedCase {
-  return companyCase("grooming-shower-shampoohair", { seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower()], does: () => lathers("a", 4, 4) });
+  return companyCase("grooming-shower-shampoohair", { seconds: 0.3 + COMES + 4 + BACK + 0.4, persons: [{ id: "a", layers: [HAIR] }], things: () => [shower()], does: () => lathers("a", 4, 4) });
 }
 
 function shampoosPartner(): IStagedCase {
-  return companyCase("grooming-shampoo-partner", { seconds: 0.3 + COMES + 3 + BACK + 0.4, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.5 } }], does: () => lathers("b", 3, 3) });
+  return companyCase("grooming-shampoo-partner", { seconds: 0.3 + COMES + 3 + BACK + 0.4, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.5 }, layers: [HAIR] }], does: () => lathers("b", 3, 3) });
 }
 
 function sponge(): IPlacedModel {
@@ -405,6 +437,7 @@ function washesBody(): IStagedCase {
   const parts = ["leftShoulderTop", "leftUpperArmOuter", "sternum", "abdomen"] as const;
   return companyCase("grooming-shower-washbody", {
     seconds: 0.3 + COMES + 4 + 3 * 0.5 + BACK + 0.4, things: () => [shower(), sponge()],
+    persons: [{ id: "a", layers: parts.map((part) => lathered(part, [{ act: `washes ${part}`, by: onPart("sponge", "face") }], 0.00004)) }],
     does: () => [
       ...holdsSponge(), propAct.home(at("washes abdomen/end"), "right", BACK),
       ...parts.flatMap((part, index) => [
@@ -418,12 +451,13 @@ function washesBody(): IStagedCase {
 /** The head is tipped back under the water with the palms before the cheeks. */
 function rinses(): IStagedCase {
   const tips: playRows.IShown = { "head.flexion": -15 };
-  const before = (side: AutoMovieHumanSide) => propAct.comes(onPart("a", `${side}Palm`), facing(shifted(onPart("a", `${side}Cheek`), { y: 0.04 })), COMES, propAct.nearly(35));
+  const before = (side: AutoMovieBodySide) => propAct.comes(onPart("a", `${side}Palm`), facing(shifted(onPart("a", `${side}Cheek`), { y: 0.04 })), COMES, propAct.nearly(35));
   return companyCase("grooming-shower-rinseface", {
-    seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower()],
+    // The head hangs over the face, and the water ends on it.
+    seconds: 0.3 + COMES + 4 + BACK + 0.4, things: () => [shower({ reach: 0.38, falls: 0.3 })],
     does: () => [
-      propAct.brings("rinses", BEGIN, [before("left"), before("right")], 4), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)), playRows("tips", 0.3, [[0, still(tips)], [COMES, tips], [4, tips], [BACK, still(tips)]]),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: 0.06 })),
+      running("shower"), propAct.brings("rinses", BEGIN, [before("left"), before("right")], 4), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)), playRows.once("tips", 0.3, tips, [COMES, 4, BACK]),
+      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}Cheek`, ["rinses/brought", "rinses/end"], { most: limbs.arm(0.103) })),
     ],
   });
 }
@@ -432,19 +466,19 @@ function rinses(): IStagedCase {
 function washesHood(): IStagedCase {
   const patch = worldAt({ x: -0.15, y: workBench.TOP, z: 0.45 });
   return companyCase("grooming-wash-hood", {
-    seconds: 0.3 + COMES + 2.4 + BACK + 0.4, things: () => [sponge()], boxes: [workBench()],
+    seconds: 0.3 + COMES + 2.4 + BACK + 0.4, things: () => [sponge()], tables: [workBench()],
     does: () => [...holdsSponge(), ...rubs({ id: "washes", from: BEGIN, end: onPart("sponge", "face"), on: patch, way: { z: 0.12 }, count: 3, seconds: 2.4 }), propAct.home(at("washes/end"), "right", BACK), seen.apart(onPart("sponge", "face"), patch, "washes/begin", { most: 0.01 })],
   });
 }
 
 /** Wetted at the basin, both palms rub the fronts of the thighs. */
 function washesLegs(): IStagedCase {
-  const thigh = (side: AutoMovieHumanSide) => onPart("a", `${side}ThighFront`);
+  const thigh = (side: AutoMovieBodySide) => onPart("a", `${side}ThighFront`);
   return companyCase("grooming-wash-legs", {
     seconds: 6.6, things: () => [basin()],
     does: () => [
-      wets("wets", BEGIN), ...rubsBoth(at("wets/end"), thigh, { way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5 }), wets("rinses", at("right rubs/end"), 0.8, 0.5), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)),
-      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, `${side} rubs/begin`, { most: 0.01 })),
+      running("basin"), wets("wets", BEGIN), ...rubsBoth(at("wets/end"), thigh, { way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5 }), wets("rinses", at("right rubs/end"), 0.8, 0.5), ...SIDES.map((side) => propAct.home(at("rinses/end"), side, BACK)),
+      ...SIDES.map((side) => seen.apart(`${side}Palm`, `${side}ThighFront`, `${side} rubs/begin`, { most: limbs.arm(0.017) })),
     ],
   });
 }

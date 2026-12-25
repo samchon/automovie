@@ -1,6 +1,7 @@
-import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import * as AutoMovieGeometrySegmentGeometryOperations from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
 
 type IPreparedClosestSegment = AutoMovieGeometrySegmentGeometryOperations.IPreparedClosestSegment;
 const closestPreparedSegmentPoints = AutoMovieGeometrySegmentGeometryOperations.closestPreparedSegmentPoints;

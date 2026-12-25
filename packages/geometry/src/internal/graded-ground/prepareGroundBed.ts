@@ -1,5 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IBedEdge } from "./IBedEdge";
 import type { IGroundBed } from "./IGroundBed";
 import type { IGroundSlope } from "./IGroundSlope";
@@ -25,7 +26,7 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
   const edges: readonly IBedEdge[] = polygon.map(
     (from: IAutoMovieHeightRule.IBedCorner, i: number): IBedEdge => {
       const to: IAutoMovieHeightRule.IBedCorner = polygon[(i + 1) % count]!;
-      const length: number = Math.hypot(to.x - from.x, to.z - from.z);
+      const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
       const tx: number = (to.x - from.x) / length;
       const tz: number = (to.z - from.z) / length;
       return { from, length, tx, tz, nx: tz, nz: -tx };
@@ -59,7 +60,7 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
       z: middleZ,
       radius: Math.max(
         ...polygon.map(({ x, z }: IAutoMovieHeightRule.IBedCorner): number =>
-          Math.hypot(x - middleX, z - middleZ),
+          hypotBinary64(x - middleX, z - middleZ),
         ),
       ),
       lowest: Math.min(...heights),
@@ -73,7 +74,7 @@ export function prepareGroundBed(bed: IAutoMovieHeightRule.IBed): IGroundBed {
         const dz: number = z - from.z;
         if (dx * nx + dz * nz > 0) inside = false;
         const u: number = Math.max(0, Math.min(length, dx * tx + dz * tz));
-        least = Math.min(least, Math.hypot(dx - u * tx, dz - u * tz));
+        least = Math.min(least, hypotBinary64(dx - u * tx, dz - u * tz));
       }
       return inside ? 0 : least;
     },

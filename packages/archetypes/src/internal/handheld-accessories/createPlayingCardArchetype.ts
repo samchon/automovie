@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -11,10 +10,9 @@ import { paintedMark } from "../device-parts/paintedMark";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { PLAYING_CARD } from "./PLAYING_CARD";
+import { PLAYING_CARD_COLORS } from "./PLAYING_CARD_COLORS";
 import { PLAYING_CARD_SUITS } from "./PLAYING_CARD_SUITS";
 import { declareTabletopSites } from "./declareTabletopSites";
-
-type Dimension = AutoMovieArchetypePlayingCard.Dimension;
 
 /**
  * One face-down paper card lying flat with its long edge along `Z`: its printed
@@ -26,7 +24,7 @@ export function createPlayingCardArchetype(
   AutoMovieArchetypePlayingCard.Affordance,
   Dimension
 > {
-  const { location, id, suit = "hearts", sheet, ...sizes } = params;
+  const { location, id, suit = "hearts", sheet, colors: own, ...sizes } = params;
   const fixed = { ...PLAYING_CARD, ...sizes };
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
@@ -34,15 +32,16 @@ export function createPlayingCardArchetype(
   const margin = scaled<Dimension>(2, quantity("border"));
   const pip = quantity<Dimension>("pip");
   const sign = PLAYING_CARD_SUITS[suit];
-  // @todo Waits for the engine to bend a marking with the limp part it is painted
-  //   on. Then back and suit follow the card's sheet; until then they stay flat.
+  const colors = { ...PLAYING_CARD_COLORS, suit: sign.color, ...own };
+  // Back and suit are flat marks on the card. A card that is bent as a sheet
+  // leaves them flat.
   const marks = [
     paintedMark<Dimension>(
       "back",
       "card",
       "top",
       rectangleOutline(difference(width, margin), difference(length, margin)),
-      "#b22a2a",
+      colors.back,
     ),
     paintedMark<Dimension>(
       "suit",
@@ -52,7 +51,7 @@ export function createPlayingCardArchetype(
         x: scaled(across, pip),
         y: scaled(up, pip),
       })),
-      sign.color,
+      colors.suit,
     ),
   ];
   const draw = authoredDraw<Dimension>(
@@ -69,10 +68,10 @@ export function createPlayingCardArchetype(
     undefined,
     undefined,
     undefined,
-    openLaws<Dimension>(fixed, {
+    {
       border: scaled(0.05, width),
       pip: scaled(0.35, width),
-    }),
+    },
   );
   return {
     type: "model",
@@ -92,7 +91,7 @@ export function createPlayingCardArchetype(
       {
         id: "card",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f7f5ef",
+        color: colors.card,
         ...sheetOf(sheet, "z", ["grip"]),
       },
       ...marks.map((mark) => mark.part),
@@ -108,3 +107,5 @@ export function createPlayingCardArchetype(
     physics: { mass: quantity("mass"), material: "paper" },
   };
 }
+
+type Dimension = AutoMovieArchetypePlayingCard.Dimension;

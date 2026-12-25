@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
 
-/** Authored layouts for each accessory; no product was measured. */
+/** One layout of each accessory. The sizes are estimates that an author can state over. */
 export const INSTRUMENT_ACCESSORY_REFERENCE: Readonly<{
   guitarStrap: Readonly<
     Record<AutoMovieArchetypeInstrumentAccessory.GuitarStrapDimension, number>

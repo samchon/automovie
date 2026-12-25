@@ -2,21 +2,17 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { STORAGE_PULL } from "./STORAGE_PULL";
 import { declareBarPull } from "./declareBarPull";
-
-type Dimension = AutoMovieArchetypeStorage.Dimension;
-type Id = AutoMovieArchetypeHingedCabinet.Affordance;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
 /**
  * A door that hangs before a hollow case on one of its sides and carries an
@@ -24,9 +20,9 @@ type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
  *
  * @param door The door's part and its hinge, the pull's part and its site, the
  *   case's side it hangs on, and `1` where that side is on `+X`.
- * @param size The door's width and height, and how high over its lower edge the
- *   pull stands.
- * @param look The door's colour and surface.
+ * @param size The door's width and height, how far its lower edge is over the
+ *   case's sides, and how high over that edge the pull stands.
+ * @param look The door's color and surface, and the pull's color.
  */
 export function declareCabinetDoor(
   door: Readonly<{
@@ -37,10 +33,19 @@ export function declareCabinetDoor(
     side: "side-left" | "side-right";
     sign: 1 | -1;
   }>,
-  size: Readonly<{ width: Value; height: Value; pullHeight: Value }>,
-  look: Readonly<Pick<IAutoMovieModelElement, "color" | "surface">>,
+  size: Readonly<{
+    width: Value;
+    height: Value;
+    below: Value;
+    pullHeight: Value;
+  }>,
+  look: Readonly<{
+    door: Readonly<Pick<IAutoMovieModelElement, "color" | "surface">>;
+    pull: string;
+  }>,
 ): {
   parts: Node<IAutoMovieModelElement>[];
+  fit: Node<IAutoMovieModelFit>;
   connection: Node<IAutoMovieModelConnection>;
   joint: Node<IAutoMovieModelJoint<Id>>;
   site: Node<IAutoMovieModelSite<Id>>;
@@ -59,19 +64,30 @@ export function declareCabinetDoor(
     },
     "y",
     STORAGE_PULL,
+    look.pull,
   );
   return {
     parts: [
       {
         id: part,
-        shape: { type: "box", width: size.width, height: size.height, depth: leaf },
-        ...look,
+        shape: {
+          type: "box",
+          width: size.width,
+          height: size.height,
+          depth: leaf,
+        },
+        ...look.door,
       },
       ...pull.parts,
     ],
+    fit: pull.fit,
     connection: {
-      parent: { part: side, align: { x: outer, z: "max" } },
-      child: { part, align: { x: outer, z: "min" } },
+      parent: {
+        part: side,
+        align: { x: outer, y: "min", z: "max" },
+        offset: { y: size.below },
+      },
+      child: { part, align: { x: outer, y: "min", z: "min" } },
     },
     joint: {
       id: door.hinge,
@@ -79,7 +95,7 @@ export function declareCabinetDoor(
       at: {
         part: side,
         align: { x: outer, y: "min", z: "max" },
-        offset: { y: size.pullHeight, z: leaf },
+        offset: { y: sum<Dimension>(size.below, size.pullHeight), z: leaf },
         facing: {
           out: { x: 0, y: sign, z: 0 },
           along: { x: -sign, y: 0, z: 0 },
@@ -92,3 +108,8 @@ export function declareCabinetDoor(
     relation: pull.relation,
   };
 }
+type Dimension = AutoMovieArchetypeStorage.Dimension;
+type Id = AutoMovieArchetypeStorage.Affordance;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

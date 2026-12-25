@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
   IAutoMovieGeometryError,
   IAutoMovieResolvedBone,
@@ -15,6 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type {
+  IAutoMoviePlanSurfaceRigPatchesOutput,
+} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
+import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { bufferBones } from "../mesh-sweep/bufferBones";
@@ -36,13 +42,6 @@ import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 import { rigSurfaceCurve } from "./rigSurfaceCurve";
-import type {
-  IAutoMoviePlanSurfaceRigPatchesOutput,
-} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
-import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
-import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
-import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
-import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /**
  * Compile a tier's rest cage and fixed topology for repeated posing.
@@ -88,7 +87,7 @@ export function rigSurfaceNetwork(
     throw new Error("a rig with bindings needs the rest bones");
   const bones: IAutoMovieBoneBuffer | null =
     props.rest === undefined ? null : bufferBones(props.rest);
-  function boneOf(bone: AutoMovieHumanoidBone | undefined): number {
+  function boneOf(bone: string | undefined): number {
     return bone === undefined || bones === null ? -1 : bones.index(bone);
   }
 
@@ -107,18 +106,15 @@ export function rigSurfaceNetwork(
           ? {}
           : {
               binding: {
-                points: b.points.map((bone: AutoMovieHumanoidBone): number =>
+                points: b.points.map((bone: string): number =>
                   boneOf(bone),
                 ),
-                stations: b.stations.map(
-                  (s: AutoMovieHumanoidBone[]): number[] =>
-                    s.map((bone: AutoMovieHumanoidBone): number =>
-                      boneOf(bone),
-                    ),
+                stations: b.stations.map((shares) =>
+                  shares.map(({ joint, weight }) => ({ bone: boneOf(joint), weight })),
                 ),
               },
             }),
-        preserveVolume: props.preserveVolume ?? false,
+        volumeDeviation: props.volumeDeviation,
       });
       sweeps.set(name, r);
     }
@@ -527,7 +523,8 @@ export function rigSurfaceNetwork(
       const left: number = place(positions);
       missed = missFit(left);
       for (const [name, rig] of sweeps)
-        if (rig.volume !== 1) missed.push(missSweepVolume(`network.sweeps.${name}`, rig.volume));
+        if (rig.volume !== 1)
+          missed.push(missSweepVolume(`network.sweeps.${name}`, rig.volume));
       return left;
     },
   };

@@ -1,29 +1,23 @@
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 
 /**
- * One part of the mouth behind the lining in a prepared realistic Human,
- * skinned wholly to the bone that carries it.
+ * One part beside the skin of the body and the globes in a prepared realistic Human: the teeth, the
+ * gums and the tongue behind the lining of the mouth, and further parts such as a beard.
  */
 export interface IAutoMovieHumanPreparedSkinMouthPart {
-  /**
-   * Bone the part rides: the upper teeth and gum ride `head`; the lower teeth,
-   * the lower gum and the tongue ride `jaw`.
-   */
-  bone: "head" | "jaw";
+  /** Link of the rig that carries the part. A part that bends has weights on the links that hang from it, too. */
+  bone: string;
 
-  /**
-   * Piece name: `mouth.teeth.upper`, `mouth.teeth.lower`, `mouth.gum.upper`,
-   * `mouth.gum.lower` or `mouth.tongue`.
-   */
+  /** Name of the part, unique in the skin. */
   name: string;
 
-  /** Material id: `human.enamel`, `human.gingiva` or `human.tongue`. */
+  /** Id of its material in the model. */
   material: string;
 
   /**
-   * Triangle mesh in rest metres, skinned wholly to `bone`. A lower part
-   * carries a target per jaw channel that slides the jaw beyond its turn,
-   * named by the channel.
+   * Triangle mesh in rest metres. A rigid part is skinned wholly to `bone`. One that the jaw
+   * carries has a target per jaw channel that slides the jaw beyond its turn, named by the
+   * channel.
    */
   mesh: IAutoMovieMesh;
 }

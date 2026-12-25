@@ -1,4 +1,7 @@
-import type { IAutoMovieSoftBounds, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSoftBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function bounds(positions: ArrayLike<number>): IAutoMovieSoftBounds {
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };

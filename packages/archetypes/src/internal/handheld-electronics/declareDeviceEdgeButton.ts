@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -9,18 +9,6 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IDeviceEdgeButton } from "./IDeviceEdgeButton";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** The plate round the key is this much longer than it. */
-const PLATE = 1.2;
-
-/** The opening round the key, of the key's own size. */
-const OPENING = 1.08;
-
-/** Room for the key's stroke behind it, in strokes. */
-const STROKE = 1.5;
 
 /**
  * A key flush with one edge of an upright case, in a plate that fills a recess
@@ -32,6 +20,7 @@ const STROKE = 1.5;
  * @param at The key's middle: its height on a side edge, its `X` on the top.
  * @param key Its length along the edge, its size across the case's thickness,
  *   its depth into the case and its stroke.
+ * @param fit What stands round it, in shares of the key.
  * @param frame The frame's depth and its middle along `Z`.
  * @param colors The key's and the plate's flat colours.
  */
@@ -40,15 +29,16 @@ export function declareDeviceEdgeButton(
   edge: "x-min" | "x-max" | "y-max",
   at: Length,
   key: Readonly<Record<"length" | "breadth" | "depth" | "travel", Length>>,
+  fit: Pick<AutoMovieArchetypePhone.IEdgeKey, "plate" | "opening" | "room">,
   frame: Readonly<Record<"depth" | "z", Length>>,
   colors: Readonly<Record<"key" | "plate", string>>,
 ): IDeviceEdgeButton {
-  const recess = sum(key.depth, scaled(STROKE, key.travel));
-  const half = scaled(PLATE / 2, key.length);
-  const length = scaled(PLATE, key.length);
+  const recess = sum(key.depth, scaled(fit.room, key.travel));
+  const half = scaled(fit.plate / 2, key.length);
+  const length = scaled(fit.plate, key.length);
   const opening = {
-    length: scaled(OPENING, key.length),
-    breadth: scaled(OPENING, key.breadth),
+    length: scaled(fit.opening, key.length),
+    breadth: scaled(fit.opening, key.breadth),
   };
   const height = quantity<Dimension>("height");
   const sizes = { breadth: key.breadth, z: frame.z };
@@ -128,6 +118,9 @@ export function declareDeviceEdgeButton(
     ],
   };
 }
+type Dimension = AutoMovieArchetypePhone.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** A plain block centred on its origin. */
 function box(

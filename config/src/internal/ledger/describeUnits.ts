@@ -19,12 +19,16 @@ export function describeUnits(rows: readonly IUnitRow[]): string[] {
     else entry.tests.set(row.id ?? row.test, row);
   }
   const all: IFileVerdicts[] = [...files.values()];
-  const tests: IUnitRow[] = all.flatMap((entry: IFileVerdicts): IUnitRow[] => [...entry.tests.values()]);
+  const tests: IUnitRow[] = all.flatMap((entry: IFileVerdicts): IUnitRow[] => [
+    ...entry.tests.values(),
+  ]);
   return [
     `Test files: ${countVerdicts(all.map((entry: IFileVerdicts): IUnitRow => entry.row))}.`,
     `Tests: ${countVerdicts(tests)}. A file that never loaded has no test names.`,
     ...all.map(({ row, tests: own }: IFileVerdicts): string => {
-      const passed: number = [...own.values()].filter(({ state }: IUnitRow): boolean => state === "passed").length;
+      const passed: number = [...own.values()].filter((
+        { state }: IUnitRow,
+      ): boolean => state === "passed").length;
       const heap: string = row.heap === undefined
         ? "heap unknown"
         : `heap peak ${mebibytes(row.heap.peak)}, kept ${mebibytes(row.heap.kept)}`;

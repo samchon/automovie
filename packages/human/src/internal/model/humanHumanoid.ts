@@ -1,50 +1,52 @@
-import { AutoMovieGeometryHumanoidRomOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieHumanSharedSkeleton,
-  IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import type { IHumanBone } from "../skin-rig/IHumanBone";
+import { HUMAN_RIDING_JOINTS } from "./HUMAN_RIDING_JOINTS";
+import type { IHumanHumanoid } from "./IHumanHumanoid";
 import { humanDigitAxes } from "./humanDigitAxes";
 
 /**
- * Project a registered T onto the VRM hierarchy. Extra centres retain their
+ * Project a registered T onto the joints that move. Extra centres retain their
  * anatomical parents and offsets even when they have no independent channel.
- * The hallux root defines the common toes pivot on each side. Fingers and thumbs
- * carry the axes of their own bones. Every joint states its range and axes.
+ * The first toe of the path, the root of the hallux, defines the common toes pivot on each side. Fingers and thumbs
+ * carry the axes of their own bones. Every joint but the hips states its usual range.
  */
 export function humanHumanoid(
   rig: IAutoMovieHumanSharedSkeleton,
-  id: string,
-): IAutoMovieModelProducts.IHumanoid {
+): IHumanHumanoid {
   const centres = new Map<AutoMovieHumanJointName, IAutoMovieVector3>();
   const tips = new Map<AutoMovieHumanJointName, IAutoMovieVector3>();
+  const named: ReadonlySet<string> = new Set(rig.bones.map(({ bone }) => bone));
   for (const line of rig.centerlines)
     for (const [index, station] of line.stations.entries())
       for (const name of station.joints) {
         centres.set(name, station.position);
         const next = line.stations[index + 1];
-        if (next?.id.endsWith("End")) tips.set(name, next.position);
+        // A path ends at the next joint or at a measured tip, which no joint names.
+        if (next?.joints.length === 0 && !named.has(next.id)) tips.set(name, next.position);
       }
-  const carriers = new Map<AutoMovieHumanJointName, AutoMovieHumanoidBone>();
-  const pivots = new Map<AutoMovieHumanoidBone, IAutoMovieVector3>();
+  const carriers = new Map<AutoMovieHumanJointName, string>();
+  const pivots = new Map<string, IAutoMovieVector3>();
   const digits = humanDigitAxes(rig.bones);
-  const bones: IAutoMovieBone[] = [];
-  const joints: IAutoMovieModelProducts.IHumanoid["joints"][number][] = [];
+  const bones: IHumanBone[] = [];
+  const joints: IHumanHumanoid["joints"][number][] = [];
   for (const { bone, parent, rest } of rig.bones) {
     const ancestor = parent === null ? null : carriers.get(parent)!;
     const centre = centres.get(bone)!;
     const tip = tips.get(bone);
     const carrier = slot(bone, ancestor);
     carriers.set(bone, carrier);
-    if (carrier === bone || bone === "leftHalluxProximal" || bone === "rightHalluxProximal") {
+    if (!pivots.has(carrier)) {
       pivots.set(carrier, centre);
       const axes = digits.get(bone);
       bones.push({
-        bone: carrier, parent: ancestor, constraint: null,
+        bone: carrier, parent: ancestor, constraint: DEFAULT_HUMANOID_ROM[carrier] ?? null,
         // A direct parent already owns this relative transform. Only a
         // collapsed anatomical link changes the origin of the carrier.
         rest: parent === ancestor ? rest : {
@@ -55,17 +57,21 @@ export function humanHumanoid(
       });
     }
     joints.push({
-      bone, parent, carrier, position: [centre.x, centre.y, centre.z],
+      bone,
+      parent,
+      carrier,
+      position: [centre.x, centre.y, centre.z],
       tip: tip ? [tip.x, tip.y, tip.z] : null,
     });
   }
-  return { skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({ id, bones }), joints };
+  return { bones, joints };
 }
 
-function slot(bone: AutoMovieHumanJointName, ancestor: AutoMovieHumanoidBone | null): AutoMovieHumanoidBone {
-  if (bone === "atlas" || bone.endsWith("Scapula") || bone.endsWith("Midfoot") || bone.endsWith("Subtalar"))
-    return ancestor!;
-  if (bone.includes("Hallux") || bone.includes("Toe"))
-    return bone.startsWith("left") ? "leftToes" : "rightToes";
-  return bone as AutoMovieHumanJointName & AutoMovieHumanoidBone;
+function slot(
+  bone: AutoMovieHumanJointName,
+  ancestor: string | null,
+): string {
+  if (bone in HUMAN_RIDING_JOINTS)
+    return (HUMAN_RIDING_JOINTS[bone as keyof typeof HUMAN_RIDING_JOINTS] ?? ancestor)!;
+  return bone;
 }

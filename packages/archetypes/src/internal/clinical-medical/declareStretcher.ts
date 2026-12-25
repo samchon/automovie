@@ -4,17 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
+
+/** Where the canvas is stated from pole to pole, in shares of half its width. */
+const ACROSS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] as const;
 
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
@@ -33,6 +39,9 @@ const ENDS = [
  * A carrying stretcher with its head at `-Z`: two poles through the sleeves of
  * a canvas, held apart by a bar at each end, four hand grips beyond the canvas
  * and four feet under the poles.
+ *
+ * With its `sag` stated the canvas hangs between the poles as the channel `load`
+ * says, flat at 0 and in a parabola across at 1. The bed's surface goes down with it.
  */
 export function declareStretcher(
   params: AutoMovieArchetypeClinicalMedical.IStretcherParams,
@@ -42,11 +51,14 @@ export function declareStretcher(
   Dimension
 > {
   const build = { ...CLINICAL_BUILDS.stretcher, ...params.build };
+  const colors = { ...CLINICAL_COLORS.stretcher, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const poleDiameter = quantity<Dimension>("poleDiameter");
   const handleLength = quantity<Dimension>("handleLength");
   const thickness = quantity<Dimension>("thickness");
+  /** What a pole shows of its handle at either end of the grip, of its length. */
+  const bare = (1 - build.gripLength) / 4;
   const radius = scaled(0.5, poleDiameter);
   const poleY = sum(quantity<Dimension>("footHeight"), radius);
   const far = (sign: 1 | -1) =>
@@ -58,11 +70,31 @@ export function declareStretcher(
       // A grip runs along its pole from this end.
       gripZ:
         end.sign === 1
-          ? sum<Dimension>(scaled(0.5, length), scaled(0.15, handleLength))
-          : sum<Dimension>(scaled(-0.5, length), scaled(-0.95, handleLength)),
+          ? sum<Dimension>(
+              scaled(0.5, length),
+              scaled(1 - build.gripLength - bare, handleLength),
+            )
+          : sum<Dimension>(scaled(-0.5, length), scaled(bare - 1, handleLength)),
       footZ: scaled(build.spreaders * end.sign, length),
     })),
   );
+  const canvasLow = sum(poleY, radius);
+  const { sag } = params;
+  /** The canvas across the poles under a share of its load. */
+  const slung = (load: number) => {
+    const under = ACROSS.map((across) => ({
+      x: scaled<Dimension>(0.5 * across, width),
+      y: -load * (sag ?? 0) * (1 - across * across),
+    }));
+    return {
+      type: "extrusion",
+      outer: [
+        ...under,
+        ...under.map(({ x, y }) => ({ x, y: sum<Dimension>(thickness, y) })).reverse(),
+      ],
+      depth: length,
+    } as const;
+  };
   return {
     type: "model",
     location: params.location,
@@ -71,10 +103,9 @@ export function declareStretcher(
     draw,
     stands: true,
     parts: [
-      // @todo A sheet hangs from its sites and carries nothing. Once a cloth bears
-      // a load and folds, one replaces this board, and hinges in the two bars let
-      // the poles together.
-      boxPart("canvas", width, thickness, length, build.canvasColor),
+      sag === undefined
+        ? boxPart<Dimension>("canvas", width, thickness, length, colors.canvas)
+        : { id: "canvas", shape: slung(0), color: colors.canvas },
       ...POLES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, width);
         return [
@@ -83,14 +114,14 @@ export function declareStretcher(
             radius,
             { x, y: poleY, z: far(-1) },
             { x, y: poleY, z: far(1) },
-            build.poleColor,
+            colors.poles,
             false,
           ),
           roundPart<Dimension>(
             `${side}Sleeve`,
             sum(radius, thickness),
             scaled(build.sleeve, length),
-            build.canvasColor,
+            colors.canvas,
             radius,
           ),
         ];
@@ -102,7 +133,7 @@ export function declareStretcher(
           scaled(build.bar / 2, poleDiameter),
           { x: scaled(-0.5, width), ...at },
           { x: scaled(0.5, width), ...at },
-          build.spreaderColor,
+          colors.spreaders,
           false,
         );
       }),
@@ -110,8 +141,8 @@ export function declareStretcher(
         roundPart<Dimension>(
           `${id}Grip`,
           scaled(build.grip / 2, poleDiameter),
-          scaled(0.8, handleLength),
-          build.gripColor,
+          scaled(build.gripLength, handleLength),
+          colors.grips,
           radius,
         ),
         rodPart<Dimension>(
@@ -119,13 +150,25 @@ export function declareStretcher(
           scaled(build.foot / 2, poleDiameter),
           { x, y: 0, z: footZ },
           { x, y: poleY, z: footZ },
-          build.spreaderColor,
+          colors.spreaders,
           false,
         ),
       ]),
     ],
+    // The spreaders and the feet end in the poles' axes, through the canvas's sleeves.
+    fits: [
+      {
+        parts: [
+          ...POLES.flatMap(({ side }) => [`${side}Pole`, `${side}Sleeve`]),
+          ...ENDS.map(({ end }) => `spreader${end}`),
+          ...corners.map(({ id }) => `${id}Foot`),
+        ],
+        depth: radius,
+      },
+      { parts: ["canvas", ...POLES.map(({ side }) => `${side}Sleeve`)], depth: thickness },
+    ],
     connections: [
-      placeAt("canvas", { y: sum(poleY, radius) }, { y: "min" }),
+      placeAt("canvas", { y: canvasLow }, { y: "min" }),
       ...POLES.map(({ side, sign }) =>
         placeAt<Dimension>(
           `${side}Sleeve`,
@@ -147,10 +190,54 @@ export function declareStretcher(
         ),
       ),
     ],
+    ...(sag === undefined
+      ? {}
+      : {
+          formings: [
+            {
+              id: "slinging",
+              part: "canvas",
+              by: { of: "load" },
+              rows: [
+                { at: 0 },
+                {
+                  at: 1,
+                  shape: slung(1),
+                  sites: [
+                    {
+                      site: "bedSurface",
+                      at: {
+                        part: null,
+                        offset: { y: difference<Dimension>(sum(canvasLow, thickness), sag) },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+    rig: {
+      ...(sag === undefined
+        ? {}
+        : {
+            channels: [
+              {
+                id: "load",
+                unit: "share" as const,
+                range: { least: 0, most: 1 },
+                rest: 0,
+              },
+            ],
+          }),
+      symmetries: sidesAlike([
+        ["leftHeadHandle", "rightHeadHandle"],
+        ["leftFootHandle", "rightFootHandle"],
+      ]),
+    },
     sites: touching([
       ...corners.map(({ id }) => ({
         id,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `${id}Grip`,
@@ -158,13 +245,11 @@ export function declareStretcher(
           axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power" as const,
         aperture: scaled(build.grip, poleDiameter),
-        length: scaled(0.8, handleLength),
+        length: scaled(build.gripLength, handleLength),
       })),
       {
         id: "bedSurface",
-        kind: "surface",
         at: {
           part: "canvas",
           align: { y: "max" },

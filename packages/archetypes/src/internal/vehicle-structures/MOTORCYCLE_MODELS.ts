@@ -19,19 +19,7 @@ import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/Au
  * ground clearance 135 mm, 134 kg;
  * https://www.honda.co.uk/motorcycles/range/scooter/pcx-125/specifications.html).
  */
-export const MOTORCYCLE_MODELS: Readonly<
-  Record<
-    AutoMovieArchetypeMotorcycle.Kind,
-    Readonly<
-      Partial<
-        Record<
-          AutoMovieArchetypeMotorcycle.Model,
-          Readonly<Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>>
-        >
-      >
-    >
-  >
-> = {
+export const MOTORCYCLE_MODELS = {
   motorcycle: {
     cb500Hornet: {
       seatHeight: 0.785,
@@ -81,4 +69,16 @@ export const MOTORCYCLE_MODELS: Readonly<
       mass: 134,
     },
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeMotorcycle.Kind,
+    Readonly<
+      Record<
+        string,
+        Readonly<
+          Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
+        >
+      >
+    >
+  >
+>;

@@ -1,3 +1,5 @@
+import { QUADRUPED_EQUIPMENT_COLORS } from "../../../internal/quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
+
 /**
  * A yoke and a pack frame on a quadruped, every dimension authored in metres.
  *
@@ -19,13 +21,14 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * - `lead`: the middle of the lead rope's held run, where a handler's hand
    *   holds it; `AutoMovieArchetypeQuadrupedLead` fits the collar and lead that
    *   carry it.
+   * - `leadRing`: where that lead is fast to the collar.
    * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's pad
    *   on `+X` and `-X`, facing out, where a side load rests.
    * - `hitch`: on a yoke, the inner bearing surface of the U hook ahead of the
    *   crossbeam's middle, an upright frame (`+Y` up), where a cart's pole is
    *   held and its `coupling` is drawn from. It rides the neck with the yoke.
    */
-  export type Affordance = "lead" | "leftLoad" | "rightLoad" | "hitch";
+  export type Affordance = "lead" | "leadRing" | "leftLoad" | "rightLoad" | "hitch";
 
   /** An open-up U hook made from three real circular bars, all lengths metres. */
   export interface IHook {
@@ -56,7 +59,19 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
      * hooks.
      */
     pack?: IPack;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * The parts that have a color of their own: the wood of the beam, the pads and
+   * their rails, and the hooks.
+   */
+  export type Colored = "frame" | "hook";
+
+  /** The authored colors of equipment whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = QUADRUPED_EQUIPMENT_COLORS;
 
   /**
    * A yoke's authored dimensions, metres: a lateral crossbeam at a distance

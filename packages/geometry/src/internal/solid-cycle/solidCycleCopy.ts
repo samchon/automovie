@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
-
 export function solidCycleCopy(
   c: IAutoMovieSolidCycle.ICycle,
 ): IAutoMovieSolidCycle.ICycle {

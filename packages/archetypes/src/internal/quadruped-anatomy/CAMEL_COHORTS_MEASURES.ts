@@ -1,11 +1,10 @@
-import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 
 /**
  * Diop Table II centimetre means converted once to metres; Maur3 neck girth
  * preserves the printed extra digit.
  */
-export const CAMEL_COHORTS_MEASURES: Readonly<Record<CamelCohortsName, Readonly<ICamelCohortsMeasures>>> = {
+export const CAMEL_COHORTS_MEASURES = {
   "mauritanian-adult-female": {
     withers: 1.847,
     girth: 1.978,
@@ -60,4 +59,4 @@ export const CAMEL_COHORTS_MEASURES: Readonly<Record<CamelCohortsName, Readonly<
     head: 0.53,
     headBreadth: 0.215,
   },
-};
+} satisfies Readonly<Record<string, Readonly<ICamelCohortsMeasures>>>;

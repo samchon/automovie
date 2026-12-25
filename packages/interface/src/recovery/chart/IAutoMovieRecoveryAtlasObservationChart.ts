@@ -1,30 +1,20 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieRecoveryEventRegion } from "../reconstruction/IAutoMovieRecoveryEventRegion";
 import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
 import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 import type { IAutoMovieRecoveryChartInventory } from "./IAutoMovieRecoveryChartInventory";
 import type { IAutoMovieRecoveryPendingChartObservation } from "./IAutoMovieRecoveryPendingChartObservation";
 
 /**
- * Prepare an annular, natural-side or general disk chart without changing its
+ * Open a piece of the surface into a disk with four sides without changing its
  * declared correspondence.
  */
 
 export namespace IAutoMovieRecoveryAtlasObservationChart {
   /**
-   * Input `context` of the operation: Prepare an annular, natural-side or
-   * general disk chart without changing its declared correspondence.
+   * Input `context` of the operation: Open a piece of the surface into a disk
+   * with four sides without changing its declared correspondence.
    */
   export interface IContext {
-    /**
-     * Directed halfedge occurrences retained in actual source-cell traversal
-     * order.
-     */
-    occurrences: Map<
-      string,
-      IAutoMovieRecoveryEventRegion.IResult["occurrences"][number]
-    >;
-
     /**
      * Borrowed complete admitted observation request shared by this phase; the
      * phase does not change its source selection.
@@ -96,37 +86,5 @@ export namespace IAutoMovieRecoveryAtlasObservationChart {
      * never interpreted as generated geometry.
      */
     outcomes: object[];
-
-    /**
-     * Whether the observed component has the qualified two-boundary annular
-     * topology required by this path.
-     */
-    annular: boolean;
-
-    /**
-     * Whether the component uses the general single-boundary disk chart
-     * preparation.
-     */
-    generalDisk: boolean;
-
-    /**
-     * Boundary runs in observed traversal order, with before/after/physical
-     * roles kept distinct.
-     */
-    ordered: IContextOrderedItem[];
-  }
-
-  /** One element of `ordered` of `IContext`. */
-  export interface IContextOrderedItem {
-    /**
-     * Source-boundary role: before or after scalar plane, or an actual physical
-     * source boundary.
-     */
-    side: "before" | "after" | "physical";
-    /**
-     * Observed boundary-node identities in traversal order; repeated physical
-     * positions retain separate incidence when declared.
-     */
-    nodes: string[];
   }
 }

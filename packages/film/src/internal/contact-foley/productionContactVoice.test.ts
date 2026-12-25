@@ -13,13 +13,16 @@ import { productionContactVoice } from "./productionContactVoice";
 /** The mix's Nyquist frequency at 48 kHz. */
 const NYQUIST: number = 24_000;
 
+/** A struck body with its three edges, or a bar of that length and a twentieth of it thick. */
 function struck(
   material: IAutoMovieProductionSoundEvent.IContactParticipant["material"],
-  sizeMeters: number,
+  size: number | IAutoMovieProductionSoundEvent.IContactParticipant["edges"],
   impactSpeed: number = 1,
 ): IAutoMovieProductionSoundEvent.IContact {
+  const edges: IAutoMovieProductionSoundEvent.IContactParticipant["edges"] =
+    typeof size === "number" ? [size, 0.05 * size, 0.05 * size] : size;
   return {
-    participants: [{ subject: "struck", material, sizeMeters }],
+    participants: [{ subject: "struck", material, edges }],
     impactSpeed,
   };
 }
@@ -29,10 +32,10 @@ function struck(
  * the bar wave speed sqrt(E / rho) of soda-lime glass, 70 GPa at 2500 kg/m^3:
  * (beta_1^2 / 2 pi) c (0.05 L) / (sqrt(12) L^2), beta_1 = 4.730041.
  */
-function glassFundamental(sizeMeters: number): number {
+function glassFundamental(length: number): number {
   return (
     (4.730041 * 4.730041 * Math.sqrt(70e9 / 2500) * 0.05) /
-    (2 * Math.PI * Math.sqrt(12) * sizeMeters)
+    (2 * Math.PI * Math.sqrt(12) * length)
   );
 }
 
@@ -66,10 +69,10 @@ describe("productionContactVoice", (): void => {
   });
 
   test("drops modes below the audible band and at or above Nyquist, leaving the contact burst", (): void => {
-    // A 100 m wooden beam rings below 20 Hz in all four modes; a 1 mm glass
-    // chip rings above 24 kHz in all four.
+    // A wooden slab of 100 m by 100 m rings below 20 Hz in all four modes; a 1 mm
+    // glass chip rings above 24 kHz in all four.
     for (const voice of [
-      productionContactVoice(struck("wood", 100), NYQUIST),
+      productionContactVoice(struck("wood", [100, 100, 5]), NYQUIST),
       productionContactVoice(struck("glass", 0.001), NYQUIST),
     ]) {
       assert.deepEqual(voice.modes, []);
@@ -103,12 +106,23 @@ describe("productionContactVoice", (): void => {
     assert.equal(voice.burstSeconds, 0.02);
   });
 
-  test("scales with impact speed, and a contact without quantities is the soft reference body at the reference speed", (): void => {
+  test("rings a bar, a pane and a block of one length by their widths and their thicknesses", (): void => {
+    const [bar, pane, block] = ([[0.3, 0.02, 0.01], [0.3, 0.2, 0.01], [0.3, 0.2, 0.05]] as const).map(
+      (edges): IProductionContactVoice => productionContactVoice(struck("glass", edges), NYQUIST));
+    // The pane bends along its length as the bar does, and along its width 2.25 times higher.
+    assert.ok(nclose(pane!.modes[0]!.hz, bar!.modes[0]!.hz, 1e-9));
+    assert.ok(pane!.modes.some(({ hz }): boolean => nclose(hz / pane!.modes[0]!.hz, 2.25, 1e-12)));
+    assert.ok(!bar!.modes.some(({ hz }): boolean => nclose(hz / bar!.modes[0]!.hz, 2.25, 1e-12)));
+    assert.ok(nclose(block!.modes[0]!.hz, 5 * pane!.modes[0]!.hz, 1e-9));
+    // Twice as large in every way, a pane rings an octave lower.
+    const large: IProductionContactVoice = productionContactVoice(struck("glass", [0.6, 0.4, 0.02]), NYQUIST);
+    assert.ok(nclose(2 * large.modes[0]!.hz, pane!.modes[0]!.hz, 1e-9));
+  });
+
+  test("scales with impact speed, and gives only the touch of ground, which does not ring", (): void => {
     assert.equal(productionContactVoice(struck("wood", 0.3, 2.5), NYQUIST).level, 2.5);
-    assert.deepEqual(
-      productionContactVoice(undefined, NYQUIST),
-      productionContactVoice(struck("soft", 0.3), NYQUIST),
-    );
+    const ground: IProductionContactVoice = productionContactVoice(struck("stone", null), NYQUIST);
+    assert.deepEqual([ground.modes, ground.burstSeconds], [[], 0.0003]);
     // Soft bodies thud at one size-independent mode.
     assert.deepEqual(
       productionContactVoice(struck("soft", 2), NYQUIST).modes,

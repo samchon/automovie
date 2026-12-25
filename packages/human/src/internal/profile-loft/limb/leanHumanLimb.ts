@@ -1,6 +1,7 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { faceHumanSkins } from "./faceHumanSkins";
-import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * How far a limb's skin moves onto the trunk's in their band. It takes the
@@ -10,9 +11,9 @@ import { smoothHumanShare } from "./smoothHumanShare";
  * @param facing Cosine between the ways out of the limb and the trunk.
  */
 export function leanHumanLimb(
-  { reach: { band, near }, girdle }: Pick<IHumanLimbTube, "reach" | "girdle">, place: number, gap: number, facing: number,
+  { reach: { band }, girdle }: Pick<IHumanLimbTube, "reach" | "girdle">, place: number, gap: number, facing: number,
 ): number {
-  if (!band) return 0;
-  const own: number = smoothHumanShare((place - band.from) / (band.to - band.from));
-  return (1 - own) * Math.exp(-((gap / (near * girdle)) ** 2)) * faceHumanSkins(facing) * gap;
+  if (!band?.near) return 0;
+  const own: number = U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
+  return (1 - own) * Math.exp(-((gap / (band.near * girdle)) ** 2)) * faceHumanSkins(facing) * gap;
 }

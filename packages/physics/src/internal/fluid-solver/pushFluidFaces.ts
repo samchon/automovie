@@ -1,0 +1,60 @@
+import type { IAutoMovieFluidDomain } from "@automovie/interface";
+
+import type { IFluidAxis } from "./IFluidAxis";
+
+/**
+ * Push the fluid through the faces across one axis for a step, and take what passes from the
+ * cell that it leaves.
+ *
+ * An open edge is a dry cell at the height of the bed next to it. Fluid spills over it and
+ * nothing seeps back.
+ *
+ * @returns Whether every speed is finite.
+ */
+export function pushFluidFaces(
+  { grid: { columns, rows }, solver, bed, solid }: IAutoMovieFluidDomain,
+  depth: Float64Array,
+  axis: IFluidAxis,
+): boolean {
+  const { stepX, stepZ, width, across, velocity, flux, donor } = axis;
+  const { dryDepth: dry, fixedStepDuration: dt } = solver;
+  const damping: number = 1 + dt * solver.drag;
+  const pull: number = dt * solver.gravity;
+  for (let row: number = 0; row < rows + stepZ; ++row)
+    for (let column: number = 0; column < columns + stepX; ++column) {
+      const face: number = row * (columns + stepX) + column;
+      const cell: number = row * columns + column;
+      const before: number = row >= stepZ && column >= stepX
+        ? cell - stepZ * columns - stepX
+        : -1;
+      const after: number = row < rows && column < columns ? cell : -1;
+      let speed: number = 0;
+      if (
+        !(
+          (before < 0 && axis.wallBefore) ||
+          (after < 0 && axis.wallAfter) ||
+          (before >= 0 && solid[before] === true) ||
+          (after >= 0 && solid[after] === true)
+        )
+      ) {
+        const depthBefore: number = before >= 0 ? depth[before] : 0;
+        const depthAfter: number = after >= 0 ? depth[after] : 0;
+        const levelBefore: number = bed[before >= 0 ? before : after] +
+          depthBefore;
+        const levelAfter: number = bed[after >= 0 ? after : before] +
+          depthAfter;
+        if (
+          (depthBefore > dry || levelAfter > levelBefore) &&
+          (depthAfter > dry || levelBefore > levelAfter)
+        )
+          speed =
+            (velocity[face] - (pull * (levelAfter - levelBefore)) / width) / damping;
+      }
+      if (Math.abs(speed) === Infinity) return false;
+      velocity[face] = speed;
+      const from: number = speed > 0 ? before : speed < 0 ? after : -1;
+      donor[face] = from;
+      flux[face] = from >= 0 ? speed * depth[from] * across : 0;
+    }
+  return true;
+}

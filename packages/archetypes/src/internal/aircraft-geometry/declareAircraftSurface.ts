@@ -10,25 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { AircraftLength } from "./AircraftLength";
 
-type Dimension = AutoMovieArchetypeAircraft.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-
-/** One stretch of a trailing edge, on both halves, that turns by itself. */
-interface INotch {
-  /** Its name on the `+X` half and on the `-X` half. */
-  ids: readonly [string, string];
-
-  /** Its inner end from the middle. */
-  from: AircraftLength;
-
-  /** Its outer end from the middle. */
-  to: AircraftLength;
-
-  /** Its chord. */
-  chord: AircraftLength;
-}
-
 /**
  * A level plank such as a wing or a tailplane, with moving surfaces let into its
  * trailing edge.
@@ -66,7 +47,10 @@ export function declareAircraftSurface(props: {
   });
   /** The four corners of a notch from `-X` to `+X`. */
   const corners = (notch: INotch, sign: 1 | -1) => {
-    const inner = scaled<Dimension>(sign, difference<Dimension>(notch.from, gap));
+    const inner = scaled<Dimension>(
+      sign,
+      difference<Dimension>(notch.from, gap),
+    );
     const outer = scaled<Dimension>(sign, sum<Dimension>(notch.to, gap));
     const [start, end] = sign > 0 ? [inner, outer] : [outer, inner];
     const deep = sum<Dimension>(notch.chord, gap);
@@ -144,4 +128,22 @@ export function declareAircraftSurface(props: {
       ),
     ],
   };
+}
+type Dimension = AutoMovieArchetypeAircraft.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** One stretch of a trailing edge, on both halves, that turns by itself. */
+interface INotch {
+  /** Its name on the `+X` half and on the `-X` half. */
+  ids: readonly [string, string];
+
+  /** Its inner end from the middle. */
+  from: AircraftLength;
+
+  /** Its outer end from the middle. */
+  to: AircraftLength;
+
+  /** Its chord. */
+  chord: AircraftLength;
 }

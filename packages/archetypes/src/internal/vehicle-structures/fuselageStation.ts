@@ -1,4 +1,7 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * A rectangular fuselage station's four corners, for a convex body through two

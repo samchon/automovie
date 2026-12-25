@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMatrix3,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraMapBudget,
@@ -8,14 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { rotateRecoveryCameraFrame } from "../camera-calibration/rotateRecoveryCameraFrame";
-import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { solveRecoveryThreePointPose } from "./solveRecoveryThreePointPose";
 import { turnRecoveryMatrix } from "./turnRecoveryMatrix";
 
@@ -53,8 +56,11 @@ export function solveRecoveryPointPose(
   if (count < 3)
     throw new RecoverySolverRefusal("missingEvidence", "camera-resection: at least three points required");
   const { maxSingularSweeps } = budget;
-  const centre: number[] = [0, 1, 2].map(
-    (k: number): number => points.reduce((sum: number, point: Readonly<AutoMovieVector3Tuple>): number => sum + point[k]! / count, 0),
+  const centre: number[] = [0, 1, 2].map((k: number): number =>
+    points.reduce(
+      (sum: number, point: Readonly<AutoMovieVector3Tuple>): number => sum + point[k]! / count,
+      0,
+    ),
   );
   const radius: number = Math.sqrt(
     points.reduce(
@@ -63,12 +69,18 @@ export function solveRecoveryPointPose(
       0,
     ),
   );
-  if (radius <= 0) throw new RecoverySolverRefusal("singular", "camera-resection: all points are one");
-  const local: number[][] = points.map((point: Readonly<AutoMovieVector3Tuple>): number[] =>
-    point.map((value: number, k: number): number => (value - centre[k]!) / radius),
+  if (radius <= 0)
+    throw new RecoverySolverRefusal("singular", "camera-resection: all points are one");
+  const local: number[][] = points.map(
+    (point: Readonly<AutoMovieVector3Tuple>): number[] =>
+      point.map(
+        (value: number, k: number): number => (value - centre[k]!) / radius,
+      ),
   );
   // Q = I - f f^T takes the part of a vector across the ray f.
-  const across: number[][] = rays.map((f: Readonly<AutoMovieVector3Tuple>): number[] =>
+  const across: number[][] = rays.map((
+    f: Readonly<AutoMovieVector3Tuple>,
+  ): number[] =>
     Array.from({ length: 9 }, (_: unknown, at: number): number => {
       const row: number = Math.floor(at / 3),
         column: number = at % 3;
@@ -76,24 +88,43 @@ export function solveRecoveryPointPose(
     }),
   );
   const whole: number[][] = [0, 1, 2].map((row: number): number[] =>
-    [0, 1, 2].map((column: number): number => across.reduce((sum: number, q: number[]): number => sum + q[3 * row + column]!, 0)),
+    [0, 1, 2].map((column: number): number =>
+      across.reduce(
+        (sum: number, q: number[]): number => sum + q[3 * row + column]!,
+        0,
+      ),
+    ),
   );
-  const pull: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(whole, maxSingularSweeps);
+  const pull: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+    whole,
+    maxSingularSweeps,
+  );
   if (pull.numericalRank !== 3)
     throw new RecoverySolverRefusal("singular", "camera-resection: parallel rays leave the distance open");
   // t = P r minimizes the distances for the rotation r.
-  const shift: number[][] = [0, 1, 2].map((): number[] => new Array<number>(9).fill(0));
+  const shift: number[][] = [0, 1, 2].map((): number[] =>
+    new Array<number>(9).fill(0),
+  );
   for (let i: number = 0; i < count; i++)
     for (let k: number = 0; k < 3; k++) {
-      const column: number[] = [0, 1, 2].map((row: number): number => across[i]![3 * row + k]!);
+      const column: number[] = [0, 1, 2].map(
+        (row: number): number => across[i]![3 * row + k]!,
+      );
       for (let row: number = 0; row < 3; row++) {
         let solved: number = 0;
         for (let s: number = 0; s < 3; s++)
           solved +=
             (pull.rightColumns[s]![row]! *
-              pull.leftColumns[s]!.reduce((sum: number, value: number, j: number): number => sum + value * column[j]!, 0)) /
+              pull.leftColumns[s]!.reduce((
+                sum: number,
+                value: number,
+                j: number,
+              ): number => sum + value * column[j]!, 0)) /
             pull.singularValues[s]!;
-        for (let j: number = 0; j < 3; j++) shift[row]![3 * k + j] = shift[row]![3 * k + j]! - solved * local[i]![j]!;
+        for (let j: number = 0; j < 3; j++)
+          shift[row]![3 * k +
+          j] = shift[row]![3 * k +
+          j]! - solved * local[i]![j]!;
       }
     }
   const design: number[][] = [];
@@ -103,22 +134,36 @@ export function solveRecoveryPointPose(
         Array.from({ length: 9 }, (_: unknown, at: number): number => {
           const k: number = Math.floor(at / 3);
           let value: number = across[i]![3 * row + k]! * local[i]![at % 3]!;
-          for (let j: number = 0; j < 3; j++) value += across[i]![3 * row + j]! * shift[j]![at]!;
+          for (let j: number = 0; j < 3; j++)
+            value += across[i]![3 * row + j]! * shift[j]![at]!;
           return value;
         }),
       );
-  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(design, maxSingularSweeps);
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+    design,
+    maxSingularSweeps,
+  );
 
   /** The coordinates of `M r` in its left singular vectors. */
   function project(rotation: readonly number[]): number[] {
     return factors.singularValues.map(
       (sigma: number, k: number): number =>
-        sigma * factors.rightColumns[k]!.reduce((sum: number, value: number, i: number): number => sum + value * rotation[i]!, 0),
+        sigma * factors.rightColumns[k]!.reduce((
+          sum: number,
+          value: number,
+          i: number,
+        ): number => sum + value * rotation[i]!, 0),
     );
   }
   function evaluate(rotation: number[]): IEvaluation {
     const residual: number[] = project(rotation);
-    return { residual, cost: residual.reduce((sum: number, value: number): number => sum + (value * value) / 2, 0) };
+    return {
+      residual,
+      cost: residual.reduce(
+        (sum: number, value: number): number => sum + (value * value) / 2,
+        0,
+      ),
+    };
   }
   const found: IAutoMovieRecoveryResectionDesign.IMinimum[] = [];
   let refusal: RecoverySolverRefusal | null = null;
@@ -129,7 +174,9 @@ export function solveRecoveryPointPose(
       triangle.map((i: number): Readonly<AutoMovieVector3Tuple> => rays[i]!),
       triangle.map((i: number): Readonly<AutoMovieVector3Tuple> => points[i]!),
     ).map(({ rotation }: IAutoMovieRecoveryMapPose): number[] => rotation),
-    ...factors.rightColumns.flatMap((column: readonly number[]): (number[] | null)[] =>
+    ...factors.rightColumns.flatMap((
+      column: readonly number[],
+    ): (number[] | null)[] =>
       [1, -1].map((sign: number): number[] | null =>
         turnRecoveryMatrix(column.map((value: number): number => sign * value), maxSingularSweeps),
       ),
@@ -147,14 +194,23 @@ export function solveRecoveryPointPose(
         evaluate(initial),
         {
           evaluate,
-          factor: (rotation: number[], { residual }: IEvaluation): IRecoveryDesignStep => {
-            const columns: number[][] = [0, 1, 2].map((axis: number): number[] => {
-              const turn: number[] = AutoMovieGeometryMatrix3.skew([0, 1, 2].map((k: number): number => (k === axis ? 1 : 0)));
+          factor: (
+            rotation: number[],
+            { residual }: IEvaluation,
+          ): IRecoveryDesignStep => {
+            const columns: number[][] = [0, 1, 2].map((
+              axis: number,
+            ): number[] => {
+              const turn: number[] = AutoMovieGeometryMatrix3.skew([0, 1, 2].map((
+                k: number,
+              ): number => (k === axis ? 1 : 0)));
               return project(AutoMovieGeometryMatrix3.multiply(turn, rotation));
             });
             const step: IRecoveryDesignStep = factorRecoveryDesignStep(
               {
-                rows: residual.map((_: number, k: number): number[] => columns.map((column: number[]): number => column[k]!)),
+                rows: residual.map((_: number, k: number): number[] => columns.map((
+                  column: number[],
+                ): number => column[k]!)),
                 right: residual.map((value: number): number => -value),
               },
               minimumRatio,
@@ -170,13 +226,18 @@ export function solveRecoveryPointPose(
         { ...RECOVERY_LEAST_SQUARES_RULES, cost: Number.EPSILON },
       );
     } catch (error: unknown) {
-      const stopped: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+      const stopped: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+        error,
+      );
       if (stopped === null) throw error;
       refusal = stopped;
       unfinishedSearches++;
       continue;
     }
-    if (fit.termination === "nonfinite" || fit.termination === "iteration-budget") {
+    if (
+      fit.termination === "nonfinite" ||
+      fit.termination === "iteration-budget"
+    ) {
       refusal =
         fit.termination === "nonfinite"
           ? new RecoverySolverRefusal("nonfinite", "camera-resection: a search left the range of the numbers")
@@ -186,14 +247,25 @@ export function solveRecoveryPointPose(
     }
     const rotation: number[] = fit.state;
     const moved: number[] = shift.map(
-      (row: number[]): number => radius * row.reduce((sum: number, value: number, i: number): number => sum + value * rotation[i]!, 0),
+      (row: number[]): number => radius * row.reduce((
+        sum: number,
+        value: number,
+        i: number,
+      ): number => sum + value * rotation[i]!, 0),
     );
     const turned: number[] = AutoMovieGeometryMatrix3.apply(rotation, centre);
     const pose: IAutoMovieRecoveryMapPose = {
       rotation,
-      translation: [moved[0]! - turned[0]!, moved[1]! - turned[1]!, moved[2]! - turned[2]!],
+      translation: [
+        moved[0]! - turned[0]!,
+        moved[1]! - turned[1]!,
+        moved[2]! - turned[2]!,
+      ],
     };
-    const front: boolean = points.every((point: Readonly<AutoMovieVector3Tuple>, i: number): boolean => {
+    const front: boolean = points.every((
+      point: Readonly<AutoMovieVector3Tuple>,
+      i: number,
+    ): boolean => {
       const at: number[] = AutoMovieGeometryMatrix3.apply(rotation, point);
       return at.reduce((sum: number, value: number, k: number): number => sum + (value + pose.translation[k]!) * rays[i]![k]!, 0) > 0;
     });
@@ -201,43 +273,64 @@ export function solveRecoveryPointPose(
     // Two searches that end at one minimum differ by their last step only.
     const known: boolean = found.some(
       (other: IAutoMovieRecoveryResectionDesign.IMinimum): boolean =>
-        Math.hypot(...other.pose.rotation.map((value: number, i: number): number => value - rotation[i]!)) <=
+        Math.hypot(...other.pose.rotation.map((
+          value: number,
+          i: number,
+        ): number => value - rotation[i]!)) <=
         Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step),
     );
     if (!known)
       found.push({ pose, designRatio, rayError: radius * Math.sqrt((2 * fit.evaluation.cost) / count) });
   }
   const [best, ...alternatives]: IAutoMovieRecoveryResectionDesign.IMinimum[] = found.sort(
-    (a: IAutoMovieRecoveryResectionDesign.IMinimum, b: IAutoMovieRecoveryResectionDesign.IMinimum): number => a.rayError - b.rayError,
+    (
+      a: IAutoMovieRecoveryResectionDesign.IMinimum,
+      b: IAutoMovieRecoveryResectionDesign.IMinimum,
+    ): number => a.rayError - b.rayError,
   );
   if (best === undefined)
-    throw refusal ?? new RecoverySolverRefusal("singular", "camera-resection: no pose has every point in front of the camera");
+    throw refusal ??
+      new RecoverySolverRefusal("singular", "camera-resection: no pose has every point in front of the camera");
   return { ...best, alternatives, unfinishedSearches };
 }
 
 /** Three points far apart: a far pair and the point that spans most with it. */
-function spanRecoveryTriangle(points: readonly Readonly<AutoMovieVector3Tuple>[]): number[] {
+function spanRecoveryTriangle(
+  points: readonly Readonly<AutoMovieVector3Tuple>[],
+): number[] {
   const { cross, dot, sub } = AutoMovieGeometrySolidVector;
   /** The index of the largest value over all points. */
-  function select(measure: (point: Readonly<AutoMovieVector3Tuple>) => AutoMovieVector3Tuple): number {
+  function select(
+    measure: (point: Readonly<AutoMovieVector3Tuple>) => AutoMovieVector3Tuple,
+  ): number {
     let best: number = 0,
       largest: number = -1;
-    points.forEach((point: Readonly<AutoMovieVector3Tuple>, i: number): void => {
-      const value: AutoMovieVector3Tuple = measure(point);
-      if (dot(value, value) > largest) {
-        largest = dot(value, value);
-        best = i;
-      }
-    });
+    points.forEach(
+      (point: Readonly<AutoMovieVector3Tuple>, i: number): void => {
+        const value: AutoMovieVector3Tuple = measure(point);
+        if (dot(value, value) > largest) {
+          largest = dot(value, value);
+          best = i;
+        }
+      },
+    );
     return best;
   }
-  const first: number = select((point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => sub(point, points[0]!));
-  const second: number = select((point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => sub(point, points[first]!));
+  const first: number = select(
+    (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+      sub(point, points[0]!),
+  );
+  const second: number = select(
+    (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+      sub(point, points[first]!),
+  );
   const side: AutoMovieVector3Tuple = sub(points[second]!, points[first]!);
   return [
     first,
     second,
-    select((point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => cross(side, sub(point, points[first]!))),
+    select((point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+      cross(side, sub(point, points[first]!)),
+    ),
   ];
 }
 

@@ -2,22 +2,20 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { touching } from "../contact-surfaces/touching";
-import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
-import { placeAt } from "../device-parts/placeAt";
-import { rodPart } from "../device-parts/rodPart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { boxPart } from "../device-parts/boxPart";
+import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
 import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
+import { CABLE_CAR_COLORS } from "./CABLE_CAR_COLORS";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
+import { geared } from "../rig-ties/geared";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
-
-const PAINT: string = "#c23b2c";
-const FRAME: string = "#d9dcdf";
-const GLASS: string = "#a9c7d6";
-const CLEAR: number = 0.35;
 
 const CORNERS = [
   ["post1", 1, 1],
@@ -35,8 +33,9 @@ export function createCableCarArchetype(
   params: AutoMovieArchetypeCableCar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCableCar.Affordance, Dimension> {
-  const { location, id, build, ...fixed } = params;
-  const { swing, grip, bench } = { ...CABLE_CAR_BUILD, ...build };
+  const { location, id, build, colors: stated, ...fixed } = params;
+  const colors = { ...CABLE_CAR_COLORS, ...stated };
+  const { swing, grip, glazing: opacity, bench } = { ...CABLE_CAR_BUILD, ...build };
   const hangerLength = { dimension: "hangerLength" } as const;
   const hangerDiameter = { dimension: "hangerDiameter" } as const;
   const cabinLength = { dimension: "cabinLength" } as const;
@@ -126,43 +125,43 @@ export function createCableCarArchetype(
         scaled(grip.width, hangerDiameter),
         scaled(grip.height, hangerDiameter),
         scaled(grip.depth, hangerDiameter),
-        "#3a3f45",
+        colors.hanger,
       ),
       rodPart<Dimension>(
         "hangerBar",
         scaled(0.5, hangerDiameter),
         {},
         { y: roof },
-        "#3a3f45",
+        colors.hanger,
         false,
       ),
-      boxPart<Dimension>("roof", cabinWidth, wall, cabinLength, PAINT),
-      boxPart<Dimension>("deck", cabinWidth, wall, cabinLength, "#4a4f55"),
+      boxPart<Dimension>("roof", cabinWidth, wall, cabinLength, colors.paint),
+      boxPart<Dimension>("deck", cabinWidth, wall, cabinLength, colors.floor),
       ...CORNERS.map(([post]) =>
-        boxPart<Dimension>(post, wall, room, wall, FRAME),
+        boxPart<Dimension>(post, wall, room, wall, colors.frame),
       ),
       ...ENDS.flatMap(([end]) => [
-        boxPart<Dimension>(`${end}Panel`, across, sill, wall, PAINT),
+        boxPart<Dimension>(`${end}Panel`, across, sill, wall, colors.paint),
         {
-          ...boxPart<Dimension>(`${end}Pane`, across, pane, wall, GLASS),
-          opacity: CLEAR,
+          ...boxPart<Dimension>(`${end}Pane`, across, pane, wall, colors.glass),
+          opacity,
         },
       ]),
-      boxPart<Dimension>("blindPanel", wall, sill, inside, PAINT),
+      boxPart<Dimension>("blindPanel", wall, sill, inside, colors.paint),
       {
-        ...boxPart<Dimension>("blindPane", wall, pane, inside, GLASS),
-        opacity: CLEAR,
+        ...boxPart<Dimension>("blindPane", wall, pane, inside, colors.glass),
+        opacity,
       },
       ...(["besideFront", "besideRear"] as const).flatMap((panel) => [
-        boxPart<Dimension>(`${panel}Panel`, wall, sill, beside, PAINT),
+        boxPart<Dimension>(`${panel}Panel`, wall, sill, beside, colors.paint),
         {
-          ...boxPart<Dimension>(`${panel}Pane`, wall, pane, beside, GLASS),
-          opacity: CLEAR,
+          ...boxPart<Dimension>(`${panel}Pane`, wall, pane, beside, colors.glass),
+          opacity,
         },
       ]),
       ...ENDS.map(([end]) => ({
-        ...boxPart<Dimension>(`${end}Leaf`, wall, room, leaf, GLASS),
-        opacity: CLEAR,
+        ...boxPart<Dimension>(`${end}Leaf`, wall, room, leaf, colors.glass),
+        opacity,
       })),
       ...ENDS.map(([end]) => ({
         ...boxPart<Dimension>(
@@ -170,7 +169,7 @@ export function createCableCarArchetype(
           across,
           seatHeight,
           seatDepth,
-          "#6b4a35",
+          colors.benches,
         ),
         density: bench,
       })),
@@ -273,11 +272,11 @@ export function createCableCarArchetype(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        follows: { type: "ratio", id: "frontDoor", ratio: 1 },
         carries: ["rearLeaf"],
         rides: "hanger",
       },
     ],
+    rig: { couplings: [geared<Dimension>("rearDoor", "frontDoor")] },
     relations: [
       { type: "apart", things: ["frontBench"], from: ["rearBench"] },
       {
@@ -290,17 +289,14 @@ export function createCableCarArchetype(
     sites: touching([
       {
         id: "floor",
-        kind: "surface",
-        direction: "normal",
         at: { part: "deck", align: { y: "max" } },
         width: across,
         depth: difference<Dimension>(inside, scaled(2, seatDepth)),
       },
       ...ENDS.map(
         ([end, sign]) =>
-          ({
+          sitting({
             id: `${end}Seat`,
-            kind: "seat",
             at: {
               part: `${end}Bench`,
               align: { y: "max", z: inward(sign) },
@@ -312,7 +308,7 @@ export function createCableCarArchetype(
             },
             width: across,
             depth: seatDepth,
-          }) as const,
+          }),
       ),
     ]),
     physics: {

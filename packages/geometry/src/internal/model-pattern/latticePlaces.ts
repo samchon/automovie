@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelShapePattern, IAutoMovieVector2, IAutoMovieVector3,
+  IAutoMovieModelShapePattern,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { latticeShift } from "./latticeShift";
@@ -17,28 +19,36 @@ export function latticePlaces(
   area: readonly IAutoMovieVector2[],
   element: readonly IAutoMovieVector2[],
 ): IAutoMovieVector3[] {
-  if (!shifts.length) throw new RangeError("A lattice that moves its rows needs at least one shift");
+  if (!shifts.length)
+    throw new RangeError("A lattice that moves its rows needs at least one shift");
   let rows: readonly [number, number];
   let columns: (shift: number) => readonly [number, number];
   if ("outline" in fill) {
     const determinant: number = step.x * row.y - step.y * row.x;
     if (determinant === 0)
       throw new RangeError("Rows that cover an area lie side by side, so the step and the row differ in direction");
-    const span = (read: (p: IAutoMovieVector2) => number): readonly [number, number] => {
+    const span = (
+      read: (p: IAutoMovieVector2) => number,
+    ): readonly [number, number] => {
       let [low, high] = [Infinity, -Infinity];
-      for (const p of area) [low, high] = [Math.min(low, read(p)), Math.max(high, read(p))];
+      for (const p of area)
+        [low, high] = [Math.min(low, read(p)), Math.max(high, read(p))];
       let [least, most] = [Infinity, -Infinity];
-      for (const p of element) [least, most] = [Math.min(least, read(p)), Math.max(most, read(p))];
+      for (const p of element)
+        [least, most] = [Math.min(least, read(p)), Math.max(most, read(p))];
       return [low - most, high - least];
     };
     const along = span((p) => (p.x * row.y - p.y * row.x) / determinant);
     const across = span((p) => (step.x * p.y - step.y * p.x) / determinant);
     rows = [Math.ceil(across[0]), Math.floor(across[1])];
-    columns = (shift) => [Math.ceil(along[0] - shift), Math.floor(along[1] - shift)];
+    columns =
+      (shift) => [Math.ceil(along[0] - shift), Math.floor(along[1] - shift)];
     // A row holds at most one place more than the span has steps.
     admit(rows[1] - rows[0] + 1, Math.floor(along[1] - along[0]) + 1);
   } else {
-    if (![fill.rows, fill.columns].every((n: number): boolean => Number.isSafeInteger(n) && n > 0))
+    if (
+      ![fill.rows, fill.columns].every((n: number): boolean => Number.isSafeInteger(n) && n > 0)
+    )
       throw new RangeError("A lattice needs a positive whole number of rows and columns");
     admit(fill.rows, fill.columns);
     rows = [0, fill.rows - 1];
@@ -51,7 +61,9 @@ export function latticePlaces(
     for (let c: number = first; c <= last; ++c) {
       const t: number = c + shift;
       places.push({
-        x: t * step.x + r * row.x, y: t * step.y + r * row.y, z: t * step.z + r * row.z,
+        x: t * step.x + r * row.x,
+        y: t * step.y + r * row.y,
+        z: t * step.z + r * row.z,
       });
     }
   }
@@ -59,6 +71,7 @@ export function latticePlaces(
 
   function admit(rows: number, columns: number): void {
     // Steps far shorter than the area can ask for more places than an array holds.
-    if (rows * columns >= 0xffffffff) throw new RangeError("The lattice has more places than can be listed");
+    if (rows * columns >= 0xffffffff)
+      throw new RangeError("The lattice has more places than can be listed");
   }
 }

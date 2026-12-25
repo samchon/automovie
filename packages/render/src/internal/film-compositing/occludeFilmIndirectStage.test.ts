@@ -2,16 +2,15 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
-import { bindFormationCycle } from "../formation-instancing/bindFormationCycle";
+import { bindFormationClip } from "../formation-instancing/bindFormationClip";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
@@ -25,12 +24,6 @@ import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";
 import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import { occludeFilmIndirectStage } from "./occludeFilmIndirectStage";
-
-const IDENTITY: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
 
 const OCCLUSION: IAutoMovieFilmShading.IOcclusion = {
   radius: 0.4,
@@ -171,19 +164,19 @@ describe("occludeFilmIndirectStage", (): void => {
       const texture: THREE.DataTexture = new THREE.DataTexture(
         matrices, 1, 3, THREE.RGBAFormat, THREE.FloatType,
       );
-      const take: IAutoMovieRenderFormationCycle["active"] = {
-        gait: "walk", strideMeters: 1, periodSeconds: 1, matrices, texture,
+      const take: IAutoMovieRenderFormationClip["active"] = {
+        motion: "walk", samples: 1, once: false, strideMeters: 1, periodSeconds: 1, matrices, texture,
       };
-      const cycles: IAutoMovieRenderFormationCycle[] = cards.map(() => ({
-        samples: 1, names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
+      const cycles: IAutoMovieRenderFormationClip[] = cards.map(() => ({
+        names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
         uniforms: {
-          automovieCycleTexture: { value: texture }, automovieCycleSamples: { value: 1 },
+          automovieCycleTexture: { value: texture }, automovieCycleSamples: { value: 1 }, automovieCycleOnce: { value: 0 },
           automovieCycleRows: { value: 3 }, automovieCycleAdvance: { value: 0 }, automovieCycleTurn: { value: 0 },
         },
       }));
       try {
         for (const [index, card] of cards.entries())
-          bindFormationCycle(card, cycles[index]!);
+          bindFormationClip(card, cycles[index]!);
         draw(0, 1);
         draw(1, 0);
         assert.equal(seen.size, 4);
@@ -200,7 +193,7 @@ describe("occludeFilmIndirectStage", (): void => {
           },
         });
         for (const cycle of cycles) {
-          bindFormationCycle(cards[0]!, cycle);
+          bindFormationClip(cards[0]!, cycle);
           assert.throws((): void => draw(0, 1), (error: unknown): boolean => error === failure);
           assert.equal(stage.normalVariants.size, 0);
         }
@@ -211,7 +204,7 @@ describe("occludeFilmIndirectStage", (): void => {
         draw();
         assert.equal(disposed, 6);
         // Even unmasked geometry needs a separate program binding per cycle.
-        bindFormationCycle(cards[0]!, cycles[0]!);
+        bindFormationClip(cards[0]!, cycles[0]!);
         for (const source of sources) source.alphaTest = 0;
         for (let frame: number = 0; frame < 3; ++frame)
           for (const index of [0, 1])
@@ -539,9 +532,12 @@ describe("occludeFilmIndirectStage", (): void => {
           transform: null,
         },
       ],
-      skeleton: {
-        id: "rig",
-        bones: [{ bone: "hips", parent: null, rest: IDENTITY, constraint: null }],
+      rig: {
+        rig: {
+          type: "rig", id: "rig",
+          links: [{ id: "hips", mass: null, solids: [] }],
+        },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       },
     };
     const prepared = prepareSceneModel(model);

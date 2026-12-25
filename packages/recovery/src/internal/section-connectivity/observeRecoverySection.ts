@@ -13,12 +13,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
-import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
-import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
+import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
 import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
+import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
 /** Observe every contour on one fixed registered millimetre plane. */
@@ -48,6 +49,7 @@ export function observeRecoverySection(
   };
   const supports: Set<number>[] = [];
   const faces: Set<number>[] = [],
+    open: Set<number>[] = [],
     defects: Set<number>[] = [];
   for (let ci: number = 0; ci < contours.length; ci++) {
     if (interrupted?.success === false) return interrupted;
@@ -108,11 +110,9 @@ export function observeRecoverySection(
         maxSpans: policy.maxSpans,
         parameterization: "chord",
       };
-      const breaks: readonly number[] = contour.closed
-        ? (input.level?.breaks[ci] ?? []).map((at: number): number =>
-            reversed ? (points.length - at) % points.length : at,
-          )
-        : [];
+      const breaks: readonly number[] = (input.level?.breaks[ci] ?? []).map((at: number): number =>
+        reversed ? (points.length - at) % points.length : at,
+      );
       const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = breaks.length > 0
         ? fitRecoveryLevelCurve(path, reversed ? [...breaks].reverse() : breaks)
         : fitRecoveryBezierPolyline(
@@ -135,9 +135,13 @@ export function observeRecoverySection(
       );
       if (!fitted.success) {
         const findings: IAutoMovieRecoveryError[] = fitted.errors.map(
-          (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
+          (
+            finding,
+          ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
             ...finding,
-            path: relocateRecoveryPath(finding.path, { $input: `$input.contours[${ci}]` }),
+            path: relocateRecoveryPath(finding.path, {
+              $input: `$input.contours[${ci}]`,
+            }),
           }),
         );
         (report.findings ??= []).push(...findings);
@@ -188,6 +192,7 @@ export function observeRecoverySection(
             curveName: fit.curve.name,
           };
         report.open.push(fit);
+        open.push(faceSupport);
         defects.push(faceSupport);
         report.diagnostics.push(
           "Open source contour: no surface bridge or cap is authorized for its slab component",
@@ -198,17 +203,21 @@ export function observeRecoverySection(
           `Fitting tolerance unresolved for ${fit.curve.name}`,
         );
     } catch (failure: unknown) {
+      const diagnostic: string =
+        failure instanceof Error ? failure.message : String(failure);
       if (input.onSourceLineage)
-        publication = {
-          success: false,
-          type: "failed",
-          diagnostic:
-            failure instanceof Error ? failure.message : String(failure),
-        };
+        publication = { success: false, type: "failed", diagnostic };
       defects.push(faceSupport);
-      report.diagnostics.push(
-        `Contour ${ci} unresolved: ${failure instanceof Error ? failure.message : String(failure)}`,
+      (report.findings ??= []).push(
+        recoveryAdmissionFinding(
+          `$input.contours[${ci}]`,
+          contour.pts.length,
+          "A contour whose points a curve can follow.",
+          diagnostic,
+          "Look at the source triangles that this contour crosses.",
+        ),
       );
+      report.diagnostics.push(`Contour ${ci} unresolved: ${diagnostic}`);
     } finally {
       interrupted = input.onSourceLineage?.({
         coordinateMm,
@@ -226,6 +235,6 @@ export function observeRecoverySection(
   if (interrupted?.success === false) return interrupted;
   return {
     success: true,
-    value: { section, report, supports, faces, defects, observations, spans },
+    value: { section, report, supports, faces, open, defects, observations, spans },
   };
 }

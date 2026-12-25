@@ -1,18 +1,14 @@
+import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_BUILD";
+import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/household/AutoMovieArchetypeUmbrella.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeUmbrella", (): void => {
   test("takes BLUNT's model whole: the classic 840 mm long, the exec 955 mm", (): void => {
@@ -24,7 +20,6 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeUmbrella.create(
             {
-              location: LOCATION,
               model,
               open: false,
               ...ACCESSORY_INPUTS.umbrella,
@@ -46,7 +41,6 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeUmbrella.create({
-          location: LOCATION,
           model: "classic",
           open: false,
           gripDiameter: 0.035,
@@ -59,14 +53,13 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip !== undefined);
     assert.equal(grip.aperture, 0.035);
-    assert.equal(grip.length, 0.12);
-    assert.ok(Math.abs(grip.frame.translation.y - 0.06) <= 1e-12);
+    assert.equal(grip.length, UMBRELLA_BUILD.handle);
+    assert.ok(Math.abs(grip.frame.translation.y - UMBRELLA_BUILD.handle / 2) <= 1e-12);
     assert.ok(
       Math.abs(archetypeExtent(reader, "x", ["handle"]).size - 0.035) <= 1e-12,
     );
     const faulty = compiler.model.compile(
       AutoMovieArchetypeUmbrella.create({
-        location: LOCATION,
         model: "classic",
         open: false,
         gripDiameter: 0,
@@ -82,7 +75,6 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     const closed = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeUmbrella.create({
-          location: LOCATION,
           model: "classic",
           open: false,
           ...ACCESSORY_INPUTS.umbrella,
@@ -99,7 +91,6 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     const open = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeUmbrella.create({
-          location: LOCATION,
           model: "classic",
           open: true,
           build: { ferrule: 0.05 },
@@ -112,11 +103,11 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     );
     const canopy = open.model.affordances.find(({ id }) => id === "canopy");
     assert.ok(canopy !== undefined);
-    assert.equal(canopy.width, 1.2);
+    assert.equal(canopy.width, UMBRELLA_MODELS.classic.canopy);
     assert.ok(Math.abs(canopy.frame.translation.y - 0.79) <= 1e-12);
     // The axes of two opposite ribs end at the rim, and a corner leans beyond.
     const span = archetypeExtent(openReader, "x", ["rib-2", "rib-6"]).size;
-    assert.ok(span >= 1.2 && span <= 1.204, `${span}`);
+    assert.ok(span >= UMBRELLA_MODELS.classic.canopy && span <= 1.204, `${span}`);
   });
 
   test("rests open or furled as one mechanism, whose runner goes the same way between the two", (): void => {
@@ -124,7 +115,6 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeUmbrella.create({
-            location: LOCATION,
             model: "classic",
             open,
             ...ACCESSORY_INPUTS.umbrella,
@@ -163,7 +153,6 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeUmbrella.create({
-          location: LOCATION,
           model: "specimen",
           open: false,
           length: 0.6,

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import { coordinatePart } from "./coordinatePart";
 import { divideByShares } from "./divideByShares";
@@ -15,11 +18,20 @@ export function divideEvenly(
   value: number,
   rate: number | null,
 ): { readonly values: readonly number[]; readonly rates: readonly number[] | null } {
-  const parts = Array.from(coordinates, (one: number) => coordinatePart(rig, one, 1 / coordinates.length));
+  const parts = Array.from(coordinates, (one: number) =>
+    coordinatePart(rig, one, 1 / coordinates.length),
+  );
   const values: number[] = divideByShares(parts, value);
   if (rate === null) return { values, rates: null };
-  const roomy: readonly boolean[] = parts.map(({ least, most }, part: number): boolean => values[part]! > least && values[part]! < most);
+  const roomy: readonly boolean[] = parts.map(
+    ({ least, most }, part: number): boolean => values[part]! > least && values[part]! < most,
+  );
   const some: boolean = roomy.includes(true);
   const among: number = some ? roomy.filter(Boolean).length : parts.length;
-  return { values, rates: roomy.map((room: boolean): number => (room || !some ? rate / among : 0)) };
+  return {
+    values,
+    rates: roomy.map((room: boolean): number => (room || !some
+      ? rate / among
+      : 0)),
+  };
 }

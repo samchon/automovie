@@ -1,23 +1,30 @@
-import type { IAutoMovieRig, IAutoMovieStagedSampleBody, IAutoMovieStaging, IAutoMovieStagingCompilation } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import type {
+  IAutoMovieRig,
+  IAutoMovieStagedSampleBody,
+  IAutoMovieStaging,
+  IAutoMovieStagingCompilation,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsMotionPlaying,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeStand } from "../test/trial/placeStand";
-import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
-import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
-import type { IPasses } from "./IPasses";
 import { compileStaging } from "./compileStaging";
 import { registerPasses } from "./registerPasses";
-import { stagingFinding } from "./stagingFinding";
 
 const BLOCK: IAutoMovieRig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
 
@@ -27,7 +34,7 @@ const STAGING: IAutoMovieStaging = {
   bodies: [
     placeStand("stand", { x: 3, y: 1, z: 0 }, { x: 0.5, z: 0.5 }),
     placeBody("above", BLOCK, { in: onBody("stand", "top"), place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
-    { id: "nowhere", location: TRIAL_SETTING.location, rig: BLOCK },
+    { id: "nowhere", rig: BLOCK },
   ],
   statements: [momentAt("begin", 0), momentAt("end", 2)],
 };
@@ -36,7 +43,7 @@ const STAGING: IAutoMovieStaging = {
 const refuse = (reason: string) => () => ({
   success: false as const,
   value: null,
-  errors: [stagingFinding({ kind: "unsupported", segments: [], value: null, expected: "", reason, fix: "" })],
+  errors: [AutoMovieKinematicsFindingPlacing.write({ kind: "unsupported", segments: [], value: null, expected: "", reason, fix: "" })],
 });
 
 describe("A staging of which no movement comes out", (): void => {
@@ -64,7 +71,7 @@ describe("A staging of which no movement comes out", (): void => {
 });
 
 /** The compilation with some services in the place of the real ones. There is a motion in every case. */
-function compile(broken: Partial<IPasses>): { readonly compilation: IAutoMovieStagingCompilation; readonly reasons: readonly string[] } {
+function compile(broken: Partial<AutoMovieKinematicsStepPlaying.IPasses>): { readonly compilation: IAutoMovieStagingCompilation; readonly reasons: readonly string[] } {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const found = read(db, (context) =>
@@ -77,7 +84,7 @@ function compile(broken: Partial<IPasses>): { readonly compilation: IAutoMovieSt
   db.close();
   assert.ok(!found.success);
   assert.ok(found.value !== null);
-  return { compilation: found.value, reasons: found.errors.map(({ reason }) => reason) };
+  return { compilation: found.value.compilation, reasons: found.errors.map(({ reason }) => reason) };
 }
 
 /** Where the root of a body is at a second. */

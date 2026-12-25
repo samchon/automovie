@@ -36,8 +36,17 @@ export function packDeliveryTrack(
     if (encoded !== relative && law === "STEP" && editorial && i === source.length - 1 &&
       trackResidual(channel.path, read(time), read(keys.at(-1)!)) === 0) continue;
     // Binary32 overflow or two source keys on one encoded instant.
-    if (encoded === Infinity || (keys.length > 0 && encoded <= Math.fround(keys.at(-1)! - start))) {
-      observer.tell("Two keys fall on one instant of the file. The later one is left out.", path, "interval", time);
+    if (
+      encoded === Infinity ||
+      (keys.length > 0 &&
+      encoded <= Math.fround(keys.at(-1)! - start))
+    ) {
+      observer.tell(
+        "Two keys fall on one instant of the file. The later one is left out.",
+        path,
+        "interval",
+        time,
+      );
       continue;
     }
     if (encoded !== relative && law !== "LINEAR")
@@ -51,26 +60,46 @@ export function packDeliveryTrack(
     const previous: number[] | undefined = values[i - 1];
     if (interpolation === "CUBICSPLINE") {
       const data: number[] = new Array<number>(tuple.length * 3).fill(0);
-      let rounded: boolean = tuple.some((value): boolean => value !== Math.fround(value));
-      for (let k: number = 0; k < tuple.length; ++k) data[tuple.length + k] = tuple[k]!;
+      let rounded: boolean = tuple.some(
+        (value): boolean => value !== Math.fround(value),
+      );
+      for (let k: number = 0; k < tuple.length; ++k)
+        data[tuple.length +
+        k] = tuple[k]!;
       for (let sign: number = -1; sign <= 1; sign += 2) {
         const neighbor: number | undefined = keys[i + sign];
         if (neighbor === undefined) continue;
-        const rate: ReturnType<IDeliveryObserver["rate"]> = observer.rate(target, t, sign < 0 ? "before" : "after");
+        const rate: ReturnType<IDeliveryObserver["rate"]> = observer.rate(
+          target,
+          t,
+          sign < 0 ? "before" : "after",
+        );
         if ("domain" in rate) return { target: null, problem: [rate, path] };
         const base: number = (sign + 1) * tuple.length;
         for (let j: number = 0; j < tuple.length; ++j) {
           const value: number | undefined = rate[j];
-          if (rate.length !== tuple.length || value === undefined || !(Math.abs(Math.fround(value)) < Infinity))
+          if (
+            rate.length !== tuple.length ||
+            value === undefined ||
+            !(Math.abs(Math.fround(value)) <
+            Infinity)
+          )
             return { target, problem: ["A cubic key has no rate that can be written. The channel is left out.", path, "binding", t] };
           rounded ||= value !== Math.fround(value);
           // A knot of zero may rest there.
-          if (property.positive && !(tuple[j]! + (neighbor - t) * value / 3 > 0 || (tuple[j] === 0 && value === 0)))
+          if (
+            property.positive &&
+            !(tuple[j]! + (neighbor -
+            t) * value / 3 > 0 ||
+            (tuple[j] === 0 &&
+            value === 0))
+          )
             observer.tell("The cubic curve can fall to zero or below between its keys.", path, "interval", t);
           data[base + j] = value;
         }
       }
-      if (rounded) observer.tell("A cubic key or rate is rounded to the precision of the file.", path, "loss", t);
+      if (rounded)
+        observer.tell("A cubic key or rate is rounded to the precision of the file.", path, "loss", t);
       if (property.measure === "turn" && previous) {
         const third: number = (t - keys[i - 1]!) / 3;
         const first: number[] = previous.slice(4, 8);
@@ -91,7 +120,14 @@ export function packDeliveryTrack(
         declared += previous[j]! * row[j]!;
         encoded += Math.fround(previous[j]!) * Math.fround(row[j]!);
       }
-      if (interpolation !== "STEP" && (!declared || !encoded || (declared < 0) !== (encoded < 0)))
+      if (
+        interpolation !== "STEP" &&
+        (!declared ||
+        !encoded ||
+        (declared <
+        0) !== (encoded <
+        0))
+      )
         observer.tell("The rotation has an ambiguous or changed shortest path. Insert an intermediate orientation.", path, "interval", t);
       if (encoded < 0) for (let j: number = 0; j < 4; ++j) row[j] = -row[j]!;
     }
@@ -103,6 +139,11 @@ export function packDeliveryTrack(
   if (streams.length === 1 || binding.type !== "pointer")
     return { keys, channels: [{ ...binding, path, interpolation, times, values }] };
   const parent: string = binding.pointer.slice(1, -streams[0].length);
-  return { keys, channels: streams.map((name, i): IAutoMovieFilmDeliveryPlan.IChannel =>
-    ({ ...binding, path, interpolation, times, pointer: `/${parent}${name}`, values: values.map((row): number[] => [row[i]!]) })) };
+  return { keys, channels: streams.map((
+    name,
+    i,
+  ): IAutoMovieFilmDeliveryPlan.IChannel =>
+    ({ ...binding, path, interpolation, times, pointer: `/${parent}${name}`, values: values.map((
+      row,
+    ): number[] => [row[i]!]) })) };
 }

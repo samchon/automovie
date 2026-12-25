@@ -17,6 +17,9 @@ export interface IAutoMovieDeliveryContentAuditContentFinding {
   /** The index of the stream in the file. */
   streamIndex: number;
 
+  /** The role of the sound track, when one was ordered or the file states one. */
+  role?: string;
+
   /** The detector that reported the interval. */
   detector: IAutoMovieDeliveryContentAudit.Detector;
 

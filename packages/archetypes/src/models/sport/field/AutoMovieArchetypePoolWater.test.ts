@@ -6,7 +6,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePoolWater } from "./AutoMovieArchetypePoolWater";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -22,10 +22,9 @@ function placed(built: ReturnType<typeof AutoMovieArchetypePoolWater.create>): I
 
 describe("AutoMovieArchetypePoolWater", (): void => {
   test("lays a translucent water sheet at local Y zero with its width and length", (): void => {
-    const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 24, column: 79 },  width: 10, length: 25 }, 1));
+    const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ width: 10, length: 25 }, 1));
     assert.ok(built.success, JSON.stringify(built));
     const water = built.value.model.affordances.find((site) => site.id === "water")!;
-    assert.equal(water.kind, "surface");
     assert.equal(water.frame.translation.y, 0);
     assert.equal(water.width, 10);
     assert.equal(water.depth, 25);
@@ -36,7 +35,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
   });
 
   test("keeps the authored pool spans with a different seed and id", (): void => {
-    const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 38, column: 106 },  id: "lane" }, 2));
+    const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, id: "lane" }, 2));
     assert.ok(built.success, JSON.stringify(built));
     assert.equal(built.value.model.id, "lane");
     const water = built.value.model.affordances.find((site) => site.id === "water")!;
@@ -45,7 +44,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
   });
 
   test("lays the sheet level, the drawn width by the drawn length, centred on the origin", (): void => {
-    const { positions } = placed(AutoMovieArchetypePoolWater.create({ location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 47, column: 71 },  width: 10, length: 25 }, 1));
+    const { positions } = placed(AutoMovieArchetypePoolWater.create({ width: 10, length: 25 }, 1));
     for (const [axis, low, high] of [
       [0, -5, 5],
       [1, 0, 0],
@@ -58,7 +57,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
   });
 
   test("winds every triangle of the sheet to face up", (): void => {
-    const { positions, indices } = placed(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 60, column: 107 } }, 3));
+    const { positions, indices } = placed(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater }, 3));
     assert.ok(indices !== null && indices.length > 0, "an indexed surface");
     const vertex = (index: number): IAutoMovieVector3 =>
       AutoMovieGeometryVector3.create(positions[3 * index]!, positions[3 * index + 1]!, positions[3 * index + 2]!);
@@ -72,7 +71,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
   });
 
   test("draws the water translucent so the pool floor shows through", (): void => {
-    const material = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 74, column: 133 } }, 2))).model.materials[0];
+    const material = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater }, 2))).model.materials[0];
     assert.ok(material !== undefined, "a water material");
     assert.equal(material.alphaMode, "blend");
     assert.ok(material.opacity < 1, "translucent");
@@ -80,7 +79,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
 
   test("reports a water span that is not positive", (): void => {
     for (const change of [{ width: 0 }, { length: -1 }]) {
-      const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 82, column: 108 }, ...change }, 1));
+      const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, ...change }, 1));
       requireDrawnFaults(built, JSON.stringify(change));
     }
   });

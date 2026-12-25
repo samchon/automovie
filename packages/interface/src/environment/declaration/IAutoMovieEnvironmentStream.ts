@@ -30,6 +30,14 @@ export interface IAutoMovieEnvironmentStream {
    */
   width: number;
 
+  /**
+   * How deep its bed lies under its surface, the same everywhere, metres. When
+   * absent, the bed is not known, and no plant stands in it.
+   *
+   * @minimum 0
+   */
+  depth?: number;
+
   /** How the banks return to the relief. */
   grade: IAutoMovieEnvironmentGrade;
 

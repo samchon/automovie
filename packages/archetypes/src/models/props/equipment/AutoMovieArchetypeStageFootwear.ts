@@ -3,18 +3,19 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STAGE_FOOTWEAR_COLORS } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_COLORS";
 import { STAGE_FOOTWEAR_KINDS } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_KINDS";
 import { STAGE_FOOTWEAR_REFERENCE } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_REFERENCE";
 import { createStageFootwearArchetype } from "../../../internal/wearable-geometry/createStageFootwearArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Footwear. */
+/** Declares an open shoe for the stage that a foot goes into. */
 export namespace AutoMovieArchetypeStageFootwear {
   /**
    * An open-footwear stage prop with a clear upper cavity.
    *
    * The model sits on its sole, with +Z toward the toe. It has an independent
-   * rear pull grip, a grip on either side of the heel counter (`heelLeft` on
-   * its +X side, `heelRight` on its -X side), a foot opening whose toe is
+   * rear pull grip, a grip on either side of the heel counter (`leftGrip` on
+   * its +X side, `rightGrip` on its -X side), a foot opening whose toe is
    * rounded over `toeDepth` and a heel seat inside the sole.
    *
    * @param params The form, the cavity's clear size and the mass.
@@ -40,25 +41,25 @@ export namespace AutoMovieArchetypeStageFootwear {
   /**
    * The affordance ids. The footwear sits on its sole with the toe toward `+Z`:
    *
-   * - `hold`: the pull loop behind the heel, `pullRise` above the upper, a handle
+   * - `grip`: the pull loop behind the heel, `pullRise` above the upper, a handle
    *   `pullSpan` long a hand holds in a power grip round its `pullDiameter`, with `+X` along `X` and
    *   `+Y` pointing back along `-Z`; any turn about it is the same grasp.
-   * - `heelLeft`, `heelRight`: the heel counter's rim on `+X` and `-X`,
+   * - `leftGrip`, `rightGrip`: the heel counter's rim on `+X` and `-X`,
    *   `heelSeat` ahead of the heel wall, handles a hand pinches in a precision grip across
    *   the wall to pull the footwear on or off. Each `+Y` points out from the
    *   foot and `+X` points down along the wall, orienting the fingers of the
    *   corresponding hand toward the heel.
-   * - `opening`: the open top, an aperture framed at its toe end at the upper's
+   * - `mouth`: the open top, an aperture framed at its toe end at the upper's
    *   rim with `+Y` pointing back toward the heel, the clear `width` across and
    *   the clear `length` long, through which the foot goes in.
    * - `wear`: the heel seat on top of the sole, `heelSeat` ahead of the heel wall, an
    *   unrotated socket where the wearer's heel rests.
    */
   export type Affordance =
-    | "hold"
-    | "heelLeft"
-    | "heelRight"
-    | "opening"
+    | "grip"
+    | "leftGrip"
+    | "rightGrip"
+    | "mouth"
     | "wear";
 
   /** The cavity's length, width and height in metres, and the mass in kilograms. */
@@ -93,17 +94,37 @@ export namespace AutoMovieArchetypeStageFootwear {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = STAGE_FOOTWEAR_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `upper`: the sole, the walls and the pull's stays.
+   * - `pull`: the pull behind the heel.
+   */
+  export type Colored = "upper" | "pull";
+
+  /** The authored colors of a piece of stage footwear whose author states none. */
+  export const COLORS: Readonly<
+    Record<Kind, Readonly<Record<Colored, string>>>
+  > = STAGE_FOOTWEAR_COLORS;
+
   /** Where the footwear is declared, its form, its measures and an optional identity. */
   export interface IParams
-    extends Record<Measure, number>,
+    extends
+      Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The shape rendered by the scene. */
     kind: Kind;
 
     /** A stable scene identity. */
     id?: string;
+
+    /** What differs from {@link COLORS} of its kind, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

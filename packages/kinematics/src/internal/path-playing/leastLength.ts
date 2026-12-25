@@ -4,9 +4,22 @@
  *
  * @param bend Greatest distance between the way and the straight line.
  */
-export function leastLength(from: readonly number[], to: readonly number[], bend: number): number {
+export function leastLength(
+  from: readonly number[],
+  to: readonly number[],
+  bend: number,
+): number {
   const along: readonly number[] = to.map((value, c) => value - from[c]!);
   const length: number = along.reduce((sum, value) => sum + value * value, 0);
-  const share: number = length === 0 ? 0 : Math.max(0, Math.min(1, -along.reduce((sum, value, c) => sum + value * from[c]!, 0) / length));
-  return Math.sqrt(from.reduce((sum, value, c) => sum + (value + share * along[c]!) ** 2, 0)) - bend;
+  const share: number = length === 0
+    ? 0
+    : Math.max(
+        0,
+        Math.min(
+          1,
+          -along.reduce((sum, value, c) => sum + value * from[c]!, 0) / length,
+        ),
+      );
+  return Math.sqrt(from.reduce((sum, value, c) => sum + (value + share * along[c]!) ** 2, 0)) -
+    bend;
 }

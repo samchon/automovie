@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySupportSectionOperations,
   AutoMovieGeometryConvexSupportLoft,
+  AutoMovieGeometrySupportSectionOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieConvexSupportLoft,
@@ -33,6 +33,7 @@ import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolv
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { fitRecoveryScalarProfiles } from "../profile-fitting/fitRecoveryScalarProfiles";
 import { raiseRecoveryProfileSamples } from "../profile-fitting/raiseRecoveryProfileSamples";
 import { measureRecoverySupportCandidate } from "./measureRecoverySupportCandidate";
@@ -46,11 +47,12 @@ import { measureRecoverySupportCandidate } from "./measureRecoverySupportCandida
  * Engine admission qualifies feasible active-boundary changes before transfer.
  * The finite-view section hull cannot identify hidden concavity or interior.
  * Segmentation/calibration uncertainty prevents a certified true enclosure.
- * Views and rows that cannot be used are left out and named.
+ * Views and rows that cannot be used are left out and named. A setting without a
+ * meaning is assumed and named.
  */
 export function fitRecoveryImageSupportLoft(
   given: IAutoMovieRecoveryImageObservation,
-  policy: IAutoMovieRecoverySupportFitPolicy,
+  asked: IAutoMovieRecoverySupportFitPolicy,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoverySupportFit> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
@@ -65,26 +67,36 @@ export function fitRecoveryImageSupportLoft(
     type: "cancelled" | "failed" | "refused",
     errors: readonly IAutoMovieRecoveryError[],
   ): IAutoMovieRecoveryResult<IAutoMovieRecoverySupportFit> {
-    return { success: false, value: null, operator, type, errors: [...findings, ...errors] };
+    return {
+      success: false,
+      value: null,
+      operator,
+      type,
+      errors: [...findings, ...errors],
+    };
   }
   let callback: boolean = false;
   try {
     if (pollRecoveryCancellation(cancellation))
       return stop("cancelled", [recoveryFinding(operator, "cancelled", "Cancelled before support fitting")]);
 
-    if (
-      policy.maxViews < 1 ||
-      policy.maxRows < 1 ||
-      policy.maxSpans < 1 ||
-      policy.maximumResidualPx <= 0 ||
-      policy.minimumSplineRatio <= 0 ||
-      policy.minimumSplineRatio >= 1 ||
-      !AutoMovieGeometryConvexSupportLoft.isValidControls(policy.generation)
-    )
-      throw new Error(
-        "invalid-support-fit: explicit family, residual/rank and generation budgets required",
-      );
-    const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(given);
+    const policy: IAutoMovieRecoverySupportFitPolicy = {
+      ...settleRecoverySettings(
+        asked,
+        "$input.policy",
+        ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"],
+        findings,
+      ),
+      generation: settleRecoverySettings(
+        asked.generation,
+        "$input.policy.generation",
+        ["tolerance", "minimumDirectionSine", "maxPlanes", "maxEvents", "maxCells", "maxVertices"],
+        findings,
+      ),
+    };
+    const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(
+      given,
+    );
     findings.push(...selected.findings);
     const observation: IAutoMovieRecoveryImageObservation = selected.observation;
     const admitted: ReturnType<typeof measureRecoveryImageSupports> =
@@ -107,7 +119,9 @@ export function fitRecoveryImageSupportLoft(
         normals,
         minimumDirectionSine: policy.generation.minimumDirectionSine,
       });
-    const pitches: number[] = observation.views.map(({ camera }): number => camera.pixelPitchMm);
+    const pitches: number[] = observation.views.map(
+      ({ camera }): number => camera.pixelPitchMm,
+    );
     const samples: IAutoMovieRecoveryImageProfileSample[] = prepared.stations.map(
       (yMm: number, row: number): IAutoMovieRecoveryImageProfileSample => ({
         yMm,
@@ -130,7 +144,9 @@ export function fitRecoveryImageSupportLoft(
       if (samples.length < 2) return stop("refused", [short]);
       findings.push(short);
     }
-    const fitted: IAutoMovieRecoveryImageProfileSample[] = raiseRecoveryProfileSamples(samples);
+    const fitted: IAutoMovieRecoveryImageProfileSample[] = raiseRecoveryProfileSamples(
+      samples,
+    );
     let best: {
       loft: IAutoMovieConvexSupportLoft;
       spans: number;
@@ -150,7 +166,8 @@ export function fitRecoveryImageSupportLoft(
       }
       let fit: IAutoMovieRecoveryScalarProfilesFitting.IResult;
       try {
-        fit = fitRecoveryScalarProfiles(fitted, spans, policy.minimumSplineRatio);
+        fit =
+          fitRecoveryScalarProfiles(fitted, spans, policy.minimumSplineRatio);
       } catch (failure: unknown) {
         // The rows no longer determine this many spans; an earlier fit stands.
         if (best !== null && readRecoverySolverRefusal(failure) !== null) break;
@@ -158,10 +175,14 @@ export function fitRecoveryImageSupportLoft(
       }
       const loft: IAutoMovieConvexSupportLoft = {
         planes,
-        spans: fit.spans.map(({ interval, profiles }): IAutoMovieConvexSupportLoft["spans"][number] => ({
-          interval: { lowerY: interval[0], upperY: interval[1] },
-          offsets: profiles,
-        })),
+        spans: fit.spans.map(
+          (
+            { interval, profiles },
+          ): IAutoMovieConvexSupportLoft["spans"][number] => ({
+            interval: { lowerY: interval[0], upperY: interval[1] },
+            offsets: profiles,
+          }),
+        ),
       };
       const measured: ReturnType<typeof measureRecoverySupportCandidate> =
         measureRecoverySupportCandidate(
@@ -179,7 +200,8 @@ export function fitRecoveryImageSupportLoft(
             ...(measured.warnings?.map(recoveryGeometryFinding) ?? []),
           ];
       } else if (best === null || measured.value < best.residual)
-        best = { loft, spans, residual: measured.value, rankRatio: fit.rankRatio };
+        best =
+          { loft, spans, residual: measured.value, rankRatio: fit.rankRatio };
       callback = true;
       options.onProgress?.("support-profile-candidate", spans, policy.maxSpans);
       callback = false;
@@ -189,7 +211,9 @@ export function fitRecoveryImageSupportLoft(
       if (cancelled)
         return stop("cancelled", [recoveryFinding(operator, "cancelled", "Cancelled between support candidates")]);
       return interruptedRecovery(operator, {
-        success: false, value: null, errors: [...findings, ...sectionless],
+        success: false,
+        value: null,
+        errors: [...findings, ...sectionless],
       });
     }
     if (best.residual > policy.maximumResidualPx)
@@ -220,14 +244,6 @@ export function fitRecoveryImageSupportLoft(
         frame: observation.frame,
         loft: best.loft,
         dimensions: { widthScale: 1, depthScale: 1, heightScale: 1 },
-        coverage: {
-          lateralSurface: "inferred-finite-view-convex-support",
-          endCaps: "unobserved",
-          interior: "unobserved",
-          hiddenConcavities: "unobserved",
-          cameras: "supplied",
-          enclosure: "not-certified",
-        },
       },
       sources: observation.views.map(
         (
@@ -273,10 +289,12 @@ export function fitRecoveryImageSupportLoft(
       : cancellation.callback || callback
         ? "failed"
         : "refused";
-    return stop(type, [recoveryFinding(
-      operator,
-      type,
-      failure instanceof Error ? failure.message : String(failure),
-    )]);
+    return stop(type, [
+      recoveryFinding(
+        operator,
+        type,
+        failure instanceof Error ? failure.message : String(failure),
+      ),
+    ]);
   }
 }

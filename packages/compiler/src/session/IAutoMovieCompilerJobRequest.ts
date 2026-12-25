@@ -36,7 +36,9 @@ export interface IAutoMovieCompilerJobRequest {
    * Stored bytes that are refused are made again. A new result that is refused is an
    * error, and this text is its reason.
    */
-  readonly verify: (bytes: Uint8Array) => string | null | Promise<string | null>;
+  readonly verify: (
+    bytes: Uint8Array,
+  ) => string | null | Promise<string | null>;
 
   /** Make the result. Stop on abort. A failed run receives no automatic retry. */
   readonly run: (

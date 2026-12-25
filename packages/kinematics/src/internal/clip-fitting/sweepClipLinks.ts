@@ -1,10 +1,17 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { mirrorClipTurn } from "./mirrorClipTurn";
 
 /**
@@ -35,10 +42,10 @@ export function sweepClipLinks(
     let turn: IAutoMovieQuaternion = Q.normalize(rotation);
     let size: IAutoMovieVector3 = scale;
     if (link.parent >= 0) {
-      const above: IAutoMovieQuaternion = clipTurnAt(turns, 4 * link.parent);
-      const wide: IAutoMovieVector3 = clipPlaceAt(scales, 3 * link.parent);
+      const above: IAutoMovieQuaternion = quaternionAt(turns, 4 * link.parent);
+      const wide: IAutoMovieVector3 = vectorAt(scales, 3 * link.parent);
       place = V.add(
-        clipPlaceAt(places, 3 * link.parent),
+        vectorAt(places, 3 * link.parent),
         Q.rotateVector(above, { x: wide.x * place.x, y: wide.y * place.y, z: wide.z * place.z }),
       );
       turn = Q.normalize(Q.multiply(above, mirrorClipTurn(turn, mirrors[link.parent]!)));
@@ -47,7 +54,8 @@ export function sweepClipLinks(
     const [x, y, z]: readonly boolean[] = [size.x < 0, size.y < 0, size.z < 0];
     const isMirrored: boolean = (x !== y) !== z;
     // What is left of the signs beside a mirror along `+X` turns by half about the axis that keeps its own.
-    if (y || z) turn = Q.multiply(turn, { x: y && z ? 1 : 0, y: z && !y ? 1 : 0, z: y && !z ? 1 : 0, w: 0 });
+    if (y || z)
+      turn = Q.multiply(turn, { x: y && z ? 1 : 0, y: z && !y ? 1 : 0, z: y && !z ? 1 : 0, w: 0 });
     size = { x: isMirrored ? -Math.abs(size.x) : Math.abs(size.x), y: Math.abs(size.y), z: Math.abs(size.z) };
     mirrors[index] = isMirrored ? -1 : 1;
     places.set([place.x, place.y, place.z], 3 * index);

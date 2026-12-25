@@ -1,14 +1,21 @@
 import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**
- * The build of the fictional craft. Every figure is authored, and the density is
- * the nominal one of aluminium.
+ * The build of the fictional craft. Every figure is an estimate, and the
+ * density is that of aluminium.
  */
 export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
   skin: 0.08,
   nose: { length: 0.3, width: 0.6, sill: 0.48, windscreen: 0.36 },
   hatch: { swing: 90, grip: 0.18, gripHeight: 1.03, gripInset: 0.15 },
-  handrail: { length: 0.32, height: 1.63, standoff: 0.1, aft: 1.2, forward: 3.6 },
+  handrail: {
+    length: 0.32,
+    height: 1.63,
+    standoff: 0.1,
+    aft: 1.2,
+    forward: 3.6,
+  },
   grip: 0.016,
   seat: {
     width: 0.52,
@@ -30,10 +37,5 @@ export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
     slide: 0.06,
   },
   engine: { mouth: 0.3, throat: 0.12, length: 0.5, wall: 0.02, height: 1.2 },
-  density: 2700,
-  hullColor: "#aab6bb",
-  deckColor: "#64717a",
-  hatchColor: "#d18a47",
-  glassColor: "#284955",
-  railColor: "#dfb144",
+  density: MATERIAL_DENSITIES.aluminium,
 };

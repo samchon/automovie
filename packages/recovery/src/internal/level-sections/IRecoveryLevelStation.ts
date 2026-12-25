@@ -21,6 +21,15 @@ export interface IRecoveryLevelStation {
    */
   ended: { before: IRecoveryLevelContour[]; after: IRecoveryLevelContour[] };
 
+  /**
+   * The border of an open mesh as far as it lies in the plane, for a height with
+   * two cuts. Each line ends where other curves leave or join it.
+   */
+  borders: IRecoveryLevelContour[];
+
+  /** The numbers of the points where curves or border lines part. */
+  junctions: ReadonlySet<number>;
+
   /** How the two hang together, for a height with two cuts. */
   groups: IRecoveryLevelGroup[];
 }

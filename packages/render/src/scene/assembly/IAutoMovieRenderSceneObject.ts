@@ -10,8 +10,11 @@ export interface IAutoMovieRenderSceneObject {
   /** The built scene. */
   scene: THREE.Scene;
 
-  /** Perspective cameras in declared order; the first is the host's default. */
-  cameras: THREE.PerspectiveCamera[];
+  /**
+   * Cameras in declared order, each of the class that its projection needs; the
+   * first is the host's default.
+   */
+  cameras: THREE.Camera[];
 
   /**
    * Built lights keyed by their {@link IAutoMovieLight.id}, the index

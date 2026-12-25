@@ -4,67 +4,55 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { RITUAL_PROPS_BUILDS } from "./RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Affordance = AutoMovieArchetypeRitualProps.Affordance;
 type Dimension = AutoMovieArchetypeRitualProps.Dimension;
-type Station = readonly [up: number, out: number];
+type Station = AutoMovieArchetypeRitualProps.IRing;
 
-const CLOTH: string = "#6d2f4b";
-const PIPING: string = "#4a1f33";
-
-/** The flat face's radius as a share of the widest radius. */
-const FACE: number = 0.74;
-
-/** Heights and radii of the lower half's stations; the upper half mirrors it. */
-const PANEL: readonly Station[] = [
-  [0, FACE],
-  [0.05, 0.87],
-];
-const PIPE: readonly Station[] = [
-  [0.05, 0.89],
-  [0.07, 0.89],
-];
-const SIDE: readonly Station[] = [
-  [0.07, 0.88],
-  [0.17, 0.96],
-  [0.33, 1],
-  [0.67, 1],
-  [0.83, 0.96],
-  [0.93, 0.88],
-];
-
-/** A round zafu: two panels piped to a side that bulges between them. */
+/**
+ * A round zafu: one filled body of two panels and the side that bulges between them,
+ * and the piping drawn round each panel.
+ */
 export function createMeditationCushion(
   params: AutoMovieArchetypeRitualProps.IMeditationCushionParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, colors, build: made, squeeze, ...fixed } = params;
+  const build = { ...RITUAL_PROPS_BUILDS.meditationCushion, ...made };
+  const painted = { ...RITUAL_PROPS_COLORS, ...colors };
   const diameter = { dimension: "diameter" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
   /** The largest square seat whose corners lie on the round face. */
   const seat = { dimension: "seatSide" } as const;
-  const band = (
+  const edge: number = build.panel.at(-1)!.radius;
+  /** The cord sewn round the edge of a panel. */
+  const piping = (
     name: string,
     stations: readonly Station[],
-    color: string,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id: name,
     shape: {
       type: "tube",
-      stations: stations.map(([up, out]) => ({
-        y: scaled(up, height),
-        outer: scaled(0.5 * out, diameter),
+      stations: stations.map(({ at, radius }) => ({
+        y: scaled(at, height),
+        outer: scaled(0.5 * radius, diameter),
+        inner: scaled(0.5 * edge, diameter),
       })),
     },
-    color,
+    color: painted.piping,
+    drawn: true,
   });
   const mirrored = (stations: readonly Station[]): readonly Station[] =>
-    [...stations].reverse().map(([up, out]) => [1 - up, out]);
+    [...stations].reverse().map(({ at, radius }) => ({ at: 1 - at, radius }));
 
   return {
     type: "model",
@@ -77,36 +65,44 @@ export function createMeditationCushion(
       seed,
       fixed,
       laws: {
-        faceDiameter: scaled(FACE, diameter),
-        seatSide: {
-          type: "inscribed-side",
-          diameter: "faceDiameter",
-          ratio: 1,
-        },
+        faceDiameter: scaled(build.panel[0]!.radius, diameter),
+        seatSide: inscribedSquare("faceDiameter"),
       },
       choices: {
         kind: { value: "meditationCushion", options: RITUAL_PROPS_OPTIONS },
       },
     },
     parts: [
-      band("lowerPanel", PANEL, CLOTH),
-      band("lowerPiping", PIPE, PIPING),
-      band("side", SIDE, CLOTH),
-      band("upperPiping", mirrored(PIPE), PIPING),
-      band("upperPanel", mirrored(PANEL), CLOTH),
+      {
+        id: "body",
+        shape: {
+          type: "tube",
+          stations: [
+            ...build.panel,
+            ...build.side,
+            ...mirrored(build.panel),
+          ].map(({ at, radius }) => ({
+            y: scaled(at, height),
+            outer: scaled(0.5 * radius, diameter),
+          })),
+        },
+        color: painted.cloth,
+        ...(squeeze === undefined ? {} : { yields: squeeze }),
+      },
+      piping("lowerPiping", build.piping),
+      piping("upperPiping", mirrored(build.piping)),
     ],
     sites: touching([
-      {
-        id: "seatSurface",
-        kind: "seat",
+      sitting({
+        id: "seat",
         at: {
-          part: "upperPanel",
+          part: "body",
           align: { y: "max" },
           offset: { z: scaled(0.5, seat) },
         },
         width: seat,
         depth: seat,
-      },
+      }),
     ]),
     stands: true,
     physics: { mass, material: "fabric" },

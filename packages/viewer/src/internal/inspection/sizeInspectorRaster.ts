@@ -18,7 +18,7 @@ export function sizeInspectorRaster(
 ): void {
   if (now.raster?.asked === asked) return;
   const { css, pixelRatio } = now.drawing!;
-  for (let side: number = asked; ; --side) {
+  for (let side: number = asked;; --side) {
     const given: ReturnType<typeof fitDrawingBuffer> = fitDrawingBuffer(
       { ...css, pixelRatio: pixelRatio * side },
       now.compositor?.getContext() ?? null,

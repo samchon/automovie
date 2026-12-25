@@ -8,7 +8,9 @@ import type { IRounded } from "./IRounded";
  * @reference N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd edition,
  *   section 4.2, equation 4.4: |E| <= (n - 1) u sum |x_i| to first order.
  */
-export function roundedSum(terms: readonly { readonly factor: number; readonly term: IRounded }[]): number {
+export function roundedSum(
+  terms: readonly { readonly factor: number; readonly term: IRounded }[],
+): number {
   let error: number = 0;
   let size: number = 0;
   for (const { factor, term } of terms) {

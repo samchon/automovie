@@ -9,7 +9,8 @@ export const DUMBBELL_UNITS: Readonly<
     AutoMovieModelUnit
   >
 > = {
-  handle: "m", squat: "",
+  handle: "m",
+  squat: "",
   diameter: "m",
   mass: "kg",
 };

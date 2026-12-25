@@ -2,6 +2,7 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
+import { norm3 } from "./norm3";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
 
 /**
@@ -15,6 +16,10 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * parallel world planes `g / ||row_r(B⁻¹)||` apart, and the gap along any one
  * axis is a lower bound of the distance, so the largest of the six is proven.
  *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the box of a
+ * transformed box
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the axes of two
+ * oriented boxes
  * @returns The proven distance in metres, above `worldMargin`, or `null` when
  *   no face axis proves it.
  */
@@ -64,9 +69,4 @@ export function areRigidBoxesSeparated(
   measureInTargetFrame(localA, worldA, localB, worldB);
   measureInTargetFrame(localB, worldB, localA, worldA);
   return proven > worldMargin ? proven : null;
-}
-
-function norm3(x: number, y: number, z: number): number {
-  const sq: number = x * x + y * y + z * z;
-  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
 }

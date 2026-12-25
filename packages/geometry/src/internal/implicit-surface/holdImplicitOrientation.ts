@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Hold a region's push back where it would turn a face over.
  *
@@ -26,6 +28,8 @@
  * turns is scaled down with its surroundings like the neighbours above, and a
  * common step ends the rare case that is left.
  *
+ * @reference [libigl](https://github.com/libigl/libigl): the greatest step that turns
+ * no triangle over
  * @param rest Rest positions, whose distances a pose does not change.
  * @param positions Posed positions before the push.
  * @param triangles The region's triangles.
@@ -57,7 +61,8 @@ export function holdImplicitOrientation(
     const step: number = holdFaces();
     if (holds.length === 0) return;
     if (round < LAST_ROUNDS - 1) fade();
-    else for (let o: number = 3; o < shifts.length; ++o) shifts[o] = step * shifts[o]!;
+    else for (let o: number = 3; o < shifts.length; ++o)
+      shifts[o] = step * shifts[o]!;
   }
 
   /** Collect the neighbours that are pushed apart by too much of their distance. */
@@ -75,7 +80,7 @@ export function holdImplicitOrientation(
         const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]!) / 2;
         const reach: number = away(i, x, y, z);
         const most: number = 2 * slack * STRAIN * reach;
-        const apart: number = Math.hypot(
+        const apart: number = hypotBinary64(
           shifts[r]! - shifts[s]!,
           shifts[r + 1]! - shifts[s + 1]!,
           shifts[r + 2]! - shifts[s + 2]!,
@@ -107,7 +112,15 @@ export function holdImplicitOrientation(
       const wc: number = c === least ? 1 : least / c;
       for (let k: number = 0; k < 3; ++k) {
         const mean: number =
-          (wa * shifts[r + k]! + wb * shifts[s + k]! + wc * shifts[w + k]!) / (wa + wb + wc);
+          (wa * shifts[r +
+            k]! +
+            wb * shifts[s +
+            k]! +
+            wc * shifts[w +
+            k]!) /
+            (wa +
+            wb +
+            wc);
         if (r !== 0) shifts[r + k] = mean + held * (shifts[r + k]! - mean);
         if (s !== 0) shifts[s + k] = mean + held * (shifts[s + k]! - mean);
         if (w !== 0) shifts[w + k] = mean + held * (shifts[w + k]! - mean);
@@ -128,9 +141,27 @@ export function holdImplicitOrientation(
       const j: number = triangles[t + 1]!;
       const k: number = triangles[t + 2]!;
       const x: number = (rest[3 * i]! + rest[3 * j]! + rest[3 * k]!) / 3;
-      const y: number = (rest[3 * i + 1]! + rest[3 * j + 1]! + rest[3 * k + 1]!) / 3;
-      const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]! + rest[3 * k + 2]!) / 3;
-      holds.push(held, x, y, z, Math.max(away(i, x, y, z), away(j, x, y, z), away(k, x, y, z)));
+      const y: number = (rest[3 * i +
+        1]! +
+        rest[3 * j +
+        1]! +
+        rest[3 * k +
+        1]!) /
+        3;
+      const z: number = (rest[3 * i +
+        2]! +
+        rest[3 * j +
+        2]! +
+        rest[3 * k +
+        2]!) /
+        3;
+      holds.push(
+        held,
+        x,
+        y,
+        z,
+        Math.max(away(i, x, y, z), away(j, x, y, z), away(k, x, y, z)),
+      );
     }
     return step;
   }
@@ -187,15 +218,25 @@ export function holdImplicitOrientation(
       for (let h: number = 0; h < holds.length; h += 5) {
         const held: number = holds[h]!;
         if (held >= scale) continue;
-        const distance: number = away(v, holds[h + 1]!, holds[h + 2]!, holds[h + 3]!) - holds[h + 4]!;
-        scale = Math.min(scale, distance > 0 ? held + (FADE / longest) * distance : held);
+        const distance: number = away(v, holds[h + 1]!, holds[h + 2]!, holds[h + 3]!) -
+          holds[h +
+          4]!;
+        scale =
+          Math.min(scale, distance > 0 ? held + (FADE / longest) * distance : held);
       }
-      for (let k: number = 0; k < 3; ++k) shifts[o + k] = scale * shifts[o + k]!;
+      for (let k: number = 0; k < 3; ++k)
+        shifts[o +
+        k] = scale * shifts[o +
+        k]!;
     }
   }
 
   function away(v: number, x: number, y: number, z: number): number {
-    return Math.hypot(rest[3 * v]! - x, rest[3 * v + 1]! - y, rest[3 * v + 2]! - z);
+    return hypotBinary64(
+      rest[3 * v]! - x,
+      rest[3 * v + 1]! - y,
+      rest[3 * v + 2]! - z,
+    );
   }
 
   function squareAt(o: number): number {

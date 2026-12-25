@@ -1,22 +1,30 @@
+import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
+
 /**
  * A part that goes a stated way while its leader goes its whole travel, as a
  * revolver's cylinder turns one chamber while the hammer is cocked.
  *
- * The leader states its `travel`. The compiled model publishes the ratio.
+ * The leader states its `travel`. The compiled model publishes a `sum` of the two.
  */
 export interface IAutoMovieModelCouplingStroke {
-  /** Discriminator. */
-  type: "stroke";
+  /** The variant. */
+  readonly type: "stroke";
 
-  /** The id of the joint that leads. */
-  id: string;
+  /** Id among the couplings. */
+  readonly id: string;
+
+  /** The joint that leads. */
+  readonly leader: IAutoMovieRigCoordinate;
+
+  /** The joint that follows. */
+  readonly follower: IAutoMovieRigCoordinate;
 
   /**
-   * How far this joint goes meanwhile, in its kind's unit, negative against its
+   * How far the follower goes meanwhile, in its kind's unit, negative against its
    * own direction. Its own whole `travel` when absent.
    */
-  travel?: number;
+  readonly travel?: number;
 
-  /** Whether a state may name this joint instead of its leader. */
-  reversible?: boolean;
+  /** As `IAutoMovieRigCouplingTable.holds`. */
+  readonly holds?: true;
 }

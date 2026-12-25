@@ -1,34 +1,43 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
-
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+import { pocketMouths } from "../garment-pattern/pocketMouths";
+import { slantedBag } from "../garment-pattern/slantedBag";
 
 /**
- * The ends of a quarter's pocket mouth, by the lines of `CHARLIE_POCKETS`: for a
- * front `pocketTop`, and for a back `pocketOuter` and `pocketInner`.
+ * The mouth of a quarter's pocket, by the shares of `mouths`, and the corners of its bag.
+ * They read the points of `trouserPoints`. Whatever a mouth or its bag keeps clear of, it keeps
+ * the seam allowance from it, or `mouths.clear` where that is wider.
  *
- * The waistband is cut on here, so the front's mouth starts below it. It ends
- * in the side of the full seat, which the outline passes, where the source ends
- * it at a share of the outseam. While the waist is wide that place is
- * `pocketSide`, for the seat's own point is then only a handle.
+ * The waistband is cut on here, so the front's mouth starts below it at `pocketTop`. It ends
+ * in `pocketEnd` beside the side of the full seat, where the source ends it at a share of the
+ * outseam. It keeps clear of the side seam, so that the seam keeps its cloth.
+ * While the waist is wide the outline passes the seat at `pocketSide`, for the seat's own point
+ * is then only a handle. The bag reaches to `pocketBag`, or up to a dart that stands in the way.
+ * A dart that stands farther out still moves the beginning of the mouth, so that the bag keeps
+ * that much width between the two.
  *
- * They read the points of `trouserPoints`.
+ * The back's mouth lies between `pocketOuter` and `pocketInner`. The source ends its dart in the
+ * middle of the mouth. Here the mouth keeps clear below the tip, so that the dart is
+ * sewn on whole cloth.
  *
- * @todo The quarter stays whole at each mouth, and no bag hangs behind it. The compiler
- *   cuts no slit inside a piece; one opens between these ends, with a bag sewn to
- *   both of its lips.
+ * @param depth Length of the bag.
  */
 export function trouserPockets(
   params: Trousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
+  depth: number,
 ): readonly Construction[] {
+  const mouths: Trousers.IMouths = pocketMouths(params.mouths);
+  const clear: number = Math.max(params.allowance.seam, mouths.clear);
   const fit: string = face === "front" ? ".fit" : "";
   const inner: string = `waistIn${fit}`;
   const outer: string = `waistOut${fit}`;
+  const darted: boolean = params.darts.some(
+    ({ quarter }) =>
+      quarter === (`${face}${side === "left" ? "Left" : "Right"}` as const),
+  );
   // A direction from the way the waist runs toward the side.
   const turned = (degrees: number): Coordinate => ({
     at: degrees,
@@ -38,67 +47,77 @@ export function trouserPockets(
     at: 0,
     of: [{ measure: "distance", from: inner, to: outer, times }],
   });
-  if (face === "front")
+  const shift = (
+    id: string, from: string, degrees: Coordinate, length: Coordinate,
+  ): Construction => ({ type: "shift", id, from, degrees, length });
+  if (face === "front") {
+    const wide = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
+      figure: `${side}.front.wide`,
+      positive,
+    });
+    const { side: from, bag } = mouths.front;
+    // Where both points lie without a dart, and each kept so many clearances outside one.
+    const [start, reach] = darted
+      ? (["pocketStart", "pocketReach"] as const)
+      : (["pocketTop", "pocketBag"] as const);
+    const beside = (id: string, point: string, times: number): Construction => ({
+      type: "clamp",
+      id,
+      point,
+      axis: "x",
+      minimum: {
+        at: times * clear,
+        of: [{ measure: "x", from: { x: 0, y: 0 }, to: "dartMouthOut.fit", times: 1 }],
+      },
+    });
     return [
       {
         type: "toward",
         id: "pocketWaist",
         from: outer,
         to: inner,
-        fraction: CHARLIE_POCKETS.front.side,
+        fraction: from,
       },
-      {
-        type: "shift",
-        id: "pocketTop",
-        from: "pocketWaist",
-        degrees: turned(-90),
-        length: params.band,
-      },
+      shift(start, "pocketWaist", turned(-90), Math.max(params.band, mouths.clear)),
       {
         type: "cross",
         id: "pocketSide",
-        when: { figure: `${side}.front.wide`, positive: true },
+        when: wide(true),
         curve: { from: "kneeOut", bend: ["kneeOutHandle", "side.out"], to: outer },
         y: {
           at: 0,
           of: [{ measure: "y", from: { x: 0, y: 0 }, to: "side.out", times: 1 }],
         },
       },
+      { ...shift("pocketEnd", "pocketSide", 180, clear), when: wide(true) },
+      { ...shift("pocketEnd", "side.out", 180, clear), when: wide(false) },
+      shift(reach, start, turned(180), share((1 - from) * bag)),
+      ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
+      ...slantedBag("", depth, clear),
     ];
-  const { centre, below, width } = CHARLIE_POCKETS.back;
-  // `charlie/src/back.mjs` 65-68: the dart ends in the middle of the mouth.
-  const darted: boolean = params.darts.some(({ quarter }) => quarter === (side === "left" ? "backLeft" : "backRight"));
-  const middle: string = darted ? "dartTip" : "pocketCentre";
+  }
+  const { centre, below, width } = mouths.back;
   return [
-    ...(darted ? [] : [
-      {
-        type: "toward",
-        id: "pocketWaist",
-        from: inner,
-        to: outer,
-        fraction: centre,
-      },
-      {
-        type: "shift",
-        id: "pocketCentre",
-        from: "pocketWaist",
-        degrees: turned(-90),
-        length: share(below),
-      },
-    ] satisfies readonly Construction[]),
-    {
-      type: "shift",
-      id: "pocketOuter",
-      from: middle,
-      degrees: turned(0),
-      length: share(width / 2),
-    },
-    {
-      type: "shift",
-      id: "pocketInner",
-      from: middle,
-      degrees: turned(180),
-      length: share(width / 2),
-    },
+    ...(darted
+      ? // The dart ends at the middle of the mouth.
+        [shift("pocketCentre", "dartTip", turned(-90), clear)]
+      : [
+          {
+            type: "toward" as const,
+            id: "pocketWaist",
+            from: inner,
+            to: outer,
+            fraction: centre,
+          },
+          shift("pocketCentre", "pocketWaist", turned(-90), share(below)),
+        ]),
+    shift("pocketOuter", "pocketCentre", turned(0), share(width / 2)),
+    shift("pocketInner", "pocketCentre", turned(180), share(width / 2)),
+    ...["pocketOuter", "pocketInner"].map((corner) =>
+      shift(`${corner}Low`, corner, turned(-90), depth),
+    ),
   ];
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

@@ -8,11 +8,15 @@ export interface IHumanMicroRelief {
     /** Edge of the image on the skin, metres. */
     readonly edge: number;
 
-    /** Draw the RGB bytes in row order, green along rising rows. */
-    draw(): Uint8Array;
+    /**
+     * Draw the RGB bytes in row order, green along rising rows.
+     *
+     * @param depth Depth of a full furrow, metres.
+     */
+    draw(depth: number): Uint8Array;
   };
 
-  /** Height at a rest point, metres, given the unit normal there. */
+  /** Height at a rest point in depths of a full furrow, given the unit normal there. */
   height(point: readonly number[], normal: readonly number[]): number;
 
   /** Share of the light that its hollows take there, less the mean of the skin. */

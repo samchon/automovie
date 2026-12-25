@@ -20,17 +20,26 @@ import type {
  *
  * @param coupled Whether a coupling names the joint.
  */
-export function jointMotion(axes: readonly IAutoMovieModelProducts.IAxis[], coupled: boolean = false): IAutoMovieRigJointMotion {
-  const open: readonly IAutoMovieModelProducts.IAxis[] = coupled && axes.length === 1 ? axes : axes.filter(
-    (axis) => axis.range === null || axis.range[0] !== 0 || axis.range[1] !== 0,
-  );
+export function jointMotion(
+  axes: readonly IAutoMovieModelProducts.IAxis[],
+  coupled: boolean = false,
+): IAutoMovieRigJointMotion {
+  const open: readonly IAutoMovieModelProducts.IAxis[] = coupled && axes.length === 1
+    ? axes
+    : axes.filter(
+        (axis) => axis.range === null || axis.range[0] !== 0 || axis.range[1] !== 0,
+      );
   if (open.length === 3) {
     const [side, middle, twist] = open as [
       IAutoMovieModelProducts.IAxis,
       IAutoMovieModelProducts.IAxis,
       IAutoMovieModelProducts.IAxis,
     ];
-    if (middle.range === null || middle.range[0] <= -85 || middle.range[1] >= 85) {
+    if (
+      middle.range === null ||
+      middle.range[0] <= -85 ||
+      middle.range[1] >= 85
+    ) {
       const across: number = AutoMovieGeometryVector3.dot(
         middle.direction,
         AutoMovieGeometryVector3.cross(twist.direction, side.direction),
@@ -42,7 +51,9 @@ export function jointMotion(axes: readonly IAutoMovieModelProducts.IAxis[], coup
         side: side.direction,
         x: { range: rangeOf(side), rest: 0 },
         y: {
-          range: range === null || across >= 0 ? range : { least: 0 - range.most, most: 0 - range.least },
+          range: range === null || across >= 0
+            ? range
+            : { least: 0 - range.most, most: 0 - range.least },
           rest: 0,
         },
         twist: { range: rangeOf(twist), rest: 0 },
@@ -62,9 +73,16 @@ export function jointMotion(axes: readonly IAutoMovieModelProducts.IAxis[], coup
     ),
   };
 
-  function rangeOf(axis: IAutoMovieModelProducts.IAxis): IAutoMovieRigRange | null {
+  function rangeOf(
+    axis: IAutoMovieModelProducts.IAxis,
+  ): IAutoMovieRigRange | null {
     // A supplied rig writes a joint without bounds as an infinite range.
-    if (axis.range === null || (axis.range[0] === -Infinity && axis.range[1] === Infinity)) return null;
+    if (
+      axis.range === null ||
+      (axis.range[0] === -Infinity &&
+      axis.range[1] === Infinity)
+    )
+      return null;
     return { least: axis.range[0], most: axis.range[1] };
   }
 }

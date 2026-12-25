@@ -24,6 +24,13 @@ describe("AutoMovieGeometryTimedOccupancy.join", (): void => {
     };
   }
 
+  /** The answer to items without a fault. */
+  function join(items: readonly IAutoMovieTimedOccupancy.IItem[]): IAutoMovieTimedOccupancy.IResult {
+    const result = AutoMovieGeometryTimedOccupancy.join(items);
+    assert.ok(result.success);
+    return result.value;
+  }
+
   /**
    * Every pair, tested one by one, as the ground truth the sweep must equal; the
    * same check Scalable-CCD's `tests/test_broad_phase.cpp` makes against its
@@ -60,7 +67,7 @@ describe("AutoMovieGeometryTimedOccupancy.join", (): void => {
       item("c", 4, 8, 5, 6),
       item("d", 6, 9, 1, 2),
     ];
-    const result: IAutoMovieTimedOccupancy.IResult = AutoMovieGeometryTimedOccupancy.join(items);
+    const result: IAutoMovieTimedOccupancy.IResult = join(items);
     assert.deepEqual(result.pairs, [{ a: "b", b: "d", start: 6, end: 6 }]);
     // Sorted by start: a, b, c, d. "a" ends before "b" starts, so it stops at
     // once; "b" reaches "c" and "d"; "c" reaches "d". Three of six pairs are
@@ -77,11 +84,11 @@ describe("AutoMovieGeometryTimedOccupancy.join", (): void => {
       item("camera", 2, 2, 0, 3),
       item("chair", 5, 10, 0, 1),
     ];
-    const forward: IAutoMovieTimedOccupancy.IResult = AutoMovieGeometryTimedOccupancy.join(items);
+    const forward: IAutoMovieTimedOccupancy.IResult = join(items);
     assert.deepEqual(forward.pairs, brute(items));
-    assert.deepEqual(AutoMovieGeometryTimedOccupancy.join([...items].reverse()), forward);
+    assert.deepEqual(join([...items].reverse()), forward);
     assert.deepEqual(
-      AutoMovieGeometryTimedOccupancy.join([items[3]!, items[0]!, items[4]!, items[2]!, items[1]!]),
+      join([items[3]!, items[0]!, items[4]!, items[2]!, items[1]!]),
       forward,
     );
   });
@@ -108,17 +115,25 @@ describe("AutoMovieGeometryTimedOccupancy.join", (): void => {
           );
         },
       );
-      const result: IAutoMovieTimedOccupancy.IResult = AutoMovieGeometryTimedOccupancy.join(items);
+      const result: IAutoMovieTimedOccupancy.IResult = join(items);
       assert.deepEqual(result.pairs, brute(items), `room ${room}`);
       assert.equal(result.counts.tested + result.counts.skipped, (40 * 39) / 2);
       assert.ok(result.counts.tested >= result.pairs.length);
     }
   });
 
-  test("throws on a repeated id, an inverted interval or an inverted box", (): void => {
-    assert.throws(() => AutoMovieGeometryTimedOccupancy.join([item("a", 0, 1, 0, 1), item("a", 2, 3, 0, 1)]), /repeats/);
-    assert.throws(() => AutoMovieGeometryTimedOccupancy.join([item("a", 2, 1, 0, 1)]), /start <= end/);
-    assert.throws(() => AutoMovieGeometryTimedOccupancy.join([item("a", 0, 1, 2, 1)]), /min\.x <= max\.x/);
-    assert.deepEqual(AutoMovieGeometryTimedOccupancy.join([]), { pairs: [], counts: { tested: 0, skipped: 0 } });
+  test("tells and leaves out a repeated id, an inverted interval or an inverted box", (): void => {
+    const cases: readonly (readonly [IAutoMovieTimedOccupancy.IItem, string])[] = [
+      [item("a", 0, 1, 0, 1), "$input[2].id"],
+      [item("c", 2, 1, 0, 1), "$input[2].end"],
+      [item("c", 0, 1, 2, 1), "$input[2].bounds.max.x"],
+    ];
+    for (const [fault, path] of cases) {
+      const result = AutoMovieGeometryTimedOccupancy.join([item("a", 0, 1, 0, 1), item("b", 0, 1, 0, 1), fault]);
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map((error) => error.path), [path]);
+      assert.deepEqual(result.value, { pairs: [{ a: "a", b: "b", start: 0, end: 1 }], counts: { tested: 1, skipped: 0 } });
+    }
+    assert.deepEqual(join([]), { pairs: [], counts: { tested: 0, skipped: 0 } });
   });
 });

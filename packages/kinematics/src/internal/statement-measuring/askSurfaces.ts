@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
@@ -8,17 +11,6 @@ import { pairSurfaces } from "../surface-touch/pairSurfaces";
 import type { AskedDirection } from "./AskedDirection";
 import type { ISurfacesAsk } from "./ISurfacesAsk";
 import { tellMeasured } from "./tellMeasured";
-
-/** Metres from its frame below which a point is the frame's own origin. */
-const SAME: number = 1e-12;
-
-/** What two surfaces that meet are asked. */
-interface IAskedSurfaces {
-  readonly surfaces: ISurfacesAsk;
-
-  /** The six directions, without those that nothing can read. */
-  readonly directions: readonly AskedDirection[];
-}
 
 /**
  * Find the surfaces of a relation that the asked directions read.
@@ -42,12 +34,22 @@ export function askSurfaces(
   rolled: readonly AutoMovieKinematicsStatementMeasuring.IRolled[] | null,
   findings: StagedFinding[],
 ): IAskedSurfaces {
-  const without = (...axes: readonly number[]): readonly AskedDirection[] => directions.map((one: AskedDirection, axis: number) => (axes.includes(axis) ? null : one));
+  const without = (...axes: readonly number[]): readonly AskedDirection[] => directions.map(
+    (one: AskedDirection, axis: number) => (axes.includes(axis) ? null : one),
+  );
   const [x, y, z] = directions;
   const slips: boolean = x !== null || z !== null;
-  const plain: ISurfacesAsk = { from: slips ? from : -1, height: null, rolls: null };
+  const plain: ISurfacesAsk = {
+    from: slips ? from : -1,
+    height: null,
+    rolls: null,
+  };
   if (!slips && y === null) return { surfaces: plain, directions };
-  const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(staging, frames[0]!, frames[1]!);
+  const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(
+    staging,
+    frames[0]!,
+    frames[1]!,
+  );
   if (pair.type === "none") {
     findings.push(tellMeasured(
       statement, "unsupported", "Two sites with surfaces",
@@ -62,27 +64,59 @@ export function askSurfaces(
       "Both surfaces of the relation are grounds, which never move, so nothing can bring them together or hold them.",
       "Name the surface of a body that moves on one side.",
     ));
-    return { surfaces: { from: -1, height: null, rolls: null }, directions: without(0, 1, 2) };
+    return {
+      surfaces: { from: -1, height: null, rolls: null },
+      directions: without(0, 1, 2),
+    };
   }
   const over: ISurfacesAsk.IHeight = pair.type === "flat"
     ? { plane: "a", over: pair.over, touch: null }
     : { plane: pair.first ? "b" : "a", over: pair.over, touch: pair.touch };
   const height: ISurfacesAsk.IHeight | null = y === null ? null : over;
-  const round: boolean = pair.type === "round" && !(pair.touch === null && !pair.first && isPoint(pair.over));
+  const round: boolean = pair.type === "round" &&
+    !(pair.touch === null &&
+    !pair.first &&
+    isPoint(pair.over));
   if (!slips || !round) return { surfaces: { ...plain, height }, directions };
-  const reference: AutoMovieKinematicsStatementMeasuring.IRolled | undefined = rolled?.find((one) => one.statement === statement);
+  const reference: AutoMovieKinematicsStatementMeasuring.IRolled | undefined = rolled?.find(
+    (one) => one.statement === statement,
+  );
   if (rolled !== null && reference === undefined) {
     findings.push(tellMeasured(
       statement, "missing", "Where the round surface is after it has rolled",
       "How far a round surface has slipped is a sum over the time since both began to touch, and no place of it at a known slip is given, so the pose does not hold its slip.",
       "Follow the movement since the begin of the relation, and hand the place at this second on.",
     ));
-    return { surfaces: { from: -1, height, rolls: null }, directions: without(0, 2) };
+    return {
+      surfaces: { from: -1, height, rolls: null },
+      directions: without(0, 2),
+    };
   }
-  return { surfaces: { from: -1, height, rolls: { ...over, reference: reference ?? null } }, directions };
+  return {
+    surfaces: {
+      from: -1,
+      height,
+      rolls: { ...over, reference: reference ?? null },
+    },
+    directions,
+  };
+}
+
+/** Metres from its frame below which a point is the frame's own origin. */
+const SAME: number = 1e-12;
+
+/** What two surfaces that meet are asked. */
+interface IAskedSurfaces {
+  readonly surfaces: ISurfacesAsk;
+
+  /** The six directions, without those that nothing can read. */
+  readonly directions: readonly AskedDirection[];
 }
 
 /** Whether a surface is one point at the origin of its frame. */
 function isPoint({ points, radius, disc }: ISurfacePoints): boolean {
-  return points.length === 1 && radius === 0 && disc === null && AutoMovieGeometryVector3.length(points[0]!) <= SAME;
+  return points.length === 1 &&
+    radius === 0 &&
+    disc === null &&
+    AutoMovieGeometryVector3.length(points[0]!) <= SAME;
 }

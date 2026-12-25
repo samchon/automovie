@@ -12,11 +12,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-
-type Dimension = AutoMovieArchetypeProductionGear.Dimension;
-
-/** Share of a stick's height that a stripe leaves bare above and below it. */
-const BARE: number = 0.06;
+import { PRODUCTION_COLORS } from "./PRODUCTION_COLORS";
 
 /**
  * A slate standing on its lower edge under two striped sticks, the upper one
@@ -25,17 +21,18 @@ const BARE: number = 0.06;
 export function declareClapperboard(
   params: AutoMovieArchetypeProductionGear.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-  { sticks }: AutoMovieArchetypeProductionGear.IBuild,
+  { sticks, edge }: AutoMovieArchetypeProductionGear.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
+  const painted = { ...PRODUCTION_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
   const stickHeight = quantity<Dimension>("stickHeight");
   const lowerTop = sum(height, stickHeight);
-  const bevel = scaled(0.1, thickness);
+  const bevel = scaled(edge.slate, thickness);
   const stick = { x: width, y: stickHeight, z: thickness };
   /** Middle of each pale stripe, as a share of the stick from its middle. */
   const stripes: readonly number[] = Array.from(
@@ -51,10 +48,10 @@ export function declareClapperboard(
           (right / 2) * sticks.stripe + lean * up * sticks.lean,
           width,
         ),
-        y: scaled<Dimension>(up * (0.5 - BARE), stickHeight),
+        y: scaled<Dimension>(up * (0.5 - sticks.bare), stickHeight),
       })),
-      scaled(1.05, thickness),
-      "#e9e9ec",
+      scaled(sticks.proud, thickness),
+      painted.stripe,
     );
   return {
     type: "model",
@@ -68,17 +65,17 @@ export function declareClapperboard(
         "slate",
         { x: width, y: height, z: thickness },
         bevel,
-        "#17171a",
+        painted.board,
       ),
-      bevelledBlock("lowerStick", stick, bevel, "#17171a"),
-      bevelledBlock("clapStick", stick, bevel, "#17171a"),
+      bevelledBlock("lowerStick", stick, bevel, painted.board),
+      bevelledBlock("clapStick", stick, bevel, painted.board),
       ...stripes.map((_, index) => stripe(`lowerStripe${index}`, 1)),
       ...stripes.map((_, index) => stripe(`clapStripe${index}`, -1)),
       roundPart(
         "hingeBolt",
         scaled(sticks.bolt / 2, stickHeight),
-        scaled(1.3, thickness),
-        "#b9bcc2",
+        scaled(sticks.boltLength, thickness),
+        painted.bolt,
       ),
     ],
     connections: [
@@ -122,33 +119,31 @@ export function declareClapperboard(
     sites: touching([
       {
         id: "slateGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "slate",
           align: { x: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: thickness,
-        length: scaled(0.5, height),
+        length: height,
       },
       {
         id: "stickGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "clapStick",
           align: { y: "max" },
-          offset: { x: scaled(0.35, width) },
+          offset: { x: scaled(sticks.grip.at, width) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         rides: "hinge",
-        grip: "precision",
         aperture: thickness,
-        length: scaled(0.25, width),
+        length: scaled(sticks.grip.length, width),
       },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeProductionGear.Dimension;

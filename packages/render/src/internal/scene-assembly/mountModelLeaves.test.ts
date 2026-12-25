@@ -33,12 +33,12 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
     assert.equal(readVertexDeformations(leafA).length, 1);
     assert.equal(own.getAttribute("position"), shared.getAttribute("position"));
     assert.equal(own.index, shared.index);
-    assert.notEqual(own.getAttribute("automovieLeafBase"), undefined);
+    assert.notEqual(own.getAttribute("automovieBendBase"), undefined);
     assert.ok(own.boundingBox!.max.y > rest.max.y);
 
     assert.equal(leafB.geometry, shared);
     assert.equal(readVertexDeformations(leafB).length, 0);
-    assert.equal(shared.getAttribute("automovieLeafBase"), undefined);
+    assert.equal(shared.getAttribute("automovieBendBase"), undefined);
     assert.ok(shared.boundingBox!.equals(rest));
     assert.equal(readVertexDeformations(a.model.parts.get("stem")!).length, 0);
 
@@ -51,7 +51,7 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
     assert.deepEqual(held, []);
     assert.equal(leafA.geometry, shared);
     assert.equal(readVertexDeformations(leafA).length, 0);
-    assert.equal(shared.getAttribute("automovieLeafBase"), undefined);
+    assert.equal(shared.getAttribute("automovieBendBase"), undefined);
     a.dispose();
     b.dispose();
     prepared.dispose();
@@ -173,7 +173,6 @@ function shrub(
         transform: null,
       },
     ],
-    skeleton: null,
     body: null,
     materials: [],
     ...(stems === undefined ? {} : { stems }),

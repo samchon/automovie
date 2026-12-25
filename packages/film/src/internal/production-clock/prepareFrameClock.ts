@@ -9,6 +9,12 @@ import { scaleClockRatio } from "./scaleClockRatio";
 // tests/test_opentime.py:108–121. GStreamer 46ac40e2df22
 // subprojects/gst-plugins-base/gst-libs/gst/video/video-info.c:1580–1603
 // scales each boundary from its index, never from the previous rounded time.
+/**
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * the times of a rational rate
+ * @reference [GStreamer](https://github.com/GStreamer/gstreamer): each boundary scaled
+ * from its index, its principle alone
+ */
 export function prepareFrameClock(
   input: IAutoMovieProductionFrameRate,
 ): IPreparedFrameClock | null {

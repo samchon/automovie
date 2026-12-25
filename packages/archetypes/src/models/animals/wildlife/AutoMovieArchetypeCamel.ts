@@ -1,4 +1,11 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CAMEL_COHORTS_MEASURES } from "../../../internal/quadruped-anatomy/CAMEL_COHORTS_MEASURES";
+import { CAMEL_COLORS } from "../../../internal/quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_CONSTRUCTION } from "../../../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import { CAMEL_HUMPS } from "../../../internal/quadruped-anatomy/CAMEL_HUMPS";
 import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/CamelCohortsName";
@@ -26,7 +33,7 @@ export namespace AutoMovieArchetypeCamel {
   }
 
   /**
-   * Explicit pooled gallery reference and authored complete mass; neither class
+   * Pooled reference and authored complete mass; neither class
    * nor overall source supplied weight.
    */
   export const REFERENCE: Readonly<Required<Pick<IParams, "mass" | "cohort">>> =
@@ -40,7 +47,7 @@ export namespace AutoMovieArchetypeCamel {
    * required.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 
@@ -55,7 +62,16 @@ export namespace AutoMovieArchetypeCamel {
      * and none leaves the back bare. Their parts are `hump`, `hump2` and so on.
      */
     humps?: readonly IHump[];
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the `coat` and the `tail`. */
+  export type Colored = keyof typeof CAMEL_COLORS;
+
+  /** The authored colors of a camel whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CAMEL_COLORS;
 
   /** The dromedary's one stock hump. */
   export const HUMPS: readonly IHump[] = CAMEL_HUMPS;
@@ -77,11 +93,11 @@ export namespace AutoMovieArchetypeCamel {
      */
     rise?: number;
 
-    /** Its colour; the stock hump's when absent. */
+    /** Its own color; the coat's when absent. */
     color?: string;
   }
 
-  /** Authored humps of a camel, as shares of its height and trunk. */
+  /** Estimated humps of a camel, as shares of its height and trunk. */
   export const CONSTRUCTION: Readonly<IConstruction> = CAMEL_CONSTRUCTION;
 
   /** The hump's size and place, the shape of `CONSTRUCTION`. */
@@ -95,4 +111,9 @@ export namespace AutoMovieArchetypeCamel {
      */
     humpBehind: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    cohort: kindsOf<CamelCohortsName>(CAMEL_COHORTS_MEASURES),
+  } as const;
 }

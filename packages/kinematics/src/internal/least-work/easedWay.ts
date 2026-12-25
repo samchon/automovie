@@ -1,4 +1,8 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieStagedCurve, IAutoMovieStagingPaceEased } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingPaceEased,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -28,13 +32,17 @@ export function easedWay(
   findings: StagedFinding[],
 ): IPacedWay | null {
   const first: IBaseKey = keys[0]!;
-  const knots: ICurveKnot[] = [{ second: first.second, value: first.value, rate: first.rate ?? from }];
+  const knots: ICurveKnot[] = [
+    { second: first.second, value: first.value, rate: first.rate ?? from },
+  ];
   let last: number | null = null;
   for (let index: number = 1; index < keys.length; ++index) {
     const key: IBaseKey = keys[index]!;
     const { second, value, rate }: ICurveKnot = knots.at(-1)!;
     const seconds: number = key.second - second;
-    const left: number[] = value.map((begin: number, c: number): number => key.value[c]! - begin - (rate[c]! * seconds) / 2);
+    const left: number[] = value.map(
+      (begin: number, c: number): number => key.value[c]! - begin - (rate[c]! * seconds) / 2,
+    );
     const step: AutoMovieKinematicsEasedStep.IStep | null = takeStaged(AutoMovieKinematicsEasedStep.shape({
       peak,
       meets:
@@ -45,22 +53,38 @@ export function easedWay(
     if (step === null) return null;
 
     const at = (time: number): ICurveKnot => {
-      const [done, speed]: readonly [number, number] = stepAt(step, time * step.share);
+      const [done, speed]: readonly [number, number] = stepAt(
+        step,
+        time * step.share,
+      );
       const [run, slows]: readonly [number, number] = fadeRate(time);
       return {
         second: second + time * seconds,
-        value: value.map((begin: number, c: number): number => begin + rate[c]! * seconds * run + (left[c]! * done) / step.done),
-        rate: rate.map((begin: number, c: number): number => begin * slows + (left[c]! * speed * step.share) / (step.done * seconds)),
+        value: value.map(
+          (begin: number, c: number): number => begin + rate[c]! * seconds * run + (left[c]! * done) / step.done,
+        ),
+        rate: rate.map(
+          (begin: number, c: number): number => begin * slows + (left[c]! * speed * step.share) / (step.done * seconds),
+        ),
       };
     };
     const end: number = index === keys.length - 1 ? 1 / step.share : 1;
     const bends: number[] = [0.5, 1, step.bends[0] / step.share, step.bends[1] / step.share]
       .filter((time: number): boolean => time < end)
       .sort((a: number, b: number): number => a - b);
-    for (const [place, time] of bends.entries()) if (time !== bends[place - 1]) knots.push(at(time));
+    for (const [place, time] of bends.entries())
+      if (time !== bends[place -
+      1])
+      knots.push(at(time));
     const met: ICurveKnot = at(end);
-    knots.push(end > 1 ? met : { second: key.second, value: key.value, rate: met.rate });
+    knots.push(
+      end > 1 ? met : { second: key.second, value: key.value, rate: met.rate },
+    );
     last = seconds * end;
   }
-  return { way: knots.length > 1 ? knotCurve(kind, knots) : null, end: knots.at(-1)!, last };
+  return {
+    way: knots.length > 1 ? knotCurve(kind, knots) : null,
+    end: knots.at(-1)!,
+    last,
+  };
 }

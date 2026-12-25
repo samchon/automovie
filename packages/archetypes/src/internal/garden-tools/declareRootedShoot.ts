@@ -10,10 +10,6 @@ import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoM
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeGardenTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
 /**
  * A young plant in its root ball: the soil the roots hold, one stem and whorls
  * of pointed leaves, each evenly round the stem.
@@ -121,7 +117,6 @@ export function declareRootedShoot(
     ),
     stem: {
       id: "stem",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "stem",
@@ -130,10 +125,13 @@ export function declareRootedShoot(
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "precision",
       aperture: stemDiameter,
       length: scaled(form.hold, stemHeight),
     },
     leaves: form.whorls.map((_, whorl) => name(whorl)),
   };
 }
+type Dimension = AutoMovieArchetypeGardenTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

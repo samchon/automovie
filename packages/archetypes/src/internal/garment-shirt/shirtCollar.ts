@@ -6,16 +6,17 @@ import type {
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { solidAt } from "../garment-pattern/solidAt";
+import { SIMON_COLLAR } from "./SIMON_COLLAR";
+import { neckReach } from "./neckReach";
 import { shirtLeaf } from "./shirtLeaf";
 import { shirtStand } from "./shirtStand";
 
 const SIDES = ["left", "right"] as const;
-
-/** Two cloths with an interlining between them, as the source's cut list states for the stand. */
-const PLIES: number = 3;
 
 /**
  * A standing band with one button and a leaf on top of it, each cut in one piece
@@ -25,36 +26,39 @@ const PLIES: number = 3;
  * the centre front, and the leaf along the band. The leaf starts turned down over the
  * band. It reads the figure `shoulderRise` of the shirt. It shows its inner side, so its sites are stated there.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/collarstand.mjs`
- *   136-139: two cloths, both interlined.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): two cloths, both
+ *   interlined
  */
 export function shirtCollar(
   params: Pick<
     Shirt.IParams,
-    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments"
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies" | "button"
   >,
   collar: Shirt.ICollar,
   /** How far both ends of the band lap past the centre front. */
   lap: number = 0,
 ): IGarmentPart {
   const { standHeight, leafWidth, spacing } = collar;
+  const shape: Shirt.ILeaf = { ...SIMON_COLLAR, ...collar.leaf };
+  const plies: number = params.plies?.collar ?? PLIES;
   const allowance: number = params.allowance.neck;
   // The turned leaf's edge starts as high above the neck's side points as the band
   // is wide, clear of the shoulders.
   const placement = (above: number) => ({
-    translation: { x: 0, y: { at: leafWidth + above, plus: { shoulderRise: 1 } }, z: GARMENT_STAND.collar.back },
+    translation: {
+      x: 0,
+      y: { at: leafWidth + above, plus: { shoulderRise: 1 } },
+      z: GARMENT_STAND.collar.back,
+    },
     around: "neck" as const,
   });
   const fine = spacing === undefined ? {} : { spacing };
   const end = (side: "left" | "right"): IAutoMovieGarmentDeclaration.IPoint => ({
-    x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } }, y: standHeight / 2,
+    x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } },
+    y: standHeight / 2,
   });
   return {
-    // No neckline is longer than the way down the torso and out to the shoulder.
-    figures: SIDES.map((side) => ({
-      id: `${side}.neckReach`,
-      value: { type: "sum" as const, values: [params.torso, (params[side] ?? params.left).shoulder] },
-    })),
+    figures: neckReach(params),
     unknowns: SIDES.flatMap((side) => ["neckline", "leaf"].map((name) => ({
       id: `${side}.${name}`, from: params.halfNeck, below: `${side}.neckReach`,
     }))),
@@ -75,9 +79,9 @@ export function shirtCollar(
       },
     ]),
     pieces: [
-      { ...shirtStand({ height: standHeight, lap, allowance, segments: params.segments }), ...fine, plies: PLIES,
+      { ...shirtStand({ height: standHeight, lap, allowance, segments: params.segments }), ...fine, plies,
         placement: { ...placement(0), turn: { y: 180 } } },
-      { ...shirtLeaf({ width: leafWidth, allowance, segments: params.segments }), ...fine, plies: PLIES,
+      { ...shirtLeaf({ shape, width: leafWidth, allowance, segments: params.segments }), ...fine, plies,
         placement: { ...placement(standHeight), turn: { x: 180, y: 180 }, layer: 1 } },
     ],
     seams: [
@@ -106,11 +110,14 @@ export function shirtCollar(
       ),
       { type: "ledge", id: "topButton", at: { type: "run", piece: "stand", run: "left" } },
     ],
+    // On the centre front, where the closure joins both ends.
+    solids: [solidAt("topButton", params.button ?? GARMENT_FASTENERS.shirtButton, { y: -lap })],
     limits: [
       ...garmentLimits("collar", { standHeight, leafWidth }, ["standHeight", "leafWidth"], {
         above: 0,
         reason: "a collar stands up and turns down",
       }),
+      ...garmentLimits("collar.leaf", shape, ["angle", "flare", "bend", "handle", "hinge", "roll"], { reason: "a share is a finite number" }),
       ...(spacing === undefined ? [] : [
         { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
       ]),
@@ -118,12 +125,20 @@ export function shirtCollar(
   };
 }
 
+/** Two cloths with an interlining between them, as the source's cut list states for the stand. */
+const PLIES: number = 3;
+
 /** Half of the band against the neckline, the left one from its end to the centre back and the right one back. */
-function sewNeckline(side: "left" | "right", lapped: boolean): IAutoMovieGarmentSeam {
+function sewNeckline(
+  side: "left" | "right",
+  lapped: boolean,
+): IAutoMovieGarmentSeam {
   const band: string[] = [...(lapped ? [`lap.${side}`] : []), `bottom.${side}`];
   const neck: [string, string][] = [
     ...(lapped ? [["placket", "lap"] as [string, string]] : []),
-    ["placket", "neck"], ["front", "neck"], ["back", "neck"],
+    ["placket", "neck"],
+    ["front", "neck"],
+    ["back", "neck"],
   ];
   if (side === "right") {
     band.reverse();
@@ -132,6 +147,11 @@ function sewNeckline(side: "left" | "right", lapped: boolean): IAutoMovieGarment
   return {
     id: `${side}.neckline`,
     a: band.map((edge) => ({ panel: "stand", edge, from: 0, to: 1 })),
-    b: neck.map(([name, edge]) => ({ panel: `${side}.${name}`, edge, from: 1, to: 0 })),
+    b: neck.map(([name, edge]) => ({
+      panel: `${side}.${name}`,
+      edge,
+      from: 1,
+      to: 0,
+    })),
   };
 }

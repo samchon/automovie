@@ -33,5 +33,9 @@ export function planDrawCall(
               time.seconds,
           ),
     scale: scaleCaptureLabels(plan.subject, plan.layout),
+    // Only labels are placed by the page, so only they need the letters there.
+    ...(plan.subject.labelFont === undefined || cell.request.label.length === 0
+      ? {}
+      : { labelFont: plan.subject.labelFont }),
   };
 }

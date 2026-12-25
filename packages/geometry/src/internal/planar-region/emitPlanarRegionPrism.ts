@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshTarget,
-  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

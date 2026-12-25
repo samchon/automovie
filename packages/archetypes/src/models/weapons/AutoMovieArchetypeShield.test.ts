@@ -1,10 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
@@ -12,12 +11,6 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/weapons/AutoMovieArchetypeShield.test.ts",
-  line: 1,
-  column: 1,
-};
-
 const KINDS: readonly AutoMovieArchetypeShield.Kind[] = [
   "buckler",
   "round",
@@ -30,7 +23,7 @@ test("sets a centre grip against the board's back and a strapped one a hand's ro
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeShield.create(
-          { location: LOCATION, ...BLADE_PROP_INPUTS.shield[kind] },
+          { ...BLADE_PROP_INPUTS.shield[kind] },
           1,
         ),
       ),
@@ -54,7 +47,7 @@ test("slings the shield from behind its backmost grip or strap", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeShield.create(
-          { location: LOCATION, ...BLADE_PROP_INPUTS.shield[kind] },
+          { ...BLADE_PROP_INPUTS.shield[kind] },
           4,
         ),
       ),
@@ -78,7 +71,7 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeShield.create(
-          { location: LOCATION, kind: "buckler" },
+          { kind: "buckler" },
           seed,
         ),
       ),

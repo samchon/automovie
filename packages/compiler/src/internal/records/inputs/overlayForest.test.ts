@@ -4,7 +4,8 @@ import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
-import { program } from "../../test/program";
+import { sequence } from "../../test/sequence";
+import { stillBall } from "../../test/stillFilm";
 import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
@@ -16,17 +17,17 @@ import { stage } from "./stage";
 
 function supplied(id: string): IAutoMovieSuppliedModel {
   return {
-    type: "supplied-model", id, location: { file: "rig.ts", line: 2, column: 1 },
+    type: "supplied-model", id,
     source: { type: "rig", entity: {
-      profile: null, rig: { id, bones: [] }, bodies: [], sites: [], slots: [], effectors: [],
+      root: { id: "root", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      joints: [], bodies: [], sites: [],
     } },
   };
 }
 
 function scene(id: string, act: string): IAutoMovieScene {
   return {
-    type: "scene", id, name: null, location: program("s").location,
-    performance: { type: "performance", id: act, performers: [], location: program("p").location },
+    type: "scene", id, name: null, environment: null, staging: stillBall(act),
   };
 }
 
@@ -51,7 +52,7 @@ function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]
 
 test("a root that is new, equal in name, of another kind or with children is laid over without a visit to the others", (): void => {
   const staged: ReturnType<typeof stage> =
-    stage(emptyForest(DECLARATION_KINDS, 1), [box(1), supplied("other-rig"), scene("stage", "act-a"), program("unrelated", "keep")], 2);
+    stage(emptyForest(DECLARATION_KINDS, 1), [box(1), supplied("other-rig"), scene("stage", "act-a"), sequence("unrelated", "keep")], 2);
   assert.ok(staged.success);
   const base: IForest = staged.value;
   const unrelated: IRoot = [...base.roots.values()].find(({ node }) => node.id === "unrelated")!;
@@ -73,5 +74,5 @@ test("a root that is new, equal in name, of another kind or with children is lai
   expectEquivalent(base, [supplied("box")]);
   expectEquivalent(base, [supplied("box"), supplied("z-rig")]);
   // The last one of a name stays.
-  expectEquivalent(base, [box(2), box(5), program("extra-p")]);
+  expectEquivalent(base, [box(2), box(5), sequence("extra-p")]);
 });

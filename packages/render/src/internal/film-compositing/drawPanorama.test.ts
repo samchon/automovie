@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { test } from "vitest";
+
+import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { drawPanorama } from "./drawPanorama";
+
+test("draws six views and copies each over the picture that was the target", (): void => {
+  const picture: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(628, 314);
+  let target: THREE.WebGLRenderTarget | null = picture;
+  const copies: boolean[] = [];
+  const renderer = {
+    autoClear: true,
+    getCurrentViewport: (into: THREE.Vector4): THREE.Vector4 => into.set(0, 0, 628, 314),
+    getRenderTarget: (): THREE.WebGLRenderTarget | null => target,
+    setRenderTarget: (next: THREE.WebGLRenderTarget | null): void => {
+      target = next;
+    },
+    render: (): void => {
+      assert.equal(target, picture);
+      copies.push(renderer.autoClear);
+    },
+  };
+  const seen: Set<THREE.Camera> = new Set();
+  drawPanorama(renderer, new PanoramaCamera(), true, (view, width, height): void => {
+    assert.notEqual(target, picture);
+    assert.equal(renderer.autoClear, true);
+    assert.deepEqual([width, height], [200, 200]);
+    seen.add(view);
+  });
+  assert.equal(seen.size, 6);
+  // No copy clears those before it.
+  assert.deepEqual(copies, new Array(6).fill(false));
+  assert.equal(target, picture);
+  assert.equal(renderer.autoClear, true);
+
+  assert.throws((): void =>
+    drawPanorama(renderer, new PanoramaCamera(), true, (): never => {
+      throw new Error("lost");
+    }), /lost/u);
+  assert.equal(target, picture);
+  assert.equal(renderer.autoClear, true);
+});

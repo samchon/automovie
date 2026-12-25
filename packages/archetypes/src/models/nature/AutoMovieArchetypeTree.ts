@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelShapeGrowth,
+  IAutoMovieModelShapePattern,
 } from "@automovie/interface";
 
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
@@ -14,7 +14,7 @@ import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
 import { TREE_UNITS } from "../../internal/vegetation-geometry/TREE_UNITS";
 import { createTreeArchetype } from "../../internal/vegetation-geometry/createTreeArchetype";
 
-/** Constructs the tree archetype from its recipe. */
+/** A standing tree with a crown of drawn leaves, on request with branches to climb. */
 export namespace AutoMovieArchetypeTree {
   /**
    * A standing tree: a mature white oak, an old-growth Douglas-fir, or a tree of
@@ -175,12 +175,12 @@ export namespace AutoMovieArchetypeTree {
 
   /**
    * The drawn limbs of the crown, as the engine's growth takes them. Lengths and
-   * the first radius are in the levels' own unit; the crown's depth and the
+   * the first radius are in the limbs' own unit; the crown's depth and the
    * trunk's diameter give them their metres.
    */
   export interface IWood extends Pick<
-    IAutoMovieModelShapeGrowth,
-    "seed" | "habit" | "levels" | "pull"
+    IAutoMovieModelShapePattern.IRound,
+    "seed" | "limbs" | "first" | "radius" | "rounds" | "pull"
   > {
     /** The crown's width as a share of its depth; as it grew when absent. */
     width?: number;
@@ -216,11 +216,14 @@ export namespace AutoMovieArchetypeTree {
     vary: number;
   }
 
+  /** What has a color of its own. */
+  export type Colored = "bark" | "leaf";
+
   /** How a tree is drawn, `#rrggbb` for its colors. */
   export interface IForm {
     readonly wood: Readonly<IWood>;
     readonly leaf: Readonly<ILeaf>;
-    readonly colors: Readonly<Record<"bark" | "leaf", string>>;
+    readonly colors: Readonly<Record<Colored, string>>;
   }
 
   /** How each kind is drawn. */
@@ -231,7 +234,7 @@ export namespace AutoMovieArchetypeTree {
    * where the source is published.
    */
   export type IParams = Partial<Record<TreeDimension, number>> & {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     readonly kind: Kind;
     readonly id?: string;
 
@@ -244,6 +247,9 @@ export namespace AutoMovieArchetypeTree {
      * out.
      */
     readonly species?: ISpecies;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What differs from the kind's entry in {@link FORMS}. */
     readonly form?: {
@@ -273,4 +279,7 @@ export namespace AutoMovieArchetypeTree {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>
   > = TREE_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

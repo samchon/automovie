@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
+import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
 import type { IMp4File } from "./mp4/IMp4File";
 import type { IMp4Movie } from "./mp4/IMp4Movie";
 import type { IMp4Presentation } from "./mp4/IMp4Presentation";
@@ -15,7 +15,8 @@ import { toSafeMp4Number } from "./mp4/toSafeMp4Number";
 
 /**
  * Reads how much sound of an audio track an MP4 file presents, from the
- * container's own sample table and edit list.
+ * container's own sample table and edit list, and the track's name and
+ * language.
  *
  * An AAC decoder returns whole 1024-sample frames, so the final decoded frame
  * can run past the soundtrack. The container records where presentation ends:
@@ -33,7 +34,7 @@ import { toSafeMp4Number } from "./mp4/toSafeMp4Number";
 export async function readDeliveryAudioTrack(
   path: string,
   streamIndex: number,
-): Promise<IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null>> {
+): Promise<IAutoMovieResult<IDeliveryAudioTrack, IAutoMovieDeliveryDecodeError, null>> {
   try {
     const file: IMp4File = await readMp4File(path);
     if (file.movie === undefined)
@@ -64,7 +65,15 @@ export async function readDeliveryAudioTrack(
     );
     if (duration === 0)
       return unreadable(streamIndex, "The audio track presents no sound");
-    return { success: true, value: { timescale: track.timescale, duration } };
+    return {
+      success: true,
+      value: {
+        timescale: track.timescale,
+        duration,
+        ...(track.name === undefined ? {} : { role: track.name }),
+        ...(track.language === "und" ? {} : { language: track.language }),
+      },
+    };
   } catch (error) {
     return unreadable(
       streamIndex,
@@ -78,7 +87,7 @@ export async function readDeliveryAudioTrack(
 function unreadable(
   streamIndex: number,
   reason: string,
-): IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> {
+): IAutoMovieResult<IDeliveryAudioTrack, IAutoMovieDeliveryDecodeError, null> {
   return {
     success: false,
     value: null,

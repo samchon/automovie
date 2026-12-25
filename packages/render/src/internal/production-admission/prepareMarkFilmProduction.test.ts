@@ -1,51 +1,36 @@
+import type { IAutoMovieMark } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { PerspectiveCamera, Scene } from "three";
 import { describe, test } from "vitest";
-import type { IAutoMovieMark, IAutoMoviePhysicalFrame } from "@automovie/interface";
 
-import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { prepareMarkFilmProduction } from "./prepareMarkFilmProduction";
 
-type IPerformance = NonNullable<IAutoMovieRenderFilmProduction["performance"]>;
-
-/** A point mark at film second `t`. */
-function mark(t: number): IAutoMovieMark {
-  return { path: `custom/${t}`, kind: "custom", label: "", color: 0xffffff, shape: { type: "points", points: [t, 0, 0] }, flagged: false, anchor: null };
+function mark(kind: string, x: number): IAutoMovieMark {
+  return { path: `${kind}/${x}`, kind, label: "", color: 0xffffff, shape: { type: "points", points: [x, 0, 0] }, flagged: false, anchor: null };
 }
 
-/** A performance with no bodies, receipts or supports, whose frame must not be read. */
-const IDLE: IPerformance = {
-  bodies: [],
-  frame: (): IAutoMoviePhysicalFrame => {
-    throw new Error("The physical frame is read only for a skeleton mark");
-  },
-  contacts: [],
-  supports: { wrenches: [], interval: 0.1 },
-  metresPerNewton: 0.001,
-};
-
-const NOTHING = (): boolean => false;
-
 describe("prepareMarkFilmProduction", (): void => {
-  test("draws only the production's own marks without a performance, as a fresh list per second", (): void => {
-    const read = prepareMarkFilmProduction({ marks: (t: number): readonly IAutoMovieMark[] => [mark(t)] })(NOTHING);
-    assert.deepEqual(read(2), [mark(2)]);
+  test("draws the film's own marks of any kind as a fresh list per second", (): void => {
+    const stage = { scene: new Scene(), camera: new PerspectiveCamera() };
+    const read = prepareMarkFilmProduction({ ...stage, marks: (t: number): readonly IAutoMovieMark[] => [mark("custom", t)] })(() => false);
+    assert.deepEqual(read(2), [mark("custom", 2)]);
     assert.notEqual(read(2), read(2));
-    assert.deepEqual(prepareMarkFilmProduction({})(NOTHING)(1), []);
+    assert.deepEqual(prepareMarkFilmProduction(stage)(() => false)(1), []);
   });
 
-  test("leaves the physical marks out when no physical kind is asked, never reading the frame", (): void => {
-    const read = prepareMarkFilmProduction({ marks: (t: number): readonly IAutoMovieMark[] => [mark(t)], performance: IDLE })(NOTHING);
-    assert.deepEqual(read(0.5), [mark(0.5)]);
-  });
-
-  test("adds nothing for asked contacts and supports when the performance holds none", (): void => {
-    const asked = (kind: string): boolean => ["contact", "support/allocated", "support/shortfall"].includes(kind);
-    const read = prepareMarkFilmProduction({ performance: IDLE })(asked);
-    assert.deepEqual([read(0), read(1)], [[], []]);
-    // Live readers are read again at each sample, with the same empty result.
-    const live = prepareMarkFilmProduction({
-      performance: { ...IDLE, contacts: () => [], supports: () => ({ wrenches: [], interval: 0.1 }) },
-    })(asked);
-    assert.deepEqual(live(0), []);
+  test("binds the asked kinds of the staged bodies once and reads them in the scene and camera of the film", (): void => {
+    const stage = { scene: new Scene(), camera: new PerspectiveCamera() };
+    const asked: boolean[] = [];
+    const read = prepareMarkFilmProduction({ ...stage, marks: (t) => [mark("custom", t)] }, {
+      marks: (asks) => {
+        asked.push(asks("joint"));
+        return (scene, camera) => {
+          assert.deepEqual([scene === stage.scene, camera === stage.camera], [true, true]);
+          return [mark("joint", 7)];
+        };
+      },
+    })((kind) => kind === "joint");
+    assert.deepEqual([read(1), read(2)], [[mark("custom", 1), mark("joint", 7)], [mark("custom", 2), mark("joint", 7)]]);
+    assert.deepEqual(asked, [true]);
   });
 });

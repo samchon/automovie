@@ -1,9 +1,6 @@
 import type { ITimingProfile } from "./ITimingProfile";
 import type { ITimingRow } from "./ITimingRow";
 
-/** Share of a bound from which it counts as the one that decides. */
-const REACHED = 0.999;
-
 /**
  * Step through all cells with the greatest or the least squared rate that the bounds
  * and the way behind them allow.
@@ -21,7 +18,10 @@ export function sweepForward(
   fast: boolean,
 ): ITimingProfile {
   const squares: number[] = [begin];
-  const reached: ITimingProfile["reached"][number][] = rows.map((bounds: readonly ITimingRow[], cell: number) => {
+  const reached: ITimingProfile["reached"][number][] = rows.map((
+    bounds: readonly ITimingRow[],
+    cell: number,
+  ) => {
     const square: number = squares[cell];
     let low: number = least[cell + 1];
     let high: number = most[cell + 1];
@@ -33,8 +33,14 @@ export function sweepForward(
     squares.push(next);
     let top: ITimingRow = bounds[0];
     for (const row of bounds)
-      if (row.left * square + row.right * next > top.left * square + top.right * next) top = row;
+      if (
+        row.left * square + row.right * next > top.left * square + top.right * next
+      )
+        top = row;
     return top.left * square + top.right * next >= REACHED ? { track: top.track, by: top.by } : null;
   });
   return { places, squares, reached };
 }
+
+/** Share of a bound from which it counts as the one that decides. */
+const REACHED = 0.999;

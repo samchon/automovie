@@ -1,6 +1,5 @@
-
-import type { Basis } from "./Basis";
 import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
+import type { Basis } from "./Basis";
 
 /** Finish the point from its basis with the operations `evaluate` uses. */
 export function restorePoint<T>(

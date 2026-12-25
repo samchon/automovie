@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { MOST_PIECES } from "./MOST_PIECES";
@@ -21,7 +24,10 @@ export function composeWay(
   tolerance: number,
 ): { readonly curve: IAutoMovieStagedCurve; readonly error: number } | number {
   const { width } = way;
-  const components: readonly number[] = Array.from({ length: width }, (_, c) => c);
+  const components: readonly number[] = Array.from(
+    { length: width },
+    (_, c) => c,
+  );
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const times: number[] = [];
   const coefficients: number[] = [];
@@ -29,38 +35,70 @@ export function composeWay(
   let end: number = begin;
   for (const { pace, piece, from, to } of listWaySpans(way, progress)) {
     const [start, base] = [progress.times[pace]!, way.times[piece]!];
-    const at = (second: number): number => cubicValue(progress.coefficients, 4 * pace, second - start) - base;
+    const at = (second: number): number => cubicValue(progress.coefficients, 4 * pace, second - start) -
+      base;
     const cubic = (c: number): number => 4 * (width * piece + c);
-    const size = (read: (c: number) => number): number => Math.sqrt(components.reduce((sum, c) => sum + read(c) ** 2, 0));
+    const size = (read: (c: number) => number): number => Math.sqrt(
+      components.reduce((sum, c) => sum + read(c) ** 2, 0),
+    );
     const parts = (first: number, last: number): number => {
       const [low, high] = [at(first), at(last)];
-      const speed = cubicRange(progress.coefficients, 4 * pace, first - start, last - start, 1);
-      const turning: number = Math.max(...[first, last].map((second) => Math.abs(cubicAcceleration(progress.coefficients, 4 * pace, second - start))));
-      const span: number = Math.max(Math.abs(speed.least), Math.abs(speed.greatest));
-      const bend: number = Math.max(...[low, high].map((s) => size((c) => cubicAcceleration(way.coefficients, cubic(c), s))));
+      const speed = cubicRange(
+        progress.coefficients,
+        4 * pace,
+        first - start,
+        last - start,
+        1,
+      );
+      const turning: number = Math.max(
+        ...[first, last].map((second) => Math.abs(cubicAcceleration(progress.coefficients, 4 * pace, second - start))),
+      );
+      const span: number = Math.max(
+        Math.abs(speed.least),
+        Math.abs(speed.greatest),
+      );
+      const bend: number = Math.max(
+        ...[low, high].map((s) => size((c) => cubicAcceleration(way.coefficients, cubic(c), s))),
+      );
       const bound: number = boundComposition(
         last - first,
         [bend, size((c) => 6 * way.coefficients[cubic(c) + 3]!)],
         [span, turning, Math.abs(6 * progress.coefficients[4 * pace + 3]!)],
       );
       // An attitude is brought to unit length, which makes the error of a short one greater.
-      const length: number = way.kind !== "attitude" ? 1 : leastLength(
-        components.map((c) => cubicValue(way.coefficients, cubic(c), low)),
-        components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
-        ((high - low) ** 2 / 8) * bend,
-      );
-      const count: number = length <= 0 ? Infinity : Math.max(1, Math.ceil(AutoMovieGeometryMath.pow(bound / length / tolerance, 0.25)));
-      if (count <= MOST_PIECES) error = Math.max(error, bound / length / AutoMovieGeometryMath.pow(count, 4));
+      const length: number = way.kind !== "attitude"
+        ? 1
+        : leastLength(
+            components.map((c) => cubicValue(way.coefficients, cubic(c), low)),
+            components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
+            ((high - low) ** 2 / 8) * bend,
+          );
+      const count: number = length <= 0
+        ? Infinity
+        : Math.max(
+            1,
+            Math.ceil(
+              AutoMovieGeometryMath.pow(bound / length / tolerance, 0.25),
+            ),
+          );
+      if (count <= MOST_PIECES)
+        error =
+          Math.max(error, bound / length / AutoMovieGeometryMath.pow(count, 4));
       return count;
     };
     const count: number = parts(from, to);
     if (count + times.length > MOST_PIECES) return count + times.length;
     for (let part: number = 0; part < count; ++part) {
-      const [first, last] = [from + ((to - from) * part) / count, part === count - 1 ? to : from + ((to - from) * (part + 1)) / count];
+      const [first, last] = [
+        from + ((to - from) * part) / count,
+        part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
+      ];
       // A part that is shorter than a step of the clock is none.
       if (begin + last <= begin + first) continue;
       const [low, high] = [at(first), at(last)];
-      const [slow, fast] = [first, last].map((second) => cubicRate(progress.coefficients, 4 * pace, second - start));
+      const [slow, fast] = [first, last].map((second) =>
+        cubicRate(progress.coefficients, 4 * pace, second - start),
+      );
       times.push(begin + first);
       end = begin + last;
       const out: Float64Array = new Float64Array(4 * width);
@@ -75,7 +113,12 @@ export function composeWay(
   }
   times.push(end);
   return {
-    curve: { kind: way.kind, width, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) },
+    curve: {
+      kind: way.kind,
+      width,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    },
     error,
   };
 }

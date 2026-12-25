@@ -14,7 +14,7 @@ export function averageParameterSweepPoints(
     total: number = 0;
   for (let k: number = 0; k < xs.length; k++) {
     if (weights[k]! <= 0)
-      throw new Error("parameter sweep average input overflows");
+      throw new Error("parameter sweep average needs positive weights");
     maximumX = Math.max(maximumX, Math.abs(xs[k]!));
     maximumY = Math.max(maximumY, Math.abs(ys[k]!));
     total += weights[k]!;

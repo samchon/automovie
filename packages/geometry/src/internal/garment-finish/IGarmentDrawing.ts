@@ -13,5 +13,7 @@ export interface IGarmentDrawing {
    * @returns `flat`: the points on the flat faces of the solved cloth. `bent`: the points on
    *   its curve.
    */
-  readonly place: (positions: ArrayLike<number>) => { flat: Float64Array; bent: Float64Array };
+  readonly place: (
+    positions: ArrayLike<number>,
+  ) => { flat: Float64Array; bent: Float64Array };
 }

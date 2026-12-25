@@ -28,6 +28,9 @@ export interface IHandToolOptions {
      * @minimum 2
      */
     tines?: number;
+
+    /** A gap between two tines, in widths of one; 1 when absent. */
+    tineGap?: number;
   };
   spoon: object;
   ladle: object;

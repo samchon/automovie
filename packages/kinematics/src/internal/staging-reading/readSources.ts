@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
@@ -10,13 +14,14 @@ import { addSetEnds } from "./addSetEnds";
 import { coordinateUnknowns } from "./coordinateUnknowns";
 import { openSource } from "./openSource";
 import { solidLinks } from "./solidLinks";
+import { trailsFrame } from "./trailsFrame";
 
 /**
  * Tell what a statement compares, and which of it may move for the statement.
  *
  * Between two frames nobody goes to the other unless the author says who leads. A goal and
  * a path of a frame go to their target, which does not come along. An addition on a frame moves
- * that frame, and not the one in whose axes it does so.
+ * that frame, and not the one in whose axes it does so. A frame with a delay goes to nothing.
  *
  * @param roots The numbering, by `numberUnknowns`.
  */
@@ -28,8 +33,14 @@ export function readSources(
 ): IStatementSources {
   const { statement, frames, sets, bodies } = resolved;
   const sources: IStatementSources = {
-    compared: [], named: [], moved: null, lets: "none",
-    statements: new Set<number>(), loose: new Set<number>(), masses: new Set<number>(), carried: new Set<number>(),
+    compared: [],
+    named: [],
+    moved: null,
+    lets: "none",
+    statements: new Set<number>(),
+    loose: new Set<number>(),
+    masses: new Set<number>(),
+    carried: new Set<number>(),
   };
   switch (statement.type) {
     case "relation": {
@@ -37,12 +48,37 @@ export function readSources(
       addFrameEnds(staging, sources, source, frames[0]!);
       addFrameEnds(staging, sources, source, frames[1]!);
       sources.lets = "all";
-      if (statement.lead === 0 || statement.lead === 1) goes([frames[statement.lead]!]);
+      const free: readonly IAutoMovieResolvedFrame[] = frames
+        .slice(0, 2)
+        .filter((frame) => trailsFrame(frame) === false);
+      if (free.length === 1) goes(free);
+      else if (statement.lead === 0 || statement.lead === 1)
+        goes([frames[statement.lead]!]);
+      break;
+    }
+    case "coupling": {
+      // A direction is read between the frames of its relation, and the coordinates by themselves.
+      const source: IReadSource = openSource(sources.compared);
+      for (const atom of atoms) {
+        if (atom.path[0] !== "tie") continue;
+        addNamed(source, atom);
+        if (atom.type !== "statement") continue;
+        sources.statements.add(atom.statement);
+        const { statement: named, frames: ends } = staging.statements[atom.statement]!;
+        if (named.type !== "relation") continue;
+        const between: IReadSource = openSource(sources.compared);
+        for (const frame of ends.slice(0, 2))
+          addFrameEnds(staging, sources, between, frame);
+      }
+      sources.lets = "all";
       break;
     }
     case "goal":
       sources.lets = "all";
-      if (statement.aim.type === "measure") addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "aim"));
+      if (statement.aim.type === "measure")
+        addMeasures(staging, roots, sources, atoms.filter((
+        { path },
+      ): boolean => path[0] === "aim"));
       else {
         const source: IReadSource = openSource(sources.compared);
         addFrameEnds(staging, sources, source, frames[0]!, true);
@@ -60,9 +96,13 @@ export function readSources(
       addFrameEnds(staging, sources, source, frames[0]!);
       addFrameEnds(staging, sources, source, frames[1]!, true);
       // The bodies of a route are those on whose surface it lies, seen along the vertical.
-      if (statement.course.type === "route" && statement.course.onto !== undefined) {
+      if (
+        statement.course.type === "route" &&
+        statement.course.onto !== undefined
+      ) {
         source.world = true;
-        for (const body of bodies) addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
+        for (const body of bodies)
+          addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
       }
       goes([frames[0]!]);
       break;
@@ -82,7 +122,12 @@ export function readSources(
     }
     case "lock":
       addCoordinates(openSource(sources.compared), "coordinates");
-      addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "while"));
+      addMeasures(
+        staging,
+        roots,
+        sources,
+        atoms.filter(({ path }): boolean => path[0] === "while"),
+      );
       break;
     case "condition":
       addMeasures(staging, roots, sources, atoms);
@@ -90,24 +135,42 @@ export function readSources(
     case "addition":
       statement.on.forEach((_, target: number): void => {
         const source: IReadSource = openSource(sources.compared);
-        for (const atom of atoms) if (atom.path[0] === "on" && atom.path[1] === target) addNamed(source, atom);
+        for (const atom of atoms)
+          if (
+          atom.path[0] === "on" && atom.path[1] === target
+        )
+          addNamed(source, atom);
       });
       addCoordinates(openSource(sources.compared), "law");
-      addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "follows"));
+      addMeasures(
+        staging,
+        roots,
+        sources,
+        atoms.filter(({ path }): boolean => path[0] === "follows"),
+      );
       // A coordinate takes its addition as it is, so nothing has to give way for it.
-      goes(atoms.flatMap((atom) => (atom.type === "frame" && atom.path[0] === "on" && atom.path[2] === "frame" ? [atom.frame] : [])));
+      goes(
+        atoms.flatMap(
+          (atom) => (atom.type === "frame" && atom.path[0] === "on" && atom.path[2] === "frame"
+            ? [atom.frame]
+            : []),
+        ),
+      );
       break;
     case "influence":
-      for (const atom of atoms) if (atom.type === "frame") addNamed(openSource(sources.named), atom);
+      for (const atom of atoms)
+        if (atom.type === "frame") addNamed(openSource(sources.named), atom);
       break;
     case "meeting":
       if (statement.law.type !== "clear") break;
-      for (const set of sets) addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
+      for (const set of sets)
+        addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
       sources.lets = "all";
       break;
     case "cut":
     case "instant":
     case "manner":
+    case "release":
     case "replace":
     case "shape":
       break;
@@ -118,16 +181,27 @@ export function readSources(
   function goes(going: readonly IAutoMovieResolvedFrame[]): void {
     const moved: IReadSource = { ends: [], unknowns: [], world: false };
     for (const frame of going) addFrameEnds(staging, sources, moved, frame);
-    sources.moved = moved;
+    // What is a target here belongs to a frame with a delay.
+    sources.moved = {
+      ...moved,
+      ends: moved.ends.filter(({ target }) => target === false),
+    };
     sources.lets = "moved";
   }
 
   function addCoordinates(source: IReadSource, field: string): void {
-    for (const atom of atoms) if (atom.path[0] === field && atom.type === "coordinate") addNamed(source, atom);
+    for (const atom of atoms)
+      if (
+      atom.path[0] === field &&
+      atom.type === "coordinate"
+    )
+      addNamed(source, atom);
   }
 
   function addNamed(source: IReadSource, atom: ResolvedAtom): void {
-    if (atom.type === "coordinate") source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));
-    if (atom.type === "frame") addFrameEnds(staging, sources, source, atom.frame);
+    if (atom.type === "coordinate")
+      source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));
+    if (atom.type === "frame")
+      addFrameEnds(staging, sources, source, atom.frame);
   }
 }

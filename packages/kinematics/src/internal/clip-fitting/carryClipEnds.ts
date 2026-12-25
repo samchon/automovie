@@ -1,15 +1,23 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
 import type { IClipWay } from "./IClipWay";
 import { clipFinding } from "./clipFinding";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipLink } from "./findClipLink";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { findRigEnd } from "./findRigEnd";
@@ -53,33 +61,80 @@ export function carryClipEnds(
     const { length, first } = measureSourceChain(links, compared, base, spot);
     const ratio: number = measureRigChain(rig, rested, number) / length;
     if (!(ratio > 0 && ratio < Infinity)) {
-      findings.push(clipFinding("error", {
-        kind: "range", segments: ["map", "ends"], value: end, expected: "Two chains with a length above 0",
-        reason: `The chain of ${end} has no length in the ${ratio > 0 ? "recording" : "rig"}, so the end gets no way of its own.`, fix: "Name the carrier at which the chain begins, and a tip away from it.",
-      }));
+      findings.push(
+        clipFinding("error", {
+          kind: "range",
+          segments: ["map", "ends"],
+          value: end,
+          expected: "Two chains with a length above 0",
+          reason: `The chain of ${end} has no length in the ${ratio > 0 ? "recording" : "rig"}, so the end gets no way of its own.`,
+          fix: "Name the carrier at which the chain begins, and a tip away from it.",
+        }),
+      );
       return [];
     }
-    const frame: IAutoMovieRigidTransform = { position: clipPlaceAt(rested, 7 * from), rotation: clipTurnAt(rested, 7 * from + 3) };
-    const begin: IAutoMovieVector3 = Rigid.prepareLocalPoint(frame)(clipPlaceAt(rested, 7 * (listRigChain(rig, number)[0] ?? from)));
-    const axes: IAutoMovieQuaternion = Q.multiply(Q.inverse(frame.rotation), Q.multiply(map.place.turn, clipTurnAt(compared.turns, 4 * base)));
+    const frame: IAutoMovieRigidTransform = {
+      position: vectorAt(rested, 7 * from),
+      rotation: quaternionAt(rested, 7 * from + 3),
+    };
+    const begin: IAutoMovieVector3 = Rigid.prepareLocalPoint(frame)(
+      vectorAt(rested, 7 * (listRigChain(rig, number)[0] ?? from)),
+    );
+    const axes: IAutoMovieQuaternion = Q.multiply(
+      Q.inverse(frame.rotation),
+      Q.multiply(map.place.turn, quaternionAt(compared.turns, 4 * base)),
+    );
     const rows: readonly Float64Array[] = frames.map((sample) => {
-      const arm: IAutoMovieVector3 = V.subtract(placeClipSpot(sample, spot).position, clipPlaceAt(sample.places, 3 * first));
-      const { x, y, z } = V.addScaled(begin, Q.rotateVector(Q.multiply(axes, Q.inverse(clipTurnAt(sample.turns, 4 * base))), arm), ratio);
+      const arm: IAutoMovieVector3 = V.subtract(
+        placeClipSpot(sample, spot).position,
+        vectorAt(sample.places, 3 * first),
+      );
+      const { x, y, z } = V.addScaled(
+        begin,
+        Q.rotateVector(
+          Q.multiply(axes, Q.inverse(quaternionAt(sample.turns, 4 * base))),
+          arm,
+        ),
+        ratio,
+      );
       return Float64Array.of(x, y, z);
     });
     const rates: readonly Float64Array[] = frames.map((_, index) =>
-      measureClipRate((at) => rows[at]!, 3, findClipNeighbours(frames, index, clip.loop === "repeat")));
+      measureClipRate(
+        (at) => rows[at]!,
+        3,
+        findClipNeighbours(frames, index, clip.loop === "repeat"),
+      ),
+    );
     const kept: readonly number[] = reduceClipKeys(firm, (one, other, at) => {
       const start: number = frames[one]!.time;
-      const place: Float64Array = joinClipNumbers(rows[one]!, rates[one]!, rows[other]!, rates[other]!, frames[other]!.time - start, frames[at]!.time - start);
-      return V.distance(clipPlaceAt(place, 0), clipPlaceAt(rows[at]!, 0)) / tolerance.distance;
+      const place: Float64Array = joinClipNumbers(
+        rows[one]!,
+        rates[one]!,
+        rows[other]!,
+        rates[other]!,
+        frames[other]!.time - start,
+        frames[at]!.time - start,
+      );
+      return V.distance(vectorAt(place, 0), vectorAt(rows[at]!, 0)) / tolerance.distance;
     });
-    return [{
-      end, from: rig.links[from]!.id,
-      frame: rig.sites[site]!.loose < 0
-        ? { type: "body", body, frame: rig.sites[site]!.id }
-        : { type: "offset", from: { type: "body", body, frame: rig.links[link]!.id }, by: transform },
-      keys: kept.map((index) => ({ time: frames[index]!.time, place: clipPlaceAt(rows[index]!, 0), velocity: clipPlaceAt(rates[index]!, 0) })),
-    }];
+    return [
+      {
+        end,
+        from: rig.links[from]!.id,
+        frame: rig.sites[site]!.loose < 0
+          ? { type: "body", body, frame: rig.sites[site]!.id }
+          : {
+              type: "offset",
+              from: { type: "body", body, frame: rig.links[link]!.id },
+              by: transform,
+            },
+        keys: kept.map((index) => ({
+          time: frames[index]!.time,
+          place: vectorAt(rows[index]!, 0),
+          velocity: vectorAt(rates[index]!, 0),
+        })),
+      },
+    ];
   });
 }

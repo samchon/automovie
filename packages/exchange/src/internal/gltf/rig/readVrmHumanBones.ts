@@ -1,5 +1,4 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { ImportFault } from "../../fault/ImportFault";
@@ -44,7 +43,7 @@ export function readVrmHumanBones(
             throw new ImportFault(place, "VRM defines no such bone.");
           const { node }: Record<string, unknown> = object(value, place);
           integerIndex(node, nodeCount, `${place}.node`, true);
-          return [{ bone: bone as AutoMovieHumanoidBone, node: node as number }];
+          return [{ bone, node: node as number }];
         },
         [],
         "The bone was left out.",

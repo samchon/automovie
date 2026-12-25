@@ -13,9 +13,11 @@ import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseMover } from "./ILooseMover";
+import type { ILoosePush } from "./ILoosePush";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
+import type { ILooseUnlink } from "./ILooseUnlink";
 import type { IPreparedPoses } from "./IPreparedPoses";
 
 /** Everything of a request that does not change while it is stepped. */
@@ -47,7 +49,10 @@ export interface ILooseCase extends IPreparedPoses {
   /** Kilograms of each point. */
   readonly masses: Float64Array;
 
-  /** Half of the matter around each point, metres. */
+  /** Kilograms of these that only lie on each point, such as a pendant on a chain. */
+  readonly loads: Float64Array;
+
+  /** Half of the matter around each point, or of what lies on it where that is thicker, metres. */
   readonly radii: Float64Array;
 
   /** Rest place of each point on the shape that its rig declares, three numbers each. */
@@ -71,6 +76,9 @@ export interface ILooseCase extends IPreparedPoses {
   /** Pieces of these that turn with a link. */
   readonly clamps: readonly ILooseClamp[];
 
+  /** Pieces of these whose twist such a link holds, by itself or through the pieces between both. */
+  readonly gripped: ReadonlySet<number>;
+
   /** Points that a link carries, with their place in it. */
   readonly ties: readonly { readonly point: number; readonly mover: number; readonly at: IAutoMovieVector3 }[];
 
@@ -92,6 +100,9 @@ export interface ILooseCase extends IPreparedPoses {
   /** Loose joints, in the order of the bodies that they move. */
   readonly joints: readonly ILooseJoint[];
 
+  /** Loose joints that known cuts open, in the order of the changes. */
+  readonly unlinks: readonly ILooseUnlink[];
+
   /** Coordinates of all loose joints together. */
   readonly coordinates: number;
 
@@ -112,6 +123,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** Fields and fluids on what is made of points. */
   readonly laws: readonly ILooseLaw[];
+
+  /** Forces and pushes of one second at a place on such points. */
+  readonly pushes: readonly ILoosePush[];
 
   /** Metres that count as nothing. */
   readonly distance: number;

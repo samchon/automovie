@@ -13,5 +13,5 @@ export function meshSweep(
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   const prepared = prepareMeshSweep(props);
   if (!prepared.success) return prepared;
-  return { success: true, value: prepared.value() };
+  return { ...prepared, value: prepared.value() };
 }

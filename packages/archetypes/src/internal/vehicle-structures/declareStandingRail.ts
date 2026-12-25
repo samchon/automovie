@@ -1,14 +1,16 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { touching } from "../contact-surfaces/touching";
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
+import { STANDING_COLORS } from "./STANDING_COLORS";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
-import { touching } from "../contact-surfaces/touching";
 
 /**
  * An overhead rail along the vehicle with straps that hang from it. The rail
@@ -39,19 +41,21 @@ export function declareStandingRail(rail: {
   fittings: IStandingFittings;
 }): {
   parts: IAutoMovieModelElement[];
+  fits: IAutoMovieModelFit[];
   connections: IAutoMovieModelConnection[];
   repeats: IAutoMovieModelRepeat[];
   sites: IAutoMovieModelSite<StandingRailAffordance>[];
 } {
   const { x, start, end, height, ceiling, radius } = rail;
   const { straps } = rail.fittings;
-  const { strap, railColor, strapColor }: IStandingFittings.IBuild = {
+  const { strap }: IStandingFittings.IBuild = {
     ...STANDING_BUILD,
     ...rail.fittings.build,
   };
   const { drop, bar, half, shoulder, top, crown, band, collar: ring, swing } = strap;
-  const steel = { color: railColor };
-  const dark = { color: strapColor };
+  const colors = { ...STANDING_COLORS, ...rail.fittings.colors };
+  const steel = { color: colors.rail };
+  const dark = { color: colors.straps };
   const at = { part: null, offset: { x, y: height, z: start } } as const;
   const collar: number = radius + ring.fit + ring.wall;
   return {
@@ -121,6 +125,11 @@ export function declareStandingRail(rail: {
         ...dark,
       },
     ],
+    // The stays hang from the rail's middle, and each band is moulded to its collar and loop.
+    fits: [
+      { parts: ["overhead-rail", "rail-stay"], depth: radius },
+      { parts: ["strap-collar", "strap-band", "strap-loop"], depth: Math.max(bar, ring.wall) },
+    ],
     connections: [
       {
         parent: { part: null, turn: { x: 90 } },
@@ -177,7 +186,6 @@ export function declareStandingRail(rail: {
           {
             // The fingers go through the loop and close over its bar.
             id: "strapHandle",
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "strap-loop",
@@ -186,7 +194,6 @@ export function declareStandingRail(rail: {
                 along: { x: 0, y: 0, z: 1 },
               },
             },
-            grip: "power",
             aperture: 2 * bar,
             length: 2 * (half - bar),
           },
@@ -197,14 +204,12 @@ export function declareStandingRail(rail: {
       {
         // The hand closes on the rail from below.
         id: "overheadRail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "overhead-rail",
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: 2 * radius,
         length: end - start,
       },

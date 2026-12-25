@@ -1,11 +1,5 @@
 import type { IDrawAhead } from "./IDrawAhead";
 
-/** Pictures whose mean time one number of draws ahead is judged by. */
-const WINDOW: number = 30;
-
-/** The share of the time one draw more must save to be kept. */
-const GAIN: number = 0.02;
-
 /**
  * Choose how many draws a run asks for ahead of the picture it writes, from the
  * memory they take and the time they save.
@@ -60,3 +54,9 @@ export function createDrawAhead(
   };
   return ahead;
 }
+
+/** Pictures whose mean time one number of draws ahead is judged by. */
+const WINDOW: number = 30;
+
+/** The share of the time one draw more must save to be kept. */
+const GAIN: number = 0.02;

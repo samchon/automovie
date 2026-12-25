@@ -23,8 +23,8 @@ export interface IHumanEar {
   behind(turn: number): AutoMovieVector3Tuple;
   /** How far the edge grows out of the head, from none to one. */
   rooted(turn: number): number;
-  /** Breadth of the mound in which the helix runs out before the ear, as a share of its full one at a turn. */
-  mound(turn: number): number;
+  /** Breadth of the plate, by which every way across it, over it and under it is measured. */
+  readonly wide: number;
   /** Breadth of the helix, and how far the shell of the concha narrows for its way to the head. */
   readonly helix: number;
   readonly narrow: number;

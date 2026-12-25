@@ -1,8 +1,10 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryChartPatchBudgetFailure,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryFieldComplex,
   IAutoMovieRecoveryFieldComplexInput,
@@ -13,14 +15,19 @@ import type {
   IAutoMovieRecoveryUnsupportedDomain,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
-import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
+
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Assemble named native Coons charts into connected coefficient components.
@@ -30,21 +37,17 @@ import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedCha
  */
 export function assembleRecoveryFieldComplex(
   input: IAutoMovieRecoveryFieldComplexInput,
-  policy: IAutoMovieRecoveryFieldComplexPolicy,
+  given: IAutoMovieRecoveryFieldComplexPolicy,
 ): IAutoMovieRecoveryFieldComplex {
-  for (const size of [
-    policy.maxCharts,
-    policy.maxNativeOwners,
-    policy.maxTotalPatches,
-    policy.maxPatches,
-    policy.maxCells,
-    policy.maxVertices,
-  ])
-    if (size < 1) throw new Error("Chart assembly budgets are required");
-  if (!input.id.trim() || policy.toleranceMm <= 0)
-    throw new Error(
-      "A named complex and positive physical tolerance are required",
-    );
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const policy: IAutoMovieRecoveryFieldComplexPolicy = settleRecoverySettings(
+    given,
+    "$policy",
+    ["maxCharts", "maxNativeOwners", "maxTotalPatches", "maxPatches", "maxCells", "maxVertices", "toleranceMm"],
+    found,
+    RECOVERY_METRE_TOLERANCE,
+  );
+  if (!input.id.trim()) throw new Error("A named complex is required");
   type Point = IAutoMovieBicubicAtlasGeometry["controls"][number];
   type Candidate = {
     chart: IAutoMovieRecoveryEventChartInput;
@@ -288,8 +291,7 @@ export function assembleRecoveryFieldComplex(
       );
     }
   const controls: Point[] = [],
-    parent: number[] = [],
-    rank: number[] = [];
+    parent: number[] = [];
   const boundaryOwners: Map<string, number[]> = new Map(),
     sharedEndpoints: Map<string, number> = new Map();
 
@@ -303,7 +305,7 @@ export function assembleRecoveryFieldComplex(
       throw new Error(
         "Distinct constructed coefficients cannot share one index",
       );
-    joinRecoveryComponents(parent, rank, a, b);
+    joinDisjointSet(parent, a, b);
   }
   let patchCount: number = 0;
   for (const candidate of candidates) {
@@ -318,7 +320,6 @@ export function assembleRecoveryFieldComplex(
       const id: number = controls.length;
       controls.push(point);
       parent.push(id);
-      rank.push(0);
       return id;
     });
     for (const boundary of recipe.boundaryAuthorities!) {
@@ -341,7 +342,7 @@ export function assembleRecoveryFieldComplex(
   const finalControls: Point[] = [],
     rootIds: Map<number, number> = new Map();
   function finalId(id: number): number {
-    const root: number = findRecoveryComponentRoot(parent, id);
+    const root: number = findDisjointSet(parent, id);
     let result: number | undefined = rootIds.get(root);
     if (result === undefined) {
       result = finalControls.length;
@@ -404,12 +405,12 @@ export function assembleRecoveryFieldComplex(
     patches,
     boundaryAuthorities,
     boundaryBindings,
-    tolerance: policy.toleranceMm * 0.001,
+    tolerance: policy.toleranceMm * METRES_PER_MILLIMETRE,
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
   };
-  return {
+  return noteRecoverySettings({
     recipe,
     sourcePieces,
     unsupported,
@@ -422,7 +423,7 @@ export function assembleRecoveryFieldComplex(
     },
     coverageComplete: unsupported.length === 0 && input.observationComplete,
     observationComplete: input.observationComplete,
-  };
+  }, found);
 }
 
 interface IAssembleRecoveryFieldComplexOwnerOccurrence {

@@ -1,8 +1,6 @@
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
-import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMoviePlantingBranch } from "./IAutoMoviePlantingBranch";
-import type { IAutoMoviePlantingFoliage } from "./IAutoMoviePlantingFoliage";
-import type { IAutoMoviePlantingLeaf } from "./IAutoMoviePlantingLeaf";
+import type { IAutoMoviePlantingGrownOrgan } from "./IAutoMoviePlantingGrownOrgan";
 import type { IAutoMovieSoftBounds } from "./IAutoMovieSoftBounds";
 
 /**
@@ -13,7 +11,7 @@ import type { IAutoMovieSoftBounds } from "./IAutoMovieSoftBounds";
  * implementation repeats that derivation; this record supplies no independently
  * observed cross-host or GPU bit-equality certificate.
  *
- * Every coordinate here is in the recipe's own frame, with the trunk's base at
+ * Every coordinate here is in the recipe's own frame, with the plant's base at
  * the origin. That is what makes one derived structure serve a whole bed: the
  * cluster's placements carry the world transforms, and a renderer composes the
  * two. A consumer that read these as world coordinates would draw forty ferns
@@ -23,25 +21,22 @@ export interface IAutoMoviePlantingState {
   /** Identity of the recipe this structure was derived from. */
   domain: string;
 
-  /** Growth state the structure was derived at. */
+  /** Stage of the growth's age that the structure was derived at; `1` is fully grown. */
   stage: number;
 
-  /** Branch segments in a stable depth-first authored order. */
+  /**
+   * Straight branches, each after the one it stands on and those of the limbs nearer the
+   * origin first.
+   */
   branches: IAutoMoviePlantingBranch[];
 
-  /** Leaf occurrences, in the order of the branches that bear them. */
-  leaves: IAutoMoviePlantingLeaf[];
+  /** What the branches bear, in the recipe's order of organs. */
+  organs: IAutoMoviePlantingGrownOrgan[];
 
   /**
-   * The leaf's mesh, as {@link IAutoMoviePlantingFoliage.leaf} states it; absent
-   * where the recipe leaves it to the stock blade.
-   */
-  leaf?: IAutoMovieMesh;
-
-  /**
-   * Recipe-frame envelope of emitted stems and leaves, or `null` when no
-   * geometry emerged. Stem support uses the larger end radius; leaf support
-   * includes every point of the leaf's mesh after emitted scale, rotation and
+   * Recipe-frame envelope of emitted stems and organs, or `null` when no
+   * geometry emerged. Stem support uses the larger end radius; organ support
+   * includes every point of the organ's mesh after emitted scale, rotation and
    * translation. Installation consumers carry its eight corners through each
    * member transform before checking clearance.
    */

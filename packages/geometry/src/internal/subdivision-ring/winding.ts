@@ -1,9 +1,9 @@
-import { sub } from "../curve/engineCurveMath64/sub";
-import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";
-import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
 
+import { sub } from "../curve/engineCurveMath64/sub";
 import { add } from "./add";
+import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";
+import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
 
 /*
  * The sum of `(E_i - C) x (E_{i+1} - C)` over the ring quads from edge `lead`

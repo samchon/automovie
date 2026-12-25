@@ -1,6 +1,14 @@
 import type {
-  AutoMovieModelMaterial, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentModelSource, IAutoMovieEnvironmentObject,
-  IAutoMovieModel, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
+  AutoMovieModelMaterial,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCoupling,
+  IAutoMovieEnvironmentModelSource,
+  IAutoMovieEnvironmentObject,
+  IAutoMovieModel,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { EnvironmentFault } from "./EnvironmentFault";
@@ -9,20 +17,47 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 
 export interface IEnvironmentBuilder {
   readonly state: IEnvironmentState;
+  /** What the draws of the environment start from. */
+  readonly seed: number | undefined;
+  digest(value: unknown): string;
+  /** The same turn of unit length, told where it is another. */
+  unit(frame: IAutoMovieRigidTransform, segments: readonly (string | number)[]): IAutoMovieRigidTransform;
+  record(placement: IAutoMovieEnvironment.IPlacement): void;
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
   readonly footprints: Map<string, IAutoMovieVector3[][]>;
+  /** What the contents tie together, by paths from the entries, and where each states it. */
+  readonly couplings: { readonly coupling: IAutoMovieEnvironmentCoupling; readonly segments: readonly (string | number)[] }[];
   /** Tell what is drawn otherwise than declared, and go on. */
   report(fault: EnvironmentFault): void;
   /** Leave out what `operation` cannot finish and report why, at `segments` where it names no place. */
-  attempt<Value>(segments: readonly (string | number)[], operation: () => Value): Value | undefined;
-  modelSites(model: IEnvironmentInput.IModel): ReadonlyMap<string, IAutoMovieRigidTransform>;
-  sites(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel): void;
+  attempt<Value>(
+    segments: readonly (string | number)[],
+    operation: () => Value,
+  ): Value | undefined;
+  modelSites(
+    model: IEnvironmentInput.IModel,
+  ): ReadonlyMap<string, IAutoMovieRigidTransform>;
+  sites(
+    path: IAutoMovieEnvironmentAnchor["path"],
+    frame: IAutoMovieRigidTransform,
+    model: IEnvironmentInput.IModel,
+  ): void;
   qualify(path: IAutoMovieEnvironmentAnchor["path"]): string;
   anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform;
-  publish(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform): void;
-  lookup(id: string, source: IAutoMovieEnvironmentModelSource): IEnvironmentInput.IModel;
-  space(id: string, path: IAutoMovieEnvironmentAnchor["path"], patches: IEnvironmentState.IPatch[]): void;
+  publish(
+    path: IAutoMovieEnvironmentAnchor["path"],
+    frame: IAutoMovieRigidTransform,
+  ): void;
+  lookup(
+    id: string,
+    source: IAutoMovieEnvironmentModelSource,
+  ): IEnvironmentInput.IModel;
+  space(
+    id: string,
+    path: IAutoMovieEnvironmentAnchor["path"],
+    patches: IEnvironmentState.IPatch[],
+  ): void;
   built(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IAutoMovieModel,
     shapes: readonly IAutoMoviePhysicalShape[], material?: AutoMovieModelMaterial): void;
   place(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel,

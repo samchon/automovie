@@ -18,14 +18,50 @@ test("straight spans use metres and outgoing tangents at corners", () => {
     points: [a, b, c], join: "straight", tilt: [90, 0, 0],
   });
   assert.ok(path && nclose(path.length, 4, 0));
-  assert.ok(nclose(Q.rotateVector(path.at(0).rotation, up).x, -1));
-  assert.ok(nclose(Q.rotateVector(path.at(1).rotation, b).x, 1));
-  assert.ok(nclose(path.at(2).position.x, 1));
+  assert.ok(nclose(Q.rotateVector(path.at(0).rotation, up).x, -1, 1e-6));
+  assert.ok(nclose(Q.rotateVector(path.at(1).rotation, b).x, 1, 1e-6));
+  assert.ok(nclose(path.at(2).position.x, 1, 1e-6));
   assert.deepEqual(path.at(5).position, c);
   assert.deepEqual(path.at(-1).position, a);
   assert.equal(Path.prepare({ points: [a, a] }), null);
   assert.equal(Path.prepare({ points: [a, up], up }), null);
   assert.equal(Path.prepare({ points: [a, b], tilt: [0] }), null);
+});
+
+test("a path that turns back on itself keeps its upper side, smooth or straight, open or closed", () => {
+  const read = (path: IAutoMovieGeometryPath, distance: number, z: number, along: number): void => {
+    const { position, rotation } = path.at(distance);
+    assert.ok(V.distance(position, { x: 0, y: 0, z }) <= 1e-9);
+    assert.ok(V.distance(Q.rotateVector(rotation, up), up) <= 1e-9);
+    assert.ok(V.distance(Q.rotateVector(rotation, b), { x: 0, y: 0, z: along }) <= 1e-9);
+  };
+  for (const join of ["smooth", "straight"] as const) {
+    const there = Path.prepare({ points: [a, { x: 0, y: 0, z: 2 }, b], join })!;
+    assert.ok(nclose(there.length, 3, 1e-9));
+    read(there, 0, 0, 1);
+    read(there, 2, 2, -1);
+    read(there, 3, 1, -1);
+    const shuttle = Path.prepare({ points: [a, { x: 0, y: 0, z: 2 }], join, closed: true })!;
+    assert.ok(nclose(shuttle.length, 4, 1e-9));
+    read(shuttle, 0, 0, 1);
+    read(shuttle, 2, 2, -1);
+    read(shuttle, 4, 0, 1);
+  }
+  // The way runs along X here, about which a half turn would lay it upside down.
+  const across = Path.prepare({ points: [a, { x: 2, y: 0, z: 0 }, a], join: "straight" })!;
+  assert.ok(V.distance(Q.rotateVector(across.at(3).rotation, up), up) <= 1e-9);
+});
+
+test("a point stated twice adds no way and may change the tilt at its place", () => {
+  const once = Path.prepare({ points: [a, b, c], closed: true })!;
+  const twice = Path.prepare({ points: [a, b, b, c, a], closed: true })!;
+  assert.equal(twice.length, once.length);
+  for (const share of [0, 0.3, 0.8]) assert.deepEqual(twice.at(share * twice.length), once.at(share * once.length));
+  const banked = Path.prepare({
+    points: [a, b, b, { x: 0, y: 0, z: 2 }], tilt: [0, 0, 90, 90], join: "straight",
+  })!;
+  assert.ok(nclose(Q.rotateVector(banked.at(0.5).rotation, up).y, 1, 1e-6));
+  assert.ok(nclose(Q.rotateVector(banked.at(1.5).rotation, up).x, -1, 1e-6));
 });
 
 test("a path without a declared guide begins in any direction", () => {
@@ -36,7 +72,7 @@ test("a path without a declared guide begins in any direction", () => {
     assert.ok(path);
     const { rotation } = path.at(0);
     assert.ok(V.distance(Q.rotateVector(rotation, b), V.normalize(end)) <= 1e-12);
-    assert.ok(nclose(Q.dot(rotation, rotation), 1));
+    assert.ok(nclose(Q.dot(rotation, rotation), 1, 1e-6));
   }
   // A lift that starts straight up and one that leans by a hair turn alike.
   const straight = Path.prepare({ points: [a, up] })!.at(0).rotation;
@@ -53,12 +89,12 @@ test("a closed smooth path has no jump at its seam or dependence on read order",
   assert.ok(path);
   const start: IAutoMovieRigidTransform = path.at(0);
   const middle: IAutoMovieRigidTransform = path.at(path.length / 2);
-  assert.ok(nclose(V.dot(Q.rotateVector(middle.rotation, up), Q.rotateVector(middle.rotation, b)), 0));
+  assert.ok(nclose(V.dot(Q.rotateVector(middle.rotation, up), Q.rotateVector(middle.rotation, b)), 0, 1e-6));
   assert.deepEqual(start, path.at(path.length));
   assert.deepEqual(middle, path.at(path.length / 2));
   const near: IAutoMovieRigidTransform = path.at(path.length * (1 - Number.EPSILON));
-  assert.ok(nclose(Math.abs(Q.dot(start.rotation, near.rotation)), 1));
-  assert.ok(nclose(V.distance(start.position, near.position), 0));
+  assert.ok(nclose(Math.abs(Q.dot(start.rotation, near.rotation)), 1, 1e-6));
+  assert.ok(nclose(V.distance(start.position, near.position), 0, 1e-6));
 });
 
 test("the chords of a span follow its curve within a millimetre, and a straight span has one", () => {

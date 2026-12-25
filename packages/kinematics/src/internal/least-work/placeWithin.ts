@@ -5,7 +5,10 @@ import { placeSeenFrom } from "./placeSeenFrom";
 
 /** The axes in which a frame is given, as one place among others. */
 const STANDING: IPlaceState = {
-  at: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  at: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: AutoMovieGeometryQuaternion.identity(),
+  },
   velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
 };
 
@@ -14,6 +17,9 @@ const STANDING: IPlaceState = {
  *
  * It is that place as the other side sees it, so it undoes `placeSeenFrom`.
  */
-export function placeWithin(frame: IPlaceState, local: IPlaceState): IPlaceState {
+export function placeWithin(
+  frame: IPlaceState,
+  local: IPlaceState,
+): IPlaceState {
   return placeSeenFrom(placeSeenFrom(frame, STANDING), local);
 }

@@ -20,10 +20,19 @@ export interface IRecoveryPhotoLensModel {
   readonly straight: boolean;
 
   /** Write the distorted ray to `out`. */
-  distort(x: number, y: number, values: readonly number[], out: AutoMovieVector2Tuple): void;
+  distort(
+    x: number,
+    y: number,
+    values: readonly number[],
+    out: AutoMovieVector2Tuple,
+  ): void;
 
   /** Differentiate the distorted ray. */
-  differentiate(x: number, y: number, values: readonly number[]): IRecoveryPhotoLensModel.IDerivative;
+  differentiate(
+    x: number,
+    y: number,
+    values: readonly number[],
+  ): IRecoveryPhotoLensModel.IDerivative;
 
   /**
    * Lower bound of `e . J e` for every unit vector `e` and the derivative `J` at

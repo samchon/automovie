@@ -31,7 +31,7 @@ export function createSaloonDoorArchetype(
         minimum: 0,
         maximum: null,
         unit: "m",
-        source: "Nonnegative authored clearance from floor to saloon leaves",
+        source: "A nonnegative clearance from floor to saloon leaves",
       },
       mass: {
         required: true,
@@ -39,7 +39,7 @@ export function createSaloonDoorArchetype(
         maximum: null,
         open: "minimum",
         unit: "kg",
-        source: "Positive authored mass of the paired saloon door leaves",
+        source: "A positive mass of the paired saloon door leaves",
       },
     },
     choices: {
@@ -49,7 +49,9 @@ export function createSaloonDoorArchetype(
         SALOON_DOOR_UNITS,
         undefined,
         {
-          choices: { size: { value: params.size, options: SALOON_DOOR_OPENINGS } },
+          choices: {
+            size: { value: params.size, options: SALOON_DOOR_OPENINGS },
+          },
           fixes: ["opening"],
         },
       ),

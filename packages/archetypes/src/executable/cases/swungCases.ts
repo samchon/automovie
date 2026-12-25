@@ -1,3 +1,5 @@
+import { RACKET_REFERENCE } from "../../internal/racquet-geometry/RACKET_REFERENCE";
+import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
@@ -67,7 +69,6 @@ function racketOf(
   change: Partial<AutoMovieArchetypeRacket.IParams>,
 ): AutoMovieArchetypeRacket.IResult {
   return AutoMovieArchetypeRacket.create({
-    location: { file: "src/executable/cases/swungCases.ts", line: 75, column: 10 },
     kind: "tennis",
     ...CHILD_RACKET,
     ...change,
@@ -110,7 +111,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the hands hold the bare shaft from the head's top to the shaft's end",
-        read: { type: "size", site: "shaft", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: {
           read: {
             type: "distance",
@@ -130,14 +131,14 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the block stands on its bristles",
         read: { type: "extent", along: "y", parts: ["bristles"] },
-        equals: 0.07,
+        equals: OWN_LONG_TOOL_INPUTS.broom.bristle,
         within: 1e-9,
       },
       {
         name: "every tuft reaches from the floor to the block",
         each: "tuftA-",
         read: { type: "extent", along: "y", parts: ["$"] },
-        equals: 0.07,
+        equals: OWN_LONG_TOOL_INPUTS.broom.bristle,
         within: 1e-9,
       },
       {
@@ -159,7 +160,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "swung-hammer": {
-    create: () => AutoMovieArchetypeHammer.create({ location: { file: "src/executable/cases/swungCases.ts", line: 86, column: 19 },  ...TOOL_INPUTS.hammer }, 1),
+    create: () => AutoMovieArchetypeHammer.create({ ...TOOL_INPUTS.hammer }, 1),
     promises: [
       ...upright("length"),
       {
@@ -200,7 +201,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-tennis-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 127, column: 19 },  kind: "tennis", ...SPORT_INPUTS.tennis }, 7),
+    create: () => AutoMovieArchetypeRacket.create({ kind: "tennis", ...SPORT_INPUTS.tennis }, 7),
     promises: [
       ...upright("length"),
       {
@@ -223,7 +224,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the ball meets the strings within the frame, a string ahead of its middle",
         read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
-        equals: 0.0013,
+        equals: RACKET_REFERENCE.tennis.stringGauge,
         within: 1e-9,
       },
       {
@@ -257,6 +258,18 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-tennis-racket-of-a-maker-with-its-own-width": {
+    create: () =>
+      racketOf({ model: "published", length: 0.7, mass: 0.3, gripDiameter: 0.034 }),
+    promises: [
+      {
+        name: "the head is as wide as stated, not as the maker's head area makes it",
+        read: { type: "extent", along: "x", parts: ["head"] },
+        equals: CHILD_RACKET.headWidth,
+        within: 1e-3,
+      },
+    ],
+  },
   "swung-tennis-racket-by-its-grip-size": {
     create: () => racketOf({ gripDiameter: undefined, gripCircumference: 0.09 }),
     promises: [
@@ -269,13 +282,13 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-badminton-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 190, column: 19 }, kind: "badminton", ...SPORT_INPUTS.badminton }, 7),
+    create: () => AutoMovieArchetypeRacket.create({ kind: "badminton", ...SPORT_INPUTS.badminton }, 7),
     promises: [
       ...upright("length"),
       {
         name: "the frame is the 230 mm wide the law allows",
         read: { type: "extent", along: "x", parts: ["head"] },
-        equals: 0.23,
+        equals: RACKET_REFERENCE.badminton.headWidth,
         within: 1e-9,
       },
       {
@@ -288,7 +301,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-squash-racket-with-a-split-throat": {
-    create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 212, column: 19 }, kind: "squash", ...SPORT_INPUTS.squash, throat: "split", neckRadius: 0.01 }, 7),
+    create: () => AutoMovieArchetypeRacket.create({ kind: "squash", ...SPORT_INPUTS.squash, throat: "split", neckRadius: 0.01 }, 7),
     promises: [
       ...upright("length"),
       {
@@ -299,8 +312,21 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-racket-of-no-sport-with-a-core": {
+    create: () => racketOf({ kind: undefined, build: "core", throat: "split", stringGauge: undefined }),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the head is as wide as its author measured it",
+        read: { type: "extent", along: "x", parts: ["head"] },
+        equals: CHILD_RACKET.headWidth,
+        within: 1e-3,
+      },
+      MASS_PROMISE,
+    ],
+  },
   "swung-table-tennis-bat": {
-    create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 225, column: 19 }, kind: "tableTennis", ...SPORT_INPUTS.tableTennis }, 7),
+    create: () => AutoMovieArchetypeRacket.create({ kind: "tableTennis", ...SPORT_INPUTS.tableTennis }, 7),
     promises: [
       ...upright("length"),
       {
@@ -324,7 +350,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-padel-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 249, column: 19 }, kind: "padel", ...SPORT_INPUTS.padel }, 7),
+    create: () => AutoMovieArchetypeRacket.create({ kind: "padel", ...SPORT_INPUTS.padel }, 7),
     promises: [
       ...upright("length"),
       {
@@ -354,7 +380,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       { headWidth: 0.33 },
       "the hitting surface at most 29.2 cm wide",
     ],
-    "racket-without-room-between-head-and-handle": [{ length: 0.44, throat: "shaft" }, "enters"],
+    "racket-without-room-between-head-and-handle": [{ length: 0.44, throat: "shaft", shoulderAngle: undefined }, "enters"],
     "racket-neck-wider-than-its-grip": [
       { neckRadius: 0.02 },
       "The neck must fit within the grip.",
@@ -370,22 +396,18 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     "racket-with-a-rubber": [{ rubberThickness: 0.004 }, OTHER_KIND_REASON],
     "racket-specimen-without-a-width": [
       { headWidth: undefined },
-      "The specimen has a headWidth.",
-    ],
-    "racket-of-a-maker-with-its-own-width": [
-      { model: "published", length: 0.7, mass: 0.3, gripDiameter: 0.034 },
-      "A law owns the quantity or its option is inactive.",
+      "The head has a width.",
     ],
   }),
   "swung-shuttlecock": {
-    create: () => AutoMovieArchetypeShuttlecock.create({ location: { file: "src/executable/cases/swungCases.ts", line: 150, column: 19 },  ...SPORT_INPUTS.shuttlecock }, 7),
+    create: () => AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock }, 7),
     promises: [
       {
         name: "the racket meets the nose at the origin",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "strike" },
+          to: { site: "face" },
           along: "y",
         },
         equals: 0,
@@ -408,19 +430,19 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-baseball-bat": {
-    create: () => AutoMovieArchetypeBaseballBat.create({ location: { file: "src/executable/cases/swungCases.ts", line: 180, column: 19 },  ...SPORT_INPUTS.baseballBat, model: "s154" }),
+    create: () => AutoMovieArchetypeBaseballBat.create({ ...SPORT_INPUTS.baseballBat, model: "s154" }),
     promises: [
       {
         name: "the selected s154 bat is 35.2 in long",
         read: { type: "extent", along: "y" },
-        equals: 35.2 * 0.0254,
+        equals: CLUB_BUILD_MODELS.bat.s154.length,
         within: 1e-9,
       },
       {
         name: "the sweet spot lies the published striking place below the tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
-          from: { site: "strike" },
+          from: { site: "face" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
@@ -433,11 +455,6 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeMicrophone.create(
         {
-          location: {
-            file: "src/executable/cases/swungCases.ts",
-            line: 207,
-            column: 7,
-          },
           ...MICROPHONE_INPUTS.handheld,
         },
         1,

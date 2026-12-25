@@ -3,15 +3,6 @@ import type { IClipAngles } from "./IClipAngles";
 import type { IClipBranchRequest } from "./IClipBranchRequest";
 import { listFullTurns } from "./listFullTurns";
 
-/** One solution of one second with the best way to it. */
-interface IState {
-  readonly angles: readonly number[];
-  readonly jumps: number;
-  readonly outside: number;
-  readonly change: number;
-  readonly before: IState | null;
-}
-
 /**
  * Choose among the solutions of a joint for a whole recording at once.
  *
@@ -25,17 +16,25 @@ interface IState {
  *
  * @returns Degrees for each second.
  */
-export function chooseAngleBranches({ count, start, ranges, winds, solve }: IClipBranchRequest): readonly (readonly number[])[] {
-  let states: readonly IState[] = [{ angles: start, jumps: 0, outside: 0, change: 0, before: null }];
+export function chooseAngleBranches(
+  { count, start, ranges, winds, solve }: IClipBranchRequest,
+): readonly (readonly number[])[] {
+  let states: readonly IState[] = [
+    { angles: start, jumps: 0, outside: 0, change: 0, before: null },
+  ];
   for (let second: number = 0; second < count; ++second) {
     const next: Map<string, IState> = new Map();
     let shared: readonly IClipAngles[] | null = null;
     for (const before of states) {
-      const solutions: readonly IClipAngles[] = shared ?? solve(second, before.angles);
+      const solutions: readonly IClipAngles[] = shared ??
+        solve(second, before.angles);
       // Only an open coordinate makes a solution depend on the state before it.
-      if (solutions.every(({ open }) => !open.some((one) => one))) shared = solutions;
+      if (solutions.every(({ open }) => !open.some((one) => one)))
+        shared = solutions;
       solutions.forEach(({ angles, open }, index) => {
-        let wound: readonly { readonly angles: readonly number[]; readonly key: string }[] = [{ angles: [], key: `${index}` }];
+        let wound: readonly { readonly angles: readonly number[]; readonly key: string }[] = [
+          { angles: [], key: `${index}` },
+        ];
         angles.forEach((angle, axis) => {
           const turns: readonly { readonly angle: number; readonly key: string }[] = open[axis] || !winds[axis]
             ? [{ angle, key: "" }]
@@ -51,7 +50,9 @@ export function chooseAngleBranches({ count, start, ranges, winds, solve }: ICli
     }
     states = [...next.values()];
   }
-  let state: IState | null = states.reduce((best, one) => (isBetter(one, best) ? one : best));
+  let state: IState | null = states.reduce((best, one) => (isBetter(one, best)
+    ? one
+    : best));
   const chosen: (readonly number[])[] = [];
   while (state?.before) {
     chosen.push(state.angles);
@@ -60,7 +61,21 @@ export function chooseAngleBranches({ count, start, ranges, winds, solve }: ICli
   return chosen.reverse();
 }
 
-function step(before: IState, angles: readonly number[], ranges: IClipBranchRequest["ranges"], first: boolean): IState {
+/** One solution of one second with the best way to it. */
+interface IState {
+  readonly angles: readonly number[];
+  readonly jumps: number;
+  readonly outside: number;
+  readonly change: number;
+  readonly before: IState | null;
+}
+
+function step(
+  before: IState,
+  angles: readonly number[],
+  ranges: IClipBranchRequest["ranges"],
+  first: boolean,
+): IState {
   let { jumps, outside, change } = before;
   angles.forEach((angle, axis) => {
     const moved: number = Math.abs(angle - before.angles[axis]!);

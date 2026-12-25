@@ -11,6 +11,7 @@ import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";
 import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
 import { picks } from "./picks";
+import { readCollisionChoice } from "./readCollisionChoice";
 import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
 import { readShade } from "./readShade";
 import { writeInspectionColors } from "./writeInspectionColors";
@@ -83,5 +84,9 @@ export const INSPECTION_TEXTS: {
   pick: {
     read: picks,
     write: (points) => points.map(({ u, v }) => `${u}:${v}`).join(","),
+  },
+  collisions: {
+    read: readCollisionChoice,
+    write: (choice) => choice ?? null,
   },
 };

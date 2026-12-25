@@ -1,6 +1,4 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
-
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
@@ -11,6 +9,7 @@ import { pathToFileURL } from "node:url";
 
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import { hashFile } from "../file/hashFile";
+import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "../production/imports/withProductionImports";
 import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
@@ -137,7 +136,8 @@ export async function readMotionTakeSource(
     ],
     seeds: recipe.seeds,
   };
-  if (saved) changes.push(...compareMotionTakeInputs(saved, { source, provenance }));
+  if (saved)
+    changes.push(...compareMotionTakeInputs(saved, { source, provenance }));
   return { source, recipe, provenance, changes };
 }
 

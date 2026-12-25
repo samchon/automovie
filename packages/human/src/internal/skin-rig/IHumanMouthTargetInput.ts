@@ -1,10 +1,13 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanLipSeal } from "./IHumanLipSeal";
-import type { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 
 /** What the mouth's own correctives read (`prepareHumanMouthTargets`). */
 export interface IHumanMouthTargetInput {
+  /** Greatest error of a point of the drawn skin that is allowed, metres. */
+  accuracy: number;
+
   seal: IHumanLipSeal;
 
   /** The skin at rest, metres. */
@@ -13,7 +16,7 @@ export interface IHumanMouthTargetInput {
   /** Expressions without a jaw motion, each with its indices and normals. */
   face: readonly IAutoMovieMeshMorphTarget[];
 
-  shape: ReturnType<typeof prepareHumanSkinTargetShape>;
+  shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
 
   /** The opening jaw. Omitted for a head whose jaw does not open. */
   jaw?: {
@@ -23,9 +26,6 @@ export interface IHumanMouthTargetInput {
     /** Flexion at the whole opening and at the joint's limit, degrees. */
     full: number;
     limit: number;
-
-    /** The visemes' targets, each with the flexion that its jaw takes, degrees. */
-    speech: readonly (readonly [target: IAutoMovieMeshMorphTarget, flexion: number])[];
 
     /**
      * Pose the skin at a flexion in degrees under weighed targets. `skin` is the

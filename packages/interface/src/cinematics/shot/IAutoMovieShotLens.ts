@@ -6,7 +6,7 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
  * OpenUSD ab07024aeea8 camera.cpp:309–337.
  */
 export interface IAutoMovieShotLens {
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /**
    * Focal length in millimetres.
    *

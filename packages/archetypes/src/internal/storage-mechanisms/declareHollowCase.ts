@@ -4,14 +4,13 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * An upright case of five panels, open toward `+Z`: the parts `side-left` on
  * `+X`, `side-right`, `back`, `bottom` and `roof`. The bottom and the roof lie
  * between the sides, before the back.
  *
- * @param size Outer width, height and depth, and the panels' thickness.
+ * @param size Outer width, height and depth, the panels' thickness, and the name
+ *   and height of a lowest board other than the panel `bottom`.
  * @param at Height of its underside and the place of its rear face.
  * @param look The panels' colour and surface.
  * @returns Its parts and their places.
@@ -22,6 +21,7 @@ export function declareHollowCase<D extends string>(
     height: Value<D>;
     depth: Value<D>;
     panel: Value<D>;
+    floor?: Readonly<{ part: string; height: Value<D> }>;
   }>,
   at: Readonly<{ y: Value<D>; z: Value<D> }>,
   look: Readonly<Pick<IAutoMovieModelElement, "color" | "surface">>,
@@ -29,7 +29,7 @@ export function declareHollowCase<D extends string>(
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
-  const { height, depth, panel } = size;
+  const { height, depth, panel, floor = { part: "bottom", height: panel } } = size;
   const inner = {
     operator: "-",
     left: size.width,
@@ -51,7 +51,7 @@ export function declareHollowCase<D extends string>(
       board("side-left", panel, height, depth),
       board("side-right", panel, height, depth),
       board("back", inner, height, panel),
-      board("bottom", inner, panel, inside),
+      board(floor.part, inner, floor.height, inside),
       board("roof", inner, panel, inside),
     ],
     connections: [
@@ -69,7 +69,7 @@ export function declareHollowCase<D extends string>(
       },
       {
         parent: { part: "back", align: { y: "min", z: "max" } },
-        child: { part: "bottom", align: { y: "min", z: "min" } },
+        child: { part: floor.part, align: { y: "min", z: "min" } },
       },
       {
         parent: { part: "back", align: { y: "max", z: "max" } },
@@ -78,3 +78,5 @@ export function declareHollowCase<D extends string>(
     ],
   };
 }
+
+type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

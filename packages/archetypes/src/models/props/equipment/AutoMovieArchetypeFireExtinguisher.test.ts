@@ -3,25 +3,18 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFireExtinguisher } from "./AutoMovieArchetypeFireExtinguisher";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeFireExtinguisher.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 /** Buckeye's 5 lb ABC spec sheet: 16 3/8 in tall on a 4 1/4 in cylinder. */
 const HEIGHT: number = 0.416;
 const CYLINDER: number = 0.108;
 
-/** An authored unit of sizes no maker's row has. */
-const AUTHORED = {
-  location: LOCATION,
-  kind: "authored",
+/** An author's own unit, of sizes no maker's row has. */
+const SPECIMEN = {
+  kind: "specimen",
   height: 0.6,
   width: 0.2,
   diameter: 0.15,
@@ -39,14 +32,14 @@ const read = (params: AutoMovieArchetypeFireExtinguisher.IParams) => {
 };
 
 const units = AutoMovieArchetypeFireExtinguisher.KINDS.map((kind) =>
-  kind === "authored" ? AUTHORED : { location: LOCATION, kind },
+  kind === "specimen" ? SPECIMEN : { kind },
 );
 
 describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   test("closes the hand on the carry handle's free run, from the valve's back face to the handle's end", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create({ location: LOCATION }),
+        AutoMovieArchetypeFireExtinguisher.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -54,9 +47,8 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     );
     const valve = archetypeExtent(reader, "z", ["valve"]);
     const handle = archetypeExtent(reader, "z", ["handle"]);
-    const grip = publication.model.affordances.find(({ id }) => id === "handle");
+    const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip !== undefined);
-    assert.equal(grip.grip, "power");
     assert.ok(
       Math.abs((grip.length ?? 0) - (valve.low - handle.low)) <= 1e-12,
       "the free run",
@@ -80,7 +72,6 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
 
   test("stands the cylinder on the floor within the height and sprays from the horn ahead of the cylinder along +Z", (): void => {
     const declaration = AutoMovieArchetypeFireExtinguisher.create({
-      location: LOCATION,
       id: "unit",
     });
     const publication = requireArchetypeFixture(
@@ -143,7 +134,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   });
 
   test("lets the lever's web rest on the pin until the pin is out", (): void => {
-    const { reader } = read(AUTHORED);
+    const { reader } = read(SPECIMEN);
     const web = archetypeExtent(reader, "x", ["web"]);
     const pin = archetypeExtent(reader, "x", ["pin"]);
     assert.ok(pin.low < web.low && pin.high > web.high, "the pin lies under it");
@@ -181,14 +172,14 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     }
   });
 
-  test("reports a size beside a maker's unit, and an authored unit without one or with a horn over its cylinder", (): void => {
+  test("reports a size beside a maker's unit, and an author's own unit without one or with a horn over its cylinder", (): void => {
     for (const [params, name] of [
-      [{ location: LOCATION, kind: "lb5", height: 0.5 }, "height"],
-      [{ ...AUTHORED, height: undefined }, "height"],
-      [{ ...AUTHORED, height: 0.08 }, "height"],
-      [{ ...AUTHORED, width: 0.15 }, "width"],
-      [{ ...AUTHORED, diameter: 0.04 }, "diameter"],
-      [{ ...AUTHORED, mass: 0 }, "mass"],
+      [{ kind: "lb5", height: 0.5 }, "height"],
+      [{ ...SPECIMEN, height: undefined }, "height"],
+      [{ ...SPECIMEN, height: 0.08 }, "height"],
+      [{ ...SPECIMEN, width: 0.15 }, "width"],
+      [{ ...SPECIMEN, diameter: 0.04 }, "diameter"],
+      [{ ...SPECIMEN, mass: 0 }, "mass"],
     ] as const) {
       const result = compiler.model.compile(
         AutoMovieArchetypeFireExtinguisher.create(params),
@@ -204,7 +195,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   test("pulls the pin out sideways by its ring, and presses the lever by its tip behind the valve", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create({ location: LOCATION }),
+        AutoMovieArchetypeFireExtinguisher.create({}),
       ),
     );
     const reader = requireArchetypeFixture(
@@ -221,7 +212,6 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
       "behind the valve",
     );
     assert.equal(tip.rides, "lever");
-    assert.equal(tip.kind, "surface");
     assert.equal(ring.rides, "pin");
     assert.ok(
       ring.frame.translation.x > archetypeExtent(reader, "x", ["pin"]).high,

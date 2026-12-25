@@ -3,7 +3,8 @@ import type { ISelector } from "./ISelector";
 
 /**
  * Find the key under which a value holds a child: a field, a slot, or the row with
- * an id. Undefined when it is absent, and -1 when several rows have that id.
+ * an id. Undefined when it is absent. Of several rows with that id the first one owns
+ * it. That they share it is told where the rows are taken, not at each lookup.
  */
 export function selectChild(
   value: unknown,
@@ -11,7 +12,8 @@ export function selectChild(
   request: ISelection,
 ): PropertyKey | undefined {
   if (value === null || value === undefined) return undefined;
-  if (typeof key !== "object") return Object.hasOwn(value, key) ? key : undefined;
+  if (typeof key !== "object")
+    return Object.hasOwn(value, key) ? key : undefined;
   if (!Array.isArray(value)) return undefined;
   const rows: readonly ISelector[] = value;
   if (rows.length < 2) return rows[0]?.id === key.id ? 0 : undefined;
@@ -24,17 +26,13 @@ export function selectChild(
     const index: Map<string, number> = new Map();
     for (let i: number = 0; i < rows.length; ++i) {
       const id: string | undefined = rows[i]?.id;
-      if (id !== undefined) index.set(id, index.has(id) ? -1 : i);
+      if (id !== undefined && !index.has(id)) index.set(id, i);
     }
     request.names.set(rows, index);
     return index.get(key.id);
   }
   request.names.set(rows, null);
-  let index: number | undefined;
   for (let i: number = 0; i < rows.length; ++i)
-    if (rows[i]?.id === key.id) {
-      if (index !== undefined) return -1;
-      index = i;
-    }
-  return index;
+    if (rows[i]?.id === key.id) return i;
+  return undefined;
 }

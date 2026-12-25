@@ -4,11 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
 import { createDraggedArchetype } from "../../../internal/wheeled-carriages/createDraggedArchetype";
 
-/** Public operations for Auto Movie Archetype Dragged. */
+/**
+ * Declares a load that a horse draws along the ground, such as a plough, a harrow, a
+ * log or a sledge.
+ */
 export namespace AutoMovieArchetypeDragged {
   /**
    * A load drawn along the ground by a horse's traces rather than rolled on
@@ -63,12 +67,15 @@ export namespace AutoMovieArchetypeDragged {
    * coupling or the frame, sledge `bedLength`, a plough's `handleHeight` and `handleSpread`, and
    * `mass` in kilograms.
    *
-   * What the load is built of, each of them authored until its author states it:
+   * What the load is built of, each of them estimated until its author states it:
    *
    * - Of a plough: `shareLength` and `shareDepth`, how long and thick its share
    *   is; `mouldboardLength` and `mouldboardHeight`; `beamRise`, the height at
    *   which the beam and the handles meet the standard; `beamDiameter` and
-   *   `handleDiameter`.
+   *   `handleDiameter`; `standardWidth`, the side of that square standard;
+   *   `mouldboardSheet` and `mouldboardBehind`, how thick the mouldboard is and how far
+   *   behind the share's middle it stands; `gripLength`, the hand's place at a handle's
+   *   end.
    * - Of a harrow: `barWidth` and `barHeight`, the section of its frame's bars,
    *   and `tineDiameter`.
    * - Of a sledge: `runnerWidth` and `runnerHeight`, and `bedThickness`.
@@ -85,6 +92,9 @@ export namespace AutoMovieArchetypeDragged {
     | SledgeDimension
     | "mass";
 
+  /** What an author may color: the iron and the wood. */
+  export type Colored = "metal" | "wood";
+
   /** What a plough is built of, metres. */
   export type PloughDimension =
     | "shareLength"
@@ -93,7 +103,11 @@ export namespace AutoMovieArchetypeDragged {
     | "mouldboardHeight"
     | "beamRise"
     | "beamDiameter"
-    | "handleDiameter";
+    | "handleDiameter"
+    | "standardWidth"
+    | "mouldboardSheet"
+    | "mouldboardBehind"
+    | "gripLength";
 
   /** What a harrow is built of, metres. */
   export type HarrowDimension = "barWidth" | "barHeight" | "tineDiameter";
@@ -125,8 +139,11 @@ export namespace AutoMovieArchetypeDragged {
 
   /** Measure only the spans present on the selected implement. */
   export type IParams = {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** Colors in place of the authored ones. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
     mass: number;
     length: number;
     width: number;
@@ -152,4 +169,14 @@ export namespace AutoMovieArchetypeDragged {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = DRAGGED_UNITS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      plough: true,
+      harrow: true,
+      log: true,
+      sledge: true,
+    }),
+  } as const;
 }

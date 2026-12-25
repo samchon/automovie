@@ -1,9 +1,10 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieCameraClearanceEnvelope } from "./IAutoMovieCameraClearanceEnvelope";
+import type { IAutoMovieCameraProjection } from "./IAutoMovieCameraProjection";
 import type { IAutoMovieCameraDepthPrecisionConstraint } from "./IAutoMovieCameraDepthPrecisionConstraint";
 
 /**
- * A perspective camera: the viewpoint a frame is rendered from.
+ * The viewpoint a frame is rendered from, a perspective one unless
+ * `projection` states another.
  *
  * The camera is what turns a posed scene into the image/video output that
  * motivates automovie as a diffusion alternative: place the rig, place the
@@ -39,6 +40,12 @@ export interface IAutoMovieCamera {
    */
   fovY: number;
 
+  /**
+   * The projection. Absent, it is a perspective by `fovY` without a shift.
+   * It holds for the whole shot.
+   */
+  projection?: IAutoMovieCameraProjection;
+
   /** Near clip plane distance, meters. */
   near: number;
 
@@ -47,13 +54,4 @@ export interface IAutoMovieCamera {
 
   /** Required standard depth-buffer capability and accepted quantization step. */
   depthPrecision: IAutoMovieCameraDepthPrecisionConstraint;
-
-  /**
-   * Physical camera-body and optional parent-rig clearance envelopes.
-   *
-   * Omitted when the camera declares no physical envelope. When present, a shot
-   * builder must evaluate this camera on the current scene revision before
-   * publishing the take.
-   */
-  clearance?: IAutoMovieCameraClearanceEnvelope;
 }

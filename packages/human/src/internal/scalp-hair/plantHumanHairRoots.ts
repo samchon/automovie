@@ -1,12 +1,15 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import { createHumanHairRandom } from "./createHumanHairRandom";
-import { easeHumanHair } from "./easeHumanHair";
 
 /**
  * Plant follicles over the scalp at an even density.
@@ -18,22 +21,24 @@ import { easeHumanHair } from "./easeHumanHair";
  * share is a thinner cut. The density fades over the soft centimetre of a grown
  * hairline.
  *
- * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `extract` and the
- *   density test of `build_sampled`, ported. It fades the density over 6 mm, which
- *   reads as the rim of a cap.
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the triangles of the
+ *   scalp and the density test of its sampling, ported. It fades the density over 6 mm, which
+ *   reads as the rim of a cap
  *
  * @param skin Rest body in figure metres.
  * @param hairline Distance inside the hairline at a point, metres.
  * @param density Follicles per square metre.
+ * @param seed The person's seed.
  * @throws {Error} When the head has no skin inside the hairline.
  */
 export function plantHumanHairRoots(
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "coordinates" | "owners">,
   hairline: (point: AutoMovieVector3Tuple) => number,
   density: number,
+  seed: number,
 ): IHumanHairRoots {
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
+  const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   if (!indices || skin.coordinates.length !== positions.length)
     throw new Error("Scalp requires indexed skin and material coordinates.");
   const vertices: number = positions.length / 3;
@@ -41,7 +46,8 @@ export function plantHumanHairRoots(
   const inside: Float64Array = new Float64Array(vertices).fill(-Infinity);
   for (let v: number = 0; v < vertices; ++v)
     if (charts.has(skin.coordinates[3 * v]!))
-      inside[v] = hairline([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
+      inside[v] =
+        hairline([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
 
   const faces: number[] = [];
   const crosses: number[] = [];
@@ -85,8 +91,12 @@ export function plantHumanHairRoots(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    const random: IHumanHairRandom = createHumanHairRandom(Math.imul(i / 3 + 1, GOLDEN));
-    const count: number = Math.floor(0.5 * density * crosses[f]! + random.next());
+    const random: IHumanHairRandom = createHumanHairRandom(
+      Math.imul(i / 3 + 1, GOLDEN) ^ Math.imul(seed, GOLDEN),
+    );
+    const count: number = Math.floor(
+      0.5 * density * crosses[f]! + random.next(),
+    );
     for (let k: number = 0; k < count; ++k) {
       const r: number = Math.sqrt((k + random.next()) / count);
       const s: number = r * random.next();
@@ -94,14 +104,24 @@ export function plantHumanHairRoots(
       const place: AutoMovieVector3Tuple = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis)
         place[axis] =
-          (1 - r) * positions[3 * a + axis]! + (r - s) * positions[3 * b + axis]! + s * positions[3 * c + axis]!;
+          (1 -
+            r) * positions[3 * a +
+            axis]! + (r -
+            s) * positions[3 * b +
+            axis]! + s * positions[3 * c +
+            axis]!;
       const edge: number = hairline(place);
-      if (keep >= easeHumanHair(-REACH, SOFT, edge)) continue;
+      if (keep >= U.smoothstepBetween(-REACH, SOFT, edge)) continue;
       places.push(...place);
       const n: number[] = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {
         n[axis] =
-          (1 - r) * normals[3 * a + axis]! + (r - s) * normals[3 * b + axis]! + s * normals[3 * c + axis]!;
+          (1 -
+            r) * normals[3 * a +
+            axis]! + (r -
+            s) * normals[3 * b +
+            axis]! + s * normals[3 * c +
+            axis]!;
       }
       const size: number = Math.hypot(n[0]!, n[1]!, n[2]!);
       outward.push(n[0]! / size, n[1]! / size, n[2]! / size);
@@ -110,9 +130,13 @@ export function plantHumanHairRoots(
     }
   }
   const count: number = edges.length;
-  if (count === 0) throw new Error("The head has no scalp inside its hairline.");
+  if (count === 0)
+    throw new Error("The head has no scalp inside its hairline.");
 
-  const order: Uint32Array = Uint32Array.from({ length: count }, (_: unknown, i: number): number => i);
+  const order: Uint32Array = Uint32Array.from(
+    { length: count },
+    (_: unknown, i: number): number => i,
+  );
   const random: IHumanHairRandom = createHumanHairRandom(SHUFFLE);
   for (let i: number = count - 1; i > 0; --i) {
     const j: number = Math.floor(random.next() * (i + 1));

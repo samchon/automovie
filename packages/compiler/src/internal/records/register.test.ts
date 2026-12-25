@@ -1,23 +1,17 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
-  IAutoMovieMotionInterval,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { box } from "../test/box";
-import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { sequence } from "../test/sequence";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
-
-interface ISample {
-  readonly second: number;
-  readonly value: number;
-}
 
 function widthOf(context: IAutoMovieCompilerQueryContext): number {
   const shape = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.value;
@@ -25,7 +19,7 @@ function widthOf(context: IAutoMovieCompilerQueryContext): number {
 }
 
 function numberOf(context: IAutoMovieCompilerQueryContext, id: string): number {
-  return Number(context.member("program", id)?.field("name")?.value ?? "0");
+  return Number(context.member("sequence", id)?.field("name")?.value ?? "0");
 }
 
 describe("Inline declarations", (): void => {
@@ -69,7 +63,7 @@ describe("Inline declarations", (): void => {
     assert.equal(read(db, (context) => outer(context, "")), 3);
     assert.deepEqual(runs.splice(0), ["outer", "width", "width"]);
     for (const id of ["a", "b"]) {
-      assert.ok(db.submit("", { add: [program(id)] }).success);
+      assert.ok(db.submit("", { add: [sequence(id)] }).success);
       assert.equal(read(db, (context) => outer(context, "")), 3);
     }
     assert.deepEqual(runs, []);
@@ -78,7 +72,7 @@ describe("Inline declarations", (): void => {
   test("one that a computation lays over its request keeps the computation when something else changes", (): void => {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
-    db.submit("", [program("size", "2"), program("other")]);
+    db.submit("", [sequence("size", "2"), sequence("other")]);
     const width: ReturnType<typeof query<number>> = query(db, "width", (context) => {
       runs.push("width");
       return widthOf(context);
@@ -92,10 +86,10 @@ describe("Inline declarations", (): void => {
       return result.value;
     });
     assert.equal(read(db, (context) => outer(context, "")), 2);
-    db.submit("", { update: [program("other", "changed")] });
+    db.submit("", { update: [sequence("other", "changed")] });
     assert.equal(read(db, (context) => outer(context, "")), 2);
     assert.deepEqual(runs.splice(0), ["outer", "width"]);
-    db.submit("", { update: [program("size", "5")] });
+    db.submit("", { update: [sequence("size", "5")] });
     assert.equal(read(db, (context) => outer(context, "")), 5);
     assert.deepEqual(runs, ["outer", "width"]);
   });
@@ -105,9 +99,9 @@ describe("Versions of one identity", (): void => {
   test("two in one computation are both right and both found again", (): void => {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
-    db.submit("", [program("x", "1")]);
-    const scaled = db.register<number, number, never, "content">({
-      name: "scaled", keying: "content", identity: () => "one",
+    db.submit("", [sequence("x", "1")]);
+    const scaled = db.register<number, number, never>({
+      name: "scaled", identity: () => "one",
       execute(context, { input }) {
         runs.push(`scaled ${input}`);
         return { success: true, value: input * numberOf(context, "x") };
@@ -116,16 +110,16 @@ describe("Versions of one identity", (): void => {
     const sum: ReturnType<typeof query<number>> = query(db, "sum", (context) => {
       runs.push("sum");
       let total: number = 0;
-      for (const input of [3, 4, 4, 3, 4]) total += scaled(context, { type: "content", input }).value!;
+      for (const input of [3, 4, 4, 3, 4]) total += scaled(context, { input }).value!;
       return total;
     });
     assert.equal(read(db, (context) => sum(context, "")), 18);
     // Within one request an answer is shared.
     assert.deepEqual(runs.splice(0), ["sum", "scaled 3", "scaled 4"]);
-    db.submit("", { add: [program("other")] });
+    db.submit("", { add: [sequence("other")] });
     assert.equal(read(db, (context) => sum(context, "")), 18);
     assert.deepEqual(runs, []);
-    db.submit("", { update: [program("x", "2")] });
+    db.submit("", { update: [sequence("x", "2")] });
     assert.equal(read(db, (context) => sum(context, "")), 36);
   });
 
@@ -133,8 +127,8 @@ describe("Versions of one identity", (): void => {
     const db: IDatabase = createDatabase();
     const runs: string[] = [];
     // It reads no declaration, so no edge names its answers.
-    const square = db.register<number, number, never, "content">({
-      name: "square", keying: "content", identity: () => "one",
+    const square = db.register<number, number, never>({
+      name: "square", identity: () => "one",
       execute(_context, { input }) {
         runs.push(`square ${input}`);
         return { success: true, value: input * input };
@@ -143,20 +137,20 @@ describe("Versions of one identity", (): void => {
     const sum: ReturnType<typeof query<number>> = query(db, "sum", (context) => {
       runs.push("sum");
       let total: number = numberOf(context, "x");
-      for (const input of total % 2 === 0 ? [3, 4, 5] : [5, 4, 3]) total += square(context, { type: "content", input }).value!;
+      for (const input of total % 2 === 0 ? [3, 4, 5] : [5, 4, 3]) total += square(context, { input }).value!;
       return total;
     });
     for (const x of [1, 2, 3]) {
-      assert.ok(db.submit("", [program("x", String(x))]).success);
+      assert.ok(db.submit("", [sequence("x", String(x))]).success);
       assert.equal(read(db, (context) => sum(context, "")), 50 + x);
     }
     assert.deepEqual(runs.splice(0), ["sum", "square 5", "square 4", "square 3", "sum", "sum"]);
 
     // A request for another version alone leaves room for that one only.
-    assert.equal(read(db, (context) => square(context, { type: "content", input: 6 }).value), 36);
+    assert.equal(read(db, (context) => square(context, { input: 6 }).value), 36);
     assert.equal(db.store.beside.size, 0);
     assert.equal(db.store.records.size, 2);
-    assert.equal(read(db, (context) => square(context, { type: "content", input: 4 }).value), 16);
+    assert.equal(read(db, (context) => square(context, { input: 4 }).value), 16);
     assert.deepEqual(runs, ["square 6", "square 4"]);
     db.close();
   });
@@ -210,75 +204,32 @@ describe("A ring of computations", (): void => {
   });
 });
 
-describe("Seconds", (): void => {
-  /** An answer of four values at 0, 1, 2 and 3 s, and a reader of some of them. */
-  function open(seconds: IAutoMovieMotionInterval): {
-    readonly change: (...values: readonly number[]) => void;
-    readonly total: () => number;
-    readonly runs: string[];
-  } {
-    const db: IDatabase = createDatabase();
-    const runs: string[] = [];
-    const samples = db.register<null, readonly ISample[], never, "content">({
-      name: "samples", keying: "content",
-      execute(context) {
-        runs.push("samples");
-        return { success: true, value: [0, 1, 2, 3].map((second) => ({ second, value: numberOf(context, `at${second}`) })) };
-      },
-      within: (answer, { start, end }) => answer.filter(({ second }) => start <= second && second <= end),
-      differs: (before, after) => before.flatMap(({ second, value }, i) =>
-        value === after[i]!.value ? [] : [{ start: second, end: second }]),
-    });
-    const total: ReturnType<typeof query<number>> = query(db, "total", (context) => {
-      runs.push("total");
-      const part = samples(context, { type: "content", input: null }, seconds);
-      assert.ok(part.success);
-      assert.ok(part.value.every(({ second }) => seconds.start <= second && second <= seconds.end));
-      return part.value.reduce((sum, { value }) => sum + value, 0);
-    });
-    return {
-      change: (...values): void => {
-        assert.ok(db.submit("", values.map((value, i) => program(`at${i}`, String(value)))).success);
-      },
-      total: () => read(db, (context) => total(context, "")),
-      runs,
-    };
-  }
-
-  test("a reader of one second is left alone by another", (): void => {
-    const { change, total, runs }: ReturnType<typeof open> = open({ start: 1, end: 1 });
-    change(1, 2, 3, 4);
-    assert.equal(total(), 2);
-    assert.deepEqual(runs.splice(0), ["total", "samples"]);
-    change(1, 2, 3, 5);
-    assert.equal(total(), 2);
-    assert.deepEqual(runs.splice(0), ["samples"]);
-    change(1, 7, 3, 5);
-    assert.equal(total(), 7);
-    assert.deepEqual(runs.splice(0), ["samples", "total"]);
+test("a runtime object that its computation calls equal keeps its place and leaves its readers alone", (): void => {
+  const db: IDatabase = createDatabase();
+  const runs: string[] = [];
+  const reader = db.register<null, { readonly text: string; readonly read: () => string }, never>({
+    name: "reader", opaque: true, equals: (before, after) => before.text === after.text,
+    execute(context) {
+      runs.push("reader");
+      const text: string = widthOf(context) > 1 ? "wide" : "narrow";
+      return { success: true, value: { text, read: () => text } };
+    },
   });
-
-  test("a change that begins where the reader ends reaches it", (): void => {
-    const { change, total, runs }: ReturnType<typeof open> = open({ start: 1, end: 2 });
-    change(1, 2, 3, 4);
-    assert.equal(total(), 5);
-    runs.length = 0;
-    change(1, 2, 6, 4);
-    assert.equal(total(), 8);
-    assert.deepEqual(runs, ["samples", "total"]);
+  const outer: ReturnType<typeof query<string>> = query(db, "outer", (context) => {
+    runs.push("outer");
+    const { value } = reader(context, { input: null });
+    return value!.read();
   });
-
-  test("a computation that cannot give a part refuses to be asked for one", (): void => {
-    const db: IDatabase = createDatabase();
-    const whole = db.register<null, number, never, "content">({
-      name: "whole", keying: "content", execute: () => ({ success: true, value: 1 }),
-    });
-    assert.throws(() => read(db, (context) =>
-      whole(context, { type: "content", input: null }, { start: 0, end: 1 })), /No part/);
-    assert.throws(() => db.register<null, number, never, "content">({
-      name: "half", keying: "content", execute: () => ({ success: true, value: 1 }), within: (answer) => answer,
-    }), /changes are told/);
-  });
+  const ask = (width: number): string => {
+    db.submit("", [box(width)]);
+    return read(db, (context) => outer(context, ""));
+  };
+  assert.equal(ask(2), "wide");
+  runs.length = 0;
+  assert.equal(ask(3), "wide");
+  assert.deepEqual(runs.splice(0), ["reader"]);
+  assert.equal(ask(1), "narrow");
+  assert.deepEqual(runs, ["reader", "outer"]);
 });
 
 test("a motion that goes on from another one reads its state at the join alone", (): void => {
@@ -297,7 +248,7 @@ test("a motion that goes on from another one reads its state at the join alone",
     return 10 * join(context, "1");
   });
   function change(...values: readonly number[]): number {
-    db.submit("", values.map((value, i) => program(`at${i}`, String(value))));
+    db.submit("", values.map((value, i) => sequence(`at${i}`, String(value))));
     runs.length = 0;
     return read(db, (context) => second(context, ""));
   }

@@ -16,23 +16,15 @@ const stem: IAutoMoviePlantingDomain = {
   version: 1,
   id: "stem",
   units: "meter",
-  seed: 1,
-  structure: {
-    levels: 1,
-    axis: { x: 0, y: 1, z: 0 },
-    length: 1,
+  growth: {
+    seed: 1,
+    first: "trunk",
     radius: 0.05,
-    lengthRatio: 0.5,
-    radiusRatio: 0.5,
-    children: [{ id: "a", direction: { x: 1, y: 1, z: 0 }, offset: 1 }],
-    directionJitter: 0,
-    lengthJitter: 0,
-    gravitropism: 0,
+    rounds: 1,
+    limbs: { trunk: { length: 1, taper: 0.5, gnarl: 0, twist: 0, sections: 1 } },
   },
-  growth: { stage: 1, onset: 0 },
-  pruning: { kind: "none" },
-  foliage: null,
-  budget: { maxBranches: 1, maxLeaves: 0 },
+  organs: [],
+  budget: { maxBranches: 1, maxOrgans: 0 },
 };
 
 const bed: IAutoMoviePlantingCluster = {
@@ -54,8 +46,6 @@ const pot: IAutoMoviePlantingInstallation = {
   cluster: "bed",
   kind: "potted",
   support: { kind: "boundary", boundary: "wall" },
-  branchMaterial: null,
-  leafMaterial: null,
   irrigation: null,
 };
 
@@ -95,22 +85,33 @@ test("grows and arranges a matching, valid triple", () => {
   );
 });
 
-test("runs nothing for an invalid recipe, checked before the cluster", () => {
+const seedless: IAutoMoviePlantingDomain = { ...stem, growth: { ...stem.growth, seed: 0.5 } };
+
+test("runs nothing for an invalid recipe and an invalid cluster", () => {
   assert.deepEqual(
-    lowerPlantingInstallation({
-      installation: pot,
-      cluster: { ...bed, count: 0 },
-      domain: { ...stem, seed: 0.5 },
-    }),
-    notRun('planting recipe "stem" did not validate, so nothing was grown'),
+    lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: seedless }),
+    notRun('planting recipe "stem" did not validate, so nothing was grown; planting cluster "bed" did not validate, so nothing was arranged'),
   );
 });
 
-test("runs nothing for an invalid cluster", () => {
-  assert.deepEqual(
-    lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: stem }),
-    notRun('planting cluster "bed" did not validate, so nothing was arranged'),
-  );
+test("keeps the plant of an invalid cluster and the arrangement of an invalid recipe", () => {
+  const whole: IAutoMoviePlantingFrame = lowerPlantingInstallation({ installation: pot, cluster: bed, domain: stem });
+  assert.deepEqual(lowerPlantingInstallation({ installation: pot, cluster: { ...bed, count: 0 }, domain: stem }), {
+    ...whole,
+    analysis: { ...whole.analysis, reason: 'planting cluster "bed" did not validate, so nothing was arranged' },
+    arrangement: null,
+  });
+  assert.deepEqual(lowerPlantingInstallation({ installation: pot, cluster: bed, domain: seedless }), {
+    ...whole,
+    analysis: { ...whole.analysis, reason: 'planting recipe "stem" did not validate, so nothing was grown' },
+    plant: null,
+  });
+});
+
+test("arranges the members that find a place and tells the rest", () => {
+  const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({ installation: pot, cluster: { ...bed, minSpacing: 0.5 }, domain: stem });
+  assert.deepEqual([frame.analysis.status, frame.analysis.reason], ["derived", '1 of 2 members of planting cluster "bed" found no place']);
+  assert.deepEqual([frame.arrangement?.placements.length, frame.arrangement?.rejected], [1, 1]);
 });
 
 test("derives one branching structure that every lobby member instances", () => {
@@ -119,16 +120,16 @@ test("derives one branching structure that every lobby member instances", () => 
   assert.deepEqual([frame.plant?.branches.length, frame.arrangement?.placements.length], [7, 6]);
 });
 
-test("grows foliage that outgrows its leaf cap up to that cap and tells it", () => {
+test("grows organs that outgrow their cap up to that cap and tells it", () => {
   const frame: IAutoMoviePlantingFrame = lowerPlantingInstallation({
     installation: plantingInstallation(),
     cluster: plantingCluster(),
-    domain: plantingRecipe({ foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves: 2 } }),
+    domain: plantingRecipe({ organs: [{ id: "leaf", density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }], budget: { maxBranches: 64, maxOrgans: 2 } }),
   });
   assert.equal(frame.analysis.status, "derived");
   assert.equal(frame.plant?.branches.length, 7);
-  assert.equal(frame.plant?.leaves.length, 2);
-  assert.deepEqual(frame.plant?.findings?.map(({ path }) => path), ["$input.budget.maxLeaves"]);
+  assert.equal(frame.plant?.organs[0]?.places.length, 2);
+  assert.deepEqual(frame.plant?.findings?.map(({ path }) => path), ["$input.budget.maxOrgans"]);
 });
 
 test("runs nothing for a cluster of another recipe or an installation of another cluster", () => {

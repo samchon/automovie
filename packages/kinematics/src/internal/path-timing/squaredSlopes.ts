@@ -16,7 +16,9 @@ const DEGREES_FOR_QUATERNION = 360 / Math.PI;
 export function squaredSlopes(
   curve: IAutoMovieStagedCurve,
 ): Pick<ITimingTrack, "cubics" | "squares"> {
-  const scale: number = curve.kind === "attitude" ? DEGREES_FOR_QUATERNION ** 2 : 1;
+  const scale: number = curve.kind === "attitude"
+    ? DEGREES_FOR_QUATERNION ** 2
+    : 1;
   const count: number = curve.times.length - 1;
   const cubics: Float64Array = new Float64Array(4 * count);
   const squares: Float64Array = new Float64Array(count);

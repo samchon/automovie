@@ -1,7 +1,6 @@
-
-import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
 
 export function solidMeshWriteOwner(
   mesh: IAutoMovieSolidMesh.IMesh,

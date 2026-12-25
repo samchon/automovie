@@ -6,15 +6,17 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
+import { BED_COLORS } from "./BED_COLORS";
 import { BED_CORNERS } from "./BED_CORNERS";
+import type { IBedInputs } from "./IBedInputs";
 import { drawBed } from "./drawBed";
 
-type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>;
+type Value = IAutoMovieModelDeclaration.IBind<number, IBedInputs.Dimension>;
 
 /** Each side's tag, rail, sign and the edges of the support and frame that meet. */
 const SIDES = [
@@ -31,12 +33,13 @@ export function createCribArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrib.Affordance,
-  AutoMovieArchetypeBed.Dimension
+  IBedInputs.Dimension
 > {
-  const build: AutoMovieArchetypeBed.ICribBuild = {
+  const build: IBedInputs.ICribBuild = {
     ...BED_BUILD.crib,
     ...params.build,
   };
+  const colors = { ...BED_COLORS.crib, ...params.colors };
   const { bar: BAR, post: POST, deck: DECK } = build;
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
@@ -64,25 +67,30 @@ export function createCribArchetype(
       {
         id: "support",
         shape: { type: "box", width, height: DECK, depth: length },
-        color: build.frameColor,
+        color: colors.frame,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: build.mattressColor,
+        color: colors.mattress,
         density: build.mattressDensity,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          [k],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: build.frameColor,
+          color: colors.frame,
         }),
       ),
-      ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
+      ...SIDES.flatMap((
+        [tag, side, sign],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension>[] => [
         declareBar(
           BAR,
-          build.frameColor,
+          colors.frame,
           `rail-${side}`,
           {
             x: { operator: "*", left: sign, right: x },
@@ -98,16 +106,16 @@ export function createCribArchetype(
         {
           id: `base-side-${tag}`,
           shape: { type: "box", width: BAR, height: DECK, depth: length },
-          color: build.frameColor,
+          color: colors.frame,
         },
         {
           id: `base-end-${tag}`,
           shape: { type: "box", width, height: DECK, depth: BAR },
-          color: build.frameColor,
+          color: colors.frame,
         },
         declareBar(
           BAR,
-          build.frameColor,
+          colors.frame,
           `rail-end-${tag}`,
           {
             x: west,
@@ -120,12 +128,14 @@ export function createCribArchetype(
             z: { operator: "*", left: sign, right: z },
           },
         ),
-        declareSlat(build.slat, build.frameColor, `slat-side-${tag}`, slat),
-        declareSlat(build.slat, build.frameColor, `slat-end-${tag}`, slat),
+        declareSlat(build.slat, colors.frame, `slat-side-${tag}`, slat),
+        declareSlat(build.slat, colors.frame, `slat-end-${tag}`, slat),
       ]),
     ],
     repeats: SIDES.flatMap(
-      ([tag]): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension>[] => [
+      (
+        [tag],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, IBedInputs.Dimension>[] => [
         declareSlatRow(pitch, `slat-side-${tag}`, `base-side-${tag}`, "z", length),
         declareSlatRow(pitch, `slat-end-${tag}`, `base-end-${tag}`, "x", width),
       ],
@@ -140,7 +150,9 @@ export function createCribArchetype(
         child: { part: "mattress", align: { y: "min" } },
       },
       ...BED_CORNERS.map(
-        ([k, sx, , sz]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          [k, sx, , sz],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, IBedInputs.Dimension> => ({
           parent: {
             part: null,
             offset: {
@@ -160,7 +172,9 @@ export function createCribArchetype(
       ),
       // The flat lower rails share the support's faces and meet its four edges.
       ...SIDES.flatMap(
-        ([tag, , , edge, inner]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension>[] => [
+        (
+          [tag, , , edge, inner],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, IBedInputs.Dimension>[] => [
           {
             parent: { part: "support", align: { x: edge } },
             child: { part: `base-side-${tag}`, align: { x: inner } },
@@ -178,9 +192,8 @@ export function createCribArchetype(
           ,
           side,
           sign,
-        ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCrib.Affordance>, AutoMovieArchetypeBed.Dimension> => ({
-          id: `${side}Rail`,
-          kind: "bar",
+        ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCrib.Affordance>, IBedInputs.Dimension> => ({
+          id: `${side}RailGrip`,
           symmetry: "round",
           at: {
             part: `rail-${side}`,
@@ -190,24 +203,22 @@ export function createCribArchetype(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          grip: "power",
           aperture: BAR,
           length,
         }),
       ),
       {
-        id: "surface",
-        kind: "surface",
+        id: "top",
         at: { part: "mattress", align: { y: "max" } },
         width,
         depth: length,
       },
-      ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
+      ...declareLiftSites<IBedInputs.Dimension>({
         parts: {
-          frontLeftLift: "base-side-a",
-          frontRightLift: "base-side-b",
-          rearLeftLift: "base-side-a",
-          rearRightLift: "base-side-b",
+          frontLeftGrip: "base-side-a",
+          frontRightGrip: "base-side-b",
+          rearLeftGrip: "base-side-a",
+          rearRightGrip: "base-side-b",
         },
         along: "z",
         x: BAR / 2,
@@ -215,6 +226,13 @@ export function createCribArchetype(
         aperture: DECK,
       }),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftRailGrip", "rightRailGrip"],
+        ["frontLeftGrip", "frontRightGrip"],
+        ["rearLeftGrip", "rearRightGrip"],
+      ]),
+    },
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }
@@ -226,7 +244,7 @@ function declareBar(
   id: string,
   from: { x: Value; y: Value; z: Value },
   to: { x: Value; y: Value; z: Value },
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension> {
   return {
     id,
     shape: {
@@ -245,7 +263,7 @@ function declareSlat(
   color: string,
   id: string,
   rise: Value,
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, IBedInputs.Dimension> {
   return {
     id,
     shape: {
@@ -268,7 +286,7 @@ function declareSlatRow(
   base: string,
   along: "x" | "z",
   span: Value,
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension> {
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, IBedInputs.Dimension> {
   return {
     parts: [id],
     at: { part: base, align: { y: "max" } },

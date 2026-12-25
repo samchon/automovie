@@ -1,78 +1,151 @@
 import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { AutoMovieStagingUnit, IAutoMovieResolvedCoordinateUse } from "@automovie/interface";
+import type { AutoMovieStagingUnit } from "@automovie/interface";
 
+import { coordinateAllowance } from "../least-work/coordinateAllowance";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { sumTolerance } from "../least-work/sumTolerance";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { rateUnit } from "../motion-measuring/rateUnit";
-import { sourceCoordinate } from "../motion-measuring/sourceCoordinate";
+import { tieStretches } from "../motion-measuring/tieStretches";
 import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
-import { coordinateAllowance } from "../least-work/coordinateAllowance";
-import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { loopLimits } from "./loopLimits";
-import { sourceLed } from "./sourceLed";
+import { sourceLaw } from "./sourceLaw";
 import { sourceRows } from "./sourceRows";
 import { sourceSum } from "./sourceSum";
 
 /**
  * What the couplings of a rig hold together.
  *
- * The difference to a sum or to a table is a cubic between two knots and two rows, so its
- * extremes are exact. That to the law of a rod or of a swing is bounded over short spans.
+ * The difference to a sum of the coordinates themselves or to a table of one round is a cubic
+ * between two knots and two rows, so its extremes are exact. That to any other law is bounded over
+ * short spans.
+ *
+ * What binds for a while or one way is asked only while it binds, with the bounds that it has then.
+ * A closed loop that lets go is asked until the second at which it does.
  */
-export function couplingLimits(context: IMeasureContext, number: number): readonly IAskedLimit[] {
-  const { motion, staging } = context;
+export function couplingLimits(
+  context: IMeasureContext,
+  number: number,
+): readonly IAskedLimit[] {
+  const { staging } = context;
   const { rig } = staging.bodies[number]!;
-  const near = (coordinate: number): number => coordinateTolerance(rig, coordinate, staging.staging.tolerance);
-  const past = (coordinate: number): number => coordinateAllowance(rig, coordinate, staging.staging.tolerance);
-  const use = (coordinate: number): IAutoMovieResolvedCoordinateUse => ({ body: number, coordinates: Int32Array.of(coordinate), shares: null });
+  const stretches: readonly ITieStretch[] = tieStretches(context, number);
+  const near = (coordinate: number): number => coordinateTolerance(
+    rig,
+    coordinate,
+    staging.staging.tolerance,
+  );
+  const past = (coordinate: number): number => coordinateAllowance(
+    rig,
+    coordinate,
+    staging.staging.tolerance,
+  );
+  const released = (coupling: number): number =>
+    context.motion.bodies[number]!.opened?.find((one) => one.coupling === coupling)?.second ?? Infinity;
   const unitOf = (coordinate: number): AutoMovieStagingUnit => rig.coordinates[coordinate]!.unit;
-  return rig.couplings.flatMap((coupling: Room.RigCoupling, index): readonly IAskedLimit[] => {
+  return rig.couplings.flatMap((stated, index) => {
     const part: string = rig.rig.couplings![index]!.id;
+    const asked: IAskedLimit[] = [];
+    let last: ITieStretch | null = null;
+    let from: number = -Infinity;
+    const open: number = released(index);
+    for (const [at, stretch] of stretches.entries()) {
+      const next: ITieStretch | undefined = stretches[at + 1];
+      last ??= stretch;
+      if (next && sameState(stretch.states[index]!, next.states[index]!))
+        continue;
+      const till: number = next ? next.interval.start : Infinity;
+      const during: readonly IAskedLimit[] = limitsOf(part, FIELDS[stated.type], last.rig.couplings[index]!);
+      const without = [
+        ...(from > -Infinity ? [{ start: -Infinity, end: from }] : []),
+        ...(till < Infinity ? [{ start: till, end: Infinity }] : []),
+        ...(open < Infinity ? [{ start: open, end: Infinity }] : []),
+      ];
+      asked.push(...during.map((one) => ({ ...one, without })));
+      [last, from] = [null, till];
+    }
+    return asked;
+  });
+
+  /** What one law asks while its state does not change. */
+  function limitsOf(
+    part: string,
+    field: string,
+    coupling: Room.RigCoupling,
+  ): readonly IAskedLimit[] {
     switch (coupling.type) {
       case "sum": {
-        const { coordinates, factors, least, most } = coupling;
-        // One coordinate alone may be off by its own tolerance, so the sum may by the least of them.
-        const own: number = Math.min(...Array.from(coordinates, (one, term) => Math.abs(factors[term]!) * (least === most ? near : past)(one)));
+        const { coordinates, least, most, tables, times } = coupling;
+        const own: number = sumTolerance(coupling, least === most ? near : past);
+        const isPlain: boolean = tables === undefined && times === undefined;
         const sides: readonly (readonly [limit: number, least: number, most: number])[] =
           least === most ? [[most, least, most]] : [[least, least, Infinity], [most, -Infinity, most]];
         return sides
           .filter(([limit]) => Math.abs(limit) < Infinity)
           .map(([limit, low, high]) =>
-            askLimit(part, "range", limit, unitOf(coordinates[0]!), (interval) => [askWithin(sourceSum(context, number, coupling, interval), low, high, own)]));
+            askLimit(part, field, limit, unitOf(coordinates[0]!), (interval) => [
+              askWithin(
+                isPlain
+                  ? sourceSum(context, number, coupling, interval)
+                  : sourceLaw(context, number, unitOf(coordinates[0]!), Room.coordinatesOf(coupling), {
+                      valueOf: (values) => Room.sumOf(coupling, values).value,
+                      boundsOf: (from, to) => Room.boundSum(coupling, (one) => ({ least: from[one]!, most: to[one]! })),
+                    }, interval),
+                low,
+                high,
+                own,
+              ),
+            ]));
       }
-      case "table": {
-        const { follower, leader, rows } = coupling;
-        return [
-          askLimit(part, "rows", 0, unitOf(follower), (interval) => [
-            askWithin(sourceRows(context, number, follower, leader, rows, 2, 1, interval), 0, 0, near(follower)),
-          ]),
-        ];
-      }
+      case "table":
       case "rod":
       case "swing": {
         const { follower } = coupling;
         return [
-          askLimit(part, coupling.type === "rod" ? "rod" : "rows", 0, unitOf(follower), (interval) => [
-            askWithin(sourceLed(context, number, { coupling, follower, leaders: Room.leadersOf(coupling, follower) }, interval), 0, 0, near(follower)),
+          askLimit(part, field, 0, unitOf(follower), (interval) => [
+            askWithin(
+              coupling.type === "table" && !coupling.repeats
+                ? sourceRows(context, number, follower, coupling.leader, coupling.rows, 2, 1, interval)
+                : sourceLaw(context, number, unitOf(follower), [follower, ...Room.leadersOf(coupling, follower)], {
+                    valueOf: (values) => values[follower]! - Room.followerOf(rig, coupling, follower, values)!.value,
+                    boundsOf: (from, to) => {
+                      const { least, most } = Room.boundsOf(rig, coupling, follower, from, to)!;
+                      return { least: from[follower]! - most, most: to[follower]! - least };
+                    },
+                  }, interval),
+              0,
+              0,
+              near(follower),
+            ),
           ]),
         ];
       }
-      case "latch": {
-        const { by, least, locked, most } = coupling;
-        if (motion.bodies[number]!.coordinates[locked]! < 0) return [];
-        const rate: AutoMovieStagingUnit = rateUnit(unitOf(locked), 1) ?? "1";
-        // It is enough that the one frees the other or that the other stands still.
-        return [{
-          ...askLimit(part, "free", least > -Infinity ? least : most, unitOf(by), (interval) => [
-            askWithin(sourceCoordinate(motion, use(by), interval, 0, unitOf(by)), least, most, past(by)),
-            askWithin(sourceCoordinate(motion, use(locked), interval, 1, rate), 0, 0),
-          ]),
-          any: true,
-        }];
-      }
       case "loop":
         return loopLimits(context, number, part, coupling);
+      case "latch":
+        // Its short form is written out where the states of the ties are read.
+        return [];
     }
-  });
+  }
 }
+
+/** The field of a coupling that states what it asks. */
+const FIELDS: Readonly<Record<Room.RigCoupling["type"], string>> = {
+  sum: "range",
+  table: "rows",
+  rod: "rod",
+  swing: "rows",
+  loop: "hold",
+  latch: "free",
+};
+
+function sameState(one: Room.ITieState, other: Room.ITieState): boolean {
+  return (
+    one.engaged === other.engaged &&
+    one.at === other.at &&
+    one.caught === other.caught
+  );
+}
+
+type ITieStretch = ReturnType<typeof tieStretches>[number];

@@ -1,7 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { BASKET_COLOR } from "../../../internal/tableware-geometry/BASKET_COLOR";
+import { BASKET_MODELS } from "../../../internal/tableware-geometry/BASKET_MODELS";
+import { BASKET_UNITS } from "../../../internal/tableware-geometry/BASKET_UNITS";
 import { createCarryBasketArchetype } from "../../../internal/tableware-geometry/createCarryBasketArchetype";
-import type { AutoMovieArchetypeTray } from "../household/AutoMovieArchetypeTray";
 
 /**
  * Constructs a carry basket with an inner floor, closed walls and a carrying bar
@@ -11,7 +19,7 @@ export namespace AutoMovieArchetypeCarryBasket {
   /**
    * Build the selected carry basket with its base at model Y zero.
    *
-   * The `inside` rectangle lies on the floor below the walls. The `handle` bar
+   * The `inside` rectangle lies on the floor below the walls. The `grip` bar
    * runs along Z above the rim at the authored `clearance` and turns down toward
    * `-X` about the hinge `fold`. Its posts stand outside the walls.
    *
@@ -36,12 +44,12 @@ export namespace AutoMovieArchetypeCarryBasket {
    * width in centimetres. With `specimen` the author states width, depth and
    * height.
    */
-  export type Model = "specimen" | "risatorp25" | "risatorp42";
+  export type Model = keyof typeof BASKET_MODELS | "specimen";
 
   /**
    * Outer body width, depth, rim height, wall thickness, handle diameter and
-   * handle clearance in metres, the handle's fold in degrees, and mass in
-   * kilograms.
+   * handle clearance in metres, the handle's fold in degrees, 80 when absent, and
+   * mass in kilograms.
    */
   export type Dimension =
     | "depth"
@@ -54,14 +62,56 @@ export namespace AutoMovieArchetypeCarryBasket {
     | "width";
 
   /**
-   * Supported inner `inside` floor, raised `handle` along model Z and the hinge
+   * Supported inner `inside` floor, raised `grip` along model Z and the hinge
    * `fold` that lets the handle down, upright at zero.
    */
-  export type Affordance = "handle" | "inside" | "fold";
+  export type Affordance = "grip" | "inside" | "fold";
 
-  /** Source location, scene ID, model, material and construction dimensions. */
-  export type IParams = Pick<
-    AutoMovieArchetypeTray.IKindParams<"basket">,
-    "location" | "id" | "model" | "material" | Dimension
+  /** The authored color of a carrying basket. */
+  export const COLOR: string = BASKET_COLOR;
+
+  /** Source location, model and authored sizes. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `tray` when absent. */
+    id?: string;
+
+    /**
+     * One of {@link MODELS}, or `specimen` for the author's own width, depth and
+     * height; drawn from the seed when absent.
+     */
+    model?: Model;
+
+    /** What it is made of; `composite` when absent. */
+    material?: AutoMovieModelMaterial;
+
+    /** Color of the basket and its bar, as `#rrggbb`; an authored one when absent. */
+    color?: string;
+  }
+
+  /** The sizes read of a model, by dimension. */
+  export type Figures = Readonly<
+    Partial<Record<"width" | "depth" | "height", number>>
   >;
+
+  /** The outside of each read basket. */
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> =
+    BASKET_MODELS;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BASKET_UNITS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      risatorp25: true,
+      risatorp42: true,
+    }),
+  } as const;
 }

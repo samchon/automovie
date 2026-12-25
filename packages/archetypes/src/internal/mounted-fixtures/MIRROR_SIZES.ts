@@ -6,14 +6,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * each gives, metres, as specified by the maker: Bobrick B-290's for a wall mirror; a
  * standing mirror has one read model.
  */
-export const MIRROR_SIZES: Readonly<{
-  [K in AutoMovieArchetypeMirror.Kind]?: Readonly<
-    Record<
-      AutoMovieArchetypeMirror.IKindSizes[K],
-      Readonly<Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>>
-    >
-  >;
-}> = {
+export const MIRROR_SIZES = {
   wall: {
     "18x30": {
       width: 18 * AutoMovieArchetypeUnits.INCH,
@@ -44,4 +37,18 @@ export const MIRROR_SIZES: Readonly<{
       height: 72 * AutoMovieArchetypeUnits.INCH,
     },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeMirror.Kind,
+      Readonly<
+        Record<
+          string,
+          Readonly<
+            Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>
+          >
+        >
+      >
+    >
+  >
+>;

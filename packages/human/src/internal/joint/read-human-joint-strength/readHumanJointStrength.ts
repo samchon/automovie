@@ -1,19 +1,20 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../../body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
+import { HUMAN_JOINT_MOTIONS } from "./HUMAN_JOINT_MOTIONS";
 import { HUMAN_LEG_STRENGTH } from "./HUMAN_LEG_STRENGTH";
 import type { IHumanJointStrength } from "./IHumanJointStrength";
 import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
+import { humanLegAges } from "./humanLegAges";
+import { isHumanLegMotion } from "./isHumanLegMotion";
 
 /**
  * Read the measured strength model for one clinical joint channel. Both
  * directions return torque magnitudes in newton-metres. Sided bones share the
- * same coefficient rows for their anatomical segment. A body states no age, so
- * the models of the arm take the mean age of the survey its other defaults come
- * from. Hip, knee and ankle bend by the held torque of `HUMAN_LEG_STRENGTH`,
- * whose people of 18 to 25 years are the nearest that were measured.
+ * same coefficient rows for their anatomical segment. Without a stated age the
+ * models of the arm take the mean age of the survey its other defaults come
+ * from. Hip, knee and ankle bend by the held torque of `HUMAN_LEG_STRENGTH` at
+ * the nearest measured age.
  *
- * @param person Sex branch, stature in metres and body mass in kilograms.
+ * @param person Sex branch, stature in metres, body mass in kilograms and age.
  * @param bone The humanoid bone that the joint moves.
  * @param channel The clinical flexion, abduction or twist channel.
  * @returns Peak magnitudes toward the clinical maximum and minimum, or
@@ -21,34 +22,31 @@ import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
  */
 export function readHumanJointStrength(
   person: IHumanJointStrengthPerson,
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   channel: "flexion" | "abduction" | "twist",
 ): IHumanJointStrength | undefined {
-  const motions: [string, string] | undefined =
-    COVERED[bone.replace(/^(left|right)/, "")]?.[channel];
+  const motions: readonly [string, string] | undefined = HUMAN_JOINT_MOTIONS[bone]?.[channel];
   if (motions === undefined) return undefined;
   function torque(name: string): number {
     const share: number | undefined = MCNABB[name];
     if (share !== undefined) return share * person.mass;
-    if (isLegMotion(name))
-      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"].share * person.height * person.mass * 9.81;
+    if (isHumanLegMotion(name))
+      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"][humanLegAges(person.age).group].share *
+        person.height *
+        person.mass *
+        9.81;
     const [intercept, age, height, mass] = person.male
       ? HARBO[name]!.male
       : HARBO[name]!.female;
     return Math.max(
       0,
       intercept +
-        age * HUMAN_BODY_ANATOMY_MEAN_AGE[person.male ? 1 : 0] +
+        age * (person.age ?? HUMAN_BODY_ANATOMY_MEAN_AGE[person.male ? 1 : 0]) +
         height * person.height +
         mass * person.mass,
     );
   }
   return { toMaximum: torque(motions[0]), toMinimum: torque(motions[1]) };
-}
-
-/** Whether one study measured the motion over angle and speed. */
-function isLegMotion(name: string): name is keyof typeof HUMAN_LEG_STRENGTH {
-  return Object.hasOwn(HUMAN_LEG_STRENGTH, name);
 }
 
 /**
@@ -110,32 +108,6 @@ const MCNABB: Readonly<Record<string, number>> = {
   hipAdduction: 1.08,
   hipInternalRotation: 0.72,
   hipExternalRotation: 0.66,
-};
-
-/**
- * The clinical channels the models cover, by the bone the joint moves: the
- * motion toward the channel's clinical maximum, then toward its minimum. The
- * rig's clinical signs (`AutoMovieHumanDefaultHumanoidRom`, `AutoMovieHumanoidRestFrame`) put
- * flexion positive at the hip, knee and elbow, abduction positive at the hip
- * and shoulder, external rotation positive at the hip, dorsiflexion positive
- * at the ankle and extension positive at the wrist.
- */
-const COVERED: Readonly<
-  Record<
-    string,
-    Partial<Record<"flexion" | "abduction" | "twist", [string, string]>>
-  >
-> = {
-  UpperLeg: {
-    flexion: ["hipFlexion", "hipExtension"],
-    abduction: ["hipAbduction", "hipAdduction"],
-    twist: ["hipExternalRotation", "hipInternalRotation"],
-  },
-  LowerLeg: { flexion: ["kneeFlexion", "kneeExtension"] },
-  Foot: { flexion: ["ankleDorsiflexion", "anklePlantarflexion"] },
-  UpperArm: { abduction: ["shoulderAbduction", "shoulderAdduction"] },
-  LowerArm: { flexion: ["elbowFlexion", "elbowExtension"] },
-  Hand: { flexion: ["wristExtension", "wristFlexion"] },
 };
 
 /**

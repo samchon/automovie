@@ -1,148 +1,22 @@
 import type {
-  IAutoMovieAssertWorldPlacements,
   IAutoMovieConstraintError,
   IAutoMovieGroundQueryPoint,
-  IAutoMovieModel,
-  IAutoMovieVector2,
   IAutoMovieResult,
-  IAutoMovieVector3,
-  IAutoMovieWorldBlock,
   IAutoMovieWorldGroundSample,
   IAutoMovieWorldHeightfield,
   IAutoMovieWorldRamp,
-  IAutoMovieWorldRoute,
   IAutoMovieWorldSurface,
   IAutoMovieWorldTerrain,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPlanarGeometry } from "../architecture/AutoMovieGeometryPlanarGeometry";
-import { AutoMovieGeometrySupportTolerance } from "../architecture/AutoMovieGeometrySupportTolerance";
-import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
-import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
-import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
+import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
 import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
-import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryTransform } from "../math/algebra/AutoMovieGeometryTransform";
 
-/*
- * Largest vertical gap, in metres, between a block base and its support.
- */
-const SUPPORT_TOLERANCE: number = 1e-6;
-
-/** Construct, query, and check authored world geometry in metres with Y up. */
+/** Construct and query authored world ground in metres with Y up. */
 export namespace AutoMovieGeometryWorld {
-  /**
-   * Build an unrotated block with a model group, placed node, and exact bounds.
-   * The base is the bottom centre. Construction throws for an invalid sRGB
-   * colour or dimensions that do not give representable bounds at that base.
-   */
-  export function block(
-    input: IAutoMovieWorldBlock.IInput,
-  ): IAutoMovieWorldBlock {
-    for (const [name, value] of Object.entries(input.size))
-      if (value <= 0)
-        throw new Error(
-          `World block "${input.id}" size.${name} must be positive.`,
-        );
-    const halfHeight: number = input.size.y / 2;
-    const centerY: number = input.base.y + halfHeight;
-    const bounds: IAutoMovieWorldBlock["bounds"] = {
-      min: {
-        x: input.base.x - input.size.x / 2,
-        y: centerY - halfHeight,
-        z: input.base.z - input.size.z / 2,
-      },
-      max: {
-        x: input.base.x + input.size.x / 2,
-        y: centerY + halfHeight,
-        z: input.base.z + input.size.z / 2,
-      },
-    };
-    for (const axis of ["x", "y", "z"] as const) {
-      const span: number = bounds.max[axis] - bounds.min[axis];
-      if (span <= 0 || span >= Infinity)
-        throw new Error(
-          `World block "${input.id}" bounds must span a representable positive distance on ${axis}.`,
-        );
-    }
-    if (
-      input.base.y >= centerY ||
-      centerY >= input.base.y + input.size.y ||
-      bounds.min.y >= centerY ||
-      centerY >= bounds.max.y
-    )
-      throw new Error(
-        `World block "${input.id}" needs a representable center above its base and below its top.`,
-      );
-    if (Math.abs(bounds.min.y - input.base.y) > AutoMovieGeometrySupportTolerance)
-      throw new Error(
-        `World block "${input.id}" cannot place its bottom within ${AutoMovieGeometrySupportTolerance} m of its base.`,
-      );
-    if (/^#[0-9a-f]{6}$/i.test(input.color) === false)
-      throw new Error(`World block "${input.id}" color must be #RRGGBB.`);
-    const model: IAutoMovieModel = {
-      id: productionRuntimeModelId(input.id),
-      name: null,
-      origin: "generated",
-      parts: [
-        {
-          id: "primitive",
-          name: "primitive",
-          geometry: {
-            type: "primitive",
-            shape: {
-              type: "box",
-              width: input.size.x,
-              height: input.size.y,
-              depth: input.size.z,
-            },
-          },
-          material: "structure",
-          attachedBone: null,
-          transform: null,
-        },
-      ],
-      skeleton: null,
-      body: null,
-      materials: [
-        {
-          id: "structure",
-          name: "structure",
-          baseColor: AutoMovieGeometryMath.srgbHexToLinearColor(input.color),
-          metallic: 0,
-          roughness: 0.7,
-          emissive: null,
-          opacity: 1,
-          baseColorTexture: null,
-        },
-      ],
-      asset: null,
-    };
-    return {
-      id: input.id,
-      kind: input.kind,
-      model,
-      node: {
-        id: input.id,
-        model: model.id,
-        transform: AutoMovieGeometryTransform.of(
-          {
-            x: input.base.x,
-            y: centerY,
-            z: input.base.z,
-          },
-          { x: 0, y: 0, z: 0, w: 1 },
-        ),
-        motion: null,
-        pose: null,
-      },
-      bounds,
-    };
-  }
-
   /**
    * Bake a world-height callback into a rectangular, row-major lattice. The
    * callback runs once per point in increasing Z row and X column order.
@@ -269,161 +143,32 @@ export namespace AutoMovieGeometryWorld {
   }
 
   /**
-   * Check block overlap, base support, route clearance, and landmark access.
-   * Box faces may touch. Routes are widened by half their width in XZ.
-   * Throws an error naming the first contradiction in the order above.
-   */
-  export function assertPlacements(
-    input: IAutoMovieAssertWorldPlacements.IInput,
-  ): void {
-    for (let left: number = 0; left < input.blocks.length; ++left)
-      for (let right: number = left + 1; right < input.blocks.length; ++right)
-        if (overlaps(input.blocks[left]!, input.blocks[right]!))
-          throw new Error(
-            `World blocks "${input.blocks[left]!.id}" and "${input.blocks[right]!.id}" overlap.`,
-          );
-    const supports: readonly ((block: IAutoMovieWorldBlock) => boolean)[] =
-      input.surfaces.map(prepareSurfaceSupportsBlock);
-    for (const block of input.blocks)
-      if (
-        supports.some(
-          (supported: (block: IAutoMovieWorldBlock) => boolean): boolean =>
-            supported(block),
-        ) === false
-      )
-        throw new Error(
-          `World block "${block.id}" floats or lacks a supporting surface at its base.`,
-        );
-    for (const route of input.routes)
-      for (let index: number = 1; index < route.waypoints.length; ++index)
-        for (const block of input.blocks)
-          if (
-            segmentIntersectsBounds(
-              route.waypoints[index - 1]!,
-              route.waypoints[index]!,
-              block.bounds,
-              route.width / 2,
-            )
-          )
-            throw new Error(
-              `World route "${route.id}" is blocked by "${block.id}".`,
-            );
-    const walkable: ((point: IAutoMovieGroundQueryPoint) => boolean)[] =
-      input.surfaces
-        .filter((surface: IAutoMovieWorldSurface): boolean => surface.walkable)
-        .map(
-          (
-            surface: IAutoMovieWorldSurface,
-          ): ((point: IAutoMovieGroundQueryPoint) => boolean) =>
-            prepareSurfaceContainsPoint(surface.polygon),
-        );
-    const passages: readonly IPassage[] = input.routes.map(
-      (route: IAutoMovieWorldRoute): IPassage => ({
-        halfWidth: route.width / 2,
-        segments: route.waypoints
-          .slice(1)
-          .map(
-            (
-              point: IAutoMovieWorldRoute["waypoints"][number],
-              index: number,
-            ): ((
-              position: IAutoMovieGroundQueryPoint,
-            ) => IAutoMovieVector3) =>
-              AutoMovieGeometryMath.prepareClosestPointOnSegmentXZ(
-                route.waypoints[index]!,
-                point,
-              ),
-          ),
-      }),
-    );
-    for (const landmark of input.landmarks) {
-      const onWalkable: boolean = walkable.some(
-        (contains: (point: IAutoMovieGroundQueryPoint) => boolean): boolean =>
-          contains(landmark.position),
-      );
-      const byRoute: boolean = passages.some(
-        ({ halfWidth, segments }: IPassage): boolean =>
-          segments.some(
-            (
-              closest: (
-                position: IAutoMovieGroundQueryPoint,
-              ) => IAutoMovieVector3,
-            ): boolean => {
-              const nearest: IAutoMovieVector3 = closest(landmark.position);
-              return (
-                Math.hypot(
-                  landmark.position.x - nearest.x,
-                  landmark.position.z - nearest.z,
-                ) <=
-                landmark.radius + halfWidth
-              );
-            },
-          ),
-      );
-      if (onWalkable === false && byRoute === false)
-        throw new Error(
-          `World landmark "${landmark.id}" is unreachable from walkable terrain and declared routes.`,
-        );
-    }
-  }
-
-  /**
-   * Prepare the index of the first declared surface whose footprint contains an
-   * XZ point. Footprint edges count as inside. The reader returns -1 when no
-   * surface contains it.
+   * Prepare the index of the surface that is the ground under a point: the topmost
+   * one at or below the height from which the point asks. Footprint edges count as
+   * inside. The reader returns -1 when there is none.
    */
   export function prepareGroundSurfaceIndex(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => number {
-    const contains: ((point: IAutoMovieGroundQueryPoint) => boolean)[] =
-      surfaces.map(
-        (
-          surface: IAutoMovieWorldSurface,
-        ): ((point: IAutoMovieGroundQueryPoint) => boolean) =>
-          prepareSurfaceContainsPoint(surface.polygon),
-      );
-    return (point: IAutoMovieGroundQueryPoint): number => {
-      let index: number = 0;
-      while (index < contains.length && !contains[index]!(point)) ++index;
-      return index < contains.length ? index : -1;
-    };
+    const under = prepareWorldGround(surfaces);
+    return (point: IAutoMovieGroundQueryPoint): number => under(point)?.index ?? -1;
   }
 
   /**
-   * Prepare the first declared surface whose footprint contains an XZ point.
-   * Footprint edges count as inside. The reader returns null when no surface
-   * contains it.
+   * Prepare the surface that is the ground under a point, null when there is none.
+   * It is chosen as by {@link prepareGroundSurfaceIndex}.
    */
   export function prepareGroundSurface(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldSurface | null {
-    const readers: readonly {
-      surface: IAutoMovieWorldSurface;
-      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-    }[] = surfaces.map(
-      (
-        surface: IAutoMovieWorldSurface,
-      ): {
-        surface: IAutoMovieWorldSurface;
-        contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-      } => ({
-        surface,
-        contains: prepareSurfaceContainsPoint(surface.polygon),
-      }),
-    );
+    const index = prepareGroundSurfaceIndex(surfaces);
     return (point: IAutoMovieGroundQueryPoint): IAutoMovieWorldSurface | null =>
-      readers.find(
-        ({
-          contains,
-        }: {
-          contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-        }): boolean => contains(point),
-      )?.surface ?? null;
+      surfaces[index(point)] ?? null;
   }
 
   /**
-   * Prepare world Y at an XZ point from the first containing surface, null when
-   * no surface contains the point.
+   * Prepare world Y of the ground under a point, null when there is none. The
+   * surface is chosen as by {@link prepareGroundSurfaceIndex}.
    */
   export function prepareGroundHeight(
     surfaces: readonly IAutoMovieWorldSurface[],
@@ -432,12 +177,13 @@ export namespace AutoMovieGeometryWorld {
   }
 
   /**
-   * Prepare world height and the upward normal from the first containing
-   * surface. Return null when no footprint contains the XZ position. On a heightfield
+   * Prepare world height and the upward normal of the ground under a point, null
+   * when there is none. The surface is chosen as by
+   * {@link prepareGroundSurfaceIndex}. On a heightfield
    * seam, the normal uses the same cell as the height lookup. An axis clamped
    * beyond the lattice contributes zero slope.
    *
-   * @param surfaces Authored world surfaces in declaration order.
+   * @param surfaces Authored world surfaces.
    * @returns A reader of the height and normal of the selected support at a
    *   world plan position in metres.
    */
@@ -457,124 +203,4 @@ export namespace AutoMovieGeometryWorld {
   ): (point: IAutoMovieGroundQueryPoint) => number {
     return prepareWorldSurfaceHeight(surface);
   }
-}
-
-/*
- * Whether two boxes share interior volume; touching faces do not count.
- */
-function overlaps(
-  left: IAutoMovieWorldBlock,
-  right: IAutoMovieWorldBlock,
-): boolean {
-  return (
-    left.bounds.min.x < right.bounds.max.x &&
-    left.bounds.max.x > right.bounds.min.x &&
-    left.bounds.min.y < right.bounds.max.y &&
-    left.bounds.max.y > right.bounds.min.y &&
-    left.bounds.min.z < right.bounds.max.z &&
-    left.bounds.max.z > right.bounds.min.z
-  );
-}
-
-/*
- * Prepare whether a surface carries a block's whole footprint at the block's
- * base.
- */
-function prepareSurfaceSupportsBlock(
-  surface: IAutoMovieWorldSurface,
-): (block: IAutoMovieWorldBlock) => boolean {
-  const contains: (point: IAutoMovieGroundQueryPoint) => boolean =
-    prepareSurfaceContainsPoint(surface.polygon);
-  const height: (point: IAutoMovieGroundQueryPoint) => number =
-    AutoMovieGeometryWorld.prepareSurfaceHeight(surface);
-  return (block: IAutoMovieWorldBlock): boolean => {
-    const footprint: IAutoMovieGroundQueryPoint[] = [
-      { x: block.bounds.min.x, z: block.bounds.min.z },
-      { x: block.bounds.max.x, z: block.bounds.min.z },
-      { x: block.bounds.max.x, z: block.bounds.max.z },
-      { x: block.bounds.min.x, z: block.bounds.max.z },
-    ];
-    if (
-      footprint.some(
-        (point: IAutoMovieGroundQueryPoint): boolean =>
-          contains(point) === false ||
-          Math.abs(height(point) - block.bounds.min.y) > SUPPORT_TOLERANCE,
-      )
-    )
-      return false;
-
-    // Four contained corners are insufficient for a concave surface whose notch
-    // cuts through the block. A simple polygon has no holes, so a notch must
-    // either put one of its vertices inside the rectangle or properly cross a
-    // footprint edge.
-    if (
-      surface.polygon.some(
-        (point: IAutoMovieGroundQueryPoint): boolean =>
-          point.x > block.bounds.min.x &&
-          point.x < block.bounds.max.x &&
-          point.z > block.bounds.min.z &&
-          point.z < block.bounds.max.z,
-      )
-    )
-      return false;
-    for (let index: number = 0; index < footprint.length; ++index)
-      for (
-        let surfaceIndex: number = 0;
-        surfaceIndex < surface.polygon.length;
-        ++surfaceIndex
-      )
-        if (
-          AutoMovieGeometryPlanarGeometry.segmentsCross(
-            toPlanarPoint(footprint[index]!),
-            toPlanarPoint(footprint[(index + 1) % footprint.length]!),
-            toPlanarPoint(surface.polygon[surfaceIndex]!),
-            toPlanarPoint(
-              surface.polygon[(surfaceIndex + 1) % surface.polygon.length]!,
-            ),
-          )
-        )
-          return false;
-    return true;
-  };
-}
-
-/*
- * Whether a plan segment enters a block footprint widened by `padding`, by
- * clipping the segment's parameter range against the X and Z slabs.
- */
-function segmentIntersectsBounds(
-  from: IAutoMovieGroundQueryPoint,
-  to: IAutoMovieGroundQueryPoint,
-  bounds: IAutoMovieWorldBlock["bounds"],
-  padding: number,
-): boolean {
-  return (
-    clipAxisAlignedInterval<"x" | "z">(["x", "z"], from, to, bounds, {
-      vector: "endpoint",
-      limit: 1,
-      padding,
-      parallelTolerance: Number.EPSILON,
-      parallelEquality: true,
-      acceptsTouch: true,
-    }) !== null
-  );
-}
-
-/*
- * One route as the landmarks are checked against it: half its width, metres, and the nearest point of each of its segments to a position.
- */
-interface IPassage {
-  halfWidth: number;
-  segments: readonly ((
-    position: IAutoMovieGroundQueryPoint,
-  ) => IAutoMovieVector3)[];
-}
-
-/*
- * Read world XZ in the planar ring predicate's XY coordinates.
- */
-function toPlanarPoint(
-  point: IAutoMovieGroundQueryPoint,
-): IAutoMovieVector2 {
-  return { x: point.x, y: point.z };
 }

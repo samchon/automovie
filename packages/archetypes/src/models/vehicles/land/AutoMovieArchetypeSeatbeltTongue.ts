@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SEATBELT_TONGUE_COLORS } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_COLORS";
 import { SEATBELT_TONGUE_REFERENCE } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_UNITS";
 import { createSeatbeltTongueArchetype } from "../../../internal/seatbelt-tongue/createSeatbeltTongueArchetype";
@@ -47,7 +48,7 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
 
   /**
    * What the author states, and the plate's steel round its two openings, which
-   * has authored defaults.
+   * has estimated defaults.
    */
   export type Dimension = StatedDimension | PlateDimension;
 
@@ -83,21 +84,32 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
-    extends Record<StatedDimension, number>, Partial<Record<PlateDimension, number>> {
+    extends
+      Record<StatedDimension, number>,
+      Partial<Record<PlateDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `seatbeltTongue`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** What has a color of its own: the steel `plate` and the moulded `grip`. */
+  export type Colored = keyof typeof SEATBELT_TONGUE_COLORS;
+
+  /** The authored colors of a tongue whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SEATBELT_TONGUE_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SEATBELT_TONGUE_UNITS;
 
   /**
-   * One authored tongue whose blade fits the buckles of
-   * `AutoMovieArchetypeCar`. No tongue was measured.
+   * One tongue whose blade fits the buckles of `AutoMovieArchetypeCar`. Its
+   * sizes are estimates.
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SEATBELT_TONGUE_REFERENCE;

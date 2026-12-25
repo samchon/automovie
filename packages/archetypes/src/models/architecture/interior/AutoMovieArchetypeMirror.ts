@@ -1,17 +1,18 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MIRROR_BANDS } from "../../../internal/mounted-fixtures/MIRROR_BANDS";
+import { MIRROR_BUILD } from "../../../internal/mounted-fixtures/MIRROR_BUILD";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
 import { createMirrorArchetype } from "../../../internal/mounted-fixtures/createMirrorArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the mirror archetype from its recipe. */
+/** Declares a framed mirror on a wall, or a cheval mirror on the floor. */
 export namespace AutoMovieArchetypeMirror {
   /**
    * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the
@@ -51,7 +52,10 @@ export namespace AutoMovieArchetypeMirror {
   export type Kind = "wall" | "cheval";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wall: true, cheval: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    wall: true,
+    cheval: true,
+  });
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -59,7 +63,7 @@ export namespace AutoMovieArchetypeMirror {
    */
   export interface IKindSizes {
     /** Bobrick B-290's standard sizes, inches width by height. */
-    wall: "18x30" | "18x36" | "24x30" | "24x36" | "24x48" | "24x60" | "24x72";
+    wall: keyof typeof MIRROR_SIZES.wall;
 
     /** A standing mirror has no read size names. */
     cheval: never;
@@ -144,7 +148,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /** One kind's parameters, offering only the models that kind reads. */
   export type IKindParams<K extends Kind> = Partial<Record<Dimension, number>> & {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which mirror. */
     kind: K;
@@ -160,10 +164,44 @@ export namespace AutoMovieArchetypeMirror {
 
     /** The model's id, unique in a scene; `mirror` when absent. */
     id?: string;
-  } & (K extends "wall" ? { bottom: number } : { panel: number; foot: number });
+  } & (K extends "wall"
+      ? {
+          bottom: number;
+
+          /** Colors in place of the authored ones, by part. */
+          colors?: Readonly<Partial<Record<"frame" | "glass", string>>>;
+        }
+      : {
+          panel: number;
+          foot: number;
+
+          /** Colors in place of the authored ones: of the wood, the pins and the glass. */
+          colors?: Readonly<Partial<Record<"wood" | "iron" | "glass", string>>>;
+
+          /** What the mirror is made to, over {@link BUILD}. */
+          build?: Partial<IBuild>;
+        });
+
+  /** How a standing mirror is made. */
+  export interface IBuild {
+    /** The room between a post and the panel beside it, metres. */
+    play: number;
+
+    /** A pin's diameter, of the panel's thickness. */
+    pin: number;
+
+    /** The rail's diameter, of the feet's height. */
+    rail: number;
+  }
+
+  /** The build of a standing mirror whose author states none; an estimate. */
+  export const BUILD: Readonly<IBuild> = MIRROR_BUILD;
 
   /** The published figure of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = MIRROR_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

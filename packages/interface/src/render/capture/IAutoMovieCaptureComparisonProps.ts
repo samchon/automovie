@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieRasterLabelFont } from "../scene/IAutoMovieRasterLabelFont";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureFolder } from "./IAutoMovieCaptureFolder";
@@ -40,6 +41,9 @@ export interface IAutoMovieCaptureComparisonProps {
 
   /** This capture's still raster in pixels, which sizes the sheet cells. */
   raster: IAutoMovieCaptureComparisonProps.IRaster;
+
+  /** The font of the captions. Absent, the built-in set of ASCII letters. */
+  labelFont?: IAutoMovieRasterLabelFont;
 }
 
 /** Raster size of a capture comparison. */

@@ -1,8 +1,12 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { noted } from "../authored-measures/noted";
 import { BOW_EASTON_SOURCE } from "./BOW_EASTON_SOURCE";
 import { BOW_HORSE_BOW_SOURCE } from "./BOW_HORSE_BOW_SOURCE";
 import { BOW_PAYNE_SOURCE } from "./BOW_PAYNE_SOURCE";
@@ -19,7 +23,7 @@ export const BOW_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBow.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {
@@ -29,11 +33,11 @@ export const BOW_BANDS: Readonly<
       66 * AutoMovieArchetypeUnits.INCH,
       BOW_WARBOW_SOURCE,
     ),
-    depth: AutoMovieArchetypeBand.metres(0.02979, 0.02979, BOW_WARBOW_SOURCE),
+    depth: AutoMovieArchetypeBand.value("m", 0.02979, BOW_WARBOW_SOURCE),
   },
   recurve: {
-    nockHeight: AutoMovieArchetypeBand.metres(
-      0.5 * AutoMovieArchetypeUnits.INCH,
+    nockHeight: AutoMovieArchetypeBand.value(
+      "m",
       0.5 * AutoMovieArchetypeUnits.INCH,
       BOW_EASTON_SOURCE,
     ),
@@ -42,26 +46,26 @@ export const BOW_BANDS: Readonly<
     brace: AutoMovieArchetypeBand.metres(0.14, 0.15, BOW_HORSE_BOW_SOURCE),
   },
   crossbow: {
-    length: AutoMovieArchetypeBand.metres(
+    length: AutoMovieArchetypeBand.value(
+      "m",
       30 * AutoMovieArchetypeUnits.INCH,
-      30 * AutoMovieArchetypeUnits.INCH,
-      `${BOW_PAYNE_SOURCE}: p. 101, the bow "Between extremes, 2 ft. 6 in."`,
+      noted(BOW_PAYNE_SOURCE, 'p. 101, the bow "Between extremes, 2 ft. 6 in."'),
     ),
-    depth: AutoMovieArchetypeBand.metres(
+    depth: AutoMovieArchetypeBand.value(
+      "m",
       1.5 * AutoMovieArchetypeUnits.INCH,
-      1.5 * AutoMovieArchetypeUnits.INCH,
-      `${BOW_PAYNE_SOURCE}: p. 93, the stock's "Thickness, 1½ in.", the fore-stock the bow hand takes`,
+      noted(BOW_PAYNE_SOURCE, "p. 93, the stock's \"Thickness, 1½ in.\", the fore-stock the bow hand takes"),
     ),
-    brace: AutoMovieArchetypeBand.metres(
+    brace: AutoMovieArchetypeBand.value(
+      "m",
       5 * AutoMovieArchetypeUnits.INCH,
-      5 * AutoMovieArchetypeUnits.INCH,
-      `${BOW_PAYNE_SOURCE}: p. 116, "the front of the string should be 5 in. from the inside upper edge of the centre of the bow"`,
+      noted(BOW_PAYNE_SOURCE, 'p. 116, "the front of the string should be 5 in. from the inside upper edge of the centre of the bow"'),
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10 * AutoMovieArchetypeUnits.POUND,
       12 * AutoMovieArchetypeUnits.POUND,
-      `${BOW_PAYNE_SOURCE}: p. 15, the sporting crossbow "from 10 lbs. to 12 lbs. if a cranequin"; Chapter XIX's crossbow, built here, is the sporting one, "of slightly larger size" in war`,
+      noted(BOW_PAYNE_SOURCE, "p. 15, the sporting crossbow \"from 10 lbs. to 12 lbs. if a cranequin\"; Chapter XIX's crossbow, built here, is the sporting one, \"of slightly larger size\" in war"),
     ),
   },
 };

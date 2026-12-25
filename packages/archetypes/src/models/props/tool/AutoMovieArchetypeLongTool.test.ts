@@ -23,10 +23,10 @@ const OWN = {
   shovel: (seed: number) => AutoMovieArchetypeShovel.create(LONG_TOOL_INPUTS.shovel, seed),
   forestAxe: (seed: number) => AutoMovieArchetypeForestAxe.create(LONG_TOOL_INPUTS.forestAxe, seed),
   fishingRod: (seed: number) => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, seed),
-  spongeRammer: (seed: number) => AutoMovieArchetypeStageSpongeRammer.create(LONG_TOOL_INPUTS.spongeRammer, seed),
-  worm: (seed: number) => AutoMovieArchetypeStageWorm.create(LONG_TOOL_INPUTS.worm, seed),
+  spongeRammer: (seed: number) => AutoMovieArchetypeStageSpongeRammer.create({}, seed),
+  worm: (seed: number) => AutoMovieArchetypeStageWorm.create({}, seed),
   trailHandspike: (seed: number) =>
-    AutoMovieArchetypeStageTrailHandspike.create(LONG_TOOL_INPUTS.trailHandspike, seed),
+    AutoMovieArchetypeStageTrailHandspike.create({}, seed),
   sling: (seed: number) => AutoMovieArchetypeStageSling.create(LONG_TOOL_INPUTS.sling, seed),
   atlatl: (seed: number) => AutoMovieArchetypeStageAtlatl.create(LONG_TOOL_INPUTS.atlatl, seed),
 };

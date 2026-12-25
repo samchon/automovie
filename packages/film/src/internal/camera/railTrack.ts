@@ -1,5 +1,7 @@
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerQueryContext, IAutoMovieShotPath,
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieShotPath,
 } from "@automovie/interface";
 
 import type { IKeySegment } from "./IKeySegment";
@@ -18,14 +20,23 @@ import { prepareKeyTrack } from "./prepareKeyTrack";
 export function railTrack(
   input: IAutoMovieCompilerQueryContext.IData<Pick<IAutoMovieShotPath, "keys" | "outside">>,
   origin: number,
-): { readonly times: readonly number[]; readonly distance: (second: number, side?: AutoMovieCompilerSide) => number | null } | null {
+): { readonly times: readonly number[]; readonly distance: (
+  second: number,
+  side?: AutoMovieCompilerSide,
+) => number | null
+} | null {
   const { keys, outside } = input;
   if (keys.some(({ seconds }): boolean => seconds < 0)) return null;
   const times: number[] = keys.map(({ seconds }): number => origin + seconds);
-  const track: ReturnType<typeof prepareKeyTrack> = prepareKeyTrack(keys.map((key, i) => ({ ...key, seconds: times[i]! })));
+  const track: ReturnType<typeof prepareKeyTrack> = prepareKeyTrack(
+    keys.map((key, i) => ({ ...key, seconds: times[i]! })),
+  );
   if (!track) return null;
   return { times, distance: (second, side): number | null => {
-    if (outside !== "hold" && (second < times[0]! || second > times[times.length - 1]!)) return null;
+    if (
+      outside !== "hold" && (second < times[0]! || second > times[times.length - 1]!)
+    )
+      return null;
     const { from, to, share }: IKeySegment = track(second, side);
     const start: number = keys[from]!.distance;
     return start + (keys[to]!.distance - start) * share;

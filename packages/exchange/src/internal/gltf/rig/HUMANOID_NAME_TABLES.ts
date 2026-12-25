@@ -1,19 +1,14 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { IAutoMovieJointNaming } from "../../../motion/IAutoMovieJointNaming";
 import { HUMANOID_BONES } from "./HUMANOID_BONES";
 import { canonicalBoneName } from "./canonicalBoneName";
 import { humanoidBoneOfName } from "./humanoidBoneOfName";
 
-/** A left bone's name without its side. Distributes over a union of bones. */
-type SideOf<Bone> = Bone extends `left${infer Rest}` ? Rest : never;
-
 /** A bone name without its side. */
-type Sided = SideOf<AutoMovieHumanoidBone>;
+type Sided = string;
 
 /** Joint names by bone. `*` stands for the side in a sided name. */
 interface IRows {
-  center: readonly (readonly [string, AutoMovieHumanoidBone])[];
+  center: readonly (readonly [string, string])[];
   sided: readonly (readonly [string, Sided])[];
 }
 
@@ -43,12 +38,12 @@ function table(
   rows: IRows,
   left: string = "L",
   right: string = "R",
-): IAutoMovieJointNaming<AutoMovieHumanoidBone> {
-  const bones: Map<string, AutoMovieHumanoidBone> = new Map(
+): IAutoMovieJointNaming {
+  const bones: Map<string, string> = new Map(
     rows.center.map(
-      ([joint, bone]: readonly [string, AutoMovieHumanoidBone]): [
+      ([joint, bone]: readonly [string, string]): [
         string,
-        AutoMovieHumanoidBone,
+        string,
       ] => [canonicalBoneName(joint), bone],
     ),
   );
@@ -61,16 +56,16 @@ function table(
     jointOf: (
       _name: string,
       canonical: string,
-    ): AutoMovieHumanoidBone | undefined => bones.get(canonical),
+    ): string | undefined => bones.get(canonical),
   };
 }
 
 function prefixed(prefix: string, rows: IRows): IRows {
   return {
     center: rows.center.map(
-      ([joint, bone]: readonly [string, AutoMovieHumanoidBone]): readonly [
+      ([joint, bone]: readonly [string, string]): readonly [
         string,
-        AutoMovieHumanoidBone,
+        string,
       ] => [prefix + joint, bone],
     ),
     sided: rows.sided.map(
@@ -191,7 +186,7 @@ const VROID: IRows = {
 };
 
 /** Bip001 names by ending, the last match winning. */
-const BIPED: readonly (readonly [string, AutoMovieHumanoidBone | Sided])[] = [
+const BIPED: readonly (readonly [string, string])[] = [
   ["Pelvis", "hips"],
   ["Spine", "spine"],
   ["Spine2", "chest"],
@@ -211,13 +206,12 @@ const BIPED: readonly (readonly [string, AutoMovieHumanoidBone | Sided])[] = [
   ),
 ];
 
-function bipedBone(name: string): AutoMovieHumanoidBone | undefined {
+function bipedBone(name: string): string | undefined {
   if (!name.startsWith("Bip001")) return undefined;
-  let found: AutoMovieHumanoidBone | undefined;
+  let found: string | undefined;
   for (const [ending, bone] of BIPED) {
     if (!name.endsWith(ending)) continue;
-    if (Object.hasOwn(HUMANOID_BONES, bone))
-      found = bone as AutoMovieHumanoidBone;
+    if (Object.hasOwn(HUMANOID_BONES, bone)) found = bone;
     else if (name.includes("L")) found = `left${bone as Sided}`;
     else if (name.includes("R")) found = `right${bone as Sided}`;
   }
@@ -237,8 +231,11 @@ function bipedBone(name: string): AutoMovieHumanoidBone | undefined {
  *
  * The first entry is AutoMovie's own table, which also reads names that mix
  * conventions. The order decides nothing.
+ *
+ * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
+ * the bone names of its mappers
  */
-export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming<AutoMovieHumanoidBone>[] = [
+export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
   { name: "AutoMovie", jointOf: humanoidBoneOfName },
   { name: "Bip001", jointOf: bipedBone, complete: true },
   table("Mixamo", prefixed("mixamorig:", MIXAMO), "Left", "Right"),
@@ -386,10 +383,10 @@ export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming<AutoMovieHuman
     ],
   }),
   table("VRM", {
-    center: (Object.keys(HUMANOID_BONES) as AutoMovieHumanoidBone[]).map(
+    center: Object.keys(HUMANOID_BONES).map(
       (
-        bone: AutoMovieHumanoidBone,
-      ): readonly [string, AutoMovieHumanoidBone] => [bone, bone],
+        bone: string,
+      ): readonly [string, string] => [bone, bone],
     ),
     sided: [],
   }),

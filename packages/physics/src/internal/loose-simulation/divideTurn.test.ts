@@ -8,7 +8,7 @@ const zero = { x: 0, y: 0, z: 0 }, still = { x: 0, y: 0, z: 0, w: 1 };
 /** Two hinges in a row that divide a turn, the second within 20 degrees. */
 const rig: IAutoMovieResolvedRig = {
   rig: {
-    type: "rig", id: "one", location: { file: "turn.ts", line: 1, column: 1 }, links: ["root", "near", "far"].map((id) => ({ id, solids: [], mass: null })),
+    type: "rig", id: "one", links: ["root", "near", "far"].map((id) => ({ id, solids: [], mass: null })),
     joints: [["root", "near"], ["near", "far"]].map(([parent, child]) => ({
       id: child, parent, child, frame: { position: zero, rotation: still }, motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
     })),

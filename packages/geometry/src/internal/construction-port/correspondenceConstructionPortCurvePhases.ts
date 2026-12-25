@@ -1,12 +1,16 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
-import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
 
 /**
  * Read the child's rail phase at each loop point by angle, or the refusal.
@@ -61,9 +65,15 @@ export function correspondenceConstructionPortCurvePhases(
     return refuseGeometry("construction", "the child's rail ring starts at its centroid");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
-  const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(normal, e1);
+  const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    normal,
+    e1,
+  );
   function angle(p: AutoMovieVector3Tuple): number {
-    const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(p, centre);
+    const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+      p,
+      centre,
+    );
     return Math.atan2(
       AutoMovieGeometrySolidVector.dot(d, e2),
       AutoMovieGeometrySolidVector.dot(d, e1),

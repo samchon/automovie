@@ -3,10 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { CarDimension } from "./CarDimension";
-
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /** The anchor moved on by more metres along each axis, after its own offset. */
 export function shiftCarAnchor(
@@ -23,3 +21,5 @@ export function shiftCarAnchor(
     },
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

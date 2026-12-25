@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanBodyFat } from "@automovie/interface";
+import type { IHumanBodyFat } from "../IHumanBodyFat";
 
 /**
  * Men's natural waist on omphalion waist and buttock circumference, mm:
@@ -6,7 +6,7 @@ import type { IAutoMovieHumanBodyFat } from "@automovie/interface";
  * al. 1989, NATICK/TR-89/044), R2 0.92. Inverted, it gives the navel-level
  * abdomen the men's circumference estimate reads.
  */
-export const HUMAN_BODY_FAT_MEN_NATURAL_WAIST: IAutoMovieHumanBodyFat.IMenNaturalWaist = {
+export const HUMAN_BODY_FAT_MEN_NATURAL_WAIST: IHumanBodyFat.IMenNaturalWaist = {
   a: 106.84,
   omphalion: 0.7868,
   buttock: 0.0554,

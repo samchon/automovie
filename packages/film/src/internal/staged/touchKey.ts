@@ -5,6 +5,8 @@ import type { IAutoMovieStagedEvent } from "@automovie/interface";
  *
  * A grip by several relations begins several times at once and is one contact.
  */
-export function touchKey({ second, bodies }: Pick<IAutoMovieStagedEvent, "second" | "bodies">): string {
+export function touchKey(
+  { second, bodies }: Pick<IAutoMovieStagedEvent, "second" | "bodies">,
+): string {
   return `${second}:${[...new Set(bodies)].sort((a, b): number => a - b).join()}`;
 }

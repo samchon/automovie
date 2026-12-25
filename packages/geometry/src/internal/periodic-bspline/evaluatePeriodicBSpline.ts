@@ -14,7 +14,8 @@ export function evaluatePeriodicBSpline(
   const f: number = u - i;
   const g: number = 1 - f;
 
-  // The four weights and their derivatives, written out.
+  // The weights of `periodicBSplineWeights` and their derivatives, written out for speed, so that
+  // no array is made per reading.
   const w0: number = (g * g * g) / 6;
   const w1: number = (3 * f * f * f - 6 * f * f + 4) / 6;
   const w2: number = (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6;

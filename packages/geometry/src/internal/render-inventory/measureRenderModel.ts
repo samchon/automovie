@@ -1,10 +1,3 @@
-import { AutoMovieGeometryIndexBytes } from "../../render/AutoMovieGeometryIndexBytes";
-import { AutoMovieGeometryNormalBytes } from "../../render/AutoMovieGeometryNormalBytes";
-import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPositionBytes";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
-import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBytes";
-import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
-import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
 import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -13,9 +6,16 @@ import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import * as AutoMovieGeometryPrimitiveMeshingOperations from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
+import { AutoMovieGeometryIndexBytes } from "../../render/AutoMovieGeometryIndexBytes";
+import { AutoMovieGeometryNormalBytes } from "../../render/AutoMovieGeometryNormalBytes";
+import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPositionBytes";
+import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBytes";
+import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
+import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
+import { listRepeatedParts } from "./listRepeatedParts";
 import { measureSkinRestBytes } from "./measureSkinRestBytes";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { measureSkinSlopeBytes } from "./measureSkinSlopeBytes";
 
 const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
@@ -33,11 +33,14 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
  *
  * Vertex-buffer bytes match `@automovie/render`'s `buildGeometry` and
  * `applyWearShading` uploads: a skin of either kind allocates one 4-slot pair
- * (`24 B/vertex`) and a texture for the influences beyond four,
+ * (`24 B/vertex`), a texture for the influences beyond four and another for how
+ * its weights change along it,
  * `Uint16Array` and small `<= 65535`-vertex index arrays upload 16-bit indices
  * (`2 B/index`, matching Three's `BufferGeometry.setIndex` `arrayNeedsUint32`
  * threshold), and worn materials expand indexed meshes to non-indexed corners
- * with a `vec2` `wearList` attribute (`8 B/corner`) and zero index bytes.
+ * with a `vec2` `wearList` attribute (`8 B/corner`) and zero index bytes. Parts that
+ * repeat one another are drawn from one set of buffers, which counts once, while
+ * each of them is drawn with all its vertices and triangles.
  */
 export function measureRenderModel(
   model: IAutoMovieModel,
@@ -58,7 +61,8 @@ export function measureRenderModel(
       ],
     ),
   );
-  for (const part of model.parts) {
+  const repeats: Int32Array = listRepeatedParts(model);
+  for (const [at, part] of model.parts.entries()) {
     if (part.material !== null) materials.add(part.material);
     const realized: IAutoMovieRealizeGeometry.IResult =
       realizeGeometry(part.geometry);
@@ -69,28 +73,26 @@ export function measureRenderModel(
         recipeDiagnostics.push(`${part.id}: ${message}`);
     }
     const mesh: IAutoMovieMesh = realized.mesh;
-    const buffers: IPreparedMeshBuffers | undefined =
-      readPreparedMeshBuffers(mesh);
     const positions: Float32Array | readonly number[] =
-      buffers?.positions ?? mesh.positions;
+      mesh.positions;
     const normals: Float32Array | readonly number[] | null =
-      buffers?.normals !== undefined ? buffers.normals : mesh.normals;
+      mesh.normals;
     const uvs: Float32Array | readonly number[] | null =
-      buffers?.uvs !== undefined ? buffers.uvs : mesh.uvs;
+      mesh.uvs;
     const colors: Float32Array | readonly number[] | undefined =
-      buffers?.colors !== undefined ? buffers.colors : mesh.colors;
+      mesh.colors;
     const reliefWeights: Float32Array | readonly number[] | undefined =
-      buffers?.reliefWeights !== undefined
-        ? buffers.reliefWeights
-        : mesh.reliefWeights;
+      mesh.reliefWeights;
     const indices: Uint16Array | Uint32Array | readonly number[] | null =
-      buffers?.indices !== undefined ? buffers.indices : mesh.indices;
+      mesh.indices;
     const count: number = positions.length / 3;
     const worn: boolean =
       part.material !== null &&
       materialById.get(part.material)?.wear !== undefined;
-    const skin = mesh.skin ?? mesh.partSkin;
-    const skinBytes: number = skin === undefined ? 0 : AutoMovieGeometrySkinBytes;
+    const { skin } = mesh;
+    const skinBytes: number = skin === null
+      ? 0
+      : AutoMovieGeometrySkinBytes;
     const bufferVertices: number =
       worn && indices !== null ? indices.length : count;
     const wearListBytes: number = worn ? 2 * Float32Array.BYTES_PER_ELEMENT : 0;
@@ -108,18 +110,23 @@ export function measureRenderModel(
       worn || indices === null ? 0 : indices.length * indexElementBytes;
     vertices += count;
     triangles += indices === null ? count / 3 : indices.length / 3;
-    geometryBytes +=
+    if (repeats[at] === at) geometryBytes +=
       bufferVertices *
         (AutoMovieGeometryPositionBytes +
           (normals === null ? 0 : AutoMovieGeometryNormalBytes) +
-          ((uvs === null ? 0 : 1) + (mesh.moreUvs?.length ?? 0)) * AutoMovieGeometryUvBytes +
+          ((uvs === null ? 0 : 1) +
+            (mesh.moreUvs?.length ??
+            0)) * AutoMovieGeometryUvBytes +
           (colors === undefined ? 0 : 3 * Float32Array.BYTES_PER_ELEMENT) +
           (reliefWeights === undefined
             ? 0
             : Float32Array.BYTES_PER_ELEMENT) +
           skinBytes +
           wearListBytes) +
-      (skin === undefined ? 0 : measureSkinRestBytes(skin, bufferVertices)) +
+      (skin === null
+        ? 0
+        : measureSkinRestBytes(skin, bufferVertices) +
+          measureSkinSlopeBytes(mesh, bufferVertices, worn)) +
       indexBytes;
   }
   return {

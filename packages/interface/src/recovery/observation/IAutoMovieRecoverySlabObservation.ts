@@ -7,14 +7,8 @@ import type {
 
 /** Source geometry and incidence witnessed within one registered physical slab. */
 export interface IAutoMovieRecoverySlabObservation {
-  /** Physical unit of scalar and Cartesian positions. Always mm. */
-  unit: "mm";
-
   /** Unit cutting normal used for physical source scalar heights. */
   axis: Readonly<AutoMovieVector3Tuple>;
-
-  /** Versioned boundary regular-path rule used to classify PL events. */
-  criticalPolicy: "boundary-regular-path-v1";
 
   /** Requested [before, after] station coordinates in millimetres. */
   boundsMm: [number, number];
@@ -130,12 +124,6 @@ export namespace IAutoMovieRecoverySlabObservation {
 
     /** Whether the source binding is unique, contact only, ambiguous or missing. */
     status: "unique-component" | "contact-only" | "ambiguous" | "missing";
-
-    /**
-     * Literal evidence level establishing contour identity without a fitted
-     * parameter correspondence.
-     */
-    parameterCorrespondence: "contour-identity-only";
   }
 
   /** The `events` of `IAutoMovieRecoverySlabObservation`. */
@@ -161,8 +149,11 @@ export namespace IAutoMovieRecoverySlabObservation {
     /** Number of observed components in the source event's upper link. */
     upperComponents: number;
 
-    /** Manifold finding for the original critical link. */
+    /** Whether the faces around the vertex form one closed fan. */
     manifold: boolean;
+
+    /** Whether they form one open fan, as at the border of an open mesh. */
+    border: boolean;
 
     /**
      * Whether the original critical event is associated with a flat source
@@ -226,12 +217,6 @@ export namespace IAutoMovieRecoverySlabObservation {
      * vertex incidence.
      */
     incidence: "raw" | "canonical";
-
-    /** Literal address space for original input triangle ordinals. */
-    triangleOrdinalSpace: "input-triangles";
-
-    /** Literal address space for original input vertex ordinals. */
-    vertexOrdinalSpace: "input-vertices";
 
     /**
      * Raw clipping nodes with their join identities and source scalar

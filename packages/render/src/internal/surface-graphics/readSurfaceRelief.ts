@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { isPosedMesh } from "../collision-inspection/isPosedMesh";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
@@ -11,6 +10,7 @@ import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { signedTriangleArea2 } from "./signedTriangleArea2";
 
 /**
  * Find the drawn surface a graphic lies on, as triangles over its face.
@@ -18,7 +18,8 @@ import { cutSurfaceOutline } from "./cutSurfaceOutline";
  * The surface starts at the triangle under the middle of the face and goes on
  * over the edges its triangles share, as far as they face the reader. So a label
  * takes the curve of the bottle, and neither the pane before a screen nor the
- * wall behind an open frame.
+ * wall behind an open frame. A mesh that bends is read at rest, and each triangle
+ * names its mesh and vertices for {@link followSurfaceGraphic}.
  *
  * @reference three.js 0.187.0 `examples/jsm/geometries/DecalGeometry.js` (MIT),
  *   which clips the triangles of a mesh to a projector box
@@ -47,12 +48,12 @@ export function readSurfaceRelief(
   const weld: number = Math.min(width, depth) * WELD_SHARE;
 
   function visit(object: THREE.Object3D): void {
-    if (!object.visible || object.userData[SURFACE_GRAPHIC_KEY] === true) return;
+    if (!object.visible || object.userData[SURFACE_GRAPHIC_KEY] === true)
+      return;
     if (
       isMesh(object) &&
       !isInstancedMesh(object) &&
-      explainUnreadMesh(object) === undefined &&
-      !isPosedMesh(object)
+      explainUnreadMesh(object) === undefined
     )
       read(object);
     object.children.forEach(visit);
@@ -73,9 +74,15 @@ export function readSurfaceRelief(
     const index: THREE.BufferAttribute | null = mesh.geometry.getIndex();
     const count: number = index?.count ?? position.count;
     for (let i: number = 0; i + 2 < count; i += 3) {
-      const corners: number[] = [0, 1, 2].map((k: number): number => index?.getX(i + k) ?? i + k);
-      const points: THREE.Vector3[] = corners.map((vertex: number): THREE.Vector3 =>
-        new THREE.Vector3().fromBufferAttribute(position, vertex).applyMatrix4(place));
+      const corners: number[] = [0, 1, 2].map(
+        (k: number): number => index?.getX(i + k) ?? i + k,
+      );
+      const points: THREE.Vector3[] = corners.map(
+        (vertex: number): THREE.Vector3 =>
+          new THREE.Vector3().fromBufferAttribute(position, vertex).applyMatrix4(
+            place,
+          ),
+      );
       if (
         points.every(({ x }: THREE.Vector3): boolean => x < -width / 2) ||
         points.every(({ x }: THREE.Vector3): boolean => x > width / 2) ||
@@ -91,7 +98,9 @@ export function readSurfaceRelief(
       const turned: number = both && flat.y < 0 ? -1 : 1;
       flat.multiplyScalar(turned);
       if (flat.y < LEAST_FACING) continue;
-      const shades: THREE.Vector3[] = corners.map((vertex: number): THREE.Vector3 => {
+      const shades: THREE.Vector3[] = corners.map((
+        vertex: number,
+      ): THREE.Vector3 => {
         if (normal === undefined) return flat;
         const shade: THREE.Vector3 = new THREE.Vector3()
           .fromBufferAttribute(normal, vertex)
@@ -107,7 +116,8 @@ export function readSurfaceRelief(
       const [a, b, c]: THREE.Vector2[] = order.map((k: number): THREE.Vector2 =>
         new THREE.Vector2(points[k]!.x, points[k]!.z));
       const places: string[] = points.map((point: THREE.Vector3): string =>
-        point.toArray().map((value: number): number => Math.round(value / weld)).join());
+        point.toArray().map((value: number): number => Math.round(value / weld)).join(),
+      );
       const borders: readonly [string, string, string] = [
         edgeKey(places[0]!, places[1]!),
         edgeKey(places[1]!, places[2]!),
@@ -124,8 +134,17 @@ export function readSurfaceRelief(
         b: b!,
         c: c!,
         relief: {
-          heights: [points[order[0]]!.y, points[order[1]]!.y, points[order[2]]!.y],
+          heights: [
+            points[order[0]]!.y,
+            points[order[1]]!.y,
+            points[order[2]]!.y,
+          ],
           normals: [shades[order[0]]!, shades[order[1]]!, shades[order[2]]!],
+          body: {
+            mesh,
+            vertices: [corners[order[0]]!, corners[order[1]]!, corners[order[2]]!],
+            places: [places[order[0]]!, places[order[1]]!, places[order[2]]!],
+          },
         },
       });
     }
@@ -138,13 +157,18 @@ export function readSurfaceRelief(
   const middle: THREE.Vector2 =
     parts?.[0] === undefined
       ? new THREE.Vector2()
-      : new THREE.Vector2().add(parts[0].a).add(parts[0].b).add(parts[0].c).divideScalar(3);
+      : new THREE.Vector2().add(parts[0].a).add(parts[0].b).add(parts[0].c).divideScalar(
+          3,
+        );
   let first: number = -1;
   let gap: number = Math.min(width, depth) * GREATEST_GAP;
-  cells.forEach(({ a, b, c, relief }: ISurfaceOutlineCell, index: number): void => {
-    const whole: number = cross(a, b, c);
-    const shares: number[] = [cross(b, c, middle), cross(c, a, middle), cross(a, b, middle)]
-      .map((area: number): number => area / whole);
+  cells.forEach((
+    { a, b, c, relief }: ISurfaceOutlineCell,
+    index: number,
+  ): void => {
+    const whole: number = signedTriangleArea2(a, b, c);
+    const shares: number[] = [[b, c], [c, a], [a, b]]
+      .map(([from, to]): number => signedTriangleArea2(from!, to!, middle) / whole);
     if (shares.some((share: number): boolean => share < 0)) return;
     const height: number = Math.abs(shares.reduce(
       (sum: number, share: number, k: number): number => sum + share * relief!.heights[k]!,
@@ -164,13 +188,23 @@ export function readSurfaceRelief(
     (index: number): ISurfaceOutlineCell => cells[index]!,
   );
 
-  let drawable: THREE.BufferGeometry = createSurfaceGraphicQuad(width, depth, SURFACE_GRAPHIC_FULL_BOX);
-  if (parts !== undefined) drawable = clipSurfaceGraphicGeometry(drawable, parts);
+  let drawable: THREE.BufferGeometry = createSurfaceGraphicQuad(
+    width,
+    depth,
+    SURFACE_GRAPHIC_FULL_BOX,
+  );
+  if (parts !== undefined)
+    drawable = clipSurfaceGraphicGeometry(drawable, parts);
   const wanted: number = areaOf(drawable);
-  const laid: THREE.BufferGeometry = clipSurfaceGraphicGeometry(drawable, surface);
+  const laid: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+    drawable,
+    surface,
+  );
   const held: number = areaOf(laid);
   laid.dispose();
-  return Math.abs(held - wanted) <= wanted * AREA_ROUNDING ? surface : undefined;
+  return Math.abs(held - wanted) <= wanted * AREA_ROUNDING
+    ? surface
+    : undefined;
 }
 
 /** A picture is stretched twofold at most: the cosine of 60 degrees. */
@@ -189,13 +223,11 @@ function edgeKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-function cross(a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2): number {
-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-}
-
 /** Area of the geometry's projection on the face. */
 function areaOf(geometry: THREE.BufferGeometry): number {
-  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("position");
+  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute(
+    "position",
+  );
   const index: THREE.BufferAttribute | null = geometry.getIndex();
   const [a, b, c]: [THREE.Vector2, THREE.Vector2, THREE.Vector2] =
     [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
@@ -205,7 +237,7 @@ function areaOf(geometry: THREE.BufferGeometry): number {
       const vertex: number = index?.getX(i + k) ?? i + k;
       corner.set(position.getX(vertex), position.getZ(vertex));
     });
-    area += Math.abs(cross(a, b, c)) / 2;
+    area += Math.abs(signedTriangleArea2(a, b, c)) / 2;
   }
   return area;
 }

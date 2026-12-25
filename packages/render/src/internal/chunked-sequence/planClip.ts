@@ -30,7 +30,8 @@ export function planClip(
   const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
   const rate = clock.rate(fps).value;
   const count: number | null = !rate || durationSeconds <= 0
-    ? 0 : clock.frameCount(durationSeconds, rate, "ceiling").value;
+    ? 0
+    : clock.frameCount(durationSeconds, rate, "ceiling").value;
   if (!rate || count === null || count === 0)
     return refuseVideoEncoding(
       "clock", "$input.durationSeconds", { durationSeconds, fps, count },
@@ -40,7 +41,10 @@ export function planClip(
         : `renderVideo requires at least one frame; fps ${fps} and duration ${durationSeconds} produced zero frames`,
       "Adjust the frame rate or clip duration.",
     );
-  const files: IAutoMovieRenderFrameSequence = describeFrames({ folder: frameDir, count });
+  const files: IAutoMovieRenderFrameSequence = describeFrames({
+    folder: frameDir,
+    count,
+  });
   const frames: IAutoMovieSequenceRenderFrame[] = [];
   for (let index: number = 0; index < count; ++index) {
     const timeSeconds: number | null = clock.seconds(index, rate).value;
@@ -66,16 +70,20 @@ export function planClip(
       renderFps: fps,
       durationSeconds,
       frameCount: count,
-      times: frames.map((frame: IAutoMovieSequenceRenderFrame): number => frame.timeSeconds),
-      shots: [{
-        entry: 0,
-        shot: spec.target,
-        start: 0,
-        end: durationSeconds,
-        played: durationSeconds,
-        offset: 0,
-        trim: null,
-      }],
+      times: frames.map(
+        (frame: IAutoMovieSequenceRenderFrame): number => frame.timeSeconds,
+      ),
+      shots: [
+        {
+          entry: 0,
+          shot: spec.target,
+          start: 0,
+          end: durationSeconds,
+          played: durationSeconds,
+          offset: 0,
+          trim: null,
+        },
+      ],
       transitionSpans: [],
       frames,
       frameDir,

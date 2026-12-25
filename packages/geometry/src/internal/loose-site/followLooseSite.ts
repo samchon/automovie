@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieRigSiteOnLoose } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigSiteOnLoose,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { ICarried } from "./ICarried";
@@ -27,7 +30,10 @@ export function followLooseSite(
   rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): readonly (ILooseSite | null)[] {
   let shape: ILooseShape = layLooseShape(matter, null, null);
-  let own: ICarried | null = { points: carried.map(({ index }) => index), weights: carried.map(({ weight }) => weight) };
+  let own: ICarried | null = {
+    points: carried.map(({ index }) => index),
+    weights: carried.map(({ weight }) => weight),
+  };
   let site: ILooseSite | null = readSite(shape, own, rotation);
   return blocks.map((block) => {
     if (!block.from && !block.cells) return site;
@@ -40,11 +46,23 @@ export function followLooseSite(
 }
 
 /** Gather the points that are read of a shape. The neighbours are the corners of the cells that a carrying point belongs to. */
-function readSite({ rest, cells, size }: ILooseShape, { points, weights }: ICarried, rotation: IAutoMovieQuaternion): ILooseSite {
+function readSite(
+  { rest, cells, size }: ILooseShape,
+  { points, weights }: ICarried,
+  rotation: IAutoMovieQuaternion,
+): ILooseSite {
   const read: Set<number> = new Set(points);
   for (let first: number = 0; first < cells.length; first += size) {
-    const cell: readonly number[] = Array.from({ length: size }, (_, corner) => cells[first + corner]!);
-    if (cell.some((corner) => points.includes(corner))) for (const corner of cell) read.add(corner);
+    const cell: readonly number[] = Array.from(
+      { length: size },
+      (_, corner) => cells[first + corner]!,
+    );
+    if (cell.some((corner) => points.includes(corner)))
+      for (
+      const corner of
+      cell
+    )
+      read.add(corner);
   }
   const numbers: Int32Array = Int32Array.from(read).sort((a, b) => a - b);
   const shares: Float64Array = new Float64Array(numbers.length);
@@ -56,7 +74,10 @@ function readSite({ rest, cells, size }: ILooseShape, { points, weights }: ICarr
     tangent = new Float64Array(numbers.length);
     // From the neighbour before a point to that behind it. An end of the cord is its own neighbour.
     for (let first: number = 0; first < cells.length; first += size) {
-      const [from, to] = [numbers.indexOf(cells[first]!), numbers.indexOf(cells[first + 1]!)];
+      const [from, to] = [
+        numbers.indexOf(cells[first]!),
+        numbers.indexOf(cells[first + 1]!),
+      ];
       if (from < 0 || to < 0) continue;
       const share: number = shares[from]! + shares[to]!;
       tangent[from] = tangent[from]! - share;
@@ -64,7 +85,13 @@ function readSite({ rest, cells, size }: ILooseShape, { points, weights }: ICarr
     }
   }
   return {
-    points: numbers, weights: shares, tangent, rotation,
-    rest: Float64Array.from({ length: 3 * numbers.length }, (_, at) => rest[3 * numbers[Math.floor(at / 3)]! + (at % 3)]!),
+    points: numbers,
+    weights: shares,
+    tangent,
+    rotation,
+    rest: Float64Array.from(
+      { length: 3 * numbers.length },
+      (_, at) => rest[3 * numbers[Math.floor(at / 3)]! + (at % 3)]!,
+    ),
   };
 }

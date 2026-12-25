@@ -3,8 +3,8 @@ import type { IAutoMovieMinimumJerk } from "@automovie/interface";
 import type {
   AutoMovieGeometryMotionSampling,
 } from "../../../motion/interpolation/AutoMovieGeometryMotionSampling";
-import { smootherstep } from "../../unit-step/smootherstep";
 import { smootherstepAcceleration } from "../../unit-step/smootherstepAcceleration";
+import { smootherstepClamped } from "../../unit-step/smootherstepClamped";
 
 /**
  * Prepare the minimum-jerk normalized profile and its first two derivatives:
@@ -30,15 +30,7 @@ import { smootherstepAcceleration } from "../../unit-step/smootherstepAccelerati
  *   an end.
  */
 export function prepareMinimumJerk(): AutoMovieGeometryMotionSampling.IMinimumJerk {
-  return { profile, share, rate };
-}
-
-// Share-only users (including the former quintic envelope) and full profile
-// readers use the same stateless polynomial without allocating derivatives.
-function share(u: number): number {
-  if (u <= 0) return 0;
-  if (u >= 1) return 1;
-  return u > 0.5 ? 1 - smootherstep(1 - u) : smootherstep(u);
+  return { profile, share: smootherstepClamped, rate };
 }
 
 // Expanded, not `smootherstepRate`: beside the endpoint one rounding of the
@@ -54,7 +46,7 @@ function profile(u: number): IAutoMovieMinimumJerk.IProfile {
   if (u <= 0) return { s: 0, ds: 0, dds: 0 };
   if (u >= 1) return { s: 1, ds: 0, dds: 0 };
   return {
-    s: share(u),
+    s: smootherstepClamped(u),
     ds: rate(u),
     dds: smootherstepAcceleration(u),
   };

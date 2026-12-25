@@ -99,7 +99,10 @@ export function observeRecoverySourceSlabs(
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
     if (polled?.success === false)
       return { ...polled, value: publish(), errors: [...findings, ...polled.errors] };
-    const fault: IAutoMovieRecoveryError.IAdmission | null = findFault(pair, pairIndex);
+    const fault: IAutoMovieRecoveryError.IAdmission | null = findFault(
+      pair,
+      pairIndex,
+    );
     if (fault !== null) {
       findings.push(fault);
       continue;
@@ -153,14 +156,10 @@ export function observeRecoverySourceSlabs(
       ),
     });
     const record: IAutoMovieRecoverySlabObservation = {
-      unit: "mm",
       axis: [...input.axis],
-      criticalPolicy: "boundary-regular-path-v1",
       boundsMm: [pair.beforeMm, pair.afterMm],
       sourceIncidence: {
         incidence: observed.incidence,
-        triangleOrdinalSpace: "input-triangles",
-        vertexOrdinalSpace: "input-vertices",
         nodes: observed.nodes.map(
           (
             node: (typeof observed.nodes)[number],
@@ -211,7 +210,6 @@ export function observeRecoverySourceSlabs(
         components: [...port.components],
         occurrences: [...port.occurrences],
         status: port.status,
-        parameterCorrespondence: "contour-identity-only",
       });
     }
     for (const component of observed.components)
@@ -315,7 +313,7 @@ export function observeRecoverySourceSlabs(
       const eventDiagnostics: string[] = [];
       if (brackets.unsupportedVertices.has(event.vertex))
         eventDiagnostics.push(
-          "The faces around the vertex form no closed fan, or no height lies next to it",
+          "The faces around the vertex form neither a closed nor an open fan, or no height lies next to it",
         );
       if (components.length !== 1)
         eventDiagnostics.push(
@@ -332,6 +330,7 @@ export function observeRecoverySourceSlabs(
         lowerComponents: event.lower,
         upperComponents: event.upper,
         manifold: event.manifold,
+        border: event.border,
         flat: event.flat,
         qualified,
         beforeMm: bracket?.before ?? null,

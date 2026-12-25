@@ -10,7 +10,9 @@ import type { ILooseMeet } from "./ILooseMeet";
 export function shareLoad(
   { solids, carriers }: Pick<ILooseCase, "solids" | "carriers">,
   { a, b, rule: { statement, still } }: ILooseMeet,
-  { force: [x, y, z], moment: [u, v, w] = [0, 0, 0], point }: Pick<ILooseLoad, "force" | "moment" | "point">,
+  { force: [x, y, z], moment: [u, v, w] = [
+    0, 0, 0,
+  ], point }: Pick<ILooseLoad, "force" | "moment" | "point">,
 ): readonly ILooseLoad[] {
   return [
     ...(still === 0 ? [] : [{ statement, mover: carriers[a], rigid: solids[a].rigid, force: [x, y, z], moment: [u, v, w], point } as const]),

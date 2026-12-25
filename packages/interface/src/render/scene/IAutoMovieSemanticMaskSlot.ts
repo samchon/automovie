@@ -1,8 +1,8 @@
-/** The member of an instance set or of a formation that one entry stands for. */
+/** The member of a population that one entry stands for. */
 export interface IAutoMovieSemanticMaskSlot {
-  /** Id of the compiled instance set or formation. The owner of the entry tells which of the two. */
-  instanceSet: string;
+  /** Id of the compiled population. */
+  population: string;
 
-  /** Zero-based deterministic slot index inside that set. */
+  /** Zero-based slot in that population. */
   index: number;
 }

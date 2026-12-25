@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieModelProducts as Products,
   IAutoMovieModelReader,
   IAutoMovieResult,
+  IAutoMovieModelProducts as Products,
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
@@ -11,24 +11,40 @@ import { HUMAN_TRUNK_LANDMARKS_OMPHALION } from "../trunk/trunk-landmarks/HUMAN_
 import { humanTrunkLandmarksAt } from "../trunk/trunk-landmarks/humanTrunkLandmarksAt";
 import { humanFinding } from "./humanFinding";
 
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
-
 export function humanTailorMeasurements(
   anatomy: Products.IAnthropometry,
   left: number,
   right: number,
   resolved?: IAutoMovieHumanBodyMeasures,
 ): IAutoMovieResult<Products.ITailorMeasurements, Finding, null> {
-  // FreeSewing 8a8de5a271 markdown/org/docs/measurements. The inseam
-  // stops at the ankle. ANSUR II measures the crotch from the navel,
-  // while the block's front and back cross seams start at the waist.
-  const fields = ["inseam", "cervicaleHeight", "waistHeight", "waistCircumference",
-    "hipCircumference", "crotchLength", "posteriorCrotchLength", "glutealFurrowHeight",
-    "thighCircumference", "kneeCircumference", "midpatellaHeight", "heelAnkleCircumference"] as const;
+  // FreeSewing's measurements: the inseam stops at the ankle. ANSUR II measures the crotch
+  // from the navel, while the block's front and back cross seams start at the waist.
+  const fields = [
+    "inseam",
+    "cervicaleHeight",
+    "waistHeight",
+    "waistCircumference",
+    "hipCircumference",
+    "crotchLength",
+    "posteriorCrotchLength",
+    "glutealFurrowHeight",
+    "thighCircumference",
+    "kneeCircumference",
+    "midpatellaHeight",
+    "heelAnkleCircumference",
+  ] as const;
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
-  const doubt = (segments: string[], expected: string, reason: string, value: number): void => {
-    warnings.push({ ...humanFinding("human.tailorMeasurements", "range", segments, expected, reason, value), severity: "warning" });
+  const doubt = (
+    segments: string[],
+    expected: string,
+    reason: string,
+    value: number,
+  ): void => {
+    warnings.push({
+      ...humanFinding("human.tailorMeasurements", "range", segments, expected, reason, value),
+      severity: "warning",
+    });
   };
   const tape = new Map<typeof fields[number], number>();
   for (const name of fields) {
@@ -39,14 +55,25 @@ export function humanTailorMeasurements(
         ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));
     } else tape.set(name, item.value);
   }
-  for (const [side, height] of [["left", left], ["right", right]] as const) {
+  for (const [side, height] of [
+    ["left", left],
+    ["right", right],
+  ] as const) {
     if (height > 0) continue;
-    doubt(["parameters", "extremities", "feet", side, "ankleHeight"], "a positive ankle height",
-      "The inseam cannot be located above the floor.", height);
+    doubt(
+      ["parameters", "extremities", "feet", side, "ankleHeight"],
+      "a positive ankle height",
+      "The inseam cannot be located above the floor.",
+      height,
+    );
   }
   if (errors.length) return { success: false, value: null, errors };
   const crotch = tape.get("inseam")! + (left + right) / 2;
-  const height = (share: number): number => humanTrunkLandmarksAt(crotch, tape.get("cervicaleHeight")!, share);
+  const height = (share: number): number => humanTrunkLandmarksAt(
+    crotch,
+    tape.get("cervicaleHeight")!,
+    share,
+  );
   const waist = tape.get("waistHeight")!;
   const above = waist - height(HUMAN_TRUNK_LANDMARKS_OMPHALION);
   const back = tape.get("posteriorCrotchLength")!;
@@ -66,7 +93,14 @@ export function humanTailorMeasurements(
   };
   for (const [name, length] of Object.entries(value)) {
     if (length > 0) continue;
-    doubt(["parameters", "body", "anatomy"], "a positive " + name, "The landmarks are inconsistent.", length);
+    doubt(
+      ["parameters", "body", "anatomy"],
+      "a positive " + name,
+      "The landmarks are inconsistent.",
+      length,
+    );
   }
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;

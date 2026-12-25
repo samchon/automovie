@@ -12,6 +12,7 @@ import { test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createSkinRig } from "../../test/export/createSkinRig";
 
 function offset(x: number): IAutoMovieTransform {
   return {
@@ -26,12 +27,10 @@ async function prepare(
 ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
   const animated: boolean = mode === "stretch";
   const model: IAutoMovieModel = createExportModel();
-  model.skeleton = { id: "rig", bones: [
-    { bone: "hips", parent: null, rest: offset(50), constraint: null },
-    { bone: "leftUpperArm", parent: "hips", rest: offset(length), constraint: null },
-    { bone: "leftLowerArm", parent: "leftUpperArm", rest: offset(2 * length), constraint: null },
-    { bone: "rightUpperArm", parent: "hips", rest: offset(-length), constraint: null },
-  ] };
+  model.rig = createSkinRig([
+    ["hips", null, 50], ["leftUpperArm", "hips", length],
+    ["leftLowerArm", "leftUpperArm", 2 * length], ["rightUpperArm", "hips", -length],
+  ]);
   model.parts[0]!.attachedBone = "leftLowerArm";
   model.parts[0]!.transform = offset(length);
   const root: string[] = ["model", model.id];

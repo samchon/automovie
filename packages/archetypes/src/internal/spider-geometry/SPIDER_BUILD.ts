@@ -1,9 +1,7 @@
 import type { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
-const BROWN: string = "#4a3528";
-
-/** The legs of the left side, front to back; authored. */
+/** The legs of the left side, front to back. */
 const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
   [
     [0.15, 0.3, 0.34],
@@ -28,15 +26,15 @@ const LEGS: readonly (readonly IJointedBuild.Point[])[] = [
 ];
 
 /**
- * A ground spider, in body lengths; authored. The abdomen turns on its stalk, the
- * hips every way and the knees as hinges, and no measured end of any of these
- * turns was found.
+ * A ground spider, in body lengths. Every value is an estimate that an author
+ * can state over. The abdomen turns on its stalk, the hips every way and the
+ * knees as hinges, and no measured end of any of these turns was found.
  */
 export const SPIDER_BUILD: AutoMovieArchetypeSpider.IBuild = {
   bodies: [
     {
       id: "foreBody",
-      color: BROWN,
+      color: "foreBody",
       shape: {
         type: "ellipsoid",
         radii: [0.19, 0.13, 0.25],
@@ -45,7 +43,7 @@ export const SPIDER_BUILD: AutoMovieArchetypeSpider.IBuild = {
     },
     {
       id: "abdomen",
-      color: BROWN,
+      color: "abdomen",
       shape: {
         type: "ellipsoid",
         radii: [0.22, 0.19, 0.28],
@@ -64,10 +62,10 @@ export const SPIDER_BUILD: AutoMovieArchetypeSpider.IBuild = {
   limbs: LEGS.map((points, index) => ({
     id: `Leg${index + 1}`,
     paired: true,
-    color: BROWN,
+    color: "legs" as const,
     radius: 0.028,
     points,
-    joints: [{}, { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }],
+    joints: [{}, { abduction: { least: 0, most: 0 }, twist: { least: 0, most: 0 } }],
     foot: true,
   })),
 };

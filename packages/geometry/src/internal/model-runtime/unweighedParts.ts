@@ -15,8 +15,11 @@ export function unweighedParts(
   pieces: readonly IModelPiece[], masses: Readonly<Record<string, number>>,
 ): IModelRecord["unweighed"] {
   const strings: Set<string> = new Set(lines.map((line) => line.id));
-  const total: boolean = physics?.mass !== undefined || physics?.massPer !== undefined;
-  return pieces.filter(({ element, part, form, member }: IModelPiece): boolean => {
+  const total: boolean = physics?.mass !== undefined ||
+    physics?.massPer !== undefined;
+  return pieces.filter((
+    { element, part, form, member }: IModelPiece,
+  ): boolean => {
     if (element.drawn || strings.has(element.id)) return false;
     if (member !== undefined) {
       const { nested } = placed.get(element.id)!;
@@ -24,6 +27,8 @@ export function unweighedParts(
     }
     if (!physics) return true;
     if (form.volume) return !Object.hasOwn(masses, part.id);
-    return !total || [element.mass, element.massPer, element.share, element.density].some((basis) => basis !== undefined);
+    return !total || [element.mass, element.massPer, element.share, element.density].some((
+      basis,
+    ) => basis !== undefined);
   }).map(({ part }: IModelPiece): string => part.id);
 }

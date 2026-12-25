@@ -8,9 +8,9 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
-import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
 import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
@@ -21,14 +21,15 @@ type Quantity =
 
 const dim = quantity<Dimension>;
 
-/** A mortar on its bed, its tube fixed at 45 degrees about its middle. */
+/** A mortar on its bed, its tube fixed at its angle about its middle. */
 export function declareMortar(
-  location: IAutoMovieCompilerLocation,
+  location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
-  own?: Partial<AutoMovieArchetypeCannon.IMortarBuild>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
+  own?: AutoMovieArchetypeCannon.IOwnBuild<"mortar">,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { tube, bottom, vent, mortar, bed, tubeColor, woodColor } = {
+  const { tube, muzzle, bottom, vent, mortar, bed, laid } = {
     ...CANNON_PIECES_SIZES,
     ...own,
   };
@@ -39,7 +40,7 @@ export function declareMortar(
     part: "bed",
     align: { y: "max" },
     offset: { y: scaled(mortar, bedWidth) },
-    turn: { x: 90 - CANNON_PIECES_MORTAR_ELEVATION },
+    turn: { x: 90 - laid },
   } as const;
   return {
     type: "model",
@@ -50,7 +51,7 @@ export function declareMortar(
     parts: [
       {
         id: "bed",
-        color: woodColor,
+        color: colors.wood,
         shape: {
           type: "box",
           width: bedWidth,
@@ -60,12 +61,30 @@ export function declareMortar(
       },
       declareBoredTube(
         "tube",
-        tubeColor,
+        colors.tube,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),
         length,
+        scaled(muzzle, outer),
       ),
+    ],
+    // The breech lies in the bed as far as it reaches down from the trunnions.
+    fits: [
+      {
+        parts: ["bed", "tube"],
+        depth: {
+          operator: "max",
+          left: 0,
+          right: difference(
+            sum(
+              scaled(0.5 * Math.sin((laid * Math.PI) / 180), length),
+              scaled(Math.cos((laid * Math.PI) / 180), outer),
+            ),
+            scaled(mortar, bedWidth),
+          ),
+        },
+      },
     ],
     connections: [
       { parent: { part: null }, child: { part: "bed", align: { y: "min" } } },
@@ -74,15 +93,11 @@ export function declareMortar(
     sites: touching([
       {
         id: "muzzle",
-        kind: "socket",
-        direction: "along",
         at: { part: "tube", align: { y: "max" } },
         depth: difference(length, scaled(bottom, dim("bore"))),
       },
       {
         id: "vent",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "tube",
           align: { y: "min" },

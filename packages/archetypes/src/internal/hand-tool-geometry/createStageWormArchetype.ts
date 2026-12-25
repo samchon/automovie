@@ -1,6 +1,7 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageWorm } from "./declareStageWorm";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -12,5 +13,6 @@ export function createStageWormArchetype(
   AutoMovieArchetypeStageWorm.Affordance,
   LongImplementDrawDimension
 > {
-  return declareStageWorm(params, drawLongImplement("worm", params, seed));
+  const { build: _build, colors: _colors, ...sizes } = params;
+  return declareStageWorm(params, drawLongImplement("worm", sizes, seed));
 }

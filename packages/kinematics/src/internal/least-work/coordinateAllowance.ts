@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import { coordinateTolerance } from "./coordinateTolerance";
 
@@ -13,7 +16,13 @@ const ANGLE: number = AutoMovieGeometryMath.degrees(0.001);
  * What solves a movement and what judges it read the same number. A slide, a time and a channel
  * have the tolerance by which two of their values are one.
  */
-export function coordinateAllowance(rig: IAutoMovieResolvedRig, number: number, tolerance: IAutoMovieTolerance): number {
+export function coordinateAllowance(
+  rig: IAutoMovieResolvedRig,
+  number: number,
+  tolerance: IAutoMovieTolerance,
+): number {
   const { link, unit } = rig.coordinates[number]!;
-  return link >= 0 && unit === "deg" ? ANGLE : coordinateTolerance(rig, number, tolerance);
+  return link >= 0 && unit === "deg"
+    ? ANGLE
+    : coordinateTolerance(rig, number, tolerance);
 }

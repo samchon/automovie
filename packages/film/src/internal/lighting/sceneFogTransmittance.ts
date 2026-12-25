@@ -15,7 +15,8 @@ export function sceneFogTransmittance(
   lengthMeters: number = Math.abs(depthMeters),
 ): number {
   if (fog === null || fog === undefined) return 1;
-  if (fog.medium) return Math.exp(-(fog.medium.absorption + fog.medium.scattering) * lengthMeters);
+  if (fog.medium)
+    return Math.exp(-(fog.medium.absorption + fog.medium.scattering) * lengthMeters);
   const opticalDepth: number = fog.density * depthMeters;
   return Math.exp(-(opticalDepth * opticalDepth));
 }

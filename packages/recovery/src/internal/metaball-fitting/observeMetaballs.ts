@@ -34,7 +34,8 @@ export function observeMetaballs(
     callback: false,
   };
   try {
-    const policy: Artifact.IPolicy = admitMetaballPolicy(limits);
+    const diagnostics: string[] = [];
+    const policy: Artifact.IPolicy = admitMetaballPolicy(limits, diagnostics);
     const named: IMetaballRegistration = admitMetaballRegistration(
       source.source,
       source.registration,
@@ -48,7 +49,7 @@ export function observeMetaballs(
       parts: [],
       registration: named.registration,
     };
-    const diagnostics: string[] = [...named.diagnostics];
+    diagnostics.push(...named.diagnostics);
     if (limits.hardness !== undefined && policy.hardness === undefined)
       diagnostics.push(`A hardness of ${limits.hardness} shows no surface, so it was fitted. State one above 1.`);
     for (const [index, component] of source.components.entries()) {
@@ -60,14 +61,16 @@ export function observeMetaballs(
       } else {
         try {
           const surface: IMetaballSurface = prepareMetaballSurface(
-            component.verticesMm,
+            component.vertices,
             component.triangles,
             policy.exactCoordinateAliases,
             policy.sourceOrientationSign,
-            0.001,
+            named.registration.metresPerUnit,
           );
           const fitted: Artifact.IPart =
-            fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
+            fitMetaballComponent(id, surface, policy, () =>
+              pollRecoveryCancellation(stop),
+            );
           part = {
             ...fitted,
             diagnostics: [...surface.diagnostics, ...fitted.diagnostics],

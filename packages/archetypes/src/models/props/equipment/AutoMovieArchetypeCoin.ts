@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
+import { COIN_COLORS } from "../../../internal/coin/COIN_COLORS";
 import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
 
@@ -15,7 +16,7 @@ export namespace AutoMovieArchetypeCoin {
    * Declare a coin lying flat on height zero, obverse up.
    *
    * @param params Source location, optional scene ID and every dimension.
-   * @param seed Compiler seed; no dimension is sampled.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -44,12 +45,6 @@ export namespace AutoMovieArchetypeCoin {
 
     /** The bevel round both edges. */
     edge: IEdge;
-
-    /** Colour of the rim, as `#rrggbb`. */
-    rimColor: string;
-
-    /** Colour of the faces, as `#rrggbb`. */
-    faceColor: string;
   }
 
   /** The bevel of a rim. */
@@ -61,28 +56,42 @@ export namespace AutoMovieArchetypeCoin {
     height: number;
   }
 
-  /** The build of a coin whose author states none; all of it is authored. */
+  /** The build of a coin whose author states none; the sizes are estimates. */
   export const BUILD: Readonly<IBuild> = COIN_BUILD;
+
+  /**
+   * What of a coin has a color of its own:
+   *
+   * - `rim`: the rim.
+   * - `face`: the faces.
+   */
+  export type Colored = "rim" | "face";
+
+  /** The colors where the author states none; all of them are authored. */
+  export const COLORS: Readonly<Record<Colored, string>> = COIN_COLORS;
 
   /** Source location, optional scene ID, every dimension and the build. */
   export interface IParams extends Record<Dimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
 
     /** How the coin is struck, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     COIN_UNITS;
 
-  /** No dimension is sampled; every one is authored. */
+  /** No dimension is sampled; the author states every value. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored coin in metres and kilograms; not measured. */
+  /** One coin in metres and kilograms; its sizes are estimates. */
   export const REFERENCE = {
     diameter: 0.024,
     thickness: 0.002,

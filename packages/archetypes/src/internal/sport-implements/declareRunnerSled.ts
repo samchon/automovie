@@ -9,11 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
-
-const RED: string = "#b3261e";
-const BIRCH: string = "#d8b98a";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * Two steel runners that curl up at the front, three knees on each, the birch
@@ -26,6 +22,7 @@ export function declareRunnerSled(
   AutoMovieArchetypeRunnerSled.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.runnerSled, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -65,7 +62,7 @@ export function declareRunnerSled(
       ...sides.flatMap(({ name, end, in: inward }) => [
         {
           id: `${name}Runner`,
-          color: RED,
+          color: colors.runners,
           surface: "steel" as const,
           shape: {
             type: "box" as const,
@@ -76,7 +73,7 @@ export function declareRunnerSled(
         },
         {
           id: `${name}Curl`,
-          color: RED,
+          color: colors.runners,
           surface: "steel" as const,
           shape: {
             type: "strut" as const,
@@ -92,7 +89,7 @@ export function declareRunnerSled(
       ]),
       ...knees.map(({ name }) => ({
         id: name,
-        color: RED,
+        color: colors.runners,
         shape: {
           type: "box" as const,
           width: runnerWidth,
@@ -102,13 +99,13 @@ export function declareRunnerSled(
       })),
       {
         id: "deck",
-        color: BIRCH,
+        color: colors.wood,
         surface: "wood",
         shape: { type: "box", width, height: deckThickness, depth: run },
       },
       {
         id: "steeringBar",
-        color: BIRCH,
+        color: colors.wood,
         surface: "wood",
         shape: {
           type: "box",
@@ -145,11 +142,10 @@ export function declareRunnerSled(
       },
     ],
     joints: [
-      // @todo The bar bends both runners, and their curve steers the sled. The
-      // engine has no beam that yields, so the bar turns on curls that stay.
+      // The runners do not bend. The bar turns and the staging steers the sled.
       {
         id: "steering",
-        kind: "knob",
+        kind: "hinge",
         at: { part: "steeringBar" },
         travel: quantity<Dimension>("steer"),
         reverse: quantity<Dimension>("steer"),
@@ -159,8 +155,7 @@ export function declareRunnerSled(
     ],
     sites: touching([
       {
-        id: "deck",
-        kind: "surface",
+        id: "top",
         at: { part: "deck", align: { y: "max" } },
         width,
         depth: run,
@@ -168,7 +163,6 @@ export function declareRunnerSled(
       ...sides.flatMap(({ name, end, in: inward }) => [
         {
           id: `${name}Rail` as const,
-          kind: "socket" as const,
           at: {
             part: "deck",
             align: { x: end, y: "max" as const, z: "min" as const },
@@ -178,7 +172,6 @@ export function declareRunnerSled(
         {
           // A foot's ball pushes the bar forward from behind.
           id: `${name}Foot` as const,
-          kind: "ledge" as const,
           at: {
             part: "steeringBar",
             align: { x: end, z: "min" as const },
@@ -194,10 +187,14 @@ export function declareRunnerSled(
     ]),
     relations: [
       { type: "apart", things: ["leftRunner"], from: ["rightRunner"] },
-      { type: "apart", things: knees.map(({ name }) => name), from: knees.map(({ name }) => name) },
+      { type: "apart", things: knees.map(({ name }) => name), from: knees.map((
+        { name },
+      ) => name) },
       ...sides.map(({ name }) => ({
         type: "on" as const,
-        things: knees.filter(({ runner }) => runner === `${name}Runner`).map((knee) => knee.name),
+        things: knees.filter(({ runner }) => runner === `${name}Runner`).map((
+          knee,
+        ) => knee.name),
         of: `${name}Runner`,
       })),
       // The deck lies on every knee and holds both rails.
@@ -215,3 +212,5 @@ export function declareRunnerSled(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeRunnerSled.Dimension;

@@ -16,7 +16,9 @@ export async function readMotionTakeArtifact(
   const bytes: Buffer = await readFile(
     await resolveMotionTakePath(root, reference, "read"),
   );
-  const decoded: ReturnType<IAutoMovieCompilerFilm["readTake"]> = film.readTake(bytes);
+  const decoded: ReturnType<IAutoMovieCompilerFilm["readTake"]> = film.readTake(
+    bytes,
+  );
   if (!decoded.success)
     throw new Error(
       `${reference}: ${decoded.errors.map((error) => error.reason).join("\n")}`,

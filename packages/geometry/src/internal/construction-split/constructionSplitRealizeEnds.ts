@@ -1,9 +1,8 @@
-
-import type { IConstructionSplitRealizeEndsResult } from "./IConstructionSplitRealizeEndsResult";
 import type {
   IAutoMovieConstructionBandEdge,
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IConstructionSplitRealizeEndsResult } from "./IConstructionSplitRealizeEndsResult";
 
 /*
  * The exact readers of a carried band's child seam

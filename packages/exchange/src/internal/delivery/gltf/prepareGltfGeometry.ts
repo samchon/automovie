@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPrimitiveMeshingOperations,
-  AutoMovieGeometryRenderInventoryOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -10,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
-import { detachShapeMesh } from "../shape/detachShapeMesh";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfStream } from "./IGltfStream";
@@ -39,29 +35,32 @@ export function prepareGltfGeometry(
   if (!result.value) return refuse("The surface could not be tessellated.");
   if (!result.success || !result.value.complete)
     note("The surface could not be tessellated completely. The part of it that could is written.");
-  // A prepared template's public getters would box its views and retire them
-  // for every other reader of the same model, Render's upload included.
-  const detached: IAutoMovieMesh = detachShapeMesh(
-    result.value.mesh,
-    AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
-      result.value.mesh,
-    ),
+  const realized: IAutoMovieMesh = result.value.mesh;
+  const count: number = realized.positions.length / 3;
+  const triangles: ArrayLike<number> | null = settleGltfIndices(
+    realized.indices,
+    count,
+    note,
   );
-  const count: number = detached.positions.length / 3;
-  const triangles: ArrayLike<number> | null = settleGltfIndices(detached.indices, count, note);
-  const mesh: IAutoMovieMesh = triangles === detached.indices
-    ? detached
-    : { ...detached, indices: triangles as IAutoMovieMesh["indices"] };
+  const mesh: IAutoMovieMesh = triangles === realized.indices
+    ? realized
+    : { ...realized, indices: triangles as IAutoMovieMesh["indices"] };
   const attributes: Record<string, number> = {};
   const evidence: IAutoMovieExportObservation[] = [];
   let indices: number | undefined;
   // The file holds neither relief nor contact, so a fault there changes nothing it shows.
   const relief: ArrayLike<number> | null | undefined = mesh.reliefWeights;
-  if (relief && (relief.length !== count || Array.prototype.some.call(relief, (value: number): boolean => value < 0)))
+  if (
+    relief &&
+    (relief.length !== count ||
+    Array.prototype.some.call(relief, (
+    value: number,
+  ): boolean => value < 0))
+  )
     note("Relief requires a finite nonnegative slope factor per vertex.");
   if (
     mesh.contact &&
-    (!mesh.skin ||
+    (!mesh.skin || mesh.skin.binds ||
     mesh.contact.vertexRegions.length !== count)
   )
     note("Contact requires a skeletal skin and matching per-vertex region slots.");
@@ -110,17 +109,25 @@ export function prepareGltfGeometry(
       continue;
     }
     const packed: ArrayLike<number> = buffer.streams.at(-1)!.values;
-    if (!(packed instanceof Float32Array)) return refuse("A FLOAT texture coordinate stream is required.");
+    if (!(packed instanceof
+      Float32Array))
+      return refuse("A FLOAT texture coordinate stream is required.");
     uvs.set(set, { accessor, source, packed });
   }
   if (mesh.colors) {
-    const beyond: boolean = Array.prototype.some.call(mesh.colors, (value: number): boolean => value < 0 || value > 1);
-    if (beyond) note("A vertex color lies outside zero to one. It is written at the nearest limit.");
+    const beyond: boolean = Array.prototype.some.call(
+      mesh.colors,
+      (value: number): boolean => value < 0 || value > 1,
+    );
+    if (beyond)
+      note("A vertex color lies outside zero to one. It is written at the nearest limit.");
     const color: number | IAutoMovieExportError = planGltfAttribute(
       buffer,
       "COLOR_0",
       beyond
-        ? Array.from(mesh.colors, (value: number): number => Math.min(1, Math.max(0, value)))
+        ? Array.from(mesh.colors, (value: number): number =>
+            Math.min(1, Math.max(0, value)),
+          )
         : mesh.colors,
       count,
       address,
@@ -147,7 +154,7 @@ export function prepareGltfGeometry(
   );
   if (typeof normal !== "number") return normal;
   attributes.NORMAL = normal;
-  const skin: IGltfGeometry["skin"] = mesh.skin ?? mesh.partSkin;
+  const skin: IGltfGeometry["skin"] = mesh.skin ?? undefined;
   const palette: ReturnType<typeof planGltfInfluences> | undefined = skin
     ? planGltfInfluences(buffer, attributes, skin, count, slots, address, tell)
     : undefined;

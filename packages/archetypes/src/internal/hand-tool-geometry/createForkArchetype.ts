@@ -1,38 +1,40 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
+import { FORK_COLORS } from "./FORK_COLORS";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
-
 
 /**
  * A steel fork with its butt at Y zero and its tines toward `+Y`.
  *
- * Tines and gaps share the plate's width in equal strips.
+ * Tines and gaps share the plate's width, in equal strips unless its author
+ * states the gap.
  */
 export function createForkArchetype(
-  params: AutoMovieArchetypeFork.IParams,
+  { colors: chosen, ...params }: AutoMovieArchetypeFork.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFork.Affordance,
   HandToolDrawDimension
 > {
+  const colors = { ...FORK_COLORS, ...chosen };
   const blade = quantity<HandToolDrawDimension>("blade");
   const plate = combOutline<HandToolDrawDimension>(
     params.tines ?? 4,
-    1,
+    params.tineGap ?? 1,
     quantity("bladeWidth"),
     difference(blade, quantity("tineLength")),
     blade,
   );
-  const handle = declareToolHandle(difference(quantity("length"), blade), {
+  const handle = declareToolHandle(difference(quantity("length"), blade), colors.handle, {
     steel: true,
-    precision: true,
   });
   return {
     type: "model",
@@ -43,7 +45,7 @@ export function createForkArchetype(
     parts: [
       handle.part,
       {
-        ...extrudedPart("tines", plate, quantity("sheet"), "#b9bcc0"),
+        ...extrudedPart("tines", plate, quantity("sheet"), colors.tines),
         surface: "steel",
       },
     ],
@@ -57,8 +59,6 @@ export function createForkArchetype(
       handle.site,
       {
         id: "face",
-        kind: "surface",
-        direction: "along",
         at: { part: "tines", align: { y: "max" } },
       },
     ]),

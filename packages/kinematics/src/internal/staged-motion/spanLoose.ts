@@ -7,7 +7,9 @@ import type { ILooseSpan } from "./ILooseSpan";
  * part in the rig. A reading that jumps into the middle thus knows the cells there. Loose
  * joints move with the coordinates and have no block.
  */
-export function spanLoose({ rig, loose }: IAutoMovieStagedBody): readonly (readonly ILooseSpan[])[] {
+export function spanLoose(
+  { rig, loose }: IAutoMovieStagedBody,
+): readonly (readonly ILooseSpan[])[] {
   return (rig.rig.loose ?? []).map((_, part) => {
     let cells: Uint32Array | null = null;
     return loose

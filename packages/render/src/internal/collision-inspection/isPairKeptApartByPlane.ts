@@ -6,21 +6,6 @@ import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 
-/** One part at the two ends of a span. */
-interface ISpanPart {
-  /** Extent of the part along an axis at one end: least and largest. */
-  readonly extent: (end: 0 | 1, axis: THREE.Vector3) => readonly [number, number];
-
-  /** Largest distance of a point's path from the line between its two places. */
-  readonly bend: number;
-
-  /** Rounding of the part's drawn points, in metres. */
-  readonly error: number;
-
-  /** Directions in which a plane may lie between the parts. */
-  readonly axes: readonly THREE.Vector3[];
-}
-
 /**
  * Prove that two parts which touch, such as a ball that lies on a floor, do not
  * sink into each other during a span by more than `slack` metres and the
@@ -62,6 +47,24 @@ export function isPairKeptApartByPlane(
   return false;
 }
 
+/** One part at the two ends of a span. */
+interface ISpanPart {
+  /** Extent of the part along an axis at one end: least and largest. */
+  readonly extent: (
+    end: 0 | 1,
+    axis: THREE.Vector3,
+  ) => readonly [number, number];
+
+  /** Largest distance of a point's path from the line between its two places. */
+  readonly bend: number;
+
+  /** Rounding of the part's drawn points, in metres. */
+  readonly error: number;
+
+  /** Directions in which a plane may lie between the parts. */
+  readonly axes: readonly THREE.Vector3[];
+}
+
 const WORLD_AXES: readonly THREE.Vector3[] = [
   new THREE.Vector3(1, 0, 0),
   new THREE.Vector3(0, 1, 0),
@@ -74,13 +77,17 @@ function readSpanPart(
   const [from, to] = ends;
   if (from === undefined || to === undefined) return null;
   if (from.owns !== undefined || to.owns !== undefined) return null;
-  const rigid: ISpanPart | null = readRigidPart(from.rigidSnapshot, to.rigidSnapshot);
+  const rigid: ISpanPart | null = readRigidPart(
+    from.rigidSnapshot,
+    to.rigidSnapshot,
+  );
   if (rigid !== null) return rigid;
   const start: CollisionSurfaceRead = from.read();
   const stop: CollisionSurfaceRead = to.read();
   if (!start.success || !stop.success) return null;
   const values = [start.surface.values, stop.surface.values] as const;
-  if (values[0].length === 0 || values[0].length !== values[1].length) return null;
+  if (values[0].length === 0 || values[0].length !== values[1].length)
+    return null;
   return {
     extent: (end, axis) => measureExtent(values[end], axis),
     // The path between two poses of a deforming surface is read as straight,
@@ -104,7 +111,10 @@ function readRigidPart(
     return null;
   const values: readonly THREE.Vector3[] = readRigidTopologyCache(from.topology)
     .surface().values;
-  const worlds: readonly [THREE.Matrix4, THREE.Matrix4] = [from.world, to.world];
+  const worlds: readonly [THREE.Matrix4, THREE.Matrix4] = [
+    from.world,
+    to.world,
+  ];
   const u: readonly THREE.Vector3[] | null = readFrame(from.world);
   const v: readonly THREE.Vector3[] | null = readFrame(to.world);
   if (u === null || v === null) return null;

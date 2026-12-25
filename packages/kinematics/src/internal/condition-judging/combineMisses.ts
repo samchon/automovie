@@ -11,12 +11,24 @@ import type { IPredicateLeaf } from "../motion-measuring/IPredicateLeaf";
  * the answers follow the logic of three values: something false decides `all`, something true
  * decides `any`, and what is not known stays so.
  */
-export function combineMisses(predicate: IMeasurePredicate, read: (leaf: IPredicateLeaf) => IEnclosed): IEnclosed {
+export function combineMisses(
+  predicate: IMeasurePredicate,
+  read: (leaf: IPredicateLeaf) => IEnclosed,
+): IEnclosed {
   if (!("of" in predicate)) return read(predicate);
-  const parts: readonly IEnclosed[] = predicate.of.map((part) => combineMisses(part, read));
+  const parts: readonly IEnclosed[] = predicate.of.map((part) =>
+    combineMisses(part, read),
+  );
   const mix = (key: keyof IEnclosed): number => {
     const values: readonly number[] = parts.map((part) => part[key]);
-    return predicate.type === "all" ? Math.max(0, ...values) : Math.min(Infinity, ...values);
+    return predicate.type === "all"
+      ? Math.max(0, ...values)
+      : Math.min(Infinity, ...values);
   };
-  return { least: mix("least"), most: mix("most"), first: mix("first"), last: mix("last") };
+  return {
+    least: mix("least"),
+    most: mix("most"),
+    first: mix("first"),
+    last: mix("last"),
+  };
 }

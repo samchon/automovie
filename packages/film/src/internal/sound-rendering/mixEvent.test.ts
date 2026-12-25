@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { highFrequencyPole } from "../sound-propagation/highFrequencyPole";
 import { mixEvent } from "./mixEvent";
+import { renderEventSignal } from "./renderEventSignal";
 
 const RATE = 48_000 as const;
 
@@ -44,19 +45,19 @@ function contact(
 
 function participant(
   material: IAutoMovieProductionSoundEvent.IContactParticipant["material"],
-  sizeMeters: number,
+  length: number,
 ): IAutoMovieProductionSoundEvent.IContactParticipant {
-  return { subject: "struck", material, sizeMeters };
+  return { subject: "struck", material, edges: [length, 0.05 * length, 0.05 * length] };
 }
 
 /**
- * The lowest free-free beam mode of a glass body of length L, thickness 0.05 L,
+ * The lowest free-free beam mode of a glass bar of length L, thickness 0.05 L,
  * from soda-lime glass's 70 GPa and 2500 kg/m^3.
  */
-function glassFundamental(sizeMeters: number): number {
+function glassFundamental(length: number): number {
   return (
     (4.730041 * 4.730041 * Math.sqrt(70e9 / 2500) * 0.05) /
-    (2 * Math.PI * Math.sqrt(12) * sizeMeters)
+    (2 * Math.PI * Math.sqrt(12) * length)
   );
 }
 
@@ -117,11 +118,17 @@ test("a longer contact rings a mode by the spectrum of its pulse", (): void => {
   assert.ok(nclose(Math.sqrt(hard / half), 3, 1e-5));
 });
 
+test("a contact of which no body is known is silent, however hard it is", (): void => {
+  assert.ok(contact([], 5).every((value: number): boolean => value === 0));
+  assert.equal(renderEventSignal({ ...event, kind: "contact" }, RATE, 100).length, 0);
+});
+
 test("an event plays its own recording and its own graph from its place", (): void => {
   const recording: Float32Array = Float32Array.from({ length: 100 }, (_: unknown, index: number): number => Math.sin(index));
   function heard(source: NonNullable<IAutoMovieEventSound["source"]>): Float32Array {
     const pcm: Float32Array = new Float32Array(400);
-    mixEvent(pcm, RATE, { ...event, sound: { source } }, (): number => 10, undefined, recording);
+    const sounding: IAutoMovieProductionSoundEvent = { ...event, sound: { source } };
+    mixEvent(pcm, RATE, sounding, (): number => 10, undefined, renderEventSignal(sounding, RATE, 190, recording));
     return pcm;
   }
   // The source is on the right, at a quarter of its level, for four members.
@@ -153,11 +160,13 @@ const event: IAutoMovieProductionSoundEvent = {
   seed: 7,
 };
 
-test("adds a panned arrival impulse to the existing mix at the last stereo tick", (): void => {
+test("adds a panned impulse to the existing mix at the last stereo tick, and nothing for an event that states no sound", (): void => {
   const pcm: Float32Array = Float32Array.of(1, -1, 0.25, 0.125);
-  // The sine starts at zero. Four uncorrelated sources double the
-  // half-scale impulse before the quarter-gain distance loss.
   mixEvent(pcm, 48_000, event, (): number => 1);
+  assert.deepEqual([...pcm], [1, -1, 0.25, 0.125]);
+  // Four uncorrelated sources double the half-scale impulse before the
+  // quarter-gain distance loss.
+  mixEvent(pcm, 48_000, event, (): number => 1, undefined, Float64Array.of(0.5));
   assert.deepEqual([...pcm], [1, -1, 0.25, 0.375]);
 });
 
@@ -170,8 +179,9 @@ test("uses the propagated arrival and gains and skips trimmed events before read
     highFrequencyGain: 0.5,
     boundary: "carried-across-cut",
   };
+  const signal: Float64Array = Float64Array.from({ length: 200 }, (_: unknown, index: number): number => 0.5 * Math.cos(index));
   const pcm: Float32Array = new Float32Array(4);
-  mixEvent(pcm, 48_000, { ...event, pan: -1, propagation }, (frame: number): number => frame);
+  mixEvent(pcm, 48_000, { ...event, pan: -1, propagation }, (frame: number): number => frame, undefined, signal);
   // The onset passes the filter by one minus its pole. Propagation replaces
   // the dry gain.
   const onset: number = Math.fround(0.125 * (1 - highFrequencyPole(0.5, 48_000)));
@@ -180,8 +190,9 @@ test("uses the propagated arrival and gains and skips trimmed events before read
   // Bands that all lose half keep every sample of the dry sound at half its level.
   const [banded, dry]: [Float32Array, Float32Array] = [new Float32Array(400), new Float32Array(400)];
   const even: IAutoMovieProductionSoundEvent.IPropagation = { ...propagation, highFrequencyGain: null };
-  mixEvent(dry, 48_000, { ...event, propagation: even }, (frame: number): number => frame);
-  mixEvent(banded, 48_000, { ...event, propagation: { ...even, bandGains: [{ hz: 500, gain: 0.5 }, { hz: 8000, gain: 0.5 }] } }, (frame: number): number => frame);
+  mixEvent(dry, 48_000, { ...event, propagation: even }, (frame: number): number => frame, undefined, signal);
+  mixEvent(banded, 48_000, { ...event, propagation: { ...even, bandGains: [{ hz: 500, gain: 0.5 }, { hz: 8000, gain: 0.5 }] } }, (frame: number): number => frame,
+    undefined, signal);
   assert.ok(dry.some((value): boolean => value !== 0));
   assert.ok(banded.every((value, i): boolean => Math.abs(value - dry[i]! / 2) < 1e-7));
   const heard: number[] = [...pcm];

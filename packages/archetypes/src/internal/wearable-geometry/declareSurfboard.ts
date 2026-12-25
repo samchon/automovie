@@ -13,14 +13,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeSurfboard.Dimension;
-type Affordance = AutoMovieArchetypeSurfboard.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const DECK: string = "#f4f1e8";
+import { SURFBOARD_COLORS } from "./SURFBOARD_COLORS";
 
 /**
  * A board as three solids: the level deck, widest at its middle, and the nose and
@@ -42,33 +37,85 @@ export function declareSurfboard(
   const end = scaled(0.5, length);
   const measured = difference(end, quantity<Dimension>("gauge"));
   const { fins = "none" } = params;
+  const colors = { ...SURFBOARD_COLORS, ...params.colors };
   const has = (dimension: AutoMovieArchetypeSurfboard.Place): boolean =>
     params[dimension] !== undefined;
   // One outline across the board: its width, its underside's height and its
   // thickness there. The rail's round thins with the board.
-  const section = (z: Measure, across: Measure, rise: Measure, thick: Measure, cut: Measure) =>
-    chamferedSection<Dimension>("xy", z, scaled(0.5, across), scaled(0.5, thick), cut, {
-      x: 0,
-      other: sum(rise, scaled(0.5, thick)),
-    });
-  // Halfway in thickness between the deck and the tip.
-  const thinned = scaled(0.5, sum(thickness, tip));
+  const section = (
+    z: Measure,
+    across: Measure,
+    rise: Measure,
+    thick: Measure,
+    cut: Measure,
+  ) =>
+    chamferedSection<Dimension>(
+      "xy",
+      z,
+      scaled(0.5, across),
+      scaled(0.5, thick),
+      cut,
+      {
+        x: 0,
+        other: sum(rise, scaled(0.5, thick)),
+      },
+    );
+  const thinned = quantity<Dimension>("gaugeThickness");
   const nose = [
-    section(scaled(-1, end), quantity<Dimension>("tipWidth"), quantity<Dimension>("noseRocker"), tip, scaled(0.3, tip)),
-    section(scaled(-1, measured), quantity<Dimension>("noseWidth"), quantity<Dimension>("noseRise"), thinned, scaled(0.3, thinned)),
-    section(scaled(-1, level), quantity<Dimension>("frontWidth"), 0, thickness, round),
+    section(
+      scaled(-1, end),
+      quantity<Dimension>("tipWidth"),
+      quantity<Dimension>("noseRocker"),
+      tip,
+      quantity<Dimension>("tipRound"),
+    ),
+    section(
+      scaled(-1, measured),
+      quantity<Dimension>("noseWidth"),
+      quantity<Dimension>("noseRise"),
+      thinned,
+      quantity<Dimension>("gaugeRound"),
+    ),
+    section(
+      scaled(-1, level),
+      quantity<Dimension>("frontWidth"),
+      0,
+      thickness,
+      round,
+    ),
   ];
   const middle = [
-    section(scaled(-1, level), quantity<Dimension>("frontWidth"), 0, thickness, round),
+    section(
+      scaled(-1, level),
+      quantity<Dimension>("frontWidth"),
+      0,
+      thickness,
+      round,
+    ),
     section(0, width, 0, thickness, round),
     section(level, quantity<Dimension>("rearWidth"), 0, thickness, round),
   ];
   const tail = [
     section(level, quantity<Dimension>("rearWidth"), 0, thickness, round),
-    section(measured, quantity<Dimension>("tailWidth"), quantity<Dimension>("tailRise"), thinned, scaled(0.3, thinned)),
-    section(end, quantity<Dimension>("tailBlock"), quantity<Dimension>("tailRocker"), tip, scaled(0.3, tip)),
+    section(
+      measured,
+      quantity<Dimension>("tailWidth"),
+      quantity<Dimension>("tailRise"),
+      thinned,
+      quantity<Dimension>("gaugeRound"),
+    ),
+    section(
+      end,
+      quantity<Dimension>("tailBlock"),
+      quantity<Dimension>("tailRocker"),
+      tip,
+      quantity<Dimension>("tipRound"),
+    ),
   ];
-  const base = scaled(0.5, fins === "none" ? 0 : quantity<Dimension>("finBase"));
+  const base = scaled(
+    0.5,
+    fins === "none" ? 0 : quantity<Dimension>("finBase"),
+  );
   const row = [
     ...(fins === "side" || fins === "none"
       ? []
@@ -87,7 +134,6 @@ export function declareSurfboard(
     size: { readonly width: Measure; readonly depth: Measure },
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "surface",
     at: { part: "board", align: { y: "max" }, offset },
     ...size,
   });
@@ -144,13 +190,13 @@ export function declareSurfboard(
     name: "surfboard",
     draw,
     parts: [
-      { id: "board", shape: { type: "loft", outer: middle }, color: DECK },
-      { id: "nose", shape: { type: "loft", outer: nose }, color: DECK },
-      { id: "tail", shape: { type: "loft", outer: tail }, color: DECK },
+      { id: "board", shape: { type: "loft", outer: middle }, color: colors.board },
+      { id: "nose", shape: { type: "loft", outer: nose }, color: colors.board },
+      { id: "tail", shape: { type: "loft", outer: tail }, color: colors.board },
       ...row.map(
         ({ id }): Node<IAutoMovieModelElement> => ({
           id,
-          color: "#2f3338",
+          color: colors.fins,
           mass: quantity<Dimension>("finMass"),
           shape: {
             type: "extrusion",
@@ -175,6 +221,10 @@ export function declareSurfboard(
         }),
       ),
     ],
+    // Each fin's root is sunk in the board.
+    fits: row.length === 0
+      ? []
+      : [{ parts: ["tail", ...row.map(({ id }) => id)], depth: quantity<Dimension>("finRoot") }],
     connections: row.map(
       ({ id, x, inset }): Node<IAutoMovieModelConnection> => ({
         // The frame on the underside has `+Y` down and `+Z` toward the nose.
@@ -204,7 +254,6 @@ export function declareSurfboard(
       ...patches,
       {
         id: "rail",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "board",
@@ -212,14 +261,12 @@ export function declareSurfboard(
           offset: { y: scaled(0.5, thickness) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: thickness,
       },
       // The nose points to `-Z`, so the surfer's left is `-X`. A rail's lower
       // line is the edge where its round begins.
       {
         id: "leftRail",
-        kind: "ledge",
         at: {
           part: "board",
           align: { x: "min" },
@@ -230,7 +277,6 @@ export function declareSurfboard(
       },
       {
         id: "rightRail",
-        kind: "ledge",
         at: {
           part: "board",
           align: { x: "max" },
@@ -241,6 +287,12 @@ export function declareSurfboard(
       },
     ]),
     relations,
+    rig: {
+      symmetries: sidesAlike([
+        ["leftRail", "rightRail"],
+        ...(palms ? ([["leftPalm", "rightPalm"]] as const) : []),
+      ]),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
@@ -248,3 +300,8 @@ export function declareSurfboard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSurfboard.Dimension;
+type Affordance = AutoMovieArchetypeSurfboard.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -22,7 +22,9 @@ export function readSkin(
   budget: ICollectCollisionPartsBudget,
   admitted: boolean,
 ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-  const joints: readonly ReturnType<typeof dominantJoints>[] = pieces.map(dominantJoints);
+  const joints: readonly ReturnType<typeof dominantJoints>[] = pieces.map(
+    dominantJoints,
+  );
   return prepareLazyPosedCollisionSurface(
     budget,
     topology,
@@ -32,16 +34,26 @@ export function readSkin(
         ? reads[0]!
         : {
             pose: (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-              atPieceVertex(pieces, vertex, (piece: number, local: number): THREE.Vector3 =>
-                reads[piece]!.pose(local, target)),
-            error: Math.max(...reads.map(({ error }: IPreparedSurfaceRead): number => error)),
+              atPieceVertex(
+                pieces,
+                vertex,
+                (piece: number, local: number): THREE.Vector3 =>
+                  reads[piece]!.pose(local, target),
+              ),
+            error: Math.max(
+              ...reads.map(({ error }: IPreparedSurfaceRead): number => error),
+            ),
           };
     },
     joints.every((labels): boolean => labels === undefined)
       ? undefined
       : (vertex: number): string | undefined =>
-          atPieceVertex(pieces, vertex, (piece: number, local: number): string | undefined =>
-            joints[piece]?.(local)),
+          atPieceVertex(
+            pieces,
+            vertex,
+            (piece: number, local: number): string | undefined =>
+              joints[piece]?.(local),
+          ),
     admitted,
   );
 }
@@ -53,7 +65,9 @@ function preparePiece(mesh: PosedSkinnedMesh): IPreparedSurfaceRead {
     Math.hypot(e[1]!, e[5]!, e[9]!),
     Math.hypot(e[2]!, e[6]!, e[10]!),
   );
-  const vertices: ISkinnedVertexRead | undefined = PosedSkinnedMesh.prepareCollisionVertices(mesh);
+  const vertices: ISkinnedVertexRead | undefined = PosedSkinnedMesh.prepareCollisionVertices(
+    mesh,
+  );
   const local: (vertex: number, target: THREE.Vector3) => THREE.Vector3 =
     vertices?.read ??
     ((vertex: number, target: THREE.Vector3): THREE.Vector3 => mesh.getVertexPosition(vertex, target));

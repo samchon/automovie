@@ -1,0 +1,37 @@
+import { turnDirection } from "../clearance/turnDirection";
+import type { ILooseRoom } from "./ILooseRoom";
+
+/**
+ * Tell how far a point is from a solid at least, without reading the distance.
+ *
+ * No distance changes by more than the way that the point has gone since in the axes of the solid.
+ *
+ * @param slot Number of the point times the count of all solids plus that of the solid.
+ * @param poses Seven numbers for each solid.
+ * @param places Three numbers for each point.
+ * @param here Receives the place of the point in the axes of the solid.
+ */
+export function readRoom(
+  { gaps, spots }: Pick<ILooseRoom, "gaps" | "spots">,
+  slot: number,
+  poses: Float64Array,
+  solid: number,
+  places: Float64Array,
+  point: number,
+  here: Float64Array,
+): number {
+  turnDirection(
+    poses,
+    7 * solid,
+    -1,
+    places[3 * point] - poses[7 * solid],
+    places[3 * point + 1] - poses[7 * solid + 1],
+    places[3 * point + 2] - poses[7 * solid + 2],
+    here,
+  );
+  return gaps[slot] - Math.sqrt(
+    (here[0] - spots[3 * slot]) ** 2 +
+      (here[1] - spots[3 * slot + 1]) ** 2 +
+      (here[2] - spots[3 * slot + 2]) ** 2,
+  );
+}

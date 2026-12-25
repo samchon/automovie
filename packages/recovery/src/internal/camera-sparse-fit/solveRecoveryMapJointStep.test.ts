@@ -52,7 +52,6 @@ describe("solveRecoveryMapJointStep", (): void => {
       const factors = AutoMovieGeometryMath.decomposeSingularMatrix(normalized, {
         maxEntries: Number.MAX_SAFE_INTEGER,
         maxSweeps: 128,
-        orthogonalityTolerance: 1e-12,
       });
       const expected: number[] = new Array<number>(width).fill(0);
       for (let component: number = 0; component < width; component++) {

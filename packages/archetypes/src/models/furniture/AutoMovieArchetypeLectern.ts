@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LECTERN_COLORS } from "../../internal/table-geometry/LECTERN_COLORS";
 import { LECTERN_REFERENCE } from "../../internal/table-geometry/LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "../../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../../internal/table-geometry/createLecternArchetype";
@@ -41,9 +42,9 @@ export namespace AutoMovieArchetypeLectern {
    * What touches the lectern, both facing out of the sloped reading surface.
    *
    * - `top`: the whole reading surface.
-   * - `front`: its lower edge, on the speaker's side.
+   * - `face`: its lower edge, on the speaker's side.
    */
-  export type Affordance = "top" | "front";
+  export type Affordance = "top" | "face";
 
   /**
    * The lectern's dimensions.
@@ -74,6 +75,17 @@ export namespace AutoMovieArchetypeLectern {
     | "seat"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cabinet`: the cabinet on the floor.
+   * - `surface`: the reading surface.
+   */
+  export type Colored = "cabinet" | "surface";
+
+  /** The authored colors of a lectern whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LECTERN_COLORS;
+
   /** Unit of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LECTERN_UNITS;
@@ -84,10 +96,13 @@ export namespace AutoMovieArchetypeLectern {
       Record<Exclude<Dimension, "pitch" | "rise" | "run" | "seat">, number>
     > {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Mass of the empty lectern, kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Unique in a scene; `lectern` when absent. */
     id?: string;

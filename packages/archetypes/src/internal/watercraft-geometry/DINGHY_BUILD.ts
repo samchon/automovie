@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 
-/** The making of a dinghy. All of it is authored: none was measured. */
+/** The making of a dinghy. The sizes are estimates that an author can state over. */
 export const DINGHY_BUILD: AutoMovieArchetypeDinghy.IBuild = {
   stern: { half: 0.39, keel: -0.5 },
   flat: { aft: 0.3, fore: 0.17 },
@@ -11,9 +11,22 @@ export const DINGHY_BUILD: AutoMovieArchetypeDinghy.IBuild = {
   slide: 0.004,
   fit: 0.001,
   boardHead: 0.05,
-  rudder: { over: 0.1, low: 0.07, deep: 0.1, pins: [0.08, 0.24], pin: 0.016, lap: 0.01 },
+  rudder: {
+    over: 0.1,
+    low: 0.07,
+    deep: 0.1,
+    pins: [0.08, 0.24],
+    pin: 0.016,
+    lap: 0.01,
+  },
   tiller: { thick: 0.042, root: 0.045, tip: 0.11, lap: 0.05 },
-  extension: { swing: 120, raise: 90, lower: 20, grip: 0.6, hold: 0.6666666666666666 },
+  extension: {
+    swing: 120,
+    raise: 90,
+    lower: 20,
+    grip: 0.6,
+    hold: 0.6666666666666666,
+  },
   rig: {
     over: 0.08,
     hounds: 0.6,
@@ -35,14 +48,5 @@ export const DINGHY_BUILD: AutoMovieArchetypeDinghy.IBuild = {
     swing: 180,
     raise: 40,
     lower: 60,
-  },
-  paint: {
-    hull: "#1c668e",
-    deck: "#dfebee",
-    spars: "#989c9e",
-    sail: "#f8f5ec",
-    head: "#cc3d44",
-    grip: "#30353b",
-    rope: "#d7be77",
   },
 };

@@ -1,3 +1,4 @@
+import { ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -10,12 +11,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { AutoMovieGeometryPhysics } from "../dynamics/AutoMovieGeometryPhysics";
 import { AutoMovieGeometryPhysicalHull } from "./AutoMovieGeometryPhysicalHull";
 import { AutoMovieGeometryPhysicalHullFaces } from "./AutoMovieGeometryPhysicalHullFaces";
+
+/** The rounding of a chain of some thousand operations on values of order one. */
+const ROUNDING: number = ulps(1, 2 ** 12);
+/** The rounding that an iteration or a long sum of some million operations gathers on such values. */
+const ACCUMULATED: number = ulps(1, 2 ** 22);
 
 /**
  * How far the distance of two shapes may stand from its closed form, as a share
@@ -75,7 +80,7 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
     function close(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      e: number = PhysicalTolerance.ACCUMULATED,
+      e: number = ACCUMULATED,
     ): boolean {
       return (
         AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a, b)) <= e
@@ -120,10 +125,10 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
           (face: IAutoMoviePhysicalHullFaces.IFace): boolean =>
             face.loop.length === 4,
         ) &&
-        Math.abs(faces.buried - 0.1) < PhysicalTolerance.ROUNDING &&
-        close(faces.centre, { x: 0, y: 0, z: 0 }, PhysicalTolerance.ROUNDING) &&
-        Math.abs(faces.radius - Math.sqrt(0.3)) < PhysicalTolerance.ROUNDING &&
-        Math.abs(faces.depth - 0.1) < PhysicalTolerance.ROUNDING &&
+        Math.abs(faces.buried - 0.1) < ROUNDING &&
+        close(faces.centre, { x: 0, y: 0, z: 0 }, ROUNDING) &&
+        Math.abs(faces.radius - Math.sqrt(0.3)) < ROUNDING &&
+        Math.abs(faces.depth - 0.1) < ROUNDING &&
         AutoMovieGeometryPhysicalHullFaces.build(vertices).buried <=
           faces.tolerance, "box hull faces");
 
@@ -144,7 +149,7 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
       AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(native)(still);
     const inward: IAutoMovieVector3 = { x: 0, y: 0, z: 0.07 };
     assert.equal(native.transform.rotation, factory.rotation);
-    assert(Math.abs(scalar(inward, inward) + 0.03) < PhysicalTolerance.ROUNDING);
+    assert(Math.abs(scalar(inward, inward) + 0.03) < ROUNDING);
     // 2. Mass properties.
     const moved: IAutoMovieVector3[] = vertices.map(
       (p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -157,16 +162,16 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 0, z: 1 },
     ];
-    assert.ok(Math.abs(mass.volume - 0.08) < PhysicalTolerance.ROUNDING &&
+    assert.ok(Math.abs(mass.volume - 0.08) < ROUNDING &&
         close(
           mass.centerOfMass,
           { x: 1, y: 2, z: 3 },
-          PhysicalTolerance.ROUNDING,
+          ROUNDING,
         ) &&
         Math.abs(mass.inertia.x - (0.16 + 0.04) / 12) <
-          PhysicalTolerance.ROUNDING &&
-        Math.abs(mass.inertia.y - (1 + 0.04) / 12) < PhysicalTolerance.ROUNDING &&
-        Math.abs(mass.inertia.z - (1 + 0.16) / 12) < PhysicalTolerance.ROUNDING &&
+          ROUNDING &&
+        Math.abs(mass.inertia.y - (1 + 0.04) / 12) < ROUNDING &&
+        Math.abs(mass.inertia.z - (1 + 0.16) / 12) < ROUNDING &&
         axes.every(
           (axis: IAutoMovieVector3): boolean =>
             Math.abs(
@@ -179,17 +184,17 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
                   axis,
                 ),
               ) - 1,
-            ) < PhysicalTolerance.ACCUMULATED,
+            ) < ACCUMULATED,
         ), "cuboid mass properties");
     const tetrahedron: ReturnType<typeof AutoMovieGeometryPhysics.hullFacesMass> =
       AutoMovieGeometryPhysics.hullFacesMass(
         AutoMovieGeometryPhysicalHullFaces.build([{ x: 0, y: 0, z: 0 }, ...axes]),
       );
-    assert.ok(Math.abs(tetrahedron.volume - 1 / 6) < PhysicalTolerance.ROUNDING &&
+    assert.ok(Math.abs(tetrahedron.volume - 1 / 6) < ROUNDING &&
         close(
           tetrahedron.centerOfMass,
           { x: 0.25, y: 0.25, z: 0.25 },
-          PhysicalTolerance.ROUNDING,
+          ROUNDING,
         ), "tetrahedron volume and centroid");
 
     // 3. Nearest point, normal and distance. A quarter turn about Y carries the
@@ -226,14 +231,14 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
       y: 0.6,
       z: 0.4,
     });
-    assert.ok(Math.abs(off.distance - 0.3) < PhysicalTolerance.ACCUMULATED &&
+    assert.ok(Math.abs(off.distance - 0.3) < ACCUMULATED &&
         close(off.point, { x: 0, y: 0, z: 3.5 }) &&
         close(off.normal, { x: 0, y: 0, z: 1 }) &&
-        Math.abs(within.distance + 0.07) < PhysicalTolerance.ACCUMULATED &&
+        Math.abs(within.distance + 0.07) < ACCUMULATED &&
         close(within.point, { x: 0.1, y: 0, z: 3.3 }) &&
         close(within.normal, { x: 1, y: 0, z: 0 }) &&
         Math.abs(corner.distance - Math.sqrt(0.34)) <
-          PhysicalTolerance.ACCUMULATED &&
+          ACCUMULATED &&
         close(corner.point, half) &&
         close(
           corner.normal,
@@ -287,8 +292,8 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
     ): boolean {
       const [lo, hi]: readonly [number, number] = read(still, axis);
       return (
-        Math.abs(lo - low) < PhysicalTolerance.ROUNDING &&
-        Math.abs(hi - high) < PhysicalTolerance.ROUNDING
+        Math.abs(lo - low) < ROUNDING &&
+        Math.abs(hi - high) < ROUNDING
       );
     }
     const hullSpan: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeSpan> =
@@ -318,8 +323,8 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
       },
     );
     const along: number = 0.7 * Math.SQRT1_2;
-    assert.ok(close(hullBounds.min, boxBounds.min, PhysicalTolerance.ROUNDING) &&
-        close(hullBounds.max, boxBounds.max, PhysicalTolerance.ROUNDING) &&
+    assert.ok(close(hullBounds.min, boxBounds.min, ROUNDING) &&
+        close(hullBounds.max, boxBounds.max, ROUNDING) &&
         spans(hullSpan, axes[0]!, -0.5, 0.5) &&
         spans(hullSpan, diagonal, -along, along) &&
         spans(boxSpan, diagonal, -along, along) &&

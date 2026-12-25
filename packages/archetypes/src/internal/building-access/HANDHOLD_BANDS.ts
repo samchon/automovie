@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { HANDHOLD_SHARED } from "./HANDHOLD_SHARED";
@@ -8,7 +11,7 @@ export const HANDHOLD_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHandhold.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieModelBand>>
+      Partial<Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
     >
   >
 > = {

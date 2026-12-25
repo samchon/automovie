@@ -8,7 +8,6 @@ const harp = (
   changes: Partial<Omit<AutoMovieArchetypeHarp.IParams, "location">> = {},
 ) =>
   AutoMovieArchetypeHarp.create({
-    location: { file: "src/executable/cases/harpCases.ts", line: 10, column: 3 },
     ...REFERENCE,
     ...changes,
   });
@@ -109,7 +108,7 @@ export const harpCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "harp-strings-against-the-neck": {
-    create: () => harp({ build: { pins: { aside: 0, thick: 0.1, out: 0.4 } } }),
+    create: () => harp({ build: { pins: { aside: 0, past: 0.08, thick: 0.1, out: 0.4 } } }),
     faults: "enters",
   },
 };

@@ -20,21 +20,21 @@ function light(type: IAutoMovieLight["type"], shadow: IMediumLightShadow["kind"]
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), views: shadow === "point" || shadow === "cube" ? [] : [{ matrix: new THREE.Matrix4(), tile: new THREE.Vector4(0, 0, 1, 1) }], bias: 0, near: 0.1, far: 10 },
+        : { kind: shadow, map: new THREE.Texture(), position: new THREE.Vector3(), views: shadow === "point" || shadow === "cube" ? [] : [{ matrix: new THREE.Matrix4(), tile: new THREE.Vector4(0, 0, 1, 1) }], bias: 0, near: 0.1, far: 10 },
   };
 }
 
 function declared(shader: string): Map<string, string> {
   const names: Map<string, string> = new Map();
-  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+)(?:\[\d+\])?;$/gmu)) names.set(name, type);
+  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (?:highp )?(\w+) (\w+)(?:\[\d+\])?;$/gmu)) names.set(name, type);
   return names;
 }
 
-function bound(lights: readonly IMediumLight[]): string[] {
+function bound(lights: readonly IMediumLight[], media: number = 1): string[] {
   const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(2, 2);
   linear.depthTexture = new THREE.DepthTexture(2, 2);
   return Object.keys(
-    buildFilmMediumUniforms({ camera: new THREE.PerspectiveCamera(), linear, index: 0 }, medium, lights),
+    buildFilmMediumUniforms({ camera: new THREE.PerspectiveCamera(), linear, index: 0 }, Array.from({ length: media }, (): IAutoMovieMedium => medium), lights),
   ).sort();
 }
 
@@ -49,9 +49,9 @@ describe("buildMediumShader", (): void => {
       light("point", null),
       light("area", null),
     ];
-    const shader: string = buildMediumShader(lights);
-    assert.deepEqual([...declared(shader).keys()].sort(), bound(lights));
-    assert.deepEqual([...declared(buildMediumShader([])).keys()].sort(), bound([]));
+    const shader: string = buildMediumShader(lights, 2);
+    assert.deepEqual([...declared(shader).keys()].sort(), bound(lights, 2));
+    assert.deepEqual([...declared(buildMediumShader([], 1)).keys()].sort(), bound([]));
   });
 
   test("samples each shadow through the sampler its kind compares with", (): void => {
@@ -61,7 +61,7 @@ describe("buildMediumShader", (): void => {
       light("spot", "basic"),
       light("point", "point"),
       light("point", "cube"),
-    ]);
+    ], 1);
     const types: Map<string, string> = declared(shader);
     assert.equal(types.get("uShadow0"), "sampler2DShadow");
     assert.equal(types.get("uShadow1"), "sampler2D");
@@ -73,7 +73,7 @@ describe("buildMediumShader", (): void => {
   });
 
   test("unrolls one term per light, with a cone test only for a spot and a shadow call only for a shadowed light", (): void => {
-    const shader: string = buildMediumShader([light("spot", null), light("point", "point"), light("directional", null)]);
+    const shader: string = buildMediumShader([light("spot", null), light("point", "point"), light("directional", null)], 3);
     const terms: string[] = shader.split(/^vec3 scatter\d\(/mu).slice(1);
     assert.equal(terms.length, 3);
     assert.equal(shader.match(/inscatter \+= scatter\d\(/gu)?.length, 3);
@@ -91,11 +91,11 @@ describe("buildMediumShader", (): void => {
   });
 
   test("never indexes a sampler array, which GLSL ES 3.00 allows only with constant expressions", (): void => {
-    const shader: string = buildMediumShader([light("spot", "pcf"), light("spot", "pcf")]);
+    const shader: string = buildMediumShader([light("spot", "pcf"), light("spot", "pcf")], 2);
     assert.doesNotMatch(shader, /uniform sampler\w* \w+\[/u);
     assert.deepEqual(
       [...declared(shader)].filter(([, type]: [string, string]): boolean => type.startsWith("sampler")).map(([name]: [string, string]): string => name),
-      ["tColor", "tDepth", "uShadow0", "uShadow1"],
+      ["tColor", "tDepth", "uShadow0", "uShadow1", "uLightMaps"],
     );
   });
 });

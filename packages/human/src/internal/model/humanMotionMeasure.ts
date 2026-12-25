@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieBodyMeasure,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanSharedSkeleton,
@@ -9,13 +9,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
-import { humanStandingPositions } from "./humanStandingPositions";
-import { STATIONS } from "./STATIONS";
-import { TAPES } from "./TAPES";
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
+import type { HumanMeasureOf } from "./HumanMeasureOf";
+import type { IHumanMeasure } from "./IHumanMeasure";
 import { humanBodyMeasure } from "./humanBodyMeasure";
+import { humanPairMeasure } from "./humanPairMeasure";
+import { humanStandingPositions } from "./humanStandingPositions";
 
+/** Read every measure of a person whose skeleton and dimensions stand. */
 export function humanMotionMeasure(
   skeleton: IAutoMovieHumanSharedSkeleton,
   anatomy: IAutoMovieModelProducts.IAnthropometry,
@@ -29,31 +31,50 @@ export function humanMotionMeasure(
   const warnings: IAutoMovieHumanError[] = [];
   const positions = humanStandingPositions(skeleton);
   const value = {} as IAutoMovieBodyMeasure;
-  function collect(name: keyof IAutoMovieBodyMeasure, input: Parameters<typeof humanBodyMeasure>[0]): void {
+  function collect(
+    name: keyof IAutoMovieBodyMeasure,
+    input: Parameters<typeof humanBodyMeasure>[0],
+  ): void {
     const result = humanBodyMeasure(input);
     warnings.push(...result.warnings ?? []);
     if (result.success) value[name] = result.value;
     else errors.push(...result.errors);
   }
-  for (const name of Object.keys(STATIONS) as (keyof typeof STATIONS)[])
-    collect(name, { type: "standing", name, positions });
-  for (const name of Object.keys(TAPES) as (keyof typeof TAPES)[]) {
-    const key = TAPES[name];
-    const item = anatomy[key];
-    const mm = item.type === "missing" ? generated?.[key] : item.value;
-    if (mm === undefined && item.type === "missing")
-      errors.push(humanParameterError("constraint", "$.body.anatomy." + key, key, item.reason));
-    else collect(name, { type: "tape", name, anatomy: { [key]: mm } });
+  for (const name of Object.keys(HUMAN_MEASURES) as (keyof typeof HUMAN_MEASURES)[]) {
+    const row: IHumanMeasure = HUMAN_MEASURES[name];
+    switch (row.type) {
+      case "joint":
+        collect(name, { type: "standing", name: name as HumanMeasureOf<"joint">, positions });
+        break;
+      case "tape": {
+        const key = row.field;
+        const item = anatomy[key];
+        const mm = item.type === "missing" ? generated?.[key] : item.value;
+        if (mm === undefined && item.type === "missing")
+          errors.push(humanParameterError("constraint", "$.body.anatomy." + key, key, item.reason));
+        else collect(name, { type: "tape", name: name as HumanMeasureOf<"tape">, anatomy: { [key]: mm } });
+        break;
+      }
+      case "head":
+        collect(name, { type: "head", name: name as HumanMeasureOf<"head">, value: headCircumference });
+        break;
+      case "pair":
+        collect(name, {
+          type: "pair",
+          name: name as HumanMeasureOf<"pair">,
+          left: humanPairMeasure(extremities, row, "left"),
+          right: humanPairMeasure(extremities, row, "right"),
+        });
+        break;
+      case "mass":
+        collect(name, {
+          type: "mass",
+          massKg,
+          prior,
+          stature: anatomy.stature.type === "missing" ? undefined : anatomy.stature.value,
+        });
+    }
   }
-  collect("mass", { type: "mass", massKg, prior,
-    stature: anatomy.stature.type === "missing" ? undefined : anatomy.stature.value });
-  collect("headRadius", { type: "headRadius", circumference: headCircumference });
-  const { hands, feet } = extremities ?? {};
-  collect("handBreadth", { type: "pair", name: "handBreadth",
-    left: hands?.left.handBreadth, right: hands?.right.handBreadth });
-  for (const name of ["footBreadth", "footLength"] as const)
-    collect(name, { type: "pair", name, left: feet?.left[name], right: feet?.right[name] });
   if (errors.length) return { success: false, value: null, errors };
-  value.heel = humanFootPlacesAnkle((feet!.left.footLength + feet!.right.footLength) / 2) / 1000;
   return { success: true, value, warnings };
 }

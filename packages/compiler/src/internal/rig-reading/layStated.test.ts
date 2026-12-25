@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -35,16 +36,23 @@ describe("What a declaration states for its rig", (): void => {
     assert.equal(layStated(made, null, report), made);
   });
 
-  test("lays the stated members of an end over the made one of its id", (): void => {
-    const bend = { type: "travel", joint: "neck", direction: { x: 0, y: 0, z: 1 } } as const;
-    const reaching: IOpenRig = { ...made, ends: [{ id: "tip", from: "root", site: "tip", bend }, { id: "hook", from: "root", site: "hook" }] };
-    const { ends } = layStated(reaching, {
-      ends: [{ id: "tip", from: "root", site: "tip", hangs: true }, { id: "rim", from: "neck", site: "rim" }],
+  test("gives a site without a surface the face and the material of the solids there, and a point where there are none", (): void => {
+    // A shoe 0.2 m wide and 0.4 m deep whose underside lies 1 m below the neck.
+    const shod: IOpenRig = { ...made, links: [made.links[0]!, { id: "neck", mass: null, solids: [{
+      kind: "box", id: "shoe", material: "rubber", halfExtents: { x: 0.1, y: 0.5, z: 0.2 },
+      transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still.rotation },
+    }] }] };
+    const site = (id: string, link: string) => ({ id, on: { type: "link" as const, id: link, frame: { ...still, position: { x: 0, y: -1, z: 0 } } } });
+    const { sites, ends } = layStated(shod, {
+      sites: [site("pad", "neck"), site("spot", "root")], ends: [{ id: "reach", from: "root", site: "pad" }],
     }, []);
-    assert.deepEqual(ends, [
-      { id: "tip", from: "root", site: "tip", bend, hangs: true }, { id: "hook", from: "root", site: "hook" },
-      { id: "rim", from: "neck", site: "rim" },
-    ]);
+    const [pad, spot] = sites!;
+    assert.ok(pad?.surface.type === "patch");
+    assert.equal(pad.material, "rubber");
+    assert.equal(pad.surface.outline.length, 4);
+    for (const { x, z } of pad.surface.outline) assert.ok(nclose(Math.abs(x), 0.1, 0.001) && nclose(Math.abs(z), 0.2, 0.001));
+    assert.deepEqual([spot!.surface, spot!.material], [{ type: "point" }, undefined]);
+    assert.deepEqual(ends, [{ id: "reach", from: "root", site: "pad" }]);
   });
 
   test("takes a joint out of the made loose part when a stated one swings it", (): void => {
@@ -65,7 +73,7 @@ describe("What a declaration states for its rig", (): void => {
       { coordinate: { of: "neck", axis: "x" }, range: null },
       { coordinate: { of: "neck", axis: "x" }, range: { least: -20, most: 90 }, rest: 5 },
     ] }, report);
-    assert.deepEqual(report.map(({ kind, segments, feasible }) => [kind, segments.slice(3), feasible]), [
+    assert.deepEqual(report.map(({ kind, segments, feasible }) => [kind, segments.slice(2), feasible]), [
       ["reference", [0, "coordinate"], { kind: "alternatives", values: ["neck"] }],
       ["reference", [1, "coordinate"], { kind: "alternatives", values: ["x", "y", "twist"] }],
       ["range", [2, "range"], undefined],

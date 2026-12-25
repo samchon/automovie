@@ -15,17 +15,32 @@ import { leavesOf } from "./leavesOf";
  *
  * @returns Its number among what leads, or -1 for the world.
  */
-export function findStoreMover({ movers, ties, holds }: ILooseCase, { part, first, count }: ILooseMatter): number {
+export function findStoreMover(
+  { movers, ties, holds }: ILooseCase,
+  { part, first, count }: ILooseMatter,
+): number {
   function owns(point: number): boolean {
     return point >= first && point < first + count;
   }
-  const own: readonly number[] = ties.filter(({ point }) => owns(point)).map(({ mover }) => mover);
+  const own: readonly number[] = ties.filter(({ point }) => owns(point)).map(
+    ({ mover }) => mover,
+  );
   if (own.length === 0) return -1;
   const [mover] = own;
   const { body, link }: ILooseMover = movers[mover];
-  if (body !== part.body || link < 0 || own.some((other) => other !== mover)) return -1;
+  if (body !== part.body || link < 0 || own.some((other) => other !== mover))
+    return -1;
   function strays(end: ILooseEnd, other: ILooseEnd): boolean {
-    return leavesOf(end).some(({ points }) => points.some(owns)) && leavesOf(other).some((own) => own.mover !== mover);
+    return leavesOf(end).some(({ points }) => points.some(owns)) &&
+      leavesOf(other).some((
+      own,
+    ) => own.mover !== mover);
   }
-  return holds.some(({ a, b, over }) => (over ? [a, ...over, b].some((end) => leavesOf(end).some(({ points }) => points.some(owns))) : strays(a, b) || strays(b, a))) ? -1 : mover;
+  return holds.some(({ a, b, over }) => (over
+    ? [a, ...over, b].some((end) =>
+        leavesOf(end).some(({ points }) => points.some(owns)),
+      )
+    : strays(a, b) || strays(b, a)))
+    ? -1
+    : mover;
 }

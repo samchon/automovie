@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 
-/** An authored layout; no specimen was measured. */
+/** The sizes are estimates that an author can state over. */
 export const MYRIAPOD_REFERENCE: Readonly<
   Record<AutoMovieArchetypeMyriapod.Dimension, number>
 > = {

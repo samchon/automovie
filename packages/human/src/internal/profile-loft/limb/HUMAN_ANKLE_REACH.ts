@@ -11,5 +11,5 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * stay two skins.
  */
 export const HUMAN_ANKLE_REACH: IHumanLimbForm.IReach = {
-  from: 1.9, root: 1.9, tip: 2.09, to: 2.122, near: 0.16, depth: 0.25, band: { from: 2.1, to: 2.03, past: -0.05 },
+  from: 1.9, root: 1.9, tip: 2.06, to: 2.16, depth: 0.6, band: { from: 2.1, to: 2.03, near: 0.3 },
 };

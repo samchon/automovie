@@ -16,7 +16,7 @@ import type { IAutoMovieShotStation } from "./IAutoMovieShotStation";
  */
 export interface IAutoMovieShotMove {
   readonly type: "move";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   readonly from: IAutoMovieShotStation;
   readonly to: IAutoMovieShotStation;
   /** Omitted, `linear`. */

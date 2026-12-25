@@ -1,14 +1,29 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelElement, IAutoMovieModelJoint,
-  IAutoMovieModelRepeat, IAutoMovieModelSite, IAutoMovieTransform,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelCoupling,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelRepeat,
+  IAutoMovieModelSite,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelField } from "../model-fields/IModelField";
 import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
+import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
+import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
+import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
+import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
+import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
+import { MODEL_COUPLING_FIELD } from "../model-fields/MODEL_COUPLING_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
+import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
+import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
+import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_SITE_FIELD } from "../model-fields/MODEL_SITE_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
@@ -25,14 +40,18 @@ import { modelPartName } from "./modelPartName";
  * outside the published model.
  *
  * A text is renamed to its copy where the table of its type in `model-fields`
- * says that it names a part, a joint or a site, whatever its field is called.
+ * says that it names a part, a joint or a site, whatever its field is called. In a list
+ * of parts, a name that another repeat copies stands for all its copies.
  *
  * An occurrence that cannot be copied is told and left out. `path` gives the place in
  * the declaration from which an entry of a list comes.
  */
 export function expandModel(input: IModelInput, issues: ModelIssues): {
   model: IModelInput;
-  frame(node: object, resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform): IAutoMovieTransform | undefined;
+  frame(
+    node: object,
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): IAutoMovieTransform | undefined;
   path(node: object): readonly (string | number)[];
 } {
   type Course = ReturnType<typeof modelCourse>;
@@ -44,10 +63,17 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     path: Path;
   }
   const paths: Map<object, Path> = new Map();
-  for (const field of ["bends", "connections", "fragments", "joints", "lines", "sites"] as const)
-    for (const [i, node] of (input[field] ?? []).entries()) paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
+  for (
+    const field of
+    ["bends", "connections", "equations", "fits", "formings", "fragments", "joints", "lights", "lines", "outputs", "sites", "unknowns"] as const
+  )
+    for (const [i, node] of (input[field] ?? []).entries())
+      paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
+  for (const [i, node] of (input.rig?.couplings ?? []).entries())
+    paths.set(node, ["rig", "couplings", i]);
   const path = (node: object): Path => paths.get(node) ?? [];
-  if (!input.repeats?.length) return { model: input, frame: () => undefined, path };
+  if (!input.repeats?.length)
+    return { model: input, frame: () => undefined, path };
   const owners: Map<string, Row> = new Map();
   const frames: WeakMap<object, { course: Course; index: number }> = new WeakMap();
   const templates = new Map(input.parts.map((part) => [part.id, part]));
@@ -56,12 +82,16 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   for (const [i, spec] of input.repeats.entries()) {
     const at: Path = ["repeats", input.indices?.repeats?.[i] ?? i];
     const from: number = issues.errors.length;
-    const course = issues.attempt("model.assembly", at, () => modelCourse(spec));
+    const course = issues.attempt("model.assembly", at, () =>
+      modelCourse(spec),
+    );
     if (!course) {
       for (const name of spec.parts ?? []) issues.block(name, from);
       continue;
     }
-    const contacts = new Set([...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id));
+    const contacts = new Set(
+      [...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id),
+    );
     const row: Row = { spec, course, contacts, path: at };
     for (const [j, name] of (spec.parts ?? []).entries()) {
       if (issues.blocked.has(name)) continue;
@@ -70,58 +100,82 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     }
     if (spec.mass !== undefined && spec.mass < 0)
       issues.tell("model.assembly", "range", [...at, "mass"], "Negative copy mass", spec.mass);
-    else if (spec.mass !== undefined) mass = (mass ?? 0) + spec.mass * course.count;
+    else if (spec.mass !== undefined)
+      mass = (mass ??
+      0) + spec.mass * course.count;
     rows.push(row);
   }
   let physics = input.physics;
   if (mass !== undefined) {
     // The mass that the model states for itself, or the lack of matter, stands.
-    if (!physics || physics.mass !== undefined || physics.density !== undefined || physics.massPer)
+    if (
+      !physics ||
+      physics.mass !== undefined ||
+      physics.density !== undefined ||
+      physics.massPer
+    )
       issues.tell("model.assembly", "unsupported", ["physics"],
         "Repeated mass requires one physical material and no other mass basis", mass);
     else physics = { ...physics, mass };
   }
-  const parts: IAutoMovieModelElement[] = [];
-  const partIndices: number[] = [];
+  /** The copies of each part, in the order of the parts. */
+  const made: IAutoMovieModelElement[][] = input.parts.map(() => []);
   const connections: IAutoMovieModelConnection[] = [];
   const skipped: Set<string> = new Set();
+  // A list may take all copies of a part, so the copies a course leaves out are known first.
   for (const [i, element] of input.parts.entries()) {
-    if (issues.blocked.has(element.id)) continue;
     const row = owners.get(element.id);
-    const index = input.partIndices?.[i] ?? i;
+    if (!row || issues.blocked.has(element.id)) continue;
     const from: number = issues.errors.length;
-    if (!row) {
-      const node = external(element, MODEL_ELEMENT_FIELD, ["parts", index]);
-      if (!node) { issues.block(element.id, from); continue; }
-      parts.push(node);
-      partIndices.push(index);
-      continue;
-    }
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
-      const node = stopped(from) ? undefined
-        : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, ["parts", index]);
+      const node = stopped(from)
+        ? undefined
+        : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, [
+            "parts",
+            indexOfPart(i),
+          ]);
       if (!node) {
         skipped.add(id);
         if (stopped(from)) issues.block(id, from);
         continue;
       }
       frames.set(node, { course: row.course, index: k });
-      parts.push(node);
-      partIndices.push(index);
+      made[i]!.push(node);
     }
   }
-  // A site may list all copies of a part, so the copies a course leaves out are known first.
+  for (const [i, element] of input.parts.entries()) {
+    if (owners.has(element.id) || issues.blocked.has(element.id)) continue;
+    const from: number = issues.errors.length;
+    const node = external(element, MODEL_ELEMENT_FIELD, ["parts", indexOfPart(i)]);
+    if (node) made[i]!.push(node);
+    else issues.block(element.id, from);
+  }
+  // Matter whose names cannot be read stays as it is stated, and that is told.
+  if (physics)
+    physics = external(physics, MODEL_PHYSICS_FIELD, ["physics"]) ?? physics;
   const sites: IAutoMovieModelSite[] = externals(input.sites, MODEL_SITE_FIELD);
-  const joints: IAutoMovieModelJoint[] = externals(input.joints, MODEL_JOINT_FIELD);
+  const joints: IAutoMovieModelJoint[] = externals(
+    input.joints,
+    MODEL_JOINT_FIELD,
+  );
+  const couplings: IAutoMovieModelCoupling[] = (input.rig?.couplings ?? []).flatMap(
+    (node): readonly IAutoMovieModelCoupling[] =>
+      isCopied(node) ? externals<IAutoMovieModelRepeat.ICoupling>([node], MODEL_COUPLING_FIELD) : [node],
+  );
+  const copied: IAutoMovieModelRepeat.ICoupling[] = [];
   for (const link of input.connections) {
     const child = modelPartName(link.child.part);
     const row = child === null ? undefined : owners.get(child);
-    if (!row || link.child.copy) { connections.push(...externals([link], MODEL_CONNECTION_FIELD)); continue; }
+    if (!row || link.child.copy) {
+      connections.push(...externals([link], MODEL_CONNECTION_FIELD));
+      continue;
+    }
     const from: number = issues.errors.length;
     for (let k: number = 0; k < row.course.count && !stopped(from); ++k) {
       const node = attempt(link, MODEL_CONNECTION_FIELD, row, k, path(link));
-      if (node && !skipped.has(modelPartName(node.child.part)!)) connections.push(node);
+      if (node && !skipped.has(modelPartName(node.child.part)!))
+        connections.push(node);
     }
   }
   for (const row of rows) {
@@ -132,29 +186,68 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         contact(joint, MODEL_JOINT_FIELD, joints, row, k, [...row.path, "joints", n], failed);
       for (const [n, site] of (row.spec.sites ?? []).entries())
         contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
+      for (const [n, coupling] of (row.spec.couplings ?? []).entries())
+        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed);
     }
   }
-  const origin = input.origin && external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
+  couplings.push(...copied);
+  const origin = input.origin &&
+    external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
   const { origin: _origin, ...rest } = input;
-  return { model: { ...rest, parts, partIndices, connections, sites, joints, physics,
-    lines: externals(input.lines, MODEL_LINE_FIELD), ...(origin && { origin }) },
+  return {
+    model: {
+      ...rest,
+      parts: made.flat(),
+      partIndices: made.flatMap((copies, i) => copies.map(() => indexOfPart(i))),
+      connections,
+      sites,
+      joints,
+      physics,
+      fragments: externals(input.fragments, MODEL_FRAGMENT_FIELD),
+      lines: externals(input.lines, MODEL_LINE_FIELD),
+      ...(input.equations && { equations: externals(input.equations, MODEL_EQUATION_FIELD) }),
+      ...(input.bends && { bends: externals(input.bends, MODEL_BEND_FIELD) }),
+      ...(input.fits && { fits: externals(input.fits, MODEL_FIT_FIELD) }),
+      ...(input.formings && { formings: externals(input.formings, MODEL_FORMING_FIELD) }),
+      ...(input.lights && { lights: externals(input.lights, MODEL_LIGHT_FIELD) }),
+      ...(input.outputs && { outputs: externals(input.outputs, MODEL_OUTPUT_FIELD) }),
+      ...(origin && { origin }),
+      ...(couplings.length && { rig: { ...input.rig, couplings } }),
+    },
     frame(node, resolve) {
       const value = frames.get(node);
       return value?.course.frame(value.index, resolve);
-    }, path };
+    },
+    path,
+  };
+
+  function indexOfPart(i: number): number {
+    return input.partIndices?.[i] ?? i;
+  }
 
   /** Whether an error was told since there were `from` of them. */
   function stopped(from: number): boolean {
     return issues.errors.length > from;
   }
 
-  function partName({ spec, course }: Row, name: string, index: number): string {
+  function partName(
+    { spec, course }: Row,
+    name: string,
+    index: number,
+  ): string {
     return copyPartName(spec, course, name, index);
   }
-  function contactName({ spec, course }: Row, name: string, index: number): string {
+  function contactName(
+    { spec, course }: Row,
+    name: string,
+    index: number,
+  ): string {
     return copyContactName(spec, course, name, index);
   }
-  function externals<T extends object>(nodes: readonly T[], field: ModelField<T>): T[] {
+  function externals<T extends object>(
+    nodes: readonly T[],
+    field: ModelField<T>,
+  ): T[] {
     const kept: T[] = [];
     for (const node of nodes) {
       const value = external(node, field, path(node));
@@ -162,16 +255,29 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     }
     return kept;
   }
-  function external<T extends object>(node: T, field: ModelField<T>, at: Path): T | undefined {
+  function external<T extends object>(
+    node: T,
+    field: ModelField<T>,
+    at: Path,
+  ): T | undefined {
     return issues.attempt("model.assembly", at, () => {
       const value = copy(node, field, undefined, 0);
-      if (!value) throw new RangeError("An external reference needs an existing copy");
+      if (!value)
+        throw new RangeError("An external reference needs an existing copy");
       paths.set(value, at);
       return value;
     });
   }
-  function attempt<T extends object>(node: T, field: ModelField<T>, row: Row, k: number, at: Path): T | undefined {
-    const value = issues.attempt("model.assembly", at, () => copy(node, field, row, k));
+  function attempt<T extends object>(
+    node: T,
+    field: ModelField<T>,
+    row: Row,
+    k: number,
+    at: Path,
+  ): T | undefined {
+    const value = issues.attempt("model.assembly", at, () =>
+      copy(node, field, row, k),
+    );
     if (value) paths.set(value, at);
     return value;
   }
@@ -180,50 +286,103 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   ): void {
     if (failed.has(node)) return;
     const from: number = issues.errors.length;
-    const value = attempt({ ...node, id: contactName(row, node.id, k) }, field, row, k, at);
+    const value = attempt(
+      { ...node, id: contactName(row, node.id, k) },
+      field,
+      row,
+      k,
+      at,
+    );
     if (value) output.push(value);
     if (stopped(from)) failed.add(node);
   }
-  function copy<T extends object>(source: T, field: ModelField<T>, row: Row | undefined, k: number): T | undefined;
-  function copy(source: object, field: IModelField.Reference, row: Row | undefined, k: number): unknown {
+  function copy<T extends object>(
+    source: T,
+    field: ModelField<T>,
+    row: Row | undefined,
+    k: number,
+  ): T | undefined;
+  function copy(
+    source: object,
+    field: IModelField.Reference,
+    row: Row | undefined,
+    k: number,
+  ): unknown {
     let absent: boolean = false;
     const node: unknown = rewrite(source, field, undefined);
     return absent ? undefined : node;
 
     /** `which` is the copy a part's name asks for, as the record around it says. */
-    function rewrite(value: unknown, reference: IModelField.Reference, which: unknown): unknown {
+    function rewrite(
+      value: unknown,
+      reference: IModelField.Reference,
+      which: unknown,
+    ): unknown {
       const field: IModelField = readModelField(reference);
       if (typeof value === "string") return name(value, field, which);
-      if (typeof value !== "object" || value === null || ArrayBuffer.isView(value) || field.record) return value;
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        ArrayBuffer.isView(value) ||
+        field.record
+      )
+        return value;
       if (Array.isArray(value)) {
         const items: readonly unknown[] = value;
         return items.flatMap((item, i): unknown[] => {
           const each: IModelField.Reference = i === 0 && field.head ? field.head : field.list!;
-          const owner = typeof item === "string" && readModelField(each).text === "parts" ? owners.get(item) : undefined;
+          const owner = typeof item === "string" && each !== field.head
+            ? ownerOfAll(item, readModelField(each).text, which)
+            : undefined;
           return owner ? Array.from({ length: owner.course.count }, (_, n) => partName(owner, String(item), n))
             .filter((id) => !skipped.has(id)) : [rewrite(item, each, which)];
         });
       }
-      const fields: IModelField.Fields | undefined = modelFieldsOf(field, value);
-      const own: unknown = fields && Object.hasOwn(fields, "part") ? "copy" in value ? value.copy : undefined : which;
+      const fields: IModelField.Fields | undefined = modelFieldsOf(
+        field,
+        value,
+      );
+      const own: unknown = fields && Object.hasOwn(fields, "part")
+        ? "copy" in value
+          ? value.copy
+          : undefined
+        : which;
       const node: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
         const stated: IModelField.Reference | undefined = fields?.[key];
         node[key] = rewrite(item, (field.entries ?? stated)!, own);
-        if (row && item === "copy" && readModelField(stated ?? {}).text === "copy") node["count"] = row.course.count;
+        if (
+          row &&
+          item === "copy" &&
+          readModelField(stated ?? {}).text === "copy"
+        )
+          node["count"] = row.course.count;
       }
       if (row && "part" in value && value.part === null)
         frames.set(node, { course: row.course, index: indexOf(row, own) });
       return node;
     }
 
+    /**
+     * The repeat of which a name in a list takes every copy. The parts of the repeat
+     * that is being copied keep to their own copy, unless the field takes them all.
+     */
+    function ownerOfAll(item: string, text: IModelField["text"], which: unknown): Row | undefined {
+      const owner: Row | undefined = owners.get(item);
+      return text === "parts" || (text === "part" && which === undefined && owner !== row)
+        ? owner
+        : undefined;
+    }
+
     function name(item: string, field: IModelField, which: unknown): unknown {
       if (field.text === "copy" && row && item === "copy") return k;
-      if (field.text === "contact") return row?.contacts.has(item) ? contactName(row, item, k) : item;
+      if (field.text === "contact")
+        return row?.contacts.has(item) ? contactName(row, item, k) : item;
       const owner = field.text === "part" ? owners.get(item) : undefined;
       if (!owner) return item;
       const index = indexOf(owner, which);
-      if (index < 0) throw new RangeError("A named part cannot select the course base");
+      if (index < 0)
+        throw new RangeError("A named part cannot select the course base");
       if (index < owner.course.count) return partName(owner, item, index);
       absent = true;
       return item;
@@ -232,9 +391,19 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     function indexOf(owner: Row, which: unknown): number {
       if (which === "first") return 0;
       if (which === "last") return owner.course.count - 1;
-      if (owner !== row) throw new RangeError("A repeated part needs an explicit copy");
+      if (owner !== row)
+        throw new RangeError("A repeated part needs an explicit copy");
       if (which === "base") return -1;
-      return which === "next" ? owner.course.closed ? (k + 1) % owner.course.count : k + 1 : k;
+      return which === "next"
+        ? owner.course.closed
+          ? (k + 1) % owner.course.count
+          : k + 1
+        : k;
     }
   }
+}
+
+/** Whether a repeat may state this coupling too, so its names are read by the one table of both. */
+function isCopied(coupling: IAutoMovieModelCoupling): coupling is IAutoMovieModelRepeat.ICoupling {
+  return Object.hasOwn(MODEL_COUPLING_FIELD.types, coupling.type);
 }

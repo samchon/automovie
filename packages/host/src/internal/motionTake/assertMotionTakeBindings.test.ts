@@ -31,8 +31,8 @@ function hero(data: object): object {
 describe("assertMotionTakeBindings", () => {
   test("checks callable inputs of the trusted continuation", () => {
     assert.throws(() => assertMotionTakeBindings({
-      ...source({}), branch: { edit: { suffix: [{ invoke: () => 1 }] } },
-    }), /branch\.edit\.suffix\.0\.invoke/);
+      ...source({}), branch: { staging: { bodies: [{ invoke: () => 1 }] } },
+    }), /branch\.staging\.bodies\.0\.invoke/);
   });
 
   test("admits owner data whose every callable is a named binding, wherever it sits", () => {

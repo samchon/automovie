@@ -5,8 +5,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * The line is a cubic Hermite curve over normalized arc length, with central
  * derivatives for uneven spacing. The height is linear over the same arc.
  *
- * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `_interpolate` and
- *   `brow_layout`, ported.
+ * @reference [charbaby](https://github.com/directed-games/charbaby): the layout of a brow and
+ *   its interpolation, ported
  *
  * @param stations Sideways distance, height and brow height of each station,
  *   the nose end first.
@@ -46,12 +46,9 @@ export function interpolateHumanBrowGuide(
     const step: number = arc[i + 1]! - arc[i]!;
     const t: number = AutoMovieGeometryMath.clamp((s - arc[i]!) / step, 0, 1);
     function hermite(axis: 0 | 1): number {
-      return (
-        (1 + 2 * t) * (1 - t) * (1 - t) * stations[i]![axis] +
-        t * (1 - t) * (1 - t) * step * gradient(i, axis) +
-        t * t * (3 - 2 * t) * stations[i + 1]![axis] -
-        t * t * (1 - t) * step * gradient(i + 1, axis)
-      );
+      return AutoMovieGeometryMath.prepareCubicHermiteValue(
+        stations[i]![axis], gradient(i, axis), stations[i + 1]![axis], gradient(i + 1, axis), step,
+      )(t);
     }
     return [
       hermite(0),

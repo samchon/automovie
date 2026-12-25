@@ -8,7 +8,10 @@ import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovi
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { PROJECTILE_MODELS } from "../stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../stage-prop-geometry/PROJECTILE_UNITS";
+import { PROJECTILE_BALLS } from "./PROJECTILE_BALLS";
 import { PROJECTILE_BANDS } from "./PROJECTILE_BANDS";
+import { PROJECTILE_SHAFTS } from "./PROJECTILE_SHAFTS";
+import { STONE_DIAMETER } from "./STONE_DIAMETER";
 import { declareProjectileBall } from "./declareProjectileBall";
 import { declareProjectileCartridge } from "./declareProjectileCartridge";
 import { declareProjectileShaft } from "./declareProjectileShaft";
@@ -16,7 +19,7 @@ import { declareProjectileShaft } from "./declareProjectileShaft";
 type Dimension = AutoMovieArchetypeProjectile.Dimension;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
-/** Thickness of a feather's vane where its author states none, metres. Authored. */
+/** Thickness of a feather's vane where its author states none, metres. Estimated. */
 const VANE: number = 0.0005;
 
 const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = {
@@ -52,14 +55,6 @@ const OPTIONAL_RESTITUTION: IAutoMovieModelLimit<Dimension> = {
   source: "Measured normal restitution against the target surface.",
 };
 
-/** A length that is a part of the shaft's. */
-const within = (source: string): IAutoMovieModelLimit<Dimension> => ({
-  ...POSITIVE_LENGTH,
-  maximum: "length",
-  open: "both",
-  source,
-});
-
 /**
  * Declare something a weapon launches, a hand throws or a soldier loads. The
  * kinds with catalogued specimens or published ranges draw from them, or take
@@ -73,11 +68,39 @@ export function createProjectileArchetype(
   AutoMovieArchetypeProjectile.Dimension
 > {
   const {
-    kind, model, sizes, fletching,
-    id: _id, location: _location, ground: _ground, material: _material, grip: _grip,
+    kind, model, sizes, fletching, form,
+    id: _id, location: _location, ground: _ground, material: _material,
+    colors: _colors,
     ...stated
   } = params;
   const { arrow, bolt, roundShot } = PROJECTILE_MODELS;
+  const balls: Forms<AutoMovieArchetypeProjectile.IBall> = PROJECTILE_BALLS;
+  const shafts: Forms<AutoMovieArchetypeProjectile.IShaft> = PROJECTILE_SHAFTS;
+  const ball = balls[kind] && {
+    ...balls[kind],
+    ...(params.fuzeRadius === undefined ? {} : { fuzed: true }),
+    ...(form as Partial<AutoMovieArchetypeProjectile.IBall> | undefined),
+  };
+  const shafted = shafts[kind] && {
+    ...shafts[kind],
+    ...(sizesHead(params) ? { headed: true } : {}),
+    ...(form as Partial<AutoMovieArchetypeProjectile.IShaft> | undefined),
+  };
+  /** A fuze and the length that holds it, where no published range has them. */
+  const fuze: Limits = ball?.fuzed
+    ? {
+        fuzeRadius: { ...POSITIVE_LENGTH, source: "Measured fuze radius." },
+        ...(PROJECTILE_BANDS[kind].length === undefined
+          ? { length: { ...POSITIVE_LENGTH, source: "Body and fuze have a length." } }
+          : {}),
+      }
+    : {};
+  const head: Limits = shafted?.headed
+    ? {
+        head: within("The head is a part of the shaft's length."),
+        headWidth: { ...POSITIVE_LENGTH, source: "The head has a width." },
+      }
+    : {};
   const fixed: Partial<Record<Dimension, number>> = { ...stated };
   if (fletching !== undefined) {
     fixed.featherLength = fletching.length;
@@ -87,7 +110,7 @@ export function createProjectileArchetype(
     fixed.featherThickness = fletching.thickness ?? VANE;
   }
   const shaft: Limits = {
-    pinch: within("Authored nocking pinch distance ahead of the nock."),
+    pinch: within("Nocking pinch distance ahead of the nock."),
     dragCoefficient: OPTIONAL_DRAG,
     ...(params.headMass === undefined
       ? {}
@@ -108,30 +131,13 @@ export function createProjectileArchetype(
     seed,
     fixed,
     constraints: [
-      {
-        terms: { fuzeRadius: 2, diameter: -1 },
-        maximum: 0,
-        reason: "Grenade fuze must fit on the body.",
-      },
-      ...(kind === "grenade"
+      ...(ball?.fuzed
         ? [{
             terms: { diameter: 1, length: -1 },
             maximum: 0,
-            reason: "The grenade's length holds its body and the fuze on it.",
+            reason: "The length holds the body and the fuze on it.",
           }]
         : []),
-      // @todo The relation of a grip or a part that lies wholly on a round shaft
-      // replaces the rows below.
-      {
-        terms: { pinch: 1.5, length: -1 },
-        maximum: 0,
-        reason: "Nocking pinch handle must lie on the shaft.",
-      },
-      {
-        terms: { pinch: 1.5, head: 1, length: -1 },
-        maximum: 0,
-        reason: "Nocking pinch handle must lie on the shaft behind its head.",
-      },
       {
         terms: { featherPlace: 1, featherLength: 1, length: -1 },
         maximum: 0,
@@ -149,6 +155,7 @@ export function createProjectileArchetype(
         options: {
           ball: {
             limits: {
+              ...fuze,
               diameter: POSITIVE_LENGTH,
               mass: POSITIVE_MASS,
               dragCoefficient: OPTIONAL_DRAG,
@@ -159,12 +166,7 @@ export function createProjectileArchetype(
             limits: {
               ...shaft,
               // A head is the author's to add, since neither record measures one.
-              ...(headed(params)
-                ? {
-                    head: within("The head is a part of the arrow's length."),
-                    headWidth: { ...POSITIVE_LENGTH, source: "The head has a width." },
-                  }
-                : {}),
+              ...head,
             },
             choices: {
               sizes: specimenChoice<Dimension>(
@@ -192,7 +194,7 @@ export function createProjectileArchetype(
             choices: {
               sizes: specimenChoice<Dimension>(
                 sizes, PROJECTILE_BANDS.bolt, PROJECTILE_UNITS,
-                { head: within("The head is a part of the bolt's length.") },
+                head,
                 {
                   choices: {
                     model: {
@@ -201,10 +203,7 @@ export function createProjectileArchetype(
                         nmm11461: {
                           figures: bolt!.nmm11461,
                           limits: {
-                            headWidth: {
-                              ...POSITIVE_LENGTH,
-                              source: "Measured bolt head width for NMM 11461.",
-                            },
+                            ...(shafted?.headed ? { headWidth: head.headWidth } : {}),
                             mass: {
                               ...POSITIVE_MASS,
                               source: "Measured bolt mass for NMM 11461.",
@@ -223,13 +222,19 @@ export function createProjectileArchetype(
                       },
                     },
                   },
-                  fixes: ["length", "diameter", "head", "headWidth", "mass"],
+                  fixes: [
+                    "length",
+                    "diameter",
+                    "mass",
+                    ...(Object.keys(head) as Dimension[]),
+                  ],
                 },
               ),
             },
           },
           roundShot: {
             limits: {
+              ...fuze,
               dragCoefficient: OPTIONAL_DRAG,
               restitution: OPTIONAL_RESTITUTION,
             },
@@ -253,10 +258,7 @@ export function createProjectileArchetype(
           },
           grenade: {
             limits: {
-              fuzeRadius: {
-                ...POSITIVE_LENGTH,
-                source: "Measured grenade fuze radius.",
-              },
+              ...fuze,
               dragCoefficient: OPTIONAL_DRAG,
               restitution: OPTIONAL_RESTITUTION,
             },
@@ -277,18 +279,11 @@ export function createProjectileArchetype(
           },
           stone: {
             limits: {
+              ...fuze,
               dragCoefficient: OPTIONAL_DRAG,
               restitution: OPTIONAL_RESTITUTION,
             },
-            laws: {
-              diameter: {
-                source: "Sphere.specificGravityDiameter",
-                inputs: [
-                  { variable: "mass", dimension: "mass" },
-                  { variable: "specificGravity", dimension: "gravity" },
-                ],
-              },
-            },
+            laws: { diameter: STONE_DIAMETER },
             choices: {
               sizes: specimenChoice<Dimension>(sizes, PROJECTILE_BANDS.stone, PROJECTILE_UNITS),
             },
@@ -297,13 +292,29 @@ export function createProjectileArchetype(
       },
     },
   };
-  if (kind === "cartridge") return declareProjectileCartridge(draw, params);
-  if (kind === "arrow" || kind === "bolt")
-    return declareProjectileShaft(kind, draw, params, kind === "bolt" || headed(params));
-  return declareProjectileBall(kind, draw, params);
+  if (ball) return declareProjectileBall(ball, draw, params);
+  if (shafted) return declareProjectileShaft(shafted, draw, params);
+  return declareProjectileCartridge(draw, params);
 }
 
+/** What the kinds of one form are, read by a kind that may be of another. */
+type Forms<T> = Readonly<
+  Partial<Record<AutoMovieArchetypeProjectile.Kind, Readonly<T>>>
+>;
+
+/** A length that is a part of the shaft's. */
+const within = (source: string): IAutoMovieModelLimit<Dimension> => ({
+  ...POSITIVE_LENGTH,
+  maximum: "length",
+  open: "both",
+  source,
+});
+
 /** Whether the author gave any size of a head. */
-function headed({ head, headWidth, headMass }: AutoMovieArchetypeProjectile.IParams): boolean {
-  return head !== undefined || headWidth !== undefined || headMass !== undefined;
+function sizesHead(
+  { head, headWidth, headMass }: AutoMovieArchetypeProjectile.IParams,
+): boolean {
+  return head !== undefined ||
+    headWidth !== undefined ||
+    headMass !== undefined;
 }

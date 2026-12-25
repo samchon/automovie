@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelShapeExtrusion, IAutoMovieTransform,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelShapeExtrusion,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { outlinePoints } from "../model-form/outlinePoints";
@@ -10,6 +12,9 @@ import { facing } from "../rigid-transforms/transform/facing";
 export function extrusionLimb(
   shape: IAutoMovieModelShapeExtrusion, { hole, side, face }: IAutoMovieModelAnchor.ILimb,
 ): { frame: IAutoMovieTransform; length: number; aperture: number } {
+  const { depth } = shape;
+  if (depth === undefined)
+    throw new RangeError("A limb requires an extrusion along a straight depth");
   const opening = shape.holes?.[hole];
   if (!opening) throw new RangeError(`Missing extrusion opening ${hole}`);
   const points = outlinePoints(opening);
@@ -23,21 +28,30 @@ export function extrusionLimb(
   }
   const at = low + (high - low) / 2;
   const cuts = planarCuts(points, axis, at);
-  if (cuts.length !== 2) throw new RangeError("A limb needs one unambiguous opening at midspan");
+  if (cuts.length !== 2)
+    throw new RangeError("A limb needs one unambiguous opening at midspan");
   const positive = side.endsWith("max");
   const inner = cuts[positive ? 1 : 0]!;
   const outer = planarCuts(outlinePoints(shape.outer), axis, at);
-  const edge = positive ? outer.find((p) => p > inner) : outer.reverse().find((p) => p < inner);
-  if (edge === undefined) throw new RangeError("The limb has no matching outer edge");
+  const edge = positive
+    ? outer.find((p) => p > inner)
+    : outer.reverse().find((p) => p < inner);
+  if (edge === undefined)
+    throw new RangeError("The limb has no matching outer edge");
   for (const other of shape.holes ?? [])
     if (other !== opening && planarCuts(outlinePoints(other), axis, at)
       .some((p) => p > Math.min(inner, edge) && p < Math.max(inner, edge)))
       throw new RangeError("Another opening interrupts the selected limb");
   const z = face === "z-min" ? -1 : 1;
-  const point = { x: at, y: at, z: z * shape.depth / 2 };
+  const point = { x: at, y: at, z: z * depth / 2 };
   point[axis] = (edge + inner) / 2;
   return {
-    frame: facing(point, { x: 0, y: 0, z }, { x: Number(along === "x"), y: Number(along === "y"), z: 0 }),
-    length: high - low, aperture: 2 * (Math.abs(edge - inner) + shape.depth) / Math.PI,
+    frame: facing(
+      point,
+      { x: 0, y: 0, z },
+      { x: Number(along === "x"), y: Number(along === "y"), z: 0 },
+    ),
+    length: high - low,
+    aperture: 2 * (Math.abs(edge - inner) + depth) / Math.PI,
   };
 }

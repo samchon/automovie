@@ -15,7 +15,8 @@ export function admitHeldMotionStart(
   from: number,
   end: ICollisionMotionInstant,
 ): IHeldMotionStart | null {
-  if (held.instant.seconds !== from || held.end.layers.size !== end.layers.size) return null;
+  if (held.instant.seconds !== from || held.end.layers.size !== end.layers.size)
+    return null;
   const repeated: boolean = held.end.seconds === end.seconds;
   for (const [id, { collected }] of end.layers) {
     const parts = held.end.layers.get(id)?.collected.parts;

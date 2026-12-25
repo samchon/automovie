@@ -3,19 +3,20 @@ import * as path from "node:path";
 
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
+import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
+import { createSourcePositions } from "../source-position/createSourcePositions";
 import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
-import type { IPageArchivePlugin } from "./IPageArchivePlugin";
-import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
+import type { IPageArchiveMemory } from "./IPageArchiveMemory";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { IViteConfigLoader } from "./IViteConfigLoader";
 import { createFrameTransport } from "./createFrameTransport";
-import { createPageArchivePlugin } from "./createPageArchivePlugin";
-import { createPageArchiveMemory } from "./createPageArchiveMemory";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
-import { createSkinKeyStorePlugin } from "./createSkinKeyStorePlugin";
-import { createSkinWorkerPlugin } from "./createSkinWorkerPlugin";
+import { createPageArchiveMemory } from "./createPageArchiveMemory";
+import { createPageArchivePlugin } from "./createPageArchivePlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { findProductionViteConfig } from "./findProductionViteConfig";
 import { isProductionLinked } from "./isProductionLinked";
@@ -54,24 +55,27 @@ export async function serveProductionDrawPage(
     ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
     : undefined;
   const page: AutoMovieHostProductionPage.IWrittenPage =
-    writeProductionModulePage({
-      root: props.root,
-      module: props.module,
-      kind: "draw",
-      title: "draw",
-      body: "",
-      script: (specifier: string): string =>
-        linked === undefined
-          ? writeDrawProgram(specifier)
-          : `import ${JSON.stringify(linked.name)};\n`,
-    }, configFile);
-  // Host-owned prepared-skin and bundle reuse: created with the server,
+    writeProductionModulePage(
+      {
+        root: props.root,
+        module: props.module,
+        kind: "draw",
+        title: "draw",
+        body: "",
+        script: (specifier: string): string =>
+          linked === undefined
+            ? writeDrawProgram(specifier)
+            : `import ${JSON.stringify(linked.name)};\n`,
+      },
+      configFile,
+    );
+  // Host-owned archive and bundle reuse: created with the server,
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.
   const archives: IPageArchiveMemory | undefined =
-    props.reuseSkinArchives === true ? createPageArchiveMemory() : undefined;
+    props.reuseArchives === true ? createPageArchiveMemory() : undefined;
   const bundleCache: Map<string, string> = new Map();
-  let skin: IPageArchivePlugin | undefined;
+  let archivePlugin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;
   let transport: IFrameTransport | undefined;
   let closing: Promise<void> | undefined;
@@ -80,7 +84,7 @@ export async function serveProductionDrawPage(
       try {
         transport?.clear();
       } finally {
-        await skin?.close();
+        await archivePlugin?.close();
       }
     } finally {
       archives?.clear();
@@ -102,7 +106,7 @@ export async function serveProductionDrawPage(
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
     transport = frames;
-    skin = createPageArchivePlugin(props.root, port, {
+    archivePlugin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
       bundleCache,
       ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
@@ -116,13 +120,20 @@ export async function serveProductionDrawPage(
         ? {}
         : {
             cacheDir: linked.cacheDir,
-            optimizeDeps: { ...config.optimizeDeps, include: [linked.name] },
+            optimizeDeps: {
+              ...config.optimizeDeps,
+              include: [linked.name],
+              esbuildOptions: {
+                plugins: [
+                  createPositionBundlePlugin(createSourcePositions(props.root)),
+                ],
+              },
+            },
           }),
       plugins: [
-        skin,
-        createMotionTrackPlugin(props.root, port),
-        createSkinWorkerPlugin(props.root, port),
-        createSkinKeyStorePlugin(props.root, port),
+        archivePlugin,
+        createMotionTrackPlugin(props.root, port, props.sdkIdentity),
+        createPositionPagePlugin(props.root),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {

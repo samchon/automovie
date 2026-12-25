@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMotionSampling,
+} from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
@@ -329,7 +332,6 @@ describe("What is solved for a movement of 60 seconds", (): void => {
   });
 });
 
-const location = { file: "rack.ts", line: 1, column: 1 };
 const HERE: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const instant = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });
 const frameOf = (body: string, frame: string): IAutoMovieFrameReference => ({ type: "body", body, frame });
@@ -343,7 +345,7 @@ function point(mass: number, height: number): IAutoMovieRigMass {
 function rack(arms: number, mass: IAutoMovieRigMass | null = point(10, 0)): IAutoMovieRig {
   const list: readonly number[] = Array.from({ length: arms }, (_, index) => index);
   return {
-    type: "rig", id: "rack", location, materials: [{ id: "stuff", friction: 0.8 }],
+    type: "rig", id: "rack", materials: [{ id: "stuff", friction: 0.8 }],
     links: [{ id: "foot", mass: point(10, 0.5), solids: [] }, ...list.map((index) => ({ id: `arm-${index}`, mass, solids: [] }))],
     joints: list.map((index) => ({
       id: `slide-${index}`, parent: "foot", child: `arm-${index}`, frame: { position: { x: 0, y: 1, z: 0 }, rotation: HERE.rotation },
@@ -362,7 +364,7 @@ function rack(arms: number, mass: IAutoMovieRigMass | null = point(10, 0)): IAut
 /** A thing without joints. */
 function box(mass: number): IAutoMovieRig {
   return {
-    type: "rig", id: "box", location, links: [{ id: "box", mass: point(mass, 0), solids: [] }],
+    type: "rig", id: "box", links: [{ id: "box", mass: point(mass, 0), solids: [] }],
     sites: [{ id: "side", on: { type: "link", id: "box", frame: HERE }, surface: { type: "point" } }],
   };
 }
@@ -442,19 +444,19 @@ interface IStand extends IChecked, Pick<IProps, "staging"> {
 function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0, push, kink, loose, opened }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
   const start = { in: { type: "world" as const }, place: HERE };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-    type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
+    type: "staging", id: "stands", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
     bodies: [
-      { id: "ground", location, rig: GROUND_RIG, fixed: true, start }, { id: "rack", location, rig, start },
-      ...(load === undefined ? [] : [{ id: "load", location, rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
+      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(rig.loose === undefined ? {} : { simulates: rig.loose.map(({ id }) => id) }) },
+      ...(load === undefined ? [] : [{ id: "load", rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
     ],
     statements: [
-      ...[0, 6, 20, 25, 30, 35, 40, 50, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, location, at: { type: "second", second } })),
+      ...[0, 6, 20, 25, 30, 35, 40, 50, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, at: { type: "second", second } })),
       {
-        type: "relation", id: "stands", location, meet: "surfaces", hold: {}, a: frameOf("ground", "top"), b: frameOf("rack", "under"),
+        type: "relation", id: "stands", meet: "surfaces", hold: {}, a: frameOf("ground", "top"), b: frameOf("rack", "under"),
         during: { type: "interval", from: instant("s0"), to: leaves === undefined ? null : instant(leaves) },
       },
       ...(load === undefined ? [] : [{
-        type: "relation" as const, id: "carries", location, meet: "frames" as const, hold: {}, lead: 1, a: frameOf("rack", "hand"), b: frameOf("load", "side"),
+        type: "relation" as const, id: "carries", meet: "frames" as const, hold: {}, lead: 1, a: frameOf("rack", "hand"), b: frameOf("load", "side"),
         during: { type: "interval" as const, from: instant("s0"), to: null },
       }]),
       ...statements,
@@ -474,7 +476,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
   }));
   const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
   const masses: readonly IAutoMovieResolvedMass[] = turns === 0 ? [] : [{
-    bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, rate: 0, centre: new Float64Array(18), turning: null, loads: [],
+    bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, centre: curve("place", [none, none, none]), load: null,
   }];
   const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] | undefined = push === undefined ? undefined : schedule.phases.map((_, phase) => ({
     phase, bodies: Int32Array.of(1),
@@ -504,11 +506,11 @@ describe("Whether bodies stay on what bears them", (): void => {
     return found;
   };
 
-  test("a mass that stays over the foot is proven over all the time", (): void => {
+  test("a mass that stays over the foot holds over all the time", (): void => {
     // The common mass goes half as far as the arm.
     const { violations, holds, untested, spans } = stand({ out: 0.15 });
     assert.deepEqual([violations.length, untested.filter(balance).length, spans.length], [0, 0, 0]);
-    assert.deepEqual(holds.filter(balance).map(({ interval, by }) => [interval, by]), [[{ start: 0, end: 60 }, "proof"]]);
+    assert.deepEqual(holds.filter(balance).map(({ interval, by }) => [interval, by]), [[{ start: 0, end: 60 }, "samples"]]);
   });
 
   test("a mass beyond the edge is found from the second at which it passes it, with what is missing", (): void => {
@@ -566,7 +568,7 @@ describe("Whether bodies stay on what bears them", (): void => {
     const pushed = stand({
       out: 0.15,
       statements: [{
-        type: "influence", id: "pushes", location, when: { type: "interval", from: instant("s40"), to: instant("s50") },
+        type: "influence", id: "pushes", when: { type: "interval", from: instant("s40"), to: instant("s50") },
         law: { type: "force", at: frameOf("rack", "hand"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
       }],
     });
@@ -576,7 +578,7 @@ describe("Whether bodies stay on what bears them", (): void => {
 
   test("a force that is given counts, and another one asks for another look", (): void => {
     const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "pushes", location, when: { type: "interval", from: instant("s40"), to: instant("s50") },
+      type: "influence", id: "pushes", when: { type: "interval", from: instant("s40"), to: instant("s50") },
       law: { type: "force", at: frameOf("rack", "hand"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
     };
     // The place that is pressed goes aside by the moment over the weight of 20 kilograms: 0.051 m and 0.204 m of 0.1 m.
@@ -594,7 +596,7 @@ describe("Whether bodies stay on what bears them", (): void => {
 
   test("a force on one body leaves the other ones that are borne with it untested where they are pushed", (): void => {
     const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "pushes", location, when: { type: "interval", from: instant("s40"), to: instant("s50") },
+      type: "influence", id: "pushes", when: { type: "interval", from: instant("s40"), to: instant("s50") },
       law: { type: "force", at: frameOf("load", "side"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
     };
     // The entry is that of the rack. The influence is on what it carries.
@@ -649,7 +651,7 @@ describe("Where a speed changes at once", (): void => {
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, leaves: "s30" }).length, 1);
     // Something takes the load at that second, and the load hangs on the arm.
     const taken: IAutoMovieStagingStatement = {
-      type: "relation", id: "takes", location, meet: "frames", a: frameOf("ground", "top"), b: frameOf("load", "side"),
+      type: "relation", id: "takes", meet: "frames", a: frameOf("ground", "top"), b: frameOf("load", "side"),
       hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
       during: { type: "interval", from: instant("s25"), to: null },
     };
@@ -671,24 +673,26 @@ describe("What is asked between two frames", (): void => {
     const reach = (least: number): IOwn => of("reaches", stand({
       out: 0.4,
       statements: [{
-        type: "goal", id: "reaches", location, when: { type: "interval", from: instant("s20"), to: instant("s40") },
+        type: "goal", id: "reaches", when: { type: "interval", from: instant("s20"), to: instant("s40") },
         aim: { type: "measure", measure: { type: "distance", from: frameOf("ground", "top"), to: frameOf("rack", "hand"), along: { x: 1, y: 0, z: 0 } }, within: { least } },
       }],
     }));
     const met = reach(0.35);
     assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
-    assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "proof"]]);
+    assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "samples"]]);
     assertCells(missesOf(stand({
       out: 0.4,
       statements: [{
-        type: "goal", id: "reaches", location, when: { type: "interval", from: instant("s20"), to: instant("s40") },
+        type: "goal", id: "reaches", when: { type: "interval", from: instant("s20"), to: instant("s40") },
         aim: { type: "measure", measure: { type: "distance", from: frameOf("ground", "top"), to: frameOf("rack", "hand"), along: { x: 1, y: 0, z: 0 } }, within: { least: 0.39 } },
       }],
     })).filter((one) => one.of.type === "statement"));
     const { violations: [before, behind, ...others] } = reach(0.39);
     assert.ok(before !== undefined && behind !== undefined && others.length === 0);
-    assert.ok(before.interval.start === 20 && Math.abs(before.interval.end - passes(0.385)) < 0.002 && before.interval.end >= passes(0.385) - 1e-6);
-    assert.ok(behind.interval.end === 40 && Math.abs(behind.interval.start - (60 - passes(0.385))) < 0.002);
+    // A miss reaches to the next reading that holds, which is one step of the pictures away at most.
+    assert.ok(before.interval.start === 20 && behind.interval.end === 40);
+    for (const beyond of [before.interval.end - passes(0.385), 60 - passes(0.385) - behind.interval.start])
+      assert.ok(beyond >= -1e-6 && beyond <= AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6, `${beyond}`);
     assert.ok(before.worst === 20 && Math.abs(before.remains.value - (0.4 * (80 / 90) - 0.39)) < 1e-6);
   });
 
@@ -697,7 +701,7 @@ describe("What is asked between two frames", (): void => {
     const at = (second: number): IChecked => stand({
       out: 0.4,
       statements: [{
-        type: "goal", id: "takes", location, when: { type: "moment", at: instant(`s${second}`) }, aim: { type: "frame", in: { type: "world" }, frame: frameOf("rack", "hand"), hold },
+        type: "goal", id: "takes", when: { type: "moment", at: instant(`s${second}`) }, aim: { type: "frame", in: { type: "world" }, frame: frameOf("rack", "hand"), hold },
       }],
     });
     const met = of("takes", at(30));
@@ -733,7 +737,7 @@ describe("What is asked between two frames", (): void => {
 
   test("a wanted speed is compared at its second and over a time", (): void => {
     const speed = (when: Extract<IAutoMovieStagingStatement, { readonly type: "goal" }>["when"], x: number, speedTolerance: number): IOwn => only({
-      type: "goal", id: "runs", location, when, aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, velocity: { linear: { x, y: 0, z: 0 } }, speedTolerance },
+      type: "goal", id: "runs", when, aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, velocity: { linear: { x, y: 0, z: 0 } }, speedTolerance },
     });
     const at20 = { type: "moment", at: instant("s20") } as const;
     assert.deepEqual([speed(at20, speedAt(20), 1e-6).violations.length, speed(at20, speedAt(20), 1e-6).untested.length], [0, 0]);
@@ -743,13 +747,13 @@ describe("What is asked between two frames", (): void => {
     // It slows down to 0 at 30 seconds and is as fast the other way at 40.
     const { violations: [before, behind, ...others], untested } = speed(during(20, 40), 0, 0.005);
     assert.ok(before !== undefined && behind !== undefined && others.length === 0 && untested.length === 0);
-    near(before.interval.end, passesSpeed(0.005), 0.002);
-    near(behind.interval.start, passesSpeed(-0.005), 0.002);
+    near(before.interval.end, passesSpeed(0.005), AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6);
+    near(behind.interval.start, passesSpeed(-0.005), AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6);
   });
 
   test("a turning speed is compared in degrees", (): void => {
     const spin = (z: number): IOwn => only({
-      type: "goal", id: "spins", location, when: { type: "moment", at: instant("s6") },
+      type: "goal", id: "spins", when: { type: "moment", at: instant("s6") },
       aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, velocity: { angular: { x: 0, y: 0, z } }, turnTolerance: 1 },
     }, { turns: 1 });
     assert.equal(spin(60).violations.length, 0);
@@ -763,10 +767,11 @@ describe("What is asked between two frames", (): void => {
     ] as const;
     for (const measure of measures) {
       const { violations: [found, ...others], untested } = only({
-        type: "goal", id: "keeps", location, when: during(20, 25), aim: { type: "measure", measure: { type: "rate", of: measure }, within: { least: 0.005 }, tolerance: 1e-4 },
+        type: "goal", id: "keeps", when: during(20, 25), aim: { type: "measure", measure: { type: "rate", of: measure }, within: { least: 0.005 }, tolerance: 1e-4 },
       });
       assert.ok(found !== undefined && others.length === 0 && untested.length === 0);
-      near(found.interval.start, passesSpeed(0.0049), 0.002);
+      // The rate of a coordinate is a cubic and told exactly. That of a distance is read at the steps of the pictures.
+      near(found.interval.start, passesSpeed(0.0049), measure.type === "distance" ? AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-6 : 1e-6);
       assert.equal(found.interval.end, 25);
       near(found.remains.value, speedAt(25) - 0.005, 1e-9);
     }
@@ -781,7 +786,7 @@ describe("What is asked between two frames", (): void => {
       })),
     };
     const wish = (measure: IAutoMovieStagingAimMeasure["measure"], most: number): IOwn => only({
-      type: "goal", id: "eases", location, when: during(20, 40), aim: { type: "measure", measure, within: { most }, tolerance: 0.001 },
+      type: "goal", id: "eases", when: during(20, 40), aim: { type: "measure", measure, within: { most }, tolerance: 0.001 },
     }, { rig });
     // The cost is the square of the metres that the arm is out, 0.16 at its farthest.
     const met = wish({ type: "comfort", body: "rack" }, 0.17);
@@ -798,7 +803,7 @@ describe("What is asked between two frames", (): void => {
 
   test("a coordinate that shall change at one rate is compared behind its ramp", (): void => {
     const turns = (pace: Extract<IAutoMovieStagingStatement, { readonly type: "path" }>["pace"]): IOwn => only({
-      type: "path", id: "feeds", location, during: during(20, 30), course: { type: "rate", coordinate: { body: "rack", of: "slide-0" }, rate: 0.005 }, pace,
+      type: "path", id: "feeds", during: during(20, 30), course: { type: "rate", coordinate: { body: "rack", of: "slide-0" }, rate: 0.005 }, pace,
       tolerance: { distance: 1e-4 },
     });
     const { violations: [before, behind, ...others] } = turns({ type: "even", ramp: 1 });
@@ -818,7 +823,7 @@ describe("What is asked between two frames", (): void => {
 
   test("a lock keeps the value of its begin", (): void => {
     const lock = (more: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "lock" }>> = {}, opened?: readonly IAutoMovieMotionInterval[]): IOwn =>
-      only({ type: "lock", id: "stays", location, during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more }, opened === undefined ? {} : { opened: { stays: opened } });
+      only({ type: "lock", id: "stays", during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more }, opened === undefined ? {} : { opened: { stays: opened } });
     const { violations: [found, ...others] } = lock();
     assert.ok(found !== undefined && others.length === 0);
     near(found.worst, 30, 1e-6);
@@ -842,11 +847,11 @@ describe("What is asked between two frames", (): void => {
     const way = (aside: number): IAutoMovieStagedCurve => curve("place", [there(0.4), [1, 0, 0, 0], [aside, 0, 0, 0]]);
     const asked: readonly IAutoMovieStagingStatement[] = [
       {
-        type: "path", id: "draws", location, during: during(20, 40), pace: { type: "even", ramp: 0 },
+        type: "path", id: "draws", during: during(20, 40), pace: { type: "even", ramp: 0 },
         course: { type: "points", frame: hand, in: { type: "world" }, points: [{ place: { x: 0.4, y: 1, z: 0 } }], attitude: { type: "free" } },
       },
       {
-        type: "addition", id: "draws", location, during: during(20, 40), ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
+        type: "addition", id: "draws", during: during(20, 40), ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
         on: [{ type: "frame", frame: hand, in: { type: "world" }, move: { x: 0, y: 0, z: 0.02 } }],
       },
     ];
@@ -872,7 +877,7 @@ describe("What is asked between two frames", (): void => {
     const touch = (begins: number, ends: number): IOwn => of("lands", stand({
       out: 0, rises: 0.4,
       statements: [{
-        type: "relation", id: "lands", location, meet: "frames", a: frameOf("ground", "top"), b: frameOf("rack", "under"), during: during(35, 50),
+        type: "relation", id: "lands", meet: "frames", a: frameOf("ground", "top"), b: frameOf("rack", "under"), during: during(35, 50),
         hold: { ...OPEN, y: { type: "bounded", least: 0, most: 1 } },
         begin: { over: 0, speed: begins, speedTolerance: 1e-4 }, end: { over: 0, speed: ends, speedTolerance: 1e-4 },
       }],
@@ -894,15 +899,15 @@ describe("What is asked between two frames", (): void => {
     const roll = (share: number): IChecked => {
       const start = { in: { type: "world" as const }, place: { position: { x: 0, y: radius, z: 0 }, rotation: HERE.rotation } };
       const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-        type: "staging", id: "rolls", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
+        type: "staging", id: "rolls", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
         bodies: [
-          { id: "ground", location, rig: GROUND_RIG, fixed: true, start: { in: { type: "world" }, place: HERE } },
-          { id: "cart", location, rig: drawWheel({ kind: "cylinder", radius }), start },
+          { id: "ground", rig: GROUND_RIG, fixed: true, start: { in: { type: "world" }, place: HERE } },
+          { id: "cart", rig: drawWheel({ kind: "cylinder", radius }), start },
         ],
         statements: [
-          ...[0, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, location, at: { type: "second", second } })),
+          ...[0, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, at: { type: "second", second } })),
           {
-            type: "relation", id: "rolls", location, meet: "surfaces", hold: { turnX: free, turnY: free, turnZ: free }, a: frameOf("ground", "top"), b: frameOf("cart", "tread"),
+            type: "relation", id: "rolls", meet: "surfaces", hold: { turnX: free, turnY: free, turnZ: free }, a: frameOf("ground", "top"), b: frameOf("cart", "tread"),
             during: { type: "interval", from: instant("s0"), to: null },
           },
         ],
@@ -935,7 +940,7 @@ describe("What is asked between two frames", (): void => {
 
   test("whole turns are counted since nothing held the body", (): void => {
     const turned = (turns: number, count: number): IOwn => only({
-      type: "goal", id: "flips", location, when: { type: "moment", at: instant("s6") },
+      type: "goal", id: "flips", when: { type: "moment", at: instant("s6") },
       aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, turns: { axis: { x: 0, y: 0, z: 1 }, count } },
     }, { turns });
     assert.deepEqual([turned(2.25, 2).violations.length, turned(2.25, 2).untested.length], [0, 0]);
@@ -967,21 +972,21 @@ describe("A base that knows only the flat ground", (): void => {
     const placed = (y: number): IAutoMovieRigidTransform => ({ position: { x: 0, y, z: 0 }, rotation: HERE.rotation });
     const start = (y: number) => ({ in: { type: "world" as const }, place: placed(y) });
     const bears = (id: string, ground: string, sole: string, from: string, to: string): IAutoMovieStagingStatement => ({
-      type: "relation", id, location, meet: "surfaces", hold: {}, a: frameOf(ground, "top"), b: frameOf("walker", sole),
+      type: "relation", id, meet: "surfaces", hold: {}, a: frameOf(ground, "top"), b: frameOf("walker", sole),
       during: { type: "interval", from: instant(from), to: instant(to) },
     });
     // Without weight there is no balance, so only the contacts are asked.
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-      type: "staging", id: "steps", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: 0, z: 0 }, clearance: null, end: instant("s60"),
+      type: "staging", id: "steps", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: 0, z: 0 }, clearance: null, end: instant("s60"),
       bodies: [
-        { id: "ground", location, rig: GROUND_RIG, fixed: true, start: start(0) },
-        { id: "board", location, rig: GROUND_RIG, fixed: true, start: start(height) },
-        { id: "walker", location, rig: TWO_LEGGED_RIG, start: start(1.42) },
+        { id: "ground", rig: GROUND_RIG, fixed: true, start: start(0) },
+        { id: "board", rig: GROUND_RIG, fixed: true, start: start(height) },
+        { id: "walker", rig: TWO_LEGGED_RIG, start: start(1.42) },
       ],
       statements: [
-        ...[0, 20, 40, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, location, at: { type: "second", second } })),
+        ...[0, 20, 40, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, at: { type: "second", second } })),
         {
-          type: "base", id: "flat", location, body: "walker", during: { type: "interval", from: instant("s0"), to: instant("s60") }, pace: { type: "keyed" },
+          type: "base", id: "flat", body: "walker", during: { type: "interval", from: instant("s0"), to: instant("s60") }, pace: { type: "keyed" },
           keys: [[0, 0], [20, 30], [60, -10]].map(([second, value]) => ({ at: instant(`s${second}`), values: [{ of: "upper-arm", axis: "x", value: value! }] })),
           root: { in: { type: "world" }, keys: [0, 60].map((second) => ({ at: instant(`s${second}`), place: placed(1.42) })) },
         },
@@ -1070,7 +1075,8 @@ describe("What a ball bounds together", (): void => {
     assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
     // The smooth step leaves 50 degrees, passed by the allowance, at the share (50 + PAST) / 60 of the way.
     const u: number = (found.interval.start - 20) / 10;
-    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < 1e-3);
+    // It is told from the step of the pictures before, and the smooth step rises by 1.5 of its way at most.
+    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < (1.5 * AutoMovieGeometryMotionSampling.FRAME_STEP) / 10);
     assert.deepEqual(swing([[across!, 0], [along!, 90]], rig).violations.map(field).sort(), ["border", "range"]);
   });
 

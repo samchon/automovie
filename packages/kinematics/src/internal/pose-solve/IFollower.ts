@@ -14,7 +14,9 @@ export interface IFollower {
    * @param step Change of all coordinates that is wanted, in any length. At a corner of the law
    *   the side to which it goes counts. `null` where none is known yet.
    */
-  readonly slopes: (step: ArrayLike<number> | null) => readonly IFollower.ISlope[];
+  readonly slopes: (
+    step: ArrayLike<number> | null,
+  ) => readonly IFollower.ISlope[];
 }
 export namespace IFollower {
   export interface ISlope {

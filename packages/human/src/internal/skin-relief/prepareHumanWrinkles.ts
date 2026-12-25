@@ -1,9 +1,10 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
 import { layHumanWrinkleCurves } from "./layHumanWrinkleCurves";
 import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
-import { smoothHumanRelief } from "./smoothHumanRelief";
 
 /**
  * Lay one face's wrinkles out and return their height at any unwrapped place.
@@ -14,12 +15,10 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
  * The returned height is in millimetres, negative in a valley. Its arguments
  * are the unwrapped place and the forward component of the unit normal.
  *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Masks`,
- *   `BuildGrid`, `Nearest`, `Segment`, `Evaluate` and `Accumulate`, ported. The grid spans
- *   the curves instead of fixed heights of a head, and a zone's mask is evaluated only
- *   where one of its curves reaches, neither of which changes a height;
- *   https://github.com/umasteeringgroup/UMA
+ * @reference [UMA](https://github.com/umasteeringgroup/UMA): the masks, the grid and the
+ *   evaluation of its wrinkles, ported. The grid spans the curves instead of fixed heights
+ *   of a head, and a zone's mask is evaluated only where one of its curves reaches, neither
+ *   of which changes a height
  *
  * @param face Wearer's landmarks.
  * @param seed Unsigned 32-bit seed.
@@ -105,9 +104,9 @@ export function prepareHumanWrinkles(
       const reach: number = signed * c.bulgeSide >= 0 ? lateral : medial;
       best = Math.max(
         best,
-        smoothHumanRelief(reach, reach * 0.35, absDist) *
-          smoothHumanRelief(-3, 4, along) *
-          smoothHumanRelief(c.length + 4, c.length - 4, along),
+        U.smoothstepBetween(reach, reach * 0.35, absDist) *
+          U.smoothstepBetween(-3, 4, along) *
+          U.smoothstepBetween(c.length + 4, c.length - 4, along),
       );
     }
     return best;
@@ -119,7 +118,7 @@ export function prepareHumanWrinkles(
       case HUMAN_WRINKLE_ZONE.foreheadLeft:
         // The halves touch at the midline and fade a little towards it.
         return (x >= 0) === (zone === HUMAN_WRINKLE_ZONE.foreheadRight)
-          ? forehead(face, x, y) * (0.65 + 0.35 * smoothHumanRelief(0, 6, Math.abs(x)))
+          ? forehead(face, x, y) * (0.65 + 0.35 * U.smoothstepBetween(0, 6, Math.abs(x)))
           : 0;
       case HUMAN_WRINKLE_ZONE.glabella:
         return ellipse(x, y - face.noseRoot[1] - 22, 23, 15, 0.5);
@@ -140,7 +139,7 @@ export function prepareHumanWrinkles(
       case HUMAN_WRINKLE_ZONE.lipLines:
         return (
           ellipse(x, y - (face.upperLipBorder + face.lowerLipBorder) * 0.5 - 4, 17.5, 25, 0.35) *
-          smoothHumanRelief(face.noseBase + 1, face.noseBase - 3, y)
+          U.smoothstepBetween(face.noseBase + 1, face.noseBase - 3, y)
         );
       default:
         return ellipse(x - face.chin[0], y - face.chin[1], 17, 12, 0.5);
@@ -148,7 +147,7 @@ export function prepareHumanWrinkles(
   }
 
   return (across: number, up: number, facing: number): number => {
-    const front: number = smoothHumanRelief(-0.25, 0.1, facing);
+    const front: number = U.smoothstepBetween(-0.25, 0.1, facing);
     const column: number = Math.floor((across - left) / CELL);
     const row: number = Math.floor((up - bottom) / CELL);
     if (front <= 0 || column < 0 || row < 0 || column >= columns || row >= rows)
@@ -188,7 +187,13 @@ export function prepareHumanWrinkles(
           segAlong = new Float64Array(segCount);
         }
         for (let e: number = start, sIdx: number = 0; e < end; e += 2, ++sIdx) {
-          const squared: number = measureSquared(c, list[e + 1]!, across, up, place);
+          const squared: number = measureSquared(
+            c,
+            list[e + 1]!,
+            across,
+            up,
+            place,
+          );
           segSqDist[sIdx] = squared;
           segAlong[sIdx] = place.along;
           if (squared >= best) continue;
@@ -289,17 +294,17 @@ function section(
   along: number,
   shown: number,
 ): number {
-  let envelope: number = smoothHumanRelief(0, 0.5, shown);
+  let envelope: number = U.smoothstepBetween(0, 0.5, shown);
   let width: number = c.width;
   if (c.along.length > 1) {
     envelope *=
-      smoothHumanRelief(0, Math.max(c.taper[0], 0.01), along) *
-      smoothHumanRelief(c.length, c.length - Math.max(c.taper[1], 0.01), along) *
+      U.smoothstepBetween(0, Math.max(c.taper[0], 0.01), along) *
+      U.smoothstepBetween(c.length, c.length - Math.max(c.taper[1], 0.01), along) *
       (1 - c.wander +
         c.wander * (0.35 +
         1.3 * noiseHumanWrinkle(along / 7, c.seed)));
     if (c.breaks > 0)
-      envelope *= smoothHumanRelief(
+      envelope *= U.smoothstepBetween(
         c.breaks - 0.25, c.breaks + 0.25, noiseHumanWrinkle(along / 9 + 17.3, c.seed ^ 0x2f),
       );
     width *= 0.8 + 0.45 * noiseHumanWrinkle(along / 9 + 5.1, c.seed ^ 0x6b);
@@ -322,7 +327,7 @@ function ellipse(
   ry: number,
   feather: number,
 ): number {
-  return 1 - smoothHumanRelief(1 - feather, 1, Math.hypot(x / rx, y / ry));
+  return 1 - U.smoothstepBetween(1 - feather, 1, Math.hypot(x / rx, y / ry));
 }
 
 /** The skin above the brow, lifted in the middle where the glabella takes over. */
@@ -334,9 +339,9 @@ function forehead(face: IHumanFaceLandmarks, x: number, y: number): number {
     face.noseRoot[1] + 14 + 14 * Math.exp((-x * x) / (20 * 20)),
   );
   return (
-    smoothHumanRelief(bottom, bottom + 5, y) *
-    smoothHumanRelief(face.foreheadTop + 2, face.foreheadTop - 7, y) *
-    smoothHumanRelief(76, 50, Math.abs(x)) *
+    U.smoothstepBetween(bottom, bottom + 5, y) *
+    U.smoothstepBetween(face.foreheadTop + 2, face.foreheadTop - 7, y) *
+    U.smoothstepBetween(76, 50, Math.abs(x)) *
     ellipse(x, y - face.foreheadTop + 28, 80, 44, 0.45)
   );
 }
@@ -348,16 +353,16 @@ function crow(face: IHumanFaceLandmarks, x: number, y: number): number {
   const r: number = Math.hypot(dx, dy);
   const angle: number = (Math.atan2(dy, dx) * 180) / Math.PI;
   const fan: number =
-    smoothHumanRelief(30, 24, r) *
-    smoothHumanRelief(-62, -48, angle) *
-    smoothHumanRelief(50, 38, angle) *
-    smoothHumanRelief(1.5, 4, r + Math.max(0, dx));
+    U.smoothstepBetween(30, 24, r) *
+    U.smoothstepBetween(-62, -48, angle) *
+    U.smoothstepBetween(50, 38, angle) *
+    U.smoothstepBetween(1.5, 4, r + Math.max(0, dx));
   const ex: number = x - face.eye[0];
   const ey: number = y - face.eye[1];
   const under: number =
     ellipse(ex - 2, ey + 4, 21, 12, 0.4) *
-    smoothHumanRelief(-2.5, -6.5, ey) *
-    smoothHumanRelief(-13, -8, ex);
+    U.smoothstepBetween(-2.5, -6.5, ey) *
+    U.smoothstepBetween(-13, -8, ex);
   return Math.max(fan, under) *
     (1 -
       ellipse(ex, ey, face.eyeRadius[0] + 1.5, face.eyeRadius[1] + 1.5, 0.3));

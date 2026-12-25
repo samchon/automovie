@@ -33,13 +33,21 @@ describe("prepareRecoveryFeatureChart", (): void => {
     assert.equal(prepared.observationDisplacementUpperMm, 0);
   });
 
-  test("records charts past the remaining budget as unsupported and refuses a negative budget", (): void => {
+  test("cuts at 45 degrees where the corner threshold has no meaning", (): void => {
+    const { findings, ...rest } = prepareRecoveryFeatureChart({ ...strip, cornerDegrees: 0 });
+    assert.deepEqual(rest, prepareRecoveryFeatureChart(strip));
+    assert.deepEqual(findings?.map((finding) => finding.path), ["$input.cornerDegrees"]);
+  });
+
+  test("records charts past the remaining budget as unsupported, and every one when none remains", (): void => {
     const limited: IAutoMovieRecoveryFeatureChartPreparation.IResult = prepareRecoveryFeatureChart({ ...strip, maxCharts: 1 });
     assert.deepEqual(limited.charts.map((chart) => chart.name), ["strip.feature.0"]);
     assert.deepEqual(
       limited.unsupported.map((item) => [item.chart, item.code, item.reason]),
       [["strip.feature.1", "limit", "feature-chart-work-prefix-exhausted"]],
     );
-    assert.throws(() => prepareRecoveryFeatureChart({ ...strip, maxCharts: -1 }), /explicit remaining chart budget/u);
+    const spent: IAutoMovieRecoveryFeatureChartPreparation.IResult = prepareRecoveryFeatureChart({ ...strip, maxCharts: -1 });
+    assert.deepEqual(spent.charts, []);
+    assert.deepEqual(spent.unsupported.map((item) => item.code), ["limit", "limit"]);
   });
 });

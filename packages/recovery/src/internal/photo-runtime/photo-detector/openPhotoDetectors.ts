@@ -42,7 +42,9 @@ export async function openPhotoDetectors(
         files: Object.fromEntries(
           await Promise.all(
             Object.entries(spec.graphs).map(
-              async ([role, graph]: [string, IPhotoModelGraph]): Promise<[string, IPhotoEngineFile[]]> => [
+              async (
+                [role, graph]: [string, IPhotoModelGraph],
+              ): Promise<[string, IPhotoEngineFile[]]> => [
                 role,
                 await readPhotoModelFiles(graph, request.models, base, signal),
               ],
@@ -55,7 +57,9 @@ export async function openPhotoDetectors(
     return {
       success: false,
       reason: "model",
-      message: error instanceof Error ? error.message : "A model file failed to load",
+      message: error instanceof Error
+        ? error.message
+        : "A model file failed to load",
     };
   }
 

@@ -1,8 +1,6 @@
-import type {
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
-  IAutoMovieHumanTonguePose,
-} from "@automovie/interface";
+import type { IAutoMovieHumanTonguePose } from "@automovie/interface";
+
+import type { AutoMovieHumanFaceChannel } from "../../skeleton/rig/AutoMovieHumanFaceChannel";
 
 /**
  * A tongue's rig as laws: where its joints sit and how each tongue pose field
@@ -18,22 +16,43 @@ export interface IHumanTongueLaw {
    */
   readonly length: number;
 
+  /**
+   * How far the tongue may lie off the arc of its greatest bend in any one motion between
+   * two joints, mm. A joint that would lie off by more becomes several (`divideHumanTongue`).
+   */
+  readonly sag: number;
+
   /** The helper joints, each after its parent. */
   readonly joints: readonly IHumanTongueLaw.IJoint[];
 
   /** Each field's motion of each helper. */
   readonly motions: readonly IHumanTongueLaw.IMotion[];
 
-  /** The fields that the `tongueOut` expression channel sets at full weight. */
-  readonly tongueOut: Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>;
+  /**
+   * The poses that each channel of the face takes the tongue through, by the weight at which it
+   * stands in each. It starts from rest and goes in a straight line between them, and the last one
+   * stands at the full weight.
+   */
+  readonly channels: Readonly<
+    Partial<Record<AutoMovieHumanFaceChannel, readonly IHumanTongueLaw.IStage[]>>
+  >;
 }
 export namespace IHumanTongueLaw {
+  /** A pose of the tongue on the way of a channel. */
+  export interface IStage {
+    /** The weight of the channel, rising from one stage to the next, 1 at the last one. */
+    readonly at: number;
+
+    /** The fields that the pose sets. */
+    readonly pose: Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>;
+  }
+
   /** One helper joint at rest. */
   export interface IJoint {
-    readonly helper: AutoMovieSkinHelperBone;
+    readonly helper: string;
 
     /** The helper or bone it rides. */
-    readonly parent: AutoMovieSkinJoint;
+    readonly parent: string;
 
     /** Whether `vertical` counts lengths from the tip or shares of the section. */
     readonly basis: "tip" | "section";
@@ -55,7 +74,7 @@ export namespace IHumanTongueLaw {
     /** The field's sign that the motion answers. */
     readonly direction: 1 | -1;
 
-    readonly helper: AutoMovieSkinHelperBone;
+    readonly helper: string;
 
     /**
      * Flexion, abduction and twist in degrees, and the slide in the parent's

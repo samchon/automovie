@@ -3,7 +3,7 @@ import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
@@ -21,11 +21,9 @@ const BARS = [
 const BETWEEN = 1.31;
 const COLLAR = 0.03;
 
-const location = { file: "src/models/gym/AutoMovieArchetypeBarbell.test.ts", line: 18, column: 23 };
-
 function bar(kind: AutoMovieArchetypeBarbell.Kind, load: number) {
   const declaration = AutoMovieArchetypeBarbell.create({
-    ...GYM_INPUTS.barbell, location, kind, load,
+    ...GYM_INPUTS.barbell, kind, load,
     ...(load === 0 ? {} : { disc: 0.45, stack: load === 100 ? 0.27 : 0.065 }),
   }, 3);
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -61,7 +59,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
 
   test("turns each sleeve with its discs and its seat, and leaves the hands' shaft alone", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBarbell.create({
-      ...GYM_INPUTS.barbell, location, kind: "mens", load: 20, disc: 0.45, stack: 0.05,
+      ...GYM_INPUTS.barbell, kind: "mens", load: 20, disc: 0.45, stack: 0.05,
     }, 3)));
     const sites = ["gripLeft", "gripRight", "sleeveLeft", "sleeveRight"];
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["pose"], sites }));
@@ -85,7 +83,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
   });
 
   test("names a grip outside the collars and reports overlong stacks without clipping", (): void => {
-    const params = { ...GYM_INPUTS.barbell, location, kind: "womens" } as const;
+    const params = { ...GYM_INPUTS.barbell, kind: "womens" } as const;
     const invalid = compiler.model.compile(AutoMovieArchetypeBarbell.create({
       ...params, grip: BETWEEN + 0.1,
     }, 3));
@@ -102,10 +100,23 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     assert.ok(Math.abs(bar("womens", 0).model.properties!.mass - 15) <= 1e-12);
   });
 
+  test("bends the shaft of a bar with a whip by its channel, level at rest, and no other bar", (): void => {
+    const params = { ...GYM_INPUTS.barbell, kind: "mens", load: 100, disc: 0.45, stack: 0.27 } as const;
+    assert.equal(AutoMovieArchetypeBarbell.create(params).bends, undefined);
+    const declaration = AutoMovieArchetypeBarbell.create({ ...params, whip: 0.04 });
+    assert.deepEqual(declaration.bends!.map(({ part, by }) => [part, by!.coordinate.of]), [["shaft", "whip"]]);
+    const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+    const sites = ["gripLeft", "gripRight", "endLeft", "endRight"];
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["pose"], sites }));
+    const { affordances } = requireArchetypeFixture(reader.read({ type: "pose", state: {} }));
+    // At rest the bar is level from end to end.
+    for (const { id, frame } of affordances) assert.ok(Math.abs(frame.translation.y) <= 1e-9, `${id} at rest`);
+  });
+
   test("builds a bar of another make at every size its author states", (): void => {
     // A long powerlifting bar: thicker, with narrower collars and wider sleeves.
     const own = {
-      ...GYM_INPUTS.barbell, location, kind: "mens", length: 2.4, diameter: 0.029, mass: 25,
+      ...GYM_INPUTS.barbell, length: 2.4, diameter: 0.029, mass: 25,
       between: 1.32, shoulder: 0.02, sleeve: 0.052, load: 60, disc: 0.4, stack: 0.12,
     } as const;
     const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeBarbell.create(own));
@@ -117,7 +128,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     assertNear(archetypeExtent(reader, "x", ["discs-left"]).low, 0.68, "discs against the collar");
     assertNear(site("sleeveRight").x, -0.8, "the next plate's seat");
     assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /sleeveLeft reaches .* out of sleeve-left/);
-    assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, grip: 1.28 }), /shaft-grip-left enters .* into sleeve-left/);
+    assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, grip: 1.28 }), /closes on the shaft and not on a sleeve/);
     assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, disc: 0.05 }), /spanning the sleeve/);
   });
 });

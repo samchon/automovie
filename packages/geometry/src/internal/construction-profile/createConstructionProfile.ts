@@ -5,14 +5,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { ICreateConstructionProfilePiece } from "./ICreateConstructionProfilePiece";
-import { admitConstructionProfileTopology } from "./admitConstructionProfileTopology";
-import { constructionProfileSurface } from "./constructionProfileSurface";
-import { createConstructionProfileInside } from "./createConstructionProfileInside";
-import { createConstructionProfileInterval } from "./createConstructionProfileInterval";
-import { createConstructionProfileJoined } from "./createConstructionProfileJoined";
-import { createConstructionProfilePhase } from "./createConstructionProfilePhase";
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../../geometry/construction/IAutoMovieConstructionProfileSource";
@@ -21,6 +13,14 @@ import type {
 } from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ICreateConstructionProfilePiece } from "./ICreateConstructionProfilePiece";
+import { admitConstructionProfileTopology } from "./admitConstructionProfileTopology";
+import { constructionProfileSurface } from "./constructionProfileSurface";
+import { createConstructionProfileInside } from "./createConstructionProfileInside";
+import { createConstructionProfileInterval } from "./createConstructionProfileInterval";
+import { createConstructionProfileJoined } from "./createConstructionProfileJoined";
+import { createConstructionProfilePhase } from "./createConstructionProfilePhase";
 
 export function createConstructionProfile(
   source: IAutoMovieConstructionProfileSource,

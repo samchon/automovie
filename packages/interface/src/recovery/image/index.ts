@@ -1,3 +1,6 @@
+export type * from "./IAutoMovieRecoveryHull";
+export type * from "./IAutoMovieRecoveryHullInput";
+export type * from "./IAutoMovieRecoveryHullView";
 export type * from "./IAutoMovieRecoveryImageBackground";
 export type * from "./IAutoMovieRecoveryImageBudget";
 export type * from "./IAutoMovieRecoveryImageDirectionRank";
@@ -7,7 +10,6 @@ export type * from "./IAutoMovieRecoveryImageFeaturesMatching";
 export type * from "./IAutoMovieRecoveryImageInput";
 export type * from "./IAutoMovieRecoveryImageLoft";
 export type * from "./IAutoMovieRecoveryImageLoftBudget";
-export type * from "./IAutoMovieRecoveryImageLoftCoverage";
 export type * from "./IAutoMovieRecoveryImageObservation";
 export type * from "./IAutoMovieRecoveryImageObservationRow";
 export type * from "./IAutoMovieRecoveryImageObservationView";

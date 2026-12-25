@@ -11,10 +11,9 @@ import { read } from "../internal/test/read";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./AutoMovieCompilerStagingCompilation";
 
-const location = { file: "slide.ts", line: 1, column: 1 };
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const block = (id: string, size: number): IAutoMovieRig => ({
-  type: "rig", id, location, materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+  type: "rig", id, materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
   links: [{
     id: "block",
     mass: { mass: 2, centre: { x: 0, y: size, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
@@ -27,21 +26,21 @@ const block = (id: string, size: number): IAutoMovieRig => ({
 });
 const at = (id: string): { readonly type: "instant"; readonly id: string } => ({ type: "instant", id });
 const carries: IAutoMovieStaging = {
-  type: "staging", id: "carries", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+  type: "staging", id: "carries", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
   gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: at("stop"),
   bodies: [
-    { id: "below", location, rig: block("below", 0.5), fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
-    { id: "above", location, rig: block("above", 0.1), start: { in: { type: "body", body: "below", frame: "over" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+    { id: "below", rig: block("below", 0.5), fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+    { id: "above", rig: block("above", 0.1), start: { in: { type: "body", body: "below", frame: "over" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
   ],
   statements: [
-    { type: "instant", id: "start", location, at: { type: "second", second: 0 } },
-    { type: "instant", id: "stop", location, at: { type: "second", second: 2 } },
+    { type: "instant", id: "start", at: { type: "second", second: 0 } },
+    { type: "instant", id: "stop", at: { type: "second", second: 2 } },
     {
-      type: "path", id: "moves", location, during: { type: "interval", from: at("start"), to: at("stop") }, pace: { type: "eased" },
+      type: "path", id: "moves", during: { type: "interval", from: at("start"), to: at("stop") }, pace: { type: "eased" },
       course: { type: "points", frame: { type: "body", body: "below" }, in: { type: "world" }, points: [{ place: { x: 1, y: 0, z: 0 } }], attitude: { type: "free" } },
     },
     {
-      type: "relation", id: "stands", location, during: { type: "interval", from: at("start"), to: null }, meet: "frames", lead: 1,
+      type: "relation", id: "stands", during: { type: "interval", from: at("start"), to: null }, meet: "frames", lead: 1,
       a: { type: "body", body: "below", frame: "over" }, b: { type: "body", body: "above", frame: "under" }, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
     },
   ],
@@ -68,6 +67,27 @@ describe("Compilation of a staging", (): void => {
     const answers = compiled?.report.statements.flatMap((statement) => statement.answers) ?? [];
     assert.ok(answers.length > 0 && answers.every((answer) => answer.outcome.type === "met"));
     assert.ok(compiled?.report.statements.every((statement) => statement.unread.length === 0));
+  });
+
+  test("what bears a body pushes with its weight, and nothing does where the relation does not hold", (): void => {
+    const db = createDatabase();
+    const { loads } = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db }),
+      rig: () => { throw new Error("Every body states its rig in place."); },
+    });
+    const at = (second: number) => {
+      const answer = read(db, (context) => loads(context, { staging: carries, second, side: "right" }));
+      assert.ok(answer.success);
+      return answer.value;
+    };
+    // The two kilograms are carried on the level, one metre above the ground.
+    const [load, ...others] = at(1);
+    assert.deepEqual(others, []);
+    assert.ok(load?.type === "loaded");
+    assert.ok(Math.abs(load.force.y - 2 * 9.81) < 0.02);
+    assert.ok(Math.abs(load.point.y - 1) < 0.001);
+    assert.deepEqual(at(5), [null]);
+    db.close();
   });
 
   test("the same staging gives the same motion, in one session and in two", (): void => {

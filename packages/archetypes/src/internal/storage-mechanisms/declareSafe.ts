@@ -11,14 +11,15 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import { SAFE_BUILD } from "./SAFE_BUILD";
+import { SAFE_COLORS } from "./SAFE_COLORS";
 import { declareHollowCase } from "./declareHollowCase";
 
 type Dimension = AutoMovieArchetypeSafe.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const STEEL: string = "#2f3236";
-const CHROME: string = "#a9adb3";
 
 /** Each side of the door's frame: the wall it stands before and their edge. */
 const FRAME = [
@@ -32,11 +33,16 @@ const FRAME = [
  * A steel safe with its back at model Z zero: a hollow body, a frame before it
  * and a thick door that fills the frame. The door carries a lever that throws
  * the bolts and a combination dial.
+ *
+ * The bolts hold the shut door until the lever has drawn them in, and the lock
+ * holds the lever level until its combination has been dialled.
  */
 export function declareSafe(
   params: AutoMovieArchetypeSafe.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
+  const build: AutoMovieArchetypeSafe.IBuild = { ...SAFE_BUILD, ...params.build };
+  const colors = { ...SAFE_COLORS, ...params.colors };
   const right: boolean = params.hinge === "right";
   const sign = right ? 1 : -1;
   const free: "min" | "max" = right ? "min" : "max";
@@ -54,7 +60,10 @@ export function declareSafe(
   const inner: Value = difference(width, scaled(2, wall));
   const stile: Value = scaled(0.5, difference(width, clearWidth));
   const rail: Value = scaled(0.5, difference(height, clearHeight));
-  const handleRadius: Value = scaled(0.5, quantity<Dimension>("handleDiameter"));
+  const handleRadius: Value = scaled(
+    0.5,
+    quantity<Dimension>("handleDiameter"),
+  );
   const handleStand: Value = sum(
     quantity<Dimension>("handleClearance"),
     handleRadius,
@@ -77,7 +86,7 @@ export function declareSafe(
   const plate = (
     id: string,
     size: readonly [Value, Value, Value],
-    color: string = STEEL,
+    color: string = colors.body,
   ): Node<IAutoMovieModelElement> => ({
     id,
     shape: { type: "box", width: size[0], height: size[1], depth: size[2] },
@@ -87,7 +96,7 @@ export function declareSafe(
   const shell = declareHollowCase<Dimension>(
     { width, height, depth: sum(hollow, wall), panel: wall },
     { y: 0, z: 0 },
-    { color: STEEL, surface: "steel" },
+    { color: colors.body, surface: "steel" },
   );
   return {
     type: "model",
@@ -101,7 +110,7 @@ export function declareSafe(
       plate("stile-right", [stile, height, door]),
       plate("rail-top", [clearWidth, rail, door]),
       plate("rail-bottom", [clearWidth, rail, door]),
-      plate("door", [clearWidth, clearHeight, door], "#3a3e43"),
+      plate("door", [clearWidth, clearHeight, door], colors.door),
       {
         id: "spindle",
         shape: {
@@ -110,7 +119,7 @@ export function declareSafe(
           from: face(handleHeight, handleInset, 0),
           to: face(handleHeight, handleInset, handleStand),
         },
-        color: CHROME,
+        color: colors.fittings,
         surface: "steel",
       },
       {
@@ -125,7 +134,7 @@ export function declareSafe(
             handleStand,
           ),
         },
-        color: CHROME,
+        color: colors.fittings,
         surface: "steel",
       },
       {
@@ -136,7 +145,7 @@ export function declareSafe(
           from: face(dialHeight, handleInset, 0),
           to: face(dialHeight, handleInset, dialDepth),
         },
-        color: CHROME,
+        color: colors.fittings,
         surface: "steel",
       },
       ...(shelves > 0
@@ -164,7 +173,7 @@ export function declareSafe(
               sites: [
                 {
                   id: "shelf",
-                  kind: "stack-top",
+                  outline: "face",
                   at: { part: "shelf", align: { y: "max" } },
                 },
               ],
@@ -202,7 +211,7 @@ export function declareSafe(
       {
         // The lever goes down from level and brings the bolts in.
         id: "handle",
-        kind: "knob",
+        kind: "hinge",
         at: {
           ...face(handleHeight, handleInset, handleStand),
           facing: {
@@ -215,27 +224,25 @@ export function declareSafe(
       },
       {
         id: "dial",
-        kind: "knob",
+        kind: "hinge",
+        label: "knob",
+        endless: true,
         at: {
           ...face(dialHeight, handleInset, dialDepth),
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: quantity<Dimension>("dialTurn"),
-        reverse: quantity<Dimension>("dialTurn"),
         carries: ["dial"],
       },
     ],
     sites: touching([
       {
         id: "floor",
-        kind: "surface",
         at: { part: "bottom", align: { y: "max" } },
         width: inner,
         depth: hollow,
       },
       {
         id: "top",
-        kind: "surface",
         at: { part: "roof", align: { y: "max" } },
         width: inner,
         depth: hollow,
@@ -252,6 +259,18 @@ export function declareSafe(
       },
       { type: "apart", things: ["lever", "spindle"], from: ["dial"] },
     ],
+    rig: {
+      channels: [releaseChannel("combination")],
+      couplings: [
+        shutUntilAny<Dimension>("door", [
+          {
+            by: "handle",
+            freed: scaled(build.release, quantity<Dimension>("handleTurn")),
+          },
+        ]),
+        shutUntilAny<Dimension>("handle", [{ by: "combination" }]),
+      ],
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",

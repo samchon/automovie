@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -10,10 +11,6 @@ import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypeGardenTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
 
 /**
  * A hand trowel lying along `+Z`: an octagonal handle from the origin, a round
@@ -70,11 +67,7 @@ export function createHandTrowel(
       seed,
       fixed,
       laws: {
-        handleSide: {
-          type: "inscribed-side",
-          diameter: "handleDiameter",
-          ratio: 1,
-        },
+        handleSide: inscribedSquare("handleDiameter"),
       },
       choices: {
         kind: { value: "handTrowel", options: GARDEN_TOOLS_OPTIONS },
@@ -135,7 +128,6 @@ export function createHandTrowel(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "handle",
@@ -143,14 +135,11 @@ export function createHandTrowel(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "power",
         aperture: handleDiameter,
         length: handleLength,
       },
       {
         id: "scoopBlade",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: "blade",
@@ -171,3 +160,7 @@ export function createHandTrowel(
     },
   };
 }
+type Dimension = AutoMovieArchetypeGardenTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = Readonly<{ x: Value; y: Value; z: Value }>;

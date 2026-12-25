@@ -1,9 +1,8 @@
-
-import type { IPendingSweepPoint } from "./IPendingSweepPoint";
-import type { IRegisterSurfaceVerticesBinding } from "./IRegisterSurfaceVerticesBinding";
 import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
+import type { IPendingSweepPoint } from "./IPendingSweepPoint";
+import type { IRegisterSurfaceVerticesBinding } from "./IRegisterSurfaceVerticesBinding";
 
 /** Register one writer slot per surface identity. */
 export function registerSurfaceVertices(

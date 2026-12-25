@@ -8,7 +8,15 @@ export function placePoint(
   from: number,
   out: Float64Array,
 ): void {
-  turnDirection(places, at, 1, points[from]!, points[from + 1]!, points[from + 2]!, out);
+  turnDirection(
+    places,
+    at,
+    1,
+    points[from]!,
+    points[from + 1]!,
+    points[from + 2]!,
+    out,
+  );
   out[0]! += places[at]!;
   out[1]! += places[at + 1]!;
   out[2]! += places[at + 2]!;

@@ -1,3 +1,5 @@
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
+
 /**
  * Select complete saved scalar slabs intersecting a declared physical window.
  * Scalars are millimetres along the observation's normalized sweep direction.
@@ -33,5 +35,8 @@ export namespace IAutoMovieRecoveryScalarIntervalsSelection {
 
     /** Number of complete source intervals outside the requested scalar window. */
     excludedIntervals: number;
+
+    /** Levels, order or window that were read otherwise than given. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 }

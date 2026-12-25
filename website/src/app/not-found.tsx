@@ -27,8 +27,8 @@ export default function NotFound(): ReactElement {
         <a className="am-button" href={`${SITE_BASE}/docs/`}>
           Docs
         </a>
-        <a className="am-button" href={`${SITE_BASE}/gallery/`}>
-          Gallery
+        <a className="am-button" href={`${SITE_BASE}/archetypes/`}>
+          Archetypes
         </a>
       </nav>
     </main>

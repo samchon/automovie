@@ -1,4 +1,3 @@
-import type { IAutoMovieBodyMeasure } from "../../skeleton/IAutoMovieBodyMeasure";
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
@@ -7,6 +6,7 @@ import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
+import type { IAutoMovieModelValue } from "./IAutoMovieModelValue";
 
 /**
  * The dimensions and discrete choices that decide a variant.
@@ -19,9 +19,6 @@ import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
  * @template Dimension The family's dimensions.
  * @template Choices The option names of each axis, by axis; an axis that exists
  *   only under an option is optional.
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieModelDraw<
   Dimension extends string = string,
@@ -51,27 +48,35 @@ export interface IAutoMovieModelDraw<
   unseeded?: "midpoint";
 
   /**
-   * The author's values. A family's whole parameter record fits here; only the
-   * declared dimensions are read.
+   * The author's values, each of which is the size. A family's whole parameter record
+   * fits here; only the declared dimensions are read.
    */
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
   /**
-   * Bind dimensions to measured values of the attachment's wearer.
+   * Bind dimensions to measures of what carries the model by its `attachment`, by
+   * the names that the carrier gives them. A model has its own dimensions and its
+   * `mass`, and a person the fields of `IAutoMovieBodyMeasure`.
    *
-   * Resolve only the named measurements, in metres except for mass in kg.
-   * A missing wearer, missing evidence or a mismatched unit leaves the dimension
-   * without this value, and of two providers the author's counts, each with a
-   * finding. Derived dimensions can read these inputs by name.
+   * Only the named measures are read, in the carrier's units. A missing carrier, a
+   * name that it does not have or another unit leaves the dimension without this
+   * value, and of two providers the author's counts, each with a finding. Derived
+   * dimensions can read these inputs by name.
    */
-  wearer?: Readonly<Partial<Record<Dimension, keyof IAutoMovieBodyMeasure>>>;
-
-  /** Ranges every variant shares. */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
+  wearer?: Readonly<Partial<Record<Dimension, string>>>;
 
   /**
-   * Ranges of author values that are never drawn. A dimension has a limit or a
-   * band, figure or law, never both.
+   * Published ranges every variant shares, from which a seed draws, and published
+   * single sizes, which hold where the author states none.
+   *
+   * An author value outside one is taken with a warning. It is an error only on the
+   * wrong side of zero for the range, or where a count is no whole number.
+   */
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>;
+
+  /**
+   * What an author value has to meet. A limit is never drawn from, and beside a band,
+   * figure or law of the same dimension it binds only what the author states.
    */
   limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
@@ -85,13 +90,13 @@ export interface IAutoMovieModelDraw<
 
   /**
    * Dimensions that follow from the others once those are decided. A band or a
-   * figure of the same dimension wins over its law. An author value for a dimension
-   * that its law decides is passed over with a finding.
+   * figure of the same dimension wins over its law, and an author value over them all.
    */
   laws?: Readonly<Partial<Record<
     Dimension,
     | IAutoMovieModelLaw<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IFunction<Dimension>
     | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 

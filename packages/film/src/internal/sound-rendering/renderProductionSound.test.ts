@@ -1,4 +1,4 @@
-import { nclose, throwsError } from "@automovie/config";
+import { namedFacts, nclose, throwsError } from "@automovie/config";
 import type {
   IAutoMovieDialogueVisemeTimeline,
   IAutoMovieLoudnessIntent,
@@ -16,7 +16,6 @@ import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { deriveSoundPropagation } from "../sound-propagation/deriveSoundPropagation";
-import { namedFacts } from "../test/archetypes/namedFacts";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { createProductionSoundAssetTestInputs } from "../test/engine/audio/createProductionSoundAssetTestInputs";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
@@ -51,7 +50,37 @@ describe("renderProductionSound", (): void => {
     }
   });
 
-  test("reports an event whose recording is absent and plays the sound of its kind", (): void => {
+  test("leaves an event silent that states no sound, and tells it once for each kind with the seconds", (): void => {
+    const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
+    const [hit] = plan.events as [IAutoMovieProductionSoundPlan["events"][number]];
+    const quiet: ReturnType<typeof soundOutcome> = soundOutcome({ plan: { ...plan, events: [
+      hit, { ...hit, id: "a", kind: "arrival", timeSeconds: 0.1 }, { ...hit, id: "r", kind: "reveal", timeSeconds: 0.3 }, { ...hit, id: "b", kind: "arrival", timeSeconds: 0.5 },
+    ] } });
+    assert.equal(quiet.success, true);
+    assert.deepEqual(quiet.warnings?.map(({ path, value }) => [path, value]), [
+      ["$input.plan.events[1].sound.source", [0.1, 0.5]], ["$input.plan.events[2].sound.source", [0.3]],
+    ]);
+    assert.deepEqual(quiet.value.pcm, renderProductionSound({ plan }).pcm);
+  });
+
+  test("leaves out what lies outside its range and mixes the rest", (): void => {
+    const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
+    const whole: Float32Array = renderProductionSound({ plan }).pcm;
+    const speakers = [{ label: "L", azimuthDegrees: 30 }, { label: "L", azimuthDegrees: -30 }];
+    for (const [wrong, path] of [
+      [{ channels: 6 }, "$input.plan.channels"],
+      [{ layout: { speakers } }, "$input.plan.layout.speakers"],
+      [{ scoreDucking: { gain: 1.25, attackFrames: 1, releaseFrames: 2 } }, "$input.plan.scoreDucking"],
+      [{ scoreDucking: { gain: 0.5, attackFrames: 1, releaseFrames: -1 } }, "$input.plan.scoreDucking"],
+    ] as const) {
+      const mixed: ReturnType<typeof soundOutcome> = soundOutcome({ plan: { ...plan, ...wrong } as unknown as IAutoMovieProductionSoundPlan });
+      assert.equal(mixed.success, false);
+      assert.deepEqual(mixed.errors.map((error) => error.path), [path]);
+      assert.deepEqual(mixed.value.pcm, whole);
+    }
+  });
+
+  test("reports a contact whose recording is absent and plays the materials of its bodies", (): void => {
     const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
     const named: ReturnType<typeof soundOutcome> = soundOutcome({ plan: {
       ...plan,
@@ -87,8 +116,8 @@ describe("renderProductionSound", (): void => {
     assert.deepEqual({
         arrival: carried.arrivalFrame,
         boundary: carried.boundary,
-        gain: nclose(carried.distanceGain, 0.2),
-        high: nclose(carried.highFrequencyGain!, 0.1),
+        gain: nclose(carried.distanceGain, 0.2, 1e-6),
+        high: nclose(carried.highFrequencyGain!, 0.1, 1e-6),
       }, { arrival: 4, boundary: "carried-across-cut", gain: true, high: true }, "declared propagation keeps emission separate from cross-cut arrival");
 
     const zero: ReturnType<typeof deriveSoundPropagation> =
@@ -512,7 +541,7 @@ describe("renderProductionSound", (): void => {
         nclose(sample(shortSource, TICK_1), 0, 0), "a rational frame clock places the trim and its film span by one tick rule");
   });
 
-  test("only referenced decoded PCM is read; an empty generation and a Float32-overflowing mix refuse instead of claiming silence", (): void => {
+  test("only referenced decoded PCM is read; an empty generation counts as an absent one and a Float32-overflowing mix refuses", (): void => {
     const {
       SAMPLES_PER_FRAME,
       START_FRAME,
@@ -548,7 +577,8 @@ describe("renderProductionSound", (): void => {
 
     // Scenarios:
     // 1. An unused asset entry leaves the referenced signal playable.
-    // 2. A referenced empty buffer and a mix that overflows Float32 refuse.
+    // 2. A referenced empty buffer is told and replaced by a stand-in.
+    // 3. A mix that overflows Float32 refuses.
     const withUnusedAsset: IAutoMovieRenderedProductionSound =
       renderProductionSound({
         plan: plan({}),
@@ -560,22 +590,11 @@ describe("renderProductionSound", (): void => {
     assert.ok(nclose(withUnusedAsset.pcm[0]!, 0.125, 1e-12) &&
         nclose(withUnusedAsset.pcm[1]!, 0.125, 1e-12), "a referenced asset plays even when an unused asset is empty");
 
+    const empty = soundOutcome({ plan: plan({}), assets: new Map([["public/bed.wav", new Float32Array(0)]]) });
+    assert.equal(empty.success, true);
+    assert.match(empty.warnings![0]!.reason, /"public\/bed\.wav", which has no sample/u);
+
     assert.deepEqual(namedFacts([
-        // An empty generation is neither a missing asset nor a finite one: a
-        // supplied buffer with nothing in it is
-        // refused by identity rather than rendered as silence.
-        [
-          "anEmptySuppliedGenerationIsRefusedRatherThanSilenced",
-          (): boolean =>
-            throwsError(
-              (): IAutoMovieRenderedProductionSound =>
-                renderProductionSound({
-                  plan: plan({}),
-                  assets: new Map([["public/bed.wav", new Float32Array(0)]]),
-                }),
-              ['audio asset "public/bed.wav"', "supplied empty PCM"],
-            ),
-        ],
         // Finite inputs can still overflow the Float32 master: a finite
         // near-limit float at gain four lands past Float32's range at the
         // cue's first sample, and the mix refuses its own product before the
@@ -596,7 +615,6 @@ describe("renderProductionSound", (): void => {
             ),
         ],
       ]), {
-        anEmptySuppliedGenerationIsRefusedRatherThanSilenced: true,
         aMixThatOverflowsTheMasterIsRefusedAtItsIndex: true,
       }, "only referenced supplied PCM is read, and the mix stays within Float32");
   });
@@ -613,8 +631,8 @@ describe("renderProductionSound", (): void => {
         plan: soundPlan(across),
       });
     assert.ok(dry.pcm[0]! > 0 && dry.pcm[1]! > 0 && dry.analysis.samplePeak < 0.95, "the arranged dry impulse is audible and below the master limiter");
-    assert.ok(nclose(wet.pcm[0]!, dry.pcm[0]! * 0.1) &&
-        nclose(wet.pcm[1]!, dry.pcm[1]! * 0.1), "the declared transmission gain reaches both native stereo samples");
+    assert.ok(nclose(wet.pcm[0]!, dry.pcm[0]! * 0.1, 1e-6) &&
+        nclose(wet.pcm[1]!, dry.pcm[1]! * 0.1, 1e-6), "the declared transmission gain reaches both native stereo samples");
     assert.deepEqual({ length: wet.pcm.length, sampleRate: wet.analysis.sampleRate }, { length: 2, sampleRate: 48_000 }, "one native sample frame carries the declared clock");
   });
 
@@ -730,14 +748,10 @@ describe("renderProductionSound", (): void => {
         decodedFirstSample: nclose(decodedCue.pcm[0]!, 1e-6, 1e-12),
         decodedPastEndIsSilent: nclose(decodedCue.pcm[2]!, 0, 0),
         subGateLoudness: decodedCue.analysis.integratedLoudness,
-        emptyDialogueIsRefused: throwsError(
-          (): ReturnType<typeof renderProductionSound> =>
-            renderProductionSound({
-              plan: oneSampleDialoguePlan,
-              dialogue: new Map([["one-sample", new Float32Array()]]),
-            }),
-          ['dialogue line "one-sample"', "empty PCM"],
-        ),
+        emptyDialogue: soundOutcome({
+          plan: oneSampleDialoguePlan,
+          dialogue: new Map([["one-sample", new Float32Array()]]),
+        }).warnings?.map(({ path }) => path),
         resampledDialogueAudible: resampledDialogue.pcm.some(
           (sample: number): boolean => sample !== 0,
         ),
@@ -745,7 +759,7 @@ describe("renderProductionSound", (): void => {
         decodedFirstSample: true,
         decodedPastEndIsSilent: true,
         subGateLoudness: null,
-        emptyDialogueIsRefused: true,
+        emptyDialogue: ["$input.plan.dialogue[0]"],
         resampledDialogueAudible: true,
       }, "decoded generation extents, absolute loudness gate and unit-rate dialogue placement remain explicit");
 
@@ -755,11 +769,9 @@ describe("renderProductionSound", (): void => {
       totalFrames: 0,
       events: [],
     };
-    assert.ok(throwsError(
-        (): ReturnType<typeof renderProductionSound> =>
-          renderProductionSound({ plan: emptyFilm }),
-        ["generated production mix", "empty PCM"],
-      ), "a film yielding no native samples cannot claim a valid mix");
+    const nothing = soundOutcome({ plan: emptyFilm });
+    assert.ok(!nothing.success && nothing.value.pcm.length === 0);
+    assert.deepEqual(nothing.errors.map(({ path }) => path), ["$input.plan.totalFrames"], "a film yielding no native samples cannot claim a valid mix");
     const oneFrame: ReturnType<
       typeof renderProductionSound
     > = renderProductionSound({
@@ -879,15 +891,10 @@ describe("renderProductionSound", (): void => {
         declared.loudness.ceilingDbtp === -3, "a declared dialogue target levels lines and is reported as declared");
     // Scenarios:
     // 1. Default and declared targets still produce their requested gains.
-    // 2. A negative tolerance refuses before mixing.
-    assert.ok(throwsError(
-        (): IAutoMovieRenderedProductionSound =>
-          renderProductionSound({
-            plan: { ...plan(1), dialogue: [] },
-            loudness: { ...intent, toleranceLu: -1 },
-          }),
-        ["loudness intent's toleranceLu", "nonnegative"],
-      ), "loudness intent refuses a negative toleranceLu");
+    // 2. A negative tolerance is named, and the standard one counts.
+    const negative = soundOutcome({ plan: { ...plan(1), dialogue: [] }, loudness: { ...intent, toleranceLu: -1 } });
+    assert.ok(!negative.success && negative.value.loudness.intent.toleranceLu > 0);
+    assert.deepEqual(negative.errors.map(({ path }) => path), ["$input.loudness.toleranceLu"]);
   });
 
   test("a dialogue line plays at its own length and pitch, and its span drives captions, ducking and visemes", (): void => {
@@ -978,7 +985,7 @@ describe("renderProductionSound", (): void => {
     const visemes: IAutoMovieProductionViseme[] =
       phonemesToVisemes({
         chunks: [{ phonemes: "a", startSample: 24_000, endSample: 48_000 }],
-      });
+      }).value;
     const mouthTimeline: IAutoMovieDialogueVisemeTimeline | null =
       joinDialogueVisemes({
         line: {
@@ -1040,7 +1047,7 @@ describe("renderProductionSound", (): void => {
       }, { firstTransientFalls: true, adjacentEnergyFalls: true }, "declared spectral absorption filters the complete event including its transient");
   });
 
-  test("a one-sample presentation keeps missing dialogue silent with a warning, refuses a line that fits its span but that its edge fade silences, and refuses one that does not fit, and refuses a phoneme that falls past its line", (): void => {
+  test("a one-sample presentation keeps missing dialogue silent with a warning, refuses a line that fits its span but that its edge fade silences, and refuses one that does not fit, and passes over a phoneme that falls past its line", (): void => {
     const { eventPlan }: ReturnType<typeof createSoundPropagationTestInputs> =
       createSoundPropagationTestInputs();
 
@@ -1060,13 +1067,18 @@ describe("renderProductionSound", (): void => {
       ],
     };
 
-    const visemeOverflow: ReturnType<
-      typeof phonemesToVisemes
-    > = phonemesToVisemes({
+    const visemeOverflow: IAutoMovieProductionViseme[] = phonemesToVisemes({
       chunks: [
         { phonemes: "a", startSample: 0, endSample: 1 },
         { phonemes: "b", startSample: 100, endSample: 101 },
       ],
+    }).value;
+    const late: ReturnType<typeof joinDialogueVisemes> = joinDialogueVisemes({
+      line: { ...oneSampleDialoguePlan.dialogue[0]!, speaker: "a", endFrame: 2 },
+      bindings: [{ speaker: "a", actor: "a" }],
+      visemes: visemeOverflow,
+      sourceSampleRate: 48_000,
+      fps: 48_000,
     });
     const longerLine = soundOutcome({
       plan: oneSampleDialoguePlan,
@@ -1098,26 +1110,12 @@ describe("renderProductionSound", (): void => {
           ['"one-sample"', "absolute gate"],
         ),
         longerLineRefused: !longerLine.success,
-        latePhonemeRefused: throwsError(
-          () =>
-            joinDialogueVisemes({
-              line: {
-                ...oneSampleDialoguePlan.dialogue[0]!,
-                speaker: "a",
-                endFrame: 2,
-              },
-              bindings: [{ speaker: "a", actor: "a" }],
-              visemes: visemeOverflow,
-              sourceSampleRate: 48_000,
-              fps: 48_000,
-            }),
-          "outside or overlaps",
-        ),
+        latePhoneme: [late.timeline?.ranges.length, late.join.warnings?.map(({ path }) => path)],
       }, {
         missingDialogueSilent: true,
         oneSampleLineRefused: true,
         longerLineRefused: true,
-        latePhonemeRefused: true,
+        latePhoneme: [1, ["$input.visemes[1]"]],
       }, "one-sample dialogue and late phonemes remain bounded");
   });
 
@@ -1421,27 +1419,5 @@ describe("renderProductionSound", (): void => {
       "film clipping keeps ramp phase and even long virtual anchors stay admissible",
     );
 
-    const invalid: Array<
-      NonNullable<IAutoMovieProductionSoundPlan["scoreDucking"]>
-    > = [
-      { ...policy, gain: 1.25 },
-      { ...policy, releaseFrames: -1 },
-    ];
-    assert.equal(
-      (() =>
-        invalid.every(
-          (
-            scoreDucking: NonNullable<
-              IAutoMovieProductionSoundPlan["scoreDucking"]
-            >,
-          ): boolean =>
-            throwsError(
-              (): Float32Array => mix({ ...dry, scoreDucking }),
-              ["score ducking"],
-            ),
-        ))(),
-      true,
-      "malformed score policy is refused before mixing",
-    );
   });
 });

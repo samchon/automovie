@@ -59,7 +59,7 @@ function film(events: string[], samples: string[] = []): AutoMovieRenderExport.I
         revision: "one", basis: "right-handed-y-up", metersPerUnit: 1,
         captureBytes: 0, opening: 0, resources: [],
         models: [{
-          id: "box", name: null, origin: "generated", skeleton: null, body: null,
+          id: "box", name: null, origin: "generated", body: null,
           asset: null, materials: [],
           parts: [{
             id: "solid", name: null, material: null, attachedBone: null, transform: null,
@@ -180,7 +180,7 @@ test("the world evaluator delivers the same hard cuts as the analytic local chan
                 world: new Map([["prop", [
                   1, 0, 0, 0, broken ? 1 : 0, 1, 0, 0, 0, 0, 1, 0, opening + second, 0, 0, 1,
                 ]]]),
-                weights: new Map(), deferredDrivers: [],
+                weights: new Map(),
               };
             },
           });
@@ -263,29 +263,14 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 { node: "prop", part: "late", keys: [{ time: end, material: "later" }] },
               ],
               flames: [
-                { id: "past", node: "prop", emitter: "a", seed: 0, size: { kind: "ember", radius: 1 },
+                { id: "past", node: "prop", emitter: "a", seed: 0, size: { radius: 1 },
                   on: { start: 0, end: begin } },
-                { id: "now", node: "prop", emitter: "b", seed: 1, size: { kind: "ember", radius: 1 },
+                { id: "now", node: "prop", emitter: "b", seed: 1, size: { radius: 1 },
                   on: { start: begin, end } },
               ],
-              polygonBodyCues: [{
-                kind: "detach", subject: "performer", bone: "leftHand", at: begin, duration: 1,
-                rotation: { x: 0, y: 0, z: 0, w: 1 }, translation: { x: 0, y: 1, z: 0 },
-              }],
-              footfalls: [begin, end].map((time: number, index: number) => ({
-                id: "sound" + index, node: "performer", foot: "leftFoot" as const, time,
-                point: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
-              })),
-              performances: [
-                { node: "performer", motion: "private motion", startOffset: end },
-                { node: "still", motion: null, startOffset: 0 },
-              ],
-              cameraMotion: { id: "private move", name: null, duration: 1, loop: "none", tracks: [] },
-              objectMotions: [{
-                id: "private slide", name: null, duration: 1, loop: "none", tracks: [{
-                  channel: { kind: "node", node: "prop", path: "translation" },
-                  times: [0], values: [0, 0, 0], interpolation: "linear",
-                }],
+              adjustments: [{
+                channel: { kind: "pointer", pointer: "/exposure/iso", valueType: "scalar" },
+                times: [0], values: [200], interpolation: "step",
               }],
             },
           };
@@ -303,11 +288,8 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
       .map((error: IAutoMovieExportError): string => error.path)
       .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
     [
+    '["shot","1","exposure","iso"]',
     '["shot","1","flame","now"]',
-    '["shot","1","footfall","sound0"]',
-    '["shot","1","objectMotion","0"]',
-    '["shot","1","placement","performer","branch","leftHand"]',
-    '["shot","1","placement","performer","performance"]',
     '["shot","1","placement","prop","part","solid","material"]',
     '["shot","1","placement","prop","surface","filled","graphics"]',
     '["shot","1","placement","prop","surface","sign","graphics"]',

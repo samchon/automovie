@@ -3,16 +3,10 @@ import { describe, test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSnorkel } from "./AutoMovieArchetypeSnorkel";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-const LOCATION = {
-  file: "src/models/props/equipment/AutoMovieArchetypeSnorkel.test.ts",
-  line: 10,
-  column: 1,
-} as const;
 
 describe("AutoMovieArchetypeSnorkel", (): void => {
   test("runs the barrel up from the mouthpiece's level to the top opening that caps it", (): void => {
@@ -24,7 +18,6 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSnorkel.create({
-            location: LOCATION,
             length,
             mass,
           }),
@@ -57,7 +50,6 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeSnorkel.create({
-          location: LOCATION,
           ...ACCESSORY_INPUTS.snorkel,
         }),
       ),
@@ -82,7 +74,7 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
   });
 
   test("names both missing measures in one fault", (): void => {
-    const unmeasured = { location: LOCATION } as AutoMovieArchetypeSnorkel.IParams;
+    const unmeasured = {} as AutoMovieArchetypeSnorkel.IParams;
     const result = compiler.model.compile(
       AutoMovieArchetypeSnorkel.create(unmeasured),
     );

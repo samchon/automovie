@@ -9,39 +9,34 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
+import type { IBagMade } from "./IBagMade";
 import type { IBagShell } from "./IBagShell";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Quantity = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Closed = Exclude<AutoMovieArchetypeBag.Kind, "tote">;
-
-/** Whether a bag opens at its front, like a book, or at its top. */
-const LIDS: Readonly<Record<Closed, "front" | "top">> = {
-  backpack: "front",
-  suitcase: "front",
-  briefcase: "front",
-  toolbox: "top",
-  handbag: "top",
-  duffel: "top",
-};
 
 const dim = quantity<Dimension>;
 
 /**
- * A closed bag's hollow body and the lid it opens by.
+ * A closed bag's hollow body and the lid it opens by; an open bag has none.
  *
  * A front lid is a tray hinged along the right (`-X`) edge of the seam. A top
- * lid lies between the walls, hinged along the back, and carries the handle that
- * stands on it.
+ * lid lies between the walls, hinged along the back, and carries the handle and
+ * the strap that stand on it. Only a zip holds it shut while the bag hangs from that handle.
  */
 export function declareBagShell(
-  kind: Closed,
-  build: AutoMovieArchetypeBag.IBuild,
-): IBagShell {
-  const color: string = build.coverColor;
-  return LIDS[kind] === "front"
-    ? declareFrontOpening(kind, build, color)
-    : declareTopOpening(build, color);
+  form: AutoMovieArchetypeBag.IForm,
+  build: IBagMade,
+): IBagShell | undefined {
+  const color: string = build.colors.cover;
+  switch (form.opening) {
+    case "open":
+      return undefined;
+    case "front":
+      return declareFrontOpening(form.telescope, build, color);
+    case "top":
+      return declareTopOpening(form.shoulderStrap, build, color);
+  }
 }
 
 /** Four walls in one ring, `reach` long from its own origin along `+Y`. */
@@ -75,8 +70,8 @@ function wallRing(
 }
 
 function declareFrontOpening(
-  kind: Closed,
-  build: AutoMovieArchetypeBag.IBuild,
+  telescope: boolean,
+  build: IBagMade,
   color: string,
 ): IBagShell {
   const { wall, seam, pull } = build;
@@ -88,9 +83,9 @@ function declareFrontOpening(
   const at: Quantity = scaled(seam - 0.5, dim("depth"));
   const tub: Quantity = scaled(seam, dim("depth"));
   const tray: Quantity = scaled(1 - seam, dim("depth"));
-  // The load of a suitcase stands before the posts of its pull bar.
+  // The load stands before the posts of a pull bar.
   const behind: number =
-    kind === "suitcase" ? pull.inset + 1.5 * pull.post : wall;
+    telescope ? pull.inset + 1.5 * pull.post : wall;
   const depth: Quantity = difference(tub, behind);
   return {
     fast: -1,
@@ -108,8 +103,6 @@ function declareFrontOpening(
     ],
     joints: [
       {
-        // @todo No joint can hold another. Once one can, a shut zip or latch
-        // keeps the lid at rest; until then an author draws it first.
         id: "lid",
         kind: "hinge",
         at: {
@@ -125,7 +118,6 @@ function declareFrontOpening(
     sites: [
       {
         id: "lidEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "lid-panel",
@@ -133,13 +125,11 @@ function declareFrontOpening(
           offset: { x: wall, z: difference(wall / 2, scaled(0.5, tray)) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: tray,
         length: dim("height"),
       },
       {
         id: "inside",
-        kind: "cavity",
         at: {
           part: "back",
           align: { y: "min", z: "min" },
@@ -164,7 +154,8 @@ function declareFrontOpening(
 }
 
 function declareTopOpening(
-  build: AutoMovieArchetypeBag.IBuild,
+  strapped: boolean,
+  build: IBagMade,
   color: string,
 ): IBagShell {
   const { wall, seam } = build;
@@ -212,8 +203,6 @@ function declareTopOpening(
     ],
     joints: [
       {
-        // @todo No joint can hold another. Once one can, a shut zip or latch
-        // keeps the lid at rest while the bag hangs from the handle on it.
         id: "lid",
         kind: "hinge",
         at: {
@@ -221,7 +210,7 @@ function declareTopOpening(
           offset: { y: dim("height"), z: hinge },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        carries: ["lid", "handle", "handle-riser-left", "handle-riser-right"],
+        carries: ["lid", "handle", ...(strapped ? ["strap"] : [])],
         rides: null,
         travel: build.opening,
       },
@@ -229,7 +218,6 @@ function declareTopOpening(
     sites: [
       {
         id: "inside",
-        kind: "cavity",
         at: { part: "bottom", align: { y: "max" } },
         width,
         depth,

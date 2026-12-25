@@ -4,12 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STARTING_BLOCK_REFERENCE";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
 import { createStartingBlockArchetype } from "../../../internal/track-apparatus/createStartingBlockArchetype";
 
-/** Constructs the starting block archetype from its recipe. */
+/** The starting blocks a sprinter pushes off from. */
 export namespace AutoMovieArchetypeStartingBlock {
   /**
    * A sprinter's starting block: a rail along the lane with a front and a rear
@@ -18,10 +19,11 @@ export namespace AutoMovieArchetypeStartingBlock {
    * The rail runs back along `-Z` from its front end at the origin, the runner
    * facing `+Z`. The front plate stands `setback` behind the front end and the
    * rear plate `spacing` behind that, each tilted back by `angle` from upright
-   * and set to its own side of the rail. `front` and `rear` are the
+   * and set to its own side of the rail. The front plate stands on the side of
+   * `frontFoot`, `+X` being the runner's left. `front` and `rear` are the
    * plates the soles press, each `+Y` out of its plate toward the sole and `+X`
-   * across the foot; which foot goes forward is the runner's. Each plate slides
-   * along the rail with its clamp, and pins under the rail go into the track.
+   * across the foot. Each plate slides along the rail with its clamp, and pins
+   * under the rail go into the track.
    *
    * @param params The block's model and any setting the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -46,7 +48,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * - `specimen`: another block, whose `rail`, `railLength`, `plateWidth`,
    *   `plateHeight` and `mass` are then required.
    */
-  export type Model = "PBS-01" | "PBS15-02-W" | "specimen";
+  export type Model = keyof typeof STARTING_BLOCK_MODELS | "specimen";
 
   /**
    * Each block's figures, metres and kilograms: the steel
@@ -87,7 +89,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * - `angle`: the plates tilted back from upright, degrees.
    * - `rearAngle`: the rear plate's own tilt; the front one's when absent.
    * - `rail`, `railLength`: the bar's width and length.
-   * - `railHeight`: the bar's height; half its width when absent, an authored
+   * - `railHeight`: the bar's height; half its width when absent, an estimated
    *   proportion.
    * - `plateWidth`, `plateHeight`: each plate across the foot and along its face.
    * - `plateThickness`: a plate; `coverThickness`: the rubber on its face.
@@ -126,15 +128,26 @@ export namespace AutoMovieArchetypeStartingBlock {
    * band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "rail" | "fitting" | "plate" | "cover",
+      string
+    >>>;
     setback: number;
     spacing: number;
     angle: number;
     plateThickness: number;
-    /** The block; one of Polanik's drawn from the seed when absent. */
-    model?: Model;
     /**
-     * How many pins the rail stands on; 5 when absent, an authored count.
+     * The block. When absent, a seed draws one of Polanik's, or it is the author's own
+     * where they state every size that a `specimen` needs.
+     */
+    model?: Model;
+    /** The foot that the front plate is set for; the right one when absent. */
+    frontFoot?: "left" | "right";
+    /**
+     * How many pins the rail stands on; 5 when absent, an estimated count.
      *
      * @type uint32
      * @minimum 1
@@ -144,4 +157,15 @@ export namespace AutoMovieArchetypeStartingBlock {
     /** The model's id, unique in a scene; `startingBlock` when absent. */
     id?: string;
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Exclude<Model, "specimen">>({
+      "PBS-01": true,
+      "PBS15-02-W": true,
+    }),
+  } as const;
 }

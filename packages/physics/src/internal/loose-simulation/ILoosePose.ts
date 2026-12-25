@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /** All coordinates of a body with loose joints, moved here or not, as its rig numbers them. */
 export interface ILoosePose {
@@ -13,6 +16,12 @@ export interface ILoosePose {
 
   /** Value of each one that stands, in its own unit. */
   readonly still: Float64Array;
+
+  /**
+   * Numbers of the couplings that push as bounds do: a sum with a range, and all that bind for a while or one way.
+   * The others are relations.
+   */
+  readonly slack: readonly number[];
 
   /** Those that something leads and that a loose one depends on. */
   readonly led: readonly ILoosePose.ILed[];

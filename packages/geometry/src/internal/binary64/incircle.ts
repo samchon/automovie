@@ -13,6 +13,63 @@ const ICC_ERR_BOUND_B: number = (4 + 48 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const ICC_ERR_BOUND_C: number =
   (44 + 576 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
 
+/**
+ * Exact adaptive-precision 2D incircle predicate (Shewchuk 1997).
+ *
+ * When `(a, b, c)` is counterclockwise (`orient2d(a, b, c) > 0`), returns a
+ * positive value if `d` lies strictly inside the circumcircle of `(a, b, c)`,
+ * negative if outside, and `0` if cocircular. The Stage-A fast filter uses
+ * stack-local scalars only with zero heap allocations and zero module-level
+ * mutable scratch arrays.
+ *
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * adaptive test, `src/incircle.js:1-340` at 4b3c7422fd (Unlicense / Public Domain)
+ */
+export function incircle(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+): number {
+  const adx: number = ax - dx;
+  const bdx: number = bx - dx;
+  const cdx: number = cx - dx;
+  const ady: number = ay - dy;
+  const bdy: number = by - dy;
+  const cdy: number = cy - dy;
+
+  const bdxcdy: number = bdx * cdy;
+  const cdxbdy: number = cdx * bdy;
+  const alift: number = adx * adx + ady * ady;
+
+  const cdxady: number = cdx * ady;
+  const adxcdy: number = adx * cdy;
+  const blift: number = bdx * bdx + bdy * bdy;
+
+  const adxbdy: number = adx * bdy;
+  const bdxady: number = bdx * ady;
+  const clift: number = cdx * cdx + cdy * cdy;
+
+  const det: number =
+    alift * (bdxcdy - cdxbdy) +
+    blift * (cdxady - adxcdy) +
+    clift * (adxbdy - bdxady);
+
+  const permanent: number =
+    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * alift +
+    (Math.abs(cdxady) + Math.abs(adxcdy)) * blift +
+    (Math.abs(adxbdy) + Math.abs(bdxady)) * clift;
+
+  const errbound: number = ICC_ERR_BOUND_A * permanent;
+  if (det > errbound || -det > errbound) return det;
+
+  return incircleAdapt(ax, ay, bx, by, cx, cy, dx, dy, permanent);
+}
+
 function incircleAdapt(
   ax: number,
   ay: number,
@@ -116,7 +173,8 @@ function incircleAdapt(
   )
     return det;
 
-  errbound = ICC_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
+  errbound =
+    ICC_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
   det +=
     (adx * adx + ady * ady) *
       (bdx * cdytail + cdy * bdxtail - (bdy * cdxtail + cdx * bdytail)) +
@@ -527,61 +585,4 @@ function incircleAdapt(
   }
 
   return fin[finLen - 1]!;
-}
-
-/**
- * Exact adaptive-precision 2D incircle predicate (Shewchuk 1997).
- *
- * When `(a, b, c)` is counterclockwise (`orient2d(a, b, c) > 0`), returns a
- * positive value if `d` lies strictly inside the circumcircle of `(a, b, c)`,
- * negative if outside, and `0` if cocircular. The Stage-A fast filter uses
- * stack-local scalars only with zero heap allocations and zero module-level
- * mutable scratch arrays.
- *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/incircle.js:1-340`.
- */
-export function incircle(
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  cx: number,
-  cy: number,
-  dx: number,
-  dy: number,
-): number {
-  const adx: number = ax - dx;
-  const bdx: number = bx - dx;
-  const cdx: number = cx - dx;
-  const ady: number = ay - dy;
-  const bdy: number = by - dy;
-  const cdy: number = cy - dy;
-
-  const bdxcdy: number = bdx * cdy;
-  const cdxbdy: number = cdx * bdy;
-  const alift: number = adx * adx + ady * ady;
-
-  const cdxady: number = cdx * ady;
-  const adxcdy: number = adx * cdy;
-  const blift: number = bdx * bdx + bdy * bdy;
-
-  const adxbdy: number = adx * bdy;
-  const bdxady: number = bdx * ady;
-  const clift: number = cdx * cdx + cdy * cdy;
-
-  const det: number =
-    alift * (bdxcdy - cdxbdy) +
-    blift * (cdxady - adxcdy) +
-    clift * (adxbdy - bdxady);
-
-  const permanent: number =
-    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * alift +
-    (Math.abs(cdxady) + Math.abs(adxcdy)) * blift +
-    (Math.abs(adxbdy) + Math.abs(bdxady)) * clift;
-
-  const errbound: number = ICC_ERR_BOUND_A * permanent;
-  if (det > errbound || -det > errbound) return det;
-
-  return incircleAdapt(ax, ay, bx, by, cx, cy, dx, dy, permanent);
 }

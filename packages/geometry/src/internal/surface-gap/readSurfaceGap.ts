@@ -35,14 +35,27 @@ export function readSurfaceGap(
 ): boolean {
   place(placeA, 0);
   place(placeB, 7);
-  if (a.cores !== null && b.cores !== null && a.cores.length === 1 && b.cores.length === 1) {
-    if (!separateCores(a.cores[0]!, work.placed, 0, b.cores[0]!, work.placed, 7, within, work.separation, out)) return false;
+  if (
+    a.cores !== null &&
+    b.cores !== null &&
+    a.cores.length === 1 &&
+    b.cores.length === 1
+  ) {
+    if (
+      !separateCores(a.cores[0]!, work.placed, 0, b.cores[0]!, work.placed, 7, within, work.separation, out)
+    )
+      return false;
     out.least = true;
     out.spread = 0;
     return true;
   }
   // A cut has to be known however deep the caller asks.
-  const distance: number = findNearestSurfaces(a, b, within > 0 ? within : Number.EPSILON * (a.reach + b.reach), work);
+  const distance: number = findNearestSurfaces(
+    a,
+    b,
+    within > 0 ? within : Number.EPSILON * (a.reach + b.reach),
+    work,
+  );
   if (distance <= 0 || holdsSurface(a, b, work)) partSurfaces(a, b, work, out);
   else {
     if (!(distance < within)) return false;
@@ -53,7 +66,10 @@ export function readSurfaceGap(
   out.spread = a.spread + b.spread;
   return out.distance < within;
 
-  function place({ position, rotation }: IAutoMovieRigidTransform, at: number): void {
+  function place(
+    { position, rotation }: IAutoMovieRigidTransform,
+    at: number,
+  ): void {
     const { placed } = work;
     placed[at] = position.x;
     placed[at + 1] = position.y;

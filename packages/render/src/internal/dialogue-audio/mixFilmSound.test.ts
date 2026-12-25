@@ -1,9 +1,7 @@
-import { AutoMovieFilmSound } from "@automovie/film";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieCompiledShotSource,
   IAutoMovieConstraintError,
   IAutoMovieFilmSound,
   IAutoMovieMixFilmSound,
@@ -12,7 +10,6 @@ import type {
 
 import { lowerFilmEventSound } from "../production-scheduling/lowerFilmEventSound";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
-import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { mixFilmSound } from "./mixFilmSound";
 
@@ -67,7 +64,7 @@ describe("mixFilmSound", (): void => {
     densityGain: 1,
     pan: 1 / Math.hypot(1, 2),
     attenuation: 1 / (1 + 0.08 * 5),
-    contact: { participants: [{ subject: "door", material: "wood", sizeMeters: 0.9 }], impactSpeed: 2 },
+    contact: { participants: [{ subject: "door", material: "wood", edges: [0.9, 0.045, 0.045] }], impactSpeed: 2 },
     seed: 7,
   };
 
@@ -188,11 +185,11 @@ describe("mixFilmSound", (): void => {
     assert.deepEqual(reads.filter((path: string): boolean => path === "cue.wav"), ["cue.wav"]);
   });
 
-  test("places a retained contact only on the incoming side at 30000/1001 fps", (): void => {
+  test("places a retained event only on the incoming side at 30000/1001 fps", (): void => {
     const cut: number = 7 / (30_000 / 1001);
     const source = {
-      shot: "knock", wooden: true,
-      events: [{ id: "tap", kind: "contact", seconds: cut }],
+      shot: "knock",
+      events: [{ id: "tap", seconds: cut }],
     } as const;
     const prepared = lowerFilmEventSound(createTestProduction([
       { ...source, duration: cut },
@@ -203,62 +200,14 @@ describe("mixFilmSound", (): void => {
       [["1:knock:tap", 7]]);
   });
 
-  test("places a footfall on the incoming side of a cut at 30000/1001 fps", async (): Promise<void> => {
-    const fps: number = 30_000 / 1001;
-    const cut: number = 7 / fps;
-    const durationSeconds: number = 30 / fps;
-    const step: string = "footfall:walker:leftFoot:0.233567";
-    const base: IAutoMovieCompiledShotSource = createCompiledShotSourceFixture();
-    const shot: string = base.shot.id;
-    const compiled: IAutoMovieCompiledShotSource = {
-      ...base,
-      scene: {
-        ...base.scene,
-        cameras: [{
-          id: base.shot.camera,
-          transform: {
-            translation: { x: 0, y: 1, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          fovY: 50,
-          near: 0.1,
-          far: 100,
-          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-        }],
-      },
-      shot: {
-        ...base.shot,
-        duration: durationSeconds,
-        footfalls: [{
-          id: step,
-          node: "walker",
-          foot: "leftFoot",
-          time: cut,
-          point: { x: 0, y: 0, z: -1 },
-          velocity: { x: 0, y: -1, z: 0 },
-        }],
-      },
-    };
-    const eventPreparation: IAutoMovieMixFilmSound.IEventPreparation =
-      AutoMovieFilmSound.prepareFilmSoundEvents({
-        film: "walk", fps, totalFrames: 30,
-        shots: new Map([[shot, { compiled, contract: { events: [] } }]]),
-        entries: [
-          { entry: 0, shot, start: 0, played: cut, offset: 0 },
-          { entry: 1, shot, start: cut, played: durationSeconds - cut, offset: cut },
-        ],
-      });
+  test("starts an event on the sample of its frame at 30000/1001 fps", async (): Promise<void> => {
     const mixed: IAutoMovieMixFilmSound.IResult = requireVideoValue(await mixFilmSound({
       sound: { lines: [], cues: [], speakers: [] },
       frameRate: { numerator: 30_000, denominator: 1001 },
       totalFrames: 30,
       read: async (): Promise<Uint8Array> => { throw new Error("Unexpected asset read"); },
-      eventPreparation,
+      events: { events: [{ ...knock, frame: 7, timeSeconds: 7 / (30_000 / 1001) }] },
     }));
-    assert.equal(mixed.plan.events.length, 1);
-    assert.equal(mixed.plan.events[0]!.id, `1:${shot}:${step}`);
-    assert.equal(mixed.plan.events[0]!.frame, 7);
     // Seven frames span 11,211.2 stereo samples. The onset impulse is the
     // first nonzero sample, rounded to the nearest tick on the 48 kHz grid.
     const pcm: Uint8Array = mixed.wav.subarray(44);

@@ -4,15 +4,6 @@ import type { IPlanSunShadowProps } from "./IPlanSunShadowProps";
 import type { ISunShadowPart } from "./ISunShadowPart";
 import { SUN_SHADOW_PARTS } from "./SUN_SHADOW_PARTS";
 
-/** Ratio of farthest to nearest depth that one part covers before one is added. */
-const PART_RATIO: number = 4;
-
-/** Weight of the logarithmic split against the even one. */
-const LOGARITHMIC: number = 0.9;
-
-/** Share of a part over which the next one takes over. */
-const FADE: number = 0.1;
-
 /**
  * Fit the shadow maps of a sun to what a camera sees.
  *
@@ -38,7 +29,9 @@ export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
   let near: number = cameraNear;
   let far: number = cameraFar;
   // Distances from the eye bound the depths and stay while the camera turns.
-  const seen: THREE.Sphere[] = (receivers ?? []).filter(({ center, radius }: THREE.Sphere): boolean =>
+  const seen: THREE.Sphere[] = (receivers ?? []).filter((
+    { center, radius }: THREE.Sphere,
+  ): boolean =>
     viewDepth(center) + radius > cameraNear && viewDepth(center) - radius < cameraFar);
   if (receivers !== null && seen.length > 0) {
     let least: number = Infinity;
@@ -80,16 +73,21 @@ export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
     // The air before the nearest receiver belongs to the first part.
     const start: number = index === 0 ? cameraNear : parts[index - 1]!.fade;
     const end: number = last ? far : split(index + 1);
-    const corners: THREE.Vector3[] = [start, end].flatMap((depth: number): THREE.Vector3[] =>
-      nearCorners.map((corner: THREE.Vector3, side: number): THREE.Vector3 =>
-        corner.clone().lerp(farCorners[side]!, (depth - cameraNear) / (cameraFar - cameraNear)),
-      ),
+    const corners: THREE.Vector3[] = [start, end].flatMap(
+      (depth: number): THREE.Vector3[] =>
+        nearCorners.map((corner: THREE.Vector3, side: number): THREE.Vector3 =>
+          corner.clone().lerp(
+            farCorners[side]!,
+            (depth - cameraNear) / (cameraFar - cameraNear),
+          ),
+        ),
     );
     let centre: THREE.Vector3 = corners
       .reduce((sum: THREE.Vector3, corner: THREE.Vector3): THREE.Vector3 => sum.add(corner), new THREE.Vector3())
       .divideScalar(corners.length);
     let half: number = corners.reduce(
-      (most: number, corner: THREE.Vector3): number => Math.max(most, corner.distanceTo(centre)),
+      (most: number, corner: THREE.Vector3): number =>
+        Math.max(most, corner.distanceTo(centre)),
       0,
     );
     if (known && 0.5 * Math.max(extent.x, extent.y) < half) {
@@ -115,7 +113,10 @@ export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
             Math.abs(center.x - centre.x) <= half + radius &&
             Math.abs(center.y - centre.y) <= half + radius)
           .map(({ center, radius }: THREE.Sphere): number => center.z + radius);
-    const top: number = over.reduce((most: number, value: number): number => Math.max(most, value), floor);
+    const top: number = over.reduce(
+      (most: number, value: number): number => Math.max(most, value),
+      floor,
+    );
     centre.z = top + texel;
     parts.push({
       begin: index === 0 ? -1e10 : start,
@@ -129,3 +130,12 @@ export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
   }
   return parts;
 }
+
+/** Ratio of farthest to nearest depth that one part covers before one is added. */
+const PART_RATIO: number = 4;
+
+/** Weight of the logarithmic split against the even one. */
+const LOGARITHMIC: number = 0.9;
+
+/** Share of a part over which the next one takes over. */
+const FADE: number = 0.1;

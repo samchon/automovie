@@ -9,18 +9,11 @@ import { AutoMovieArchetypeVendingMachine } from "./interior/AutoMovieArchetypeV
 import { AutoMovieArchetypePayStation } from "./structure/AutoMovieArchetypePayStation";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
-const LOCATION = {
-  file: "src/models/architecture/AutoMovieArchetypeMachine.test.ts",
-  line: 11,
-  column: 1,
-} as const;
-
 describe("machine family forms", (): void => {
   test("a pay station selects its machine kind and satisfies the shared model laws", (): void => {
     const direct = compiler.model.compile(
       AutoMovieArchetypeMachine.create(
         {
-          location: LOCATION,
           ...MACHINE_INPUTS.payStation,
           id: "machine",
         },
@@ -30,7 +23,6 @@ describe("machine family forms", (): void => {
     const wrapped = compiler.model.compile(
       AutoMovieArchetypePayStation.create(
         {
-          location: LOCATION,
           mass: MACHINE_INPUTS.payStation.mass,
           id: "machine",
         },
@@ -46,7 +38,7 @@ describe("machine family forms", (): void => {
     );
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
     const faulty = compiler.model.compile(
-      AutoMovieArchetypePayStation.create({ location: LOCATION, mass: -1 }, 7),
+      AutoMovieArchetypePayStation.create({ mass: -1 }, 7),
     );
     requireDrawnFaults(faulty);
     const front = wrapped.value.model.affordances.find(
@@ -60,7 +52,6 @@ describe("machine family forms", (): void => {
     const direct = compiler.model.compile(
       AutoMovieArchetypeMachine.create(
         {
-          location: LOCATION,
           ...MACHINE_INPUTS.vendingMachine,
           id: "vendor",
         },
@@ -70,7 +61,6 @@ describe("machine family forms", (): void => {
     const wrapped = compiler.model.compile(
       AutoMovieArchetypeVendingMachine.create(
         {
-          location: LOCATION,
           mass: MACHINE_INPUTS.vendingMachine.mass,
           id: "vendor",
         },
@@ -87,7 +77,7 @@ describe("machine family forms", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, wrapped.value), []);
     const faulty = compiler.model.compile(
       AutoMovieArchetypeVendingMachine.create(
-        { location: LOCATION, mass: -1 },
+        { mass: -1 },
         7,
       ),
     );

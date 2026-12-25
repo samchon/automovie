@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -22,20 +23,20 @@ export function authoredKindDraw<D extends string, K extends string>(
   seed: number | undefined,
   constraints?: readonly IAutoMovieModelConstraint<D>[],
   bands?: Readonly<
-    Record<K, Readonly<Partial<Record<D, IAutoMovieModelBand>>>>
+    Record<K, Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   >,
   laws?: IAutoMovieModelDraw<D>["laws"],
 ): IAutoMovieModelDraw<D> {
   const options = {} as Record<
     K,
     {
-      bands?: Readonly<Partial<Record<D, IAutoMovieModelBand>>>;
+      bands?: Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>;
       limits: Partial<Record<D, IAutoMovieModelLimit<D>>>;
     }
   >;
   for (const name of Object.keys(kinds) as K[]) {
     const measured:
-      | Readonly<Partial<Record<D, IAutoMovieModelBand>>>
+      | Readonly<Partial<Record<D, IAutoMovieModelBand | IAutoMovieModelValue>>>
       | undefined = bands?.[name];
     const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
     for (const key of kinds[name])

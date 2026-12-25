@@ -51,7 +51,10 @@ export function createScaffold(
         path.join(packageRoot, source),
         "utf8",
       );
-      add(target, target.endsWith(".md") ? removeMarkdownReferences(text) : text);
+      add(
+        target,
+        target.endsWith(".md") ? removeMarkdownReferences(text) : text,
+      );
     }
   for (const { source, target } of layers[
     props.kind === "workspace" ? "workspace" : "production"

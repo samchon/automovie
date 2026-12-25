@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDressing,
@@ -26,9 +25,7 @@ export function fitHumanUnderwear(
   const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, underwear, undefined, "close");
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    return takeHumanProduct("the fitted sports set", compiler.model.product(
-      { ...dressing, coverage: AutoMovieArchetypeUnderwear.COVERAGE }, { type: "fit" },
-    ));
+    return takeHumanProduct("the fitted sports set", compiler.model.product(dressing, { type: "fit" }));
   } finally {
     compiler.close();
   }

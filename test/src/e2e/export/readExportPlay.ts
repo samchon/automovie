@@ -11,7 +11,11 @@ import { readExportSkin } from "./readExportSkin";
  * All replays stay in the recipient. A second pass turns each bone of the skin
  * by hand and drops its channel, to show what a wrong bone does to the picture.
  */
-export async function readExportPlay(uri: string, probes: number[], play: IPlayKeys): Promise<IReceivedPlay> {
+export async function readExportPlay(
+  uri: string,
+  probes: number[],
+  play: IPlayKeys,
+): Promise<IReceivedPlay> {
   const { pointers }: IPlayKeys = play;
   const nodes: number[][][] = [];
   let frames: THREE.Object3D[] = [];
@@ -31,17 +35,25 @@ export async function readExportPlay(uri: string, probes: number[], play: IPlayK
   ];
   for (const order of [forward, shuffled]) {
     const again: number[] = await readExportSkin(uri, order, play);
-    if (again.length !== order.length * width) throw new Error("Inconsistent size of the skin.");
+    if (again.length !== order.length * width)
+      throw new Error("Inconsistent size of the skin.");
     for (const [i, t] of order.entries()) {
       const offset: number = probes.indexOf(t) * width;
       for (let j: number = 0; j < width; ++j)
-        if (again[i * width + j] !== vertices[offset + j]) throw new Error("History-dependent skin at " + t);
+        if (again[i * width +
+          j] !== vertices[offset +
+          j])
+          throw new Error("History-dependent skin at " + t);
     }
   }
   let turned: (number | null)[] = [];
   let dropped: number[] = [];
   let opening: THREE.Quaternion[] = [];
-  await readExportSkin(uri, [probes[0]!], play, (skin: THREE.SkinnedMesh, _gltf: GLTF, rest: boolean): void => {
+  await readExportSkin(uri, [probes[0]!], play, (
+    skin: THREE.SkinnedMesh,
+    _gltf: GLTF,
+    rest: boolean,
+  ): void => {
     const { bones } = skin.skeleton;
     if (rest) {
       opening = bones.map(({ quaternion }: THREE.Bone): THREE.Quaternion => quaternion.clone());
@@ -54,7 +66,11 @@ export async function readExportPlay(uri: string, probes: number[], play: IPlayK
       bone.quaternion.copy(opening[index]!);
       const after: THREE.Vector3[] = surface(skin);
       bone.quaternion.copy(kept);
-      return after.reduce((most: number, point: THREE.Vector3, i: number): number =>
+      return after.reduce((
+        most: number,
+        point: THREE.Vector3,
+        i: number,
+      ): number =>
         Math.max(most, point.distanceTo(before[i]!)), 0);
     });
     surface(skin);
@@ -67,7 +83,8 @@ function findFrames(gltf: GLTF, pointers: readonly string[]): THREE.Object3D[] {
   const objects: Map<string, THREE.Object3D> = new Map();
   gltf.scene.traverse((object: THREE.Object3D): void => {
     const node: number | undefined = gltf.parser.associations.get(object)?.nodes;
-    if (node !== undefined && !objects.has("/nodes/" + node)) objects.set("/nodes/" + node, object);
+    if (node !== undefined && !objects.has("/nodes/" + node))
+      objects.set("/nodes/" + node, object);
   });
   return pointers.map((pointer: string): THREE.Object3D => {
     const object: THREE.Object3D | undefined = objects.get(pointer);
@@ -87,6 +104,7 @@ function turnBone(skin: THREE.SkinnedMesh, index: number): (number | null)[] {
     axis: THREE.Vector3,
   ): number | null => {
     let vertex: number = -1;
+    // Nearer to the axis no turn moves a vertex by one millimetre.
     let lever: number = 0.0005;
     for (const i of carried) {
       point.copy(before[i]!).applyMatrix4(toBone);
@@ -111,13 +129,18 @@ function carriedVertices(skin: THREE.SkinnedMesh, bone: THREE.Bone): number[] {
     const index: number = skin.skeleton.bones.indexOf(object as THREE.Bone);
     if (index >= 0) branch.add(index);
   });
-  const joints: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = skin.geometry.getAttribute("skinIndex");
-  const weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = skin.geometry.getAttribute("skinWeight");
+  const joints: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = skin.geometry.getAttribute(
+    "skinIndex",
+  );
+  const weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = skin.geometry.getAttribute(
+    "skinWeight",
+  );
   const vertices: number[] = [];
   for (let i: number = 0; i < joints.count; ++i) {
     let foreign: number = 0;
     for (let slot: number = 0; slot < 4; ++slot)
-      if (!branch.has(joints.getComponent(i, slot))) foreign += weights.getComponent(i, slot);
+      if (!branch.has(joints.getComponent(i, slot)))
+        foreign += weights.getComponent(i, slot);
     if (foreign === 0) vertices.push(i);
   }
   return vertices;
@@ -128,6 +151,11 @@ function surface(skin: THREE.SkinnedMesh): THREE.Vector3[] {
   let root: THREE.Object3D = skin;
   while (root.parent) root = root.parent;
   root.updateMatrixWorld(true);
-  return Array.from({ length: skin.geometry.getAttribute("position").count }, (_: unknown, i: number): THREE.Vector3 =>
-    skin.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(skin.matrixWorld));
+  return Array.from(
+    { length: skin.geometry.getAttribute("position").count },
+    (_: unknown, i: number): THREE.Vector3 =>
+      skin.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(
+        skin.matrixWorld,
+      ),
+  );
 }

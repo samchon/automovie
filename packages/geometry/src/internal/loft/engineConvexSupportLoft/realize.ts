@@ -1,11 +1,16 @@
 import type {
+  IAutoMovieConvexSupportLoft,
+  IAutoMovieConvexSupportLoftPlane,
   IAutoMovieConvexSupportLoftSpan,
   IAutoMovieGeometryError,
   IAutoMovieRealizeConvexSupportLoft,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import { emitSupportLoft64 } from "../emitSupportLoft64";
 import { placeSectionSpans } from "../placeSectionSpans";
 import { planSupportLoft64 } from "../planSupportLoft64";
@@ -14,7 +19,9 @@ import { isValidControls } from "./isValidControls";
 /**
  * Generate an open lateral mesh from cubic support coefficients.
  *
- * Validate the fields before planning, then emit the admitted intervals.
+ * Validate the fields before planning, then emit the admitted intervals. The
+ * offsets of a plane belong to its normal, so a normal of another length than one
+ * keeps its plane, and both are taken over that length.
  */
 export function realize(
   input: IAutoMovieRealizeConvexSupportLoft.IInput,
@@ -44,19 +51,22 @@ export function realize(
     return invalid("$input.loft.planes", input.loft.planes.length);
   const names: Set<string> = new Set();
   const angles: number[] = [];
+  const lengths: number[] = [];
   for (const [index, plane] of input.loft.planes.entries()) {
+    const length: number = hypotBinary64(plane.normal[0], plane.normal[1]);
     if (
       !plane.id.trim() ||
       names.has(plane.id) ||
-      Math.abs(Math.hypot(...plane.normal) - 1) > 64 * Number.EPSILON
+      !(length > 0 && length < Infinity)
     )
       return refuseGeometry(
         "surface",
-        "invalid-support-plane: unique identities and unit section normals required",
+        "invalid-support-plane: unique identities and normals with a direction required",
         { path: `$input.loft.planes[${index}]`, value: plane },
       );
     names.add(plane.id);
-    angles.push(Math.atan2(plane.normal[1], plane.normal[0]));
+    angles.push(atan2Binary64(plane.normal[1], plane.normal[0]));
+    lengths.push(Math.abs(length - 1) <= weldDistance(1) ? 1 : length);
   }
   angles.sort((a: number, b: number): number => a - b);
   for (let i: number = 0; i < angles.length; i++)
@@ -98,13 +108,32 @@ export function realize(
         );
     }
   }
+  const loft: IAutoMovieConvexSupportLoft = {
+    planes: input.loft.planes.map(
+      ({ id, normal }, plane): IAutoMovieConvexSupportLoftPlane => ({
+        id,
+        normal: [normal[0] / lengths[plane]!, normal[1] / lengths[plane]!],
+      }),
+    ),
+    spans: input.loft.spans.map(
+      ({ interval, offsets }): IAutoMovieConvexSupportLoftSpan => ({
+        interval,
+        offsets: offsets.map(([a, b, c, d], plane) => [
+          a! / lengths[plane]!,
+          b! / lengths[plane]!,
+          c! / lengths[plane]!,
+          d! / lengths[plane]!,
+        ]),
+      }),
+    ),
+  };
   const placed: ReturnType<typeof placeSectionSpans> = placeSectionSpans(
     input.loft.spans.map((span) => span.interval),
     input.frames,
   );
   if (!placed.success) return placed;
   const plan: ReturnType<typeof planSupportLoft64> = planSupportLoft64(
-    input.loft,
+    loft,
     input.minimumDirectionSine,
     input.tolerance,
     input.maxEvents,

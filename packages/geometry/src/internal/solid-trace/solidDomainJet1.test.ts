@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
 import { AutoMovieGeometryViewSection } from "../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";

@@ -19,7 +19,10 @@ export function admitBufferViews(
   findings: IAutoMovieGltfInspection.IFinding[],
 ): (Record<string, unknown> | null)[] {
   return values.map(
-    (view: Record<string, unknown>, index: number): Record<string, unknown> | null =>
+    (
+      view: Record<string, unknown>,
+      index: number,
+    ): Record<string, unknown> | null =>
       takePart(
         findings,
         (): Record<string, unknown> | null => {
@@ -62,7 +65,11 @@ function admitStride(
   findings: IAutoMovieGltfInspection.IFinding[],
 ): void {
   positiveInteger(stride, path);
-  if ((stride as number) < 4 || (stride as number) > 252 || (stride as number) % 4 !== 0)
+  if (
+    (stride as number) < 4 ||
+    (stride as number) > 252 ||
+    (stride as number) % 4 !== 0
+  )
     findings.push({
       path,
       reason: `glTF allows multiples of 4 from 4 to 252. The stride ${stride as number} was used as written.`,

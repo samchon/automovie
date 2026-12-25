@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 
-/** Authored layouts for each woodworking tool; no product was measured. */
+/** One layout of each woodworking tool. The sizes are estimates that an author can state over. */
 export const WOODWORKING_TOOLS_REFERENCE: Readonly<{
   sandingBlock: Readonly<
     Record<AutoMovieArchetypeWoodworkingTool.SandingBlockDimension, number>

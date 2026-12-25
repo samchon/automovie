@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
+import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
@@ -50,7 +51,8 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * fit keeps the box and narrows the texture window to crop, centred; `stretch`
  * maps the whole image onto the box. Aspects are taken in metres on the face,
  * from the image's pixel width and height. A text layer draws triangulated
- * glyphs from its explicit font or a quad with a system-font coverage texture.
+ * glyphs from its explicit font, or a quad with the picture of a text that the
+ * browser set.
  * A feed layer shows the texture `feed` returns, the camera's picture with its
  * first row at the bottom, under the emission.
  *
@@ -60,7 +62,7 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * `relief`, every mesh is laid on the triangles of the drawn surface, so it
  * bends as the surface does and keeps no distance from it.
  *
- * Every geometry, material and system-font texture is pushed to `owned` as it
+ * Every geometry, material and text picture is pushed to `owned` as it
  * is made, so the caller releases them even when a later layer throws.
  */
 export function buildSurfaceGraphicKey(
@@ -86,6 +88,7 @@ export function buildSurfaceGraphicKey(
   group.add(face);
   const layered: ISurfaceGraphicMesh[] = [face];
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
   for (const [index, layer] of graphic.layers.entries()) {
     let drawn: ISurfaceGraphicMesh;
@@ -97,10 +100,14 @@ export function buildSurfaceGraphicKey(
             `${props.path}.layers[${index}]`,
           );
       if (!text.success) errors.push(...text.errors);
+      warnings.push(...(text.warnings ?? []));
       if (text.value === null) continue;
       drawn = text.value;
     } else if (layer.kind === "image") {
-      const image: ISurfaceGraphicMesh | null = surfaceGraphicImageMesh(layer, props);
+      const image: ISurfaceGraphicMesh | null = surfaceGraphicImageMesh(
+        layer,
+        props,
+      );
       if (image === null) continue;
       drawn = image;
     } else drawn =
@@ -141,10 +148,14 @@ export function buildSurfaceGraphicKey(
   if (props.relief !== undefined) cuts.push(props.relief);
   for (const cells of cuts)
     for (const child of layered) {
+      const anchors: ISurfaceGraphicAnchor[] = [];
       const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
         child.geometry,
         cells,
+        anchors,
       );
+      if (cells === props.relief)
+        props.sheets?.push({ geometry: clipped, anchors });
       owned.push(clipped);
       child.geometry = clipped;
     }
@@ -172,13 +183,13 @@ export function buildSurfaceGraphicKey(
     // A layer may change its picture with the view; its seal covers the same.
     if (!fed.has(child))
       seal.onBeforeRender = (): void => {
-        seal.material.map = material.map;
-      };
+      seal.material.map = material.map;
+    };
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
     group.add(seal);
   }
   return errors.length === 0
-    ? { success: true, value: group }
-    : { success: false, value: group, errors };
+    ? { success: true, value: group, warnings }
+    : { success: false, value: group, errors, warnings };
 }

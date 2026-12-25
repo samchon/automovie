@@ -7,7 +7,7 @@ import type * as THREE from "three";
 /**
  * Ids that claim a drawable and resolved to no object, in the mask's own
  * ascending order. An entry without nodes only owns others, or is one slot of
- * an instance set, and claims no object of its own. The caller retains the
+ * a population, and claims no object of its own. The caller retains the
  * roots and palette.
  */
 export function unresolvedOf(

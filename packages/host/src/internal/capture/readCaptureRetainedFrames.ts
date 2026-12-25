@@ -22,7 +22,9 @@ export async function readCaptureRetainedFrames(
     IAutoMovieRetainedFrameError
   >[]
 > {
-  const { AutoMovieGeometryCaptureRecord } = await import("@automovie/geometry");
+  const { AutoMovieGeometryCaptureRecord } = await import(
+    "@automovie/geometry"
+  );
   const {
     fromFrame,
     endFrame,

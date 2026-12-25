@@ -1,0 +1,34 @@
+/** What a point of the cloth touches in the pose that was read last. */
+export interface IGarmentTouch {
+  /** Read the surface in a pose. The array stays in use until the next pose. */
+  readonly pose: (positions: ArrayLike<number>) => void;
+
+  /** The face nearest to a point in the neutral pose, which the point belongs to from then on. */
+  readonly own: (x: number, y: number, z: number) => number;
+
+  /**
+   * Walk over the surface from a face to the place where no neighbour lies
+   * nearer, so that skin on the other side of a fold is not taken for the
+   * point's own.
+   *
+   * @param place Receives the place and the unit normal out of the surface there.
+   * @returns The distance in metres, negative below the surface, and `Infinity`
+   *   past a free edge.
+   */
+  readonly near: (
+    from: number,
+    x: number,
+    y: number,
+    z: number,
+    place: Float64Array,
+  ) => number;
+
+  /** Read any part of the surface nearest to a point as `near` does, and `Infinity` beyond `reach` metres. */
+  readonly any: (
+    x: number,
+    y: number,
+    z: number,
+    reach: number,
+    place: Float64Array,
+  ) => number;
+}

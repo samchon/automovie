@@ -1,0 +1,18 @@
+import type {
+  IAutoMovieRingModule,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/*
+ * A section before its points: centre, the two half dimensions and, for a
+ * section the module's axis does not square, its own plane normal.
+ */
+export interface ISection extends Omit<
+  IAutoMovieRingModule.IRing,
+  "points"
+> {
+  /*
+   * The section plane's normal; the module's axis when absent.
+   */
+  normal?: IAutoMovieVector3;
+}

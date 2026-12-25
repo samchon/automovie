@@ -26,14 +26,22 @@ export function measureDrawnNearSurface(
 ): AutoMovieRenderInspectionCamera.INearSurface {
   const { renderer, scene, camera, subjects, distance }: typeof props = props;
   const held: Set<THREE.Object3D> = new Set();
-  for (const root of subjects) root.traverse((object: THREE.Object3D): void => void held.add(object));
+  for (const root of subjects)
+    root.traverse((object: THREE.Object3D): void => void held.add(object));
   const width: number = NEAR_SURFACE_COLUMNS;
-  const height: number = Math.max(1, Math.round((width * props.height) / props.width));
+  const height: number = Math.max(
+    1,
+    Math.round((width * props.height) / props.width),
+  );
   return withCameraOcclusionScratch(
-    ({ whole }: ICameraOcclusionScratch): AutoMovieRenderInspectionCamera.INearSurface =>
+    (
+      { whole }: ICameraOcclusionScratch,
+    ): AutoMovieRenderInspectionCamera.INearSurface =>
       withBodyPictures(
         { renderer, scene, camera, solid: held },
-        ({ bodies, draw }: IBodyPictures): AutoMovieRenderInspectionCamera.INearSurface => {
+        (
+          { bodies, draw }: IBodyPictures,
+        ): AutoMovieRenderInspectionCamera.INearSurface => {
           const read: Float32Array = draw(whole, {
             x: 0, y: 0, width, height, rasterWidth: width, rasterHeight: height,
           });
@@ -46,7 +54,8 @@ export function measureDrawnNearSurface(
             if (mesh === undefined || held.has(mesh)) continue;
             ++near;
             const tally: { samples: number; depth: number; at: number } | undefined = tallies.get(mesh);
-            if (tally === undefined) tallies.set(mesh, { samples: 1, depth, at });
+            if (tally === undefined)
+              tallies.set(mesh, { samples: 1, depth, at });
             else {
               ++tally.samples;
               if (depth < tally.depth) Object.assign(tally, { depth, at });
@@ -59,7 +68,9 @@ export function measureDrawnNearSurface(
             triangles: 0,
             skipped: [],
             nodes: [...tallies]
-              .map(([mesh, { samples, depth, at }]): AutoMovieRenderInspectionCamera.INearSurfaceNode => ({
+              .map((
+                [mesh, { samples, depth, at }],
+              ): AutoMovieRenderInspectionCamera.INearSurfaceNode => ({
                 path: readRenderInspectionPath({ root: scene, object: mesh }),
                 fraction: samples / rays,
                 depth,
@@ -74,10 +85,17 @@ export function measureDrawnNearSurface(
 }
 
 /** The world point at a distance along the camera's axis, at a place of the frame from the bottom left. */
-function place(camera: THREE.Camera, x: number, y: number, depth: number): { x: number; y: number; z: number } {
+function place(
+  camera: THREE.Camera,
+  x: number,
+  y: number,
+  depth: number,
+): { x: number; y: number; z: number } {
   const inverse: THREE.Matrix4 = camera.projectionMatrix.clone().invert();
-  const [from, to]: THREE.Vector3[] = [0.25, 0.75].map((z: number): THREE.Vector3 =>
-    new THREE.Vector3(2 * x - 1, 2 * y - 1, z).applyMatrix4(inverse));
+  const [from, to]: THREE.Vector3[] = [0.25, 0.75].map(
+    (z: number): THREE.Vector3 =>
+      new THREE.Vector3(2 * x - 1, 2 * y - 1, z).applyMatrix4(inverse),
+  );
   const point: THREE.Vector3 = from!
     .lerp(to!, (-depth - from!.z) / (to!.z - from!.z))
     .applyMatrix4(camera.matrixWorld);

@@ -1,0 +1,456 @@
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import type {
+  IAutoMovieGeometry,
+  IAutoMovieImplicitRegion,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieRigPose,
+  IAutoMovieSkinRig,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
+import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { bendTube } from "../test/render/bendTube";
+import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { applyTargetWeights } from "./applyTargetWeights";
+import type { IRebindableApplyPose } from "./IRebindableApplyPose";
+import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
+import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
+
+function createSeparatedContactTubeModel(): {
+  readonly model: IAutoMovieModel;
+  readonly mesh: IAutoMovieMesh;
+  /** Reads of the first coefficient when a region is first needed. */
+  readonly getRegionSnapshots: () => number;
+} {
+  const model: IAutoMovieModel = createMorphRegionTubeModel();
+  const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
+  assert.equal(geometry.type, "mesh");
+  const mesh: IAutoMovieMesh = geometry.mesh;
+
+  // Place two regions on opposite ends of the 17-ring tube (rings 0..2 and
+  // 14..16, 1.5 m apart at rest) so rest and small bends keep their carried
+  // HRBF support boxes strictly separated, while a 165-degree fold drives the
+  // upper cylinder into the lower cylinder's interior while leaving 528
+  // untouched floats across the middle shaft.
+  const vertexRegions: number[] = Array.from(
+    { length: mesh.positions.length / 3 },
+    (_: unknown, i: number): number =>
+      i < 16 * 3 ? 0 : i >= 16 * 14 ? 1 : -1,
+  );
+  let regionSnapshots: number = 0;
+  const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
+    (r: number): IAutoMovieImplicitRegion => {
+      const members: number[] = vertexRegions.flatMap(
+        (v: number, i: number): number[] => (v === r ? [i] : []),
+      );
+      const y0: number = r === 0 ? 0 : 1.75;
+      const y1: number = r === 0 ? 0.25 : 2.0;
+      const field: IAutoMovieImplicitRegion | null =
+        AutoMovieGeometryImplicitSkinning.fitRegion(
+          mesh.positions,
+          mesh.normals!,
+          members,
+          [0, y0, 0, 0, y1, 0],
+          [r === 1, r === 0],
+          32,
+        );
+      assert.ok(field);
+      const rawAlphas: number[] = Array.from(field.alphas);
+      const countedAlphas: number[] | Float64Array = new Proxy(rawAlphas, {
+        get(target: number[] | Float64Array, prop: string | symbol): unknown {
+          if (prop === "0") regionSnapshots += 1;
+          return Reflect.get(target, prop);
+        },
+      });
+      const countedRegion: IAutoMovieImplicitRegion = {
+        centres: field.centres,
+        alphas: countedAlphas,
+        betas: field.betas,
+        bounds: field.bounds,
+        radius: field.radius,
+      };
+      return countedRegion;
+    },
+  );
+  mesh.contact = {
+    regions,
+    vertexRegions,
+    carriers: ["hips", "spine"],
+    pairs: [[0, 1]],
+    clearance: 0.00025,
+  };
+  return {
+    model,
+    mesh,
+    getRegionSnapshots: (): number => regionSnapshots,
+  };
+}
+
+describe("skeletal-pose playback optimizations", (): void => {
+  test("reads the fields of a contact once, at the first pose that is not at rest, and moves nothing while the regions are apart", (): void => {
+    const { model, getRegionSnapshots } = createSeparatedContactTubeModel();
+    const neutral: IAutoMovieRigPose = bendTube();
+    const slightBend: IAutoMovieRigPose = bendTube(15);
+    const deepFold: IAutoMovieRigPose = bendTube(165);
+
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      assert.equal(getRegionSnapshots(), 0);
+
+      // Separated poses (rest and 25 slight non-overlapping bends) run broad-phase only.
+      const observed: [number, number][] = [];
+      const onContact: (ms: number, regions: number, verts: number) => void = (
+        _ms: number,
+        regions: number,
+        verts: number,
+      ): void => {
+        observed.push([regions, verts]);
+      };
+      instance.applyPose(neutral, onContact);
+      assert.equal(getRegionSnapshots(), 0);
+      for (let i: number = 0; i < 25; ++i)
+        instance.applyPose(slightBend, onContact);
+      assert.equal(observed.length, 26);
+      for (const entry of observed) assert.deepEqual(entry, [0, 0]);
+      assert.equal(getRegionSnapshots(), 2);
+
+      // 25 repeated applyShape rest-position drags on a separated pose detach
+      // geometry exactly once (step 0) and carry the fields without reading them anew.
+      const meshGeom: IAutoMovieGeometry = model.parts[0]!.geometry;
+      assert.equal(meshGeom.type, "mesh");
+      const shifted: Float32Array = new Float32Array(
+        meshGeom.mesh.positions.length,
+      );
+      let totalDetachedGeometries: number = 0;
+      for (let step: number = 0; step < 25; ++step) {
+        const dx: number = 0.0005 * (step + 1);
+        for (let i: number = 0; i < shifted.length; ++i)
+          shifted[i] = meshGeom.mesh.positions[i]! + (i % 3 === 0 ? dx : 0);
+        let diag: IAutoMovieRenderShapeDiagnostics | undefined;
+        instance.applyShape({
+          positions: new Map<string, Float32Array>([
+            [model.parts[0]!.id, shifted],
+          ]),
+          onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+            diag = d;
+          },
+        });
+        assert.ok(diag !== undefined);
+        totalDetachedGeometries += diag.geometriesDetached;
+        if (step > 0) assert.equal(diag.geometriesDetached, 0);
+        instance.applyPose(slightBend, onContact);
+        assert.deepEqual(observed.at(-1), [0, 0]);
+      }
+      assert.ok(totalDetachedGeometries >= 1);
+      assert.equal(getRegionSnapshots(), 2);
+
+      // Cell sampling reads the private coefficients, in an overlap too.
+      instance.applyPose(deepFold, onContact);
+      assert.ok(observed.at(-1)![1] > 0);
+      assert.equal(getRegionSnapshots(), 2);
+
+      // Repeated overlapping and separated frames never read the fields anew.
+      for (let i: number = 0; i < 5; ++i) {
+        instance.applyPose(deepFold, onContact);
+        instance.applyPose(slightBend, onContact);
+        assert.deepEqual(observed.at(-1), [0, 0]);
+      }
+      assert.equal(getRegionSnapshots(), 2);
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  });
+
+  test("prepareRebindableApplyPose invalidates cached skinned meshes without per-frame scene traversal", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      const posed: PosedSkinnedMesh[] = [];
+      instance.model.object.traverse((obj: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
+      });
+      assert.ok(posed.length > 0);
+      const foreignGeom: THREE.BufferGeometry = new THREE.BufferGeometry();
+      foreignGeom.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3),
+      );
+      const foreign: THREE.SkinnedMesh = new THREE.SkinnedMesh(
+        foreignGeom,
+        new THREE.MeshBasicMaterial(),
+      );
+      foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+      instance.model.object.add(foreign);
+
+      // Counting getters on sentinel.children and the joints of the rig prove
+      // that apply(pose) of prepareRebindableApplyPose neither traverses the
+      // scene nor prepares the rig again on repeated, reversed and varied calls.
+      let sentinelVisits: number = 0;
+      const sentinel: THREE.Object3D = new THREE.Object3D();
+      const emptyChildren: THREE.Object3D[] = [];
+      Object.defineProperty(sentinel, "children", {
+        configurable: true,
+        get(): THREE.Object3D[] {
+          sentinelVisits += 1;
+          return emptyChildren;
+        },
+      });
+      instance.model.object.add(sentinel);
+
+      let jointsReads: number = 0;
+      const { rig, ...placed }: IAutoMovieSkinRig = model.rig!;
+      const counted: IAutoMovieSkinRig = {
+        ...placed,
+        rig: {
+          ...rig,
+          get joints(): IAutoMovieSkinRig["rig"]["joints"] {
+            jointsReads += 1;
+            return rig.joints;
+          },
+        },
+      };
+
+      const bound: IRebindableApplyPose = prepareRebindableApplyPose(
+        instance.model,
+        counted,
+      );
+      // The binding lists the skins once and the outputs once.
+      assert.equal(sentinelVisits, 2);
+      assert.ok(jointsReads > 0);
+      const readsAfterPrepare: number = jointsReads;
+
+      const spineBone: THREE.Object3D | undefined =
+        instance.model.bones.get("spine");
+      assert.ok(spineBone !== undefined);
+      bound.apply(bendTube());
+      const neutralQuat: THREE.Quaternion = spineBone.quaternion.clone();
+
+      // Populate bounds before apply and verify 25 varied/reversed playback
+      // frames + neutral restore traverse no scene and read no joint again while
+      // turning the spine by the exact requested flexion.
+      for (let frame: number = 0; frame < 25; ++frame) {
+        for (const mesh of posed) mesh.computeBoundingSphere();
+        foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+        assert.ok(posed[0]!.boundingSphere !== null);
+        assert.ok(foreign.boundingSphere !== null);
+
+        const flexion: number = frame % 2 === 0 ? 15 + frame : 45 - frame;
+        bound.apply(bendTube(flexion));
+
+        const expectedRad: number = (flexion * Math.PI) / 180;
+        const actualRad: number = spineBone.quaternion.angleTo(neutralQuat);
+        assert.ok(
+          Math.abs(actualRad - expectedRad) <= 1e-5,
+          `frame ${frame}: expected spine angle ${expectedRad} rad, got ${actualRad} rad`,
+        );
+        for (const mesh of posed) assert.equal(mesh.boundingSphere, null);
+        assert.equal(foreign.boundingSphere, null);
+      }
+
+      bound.apply(bendTube());
+      assert.ok(
+        spineBone.quaternion.angleTo(neutralQuat) <= 1e-6,
+        `expected spine restore to neutral quaternion, residual=${spineBone.quaternion.angleTo(neutralQuat)} rad`,
+      );
+      assert.equal(sentinelVisits, 2);
+      assert.equal(jointsReads, readsAfterPrepare);
+
+      foreignGeom.dispose();
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  });
+
+  test("uploads one span over every moved vertex and keeps a pending upload of the whole buffer", (): void => {
+    const { model } = createSeparatedContactTubeModel();
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const neutral: IAutoMovieRigPose = bendTube();
+    const deepFold: IAutoMovieRigPose = bendTube(165);
+    try {
+      const posed: PosedSkinnedMesh[] = [];
+      instance.model.object.traverse((obj: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
+      });
+      assert.ok(posed.length > 0);
+      const posAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      const totalFloats: number = posAttr.count * posAttr.itemSize;
+
+      // Simulate a pending full-buffer rewrite scheduled by writeRestShapeGeometry before draw.
+      posAttr.clearUpdateRanges();
+      posAttr.addUpdateRange(0, totalFloats);
+      instance.applyPose(deepFold);
+
+      // Re-fetch attribute in case createContactGeometry cloned it on first contact write.
+      const activeAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      if (activeAttr === posAttr) {
+        assert.equal(activeAttr.updateRanges.length, 1);
+        assert.equal(activeAttr.updateRanges[0]!.start, 0);
+        assert.equal(activeAttr.updateRanges[0]!.count, totalFloats);
+      }
+
+      // Spans that wait are joined, for a culled piece uploads none of them.
+      activeAttr.clearUpdateRanges();
+      activeAttr.addUpdateRange(0, 3);
+      activeAttr.addUpdateRange(totalFloats - 3, 3);
+      const before: ArrayLike<number> = activeAttr.array.slice();
+      instance.applyPose(neutral);
+      if (Array.from(activeAttr.array).some((value, i): boolean => value !== before[i]))
+        assert.deepEqual(activeAttr.updateRanges, [{ start: 0, count: totalFloats }]);
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  });
+
+  test("leaves the typed arrays of the model unwritten, with fields read once and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
+    const {
+      model,
+      mesh,
+      getRegionSnapshots,
+    } = createSeparatedContactTubeModel();
+    const vertexCount: number = mesh.positions.length / 3;
+    const rawPositions: Float32Array = Float32Array.from(mesh.positions);
+    const rawNormals: Float32Array = Float32Array.from(mesh.normals!);
+    const rawIndices: Uint32Array = Uint32Array.from(mesh.indices!);
+
+    // Populate 80 sparse targets across disjoint
+    // lower and upper rings so prepareSceneModel splits into multiple PosedSkinnedMesh
+    // pieces with automovieSourceVertices and automovieSourceTargets indirection.
+    const extraTargets: NonNullable<IAutoMovieMesh["targets"]> = [
+      ...(mesh.targets ?? []),
+    ];
+    for (let t: number = 0; t < 40; ++t) {
+      const ringBase: number = 16 * (t % 4);
+      const name: string =
+        t === 0 ? "jawOpen" : t === 1 ? "mouthSmileLeft" : `lower_expr_${t}`;
+      extraTargets.push({
+        name,
+        indices: new Uint32Array([ringBase, ringBase + 4]),
+        positions: new Float32Array([0.015, 0.008, 0, -0.012, 0.01, 0.004]),
+        normals: null,
+      });
+    }
+    for (let t: number = 0; t < 40; ++t) {
+      const ringBase: number = 16 * (13 + (t % 4));
+      const name: string =
+        t === 0 ? "viseme_aa" : t === 1 ? "browInnerUp" : `upper_expr_${t}`;
+      extraTargets.push({
+        name,
+        indices: new Uint32Array([ringBase + 2, ringBase + 6]),
+        positions: new Float32Array([0, 0.012, -0.009, 0.007, -0.011, 0.005]),
+        normals: null,
+      });
+    }
+    mesh.targets = extraTargets;
+
+    // A decoded skin holds typed arrays.
+    Object.assign(mesh, { positions: rawPositions, normals: rawNormals, indices: rawIndices });
+    const before: readonly ArrayLike<number>[] = [rawPositions.slice(), rawNormals.slice(), rawIndices.slice()];
+
+    const slightBend: IAutoMovieRigPose = bendTube(15);
+    const deepFold: IAutoMovieRigPose = bendTube(165);
+
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      const posed: PosedSkinnedMesh[] = [];
+      instance.model.object.traverse((obj: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
+      });
+      // > 64 targets across lower + upper regions must split into multiple pieces.
+      assert.ok(posed.length >= 2);
+      assert.ok((prepared.morphBytes ?? 0) > 0);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
+      assert.equal(getRegionSnapshots(), 0);
+
+      // Weigh live targets under a separated pose.
+      applyTargetWeights(
+        instance.model.object,
+        new Map([["jawOpen", 0.3], ["mouthSmileLeft", 0.45], ["browInnerUp", 0.35], ["viseme_aa", 0.5]]),
+      );
+      instance.applyPose(slightBend);
+      instance.model.object.updateMatrixWorld(true);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
+      assert.equal(getRegionSnapshots(), 2);
+
+      // Every split piece must compute its culling sphere without CPU vertex skinning,
+      // and strictly contain every posed + morphed vertex.
+      const pt: THREE.Vector3 = new THREE.Vector3();
+      for (const piece of posed) {
+        let askedExact: boolean = false;
+        const sphere: THREE.Sphere | null = piece.readBoundingSphere(
+          (): boolean => {
+            askedExact = true;
+            return false;
+          },
+        );
+        assert.ok(sphere !== null);
+        assert.equal(askedExact, false);
+        const count: number = piece.geometry.getAttribute("position").count;
+        for (let v: number = 0; v < count; ++v) {
+          piece.getVertexPosition(v, pt);
+          assert.ok(sphere.containsPoint(pt));
+        }
+      }
+
+      // Repeated in-place applyShape on a separated pose detaches geometries
+      // once (step 0) and carries the fields without reading them anew.
+      const shifted: Float32Array = new Float32Array(rawPositions.length);
+      for (let step: number = 0; step < 5; ++step) {
+        const dx: number = 0.001 * (step + 1);
+        for (let i: number = 0; i < vertexCount * 3; ++i)
+          shifted[i] = rawPositions[i]! + (i % 3 === 0 ? dx : 0);
+        let diag: IAutoMovieRenderShapeDiagnostics | undefined;
+        instance.applyShape({
+          positions: new Map<string, Float32Array>([
+            [model.parts[0]!.id, shifted],
+          ]),
+          onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+            diag = d;
+          },
+        });
+        assert.ok(diag !== undefined);
+        if (step === 0) assert.equal(diag.geometriesDetached, posed.length);
+        else assert.equal(diag.geometriesDetached, 0);
+        instance.applyPose(slightBend);
+      }
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
+      assert.equal(getRegionSnapshots(), 2);
+
+      const observed: [number, number][] = [];
+      const onContact: (ms: number, regions: number, verts: number) => void = (
+        _ms: number,
+        regions: number,
+        verts: number,
+      ): void => {
+        observed.push([regions, verts]);
+      };
+      instance.applyPose(deepFold, onContact);
+      assert.deepEqual([rawPositions, rawNormals, rawIndices], before);
+      assert.ok(observed.at(-1)![1] > 0);
+      instance.applyPose(slightBend, onContact);
+      assert.deepEqual(observed.at(-1), [0, 0]);
+      instance.applyPose(deepFold, onContact);
+      assert.equal(getRegionSnapshots(), 2);
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  });
+});

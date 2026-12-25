@@ -1,12 +1,11 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { IRigFollow } from "./IRigFollow";
-import type { IRigRow } from "./IRigRow";
 import type { RigCoupling } from "./RigCoupling";
-import { followRod } from "./followRod";
-import { followSwing } from "./followSwing";
+import { followLaw } from "./followLaw";
 import { followersOf } from "./followersOf";
-import { readRigRow } from "./readRigRow";
+import { leadersOf } from "./leadersOf";
+import { sumOf } from "./sumOf";
 
 /**
  * The value that a coupling gives to one of its followers, with its slope by each leader.
@@ -22,32 +21,34 @@ import { readRigRow } from "./readRigRow";
  * @returns `null` when the coupling gives this coordinate no value.
  */
 export function followerOf(
-  rig: IAutoMovieResolvedRig,
+  rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
   coupling: RigCoupling,
   follower: number,
   values: ArrayLike<number>,
   step: ArrayLike<number> | null = null,
 ): IRigFollow | null {
   if (!followersOf(coupling).includes(follower)) return null;
-  if (coupling.type === "table") {
-    const { value, falling, growing }: IRigRow = readRigRow(coupling.rows, 2, values[coupling.leader]!, 1);
-    return { value, slopes: [{ leader: coupling.leader, falling, growing }] };
-  }
-  if (coupling.type === "rod") return followRod(coupling, values[coupling.leader]!);
-  if (coupling.type === "swing") {
-    const { ball } = coupling;
-    return followSwing(rig, coupling, values[ball]!, values[ball + 1]!, step === null ? [0, 0] : [step[ball]!, step[ball + 1]!]);
-  }
+  if (
+    coupling.type === "table" ||
+    coupling.type === "rod" ||
+    coupling.type === "swing"
+  )
+    return followLaw(rig, coupling, values, step);
   if (coupling.type !== "sum") return null;
   const { coordinates, factors, most } = coupling;
   const own: number = factors[coordinates.indexOf(follower)]!;
-  let value: number = most / own;
-  const slopes: IRigFollow.ISlope[] = [];
-  for (const [term, leader] of coordinates.entries()) {
-    if (leader === follower) continue;
-    const slope: number = -factors[term]! / own;
-    value += slope * values[leader]!;
-    slopes.push({ leader, falling: slope, growing: slope });
-  }
-  return { value, slopes };
+  const rest: IRigFollow = sumOf(
+    coupling,
+    values,
+    coordinates.indexOf(follower),
+  );
+  return {
+    value: (most - rest.value) / own,
+    slopes: leadersOf(coupling, follower).map((leader): IRigFollow.ISlope => {
+      const { falling, growing } = rest.slopes.find(
+        (slope) => slope.leader === leader,
+      )!;
+      return { leader, falling: -falling / own, growing: -growing / own };
+    }),
+  };
 }

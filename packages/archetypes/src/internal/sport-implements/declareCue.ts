@@ -13,16 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeCue.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** One turned length, from this far along the cue. */
-interface ILength {
-  part: Node<IAutoMovieModelElement>;
-  from: Bind<number>;
-}
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A butt that narrows to the joint and a shaft that narrows from it to the tip,
@@ -33,6 +24,7 @@ export function declareCue(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeCue.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCue.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.cue, ...params.colors };
   const butt = quantity<Dimension>("butt");
   const joint = quantity<Dimension>("joint");
   const buttLength = quantity<Dimension>("buttLength");
@@ -76,13 +68,13 @@ export function declareCue(
     },
   });
   const rear: ILength[] = [
-    turned("butt", "#3b2414", scaled(-1, buttLength), [
+    turned("butt", colors.butt, scaled(-1, buttLength), [
       { y: 0, outer: y },
       { y: difference(buttLength, collar), outer: neck },
     ]),
     turned(
       "buttCollar",
-      "#b9bcc2",
+      colors.joint,
       scaled(-1, collar),
       [
         { y: 0, outer: neck },
@@ -92,7 +84,7 @@ export function declareCue(
     ),
     turned(
       "pin",
-      "#d5b45a",
+      colors.pin,
       0,
       [
         { y: 0, outer: pin },
@@ -104,7 +96,7 @@ export function declareCue(
   const fore: ILength[] = [
     turned(
       "shaftCollar",
-      "#b9bcc2",
+      colors.joint,
       0,
       [
         { y: 0, outer: neck, inner: pin },
@@ -112,14 +104,14 @@ export function declareCue(
       ],
       "steel",
     ),
-    turned("shaft", "#e8d8b8", collar, [
+    turned("shaft", colors.shaft, collar, [
       { y: 0, outer: neck },
       { y: difference(thinAt, collar), outer: tip },
       { y: difference(ferruleAt, collar), outer: tip },
     ]),
     turned(
       "ferrule",
-      "#f3efe4",
+      colors.ferrule,
       ferruleAt,
       [
         { y: 0, outer: tip },
@@ -129,7 +121,7 @@ export function declareCue(
     ),
     turned(
       "tip",
-      "#3d5a86",
+      colors.tip,
       leatherAt,
       [
         { y: 0, outer: tip },
@@ -146,7 +138,6 @@ export function declareCue(
       ? ([
           {
             id: "butt",
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "butt",
@@ -154,7 +145,6 @@ export function declareCue(
               axes: "model",
               facing: { out: { x: 0, y: 0, z: 1 }, along },
             },
-            grip: "power",
             // The butt's thickness at its middle.
             aperture: scaled(0.5, sum(butt, joint)),
             length: difference(buttLength, collar),
@@ -165,7 +155,6 @@ export function declareCue(
       ? ([
           {
             id: "shaft",
-            kind: "bar",
             symmetry: "round",
             at: {
               part: "shaft",
@@ -173,7 +162,6 @@ export function declareCue(
               axes: "model",
               facing: { out: { x: 0, y: 0, z: 1 }, along },
             },
-            grip: "precision",
             // The shaft's thickness at its middle.
             aperture: scaled(
               2,
@@ -187,8 +175,6 @@ export function declareCue(
           },
           {
             id: "tip",
-            kind: "socket",
-            direction: "along",
             at: {
               part: "tip",
               align: { y: "max" },
@@ -220,4 +206,14 @@ export function declareCue(
       acoustic: "wood",
     },
   };
+}
+type Dimension = AutoMovieArchetypeCue.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** One turned length, from this far along the cue. */
+interface ILength {
+  part: Node<IAutoMovieModelElement>;
+  from: Bind<number>;
 }

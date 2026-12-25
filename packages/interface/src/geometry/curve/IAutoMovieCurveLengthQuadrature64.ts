@@ -1,18 +1,18 @@
 /** Numerical observations shared by strict-piece and cubic length readers. */
 export namespace IAutoMovieCurveLengthQuadrature64 {
   /**
-   * Composite K- and 2K-panel observations from original derivatives in
-   * millimetres per source parameter unit. The strict piece reader requests
+   * Length of original derivatives in millimetres per source parameter unit,
+   * each part of a piece halved until halving moves it no more than permitted. The strict piece reader requests
    * endpoint checks as well as interior nodes. The cubic reader uses interior
    * nodes. Arithmetic flags accompany the sums so each reader can apply its own
-   * admission policy. Callback exceptions propagate. The two-panel populations
-   * can miss the same features.
+   * admission policy. Callback exceptions propagate. A feature
+   * narrower than the nodes of a part and of its halves can escape both.
    */
   export interface IMeasureResult {
-    /** K-panel computed sum, mm. */
-    coarseMm: number;
-    /** K*2-panel computed sum, mm. */
-    fineMm: number;
+    /** Sum over the halved parts, mm. */
+    lengthMm: number;
+    /** Sum of the differences between each part and its halves, mm. */
+    differenceMm: number;
     /** A requested derivative's norm overflowed binary64. */
     overflowedDerivative: boolean;
     /** A positive speed produced a zero weighted contribution. */

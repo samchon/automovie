@@ -5,16 +5,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewOutline } from "../../geometry/loft/IAutoMovieViewOutline";
 import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
 import { AutoMovieGeometryViewOutlineRead } from "../../geometry/surface/AutoMovieGeometryViewOutlineRead";
 import { AutoMovieGeometryViewParameter } from "../../geometry/surface/AutoMovieGeometryViewParameter";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL } from "./ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL";
-import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
-import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
-import type { IAutoMovieViewOutline } from "../../geometry/loft/IAutoMovieViewOutline";
 
 export function rollViewAxis(
   base: IAutoMovieViewAxis.IAxis,
@@ -41,11 +45,11 @@ export function rollViewAxis(
     (sum: number, value: number, i: number): number => sum + value * target[i]!,
     0,
   );
-  const projection: number = Math.hypot(cosine, sine);
-  const targetNorm: number = Math.hypot(...target);
+  const projection: number = hypotBinary64(cosine, sine);
+  const targetNorm: number = hypotBinary64(...target);
   if (projection <= ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL * targetNorm)
     return refuseGeometry("surface", `material roll target relative normal projection ${projection / targetNorm} must exceed ${ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL} for direction conditioning`);
-  const measured: number = Math.atan2(sine, cosine);
+  const measured: number = atan2Binary64(sine, cosine);
   const angle: number = measured === -Math.PI ? Math.PI : measured;
   if (angle === 0) return { success: true, value: base };
   const prepared: IAutoMovieViewOutline.IResult =
@@ -92,8 +96,8 @@ export function rollViewAxis(
         throw new Error(`material roll source: ${readGeometryFailureReason(result)}`);
       rotation = result.value;
     }
-    const c: number = Math.cos(rotation);
-    const s: number = Math.sin(rotation);
+    const c: number = cosBinary64(rotation);
+    const s: number = sinBinary64(rotation);
     return {
       origin: frame.origin,
       u: frame.u.map(
@@ -140,8 +144,8 @@ export function rollViewAxis(
               : 0;
             const rotation: number =
               station <= from ? 0 : station >= to ? angle : reading.value;
-            const c: number = Math.cos(rotation);
-            const s: number = Math.sin(rotation);
+            const c: number = cosBinary64(rotation);
+            const s: number = sinBinary64(rotation);
             const value: IAutoMovieLoftSectionFrame =
               station <= from
                 ? frame.value

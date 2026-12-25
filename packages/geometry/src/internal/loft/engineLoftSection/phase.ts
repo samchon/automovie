@@ -1,9 +1,17 @@
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase as sectionPhase } from "../engineLoftSectionNative/phase";
-
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
@@ -14,12 +22,6 @@ import { phaseProduct } from "./phaseProduct";
 import { present } from "./present";
 import { owner } from "./types/owner";
 import { weight } from "./types/weight";
-import type {
-  IAutoMovieLoftSectionConnectSpanMixed,
-} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
 

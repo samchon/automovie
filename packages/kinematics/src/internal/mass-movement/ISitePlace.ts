@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRigidTransform,
   IAutoMovieRigSite,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /** One side of a contact in the world. */

@@ -1,22 +1,13 @@
 import type {
-  IAutoMovieCompiledShotSource,
-  IAutoMovieLowerFilmSoundEvents,
-  IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
-  IAutoMovieShotContract,
   IAutoMovieSoundPropagationProfile,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { shotContractFixture } from "../shotContractFixture";
-
 /**
- * Supply the existing propagation and sound-planning inputs without rendering a
- * predicted answer.
+ * Supply the existing propagation inputs without rendering a predicted answer.
  *
- * Consumers run actual propagation, planning and PCM mixing; the returned
- * functions only construct their existing mutable arrangements or observe
- * resulting PCM.
+ * Consumers run actual propagation and PCM mixing; the returned functions only
+ * construct their existing mutable arrangements or observe resulting PCM.
  *
  * Authored speed=100 m/s, gain coefficient=0.01, loss=1 dB/m and the
  * frame/sample clocks support independent arithmetic in the units. The
@@ -24,10 +15,8 @@ import { shotContractFixture } from "../shotContractFixture";
  * perceptual or full spectral guarantee.
  *
  * Optional propagation and caller edits preserve zero-distance, carried/trimmed
- * arrival, spectral twins, profile snapshots, moving endpoints, short dialogue
- * and malformed-input cases. The asserted minimal film/contract/compiled
- * shapes exercise lowering fields rather than certify complete production
- * records.
+ * arrival, spectral twins, profile snapshots, short dialogue and
+ * malformed-input cases.
  *
  * Each call returns fresh mutable inputs and closures for portable units, with
  * no retained cache, filesystem access, audio device, decoder or new host.
@@ -99,129 +88,16 @@ export function createSoundPropagationTestInputs(): ISoundPropagationTestInputs 
     return total;
   }
 
-  function transform(x: number): IAutoMovieTransform {
-    return {
-      translation: { x, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    };
-  }
-
-  function minimalFilm(
-    shot: IAutoMovieLowerFilmSoundEvents.IShot = {
-      contract: minimalContract(),
-      compiled: minimalCompiled(),
-    },
-  ): IAutoMovieLowerFilmSoundEvents.IProps {
-    return {
-      film: "film",
-      fps: 10,
-      totalFrames: 20,
-      entries: [{ entry: 0, shot: "shot", start: 0, played: 1, offset: 0 }],
-      shots: new Map([["shot", shot]]),
-    };
-  }
-
-  function planOf(
-    film: Pick<IAutoMovieLowerFilmSoundEvents.IProps, "fps" | "totalFrames">,
-    lowered: IAutoMovieMixFilmSound.IEvents,
-  ): IAutoMovieProductionSoundPlan {
-    return {
-      version: 1,
-      inputFingerprint: digest,
-      fps: film.fps,
-      totalFrames: film.totalFrames,
-      sampleRate: 48_000,
-      channels: 2,
-      ...lowered,
-      cues: [],
-      dialogue: [],
-    };
-  }
-
-  function minimalContract(): IAutoMovieShotContract {
-    return shotContractFixture("shot", [
-      {
-        id: "hit",
-        kind: "contact",
-        window: { from: 0, to: 1 },
-        subjects: ["actor"],
-        predicates: [],
-      },
-    ]);
-  }
-
-  function minimalCompiled(): IAutoMovieCompiledShotSource {
-    return {
-      eventSamples: [{ id: "hit", time: 0.2 }],
-      scene: {
-        id: "scene",
-        name: null,
-        nodes: [
-          {
-            id: "actor",
-            model: "actor-model",
-            transform: transform(4),
-            motion: null,
-            pose: null,
-          },
-        ],
-        cameras: [
-          {
-            id: "camera",
-            transform: transform(0),
-            fovY: 50,
-            near: 0.1,
-            far: 100,
-            depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-          },
-        ],
-        lights: [],
-      },
-      motions: [],
-      formationMotions: [],
-      formationSlotMotions: [],
-      effectCues: [],
-      shot: {
-        id: "shot",
-        name: null,
-        scene: "scene",
-        duration: 1,
-        camera: "camera",
-        cameraMotion: null,
-        performances: [],
-        objectMotions: [],
-        interactions: [],
-      },
-      models: [],
-      formations: [],
-      instanceSets: [],
-      effects: [],
-    };
-  }
-
   return {
-    digest,
     profile,
     eventPlan,
     firstAudibleFrame,
     adjacentEnergy,
-    transform,
-    minimalFilm,
-    planOf,
-    minimalContract,
-    minimalCompiled,
   };
 }
 
-/**
- * Existing propagation inputs and partial planning carriers borrowed by
- * portable sound units.
- */
+/** Existing propagation inputs borrowed by portable sound units. */
 interface ISoundPropagationTestInputs {
-  /** Declared identity string; this helper computes no content provenance. */
-  digest: string;
-
   /** Fresh direct-path profile with authored speed, gain and segment choices. */
   profile: () => IAutoMovieSoundPropagationProfile;
 
@@ -241,33 +117,4 @@ interface ISoundPropagationTestInputs {
    * than a spectral analysis.
    */
   adjacentEnergy: (pcm: Float32Array) => number;
-
-  /** Fresh identity rotation/unit scale translated along the x axis in metres. */
-  transform: (x: number) => IAutoMovieTransform;
-
-  /**
-   * A 10 fps, 20-frame film whose one entry plays the given shot, by default
-   * the minimal contract and compiled shot, from second zero for one second.
-   */
-  minimalFilm: (
-    shot?: IAutoMovieLowerFilmSoundEvents.IShot,
-  ) => IAutoMovieLowerFilmSoundEvents.IProps;
-
-  /**
-   * A plan on the film's clock holding only the lowered events and their
-   * propagation profile.
-   */
-  planOf: (
-    film: Pick<IAutoMovieLowerFilmSoundEvents.IProps, "fps" | "totalFrames">,
-    lowered: IAutoMovieMixFilmSound.IEvents,
-  ) => IAutoMovieProductionSoundPlan;
-
-  /** Partial shot carrier exposing the existing contact event. */
-  minimalContract: () => IAutoMovieShotContract;
-
-  /**
-   * Partial compiled carrier; returning it does not prove full compiled-source
-   * admission.
-   */
-  minimalCompiled: () => IAutoMovieCompiledShotSource;
 }

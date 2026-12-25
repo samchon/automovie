@@ -189,7 +189,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         domain: "route", kind, severity: "error",
         path: kind === "start" ? "$input.from" : "$input.to", value: point, location: { point },
         place: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 }, heading: 0 },
-        limit: "gap", measured: null, bound: 0, solid: null,
+        taken: null, limit: "gap", measured: null, bound: 0, solid: null,
         expected: "Ground under every contact",
         reason: "The placement lies outside the floor",
         fix: "Move the placement onto the hall floor",
@@ -229,8 +229,8 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         fix: "Choose a width in range", feasible: null,
       };
       const refusal: IAutoMovieMotionError = {
-        domain: "motion", kind: "reach", severity: "error",
-        path: "actor.hand", performer: "actor", act: "grip", instance: 1,
+        domain: "motion", kind: "parameter", severity: "error",
+        path: "actor.hand",
         axis: "hand", value: 1, expected: "A reachable grip point",
         reason: "The hand falls short", fix: "Bring the grip within reach",
         feasible: null,
@@ -308,8 +308,8 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.ok(orders.length > 0);
     const overlay = createInspectionDiagnosticOverlay();
     const refusal: IAutoMovieMotionError = {
-      domain: "motion", kind: "reach", severity: "error",
-      path: "a.rightHand", performer: "a", act: "handshake", instance: 0,
+      domain: "motion", kind: "parameter", severity: "error",
+      path: "a.rightHand",
       axis: "hand", value: 1, expected: "A reachable hand",
       reason: "The hand falls short", fix: "Stand closer", feasible: null,
       location: { subject: "a", filmTime: 1, point: { x: 0, y: 1, z: 0 } },

@@ -1,9 +1,11 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
   IAutoMovieLowerWetZoneDrainage,
   IAutoMovieServiceNode,
+  IAutoMovieServicePort,
   IAutoMovieServiceSystem,
   IAutoMovieWetZone,
 } from "@automovie/interface";
@@ -14,7 +16,12 @@ import { cellOf } from "./cellOf";
 import { derivedId } from "./derivedId";
 import { wastePortsOf } from "./wastePortsOf";
 
-/** Append drains and sources to the declared wet-zone fluid domain. */
+/**
+ * Append drains and sources to the declared wet-zone fluid domain.
+ *
+ * A flow that cannot be placed is told and left out alone, so the domain keeps
+ * every other one.
+ */
 export function lowerWetZoneDrainage(
   props: IAutoMovieLowerWetZoneDrainage.IProps,
 ): IAutoMovieLowerWetZoneDrainage.IResult {
@@ -25,7 +32,7 @@ export function lowerWetZoneDrainage(
   if (zoneIndex === -1)
     return {
       success: false,
-      value: null,
+      value: domain,
       errors: [{
         domain: "constraint",
         kind: "type",
@@ -65,11 +72,41 @@ export function lowerWetZoneDrainage(
     if (located.success === false) errors.push(...located.errors);
     return located.value;
   }
+  /** Whether a flow is stated as a volume in each second, on its port and on its system. */
+  function isVolumetric(
+    system: IAutoMovieServiceSystem,
+    nodeIndex: number,
+    port: IAutoMovieServicePort,
+    side: "inlet" | "outlet",
+  ): boolean {
+    const node: IAutoMovieServiceNode = network.nodes[nodeIndex]!;
+    const stated: readonly (readonly [path: string, unit: string])[] = [
+      [`systems[${network.systems.indexOf(system)}]`, system.unit],
+      [`nodes[${nodeIndex}].ports[${node.ports.indexOf(port)}]`, port.unit],
+    ];
+    let volumetric: boolean = true;
+    for (const [path, unit] of stated) {
+      if (unit === "cubic-meter-per-second") continue;
+      volumetric = false;
+      errors.push({
+        domain: "constraint",
+        kind: "type",
+        severity: "error",
+        path: `$input.network.${path}.unit`,
+        value: unit,
+        expected: `Volumetric demand on both the system and its ${side}`,
+        reason: `Wet zone "${zone.id}" ${side} "${port.id}" requires cubic-meter-per-second demand.`,
+        fix: `Specify cubic-meter-per-second on the ${side} and its system.`,
+        location: { point: node.position },
+      });
+    }
+    return volumetric;
+  }
 
   const sources: IAutoMovieFluidSource[] = [];
   for (const [nodeIndex, node] of network.nodes.entries()) {
     if (node.space !== zone.space) continue;
-    for (const [portIndex, port] of node.ports.entries()) {
+    for (const port of node.ports) {
       if (port.direction !== "in") continue;
       const system: IAutoMovieServiceSystem | undefined = systems.get(
         port.system,
@@ -79,33 +116,7 @@ export function lowerWetZoneDrainage(
         system.flow === "to-root" ||
         !carriesLiquid(system, network.media)
       ) continue;
-      const invalidSystemUnit: boolean = system.unit !==
-        "cubic-meter-per-second";
-      const invalidPortUnit: boolean = port.unit !== "cubic-meter-per-second";
-      if (invalidSystemUnit || invalidPortUnit) {
-        const finding: Omit<IAutoMovieConstraintError, "path" | "value"> = {
-          domain: "constraint",
-          kind: "type",
-          severity: "error",
-          expected: "Volumetric demand on both the system and its inlet",
-          reason: `Wet zone "${zone.id}" inlet "${port.id}" requires cubic-meter-per-second demand.`,
-          fix: "Specify cubic-meter-per-second on the inlet and its system.",
-          location: { point: node.position },
-        };
-        if (invalidSystemUnit)
-          errors.push({
-            ...finding,
-            path: `$input.network.systems[${network.systems.indexOf(system)}].unit`,
-            value: system.unit,
-          });
-        if (invalidPortUnit)
-          errors.push({
-            ...finding,
-            path: `$input.network.nodes[${nodeIndex}].ports[${portIndex}].unit`,
-            value: port.unit,
-          });
-        continue;
-      }
+      if (!isVolumetric(system, nodeIndex, port, "inlet")) continue;
       const cell: ICellOfResult | null = readCell(nodeIndex, node);
       const id: ReturnType<typeof derivedId> = derivedId(
         zone.id,
@@ -147,6 +158,8 @@ export function lowerWetZoneDrainage(
     const node: IAutoMovieServiceNode = network.nodes[nodeIndex]!;
     const cell: ICellOfResult | null = readCell(nodeIndex, node);
     for (const port of wastePortsOf(node, systems, network.media)) {
+      if (!isVolumetric(systems.get(port.system)!, nodeIndex, port, "outlet"))
+        continue;
       const drainId: ReturnType<typeof derivedId> = derivedId(
         zone.id,
         port.id,
@@ -167,13 +180,12 @@ export function lowerWetZoneDrainage(
     }
   }
 
-  if (errors.length !== 0) return { success: false, value: null, errors };
-  return {
-    success: true,
-    value: {
-      ...domain,
-      sources: [...domain.sources, ...sources],
-      drains: [...domain.drains, ...drains],
-    },
+  const value: IAutoMovieFluidDomain = {
+    ...domain,
+    sources: [...domain.sources, ...sources],
+    drains: [...domain.drains, ...drains],
   };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

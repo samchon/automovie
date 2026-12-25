@@ -1,8 +1,8 @@
 import type {
   IAutoMovieInspectionPass,
   IAutoMovieLandmarkSet,
+  IAutoMovieMaskColor,
   IAutoMovieSemanticMask,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
@@ -15,15 +15,15 @@ export interface IControlFacts {
   /** The palette the page reported; null or absent for colours by name. */
   readonly semanticMask?: IAutoMovieSemanticMask | null;
 
+  /** The colours by name that the page reported, where it reported no palette. */
+  readonly maskColors?: readonly IAutoMovieMaskColor[];
+
   /**
    * The ranges measured for the depth pass, `relative` for one of each frame,
    * or absent when the pass's settings hold for the whole channel.
    */
   readonly depth?: "relative" | IControlDepth;
 
-  /** The points bound to skins that the pass was given. */
-  readonly landmarks?: readonly IAutoMovieWholeBodyLandmark[];
-
-  /** The subject's landmark set the page reported. */
+  /** The landmark set that the page drew. */
   readonly landmarkSet?: IAutoMovieLandmarkSet;
 }

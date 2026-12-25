@@ -4,9 +4,6 @@
  *
  * `update` runs once per pose after the sweeps and bones it reads; the queries
  * then write into caller arrays without allocation.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export interface IAutoMovieSurfaceCurveRig {
   /** Re-evaluate the curve for the current pose. */

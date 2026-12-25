@@ -26,10 +26,10 @@ const CLEARS_BASE: IArchetypePromise = {
 
 /** The corners of a seat site, as shares of its width and depth. */
 const SITE_CORNERS = [
-  { name: "front right", u: 0, v: 0 },
-  { name: "front left", u: 1, v: 0 },
-  { name: "rear right", u: 0, v: 1 },
-  { name: "rear left", u: 1, v: 1 },
+  { name: "rear right", u: 0, v: 0 },
+  { name: "rear left", u: 1, v: 0 },
+  { name: "front right", u: 0, v: 1 },
+  { name: "front left", u: 1, v: 1 },
 ] as const;
 
 /**
@@ -103,7 +103,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 93, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
         },
@@ -147,7 +146,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 137, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
@@ -195,7 +193,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 185, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
@@ -237,7 +234,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 227, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
           backHeight: 0.45,
@@ -249,13 +245,13 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
       ...STANDS,
       CLEARS_BASE,
       {
-        name: "the back faces the rear at the swivel's other end, tilted up",
+        name: "the back faces the rear after half a turn, tilted up",
         read: { type: "angle", from: { site: "back", axis: "y" }, to: "z" },
         equals: 155,
         within: 1e-6,
       },
       {
-        name: "the seat faces the rear at the swivel's other end",
+        name: "the seat faces the rear after half a turn",
         read: { type: "angle", from: { site: "seat", axis: "z" }, to: "z" },
         equals: 180,
         within: 1e-6,
@@ -266,7 +262,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 256, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
         },
@@ -279,7 +274,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 269, column: 7 },
           kind: "office",
           ...FURNITURE_INPUTS.seat.office,
         },
@@ -292,7 +286,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 282, column: 7 },
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
         },
@@ -304,7 +297,6 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/seatArticulationCases.ts", line: 294, column: 7 },
           kind: "armchair",
           ...FURNITURE_INPUTS.seat.armchair,
         },

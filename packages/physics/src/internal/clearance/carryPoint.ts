@@ -11,5 +11,13 @@ export function carryPoint(
   out: Float64Array,
 ): void {
   placePoint(places, at, points, from, out);
-  turnDirection(places, into, -1, out[0]! - places[into]!, out[1]! - places[into + 1]!, out[2]! - places[into + 2]!, out);
+  turnDirection(
+    places,
+    into,
+    -1,
+    out[0]! - places[into]!,
+    out[1]! - places[into + 1]!,
+    out[2]! - places[into + 2]!,
+    out,
+  );
 }

@@ -1,19 +1,25 @@
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { AutoMovieMotionStance } from "../../../templates/locomotion/walking/AutoMovieMotionStance";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
-import { stanceWay } from "./stanceWay";
+import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
  * Stances set against a force that is yet to come, and a kerb that is stepped over.
@@ -27,22 +33,23 @@ export function footholdCases(): readonly IStagedCase[] {
 /** One foot goes back, the hips sink between both, and the palms look ahead before the breast. */
 function braces(kind: "push" | "impact"): IStagedCase {
   const hands = onSides({ fingers: FINGERS.five, at: { out: limbs.arm(0.28), up: limbs.arm(0.03), ahead: kind === "push" ? limbs.arm(0.73) : limbs.arm(0.59), fingers: { x: 0.1, y: 1, z: 0.15 }, palm: AXES.ahead } });
-  const pose = { hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }), arms: [0, 5], hands } as const;
-  const way = stanceWay.into({ by: limbs.legOf("a"), right: { x: -0.05, z: -0.42 }, pose });
-  return setCase(`standing-brace-${kind}`, {
-    positions: [...way.positions, { ...pose, name: "holds", arrives: 1.5 }], contacts: [...way.contacts, ...way.on(null)],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }],
-    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: -0.04 }, seen.UP)],
+  return handCase(`standing-brace-${kind}`, {
+    // The hands are there with the foot.
+    back: null, strokes: [{ arrives: 0.95, lasts: 1.5, hands }],
+    stands: () => [AutoMovieMotionStance.into({
+      id: "set", location: here(), from: STAGE_START, body: "a", right: limbs.legs({ x: -0.05, z: -0.42 }), hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }),
+    })],
+    also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, AXES.up)],
   });
 }
 
 /** One foot and then the other goes over the kerb without touching it, and one of them always bears. */
-function stepsOver(lead: AutoMovieHumanSide): IStagedCase {
-  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+function stepsOver(lead: AutoMovieBodySide): IStagedCase {
+  const trail: AutoMovieBodySide = otherOf(lead);
   const [height, near, far, over] = [0.1, 0.3, 0.55, 0.18];
-  const to = (side: AutoMovieHumanSide, z: number) => ({ x: limbs.leg(side === "left" ? 0.08 : -0.08), y: limbs.leg(-0.03), z });
-  const raised = (side: AutoMovieHumanSide) => footRaised(side, { y: over, z: far / 2 + 0.04 });
-  const stood = (side: AutoMovieHumanSide, z: number, from: string, until: string | null) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
+  const to = (side: AutoMovieBodySide, z: number) => ({ x: limbs.leg(0.08 * outOf(side)), y: limbs.leg(-0.03), z });
+  const raised = (side: AutoMovieBodySide) => footRaised(side, { y: over, z: far / 2 + 0.04 });
+  const stood = (side: AutoMovieBodySide, z: number, from: string, until: string | null) => FOOT_PARTS.map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
   return setCase(`standing-step-over-${lead}`, {
     // The front of the kerb looks at the person.
     beside: () => [placeModel({ declaration: AutoMovieArchetypeKerb.create({ location: here(), id: "kerb", kind: "kerb", height }), at: { x: 0, y: 0, z: near + 0.125 }, facing: 180, fixed: true })],
@@ -57,8 +64,7 @@ function stepsOver(lead: AutoMovieHumanSide): IStagedCase {
       footing(`${trail}Heel`, {}, { from: "begin", to: "leadContact", sets: null }), footing(`${trail}ToePads`, {}, { from: "begin", to: "trailToeOff", sets: null }), ...stood(trail, far, "trailContact", null),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "leadToeOff" }, { bodies: ["a"], from: "settled", to: null }],
-    also: [lead, trail].flatMap((side, index) => ["Heel", "ToePads"].map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), seen.UP, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
+    also: [lead, trail].flatMap((side, index) => FOOT_PARTS.map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), AXES.up, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
   });
 }
 
-const HANGING = [0, 5] as const;

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 
-/** An authored layout; no specimen was measured. */
+/** The sizes are estimates that an author can state over. */
 export const CRAB_REFERENCE: Readonly<
   Record<AutoMovieArchetypeCrab.Dimension, number>
 > = {

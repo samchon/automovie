@@ -1,3 +1,4 @@
+import { PHONE_BUILD } from "../../internal/handheld-electronics/PHONE_BUILD";
 import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -5,13 +6,13 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 /** The call, pocket-draw and selfie contacts of a smartphone. */
 export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
   "phone-call-sites": {
-    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/phoneCases.ts", line: 8, column: 19 }, model: "iphone16" }, 1),
+    create: () => AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
     promises: [
       RESTING_PROMISE,
       {
         name: "the earpiece lies at 92 percent of the case height on the front",
         read: { type: "distance", from: { at: {} }, to: { site: "earpiece" }, along: "y" },
-        equals: { read: { type: "dimension", id: "height" }, times: 0.92 },
+        equals: { read: { type: "dimension", id: "height" }, times: PHONE_BUILD.earpiece.y },
       },
       {
         name: "the earpiece faces out of the front",
@@ -33,7 +34,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the side button lies at 68 percent of the height on the right edge",
         read: { type: "distance", from: { at: {} }, to: { site: "sideButton" }, along: "y" },
-        equals: { read: { type: "dimension", id: "height" }, times: 0.68 },
+        equals: { read: { type: "dimension", id: "height" }, times: PHONE_BUILD.sideButton.at },
       },
       {
         name: "the side button faces out of the right edge",
@@ -60,7 +61,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "phone-button-pressed": {
-    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/phoneCases.ts", line: 63, column: 19 }, model: "iphone16" }, 1),
+    create: () => AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
     state: (model) => ({
       sideButton: model.affordances.find(({ id }) => id === "sideButton")!.travel!,
     }),
@@ -72,18 +73,18 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the finger's place sinks into the edge with the button",
-        read: { type: "distance", from: { parts: ["body"], align: { x: "max" } }, to: { site: "sideButtonPad" }, along: "x" },
+        read: { type: "distance", from: { parts: ["body"], align: { x: "max" } }, to: { site: "sideButtonPush" }, along: "x" },
         equals: { read: { type: "size", site: "sideButton", of: "travel" }, times: -1 },
       },
       {
         name: "the button travels 8 percent of the case thickness",
         read: { type: "size", site: "sideButton", of: "travel" },
-        equals: { read: { type: "dimension", id: "thickness" }, times: 0.08 },
+        equals: { read: { type: "dimension", id: "thickness" }, times: PHONE_BUILD.sideButton.travel },
       },
     ],
   },
   "phone-button-past-its-stop": {
-    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/phoneCases.ts", line: 86, column: 19 }, model: "iphone16" }, 1),
+    create: () => AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
     state: (model) => ({
       sideButton: model.affordances.find(({ id }) => id === "sideButton")!.travel! * 2,
     }),

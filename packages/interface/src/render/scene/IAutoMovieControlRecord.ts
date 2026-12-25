@@ -8,13 +8,10 @@ import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieContro
 import type { IAutoMovieControlRecordDeclared } from "./IAutoMovieControlRecordDeclared";
 import type { IAutoMovieControlRecordFlow } from "./IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
-import type { IAutoMovieControlRecordLandmark } from "./IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
-import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseLandmarks } from "./IAutoMovieControlRecordPoseLandmarks";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
-import type { IAutoMovieControlRecordPoseWholeBody } from "./IAutoMovieControlRecordPoseWholeBody";
 import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrack";
 
 /**
@@ -63,11 +60,6 @@ export interface IAutoMovieControlRecord {
   /** One entry per requested track, in request order; empty when none was. */
   tracks: IAutoMovieControlRecordTrack[];
 
-  /**
-   * How often the whole-body pose channel drew each bound landmark, in
-   * binding order; absent when no binding was given.
-   */
-  landmarks?: IAutoMovieControlRecordLandmark[];
 
   /** The forward optical flow, or null when none was requested. */
   flow: IAutoMovieControlRecordFlow | null;
@@ -167,10 +159,8 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordMaskSemantic
     | IAutoMovieControlRecordMaskPositional
     | IAutoMovieControlRecordNormalCamera
-    | IAutoMovieControlRecordPoseCoco18
     | IAutoMovieControlRecordPoseLandmarks
     | IAutoMovieControlRecordPoseSegments
-    | IAutoMovieControlRecordPoseWholeBody
     | IAutoMovieControlRecordAlbedoBaseColour
     | IAutoMovieControlRecordGraphicsPlate
     | IAutoMovieControlRecordDeclared;

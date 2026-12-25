@@ -5,11 +5,12 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SCENIC_STANDARD_COLORS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_COLORS";
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
-/** Constructs the scenic standard archetype from its recipe. */
+/** Declares a standard on a staff, with a banner or a round sign. */
 export namespace AutoMovieArchetypeScenicStandard {
   /**
    * A carried processional standard with a banner panel or a round sign. The
@@ -46,7 +47,10 @@ export namespace AutoMovieArchetypeScenicStandard {
   export type Kind = "banner" | "roundel";
 
   /** The recognized silhouette choices. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ banner: true, roundel: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    banner: true,
+    roundel: true,
+  });
 
   /**
    * The affordance ids. The staff stands up `+Y` from its foot at the origin:
@@ -75,9 +79,9 @@ export namespace AutoMovieArchetypeScenicStandard {
 
   /**
    * Every dimension; `headEnd`, the head's lower edge below the staff's top, is
-   * found by the compiler.
+   * found by the compiler, and `crossbarDiameter` is a banner's.
    */
-  export type Dimension = StatedDimension | "headEnd";
+  export type Dimension = StatedDimension | "headEnd" | "crossbarDiameter";
 
   /** Each dimension uses metres or kilograms. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -86,21 +90,34 @@ export namespace AutoMovieArchetypeScenicStandard {
   /** No measured population range is available for these props. */
   export const BANDS = {} as const;
 
+  /** What of a standard has a colour of its own; without one, its staff looks like wood. */
+  export type Colored = "panel" | "staff";
+
+  /** The authored colours of each kind, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Kind, Readonly<Record<Exclude<Colored, "staff">, string>>>> =
+    SCENIC_STANDARD_COLORS;
+
   /** One built standard. */
   export type IParams = IBannerParams | IRoundelParams;
 
   /** What every standard states. */
   export interface IStandardParams extends Record<StatedDimension, number> {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene-unique id. */
     id?: string;
+
+    /** The staff's colour and what differs from the kind's {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A standard with a banner. */
   export interface IBannerParams extends IStandardParams {
     /** The principal outline. */
     kind: "banner";
+
+    /** Thickness of the crossbar, no more than the staff's; as thick when absent. */
+    crossbarDiameter?: number;
 
     /** What was measured of the banner's cloth; absent, the panel is stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
@@ -111,4 +128,7 @@ export namespace AutoMovieArchetypeScenicStandard {
     /** The principal outline. */
     kind: "roundel";
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

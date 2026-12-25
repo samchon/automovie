@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type {
-  IAutoMovieRenderReport,
-  IAutoMovieRenderTarget,
-} from "@automovie/interface";
+import type { IAutoMovieRenderTarget } from "@automovie/interface";
 
 import { compareRenderTarget } from "./compareRenderTarget";
 import { sealRenderTarget } from "./sealRenderTarget";
@@ -20,7 +17,7 @@ const seal = (settings: object = {}, assets = [{ path: "wall.png", digest: diges
     textureDigest: digest("0"),
   });
 const compare = (reported: IAutoMovieRenderTarget, current: IAutoMovieRenderTarget) =>
-  compareRenderTarget({ report: { target: reported } as IAutoMovieRenderReport, current });
+  compareRenderTarget({ reported, current });
 
 test("equal targets are fresh and share one digest", (): void => {
   assert.equal(seal().digest, seal().digest);

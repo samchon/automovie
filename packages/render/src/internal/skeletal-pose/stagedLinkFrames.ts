@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 
 /**
@@ -12,10 +15,18 @@ import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 export function stagedLinkFrames(
   rig: IAutoMovieResolvedRig,
   root: IAutoMovieRigidTransform,
-  values: Float64Array = Float64Array.from(rig.coordinates, ({ rest }): number => rest),
+  values: Float64Array = Float64Array.from(
+    rig.coordinates,
+    ({ rest }): number => rest,
+  ),
 ): Float64Array {
   const swept: ReturnType<typeof AutoMovieKinematicsTreeSweep.sweep> =
-    AutoMovieKinematicsTreeSweep.sweep({ rig, want: {}, pose: { body: 0, root, values, velocity: null, rates: null } });
-  if (!swept.success) throw new Error(swept.errors[0]!.reason, { cause: swept.errors });
+    AutoMovieKinematicsTreeSweep.sweep({
+      rig,
+      want: {},
+      pose: { body: 0, root, values, velocity: null, rates: null },
+    });
+  if (!swept.success)
+    throw new Error(swept.errors[0]!.reason, { cause: swept.errors });
   return swept.value.frames;
 }

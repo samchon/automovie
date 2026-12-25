@@ -6,8 +6,11 @@ import type {
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { inclined } from "../authored-measures/inclined";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
 import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
+import { UMBRELLA_COLORS } from "./UMBRELLA_COLORS";
 import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
 import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
 
@@ -25,19 +28,12 @@ const NOTCH = { part: "shaft", align: { y: "max" } } as const;
 const ROOT = { y: "min" } as const;
 
 /**
- * How much of its way a closing runner leaves, metres. With rib and stretcher in
- * one line the ribs could turn either way, so they stop just before.
- */
-const LINED_UP: number = 1e-5;
-
-/**
  * A stick umbrella standing on its handle. Its parts are the same open and closed:
  * `open` chooses the angle at which the ribs stand at rest, and with it the
  * runner's place, since a stretcher keeps its length.
  *
- * @todo The cloth follows its ribs in flat panels. The compiler has no cloth that
- *   is stretched between moving bars, sags as they close and has a weight; it
- *   replaces the skin `canopy`.
+ * The canopy is a skin over the ribs, a flat panel between each two of them. It
+ * follows them without a sag, and its weight is theirs.
  */
 export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams,
@@ -48,6 +44,7 @@ export function createUmbrellaArchetype(
     ...UMBRELLA_BUILD,
     ...params.build,
   };
+  const colors = { ...UMBRELLA_COLORS, ...params.colors };
   const { ribThickness: thickness, runnerRadius: hub } = build;
   const order: number[] = Array.from({ length: build.ribs }, (_, k) => k);
 
@@ -63,10 +60,12 @@ export function createUmbrellaArchetype(
   const hinge = { part: null, offset: { z: hub } } as const;
   const joined = (of: string) =>
     ({ part: of, align: ROOT, offset: { y: crank } }) as const;
-  const follows = (k: number): IFollows =>
-    open
-      ? { type: "line", id: "runner", line: `stretcher-${k}` }
-      : { type: "slider-crank", id: "runner", crank, rod, step: build.step };
+  const held = (k: number): Node<IAutoMovieModelCoupling> => {
+    const pair = { id: `stretcher-${k}`, leader: { of: "runner" }, follower: { of: `rib${k}` } };
+    return open
+      ? { type: "line", ...pair, line: `stretcher-${k}` }
+      : { type: "linkage", ...pair, point: joined(`rib-${k}`), against: { part: `lug-${k}` } };
+  };
   return {
     type: "model",
     location: params.location,
@@ -103,27 +102,16 @@ export function createUmbrellaArchetype(
         },
       },
       choices: {
-        model: {
-          value: model,
-          options:
-            model === "specimen"
-              ? {
-                  specimen: {
-                    limits: authoredLimits<AutoMovieArchetypeUmbrella.Dimension>(
-                      UMBRELLA_UNITS,
-                      {
-                        length: "The specimen reaches from its handle to its ferrule.",
-                        canopy: "The specimen has an open canopy.",
-                        mass: "The specimen has a mass.",
-                      },
-                    ),
-                  },
-                }
-              : {
-                  classic: { figures: UMBRELLA_MODELS.classic },
-                  exec: { figures: UMBRELLA_MODELS.exec },
-                },
-        },
+        model: modelChoice<AutoMovieArchetypeUmbrella.Dimension>(
+          model,
+          UMBRELLA_MODELS,
+          UMBRELLA_UNITS,
+          {
+            length: "The specimen reaches from its handle to its ferrule.",
+            canopy: "The specimen has an open canopy.",
+            mass: "The specimen has a mass.",
+          },
+        ),
       },
       laws: {
         droop: { operator: "-", left: 90, right: opening },
@@ -132,7 +120,7 @@ export function createUmbrellaArchetype(
           left: { operator: "*", left: 0.5, right: canopy },
           right: hub,
         },
-        rib: { type: "incline", run: "ribRun", angle: "droop" },
+        rib: inclined("ribRun", "droop"),
       },
     },
     parts: [
@@ -143,7 +131,7 @@ export function createUmbrellaArchetype(
           radius: { operator: "*", left: 0.5, right: gripDiameter },
           height: build.handle,
         },
-        color: build.handleColor,
+        color: colors.handle,
       },
       {
         id: "shaft",
@@ -156,7 +144,7 @@ export function createUmbrellaArchetype(
             right: build.ferrule,
           },
         },
-        color: build.metalColor,
+        color: colors.metal,
       },
       ...(build.ferrule > 0
         ? [
@@ -167,26 +155,26 @@ export function createUmbrellaArchetype(
                 radius: build.ferruleRadius,
                 height: build.ferrule,
               },
-              color: build.metalColor,
+              color: colors.metal,
             },
           ]
         : []),
       {
         id: "runner",
         shape: { type: "cylinder", radius: hub, height: build.runner },
-        color: build.metalColor,
+        color: colors.metal,
       },
       // The spokes of the notch, which hold the ribs' hinges off the shaft.
       {
         id: "socket",
         shape: { type: "box", width: thickness, height: thickness, depth: hub },
-        color: build.metalColor,
+        color: colors.metal,
       },
       // The lugs of the runner, which hold the stretchers' lower ends.
       {
         id: "lug",
         shape: { type: "box", width: thickness, height: thickness, depth: thickness },
-        color: build.metalColor,
+        color: colors.metal,
       },
       {
         id: "rib",
@@ -206,7 +194,7 @@ export function createUmbrellaArchetype(
             reach: { y: { operator: "*", left: -1, right: rib } },
           },
         },
-        color: build.ribColor,
+        color: colors.rib,
       },
       {
         id: "canopy",
@@ -217,7 +205,7 @@ export function createUmbrellaArchetype(
             return { type: "cover", parts: pair, bones: pair };
           }),
         },
-        color: build.canopyColor,
+        color: colors.canopy,
       },
     ],
     repeats: [
@@ -277,7 +265,7 @@ export function createUmbrellaArchetype(
       from: joined(`rib-${k}`),
       to: { part: `lug-${k}` },
       radius: build.stretcherRadius,
-      color: build.metalColor,
+      color: colors.metal,
     })),
     joints: [
       {
@@ -315,20 +303,19 @@ export function createUmbrellaArchetype(
         ...(open ? {} : { travel: opening }),
         carries: [`rib-${k}`],
         rides: null,
-        follows: follows(k),
       })),
     ],
+    // Each stretcher keeps its length, so the runner lays its rib in or out.
+    rig: { couplings: order.map(held) },
     relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: gripDiameter,
         length: build.handle,
       },
@@ -336,7 +323,6 @@ export function createUmbrellaArchetype(
         ? [
             {
               id: "canopy" as const,
-              kind: "surface" as const,
               at: NOTCH,
               width: canopy,
               depth: canopy,
@@ -352,5 +338,11 @@ export function createUmbrellaArchetype(
   };
 }
 
-type IFollows = IAutoMovieModelDeclaration.INode<IAutoMovieModelCoupling, UmbrellaDimension>;
-type IPlace = IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, UmbrellaDimension>;
+/**
+ * How much of its way a closing runner leaves, metres. With rib and stretcher in
+ * one line the ribs could turn either way, so they stop just before.
+ */
+const LINED_UP: number = 1e-5;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, UmbrellaDimension>;
+type IPlace = Node<IAutoMovieModelAnchor>;

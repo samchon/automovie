@@ -1,33 +1,41 @@
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 
 import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
-import type { IMeasureRange } from "../motion-measuring/IMeasureRange";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { ITrack } from "../motion-measuring/ITrack";
 import type { ITrackEnd } from "../motion-measuring/ITrackEnd";
-import type { ITrackSpan } from "../motion-measuring/ITrackSpan";
-import { encloseAttitude } from "../motion-measuring/encloseAttitude";
 import { instantRange } from "../motion-measuring/instantRange";
-import { rangeOf } from "../motion-measuring/rangeOf";
-import { sampleMeasure } from "../motion-measuring/sampleMeasure";
-import { stillSpan } from "../motion-measuring/stillSpan";
+import { sampleSeen } from "../motion-measuring/sampleSeen";
 
-/** The whole turn between two attitudes, in degrees. Where nothing bounds it, it is read at instants alone. */
+/**
+ * The whole turn between two attitudes, in degrees from 0 to half a turn. It is read at single
+ * seconds, so its answer over a time is one by samples.
+ *
+ * With `R` as the attitude of one seen from the other, `cos = (trace R - 1) / 2`, and the sine
+ * is the length of the vector in `(R - R^T) / 2`.
+ */
 export function sourceAttitude(track: ITrack): IMeasureSource {
-  const { RAD2DEG } = AutoMovieGeometryRotationOperations;
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
-    const end: ITrackEnd | IMeasureOpen = track.read(second, side);
-    return "type" in end ? end : instantRange(encloseAttitude(stillSpan(end)).first * RAD2DEG);
-  };
   return {
     unit: "deg",
     cuts: track.cuts,
-    enclose: (start, end, before) => {
-      const span: ITrackSpan | IMeasureOpen = track.span(start, end);
-      if ("type" in span) return span;
-      return span.turning < Infinity ? rangeOf(encloseAttitude(span), "proof", RAD2DEG) : sampleMeasure(read, start, end, before);
-    },
-    read,
+    ...sampleSeen((second, side) => {
+      const end: ITrackEnd | IMeasureOpen = track.read(second, side);
+      if ("type" in end) return end;
+      const { axes }: ITrackEnd = end;
+      const [x, y, z]: readonly [number, number, number] = [
+        axes[5]! - axes[7]!,
+        axes[6]! - axes[2]!,
+        axes[1]! - axes[3]!,
+      ];
+      return instantRange(
+        AutoMovieGeometryMath.atan2(
+          Math.sqrt(x * x + y * y + z * z),
+          axes[0]! + axes[4]! + axes[8]! - 1,
+        ) * AutoMovieGeometryRotationOperations.RAD2DEG,
+      );
+    }),
   };
 }

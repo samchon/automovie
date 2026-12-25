@@ -7,17 +7,16 @@ import type {
 import assert from "node:assert/strict";
 
 /**
- * Require one skin in one piece, with something drawn at the end of every limb.
+ * Require one closed skin in one piece, with something drawn at the end of every
+ * limb.
  *
  * No part is named. A thumb, an ear or a lip that hangs loose is a second piece,
- * and a digit that is missing leaves the last joint of its chain without a
- * vertex.
+ * and a digit that is missing leaves the last link of its chain without a
+ * vertex. The mouth, the nostrils and the pockets of the eyes are walls of the
+ * same sheet, so no edge is open.
  *
  * @param surface The skin, whose seams share their indices.
- * @param model The drawn figure with its skeleton.
- *
- * @todo Waits for `human` to name the openings of a prepared skin. Then this asks
- *   that the skin is closed everywhere else.
+ * @param model The drawn figure with its rig.
  */
 export function checkRecoverySkin(
   surface: IAutoMovieMesh,
@@ -35,18 +34,31 @@ export function checkRecoverySkin(
       degenerate.push(i / 3);
     }
   const pieces: IAutoMovieMeshPiece[] =
-    AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(surface, false, {
-      indices, corners, degenerate, identities: positions.length / 3,
-    });
+    AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(
+      surface,
+      false,
+      {
+        indices,
+        corners,
+        degenerate,
+        identities: positions.length / 3,
+      },
+    );
   assert.equal(
-    pieces.length, 1,
+    pieces.length,
+    1,
     `The skin has pieces of ${pieces.map(({ faces }): number => faces).join(", ")} triangles.`,
   );
+  assert.equal(
+    countOpenEdges(indices, positions.length / 3),
+    0,
+    "Edges of the skin that do not run once each way",
+  );
 
-  // A joint may also carry an eye or the tongue, which have their own meshes.
-  assert.ok(model.skeleton);
-  const { bones } = model.skeleton;
-  const inner: Set<string | null> = new Set(bones.map(({ parent }): string | null => parent));
+  // A link may also carry an eye or the tongue, which have their own meshes.
+  assert.ok(model.rig);
+  const { links, joints: holders } = model.rig.rig;
+  const inner: Set<string> = new Set(holders?.map(({ parent }): string => parent));
   const carrying: Set<string> = new Set();
   for (const { attachedBone, geometry } of model.parts) {
     if (attachedBone) carrying.add(attachedBone);
@@ -56,11 +68,31 @@ export function checkRecoverySkin(
       if (weights[i]! > 0) carrying.add(joints[boneIndices[i]!]!);
   }
   assert.deepEqual(
-    bones.map(({ bone }): string => bone)
-      .filter((bone: string): boolean => !inner.has(bone) && !carrying.has(bone)),
+    links.map(({ id }): string => id)
+      .filter((id: string): boolean => !inner.has(id) && !carrying.has(id)),
     [],
-    "Joints at the end of a chain that carry nothing",
+    "Links at the end of a chain that carry nothing",
   );
+}
+
+/**
+ * Count the edges that a triangle runs along without exactly one other triangle
+ * running back. A triangle without an area counts as well, for its neighbours
+ * meet along it.
+ */
+function countOpenEdges(indices: ArrayLike<number>, vertices: number): number {
+  const runs: Map<number, number> = new Map();
+  for (let i: number = 0; i < indices.length; ++i) {
+    const next: number = i % 3 === 2 ? i - 2 : i + 1;
+    const edge: number = indices[i]! * vertices + indices[next]!;
+    runs.set(edge, (runs.get(edge) ?? 0) + 1);
+  }
+  let open: number = 0;
+  for (const [edge, count] of runs) {
+    const from: number = Math.floor(edge / vertices);
+    if (count !== 1 || runs.get((edge % vertices) * vertices + from) !== 1) ++open;
+  }
+  return open;
 }
 
 /** Whether the triangle that starts at an index entry has a finite area above zero. */
@@ -69,7 +101,9 @@ function hasArea(
   indices: ArrayLike<number>,
   start: number,
 ): boolean {
-  const [a, b, c]: number[] = [0, 1, 2].map((corner): number => 3 * indices[start + corner]!);
+  const [a, b, c]: number[] = [0, 1, 2].map(
+    (corner): number => 3 * indices[start + corner]!,
+  );
   const x: number = positions[b!]! - positions[a!]!;
   const y: number = positions[b! + 1]! - positions[a! + 1]!;
   const z: number = positions[b! + 2]! - positions[a! + 2]!;

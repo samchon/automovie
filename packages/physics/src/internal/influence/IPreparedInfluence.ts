@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
-
 import type { IInfluenceLaw } from "./IInfluenceLaw";
 
 /** One influence on one body of a request. */
@@ -13,8 +11,8 @@ export interface IPreparedInfluence {
   /** Places of the bodies whose frames it reads. */
   readonly reads: readonly number[];
 
-  /** Times in which it acts when another one takes its place in others, or `null` for all of its time. */
-  readonly present: readonly IAutoMovieMotionInterval[] | null;
+  /** Seconds at which another one begins or ceases to take its place. */
+  readonly edges: readonly number[];
 
   /** What it does. */
   readonly law: IInfluenceLaw;

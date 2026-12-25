@@ -7,8 +7,6 @@ import { PADEL_COURT_REFERENCE } from "./PADEL_COURT_REFERENCE";
 import { PADEL_COURT_UNITS } from "./PADEL_COURT_UNITS";
 import { declarePadelCourt } from "./declarePadelCourt";
 
-type Dimension = AutoMovieArchetypePadelCourt.Dimension;
-
 /** Declare a padel court, the International Padel Federation's unless sizes are stated. */
 export function createPadelCourtArchetype(
   params: AutoMovieArchetypePadelCourt.IParams,
@@ -70,11 +68,6 @@ export function createPadelCourtArchetype(
             reason: "The posts hold the net's upper edge.",
           },
           {
-            terms: { length: 1, panel: -4, openingWidth: -1 },
-            minimum: 0,
-            reason: "The opening lies between the walls.",
-          },
-          {
             terms: { mesh: 1, wire: -1 },
             minimum: 0,
             reason: "The fence is open between its wires.",
@@ -91,3 +84,5 @@ export function createPadelCourtArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypePadelCourt.Dimension;

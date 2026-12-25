@@ -12,8 +12,8 @@ import { multiply, normalize, rotateVector } from "../rotation/quaternion";
  *   `R_0' = R_ext * R_0`
  *   `t_0' = R_ext * (t_0 + j_0) - j_0 + t_ext`
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
- * `gnm/prediction/fitter/math.py:300-355`.
+ * @reference [GNM](https://github.com/google/GNM): the root pose about its pivot,
+ * `gnm/prediction/fitter/math.py:300-355` at 786bc242b0c3 (Apache-2.0)
  */
 export function composeRootPivot(
   root: IAutoMovieRigidTransform,

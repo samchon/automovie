@@ -4,11 +4,6 @@ import type { IRegionSide } from "./IRegionSide";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { boundRegion } from "./boundRegion";
 
-/** Sine of the turn from one level direction to another, seen from above the plane x, z. */
-function cross(from: Readonly<{ x: number; z: number }>, to: Readonly<{ x: number; z: number }>): number {
-  return from.x * to.z - from.z * to.x;
-}
-
 /**
  * Trace the boundary of a convex level region by its farthest places.
  *
@@ -25,6 +20,8 @@ function cross(from: Readonly<{ x: number; z: number }>, to: Readonly<{ x: numbe
  * the side leans in by the tolerance over one extent of the contacts, which makes
  * its search end with a proof.
  *
+ * @reference [stability-polygon](https://github.com/haudren/stability-polygon): the
+ * search along the normals of the sides
  * @param search The farthest place along a level unit direction.
  * @param extent Farthest contact from the mean of all, metres.
  * @param tolerance How far the region may pass a side, metres. Along an opening
@@ -58,7 +55,8 @@ export function traceSupportRegion(
       other.x * x + other.z * z > 0 && Math.abs(cross(other, { x, z })) <= SUPPORT_RESOLUTION);
     if (known) {
       if (known !== way || known.curved) return false;
-      open = open.map((other) => (other === known ? { ...known, curved: true } : other));
+      open =
+        open.map((other) => (other === known ? { ...known, curved: true } : other));
       return true;
     }
     open.push({ x, z, curved: beside || way?.curved === true });
@@ -78,14 +76,19 @@ export function traceSupportRegion(
     return !known;
   }
 
-  for (const [x, z] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) take(reach(x, z));
+  for (const [x, z] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const)
+    take(reach(x, z));
   let sides: IRegionSide[] = [];
   for (let settled: boolean = false; !settled; ) {
     settled = true;
     sides = boundRegion(places, open, near, lean);
     for (const { x, z, offset, way } of sides) {
       const found: IRegionReach = reach(x, z);
-      if ((found.open || x * found.x + z * found.z - offset > tolerance) && take(found, way))
+      if (
+        (found.open ||
+        x * found.x + z * found.z - offset > tolerance) &&
+        take(found, way)
+      )
         settled = false;
     }
   }
@@ -100,8 +103,11 @@ export function traceSupportRegion(
     const x: number = meets ? side.x + next.x : side.x;
     const z: number = meets ? side.z + next.z : side.z;
     const corner: IRegionReach = places.reduce((most, place) =>
-      x * place.x + z * place.z > x * most.x + z * most.z ? place : most);
-    if (corners.every((other) => Math.hypot(other.x - corner.x, other.z - corner.z) > near))
+      x * place.x + z * place.z > x * most.x + z * most.z ? place : most,
+    );
+    if (
+      corners.every((other) => Math.hypot(other.x - corner.x, other.z - corner.z) > near)
+    )
       corners.push(corner);
   }
   return {
@@ -109,4 +115,12 @@ export function traceSupportRegion(
     corners,
     open,
   };
+}
+
+/** Sine of the turn from one level direction to another, seen from above the plane x, z. */
+function cross(
+  from: Readonly<{ x: number; z: number }>,
+  to: Readonly<{ x: number; z: number }>,
+): number {
+  return from.x * to.z - from.z * to.x;
 }

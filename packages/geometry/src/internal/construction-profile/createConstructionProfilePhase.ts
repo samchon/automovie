@@ -6,9 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { CreateConstructionProfilePhaseChart } from "./CreateConstructionProfilePhaseChart";
 import type {
   IAutoMovieConstructionProfilePhase,
 } from "../../geometry/construction/IAutoMovieConstructionProfilePhase";
@@ -19,6 +16,9 @@ import type {
   IAutoMoviePreparedConstructionProfile,
 } from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
 import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { CreateConstructionProfilePhaseChart } from "./CreateConstructionProfilePhaseChart";
 
 export function createConstructionProfilePhase(
   source: IAutoMovieConstructionProfileSource,

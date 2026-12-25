@@ -1,15 +1,11 @@
 import {
   AutoMovieGeometryAnimationChannelsOperations,
-  AutoMovieGeometryLightChannelProperties,
+  AutoMovieGeometryKeyframesOperations,
 } from "@automovie/geometry";
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type {
   IAutoMovieClip,
   IAutoMovieExportError,
   IAutoMovieExportSource,
-  IAutoMovieLight,
-  IAutoMovieLightChannelProperty,
-  IAutoMovieLightPointer,
   IAutoMovieResult,
   IAutoMovieSampledChannel,
   IAutoMovieTrack,
@@ -40,23 +36,26 @@ export function prepareExportOptics(
   if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite nonnegative duration"));
   // Reject invalid shot-clock bounds or own arithmetic overflow in `offset + duration * rate`.
-  if (offset < 0 || rate <= 0 || end === Infinity || (duration > 0 && end <= offset))
+  if (
+    offset < 0 ||
+    rate <= 0 ||
+    end === Infinity ||
+    (duration > 0 &&
+    end <= offset)
+  )
     errors.push(exportFrameError("clock", end, "a representable forward shot interval"));
   if (errors.length) return { success: false, value: null, errors };
   const channels: IAutoMovieExportSource.IChannel[] = [];
-  const samplers: AutoMovieKinematicsSequence.ISampleClip[] = [];
+  const samplers: AutoMovieGeometryKeyframesOperations.ISampleClip[] = [];
   const knots: Map<number, number> = new Map([
     [0, offset],
     [duration, end],
   ]);
   const cuts: ReadonlyMap<number, IExportCut>[] = [];
-  const seen: IExportChannelPathTrie = { children: new Map(), paths: new Set() };
-  const lights: Map<string, IAutoMovieLight> = new Map(
-    scene.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
-      light.id,
-      light,
-    ]),
-  );
+  const seen: IExportChannelPathTrie = {
+    children: new Map(),
+    paths: new Set(),
+  };
   if (shot.cameraMotion) append(shot.cameraMotion, "cameraMotion", true);
   for (const [index, clip] of (shot.lightMotions ?? []).entries())
     append(clip, `lightMotions[${index}]`, false);
@@ -67,10 +66,11 @@ export function prepareExportOptics(
 
   function append(clip: IAutoMovieClip, field: string, camera: boolean): void {
     // One cycle on its own clock, read where a loop has its keys.
-    let cycle: AutoMovieKinematicsSequence.ISampleClip;
+    let cycle: AutoMovieGeometryKeyframesOperations.ISampleClip;
     try {
-      samplers.push(AutoMovieKinematicsSequence.prepareSampleClip(clip));
-      cycle = AutoMovieKinematicsSequence.prepareSampleClip({ ...clip, loop: "none" });
+      samplers.push(AutoMovieGeometryKeyframesOperations.prepareSampleClip(clip));
+      cycle =
+        AutoMovieGeometryKeyframesOperations.prepareSampleClip({ ...clip, loop: "none" });
     } catch (error) {
       if (!(error instanceof Error &&
         "path" in error &&
@@ -128,7 +128,11 @@ export function prepareExportOptics(
             ),
           );
         cuts.push(written?.cuts ?? new Map());
-        channels.push({ ...target, times: written?.times ?? [], interpolation });
+        channels.push({
+          ...target,
+          times: written?.times ?? [],
+          interpolation,
+        });
         continue;
       }
       const times: number[] = [];
@@ -170,8 +174,8 @@ export function prepareExportOptics(
     camera: boolean,
   ): Pick<IAutoMovieExportSource.IChannel, "source" | "path"> | undefined {
     const { channel }: IAutoMovieTrack = track;
-    if (camera) {
-      if (channel.kind !== "node" || channel.node !== shot.camera
+    if (camera && channel.kind === "node") {
+      if (channel.node !== shot.camera
         || (channel.path !== "translation" && channel.path !== "rotation")
         || !scene.cameras.some((entry: typeof scene.cameras[number]): boolean => entry.id === shot.camera))
         return undefined;
@@ -180,25 +184,23 @@ export function prepareExportOptics(
         path: channel.path,
       };
     }
-    if (channel.kind !== "pointer") return undefined;
-    const target: IAutoMovieLightPointer | null = AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer(
-      channel.pointer,
-    );
-    if (!target) return undefined;
-    const light: IAutoMovieLight | undefined = lights.get(target.light);
-    const law: IAutoMovieLightChannelProperty = AutoMovieGeometryLightChannelProperties[target.property];
+    const target: ReturnType<typeof AutoMovieGeometryAnimationChannelsOperations.resolveChannel> =
+      AutoMovieGeometryAnimationChannelsOperations.resolveChannel(
+        scene,
+        AutoMovieGeometryAnimationChannelsOperations.SCENE_CHANNELS,
+        track,
+      );
     if (
-      !light ||
-      light.type === "area" ||
-      target.property === "width" ||
-      target.property === "height" ||
-      !law.carries(light.type) ||
-      channel.valueType !== law.valueType
+      target.type !== "target" ||
+      target.member === null ||
+      target.path[0] !== (camera ? "cameras" : "lights") ||
+      (camera && target.member !== shot.camera) ||
+      !Object.hasOwn(PATHS, target.key)
     )
       return undefined;
     return {
-      source: ["scene", scene.id, "light", target.light],
-      path: target.property === "position" ? "translation" : target.property,
+      source: ["scene", scene.id, camera ? "camera" : "light", target.member],
+      path: PATHS[target.key]!,
     };
   }
 
@@ -216,7 +218,7 @@ export function prepareExportOptics(
         const value: number[] =
           (side === "before" ? cut?.before : cut?.at) ?? row.value;
         values.push(
-          channels[index]!.path === "coneAngle"
+          channels[index]!.path === "coneAngle" || channels[index]!.path === "yfov"
             ? [value[0]! * Math.PI / 180]
             : value,
         );
@@ -225,3 +227,14 @@ export function prepareExportOptics(
     return values;
   }
 }
+
+/** What the file calls each optical value that it can move. */
+const PATHS: Readonly<Record<string, IAutoMovieExportSource.IChannel["path"]>> = {
+  position: "translation",
+  rotation: "rotation",
+  fovY: "yfov",
+  intensity: "intensity",
+  range: "range",
+  color: "color",
+  coneAngle: "coneAngle",
+};

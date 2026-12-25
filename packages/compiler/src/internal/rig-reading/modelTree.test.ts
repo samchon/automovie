@@ -9,7 +9,6 @@ import { modelSource } from "../test/modelSource";
 import type { IModelTree } from "./IModelTree";
 import { admitMade } from "./admitMade";
 import { coupledJoints } from "./coupledJoints";
-import { modelCouplings } from "./modelCouplings";
 import { modelTree } from "./modelTree";
 
 const quarter = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
@@ -53,10 +52,8 @@ describe("The links of a model", (): void => {
     const tree = modelTree({
       joints: [joint("mast", "hinge", null, at(1, 2, quarter)), joint("boom", "slider", "mast", at(3, 0))],
       entity: {
-        id: "crane", profile: null, bodies: [], sites: [], slots: [], effectors: [],
-        rig: { id: "crane", bones: [
-          { bone: "base", parent: null, rest: at(5, 0, quarter), joint: { type: "fixed" } },
-        ] },
+        id: "crane", bodies: [], sites: [],
+        root: { id: "base", frame: { position: { x: 5, y: 0, z: 0 }, rotation: quarter } },
       },
     });
     assert.deepEqual([...tree.frames.keys()], ["base", "mast", "boom"]);
@@ -73,24 +70,21 @@ describe("The links of a model", (): void => {
   test("a plate on a joint that follows its arm at -1 keeps its attitude, and one on the arm turns with it", (): void => {
     const turn: IAutoMovieModelProducts.IAxis = { channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: null };
     const press: IAutoMovieModelProducts.IAxis = { channel: "travel", direction: { x: 0, y: -1, z: 0 }, unit: "m", range: [0, 0.05] };
-    const arm = joint("arm", "crank", null, at(0, 1, { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }), turn);
+    const arm = joint("arm", "hinge", null, at(0, 1, { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }), turn);
     const source = modelSource({
-      joints: [arm, joint("spindle", "crank", "arm", at(0.2, 0), turn), joint("plate", "pedal", "spindle", at(0, 0), press)],
-      affordances: [{ id: "spindle", kind: "crank", frame: at(0, 0), extent: null, follows: { type: "ratio", id: "arm", ratio: -1 } }],
+      joints: [arm, joint("spindle", "hinge", "arm", at(0.2, 0), turn), joint("plate", "slider", "spindle", at(0, 0), press)],
+      statedRig: { couplings: [{ type: "sum", id: "level", range: { least: 0, most: 0 },
+        terms: [{ coordinate: { of: "spindle" }, factor: 1 }, { coordinate: { of: "arm" }, factor: 1 }] }] },
     });
     const tree = modelTree(source, coupledJoints(source));
     assert.deepEqual([...tree.frames.keys()], ["root", "arm", "spindle", "plate"]);
-    const couplings = modelCouplings(source, tree, []);
-    // The coupling states exactly the turn that is given here.
-    const [row] = couplings;
-    assert.ok(row?.type === "sum" && couplings.length === 1);
-    assert.equal(row.terms.reduce((sum, term) => sum + term.factor * (term.coordinate.of === "arm" ? 70 : -70), 0), 0);
+    const couplings = source.statedRig!.couplings!;
     const rest = sweep(tree, {}, couplings)("plate");
     const turned = sweep(tree, { arm: 70, spindle: -70 }, couplings)("plate");
     for (const index of [3, 4, 5, 6]) assert.ok(nclose(turned[index]!, rest[index]!, 0.001));
     assert.ok(Math.hypot(turned[0]! - rest[0]!, turned[1]! - rest[1]!, turned[2]! - rest[2]!) > 0.1);
     // The kinds of the joints add nothing: without the joint between, the plate rides the arm.
-    const bare = modelTree({ entity: null, joints: [arm, joint("plate", "pedal", "arm", at(0.2, 0), press)] });
+    const bare = modelTree({ entity: null, joints: [arm, joint("plate", "slider", "arm", at(0.2, 0), press)] });
     assert.deepEqual([...bare.frames.keys()], ["root", "arm", "plate"]);
     const { rotation } = AutoMovieGeometryRigidTransform.prepareRelative(bare.frames.get("arm")!)(bare.frames.get("plate")!);
     assert.ok(nclose(Math.abs(rotation.w), 1, 0.001));

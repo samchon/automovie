@@ -10,14 +10,13 @@ import { PELL_REFERENCE } from "./PELL_REFERENCE";
 import { PELL_UNITS } from "./PELL_UNITS";
 import { declarePell } from "./declarePell";
 
-type Dimension = AutoMovieArchetypePell.Dimension;
-
 /** Declare a pell on its own stand or let into the ground. */
 export function createPellArchetype(
   params: AutoMovieArchetypePell.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePell.Affordance, Dimension> {
   const { footing = "stand" } = params;
+  const { colors: _colors, ...fixed } = params;
   /** The footing that is not chosen names its sizes, which are then reported. */
   const option = (
     name: AutoMovieArchetypePell.Footing,
@@ -41,7 +40,7 @@ export function createPellArchetype(
         family: "pell",
         units: PELL_UNITS,
         seed,
-        fixed: params,
+        fixed,
         limits: authoredLimits<Dimension>(PELL_UNITS, {
           height: "Author-supplied pell height",
           diameter: "Author-supplied pell diameter",
@@ -79,3 +78,5 @@ export function createPellArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypePell.Dimension;

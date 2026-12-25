@@ -6,7 +6,7 @@ import { createModel } from "../test/engine/createModel";
 import { modelRootRadius } from "./modelRootRadius";
 
 describe("modelRootRadius", () => {
-  const model: IAutoMovieModel = createModel(null);
+  const model: IAutoMovieModel = createModel();
 
   test("reaches the farthest corner of a centred box", () => {
     // Half extents 0.2, 0.3 and 0.1 m.

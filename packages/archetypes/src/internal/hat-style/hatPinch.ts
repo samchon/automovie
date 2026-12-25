@@ -6,9 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 
-type Dimension = AutoMovieArchetypeHat.Dimension;
-type Affordance = AutoMovieArchetypeHat.Affordance;
-
 /**
  * A precision handle where fingers pinch a hat's edge.
  *
@@ -31,10 +28,11 @@ export function hatPinch(
 > {
   return {
     id,
-    kind: "handle",
     symmetry: "none",
     at,
-    grip: "precision",
     aperture,
   };
 }
+type Dimension = AutoMovieArchetypeHat.Dimension;
+
+type Affordance = AutoMovieArchetypeHat.Affordance;

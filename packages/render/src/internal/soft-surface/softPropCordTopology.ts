@@ -2,13 +2,13 @@ import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 
 /**
  * Create two triangles for each side between two rings, whose seam vertex is
- * repeated, and a fan over each end of an open cord. The rings of the two ends
+ * repeated, and a fan over each end of a capped cord. The rings of the two ends
  * follow the others and have no seam vertex.
  */
 export function softPropCordTopology(
   ringCount: number,
   sides: number,
-  closed: boolean,
+  capped: boolean,
 ): ISoftPropCordTopology {
   const indices: number[] = [];
   const ringSize: number = sides + 1;
@@ -20,11 +20,11 @@ export function softPropCordTopology(
       indices.push(here, next, here + 1, next, next + 1, here + 1);
     }
   }
-  if (!closed) {
+  if (capped) {
     const head: number = ringCount * ringSize;
     const tail: number = head + sides;
     for (let side: number = 1; side < sides - 1; ++side)
       indices.push(head, head + side, head + side + 1, tail, tail + side + 1, tail + side);
   }
-  return { ringCount, sides, closed, indices };
+  return { ringCount, sides, capped, indices };
 }

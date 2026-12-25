@@ -3,8 +3,7 @@ import type { IUploads } from "./IUploads";
 /**
  * WebGL2 verification report returned by `checkSparseMorphWebGL2` for
  * multi-region CSR sparse morphs, wear/unskinned/outline paths, post-`applyShape`
- * GPU readback parity, 1,000-step GPU memory invariance, and VRAM accounting
- * (#5149, #5154, #5151 B7).
+ * GPU readback parity, 1,000-step GPU memory invariance, and VRAM accounting.
  */
 export interface ISparseMorphWebGL2Report {
   /** Number of drawn skinned pieces visited by `AutoMovieRenderSkinReadback`. */
@@ -70,14 +69,8 @@ export interface ISparseMorphWebGL2Report {
   /** `group.userData.automovieMorphBytes` reported on the multi-region instance. */
   readonly groupMorphBytes: number;
 
-  /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the multi-region model. */
-  readonly inventoryMorphBytes: number;
-
   /** `prepared.morphBytes` reported on the 60k-vertex master-LOD sparse morph fixture. */
   readonly lod60kMorphBytes: number;
-
-  /** `measureAutoMovieRenderInventory` sparse morph `textureBytes` on the 60k-vertex fixture. */
-  readonly lod60kInventoryMorphBytes: number;
 
   /** Bytes the moved vertices and row starts of the 60k-vertex fixture take. */
   readonly lod60kLeastMorphBytes: number;

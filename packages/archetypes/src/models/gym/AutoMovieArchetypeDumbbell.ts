@@ -6,9 +6,9 @@ import type {
 
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
-/** Public operations for Auto Movie Archetype Dumbbell. */
+/** A dumbbell: a short handle between two weights, for one hand. */
 export namespace AutoMovieArchetypeDumbbell {
   /**
    * A dumbbell: a short handle with a steel head at each end, held in one hand.
@@ -33,15 +33,6 @@ export namespace AutoMovieArchetypeDumbbell {
   }
 
   /**
-   * The kinds of dumbbell: `fixed`, a fixed-weight dumbbell whose steel heads
-   * grow with its mass.
-   */
-  export type Kind = "fixed";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ fixed: true });
-
-  /**
    * The affordance ids: `grip`, the handle between the heads, taken from the
    * `-Z` side.
    */
@@ -62,11 +53,22 @@ export namespace AutoMovieArchetypeDumbbell {
     Record<Dimension, AutoMovieModelUnit>
   > = DUMBBELL_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `handle`, `heads`: each its own.
+   */
+  export type Colored = "handle" | "heads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.dumbbell;
+
   /** The parameters: the measured handle, mass and head proportions. */
   export interface IParams extends Record<Dimension, number> {
-    readonly location: IAutoMovieCompilerLocation;
-    /** Which dumbbell. There is one kind, so nothing depends on it. */
-    kind?: Kind;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `dumbbell` when absent. */
     id?: string;

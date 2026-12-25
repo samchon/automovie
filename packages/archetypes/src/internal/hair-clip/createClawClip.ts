@@ -7,13 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
+import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -21,23 +24,16 @@ type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-
-
-/** Colour and material of every moulded part. */
-const LOOK = { color: "#6b3f2a", surface: "plastic" } as const;
-
 /**
- * The two jaws, the left one toward `+X`. Their teeth stand at different places
- * along the hinge, as shares of its length, so that they pass between each
- * other. `lies` puts each wing on the outer side of its line.
+ * The two jaws, the left one toward `+X`. `lies` puts each wing on the outer side of
+ * its line.
  */
 const JAWS = [
   {
     side: "Left",
     sign: 1,
     joint: "jawAngle",
-    pinch: "pinchLeft",
-    teeth: [-0.4, 0, 0.4],
+    pinch: "leftGrip",
     arc: { from: 90, to: -90 },
     beam: 45,
     lies: "above",
@@ -47,8 +43,7 @@ const JAWS = [
     side: "Right",
     sign: -1,
     joint: "jawAngleRight",
-    pinch: "pinchRight",
-    teeth: [-0.2, 0.2],
+    pinch: "rightGrip",
     arc: { from: 90, to: 270 },
     beam: 135,
     lies: "below",
@@ -61,19 +56,26 @@ const JAWS = [
  * teeth below it on the same side, so squeezing the wings together opens the
  * teeth.
  *
- * @todo Waits for a joint of the engine that states the turning force of a
- *   spring. Then `jawAngle` states the spring that shuts the jaws and the force
- *   a hand needs.
+ * A staging opens and shuts the jaws. The clip states no spring force.
  */
 export function createClawClip(
   params: AutoMovieArchetypeHairClip.IClawParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const build = { ...HAIR_CLIP_BUILDS.clawClip, ...params.build };
+  const painted = { ...HAIR_CLIP_COLORS, ...params.colors };
+  /** Colour and material of every moulded part. */
+  const look = { color: painted.jaws, surface: "plastic" } as const;
+  const jaws = JAWS.map((jaw) => ({
+    ...jaw,
+    teeth: jaw.side === "Left" ? build.leftTeeth : build.rightTeeth,
+  }));
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
+  const barrel = scaled(0.5 * build.barrel, thickness);
   const ring = quantity("ring");
   const wingWidth = quantity("wingWidth");
   const rise = scaled(0.5, ring);
@@ -84,15 +86,17 @@ export function createClawClip(
       id: "barrel",
       shape: {
         type: "strut",
-        radius: tube,
+        radius: barrel,
         from: { part: null, offset: { y: hinge, z: scaled(-0.5, depth) } },
         to: { part: null, offset: { y: hinge, z: scaled(0.5, depth) } },
       },
-      color: "#8a8d91",
+      color: painted.barrel,
       surface: "steel",
     },
-    ...JAWS.flatMap(
-      ({ side, sign, teeth, arc, beam, lies }): Node<IAutoMovieModelElement>[] => [
+    ...jaws.flatMap(
+      (
+        { side, sign, teeth, arc, beam, lies },
+      ): Node<IAutoMovieModelElement>[] => [
         ...teeth.map(
           (_, i): Node<IAutoMovieModelElement> => ({
             id: `tooth${side}${i}`,
@@ -109,7 +113,7 @@ export function createClawClip(
                 },
               ],
             },
-            ...LOOK,
+            ...look,
           }),
         ),
         {
@@ -127,7 +131,7 @@ export function createClawClip(
               station: { arc: 0, angle: beam },
             },
           },
-          ...LOOK,
+          ...look,
         },
         {
           id: `wing${side}`,
@@ -135,7 +139,7 @@ export function createClawClip(
             type: "plate",
             width: wingWidth,
             thickness,
-            from: { part: null, offset: { x: scaled(sign, tube), y: hinge } },
+            from: { part: null, offset: { x: scaled(sign, barrel), y: hinge } },
             to: {
               part: null,
               offset: { x: scaled(sign, quantity("wingSpread")), y: height },
@@ -143,7 +147,7 @@ export function createClawClip(
             across: { x: 0, y: 0, z: 1 },
             lies,
           },
-          ...LOOK,
+          ...look,
         },
       ],
     ),
@@ -159,19 +163,20 @@ export function createClawClip(
       seed,
       fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
-      laws: openLaws<Dimension>(params, {
+      // Estimates, which stand until the author states the sizes.
+      laws: {
         ring: scaled(0.6, height),
         wingWidth: scaled(0.6, depth),
         wingSpread: scaled(0.25, width),
-      }),
-      limits: statedLimits<Dimension>(params, HAIR_CLIP_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(HAIR_CLIP_UNITS, {
         ring: "The closed teeth make a ring.",
         wingWidth: "A wing has a width.",
         wingSpread: "The upper edges of the wings stand apart.",
       }),
       constraints: [
         {
-          terms: { height: 1, ring: -1, thickness: -1.5 },
+          terms: { height: 1, ring: -1, thickness: -1 },
           minimum: 0,
           reason: "The wings rise above the hinge.",
         },
@@ -181,12 +186,12 @@ export function createClawClip(
       { type: "apart", things: ["wingLeft"], from: ["wingRight"] },
       {
         type: "apart",
-        things: JAWS[0].teeth.map((_, i) => `toothLeft${i}`),
-        from: JAWS[1].teeth.map((_, i) => `toothRight${i}`),
+        things: build.leftTeeth.map((_, i) => `toothLeft${i}`),
+        from: build.rightTeeth.map((_, i) => `toothRight${i}`),
       },
     ],
     parts,
-    connections: JAWS.flatMap(({ side, teeth }) =>
+    connections: jaws.flatMap(({ side, teeth }) =>
       teeth.map(
         (share, i): Node<IAutoMovieModelConnection> => ({
           parent: { part: null, offset: { z: scaled(share, depth) } },
@@ -194,7 +199,7 @@ export function createClawClip(
         }),
       ),
     ),
-    joints: JAWS.map(
+    joints: jaws.map(
       ({ side, sign, joint, teeth }): Node<
         IAutoMovieModelJoint<Affordance>
       > => ({
@@ -208,9 +213,7 @@ export function createClawClip(
             along: { x: 0, y: 1, z: 0 },
           },
         },
-        ...(joint === "jawAngle"
-          ? { travel: quantity("jawAngle") }
-          : { follows: { type: "ratio", id: "jawAngle", ratio: 1 } }),
+        ...(joint === "jawAngle" ? { travel: quantity("jawAngle") } : {}),
         carries: [
           `wing${side}`,
           `beam${side}`,
@@ -225,8 +228,6 @@ export function createClawClip(
           IAutoMovieModelSite<Affordance>
         > => ({
           id: pinch,
-          kind: "surface",
-          direction: "normal",
           at: {
             part: `wing${side}`,
             align: { x: "center", y: outer, z: "center" },
@@ -241,13 +242,19 @@ export function createClawClip(
       ),
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
     ]),
+    rig: {
+      couplings: [geared<Dimension>("jawAngleRight", "jawAngle")],
+      symmetries: sidesAlike([
+        ["jawAngle", "jawAngleRight"],
+        ["leftGrip", "rightGrip"],
+      ]),
+    },
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

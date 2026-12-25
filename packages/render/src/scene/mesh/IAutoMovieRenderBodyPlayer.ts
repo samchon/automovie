@@ -1,31 +1,42 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieSkinTrack,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 import type { Object3D } from "three";
 
 /**
- * Draws the samples of a motion whose skin is prepared.
+ * Draws the samples of a prepared motion.
  *
- * What the skin does by itself, its contacts and correctives, lies between two solved
- * keys, within 5 mm or a fiftieth of the reach of its folds, whichever is less. The
- * frames, channels and driven shapes are those of the sample.
+ * The contacts, the correctives and the strain of its skins take the longest to solve. Ask the
+ * compiler for them with `staging.skins`, a short interval at a time in the order of playing, and
+ * give each answer to `take`.
  */
 export interface IAutoMovieRenderBodyPlayer {
   /** The drawn model. */
   readonly object: Object3D;
 
   /**
-   * Draw the sample of a second of the motion. Until its keys are there, and outside
-   * the prepared seconds, the skin is solved for it.
+   * Draw the sample of a second of the motion. Inside an interval that was taken the skins come
+   * from its tracks. At any other second they are solved for the sample.
    *
    * @param side The side that is read where a value jumps. Absent, the right one.
    */
-  write(sample: IAutoMovieStagedSampleBody, second: number, side?: AutoMovieCompilerSide): void;
+  write(
+    sample: IAutoMovieStagedSampleBody,
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): void;
 
-  /** Settles when the whole motion is prepared or stopped. Rejects if that failed. */
-  readonly done: Promise<void>;
-
-  /** Settles when no later key can change what is drawn at a second. */
-  readonly ready: (second: number) => Promise<void>;
-
-  /** Wait for no more keys. Those that are there still play. */
-  readonly stop: () => void;
+  /**
+   * Take the solved skins of the body over an interval of the motion. They replace those of every
+   * interval that this one overlaps.
+   *
+   * @param tracks All tracks of the interval. A skin without one is at rest in it.
+   */
+  take(
+    tracks: readonly IAutoMovieSkinTrack[],
+    interval: IAutoMovieMotionInterval,
+  ): void;
 }

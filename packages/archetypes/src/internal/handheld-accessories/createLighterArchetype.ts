@@ -6,15 +6,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
+import { LIGHTER_BUILD } from "./LIGHTER_BUILD";
+import { LIGHTER_COLORS } from "./LIGHTER_COLORS";
 import { drawSmoking } from "./drawSmoking";
-
-type Dimension = AutoMovieArchetypeSmoking.Dimension;
-
-/** An authored press of the gas button and the flame's place above it, metres. */
-const BUTTON_TRAVEL: number = 0.003;
-const FLAME_HEIGHT: number = 0.015;
 
 /**
  * A pocket lighter standing on its base, its spark wheel across the top and its
@@ -24,6 +21,8 @@ export function createLighterArchetype(
   params: AutoMovieArchetypeLighter.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLighter.Affordance, Dimension> {
+  const build = { ...LIGHTER_BUILD, ...params.build };
+  const colors = { ...LIGHTER_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("diameter");
   const diameter = quantity<Dimension>("wheelDiameter");
@@ -31,10 +30,10 @@ export function createLighterArchetype(
   // The body is what the wheel leaves of the height.
   const body = difference<Dimension>(quantity("length"), diameter);
   const side = scaled<Dimension>(0.5, quantity("wheelWidth"));
-  const axle = scaled<Dimension>(0.1, depth);
+  const axle = scaled<Dimension>(build.wheel, depth);
   const flame = {
     y: sum<Dimension>(diameter, quantity("flameHeight")),
-    z: scaled<Dimension>(0.3, depth),
+    z: scaled<Dimension>(build.flame, depth),
   } as const;
   const top = { part: "body", align: { y: "max" } } as const;
   const pressed = { part: "valve", align: { y: "max" } } as const;
@@ -42,7 +41,7 @@ export function createLighterArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "lighter",
-    name: params.model !== undefined ? `lighter ${params.model}` : "lighter",
+    name: "lighter",
     draw: drawSmoking(
       "lighter",
       { buttonTravel: BUTTON_TRAVEL, flameHeight: FLAME_HEIGHT, ...params },
@@ -52,7 +51,7 @@ export function createLighterArchetype(
       {
         id: "body",
         shape: { type: "box", width, height: body, depth },
-        color: "#c0392b",
+        color: colors.body,
       },
       {
         id: "wheel",
@@ -65,14 +64,14 @@ export function createLighterArchetype(
           },
           to: { ...top, offset: { x: side, y: wheel, z: axle } },
         },
-        color: "#8a8d91",
+        color: colors.wheel,
       },
       boxPart<Dimension>(
         "valve",
-        scaled(0.6, width),
+        scaled(build.button, width),
         quantity("buttonHeight"),
         quantity("buttonDepth"),
-        "#2b2b2b",
+        colors.button,
       ),
     ],
     connections: [
@@ -85,18 +84,19 @@ export function createLighterArchetype(
     joints: [
       {
         id: "wheel",
-        kind: "knob",
+        kind: "hinge",
         at: {
           ...top,
           offset: { y: wheel, z: axle },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: 90,
+        travel: build.strike,
         carries: ["wheel"],
       },
       {
         id: "valve",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
         at: pressed,
         travel: quantity("buttonTravel"),
         carries: ["valve"],
@@ -106,21 +106,17 @@ export function createLighterArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "body",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: depth,
         length: body,
       },
-      { id: "valvePad", kind: "surface", at: pressed },
+      { id: "valvePad", at: pressed },
       {
         id: "flame",
-        kind: "socket",
-        direction: "along",
         at: { ...top, offset: flame },
       },
     ]),
@@ -131,3 +127,9 @@ export function createLighterArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSmoking.Dimension;
+/** An estimated press of the gas button and the flame's place above it, metres. */
+const BUTTON_TRAVEL: number = 0.003;
+
+const FLAME_HEIGHT: number = 0.015;

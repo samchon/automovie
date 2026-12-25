@@ -1,12 +1,12 @@
 import type {
-  AutoMovieHumanSide,
+  AutoMovieBodySide,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanBodySources,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
+import type { IHumanBodySources } from "../body-anatomy/IHumanBodySources";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodySourcesCreate } from "../body-anatomy/body-sources/humanBodySourcesCreate";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
@@ -17,7 +17,7 @@ import { humanHeadParameterConstraints } from "../parameter-resolution/humanHead
 import { HUMAN_TAPE_LAW } from "./HUMAN_TAPE_LAW";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 
-type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
+type IParameters = IAutoMovieHumanParameters;
 
 /**
  * The relations among a person's measures that the figure and the skin are built
@@ -53,11 +53,13 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
       });
     },
   },
-  {
-    fields: [["head", "face", "eyeGlobe"]],
+  ...(["left", "right"] as const).map((
+    side: AutoMovieBodySide,
+  ): IHumanMeasureLaw<IParameters> => ({
+    fields: [["head", "face", "eyeGlobe", side]],
     judge: (person: IParameters): string | null =>
-      refusal((): void => void resolveHumanEyeGlobe(person.head.face.eyeGlobe)),
-  },
+      refusal((): void => void resolveHumanEyeGlobe(person.head.face.eyeGlobe?.[side])),
+  })),
   {
     fields: [
       "biacromialBreadth", "acromialHeight", "cervicaleHeight", "suprasternaleHeight",
@@ -65,10 +67,13 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
     ].map((key: string): string[] => ["body", "anatomy", key]),
     judge: (person: IParameters): string | null => refusal((): void => void sources(person)),
   },
-  ...(["left", "right"] as const).flatMap((side: AutoMovieHumanSide): IHumanMeasureLaw<IParameters>[] => [
+  ...(["left", "right"] as const).flatMap((
+    side: AutoMovieBodySide,
+  ): IHumanMeasureLaw<IParameters>[] => [
     {
       fields: [
         ["extremities", "hands", side],
+        ["extremities", "arms", side],
         ["body", "anatomy", "upperArmLength"],
         ["body", "anatomy", "forearmLength"],
       ],
@@ -76,7 +81,12 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
         refusal((): void => void sources(person).limbRest().arm(side)),
     },
     {
-      fields: [["extremities", "feet", side]],
+      fields: [
+        ["extremities", "feet", side],
+        ["extremities", "legs", side],
+        ["body", "anatomy", "midpatellaHeight"],
+        ["body", "anatomy", "inseam"],
+      ],
       judge: (person: IParameters): string | null =>
         refusal((): void => void sources(person).limbRest().leg(side)),
     },
@@ -84,7 +94,7 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
 ];
 
 /** The placements that the limbs share. */
-function sources(person: IParameters): IAutoMovieHumanBodySources.IOriginal {
+function sources(person: IParameters): IHumanBodySources.IOriginal {
   return humanBodySourcesCreate(humanBodyAnatomyPrepare(person));
 }
 

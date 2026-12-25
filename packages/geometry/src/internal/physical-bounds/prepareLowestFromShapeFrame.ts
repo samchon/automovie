@@ -6,14 +6,16 @@ import type {
 
 import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
 import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
+import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
+import { lowestTurnedPoint } from "./lowestTurnedPoint";
 
 /**
  * Prepare a reader of a shape's lowest world Y from its composed centre Y and
  * unit rotation.
  *
- * Computes the Y-row of the 3x3 rotation matrix once per read and scans flat
- * packed hull coordinates, following JoltPhysics `RotatedTranslatedShape`
- * world-space support projection (7f019b736a, MIT).
+ * The matrix is written once per read, and packed hull coordinates are scanned with it.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the support of a turned shape in the world
  */
 export function prepareLowestFromShapeFrame(
   shape: Exclude<IAutoMoviePhysicalShape, { kind: "sphere" }>,
@@ -21,30 +23,23 @@ export function prepareLowestFromShapeFrame(
   centerY: number,
   rotation: IAutoMovieRigidTransform["rotation"],
 ) => number {
+  const matrix: Float64Array = new Float64Array(9);
   if (shape.kind === "capsule") {
     const { halfLength, radius } = shape;
     return (centerY, rotation) => {
-      const qx: number = rotation.x;
-      const qz: number = rotation.z;
-      const axisY: number = 1 - 2 * (qx * qx + qz * qz);
-      return centerY - (Math.abs(axisY) * halfLength + radius);
+      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      return centerY - (Math.abs(matrix[4]!) * halfLength + radius);
     };
   }
   if (shape.kind === "box") {
     const half: IAutoMovieVector3 = shape.halfExtents;
     return (centerY, rotation) => {
-      const qx: number = rotation.x;
-      const qy: number = rotation.y;
-      const qz: number = rotation.z;
-      const qw: number = rotation.w;
-      const r10: number = 2 * (qx * qy + qw * qz);
-      const r11: number = 1 - 2 * (qx * qx + qz * qz);
-      const r12: number = 2 * (qy * qz - qw * qx);
+      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
       return (
         centerY -
-        (Math.abs(r10) * half.x +
-          Math.abs(r11) * half.y +
-          Math.abs(r12) * half.z)
+        (Math.abs(matrix[3]!) * half.x +
+          Math.abs(matrix[4]!) * half.y +
+          Math.abs(matrix[5]!) * half.z)
       );
     };
   }
@@ -57,24 +52,9 @@ export function prepareLowestFromShapeFrame(
         | undefined
     )?.[PHYSICAL_HULL_COORDS];
     if (prepacked !== undefined && prepacked.length > 0) {
-      const coordLength: number = prepacked.length;
       return (centerY, rotation) => {
-        const qx: number = rotation.x;
-        const qy: number = rotation.y;
-        const qz: number = rotation.z;
-        const qw: number = rotation.w;
-        const r10: number = 2 * (qx * qy + qw * qz);
-        const r11: number = 1 - 2 * (qx * qx + qz * qz);
-        const r12: number = 2 * (qy * qz - qw * qx);
-        let minimum: number = Infinity;
-        for (let o: number = 0; o < coordLength; o += 3) {
-          const y: number =
-            r10 * prepacked[o]! +
-            r11 * prepacked[o + 1]! +
-            r12 * prepacked[o + 2]!;
-          if (y < minimum) minimum = y;
-        }
-        return centerY + minimum;
+        writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+        return centerY + lowestTurnedPoint(prepacked, matrix);
       };
     }
     const source: readonly IAutoMovieVector3[] =
@@ -109,22 +89,9 @@ export function prepareLowestFromShapeFrame(
         return centerY + minimum;
       };
     }
-    const coordLength: number = count * 3;
     return (centerY, rotation) => {
-      const qx: number = rotation.x;
-      const qy: number = rotation.y;
-      const qz: number = rotation.z;
-      const qw: number = rotation.w;
-      const r10: number = 2 * (qx * qy + qw * qz);
-      const r11: number = 1 - 2 * (qx * qx + qz * qz);
-      const r12: number = 2 * (qy * qz - qw * qx);
-      let minimum: number = Infinity;
-      for (let o: number = 0; o < coordLength; o += 3) {
-        const y: number =
-          r10 * coords[o]! + r11 * coords[o + 1]! + r12 * coords[o + 2]!;
-        if (y < minimum) minimum = y;
-      }
-      return centerY + minimum;
+      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      return centerY + lowestTurnedPoint(coords, matrix);
     };
   }
   shape satisfies never;

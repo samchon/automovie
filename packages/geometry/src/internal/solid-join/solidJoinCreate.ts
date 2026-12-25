@@ -1,10 +1,9 @@
-
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";
-import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
-import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
 
 export function solidJoinCreate(
   input: IAutoMovieSolidJoin.IInput,

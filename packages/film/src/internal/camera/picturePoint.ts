@@ -1,8 +1,19 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // Godot 7c97c297793c camera_3d.cpp:410–431,565–588. Reject clipped depths
 // before perspective division and convert to picture coordinates, y down.
+/**
+ * @reference [Godot](https://github.com/godotengine/godot): the projection of a point
+ * into the picture
+ */
 export function picturePoint(view: Pick<IAutoMovieFilmView, "camera" | "projection">,
   point: IAutoMovieVector3): IAutoMovieVector2 | null {
   const { camera, projection: p } = view;

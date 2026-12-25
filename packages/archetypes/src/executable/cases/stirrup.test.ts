@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
@@ -14,24 +14,12 @@ function tread(
   stirrupDrop: number,
   tack: "saddle" | "both",
 ): number {
+  const stock = EQUID_INPUTS.equipment[tack];
+  const worn = { ...stock, saddle: { ...stock.saddle, stirrupDrop } };
   const declaration =
     name === "horse"
-      ? AutoMovieArchetypeHorse.create(
-          {
-            ...EQUID_INPUTS.horse,
-            ...EQUID_INPUTS.equipment[tack],
-            stirrupDrop,
-          },
-          1,
-        )
-      : AutoMovieArchetypeMule.create(
-          {
-            ...EQUID_INPUTS.mule,
-            ...EQUID_INPUTS.equipment[tack],
-            stirrupDrop,
-          },
-          1,
-        );
+      ? AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: worn }, 1)
+      : AutoMovieArchetypeMule.create({ ...EQUID_INPUTS.mule, tack: worn }, 1);
   const publication = requireArchetypeFixture(
     compiler.model.compile(declaration),
   );

@@ -1,7 +1,3 @@
-import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
-import { refineSubdivisionPoints } from "../subdivision-refinement/refineSubdivisionPoints";
-import { type SubdivisionRingEigenbasisReader } from "./SubdivisionRingEigenbasisReader";
-import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
 import type {
   IAutoMovieLimitSubdivisionLevel,
   IAutoMovieSubdivisionLevel,
@@ -10,11 +6,35 @@ import type {
   IAutoMovieSubdivisionTopology,
 } from "@automovie/interface";
 
+import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
+import { refineSubdivisionPoints } from "../subdivision-refinement/refineSubdivisionPoints";
 import type { ILimitSubdivisionLevelLimit } from "./ILimitSubdivisionLevelLimit";
-
+import { type SubdivisionRingEigenbasisReader } from "./SubdivisionRingEigenbasisReader";
+import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
 import { readSubdivisionRingLimit } from "./readSubdivisionRingLimit";
 import { stepSubdivisionRing } from "./stepSubdivisionRing";
 
+/**
+ * Evaluate the limit position and face-varying limit normals of every vertex
+ * of a level.
+ *
+ * A vertex's limit is the limit of its child, so the level's points are
+ * refined once without building the next level's connectivity, and each
+ * vertex reads its child's quad one-ring from them: its vertex point, the
+ * edge points of its fan edges and the face points of its fan faces. That
+ * ring is all quads even when the level has other polygons. While any ring
+ * edge keeps a semi-sharp sharpness between 0 and 10, the ring is refined on
+ * its own, so a crease that outlasts the requested level still rounds off in
+ * the limit exactly as further refinement would; at most ten such steps are
+ * needed. `limitSubdivisionRing` then applies the limit masks.
+ *
+ * Normals are numbered vertex by vertex, sector by sector in fan order, and
+ * each corner names the normal of the sector its face belongs to.
+ *
+ * @param level The final level.
+ * @returns Packed limit positions, packed unit normals, and each corner's
+ *   normal index. A normal that nothing determines is `[0, 0, 0]`.
+ */
 export function limitSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,
 ): IAutoMovieLimitSubdivisionLevel.IResult {
@@ -68,11 +88,8 @@ export function limitSubdivisionLevel(
     };
     while (ring.sharpness.some((s: number): boolean => s > 0 && s < 10))
       ring = stepSubdivisionRing(ring);
-    const limit: ILimitSubdivisionLevelLimit = readSubdivisionRingLimit(
-      ring,
-      v,
-      basisOf,
-    );
+    const limit: ILimitSubdivisionLevelLimit =
+      readSubdivisionRingLimit(ring, basisOf);
     for (let axis: number = 0; axis < 3; ++axis)
       positions[v * 3 + axis] = limit.position[axis]!;
     const base: number = normals.length / 3;

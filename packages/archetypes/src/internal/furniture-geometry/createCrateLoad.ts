@@ -3,11 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 import { LOAD_CRATE_BUILD } from "./LOAD_CRATE_BUILD";
 import { declareCrate } from "./declareCrate";
 import { declareLoad } from "./declareLoad";
-
-type Dimension = AutoMovieArchetypeLoad.Dimension;
 
 /** An open crate, held through a hole under the lip of either end. */
 export function createCrateLoad(
@@ -24,16 +23,28 @@ export function createCrateLoad(
   }) as const;
   return declareLoad(params, seed, {
     name: "crate",
-    ...declareCrate(build, params.load !== 0),
+    ...declareCrate(
+      { ...build, color: params.color ?? LOAD_COLORS.crate },
+      params.load !== 0,
+    ),
     limits: {
       length: [2 * wall, "The ends stand apart."],
-      height: [wall + hole.drop + hole.height, "The grip holes lie under the top lip and over the floor."],
-      depth: [hole.width + 2 * wall, "The ends are wider than their grip holes."],
+      height: [
+        wall + hole.drop + hole.height,
+        "The grip holes lie under the top lip and over the floor.",
+      ],
+      depth: [
+        hole.width + 2 * wall,
+        "The ends are wider than their grip holes.",
+      ],
       mass: "Weighed crate.",
     },
     load: {
-      required: true, minimum: 0, maximum: null,
-      unit: "kg", source: "Weighed contents of the crate.",
+      required: true,
+      minimum: 0,
+      maximum: null,
+      unit: "kg",
+      source: "Weighed contents of the crate.",
     },
     holds: { left: hold("end-left"), right: hold("end-right") },
     held: hole.width,
@@ -41,3 +52,5 @@ export function createCrateLoad(
     acoustic: "wood",
   });
 }
+
+type Dimension = AutoMovieArchetypeLoad.Dimension;

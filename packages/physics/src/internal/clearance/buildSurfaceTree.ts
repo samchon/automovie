@@ -1,62 +1,43 @@
-import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
-
+import type { IBoxTree } from "../loose-simulation/IBoxTree";
+import { boundPoints } from "../loose-simulation/boundPoints";
+import { buildBoxTree } from "../loose-simulation/buildBoxTree";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { encloseSurfaceTree } from "./encloseSurfaceTree";
 
-/** Triangles that one leaf holds at most. */
-const LEAF: number = 4;
-
 /**
- * Build a tree of boxes over triangles, each half with as many triangles as the
- * other along the longest side of its box.
+ * Write the box tree over triangles into one list of numbers, with their corners behind it.
  *
  * After the {@link SURFACE_TREE_HEADER} each node has eight numbers: the least and
  * the greatest corner of its box, then for a leaf its first triangle and how many
  * it holds, and for a branch the number of its second child and 0. The first child
  * follows its parent. After the nodes stand the corners of all triangles in the
- * order of the leaves, nine numbers each.
+ * order of the leaves, nine numbers each. Without a triangle one empty leaf stands there.
  *
  * @param corners Nine numbers for each triangle.
  */
 export function buildSurfaceTree(corners: Float64Array): Float64Array {
-  const triangles: number = corners.length / 9;
-  const order: Int32Array = Int32Array.from({ length: triangles }, (_, triangle) => triangle);
-  const nodes: number[] = [];
-  split(0, triangles);
-  const tree: Float64Array = new Float64Array(SURFACE_TREE_HEADER + nodes.length + corners.length);
-  tree[0] = nodes.length / 8;
-  tree.set(nodes, SURFACE_TREE_HEADER);
+  const triangles: readonly (readonly number[])[] = Array.from(
+    { length: corners.length / 9 },
+    (_, triangle) => [3 * triangle, 3 * triangle + 1, 3 * triangle + 2],
+  );
+  const { order, nodes, nexts, firsts, counts }: IBoxTree = buildBoxTree(
+    boundPoints([corners], triangles, triangles.map(() => 0)),
+  );
+  const count: number = Math.max(1, nexts.length);
+  const tree: Float64Array = new Float64Array(
+    SURFACE_TREE_HEADER + 8 * count + corners.length,
+  );
+  tree[0] = count;
+  tree.fill(Infinity, SURFACE_TREE_HEADER, SURFACE_TREE_HEADER + 3);
+  tree.fill(-Infinity, SURFACE_TREE_HEADER + 3, SURFACE_TREE_HEADER + 6);
+  for (const [node, first] of firsts.entries()) {
+    const at: number = SURFACE_TREE_HEADER + 8 * node;
+    tree.set(nodes.subarray(6 * node, 6 * node + 6), at);
+    tree[at + 6] = first >= 0 ? first : nexts[node + 1]!;
+    tree[at + 7] = counts[node]!;
+  }
   encloseSurfaceTree(tree);
   for (const [place, triangle] of order.entries())
-    tree.set(corners.subarray(9 * triangle, 9 * triangle + 9), SURFACE_TREE_HEADER + nodes.length + 9 * place);
+    tree.set(corners.subarray(9 * triangle, 9 * triangle + 9), SURFACE_TREE_HEADER + 8 * count + 9 * place);
   return tree;
-
-  function split(from: number, to: number): void {
-    const node: number = nodes.length;
-    const low: [number, number, number] = [Infinity, Infinity, Infinity];
-    const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-    for (let place: number = from; place < to; ++place)
-      for (let corner: number = 0; corner < 9; ++corner) {
-        const axis: number = corner % 3;
-        const value: number = corners[9 * order[place]! + corner]!;
-        low[axis] = Math.min(low[axis]!, value);
-        high[axis] = Math.max(high[axis]!, value);
-      }
-    nodes.push(...low, ...high, from, to - from);
-    if (to - from <= LEAF) return;
-    let longest: number = 0;
-    for (let axis: number = 1; axis < 3; ++axis)
-      if (high[axis]! - low[axis]! > high[longest]! - low[longest]!) longest = axis;
-    const middle: number = (from + to) >> 1;
-    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, middle, from, to - 1, (a, b) =>
-      across(a, longest) - across(b, longest) || a - b);
-    split(from, middle);
-    nodes[node + 6] = nodes.length / 8;
-    nodes[node + 7] = 0;
-    split(middle, to);
-  }
-
-  function across(triangle: number, axis: number): number {
-    return corners[9 * triangle + axis]! + corners[9 * triangle + 3 + axis]! + corners[9 * triangle + 6 + axis]!;
-  }
 }

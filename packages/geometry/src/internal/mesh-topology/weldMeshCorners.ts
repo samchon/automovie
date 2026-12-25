@@ -28,7 +28,10 @@ export function weldMeshCorners(
   label: string,
   policy?: "exact-position",
 ): IWeldMeshCornersResult {
-  const indices: number[] | Uint16Array | Uint32Array = triangleIndicesOf(mesh, label);
+  const indices: number[] | Uint16Array | Uint32Array = triangleIndicesOf(
+    mesh,
+    label,
+  );
   const exact: boolean = policy === "exact-position";
   const physical =
     exact || mesh.physicalVertices === undefined

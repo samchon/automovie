@@ -1,16 +1,16 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { canonicalRegion } from "./canonicalRegion";
 import { trianglesOf } from "./trianglesOf";
 
 /**
- * Validate one planar region, wind it canonically, and ear-clip it, naming the
- * region `label` in any diagnostic.
+ * Validate one planar region, wind it canonically and cut it into triangles, naming
+ * the region `label` in any diagnostic.
  *
  * The public triangulator defaults its label to `polygon`, and region extrusion
  * with its own label, so the author learns which region holds a bad ring.
@@ -18,8 +18,7 @@ import { trianglesOf } from "./trianglesOf";
  * Parameter holes: Voids inside the outer boundary.
  * Parameter label: Name of the region in diagnostics.
  * Returns: The canonical layout with its counter-clockwise triangles.
- * Returns the first invalid-ring finding. Throws if numerical search finds
- * no hole bridge or ear in an admitted region.
+ * Returns the first invalid-ring finding.
  */
 export function triangulateRegion(
   outer: readonly IAutoMovieVector2[],

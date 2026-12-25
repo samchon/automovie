@@ -10,7 +10,7 @@ import type { IAutoMovieShotEasing } from "./IAutoMovieShotEasing";
  */
 export interface IAutoMovieShotPath {
   readonly type: "path";
-  readonly location: IAutoMovieCompilerLocation;
+  readonly location?: IAutoMovieCompilerLocation;
   /** World metres, with tilt around the forward tangent. */
   readonly path: IAutoMovieMotionSpatialPath;
   /** Fixed world rotation independent of the path, e.g. a lateral truck. */
@@ -34,7 +34,7 @@ export interface IAutoMovieShotPath {
 export namespace IAutoMovieShotPath {
   /** Godot 7c97c297793c curve.cpp:1927–1962. */
   export interface IKey {
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     /**
      * Shot-local seconds.
      *

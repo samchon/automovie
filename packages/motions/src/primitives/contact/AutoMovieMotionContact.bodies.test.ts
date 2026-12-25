@@ -1,24 +1,23 @@
 import type { IAutoMovieDeclaration, IAutoMovieDirections, IAutoMovieFrameBody, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
-import { onPart } from "../../internal/test/staging/onPart";
+import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeHorse } from "../../internal/test/staging/placeHorse";
 import { placePerson } from "../../internal/test/staging/placePerson";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 
 /** Metres within which a hold is kept. */
@@ -83,7 +82,7 @@ describe("One contact on bodies of every kind", (): void => {
     const played = playActs({
       seconds: parts + 0.8, bodies: [...bodies, thing], declarations,
       statements: [AutoMovieMotionContact.handOver({
-        id: "gives", location, from: STAGE_START, arrives, overlap: 0.2, lasts: null, stance: UNSTATED,
+        id: "gives", from: STAGE_START, arrives, overlap: 0.2, lasts: null, stance: UNSTATED,
         giver: { a: giver, b: { type: "offset", from: onPart("thing", "top"), by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } } } },
         receiver: { a: receiver, b: onPart("thing", "bottom"), hold: { turnX: kept, turnY: kept, turnZ: kept } },
         place: { frame: onPart("thing", "middle"), target: worldAt(place) },
@@ -119,15 +118,15 @@ describe("One contact on bodies of every kind", (): void => {
       seconds: 2.2, bodies: [placed.body], declarations: [placed.declaration],
       statements: [
         AutoMovieMotionContact.bear({
-          id: "stands", location, from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
+          id: "stands", from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
           ends: [{ a: worldAt(at("leftSole")), b: onPart("person", "leftSole") }, { a: worldAt(at("rightSole")), b: onPart("person", "rightSole") }],
         }),
         AutoMovieMotionContact.bear({
-          id: "leans", location, from: STAGE_START, arrives: 1, lasts: null, balanced: [], ends: [first, ...others],
+          id: "leans", from: STAGE_START, arrives: 1, lasts: null, balanced: [], ends: [first, ...others],
           pose: {
             ...UNSTATED,
             free: sides.map((side) => ({
-              type: "goal" as const, id: `${side}Bends`, location, when: { type: "moment" as const, at: deep }, approach: { from: { type: "instant" as const, id: "leans/contact" } },
+              type: "goal" as const, id: `${side}Bends`, when: { type: "moment" as const, at: deep }, approach: { from: { type: "instant" as const, id: "leans/contact" } },
               aim: { type: "measure" as const, measure: { type: "coordinate" as const, coordinate: { body: "person", of: `${side}LowerArm`, axis: "flexion" } }, within: { least: 90, most: 90 }, tolerance: 0.5 },
             })),
           },

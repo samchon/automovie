@@ -1,4 +1,4 @@
-import { Box3, Camera, Frustum, Matrix4, Object3D, Scene } from "three";
+import { Box3, Camera, Object3D, Scene } from "three";
 
 import type { ICameraRayScene } from "./ICameraRayScene";
 
@@ -27,16 +27,6 @@ export interface ISampleCameraOcclusionProps {
   bounds: Box3;
 
   /**
-   * Combined world-to-delivery clip projection.
-   */
-  projection: Matrix4;
-
-  /**
-   * Six delivery clip planes.
-   */
-  frustum: Frustum;
-
-  /**
    * Total candidate triangle count allowed for this witness pass.
    */
   triangleBudget: number;
@@ -44,6 +34,6 @@ export interface ISampleCameraOcclusionProps {
   /** Scene world matrices were updated for the whole sample by the caller. */
   worldCurrent?: true;
 
-  /** Shared visibility reads for a Node pre-check. */
-  cameraScene?: ICameraRayScene;
+  /** The projection of the camera and what is drawn before it. */
+  cameraScene: ICameraRayScene;
 }

@@ -23,6 +23,10 @@ export function estimateRecoveryMapStorage(
   // The rank is measured on the undamped rows, compressed when they are tall.
   const left: number = rows - 3 * landmarks;
   const solved: number = left >= 2 * width ? width : left;
-  const factor: number = Float64Array.BYTES_PER_ELEMENT * width * (left + solved + width);
+  const factor: number = Float64Array.BYTES_PER_ELEMENT *
+    width *
+    (left +
+    solved +
+    width);
   return { design, elimination, factor, total: design + elimination + factor };
 }

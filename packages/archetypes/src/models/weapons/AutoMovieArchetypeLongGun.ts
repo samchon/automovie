@@ -1,29 +1,29 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_BUILD } from "../../internal/firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALIBRES";
+import { LONG_GUN_COLORS } from "../../internal/firearm-geometry/LONG_GUN_COLORS";
+import { LONG_GUN_FORMS } from "../../internal/firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_FORE_END } from "../../internal/stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_KINDS } from "../../internal/stage-mechanisms/LONG_GUN_KINDS";
 import { LONG_GUN_LOCK_SIZES } from "../../internal/stage-mechanisms/LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_NAMES } from "../../internal/stage-mechanisms/LONG_GUN_NAMES";
-import { LONG_GUN_TRIGGER } from "../../internal/stage-mechanisms/LONG_GUN_TRIGGER";
 import { LONG_GUN_UNITS } from "../../internal/stage-mechanisms/LONG_GUN_UNITS";
 import { createLongGunArchetype } from "../../internal/stage-mechanisms/createLongGunArchetype";
 
 /** Carbines, pump shotguns, muskets, bolt-action rifles and lever actions. */
 export namespace AutoMovieArchetypeLongGun {
   /**
-   * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun,
-   * a flintlock musket, a bolt-action rifle or a lever action. It models no
-   * effect, though the period and repeating kinds' mechanisms move.
+   * A long gun whose mechanism moves: a carbine with a sliding stock, a pump
+   * shotgun, a flintlock musket, a bolt-action rifle, a lever action, or a gun of
+   * another `form`. It models no effect.
    *
    * The gun lies along `+Z` from its butt plate at the origin to its muzzle,
    * the barrel's line at `y = 0`. The firing hand takes the `grip` behind the
@@ -63,10 +63,37 @@ export namespace AutoMovieArchetypeLongGun {
   /** Each kind's model name. */
   export const NAMES: Readonly<Record<Kind, string>> = LONG_GUN_NAMES;
 
-  /** Authored diameter of the fore-end where the hand holds it, metres. */
-  export const FORE_END: number = LONG_GUN_FORE_END;
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = LONG_GUN_FORMS;
 
-  /** The measures of a gun's build where its author gives none, authored, metres. */
+  /** What a long gun is built of, from which its parts and its sizes follow. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /** What joins the stock to the receiver: a tube in it or its own wrist. */
+    bar: "buffer-tube" | "wrist";
+
+    /**
+     * How far that bar runs into the stock, metres; into a sliding stock, at the
+     * end of its travel.
+     */
+    lap: number;
+
+    /**
+     * How it is loaded and let off:
+     *
+     * - `flintlock`: at its muzzle, with a ramrod under the barrel, and by a lock.
+     * - `bolt`: by a bolt that lifts and draws back over a magazine.
+     * - `lever`: by a lever under the grip that draws a breech block.
+     * - `pump`: by its fore-end, which slides and draws a breech block.
+     * - `sliding-stock`: by a breech block that moves by itself; its stock slides
+     *   to lengthen the pull.
+     */
+    action: "flintlock" | "bolt" | "lever" | "pump" | "sliding-stock";
+  }
+
+  /** The measures of a gun's build where its author gives none, estimates in metres. */
   export const BUILD: Readonly<IBuild> = LONG_GUN_BUILD;
 
   /**
@@ -78,12 +105,12 @@ export namespace AutoMovieArchetypeLongGun {
     barrelRadius: number;
 
     /**
-     * The bore's diameter; the kind's in `CALIBRES` when absent, and a musket's
-     * ball with its windage.
+     * The bore's diameter; the kind's in `CALIBRES` when absent, and where that
+     * has none the width of its `ball` with the windage.
      */
     calibre?: number;
 
-    /** A musket's bore's width over its ball's, and its breech plug. */
+    /** The bore's width over its ball's, and the breech plug of a muzzle-loader. */
     windage: number;
     plug: number;
 
@@ -92,6 +119,9 @@ export namespace AutoMovieArchetypeLongGun {
 
     /** The butt's height. */
     stockHeight: number;
+
+    /** The bevel along the butt's edges, of the stock's width. */
+    stockBevel: number;
 
     /** The butt's middle below the barrel's line. */
     stockDrop: number;
@@ -132,6 +162,15 @@ export namespace AutoMovieArchetypeLongGun {
     /** The grip's length. */
     gripLength: number;
 
+    /** How far the trigger is pulled. */
+    triggerTravel: number;
+
+    /**
+     * The share of the trigger's travel after which the sear lets the cock or
+     * the hammer go.
+     */
+    release: number;
+
     /** The trigger's middle below the barrel's line. */
     triggerDrop: number;
 
@@ -141,43 +180,32 @@ export namespace AutoMovieArchetypeLongGun {
     /** The fore-end's length. */
     foreEndLength: number;
 
+    /**
+     * The fore-end's middle behind the muzzle, of the barrel's length. A gun with a
+     * ramrod has it at the rearmost pipe instead.
+     */
+    foreEndAt: number;
+
     /** The fore-end's density against the steel's, a ratio. */
     foreEndDensity: number;
 
     /** The trigger's size. */
     trigger: { width: number; height: number; depth: number };
-
-    /** Color of the stock, of its wrist or tube and of the grip, as `#rrggbb`. */
-    stockColor: string;
-
-    /** Color of the fore-end. */
-    foreEndColor: string;
-
-    /** Color of the receiver, the barrel, the ramrod and the lock's outside. */
-    steelColor: string;
-
-    /** Color of the trigger and the breech block. */
-    fittingColor: string;
-
-    /** Color of a musket's ramrod pipes. */
-    pipeColor: string;
   }
 
   /**
    * The bore's diameter of each breech-loading kind where its author gives none,
-   * metres. Authored near the usual cartridge of the kind; no source was read.
+   * metres: that of 223 Remington, of 12 gauge, of 30-06 Springfield and of 30-30
+   * Winchester. A gun for another cartridge, such as the Kar 98k, states its own.
    */
   export const CALIBRES: Readonly<Record<Exclude<Kind, "musket">, number>> =
     LONG_GUN_CALIBRES;
 
-  /** The sizes of each mechanism where the author gives none, all of them authored. */
+  /** The sizes of each mechanism where the author gives none, all of them estimates. */
   export const LOCK: Readonly<ILock> = LONG_GUN_LOCK_SIZES;
 
   /** The sizes of the long guns' mechanisms, by mechanism. */
   export type ILock = ILongGunLockSizes;
-
-  /** Authored pull of the trigger, metres. */
-  export const TRIGGER: number = LONG_GUN_TRIGGER;
 
   /**
    * The affordance ids:
@@ -193,7 +221,8 @@ export namespace AutoMovieArchetypeLongGun {
    *   sight height above the barrel's line, over the breech and over the
    *   muzzle, so a long gun's line of aim runs from `sight` to `frontSight` as
    *   a handgun's does.
-   * - `stock`: a carbine's stock, a slider drawn back to lengthen the pull.
+   * - `stock`: a carbine's stock, a slider drawn back to lengthen the pull. It is
+   *   held where it is while the channel `stockRelease` is 0.
    * - `pump`: a shotgun's fore-end slide, drawn back.
    * - `cock`, `spur`, `frizzen`, `pan`, `ramrod`, `pipe`, `bayonet`: a musket's
    *   lock, the cock's thumb piece riding it, its rod and their sockets; a
@@ -201,10 +230,14 @@ export namespace AutoMovieArchetypeLongGun {
    *   socket's attitude ahead of the muzzle, where a socket bayonet starts its
    *   slide on.
    * - `bolt`, `boltSlide`, `magazine`: a bolt action's lift, its draw and its
-   *   magazine.
+   *   magazine. The bolt draws only with its handle all the way up, and the
+   *   handle turns only with the bolt home.
    * - `lever`, `hammer`: a lever action's lever and the hammer that follows it.
    * - `action`: the breech block of a carbine, a shotgun or a lever action, a
    *   slider that opens the ejection port; it follows the pump or the lever.
+   * - `chamber`: the rear end of the barrel of a gun that is loaded there, a socket
+   *   facing back along `-Z` with its `+Z` up, where the bolt or the block leaves the
+   *   round that it takes from the magazine.
    * - `ejection`: the port in the receiver's right wall, a socket facing `-X`,
    *   where a spent case leaves once the block is back.
    */
@@ -232,6 +265,7 @@ export namespace AutoMovieArchetypeLongGun {
     | "lever"
     | "hammer"
     | "action"
+    | "chamber"
     | "ejection";
 
   /**
@@ -241,9 +275,9 @@ export namespace AutoMovieArchetypeLongGun {
    * - `barrel`: the barrel.
    * - `lengthOfPull`: from the butt plate to the trigger's face, a carbine's with
    *   its stock in.
-   * - `travel`: how far the carbine's stock or the shotgun's pump slides.
+   * - `travel`: how far a sliding stock or a pump slides.
    * - `sightHeight`: the sight line above the barrel's line.
-   * - `ball`: a musket's ball's diameter, the calibre of the projectile it fires.
+   * - `ball`: the ball's diameter, on a gun without a calibre of its own.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -254,6 +288,26 @@ export namespace AutoMovieArchetypeLongGun {
     | "sightHeight"
     | "ball"
     | "mass";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `stock`: the stock, its wrist or tube, and the grip.
+   * - `foreEnd`: the fore-end.
+   * - `steel`: the receiver, the barrel, the ramrod, and the lock, the bolt or the
+   *   lever.
+   * - `fittings`: the trigger and the breech block.
+   * - `pipes`: the ramrod's pipes.
+   */
+  export type Colored =
+    | "stock"
+    | "foreEnd"
+    | "steel"
+    | "fittings"
+    | "pipes";
+
+  /** The authored colors of a long gun whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LONG_GUN_COLORS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -266,16 +320,16 @@ export namespace AutoMovieArchetypeLongGun {
    */
   export interface IKindModels {
     /** Colt's carbines R0977HB heavy barrel, R0979 and CR6921. */
-    carbine: "r0977hb" | "r0979" | "cr6921";
+    carbine: keyof typeof LONG_GUN_MODELS.carbine;
 
     /** None: a shotgun has no read models. */
     shotgun: never;
 
     /** The Short Land musket. */
-    musket: "shortLand";
+    musket: keyof typeof LONG_GUN_MODELS.musket;
 
     /** The M1903 and the Kar 98k. */
-    rifle: "m1903" | "kar98k";
+    rifle: keyof typeof LONG_GUN_MODELS.rifle;
 
     /** None: a lever-action rifle has no read models. */
     leverAction: never;
@@ -319,7 +373,7 @@ export namespace AutoMovieArchetypeLongGun {
     Record<Dimension, number>
   > {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which long gun. */
     kind: K;
@@ -336,18 +390,27 @@ export namespace AutoMovieArchetypeLongGun {
      */
     sizes?: "published" | "specimen";
 
+    /** What the gun is built of that differs from its kind's in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
+
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
 
     /** Sizes of the mechanisms that differ from `LOCK`. */
     lock?: { readonly [M in keyof ILock]?: Partial<ILock[M]> };
 
-    /** The model's id, unique in a scene; `longGun` when absent. */
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
   }
 
   /** The figures of each kind's published guns that no model holds, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = LONG_GUN_BANDS;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

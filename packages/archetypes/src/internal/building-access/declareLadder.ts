@@ -9,14 +9,14 @@ import type {
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { touching } from "../contact-surfaces/touching";
 import { LADDER_COLOR } from "./LADDER_COLOR";
+import { LADDER_LEANS } from "./LADDER_LEANS";
 
 /**
  * Two round rails with rungs between them, one spacing apart from one spacing
  * above the feet to one below the rails' tops.
  *
- * A leaning ladder turns toward `-Z` until unit working length meets the plane
- * `z = -0.25` (29 CFR 1926.1053(b)(5)(i): foot one quarter of working length
- * from the wall).
+ * A ladder that leans turns toward `-Z` until a unit of its working length meets the
+ * plane as far behind its foot as that share of the length is.
  */
 export function declareLadder(
   params: AutoMovieArchetypeLadder.IParams,
@@ -38,7 +38,8 @@ export function declareLadder(
     AutoMovieArchetypeLadder.Dimension
   >;
   const { kind, id = "ladder", location } = params;
-  const leaning: boolean = kind === "leaning";
+  const lean: number = params.lean ?? LADDER_LEANS[kind];
+  const leaning: boolean = lean !== 0;
   const rungs = { dimension: "rungs" } as const;
   const spacing = { dimension: "spacing" } as const;
   const width = { dimension: "width" } as const;
@@ -55,10 +56,9 @@ export function declareLadder(
   const radius: Length = { operator: "*", left: 0.5, right: rungDiameter };
   const color: string = params.color ?? LADDER_COLOR;
 
-  // 29 CFR 1926.1053(b)(5)(i): foot at one quarter of working length from the wall.
   const wallPlane: IAutoMovieModelAnchor = {
     part: null,
-    offset: { z: -0.25 },
+    offset: { z: -lean },
     facing: { out: { x: 0, y: 0, z: 1 } },
   };
   const railTurn = leaning
@@ -147,11 +147,9 @@ export function declareLadder(
         sites: touching([
           {
             id: "rung",
-            kind: "bar",
             materialPart: "rung",
             symmetry: "round",
             at: { part: null, turn: { x: 180 } },
-            grip: "power",
             aperture: rungDiameter,
             length: width,
           },
@@ -164,14 +162,12 @@ export function declareLadder(
           name,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeLadder.Affordance>> => ({
           id: `${name}Rail`,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: `rail-${name}`,
             axes: "model",
             facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
           },
-          grip: "power",
           aperture: rungDiameter,
           length,
         }),

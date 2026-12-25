@@ -2,6 +2,7 @@ import type { IAutoMovieModelSite } from "@automovie/interface";
 
 import { MODEL_AFFORDANCE_FIELD } from "./MODEL_AFFORDANCE_FIELD";
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
+import { MODEL_LAID_FIELD } from "./MODEL_LAID_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import { MODEL_SURFACE_FIELD } from "./MODEL_SURFACE_FIELD";
 import type { ModelField } from "./ModelField";
@@ -20,12 +21,17 @@ const SIZE: ModelField.ISlots<IAutoMovieModelSite.Size> = {
 export const MODEL_SITE_FIELD: ModelField.IRecord<IAutoMovieModelSite> = {
   fields: {
     ...MODEL_AFFORDANCE_FIELD.fields,
-    kind: MODEL_PLACE.fixed,
     surface: {
       types: {
         ...MODEL_SURFACE_FIELD.types,
-        span: { type: MODEL_PLACE.fixed, length: SIZE, radius: SIZE },
-        rectangle: { type: MODEL_PLACE.fixed, width: SIZE, depth: SIZE },
+        span: { ...MODEL_LAID_FIELD.fields, type: MODEL_PLACE.fixed, length: SIZE, radius: SIZE },
+        rectangle: {
+          ...MODEL_LAID_FIELD.fields,
+          type: MODEL_PLACE.fixed,
+          width: SIZE,
+          depth: SIZE,
+        },
+        facing: { type: MODEL_PLACE.fixed, direction: modelAxesField(null), within: MODEL_PLACE.degrees },
       },
     },
     at: MODEL_ANCHOR_FIELD,
@@ -39,18 +45,10 @@ export const MODEL_SITE_FIELD: ModelField.IRecord<IAutoMovieModelSite> = {
     height: SIZE,
     aperture: SIZE,
     radius: SIZE,
-    bears: { fields: { rupture: MODEL_PLACE.pascals, root: MODEL_ANCHOR_FIELD } },
-    rides: MODEL_PLACE.contact,
-    beam: {
-      fields: {
-        length: MODEL_PLACE.metres,
-        radius: MODEL_PLACE.metres,
-        tip: MODEL_PLACE.metres,
-        stiffness: MODEL_PLACE.pascals,
-        density: MODEL_PLACE.density,
-        leaves: { number: "m2" },
-        damping: MODEL_PLACE.ratio,
-      },
+    passes: MODEL_PLACE.fixed,
+    bears: {
+      fields: { rupture: MODEL_PLACE.pascals, root: MODEL_ANCHOR_FIELD },
     },
+    rides: MODEL_PLACE.contact,
   },
 };

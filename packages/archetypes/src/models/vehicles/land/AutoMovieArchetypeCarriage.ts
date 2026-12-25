@@ -1,4 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createCarriageArchetype } from "../../../internal/wheeled-carriages/createCarriageArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -15,7 +18,7 @@ export namespace AutoMovieArchetypeCarriage {
    * @param params The model's id, which read brougham, and any free dimension
    *   the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeCarriage.IParams,
@@ -31,7 +34,7 @@ export namespace AutoMovieArchetypeCarriage {
    * The read broughams, each picked whole: `brewster`, Brewster's,
    * `minerStevens`, Miner and Stevens', and `peters`, Peters'.
    */
-  export type Model = "brewster" | "minerStevens" | "peters";
+  export type Model = keyof typeof CART_MODELS.figures.carriage;
 
   /**
    * The carriage's dimensions, metres and the mass in kilograms, each as
@@ -94,6 +97,7 @@ export namespace AutoMovieArchetypeCarriage {
     | "location"
     | "measurements"
     | "id"
+    | "colors"
     | "spokes"
     | Dimension
   > {
@@ -103,4 +107,12 @@ export namespace AutoMovieArchetypeCarriage {
      */
     model?: Model | "specimen";
   }
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    model: kindsOf<Model>(CART_MODELS.figures.carriage),
+  } as const;
 }

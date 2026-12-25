@@ -23,7 +23,8 @@ export function editShader(
     const line: { chunk: string | null; text: string } | null = isLine(place)
       ? SHADER_LINES[place]
       : null;
-    if (line !== null && line.chunk !== null) program = expandChunk(program, line.chunk);
+    if (line !== null && line.chunk !== null)
+      program = expandChunk(program, line.chunk);
     const target: string | RegExp =
       line?.text ?? (place === "main" ? MAIN : include(place));
     const spans: [start: number, end: number][] =
@@ -55,7 +56,9 @@ export function editShader(
 
 const MAIN: RegExp = /void\s+main\s*\(\s*\)\s*\{/gu;
 
-function isLine(place: AutoMovieRenderMaterial.ShaderPlace): place is keyof typeof SHADER_LINES {
+function isLine(
+  place: AutoMovieRenderMaterial.ShaderPlace,
+): place is keyof typeof SHADER_LINES {
   return place in SHADER_LINES;
 }
 
@@ -69,7 +72,8 @@ function wrapChunk(chunk: string, code: string): string {
 
 function expandChunk(program: string, chunk: string): string {
   return program.replace(include(chunk), (): string =>
-    wrapChunk(chunk, THREE.ShaderChunk[chunk as keyof typeof THREE.ShaderChunk]));
+    wrapChunk(chunk, THREE.ShaderChunk[chunk as keyof typeof THREE.ShaderChunk]),
+  );
 }
 
 /** The span of a chunk that an earlier edit expanded or replaced. */
@@ -82,7 +86,9 @@ function readChunk(program: string, chunk: string): [number, number][] {
 
 function findAll(program: string, target: string | RegExp): [number, number][] {
   if (typeof target !== "string")
-    return Array.from(program.matchAll(target), (hit: RegExpMatchArray): [number, number] =>
+    return Array.from(program.matchAll(target), (
+      hit: RegExpMatchArray,
+    ): [number, number] =>
       [hit.index!, hit.index! + hit[0].length]);
   const spans: [number, number][] = [];
   for (

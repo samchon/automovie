@@ -23,6 +23,7 @@ export const MEASURE_FIELDS: Readonly<Record<string, StatementFields>> = {
   cover: { of: frame, on: frame },
   support: { bodies: { type: "list", of: body } },
   slip: { relation: statement },
+  travel: { frame, in: frame, since: { type: "moment" } },
   load: { relation: statement, part: { type: "value" } },
   effort: { coordinate },
   power: { body },

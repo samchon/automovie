@@ -1,11 +1,8 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieImportedHumanoidBone,
-} from "@automovie/interface";
+import type { IAutoMovieGltfInspection } from "@automovie/exchange";
 import type * as THREE from "three";
 
 import { buildImportedModel } from "../../internal/skeletal-pose/buildImportedModel";
-import { readImportedHumanoidBones } from "../../internal/skeletal-pose/readImportedHumanoidBones";
+import { readImportedBones } from "../../internal/skeletal-pose/readImportedBones";
 import type { IAutoMovieRenderImportedModelOptions } from "./IAutoMovieRenderImportedModelOptions";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 
@@ -14,7 +11,7 @@ export namespace AutoMovieRenderImportedModel {
   /**
    * Wrap an imported runtime object as an {@link IAutoMovieRenderModelObject}. The
    * loader remains with the host application. The viewer receives a root
-   * wrapper, normalized humanoid bones, and optional expression/frame hooks so
+   * wrapper, its bones, and optional expression/frame hooks so
    * imported assets use the same pose path as generated models.
    */
   export function create(
@@ -24,24 +21,24 @@ export namespace AutoMovieRenderImportedModel {
   }
 
   /**
-   * Map loaded glTF/VRM nodes onto the normalized bones a compiled proxy owns.
-   * Exact VRM names work for the humanoid set; common Blender and Mixamo
+   * Map loaded glTF/VRM nodes onto the joints that a rig asks for.
+   * The exact name of any joint works; common Blender and Mixamo
    * names for major body chains use the supported aliases. The first loaded
    * node wins for each slot so separate clothing skins cannot replace the body
    * rig accidentally. Pass `inspected` to bind by file node instead.
    */
-  export function mapHumanoidBones(
-    props: IMapHumanoidBonesProps,
-  ): Map<AutoMovieHumanoidBone, THREE.Object3D> {
-    return readImportedHumanoidBones(props);
+  export function mapBones(
+    props: IMapBonesProps,
+  ): Map<string, THREE.Object3D> {
+    return readImportedBones(props);
   }
 
-  /** Inputs for mapping imported rig nodes onto requested humanoid slots. */
-  export interface IMapHumanoidBonesProps {
+  /** Inputs for mapping imported rig nodes onto the requested joints. */
+  export interface IMapBonesProps {
     /** Loaded rig root to search recursively. */
     object: THREE.Object3D;
-    /** Normalized humanoid slots the consumer needs. */
-    slots: readonly AutoMovieHumanoidBone[];
+    /** Ids of the joints that the consumer needs. */
+    slots: readonly string[];
     /**
      * Slots an inspection of the same file found. They replace names entirely, so
      * the drawn skeleton is the inspected one.
@@ -51,8 +48,11 @@ export namespace AutoMovieRenderImportedModel {
 
   /** Inspected slots and the way back from a loaded object to its file node. */
   export interface IInspectedBones {
-    /** `humanoidBones` of the external-model inspection. */
-    bones: readonly Pick<IAutoMovieImportedHumanoidBone, "bone" | "node">[];
+    /**
+     * The joints of any body with their file nodes: the entries of a map that
+     * `AutoMovieIngestGltf.inspect` found declared, or pairs that the host confirmed.
+     */
+    joints: readonly IAutoMovieGltfInspection.IMappedJoint[];
     /**
      * Returns a loaded object's glTF node index. Three.js `GLTFLoader` keeps it
      * as `gltf.parser.associations.get(object)?.nodes`.

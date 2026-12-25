@@ -37,7 +37,7 @@ export async function drawSessionCell(
     picture,
     ...(instanceInspection === undefined ? {} : { instanceInspection }),
     labels: [
-      ...stampDrawLegend(picture, result.legend, call.scale),
+      ...stampDrawLegend(picture, result.legend, call.scale, plan.subject.labelFont),
       ...result.labels,
     ],
     backend: session.backend,

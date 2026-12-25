@@ -22,7 +22,10 @@ export function measureRecoveryPixelLoss(
   bend: number,
 ): IRecoveryPixelLoss {
   const norm: number = Math.hypot(x, y);
-  const soft: ReturnType<typeof measureRecoverySoftLoss> = measureRecoverySoftLoss(norm, scale);
+  const soft: ReturnType<typeof measureRecoverySoftLoss> = measureRecoverySoftLoss(
+    norm,
+    scale,
+  );
   const ratio: number = norm / limit;
   const k: number = 2 / (limit * limit * (1 - ratio) * (1 + ratio));
   const across: number = soft.weight * soft.weight + bend * k;
@@ -30,12 +33,17 @@ export function measureRecoveryPixelLoss(
   const slope: number = soft.weight * soft.weight + weight * k;
   const a: number = Math.sqrt(across);
   const b: number = Math.sqrt(along);
-  const [u, v]: readonly [number, number] = norm > 0 ? [x / norm, y / norm] : [0, 0];
+  const [u, v]: readonly [number, number] = norm > 0
+    ? [x / norm, y / norm]
+    : [0, 0];
   const c: number = b - a;
   return {
     objective: soft.cost,
     cost: soft.cost - weight * Math.log1p(-ratio * ratio),
-    root: [[a + c * u * u, c * u * v], [c * u * v, a + c * v * v]],
+    root: [
+      [a + c * u * u, c * u * v],
+      [c * u * v, a + c * v * v],
+    ],
     right: [(-slope / b) * x, (-slope / b) * y],
   };
 }

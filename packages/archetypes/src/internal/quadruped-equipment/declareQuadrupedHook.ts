@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
+
 
 /**
  * An open U hook of three bars and the link that holds it, with its contact on
@@ -16,6 +16,7 @@ import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
  * @param from The frame's bar the link leaves, from its middle.
  * @param at Middle of the hook's lower bar from there, metres in the model's
  *   axes.
+ * @param color The bars' colour.
  */
 export function declareQuadrupedHook(
   name: string,
@@ -23,12 +24,13 @@ export function declareQuadrupedHook(
   hook: Readonly<AutoMovieArchetypeQuadrupedEquipment.IHook>,
   from: string,
   at: Readonly<{ x?: number; z?: number }>,
+  color: string,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { radius } = hook;
   // From the lower bar's middle to an upright's axis: half the opening and the
   // bar's radius.
   const half: number = hook.opening / 2 + radius;
-  const look = { radius, color: QUADRUPED_EQUIPMENT_METAL };
+  const look = { radius, color };
   const base: string = `${name}-base`;
   const endOf = (end: -1 | 1): IAutoMovieModelAnchor => ({
     part: from,
@@ -57,7 +59,6 @@ export function declareQuadrupedHook(
     sites: [
       {
         id,
-        kind: "hook",
         at: { part: base, ...UPRIGHT, reach: { y: radius } },
       },
     ],

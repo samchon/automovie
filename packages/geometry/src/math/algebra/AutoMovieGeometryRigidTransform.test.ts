@@ -57,6 +57,36 @@ describe("rigid frame placement", () => {
     ), { x: 2, y: 1, z: 1 });
   });
 
+  test("blends frames as a skin blends its joints", () => {
+    const still: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const screw: IAutoMovieRigidTransform = { position: { x: 0, y: 4, z: 0 }, rotation: quarterTurn };
+    // One frame alone and equal frames stay what they are, whatever the weights sum to.
+    frameNear(Frame.blend([screw], [3]), screw);
+    frameNear(Frame.blend([screw, still, screw], [1, 0, 2]), screw);
+    // Half of a screw is half its turn and half its slide.
+    frameNear(Frame.blend([still, screw], [0.5, 0.5]), {
+      position: { x: 0, y: 2, z: 0 },
+      rotation: { x: 0, y: Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) },
+    });
+    // A rotation and its negative are one turn.
+    const other: IAutoMovieRigidTransform = {
+      position: screw.position,
+      rotation: { x: -0, y: -Math.SQRT1_2, z: -0, w: -Math.SQRT1_2 },
+    };
+    frameNear(Frame.blend([still, other], [0.5, 0.5]), Frame.blend([still, screw], [0.5, 0.5]));
+    // Half a turn about a point keeps the point.
+    const pivot = { x: 1, y: 2, z: 3 };
+    const turned = Frame.prepareDirection(screw)(pivot);
+    const about: IAutoMovieRigidTransform = {
+      position: { x: pivot.x - turned.x, y: pivot.y - turned.y, z: pivot.z - turned.z },
+      rotation: quarterTurn,
+    };
+    for (const share of [0.1, 0.5, 0.8])
+      near(Frame.preparePoint(Frame.blend([still, about], [1 - share, share]))(pivot), pivot);
+  });
+
   test("bounds rotated, translated and mirrored boxes using their extrema", () => {
     const bounds = MathEngine.prepareTransformedBoxBounds({
       min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 2, z: 3 },

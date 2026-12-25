@@ -10,14 +10,17 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
+import { RACQUET_COLORS } from "./RACQUET_COLORS";
+
+/** BWF Law 2.2.1's count of feathers fixed in the shuttlecock's base. */
+const SHUTTLECOCK_FEATHERS: number = 16;
 
 /**
  * A cork with its round nose at the origin and a skirt of feathers that opens
  * from its flat top, each a quill that carries a vane over its outer length.
  */
 export function declareShuttlecock(
-  params: Pick<AutoMovieArchetypeShuttlecock.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeShuttlecock.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeShuttlecock.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShuttlecock.Affordance,
@@ -26,6 +29,7 @@ export function declareShuttlecock(
   type Dimension = AutoMovieArchetypeShuttlecock.Dimension;
   type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
   type Width = ReturnType<typeof quantity<Dimension>>;
+  const colors = { ...RACQUET_COLORS.shuttlecock, ...params.colors };
   const corkDiameter = quantity<Dimension>("corkDiameter");
   const corkHeight = quantity<Dimension>("corkHeight");
   const featherLength = quantity<Dimension>("featherLength");
@@ -36,7 +40,10 @@ export function declareShuttlecock(
   // part: only those stand in the frame of their own copy round the skirt.
   const base: Anchor = {
     part: null,
-    offset: { x: scaled(0.5, quantity<Dimension>("quillCircle")), y: corkHeight },
+    offset: {
+      x: scaled(0.5, quantity<Dimension>("quillCircle")),
+      y: corkHeight,
+    },
   };
   // The tip stands at the feather's length from the base's top, straight above
   // the skirt's rim.
@@ -64,7 +71,9 @@ export function declareShuttlecock(
       stop: {
         plane: {
           part: null,
-          offset: { y: difference(corkHeight, quantity<Dimension>("seatDepth")) },
+          offset: {
+            y: difference(corkHeight, quantity<Dimension>("seatDepth")),
+          },
         },
       },
     },
@@ -80,7 +89,10 @@ export function declareShuttlecock(
   };
   const section = (at: Anchor, thickness: Width, width: Width): Anchor[] =>
     ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(
-      ([x, z]): Anchor => ({ ...at, offset: { x: scaled(x, thickness), z: scaled(z, width) } }),
+      ([x, z]): Anchor => ({
+        ...at,
+        offset: { x: scaled(x, thickness), z: scaled(z, width) },
+      }),
     );
   const copies = (part: string): string[] =>
     Array.from({ length: SHUTTLECOCK_FEATHERS }, (_, i) => `${part}-${i + 1}`);
@@ -93,7 +105,7 @@ export function declareShuttlecock(
     parts: [
       {
         id: "cork",
-        color: "#ead9b8",
+        color: colors.cork,
         shape: {
           type: "tube",
           stations: [
@@ -105,7 +117,7 @@ export function declareShuttlecock(
       {
         // It tapers from its root to the thickness of the vane at the tip.
         id: "quill",
-        color: "#e9e2d0",
+        color: colors.quill,
         shape: {
           type: "convex",
           points: [
@@ -116,7 +128,7 @@ export function declareShuttlecock(
       },
       {
         id: "vane",
-        color: "#f4f1e9",
+        color: colors.vane,
         shape: {
           type: "convex",
           points: [
@@ -134,6 +146,11 @@ export function declareShuttlecock(
         first: 1,
       },
     ],
+    // Each quill is set in the cork and carries its vane, which laps over the next.
+    fits: [
+      { parts: ["cork", "quill"], depth: quantity<Dimension>("seatDepth") },
+      { parts: ["quill", "vane"], depth: scaled(0.5, rootWidth) },
+    ],
     connections: [
       {
         parent: { part: null },
@@ -145,7 +162,6 @@ export function declareShuttlecock(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "cork",
@@ -153,13 +169,10 @@ export function declareShuttlecock(
           offset: { y: radius },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
-        grip: "power",
         aperture: corkDiameter,
       },
       {
-        id: "strike",
-        kind: "surface",
-        direction: "normal",
+        id: "face",
         at: {
           part: "cork",
           align: { y: "min" },

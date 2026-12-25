@@ -3,8 +3,8 @@ import { photoCoefficientReader } from "../photo-fit/photoCoefficientReader";
 import { shareCoefficients } from "../photo-fit/shareCoefficients";
 import type { IPhotoModelFile } from "../photo-model/IPhotoModelFile";
 import { FACE_FIT_PIN } from "./FACE_FIT_PIN";
-import { decodeFaceFit } from "./decodeFaceFit";
 import type { IFaceModel } from "./IFaceModel";
+import { decodeFaceFit } from "./decodeFaceFit";
 
 /**
  * Read and validate a face projection model on first use.

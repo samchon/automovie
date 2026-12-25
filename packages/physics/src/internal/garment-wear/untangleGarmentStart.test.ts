@@ -4,7 +4,6 @@ import { test } from "vitest";
 import { clearGarmentStart } from "./clearGarmentStart";
 import type { GarmentPoint } from "./GarmentPoint";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
-import { sliceGarmentWearer } from "./sliceGarmentWearer";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
 const SPACING: number = 0.02;
@@ -38,7 +37,6 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
   const lower = sheet((x, y) => [x, 0, y]);
   const upper = sheet((x, y) => [x + 0.003, 0.15 * (x + y) - 0.005, y + 0.004], lower.points.length);
   const thickness: number = 0.001;
-  const flat: number[][] = [...lower.points, ...upper.points].map((p) => [p[0], p[2]]);
   const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
   const faces: number[] = [...lower.faces, ...upper.faces];
   const side = (): number[] => {
@@ -50,11 +48,29 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
     });
   };
   assert.equal(new Set(side()).size, 2);
-  untangleGarmentStart({
-    points, faces, thickness, obstacles: [], clear: () => {},
-    rest: (a, b) => Math.hypot(flat[a]![0]! - flat[b]![0]!, flat[a]![1]! - flat[b]![1]!),
-  });
+  assert.equal(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), false);
   assert.equal(new Set(side()).size, 1);
+});
+
+test("a cloth that is always put back where it crossed is told to cross still", (): void => {
+  const lower = sheet((x, y) => [x, 0, y]);
+  const upper = sheet((x, y) => [x + 0.003, 0.15 * (x + y) - 0.005, y + 0.004], lower.points.length);
+  const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
+  const laid: Float64Array = points.slice();
+  assert.equal(untangleGarmentStart({ points, faces: [...lower.faces, ...upper.faces], thickness: 0.001, clear: () => points.set(laid) }), true);
+});
+
+test("two sheets that lie too close move apart until the cloth fits between them", (): void => {
+  const thickness: number = 0.002;
+  const lower = sheet((x, y) => [x, 0, y]);
+  const upper = sheet((x, y) => [x + 0.004, 0.0005, y + 0.003], lower.points.length);
+  const points: Float64Array = Float64Array.from([...lower.points, ...upper.points].flat());
+  untangleGarmentStart({ points, faces: [...lower.faces, ...upper.faces], thickness, clear: () => {} });
+  const nearest = prepareGarmentDistance({ positions: points.slice(0, 3 * lower.points.length), indices: lower.faces }, true);
+  for (let i: number = lower.points.length; i < points.length / 3; ++i) {
+    const { gap } = nearest([points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!]);
+    assert.ok(Math.abs(gap) >= thickness, `${i}: ${gap}`);
+  }
 });
 
 test("a face is moved off a body that only its middle meets, and nothing else moves", () => {
@@ -72,21 +88,4 @@ test("a face is moved off a body that only its middle meets, and nothing else mo
       const { gap } = body([0, 1, 2].map((k) => (u * a![k]! + v * b![k]! + (40 - u - v) * c![k]!) / 40) as unknown as GarmentPoint);
       assert.ok(gap > 0, `${gap}`);
     }
-});
-
-test("a plane cuts one outline out of each limb it crosses", () => {
-  const legs = [box([-0.1, 0, 0], [0.05, 0.4, 0.06]), box([0.1, 0, 0], [0.05, 0.4, 0.06])];
-  const body = {
-    positions: legs.flatMap(({ positions }) => positions),
-    indices: legs.flatMap(({ indices }, k) => indices.map((i) => i + 8 * k)),
-  };
-  const outlines = sliceGarmentWearer(body, [0, 0.1, 0], [0, 1, 0]);
-  assert.equal(outlines.length, 2);
-  for (const outline of outlines) {
-    const read = (axis: number): number[] => outline.filter((_, i) => i % 3 === axis);
-    assert.ok(read(1).every((y) => Math.abs(y - 0.1) < 1e-12));
-    assert.ok(Math.abs(Math.max(...read(0)) - Math.min(...read(0)) - 0.1) < 1e-12);
-    assert.ok(Math.abs(Math.max(...read(2)) - Math.min(...read(2)) - 0.12) < 1e-12);
-  }
-  assert.deepEqual(sliceGarmentWearer(body, [0, 0.5, 0], [0, 1, 0]), []);
 });

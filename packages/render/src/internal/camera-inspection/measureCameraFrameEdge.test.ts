@@ -6,9 +6,10 @@ import {
   MeshBasicMaterial,
   OrthographicCamera,
   PerspectiveCamera,
-  type Vector3,
 } from "three";
 
+import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
+import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 
 test("measures the crossed side and extent from the closest extremal corner", () => {
@@ -77,11 +78,11 @@ test("confirms the side cut through a shared vertex map and refuses a short surf
       [cropped, 1],
       [orthographic, 0.2],
     ] as const) {
-      const vertices: Map<number, Vector3> = new Map();
+      let vertices: ICameraWorldVertexCache | undefined;
       let opens: number = 0;
-      const open = (): Map<number, Vector3> => {
+      const open = (vertexCount: number): ICameraWorldVertexCache => {
         ++opens;
-        return vertices;
+        return (vertices ??= createCameraWorldVertexCache(vertexCount));
       };
       const props = { camera, meshes: [mesh], triangleBudget: 192 };
       const refused = measureCameraFrameEdge({ ...props, triangleBudget: 191 }, open);
@@ -103,7 +104,7 @@ test("confirms the side cut through a shared vertex map and refuses a short surf
       assert.ok(crossing?.extent !== undefined);
       assert.ok(Math.abs(crossing.extent - extent) <= 1e-12);
       assert.equal(opens, 1);
-      assert.equal(vertices.size, 6 * 5 * 5);
+      assert.equal(vertices!.seen.filter((seen: number): boolean => seen === 1).length, 6 * 5 * 5);
     }
   } finally {
     geometry.dispose();

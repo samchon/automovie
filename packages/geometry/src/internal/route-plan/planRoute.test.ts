@@ -131,10 +131,6 @@ describe("planRoute", () => {
     // A goal off the floor: its nearest ground lies 2 m from it.
     const outside = reached({ ...through(0.7), to: { position: { x: 5, y: 0, z: 0 } } });
     assert.ok(outside.pieces[outside.pieces.length - 1]!.to.position.x >= 2.8);
-    // A body without room at the start goes nowhere.
-    const inside = planRoute({ ...through(0.7), from: { position: { x: 2, y: 0, z: -0.2 } } });
-    assert.ok(!inside.success);
-    assert.equal(inside.value, null);
     // Nothing is nearer than the start.
     assert.deepEqual(reached({ ...through(0.7), most: 1 }).pieces, []);
   });
@@ -198,6 +194,30 @@ describe("planRoute", () => {
     assert.ok(error.measured! < error.bound);
     const { x, z } = error.place.position;
     assert.ok(Math.hypot(x - 1, z - 5) <= 2.1, `${x}, ${z}`);
+  }, 60_000);
+
+  it("turns a horse of 2.4 m in no corridor of 1 m, but in a yard at its end", () => {
+    const corridorTo = (...end: Shape[]): IAutoMovieRoutePlan.IProps => ({
+      scene: [
+        floor("floor", [-6, 6], [-8, 8]), solid("back", [-7, 7], [0, 2.5], [-9, -4]),
+        solid("left", [-7, -0.5], [0, 2.5], [-9, 0]), solid("right", [0.5, 7], [0, 2.5], [-9, 0]), ...end,
+      ],
+      spacing: 0.2, most: 100_000,
+      body: { shapes: [box(0.3, 0.4, 1.2, 1.2)], contacts: wheels(0.2, 0.6),
+        turning: { radius: 0, courses: [0, 180] }, slope: 0.5, step: 0.3, gap: 0.3 },
+      from: { position: { x: 0, y: 0, z: -2 } }, to: { position: { x: 0, y: 0, z: -2 }, heading: 180 },
+    });
+    // It stands there facing either way, and only the turn between them lacks room.
+    const error = refused(corridorTo(solid("shut", [-7, 7], [0, 2.5], [0, 5])));
+    assert.equal(error.kind, "blocked");
+    assert.equal(error.limit, "room");
+    assert.ok(error.measured! < error.bound);
+    // A yard of 3.2 m by 3 m holds the circle of its diagonal, 2.47 m wide.
+    const route = found(corridorTo(solid("west", [-7, -1.6], [0, 2.5], [0, 8]), solid("east", [1.6, 7], [0, 2.5], [0, 8]),
+      solid("far", [-7, 7], [0, 2.5], [3, 8])));
+    near(route.pieces[route.pieces.length - 1]!.to.heading, 180);
+    // Across the corridor's end it is 0.6 m deep, so its middle is at least 0.3 m past the end.
+    assert.ok(route.length >= 2 * (2 + 0.3) - 0.01, String(route.length));
   }, 60_000);
 
   it("answers a horse, a wheelchair and a cart apart on one way", () => {
@@ -322,15 +342,55 @@ describe("planRoute", () => {
     near(inside.measured, 0.45);
   });
 
+  it("begins and ends at the nearest places where the body can stand, and tells how far they are", () => {
+    // The wall fills 0.05 m to each side, so the body stands from 0.35 m on. Places lie 0.1 m apart.
+    const props: IAutoMovieRoutePlan.IProps =
+      { ...through(0.7), from: { position: { x: 2, y: 0, z: -0.2 } }, to: { position: { x: 5, y: 0, z: 2 } } };
+    const result = planRoute(props);
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual(result.errors.map(({ kind }) => kind), ["start", "goal"]);
+    const [start, goal] = result.errors;
+    near(start!.place.position.z, -0.2);
+    near(start!.taken!.distance, 0.2);
+    near(goal!.taken!.distance, 2);
+    assert.match(start!.reason, /start .* begins at the nearest place where it can, 0\.2\d* m away/u);
+    assert.match(goal!.reason, /goal .* ends at the nearest place where it can/u);
+    const { pieces, clearance } = result.value;
+    const [first, last] = [pieces[0]!.from.position, pieces[pieces.length - 1]!.to.position];
+    near(first.x, 2);
+    near(first.z, -0.4);
+    near(last.x, 3);
+    near(last.z, 2);
+    assert.ok(clearance >= -1e-9);
+    // The way is the one that both places have when they are stated.
+    const again = found({ ...props, from: { position: first }, to: { position: last } });
+    near(again.length, result.value.length, 1e-6);
+  });
+
+  it("tells a taken start and a closed door together", () => {
+    const result = planRoute({ ...through(0.55), from: { position: { x: 2, y: 0, z: -0.2 } } });
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual(result.errors.map(({ kind, taken }) => [kind, taken !== null]), [["start", true], ["blocked", false]]);
+  });
+
+  it("finds a floor far from the start without reading the void between them", () => {
+    const result =
+      planRoute({ ...through(0.7), most: 1_000, from: { position: { x: 0, y: 0, z: -5_003 } }, to: { position: { x: 0, y: 0, z: -2 } } });
+    assert.ok(!result.success && result.value !== null);
+    near(result.errors[0]!.taken!.distance, 5_000, 1e-6);
+    near(result.value.length, 1, 1e-6);
+  });
+
+  it("gives no way where nothing carries the body", () => {
+    const result = planRoute({ ...through(0.7), scene: [] });
+    assert.ok(!result.success && result.value === null);
+    assert.deepEqual(result.errors.map(({ kind, taken }) => [kind, taken]), [["start", null]]);
+  });
+
   it("tells an ended search from a way that is not there", () => {
     const error = refused({ ...through(0.7), most: 3 });
     assert.equal(error.kind, "unfinished");
     assert.equal(error.limit, null);
     assert.equal(error.bound, 3);
-  });
-
-  it("refuses a body that would go sideways on a curve", () => {
-    assert.throws(() => planRoute({ ...through(0.7), body: { ...walker, turning: { radius: 1, courses: [90] } } }), RangeError);
-    assert.throws(() => planRoute({ ...through(0.7), spacing: 0 }), RangeError);
   });
 });

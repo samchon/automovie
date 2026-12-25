@@ -16,12 +16,6 @@ import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 
-type Affordance = AutoMovieArchetypeGardenTool.Affordance;
-type Dimension = AutoMovieArchetypeGardenTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
 /**
  * Bypass pruning shears lying flat with the pivot at the origin.
  *
@@ -111,7 +105,7 @@ export function createPruningShears(
     child: { part: name, align: { z: "min" } },
   });
   const grip = (
-    name: "lowerHandle" | "upperHandle",
+    name: "lowerGrip" | "upperGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
@@ -131,11 +125,10 @@ export function createPruningShears(
     color: color.grip,
   });
   const hold = (
-    name: "lowerHandle" | "upperHandle",
+    name: "lowerGrip" | "upperGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: name,
@@ -144,7 +137,6 @@ export function createPruningShears(
       axes: "model",
       facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
-    grip: "power",
     aperture: handleWidth,
     length: gripLength,
   });
@@ -182,9 +174,8 @@ export function createPruningShears(
         kind: { value: "pruningShears", options: GARDEN_TOOLS_OPTIONS },
       },
       constraints: [
-        // @todo Waits for a relation the engine reads through a joint's whole
-        // travel. Then the grips stay `apart` from the other half's blade in
-        // every position of the pivot, and this row leaves.
+        // A grip comes nearest the other half's blade on its way, so this row
+        // holds the sizes in place of a relation read at the ends.
         {
           terms: { handleLength: 1, gripLength: -1, bladeWidth: -1 },
           minimum: 0,
@@ -203,16 +194,16 @@ export function createPruningShears(
       ],
     },
     relations: [
-      { type: "apart", things: ["lowerHandle"], from: ["upperHandle"] },
-      { type: "apart", things: ["lowerHandle"], from: ["upperBlade"] },
-      { type: "apart", things: ["upperHandle"], from: ["lowerBlade"] },
+      { type: "apart", things: ["lowerGrip"], from: ["upperGrip"] },
+      { type: "apart", things: ["lowerGrip"], from: ["upperBlade"] },
+      { type: "apart", things: ["upperGrip"], from: ["lowerBlade"] },
       { type: "above", things: ["lowerBlade", "nut"] },
     ],
     parts: [
       plate("lowerBlade", lowerOutline, color.fixedBlade),
       plate("upperBlade", upperOutline, color.turningBlade),
-      grip("lowerHandle", 1),
-      grip("upperHandle", -1),
+      grip("lowerGrip", 1),
+      grip("upperGrip", -1),
       boltHead("bolt", sum(middle, thickness)),
       boltHead("nut", difference(middle, scaled(1 + form.boltHead, thickness))),
     ],
@@ -226,15 +217,14 @@ export function createPruningShears(
         kind: "hinge",
         at: { part: null, offset: { y: middle } },
         travel: opening,
-        carries: ["upperBlade", "upperHandle"],
+        carries: ["upperBlade", "upperGrip"],
       },
     ],
     sites: touching([
-      hold("lowerHandle", 1),
-      hold("upperHandle", -1),
+      hold("lowerGrip", 1),
+      hold("upperGrip", -1),
       {
         id: "blade",
-        kind: "socket",
         at: {
           part: "upperBlade",
           offset: { x: scaled(form.tip, bladeWidth), z: bladeLength },
@@ -244,7 +234,6 @@ export function createPruningShears(
       },
       {
         id: "cut",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: middle, z: scaled(form.throat, bladeLength) },
@@ -254,3 +243,9 @@ export function createPruningShears(
     physics: { mass, material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeGardenTool.Affordance;
+type Dimension = AutoMovieArchetypeGardenTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

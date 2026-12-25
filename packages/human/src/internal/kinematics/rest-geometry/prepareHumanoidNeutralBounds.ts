@@ -1,4 +1,4 @@
-import type { IHumanoidNeutralBounds } from "../../humanoid-body-measure/IHumanoidNeutralBounds";
+import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 import type { IHumanoidSurfaceProfile } from "../../humanoid-surfaces/IHumanoidSurfaceProfile";
 import { measureHumanoidNeutralBounds } from "./measureHumanoidNeutralBounds";
 
@@ -7,6 +7,6 @@ import { measureHumanoidNeutralBounds } from "./measureHumanoidNeutralBounds";
  */
 export function prepareHumanoidNeutralBounds(
   profile: Pick<IHumanoidSurfaceProfile, "segments">,
-): readonly IHumanoidNeutralBounds[] {
+): readonly IAutoMoviePhysicalShapeBounds.IResult[] {
   return profile.segments.map(measureHumanoidNeutralBounds);
 }

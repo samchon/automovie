@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/A
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { touching } from "../contact-surfaces/touching";
 import { CLIPBOARD_CLIP } from "./CLIPBOARD_CLIP";
+import { CLIPBOARD_COLORS } from "./CLIPBOARD_COLORS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { declareClipboardClip } from "./declareClipboardClip";
@@ -23,8 +24,9 @@ export function createClipboardArchetype(
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const { location, id, model } = params;
-  const clip = declareClipboardClip();
+  const { location, id, size } = params;
+  const colors = { ...CLIPBOARD_COLORS, ...params.colors };
+  const clip = declareClipboardClip(colors.clip);
   return {
     type: "model",
     location,
@@ -32,15 +34,15 @@ export function createClipboardArchetype(
     name: STATIONERY_DRAW_NAMES.clipboard,
     draw: drawStationery(
       "clipboard",
-      { ...CLIPBOARD_CLIP, ...params.clip, ...params.size },
+      { ...CLIPBOARD_CLIP, ...params.clip, ...size },
       seed,
-      model,
+      size === undefined ? params.model : "specimen",
     ),
     parts: [
       {
         id: "board",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#8a6a4a",
+        color: colors.board,
         density: MATERIAL_DENSITIES.cardboard,
       },
       ...clip.parts,
@@ -53,17 +55,13 @@ export function createClipboardArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "board", align: { z: "max" } },
-        grip: "precision",
         aperture: thickness,
         length: width,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: "board", align: { y: "max" } },
         width,
         depth: length,

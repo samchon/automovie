@@ -5,7 +5,6 @@ import type {
   IAutoMovieStagingPace,
 } from "@automovie/interface";
 
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 
 /** The movement of a body from which everything else departs as little as it can. */
 export function baseOf(
@@ -16,5 +15,5 @@ export function baseOf(
   rest: Partial<Pick<IAutoMovieStagingBase, "pace" | "root" | "ramp">> = {},
 ): IAutoMovieStagingBase {
   const pace: IAutoMovieStagingPace = { type: "keyed" };
-  return { type: "base", id, location: TRIAL_LOCATION, body, during, keys, pace, ...rest };
+  return { type: "base", id, body, during, keys, pace, ...rest };
 }

@@ -5,7 +5,11 @@ import type { ISolidSize } from "./ISolidSize";
  *
  * @param size Greatest length that the matrix of the map gives a unit vector, or more.
  */
-export function longestImage({ points, radius, disc }: ISolidSize, map: Float64Array, size: number): number {
+export function longestImage(
+  { points, radius, disc }: ISolidSize,
+  map: Float64Array,
+  size: number,
+): number {
   let most: number = 0;
   for (let at: number = 0; at < points.length; at += 3) {
     const [x, y, z] = [points[at]!, points[at + 1]!, points[at + 2]!];

@@ -108,11 +108,16 @@ export function evaluateSkinPose(
   const posed: Float32Array = pose.posed;
   const { firsts, joints, weights, widest }: ISkinPoseSkin = skin;
   const dual: boolean = mesh.method === "dual-quaternion";
-  const stretch: Float64Array | null = pose.stretch;
   const packed: THREE.TypedArray | null = readPackedSkinAttribute(position, 3);
-  const deltaFirsts: Uint32Array | null = sparseMorphing ? sparseLayout!.posOffsets : null;
-  const deltas: Float32Array | null = sparseMorphing ? sparseLayout!.posEntries : null;
-  const deltaWeights: Float64Array = Float64Array.from(pose.poseSparseMorphWeights);
+  const deltaFirsts: Uint32Array | null = sparseMorphing
+    ? sparseLayout!.posOffsets
+    : null;
+  const deltas: Float32Array | null = sparseMorphing
+    ? sparseLayout!.posEntries
+    : null;
+  const deltaWeights: Float64Array = Float64Array.from(
+    pose.poseSparseMorphWeights,
+  );
   const morphed: THREE.Vector3 = pose.envelopeWorkspace.point;
   let minX: number = Infinity;
   let minY: number = Infinity;
@@ -143,7 +148,13 @@ export function evaluateSkinPose(
       let dx: number = 0;
       let dy: number = 0;
       let dz: number = 0;
-      for (let e: number = 4 * deltaFirsts[v]!; e < 4 * deltaFirsts[v + 1]!; e += 4) {
+      for (
+        let e: number = 4 *
+        deltaFirsts[v]!;
+        e < 4 * deltaFirsts[v +
+        1]!;
+        e += 4
+      ) {
         const weight: number = deltaWeights[deltas[e + 3]!]!;
         dx += deltas[e]! * weight;
         dy += deltas[e + 1]! * weight;
@@ -154,8 +165,18 @@ export function evaluateSkinPose(
       pz += dz;
     }
     blendSkinVertex(
-      t, joints, weights, firsts[v]!, firsts[v + 1]!, dual,
-      px, py, pz, true, posed, at, stretch,
+      t,
+      joints,
+      weights,
+      firsts[v]!,
+      firsts[v + 1]!,
+      dual,
+      px,
+      py,
+      pz,
+      true,
+      posed,
+      at,
     );
     const x: number = posed[at]!;
     const y: number = posed[at + 1]!;

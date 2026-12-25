@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
-
 /** Zero the station derivatives that define a free constant extension. */
 export function constant(
   inputs: IAutoMovieLoftViewRead.IJets,

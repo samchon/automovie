@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
@@ -10,11 +10,26 @@ export function createRecord(
   query: IQuery,
   entry: string,
   version: string,
-  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  key: IAutoMovieCompilerContentKey<unknown>,
 ): IRecord {
   return {
-    query, entry, address: null, beside: null, version, key, edges: [], answer: null, digest: null, serial: 0, verified: 0,
-    used: 0, step: null, readers: 0, busy: false, released: false, queued: false, visited: false,
+    query,
+    entry,
+    address: null,
+    beside: null,
+    version,
+    key,
+    edges: [],
+    answer: null,
+    digest: null,
+    serial: 0,
+    verified: 0,
+    used: 0,
+    readers: 0,
+    busy: false,
+    released: false,
+    queued: false,
+    visited: false,
     owners: { input: NOTHING, edges: NOTHING, answer: NOTHING },
   };
 }

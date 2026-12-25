@@ -25,4 +25,10 @@ describe("tessellatePolygons", (): void => {
     assert.deepEqual(mesh.positions.filter((_: number, at: number): boolean => at % 3 === 1), [0, 1, 1, 0]);
     assert.deepEqual(mesh.indices, [0, 2, 1, 0, 3, 2]);
   });
+
+  test("gives the corners of a piece without area an upward normal", (): void => {
+    const surface: IAutoMovieSurface = { id: "edge", kind: "platform", polygon: [], height: { kind: "constant", value: 0 } };
+    const mesh: IAutoMovieTessellation = tessellatePolygons(surface, [[p(0, 0), p(1, 0), p(2, 0)]]);
+    assert.deepEqual(mesh.normals, [0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  });
 });

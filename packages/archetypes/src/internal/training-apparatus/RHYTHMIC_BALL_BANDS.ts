@@ -1,7 +1,18 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelSource,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { RHYTHMIC_BALL_NORMS_SOURCE } from "./RHYTHMIC_BALL_NORMS_SOURCE";
+
+/**
+ * The permissible diameter and minimum mass of a rhythmic ball.
+ */
+const RHYTHMIC_BALL_NORMS_SOURCE: IAutoMovieModelSource = {
+  type: "web",
+  title: "World Gymnastics Apparatus Norms, RG 4",
+  address: "https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf",
+};
 
 /** The band of each rhythmic gymnastics ball dimension. */
 export const RHYTHMIC_BALL_BANDS: Readonly<

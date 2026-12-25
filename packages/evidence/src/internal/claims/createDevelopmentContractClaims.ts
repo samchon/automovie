@@ -7,9 +7,9 @@ import type { IAutoMovieEvidenceDevelopmentProps } from "../../development/IAuto
 import { DEVELOPMENT_SOURCES } from "./DEVELOPMENT_SOURCES";
 import { ENTITY_FILES } from "./ENTITY_FILES";
 import { FILM_FILES } from "./FILM_FILES";
+import type { IDevelopmentSource } from "./IDevelopmentSource";
 import { SCENE_FILES } from "./SCENE_FILES";
 import { SCREENPLAY_TEXT } from "./SCREENPLAY_TEXT";
-import type { IDevelopmentSource } from "./IDevelopmentSource";
 import { createChecklistReference } from "./createChecklistReference";
 
 /**

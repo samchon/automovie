@@ -1,35 +1,45 @@
 import type {
-  IAutoMovieEnvironment, IAutoMovieFilmView, IAutoMovieResolvedCoordinate, IAutoMovieStagedSample,
-  IAutoMovieStagedSampleBody, IAutoMovieVector3,
+  IAutoMovieEnvironment,
+  IAutoMovieFilmView,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStagedFeature } from "../staged/IStagedFeature";
+import type { ICameraSample } from "../camera/ICameraSample";
 import type { IStagedScene } from "../staged/IStagedScene";
 import { linkFrame } from "../staged/linkFrame";
+import { namedBodies } from "../staged/namedBodies";
 import { stagedBody } from "../staged/stagedBody";
-import { stagedFeature } from "../staged/stagedFeature";
 import type { IFactReader } from "./IFactReader";
 
 /**
  * Measure facts in a sample of a staging.
  *
- * A joint is one of the rig, whatever the body is, and its axis is one of that
- * joint. Its rest value stands in the sample like any other one.
+ * A coordinate is one of the rig, whatever the body is, and a share is the sum of
+ * its parts. A rest value stands in the sample like any other one.
  */
 export function stagedFacts(
-  scene: Pick<IStagedScene, "motion" | "names" | "placed" | "features">,
-  sample: Pick<IAutoMovieStagedSample, "bodies" | "second">,
+  scene: Pick<IStagedScene, "motion" | "names" | "placed" | "follow">,
+  sample: Pick<IAutoMovieStagedSample, "bodies" | "second" | "side">,
   environment: IAutoMovieFilmView["environment"],
 ): IFactReader {
-  const { motion, names, features } = scene;
+  const { motion, names } = scene;
+  const followed: ICameraSample = scene.follow(sample.second, sample.side);
   return {
     point(selector): IAutoMovieVector3 | string {
       if (selector.kind === "point") return selector.position;
       if (selector.kind === "feature") {
-        const feature: IStagedFeature | undefined = features.get(selector);
-        return (feature && stagedFeature(sample, feature)?.position) ?? absent(selector.frame.performer);
+        const gone: string | undefined = [...namedBodies(selector.frame)].find((
+          id,
+        ): boolean => {
+          const number: number | undefined = names.bodies.get(id);
+          return number !== undefined &&
+            sample.bodies[number]!.type !== "present";
+        });
+        return followed.place(selector) ??
+          (gone === undefined ? `The named frame has no place at ${sample.second} s.` : absent(gone));
       }
-      if (selector.kind !== "node") return `A place of the kind "${selector.kind}" cannot be measured.`;
       const body: number | null = stagedBody(scene, selector.id);
       if (body !== null) {
         const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
@@ -39,16 +49,21 @@ export function stagedFacts(
         environment?.placements.find(({ id }): boolean => id === selector.id);
       return still?.frame.position ?? `"${selector.id}" is neither a body of the staging nor a placement of the environment.`;
     },
-    angle({ actor, bone, axis }): number | string {
-      const body: number | null = stagedBody(scene, actor);
-      if (body === null) return `"${actor}" is no body of the staging.`;
-      const known: readonly IAutoMovieResolvedCoordinate[] = motion.bodies[body]!.rig.coordinates;
-      const turns: readonly number[] = (names.coordinates[body]!.get(bone) ?? []).filter((n): boolean => known[n]!.unit === "deg");
-      const found: number | undefined = turns.find((n): boolean => known[n]!.axis === axis);
-      if (found === undefined) return `"${actor}" has no axis "${axis}" of a joint "${bone}" that turns.${
-        turns.length ? ` It has ${turns.map((n): string | null => known[n]!.axis).join(", ")}.` : ""}`;
+    coordinate({ body: id, of, axis }): IFactReader.IMeasure | string {
+      const body: number | null = stagedBody(scene, id);
+      if (body === null) return `"${id}" is no body of the staging.`;
+      const { rig, coordinates, shares } = motion.bodies[body]!.rig;
+      const own: readonly number[] = names.coordinates[body]!.get(of) ?? [];
+      const share: number = rig.shares?.findIndex((one): boolean => one.id === of) ?? -1;
+      const parts: readonly number[] = share >= 0 && axis === undefined
+        ? Array.from(shares[share]!.coordinates)
+        : own.filter((n): boolean => axis === undefined ? own.length === 1 : coordinates[n]!.axis === axis);
+      if (parts.length === 0) return `"${id}" has no coordinate "${axis === undefined ? of : `${of}/${axis}`}".${
+        own.length > 0 ? ` The axes of "${of}" are ${own.map((n): string => coordinates[n]!.axis ?? "none").join(", ")}.` : ""}`;
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
-      return state.type === "present" ? state.values[found]! : absent(actor);
+      return state.type === "present"
+        ? { value: parts.reduce((sum, n): number => sum + state.values[n]!, 0), unit: coordinates[parts[0]!]!.unit }
+        : absent(id);
     },
   };
   function absent(id: string): string {

@@ -1,11 +1,11 @@
+import { AutoMovieIngestAudio } from "@automovie/exchange";
+import { AutoMovieFilmSound } from "@automovie/film";
 import {
   AutoMovieGeometryCanonicalJson,
   AutoMovieGeometryPicture,
   AutoMovieGeometryRandom,
   AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
-import { AutoMovieFilmSound } from "@automovie/film";
-import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmSound,
@@ -20,7 +20,6 @@ import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { admitFilmDialogue } from "./admitFilmDialogue";
 import { encodeWave } from "./encodeWave";
 import { filmSoundFinding } from "./filmSoundFinding";
-
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
@@ -107,7 +106,11 @@ export async function mixFilmSound(
       AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
     try {
       const { samples, findings = [] }: AutoMovieIngestAudio.IAsset =
-        AutoMovieIngestAudio.decodeAsset({ path: asset, bytes, sampleRate: SAMPLE_RATE });
+        AutoMovieIngestAudio.decodeAsset({
+          path: asset,
+          bytes,
+          sampleRate: SAMPLE_RATE,
+        });
       assets.set(asset, samples);
       for (const finding of findings)
         errors.push(filmSoundFinding(
@@ -129,9 +132,12 @@ export async function mixFilmSound(
       );
     }
   }
-  const cues: IAutoMovieFilmSound.ICue[] = single.flatMap(({ cue }): IAutoMovieFilmSound.ICue[] =>
-    assets.has(cue.asset) ? [cue] : []);
-  const heard: IAutoMovieMixFilmSound.IEvents["events"] = (events?.events ?? []).filter(({ sound: own }): boolean =>
+  const cues: IAutoMovieFilmSound.ICue[] = single.flatMap(
+    ({ cue }): IAutoMovieFilmSound.ICue[] => assets.has(cue.asset) ? [cue] : [],
+  );
+  const heard: IAutoMovieMixFilmSound.IEvents["events"] = (events?.events ?? []).filter((
+    { sound: own },
+  ): boolean =>
     own?.source?.type !== "recording" || assets.has(own.source.asset));
 
   const fingerprint: string = AutoMovieGeometryTextDigest.sha256(
@@ -217,10 +223,14 @@ export async function mixFilmSound(
       assets,
       ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
     });
-  const rendered: IAutoMovieRenderedProductionSound =
+  const master: ReturnType<typeof AutoMovieFilmSound.masterProductionSound> =
     AutoMovieFilmSound.masterProductionSound({ plan, rendered: mix.value });
+  const rendered: IAutoMovieRenderedProductionSound = master.value;
   const frames: number = rendered.pcm.length / plan.channels;
-  const channels: Float32Array[] = Array.from({ length: plan.channels }, (_: unknown, channel: number): Float32Array => {
+  const channels: Float32Array[] = Array.from({ length: plan.channels }, (
+    _: unknown,
+    channel: number,
+  ): Float32Array => {
     const samples: Float32Array = new Float32Array(frames);
     for (let frame: number = 0; frame < frames; ++frame)
       samples[frame] = rendered.pcm[frame * plan.channels + channel]!;
@@ -240,6 +250,7 @@ export async function mixFilmSound(
   };
   warnings.push(...(mix.warnings ?? []));
   if (!mix.success) errors.push(...mix.errors);
+  if (!master.success) errors.push(...master.errors);
   return errors.length === 0
     ? { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) }
     : {

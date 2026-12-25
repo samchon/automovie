@@ -6,11 +6,11 @@ import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
+import { editShader } from "../shader-program/editShader";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
-import { editShader } from "../shader-program/editShader";
 
 /**
  * Give one lit material the film's indirect shading: the probes' one-bounce
@@ -68,7 +68,9 @@ export function applyFilmIndirectPatch(
   )
   {
     // This runs for every frame.
-    if (!readDrawFaults(material).some(({ code }): boolean => code === "indirect-unpatched")) setDrawFault(material, {
+    if (
+      !readDrawFaults(material).some(({ code }): boolean => code === "indirect-unpatched")
+    ) setDrawFault(material, {
       code: "indirect-unpatched",
       message: `The material "${material.name}" is drawn without the bounced light and the occlusion of the film, because its compile hook was set outside AutoMovieRenderMaterial.addShaderPatch.`,
     });

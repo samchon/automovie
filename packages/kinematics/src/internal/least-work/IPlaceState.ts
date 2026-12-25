@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieStagingVelocity } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingVelocity,
+} from "@automovie/interface";
 
 /** A place and an attitude with their velocity, all in the axes of one frame. */
 export interface IPlaceState {

@@ -75,7 +75,10 @@ export function solidSplitSplitByPlane(
   const negative: ISolidSplitMeshWriter = solidSplitWriteMesh(mesh);
   const positive: ISolidSplitMeshWriter = solidSplitWriteMesh(mesh);
   const referenced: Map<number, ISolidSplitVertex> = new Map();
-  const points: Int32Array = weldPoints(mesh.positions, meshWeldDistance(mesh.positions));
+  const points: Int32Array = weldPoints(
+    mesh.positions,
+    meshWeldDistance(mesh.positions),
+  );
   const welded: Map<number, ISolidSplitVertex> = new Map();
   const crossing: Map<number | string, ISolidSplitVertex> = new Map();
   const edgeKey: (a: number, b: number) => number | string =

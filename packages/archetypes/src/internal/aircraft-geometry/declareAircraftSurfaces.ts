@@ -3,12 +3,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { stroked } from "../rig-ties/stroked";
 import type { AircraftLength } from "./AircraftLength";
 import type { IAircraftPieces } from "./IAircraftPieces";
 import { declareAircraftSurface } from "./declareAircraftSurface";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
-
 
 const SIDES = [
   { side: "left", sign: 1 },
@@ -21,6 +21,7 @@ const SIDES = [
  */
 export function declareAircraftSurfaces(props: {
   build: AutoMovieArchetypeAircraft.IBuild;
+  color: string;
 
   roof: AircraftLength;
   trail: AircraftLength;
@@ -28,8 +29,8 @@ export function declareAircraftSurfaces(props: {
   tailTop: AircraftLength;
   fin: AircraftLength;
 }): IAircraftPieces {
-  const { build, roof, trail, tail, tailTop, fin } = props;
-  const { edge, bodyColor: color } = build;
+  const { build, color, roof, trail, tail, tailTop, fin } = props;
+  const { edge } = build;
   const thin: number = 0.5 * edge;
   const { gap, flap, aileron, elevator, rudder } = build.surfaces;
   const length = quantity<Dimension>("length");
@@ -166,7 +167,6 @@ export function declareAircraftSurfaces(props: {
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         travel: flap.turn,
-        follows: { type: "stroke" as const, id: "flapLever" as const },
         carries: [`${side}-flap`],
         rides: null,
       })),
@@ -183,7 +183,6 @@ export function declareAircraftSurfaces(props: {
         },
         travel: aileron.turn,
         reverse: aileron.turn,
-        follows: { type: "stroke" as const, id: "leftYoke" as const },
         carries: [`${side}-aileron`],
         rides: null,
       })),
@@ -197,7 +196,6 @@ export function declareAircraftSurfaces(props: {
         },
         travel: elevator.up,
         reverse: elevator.down,
-        follows: { type: "stroke", id: "leftColumn" },
         carries: ["left-elevator", "right-elevator"],
         rides: null,
       },
@@ -210,10 +208,17 @@ export function declareAircraftSurfaces(props: {
         },
         travel: rudder.turn,
         reverse: rudder.turn,
-        follows: { type: "stroke", id: "leftPedal" },
         carries: ["rudder"],
         rides: null,
       },
+    ],
+    couplings: [
+      ...SIDES.flatMap(({ side }) => [
+        stroked<Dimension>(`${side}Flap`, "flapLever"),
+        stroked<Dimension>(`${side}Aileron`, "leftYoke"),
+      ]),
+      stroked<Dimension>("elevator", "leftColumn"),
+      stroked<Dimension>("rudder", "leftPedal"),
     ],
     sites: [],
   };

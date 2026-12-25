@@ -1,152 +1,167 @@
-import type {
-  IAutoMovieGarmentCut,
-  IAutoMovieGarmentDeclaration,
-  IAutoMovieGarmentTopology,
-  IAutoMovieGarmentWearer,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
-import { clearGarmentStart } from "./clearGarmentStart";
-import { closeGarmentSeams } from "./closeGarmentSeams";
-import type { GarmentPoint } from "./GarmentPoint";
-import type { IGarmentWrap } from "./IGarmentWrap";
-import { lapGarmentFront } from "./lapGarmentFront";
-import { layGarmentPatch } from "./layGarmentPatch";
-import { measureGarmentEdges } from "./measureGarmentEdges";
-import { prepareGarmentDistance } from "./prepareGarmentDistance";
-import type { prepareGarmentTube } from "./prepareGarmentTube";
-import { raiseGarmentCollar } from "./raiseGarmentCollar";
-import { raiseGarmentHood } from "./raiseGarmentHood";
-import { rollGarmentLegs } from "./rollGarmentLegs";
-import { rollGarmentPieces } from "./rollGarmentPieces";
-import { setGarmentSleeve } from "./setGarmentSleeve";
-import { untangleGarmentStart } from "./untangleGarmentStart";
-
-/** Metres between the body and a cloth that starts on it, the `gap` that `checkShirt.js` settles at. */
-const GAP: number = 0.006;
+import type { IGarmentRing } from "./IGarmentRing";
+import type { IGarmentStrip } from "./IGarmentStrip";
+import { claimGarmentRings } from "./claimGarmentRings";
+import { cutGarmentRing } from "./cutGarmentRing";
+import { layGarmentRing } from "./layGarmentRing";
+import { readGarmentStrip } from "./readGarmentStrip";
+import { spanGarmentStrip } from "./spanGarmentStrip";
 
 /**
- * Wrap the pieces of a garment around the parts of the body they are worn on, so
- * that their seams already meet.
+ * Lay the pieces of a garment round the parts of its wearer that they name.
  *
- * The trunk goes around its sections and each sleeve starts at the armhole of that
- * trunk, then all of it is moved off the body. The collar and the hood rise from the finished neckline and the pocket lies on the finished front.
+ * A piece is told by where it stands flat: its plane says on which side of the part it lies, its
+ * height says at which level. Pieces that go round one part come together at their seams. What joins two parts, such
+ * as a sleeve and its armhole, stays open, for the stitches to draw together. A piece that names no part, or that lies
+ * across the line of its part, keeps its flat start.
  *
- * Pieces that name no part of the body keep their flat start in `placed`.
- *
- * @param under Garments worn below, the innermost first.
- * @param placed World `XYZ` triples per draw vertex, moved in place.
- * @reference Humanoit 0.2 (MIT), `src/clothing/night/checkShirt.js`, `cut`: the order.
+ * @param rings Every part that the wearer states.
+ * @param surfaces The wearer, then the garments below, the innermost first.
+ * @param places World `XYZ` triples per draw vertex, the pieces flat. Moved in place.
+ * @param shut Pairs of draw vertices at the closures that are shut.
+ * @param gap Metres that the cloth keeps from what lies below.
+ * @param apart Metres between two cloths of the garment that lie on each other.
  */
 export function wrapGarment(props: {
-  topology: IAutoMovieGarmentTopology;
-  cut: Pick<IAutoMovieGarmentCut, "placements" | "folds">;
-  wearer: IAutoMovieGarmentWearer;
-  under: readonly IGarmentObstacle[];
-  at: IAutoMovieVector3;
-  left: IAutoMovieVector3;
-  placed: Float64Array;
-  /** Metres that the cloth keeps from itself. */
-  thickness: number;
-  /** Metres that the middle of the cloth keeps from the skin. */
-  clearance: number;
+  topology: Pick<IAutoMovieGarmentTopology, "flat" | "indices" | "panels" | "seams" | "overlays">;
+  placements: IAutoMovieGarmentCut["placements"];
+  rings: ReadonlyMap<string, IGarmentRing>;
+  surfaces: readonly { positions: ArrayLike<number>; indices: ArrayLike<number> }[];
+  places: Float64Array;
+  shut: readonly (readonly [number, number])[];
+  gap: number;
+  apart: number;
 }): void {
-  const { topology, cut: { placements, folds }, wearer, under, at, left, placed, thickness, clearance } = props;
-  const { flat, panels, indices, particles } = topology;
-  const tubes: Set<IAutoMovieGarmentDeclaration.Around> = new Set();
-  for (const { around } of Object.values(placements)) if (around) tubes.add(around);
-  if (!tubes.size) return;
-
-  const local = (x: number, y: number, z: number): GarmentPoint => [
-    (x - at.x) * left.x + (z - at.z) * left.z, y - at.y, (z - at.z) * left.x - (x - at.x) * left.z,
-  ];
-  const meshes = [wearer, ...under].map((mesh) => {
-    const positions: Float64Array = new Float64Array(mesh.positions.length);
-    for (let i: number = 0; i < positions.length; i += 3)
-      positions.set(local(mesh.positions[i]!, mesh.positions[i + 1]!, mesh.positions[i + 2]!), i);
-    return { positions, indices: mesh.indices };
+  const { topology, placements, rings, surfaces, places, shut, gap, apart } = props;
+  const { flat, indices, panels } = topology;
+  const names: string[] = [...new Set(Object.values(placements).flatMap(({ around }) => around === undefined ? [] : [around]))];
+  if (!names.length) return;
+  const { ownerOf, beside } = claimGarmentRings(rings, names);
+  const spots: IAutoMovieVector3[] = pointsOf(places);
+  const bodies = surfaces.map(({ positions, indices: corners }) => {
+    const points: IAutoMovieVector3[] = pointsOf(positions);
+    return { places: points, corners, owners: points.map(ownerOf) };
   });
-  const joint: Parameters<typeof prepareGarmentTube>[0]["joint"] = (name) => {
-    const { x, y, z } = wearer.joints[name]!;
-    return local(x, y, z);
-  };
-  const wrap: IGarmentWrap = {
-    topology, placements, folds, meshes, joint,
-    lap: lapGarmentFront(topology, placements),
-    points: flat.map(() => null),
-    lanes: new Float64Array(flat.length),
-    levels: new Float64Array(flat.length),
-  };
-  for (const around of ["trunk", "leftArm", "rightArm"] as const) {
-    if (!tubes.has(around)) continue;
-    const tube = rollGarmentPieces(wrap, around, (panel) => !placements[panel]!.layer);
-    if (around !== "trunk") setGarmentSleeve(wrap, around, tube);
-  }
-  if (tubes.has("leftLeg") || tubes.has("rightLeg")) rollGarmentLegs(wrap);
-  const cloth: number[] = indices.map((i) => particles[i]!);
-  const surfaces = meshes.map((mesh, i) => prepareGarmentDistance(mesh, i > 0));
-  sew();
-  if (tubes.has("neck")) raiseGarmentCollar(wrap);
-  // A layer whose own pieces are sewn together, such as a belt, goes round the trunk as it does.
-  const outer = (panel: string): boolean => placements[panel]!.around === "trunk" && !!placements[panel]!.layer;
-  const belts: Set<string> = new Set(topology.seams.flatMap(({ a, b }) => {
-    const pair: string[] = [panels[a[0]!]!, panels[b[0]!]!];
-    return pair.every(outer) ? pair : [];
-  }));
-  if (belts.size) {
-    const worn: number[] = [];
-    for (let f: number = 0; f < indices.length; f += 3)
-      if (indices.slice(f, f + 3).every((i) => placements[panels[i]!]!.around === "trunk" && !outer(panels[i]!)))
-        worn.push(...indices.slice(f, f + 3));
-    rollGarmentPieces(wrap, "trunk", (panel) => belts.has(panel), [
-      ...meshes, { positions: Float64Array.from(wrap.points.flatMap((p) => p ?? [0, 0, 0])), indices: worn },
-    ]);
-  }
-  layGarmentPatch(wrap);
-  if (tubes.has("head") || tubes.has("nape")) raiseGarmentHood(wrap);
-  sew(true);
+  const seams: (readonly [number, number])[] = [
+    ...topology.seams.flatMap(({ a, b }) => a.map((draw, i): [number, number] => [draw, b[i]!])),
+    ...(topology.overlays ?? []).flatMap(({ above, below }) => above.map((draw, i): [number, number] => [draw, below[i]!])),
+    ...shut,
+  ];
+  /** Mean length of the cloth's edges. Sections closer than that show nothing more. */
+  const edge: number = indices.reduce((sum, a, k) => {
+    const b: number = indices[k % 3 === 2 ? k - 2 : k + 1]!;
+    return sum + Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y);
+  }, 0) / indices.length;
 
-  /**
-   * Join the seams that have both sides, and move the joined cloth off the body.
-   *
-   * @param whole Whether every piece is placed, so that the cloth also leaves itself.
-   */
-  function sew(whole: boolean = false): void {
-    const own: Float64Array = new Float64Array(placed.length);
-    for (const [i, p] of wrap.points.entries()) if (p) own.set(p, 3 * i);
-    // Pieces that have no place yet share one particle past the last, so that they move no other.
-    const joined: Float64Array = closeGarmentSeams({
-      seams: topology.seams.filter(({ a, b }) => wrap.points[a[0]!] && wrap.points[b[0]!]),
-      particles: particles.map((particle, i) => wrap.points[i] ? particle : topology.masses.length),
-      masses: [...topology.masses, 0],
-    }, own);
-    const points: (GarmentPoint | null)[] = topology.masses.map(() => null);
-    for (const [i, p] of wrap.points.entries()) {
-      const k: number = 3 * particles[i]!;
-      if (p) points[k / 3] = [joined[k]!, joined[k + 1]!, joined[k + 2]!];
-    }
-    clearGarmentStart(points, cloth, surfaces, GAP);
-    if (whole && points.every((p) => p)) {
-      const pose: Float64Array = Float64Array.from(points.flatMap((p) => p!));
-      const read = (i: number): GarmentPoint => [pose[3 * i]!, pose[3 * i + 1]!, pose[3 * i + 2]!];
-      untangleGarmentStart({
-        points: pose, faces: cloth, rest: measureGarmentEdges(topology), thickness,
-        obstacles: meshes.map((mesh, i) => ({ ...mesh, clearance: i ? under[i - 1]!.clearance : clearance })),
-        clear: (moved): void => {
-          for (const i of moved) points[i] = read(i);
-          clearGarmentStart(points, cloth, surfaces, GAP, moved);
-          for (const [i, p] of points.entries()) pose.set(p!, 3 * i);
-        },
-      });
-    }
-    for (const [i, p] of wrap.points.entries()) {
-      if (!p) continue;
-      const [x, y, z] = points[particles[i]!]!;
-      wrap.points[i] = [x, y, z];
-      placed[3 * i] = at.x + x * left.x - z * left.z;
-      placed[3 * i + 1] = at.y + y;
-      placed[3 * i + 2] = at.z + x * left.z + z * left.x;
+  for (const [owner, name] of names.entries()) {
+    const ring: IGarmentRing = rings.get(name)!;
+    const read = Object.entries(placements).flatMap(([id, { around, layer = 0 }]) => {
+      if (around !== name) return [];
+      const draws: number[] = [...flat.keys()].filter((i) => panels[i] === id);
+      const faces: number[] = facesOf(id);
+      if (!faces.length) return [];
+      const [a, b, c] = faces.map((i) => spots[i]!) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+      const normal: IAutoMovieVector3 = V.normalize(V.cross(V.subtract(b, a), V.subtract(c, a)));
+      const strip = readGarmentStrip(ring, spots, draws, normal);
+      return strip ? [{ ...strip, id, layer, faces }] : [];
+    });
+    if (!read.length) continue;
+    let [low, high] = [Infinity, -Infinity];
+    for (const { levels } of read) for (const level of levels.values()) [low, high] = [Math.min(low, level), Math.max(high, level)];
+    const count: number = Math.max(1, Math.ceil((high - low) / Math.max(edge, ring.radius / SECTIONS)));
+    const step: number = (high - low) / count;
+    const strips: IGarmentStrip[] = read.map(({ faces, ...strip }) => ({
+      ...strip,
+      ...spanGarmentStrip(strip, faces, (level) => Math.max(0, Math.min(count, (level - low) / step)), count + 1),
+    }));
+    const laid = layGarmentRing({
+      ring,
+      strips,
+      sections: cutGarmentRing(
+        ring,
+        bodies.map(({ places: points, corners, owners }) => ({ places: points, faces: ownedFaces(corners, owners, owner) })),
+        Array.from({ length: count + 1 }, (_, i) => low + i * step),
+      ),
+      low,
+      step,
+      seams,
+      laps: readLaps(strips, shut),
+      gap,
+      apart,
+    });
+    const others: readonly IGarmentRing[] = beside[owner]!.map((i) => rings.get(names[i]!)!);
+    for (const [draw, point] of laid) {
+      const { x, y, z } = others.length ? keepBeside(point, ring, others) : point;
+      places.set([x, y, z], 3 * draw);
     }
   }
+
+  function facesOf(id: string): number[] {
+    return indices.filter((_, k) => panels[indices[k - k % 3]!] === id);
+  }
+}
+
+/** Least number of sections along a part for as far as it is thick. The source cuts a trunk so finely. */
+const SECTIONS: number = 8;
+
+/** Halvings in which a place is brought to the border between two parts, to single precision. */
+const HALVINGS: number = 24;
+
+function pointsOf(positions: ArrayLike<number>): IAutoMovieVector3[] {
+  return Array.from({ length: positions.length / 3 }, (_, i) =>
+    ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! }));
+}
+
+function ownedFaces(corners: ArrayLike<number>, owners: readonly number[], owner: number): number[] {
+  const faces: number[] = [];
+  for (let f: number = 0; f + 2 < corners.length; f += 3) {
+    const [a, b, c] = [corners[f]!, corners[f + 1]!, corners[f + 2]!];
+    if (owners[a] === owner && owners[b] === owner && owners[c] === owner) faces.push(a, b, c);
+  }
+  return faces;
+}
+
+/** Metres of cloth of each layer that lie past its closures. */
+function readLaps(
+  strips: readonly IGarmentStrip[],
+  shut: readonly (readonly [number, number])[],
+): Map<number, number> {
+  const found: Map<number, number[]> = new Map();
+  /** How far a piece goes on past a closure, to its nearer edge. */
+  const past = ({ ways }: IGarmentStrip, draw: number): number => {
+    const way: number = ways.get(draw)!;
+    let [least, most] = [way, way];
+    for (const other of ways.values()) [least, most] = [Math.min(least, other), Math.max(most, other)];
+    return Math.min(way - least, most - way);
+  };
+  for (const [left, right] of shut) {
+    const [a, b] = [left, right].map((draw) => strips.find(({ ways }) => ways.has(draw)));
+    if (!a || !b || a.layer !== b.layer) continue;
+    found.set(a.layer, [...found.get(a.layer) ?? [], past(a, left) + past(b, right)]);
+  }
+  return new Map([...found].map(([layer, all]) => [layer, all.reduce((sum, lap) => sum + lap, 0) / all.length]));
+}
+
+/** Keep a place of one part on its own side of the border to the parts that share the wearer's surface with it. */
+function keepBeside(
+  point: IAutoMovieVector3,
+  ring: IGarmentRing,
+  others: readonly IGarmentRing[],
+): IAutoMovieVector3 {
+  const own = (at: IAutoMovieVector3): boolean => {
+    const share: number = ring.nearest(at, true).distance / ring.radius;
+    return others.every((other) => share <= other.nearest(at, true).distance / other.radius);
+  };
+  if (own(point)) return point;
+  const from: IAutoMovieVector3 = ring.frame(ring.nearest(point, true).level).origin;
+  const way: IAutoMovieVector3 = V.subtract(point, from);
+  let [near, far] = [0, 1];
+  for (let i: number = 0; i < HALVINGS; ++i) {
+    const middle: number = (near + far) / 2;
+    if (own(V.addScaled(from, way, middle))) near = middle;
+    else far = middle;
+  }
+  return V.addScaled(from, way, near);
 }

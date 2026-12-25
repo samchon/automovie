@@ -50,5 +50,20 @@ describe("cutRecoveryMeshLevel", (): void => {
     assert.equal(open!.closed, false);
     assert.deepEqual(open!.points.map(({ p }) => p).sort((a, b) => a[0] - b[0]), [[0, 0, 1], [3, 0, 1]]);
     assert.deepEqual([...open!.faces], [0]);
+    const ends = [open!.points[0]!, open!.points[1]!];
+    assert.deepEqual(open!.rims, ends.map(({ a, b }): number[] => [a, b]));
+  });
+
+  test("tells two ends in one corner of a hole apart by the border they cross", (): void => {
+    const solid: solids.ISolid = solids.pierced("above");
+    const [open, ...others] = cut(solid, 30, "below");
+    assert.equal(others.length, 0);
+    assert.equal(open!.closed, false);
+    const corner: number = open!.points[0]!.a;
+    assert.deepEqual(solid.vertices[corner], [40, 30, 30]);
+    assert.equal(open!.points.at(-1)!.a, corner);
+    const feet = open!.rims!.map((rim) => solid.vertices[rim.find((vertex): boolean => vertex !== corner)!]!);
+    assert.ok(open!.rims!.every((rim): boolean => rim.includes(corner)));
+    assert.deepEqual(feet.sort((a, b) => a[1] - b[1]), [[40, 10, 10], [40, 30, 10]]);
   });
 });

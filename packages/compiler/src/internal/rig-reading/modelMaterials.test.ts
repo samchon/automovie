@@ -41,6 +41,14 @@ describe("The materials of a model", (): void => {
     });
   });
 
+  test("say how a matter sounds when it is struck and when something slides over it", (): void => {
+    const materials = modelMaterials({
+      outcome: null, restitution: null, yields: {},
+      substances: { slate: { id: "slate", acoustic: "stone", scraping: { power: -1.2, source: "test" } } },
+    }, links, [], []);
+    assert.deepEqual(materials, [{ id: "felt" }, { id: "slate", acoustic: "stone", scraping: -1.2 }, { id: "tin" }]);
+  });
+
   test("a part's own pairs come first and reach no other part of the same material", (): void => {
     const source = ownSurface(modelSource({
       solids: { a: [ball("a", "felt")], b: [ball("b", "felt")] },
@@ -50,6 +58,20 @@ describe("The materials of a model", (): void => {
     assert.deepEqual([source.solids.a![0]!.material, source.solids.b![0]!.material], ["a#surface", "felt"]);
     assert.deepEqual(source.substances["a#surface"]!.friction, [pair("slate", 0.9), pair("ice", 0.05)]);
     assert.deepEqual(source.substances.felt!.friction, [pair("slate", 0.7), pair("ice", 0.05)]);
+  });
+
+  test("what another matter states against the material holds for a part with a surface of its own", (): void => {
+    const source = ownSurface(modelSource({
+      solids: { a: [ball("a", "felt")], b: [ball("b", "slate")] },
+      substances: {
+        felt: { id: "felt" },
+        slate: { id: "slate", friction: [pair("felt", 0.7)] },
+        tin: { id: "tin", friction: [pair("felt", 0.3)] },
+      },
+      frictions: { a: [pair("tin", 0.2)], b: [pair("ice", 0.05)] },
+    }));
+    assert.deepEqual(source.substances["a#surface"]!.friction, [pair("tin", 0.2), pair("slate", 0.7), pair("b#surface", 0.7)]);
+    assert.deepEqual(source.substances["b#surface"]!.friction, [pair("ice", 0.05), pair("felt", 0.7)]);
   });
 
   test("a filled part gives way as its test measured it, and no other part of its material does", (): void => {

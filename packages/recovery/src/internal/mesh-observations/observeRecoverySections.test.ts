@@ -315,6 +315,19 @@ describe("observeRecoverySections", (): void => {
       [false, "refused", null],
       "without a plane there are no sections",
     );
+    const unsettled: ReturnType<
+      typeof observeRecoverySections<"hermite">
+    > = observeRecoverySections(
+      { ...singlePlane, toleranceMm: 0, maxSpans: 0, cornerDegrees: 180 },
+      { curveFormat: "hermite" },
+    );
+    assert.ok(!unsettled.success && unsettled.type === "partial");
+    assert.deepEqual(
+      unsettled.errors.map(({ path }) => path),
+      ["$input.toleranceMm", "$input.maxSpans", "$input.cornerDegrees"],
+      "limits without a meaning are named",
+    );
+    assert.equal(unsettled.value.sections.length, curveOnly.value.sections.length);
     const imperfect: ReturnType<
       typeof observeRecoverySections<"hermite">
     > = observeRecoverySections(

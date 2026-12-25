@@ -3,14 +3,17 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { PRAM_BANDS } from "../../../internal/vehicle-structures/PRAM_BANDS";
 import { PRAM_UNITS } from "../../../internal/vehicle-structures/PRAM_UNITS";
 import { PRAM_WHEEL } from "../../../internal/vehicle-structures/PRAM_WHEEL";
+import { PRAM_BUILD } from "../../../internal/vehicle-structures/PRAM_BUILD";
+import { PRAM_COLORS } from "../../../internal/vehicle-structures/PRAM_COLORS";
 import { createPramArchetype } from "../../../internal/vehicle-structures/createPramArchetype";
 
-/** Constructs the pram archetype from its recipe. */
+/** Declares a pram that is pushed by a bar at its back. */
 export namespace AutoMovieArchetypePram {
   /**
    * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
@@ -40,25 +43,25 @@ export namespace AutoMovieArchetypePram {
   /**
    * Places and controls:
    *
-   * - `handle`: across the back push bar.
+   * - `grip`: across the back push bar.
    * - `bassinet`: the bed on the interior floor.
    * - `axleStep`: the top of the rear axle left of its middle, which a foot
    *   holds down to tip the pram back.
    * - `frontLeftSpin`, `frontRightSpin`, `backLeftSpin`, `backRightSpin`: the
    *   wheels, `+Y` toward the pram's left, a positive travel rolling forward.
    * - `frontLeftSwivel`, `frontRightSwivel`, unless the front wheels are fixed:
-   *   each front wheel's turn about its upright pin, half a turn either way. At
+   *   each front wheel's turn about its upright pin, without a stop. At
    *   rest the wheel trails a pram going forward.
    * - `hood`, with `hood` figures only: the hood's lip, a positive travel folding
    *   it forward to the end of the bed. `hoodFold` is the gore between, which
    *   follows it at half the turn.
    * - `brake`, with `brake` figures only: the pedal's hinge on the rear axle,
-   *   whose travel presses the pedal down. It moves the pedal alone and holds
-   *   no wheel.
+   *   whose travel presses the pedal down. Past the `hold` of {@link IBuild} both
+   *   rear wheels stay where they stand.
    * - `brakePedal`, with `brake` figures only: the pedal's top, for the toe.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "bassinet"
     | "axleStep"
     | "frontLeftSpin"
@@ -116,10 +119,32 @@ export namespace AutoMovieArchetypePram {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PRAM_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cloth`: the bassinet.
+   * - `hood`: the hood, if there is one.
+   * - `frame`: the axles, the legs and the push bar's rods.
+   * - `handle`: the push bar and the brake's pedal.
+   * - `wheels`: the rims and spokes.
+   * - `tyres`: the four tyres.
+   */
+  export type Colored =
+    | "cloth"
+    | "hood"
+    | "frame"
+    | "handle"
+    | "wheels"
+    | "tyres";
+
+  /** The authored colors of a pram whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    PRAM_COLORS;
+
   /** Source location, required authored dimensions and optional overrides. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Bassinet underside clearance above rear wheel tops, metres. */
     clearance: number;
@@ -136,19 +161,19 @@ export namespace AutoMovieArchetypePram {
     /** Push-bar and rod diameter, metres. */
     grip: number;
 
-    /** A wheel's thickness with its tyre, metres; an authored 0.03 when absent. */
+    /** A wheel's thickness with its tyre, metres; an estimated 0.03 when absent. */
     wheelWidth?: number;
 
-    /** The bassinet's wall, metres; an authored 0.02 when absent. */
+    /** The bassinet's wall, metres; an estimated 0.02 when absent. */
     wall?: number;
 
-    /** A tyre from its tread to its rim, metres; an authored 0.02 when absent. */
+    /** A tyre from its tread to its rim, metres; an estimated 0.02 when absent. */
     tyreDepth?: number;
 
-    /** A wheel's rim under its tyre, metres; an authored 0.012 when absent. */
+    /** A wheel's rim under its tyre, metres; an estimated 0.012 when absent. */
     wheelRim?: number;
 
-    /** A spoke's diameter, metres; an authored 0.008 when absent. */
+    /** A spoke's diameter, metres; an estimated 0.008 when absent. */
     spokeDiameter?: number;
 
     /**
@@ -162,7 +187,7 @@ export namespace AutoMovieArchetypePram {
 
     /**
      * How far a front wheel trails behind the pin it turns about, metres; an
-     * authored 0.03 when absent.
+     * estimated 0.03 when absent.
      */
     castorTrail?: number;
 
@@ -183,9 +208,39 @@ export namespace AutoMovieArchetypePram {
     /** The parking brake's pedal on the rear axle; none when absent. */
     brake?: IBrake;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How it is built, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** The model's id, unique in a scene; `pram` when absent. */
     id?: string;
   }
+
+  /** How a pram is built where its dimensions say no more, metres unless stated. */
+  export interface IBuild {
+    /** Where the brake begins to hold the rear wheels, of its pedal's travel. */
+    hold: number;
+
+    /** Thickness of the brake's pedal. */
+    pedal: number;
+
+    /** Room between a wheel and what stands beside or over it. */
+    beside: number;
+
+    /** Wall of a wheel's hub round its axle. */
+    hub: number;
+
+    /** How far a turning front wheel's pin stands over its arm, in radii of the tubes. */
+    head: number;
+  }
+
+  /**
+   * The build of a pram whose author states none. The sizes are estimates that
+   * an author can state over.
+   */
+  export const BUILD: Readonly<IBuild> = PRAM_BUILD;
 
   /** The hood's figures. */
   export interface IHood {
@@ -205,6 +260,14 @@ export namespace AutoMovieArchetypePram {
      * @maximum 180
      */
     cover: number;
+
+    /**
+     * Thickness of its cloth, metres.
+     *
+     * @exclusiveMinimum 0
+     * @default 0.004
+     */
+    cloth?: number;
   }
 
   /** The brake pedal's figures. */
@@ -232,7 +295,7 @@ export namespace AutoMovieArchetypePram {
   }
 
   /** The Bugaboo Fox 5 bands. */
-  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     PRAM_BANDS;
 
   /** The front and rear wheel radii, the shape of `WHEEL`. */

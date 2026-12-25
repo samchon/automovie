@@ -9,7 +9,7 @@ type Row = Readonly<Partial<Record<AutoMovieArchetypeGlove.Dimension, number>>>;
  *
  * Lengths and widths that `GLOVE_RULES` bounds stand at the rules' greatest
  * values, except the web's: its greatest depth does not fit beside the greatest
- * thumb. The rest is authored; the rules leave it to the maker.
+ * thumb. The rest is estimated; the rules leave it to the maker.
  */
 export const GLOVE_REFERENCE = {
   fielder: {

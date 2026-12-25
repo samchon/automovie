@@ -30,7 +30,7 @@ describe("Speeds after an impact", (): void => {
     response: AutoMoviePhysicsImpact.IResponse | null, normal: Vector = up,
   ): AutoMoviePhysicsImpact.ITouch => ({ statement: -1, a, b, point, normal, response });
   const ask = (props: Partial<AutoMoviePhysicsImpact.IProps>): ReturnType<Impact["resolve"]> =>
-    AutoMoviePhysicsImpact.resolve({ bodies: [], touches: [], joins: [], pushes: [], wanted: null, ...props });
+    AutoMoviePhysicsImpact.resolve({ bodies: [], touches: [], joins: [], pushes: [], ...props });
   const resolve = (props: Partial<AutoMoviePhysicsImpact.IProps>): AutoMoviePhysicsImpact.IImpact => {
     const result = ask(props);
     assert.ok(result.success);
@@ -193,7 +193,7 @@ describe("Speeds after an impact", (): void => {
   });
 
   test("a heavy ball stops on a light one that rests, and leaves it with all energy at a full rebound", (): void => {
-    for (const mass of [1, 100, 1e5])
+    for (const mass of [1, 4, 100, 1e5])
       for (const share of [0, 0.5, 1]) {
         const { bodies: [light, heavy], lost } = resolve({
           bodies: [ball(1, zero, V.create(0, 0.1)), ball(mass, V.create(0, -1), V.create(0, 0.3))],
@@ -202,9 +202,9 @@ describe("Speeds after an impact", (): void => {
         assert.ok(light && heavy && light.linear.y > -1e-7 && heavy.linear.y - light.linear.y > -1e-7);
         const left: number = (light.linear.y ** 2 + mass * heavy.linear.y ** 2) / 2;
         near(lost, mass / 2 - left, 1e-9 * mass);
-        // Between great masses the light one is met without an end, so the heavy one stops.
-        if (share < 1 && mass > 1) near(heavy.linear.y, 0, 1e-7);
-        if (share === 1) near(left, mass / 2, 1e-9 * mass);
+        // Between great masses the light one is met about pi times the root of their ratio, which is more than ten rounds, so the heavy one stops.
+        if (mass >= 100) near(heavy.linear.y, 0, 1e-7);
+        else if (share === 1) near(left, mass / 2, 1e-9 * mass);
       }
   });
 
@@ -298,99 +298,12 @@ describe("Speeds after an impact", (): void => {
     // Both joints give the point the same speed along -x, 0.3 for each unit. Their mass
     // matrix is 0.18, 0.03 and 0.03 between them, so the end moves by 3 for a unit push.
     const mobility: number = (0.3 ** 2 * (0.18 + 0.03 - 2 * 0.03)) / (0.18 * 0.03 - 0.03 ** 2);
-    const wanted: AutoMoviePhysicsImpact.IWanted = { touch: 0, linear: V.create(-6), angular: null };
-    const { needed, touches: [met] } = resolve({ bodies: [arm([0, 0]), target], touches, wanted });
-    near(met?.mass, 1 / (mobility + 1 / 0.4), 1e-12);
-    // The push is 0.4 kg times 7 m/s, and the closing speed is that push over 1.6 of the mass.
-    near(needed?.x, 1 - (0.4 * 7 * (mobility + 1 / 0.4)) / 1.6, 1e-12);
-    // Any rates that give the point this speed send the ball away as wanted.
+    // The point arrives with 6 m/s against the ball, which comes with 1. Any rates that give it this speed do the same.
     for (const share of [0, 0.4, 1]) {
-      const rate: number = -(needed?.x ?? 0) / 0.3;
-      const { bodies: [, away] } = resolve({ bodies: [arm([share * rate, (1 - share) * rate]), target], touches });
-      same(away?.linear, wanted.linear, 1e-11);
-    }
-  });
-
-  test("the arrival that a wish needs gives the wish, with a turning too", (): void => {
-    let [asked, parted]: [number, number] = [0, 0];
-    for (let index: number = 0; index < 300; ++index) {
-      const way = draws(3, index);
-      const [radius, normal, centre] = [0.1, way.direction(), V.create(1)];
-      const point: Vector = V.addScaled(centre, normal, -radius);
-      const striker: Body = chain(1 + (index % 6), zero, way);
-      const target: Body = ball(way.between(0.1, 10), V.scale(way.direction(), way.between(0, 4)), centre, radius, V.scale(way.direction(), way.between(0, 500)));
-      const [{ mass, inertia, linear, angular }] = target.links;
-      const touches = [touch(side(0, striker.links.length - 1), side(1), point, answer(way.between(0, 1), way.between(0.2, 1.2), index % 2 === 0), normal)];
-      const change: Vector = V.scale(V.addScaled(normal, way.direction(), way.between(0, 0.8)), way.between(1, 9));
-      const turn: Vector = V.scale(V.cross(V.scale(normal, -radius), change), Math3.degrees((mass ?? 0) / inertia[0]));
-      const wanted: AutoMoviePhysicsImpact.IWanted = { touch: 0, linear: V.add(linear, change), angular: index % 3 ? null : V.add(angular, turn) };
-      const result = ask({ bodies: [striker, target], touches, wanted });
-      if (!result.success) {
-        const { friction, restitution, stated } = touches[0].response!;
-        const along: number = V.dot(change, normal);
-        const lean: number = Math3.degrees(Math3.atan2(V.length(V.addScaled(change, normal, -along)), along) - Math3.atan2(friction, 1));
-        assert.equal(result.errors[0]?.kind, "missed");
-        if (lean > 0) {
-          // A push outside the friction is told by the angle that is missing, and the nearest one is played.
-          const { needed, touches: [{ impulse }] } = result.value;
-          if (!needed) continue;
-          const held: number = V.dot(impulse, normal);
-          near(held, (mass ?? 0) * along, 1e-8);
-          near(V.length(V.addScaled(impulse, normal, -held)), friction * held, 1e-8);
-          near(result.errors[0]?.value as number, lean, 1e-9);
-          continue;
-        }
-        // Else friction drives the point of the striker away, so that they would part before they touch.
-        const push: Vector = V.scale(change, mass ?? 0);
-        const { bodies: [pushed] } = resolve({
-          bodies: [striker, target],
-          pushes: [{ on: side(0, striker.links.length - 1), point, impulse: V.scale(push, -1), moment: null }, { on: side(1), point, impulse: push, moment: null }],
-        });
-        const [old, now]: readonly Link[] = [striker.links[striker.links.length - 1], follow(striker, pushed)[striker.links.length - 1]];
-        const speedOf = ({ origin, linear: own, angular: turning }: Link): number => V.dot(V.add(own, V.cross(spin(turning), V.subtract(point, origin))), normal);
-        const gain: number = V.dot(V.add(change, V.cross(spin(turn), V.scale(normal, -radius))), normal) - speedOf(now) + speedOf(old);
-        assert.ok(gain <= 0 || !stated);
-        if (stated) near(result.errors[0]?.value as number, -gain / (1 + restitution), 1e-9);
-        assert.ok((result.errors[0]?.value as number) >= 0);
-        ++parted;
-        continue;
-      }
-      ++asked;
-      const last: Link = striker.links[striker.links.length - 1];
-      const own: Vector = V.add(last.linear, V.cross(spin(last.angular), V.subtract(point, last.origin)));
-      const moved: Body = { ...striker, links: striker.links.map((link) => ({ ...link, linear: V.add(link.linear, V.subtract(result.value.needed!, own)) })) };
-      const { bodies: [, away] } = resolve({ bodies: [moved, target], touches });
-      same(away?.linear, wanted.linear, 1e-10);
-      if (wanted.angular) same(away?.angular, wanted.angular, 1e-7);
-    }
-    assert.ok(asked > 100 && parted < 10);
-  });
-
-  test("a wish that nothing gives is told, and the nearest one is played", (): void => {
-    const bodies: readonly Body[] = [ball(3, zero), ball(1, zero, V.create(0, 0.2))];
-    const touches = [touch(side(0), side(1), V.create(0, 0.1), answer(0.5, 0.3))];
-    const wish = (linear: Vector, angular: Vector | null = null): Partial<AutoMoviePhysicsImpact.IProps> => ({ bodies, touches, wanted: { touch: 0, linear, angular } });
-    assert.equal(tell(wish(V.create(0, 5)))[0], undefined);
-    // The push along the normal stays, and that across it is what friction gives.
-    const [steep, { bodies: [, slid] }] = tell(wish(V.create(5, 5)));
-    assert.equal(steep, "missed");
-    same(slid.linear, V.create(1.5, 5), 1e-9);
-    const [turned, { bodies: [, straight] }] = tell(wish(V.create(0, 5), V.create(0, 90)));
-    assert.equal(turned, "missed");
-    same(straight.linear, V.create(0, 5), 1e-9);
-    same(straight.angular, zero, 1e-9);
-    // A pull is no push of a touch, so the balls rest as they did.
-    const [pulled, { needed: none, bodies: [, rests] }] = tell(wish(V.create(0, -5)));
-    assert.deepEqual([pulled, none], ["missed", null]);
-    same(rests.linear, zero, 0);
-    // The struck ball rests under a lid that it would be driven into.
-    const lid = touch(side(1), side(-1), V.create(0, 0.3), answer(0));
-    assert.equal(tell({ ...wish(V.create(0, 5)), touches: [...touches, lid] })[0], "missed");
-    // It is passed through, or led.
-    for (const more of [{ touches: [{ ...touches[0], response: null }] }, { bodies: [bodies[0], { ...bodies[1], root: "keeps" as const }] }]) {
-      const [kind, { needed, bodies: [, kept] }] = tell({ ...wish(V.create(0, 5)), ...more });
-      assert.deepEqual([kind, needed], ["unsupported", null]);
-      same(kept.linear, zero, 0);
+      const rate: number = 6 / 0.3;
+      const { bodies: [, away], touches: [met] } = resolve({ bodies: [arm([share * rate, (1 - share) * rate]), target], touches });
+      near(met?.mass, 1 / (mobility + 1 / 0.4), 1e-12);
+      same(away?.linear, V.create(1 - (1.6 * 7) / (mobility + 1 / 0.4) / 0.4), 1e-11);
     }
   });
 

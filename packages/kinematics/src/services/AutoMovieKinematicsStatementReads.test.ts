@@ -43,7 +43,7 @@ describe("What a statement reads", (): void => {
     return reads({
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "goal", id: "reaches", location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } }, ...rest,
+        type: "goal", id: "reaches", when: { type: "moment", at: { type: "instant", id: "start" } }, ...rest,
         aim: { type: "frame", in: target, frame: { type: "body", body: "person", frame: "palm" }, hold: {} },
       }],
     }, "reaches");
@@ -80,7 +80,7 @@ describe("What a statement reads", (): void => {
     const declared: IAutoMovieStaging = {
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "goal", id: "reaches", location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } },
+        type: "goal", id: "reaches", when: { type: "moment", at: { type: "instant", id: "start" } },
         aim: { type: "frame", in: { type: "body", body: "crate", frame: "handle" }, frame: { type: "body", body: "person", frame: "palm" }, hold: {} },
       }],
     };
@@ -88,6 +88,28 @@ describe("What a statement reads", (): void => {
     assert.deepEqual(ends.map((one) => [one.body, one.target]).sort(), [[1, false], [2, true]]);
     assert.ok(unknowns.some((one) => one.body === 2 && one.root));
     assert.deepEqual(may.map((one) => one.body), [1]);
+  });
+
+  test("what leads with a delay is read by a relation and does not move for it", (): void => {
+    const [palm, handle]: readonly IAutoMovieFrameReference[] = [
+      { type: "body", body: "person", frame: "palm" }, { type: "body", body: "crate", frame: "handle" },
+    ];
+    const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference): IAutoMovieResolvedReads.IStatement => reads({
+      ...PERSON_LIFTS_STAGING,
+      statements: [...PERSON_LIFTS_STAGING.statements, {
+        type: "relation", id: "follows", a, b, meet: "frames",
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, hold: { y: { type: "open" } },
+      }],
+    }, "follows");
+    const late = (frame: IAutoMovieFrameReference, seconds: number): IAutoMovieFrameReference => ({ type: "delayed", frame, seconds });
+    // Body 1 is the person and body 2 the crate.
+    for (const [read, led] of [[relate(late(palm!, 0.4), handle!), 2], [relate(palm!, late(handle!, 0.4)), 1]] as const) {
+      assert.deepEqual(Array.from(read.changes), [led]);
+      assert.deepEqual(read.ends.map(({ body, target }) => [body, target]).sort(), [[led, false], [3 - led, true]].sort());
+      assert.equal(read.world, true);
+    }
+    // Without a delay it is the frame itself.
+    assert.deepEqual(relate(late(palm!, 0), handle!), relate(palm!, handle!));
   });
 
   test("a statement changes what it moves, states or pushes, and nothing that it only reads", (): void => {
@@ -124,7 +146,7 @@ describe("What a statement reads", (): void => {
     const index = (count: number): number => Math.floor(float(0, count));
     /** A random tree of joints with one to three freedoms, of which some have only one value. */
     const rig = (id: string, count: number): IAutoMovieRig => ({
-      type: "rig", id, location: PERSON_LIFTS_STAGING.location,
+      type: "rig", id,
       links: Array.from({ length: count }, (_, link) => ({ id: `l${link}`, mass: null, solids: [] })),
       joints: Array.from({ length: count - 1 }, (_, link) => ({
         id: `j${link + 1}`, parent: `l${index(link + 1)}`, child: `l${link + 1}`, frame: place(),
@@ -201,7 +223,7 @@ describe("What a statement reads", (): void => {
     const added = (change: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "addition" }>>) => reads({
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "addition", id: "shakes", location: PERSON_LIFTS_STAGING.location, ramp: 0,
+        type: "addition", id: "shakes", ramp: 0,
         during: { type: "interval", from: start, to: { ...start, offset: 0.1 } }, on: [{ type: "frame", frame: palm, in: handle, move: { x: 0, y: 1, z: 0 } }],
         law: { type: "noise", seed: 1, frequency: 2, parts: 1 }, ...change,
       }],

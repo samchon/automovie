@@ -20,11 +20,6 @@ const tool = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePresentationTools.create({
-    location: {
-      file: "src/models/props/instrument/AutoMovieArchetypePresentationTools.test.ts",
-      line: 22,
-      column: 3,
-    },
     kind,
     ...dimensions,
   });

@@ -11,11 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeClub.Dimension;
-
-/** The bat's colour. */
-const WOOD: string = "#c9a36b";
+import { BASEBALL_BAT_COLORS } from "./BASEBALL_BAT_COLORS";
 
 /**
  * A wooden bat standing on its knob: the slender handle, a taper that widens
@@ -25,13 +21,14 @@ const WOOD: string = "#c9a36b";
  * never reach the taper.
  */
 export function declareBaseballBat(
-  params: Pick<AutoMovieArchetypeBaseballBat.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeBaseballBat.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBaseballBat.Affordance,
   Dimension
 > {
   type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  const { wood } = { ...BASEBALL_BAT_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const thick = scaled(0.5, quantity<Dimension>("diameter"));
@@ -56,16 +53,14 @@ export function declareBaseballBat(
       from: { part: null, offset: { y: from } },
       to: { part: null, offset: { y: to } },
     },
-    color: WOOD,
+    color: wood,
   });
   const held = (
     id: "grip" | "primaryGrip" | "supportGrip",
-    grip: "two-hand" | "power",
     at: Measure,
     length: Measure,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBaseballBat.Affordance>, Dimension> => ({
     id,
-    kind: "handle",
     symmetry: "round",
     at: {
       part: "handle",
@@ -73,7 +68,6 @@ export function declareBaseballBat(
       offset: { y: at },
       facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
     },
-    grip,
     aperture: handleDiameter,
     length,
   });
@@ -95,7 +89,7 @@ export function declareBaseballBat(
             { y: barrel, outer: thick },
           ],
         },
-        color: WOOD,
+        color: wood,
       },
       {
         id: "barrel",
@@ -103,19 +97,23 @@ export function declareBaseballBat(
           type: "tube",
           stations: [
             { y: barrel, outer: thick },
-            { y: difference(length, quantity<Dimension>("tipLength")), outer: thick },
-            { y: length, outer: scaled(0.5, quantity<Dimension>("tipDiameter")) },
+            {
+              y: difference(length, quantity<Dimension>("tipLength")),
+              outer: thick,
+            },
+            {
+              y: length,
+              outer: scaled(0.5, quantity<Dimension>("tipDiameter")),
+            },
           ],
         },
-        color: WOOD,
+        color: wood,
       },
     ],
     sites: touching([
-      held("grip", "two-hand", half, span),
+      held("grip", half, span),
       {
-        id: "strike",
-        kind: "surface",
-        direction: "normal",
+        id: "face",
         at: {
           part: "barrel",
           align: { y: "max", z: "max" },
@@ -123,9 +121,12 @@ export function declareBaseballBat(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-      held("primaryGrip", "power", scaled(0.75, span), half),
-      held("supportGrip", "power", scaled(0.25, span), half),
+      // Each hand in the middle of its half of the grip.
+      held("primaryGrip", scaled(0.75, span), half),
+      held("supportGrip", scaled(0.25, span), half),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeClub.Dimension;

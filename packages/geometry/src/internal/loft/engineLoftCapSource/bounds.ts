@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
-
 /** Station range of a chain, extended to its retained cap sources. */
 export function bounds(chain: IAutoMovieLoftChain): [number, number] {
   const out: [number, number] = [

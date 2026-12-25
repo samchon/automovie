@@ -33,6 +33,7 @@ export function drawBlanket(
     id: _id,
     build: _build,
     color: _color,
+    sheet: _sheet,
     kind,
     ...fixed
   } = params;
@@ -44,14 +45,14 @@ export function drawBlanket(
     // Both rows bound the solid panel's rim; a sheet of cloth has none.
     constraints: [
       {
-        terms: { width: 1, thickness: -4 * build.flat },
+        terms: { width: 1, thickness: -2 * build.flat },
         minimum: 0,
-        reason: "The drape's half width lies on the flat of the textile.",
+        reason: "The textile lies flat between its two sides.",
       },
       {
-        terms: { length: 1, thickness: -5 * build.flat },
+        terms: { length: 1, thickness: -2 * build.flat },
         minimum: 0,
-        reason: "The textile is longer than its rounded edges are thick.",
+        reason: "The textile lies flat between its two ends.",
       },
     ],
     choices: {

@@ -1,6 +1,17 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
+
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
+import { HAT_COLORS } from "../../../internal/hat-style/HAT_COLORS";
 import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
+import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createHatArchetype } from "../../../internal/wearable-geometry/createHatArchetype";
 
@@ -30,14 +41,14 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Places:
    *
-   * - `hold`, `leftBrim`, `frontBrim`: finger pinches on the right, left and
+   * - `grip`, `leftBrim`, `frontBrim`: finger pinches on the right, left and
    *   front of the brim, the visor or the cuff.
    * - `wear`: the crown's inside top, which rests on the head.
    * - `crownTop`: the top of the crown, where a hand is laid over it.
    * - `band`: the round opening the head enters.
    */
   export type Affordance =
-    | "hold"
+    | "grip"
     | "wear"
     | "frontBrim"
     | "leftBrim"
@@ -55,7 +66,7 @@ export namespace AutoMovieArchetypeHat {
   /** Source and identity shared by every style. */
   export interface IBase {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `wearable`. */
     id?: string;
@@ -68,6 +79,9 @@ export namespace AutoMovieArchetypeHat {
 
     /** Mass in kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A hat with a round brim. */
@@ -131,6 +145,13 @@ export namespace AutoMovieArchetypeHat {
     /** Cuff height in metres. */
     cuffHeight: number;
 
+    /**
+     * What was measured of one layer of the knit, its wales running from the rim to the
+     * top. With it the whole beanie is limp and lies as it falls; without it, it keeps
+     * its form.
+     */
+    knit?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** What differs from `BUILD.beanie`. */
     build?: Partial<IBeanieBuild>;
   }
@@ -174,6 +195,9 @@ export namespace AutoMovieArchetypeHat {
 
     /** Which of `outline` fingers pinch on either side, counted from 0. */
     pinch: number;
+
+    /** The top on which a hand lies flat, over the crown's diameter. */
+    palm: number;
   }
 
   /** One place on the visor's edge. */
@@ -192,10 +216,19 @@ export namespace AutoMovieArchetypeHat {
   export interface IBeanieBuild {
     /** Height of the pinches on the cuff, over the cuff's. */
     lip: number;
+
+    /** The top on which a hand lies flat, over the crown's diameter. */
+    palm: number;
   }
 
   /** The cut that a hat takes where its author states none. Authored. */
   export const BUILD: IBuild = HAT_BUILD;
+
+  /** What has a color of its own: the whole `hat`. */
+  export type Colored = "hat";
+
+  /** The color of each style where the author states none. */
+  export const COLORS: Readonly<Record<Style, Readonly<Record<Colored, string>>>> = HAT_COLORS;
 
   /** How a hat is made up. */
   export type Style = IParams["style"];
@@ -205,4 +238,16 @@ export namespace AutoMovieArchetypeHat {
 
   /** Spans in metres and mass in kilograms, with the style selecting them. */
   export type IParams = IBrimHat | ICap | IBeanie;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { style: STYLES } as const;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WORN_PROP_DRAW_UNITS;
+
+  /** The published sizes of a brimmed hat. The author states those of a cap and a beanie. */
+  export const BANDS: Readonly<
+    Record<"brimHat", Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
+  > = { brimHat: WORN_PROP_DRAW_BANDS.hat };
 }

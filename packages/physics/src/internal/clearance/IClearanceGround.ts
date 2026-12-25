@@ -1,6 +1,6 @@
 import type { IAutoMovieRigSolidGround } from "@automovie/interface";
 
-/** A flat ground, solid below its face and within its boundary. */
+/** A flat ground, solid without end below its face and within its boundary. */
 export interface IClearanceGround {
   readonly type: "ground";
   readonly solid: IAutoMovieRigSolidGround;

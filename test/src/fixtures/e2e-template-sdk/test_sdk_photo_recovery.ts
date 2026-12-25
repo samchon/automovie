@@ -11,7 +11,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { sdkParameters } from "./internal/sdkParameters";
 
 /** Exercise the installed photo subpath, its packaged gzip and the production's Human module. */
 export async function test_sdk_photo_recovery(): Promise<void> {
@@ -27,7 +27,7 @@ export async function test_sdk_photo_recovery(): Promise<void> {
   });
   assert.ok(projection.enabled.some(Boolean));
   const baseline: Photo.IBaseline = {
-    head: M_AVERAGE.params.head,
+    head: sdkParameters("male").head,
     sex: "male",
   };
   const fitted = fit({
@@ -141,13 +141,18 @@ export async function test_sdk_photo_recovery(): Promise<void> {
     ],
     validation: [{ site: [0.25, 0.5, 0], pixel: [420, 540] }],
     siteUnitM: 1,
-    distances: [{
-      source: "marker post",
-      between: [[0, 0, 0], [0, 1, 0]],
-      distanceM: 1,
-      uncertaintyM: 0,
-      revision: "fixture",
-    }],
+    distances: [
+      {
+        source: "marker post",
+        between: [
+          [0, 0, 0],
+          [0, 1, 0],
+        ],
+        distanceM: 1,
+        uncertaintyM: 0,
+        revision: "fixture",
+      },
+    ],
     minimumRatio: 0.01,
     tolerancePx: 1e-9,
     budget: { maxSingularSweeps: 32 },

@@ -147,7 +147,7 @@ describe("staged file set", (): void => {
     first.transform = at(1);
     const second: IAutoMovieModelPart = {
       ...first, id: "second", transform: at(2),
-      geometry: { type: "mesh", mesh: { ...first.geometry.mesh, partSkin: {
+      geometry: { type: "mesh", mesh: { ...first.geometry.mesh, skin: {
         joints: ["hinge"], binds: [at(3)], boneIndices: new Uint16Array(12),
         weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       } } },
@@ -214,13 +214,10 @@ describe("staged file set", (): void => {
     if (kind === "asset" || kind === "imported") model.asset = id;
     if (kind === "imported") model.origin = "imported";
     if (kind === "lod" || kind === "imported") model.imported = {
-      profile: "gltf-static-v1", assets: [{ path: id, digest }], humanoidBones: [],
-      lod: [{ level: "near", asset: id, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+      assets: [{ path: id, digest }], lod: [{ level: "near", asset: id, digest }],
     };
     // An import without any file has no path to name.
-    if (kind === "none") model.imported = {
-      profile: "gltf-static-v1", assets: [], humanoidBones: [], lod: [],
-    };
+    if (kind === "none") model.imported = { assets: [], lod: [] };
     const calls: string[] = [];
     const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
       request: {
@@ -230,7 +227,7 @@ describe("staged file set", (): void => {
       source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
         revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
         models: kind === "prop" ? [] : [model], clips: [], production: null, outcomes: [], scenes: [],
-        props: kind === "prop" ? [{ node: model.id, model, articulation: null, modelRef: id }] : [],
+        props: kind === "prop" ? [{ node: model.id, model, modelRef: id }] : [],
         resources: [{ id, digest, mimeType: "model/gltf-binary", bytes: 1024, distributable: true }],
         release(): void { calls.push("release"); },
       }) },
@@ -378,6 +375,52 @@ describe("staged file set", (): void => {
     assert.equal(doc.getRoot().listMeshes().length, 1);
   });
 
+  test("writes an orthographic camera, and the nearest plain form of a shift, a panorama and a patterned light", async (): Promise<void> => {
+    const input: IAutoMovieExportAdmission = capture("gltf", (): void => {}, { row: "first", premultiplied: false }, {
+      request: {
+        required: [], allow: ["camera" as const, "light" as const].map((feature): IAutoMovieExportOptions.IGrant =>
+          ({ feature, source: null, loss: "approximated" })),
+      },
+      stage(scene: IAutoMovieSceneDisplay): void {
+        const camera: IAutoMovieCamera = scene.cameras[0]!;
+        // An orthographic camera does not read its field of view.
+        scene.cameras.push(
+          { ...camera, id: "plan", fovY: Number.MIN_VALUE, projection: { type: "orthographic", height: 4 } },
+          { ...camera, id: "tower", projection: { type: "perspective", shiftY: 0.25 } },
+          { ...camera, id: "centred", projection: { type: "perspective", shiftX: 0, shiftY: 0 } },
+          { ...camera, id: "sphere", projection: { type: "panorama" } },
+          { ...camera, id: "none", projection: { type: "orthographic", height: Number.MIN_VALUE } },
+        );
+        const light: IAutoMovieLight = scene.lights[0]!;
+        if (light.type !== "spot") throw new Error("Expected the spot witness.");
+        light.distribution = { polar: [0, 90], shares: [[1, 0]] };
+        light.picture = { halfAngle: 20, columns: 1, colors: [light.color] };
+      },
+    });
+    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => checker());
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(findings(result), [
+      ["camera.projection", "tower"], ["camera.projection", "sphere"], ["camera.projection", "none"],
+      ["light.distribution", "key"], ["light.picture", "key"],
+    ]);
+    assert.deepEqual(result.value.report.outcomes
+      .filter(({ feature }: IAutoMovieExportOutcome): boolean => feature === "camera")
+      .map(({ source, status }: IAutoMovieExportOutcome): unknown[] => [source.at(-1), status]), [
+      ["wide", "preserved"], ["plan", "preserved"], ["tower", "approximated"], ["centred", "preserved"], ["sphere", "approximated"],
+    ]);
+    const output: ReturnType<typeof result.value.write> = result.value.write();
+    assert.ok(output.success);
+    await checkGltfFiles(output.value.files);
+    const { cameras }: { cameras: { type: string }[] } =
+      JSON.parse(new TextDecoder().decode(output.value.files[0]!.bytes));
+    const plain: object = {
+      type: "perspective", perspective: { aspectRatio: 2, yfov: Math.PI / 2, znear: 0.1, zfar: 100 },
+    };
+    assert.deepEqual(cameras, [
+      plain, { type: "orthographic", orthographic: { xmag: 4, ymag: 2, znear: 0.1, zfar: 100 } }, plain, plain, plain,
+    ]);
+  });
+
   test("tells collapsed frames and finite ranges that would become unlimited", async (): Promise<void> => {
     const calls: string[] = [];
     const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },
@@ -455,13 +498,16 @@ describe("staged file set", (): void => {
 
   test("tells each unrepresented lighting and display effect without an omission grant", async (): Promise<void> => {
     const omitted: AutoMovieExportFeature[] = [
-      "environment", "exposure", "shadow", "tone-mapping", "light", "area-light",
+      "environment", "exposure", "shadow", "tone-mapping", "light",
     ];
+    const told: AutoMovieExportFeature[] = [...omitted, "area-light"];
     for (const allowed of [false, true]) {
       const input: IAutoMovieExportAdmission = capture("gltf", (): void => {}, { row: "first", premultiplied: false }, {
         request: {
           required: ["camera"], target: { ...request.target, extensions: [], spotPenumbra: undefined },
-          allow: allowed ? omitted.map((feature: AutoMovieExportFeature): IAutoMovieExportOptions.IGrant => ({ feature, source: null, loss: "unsupported" })) : [],
+          allow: allowed ? told.map((feature: AutoMovieExportFeature): IAutoMovieExportOptions.IGrant => ({
+            feature, source: null, loss: feature === "area-light" ? "approximated" : "unsupported",
+          })) : [],
         },
         stage(scene: IAutoMovieSceneDisplay): void {
           const key: IAutoMovieLight = scene.lights[0]!;
@@ -477,7 +523,7 @@ describe("staged file set", (): void => {
       });
       const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => checker());
       assert.ok(result.success, JSON.stringify(result));
-      assert.deepEqual(findings(result).map(([, value]: [string, unknown]): unknown => value), allowed ? [] : omitted);
+      assert.deepEqual(findings(result).map(([, value]: [string, unknown]): unknown => value), allowed ? [] : told);
       const report: IAutoMovieExportReport = result.value.report;
       const skipped: IAutoMovieExportOutcome[] = report.outcomes.filter((entry: IAutoMovieExportOutcome): boolean => entry.status === "unsupported");
       assert.deepEqual(skipped.map((entry: IAutoMovieExportOutcome): AutoMovieExportFeature => entry.feature), omitted);

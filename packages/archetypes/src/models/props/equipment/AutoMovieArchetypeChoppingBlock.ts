@@ -4,10 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CHOPPING_BLOCK_COLORS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_COLORS";
 import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../../internal/handheld-accessories/createChoppingBlockArchetype";
 
-/** Constructs the chopping block archetype from its recipe. */
+/** Declares a sawn round of wood on which logs are split. */
 export namespace AutoMovieArchetypeChoppingBlock {
   /**
    * A chopping block: a sawn round standing on its end, on which logs are
@@ -39,13 +40,22 @@ export namespace AutoMovieArchetypeChoppingBlock {
   /** The round's radius and height, and its mass. */
   export type Dimension = "radius" | "height" | "mass";
 
+  /** What of a chopping block has a colour of its own. */
+  export type Colored = keyof typeof CHOPPING_BLOCK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CHOPPING_BLOCK_COLORS;
+
   /** Source location, scene identity and authored dimensions. */
   export interface IParams extends Record<Dimension, number> {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Units of each dimension. */

@@ -6,9 +6,32 @@ import type {
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { touching } from "../contact-surfaces/touching";
-import { VAULTING_POLE_BREAK } from "./VAULTING_POLE_BREAK";
-import { VAULTING_POLE_STAGES } from "./VAULTING_POLE_STAGES";
-import { VAULTING_POLE_TOLERANCE } from "./VAULTING_POLE_TOLERANCE";
+import { SPORT_COLORS } from "./SPORT_COLORS";
+
+/**
+ * The longest link of the vaulting pole's chain, metres: Godot's even-length tessellation
+ * of a curve halves a segment while it is longer than this
+ * ([Godot](https://github.com/godotengine/godot), MIT, "Copyright (c) 2014-present Godot
+ * Engine contributors").
+ *
+ * @reference [Godot](https://github.com/godotengine/godot): the even division of a
+ * curve
+ */
+const VAULTING_POLE_TOLERANCE: number = 0.2;
+
+/**
+ * The most times the vaulting pole chain's arc is halved: the same
+ * tessellation's `max_stages`, 5.
+ */
+const VAULTING_POLE_STAGES: number = 5;
+
+/**
+ * The shortest chord a bending vaulting pole reaches, a share of its arc from
+ * the plant end to the top hand: a fibreglass pole breaks when bent further
+ * than to about 60 % of its length (Linthorne 2000, Sports Engineering
+ * 3:205-218, "Flexible-pole model").
+ */
+const VAULTING_POLE_BREAK: number = 0.6;
 
 /**
  * One round pole standing on its plant end, which bends between that end and the
@@ -21,14 +44,39 @@ export function declareVaultingPole(
   AutoMovieArchetypeVaultingPole.Affordance,
   AutoMovieArchetypeVaultingPole.Dimension
 > {
+  const colors = { ...SPORT_COLORS.vaultingPole, ...params.colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const hold = { dimension: "hold" } as const;
   const spacing = { dimension: "spacing" } as const;
   const mass = { dimension: "mass" } as const;
-  const top = ({ operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } } as const);
-  const upper = ({ operator: "+", left: { operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } }, right: -params.handLength / 2 } as const);
-  const lower = ({ operator: "+", left: { operator: "+", left: { operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } }, right: { operator: "*", left: spacing, right: -1 } }, right: -params.handLength / 2 } as const);
+  const top = ({
+    operator: "+",
+    left: length,
+    right: { operator: "*", left: hold, right: -1 },
+  } as const);
+  const upper = ({
+    operator: "+",
+    left: {
+      operator: "+",
+      left: length,
+      right: { operator: "*", left: hold, right: -1 },
+    },
+    right: -params.handLength / 2,
+  } as const);
+  const lower = ({
+    operator: "+",
+    left: {
+      operator: "+",
+      left: {
+        operator: "+",
+        left: length,
+        right: { operator: "*", left: hold, right: -1 },
+      },
+      right: { operator: "*", left: spacing, right: -1 },
+    },
+    right: -params.handLength / 2,
+  } as const);
   const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   const grips = [
     { name: "topGrip", y: upper },
@@ -47,7 +95,7 @@ export function declareVaultingPole(
     parts: [
       {
         id: "link",
-        color: "#d8c23a",
+        color: colors.pole,
         shape: {
           type: "strut",
           radius,
@@ -71,8 +119,6 @@ export function declareVaultingPole(
     sites: touching([
       {
         id: "tip",
-        kind: "surface",
-        direction: "along",
         materialPart: "link",
         at: {
           part: "link",
@@ -90,7 +136,6 @@ export function declareVaultingPole(
           y,
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVaultingPole.Affordance>, AutoMovieArchetypeVaultingPole.Dimension> => ({
           id: name,
-          kind: "handle",
           symmetry: "round",
           materialPart: "link",
           at: {
@@ -100,17 +145,14 @@ export function declareVaultingPole(
             facing: taken,
             axes: "model",
           },
-          grip: "power",
           aperture: diameter,
           length: params.handLength,
         }),
       ),
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: { part: "link", facing: taken, axes: "model" },
-        grip: "two-hand",
         aperture: diameter,
         length,
       },

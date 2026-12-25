@@ -1,28 +1,25 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelForming,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CLAY_COLOR } from "./CLAY_COLOR";
 import { CLAY_WORKPIECE_OPTIONS } from "./CLAY_WORKPIECE_OPTIONS";
 import { CLAY_WORKPIECE_PROFILES } from "./CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
-
-type Affordance = AutoMovieArchetypeClayWorkpiece.Affordance;
-type Dimension = AutoMovieArchetypeClayWorkpiece.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import { clayForm } from "./clayForm";
 
 /**
- * One lump of clay at one stage of throwing.
+ * One lump of clay at one stage of throwing, and the stages it is worked into after
+ * that, which the channel `worked` counts from 0.
  *
- * Every stage has the same parts, rows and places, so that a motion can work
- * one stage into the next. A solid mound is the vessel whose hollow is a pin's
- * width.
+ * Every stage has the same parts, rows and places. A solid mound is the vessel whose
+ * hollow is a pin's width.
  */
 export function createClayWorkpieceArchetype(
   params: AutoMovieArchetypeClayWorkpiece.IParams,
@@ -34,45 +31,51 @@ export function createClayWorkpieceArchetype(
     id,
     profile,
     color = CLAY_COLOR,
+    later = [],
     ...fixed
   } = params;
-  const { belly, shoulder, foot, round } = {
-    ...CLAY_WORKPIECE_PROFILES[kind],
-    ...profile,
-  };
+  const own = { ...CLAY_WORKPIECE_PROFILES[kind], ...profile };
+  const form = clayForm((dimension) => ({ dimension }), own);
+  const worked = later.map((stage) =>
+    clayForm((dimension) => stage[dimension], {
+      ...CLAY_WORKPIECE_PROFILES[stage.kind],
+      ...stage.profile,
+    }),
+  );
+  const forming = (part: "floor" | "wall"): Node<IAutoMovieModelForming> => ({
+    id: `${part}Worked`,
+    part,
+    by: { of: "worked" },
+    rows: [
+      { at: 0 },
+      ...worked.map((stage, index) => ({
+        at: index + 1,
+        shape: stage[part],
+        // The hands go with the wall that they work.
+        ...(part === "floor"
+          ? {}
+          : {
+              sites: Object.entries(stage.places).map(([site, offset]) => ({
+                site,
+                at: { part: null, offset },
+              })),
+            }),
+      })),
+    ],
+  });
   const base = { dimension: "baseDiameter" } as const;
   const rim = { dimension: "rimDiameter" } as const;
   const mouth = { dimension: "mouthDiameter" } as const;
-  const height = { dimension: "height" } as const;
-  const floor = { dimension: "floorThickness" } as const;
-  const lip = shoulder[3].up;
-
-  /** The height a share of the way from the floor's top to the rim. */
-  const up = (share: number): Value =>
-    sum(scaled(1 - share, floor), scaled(share, height));
-  const radius = (from: Dimension, to: Dimension, into: number): Value =>
-    sum(
-      scaled(0.5 * (1 - into), { dimension: from }),
-      scaled(0.5 * into, { dimension: to }),
-    );
 
   const side = (
-    name: "outerWallLeft" | "outerWallRight",
+    name: "leftOuterWall" | "rightOuterWall",
     sign: 1 | -1,
-  ): IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<Affordance>,
-    Dimension
-  > => ({
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    kind: "surface",
-    direction: "normal",
     symmetry: "none",
     at: {
       part: null,
-      offset: {
-        x: scaled(0.5 * sign, { dimension: "bellyDiameter" }),
-        y: up(belly),
-      },
+      offset: form.places[name],
       facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
   });
@@ -105,16 +108,6 @@ export function createClayWorkpieceArchetype(
           reason: "The rim runs round the mouth.",
         },
         {
-          terms: { bellyDiameter: 1, baseDiameter: -1 },
-          minimum: 0,
-          reason: "The clay leans out from its base to its belly.",
-        },
-        {
-          terms: { bellyDiameter: 1, rimDiameter: -1 },
-          minimum: 0,
-          reason: "The clay is widest at its belly, not at its rim.",
-        },
-        {
           terms: { height: 1, floorThickness: -1 },
           minimum: 0,
           reason: "The wall rises from the floor to the rim.",
@@ -124,47 +117,28 @@ export function createClayWorkpieceArchetype(
     parts: [
       {
         id: "floor",
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: scaled(0.5, base) },
-            { y: floor, outer: scaled(0.5, base) },
-          ],
-        },
+        shape: form.floor,
         color,
       },
       {
         id: "wall",
-        shape: {
-          type: "tube",
-          stations: [
-            ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map(
-              ({ up: of, into }) => ({
-                y: up(of * belly),
-                outer: radius("baseDiameter", "bellyDiameter", into),
-                inner: radius("floorDiameter", "hollowDiameter", into),
-              }),
-            ),
-            ...shoulder.map((row) => ({
-              y: up(row.up),
-              outer: radius("bellyDiameter", "rimDiameter", row.into),
-              inner: radius("hollowDiameter", "mouthDiameter", row.into),
-            })),
-            {
-              y: height,
-              outer: radius("rimDiameter", "mouthDiameter", round),
-              inner: radius("rimDiameter", "mouthDiameter", 1 - round),
-            },
-          ],
-        },
+        shape: form.wall,
         color,
       },
     ],
+    ...(later.length === 0
+      ? {}
+      : {
+          formings: [forming("floor"), forming("wall")],
+          rig: {
+            channels: [
+              { id: "worked", unit: "1", range: { least: 0, most: later.length }, rest: 0 },
+            ],
+          },
+        }),
     sites: touching([
       {
-        id: "baseMount",
-        kind: "surface",
-        direction: "normal",
+        id: "mount",
         symmetry: "round",
         at: {
           part: "floor",
@@ -175,12 +149,10 @@ export function createClayWorkpieceArchetype(
         width: base,
         depth: base,
       },
-      side("outerWallLeft", 1),
-      side("outerWallRight", -1),
+      side("leftOuterWall", 1),
+      side("rightOuterWall", -1),
       {
         id: "innerFloor",
-        kind: "surface",
-        direction: "normal",
         symmetry: "round",
         at: { part: "floor", align: { y: "max" } },
         width: { dimension: "floorDiameter" },
@@ -188,25 +160,21 @@ export function createClayWorkpieceArchetype(
       },
       {
         id: "innerRim",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: null,
-          offset: { x: scaled(0.5, mouth), y: up(lip) },
+          offset: form.places.innerRim,
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
       {
         id: "rimTop",
-        kind: "surface",
-        direction: "normal",
         symmetry: "none",
         at: {
           part: null,
-          offset: { x: scaled(0.25, sum(rim, mouth)), y: height },
+          offset: form.places.rimTop,
         },
-        width: scaled(0.5 - round, difference(rim, mouth)),
+        width: scaled(0.5 - own.round, difference(rim, mouth)),
       },
     ]),
     stands: true,
@@ -217,3 +185,7 @@ export function createClayWorkpieceArchetype(
     },
   };
 }
+type Affordance = AutoMovieArchetypeClayWorkpiece.Affordance;
+type Dimension = AutoMovieArchetypeClayWorkpiece.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

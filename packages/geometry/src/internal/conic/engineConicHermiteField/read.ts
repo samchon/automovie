@@ -1,61 +1,11 @@
-
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 const LN3: number = Math.log(3);
 const LN2: number = Math.log(2);
-
-/** Log of a 3-lane `[v, ds, dp]` jet. */
-function log3(
-  out: Float64Array,
-  offset: number,
-  a0: number,
-  a1: number,
-  a2: number,
-): void {
-  out[offset] = Math.log(a0);
-  out[offset + 1] = a1 / a0;
-  out[offset + 2] = a2 / a0;
-}
-
-/** Stable `logSum` over `count` 3-lane `[v, ds, dp]` entries in `buf`. */
-function logSum3(
-  buf: Float64Array,
-  count: number,
-  out: Float64Array,
-  outOffset: number,
-): void {
-  if (count === 0) {
-    out[outOffset] = -Infinity;
-    out[outOffset + 1] = 0;
-    out[outOffset + 2] = 0;
-    return;
-  }
-  let largest: number = buf[0]!;
-  for (let i: number = 1; i < count; ++i) {
-    const v: number = buf[i * 3]!;
-    if (v > largest) largest = v;
-  }
-  let s0: number = 0;
-  let s1: number = 0;
-  let s2: number = 0;
-  for (let i: number = 0; i < count; ++i) {
-    const o: number = i * 3;
-    const d0: number = buf[o]! - largest;
-    const d1: number = buf[o + 1]! - 0;
-    const d2: number = buf[o + 2]! - 0;
-    const e0: number = Math.exp(d0);
-    s0 += e0;
-    s1 += e0 * d1;
-    s2 += e0 * d2;
-  }
-  out[outOffset] = largest + Math.log(s0);
-  out[outOffset + 1] = 0 + s1 / s0;
-  out[outOffset + 2] = 0 + s2 / s0;
-}
 
 /** Read prepared G2 source partials at the final primal clock. */
 export function read(
@@ -430,4 +380,53 @@ export function read(
       logCurvature: ray.logCurvature,
     },
   };
+}
+
+/** Log of a 3-lane `[v, ds, dp]` jet. */
+function log3(
+  out: Float64Array,
+  offset: number,
+  a0: number,
+  a1: number,
+  a2: number,
+): void {
+  out[offset] = Math.log(a0);
+  out[offset + 1] = a1 / a0;
+  out[offset + 2] = a2 / a0;
+}
+
+/** Stable `logSum` over `count` 3-lane `[v, ds, dp]` entries in `buf`. */
+function logSum3(
+  buf: Float64Array,
+  count: number,
+  out: Float64Array,
+  outOffset: number,
+): void {
+  if (count === 0) {
+    out[outOffset] = -Infinity;
+    out[outOffset + 1] = 0;
+    out[outOffset + 2] = 0;
+    return;
+  }
+  let largest: number = buf[0]!;
+  for (let i: number = 1; i < count; ++i) {
+    const v: number = buf[i * 3]!;
+    if (v > largest) largest = v;
+  }
+  let s0: number = 0;
+  let s1: number = 0;
+  let s2: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const o: number = i * 3;
+    const d0: number = buf[o]! - largest;
+    const d1: number = buf[o + 1]! - 0;
+    const d2: number = buf[o + 2]! - 0;
+    const e0: number = Math.exp(d0);
+    s0 += e0;
+    s1 += e0 * d1;
+    s2 += e0 * d2;
+  }
+  out[outOffset] = largest + Math.log(s0);
+  out[outOffset + 1] = 0 + s1 / s0;
+  out[outOffset + 2] = 0 + s2 / s0;
 }

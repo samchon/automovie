@@ -1,13 +1,12 @@
+import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
-import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "./archive/attachPreparedMeshBuffers";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
-import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
+import { packVertexIndices } from "./packVertexIndices";
 
 /**
  * Convert a freshly prepared skin's deformable arrays to their compact typed
@@ -18,8 +17,8 @@ import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
  * `U16` fixed points before target baking in `prepareHumanSkin` and verified
  * idempotently here):
  * - positions, uvs and relief weights round to binary32 in place;
- * - unit base normals snap to Cigolle et al. (2014) octahedral `I16` fixed
- *   points (`< 1e-4` rad);
+ * - unit base normals snap to the octahedral grid of directions that an archive
+ *   holds in two 16-bit numbers (`< 1e-4` rad);
  * - colours in `[0, 1]` snap to normalized `U8` (`Math.fround(q / 255)`);
  * - skin weights quantize per vertex row via largest-remainder `U16`
  *   apportionment (`sum === 65535`) into `Float32Array`, keeping weight sums
@@ -30,7 +29,7 @@ import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
  *   and contact region ids become `Int8Array`;
  * - material coordinates, contact HRBF fields and screening radii stay `F64`.
  *
- * The archive stores every field losslessly in its compact dtype, so a
+ * The archive stores every field losslessly in its own type, so a
  * prepared skin and its decoded copy hold identical values bit for bit and
  * repeated compaction is idempotent.
  */
@@ -43,42 +42,17 @@ export function compactHumanSkin(
 }
 
 function compactMesh(mesh: IAutoMovieMesh): void {
-  const existing: IPreparedMeshBuffers | undefined =
-    readPreparedMeshBuffers(mesh);
-  const buffers: IPreparedMeshBuffers = {};
-  const rawPositions: ArrayLike<number> = existing?.positions ?? mesh.positions;
-  buffers.positions = f32(rawPositions);
-  const rawNormals: ArrayLike<number> | null =
-    existing?.normals !== undefined ? existing.normals : mesh.normals;
-  if (rawNormals !== null) buffers.normals = compactMeshNormals(rawNormals);
-  const rawUvs: ArrayLike<number> | null =
-    existing?.uvs !== undefined ? existing.uvs : mesh.uvs;
-  if (rawUvs !== null) buffers.uvs = f32(rawUvs);
-  const rawColors: ArrayLike<number> | undefined =
-    existing?.colors !== undefined ? existing.colors : mesh.colors;
-  if (rawColors !== undefined) buffers.colors = compactColors(rawColors);
-  const rawReliefWeights: ArrayLike<number> | undefined =
-    existing?.reliefWeights !== undefined
-      ? existing.reliefWeights
-      : mesh.reliefWeights;
-  if (rawReliefWeights !== undefined)
-    buffers.reliefWeights = f32(rawReliefWeights);
-  const rawIndices: ArrayLike<number> | null | undefined =
-    existing?.indices !== undefined ? existing.indices : mesh.indices;
-  if (rawIndices !== null && rawIndices !== undefined)
-    buffers.indices = compactIndices(rawIndices);
-  attachPreparedMeshBuffers(mesh, buffers);
-  const binding:
-    | {
-        boneIndices: number[] | Uint16Array;
-        weights: number[] | Float32Array;
-        influences?: number;
-      }
-    | null = mesh.skin ?? mesh.partSkin ?? null;
-  if (binding !== null) {
-    const stride: number = binding.influences ?? 4;
-    binding.boneIndices = u16(binding.boneIndices);
-    binding.weights = compactWeights(binding.weights, stride);
+  mesh.positions = f32(mesh.positions);
+  if (mesh.normals !== null) mesh.normals = compactMeshNormals(mesh.normals);
+  if (mesh.uvs !== null) mesh.uvs = f32(mesh.uvs);
+  if (mesh.colors !== undefined) mesh.colors = compactColors(mesh.colors);
+  if (mesh.reliefWeights !== undefined)
+    mesh.reliefWeights = f32(mesh.reliefWeights);
+  if (mesh.indices !== null) mesh.indices = compactIndices(mesh.indices);
+  if (mesh.skin !== null) {
+    const stride: number = mesh.skin.influences ?? 4;
+    mesh.skin.boneIndices = u16(mesh.skin.boneIndices);
+    mesh.skin.weights = compactWeights(mesh.skin.weights, stride);
   }
   if (mesh.skin?.strain !== undefined)
     mesh.skin.strain.radii = f64(mesh.skin.strain.radii);
@@ -94,50 +68,11 @@ function compactMesh(mesh: IAutoMovieMesh): void {
   }
 }
 
-/** Snap unit base normals to octahedral `I16` fixed points into `Float32Array`; fall back to `F32`. */
+/** Round unit base normals to the grid of directions that an archive holds; fall back to `F32`. */
 function compactMeshNormals(normals: ArrayLike<number>): Float32Array {
-  if (normals.length % 3 !== 0 || !allUnitNormals(normals)) return f32(normals);
-  const out: Float32Array =
-    normals instanceof Float32Array
-      ? normals
-      : new Float32Array(normals.length);
-  for (let i: number = 0; i < normals.length; i += 3) {
-    const x: number = normals[i]!;
-    const y: number = normals[i + 1]!;
-    const z: number = normals[i + 2]!;
-    const sum: number = Math.abs(x) + Math.abs(y) + Math.abs(z);
-    let qx: number = 0;
-    let qy: number = 0;
-    if (sum !== 0) {
-      let ox: number = x / sum;
-      let oy: number = y / sum;
-      if (z < 0) {
-        const foldedX: number = (1 - Math.abs(oy)) * (ox >= 0 ? 1 : -1);
-        const foldedY: number = (1 - Math.abs(ox)) * (oy >= 0 ? 1 : -1);
-        ox = foldedX;
-        oy = foldedY;
-      }
-      qx = Math.max(-32767, Math.min(32767, Math.round(ox * 32767)));
-      qy = Math.max(-32767, Math.min(32767, Math.round(oy * 32767)));
-      if (Math.abs(qx) === 32767 && qy < 0) qy = -qy;
-      if (Math.abs(qy) === 32767 && qx < 0) qx = -qx;
-      if (qx === 0) qx = 0;
-      if (qy === 0) qy = 0;
-    }
-    // Exact integer-unit inverse octahedral map matching decodeOctahedralNormals.
-    const iz: number = 32767 - Math.abs(qx) - Math.abs(qy);
-    const t: number = iz < 0 ? -iz : 0;
-    const rx: number = qx + (qx >= 0 ? -t : t);
-    const ry: number = qy + (qy >= 0 ? -t : t);
-    const dx: number = rx === 0 ? 0 : rx;
-    const dy: number = ry === 0 ? 0 : ry;
-    const dz: number = iz === 0 ? 0 : iz;
-    const length: number = Math.hypot(dx, dy, dz) || 1;
-    out[i] = dx / length;
-    out[i + 1] = dy / length;
-    out[i + 2] = dz / length;
-  }
-  return out;
+  return normals.length % 3 !== 0 || !allUnitNormals(normals)
+    ? f32(normals)
+    : AutoMovieGeometryArrayArchiveOperations.roundDirections(normals);
 }
 
 /** Whether every triple in a flat normal buffer has unit length within `1e-4`. */
@@ -188,7 +123,7 @@ function compactIndices(
     }
   }
   if (fitsU16) return new Uint16Array(indices);
-  return u32(indices);
+  return packVertexIndices(indices);
 }
 
 /** Quantize skin weights to `U16` partition-of-unity fixed points, idempotently. */
@@ -248,19 +183,6 @@ function u16(field: number[] | Uint16Array): Uint16Array {
     const v: number = field[i]!;
     if ((v & 0xffff) !== v)
       throw new Error("Skin bone index exceeds the compact range");
-    copy[i] = v;
-  }
-  return copy;
-}
-
-function u32(field: ArrayLike<number>): Uint32Array {
-  if (field instanceof Uint32Array) return field;
-  const len: number = field.length;
-  const copy: Uint32Array = new Uint32Array(len);
-  for (let i: number = 0; i < len; ++i) {
-    const v: number = field[i]!;
-    if ((v >>> 0) !== v)
-      throw new Error("Skin vertex index exceeds the compact range");
     copy[i] = v;
   }
   return copy;

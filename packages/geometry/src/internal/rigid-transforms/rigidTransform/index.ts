@@ -1,3 +1,4 @@
+export { blend } from "./blend";
 export { bone } from "./bone";
 export { inverse } from "./inverse";
 export { prepareCompose } from "./prepareCompose";

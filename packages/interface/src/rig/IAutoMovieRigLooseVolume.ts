@@ -9,7 +9,7 @@ export interface IAutoMovieRigLooseVolume extends IAutoMovieRigLooseMatter {
   readonly tetrahedra: Uint32Array;
 
   /**
-   * Mass, kilograms per cubic metre.
+   * Mass, kilograms per cubic metre, without that which its `carries` state by themselves.
    *
    * @exclusiveMinimum 0
    */

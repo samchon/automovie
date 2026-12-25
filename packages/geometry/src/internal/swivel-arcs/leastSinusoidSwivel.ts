@@ -1,9 +1,10 @@
-import type { IAutoMovieSwivelArcs } from "@automovie/interface";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import type { ISwivelSinusoid } from "./ISwivelSinusoid";
 
 import { DEG2RAD } from "../rotation/quaternion";
 
 export function leastSinusoidSwivel(
-  f: IAutoMovieSwivelArcs.ISinusoid,
+  f: ISwivelSinusoid,
 ): number | null {
-  return f.b === 0 && f.c === 0 ? null : Math.atan2(-f.c, -f.b) / DEG2RAD;
+  return f.b === 0 && f.c === 0 ? null : atan2Binary64(-f.c, -f.b) / DEG2RAD;
 }

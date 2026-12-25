@@ -11,29 +11,26 @@ import { UMBRELLA_BUILD } from "../../../internal/handheld-accessories/UMBRELLA_
  * point `STRETCHER_AT` of the way down the rib to the runner. With the rib at
  * `phi` from hanging straight down, the triangle of rib, stretcher and shaft
  * fixes the runner's place, so pushing it up the shaft swings every rib out
- * together, tabled every `STEP` degrees. Open, the ribs stand `OPEN` degrees from
- * hanging, and their length makes the canopy's span the model's open diameter, so
+ * together. Open, the ribs stand `OPEN` degrees from hanging, and
+ * their length makes the canopy's span the model's open diameter, so
  * the canopy's size follows the runner: its radius is the runner's and the rib's
  * length times `sin(phi)`.
  */
 export namespace AutoMovieArchetypeUmbrellaRunner {
-  /** Authored count of ribs. */
+  /** Estimated count of ribs. */
   export const RIBS: number = UMBRELLA_BUILD.ribs;
 
-  /** Authored angle of the open ribs from hanging, degrees. */
+  /** Estimated angle of the open ribs from hanging, degrees. */
   export const OPEN: number = UMBRELLA_BUILD.opening;
 
   /**
-   * Authored place where the stretcher joins the rib, as a share of the rib's
+   * Estimated place where the stretcher joins the rib, as a share of the rib's
    * length down from the notch.
    */
   export const STRETCHER_AT: number = UMBRELLA_BUILD.stretcherAt;
 
-  /** Authored length of the stretcher as a share of the rib's. */
+  /** Estimated length of the stretcher as a share of the rib's. */
   export const STRETCHER: number = UMBRELLA_BUILD.stretcher;
-
-  /** The opening table's step, degrees. */
-  export const STEP: number = UMBRELLA_BUILD.step;
 
   /**
    * A rib's hinge id, `rib0` to `rib7` for eight ribs, rib `i` standing `i` shares

@@ -1,4 +1,8 @@
-import type { IAutoMovieFilmView, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IFramePlacement {
   readonly type: "frame";

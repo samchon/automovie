@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigJointMotion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigJointMotion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { IRelationAsk } from "./IRelationAsk";
@@ -14,9 +18,13 @@ export function linkPieces(rig: IAutoMovieResolvedRig, asks: readonly IRelationA
   readonly links: readonly AutoMoviePhysicsClearancePreparing.ILink[];
   readonly numbers: ReadonlyMap<IRelationPiece, number>;
 } {
-  const links: AutoMoviePhysicsClearancePreparing.ILink[] = rig.links.map(({ parent, joint }) => ({
-    parent, line: joint === -1 ? null : lineOf(rig.rig.joints![joint]!.motion), solids: [],
-  }));
+  const links: AutoMoviePhysicsClearancePreparing.ILink[] = rig.links.map(
+    ({ parent, joint }) => ({
+      parent,
+      line: joint === -1 ? null : lineOf(rig.rig.joints![joint]!.motion),
+      solids: [],
+    }),
+  );
   const numbers: Map<IRelationPiece, number> = new Map();
   for (const { pairs } of asks)
     for (const { a, b, measure } of pairs)

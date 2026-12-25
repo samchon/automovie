@@ -17,7 +17,7 @@ const LEGS = {
 
 /**
  * The sizes each kind has until its author states others. A figure no source
- * below states is authored.
+ * below states is estimated.
  *
  * @reference 2010 ADA Standards 902.3, https://www.access-board.gov/ada/, and
  *   NKBA Kitchen Planning Guidelines with Access Standards,

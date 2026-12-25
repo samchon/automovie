@@ -26,7 +26,12 @@ export function comparePhotoMarks(
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   const read: IAutoMovieRecoveryPhotoView[] = views.map(
-    (view: IPhotoMarks | IAutoMovieRecoveryPhotoView, i: number): IAutoMovieRecoveryPhotoView => readPhotoMarks(view, i, errors));
+    (
+      view: IPhotoMarks | IAutoMovieRecoveryPhotoView,
+      i: number,
+    ): IAutoMovieRecoveryPhotoView =>
+      readPhotoMarks(view, i, errors),
+  );
   const result: ReturnType<typeof comparePhotoSurface> = "mesh" in model
     ? comparePhotoSurface(subject, read, model.mesh, known, locate)
     : comparePhotoSubject(subject, read, model.measures, known, locate);

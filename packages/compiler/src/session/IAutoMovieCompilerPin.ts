@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieCompilerEnvironment,
-  IAutoMovieCompilerFilm,
-  IAutoMovieCompilerModel,
-  IAutoMovieCompilerMotion,
-  IAutoMovieCompilerStaging,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerFamilies } from "./IAutoMovieCompilerFamilies";
 
 /**
  * Hold one source snapshot across a group of reads.
@@ -13,11 +7,6 @@ import type {
  * database requests return a stale finding. Prepared readers and standalone
  * operations that need no database remain usable.
  */
-export interface IAutoMovieCompilerPin {
-  readonly model: IAutoMovieCompilerModel;
-  readonly environment: IAutoMovieCompilerEnvironment;
-  readonly motion: IAutoMovieCompilerMotion;
-  readonly staging: IAutoMovieCompilerStaging;
-  readonly film: IAutoMovieCompilerFilm;
+export interface IAutoMovieCompilerPin extends IAutoMovieCompilerFamilies {
   release(): void;
 }

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 
 /**
@@ -33,7 +34,9 @@ export function cutRecoveryMeshLevel(
   const segments: ISegment[] = [];
   const ends: Map<number, number[]> = new Map();
   for (const face of faces) {
-    const t: number[] = skin.triangles[face]!.map((i: number): number => skin.canon[i]!);
+    const t: number[] = skin.triangles[face]!.map(
+      (i: number): number => skin.canon[i]!,
+    );
     if (new Set(t).size !== 3) continue;
     let from: number | undefined, to: number | undefined;
     for (let k: number = 0; k < 3; k++) {
@@ -53,7 +56,10 @@ export function cutRecoveryMeshLevel(
       else list.push(at);
     }
   }
-  function point(segment: ISegment, edge: number): [number, IAutoMovieMeshPlaneIntersection] {
+  function point(
+    segment: ISegment,
+    edge: number,
+  ): [number, IAutoMovieMeshPlaneIntersection] {
     const t: number[] = segment.edges;
     const k: number = [0, 1, 2].find(
       (at: number): boolean => keyRecoveryMeshEdge(t[at]!, t[(at + 1) % 3]!) === edge,
@@ -65,7 +71,9 @@ export function cutRecoveryMeshLevel(
         return [keyRecoveryMeshEdge(vertex, vertex), { p: [...skin.vertices[vertex]!], a: vertex, b: vertex, t: 0 }];
     const da: number = Math.abs(heights[a]! - level),
       db: number = Math.abs(heights[b]! - level);
-    const fraction: number = da <= db ? da / db / (1 + da / db) : 1 / (1 + db / da);
+    const fraction: number = da <= db
+      ? da / db / (1 + da / db)
+      : 1 / (1 + db / da);
     const p: AutoMovieVector3Tuple = [0, 1, 2].map(
       (axis: number): number =>
         skin.vertices[a]![axis]! * (1 - fraction) + skin.vertices[b]![axis]! * fraction,
@@ -80,8 +88,13 @@ export function cutRecoveryMeshLevel(
       support: Set<number> = new Set();
     function append(segment: ISegment, edge: number): void {
       const [node, reached] = point(segment, edge);
-      const last: IAutoMovieMeshPlaneIntersection | undefined = points[points.length - 1];
-      if (last !== undefined && last.p.every((x: number, i: number): boolean => x === reached.p[i])) return;
+      const last: IAutoMovieMeshPlaneIntersection | undefined = points[points.length -
+        1];
+      if (
+        last !== undefined &&
+        last.p.every((x: number, i: number): boolean => x === reached.p[i])
+      )
+        return;
       points.push(reached);
       nodes.push(node);
     }
@@ -98,7 +111,8 @@ export function cutRecoveryMeshLevel(
       entry = entry === segment.from ? segment.to : segment.from;
       append(segment, entry);
       const list: number[] = ends.get(entry)!;
-      at = list.length === 2 ? list.find((next: number): boolean => !used[next]) : undefined;
+      at =
+        list.length === 2 ? list.find((next: number): boolean => !used[next]) : undefined;
     }
     const closed: boolean = entry === first && ends.get(first)!.length === 2;
     if (closed && points.length > 1 &&
@@ -106,24 +120,32 @@ export function cutRecoveryMeshLevel(
       points.pop();
       nodes.pop();
     }
+    const rims: [[number, number], [number, number]] = [readRecoveryMeshEdge(first), readRecoveryMeshEdge(entry)];
     if (along < 0) {
       points.reverse();
       nodes.reverse();
+      rims.reverse();
     }
     if (closed) {
       // Both sides of a height start the same curve at the same point.
       let least: number = 0;
-      for (let i: number = 1; i < nodes.length; i++) if (nodes[i]! < nodes[least]!) least = i;
+      for (let i: number = 1; i < nodes.length; i++)
+        if (
+        nodes[i]! <
+        nodes[least]!
+      )
+        least = i;
       points.push(...points.splice(0, least));
       nodes.push(...nodes.splice(0, least));
     }
-    contours.push({ closed, points, nodes, faces: support });
+    contours.push({ closed, points, nodes, ...(closed ? {} : { rims }), faces: support });
   }
   for (const [edge, list] of ends)
     if (list.length !== 2)
       for (const at of list)
         if (!used[at]) walk(at, segments[at]!.from === edge);
-  for (let at: number = 0; at < segments.length; at++) if (!used[at]) walk(at, true);
+  for (let at: number = 0; at < segments.length; at++)
+    if (!used[at]) walk(at, true);
   return contours;
 }
 

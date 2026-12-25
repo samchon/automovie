@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -11,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { declareBinShell } from "./declareBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
@@ -20,23 +20,25 @@ const POCKETS = [
   { id: "pocket-right", sign: -0.5, inner: "max" },
 ] as const;
 
-const LOOK = { color: "#2c4f7c", surface: "steel" } as const;
-
 /**
- * A front-load dumpster: an open steel body whose upper half reaches forward
+ * A front-load dumpster: an open steel body whose upper part reaches forward
  * over its narrower base, under a lid that slopes from its higher back to its
  * front and is hinged along the back. A sleeve open at both ends lies along each
- * side of that half for the truck's forks.
+ * side of that part for the truck's forks.
  */
 export function declareDumpster(
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
+  params: AutoMovieArchetypeBin.IDumpsterParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
+  const colors = { ...FIXTURE_COLORS.dumpster, ...params.colors };
+  const look = { color: colors.body, surface: "steel" } as const;
   const pocketWidth = quantity<Dimension>("pocketWidth");
   const pocketHeight = quantity<Dimension>("pocketHeight");
   // The catalogue width is taken over both fork pockets.
-  const width = difference(quantity<Dimension>("width"), scaled(2, pocketWidth));
+  const width = difference(
+    quantity<Dimension>("width"),
+    scaled(2, pocketWidth),
+  );
   const depth = quantity<Dimension>("depth");
   const wall = quantity<Dimension>("wall");
   const lid = quantity<Dimension>("lidThickness");
@@ -46,7 +48,7 @@ export function declareDumpster(
   const front = scaled(0.5, depth);
   const back = scaled(-0.5, depth);
   const foot = sum(back, quantity<Dimension>("baseDepth"));
-  const waist = scaled(0.5, frontTop);
+  const waist = quantity<Dimension>("waist");
   const shell = declareBinShell(
     [
       { x: back, y: backTop },
@@ -56,7 +58,7 @@ export function declareDumpster(
       { x: front, y: waist },
       { x: front, y: frontTop },
     ],
-    LOOK,
+    look,
     width,
   );
   const inside = {
@@ -65,8 +67,8 @@ export function declareDumpster(
   };
   return {
     type: "model",
-    location,
-    id: id ?? "dumpster",
+    location: params.location,
+    id: params.id ?? "dumpster",
     name: "dumpster",
     draw,
     relations: [
@@ -77,7 +79,7 @@ export function declareDumpster(
       ...shell.parts,
       ...POCKETS.map(({ id: pocket }) => ({
         id: pocket,
-        ...LOOK,
+        ...look,
         shape: {
           type: "extrusion" as const,
           outer: rectangleOutline<Dimension>(pocketWidth, pocketHeight),
@@ -87,7 +89,7 @@ export function declareDumpster(
       })),
       {
         id: "lid",
-        color: "#1d1d1d",
+        color: colors.lid,
         shape: {
           type: "plate",
           width,
@@ -124,19 +126,17 @@ export function declareDumpster(
     ],
     sites: touching([
       {
-        id: "front",
-        kind: "surface",
+        id: "face",
         at: {
           part: null,
-          offset: { y: scaled(0.75, frontTop), z: front },
+          offset: { y: scaled(0.5, sum(waist, frontTop)), z: front },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width,
-        depth: waist,
+        depth: difference(frontTop, waist),
       },
       {
-        id: "opening",
-        kind: "aperture",
+        id: "mouth",
         at: {
           part: null,
           offset: { y: frontTop },
@@ -147,7 +147,6 @@ export function declareDumpster(
       },
       ...POCKETS.map(({ id: pocket }) => ({
         id: pocket,
-        kind: "aperture" as const,
         at: {
           part: pocket,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

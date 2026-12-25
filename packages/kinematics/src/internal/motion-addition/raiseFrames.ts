@@ -1,0 +1,246 @@
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { poseBody } from "../least-work/poseBody";
+import { refuseWay } from "../path-laying/refuseWay";
+import { findPieces } from "../pose-joining/findPieces";
+import { frameBodies } from "../solve-order/frameBodies";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
+import { takeStaged } from "../staged-answers/takeStaged";
+import { raisingSeconds } from "./raisingSeconds";
+
+/**
+ * Lead the frames of additions to their places over a finished movement.
+ *
+ * Each part is solved once at each of its seconds, and once more where the movement below has a
+ * bend, since its rates differ there on both sides. A root whose holder changes is joined anew
+ * from there, because its place is then stated in another frame.
+ */
+export function raiseFrames(
+  props: AutoMovieKinematicsMotionAddition.IRaising,
+): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
+  const told: StagedFinding[] = [];
+  const raised: IAutoMovieResolvedPieces[] = [];
+  for (const one of props.parts) {
+    const { unknowns } = one.part;
+    if (unknowns.length === 0) continue;
+    const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = props.held.filter(
+      ({ body }) => unknowns.some((other) => other.body === body),
+    );
+    const missed: Map<number, IMissed> = new Map();
+    for (const run of holderRuns(props, one)) {
+      const holders: Int32Array = new Int32Array(props.staging.bodies.length).fill(-1);
+      for (const { body } of unknowns)
+        holders[body] = findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
+      const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
+      for (const second of raisingSeconds(run, one.keys, held, one.ramp)) {
+        const near = (side: AutoMovieCompilerSide): IAutoMovieResolvedPose | null =>
+          readNear(props, one, second, side, told);
+        const [before, after] = [
+          second > run.start ? near("left") : null,
+          second < run.end ? near("right") : null,
+        ];
+        const passes: boolean = before !== null && after !== null && isAlike(before, after);
+        const solve = (
+          pose: IAutoMovieResolvedPose | null,
+          side: AutoMovieCompilerSide,
+        ): IAutoMovieResolvedPose | null => pose && solveKey(props, one, { second, side, near: pose, held, passes }, missed, told);
+        const right: IAutoMovieResolvedPose | null = solve(after, "right");
+        const left: IAutoMovieResolvedPose | null = passes ? null : solve(before, "left");
+        if (right !== null || left !== null)
+          knots.push({ second, before: right === null ? null : left, after: (right ?? left)! });
+      }
+      if (knots.length === 0) continue;
+      raised.push(
+        ...takeStaged(
+          AutoMovieKinematicsPoseJoining.join({
+            staging: props.staging,
+            base: props.pieces,
+            unknowns,
+            holders,
+            knots,
+            ends: [{ type: "kept" }, { type: "kept" }],
+          }),
+          told,
+        ),
+      );
+    }
+    for (const [statement, { from, to, metres, degrees }] of missed)
+      told.push(tellRaised(["statements", statement], {
+        kind: "conflict",
+        value: metres > 0 ? metres : degrees,
+        expected: "An addition that leaves every held link and every limit as it is",
+        reason: `From ${round(from)} s to ${round(to)} s the bodies follow this addition only in part, since what is held and what the rigs allow come before it. ${[
+          ...(metres > 0 ? [`Up to ${round(metres)} m`] : []),
+          ...(degrees > 0 ? [`${metres > 0 ? "and " : "Up to "}${round(degrees)} degrees`] : []),
+        ].join(" ")} of it are missing there.`,
+        fix: "Make the addition smaller, or let more joints move for its frame.",
+      }));
+  }
+  return answerWith(raised, told);
+}
+
+/** Cut the time of a part where a root of it goes over to another holder. */
+function holderRuns(
+  { pieces }: AutoMovieKinematicsMotionAddition.IRaising,
+  { interval, part }: AutoMovieKinematicsMotionAddition.IRaisedPart,
+): readonly IAutoMovieMotionInterval[] {
+  const { start, end } = interval;
+  const cuts: readonly number[] = [
+    ...new Set(
+      part.unknowns.filter(({ root }) => root).flatMap(({ body }) =>
+        pieces.filter((one) => one.body === body).map((one) => one.interval.start)
+          .filter((second) =>
+            start < second && second < end &&
+            findPieces(pieces, body, second, "left")?.holder !== findPieces(pieces, body, second, "right")?.holder),
+      ),
+    ),
+  ].sort((a, b) => a - b);
+  return [start, ...cuts].map((from, index) => ({ start: from, end: cuts[index] ?? end }));
+}
+
+/** Read every body that a part needs from the finished movement, or tell which one has no place. */
+function readNear(
+  { staging, pieces }: AutoMovieKinematicsMotionAddition.IRaising,
+  { part, moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
+  second: number,
+  side: AutoMovieCompilerSide,
+  told: StagedFinding[],
+): IAutoMovieResolvedPose | null {
+  const bodies: ReadonlySet<number> = new Set([
+    ...part.unknowns.map(({ body }) => body),
+    ...[...part.statements, ...moved(second, side).map(({ statement }) => statement)].flatMap((number) => {
+      const { bodies: named, frames } = staging.statements[number]!;
+      return [...named, ...frames.flatMap(frameBodies)];
+    }),
+  ]);
+  const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
+  for (const body of bodies) {
+    const read: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen);
+    if (typeof read !== "string") continue;
+    told.push(tellRaised(["bodies", body], {
+      kind: "missing",
+      value: second,
+      expected: `The place of ${staging.bodies[body]!.id} at ${round(second)} s`,
+      reason: `${read} So no addition leads a frame there, and its movement passes this second.`,
+      fix: "Finish the movement of this body before the additions on frames are laid over it.",
+    }));
+    return null;
+  }
+  return { bodies: [...seen.values()] };
+}
+
+/** Solve one part at one second, and note what falls short of an addition. */
+function solveKey(
+  { staging, seconds }: AutoMovieKinematicsMotionAddition.IRaising,
+  { part, costs, moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
+  { second, side, near, held, passes }: IKey,
+  missed: Map<number, IMissed>,
+  told: StagedFinding[],
+): IAutoMovieResolvedPose {
+  const wanted: readonly AutoMovieKinematicsStatementMeasuring.IMoved[] = moved(second, side);
+  const { pose, answers } = takeStaged(
+    AutoMovieKinematicsPoseSolve.solve({
+      staging,
+      part,
+      second,
+      side,
+      seconds,
+      near,
+      costs,
+      guess: null,
+      kept: [],
+      ways: [],
+      moved: wanted,
+      stays: held.filter(({ interval }) => interval.start <= second && second <= interval.end),
+      solids: null,
+      bases: null,
+      habits: new Int32Array(),
+      masses: [],
+      reach: null,
+      rates: null,
+      ...(passes && { passing: Int32Array.from(part.unknowns, ({ body }) => body) }),
+      rounds: ROUNDS,
+    }),
+    told,
+  );
+  for (const { statement, outcome } of answers) {
+    if (
+      !wanted.some((one) => one.statement === statement) ||
+      (outcome.type !== "nearest" && outcome.type !== "impossible")
+    )
+      continue;
+    const { value, unit } = outcome.remains;
+    const known: IMissed = missed.get(statement) ?? { from: second, to: second, metres: 0, degrees: 0 };
+    missed.set(statement, {
+      from: Math.min(known.from, second),
+      to: Math.max(known.to, second),
+      metres: unit === "m" ? Math.max(known.metres, Math.abs(value)) : known.metres,
+      degrees: unit === "deg" ? Math.max(known.degrees, Math.abs(value)) : known.degrees,
+    });
+  }
+  return pose;
+}
+
+/** Whether a movement passes a second without a bend. */
+function isAlike(before: IAutoMovieResolvedPose, after: IAutoMovieResolvedPose): boolean {
+  const numbersOf = ({ bodies }: IAutoMovieResolvedPose): readonly number[] =>
+    bodies.flatMap(({ root: { position, rotation }, values, velocity, rates }) => [
+      position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
+      ...values, ...rates!, ...[velocity!.linear, velocity!.angular].flatMap(({ x, y, z }) => [x, y, z]),
+    ]);
+  const other: readonly number[] = numbersOf(after);
+  return numbersOf(before).every((one, index) => Math.abs(one - other[index]!) <= ALIKE);
+}
+
+/** Tell what is wrong with one addition or one body. Nothing of it stops the others. */
+function tellRaised(
+  segments: readonly (string | number)[],
+  finding: Parameters<typeof refuseWay>[1],
+): StagedFinding {
+  const [told] = refuseWay("AutoMovieKinematicsMotionAddition.raise", finding, segments).errors;
+  return { ...told!, severity: "warning" };
+}
+
+function round(value: number): number {
+  return Number(value.toPrecision(3));
+}
+
+/** How often one pose is improved. It begins at the movement below, which lies near. */
+const ROUNDS: number = 20;
+
+/** Metres, degrees and their speeds by which both sides of a second may differ without a bend that anybody sees. */
+const ALIKE: number = 1e-6;
+
+/** One second to solve. */
+interface IKey {
+  readonly second: number;
+  readonly side: AutoMovieCompilerSide;
+
+  /** The movement there. */
+  readonly near: IAutoMovieResolvedPose;
+
+  /** The held links of the bodies that move. */
+  readonly held: AutoMovieKinematicsMotionAddition.IRaising["held"];
+
+  /** Whether this pose holds on both sides of the second. */
+  readonly passes: boolean;
+}
+
+/** What falls short of one addition. */
+interface IMissed {
+  readonly from: number;
+  readonly to: number;
+  readonly metres: number;
+  readonly degrees: number;
+}

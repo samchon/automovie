@@ -1,3 +1,4 @@
+import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -15,7 +16,7 @@ test("a measured area and a product of lengths both determine a chord in metres"
     },
   };
   const measured: ReturnType<typeof drawModel> = drawModel({
-    ...wing, bands: { area: { minimum: 32, maximum: 32, unit: "m2", source: "planform" } },
+    ...wing, bands: { area: { value: 32, unit: "m2", source: { type: "estimate", reason: "planform" } } },
   });
   assert.ok(measured.success);
   assert.equal(measured.value.dimensions.chord, 4);
@@ -77,5 +78,51 @@ test("area arithmetic rejects untyped numerators, incompatible dimensions and in
   assert.deepEqual(result.errors.map((error) => error.segments), [
     ["laws", "add"], ["laws", "literal"], ["laws", "mismatch"], ["laws", "overflow"],
     ["laws", "product"], ["laws", "scalar"], ["laws", "singular"],
+  ]);
+});
+
+test("a formula takes roots, powers and angles with their units", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "sail",
+    units: {
+      area: "m2", boom: "m", turn: "degrees", load: "m3", side: "m", edge: "m", rise: "m", lean: "degrees",
+      square: "m2", decay: "",
+    },
+    fixed: { area: 9, boom: 2, turn: 120, load: 8 },
+    laws: {
+      side: { function: "sqrt", of: { dimension: "area" } },
+      edge: { function: "cbrt", of: { dimension: "load" } },
+      rise: { operator: "*", left: { dimension: "boom" }, right: { function: "cos", of: { dimension: "turn" } } },
+      lean: { function: "acos", of: { operator: "/", left: { dimension: "rise" }, right: { dimension: "boom" } } },
+      square: { operator: "^", left: { dimension: "boom" }, right: 2 },
+      decay: { function: "exp", of: { function: "ln", of: { operator: "/", left: { dimension: "area" }, right: { dimension: "square" } } } },
+    },
+  };
+  const result: ReturnType<typeof drawModel> = drawModel(input);
+  assert.ok(result.success);
+  const { side, edge, rise, lean, square, decay } = result.value.dimensions;
+  assert.deepEqual([side, edge, square], [3, 2, 4]);
+  assert.ok(nclose(rise!, -1, ulps(1, 4, "double")));
+  assert.ok(nclose(lean!, 120, ulps(120, 8, "double")));
+  assert.ok(nclose(decay!, 2.25, ulps(2.25, 8, "double")));
+});
+
+test("a formula tells a root without a unit, an angle that is none and a value outside a function", (): void => {
+  const result: ReturnType<typeof drawModel> = drawModel({
+    family: "sail",
+    units: { boom: "m", ratio: "", angle: "degrees", arc: "degrees", length: "m", log: "", power: "", root: "m", sine: "" },
+    fixed: { boom: 2, ratio: -2, angle: 30 },
+    laws: {
+      arc: { function: "asin", of: { dimension: "ratio" } },
+      length: { operator: "^", left: { dimension: "boom" }, right: { dimension: "angle" } },
+      log: { function: "ln", of: { dimension: "ratio" } },
+      power: { operator: "^", left: { dimension: "ratio" }, right: 0.5 },
+      root: { function: "sqrt", of: { dimension: "boom" } },
+      sine: { function: "sin", of: { dimension: "boom" } },
+    },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => error.segments), [
+    ["laws", "arc"], ["laws", "length"], ["laws", "log"], ["laws", "power"], ["laws", "root"], ["laws", "sine"],
   ]);
 });

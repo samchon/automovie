@@ -43,7 +43,7 @@ describe("The place of an end at rest", (): void => {
     for (const [end, member] of [[{ from: "mast" }, "from"], [{ site: "hook" }, "site"]] as const) {
       const result = placeEnds(arm(0, end));
       assert.ok(!result.success);
-      assert.deepEqual(result.errors.map((error) => [error.kind, error.segments]), [["reference", ["entity", "rig", "ends", 0, member]]]);
+      assert.deepEqual(result.errors.map((error) => [error.kind, error.segments]), [["reference", ["rig", "ends", 0, member]]]);
       assert.deepEqual(result.value.ends, []);
     }
   });

@@ -9,18 +9,28 @@ import type { IPoseProblem } from "./IPoseProblem";
  * One that is known itself is listed too, because its leaders then have no value but those that
  * give it. A sum has no follower of its own and is a row by itself.
  *
- * @todo Take followers out of the unknowns and write them from their leaders. The answer is the
- *   same, and the system that is solved is smaller.
+ * A follower stays an unknown beside its leaders, so its own range and its own tolerance bind
+ * them as they bind any other coordinate.
  */
-export function coupledFollowers({ rig, columns }: Pick<IPoseProblem.IBody, "rig" | "columns">, values: Float64Array): readonly IFollower[] {
-  return rig.couplings.flatMap((coupling, index: number): readonly IFollower[] =>
+export function coupledFollowers(
+  { rig, columns }: Pick<IPoseProblem.IBody, "rig" | "columns">,
+  values: Float64Array,
+): readonly IFollower[] {
+  return rig.couplings.flatMap((
+    coupling,
+    index: number,
+  ): readonly IFollower[] =>
     coupling.type === "sum" ? [] : Room.followersOf(coupling)
-      .filter((follower: number): boolean => [follower, ...Room.leadersOf(coupling, follower)].some((one: number): boolean => columns[one]! >= 0))
+      .filter((follower: number): boolean => [follower, ...Room.leadersOf(coupling, follower)].some((
+        one: number,
+      ): boolean => columns[one]! >= 0))
       .map((follower: number): IFollower => ({
         follower,
         value: Room.followerOf(rig, coupling, follower, values)!.value,
         part: rig.rig.couplings![index]!.id,
-        slopes: (step) => Room.followerOf(rig, coupling, follower, values, step)!.slopes.map(({ leader, falling, growing }): IFollower.ISlope =>
+        slopes: (step) => Room.followerOf(rig, coupling, follower, values, step)!.slopes.map((
+          { leader, falling, growing },
+        ): IFollower.ISlope =>
           ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling })),
       })));
 }

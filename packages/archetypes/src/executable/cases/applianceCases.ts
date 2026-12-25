@@ -1,3 +1,7 @@
+import { MICROWAVE_BUILD } from "../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
+import { ATM_BUILD } from "../../internal/cabinet-and-appliance/ATM_BUILD";
+import { RANGE_BUILD } from "../../internal/cabinet-and-appliance/RANGE_BUILD";
+import { WASHER_BUILD } from "../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
@@ -12,26 +16,20 @@ import { MACHINE_INPUTS } from "./internal/MACHINE_INPUTS";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const location = {
-  file: "src/executable/cases/applianceCases.ts",
-  line: 8,
-  column: 1,
-} as const;
-
 type Distance = Extract<ArchetypeReading, { type: "distance" }>;
 
 const atm = () =>
-  AutoMovieArchetypeAtm.create({ location, mass: MACHINE_INPUTS.atm.mass }, 6);
+  AutoMovieArchetypeAtm.create({ mass: MACHINE_INPUTS.atm.mass }, 6);
 
 const payStation = () =>
   AutoMovieArchetypePayStation.create(
-    { location, mass: MACHINE_INPUTS.payStation.mass },
+    { mass: MACHINE_INPUTS.payStation.mass },
     6,
   );
 
 const vendingMachine = () =>
   AutoMovieArchetypeVendingMachine.create(
-    { location, model: "Merchant 4", mass: MACHINE_INPUTS.vendingMachine.mass },
+    { model: "Merchant 4", mass: MACHINE_INPUTS.vendingMachine.mass },
     6,
   );
 
@@ -66,7 +64,7 @@ function meets(
 /** The facts that make each appliance right beyond what every model keeps. */
 export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-microwave-door-open": {
-    create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
+    create: () => AutoMovieArchetypeMicrowave.create({}, 6),
     state: { door: 90 },
     promises: [
       {
@@ -94,7 +92,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-microwave-door-beside-the-panel": {
     // Four degrees open, the leaf's inner far edge reaches farthest.
-    create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
+    create: () => AutoMovieArchetypeMicrowave.create({}, 6),
     state: { door: 4 },
     promises: [
       {
@@ -109,14 +107,42 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "appliance-microwave-handle-and-keys": {
+    create: () => AutoMovieArchetypeMicrowave.create({}, 6),
+    state: { key12: 0.001 },
+    promises: [
+      {
+        name: "fingers pass between the bar and the door",
+        read: { type: "gap", from: ["handle"], to: ["door-leaf"] },
+        equals: MICROWAVE_BUILD.handle.stand - MICROWAVE_BUILD.handle.radius,
+        within: 1e-6,
+      },
+      {
+        name: "the pressed key goes in by its travel",
+        read: {
+          type: "distance",
+          from: { parts: ["panel"], align: { z: "max" } },
+          to: { parts: ["key12-cap"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0.001,
+        within: 1e-9,
+      },
+      {
+        name: "neighbouring keys stand apart",
+        read: { type: "gap", from: ["key1-cap"], to: ["key2-cap"] },
+        equals: 0.008,
+        within: 1e-9,
+      },
+    ],
+  },
   "appliance-microwave-door-past-its-stop": {
-    create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
+    create: () => AutoMovieArchetypeMicrowave.create({}, 6),
     state: { door: 100 },
     faults: "Coordinate outside travel on door",
   },
   "appliance-microwave-specimen": {
     create: () => AutoMovieArchetypeMicrowave.create({
-      location,
       sizes: "specimen",
       height: 0.3,
       width: 0.5,
@@ -150,13 +176,12 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-microwave-specimen-without-its-cavity": {
     create: () => AutoMovieArchetypeMicrowave.create({
-      location, sizes: "specimen", height: 0.3, width: 0.5, depth: 0.4, mass: 15,
+      sizes: "specimen", height: 0.3, width: 0.5, depth: 0.4, mass: 15,
     }),
     faults: "The specimen has a cavityHeight.",
   },
   "appliance-refrigerator-specimen": {
     create: () => AutoMovieArchetypeRefrigerator.create({
-      location,
       sizes: "specimen",
       height: 1.2,
       width: 0.55,
@@ -197,7 +222,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-refrigerator-door": {
-    create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),
+    create: () => AutoMovieArchetypeRefrigerator.create({}, 6),
     state: { fridgeDoor: 90 },
     promises: [
       {
@@ -219,7 +244,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-refrigerator-freezer": {
-    create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),
+    create: () => AutoMovieArchetypeRefrigerator.create({}, 6),
     state: { freezerDoor: 90 },
     promises: [
       {
@@ -241,7 +266,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-refrigerator-shut": {
-    create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),
+    create: () => AutoMovieArchetypeRefrigerator.create({}, 6),
     promises: ["fridge", "freezer"].map((room) =>
       meets(
         `the ${room} handle's mounts stand on its door`,
@@ -278,7 +303,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "key5" },
           along: "y",
         },
-        equals: 0.786,
+        equals: ATM_BUILD.keypad.height,
         within: 1e-9,
       },
       {
@@ -289,7 +314,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "key5" },
           along: "z",
         },
-        equals: -0.089,
+        equals: -ATM_BUILD.keypad.depth,
         within: 1e-9,
       },
       {
@@ -300,7 +325,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "key1" },
           along: "x",
         },
-        equals: -0.019,
+        equals: -ATM_BUILD.keypad.pitch,
         within: 1e-9,
       },
       {
@@ -321,7 +346,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "cardReader" },
           along: "z",
         },
-        equals: -0.152,
+        equals: -ATM_BUILD.slots.cardReader.depth,
         within: 1e-9,
       },
     ],
@@ -345,7 +370,6 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-atm-specimen": {
     create: () => AutoMovieArchetypeAtm.create({
-      location,
       sizes: "specimen",
       width: 0.6,
       height: 1.4,
@@ -383,7 +407,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["shelf"], align: { z: "max" } },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "z",
         },
         equals: -0.2,
@@ -416,7 +440,6 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-pay-station-specimen": {
     create: () => AutoMovieArchetypePayStation.create({
-      location,
       sizes: "specimen",
       width: 0.35,
       height: 1.2,
@@ -440,7 +463,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: { y: 0 } },
-          to: { site: "display" },
+          to: { site: "face" },
           along: "y",
         },
         equals: 1.2 + 0.05 + 0.15 + 0.08,
@@ -567,7 +590,6 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-vending-machine-specimen": {
     create: () => AutoMovieArchetypeVendingMachine.create({
-      location,
       sizes: "specimen",
       width: 0.75,
       height: 1.7,
@@ -576,7 +598,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       build: {
         controls: 0.2,
         trays: { count: 4, thickness: 0.02, chute: 0.15 },
-        goods: { columns: 0, width: 0.06, height: 0.14, depth: 0.04, density: 0.2 },
+        goods: { columns: 0, width: 0.06, height: 0.14, depth: 0.04, density: 200 },
       },
     }),
     promises: [
@@ -616,7 +638,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Coordinate outside travel on key5",
   },
   "appliance-range-cooktop": {
-    create: () => AutoMovieArchetypeRange.create({ location }, 6),
+    create: () => AutoMovieArchetypeRange.create({}, 6),
     promises: [
       ...[1, 2, 3, 4].flatMap((k: number): IArchetypePromise[] => [
         {
@@ -675,7 +697,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-range-oven-open": {
-    create: () => AutoMovieArchetypeRange.create({ location, height: 0.9 }, 6),
+    create: () => AutoMovieArchetypeRange.create({ height: 0.9 }, 6),
     state: { ovenDoor: 90 },
     promises: [
       {
@@ -687,7 +709,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         // The height less plinth, fascia and the gap under the fascia.
-        equals: 0.9 - 0.1 - 0.1 - 0.003,
+        equals: 0.9 - RANGE_BUILD.plinth - RANGE_BUILD.fascia - RANGE_BUILD.gap,
         within: 1e-6,
       },
       {
@@ -713,7 +735,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-range-oven-door-under-the-fascia": {
     // Where the leaf's inner top edge stands highest.
-    create: () => AutoMovieArchetypeRange.create({ location }, 6),
+    create: () => AutoMovieArchetypeRange.create({}, 6),
     state: { ovenDoor: 4.3 },
     promises: [
       {
@@ -729,12 +751,12 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-range-oven-past-its-stop": {
-    create: () => AutoMovieArchetypeRange.create({ location }, 6),
+    create: () => AutoMovieArchetypeRange.create({}, 6),
     state: { ovenDoor: 95 },
     faults: "Coordinate outside travel on ovenDoor",
   },
   "appliance-range-knob-turned": {
-    create: () => AutoMovieArchetypeRange.create({ location }, 6),
+    create: () => AutoMovieArchetypeRange.create({}, 6),
     state: { knob2: 90 },
     promises: [
       {
@@ -745,7 +767,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["knob-mark-2"], align: { x: "min" } },
           along: "x",
         },
-        equals: -0.018,
+        equals: -RANGE_BUILD.knob.radius,
         within: 1e-6,
       },
       {
@@ -756,14 +778,13 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["knob-mark-1"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.018,
+        equals: RANGE_BUILD.knob.radius,
         within: 1e-6,
       },
     ],
   },
   "appliance-range-specimen-of-two-zones": {
     create: () => AutoMovieArchetypeRange.create({
-      location,
       sizes: "specimen",
       height: 0.8,
       width: 0.45,
@@ -803,7 +824,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-washing-machine-dial-turned": {
-    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
     state: { dial: -90 },
     promises: [
       {
@@ -821,7 +842,6 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "appliance-washing-machine-specimen": {
     create: () => AutoMovieArchetypeWashingMachine.create({
-      location,
       sizes: "specimen",
       height: 0.85,
       width: 0.6,
@@ -861,7 +881,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-washing-machine-door": {
-    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
     promises: [
       {
         name: "the washing machine's door opens the maker's 160 degrees",
@@ -884,7 +904,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-washing-machine-drum-turned": {
-    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
     state: { drum: 382.5 },
     promises: [
       {
@@ -905,7 +925,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-washing-machine-drum": {
-    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
     promises: [
       {
         name: "a load's seat lies a sheet above the drum's underside",
@@ -915,13 +935,13 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "drumSeat" },
           along: "y",
         },
-        equals: 0.003,
+        equals: WASHER_BUILD.sheet,
         within: 1e-6,
       },
     ],
   },
   "appliance-washing-machine-door-square": {
-    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
     state: { door: 90 },
     promises: [
       {

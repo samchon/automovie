@@ -178,6 +178,15 @@ test("derives exact shot-local spans via the frame clock and refuses invalid ope
         binding: { shot: "b", camera: null, origin: 1, aspectRatio: 1, clip: null, topology: "constant" },
       },
     ]), null);
+    // Two shots of a dissolve keep their full intervals. One that starts before its predecessor is no order.
+    const pair: IAutoMovieExportSource.ISegment[] = [[0, 5], [3, 8]].map(([start, end]): IAutoMovieExportSource.ISegment => ({
+      start: start!, end: end!, scene: "stage",
+      binding: { shot: "s", camera: null, origin: start!, aspectRatio: 1, clip: null, topology: "constant" },
+    }));
+    assert.deepEqual(probe(0, 8, pair)?.map(({ entryId, output }) => [entryId, ...output]), [
+      ["0", 0, clock.seconds(4, rate).value], ["3", clock.seconds(3, rate).value, clock.seconds(7, rate).value],
+    ]);
+    assert.equal(probe(0, 8, [...pair].reverse()), null);
   }
 });
 

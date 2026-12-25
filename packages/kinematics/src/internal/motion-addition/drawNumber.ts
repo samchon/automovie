@@ -1,11 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-/** Tells these draws from others of the same seed. */
-const SPREAD: number = 0x73707264;
-
-/** Standard deviations beyond which no number lies. */
-const MOST: number = 2;
-
 /**
  * Draw a normal number of deviation 1 that lies within two deviations of 0.
  *
@@ -17,8 +11,20 @@ const MOST: number = 2;
  * @param keys What tells this draw from others: the seed, then what is drawn for.
  */
 export function drawNumber(...keys: readonly number[]): number {
-  for (let count: number = 0; ; ++count) {
-    const value: number = MOST * (2 * AutoMovieGeometryMath.seededValue(SPREAD, ...keys, count, 0) - 1);
-    if (AutoMovieGeometryMath.seededValue(SPREAD, ...keys, count, 1) < AutoMovieGeometryMath.exp((-value * value) / 2)) return value;
+  for (let count: number = 0;; ++count) {
+    const value: number = MOST *
+      (2 * AutoMovieGeometryMath.seededValue(SPREAD, ...keys, count, 0) -
+      1);
+    if (
+      AutoMovieGeometryMath.seededValue(SPREAD, ...keys, count, 1) <
+      AutoMovieGeometryMath.exp((-value * value) / 2)
+    )
+      return value;
   }
 }
+
+/** Tells these draws from others of the same seed. */
+const SPREAD: number = 0x73707264;
+
+/** Standard deviations beyond which no number lies. */
+const MOST: number = 2;

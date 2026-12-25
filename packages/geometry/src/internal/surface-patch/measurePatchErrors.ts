@@ -41,18 +41,18 @@ export function measurePatchErrors(
   });
   let curvature: number | null = null;
   if (rim.order.includes(2)) {
-    const bend: Float64Array = readPatchBend(
-      mesh,
-      rim,
-      assemblePatchOperators(mesh),
-    );
-    curvature = 0;
+    const operators = assemblePatchOperators(mesh);
+    const bend: Float64Array = readPatchBend(mesh, rim, operators);
     for (let v: number = 0; v < mesh.fixed; ++v)
-      if (rim.order[v] === 2) {
+      // A vertex without an area has no curvature to read.
+      if (rim.order[v] === 2 && operators.areas[v]! > 0) {
         let sum: number = 0;
         for (let d: number = 0; d < 3; ++d)
           sum += bend[3 * v + d]! * rim.normals[3 * v + d]!;
-        curvature = Math.max(curvature, Math.abs(sum - rim.curvatures[v]!));
+        curvature = Math.max(
+          curvature ?? 0,
+          Math.abs(sum - rim.curvatures[v]!),
+        );
       }
   }
   return { tangent, curvature };

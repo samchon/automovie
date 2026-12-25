@@ -21,7 +21,8 @@ export function decodePpmImages(
   const readings: IPpmReading[] = [readPpmImage(bytes, options, 0)];
   let left: number = options.maxPixels;
   for (;;) {
-    const { image, end, findings }: IPpmReading = readings[readings.length - 1]!;
+    const { image, end, findings }: IPpmReading = readings[readings.length -
+      1]!;
     left -= image.width * image.height;
     if (end === bytes.length) break;
     const next: IPpmReading | null = takePart(

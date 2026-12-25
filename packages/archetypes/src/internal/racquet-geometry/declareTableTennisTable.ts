@@ -10,22 +10,22 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { RACQUET_COLORS } from "./RACQUET_COLORS";
 
 /**
  * A top on four legs, its net across the middle between two posts, each on an
  * arm clamped to the top's underside.
  */
 export function declareTableTennisTable(
-  params: Pick<AutoMovieArchetypeTableTennisTable.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeTableTennisTable.IParams, "id" | "location" | "colors">,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableTennisTable.Affordance,
   Dimension
 > {
+  const colors = { ...RACQUET_COLORS.tableTennisTable, ...params.colors };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -65,13 +65,13 @@ export function declareTableTennisTable(
     parts: [
       {
         id: "top",
-        color: "#1d4f8f",
+        color: colors.top,
         shape: { type: "box", width, height: top, depth: length },
       },
       {
         // An undrawn sheet that stops the ball and weighs behind the netting.
         id: "net",
-        color: "#24303c",
+        color: colors.net,
         opacity: 0,
         density: netDensity,
         shape: {
@@ -83,9 +83,8 @@ export function declareTableTennisTable(
       },
       {
         id: "netMesh",
-        color: "#24303c",
-        shape: {
-          type: "net",
+        color: colors.net,
+        shape: squareNet<Dimension>({
           corners: [
             { x: scaled(-1, reach), y: 0 },
             { x: reach, y: 0 },
@@ -93,13 +92,12 @@ export function declareTableTennisTable(
             { x: scaled(-1, reach), y: hem },
           ],
           pitch: quantity<Dimension>("netMesh"),
-          width: twine,
-          depth: twine,
-        },
+          twine,
+        }),
       },
       {
         id: "netBand",
-        color: "#f2f2f2",
+        color: colors.band,
         density: netDensity,
         shape: {
           type: "box",
@@ -113,7 +111,7 @@ export function declareTableTennisTable(
         return [
           {
             id: `post-${name}`,
-            color: "#2b2b2b",
+            color: colors.stand,
             shape: {
               type: "strut",
               radius: post,
@@ -126,7 +124,7 @@ export function declareTableTennisTable(
           },
           {
             id: `clamp-${name}`,
-            color: "#2b2b2b",
+            color: colors.stand,
             shape: {
               type: "box",
               width: difference(sum(clamp, overhang), scaled(2, post)),
@@ -139,7 +137,7 @@ export function declareTableTennisTable(
       ...legs.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: "#2b2b2b",
+          color: colors.stand,
           shape: { type: "box", width: leg, height: underside, depth: leg },
         }),
       ),
@@ -184,21 +182,18 @@ export function declareTableTennisTable(
     ],
     sites: touching([
       {
-        id: "surface",
-        kind: "surface",
+        id: "top",
         at: { part: "top", align: { y: "max" } },
         width,
         depth: length,
       },
-      { id: "net", kind: "socket", at: { part: "netBand", align: { y: "max" } } },
+      { id: "net", at: { part: "netBand", align: { y: "max" } } },
       {
         id: "end",
-        kind: "socket",
         at: { part: "top", align: { y: "max", z: "min" } },
       },
       {
         id: "far",
-        kind: "socket",
         at: { part: "top", align: { y: "max", z: "max" } },
       },
     ]),
@@ -224,3 +219,6 @@ export function declareTableTennisTable(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -6,6 +6,8 @@ import type {
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import type { IScenicStandardForm } from "./IScenicStandardForm";
+import { SCENIC_STANDARD_COLORS } from "./SCENIC_STANDARD_COLORS";
 
 /**
  * A staff on its foot with a square panel hung from a crossbar, or a round one,
@@ -14,8 +16,9 @@ import { sheetOf } from "../yielding-parts/sheetOf";
  */
 export function declareScenicStandard(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeScenicStandard.Dimension>,
-  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind"> &
+  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind" | "colors"> &
     Pick<AutoMovieArchetypeScenicStandard.IBannerParams, "sheet">,
+  { name, crossbar }: Readonly<IScenicStandardForm>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
@@ -25,26 +28,31 @@ export function declareScenicStandard(
   const headSpan = { dimension: "headSpan" } as const;
   const faceDepth = { dimension: "faceDepth" } as const;
   const mass = { dimension: "mass" } as const;
-  const banner = params.kind === "banner";
+  const { panel, staff } = { ...SCENIC_STANDARD_COLORS[params.kind], staff: undefined, ...params.colors };
+  const wood = staff === undefined ? {} : { color: staff };
   const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
   const drop = { operator: "*", left: -1, right: radius } as const;
   const half = { operator: "*", left: 0.5, right: headSpan } as const;
   const center = { operator: "-", left: drop, right: half } as const;
-  const clear = { operator: "-", left: { operator: "-", left: length, right: radius }, right: headSpan } as const;
+  const clear = {
+    operator: "-",
+    left: { operator: "-", left: length, right: radius },
+    right: headSpan,
+  } as const;
   const front = { part: "shaft", align: { y: "max", z: "max" } } as const;
   return {
     type: "model", id: params.id ?? "scenicStandard", location: params.location,
-    name: banner ? "scenic banner" : "scenic roundel",
+    name,
     draw,
     parts: [
-      { id: "shaft", shape: { type: "cylinder", radius, height: length } },
-      ...(banner
+      { id: "shaft", shape: { type: "cylinder", radius, height: length }, ...wood },
+      ...(crossbar
         ? ([
             {
               id: "crossbar",
               shape: {
                 type: "strut",
-                radius,
+                radius: { operator: "*", left: 0.5, right: { dimension: "crossbarDiameter" } },
                 from: {
                   part: "shaft",
                   align: { y: "max" },
@@ -56,10 +64,11 @@ export function declareScenicStandard(
                   offset: { x: half, y: drop },
                 },
               },
+              ...wood,
             },
             {
               id: "panel",
-              color: "#885149",
+              color: panel,
               shape: {
                 type: "box",
                 width: headSpan,
@@ -72,7 +81,7 @@ export function declareScenicStandard(
         : ([
             {
               id: "panel",
-              color: "#a77649",
+              color: panel,
               shape: {
                 type: "strut",
                 radius: half,
@@ -85,9 +94,13 @@ export function declareScenicStandard(
             },
           ] as const)),
     ],
+    // The crossbar goes through the shaft's head.
+    fits: crossbar
+      ? [{ parts: ["shaft", "crossbar"], depth: { operator: "*", left: 0.25, right: { dimension: "crossbarDiameter" } } }]
+      : [],
     connections: [
       { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
-      ...(banner
+      ...(crossbar
         ? ([
             {
               parent: { ...front, offset: { y: drop } },
@@ -99,7 +112,6 @@ export function declareScenicStandard(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -107,15 +119,13 @@ export function declareScenicStandard(
           offset: { y: { operator: "*", left: 0.5, right: clear } },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: shaftDiameter,
         length: clear,
       },
-      ...(banner
+      ...(crossbar
         ? ([
             {
               id: "seam",
-              kind: "surface",
               at: {
                 part: "panel",
                 align: { y: "max", z: "min" },
@@ -128,10 +138,9 @@ export function declareScenicStandard(
         : []),
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "panel",
-          align: banner ? { z: "max" } : { y: "max" },
+          align: crossbar ? { z: "max" } : { y: "max" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },

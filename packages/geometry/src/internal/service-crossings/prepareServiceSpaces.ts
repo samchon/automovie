@@ -1,11 +1,15 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSpaceLayer,
+  IAutoMovieBuiltSpace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
 import { prepareBuiltSpaceContainment } from "../built-space-volume/prepareBuiltSpaceContainment";
 
 /** Bind a volume once for all nodes, ports and route points in one validation. */
-export function prepareServiceSpaces(environment: IAutoMovieBuiltEnvironment) {
+export function prepareServiceSpaces(environment: IAutoMovieSpaceLayer) {
   const located = environment.spaces.filter(builtSpaceStatesVolume);
   const readers = new Map<IAutoMovieBuiltSpace, ReturnType<typeof prepareBuiltSpaceContainment>>();
   const branches = new Map<string, IAutoMovieBuiltSpace[]>();

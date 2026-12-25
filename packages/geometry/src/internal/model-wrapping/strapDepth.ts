@@ -1,4 +1,7 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -19,19 +22,32 @@ export function strapDepth(
   const found: ISurfaceGap = createSurfaceGap();
   let depth: number = 0;
   for (const { frame, geometry } of bars) {
-    if (geometry.type !== "primitive" || geometry.shape.type !== "box") continue;
+    if (geometry.type !== "primitive" || geometry.shape.type !== "box")
+      continue;
     const x: number = geometry.shape.width / 2;
     const bar: ISurfaceGapBody = prepareSurfaceGap({
-      kind: "points", radius: 0, disc: null,
-      parts: [boxCorners({ x: -x, y: -thickness / 2, z: -width / 2 }, { x, y: thickness / 2, z: width / 2 }).map(place(frame))],
+      kind: "points",
+      radius: 0,
+      disc: null,
+      parts: [
+        boxCorners({ x: -x, y: -thickness / 2, z: -width / 2 }, { x, y: thickness / 2, z: width / 2 }).map(
+          place(frame),
+        ),
+      ],
     }).value!;
     for (const body of bodies)
-      if (readSurfaceGap(body, here, bar, here, gap, createSurfaceGapWorkspace([body, bar]), found))
+      if (
+        readSurfaceGap(body, here, bar, here, gap, createSurfaceGapWorkspace([body, bar]), found)
+      )
         depth = Math.max(depth, gap - found.distance);
   }
   return depth;
 
-  function place({ translation, rotation }: IAutoMovieTransform): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+  function place(
+    { translation, rotation }: IAutoMovieTransform,
+  ): (
+    point: IAutoMovieVector3,
+  ) => IAutoMovieVector3 {
     return preparePoint({ position: translation, rotation });
   }
 }

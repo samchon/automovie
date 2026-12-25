@@ -5,13 +5,10 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
+import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { drawFloorCushion } from "./drawFloorCushion";
-
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/** Where fingers pinch the side, as a share of the width. */
-const EDGE = 0.46;
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A flat stuffed Japanese floor cushion. */
 export function createZabutonArchetype(
@@ -23,7 +20,8 @@ export function createZabutonArchetype(
 > {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
-  const edgeX = mul<Dimension>(EDGE, width);
+  const { pinch } = { ...FLOOR_CUSHION_BUILD, ...params.build };
+  const edgeX = mul<Dimension>(pinch, width);
   return {
     type: "model",
     location: params.location,
@@ -50,9 +48,8 @@ export function createZabutonArchetype(
       { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
     ],
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "body",
           align: { x: "center", y: "max", z: "center" },
@@ -62,10 +59,9 @@ export function createZabutonArchetype(
         },
         width: mul(0.5, width),
         depth: mul(0.5, length),
-      },
+      }),
       {
         id: "edgeGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "body",
@@ -73,7 +69,6 @@ export function createZabutonArchetype(
           offset: { x: edgeX },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thicknessAt<Dimension>("body", edgeX, 0),
         length: mul(0.5, length),
       },
@@ -81,3 +76,5 @@ export function createZabutonArchetype(
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;

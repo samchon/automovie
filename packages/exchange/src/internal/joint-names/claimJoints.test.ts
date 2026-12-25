@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,9 +6,9 @@ import { HUMANOID_RIG } from "../gltf/rig/HUMANOID_RIG";
 import { claimJoints } from "./claimJoints";
 
 /** A body as [name, parent name, expected bone]. */
-type Rig = readonly (readonly [string, string | null, AutoMovieHumanoidBone])[];
+type Rig = readonly (readonly [string, string | null, string])[];
 
-function claim(rig: readonly (readonly [string, string | null, ...unknown[]])[]): Map<AutoMovieHumanoidBone, number[]> {
+function claim(rig: readonly (readonly [string, string | null, ...unknown[]])[]): Map<string, number[]> {
   const names: string[] = rig.map(([name]): string => name);
   return claimJoints(
     names,
@@ -61,7 +60,7 @@ const RIGS: Record<string, Rig> = {
 describe("claimJoints", (): void => {
   for (const [convention, rig] of Object.entries(RIGS))
     test(`reads every bone of a ${convention} rig`, (): void => {
-      const claims: Map<AutoMovieHumanoidBone, number[]> = claim(rig);
+      const claims: Map<string, number[]> = claim(rig);
       for (const [place, [name, , bone]] of rig.entries())
         assert.deepEqual(claims.get(bone), [place], name);
       assert.equal(claims.size, rig.length);

@@ -7,7 +7,7 @@ description: Converts generations into portable deliveries with measured losses 
 
 ## Report the outcome
 
-Write the file and report every change with its feature, source path, status, destination and evidence. A change that no [loss permission](../../../docs/export.md#read-loss-decisions) allows is a finding beside the files. End without files only when nothing is left to write, the export is cancelled, a limit the author stated is passed or the author set `strict`.
+Write the file and report every change with its feature, source path, status, destination and evidence. A change that no [loss permission](../../../docs/export.md#read-loss-decisions) allows is a finding beside the files. End without files only when nothing is left to write, the export is canceled, a limit the author stated is passed or the author set `strict`.
 
 Measure a loss on the value a reader decodes, after rounding, quantization or packing. When it was only sampled, leave its bound null.
 

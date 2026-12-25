@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import * as net from "node:net";
@@ -9,14 +9,12 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
-import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import { createPageArchivePlugin } from "./createPageArchivePlugin";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { resolvePageArchive } from "./resolvePageArchive";
-import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
 import { createPageArchiveMemory } from "./createPageArchiveMemory";
 
 describe("createPageArchivePlugin", () => {
@@ -24,9 +22,8 @@ describe("createPageArchivePlugin", () => {
   const HASH: string = "a".repeat(64);
   const IDENTITY: string = `sha256:${HASH}`;
   const ARCHIVE: Buffer = createSkinArchiveFixture(IDENTITY);
-  const VERSION: string = "v1";
-  const PATH: string = `/__automovie/human-skin/${VERSION}/${HASH}`;
-  const PREPARE: string = "/__automovie/human-skin/prepare";
+  const PATH: string = `/__automovie/archive/skin/${HASH}`;
+  const PREPARE: string = "/__automovie/archive/skin/prepare";
 
   interface IReply {
     status: number;
@@ -189,10 +186,9 @@ describe("createPageArchivePlugin", () => {
         onPrepare: (): void => { ++runs; },
       });
       try {
-        const target: string = "/__automovie/archive/human-skin/resolved";
+        const target: string = "/__automovie/archive/skin/resolved";
         const headers = writeHeaders(server.port);
         const body: string = JSON.stringify({
-          version: VERSION,
           preparation: { identity: IDENTITY, parameters: {}, skeleton: {}, construction: {} },
         });
         assert.equal((await server.request("POST", target, { body })).status, 403);
@@ -200,9 +196,8 @@ describe("createPageArchivePlugin", () => {
           headers, body: prepareBody({}),
         })).status, 400);
         for (const partial of [
-          { preparation: { identity: IDENTITY } },
-          { version: VERSION, preparation: { identity: "one" } },
-          { version: VERSION, preparation: { identity: IDENTITY }, entry: "src/prepare.ts" },
+          { preparation: { identity: "one" } },
+          { preparation: { identity: IDENTITY }, entry: "src/prepare.ts" },
         ])
           assert.equal((await server.request("POST", target, {
             headers, body: JSON.stringify(partial),
@@ -213,10 +208,10 @@ describe("createPageArchivePlugin", () => {
         const [error] = JSON.parse(failed.body.toString());
         assert.equal(error.kind, "run");
         assert.match(error.reason, /^build: /u);
-        // Any producer has the route, and one without a module of its own is told so by its name.
+        // Any producer has the route, and only its name is judged before the child starts.
         const other: IReply = await server.request("POST", "/__automovie/archive/cloth-bake/resolved", { headers, body });
         assert.equal(other.status, 500);
-        assert.match(JSON.parse(other.body.toString())[0].reason, /cloth-bake has no module for a resolved input/u);
+        assert.match(JSON.parse(other.body.toString())[0].reason, /^build: /u);
         assert.equal((await server.request("POST", "/__automovie/archive/Cloth/resolved", { headers, body })).status, 403);
         assert.equal(runs, 0);
         assert.equal(fs.existsSync(storeFile(root)), false);
@@ -265,8 +260,8 @@ describe("createPageArchivePlugin", () => {
     });
   });
 
-  function storeFile(root: string, hash: string = HASH, version: string = VERSION): string {
-    return resolvePageArchive(root, HUMAN_SKIN_PRODUCER, version, hash, SDK).file;
+  function storeFile(root: string, hash: string = HASH): string {
+    return resolvePageArchive(root, "skin", hash, SDK).file;
   }
 
   function writeStoreFile(
@@ -280,7 +275,6 @@ describe("createPageArchivePlugin", () => {
 
   function prepareBody(fields: Record<string, unknown>): string {
     return JSON.stringify({
-      version: VERSION,
       identity: IDENTITY,
       entry: "src/prepare.ts",
       spec: null,
@@ -288,17 +282,17 @@ describe("createPageArchivePlugin", () => {
     });
   }
 
-  test("keeps the archives of any named producer apart and prepares them by its export", async () => {
+  test("keeps the archives of any named producer apart and prepares them by their entry", async () => {
     await withRoot(async (root: string): Promise<void> => {
       fs.mkdirSync(path.join(root, "src"), { recursive: true });
       fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
       const cloth: Buffer = createSkinArchiveFixture(
-        IDENTITY, 5, "1", undefined, { producer: "cloth" },
+        IDENTITY, 5, undefined, { producer: "cloth" },
       );
       const seen: string[] = [];
       const server: IServer = await startServer(root, {
         prepare: async (request: IPageArchiveRequest) => {
-          seen.push(request.prepares);
+          seen.push(request.entry);
           fs.writeFileSync(request.output, cloth);
           return { success: true, identity: IDENTITY, bytes: cloth.length };
         },
@@ -306,7 +300,7 @@ describe("createPageArchivePlugin", () => {
       try {
         const headers = writeHeaders(server.port);
         const base: string = "/__automovie/archive";
-        const target: string = `${base}/cloth/${VERSION}/${HASH}`;
+        const target: string = `${base}/cloth/${HASH}`;
         const unsigned: IReply = await server.request("PUT", target, {
           headers, body: ARCHIVE,
         });
@@ -315,21 +309,21 @@ describe("createPageArchivePlugin", () => {
           headers, body: prepareBody({}),
         });
         assert.equal(prepared.status, 200, prepared.body.toString());
-        assert.deepEqual(seen, ["prepareArchive"]);
+        assert.deepEqual(seen, [path.join(root, "src", "prepare.ts")]);
         assert.deepEqual((await server.request("GET", target)).body, cloth);
         assert.deepEqual(
           fs.readFileSync(
             resolvePageArchive(
-              root, resolvePageArchiveProducer("cloth")!, VERSION, HASH, SDK,
+              root, "cloth", HASH, SDK,
             ).file,
           ),
           cloth,
         );
 
-        // Both addresses of the human skin reach one store.
+        // An archive under another name of the same store.
         assert.equal((await server.request("GET", PATH)).status, 204);
         assert.equal(
-          (await server.request("PUT", `${base}/human-skin/${VERSION}/${HASH}`, {
+          (await server.request("PUT", PATH, {
             headers, body: ARCHIVE,
           })).status,
           204,
@@ -337,7 +331,7 @@ describe("createPageArchivePlugin", () => {
         assert.deepEqual((await server.request("GET", PATH)).body, ARCHIVE);
         for (const name of ["Cloth", "cloth_bake", "%2e%2e"])
           assert.equal(
-            (await server.request("GET", `${base}/${name}/${VERSION}/${HASH}`)).status,
+            (await server.request("GET", `${base}/${name}/${HASH}`)).status,
             403,
             name,
           );
@@ -372,7 +366,7 @@ describe("createPageArchivePlugin", () => {
         try {
           const reply: IReply = await server.request("GET", PATH);
           assert.equal(reply.status, 204);
-          assert.equal(reply.headers["x-automovie-skin-refusal"], "size");
+          assert.equal(reply.headers["x-automovie-archive-refusal"], "size");
         } finally {
           await server.close();
         }
@@ -402,7 +396,7 @@ describe("createPageArchivePlugin", () => {
         try {
           const getReply: IReply = await server.request("GET", PATH);
           assert.equal(getReply.status, 204);
-          assert.equal(getReply.headers["x-automovie-skin-refusal"], "size");
+          assert.equal(getReply.headers["x-automovie-archive-refusal"], "size");
           const prepareReply: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({}),
@@ -429,9 +423,9 @@ describe("createPageArchivePlugin", () => {
           });
           assert.equal(crossSite.status, 403);
           for (const target of [
-            `/__automovie/human-skin/v0/${HASH}`,
-            `/__automovie/human-skin/${VERSION}/${"a".repeat(63)}`,
-            `/__automovie/human-skin/${VERSION}/${"A".repeat(64)}`,
+            `/__automovie/archive/skin/v1/${HASH}`,
+            `/__automovie/archive/skin/${"a".repeat(63)}`,
+            `/__automovie/archive/skin/${"A".repeat(64)}`,
           ]) {
             const reply: IReply = await server.request("GET", target);
             assert.equal(reply.status, 403, target);
@@ -608,8 +602,6 @@ describe("createPageArchivePlugin", () => {
         });
         try {
           const cases: [string, Record<string, unknown> | string][] = [
-            ["no version", { version: 1 }],
-            ["bad version", { version: "v0" }],
             ["no identity", { identity: undefined }],
             ["bad identity", { identity: `sha256:${"z".repeat(64)}` }],
             ["no entry", { entry: undefined }],
@@ -627,7 +619,6 @@ describe("createPageArchivePlugin", () => {
                 : JSON.stringify(
                     Object.fromEntries(
                       Object.entries({
-                        version: VERSION,
                         identity: IDENTITY,
                         entry: "src/prepare.ts",
                         spec: null,
@@ -777,7 +768,7 @@ describe("createPageArchivePlugin", () => {
           prepare: async () => ({
             success: false as const,
             type: "build" as const,
-            message: 'No matching export for import "prepareHumanSkinArchive"',
+            message: 'No matching export for import "prepareArchive"',
           }),
         });
         try {
@@ -840,7 +831,7 @@ describe("createPageArchivePlugin", () => {
           assert.equal(told.length, 3);
           assert.equal(
             told[0],
-            "The human-skin archive of hero was not prepared. Its build failed: No matching export\n",
+            "The skin archive of hero was not prepared. Its build failed: No matching export\n",
           );
           assert.match(told[1]!, /of src\/prepare\.ts .*exit failed: exited with 1: too thin/u);
           assert.match((await ask({ subject: 1 })).error as string, /names no subject/u);
@@ -1149,7 +1140,7 @@ describe("createPageArchivePlugin", () => {
   });
 
   describe("host reuse", () => {
-    test("an SDK edit misses on disk and in memory even with identical data and version", async () => {
+    test("an SDK edit misses on disk and in memory even with identical data", async () => {
       await withRoot(async (root: string): Promise<void> => {
         let sdk = SDK;
         const server = await startServer(root, {
@@ -1287,10 +1278,9 @@ describe("createPageArchivePlugin", () => {
 
   describe("the production preparation child", () => {
     // The store writes beneath the real package root here, inside its
-    // gitignored cache; a never-used version partition keeps runs disjoint
-    // and the folder is removed afterwards.
+    // gitignored cache; an input of its own keeps each run disjoint, and
+    // its archive is removed afterwards.
     const PACKAGE: string = path.resolve(__dirname, "..", "..", "..");
-    const CHILD_VERSION: string = "v999999999";
     const fixture: string = path.join(
       PACKAGE,
       "src",
@@ -1306,7 +1296,7 @@ describe("createPageArchivePlugin", () => {
         .digest("hex")}`;
       return {
         identity,
-        file: storeFile(PACKAGE, identity.slice("sha256:".length), CHILD_VERSION),
+        file: storeFile(PACKAGE, identity.slice("sha256:".length)),
       };
     }
 
@@ -1316,15 +1306,14 @@ describe("createPageArchivePlugin", () => {
         const spec = {
           subject: "hero",
           resolution: 3,
-          version: CHILD_VERSION.slice(1),
+          run: randomUUID(),
         };
         const { identity, file } = childStore(spec);
-        fs.rmSync(path.dirname(file), { recursive: true, force: true });
+        fs.rmSync(file, { force: true });
         const server: IServer = await startServer(PACKAGE);
         try {
           const entry: string = path.relative(PACKAGE, fixture);
           const body: string = JSON.stringify({
-            version: CHILD_VERSION,
             identity,
             entry,
             spec,
@@ -1352,13 +1341,13 @@ describe("createPageArchivePlugin", () => {
           // And the browser path serves what the child stored.
           const served: IReply = await server.request(
             "GET",
-            `/__automovie/human-skin/${CHILD_VERSION}/${identity.slice(7)}`,
+            `/__automovie/archive/skin/${identity.slice(7)}`,
           );
           assert.equal(served.status, 200);
           assert.deepEqual(served.body, first);
         } finally {
           await server.close();
-          fs.rmSync(path.dirname(file), { recursive: true, force: true });
+          fs.rmSync(file, { force: true });
         }
       },
     );
@@ -1372,15 +1361,14 @@ describe("createPageArchivePlugin", () => {
         "skin",
         "omitHumanSkinFixture.ts",
       );
-      const spec = null;
+      const spec = { run: randomUUID() };
       const { identity, file } = childStore(spec);
-      fs.rmSync(path.dirname(file), { recursive: true, force: true });
+      fs.rmSync(file, { force: true });
       const server: IServer = await startServer(PACKAGE);
       try {
         const reply: IReply = await server.request("POST", PREPARE, {
           headers: writeHeaders(server.port),
           body: JSON.stringify({
-            version: CHILD_VERSION,
             identity,
             entry: path.relative(PACKAGE, omit),
             spec,
@@ -1395,7 +1383,7 @@ describe("createPageArchivePlugin", () => {
         assert.equal(fs.existsSync(file), false);
       } finally {
         await server.close();
-        fs.rmSync(path.dirname(file), { recursive: true, force: true });
+        fs.rmSync(file, { force: true });
       }
     });
 
@@ -1573,7 +1561,7 @@ describe("createPageArchivePlugin", () => {
         fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
         fs.writeFileSync(
           entryPath,
-          `export { prepareHumanSkinArchive } from ${JSON.stringify(fixture.split(path.sep).join("/"))};\n`,
+          `export { prepareArchive } from ${JSON.stringify(fixture.split(path.sep).join("/"))};\n`,
         );
 
         const spec = { subject: "monorepo-sub", resolution: 1 };
@@ -1594,7 +1582,6 @@ describe("createPageArchivePlugin", () => {
           const first: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
-              version: VERSION,
               identity,
               entry: "src/executable/prepare.ts",
               spec,
@@ -1605,7 +1592,7 @@ describe("createPageArchivePlugin", () => {
           assert.equal(observedPrepareEntries[0], entryPath);
           assert.equal(bundleCache.size, 1);
           const cachedKey: string = Array.from(bundleCache.keys())[0]!;
-          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${HUMAN_SKIN_PRODUCER.prepares}\0${entryPath}`);
+          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${entryPath}`);
 
           // A second spec hits the same bundleCache entry (size stays 1) while
           // still counting as a second real default runner invocation (count = 2).
@@ -1616,7 +1603,6 @@ describe("createPageArchivePlugin", () => {
           const second: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
-              version: VERSION,
               identity: secondIdentity,
               entry: "src/executable/prepare.ts",
               spec: secondSpec,
@@ -1630,7 +1616,6 @@ describe("createPageArchivePlugin", () => {
           const hit: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
-              version: VERSION,
               identity,
               entry: "src/executable/prepare.ts",
               spec,
@@ -1644,7 +1629,6 @@ describe("createPageArchivePlugin", () => {
           const replaced: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
-              version: VERSION,
               identity,
               entry: "src/executable/prepare.ts",
               spec,
@@ -1663,7 +1647,6 @@ describe("createPageArchivePlugin", () => {
           const failed: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
-              version: VERSION,
               identity: failIdentity,
               entry: "src/executable/missing.ts",
               spec: failSpec,

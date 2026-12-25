@@ -10,10 +10,15 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { bindFormationClip } from "../formation-instancing/bindFormationClip";
+import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
 import { readRequestSettings } from "../inspection-identity/readRequestSettings";
 import { writeRequestSettings } from "../inspection-identity/writeRequestSettings";
 import type { ILandmarkFigure } from "../render-modes/ILandmarkFigure";
+import type { IRiggedObject } from "../skeletal-pose/IRiggedObject";
+import { bindRigPlaces } from "../skeletal-pose/bindRigPlaces";
 import type { ILandmarkFrame } from "../render-modes/ILandmarkFrame";
+import { listBoneEnds } from "../render-modes/listBoneEnds";
 import { placeLandmarks } from "../render-modes/placeLandmarks";
 import { POSE_PASS } from "./POSE_PASS";
 import { RENDER_PASSES } from "./RENDER_PASSES";
@@ -110,32 +115,33 @@ function supply(
 }
 
 function height(figure: ILandmarkFigure, id: string): number | undefined {
-  const y: number | undefined = figure.get(id)?.y;
+  const y: number | undefined = figure.points.get(id)?.y;
   return y === undefined ? undefined : Math.round(y * 1e6) / 1e6;
 }
 
 describe("createPosePass", (): void => {
-  test("offers a subject's set beside the built-in ones, in the place of the built-in pass", (): void => {
+  test("offers a subject's set beside the segments, in the place of the built-in pass", (): void => {
     const pass: IAutoMovieRenderPass = createPosePass([supply(NECK, "horse")]);
     const passes: readonly IAutoMovieRenderPass[] = listRenderPasses([pass]);
     assert.equal(passes.length, RENDER_PASSES.length);
     assert.equal(passes[RENDER_PASSES.indexOf(POSE_PASS)], pass);
     assert.equal(
       settleRequestPass({ shade: "pose", settings: {} }, [pass]).values.keypoints,
-      "coco18",
+      "bone-segments",
     );
     assert.equal(
       settleRequestPass({ shade: "pose", settings: { pose: "neck-4" } }, [pass]).values.keypoints,
       "neck-4",
     );
-    assert.throws(
-      (): unknown => settleRequestPass({ shade: "pose", settings: { pose: "neck-4" } }),
-      /"neck-4" is not one of/u,
+    // A rig in the scene may state a set of that name, so the picture tells.
+    assert.equal(
+      settleRequestPass({ shade: "pose", settings: { pose: "neck-4" } }).values.keypoints,
+      "neck-4",
     );
     // A pass that drops a value of the built-in one cannot stand for it.
     const poorer: IAutoMovieRenderPass = {
       ...pass,
-      parameters: [{ ...pass.parameters[0] as IAutoMovieInspectionPass.IChoice, choices: [{ id: "coco18", label: "" }] }],
+      parameters: [{ ...pass.parameters[0] as IAutoMovieInspectionPass.IChoice, choices: [{ id: "neck-4", label: "" }] }],
     };
     assert.throws((): unknown => listRenderPasses([poorer]), /"pose" lacks a setting or a value/u);
   });
@@ -156,7 +162,8 @@ describe("createPosePass", (): void => {
   test("places joints, their means and extensions, and leaves out what the body lacks", (): void => {
     const [horse, ...others]: ILandmarkFigure[] = placeLandmarks(
       frame(body("horse", { withers: 1, poll: 2 }), body("arm", { boom: 1 })),
-      supply(NECK, "horse"),
+      NECK.id,
+      [supply(NECK, "horse")],
     );
     assert.equal(others.length, 0);
     assert.deepEqual(
@@ -177,7 +184,7 @@ describe("createPosePass", (): void => {
     boom.position.y = 3;
     arm.add(base);
     base.add(boom);
-    const [figure]: ILandmarkFigure[] = placeLandmarks(frame(arm), supply(NECK, "arm"));
+    const [figure]: ILandmarkFigure[] = placeLandmarks(frame(arm), NECK.id, [supply(NECK, "arm")]);
     assert.equal(height(figure!, "poll"), 20);
   });
 
@@ -192,9 +199,10 @@ describe("createPosePass", (): void => {
       };
       const [horse]: ILandmarkFigure[] = placeLandmarks(
         frame(body("horse", { withers: 1, poll: 2 }), wall),
-        supply(set, "horse"),
+        set.id,
+        [supply(set, "horse")],
       );
-      return horse!.has("withers");
+      return horse!.points.has("withers");
     }
     assert.deepEqual([undefined, 1.5, 0.5].map(seen), [true, true, false]);
   });
@@ -221,17 +229,64 @@ describe("createPosePass", (): void => {
       }
     }
     assert.deepEqual(undrawn("neck-4"), { landmarkSet: NECK, undrawn: ["arm", "person"] });
-    assert.deepEqual(undrawn("coco18"), { undrawn: ["horse", "arm"] });
+    assert.deepEqual(undrawn("neck-9"), { undrawn: ["horse", "arm", "person"] });
     assert.deepEqual(undrawn("bone-segments"), {});
     assert.equal(horse.visible, true);
     assert.equal(hidden.visible, false);
+  });
+
+  test("names a crowd whose members the graphics card poses once, in every pose picture", (): void => {
+    const crowd: THREE.Group = new THREE.Group();
+    crowd.name = "population:march";
+    for (const batch of ["near", "far"]) {
+      const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial(),
+        1,
+      );
+      mesh.name = batch;
+      bindFormationClip(mesh, createFormationClipLiteral());
+      crowd.add(mesh);
+    }
+    const { scene }: ILandmarkFrame = frame(crowd);
+    const pass: IAutoMovieRenderPass = createPosePass();
+    for (const keypoints of ["bone-segments", "neck-9"])
+      assert.deepEqual(pass.report!(scene, { keypoints }), { undrawn: ["population:march"] });
+  });
+
+  test("draws the set that a rig states, where its links and sites stand in the motion", (): void => {
+    const at = (y: number) => ({ position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+    const boom: IRiggedObject = new THREE.Group();
+    boom.name = "boom";
+    const write: (frames: Float64Array) => void = bindRigPlaces(boom, {
+      rig: { landmarks: [NECK], sites: [{ id: "poll", on: { type: "link", id: "jib", frame: at(1) } }] },
+      links: [{ id: "withers", parent: -1 }, { id: "jib", parent: 0 }],
+      sites: [{ id: "poll", link: 1, loose: -1 }],
+    } as unknown as Parameters<typeof bindRigPlaces>[1]);
+    const shown: ILandmarkFrame = frame(boom);
+    function read(): readonly (number | undefined)[] {
+      const [figure]: ILandmarkFigure[] = placeLandmarks(shown, NECK.id, []);
+      return [height(figure!, "withers"), height(figure!, "poll")];
+    }
+    assert.deepEqual(read(), [undefined, undefined]);
+    // The jib stands at 2 m, turned by a half about z, so its site lies 1 m below it.
+    write(Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0));
+    assert.deepEqual(read(), [50, 40]);
+    const pass: IAutoMovieRenderPass = createPosePass();
+    assert.deepEqual(pass.report!(shown.scene, { keypoints: NECK.id }), { landmarkSet: NECK });
+    assert.deepEqual(pass.report!(shown.scene, { keypoints: "neck-9" }), { undrawn: ["boom"] });
+    // The bones of a machine without a skeleton are the links of its rig.
+    assert.deepEqual(
+      listBoneEnds(shown.scene).map((ends) => ends()?.map(({ y }): number => y)),
+      [[0, 2]],
+    );
   });
 
   test("refuses a set that cannot be drawn as it says", (): void => {
     function make(change: Partial<IAutoMovieLandmarkSet>): () => unknown {
       return (): unknown => createPosePass([supply({ ...NECK, ...change }, "horse")]);
     }
-    assert.throws(make({ id: "coco18" }), /Two landmark sets of the pose pass are named "coco18"/u);
+    assert.throws(make({ id: "bone-segments" }), /can be named "bone-segments"/u);
     assert.throws(make({ points: [...NECK.points, NECK.points[0]!] }), /has two points "withers"/u);
     assert.throws(
       make({ points: [{ id: "withers", source: [] }] }),

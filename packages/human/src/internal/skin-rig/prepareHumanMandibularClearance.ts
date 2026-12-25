@@ -1,19 +1,19 @@
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
-import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
-import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Bound soft motion relative to the rigid lower vestibule.
  * A direct face shape leaves the lower jaw at rest and omits the turn.
  *
- * At a rest distance g from the attached lining a relative displacement
- * shorter than g cannot reach it. Apply the lip compression law to that
- * length. The wall is the attached lining below the occlusal plane. It moves
- * rigidly at the lips, so the same distance serves every pose.
- * See IPC Toolkit 1.3.1, additive_ccd.cpp L65-93, initial advancement bound.
+ * At a rest distance g from the attached lining a relative displacement shorter than g
+ * cannot reach it. Apply the lip compression law to that length. The wall is the attached
+ * lining below the occlusal plane. It moves rigidly at the lips, so the same distance
+ * serves every pose. IPC Toolkit bounds the first advance of its collision detection so.
  *
  * @param mouth Rest anatomy in millimetres.
  * @param positions Skin positions in metres.
@@ -96,10 +96,9 @@ export function prepareHumanMandibularClearance(
   }
   if (faces.length === 0) return null;
 
-  const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    vertices,
-    faces,
-  );
+  const nearest: ReturnType<
+    typeof AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint
+  > = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(vertices, faces);
   const depthReady: Uint8Array = new Uint8Array(vertexCount);
   const gapCache: Float64Array = new Float64Array(vertexCount);
   const supportCache: Float64Array = new Float64Array(vertexCount);
@@ -139,8 +138,8 @@ export function prepareHumanMandibularClearance(
         pz > highZ + reach
       )
         return;
-      gap = surfaceQuery.queryWithin(px, y, pz, Infinity);
-      support = smoothstep5((line - y) / height);
+      gap = nearest([px, y, pz])!.distance;
+      support = AutoMovieGeometryUnitStepOperations.smootherstepClamped((line - y) / height);
       gapCache[v] = gap;
       supportCache[v] = support;
       depthReady[v] = 1;
@@ -153,7 +152,7 @@ export function prepareHumanMandibularClearance(
     if (gap >= reach) return;
     const relief: number =
       support *
-      smoothstep5(2 - gap / travel) *
+      AutoMovieGeometryUnitStepOperations.smootherstepClamped(2 - gap / travel) *
       (1 - gap / Math.hypot(gap, travel));
     soft[i]! -= relief * dx;
     soft[i + 1]! -= relief * dy;

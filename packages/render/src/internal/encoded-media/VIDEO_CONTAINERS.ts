@@ -21,5 +21,9 @@ export const VIDEO_CONTAINERS: Readonly<
     ticks: true,
   },
   mkv: { video: null, audio: null, ticks: false },
-  webm: { video: ["vp8", "vp9", "av1"], audio: ["opus", "vorbis"], ticks: false },
+  webm: {
+    video: ["vp8", "vp9", "av1"],
+    audio: ["opus", "vorbis"],
+    ticks: false,
+  },
 };

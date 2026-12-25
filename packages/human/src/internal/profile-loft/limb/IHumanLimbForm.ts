@@ -1,4 +1,6 @@
+import type { HumanBoneBreadth } from "./HumanBoneBreadth";
 import type { HumanLimbTape } from "./HumanLimbTape";
+import type { IHumanMark } from "./IHumanMark";
 
 /**
  * Anatomy that every person's trunk or limb shares: where its tapes are taken,
@@ -13,6 +15,9 @@ export interface IHumanLimbForm {
   /** Skin at the levels of the tapes, in the order of the limb. */
   readonly stations: readonly IHumanLimbForm.IStation[];
   readonly swellings: Readonly<Record<string, IHumanLimbForm.ISwelling>>;
+  /** Fat under the skin, from the first station it is stated at to the last one. Swellings with a tissue need it. */
+  readonly layer?: readonly IHumanLimbForm.ILayer[];
+  readonly breast?: IHumanLimbForm.IBreast;
   readonly reach: IHumanLimbForm.IReach;
 }
 
@@ -22,6 +27,8 @@ export namespace IHumanLimbForm {
     readonly place: number;
     /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. Towards a free end it is that of the skin before it closes. */
     readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
+    /** The person's own girth at the level. Where it is stated, it takes the place of the sum. */
+    readonly own?: "highHipCircumference";
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
     /** How far the skin between the axes stands out of the ellipse. */
@@ -29,16 +36,52 @@ export namespace IHumanLimbForm {
     /** From the bone to the middle of the skin. */
     readonly side: number;
     readonly front: number;
+    /**
+     * The person's own breadth and depth, where they are stated, set the section
+     * here. `ratio` and `square` then only start the search. Those of the chest are
+     * taken over the breasts. Those of the hip are taken round the trunk and both
+     * thighs, which `fitHumanHip` sizes together.
+     */
+    readonly section?: "waist" | "chest" | "forearm" | "hip";
+    /**
+     * From the bone back to the skin without its swellings. The sections of a sharp
+     * bend lie close together on its inner side, so what shapes the skin before the
+     * bone within a hand's breadth would be a step behind it. Without it the skin
+     * behind goes by the ratio and the front.
+     */
+    readonly behind?: number;
+  }
+
+  /** Share of the section's area that is fat, for each hundredth of the body that is. */
+  export interface ILayer {
+    readonly place: number;
+    readonly female: number;
+    readonly male: number;
+  }
+
+  /**
+   * The breasts of a woman. The points stand as far apart as the person's bust
+   * points, and the chest girth sets how far they stand out.
+   */
+  export interface IBreast {
+    readonly place: number;
+    /** Half of the base round the chest, in degrees. */
+    readonly half: number;
+    /** From the point down to the fold and up to the end of the base, in bones. */
+    readonly fold: number;
+    readonly upper: number;
   }
 
   /** A muscle, a bone or a hollow that the skin follows. */
   export interface ISwelling {
     readonly place: number;
     readonly direction: number;
-    /** Share of the mean radius of the skin at the place. A hollow is negative. */
+    /** What it is made of. Its height is then a positive share of the size that `raiseHumanMark` names. */
+    readonly tissue?: IHumanMark["tissue"];
+    /** The bone whose breadth sets the height of a bony mark. */
+    readonly bone?: HumanBoneBreadth;
+    /** Without a tissue a share of the mean radius of the skin at the place. A hollow is then negative. */
     readonly height: number;
-    /** Two girths, the larger one first. The height is then a share of the difference of their radii. */
-    readonly over?: readonly [HumanLimbTape, HumanLimbTape];
     /** Where the height has fallen to 1/e: towards the first joint and away from it in bones, and round the limb in degrees. */
     readonly above: number;
     readonly below: number;
@@ -55,7 +98,7 @@ export namespace IHumanLimbForm {
   export interface IReach {
     readonly from: number;
     readonly to: number;
-    /** The dive to the first end starts here. */
+    /** The dive to the first end starts here. Where the trunk's starts, the leg of the person says. */
     readonly root: number;
     /** The dive to the last end starts here. The hand and the foot go on without one. */
     readonly tip?: number;
@@ -63,9 +106,9 @@ export namespace IHumanLimbForm {
     readonly sides?: true;
     /** How deep an end dives. */
     readonly depth: number;
-    /** Two skins farther apart than this are two surfaces. */
-    readonly near: number;
-    /** Where a limb and the trunk are one skin. */
+    /** The limb has left the trunk here. The station next to it sizes the join. Without it the end of the band or the root does. */
+    readonly seat?: number;
+    /** Where the skin passes into its neighbour's. */
     readonly band?: IBand;
     /** Free ends, which close round instead of diving. */
     readonly round?: readonly IRound[];
@@ -86,16 +129,14 @@ export namespace IHumanLimbForm {
   }
 
   /**
-   * The limb takes the trunk's skin at the first place and has its own from the
-   * second one on. The second place comes before the first one where the limb ends
-   * in its trunk, as the leg does in the foot.
+   * The skin takes that of its neighbour at the first place and has its own from
+   * the second one on. The second place comes before the first one where the limb
+   * ends in its neighbour, as the leg does in the foot.
    */
   export interface IBand {
     readonly from: number;
     readonly to: number;
-    /** Bones past the band over which the trunk dives under the limb, in the direction of the band. Without it the trunk ends by its own dive. */
-    readonly past?: number;
-    /** Bones by which the trunk lasts longer at the side of the limb that faces it. */
-    readonly late?: number;
+    /** Two skins farther apart than this are two surfaces. A digit has no such limit, for it rises out of its base wherever that lies. */
+    readonly near?: number;
   }
 }

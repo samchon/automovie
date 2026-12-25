@@ -22,7 +22,10 @@ export function readInspectorTextureMean(
   const light: Float64Array | null =
     whole === 1
       ? null
-      : Float64Array.from({ length: 256 }, (_: unknown, byte: number): number => {
+      : Float64Array.from({ length: 256 }, (
+        _: unknown,
+        byte: number,
+      ): number => {
           const share: number = byte / whole;
           return new THREE.Color().setRGB(
             share,

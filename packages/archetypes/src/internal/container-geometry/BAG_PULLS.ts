@@ -7,18 +7,18 @@ import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMov
  *   https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article: the
  *   100 and 110 cm handle heights its pulling trials compare.
  */
-export const BAG_PULLS: Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeBag.Kind,
-      Readonly<
-        Record<AutoMovieArchetypeBag.Pull, AutoMovieArchetypeBag.Figures>
-      >
-    >
-  >
-> = {
+export const BAG_PULLS = {
   suitcase: {
     pull100: { pullHeight: 1 },
     pull110: { pullHeight: 1.1 },
   },
-};
+} satisfies Readonly<
+  Partial<
+    Record<
+      AutoMovieArchetypeBag.Kind,
+      Readonly<
+        Record<string, AutoMovieArchetypeBag.Figures>
+      >
+    >
+  >
+>;

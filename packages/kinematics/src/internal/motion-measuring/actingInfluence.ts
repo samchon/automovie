@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "./IMeasureContext";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
-import { statementInterval } from "./statementInterval";
 
 /**
  * The name of something that pushes one of some bodies from outside within an interval, or
@@ -14,13 +17,22 @@ import { statementInterval } from "./statementInterval";
  *
  * @param interval Seconds. Equal ends ask for one of them.
  */
-export function actingInfluence(context: IMeasureContext, bodies: Iterable<number>, { start, end }: IAutoMovieMotionInterval): string | null {
+export function actingInfluence(
+  context: IMeasureContext,
+  bodies: Iterable<number>,
+  { start, end }: IAutoMovieMotionInterval,
+): string | null {
   const group: ReadonlySet<number> = new Set(bodies);
   const acts = (one: IAutoMovieResolvedStatement): boolean => {
     if (one.statement.type !== "influence") return false;
-    const during: IAutoMovieMotionInterval | null = statementInterval(one, context.schedule.seconds, context.motion.interval.end);
+    const during: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      context.schedule,
+    );
     if (!during || during.start === during.end) return false;
-    const meets: boolean = start === end ? during.start <= start && during.end >= start : during.start < end && during.end > start;
+    const meets: boolean = start === end
+      ? during.start <= start && during.end >= start
+      : during.start < end && during.end > start;
     if (!meets) return false;
     return (
       one.bodies.some((body) => group.has(body)) ||
@@ -28,6 +40,8 @@ export function actingInfluence(context: IMeasureContext, bodies: Iterable<numbe
       one.frames.flatMap(frameParts).some((part) => part.type !== "derived" && group.has(part.body))
     );
   };
-  const found: IAutoMovieResolvedStatement | undefined = context.staging.statements.find(acts);
+  const found: IAutoMovieResolvedStatement | undefined = context.staging.statements.find(
+    acts,
+  );
   return found ? `force of ${nameStatement(found.address)}` : null;
 }

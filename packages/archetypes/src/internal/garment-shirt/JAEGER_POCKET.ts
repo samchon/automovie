@@ -1,11 +1,13 @@
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+
 /**
- * The chest pocket of a jacket. Both lengths are shares of the front's width at
- * the chest.
+ * The chest pocket of a jacket. Its place and its width are shares of the
+ * front's width at the chest. Its depth is an estimate.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/options.mjs`:
- *   the defaults of the chest pocket's options.
+ * @reference [FreeSewing](https://github.com/freesewing/freesewing): the defaults of the
+ *   options of the chest pocket of its jacket
  */
-export const JAEGER_POCKET = {
+export const JAEGER_POCKET: Shirt.IPocket = {
   /** The middle of the mouth, from the centre (`chestPocketPlacement`). */
   centre: 0.52,
 
@@ -14,4 +16,7 @@ export const JAEGER_POCKET = {
 
   /** Degrees the mouth rises toward the side (`chestPocketAngle`). */
   angle: 2.5,
-} as const;
+
+  /** Of the armhole's depth. */
+  depth: 0.5,
+};

@@ -1,11 +1,16 @@
-import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryViewLoftInputsOperations } from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometryViewLoftInputsOperations from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
 import { prepareReliefJet1Station } from "../../loft/engineLoftReliefCompose/prepareReliefJet1Station";
 import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
-
 import type { ILift } from "./ILift";
 import type { IPreparedSampler1 } from "./IPreparedSampler1";
 import type { IStation } from "./IStation";
@@ -13,9 +18,6 @@ import type { ISurfaceJet1 } from "./ISurfaceJet1";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
 import { fill } from "./fill";
 import { stationOf } from "./stationOf";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const loftWorldJet1 = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet1;

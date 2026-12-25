@@ -11,6 +11,8 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * reaches both children before the parent.
  * https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L942-L1027
  *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the bottom-up
+ * refit of a box hierarchy
  * @param triangles Receives each triangle's own lower and upper bounds in
  *   original mesh order when a query also compares primitives inside leaves.
  *   As in Bullet's btGImpactBvh::refit, each primitive contributes one box.

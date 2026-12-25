@@ -13,30 +13,20 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { humanParameterError } from "../parameter-resolution/humanParameterError";
+import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
+import type { IHumanRigPlacement } from "./IHumanRigPlacement";
+import { completeHumanMeasures } from "./completeHumanMeasures";
 import { humanBoneObservations } from "./humanBoneObservations";
 import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
+import { placeHumanRig } from "./placeHumanRig";
 import { predictHumanMeasures } from "./predictHumanMeasures";
-import { projectHumanParameterRigInput } from "./projectHumanParameterRigInput";
 import { settleHumanMeasures } from "./settleHumanMeasures";
 import { withHumanWarnings } from "./withHumanWarnings";
-
-type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
-type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
-
-interface IBody {
-  readonly anatomy: IAutoMovieHumanBodyAnatomy;
-  readonly prior: IAutoMovieHumanSurveyPrior | undefined;
-}
-
-interface IQueries {
-  stations(context: IAutoMovieCompilerQueryContext, member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>, posture: "T" | "bind"): ReturnType<typeof humanBoneObservations>;
-  admit(context: IAutoMovieCompilerQueryContext, member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>): IResult<IParameters>;
-  generate(context: IAutoMovieCompilerQueryContext, parameters: IParameters): ReturnType<typeof humanParameterRig>;
-}
 
 export function installHumanParameters(
   registry: IAutoMovieCompilerRegistry,
@@ -46,76 +36,75 @@ export function installHumanParameters(
 ): IQueries {
   const stations = registry.register<
     { rows: readonly IAutoMovieHumanInput.IBone[]; posture: "T" | "bind" },
-    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieModelReader.Finding, "content"
+    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieModelReader.Finding
   >({
-    name: "human.boneObservations", keying: "content",
-    execute: (_context, key) => humanBoneObservations(key.input.rows, key.input.posture),
+    name: "human.boneObservations",
+    execute: (_context, key) =>
+      humanBoneObservations(key.input.rows, key.input.posture),
+  });
+  const place = registry.register<
+    placeHumanRig.IInput, IHumanRigPlacement, IAutoMovieModelReader.Finding
+  >({
+    name: "human.rigPlacement",
+    execute: (_context, key) => placeHumanRig(key.input),
   });
   const generate = registry.register<
-    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
-    IAutoMovieModelReader.Finding, "content"
+    IHumanRigPlacement, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
+    IAutoMovieModelReader.Finding
   >({
-    name: "human.parameterRig", keying: "content",
+    name: "human.parameterRig",
     execute: (_context, key) => humanParameterRig(key.input),
-  });
-  registry.register<
-    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["skeleton"],
-    IAutoMovieModelReader.Finding, "content"
-  >({
-    name: "human.parameterRigSkeleton", keying: "content",
-    execute: (context, key) => {
-      const rig = generate(context, key);
-      return rig.success ? { success: true, value: rig.value.skeleton } : rig;
-    },
-  });
-  registry.register<
-    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["observations"],
-    IAutoMovieModelReader.Finding, "content"
-  >({
-    name: "human.parameterRigObservations", keying: "content",
-    execute: (context, key) => {
-      const rig = generate(context, key);
-      return rig.success ? { success: true, value: rig.value.observations } : rig;
-    },
   });
   return {
     stations(context, member, posture) {
       const bones = member.child("bones");
       const rows = bones?.child(posture)?.value;
-      if (bones && (posture === "T" || rows !== undefined) && !Array.isArray(rows))
+      if (
+        bones && (posture === "T" || rows !== undefined) && !Array.isArray(rows)
+      )
         return { success: false, value: null, errors: [humanFinding("human.skeleton", "range",
           ["bones", posture], "an array of directed stations", "Missing or malformed posture.")] };
       const observed = member.field("observations")?.value;
-      if (!rows) return { success: true, value: observed?.filter((item) => item.posture === posture) ?? [] };
+      if (!rows)
+        return { success: true, value: observed?.filter((item) => item.posture === posture) ?? [] };
       if (observed?.some((item) => item.posture === posture))
         return { success: false, value: null, errors: [humanFinding("human.skeleton", "duplicate",
           ["bones", posture], "one registration per posture", "Both absolute and relative landmarks were supplied.")] };
-      return stations(context, { type: "content", input: { posture, rows } });
+      return stations(context, { input: { posture, rows } });
     },
     generate(context, parameters) {
-      // Omit unread ear surface details and unused head arc/depth fields from
-      // the parameter-rig key so unrelated edits never invalidate calibration.
-      return generate(context, {
-        type: "content",
-        input: projectHumanParameterRigInput(parameters),
+      // The calibration is found again by all that it reads, so it runs anew for
+      // exactly the measures that move a joint or a section.
+      const placed: ReturnType<typeof placeHumanRig> = place(context, {
+        input: parameters,
       });
+      return placed.success
+        ? generate(context, { input: placed.value }) : placed;
     },
     admit(context, member) {
       const parameters = member.child("parameters");
-      if (!parameters?.child("body") || !parameters.child("head"))
+      if (!parameters?.child("body"))
         return { success: false, value: null, errors: [humanFinding("human.skinPreparation", "unsupported",
-          ["parameters"], "body and head parameters", "This product needs surface measurements.")] };
-      const extremities = parameters.child("extremities")?.value;
-      const anatomy = body(context, { type: "content", input: {
+          ["parameters"], "body parameters", "This product needs surface measurements.")] };
+      const anatomy = body(context, { input: {
         anatomy: parameters.child("body")!.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
-      const stated: IParameters = {
-        body: { anatomy: humanSkinMeasurements(anatomy.value) },
-        head: parameters.child("head")!.value as IParameters["head"],
-        ...(extremities ? { extremities: extremities as NonNullable<IParameters["extremities"]> } : {}),
+      // The age, the posture and the ranges of the joints stay as they were stated.
+      const known: IParameters["body"] = {
+        ...parameters.child("body")!.value,
+        anatomy: humanSkinMeasurements(withoutEstimatedLimbs(anatomy.value, parameters.child("extremities")?.value)),
       };
+      const stated: IParameters = {
+        body: known,
+        ...completeHumanMeasures({
+          body: known, head: parameters.child("head")?.value, extremities: parameters.child("extremities")?.value,
+        }),
+      };
+      const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
+        humanParameterError("measurement", "$.body.anatomy.sex", "female or male",
+          "The person's sex is not stated. Every absent measure is that of a woman.")];
       // A measure that cannot be read is mended here. A contradiction among
       // readable measures is settled by the smallest change instead.
       const read = admitHumanParameters(stated);
@@ -130,9 +119,54 @@ export function installHumanParameters(
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
       return withHumanWarnings(anatomy.warnings, humanResult("human.skinPreparation", {
         success: true, value: admitted.value.parameters,
-        warnings: [...unread, ...findings, ...(admitted.success ? [] : admitted.errors)]
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(admitted.value.parameters), ...(admitted.success ? [] : admitted.errors)]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       }));
     },
   };
+}
+type IParameters = IAutoMovieHumanParameters;
+
+/** The body without the survey's guess of an arm or a leg that was measured on a side. */
+function withoutEstimatedLimbs(
+  anatomy: IAutoMovieModelProducts.IAnthropometry,
+  extremities: IAutoMovieHumanInput.IParameters["extremities"],
+): IAutoMovieModelProducts.IAnthropometry {
+  const { arms, legs } = extremities ?? {};
+  const measured = {
+    upperArmLength: arms?.left?.upperArmLength ?? arms?.right?.upperArmLength,
+    forearmLength: arms?.left?.forearmLength ?? arms?.right?.forearmLength,
+    inseam: legs?.left?.inseam ?? legs?.right?.inseam,
+    midpatellaHeight: legs?.left?.midpatellaHeight ?? legs?.right?.midpatellaHeight,
+  };
+  const reason: string = "The arms or the legs state it.";
+  return {
+    ...anatomy,
+    ...Object.fromEntries((Object.keys(measured) as (keyof typeof measured)[])
+      .filter((name) => anatomy[name].type === "estimated" && measured[name] !== undefined)
+      .map((name) => [name, { type: "missing", reason }])),
+  };
+}
+
+type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
+
+interface IBody {
+  readonly anatomy: IAutoMovieHumanBodyAnatomy;
+  readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+}
+
+interface IQueries {
+  stations(
+    context: IAutoMovieCompilerQueryContext,
+    member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
+    posture: "T" | "bind",
+  ): ReturnType<typeof humanBoneObservations>;
+  admit(
+    context: IAutoMovieCompilerQueryContext,
+    member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
+  ): IResult<IParameters>;
+  generate(
+    context: IAutoMovieCompilerQueryContext,
+    parameters: IParameters,
+  ): ReturnType<typeof humanParameterRig>;
 }

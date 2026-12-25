@@ -1,4 +1,4 @@
-import type { IAutoMovieFilmColorLayer, IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type { IAutoMovieFilmColorLayer } from "@automovie/interface";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
@@ -11,8 +11,8 @@ import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
  * beside them, since nothing places it. Returns null outside a transition.
  */
 export function composeDrawLayers(
-  layers: readonly IAutoMoviePlaybackLayer[] | null,
-  shown: IAutoMoviePlaybackLayer | null,
+  layers: readonly AutoMovieRenderDraw.ILayer[] | null,
+  shown: AutoMovieRenderDraw.ILayer | null,
   backdrop?: IAutoMovieFilmColorLayer,
 ): AutoMovieRenderDraw.ILayerComposition | null {
   if (layers === null) return null;
@@ -26,11 +26,17 @@ export function composeDrawLayers(
       layer,
       slot: layer.live ? 1 : held === 0 ? 0 : held + 1,
       weight: layer.weight,
+      ...(layer.window && { window: layer.window }),
     };
     if (!layer.live) ++held;
     visible.push(drawing);
     if (layer === shown) shownDrawing = drawing;
     else beforeShown.push(drawing);
   }
-  return { layers: visible, beforeShown, shown: shownDrawing, ...(backdrop && { backdrop }) };
+  return {
+    layers: visible,
+    beforeShown,
+    shown: shownDrawing,
+    ...(backdrop && { backdrop }),
+  };
 }

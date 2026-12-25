@@ -4,8 +4,8 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
  * Write the 4-component exact expansion of `a * d - c * b` into `out[0..3]`
  * and return `out[3]`.
  *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `compile.js:69-72`.
+ * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
+ * operation, `compile.js:69-72` at 4b3c7422fd (Unlicense / Public Domain)
  */
 export function shewchukCrossProduct(
   a: number,

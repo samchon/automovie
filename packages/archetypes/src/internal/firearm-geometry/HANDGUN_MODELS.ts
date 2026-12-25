@@ -32,7 +32,7 @@ import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieAr
  *   https://rmg.co.uk/collections/objects/rmgc-object-2440: overall 180 x 500 x
  *   40 mm, and the 12 in barrel its description gives.
  */
-export const HANDGUN_MODELS: typeof AutoMovieArchetypeHandgun.MODELS = {
+export const HANDGUN_MODELS = {
   fullSize: {
     g17: {
       length: 0.202,
@@ -88,4 +88,11 @@ export const HANDGUN_MODELS: typeof AutoMovieArchetypeHandgun.MODELS = {
       barrel: 12 * AutoMovieArchetypeUnits.INCH,
     },
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeHandgun.Frame,
+    Readonly<
+      Record<string, Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>>>
+    >
+  >
+>;

@@ -1,11 +1,11 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IAutoMovieGeometryRealization } from "../../geometry/construction/IAutoMovieGeometryRealization";
-import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
-import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
+import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 
 /**
  * Resolve every owner once against the committed body. Retain only the raw
@@ -19,7 +19,7 @@ export function prepareConstructionVertexReader(
   surfaces: readonly IAutoMovieSolidSurface[],
   registered: readonly IAutoMovieSolidMesh.IOwner[],
   sources: IConstructionVertexTrace["sources"],
-):NonNullable<IConstructionVertexTrace["read"]> {
+): NonNullable<IConstructionVertexTrace["read"]> {
   const generation: symbol = Symbol();
   const faces: Map<string, number | null> = new Map();
   for (const [ordinal, face] of body.faces.entries())

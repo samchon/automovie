@@ -8,8 +8,9 @@ import type {
 import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 
-/** Constructs the springboard archetype from its recipe. */
+/** The springboard a gymnast takes off from at the vault. */
 export namespace AutoMovieArchetypeSpringboard {
   /**
    * A vault's springboard: a board the gymnast lands on with both feet out of
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeSpringboard {
    *
    * The run goes along `+Z`; the board lies centred on the origin along `Z`. Its
    * deck rises in an arch from the run-up edge to its crest and runs on level,
-   * over a base with rows of springs between them. `surface` is the level top
+   * over a base with rows of springs between them. `top` is the level top
    * about the crest, `+Y` up, where the feet land. `press` turns the deck down
    * about its run-up edge, as a landing does.
    *
@@ -36,10 +37,10 @@ export namespace AutoMovieArchetypeSpringboard {
   }
 
   /**
-   * The affordance ids: `surface`, the level top about the crest; `press`, the
+   * The affordance ids: `top`, the level top about the crest; `press`, the
    * hinge at the run-up edge, positive as the deck goes down, degrees.
    */
-  export type Affordance = "surface" | "press";
+  export type Affordance = "top" | "press";
 
   /**
    * The free dimensions, metres unless stated:
@@ -64,9 +65,22 @@ export namespace AutoMovieArchetypeSpringboard {
     Record<Dimension, AutoMovieModelUnit>
   > = SPRINGBOARD_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `board`, `base`, `springs`: each its own.
+   */
+  export type Colored = "springs" | "board" | "base";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.springboard;
+
   /** The parameters: the mass, and any figure in place of the norm's. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     mass: number;
 
     /**
@@ -79,11 +93,11 @@ export namespace AutoMovieArchetypeSpringboard {
 
     /**
      * Where each row of springs stands, as a share of the way from the run-up edge
-     * to the crest; two authored rows when absent.
+     * to the crest; two estimated rows when absent.
      */
     rows?: readonly number[];
 
-    /** How far the deck turns down on its springs, degrees; authored when absent. */
+    /** How far the deck turns down on its springs, degrees; estimated when absent. */
     press?: number;
 
     /** The model's id, unique in a scene; `springboard` when absent. */

@@ -29,7 +29,11 @@ export interface IHumanBrowCards {
    * @param turn Rotation of the head from rest, when `positions` include it.
    * @returns The filled buffers.
    */
-  sample(positions: ArrayLike<number>, out?: IHumanBrowDraw, turn?: IAutoMovieQuaternion): IHumanBrowDraw;
+  sample(
+    positions: ArrayLike<number>,
+    out?: IHumanBrowDraw,
+    turn?: IAutoMovieQuaternion,
+  ): IHumanBrowDraw;
 
   /**
    * Draw the hairs of every card.

@@ -3,8 +3,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { projectAxisDirection } from "../../internal/axis-direction/projectAxisDirection";
 import { reflectAxisDirection } from "../../internal/axis-direction/reflectAxisDirection";
 import { unitAxisDirection } from "../../internal/axis-direction/unitAxisDirection";
-import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieAxisDirection } from "../curve/IAutoMovieAxisDirection";
+import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 
 /**
  * Scale-safe direction arithmetic for the existing construction axes.
@@ -47,7 +47,10 @@ export namespace AutoMovieGeometryAxisDirection {
   export function reflect(
     vector: AutoMovieVector3Tuple,
     direction: AutoMovieVector3Tuple,
-    squaredNorm: number = AutoMovieGeometrySolidVector.dot(direction, direction),
+    squaredNorm: number = AutoMovieGeometrySolidVector.dot(
+      direction,
+      direction,
+    ),
   ): AutoMovieVector3Tuple {
     return reflectAxisDirection(vector, direction, squaredNorm);
   }

@@ -7,6 +7,7 @@ import { touching } from "../contact-surfaces/touching";
 import { declareWatchCrown } from "../watch-style/declareWatchCrown";
 import { declareWatchHands } from "../watch-style/declareWatchHands";
 import { declareWatchStrap } from "../watch-style/declareWatchStrap";
+import { WATCH_COLORS } from "./WATCH_COLORS";
 import { drawWearable } from "./drawWearable";
 
 /**
@@ -14,23 +15,24 @@ import { drawWearable } from "./drawWearable";
  * hands on the dial when a minute hand's length is stated.
  */
 export function createWatchArchetype(
-  { sheet, ...params }: AutoMovieArchetypeWatch.IParams,
+  { sheet, colors: chosen, ...params }: AutoMovieArchetypeWatch.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWatch.Affordance,
   AutoMovieArchetypeWatch.Dimension
 > {
+  const colors = { ...WATCH_COLORS, ...chosen };
   const width = quantity("width");
   const caseLength = quantity("caseLength");
-  const strap = declareWatchStrap(params.wristDiameter !== undefined, sheet);
+  const strap = declareWatchStrap(params.wristDiameter !== undefined, sheet, colors);
   const crown =
     params.crownDiameter === undefined
       ? null
-      : declareWatchCrown(params.crownSide === "left");
+      : declareWatchCrown(params.crownSide === "left", colors.crown);
   const hands =
     params.minuteLength === undefined
-      ? { parts: [], connections: [], joints: [] }
-      : declareWatchHands();
+      ? { parts: [], connections: [], joints: [], couplings: [] }
+      : declareWatchHands(colors.hands);
   const joints = [...(crown === null ? [] : [crown.joint]), ...hands.joints];
   return {
     type: "model",
@@ -48,37 +50,31 @@ export function createWatchArchetype(
           height: quantity("height"),
           depth: caseLength,
         },
-        color: "#b9bcc0",
+        color: colors.case,
       },
       ...(crown === null ? [] : [crown.part]),
       ...hands.parts,
     ],
     connections: [...strap.connections, ...hands.connections],
-    ...(joints.length === 0 ? {} : { joints }),
+    ...(joints.length === 0 ? {} : { joints, rig: { couplings: hands.couplings } }),
     sites: touching([
       {
-        id: "hold",
-        kind: "handle",
+        id: "grip",
         symmetry: "none",
         at: {
           part: "case",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: width,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: "case", align: { y: "max" } },
         width,
         depth: caseLength,
       },
       {
         id: "bezel",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "case",
           align: { y: "max", z: "min" },
@@ -89,7 +85,6 @@ export function createWatchArchetype(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           ...strap.wear,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

@@ -1,17 +1,18 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
+import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
+import { DOUBLE_SCULL_COLORS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_COLORS";
 import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
-import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
 
-/** Constructs the double scull archetype from its recipe. */
+/** Declares a racing shell for two rowers with two sculls each. */
 export namespace AutoMovieArchetypeDoubleScull {
   /**
    * Build a two-station racing shell with four articulated sculls.
@@ -24,8 +25,8 @@ export namespace AutoMovieArchetypeDoubleScull {
    * crosses over the right one.
    *
    * The hull's length and beam and a scull's length and weight are one read
-   * shell's and scull's until stated. Every other size is authored and may be
-   * stated too. A blade is a flat plate, and each rigger is two stays.
+   * shell's and scull's until stated. Every other size is an estimate and may
+   * be stated too. A blade is a flat plate, and each rigger is two stays.
    *
    * @param params Source location, optional scene ID and any size in metres,
    *   kilograms or degrees.
@@ -143,19 +144,22 @@ export namespace AutoMovieArchetypeDoubleScull {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `doubleScull`. */
     id?: string;
   }
 
-  /** The authored size of each part that neither read sheet publishes. */
+  /** The estimated size of each part that neither read sheet publishes. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     DOUBLE_SCULL_REFERENCE;
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DOUBLE_SCULL_UNITS;
   /** The read shell's length and beam and the read scull's length and mass. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     DOUBLE_SCULL_BANDS;
 
   /** How a double scull is made. A share is of the size that its text names. */
@@ -184,8 +188,6 @@ export namespace AutoMovieArchetypeDoubleScull {
     /** The two stays that carry a lock. */
     rigger: IRigger;
 
-    /** The colours. */
-    paint: IPaint;
   }
 
   /** A section between the cockpit and an end. */
@@ -258,23 +260,30 @@ export namespace AutoMovieArchetypeDoubleScull {
 
     /** Diameter of a stay, metres. */
     thick: number;
+
+    /** Diameter of the lock's horns, metres. */
+    lock: number;
+
+    /** Diameter of the lock's shank, metres. */
+    shank: number;
   }
 
-  /** The colours. */
-  export interface IPaint {
-    /** Of the shell. */
-    hull: string;
+  /**
+   * What has a color of its own:
+   *
+   * - `hull`: the shell.
+   * - `deck`: the decks and the blades.
+   * - `carbon`: the sculls, the riggers, the seats, the footplates and the fin.
+   * - `board`: the boards under the seats.
+   */
+  export type Colored = keyof typeof DOUBLE_SCULL_COLORS;
 
-    /** Of the decks and the blades. */
-    deck: string;
+  /** The authored colors of a double scull whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = DOUBLE_SCULL_COLORS;
 
-    /** Of the sculls, the riggers, the seats, the footplates and the fin. */
-    carbon: string;
-
-    /** Of the boards under the seats. */
-    board: string;
-  }
-
-  /** The making of a double scull whose author states none. All of it is authored: none was measured. */
+  /**
+   * The making of a double scull whose author states none. The sizes are
+   * estimates that an author can state over.
+   */
   export const BUILD: Readonly<IBuild> = DOUBLE_SCULL_BUILD;
 }

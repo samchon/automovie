@@ -13,42 +13,31 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SHIELD_COLORS } from "./SHIELD_COLORS";
 
 type Affordance = AutoMovieArchetypeShield.Affordance;
 type Dimension = AutoMovieArchetypeShield.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
-const { foamRubber, leather, pine, steel, ash } = MATERIAL_DENSITIES;
-const LEATHER = "#645579";
-
-/** What each board is of. */
-const BOARDS = {
-  buckler: { color: "#8a8d91", density: steel },
-  round: { color: "#a9825a", density: pine },
-  strapped: { color: "#a9825a", density: foamRubber },
-} as const;
-
-const NAMES = {
-  buckler: "buckler",
-  round: "round shield",
-  strapped: "strapped stage shield",
-} as const;
+const { foamRubber, leather, steel, ash } = MATERIAL_DENSITIES;
 
 /**
- * A round board facing `+Z` under a hollow boss. A buckler and a round shield
- * have a hole behind the boss and a grip bar across it; a strapped one is
- * whole, with a grip on two posts to one side and a loop for the forearm to the
- * other.
+ * A round board facing `+Z` under a hollow boss. One held at its centre has a hole
+ * behind the boss and a grip bar across it; a strapped one is whole, with a grip
+ * on two posts to one side and a loop for the forearm to the other. The boss and
+ * the binding of a foam shield are foam too.
  */
 export function declareShield(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeShield.IParams,
-  edge: AutoMovieArchetypeShield.Edge,
+  form: AutoMovieArchetypeShield.IForm,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind } = params;
-  const strapped: boolean = kind === "strapped";
-  const bound: boolean = edge === "bound";
+  const { density } = form;
+  const colors = { board: form.color, ...SHIELD_COLORS, ...params.colors };
+  const strapped: boolean = form.hold === "strapped";
+  const bound: boolean = form.edge === "bound";
+  const padded: boolean = form.material === "foam";
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("boardThickness");
   const binding = quantity<Dimension>("binding");
@@ -83,19 +72,18 @@ export function declareShield(
   } as const;
   const behind = { x: 0, y: 0, z: -1 } as const;
   const facing = { out: { x: 0, y: 0, z: 1 } } as const;
-  const { color, density } = BOARDS[kind];
 
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "board",
-      color,
+      color: colors.board,
       density,
       shape: ring(scaled(0.5, thickness), outer, strapped ? undefined : hole),
     },
     {
       id: "boss",
-      color: "#6c7076",
-      density: strapped ? foamRubber : steel,
+      color: colors.boss,
+      density: padded ? foamRubber : steel,
       shape: {
         type: "dome",
         radii: {
@@ -109,7 +97,7 @@ export function declareShield(
     },
     {
       id: "grip",
-      color: "#4a3324",
+      color: colors.grip,
       density: ash,
       shape: { type: "cylinder", radius: bar, height: gripLength },
     },
@@ -135,8 +123,8 @@ export function declareShield(
     // The binding stands proud of both faces by its own thickness.
     parts.push({
       id: "binding",
-      color: "#5b4230",
-      density: strapped ? foamRubber : leather,
+      color: colors.binding,
+      density: padded ? foamRubber : leather,
       shape: ring(sum(scaled(0.5, thickness), binding), radius, outer),
     });
     connections.push({
@@ -151,7 +139,7 @@ export function declareShield(
     ] as const) {
       parts.push({
         id,
-        color: "#4a3324",
+        color: colors.grip,
         density: ash,
         shape: {
           type: "box",
@@ -179,7 +167,7 @@ export function declareShield(
     ] as const) {
       parts.push({
         id,
-        color: LEATHER,
+        color: colors.straps,
         density: leather,
         shape: {
           type: "box",
@@ -205,7 +193,7 @@ export function declareShield(
     }
     parts.push({
       id: "forearm-strap",
-      color: LEATHER,
+      color: colors.straps,
       density: leather,
       shape: {
         type: "box",
@@ -228,36 +216,28 @@ export function declareShield(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "grip",
         axes: "model",
         facing: { out: behind, along },
       },
-      grip: "power",
       aperture: gripDiameter,
       // A fist through the board has the hole's width and no more.
       length: strapped ? gripLength : scaled(2, hole),
     },
     {
       id: "face",
-      kind: "surface",
-      direction: "normal",
       at: { ...front, axes: "model", facing },
       width: diameter,
       depth: diameter,
     },
     {
       id: "boss",
-      kind: "surface",
-      direction: "normal",
       at: { part: "boss", align: { y: "max" }, axes: "model", facing },
     },
     {
-      id: "rim",
-      kind: "ledge",
-      direction: "normal",
+      id: "edge",
       at: {
         part: rim,
         axes: "model",
@@ -268,7 +248,6 @@ export function declareShield(
     {
       // Behind its rearmost part, where it clears the wearer's back.
       id: "slung",
-      kind: "socket",
       at: { part: null, align: { z: "min" }, facing: { out: behind } },
     },
   ];
@@ -276,7 +255,6 @@ export function declareShield(
     sites.push(
       {
         id: "forearm",
-        kind: "socket",
         at: {
           part: "forearm-strap",
           align: { z: "max" },
@@ -292,7 +270,6 @@ export function declareShield(
       ).map(
         ({ id, across }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "ledge",
           at: {
             part: rim,
             axes: "model",
@@ -308,8 +285,8 @@ export function declareShield(
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: NAMES[kind],
+    id: params.id ?? params.kind,
+    name: form.name,
     draw,
     parts,
     connections,
@@ -326,8 +303,8 @@ export function declareShield(
     ],
     physics: {
       mass: quantity<Dimension>("mass"),
-      material: strapped ? "foam" : "composite",
-      acoustic: strapped ? "soft" : kind === "buckler" ? "metal" : "wood",
+      material: form.material,
+      acoustic: form.acoustic,
     },
   };
 }

@@ -1,18 +1,16 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
 import { RACK_BANDS } from "./RACK_BANDS";
 import { RACK_REFERENCE } from "./RACK_REFERENCE";
-import { RACK_RESTS } from "./RACK_RESTS";
 import { RACK_UNITS } from "./RACK_UNITS";
 import { declareRack } from "./declareRack";
-
-type Dimension = AutoMovieArchetypeRack.Dimension;
 
 /** Declare a squat rack. */
 export function createRack(
@@ -20,35 +18,31 @@ export function createRack(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRack.Affordance, Dimension> {
   const {
-    height, width, mass, post, hook, lip, barDiameter, pin, pitch, hole, safety,
-    lowest = RACK_RESTS.lowest,
-    front = RACK_REFERENCE.front,
-    rear = RACK_REFERENCE.rear,
+    height, width, mass, post, hook, lip, barDiameter, pin, pitch, hole, safety, lowest, front, rear,
   } = params;
-  const band = RACK_BANDS.squat.pin!;
+  const band = RACK_BANDS.pin;
   const pins = params.pins ?? band.maximum + 1;
-  const published = statedOrPublished<Dimension>({ pitch: RACK_BANDS.squat.pitch }, RACK_UNITS, { pitch });
   const step = quantity<Dimension>("pitch");
   // The rows below order the author's own heights and the holes of one upright. They
   // hold for every pin, while the built rack shows only the chosen one.
-  return declareRack({
+  return declareRack(withReference<Dimension>({
     family: "rack", units: RACK_UNITS, seed,
     fixed: {
       height, width, mass, post, hook, lip, barDiameter, pin, pitch, lowest, front, rear, hole,
       safetyHeight: safety?.height, safetyReach: safety?.reach, safetyThickness: safety?.thickness,
     },
-    bands: { ...published.bands, pin: { ...band, maximum: pins - 1 } },
+    bands: { pin: { ...band, maximum: pins - 1 } },
     limits: {
-      ...published.limits,
       ...authoredLimits<Dimension>(RACK_UNITS, {
-        post: "Measured rack and bar dimensions.",
-        lip: "Measured rack and bar dimensions.",
-        barDiameter: "Measured rack and bar dimensions.",
-        mass: "Weighed rack.",
+        post: "An upright has a thickness.",
+        lip: "A hook has a thickness.",
+        barDiameter: "The bar on the hooks is round.",
+        mass: "The rack has a weight.",
+        pitch: "The holes stand one over the other.",
         lowest: "The lowest hole holds a bar over the floor.",
         front: "A foot runs ahead of each upright.",
         rear: "A foot runs behind each upright.",
-        ...(hole === undefined ? {} : { hole: "A hook hangs from a hole." }),
+        hole: "A hook hangs from a hole.",
         ...(safety === undefined
           ? {}
           : {
@@ -58,13 +52,13 @@ export function createRack(
             }),
       }),
       height: { ...authoredLimit<Dimension>("m", "The posts carry the highest pin."), minimum: "highest", open: undefined },
-      width: { ...authoredLimit<Dimension>("m", "Measured rack and bar dimensions."), minimum: "post" },
-      hook: { ...authoredLimit<Dimension>("m", "Measured rack and bar dimensions."), minimum: "barDiameter", open: undefined },
+      width: { ...authoredLimit<Dimension>("m", "The two uprights stand apart."), minimum: "post" },
+      hook: { ...authoredLimit<Dimension>("m", "The bar lies on the hook."), minimum: "barDiameter", open: undefined },
     },
     laws: {
       rest: sum(quantity<Dimension>("lowest"), { operator: "*", left: step, right: quantity<Dimension>("pin") }),
       highest: sum(quantity<Dimension>("lowest"), scaled(pins - 1, step)),
-      ...(hole === undefined ? { hole: scaled(RACK_REFERENCE.hole, step) } : {}),
+      hole: scaled(HOLE_SHARE, step),
     },
     constraints: [
       { terms: { lip: 1, barDiameter: 0.5, lowest: -1 }, maximum: 0, reason: "The hook must clear the floor even on the lowest pin." },
@@ -77,5 +71,10 @@ export function createRack(
             reason: "The safety arms stand below the hooks.",
           }]),
     ],
-  }, params, pins);
+  }, RACK_REFERENCE), params, pins);
 }
+
+type Dimension = AutoMovieArchetypeRack.Dimension;
+
+/** Estimated diameter of a hole whose author states none, in distances between two holes. */
+const HOLE_SHARE: number = 0.6;

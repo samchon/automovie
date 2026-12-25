@@ -1,7 +1,6 @@
 import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
 
-
 /** Copy the frame rows so later callback getters cannot change them. */
 export function readOriginalViewJetFrameRows(
   jet: IAutoMovieViewAxisJet.IJet,

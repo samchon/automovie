@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /** A frame that an addition moves, with the way and the turn that it adds. */
 export interface IAddedFrame {

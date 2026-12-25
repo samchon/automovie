@@ -1,0 +1,15 @@
+/** Radians beyond which an opening is read across the closed state, 270 degrees. A guess: closed is then nearer than a right angle. */
+const ACROSS: number = 1.5 * Math.PI;
+
+/**
+ * Read by how much a fold is opened against its angle at rest, radians.
+ *
+ * Two faces that lie on each other are folded by half a turn to either side, and rounding tells
+ * which. So a fold that is almost closed to the other side counts as one pressed a little too far.
+ * Any other one goes back through flat, since cloth does not pass through itself.
+ */
+export function readFoldOpening(angle: number, rest: number): number {
+  const opening: number = angle - rest;
+  if (Math.abs(opening) <= ACROSS) return opening;
+  return opening - Math.sign(opening) * 2 * Math.PI;
+}

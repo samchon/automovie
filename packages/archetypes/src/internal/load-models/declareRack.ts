@@ -12,10 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Affordance = AutoMovieArchetypeRack.Affordance;
-type Dimension = AutoMovieArchetypeRack.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
  * Two bored uprights on feet, tied behind, each with a hook toward the lifter at
@@ -26,6 +23,7 @@ export function declareRack(
   params: AutoMovieArchetypeRack.IParams,
   pins: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...LOAD_COLORS.rack, ...params.colors };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const rest = quantity<Dimension>("rest");
@@ -36,23 +34,33 @@ export function declareRack(
   const bore = scaled(0.5, quantity<Dimension>("hole"));
   const safetyHeight = quantity<Dimension>("safetyHeight");
   const safetyReach = quantity<Dimension>("safetyReach");
-  const frame = "#5a5f66";
-  const metal = "#b8bcc2";
-  const sides = [{ name: "left", side: 0.5 }, { name: "right", side: -0.5 }] as const;
-  const feet = [{ end: "front", side: -0.5 }, { end: "rear", side: 0.5 }] as const;
+  const sides = [
+    { name: "left", side: 0.5 },
+    { name: "right", side: -0.5 },
+  ] as const;
+  const feet = [
+    { end: "front", side: -0.5 },
+    { end: "rear", side: 0.5 },
+  ] as const;
   const half = scaled(0.5, post);
   /** A hook hangs from the hole behind the middle of its plate. */
-  const holes = Array.from({ length: pins }, (_, pin) => [{
-    center: {
-      x: 0,
-      y: difference(
-        sum(quantity<Dimension>("lowest"), scaled(pin, quantity<Dimension>("pitch"))),
-        sum(bar, scaled(0.5, lip)),
-      ),
+  const holes = Array.from({ length: pins }, (_, pin) => [
+    {
+      center: {
+        x: 0,
+        y: difference(
+          sum(
+            quantity<Dimension>("lowest"),
+            scaled(pin, quantity<Dimension>("pitch")),
+          ),
+          sum(bar, scaled(0.5, lip)),
+        ),
+      },
+      radii: { x: bore, y: bore },
+      from: 0,
+      to: 360,
     },
-    radii: { x: bore, y: bore },
-    from: 0, to: 360,
-  }]);
+  ]);
 
   return {
     type: "model", location: params.location, id: params.id ?? "rack",
@@ -62,7 +70,7 @@ export function declareRack(
       ...sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
         {
           id: `upright-${name}`,
-          color: frame,
+          color: colors.frame,
           shape: {
             type: "extrusion",
             outer: [
@@ -77,19 +85,19 @@ export function declareRack(
         },
         {
           id: `hook-${name}`,
-          color: metal,
+          color: colors.metal,
           shape: { type: "box", width: post, height: lip, depth: hook },
         },
         ...feet.map(({ end }): Node<IAutoMovieModelElement> => ({
           id: `foot-${end}-${name}`,
-          color: frame,
+          color: colors.frame,
           shape: { type: "box", width: post, height: post, depth: quantity<Dimension>(end) },
         })),
         ...(params.safety === undefined
           ? []
           : [{
               id: `safety-${name}`,
-              color: metal,
+              color: colors.metal,
               shape: {
                 type: "box" as const,
                 width: post, height: quantity<Dimension>("safetyThickness"), depth: safetyReach,
@@ -98,7 +106,7 @@ export function declareRack(
       ]),
       {
         id: "tie",
-        color: frame,
+        color: colors.frame,
         shape: { type: "box", width: difference(width, post), height: post, depth: post },
       },
     ],
@@ -140,7 +148,6 @@ export function declareRack(
     sites: touching([
       {
         id: "rest",
-        kind: "ledge",
         at: {
           part: null,
           offset: { y: rest, z: scaled(-0.5, post) },
@@ -153,7 +160,6 @@ export function declareRack(
         ? []
         : [{
             id: "safety",
-            kind: "ledge",
             at: {
               part: null,
               offset: { y: safetyHeight, z: scaled(-0.5, post) },
@@ -166,3 +172,7 @@ export function declareRack(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeRack.Affordance;
+type Dimension = AutoMovieArchetypeRack.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

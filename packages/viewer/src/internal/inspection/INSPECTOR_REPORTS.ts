@@ -3,6 +3,7 @@ import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovi
 /** The kinds of report every mounted subject gives. */
 export const INSPECTOR_REPORTS: IAutoMovieViewerInspectorReports.IOwn = {
   facts: { id: "automovie.facts", initial: null },
+  frame: { id: "automovie.frame", initial: null },
   legend: { id: "automovie.legend", initial: [] },
   labels: {
     id: "automovie.labels",

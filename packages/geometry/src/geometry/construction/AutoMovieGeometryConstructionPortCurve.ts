@@ -8,8 +8,8 @@ import type {
 import { chartConstructionPortCurve } from "../../internal/construction-port/chartConstructionPortCurve";
 import { correspondenceConstructionPortCurve } from "../../internal/construction-port/correspondenceConstructionPortCurve";
 import { curveConstructionPortCurve } from "../../internal/construction-port/curveConstructionPortCurve";
-import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
 import type { IAutoMovieConstructionPortCurve } from "./IAutoMovieConstructionPortCurve";
+import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieGeometryConstructionPortCurve {

@@ -1,21 +1,13 @@
-import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
-import type {
-  AutoMovieHumanSexPair,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanHeadEyeOpening,
-  IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanHeadLayout,
-  IAutoMovieHumanSkeletonLaw,
-} from "@automovie/interface";
+import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
-import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
+import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
+import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
+import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
-import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
+import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
-
-/** Drop of a circular chin's 45-degree point under its foremost one, per radius. */
-const SAGITTA: number = 1 - Math.SQRT1_2;
+import { humanHeadNasionDepth } from "./humanHeadNasionDepth";
 
 /**
  * Place a person's face landmarks from their own head measures.
@@ -28,27 +20,16 @@ const SAGITTA: number = 1 - Math.SQRT1_2;
  *
  * @param measures The person's sex and stature, mm.
  * @param head Resolved head measures, mm.
- * @param joints The head's tragion and eyeballs in the calibration frame, mm.
- * @returns The landmarks, the lid openings and the midline profile, mm.
+ * @param joints The head's tragion in the calibration frame, mm.
+ * @returns The landmarks, mm.
  */
 export function humanHeadLandmarksOf(
   measures: Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature">,
   head: IAutoMovieHumanHeadIdentity,
-  joints: Pick<IAutoMovieHumanSkeletonLaw.IHead, "tragion" | "eyes">,
-): IAutoMovieHumanHeadLayout {
+  joints: Pick<IHumanSkeletonLaw.IHead, "tragion">,
+): IHumanHeadLandmarks {
   const own: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
-  function proportion(pair: AutoMovieHumanSexPair<number>): number {
-    return pair[own];
-  }
-  /** Mean distance of `a` ahead of `b`, at this head's length. */
-  function ahead(a: Landmark, b: Landmark): number {
-    return ((mean[a][0] - mean[b][0]) * head.length) / mean.headLength;
-  }
-  /** Mean share of the way from `a` to `b` at which `p` stands, `0` forward or `1` down. */
-  function share(p: Landmark, a: Landmark, b: Landmark, axis: 0 | 1): number {
-    return (mean[p][axis] - mean[a][axis]) / (mean[b][axis] - mean[a][axis]);
-  }
 
   const vertex: number = measures.stature;
   const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
@@ -60,7 +41,7 @@ export function humanHeadLandmarksOf(
 
   // The pronasale closes the nasal triangle ahead of the nose's height.
   const bridge: number = head.nasalBridgeLength ??
-    proportion(HUMAN_HEAD_PROPORTIONS.nasalBridge) * nose;
+    shareHumanHeadMean(measures.sex, "nasalBridgeLength", "noseHeight") * nose;
   if (bridge <= Math.abs(nose - protrusion) || bridge >= nose + protrusion)
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   // Rounding may carry the cosine of a nearly flat triangle past one.
@@ -80,9 +61,9 @@ export function humanHeadLandmarksOf(
   const upperLip: number = head.face.mouth.upperVermilionHeight;
   const lowerLip: number = head.face.mouth.lowerVermilionHeight;
   const upperOffset: number = head.upperLipProtrusion ??
-    proportion(HUMAN_HEAD_PROPORTIONS.upperLip) * face;
+    shareHumanHeadMean(measures.sex, "upperLipProtrusion", "faceHeight") * face;
   const lowerOffset: number = head.lowerLipProtrusion ??
-    proportion(HUMAN_HEAD_PROPORTIONS.lowerLip) * face;
+    shareHumanHeadMean(measures.sex, "lowerLipProtrusion", "faceHeight") * face;
   // Without measured chords the straight line through both borders divides
   // their offsets in the ratio of the two vermilion heights.
   const stoOffset: number = measured === undefined
@@ -113,22 +94,16 @@ export function humanHeadLandmarksOf(
 
   // The nasion's place ahead of the tragion, by the upper facial depth.
   const [tragionX, tragionY] = joints.tragion;
-  const half: number = (head.bitragionBreadth ??
-    (proportion(HUMAN_HEAD_PROPORTIONS.bitragion) * head.length * head.cephalicIndex) / 100) / 2;
-  const chord: number = head.tragionNasionDepth ??
-    proportion(HUMAN_HEAD_PROPORTIONS.tragionNasion) * head.length;
-  const depthSquared: number = (chord - half) * (chord + half) - (n - tragionY) ** 2;
-  if (half <= 0 || depthSquared <= 0 || tragionY >= vertex || tragionY <= menton)
+  if (tragionY >= vertex || tragionY <= menton)
     throw new Error("Tragion measurements do not fit the head frame");
-  const depth: number = Math.sqrt(depthSquared);
+  const depth: number = humanHeadNasionDepth(measures.sex, head, n - tragionY);
   const nx: number = tragionX + depth;
   function placed(point: P2): P2 {
     return [nx + point[0], point[1]];
   }
 
   const mentonPoint: P2 = placed([pgx - turn, menton]);
-  const gnathion: P2 = placed([pgx - SAGITTA * turn, menton + SAGITTA * turn]);
-  const landmarks: IAutoMovieHumanHeadLayout["landmarks"] = {
+  return {
     glabella: placed([gx, g]),
     nasion: [nx, n],
     pronasale: placed(prn),
@@ -138,77 +113,17 @@ export function humanHeadLandmarksOf(
     labraleInferius: placed(li),
     pogonion: placed([pgx, pg]),
     menton: mentonPoint,
-    gnathion,
     tragion: [tragionX, tragionY],
     zygion: [
-      tragionX + share("zygion", "tragion", "sellion", 0) * depth,
-      tragionY - share("zygion", "tragion", "menton", 1) * (tragionY - menton),
-    ],
-    frontal: [
-      nx + gx - ahead("glabella", "frontotemporale"),
-      g + ((mean.glabella[1] - mean.frontotemporale[1]) / mean.glabella[1]) * (vertex - g),
+      tragionX + shareHumanHeadboard(mean, "zygion", "tragion", "sellion", 0) * depth,
+      tragionY - shareHumanHeadboard(mean, "zygion", "tragion", "menton", 1) * (tragionY - menton),
     ],
     gonion: [
-      tragionX + share("gonion", "tragion", "menton", 0) * (mentonPoint[0] - tragionX),
-      tragionY - share("gonion", "tragion", "menton", 1) * (tragionY - menton),
+      tragionX + shareHumanHeadboard(mean, "gonion", "tragion", "menton", 0) * (mentonPoint[0] - tragionX),
+      tragionY - shareHumanHeadboard(mean, "gonion", "tragion", "menton", 1) * (tragionY - menton),
     ],
-  };
-
-  // The midline: the vault's ellipse about the glabella's height, continued
-  // under it by its own curvature, plus a natural spline of the landmarks'
-  // departures from it, none above the forehead.
-  const top: number = vertex - g;
-  const centre: number = nx + gx - head.length / 2;
-  function vault(y: number): number {
-    return centre + (head.length / 2) * humanHeadMathCrownShare(y, g, top);
-  }
-  const sites: P2[] = [
-    landmarks.menton,
-    landmarks.gnathion,
-    landmarks.pogonion,
-    landmarks.labraleInferius,
-    landmarks.stomion,
-    landmarks.labraleSuperius,
-    landmarks.subnasale,
-    landmarks.nasion,
-    landmarks.glabella,
-    ...[g + 0.35 * top, g + 0.7 * top, vertex].map((y: number): P2 => [vault(y), y]),
-  ].filter(
-    (point: P2, i: number, all: P2[]): boolean =>
-      i === 0 || point[1] !== all[i - 1]![1],
-  );
-
-  function opening(side: "left" | "right"): IAutoMovieHumanHeadEyeOpening {
-    const { palpebralFissureLength, palpebralFissureHeight } = head.face.eyePair[side];
-    const inner: number = head.face.intercanthalWidth / 2;
-    const pupilHeight: number = joints.eyes[side].centre[1];
-    const upper: number = pupilHeight +
-      palpebralFissureHeight / (1 + proportion(HUMAN_HEAD_PROPORTIONS.lidMargins));
-    return {
-      inner,
-      outer: inner + palpebralFissureLength,
-      upper,
-      lower: upper - palpebralFissureHeight,
-      pupilHeight,
-    };
-  }
-
-  return {
-    vertex,
-    centre,
-    length: head.length,
-    left: opening("left"),
-    right: opening("right"),
-    landmarks,
-    profile: AutoMovieGeometryNaturalSpline.create(
-      sites.map((point: P2): number => point[1]),
-      sites.map((point: P2): number => point[0] - vault(point[1])),
-    ),
   };
 }
 
 /** A landmark's forward place and height. */
 type P2 = [number, number];
-
-/** A landmark of the survey's mean heads. */
-type Landmark = Exclude<keyof (typeof HUMAN_HEADBOARD_MEANS)[0], "headLength">;

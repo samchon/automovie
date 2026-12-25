@@ -1,12 +1,16 @@
-import { CAR_RECIPE_CARGO_DOORS } from "./CAR_RECIPE_CARGO_DOORS";
-import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
-import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { VEHICLE_LENS_LIGHT } from "../vehicle-structures/VEHICLE_LENS_LIGHT";
+import { shellDensity } from "../vehicle-structures/shellDensity";
 import type { ICarBuild } from "./ICarBuild";
 
 /**
- * What a car is built to where its author states nothing. Every figure is
- * authored but a van's rear doors' opening, which its own constant sources, and
- * the tailgate's, a quarter turn.
+ * What a car is built to where its author states nothing. Every figure is an
+ * estimate but a van's rear doors' opening and the tailgate's, a quarter turn
+ * from shut to level.
+ *
+ * @reference Ford, 2016 Transit brochure,
+ *   https://s3.amazonaws.com/cdn.autoipacket.com/brochures/ford/2016/transit.pdf:
+ *   the full 180 degrees of the regular wheelbase's rear doors.
  */
 export const CAR_BUILD: Readonly<ICarBuild> = {
   sheet: {
@@ -22,15 +26,34 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     partition: 0.04,
     bed: 0.06,
   },
+  lamps: {
+    margin: 0.03,
+    proud: 0.005,
+    head: { width: 0.3, height: 0.6 },
+    front: 0.07,
+    rear: { width: 0.2, height: 0.12, below: 0.1, indicator: 0.05 },
+    beam: { intensity: 15000, range: 80, cone: 30, full: 8 },
+    lenses: VEHICLE_LENS_LIGHT,
+  },
   bonnet: { lid: 0.03, inset: 0.02, perch: 0.25 },
   engine: { width: 0.7, height: 0.7, gap: 0.05 },
   pillar: { radius: 0.03, inset: 0.03, lean: 0.35 },
+  wiper: {
+    pivots: { driver: 0.95, passenger: 0 },
+    foot: 0.06,
+    wide: 0.85,
+    high: 0.85,
+    spindle: 0.012,
+    arm: 0.006,
+    blade: { radius: 0.006, gap: 0.001, from: 0.2, held: 0.6 },
+    sweep: 88,
+  },
   hub: { cap: 0.01, share: 1.6, width: 0.05 },
   door: { panel: 0.04, glass: 0.01, inset: 0.03, rod: 0.01, standoff: 0.03 },
-  handle: CAR_RECIPE_HANDLE,
+  handle: { drop: 0.08, aft: 0.12, length: 0.12 },
   sliding: { stand: 0.04, trim: 0.01 },
   cargoHandle: { mount: 0.02, depth: 0.04, standoff: 0.03 },
-  opening: { cargoDoors: CAR_RECIPE_CARGO_DOORS, tailgate: CAR_RECIPE_TAILGATE },
+  opening: { cargoDoors: 180, tailgate: 90 },
   boot: { sedanLid: 0.03, hatchLid: 0.04, inset: 0.02, load: 0.1 },
   seat: {
     width: 0.5,
@@ -72,6 +95,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     sleeveStart: 0.5,
     grip: 0.1,
     button: [0.028, 0.008, 0.024],
+    holds: 0.3,
   },
   mirror: {
     width: 0.235,
@@ -105,6 +129,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     foot: 0.004,
     held: 0.006,
     off: 0.009,
+    release: 0.5,
   },
   belt: {
     inside: 0.035,
@@ -124,15 +149,13 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     front: { ahead: 0.12, beside: 0.0225, below: 0.02 },
     rear: { apart: 0.15, ahead: 0.06, above: 0.01, sunk: 0.03 },
   },
-  density: { glass: 0.5, cloth: 0.2 },
-  bodyColor: "#3f6c8f",
-  doorColor: "#355c7a",
-  glassColor: "#a9c4d6",
-  seatColor: "#6f7f93",
-  metalColor: "#c9ccd1",
-  trimColor: "#22262b",
-  columnColor: "#55595f",
-  tyreColor: "#22262b",
-  engineColor: "#55595f",
-  buckleButtonColor: "#b3261e",
+  density: {
+    // 5 mm of glass in a pane of 10.
+    glass: shellDensity(MATERIAL_DENSITIES.glass, 0.5),
+    cloth: shellDensity(MATERIAL_DENSITIES.foamRubber),
+    metal: shellDensity(MATERIAL_DENSITIES.aluminium),
+    // A tyre holds air round its rim, and an engine has bores and passages.
+    tyre: shellDensity(MATERIAL_DENSITIES.rubber, 0.25),
+    engine: shellDensity(MATERIAL_DENSITIES.aluminium, 0.3),
+  },
 };

@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -7,22 +7,22 @@ import { CANOE_PADDLE_SOURCE } from "./CANOE_PADDLE_SOURCE";
 
 /** The read 56-inch paddle's length, blade and mass. */
 export const CANOE_PADDLE_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeCanoePaddle.Dimension, IAutoMovieModelBand>>
+  Partial<Record<AutoMovieArchetypeCanoePaddle.Dimension, IAutoMovieModelValue>>
 > = {
-  length: AutoMovieArchetypeBand.metres(
+  length: AutoMovieArchetypeBand.value(
+    "m",
     56 * AutoMovieArchetypeUnits.INCH,
-    56 * AutoMovieArchetypeUnits.INCH,
     CANOE_PADDLE_SOURCE,
   ),
-  bladeLength: AutoMovieArchetypeBand.metres(
+  bladeLength: AutoMovieArchetypeBand.value(
+    "m",
     19 * AutoMovieArchetypeUnits.INCH,
-    19 * AutoMovieArchetypeUnits.INCH,
     CANOE_PADDLE_SOURCE,
   ),
-  bladeWidth: AutoMovieArchetypeBand.metres(
-    8.2 * AutoMovieArchetypeUnits.INCH,
+  bladeWidth: AutoMovieArchetypeBand.value(
+    "m",
     8.2 * AutoMovieArchetypeUnits.INCH,
     CANOE_PADDLE_SOURCE,
   ),
-  mass: AutoMovieArchetypeBand.of("kg", 0.68, 0.68, CANOE_PADDLE_SOURCE),
+  mass: AutoMovieArchetypeBand.value("kg", 0.68, CANOE_PADDLE_SOURCE),
 };

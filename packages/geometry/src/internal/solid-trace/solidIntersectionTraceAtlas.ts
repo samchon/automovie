@@ -2,7 +2,6 @@ import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidA
 import type { IAutoMovieSolidHost } from "../../geometry/solid/IAutoMovieSolidHost";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-
 export function solidIntersectionTraceAtlas(
   host: IAutoMovieSolidHost,
 ): IAutoMovieSolidAtlas {

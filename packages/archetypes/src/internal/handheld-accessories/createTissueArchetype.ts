@@ -1,9 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
+
 import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { touching } from "../contact-surfaces/touching";
-import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
+import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
+import { TISSUE_COLORS } from "./TISSUE_COLORS";
 import { drawCareItem } from "./drawCareItem";
 
 /** A flat tissue centred in the XZ plane with its bottom at Y zero. */
@@ -12,7 +14,7 @@ export function createTissueArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTissue.Affordance,
-  AutoMovieArchetypeCareItem.Dimension
+  GroomingPropDrawDimension
 > {
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -20,14 +22,16 @@ export function createTissueArchetype(
   const mass = { dimension: "mass" } as const;
 
   return {
-    type: "model", location: params.location, id: params.id ?? "careItem",
+    type: "model",
+    location: params.location,
+    id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.tissue,
     draw: drawCareItem("tissue", params, seed),
     parts: [
       {
         id: "sheet",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f6f4f0",
+        color: params.colors?.sheet ?? TISSUE_COLORS.sheet,
         ...sheetOf(params.sheet, "z", ["grip"]),
       },
     ],
@@ -37,16 +41,12 @@ export function createTissueArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "sheet" },
-        grip: "precision",
         aperture: thickness,
       },
       {
         id: "face",
-        kind: "surface",
-        direction: "normal",
         at: { part: "sheet", align: { y: "max" } },
         width,
         depth: length,

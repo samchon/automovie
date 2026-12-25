@@ -1,3 +1,4 @@
+import type { ILoosePass } from "./ILoosePass";
 import type { ILooseSwing } from "./ILooseSwing";
 
 /** How a place moves with one node of the system: with a point, or with a rigid body that turns. */
@@ -16,4 +17,7 @@ export interface ILooseGrip {
 
   /** How the node turns the place beside that. Absent when it does not. */
   readonly swing?: ILooseSwing;
+
+  /** The frames of rules through which a push goes to the node, the outermost one first. Absent when there are none. */
+  readonly passes?: readonly ILoosePass[];
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieViolationAppendRangeTextSink } from "../validation/IAutoMovieViolationAppendRangeTextSink";
 import type { IAutoMovieViolationAppendSink } from "../validation/IAutoMovieViolationAppendSink";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
@@ -21,7 +21,7 @@ export namespace IAutoMovieAppendServiceNetworkNodes {
      * Borrowed served building in the same world-metre frame as node and port
      * positions.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /** Borrowed building space ids used for reference checks before containment. */
     spaceIds: ReadonlySet<string>;

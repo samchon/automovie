@@ -36,7 +36,7 @@ function pipe(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
     }
   return {
     positions, indices, normals: null, uvs: null,
-    skin: { method, joints: ["hips", "spine"], boneIndices, weights },
+    skin: { method, joints: ["chassis", "mast"], boneIndices, weights },
   } as IAutoMovieMesh;
 }
 
@@ -45,8 +45,8 @@ function bones(flexion: number): IAutoMovieResolvedBone[] {
   const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const place = (y: number): IAutoMovieVector3 => ({ x: 0, y, z: 0 });
   return [
-    { bone: "hips", worldPosition: place(0), worldRotation: still, localRotation: still },
-    { bone: "spine", worldPosition: place(0.4), worldRotation: turn, localRotation: turn },
+    { bone: "chassis", worldPosition: place(0), worldRotation: still, localRotation: still },
+    { bone: "mast", worldPosition: place(0.4), worldRotation: turn, localRotation: turn },
   ] as IAutoMovieResolvedBone[];
 }
 
@@ -96,9 +96,9 @@ function unit(v: readonly number[]): number[] {
   return v.map((x): number => x / length);
 }
 
-describe("rest normals of a corrected skin", (): void => {
+describe("what the folds add to the normals of a skin", (): void => {
   test.each(["linear", "dual-quaternion"] as const)(
-    "the joints of %s blending turn them into the normals of the posed surface",
+    "the joints of %s blending turn it into the change of the normals of the posed surface",
     (method): void => {
       const mesh: IAutoMovieMesh = pipe(method);
       const rest: IAutoMovieResolvedBone[] = bones(0);
@@ -110,16 +110,19 @@ describe("rest normals of a corrected skin", (): void => {
         const out: Float64Array = new Float64Array(3 * COUNT).fill(7);
         read(posed, offsets, out);
         const surface: Float64Array = prepareSkinMeshInto(mesh, rest)(
-          posed, new Float64Array(3 * COUNT), undefined, undefined, undefined, offsets,
+          posed, new Float64Array(3 * COUNT), undefined, undefined, offsets,
         );
         const expected: number[][] = shade(surface, mesh.indices!);
+        const plain: number[][] = shade(
+          prepareSkinMeshInto(mesh, rest)(posed, new Float64Array(3 * COUNT)),
+          mesh.indices!,
+        );
         const turns: Float64Array =
           prepareSkinJacobians(mesh, rest)(posed, listed, new Float64Array(9 * listed.length));
         listed.forEach((v, i): void => {
-          const normal: number[] = [0, 1, 2].map((k): number => out[3 * v + k]!);
-          assert.ok(Math.abs(Math.hypot(...normal) - 1) < 1e-12);
-          const drawn: number[] = unit([0, 1, 2].map((row): number =>
-            normal.reduce((sum, x, k): number => sum + turns[9 * i + 3 * row + k]! * x, 0)));
+          const added: number[] = [0, 1, 2].map((k): number => out[3 * v + k]!);
+          const drawn: number[] = [0, 1, 2].map((row): number =>
+            added.reduce((sum, x, k): number => sum + turns[9 * i + 3 * row + k]! * x, plain[v]![row]!));
           drawn.forEach((x, k): void =>
             assert.ok(Math.abs(x - expected[v]![k]!) < 1e-9, `vertex ${v} at ${flexion}`));
         });
@@ -165,16 +168,34 @@ describe("rest normals of a corrected skin", (): void => {
     },
   );
 
-  test("a mesh without indices reads consecutive vertices, and a flat face shades nothing", (): void => {
+  test("nothing is added where nothing is displaced", (): void => {
+    const mesh: IAutoMovieMesh = pipe("dual-quaternion");
+    const all: Int32Array = Int32Array.from({ length: COUNT }, (_, v): number => v);
+    const offsets: Float64Array = new Float64Array(3 * COUNT);
+    offsets[3 * 4 * SIDES + 2] = 0.05;
+    const out: Float64Array = new Float64Array(3 * COUNT);
+    prepareSkinNormals(mesh, all, bones(0))(bones(1.2), offsets, out);
+    const added = (v: number): number => Math.hypot(...out.subarray(3 * v, 3 * v + 3));
+    assert.ok(added(4 * SIDES) > 0.1);
+    for (let v: number = 0; v < COUNT; ++v)
+      if (v < 3 * SIDES || v >= 6 * SIDES) assert.equal(added(v), 0, `vertex ${v}`);
+  });
+
+  test("a mesh without indices reads consecutive vertices, and a flat face adds nothing", (): void => {
     const mesh: IAutoMovieMesh = {
       ...pipe("linear"), indices: null,
       positions: [0, 0, 0, 1, 0, 0, 0, 0, -1, 2, 0, 0, 2, 0, 0, 2, 0, 0],
-      skin: { method: "linear", joints: ["hips"], boneIndices: new Array(24).fill(0),
+      skin: { method: "linear", joints: ["chassis"], boneIndices: new Array(24).fill(0),
         weights: Array.from({ length: 24 }, (_, i): number => (i % 4 === 0 ? 1 : 0)) },
     } as IAutoMovieMesh;
     const out: Float64Array = new Float64Array(18);
-    const [hips]: IAutoMovieResolvedBone[] = bones(0);
-    prepareSkinNormals(mesh, Int32Array.of(0, 1, 2, 3, 4, 5), [hips!])([hips!], new Float64Array(18), out);
-    assert.deepEqual(Array.from(out, (x): number => x + 0), [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const [chassis]: IAutoMovieResolvedBone[] = bones(0);
+    // The third corner rises, and the level face leans by half a right angle.
+    const offsets: Float64Array = new Float64Array(18);
+    offsets[7] = 1;
+    prepareSkinNormals(mesh, Int32Array.of(0, 1, 2, 3, 4, 5), [chassis!])([chassis!], offsets, out);
+    const face: readonly number[] = [0, Math.SQRT1_2 - 1, Math.SQRT1_2];
+    out.forEach((x, i): void =>
+      assert.ok(Math.abs(x - (i < 9 ? face[i % 3]! : 0)) < 1e-12, `component ${i}`));
   });
 });

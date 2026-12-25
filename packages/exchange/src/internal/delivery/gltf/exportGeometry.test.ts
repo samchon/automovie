@@ -9,7 +9,6 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieExternalModelInspection,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -32,7 +31,7 @@ import {
 } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieExport, AutoMovieIngestExternalModel } from "../../../index";
+import { AutoMovieExport, AutoMovieIngestGltf, type IAutoMovieGltfInspection } from "../../../index";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 
@@ -522,30 +521,24 @@ describe("rest geometry delivery", (): void => {
     const files: readonly IAutoMovieExportFile[] = result.value.files;
     await checkGltfFiles(files);
     assert.equal(files.length, format === "glb" ? 1 : 3);
-    const capture: IAutoMovieExternalModelInspection.IProps = {
-      path: files[0]!.name,
-      bytes: files[0]!.bytes,
-      profile: "gltf-static-v1",
+    const inspection: IAutoMovieGltfInspection = AutoMovieIngestGltf.inspect(files[0]!.bytes, {
       resolveResource: (uri: string): Uint8Array | null =>
         files.find((file: IAutoMovieExportFile): boolean => file.name === uri)?.bytes ?? null,
-    };
-    const inspection: IAutoMovieExternalModelInspection =
-      AutoMovieIngestExternalModel.inspectBytes(capture);
+    });
     assert.equal(inspection.format, format);
     assert.equal(inspection.counts.meshes, 2);
     assert.deepEqual(inspection.resources, format === "glb" ? [] : [
       { uri: "image-0.png", kind: "image", byteLength: null },
       { uri: "scene.bin", kind: "buffer", byteLength: files[1]!.bytes.length },
     ]);
-    assert.equal(inspection.findings, undefined);
+    assert.deepEqual(inspection.findings, []);
     if (format === "gltf") {
-      const lacking: IAutoMovieExternalModelInspection = AutoMovieIngestExternalModel.inspectBytes({
-        ...capture,
+      const lacking: IAutoMovieGltfInspection = AutoMovieIngestGltf.inspect(files[0]!.bytes, {
         resolveResource: (uri: string): Uint8Array | null =>
           uri === "scene.bin" ? files[1]!.bytes : null,
       });
       assert.equal(lacking.counts.meshes, 2);
-      assert.deepEqual(lacking.findings!.map(({ path }): string => path), ["images[0].uri"]);
+      assert.deepEqual(lacking.findings.map(({ path }): string => path), ["images[0].uri"]);
     }
     const io: WebIO = new WebIO();
     const doc: Document = format === "glb"
@@ -573,8 +566,11 @@ describe("rest geometry delivery", (): void => {
     assert.equal(nodes[1]!.getWorldTranslation()[0], 2);
     const material: Material = document.getRoot().listMaterials()[0]!;
     assert.equal(material.getMetallicFactor(), 0);
-    assert.equal(material.getRoughnessFactor(), 0.9);
-    assert.deepEqual(material.getBaseColorFactor(), [0.8, 0.8, 0.8, 1]);
+    assert.equal(material.getRoughnessFactor(), 0.8);
+    // The gray #808080 by the sRGB curve of IEC 61966-2-1.
+    const [red, green, blue, alpha] = material.getBaseColorFactor();
+    for (const channel of [red, green, blue]) assert.ok(nclose(channel, 0.2158605, 1e-6));
+    assert.equal(alpha, 1);
   });
 
   test("measures the position residual separately after each instance scale", async (): Promise<void> => {

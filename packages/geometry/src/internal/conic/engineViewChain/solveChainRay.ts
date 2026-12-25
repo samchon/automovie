@@ -1,4 +1,4 @@
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 const locateCompiledArc = AutoMovieGeometryConicOperations.locateCompiledArc;
 const solveCompiledArcRay = AutoMovieGeometryConicOperations.solveCompiledArcRay;

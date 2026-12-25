@@ -1,5 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IBodyCurves } from "./IBodyCurves";
@@ -22,24 +26,51 @@ export function placeBody(
   holder: AutoMovieKinematicsTreeSweep.ISweep | null,
 ): AutoMovieKinematicsTreeSweep.ISweep {
   const width: number = rig.coordinates.length;
-  const values: Float64Array = new Float64Array(width + 7);
-  const rates: Float64Array | null = rated ? new Float64Array(width + 7) : null;
+  // The root and each link that came off have a place and an attitude behind the coordinates.
+  const size: number = width + 7 * (1 + (curves.parted?.length ?? 0));
+  const values: Float64Array = new Float64Array(size);
+  const rates: Float64Array | null = rated ? new Float64Array(size) : null;
   values.set(curves.still);
   const read = (curve: IAutoMovieStagedCurve, offset: number): void =>
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, rates, offset);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      side,
+      values,
+      rates,
+      offset,
+    );
   curves.coordinates.forEach((curve, index) => {
     if (curve) read(curve, index);
   });
   read(curves.place, width);
   read(curves.attitude, width + 3);
   const root = placeRoot(
-    values, rates, width, width + 3, holder && { frames: holder.frames, velocities: holder.velocities, link: curves.link },
+    values,
+    rates,
+    width,
+    width + 3,
+    holder && { frames: holder.frames, velocities: holder.velocities, link: curves.link },
   );
+  const parted = curves.parted?.map(({ link, place, attitude }, index) => {
+    const at: number = width + 7 * (index + 1);
+    read(place, at);
+    read(attitude, at + 3);
+    const { root: frame, velocity } = placeRoot(values, rates, at, at + 3, null);
+    return { link, frame, velocity };
+  });
   const swept = AutoMovieKinematicsTreeSweep.sweep({
     rig,
     want: { velocities: rated },
-    pose: { body: curves.body, ...root, values: values.subarray(0, width), rates: rates && rates.subarray(0, width) },
+    pose: {
+      body: curves.body,
+      ...root,
+      ...(parted && { parted }),
+      values: values.subarray(0, width),
+      rates: rates && rates.subarray(0, width),
+    },
   });
-  if (!swept.success) throw new Error(swept.errors[0]?.reason ?? `The links of ${rig.rig.id} were not placed.`);
+  if (!swept.success)
+    throw new Error(swept.errors[0]?.reason ?? `The links of ${rig.rig.id} were not placed.`);
   return swept.value;
 }

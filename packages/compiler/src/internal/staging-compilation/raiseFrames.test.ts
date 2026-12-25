@@ -12,7 +12,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 
@@ -24,7 +23,7 @@ const SECONDS: readonly number[] = Array.from({ length: 41 }, (_, index) => inde
 
 /** Lift the tip in the world: not at all at both ends, and by a height in the middle. */
 const lift = (height: number): IAutoMovieStagingAddition => ({
-  type: "addition", id: "lifts", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), ramp: 0,
+  type: "addition", id: "lifts", during: spanOf(atMoment("begin"), atMoment("end")), ramp: 0,
   law: { type: "keys", curve: { keys: [{ at: atMoment("begin"), value: 0 }, { at: atMoment("half"), value: 1 }, { at: atMoment("end"), value: 0 }] } },
   on: [{ type: "frame", frame: onBody("arm", "tip"), in: TRIAL_WORLD, move: { x: 0, y: height, z: 0 } }],
 });

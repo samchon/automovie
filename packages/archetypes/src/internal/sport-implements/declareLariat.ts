@@ -9,9 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
-
-type Dimension = AutoMovieArchetypeLariat.Dimension;
+import { cordOf } from "../yielding-parts/cordOf";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A loop, the hondo it runs through at its +Z point, the spoke to the swinging
@@ -21,8 +20,10 @@ type Dimension = AutoMovieArchetypeLariat.Dimension;
  * lies in it: on the floor at its far side, and one rope's thickness higher where
  * it passes over the eye's lower strand.
  *
- * @todo Waits for a rope that hangs limp and runs through an eye. Then the loop
- *   opens and closes through the hondo, and the spoke and coils follow the hands.
+ * A rope of measured matter is limp: the loop hangs from the hondo, the spoke runs on
+ * from it to the coils, and the coils lie loose. Without it all three are stiff, and the
+ * hondo draws the loop smaller as it runs in, while the hand takes the rope that the
+ * loop gives.
  */
 export function declareLariat(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -31,13 +32,22 @@ export function declareLariat(
   AutoMovieArchetypeLariat.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.lariat, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const loop = quantity<Dimension>("loop");
   const slack = quantity<Dimension>("slack");
   const coilRadius = quantity<Dimension>("coilRadius");
   const holdLength = quantity<Dimension>("holdLength");
-  const rope: string = "#c9b48a";
   const radius = scaled(0.5, diameter);
+  const close = quantity<Dimension>("close");
+  const { matter } = params;
+  const lengths: number = params.lengths ?? 16;
+  const stiff: boolean = matter === undefined;
+  /** Where the hand holds the spoke. */
+  const hand = sum(
+    scaled(0.5, sum(loop, quantity<Dimension>("hondoLength"))),
+    quantity<Dimension>("spoke"),
+  );
   return {
     type: "model",
     location: params.location,
@@ -47,27 +57,27 @@ export function declareLariat(
     parts: [
       {
         id: "loop",
-        color: rope,
+        color: colors.rope,
         shape: {
           type: "torus",
           radius: scaled(0.5, loop),
           tube: radius,
-          segments: LARIAT_SEGMENTS,
+          segments: lengths,
         },
+        ...cordOf(matter, ["eye"]),
       },
       {
         id: "hondo",
-        color: "#b09a70",
+        color: colors.hondo,
         shape: {
           type: "torus",
           radius: scaled(0.5, difference(quantity<Dimension>("hondoLength"), diameter)),
           tube: radius,
-          segments: LARIAT_SEGMENTS,
         },
       },
       {
         id: "spoke",
-        color: rope,
+        color: colors.rope,
         shape: {
           type: "strut",
           radius,
@@ -77,29 +87,29 @@ export function declareLariat(
             part: null,
             offset: {
               y: radius,
-              z: sum(
-                scaled(0.5, sum(loop, quantity<Dimension>("hondoLength"))),
-                quantity<Dimension>("spoke"),
-              ),
+              // Limp, it runs on to the coils.
+              z: stiff ? hand : sum(hand, slack),
             },
           },
         },
+        ...cordOf(matter, ["tail"]),
       },
       {
         // The tail, wound in whole turns that lie one on another.
         id: "coil",
-        color: rope,
+        color: colors.rope,
         shape: {
           type: "torus",
           radius: coilRadius,
           tube: radius,
-          segments: LARIAT_SEGMENTS,
+          segments: lengths,
           winds: {
             turns: params.turns,
             length: quantity<Dimension>("length"),
             after: ["loop", "hondo", "spoke"],
           },
         },
+        ...cordOf(matter, []),
       },
     ],
     connections: [
@@ -128,50 +138,114 @@ export function declareLariat(
         parent: {
           part: null,
           offset: {
-            z: sum(
-              sum(
-                scaled(0.5, sum(loop, quantity<Dimension>("hondoLength"))),
-                quantity<Dimension>("spoke"),
-              ),
-              sum(slack, coilRadius),
-            ),
+            z: sum(hand, sum(slack, coilRadius)),
           },
         },
         child: { part: "coil", align: { y: "min" } },
       },
     ],
+    ...(stiff && {
+      joints: [
+        {
+          id: "close",
+          kind: "slider",
+          at: {
+            part: "hondo",
+            axes: "model",
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+          },
+          travel: close,
+          carries: ["hondo"],
+        },
+        {
+          id: "draw",
+          kind: "slider",
+          at: {
+            part: "spoke",
+            axes: "model",
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+          travel: scaled(GIVEN, close),
+          carries: ["spoke", "coil"],
+        },
+      ],
+      lines: [
+        {
+          // The rope that the loop has given. It is a little thinner than the spoke, so that
+          // the spoke hides it while there is none.
+          id: "given",
+          color: colors.rope,
+          radius: scaled(0.5, quantity<Dimension>("givenDiameter")),
+          from: { part: "hondo", align: { z: "max" }, axes: "model" },
+          to: { part: "spoke" },
+        },
+      ],
+      formings: [
+        {
+          id: "closing",
+          part: "loop",
+          by: { of: "close" },
+          rows: [
+            { at: 0 },
+            {
+              at: close,
+              shape: {
+                type: "torus",
+                radius: difference(scaled(0.5, loop), close),
+                tube: radius,
+                segments: lengths,
+              },
+            },
+          ],
+        },
+      ],
+      rig: {
+        couplings: [
+          {
+            type: "sum",
+            id: "ropeLength",
+            terms: [
+              { coordinate: { of: "draw" }, factor: 1 },
+              { coordinate: { of: "close" }, factor: -GIVEN },
+            ],
+            range: { least: 0, most: 0 },
+          },
+        ],
+      },
+    }),
     sites: touching([
+      ...(stiff
+        ? []
+        : [
+            { id: "eye", at: { part: "hondo" } } as const,
+            { id: "tail", at: { part: "hondo", align: { z: "max" }, axes: "model" } } as const,
+          ]),
       {
         id: "spoke",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "spoke",
           align: { y: "max" },
           axes: "model",
+          ...(!stiff && { offset: { z: scaled(-1, slack) } }),
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         // Loop and spoke together.
         aperture: scaled(2, diameter),
         length: holdLength,
       },
       {
         id: "coils",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "coil",
           align: { z: "min" },
         },
-        grip: "power",
         aperture: scaled(params.turns, diameter),
         length: holdLength,
       },
       {
         id: "hondo",
-        kind: "surface",
-        direction: "along",
         at: {
           part: "hondo",
           align: { z: "min" },
@@ -184,8 +258,6 @@ export function declareLariat(
       },
       {
         id: "loop",
-        kind: "surface",
-        direction: "normal",
         at: { part: "loop" },
         width: loop,
       },
@@ -193,3 +265,8 @@ export function declareLariat(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeLariat.Dimension;
+
+/** What the hand gives way for each metre the hondo runs in: a circle's rope less that metre. */
+const GIVEN: number = 2 * Math.PI - 1;

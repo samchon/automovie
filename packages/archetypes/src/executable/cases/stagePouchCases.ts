@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
@@ -6,12 +7,6 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
-
-const LOCATION = {
-  file: "src/executable/cases/stagePouchCases.ts",
-  line: 32,
-  column: 19,
-} as const;
 
 /** An author's tins: two of six rows, end to end. */
 const LONGER_TINS = {
@@ -35,7 +30,7 @@ function inTin(site: string): IArchetypePromise {
       to: { parts: ["box"], align: { y: "max" } },
       along: "y",
     },
-    equals: 2.7 * 0.0254,
+    equals: 2.7 * AutoMovieArchetypeUnits.INCH,
     within: 1e-9,
   };
 }
@@ -54,8 +49,8 @@ function facingWearer(site: string): IArchetypePromise {
 export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-pouch-full": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create(
-        { location: LOCATION, ...COSTUME_INPUTS.pouch },
+      AutoMovieArchetypeHolster.create(
+        { kind: "pouch", ...COSTUME_INPUTS.pouch },
         3,
       ),
     promises: [
@@ -78,16 +73,16 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-seven-places": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create(
-        { location: LOCATION, ...COSTUME_INPUTS.pouch, slots: 7 },
+      AutoMovieArchetypeHolster.create(
+        { kind: "pouch", ...COSTUME_INPUTS.pouch, slots: 7 },
         3,
       ),
     promises: [inTin("slot7")],
   },
   "stage-pouch-own-sizes": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
-        location: LOCATION,
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         sizes: "specimen",
         length: 0.22,
@@ -109,8 +104,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-no-places": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
-        location: LOCATION,
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         slots: 0,
       }),
@@ -118,8 +113,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-too-many-places": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
-        location: LOCATION,
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         slots: 21,
       }),
@@ -127,8 +122,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-longer-tins": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
-        location: LOCATION,
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         build: { tins: LONGER_TINS },
         slots: 24,
@@ -144,8 +139,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-walls-over-its-tins": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
-        location: LOCATION,
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         wall: 0.004,
       }),
@@ -153,8 +148,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-part-of-a-place": {
     create: () =>
-      AutoMovieArchetypeStagePouch.create({
-        location: LOCATION,
+      AutoMovieArchetypeHolster.create({
+        kind: "pouch",
         ...COSTUME_INPUTS.pouch,
         slots: 2.5,
       }),

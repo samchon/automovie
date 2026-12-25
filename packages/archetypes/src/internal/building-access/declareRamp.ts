@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { RAMP_COLORS } from "./RAMP_COLORS";
 
 type Dimension = AutoMovieArchetypeRamp.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -44,7 +45,8 @@ export function declareRamp(
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("railDiameter");
   const radius = scaled<Dimension>(0.5, diameter);
-  const color: string = build.color;
+  const colors = { ...RAMP_COLORS, ...params.colors };
+  const color: string = colors.ramp;
   /** The wedge cut along the run at one of its sides. */
   const section = (side: 1 | -1) => {
     const x = scaled(0.5 * side, width);
@@ -95,7 +97,9 @@ export function declareRamp(
     const high = over(run);
     const start = { ...low, offset: { z: -build.extension } };
     const end = { ...high, offset: { z: build.extension } };
-    const foot = (z: IAutoMovieModelDeclaration.IBind<number, Dimension>): Place => ({
+    const foot = (
+      z: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+    ): Place => ({
       part: null,
       offset: { x, z },
     });
@@ -108,12 +112,12 @@ export function declareRamp(
     ] as const)
       parts.push({
         id: `${name}-${side}`,
-        color: build.railColor,
+        color: colors.rail,
         shape: { type: "strut", radius, from, to },
       });
     parts.push({
       id: `post-${side}`,
-      color: build.railColor,
+      color: colors.rail,
       shape: {
         type: "strut",
         radius,
@@ -137,21 +141,17 @@ export function declareRamp(
     sites.push(
       {
         id: `${side}Rail`,
-        kind: "bar",
         symmetry: "round",
         at: { part: `rail-${side}`, axes: "model", facing },
-        grip: "power",
         aperture: diameter,
         length: { between: [low, high] },
       },
       // The glide line of a hand along the sloped bar, foot to head.
       {
         id: `${side}Handrail`,
-        kind: "bar",
         symmetry: "round",
         at: { ...low, facing },
         to: high,
-        grip: "power",
         aperture: diameter,
       },
     );
@@ -175,6 +175,11 @@ export function declareRamp(
       },
       ...parts,
     ],
+    // The runs of a rail and its posts meet in their axes.
+    fits: SIDES.filter(({ side }) => rail === "both" || rail === side).map(({ side }) => ({
+      parts: ["rail-foot", "rail", "rail-top", "post-low", "post-high", "post"].map((bar) => `${bar}-${side}`),
+      depth: radius,
+    })),
     connections: [
       {
         parent: { part: null, offset: { z: run } },
@@ -185,7 +190,6 @@ export function declareRamp(
     sites: touching([
       {
         id: "slope",
-        kind: "surface",
         at: {
           part: "incline",
           offset: { y: scaled(0.5, rise), z: scaled(0.5, run) },
@@ -196,7 +200,6 @@ export function declareRamp(
       },
       {
         id: "top",
-        kind: "ledge",
         at: {
           part: "landing",
           align: { y: "max", z: "min" },
@@ -206,7 +209,6 @@ export function declareRamp(
       },
       {
         id: "landing",
-        kind: "surface",
         at: { part: "landing", align: { y: "max" } },
         width,
         depth: build.landing,

@@ -1,18 +1,24 @@
 import type {
-  IAutoMovieEnvironmentCollisionShape, IAutoMovieHeightRule, IAutoMovieVector3, IAutoMovieWorldBounds,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieHeightRule,
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { materialId } from "../physical-material/materialId";
+import { materialRecord } from "../physical-material/materialRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 
-/** A ground patch as a fixed collider, naming its material by identifier. */
+/** A ground patch as a fixed collider with the record of its material. */
 export function groundShape(
-  { support, rule, onward }: IEnvironmentState.IPatch, digest: (value: unknown) => string,
+  { support, rule, onward, depth }: IEnvironmentState.IPatch, digest: (
+    value: unknown,
+  ) => string,
 ): IAutoMovieEnvironmentCollisionShape {
   const { surfaceId, spaceId, entryId, material } = support;
   const bounds: IAutoMovieWorldBounds = {
-    min: { x: Infinity, y: Infinity, z: Infinity }, max: { x: -Infinity, y: -Infinity, z: -Infinity },
+    min: { x: Infinity, y: Infinity, z: Infinity },
+    max: { x: -Infinity, y: -Infinity, z: -Infinity },
   };
   for (const p of support.boundary)
     for (const axis of ["x", "y", "z"] as const) {
@@ -27,17 +33,37 @@ export function groundShape(
     if (base.kind === "noise") {
       include(base.mean - Math.SQRT2 * base.amplitude);
       include(base.mean + Math.SQRT2 * base.amplitude);
-    } else for (const p of support.boundary) include(base.originHeight + p.x * base.slopeX + p.z * base.slopeZ);
+    } else for (const p of support.boundary)
+      include(base.originHeight + p.x * base.slopeX + p.z * base.slopeZ);
     for (const bed of rule.beds)
-      for (const p of bed.polygon) include(bed.height.originHeight + p.x * bed.height.slopeX + p.z * bed.height.slopeZ);
+      for (const p of bed.polygon)
+        include(bed.height.originHeight + p.x * bed.height.slopeX + p.z * bed.height.slopeZ);
   }
+  bounds.min.y -= depth ?? 0;
   const plan = ({ x, z }: IAutoMovieVector3) => ({ x, z });
-  const boundary = support.boundary.map(plan);
-  const holes = support.holes.map((ring) => ring.map(plan));
-  return { id: JSON.stringify([entryId, spaceId, surfaceId, "ground"]), entryId, partId: null,
-    frame: environmentFrame(), bounds, material: material === null ? null : materialId(material), anchored: true,
-    geometry: { kind: "ground", spaceId, surfaceId, boundary, holes, rule, ...(onward ? { onward } : {}),
-      key: digest({ rule, boundary, holes, ...(onward ? { onward } : {}) }) } };
+  const form = {
+    rule,
+    boundary: support.boundary.map(plan),
+    holes: support.holes.map((ring) => ring.map(plan)),
+    ...(depth === undefined ? {} : { depth }),
+    ...(onward ? { onward } : {}),
+  };
+  return {
+    id: JSON.stringify([entryId, spaceId, surfaceId, "ground"]),
+    entryId,
+    partId: null,
+    frame: environmentFrame(),
+    bounds,
+    material: material === null ? null : materialRecord(material),
+    anchored: true,
+    geometry: {
+      kind: "ground",
+      spaceId,
+      surfaceId,
+      ...form,
+      key: digest(form),
+    },
+  };
 
   function include(y: number): void {
     bounds.min.y = Math.min(bounds.min.y, y);

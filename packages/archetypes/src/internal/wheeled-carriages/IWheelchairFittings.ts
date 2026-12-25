@@ -9,6 +9,6 @@ export type IWheelchairFittings = Required<
       AutoMovieArchetypeWheelchair.Affordance,
       AutoMovieArchetypeWheelchair.Dimension
     >,
-    "parts" | "connections" | "joints" | "sites"
+    "parts" | "fits" | "connections" | "joints" | "sites"
   >
 >;

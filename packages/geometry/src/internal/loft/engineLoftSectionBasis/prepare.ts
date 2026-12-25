@@ -1,12 +1,11 @@
-
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
+import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
 import type { ILoftSectionBasis } from "./ILoftSectionBasis";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
-import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
 
 /**
  * Prepare the spline basis rows of a station, to order 0 or 2.
@@ -57,7 +56,7 @@ export function prepare(
       ),
   );
   if (!rows.every((row: number[]): boolean => row.length === 2 * chain.order))
-    throw new Error("The requested legacy basis rows are incomplete.");
+    throw new Error("The requested basis rows are incomplete.");
   return order === 0
     ? { kind: "value", order: chain.order, rows: [rows[0]!] }
     : {

@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidCycleCentre } from "../../internal/solid-cycle/solidCycleCentre";
 import { solidCycleCopy } from "../../internal/solid-cycle/solidCycleCopy";

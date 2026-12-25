@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
 import { CONTAINER_INPUTS } from "../../../executable/cases/internal/CONTAINER_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -15,12 +14,6 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
 
 const compiler = new AutoMovieCompiler();
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/models/props/container/AutoMovieArchetypeBag.test.ts",
-  line: 1,
-  column: 1,
-};
-
 const STANLEY: string = "Stanley STST1-75520";
 const LONGCHAMP: string = "Longchamp Le Pliage M";
 
@@ -28,7 +21,7 @@ const bag = archetypeDrawOnce((kind: Kind, seed: number) => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeBag.create(
-        { location: LOCATION, ...CONTAINER_INPUTS.bag[kind] },
+        { ...CONTAINER_INPUTS.bag[kind] },
         seed,
       ),
     ),
@@ -72,7 +65,7 @@ describe("AutoMovieArchetypeBag", (): void => {
 
   test("reports bags missing required authored dimensions or mass", (): void => {
     const missing = compiler.model.compile(
-      AutoMovieArchetypeBag.create({ location: LOCATION, kind: "suitcase" }, 1),
+      AutoMovieArchetypeBag.create({ kind: "suitcase" }, 1),
     );
     requireDrawnFaults(missing);
   });
@@ -87,22 +80,25 @@ describe("AutoMovieArchetypeBag", (): void => {
       for (const seed of [0, 1, 2]) {
         const made = bag(kind, seed);
         const handle = made.publication.model.affordances.find(
-          (site) => site.id === "handle",
+          (site) => site.id === "grip",
         )!;
         const bar = archetypeExtent(made.reader, "y", ["handle"]);
         assert.ok(
           Math.abs(handle.length! - 0.115) <= 1e-9,
           `${kind}@${seed} length`,
         );
+        const radius = handle.aperture! / 2;
         assert.ok(
           Math.abs(
-            bar.low - archetypeExtent(made.reader, "y", ["body"]).high - 0.05,
+            handle.frame.translation.y -
+              radius -
+              archetypeExtent(made.reader, "y", ["body"]).high -
+              0.05,
           ) <= 1e-9,
           `${kind}@${seed} clearance`,
         );
         assert.ok(
-          Math.abs(handle.frame.translation.y - (bar.low + bar.high) / 2) <=
-            1e-9,
+          Math.abs(handle.frame.translation.y + radius - bar.high) <= 1e-9,
           `${kind}@${seed} frame`,
         );
       }
@@ -112,7 +108,7 @@ describe("AutoMovieArchetypeBag", (): void => {
     for (const seed of [0, 1, 2]) {
       const made = bag("handbag", seed);
       const handle = made.publication.model.affordances.find(
-        (site) => site.id === "handle",
+        (site) => site.id === "grip",
       )!;
       assert.ok(Math.abs(handle.length! - 0.115) <= 1e-9, `${seed} length`);
       const drop: number =

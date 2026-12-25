@@ -34,4 +34,6 @@ export const ROWING_MACHINE_UNITS: Readonly<
   chain: "m",
   fanDiameter: "m",
   fanThickness: "m",
+  fanOpening: "m",
+  fanStay: "m",
 };

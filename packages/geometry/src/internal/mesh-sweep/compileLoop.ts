@@ -4,16 +4,17 @@ import type {
   IAutoMovieSweepSectionPolygon,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ICompiledLoop } from "./ICompiledLoop";
 import { SWEEP_PARAMETER_SAMPLES } from "./SWEEP_PARAMETER_SAMPLES";
-import { interpolateSpline } from "./interpolateSpline";
+import { interpolateMonotone } from "./interpolateMonotone";
 import { parameterizeSweepSection } from "./parameterizeSweepSection";
 
 /**
  * Compile one loop of a sweep by parameter.
  *
  * Each station's curve is sampled at the same parameters; each sample is
- * splined along the spine, linear between samples.
+ * carried along the spine by a shape-preserving cubic, linear between samples.
  */
 export function compileLoop(
   sections: IAutoMovieSweepSection[],
@@ -52,7 +53,7 @@ export function compileLoop(
     return Array.from(
       { length: count },
       (_: unknown, j: number): ((u: number) => number) =>
-        interpolateSpline({
+        interpolateMonotone({
           knots,
           values: samples.map(
             (s: IAutoMovieSweepSection.IPoint[]): number => s[j]![key],
@@ -62,25 +63,21 @@ export function compileLoop(
   }
   const xs: Array<(u: number) => number> = axis("x");
   const ys: Array<(u: number) => number> = axis("y");
-  function hypot2(px: number, py: number): number {
-    const absX: number = px < 0 ? -px : px;
-    const absY: number = py < 0 ? -py : py;
-    const max: number = absX > absY ? absX : absY;
-    if (max === 0) return 0;
-    if (max > 1e-150 && max < 1e150) return Math.sqrt(px * px + py * py);
-    return Math.hypot(px, py);
+  /** The value at loop place `v`, linear between those at the two samples about it. */
+  function between(value: (sample: number) => number, v: number): number {
+    const x: number = (v - Math.floor(v)) * count;
+    const j: number = Math.min(count - 1, Math.floor(x));
+    const t: number = x - j;
+    const own: number = value(j);
+    return t === 0
+      ? own
+      : own + (value(j + 1 === count ? 0 : j + 1) - own) * t;
   }
   return {
-    point: (u: number, v: number): IAutoMovieSweepSection.IPoint => {
-      const x: number = (v - Math.floor(v)) * count;
-      const j: number = Math.min(count - 1, Math.floor(x));
-      const t: number = x - j;
-      const ax: number = xs[j]!(u);
-      const ay: number = ys[j]!(u);
-      if (t === 0) return { x: ax, y: ay };
-      const l: number = j + 1 === count ? 0 : j + 1;
-      return { x: ax + (xs[l]!(u) - ax) * t, y: ay + (ys[l]!(u) - ay) * t };
-    },
+    point: (u: number, v: number): IAutoMovieSweepSection.IPoint => ({
+      x: between((k: number): number => xs[k]!(u), v),
+      y: between((k: number): number => ys[k]!(u), v),
+    }),
     prepareRow: (
       u: number,
     ): {
@@ -89,40 +86,6 @@ export function compileLoop(
     } => {
       const rowX: Float64Array = new Float64Array(count);
       const rowY: Float64Array = new Float64Array(count);
-      if (count <= 64) {
-        for (let k: number = 0; k < count; ++k) {
-          rowX[k] = xs[k]!(u);
-          rowY[k] = ys[k]!(u);
-        }
-        return {
-          point: (v: number): IAutoMovieSweepSection.IPoint => {
-            const x: number = (v - Math.floor(v)) * count;
-            const j: number = Math.min(count - 1, Math.floor(x));
-            const t: number = x - j;
-            const ax: number = rowX[j]!;
-            const ay: number = rowY[j]!;
-            if (t === 0) return { x: ax, y: ay };
-            const l: number = j + 1 === count ? 0 : j + 1;
-            return {
-              x: ax + (rowX[l]! - ax) * t,
-              y: ay + (rowY[l]! - ay) * t,
-            };
-          },
-          radius: (v: number): number => {
-            const x: number = (v - Math.floor(v)) * count;
-            const j: number = Math.min(count - 1, Math.floor(x));
-            const t: number = x - j;
-            const ax: number = rowX[j]!;
-            const ay: number = rowY[j]!;
-            if (t === 0) return hypot2(ax, ay);
-            const l: number = j + 1 === count ? 0 : j + 1;
-            return hypot2(
-              ax + (rowX[l]! - ax) * t,
-              ay + (rowY[l]! - ay) * t,
-            );
-          },
-        };
-      }
       const filled: Uint8Array = new Uint8Array(count);
       function read(k: number): void {
         if (filled[k] !== 0) return;
@@ -130,37 +93,20 @@ export function compileLoop(
         rowY[k] = ys[k]!(u);
         filled[k] = 1;
       }
+      function readX(k: number): number {
+        read(k);
+        return rowX[k]!;
+      }
+      function readY(k: number): number {
+        read(k);
+        return rowY[k]!;
+      }
       return {
-        point: (v: number): IAutoMovieSweepSection.IPoint => {
-          const x: number = (v - Math.floor(v)) * count;
-          const j: number = Math.min(count - 1, Math.floor(x));
-          const t: number = x - j;
-          read(j);
-          const ax: number = rowX[j]!;
-          const ay: number = rowY[j]!;
-          if (t === 0) return { x: ax, y: ay };
-          const l: number = j + 1 === count ? 0 : j + 1;
-          read(l);
-          return {
-            x: ax + (rowX[l]! - ax) * t,
-            y: ay + (rowY[l]! - ay) * t,
-          };
-        },
-        radius: (v: number): number => {
-          const x: number = (v - Math.floor(v)) * count;
-          const j: number = Math.min(count - 1, Math.floor(x));
-          const t: number = x - j;
-          read(j);
-          const ax: number = rowX[j]!;
-          const ay: number = rowY[j]!;
-          if (t === 0) return hypot2(ax, ay);
-          const l: number = j + 1 === count ? 0 : j + 1;
-          read(l);
-          return hypot2(
-            ax + (rowX[l]! - ax) * t,
-            ay + (rowY[l]! - ay) * t,
-          );
-        },
+        point: (v: number): IAutoMovieSweepSection.IPoint => ({
+          x: between(readX, v),
+          y: between(readY, v),
+        }),
+        radius: (v: number): number => hypotBinary64(between(readX, v), between(readY, v)),
       };
     },
   };

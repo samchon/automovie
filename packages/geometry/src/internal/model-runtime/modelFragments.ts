@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieModelFragment } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieModelFragment,
+  IAutoMovieModelPlace,
+} from "@automovie/interface";
 
 import type { IModelPiece } from "./IModelPiece";
 import type { ModelIssues } from "./ModelIssues";
@@ -9,10 +13,16 @@ import type { ModelIssues } from "./ModelIssues";
  */
 export function modelFragments(
   declarations: readonly IAutoMovieModelFragment[], pieces: readonly IModelPiece[],
-  sites: readonly IAutoMovieAffordance[], issues: ModelIssues, path: (node: object) => readonly (string | number)[],
+  sites: readonly IAutoMovieModelPlace[], issues: ModelIssues, path: (
+    node: object,
+  ) => readonly (string | number)[],
 ): IAutoMovieCompiledModel.IFragment[] {
   if (!declarations.length) return [];
-  const tell = (at: readonly (string | number)[], reason: string, value: string | null = null): void =>
+  const tell = (
+    at: readonly (string | number)[],
+    reason: string,
+    value: string | null = null,
+  ): void =>
     issues.tell("model.fragment", "reference", at, reason, value);
   const known: Set<string> = new Set(sites.map(({ id }) => id));
   const owners: Map<string, number> = new Map();
@@ -32,22 +42,31 @@ export function modelFragments(
     for (const [i, id] of declaration.parts.entries()) {
       const group = elements.get(id);
       if (group) selected.push(...group);
-      else if (issues.blocked.has(id)) issues.collect(issues.lost(id), "model.fragment", [...at, "parts", i]);
+      else if (issues.blocked.has(id))
+        issues.collect(issues.lost(id), "model.fragment", [...at, "parts", i]);
       else tell([...at, "parts", i], `Missing or repeated fracture part ${id}`, id);
       elements.delete(id);
     }
-    if (!declaration.each) add(declaration.id, selected.map((p) => p.part.id), declaration.sites ?? [], at);
+    if (!declaration.each)
+      add(declaration.id, selected.map((p) => p.part.id), declaration.sites ?? [], at);
     else {
-      if (declaration.sites?.length) tell([...at, "sites"], "Loose solids cannot carry named sites", declaration.id);
+      if (declaration.sites?.length)
+        tell([...at, "sites"], "Loose solids cannot carry named sites", declaration.id);
       const detached = selected.filter((p) => p.form.loose);
-      if (!detached.length) tell(at, "No loose solids to detach", declaration.id);
-      for (const [i, piece] of detached.entries()) add(JSON.stringify([declaration.id, i]), [piece.part.id], [], at);
+      if (!detached.length)
+        tell(at, "No loose solids to detach", declaration.id);
+      for (const [i, piece] of detached.entries())
+        add(JSON.stringify([declaration.id, i]), [piece.part.id], [], at);
     }
   }
   for (const site of sites) {
     if (!site.parts?.length) continue;
     const group = owners.get(site.parts[0]!);
-    if (group !== undefined && site.parts.every((part) => owners.get(part) === group)) assign(site.id, group);
+    if (
+      group !== undefined &&
+      site.parts.every((part) => owners.get(part) === group)
+    )
+      assign(site.id, group);
   }
   const children: Map<string, string[]> = new Map();
   for (const { id, rides } of sites) if (rides) {
@@ -59,7 +78,12 @@ export function modelFragments(
     for (const child of children.get(id) ?? []) assign(child, group);
   return groups;
 
-  function add(id: string, parts: string[], ids: readonly string[], at: readonly (string | number)[]): void {
+  function add(
+    id: string,
+    parts: string[],
+    ids: readonly string[],
+    at: readonly (string | number)[],
+  ): void {
     if (!id || names.has(id) || !parts.length) {
       tell(at, "Invalid fragment identity or parts", id);
       return;
@@ -69,8 +93,10 @@ export function modelFragments(
     groups.push({ id, parts, affordances: [] });
     for (const part of parts) owners.set(part, group);
     for (const [i, site] of ids.entries()) {
-      if (!known.has(site)) tell([...at, "sites", i], "Unknown fragment site", site);
-      else if (carried.has(site)) tell([...at, "sites", i], `Repeated fragment site ${site}`, site);
+      if (!known.has(site))
+        tell([...at, "sites", i], "Unknown fragment site", site);
+      else if (carried.has(site))
+        tell([...at, "sites", i], `Repeated fragment site ${site}`, site);
       else assign(site, group);
     }
   }

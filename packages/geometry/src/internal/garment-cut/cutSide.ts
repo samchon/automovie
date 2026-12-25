@@ -13,7 +13,8 @@ export function cutSide(
   let length: number = 0;
   for (const span of spans) {
     const run: ICutRun | undefined = runs.get(span.panel)?.get(span.edge);
-    if (!run) throw new RangeError(`Unknown seam span ${span.panel}.${span.edge}`);
+    if (!run)
+      throw new RangeError(`Unknown seam span ${span.panel}.${span.edge}`);
     const { from, to } = span;
     const low: number = Math.min(from, to);
     const high: number = Math.max(from, to);
@@ -24,7 +25,8 @@ export function cutSide(
     length += (high - low) * run.length;
     parts.push({ run, start, end: length, from, to });
     for (const t of run.stations.keys())
-      if (t >= low && t <= high) breaks.push(start + Math.abs(t - from) * run.length);
+      if (t >= low && t <= high)
+        breaks.push(start + Math.abs(t - from) * run.length);
     for (const notch of run.notches) {
       if (notch.at < low || notch.at > high) continue;
       const distance: number = start + Math.abs(notch.at - from) * run.length;

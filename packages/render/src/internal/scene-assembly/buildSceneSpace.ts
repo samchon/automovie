@@ -1,8 +1,5 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieSpace,
-  IAutoMovieSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSpace, IAutoMovieSurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import { setDrawFault } from "../draw-faults/setDrawFault";

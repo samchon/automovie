@@ -1,8 +1,8 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieStagingRelation } from "../relation/IAutoMovieStagingRelation";
-import type { IAutoMovieClipPoint } from "./IAutoMovieClipPoint";
 import type { IAutoMovieClipContactFound } from "./IAutoMovieClipContactFound";
 import type { IAutoMovieClipContactStated } from "./IAutoMovieClipContactStated";
+import type { IAutoMovieClipPoint } from "./IAutoMovieClipPoint";
 
 /**
  * A touch of the recording that becomes a relation of the staging.
@@ -10,8 +10,10 @@ import type { IAutoMovieClipContactStated } from "./IAutoMovieClipContactStated"
  * In `hold` a direction that is `rested` is held for each span at the one value that
  * is nearest to the recording.
  */
-export interface IAutoMovieClipContact
-  extends Pick<IAutoMovieStagingRelation, "a" | "meet" | "hold" | "begin" | "end"> {
+export interface IAutoMovieClipContact extends Pick<
+  IAutoMovieStagingRelation,
+  "a" | "meet" | "hold" | "begin" | "end"
+> {
   /** Id of the relation that is made. A touch that comes again adds its number. */
   readonly id: string;
 

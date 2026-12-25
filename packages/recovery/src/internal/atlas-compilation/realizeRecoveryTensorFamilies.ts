@@ -37,7 +37,9 @@ export function realizeRecoveryTensorFamilies(
     );
     names.add(family.id);
     const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
-      AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(family.geometry);
+      AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(
+        family.geometry,
+      );
     const generated: (typeof realization)["value"] = realization.value;
     const delegated: boolean = reason === null &&
       realization.success &&

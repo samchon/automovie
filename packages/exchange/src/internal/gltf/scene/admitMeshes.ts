@@ -22,7 +22,8 @@ export function admitMeshes(
         findings,
         (): unknown[] => {
           const listed: unknown[] = requiredArray(mesh.primitives, path);
-          if (listed.length === 0) throw new ImportFault(path, "The list is empty.");
+          if (listed.length === 0)
+            throw new ImportFault(path, "The list is empty.");
           return listed;
         },
         [],

@@ -9,6 +9,13 @@ import { trackSegments } from "./trackSegments";
 
 const section = [{ x: -0.03, y: 0 }, { x: 0.03, y: 0 }, { x: 0.03, y: 0.1 }, { x: -0.03, y: 0.1 }];
 
+test("a corner between two straight spans asks for no length", (): void => {
+  const corner = spatialPathTable({
+    join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }, { x: 3, y: 0, z: 4 }, { x: 0, y: 0, z: 4 }],
+  })!;
+  assert.equal(trackSegments(corner, section), 1);
+});
+
 test("a straight rail is one length, and a bent one follows its course within a millimetre", (): void => {
   const straight = spatialPathTable({ points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }] })!;
   assert.equal(trackSegments(straight, section), 1);

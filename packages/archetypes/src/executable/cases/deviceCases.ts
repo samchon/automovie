@@ -1,6 +1,5 @@
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
 import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
@@ -24,7 +23,7 @@ function screenPromises(
       name: "the screen lies on the body's outer face",
       read: {
         type: "distance",
-        from: { site: "screen" },
+        from: { site: "face" },
         to: { parts: [body], align: { [face.axis]: face.side } },
         along: face.axis,
       },
@@ -35,7 +34,7 @@ function screenPromises(
       name: "the screen's normal leaves the face along the model's axis",
       read: {
         type: "angle",
-        from: { site: "screen", axis: "y" },
+        from: { site: "face", axis: "y" },
         to: face.axis,
       },
       equals: face.side === "max" ? 0 : 180,
@@ -45,7 +44,7 @@ function screenPromises(
       name: "the screen reads upright: its top is the model's up",
       read: {
         type: "angle",
-        from: { site: "screen", axis: "z" },
+        from: { site: "face", axis: "z" },
         to: "y",
       },
       equals: 180,
@@ -71,8 +70,8 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
     read: {
       type: "distance",
       from: { parts: ["lid"] },
-      to: { site: "screen" },
-      along: { site: "screen", axis },
+      to: { site: "face" },
+      along: { site: "face", axis },
     },
     ...(axis === "y"
       ? {
@@ -80,7 +79,7 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
             read: {
               type: "extent",
               parts: ["lid"],
-              along: { site: "screen", axis: "y" },
+              along: { site: "face", axis: "y" },
             },
             times: 0.5,
           },
@@ -92,49 +91,45 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
 
 /** The devices' cases. */
 export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
-  "device-dispatch-phone-screen": {
-    create: () => AutoMovieArchetypeDevice.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 95, column: 19 },  kind: "phone" }, 1),
-    promises: screenPromises("glass", { axis: "z", side: "max" }),
-  },
   "device-phone-screen": {
-    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 99, column: 19 }, }, 1),
+    create: () => AutoMovieArchetypePhone.create({ }, 1),
     promises: screenPromises("glass", { axis: "z", side: "max" }),
   },
   "device-tablet-wifi-screen": {
-    create: () => AutoMovieArchetypeTablet.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 103, column: 19 },  model: "wifi" }, 1),
+    create: () => AutoMovieArchetypeTablet.create({ model: "wifi" }, 1),
     promises: screenPromises("glass", { axis: "z", side: "max" }),
   },
   "device-tablet-cellular-screen": {
-    create: () => AutoMovieArchetypeTablet.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 107, column: 19 },  model: "cellular" }, 1),
+    create: () => AutoMovieArchetypeTablet.create({ model: "cellular" }, 1),
     promises: screenPromises("glass", { axis: "z", side: "max" }),
   },
   "device-camera-grIII-screen": {
-    create: () => AutoMovieArchetypeCamera.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 111, column: 19 },  model: "grIII" }, 1),
+    create: () => AutoMovieArchetypeCamera.create({ model: "grIII" }, 1),
     promises: screenPromises("body", { axis: "z", side: "min" }),
   },
   "device-camera-x100vi-screen": {
-    create: () => AutoMovieArchetypeCamera.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 115, column: 19 },  model: "x100vi" }, 1),
+    create: () => AutoMovieArchetypeCamera.create({ model: "x100vi" }, 1),
     promises: screenPromises("body", { axis: "z", side: "min" }),
   },
   "device-laptop-air13-screen": {
-    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 120, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }, 1),
+    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }, 1),
     state: { hinge: KEYBOARD_INPUTS.laptop.opening },
     promises: LAPTOP_SCREEN,
   },
   "device-laptop-air15-screen": {
-    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 124, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air15" }, 1),
+    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air15" }, 1),
     state: { hinge: KEYBOARD_INPUTS.laptop.opening },
     promises: LAPTOP_SCREEN,
   },
   "device-laptop-air13-closed": {
-    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 128, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     promises: [
       {
         name: "the closed screen lies on the deck's top, over its middle",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -145,7 +140,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "x",
         },
         equals: 0,
@@ -156,7 +151,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "z",
         },
         equals: 0,
@@ -176,7 +171,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-laptop-air13-past-travel": {
-    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 178, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     state: { hinge: 111 },
     faults: "Coordinate outside travel on hinge",
   },

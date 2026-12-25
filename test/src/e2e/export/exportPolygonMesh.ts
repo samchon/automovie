@@ -1,48 +1,34 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMesh,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-interface IModule {
-  readonly bone: string;
-  readonly carrier: AutoMovieHumanoidBone;
-  readonly positions: readonly number[];
-  readonly indices: readonly number[];
-}
+import type { readPolygonFigure } from "./readPolygonFigure";
 
-/**
- * Reflect registered modules into the independent recipient's skinned fixture.
- *
- * @todo Waits for `human` to publish the figure in the frame of every other model:
- *   metres, Y up and Z forward. Then the modules are read as they are, here and in
- *   `checkPolygonExport`, `createExportWalker` and `test_sdk_human_export`.
- */
+/** Join rigid parts into one skin, each part bound whole to the link that carries it. */
 export function exportPolygonMesh(
-  skeleton: IAutoMovieSkeleton,
-  modules: readonly IModule[],
+  { rig }: IAutoMovieSkinRig,
+  parts: readonly readPolygonFigure.IPart[],
 ): IAutoMovieMesh {
-  const joints = skeleton.bones.map(({ bone }) => bone);
+  const joints: string[] = rig.links.map(({ id }): string => id);
   const indices: number[] = [];
   const positions: number[] = [];
   const boneIndices: number[] = [];
   const weights: number[] = [];
-  // Independently exchange forward and left for the delivery basis.
-  for (const module of modules) {
-    const vertices = module.positions;
-    const joint: number = joints.indexOf(module.carrier);
-    assert.ok(joint >= 0, module.bone);
+  for (const part of parts) {
+    const joint: number = joints.indexOf(part.carrier);
+    assert.ok(joint >= 0, part.id);
     const offset: number = positions.length / 3;
-    for (let i = 0; i < vertices.length; i += 3) {
-      positions.push(vertices[i + 2]!, vertices[i + 1]!, vertices[i]!);
+    for (const value of part.positions) positions.push(value);
+    for (let vertex: number = 0; vertex < part.positions.length / 3; ++vertex) {
       boneIndices.push(joint, 0, 0, 0);
       weights.push(1, 0, 0, 0);
     }
-    // Baking the reflected display frame reverses the triangle winding.
-    const faces: readonly number[] = module.indices;
-    for (let i = 0; i < faces.length; i += 3)
-      indices.push(offset + faces[i]!, offset + faces[i + 2]!, offset + faces[i + 1]!);
+    for (const index of part.indices) indices.push(offset + index);
   }
-  return { positions, indices, normals: null, uvs: null, skin: { joints, boneIndices, weights } };
+  return {
+    positions,
+    indices,
+    normals: null,
+    uvs: null,
+    skin: { joints, boneIndices, weights },
+  };
 }

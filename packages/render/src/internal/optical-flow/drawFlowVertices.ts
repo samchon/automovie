@@ -38,7 +38,9 @@ export function drawFlowVertices(
   const needed: Set<string> = new Set();
   for (const surface of surfaces) {
     if (surface.offset < 0) continue;
-    const deformations: readonly IVertexDeformation[] = readVertexDeformations(surface.mesh);
+    const deformations: readonly IVertexDeformation[] = readVertexDeformations(
+      surface.mesh,
+    );
     const key: string = identifyVertexDeformations(deformations);
     needed.add(key);
     let material: THREE.ShaderMaterial | undefined = places.get(key);
@@ -63,7 +65,14 @@ export function drawFlowVertices(
     }
     // The deformations look their state up by the mesh, not by what stands in.
     const fill: THREE.Material["onBeforeRender"] = material.userData.flowUniforms;
-    material.onBeforeRender = (gl, scene, view, geometry, object, group): void => {
+    material.onBeforeRender = (
+      gl,
+      scene,
+      view,
+      geometry,
+      object,
+      group,
+    ): void => {
       const surface: IFlowSurface = drawn.get(object)!;
       fill.call(material, gl, scene, view, geometry, surface.mesh, group);
       material.uniforms.uFlowSize!.value.set(target.width, target.height);

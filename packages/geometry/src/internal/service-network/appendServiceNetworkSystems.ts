@@ -22,7 +22,10 @@ export function appendServiceNetworkSystems(
   ) => void,
 ): void {
   const media: Map<string, IAutoMovieServiceMedium> = new Map();
-  network.media.forEach((medium: IAutoMovieServiceMedium, index: number): void => {
+  network.media.forEach((
+    medium: IAutoMovieServiceMedium,
+    index: number,
+  ): void => {
     const path: string = `${root}.media[${index}]`;
     if (media.has(medium.id))
       out.push(

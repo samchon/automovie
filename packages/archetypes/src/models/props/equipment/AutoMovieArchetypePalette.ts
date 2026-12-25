@@ -1,20 +1,22 @@
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { PALETTE_FORMS } from "../../../internal/handheld-accessories/PALETTE_FORMS";
 import { PALETTE_KINDS } from "../../../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../../../internal/handheld-accessories/createPaletteArchetype";
 
-/** Public operations for Auto Movie Archetype Palette. */
+/** A flat board held by one edge, on the thumb through a hole or pinched. */
 export namespace AutoMovieArchetypePalette {
   /**
    * A flat board held by one edge: a painter's palette on the thumb, a piece of
    * cloth pinched at its edge while it is sewn, or a ribbon's length stretched
    * for a ceremonial cut.
    *
-   * The board lies in `XZ` centred on the origin, its upper face up. `hold` is
+   * The board lies in `XZ` centred on the origin, its upper face up. `grip` is
    * where the holding hand takes it: a palette's thumb hole near its `-X` edge,
    * a cloth's `-X` edge between thumb and fingers. `face` is its upper face,
    * the working surface, `width` along `X` and `depth` along `Z` a hand's
@@ -41,14 +43,32 @@ export namespace AutoMovieArchetypePalette {
    */
   export type Kind = "palette" | "cloth" | "ribbon";
 
-  /** Both kinds. */
+  /** Every kind. */
   export const KINDS: readonly Kind[] = PALETTE_KINDS;
+
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = PALETTE_FORMS;
+
+  /** What a board is built of and how the hand holds it. */
+  export interface IForm {
+    /**
+     * Whether the thumb goes through a hole of `thumbHole` in it. A board without
+     * one is pinched at its edge.
+     */
+    hole: boolean;
+
+    /** What it is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** Its colour, as `#rrggbb`. */
+    color: string;
+  }
 
   /**
    * The affordance ids. The board lies flat in `XZ`, centred on the origin with
    * its upper face up:
    *
-   * - `hold`: where the holding hand takes the board, on its underside `inset`,
+   * - `grip`: where the holding hand takes the board, on its underside `inset`,
    *   4 cm unless stated, in from the `-X` edge: a palette's thumb hole, or a
    *   cloth's or ribbon's edge pinched between thumb and fingers. It is a handle
    *   `holdLength`, 5 cm unless stated, long, held in a
@@ -59,23 +79,29 @@ export namespace AutoMovieArchetypePalette {
    *   along `X`, set toward `+X` away from the hold, and its whole `depth` along
    *   `Z`.
    */
-  export type Affordance = "hold" | "face";
+  export type Affordance = "grip" | "face";
 
-  /** The board's sizes and mass; a cloth and a ribbon have no `thumbHole`. */
+  /** The board's sizes and mass; only one with a hole has a `thumbHole`. */
   export type Dimension = keyof ISize;
 
   /** Source location, kind and scene id. */
   export interface IParams {
     /** Authoring source location. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Which board. */
     kind: Kind;
 
-    /** Sizes that differ from the kind's authored ones. */
+    /** What differs from the kind's build in {@link FORMS}. */
+    form?: Readonly<Partial<IForm>>;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
+    /** Sizes that differ from the kind's estimated ones. */
     fixed?: Readonly<Partial<ISize>>;
 
-    /** What was measured of a cloth or ribbon; absent, it lies stiff. */
+    /** What was measured of the cloth of a board without a hole; absent, it lies stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** The model's id, unique in a scene; the kind when absent. */
@@ -102,10 +128,13 @@ export namespace AutoMovieArchetypePalette {
     /** The hold's length along `Z`, metres. */
     holdLength: number;
 
-    /** Diameter of a palette's thumb hole, metres. */
+    /** Diameter of the thumb hole, metres. */
     thumbHole?: number;
 
     /** The board's mass, kilograms. */
     mass: number;
   }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = { kind: KINDS } as const;
 }

@@ -1,22 +1,20 @@
-import { build } from "esbuild";
 import path from "node:path";
 import { chromium } from "playwright";
 import { REVISION } from "three";
 
+import { bundleForBrowser } from "../../internal/bundleForBrowser";
 import { checkPropPlayback } from "./checkPropPlayback";
 import type { createExportProp } from "./createExportProp";
 import { readExportProp } from "./readExportProp";
 
 /** Exercise prepared transfers in Chromium and reimport each GLB in Node. */
-export async function checkPropDeliveries(props: readonly createExportProp.IExportProp[]): Promise<void> {
-  const script = await build({
-    entryPoints: [path.join(__dirname, "readExportProp.ts")],
-    platform: "browser",
-    format: "iife",
-    globalName: "Reader",
-    bundle: true,
-    write: false,
-  });
+export async function checkPropDeliveries(
+  props: readonly createExportProp.IExportProp[],
+): Promise<void> {
+  const content: string = await bundleForBrowser(
+    path.join(__dirname, "readExportProp.ts"),
+    "Reader",
+  );
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -31,23 +29,24 @@ export async function checkPropDeliveries(props: readonly createExportProp.IExpo
       return route.fulfill({ contentType: "application/octet-stream", body: Buffer.from(bytes) });
     });
     await page.goto(origin);
-    await page.addScriptTag({ content: script.outputFiles[0]!.text });
+    await page.addScriptTag({ content });
     for (const prop of props) {
       for (const format of ["glb", "gltf"] as const) {
-        const directory = origin + prop.model.id + "/" + format + "/";
+        const directory = origin + prop.played.model.id + "/" + format + "/";
         await checkPropPlayback(prop, format, `Three r${REVISION}`, async (
           delivery,
           keys,
           probes,
           pointers,
+          tracks,
         ) => {
           files.clear();
           for (const file of delivery)
             files.set(directory + file.name, file.bytes);
-          const args = JSON.stringify([directory + "scene." + format, keys, probes, pointers]);
+          const args = JSON.stringify([directory + "scene." + format, keys, probes, pointers, tracks]);
           const readers = [await page.evaluate<number[][]>(`Reader.readExportProp(...${args})`)];
           if (format === "glb") {
-            const node = await readExportProp(Uint8Array.from(delivery[0]!.bytes).buffer, keys, probes, pointers);
+            const node = await readExportProp(Uint8Array.from(delivery[0]!.bytes).buffer, keys, probes, pointers, tracks);
             readers.push(node);
           }
           return readers;

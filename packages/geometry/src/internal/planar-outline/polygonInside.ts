@@ -1,17 +1,19 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { pointInPolygon } from "./pointInPolygon";
+import { planarRounding } from "../planar-area/planarRounding";
+import { placeInRing } from "./placeInRing";
 import { pointOnSegment } from "./pointOnSegment";
-import { segmentsCross } from "./segmentsCross";
+import { segmentsMeet } from "./segmentsMeet";
 
 export function polygonInside(
   inner: readonly IAutoMovieVector2[],
   outer: readonly IAutoMovieVector2[],
 ): boolean {
+  const rounding: number = planarRounding([...inner, ...outer], "x", "y");
   if (
     inner.some(
       (point: IAutoMovieVector2): boolean =>
-        pointInPolygon(point, outer) === false,
+        placeInRing(point, outer, rounding) < 0,
     )
   )
     return false;
@@ -24,16 +26,17 @@ export function polygonInside(
     const contacts: number[] = [0, 1];
     for (let other: number = 0; other < outer.length; ++other) {
       if (
-        segmentsCross(
+        segmentsMeet(
           from,
           to,
           outer[other]!,
           outer[(other + 1) % outer.length]!,
-        )
+          rounding,
+        ) === "cross"
       )
         return false;
       const point: IAutoMovieVector2 = outer[other]!;
-      if (delta !== 0 && pointOnSegment(point, from, to)) {
+      if (delta !== 0 && pointOnSegment(point, from, to, rounding)) {
         const parameter: number = (point[axis] - from[axis]) / delta;
         if (parameter > 0 && parameter < 1) contacts.push(parameter);
       }
@@ -44,13 +47,14 @@ export function polygonInside(
       const parameter: number =
         (contacts[contact]! + contacts[contact - 1]!) / 2;
       if (
-        !pointInPolygon(
+        placeInRing(
           {
             x: from.x + parameter * (to.x - from.x),
             y: from.y + parameter * (to.y - from.y),
           },
           outer,
-        )
+          rounding,
+        ) < 0
       )
         return false;
     }

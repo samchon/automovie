@@ -2,12 +2,13 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { ISkirtDraft } from "./ISkirtDraft";
 import type { ISkirtQuarter } from "./ISkirtQuarter";
-import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
+import { skirtBlock } from "./skirtBlock";
 
 /**
  * The figures of one quarter of a skirt. Each is named `<face>.<side>.<figure>`:
  *
  * - `centre`: the dart's middle along the waist from the centre line.
+ * - `excess`: what the hip has over the waist, negative where the waist is wider.
  * - `run`: what the side seam runs in from the hip to the waist.
  * - `intake`: the cloth the dart takes up, zero where the side seam takes all.
  * - `depth`: the distance of the dart's apex from this waist.
@@ -17,8 +18,8 @@ import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
  * They read `hipDrop`, `girth`, `<face>.rise` and the quarter's own arcs
  * `hipArc` and `waistArc`, which `declareSkirt` states before them.
  *
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `assets/garment_programs/skirt_paneled.py`,
- *   `FittedSkirtPanel`: the figures, by the lines that the steps name.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the figures
+ *   of its fitted skirt
  */
 export function skirtTop(
   draft: ISkirtDraft,
@@ -38,7 +39,7 @@ export function skirtTop(
     {
       id: id("lean"),
       value: {
-        type: "product", values: [{ type: "tan", degrees: inclination }, "hipDrop", SKIRT_EXTENT[face]],
+        type: "product", values: [{ type: "tan", degrees: inclination }, "hipDrop", face === "front" ? 1 : skirtBlock(draft).back],
       },
     },
     { id: id("run"), value: { type: "least", values: [id("lean"), id("excess")] } },

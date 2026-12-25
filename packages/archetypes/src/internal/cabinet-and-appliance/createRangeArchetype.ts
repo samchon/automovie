@@ -14,6 +14,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { RANGE_BUILD } from "./RANGE_BUILD";
+import { RANGE_COLORS } from "./RANGE_COLORS";
 import { drawAppliance } from "./drawAppliance";
 
 type Dimension = AutoMovieArchetypeAppliance.Dimension;
@@ -45,11 +46,8 @@ export function createRangeArchetype(
     knob,
     ring,
     zones,
-    bodyColor: white,
-    darkColor: dark,
-    metalColor: metal,
-    knobColor,
   } = { ...RANGE_BUILD, ...params.build };
+  const colors = { ...RANGE_COLORS, ...params.colors };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const body = difference<Dimension>(quantity("depth"), door);
@@ -74,24 +72,24 @@ export function createRangeArchetype(
       {
         id: "base",
         shape: { type: "box", width, height: plinth + wall, depth: body },
-        color: white,
+        color: colors.body,
       },
       ...ENDS.map(
         ({ end }): Node<IAutoMovieModelElement> => ({
           id: `side-${end}`,
           shape: { type: "box", width: wall, height: room, depth: body },
-          color: white,
+          color: colors.body,
         }),
       ),
       {
         id: "back",
         shape: { type: "box", width: inner, height: room, depth: wall },
-        color: dark,
+        color: colors.dark,
       },
       {
         id: "hob",
         shape: { type: "box", width, height: fascia, depth: body },
-        color: white,
+        color: colors.body,
       },
       {
         id: "rack",
@@ -101,17 +99,17 @@ export function createRangeArchetype(
           height: rack.thickness,
           depth: floor,
         },
-        color: metal,
+        color: colors.metal,
       },
       {
         id: "fascia",
         shape: { type: "box", width, height: fascia, depth: door },
-        color: white,
+        color: colors.body,
       },
       {
         id: "plinth",
         shape: { type: "box", width, height: plinth, depth: door },
-        color: dark,
+        color: colors.dark,
       },
       {
         id: "oven-door",
@@ -122,7 +120,7 @@ export function createRangeArchetype(
           height: difference(height, plinth + fascia + gap),
           depth: door,
         },
-        color: dark,
+        color: colors.dark,
       },
       {
         id: "oven-handle",
@@ -142,7 +140,7 @@ export function createRangeArchetype(
             offset: { x: handle.length / 2, y: -handle.drop, z: handle.reach },
           },
         },
-        color: metal,
+        color: colors.metal,
       },
       ...ENDS.map(({ end, side }): Node<IAutoMovieModelElement> => {
         const x: number = side * (handle.length / 2 - handle.radius);
@@ -154,7 +152,7 @@ export function createRangeArchetype(
             from: { ...face, offset: { x, y: -handle.drop } },
             to: { ...face, offset: { x, y: -handle.drop, z: handle.reach } },
           },
-          color: metal,
+          color: colors.metal,
         };
       }),
       ...rows.flatMap(({ k, knob: place }): Node<IAutoMovieModelElement>[] => [
@@ -174,24 +172,24 @@ export function createRangeArchetype(
               offset: { x: across(place), z: knob.length },
             },
           },
-          color: knobColor,
+          color: colors.knob,
         },
         {
           // The pointer on a knob's face, up while its zone is off.
           id: `knob-mark-${k}`,
           shape: {
             type: "box",
-            width: knob.radius / 6,
-            height: knob.radius,
-            depth: 0.001,
+            width: knob.mark.width * knob.radius,
+            height: knob.mark.height * knob.radius,
+            depth: knob.mark.depth,
           },
-          color: white,
+          color: colors.body,
         },
       ]),
       ...rows.map(
         ({ k, diameter }): Node<IAutoMovieModelElement> => ({
           id: `zone-mark-${k}`,
-          color: dark,
+          color: colors.dark,
           shape: {
             type: "sheet",
             outline: [circle(diameter / 2)],
@@ -247,7 +245,12 @@ export function createRangeArchetype(
             parent: {
               part: "fascia",
               align: { z: "max" },
-              offset: { x: across(place), y: knob.radius / 2, z: knob.length },
+              // The mark ends at the knob's rim.
+              offset: {
+                x: across(place),
+                y: (1 - knob.mark.height / 2) * knob.radius,
+                z: knob.length,
+              },
             },
             child: { part: `knob-mark-${k}`, align: { z: "min" } },
           },
@@ -287,7 +290,8 @@ export function createRangeArchetype(
           knob: place,
         }): Node<IAutoMovieModelJoint<AutoMovieArchetypeRange.Affordance>> => ({
           id: `knob${k}`,
-          kind: "knob",
+          kind: "hinge",
+          label: "knob",
           at: {
             part: "fascia",
             align: { z: "max" },
@@ -303,12 +307,11 @@ export function createRangeArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "hob", align: { y: "max" } },
       },
       {
         id: "oven",
-        kind: "cavity",
         at: {
           part: "base",
           align: { y: "max", z: "max" },
@@ -320,19 +323,17 @@ export function createRangeArchetype(
       },
       {
         id: "rack",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "rack", align: { y: "max" } },
       },
       {
         id: "ovenHandle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "oven-handle",
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "power",
         length: handle.length,
         aperture: 2 * handle.radius,
       },
@@ -344,7 +345,6 @@ export function createRangeArchetype(
           diameter,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeRange.Affordance>> => ({
           id: `zone${k}`,
-          kind: "stack-top",
           at: {
             part: "hob",
             align: { y: "max" },

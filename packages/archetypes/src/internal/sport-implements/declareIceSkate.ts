@@ -10,12 +10,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeIceSkate.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
-/** Edges of a half round; an even number keeps its front as well as its sides. */
-const FACETS: number = 12;
 
 /** The runner's stations along its half length, from the heel to the toe. */
 const STATIONS: readonly number[] = [-1, -0.5, 0, 0.5, 1];
@@ -31,6 +29,7 @@ export function declareIceSkate(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeIceSkate.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeIceSkate.Affordance, Dimension> {
+  const colors = { ...SPORT_COLORS.iceSkate, ...params.colors };
   const foot = quantity<Dimension>("foot");
   const width = quantity<Dimension>("width");
   const wall = quantity<Dimension>("wall");
@@ -53,14 +52,12 @@ export function declareIceSkate(
     radii: { x: ankle, y: ankle },
     from: 180,
     to: 360,
-    segments: FACETS,
   };
   const toeArc = {
     center: { x: 0, y: difference(scaled(0.5, foot), toe) },
     radii: { x: scaled(0.5, width), y: toe },
     from: 0,
     to: 180,
-    segments: FACETS,
   };
   const shinArc = {
     center: {
@@ -70,7 +67,6 @@ export function declareIceSkate(
     radii: { x: ankle, y: ankle },
     from: 0,
     to: 180,
-    segments: FACETS,
   };
   const holders = [
     { name: "holder-front", side: 1 },
@@ -89,7 +85,7 @@ export function declareIceSkate(
     parts: [
       {
         id: "boot",
-        color: "#182432",
+        color: colors.boot,
         shape: {
           type: "extrusion",
           outer: [heelArc, toeArc],
@@ -98,7 +94,7 @@ export function declareIceSkate(
       },
       {
         id: "quarter",
-        color: "#182432",
+        color: colors.boot,
         shape: {
           type: "extrusion",
           outer: [heelArc, toeArc],
@@ -108,12 +104,12 @@ export function declareIceSkate(
       },
       {
         id: "toe-cap",
-        color: "#10161d",
+        color: colors.toeCap,
         shape: { type: "extrusion", outer: [toeArc], depth: wall },
       },
       {
         id: "ankle-shell",
-        color: "#273645",
+        color: colors.ankleShell,
         shape: {
           type: "extrusion",
           outer: [heelArc, shinArc],
@@ -123,10 +119,12 @@ export function declareIceSkate(
       },
       {
         id: "runner",
-        color: "#adb8c0",
+        color: colors.runner,
         shape: {
           type: "loft",
-          outer: STATIONS.map((station): Bind<readonly IAutoMovieModelPoint[]> => {
+          outer: STATIONS.map((
+            station,
+          ): Bind<readonly IAutoMovieModelPoint[]> => {
             const z = along(station);
             const y = sum(edge(station), grind);
             return [
@@ -141,10 +139,12 @@ export function declareIceSkate(
       // What the grindstone leaves on each side of the hollow.
       ...edges.map(({ name, side }) => ({
         id: `edge-${name}`,
-        color: "#c9d2d9",
+        color: colors.edges,
         shape: {
           type: "loft" as const,
-          outer: STATIONS.map((station): Bind<readonly IAutoMovieModelPoint[]> => {
+          outer: STATIONS.map((
+            station,
+          ): Bind<readonly IAutoMovieModelPoint[]> => {
             const z = along(station);
             const y = sum(edge(station), grind);
             return [
@@ -157,7 +157,7 @@ export function declareIceSkate(
       })),
       ...holders.map(({ name }) => ({
         id: name,
-        color: "#ecf0ee",
+        color: colors.holders,
         shape: {
           type: "box" as const,
           width: quantity<Dimension>("holderWidth"),
@@ -194,9 +194,7 @@ export function declareIceSkate(
       })),
     ],
     joints: [
-      // @todo A boot's leather bends between the foot and the shin. The engine
-      // has no wall that yields, so the shell leans as one piece about its
-      // front and lifts off the heel. It becomes one bending wall then.
+      // The shell leans as one piece about its front and lifts off the heel.
       {
         id: "ankle",
         kind: "hinge",
@@ -214,7 +212,6 @@ export function declareIceSkate(
     sites: touching([
       {
         id: "boot",
-        kind: "socket",
         at: {
           part: "boot",
           align: { y: { share: 1 / 4 }, z: "min" },
@@ -222,10 +219,9 @@ export function declareIceSkate(
           turn: {},
         },
       },
-      { id: "blade", kind: "socket", at: { part: "runner" } },
+      { id: "blade", at: { part: "runner" } },
       ...edges.map(({ name, side }) => ({
         id: `${name}Edge` as const,
-        kind: "socket" as const,
         at: { part: "runner", offset: { x: half(side) } },
       })),
     ]),

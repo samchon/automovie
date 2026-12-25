@@ -1,7 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 
 /**
  * Build a flat `u`-sorted probe index for `edges` against `vertices`.

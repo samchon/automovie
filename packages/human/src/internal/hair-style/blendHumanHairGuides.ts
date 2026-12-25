@@ -19,10 +19,9 @@ import { opposeHumanHairWays } from "./opposeHumanHairWays";
  * sides crosses over a wide band as it does at a whorl. The weight itself falls so
  * fast that the hair would part along a line.
  *
- * @reference GroomLab engine/core/src/operators/interpolate.cpp at 2a830cf3
- *   (Apache-2.0): the weight `((R - d) / (R d)) ^ 2` and the reach at the next
- *   guide. The method alone is taken. Distances are angles round the head, not
- *   ways along the skin.
+ * @reference [GroomLab](https://github.com/thekesslereffect/groomlab): the weight `((R - d) /
+ *   (R d)) ^ 2` and the reach at the next guide. The method alone is taken. Distances are
+ *   angles round the head, not ways along the skin
  *
  * @param guides Authored locks.
  * @param at Unit direction of the place.
@@ -37,8 +36,12 @@ export function blendHumanHairGuides(
   chance: number,
 ): IHumanHairLead {
   const beside = (guide: IHumanHairGuide): boolean =>
-    guide.sides.every((side: number, i: number): boolean => side * sides[i]! >= 0);
-  const reachable: readonly IHumanHairGuide[] = guides.some(beside) ? guides.filter(beside) : guides;
+    guide.sides.every(
+      (side: number, i: number): boolean => side * sides[i]! >= 0,
+    );
+  const reachable: readonly IHumanHairGuide[] = guides.some(beside)
+    ? guides.filter(beside)
+    : guides;
   const near: { readonly guide: IHumanHairGuide; readonly distance: number }[] = reachable
     .map((guide: IHumanHairGuide) => ({ guide, distance: measureHumanHairWay(guide, at).distance }))
     .sort((a, b): number => a.distance - b.distance);
@@ -46,33 +49,55 @@ export function blendHumanHairGuides(
   if (first.row) return first;
   const same: typeof near = near.filter(({ guide }): boolean =>
     guide.tie === first.tie && guide.rope === first.rope && !guide.row);
-  const reach: number = same.length > 3 ? same[3]!.distance : 1.5 * same[same.length - 1]!.distance;
+  const reach: number = same.length > 3
+    ? same[3]!.distance
+    : 1.5 * same[same.length - 1]!.distance;
   const used: typeof near = same.slice(0, 3);
   const weights: number[] = used.map(({ distance }): number => {
     const d: number = Math.max(1e-3, distance);
     return Math.max(1e-9, (Math.max(reach, 1.001 * d) - d) / d) ** 2;
   });
-  if (first.tie === -1 && used.some(({ guide }): boolean => opposeHumanHairWays(guide, first))) {
-    const chances: number[] = weights.map((weight: number): number => Math.sqrt(weight));
-    let left: number = chance * chances.reduce((sum: number, share: number): number => sum + share, 0);
+  if (
+    first.tie === -1 &&
+    used.some(({ guide }): boolean => opposeHumanHairWays(guide, first))
+  ) {
+    const chances: number[] = weights.map((weight: number): number =>
+      Math.sqrt(weight),
+    );
+    let left: number = chance *
+      chances.reduce((
+      sum: number,
+      share: number,
+    ): number => sum + share, 0);
     let led: number = 0;
-    while (led < used.length - 1 && left >= chances[led]!) left -= chances[led++]!;
+    while (led < used.length - 1 && left >= chances[led]!)
+      left -= chances[led++]!;
     used.forEach(({ guide }, i: number): void => {
       if (opposeHumanHairWays(guide, used[led]!.guide)) weights[i] = 0;
     });
   }
-  const total: number = weights.reduce((sum: number, weight: number): number => sum + weight, 0);
+  const total: number = weights.reduce(
+    (sum: number, weight: number): number => sum + weight,
+    0,
+  );
   const mix = (read: (guide: IHumanHairGuide) => number): number =>
-    used.reduce((sum: number, { guide }, i: number): number => sum + weights[i]! / total * read(guide), 0);
+    used.reduce(
+      (sum: number, { guide }, i: number): number => sum + weights[i]! / total * read(guide),
+      0,
+    );
 
   const ways: Float64Array = new Float64Array(4 * WAYS);
   for (let k: number = 0; k < WAYS; ++k) {
     // Beside the locks all the way, and at the tie with them.
     const apart: number = first.tie === -1 ? 1 : 1 - (k / (WAYS - 1)) ** 2;
     for (let axis: number = 0; axis < 4; ++axis)
-      ways[4 * k + axis] = mix((guide: IHumanHairGuide): number => guide.ways[4 * k + axis]!) +
-        (axis === 3 ? 0 : apart * (at[axis]! - mix((guide: IHumanHairGuide): number => guide.root[axis]!)));
-    const size: number = Math.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) || 1;
+      ways[4 * k +
+        axis] = mix((guide: IHumanHairGuide): number => guide.ways[4 * k + axis]!) +
+        (axis === 3 ? 0 : apart * (at[axis]! - mix((
+          guide: IHumanHairGuide,
+        ): number => guide.root[axis]!)));
+    const size: number = Math.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) ||
+      1;
     for (let axis: number = 0; axis < 3; ++axis) ways[4 * k + axis]! /= size;
   }
   return {

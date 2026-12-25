@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 
-/** The making of a double scull. All of it is authored: none was measured. */
+/** The making of a double scull. The sizes are estimates that an author can state over. */
 export const DOUBLE_SCULL_BUILD: AutoMovieArchetypeDoubleScull.IBuild = {
   cockpit: 0.22,
   aft: { along: 0.37, half: 0.19, keel: 0.4 },
@@ -16,6 +16,5 @@ export const DOUBLE_SCULL_BUILD: AutoMovieArchetypeDoubleScull.IBuild = {
     plate: 0.024,
     bar: 0.02,
   },
-  rigger: { under: 0.055, fore: 0.205, aft: 0.25, thick: 0.024 },
-  paint: { hull: "#eeeae0", deck: "#a32725", carbon: "#282d34", board: "#d8d5cc" },
+  rigger: { under: 0.055, fore: 0.205, aft: 0.25, thick: 0.024, lock: 0.008, shank: 0.012 },
 };

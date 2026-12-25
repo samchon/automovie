@@ -26,7 +26,7 @@ export interface IHumanToothCrownSections {
     outline: AutoMovieVector2Tuple[];
   }[];
 
-  /** Point that closes the crown, `height` above the neck on the axis. */
+  /** Point that closes the crown on its axis, at the height that wear has left. */
   tip: AutoMovieVector3Tuple;
 
   /** A sketch's reading in the frame of the tooth's placement. */

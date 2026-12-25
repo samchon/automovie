@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanHairCranium } from "./IHumanHairCranium";
 import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
@@ -42,9 +41,7 @@ export function prepareHumanHairCranium(
   const left: IAutoMovieVector3 = joint("leftEye");
   const right: IAutoMovieVector3 = joint("rightEye");
   const neck: number = joint("neck").y;
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
-    skin.bodyMesh,
-  );
+  const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   if (!indices || skin.coordinates.length !== positions.length)
     throw new Error("Draped hair requires indexed skin and material coordinates.");
 
@@ -72,8 +69,7 @@ export function prepareHumanHairCranium(
         const r3: number = 3 * raw;
         const py: number = positions[r3 + 1]!;
         xyz.push(positions[r3]!, py, positions[r3 + 2]!);
-        if (charts.has(skin.coordinates[r3]!) && py > crown)
-          crown = py;
+        if (charts.has(skin.coordinates[r3]!) && py > crown) crown = py;
       }
       faces.push(id);
     }
@@ -81,9 +77,15 @@ export function prepareHumanHairCranium(
   if (faces.length === 0)
     throw new Error("Draped hair found no skin above the neck.");
   const surface: IAutoMovieMesh = {
-    positions: xyz, indices: faces, skin: null, normals: null, uvs: null,
+    positions: xyz,
+    indices: faces,
+    skin: null,
+    normals: null,
+    uvs: null,
   };
-  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(surface);
+  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(
+    surface,
+  );
   function reach(
     origin: AutoMovieVector3Tuple,
     direction: AutoMovieVector3Tuple,
@@ -110,7 +112,7 @@ export function prepareHumanHairCranium(
     middle[2],
   ];
   return {
-    centre, neck, surface,
+    centre, neck,
     breadth: (reach(centre, [0, 0, 1]) + reach(centre, [0, 0, -1])) / 2,
     depth: (front + rear) / 2,
     height: crown - centre[1],

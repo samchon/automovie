@@ -24,7 +24,7 @@ function light(shadow: IMediumLightShadow["kind"] | null): IMediumLight {
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), views: [{ matrix: new THREE.Matrix4().makeScale(2, 2, 2), tile: new THREE.Vector4(0, 0, 0.5, 1) }], bias: -0.001, near: 0.5, far: 30 },
+        : { kind: shadow, map: new THREE.Texture(), position: new THREE.Vector3(3, 2, 1), views: [{ matrix: new THREE.Matrix4().makeScale(2, 2, 2), tile: new THREE.Vector4(0, 0, 0.5, 1) }], bias: -0.001, near: 0.5, far: 30 },
   };
 }
 
@@ -39,7 +39,7 @@ describe("buildFilmMediumUniforms", (): void => {
     camera.position.set(1, 2, 3);
     camera.updateMatrixWorld();
     const target: THREE.WebGLRenderTarget = linear();
-    const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms({ camera, linear: target, index: 0 }, medium, []);
+    const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms({ camera, linear: target, index: 0 }, [medium], []);
     assert.equal(bound(uniforms, "tColor"), target.texture);
     assert.equal(bound(uniforms, "tDepth"), target.depthTexture);
     for (const [name, source] of [
@@ -53,15 +53,32 @@ describe("buildFilmMediumUniforms", (): void => {
     assert.ok(eye instanceof THREE.Vector3);
     assert.deepEqual(eye.toArray(), [1, 2, 3]);
     assert.deepEqual(
-      ["uOrthographic", "uScattering", "uExtinction", "uAnisotropy", "uShift", "uMatte"].map((name: string): unknown => bound(uniforms, name)),
-      [0, 0.25, 0.75, 0.3, 0, 0],
+      ["uOrthographic", "uScattering", "uExtinction", "uAnisotropy", "uPlaced", "uShift", "uMatte"].map((name: string): unknown => bound(uniforms, name)),
+      [0, [0.25], [0.75], [0.3], [0], 0, 0],
     );
+  });
+
+  test("takes the surface of each placed medium to the unit sphere", (): void => {
+    const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms(
+      { camera: new THREE.PerspectiveCamera(), linear: linear(), index: 0 },
+      [medium, {
+        ...medium,
+        // A quarter turn about Y takes the first axis to -Z.
+        within: { center: { x: 5, y: 1, z: 0 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, radii: { x: 4, y: 2, z: 1 } },
+      }],
+      [],
+    );
+    assert.deepEqual(bound(uniforms, "uPlaced"), [0, 1]);
+    const matrices: unknown = bound(uniforms, "uToPlace");
+    assert.ok(Array.isArray(matrices) && matrices[1] instanceof THREE.Matrix4);
+    for (const [point, unit] of [[[5, 1, -4], [1, 0, 0]], [[5, 3, 0], [0, 1, 0]], [[6, 1, 0], [0, 0, 1]]] as const)
+      assert.ok(new THREE.Vector3(...point).applyMatrix4(matrices[1]).distanceTo(new THREE.Vector3(...unit)) < 1e-12);
   });
 
   test("flags an orthographic camera, shifts the dither by the golden step per sample and mattes only coverage, not a transparent or opaque picture", (): void => {
     const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera();
     const at = (name: string, index: number, alpha?: AutoMovieRenderFilmAlpha): unknown =>
-      bound(buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, medium, []), name);
+      bound(buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, [medium], []), name);
     assert.equal(at("uOrthographic", 0), 1);
     const shift: unknown = at("uShift", 3);
     // The third golden-ratio rotation has crossed one full turn.
@@ -74,7 +91,7 @@ describe("buildFilmMediumUniforms", (): void => {
     const lights: IMediumLight[] = [light(null), light("pcf"), light("point")];
     const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms(
       { camera: new THREE.PerspectiveCamera(), linear: linear(), index: 0 },
-      medium,
+      [medium],
       lights,
     );
     for (const [i, source] of lights.entries())
@@ -83,10 +100,10 @@ describe("buildFilmMediumUniforms", (): void => {
         [source.values.uColor, 12],
       );
     const shadows: string[] = Object.keys(uniforms)
-      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|ShadowTile|Bias|NearFar)\d$/u.test(name))
+      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|ShadowTile|ShadowFrom|Bias|NearFar)\d$/u.test(name))
       .sort();
-    // A flat shadow reads its projection; a cube shadow, its depth range.
-    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowMatrix1", "uShadowTile1"]);
+    // A flat shadow reads its projection; a cube shadow, its place and depth range.
+    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowFrom2", "uShadowMatrix1", "uShadowTile1"]);
     assert.equal(bound(uniforms, "uShadow1"), lights[1]?.shadow?.map);
     const view: IMediumLightShadow.IView | undefined = lights[1]?.shadow?.views[0];
     assert.deepEqual([bound(uniforms, "uShadowMatrix1"), bound(uniforms, "uShadowTile1")], [[view?.matrix], [view?.tile]]);
@@ -94,5 +111,6 @@ describe("buildFilmMediumUniforms", (): void => {
     const range: unknown = bound(uniforms, "uNearFar2");
     assert.ok(range instanceof THREE.Vector2);
     assert.deepEqual(range.toArray(), [0.5, 30]);
+    assert.equal(bound(uniforms, "uShadowFrom2"), lights[2]?.shadow?.position);
   });
 });

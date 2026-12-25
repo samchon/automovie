@@ -1,23 +1,26 @@
 import { AutoMovieArchetypeExerciseMat, AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingBound, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { beat } from "./beat";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { runWay } from "./runWay";
-import { sized } from "./sized";
+import { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
+import { secondsOf } from "./secondsOf";
 
 /**
  * Cartwheels of a small and of a tall person, round-offs, handsprings, one skill out of another
@@ -32,29 +35,27 @@ export function tumblingCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 const MOVES = [{ id: "a", moves: true }] as const;
-const GROUND = onPart("ground", "top");
 
-function wheels(lead: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCase {
+function wheels(lead: AutoMovieBodySide, person: "f-small" | "m-tall"): IStagedCase {
   const skill: tumbleWay.ISkill = tumbleWay.cartwheel({ x: 0, z: 0, lead });
-  const [other, way] = lead === "left" ? (["right", AXES.left] as const) : (["left", AXES.right] as const);
+  const other: AutoMovieBodySide = lead === "left" ? "right" : "left";
   return companyCase(`tumbling-cartwheel-${lead}-${person}`, {
     seconds: tumbleWay.lasts([skill]), persons: [{ id: "a", person, moves: true }],
     does: () => [
-      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), seen.moved("hips", STAGE_START.id, "tumbles/stood", nearLegs(tumbleWay.ASIDE), way), ...looks("tumbles/stood", AXES.ahead),
+      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...looks("tumbles/stood", AXES.ahead),
       // One foot stands while the other one is still in the air.
-      seen.past(`${lead}Sole`, GROUND, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), seen.past(`${other}Sole`, GROUND, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
+      seen.past(`${lead}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), seen.past(`${other}Sole`, GROUND_TOP, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
     ],
   });
 }
 
-function springs(kind: "roundOff" | "frontHandspring", lead: AutoMovieHumanSide): IStagedCase {
+function springs(kind: "roundOff" | "frontHandspring", lead: AutoMovieBodySide): IStagedCase {
   const skill: tumbleWay.ISkill = tumbleWay.springs(kind, { x: 0, z: 0, lead });
   return companyCase(`tumbling-${kind === "roundOff" ? "round-off" : "front-handspring"}-${lead}`, {
     seconds: tumbleWay.lasts([skill]), persons: MOVES,
     does: () => [
-      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...flies("release", "feetDown"), seen.moved("hips", STAGE_START.id, "tumbles/stood", nearLegs(tumbleWay.AHEAD), AXES.ahead), ...looks("tumbles/stood", kind === "roundOff" ? AXES.back : AXES.ahead),
+      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...flies("release", "feetDown"), ...looks("tumbles/stood", kind === "roundOff" ? AXES.back : AXES.ahead),
     ],
   });
 }
@@ -67,7 +68,6 @@ function follows(): IStagedCase {
     seconds: tumbleWay.lasts([first, second]), persons: MOVES,
     does: () => [
       tumbleWay.goes([first, second]), ...inverted("tumbles/inverted"), ...inverted("tumbles/inverted again"), ...looks("tumbles/stood", AXES.back),
-      seen.moved("hips", STAGE_START.id, "tumbles/stood", nearLegs(tumbleWay.ASIDE), AXES.left), seen.moved("hips", "tumbles/feetDown", "tumbles/stood", nearLegs(tumbleWay.AHEAD, 0.11), AXES.ahead),
     ],
   });
 }
@@ -75,7 +75,7 @@ function follows(): IStagedCase {
 /** Five steps, both feet off the ground, both hands on the box as the body goes over, and both feet on the mat behind it. */
 function vaults(): IStagedCase {
   const steps = runWay.paced([[0.7, 0.3, 0.05], [0.95, 0.24, 0.09], [1.05, 0.2, 0.11], [1.05, 0.18, 0.12]]);
-  const run: runWay.IParts = runWay.parts({ steps });
+  const run: runWay.IParts = runWay.parts({ steps, by: "scene" });
   const last: number = steps.at(-1)!.z;
   /** Where both feet push off, the hands bear and the feet land. */
   const [board, hands, lands] = [last + 0.75, last + 2, last + 3.75];
@@ -85,19 +85,19 @@ function vaults(): IStagedCase {
   const over = (name: string, seconds: number, on: IAutoMovieFrameReference, ahead: number, up: number, degrees: number, before: string): AutoMovieMotionPassage.ICourse.IBeat =>
     beat(name, seconds, { root: tumbleWay.rootAt({ x: 0, z: limbs.leg(ahead) }, limbs.leg(up), undefined, on), turns: tumbleWay.tips(before, "x", degrees) });
   const upright = (on: IAutoMovieFrameReference, ahead: number, up: number) => ({ root: tumbleWay.hipsAt({ x: 0, z: limbs.leg(ahead) }, limbs.leg(up), 0, on) });
-  const [top, mat] = [onPart("box", "surface"), onPart("mat", "surface")] as const;
+  const [top, mat] = [onPart("box", "top"), onPart("mat", "top")] as const;
   const after: readonly AutoMovieMotionPassage.ICourse.IBeat[] = [
     beat("hurdles", 0.14, upright(worldAt({ x: 0, y: 0, z: last }), 0.22, 0.93)), beat("boards", 0.16), over("springs", 0.14, worldAt({ x: 0, y: 0, z: board }), 0.27, 0.99, 20, "boards"), over("handsDown", 0.26, top, -0.59, 0.73, 125, "springs"),
     over("inverted", 0.18, top, -0.02, 1.1, 178, "handsDown"), over("release", 0.12, top, 0.32, 1.16, 212, "inverted"), beat("feetDown", 0.48, { turns: tumbleWay.tips("release", "x", 348) }), beat("absorbed", 0.3, { ...upright(mat, -0.11, 0.74), sets: "feetDown" }),
     beat("stood", 0.5, upright(mat, 0, 0.99)),
   ];
-  const seconds: number = runWay.lasts({ steps }) + after.reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
-  const aside = (side: AutoMovieHumanSide, legs: number): sized.ILength => limbs.leg(tumbleWay.out(side) * legs);
+  const seconds: number = runWay.lasts({ steps }) + secondsOf(after);
+  const aside = (side: AutoMovieBodySide, legs: number): sized.ILength => limbs.leg(outOf(side) * legs);
   return companyCase("tumbling-handspring-vault", {
     seconds, persons: MOVES,
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: box, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: hands }, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", kind: "gym", length: 1.8, width: 1.2, thickness: high, mass: 6 }), at: { x: 0, y: 0, z: lands }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: hands }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", length: 1.8, width: 1.2, thickness: high, mass: 6 }), at: { x: 0, y: 0, z: lands }, fixed: true }),
     ],
     does: () => [
       AutoMovieMotionPassage.course({
@@ -108,14 +108,9 @@ function vaults(): IStagedCase {
         ],
       }),
       ...inverted("tumbles/inverted"), ...flies("springs", "handsDown"), ...flies("release", "feetDown"), ...looks("tumbles/stood", AXES.ahead),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("box", "surface"), AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.01 })), ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("mat", "surface"), AXES.up, "tumbles/stood", { least: -0.01, most: 0.01 })),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("box", "top"), AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.01 })), ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("mat", "top"), AXES.up, "tumbles/stood", { least: -0.01, most: 0.01 })),
     ],
   });
-}
-
-/** About so many legs. */
-function nearLegs(share: number, within: number = 0.055): IAutoMovieStagingBound {
-  return { least: limbs.leg(share - within), most: limbs.leg(share + within) };
 }
 
 /** Both feet are over the hips. */
@@ -126,7 +121,7 @@ function inverted(when: string): readonly IAutoMovieStagingStatement[] {
 /** Nothing bears the body half way between two beats. */
 function flies(from: string, to: string): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]).map((part) =>
-    promised(`${part} is in the air after ${from}`, here(), { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { type: "distance", from: GROUND, to: onPart("a", part), along: AXES.up }, { least: 0.02 }));
+    seen.past(part, GROUND_TOP, AXES.up, { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { least: limbs.metre(0.02) }));
 }
 
 /** The toes point along a direction from the heels. */

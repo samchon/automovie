@@ -14,15 +14,26 @@ import type { IModelForm } from "./IModelForm";
  */
 export function exposedFaces(
   forms: readonly IModelForm[],
-  skip: (corner: IAutoMovieVector3, normal: IAutoMovieVector3, tolerance: number) => boolean = (): boolean => false,
+  skip: (
+    corner: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+    tolerance: number,
+  ) => boolean = (): boolean => false,
 ): { loop: IAutoMovieVector3[]; normal: IAutoMovieVector3 }[] {
-  interface Face { loop: IAutoMovieVector3[]; normal: IAutoMovieVector3; covered: boolean }
+  interface Face {
+    loop: IAutoMovieVector3[];
+    normal: IAutoMovieVector3;
+    covered: boolean;
+  }
   const faces: Face[] = [];
   const located: IPathTree<number, Face> = { next: new Map() };
   for (const form of forms) {
     const cell = form.cell;
     if (!cell) throw new RangeError("Exposed faces need convex cells");
-    const point = preparePoint({ position: form.frame.translation, rotation: form.frame.rotation });
+    const point = preparePoint({
+      position: form.frame.translation,
+      rotation: form.frame.rotation,
+    });
     for (const face of cell.hull.faces) {
       const normal = rotateVector(form.frame.rotation, face.normal);
       const loop = face.loop.map(point);
@@ -31,7 +42,10 @@ export function exposedFaces(
         .flatMap((p) => [p.x, p.y, p.z]));
       const prior = node.value;
       if (!prior) faces.push(node.value = { loop, normal, covered: false });
-      else if (!prior.covered && prior.normal.x * normal.x + prior.normal.y * normal.y + prior.normal.z * normal.z < 0)
+      else if (
+        !prior.covered &&
+        prior.normal.x * normal.x + prior.normal.y * normal.y + prior.normal.z * normal.z < 0
+      )
         prior.covered = true;
       else throw new RangeError("Ambiguous interface between the cells of a part");
     }

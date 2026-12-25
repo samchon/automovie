@@ -1,8 +1,5 @@
-import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
-import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
-import type { IAutoMovieCompilerOccurrenceKey } from "./IAutoMovieCompilerOccurrenceKey";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
+import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 
 /** Injected into domain installers. It grants no access to sessions or edits. */
@@ -12,36 +9,24 @@ export interface IAutoMovieCompilerRegistry {
    *
    * Reject name collisions and foreign or expired contexts before executing any domain code.
    */
-  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null>(
-    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode, Fallback>,
+  register<Key, Value, Kind extends string, Fallback = null>(
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
   ): (
     context: IAutoMovieCompilerQueryContext,
-    key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    key: IAutoMovieCompilerContentKey<Key>,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 }
 
 export namespace IAutoMovieCompilerRegistry {
-  /**
-   * Content requests never carry a call site.
-   *
-   * Occurrence requests retain the full lexical and repeat identity. Reject a mismatch with the
-   * registered definition before invoking the service.
-   */
-  export type IKey<Key> = IAutoMovieCompilerContentKey<Key> | IAutoMovieCompilerOccurrenceKey<Key>;
-
-  export interface IOccurrence {
-    readonly owners: readonly IAutoMovieCompilerOwner[];
-    readonly calls: readonly string[];
-    readonly iterations: readonly number[];
-  }
-
   /**
    * Only a path relative to the evaluated node may enter a shared memo.
    *
    * The outer request supplies the current use's rendered path, source chain,
    * iteration choices and film witness, including for nested causes.
    */
-  export interface IRelative<Kind extends string> extends IAutoMovieCompilerFinding<Kind> {
+  export interface IRelative<
+    Kind extends string,
+  > extends IAutoMovieCompilerFinding<Kind> {
     /** Resolve offending inputs from segments at publication. Cache measurements only. */
     readonly value: null | boolean | string | number | readonly number[];
     /**
@@ -76,10 +61,13 @@ export namespace IAutoMovieCompilerRegistry {
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
    * tests/accumulated_backdate.rs lines 39–83.
    */
-  export interface IDefinition<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null> {
+  export interface IDefinition<
+    Key,
+    Value,
+    Kind extends string,
+    Fallback = null,
+  > {
     readonly name: string;
-    /** Placement keys include enclosing calls and each repeat ordinal. */
-    readonly keying: Mode;
     /**
      * The identity of an input. Inputs with one identity are versions of one
      * thing, so an edit replaces the old answer. Absent, the content of the input is
@@ -87,10 +75,10 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly identity?: (key: Key) => string;
     /**
-     * The seconds in which two answers over time differ. An empty list says that they
-     * are equal. Absent, plain answers are compared, and a runtime object always differs.
+     * Whether two `opaque` answers are one, which nobody else can tell. Absent, a
+     * runtime object differs from every other. Plain answers are always compared as data.
      */
-    readonly differs?: (before: Value, after: Value) => readonly IAutoMovieMotionInterval[];
+    readonly equals?: (before: Value, after: Value) => boolean;
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.
@@ -104,7 +92,7 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
-      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+      key: IAutoMovieCompilerContentKey<Key>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   }
 }

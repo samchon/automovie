@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
+import { sequence } from "../test/sequence";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
 
@@ -30,7 +30,7 @@ function roomFor(count: number, length: number): number {
 }
 
 function nameLength(context: Parameters<Parameters<typeof query>[2]>[0], id: string): number {
-  return context.member("program", id)?.field("name")?.value?.length ?? 0;
+  return context.member("sequence", id)?.field("name")?.value?.length ?? 0;
 }
 
 test("an answer is apart from what made it and from everyone who reads it", (): void => {
@@ -53,16 +53,16 @@ test("a kept answer that is an input again holds one buffer, and serves every en
   const db: IDatabase = createDatabase({ capacity: roomFor(1, length) });
   let calls: number = 0;
   const form: ReturnType<typeof query<Uint8Array>> = query(db, "form", () => new Uint8Array(length).fill(5));
-  const score: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
-    db.register<Uint8Array, number, never, "content">({
-      name: "score", keying: "content",
+  const score: ReturnType<typeof db.register<Uint8Array, number, never>> =
+    db.register<Uint8Array, number, never>({
+      name: "score",
       execute(_context, key) {
         ++calls;
         return { success: true, value: key.input[0]! };
       },
     });
   const use: ReturnType<typeof query<number | null>> = query(db, "use", (context, id) =>
-    score(context, { type: "content", input: form(context, id) }).value);
+    score(context, { input: form(context, id) }).value);
   read(db, (context) => use(context, "left"));
   assert.ok(db.store.bytes >= length && db.store.bytes < 2 * length, String(db.store.bytes));
   for (const entry of ["first", "second"])
@@ -82,12 +82,12 @@ test("everything is dropped before an observer ends the request", (): void => {
       if (event.type === "evict") throw new Error("cancelled");
     },
   });
-  const fetch: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
-    db.register<Uint8Array, number, never, "content">({
-      name: "byte", keying: "content", execute: (_context, key) => ({ success: true, value: key.input[0]! }),
+  const fetch: ReturnType<typeof db.register<Uint8Array, number, never>> =
+    db.register<Uint8Array, number, never>({
+      name: "byte", execute: (_context, key) => ({ success: true, value: key.input[0]! }),
     });
   assert.throws(() => read(db, (context) => {
-    for (const byte of [1, 2]) fetch(context, { type: "content", input: bufferOf(byte, length) });
+    for (const byte of [1, 2]) fetch(context, { input: bufferOf(byte, length) });
   }), /cancelled/);
   assert.equal(db.store.bytes, 0);
   assert.equal(db.store.records.size + db.store.charges.size, 0);
@@ -106,11 +106,11 @@ test("a dropped answer leaves its readers alone, and is made anew only for who a
     calls.push("reader");
     return large(context, id)[0]!;
   });
-  db.submit("", [program("x", "abc")]);
+  db.submit("", [sequence("x", "abc")]);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   assert.ok(db.store.bytes <= db.store.capacity);
   assert.equal(db.store.records.size, 2);
-  db.submit("", { add: [program("y")] });
+  db.submit("", { add: [sequence("y")] });
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   assert.deepEqual(calls, ["reader", "large"]);
   const copy: Uint8Array = read(db, (context) => large(context, "x"));
@@ -119,15 +119,15 @@ test("a dropped answer leaves its readers alone, and is made anew only for who a
   assert.deepEqual(calls.splice(0), ["reader", "large", "large", "large"]);
 
   // An equal answer from another input is known by its digest.
-  assert.ok(db.submit("", { update: [program("x", "def")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "def")] }).success);
   assert.equal(read(db, (context) => large(context, "x"))[0], 3);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   assert.deepEqual(calls.splice(0), ["large"]);
-  assert.ok(db.submit("", { update: [program("x", "ghi")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "ghi")] }).success);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   assert.deepEqual(calls.splice(0), ["large"]);
 
-  assert.ok(db.submit("", { update: [program("x", "abcd")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "abcd")] }).success);
   assert.equal(read(db, (context) => large(context, "x"))[0], 4);
   assert.equal(read(db, (context) => reader(context, "x")), 4);
   assert.deepEqual(calls.splice(0), ["large", "reader", "large"]);
@@ -155,7 +155,7 @@ test("an answer that fits and was dropped for others is known again by its diges
     return medium(context, id)[0]!;
   });
   const filler: ReturnType<typeof query<Uint8Array>> = query(db, "filler", (_context, id) => bufferOf(id.charCodeAt(0), length));
-  assert.ok(db.submit("", [program("x", "abc")]).success);
+  assert.ok(db.submit("", [sequence("x", "abc")]).success);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   // Two of the three buffers fit, and the reader is asked for after each of them.
   for (const id of ["a", "b"]) {
@@ -163,11 +163,11 @@ test("an answer that fits and was dropped for others is known again by its diges
     assert.equal(read(db, (context) => reader(context, "x")), 3);
   }
   calls.length = 0;
-  assert.ok(db.submit("", { update: [program("x", "def")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "def")] }).success);
   assert.equal(read(db, (context) => medium(context, "x"))[0], 3);
   assert.equal(read(db, (context) => reader(context, "x")), 3);
   assert.deepEqual(calls.splice(0), ["medium"]);
-  assert.ok(db.submit("", { update: [program("x", "abcd")] }).success);
+  assert.ok(db.submit("", { update: [sequence("x", "abcd")] }).success);
   assert.equal(read(db, (context) => medium(context, "x"))[0], 4);
   assert.equal(read(db, (context) => reader(context, "x")), 4);
   assert.deepEqual(calls.splice(0), ["medium", "reader"]);
@@ -208,7 +208,7 @@ test("without room nothing is left of answers that nobody reads any more", (): v
     calls.push("reader");
     return leaf(context, id);
   });
-  db.submit("", [program("x", "abc")]);
+  db.submit("", [sequence("x", "abc")]);
   for (let i: number = 0; i < 2; ++i) assert.equal(read(db, (context) => reader(context, "x")), 3);
   assert.deepEqual(calls, ["reader", "leaf", "reader", "leaf"]);
   assert.equal(db.store.records.size, 0);
@@ -228,7 +228,7 @@ test("the answer that was not asked for lately goes first", (): void => {
   }
   for (const id of ["a", "b", "a", "c", "a", "c"]) call(id);
   assert.deepEqual(runs, ["a", "b", "c"]);
-  db.submit("", [program("another edit")]);
+  db.submit("", [sequence("another edit")]);
   call("b");
   assert.equal(runs.length, 4);
   call("d");
@@ -262,13 +262,13 @@ test("an answer that is asked for again and again outlives a scan over others", 
 
 test("a thousand versions of one identity take the room of one", (): void => {
   const db: IDatabase = createDatabase();
-  const last = db.register<{ readonly id: string; readonly v: number }, Float64Array, never, "content">({
-    name: "last", keying: "content", identity: (input) => input.id,
+  const last = db.register<{ readonly id: string; readonly v: number }, Float64Array, never>({
+    name: "last", identity: (input) => input.id,
     execute: (_context, key) => ({ success: true, value: Float64Array.from({ length: 64 }, (_, i) => key.input.v + i) }),
   });
   let second: number = 0;
   for (let v: number = 1; v <= 1000; ++v) {
-    const { value } = read(db, (context) => last(context, { type: "content", input: { id: "x", v } }));
+    const { value } = read(db, (context) => last(context, { input: { id: "x", v } }));
     assert.equal(value?.[0], v);
     if (v === 2) second = db.store.bytes;
   }

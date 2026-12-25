@@ -1,15 +1,19 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryNumericSearchOperations } from "../../operations/AutoMovieGeometryNumericSearchOperations";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type {
   IAutoMovieConstructionPortCurve,
 } from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import * as AutoMovieGeometryNumericSearchOperations from "../../operations/AutoMovieGeometryNumericSearchOperations";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
@@ -61,6 +65,8 @@ const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoin
  * The end column returns to the host with no change of position or slope
  * at the outer ring.
  *
+ * @reference [Clipper2](https://github.com/AngusJohnson/Clipper2): the bisector of a
+ * miter join, its principle alone
  * @param host The host read in the port's chart.
  * @param curve The port curve, one column per address.
  * @param widths The rings' distances, mm, increasing.

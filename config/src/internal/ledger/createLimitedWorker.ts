@@ -3,10 +3,6 @@ import type { PoolWorker, WorkerRequest, WorkerResponse } from "vitest/node";
 
 import type { ILimitedWorkerProps } from "./ILimitedWorkerProps";
 
-type IRun = Extract<WorkerRequest, { type: "run" }>;
-type ITestFile = IRun["context"]["files"][number];
-type Listener = Parameters<PoolWorker["on"]>[1];
-
 /**
  * Give each test file of a run its own time limit.
  *
@@ -17,7 +13,9 @@ type Listener = Parameters<PoolWorker["on"]>[1];
  * limit, its process is replaced by a new one, which plays the files that are
  * left. The run ends with an error for each stopped file, so it never passes.
  */
-export function createLimitedWorker({ options, limitMs, create, onStop }: ILimitedWorkerProps): PoolWorker {
+export function createLimitedWorker(
+  { options, limitMs, create, onStop }: ILimitedWorkerProps,
+): PoolWorker {
   const events: EventEmitter = new EventEmitter();
   let worker: PoolWorker = create(options);
   let start: WorkerRequest | undefined;
@@ -53,7 +51,11 @@ export function createLimitedWorker({ options, limitMs, create, onStop }: ILimit
   /** Stop the process of a file that reached the limit and start another. */
   async function replace(file: ITestFile): Promise<void> {
     detach();
-    errors.push(new Error(`${file.filepath} was stopped after its limit of ${limitMs} ms and counts as failed.`));
+    errors.push(
+      new Error(
+        `${file.filepath} was stopped after its limit of ${limitMs} ms and counts as failed.`,
+      ),
+    );
     try {
       onStop(file.filepath);
       await worker.stop();
@@ -69,9 +71,16 @@ export function createLimitedWorker({ options, limitMs, create, onStop }: ILimit
   }
 
   function onMessage(data: unknown): void {
-    const message: Partial<WorkerResponse> | undefined = worker.deserialize(data) as Partial<WorkerResponse> | undefined;
-    const type: WorkerResponse["type"] | undefined = message?.__vitest_worker_response__ && message.type;
-    if (run === undefined || (type !== "testfileFinished" && type !== "started")) {
+    const message: Partial<WorkerResponse> | undefined = worker.deserialize(
+      data,
+    ) as Partial<WorkerResponse> | undefined;
+    const type: WorkerResponse["type"] | undefined = message?.__vitest_worker_response__ &&
+      message.type;
+    if (
+      run === undefined ||
+      (type !== "testfileFinished" &&
+      type !== "started")
+    ) {
       events.emit("message", data);
       return;
     }
@@ -143,3 +152,7 @@ export function createLimitedWorker({ options, limitMs, create, onStop }: ILimit
     },
   };
 }
+type IRun = Extract<WorkerRequest, { type: "run" }>;
+type ITestFile = IRun["context"]["files"][number];
+
+type Listener = Parameters<PoolWorker["on"]>[1];

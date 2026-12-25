@@ -1,8 +1,6 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
-  AutoMovieGeometryRigOperations as Rig,
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -13,47 +11,27 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMesh,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-  IAutoMovieTransform,
+  IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import { leastHumanShift } from "../skin-rig/leastHumanShift";
+import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
+import { humanContactClearance } from "./humanContactClearance";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
 test("baked elbow flexion matches the crease and preserves the neutral arm", (): void => {
   const length: number = 0.05;
   const radius: number = 0.006;
   const limit: number = 110;
-  const rest: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-  const skeleton: IAutoMovieSkeleton = {
-    id: "arm",
-    bones: [
-      { bone: "leftUpperArm", parent: null, rest, constraint: null },
-      {
-        bone: "leftLowerArm",
-        parent: "leftUpperArm",
-        rest: { ...rest, translation: { x: 0, y: length, z: 0 } },
-        axes: {
-          flexion: { x: 1, y: 0, z: 0 },
-          abduction: { x: 0, y: 1, z: 0 },
-          twist: { x: 0, y: 0, z: 1 },
-        },
-        constraint: {
-          flexion: { min: 0, max: limit },
-          abduction: null,
-          twist: null,
-        },
-      },
-    ],
-  };
+  const rig: IAutoMovieSkinRig = createHumanHingeRig("leftUpperArm", { x: 1, y: 0, z: 0 }, [
+    { link: "leftLowerArm", parent: "leftUpperArm", at: { x: 0, y: length, z: 0 }, most: limit },
+  ]);
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -90,23 +68,14 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       method: "dual-quaternion",
     },
   };
-  const resolve: ReturnType<
-    typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
-  > = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
-  const restBones: IAutoMovieResolvedBone[] = resolve({
-    skeleton: skeleton.id,
-    root: null,
-    joints: [],
-  });
+  const { poser, rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
   const { targets, contact } = prepareHumanImplicitContact({
     mesh,
-    skeleton,
-    restBones,
-    jointAxes: {},
-    restFrames: {},
+    rig,
     coordinates: new Float64Array(positions.length),
     owners: ["arm"],
     lining: new Set(),
+    accuracy: HUMAN_SKIN_ACCURACY,
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
@@ -133,42 +102,38 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
     AutoMovieGeometryImplicitSkinning.prepareContact({
       regions,
       carriers: [0, 1],
-      restBones,
+      restBones: rest,
       restPositions: positions,
       indices: mesh.indices,
       restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
-      clearance: Tolerance.FILM_REFINEMENT / 2,
+      clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
     });
-  const read: ReturnType<
-    typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
-  > = AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
+  const read: ReturnType<typeof RigPose.prepareShapeWeights> =
+    RigPose.prepareShapeWeights(targets, poser);
   const raw: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-    AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
   const baked: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
     AutoMovieGeometrySkinning.prepareSkinMeshInto(
       { ...mesh, targets },
-      restBones,
+      rest,
     );
   for (let i: number = 0; i <= 40; ++i) {
     const flexion: number = (limit * i) / 40;
-    const pose: IAutoMoviePose = {
-      skeleton: skeleton.id,
-      root: null,
-      joints: [{ bone: "leftLowerArm", flexion, abduction: null, twist: null }],
-    };
-    const posed: IAutoMovieResolvedBone[] = resolve(pose);
+    const { posed, bones } = place([
+      { coordinate: { of: "leftLowerArm", axis: "flexion" }, value: flexion },
+    ]);
     const expected: Float64Array = raw(
-      posed,
+      bones,
       new Float64Array(positions.length),
     );
     const actual: Float64Array = baked(
-      posed,
+      bones,
       new Float64Array(positions.length),
-      read(pose),
+      read(posed),
     );
-    const { vertices, shifts } = project(posed, expected);
+    const { vertices, shifts } = project(bones, expected);
     vertices.forEach((v: number, k: number): void => {
       for (let a: number = 0; a < 3; ++a)
         expected[3 * v + a] = expected[3 * v + a]! + shifts[3 * k + a]!;
@@ -186,7 +151,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         actual[v + 2]! - expected[v + 2]!,
       );
       assert.ok(
-        error <= Tolerance.FILM_REFINEMENT / 4,
+        error <= humanContactClearance(HUMAN_SKIN_ACCURACY) / 2,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
     }
@@ -194,14 +159,11 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
 });
 
 test("baked elbow targets preserve triangle orientation after skinning", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
-  const { bodyMesh, skeleton, jointAxes, restFrames, restBones } = prepared;
+  const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
+  const { bodyMesh } = prepared;
   const { contact, indices } = bodyMesh;
   assert.ok(contact && indices);
-  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
-    Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
-  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const { poser, rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(prepared.model.rig!);
   const before: Float64Array = new Float64Array(bodyMesh.positions.length);
   const after: Float64Array = new Float64Array(before.length);
   for (const bone of ["leftLowerArm", "rightLowerArm"] as const) {
@@ -210,22 +172,17 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
     );
     assert.ok(targets.length > 0);
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-      AutoMovieGeometrySkinning.prepareSkinMeshInto(
-        { ...bodyMesh, targets }, restBones, skeleton.helpers,
-      );
-    const weights: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
-      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
+      AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...bodyMesh, targets }, rest);
+    const weights: ReturnType<typeof RigPose.prepareShapeWeights> =
+      RigPose.prepareShapeWeights(targets, poser);
     for (const target of targets) {
-      const peak = target.driver?.factors[0]?.curve.points.find((point): boolean => point.output === 1);
+      const peak = target.weight?.factors[0]?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);
-      const pose: IAutoMoviePose = follow({
-        skeleton: skeleton.id,
-        root: null,
-        joints: [{ bone, flexion: peak.source, abduction: null, twist: null }],
-      });
-      const posed: readonly IAutoMovieResolvedBone[] = resolve(pose);
-      skin(posed, before, undefined, pose.helpers);
-      skin(posed, after, weights(pose), pose.helpers);
+      const { posed, bones } = place([
+        { coordinate: { of: bone, axis: "flexion" }, value: peak.source },
+      ]);
+      skin(bones, before);
+      skin(bones, after, weights(posed));
       assert.ok(target.indices);
       const moved: Set<number> = new Set(target.indices);
       let checked: number = 0;
@@ -256,7 +213,7 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
 });
 
 test("baked contact excludes sub-threshold rest offsets from sparse supports", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const contacts: IAutoMovieMeshMorphTarget[] = (
     prepared.bodyMesh.targets ?? []
   ).filter((target: IAutoMovieMeshMorphTarget): boolean =>
@@ -269,7 +226,7 @@ test("baked contact excludes sub-threshold rest offsets from sparse supports", (
     for (let k: number = 0; k < p.length; k += 3) {
       const shift: number = Math.hypot(p[k]!, p[k + 1]!, p[k + 2]!);
       assert.ok(
-        shift > 1e-5,
+        shift > leastHumanShift(HUMAN_SKIN_ACCURACY),
         `${target.name} at ${target.indices[k / 3]} stores ${shift} m`,
       );
     }
@@ -277,45 +234,13 @@ test("baked contact excludes sub-threshold rest offsets from sparse supports", (
 });
 
 test("head contact field does not let a recurved jaw child cull the face and forehead", (): void => {
-  const rest = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-  const axes = {
-    flexion: { x: 1, y: 0, z: 0 },
-    abduction: { x: 0, y: 1, z: 0 },
-    twist: { x: 0, y: 0, z: 1 },
-  };
   // Neck at y=0, head at y=0.06, jaw recurved downward at (0, 0.03, 0.02) so
   // (jaw - head) · (head - neck) = -0.0018 < 0 (not a distal continuation).
-  const skeleton: IAutoMovieSkeleton = {
-    id: "neck-head-jaw",
-    bones: [
-      { bone: "upperChest", parent: null, rest, axes, constraint: null },
-      {
-        bone: "neck",
-        parent: "upperChest",
-        rest: { ...rest, translation: { x: 0, y: 0.08, z: 0 } },
-        axes,
-        constraint: { flexion: { min: 0, max: 45 }, abduction: null, twist: null },
-      },
-      {
-        bone: "head",
-        parent: "neck",
-        rest: { ...rest, translation: { x: 0, y: 0.06, z: 0 } },
-        axes,
-        constraint: { flexion: { min: 0, max: 45 }, abduction: null, twist: null },
-      },
-      {
-        bone: "jaw",
-        parent: "head",
-        rest: { ...rest, translation: { x: 0, y: -0.03, z: 0.02 } },
-        axes,
-        constraint: null,
-      },
-    ],
-  };
+  const rig: IAutoMovieSkinRig = createHumanHingeRig("upperChest", { x: 1, y: 0, z: 0 }, [
+    { link: "neck", parent: "upperChest", at: { x: 0, y: 0.08, z: 0 }, most: 45 },
+    { link: "head", parent: "neck", at: { x: 0, y: 0.06, z: 0 }, most: 45 },
+    { link: "jaw", parent: "head", at: { x: 0, y: -0.03, z: 0.02 } },
+  ]);
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -374,21 +299,13 @@ test("head contact field does not let a recurved jaw child cull the face and for
       method: "linear",
     },
   };
-  const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
-  const restBones: IAutoMovieResolvedBone[] = resolve({
-    skeleton: skeleton.id,
-    root: null,
-    joints: [],
-  });
   const { contact } = prepareHumanImplicitContact({
     mesh,
-    skeleton,
-    restBones,
-    jointAxes: {},
-    restFrames: {},
+    rig,
     coordinates: new Float64Array(positions.length),
     owners: ["body"],
     lining: new Set(),
+    accuracy: HUMAN_SKIN_ACCURACY,
   });
   assert.ok(contact !== null);
   const headIdx: number = contact.carriers.indexOf("head");
@@ -407,7 +324,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
 });
 
 test("multi-DOF hip and head-neck contacts resolve per pose instead of baking 1D flexion morphs", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(true).skin;
   const targetNames: string[] = (prepared.bodyMesh.targets ?? []).map(
     (t: IAutoMovieMeshMorphTarget): string => t.name,
   );

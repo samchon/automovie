@@ -107,10 +107,9 @@ export async function openCaptureSession(
       await Promise.race([failed, page.exposeFunction(
         "__automovieMotionProgress",
         (event: IAutoMoviePreparationHost.IEvent): void => {
-          if (event.type === "stage")
-            reportStage(event);
-          else if (event.type === "action" && event.milliseconds === undefined)
-            report(`mount: ${event.performer} ${event.act}`);
+          if (event.type === "stage") reportStage(event);
+          else if (event.type === "statement" && event.milliseconds === undefined)
+            reportStage({ type: "stage", producer: "staging", subject: event.staging, stage: event.part });
           else {
             hear();
             if (event.type === "findings")

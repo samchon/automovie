@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createLimberArchetype } from "../../../internal/wheeled-carriages/createLimberArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -12,7 +13,7 @@ export namespace AutoMovieArchetypeLimber {
    *
    * @param params The model's id and any free dimension the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
-   * @returns A declaration with contact sites and, for drawn kinds, running gear.
+   * @returns A declaration with contact sites and wheels that roll.
    */
   export function create(
     params: AutoMovieArchetypeLimber.IParams,
@@ -40,6 +41,12 @@ export namespace AutoMovieArchetypeLimber {
     | "chestDepth"
     | "frameRear"
     | "pintleHeight"
+    | "frameWidth"
+    | "frameHeight"
+    | "poleDiameter"
+    | "pintleLength"
+    | "pintleHook"
+    | "pintleDiameter"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**
@@ -56,6 +63,6 @@ export namespace AutoMovieArchetypeLimber {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "spokes" | Dimension
+    "location" | "id" | "colors" | "spokes" | Dimension
   >;
 }

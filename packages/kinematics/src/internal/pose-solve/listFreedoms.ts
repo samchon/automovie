@@ -24,12 +24,21 @@ export function listFreedoms(
   const freedoms: IPoseProblem.IFreedom[] = [];
   for (const { body, root, coordinates } of part.unknowns) {
     const { rig } = staging.bodies[body]!;
-    const start: IAutoMovieResolvedPose.IBody = near.bodies.find((one) => one.body === body)!;
+    const start: IAutoMovieResolvedPose.IBody = near.bodies.find(
+      (one) => one.body === body,
+    )!;
     const reach: number = reachOfRig(rig);
     const first: number = freedoms.length;
     const place: number = bodies.length;
-    const add = (one: Omit<IPoseProblem.IFreedom, "body" | "cost" | "habit">): void => {
-      freedoms.push({ ...one, body: place, cost: costs[freedoms.length]!, habit: open.has(freedoms.length) });
+    const add = (
+      one: Omit<IPoseProblem.IFreedom, "body" | "cost" | "habit">,
+    ): void => {
+      freedoms.push({
+        ...one,
+        body: place,
+        cost: costs[freedoms.length]!,
+        habit: open.has(freedoms.length),
+      });
     };
     if (root)
       for (let axis: number = 0; axis < 6; ++axis)
@@ -43,15 +52,26 @@ export function listFreedoms(
       const scale: number = turns ? DEGREE : 1;
       columns[coordinate] = freedoms.length;
       add({
-        kind: turns ? "turn" : "slide", axis: -1, coordinate, scale, step: turns ? TURN : SHIFT * reach,
+        kind: turns ? "turn" : "slide",
+        axis: -1,
+        coordinate,
+        scale,
+        step: turns ? TURN : SHIFT * reach,
         width: Math.min((most - least) / scale, turns ? 2 * Math.PI : 2 * reach),
-        comfort: open.has(freedoms.length) ? prepareComfort(coordinateFreedomOf(rig, coordinate), 1 / scale) : null,
+        comfort: open.has(freedoms.length)
+          ? prepareComfort(coordinateFreedomOf(rig, coordinate), 1 / scale)
+          : null,
       });
     }
     const inside: Float64Array = start.values.slice();
     for (const coordinate of coordinates) {
-      const range = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, inside);
-      inside[coordinate] = Math.min(Math.max(inside[coordinate]!, range.least), range.most);
+      const range = AutoMovieGeometryRigRoomOperations.roomOf(
+        rig,
+        coordinate,
+        inside,
+      );
+      inside[coordinate] =
+        Math.min(Math.max(inside[coordinate]!, range.least), range.most);
     }
     bodies.push({ body, rig, root, first, columns, reach, near: inside });
   }

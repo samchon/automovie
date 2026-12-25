@@ -1,11 +1,15 @@
 import { AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
 import { bodySeen as seen } from "./bodySeen";
@@ -18,18 +22,14 @@ import { limbs } from "./limbs";
  * a box, onto one foot, into a deep landing, and with a whole turn about the upright or to the side.
  *
  * All heights, marks, degrees and seconds are chosen.
- *
- * @todo A fall under a canopy waits for cloth that fills with air and pulls at its lines.
  */
 export function aerialCases(): readonly IStagedCase[] {
   return [
-    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: -0.05, most: 0.05 }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }, seen.moved("hips", "goes/still", "goes/stood", { least: SPOT - 0.05, most: SPOT + 0.05 }, AXES.ahead)), deep(),
+    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: limbs.leg(-0.053), most: limbs.leg(0.053) }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }), deep(),
     jumps("jump-arms", {}, ...SIDES.map((side) => seen.past(`${side}Palm`, "sternum", AXES.up, "goes/takeoff", { least: 0 }))),
     twists(), wheels(), ...SIDES.map(lands), sinks(), boards(),
   ];
 }
-
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 
 /** Metres by which the weight rises, and ahead to the mark. */
 const APEX: number = 0.3;
@@ -66,12 +66,12 @@ function wheels(): IStagedCase {
 }
 
 /** One foot bears the landing, and the other one stays up. */
-function lands(side: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+function lands(side: AutoMovieBodySide): IStagedCase {
+  const other: AutoMovieBodySide = otherOf(side);
   return jumps(`land-${side}-foot`, { feet: [side], gives: 0.17 },
     // The heel comes down after the ball of the foot.
-    seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/land", { least: 0.01 }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/stood", { least: -0.01, most: 0.01 }),
-    seen.past(`${other}Sole`, onPart("ground", "top"), AXES.up, ["goes/land", "goes/stood"], { least: 0.03 }));
+    seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, GROUND_TOP, AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
+    seen.past(`${other}Sole`, GROUND_TOP, AXES.up, ["goes/land", "goes/stood"], { least: limbs.leg(0.033) }));
 }
 
 /** The hips go far down on both feet and come up again. */
@@ -81,11 +81,11 @@ function sinks(): IStagedCase {
 
 /** Up onto a box, where both feet stay. */
 function boards(): IStagedCase {
-  const [box, surface] = [0.3, onPart("box", "surface")] as const;
-  const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(side === "left" ? 0.5 : -0.5) }) };
+  const [box, surface] = [0.3, onPart("box", "top")] as const;
+  const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(0.5 * outOf(side)) }) };
   return companyCase("aerial-land-on-box", {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
-    things: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: box, width: 0.7, depth: 0.55, mass: 19 }), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
+    things: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.55, mass: 19 }), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
     does: () => [...airWay.goes(flight), ...SIDES.map((side) => seen.past(`${side}Sole`, surface, AXES.up, ["goes/land", "goes/stood"], { least: -0.01, most: 0.01 }))],
   });
 }

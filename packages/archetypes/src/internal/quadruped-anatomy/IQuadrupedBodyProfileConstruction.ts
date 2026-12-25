@@ -1,5 +1,5 @@
 /**
- * Authored rigid-bar geometry, not anatomical joint ranges or measured static
+ * Estimated rigid-bar geometry, not anatomical joint ranges or measured static
  * poses.
  */
 export interface IQuadrupedBodyProfileConstruction {

@@ -9,17 +9,17 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
+import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/test/staging/turnedBy";
+import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { AXES } from "./AXES";
-import { FINGERS } from "./FINGERS";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
@@ -29,16 +29,19 @@ import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
+import { onSides } from "./onSides";
 import { palmsMeet } from "./palmsMeet";
 import { playRows } from "./playRows";
-import { promised } from "./promised";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { withThings } from "./withThings";
+import { HANGING } from "../../../internal/whole-body/HANGING";
+import { bodySeen as seen } from "./bodySeen";
 
 /**
  * Somebody helps another one down on a seat or up from a seat or the floor, offers an arm, and pats
@@ -50,16 +53,14 @@ export function helpCases(): readonly IStagedCase[] {
   return [sitsDown(), risesFromSeat(), risesFromFloor(), offers(), burped(), rocked()];
 }
 
-type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
-
-const HANGING = [0, 5] as const;
+type IHolds = AutoMovieMotionGrappling.IHold["holds"];
 
 /** A helper who faces the person, holds them between two moments and leans back a little against the weight. */
 function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, lasts }: { readonly z: number; readonly holds: IHolds; readonly from: IAutoMovieInstantReference; readonly arrives: IAutoMovieInstantReference; readonly lasts: IAutoMovieInstantReference }): IStagedCase {
   const chest = onPart("b", "chest");
   return withThings(name, shown, (person) => [placePerson({ id: "b", person, at: { x: 0, y: 0, z }, facing: 180 })], () => [
     standsStill("b", here()),
-    AutoMovieMotionGrappling.clinch({
+    AutoMovieMotionGrappling.hold({
       id: "helps", location: here(), from, holds, arrives, loads: 0.15, lasts, returns: [goesHome({ person: "b", side: "left" }), goesHome({ person: "b" })],
       stance: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: -0.02 }, spread: { distance: 0.05, angle: 15 } }] },
     }),
@@ -70,7 +71,7 @@ function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, las
 function sitsDown(): IStagedCase {
   const sat = seatWay.before(setCase("sits", {
     positions: [
-      { name: "steadied", arrives: 0.7, hips: {}, arms: HANGING }, { ...seatWay.lowering(), name: "lowers", arrives: 0.9 }, { ...seatWay.sitting(0.06), name: "seated", arrives: 0.7 },
+      { name: "steadied", arrives: 0.7, ...setCase.STANDS }, { ...seatWay.lowering(), name: "lowers", arrives: 0.9 }, { ...seatWay.sitting(0.06), name: "seated", arrives: 0.7 },
       { ...seatWay.sitting(), name: "settled", arrives: 0.6 }, { ...seatWay.sitting(), name: "sits", arrives: 0.6 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "seated", to: null, sets: "lowers" })], balanced: [{ bodies: ["a"], from: "begin", to: "lowers" }],
@@ -87,7 +88,7 @@ const CLASPED: IHolds = [{ grip: palmsMeet(onPart("b", "rightPalm"), onPart("a",
 function risesFromSeat(): IStagedCase {
   const rose = seated(setCase("rises", {
     positions: [
-      { name: "clasped", arrives: 0.7, hips: {}, chest: { z: 0.1 }, arms: HANGING, hands: { right: {} } }, { ...seatWay.gathered(0.32), hands: { right: {} }, name: "seatOff", arrives: 0.6 },
+      { name: "clasped", arrives: 0.7, hips: {}, chest: limbs.legs({ z: 0.108 }), arms: HANGING, hands: { right: {} } }, { ...seatWay.gathered(0.32), hands: { right: {} }, name: "seatOff", arrives: 0.6 },
       { ...seatWay.rising(), hands: { right: {} }, name: "halfway", arrives: 0.6 }, { ...seatWay.risen(), hands: { right: {} }, name: "standing", arrives: 0.6 }, { ...seatWay.risen(), name: "stands", arrives: 0.7 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })], balanced: [{ bodies: ["a"], from: "standing", to: null }],
@@ -98,11 +99,11 @@ function risesFromSeat(): IStagedCase {
 /** From the seat on the ground over both feet and up. */
 function risesFromFloor(): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
-  const pulled = { arms: HANGING, hands: { left: {}, right: {} } } as const;
+  const pulled = { arms: HANGING, hands: onSides.FREE } as const;
   const rose = setCase("rises", {
     positions: [
-      ...down.positions, { ...floorWay.sitting(), hips: { y: -0.82, z: -0.38 }, chest: { z: -0.28 }, name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: { y: -0.7, z: -0.3 }, chest: { z: 0.02 } },
-      { ...pulled, name: "halfway", arrives: 0.6, hips: { y: -0.35, z: -0.18 }, chest: { z: 0.1 } }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, hips: {}, arms: HANGING },
+      ...down.positions, { ...floorWay.sitting(), hips: { ...limbs.legs({ z: -0.409 }), y: null }, leans: 20, name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.753, z: -0.323 }), chest: limbs.legs({ z: 0.022 }) },
+      { ...pulled, name: "halfway", arrives: 0.6, hips: limbs.legs({ y: -0.376, z: -0.194 }), chest: limbs.legs({ z: 0.108 }) }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, ...setCase.STANDS },
     ],
     contacts: [
       ...down.contacts, down.on("seat", "clasped"), ...["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => down.on(part, null)),
@@ -116,9 +117,9 @@ function risesFromFloor(): IStagedCase {
 function offers(): IStagedCase {
   return withThings("social-act-offer-arm", touchCase("offers", { touches: [{ arrives: 0.7, lasts: 1.2, ends: [["rightPalm", "abdomen", 60]], fingers: { right: FINGERS.eased } }], back: 0.6 }),
     (person) => [placePerson({ id: "b", person, at: { x: -0.5, y: 0, z: 0.87 }, facing: 180 })], () => [
-      standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: at(STAGE_START.id, 0.3), frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
+      standsStill("b", here()), AutoMovieMotionReach.look({ id: "turns", location: here(), from: BEGIN, frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, arrives: 0.7, lasts: 1.2 }),
       playRows("nods", 1.1, [[0, { "head.flexion": 0 }], [0.3, { "head.flexion": 8 }], [0.3, { "head.flexion": 0 }]]),
-      promised("there is room for an arm", here(), at("touch0/contact"), { type: "distance", from: onPart("a", "rightElbow"), to: onPart("a", "rightRibs") }, { least: 0.08 }),
+      seen.apart("rightElbow", "rightRibs", "touch0/contact", { least: limbs.arm(0.138) }),
     ]);
 }
 
@@ -134,9 +135,7 @@ function carried(name: string, seconds: number, lies: IAutoMovieFrameOffset, doe
 }
 
 function infant(): IPlacedModel {
-  return inHand.placed(placeModel({
-    declaration: AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }), at: { x: 0, y: 0, z: 0 },
-  }));
+  return inHand.loose(AutoMovieArchetypeInfant.create({ location: here(), id: "infant", length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }));
 }
 
 /** Upright at the left shoulder with the face over it. The other hand pats the back four times. */
@@ -156,7 +155,7 @@ function burped(): IStagedCase {
         taps: { places: [{ end: palm, target: facing(shifted(back, { y: 0.04 })), hold: tilted(40), share: 0.5, sets: 1 }], touches: [{ a: back, b: palm, hold: tilted(40), from: 0.85, to: 1, sets: null }], period: { least: cycle, most: cycle }, count },
       }],
     }),
-    promised("the mouth is over the shoulder", here(), at("comes/contact"), { type: "distance", from: onPart("a", "leftShoulderTop"), to: onPart("infant", "mouth") }, { most: 0.15 }),
+    seen.apart(onPart("infant", "mouth"), "leftShoulderTop", "comes/contact", { most: limbs.metre(0.15) }),
   ]);
 }
 
@@ -173,7 +172,7 @@ function rocked(): IStagedCase {
       id: "sways", location: here(), from: at("lies/arrival"), lasts, ramp: 0.3, law: { type: "wave", period, sines: [{ amplitude: 0.04, phase: 0 }] },
       on: [onPart("infant"), onPart("a", "chest")].map((frame) => ({ type: "frame", frame, in: { type: "world" }, move: sideways })),
     }),
-    promised("it sways", here(), at("sways/begin", period / 4), { type: "distance", from: held(nape, at("sways/begin")), to: nape, along: sideways }, { least: 0.02 }),
+    seen.moved(nape, "sways/begin", at("sways/begin", period / 4), { least: limbs.metre(0.02) }, sideways),
   ]);
 }
 

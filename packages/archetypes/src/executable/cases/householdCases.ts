@@ -1,3 +1,5 @@
+import { BAG_MODELS } from "../../internal/container-geometry/BAG_MODELS";
+import { BAG_HANDLE } from "../../internal/container-geometry/BAG_HANDLE";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
@@ -49,11 +51,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-suitcase-cabin": {
     create: () =>
       AutoMovieArchetypeBag.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 49,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
@@ -63,19 +60,19 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the Lufthansa cabin case is 55 cm high",
         read: { type: "extent", parts: ["body"], along: "y" },
-        equals: 0.55,
+        equals: BAG_MODELS.suitcase.lufthansa.height,
         within: 1e-9,
       },
       {
         name: "it is 40 cm wide",
         read: { type: "extent", parts: ["body"], along: "x" },
-        equals: 0.4,
+        equals: BAG_MODELS.suitcase.lufthansa.width,
         within: 1e-9,
       },
       {
         name: "it is 23 cm deep",
         read: { type: "extent", parts: ["body", "lid"], along: "z" },
-        equals: 0.23,
+        equals: BAG_MODELS.suitcase.lufthansa.depth,
         within: 1e-9,
       },
       {
@@ -86,13 +83,17 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["handle"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.05,
+        equals: BAG_HANDLE.clearance,
         within: 1e-9,
       },
       {
         name: "the top handle is 11.5 cm long",
-        read: { type: "extent", parts: ["handle"], along: "x" },
-        equals: 0.115,
+        read: {
+          type: "distance",
+          from: { site: "leftHandleFoot" },
+          to: { site: "rightHandleFoot" },
+        },
+        equals: BAG_HANDLE.length,
         within: 1e-9,
       },
     ],
@@ -100,11 +101,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-suitcase-drawn-out": {
     create: () =>
       AutoMovieArchetypeBag.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 91,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
@@ -118,7 +114,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "pull" },
+          to: { site: "pullGrip" },
           along: "y",
         },
         equals: 1,
@@ -129,11 +125,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-suitcase-overloaded-faulty": {
     create: () =>
       AutoMovieArchetypeBag.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 115,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
@@ -146,11 +137,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-tote-overloaded-faulty": {
     create: () =>
       AutoMovieArchetypeBag.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 119,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.bag.tote,
         mass: 0.4,
         load: 16.1,
@@ -161,11 +147,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-rucksack-heavy": {
     create: () =>
       AutoMovieArchetypeBag.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 163,
-          column: 7,
-        },
         ...CONTAINER_INPUTS.bag.backpack,
         mass: 1.5,
         load: 20,
@@ -182,7 +163,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "its loop is as long as the author gave",
-        read: { type: "size", site: "handle", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: { read: { type: "dimension", id: "handleLength" } },
       },
     ],
@@ -191,11 +172,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeAshtray.create(
         {
-          location: {
-            file: "src/executable/cases/householdCases.ts",
-            line: 123,
-            column: 7,
-          },
           model: "harris",
         },
         2,
@@ -219,7 +195,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -241,11 +217,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-candle": {
     create: () =>
       AutoMovieArchetypeCandle.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 163,
-          column: 7,
-        },
         length: LIGHT_INPUTS.candle.length,
         diameter: LIGHT_INPUTS.candle.diameter,
         mass: LIGHT_INPUTS.candle.mass,
@@ -255,7 +226,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the default candle is 25.5 cm tall",
         read: { type: "extent", along: "y" },
-        equals: 0.255,
+        equals: LIGHT_INPUTS.candle.length,
         within: 1e-9,
       },
       {
@@ -283,31 +254,31 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book": {
-    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 197, column: 19 },  ...STATIONERY_INPUTS.book }),
+    create: () => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book }),
     promises: [
       ON_FLOOR,
       {
         name: "the closed specimen is 13.3 cm wide",
         read: { type: "extent", along: "x" },
-        equals: 0.133,
+        equals: STATIONERY_INPUTS.book.width,
         within: 1e-9,
       },
       {
         name: "it is 20.6 cm long",
         read: { type: "extent", along: "z" },
-        equals: 0.206,
+        equals: STATIONERY_INPUTS.book.length,
         within: 1e-9,
       },
       {
         name: "its two boards and leaf make 2.4 cm",
         read: { type: "extent", along: "y" },
-        equals: 0.024,
+        equals: STATIONERY_INPUTS.book.thickness,
         within: 1e-9,
       },
     ],
   },
   "household-hardcover-with-its-cover-open": {
-    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 310, column: 19 }, width: 0.17, length: 0.24, thickness: 0.04, leaf: 0.00012, cover: 0.003, mass: 0.9 }),
+    create: () => AutoMovieArchetypeBook.create({ width: 0.17, length: 0.24, thickness: 0.04, leaf: 0.00012, cover: 0.003, mass: 0.9 }),
     state: { cover: 180 },
     promises: [
       ON_FLOOR,
@@ -326,22 +297,17 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book-of-covers-alone-faulty": {
-    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 330, column: 19 }, ...STATIONERY_INPUTS.book, cover: 0.013 }),
+    create: () => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, cover: 0.013 }),
     faults: "Pages lie between the two covers.",
   },
   "household-book-overopened-faulty": {
-    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
+    create: () => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },
     faults: "Coordinate outside travel on hinge",
   },
   "household-table-lamp": {
     create: () =>
       AutoMovieArchetypeStandingLamp.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 225,
-          column: 7,
-        },
         ...LIGHT_INPUTS.tableLamp,
       }),
     promises: LAMP,
@@ -349,11 +315,6 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-floor-lamp": {
     create: () =>
       AutoMovieArchetypeStandingLamp.create({
-        location: {
-          file: "src/executable/cases/householdCases.ts",
-          line: 229,
-          column: 7,
-        },
         ...LIGHT_INPUTS.floorLamp,
       }),
     promises: LAMP,

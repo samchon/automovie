@@ -1,16 +1,16 @@
-
-import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
-import { fitSweepSpline } from "./fitSweepSpline";
 import type {
   IAutoMovieCompileSweepGuideOutput,
 } from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
+import { evaluateMonotoneCubic } from "../monotone-cubic/evaluateMonotoneCubic";
+import { writeMonotoneSlopes } from "../monotone-cubic/writeMonotoneSlopes";
+import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
 
 /**
  * Correct a row of section radii by the guides.
  *
  * The correction is the Gordon surface's guide term less its tensor term: at
  * each guide direction, the guide's radius less the row's own radius at `u`,
- * interpolated round the turn by the periodic spline over guide directions.
+ * interpolated round the turn by the periodic shape-preserving cubic over guide directions.
  */
 export function prepareGuideCorrection(
   guides: IAutoMovieCompileSweepGuideOutput[],
@@ -39,14 +39,14 @@ export function prepareGuideCorrection(
         return radius - own;
       },
     );
-    const correction: (angle: number) => number = fitSweepSpline(
-      angles,
-      values,
-      2 * Math.PI,
-    );
+    const { length: count }: Float64Array = angles;
+    const slopes: Float64Array = new Float64Array(count);
+    writeMonotoneSlopes(angles, values, count, 2 * Math.PI, slopes);
     const out: Float64Array = new Float64Array(n);
     for (let d: number = 0; d < n; ++d) {
-      out[d] = base[d]! + correction((2 * Math.PI * d) / n);
+      out[d] = base[d]! + evaluateMonotoneCubic(
+        angles, values, slopes, count, 2 * Math.PI, (2 * Math.PI * d) / n,
+      );
       if (out[d]! <= 0)
         throw new Error(
           `sweep guides make the section's radius vanish at u = ${u}`,

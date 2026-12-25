@@ -7,16 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { figuresLeft } from "../authored-measures/figuresLeft";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+
 import { HAND_TOOL_DEFAULTS } from "./HAND_TOOL_DEFAULTS";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
-import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
-import { HAND_TOOL_TEETH } from "./HAND_TOOL_TEETH";
+import { HAND_TOOL_SHARES as SHARES } from "./HAND_TOOL_SHARES";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { HandToolDrawModel } from "./HandToolDrawModel";
@@ -26,39 +24,27 @@ type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 type Laws = Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>;
 
 const length: IAutoMovieModelLimit<Dimension> = {
-  minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  required: true,
   source: "Measure the selected tool in metres.",
 };
 const mass: IAutoMovieModelLimit<Dimension> = {
-  minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "kg",
+  required: true,
   source: "Weigh the complete item in kilograms.",
 };
-
-/** A length below another one of the same tool. */
-const below = (
-  maximum: Dimension,
-  source: string = length.source,
-): IAutoMovieModelLimit<Dimension> => ({ ...length, maximum, open: "both", source });
-
-/** Two lengths that share a longer one. */
-const shares = (
-  whole: Dimension,
-  parts: readonly Dimension[],
-  reason: string,
-): IAutoMovieModelConstraint<Dimension> => ({
-  terms: Object.fromEntries([
-    [whole, 1],
-    ...parts.map((part) => [part, -1] as const),
-  ]) as Partial<Record<Dimension, number>>,
-  minimum: 0,
-  reason,
-});
 
 /**
  * The dimensions of a hand tool or a piece of cutlery.
  *
  * A published size gives way to the author's own. A lesser size without either
- * follows a greater one by an authored share.
+ * follows a greater one by an estimated share.
  */
 export function drawHandTool(
   kind: HandToolDrawKind,
@@ -66,47 +52,74 @@ export function drawHandTool(
     readonly model?: HandToolDrawModel;
     readonly peen?: "claw" | "ball" | "plain";
     readonly teeth?: number;
+    readonly tip?: "cross" | "slot";
   },
   seed: number | undefined,
 ): IAutoMovieModelDraw<HandToolDrawDimension> {
   const grip: Limits = { gripDiameter: length, gripLength: length };
-  const published = (of: HandToolDrawKind) =>
-    statedOrPublished<Dimension>(HAND_TOOL_DRAW_BANDS[of], HAND_TOOL_DRAW_UNITS, params);
-  /** The limits of the sizes the author states in place of a law or a figure. */
-  const own = (limits: Limits): Limits =>
-    Object.fromEntries(
-      Object.entries(limits).filter(([name]) => params[name as Dimension] !== undefined),
-    );
+
   const laws: Readonly<Record<HandToolDrawKind, Laws>> = {
     hammer: params.peen === "plain"
       ? {}
-      : { peenLength: scaled(0.35, quantity("headSpan")) },
-    saw: { toothDepth: scaled(0.8 / (params.teeth ?? HAND_TOOL_TEETH), quantity("blade")) },
+      : {
+          peenLength: scaled(SHARES.hammer.peenLength, quantity("headSpan")),
+          ...(params.peen === "ball"
+            ? { neckDiameter: scaled(SHARES.hammer.neckDiameter, quantity("headHeight")) }
+            : {
+                clawGap: scaled(SHARES.hammer.clawGap, quantity("headWidth")),
+                clawThickness: scaled(SHARES.hammer.clawThickness, quantity("headHeight")),
+                clawDrop: scaled(SHARES.hammer.clawDrop, quantity("headHeight")),
+              }),
+        },
+    saw: {
+      ...(params.teeth === undefined
+        ? {}
+        : {
+            toothDepth: scaled(
+              SHARES.saw.toothDepth / params.teeth,
+              quantity("blade"),
+            ),
+          }),
+      cheekDiameter: scaled(SHARES.saw.cheekDiameter, quantity("gripDiameter")),
+      cheekSpacing: scaled(SHARES.saw.cheekSpacing, quantity("bladeWidth")),
+    },
     screwdriver: {
-      tipLength: scaled(1, quantity("shankDiameter")),
-      tipThickness: scaled(0.25, quantity("shankDiameter")),
+      tipLength: scaled(SHARES.screwdriver.tipLength, quantity("shankDiameter")),
+      tipThickness: scaled(SHARES.screwdriver.tipThickness, quantity("shankDiameter")),
+      // A crossed point narrows; a flat one keeps the shank's width.
+      tipWidth: scaled(params.tip === "slot" ? 1 : SHARES.screwdriver.tipWidth, quantity("shankDiameter")),
+      tipEdge: scaled(SHARES.screwdriver.tipEdge, quantity("tipThickness")),
     },
     spoon: {
-      bowlWidth: scaled(1, quantity("bowl")),
-      bowlDepth: scaled(0.2, quantity("bowl")),
+      bowlWidth: scaled(SHARES.spoon.bowlWidth, quantity("bowl")),
+      bowlDepth: scaled(SHARES.spoon.bowlDepth, quantity("bowl")),
     },
-    fork: { tineLength: scaled(0.75, quantity("blade")) },
+    fork: { tineLength: scaled(SHARES.fork.tineLength, quantity("blade")) },
     ladle: {
-      bowlWidth: scaled(1, quantity("bowl")),
-      bowlDepth: scaled(0.5, quantity("bowl")),
-      hook: scaled(1.25, quantity("gripDiameter")),
+      bowlWidth: scaled(SHARES.ladle.bowlWidth, quantity("bowl")),
+      bowlDepth: scaled(SHARES.ladle.bowlDepth, quantity("bowl")),
+      hook: scaled(SHARES.ladle.hook, quantity("gripDiameter")),
     },
     knife: {
-      bladeThickness: scaled(HAND_TOOL_DRAW_KNIFE_THICKNESS, quantity("bladeWidth")),
+      bladeThickness: scaled(
+        SHARES.knife.bladeThickness,
+        quantity("bladeWidth"),
+      ),
     },
-    primingWire: { pointLength: scaled(4, quantity("wire")) },
+    primingWire: { pointLength: scaled(SHARES.primingWire.pointLength, quantity("wire")) },
   };
   // Each row divides one length of the tool among what lies along it.
   const rows: Readonly<
     Record<HandToolDrawKind, readonly IAutoMovieModelConstraint<Dimension>[]>
   > = {
     hammer: params.peen === "ball"
-      ? [shares("peenLength", ["headHeight"], "The whole ball stands behind the head.")]
+      ? [
+          shares(
+            "peenLength",
+            ["headHeight"],
+            "The whole ball stands behind the head.",
+          ),
+        ]
       : [],
     saw: [],
     screwdriver: [
@@ -115,27 +128,52 @@ export function drawHandTool(
     spoon: [],
     fork: [],
     ladle: [
-      shares("length", ["bowl", "hook"], "Hook and bowl leave a handle of the length."),
+      shares(
+        "length",
+        ["bowl", "hook"],
+        "Hook and bowl leave a handle of the length.",
+      ),
     ],
     knife: [
-      shares("blade", ["bladeWidth"], "The rounded tip leaves a straight edge of the blade."),
+      shares(
+        "blade",
+        ["bladeWidth"],
+        "The rounded tip leaves a straight edge of the blade.",
+      ),
     ],
     primingWire: [
-      shares("length", ["ring", "pointLength"], "Ring and point leave a stem of the length."),
+      shares(
+        "length",
+        ["ring", "pointLength"],
+        "Ring and point leave a stem of the length.",
+      ),
     ],
   };
-  const models = figuresLeft(HAND_TOOL_DRAW_MODELS.knife!, params);
-  const screwdriver = published("screwdriver");
-  const fork = published("fork");
-  const ladle = published("ladle");
-  const primingWire = published("primingWire");
+  const models = figuresLeft<keyof typeof HAND_TOOL_DRAW_MODELS.knife, Dimension>(
+    HAND_TOOL_DRAW_MODELS.knife,
+    params,
+  );
+
   const bowl: Limits = {
     sheet: below("bowlDepth", "The bowl is deeper than its wall."),
-    ...own({ bowlWidth: length, bowlDepth: length }),
+    bowlWidth: length,
+    bowlDepth: length,
   };
   // A plain block has no peen, so it reports the length of one.
-  const peen: IAutoMovieModelOption<Dimension> = {
-    limits: own({ peenLength: below("headSpan", "The striking block is a part of the head.") }),
+  const peenLength = below("headSpan", "The striking block is a part of the head.");
+  const claw: IAutoMovieModelOption<Dimension> = {
+    limits: {
+      peenLength,
+      clawGap: below("headWidth", "Two arms stand beside the slot of a claw."),
+      clawThickness: length,
+      clawDrop: { ...length, open: undefined },
+    },
+  };
+  const ball: IAutoMovieModelOption<Dimension> = {
+    limits: {
+      peenLength,
+      neckDiameter: { ...length, maximum: "headHeight", source: "The neck is no thicker than its ball." },
+    },
   };
   const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
     hammer: {
@@ -145,28 +183,30 @@ export function drawHandTool(
         headHeight: length, headWidth: length, headSpan: length,
       },
       choices: {
-        peen: { value: params.peen ?? "claw", options: { claw: peen, ball: peen, plain: {} } },
+        peen: { value: params.peen ?? "claw", options: { claw, ball, plain: {} } },
       },
     },
     saw: { limits: {
       ...grip, length, blade: below("length"), bladeWidth: length, sheet: length, mass,
-      ...own({ toothDepth: below("bladeWidth", "The teeth are cut into the blade.") }),
+      toothDepth: below("bladeWidth", "The teeth are cut into the blade."),
+      cheekDiameter: { ...length, maximum: "gripDiameter", source: "A cheek runs into the grip." },
+      cheekSpacing: below("bladeWidth", "Both cheeks meet the blade's root."),
     } },
-    screwdriver: { bands: screwdriver.bands, limits: {
-      ...screwdriver.limits, ...grip,
+    screwdriver: { bands: HAND_TOOL_DRAW_BANDS.screwdriver, limits: {
+      ...grip,
       shankDiameter: below("gripDiameter", "The shank enters the handle."),
-      ...own({
-        tipLength: below("blade", "The point is a part of the shank."),
-        tipThickness: below("shankDiameter", "The point's blades are cut from the shank."),
-      }),
+      tipLength: below("blade", "The point is a part of the shank."),
+      tipThickness: below("shankDiameter", "The point's blades are cut from the shank."),
+      tipWidth: { ...length, maximum: "shankDiameter", source: "The point is no wider than its shank." },
+      tipEdge: { ...length, maximum: "tipThickness", source: "The point's blades thin to their end." },
     } },
-    fork: { bands: fork.bands, limits: {
-      ...fork.limits, ...grip, blade: below("length"), bladeWidth: length, sheet: length,
-      ...own({ tineLength: below("blade", "The tines leave a bridge of the plate.") }),
+    fork: { bands: HAND_TOOL_DRAW_BANDS.fork, limits: {
+      ...grip, blade: below("length"), bladeWidth: length, sheet: length,
+      tineLength: below("blade", "The tines leave a bridge of the plate."),
     } },
-    ladle: { bands: ladle.bands, limits: {
-      ...ladle.limits, ...grip, ...bowl,
-      ...own({ hook: { ...length, minimum: 0, source: "The hook turns round something." } }),
+    ladle: { bands: HAND_TOOL_DRAW_BANDS.ladle, limits: {
+      ...grip, ...bowl,
+      hook: { ...length, minimum: 0, source: "The hook turns round something." },
     } },
     spoon: { limits: {
       ...grip, length, mass, ...bowl,
@@ -175,19 +215,17 @@ export function drawHandTool(
     knife: {
       limits: {
         ...grip,
-        ...own({
-          length, blade: below("length"), bladeWidth: length, mass,
-          bladeThickness: below("bladeWidth", "The blade is thinner than it is wide."),
-        }),
+        length, blade: below("length"), bladeWidth: length, mass,
+        bladeThickness: below("bladeWidth", "The blade is thinner than it is wide."),
       },
       choices: models === undefined
         ? undefined
         : { model: { value: params.model, options: models } },
     },
-    primingWire: { bands: primingWire.bands, limits: {
-      ...primingWire.limits, mass, ring: length,
+    primingWire: { bands: HAND_TOOL_DRAW_BANDS.primingWire, limits: {
+      mass, ring: length,
       wire: below("ring", "The ring is bent from the wire."),
-      ...own({ pointLength: length }),
+      pointLength: length,
     } },
   };
   return {
@@ -202,8 +240,33 @@ export function drawHandTool(
         ),
       ),
     },
-    laws: openLaws(params, laws[kind]),
+    laws: laws[kind],
     constraints: rows[kind],
     choices: { kind: { value: kind, options } },
   };
 }
+
+/** A length below another one of the same tool. */
+const below = (
+  maximum: Dimension,
+  source: IAutoMovieModelLimit["source"] = length.source,
+): IAutoMovieModelLimit<Dimension> => ({
+  ...length,
+  maximum,
+  open: "both",
+  source,
+});
+
+/** Two lengths that share a longer one. */
+const shares = (
+  whole: Dimension,
+  parts: readonly Dimension[],
+  reason: string,
+): IAutoMovieModelConstraint<Dimension> => ({
+  terms: Object.fromEntries([
+    [whole, 1],
+    ...parts.map((part) => [part, -1] as const),
+  ]) as Partial<Record<Dimension, number>>,
+  minimum: 0,
+  reason,
+});

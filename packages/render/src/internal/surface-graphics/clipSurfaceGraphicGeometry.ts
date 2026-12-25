@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { signedTriangleArea2 } from "./signedTriangleArea2";
 
@@ -21,12 +22,15 @@ import { signedTriangleArea2 } from "./signedTriangleArea2";
  * @param geometry A graphic mesh's geometry in the face frame, `y` ignored.
  * @param cells The surface's triangles, whose projections on the face do not
  *   overlap.
+ * @param anchors Receives where each vertex lies on the surface, for cells with a
+ *   relief.
  * @returns A new geometry with the same attributes, covering exactly the part
  *   of the input inside the cells.
  */
 export function clipSurfaceGraphicGeometry(
   geometry: THREE.BufferGeometry,
   cells: readonly ISurfaceOutlineCell[],
+  anchors?: ISurfaceGraphicAnchor[],
 ): THREE.BufferGeometry {
   const names: string[] = Object.keys(geometry.attributes);
   const sizes: number[] = names.map(
@@ -65,13 +69,19 @@ export function clipSurfaceGraphicGeometry(
     .slice(0, Math.max(0, shading))
     .reduce((sum: number, n: number): number => sum + n, 0);
   // Put a flat vertex on the surface over its cell.
-  function lay(flat: number[], { a, b, c, relief }: ISurfaceOutlineCell): number[] {
+  function lay(flat: number[], cell: ISurfaceOutlineCell): number[] {
+    const { a, b, c, relief }: ISurfaceOutlineCell = cell;
     if (relief === undefined) return flat;
     const at: THREE.Vector2 = new THREE.Vector2(x(flat), z(flat));
     const whole: number = signedTriangleArea2(a, b, c);
     const second: number = signedTriangleArea2(a, at, c) / whole;
     const third: number = signedTriangleArea2(a, b, at) / whole;
-    const shares: readonly [number, number, number] = [1 - second - third, second, third];
+    const shares: readonly [number, number, number] = [
+      1 - second - third,
+      second,
+      third,
+    ];
+    anchors?.push({ cell, shares });
     const laid: number[] = [...flat];
     laid[offset + 1] = shares.reduce(
       (sum: number, share: number, k: number): number => sum + share * relief.heights[k]!,

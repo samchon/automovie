@@ -1,10 +1,13 @@
 import type { IAutoMovieMaterial } from "@automovie/interface";
 
-/** Resolve the viewer's unassigned surface in linear RGB. */
+import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
+import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
+
+/** The neutral look of a part without a material, in linear RGB. */
 export function defaultRenderMaterial(): Pick<IAutoMovieMaterial, "baseColor" | "metallic" | "roughness"> {
   return {
-    baseColor: { r: 0.8, g: 0.8, b: 0.8, a: null, hex: null },
+    baseColor: { ...srgbHexToLinearColor(UNSTATED_LOOK.color), a: null },
     metallic: 0,
-    roughness: 0.9,
+    roughness: UNSTATED_LOOK.roughness,
   };
 }

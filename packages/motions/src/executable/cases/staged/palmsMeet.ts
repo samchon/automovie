@@ -2,7 +2,7 @@ import type { IAutoMovieFrameReference } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import { tilted } from "./tilted";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
  * Two palms on each other, as frames that agree.

@@ -18,7 +18,10 @@ export interface ILooseRelation {
    * @param values Value of each coordinate in its own unit.
    * @param step How far each of them went in this step, which decides between two slopes at a corner.
    */
-  readonly read: (values: Float64Array, step: Float64Array) => ILooseRelation.IReading;
+  readonly read: (
+    values: Float64Array,
+    step: Float64Array,
+  ) => ILooseRelation.IReading;
 }
 export namespace ILooseRelation {
   /** What a relation asks of a pose. */

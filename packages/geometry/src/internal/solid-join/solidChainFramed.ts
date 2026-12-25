@@ -1,10 +1,13 @@
-import { AutoMovieGeometryLoftFrame } from "../../geometry/loft/AutoMovieGeometryLoftFrame";
-import { AutoMovieGeometrySeamStationOperations } from "../../operations/AutoMovieGeometrySeamStationOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometryLoftFrame } from "../../geometry/loft/AutoMovieGeometryLoftFrame";
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftSection } from "../../geometry/loft/AutoMovieGeometryLoftSection";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import * as AutoMovieGeometrySeamStationOperations from "../../operations/AutoMovieGeometrySeamStationOperations";
 
 const continueSeamStations = AutoMovieGeometrySeamStationOperations.continueSeamStations;
 

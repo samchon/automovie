@@ -30,11 +30,11 @@ import { environmentCaptureSubjects } from "./internal/environmentCaptureSubject
  * of `archetypeCaptureCatalog` and the compiled places of
  * `environmentCaptureSubjects`, by name.
  *
- * Each subject of the catalog holds one or several archetypes, each built by
- * `render`'s `buildModel` with its parts named by their ids under an object named
- * after the member inside the group `set`, several set along a diagonal 0.15 of the
- * largest member's diagonal apart so that a front and a side view each show
- * every member apart, on a light background under an ambient light and one key
+ * Each subject of the catalog holds one archetype, or a broken one and its
+ * pieces, each built by `render`'s `buildModel` with its parts named by their ids
+ * under an object named after the member inside the group `set`. Several are set
+ * along a diagonal 0.15 of the largest member's diagonal apart so that a front
+ * and a side view each show every member apart. They stand on a light background under an ambient light and one key
  * light, over a floor grid named `ground` whose cell is the length of 1, 2.5 or
  * 5 times a power of ten metres nearest an eighth of that diagonal, so a bee's
  * cells are millimetres and an aircraft's metres. Its affordances are marks of
@@ -45,7 +45,7 @@ import { environmentCaptureSubjects } from "./internal/environmentCaptureSubject
  * is read. The props are not read.
  *
  * ```powershell
- * pnpm capture --subject seats --views "three-quarter@focus=set/seat-office;right@ortho@focus=set/seat-office" --marks "affordance/*"
+ * pnpm capture --subject seat-office-rest --views "three-quarter;right@ortho" --marks "affordance/*"
  * ```
  */
 export function subjects(): Readonly<
@@ -61,13 +61,17 @@ export function subjects(): Readonly<
         ] => [
           name,
           {
-            create: async (): Promise<IAutoMovieRenderDrawScene> => build(
-              name,
-              capture(create),
-              ENTITY_INSPECTION_SUBJECTS.has(name)
-                ? await AutoMoviePhysicsPhysicalGeometry.prepare()
-                : undefined,
-            ),
+            create: async (): Promise<IAutoMovieRenderDrawScene> => {
+              const subject: IArchetypeCaptureSubject = capture(create);
+              return build(
+                name,
+                subject,
+                // Moved joints can bring parts together, which a model at rest shows by itself.
+                subject.members.some(({ pose }) => pose !== undefined)
+                  ? await AutoMoviePhysicsPhysicalGeometry.prepare()
+                  : undefined,
+              );
+            },
           },
         ],
       ),
@@ -89,19 +93,6 @@ function capture(create: ArchetypeCaptureSubjectFactory): IArchetypeCaptureSubje
     compiler.close();
   }
 }
-
-/** The stock rest and articulation pairs whose acceptance includes collision. */
-const ENTITY_INSPECTION_SUBJECTS: ReadonlySet<string> = new Set([
-  "aircraft",
-  "bird",
-  "fish",
-  "flower",
-  "grass",
-  "helicopter",
-  "insect",
-  "shrub",
-  "snake",
-]);
 
 /*
  * Width and height of every picture drawn, pixels: square, because an archetype
@@ -131,9 +122,16 @@ const GAP: number = 0.15;
 const MARGIN: number = 0.05;
 
 /*
- * Maximum affordance mark arrow length, metres, matching the geometry default.
+ * Vertical field of view of the delivery camera, degrees, which is the
+ * horizontal one too because the picture is square.
  */
-const LONGEST_MARK_ARROW: number = 0.12;
+const FIELD_OF_VIEW: number = 35;
+
+/*
+ * Distance of the delivery camera over the one at which the sphere round
+ * everything drawn just touches the picture's edges.
+ */
+const FRAMING: number = 1.1;
 
 /*
  * Frames per second of the one frame a still lasts.
@@ -175,7 +173,6 @@ function build(
 
   // Members stand along a diagonal, each clear of the others along both X and Z, so a front and a side view each show every member apart.
   const offsets: IBuildOffset[] = [];
-  const arrows: number[] = [];
   let cursor: number = 0;
   let depth: number = 0;
   for (const box of boxes) {
@@ -183,15 +180,6 @@ function build(
       entry.members.length === 1
         ? { x: 0, z: 0 }
         : { x: cursor - box.min.x, z: depth - box.min.z },
-    );
-    arrows.push(
-      Math.max(
-        0.015,
-        Math.min(
-          LONGEST_MARK_ARROW,
-          0.35 * box.getSize(new THREE.Vector3()).length(),
-        ),
-      ),
     );
     cursor += box.max.x - box.min.x + GAP * scale;
     depth += box.max.z - box.min.z + GAP * scale;
@@ -202,11 +190,11 @@ function build(
     (member: IArchetypeCaptureMember, index: number): void => {
       const placement: IAutoMovieTransform = {
         translation: {
-          x: (member.placement?.translation.x ?? 0) + offsets[index]!.x,
-          y: member.placement?.translation.y ?? 0,
-          z: (member.placement?.translation.z ?? 0) + offsets[index]!.z,
+          x: offsets[index]!.x,
+          y: 0,
+          z: offsets[index]!.z,
         },
-        rotation: member.placement?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
         scale: { x: 1, y: 1, z: 1 },
       };
       const built = current[index]!;
@@ -216,12 +204,6 @@ function build(
         placement.translation.y,
         placement.translation.z,
       );
-      built.object.quaternion.set(
-        placement.rotation.x,
-        placement.rotation.y,
-        placement.rotation.z,
-        placement.rotation.w,
-      );
       built.object.updateMatrixWorld(true);
       set.add(built.object);
       set.updateMatrixWorld(true);
@@ -230,7 +212,7 @@ function build(
           path: `set/${member.name}`,
           affordances: member.affordances,
           placement,
-          arrow: arrows[index]!,
+          bounds: boxes[index]!,
         }),
       );
     },
@@ -266,17 +248,20 @@ function build(
   scene.add(grid);
 
   const centre: THREE.Vector3 = extent.getCenter(new THREE.Vector3());
-  const size: number = extent.getSize(new THREE.Vector3()).length();
+  const radius: number = extent.getSize(new THREE.Vector3()).length() / 2;
+  const distance: number =
+    (FRAMING * radius) /
+    Math.sin(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-    35,
+    FIELD_OF_VIEW,
     1,
-    Math.max(0.005, size / 100),
-    size * 10,
+    radius / 50,
+    radius * 20,
   );
   camera.position
     .copy(centre)
     .add(
-      new THREE.Vector3(0.6, 0.45, 1).normalize().multiplyScalar(size * 1.7),
+      new THREE.Vector3(0.6, 0.45, 1).normalize().multiplyScalar(distance),
     );
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
@@ -299,7 +284,7 @@ function build(
           layers: [{ id: name, root: set, localSeconds: sample.time.filmTime, required: true }],
           geometry,
           refinement: "region",
-          // A stock pair has bounded part counts. Inspect the entire pair,
+          // A subject holds one model, so every pair of its parts is compared,
           // including the normal renderer obligations for articulated parts.
           limits: {
             comparisons: Infinity,

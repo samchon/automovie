@@ -1,8 +1,13 @@
+import { SECTIONAL_DOOR_BUILD } from "../../internal/building-openings/SECTIONAL_DOOR_BUILD";
+import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
+import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
+import { WINDOW_BUILD } from "../../internal/building-openings/WINDOW_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
 import { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -10,7 +15,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hinged-clear-opening": {
     create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingCases.ts", line: 12, column: 7 },
+      AutoMovieArchetypeDoor.create({
         hardware: "lever", kind: "hinged",
         hinge: "left",
         nominalWidth: "3ft0in",
@@ -30,7 +35,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
           ...BUILDING_INPUTS.turnstile,
         },
         1,
@@ -56,7 +60,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 56, column: 7 },
           ...BUILDING_INPUTS.speedGate,
         },
         1,
@@ -65,7 +68,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the two wings leave their authored gap in the middle of the lane",
         read: { type: "gap", from: ["wing-left"], to: ["wing-right"] },
-        equals: 0.01,
+        equals: GATE_BUILD.wing.gap,
         within: 1e-6,
       },
     ],
@@ -74,7 +77,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 56, column: 7 },
           ...BUILDING_INPUTS.speedGate,
           lane: "615",
         },
@@ -110,7 +112,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeGate.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
           ...BUILDING_INPUTS.turnstile,
         },
         1,
@@ -120,7 +121,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "another arm then lies level across the lane",
         read: { type: "extent", parts: ["arm-hanging-2"], along: "y" },
-        equals: 0.032,
+        equals: GATE_BANDS.turnstile.arm!.value,
         within: 1e-3,
       },
       {
@@ -138,7 +139,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gate-turnstile-specimen": {
     create: () =>
       AutoMovieArchetypeGate.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
         kind: "turnstile",
         sizes: "specimen",
         passage: 0.6,
@@ -174,7 +174,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gate-specimen-named-as-a-lane": {
     create: () =>
       AutoMovieArchetypeGate.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
         kind: "speedGate",
         sizes: "specimen",
         lane: "615",
@@ -192,7 +191,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHatch.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
           ...BUILDING_INPUTS.hatch,
         },
         1,
@@ -221,7 +219,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "hatch-of-another-size": {
     create: () =>
       AutoMovieArchetypeHatch.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
         mass: 45,
         build: { width: 0.7, length: 0.6, curb: 0.2, swing: 90 },
       }),
@@ -251,7 +248,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeHatch.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
           build: { width: 0.7 },
         },
         1,
@@ -262,7 +258,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSaloonDoor.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 104, column: 7 },
           ...BUILDING_INPUTS.saloonDoor,
         },
         1,
@@ -294,7 +289,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "saloon-door-specimen": {
     create: () =>
       AutoMovieArchetypeSaloonDoor.create({
-        location: { file: "src/executable/cases/openingCases.ts", line: 104, column: 7 },
         sizes: "specimen",
         opening: 1.2,
         height: 1.3,
@@ -317,11 +311,31 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sectional-door-shut": {
+    create: () =>
+      AutoMovieArchetypeSectionalDoor.create({
+        ...BUILDING_INPUTS.sectionalDoor,
+        build: { panels: 5 },
+      }),
+    promises: [
+      {
+        name: "five panels cover the opening but for one joint",
+        read: { type: "extent", parts: [0, 1, 2, 3, 4].map((k) => `panel-${k}`), along: "y" },
+        equals: BUILDING_INPUTS.sectionalDoor.height - SECTIONAL_DOOR_BUILD.joint,
+        within: 1e-9,
+      },
+      {
+        name: "the shut door lies against the wall's inner face",
+        read: { type: "extent", parts: ["panel-0"], along: "z", end: "max" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
   "window-hung-raised": {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.hung,
         },
         1,
@@ -337,7 +351,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         // Half of the opening less a rail, less the travel.
-        equals: (1.05 - 0.08) / 2 - 0.4,
+        equals: (BUILDING_INPUTS.hung.height - WINDOW_BUILD.rail) / 2 - 0.4,
         within: 1e-6,
       },
       {
@@ -366,7 +380,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.hung,
           travel: 0.6,
         },
@@ -378,7 +391,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.sliding,
           build: { rail: 0.05, depth: 0.04, pane: 0.006, wall: 0.2 },
         },
@@ -406,11 +418,41 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "window-in-the-hole-of-a-wall": {
+    create: () => {
+      const { sillHeight: _, ...casement } = BUILDING_INPUTS.casement;
+      return AutoMovieArchetypeWindow.create(
+        {
+          ...casement,
+        },
+        1,
+      );
+    },
+    promises: [
+      {
+        name: "the frame stands on the hole's foot",
+        read: { type: "extent", along: "y" },
+        // The opening and the head of its frame.
+        equals: 1.05 + WINDOW_BUILD.frame,
+        within: 1e-9,
+      },
+      {
+        name: "the handle stands halfway up the sash",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: 1.05 / 2,
+        within: 1e-9,
+      },
+    ],
+  },
   "window-breaks-at-its-energy": {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
           ...BUILDING_INPUTS.casement,
           fractureEnergy: 50,
         },
@@ -433,7 +475,6 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeWindow.create(
         {
-          location: { file: "src/executable/cases/openingCases.ts", line: 150, column: 7 },
           ...BUILDING_INPUTS.casement,
         },
         1,

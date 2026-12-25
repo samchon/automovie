@@ -12,62 +12,56 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-
-const RED: string = "#c8102e";
+import { FIRE_HYDRANT_OUTLETS } from "./FIRE_HYDRANT_OUTLETS";
+import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
- * A barrel under its operating nut, with the pumper nozzle toward `+Z` and a
- * hose nozzle to either side, all three from the barrel's axis.
+ * A barrel under its operating nut with the outlets it has: a pumper nozzle toward
+ * `+Z` and hose nozzles to the sides, all from the barrel's axis.
  */
 export function declareFireHydrant(
   draw: IAutoMovieModelDraw<Dimension>,
+  outlets: readonly AutoMovieArchetypeFireHydrant.Outlet[],
   params: {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     nutHeight?: number;
     nutTurn?: number;
+    colors?: Readonly<Partial<Record<AutoMovieArchetypeFireHydrant.Colored, string>>>;
   },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireHydrant.Affordance,
   Dimension
 > {
+  const colors: Readonly<Record<AutoMovieArchetypeFireHydrant.Colored, string>> = {
+    ...STREET_COLORS.hydrant,
+    ...params.colors,
+  };
   const nut = quantity<Dimension>("nut");
   // As high as it is wide where its author states no height.
   const nutHeight =
     params.nutHeight === undefined ? nut : quantity<Dimension>("nutHeight");
-  const hose = quantity<Dimension>("hoseReach");
   const axis: Anchor = {
     part: null,
     offset: { y: quantity<Dimension>("nozzleHeight") },
   };
-  /** A nozzle out of the round barrel's axis, so the two join all round it. */
-  const nozzle = (
-    id: string,
-    bore: Value,
-    reach: Readonly<Partial<Record<"x" | "z", Value>>>,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
-    id,
-    color: RED,
-    shape: {
-      type: "strut",
-      radius: scaled(0.5, bore),
-      from: axis,
-      to: { ...axis, reach },
+  // Out of the round barrel's axis, so a nozzle joins the barrel all round it.
+  const nozzles = outlets.map(
+    (outlet): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => {
+      const { part, axis: along, sign, bore, reach } = FIRE_HYDRANT_OUTLETS[outlet];
+      return {
+        id: part,
+        color: colors.body,
+        shape: {
+          type: "strut",
+          radius: scaled(0.5, quantity<Dimension>(bore)),
+          from: axis,
+          to: { ...axis, reach: { [along]: scaled(sign, quantity<Dimension>(reach)) } },
+        },
+      };
     },
-  });
-  const nozzles = [
-    nozzle("pumper", quantity<Dimension>("pumperBore"), {
-      z: quantity<Dimension>("pumperReach"),
-    }),
-    nozzle("hose-left", quantity<Dimension>("hoseBore"), { x: hose }),
-    nozzle("hose-right", quantity<Dimension>("hoseBore"), {
-      x: scaled(-1, hose),
-    }),
-  ];
+  );
+  const things: readonly string[] = nozzles.map(({ id }) => id);
   return {
     type: "model",
     location: params.location,
@@ -76,17 +70,17 @@ export function declareFireHydrant(
     draw,
     relations: [
       { type: "on", things: ["nut"], of: "barrel" },
-      { type: "above", things: ["pumper", "hose-left", "hose-right"] },
-      {
-        type: "apart",
-        things: ["pumper", "hose-left", "hose-right"],
-        from: ["nut"],
-      },
+      ...(things.length === 0
+        ? []
+        : ([
+            { type: "above", things },
+            { type: "apart", things, from: ["nut"] },
+          ] as const)),
     ],
     parts: [
       {
         id: "barrel",
-        color: RED,
+        color: colors.body,
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity<Dimension>("diameter")),
@@ -96,11 +90,15 @@ export function declareFireHydrant(
       },
       {
         id: "nut",
-        color: "#8a8d91",
+        color: colors.nut,
         shape: { type: "cylinder", radius: scaled(0.5, nut), height: nutHeight },
       },
       ...nozzles,
     ],
+    // The nozzles start in the barrel's axis.
+    fits: nozzles.length === 0
+      ? []
+      : [{ parts: ["barrel", ...things], depth: scaled(0.5, quantity<Dimension>("diameter")) }],
     connections: [
       {
         parent: { part: null },
@@ -114,7 +112,7 @@ export function declareFireHydrant(
     joints: [
       {
         id: "nut",
-        kind: "knob",
+        kind: "hinge",
         at: { part: "nut", align: { y: "max" } },
         carries: ["nut"],
         rides: null,
@@ -124,38 +122,23 @@ export function declareFireHydrant(
             : quantity<Dimension>("nutTurn"),
       },
     ],
-    sites: touching([
-      {
-        id: "pumper",
-        kind: "socket",
-        at: {
-          part: "pumper",
-          align: { y: "max" },
-          axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 } },
-        },
-      },
-      {
-        id: "hoseLeft",
-        kind: "socket",
-        at: {
-          part: "hose-left",
-          align: { y: "max" },
-          axes: "model",
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-      {
-        id: "hoseRight",
-        kind: "socket",
-        at: {
-          part: "hose-right",
-          align: { y: "max" },
-          axes: "model",
-          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-    ]),
+    sites: touching(
+      outlets.map((id) => {
+        const { part, axis: along, sign } = FIRE_HYDRANT_OUTLETS[id];
+        return {
+          id,
+          at: {
+            part,
+            align: { y: "max" },
+            axes: "model",
+            facing: {
+              out: { x: 0, y: 0, z: 0, [along]: sign },
+              along: along === "x" ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 },
+            },
+          },
+        } as const;
+      }),
+    ),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
@@ -163,3 +146,6 @@ export function declareFireHydrant(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

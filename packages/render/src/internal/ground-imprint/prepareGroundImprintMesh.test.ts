@@ -1,12 +1,13 @@
 import { AutoMovieGeometryGroundImprint } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
-import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionGround } from "@automovie/interface";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderGroundImprintObject } from "../../scene/mesh/IAutoMovieRenderGroundImprintObject";
 import { AutoMovieRenderGroundImprint } from "../../index";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 
 describe("AutoMovieRenderGroundImprint", (): void => {
   /** Level ground one metre up, as the core's own imprint test stands it. */
@@ -15,28 +16,23 @@ describe("AutoMovieRenderGroundImprint", (): void => {
   /** A metre grid over 0..6 in both plan directions: 7 by 7 vertices. */
   const BOUNDS = { minX: 0, maxX: 6, minZ: 0, maxZ: 6 };
 
+  /** A flat plate at the ground over the grid points from (x0, z0) to (x1, z1). */
+  const plate = (x0: number, z0: number, x1: number, z1: number) => (): AutoMovieGeometryGroundImprint.ISurface => ({
+    positions: [x0 - 0.25, 1, z0 - 0.25, x1 + 0.25, 1, z0 - 0.25, x1 + 0.25, 1, z1 + 0.25, x0 - 0.25, 1, z1 + 0.25],
+    indices: [0, 1, 2, 0, 2, 3],
+  });
+
   /**
-   * The core test's presses: an L outline loaded at 320 N from 1 s, sinking
-   * 0.2 m, then a 2 m square at 40 N from 2 s, sinking 0.1 m.
+   * A plate over four points loaded at 80 N from 1 s, sinking 0.2 m, then one over
+   * four others at 40 N from 2 s, sinking 0.1 m.
    */
   function prepared(compliance: number): AutoMovieGeometryGroundImprint.IPrepared {
     const result = AutoMovieGeometryGroundImprint.prepare({
       ground: GROUND,
-      material: { compliance, compression: 1, depth: 0.5, repose: 45, spacing: 1 },
+      material: { compliance, compression: 1, depth: 0.5, repose: 45, spacing: 1, deviation: 0.001 },
       contacts: [
-        {
-          start: 1, end: 2, load: 320,
-          outline: (): readonly IAutoMovieVector3[] => [
-            { x: 0, y: 1, z: 0 }, { x: 5, y: 1, z: 0 }, { x: 5, y: 1, z: 2 },
-            { x: 2, y: 1, z: 2 }, { x: 2, y: 1, z: 5 }, { x: 0, y: 1, z: 5 },
-          ],
-        },
-        {
-          start: 2, end: 3, load: 40,
-          outline: (): readonly IAutoMovieVector3[] => [
-            { x: 3, y: 1, z: 3 }, { x: 3, y: 1, z: 5 }, { x: 5, y: 1, z: 5 }, { x: 5, y: 1, z: 3 },
-          ],
-        },
+        { start: 1, end: 2, load: 80, surface: plate(1, 1, 4, 1) },
+        { start: 2, end: 3, load: 40, surface: plate(4, 4, 5, 5) },
       ],
     });
     if (!result.success || result.value === null) throw new Error("imprint refused");
@@ -64,11 +60,11 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     assert.equal(ground.apply(0.5), 0);
     for (let at: number = 0; at < 49; ++at) assert.equal(position.getY(at), 1);
 
-    // At 1 s the L is pressed 0.2 m inside, its outline left at rest.
+    // At 1 s the points under the first plate are 0.2 m down, the others at rest.
     assert.equal(ground.apply(1), 1);
-    for (const [x, z] of [[1, 1], [2, 1], [4, 1], [1, 4]] as const)
+    for (const [x, z] of [[1, 1], [2, 1], [4, 1]] as const)
       assert.equal(height(ground, x, z), Math.fround(0.8));
-    for (const [x, z] of [[2, 2], [0, 0], [5, 2], [4, 4]] as const)
+    for (const [x, z] of [[2, 2], [0, 1], [5, 1], [4, 4]] as const)
       assert.equal(height(ground, x, z), 1);
 
     // No new print: nothing is written or uploaded.
@@ -76,7 +72,7 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     assert.equal(ground.apply(1.5), 1);
     assert.equal(position.version, version);
 
-    // At 2 s the square is pressed too, and the L stays.
+    // At 2 s the second plate is pressed too, and the first print stays.
     assert.equal(ground.apply(2), 2);
     assert.equal(height(ground, 4, 4), Math.fround(0.9));
     assert.equal(height(ground, 2, 1), Math.fround(0.8));
@@ -105,13 +101,29 @@ describe("AutoMovieRenderGroundImprint", (): void => {
       assert.equal((rigid.mesh.geometry.attributes.position as THREE.BufferAttribute).getY(at), 1);
   });
 
-  test("refuses a rectangle off the grid or without a cell, and detaches on dispose", (): void => {
+  test("draws a rectangle off the grid out to the next samples, and names the sides", (): void => {
+    const material: THREE.Material = new THREE.MeshStandardMaterial();
+    const { mesh } = AutoMovieRenderGroundImprint.prepare({
+      imprint: prepared(0.01), spacing: 1, bounds: { ...BOUNDS, minX: 0.5, maxZ: 5.5 }, material,
+    });
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = mesh.geometry.boundingBox!;
+    assert.deepEqual([min.x, max.x, min.z, max.z], [0, 6, 0, 6]);
+    const [fault, ...others] = listDrawFaults(mesh).findings;
+    assert.deepEqual([fault?.code, others.length], ["ground-imprint-bounds", 0]);
+    assert.match(fault!.message, /minX 0\.5 to 0, maxZ 5\.5 to 6/u);
+
+    // Three spacings of 0.1 are not 0.3 in doubles, and are the same place as drawn.
+    const fine: IAutoMovieRenderGroundImprintObject = AutoMovieRenderGroundImprint.prepare({
+      imprint: prepared(0.01), spacing: 0.1, bounds: { minX: 0, maxX: 0.3, minZ: 0, maxZ: 0.3 }, material,
+    });
+    assert.equal(fine.mesh.geometry.getAttribute("position").count, 16);
+    assert.deepEqual(listDrawFaults(fine.mesh).findings, []);
+  });
+
+  test("refuses a rectangle without a cell or a spacing, and detaches on dispose", (): void => {
     const imprint: AutoMovieGeometryGroundImprint.IPrepared = prepared(0.01);
     const material: THREE.Material = new THREE.MeshStandardMaterial();
-    assert.throws(
-      () => AutoMovieRenderGroundImprint.prepare({ imprint, spacing: 1, bounds: { ...BOUNDS, minX: 0.5 }, material }),
-      /minX 0.5 is not a whole number/u,
-    );
     assert.throws(
       () => AutoMovieRenderGroundImprint.prepare({ imprint, spacing: 1, bounds: { ...BOUNDS, maxZ: 0 }, material }),
       /span no cell/u,

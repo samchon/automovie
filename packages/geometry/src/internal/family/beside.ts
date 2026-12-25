@@ -6,7 +6,14 @@ export function beside<Value, Finding extends IAutoMovieError>(
   answer: IAutoMovieResult<Value, Finding, Value | null>,
 ): IAutoMovieResult<Value, Finding, Value | null> {
   if (thing.success) return answer;
-  const warnings: Finding[] = [...(thing.warnings ?? []), ...(answer.warnings ?? [])];
-  return { success: false, value: answer.value,
-    errors: [...thing.errors, ...(answer.success ? [] : answer.errors)], ...(warnings.length ? { warnings } : {}) };
+  const warnings: Finding[] = [
+    ...(thing.warnings ?? []),
+    ...(answer.warnings ?? []),
+  ];
+  return {
+    success: false,
+    value: answer.value,
+    errors: [...thing.errors, ...(answer.success ? [] : answer.errors)],
+    ...(warnings.length ? { warnings } : {}),
+  };
 }

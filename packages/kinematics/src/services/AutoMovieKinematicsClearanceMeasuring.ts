@@ -8,7 +8,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 import { measureClearances } from "../internal/clearance-measuring/measureClearances";
 import { prepareReader } from "../internal/clearance-measuring/prepareReader";
@@ -65,9 +68,6 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** Greatest error that counts as met, metres. */
     readonly tolerance: number;
-
-    /** Whether it is proven for every pose of the rig, so that no motion can break it. */
-    readonly proven: boolean;
   }
 
   /** Parts of a rig by their numbers. */
@@ -154,16 +154,19 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      * List the pairs that a pose at one second has to hear.
      *
      * Beside those that are named these are all whose links are no farther from each other than
-     * they are large, by the balls around them. A pose that goes farther than that is found by the
-     * proof behind it, and the pair is then named.
+     * they are large, by the balls around them. A pose that goes farther than that is found by
+     * `measure` behind it, and the pair is then named.
      *
      * A pair of links counts once. Where solids of one link keep unlike gaps, the least one counts
-     * for the link, so that nothing is held off that may come near. The proof tells them apart.
+     * for the link, so that nothing is held off that may come near. `measure` tells them apart.
      */
     readonly at: (props: IAt) => AutoMovieKinematicsStatementMeasuring.ISolids;
 
     /** List the pairs of links with their gaps over a time, cut where these change. */
     readonly during: (interval: IAutoMovieMotionInterval) => readonly IStage[];
+
+    /** List the seconds at which a movement is read over a time: its ends and the frames between. */
+    readonly seconds: (interval: IAutoMovieMotionInterval) => readonly number[];
   }
 
   /** The pairs that count until a second. */
@@ -185,29 +188,35 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /**
-   * Prepare the solids of all bodies, and prove what their rigs state of them.
+   * Prepare the solids of all bodies, and read what their rigs state of them.
    *
    * It reads no movement and no second, so one answer serves a whole staging. What is wrong
    * with a solid is told here once, and its pairs are untested.
    *
    * @param props.rigs The rig of each body, in the order of the staging.
    */
-  export function prepare(props: { readonly rigs: readonly IAutoMovieResolvedRig[] }): IAutoMovieStagingResult<IPrepared, IPrepared> {
+  export function prepare(
+    props: { readonly rigs: readonly IAutoMovieResolvedRig[] },
+  ): IAutoMovieStagingResult<IPrepared, IPrepared> {
     return prepareSolids(props.rigs);
   }
 
   /**
-   * Prove what every pair keeps over the time of the bodies that are looked at.
+   * Read what every pair keeps over the time of the bodies that are looked at.
    *
    * What a pair has to keep changes with the statements, so the time is cut there and each part
-   * is proven for itself. Two links that no box around their ways brings near each other are
-   * clear without a proof. A pair for which nobody states a distance has no entry.
+   * is read for itself. Two links that no box around their ways brings near each other are
+   * clear without a reading. The others are read at the frames of a picture and at the knots of
+   * their curves, so what passes between two of these is not seen. A pair for which nobody
+   * states a distance has no entry.
    *
    * A pair that keeps its gap has one entry for its whole time. One that does not has an entry
-   * for each time in which it was read too near. The cost is that of the proof over the pairs
-   * that come near.
+   * for each time in which it was read too near, from the last reading before to the first one
+   * behind. The cost is one distance for each pair that comes near and each reading.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
+  export function measure(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
     return measureClearances(props);
   }
 

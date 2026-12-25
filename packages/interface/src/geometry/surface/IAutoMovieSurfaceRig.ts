@@ -1,6 +1,5 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSubdivisionStencilTable } from "../mesh/IAutoMovieSubdivisionStencilTable";
 import type { IAutoMovieSurfaceCage } from "./IAutoMovieSurfaceCage";
 import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruction";
@@ -19,10 +18,6 @@ import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruct
  * by the network and tier when the rig compiles and released with the rig, and
  * each sweep's row cache of `compileSweep`, which the rig fills while
  * compiling and `pose` does not touch.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
  */
 export interface IAutoMovieSurfaceRig {
   /**
@@ -42,7 +37,7 @@ export interface IAutoMovieSurfaceRig {
    * The rest bones' names, in the order `pose` expects; empty for a rig without
    * bones.
    */
-  bones: readonly AutoMovieHumanoidBone[];
+  bones: readonly string[];
 
   /**
    * Optional fixed-topology Catmull-Clark stencil table built once from the

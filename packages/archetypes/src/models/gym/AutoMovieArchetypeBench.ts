@@ -9,22 +9,22 @@ import type {
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 
-/** Constructs the bench archetype from its recipe. */
+/** A weight bench, flat or adjustable, to lie or sit on for a press. */
 export namespace AutoMovieArchetypeBench {
   /**
    * A weight bench, lain on for a press or sat on.
    *
    * It stands on the floor, its length along `Z` and the sitter's front toward
-   * `+Z`. A `flat` bench is one padded top on four legs, the middle of its
-   * footprint at the origin. An `adjustable` one has a back pad and a seat pad
+   * `+Z`. A flat bench is one padded top on four legs, the middle of its
+   * footprint at the origin. A bench with a `back` of its own has that pad and a seat pad
    * with the middle between them over the origin. At rest both lie level. The
    * joint `backAngle` raises the head end by up to `incline` or lowers it by up
    * to `decline`, and `seatAngle` raises the seat's front edge by up to `tilt`.
    * The sites on a pad go with it.
    *
-   * @param params The kind and any dimension the author fixes.
+   * @param params The sizes of a flat bench or of an adjustable one.
    * @param seed Draws a flat bench's width and height within the powerlifting
    *   rule where the author states none.
    * @returns A bench declaration.
@@ -40,21 +40,9 @@ export namespace AutoMovieArchetypeBench {
   }
 
   /**
-   * The kinds of bench:
-   *
-   * - `flat`: a flat weight bench on four legs.
-   * - `adjustable`: a back pad and a seat pad that tilt over one base.
-   */
-  export type Kind = "flat" | "adjustable";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ flat: true, adjustable: true });
-
-
-  /**
    * The affordance ids:
    *
-   * - `surface`: the top, lain on along `Z`; the back pad of an adjustable bench.
+   * - `top`: the top, lain on along `Z`; the back pad of an adjustable bench.
    * - `seat`: the top's `+Z` end, sat on facing `+Z`; the seat pad of an
    *   adjustable bench.
    * - `edge`: the middle of the long `+X` side of the top or the back pad, which
@@ -69,14 +57,14 @@ export namespace AutoMovieArchetypeBench {
    * - `seatAngle`: the seat pad's hinge, degrees, positive with the front edge up.
    */
   export type Affordance =
-    | "surface" | "seat" | "edge"
+    | "top" | "seat" | "edge"
     | "headLeft" | "headRight" | "legHold"
     | "backAngle" | "seatAngle";
 
   /**
-   * Every dimension of either kind, described at the parameters of each. The last
-   * two rows follow from the others: the axles' depth under the pads' top, how
-   * far an inner corner lies from its axle, and how far the head end falls.
+   * Every dimension of either bench, described at the parameters of each. The last
+   * row follows from the others: the axles' depth under the pads' top, how far an
+   * inner corner of each pad lies from its axle, and the length of the post.
    */
   export type Dimension =
     | "length" | "width" | "height" | "mass" | "leg" | "pad" | "inset" | "seat"
@@ -84,20 +72,34 @@ export namespace AutoMovieArchetypeBench {
     | "frontFoot" | "rearFoot" | "front" | "rear" | "prop" | "propFoot"
     | "incline" | "decline" | "tilt" | "padMass"
     | "rollerLength" | "rollerDiameter" | "rollerHeight" | "rollerReach"
-    | "drop" | "backNose" | "seatNose"
-    | "behindAxle" | "dip" | "fall";
+    | "drop" | "backNose" | "seatNose" | "post";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = BENCH_UNITS;
 
-  /** The parameters of either kind. */
+  /** The parameters of a flat bench, or of an adjustable one, which has a `back`. */
   export type IParams = IFlatParams | IAdjustableParams;
 
-  /** What both kinds state. Lengths are in metres. */
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pads`: what the body lies on.
+   * - `frame`: an adjustable bench's beams.
+   * - `metal`: its axles and supports, and a flat bench's legs.
+   */
+  export type Colored = "metal" | "frame" | "pads";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.bench;
+
+  /** What both state. Lengths are in metres. */
   export interface ICommonParams {
-    readonly location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `bench` when absent. */
     id?: string;
@@ -114,9 +116,6 @@ export namespace AutoMovieArchetypeBench {
 
   /** A flat bench. An absent width or height is drawn from its band. */
   export interface IFlatParams extends ICommonParams {
-    /** Discriminator. */
-    kind: "flat";
-
     /** The pad's length along `Z`. */
     length: number;
 
@@ -141,9 +140,6 @@ export namespace AutoMovieArchetypeBench {
    * in degrees from level.
    */
   export interface IAdjustableParams extends ICommonParams {
-    /** Discriminator. */
-    kind: "adjustable";
-
     /** Length of the back pad. */
     back: number;
 
@@ -214,8 +210,8 @@ export namespace AutoMovieArchetypeBench {
     rollerReach?: number;
   }
 
-  /** The band of each free dimension, by kind. An adjustable bench has none. */
+  /** The band of each free dimension of a flat bench. An adjustable one has none. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<"flat" | "adjustable", Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BENCH_BANDS;
 }

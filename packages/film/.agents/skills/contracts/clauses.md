@@ -2,9 +2,9 @@
 
 ## No subject knowledge
 
-The entire call path, with every helper, type and table, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. Read from the declarations which feature carries an action, which contact sounds and which mouth speaks. Never find them by a joint's name or recognize an action from a pose. Name the inputs that decide the result and where each comes from: the rig, the declaration or the scene.
+The entire call path, with every helper, type, table, branch, constant and name, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. Read from the declarations which feature carries an action, which contact sounds and which mouth speaks. Never find them by a joint's name or recognize an action from a pose. Name the inputs that decide the result and where each comes from: the rig, the declaration or the scene.
 
-A rule, branch, constant or name that serves one motion, body or kind of object shows a wrong design, and so does code that grows with their number. The work is complete only when a declaration written after it plays on the unchanged code.
+Code that grows with the number of motions, bodies or kinds of object shows a wrong design. The work is complete only when a declaration written after it plays on the unchanged code.
 
 Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost.
 

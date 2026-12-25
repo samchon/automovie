@@ -1,5 +1,6 @@
 import type {
   IAutoMovieLandmarkSet,
+  IAutoMovieMaskColor,
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
@@ -11,7 +12,10 @@ export interface IControlChannelReport {
    */
   mask: IAutoMovieSemanticMask | null | undefined;
 
-  /** The subject's landmark set the pass drew, undefined without one. */
+  /** The colours by name that the frames reported, each pair of address and colour once. */
+  maskColors: ReadonlyMap<string, IAutoMovieMaskColor>;
+
+  /** The landmark set the pass drew, undefined without one. */
   landmarkSet: IAutoMovieLandmarkSet | undefined;
 
   /** Paths of the bodies the pass had no picture of. */

@@ -11,11 +11,11 @@ describe("measure", () => {
     // |(3, 4, 0)| = 5 over [0, 2]; the weights sum to 2.
     const result = measure(
       [{ domain: { start: 0, end: 2 }, derivative: constant([3, 4, 0]) }],
-      3,
+      1e-6,
       true,
     );
-    assert.ok(Math.abs(result.coarseMm - 10) < 1e-13);
-    assert.ok(Math.abs(result.fineMm - 10) < 1e-13);
+    assert.ok(Math.abs(result.lengthMm - 10) < 1e-13);
+    assert.ok(result.differenceMm < 1e-13);
     assert.deepStrictEqual(
       [
         result.overflowedDerivative,
@@ -25,6 +25,29 @@ describe("measure", () => {
       ],
       [false, false, false, false],
     );
+  });
+  test("halves toward a kink until the sum keeps the deviation", () => {
+    // The integral of |t - 1/3| over [0, 1] is (1/9 + 4/9) / 2.
+    for (const deviationMm of [1e-3, 1e-6]) {
+      let reads = 0;
+      const result = measure(
+        [
+          {
+            domain: { start: 0, end: 1 },
+            derivative: (t) => {
+              ++reads;
+              return [t - 1 / 3, 0, 0];
+            },
+          },
+        ],
+        deviationMm,
+        false,
+      );
+      assert.ok(result.differenceMm <= deviationMm);
+      assert.ok(Math.abs(result.lengthMm - 5 / 18) <= deviationMm);
+      // Only the half that holds the kink goes on: 16 reads for each halving.
+      assert.ok(reads <= 8 + 32 * Math.ceil(Math.log2(1 / deviationMm)));
+    }
   });
   test("reads endpoint speeds only when asked", () => {
     const max: number = Number.MAX_VALUE;
@@ -41,7 +64,7 @@ describe("measure", () => {
       false,
     );
     assert.equal(result.underflowingContribution, true);
-    assert.equal(result.coarseMm, 0);
+    assert.equal(result.lengthMm, 0);
   });
   test("reports an overflowing weighted contribution", () => {
     const result = measure(
@@ -50,7 +73,7 @@ describe("measure", () => {
       false,
     );
     assert.equal(result.overflowedContribution, true);
-    assert.equal(result.coarseMm, Infinity);
+    assert.equal(result.lengthMm, Infinity);
   });
   test("reports nodes that collapse onto their interval ends", () => {
     const result = measure(

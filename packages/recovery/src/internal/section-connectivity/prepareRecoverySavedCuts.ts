@@ -42,8 +42,16 @@ export function prepareRecoverySavedCuts(
   const inPlane: Cutter = prepare(heights);
   let beside: Cutter | undefined;
   function prepare(chart: readonly number[]): Cutter {
-    const index: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(prepared.mesh.triangles, chart);
-    const cut: ReturnType<typeof prepareCutExact> = prepareCutExact(prepared.mesh, chart, true, ordered);
+    const index: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(
+      prepared.mesh.triangles,
+      chart,
+    );
+    const cut: ReturnType<typeof prepareCutExact> = prepareCutExact(
+      prepared.mesh,
+      chart,
+      true,
+      ordered,
+    );
     return (level: number): IAutoMovieMeshPlaneContour[] =>
       cut(moveRecoveryPlaneFrame(frame, level), level, index.cut(level));
   }
@@ -55,7 +63,11 @@ export function prepareRecoverySavedCuts(
     const contours: IAutoMovieMeshPlaneContour[] = inPlane(level);
     const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
       bindRecoverySavedSectionCuts({ saved, contours, prepared, checkpoint });
-    if (bound.success || bound.errors.some(({ kind }): boolean => kind === "cancelled")) return { bound, contours };
+    if (
+      bound.success ||
+      bound.errors.some(({ kind }): boolean => kind === "cancelled")
+    )
+      return { bound, contours };
     const cuts: (() => IAutoMovieMeshPlaneContour[])[] = [
       (): IAutoMovieMeshPlaneContour[] => contours,
       ...[false, true].map((up: boolean) => (): IAutoMovieMeshPlaneContour[] =>
@@ -64,11 +76,22 @@ export function prepareRecoverySavedCuts(
         )),
     ];
     for (const cut of cuts) {
-      const found: IAutoMovieMeshPlaneContour[] | null = order(saved.sourceLineage, cut());
+      const found: IAutoMovieMeshPlaneContour[] | null = order(
+        saved.sourceLineage,
+        cut(),
+      );
       if (found === null) continue;
       const other: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-        bindRecoverySavedSectionCuts({ saved, contours: found, prepared, checkpoint });
-      if (other.success || other.errors.some(({ kind }): boolean => kind === "cancelled"))
+        bindRecoverySavedSectionCuts({
+          saved,
+          contours: found,
+          prepared,
+          checkpoint,
+        });
+      if (
+        other.success ||
+        other.errors.some(({ kind }): boolean => kind === "cancelled")
+      )
         return { bound: other, contours: found };
     }
     return { bound, contours };
@@ -85,13 +108,17 @@ function order(
   if (records.length !== contours.length) return null;
   // One face gives a cut beside every vertex one segment, so no two curves share a face.
   const owners: Map<string, IAutoMovieMeshPlaneContour> = new Map(
-    contours.map((contour: IAutoMovieMeshPlaneContour): [string, IAutoMovieMeshPlaneContour] =>
+    contours.map((
+      contour: IAutoMovieMeshPlaneContour,
+    ): [string, IAutoMovieMeshPlaneContour] =>
       [name(contour.exactSourceTriangleIds!), contour]),
   );
   const found: IAutoMovieMeshPlaneContour[] = [];
   for (const record of records) {
     const contour: IAutoMovieMeshPlaneContour | undefined =
-      owners.get(name(record.exactSourceTriangleIds ?? record.sourceTriangleIds));
+      owners.get(
+        name(record.exactSourceTriangleIds ?? record.sourceTriangleIds),
+      );
     if (contour === undefined) return null;
     found[record.contourIndex] = joinPoints(contour, record.publication);
   }
@@ -109,5 +136,10 @@ function joinPoints(
 ): IAutoMovieMeshPlaneContour {
   if (publication.success || publication.type !== "degenerate") return contour;
   const [first]: IAutoMovieMeshPlaneContour["pts"] = contour.pts;
-  return { ...contour, closed: false, pts: [first!], ...(contour.orderedSegments === undefined ? {} : { orderedSegments: [] }) };
+  return {
+    ...contour,
+    closed: false,
+    pts: [first!],
+    ...(contour.orderedSegments === undefined ? {} : { orderedSegments: [] }),
+  };
 }

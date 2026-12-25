@@ -1,17 +1,13 @@
 import type {
   IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieConnectorLanding,
+  IAutoMovieSpaceLayer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { coversSight } from "./coversSight";
 import type { ISightCone } from "./ISightCone";
+import { coversSight } from "./coversSight";
 import { narrowSightCone } from "./narrowSightCone";
 import { openingSight } from "./openingSight";
-
-/** A space that sight enters, or null for the exterior. */
-type Place = string | null;
 
 /**
  * Every space that sight from the camera enters, with the spaces around them.
@@ -27,7 +23,7 @@ type Place = string | null;
  * @param view Directions of the picture, or null for every direction.
  */
 export function reach(props: {
-  environment: IAutoMovieBuiltEnvironment;
+  environment: IAutoMovieSpaceLayer;
   camera: IAutoMovieVector3;
   starts: readonly string[];
   view: ISightCone | null;
@@ -62,16 +58,7 @@ export function reach(props: {
   // when walking is declared one way. The hole it takes through a floor is not
   // declared, so it bounds no direction.
   for (const connector of environment.connectors)
-    join(
-      [
-        connector.from,
-        ...(connector.landings ?? []).map(
-          (landing: IAutoMovieConnectorLanding): string => landing.space,
-        ),
-        connector.to,
-      ],
-      null,
-    );
+    join(connector.spaces, null);
 
   const walked: Map<Place, (ISightCone | null)[]> = new Map();
   const queue: { place: Place; sight: ISightCone | null }[] = [];
@@ -104,3 +91,6 @@ export function reach(props: {
       visible.add(id);
   return visible;
 }
+
+/** A space that sight enters, or null for the exterior. */
+type Place = string | null;

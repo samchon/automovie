@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import { HUMANOID_ALIASES } from "./HUMANOID_ALIASES";
 import { normalizeImportedBoneName } from "./normalizeImportedBoneName";
 
@@ -11,6 +9,6 @@ import { normalizeImportedBoneName } from "./normalizeImportedBoneName";
  */
 export function humanoidBoneOfName(
   name: string,
-): AutoMovieHumanoidBone | undefined {
+): string | undefined {
   return HUMANOID_ALIASES.get(normalizeImportedBoneName(name));
 }

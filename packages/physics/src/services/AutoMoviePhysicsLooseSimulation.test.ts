@@ -15,7 +15,7 @@ describe("Parts that move by their own mechanics", (): void => {
     kind, width: values.length as 1 | 3 | 4, times: Float64Array.of(0, 2), coefficients: Float64Array.from(values.flatMap((value, index) => [value, rates[index] ?? 0, 0, 0])),
   });
   const rig = (declared: Omit<IAutoMovieRig, "type" | "id" | "location">): IAutoMovieResolvedRig => ({
-    rig: { type: "rig", id: "one", location: { file: "loose.ts", line: 1, column: 1 }, ...declared }, digest: "one",
+    rig: { type: "rig", id: "one", ...declared }, digest: "one",
     links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
     coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: 1,
   });

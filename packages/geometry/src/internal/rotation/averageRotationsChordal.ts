@@ -9,9 +9,10 @@ import { normalize } from "./quaternion";
  * binary64, returning `null` if total weight is non-positive or `M` has an
  * ambiguous/singular projection onto `SO(3)`.
  *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+ * @reference [GNM](https://github.com/google/GNM): the mean of rotations,
  * `gnm/prediction/fitter/initialization/pnp.py:85-185`,
- * `gnm/prediction/fitter/math.py:359-388`, and Moakher (2002).
+ * `gnm/prediction/fitter/math.py:359-388` at 786bc242b0c3 (Apache-2.0), and Moakher
+ * (2002)
  */
 export function averageRotationsChordal(
   rotations: readonly IAutoMovieQuaternion[],

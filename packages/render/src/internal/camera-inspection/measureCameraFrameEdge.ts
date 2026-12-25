@@ -5,6 +5,7 @@ import type {
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { DEPTH_ROUNDING } from "./DEPTH_ROUNDING";
 import { FRAME_EDGE_SIDES } from "./FRAME_EDGE_SIDES";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { clipBox } from "./clipBox";
@@ -76,8 +77,8 @@ export function measureCameraFrameEdge(
   for (const point of clipBox(box, near)) {
     const ndc: Vector3 = point.applyMatrix4(projection);
     // A corner on the edge itself may round past it by a few ulps of its coordinate.
-    const slackX: number = 32 * Number.EPSILON * (1 + Math.abs(ndc.x));
-    const slackY: number = 32 * Number.EPSILON * (1 + Math.abs(ndc.y));
+    const slackX: number = DEPTH_ROUNDING * (1 + Math.abs(ndc.x));
+    const slackY: number = DEPTH_ROUNDING * (1 + Math.abs(ndc.y));
     const rightPast: number = ndc.x - 1;
     if (rightPast > slackX && rightPast > reach[0]!) reach[0] = rightPast;
     const leftPast: number = -1 - ndc.x;

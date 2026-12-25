@@ -13,28 +13,32 @@ import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsReportLocating } from "./AutoMovieKinematicsReportLocating";
 
 describe("The place of a statement in the source", (): void => {
-  const statements = EXCAVATOR_DIGS_STAGING.statements;
+  const staged: IAutoMovieStaging = {
+    ...EXCAVATOR_DIGS_STAGING,
+    statements: EXCAVATOR_DIGS_STAGING.statements.map((one, index) => ({ ...one, location: { file: "digs.ts", line: 10 + index, column: 1 } })),
+  };
+  const statements = staged.statements;
   const report = (ids: readonly string[]): IAutoMovieStagingReport => ({
-    type: "staging-report", staging: EXCAVATOR_DIGS_STAGING.id, motion: "motion",
+    type: "staging-report", staging: staged.id, motion: "motion",
     statements: ids.map((id) => ({ statement: { path: [id], passes: [] }, location: { file: "old.ts", line: 1, column: 1 }, answers: [], unread: [], assumed: [], removed: null })),
-    corrections: [], limits: [], pairs: [], comfort: [], rounds: [],
+    asked: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [],
   });
 
   test("a moved line reaches the report and changes nothing else", (): void => {
     const moved: IAutoMovieStaging = {
-      ...EXCAVATOR_DIGS_STAGING,
-      statements: statements.map((one) => ({ ...one, location: { ...one.location, line: one.location.line + 7 } })),
+      ...staged,
+      statements: statements.map((one) => ({ ...one, location: { ...one.location!, line: one.location!.line + 7 } })),
     };
     const before: IAutoMovieStagingReport = report(statements.map((one) => one.id));
     const after: IAutoMovieStagingReport = acceptStaged(AutoMovieKinematicsReportLocating.locate({ report: before, staging: moved }));
     assert.deepEqual(after.statements.map((one) => one.location), moved.statements.map((one) => one.location));
     assert.deepEqual({ ...after, statements: [] }, { ...before, statements: [] });
-    assert.equal(before.statements[0]?.location.file, "old.ts");
+    assert.equal(before.statements[0]?.location?.file, "old.ts");
   });
 
   test("a statement that is gone is named, and its entry keeps its place", (): void => {
     const kept: string = statements[0]!.id;
-    const answer = AutoMovieKinematicsReportLocating.locate({ report: report(["gone", kept]), staging: EXCAVATOR_DIGS_STAGING });
+    const answer = AutoMovieKinematicsReportLocating.locate({ report: report(["gone", kept]), staging: staged });
     const errors = refuseStaged(answer);
     assert.equal(errors.length, 1);
     assert.match(errors[0]?.reason ?? "", /gone/);
@@ -79,7 +83,7 @@ describe("The place of a statement in the source", (): void => {
       statements: rows.map(([path, passes]) => ({ ...report(["meet"]).statements[0]!, statement: { path, passes } })),
     };
     const after: IAutoMovieStagingReport = acceptStaged(AutoMovieKinematicsReportLocating.locate({ report: before, staging }));
-    assert.deepEqual(after.statements.map((one) => one.location.line), rows.map(([, , line]) => line));
+    assert.deepEqual(after.statements.map((one) => one.location?.line), rows.map(([, , line]) => line));
     assert.deepEqual(after.statements.map((one) => one.statement), before.statements.map((one) => one.statement));
     for (const path of [["first", "near"], ["rounds", "meet"], ["meet", "meet"], ["either", "one", "other"]])
       assert.match(
@@ -92,7 +96,7 @@ describe("The place of a statement in the source", (): void => {
 
   test("a report of another staging is told, and its equal names get their places", (): void => {
     const answer = AutoMovieKinematicsReportLocating.locate({
-      report: { ...report([statements[0]!.id]), staging: "another" }, staging: EXCAVATOR_DIGS_STAGING,
+      report: { ...report([statements[0]!.id]), staging: "another" }, staging: staged,
     });
     assert.match(refuseStaged(answer)[0]?.reason ?? "", /another/);
     assert.equal(answer.value.staging, "another");

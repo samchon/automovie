@@ -27,7 +27,10 @@ export namespace AutoMovieViewerAudio {
   }
 
   /** The caller owns the context and decoded buffers. */
-  export interface IPlayCuesRequest extends Omit<IPlanPlaybackRequest, "assets"> {
+  export interface IPlayCuesRequest extends Omit<
+    IPlanPlaybackRequest,
+    "assets"
+  > {
     readonly context: BaseAudioContext;
     readonly decoded: Readonly<Record<string, IDecoded>>;
 

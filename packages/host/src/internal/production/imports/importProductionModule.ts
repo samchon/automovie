@@ -1,6 +1,6 @@
-import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 import { pathToFileURL } from "node:url";
 
+import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "./withProductionImports";
 
 /** Import a TypeScript or JavaScript entry through Node, relative to its production. */

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { boundMetaball } from "./boundMetaball";
@@ -14,6 +15,9 @@ import { evaluateMetaball } from "./evaluateMetaball";
 import { inspectMetaballMesh } from "./inspectMetaballMesh";
 import { marchMetaballCell } from "./marchMetaballCell";
 import { sampleMetaball } from "./sampleMetaball";
+
+/** Entries that one JavaScript map holds in V8. */
+const MAP_ENTRIES: number = powBinary64(2, 24) - 1;
 
 /**
  * Traverse support tiles with one lattice identity space for the whole part.
@@ -30,19 +34,18 @@ export function extractMetaball(
 ): IAutoMovieResult<IAutoMovieMesh, AutoMovieGeometryMetaball.IError, IAutoMovieMesh | null> {
   const {
     spacing,
-    maxCells = 8_000_000,
-    maxEvaluations = 16_000_000,
-    maxVertices = 250_000,
-    maxTriangles = 500_000,
-    maxBytes = 512 * 1024 * 1024,
+    maxCells = Infinity,
+    maxEvaluations = Infinity,
+    maxVertices = Infinity,
+    maxTriangles = Infinity,
+    maxBytes = Infinity,
   } = options;
-  if (spacing <= 0)
-    throw new RangeError("Metaball spacing must be positive.");
+  if (spacing <= 0) throw new RangeError("Metaball spacing must be positive.");
   for (
     const count of
     [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes]
   )
-    if (!Number.isSafeInteger(count) || count < 0)
+    if (count !== Infinity && (!Number.isSafeInteger(count) || count < 0))
       throw new RangeError("Metaball budgets require nonnegative safe integers.");
 
   const positions: number[] = [];
@@ -98,12 +101,12 @@ export function extractMetaball(
   }
   function reserve(amount: number): void {
     if (amount > maxBytes - bytes)
-      abort("budget", "maxBytes exceeded during mesh construction.");
+      abort("budget", `The mesh needs more than the ${maxBytes} bytes of maxBytes; ${bytes + amount} were reached.`);
     bytes += amount;
   }
   function chargePoint(): void {
     if (++evaluations > maxEvaluations)
-      abort("budget", "maxEvaluations exceeded during point sampling.");
+      abort("budget", `The ${maxEvaluations} queries of maxEvaluations end during point sampling.`);
   }
   function density(point: AutoMovieVector3Tuple): number {
     const value: number = evaluateMetaball(root, point);
@@ -116,7 +119,10 @@ export function extractMetaball(
     point: AutoMovieVector3Tuple,
   ): AutoMovieGeometryMetaball.ISample {
     chargePoint();
-    const sample: AutoMovieGeometryMetaball.ISample = sampleMetaball(root, point);
+    const sample: AutoMovieGeometryMetaball.ISample = sampleMetaball(
+      root,
+      point,
+    );
     if (sample.stationaryThreshold)
       abort("singular", "A stationary point lies on the density threshold.");
     return sample;
@@ -127,7 +133,7 @@ export function extractMetaball(
     segment: boolean = false,
   ): [number, number] {
     if (++evaluations > maxEvaluations)
-      abort("budget", "maxEvaluations exceeded during interval subdivision.");
+      abort("budget", `The ${maxEvaluations} queries of maxEvaluations end during interval subdivision.`);
     return boundMetaball(root, low, high, segment);
   }
   function vertex(a: IMetaballCorner, b: IMetaballCorner): number | null {
@@ -150,7 +156,7 @@ export function extractMetaball(
     if (prior !== undefined) return prior;
     const id: number = positions.length / 3;
     if (id >= maxVertices || positions.length > 0xffff_ffff - 3)
-      abort("budget", "maxVertices or the position buffer limit was exceeded.");
+      abort("budget", `The surface needs more vertices than maxVertices, ${maxVertices}, or one position buffer holds.`);
     reserve(512);
     const p: AutoMovieVector3Tuple = [...(exact ?? lo).point];
     if (!exact) {
@@ -179,7 +185,7 @@ export function extractMetaball(
     // An exact endpoint can reduce the simplex section to a point or line.
     if (a === b || b === c || c === a) return;
     if (indices.length / 3 >= maxTriangles || indices.length > 0xffff_ffff - 3)
-      abort("budget", "maxTriangles or the index buffer limit was exceeded.");
+      abort("budget", `The surface needs more triangles than maxTriangles, ${maxTriangles}, or one index buffer holds.`);
     // Winding follows the inside-to-outside direction of the affine cell.
     let dot: number = 0;
     for (let axis: number = 0; axis < 3; ++axis) {
@@ -220,7 +226,7 @@ export function extractMetaball(
         base + last * spacing <= base + (last - 1) * spacing ||
         Math.abs(base) + Math.max(-first, last) * spacing > Number.MAX_VALUE
       )
-        abort("budget", "maxCells or representable lattice dimensions exceeded.");
+        abort("budget", `The grid needs ${cells * Math.max(n, 1)} cells or more, over maxCells, ${maxCells}, or over the lattice that numbers can address.`);
       start.push(first);
       size.push(n);
       cells *= n;
@@ -237,6 +243,8 @@ export function extractMetaball(
       const id: number = x + (size[0]! + 1) * (y + (size[1]! + 1) * z);
       const cached: IMetaballCorner | undefined = lattice.get(id);
       if (cached) return cached;
+      if (lattice.size >= MAP_ENTRIES)
+        abort("budget", `The surface passes more grid corners than the ${MAP_ENTRIES} that one map holds.`);
       reserve(256);
       const p: AutoMovieVector3Tuple = point(x, y, z);
       chargePoint();

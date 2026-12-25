@@ -4,8 +4,8 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
-import { applySlopeVarianceShading } from "../surface-shaders/applySlopeVarianceShading";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import { applySlopeVarianceShading } from "../surface-shaders/applySlopeVarianceShading";
 import type { IMaterialInput } from "./IMaterialInput";
 import type { IMaterialInputContext } from "./IMaterialInputContext";
 import { MATERIAL_INPUTS } from "./MATERIAL_INPUTS";

@@ -1,13 +1,11 @@
 import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawnFilmCameras,
-  IAutoMovieDrawnMouth,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
   IAutoMovieTrackedPoint,
-  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -84,18 +82,14 @@ export interface IReadDrawResultProps extends IInstanceInspection {
    */
   tracked: readonly IAutoMovieTrackedPoint[] | undefined;
 
-  /** What the whole-body pose pass drew of each bound landmark, if any. */
-  landmarks: readonly IAutoMovieWholeBodyLandmarkState[] | undefined;
 
   /**
    * The source-backed trails sampled for this placed picture, if any.
    */
   motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
 
-  /**
-   * The mouths read for the drawn second, if the subject speaks.
-   */
-  mouths: IAutoMovieDrawnMouth[] | undefined;
+  /** How far each speaking actor stands in its open sound, in a delivery. */
+  voices: readonly (number | null)[] | undefined;
 
   /**
    * The cameras of a delivered beauty picture, if this is one.

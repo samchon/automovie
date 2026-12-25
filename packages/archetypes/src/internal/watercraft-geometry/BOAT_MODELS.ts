@@ -29,7 +29,7 @@ import type { IBoatModels } from "./IBoatModels";
  * gunwale 33.5 in, centre 13.5 in, bow 20.5 in;
  * https://wenonah.com/products/minnesota-ii).
  */
-export const BOAT_MODELS: Readonly<IBoatModels> = {
+export const BOAT_MODELS = {
   rowboat: {
     thamesSkiff: {
       length: 168 * AutoMovieArchetypeUnits.INCH,
@@ -106,4 +106,4 @@ export const BOAT_MODELS: Readonly<IBoatModels> = {
       },
     },
   },
-};
+} satisfies Readonly<IBoatModels>;

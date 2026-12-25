@@ -6,21 +6,20 @@ import type {
   IAutoMovieStagingOutcome,
   IAutoMovieStagingReport,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagingOpening } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
-import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
-import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
-import { readDeclaration } from "./readDeclaration";
 import { registerPasses } from "./registerPasses";
 import { tellMissed } from "./tellMissed";
 
@@ -75,6 +74,15 @@ describe("What the played motion does not reach", (): void => {
     assert.match(found[1]!.reason, /between first and second/);
     assert.match(tell({ limits: [{ limit, answer: nearest(-12, 1, 2, 1, "deg/s", [wish]) }] })[0]!.reason, /Against it stands the statement wish\./);
   });
+
+  test("a body that nothing bears is told at it, and where no amount would do no number is named", (): void => {
+    const limit = { type: "limit", body: "second", part: "box", field: "support", limit: { value: 0, unit: "m" } } as const;
+    const [tips] = tell({ limits: [{ limit, answer: nearest(-0.2, 1, 2, 2) }] });
+    assert.deepEqual([tips!.severity, tips!.kind, tips!.segments, tips!.value], ["warning", "missed", ["bodies", 1], -0.2]);
+    const [falls] = tell({ limits: [{ limit, answer: nearest(-0.2, 1, 2, 2) }, { limit, answer: nearest(-Infinity, 2, 3, 2) }] });
+    assert.deepEqual([falls!.kind, falls!.value], ["missed", null]);
+    assert.match(falls!.reason, /`support` of box, 0 m, is missed, and no amount would do\..* from 2 s to 3 s/);
+  });
 });
 
 function nearest(
@@ -102,7 +110,7 @@ function tell(
   return tellMissed({
     staging,
     report: {
-      type: "staging-report", staging: staging.staging.id, motion: "", corrections: [], comfort: [], rounds: [],
+      type: "staging-report", staging: staging.staging.id, motion: "", asked: [], corrections: null, comfort: null, rounds: [],
       limits: given.limits ?? [],
       pairs: given.pairs ?? [],
       statements: staging.statements.map(({ address, location }, number) => ({
@@ -114,7 +122,7 @@ function tell(
 
 function readStaging(): IAutoMovieResolvedStaging {
   const goal = (id: string, required: boolean): IAutoMovieStagingGoal => ({
-    type: "goal", id, location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("end") }, required,
+    type: "goal", id, when: { type: "moment", at: atMoment("end") }, required,
     aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("first") },
   });
   const block = (id: string): ReturnType<typeof placeBody> =>
@@ -127,7 +135,7 @@ function readStaging(): IAutoMovieResolvedStaging {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const found = read(db, (context) =>
-    readDeclaration({ passes: register(context), staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    AutoMovieKinematicsStagingOpening.read({ passes: register(context), staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
   db.close();
   assert.ok(found.success, found.success ? "" : JSON.stringify(found.errors.map(({ reason }) => reason)));
   return found.value.staging;

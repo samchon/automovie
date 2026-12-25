@@ -1,19 +1,14 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieGeometry } from "./IAutoMovieGeometry";
 
 /**
  * One piece of a model: a chunk of geometry, the material on it, and how it
  * attaches to the rig.
  *
- * A _skinned_ part deforms via its mesh's {@link IAutoMovieMeshSkin}, or via
- * its {@link IAutoMovieMeshPartSkin} over sibling rigid parts (`attachedBone`
- * is `null` either way); a _rigid_ part (a prop, a sword, a primitive limb) is
- * parented wholesale to one bone via `attachedBone` and rides its transform.
- *
- * @todo Waits for the engine's one skin over joint identifiers, with
- *   correctives of any coordinate. Then that skin, or a query its generator
- *   registers, replaces this type.
+ * A _skinned_ part deforms via its mesh's {@link IAutoMovieMeshSkin}, over the
+ * links of the model's rig or over sibling rigid parts (`attachedBone` is
+ * `null` either way); a _rigid_ part (a prop, a sword, a primitive limb) is
+ * parented wholesale to one link via `attachedBone` and rides its transform.
  */
 export interface IAutoMovieModelPart {
   /** Stable id within the model. */
@@ -32,15 +27,15 @@ export interface IAutoMovieModelPart {
   material: string | null;
 
   /**
-   * Bone for rigid parenting, or `null` for mesh skinning or static root
+   * Id of the link for rigid parenting, or `null` for mesh skinning or static root
    * geometry. If both this field and mesh skin are present, the viewer chooses
    * rigid attachment and ignores skin deformation; admission does not enforce
    * exclusion.
    */
-  attachedBone: AutoMovieHumanoidBone | null;
+  attachedBone: string | null;
 
   /**
-   * Local transform of the part relative to its attachment (bone or model
+   * Local transform of the part relative to its attachment (link or model
    * root); `null` means identity.
    */
   transform: IAutoMovieTransform | null;

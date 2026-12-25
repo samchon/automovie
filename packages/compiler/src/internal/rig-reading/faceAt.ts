@@ -1,5 +1,14 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigSolid, IAutoMovieRigSurface, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigSolid,
+  IAutoMovieRigSurface,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The face that solids have in the plane of a contact: their corners in that plane, around
@@ -7,14 +16,21 @@ import type { IAutoMovieRigSolid, IAutoMovieRigSurface, IAutoMovieRigidTransform
  *
  * @param contact The contact in the frame of the solids, `+Y` out of the plane.
  */
-export function faceAt(contact: IAutoMovieRigidTransform, solids: readonly IAutoMovieRigSolid[]): IAutoMovieRigSurface {
+export function faceAt(
+  contact: IAutoMovieRigidTransform,
+  solids: readonly IAutoMovieRigSolid[],
+): IAutoMovieRigSurface {
   const toContact = AutoMovieGeometryRigidTransform.prepareLocalPoint(contact);
-  const corners: readonly IAutoMovieVector3[] = solids.flatMap((solid): readonly IAutoMovieVector3[] => {
+  const corners: readonly IAutoMovieVector3[] = solids.flatMap((
+    solid,
+  ): readonly IAutoMovieVector3[] => {
     if (solid.kind !== "box" && solid.kind !== "hull") return [];
     const toLink = AutoMovieGeometryRigidTransform.preparePoint(solid.transform);
     const own: readonly IAutoMovieVector3[] = solid.kind === "hull"
       ? solid.points
-      : [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z): IAutoMovieVector3 => ({
+      : [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((
+        z,
+      ): IAutoMovieVector3 => ({
         x: x * solid.halfExtents.x, y: y * solid.halfExtents.y, z: z * solid.halfExtents.z,
       }))));
     return own.map((corner) => toContact(toLink(corner)));

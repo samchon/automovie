@@ -3,9 +3,6 @@ import type { IAutoMovieSweep } from "./IAutoMovieSweep";
 /**
  * Authored geometry and compiled bone-buffer attachments for a retained sweep
  * rig.
- *
- * @todo Waits for the engine's one skin over joint identifiers. Then that skin
- *   replaces the bones here.
  */
 export namespace IAutoMovieRigSweep {
   /**
@@ -23,17 +20,20 @@ export namespace IAutoMovieRigSweep {
      * Optional mapping into the later bone buffer. Omission leaves the sweep at
      * rest.
      *
-     * The rig checks array lengths. Supply valid bone-buffer indices and one or
-     * two indices per station.
+     * The rig checks array lengths. Supply valid bone-buffer indices and at least one
+     * share per station.
      */
     binding?: IPropsBinding;
 
     /**
-     * Enable joint volume settlement for bound two-bone stations. Girth
-     * multipliers are applied afterward. Where no scale reaches the volume at
-     * rest, the nearest is kept and the miss is told.
+     * Largest share of the volume at rest by which a posed one may differ from it.
+     * The scale of the stations of several joints is then settled to it, and girth
+     * multipliers are applied afterward. Omission leaves the volume free. Where no
+     * scale reaches the volume at rest, the nearest is kept and the miss is told.
+     *
+     * @exclusiveMinimum 0
      */
-    preserveVolume: boolean;
+    volumeDeviation?: number;
   }
 
   /** Compiled bone-buffer assignments aligned with the sweep's rest data. */
@@ -44,10 +44,20 @@ export namespace IAutoMovieRigSweep {
      */
     points: number[];
 
+    /** What turns each station, one retained list for each. */
+    stations: IStationShare[][];
+  }
+
+  /** One bone of the buffer that turns a station, and its share of the turn. */
+  export interface IStationShare {
+    /** Index in the bone buffer, valid in each later pose buffer. */
+    bone: number;
+
     /**
-     * One retained list of one or two bone-buffer indices per station. Supply
-     * indices valid in each later pose buffer.
+     * How much of the turn it gives, against the other shares of the station.
+     *
+     * @exclusiveMinimum 0
      */
-    stations: number[][];
+    weight: number;
   }
 }

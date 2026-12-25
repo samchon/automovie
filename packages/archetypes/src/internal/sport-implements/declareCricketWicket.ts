@@ -14,33 +14,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** The stumps' colour, and the bails'. */
-const ASH: string = "#ead5ad";
-
-/**
- * One side of a stump's domed top beside the groove, as shares of the stump's
- * radius: five points of the circle, at its foot and at the authored smaller
- * outline it rounds to. Each keeps clear of the groove by 0.342 of the radius.
- */
-const DOME_FOOT: readonly (readonly [x: number, z: number])[] = [
-  [0.94, 0.342],
-  [0.643, 0.766],
-  [0, 1],
-  [-0.643, 0.766],
-  [-0.94, 0.342],
-];
-const DOME_TOP: readonly (readonly [x: number, z: number])[] = [
-  [0.658, 0.342],
-  [0.45, 0.639],
-  [0, 0.803],
-  [-0.45, 0.639],
-  [-0.658, 0.342],
-];
 
 /**
  * Three stumps across X about the origin, their domed tops grooved along X, and
@@ -53,6 +31,7 @@ export function declareCricketWicket(
   AutoMovieArchetypeCricketWicket.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.cricketWicket, ...params.colors };
   const diameter = quantity<Dimension>("diameter");
   const radius = scaled(0.5, diameter);
   const groove = quantity<Dimension>("groove");
@@ -66,9 +45,10 @@ export function declareCricketWicket(
     { name: "middleStump", x: 0 },
     { name: "rightStump", x: offset(1) },
   ] as const;
+  // What the groove leaves of a stump's top, in front of it and behind.
   const cheeks = [
-    { name: "Front", sign: 1 },
-    { name: "Back", sign: -1 },
+    { name: "Front", from: 0 },
+    { name: "Back", from: 180 },
   ] as const;
   // A bail lies on two neighbouring stumps, midway between them, its longer
   // spigot on the outer one.
@@ -79,7 +59,11 @@ export function declareCricketWicket(
           { name: "leftBail", sign: -1, from: "leftStump", to: "middleStump" },
           { name: "rightBail", sign: 1, from: "middleStump", to: "rightStump" },
         ] as const);
-  const seat = (from: string, to: string, x: Measure): Node<IAutoMovieModelAnchor> => ({
+  const seat = (
+    from: string,
+    to: string,
+    x: Measure,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: from,
     align: { y: "max" },
     spread: {
@@ -101,7 +85,7 @@ export function declareCricketWicket(
         {
           // Up to the bottom of the groove.
           id: name,
-          color: ASH,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius,
@@ -119,26 +103,34 @@ export function declareCricketWicket(
           },
         },
         ...cheeks.map(
-          ({ name: side, sign }): Node<IAutoMovieModelElement> => ({
+          ({ name: side, from }): Node<IAutoMovieModelElement> => ({
             id: name + side,
-            color: ASH,
+            color: colors.wood,
             shape: {
               type: "loft",
-              outer: [DOME_FOOT, DOME_TOP].map((section, level) =>
-                section.map(([along, across]) => ({
-                  x: scaled(sign * along, radius),
-                  y: level === 0 ? 0 : groove,
-                  z: scaled(sign * across, radius),
-                })),
-              ),
+              outer: (
+                [
+                  { y: 0, radius, cut: quantity<Dimension>("grooveFoot") },
+                  {
+                    y: groove,
+                    radius: scaled(0.5, quantity<Dimension>("crown")),
+                    cut: quantity<Dimension>("grooveTop"),
+                  },
+                ] as const
+              ).map(({ cut, ...round }) => ({
+                ...round,
+                arc: { from: sum(from, cut), to: difference(from + 180, cut) },
+              })),
             },
           }),
         ),
       ]),
-      ...bails.flatMap(({ name, sign, from, to }): Node<IAutoMovieModelElement>[] => [
+      ...bails.flatMap((
+        { name, sign, from, to },
+      ): Node<IAutoMovieModelElement>[] => [
         {
           id: name,
-          color: ASH,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius: scaled(0.5, quantity<Dimension>("barrelDiameter")),
@@ -148,7 +140,7 @@ export function declareCricketWicket(
         },
         {
           id: `${name}Spigot`,
-          color: ASH,
+          color: colors.wood,
           shape: {
             type: "strut",
             radius: spigot,
@@ -158,6 +150,8 @@ export function declareCricketWicket(
         },
       ]),
     ],
+    // A bail's spigots are the ends of one rod through its barrel.
+    fits: bails.map(({ name }) => ({ parts: [name, `${name}Spigot`], depth: spigot })),
     connections: stumps.flatMap(({ name }) =>
       cheeks.map(({ name: side }) => ({
         parent: { part: name, align: { y: "max" as const }, axes: "model" as const },
@@ -166,16 +160,18 @@ export function declareCricketWicket(
     ),
     sites: touching([
       ...stumps.map(
-        ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
+        (
+          { name },
+        ): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
-          kind: "socket",
           at: { part: name },
         }),
       ),
       ...bails.map(
-        ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
+        (
+          { name },
+        ): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
-          kind: "socket",
           at: { part: name },
         }),
       ),

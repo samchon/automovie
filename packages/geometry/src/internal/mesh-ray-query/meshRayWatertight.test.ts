@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieDetailedMeshRayCaster, IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -97,7 +97,7 @@ describe("mesh ray watertightness", (): void => {
     const direction: number[] = [1 - 0.1, 1 - 1.8, 10 - 30];
     assert.ok(exactCrossings(fan, origin, direction).length > 0);
     const hit = createMeshRayCaster(meshOf(fan)).nearestHit(origin, direction, Infinity);
-    assert.ok(hit && nclose(hit.distance, Math.hypot(...direction), 1e-12), JSON.stringify(hit));
+    assert.ok(hit && nclose(hit.distance, Math.hypot(...direction), ulps(30, 64)), JSON.stringify(hit));
   });
 
   test("a ray aimed at a lone triangle's corner hits it through the hierarchy box", (): void => {
@@ -108,7 +108,7 @@ describe("mesh ray watertightness", (): void => {
       const direction: number[] = [1, -origin[1]!, -30];
       assert.ok(exactCrossings(triangle, origin, direction).length > 0);
       const travel: number | null = createMeshRayCaster(meshOf(triangle)).nearest(origin, direction, Infinity);
-      assert.ok(travel !== null && nclose(travel, Math.hypot(...direction), 1e-12), `${triangle}: ${travel}`);
+      assert.ok(travel !== null && nclose(travel, Math.hypot(...direction), ulps(30, 64)), `${triangle}: ${travel}`);
     }
     // The same aim at every corner of every cell's triangles, each alone.
     const misses: string[] = [];

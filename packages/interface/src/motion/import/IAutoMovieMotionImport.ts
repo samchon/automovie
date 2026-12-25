@@ -1,8 +1,8 @@
 import type { IAutoMovieClip } from "../../core/IAutoMovieClip";
-import type { AutoMovieExternalModelResourceResolver } from "../../model/AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieExternalModelResourceResolver } from "../../model/AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieExternalMotionNodeInspection } from "../retarget/IAutoMovieExternalMotionNodeInspection";
 import type { IAutoMovieExternalMotionSource } from "../retarget/IAutoMovieExternalMotionSource";
 

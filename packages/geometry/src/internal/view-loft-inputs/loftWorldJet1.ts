@@ -1,7 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-const OVERFLOW_MESSAGE: string = "The world total2 overflows binary64.";
-
 /**
  * Transform a local section position and first partials `(p, s, t)` into world
  * coordinates using the exact floating-point order of `loftWorldJet`.
@@ -42,9 +40,11 @@ export function loftWorldJet1(
     )
       throw new Error(OVERFLOW_MESSAGE);
     let acc: number = f0[k]! + p0;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += p1;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     p[k] = acc;
 
     const s0: number = u0 * ls0;
@@ -63,13 +63,17 @@ export function loftWorldJet1(
     )
       throw new Error(OVERFLOW_MESSAGE);
     acc = f1[k]! + s0;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += s1;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += s2;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += s3;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     ds[k] = acc;
 
     const t0: number = u0 * lt0;
@@ -82,8 +86,11 @@ export function loftWorldJet1(
     )
       throw new Error(OVERFLOW_MESSAGE);
     acc = t0 + t1;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     dt[k] = acc;
   }
   return { p, s: ds, t: dt };
 }
+
+const OVERFLOW_MESSAGE: string = "The world total2 overflows binary64.";

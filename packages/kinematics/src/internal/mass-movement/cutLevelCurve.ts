@@ -14,11 +14,24 @@ import { cutCurveNumbers } from "./cutCurveNumbers";
  */
 export function cutLevelCurve(
   curve: IAutoMovieStagedCurve,
-  span: Pick<IMassSpan, "begin" | "end">,
+  span: IMassSpan,
   turn: ILevelFrame,
   set: ILevelFrame = turn,
 ): ILevelPolynomials {
-  const [x, y, z]: readonly (readonly number[])[] = cutCurveNumbers(curve, span);
-  const orders = [0, 1, 2, 3].map((order) => (order === 0 ? set : turn).enter({ x: x![order]!, y: y![order]!, z: z![order]! }));
-  return { x: orders.map(({ x }) => x), y: orders.map(({ y }) => y), z: orders.map(({ z }) => z) };
+  const [x, y, z]: readonly (readonly number[])[] = cutCurveNumbers(
+    curve,
+    span,
+  );
+  const orders = [0, 1, 2, 3].map((order) =>
+    (order === 0 ? set : turn).enter({
+      x: x![order]!,
+      y: y![order]!,
+      z: z![order]!,
+    }),
+  );
+  return {
+    x: orders.map(({ x }) => x),
+    y: orders.map(({ y }) => y),
+    z: orders.map(({ z }) => z),
+  };
 }

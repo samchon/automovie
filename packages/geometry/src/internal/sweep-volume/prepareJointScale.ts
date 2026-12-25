@@ -1,6 +1,6 @@
 import type { IAutoMovieSweep } from "@automovie/interface";
 
-import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
+import { interpolateMonotone } from "../mesh-sweep/interpolateMonotone";
 import type { IPreparedJointScale } from "./IPreparedJointScale";
 
 /** Read the authored scale once at each knot of the settlement profile. */
@@ -14,7 +14,7 @@ export function prepareJointScale(
   const previous: ((u: number) => number) | null =
     sweep.scale === undefined
       ? null
-      : interpolateSpline({
+      : interpolateMonotone({
           knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
           values: sweep.scale.map(
             (k: IAutoMovieSweep.IKnot): number => k.value,

@@ -38,7 +38,7 @@ export function drawCart(wheels: readonly drawCart.IWheel[], couplings: readonly
     });
   }
   return {
-    type: "rig", id: "cart", location: { file: "carts.ts", line: 1, column: 1 },
+    type: "rig", id: "cart",
     materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
     links, joints, sites, couplings,
   };

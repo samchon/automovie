@@ -1,12 +1,12 @@
 import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis";
 import type {
   IAutoMovieQuadraticConstraintBasis,
 } from "../../../math/algebra/IAutoMovieQuadraticConstraintBasis";
 import type {
   IAutoMovieQuadraticWorkingSetStep,
 } from "../../../math/algebra/IAutoMovieQuadraticWorkingSetStep";
+import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis";
 
 /**
  * Minimize the diagonal PSD objective on an independent working space.
@@ -18,6 +18,9 @@ import type {
  * original full KKT. Gill and Wong (2014), sections 2-3:
  * https://www.ccom.ucsd.edu/~peg/papers/genqp.pdf; QR follows LAPACK DGEQP3:
  * https://www.netlib.org/lapack/double/dgeqp3.f
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the pivoted
+ * decomposition
  */
 export function solveQuadraticWorkingSetStep(
   diagonal: readonly number[],

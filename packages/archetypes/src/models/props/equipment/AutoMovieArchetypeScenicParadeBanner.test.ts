@@ -3,7 +3,7 @@ import { TEXTILE_INPUTS } from "../../../executable/cases/internal/TEXTILE_INPUT
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
 import { AutoMovieArchetypeScenicParadeBanner } from "./AutoMovieArchetypeScenicParadeBanner";
@@ -21,7 +21,7 @@ function close(actual: number, expected: number, label: string): void {
 test("lays its upright face on the panel's outer face", (): void => {
   for (const seed of [1, 2, 3])
     assertArchetypeSurface(
-      AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicParadeBanner.test.ts", line: 24, column: 7 },  ...TEXTILE_INPUTS.parade, width: 1.2 + seed * 0.3 }, seed),
+      AutoMovieArchetypeScenicParadeBanner.create({ ...TEXTILE_INPUTS.parade, width: 1.2 + seed * 0.3 }, seed),
       "face",
       "upright",
     );
@@ -29,16 +29,16 @@ test("lays its upright face on the panel's outer face", (): void => {
 
 test("grounds a pole on each panel edge, topping the panel, and grips each pole's bare length below it", (): void => {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicParadeBanner.test.ts", line: 32, column: 5 },  ...TEXTILE_INPUTS.parade }),
+    AutoMovieArchetypeScenicParadeBanner.create({ ...TEXTILE_INPUTS.parade }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
     tables: ["extent"], sites: [],
   }));
   const panelX = archetypeExtent(reader, "x", ["panel"]);
   const panelY = archetypeExtent(reader, "y", ["panel"]);
-  close(panelX.size, 1.8, "panel width");
-  close(panelY.size, 0.5, "panel height");
-  close(archetypeExtent(reader, "z", ["panel"]).size, 0.012, "panel depth");
+  close(panelX.size, TEXTILE_INPUTS.parade.width, "panel width");
+  close(panelY.size, TEXTILE_INPUTS.parade.panelHeight, "panel height");
+  close(archetypeExtent(reader, "z", ["panel"]).size, TEXTILE_INPUTS.parade.depth, "panel depth");
   for (const [pole, site, edge] of [
     ["leftPole", "leftGrip", panelX.low],
     ["rightPole", "rightGrip", panelX.high],
@@ -47,12 +47,11 @@ test("grounds a pole on each panel edge, topping the panel, and grips each pole'
     const poleY = archetypeExtent(reader, "y", [pole]);
     const grip = publication.model.affordances.find(({ id }) => id === site);
     assert.ok(grip);
-    assert.equal(grip.kind, "handle");
-    close(poleX.size, 0.034, `${pole} diameter`);
+    close(poleX.size, TEXTILE_INPUTS.parade.poleDiameter, `${pole} diameter`);
     close((poleX.low + poleX.high) / 2, edge, `${pole} on its panel edge`);
     close(archetypeExtent(reader, "z", [pole]).high, archetypeExtent(reader, "z", ["panel"]).low, "front tangent");
     close(poleY.low, 0, `${pole} grounded`);
-    close(poleY.high, 1.4, `${pole} height`);
+    close(poleY.high, TEXTILE_INPUTS.parade.poleHeight, `${pole} height`);
     close(panelY.high, poleY.high, `${pole} tops the panel`);
     close(grip.frame.translation.x, edge, `${site} x`);
     close(grip.frame.translation.z, 0, `${site} z`);

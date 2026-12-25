@@ -10,6 +10,9 @@ import * as THREE from "three";
  * Source Robotics Foundation; originating from Larsen/Gottschalk/Lin/Manocha
  * PQP). Writes the separating vector `vec` and closest points `x`, `y` into
  * caller-supplied scratch vectors to avoid per-call allocations.
+ *
+ * @reference [FCL](https://github.com/flexible-collision-library/fcl): the closest
+ * points of two segments
  */
 export function segmentClosestPoints(
   p: THREE.Vector3,

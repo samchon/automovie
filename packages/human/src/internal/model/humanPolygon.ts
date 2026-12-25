@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
-import type { humanRings } from "./humanRings";
 import { humanPolygonMesh } from "./humanPolygonMesh";
+import type { humanRings } from "./humanRings";
 
 /** Triangulate the same sections used for the display and collision drawing. */
 export function humanPolygon(
@@ -23,10 +23,32 @@ export function humanPolygon(
         geometry: { type: "mesh", mesh: humanPolygonMesh(module) },
       });
   } catch (error) {
-    return { success: false, value: null, errors: [humanFinding("human.polygon", "uncertain", ["observations"],
-      "ordered nondegenerate ring sections", error instanceof Error ? error.message : "Cannot build the rest modules.")] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          "human.polygon",
+          "uncertain",
+          ["observations"],
+          "ordered nondegenerate ring sections",
+          error instanceof Error
+            ? error.message
+            : "Cannot build the rest modules.",
+        ),
+      ],
+    };
   }
-  return { success: true, value: {
-    id: "human", name: "human", origin: "generated", parts, materials: [], skeleton: null, body: null, asset: null,
-  } };
+  return {
+    success: true,
+    value: {
+      id: "human",
+      name: "human",
+      origin: "generated",
+      parts,
+      materials: [],
+      body: null,
+      asset: null,
+    },
+  };
 }

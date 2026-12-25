@@ -8,7 +8,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeDumbbell } from "./AutoMovieArchetypeDumbbell";
 
-const location = { file: "src/models/gym/AutoMovieArchetypeDumbbell.test.ts", line: 11, column: 18 };
 /** A light, a middle and a heavy one, each with a handle of its own. */
 const SETS = [
   { mass: 4, handle: 0.11, diameter: 0.028, squat: 1.2 },
@@ -21,7 +20,7 @@ describe("AutoMovieArchetypeDumbbell", (): void => {
     const radii: number[] = [];
     for (const params of SETS) {
       const { model, reader, affordance } = prepareArchetype(
-        AutoMovieArchetypeDumbbell.create({ location, ...params }),
+        AutoMovieArchetypeDumbbell.create({ ...params }),
       );
       const left = archetypeExtent(reader, "x", ["head-left"]);
       const right = archetypeExtent(reader, "x", ["head-right"]);
@@ -49,8 +48,8 @@ describe("AutoMovieArchetypeDumbbell", (): void => {
 
   test("reports a dumbbell without a handle or a weight", (): void => {
     const create = (params: Partial<AutoMovieArchetypeDumbbell.IParams>) =>
-      AutoMovieArchetypeDumbbell.create({ location, kind: "fixed", ...SETS[1], ...params });
-    assertArchetypeFault(create({ handle: 0 }), /Measured handle dimensions/);
-    assertArchetypeFault(create({ mass: 0 }), /Complete dumbbell mass/);
+      AutoMovieArchetypeDumbbell.create({ ...SETS[1], ...params });
+    assertArchetypeFault(create({ handle: 0 }), /hand fits between the heads/);
+    assertArchetypeFault(create({ mass: 0 }), /dumbbell has a weight/);
   });
 });

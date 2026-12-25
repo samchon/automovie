@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { touching } from "../contact-surfaces/touching";
+import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
  * A round body with a level handle on two horns over its top.
@@ -22,6 +23,7 @@ export function declareKettlebell(
   AutoMovieArchetypeKettlebell.Affordance,
   AutoMovieArchetypeKettlebell.Dimension
 > {
+  const colors = { ...LOAD_COLORS.kettlebell, ...params.colors };
   const height = { dimension: "height" } as const;
   const diameter = { dimension: "diameter" } as const;
   const handleDiameter = { dimension: "handleDiameter" } as const;
@@ -36,7 +38,10 @@ export function declareKettlebell(
   const end = (side: 1 | -1) =>
     ({
       part: null,
-      offset: { x: { operator: "*", left: side * 0.5, right: window }, y: height },
+      offset: {
+        x: { operator: "*", left: side * 0.5, right: window },
+        y: height,
+      },
       reach: { x: { operator: "*", left: side, right: slim }, y: under },
     }) as const;
   type Site = IAutoMovieModelDeclaration.INode<
@@ -45,7 +50,13 @@ export function declareKettlebell(
   >;
   const hands = [
     { name: "left", grip: "gripLeft", horn: "hornLeft", edge: "max", side: 1 },
-    { name: "right", grip: "gripRight", horn: "hornRight", edge: "min", side: -1 },
+    {
+      name: "right",
+      grip: "gripRight",
+      horn: "hornRight",
+      edge: "min",
+      side: -1,
+    },
   ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "kettlebell",
@@ -54,12 +65,12 @@ export function declareKettlebell(
     parts: [
       {
         id: "body",
-        color: "#ecbe23",
+        color: colors.body,
         shape: { type: "sphere", radius: { operator: "*", left: 0.5, right: diameter } },
       },
       ...(params.base === undefined ? [] : [{
         id: "foot",
-        color: "#ecbe23",
+        color: colors.body,
         shape: {
           type: "strut" as const,
           radius: { operator: "*", left: 0.5, right: base } as const,
@@ -78,7 +89,7 @@ export function declareKettlebell(
       } satisfies Part]),
       {
         id: "handle",
-        color: "#b8bcc2",
+        color: colors.handle,
         shape: {
           type: "strut",
           radius: slim,
@@ -87,9 +98,11 @@ export function declareKettlebell(
         },
       },
       ...hands.map(
-        ({ name, edge, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
+        (
+          { name, edge, side },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
           id: `horn-${name}`,
-          color: "#b8bcc2",
+          color: colors.handle,
           shape: {
             type: "strut",
             radius: slim,
@@ -103,6 +116,25 @@ export function declareKettlebell(
         }),
       ),
     ],
+    // The horns run from the handle into the body, which stands in its foot. A ball of radius
+    // R lies no deeper than c² / R in a round of radius c.
+    fits: [
+      { parts: ["handle", "horn-left", "horn-right"], depth: slim },
+      {
+        parts: ["body", "horn-left", "horn-right"],
+        depth: { operator: "*", left: 0.5, right: { operator: "-", left: diameter, right: window } },
+      },
+      ...(params.base === undefined
+        ? []
+        : [{
+            parts: ["body", "foot"],
+            depth: {
+              operator: "/" as const,
+              left: { operator: "*" as const, left: base, right: base },
+              right: { operator: "*" as const, left: 2, right: diameter },
+            },
+          }]),
+    ],
     connections: [
       {
         parent: { part: null },
@@ -112,10 +144,8 @@ export function declareKettlebell(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: null, offset: { y: height }, reach: { y: under } },
-        grip: "power",
         aperture: handleDiameter,
         length: window,
       },
@@ -128,20 +158,17 @@ export function declareKettlebell(
         return [
           {
             id: grip,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: null,
               offset: { x: { operator: "*", left: side * 0.25, right: window }, y: height },
               reach: { y: under },
             },
-            grip: "power",
             aperture: handleDiameter,
             length: { operator: "*", left: 0.5, right: window },
           },
           {
             id: horn,
-            kind: "handle",
             symmetry: "round",
             materialPart: `horn-${name}`,
             // From under the handle down to where the horn enters the body.
@@ -157,7 +184,6 @@ export function declareKettlebell(
                 toward: { x: 0, y: -1, z: 0 },
               },
             },
-            grip: "power",
             aperture: handleDiameter,
           },
         ];

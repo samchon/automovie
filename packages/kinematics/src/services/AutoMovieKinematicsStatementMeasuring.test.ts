@@ -84,7 +84,7 @@ describe("A statement on a pose", (): void => {
 
   test("a frame that an addition moves is off by what it adds", (): void => {
     const sway: IAutoMovieStagingAddition = {
-      type: "addition", id: "sways", location: HORSE_TROTS_STAGING.location, ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+      type: "addition", id: "sways", ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
       during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
       on: [{ type: "frame", frame: { type: "body", body: "horse" }, in: { type: "world" }, move: { x: 0, y: 0.1, z: 0 } }],
     };
@@ -109,7 +109,6 @@ describe("A statement on a pose", (): void => {
     assert.ok(columns.some((value) => Math.abs(value - slope) < 1e-6));
   });
 
-  const location: IAutoMovieStaging["location"] = { file: "measured.ts", line: 1, column: 1 };
   const at = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });
   const { fromAxisAngleVector, normalize } = AutoMovieGeometryQuaternion;
   const { scale } = AutoMovieGeometryVector3;
@@ -121,11 +120,11 @@ describe("A statement on a pose", (): void => {
 
   /** The frame `of` shall stand in the frame `around` as `hold` says. */
   const wish = (around: IAutoMovieFrameReference, of: IAutoMovieFrameReference, hold: NonNullable<Extract<IAutoMovieStagingGoal["aim"], { type: "frame" }>["hold"]> = {}, id: string = "asked"): IAutoMovieStagingStatement =>
-    ({ type: "goal", id, location, when: { type: "moment", at: at("start") }, aim: { type: "frame", in: around, frame: of, hold } });
+    ({ type: "goal", id, when: { type: "moment", at: at("start") }, aim: { type: "frame", in: around, frame: of, hold } });
   const wishFor = (measured: IAutoMovieStagingMeasure, within: { readonly least?: number; readonly most?: number } = { least: 0, most: 0 }, tolerance?: number): IAutoMovieStagingStatement =>
-    ({ type: "goal", id: "asked", location, when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within, ...(tolerance === undefined ? {} : { tolerance }) } });
+    ({ type: "goal", id: "asked", when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within, ...(tolerance === undefined ? {} : { tolerance }) } });
   const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, more: Partial<IAutoMovieStagingRelation> = {}): IAutoMovieStagingStatement =>
-    ({ type: "relation", id: "asked", location, during: from, a, b, meet: "frames", hold: {}, ...more });
+    ({ type: "relation", id: "asked", during: from, a, b, meet: "frames", hold: {}, ...more });
 
   const ask = (stated: stateBodies.IStated, more: Partial<AutoMovieKinematicsStatementMeasuring.IProps> = {}, id: string = "asked") =>
     AutoMovieKinematicsStatementMeasuring.measure({
@@ -137,7 +136,7 @@ describe("A statement on a pose", (): void => {
 
   /** A box of 0.6 by 0.2 by 0.4 metres with a flat face below and one above. */
   const BLOCK: IAutoMovieRig = {
-    type: "rig", id: "block", location, materials: [{ id: "steel", friction: 0.4 }],
+    type: "rig", id: "block", materials: [{ id: "steel", friction: 0.4 }],
     links: [{ id: "block", mass: null, solids: [{ kind: "box", id: "box", material: "steel", halfExtents: { x: 0.3, y: 0.1, z: 0.2 }, transform: place(0, 0, 0) }] }],
     sites: [["under", -0.1, 180], ["above", 0.1, 0]].map(([id, y, turn]) => ({
       id: String(id), on: { type: "link", id: "block", frame: place(0, Number(y), 0, degrees(Number(turn), 0, 0)) }, material: "steel",
@@ -145,13 +144,13 @@ describe("A statement on a pose", (): void => {
     })),
   };
   const BALL: IAutoMovieRig = {
-    type: "rig", id: "ball", location, materials: [{ id: "steel", friction: 0.4 }],
+    type: "rig", id: "ball", materials: [{ id: "steel", friction: 0.4 }],
     links: [{ id: "ball", mass: null, solids: [{ kind: "sphere", id: "round", material: "steel", radius: 0.15, transform: place(0, 0, 0) }] }],
     sites: [{ id: "skin", on: { type: "link", id: "ball", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
   };
   /** A drum of 0.4 metres along its axis with a radius of 0.1. */
   const DRUM: IAutoMovieRig = {
-    type: "rig", id: "drum", location, materials: [{ id: "steel", friction: 0.4 }],
+    type: "rig", id: "drum", materials: [{ id: "steel", friction: 0.4 }],
     links: [{ id: "drum", mass: null, solids: [{ kind: "cylinder", id: "round", material: "steel", radius: 0.1, halfLength: 0.2, transform: place(0.05, 0, 0, degrees(0, 0, 90)) }] }],
     sites: [{ id: "tread", on: { type: "link", id: "drum", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
   };
@@ -198,8 +197,8 @@ describe("A statement on a pose", (): void => {
     rollingBall: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces" }),
     rollingDrum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces" }),
     bothRound: relate(frame("ball", "skin"), frame("drum", "tread"), { meet: "surfaces" }),
-    keys: { type: "keys", id: "asked", location, body: "arm", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-3", value: 0 }] }, { at: at("last"), values: [{ of: "joint-1", value: 5 }, { of: "joint-3", value: 0 }] }] },
-    solids: { type: "meeting", id: "asked", location, during: from, a: { bodies: ["arm"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
+    keys: { type: "keys", id: "asked", body: "arm", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-3", value: 0 }] }, { at: at("last"), values: [{ of: "joint-1", value: 5 }, { of: "joint-3", value: 0 }] }] },
+    solids: { type: "meeting", id: "asked", during: from, a: { bodies: ["arm"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
   };
   /** Surfaces count their slip from another pose, and solids need their shapes. */
   const inputs = (stated: stateBodies.IStated): Partial<AutoMovieKinematicsStatementMeasuring.IProps> => ({
@@ -460,7 +459,7 @@ describe("A statement on a pose", (): void => {
 
   test("a frame on a way is compared with its place, and moves as fast as the way", (): void => {
     const stated: stateBodies.IStated = mixed({
-      type: "path", id: "asked", location, during: from, pace: { type: "even", ramp: 0 },
+      type: "path", id: "asked", during: from, pace: { type: "even", ramp: 0 },
       course: { type: "points", frame: tip, in: shade, points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 1, y: 0, z: 0 } }], attitude: { type: "along", axis: Z, upright: { x: 0, y: 1, z: 0 } } },
     });
     const { rows: plain } = acceptStaged(ask(mixed(wish(shade, tip))));
@@ -478,7 +477,7 @@ describe("A statement on a pose", (): void => {
   test("keys ask at their moments, and between them only where they are joined", (): void => {
     const keys = (pace: "keyed" | "eased"): stateBodies.IStated => stateBodies({
       bodies: [{ rig: ARM, values: [{ of: "joint-2", value: 12 }] }],
-      statements: [{ type: "keys", id: "asked", location, body: "arm", pace: { type: pace }, keys: [["start", 10], ["last", 30]].map(([id, value]) => ({ at: at(String(id)), values: [{ of: "joint-2", value: Number(value) }] })) }],
+      statements: [{ type: "keys", id: "asked", body: "arm", pace: { type: pace }, keys: [["start", 10], ["last", 30]].map(([id, value]) => ({ at: at(String(id)), values: [{ of: "joint-2", value: Number(value) }] })) }],
     });
     for (const pace of ["keyed", "eased"] as const)
       for (const [second, wanted] of [[0, 10], [1, 30]] as const) {
@@ -498,7 +497,7 @@ describe("A statement on a pose", (): void => {
     }]);
     const stated: stateBodies.IStated = stateBodies({
       bodies: [{ rig: chain }, { rig: BALL, place: place(0.4, 0.25, 0) }],
-      statements: [{ type: "meeting", id: "asked", location, during: from, a: { bodies: ["chain"] }, b: { bodies: ["ball"] }, law: { type: "clear" } }],
+      statements: [{ type: "meeting", id: "asked", during: from, a: { bodies: ["chain"] }, b: { bodies: ["ball"] }, law: { type: "clear" } }],
     });
     const solids = prepareSolids(stated.staging, [{ a: ["chain", "link-1"], b: ["ball", "ball"], gap: 0.03, statement: stated.numbers.get("asked")! }, { a: ["chain", "link-1"], b: ["ball", "ball"], gap: 0.5 }], 0.01);
     const { rows, derivative } = acceptStaged(ask(stated, { solids, unknowns: stated.unknowns }));
@@ -580,7 +579,7 @@ describe("A statement on a pose", (): void => {
 
   test("a ball stands over a slope that a rule gives in the world, wherever the body of the ground is", (): void => {
     const HILL: IAutoMovieRig = {
-      type: "rig", id: "hill", location, materials: [{ id: "steel", friction: 0.4 }],
+      type: "rig", id: "hill", materials: [{ id: "steel", friction: 0.4 }],
       links: [{
         id: "hill", mass: null,
         solids: [{
@@ -672,7 +671,7 @@ describe("A statement on a pose", (): void => {
   test("bounds that cross on their way count as the least one", (): void => {
     const keys = (first: number, last: number) => ({ keys: [{ at: at("start"), value: first }, { at: at("last"), value: last }] });
     const stated: stateBodies.IStated = mixed({
-      type: "relation", id: "asked", location, during: { type: "interval", from: at("start"), to: at("last") }, a: shade, b: tip, meet: "frames",
+      type: "relation", id: "asked", during: { type: "interval", from: at("start"), to: at("last") }, a: shade, b: tip, meet: "frames",
       hold: { x: { type: "bounded", least: keys(0, 1), most: keys(0.5, 0.5) } },
     });
     const [before, behind] = [0.1, 0.9].map((second) => ask(stated, { second }));
@@ -694,7 +693,7 @@ describe("A statement on a pose", (): void => {
       const rates: readonly Float64Array[] = pose.bodies.map(({ values }) => values.map(() => steps[taken++]!));
       assert.equal(taken, steps.length);
       const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({
-        staging, schedule, masses: [], loose: [], events: [],
+        staging, schedule, loose: [], events: [],
         pieces: pose.bodies.map(({ body, root: { position, rotation }, values }) => ({
           body, interval: { start: 0, end: 1 }, holder: -1, still: values,
           place: line("place", [[position.x, 0], [position.y, 0], [position.z, 0]]), attitude: line("attitude", [[rotation.x, 0], [rotation.y, 0], [rotation.z, 0], [rotation.w, 0]]),

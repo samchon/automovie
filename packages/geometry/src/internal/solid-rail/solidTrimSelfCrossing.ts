@@ -1,5 +1,4 @@
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
-const segmentsCrossProperly2D = AutoMovieGeometryPlanarIntersectionOperations.segmentsCrossProperly2D;
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 
 /**
  * Find a closed polygon's first sample whose edge crosses a later one.
@@ -14,12 +13,12 @@ export function solidTrimSelfCrossing(
     for (let j: number = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
       if (
-        segmentsCrossProperly2D(
+        segmentsMeet(
           points[i]!,
           points[(i + 1) % n]!,
           points[j]!,
           points[(j + 1) % n]!,
-        )
+        ) === "cross"
       )
         return i;
     }

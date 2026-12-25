@@ -2,12 +2,10 @@ import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface
 
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
-import { WORLD_ROOT_CUE_SOURCES } from "./WORLD_ROOT_CUE_SOURCES";
 
 /**
- * Decode a played cue: named, in a shot entry, with any nonblank kind and a known
- * source, at a nonnegative shot time equal to its stated time and a nonnegative
- * film time.
+ * Decode a played cue: named, in a shot entry, with its bodies and any nonblank
+ * kind, at a nonnegative shot time and a nonnegative film time.
  */
 export function readStoredWorldRootCue(
   value: unknown,
@@ -22,14 +20,12 @@ export function readStoredWorldRootCue(
     typeof cue.entry !== "number" ||
     !Number.isSafeInteger(cue.entry) ||
     cue.entry < 0 ||
-    (cue.actor !== null && typeof cue.actor !== "string") ||
+    !Array.isArray(cue.bodies) ||
+    !cue.bodies.every((body: unknown): body is string => typeof body === "string") ||
     typeof cue.kind !== "string" ||
     cue.kind.trim() === "" ||
-    typeof cue.source !== "string" ||
-    !WORLD_ROOT_CUE_SOURCES.has(cue.source) ||
     typeof cue.shotTime !== "number" ||
     cue.shotTime < 0 ||
-    cue.time !== cue.shotTime ||
     typeof cue.globalTime !== "number" ||
     cue.globalTime < 0
   )
@@ -38,9 +34,8 @@ export function readStoredWorldRootCue(
     id: cue.id,
     shot: cue.shot,
     entry: cue.entry,
-    actor: cue.actor,
+    bodies: cue.bodies,
     kind: cue.kind,
-    source: cue.source as IAutoMovieRetainedWorldRootComparison.ICue["source"],
     shotTime: cue.shotTime,
     globalTime: cue.globalTime,
   };

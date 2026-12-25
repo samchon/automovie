@@ -1,12 +1,10 @@
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
-import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
-
-import type { ISolidTraceTrialWarning } from "./ISolidTraceTrialWarning";
-import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
+import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
+import type { ISolidTraceTrialWarning } from "./ISolidTraceTrialWarning";
 
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;

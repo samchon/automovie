@@ -105,7 +105,9 @@ export namespace AutoMovieKinematicsPathPlaying {
    *
    * The cost grows with the pieces.
    */
-  export function play(props: IProps): IAutoMovieStagingResult<IPlayed, IPlayed> {
+  export function play(
+    props: IProps,
+  ): IAutoMovieStagingResult<IPlayed, IPlayed> {
     return playWay(props);
   }
 }

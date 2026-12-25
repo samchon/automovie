@@ -5,7 +5,6 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
-import { CAR_ARCH_SEGMENTS } from "./CAR_ARCH_SEGMENTS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -13,20 +12,16 @@ import { declareCarPanel } from "./declareCarPanel";
 import { outlineCarArch } from "./outlineCarArch";
 import { thickenCarFlank } from "./thickenCarFlank";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * The four wheelhouses: a lining bent over each wheel, from the side panel in to
  * its inner wall. A load bed and a cargo bay have theirs boxed on the outside.
  *
- * @todo A wheel that steers and bounces must keep off its wheelhouse at every
- * pair of travels. The compiler reads a clearance at one state and has no
- * admission over the ranges of several joints; that admission takes the place
- * of the ends of travel the cases read.
+ * The clearance of a wheel is read at the ends of its travels, not at each pair
+ * of them.
  */
 export function declareCarArches(l: ICarLayout): ICarGroup {
   const { liner } = l.build.sheet;
-  const boxed: boolean = l.kind === "van" || l.kind === "pickup";
+  const boxed: boolean = l.body.parted;
   const lined = sum(l.arch.radius, liner);
   const { crown } = l.arch;
   const sheets = (["front", "rear"] as const).flatMap((end) => {
@@ -35,7 +30,7 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
     const aft = difference(l.arch[end], lined);
     // A bed's wheelhouse also closes the cab's back beside it.
     const nose: Bind<number> =
-      l.kind === "pickup" ? { operator: "max", left: fore, right: l.z.doorEnd } : fore;
+      l.body.rear === "bed" ? { operator: "max", left: fore, right: l.z.doorEnd } : fore;
     const outside: readonly Bind<IAutoMovieModelOutlinePoint>[] =
       boxed && end === "rear"
         ? [
@@ -66,7 +61,6 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
             radii: { x: l.arch.radius, y: l.arch.radius },
             from: 0,
             to: 180,
-            segments: CAR_ARCH_SEGMENTS,
           },
           { x: difference(l.arch[end], l.arch.radius), y: l.floor },
         ],
@@ -87,3 +81,5 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
     connections: sheets.map(({ connection }) => connection),
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

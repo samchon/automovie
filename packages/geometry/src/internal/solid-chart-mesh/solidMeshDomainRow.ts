@@ -1,9 +1,13 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { ISolidMeshDomainNode } from "./ISolidMeshDomainNode";
+import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import type { ISolidMeshDomainNode } from "./ISolidMeshDomainNode";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -55,7 +59,12 @@ export function solidMeshDomainRow(
     )
       continue;
     const covered: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
-      AutoMovieGeometrySolidMeshConstraints.contains(vertices, trim, point, period);
+      AutoMovieGeometrySolidMeshConstraints.contains(
+        vertices,
+        trim,
+        point,
+        period,
+      );
     if (!covered.success) return covered;
     if (covered.value) continue;
     const id: number = axis === 0 ? at(index, k) : at(k, index);

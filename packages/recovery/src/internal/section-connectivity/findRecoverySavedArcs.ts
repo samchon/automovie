@@ -22,7 +22,9 @@ export function findRecoverySavedArcs(
   curves: readonly IAutoMovieCubicBezierCurve64[],
 ): (IRecoverySavedArc | null)[] {
   const taken: Set<number> = new Set();
-  return contours.map(({ closed, pts }: IAutoMovieMeshPlaneContour): IRecoverySavedArc | null => {
+  return contours.map((
+    { closed, pts }: IAutoMovieMeshPlaneContour,
+  ): IRecoverySavedArc | null => {
     if (closed || pts.length < 2) return null;
     let found: IRecoverySavedArc | null = null,
       nearest: number = Infinity;
@@ -31,8 +33,13 @@ export function findRecoverySavedArcs(
       const first: Readonly<AutoMovieVector3Tuple> = spans[0]![0],
         last: Readonly<AutoMovieVector3Tuple> = spans.at(-1)![3];
       const reversed: boolean = !same(first, pts[0]!.p);
-      if (!same(first, (reversed ? pts.at(-1)! : pts[0]!).p) || !same(last, (reversed ? pts[0]! : pts.at(-1)!).p)) continue;
-      const away: number = Math.max(0, ...spans.slice(1).map(([joint]): number => distance(joint, pts)));
+      if (
+        !same(first, (reversed ? pts.at(-1)! : pts[0]!).p) || !same(last, (reversed ? pts[0]! : pts.at(-1)!).p)
+      )
+        continue;
+      const away: number = Math.max(0, ...spans.slice(1).map((
+        [joint],
+      ): number => distance(joint, pts)));
       if (found !== null && away >= nearest) continue;
       nearest = away;
       found = { ordinal, points: reversed ? [...pts].reverse() : pts };
@@ -42,22 +49,45 @@ export function findRecoverySavedArcs(
   });
 }
 
-function same(a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): boolean {
+function same(
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+): boolean {
   return a.every((x: number, axis: number): boolean => x === b[axis]);
 }
 
-function distance(point: Readonly<AutoMovieVector3Tuple>, pts: readonly IAutoMovieMeshPlaneIntersection[]): number {
+function distance(
+  point: Readonly<AutoMovieVector3Tuple>,
+  pts: readonly IAutoMovieMeshPlaneIntersection[],
+): number {
   let nearest: number = Infinity;
   for (let i: number = 1; i < pts.length; i++) {
     const a: AutoMovieVector3Tuple = pts[i - 1]!.p,
       b: AutoMovieVector3Tuple = pts[i]!.p;
-    const along: number[] = b.map((x: number, axis: number): number => x - a[axis]!),
-      to: number[] = point.map((x: number, axis: number): number => x - a[axis]!);
-    const square: number = along.reduce((sum: number, x: number): number => sum + x * x, 0);
+    const along: number[] = b.map(
+      (x: number, axis: number): number => x - a[axis]!,
+    ),
+      to: number[] = point.map(
+        (x: number, axis: number): number => x - a[axis]!,
+      );
+    const square: number = along.reduce(
+      (sum: number, x: number): number => sum + x * x,
+      0,
+    );
     const t: number = square === 0
       ? 0
-      : Math.max(0, Math.min(1, to.reduce((sum: number, x: number, axis: number): number => sum + x * along[axis]!, 0) / square));
-    nearest = Math.min(nearest, Math.hypot(...to.map((x: number, axis: number): number => x - t * along[axis]!)));
+      : Math.max(
+          0,
+          Math.min(
+            1,
+            to.reduce((sum: number, x: number, axis: number): number => sum + x * along[axis]!, 0) / square,
+          ),
+        );
+    nearest =
+      Math.min(nearest, Math.hypot(...to.map((
+      x: number,
+      axis: number,
+    ): number => x - t * along[axis]!)));
   }
   return nearest;
 }

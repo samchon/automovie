@@ -34,6 +34,17 @@ export interface IAutoMovieHumanTonguePose {
   lateral?: number;
 
   /**
+   * The tongue put out of an open mouth and swung toward the person's left at 1,
+   * or right at -1. The tip of an adult's tongue then stands 42 mm to that side.
+   *
+   * It puts the tongue out by itself, and `protrusion` beside it adds to that.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
+  lateralProtrusion?: number;
+
+  /**
    * The tip raised toward the alveolar ridge at 1, or lowered at -1.
    *
    * @minimum -1

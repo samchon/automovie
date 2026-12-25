@@ -1,10 +1,18 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
-
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type { ISolidIntersectionWalk } from "./ISolidIntersectionWalk";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "./solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "./solidIntersectionTraceBeyond";
@@ -13,11 +21,6 @@ import { solidTraceLawOf } from "./solidTraceLawOf";
 import { solidTraceSolveAdvance } from "./solidTraceSolveAdvance";
 import { solidTraceSolveShifted } from "./solidTraceSolveShifted";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
-import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
-import type { ISolidIntersectionWalk } from "./ISolidIntersectionWalk";
-import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -25,11 +28,9 @@ export function solidIntersectionTraceCreate(
   input: IAutoMovieSolidIntersection.IInput,
   walkSteps: number,
   walkPoints: number,
-  closingSteps: number,
 ): IAutoMovieSolidIntersection.IResult {
   /*
-   * Read original top-level inputs in the same order before any surface
-   * callback.
+   * Read the inputs before any surface callback.
    */
   const {
     part,
@@ -39,23 +40,23 @@ export function solidIntersectionTraceCreate(
   }: IAutoMovieSolidIntersection.IInput = input;
 
   /*
-   * Normalize the original host without copying an existing atlas.
+   * The host as an atlas; one that is an atlas already is not copied.
    */
   const host: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(input.host);
 
   /*
-   * Borrow the requested parameter or use the original phase default.
+   * The requested parameter, or the phase of the part.
    */
   const parameter: IAutoMovieSolidIntersection.IParameter = input.parameter ??
     { kind: "phase" };
 
   /*
-   * Original diagnostic identity for this part/host pair.
+   * Name of this pair of part and host in the diagnostics.
    */
   const producer: string = `solid.intersection.${part.name}.${host.name}`;
 
   /*
-   * Diagnostics in original traversal and grazing-observation order.
+   * Diagnostics in the order of the trace, then of the grazing points.
    */
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
 
@@ -87,17 +88,17 @@ export function solidIntersectionTraceCreate(
   // The parameter's law, the seed's parameter and the seed refined at it.
 
   /*
-   * Law selected by the original phase/angle/arc branch.
+   * Law of the parameter.
    */
   let law: IAutoMovieSolidTraceLaw.ILaw;
 
   /*
-   * Original starting parameter for one turn.
+   * Parameter at which the turn starts.
    */
   let t0: number;
 
   /*
-   * Seed corrected by the existing law-specific solve.
+   * Seed corrected under that law.
    */
   let first: IAutoMovieSolidIntersection.IPoint | null;
 
@@ -126,7 +127,7 @@ export function solidIntersectionTraceCreate(
   }
   if (parameter.kind === "arc") {
     /*
-     * Arc preparation with the unchanged public step constants.
+     * The first walk, which gives the law of the arclength.
      */
     const walkedResult: IAutoMovieResult<ISolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> =
       solidIntersectionWalkCreate(
@@ -137,7 +138,6 @@ export function solidIntersectionTraceCreate(
         tolerance,
         walkSteps,
         walkPoints,
-        closingSteps,
       );
     if (!walkedResult.success)
       return report("traced loop", readGeometryFailureReason(walkedResult), walkedResult.errors);
@@ -166,7 +166,7 @@ export function solidIntersectionTraceCreate(
       );
   } else {
     /*
-     * Original phase/angle law admission result.
+     * Law of the phase or the angle, null where the angle has no plane.
      */
     const made: IAutoMovieSolidTraceLaw.ILaw | null =
       solidTraceLawOf(parameter);
@@ -230,12 +230,12 @@ export function solidIntersectionTraceCreate(
   let current: IAutoMovieSolidIntersection.IPoint = first;
   for (let i: number = 1; i <= count; i++) {
     /*
-     * Original uniform target over one turn.
+     * Next of the even targets over one turn.
      */
     const target: number = t0 + (turn * i) / count;
 
     /*
-     * Next point returned by the unchanged continuation owner.
+     * Point at that target.
      */
     const next: IAutoMovieSolidIntersection.IPoint | null = solidTraceSolveAdvance(
       part,
@@ -271,17 +271,17 @@ export function solidIntersectionTraceCreate(
   // changed by whole periods.
 
   /*
-   * Original starting host face for closure measurements.
+   * Host face of the start, on which the closure is measured.
    */
   const home: IAutoMovieSolidSurface = host.faces[first.face]!;
 
   /*
-   * Whether the last point returned to that original face.
+   * Whether the last point returned to that face.
    */
   const same: boolean = current.face === first.face;
 
   /*
-   * Original whole-turn host phase observation.
+   * Whole periods by which the phase of the host went on.
    */
   const winding: number =
     home.period === undefined || !same
@@ -294,7 +294,7 @@ export function solidIntersectionTraceCreate(
   const shift: number = home.period === undefined ? 0 : winding * home.period;
 
   /*
-   * Original whole-turn part phase observation.
+   * Whole periods by which the phase of the part went on.
    */
   const partWinding: number = Math.round(
     (current.phi - first.phi) / part.period,
@@ -306,7 +306,7 @@ export function solidIntersectionTraceCreate(
   const partShift: number = partWinding * part.period;
 
   /*
-   * Part metric used by the original closure test.
+   * Part metric at the start.
    */
   const a0: ISolidSurfaceJet1 | null = solidDomainJet1(
     part,
@@ -315,7 +315,7 @@ export function solidIntersectionTraceCreate(
   ).value;
 
   /*
-   * Host metric at the original starting chart point.
+   * Host metric at the start.
    */
   const b0: ISolidSurfaceJet1 | null = solidDomainJet1(
     home,
@@ -325,12 +325,11 @@ export function solidIntersectionTraceCreate(
   if (a0 === null || b0 === null)
     return report(
       "regular chart",
-      "the original closure metric has no admitted physical2",
+      "no regular surface chart measures the closure at the start",
     );
 
   /*
-   * Original maximum chart displacement measured through local surface
-   * speeds.
+   * Greatest distance from the start, by the local speeds of both surfaces.
    */
   const closed: number = Math.max(
     Math.abs(current.s - first.s) * AutoMovieGeometrySolidVector.norm(a0.u),
@@ -350,7 +349,7 @@ export function solidIntersectionTraceCreate(
   // end layer the solver extension is not owned surface skin.
   for (const p of points) {
     /*
-     * Original ordered part-domain then host-domain observation.
+     * The domain of the part first, then that of the host.
      */
     const partDomain: IAutoMovieResult<null, IAutoMovieGeometryError, null> = solidIntersectionTraceBeyond(
       part,
@@ -385,7 +384,7 @@ export function solidIntersectionTraceCreate(
     // start closing the turn.
 
     /*
-     * Original whole-turn reduction for a finite real query.
+     * Whole turns between the start and the query.
      */
     const turns: number = Math.floor((t - t0) / turn);
 
@@ -395,12 +394,12 @@ export function solidIntersectionTraceCreate(
     const local: number = t - turns * turn;
 
     /*
-     * Original rounded nearest stored-parameter index.
+     * Index of the nearest traced point.
      */
     const k: number = Math.round(((local - t0) / turn) * count);
 
     /*
-     * Original stored point or shifted copy used for correction.
+     * That point, or the start shifted by one turn.
      */
     const from: IAutoMovieSolidIntersection.IPoint =
       k >= count

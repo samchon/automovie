@@ -1,13 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
+
 /**
  * Normalized sum of the area-weighted normals of the triangles around each
- * vertex. A caller may supply the normal for vertices outside its triangles.
+ * vertex, or the caller's own normal for a vertex around which no triangle has an area.
  */
 export function vertexNormals(
-  positions: number[],
-  indices: number[],
-  unusedVertexNormal?: IAutoMovieVector3,
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  unusedVertexNormal: IAutoMovieVector3,
 ): number[] {
   const normals: number[] = new Array<number>(positions.length).fill(0);
   for (let index: number = 0; index < indices.length; index += 3) {
@@ -30,12 +32,12 @@ export function vertexNormals(
     }
   }
   for (let index: number = 0; index < normals.length; index += 3) {
-    const length: number = Math.hypot(
+    const length: number = hypotBinary64(
       normals[index]!,
       normals[index + 1]!,
       normals[index + 2]!,
     );
-    if (length === 0 && unusedVertexNormal !== undefined) {
+    if (length === 0) {
       normals[index] = unusedVertexNormal.x;
       normals[index + 1] = unusedVertexNormal.y;
       normals[index + 2] = unusedVertexNormal.z;

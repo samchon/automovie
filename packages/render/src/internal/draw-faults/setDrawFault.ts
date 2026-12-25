@@ -7,7 +7,10 @@ import type { IDrawFault } from "./IDrawFault";
  * It is plain data in `userData`, so a clone carries it too. The record is
  * replaced rather than written into, since a shallow copy may share it.
  */
-export function setDrawFault(holder: { userData: Record<string, unknown> }, fault: IDrawFault): void {
+export function setDrawFault(
+  holder: { userData: Record<string, unknown> },
+  fault: IDrawFault,
+): void {
   holder.userData.automovieDrawFaults = {
     ...(holder.userData.automovieDrawFaults as Readonly<Record<string, IDrawFault>> | undefined),
     [JSON.stringify([fault.code, fault.about ?? null])]: { ...fault },

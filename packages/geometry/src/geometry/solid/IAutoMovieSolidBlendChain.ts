@@ -1,10 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBlendChainStripResultValue } from "./IAutoMovieSolidBlendChainStripResultValue";
-import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
+import type { IAutoMovieSolidBlendChainStripResultValue } from "./IAutoMovieSolidBlendChainStripResultValue";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 
 /**
  * Periodic ribbon strips and their source-rail correspondence for solid

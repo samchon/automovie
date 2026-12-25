@@ -1,12 +1,12 @@
 import { appendMeshTopology } from "../../internal/shape-validation/appendMeshTopology";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryBicubicAtlasOperations } from "../../operations/AutoMovieGeometryBicubicAtlasOperations";
-import { AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
-import { AutoMovieGeometryMeshDeformationOperations } from "../../operations/AutoMovieGeometryMeshDeformationOperations";
-import { AutoMovieGeometryMeshInspectionOperations } from "../../operations/AutoMovieGeometryMeshInspectionOperations";
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "../../operations/AutoMovieGeometryMeshQueryHierarchyOperations";
-import { AutoMovieGeometryMeshRayQueryOperations } from "../../operations/AutoMovieGeometryMeshRayQueryOperations";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
+import * as AutoMovieGeometryBicubicAtlasOperations from "../../operations/AutoMovieGeometryBicubicAtlasOperations";
+import * as AutoMovieGeometryMeshBuildingOperations from "../../operations/AutoMovieGeometryMeshBuildingOperations";
+import * as AutoMovieGeometryMeshDeformationOperations from "../../operations/AutoMovieGeometryMeshDeformationOperations";
+import * as AutoMovieGeometryMeshInspectionOperations from "../../operations/AutoMovieGeometryMeshInspectionOperations";
+import * as AutoMovieGeometryMeshQueryHierarchyOperations from "../../operations/AutoMovieGeometryMeshQueryHierarchyOperations";
+import * as AutoMovieGeometryMeshRayQueryOperations from "../../operations/AutoMovieGeometryMeshRayQueryOperations";
+import * as AutoMovieGeometryPrimitiveMeshingOperations from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -1035,8 +1035,8 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
    * 3. The common field keeps the aliases (0, 1, 2, 0) and the partition
    *    (`createMeshPhysicalPartitionMatcher`); its lineage is a copy; a
    *    per-vertex influence zero at the alias would split it, which is told.
-   * 4. Beside a legacy copy, an influence zero at the legacy vertex 7 keeps null
-   *    legacy entries, recomputes them to 0, 1, 2, 0, 3, 4, 5, 6 and no longer
+   * 4. Beside a copy without sources, an influence zero at its vertex 7 keeps
+   *    its entries null, recomputes them to 0, 1, 2, 0, 3, 4, 5, 6 and no longer
    *    matches the partition.
    * 5. Both name a reference -1; the deformer names a zero-area triangle despite
    *    its sources ("nonzero source and output area without overflow").
@@ -1123,8 +1123,8 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
       createPhysicalMesh(mesh.positions, [0, 1, 2]),
     ]);
     const changed: IAutoMovieMesh = deform(mixed, influence(8, 7));
-    assert.deepEqual(changed.physicalVertices!.vertices.slice(4), [null, null, null, null], "legacy null");
-    assert.deepEqual(vertices(changed), [0, 1, 2, 0, 3, 4, 5, 6], "legacy recomputed");
+    assert.deepEqual(changed.physicalVertices!.vertices.slice(4), [null, null, null, null], "null without a source");
+    assert.deepEqual(vertices(changed), [0, 1, 2, 0, 3, 4, 5, 6], "recomputed without a source");
     assert.equal(AutoMovieGeometryMath.createMeshPhysicalPartitionMatcher(mixed)(changed), false, "partition changed");
 
     // 5.
@@ -1151,8 +1151,8 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
 
 describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
   /**
-   * `mergeMeshes` keeps each member's physical source lineage, and legacy
-   * (source-less) vertices stay a position-derived cohort.
+   * `mergeMeshes` keeps each member's physical source lineage, and
+   * vertices without a source stay a position-derived cohort.
    *
    * Fixture: triangle A (0,0,0), (1,0,0), (0,1,0) with sources 11, 12, 13 and
    * triangle B (1,0,0), (0,0,0), (0,-1,0) with 12, 11, 14, both in the domain
@@ -1164,15 +1164,15 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
    *    resolves to 0, 1, 2, 1, 0, 3, 0, 1, 2 with the same lineage as A + (B +
    *    A).
    * 2. B's sources in another domain share nothing with A: 0..5.
-   * 3. A beside a legacy copy and its unindexed twin publishes null for the legacy
-   *    vertices and resolves them as one cohort, 0, 1, 2, 3, 4, 5, 3, 4, 5;
-   *    moving a legacy position recomputes it (6 at the moved vertex).
+   * 3. A beside a copy without sources and its unindexed twin publishes null for
+   *    their vertices and resolves them as one cohort, 0, 1, 2, 3, 4, 5, 3, 4, 5;
+   *    moving one of their positions recomputes it (6 at the moved vertex).
    * 4. A merged with itself moved 2 m is refused ("physicalVertices", "aliases
    *    stand at different points"); a member with a negative reference is refused.
-   * 5. Editing the merged lineage changes no member's; legacy-only and empty merges
-   *    carry no lineage.
+   * 5. Editing the merged lineage changes no member's; a merge without sources and
+   *    an empty one carry no lineage.
    */
-  test("`mergeMeshes` keeps each member's physical source lineage, and legacy (source-less) vertices stay a position-derived cohort", (): void => {
+  test("`mergeMeshes` keeps each member's physical source lineage, and vertices without a source stay a position-derived cohort", (): void => {
     const a: IAutoMovieMesh = createPhysicalMesh(
       [0, 0, 0, 1, 0, 0, 0, 1, 0],
       [0, 1, 2],
@@ -1231,8 +1231,8 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
       null,
       null,
       null,
-    ], "null legacy");
-    assert.deepEqual(vertices(mixed), [0, 1, 2, 3, 4, 5, 3, 4, 5], "legacy cohort");
+    ], "null without a source");
+    assert.deepEqual(vertices(mixed), [0, 1, 2, 3, 4, 5, 3, 4, 5], "one cohort without sources");
     mixed.positions[18] = 2;
     assert.deepEqual(vertices(mixed), [0, 1, 2, 3, 4, 5, 6, 4, 5], "recomputed");
 
@@ -1260,7 +1260,7 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
     combined.physicalVertices!.vertices[0] = null;
     assert.equal(a.physicalVertices!.sources[0]!.domain, "actual-instance", "member sources kept");
     assert.equal(a.physicalVertices!.vertices[0], 0, "member vertices kept");
-    assert.equal(AutoMovieGeometryMeshBuildingOperations.mergeMeshes([bare]).physicalVertices, undefined, "legacy only");
+    assert.equal(AutoMovieGeometryMeshBuildingOperations.mergeMeshes([bare]).physicalVertices, undefined, "no sources");
     assert.equal(AutoMovieGeometryMeshBuildingOperations.mergeMeshes([]).physicalVertices, undefined, "empty");
   });
 });

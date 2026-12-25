@@ -1,6 +1,14 @@
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { addScaled, cross, dot, length, scale, subtract } from "../vectors/vector3";
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import {
+  addScaled,
+  cross,
+  dot,
+  length,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { ILineDrive } from "./ILineDrive";
 import { lineTurn } from "./lineTurn";
 
@@ -12,7 +20,7 @@ import { lineTurn } from "./lineTurn";
 export function lineTransmission(
   axis: IAutoMovieVector3, arm: IAutoMovieVector3, start: IAutoMovieVector3,
   direction: IAutoMovieVector3, travel: number, radius: number, stated?: number,
-): { rows: IAutoMovieAffordanceCoupling.IPoint[]; drive: ILineDrive } {
+): { rows: IJointLaw.IRow[]; drive: ILineDrive } {
   const axial = scale(axis, dot(axis, arm));
   const u = subtract(arm, axial);
   const v = cross(axis, u);
@@ -22,17 +30,38 @@ export function lineTransmission(
   const span = length(rest);
   const target = stated ?? span;
   const drive: ILineDrive = {
-    initial: dot(u, base), transverse: dot(v, base), along: dot(u, direction),
-    across: dot(v, direction), rise: dot(direction, base),
+    initial: dot(u, base),
+    transverse: dot(v, base),
+    along: dot(u, direction),
+    across: dot(v, direction),
+    rise: dot(direction, base),
   };
-  if (!drive.transverse || r <= 0 || travel <= 0 || target <= 0 || Math.abs(target - span) >= radius)
+  if (
+    !drive.transverse ||
+    r <= 0 ||
+    travel <= 0 ||
+    target <= 0 ||
+    Math.abs(target - span) >= radius
+  )
     throw new RangeError("A taut line needs a distinct resting branch");
-  const rows: IAutoMovieAffordanceCoupling.IPoint[] = [{ leader: 0, follower: 0 }];
+  const rows: IJointLaw.IRow[] = [
+    { leader: 0, follower: 0 },
+  ];
   append(0, 0, rest, travel, lineTurn(drive, travel));
   return { rows, drive };
 
-  function append(lo: number, a: number, left: IAutoMovieVector3, hi: number, b: number): IAutoMovieVector3 {
-    const right = addScaled(addScaled(addScaled(base, direction, hi), u, -Math.cos(b)), v, -Math.sin(b));
+  function append(
+    lo: number,
+    a: number,
+    left: IAutoMovieVector3,
+    hi: number,
+    b: number,
+  ): IAutoMovieVector3 {
+    const right = addScaled(
+      addScaled(addScaled(base, direction, hi), u, -Math.cos(b)),
+      v,
+      -Math.sin(b),
+    );
     const chord = subtract(right, left);
     const square = dot(chord, chord);
     const t = square ? Math.min(1, Math.max(0, -dot(chord, left) / square)) : 0;

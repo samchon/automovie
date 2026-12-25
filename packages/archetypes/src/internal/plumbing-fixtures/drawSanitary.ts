@@ -6,23 +6,33 @@ import type {
 
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { noted } from "../authored-measures/noted";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SANITARY_ADA } from "./SANITARY_ADA";
 import { SANITARY_BANDS } from "./SANITARY_BANDS";
 import { SANITARY_UNITS } from "./SANITARY_UNITS";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
-
-/** The dimensions of a bathroom fixture, a published one or a measured one. */
+/** The dimensions of a plumbed fixture, a published one or a measured one. */
 export function drawSanitary(
   kind: AutoMovieArchetypeSanitary.Kind,
   params: Readonly<Partial<Record<Dimension, number>>> & {
     source?: "published" | "specimen";
+    id?: string;
+    location?: unknown;
+    colors?: unknown;
   },
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const { source } = params;
+  const {
+    source,
+    id: _id,
+    location: _location,
+    colors: _colors,
+    ...fixed
+  } = params;
   const stall = specimenChoice<Dimension>(
     source,
     SANITARY_BANDS.shower,
@@ -32,7 +42,7 @@ export function drawSanitary(
     family: "sanitary",
     units: SANITARY_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: kind,
@@ -55,10 +65,40 @@ export function drawSanitary(
                 maximum: "tapDiameter",
               },
             },
+            laws: { deck: DECK },
             choices: {
               source: specimenChoice<Dimension>(
                 source,
                 SANITARY_BANDS.washbasin,
+                SANITARY_UNITS,
+              ),
+            },
+          },
+          kitchenSink: {
+            limits: {
+              ...authored("kitchenSink", [
+                "mass",
+                "floorThickness",
+                "worktop",
+                "panel",
+                "knee",
+                "tapDiameter",
+                "leverWidth",
+                "leverHeight",
+                "leverDepth",
+                "leverTurn",
+                "leverLift",
+              ]),
+              spoutDiameter: {
+                ...authoredLimit("m", "The spout is no thicker than the mixer."),
+                maximum: "tapDiameter",
+              },
+            },
+            laws: { deck: DECK },
+            choices: {
+              source: specimenChoice<Dimension>(
+                source,
+                SANITARY_BANDS.kitchenSink,
                 SANITARY_UNITS,
               ),
             },
@@ -143,6 +183,15 @@ export function drawSanitary(
     constraints: ROWS[kind],
   };
 }
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+/** The middle of the deck that a centred bowl leaves behind itself. */
+const DECK = scaled(
+  0.25,
+  difference(quantity<Dimension>("depth"), quantity<Dimension>("bowlDepth")),
+);
+
+type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
 /** The most that the rule for a transfer shower allows, metres. */
 const STALL: Limits = {
@@ -152,7 +201,7 @@ const STALL: Limits = {
     maximum: 0.013,
     open: "minimum",
     required: true,
-    source: `${SANITARY_ADA} 608.7, a transfer shower's threshold at most 1/2 in (13 mm) high`,
+    source: noted(SANITARY_ADA, "608.7, a transfer shower's threshold at most 1/2 in (13 mm) high"),
   },
   seatGap: {
     unit: "m",
@@ -160,8 +209,17 @@ const STALL: Limits = {
     maximum: 0.075,
     open: "minimum",
     required: true,
-    source: `${SANITARY_ADA} 610.3, the seat ends at most 3 in (75 mm) from the compartment entry`,
+    source: noted(SANITARY_ADA, "610.3, the seat ends at most 3 in (75 mm) from the compartment entry"),
   },
+};
+
+/** Each kind in words. */
+const NAMES: Readonly<Record<AutoMovieArchetypeSanitary.Kind, string>> = {
+  washbasin: "washbasin",
+  kitchenSink: "kitchen sink",
+  toilet: "toilet",
+  bathtub: "bathtub",
+  shower: "shower",
 };
 
 /** The author states each of these dimensions of this kind. */
@@ -171,9 +229,23 @@ function authored(
 ): Limits {
   const limits: Limits = {};
   for (const key of dimensions)
-    limits[key] = authoredLimit(SANITARY_UNITS[key], `A ${kind} has a ${key}.`);
+    limits[key] = authoredLimit(SANITARY_UNITS[key], `A ${NAMES[kind]} has a ${key}.`);
   return limits;
 }
+
+/** Where the water of a mixer on the deck falls. */
+const FALLS: readonly IAutoMovieModelConstraint<Dimension>[] = [
+  {
+    terms: { tapReach: 1, deck: -1 },
+    minimum: 0,
+    reason: "The water falls into the bowl, not on the deck.",
+  },
+  {
+    terms: { tapReach: 1, deck: -1, bowlDepth: -1 },
+    maximum: 0,
+    reason: "The water falls into the bowl, not before it.",
+  },
+];
 
 /**
  * How each fixture's lengths are divided among its parts. What its parts keep
@@ -192,21 +264,24 @@ const ROWS: Readonly<
       reason: "The bowl lies between the basin's sides.",
     },
     {
-      terms: { depth: 0.5, bowlDepth: -0.5, tapDiameter: -1 },
+      terms: { deck: 1, tapDiameter: -0.5 },
       minimum: 0,
       reason: "The mixer stands on the deck behind the bowl.",
     },
-
+    ...FALLS,
+  ],
+  kitchenSink: [
     {
-      terms: { tapReach: 1, depth: -0.25, bowlDepth: 0.25 },
+      terms: { width: 1, bowlWidth: -1, floorThickness: -2 },
       minimum: 0,
-      reason: "The water falls into the bowl, not on the deck.",
+      reason: "The bowl hangs between the worktop's sides.",
     },
     {
-      terms: { tapReach: 1, depth: -0.25, bowlDepth: -0.75 },
-      maximum: 0,
-      reason: "The water falls into the bowl, not before it.",
+      terms: { deck: 1, tapDiameter: -0.5, floorThickness: -1 },
+      minimum: 0,
+      reason: "The mixer stands on the worktop behind the bowl.",
     },
+    ...FALLS,
   ],
   toilet: [
     {
@@ -220,14 +295,14 @@ const ROWS: Readonly<
       reason: "The opening lies inside the seat ring.",
     },
     {
-      terms: { openingWidth: 1, floorWidth: -1 },
+      terms: { width: 1, floorWidth: -1 },
       minimum: 0,
-      reason: "The bowl narrows downward.",
+      reason: "The bowl's hollow lies inside its wall.",
     },
     {
-      terms: { openingDepth: 1, floorDepth: -1 },
+      terms: { seatDepth: 1, floorDepth: -1 },
       minimum: 0,
-      reason: "The bowl narrows downward.",
+      reason: "The bowl's hollow lies inside its wall.",
     },
     {
       terms: { seat: 1, ring: -1, wellDepth: -1 },
@@ -265,6 +340,5 @@ const ROWS: Readonly<
       minimum: 0,
       reason: "The stall has room between its seat and its valve.",
     },
-
   ],
 };

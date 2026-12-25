@@ -1,14 +1,12 @@
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
-import { STRINGED_CONSTRUCTION_JOINT } from "./STRINGED_CONSTRUCTION_JOINT";
 
 /**
  * The build of a guitar whose author states none: a dreadnought. The frets and
- * their joint are the Martin D-28's; every share is authored.
+ * their joint are the Martin D-28's; every share is an estimate.
  */
 export const GUITAR_BUILD: AutoMovieArchetypeGuitar.IBuild = {
-  joint: STRINGED_CONSTRUCTION_JOINT,
-  frets: STRINGED_CONSTRUCTION_FRETS,
+  joint: 14,
+  frets: 20,
   outline: {
     lower: 0.3,
     upper: 0.215,
@@ -41,13 +39,7 @@ export const GUITAR_BUILD: AutoMovieArchetypeGuitar.IBuild = {
   // A plate 6 in long and 1 3/8 in broad.
   bridge: { long: 0.384, broad: 0.069, high: 0.07 },
   headstock: { thick: 0.65, lean: 0.25 },
-  pegs: { along: [0.2, 0.5, 0.8], across: 0.3, turn: 360 },
-  sideColor: "#4b2617",
-  topColor: "#d9a860",
-  neckColor: "#8a5a2b",
-  boardColor: "#1f1a17",
-  boneColor: "#eee6d2",
-  metalColor: "#c8c9cc",
+  pegs: { along: [0.2, 0.5, 0.8], across: 0.3 },
   sectionChamfer: 0.4,
   heelFoot: 0.01,
   heelMiddle: [0.06, 0.6],

@@ -7,24 +7,21 @@ export interface IAutoMovieHumanNose {
   /**
    * Alare to alare.
    *
-   * @minimum 10
-   * @maximum 70
+   * @exclusiveMinimum 0
    */
   width: number;
 
   /**
    * Nasion to subnasale.
    *
-   * @minimum 15
-   * @maximum 90
+   * @exclusiveMinimum 0
    */
   height: number;
 
   /**
    * Subnasale to pronasale.
    *
-   * @minimum 4
-   * @maximum 45
+   * @exclusiveMinimum 0
    */
   protrusion: number;
 
@@ -32,16 +29,14 @@ export interface IAutoMovieHumanNose {
    * Long axis of the opening of a nostril, seen from below. Absent: 0.27 of `width`, read
    * on one woman.
    *
-   * @minimum 2
-   * @maximum 30
+   * @exclusiveMinimum 0
    */
   nostrilLength?: number;
 
   /**
    * Short axis of that opening. Absent: 0.17 of `width`, read on one woman.
    *
-   * @minimum 1
-   * @maximum 20
+   * @exclusiveMinimum 0
    */
   nostrilBreadth?: number;
 
@@ -49,7 +44,7 @@ export interface IAutoMovieHumanNose {
    * Angle between the long axis of a nostril and the columella, seen from below, degrees,
    * positive when its front end leans to the midline. Absent: 23.9, read on one woman.
    *
-   * @minimum -10
+   * @minimum -90
    * @maximum 90
    */
   nostrilAngle?: number;

@@ -1,0 +1,105 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import type { IAutoMovieMesh, IAutoMovieRigJointMotion, IAutoMovieSkinRig } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { prepareSwingTargets } from "./prepareSwingTargets";
+
+const AROUND: number = 24;
+const ALONG: number = 40;
+const still = { x: 0, y: 0, z: 0, w: 1 };
+const at = (y: number) => ({ x: 0, y, z: 0 });
+
+/** A boom on the top of a post of one metre. It swings about +Z by 90 degrees to both sides and about +X not at all. */
+const BALL: IAutoMovieRigJointMotion = {
+  type: "ball",
+  axis: at(1),
+  side: { x: 0, y: 0, z: 1 },
+  x: { range: { least: -90, most: 90 }, rest: 0 },
+  y: { range: { least: 0, most: 0 }, rest: 0 },
+  twist: { range: { least: 0, most: 0 }, rest: 0 },
+};
+const rigOf = (motion: IAutoMovieRigJointMotion): IAutoMovieSkinRig => ({
+  rig: {
+    type: "rig",
+    id: "crane",
+    links: ["post", "boom"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [{ id: "boom", parent: "post", child: "boom", frame: { position: at(1), rotation: still }, motion }],
+  },
+  root: { position: at(0), rotation: still },
+});
+
+const LINES = [
+  { joint: "post", pieces: [{ from: at(0), to: at(1) }] },
+  { joint: "boom", pieces: [{ from: at(1), to: at(2) }] },
+];
+
+/** A sleeve of 0.3 m around both, blended from 0.6 to 1.4 m. */
+function sleeve(): IAutoMovieMesh {
+  const [positions, normals, indices, boneIndices, weights]: number[][] = [[], [], [], [], []];
+  for (let i: number = 0; i <= ALONG; ++i)
+    for (let j: number = 0; j < AROUND; ++j) {
+      const angle: number = (2 * Math.PI * j) / AROUND;
+      const y: number = (2 * i) / ALONG;
+      const share: number = Math.min(1, Math.max(0, (y - 0.6) / 0.8));
+      positions!.push(0.3 * Math.cos(angle), y, 0.3 * Math.sin(angle));
+      normals!.push(Math.cos(angle), 0, Math.sin(angle));
+      boneIndices!.push(0, 1);
+      weights!.push(1 - share, share);
+      const [a, b]: [number, number] = [AROUND * i + j, AROUND * i + ((j + 1) % AROUND)];
+      if (i < ALONG) indices!.push(a, a + AROUND, b, b, a + AROUND, b + AROUND);
+    }
+  return {
+    positions: positions!,
+    normals: normals!,
+    uvs: null,
+    indices: indices!,
+    skin: {
+      joints: ["post", "boom"],
+      method: "dual-quaternion",
+      influences: 2,
+      boneIndices: boneIndices!,
+      weights: weights!,
+      correctives: { moved: [], folds: [] },
+    },
+  };
+}
+
+test("each side of a ball has shapes that bring the skin back to its bones at their angles", (): void => {
+  const mesh: IAutoMovieMesh = sleeve();
+  const targets = prepareSwingTargets(mesh, rigOf(BALL), LINES, 1e-4);
+  assert.deepEqual(targets.map(({ name }) => name), [
+    ...["Low1", "Low2", "Low3"], ...["High1", "High2", "High3"],
+  ].map((side) => `boom_swing_x${side}`));
+
+  const { rest, place } = prepareHumanSkinPoser(rigOf(BALL));
+  const hold = AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest);
+  targets.slice(3).forEach(({ weight, indices, positions }, i): void => {
+    const [{ coordinate, curve }] = weight!.factors as [(typeof weight & object)["factors"][number]];
+    assert.deepEqual(coordinate, { of: "boom", axis: "x" });
+    // The weight rises from the angle before to its own and falls to the next one.
+    [30 * i, 30 * (i + 1), ...(i < 2 ? [30 * (i + 2)] : [])].forEach((angle, k): void => {
+      assert.ok(Math.abs(curve.points[k]!.source - angle) < 1e-9);
+      assert.equal(curve.points[k]!.output, k === 1 ? 1 : 0);
+    });
+    const way: Float64Array = new Float64Array(mesh.positions.length);
+    hold(place([{ coordinate, value: 30 * (i + 1) }]).bones, way);
+    Array.from(indices!).forEach((v, n): void => {
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Math.abs(positions[3 * n + k]! - way[3 * v + k]!) < 1e-5);
+    });
+  });
+});
+
+test("the curve of a falling side rises in its source too", (): void => {
+  for (const { weight } of prepareSwingTargets(sleeve(), rigOf(BALL), LINES, 1e-4)) {
+    const sources: number[] = weight!.factors[0]!.curve.points.map(({ source }) => source);
+    assert.deepEqual(sources, [...sources].sort((a, b) => a - b));
+  }
+});
+
+test("a joint that turns by axes has none", (): void => {
+  const axis = { id: "flexion", motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 };
+  assert.deepEqual(prepareSwingTargets(sleeve(), rigOf({ type: "axes", axes: [axis] }), LINES, 1e-4), []);
+});

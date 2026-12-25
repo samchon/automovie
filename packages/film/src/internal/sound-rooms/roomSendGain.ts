@@ -1,6 +1,8 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieSoundRoom } from "@automovie/interface";
 
+import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
+
 /**
  * Amplitude of a room's reverberation for a source whose direct sound has the
  * amplitude one at `referenceMeters`.
@@ -14,10 +16,17 @@ import type { IAutoMovieSoundRoom } from "@automovie/interface";
  * @reference Kuttruff, "Room Acoustics", chapter 5, the diffuse sound field and
  *   the critical distance.
  */
-export function roomSendGain(room: IAutoMovieSoundRoom, referenceMeters: number): number {
-  const { volumeCubicMeters, speedOfSoundMetersPerSecond = 343 } = room.size;
+export function roomSendGain(
+  room: IAutoMovieSoundRoom,
+  referenceMeters: number,
+): number {
+  const { volumeCubicMeters, speedOfSoundMetersPerSecond = SPEED_OF_SOUND } = room.size;
   const absorbing: number =
-    (24 * Math.log(10) * volumeCubicMeters) / (speedOfSoundMetersPerSecond * room.reverberationTimeSeconds);
+    (24 *
+      Math.log(10) *
+      volumeCubicMeters) /
+      (speedOfSoundMetersPerSecond *
+      room.reverberationTimeSeconds);
   return referenceMeters / Math.sqrt(absorbing / (16 * Math.PI)) *
     AutoMovieGeometryBinary64Operations.powBinary64(10, (room.gainDb ?? 0) / 20);
 }

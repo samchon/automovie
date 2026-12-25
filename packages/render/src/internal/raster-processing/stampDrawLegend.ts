@@ -2,6 +2,7 @@ import type {
   IAutoMovieInspectionLegendEntry,
   IAutoMovieRasterImage,
   IAutoMovieRasterLabel,
+  IAutoMovieRasterLabelFont,
 } from "@automovie/interface";
 
 import type { IDrawLegendCorner } from "./IDrawLegendCorner";
@@ -30,10 +31,11 @@ export function stampDrawLegend(
   picture: IAutoMovieRasterImage,
   legend: readonly IAutoMovieInspectionLegendEntry[],
   scale: number,
+  font: IAutoMovieRasterLabelFont = RASTER_LABEL_FONT,
 ): IAutoMovieRasterLabel[] {
   if (legend.length === 0) return [];
   const { width, height, pixels } = picture;
-  const side: number = measureRasterLabel(0).rows * scale;
+  const side: number = measureRasterLabel(0, font).rows * scale;
   const texts: string[] = legend.map(
     (entry: IAutoMovieInspectionLegendEntry): string =>
       `${entry.label} ${entry.count}`,
@@ -46,8 +48,8 @@ export function stampDrawLegend(
       Math.max(
         ...texts.map(
           (text: string): number =>
-            measureRasterLabel(spellRasterLabel(text, RASTER_LABEL_FONT).length)
-              .columns * scale,
+            measureRasterLabel(spellRasterLabel(text, font), font).columns *
+            scale,
         ),
       ),
   );

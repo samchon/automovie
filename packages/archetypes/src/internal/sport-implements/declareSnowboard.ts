@@ -11,12 +11,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeSnowboard.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
-/** Straight edges a strap's half ellipse is drawn with. */
-const STRAP_EDGES: number = 16;
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntil } from "../rig-ties/shutUntil";
+import { flexingDeck } from "./flexingDeck";
+import { SPORT_COLORS } from "./SPORT_COLORS";
 
 /**
  * A deck through seven sections, waisted in a curve and turned up at both ends,
@@ -30,6 +28,7 @@ export function declareSnowboard(
   AutoMovieArchetypeSnowboard.Affordance,
   Dimension
 > {
+  const colors = { ...SPORT_COLORS.snowboard, ...params.colors };
   const length = quantity<Dimension>("length");
   const waist = quantity<Dimension>("waist");
   const hip = quantity<Dimension>("hip");
@@ -63,8 +62,16 @@ export function declareSnowboard(
   const goofy: boolean = params.goofy === true;
   const heel = goofy ? "max" : "min";
   const bindings = [
-    { name: "frontBinding", side: "front", z: scaled(-0.5, quantity<Dimension>("stance")) },
-    { name: "rearBinding", side: "rear", z: scaled(0.5, quantity<Dimension>("stance")) },
+    {
+      name: "frontBinding",
+      side: "front",
+      z: scaled(-0.5, quantity<Dimension>("stance")),
+    },
+    {
+      name: "rearBinding",
+      side: "rear",
+      z: scaled(0.5, quantity<Dimension>("stance")),
+    },
   ] as const;
   const arch = (
     inside: Bind<number>,
@@ -78,7 +85,13 @@ export function declareSnowboard(
     },
     from,
     to,
-    segments: STRAP_EDGES,
+  });
+  const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
+    part: "deck",
+    length,
+    flex: quantity<Dimension>("flex"),
+    middle: 0,
+    stiff: sum(quantity<Dimension>("stance"), padDepth),
   });
   return {
     type: "model",
@@ -86,10 +99,11 @@ export function declareSnowboard(
     id: params.id ?? "snowboard",
     name: "snowboard",
     draw,
+    ...(flexing && { bends: [flexing.bend] }),
     parts: [
       {
         id: "deck",
-        color: "#35999e",
+        color: colors.deck,
         shape: {
           type: "loft",
           outer: [
@@ -106,7 +120,7 @@ export function declareSnowboard(
       ...bindings.flatMap(({ name, side }) => [
         {
           id: name,
-          color: "#25384a",
+          color: colors.pads,
           shape: {
             type: "box" as const,
             width: waist,
@@ -116,7 +130,7 @@ export function declareSnowboard(
         },
         {
           id: `${side}-highback`,
-          color: "#1c2a37",
+          color: colors.straps,
           shape: {
             type: "box" as const,
             width: quantity<Dimension>("backThickness"),
@@ -127,7 +141,7 @@ export function declareSnowboard(
         {
           // A band over the instep between two half ellipses.
           id: `${side}-strap`,
-          color: "#1c2a37",
+          color: colors.straps,
           shape: {
             type: "extrusion" as const,
             outer: [arch(0, 0, 180), arch(strap, 180, 0)],
@@ -164,29 +178,33 @@ export function declareSnowboard(
       carries: [`${side}-strap`],
       rides: null,
     })),
+    // The ratchet of each buckle holds its closed strap.
+    rig: {
+      channels: [
+        ...bindings.map(({ side }) => releaseChannel(`${side}Buckle`)),
+        ...(flexing ? [flexing.channel] : []),
+      ],
+      couplings: bindings.map(({ side }) => shutUntil<Dimension>(`${side}Strap`, `${side}Buckle`, 0)),
+    },
     sites: touching([
       {
-        id: "deck",
-        kind: "surface",
+        id: "top",
         at: { part: "deck", offset: { y: thickness } },
         width: waist,
         depth: scaled(2, run),
       },
       ...bindings.map(({ name }) => ({
         id: name,
-        kind: "surface" as const,
         at: { part: name, align: { y: "max" as const } },
         width: waist,
         depth: padDepth,
       })),
       {
         id: "leftEdge",
-        kind: "socket",
         at: { part: "deck", offset: { x: scaled(-0.5, waist) } },
       },
       {
         id: "rightEdge",
-        kind: "socket",
         at: { part: "deck", offset: { x: scaled(0.5, waist) } },
       },
     ]),
@@ -206,3 +224,6 @@ export function declareSnowboard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSnowboard.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;

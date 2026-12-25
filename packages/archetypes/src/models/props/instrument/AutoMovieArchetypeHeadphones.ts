@@ -5,8 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HEADPHONES_UNITS } from "../../../internal/headphones/HEADPHONES_UNITS";
 import { createHeadphonesArchetype } from "../../../internal/headphones/createHeadphonesArchetype";
+import { HEADPHONES_BUILD } from "../../../internal/headphones/HEADPHONES_BUILD";
+import { HEADPHONES_COLORS } from "../../../internal/headphones/HEADPHONES_COLORS";
 
 /** Declares over-ear and on-ear headphones with a sliding band. */
 export namespace AutoMovieArchetypeHeadphones {
@@ -16,7 +19,7 @@ export namespace AutoMovieArchetypeHeadphones {
    *
    * @param params The required kind, source location, optional scene ID and the
    *   authored dimensions.
-   * @param seed Optional seed recorded with the draw.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -41,7 +44,9 @@ export namespace AutoMovieArchetypeHeadphones {
    * - `leftCup`, `rightCup`: the hand grips across the cups' outer faces.
    * - `headband`: the carry grip at the top.
    * - `leftEarSeat`, `rightEarSeat`: the face of each pad, facing inward.
-   * - `headbandStretch`: the band sliding up out of its arms.
+   * - `headbandStretch`: the band sliding up out of its arms. On a band with a
+   *   `spread` the left arm slides down out of it, and the right one follows as
+   *   `headbandStretchRight`.
    * - `cupSwivel`: the left cup turning flat, its pad away from the chin, which
    *   the right cup follows as `cupSwivelRight`.
    */
@@ -54,6 +59,7 @@ export namespace AutoMovieArchetypeHeadphones {
     | "leftEarSeat"
     | "rightEarSeat"
     | "headbandStretch"
+    | "headbandStretchRight"
     | "cupSwivel"
     | "cupSwivelRight";
 
@@ -62,8 +68,6 @@ export namespace AutoMovieArchetypeHeadphones {
    * the rise from the top of the cups to the band's middle line, `bandThickness`
    * the band's radius and `stretch` how far the band slides up. `cupDepth` does
    * not count the pad. `swivel` is in degrees and `mass` in kilograms.
-   *
-   * The band keeps its shape: it neither widens over a head nor presses on it.
    */
   export type AuthoredDimension =
     | "width"
@@ -76,19 +80,67 @@ export namespace AutoMovieArchetypeHeadphones {
     | "mass";
 
   /**
-   * What the author measures, and two sizes that follow by authored shares where
-   * they are left out, metres: an ear pad's thickness (`padThickness`) and the
-   * radius of the padding round the band's top (`crownPad`).
+   * What the author measures, and two sizes that follow by estimated shares
+   * where they are left out, metres: an ear pad's thickness (`padThickness`)
+   * and the radius of the padding round the band's top (`crownPad`).
    */
   export type Dimension = AuthoredDimension | "padThickness" | "crownPad";
+
+  /** What of headphones has a colour of its own. */
+  export type Colored = keyof typeof HEADPHONES_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HEADPHONES_COLORS;
+
+  /** How headphones are made. */
+  export interface IBuild {
+    /** How far the band's sleeves reach down over the arms, in stretches. */
+    sleeve: number;
+
+    /** Radius of the arms, of the band's. */
+    arm: number;
+
+    /** The cup's shell from its outer face to its pad, at least two rows. */
+    shell: readonly IRing[];
+
+    /** How much of the arch the padding covers about its top, degrees. */
+    crown: number;
+
+    /** Density of the foam pads, of the other parts'. */
+    foam: number;
+  }
+
+  /** One ring of a cup's shell. */
+  export interface IRing {
+    /** Its place, of the cup's depth. */
+    at: number;
+
+    /** Its radius, of the cup's. */
+    radius: number;
+  }
+
+  /** The build of headphones whose author states none; all of it is an estimate. */
+  export const BUILD: Readonly<IBuild> = HEADPHONES_BUILD;
 
   /** Kind, source location, optional scene ID and the authored dimensions. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Selects the form of the pads. */
     kind: Kind;
 
+    /**
+     * The form of the pads: a `ring` round an ear or a `flat` disc on it. Left out,
+     * it is that of the kind.
+     */
+    pads?: "ring" | "flat";
+
+    /** What they are made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `headphones`. */
     id?: string;
@@ -96,20 +148,26 @@ export namespace AutoMovieArchetypeHeadphones {
     padThickness?: number;
     /** Radius of the band's padding; 1.5 of `bandThickness` when left out. */
     crownPad?: number;
+
+    /**
+     * How far each cup goes outward at the most, metres. The channel `spread` then
+     * widens the band from 0 to 1; stiff when absent.
+     */
+    spread?: number;
   }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HEADPHONES_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { overEar: {}, onEar: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured pair. No product was measured for it.
+   * One layout of each kind, for display and for callers without a measured
+   * pair. Its sizes are estimates that an author can state over.
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>
@@ -135,4 +193,12 @@ export namespace AutoMovieArchetypeHeadphones {
       mass: 0.19,
     },
   };
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      overEar: true,
+      onEar: true,
+    }),
+  } as const;
 }

@@ -11,6 +11,11 @@ import { registeredPaths } from "./registeredPaths";
 export function humanBindPaths(
   observations: readonly IAutoMovieHumanInput.IObservation[],
 ): IAutoMovieResult<readonly IAutoMovieHumanSharedSkeleton.ILine[], IAutoMovieHumanError, null> {
-  const paths: ReturnType<typeof registeredPaths> = registeredPaths(observations, "bind");
-  return paths.success ? { success: true, value: paths.value.centerlines } : paths;
+  const paths: ReturnType<typeof registeredPaths> = registeredPaths(
+    observations,
+    "bind",
+  );
+  return paths.success
+    ? { success: true, value: paths.value.centerlines }
+    : paths;
 }

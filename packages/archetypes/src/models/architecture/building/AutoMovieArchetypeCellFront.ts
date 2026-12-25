@@ -1,16 +1,16 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { CELL_FRONT_BANDS } from "../../../internal/mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../../../internal/mounted-fixtures/CELL_FRONT_UNITS";
 import { createCellFrontArchetype } from "../../../internal/mounted-fixtures/createCellFrontArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/** Constructs the cell front archetype from its recipe. */
+/** Declares the barred front of a prison cell, as wide as the cell. */
 export namespace AutoMovieArchetypeCellFront {
   /**
    * A prison cell's barred front across the cell's width: upright round bars at
@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeCellFront {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * The cell's width the front closes, metres, a site dimension: the bars are
@@ -106,6 +106,9 @@ export namespace AutoMovieArchetypeCellFront {
 
     /** The model's id, unique in a scene; `cellFront` when absent. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"bars", string>>>;
   }
 
   /**
@@ -120,6 +123,6 @@ export namespace AutoMovieArchetypeCellFront {
 
   /** The published figure of each free dimension. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieModelBand>>
+    Partial<Record<Dimension, IAutoMovieModelValue>>
   > = CELL_FRONT_BANDS;
 }

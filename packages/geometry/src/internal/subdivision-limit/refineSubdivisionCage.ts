@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ISubdivisionStencilRows } from "../subdivision-fitting/ISubdivisionStencilRows";
-import { refineSubdivisionStencilsCsr } from "../subdivision-fitting/refineSubdivisionStencilsCsr";
+import { identitySubdivisionStencils } from "../subdivision-fitting/identitySubdivisionStencils";
+import { refineSubdivisionStencils } from "../subdivision-fitting/refineSubdivisionStencils";
 import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { limitSubdivisionTopologyRowsCsr } from "./limitSubdivisionTopologyRowsCsr";
+import { missSubdivisionLimit } from "./missSubdivisionLimit";
+import { limitSubdivisionTopologyRows } from "./limitSubdivisionTopologyRows";
 import { refineSubdivisionTopologyStep } from "./refineSubdivisionTopologyStep";
 
 /**
@@ -15,20 +17,26 @@ import { refineSubdivisionTopologyStep } from "./refineSubdivisionTopologyStep";
  * Refinement and semi-sharp crease propagation follow Catmull and Clark (1978),
  * DeRose, Kass and Truong (1998), and Pixar OpenSubdiv `Sdc::Crease` and
  * `Far::StencilTableFactory::Create`. Each level's sparse rows are composed
- * directly in CSR form over the cage via `refineSubdivisionStencilsCsr`. With
+ * directly in CSR form over the cage via `refineSubdivisionStencils`. With
  * `projectToLimit`, the final quad level's Catmull-Clark limit masks of
- * `limitSubdivisionTopologyRowsCsr` are applied through the same CSR rows;
+ * `limitSubdivisionTopologyRows` are applied through the same CSR rows;
  * crease-adjacent vertices use `prepareSubdivisionRingPositionWeights`, whose
  * smooth, crease and corner masks are the existing subdivision-ring masks.
  * Semantic named loops gain one edge midpoint per loop edge at each level,
  * matching the topology's vertex-before-edge-before-face numbering.
+ *
+ * @reference [OpenSubdiv](https://github.com/PixarAnimationStudios/OpenSubdiv): the
+ * creases and the stencils
  */
 export function refineSubdivisionCage(
   props: IAutoMovieRefineSubdivisionCage.IProps,
 ): IAutoMovieRefineSubdivisionCage.IResult {
   const { cage } = props;
-  if (props.levels < 1)
-    throw new Error("subdivision refinement levels must be at least 1");
+  const { levels }: typeof props = props;
+  if (typeof levels === "number" ? levels < 1 : !(levels.deviation > 0))
+    throw new Error(
+      "subdivision refinement levels must be at least 1 or a positive deviation",
+    );
   const projectToLimit: boolean = props.projectToLimit ?? true;
   const initial = admitSubdivisionCage(cage);
   let topology: IAutoMovieSubdivisionTopology = initial.topology;
@@ -38,26 +46,18 @@ export function refineSubdivisionCage(
     props.semanticCageFaces === undefined ? null : initial.parameterFaces;
 
   const cageVertexCount: number = topology.vertexCount;
-  const identityOffsets: Int32Array = new Int32Array(cageVertexCount + 1);
-  const identityIndices: Int32Array = new Int32Array(cageVertexCount);
-  const identityWeights: Float64Array = new Float64Array(cageVertexCount);
-  for (let i: number = 0; i < cageVertexCount; ++i) {
-    identityOffsets[i] = i;
-    identityIndices[i] = i;
-    identityWeights[i] = 1;
-  }
-  identityOffsets[cageVertexCount] = cageVertexCount;
-  let rows: ISubdivisionStencilRows = {
-    rowCount: cageVertexCount,
-    columnCount: cageVertexCount,
-    offsets: identityOffsets,
-    indices: identityIndices,
-    weights: identityWeights,
-  };
+  let rows: ISubdivisionStencilRows =
+    identitySubdivisionStencils(cageVertexCount);
 
   const topologies: IAutoMovieSubdivisionTopology[] = [topology];
-  for (let step: number = 0; step < props.levels; ++step) {
-    rows = refineSubdivisionStencilsCsr(topology, rows);
+  while (
+    topologies.length === 1 ||
+    (typeof levels === "number"
+      ? topologies.length <= levels
+      : missSubdivisionLimit(topology, rows, cage.positions) >
+        levels.deviation)
+  ) {
+    rows = refineSubdivisionStencils(topology, rows);
     const next = refineSubdivisionTopologyStep(
       topology,
       uvs,
@@ -73,7 +73,7 @@ export function refineSubdivisionCage(
   const finalTopology: IAutoMovieSubdivisionTopology = topology;
   const refinedVertexCount: number = finalTopology.vertexCount;
   const stencil: ISubdivisionStencilRows = projectToLimit
-    ? limitSubdivisionTopologyRowsCsr(finalTopology, rows)
+    ? limitSubdivisionTopologyRows(finalTopology, rows)
     : rows;
   const quadCount: number = finalTopology.faceOffsets.length - 1;
   const finalFaceVertices: number[] = finalTopology.faceVertices;
@@ -97,7 +97,7 @@ export function refineSubdivisionCage(
   return {
     cageVertexCount,
     refinedVertexCount,
-    levels: props.levels,
+    levels: topologies.length - 1,
     projectToLimit,
     quads,
     triangles,

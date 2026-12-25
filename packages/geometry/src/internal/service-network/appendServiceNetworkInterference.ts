@@ -30,7 +30,10 @@ import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import { boxCorners } from "../vectors/vector3";
 
-const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const WORLD: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /** Append route clashes and maintenance clearance obstructions. */
 export function appendServiceNetworkInterference(
@@ -72,7 +75,10 @@ export function appendServiceNetworkInterference(
     for (const segment of network.segments) {
       if (own.has(segment.from) || own.has(segment.to)) continue;
       // The boxes only spare the measurement of stretches that are far away.
-      const near: number[] = bounds(segment).flatMap((span: IAutoMoviePropBox, at: number): number[] =>
+      const near: number[] = bounds(segment).flatMap((
+        span: IAutoMoviePropBox,
+        at: number,
+      ): number[] =>
         propBoundsOverlap(envelope, span) ? [at] : []);
       if (near.length === 0) continue;
       const { spans }: IServiceRun = prepareServiceRun(segment, bounds(segment), [undefined, undefined]);

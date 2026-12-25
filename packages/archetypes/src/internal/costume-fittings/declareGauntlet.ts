@@ -6,20 +6,24 @@ import { armourSleeve } from "./armourSleeve";
  * The cuff, back, mitten and thumb share a single wall gauge. The mitten and the
  * thumb bend toward the palm, `-X` on a left hand and `+X` on a right one.
  *
- * @todo No joint of a worn model follows its wearer's bone. Once one does,
- *   `fingers` and `thumb` follow the bones of `GAUNTLET_FINGER_BONES`.
+ * A staging bends `fingers` and `thumb` with the bones of
+ * `GAUNTLET_FINGER_BONES` of the hand that wears it.
  */
 export function declareGauntlet(
   fitted: boolean,
   right: boolean,
-  { hand, plateColor }: AutoMovieArchetypeArmour.IBuild,
+  { facet, hand }: AutoMovieArchetypeArmour.IBuild,
+  color: string,
 ): IArmourShell {
-  const plate = { color: plateColor, surface: "steel" } as const;
+  const plate = { color, surface: "steel" } as const;
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const share = (of: IArmourShell.Length, factor: number): IArmourShell.Length =>
+  const share = (
+    of: IArmourShell.Length,
+    factor: number,
+  ): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
   const cuff = share(height, hand.cuff);
   const fingers = share(height, 1 - hand.palm);
@@ -44,6 +48,7 @@ export function declareGauntlet(
           halfWidth,
           share(depth, 0.5),
           thickness,
+          facet,
           fitted,
         ),
       },
@@ -145,6 +150,11 @@ function box(
     );
   return {
     id,
-    shape: { type: "loft", closed: true, outer: section(0), inner: section(wall) },
+    shape: {
+      type: "loft",
+      closed: true,
+      outer: section(0),
+      inner: section(wall),
+    },
   };
 }

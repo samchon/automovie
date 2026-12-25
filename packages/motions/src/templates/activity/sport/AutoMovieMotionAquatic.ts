@@ -2,7 +2,6 @@ import type {
   IAutoMovieCoordinateReference,
   IAutoMovieStagingAdditionWave,
   IAutoMovieStagingGroup,
-  IAutoMovieStagingInfluenceFluid,
   IAutoMovieStagingNumber,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
@@ -16,11 +15,15 @@ import { settled } from "../../../internal/statement/settled";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
-import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 
-/** Actions of a body in water. */
+/**
+ * Actions of a body in water.
+ *
+ * Where the body goes or stays is stated, and the limbs move on that. No force of the water is
+ * asked for. What is loose, such as hair or a cape, floats by `AutoMovieMotionForce.immerse`.
+ */
 export namespace AutoMovieMotionAquatic {
   /** Treading water. */
   export interface ITreadWater extends IAutoMovieMotionStart {
@@ -56,14 +59,11 @@ export namespace AutoMovieMotionAquatic {
      */
     readonly ramp: number;
 
-    /** The water. `null`, a statement of the author surrounds the swimmer with it. */
-    readonly water: Omit<IAutoMovieStagingInfluenceFluid, "type" | "on"> | null;
-
     /**
-     * Where a frame of the swimmer stays, such as the head above the surface. `null`, the
-     * forces or further wishes decide it.
+     * Where a frame of the swimmer stays, such as the head above the surface. In the frame of a
+     * surface that moves, it goes up and down with the waves.
      */
-    readonly stays: IAutoMovieMotionPlacing | null;
+    readonly stays: IAutoMovieMotionPlacing;
   }
   export namespace ITreadWater {
     /** A limb of the cycle. */
@@ -83,7 +83,10 @@ export namespace AutoMovieMotionAquatic {
     }
 
     /** One coordinate of a limb and how it moves. */
-    export interface IJoint extends Omit<IAutoMovieCoordinateReference, "body"> {
+    export interface IJoint extends Omit<
+      IAutoMovieCoordinateReference,
+      "body"
+    > {
       /** Whether it grows in the direction in which the curve is stated, or against it. */
       readonly sign: 1 | -1;
 
@@ -111,20 +114,29 @@ export namespace AutoMovieMotionAquatic {
    */
   export function treadWater(props: ITreadWater): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, period, limbs: [limb, ...others], cycles, ramp, water, stays }) => {
+    return act(props, (
+      { body, period, limbs: [limb, ...others], cycles, ramp, stays },
+    ) => {
       const from = at("begin");
       const limbs: readonly ITreadWater.ILimb[] = [limb, ...others];
       return {
         moments: [after("end", at("way/holds/end"), 0)],
         way: [
-          AutoMovieMotionPosture.groove({ id: "holds", location, from, voices: [held(body, ramp, limb), ...others.map((other: ITreadWater.ILimb) => held(body, ramp, other))], period: { least: period, most: period }, count: cycles }),
-          ...limbs.flatMap(({ id, phase, joints }: ITreadWater.ILimb) => joints.flatMap(({ sign, curve: { sines }, ...of }: ITreadWater.IJoint, joint: number): readonly StatementDraft[] =>
+          AutoMovieMotionPosture.groove({ id: "holds", location, from, voices: [held(body, ramp, limb), ...others.map((
+            other: ITreadWater.ILimb,
+          ) => held(body, ramp, other))], period: { least: period, most: period }, count: cycles }),
+          ...limbs.flatMap(({ id, phase, joints }: ITreadWater.ILimb) => joints.flatMap((
+            { sign, curve: { sines }, ...of }: ITreadWater.IJoint,
+            joint: number,
+          ): readonly StatementDraft[] =>
             sines.length === 0 ? [] : [AutoMovieMotionPosture.layOver({
               id: `${id}-${joint}`, location, from, lasts: at("holds/end"), ramp, on: [{ type: "coordinate", coordinate: { ...of, body }, factor: sign }],
-              law: { type: "wave", period, sines: sines.map((sine: IAutoMovieStagingAdditionWave.ISine, index: number) => ({ ...sine, phase: sine.phase + (index + 1) * phase })) },
+              law: { type: "wave", period, sines: sines.map((
+                sine: IAutoMovieStagingAdditionWave.ISine,
+                index: number,
+              ) => ({ ...sine, phase: sine.phase + (index + 1) * phase })) },
             })])),
-          ...(water === null ? [] : [AutoMovieMotionForce.immerse({ id: "water", location, from, lasts: at("holds/end"), fluid: { ...water, on: { bodies: [body] } } })]),
-          ...(stays === null ? [] : [settled("stays", during(from, at("holds/end")), stays)]),
+          settled("stays", during(from, at("holds/end")), stays),
         ],
       };
     });
@@ -132,9 +144,6 @@ export namespace AutoMovieMotionAquatic {
 
   /** A body that goes through water. */
   export interface ISwim extends IAutoMovieMotionStart {
-    /** The bodies in the water, such as the swimmer. */
-    readonly bodies: readonly string[];
-
     /**
      * The strokes: a part for each limb, with its phase, its joints over the pass and the
      * positions through which it leads its end. The trunk that rolls and the head that turns to
@@ -142,41 +151,36 @@ export namespace AutoMovieMotionAquatic {
      */
     readonly strokes: Omit<AutoMovieMotionPassage.IRepeat, keyof IAutoMovieMotionStart>;
 
-    /** The water. `null`, a statement of the author surrounds the bodies with it. */
-    readonly water: Omit<IAutoMovieStagingInfluenceFluid, "type" | "on"> | null;
-
-    /** The way of the swimmer. `null`, the strokes and the water give it. */
-    readonly carrier: IAutoMovieMotionCarrier | null;
+    /** The way of the swimmer, such as that of the hips at the surface or below it. */
+    readonly carrier: IAutoMovieMotionCarrier;
   }
 
   /**
    * Swim with strokes that come again.
    *
    * Crawl, backstroke, breaststroke, butterfly, a kick under water, a dog paddle and the strokes
-   * of a fish or a turtle are other parts and phases. To float is
-   * `AutoMovieMotionForce.immerse` with a pose. A dive is `AutoMovieMotionPassage.course` into
-   * the water. Rowing is `AutoMovieMotionWorkout.workout` in a boat that `immerse` surrounds.
+   * of a fish or a turtle are other parts and phases. Somebody who swims on the spot has a way
+   * that stays there. To float is a pose with a frame that stays at the surface. A dive is
+   * `AutoMovieMotionPassage.course` and then a way below the surface. Rowing is
+   * `AutoMovieMotionWorkout.workout` in a boat that goes its own way.
    *
    * @returns The act with the moments `begin` and `end`. A position `reach` of a part comes at
    *   the moments `way/strokes/way/reach0` and so on.
    */
   export function swim(props: ISwim): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ bodies, strokes, water, carrier }) => ({
+    return act(props, ({ strokes, carrier }) => ({
       moments: [after("end", at("way/strokes/end"), 0)],
       way: [
-        AutoMovieMotionPassage.repeat({ ...strokes, id: "strokes", location, from: at("begin") }),
-        ...(water === null ? [] : [AutoMovieMotionForce.immerse({ id: "water", location, from: at("begin"), lasts: at("strokes/end"), fluid: { ...water, on: { bodies } } })]),
-        ...(carrier === null ? [] : [{ ...carrier, type: "path", id: "carries", during: during(at("begin"), at("strokes/end")) } satisfies StatementDraft]),
+        AutoMovieMotionPassage.repeat({
+          ...strokes,
+          id: "strokes",
+          location,
+          from: at("begin"),
+        }),
+        { ...carrier, type: "path", id: "carries", during: during(at("begin"), at("strokes/end")) } satisfies StatementDraft,
       ],
     }));
-  }
-
-  /** The means of the joints of one limb, which its sines go about. */
-  function held(body: string, ramp: number, { joints: [joint, ...others] }: ITreadWater.ILimb): AutoMovieMotionPosture.IGroove.IVoice {
-    const mean = ({ sign, curve, ...of }: ITreadWater.IJoint): IAutoMovieStagingValue => ({ ...of, value: sign * curve.mean });
-    const values = [mean(joint), ...others.map(mean)] as const;
-    return { phase: 0, body, ramp, pace: { type: "keyed" }, keys: [{ share: 0, values }, { share: 1, values }] };
   }
 
   /**
@@ -217,6 +221,31 @@ export namespace AutoMovieMotionAquatic {
     readonly ankleAbduction: ICurve;
   }
 
+  /** The means of the joints of one limb, which its sines go about. */
+  function held(
+    body: string,
+    ramp: number,
+    { joints: [joint, ...others] }: ITreadWater.ILimb,
+  ): AutoMovieMotionPosture.IGroove.IVoice {
+    const mean = (
+      { sign, curve, ...of }: ITreadWater.IJoint,
+    ): IAutoMovieStagingValue => ({
+      ...of,
+      value: sign * curve.mean,
+    });
+    const values = [mean(joint), ...others.map(mean)] as const;
+    return {
+      phase: 0,
+      body,
+      ramp,
+      pace: { type: "keyed" },
+      keys: [
+        { share: 0, values },
+        { share: 1, values },
+      ],
+    };
+  }
+
   /**
    * Measured eggbeater kick of people: twelve water polo players who held themselves high out
    * of the water, rested (Oliveira, "Technique and muscle activity of the water polo
@@ -226,12 +255,42 @@ export namespace AutoMovieMotionAquatic {
    * knee straightest.
    */
   export const KICK: IKick = {
-    hipFlexion: { mean: 46.9, sines: [{ amplitude: 14.7, phase: -0.0334 }, { amplitude: 1.6, phase: -0.3581 }] },
+    hipFlexion: {
+      mean: 46.9,
+      sines: [
+        { amplitude: 14.7, phase: -0.0334 },
+        { amplitude: 1.6, phase: -0.3581 },
+      ],
+    },
     hipAbduction: { mean: 34, sines: [] },
-    hipTwist: { mean: -20.3, sines: [{ amplitude: 13.5, phase: -0.0064 }, { amplitude: 9.8, phase: -0.191 }] },
-    kneeFlexion: { mean: 91.3, sines: [{ amplitude: 49.5, phase: -0.2578 }, { amplitude: 3, phase: -0.2244 }] },
-    ankleFlexion: { mean: -21.8, sines: [{ amplitude: 22.9, phase: -0.4568 }, { amplitude: 5.3, phase: -0.3756 }] },
-    ankleAbduction: { mean: 0.6, sines: [{ amplitude: 13.4, phase: -0.4488 }, { amplitude: 2.6, phase: -0.3374 }] },
+    hipTwist: {
+      mean: -20.3,
+      sines: [
+        { amplitude: 13.5, phase: -0.0064 },
+        { amplitude: 9.8, phase: -0.191 },
+      ],
+    },
+    kneeFlexion: {
+      mean: 91.3,
+      sines: [
+        { amplitude: 49.5, phase: -0.2578 },
+        { amplitude: 3, phase: -0.2244 },
+      ],
+    },
+    ankleFlexion: {
+      mean: -21.8,
+      sines: [
+        { amplitude: 22.9, phase: -0.4568 },
+        { amplitude: 5.3, phase: -0.3756 },
+      ],
+    },
+    ankleAbduction: {
+      mean: 0.6,
+      sines: [
+        { amplitude: 13.4, phase: -0.4488 },
+        { amplitude: 2.6, phase: -0.3374 },
+      ],
+    },
   };
 
   /**

@@ -11,6 +11,8 @@ import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometr
  * world`, the inverse of {@link prepareCompose}, so
  * `prepareCompose(parent)(prepareRelative(parent)(world))` is `world`.
  *
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): the product with an
+ * inverse
  * @param parent The parent's world frame.
  * @returns A reader of a frame `world` in the parent's frame, its rotation
  *   renormalised.

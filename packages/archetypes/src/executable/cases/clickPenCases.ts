@@ -9,7 +9,6 @@ import { spanPromise } from "./internal/spanPromise";
 /** The retractable pen with a long point and a hold of its own. */
 function ownPoint(change: Partial<AutoMovieArchetypePen.IParams>) {
   return AutoMovieArchetypePen.create({
-    location: { file: "src/executable/cases/clickPenCases.ts", line: 12, column: 10 },
     ...CLICK_PEN_INPUTS,
     pointLength: 0.02,
     tipDiameter: 0.0007,
@@ -21,7 +20,7 @@ function ownPoint(change: Partial<AutoMovieArchetypePen.IParams>) {
 /** What a thumb needs of a retractable pen's button. */
 export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
   "click-pen-released": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 11, column: 19 }, ...CLICK_PEN_INPUTS }),
+    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
     promises: [
       RESTING_PROMISE,
       spanPromise("z", "length", ["barrel", "point"]),
@@ -50,7 +49,7 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "click-pen-pressed": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 41, column: 19 }, ...CLICK_PEN_INPUTS }),
+    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.travel },
     promises: [
       ...padPromises("clickButtonPad", "clickButton", "z", "min"),
@@ -97,12 +96,12 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "click-pen-pressed-past-its-stop": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 62, column: 19 }, ...CLICK_PEN_INPUTS }),
+    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.length },
     faults: true,
   },
   "click-pen-button-wider-than-the-barrel": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 67, column: 19 }, ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
+    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
     faults: true,
   },
 };

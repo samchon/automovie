@@ -1,3 +1,5 @@
+import { GRADIENT_NOISE_GLSL } from "../raster-processing/GRADIENT_NOISE_GLSL";
+
 /**
  * The shader functions of a look, equal to `AutoMovieFilmLook.apply`: the
  * channels' own table read linearly, and the common table over the tetrahedron
@@ -9,9 +11,6 @@
  * @reference Kasson, Nin, Plouffe & Hafner, "Performing color space conversions
  *   with three-dimensional linear interpolation", Journal of Electronic Imaging
  *   4(3), 1995: tetrahedral interpolation.
- * @reference Jimenez, "Next Generation Post Processing in Call of Duty: Advanced
- *   Warfare", SIGGRAPH 2014 Advances in Real-Time Rendering: interleaved
- *   gradient noise.
  */
 export const FILM_LOOK_GLSL: string = /* glsl */ `
 // 0 none, 1 read by the encoded picture, 2 read by the light's stops.
@@ -61,7 +60,8 @@ vec3 applyLook(vec3 c) {
   return c;
 }
 
+${GRADIENT_NOISE_GLSL}
 float ditherStep(vec2 pixel) {
-  return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5;
+  return gradientNoise(pixel) - 0.5;
 }
 `;

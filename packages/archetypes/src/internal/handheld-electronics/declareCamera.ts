@@ -1,21 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const BODY = "#2c2f33";
-const GLASS = "#0a0f1c";
+type Dimension = AutoMovieArchetypeCamera.Dimension;
 
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
@@ -37,13 +34,13 @@ export function declareCamera(
     "type" | "id" | "location" | "draw"
   >,
   build: AutoMovieArchetypeCamera.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeCamera.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCamera.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
   const { display, lens, shutter, viewfinder } = build;
   const grip = scaled(0.5, thickness);
-  const middle = scaled(0.5, height);
   const edge = scaled(-0.5, width);
   const barX = sum(edge, grip);
   const barrel = difference(quantity<Dimension>("depth"), thickness);
@@ -53,14 +50,23 @@ export function declareCamera(
   const keyDepth = scaled(shutter.depth, thickness);
   const travel = scaled(shutter.travel, thickness);
   const well = scaled(shutter.diameter / 2, thickness);
-  const mouth = difference(height, sum(keyDepth, scaled(1.5, travel)));
+  const mouth = difference(height, sum(keyDepth, scaled(shutter.room, travel)));
+  const lensAt = {
+    x: sum(grip, scaled(lens.x ?? 0, width)),
+    y: scaled(0.5 + (lens.y ?? 0), height),
+    z: grip,
+  };
   const marks = [
     paintedMark<Dimension>(
       "display",
       "body",
       "back",
-      rectangleOutline(scaled(display.width, width), scaled(display.height, height)),
-      "#0b1526",
+      // A sheet on the back is seen from behind, so its `+X` is the model's `-X`.
+      rectangleOutline(scaled(display.width, width), scaled(display.height, height), {
+        x: scaled(-(display.x ?? 0), width),
+        y: scaled(display.y ?? 0, height),
+      }),
+      colors.display,
     ),
     ...(viewfinder === null
       ? []
@@ -80,7 +86,7 @@ export function declareCamera(
                 y: scaled(viewfinder.y - 0.5, height),
               },
             ),
-            GLASS,
+            colors.glass,
           ),
         )),
   ];
@@ -96,7 +102,7 @@ export function declareCamera(
           height,
           depth: thickness,
         },
-        color: BODY,
+        color: colors.body,
       },
       {
         id: "grip",
@@ -109,22 +115,22 @@ export function declareCamera(
             { y: height, outer: grip, inner: well },
           ],
         },
-        color: BODY,
+        color: colors.body,
       },
       {
         // It fills the wedges between the round bar and the flat body.
         id: "shoulder",
         shape: {
           type: "box",
-          width: scaled(0.25, thickness),
+          width: scaled(build.shoulderWidth, thickness),
           height,
           depth: scaled(build.shoulder, thickness),
         },
-        color: BODY,
+        color: colors.body,
       },
-      roundPart("shutterKey", scaled(0.94, well), keyDepth, "#b9bcc2"),
-      roundPart("lens", barrelRadius, barrel, "#55595f", bore),
-      roundPart("lensGlass", bore, scaled(1 - lens.set, barrel), GLASS),
+      roundPart("shutterKey", scaled(shutter.key, well), keyDepth, colors.key),
+      roundPart("lens", barrelRadius, barrel, colors.barrel, bore),
+      roundPart("lensGlass", bore, scaled(1 - lens.set, barrel), colors.glass),
       ...marks.map(({ part }) => part),
     ],
     connections: [
@@ -132,14 +138,16 @@ export function declareCamera(
       placeAt("grip", { x: barX }),
       placeAt("shoulder", { x: sum(edge, thickness) }, { x: "max", y: "min" }),
       placeAt("shutterKey", { x: barX, y: height }, { y: "max" }),
-      placeAt("lens", { x: grip, y: middle, z: grip }, undefined, FORWARD),
-      placeAt("lensGlass", { x: grip, y: middle, z: grip }, undefined, FORWARD),
+      placeAt("lens", lensAt, undefined, FORWARD),
+      placeAt("lensGlass", lensAt, undefined, FORWARD),
       ...marks.map(({ connection }) => connection),
     ],
     joints: [
       {
         id: "button",
-        kind: "button",
+        kind: "slider",
+        axis: PRESSED,
+        label: "button",
         at: { part: "shutterKey", align: { y: "max" } },
         travel,
         carries: ["shutterKey"],
@@ -149,14 +157,12 @@ export function declareCamera(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
           align: { y: "center" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: thickness,
         length: height,
       },
@@ -167,7 +173,6 @@ export function declareCamera(
       // of the photographer's face.
       {
         id: "support",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "body",
@@ -175,14 +180,11 @@ export function declareCamera(
           offset: { z: scaled(0.25, thickness) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: height,
         length: grip,
       },
       {
         id: "lens",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: "lens",
           align: { y: "max" },
@@ -191,12 +193,14 @@ export function declareCamera(
         },
       },
       {
-        id: "screen",
-        kind: "surface",
-        direction: "normal",
+        id: "face",
         at: {
           part: "body",
           align: { z: "min" },
+          offset: {
+            x: scaled(display.x ?? 0, width),
+            y: scaled(display.y ?? 0, height),
+          },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
         width: scaled(display.width, width),
@@ -207,8 +211,6 @@ export function declareCamera(
         : [
             {
               id: "viewfinder" as const,
-              kind: "surface" as const,
-              direction: "normal" as const,
               at: {
                 part: "body",
                 align: { y: "min" as const, z: "min" as const },

@@ -1,6 +1,7 @@
+import type { AutoMovieBernsteinPolynomial64 } from "../curve/AutoMovieBernsteinPolynomial64";
+import type { IAutoMovieBicubicAtlasTessellation64 } from "../mesh/IAutoMovieBicubicAtlasTessellation64";
 import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "../primitive/IAutoMovieCanonicalBoundaryPhase64";
-import type { IAutoMoviePrepareBicubicAtlasBoundary64Binding } from "./IAutoMoviePrepareBicubicAtlasBoundary64Binding";
 
 /**
  * Canonical boundary coefficient identities and shared position evaluation
@@ -8,10 +9,10 @@ import type { IAutoMoviePrepareBicubicAtlasBoundary64Binding } from "./IAutoMovi
  */
 export namespace IAutoMoviePrepareBicubicAtlasBoundary64 {
   /**
-   * Canonical curves, coefficient equivalences and complete edge uses. A side
-   * without an explicit binding can inherit one oriented interval from a
-   * complete-edge peer with the same four control IDs. Its normal fan stays
-   * separate from explicitly authored fans.
+   * Canonical curves, coefficient equivalences and complete edge uses. Every
+   * side of every patch has one binding: the stated one, the interval that a
+   * side with the same four control IDs states, or the whole of the cubic of
+   * its own four control IDs.
    *
    * Identity comes from declared IDs and phase keys. Position comparisons
    * qualify those relations. Consistent restricted nets on different named
@@ -24,17 +25,22 @@ export namespace IAutoMoviePrepareBicubicAtlasBoundary64 {
    */
   export interface IResult {
     /**
-     * Authority ID to its four borrowed cubic control IDs in input.controlsMm;
-     * the map is new, but control-ID arrays are not cloned.
+     * Authority ID to its four cubic controls in millimetres. A curve that no
+     * input states is the cubic of a side's own four control IDs, after the
+     * stated curves have placed the controls it shares with them.
      */
-    authorities: Map<string, readonly number[]>;
+    curves: Map<string, AutoMovieBernsteinPolynomial64>;
 
     /**
-     * PatchID:side keys to explicit borrowed bindings or newly transported ones.
-     * Unbound sides without a declared complete-edge peer have
-     * no entry.
+     * PatchID:side key to the binding of that side, for every side of every
+     * patch. Stated bindings are borrowed. The others are new and have an empty
+     * normalFan, so at one boundary point they share one normal among
+     * themselves and none with a stated fan.
      */
-    bindings: Map<string, IAutoMoviePrepareBicubicAtlasBoundary64Binding>;
+    bindings: Map<
+      string,
+      IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding
+    >;
 
     /**
      * Resolve a control:id or authority:name:phaseKey identity to its

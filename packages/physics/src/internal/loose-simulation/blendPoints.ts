@@ -16,7 +16,10 @@ export function blendPoints(
     for (let corner: number = 3 * point; corner < 3 * point + 3; ++corner) {
       const weight: number = weights[corner];
       if (weight === 0) continue;
-      for (let k: number = 0; k < width; ++k) out[width * point + k] += weight * values[width * points[corner] + k];
+      for (let k: number = 0; k < width; ++k)
+        out[width * point +
+        k] += weight * values[width * points[corner] +
+        k];
     }
   return out;
 }

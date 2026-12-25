@@ -13,5 +13,5 @@
 
 ## Clearance
 
-- The `clearance` findings cover only the openings of buildings. Request the compiler's clearance check for every other moving part, over the travel that is played.
+- The `clearance` findings cover only the openings of buildings. Request the compiler's clearance check for another moving part only where its played travel comes close to something in view.
 - Keep furnishing out of a path with a `keepClear` area.

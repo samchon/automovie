@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionOutline } from "@automovie/interface";
 
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
-import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 /**
  * Convert a length-valued outline to millimetres.

@@ -1,4 +1,5 @@
 import type { IAutoMovieEllipticLoft } from "../..";
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /** Fit the four scalar profiles of an aligned elliptical section family. */
 
@@ -18,6 +19,8 @@ export namespace IAutoMovieRecoveryImageProfilesFitting {
     loft: IAutoMovieEllipticLoft;
     /** Minimum divided by maximum absolute original-design QR diagonal. */
     rankRatio: number;
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 
   /** One element of `ISamples`. */

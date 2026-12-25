@@ -1,3 +1,6 @@
+import { HAMMER_THROW_REFERENCE } from "../../internal/sport-implements/HAMMER_THROW_REFERENCE";
+import { JAVELIN_REFERENCE } from "../../internal/sport-implements/JAVELIN_REFERENCE";
+import { SHOT_REFERENCE } from "../../internal/sport-implements/SHOT_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
@@ -10,12 +13,9 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 
-const FILE: string = "src/executable/cases/throwingCases.ts";
-
 /** A women's discus with a smaller flat, a denser rim and a shorter hold. */
 const discus = (changes: Partial<AutoMovieArchetypeDiscus.IParams> = {}) =>
   AutoMovieArchetypeDiscus.create({
-    location: { file: FILE, line: 22, column: 3 },
     kind: "women",
     diameter: 0.181,
     thickness: 0.038,
@@ -30,7 +30,6 @@ const discus = (changes: Partial<AutoMovieArchetypeDiscus.IParams> = {}) =>
 /** A men's hammer a little short, with a deeper and wider handle. */
 const hammer = (changes: Partial<AutoMovieArchetypeHammerThrow.IParams> = {}) =>
   AutoMovieArchetypeHammerThrow.create({
-    location: { file: FILE, line: 37, column: 3 },
     kind: "men",
     length: 1.2,
     diameter: 0.12,
@@ -46,7 +45,6 @@ const hammer = (changes: Partial<AutoMovieArchetypeHammerThrow.IParams> = {}) =>
 /** A women's javelin with a slimmer nose and a stouter tail. */
 const javelin = (changes: Partial<AutoMovieArchetypeJavelin.IParams> = {}) =>
   AutoMovieArchetypeJavelin.create({
-    location: { file: FILE, line: 53, column: 3 },
     kind: "women",
     length: 2.25,
     diameter: 0.022,
@@ -68,7 +66,7 @@ const javelin = (changes: Partial<AutoMovieArchetypeJavelin.IParams> = {}) =>
 /** The implements an athlete throws: the discus, hammer, javelin and shot. */
 export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
   "throwing-discus-men": {
-    create: () => AutoMovieArchetypeDiscus.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 11, column: 19 },  kind: "men" }, 3),
+    create: () => AutoMovieArchetypeDiscus.create({ kind: "men" }, 3),
     promises: [
       {
         name: "the men's discus weighs the admission 2 kg",
@@ -98,11 +96,11 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("disc", "y", "max", 0.038),
       partReaches("rim", "x", "max", 0.0905, 1e-4),
       partReaches("rim", "y", "center", 0.019),
-      ...placedAt("rim", { x: 0, y: 0.02525, z: 0.08425 }),
+      ...placedAt("edge", { x: 0, y: 0.02525, z: 0.08425 }),
       ...placedAt("grip", { x: 0, y: 0.019, z: 0 }),
       {
         name: "the fingertips take the stated length of the rim",
-        read: { type: "size", site: "rim", of: "length" },
+        read: { type: "size", site: "edge", of: "length" },
         equals: 0.07,
         within: 1e-12,
       },
@@ -113,7 +111,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   "throwing-hammer-men": {
-    create: () => AutoMovieArchetypeHammerThrow.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 44, column: 19 },  ...SPORT_INPUTS.hammerThrow, kind: "men" }, 3),
+    create: () => AutoMovieArchetypeHammerThrow.create({ ...SPORT_INPUTS.hammerThrow, kind: "men" }, 3),
     promises: [
       {
         name: "the rule's 1.215 m runs from the handle's inside to the head's far end",
@@ -123,7 +121,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["handle"], align: { y: "min" } },
           along: "y",
         },
-        equals: 1.215,
+        equals: HAMMER_THROW_REFERENCE.men.length,
         within: 1e-12,
       },
       {
@@ -157,7 +155,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("wire", "y", "min", 0.12),
       partReaches("wire", "y", "max", 1.08),
       ...placedAt("head", { x: 0, y: 0.06, z: 0 }),
-      ...placedAt("handle", { x: 0, y: 1.207, z: 0 }),
+      ...placedAt("grip", { x: 0, y: 1.207, z: 0 }),
     ],
   },
   "throwing-hammer-outside-the-rule": {
@@ -176,7 +174,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "throwing-hammer-women": {
-    create: () => AutoMovieArchetypeHammerThrow.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 66, column: 19 },  ...SPORT_INPUTS.hammerThrow, kind: "women" }, 3),
+    create: () => AutoMovieArchetypeHammerThrow.create({ ...SPORT_INPUTS.hammerThrow, kind: "women" }, 3),
     promises: [
       {
         name: "the rule's 1.195 m runs from the handle's inside to the head's far end",
@@ -186,13 +184,13 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["handle"], align: { y: "min" } },
           along: "y",
         },
-        equals: 1.195,
+        equals: HAMMER_THROW_REFERENCE.women.length,
         within: 1e-12,
       },
     ],
   },
   "throwing-javelin-men": {
-    create: () => AutoMovieArchetypeJavelin.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 82, column: 19 },  ...SPORT_INPUTS.javelin, kind: "men" }, 2),
+    create: () => AutoMovieArchetypeJavelin.create({ ...SPORT_INPUTS.javelin, kind: "men" }, 2),
     promises: [
       {
         name: "the javelin balances on the cord's middle, where the hand grips",
@@ -208,18 +206,18 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the men's javelin weighs the admission 0.8 kg",
         read: { type: "mass" },
-        equals: 0.8,
+        equals: JAVELIN_REFERENCE.men.mass,
         within: 1e-9,
       },
     ],
   },
   "throwing-javelin-women": {
-    create: () => AutoMovieArchetypeJavelin.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 104, column: 19 },  ...SPORT_INPUTS.javelin, kind: "women" }, 2),
+    create: () => AutoMovieArchetypeJavelin.create({ ...SPORT_INPUTS.javelin, kind: "women" }, 2),
     promises: [
       {
         name: "the women's javelin weighs the admission 0.6 kg",
         read: { type: "mass" },
-        equals: 0.6,
+        equals: JAVELIN_REFERENCE.women.mass,
         within: 1e-9,
       },
     ],
@@ -275,7 +273,6 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
   "throwing-shot-heavy": {
     create: () =>
       AutoMovieArchetypeShot.create({
-        location: { file: FILE, line: 290, column: 7 },
         kind: "women",
         diameter: 0.1,
         mass: 4.1,
@@ -289,25 +286,42 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
   "throwing-shot-lighter-than-the-rule": {
     create: () =>
       AutoMovieArchetypeShot.create({
-        location: { file: FILE, line: 304, column: 7 },
         kind: "men",
         mass: 7,
       }, 5),
     promises: [RESTING_PROMISE, MASS_PROMISE],
   },
+  // Without a category each is its author's, and only the shape that all share is given.
+  "throwing-shot-of-its-author": {
+    create: () => AutoMovieArchetypeShot.create({ diameter: 0.09, mass: 3 }),
+    promises: [RESTING_PROMISE, MASS_PROMISE, ...placedAt("grip", { y: 0.045 })],
+  },
+  "throwing-discus-of-its-author": {
+    create: () => AutoMovieArchetypeDiscus.create({ diameter: 0.17, thickness: 0.035, flat: 0.05, rim: 0.012, mass: 0.75 }),
+    promises: [MASS_PROMISE],
+  },
+  "throwing-hammer-of-its-author": {
+    create: () => AutoMovieArchetypeHammerThrow.create({ ...SPORT_INPUTS.hammerThrow, diameter: 0.09, length: 1.1, mass: 3 }),
+    promises: [MASS_PROMISE],
+  },
+  "throwing-javelin-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeJavelin.create({ ...SPORT_INPUTS.javelin, length: 1.9, diameter: 0.02, balance: 0.75, mass: 0.4, cordWidth: 0.13 }),
+    promises: [MASS_PROMISE],
+  },
   "throwing-shot-men": {
-    create: () => AutoMovieArchetypeShot.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 115, column: 19 },  kind: "men" }, 5),
+    create: () => AutoMovieArchetypeShot.create({ kind: "men" }, 5),
     promises: [
       {
         name: "the men's shot weighs the admission 7.26 kg",
         read: { type: "mass" },
-        equals: 7.26,
+        equals: SHOT_REFERENCE.men.mass,
         within: 1e-9,
       },
     ],
   },
   "throwing-shot-women": {
-    create: () => AutoMovieArchetypeShot.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 126, column: 19 },  kind: "women" }, 5),
+    create: () => AutoMovieArchetypeShot.create({ kind: "women" }, 5),
     promises: [
       {
         name: "the women's shot weighs the admission 4 kg",

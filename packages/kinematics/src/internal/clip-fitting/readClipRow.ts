@@ -5,7 +5,12 @@
  * @param stride Numbers of one row.
  * @param column Which number of a row is read.
  */
-export function readClipRow(rows: Float64Array, stride: number, at: number, column: number): number {
+export function readClipRow(
+  rows: Float64Array,
+  stride: number,
+  at: number,
+  column: number,
+): number {
   const count: number = rows.length / stride;
   let row: number = 0;
   while (row < count && rows[row * stride]! < at) ++row;
@@ -14,5 +19,10 @@ export function readClipRow(rows: Float64Array, stride: number, at: number, colu
   if (row === count) return rows[below + column]!;
   const above: number = row * stride;
   const share: number = (at - rows[below]!) / (rows[above]! - rows[below]!);
-  return rows[below + column]! + share * (rows[above + column]! - rows[below + column]!);
+  return rows[below +
+    column]! +
+    share * (rows[above +
+    column]! -
+    rows[below +
+    column]!);
 }

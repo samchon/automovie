@@ -1,9 +1,14 @@
-import type { AutoMovieModelMaterial, IAutoMovieModelSubstance } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelSubstance,
+} from "@automovie/interface";
 
 import { COMMON_MATERIALS } from "./COMMON_MATERIALS";
 
 /** The record of a common material named by its identifier, or the one stated. */
-export function physicalMaterial(material: AutoMovieModelMaterial): IAutoMovieModelSubstance {
+export function physicalMaterial(
+  material: AutoMovieModelMaterial,
+): IAutoMovieModelSubstance {
   if (typeof material !== "string") {
     if (Object.hasOwn(COMMON_MATERIALS, material.id))
       throw new RangeError(`"${material.id}" is a common material, so a stated one needs another id`);

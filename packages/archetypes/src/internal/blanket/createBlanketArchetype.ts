@@ -6,7 +6,9 @@ import type {
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { BLANKET_BUILD } from "./BLANKET_BUILD";
 import { BLANKET_COLORS } from "./BLANKET_COLORS";
 import { drawBlanket } from "./drawBlanket";
@@ -18,7 +20,10 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** Both directions along an axis. */
 const SIDES = [1, -1] as const;
 
-/** A textile panel lying flat, its top edge toward `-Z`. */
+/**
+ * A textile panel lying flat, its top edge toward `-Z`. A measured cloth is limp
+ * and nothing holds it.
+ */
 export function createBlanketArchetype(
   params: AutoMovieArchetypeBlanket.IParams,
   seed?: number,
@@ -34,6 +39,9 @@ export function createBlanketArchetype(
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
+  /** What lies flat of the top face, between its rounded rims. */
+  const flat = (side: typeof width | typeof length) =>
+    sub<Dimension>(side, mul(2 * build.flat, thickness));
   const up = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 1, y: 0, z: 0 },
@@ -46,7 +54,6 @@ export function createBlanketArchetype(
     z: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: "panel",
@@ -58,7 +65,6 @@ export function createBlanketArchetype(
       },
       facing: up,
     },
-    grip: "precision",
     aperture: mul(build.edge, thickness),
   });
   return {
@@ -69,11 +75,8 @@ export function createBlanketArchetype(
     draw: drawBlanket(params, build, seed),
     parts: [
       {
-        // One solid, since the law that drapes a textile reads the frame of the
-        // single part called panel.
-        // @todo That law of the engine reads no measured cloth. Once it does, a
-        // sheet with the kind's own fabric replaces the solid, and with it what
-        // sets a throw, a duvet and a quilt apart.
+        // One solid of the stated size and weight, which every kind shares. The
+        // law that drapes a textile reads the frame of this part.
         id: "panel",
         shape: {
           type: "convex",
@@ -97,29 +100,29 @@ export function createBlanketArchetype(
         },
         massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
         color: params.color ?? BLANKET_COLORS[params.kind],
+        ...sheetOf(params.sheet, "z", ["topEdge"]),
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
     sites: touching([
-      pinch("topEdgeLeft", 1, -1),
-      pinch("topEdgeCenter", 0, -1),
-      pinch("topEdgeRight", -1, -1),
+      pinch("leftTopEdge", 1, -1),
+      pinch("topEdge", 0, -1),
+      pinch("rightTopEdge", -1, -1),
       pinch("bottomEdge", 0, 1),
       pinch("bottomLeftCorner", 1, 1),
       pinch("bottomRightCorner", -1, 1),
       {
         id: "centerDrape",
-        kind: "surface",
         at: {
           part: "panel",
           align: { x: "center", y: "max", z: "center" },
           axes: "model",
           facing: up,
         },
-        width: mul(0.5, width),
-        depth: mul(0.5, length),
+        width: flat(width),
+        depth: flat(length),
       },
       // The band a hand lays flat, half of it on either side of the fold's line.
       ...(params.fold === undefined
@@ -127,7 +130,6 @@ export function createBlanketArchetype(
         : [
             {
               id: "foldCenter",
-              kind: "surface",
               at: {
                 part: "panel",
                 align: { x: "center", y: "max", z: "center" },
@@ -140,11 +142,17 @@ export function createBlanketArchetype(
                 },
                 facing: up,
               },
-              width: mul(0.5, width),
-              depth: mul(0.1, length),
+              width: flat(width),
+              depth: mul(build.foldBand, length),
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftTopEdge", "rightTopEdge"],
+        ["bottomLeftCorner", "bottomRightCorner"],
+      ]),
+    },
     physics: { material: "fabric" },
   };
 }

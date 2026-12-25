@@ -16,8 +16,8 @@ import { reserveRenderOutput } from "./reserveRenderOutput";
  * Bring the checkpoints below a user's folder within a limit.
  *
  * The folder belongs to the user, so only what `openRenderCheckpoint` wrote goes:
- * the frames, flows and manifest of a folder with the name the host gives and a
- * manifest whose digest holds. A folder with any other file in it stays with that
+ * the frames, flows and manifest, with those set aside as damaged, of a folder
+ * with the name the host gives and a manifest whose digest holds. A folder with any other file in it stays with that
  * file. The checkpoint of the present render counts for the limit and stays, and
  * so does one that another render has open.
  *
@@ -66,7 +66,7 @@ async function listCheckpoints(
           .filter(
             (file: Dirent): boolean =>
               file.isFile() &&
-              /^(?:frame|flow)-(?:0|[1-9]\d*)\.bin$/u.test(file.name),
+              /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.(?:bin|damaged)|manifest\.damaged)$/u.test(file.name),
           )
           .map((file: Dirent): string => file.name),
         MANIFEST,
@@ -111,7 +111,9 @@ async function drop({
     const code: string | undefined = readErrorCode(error);
     if (code === "ENOENT") gone = true;
     // Another render holds it, or Windows holds one of its files open.
-    else if (!["AUTOMOVIE_RESERVED", "EBUSY", "EPERM", "EACCES"].includes(code ?? ""))
+    else if (
+      !["AUTOMOVIE_RESERVED", "EBUSY", "EPERM", "EACCES"].includes(code ?? "")
+    )
       throw error;
   } finally {
     if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
@@ -121,7 +123,9 @@ async function drop({
   if (gone)
     await fs.rmdir(folder).catch((error: unknown): void => {
       // A file that is not the host's, or a render that begins again there.
-      if (!["ENOENT", "ENOTEMPTY", "EEXIST", "EBUSY", "EPERM"].includes(readErrorCode(error) ?? ""))
+      if (
+        !["ENOENT", "ENOTEMPTY", "EEXIST", "EBUSY", "EPERM"].includes(readErrorCode(error) ?? "")
+      )
         throw error;
     });
   return gone;

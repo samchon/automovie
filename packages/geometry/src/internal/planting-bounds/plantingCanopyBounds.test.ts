@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
+  IAutoMovieMesh,
   IAutoMoviePlantingBranch,
-  IAutoMoviePlantingLeaf,
+  IAutoMoviePlantingOrganPlace,
 } from "@automovie/interface";
 
 import { plantingCanopyBounds } from "./plantingCanopyBounds";
@@ -20,6 +21,7 @@ const trunk: IAutoMoviePlantingBranch = {
 
 test("bounds nothing for an empty plant", () => {
   assert.equal(plantingCanopyBounds([], []), null);
+  assert.equal(plantingCanopyBounds([], [{ places: [] }]), null);
 });
 
 test("widens a vertical stem by its larger end radius across the axis only", () => {
@@ -31,14 +33,14 @@ test("widens a vertical stem by its larger end radius across the axis only", () 
 });
 
 test("encloses an upright folded leaf, its midrib and its raised edges", () => {
-  const leaf: IAutoMoviePlantingLeaf = {
+  const leaf: IAutoMoviePlantingOrganPlace = {
     id: "trunk:leaf#0",
     branch: "trunk",
     translation: { x: 1, y: 1, z: 1 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 2, y: 4, z: 9 },
   };
-  assert.deepEqual(plantingCanopyBounds([], [leaf]), {
+  assert.deepEqual(plantingCanopyBounds([], [{ places: [leaf] }]), {
     min: { x: 0, y: -1, z: 1 },
     max: { x: 2, y: 3, z: 10 },
   });
@@ -48,7 +50,7 @@ test("encloses the leaf that is given, at any turn", () => {
   // A leaf that is long, off its axis and nowhere near the stock blade.
   const positions: number[] = [0, -0.5, 0, 3, 2.5, -1, -0.25, 4, 0.5];
   const half: number = Math.SQRT1_2;
-  const leaf: IAutoMoviePlantingLeaf = {
+  const leaf: IAutoMoviePlantingOrganPlace = {
     id: "trunk:leaf#0",
     branch: "trunk",
     translation: { x: 1, y: 1, z: 1 },
@@ -56,7 +58,8 @@ test("encloses the leaf that is given, at any turn", () => {
     rotation: { x: 0, y: 0, z: half, w: half },
     scale: { x: 2, y: 1, z: 4 },
   };
-  const bounds = plantingCanopyBounds([], [leaf], { positions })!;
+  const mesh: IAutoMovieMesh = { positions, normals: null, uvs: null, indices: null, skin: null };
+  const bounds = plantingCanopyBounds([], [{ mesh, places: [leaf] }])!;
   const expected = { min: { x: -3, y: 0.5, z: -3 }, max: { x: 1.5, y: 7, z: 3 } };
   for (const side of ["min", "max"] as const)
     for (const axis of ["x", "y", "z"] as const)

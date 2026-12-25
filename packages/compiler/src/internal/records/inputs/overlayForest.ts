@@ -5,7 +5,11 @@ import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
 
 /** Lay one root over a forest without walking the roots that it does not touch. */
-export function overlayForest(base: IForest, root: IRoot, stamp: number): IForest {
+export function overlayForest(
+  base: IForest,
+  root: IRoot,
+  stamp: number,
+): IForest {
   const prior: IRoot | undefined = base.roots.get(root.key);
   const roots: Map<string, IRoot> = new Map(base.roots);
   roots.set(root.key, root);
@@ -18,22 +22,32 @@ export function overlayForest(base: IForest, root: IRoot, stamp: number): IFores
     }
     return members;
   }
-  for (const child of prior?.children ?? []) edit(collectionKey(child.type, child.scope)).delete(child.id);
+  for (const child of prior?.children ??
+    [])
+    edit(collectionKey(child.type, child.scope)).delete(child.id);
   if (prior && prior.node.type !== root.node.type) {
     edit(collectionKey(prior.node.type)).delete(prior.node.id);
     // It took the place of a root of another kind, so it stands in the order of
     // the roots and not at the end of its collection.
     const members: Map<string, IMember> = new Map();
-    for (const { node } of roots.values()) if (node.type === root.node.type) members.set(node.id, node);
+    for (const { node } of roots.values())
+      if (node.type === root.node.type) members.set(node.id, node);
     edited.set(collectionKey(root.node.type), members);
   } else edit(collectionKey(root.node.type)).set(root.node.id, root.node);
-  for (const child of root.children) edit(collectionKey(child.type, child.scope)).set(child.id, child);
+  for (const child of root.children)
+    edit(collectionKey(child.type, child.scope)).set(child.id, child);
   const collections: Map<string, ICollection> = new Map(base.collections);
   for (const [collection, members] of edited)
     if (members.size === 0) collections.delete(collection);
     else collections.set(collection, { members });
   return {
-    kinds: base.kinds, stamp, revision: base.revision, roots, collections,
-    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0), overlays: new Map(), used: 0,
+    kinds: base.kinds,
+    stamp,
+    revision: base.revision,
+    roots,
+    collections,
+    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
+    overlays: new Map(),
+    used: 0,
   };
 }

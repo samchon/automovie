@@ -1,14 +1,10 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMoviePerformanceReader } from "../../motion/IAutoMoviePerformanceReader";
+import type { IAutoMovieFrameReference } from "../../staging/term/IAutoMovieFrameReference";
 
 /** The `kind: "feature"` variant of `IAutoMovieShotSpatialSelector`. */
 export interface IAutoMovieShotSpatialSelectorFeature {
-  /** A joint, part or site of any performer, wherever its motion puts it. */
+  /** A place that moves with what the staging moves. */
   kind: "feature";
 
-  /** The named frame. */
-  frame: IAutoMoviePerformanceReader.IFrameRequest;
-
-  /** Metres from the origin of the frame, along its own axes. Omitted, zero. */
-  offset?: IAutoMovieVector3;
+  /** The operand is the origin of this frame. */
+  frame: IAutoMovieFrameReference;
 }

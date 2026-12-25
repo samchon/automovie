@@ -1,4 +1,3 @@
-import { prepareServiceSpaces } from "../service-crossings/prepareServiceSpaces";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltElement,
@@ -8,7 +7,7 @@ import type {
   IAutoMovieServicePenetration,
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
-  IAutoMovieValidateServiceNetwork,
+  IAutoMovieServedBuilding,
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";
@@ -20,6 +19,7 @@ import { spatialDistance } from "../built-route/spatialDistance";
 import {
   appendServiceSleeveOnFace,
 } from "../service-crossings/appendServiceSleeveOnFace";
+import { prepareServiceSpaces } from "../service-crossings/prepareServiceSpaces";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import { appendServiceNetworkCapacity } from "./appendServiceNetworkCapacity";
 import {
@@ -35,7 +35,7 @@ import { positive } from "./positive";
 
 /** Collect the network violations in declaration and validation-phase order. */
 export function validateServiceNetwork(
-  props: IAutoMovieValidateServiceNetwork.IProps,
+  props: IAutoMovieServedBuilding,
 ): IAutoMovieConstraintValidation {
   const { network, environment }: typeof props = props;
   const out: IAutoMovieViolationCollector =
@@ -113,19 +113,22 @@ export function validateServiceNetwork(
 
   const portPaths: Map<string, string> = new Map<string, string>();
   const seenPorts: Set<string> = new Set<string>();
-  appendServiceNetworkNodes({
-    network,
-    environment,
-    spaceIds,
-    elementIds,
-    systems,
-    portPaths,
-    seenPorts,
-    root,
-    out,
-    positive,
-    nonNegative,
-  }, spaces);
+  appendServiceNetworkNodes(
+    {
+      network,
+      environment,
+      spaceIds,
+      elementIds,
+      systems,
+      portPaths,
+      seenPorts,
+      root,
+      out,
+      positive,
+      nonNegative,
+    },
+    spaces,
+  );
 
   const used: Set<string> = new Set<string>();
   for (const segment of network.segments) {
@@ -141,18 +144,21 @@ export function validateServiceNetwork(
         id,
       );
 
-  const citedPenetrations: Set<string> = appendServiceNetworkSegments({
-    network,
-    environment,
-    systems,
-    ports,
-    penetrationIds,
-    root,
-    out,
-    positive,
-    coincident,
-    distance: spatialDistance,
-  }, spaces);
+  const citedPenetrations: Set<string> = appendServiceNetworkSegments(
+    {
+      network,
+      environment,
+      systems,
+      ports,
+      penetrationIds,
+      root,
+      out,
+      positive,
+      coincident,
+      distance: spatialDistance,
+    },
+    spaces,
+  );
 
   network.penetrations.forEach(
     (sleeve: IAutoMovieServicePenetration, index: number): void => {

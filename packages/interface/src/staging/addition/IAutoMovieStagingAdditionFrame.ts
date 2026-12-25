@@ -12,10 +12,16 @@ export interface IAutoMovieStagingAdditionFrame {
   /** The frame whose axes state the direction. */
   readonly in: IAutoMovieFrameReference;
 
-  /** Metres in each axis at a law of 1. Absent, none. */
+  /**
+   * Metres in each axis at a law of 1. For a swing that starts with the speed of the
+   * frame, the share of that speed in each axis. Absent, none.
+   */
   readonly move?: IAutoMovieVector3;
 
-  /** Degrees about each axis at a law of 1. Absent, none. */
+  /**
+   * Degrees about each axis at a law of 1. For a swing that starts with the speed of the
+   * frame, the share of its turning speed about each axis. Absent, none.
+   */
   readonly turn?: IAutoMovieVector3;
 
   /** Seconds by which it follows the law. Absent, 0. */

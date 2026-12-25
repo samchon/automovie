@@ -10,6 +10,7 @@ import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometr
  * Invert a frame: the frame of the parent read in this one, so
  * `prepareCompose(frame)(inverse(frame))` is the identity.
  *
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): the inverse
  * @param frame The frame.
  * @returns The inverse frame, its rotation renormalised.
  */

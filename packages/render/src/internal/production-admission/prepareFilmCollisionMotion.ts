@@ -1,7 +1,6 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
-
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
 
@@ -30,7 +29,10 @@ export function prepareFilmCollisionMotion(
     return undefined;
   const seconds: number = sample.time.filmTime;
   const playback: IAutoMovieRenderFilmProduction["playback"] = production.playback;
-  const { from, continuous } = withFrameGrid(playback?.production.rate ?? fps, (grid, film) => {
+  const { from, continuous } = withFrameGrid(playback?.production.rate ?? fps, (
+    grid,
+    film,
+  ) => {
     let index: number;
     if (sample.time.outputFrame !== undefined) index = sample.time.outputFrame;
     else {

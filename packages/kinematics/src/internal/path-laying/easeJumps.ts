@@ -36,11 +36,16 @@ export function easeJumps(
     const added = (s: number): number => {
       let value: number = 0;
       if (before && s < head / 2) value -= (enters * (head / 2 - s)) / head;
-      else if (!before && s < head) value += enters * (s < head / 2 ? (3 * s) / head - 1 : 1 - s / head);
-      if (s > length - tail / 2) value += (leaves * (s - length + tail / 2)) / tail;
+      else if (!before && s < head)
+        value += enters * (s < head / 2 ? (3 * s) / head - 1 : 1 - s / head);
+      if (s > length - tail / 2)
+        value += (leaves * (s - length + tail / 2)) / tail;
       return value;
     };
-    const cuts: readonly number[] = [...new Set([0, head / 2, ...(before ? [] : [head]), length - tail / 2, length])].sort((a, b) => a - b);
+    const cuts: readonly number[] = [...new Set([0, head / 2, ...(before ? [] : [head]), length - tail / 2, length])].sort((
+      a,
+      b,
+    ) => a - b);
     for (let cut: number = 1; cut < cuts.length; ++cut) {
       const [from, to] = [cuts[cut - 1]!, cuts[cut]!];
       const coefficients: Float64Array = new Float64Array(4);

@@ -11,6 +11,7 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { SCISSORS_COLORS } from "./SCISSORS_COLORS";
 import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
 
 type Dimension = AutoMovieArchetypeScissors.Dimension;
@@ -18,9 +19,6 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Lays an outline of X and Y level, its `+Y` along the model's `+Z`. */
 const LEVEL = { x: 90 } as const;
-
-const STEEL: string = "#c3c8cd";
-const HANDLE: string = "#20262e";
 
 /**
  * A pair of scissors lying flat, closed, its two halves on one screw at the
@@ -33,11 +31,13 @@ export function createScissorsArchetype(
   AutoMovieArchetypeScissors.Affordance,
   Dimension
 > {
+  const colors = { ...SCISSORS_COLORS, ...params.colors };
   const length = quantity<Dimension>("length");
   const blade = quantity<Dimension>("blade");
   const thickness = quantity<Dimension>("thickness");
   const ring = quantity<Dimension>("ring");
   const bow = quantity<Dimension>("bow");
+  const bowHeight = quantity<Dimension>("bowHeight");
   // Closed, each cutting edge lies this far beyond the middle.
   const lap: Bind = scaled(0.5, quantity<Dimension>("overlap"));
   const half: Bind = scaled(0.5, quantity<Dimension>("bladeWidth"));
@@ -76,6 +76,8 @@ export function createScissorsArchetype(
         overlap: "m",
         ring: "m",
         bow: "m",
+        bowHeight: "m",
+        screw: "m",
         opening: "degrees",
         mass: "kg",
       },
@@ -95,6 +97,12 @@ export function createScissorsArchetype(
         },
         ring: authoredLimit("m", "A finger goes through a ring."),
         bow: authoredLimit("m", "A ring has a rim."),
+        bowHeight: authoredLimit("m", "A ring's rim has a height."),
+        screw: {
+          ...authoredLimit("m", "The screw goes through the blades."),
+          maximum: "bladeWidth",
+          open: "both",
+        },
         opening: {
           ...authoredLimit("degrees", "The halves turn less than half round."),
           maximum: 180,
@@ -102,6 +110,7 @@ export function createScissorsArchetype(
         },
         mass: authoredLimit("kg", "The scissors have a mass."),
       },
+      laws: { bowHeight: scaled(1, bow), screw: scaled(0.5, quantity("bladeWidth")) },
       constraints: [
         {
           // The length is the ring, the shank and the blade in one line.
@@ -112,11 +121,11 @@ export function createScissorsArchetype(
       ],
     },
     parts: [
-      extrudedPart("blade-lower", outline(1), thickness, STEEL),
-      extrudedPart("ring-finger", circleOutline(outer), bow, HANDLE, [bore]),
-      extrudedPart("blade-upper", outline(-1), thickness, STEEL),
-      extrudedPart("ring-thumb", circleOutline(outer), bow, HANDLE, [bore]),
-      roundPart("screw", scaled(0.5, half), scaled(2, thickness), STEEL),
+      extrudedPart("blade-lower", outline(1), thickness, colors.steel),
+      extrudedPart("ring-finger", circleOutline(outer), bowHeight, colors.rings, [bore]),
+      extrudedPart("blade-upper", outline(-1), thickness, colors.steel),
+      extrudedPart("ring-thumb", circleOutline(outer), bowHeight, colors.rings, [bore]),
+      roundPart("screw", scaled(0.5, quantity("screw")), scaled(2, thickness), colors.steel),
     ],
     // The two halves slide on each other in the plane of the pivot.
     connections: [
@@ -138,29 +147,24 @@ export function createScissorsArchetype(
     sites: touching([
       {
         id: "fingerRing",
-        kind: "handle",
         symmetry: "round",
         at: { part: "ring-finger", axes: "model", facing },
-        grip: "precision",
         aperture: ring,
         length: ring,
       },
       {
         id: "thumbRing",
-        kind: "handle",
         symmetry: "round",
         at: { part: "ring-thumb", axes: "model", facing },
-        grip: "precision",
         aperture: ring,
         length: ring,
       },
       {
         // On the fixed half's edge, which the other edge passes from `+X`.
         id: "cut",
-        kind: "socket",
         at: { part: null, offset: { x: lap, z: scaled(0.5, blade) } },
       },
-      { id: "tip", kind: "socket", at: { part: null, offset: { z: blade } } },
+      { id: "tip", at: { part: null, offset: { z: blade } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };

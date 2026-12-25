@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest,
+  IAutoMovieFilmCutMeasure,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -12,10 +17,14 @@ import { spanSegments } from "../edit-clock/spanSegments";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { continuity } from "./continuity";
+import { cutView } from "./cutView";
 import { filmInterval } from "./filmInterval";
 import { isDeclaredEvent } from "./isDeclaredEvent";
+import { judgeCut } from "./judgeCut";
+import { measureCut } from "./measureCut";
 import { playEvents } from "./playEvents";
 import { preparePlay } from "./preparePlay";
+import { sameScene } from "./sameScene";
 
 /**
  * Prepare every play of an edit for reading.
@@ -34,10 +43,15 @@ export function prepareProduction(
   const plays: Map<string, IShotReader> = new Map();
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   const continued: IAutoMovieProductionReader.IContinuity[] = [];
+  const cuts: IAutoMovieFilmCutMeasure[] = [];
   function prepare(span: ISpan): IShotReader | null {
     const { entryId, play } = span.entry;
     const place: readonly (string | number)[] = spanSegments(span);
-    const prepared: IShotReader | null = gather(found, preparePlay(request, queries, bound.bindings.get(entryId)!, edit, span), place);
+    const prepared: IShotReader | null = gather(
+      found,
+      preparePlay(request, queries, bound.bindings.get(entryId)!, edit, span),
+      place,
+    );
     if (prepared) plays.set(entryId, prepared);
     else found.errors.push(filmFinding("film.prepare", "edit", [...place, "shot"], play!.shotId, "A shot that can be drawn",
       `Nothing of this shot can be drawn. From ${span.entry.activeStart} s to ${span.entry.activeEnd} s it is black.`,
@@ -51,29 +65,73 @@ export function prepareProduction(
     if (!play) continue;
     const place: readonly (string | number)[] = spanSegments(span);
     const visible: readonly IAutoMovieCompilerFilm.IEvent[] =
-      gather(found, playEvents(request, edit, span, play.binding, play), place) ?? [];
+      gather(found, playEvents(request, edit, span, play.binding, play), place) ??
+        [];
     for (const event of visible) events.push(event);
     for (const [j, id] of (input.requiredEvents ?? []).entries())
-      if (visible.filter((event): boolean => event.id === id && isDeclaredEvent(event)).length !== 1)
+      if (
+        visible.filter((event): boolean => event.id === id && isDeclaredEvent(event)).length !==
+        1
+      )
         found.errors.push(filmFinding("film.events", "edit", [...place, "requiredEvents", j], id,
           "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id."));
+    const prior: ISpan | undefined = edit.spans[i - 1];
+    const previous: IShotReader | undefined = prior?.index === span.index - 1
+      ? plays.get(prior.entry.entryId)
+      : undefined;
+    const joined: string | { readonly prior: ISpan; readonly previous: IShotReader } = !prior || !previous
+      ? "No play is drawn directly before this one."
+      : prior.entry.play?.transition
+        ? "The plays are joined by a transition, not by a hard cut."
+        : { prior, previous };
+    const cut: IAutoMovieFilmCutMeasure | string = typeof joined === "string"
+      ? joined
+      : sameScene(joined.previous, play)
+        ? {
+            outgoing: joined.prior.entry.entryId,
+            incoming: input.id,
+            ...measureCut(
+              cutView(joined.previous, filmInterval(joined.prior)[1], "left"),
+              cutView(play, filmInterval(span)[0]),
+            ),
+          }
+        : "The two plays show different scenes.";
+    if (typeof cut !== "string") cuts.push(cut);
+    const judged: IFindings = judgeCut(cut, input.cut ?? [], place);
+    found.errors.push(...judged.errors);
+    found.warnings.push(...judged.warnings);
     for (const [j, requirement] of (input.continuity ?? []).entries()) {
-      const prior: ISpan | undefined = edit.spans[i - 1];
-      const previous: IShotReader | undefined = prior && plays.get(prior.entry.entryId);
-      const compared: ReturnType<typeof continuity> = !prior || !previous || prior.index !== span.index - 1 ?
-        "No play is drawn directly before this one." :
-        prior.entry.play?.transition ? "The plays are joined by a transition, not by a hard cut." :
-          continuity(previous, play, filmInterval(prior)[1], filmInterval(span)[0], requirement);
+      const compared: ReturnType<typeof continuity> = typeof joined === "string"
+        ? joined
+        : continuity(
+            joined.previous,
+            play,
+            filmInterval(joined.prior)[1],
+            filmInterval(span)[0],
+            requirement,
+          );
       const { node, component, tolerance } = requirement;
-      if (typeof compared !== "string") continued.push({ entryId: input.id, node, component, tolerance, ...compared });
+      if (typeof compared !== "string")
+        continued.push({ entryId: input.id, node, component, tolerance, ...compared });
       else found.errors.push(filmFinding("film.continuity", "edit", [...place, "continuity", j], node,
         "Matching measured channels across a hard cut", compared,
         "Use the same staged node on each side and align the measured channels."));
     }
   }
   for (const span of edit.layers) prepare(span);
-  if (!plays.size && edit.spans.some(({ entry }): boolean => entry.type === "play"))
+  if (
+    !plays.size &&
+    edit.spans.some(({ entry }): boolean => entry.type === "play")
+  )
     return conclude<ProductionReader | null>(null, found);
-  events.sort((a: IAutoMovieCompilerFilm.IEvent, b: IAutoMovieCompilerFilm.IEvent): number => a.productionSecond - b.productionSecond);
-  return conclude<ProductionReader | null>(new ProductionReader(bound, plays, events, continued), found);
+  events.sort(
+    (
+      a: IAutoMovieCompilerFilm.IEvent,
+      b: IAutoMovieCompilerFilm.IEvent,
+    ): number => a.productionSecond - b.productionSecond,
+  );
+  return conclude<ProductionReader | null>(
+    new ProductionReader(bound, plays, events, continued, cuts),
+    found,
+  );
 }

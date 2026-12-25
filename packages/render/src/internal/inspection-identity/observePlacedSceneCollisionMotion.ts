@@ -1,5 +1,7 @@
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
-import type { IAutoMovieCompilerInspection, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerInspection,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
@@ -8,17 +10,18 @@ import type { ICollisionPartSurface } from "../collision-inspection/ICollisionPa
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
+import { writeSpentCollisionWork } from "../collision-inspection/writeSpentCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
 import type { IHeldMotionStart } from "./IHeldMotionStart";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
-import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
 import { admitHeldMotionStart } from "./admitHeldMotionStart";
 import { bisectCollisionMotion } from "./bisectCollisionMotion";
 import { candidates } from "./candidates";
@@ -59,7 +62,9 @@ export function observePlacedSceneCollisionMotion(
     collectCollisionParts,
   reuse?: ICollisionMotionReuse,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
-  return inspectPlacement((inspection) => readPlacedSceneCollisionMotion(inspection, props, collectEnd, reuse));
+  return inspectPlacement((inspection) =>
+    readPlacedSceneCollisionMotion(inspection, props, collectEnd, reuse),
+  );
 }
 
 function readPlacedSceneCollisionMotion(
@@ -150,7 +155,9 @@ function readPlacedSceneCollisionMotion(
   // so every pair is reached after enough frames.
   let patient: boolean = false;
   let timedOut: boolean = false;
-  function stop(next?: AutoMovieRenderInspection.IPlacedSceneCollisionWork): boolean {
+  function stop(
+    next?: AutoMovieRenderInspection.IPlacedSceneCollisionWork,
+  ): boolean {
     return !patient && props.expired?.(next) === true;
   }
   function place(
@@ -165,7 +172,10 @@ function readPlacedSceneCollisionMotion(
       ? visit(seconds, readMotion)
       : "budget";
   }
-  function visit(seconds: number, readMotion: boolean): ICollisionMotionInstant {
+  function visit(
+    seconds: number,
+    readMotion: boolean,
+  ): ICollisionMotionInstant {
     placedDirty = true;
     props.place(seconds);
     collectActiveIds = readMotion ? activeMidpointIds : undefined;
@@ -206,13 +216,17 @@ function readPlacedSceneCollisionMotion(
   // Without a limit there is no visit to charge, so the search uses its tree.
   const unboundedBudget: boolean = budget.comparisons === null;
   const span: { held?: IHeldMotionStart } = {};
-  function begin(end: ICollisionMotionInstant): ICollisionMotionInstant | "budget" {
+  function begin(
+    end: ICollisionMotionInstant,
+  ): ICollisionMotionInstant | "budget" {
     // The frame drawn before may be the start itself.
     if (reuse?.previousInstant?.seconds === from)
       instants.set(from, reuse.previousInstant);
     if (!unboundedBudget) return at(from);
     const kept: IHeldMotionStart | null =
-      reuse?.heldStart === undefined ? null : admitHeldMotionStart(reuse.heldStart, from, end);
+      reuse?.heldStart === undefined
+        ? null
+        : admitHeldMotionStart(reuse.heldStart, from, end);
     if (kept === null) {
       patient = reuse?.still === true;
       const instant: ICollisionMotionInstant | "budget" = at(from);
@@ -230,14 +244,19 @@ function readPlacedSceneCollisionMotion(
   function pose(state: ILayerState, ...parts: string[]): boolean {
     const waiting: ICollisionPartSurface[] = [];
     for (const id of parts) {
-      const surface: ICollisionPartSurface | undefined = state.collected.surfaces.get(id);
+      const surface: ICollisionPartSurface | undefined = state.collected.surfaces.get(
+        id,
+      );
       if (surface === undefined || surface.owns !== undefined) return false;
       if (!isPosedAt(state, id)) waiting.push(surface);
     }
     if (waiting.length === 0) return true;
     if (placed.seconds !== state.seconds) exact(state);
     if (placed.seconds !== state.seconds) return false;
-    const vertices: number = waiting.reduce((sum, { vertices = 0 }) => sum + vertices, 0);
+    const vertices: number = waiting.reduce(
+      (sum, { vertices = 0 }) => sum + vertices,
+      0,
+    );
     if (stop({ kind: "vertex", count: vertices })) {
       timedOut = true;
       return false;
@@ -272,9 +291,13 @@ function readPlacedSceneCollisionMotion(
       outcomes.set(keyOf(a, b), outcome);
       open.delete(keyOf(a, b));
     }
-    const surfaces = (id: string): readonly [ICollisionPartSurface | undefined, ICollisionPartSurface | undefined] =>
+    const surfaces = (
+      id: string,
+    ): readonly [ICollisionPartSurface | undefined, ICollisionPartSurface | undefined] =>
       [first.collected.surfaces.get(id), last.collected.surfaces.get(id)];
-    const waiting = (way: "deforming" | "between"): (readonly [string, string])[] =>
+    const waiting = (
+      way: "deforming" | "between",
+    ): (readonly [string, string])[] =>
       pairs.filter(([a, b]) => open.get(keyOf(a, b)) === way);
     try {
       for (const [a, b] of pairs) {
@@ -295,7 +318,9 @@ function readPlacedSceneCollisionMotion(
       const deforming: (readonly [string, string])[] = waiting("deforming");
       // With no clock one visit to each end serves every deforming pair.
       const visits: readonly (readonly (readonly [string, string])[])[] =
-        props.expired === undefined ? [deforming] : deforming.map((pair) => [pair]);
+        props.expired === undefined
+          ? [deforming]
+          : deforming.map((pair) => [pair]);
       for (const visit of visits) {
         if (visit.length === 0) continue;
         if (!next()) return false;
@@ -327,10 +352,22 @@ function readPlacedSceneCollisionMotion(
     }
   }
   /** Decide one pair by its ends and, when both are free, by the instants between. */
-  function examine(first: ILayerState, last: ILayerState, a: string, b: string): IOutcome {
+  function examine(
+    first: ILayerState,
+    last: ILayerState,
+    a: string,
+    b: string,
+  ): IOutcome {
     // Read each end while the scene stands there, for the proofs between them.
     if (unboundedBudget) pose(first, a, b);
-    const beginning: IAtOutcome = witnessAt(first, a, b, budget, exact, inspection);
+    const beginning: IAtOutcome = witnessAt(
+      first,
+      a,
+      b,
+      budget,
+      exact,
+      inspection,
+    );
     // Contact at an instant itself is left to the check of the placed frame.
     if (beginning.kind === "witness") return { kind: "clear" };
     if (unboundedBudget) pose(last, a, b);
@@ -340,7 +377,13 @@ function readPlacedSceneCollisionMotion(
     if (finish.kind === "limit") return finish;
     return bisectCollisionMotion(
       {
-        id: first.layerId, a, b, at, exact, budget, depth: props.limits.depth,
+        id: first.layerId,
+        a,
+        b,
+        at,
+        exact,
+        budget,
+        depth: props.limits.depth,
         pose: (state: ILayerState): void => {
           if (unboundedBudget) pose(state, a, b);
         },
@@ -382,11 +425,17 @@ function readPlacedSceneCollisionMotion(
       const found: Pick<IHeldMotionStart, "outcomes" | "open"> =
         span.held ?? { outcomes: new Map(), open: new Map() };
       const { outcomes } = found;
-      const keyOf = (a: string, b: string): string => JSON.stringify([id, "motion", a, b]);
+      const keyOf = (a: string, b: string): string => JSON.stringify([
+        id,
+        "motion",
+        a,
+        b,
+      ]);
       let pairs: (readonly [string, string])[] = [];
       if (unboundedBudget) {
         pairs = [...findMotionCandidatePairs(first, last)];
-        if (!settle(first, last, pairs, found, keyOf)) limited.set(id, "time-limit");
+        if (!settle(first, last, pairs, found, keyOf))
+          limited.set(id, "time-limit");
       } else
         for (const candidate of candidates(first, last, budget)) {
           if (candidate === "budget") {
@@ -432,12 +481,7 @@ function readPlacedSceneCollisionMotion(
   } finally {
     if (placedDirty) props.place(to);
     if (props.spent !== undefined)
-      for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
-        const limit: number | null | undefined = props.limits[kind];
-        const left: number | null | undefined = budget[kind];
-        if (typeof limit === "number" && typeof left === "number")
-          props.spent[kind] = limit - left;
-      }
+      writeSpentCollisionWork(props.limits, budget, props.spent);
   }
   for (const id of required.keys()) {
     const reason: string | undefined = limited.get(id);

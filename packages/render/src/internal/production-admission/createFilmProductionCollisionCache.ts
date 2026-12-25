@@ -5,7 +5,6 @@ import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCa
 export function createFilmProductionCollisionCache(): IFilmProductionCollisionCache {
   return {
     readings: createVersionedGeometryReadings(),
-    pairCache: new Map(),
     worlds: new Map(),
     costs: { units: new Map(), debt: 0 },
   };

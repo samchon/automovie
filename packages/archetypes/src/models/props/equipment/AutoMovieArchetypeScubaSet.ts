@@ -2,20 +2,23 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { SCUBA_SET_COLORS } from "../../../internal/wearable-geometry/SCUBA_SET_COLORS";
 import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
 
-/** Constructs the scuba set archetype from its recipe. */
+/** Declares a scuba cylinder on a jacket, with its valve, hose and second stage. */
 export namespace AutoMovieArchetypeScubaSet {
   /**
    * A scuba cylinder on a buoyancy jacket, with a valve, a first stage and a hose
    * over the right shoulder to the second stage. Its origin is the jacket's back
    * plate centre, `+Z` out of the diver's back and `+Y` toward the head. `wear` is
    * the jacket's inside, `+Y` toward the diver's back; `regulator` is the second
-   * stage the mouth takes. No strap of the jacket goes round the diver.
+   * stage the mouth takes, which hangs on the hose where that states its matter. No
+   * strap of the jacket goes round the diver.
    *
    * @param params The cylinder's authored size, the set's mass and any size of its
    *   other parts.
@@ -43,8 +46,10 @@ export namespace AutoMovieArchetypeScubaSet {
    * - `regulator`: the second stage the mouth takes, an unrotated socket
    *   `mouthSide` to `+X`, `mouthRise` above half the cylinder's `length` and
    *   `mouthReach` from the plate along `-Z`, toward the diver.
+   * - `hosePort`: the first stage's middle, a socket along `+X` where the hose
+   *   begins.
    */
-  export type Affordance = "wear" | "regulator";
+  export type Affordance = "wear" | "regulator" | "hosePort";
 
   /** The cylinder's length and diameter, and the set's mass. */
   export type CylinderDimension = "length" | "diameter" | "mass";
@@ -84,19 +89,39 @@ export namespace AutoMovieArchetypeScubaSet {
   /** Every dimension of a set. */
   export type Dimension = CylinderDimension | ShapeDimension;
 
-  /** The authored jacket, valve, hose and stages of a set that states none. */
+  /** The estimated jacket, valve, hose and stages of a set that states none. */
   export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
     SCUBA_SET_REFERENCE;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `cylinder`: the cylinder.
+   * - `jacket`: the jacket and the plate that holds the cylinder.
+   * - `valve`: the valve and the first stage on it.
+   * - `regulator`: the second stage and its hose.
+   */
+  export type Colored = "cylinder" | "jacket" | "valve" | "regulator";
+
+  /** The authored colors of a scuba set whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SCUBA_SET_COLORS;
+
   /** Source location, optional scene identity and positive dimensions. */
   export interface IParams
-    extends Record<CylinderDimension, number>,
+    extends
+      Record<CylinderDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What was measured of the hose's whole cross section; stiff when absent. */
+    hose?: IAutoMovieModelLine.IMatter;
   }
 
   /** Units of each dimension. */

@@ -11,6 +11,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { PAYMENT_COLORS } from "./PAYMENT_COLORS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
@@ -30,16 +31,21 @@ export function declarePaymentCard(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
+  const colors = { ...PAYMENT_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
   const film = scaled(build.film, thickness);
   const card = roundedOutline(width, height, scaled(build.corner, height));
   const patch = (on: AutoMovieArchetypePaymentHardware.IPatch) =>
-    rectangleOutline<Dimension>(scaled(on.width, width), scaled(on.height, height), {
-      x: scaled(on.x, width),
-      y: scaled(on.y, height),
-    });
+    rectangleOutline<Dimension>(
+      scaled(on.width, width),
+      scaled(on.height, height),
+      {
+        x: scaled(on.x, width),
+        y: scaled(on.y, height),
+      },
+    );
   const chip = patch(build.chip);
   const stripe = patch(build.stripe);
   const front = { y: scaled(1 - build.film / 2, thickness) };
@@ -52,11 +58,16 @@ export function declarePaymentCard(
     draw,
     stands: true,
     parts: [
-      extrudedPart("card", card, scaled(1 - 2 * build.film, thickness), "#2f4f8f"),
-      extrudedPart("front", card, film, "#35589e", [chip]),
-      extrudedPart("chip", chip, film, "#d4b25c"),
-      extrudedPart("back", card, film, "#35589e", [stripe]),
-      extrudedPart("magstripe", stripe, film, "#17171a"),
+      extrudedPart(
+        "card",
+        card,
+        scaled(1 - 2 * build.film, thickness),
+        colors.core,
+      ),
+      extrudedPart("front", card, film, colors.faces, [chip]),
+      extrudedPart("chip", chip, film, colors.chip),
+      extrudedPart("back", card, film, colors.faces, [stripe]),
+      extrudedPart("magstripe", stripe, film, colors.stripe),
     ],
     connections: [
       placeAt("card", { y: scaled(0.5, thickness) }, undefined, LEVEL),
@@ -68,7 +79,6 @@ export function declarePaymentCard(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "card",
@@ -76,14 +86,12 @@ export function declarePaymentCard(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        grip: "precision",
         aperture: thickness,
-        length: scaled(0.8, height),
+        // The straight run of the edge between its two rounded corners.
+        length: scaled(1 - 2 * build.corner, height),
       },
       {
         id: "chipEnd",
-        kind: "socket",
-        direction: "along",
         at: {
           part: "card",
           align: { x: "min" },
@@ -93,8 +101,6 @@ export function declarePaymentCard(
       },
       {
         id: "magstripe",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: {
@@ -108,8 +114,6 @@ export function declarePaymentCard(
       },
       {
         id: "tapFace",
-        kind: "surface",
-        direction: "normal",
         at: {
           part: null,
           offset: { y: thickness },

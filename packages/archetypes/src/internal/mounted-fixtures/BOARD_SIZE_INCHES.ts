@@ -1,12 +1,8 @@
-import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
-
 /**
  * Each standard size read, height and width in inches: Ghent M1's by its own
  * figures, Claridge's and Ghent 059's by their feet.
  */
-export const BOARD_SIZE_INCHES: Readonly<
-  Record<AutoMovieArchetypeBoard.Size, readonly [number, number]>
-> = {
+export const BOARD_SIZE_INCHES = {
   "24x36-7/16": [24, 36 + 7 / 16],
   "36-7/16x48-15/32": [36 + 7 / 16, 48 + 15 / 32],
   "36-7/16x60-15/32": [36 + 7 / 16, 60 + 15 / 32],
@@ -30,4 +26,4 @@ export const BOARD_SIZE_INCHES: Readonly<
   "4x12ft": [48, 144],
   "4x14ft": [48, 168],
   "4x16ft": [48, 192],
-};
+} satisfies Readonly<Record<string, readonly [number, number]>>;

@@ -3,9 +3,6 @@ import type { ILooseLayer } from "../loose-simulation/ILooseLayer";
 import { areaOfContact } from "../loose-simulation/areaOfContact";
 import { pressMatter } from "../loose-simulation/pressMatter";
 
-/** Halvings after which a depth is known to the last bit. */
-const HALVINGS: number = 53;
-
 /**
  * Read on how wide a disk a ball lies when it is pressed on a surface.
  *
@@ -17,11 +14,25 @@ const HALVINGS: number = 53;
  * @returns Radius of the patch in metres, for a push in newtons.
  * @reference Johnson, Contact Mechanics, 1985, section 4.3: a ball on an elastic foundation.
  */
-export function preparePatch({ compliance, pressed }: Pick<AutoMoviePhysicsImpact.IResponse, "compliance" | "pressed">, radius: number): (press: number) => number {
-  if (!pressed) return (press) => (compliance === null ? 0 : Math.sqrt(2 * radius * Math.max(0, press) * compliance));
+export function preparePatch(
+  { compliance, pressed }: Pick<AutoMoviePhysicsImpact.IResponse, "compliance" | "pressed">,
+  radius: number,
+): (
+  press: number,
+) => number {
+  if (!pressed)
+    return (press) => (compliance === null ? 0 : Math.sqrt(2 * radius * Math.max(0, press) * compliance));
   const layers: readonly ILooseLayer[] = [{ side: 0, pressed }];
   function pushAt(depth: number): number {
-    return pressMatter({ give: null, layers, sides: null }, 0, { area: areaOfContact({ edge: 0, round: 1, radius }, depth).area, part: 1 }, depth).force;
+    return pressMatter(
+      { give: null, layers, sides: null },
+      0,
+      {
+        area: areaOfContact({ edge: 0, round: 1, radius }, depth).area,
+        part: 1,
+      },
+      depth,
+    ).force;
   }
   // An even floor pushes back alike in every step, so the last answer mostly stands.
   let [known, wide]: [number, number] = [0, 0];
@@ -34,7 +45,13 @@ export function preparePatch({ compliance, pressed }: Pick<AutoMoviePhysicsImpac
         if (pushAt(middle) < press) low = middle;
         else high = middle;
       }
-    [known, wide] = [press, press > 0 ? Math.min(radius, Math.sqrt(2 * radius * high)) : 0];
+    [
+      known,
+      wide,
+    ] = [press, press > 0 ? Math.min(radius, Math.sqrt(2 * radius * high)) : 0];
     return wide;
   };
 }
+
+/** Halvings after which a depth is known to the last bit. */
+const HALVINGS: number = 53;

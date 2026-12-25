@@ -11,8 +11,8 @@ export function ascending(
   ring: readonly number[],
   phases: readonly number[],
 ): IRingVertex[] {
-  const reduced: number[] = phases.map(
-    (phase: number): number => positiveModulo(phase, FULL_TURN),
+  const reduced: number[] = phases.map((phase: number): number =>
+    positiveModulo(phase, FULL_TURN),
   );
   const start: number = reduced.reduce(
     (best: number, phase: number, i: number): number =>

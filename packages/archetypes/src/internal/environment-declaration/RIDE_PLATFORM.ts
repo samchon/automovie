@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
 
-/** Authored gap and finish of the platforms whose author states none. */
+/** Estimated gap and the finish of the platforms whose author states none. */
 export const RIDE_PLATFORM: Readonly<
   Required<Pick<AutoMovieArchetypeEnvironmentRide.IPlatform, "gap" | "finish">>
 > = {

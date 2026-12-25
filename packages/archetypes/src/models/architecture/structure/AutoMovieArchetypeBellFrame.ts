@@ -7,10 +7,7 @@ import type {
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";
 import { createBellFrameArchetype } from "../../../internal/mounted-fixtures/createBellFrameArchetype";
 
-/**
- * Declares a deterministic bell frame fixture and exposes its construction
- * parameters.
- */
+/** Declares a bell that swings in an open timber frame. */
 export namespace AutoMovieArchetypeBellFrame {
   /**
    * A civic bell that swings in an open timber frame on a low plinth.
@@ -44,18 +41,11 @@ export namespace AutoMovieArchetypeBellFrame {
 
   /**
    * What the author measures, and what the compiler reads from it: how far the
-   * mouth lies below the axle (`mouthDrop`) and from its middle (`mouthRadius`),
-   * and so how far its rim sweeps (`mouthReach`), what the clapper's travel
-   * leaves to a right angle (`clapperLean`), and how far its ball then lies out
-   * from its hinge (`clapperThrow`) and below it (`clapperDrop`).
+   * clapper's ball lies below its hinge at the end of its travel (`clapperDrop`).
    */
   export type Dimension =
     | AuthoredDimension
-    | "mouthDrop"
-    | "mouthRadius"
-    | "mouthReach"
-    | "clapperLean"
-    | "clapperThrow"
+    | OpenDimension
     | "clapperDrop";
 
   /**
@@ -82,6 +72,12 @@ export namespace AutoMovieArchetypeBellFrame {
     | "clapperLength"
     | "clapperTravel"
     | "mass";
+
+  /**
+   * What an author may state, in metres: `eaves`, how far the roof stands out over
+   * the posts on every side (`postWidth`).
+   */
+  export type OpenDimension = "eaves";
 
   /**
    * The bell's drawn form and its ironwork, as shares of the radius of its mouth,
@@ -123,15 +119,20 @@ export namespace AutoMovieArchetypeBellFrame {
   }
 
   /** Source location, author-supplied dimensions and an optional model id. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams
+    extends Record<AuthoredDimension, number>,
+      Partial<Record<OpenDimension, number>> {
     /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
-    /** The bell's form; an authored one stands in for each share left out. */
+    /** The bell's form; an estimated one stands in for each share left out. */
     bell?: Partial<IBellForm>;
 
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;
+
+    /** Colors in place of the authored ones, by part. */
+    colors?: Readonly<Partial<Record<"plinth" | "timber" | "canopy" | "bell" | "lip" | "iron", string>>>;
   }
 
   /** Model lengths are metres, turns are degrees and mass is kilograms. */

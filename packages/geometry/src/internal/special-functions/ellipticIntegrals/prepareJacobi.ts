@@ -1,3 +1,8 @@
+import { asinBinary64 } from "../../binary64/binary64Operations/asinBinary64";
+import { atanBinary64 } from "../../binary64/binary64Operations/atanBinary64";
+import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
+import { expBinary64 } from "../../binary64/binary64Operations/expBinary64";
+import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
 import type { AutoMovieGeometryEllipticFunctions } from "../../../math/calculus/AutoMovieGeometryEllipticFunctions";
 import { MACHEP } from "./MACHEP";
 
@@ -8,6 +13,9 @@ import { MACHEP } from "./MACHEP";
  * Port of Cephes `ellpj`. The arithmetic-geometric mean runs once here, and the
  * returned reader runs only the backward recurrence. Throws for `m` outside [0,
  * 1] or a mean that does not converge in nine terms.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy): the functions of its Cephes
+ * sources
  */
 export function prepareJacobi(
   m: number,
@@ -17,8 +25,8 @@ export function prepareJacobi(
   if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);
   if (m < 1e-9)
     return (u: number): AutoMovieGeometryEllipticFunctions.IJacobi => {
-    const t: number = Math.sin(u);
-    const b: number = Math.cos(u);
+    const t: number = sinBinary64(u);
+    const b: number = cosBinary64(u);
     const ai: number = 0.25 * m * (u - t * b);
     return {
       sn: t - ai * b,
@@ -30,13 +38,15 @@ export function prepareJacobi(
   if (m >= 0.9999999999) {
     const quarter: number = 0.25 * (1 - m);
     return (u: number): AutoMovieGeometryEllipticFunctions.IJacobi => {
-      const b: number = Math.cosh(u);
-      const t: number = Math.tanh(u);
+      const growth: number = expBinary64(u);
+      const b: number = (growth + 1 / growth) / 2;
+      const sinh: number = sineOfHyperbola(u, growth);
+      const t: number = sinh / b;
       const phi: number = 1 / b;
-      const twon: number = b * Math.sinh(u);
+      const twon: number = b * sinh;
       const sn: number = t + (quarter * (twon - u)) / (b * b);
       const ph: number =
-        2 * Math.atan(Math.exp(u)) -
+        2 * atanBinary64(growth) -
         Math.PI / 2 +
         (quarter * (twon - u)) / b;
       const ai: number = quarter * (t * phi);
@@ -75,13 +85,13 @@ export function prepareJacobi(
     let phi: number = scale * u;
     let before: number = phi;
     do {
-      const t: number = (c[term]! * Math.sin(phi)) / a[term]!;
+      const t: number = (c[term]! * sinBinary64(phi)) / a[term]!;
       before = phi;
-      phi = (Math.asin(t) + phi) / 2;
+      phi = (asinBinary64(t) + phi) / 2;
     } while (--term);
-    const sn: number = Math.sin(phi);
-    const cn: number = Math.cos(phi);
-    const dnfac: number = Math.cos(phi - before);
+    const sn: number = sinBinary64(phi);
+    const cn: number = cosBinary64(phi);
+    const dnfac: number = cosBinary64(phi - before);
     return {
       sn,
       cn,
@@ -90,4 +100,21 @@ export function prepareJacobi(
       phi,
     };
   };
+}
+
+/**
+ * The hyperbolic sine of `u`, whose exponential is `growth`.
+ *
+ * Near zero the two exponentials cancel, so its series is summed there. Its first
+ * eight terms leave less than a rounding for `|u|` up to a half.
+ */
+function sineOfHyperbola(u: number, growth: number): number {
+  if (Math.abs(u) > 0.5) return (growth - 1 / growth) / 2;
+  let term: number = u;
+  let sum: number = u;
+  for (let n: number = 2; n < 16; n += 2) {
+    term *= (u * u) / (n * (n + 1));
+    sum += term;
+  }
+  return sum;
 }

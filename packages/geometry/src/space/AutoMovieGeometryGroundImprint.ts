@@ -2,45 +2,34 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionMoved,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareGroundImprint } from "../internal/ground-imprint/prepareGroundImprint";
-import { prepareImprintField } from "../internal/ground-imprint/prepareImprintField";
 
-/** Prepare persistent footprints, wheel-track sections and other presses. */
+/** Press moving bodies into yielding ground, such as feet, hooves, tyres and hands. */
 export namespace AutoMovieGeometryGroundImprint {
-  /** A plane at a world height and the contacts that deform it. */
-  export interface IField extends Pick<IProps, "contacts" | "material"> {
-    readonly level: number;
-  }
-
-  /**
-   * Redistribute uncompressed soil and settle it to the repose limit.
-   *
-   * Each disjoint press acts at its start and leaves a permanent mark.
-   * Erosion can refill part of the indentation. The film reads the settled
-   * grid with zero velocity and a bilinear normal from the +X,+Z cell at
-   * a lattice vertex. The grid and pressure law are those of prepare.
-   */
-  export function field(
-    props: IField,
-  ): IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieConstraintError, null> {
-    return prepareImprintField(props);
-  }
-
-  /** A uniformly compliant material with a fixed sample spacing. */
+  /** A ground that yields alike everywhere, and the lattice on which it is held. */
   export interface IMaterial {
-    /** Penetration per pascal in m/Pa, zero for rigid ground. */
+    /**
+     * Depth for each pascal, m/Pa, which is the inverse of the modulus of subgrade
+     * reaction; zero for ground that no load presses. A body whose pose states its
+     * depth does not read it.
+     *
+     * @minimum 0
+     */
     compliance: number;
 
-    /** Maximum penetration below the original ground in metres. */
+    /**
+     * Depth below the undisturbed ground at which it is firm, metres.
+     *
+     * @minimum 0
+     */
     depth: number;
 
     /**
-     * Fraction of displaced volume retained by compression, from 0 to 1.
+     * Share of the displaced volume that the ground takes up by being compressed. The
+     * rest is raised around the print.
      *
      * @minimum 0
      * @maximum 1
@@ -48,91 +37,114 @@ export namespace AutoMovieGeometryGroundImprint {
     compression: number;
 
     /**
-     * Maximum slope of the imprint displacement, in (0, 90] degrees.
+     * Steepest slope at which loose ground stands, degrees. 90 lets every wall stand.
      *
      * @exclusiveMinimum 0
      * @maximum 90
      */
     repose: number;
 
-    /** Spacing in metres of the XZ sample grid rooted at world zero. */
+    /**
+     * Distance of the columns of ground along x and z, metres. They stand at its
+     * multiples from the world zero.
+     *
+     * @exclusiveMinimum 0
+     */
     spacing: number;
-  }
-
-  /** An imposed step of constant load on a fixed footprint. */
-  export interface IContact extends IAutoMovieMotionInterval {
-    /** The world XZ outline in metres, read at the start of a loaded soft contact. */
-    outline: (t: number) => readonly IAutoMovieVector3[];
 
     /**
-     * A nonnegative vertical load in newtons, uniform over the outline.
+     * Height by which a column may stay above what the repose allows, metres. Loose
+     * ground slides until no column exceeds it.
+     *
+     * @exclusiveMinimum 0
+     */
+    deviation: number;
+  }
+
+  /** Triangles of a body at one second. Only its lower side is read. */
+  export interface ISurface {
+    /** World x, y, z of each vertex in turn, metres. */
+    readonly positions: ArrayLike<number>;
+
+    /** Three vertex numbers for each triangle, in any order. */
+    readonly indices: ArrayLike<number>;
+  }
+
+  /** A body that presses the ground from `start` until `end`. */
+  export interface IContact extends IAutoMovieMotionInterval {
+    /**
+     * The body in its pose at a film second, with the same vertices in the same order
+     * at each. It may stand, step, roll or slide.
+     */
+    readonly surface: (t: number) => ISurface;
+
+    /**
+     * Vertical load of the body, newtons. The body then moves straight down or up from
+     * its pose until the ground carries it. Absent, its pose states how deep it goes.
      *
      * @minimum 0
      */
-    load: number;
+    readonly load?: number;
   }
 
-  /** One ground support and its authored contact intervals. */
+  /** One ground and the bodies that press it. */
   export interface IProps {
-    /** The undisturbed support, with pure height and optional sample readers. */
-    ground: IAutoMovieMotionGround;
+    /** The undisturbed ground, of any slope. */
+    readonly ground: IAutoMovieMotionGround;
 
-    /** Depth, compression and sample grid of the ground. */
-    material: IMaterial;
+    /** How it yields. */
+    readonly material: IMaterial;
 
-    /** Contacts in nondecreasing start order on the film clock. */
-    contacts: readonly IContact[];
+    /** The bodies, in any order. */
+    readonly contacts: readonly IContact[];
   }
 
-  /** A fully pressed imprint event. */
+  /** One change of the ground. */
   export interface IPrint {
-    /** Zero-based index of the authored contact. */
-    contact: number;
+    /** Number of the contact that pressed or left. */
+    readonly contact: number;
 
-    /** Maximum displacement below undisturbed ground in metres. */
-    depth: number;
+    /** Greatest depth below the undisturbed ground among what moved, metres. */
+    readonly depth: number;
 
-    /** Film second the print reaches its full depth. */
-    time: number;
+    /** Film second. */
+    readonly time: number;
   }
 
-  /** Immutable imprint history and active penetration readers. */
+  /** The ground through the film. */
   export interface IPrepared {
-    /** Bind the support at film second t, including impressions made at t. */
-    at: (t: number) => IAutoMovieMotionGround;
+    /** The ground at a film second, with what was pressed at that second. */
+    readonly at: (t: number) => IAutoMovieMotionGround;
 
-    /** Impression events ordered by start, then by authored index. */
-    prints: readonly IPrint[];
+    /** Every change of the ground in order of time. */
+    readonly prints: readonly IPrint[];
 
-    /** Bind a contact index. The reader gives penetration in metres at t. */
-    sunk: (contact: number) => (t: number) => number;
+    /**
+     * By how much the body of a contact stands below its stated pose at a second,
+     * metres; negative above it. Zero outside its interval and without a load.
+     */
+    readonly sunk: (contact: number) => (t: number) => number;
   }
 
   /**
-   * Permanently lower the sample columns under each admitted press.
+   * Press bodies of any form into the ground, one second after the other.
    *
-   * Positive-depth presses require full compression and disjoint, simple
-   * rectilinear XZ outlines. Supply each corner as an integer times the grid
-   * spacing. Each outline encloses an interior grid vertex. Boundary vertices
-   * keep their original height. Bilinear interpolation blends each lowered
-   * vertex with its neighbours. The normal is unknown on the closed outline.
-   * Author a wheel track as fixed sections with their own start times.
+   * The ground is a height for each column of a lattice. A body lowers the columns
+   * under its lower side to it. With a load it stands where the depths of its columns
+   * below the ground they had, over the compliance, add up to that load (a Winkler
+   * foundation), so a flat plate sinks by its pressure times the compliance, and the
+   * same load does not sink again into its own print. The share that is not compressed
+   * rises beside the print, and what stands steeper than the repose slides, once no
+   * body presses on it. Ground that was steeper before stays.
    *
-   * Uniform pressure times compliance gives depth up to the material cap
-   * (FHWA NHI-05-037 §4.4, Winkler foundation). That depth prescribes the
-   * irreversible column lowering in Sumner, O'Brien and Hodgins 1999 §3.2,
-   * in the full-compression case. Presses whose displacement would require
-   * further erosion are refused. The displacement slope equals the actual
-   * surface slope on level ground.
+   * A moving body is pressed so often that none of its points passes a column in
+   * between, so a wheel needs one contact for its whole track.
    *
-   * A contact is fully pressed at its start and sunk through its half-open
-   * interval. The surface keeps the impression after release. A contact that
-   * makes no impression and an unknown contact index both read zero.
-   * All seconds share one spatial index. Where footprints touch, the earliest
-   * authored press that has started owns the shared edge or corner sample.
-   *
-   * @param props The support, material and ordered contacts on one clock.
-   * @returns Prepared readers or the material and contact errors in input order.
+   * @reference R. W. Sumner, J. F. O'Brien, J. K. Hodgins, "Animating Sand, Mud, and
+   *   Snow", Computer Graphics Forum 18(1), 1999, pages 17 to 26.
+   * @returns The ground through the film. Warnings name a contact that is left out, a
+   *   body too thin for the lattice and a load that reaches firm ground. A material
+   *   with an impossible number is an error.
    */
   export function prepare(
     props: IProps,

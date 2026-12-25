@@ -23,7 +23,8 @@ export function admitSkins(
         findings,
         (): unknown[] => {
           const listed: unknown[] = requiredArray(skin.joints, path);
-          if (listed.length === 0) throw new ImportFault(path, "The list is empty.");
+          if (listed.length === 0)
+            throw new ImportFault(path, "The list is empty.");
           return listed;
         },
         [],

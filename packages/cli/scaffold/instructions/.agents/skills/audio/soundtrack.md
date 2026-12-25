@@ -10,7 +10,7 @@ Choose one route for a direct 3D film and verify the resulting streams against t
 
 - For a silent cut, omit `sound`, `eventSound` and `delivery.audio`.
 - For a separately finished mix, set `delivery.audio.path` alone, and check played lines and cues against the screenplay.
-- For an internal mix, supply `sound`, `eventSound` or both. With `eventSound: true`, the render synthesizes events and footfalls from each shot's camera perspective.
+- For an internal mix, supply `sound`, `eventSound` or both. With `eventSound: true`, the render mixes the sounds of events as heard from each shot's camera.
 
 In `sound`, bind each synthesized line to its speaker and [adopted file and receipt](acquisition.md#take-adoption), and place live recordings as audio cues. A line plays at its own length from its start frame, so leave room before the next line and the film's end. Set `scoreDucking` to lower music under spoken lines, and use seeded `roomTone` when a scene needs a bed and lacks an ambience recording.
 
@@ -21,7 +21,7 @@ Give a line or cue a `place` when the audience should hear where it comes from, 
 <!-- @reference `IAutoMovieEventSound`, `IAutoMovieEventSoundRecording`, `IAutoMovieEventSoundGraph` and `AutoMovieAcousticMaterial` in `@automovie/interface`. -->
 
 - Set `acoustic` on models and supports so that contacts sound from their materials, and an event's `sound.strike` when the impulse and time of its contact are known.
-- Set an event's `sound.source` to an adopted recording or a synthesis graph when its kind and materials do not give the sound.
+- Set `sound.source` to an adopted recording or a synthesis graph on a contact whose materials do not give the sound, and on every other event that should be heard, which is silent without one.
 - Place an action sound without an event as an adopted cue at the played moment.
 
 ### Rooms

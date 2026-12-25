@@ -21,14 +21,14 @@ const SPHERE: IAutoMoviePhysicalShapeSphere = {
   },
 };
 const A: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose"> = {
-  body: "left",
-  bone: "hand",
+  body: "crane",
+  bone: "hook",
   shape: SPHERE,
 };
 const B: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose"> = {
-  body: "right",
-  bone: "head",
-  shape: { ...SPHERE, id: "skull", material: "bone" },
+  body: "crate",
+  bone: "lid",
+  shape: { ...SPHERE, id: "knob", material: "wood" },
 };
 
 function box(x: number): IAutoMoviePhysicalShapeBounds.IResult {
@@ -82,12 +82,12 @@ describe("readPhysicalGeometryContactReceipt", () => {
         witness(-0.25),
       );
     assert.deepEqual(touching, {
-      id: "geometry:left/hand/ball:right/head/skull:2.5",
+      id: "geometry:crane/hook/ball:crate/lid/knob:2.5",
       source: "geometric",
       start: 2.5,
       end: 2.5,
-      a: { body: "left", bone: "hand", shape: "ball", material: "rubber" },
-      b: { body: "right", bone: "head", shape: "skull", material: "bone" },
+      a: { body: "crane", bone: "hook", shape: "ball", material: "rubber" },
+      b: { body: "crate", bone: "lid", shape: "knob", material: "wood" },
       point: { x: 0.875, y: 0.5, z: 0.5 },
       normal: { x: 1, y: 0, z: 0 },
       impulse: null,

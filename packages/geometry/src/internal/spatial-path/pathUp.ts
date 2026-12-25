@@ -8,6 +8,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * 7817146 `src/extras/core/Curve.js:366-384`. The switch lies far from both, so
  * rounding never decides the frame.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the first normal of a
+ * curve
  * @param tangent Unit direction in which the path starts.
  */
 export function pathUp(tangent: IAutoMovieVector3): IAutoMovieVector3 {

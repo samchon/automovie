@@ -1,6 +1,6 @@
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieConstructionKnownPort } from "./IAutoMovieConstructionKnownPort";
 import type { IAutoMovieConstructionKnownPortSide } from "./IAutoMovieConstructionKnownPortSide";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /** Prepared original-field port surface and the neighboring owners it retains. */
 export namespace IAutoMoviePreparedConstructionKnownPort {

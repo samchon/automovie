@@ -41,34 +41,13 @@ function rigged(method: "linear" | "dual-quaternion", offsets: number[], turn: n
 }
 
 describe("computeSkinPoseEnvelope", (): void => {
-  test("reads equal rotation runs in linear work and stops at the first rejected pair", (): void => {
+  test("anchors on the image in the middle of a row of joints", (): void => {
     const offsets: number[] = Array.from({ length: 64 }, (_, i: number): number => i);
     const { pose, position }: IRigged = rigged("dual-quaternion", offsets);
-    const used: Int32Array = Int32Array.from(offsets.keys());
-    const table: Float64Array = pose.palette;
-    let reads: number = 0;
-    pose.palette = new Proxy(table, {
-      get(target: Float64Array, key: string | symbol): unknown {
-        if (typeof key === "string" && Number(key) % SKIN_JOINT_STRIDE >= 16) ++reads;
-        return Reflect.get(target, key);
-      },
-    });
-    // Opposite representatives encode the same rotation and translation.
-    for (let j: number = 1; j < used.length; j += 2)
-      for (let k: number = 16; k < 24; ++k) {
-        const at: number = j * SKIN_JOINT_STRIDE + k;
-        table[at] = -table[at]!;
-      }
-    assert.ok(computeSkinPoseEnvelope(pose, used, position, 0));
-    assert.ok(reads <= 8 * used.length);
+    assert.ok(computeSkinPoseEnvelope(pose, Int32Array.from(offsets.keys()), position, 0));
     // The two middle images tie. Each is 32 m from its farther endpoint.
     assert.ok(Math.abs(pose.envelope.center.x - 31) < 1e-12);
     assert.ok(Math.abs(pose.envelope.radius - (33 + 64 * SKIN_GPU_RELATIVE_ERROR)) < 1e-12);
-    table[SKIN_JOINT_STRIDE + 19] = 0;
-    table[SKIN_JOINT_STRIDE + 18] = 1;
-    reads = 0;
-    assert.equal(computeSkinPoseEnvelope(pose, used, position, 0), false);
-    assert.ok(reads <= 16);
   });
 
   test("matches the exhaustive quaternion minimum across repeated and distinct rotations", (): void => {
@@ -85,12 +64,10 @@ describe("computeSkinPoseEnvelope", (): void => {
       refreshSkinPosePalette(pose, used);
       let alignment: number = 1;
       for (const q of rotations)
-        for (const r of rotations) alignment = Math.min(alignment, Math.abs(q.dot(r)));
-      assert.equal(computeSkinPoseEnvelope(pose, used, position, 0), alignment > 0.25);
-      if (alignment > 0.25) {
-        const radius: number = 1 + 2 / alignment;
-        assert.ok(Math.abs(pose.envelope.radius - radius - (2 + radius) * SKIN_GPU_RELATIVE_ERROR) < 1e-12);
-      }
+        for (const r of rotations) alignment = Math.min(alignment, q.dot(r));
+      assert.equal(computeSkinPoseEnvelope(pose, used, position, 0), true);
+      const radius: number = 1 + 2 / Math.sqrt(alignment + (1 - alignment) / 5);
+      assert.ok(Math.abs(pose.envelope.radius - radius - (2 + radius) * SKIN_GPU_RELATIVE_ERROR) < 1e-12);
     }
   });
 
@@ -111,14 +88,18 @@ describe("computeSkinPoseEnvelope", (): void => {
     assert.deepEqual(pose.envelope.center.toArray(), [0, 0, 0]);
   });
 
-  test("divides the spread by the least dual alignment and refuses one at or below a quarter", (): void => {
-    const { pose: loose, position }: IRigged = rigged("dual-quaternion", [0, 1], Math.PI * 0.9);
-    assert.equal(computeSkinPoseEnvelope(loose, Int32Array.of(0, 1), position, 0), false);
-    const turn: number = Math.PI / 3;
-    const { pose: near }: IRigged = rigged("dual-quaternion", [0, 1], turn);
-    assert.equal(computeSkinPoseEnvelope(near, Int32Array.of(0, 1), position, 0), true);
-    const least: number = Math.cos(turn / 2);
-    assert.ok(Math.abs(near.envelope.radius - (1 + 1 / least) * (1 + SKIN_GPU_RELATIVE_ERROR)) < 1e-6);
+  test("divides the spread by the least length of a blended rotation, which is zero a whole turn apart", (): void => {
+    for (const turn of [Math.PI / 3, Math.PI * 0.9]) {
+      const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1], turn);
+      assert.equal(computeSkinPoseEnvelope(pose, Int32Array.of(0, 1), position, 0), true);
+      // The mean of two unit rotations is as long as the cosine of half the angle between them.
+      const length: number = Math.cos(turn / 4);
+      assert.ok(Math.abs(pose.envelope.radius - (1 + 1 / length) * (1 + SKIN_GPU_RELATIVE_ERROR)) < 1e-6);
+    }
+    const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1]);
+    pose.palette[SKIN_JOINT_STRIDE + 19] = -1;
+    assert.equal(computeSkinPoseEnvelope(pose, Int32Array.of(0, 1), position, 0), true);
+    assert.equal(pose.envelope.radius, Infinity);
   });
 
   test("refuses a skin without weighted joints", (): void => {

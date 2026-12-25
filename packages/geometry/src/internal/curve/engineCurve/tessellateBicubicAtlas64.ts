@@ -1,14 +1,16 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBicubicAtlasTessellation64,
+} from "@automovie/interface";
 
-import { emit as emitBicubicAtlas64 } from "../engineCurveBicubicAtlasEmit64/emit";
-import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
-import { ATLAS_SIDES } from "./ATLAS_SIDES";
-import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
-import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
+import { emit as emitBicubicAtlas64 } from "../engineCurveBicubicAtlasEmit64/emit";
+import { ATLAS_SIDES } from "./ATLAS_SIDES";
+import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
+import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
 
 /** Stream a bicubic atlas's tessellation in chunks, then its summary. */
 export function* tessellateBicubicAtlas64(
@@ -19,17 +21,11 @@ export function* tessellateBicubicAtlas64(
   void
 > {
   const prepared: IAutoMovieBicubicAtlasPlan64.IResult =
-    bicubicAtlasPlan64(input, ATLAS_SIDES, ATLAS_CORNERS);
+    bicubicAtlasPlan64(input, ATLAS_SIDES);
   const registered: IAutoMovieBicubicAtlasRegistry64.IResult =
-    bicubicAtlasRegistry64(input, prepared, ATLAS_SIDES, ATLAS_CORNERS);
+    bicubicAtlasRegistry64(input, prepared);
   const summary: IAutoMovieBicubicAtlasTessellation64.ISummary =
-    yield* emitBicubicAtlas64(
-      input,
-      prepared,
-      registered,
-      ATLAS_SIDES,
-      ATLAS_CORNERS,
-    );
+    yield* emitBicubicAtlas64(input, prepared, registered);
   return {
     ...summary,
     ...(input.retainPatchCoefficients

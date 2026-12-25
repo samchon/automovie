@@ -8,11 +8,9 @@ Use the [endpoint's](models.md) syntax for input roles and exclusions, and its f
 
 Label each input as the endpoint expects, in its documented order, with its subject and role, such as identity, wardrobe, palette or geometry. The first image may select the edit base, mask target or output aspect. If a reference competes with the shot, choose a better view or narrow what it supplies.
 
-> Use image 1 for framing and pose. Keep the counter in front of the potter's hands. Use image 2 for her face and ochre apron. Keep the potter in focus and the shelves soft.
-
 ## Consistency
 
-Repeat each subject's defining appearance from its record in every prompt, and generate related views as a set when supported. If a face, prop or wardrobe drifts, correct the input assignment or restore an accepted reference before changing words.
+Repeat each subject's defining appearance from its record in every prompt, and generate related views as a set when supported. If a face, prop or wardrobe drifts, correct the input assignment or restore an accepted reference.
 
 Consider a compatible character LoRA when references repeatedly fail to preserve a recurring character. Train on frozen canon and accepted images across poses, angles, lighting and shot sizes, and stop before samples merely copy the training images. Freeze the accepted weights and record the training images.
 

@@ -1,11 +1,10 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
-  IAutoMovieTolerance,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMovementSource } from "./IMovementSource";
@@ -20,10 +19,7 @@ import { takeRelationSide } from "./takeRelationSide";
  * read, or `null` where that frame rests over the interval.
  *
  * A link that shifts without a turn carries every point of itself by the same curve, so
- * the answer is exact. One that turns, or moves by its joints, is followed by cubics that
- * keep every corner within the tolerance.
- *
- * @param corners The corners of the contact at that second, in the world.
+ * the answer is exact. One that turns, or moves by its joints, is followed by cubics.
  */
 export function moveContactBearer(
   producer: string,
@@ -31,63 +27,138 @@ export function moveContactBearer(
   interval: IAutoMovieMotionInterval,
   second: number,
   side: IRelationSide,
-  corners: readonly IAutoMovieVector3[],
-  tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> {
   const { staging, pieces } = source;
-  const { body, link, bodies, slides } = side;
+  const { body, frame, link, bodies, slides } = side;
+  // Where a frame was goes on while the bodies that place it are read at another second.
+  if (isDelayed(frame))
+    return fitContactWay(producer, source, interval, second, side);
   if (!bodies.length) return { success: true, value: null };
   if (slides) {
     for (const one of bodies) {
-      const rests: IAutoMovieStagingResult<boolean> = restsDuring(source, interval, one);
+      const rests: IAutoMovieStagingResult<boolean> = restsDuring(
+        source,
+        interval,
+        one,
+      );
       if (!rests.success) return rests;
-      if (!rests.value) return fitContactWay(producer, source, interval, second, side, corners, tolerance);
+      if (!rests.value)
+        return fitContactWay(producer, source, interval, second, side);
     }
     return { success: true, value: null };
   }
 
-  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(pieces, body, interval);
+  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+    pieces,
+    body,
+    interval,
+  );
   if (!own?.place || !own.attitude) return { success: true, value: null };
   const { rig } = staging.bodies[body]!;
-  let turns: boolean = changesDuring(own.attitude, interval);
+  // A link that came off no longer goes with the root.
+  let turns: boolean =
+    changesDuring(own.attitude, interval) || Boolean(own.parted?.length);
   for (let above: number = link; above >= 0; above = rig.links[above]!.parent) {
     const { first, count } = rig.links[above]!;
-    for (const curve of own.coordinates.slice(Math.max(first, 0), Math.max(first, 0) + count))
+    for (
+      const curve of
+      own.coordinates.slice(Math.max(first, 0), Math.max(first, 0) + count)
+    )
       turns ||= curve !== null && changesDuring(curve, interval);
   }
   const shifts: boolean = changesDuring(own.place, interval);
-  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(source, own);
+  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(
+    source,
+    own,
+  );
   if (!holder.success) return holder;
   if (!turns && !shifts)
-    return holder.value ? moveContactBearer(producer, source, interval, second, holder.value, corners, tolerance) : { success: true, value: null };
-  if (turns || holder.value) return fitContactWay(producer, source, interval, second, side, corners, tolerance);
+    return holder.value ? moveContactBearer(producer, source, interval, second, holder.value) : { success: true, value: null };
+  if (turns || holder.value)
+    return fitContactWay(producer, source, interval, second, side);
 
   const { times, coefficients, repeats } = own.place;
   const there: Float64Array = new Float64Array(3);
-  Cubic.readStagedCurve(own.place, second, second < interval.end ? "right" : "left", there);
+  Cubic.readStagedCurve(
+    own.place,
+    second,
+    second < interval.end ? "right" : "left",
+    there,
+  );
   const place: IAutoMovieStagedCurve = {
-    kind: "place", width: 3, times, ...(repeats ? { repeats } : {}),
-    coefficients: coefficients.map((value, index) => (index % 4 ? value : value - there[(index / 4) % 3]!)),
+    kind: "place",
+    width: 3,
+    times,
+    ...(repeats ? { repeats } : {}),
+    coefficients: coefficients.map((value, index) => (index % 4
+      ? value
+      : value - there[(index / 4) % 3]!)),
   };
-  return { success: true, value: { body, interval, holder: -1, place, attitude: null, coordinates: [], still: new Float64Array() } };
+  return {
+    success: true,
+    value: {
+      body,
+      interval,
+      holder: -1,
+      place,
+      attitude: null,
+      coordinates: [],
+      still: new Float64Array(),
+    },
+  };
+}
+
+/** Whether a frame follows another one with a delay, by itself or by what it is made from. */
+function isDelayed(frame: IAutoMovieResolvedFrame): boolean {
+  if (frame.type !== "derived" || frame.rule.type === "held") return false;
+  return frame.rule.type === "delayed" || frame.of.some(isDelayed);
 }
 
 /** The frame of another body that holds the root of a body, or `null` for the world, which also takes one that a rule finds. */
-function findHolder({ staging }: IMovementSource, { body, holder }: IAutoMovieResolvedPieces): IAutoMovieStagingResult<IRelationSide | null> {
+function findHolder(
+  { staging }: IMovementSource,
+  { body, holder }: IAutoMovieResolvedPieces,
+): IAutoMovieStagingResult<IRelationSide | null> {
   if (holder >= 0)
     for (const frame of staging.statements[holder]!.frames.slice(0, 2)) {
-      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(staging, frame);
-      if (!held.success || (!held.value.slides && held.value.body !== body && held.value.body >= 0)) return held;
+      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(
+        staging,
+        frame,
+      );
+      if (
+        !held.success ||
+        (!held.value.slides &&
+        held.value.body !== body &&
+        held.value.body >= 0)
+      )
+        return held;
     }
   return { success: true, value: null };
 }
 
 /** Whether nothing of a body and of what holds it changes. */
-function restsDuring(source: IMovementSource, interval: IAutoMovieMotionInterval, body: number): IAutoMovieStagingResult<boolean> {
-  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(source.pieces, body, interval);
+function restsDuring(
+  source: IMovementSource,
+  interval: IAutoMovieMotionInterval,
+  body: number,
+): IAutoMovieStagingResult<boolean> {
+  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+    source.pieces,
+    body,
+    interval,
+  );
   if (!own) return { success: true, value: true };
-  if ([own.place, own.attitude, ...own.coordinates].some((curve) => curve !== null && changesDuring(curve, interval))) return { success: true, value: false };
-  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(source, own);
+  if (
+    own.parted?.length ||
+    [own.place, own.attitude, ...own.coordinates].some((curve) => curve !== null && changesDuring(curve, interval))
+  )
+    return { success: true, value: false };
+  const holder: IAutoMovieStagingResult<IRelationSide | null> = findHolder(
+    source,
+    own,
+  );
   if (!holder.success) return holder;
-  return holder.value ? restsDuring(source, interval, holder.value.body) : { success: true, value: true };
+  return holder.value
+    ? restsDuring(source, interval, holder.value.body)
+    : { success: true, value: true };
 }

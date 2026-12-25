@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanSkinContour } from "./IHumanSkinContour";
 import { garmentWearerRows } from "./garmentWearerRows";
@@ -6,17 +9,15 @@ import { garmentWearerRows } from "./garmentWearerRows";
 /**
  * Cut the whole skin with planes and separate the connected contours.
  *
- * clad-body a2140a7455 (Apache-2.0), `clad_body/measure/_slicer.py`,
- * `MeshSlicer.contours_at_z`: the triangles that straddle the plane, one point
- * per crossed edge, and a union-find over the triangles that share them. The
- * plane here has any normal, as its `_perpendicular_limb_contour` cuts, and the
- * copies of a physical seam point count as one.
+ * As clad-body slices a mesh: the triangles that straddle the plane, one point per crossed
+ * edge, and a union-find over the triangles that share them. The plane here has any normal,
+ * as where it cuts a limb, and the copies of a physical seam point count as one.
  *
  * @returns Contours of at least three points through a point and across a
  *   normal, in the order of the skin's triangles.
  */
 export function prepareHumanSkinContours(
-  wearer: IAutoMovieGarmentWearer,
+  wearer: Pick<IAutoMovieGarmentWearer, "positions" | "indices" | "physicalVertices">,
 ): (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;
@@ -29,10 +30,18 @@ export function prepareHumanSkinContours(
 
   // Its `_edge_z`, `_face_min_z` and `_face_max_z`, kept while the normal stays.
   function turn(normal: IAutoMovieVector3): void {
-    if (axis && axis.x === normal.x && axis.y === normal.y && axis.z === normal.z) return;
+    if (
+      axis &&
+      axis.x === normal.x &&
+      axis.y === normal.y &&
+      axis.z === normal.z
+    )
+      return;
     axis = { x: normal.x, y: normal.y, z: normal.z };
     for (let i: number = 0; i < count; ++i)
-      heights[i] = positions[3 * i]! * normal.x + positions[3 * i + 1]! * normal.y +
+      heights[i] = positions[3 *
+        i]! * normal.x + positions[3 * i +
+        1]! * normal.y +
         positions[3 * i + 2]! * normal.z;
     for (let face: number = 0; face < lows.length; ++face) {
       const a: number = heights[corners[3 * face]!]!;
@@ -44,7 +53,9 @@ export function prepareHumanSkinContours(
   }
   return (point, normal) => {
     turn(normal);
-    const base: number = point.x * normal.x + point.y * normal.y + point.z * normal.z;
+    const base: number = point.x * normal.x +
+      point.y * normal.y +
+      point.z * normal.z;
     const points: IAutoMovieVector3[] = [];
     const parents: number[] = [];
     const chords: [number, number, number][] = [];
@@ -56,8 +67,14 @@ export function prepareHumanSkinContours(
     const cross = (a: number, b: number): number => {
       // A plane through a vertex has one source point across all incident
       // edges. Keep the half-open crossing convention along a coplanar edge.
-      const vertex: number | undefined = heights[a] === base ? a : heights[b] === base ? b : undefined;
-      const key: number = vertex === undefined ? Math.min(a, b) * count + Math.max(a, b) : -1 - vertex;
+      const vertex: number | undefined = heights[a] === base
+        ? a
+        : heights[b] === base
+          ? b
+          : undefined;
+      const key: number = vertex === undefined
+        ? Math.min(a, b) * count + Math.max(a, b)
+        : -1 - vertex;
       const prior: number | undefined = lookup.get(key);
       if (prior !== undefined) return prior;
       const t: number = (heights[a]! - base) / (heights[a]! - heights[b]!);

@@ -1,16 +1,19 @@
-import type { AutoMovieHumanSide, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { barGrip } from "./barGrip";
 import { gripOf } from "./gripOf";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { propAct } from "./propAct";
 
 /** A thing that a hand holds from the first second on. */
 export namespace inHand {
@@ -22,7 +25,7 @@ export namespace inHand {
   /** The declared thing without a place of its own, with its joints at some values. */
   export function loose(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
     // A state of joints belongs to a start, so the thing gets one that nothing keeps.
-    const thing: IPlacedModel = lying(declaration, { at: { x: 0, y: 0, z: 0 }, ...(values === undefined ? {} : { values }) });
+    const thing: IPlacedModel = lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
     return values === undefined ? placed(thing) : thing;
   }
 
@@ -42,8 +45,13 @@ export namespace inHand {
   }
 
   /** The hand is round a bar or a handle of the thing, whose radius is stated. */
-  export function round(side: AutoMovieHumanSide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "person" | "x" | "turn"> = {}, lasts?: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
+  export function round(side: AutoMovieBodySide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "person" | "x" | "turn"> = {}, lasts?: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
     return holds(thing, barGrip.join(side, { ...more, on: onPart(thing, site), radius }), lasts);
+  }
+
+  /** The same with the fingers closed on it: the acts `<thing> held` and `<side> hand closed`. */
+  export function grips(side: AutoMovieBodySide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "x" | "turn"> = {}, lasts: AutoMovieMotionWhen | null = null): readonly IAutoMovieStagingGroup[] {
+    return [round(side, thing, site, radius, more, lasts), propAct.shapes(`${side} hand closed`, STAGE_START, side, FINGERS.gripped, 0.2, lasts)];
   }
 
   /** The pads of the fingers hold something thin of the thing, or the palm lies on a face of it. */

@@ -1,16 +1,15 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
-import type { IRowBound } from "./IRowBound";
 import type { ISampled } from "./ISampled";
 import type { IStatementLook } from "./IStatementLook";
-import { carriedRelations } from "./carriedRelations";
 import { comparedFrames } from "./comparedFrames";
-import { encloseRows } from "./encloseRows";
 import { followRound } from "./followRound";
-import { movementCuts } from "./movementCuts";
-import { rowBounds } from "./rowBounds";
+import { movementParts } from "./movementParts";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -29,17 +28,23 @@ export function statementFaults(
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
-  const look: IStatementLook = { number, wanted, bounds: statementBounds(one, schedule.seconds), rolled: followRound(props, number) };
-  const frames = comparedFrames(one, wanted);
+  const look: IStatementLook = {
+    number,
+    wanted,
+    bounds: statementBounds(one, schedule.seconds),
+    rolled: followRound(props, number),
+  };
   return searchFaults({
-    seconds: movementCuts(props, one, frames, wanted === null ? [] : [wanted.place, wanted.attitude], interval),
-    shortest: staging.staging.tolerance.time,
+    parts: movementParts(
+      props,
+      one,
+      comparedFrames(one, wanted),
+      wanted === null ? [] : [wanted.place, wanted.attitude],
+      look.bounds.values(),
+      interval,
+    ),
     side: one.from === one.to ? "left" : "right",
-    read: (second, side): ISampled | string => sampleStatement(props, look, second, side),
-    enclose: (first, last) => {
-      const relations = carriedRelations(props, frames, (first.second + last.second) / 2);
-      const bounds: readonly IRowBound[] | string = rowBounds(props, look, relations, [first, last]);
-      return typeof bounds === "string" ? bounds : encloseRows(first, last, bounds);
-    },
+    read: (second, side): ISampled | string =>
+      sampleStatement(props, look, second, side),
   });
 }

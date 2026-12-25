@@ -1,5 +1,8 @@
-import type { IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
+import type { IShown as Shown } from "../../../internal/expression/IShown";
+import { still } from "../../../internal/expression/still";
+import { valuesOf } from "../../../internal/expression/valuesOf";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -11,25 +14,20 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
  * Row number `n` is the moment `key<n>` of the act.
  */
 export function playRows(id: string, start: number, rows: readonly [playRows.IRow, ...playRows.IRow[]]): IAutoMovieStagingGroup {
-  const [first, ...others] = rows.map(([when, shown]) => ({ when, values: playRows.valuesOf(shown) }));
+  const [first, ...others] = rows.map(([when, shown]) => ({ when, values: valuesOf("a", shown) }));
   return AutoMovieMotionPosture.play({
     id, location: here(), from: at(STAGE_START.id, start), body: "a", pace: { type: "keyed" }, keys: [first!, ...others],
   });
 }
 
 export namespace playRows {
-  /** Weights of channels from 0 to 1 by their ids, and degrees of joints by `joint.axis`. */
-  export type IShown = Readonly<Record<string, number>>;
+  export type IShown = Shown;
+
+  /** What shows once: it comes, stays and goes again, each in so many seconds. */
+  export function once(id: string, start: number, shown: IShown, [comes, stays, goes]: readonly [comes: number, stays: number, goes: number]): IAutoMovieStagingGroup {
+    return playRows(id, start, [[0, still(shown)], [comes, shown], [stays, shown], [goes, still(shown)]]);
+  }
 
   /** Seconds since the row before, and what shows then. */
   export type IRow = readonly [when: number, shown: IShown];
-
-  /** What shows as values of a base of any person. */
-  export function valuesOf(shown: IShown): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
-    const [first, ...others] = Object.entries(shown).map(([key, value]): IAutoMovieStagingValue => {
-      const [of, axis] = key.split(".") as [string, string?];
-      return axis === undefined ? { of, value } : { of, axis, value };
-    });
-    return [first!, ...others];
-  }
 }

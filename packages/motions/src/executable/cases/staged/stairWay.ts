@@ -1,13 +1,14 @@
 import { AutoMovieArchetypeStairs } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
+import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
-import type { walkWay } from "./walkWay";
 
 /** A flight of four treads before the person `a`, who goes up from the floor or down from its landing. */
 export namespace stairWay {
@@ -17,6 +18,9 @@ export namespace stairWay {
 
   /** Metres ahead of the person to the first nosing. */
   const FRONT: number = 0.2;
+
+  /** The same from the middle of the soles, which stand a little ahead of the hips. */
+  const AHEAD: number = 0.16;
 
   /** The flight `stairs`, with a rail on both sides. */
   export function flight(down: boolean = false): IPlacedModel {
@@ -36,29 +40,20 @@ export namespace stairWay {
     readonly each?: boolean;
 
     /** The right foot when absent. */
-    readonly first?: AutoMovieHumanSide;
+    readonly first?: AutoMovieBodySide;
   }
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread. */
-  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<walkWay.IWalk, "steps" | "by" | "seconds" | "lowers" | "lifts" | "leans"> {
-    const treads = Array.from({ length: COUNT }, (_, index) => ({ y: (down ? -1 : 1) * (index + 1) * RISER, z: FRONT + (index + 0.5) * TREAD - SOLE }));
-    const places = each ? treads.flatMap((place) => [place, place]) : [...treads, treads.at(-1)!];
-    return {
-      steps: places.map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" as const : "right" as const })),
-      // A leg that stands one or two risers lower does not reach the hips of a person who stands upright.
-      by: "scene", seconds: 0.85, lowers: each ? -0.1 : -0.13, lifts: 0.055, leans: down ? 0 : 0.055,
-    };
+  export function climb(way: IClimb = {}): ReturnType<typeof AutoMovieMotionWalk.stairs> {
+    return AutoMovieMotionWalk.stairs({ ...way, count: COUNT, riser: RISER, tread: TREAD, front: AHEAD });
   }
 
   /** A hand closes round a rail and glides along it until a moment: the act `rail`. */
-  export function rails(hand: AutoMovieHumanSide, from: IAutoMovieInstantReference, until: string | null): readonly IAutoMovieStagingGroup[] {
+  export function rails(hand: AutoMovieBodySide, from: IAutoMovieInstantReference, until: string | null): readonly IAutoMovieStagingGroup[] {
     // The rail of the left side of the flight is on the right of somebody who comes down.
     const { a, b, hold } = barGrip.join(hand, { on: onPart("stairs", "leftRail"), radius: RAIL, turn: 180 });
-    return propAct.steadies("rail", hand, from, { a, b, hold: { ...hold, x: { type: "open" } } }, 0.5, until);
+    return propAct.steadies("rail", hand, from, { a, b, hold: { ...hold, x: OPEN } }, 0.5, until);
   }
 
   const RAIL: number = 0.019;
-
-  /** Metres from below the hips ahead to the middle of a sole. */
-  const SOLE: number = 0.04;
 }

@@ -12,16 +12,15 @@ import type { AutoMovieExport } from "../../../export";
  * A layer that states no recorded seconds is read at its first and its last one, and its
  * samples report the motion between them as lost.
  *
- * @todo Waits for a film to give a staged scene to delivery. Then the loose parts of any
- *   body are surfaces too, each below the node of its `link`, and this becomes one case.
- *
  * @param times Seconds that stand in for the recorded ones of every layer.
  */
 export function garmentSurfaces(
   layers: readonly IAutoMovieGarmentLayer[],
   times?: readonly number[],
 ): AutoMovieExport.ISurface[] {
-  return layers.map(({ history, finish }: IAutoMovieGarmentLayer): AutoMovieExport.ISurface => {
+  return layers.map((
+    { history, finish }: IAutoMovieGarmentLayer,
+  ): AutoMovieExport.ISurface => {
     const { subject, item, cut, start, end } = history;
     const recorded: readonly number[] | undefined = times ?? history.times;
     return {
@@ -38,7 +37,8 @@ export function garmentSurfaces(
       times: recorded ?? [...new Set([start, end])],
       sample(t: number): AutoMovieExport.ISurfaceSample | null {
         const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
-        if (!frame || frame.time !== t || frame.surface.domain !== subject) return null;
+        if (!frame || frame.time !== t || frame.surface.domain !== subject)
+          return null;
         const path: string[] = [
           "garment", subject, "item", item, "cut", cut, "support", frame.support, "time", String(t),
         ];
@@ -63,7 +63,10 @@ function lose(
   reason: string,
 ): IAutoMovieExportOutcome {
   return {
-    source: [...path, feature], feature, status: "unsupported", destination: null,
+    source: [...path, feature],
+    feature,
+    status: "unsupported",
+    destination: null,
     evidence: [{ type: "unknown", metric: null, reason }],
   };
 }

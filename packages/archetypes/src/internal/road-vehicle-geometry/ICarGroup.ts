@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { CarAffordance } from "./CarAffordance";
 import type { CarDimension } from "./CarDimension";
@@ -7,4 +10,7 @@ import type { CarDimension } from "./CarDimension";
 export type ICarGroup = Pick<
   IAutoMovieModelDeclaration<CarAffordance, CarDimension>,
   "parts" | "connections" | "joints" | "sites"
->;
+> & {
+  /** What ties those of its joints that go with another one. */
+  readonly couplings?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelCoupling, CarDimension>[];
+};

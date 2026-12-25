@@ -1,8 +1,18 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import { createCaneArchetype } from "../../../internal/mobility-aid-geometry/createCaneArchetype";
-import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Cane. */
+import { CANE_BANDS } from "../../../internal/mobility-aid-geometry/CANE_BANDS";
+import { CANE_COLORS } from "../../../internal/mobility-aid-geometry/CANE_COLORS";
+import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
+import { createCaneArchetype } from "../../../internal/mobility-aid-geometry/createCaneArchetype";
+
+/** Declares a walking cane with an offset handle. */
 export namespace AutoMovieArchetypeCane {
   /**
    * An offset walking cane with a handle over its shaft and a downward floor
@@ -26,7 +36,7 @@ export namespace AutoMovieArchetypeCane {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
+  export type Dimension = IMobilityAidInputs.Dimension;
 
   /**
    * The affordance ids. The cane stands on its tip with the shaft up `+Y` and
@@ -41,16 +51,25 @@ export namespace AutoMovieArchetypeCane {
    */
   export type Affordance = "grip" | "tip";
 
+  /** What has a color of its own: the `shaft` and the `handle`. */
+  export type Colored = "shaft" | "handle";
+
+  /** The authored colors of a cane whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = CANE_COLORS;
+
   /** One maker's cane, or an author's own by `sizes`. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
   /** What both canes take from the author. */
   export interface IHandleParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     handleLength: number;
     handleDiameter: number;
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The published cane, of its maker's shaft, at one height. */
@@ -67,4 +86,12 @@ export namespace AutoMovieArchetypeCane {
     /** The shaft's diameter. */
     diameter: number;
   }
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOBILITY_AID_UNITS;
+
+  /** The published cane's height range and shaft. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
+    CANE_BANDS;
 }

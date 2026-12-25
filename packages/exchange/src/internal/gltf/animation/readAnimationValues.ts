@@ -21,7 +21,9 @@ import type { IReadAnimationValuesProps } from "./IReadAnimationValuesProps";
  * @reference Khronos glTF 2.0 specification, section 3.11 "Animations" and
  *   appendix C "Animation Sampler Interpolation Modes".
  */
-export function readAnimationValues(props: IReadAnimationValuesProps): number[] {
+export function readAnimationValues(
+  props: IReadAnimationValuesProps,
+): number[] {
   const { source, path, property, keyframes }: IReadAnimationValuesProps = props;
   const accessor: Record<string, unknown> = accessorAt(
     source.accessors,

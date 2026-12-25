@@ -13,7 +13,11 @@ import { locateSpan } from "../sorted-search/locateSpan";
  * @param values The components of each knot, one knot after another.
  * @param width The components of one knot.
  */
-export function prepareMonotonePath(knots: ArrayLike<number>, values: Float64Array, width: number) {
+export function prepareMonotonePath(
+  knots: ArrayLike<number>,
+  values: Float64Array,
+  width: number,
+) {
   const count: number = knots.length;
   const slopes: Float64Array = new Float64Array(values.length);
   const column: Float64Array = new Float64Array(count);
@@ -24,7 +28,11 @@ export function prepareMonotonePath(knots: ArrayLike<number>, values: Float64Arr
     for (let k: number = 0; k < count; ++k) slopes[k * width + i] = rates[k]!;
   }
   const basis: [number, number, number, number] = [0, 0, 0, 0];
-  return function read(at: number, value: Float64Array, rate: Float64Array): void {
+  return function read(
+    at: number,
+    value: Float64Array,
+    rate: Float64Array,
+  ): void {
     const last: number = count - 1;
     if (at <= knots[0]! || at >= knots[last]!) {
       const from: number = (at <= knots[0]! ? 0 : last) * width;
@@ -38,9 +46,20 @@ export function prepareMonotonePath(knots: ArrayLike<number>, values: Float64Arr
     const a: number = k * width, b: number = a + width;
     const [p, q, r, s] = cubicHermiteBasis(u, 0, basis);
     for (let i: number = 0; i < width; ++i)
-      value[i] = p * values[a + i]! + q * span * slopes[a + i]! + r * values[b + i]! + s * span * slopes[b + i]!;
+      value[i] =
+        p * values[a +
+        i]! + q * span * slopes[a +
+        i]! + r * values[b +
+        i]! + s * span * slopes[b +
+        i]!;
     const [dp, dq, dr, ds] = cubicHermiteBasis(u, 1, basis);
     for (let i: number = 0; i < width; ++i)
-      rate[i] = (dp * values[a + i]! + dr * values[b + i]!) / span + dq * slopes[a + i]! + ds * slopes[b + i]!;
+      rate[i] =
+        (dp * values[a +
+        i]! +
+        dr * values[b +
+        i]!) / span + dq * slopes[a +
+        i]! + ds * slopes[b +
+        i]!;
   };
 }

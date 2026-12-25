@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -6,11 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { BOWLING_PIN_COLORS } from "./BOWLING_PIN_COLORS";
 import { BOWLING_PIN_FIGURES } from "./BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 
@@ -97,8 +98,7 @@ export function declareBowlingPin(
     }),
     { y: middle, outer: radius },
   ];
-  const color: string = params.color ?? "#f7f2e9";
-  const bandColor: string = params.bandColor ?? "#b12731";
+  const colors = { ...BOWLING_PIN_COLORS, ...params.colors };
   return {
     type: "model",
     location: params.location,
@@ -107,15 +107,17 @@ export function declareBowlingPin(
     draw,
     parts: [
       ...PIECES.map(
-        ({ id, from, to, band }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+        (
+          { id, from, to, band },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
           id,
-          color: band ? bandColor : color,
+          color: band ? colors.bands : colors.body,
           shape: { type: "tube", stations: stations.slice(from, to + 1) },
         }),
       ),
       {
         id: "crown",
-        color,
+        color: colors.body,
         shape: {
           type: "tube",
           stations: [
@@ -132,10 +134,9 @@ export function declareBowlingPin(
       },
     ],
     sites: touching([
-      { id: "base", kind: "socket", at: { part: null } },
+      { id: "rest", at: { part: null } },
       {
         id: "belly",
-        kind: "socket",
         at: { part: null, offset: { y: quantity<Dimension>("bellyHeight") } },
       },
     ]),

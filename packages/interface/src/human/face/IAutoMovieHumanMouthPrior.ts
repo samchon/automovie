@@ -22,5 +22,17 @@ export namespace IAutoMovieHumanMouthPrior {
 
     /** Kind of crown: a blade, a cusp or a table. */
     kind: "incisor" | "canine" | "premolar" | "molar";
+
+    /** Turn about the crown's axis, degrees, its end nearer to the midline outward. Absent: 0. */
+    turn?: number;
+
+    /** Height lost from the edge or the cusps. Absent: 0. */
+    wear?: number;
+
+    /** Bare root below the cervical line. Absent: 0. */
+    recession?: number;
+
+    /** Whether the crown is lost. Its place stays, and the gum closes over it. Absent: it stands. */
+    missing?: boolean;
   }
 }

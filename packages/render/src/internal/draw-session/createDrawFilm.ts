@@ -1,6 +1,6 @@
-import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IDrawFilm } from "./IDrawFilm";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
@@ -21,7 +21,7 @@ export function createDrawFilm<
     props.scene,
     props.seconds,
   );
-  const layers: IAutoMoviePlaybackLayer[] | null = props.film
+  const layers: AutoMovieRenderDraw.ILayer[] | null = props.film
     ? plan.layers
     : null;
   return {

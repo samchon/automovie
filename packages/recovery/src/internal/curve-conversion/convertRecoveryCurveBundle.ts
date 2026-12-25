@@ -79,6 +79,29 @@ export function convertRecoveryCurveBundle(
             }),
           ),
         }),
+    ...(owned.levels === undefined
+      ? {}
+      : {
+          levels: owned.levels.map(
+            (level: IAutoMovieRecoveryCurveBundle.ILevel): IAutoMovieRecoveryCurveBundle.ILevel =>
+              level.pieces === undefined
+                ? level
+                : {
+                    ...level,
+                    pieces: level.pieces.map(
+                      (piece: IAutoMovieRecoveryCurveBundle.ILevelPiece): IAutoMovieRecoveryCurveBundle.ILevelPiece => ({
+                        ...piece,
+                        borders: piece.borders.map(
+                          (border: IAutoMovieRecoveryCurveBundle.ISectionLoop): IAutoMovieRecoveryCurveBundle.ISectionLoop => ({
+                            ...border,
+                            curve: curve(border.curve),
+                          }),
+                        ),
+                      }),
+                    ),
+                  },
+          ),
+        }),
     ...(owned.curveOverrides === undefined
       ? {}
       : {

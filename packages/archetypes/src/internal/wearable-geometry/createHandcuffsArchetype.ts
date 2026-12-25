@@ -12,15 +12,15 @@ import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
+import { HANDCUFFS_BUILD } from "./HANDCUFFS_BUILD";
+import { HANDCUFFS_COLORS } from "./HANDCUFFS_COLORS";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "./HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "./HANDCUFFS_UNITS";
@@ -33,9 +33,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** The straight pieces that draw each strand. */
 const PIECES: number = 6;
 
-/** The nickel finish. */
-const NICKEL: string = "#c8ccd1";
-
 /** The two cuffs; each lock box's `near` side holds the chain. */
 const CUFFS = [
   {
@@ -47,6 +44,7 @@ const CUFFS = [
     swing: "swing",
     wear: "wear",
     keyhole: "keyhole",
+    key: "wornKey",
     sign: 1,
     near: "max",
     far: "min",
@@ -60,6 +58,7 @@ const CUFFS = [
     swing: "linkedSwing",
     wear: "linkedWear",
     keyhole: "linkedKeyhole",
+    key: "linkedKey",
     sign: -1,
     near: "min",
     far: "max",
@@ -72,14 +71,15 @@ const CUFFS = [
  * half and a single strand round its `+Z` half that swings on a pin opposite the
  * box, through the slot of the box and between the fixed two.
  *
- * @todo The single strand turns freely both ways. When the engine has a joint
- *   that moves one way until it is released, the strand's teeth pass the lock's
- *   pawl only inward, and a key turned in the keyhole lets it out.
+ * While its toothed end is in the box, the single strand turns inward alone, tooth
+ * by tooth, until the key lifts the pawl. Out of the box it turns both ways.
  */
 export function createHandcuffsArchetype(
-  { location, id, model, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
+  { location, id, model, build, colors: chosen, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { tooth } = { ...HANDCUFFS_BUILD, ...build };
+  const colors = { ...HANDCUFFS_COLORS, ...chosen };
   const chain = quantity<Dimension>("chain");
   const strand = quantity<Dimension>("strand");
   const link = quantity<Dimension>("link");
@@ -100,11 +100,6 @@ export function createHandcuffsArchetype(
   const cheek = scaled<Dimension>(0.5, difference<Dimension>(high, slot));
   // A pair weighed by its author is none of the maker's models.
   const own = stated.mass !== undefined;
-  const measured = statedOrPublished<Dimension>(
-    HANDCUFFS_BANDS,
-    HANDCUFFS_UNITS,
-    stated,
-  );
   /** A length from a lock box's far side out into its cuff. */
   const out = (sign: 1 | -1, length: Bind): Bind =>
     scaled<Dimension>(-sign, length);
@@ -118,12 +113,18 @@ export function createHandcuffsArchetype(
     shape: {
       type: "path",
       points: [
-        { center: { x: 0, y: 0 }, radii: { x: ring, y: ring }, from, to, segments: PIECES },
+        {
+          center: { x: 0, y: 0 },
+          radii: { x: ring, y: ring },
+          from,
+          to,
+          segments: PIECES,
+        },
       ],
       radius,
       round: true,
     },
-    color: NICKEL,
+    color: colors.strands,
   });
   /** A lock box seen from the side, its slot open toward the cuff. */
   const lock = (sign: 1 | -1): { x: Bind; y: Bind }[] => {
@@ -155,11 +156,10 @@ export function createHandcuffsArchetype(
         units: HANDCUFFS_UNITS,
         seed,
         fixed: stated,
-        bands: own ? measured.bands : HANDCUFFS_BANDS,
+        bands: HANDCUFFS_BANDS,
         limits: {
           ...(own
             ? {
-                ...measured.limits,
                 ...authoredLimits<Dimension>(HANDCUFFS_UNITS, {
                   chain: "The chain joins the two lock boxes.",
                   mass: "The pair has a mass.",
@@ -173,7 +173,7 @@ export function createHandcuffsArchetype(
             boxWidth: "The lock box has a width.",
             boxLength: "The lock box has a length.",
           }),
-          ...statedLimits<Dimension>(stated, HANDCUFFS_UNITS, {
+          ...authoredLimits<Dimension>(HANDCUFFS_UNITS, {
             slotDepth: "The strand enters the lock box.",
           }),
           opening: angleLimit(0, 360, "The strand swings at most once round its pin."),
@@ -203,7 +203,7 @@ export function createHandcuffsArchetype(
             scaled<Dimension>(2, sum<Dimension>(boxLength, scaled<Dimension>(2, ring))),
           ),
           ...(own ? { maximumLength: scaled<Dimension>(1, quantity<Dimension>("length")) } : {}),
-          ...openLaws<Dimension>(stated, { slotDepth: scaled<Dimension>(0.7, boxLength) }),
+          slotDepth: scaled<Dimension>(0.7, boxLength),
         },
         constraints: [
           ...(own
@@ -235,14 +235,16 @@ export function createHandcuffsArchetype(
       HANDCUFFS_REFERENCE,
     ),
     parts: CUFFS.flatMap(
-      ({ box, double, under, single, pin, sign, far }): Node<IAutoMovieModelElement>[] => [
+      (
+        { box, double, under, single, pin, sign, far },
+      ): Node<IAutoMovieModelElement>[] => [
         half(double, cheek, 180, 360),
         half(under, cheek, 180, 360),
         half(single, strand, 0, 180),
         {
           id: box,
           shape: { type: "extrusion", outer: lock(sign), depth: boxWidth },
-          color: "#9ea3a9",
+          color: colors.boxes,
         },
         {
           id: pin,
@@ -252,12 +254,14 @@ export function createHandcuffsArchetype(
             from: { part: box, align: { x: far, y: "min" }, offset: { x: out(sign, pivot) } },
             to: { part: box, align: { x: far, y: "max" }, offset: { x: out(sign, pivot) } },
           },
-          color: NICKEL,
+          color: colors.strands,
         },
       ],
     ),
     connections: CUFFS.flatMap(
-      ({ box, double, under, single, sign, near, far }): Node<IAutoMovieModelConnection>[] => [
+      (
+        { box, double, under, single, sign, near, far },
+      ): Node<IAutoMovieModelConnection>[] => [
         {
           parent: { part: null, offset: { x: scaled<Dimension>(-0.5 * sign, chain) } },
           child: { part: box, align: { x: near, y: "min" } },
@@ -280,7 +284,9 @@ export function createHandcuffsArchetype(
       ],
     ),
     joints: CUFFS.map(
-      ({ box, single, swing, sign, far }): Node<IAutoMovieModelJoint<Affordance>> => ({
+      (
+        { box, single, swing, sign, far },
+      ): Node<IAutoMovieModelJoint<Affordance>> => ({
         id: swing,
         kind: "hinge",
         // A positive travel swings the toothed end out of the box toward +Z.
@@ -300,10 +306,11 @@ export function createHandcuffsArchetype(
     ),
     sites: touching([
       ...CUFFS.flatMap(
-        ({ box, wear, keyhole, sign, far }): Node<IAutoMovieModelSite<Affordance>>[] => [
+        (
+          { box, wear, keyhole, sign, far },
+        ): Node<IAutoMovieModelSite<Affordance>>[] => [
           {
             id: wear,
-            kind: "socket",
             at: {
               part: box,
               align: { x: far },
@@ -316,7 +323,6 @@ export function createHandcuffsArchetype(
           },
           {
             id: keyhole,
-            kind: "socket",
             at: {
               part: box,
               align: { y: "max" },
@@ -329,17 +335,17 @@ export function createHandcuffsArchetype(
         ],
       ),
       {
-        id: "hold",
-        kind: "handle",
+        id: "grip",
         symmetry: "round",
         at: { part: null, offset: { y: high } },
-        grip: "power",
         aperture: scaled<Dimension>(2, link),
         length: chain,
       },
     ]),
     relations: CUFFS.map(
-      ({ box, double, under, single }): Node<IAutoMovieModelRelation<Affordance>> => ({
+      (
+        { box, double, under, single },
+      ): Node<IAutoMovieModelRelation<Affordance>> => ({
         type: "apart",
         things: [single],
         from: [box, double, under],
@@ -352,9 +358,45 @@ export function createHandcuffsArchetype(
         to: { part: "linkedBox", align: { x: "min" } },
         radius: link,
         length: chain,
-        color: NICKEL,
+        color: colors.chain,
       },
     ],
+    rig: {
+      symmetries: sidesAlike([
+        ["wear", "linkedWear"],
+        ["keyhole", "linkedKeyhole"],
+        ["swing", "linkedSwing"],
+        ["wornKey", "linkedKey"],
+      ]),
+      channels: CUFFS.map(({ key }) => ({
+        id: key,
+        unit: "share" as const,
+        range: { least: 0, most: 1 },
+        rest: 0,
+      })),
+      couplings: CUFFS.map(({ swing, key }) => {
+        // From the tightest place to the one where the toothed end leaves the slot.
+        const held = {
+          least: scaled<Dimension>(-1, quantity<Dimension>("tightening")),
+          most: scaled<Dimension>(180 / Math.PI, {
+            operator: "/",
+            left: slotDepth,
+            right: pivot,
+          }),
+        };
+        return {
+          type: "sum" as const,
+          id: `${swing}Pawl`,
+          terms: [{ coordinate: { of: swing }, factor: 1 }],
+          range: held,
+          while: [
+            { coordinate: { of: swing }, range: held },
+            { coordinate: { of: key }, range: { least: 0, most: 0 } },
+          ],
+          oneWay: { toward: "smaller" as const, pitch: tooth },
+        };
+      }),
+    },
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -1,8 +1,7 @@
 import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { REACHER_HEIGHT } from "./REACHER_HEIGHT";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
-import { turnedBy } from "./turnedBy";
+import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * A standing post with an arm of two equal bars and the site `tip` at its end.
@@ -37,13 +36,13 @@ export function placeReacher(props: {
     }],
   });
   return {
-    id, location: STAGE_LOCATION, fixed: true,
+    id, fixed: true,
     start: {
       in: { type: "world" }, place: { position: at, rotation: turnedBy("y", facing) },
       values: [{ of: "turn", value: values.turn ?? 0 }, { of: "lift", value: values.lift ?? 40 }, { of: "bend", value: values.bend ?? -80 }],
     },
     rig: {
-      type: "rig", id, location: STAGE_LOCATION,
+      type: "rig", id,
       materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
       links: [
         {

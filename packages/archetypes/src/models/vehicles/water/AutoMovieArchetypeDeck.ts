@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { DECK_COLORS } from "../../../internal/vehicle-structures/DECK_COLORS";
 import { DECK_GUARD } from "../../../internal/vehicle-structures/DECK_GUARD";
 import { DECK_RULES } from "../../../internal/vehicle-structures/DECK_RULES";
 import { DECK_UNITS } from "../../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../../internal/vehicle-structures/createDeckArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/** Constructs the deck archetype from its recipe. */
+/** Declares a stretch of a ship's open deck between its guardrails. */
 export namespace AutoMovieArchetypeDeck {
   /**
    * A stretch of a ship's flush weather deck between its two sides, with
@@ -34,10 +34,10 @@ export namespace AutoMovieArchetypeDeck {
   }
 
   /**
-   * The affordance ids: `deck`, the walking surface between the stanchions;
+   * The affordance ids: `top`, the walking surface between the stanchions;
    * `leftRail`, `rightRail`, the toprails along the `+X` and `-X` sides.
    */
-  export type Affordance = "deck" | "leftRail" | "rightRail";
+  export type Affordance = "top" | "leftRail" | "rightRail";
 
   /** The guardrail's dimensions, metres. */
   export type DrawnDimension =
@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeDeck {
     Record<Exclude<Dimension, "minBeam" | "mass">, number>
   > {
     /** Where the production declares this model. */
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
 
     /** Stretch length fore and aft, metres. */
     length: number;
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeDeck {
 
   /**
    * A Liberty ship's whole deck (ASME EC2-S-C1, 441 ft 6 in by 57 ft) paired
-   * with a 20 mm authored plate thickness.
+   * with an estimated plate thickness of 20 mm.
    */
   export const REFERENCE: Readonly<Pick<IParams, "length" | "beam" | "plate">> = {
     length:

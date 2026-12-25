@@ -8,11 +8,6 @@ import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeHighJump.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
 /**
  * The box a pole is planted in: a floor that slopes from the runway at the box's
  * front down to the stop board's foot and narrows with it, the stop board from
@@ -21,7 +16,7 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
  * face runs through the rule's own corners, with the plates' thickness behind
  * it, and the socket lies at the foot.
  */
-export function declarePoleVaultBox(): Required<
+export function declarePoleVaultBox(color: string): Required<
   Pick<
     IAutoMovieModelDeclaration<
       AutoMovieArchetypeHighJump.Affordance,
@@ -66,7 +61,7 @@ export function declarePoleVaultBox(): Required<
     corner(quantity("boxTop"), side, { part: null }, 0, shift);
   const plate = (id: string, points: readonly Anchor[]): Part => ({
     id,
-    color: "#4a4d52",
+    color,
     shape: { type: "convex", points },
   });
   const sides = [
@@ -109,6 +104,11 @@ export function declarePoleVaultBox(): Required<
         ]);
       }),
     ],
-    sites: [{ id: "box", kind: "socket", at: { part: null, cast } }],
+    sites: [{ id: "box", at: { part: null, cast } }],
   };
 }
+type Dimension = AutoMovieArchetypeHighJump.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;

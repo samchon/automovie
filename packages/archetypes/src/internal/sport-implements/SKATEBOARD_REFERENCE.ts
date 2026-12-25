@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/
  * - `wheel`: Spitfire's Formula Four Classic, 52 mm
  *   (https://www.skatedeluxe.com/en/p/spitfire-formula-four-classic-wheels-white-green-52-mm-99a-4-pack_p123290?cic=GB).
  *
- * The kicked ends, the lean and the pivot are authored.
+ * The kicked ends, the lean and the pivot are estimated.
  */
 export const SKATEBOARD_REFERENCE: Readonly<
   Record<AutoMovieArchetypeSkateboard.Free, number>

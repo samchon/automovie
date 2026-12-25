@@ -7,11 +7,11 @@ import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { IBoxTree } from "./IBoxTree";
 import type { ILooseLever } from "./ILooseLever";
-import type { ILooseRule } from "./ILooseRule";
 import type { ILooseRun } from "./ILooseRun";
+import type { ILooseWall } from "./ILooseWall";
+import { SERVES } from "./SERVES";
 import { armOf } from "./armOf";
 import { boundLooseLinks } from "./boundLooseLinks";
-import { boundPoints } from "./boundPoints";
 import { buildBoxTree } from "./buildBoxTree";
 import { carryPlace } from "./carryPlace";
 import { findBoxes } from "./findBoxes";
@@ -20,65 +20,228 @@ import { holdSlip } from "./holdSlip";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
+import { readFacetRoom } from "./readFacetRoom";
+import { readRoom } from "./readRoom";
+import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
 /** What a triangle is called where a solid has a name. Only its corners count. */
-const TRIANGLE = { kind: "sphere", id: "facet", material: "", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, radius: 0 } as const;
+const TRIANGLE = {
+  kind: "sphere",
+  id: "facet",
+  material: "",
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+  radius: 0,
+} as const;
 
 /**
  * Keep the triangles of sheets and volumes out of the solids where these come in between the corners.
  *
  * A triangle pushes only by how much deeper it lies than its corners, so one that lies flat adds nothing and one
  * over an edge or on a thin rod is held there. Its friction counts by the way of this step alone.
+ *
+ * No place of a triangle is farther from its nearest corner than its longest edge by the root of 3. So one whose
+ * corners are all known to be farther from the solid than that touches nothing, and its distance is not read. Nor is
+ * it where the distance that was read at an earlier step tells so, by the way that the corners have gone since.
+ *
+ * @reference Verlet, Computer experiments on classical fluids I, Physical Review 159, 1967: what was read as near
+ *   serves for several steps.
+ * @reference Jung, Ueber die kleinste Kugel, die eine räumliche Figur einschliesst, J. reine angew. Math. 123, 1901
  */
 export function pressFacets(run: ILooseRun): void {
-  const { one, meshes: { walls, solids: shapes, work }, sweep, from, frames, radii, left, glues, touches, end } = run;
-  const { solids, owners, meshes } = one;
-  const { places, before, states, length } = sweep;
+  const { one, meshes: { walls, solids: shapes, work }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
+  const { solids, owners, meshes, links: declared } = one;
+  const { places, before, states, length, moved } = sweep;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
-  const facets: readonly Uint32Array[] = Array.from({ length: meshes!.facets.length / 3 }, (_, facet) => meshes!.facets.subarray(3 * facet, 3 * facet + 3));
-  const wide: Float64Array = boundPoints([places], facets, facets.map((corners) => Math.max(radii[corners[0]], radii[corners[1]], radii[corners[2]])));
-  const around: Float64Array = boundLooseLinks(one, places, states, end).subarray(0, 6 * solids.length);
+  const { facets } = meshes!;
+  const around: Float64Array = boundLooseLinks(one, places, states, end).subarray(
+    0,
+    6 * solids.length,
+  );
   const tree: IBoxTree = buildBoxTree(around);
-  const links: Float64Array = placeLooseLinks(one, places, states, end).subarray(0, 7 * solids.length);
+  const links: Float64Array = placeLooseLinks(one, places, states, end).subarray(
+    0,
+    7 * solids.length,
+  );
   const poses: Float64Array = Float64Array.of(...links, 0, 0, 0, 0, 0, 0, 1);
-  const stuck: ReadonlySet<number> = new Set(glues.flatMap(({ point, solid }) => (solid < 0 ? [] : [point * solids.length + solid])));
+  const stuck: ReadonlySet<number> = new Set(
+    glues.flatMap(({ point, solid }) => (solid < 0
+      ? []
+      : [point * solids.length + solid])),
+  );
+  const here: Float64Array = new Float64Array(3);
   const corners: Float64Array = new Float64Array(9);
+  /** The corners in the axes of a solid. */
+  const lies: Float64Array = new Float64Array(9);
+  const box: Float64Array = new Float64Array(6);
   const weights: Float64Array = new Float64Array(3);
-  for (const [facet, points] of facets.entries())
-    for (const solid of findBoxes(tree, around, wide, facet)) {
-      const rule: ILooseRule | undefined = walls.get(owners[points[0]] * solids.length + solid);
+  for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
+    const points: Uint32Array = facets.subarray(3 * facet, 3 * facet + 3);
+    const radius: number = Math.max(
+      radii[points[0]],
+      radii[points[1]],
+      radii[points[2]],
+    );
+    boundCorners(places, points, radius, box);
+    for (const solid of findBoxes(tree, around, box, 0)) {
+      const whole: ILooseWall | undefined = walls.get(
+        owners[points[0]] * solids.length + solid,
+      );
       const shape: IClearanceSolid | null = shapes[solid];
-      const slots: readonly number[] = [...points].map((point) => point * solids.length + solid);
-      if (!rule || !shape || slots.some((slot) => stuck.has(slot) || from.marks[slot] === 2)) continue;
-      for (let corner: number = 0; corner < 3; ++corner) for (let axis: number = 0; axis < 3; ++axis) corners[3 * corner + axis] = places[3 * points[corner] + axis];
-      const [u, v]: readonly (readonly number[])[] = [3, 6].map((to) => [corners[to] - corners[0], corners[to + 1] - corners[1], corners[to + 2] - corners[2]]);
-      const area: number = Math.sqrt((u[1] * v[2] - u[2] * v[1]) ** 2 + (u[2] * v[0] - u[0] * v[2]) ** 2 + (u[0] * v[1] - u[1] * v[0]) ** 2) / 2;
-      if (!(area > 0)) continue;
-      const radius: number = Math.max(radii[points[0]], radii[points[1]], radii[points[2]]);
-      if (!readSolidDistance("apart", { type: "convex", solid: TRIANGLE, corners: packTriangle(corners, 0), spread: 0 }, 7 * solids.length, shape, 7 * solid, poses, radius, work)) continue;
-      const { near, normal, pointA, pointB } = work.trial;
+      if (!whole || whole.rule.kind === "passes" || !shape) continue;
       const { rigid } = solids[solid];
+      let apart: number = Infinity;
+      /** How deep the corners lie, and how far one of them went in this step. */
+      let [deepest, way]: [number, number] = [0, 0];
+      let free: boolean = true;
+      for (let corner: number = 0; corner < 3; ++corner) {
+        const point: number = points[corner];
+        const slot: number = point * solids.length + solid;
+        free &&= !stuck.has(slot) && from.marks[slot] !== 2;
+        // What is known is told of the ball around the point.
+        apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + declared!.balls[4 * (solids.length + point) + 3]);
+        deepest = Math.max(deepest, left.get(slot) ?? 0);
+        let square: number = 0;
+        for (let axis: number = 0; axis < 3; ++axis) {
+          lies[3 * corner + axis] = here[axis];
+          corners[3 * corner + axis] = places[3 * point + axis];
+          square += (places[3 * point + axis] - before[3 * point + axis]) ** 2;
+        }
+        way = Math.max(way, Math.sqrt(square));
+      }
+      if (!free) continue;
+      const ux: number = corners[3] - corners[0];
+      const uy: number = corners[4] - corners[1];
+      const uz: number = corners[5] - corners[2];
+      const vx: number = corners[6] - corners[0];
+      const vy: number = corners[7] - corners[1];
+      const vz: number = corners[8] - corners[2];
+      const reach: number = Math.sqrt(Math.max(
+        ux * ux + uy * uy + uz * uz,
+        vx * vx + vy * vy + vz * vz,
+        (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2,
+      ) / 3);
+      if (apart >= radius + reach) continue;
+      const own: number = facet * solids.length + solid;
+      if (
+        !goesOn(moved, rigid) &&
+        readFacetRoom(room, own, lies) >= radius - deepest
+      )
+        continue;
+      const area: number = Math.sqrt((uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2) /
+        2;
+      if (!(area > 0)) continue;
+      // It is read as far as it may serve for the next steps too.
+      const within: number = radius + Math.min(reach, SERVES * way);
+      const nearer: boolean = readSolidDistance("apart", { type: "convex", solid: TRIANGLE, corners: packTriangle(corners, 0), spread: 0 }, 7 * solids.length, shape, 7 * solid, poses, within, work);
+      room.facets.set(own, Float64Array.of(nearer ? work.trial.near : within, ...lies));
+      if (!nearer) continue;
+      const { near, normal, pointA, pointB } = work.trial;
       const up: readonly number[] = [-normal.x, -normal.y, -normal.z];
       const at: readonly number[] = [pointB.x, pointB.y, pointB.z];
       const carried: readonly number[] = carryPlace(sweep, rigid, at);
-      const depth: number = radius - near + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] - Math.max(0, ...slots.map((slot) => left.get(slot) ?? 0));
+      const depth: number = radius - near + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
+        deepest;
       if (!(depth > 0)) continue;
-      closestPointOnTriangle(pointA.x, pointA.y, pointA.z, corners[0], corners[1], corners[2], corners[3], corners[4], corners[5], corners[6], corners[7], corners[8], weights);
-      const lever: ILooseLever = { points: [...points], shares: [...weights], rigid, arm: armOf(sweep, rigid, at), still: rule.still };
-      const push: number = pressDepth(rule, from.give, area, depth, depth, weighLever(sweep, lever, up), length);
-      pushLever(sweep, lever, up.map((value) => push * value));
+      closestPointOnTriangle(
+        pointA.x,
+        pointA.y,
+        pointA.z,
+        corners[0],
+        corners[1],
+        corners[2],
+        corners[3],
+        corners[4],
+        corners[5],
+        corners[6],
+        corners[7],
+        corners[8],
+        weights,
+      );
+      const wall: ILooseWall = wallOf(
+        one,
+        whole,
+        points[weights.indexOf(Math.max(...weights))],
+      );
+      const { rule } = wall;
+      const lever: ILooseLever = {
+        points: [...points],
+        shares: [...weights],
+        rigid,
+        arm: armOf(sweep, rigid, at),
+        still: rule.still,
+      };
+      const push: number = pressDepth(
+        rule,
+        from.give,
+        area,
+        depth,
+        depth,
+        weighLever(sweep, lever, up),
+        length,
+      );
+      pushLever(
+        sweep,
+        lever,
+        up.map((value) => push * value),
+      );
       // How far both have gone over each other in this step.
       const [first, last] = frames[solid];
-      const [x, y, z]: readonly number[] = turnInto(last, 0, at[0] - last[0], at[1] - last[1], at[2] - last[2]);
+      const [x, y, z]: readonly number[] = turnInto(
+        last,
+        0,
+        at[0] - last[0],
+        at[1] - last[1],
+        at[2] - last[2],
+      );
       const stood: readonly number[] = readPoint(first, 0, { x, y, z });
-      const way: readonly number[] = [0, 1, 2].map((axis) => [...points].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis]);
-      const rise: number = way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
-      const { force: drag } = holdSlip(sweep, lever, way.map((value, axis) => value - rise * up[axis]), rule.friction * push);
-      gatherPush(touches, owners[points[0]] * solids.length + solid, {
-        force: up.map((value, axis) => -push * value - drag[axis]), place: at, normal: up.map((value) => -value), approach: way.map((value) => value / length), depth: 0, strikes: false,
+      const slip: readonly number[] = [0, 1, 2].map(
+        (axis) => [...points].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
+      );
+      const rise: number = slip[0] * up[0] + slip[1] * up[1] + slip[2] * up[2];
+      const { force: drag } = holdSlip(
+        sweep,
+        lever,
+        slip.map((value, axis) => value - rise * up[axis]),
+        rule.friction * push,
+      );
+      gatherPush(touches, wall, {
+        force: up.map((value, axis) => -push * value - drag[axis]),
+        place: at,
+        normal: up.map((value) => -value),
+        approach: slip.map((value) => value / length),
+        depth: 0,
+        strikes: false,
       });
     }
+  }
+}
+
+/** Whether something in this step has moved a rigid body on from where it was placed. */
+function goesOn(moved: Float64Array, rigid: number): boolean {
+  if (rigid < 0) return false;
+  for (let k: number = 6 * rigid; k < 6 * rigid + 6; ++k)
+    if (moved[k] !== 0) return true;
+  return false;
+}
+
+/** Enclose three points in a box that is wider by some metres on every side. */
+function boundCorners(
+  places: Float64Array,
+  points: Uint32Array,
+  wide: number,
+  box: Float64Array,
+): void {
+  for (let axis: number = 0; axis < 3; ++axis) {
+    const a: number = places[3 * points[0] + axis];
+    const b: number = places[3 * points[1] + axis];
+    const c: number = places[3 * points[2] + axis];
+    box[axis] = Math.min(a, b, c) - wide;
+    box[3 + axis] = Math.max(a, b, c) + wide;
+  }
 }

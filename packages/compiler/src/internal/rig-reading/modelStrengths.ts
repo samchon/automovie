@@ -1,4 +1,8 @@
-import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigStrength } from "@automovie/interface";
+import type {
+  IAutoMovieRigAxis,
+  IAutoMovieRigJoint,
+  IAutoMovieRigStrength,
+} from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
@@ -16,15 +20,35 @@ export function modelStrengths(
   joints: readonly IAutoMovieRigJoint[],
   report: IRigFinding[],
 ): readonly IAutoMovieRigJoint[] {
-  const strengths: Map<string, IAutoMovieRigStrength> = new Map(source.affordances.flatMap(
-    ({ id, strength }): readonly (readonly [string, IAutoMovieRigStrength])[] => strength === undefined ? [] : [[id, strength]],
-  ));
-  const driven: readonly IAutoMovieRigJoint[] = joints.map((joint): IAutoMovieRigJoint => {
-    const strength: IAutoMovieRigStrength | undefined = strengths.get(joint.id);
-    if (strength === undefined || joint.motion.type !== "axes" || joint.motion.axes.length !== 1) return joint;
-    strengths.delete(joint.id);
-    return { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis): IAutoMovieRigAxis => ({ ...axis, strength })) } };
-  });
+  const strengths: Map<string, IAutoMovieRigStrength> = new Map(
+    source.affordances.flatMap(
+      (
+        { id, strength },
+      ): readonly (readonly [string, IAutoMovieRigStrength])[] =>
+        strength === undefined ? [] : [[id, strength]],
+    ),
+  );
+  const driven: readonly IAutoMovieRigJoint[] = joints.map(
+    (joint): IAutoMovieRigJoint => {
+      const strength: IAutoMovieRigStrength | undefined = strengths.get(
+        joint.id,
+      );
+      if (
+        strength === undefined || joint.motion.type !== "axes" || joint.motion.axes.length !== 1
+      )
+        return joint;
+      strengths.delete(joint.id);
+      return {
+        ...joint,
+        motion: {
+          ...joint.motion,
+          axes: joint.motion.axes.map(
+            (axis): IAutoMovieRigAxis => ({ ...axis, strength }),
+          ),
+        },
+      };
+    },
+  );
   if (strengths.size > 0)
     report.push(rigFinding({
       kind: "unsupported",
@@ -33,7 +57,7 @@ export function modelStrengths(
       value: [...strengths.keys()].join(", "),
       expected: "A strength at a contact whose joint has one coordinate",
       reason: "These contacts state what drives them, and none of them moves a single coordinate. Their strength is left out.",
-      fix: "State the travel of the contact, or name the coordinate by `{ of, axis }` in `entity.rig.coordinates`.",
+      fix: "State the travel of the contact, or name the coordinate by `{ of, axis }` in `rig.coordinates`.",
     }));
   return driven;
 }

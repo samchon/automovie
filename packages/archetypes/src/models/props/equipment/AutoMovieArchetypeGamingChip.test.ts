@@ -11,7 +11,7 @@ const MASS: number = 0.01;
 
 describe("AutoMovieArchetypeGamingChip", (): void => {
   test("lays the 10 g chip its stated thickness on Y zero, pinched across its stated diameter, chips stacking face to face", (): void => {
-    const { reader, model: chip } = prepareStationery(AutoMovieArchetypeGamingChip.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeGamingChip.test.ts", line: 14, column: 55 }, ...TABLETOP_INPUTS.chip }));
+    const { reader, model: chip } = prepareStationery(AutoMovieArchetypeGamingChip.create({ ...TABLETOP_INPUTS.chip }));
     const { diameter, thickness } = chip.dimensions;
     assert.ok(diameter !== undefined && thickness !== undefined);
     assert.equal(chip.properties?.mass, MASS);

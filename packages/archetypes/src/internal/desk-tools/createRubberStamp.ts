@@ -7,10 +7,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
 
 /**
  * A rubber stamp standing on its die: a wooden mount under a turned handle with
@@ -20,8 +18,9 @@ export function createRubberStamp(
   params: AutoMovieArchetypeDeskTools.IStampParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, colors: chosen, ...fixed } = params;
   const build = { ...DESK_TOOLS_BUILDS.rubberStamp, ...made };
+  const colors = { ...DESK_TOOLS_COLORS.rubberStamp, ...chosen };
   const width = quantity<Dimension>("faceWidth");
   const depth = quantity<Dimension>("faceDepth");
   const base = quantity<Dimension>("baseHeight");
@@ -70,7 +69,7 @@ export function createRubberStamp(
       {
         id: "die",
         shape: { type: "box", width, height: scaled(build.die, base), depth },
-        color: build.dieColor,
+        color: colors.die,
         surface: "rubber",
       },
       {
@@ -81,7 +80,7 @@ export function createRubberStamp(
           height: scaled(1 - build.die, base),
           depth,
         },
-        color: build.mountColor,
+        color: colors.mount,
         surface: "wood",
       },
       {
@@ -93,7 +92,7 @@ export function createRubberStamp(
             outer: scaled(row.radius, radius),
           })),
         },
-        color: build.handleColor,
+        color: colors.handle,
         surface: "wood",
       },
     ],
@@ -110,21 +109,18 @@ export function createRubberStamp(
     ],
     sites: touching([
       {
-        id: "handle",
-        kind: "handle",
+        id: "grip",
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: sum(base, scaled(0.65, handle)) },
+          offset: { y: sum(base, scaled(0.5, handle)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: diameter,
-        length: scaled(0.7, handle),
+        length: handle,
       },
       {
         id: "stampFace",
-        kind: "surface",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -140,3 +136,6 @@ export function createRubberStamp(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;

@@ -33,7 +33,9 @@ export function readSkinnedPrimitive(
   }
   /** Elements whose bytes are present. The others are zero. */
   function stored(index: number): number {
-    const { bufferView, count, sparse }: Record<string, unknown> = record(index);
+    const { bufferView, count, sparse }: Record<string, unknown> = record(
+      index,
+    );
     if (bufferView !== undefined) return count as number;
     return sparse === undefined
       ? 0
@@ -48,7 +50,9 @@ export function readSkinnedPrimitive(
     )
   )
     throw new ImportFault(path, "KHR_draco_mesh_compression holds the influences.");
-  const vertices: number = record(attributes.POSITION as number).count as number;
+  const vertices: number = record(
+    attributes.POSITION as number,
+  ).count as number;
   // Checked before the arrays are allocated, whose size the bytes then bound.
   const weighted: number = sets.reduce(
     (sum: number, { weights }: ISkinSet): number => sum + stored(weights),
@@ -72,7 +76,9 @@ export function readSkinnedPrimitive(
   function fault(kind: string, vertex: number, met: Set<string>): void {
     if (met.has(kind)) return;
     met.add(kind);
-    const known: { vertex: number; count: number } | undefined = faults.get(kind);
+    const known: { vertex: number; count: number } | undefined = faults.get(
+      kind,
+    );
     if (known === undefined) faults.set(kind, { vertex, count: 1 });
     else ++known.count;
   }
@@ -93,12 +99,20 @@ export function readSkinnedPrimitive(
         const node: number = props.joints[place] ?? -1;
         if (!(weight > 0)) {
           skipped = true;
-          fault("a skin weight that is not positive, which was left out", vertex, met);
+          fault(
+            "a skin weight that is not positive, which was left out",
+            vertex,
+            met,
+          );
           continue;
         }
         if (node === -1) {
           skipped = true;
-          fault("a joint that the skin does not have, which was left out", vertex, met);
+          fault(
+            "a joint that the skin does not have, which was left out",
+            vertex,
+            met,
+          );
           continue;
         }
         if (named.includes(place))

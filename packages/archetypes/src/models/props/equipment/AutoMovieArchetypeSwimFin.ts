@@ -5,11 +5,12 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { SWIM_FIN_COLORS } from "../../../internal/wearable-geometry/SWIM_FIN_COLORS";
 import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
 
-/** Constructs the swim fin archetype from its recipe. */
+/** Declares a rubber swimming fin that holds the whole foot. */
 export namespace AutoMovieArchetypeSwimFin {
   /**
    * Build one rubber full-foot swimming fin.
@@ -44,10 +45,10 @@ export namespace AutoMovieArchetypeSwimFin {
   /* The swim fin's dimensions and socket. */
   /**
    * `wear` mounts the pocket at the ankle. `blade` is the upper blade face.
-   * `opening` is where the foot goes in under the roof, `+Y` back out of it.
+   * `mouth` is where the foot goes in under the roof, `+Y` back out of it.
    * `root` is the blade's end that grows out of the pocket's toe.
    */
-  export type Affordance = "wear" | "blade" | "opening" | "root";
+  export type Affordance = "wear" | "blade" | "mouth" | "root";
 
   /** Blade length and width in metres and the mass of one fin in kilograms. */
   export type BladeDimension = "length" | "width" | "mass";
@@ -69,7 +70,7 @@ export namespace AutoMovieArchetypeSwimFin {
   /** Every dimension of a fin. */
   export type Dimension = BladeDimension | ShapeDimension;
 
-  /** The sizes in metres that an authored reference fills where none is stated. */
+  /** The sizes in metres that an estimate fills where none is stated. */
   export type IReference = Readonly<
     Record<
       | "bladeThickness"
@@ -83,18 +84,33 @@ export namespace AutoMovieArchetypeSwimFin {
     >
   >;
 
-  /** The authored foot pocket and blade thickness of a fin that states none. */
+  /** The estimated foot pocket and blade thickness of a fin that states none. */
   export const REFERENCE: IReference = SWIM_FIN_REFERENCE;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `pocket`: the foot pocket.
+   * - `blade`: the blade.
+   */
+  export type Colored = "pocket" | "blade";
+
+  /** The authored colors of a swimming fin whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SWIM_FIN_COLORS;
 
   /** Source location, optional scene ID and positive fin dimensions. */
   export interface IParams
-    extends Record<BladeDimension, number>,
+    extends
+      Record<BladeDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
-    readonly location: IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject ID. Defaults to `swimFin`. */
     id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the blade's rubber; absent, the blade is stiff. */
     readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;

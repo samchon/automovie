@@ -1,5 +1,10 @@
 import { AutoMovieGeometryDependency } from "@automovie/geometry";
-import type { IAutoMovieDependencyError, IAutoMovieDependencyPlan, IAutoMovieResolvedMoment, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieDependencyError,
+  IAutoMovieDependencyPlan,
+  IAutoMovieResolvedMoment,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IMomentRow } from "./IMomentRow";
 
@@ -14,14 +19,18 @@ export function orderMoments(
   rows: readonly IMomentRow[],
   never: readonly boolean[],
 ): readonly number[] {
-  const ahead: readonly number[][] = moments.map(({ between }: IAutoMovieResolvedMoment, moment: number): number[] =>
-    between === null || never[moment] ? [] : [between.from, between.to]);
+  const ahead: readonly number[][] = moments.map(
+    ({ between }: IAutoMovieResolvedMoment, moment: number): number[] =>
+      between === null || never[moment] ? [] : [between.from, between.to],
+  );
   for (const { from, to, target, most } of rows)
     if (most < 0) ahead[from].push(to);
     else if (target >= 0) ahead[to].push(from);
   const rings: readonly number[] = AutoMovieGeometryDependency.couple(ahead);
   const plan: IAutoMovieResult<IAutoMovieDependencyPlan, IAutoMovieDependencyError, null> = AutoMovieGeometryDependency.prepare(
-    ahead.map((before: readonly number[], moment: number): readonly number[] => before.filter((one: number): boolean => rings[one] !== rings[moment])),
+    ahead.map((before: readonly number[], moment: number): readonly number[] =>
+      before.filter((one: number): boolean => rings[one] !== rings[moment]),
+    ),
   );
   const order: IAutoMovieResult<readonly number[], IAutoMovieDependencyError, null> | null =
     plan.success ? plan.value.select([...moments.keys()]) : null;

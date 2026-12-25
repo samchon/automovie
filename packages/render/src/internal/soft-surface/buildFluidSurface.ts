@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildFluidSurfaceObjectProps } from "./IBuildFluidSurfaceObjectProps";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
@@ -16,7 +17,7 @@ import { prepareFluidSurfaceIndex } from "./prepareFluidSurfaceIndex";
  * Positions, normals, UVs, the per-vertex flow vector and triangle indices
  * come from the Engine surface. Each update copies their values into
  * compatible owned buffers when available. A supplied shader can read
- * `aFlow` and `flowing`.
+ * `aFlow`.
  *
  * Framing and culling use the supplied wet bounds at each update.
  */
@@ -34,14 +35,7 @@ export function buildFluidSurface(
   const owned: boolean = props.material === undefined;
   const material: THREE.Material<THREE.MaterialEventMap> =
     props.material ??
-    new THREE.MeshStandardMaterial({
-      color: 0x2f6f8f,
-      roughness: 0.1,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.8,
-      side: THREE.DoubleSide,
-    });
+    createUnstatedMaterial(`The liquid of "${props.surface.domain}"`);
   const mesh: THREE.Mesh<
     THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
@@ -51,7 +45,7 @@ export function buildFluidSurface(
     THREE.Object3DEventMap
   > = new THREE.Mesh(geometry, material);
   const domain: string = props.surface.domain;
-  mesh.name = `water:${domain}`;
+  mesh.name = `fluid:${domain}`;
   const uploadPosition: (values: ArrayLike<number> | null) => void =
     prepareFluidSurfaceAttribute(geometry, "position", 3);
   const uploadNormal: (values: ArrayLike<number> | null) => void =
@@ -65,7 +59,7 @@ export function buildFluidSurface(
   function upload(surface: IAutoMovieFluidSurface): void {
     if (surface.domain !== domain)
       throw new Error(
-        `water surface object of "${domain}" cannot upload a surface of "${surface.domain}"`,
+        `fluid surface object of "${domain}" cannot upload a surface of "${surface.domain}"`,
       );
     uploadPosition(surface.mesh.positions);
     uploadNormal(surface.mesh.normals);
@@ -89,7 +83,6 @@ export function buildFluidSurface(
     mesh.userData.step = surface.step;
   }
   upload(props.surface);
-  mesh.userData.flowing = props.mode === "flowing";
   return {
     object: mesh,
     update: upload,

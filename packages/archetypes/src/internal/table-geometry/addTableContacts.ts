@@ -6,35 +6,29 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 
 const TOPS = {
-  frontLeftLift: "top",
-  frontRightLift: "top",
-  rearLeftLift: "top",
-  rearRightLift: "top",
+  frontLeftGrip: "top",
+  frontRightGrip: "top",
+  rearLeftGrip: "top",
+  rearRightGrip: "top",
 } as const;
 
 /**
  * Adds the front edge to perch on to every table, and the corner lift grips
- * to the tables whose top's underside is free: on legs along the side edges, on
- * an altar's pedestals along the front and rear edges.
+ * where the top's underside is free: over legs along the side edges, over
+ * pedestals along the front and rear edges. A base closes the underside.
  */
 export function addTableContacts(
   declaration: IAutoMovieModelDeclaration<
     AutoMovieArchetypeTable.Affordance,
     Dimension
   >,
-  params: AutoMovieArchetypeTable.IParams,
+  support: AutoMovieArchetypeTable.IForm["support"],
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTable.Affordance, Dimension> {
-  const { kind } = params;
-  const legged: boolean =
-    kind === "dining" ||
-    kind === "desk" ||
-    kind === "coffee" ||
-    kind === "workbench" ||
-    kind === "pupilDesk";
   const inset = quantity<Dimension>("gripInset");
   const offset = quantity<Dimension>("gripOffset");
   const aperture = quantity<Dimension>("top");
@@ -42,14 +36,13 @@ export function addTableContacts(
     ...declaration,
     sites: touching([
       ...(declaration.sites ?? []),
-      {
+      sitting({
         id: "perchEdge",
-        kind: "seat",
         at: { part: "top", align: { y: "max", z: "max" } },
         width: quantity<Dimension>("length"),
         depth: quantity<Dimension>("perchDepth"),
-      },
-      ...(legged
+      }),
+      ...(support === "legs"
         ? declareLiftSites<Dimension>({
             parts: TOPS,
             along: "z",
@@ -60,7 +53,7 @@ export function addTableContacts(
             length: scaled(2, offset),
           })
         : []),
-      ...(kind === "altar"
+      ...(support === "pedestals"
         ? declareLiftSites<Dimension>({
             parts: TOPS,
             along: "x",

@@ -108,7 +108,7 @@ export namespace IAutoMovieMixFilmSound {
 
   /**
    * One adopted line as render's `admitFilmDialogue` admits and places
-   * it, which the mix, the dialogue mouths and the lip-sync measure share.
+   * it, which the mix and the lip-sync measure share.
    */
   export interface ILine {
     /** The line in the sound plan, over its speech span. */

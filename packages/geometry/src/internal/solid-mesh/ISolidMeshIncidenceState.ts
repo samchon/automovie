@@ -1,6 +1,5 @@
-
-import type { ISolidMeshIncidenceHalfedge } from "./ISolidMeshIncidenceHalfedge";
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+import type { ISolidMeshIncidenceHalfedge } from "./ISolidMeshIncidenceHalfedge";
 
 /**
  * Halfedges of a split constraint graph and the boundary walks they form.

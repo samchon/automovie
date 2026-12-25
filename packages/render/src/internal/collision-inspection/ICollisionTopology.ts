@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IRigidTopologyCache } from "./IRigidTopologyCache";
+import type { ITriangleReading } from "./ITriangleReading";
 
 /**
  * The drawn triangle list of one geometry in its own space.
@@ -28,6 +29,9 @@ export interface ICollisionTopology {
    * directions.
    */
   readonly closed: boolean;
+
+  /** How the triangles were read, which the next pose of the geometry takes over. Absent for triangles of no geometry. */
+  readonly reading?: ITriangleReading;
 
   /** Lazily populated local-space BVH, component, edge and directed-cycle cache. */
   rigidCache?: IRigidTopologyCache;

@@ -1,9 +1,8 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModel,
+  IAutoMovieModelPlace,
   IAutoMovieModelPoseSample,
   IAutoMovieModelPublication,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 
 /** One published scene, with collision geometry bound at rest before posing. */
@@ -13,6 +12,5 @@ export interface IArchetypeCaptureMember {
   readonly scene: IAutoMovieModel;
   readonly publication?: IAutoMovieModelPublication;
   readonly pose?: IAutoMovieModelPoseSample;
-  readonly affordances: readonly IAutoMovieAffordance[];
-  readonly placement?: IAutoMovieTransform | undefined;
+  readonly affordances: readonly IAutoMovieModelPlace[];
 }

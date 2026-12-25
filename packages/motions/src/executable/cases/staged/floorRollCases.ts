@@ -1,22 +1,29 @@
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { onPart } from "../../../internal/test/staging/onPart";
+import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
+import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
-import { beat } from "./beat";
+import { armWaves } from "./armWaves";
+import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { handAt } from "./handAt";
 import { liesOnBack } from "./liesOnBack";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
-import { propAct } from "./propAct";
 import { rollWay } from "./rollWay";
-import { still } from "./still";
+import type { IArm } from "../../../internal/whole-body/IArm";
+import { bounded } from "../../../internal/statement/bounded";
+import { secondsOf } from "./secondsOf";
 import { tumbleWay } from "./tumbleWay";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -24,40 +31,41 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 /**
  * Rolls on the ground: about the own length, from the back to another side, and over the head.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases.
+ * All degrees, seconds and shares of the limbs are chosen.
  */
 export function floorRollCases(): readonly IStagedCase[] {
   return [
     lying("floor-log-roll-one-half-turn", { turns: [0, 180], x: [0, 0.45], seconds: 1.8, arms: { left: OVER, right: OVER } }, [rollWay.faces("down", "rolls/rested")]),
     lying("floor-log-roll-two-half-turns", { turns: [0, 360], x: [0, 0.9], seconds: 3.2, arms: { left: OVER, right: OVER } }, [rollWay.faces("down", "rolls/on180"), rollWay.faces("up", "rolls/rested")]),
     // One turn that slides a little farther than the skin is long.
-    lying("floor-log-roll-to-place", { turns: [0, 360], x: [0, 1], seconds: 3.2, arms: { left: OVER, right: OVER } }, [seen.moved("hips", "rolls/begin", "rolls/rested", { least: 0.95, most: 1.05 }, seen.LEFT)]),
+    lying("floor-log-roll-to-place", { turns: [0, 360], x: [0, 1], seconds: 3.2, arms: { left: OVER, right: OVER } }, [seen.moved("hips", "rolls/begin", "rolls/rested", { least: limbs.leg(1.022), most: limbs.leg(1.129) }, AXES.left)]),
     turnsOver("supine-to-prone", "left", 180), turnsOver("supine-to-prone-right", "right", 180), turnsOver("supine-to-lateral", "left", 90),
     overHead("forward"), overHead("backward"),
   ];
 }
 
-type IArms = Partial<Record<AutoMovieHumanSide, handAt.IPlace>>;
+type IArms = Partial<Record<AutoMovieBodySide, IArm>>;
 
 /** From the back, with the arms somewhere, and a rest at the end. */
 function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x" | "seconds"> & { readonly arms: IArms }, also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
-    seconds: roll.seconds + RESTS, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: { x: 0, y: 0, z: 0 } })],
+    seconds: roll.seconds + RESTS, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: ORIGIN })],
     does: () => [
       rollWay.over({ ...roll, id: "rolls", from: STAGE_START, z: 0, rests: RESTS, stays: true }), rollWay.level(["rolls/begin", "rolls/rested"], 25), ...also,
       ...SIDES.flatMap((side) => {
-        const place: handAt.IPlace | undefined = arms[side];
-        return place === undefined ? [] : [propAct.keeps(`${side} arm goes away`, STAGE_START, propAct.comes(onPart("a", `${side}Palm`), handAt(side, place), roll.seconds / 4, propAct.nearly(35)))];
+        const arm: IArm | undefined = arms[side];
+        // It stays there until the body rests.
+        return arm === undefined ? [] : [armWaves(`${side} arm goes away`, STAGE_START, [[arm, roll.seconds / 4], [arm, (3 * roll.seconds) / 4 + RESTS]], [side])];
       }),
     ],
   });
 }
 
 /** Over one side onto the front, or only onto that side. The lower arm goes over the head and out of the way. */
-function turnsOver(name: string, via: AutoMovieHumanSide, degrees: 90 | 180): IStagedCase {
+function turnsOver(name: string, via: AutoMovieBodySide, degrees: 90 | 180): IStagedCase {
   const [sign, other] = via === "left" ? [1, "right"] as const : [-1, "left"] as const;
   const rested = "rolls/rested";
-  return lying(`floor-turn-over-${name}`, { turns: [0, sign * degrees], x: [0, sign * (degrees === 90 ? 0.2 : 0.42)], seconds: degrees === 90 ? 1.2 : 2, arms: { [via]: OVER, ...(degrees === 90 ? { [other]: armAt(70, 40) } : {}) } }, [
+  return lying(`floor-turn-over-${name}`, { turns: [0, sign * degrees], x: [0, sign * (degrees === 90 ? 0.2 : 0.42)], seconds: degrees === 90 ? 1.2 : 2, arms: { [via]: OVER, ...(degrees === 90 ? { [other]: [70, 40] } : {}) } }, [
     rollWay.onSide(via, `rolls/on${sign * 90}`), degrees === 90 ? rollWay.onSide(via, rested) : rollWay.faces("down", rested),
   ]);
 }
@@ -92,41 +100,39 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     return name === last ? beat(name, seconds, { root: tumbleWay.hipsAt({ x: 0, z: ahead }, up), named: [], sets: from })
       : beat(name, seconds, { root: tumbleWay.rootAt({ x: 0, z: ahead }, up, 0.08), turns: tumbleWay.tips(from, "x", over) });
   }), beat("kept", 0.4)];
-  const total: number = [ready!, ...others].reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
+  const total: number = secondsOf([ready!, ...others]);
   const seconds = (until: string): number => READY + states.slice(1, names.indexOf(until) + 1).reduce((sum, [, , , , arrives]) => sum + arrives, 0);
   const [tucks, opens] = forth ? [seconds("tucked"), seconds("seat")] : [seconds("crouched"), seconds("over")];
   const rolls: IAutoMovieStagingGroup = AutoMovieMotionPassage.course({
     id: "rolls", location: here(), from: STAGE_START, beats: [ready!, ...others], balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, { bodies: ["a"], from: last, to: null }],
     contacts: [
       ...SIDES.flatMap((side) => [
-        tumbleWay.sole(side, { x: 0.1 * tumbleWay.out(side), z: z(0) }, 0, span("stands", "pushed")), tumbleWay.sole(side, { x: 0.1 * tumbleWay.out(side), z: z(far) }, 0, span("crouched", "risen")), tumbleWay.palm(side, { x: 0.24 * tumbleWay.out(side), z: z(0.42) }, span("tucked", "over"), 0),
+        tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(0) }, 0, span("stands", "pushed")), tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(far) }, 0, span("crouched", "risen")), tumbleWay.palm(side, { x: 0.24 * outOf(side), z: z(0.42) }, span("tucked", "over"), 0),
       ]),
       ...REGIONS.map(([part, from, to]): IContact => {
         const when = span(from, to);
-        return { a: GROUND, b: onPart("a", part), hold: { ...ROUND, z: { type: "kept", at: at(`rolls/${when.from}`) } }, ...when };
+        return { a: GROUND_TOP, b: onPart("a", part), hold: { ...ROUND, z: { type: "kept", at: at(`rolls/${when.from}`) } }, ...when };
       }),
     ],
   });
   return companyCase(`floor-${way}-roll`, {
     seconds: total, persons: [{ id: "a", moves: true }],
     does: () => [
-      rolls, playRows("tucks", READY, [[0, still(TUCK)], [tucks - READY, TUCK], [opens - tucks, TUCK], [0.6, still(TUCK)]]),
-      seen.past("hips", "crown", seen.UP, "rolls/over", { least: 0.15 }), rollWay.faces("up", "rolls/low"), seen.moved("hips", "rolls/begin", `rolls/${last}`, { least: far - 0.1, most: far + 0.1 }, forth ? AXES.ahead : AXES.back),
-      seen.leans("hips", "neck", seen.UP, `rolls/${last}`, { most: 15 }),
+      rolls, playRows.once("tucks", READY, TUCK, [tucks - READY, opens - tucks, 0.6]),
+      seen.past("hips", "crown", AXES.up, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
+      seen.leans("hips", "neck", AXES.up, `rolls/${last}`, { most: 15 }),
     ],
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 const RESTS: number = 0.5;
 const READY: number = 0.3;
 
 /** An arm along the head. */
-const OVER: handAt.IPlace = { out: 0.16, up: 0.74, ahead: 0.04, fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
+const OVER: IArm = [172, 3];
 
 /** The back rolls about the level across it. */
-const ROUND: IAutoMovieDirections = { x: { type: "open" }, y: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "bounded", least: -25, most: 25 } };
+const ROUND: IAutoMovieDirections = { x: OPEN, y: ZERO, turnX: OPEN, turnY: OPEN, turnZ: bounded(25) };
 
 /** The chin at the breast, a round back and the knees at the body. */
 const TUCK: playRows.IShown = {

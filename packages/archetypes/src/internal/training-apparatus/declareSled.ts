@@ -7,15 +7,17 @@ import type {
 
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /** A weighted base running from the origin along Z, with two upright poles. */
 export function declareSled(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeSled.Dimension>,
-  params: Pick<AutoMovieArchetypeSled.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeSled.IParams, "id" | "location" | "colors">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSled.Affordance,
   AutoMovieArchetypeSled.Dimension
 > {
+  const colors = { ...TRAINING_COLORS.sled, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -23,6 +25,7 @@ export function declareSled(
   const spacing = { dimension: "spacing" } as const;
   const base = { dimension: "base" } as const;
   const pole = { dimension: "pole" } as const;
+  const inset = { dimension: "poleInset" } as const;
   const hand = { dimension: "hand" } as const;
   const poleMass = { dimension: "poleMass" } as const;
   const sides = [
@@ -36,23 +39,25 @@ export function declareSled(
     parts: [
       {
         id: "base",
-        color: "#2c2f33",
+        color: colors.base,
         shape: { type: "box", width, height: base, depth: length },
       },
       ...sides.map(
-        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSled.Dimension> => ({
+        (
+          { name, x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSled.Dimension> => ({
           id: `${name}Pole`,
           mass: poleMass,
-          color: "#8a8d91",
+          color: colors.poles,
           shape: {
             type: "strut",
             radius: { operator: "*", left: 0.5, right: pole },
             from: {
               part: "base",
               align: { y: "max", z: "min" },
-              offset: { x, z: pole },
+              offset: { x, z: inset },
             },
-            to: { part: null, offset: { x, y: height, z: pole } },
+            to: { part: null, offset: { x, y: height, z: inset } },
           },
         }),
       ),
@@ -65,9 +70,10 @@ export function declareSled(
     ],
     sites: touching([
       ...sides.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
+        (
+          { name },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
           id: name,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${name}Pole`,
@@ -79,14 +85,12 @@ export function declareSled(
               along: { x: 0, y: 1, z: 0 },
             },
           },
-          grip: "power",
           aperture: pole,
           length: hand,
         }),
       ),
       {
-        id: "deck",
-        kind: "surface",
+        id: "top",
         at: { part: "base", align: { y: "max" } },
         width,
         depth: length,

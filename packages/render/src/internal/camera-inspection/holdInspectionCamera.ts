@@ -1,5 +1,6 @@
-import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { formatInspectionCameraView } from "./formatInspectionCameraView";
 
 /**

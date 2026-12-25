@@ -6,15 +6,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VAULTING_POLE_BANDS } from "../../../internal/sport-implements/VAULTING_POLE_BANDS";
-import { VAULTING_POLE_BREAK } from "../../../internal/sport-implements/VAULTING_POLE_BREAK";
 import { VAULTING_POLE_SERIES } from "../../../internal/sport-implements/VAULTING_POLE_SERIES";
-import { VAULTING_POLE_STAGES } from "../../../internal/sport-implements/VAULTING_POLE_STAGES";
-import { VAULTING_POLE_TOLERANCE } from "../../../internal/sport-implements/VAULTING_POLE_TOLERANCE";
 import { VAULTING_POLE_UNITS } from "../../../internal/sport-implements/VAULTING_POLE_UNITS";
 import { createVaultingPoleArchetype } from "../../../internal/sport-implements/createVaultingPoleArchetype";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
-/** Constructs the vaulting pole archetype from its recipe. */
+/** The long pole a pole vaulter runs with, plants and bends. */
 export namespace AutoMovieArchetypeVaultingPole {
   /**
    * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
@@ -36,7 +35,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * above, so a positive travel bows the pole toward `+Z`, away from the hands
    * that take it from `-Z`, and a negative one toward `-Z`, as a round tube
    * bends either way; `tip` rides the lowest hinge. The hinges stop at the
-   * deepest bend a fibreglass pole survives (`BREAK`), or at the author's own.
+   * deepest bend a fibreglass pole survives, or at the author's own.
    *
    * @param params The pole's series and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -51,30 +50,6 @@ export namespace AutoMovieArchetypeVaultingPole {
   > {
     return createVaultingPoleArchetype(params, seed);
   }
-
-  /**
-   * The shortest chord a bending pole reaches, a share of its arc from the
-   * plant end to the top hand: a fibreglass pole breaks when bent further than
-   * to about 60 % of its length (Linthorne 2000, Sports Engineering 3:205-218,
-   * "Flexible-pole model").
-   */
-  export const BREAK: number = VAULTING_POLE_BREAK;
-
-  /**
-   * The longest link of the chain, metres: Godot's even-length tessellation
-   * halves a segment while it is longer than this (`Curve3D`'s
-   * `tessellate_even_length`, `tolerance_length` 0.2; godotengine/godot
-   * `scene/resources/curve.cpp`, `_bake_segment3d_even_length`, at
-   * eabb9a63d4bc70cd87e50d6af152f841ea549972, MIT, "Copyright (c) 2014-present
-   * Godot Engine contributors").
-   */
-  export const TOLERANCE: number = VAULTING_POLE_TOLERANCE;
-
-  /**
-   * The most times the chain's arc is halved: the same tessellation's
-   * `max_stages`, 5.
-   */
-  export const STAGES: number = VAULTING_POLE_STAGES;
 
   /** A hinge of the chain, by its place from the plant end. */
   export type Bend = `bend${number}`;
@@ -121,7 +96,7 @@ export namespace AutoMovieArchetypeVaultingPole {
   > = VAULTING_POLE_UNITS;
 
   /** UCS Spirit's series read with a length. */
-  export type Series = "235" | "305" | "520";
+  export type Series = keyof typeof VAULTING_POLE_SERIES;
 
   /**
    * Each series' length, metres: UCS Spirit's poles run
@@ -135,11 +110,24 @@ export namespace AutoMovieArchetypeVaultingPole {
   > = VAULTING_POLE_SERIES;
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `pole`: all of it.
+   */
+  export type Colored = "pole";
+
+  /** The authored colors, which stand where an author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.vaultingPole;
+
+  /**
    * The parameters: the series, and any free dimension the author states, inside
    * the maker's range or not.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    location: IAutoMovieCompilerLocation;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    location?: IAutoMovieCompilerLocation;
     hold: number;
     spacing: number;
     diameter: number;
@@ -147,12 +135,12 @@ export namespace AutoMovieArchetypeVaultingPole {
     handLength: number;
     /**
      * This pole's own bend: the least share of its length between plant and hand
-     * it is bent to, and how finely its chain is cut. What is left out is `BREAK`,
-     * `TOLERANCE` or `STAGES`.
+     * it is bent to, and how finely its chain is cut. What is left out is 0.6 of that
+     * length, links of at most 0.2 m and at most 5 halvings.
      */
     bend?: Partial<Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">>;
     /** UCS Spirit's series, which fixes the length; drawn from the seed when neither it nor a `length` is stated. */
-    series?: Series;
+    series?: Series | "specimen";
 
     /** The model's id, unique in a scene; `vaultingPole` when absent. */
     id?: string;
@@ -162,4 +150,12 @@ export namespace AutoMovieArchetypeVaultingPole {
   export const BANDS: Readonly<
     Partial<Record<Exclude<Dimension, "length">, IAutoMovieModelBand>>
   > = VAULTING_POLE_BANDS;
+
+  /**
+   * The names a caller may choose from, by the parameter that takes them. A `specimen`,
+   * of which the author states the sizes, is not among them.
+   */
+  export const CHOICES = {
+    series: kindsOf<Series>(VAULTING_POLE_SERIES),
+  } as const;
 }

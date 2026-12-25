@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -29,12 +32,21 @@ export function linkRates(
 ): IFrameRates | null {
   const link = rig.links[number]!;
   const { position } = rig.rig.joints![link.joint]!.frame;
-  let result: IFrameRates = shiftRates(rates, Float64Array.of(AutoMovieGeometryVector3.length(position), 0, 0, 0, 0));
+  let result: IFrameRates = shiftRates(
+    rates,
+    Float64Array.of(AutoMovieGeometryVector3.length(position), 0, 0, 0, 0),
+  );
   let swing: Float64Array = new Float64Array(5);
   for (let c: number = link.first; c < link.first + link.count; ++c) {
     const { motion } = rig.coordinates[c]!;
     const curve = pieces?.coordinates[c] ?? null;
-    let row: Float64Array = Float64Array.of(Math.abs(pieces?.still[c] ?? 0), 0, 0, 0, 0);
+    let row: Float64Array = Float64Array.of(
+      Math.abs(pieces?.still[c] ?? 0),
+      0,
+      0,
+      0,
+      0,
+    );
     if (curve !== null) {
       const stretch: ICurveStretch | null = curveStretch(curve, interval);
       if (stretch === null) return null;
@@ -49,8 +61,13 @@ export function linkRates(
       swing = row;
       continue;
     }
-    if (motion === "swing-y") row = row.map((value: number, order: number): number => Math.hypot(value, swing[order]!));
-    result = { place: result.place, turn: multiplyVariation(result.turn, turnVariation(row)) };
+    if (motion === "swing-y")
+      row = row.map((
+      value: number,
+      order: number,
+    ): number => AutoMovieGeometryMath.hypot(value, swing[order]!));
+    result =
+      { place: result.place, turn: multiplyVariation(result.turn, turnVariation(row)) };
   }
   return result;
 }

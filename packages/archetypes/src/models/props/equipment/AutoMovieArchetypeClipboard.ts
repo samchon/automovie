@@ -1,5 +1,15 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { STATIONERY_DRAW_MODELS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CLIPBOARD_COLORS } from "../../../internal/handheld-accessories/CLIPBOARD_COLORS";
+import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { StationeryDrawFigures } from "../../../internal/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
 
@@ -31,17 +41,26 @@ export namespace AutoMovieArchetypeClipboard {
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
+  /** What of a clipboard has a colour of its own. */
+  export type Colored = keyof typeof CLIPBOARD_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = CLIPBOARD_COLORS;
+
   /** Optional scene ID and a recorded Esselte clipboard model or an own size. */
   export interface IParams {
-    location: IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
     /** Selects `56055` or `604037`. Supply a seed when omitting the model. */
     model?: StationeryDrawModel;
     /** An author's own board, in place of `model`. */
     size?: Readonly<ISize>;
-    /** Sizes of the clip that differ from the authored one. */
+    /** Sizes of the clip that differ from the estimated one. */
     clip?: Readonly<Partial<IClip>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A clipboard's board in metres and the whole clipboard's mass in kilograms. */
@@ -66,6 +85,8 @@ export namespace AutoMovieArchetypeClipboard {
     clipRise: number;
     /** From the hinge to the thumb's end; at least the rise. */
     clipTail: number;
+    /** The tail's end over the hinge; a third of the tail when absent. */
+    clipKick?: number;
     /** The sheet the clip is bent from. */
     clipThickness: number;
   }
@@ -82,4 +103,17 @@ export namespace AutoMovieArchetypeClipboard {
    * metres. Model mass is in kilograms.
    */
   export type Dimension = keyof IClip | keyof ISize;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<StationeryDrawModel>(STATIONERY_DRAW_MODELS.clipboard),
+  } as const;
+
+  /** Esselte's boards with their shared A4 size and their own masses. */
+  export const MODELS: Readonly<Record<StationeryDrawModel, StationeryDrawFigures>> =
+    STATIONERY_DRAW_MODELS.clipboard;
+
+  /** The unit of each dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STATIONERY_DRAW_UNITS;
 }

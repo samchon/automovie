@@ -7,6 +7,8 @@ import type { IAutoMovieStagedEvent } from "@automovie/interface";
  * impact without a relation is one that nobody declared, such as the fall of a
  * loose body.
  */
-export function isTouch({ kind, relation }: Pick<IAutoMovieStagedEvent, "kind" | "relation">): boolean {
+export function isTouch(
+  { kind, relation }: Pick<IAutoMovieStagedEvent, "kind" | "relation">,
+): boolean {
   return kind === "impact" || (kind === "begin" && relation !== -1);
 }

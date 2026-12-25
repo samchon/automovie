@@ -3,31 +3,14 @@ import type {
   IAutoMovieRecoveryPhotoSubject,
 } from "@automovie/interface";
 
-import { findPhotoLink } from "./findPhotoLink";
 import type { IPhotoPreparedView } from "./IPhotoPreparedView";
 import type { IPhotoRow } from "./IPhotoRow";
 import type { IPhotoScale } from "./IPhotoScale";
 import type { IPhotoSolution } from "./IPhotoSolution";
+import { findPhotoLink } from "./findPhotoLink";
 import { isPhotoLength } from "./isPhotoLength";
 import { refusePhotoOverflow } from "./refusePhotoOverflow";
 import { solvePhotoMeasure } from "./solvePhotoMeasure";
-
-/** A measure that scales photos. */
-interface IPhotoLink {
-  readonly value: number;
-  readonly supplied: boolean;
-  /** Its readings when it was fixed. Empty for a supplied one. */
-  readonly solution: IPhotoSolution | null;
-}
-
-/** Scales of the photos and the lengths of a family across the scaled ones. */
-interface IPhotoScales {
-  readonly scales: readonly (IPhotoScale | null)[];
-  readonly links: ReadonlyMap<string, IPhotoLink>;
-  /** Measures that can scale a photo, the preferred one first. */
-  readonly order: readonly string[];
-  solve(field: string, except?: string): ReturnType<typeof solvePhotoMeasure>;
-}
 
 /**
  * Give each photo its scale.
@@ -43,12 +26,16 @@ export function scalePhotoViews(
   known: Readonly<Record<string, number>>,
   errors: IAutoMovieRecoveryError.IAdmission[],
 ): IPhotoScales {
-  const scales: (IPhotoScale | null)[] = views.map(({ reference }: IPhotoPreparedView): IPhotoScale | null =>
+  const scales: (IPhotoScale | null)[] = views.map((
+    { reference }: IPhotoPreparedView,
+  ): IPhotoScale | null =>
     reference && {
       mmPerPixel: reference.length / reference.pixels, by: null, length: reference.length, pixels: reference.pixels,
       ends: new Map([["reference.first", -1], ["reference.last", 1]]), corrected: false,
     });
-  const links: Map<string, IPhotoLink> = new Map(Object.entries(known).map(([field, value]: [string, number]) =>
+  const links: Map<string, IPhotoLink> = new Map(Object.entries(known).map((
+    [field, value]: [string, number],
+  ) =>
     [field, { value, supplied: true, solution: null }]));
   const order: string[] = [...new Set([...subject.scales, ...links.keys()])];
   const failed: Set<string> = new Set();
@@ -57,18 +44,27 @@ export function scalePhotoViews(
     failed.add(path);
   }
 
-  function solve(field: string, except?: string): ReturnType<typeof solvePhotoMeasure> {
+  function solve(
+    field: string,
+    except?: string,
+  ): ReturnType<typeof solvePhotoMeasure> {
     const rows: Parameters<typeof solvePhotoMeasure>[0][number][] = [];
     let axis: number = -1;
     for (const [view, { rows: marked }] of views.entries()) {
       const scale: IPhotoScale | null = scales[view]!;
-      if (scale === null || (except !== undefined && scale.by === except)) continue;
+      if (scale === null || (except !== undefined &&
+        scale.by === except))
+        continue;
       for (const row of marked) {
         const own: number = row.family.fields.indexOf(field);
         if (own < 0 || row.limit !== null) continue;
         axis = own;
         const length: number = row.pixels * scale.mmPerPixel;
-        if (row.axis === null ? Math.abs(length) === Infinity : !isPhotoLength(length)) {
+        if (
+          row.axis === null
+            ? Math.abs(length) === Infinity
+            : !isPhotoLength(length)
+        ) {
           fail(row.path, length);
           continue;
         }
@@ -109,4 +105,21 @@ export function scalePhotoViews(
     }
   }
   return { scales, links, order, solve };
+}
+
+/** A measure that scales photos. */
+interface IPhotoLink {
+  readonly value: number;
+  readonly supplied: boolean;
+  /** Its readings when it was fixed. Empty for a supplied one. */
+  readonly solution: IPhotoSolution | null;
+}
+
+/** Scales of the photos and the lengths of a family across the scaled ones. */
+interface IPhotoScales {
+  readonly scales: readonly (IPhotoScale | null)[];
+  readonly links: ReadonlyMap<string, IPhotoLink>;
+  /** Measures that can scale a photo, the preferred one first. */
+  readonly order: readonly string[];
+  solve(field: string, except?: string): ReturnType<typeof solvePhotoMeasure>;
 }
